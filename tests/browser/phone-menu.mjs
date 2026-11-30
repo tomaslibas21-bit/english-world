@@ -9,21 +9,23 @@ const phoneSizes = [[390, 844], [390, 664], [375, 667], [844, 390], [664, 390]];
 const menu = (page) => page.locator(".toolbar .ride-menu");
 const folded = (page) => page.locator('.toolbar .ride-menu[aria-expanded="false"]');
 
-async function checkFolded(page) {
+async function checkFolded(page, riding = false) {
   await folded(page).waitFor();
   assert.equal(await menu(page).getAttribute("aria-controls"), "town-tools");
   const tools = await page.locator(".toolbar .icon-btn").evaluateAll((buttons) => buttons.map((button) => {
     const r = button.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".icon-btn") === button;
-    return { title: button.title, menu: button.classList.contains("ride-menu"), hit, hidden: getComputedStyle(button).visibility === "hidden", inert: !!button.closest("[inert]") };
+    return { title: button.title, menu: button.classList.contains("ride-menu"), radio: button.classList.contains("radio-btn"), hit, hidden: getComputedStyle(button).visibility === "hidden", inert: !!button.closest("[inert]") };
   }));
-  assert.deepEqual(tools.filter((tool) => tool.hit).map((tool) => tool.menu), [true]);
-  assert(tools.length >= 9 && tools.filter((tool) => !tool.menu).every((tool) => tool.hidden && tool.inert), JSON.stringify(tools));
+  const stackedRadio = riding ? tools.find((tool) => tool.radio) : undefined;
+  assert.deepEqual(tools.filter((tool) => tool.hit), tools.filter((tool) => tool.menu || tool === stackedRadio));
+  assert(tools.length >= 9 && tools.filter((tool) => !tool.menu && tool !== stackedRadio).every((tool) => tool.hidden && tool.inert), JSON.stringify(tools));
 }
 
 async function checkOpen(page, width, height) {
   await page.locator('.toolbar .ride-menu[aria-expanded="true"]').waitFor();
-  await menu(page).evaluate((button) => Promise.allSettled(button.getAnimations().map((animation) => animation.finished)));
+  await page.locator(".toolbar .ride-menu, .minimap").evaluateAll((elements) =>
+    Promise.allSettled(elements.flatMap((element) => element.getAnimations().map((animation) => animation.finished))));
   const { tools, obstacles } = await page.evaluate(() => {
     const box = (el) => el.getBoundingClientRect().toJSON();
     const tools = [...document.querySelectorAll(".toolbar .icon-btn")].map((el, index) => {
@@ -32,7 +34,7 @@ async function checkOpen(page, width, height) {
       el.style.transition = "none"; el.style.transform = "none";
       const r = box(el);
       if (style === null) el.removeAttribute("style"); else el.setAttribute("style", style);
-      return { index, title: el.title, ...r, w: el.offsetWidth, h: el.offsetHeight, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".icon-btn") === el };
+      return { index, title: el.title, stackedRadio: el.matches(".toolbar-extra .radio-btn"), ...r, w: el.offsetWidth, h: el.offsetHeight, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".icon-btn") === el };
     });
     const obstacles = [...document.querySelectorAll(".joy, .jump-btn, .act-btn, .prompt, .minimap, .objective-card")]
       .map((el) => ({ selector: el.className, ...box(el) }));
@@ -42,20 +44,23 @@ async function checkOpen(page, width, height) {
     assert(button.hit && button.w >= 44 && button.h >= 44 && button.left >= 0 && button.top >= 0 && button.right <= width && button.bottom <= height, JSON.stringify(button));
     for (const obstacle of obstacles) assert(button.right <= obstacle.left || button.left >= obstacle.right || button.bottom <= obstacle.top || button.top >= obstacle.bottom, JSON.stringify({ button, obstacle }));
   }
-  const [toggle, ...drawer] = tools;
+  const [toggle, ...drawer] = tools.filter((button) => !button.stackedRadio);
+  for (const button of tools.filter((button) => button.stackedRadio)) {
+    assert(button.right === toggle.right && button.bottom <= toggle.top, JSON.stringify({ button, toggle }));
+  }
   assert.equal(toggle.title, await page.evaluate(() => document.documentElement.lang === "lt" ? "Meniu" : "Menu"));
   const stop = Math.min(height, ...obstacles.filter((box) => /^(jump-btn|act-btn|prompt)/.test(box.selector)).map((box) => box.top));
   const portrait = height > width, gap = portrait ? 4 : 6, clearance = portrait ? 12 : 8;
   const firstTop = Math.min(...drawer.map((button) => button.top));
   const rowsThatFit = Math.floor((stop - clearance - firstTop + gap) / (44 + gap));
-  const ordered = drawer.toSorted((a, b) => b.left - a.left || a.top - b.top);
-  const lefts = [...new Set(ordered.map((button) => button.left))];
-  const counts = lefts.map((left) => ordered.filter((button) => button.left === left).length);
-  assert.equal(lefts[0], toggle.left, JSON.stringify(tools));
-  assert.equal(lefts.length, Math.ceil(drawer.length / rowsThatFit), JSON.stringify({ counts, rowsThatFit, drawer }));
+  const ordered = drawer.toSorted((a, b) => b.right - a.right || a.top - b.top);
+  const rights = [...new Set(ordered.map((button) => button.right))];
+  const counts = rights.map((right) => ordered.filter((button) => button.right === right).length);
+  assert.equal(rights[0], toggle.right, JSON.stringify(tools));
+  assert.equal(rights.length, Math.ceil(drawer.length / rowsThatFit), JSON.stringify({ counts, rowsThatFit, drawer }));
   assert(counts.every((rows, i) => i === 0 || rows <= counts[i - 1]) && counts[0] - counts.at(-1) <= 1, JSON.stringify(counts));
   assert(drawer.every((button) => button.bottom + clearance <= stop), JSON.stringify({ stop, drawer }));
-  if (width === 390 && height === 844) assert.equal(lefts.length, 1);
+  if (width === 390 && height === 844) assert.equal(rights.length, 1);
   assert.deepEqual(ordered.map((button) => button.index), drawer.map((button) => button.index));
 }
 
@@ -148,7 +153,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
           await shot(page, `${label}-conversation-closed`);
 
           await getInCar(page);
-          await checkFolded(page);
+          await checkFolded(page, true);
           await shot(page, `${label}-driving-folded`);
           await menu(page).tap();
           await checkOpen(page, width, height);

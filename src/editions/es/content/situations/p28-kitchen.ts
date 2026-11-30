@@ -236,6 +236,7 @@ export const kitchen: SituationDef = {
       "no (esta | está) (listo | lista) [todavia]", "todavia no (esta | quedó | quedo) (mejor | bien) #notyet", "no (esta | quedó | quedo) (mejor | bien) todavia #notyet", "no (esta | quedó | quedo) mejor #notyet",
     ] },
     want_feedback: { patterns: [
+      "sí me encantaría escuchar su comentarios #h:love_some",
       "(claro | si | por supuesto | adelante | sale | va | vale | ok | dale | bueno) [chef] (digame | dime | adelante) #h:sure_go_ahead",
       "(digame | dime | adelante | soy todo oidos | soy toda oidos | lo escucho | te escucho | le escucho)",
       "[claro | por supuesto | si] (sea | se) (honesto | sincero | franco) [conmigo] [chef] #h:be_honest",
@@ -315,6 +316,7 @@ export const kitchen: SituationDef = {
       "voy a probar con [@poco] @acido #acid", "(lo | la) voy a hacer mejor", "(ahorita | ahora) mismo (lo | la) (arreglo | mejoro)",
     ] },
     defensive: { patterns: [
+      "no necesito tu comentarios #tip:defensive",
       "[pero] siempre (lo | la) (hago | preparo | cocino) asi #tip:defensive",
       "[pero] (es | esta es) (la | una | mi) receta (de mi abuela | de mi abuelita | de mi mama | de mi madre | de mi familia | familiar) #tip:defensive #family",
       "[pero] (mi abuela | mi abuelita | mi mama | mi madre | mi familia) (lo | la) (hace | hacia | hacía | prepara | preparaba) asi #tip:defensive #family",

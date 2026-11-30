@@ -187,7 +187,7 @@ export const aluxKin: SituationDef = {
       t("¡Qué | bonito | nombre! | Mucho gusto.", "What | pretty | name! | Nice to meet you.", "What a lovely name! Nice to meet you."),
     ],
     ask_from: [t("¿Y | de | dónde | vienes?", "And | from | where | you-come?", "And where are you from?")],
-    ask_from_again: [t("Entonces, | ¿de | dónde | eres?", "So, | from | where | are-you?", "So, where are you from?")],
+    ask_from_again: [t("Ah, | entonces, | ¿de | dónde | eres?", "Oh, | so, | from | where | are-you?", "Oh, so where are you from?", { neutral: t("Entonces, | ¿de | dónde | eres?", "So, | from | where | are-you?", "So, where are you from?") })],
     from_far: [t("¡Uy, | de | muy | lejos! | Bienvenid{m:o|f:a} | a | mi | gruta.", "Wow, | from | very | far! | Welcome | to | my | grotto.", "Wow, from far away! Welcome to my grotto.")],
     from_near: [t("Ah, | eso | no | está | tan | lejos. | Bienvenid{m:o|f:a}.", "Oh, | that | not | is | so | far. | Welcome.", "Oh, that's not so far. Welcome.")],
     from_mexico: [t("¡Ah, | de | México! | Entonces | ya | sabes | quiénes | somos | los | aluxes.", "Oh, | from | Mexico! | Then | already | you-know | who | we-are | the | aluxes.",
@@ -256,7 +256,7 @@ export const aluxKin: SituationDef = {
       "Say it back, and the stone lights up. When all three are lit, the way opens.")],
     // side questions
     i_am: [t("Soy | Kin, | un | alux. | Cuido | la | entrada | de | la | gruta.", "I-am | Kin, | an | alux. | I-guard | the | entrance | of | the | grotto.", "I'm Kin, an alux. I guard the way into the grotto.", { flags: { 3: ALUX } })],
-    my_name: [t("Me llamo | Kin. | Kin | es | “sol” | en | maya.", "My name is | Kin. | Kin | is | “sun” | in | Maya.", "My name's Kin. Kin means “sun” in Maya.")],
+    my_name: [t("Me llamo | Kin. | Kin | es | “sol” | en | maya.", "I call myself | Kin. | Kin | is | “sun” | in | Maya.", "My name's Kin. Kin means “sun” in Maya.")],
     q_alux: [t("Un | alux | es | un | pequeño | guardián | del | monte | y | de | la | milpa. | Somos | pequeños, | pero | muy | traviesos.",
       "An | alux | is | a | little | guardian | of-the | forest | and | of | the | cornfield. | We-are | small, | but | very | mischievous.",
       "An alux is a little guardian of the forest and the cornfields. We're small, but very mischievous.", { flags: { 1: ALUX, 7: MONTE, 11: MILPA } })],
@@ -284,7 +284,7 @@ export const aluxKin: SituationDef = {
       lt: "Say who you are",
       items: [
         { id: "n_soy", s: t("Soy | {$name}.", "I'm | {$name}.", "I'm {$name}.") },
-        { id: "n_llamo", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "n_llamo", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "n_nombre", s: t("Mi | nombre | es | {$name}.", "My | name | is | {$name}.", "My name is {$name}.") },
       ],
     },

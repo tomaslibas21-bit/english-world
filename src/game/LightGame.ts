@@ -1,18 +1,23 @@
+import { isTownQuest } from "../content/townQuests";
 // The light mode: the situation list and the conversations with their illustrated pictures, without the
 // 3D town (no Three.js scene, no WebGL), so it opens in seconds and saves a phone's battery. The UI
 // talks to it through the same members it uses on the 3D game (GameApi); the world ones do nothing.
 import type { GameApi } from "./gameRef";
+import { StreetLife } from "./street";
+import type { StreetSnapshot } from "./street/schedule";
 import { showConversationEvent } from "./convEvents";
 import type { Door } from "./world/town";
 import { Session } from "./session";
+import { POOL_SITUATION } from "./world/pool";
 import { audio } from "./audio";
 import { givenItem } from "./given";
 import { SITUATION_BY_ID, getSituation, loadSituation } from "../content/situations/catalog";
-import { ROUTE } from "../content/route";
+import { CENOTE_TOUR, ORDERED_ROUTE, pickerSituations } from "../content/route";
 import type { SituationDef, SituationMeta } from "../content/types";
 import { useStore } from "../state/store";
 import { sitProgress } from "../state/progress";
 import { L } from "../ui/i18n";
+import { attachPad, type PadLink } from "./padLink";
 
 export class LightGame implements GameApi {
   readonly light = true;
@@ -21,6 +26,10 @@ export class LightGame implements GameApi {
   onReady?: () => void;
   private pending = 0;
   private disposed = false;
+  private opening = false;
+  readonly streetLife = new StreetLife();
+  private unwatchStreet?: () => void;
+  private pad?: PadLink;
 
   init() {
     audio.stopAmbience();
@@ -29,10 +38,21 @@ export class LightGame implements GameApi {
     audio.sounds = useStore.getState().settings.sounds;
     window.addEventListener("keydown", this.onKeyDown);
     this.onReady?.();
+    this.unwatchStreet = useStore.subscribe((state, previous) => {
+      if (state.screen !== previous.screen || state.conv.active !== previous.conv.active || state.hud.panel !== previous.hud.panel) this.observeStreet();
+    });
+    document.addEventListener("visibilitychange", this.observeStreet);
+    this.pad = attachPad();
+    this.streetLife.startLight(() => this.streetSnapshot(), this.pad.tick);
+    if (import.meta.env.DEV) this.streetLife.devRequest();
   }
 
   dispose() {
+    this.pad?.dispose();
     this.disposed = true;
+    this.unwatchStreet?.();
+    document.removeEventListener("visibilitychange", this.observeStreet);
+    this.streetLife.dispose();
     window.removeEventListener("keydown", this.onKeyDown);
     this.session?.close();
     audio.stopAmbience();
@@ -53,19 +73,32 @@ export class LightGame implements GameApi {
   /** Open the scene card from the list, end card or journal. */
   startScenario(sitId: string) {
     const sit = SITUATION_BY_ID[sitId];
-    if (!sit) return;
+    if (!sit || isTownQuest(sitId)) return;
     useStore.getState().setHud({ panel: null });
     this.lastScenario = sitId;
     this.session?.close();
     const ticket = ++this.pending;
-    const go = (def: SituationDef | null) => { if (def && ticket === this.pending && !this.disposed && !this.session?.active) this.begin(def); };
+    this.opening = true;
+    this.observeStreet();
+    const go = (def: SituationDef | null) => {
+      if (ticket !== this.pending || this.disposed) return false;
+      this.opening = false;
+      if (def && !this.session?.active) this.begin(def);
+      this.observeStreet();
+      return true;
+    };
     // The voice clip list can load while the learner reads the scene card.
     const def = getSituation(sitId);
     if (def) { go(def); return; }
-    const slow = setTimeout(() => useStore.getState().toast({ kind: "info", title: L("Kraunamas pokalbis…"), ms: 2500 }), 500);
+    const slow = setTimeout(() => {
+      if (ticket === this.pending && !this.disposed) useStore.getState().toast({ kind: "info", title: L("Kraunamas pokalbis…"), ms: 2500 });
+    }, 500);
     loadSituation(sitId).then(
       (d) => { clearTimeout(slow); go(d); },
-      () => { clearTimeout(slow); useStore.getState().toast({ kind: "info", title: L("Nepavyko atsisiųsti pokalbio"), body: L("Patikrink interneto ryšį ir pabandyk dar kartą.") }); },
+      () => {
+        clearTimeout(slow);
+        if (go(null)) useStore.getState().toast({ kind: "info", title: L("Nepavyko atsisiųsti pokalbio"), body: L("Patikrink interneto ryšį ir pabandyk dar kartą.") });
+      },
     );
   }
 
@@ -77,7 +110,7 @@ export class LightGame implements GameApi {
 
   /** The next situation in the recommended order. */
   nextScenarioId(after?: string): string | null {
-    const list = this.orderedSituations();
+    const list = ORDERED_ROUTE;
     const i = list.findIndex((s) => s.id === (after ?? this.lastScenario));
     return list[(i + 1) % list.length]?.id ?? null;
   }
@@ -91,18 +124,43 @@ export class LightGame implements GameApi {
   closeConversation() { this.session?.close(); }
 
   orderedSituations(): SituationMeta[] {
-    return [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id));
+    return pickerSituations(true);
   }
 
   currentObjective(): SituationMeta | null {
     const pr = useStore.getState().progress;
     if (pr.objective && SITUATION_BY_ID[pr.objective]) return SITUATION_BY_ID[pr.objective];
-    return this.orderedSituations().find((s) => !sitProgress(pr, s.id).completions) ?? null;
+    return ORDERED_ROUTE.find((s) => !sitProgress(pr, s.id).completions) ?? null;
   }
 
   setObjective(sitId: string | null) {
     useStore.getState().updateProgress((p) => { p.objective = sitId; });
   }
+
+  private streetSnapshot(): StreetSnapshot {
+    const { conv, hud, screen } = useStore.getState();
+    return {
+      light: true, town: !this.disposed && screen === "play", outdoors: true, visible: !document.hidden,
+      onFoot: true, grounded: true, conversation: conv.active || !!this.session?.active, panel: !!hud.panel,
+      loading: this.opening, dialog: false, guide: false, banner: false, cardOpen: false,
+      flight: false, transition: false, mode: false, enabled: false,
+    };
+  }
+
+  private observeStreet = () => this.streetLife.observe(this.streetSnapshot());
+
+  streetNow = import.meta.env.DEV ? (id?: string, cast?: string) => {
+    this.observeStreet();
+    return this.streetLife.streetNow(id, cast);
+  } : undefined;
+
+  streetChatterNow = import.meta.env.DEV ? (id?: string) => {
+    this.observeStreet();
+    return this.streetLife.streetChatterNow(id);
+  } : undefined;
+
+  streetState = import.meta.env.DEV ? () => this.streetLife.streetState() : undefined;
+  streetAdvance = import.meta.env.DEV ? (seconds: number) => this.streetLife.streetAdvance(seconds, this.streetSnapshot()) : undefined;
 
   // ------------------------------------------------------------------ no 3D world
 
@@ -115,11 +173,15 @@ export class LightGame implements GameApi {
   surfStop() { /* the surf lesson is the town's */ }
   surfChoose() { /* the surf lesson is the town's */ }
   surfAct() { /* the surf lesson is the town's */ }
+  surfArrow() { /* the surf lesson is the town's */ }
+  surfHelp() { /* the surf lesson is the town's */ }
   surfRepeat() { /* the surf lesson is the town's */ }
   surfMic() { /* the surf lesson is the town's */ }
   surfAgain() { /* the surf lesson is the town's */ }
-  surfAfter() { return false; }
-  surfFromConversation() { /* the surf lesson is the town's */ }
+  modeOffer() { return null; }
+  modeFromConversation() { /* modes are in the town */ }
+  modeExit() {}
+  modeAction() {}
   refreshNameTags() { /* no name tags without the town */ }
   /** "Nuvesk mane" (the journal): there is nowhere to walk, so open the task's scene card. */
   autoWalkToObjective() {
@@ -138,6 +200,7 @@ export class LightGame implements GameApi {
 
   private begin(sit: SituationDef) {
     const session: Session = new Session(sit.id, {
+      recordedOnly: sit.id === POOL_SITUATION || sit.id === CENOTE_TOUR?.id,
       npcTalk: () => { /* no characters to animate */ },
       onEvent: (name, data) => { if (this.session === session) this.onSessionEvent(name, data); },
       onEnd: (s, completed) => {
@@ -168,7 +231,7 @@ export class LightGame implements GameApi {
   private advanceObjective(done: SituationDef) {
     const pr = useStore.getState().progress;
     if (pr.objective && pr.objective !== done.id) return;
-    const next = this.orderedSituations().find((s) => !sitProgress(pr, s.id).completions);
+    const next = ORDERED_ROUTE.find((s) => !sitProgress(pr, s.id).completions);
     this.setObjective(next?.id ?? null);
   }
 }

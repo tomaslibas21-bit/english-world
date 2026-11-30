@@ -850,7 +850,7 @@ export const oldFriend: SituationDef = {
 
   lines: {
     spot: [
-      t("¡No puede | ser! | ¿Eres | tú? | ¡Cuánto tiempo!", "It can't | be! | Are-you | you? | Long time no see!", "No way! Is that you? Long time no see!"),
+      t("¡Ay, | no puede | ser! | ¿Eres | tú? | ¡Cuánto tiempo!", "Oh, | it can't | be! | Are-you | you? | Long time no see!", "Oh, no way! Is that you? Long time no see!", { neutral: t("¡No puede | ser! | ¿Eres | tú? | ¡Cuánto tiempo!", "It can't | be! | Are-you | you? | Long time no see!", "No way! Is that you? Long time no see!") }),
       t("Espérate… | ¡yo | te | conozco! | ¡Qué | milagro!", "Wait… | I | you | I-know! | What | a miracle!", "Wait… I know you! Long time no see!",
         { flags: { 5: "¡Qué milagro!: what a surprise to see you (literally: what a miracle)." }, spain: t("Espera… | ¡yo | te | conozco! | ¡Cuánto tiempo | sin | vernos!", "Wait… | I | you | know! | So long | without | seeing each other!", "Wait… I know you! It's been so long!", { flags: { 4: "¡Cuánto tiempo sin vernos!: Spain's warm “long time no see”." } }) }),
       t("¡No inventes! | ¿De veras | eres | tú?", "No way! | Really | are-you | you?", "No way! Is that really you?",
@@ -894,7 +894,7 @@ export const oldFriend: SituationDef = {
       t("Oye, | ¿y | qué | has hecho | todo | este | tiempo?", "Hey, | and | what | have-you-done | all | this | time?", "So what have you been up to all this time?"),
       t("Y | tú, | ¿qué | cuentas?", "And | you, | what | you-tell?", "So what's new with you?", { flags: { 3: QUE_CUENTAS } }),
     ],
-    enough_about_me: [t("¡Pero | ya | hablé | mucho | de | mí! | ¿Y | tú?", "But | already | I-talked | a lot | about | me! | And | you?", "But enough about me! What about you?", { spain: t("¡Pero | ya | he hablado | mucho | de | mí! | ¿Y | tú?", "But | already | I've talked | a lot | about | me! | And | you?", "But enough about me! What about you?") })],
+    enough_about_me: [t("¡Ay, | pero | ya | hablé | mucho | de | mí! | ¿Y | tú?", "Oh, | but | already | I-talked | a lot | about | me! | And | you?", "Oh, but enough about me! What about you?", { neutral: t("¡Pero | ya | hablé | mucho | de | mí! | ¿Y | tú?", "But | already | I-talked | a lot | about | me! | And | you?", "But enough about me! What about you?"), spain: t("¡Pero | ya | he hablado | mucho | de | mí! | ¿Y | tú?", "But | already | I've talked | a lot | about | me! | And | you?", "But enough about me! What about you?") })],
     so_much_news: [t("¡Uy! | ¡Cuántas | noticias!", "Wow! | How much | news!", "Wow! So much news!")],
     react_married: [t("¡No me digas! | ¡Felicidades!", "No way! | Congratulations!", "No way! Congratulations!",
       { spain: t("¡No me digas! | ¡Enhorabuena!", "No way! | Congratulations!", "No way! Congratulations!", { flags: { 1: "¡Enhorabuena!: Spain's congratulations on news (¡Felicidades! is for birthdays and holidays)." } }) })],
@@ -1000,7 +1000,7 @@ export const oldFriend: SituationDef = {
       t("¿Tienes | tiempo | para | un | cafecito? | La Ceiba | está | aquí | cerquita, | en | la | avenida | Juárez.", "Do you have | time | for | a | little coffee? | La Ceiba | is | here | very close, | on | the | avenue | Juárez.",
         "Do you have time for a coffee? La Ceiba is right nearby, on Juárez Avenue.", { flags: { 4: "cafecito: café + -ito, a friendly “cup of coffee”.", 8: "cerquita: cerca + -ita, “really close”." }, spain: t("¿Tienes | tiempo | para | un | café? | La Ceiba | está | aquí | cerca, | en | la | avenida | Juárez.", "Do you have | time | for | a | coffee? | La Ceiba | is | here | close by, | on | the | avenue | Juárez.", "Do you have time for a coffee? La Ceiba is right nearby, on Juárez Avenue.", { flags: {} }) }),
     ],
-    lets_sit: [t("¡Qué | bien! | Vamos | a | La Ceiba, | aquí | en | la | avenida | Juárez.", "How | nice! | Let's go | to | La Ceiba, | here | on | the | avenue | Juárez.", "Great! Let's go to La Ceiba, right here on Juárez Avenue.")],
+    lets_sit: [t("¡Qué | bien! | Vamos | a | La Ceiba, | aquí | en | la | avenida | Juárez.", "How | nice! | Let's go | to | La Ceiba, | here | on | the | avenue | Juárez.", "Great! Let's go to La Ceiba, right here on Juárez Avenue.", { spain: t("¡Ay, | qué | bien! | Vamos | a | La Ceiba, | aquí | en | la | avenida | Juárez.", "Oh, | how | nice! | Let's go | to | La Ceiba, | here | on | the | avenue | Juárez.", "Oh, great! Let's go to La Ceiba, right here on Juárez Avenue.") })],
     alt_ok: [t("¡Claro, | lo que | quieras! | Vamos | a | La Ceiba, | aquí | en | la | avenida | Juárez.", "Sure, | whatever | you-want! | Let's go | to | La Ceiba, | here | on | the | avenue | Juárez.", "Sure, whatever you like! Let's go to La Ceiba, right here on Juárez Avenue.")],
     no_coffee_ok: [t("¡Ah, | bueno! | Otro | día | vamos | por | un | jugo.", "Oh, | okay! | Another | day | we-go | for | a | juice.", "Oh, okay! Another day we'll go for a juice, then.", { spain: t("¡Ah, | vale! | Otro | día | vamos | a | tomar | un | zumo.", "Oh, | okay! | Another | day | we'll go | to | have | a | juice.", "Oh, okay! Another day we'll go for a juice, then.") })],
     changed_mind: [t("¡Ah, | bueno! | ¡Vamos!", "Oh, | good! | Let's go!", "Oh, great! Let's go!", { spain: t("¡Ah, | vale! | ¡Vamos!", "Oh, | good! | Let's go!", "Oh, great! Let's go!") })],

@@ -2,10 +2,12 @@
 // cards are made of these) has a transcription, in each of the three Spanishes, and the rules give the sounds each
 // Spanish has.
 import { describe, expect, it } from "vitest";
-import { SITUATIONS } from "@/content/situations";
+import { SITUATIONS, SITUATION_BY_ID } from "@/content/situations";
 import { GLOBAL_LINES } from "@/content/global";
 import { setVariety } from "@/convo/compose";
 import { ipaForUnit } from "@/convo/ipa";
+import { resolveTarget } from "@/convo/target";
+import { eveningHints, eveningLines } from "../../src/editions/es/content/situations/s84/words";
 import type { SentSrc } from "@/content/types";
 
 const choose = (s: string) => s.replace(/\{(?:m|sm|u):([^|{}]*)\|(?:f|sf|t):[^{}]*\}/g, "$1");
@@ -38,13 +40,34 @@ describe("Spanish IPA", () => {
     expect(empty.slice(0, 20)).toEqual([]);
   });
 
+  it("transcribes each word of the new date, including both genders and all accent sets", () => {
+    const texts = [...Object.values(eveningLines).flat(), ...Object.values(eveningHints).flatMap((g) => g.items.map((i) => i.s))];
+    const { dish, dessert } = SITUATION_BY_ID["s84-date"].entities!;
+    const menu = [...dish, ...dessert].flatMap((e) => [e.en, e.attrs?.spain].filter(Boolean));
+    for (const v of ["default", "neutral", "spain"] as const) {
+      setVariety(v);
+      const words = new Set(menu.flatMap((text) => text.match(/\p{L}+/gu) ?? []));
+      for (const line of texts) {
+        const s = v === "spain" ? line.spain ?? line.neutral ?? line : v === "neutral" ? line.neutral ?? line : line;
+        for (const player of ["m", "f"] as const) for (const speaker of ["m", "f"] as const) {
+          const shown = resolveTarget(s.en, { player, speaker, formal: false }).replace(/\{[^{}]+\}/g, "");
+          for (const word of shown.match(/\p{L}+/gu) ?? []) words.add(word);
+        }
+      }
+      expect([...words].filter((w) => !ipaForUnit(w)), v).toEqual([]);
+    }
+    setVariety("default");
+  });
+
   it("follows the chosen Spanish: seseo, distinción, yeísmo, México's x, Mayan x", () => {
+    expect(ipaForUnit("latte")).toBe("ˈlate");
     setVariety("default");
     expect(ipaForUnit("cerveza")).toBe("seɾˈbesa");
     expect(ipaForUnit("calle")).toBe("ˈkaʝe");
     expect(ipaForUnit("México")).toBe("ˈmexiko");
     expect(ipaForUnit("Xcacel")).toBe("ʃkaˈsel");
     expect(ipaForUnit("¿Me puede dar")).toBe("me ˈpwede daɾ");
+    expect(ipaForUnit("H, M, Z.")).toBe("ˈatʃe ˈeme ˈseta");
     expect(ipaForUnit("$85")).toBe("oˈtʃenta i ˈsinko ˈpesos");
     // the parent's spot check (13 Nov): sc in seseo, stress by the spelling (-z), a final -y after a consonant
     const seseo: Record<string, string> = {

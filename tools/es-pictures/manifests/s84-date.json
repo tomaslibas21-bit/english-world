@@ -225,6 +225,138 @@
       "refs": ["edit:s84-date@emma/greet", "person:cast/emma"],
       "prompt": "It is night: the sky is dark blue and the string lights glow warmly. Change only that and her pose: she stands behind the chair across the table, waving goodnight with a warm smile (\"¡Que llegues bien!\").",
       "out": "public/scenes-es/s84-date-emma/bye.webp"
+    },
+    {
+      "id": "s84-date@sam/salsa",
+      "scene": "s84-date@sam",
+      "situation": "s84-date",
+      "moment": "salsa",
+      "phases": ["mishap_salsa"],
+      "refs": ["edit:s84-date@sam/greet", "person:cast/sam"],
+      "prompt": "Change only his pose and the table: he sits in the chair across the table with a plate of fish tacos and a small clay bowl of bright orange habanero salsa in front of him; his eyes water and his cheeks are flushed, one hand fans his open mouth while the other reaches for a glass of water, and he is laughing through it (\"¡Aguas! Sí pica.\").",
+      "out": "public/scenes-es/s84-date-sam/salsa.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@sam/mananitas",
+      "scene": "s84-date@sam",
+      "situation": "s84-date",
+      "moment": "mananitas",
+      "phases": ["mishap_mananitas"],
+      "refs": ["edit:s84-date@sam/greet", "person:cast/sam"],
+      "prompt": "Change only his pose and the scene beside the table: two waiters in white shirts stand at the right side of the table, singing with their mouths open, one holding a small round white cake with a single lit candle; he sits in the chair across the table, looking from the cake to the learner, half laughing, both palms up in a 'not me!' gesture (\"¿Las Mañanitas? ¿Para nosotros?\").",
+      "out": "public/scenes-es/s84-date-sam/mananitas.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@sam/abuela",
+      "scene": "s84-date@sam",
+      "situation": "s84-date",
+      "moment": "abuela",
+      "phases": ["mishap_abuela_call"],
+      "refs": ["edit:s84-date@sam/greet", "person:cast/sam"],
+      "prompt": "Change only his pose: he sits in the chair across the table holding his phone to his ear with one hand (the screen faces away from the viewer), the other hand over his eyes in mock despair, with a sheepish grin (\"Ay. Mi abuela.\").",
+      "out": "public/scenes-es/s84-date-sam/abuela.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@sam/spicy",
+      "scene": "s84-date@sam",
+      "situation": "s84-date",
+      "moment": "spicy",
+      "phases": ["spicy_red_flag", "spicy_dance", "spicy_profile", "spicy_say_it", "awkward_pause"],
+      "refs": ["edit:s84-date@sam/greet", "person:cast/sam"],
+      "prompt": "The sun is lower over the sea and the light is a deeper orange. Change only that and his pose: he sits in the chair across the table, leaning forward with his chin resting on both laced hands, a mischievous smile and one eyebrow raised (\"¿Cuántas veces viste mi perfil?\").",
+      "out": "public/scenes-es/s84-date-sam/spicy.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@sam/dessert",
+      "scene": "s84-date@sam",
+      "situation": "s84-date",
+      "moment": "dessert",
+      "phases": ["dessert"],
+      "refs": ["edit:s84-date@sam/greet", "person:cast/sam"],
+      "prompt": "The sun has just set: the sky is pink and violet over the sea, and the string lights glow. Change only that, his pose and the table: a flan with dark caramel sauce sits on a small plate in the middle of the table with two spoons; seated in the chair across the table, he holds one spoon out toward the learner, offering it, with a warm, playful smile (\"¿Dos cucharas?\").",
+      "out": "public/scenes-es/s84-date-sam/dessert.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@sam/volado",
+      "scene": "s84-date@sam",
+      "situation": "s84-date",
+      "moment": "volado",
+      "phases": ["check_negotiation", "volado"],
+      "refs": ["edit:s84-date@sam/greet", "person:cast/sam"],
+      "prompt": "The sun has set: the sky is deep blue with a last orange glow over the sea, and the string lights glow. Change only that, his pose and the table: the plates are cleared and a small plain black check folder lies on the table; seated in the chair across the table, he balances a plain gold coin with no visible markings on his thumb, ready to flip it, eyes on the learner with a competitive grin (\"¿Águila o sol?\").",
+      "out": "public/scenes-es/s84-date-sam/volado.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@emma/salsa",
+      "scene": "s84-date@emma",
+      "situation": "s84-date",
+      "moment": "salsa",
+      "phases": ["mishap_salsa"],
+      "refs": ["edit:s84-date@emma/greet", "person:cast/emma"],
+      "prompt": "Change only her pose and the table: she sits in the chair across the table with a plate of fish tacos and a small clay bowl of bright orange habanero salsa in front of her; her eyes water and her cheeks are flushed, one hand fans her open mouth while the other reaches for a glass of water, and she is laughing through it (\"¡Aguas! Sí pica.\").",
+      "out": "public/scenes-es/s84-date-emma/salsa.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@emma/mananitas",
+      "scene": "s84-date@emma",
+      "situation": "s84-date",
+      "moment": "mananitas",
+      "phases": ["mishap_mananitas"],
+      "refs": ["edit:s84-date@emma/greet", "person:cast/emma"],
+      "prompt": "Change only her pose and the scene beside the table: two waiters in white shirts stand at the right side of the table, singing with their mouths open, one holding a small round white cake with a single lit candle; she sits in the chair across the table, looking from the cake to the learner, half laughing, both palms up in a 'not me!' gesture (\"¿Las Mañanitas? ¿Para nosotros?\").",
+      "out": "public/scenes-es/s84-date-emma/mananitas.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@emma/abuela",
+      "scene": "s84-date@emma",
+      "situation": "s84-date",
+      "moment": "abuela",
+      "phases": ["mishap_abuela_call"],
+      "refs": ["edit:s84-date@emma/greet", "person:cast/emma"],
+      "prompt": "Change only her pose: she sits in the chair across the table holding her phone to her ear with one hand (the screen faces away from the viewer), the other hand over her eyes in mock despair, with a sheepish grin (\"Ay. Mi abuela.\").",
+      "out": "public/scenes-es/s84-date-emma/abuela.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@emma/spicy",
+      "scene": "s84-date@emma",
+      "situation": "s84-date",
+      "moment": "spicy",
+      "phases": ["spicy_red_flag", "spicy_dance", "spicy_profile", "spicy_say_it", "awkward_pause"],
+      "refs": ["edit:s84-date@emma/greet", "person:cast/emma"],
+      "prompt": "The sun is lower over the sea and the light is a deeper orange. Change only that and her pose: she sits in the chair across the table, leaning forward with her chin resting on both laced hands, a mischievous smile and one eyebrow raised (\"¿Cuántas veces viste mi perfil?\").",
+      "out": "public/scenes-es/s84-date-emma/spicy.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@emma/dessert",
+      "scene": "s84-date@emma",
+      "situation": "s84-date",
+      "moment": "dessert",
+      "phases": ["dessert"],
+      "refs": ["edit:s84-date@emma/greet", "person:cast/emma"],
+      "prompt": "The sun has just set: the sky is pink and violet over the sea, and the string lights glow. Change only that, her pose and the table: a flan with dark caramel sauce sits on a small plate in the middle of the table with two spoons; seated in the chair across the table, she holds one spoon out toward the learner, offering it, with a warm, playful smile (\"¿Dos cucharas?\").",
+      "out": "public/scenes-es/s84-date-emma/dessert.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
+    },
+    {
+      "id": "s84-date@emma/volado",
+      "scene": "s84-date@emma",
+      "situation": "s84-date",
+      "moment": "volado",
+      "phases": ["check_negotiation", "volado"],
+      "refs": ["edit:s84-date@emma/greet", "person:cast/emma"],
+      "prompt": "The sun has set: the sky is deep blue with a last orange glow over the sea, and the string lights glow. Change only that, her pose and the table: the plates are cleared and a small plain black check folder lies on the table; seated in the chair across the table, she balances a plain gold coin with no visible markings on her thumb, ready to flip it, eyes on the learner with a competitive grin (\"¿Águila o sol?\").",
+      "out": "public/scenes-es/s84-date-emma/volado.webp",
+      "b29": "new 28 Nov 2026, not generated yet"
     }
   ]
 }

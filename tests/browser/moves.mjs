@@ -193,7 +193,10 @@ try {
       // (beside a boat's place, a few metres up the beach: on the sand, with nothing between it and the water, not on
       // a promenade above a sea wall; and a straight swim out from there that nothing stops: in Maple Harbor a boat
       // lies at anchor 8 m east of the pier boat's place)
-      const clear = (x) => !g.rides.sea.circles.some((c) => Math.abs(c.x - x) < c.r + 0.6 && c.z < b.home.z + 10 && c.z > b.home.z - 30);
+      // (the boats at anchor are rocks in the water, or boats one can take: the batch line's take-any-boat)
+      const anchored = [...g.rides.sea.circles, ...g.rides.list.filter((q) => q.kind === "boat" && q !== b)
+        .map((q) => ({ x: q.m.x, z: q.m.z, r: Math.hypot(q.m.spec.half, q.m.spec.wide) }))];
+      const clear = (x) => !anchored.some((c) => Math.abs(c.x - x) < c.r + 0.6 && c.z < b.home.z + 10 && c.z > b.home.z - 30);
       const x = b.home.x + ([8, 12, 4, 16].find((dx) => clear(b.home.x + dx)) ?? 8);
       for (const dz of [9, 8, 7, 6, 5, 4]) {
         const z = b.home.z + dz;
@@ -243,11 +246,20 @@ try {
     await page.waitForTimeout(800);
     const goal = await page.evaluate(() => {
       const g = window.__ew.game, r = g.rides.riding, h = r.m.heading, cam = g.rig.cam, rect = g.renderer.domElement.getBoundingClientRect();
-      // (somewhere along the street ahead of it, on the screen)
+      // (somewhere along the street ahead of it, on the screen, with no parked car on the way or on the spot: the batch
+      // line parks Kenney cars along the kerbs, Maple Harbor's police car right ahead of this one)
+      const parked = [...(g.town.parkedCars?.placements ?? []), ...g.rides.list.filter((q) => q !== r && q.kind === "car").map((q) => ({ x: q.m.x, z: q.m.z }))];
+      const clearWay = (x, z) => {
+        for (let t = 0.2; t <= 1.001; t += 0.1) {
+          const px = r.m.x + (x - r.m.x) * t, pz = r.m.z + (z - r.m.z) * t;
+          if (parked.some((c) => Math.hypot(c.x - px, c.z - pz) < 4)) return false;
+        }
+        return true;
+      };
       for (let d = 20; d >= 8; d -= 2) for (const a of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6]) {
         const x = r.m.x + Math.sin(h + a) * d, z = r.m.z + Math.cos(h + a) * d;
         const v = g.player.root.position.clone().set(x, 0, z).project(cam), cy = (1 - v.y) / 2 * rect.height, cx = (v.x + 1) / 2 * rect.width;
-        if (g.rides.drivable.has(x, z) && v.z < 1 && cx > 10 && cx < rect.width - 10 && cy > 10 && cy < rect.height - 10) return { x, z, d };
+        if (g.rides.drivable.has(x, z) && clearWay(x, z) && v.z < 1 && cx > 10 && cx < rect.width - 10 && cy > 10 && cy < rect.height - 10) return { x, z, d };
       }
       return null;
     });

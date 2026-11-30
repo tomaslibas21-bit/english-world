@@ -1,0 +1,1 @@
+import "../npc-caption.test";

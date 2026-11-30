@@ -1,10 +1,14 @@
+import type { SituationDef } from "../content/types";
+import { hasNameContext, repairNameField, repairSavedNamePair, savedNameTemplates } from "./savedNameTemplates";
+import { dropsPhrase } from "../content/phrase-context";
+import { phraseContextHint } from "../content/phrase-card-ui";
 // My cards („Mano kortelės“): words, phrases and sentences the learner saved from conversations
 // (tap a word in any interlinear sentence) or from the phrasebook, reviewed with a simple Leitner
 // schedule. Saved in this browser only; every storage read and write is guarded (private windows or
 // blocked storage keep the cards for this session). The logic is pure functions with an explicit
 // `now`, so it is unit-tested (tests/cards.test.ts); `useCards` is the small store the UI uses.
 import { create } from "zustand";
-import type { Sentence } from "../convo/compose";
+import type { Sentence, Unit } from "../convo/compose";
 import { ipaForSentence } from "../convo/ipa";
 import { EDITION } from "../edition";
 
@@ -19,8 +23,12 @@ export interface Card {
   ipa?: string;
   /** Where the learner met it: the whole sentence and its natural Lithuanian (`say`: the spoken
    *  form, only when it differs from `en`, e.g. prices, so the voice clip can be found). */
-  sentence: { en: string; lt: string; say?: string };
+  sentence: { en: string; lt: string; say?: string; lineId?: string; units?: Unit[] };
   situationId: string;
+  /** A resolved source label for cards earned outside the situation catalog. */
+  sourceLabel?: string;
+  /** Actual speaker of an explicitly saved NPC line, when known at save time. */
+  speakerId?: string;
   /** ms since the epoch. */
   createdAt: number;
   /** Leitner box 1–5 (1 = new or forgotten). */
@@ -33,7 +41,7 @@ export interface Card {
   lastReview?: number;
 }
 
-export type CardInput = Pick<Card, "en" | "lt" | "ipa" | "sentence" | "situationId">;
+export type CardInput = Pick<Card, "en" | "lt" | "ipa" | "sentence" | "situationId" | "sourceLabel" | "speakerId">;
 
 /** Days until the next review for a card in box 1…5. */
 export const INTERVALS = [1, 2, 4, 8, 16] as const;
@@ -102,10 +110,67 @@ function sourceOf(s: Sentence): CardInput["sentence"] {
   return out;
 }
 
+/** Repair saved text only when the bilingual context identifies an authored name slot. */
+export function repairSavedCardNames(cards: Card[], sit: SituationDef): Card[] {
+  const templates = savedNameTemplates(sit);
+  const result = cards.map((card) => {
+    if (card.situationId !== sit.id) return card;
+    const saved = card.sentence;
+    const matches = new Map<string, Card>();
+    for (const template of templates) {
+      if (!hasNameContext(template.en) && !hasNameContext(template.nat)) continue;
+      const bindings = new Map<string, string>();
+      const pair = repairSavedNamePair(saved.en, saved.lt, template, bindings);
+      if (!pair) continue;
+      const face = new Map<string, { en: string; lt: string }>();
+      const addFace = (en: string, lt: string) => face.set(JSON.stringify([en, lt]), { en, lt });
+      if (cardKey(card.en) === cardKey(saved.en) && cardKey(card.lt) === cardKey(saved.lt)) {
+        const repairFace = (text: string, frame: string) =>
+          repairNameField(text, frame, new Map(bindings), "iu")
+          ?? repairNameField(text, cleanText(frame), new Map(bindings), "iu") ?? text;
+        addFace(repairFace(card.en, template.en), repairFace(card.lt, template.nat));
+      }
+      for (const unit of template.units) {
+        const en = repairNameField(card.en, cleanText(unit.en), new Map(bindings), "iu");
+        const lt = repairNameField(card.lt, cleanText(unit.lt), new Map(bindings), "iu");
+        if (en !== undefined && lt !== undefined) addFace(en, lt);
+        else if (cardKey(card.en) === cardKey(unit.en) && cardKey(card.lt) === cardKey(unit.lt)) addFace(card.en, card.lt);
+      }
+      const front = face.size === 1 ? face.values().next().value! : { en: card.en, lt: card.lt };
+      const sentence = { ...saved, ...pair };
+      if (saved.say !== undefined) {
+        sentence.say = repairNameField(saved.say, template.say, new Map(bindings))
+          ?? (saved.say === saved.en ? pair.en : saved.say);
+      }
+      if (saved.units?.length === template.units.length) {
+        sentence.units = saved.units.map((unit, i) => ({
+          ...unit,
+          en: repairNameField(unit.en, template.units[i].en, new Map(bindings)) ?? unit.en,
+          lt: repairNameField(unit.lt, template.units[i].lt, new Map(bindings)) ?? unit.lt,
+        }));
+      }
+      const repaired = { ...card, ...front, sentence };
+      matches.set(JSON.stringify(repaired), repaired);
+    }
+    if (matches.size !== 1) return card;
+    const [json, repaired] = matches.entries().next().value!;
+    return json === JSON.stringify(card) ? card : repaired;
+  });
+  return result.some((card, i) => card !== cards[i]) ? result : cards;
+}
+
 /** The card for the whole sentence (its natural Lithuanian as the front). */
 export function sentenceInput(s: Sentence, situationId: string): CardInput {
   const sentence = sourceOf(s);
+  if (s.units.length) sentence.units = s.units;
   return { en: sentence.en, lt: sentence.lt, ipa: ipaFor(sentence.en, s.say), sentence, situationId };
+}
+
+/** The composed NPC line retained with a caption card. */
+export function savedCaptionSentence(card?: Pick<Card, "en" | "lt" | "sentence">): Sentence | undefined {
+  const stored = card?.sentence;
+  if (!stored || (!stored.lineId && !stored.units?.length)) return;
+  return { en: stored.en, nat: stored.lt, say: stored.say ?? stored.en, units: stored.units ?? [] };
 }
 
 /** The card for one tapped unit of a sentence, or null when it has no Lithuanian of its own
@@ -150,6 +215,8 @@ export function newCard(input: CardInput, now: number, taken?: Set<string>): Car
     due: startOfDay(now), // new cards can be reviewed today
   };
   if (input.ipa) c.ipa = input.ipa;
+  if (input.speakerId) c.speakerId = input.speakerId;
+  if (input.sourceLabel) c.sourceLabel = input.sourceLabel;
   return c;
 }
 
@@ -160,7 +227,7 @@ export function addCards(cards: Card[], inputs: CardInput[], now: number): { car
   const added: Card[] = [];
   for (const inp of inputs) {
     const k = cardKey(inp.en);
-    if (!k || !inp.lt.trim() || keys.has(k)) continue;
+    if (!k || !inp.lt.trim() || keys.has(k) || dropsPhrase(inp.en, inp.lt)) continue;
     const c = newCard(inp, now, ids);
     keys.add(k); ids.add(c.id); added.push(c);
   }
@@ -211,7 +278,7 @@ export function parseCards(raw: unknown, now = Date.now()): Card[] {
   for (const x of list) {
     if (!x || typeof x !== "object") continue;
     const en = str(x.en).trim(), lt = str(x.lt).trim(), k = cardKey(en);
-    if (!k || !lt || keys.has(k)) continue;
+    if (!k || !lt || keys.has(k) || dropsPhrase(en, lt)) continue;
     const s = x.sentence && typeof x.sentence === "object" ? x.sentence : {};
     const createdAt = num(x.createdAt, now);
     let id = str(x.id).trim();
@@ -225,7 +292,15 @@ export function parseCards(raw: unknown, now = Date.now()): Card[] {
       due: num(x.due, startOfDay(createdAt)),
     };
     if (str(s.say).trim()) c.sentence.say = str(s.say).trim();
+    if (str(s.lineId).trim()) c.sentence.lineId = str(s.lineId).trim();
+    if (Array.isArray(s.units)) c.sentence.units = s.units.flatMap((unit: unknown) => {
+      if (!unit || typeof unit !== "object" || !("en" in unit) || !("lt" in unit)) return [];
+      if (typeof unit.en !== "string" || typeof unit.lt !== "string") return [];
+      return [{ en: unit.en, lt: unit.lt, ...("flag" in unit && typeof unit.flag === "string" ? { flag: unit.flag } : {}) }];
+    });
     if (str(x.ipa).trim()) c.ipa = str(x.ipa).trim();
+    if (str(x.speakerId).trim()) c.speakerId = str(x.speakerId).trim();
+    if (str(x.sourceLabel).trim()) c.sourceLabel = str(x.sourceLabel).trim();
     for (const f of ["reviews", "lapses", "lastReview"] as const) if (typeof x[f] === "number" && Number.isFinite(x[f])) c[f] = x[f];
     keys.add(k); ids.add(id); out.push(c);
   }
@@ -235,7 +310,9 @@ export function parseCards(raw: unknown, now = Date.now()): Card[] {
 export function loadCards(storage: KV | null = defaultStorage()): Card[] {
   try {
     const raw = storage?.getItem(STORAGE_KEY);
-    return raw ? parseCards(JSON.parse(raw)) : [];
+    const saved = raw ? JSON.parse(raw) : null;
+    if (saved?.v !== undefined && saved.v !== 1) return [];
+    return parseCards(saved);
   } catch {
     return [];
   }
@@ -282,9 +359,9 @@ export function saveCards(cards: Card[], storage: KV | null = defaultStorage()):
  * every card as new.
  */
 export interface ExportedCard {
-  id: string; en: string; lt: string; ipa?: string;
+  id: string; en: string; lt: string; ipa?: string; contextHint?: string;
   sentence: { en: string; lt: string };
-  situationId: string; createdAt: string; box: number; due: string;
+  situationId: string; sourceLabel?: string; createdAt: string; box: number; due: string;
 }
 export interface CardsExport { format: "english-world-cards"; version: 1; exportedAt: string; cards: ExportedCard[] }
 
@@ -293,12 +370,15 @@ const localDate = (t: number) => { const d = new Date(t); return `${d.getFullYea
 export function exportCards(cards: Card[], now = Date.now()): CardsExport {
   return {
     format: "english-world-cards", version: 1, exportedAt: new Date(now).toISOString(),
-    cards: cards.map((c) => {
+    cards: cards.filter((c) => !dropsPhrase(c.en, c.lt)).map((c) => {
       const e: ExportedCard = {
         id: c.id, en: c.en, lt: c.lt, sentence: { en: c.sentence.en, lt: c.sentence.lt },
         situationId: c.situationId, createdAt: new Date(c.createdAt).toISOString(), box: c.box, due: localDate(c.due),
       };
+      const contextHint = phraseContextHint(c.en, c.lt);
+      if (contextHint) e.contextHint = contextHint;
       if (c.ipa) e.ipa = c.ipa;
+      if (c.sourceLabel) e.sourceLabel = c.sourceLabel;
       return e;
     }),
   };
@@ -327,11 +407,13 @@ export function fluentSlug(s: string): string {
 /** A game card as a new course card: Lithuanian on the front, English on the back, and the sentence it
  *  came from (or the IPA, for a whole sentence) as the note. */
 export function fluentCard(c: Card, now: number) {
-  const note = c.sentence.en && cardKey(c.sentence.en) !== cardKey(c.en) ? c.sentence.en : c.ipa ? `/${c.ipa}/` : undefined;
+  const sourceNote = c.sentence.en && cardKey(c.sentence.en) !== cardKey(c.en) ? c.sentence.en : c.ipa ? `/${c.ipa}/` : undefined;
+  const contextHint = phraseContextHint(c.en, c.lt);
+  const note = [contextHint, sourceNote].filter(Boolean).join("\n");
   return {
     id: `word:${fluentSlug(c.en)}|${fluentSlug(c.lt)}`,
     deck: "words", kind: /\s/.test(c.en.trim()) ? "phrase" : "word",
-    front: c.lt, back: c.en, ...(note ? { note } : {}),
+    front: c.lt, back: c.en, ...(note ? { note } : {}), ...(contextHint ? { contextHint } : {}),
     source: { kind: "custom" },
     added: now,
     srs: { interval_days: 0, ease_factor: 2.5, repetitions: 0, lapses: 0, due_at: null, last_grade: null, last_reviewed_at: null, reviews: 0 },
@@ -347,7 +429,7 @@ export function mirrorToFluentSteps(cards: Card[], now = Date.now(), storage: KV
     const parsed = raw ? JSON.parse(raw) : null;
     const list: { id?: string }[] = Array.isArray(parsed?.cards) ? parsed.cards : [];
     const ids = new Set(list.map((x) => x?.id));
-    const fresh = cards.map((c) => fluentCard(c, now)).filter((x) => !ids.has(x.id) && (ids.add(x.id), true));
+    const fresh = cards.filter((c) => !dropsPhrase(c.en, c.lt)).map((c) => fluentCard(c, now)).filter((x) => !ids.has(x.id) && (ids.add(x.id), true));
     if (!fresh.length) return 0;
     storage.setItem(FLUENT_CARDS_KEY, JSON.stringify({ version: 1, cards: [...fresh.reverse(), ...list] }));
     return fresh.length;
@@ -364,9 +446,10 @@ interface CardsState {
   /** cardKey of every saved card (for the "saved" dots and buttons). */
   keys: Set<string>;
   /** Saves a card (or finds the one already saved); returns it (null for an empty input). */
-  add(input: CardInput): Card | null;
+  add(input: CardInput, onAdded?: (persisted: boolean) => void): Card | null;
   /** Saves the ones not saved yet; returns how many were new. */
   addMany(inputs: CardInput[]): number;
+  repairNames(sit: SituationDef): void;
   answer(id: string, knew: boolean): void;
   remove(id: string): void;
 }
@@ -374,18 +457,43 @@ interface CardsState {
 const withKeys = (cards: Card[]) => ({ cards, keys: new Set(cards.map((c) => cardKey(c.en))) });
 
 export const useCards = create<CardsState>((set, get) => {
-  const commit = (cards: Card[]) => { set(withKeys(cards)); saveCards(cards); };
+  const commit = (cards: Card[]) => { set(withKeys(cards)); return saveCards(cards); };
   return {
     ...withKeys(loadCards()),
-    add: (input) => {
+    add: (input, onAdded) => {
+      if (dropsPhrase(input.en, input.lt)) return null;
       const { cards, added } = addCards(get().cards, [input], Date.now());
-      if (added.length) { commit(cards); if (TO_FLUENT) mirrorToFluentSteps(added); }
-      return added[0] ?? get().cards.find((c) => cardKey(c.en) === cardKey(input.en)) ?? null;
+      if (added.length) {
+        const persisted = commit(cards);
+        if (TO_FLUENT) mirrorToFluentSteps(added);
+        onAdded?.(persisted);
+      }
+      if (added.length) return added[0];
+      const existing = cards.find((c) => cardKey(c.en) === cardKey(input.en));
+      if (!existing || !input.lt.trim()) return existing ?? null;
+      const { sentence } = input;
+      let enriched: Card;
+      if (!existing.sentence.lineId) {
+        const addsGlosses = sentence.units?.length && !existing.sentence.units?.length;
+        if (!sentence.lineId && !addsGlosses) return existing;
+        enriched = { ...existing, ...input, id: existing.id };
+      } else {
+        if (!sentence.lineId || existing.sentence.en !== sentence.en || existing.sentence.units?.some((unit) => unit.lt.trim())
+          || !sentence.units?.some((unit) => unit.lt.trim())) return existing;
+        enriched = { ...existing, sentence: { ...existing.sentence, units: sentence.units } };
+      }
+      commit(cards.map((card) => card === existing ? enriched : card));
+      return enriched;
     },
     addMany: (inputs) => {
       const { cards, added } = addCards(get().cards, inputs, Date.now());
       if (added.length) { commit(cards); if (TO_FLUENT) mirrorToFluentSteps(added); }
       return added.length;
+    },
+    repairNames: (sit) => {
+      const { cards } = get();
+      const repaired = repairSavedCardNames(cards, sit);
+      if (repaired !== cards) commit(repaired);
     },
     answer: (id, knew) => commit(get().cards.map((c) => (c.id === id ? answerCard(c, knew, Date.now()) : c))),
     remove: (id) => commit(removeCard(get().cards, id)),

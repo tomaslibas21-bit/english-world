@@ -3,6 +3,9 @@
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "./audioDiagnostics";
 const captures = new Set<Promise<void>>();
 export const CAPTURE_RELEASE_TIMEOUT = 1200;
+/** A private (strict) capture waits this much longer for the recogniser's real end. iPhones can omit onend
+ *  entirely, and a lease that never ends would keep every voice in the game silent (owner, 28 Nov 2026). */
+export const STRICT_CAPTURE_RELEASE_TIMEOUT = 2500;
 /** iPhone: after the microphone is released the native session is still leaving its call (voice-processing)
  *  mode for a moment; a sentence started inside that window comes out loud, then drops (owner's report, 28 Nov
  *  2026: 21.020 s play vs 20.994 s release). Recorded voices start at least this long after a release. */
@@ -13,6 +16,16 @@ export function msSinceCaptureRelease(): number { return Date.now() - lastCaptur
 let recoveryPending = false;
 let playbacks = 0;
 let leaseId = 0, unconfirmed = 0;
+const confirmedWaiters = new Set<() => void>();
+function settleConfirmed() {
+  if (captures.size || unconfirmed) return;
+  for (const ready of confirmedWaiters) ready();
+  confirmedWaiters.clear();
+}
+/** Private capture owners cannot treat a watchdog as proof that any microphone has released. */
+export function waitForConfirmedCaptureRelease(): Promise<void> {
+  return captures.size || unconfirmed ? new Promise((resolve) => confirmedWaiters.add(resolve)) : Promise.resolve();
+}
 export const microphoneHandoffState = () => ({ captures: captures.size, unconfirmed });
 
 const microphoneWatchers = new Set<(listening: boolean) => void>();
@@ -78,7 +91,7 @@ export async function waitForMicrophone() {
   playbackRoute();
 }
 
-export function captureAudio(recognizerId?: number) {
+export function captureAudio(recognizerId?: number, options: { requireEnd?: boolean; onUncertain?(): void } = {}) {
   const id = ++leaseId;
   const detail = () => ({ leaseId: id, recognizerId, ...microphoneHandoffState() });
   tellMicrophoneWatchers(true);
@@ -89,6 +102,7 @@ export function captureAudio(recognizerId?: number) {
   captures.add(done);
   audioDiagnostic("capture.acquire", detail());
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let strictTimer: ReturnType<typeof setTimeout> | undefined;
   let released = false;
   let ended = false;
   let timedOut = false;
@@ -97,10 +111,12 @@ export function captureAudio(recognizerId?: number) {
     if (released) return;
     released = true;
     clearTimeout(timer);
+    clearTimeout(strictTimer);
     captures.delete(done);
     lastCaptureRelease = Date.now();
     if (!captures.size) tellMicrophoneWatchers(false);
     if (reason !== "recognition-end") { timedOut = true; unconfirmed++; }
+    settleConfirmed();
     audioDiagnostic("capture.release", { ...detail(), reason });
     // An old recogniser ending must not change a newer recogniser's capture route.
     // Restore the requested category, but keep the one-shot recovery for the actual
@@ -108,11 +124,20 @@ export function captureAudio(recognizerId?: number) {
     playbackRoute();
     resolve();
   };
+  const uncertain = (reason: "timeout-unknown" | "abort-error-unknown") => {
+    if (!options.requireEnd) { release(reason); return; }
+    options.onUncertain?.();
+    // Still uncertain after the longer wait: release as unconfirmed (a late real end still counts it down).
+    strictTimer ??= setTimeout(() => release(reason), STRICT_CAPTURE_RELEASE_TIMEOUT);
+  };
   return {
+    /** Strict owners keep their silence lease until this actual capture release. */
+    released: done,
     ended() {
       if (ended) return;
       ended = true;
       if (timedOut) { timedOut = false; unconfirmed--; }
+      settleConfirmed();
       audioDiagnostic("capture.recognition-end", detail());
       // A timeout only unblocks the UI. A late real end can invalidate the native route,
       // but changing category during playback can reconfigure active iOS audio.
@@ -123,14 +148,14 @@ export function captureAudio(recognizerId?: number) {
     failed(error?: unknown) {
       abortFailed = true;
       audioDiagnostic("capture.abort-error", { ...detail(), error: diagnosticError(error) });
-      if (!released && timer === undefined) timer = setTimeout(() => release("abort-error-unknown"), CAPTURE_RELEASE_TIMEOUT);
+      if (!released && timer === undefined) timer = setTimeout(() => uncertain("abort-error-unknown"), CAPTURE_RELEASE_TIMEOUT);
     },
     stopping() {
       // Some engines never send onend after denial/abort. Bound the handoff without adding
       // a fixed delay to browsers that do release promptly.
       if (!released && timer === undefined) {
         audioDiagnostic("capture.stop-request", detail());
-        timer = setTimeout(() => release(abortFailed ? "abort-error-unknown" : "timeout-unknown"), CAPTURE_RELEASE_TIMEOUT);
+        timer = setTimeout(() => uncertain(abortFailed ? "abort-error-unknown" : "timeout-unknown"), CAPTURE_RELEASE_TIMEOUT);
       }
     },
   };

@@ -248,7 +248,7 @@ function backY(s: string): string {
 }
 
 export const LANG: LangPack = {
-  // "ajá", "mhm" = yes; "a el" / "de el" are always "al" / "del"; a past tense and the "if" keep what their accent
+  // "ajá", "mhm" = yes; "a el" / "de el" contract outside El Salvador; a past tense and the "if" keep what their accent
   // says (markPast, markIf); the letter "eñe" (and "ñ") is no "ene" ({letters}); a closing "porque no" / "porque sí" is
   // the question "¿por qué no?" (a leading "porque" is only the reason's start: "Porque tengo dos boletos" is the
   // answer, "Porque no" no "No."); "yo puede" is the learner's "yo puedo" (the persons of poder differ: "Yo puedo
@@ -257,7 +257,10 @@ export const LANG: LangPack = {
     .replace(/(^|[^\p{L}])porque(\s+)(no|s[ií])(?=[\s.!?¡¿,;:"'”)…]*$)/iu, "$1por que$2$3")
     .replace(/(^|[^\p{L}])(yo\s+(?:no\s+|tambi[eé]n\s+|s[ií]\s+)?)pued(?:e|es|en)(?![\p{L}])/giu, "$1$2puedo")
     .replace(/(^|[^\p{L}])(aj[aá]m?|mjm|mhm|uh[- ]huh|mm[- ]hmm)(?![\p{L}])/giu, "$1 si ")
-    .replace(/(^|[^\p{L}])a el(?![\p{L}])/giu, "$1al").replace(/(^|[^\p{L}])de el(?![\p{L}])/giu, "$1del")
+    .replace(/(^|[^\p{L}])a el(?![\p{L}]|\s+salvador\b)/giu, "$1al")
+    .replace(/(^|[^\p{L}])de el(?![\p{L}]|\s+salvador\b)/giu, "$1del")
+    .replace(/(^|[^\p{L}])(al|del)(?=\s+salvador\b)/giu, (_match, lead, prep) =>
+      lead + (prep.toLowerCase() === "al" ? "a el" : "de el"))
     .replace(/(^|[^\p{L}])(eñe|ñ)(?![\p{L}])/giu, "$1enie")
     .replace(/\p{L}+/gu, markPast)),
   currency: { "$": "pesos", "€": "euros" },

@@ -31,7 +31,7 @@ async function inspect(page, cards, titles, objective = false) {
   await page.locator(cards).first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   return page.locator(cards).evaluateAll((rows, { titles, objective }) => rows.map((card) => {
-    const id = card.dataset.sit ?? card.querySelector("h3")?.textContent;
+    const id = card.dataset.sit ?? card.querySelector("h3, .objective-title")?.textContent;
     const check = (ok, problem) => { if (!ok) throw new Error(id + ": " + problem); };
     const box = card.getBoundingClientRect();
     const inside = (r) => r.width > 0 && r.height > 0 && r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
@@ -76,9 +76,12 @@ async function checkFoldedHeight(page) {
     const reference = card.cloneNode(false);
     reference.className = "objective-card";
     reference.style.visibility = "hidden";
-    const title = card.querySelector("h3").cloneNode(true);
-    title.style.cssText = "margin: 4px 0 3px; font-size: 1.12em; line-height: 1.22; hyphens: manual; overflow-wrap: normal";
-    reference.append(card.querySelector(".kicker").cloneNode(true), title);
+    const title = card.querySelector("h3, .objective-title").cloneNode(true);
+    title.style.cssText = "display: block; margin: 4px 0 3px; font-size: 1.12em; line-height: 1.22; hyphens: manual; overflow-wrap: normal";
+    // (the one-line folded card of the playing screen has no kicker of its own)
+    const kicker = card.querySelector(".kicker");
+    if (kicker) reference.append(kicker.cloneNode(true));
+    reference.append(title);
     card.after(reference);
     const heights = [card.offsetHeight, reference.offsetHeight];
     reference.remove();
@@ -121,12 +124,12 @@ try {
         const card = page.locator(".objective-card");
         await card.locator(`svg[data-sit-icon="${name}"]`).waitFor();
         const title = await page.evaluate(() => window.__ew.game.currentObjective().title.lt);
-        assert((await card.locator("h3").innerText()).includes(title));
+        assert((await card.locator("h3, .objective-title").first().innerText()).includes(title));
         for (const folded of [false, true]) {
           const button = card.locator(".collapse-btn");
           if ((await button.getAttribute("aria-expanded")) !== String(!folded)) await button.click();
           await page.locator(folded ? ".objective-card.collapsed" : ".objective-card:not(.collapsed)").waitFor();
-          await inspect(page, ".objective-card", "h3", true);
+          await inspect(page, ".objective-card", "h3, .objective-title", true);
           if (folded) await checkFoldedHeight(page);
           await shot(`${id}-${folded ? "folded" : "open"}`);
         }
@@ -166,12 +169,14 @@ try {
       await shot("map", ".map-wrap .sit-card");
 
       await panel("phrasebook");
-      await page.locator('.chapter h3 svg[data-sit-icon="car-taxi-front"]').waitFor();
+      await page.locator(".nb-tabs [role=tab]").nth(1).click();
+      await page.locator('.nb-group svg[data-sit-icon="car-taxi-front"]').waitFor();
+      await page.locator('.nb-group svg[data-sit-icon="cup-soda"]').waitFor();
       await shot("phrasebook");
-      await page.locator('.chapter h3 svg[data-sit-icon="cup-soda"]').waitFor();
-      await page.locator(".chapter").filter({ has: page.locator('h3 svg[data-sit-icon="car-taxi-front"]') }).locator(".pb-acts .add").click();
-      await page.locator(".pb-tabs [role=tab]").nth(1).click();
-      await page.locator(".cards-hero button").click();
+      await page.locator('[data-entry="change"]').click();
+      await page.locator(".nb-reading > button").last().click();
+      await page.locator(".nb-tabs [role=tab]").first().click();
+      await page.locator(".notebook [data-review]").click();
       await page.locator('.rv-sit svg[data-sit-icon="car-taxi-front"]').waitFor();
       await shot("review");
 

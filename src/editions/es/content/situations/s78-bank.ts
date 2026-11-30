@@ -356,13 +356,14 @@ function offerOpen(c: Ctx) {
 
 function openOffer(): Pending {
   return {
-    id: "open_offer", expects: ["open_account", "acct_type_ans", "no_open", "sure_ctx", "tourist_ctx"], hints: ["g_yesno", "open"],
+    id: "open_offer", expects: ["open_account", "acct_type_ans", "both_ctx", "no_open", "sure_ctx", "tourist_ctx"], hints: ["g_yesno", "open"],
     suggest: [{ lt: "Agree to open an account", hint: "g_yes" }, { lt: "Say which account you want", hint: "acct_type", options: "acct" }],
     yes: (cc: Ctx) => { startOpening(cc); },
     no: (cc: Ctx) => { cc.s.declinedOpen = true; cc.say("no_problem"); },
     on: {
       open_account: (cc: Ctx, sl: any, sg: any) => { bank.handlers.open_account(cc, sl, sg); },
       acct_type_ans: (cc: Ctx, sl: any, sg: any) => { bank.handlers.acct_type_ans(cc, sl, sg); },
+      both_ctx: (cc, sl, sg) => { bank.handlers.both_ctx(cc, sl, sg); },
       no_open: (cc: Ctx) => { cc.s.declinedOpen = true; cc.say("no_problem"); },
       // "Soy turista": a no (an account takes a residence card)
       tourist_ctx: (cc: Ctx) => { cc.s.declinedOpen = true; cc.s.tourist = true; cc.s.exchangeLater = false; cc.say("no_problem"); },
@@ -602,7 +603,7 @@ export const bank: SituationDef = {
     // "La primera" / "La segunda" to "¿de débito o de ahorro?" (every list says débito / corriente first)
     which_ctx: { patterns: ["(la | el) (primera | primero) [opcion]", "(la | el) (segunda | segundo) [opcion] #sav"] },
     // "Las dos" / "Ambas": only where an account is being chosen
-    both_ctx: { patterns: ["(las dos | ambas | los dos | una de cada una | una de cada) #h:type_both", "(de debito y de ahorro | debito y ahorro | corriente y de ahorro | corriente y ahorro)",
+    both_ctx: { patterns: ["(las dos | ambas | los dos | una de cada una | una de cada) [por favor] #h:type_both", "(de debito y de ahorro | debito y ahorro | corriente y de ahorro | corriente y ahorro)",
       // "Una cuenta corriente y una de ahorro" is both (it was read as two answers, the last one winning)
       "[una] [cuenta] (de debito | corriente) y (una | otra) [cuenta] de (ahorro | ahorros)"] },
     acct_type_not: { patterns: [

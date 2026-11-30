@@ -1216,11 +1216,11 @@ export const interview: SituationDef = {
           spain: t("Vengo | a | ver | a | la | señora | Salinas.", "I'm coming | to | see | — | — | Mrs. | Salinas.", "I'm here to see Ms. Salinas.",
             { flags: { 3: "Personal a: Spanish marks a person as the object.", 4: "Spanish puts la before a title (la señora Salinas)." } }) }) },
       { id: "intro_full", s: t("Mucho gusto, | soy | {$name} | {$surname}.", "Nice to meet you, | I'm | {$name} | {$surname}.", "Nice to meet you, I'm {$name} {$surname}.") },
-      { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+      { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
     ] },
     name: { lt: "Say your name", items: [
       { id: "intro_full", s: t("Soy | {$name} | {$surname}.", "I'm | {$name} | {$surname}.", "I'm {$name} {$surname}.") },
-      { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+      { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
       { id: "my_name_is", s: t("Mi | nombre | es | {$name} | {$surname}.", "My | name | is | {$name} | {$surname}.", "My name is {$name} {$surname}.") },
     ] },
     found: { lt: "Say whether it was easy to find", items: [
@@ -1287,7 +1287,7 @@ export const interview: SituationDef = {
       { id: "from_us", s: t("Soy | de | Canadá.", "I'm | from | Canada.", "I'm from Canada.") },
       { id: "moved", s: t("Me mudé | aquí | hace | dos | meses.", "I moved | here | ago | two | months.", "I moved here two months ago.", { flags: { 2: "hace + a time = ago (English puts ago after)." } }) },
       { id: "no_exp", s: t("Todavía | no tengo | mucha | experiencia.", "Yet | I don't have | much | experience.", "I don't have much experience yet.") },
-      { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+      { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
     ] },
     leaving: { lt: "Say why you're looking for a new job", items: [
       { id: "l_moved", s: t("Me mudé | aquí | con | mi | familia.", "I moved | here | with | my | family.", "I moved here with my family.") },

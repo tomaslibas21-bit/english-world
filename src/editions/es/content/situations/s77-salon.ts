@@ -478,7 +478,7 @@ export const salon: SituationDef = {
     ] },
     here_you_go: { patterns: ["aqui tiene #h:here_you_go", "aqui (esta | le dejo | le doy)", "tenga", "aqui tiene (mi tarjeta | el dinero)", "(aqui tiene | tenga | le doy | aqui le dejo) {price}",
       "tenga son {price}", "aqui (estan | tiene) los {price}"] },
-    keep_change: { patterns: ["quedese con el cambio #h:keep_change", "(el cambio | el resto) es para usted", "(es | esto es) para usted #h:for_you", "(quedese con | quedate con) (el cambio | el resto | la feria)", "quedate con la vuelta #h:keep_change", "quedese con la vuelta", "la vuelta es para (ti | usted)",
+    keep_change: { patterns: ["quedese con el cambio #h:keep_change", "(el cambio | el resto) es para usted", "(es | esto es) para (usted | ti) #h:for_you", "(quedese con | quedate con) (el cambio | el resto | la feria)", "quedate con la vuelta #h:keep_change", "quedese con la vuelta", "la vuelta es para (ti | usted)",
       "(tenga | aqui tiene) (su | la | una) propina", "(es | esto es) (su | la) propina"] },
     add_tip: { patterns: [
       "(puedo | le puedo) dejar (propina | una propina) #h:add_tip", "(quiero | quisiera | voy a) (dejar | dejarle | agregar | agregarle | poner) [una | la] propina",
@@ -489,7 +489,7 @@ export const salon: SituationDef = {
     book_when: { patterns: [
       "[si] en (seis semanas | un mes | dos meses | mes y medio | un mes y medio | cuatro semanas | tres semanas | {n:number} semanas | {n:number} meses) [a la misma hora | el mismo dia] [esta bien] #h:six_weeks",
       "[si] (dentro de | como en) (un mes | seis semanas | {n:number} semanas | dos meses)", "[si] (el mismo dia | a la misma hora) (el proximo mes | en un mes | en seis semanas)",
-      "[si] (quiero | quisiera | puedo) agendar (mi proxima | otra | la proxima) cita #h:book_next", "[si] (agendeme | apunteme) [para] [dentro de] [un mes | seis semanas]", "agendame #tip:tu_staff",
+      "[si] (quiero | quisiera | puedo) (agendar | pedir) (mi proxima | otra | la proxima) cita #h:book_next", "[si] (agendeme | apunteme) [para] [dentro de] [un mes | seis semanas]", "agendame #tip:tu_staff",
       "mejor en (dos meses | un mes | seis semanas | {n:number} semanas)", "[si] (de una vez | si de una vez) (la agendo | agendamos)",
       "[si] [mejor] (el proximo mes | el mes que entra | el otro mes)",
     ] },
@@ -838,7 +838,7 @@ export const salon: SituationDef = {
       "Sorry, pesos only. But we take cards or bank transfers.",
         { spain: t("Perdona, | solo | pesos. | Pero | aceptamos | tarjeta | o | transferencia.", "Sorry, | only | pesos. | But | we-accept | card | or | transfer.", "Sorry, pesos only. But we take cards or bank transfers.") })],
     atm_line: [t("En | el | banco, | aquí | cruzando | la | calle.", "At | the | bank, | here | crossing | the | street.", "At the bank, right across the street.")],
-    thanks_tip: [t("¡Ay, | muchas | gracias!", "Oh, | many | thanks!", "Aw, thank you so much!"), t("¡Qué | detalle, | muchas | gracias!", "What a | kind gesture, | many | thanks!", "That's so nice of you! Thank you!")],
+    thanks_tip: [t("¡Ay, | muchas | gracias!", "Oh, | many | thanks!", "Aw, thank you so much!"), t("¡Ay, | qué | detalle, | muchas | gracias!", "Oh, | what a | kind gesture, | many | thanks!", "Oh, that's so nice of you! Thank you!", { spain: t("¡Qué | detalle, | muchas | gracias!", "What a | kind gesture, | many | thanks!", "That's so nice of you! Thank you!") })],
     paid: [t("¡Gracias!", "Thanks!", "Thank you!"), t("Perfecto, | gracias.", "Perfect, | thanks.", "Perfect, thanks!")],
     no_problem: [t("No hay problema.", "No problem.", "No problem.")],
 
@@ -888,7 +888,7 @@ export const salon: SituationDef = {
       lt: "Say your name",
       items: [
         { id: "name_its", s: t("A nombre de | {$name}.", "Under the name of | {$name}.", "It's under {$name}.") },
-        { id: "name_mine", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "name_mine", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
       ],
     },
     drink: {
@@ -1668,7 +1668,7 @@ export const salon: SituationDef = {
       // less than the total: Paty says the total again, nothing is paid
       if (given !== undefined && given < total(c)) { c.say("short_cash", { total: total(c) }); c.hold(); return; }
       markPaid(c); c.event("pay", { method: c.s.payMethod || "cash" });
-      if (/quede|propina|para usted|el resto/.test(fold(c.heard))) return; // "Tenga, quédese con el cambio": no change to give back
+      if (/quede|propina|para (usted|ti)|el resto/.test(fold(c.heard))) return; // "Tenga, quédese con el cambio": no change to give back
       if (c.s.payMethod === "card") c.say("paid");
       else if (c.s.tip && given !== undefined && given > total(c)) c.say("thanks_tip"); // the tip promised before: the rest is hers
       else c.say("change_back");

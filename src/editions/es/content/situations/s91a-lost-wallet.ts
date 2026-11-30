@@ -287,7 +287,7 @@ export const lostWallet: SituationDef = {
     lost: { patterns: [
       "[creo que] (perdi | perdí) @my_item #h:lost_item",
       "@not_ok [creo que] (perdi | se me perdio | he perdido | no encuentro) @my_item",
-      "(dios mio | ay dios mio | ay dios | no puede ser | que horror | ay no) [creo que] (perdi | se me perdio | he perdido | no encuentro | me robaron) @my_item", "@not_ok [creo que] me (robaron | bolsearon) @my_item #stolen", "[creo que] he perdido @my_item", "[creo que] se me (perdio | perdió) @my_item #h:lost_item",
+      "(dios mio | ay dios mio | ay dios | no puede ser | que horror | ay no) [creo que] (perdi | se me perdio | he perdido | no encuentro | me robaron) @my_item", "@not_ok [creo que] me (robaron | bolsearon) @my_item #stolen", "[creo que] he perdido @my_item", "[creo que] se me (perdio | ha perdido) @my_item #h:lost_item",
       "[creo que] (perdi | se me perdio) @my_item y (mis | las) llaves #keys", "[creo que] (perdi | se me perdieron) (mis | las) llaves y @my_item #keys",
       "no (encuentro | puedo encontrar | hallo) @my_item [por ningun lado | en ningun lado | en ninguna parte | por ninguna parte] #h:cant_find",
       "(mi | la) {item} (desaparecio | ya no esta | no esta | no aparece | se perdio | esta perdida | esta perdido) [por ningun lado]",

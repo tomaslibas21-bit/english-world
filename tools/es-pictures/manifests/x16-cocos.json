@@ -1,0 +1,236 @@
+{
+  "_about": "Don Polo at Cocos fríos. Generate the cast and cart references first, then greet, then the other poses. Crop the scenes for the shared SME/SM phrase cards.",
+  "scenes": {
+    "x16-cocos": {
+      "npc": "Don Polo",
+      "focus": [
+        40,
+        47
+      ],
+      "start": "greet",
+      "done": "farewell",
+      "liveLines": [
+        "machete",
+        "show",
+        "chops",
+        "straw_show",
+        "named"
+      ]
+    }
+  },
+  "defaults": {
+    "model": "gemini-nano-banana-2.1",
+    "kind": "scene",
+    "web_size": [
+      1600,
+      900
+    ]
+  },
+  "items": [
+    {
+      "id": "cast/st_polo",
+      "kind": "cast",
+      "npc": "st_polo",
+      "name": "Don Polo",
+      "label": "Don Polo, the coconut seller",
+      "situation": [
+        "x16-cocos"
+      ],
+      "refs": [
+        "style:en/s31-doctor/greet"
+      ],
+      "prompt": "Don Polo, a stocky, warm Mexican coconut seller in his early forties, with sun-browned skin, short dark brown hair, a dark mustache and a wide smile. He wears a light straw jipi hat, a solid coral-orange short-sleeved shirt, a teal apron and slate-blue trousers. No logo or writing.",
+      "out": "public/scenes-es/ref/cast/st_polo.webp"
+    },
+    {
+      "id": "place/cocos-cart",
+      "kind": "place",
+      "label": "Blue coconut cart on the Costa Maya boardwalk",
+      "situation": [
+        "x16-cocos"
+      ],
+      "refs": [
+        "place:place/malecon"
+      ],
+      "prompt": "Create an empty reference for a modest blue pushcart on this pale seaside boardwalk in Puerto Colibrí, facing inland with the turquoise Caribbean behind it. A broad teal, spring green and white striped umbrella shades a white worktop, a tidy pile of green coconuts, a square wooden block and several brightly colored straws. The cart front is pale with a blue frame and has no visible lettering. Low white wall, palms, pale sand and the sea beyond, midday daylight.",
+      "out": "public/scenes-es/ref/place/cocos-cart.webp"
+    },
+    {
+      "id": "x16-cocos/greet",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "size",
+      "phases": [
+        "size"
+      ],
+      "lines": [
+        "call",
+        "hello",
+        "prices",
+        "cold_joke",
+        "size_ask",
+        "last_large"
+      ],
+      "refs": [
+        "person:cast/st_polo",
+        "place:place/cocos-cart"
+      ],
+      "prompt": "Customer's view. Don Polo stands on the sea side behind his blue cart under the teal, spring green and white umbrella. He calls the customer over with an inviting open palm, beams, and displays a small green coconut and a single large one on the white countertop. His face and both coconuts fit together within the central square around forty percent of the image width. Natural daylight and a clear view of blue Caribbean water.",
+      "out": "public/scenes-es/x16-cocos/greet.webp"
+    },
+    {
+      "id": "x16-cocos/lime",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "lime",
+      "phases": [
+        "lime"
+      ],
+      "lines": [
+        "lime_ask"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "Keep the cart, view, light and clothing. Don Polo holds up a small green lime wedge over a green coconut, eyebrows raised in a friendly question. Place the wedge, coconut and his face within the central square.",
+      "out": "public/scenes-es/x16-cocos/lime.webp"
+    },
+    {
+      "id": "x16-cocos/salt",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "salt",
+      "phases": [
+        "salt"
+      ],
+      "lines": [
+        "salt_ask"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "Don Polo presents a small glass salt shaker full of white salt, beside one green coconut and a green lime wedge on the counter. Keep his face and the salt shaker in the central square.",
+      "out": "public/scenes-es/x16-cocos/salt.webp"
+    },
+    {
+      "id": "x16-cocos/chile",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "chile",
+      "phases": [
+        "chile"
+      ],
+      "lines": [
+        "chile_ask"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "Don Polo grins and holds his thumb and forefinger close together to suggest a little bit of ground red chile. A small unlabeled clear shaker of red chile sits beside the green coconut and the cut lime. Frame the face, gesture and seasonings together for a square crop.",
+      "out": "public/scenes-es/x16-cocos/chile.webp"
+    },
+    {
+      "id": "x16-cocos/straw",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "straw",
+      "phases": [
+        "straw"
+      ],
+      "lines": [
+        "straw_ask",
+        "straw_show"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "Don Polo holds up one vivid pink drinking straw beside a whole green coconut on the worktop. The end of the straw is clearly visible. A few other brightly colored drinking straws sit in a small plain holder.",
+      "out": "public/scenes-es/x16-cocos/straw.webp"
+    },
+    {
+      "id": "x16-cocos/cash",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "pay",
+      "phases": [
+        "pay"
+      ],
+      "lines": [
+        "total",
+        "cash_ask",
+        "short",
+        "exact",
+        "change",
+        "any_change",
+        "big_bill"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "Don Polo smiles with one hand resting beside a green coconut and the other holding out a few coins over a small plain money tray on his cart. Keep his hand and face inside the central square. No writing or numbers on the coins or tray.",
+      "out": "public/scenes-es/x16-cocos/cash.webp"
+    },
+    {
+      "id": "x16-cocos/show",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "show",
+      "lines": [
+        "machete",
+        "show",
+        "chops",
+        "named"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "One playful moment at the cart after Don Polo has flourished his short work machete and tossed and caught a green coconut. He makes the third neat chop over the wooden block, with a thin green coconut lid flipping away and the pale coconut meat visible underneath. He smiles with the relaxed confidence of an experienced seller. The coconut stays on the worktop with his hands clear of the blade. Keep his face and the food within the central square. Bright Caribbean boardwalk setting.",
+      "out": "public/scenes-es/x16-cocos/show.webp"
+    },
+    {
+      "id": "x16-cocos/pulp",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "pulp",
+      "phases": [
+        "pulp"
+      ],
+      "lines": [
+        "pulp_ask",
+        "pulp_yes"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "Don Polo shows the creamy white coconut meat inside an open green coconut half on a plain plate. A wedge of green lime and pinches of white salt and red chile are beside it. His face and the food sit inside the central square. Keep the colorful cart and clear Caribbean coast behind him.",
+      "out": "public/scenes-es/x16-cocos/pulp.webp"
+    },
+    {
+      "id": "x16-cocos/farewell",
+      "scene": "x16-cocos",
+      "situation": "x16-cocos",
+      "moment": "closing",
+      "phases": [
+        "closing"
+      ],
+      "lines": [
+        "bye",
+        "bye_joke",
+        "later"
+      ],
+      "refs": [
+        "edit:x16-cocos/greet",
+        "person:cast/st_polo"
+      ],
+      "prompt": "Don Polo gives an open, friendly goodbye wave with a playful grin and one raised eyebrow across the boardwalk cart. A pile of green coconuts stays to the side. Keep the same clothes, background, midday light and relaxed expression.",
+      "out": "public/scenes-es/x16-cocos/farewell.webp"
+    }
+  ]
+}

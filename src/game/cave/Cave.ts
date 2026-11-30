@@ -9,7 +9,13 @@
 //   points moved by the graphics card (nothing per frame on the processor but the clock);
 // - fog closes the view after a few dozen metres, so little is ever drawn.
 import * as THREE from "three";
+import { reducedMotion } from "../quality";
+import { EDITION } from "../../edition";
 import { Colliders, rand } from "../world/util";
+import { groundFace } from "../world/shapes";
+import { lilyBloom, lilyPadVeins } from "./lilies";
+import { finishMushroomCap } from "./mushrooms";
+import { stelaCarvings } from "./stelae";
 import * as P from "./plan";
 
 const FOG = "#05232c";
@@ -57,12 +63,14 @@ class Sink {
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
   private n = new THREE.Vector3(); private m = new THREE.Vector3(); private l = new THREE.Vector3();
   private col0 = new THREE.Color();
-  /** One triangle in colour `albedo`; `glow` 0–1: how much of that colour shines by itself. `flip`: towards this point. */
-  tri(a: V3, b: V3, c: V3, albedo: THREE.Color, glow = 0, towards?: V3) {
+  /** One triangle in colour `albedo`. `glow` sets how much it shines by itself. `lightAt` can override centroid lighting. */
+  tri(a: V3, b: V3, c: V3, albedo: THREE.Color, glow = 0, towards?: V3, lightAt?: V3) {
     this.a.set(...a); this.b.set(...b); this.c.set(...c);
     this.n.subVectors(this.b, this.a).cross(this.l.subVectors(this.c, this.a)).normalize();
     this.m.copy(this.a).add(this.b).add(this.c).multiplyScalar(1 / 3);
     if (towards && this.n.dot(this.l.set(towards[0] - this.m.x, towards[1] - this.m.y, towards[2] - this.m.z)) < 0) { this.n.negate(); const t = b; b = c; c = t; }
+    const i = P.chamberAt(this.m.x, this.m.z);
+    if (lightAt) this.m.set(...lightAt);
     // the place's own dim light: the water's blue-green from below, darker overhead
     let r = 0.07 + 0.025 * this.n.y, g = 0.15 + 0.045 * this.n.y, bl = 0.2 + 0.04 * this.n.y;
     for (const L of this.lamps) {
@@ -72,18 +80,19 @@ class Sink {
       const k = L.power * f * f * lam;
       r += L.c.r * k; g += L.c.g * k; bl += L.c.b * k;
     }
-    const i = P.chamberAt(this.m.x, this.m.z), col = this.col0.copy(albedo);
+    const col = this.col0.copy(albedo);
     const R = col.r * (r * (1 - glow) + glow * 1.15), G = col.g * (g * (1 - glow) + glow * 1.15), B = col.b * (bl * (1 - glow) + glow * 1.15);
     this.pos[i].push(...a, ...b, ...c);
     for (let k = 0; k < 3; k++) this.col[i].push(R, G, B);
   }
   /** A whole shape. */
-  geo(g0: THREE.BufferGeometry, colour: THREE.ColorRepresentation, glow = 0, vary = 0) {
+  geo(g0: THREE.BufferGeometry, colour: THREE.ColorRepresentation, glow = 0, vary = 0, paint?: (color: THREE.Color, triangle: number) => void) {
     const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array as ArrayLike<number>, c0 = new THREE.Color(colour), c = new THREE.Color();
     for (let i = 0; i < p.length; i += 9) {
       // (`vary`: each face a little lighter or darker than the next, as bark and rough stone are)
       c.copy(c0);
       if (vary) c.offsetHSL(0, 0, (Math.sin(i * 12.9898 + p[i] * 78.233 + p[i + 2] * 37.7) * 0.5) * vary);
+      paint?.(c, i / 9);
       this.tri([p[i], p[i + 1], p[i + 2]], [p[i + 3], p[i + 4], p[i + 5]], [p[i + 6], p[i + 7], p[i + 8]], c, glow);
     }
     g.dispose(); if (g !== g0) g0.dispose();
@@ -114,6 +123,121 @@ class Sparks {
 
 const GLSL_FOG = `float fogF(float d) { return exp(-uFog * uFog * d * d); }`;
 
+type CaveSpace = CaveView["space"];
+
+/** Select a shot in CSS pixels so the engraving clears the live quiz, including its microphone. */
+export function aimStone(space: CaveSpace, stone: P.Stone, camera: THREE.PerspectiveCamera,
+  screen: { width: number; height: number }, panel: { left: number; top: number }, portrait: boolean, gate?: P.Gate) {
+  const { width, height } = screen;
+  const top = portrait ? 92 : 68;
+  const bottom = portrait ? panel.top - 18 : height - 110;
+  const rightEdge = portrait ? width - 16 : panel.left - 18;
+  if (bottom <= top || rightEdge <= 16) return null;
+  const normal = new THREE.Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot));
+  const side = new THREE.Vector3(normal.z, 0, -normal.x);
+  const face = new THREE.Vector3(stone.x, 1.45, stone.z).addScaledVector(normal, 0.235);
+  const corners = [-0.37, 0.37].flatMap((x) => [-0.37, 0.37].map((y) =>
+    face.clone().addScaledVector(side, x).add(new THREE.Vector3(0, y, 0))));
+  const path = P.SACBE.filter(([x, z]) => Math.hypot(x - stone.x, z - stone.z) < 16)
+    .map(([x, z]) => new THREE.Vector3(x, 0.2, z));
+  const accent = gate && nearGateAccent(stone, gate);
+  const passage = gate && new THREE.Vector3(gate.x, 1.7, gate.z);
+  const lens = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 0.1, camera.far);
+  const projected = new THREE.Vector3(), right = new THREE.Vector3();
+  const tangent = Math.tan(camera.fov * Math.PI / 360);
+  let best: { pos: THREE.Vector3; look: THREE.Vector3 } | undefined, bestScore = -Infinity;
+  for (const distance of [3.5, 4.3, 5.4, 6.4, 2.8, 7.5]) {
+    for (const offset of [-0.48, 0.48, 0, -0.75, 0.75]) {
+      const pos = face.clone().addScaledVector(normal, distance).addScaledVector(side, offset * distance);
+      pos.y += distance * 0.27;
+      if (space.inside(pos) || space.free(pos, face) < 0.999 || corners.some((edge) => space.free(pos, edge) < 0.999)) continue;
+      right.set(pos.z - face.z, 0, face.x - pos.x).normalize();
+      for (const anchor of [0.5, 0.36, 0.64]) {
+        const px = 16 + (rightEdge - 16) * anchor;
+        const py = top + (bottom - top) * 0.46;
+        const depth = pos.distanceTo(face);
+        const look = face.clone().addScaledVector(right, (1 - 2 * px / width) * depth * tangent * camera.aspect);
+        look.y += (2 * py / height - 1) * depth * tangent;
+        lens.position.copy(pos);
+        lens.lookAt(look);
+        lens.updateMatrixWorld();
+        const visible = (point: THREE.Vector3, lower = bottom, edge = rightEdge) => {
+          projected.copy(point).project(lens);
+          const x = (1 + projected.x) * width / 2, y = (1 - projected.y) * height / 2;
+          return projected.z < 1 && projected.z > -1 && x >= 16 && x <= edge && y >= top && y <= lower;
+        };
+        if (!corners.every((corner) => visible(corner))) continue;
+        const seenPath = path.some((point) => visible(point) && space.free(pos, point) >= 0.999);
+        const seenAccent = accent && visible(accent, portrait ? height - 242 : height - 96, width - 16)
+          && space.free(pos, accent) >= 0.999;
+        const seenPassage = passage && visible(passage, portrait ? height - 242 : height - 96, width - 16)
+          && space.free(pos, passage) >= 0.999;
+        const score = Number(seenPath) * 5 + Number(!!seenAccent) * 7 + Number(!!seenPassage) * 3 - Math.abs(distance - 3.5)
+          - Math.abs(anchor - 0.5) - pos.distanceTo(camera.position) * 0.05;
+        if (score > bestScore) { best = { pos, look }; bestScore = score; }
+      }
+    }
+  }
+  return best;
+}
+
+function nearGateAccent(stone: P.Stone, gate: P.Gate) {
+  const turn = new THREE.Vector3(gate.x - stone.x, 0, gate.z - stone.z).normalize();
+  return new THREE.Vector3(stone.x, 0.62, stone.z).addScaledVector(turn, 1.55)
+    .addScaledVector(new THREE.Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot)), 0.7);
+}
+
+/** Keep the nearest light and the arch above the dock when the learner steers away. */
+export function aimGatePassage(space: CaveSpace, at: THREE.Vector3, height: number, stone: P.Stone, gate: P.Gate,
+  camera: THREE.PerspectiveCamera, screen: { width: number; height: number }, dockTop: number) {
+  const first = nearGateAccent(stone, gate);
+  const opening = new THREE.Vector3(gate.x, 1.8, gate.z);
+  const approach = P.SACBE[P.SACBE.findIndex(([x, z]) => Math.hypot(x - gate.x, z - gate.z) < 1) - 1];
+  const trail = approach ? new THREE.Vector3(approach[0], 0.48, approach[1]) : first;
+  const back = new THREE.Vector3(at.x - gate.x, 0, at.z - gate.z).normalize();
+  const side = new THREE.Vector3(back.z, 0, -back.x);
+  const shoulders = at.clone().setY(at.y + 0.62 * height);
+  const pack = at.clone().setY(at.y + 0.46 * height).addScaledVector(back, 0.42);
+  const subjects = [first, trail, opening, shoulders, pack];
+  const fov = screen.width < screen.height ? Math.max(60, camera.fov) : camera.fov;
+  const lens = new THREE.PerspectiveCamera(fov, screen.width / screen.height, camera.near, camera.far);
+  const pixel = new THREE.Vector3();
+  const clear = (point: THREE.Vector3) => {
+    pixel.copy(point).project(lens);
+    const y = (1 - pixel.y) * screen.height / 2;
+    return pixel.z > -1 && pixel.z < 1 && Math.abs(pixel.x) <= 1 - 32 / screen.width && y >= 75 && y <= dockTop - 16
+      && space.free(lens.position, point) >= 0.999;
+  };
+  for (const distance of [4.8, 5.8, 6.8, 7.8]) {
+    for (const angle of [-0.28, 0.28, -0.42, 0.42, -0.49, 0.49, -0.55, 0.55, -0.7, 0.7]) {
+      const pos = at.clone().addScaledVector(back, distance * Math.cos(angle)).addScaledVector(side, distance * Math.sin(angle));
+      pos.y += 3.35;
+      if (space.inside(pos) || space.free(pos, opening) < 0.999) continue;
+      const forward = Math.atan2(gate.x - pos.x, gate.z - pos.z);
+      const angles = subjects.map((point) => {
+        const offset = Math.atan2(point.x - pos.x, point.z - pos.z) - forward;
+        return Math.atan2(Math.sin(offset), Math.cos(offset));
+      });
+      const yaw = forward + (Math.min(...angles) + Math.max(...angles)) / 2;
+      const look = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(distance * 1.45).add(pos).setY(0.4);
+      lens.position.copy(pos);
+      lens.lookAt(look);
+      lens.updateMatrixWorld();
+      if (subjects.every(clear)) return { pos, look, fov };
+    }
+  }
+}
+
+/** Face the white path and the left side of the ceiba as Kin's directions hand over to the first stone. */
+export function aimKinDirection(space: CaveSpace, at: THREE.Vector3) {
+  const tree = P.TREES[0];
+  const pos = new THREE.Vector3(at.x, 2.8, at.z + 4);
+  const head = at.clone().add(new THREE.Vector3(0, 1.7, 0));
+  pos.lerpVectors(head, pos, Math.min(1, space.free(head, pos) * 0.92));
+  const look = new THREE.Vector3(tree.x - 1.5, 2.4, tree.z);
+  return { pos, look };
+}
+
 export interface CaveView {
   group: THREE.Group;
   colliders: CaveColliders;
@@ -121,6 +245,7 @@ export interface CaveView {
   update(t: number, dt: number, cam: THREE.PerspectiveCamera, at: THREE.Vector3, h: number): void;
   /** Opens or shuts a gate (its veil fades; its colliders come and go). */
   setGate(id: string, open: boolean, now?: boolean): void;
+  celebrateGate?(id: string, stone: P.Stone): void;
   /** A stone's glyph lit (gold) or waiting (pale blue); `calling`: the one speaking now beats brighter. */
   setStone(id: string, lit: boolean): void;
   setCalling(id: string | null): void;
@@ -217,6 +342,23 @@ export function buildCave(): CaveView {
     c.offsetHSL(0, 0, (r() - 0.5) * 0.035);
     const a = floorAt(x, z), b = floorAt(x + G, z), e = floorAt(x + G, z + G), f = floorAt(x, z + G);
     sink.tri(a, f, b, c); sink.tri(b, f, e, c);
+  }
+  // Worn limestone at Kin's entrance follows the existing sacbé before it reaches the first hall.
+  // Bake a little reflected daylight into the wear so the white road survives the dark approach.
+  for (let segment = 0; segment < 2; segment++) {
+    const [ax, az] = P.SACBE[segment], [bx, bz] = P.SACBE[segment + 1];
+    const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz);
+    const nx = -dz / length, nz = dx / length, count = Math.ceil(length / 1.8);
+    const at = (t: number, across: number): [number, number] => [ax + dx * t + nx * across, az + dz * t + nz * across];
+    for (let k = 0; k < count; k++) {
+      const start = (k + 0.025) / count, end = (k + 0.975) / count, middle = (start + end) / 2;
+      const width = k % 2 ? 2.58 : 2.68;
+      const slab = groundFace([
+        at(start, -width * 0.46), at(middle, -width * 0.5), at(end, -width * 0.45),
+        at(end, width * 0.47), at(middle, width * 0.5), at(start, width * 0.48),
+      ]).translate(0, 0.012, 0);
+      sink.geo(slab, (k + segment) % 2 ? "#d2c9af" : "#dad2b9", 0.12);
+    }
   }
   // the sacbé's edge stones
   for (let i = 0; i + 1 < P.SACBE.length; i++) {
@@ -388,7 +530,7 @@ export function buildCave(): CaveView {
   }
   const mush = (x: number, z: number, s: number, colour: string, y = 0) => {
     sink.geo(new THREE.CylinderGeometry(0.035 * s, 0.05 * s, 0.3 * s, 5).translate(x, y + 0.15 * s, z), "#e9f3e2", 0.5);
-    sink.geo(new THREE.SphereGeometry(0.2 * s, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(x, y + 0.28 * s, z), colour, 1, 0.12);
+    sink.geo(new THREE.SphereGeometry(0.2 * s, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(x, y + 0.28 * s, z), colour, 1, 0.12, finishMushroomCap);
   };
   const GLOWS = ["#58f0ff", "#7dffb0", "#c79bff", "#ff9bd6", "#ffe37a"];
   const pillars: [number, number][] = [[-20.5, -57.2], [-11.8, -62.8], [-17.2, -68.4], [-22.4, -70.2], [-9.4, -66.6], [-14.2, -55.6]];
@@ -426,10 +568,14 @@ export function buildCave(): CaveView {
       // (not where one wades across, nor under the bridge, nor on the island)
       if (q.ford && (nearPath(x, z) < 2.4 || Math.hypot(x - P.ISLAND.x, z - P.ISLAND.z) < P.ISLAND.r + 2.2 || Math.abs(x - q.x) < 1.6)) continue;
       const s2 = 0.32 + r() * 0.22;
-      sink.geo(new THREE.CircleGeometry(s2, 7, 0.5, Math.PI * 2 - 0.9).rotateX(-Math.PI / 2).rotateY(r() * 6.28).translate(x, -0.03, z), pick(["#3f9a62", "#4fae6a", "#2f8a58"]), 0.35);
+      const angle = r() * 6.28;
+      sink.geo(new THREE.CircleGeometry(s2, 7, 0.5, Math.PI * 2 - 0.9).rotateX(-Math.PI / 2).rotateY(angle).translate(x, -0.03, z), pick(["#3f9a62", "#4fae6a", "#2f8a58"]), 0.35);
+      sink.geo(lilyPadVeins(s2).rotateX(-Math.PI / 2).rotateY(angle).translate(x, -0.03, z), "#87b889", 0.35);
       if (i % 2 === 0) {
         const colour = pick(["#ffd7ee", "#fff3c4", "#ffffff", "#ffc2dd"]);
-        sink.geo(new THREE.ConeGeometry(0.11, 0.16, 6).rotateX(Math.PI).translate(x + 0.1, 0.06, z), colour, 1);
+        const bloom = lilyBloom();
+        sink.geo(bloom.petals.translate(x + 0.1, 0, z), colour, 1);
+        sink.geo(bloom.center.translate(x + 0.1, 0, z), "#edc66c", 0.8);
         sparks.add(2, x + 0.1, 0.12, z, colour, 0.9, 0, r);
       }
     }
@@ -496,6 +642,7 @@ export function buildCave(): CaveView {
     sink.geo(new THREE.BoxGeometry(1.0, 1.9, 0.42).rotateY(s.rot).translate(s.x, 1.25, s.z), ROCK[2]);
     sink.geo(new THREE.CylinderGeometry(0.5, 0.5, 0.42, 10, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).rotateY(s.rot).translate(s.x, 2.2, s.z), ROCK[2]);
     sink.geo(new THREE.BoxGeometry(0.8, 0.8, 0.04).rotateY(s.rot).translate(s.x + fx * 0.2, 1.45, s.z + fz * 0.2), "#3a3f3c");
+    for (const [g, ink] of stelaCarvings()) sink.geo(g.rotateY(s.rot).translate(s.x, 0, s.z), ink, 0.12);
     const qd = quad(s.x + fx * 0.235, 1.45, s.z + fz * 0.235, s.rot, 0.74, 0.74, cell++ % 16, WAIT, r() * 6.28);
     const halo = sparks.add(2, s.x + fx * 0.3, 1.45, s.z + fz * 0.3, "#3fd9ff", 3.4, 0, r);
     stones.push({ id: s.id, x: s.x, z: s.z, halo, quad: qd });
@@ -523,13 +670,14 @@ export function buildCave(): CaveView {
         gl_FragColor = vec4(vec3(0.2, 0.85, 0.8) * a * fogF(vD), 1.0);
       }`,
   });
-  const gates = new Map<string, { g: P.Gate; veil: THREE.Mesh; open: { value: number }; want: number; rings: { x: number; z: number; r: number }[] }>();
+  const gateBlue = C("#2f9fb4"), gateTurquoise = C("#a7ffdf");
+  const gates = new Map<string, { marks: number[]; g: P.Gate; veil: THREE.Mesh; open: { value: number }; want: number; rings: { x: number; z: number; r: number }[] }>();
   const veils: THREE.ShaderMaterial[] = [];
   /** The gates' pillars: the camera keeps clear of them too. */
   const posts: [number, number][] = [];
   for (const g of P.GATES) {
     const cx = Math.cos(g.rot), sx = Math.sin(g.rot), half = g.w / 2, H = 4.3;
-    const bridge = g.id === "nikte";
+    const bridge = g.id === "nikte", marks: number[] = [];
     if (!bridge) {
       for (const s of [-1, 1]) {
         const px = g.x + cx * s * (half + 0.2), pz = g.z - sx * s * (half + 0.2);
@@ -538,7 +686,7 @@ export function buildCave(): CaveView {
         sink.geo(new THREE.BoxGeometry(1.2, 0.3, 1.2).rotateY(g.rot).translate(px, H - 0.5, pz), ROCK[3]);
         col.addCircle(px, pz, 0.7);
         posts.push([px, pz]);
-        quad(px + sx * 0.49, 2.2, pz + cx * 0.49, g.rot, 0.62, 0.62, (cell++ * 5) % 16, C("#2f9fb4"), r() * 6.28);
+        marks.push(quad(px + sx * 0.49, 2.2, pz + cx * 0.49, g.rot, 0.62, 0.62, (cell++ * 5) % 16, gateBlue, r() * 6.28));
       }
       // (no lintel: the follow camera goes through behind the player, under the rock's own roof)
     }
@@ -552,14 +700,44 @@ export function buildCave(): CaveView {
     group.add(veil);
     const rings: { x: number; z: number; r: number }[] = [];
     for (let o = -half + 0.35; o <= half - 0.35 + 1e-6; o += 0.7) rings.push({ x: g.x + cx * o, z: g.z - sx * o, r: 0.5 });
-    // (its rings are put in the ground plan when it is shut, setGate: not here, so the way-finding, made once from
-    // this plan, goes through every gate, and someone walking by a tap is simply held at a shut one)
-    gates.set(g.id, { g, veil, open, want: 0, rings });
+    // The quest toggles the physical rings and the navigation grid together.
+    gates.set(g.id, { g, veil, open, want: 0, rings, marks });
   }
   // the bridge of roots over the river: a deck of woven roots, low rails
   {
     const { x0, x1, z0, z1 } = P.BRIDGE, mx = (x0 + x1) / 2;
     for (let z = z1; z > z0; z -= 0.42) sink.geo(new THREE.CylinderGeometry(0.11, 0.13, x1 - x0 + r() * 0.3, 5).rotateZ(Math.PI / 2).translate(mx + (r() - 0.5) * 0.1, 0.0, z), pick(["#8a6c50", "#7a5e45", "#977a5c"]), 0.16);
+    if (EDITION.id === "es") {
+      const bark = C("#9B7957"), returnBark = C("#705540");
+      const crownY = 0.146;
+      for (const s of [-1, 1]) {
+        let a: [V3, V3, V3, V3] | undefined;
+        const section = (x: number, y: number, z: number) => {
+          const b: [V3, V3, V3, V3] = [
+            [x - 0.075, y - 0.042, z], [x - 0.045, y, z], [x + 0.045, y, z], [x + 0.075, y - 0.042, z],
+          ];
+          if (a) for (let j = 0; j < 3; j++) {
+            const flatCrown = j === 1 && a[1][1] === crownY && b[1][1] === crownY;
+            const ink = flatCrown ? bark : returnBark;
+            // Use the same lighting point across the crown so the diagonal has no visible seam.
+            const lightAt: V3 | undefined = flatCrown ? [x, crownY, (a[1][2] + z) / 2] : undefined;
+            sink.tri(a[j], a[j + 1], b[j + 1], ink, 0.24, undefined, lightAt);
+            sink.tri(a[j], b[j + 1], b[j], ink, 0.24, undefined, lightAt);
+          }
+          a = b;
+        };
+        for (let i = 0; i < 16; i++) {
+          const z = z1 - i * 0.42, x = mx + s * 0.47 + Math.sin(i * 0.65) * 0.07;
+          if ((i % 2 === 0) === (s === 1)) {
+            section(x, crownY, z + 0.07);
+            section(x, crownY, z - 0.07);
+          } else section(x, 0.012, z);
+        }
+        section(mx + s * 0.47 + Math.sin(16 * 0.65) * 0.07, 0.035, z0);
+        sink.geo(new THREE.CylinderGeometry(0.128, 0.128, 0.18, 4, 1, true).rotateX(Math.PI / 2)
+          .translate(s < 0 ? x0 : x1, 0.75, z1 - 0.06), "#BA9568", 0.23);
+      }
+    }
     for (const s of [-1, 1]) {
       sink.geo(new THREE.CylinderGeometry(0.09, 0.09, z1 - z0, 5).rotateX(Math.PI / 2).translate(mx + s * (x1 - x0) / 2, 0.75, (z0 + z1) / 2), "#8a6c50", 0.16);
       for (let z = z1; z >= z0; z -= 1.6) sink.geo(new THREE.CylinderGeometry(0.07, 0.09, 0.8, 5).translate(mx + s * (x1 - x0) / 2, 0.38, z), "#7a5e45", 0.16);
@@ -726,6 +904,9 @@ export function buildCave(): CaveView {
   }
   const BURST = 40, burstAt = sparks.size.length;
   for (let i = 0; i < BURST; i++) sparks.add(5, 0, -99, 0, "#ffffff", 0.3, 0, r);
+  const accentAt = sparks.size.length;
+  for (let i = 0; i < 3; i++) sparks.add(6, 0, -99, 0, "#ffd276", 1.15, i * 0.18, r);
+
 
   // ---- put together
   const rockMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -753,10 +934,10 @@ export function buildCave(): CaveView {
   const sg = new THREE.BufferGeometry();
   const sPos = new THREE.Float32BufferAttribute(sparks.pos, 3), sCol = new THREE.Float32BufferAttribute(sparks.col, 3), sSize = new THREE.Float32BufferAttribute(sparks.size, 1), sSeed = new THREE.Float32BufferAttribute(sparks.seed, 4);
   sg.setAttribute("position", sPos); sg.setAttribute("aColor", sCol); sg.setAttribute("aSize", sSize); sg.setAttribute("aSeed", sSeed);
-  const pointsU = { uTime: { value: 0 }, uScale: { value: 600 }, uFog: { value: fog.density }, uBurst: { value: -99 } };
+  const pointsU = { uTime: { value: 0 }, uScale: { value: 600 }, uFog: { value: fog.density }, uBurst: { value: -99 }, uReward: { value: -99 } };
   const points = new THREE.Points(sg, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: pointsU,
-    vertexShader: `attribute vec3 aColor; attribute float aSize; attribute vec4 aSeed; uniform float uTime; uniform float uScale; uniform float uFog; uniform float uBurst;
+    vertexShader: `attribute vec3 aColor; attribute float aSize; attribute vec4 aSeed; uniform float uTime; uniform float uScale; uniform float uFog; uniform float uBurst; uniform float uReward;
       varying vec3 vC; varying float vA; ${GLSL_FOG}
       void main(){
         vec3 p = position; float ph = aSeed.x, sp = aSeed.y, reach = aSeed.z, kind = aSeed.w, t = uTime * sp + ph, a = 1.0, size = aSize;
@@ -775,11 +956,15 @@ export function buildCave(): CaveView {
           float f = fract(uTime * 0.22 * sp + ph);
           p += vec3(sin(ph * 7.0) * f * 1.4, f * reach, cos(ph * 5.0) * f * 1.4);
           size *= 0.6 + f * 1.6; a = (1.0 - f) * 0.2;
-        } else {                     // a burst's spark: flies out from where it began and falls
+        } else if (kind < 5.5) {      // a burst's spark: flies out from where it began and falls
           float f = clamp((uTime - uBurst) / 1.5, 0.0, 1.0);
           vec3 dir = normalize(vec3(sin(ph * 3.0), 0.5 + 0.9 * fract(ph * 1.7), cos(ph * 5.0)));
           p += dir * f * 3.6 * sp - vec3(0.0, f * f * 2.2, 0.0);
           a = (1.0 - f) * step(0.001, f); size *= 1.0 + f;
+        } else {
+          float age = uTime - uReward - reach;
+          a = smoothstep(0.0, 0.09, age) * (1.0 - smoothstep(0.19, 1.02, age));
+          size *= 0.8 + 0.4 * a;
         }
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vC = aColor; vA = a * fogF(-mv.z);
@@ -803,6 +988,7 @@ export function buildCave(): CaveView {
   paintFlowers0();
 
   // ---- what changes
+  const motion = typeof window === "undefined" ? undefined : window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const view: CaveView = {
     group, colliders: col, fog,
     space: {
@@ -818,10 +1004,11 @@ export function buildCave(): CaveView {
       overSolid: () => false,
     },
     update(t, dt, cam, at, h) {
+      const time = motion?.matches ? 0 : t;
       const mats = [group.userData.water, group.userData.falls, group.userData.shafts, glyphs] as THREE.Mesh[];
-      for (const m of mats) (m.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
-      for (const m of veils) m.uniforms.uTime.value = t;
-      pointsU.uTime.value = t;
+      for (const m of mats) (m.material as THREE.ShaderMaterial).uniforms.uTime.value = time;
+      for (const m of veils) m.uniforms.uTime.value = time;
+      pointsU.uTime.value = time;
       pointsU.uScale.value = h / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
       shade.position.set(at.x, 0.025, at.z);
       // the chambers out of sight in the fog are left out of the picture
@@ -840,9 +1027,29 @@ export function buildCave(): CaveView {
       const g = gates.get(id);
       if (!g) return;
       g.want = open ? 1 : 0;
-      if (now) g.open.value = g.want;
+      if (now || reducedMotion()) g.open.value = g.want;
+      const tint = gg.attributes.aTint as THREE.BufferAttribute, colour = open ? gateTurquoise : gateBlue;
+      for (const mark of g.marks) {
+        for (let i = mark; i < mark + 6; i++) tint.setXYZ(i, colour.r, colour.g, colour.b);
+      }
+      if (g.marks.length) tint.needsUpdate = true;
       col.circles = col.circles.filter((c) => !g.rings.includes(c));
       if (!open) col.circles.push(...g.rings);
+    },
+    celebrateGate(id, stone) {
+      const entry = gates.get(id);
+      if (!entry || reducedMotion()) return;
+      const { g } = entry;
+      const index = P.SACBE.findIndex(([x, z]) => Math.hypot(x - g.x, z - g.z) < 1);
+      if (index < 2) return;
+      const first = nearGateAccent(stone, g);
+      sPos.setXYZ(accentAt, first.x, first.y, first.z);
+      for (let i = 1; i < 3; i++) {
+        const [x, z] = P.SACBE[index - 2 + i];
+        sPos.setXYZ(accentAt + i, x, 0.48, z);
+      }
+      sPos.needsUpdate = true;
+      pointsU.uReward.value = pointsU.uTime.value;
     },
     setStone(id, lit) {
       const s = stones.find((q) => q.id === id);
@@ -856,13 +1063,13 @@ export function buildCave(): CaveView {
     },
     setCalling(id) {
       for (const s of stones) {
-        const on = s.id === id, ph = gg.attributes.aPhase as THREE.BufferAttribute;
+        const on = s.id === id;
         // (the one speaking: its halo wider)
         if ((sSize.getX(s.halo) > 5.5) !== on && sSize.getX(s.halo) !== 5) { sSize.setX(s.halo, on ? 6.5 : 3.4); sSize.needsUpdate = true; }
-        void ph;
       }
     },
     burst(x, y, z, colour) {
+      if (motion?.matches) return;
       const c = C(colour);
       for (let i = 0; i < BURST; i++) { sPos.setXYZ(burstAt + i, x, y, z); sCol.setXYZ(burstAt + i, c.r, c.g, c.b); }
       sPos.needsUpdate = true; sCol.needsUpdate = true;

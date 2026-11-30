@@ -9,8 +9,11 @@
 // direction differs. Some conversations add a setting (SCENES): a phone call, a video call, a hushed museum, a market
 // stall, a brisk airport, a party. The direction goes to Gemini as speech_metadata.style (never read aloud).
 //   EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/es-voices/voice-casting-es.ts   (the table)
+import { LOTERIA_SITUATION } from "../../src/editions/es/content/loteria";
 import { NPCS } from "../../src/content/npcs";
 import { SITUATIONS } from "../../src/content/situations";
+import { BILLIARDS_SITUATION } from "../../src/content/billiards-lines";
+import { POOL_KIDS, POOL_SITUATION } from "../../src/game/world/pool";
 
 /** Gemini's prebuilt voices with Google's one-word descriptions; the gender is how they usually sound. */
 export const VOICES: { name: string; g: "f" | "m"; trait: string }[] = [
@@ -68,6 +71,7 @@ export const MX_VOICES: { name: string; g: "f" | "m" | "n"; age: number; trait: 
 
 /** The casting with the catalog's Mexican voices (PC_CASTING=mexico), by gender, age and manner; the same checks. */
 const MEXICO: Record<string, string> = {
+  ad: "es-419-podcaster-4",
   coach_f: "es-419-podcaster-2", coach_m: "es-419-podcaster-1", amb_f: "es-419-assistant-1", amb_m: "es-419-commercial-11",
   diaz: "es-419-advisor-6", priya: "es-419-csagent-7", aduana: "es-419-concierge-5", vinnie: "es-419-concierge-8", olivia: "es-419-advisor-7",
   chuck: "es-419-concierge-2", mia: "es-419-assistant-1", rosa: "es-419-tutor-3", ben: "es-419-commercial-1", harold: "es-419-csagent-9",
@@ -96,10 +100,21 @@ const MEXICO: Record<string, string> = {
   // x05-tienda (18 Nov 2026): Paco, Tienda El Faro's young cashier: the catalog's youngest man's voice (21, calm and
   // warm), nobody else's
   tienda: "es-419-commercial-4",
+  tona: "es-419-csagent-8", beto: "es-419-csagent-9",
+  memo: "es-419-tutor-2",
+  renata: "Zephyr", queta: "Gacrux",
+  vale: "es-419-training-8", diego: "es-419-assistant-9", santi: "es-419-csagent-4",
   // the convertibles' owners (RIDERS): Valeria bright and breezy at 32, Don Rafa textured and soothing at 57, Marisol
   // at 47, Beto crisp and eager at 28; and the passers-by who call after a car: a younger and an older voice a gender
   ride_park: "es-419-training-8", ride_east: "es-419-csagent-9", ride_west1: "es-419-assistant-6", ride_west2: "es-419-assistant-9",
   shout_f0: "es-419-commercial-8", shout_f1: "es-419-tutor-3", shout_m0: "es-419-tutor-5", shout_m1: "es-419-concierge-7",
+  // Street regulars and the shared voices for one-off encounters (STREET).
+  st_chucho: "es-419-csagent-9", st_beto: "es-419-concierge-2", st_yoli: "es-419-training-8", st_lupita: "es-419-training-7",
+  st_teo: "es-419-training-10", st_mateo: "es-419-assistant-9", st_chema: "es-419-concierge-7", st_chayo: "es-419-tutor-3",
+  st_polo: "es-419-tutor-5", st_rafa: "es-419-concierge-8",
+  st_f_adult: "es-419-advisor-4", st_f_old: "es-419-tutor-3", st_f_young: "es-419-assistant-1", st_kid_f: "es-419-csagent-7",
+  st_m_adult: "es-419-tutor-4", st_m_old: "es-419-concierge-2", st_m_young: "es-419-commercial-12", st_kid_m: "es-419-commercial-4",
+  ines: "es-419-assistant-2",
 };
 /** The catalog's Castilian voices (es-ES, `voices --lang=es-ES`, 12 Nov 2026). Spain's set (esp_) is voiced with these:
  *  the sample sp1 gave the Mexican casting's es-419 voices a Castilian direction, and Gemini 3.1 Pro heard 39 of 80
@@ -155,9 +170,20 @@ const SPAIN: Record<string, string> = {
   custodio: "es-es-podcaster-7", pintora: "es-es-csagent-5", rosario: "es-es-csagent-6",
   // x05-tienda: Paco, a young man's voice (23); nobody else speaks in his conversation
   tienda: "es-es-training-9",
+  tona: "es-es-podcaster-5", beto: "es-es-podcaster-7",
+  memo: "es-es-assistant-4",
+  renata: "Zephyr", queta: "Gacrux",
+  vale: "es-es-concierge-3", diego: "es-es-training-9", santi: "es-es-concierge-12",
   // the convertibles' owners and the passers-by who call after a car, by gender and age as in the Mexican set
   ride_park: "es-es-techagent-5", ride_east: "es-es-assistant-3", ride_west1: "es-es-training-12", ride_west2: "es-es-training-11",
   shout_f0: "es-es-concierge-3", shout_f1: "es-es-podcaster-5", shout_m0: "es-es-training-9", shout_m1: "es-es-assistant-4",
+  // Street regulars and the shared voices for one-off encounters (STREET).
+  st_chucho: "es-es-podcaster-7", st_beto: "es-es-assistant-4", st_yoli: "es-es-training-12", st_lupita: "es-es-commercial-3",
+  st_teo: "es-es-techagent-4", st_mateo: "es-es-training-9", st_chema: "es-es-assistant-3", st_chayo: "es-es-podcaster-5",
+  st_polo: "es-es-concierge-4", st_rafa: "es-es-training-3",
+  st_f_adult: "es-es-tutor-12", st_f_old: "es-es-csagent-6", st_f_young: "es-es-techagent-5", st_kid_f: "es-es-concierge-3",
+  st_m_adult: "es-es-advisor-2", st_m_old: "es-es-assistant-4", st_m_young: "es-es-training-11", st_kid_m: "es-es-training-9",
+  ines: "es-es-csagent-5",
 };
 /** Which casting: Gemini's 30 prebuilt voices ("prebuilt") or the catalog's Mexican voices ("mexico"). */
 export type Casting = "prebuilt" | "mexico";
@@ -205,15 +231,16 @@ export const CAST: Record<string, Role> = {
   priya: { voice: "Autonoe", age: "late 20s", manner: "friendly and helpful", pace: "easy" },
   aduana: { voice: "Pulcherrima", age: "about 40", manner: "polite, direct and businesslike", pace: "brisk" },
   vinnie: { voice: "Puck", age: "late 50s", manner: "cheerful and chatty, a taxi driver who knows everyone", pace: "relaxed" },
-  olivia: { voice: "Zephyr", age: "late 20s", manner: "warm and welcoming", pace: "easy" },
+  olivia: { voice: "Callirrhoe", age: "late 20s", manner: "warm and welcoming", pace: "easy" },
   // the center
   chuck: { voice: "Sadachbia", age: "about 65", manner: "enthusiastic, proud of his town", pace: "very fast" },
+  memo: { voice: "Algenib", age: "about 60", manner: "warm and easygoing, a cantina owner who enjoys teaching pool", pace: "easy" },
   mia: { voice: "Leda", age: "early 20s", manner: "bright and friendly", pace: "lively" },
   rosa: { voice: "Sulafat", age: "about 70", manner: "relaxed, warm and motherly", pace: "unhurried" },
   ben: { voice: "Achird", age: "mid 20s", manner: "polite and helpful", pace: "easy" },
   harold: { voice: "Schedar", age: "about 65", manner: "dry, with quiet humor", pace: "slow" },
   marco: { voice: "Umbriel", age: "about 30", manner: "friendly and attentive", pace: "easy" },
-  marcus: { voice: "Gacrux", age: "about 60", manner: "warm and loud, a market vendor with thirty years at her stall", pace: "lively" },
+  marcus: { voice: "Vindemiatrix", age: "about 60", manner: "warm and loud, a market vendor with thirty years at her stall", pace: "lively" },
   marco_host: { voice: "Aoede", age: "late 20s", manner: "welcoming and polite", pace: "easy" },
   // services
   chloe: { voice: "Laomedeia", age: "mid 20s", manner: "upbeat and helpful", pace: "lively" },
@@ -222,7 +249,7 @@ export const CAST: Record<string, Role> = {
   jessie: { voice: "Pulcherrima", age: "about 40", manner: "chatty and cheerful", pace: "lively" },
   aaron: { voice: "Algieba", age: "about 35", manner: "polite and professional", pace: "even" },
   gloria: { voice: "Achernar", age: "mid 50s", manner: "warm and patient", pace: "unhurried" },
-  claire: { voice: "Zephyr", age: "about 30", manner: "polite and helpful", pace: "even" },
+  claire: { voice: "Callirrhoe", age: "about 30", manner: "polite and helpful", pace: "even" },
   netwave_bot: { voice: "Despina", age: "ageless", manner: "even and polished, an automated phone menu", pace: "measured" },
   patel: { voice: "Charon", age: "about 60", manner: "polite and businesslike", pace: "measured" },
   rita: { voice: "Sulafat", age: "about 65", manner: "friendly, chatty and kind", pace: "easy" },
@@ -234,7 +261,7 @@ export const CAST: Record<string, Role> = {
   sara: { voice: "Autonoe", age: "late 20s", manner: "lively and casual", pace: "lively" },
   harris: { voice: "Orus", age: "mid 50s", manner: "calm and authoritative", pace: "measured" },
   // social
-  sophie: { voice: "Zephyr", age: "early 30s", manner: "warm and cheerful", pace: "lively" },
+  sophie: { voice: "Callirrhoe", age: "early 30s", manner: "warm and cheerful", pace: "lively" },
   mark: { voice: "Puck", age: "early 30s", manner: "excited and playful, a chef who loves to talk about food", pace: "fast" },
   lizzie: { voice: "Callirrhoe", age: "late 20s", manner: "warm and casual, a close friend", pace: "easy" },
   sam: { voice: "Enceladus", age: "early 30s", manner: "relaxed, warm and a little shy", pace: "easy" },
@@ -258,7 +285,7 @@ export const CAST: Record<string, Role> = {
   grant: { voice: "Orus", age: "about 45", manner: "calm and firm", pace: "brisk" },
   nina: { voice: "Aoede", age: "about 30", manner: "polite and clear", pace: "brisk" },
   // the advanced conversations and the living language
-  maggie: { voice: "Gacrux", age: "about 65", manner: "warm and theatrical, enjoys a good haggle", pace: "lively" },
+  maggie: { voice: "Vindemiatrix", age: "about 65", manner: "warm and theatrical, enjoys a good haggle", pace: "lively" },
   kyle: { voice: "Rasalgethi", age: "about 30", manner: "polite, a little scripted", pace: "even" },
   harbor_bot: { voice: "Despina", age: "ageless", manner: "even and polished, a recorded message", pace: "measured" },
   brenda: { voice: "Vindemiatrix", age: "mid 40s", manner: "calm, understanding and professional", pace: "measured" },
@@ -275,15 +302,23 @@ export const CAST: Record<string, Role> = {
   alux_nikte: { voice: "Leda", age: "ageless, sounds like a young girl", manner: "a small forest spirit, light and sing-song, gentle and bright, teasing with her riddles, a little magical", pace: "easy" },
   // the Yaxché, the great ceiba in the grotto's heart, which speaks when all the stones are lit (x04): old, deep and
   // kind, every phrase given room; never eerie
-  yaxche: { voice: "Gacrux", age: "ageless, sounds like a wise old woman", manner: "an ancient sacred tree speaking to someone it has waited for: deep, calm and warm, motherly, full of quiet wonder, each phrase given room, never eerie", pace: "slow" },
+  yaxche: { voice: "Vindemiatrix", age: "ageless, sounds like a wise old woman", manner: "an ancient sacred tree speaking to someone it has waited for: deep, calm and warm, motherly, full of quiet wonder, each phrase given room, never eerie", pace: "slow" },
   // the beach (x01-surf and the surf game's commands): a surf instructor from Puerto Escondido, about 28
   surf: { voice: "Aoede", age: "about 28", manner: "warm, sporty and lively, a surf instructor who loves the sea", pace: "lively" },
   // the ruins on the point (x06–x08): their keeper, a young painter, a grandmother weaving in the shade
+  tona: { voice: "Achernar", age: "about 68", manner: "warm and amused, speaking to the person beside her", pace: "unhurried" },
+  beto: { voice: "Orus", age: "mid 50s", manner: "a clear, rhythmic lotería caller, lively without rushing", pace: "measured" },
+  renata: { voice: "Zephyr", age: "about 25", manner: "bright and conversational, a young tourist from Mexico City", pace: "lively" },
+  queta: { voice: "Gacrux", age: "about 70", manner: "warm and unhurried, a longtime resident helping someone find the way", pace: "unhurried" },
+  vale: { voice: "Leda", age: "9", manner: "bright and inviting, with a playful energy", pace: "lively" },
+  diego: { voice: "Puck", age: "11", manner: "upbeat and clear, calling to friends nearby", pace: "lively" },
+  santi: { voice: "Sadachbia", age: "6", manner: "eager and cheerful, with quick bursts of excitement", pace: "lively" },
   custodio: { voice: "Algenib", age: "about 65", manner: "kind and unhurried, the keeper of old ruins who welcomes every visitor like a guest in his own house", pace: "unhurried" },
   pintora: { voice: "Callirrhoe", age: "about 22", manner: "a young painter at her easel: soft-spoken, a little dreamy, friendly", pace: "easy" },
   rosario: { voice: "Vindemiatrix", age: "about 72", manner: "a grandmother weaving in the shade: gentle, amused and unhurried", pace: "slow" },
   // the gas station's store (x05-tienda): its cashier, about 23
   tienda: { voice: "Zubenelgenubi", age: "about 23", manner: "friendly and easygoing, a young cashier who chats with his customers", pace: "easy" },
+  ines: { voice: "Callirrhoe", age: "36", manner: "easy, medium-low coastal delivery, a small lift on invitations and a beat after Mire", pace: "unhurried" },
 };
 
 /** The convertibles' owners (es_ride_<id>: content/rides.ts RIDE_OWNERS) and the passers-by who call after a car that
@@ -295,9 +330,31 @@ export const RIDERS: Record<string, Role & { g: "f" | "m" }> = {
   ride_west1: { g: "f", voice: "Pulcherrima", age: "about 45", manner: "dry and teasing, playfully strict about her car", pace: "easy" },
   ride_west2: { g: "m", voice: "Puck", age: "about 30", manner: "eager and enthusiastic, proud of the car and glad to share it", pace: "lively" },
   shout_f0: { g: "f", voice: "Laomedeia", age: "about 25", manner: "startled and a little indignant, never angry", pace: "quick" },
-  shout_f1: { g: "f", voice: "Gacrux", age: "about 55", manner: "startled and a little indignant, never angry", pace: "quick" },
+  shout_f1: { g: "f", voice: "Vindemiatrix", age: "about 55", manner: "startled and a little indignant, never angry", pace: "quick" },
   shout_m0: { g: "m", voice: "Achird", age: "about 30", manner: "startled and a little indignant, never angry", pace: "quick" },
   shout_m1: { g: "m", voice: "Algenib", age: "about 58", manner: "startled and a little indignant, never angry", pace: "quick" },
+};
+
+/** Street regulars and shared encounter voices (es_st_…, esn_st_…, esp_st_…). */
+export const STREET: Record<string, Role & { g: "f" | "m" }> = {
+  st_chucho: { g: "m", voice: "Algieba", age: "about 70", manner: "a warm, resonant old trovador with a musical speaking rhythm", pace: "unhurried" },
+  st_beto: { g: "m", voice: "Alnilam", age: "early 60s", manner: "an older corn vendor with a hearty, clear market call", pace: "steady" },
+  st_yoli: { g: "f", voice: "Laomedeia", age: "mid 40s", manner: "a cheerful vendor who greets customers with a smile in her voice", pace: "lively" },
+  st_lupita: { g: "f", voice: "Leda", age: "early 20s", manner: "young, friendly and casually amused", pace: "easy" },
+  st_teo: { g: "m", voice: "Schedar", age: "mid 60s", manner: "an older hammock seller with a patient, matter-of-fact delivery", pace: "measured" },
+  st_mateo: { g: "m", voice: "Sadachbia", age: "about 8", manner: "a lively boy with a light pitch and quick bursts of excitement", pace: "lively" },
+  st_chema: { g: "m", voice: "Algenib", age: "late 60s", manner: "an old fisherman, low and slightly rough, with thoughtful pauses", pace: "unhurried" },
+  st_chayo: { g: "f", voice: "Sulafat", age: "early 70s", manner: "a warm grandmother with an affectionate, reassuring tone", pace: "easy" },
+  st_polo: { g: "m", voice: "Umbriel", age: "early 40s", manner: "an easygoing coconut seller, welcoming and relaxed", pace: "easy" },
+  st_rafa: { g: "m", voice: "Rasalgethi", age: "about 60", manner: "a chatty shoeshiner with a mature, animated delivery and a hint of humor", pace: "lively" },
+  st_f_adult: { g: "f", voice: "Despina", age: "about 40", manner: "friendly and conversational", pace: "even" },
+  st_f_old: { g: "f", voice: "Gacrux", age: "mid 60s", manner: "friendly and calm, with clear phrasing", pace: "easy" },
+  st_f_young: { g: "f", voice: "Aoede", age: "early 20s", manner: "friendly and relaxed", pace: "even" },
+  st_kid_f: { g: "f", voice: "Zephyr", age: "about 9", manner: "friendly and earnest, with a light pitch", pace: "easy" },
+  st_m_adult: { g: "m", voice: "Achird", age: "about 40", manner: "friendly and conversational", pace: "even" },
+  st_m_old: { g: "m", voice: "Charon", age: "mid 60s", manner: "friendly and calm, with clear phrasing", pace: "easy" },
+  st_m_young: { g: "m", voice: "Zubenelgenubi", age: "early 20s", manner: "friendly and relaxed", pace: "even" },
+  st_kid_m: { g: "m", voice: "Puck", age: "about 10", manner: "friendly and direct, with a light pitch", pace: "easy" },
 };
 
 /** A conversation's setting, for everyone in it or only for some (`who`). `fx`: the sound of a phone line or a
@@ -336,21 +393,27 @@ export const SCENES: Record<string, Scene> = {
   "x04-yaxche": { setting: "speaking softly and slowly in a vast, still cave, to one listener standing close" },
   // x01-surf: relaxed at the palapa; the surf game's commands (the sg_ lines, LINE_SCENES) called out over the water
   "x01-surf": { setting: "relaxed and friendly, chatting at her surf school's palapa on the beach" },
+  "x16-cocos": { setting: "at a coconut cart on the Caribbean boardwalk, playfully showing off to a customer" },
   "x05-tienda": { setting: "at the counter of a small gas station store on the road, relaxed and friendly" },
   "x06-custodio": { setting: "outdoors at the gateway of small Maya ruins by the sea, on a calm afternoon" },
   "x07-pintora": { setting: "outdoors on the lawn of small Maya ruins by the sea, painting at an easel, on a calm afternoon" },
+  [LOTERIA_SITUATION]: { setting: "outdoors at a lotería table in the town square at dusk" },
+  [BILLIARDS_SITUATION]: { setting: "in a small cantina, across a pool table from the learner" },
+  [POOL_SITUATION]: { setting: "outdoors at a hotel pool, talking with the kids beside the water" },
   "x08-rosario": { setting: "outdoors, sitting in the shade of an old stone wall by the sea, on a hot calm afternoon" },
   // the convertibles (no conversation: the owners' lines when their car is taken or brought back, and what passers-by
   // call after a car that went by too close)
   "rides": { setting: "calling over from a convertible parked at the curb to someone borrowing the car, relaxed, in a holiday mood" },
   "rides:shout": { setting: "shouting after a car that has just passed far too close in the street: loud and sharp, a warning called out across the street" },
   "x01-surf:sg_": { setting: "calling out over the waves to a learner on a surfboard: energetic, clear and encouraging, every command short and easy to hear" },
+  "x14-cenote": { setting: "beside the cenote hut, offering a quiet snorkel outing to one visitor" },
+  "x14-cenote:ct_": { setting: "guiding one visitor from the cenote deck to the bay, quietly pointing out what is in view" },
 };
 
 /** Parts of a conversation with a setting of their own: a line whose id starts with one of these prefixes is listed
  *  (lines-es.ts) as said in "<conversation>:<prefix>" instead of the conversation, and takes that SCENES entry. A
  *  text said in both parts gets neither setting (styleFor: the settings must agree). */
-export const LINE_SCENES: Record<string, string[]> = { "x01-surf": ["sg_"] };
+export const LINE_SCENES: Record<string, string[]> = { "x01-surf": ["sg_"], "x14-cenote": ["ct_"] };
 export const sceneSit = (sit: string, lineId: string): string => {
   const p = LINE_SCENES[sit]?.find((x) => lineId.startsWith(x));
   return p ? `${sit}:${p}` : sit;
@@ -362,9 +425,13 @@ export function whoOf(voiceId: string): string | null {
 }
 export const accentOf = (voiceId: string): Accent => (voiceId.startsWith("esn_") ? "neutral" : voiceId.startsWith("esp_") ? "spain" : "mx");
 
-/** The role behind a voice id: a character, a coach or a passer-by, with the voice of the casting in use. */
+/** The role behind a voice id, with the voice of the casting in use. */
 export function roleOf(who: string, casting: Casting = CASTING): Role | null {
-  const r = who === "coach_f" || who === "coach_m" ? COACH[who.slice(-1) as "f" | "m"] : who === "amb_f" || who === "amb_m" ? AMBIENT[who.slice(-1) as "f" | "m"] : CAST[who] ?? RIDERS[who];
+  if (who === "ad") {
+    return { voice: casting === "mexico" ? MEXICO.ad : "Zubenelgenubi", age: "about 40",
+      manner: "a warm Mexican town announcer, friendly, clear and conversational", pace: "measured" };
+  }
+  const r = who === "coach_f" || who === "coach_m" ? COACH[who.slice(-1) as "f" | "m"] : who === "amb_f" || who === "amb_m" ? AMBIENT[who.slice(-1) as "f" | "m"] : CAST[who] ?? RIDERS[who] ?? STREET[who];
   return r ? { ...r, voice: voiceIn(casting, who, r) } : null;
 }
 
@@ -407,6 +474,7 @@ export const where = (id: string) => SITUATIONS.filter((s) => s.npc === id || (s
 const together = new Map<string, Set<string>>();
 for (const s of SITUATIONS) {
   const ids = [s.npc, ...(s.npcs || [])].filter((id) => NPCS[id]);
+  if (s.id === POOL_SITUATION) ids.push(...POOL_KIDS.filter((kid) => kid !== s.npc));
   // customs at the end of the baggage hall (c.speaker("aduana") in s65b)
   if (s.id.startsWith("s65b")) ids.push("aduana");
   if (s.id.startsWith("p26")) ids.push("harbor_bot");
@@ -420,11 +488,12 @@ export function castingProblems(casting: Casting = CASTING): string[] {
   const out: string[] = [];
   const voiceOf = (id: string) => roleOf(id, casting)?.voice;
   const coach = new Set([voiceOf("coach_f"), voiceOf("coach_m")]);
+  const questVoices = new Set([voiceOf("renata"), voiceOf("queta")]);
   const list = casting === "mexico" ? MX_VOICES : VOICES;
   for (const n of Object.values(NPCS)) {
     const voice = voiceOf(n.id);
     if (!voice) { out.push(`${n.id} (${n.name}) has no voice`); continue; }
-    const v = list.find((x) => x.name === voice);
+    const v = list.find((x) => x.name === voice) ?? (questVoices.has(voice) ? VOICES.find((x) => x.name === voice) : undefined);
     if (!v) out.push(`${n.id}: unknown voice ${voice}`);
     else if (v.g !== n.gender && v.g !== "n") out.push(`${n.id} (${n.name}, ${n.gender}) has ${voice} (${v.g})`);
     if (coach.has(voice)) out.push(`${n.id} has a coach's voice (${voice})`);
@@ -435,14 +504,14 @@ export function castingProblems(casting: Casting = CASTING): string[] {
   for (const k of ["coach_f", "coach_m", "amb_f", "amb_m"]) if (!ES_VOICES.some((x) => x.name === SPAIN[k])) out.push(`Spain's ${k}: no Castilian voice`);
   for (const n of Object.values(NPCS)) {
     const voice = SPAIN[n.id];
-    const v = ES_VOICES.find((x) => x.name === voice);
+    const v = ES_VOICES.find((x) => x.name === voice) ?? (questVoices.has(voice) ? VOICES.find((x) => x.name === voice) : undefined);
     if (!v) { out.push(`${n.id} (${n.name}) has no Castilian voice for Spain's set`); continue; }
     if (v.g !== n.gender && v.g !== "n") out.push(`Spain's set: ${n.id} (${n.name}, ${n.gender}) has ${voice} (${v.g})`);
     if (spCoach.has(voice)) out.push(`Spain's set: ${n.id} has a coach's voice (${voice})`);
     for (const p of partners(n.id)) if (SPAIN[p] === voice && n.id < p) out.push(`Spain's set: ${n.id} and ${p} meet in one conversation and share ${voice}`);
   }
-  // the convertibles' owners and the calling passers-by: a voice of their gender in each set
-  for (const [id, r] of Object.entries(RIDERS)) {
+  // Town-wide roles need a voice of their gender in each set.
+  for (const [id, r] of Object.entries({ ...RIDERS, ...STREET })) {
     const v = list.find((x) => x.name === voiceOf(id)), sp = ES_VOICES.find((x) => x.name === SPAIN[id]);
     if (!v) out.push(`${id}: unknown voice ${voiceOf(id)}`);
     else if (v.g !== r.g && v.g !== "n") out.push(`${id} (${r.g}) has ${v.name} (${v.g})`);

@@ -494,7 +494,7 @@ export const videoCall: SituationDef = {
       "se te (congeló | trabó) [la imagen | la pantalla | el video]",
       "(te trabaste | se congeló | se trabó) [la imagen | la pantalla | el video | la llamada]",
       "@sofia_cut #h:f_breaking",
-      "te perdimos [un (momento | segundo | ratito)] #h:f_lost",
+      "te (perdimos | hemos perdido) [un (momento | segundo | ratito)] #h:f_lost",
       // "se fue" only with what went: a bare "es" or "fue" ("Es el reporte") read as "se fue"
       "se cortó [la llamada | la imagen | el video | la senal | la conexion | tu internet]",
       "se (fue | cayó) (la llamada | la imagen | el video | la senal | la conexion | tu internet | el internet)",
@@ -1069,7 +1069,7 @@ export const videoCall: SituationDef = {
       t("Ah, | perdón. | Bueno, | sigamos.", "Oh, | sorry. | Okay, | let's go on.", "Oh, sorry. Okay, let's keep going."),
     ],
     first_ask: [
-      t("Ahora, | vamos | con | las | actualizaciones. | ¿Quién | empieza?", "Now, | let's go | with | the | updates. | Who | starts?", "Okay, quick updates. Who wants to go first?"),
+      t("Ahora, | vamos | con | las | actualizaciones. | ¿Quién | empieza?", "Now, | let's go | with | the | updates. | Who | starts?", "Okay, quick updates. Who wants to go first?", { spain: t("Vale, | pues | vamos | con | las | actualizaciones. | ¿Quién | empieza?", "Okay, | so | let's go | with | the | updates. | Who | starts?", "Okay, quick updates. Who wants to go first?") }),
       t("Muy | bien, | actualizaciones | rápidas. | ¿Quién | quiere | empezar?", "Very | good, | updates | quick. | Who | wants | to start?", "Okay, quick updates. Who wants to go first?"),
     ],
     // "¿Quién empieza?" again after a side question or "¡Felicidades!" (not the whole "vamos con las actualizaciones" again)

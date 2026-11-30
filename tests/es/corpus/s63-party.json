@@ -19,7 +19,7 @@
 
   {"ctx": "drink", "say": "Sí, una cerveza, por favor", "intent": "drink_ans", "slots": {"drink": "beer"}},
   {"ctx": "drink", "say": "Una chela", "intent": "drink_ans", "slots": {"drink": "beer"}},
-  {"ctx": "drink", "say": "¿Me das un agua de jamaica?", "intent": "drink_ans", "slots": {"drink": "jamaica"}},
+  {"ctx": "drink", "say": "¿Me das un agua de jamaica?", "intent": "drink_ans", "slots": {"drink": "agua_jamaica"}},
   {"ctx": "drink", "say": "Un refresco, gracias", "intent": "drink_ans", "slots": {"drink": "soda"}},
   {"ctx": "drink", "say": "Nada más agua", "intent": "drink_ans", "slots": {"drink": "water"}},
   {"ctx": "drink", "say": "Quiero una limonada", "intent": "drink_ans", "slots": {"drink": "lemonade"}},

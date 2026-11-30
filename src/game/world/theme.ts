@@ -8,6 +8,8 @@
 // in the rooms, props, the cenote).
 
 import type { FlyKey } from "../flyover";
+import type { Rect } from "../rides/drive";
+import type { CarPlacement } from "./carModels";
 
 export interface BuildingLook {
   color?: string; trim?: string; awning?: string; roofColor?: string;
@@ -25,6 +27,11 @@ export type Vehicle = "car" | "taxi" | "colectivo" | "bus";
 export interface OutdoorSpot { npc: string; x: number; z: number; rot: number; ax?: number; az?: number }
 
 export interface TownTheme {
+  library: {
+    door: string; surround: string; fascia: string; lettering: string;
+    shelf: string; endGrain: string; shade: string;
+    upholstery: { base: string; seat: string; back: string; cushion: string; arm: string; seam: string };
+  };
   // --- the rooms (interiors.ts) and the conversations' spots (docs/es/TOWN.md tasks 6 and 7) ---
   /** The rooms' signs and posters: an English text (interiors.ts `sign()`, `textTexture()`, the words on its posters)
    *  → this edition's text. A "\n" makes a sign of two lines, the second one smaller (the airport's Spanish over
@@ -37,6 +44,7 @@ export interface TownTheme {
   restaurant: "trattoria" | "yucateco";
   /** This edition's additions to the rooms, each built only when switched on. */
   roomExtras: {
+    cantina?: boolean;
     /** The airport's arrivals hall: customs after the baggage desk (the `aduana` officer, the lanes, a sniffer dog). */
     customs?: boolean;
     /** Mexico's flag in the rooms (the airport, the police front desk) instead of the United States'. */
@@ -125,9 +133,6 @@ export interface TownTheme {
   /** Outdoor people whose conversation has no door to find it by (the attendant at the pump): their talk spot is
    *  marked on the ground all the time, a ring and a small gem over them in the guidance beacon's colours. */
   talkMarks: string[];
-  /** Cars parked for a conversation (added at the end of layout.ts PARKED_CARS, so `parkedCars` below can give them a
-   *  look): x, z and heading. */
-  spotCars: [number, number, number][];
   // --- the town outdoors (town.ts) ---
   /** The middle of the square: Maple Harbor's fountain, or a kiosco (a bandstand on a platform). */
   centrepiece: "fountain" | "kiosco";
@@ -144,6 +149,7 @@ export interface TownTheme {
   papelPicado: [number, number, number, number?][];
   /** Palm trees (x, z). */
   palms: [number, number][];
+  hammock?: { x1: number; x2: number; z: number };
   /** The market hall inside: Maple Harbor's supermarket, or a Mexican mercado's stalls. */
   market: "supermarket" | "mercado";
 
@@ -160,19 +166,20 @@ export interface TownTheme {
   /** Lanchas (open fishing boats, white with a coloured stripe) instead of the yachts: x, z, heading, stripe colour;
    *  `beached` ones are pulled up on the sand. */
   lanchas: { afloat: [number, number, number, string][]; beached: [number, number, number, string][] } | null;
-  /** The buildings' Mexican details: flat roofs painted this colour with a parapet and tinacos (black water tanks)
-   *  instead of the roof kit, iron bars on the ground floor's front windows, hand-painted shop signs, and the
-   *  houses' low walls and gates instead of picket fences, chimneys and mailboxes. */
-  mexican: { roof: string } | null;
+  /** The buildings' Mexican details include painted flat roofs with parapets and tinacos (black water tanks),
+   *  iron bars on ground-floor front windows, hand-painted shop signs, and low walls and gates at the houses.
+   *  The blocks style can override the default roof paint by building ID. */
+  mexican: { roof: string; roofByBuilding?: Partial<Record<string, string>> } | null;
   /** Bougainvillea on these buildings' front walls (building ids). */
   bougainvillea: string[];
   /** A little corner shop in a building's ground floor: the building, where along its front (m from the middle),
    *  how wide, its painted sign and the one on its side wall. */
   tiendita: { building: string; u: number; w: number; sign: string; side: string } | null;
-  /** The parked cars, in PARKED_CARS's order (none: Maple Harbor's sedans in its colours). */
-  parkedCars: { kind: "sedan" | "vocho"; color: string }[];
+  /** The edition's curbside and service vehicles, and its extra asphalt bays. */
+  parkedCars: CarPlacement[] | null;
+  parkingLots: Rect[] | null;
   /** The taxi at the stand and the stand's sign (null: Maple Harbor's yellow cab and "TAXI"). */
-  taxi: { body: string; trim: string; sign: string } | null;
+  taxi: { body: string; trim: string; sign: string; z: number } | null;
   /** The bus stop's sign. */
   busSign: string;
   /** A church on the square: where its door is and which way it faces. */
@@ -187,6 +194,8 @@ export interface TownTheme {
   foodCart: { x: number; z: number; rot: number; sign: string } | null;
   /** What drives past, one per car Ambient makes (none: Maple Harbor's cars). */
   traffic: Vehicle[];
+  /** Everyday traffic paints, in spawn order. */
+  trafficPaint: string[];
   /** Sounds of the town made on the spot (audio.ts): the church bell (where it rings), the street vendors (round
    *  this spot) and the trucks of the residential streets (south of this z: the gas truck's tune, the garbage truck's
    *  bell). */
@@ -251,6 +260,8 @@ export interface TownTheme {
    *  from the camera (metres; null: always whole). */
   farPeople: number | null;
   adoquin: { streets: [number, number, number, number][]; bins: [number, number, number][]; bolardos: [number, number, number, number][]; bolero: [number, number, number] | null } | null;
+  /** Hotel Mar Azul's pool and its ball game. */
+  hotelPool: boolean;
   /** A cenote in the meadow beyond the town's west edge (its water's middle and its painted sign): seen from the ends
    *  of the streets, not reached on foot. */
   cenote: { x: number; z: number; sign: string;
@@ -261,7 +272,10 @@ export interface TownTheme {
     grotto?: boolean;
     /** Its grounds are open to explore (src/game/cave/grounds.ts): the meadow's whole edge, more ways down to the
      *  water, a trail round its jungle side, and more ways into the grotto. */
-    open?: boolean } | null;
+    open?: boolean;
+    /** The guide by the taquilla and the dry approach used for the return. */
+    guide?: OutdoorSpot & { ax: number; az: number };
+  } | null;
   /** Small ruins on a rocky point by the sea beyond the beach's west end (the temple's x and z). `walk`: one walks
    *  in through a gateway where the beach ends, round its lawn and up the castillo's stairs (mexican.ts ruinsWalk;
    *  needs `cenote.walk`, whose opening of the town's west edge it shares). */
@@ -278,6 +292,7 @@ export interface TownTheme {
   tianguis: { lonas: string[]; signs: Record<string, [string, string]>; stalls: { x: number; z: number; rot: number; goods: TianguisGoods }[] } | null;
   /** The rooms' looks in this edition, by room id: floor and wall colors, the floor's kind, the accent (baseboards). */
   roomLooks: Record<string, RoomLook>;
+  karaoke?: { panel: string; trim: string; floor: string; stand: string };
   /** Diego and Natalia's house (s85, p30) as a Yucatecan home: a ceiling fan, a family altar, plants in clay pots, a
    *  hammock, a water jug on its stand (and since round 2 a petate and the television on its stand). */
   homeMx: boolean;
@@ -424,6 +439,11 @@ export type FloorKind = "wood" | "tile" | "carpet" | "stone" | "pasta" | "barro"
 export type TianguisGoods = "flowers" | "fruit" | "veg" | "bread" | "pinatas" | "pottery" | "hats" | "textiles" | "hammocks";
 
 export const THEME: TownTheme = {
+  library: {
+    door: "#845638", surround: "#223b52", fascia: "#223b52", lettering: "#f2dba7",
+    shelf: "#c89560", endGrain: "#a16d47", shade: "#ffe1a1",
+    upholstery: { base: "#243b4e", seat: "#405d72", back: "#2c465b", cushion: "#38566b", arm: "#344f64", seam: "#60788a" },
+  },
   signs: {},
   boards: {},
   restaurant: "trattoria",
@@ -431,7 +451,6 @@ export const THEME: TownTheme = {
   outdoorNpcs: [],
   roomNpcs: {},
   talkMarks: [],
-  spotCars: [],
   centrepiece: "fountain",
   gazebo: true,
   buildings: {},
@@ -447,7 +466,8 @@ export const THEME: TownTheme = {
   mexican: null,
   bougainvillea: [],
   tiendita: null,
-  parkedCars: [],
+  parkedCars: null,
+  parkingLots: null,
   taxi: null,
   busSign: "BUS",
   church: null,
@@ -456,6 +476,7 @@ export const THEME: TownTheme = {
   topes: null,
   foodCart: null,
   traffic: [],
+  trafficPaint: [],
   sounds: null,
   // in from the bay over the beach, along the shore with the square and its fountain below, and down to the airport
   flyover: [
@@ -491,6 +512,7 @@ export const THEME: TownTheme = {
   meadow: null,
   adoquin: null,
   farPeople: null,
+  hotelPool: false,
   cenote: null,
   ruins: null,
   sea: null,

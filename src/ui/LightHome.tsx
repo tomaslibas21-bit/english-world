@@ -1,13 +1,14 @@
+import { normalizeLearnerName } from "../state/learnerName";
+import { BackpackTool } from "./BackpackTool";
 // The light mode (no 3D town): the situation list is the home screen, and a tap starts the conversation
 // at once. Face-to-face conversations show their illustrated pictures (SceneBackdrop); calls, and
 // conversations without a picture, a calm call screen (CallBackdrop).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { picturesOn, useStore } from "../state/store";
 import { setGame, game } from "../game/gameRef";
 import { LightGame } from "../game/LightGame";
-// (the route: the town's conversations; the ones off it, SituationDef.bonus, are not listed or counted)
 import { SITUATION_BY_ID } from "../content/situations/catalog";
-import { ROUTE as SITUATIONS } from "../content/route";
+import { LIGHT_ROUTE as SITUATIONS, pickerSituations } from "../content/route";
 import { TOWN_LT } from "../content/locations";
 import { LOCATIONS } from "../content/locations";
 import { NPCS } from "../content/npcs";
@@ -27,6 +28,8 @@ import { EDITION } from "../edition";
 import "./light.css";
 import { SectionHelpButton } from "./sectionHelp";
 import { Loading } from "./Loading";
+import { StreetLight } from "./street/StreetLight";
+import { usePortrait } from "./usePortrait";
 
 /** The same short, varied set to start with as in the situation picker (Panels). */
 
@@ -78,22 +81,28 @@ export function LightPlay() {
   }, []);
   // the home screen is the situation list: "Visos situacijos" (and the town's map) just show it
   const homePanel = panel === "scenarios" || panel === "map";
+  const panelsMounted = ready && !homePanel;
   useEffect(() => { if (homePanel) useStore.getState().setHud({ panel: null }); }, [homePanel]);
   return (
     <>
-      {ready && <><LightHome /><CallBackdrop /><SceneBackdrop /><Conversation />{!homePanel && <Panels />}</>}
+      {ready && <><LightHome /><CallBackdrop /><SceneBackdrop /><Conversation />{panelsMounted && <Panels />}</>}
       {!ready && <Loading />}
-      <Toasts />
+      <Toasts panelsMounted={panelsMounted} />
     </>
   );
 }
 
 function LightHome() {
-  const progress = useStore((s) => s.progress);
   const covered = useStore((s) => s.conv.active || !!s.hud.panel);
+  return <div className="lh" data-pad-scope="home" inert={covered} aria-hidden={covered || undefined}><LightHomeContents /></div>;
+}
+
+const LightHomeContents = memo(function LightHomeContents() {
+  const progress = useStore((s) => s.progress);
+  const name = normalizeLearnerName(progress.profile?.name);
   const byCh = useMemo(() => {
     const m = new Map<number, SituationMeta[]>();
-    for (const s of [...SITUATIONS].sort((a, b) => a.chapter - b.chapter || a.order - b.order)) {
+    for (const s of pickerSituations(true)) {
       const l = m.get(s.chapter) ?? []; l.push(s); m.set(s.chapter, l);
     }
     return [...m.entries()];
@@ -101,26 +110,27 @@ function LightHome() {
   const isDone = (s: SituationMeta) => sitProgress(progress, s.id).completions > 0;
   const done = SITUATIONS.filter(isDone).length;
   const totalStars = SITUATIONS.reduce((a, s) => a + stars(sitProgress(progress, s.id)), 0);
-  const open = (panel: "phrasebook" | "journal" | "settings") => useStore.getState().setHud({ panel });
+  const open = (panel: "journal" | "settings") => useStore.getState().setHud({ panel });
   const due = useDueCards();
   return (
-    <div className="lh" inert={covered} aria-hidden={covered || undefined}>
       <div className="lh-in">
         <header className="lh-top">
           <div className="lh-brand"><span className="lh-logo">{EDITION.brand}</span><span className="lh-town">{EDITION.town === EDITION.brand ? L("Maple Harbor · JAV") : EDITION.town}</span><span className="lh-town-lt" lang={EDITION.helper}>{TOWN_LT}</span></div>
           <nav className="lh-tools" aria-label={L("Įrankiai")}>
-            <button className="lh-tool lh-3d" onClick={() => switchPlayMode("town")} title={L("Vaikščiok po 3D miestą ir kalbėkis su jo žmonėmis")}><Icon name="map" size={22} /><span>{L("Atidaryti 3D miestą")}</span></button>
+            <button className="lh-tool lh-3d" data-pad-tool="town" onClick={() => switchPlayMode("town")} title={L("Vaikščiok po 3D miestą ir kalbėkis su jo žmonėmis")}><Icon name="map" size={22} /><span>{L("Atidaryti 3D miestą")}</span></button>
             <SectionHelpButton className="lh-tool" />
             {COURSE_URL && <a className="lh-tool" href={COURSE_URL} title={L("Grįžti į kursą")}><Icon name="home" size={24} /><span>{L("Kursas")}</span></a>}
-            <button className="lh-tool" onClick={() => open("phrasebook")} title={L("Frazių knygelė")} aria-label={due ? L("Frazių knygelė ({n})", { n: due }) : L("Frazių knygelė")}><Icon name="bookOpen" size={24} /><span>{L("Frazės")}</span>{!!due && <span className="due-badge" aria-hidden>{due}</span>}</button>
-            <button className="lh-tool" onClick={() => open("journal")} title={L("Užduotys")} aria-label={L("Užduotys")}><Icon name="journal" size={24} /><span>{L("Užduotys")}</span></button>
-            <button className="lh-tool" onClick={() => open("settings")} title={L("Nustatymai")} aria-label={L("Nustatymai")}><Icon name="settings" size={24} /><span>{L("Nustatymai")}</span></button>
+            <BackpackTool due={due} picture />
+            <button className="lh-tool" data-pad-tool="journal" onClick={() => open("journal")} title={L("Užduotys")} aria-label={L("Užduotys")}><Icon name="journal" size={24} /><span>{L("Užduotys")}</span></button>
+            <button className="lh-tool" data-pad-tool="settings" onClick={() => open("settings")} title={L("Nustatymai")} aria-label={L("Nustatymai")}><Icon name="settings" size={24} /><span>{L("Nustatymai")}</span></button>
           </nav>
         </header>
 
+        <StreetLight />
+
         <section className="lh-hello">
           <Skyline className="lh-hello-sky" />
-          <h1>{progress.profile?.name ? L("Labas, {name}!", { name: progress.profile.name }) : L("Labas!")}</h1>
+          <h1>{name ? L("Labas, {name}!", { name }) : L("Labas!")}</h1>
           <p>{L("Pasirink situaciją – pokalbis prasidės iš karto.")}</p>
           <div className="lh-progress">
             <div className="lh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={SITUATIONS.length} aria-valuenow={done} aria-label={L("Įveiktos situacijos")}><i style={{ width: `${(done / SITUATIONS.length) * 100}%` }} /></div>
@@ -143,21 +153,21 @@ function LightHome() {
           <h2 className="start-here"><Icon name="star" size={18} /> {L("Pradėk nuo šių")}</h2>
           <div className="lh-grid">{START_WITH.map((id) => SITUATION_BY_ID[id]).filter(Boolean).map((s) => <SitCard key={s.id} s={s} />)}</div>
         </section>
-        {byCh.map(([ch, list]) => (
-          <section className="lh-sec" key={ch}>
-            <h2>{ch}. {CHAPTERS[ch] ?? ""}<span className="n">{list.filter(isDone).length}/{list.length}</span></h2>
+        {byCh.map(([ch, list]) => {
+          const route = list.filter((s) => !s.bonus);
+          return <section className="lh-sec" key={ch}>
+            <h2>{ch}. {CHAPTERS[ch] ?? ""}<span className="n">{route.filter(isDone).length}/{route.length}</span></h2>
             <div className="lh-grid">{list.map((s) => <SitCard key={s.id} s={s} />)}</div>
-          </section>
-        ))}
+          </section>;
+        })}
 
         <footer className="lh-foot">
           <button className="btn ghost" onClick={() => switchPlayMode("town")}><Icon name="map" size={19} /> {L("Atidaryti 3D miestą")}</button>
           <span>{L("Vaikščiok po Maple Harbor ir kalbėkis su sutiktais žmonėmis. Geriausia – kompiuteryje.")}</span>
         </footer>
       </div>
-    </div>
   );
-}
+});
 
 function SitCard({ s }: { s: SituationMeta }) {
   const progress = useStore((st) => st.progress);
@@ -175,19 +185,6 @@ function SitCard({ s }: { s: SituationMeta }) {
       <Stars n={st} />
     </button>
   );
-}
-
-/** The person's own face for the call screen: drawn once from their 3D figure (game/portrait.ts, loaded when first
- *  wanted); until it is there, and where it cannot be drawn, null (their initial is shown). */
-function usePortrait(npcId: string | null | undefined): string | null {
-  const [face, setFace] = useState<{ id: string; url: string | null } | null>(null);
-  useEffect(() => {
-    if (!npcId) return;
-    let on = true;
-    import("../game/portrait").then((m) => { if (on) setFace({ id: npcId, url: m.portrait(npcId) }); }, () => {});
-    return () => { on = false; };
-  }, [npcId]);
-  return face && face.id === npcId ? face.url : null;
 }
 
 /** Behind phone and video calls (and conversations without a picture): a calm call screen with the person's face. */

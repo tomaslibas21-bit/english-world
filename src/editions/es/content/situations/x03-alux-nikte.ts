@@ -224,7 +224,7 @@ export const aluxNikte: SituationDef = {
     pass_anyway: [t("Bueno... | pasa. | ¡Pero | vuelve | a | jugar!", "Well... | cross. | But | come back | to | play!", "Oh, all right… go on through. But come back and play again!")],
 
     // small talk
-    name: [t("Me llamo | Nikté. | Nikté | es | “flor” | en | maya.", "My name is | Nikté. | Nikté | is | “flower” | in | Maya.", "My name is Nikté. Nikté means “flower” in Maya.",
+    name: [t("Me llamo | Nikté. | Nikté | es | “flor” | en | maya.", "I call myself | Nikté. | Nikté | is | “flower” | in | Maya.", "My name is Nikté. Nikté means “flower” in Maya.",
       { spell: "Nikté", flags: { 2: "Nikté: Maya for “flower”; the name of the alux of the riddles." } })],
     what_riddle: [t("Una | adivinanza | es | un | juego: | yo | digo | algo, | y | tú | adivinas | qué | es.", "A | riddle | is | a | game: | I | say | something, | and | you | guess | what | it is.",
       "A riddle is a game: I describe something, and you guess what it is.")],

@@ -3,13 +3,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureAudio, watchMicrophone } from "../src/convo/audioFocus";
 import { STATIONS, songOfSituation } from "../src/content/radio";
-import { SITUATIONS } from "../src/content/situations";
+import { ROUTE } from "../src/content/route";
+import { RADIO_SPOTS } from "../src/content/radioSpots";
 import { buildTimeline, lineAt, shortGloss, unitAt, withSungTranslations, wordsBegun } from "../src/radio/lyrics";
 import { BufferOutput, NeedsTap, type RadioOutput } from "../src/radio/output";
 import { carried, lineKey, notedLineAt, readLinePictures, readSongNotes, songArtUrls } from "../src/radio/extras";
 import { likedSongs, readFavorites, withToggled, type FavoriteStore } from "../src/radio/favorites";
 import { LYRIC_SIZES, loadSaved, nextStation, readSaved, stationOrder, stationSongs, step, type Station } from "../src/radio/playlist";
 import { FADE_IN_MS, FADE_OUT_MS, MUSIC_LEVEL, RESUME_AFTER_MS, SKIP_OUT_MS, VOICE_FADE_MS, Radio, type RadioDeps } from "../src/radio/radio";
+import { ModeRegistry, type GameMode, type ModeScreen } from "../src/game/kit/modes";
 import { holdForScenes } from "../src/radio/scene";
 import { useSurf } from "../src/game/surf/store";
 import { useStore } from "../src/state/store";
@@ -234,12 +236,13 @@ describe("the playing order", () => {
     expect(nextStation(STATIONS, {}, "grammar")).toBeNull();
   });
 
-  it("knows the course song of every conversation", () => {
+  it("knows the course song of every conversation on the route", () => {
     expect(songOfSituation({ song: 72 })).toBe("S72");
     expect(songOfSituation({ song: 31 })).toBe("S96");
     expect(songOfSituation({ song: 35 })).toBe("S100");
     expect(songOfSituation({ song: "P25" })).toBe("P25");
-    for (const sit of SITUATIONS) expect(songOfSituation(sit), sit.id).toMatch(/^(S\d{2,3}|P\d{2})$/);
+    expect(songOfSituation({ song: "" })).toBeNull();
+    for (const sit of ROUTE) expect(songOfSituation(sit), sit.id).toMatch(/^(S\d{2,3}|P\d{2})$/);
   });
 
   it("starts fresh from anything unreadable in storage", () => {
@@ -362,6 +365,51 @@ describe("the radio", () => {
     radio.tap();
     expect(radio.store.getState()).toMatchObject({ on: false, open: false });
     expect(out.log).toEqual([]);
+  });
+
+  it("keeps the song's place during a spot, holds it, and skips it to the next song", async () => {
+    const radio = new Radio(deps({ spotRecording: (spot) => ({ spot, url: `/spot/${spot.id}.mp3`, duration: 4 }) }));
+    radio.setOn(true);
+    await settle();
+    out.onEnded?.();
+    await settle();
+    expect(radio.store.getState().song?.id).toBe("B");
+    out.at = 28;
+    out.onEnded?.();
+    await settle();
+    expect(radio.store.getState().spot?.spot.kind).toBe("jingle");
+    out.at = 1.5;
+    radio.save();
+    expect(saved()).toMatchObject({ song: "B", at: 28 });
+    radio.like();
+    expect(radio.store.getState().liked).toBe(false);
+    radio.hold("microphone", true);
+    expect(out.sounding).toBe(false);
+    radio.release("microphone");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS);
+    expect(out.at).toBe(1.5);
+    radio.next();
+    await settle();
+    expect(radio.store.getState()).toMatchObject({ song: { id: "C" }, spot: null, playing: true });
+    radio.shutdown();
+  });
+
+  it("steps back from a spot to the song just heard and skips a broken spot silently", async () => {
+    const jingle = RADIO_SPOTS.find((spot) => spot.kind === "jingle")!;
+    const ad = RADIO_SPOTS.find((spot) => spot.kind === "ad")!;
+    const radio = new Radio(deps({ spotRecording: (spot) => spot === jingle || spot === ad ? { spot, url: `/spot/${spot.id}.mp3`, duration: 3 } : null }));
+    radio.setOn(true);
+    await settle();
+    for (let i = 0; i < 2; i++) { out.onEnded?.(); await settle(); }
+    expect(radio.store.getState().spot?.spot).toBe(jingle);
+    radio.previous();
+    await settle();
+    expect(radio.store.getState()).toMatchObject({ song: { id: "B" }, spot: null });
+    out.broken.add(`${ad.id}.mp3`);
+    for (let i = 0; i < 3; i++) { out.onEnded?.(); await settle(); }
+    expect(out.log.some((entry) => entry.includes(ad.id))).toBe(true);
+    expect(radio.store.getState()).toMatchObject({ song: { id: "A" }, spot: null, failed: false, playing: true });
+    radio.shutdown();
   });
 
   it("the button is the power switch: one press on, the next off, and the set opens by itself only the first time", async () => {
@@ -524,6 +572,63 @@ describe("the radio", () => {
     expect(radio.store.getState()).toMatchObject({ playing: true, held: false });
   });
 
+  it("stays off for a whole talking scene (a kit mode), not only for each line, and comes back after it", async () => {
+    // (owner, 27 Nov 2026: during Inés's cenote tour the music came back between her lines)
+    const radio = new Radio(deps());
+    radio.setOn(true); await settle();
+    out.at = 51;
+    let screen: ModeScreen | null = null;
+    const modes = new ModeRegistry({ read: () => screen, set: (value) => { screen = value; } },
+      (holding) => holding ? radio.hold("mode-scene") : radio.release("mode-scene"));
+    const mode = (id: string, keepsRadio?: boolean): GameMode => {
+      let on = false;
+      return { id, keepsRadio, cleanScreen: "world", get active() { return on; }, start: () => (on = true), update() {},
+        input: () => false, exit() { on = false; }, dispose() {} } as GameMode;
+    };
+    modes.register(mode("tour"));
+    modes.register(mode("menu", true));
+    // a mode that keeps the radio (the arcade menu, karaoke, the reading seat): the music plays on
+    expect(modes.start("menu")).toBe(true);
+    await vi.advanceTimersByTimeAsync(FADE_OUT_MS);
+    expect(out.sounding).toBe(true);
+    modes.exit(true);
+    // a talking scene: one line, a long gap, another line; the music stays off throughout
+    expect(modes.start("tour")).toBe(true);
+    await vi.advanceTimersByTimeAsync(FADE_OUT_MS);
+    expect(out.sounding).toBe(false);
+    radio.hold("voice"); radio.release("voice");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS * 10);
+    expect(out.sounding).toBe(false);
+    radio.hold("voice"); radio.release("voice");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS * 10);
+    expect(out.sounding).toBe(false);
+    expect(radio.store.getState()).toMatchObject({ on: true, held: true });
+    // the scene ends: back a moment later, where it was
+    modes.exit(true);
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS - 1);
+    expect(out.sounding).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(out.sounding).toBe(true);
+    expect(out.last).toBe("play A.mp3@51");
+    radio.shutdown();
+  });
+
+  it("keeps the station quiet between practice turns and yields to another audio owner on hang-up", async () => {
+    const radio = new Radio(deps());
+    radio.setOn(true); await settle();
+    out.at = 37;
+    radio.hold("phonebooth", true);
+    radio.hold("voice"); radio.release("voice");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS);
+    expect(out.sounding).toBe(false);
+    radio.hold("bed"); radio.release("phonebooth");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS);
+    expect(out.sounding).toBe(false);
+    radio.release("bed");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS);
+    expect(out.last).toBe("play A.mp3@37");
+  });
+
   it("stays off for the whole surf lesson, not only for each of her lines, and comes back after it, where it was", async () => {
     // (owner, 27 Nov 2026: in a talking scene that isn't a conversation the music came back between the lines)
     const radio = new Radio(deps());
@@ -549,8 +654,16 @@ describe("the radio", () => {
       expect(out.sounding).toBe(false);
     }
     expect(radio.store.getState()).toMatchObject({ on: true, playing: false, held: true });
-    // the lesson over, back on the sand: the music a moment later, from where it stopped
+    // The registry and the surf store can finish in either order.
+    radio.hold("mode-scene");
+    radio.release("mode-scene");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS);
+    expect(out.sounding).toBe(false);
+    radio.hold("mode-scene");
     useSurf.getState().reset();
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS);
+    expect(out.sounding).toBe(false);
+    radio.release("mode-scene");
     await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS - 1);
     expect(out.sounding).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -655,13 +768,13 @@ describe("the radio", () => {
     expect(radio.store.getState()).toMatchObject({ playing: true, held: false });
   });
 
-  it("pause is pause: no hold's end turns it back on", async () => {
+  it.each(["conversation", "phonebooth"] as const)("ending %s honors a user pause", async (owner) => {
     const radio = new Radio(deps());
     radio.setOn(true); await settle();
-    radio.hold("conversation");
+    radio.hold(owner, owner === "phonebooth");
     await vi.advanceTimersByTimeAsync(FADE_OUT_MS);
     radio.setOn(false);
-    radio.release("conversation");
+    radio.release(owner);
     await vi.advanceTimersByTimeAsync(5000);
     expect(out.sounding).toBe(false);
     expect(saved().on).toBe(false);
@@ -1220,6 +1333,31 @@ describe("the iPhone output: the game's own Web Audio, no media element", () => 
     ctx.change("interrupted");
     expect(stopped).toHaveBeenCalledWith("interrupted");
     expect(out.position()).toBe(10);
+  });
+
+  it("releases a decoded song and cancels prefetch before Book FM takes over", async () => {
+    const ctx = context();
+    const signals: AbortSignal[] = [];
+    let finish!: (bytes: ArrayBuffer) => void;
+    const out = new BufferOutput(() => ctx as any, async (url, signal) => {
+      signals.push(signal);
+      return url === "a.mp3" ? new ArrayBuffer(8) : new Promise<ArrayBuffer>((resolve) => { finish = resolve; });
+    });
+    await out.play("a.mp3", 12);
+    out.prepare("b.mp3");
+    const pending = out.play("b.mp3", 0);
+    out.pause();
+    out.releaseRecording();
+    expect(signals[1].aborted).toBe(true);
+    expect(out.duration()).toBe(0);
+    finish(new ArrayBuffer(8));
+    expect(await pending).toBe(false);
+    expect(decoded).toBe(1);
+    expect(ctx.sources).toHaveLength(1);
+    expect(ctx.sources[0].stopped).toBe(true);
+    await out.play("a.mp3", 12);
+    expect(decoded).toBe(2);
+    out.pause();
   });
 
   it("uses a recording fetched ahead of its turn", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Bed } from "../../src/game/soundscape";
 import { TOWN_SOUNDS } from "../../src/game/townSounds";
 import { STRINGS } from "../../src/editions/es/ui/strings";
 
@@ -6,7 +7,10 @@ import { STRINGS } from "../../src/editions/es/ui/strings";
 // far-off notes, and a market hall heard from the street. The Sounds setting has its English words.
 describe("Puerto Colibrí's sounds", () => {
   it("is the tropical town with a market hall", () => {
-    expect(TOWN_SOUNDS).toEqual({ tropical: true, marketOutdoors: true });
+    const { beds, ...town } = TOWN_SOUNDS as typeof TOWN_SOUNDS & { beds?: Record<string, Bed> };
+    expect(town).toEqual({ tropical: true, marketOutdoors: true });
+    expect(Object.keys(beds ?? {}).sort()).toEqual(["arcade", "barista", "billiards", "gym", "loteria", "pool", "sea"]);
+    expect(beds?.barista.room).toMatchObject({ file: "cafe-ambience-loop.mp3", gain: 0.085 });
   });
   it("the Sounds setting is in English", () => {
     expect(STRINGS["Garsai"]).toBe("Sounds");

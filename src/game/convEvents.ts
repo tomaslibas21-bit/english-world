@@ -17,6 +17,7 @@ export function showConversationEvent(name: string, data: any) {
     case "voicemail":
       if (data?.recording) st.toast({ kind: "info", title: "● " + L("Įrašoma žinutė"), body: L("Pasakyk visą žinutę: atsakymas bus, kai baigsi."), ms: 4500 });
       break;
+    case "phone-buzz": audio.sfx("ring"); break;
     case "beep": audio.sfx("beep"); break;
     case "hang-up": audio.sfx("soft"); break;
     case "knock": audio.sfx("knock"); st.toast({ kind: "info", title: "🚪 " + L("Kažkas beldžiasi"), ms: 2000 }); break;

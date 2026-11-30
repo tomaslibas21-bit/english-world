@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Sentence } from "../src/convo/compose";
 import {
-  cleanText, cardKey, cardId, unitInput, sentenceInput, newCard, addCards, answerCard, isDue, dueCards, nextDue, daysUntil,
+  cleanText, cardKey, cardId, unitInput, sentenceInput, savedCaptionSentence, newCard, addCards, answerCard, isDue, dueCards, nextDue, daysUntil,
   removeCard, parseCards, loadCards, saveCards, exportCards, exportCardsJSON, useCards, startOfDay, addDays, INTERVALS, STORAGE_KEY,
   fluentSlug, fluentCard, mirrorToFluentSteps, FLUENT_CARDS_KEY,
   type CardInput,
@@ -90,6 +90,13 @@ describe("a tapped word → a card", () => {
   });
 });
 
+it("round-trips a transcript card's glosses and natural translation", () => {
+  const input = sentenceInput(PRICE, "s68-hotel");
+  const { cards } = addCards([], [input], T0);
+  const [reloaded] = parseCards(JSON.parse(JSON.stringify(cards)));
+  expect(savedCaptionSentence(reloaded)).toEqual(PRICE);
+});
+
 describe("Leitner schedule", () => {
   it("starts new cards in box 1, due today", () => {
     const c = newCard(input("checking in"), T0);
@@ -145,6 +152,22 @@ describe("adding and removing", () => {
   });
   it("skips empty cards", () => {
     expect(addCards([], [input("  !! "), input("word", " ")], T0).added).toHaveLength(0);
+  });
+  it("keeps the reviewed source record when a legacy card or automatic reward is saved again", () => {
+    const automatic = addCards([], [{ ...sentenceInput(PRICE, ""), sourceLabel: "Desert Road" }], T0).added[0];
+    const reviewed = answerCard(automatic, true, T0);
+    const legacy = parseCards([{ ...reviewed, id: "price-legacy", situationId: "s68-hotel", sourceLabel: undefined }])[0];
+    const duplicate = { ...sentenceInput({ ...PRICE, en: "  THAT’S   $30?!  ", nat: "Kaina – 30 dolerių." }, "street"), sourceLabel: "Overheard" };
+
+    for (const first of [reviewed, legacy]) {
+      const cards = [first];
+      expect(cardKey(duplicate.en)).toBe(cardKey(first.en));
+      const result = addCards(cards, [duplicate, duplicate], day(29));
+      expect(result.added).toEqual([]);
+      expect(result.cards).toBe(cards);
+      expect(result.cards[0]).toBe(first);
+      expect(first).toMatchObject({ box: 2, due: reviewed.due, createdAt: T0, sentence: { say: PRICE.say } });
+    }
   });
   it("removes by id", () => {
     const { cards } = addCards([], [input("a"), input("b")], T0);

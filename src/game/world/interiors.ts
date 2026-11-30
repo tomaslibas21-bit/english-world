@@ -1,12 +1,32 @@
 // Interiors: dollhouse-style rooms (back and side walls, a low front wall) seen from the entrance.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
+import { CINEMA_SEAT, CINEMA_TICKETS, CINEMA_TITLE } from "../cinema/program";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Merger, mat, boxGeo, cylGeo, textTexture as plainTextTexture, rand, Colliders, roundRect, colourMerge } from "./util";
+import { pastryGlass, pastryParts, pastryTray, placePastry } from "./cafePastries";
+import { Merger, mat, boxGeo, cylGeo, textTexture as plainTextTexture, rand, Colliders, roundRect, colourMerge, canvasTex } from "./util";
 import { STYLED } from "../style";
+import { townHallDeskCard } from "./townHallPrint";
 import { busParts, carParts } from "./car";
 import * as MX from "./mexican";
 import { THEME, type FloorKind, type RoomLook } from "./theme";
+import { STATION_PHONE } from "./stationPhone";
+import { GYM_BOXING_RING, GYM_MAT, GYM_SOUTH_MARKS, GYM_SOUTH_PORTRAIT, GYM_SOUTH_SIGN, GYM_TREADMILLS } from "./gymMat";
 import { floorMaterial, floorColor } from "./styled";
+import { BILLIARDS_NPC } from "../../content/billiards-lines";
+import { addCabinets } from "../arcade/props";
+import { makeCue, TableView, TABLE_X, TABLE_Z, TINA_HOME } from "../billiards/table";
+import { rack } from "../billiards/rules";
+import { cantinaStoolParts } from "./cantinaStool";
+import { Ledges, type LedgeOptions } from "../ledges";
+import { LIBRARY_ENABLED } from "../../content/library";
+import { furnishLibrary, mountLibraryCovers, LIBRARY_VIEW, LIBRARY_STOPS } from "./libraryRoom";
+import { hummingbirdShapes } from "./shapes";
+import { papelPicadoWall } from "./papelPicado";
+import { radioConfig } from "../../radio/songs";
+import { addKaraokeBooth } from "../karaoke/stage";
+import { KARAOKE_DIRECTION } from "../../content/karaokeCopy";
+import { ceibaLeaflet, CEIBA_LEAFLETS, CEIBA_SLATE, CEIBA_CHALK, CEIBA_TERRACOTTA } from "./shapes";
 
 /** `ax/az`: where the player stands to talk (the walk to them, the guidance trail and the situation picker all end
  *  there), when that is not simply in front of the person: across a table, or across a counter, 0.6 m in front of it
@@ -17,6 +37,8 @@ export interface Interior {
   id: string;
   group: THREE.Group;
   colliders: Colliders;
+  /** Prebuilt furniture heights. Wild zones use their own ground plan. */
+  ledges?: Ledges;
   w: number; d: number;
   exit: { x: number; z: number };
   spawn: { x: number; z: number; rot: number };
@@ -24,6 +46,10 @@ export interface Interior {
   /** optional named spots for scripted moves */
   spots?: Record<string, { x: number; z: number }>;
   warm?: boolean;
+  camera?: import("../camera").InteriorView;
+  /** Attach visit-owned art after the zone transition, and release it on departure. */
+  onEnter?(group: THREE.Group): () => void;
+  background?: string;
   /** small idle animations (Wi-Fi the dog breathing at Sproutly), called every frame while the player is inside */
   update?(t: number, dt: number): void;
   /** A place of its own that is no room (Puerto Colibrí's grotto, src/game/cave): walked and run through with the
@@ -58,17 +84,37 @@ const HALLS4 = ["airport", "museum", "hotel", "the-pier", "dans-house", "apartme
 
 /** What lies in front of a room's open front wall, where the camera looks past the floor: a doorstep, a pavement with
  *  its kerb, and a strip of street with a dashed line (one mesh). */
-function outside(w: number, d: number) {
-  const z0 = d / 2 + 0.3, W = w + 24;
+function outside(w: number, d: number, cafeDaylight: boolean) {
+  const z0 = d / 2 + 0.3, W = w + 24, streetLevel = -0.12;
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [
     [new THREE.BoxGeometry(2.6, 0.08, 0.9).translate(0, 0.0, z0 + 0.45), "#a59f95"], // the doorstep
     [new THREE.PlaneGeometry(W, 4.2).rotateX(-Math.PI / 2).translate(0, -0.04, z0 + 2.1), "#d6d0c3"], // pavement
     [new THREE.BoxGeometry(W, 0.16, 0.3).translate(0, -0.04, z0 + 4.3), "#bdb6a8"], // kerb
-    [new THREE.PlaneGeometry(W, 14).rotateX(-Math.PI / 2).translate(0, -0.12, z0 + 11.4), "#5b6067"], // street
+    [new THREE.PlaneGeometry(W, 14).rotateX(-Math.PI / 2).translate(0, streetLevel, z0 + 11.4), "#5b6067"], // street
   ];
   for (let x = -W / 2 + 1; x < W / 2; x += 4.5) parts.push([new THREE.PlaneGeometry(2.5, 0.16).rotateX(-Math.PI / 2).translate(x + 1.25, -0.1, z0 + 9), "#f2c84b"]);
   // the pavement's slabs
-  for (let x = -W / 2; x <= W / 2; x += 1.6) parts.push([new THREE.PlaneGeometry(0.04, 4.2).rotateX(-Math.PI / 2).translate(x, -0.035, z0 + 2.1), "#c5bfb2"]);
+  const jointSpacing = cafeDaylight ? 3.2 : 1.6;
+  for (let x = -W / 2; x <= W / 2; x += jointSpacing) parts.push([new THREE.PlaneGeometry(0.04, 4.2).rotateX(-Math.PI / 2).translate(x, -0.035, z0 + 2.1), "#c5bfb2"]);
+  if (cafeDaylight) {
+    // The wider pavement slabs free up triangles for the fronts across the street.
+    const frontZ = z0 + 18.35;
+    const face = (left: number, right: number, bottom: number, top: number, color: string, z = frontZ) => {
+      parts.push([new THREE.PlaneGeometry(right - left, top - bottom).rotateY(Math.PI)
+        .translate((left + right) / 2, (bottom + top) / 2, z), color]);
+    };
+    for (const [left, right, h, color] of [
+      [-W / 2, -6, 3.1, "#dcab93"],
+      [-6, 7, 2.6, "#e3c995"],
+      [7, W / 2, 3.3, "#a4c2b7"],
+    ] as const) {
+      const top = streetLevel + h;
+      face(left, right, streetLevel, top - 0.18, color);
+      face(left, right, top - 0.18, top, "#eee0bf");
+    }
+    const shutterHalfW = 0.85 / 2, shutterBase = 0.85;
+    for (const x of [-12, -4, 1, 16]) face(x - shutterHalfW, x + shutterHalfW, shutterBase, shutterBase + 1.05, "#718e8b", frontZ - 0.025);
+  }
   const m = new THREE.Mesh(colourMerge(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.receiveShadow = true;
   m.name = "outside";
@@ -105,6 +151,9 @@ function wallShade(w: number, d: number) {
  *  screens, textures) is merged per material as before. */
 class RoomMerger extends Merger {
   private parts: { cast: [THREE.BufferGeometry, THREE.Color][]; still: [THREE.BufferGeometry, THREE.Color][] } = { cast: [], still: [] };
+  private decoration: Record<"cast" | "still", [THREE.BufferGeometry, THREE.Color][]> = { cast: [], still: [] };
+  private ledgeRanges: [THREE.BufferGeometry, number][] = [];
+  private ledgeShapes: THREE.BufferGeometry[] = [];
   add(key: string, m: THREE.Material, geo: THREE.BufferGeometry, cast = true, receive = true) {
     const l = m as THREE.MeshLambertMaterial;
     if (!l.isMeshLambertMaterial || l.map || l.transparent || l.vertexColors || l.side !== THREE.FrontSide || l.emissive.getHex() !== 0 || !receive) return super.add(key, m, geo, cast, receive);
@@ -112,11 +161,22 @@ class RoomMerger extends Merger {
     if (l.flatShading) { g.deleteAttribute("normal"); g.computeVertexNormals(); } // (each triangle its own normal)
     this.parts[cast ? "cast" : "still"].push([g, l.color]);
   }
+  /** A visible surface that should not turn into a foothold or change an existing prop's clearances. */
+  addDecoration(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, cast: boolean) {
+    this.decoration[cast ? "cast" : "still"].push([g, new THREE.Color(color)]);
+  }
+  addLedgeShape(g: THREE.BufferGeometry) {
+    const flat = g.index ? g.toNonIndexed() : g;
+    this.ledgeShapes.push(new THREE.BufferGeometry().setAttribute("position", flat.attributes.position));
+  }
   build(parent: THREE.Object3D) {
     super.build(parent);
     for (const k of ["cast", "still"] as const) {
-      if (!this.parts[k].length) continue;
-      const mesh = new THREE.Mesh(colourMerge(this.parts[k]), (smallsMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })));
+      const parts = this.parts[k], decoration = this.decoration[k];
+      if (!parts.length && !decoration.length) continue;
+      const geometry = colourMerge(decoration.length ? parts.concat(decoration) : parts);
+      if (decoration.length) this.ledgeRanges.push([geometry, parts.reduce((n, [g]) => n + g.attributes.position.count, 0)]);
+      const mesh = new THREE.Mesh(geometry, (smallsMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })));
       mesh.castShadow = k === "cast";
       mesh.receiveShadow = true;
       mesh.name = "room-" + k;
@@ -124,28 +184,39 @@ class RoomMerger extends Merger {
       mesh.updateMatrix();
       parent.add(mesh);
       this.parts[k] = [];
+      this.decoration[k] = [];
+    }
+  }
+
+  buildLedges(parent: THREE.Group, col: Colliders, opts: LedgeOptions) {
+    if (!this.ledgeRanges.length) return Ledges.build(parent, col, opts);
+    const positions = this.ledgeRanges.map(([g]) => g.attributes.position as THREE.BufferAttribute);
+    const samples = this.ledgeShapes.length
+      ? new THREE.Mesh(mergeGeometries(this.ledgeShapes)!, smallsMat!)
+      : null;
+    // The walk sampler sees the original solid surfaces. The rendered batches keep the full vertex data.
+    if (samples) parent.add(samples);
+    this.ledgeRanges.forEach(([g, count], i) => {
+      g.setAttribute("position", new THREE.BufferAttribute(positions[i].array.subarray(0, count * 3), 3));
+    });
+    try {
+      return Ledges.build(parent, col, opts);
+    } finally {
+      this.ledgeRanges.forEach(([g], i) => g.setAttribute("position", positions[i]));
+      if (samples) {
+        parent.remove(samples);
+        samples.geometry.dispose();
+      }
     }
   }
 }
 
-function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: FloorKind; accent?: string; warm?: boolean } = {}): Interior {
-  // this edition's look for the room (theme.ts `roomLooks`; Maple Harbor has none)
-  const look = THEME.roomLooks[id];
-  if (look) {
-    floor = look.floor ?? floor; wall = look.wall ?? wall;
-    opts = { ...opts, floorKind: look.floorKind ?? opts.floorKind, accent: look.accent ?? opts.accent };
-  }
-  const g = new THREE.Group();
-  g.name = "interior-" + id;
-  const M = THEME.roomMerge && !STYLED ? new RoomMerger() : new Merger();
-  const col = new Colliders();
-  const r = rand(id.length * 97 + w);
+function patternedFloor(id: string, w: number, d: number, floor: string, kind: FloorKind, look?: RoomLook) {
   // floor with pattern texture
   const fc = document.createElement("canvas");
   fc.width = 512; fc.height = 512;
   const x = fc.getContext("2d")!;
   x.fillStyle = STYLED ? floorColor(floor) : floor; x.fillRect(0, 0, 512, 512);
-  const kind = opts.floorKind ?? "wood";
   if (kind === "wood") {
     for (let i = 0; i < 16; i++) {
       x.fillStyle = i % 2 ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.05)";
@@ -164,7 +235,7 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   } else if (kind === "pasta") {
     pastaTiles(x, look?.pasta);
   } else if (kind === "barro" || kind === "granito" || kind === "ceramic") {
-    floor4(x, kind, floor);
+    floor4(x, kind, floor, id === "pool-hall" && !!THEME.roomExtras.cantina);
   } else {
     for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) { x.strokeStyle = "rgba(0,0,0,0.1)"; x.strokeRect(i * 86, k * 86, 86, 86); }
   }
@@ -175,36 +246,57 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), STYLED ? floorMaterial(ft, kind) : new THREE.MeshLambertMaterial({ map: ft }));
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.receiveShadow = true;
-  g.add(floorMesh);
+  return floorMesh;
+}
+
+function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: FloorKind; accent?: string; warm?: boolean; openEntry?: boolean; furnishedFloor?: boolean; entryZ?: number } = {}): Interior {
+  const cafeDaylight = id === "sunny-cup" && !!THEME.roomExtras.cafeMx && !STYLED;
+  // this edition's look for the room (theme.ts `roomLooks`; Maple Harbor has none)
+  const look = THEME.roomLooks[id];
+  if (look) {
+    floor = look.floor ?? floor; wall = look.wall ?? wall;
+    opts = { ...opts, floorKind: look.floorKind ?? opts.floorKind, accent: look.accent ?? opts.accent };
+  }
+  const g = new THREE.Group();
+  g.name = "interior-" + id;
+  const M = opts.furnishedFloor || (THEME.roomMerge && !STYLED) ? new RoomMerger() : new Merger();
+  const col = new Colliders();
+  const r = rand(id.length * 97 + w);
+  if (!opts.furnishedFloor) g.add(patternedFloor(id, w, d, floor, opts.floorKind ?? "wood", look));
   // walls: back (north), sides, low front with a gap for the door
   const wm = mat(wall);
   const base = mat(opts.accent ?? "#8a6a4a");
   // (theme.ts roomWallH: taller walls in this edition; Maple Harbor's are WALL_H)
-  const H = THEME.roomWallH ?? WALL_H;
+  const H = opts.furnishedFloor ? WALL_H : THEME.roomWallH ?? WALL_H;
   M.add("wall", wm, boxGeo(w, H, 0.3, 0, H / 2, -d / 2 - 0.15), false);
   M.add("wall", wm, boxGeo(0.3, H, d, -w / 2 - 0.15, H / 2, 0), false);
   M.add("wall", wm, boxGeo(0.3, H, d, w / 2 + 0.15, H / 2, 0), false);
-  if (THEME.roomWallH) upperWall(M, w, d, H, wall, look, opts.accent ?? "#8a6a4a");
+  if (!opts.furnishedFloor && THEME.roomWallH) upperWall(M, w, d, H, wall, look, opts.accent ?? "#8a6a4a");
   // (theme.ts roomExtras.upperMx, graphics round 5: high windows and a painted greca up there)
-  if (THEME.roomWallH && THEME.roomExtras.upperMx && !UPPER_SKIP.includes(id)) upperWindows(M, w, d, H, opts.accent ?? "#8a6a4a", THEME.roomExtras.rooms6 && id === "airport" ? { y: 0.4, h: 1.0 } : undefined);
+  if (!opts.furnishedFloor && THEME.roomWallH && THEME.roomExtras.upperMx && !UPPER_SKIP.includes(id)) upperWindows(M, w, d, H, opts.accent ?? "#8a6a4a", THEME.roomExtras.rooms6 && id === "airport" ? { y: 0.4, h: 1.0 } : undefined);
   if (look?.dado) dadoBand(M, w, d, look.dado, look.dadoH ?? 1.05, opts.accent ?? "#8a6a4a");
-  M.add("baseboard", base, boxGeo(w, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, -w / 2 - 0.1, 0.15, 0), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, w / 2 + 0.1, 0.15, 0), false);
+  M.add("baseboard", base, boxGeo(w - 0.008, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, -w / 2 - 0.1, 0.15, 0), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, w / 2 + 0.1, 0.15, 0), false);
   const gap = 2.4;
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, -(w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, (w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
-  M.add("front-top", base, boxGeo(w + 0.6, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
-  col.addBox(0, -d / 2 - 0.3, w + 2, 0.6);
-  col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2);
-  col.addBox(w / 2 + 0.3, 0, 0.6, d + 2);
-  col.addBox(-(w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6);
-  col.addBox((w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6);
-  col.addBox(0, d / 2 + 1.4, gap + 2, 0.6); // beyond the exit mat
+  if (opts.openEntry) {
+    const cap = (w + 0.592 - gap) / 2;
+    for (const side of [-1, 1]) M.add("front-top", base, boxGeo(cap, 0.12, 0.4, side * (cap + gap) / 2, 0.95, d / 2 + 0.15), false);
+  } else {
+    M.add("front-top", base, boxGeo(w + 0.592, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
+  }
+  col.addBox(0, -d / 2 - 0.3, w + 2, 0.6, "edge");
+  col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2, "edge");
+  col.addBox(w / 2 + 0.3, 0, 0.6, d + 2, "edge");
+  col.addBox(-(w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6, "edge");
+  col.addBox((w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6, "edge");
+  col.addBox(0, d / 2 + 1.4, gap + 2, 0.6, "edge"); // beyond the exit mat
   // exit mat
   M.add("exit-mat", mat("#b5452f"), boxGeo(2.2, 0.03, 1.2, 0, 0.015, d / 2 - 0.4), false);
-  g.add(outside(w, d));
-  g.add(wallShade(w, d));
+  g.add(outside(w, d, cafeDaylight));
+  if (!opts.furnishedFloor) g.add(wallShade(w, d));
   const anim: Ctx["anim"] = [];
   // (theme.ts panelAtlas: the room's signs and posters gathered while it is built, then drawn as one mesh)
   roomPanels = THEME.panelAtlas && !STYLED ? [] : null;
@@ -226,7 +318,9 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   // picture) stands there
   const moved = THEME.roomSpots[id];
   if (moved) npcs = npcs.map((n) => moved[n.npc] ? { ...n, ...moved[n.npc] } : n);
-  return { id, group: g, colliders: col, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: d / 2 - 1.6, rot: Math.PI }, npcs, warm: opts.warm, update };
+  const ledges = M instanceof RoomMerger ? M.buildLedges(g, col, {}) : Ledges.build(g, col);
+  return { id, group: g, colliders: col, ledges, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: opts.entryZ ?? d / 2 - 1.6, rot: Math.PI },
+    npcs, warm: opts.warm, background: cafeDaylight ? "#bad4d2" : undefined, update };
 }
 
 // ---------------------------------------------------------------------------
@@ -270,11 +364,46 @@ function twoLineTexture(text: string, opts: TextOpts) {
 // ---------------------------------------------------------------------------
 // Props
 
-function counter(c: Ctx, x: number, z: number, w: number, d: number, color: string, top = "#f2efe8") {
-  c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
-  c.M.add("counter-top-" + top, mat(top), boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z));
-  c.col.addBox(x, z, w, d);
+function recordHandSurface(c: Ctx, x: number, z: number, w: number, d: number, top: number) {
+  (c.g.userData.handSurfaces ??= []).push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top });
 }
+
+function counter(c: Ctx, x: number, z: number, w: number, d: number, color: string, top = "#f2efe8", toe?: string) {
+  recordHandSurface(c, x, z, w + 0.12, d + 0.12, 1.08);
+  if (toe) {
+    c.M.add("counter-" + color, mat(color), boxFaces(w, 0.89, d, x, 0.555, z, [0, 1, 2, 4, 5]));
+    msmalls(c, false).add(boxFaces(w, 0.11, d - 0.10, x, 0.055, z - 0.05, [0, 1, 4, 5]), toe);
+  } else c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
+  c.M.add("counter-top-" + top, mat(top), boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z));
+  return c.col.addBox(x, z, w, d, "counter");
+}
+
+function cafeCounter(c: Ctx) {
+  recordHandSurface(c, -2, -3.2, 7.12, 1.22, 1.08);
+  const x = -2, z = -3.2, w = 7, d = 1.1;
+  const slabW = w + 0.12, slabD = d + 0.12;
+  const claywood = mat("#945e45"), ivory = mat("#e9d3b0");
+  const sides = (width: number, depth: number, h: number, y: number, material: THREE.Material) => {
+    for (const side of [-1, 1]) {
+      c.M.add("counter", material, new THREE.PlaneGeometry(width, h)
+        .rotateY(side < 0 ? Math.PI : 0).translate(x, y, z + side * depth / 2));
+      c.M.add("counter", material, new THREE.PlaneGeometry(depth, h)
+        .rotateY(side * Math.PI / 2).translate(x + side * width / 2, y, z));
+    }
+  };
+  sides(w, d, 1, 0.5, claywood);
+  sides(slabW, slabD, 0.08, 1.04, ivory);
+  c.M.add("counter", ivory, new THREE.PlaneGeometry(slabW, slabD).rotateX(Math.PI / 2).translate(x, 1, z));
+  let edge = z - slabD / 2;
+  const cobaltDepth = 0.10, ivoryDepth = 0.045;
+  for (const [depth, color] of [[cobaltDepth, "#486c87"], [ivoryDepth, "#f0ddba"], [slabD - cobaltDepth - ivoryDepth, "#d8b693"]] as const) {
+    c.M.add("counter", mat(color), new THREE.PlaneGeometry(slabW, depth)
+      .rotateX(-Math.PI / 2).translate(x, 1.08, edge + depth / 2));
+    edge += depth;
+  }
+  c.col.addBox(x, z, w, d, "counter");
+}
+
 function shelf(c: Ctx, x: number, z: number, w: number, h: number, color: string, goods: string[], rot = 0, depth = 0.5) {
   c.M.add("shelf-" + color, mat(color), boxGeo(w, h, depth, 0, h / 2, 0, 0).rotateY(rot).translate(x, 0, z));
   const rows = Math.max(1, Math.floor(h / 0.55));
@@ -291,9 +420,11 @@ function shelf(c: Ctx, x: number, z: number, w: number, h: number, color: string
 }
 /** A table with chairs around it. `from`: the direction of the first chair from the table (radians from +x towards
  *  +z; the default π/2 puts it on the south side, the others follow evenly around). */
-function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number } = {}) {
+function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number; runner?: boolean } = {}) {
+  recordHandSurface(c, x, z, opts.round ? 1.2 : opts.w ?? 1.4, opts.round ? 1.2 : opts.d ?? 0.9, 0.79);
   const top = opts.cloth ?? "#e8dccb";
   if (opts.round) c.M.add("table-" + top, mat(top), cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16));
+  else if (opts.runner) dinnerTabletop(c, x, z, opts.w!, opts.d!, top);
   else c.M.add("table-" + top, mat(top), boxGeo(opts.w ?? 1.4, 0.06, opts.d ?? 0.9, x, 0.76, z));
   c.M.add("table-leg", mat("#5a4636"), cylGeo(0.06, 0.08, 0.74, x, 0.37, z, 6));
   const n = opts.chairs ?? 2;
@@ -318,12 +449,12 @@ function plant(c: Ctx, x: number, z: number, s = 1) {
 }
 /** How much further off its wall a panel stands than its caller says (m). */
 const PANEL_OFF = 0.01;
-function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, w: number, h: number, rotY = 0): THREE.Object3D {
+function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, w: number, h: number, rotY = 0, name?: string): THREE.Object3D {
   // (a board's rounded corners are cut out, not drawn black; and it stands a centimetre further off what it hangs on
   // than asked, PANEL_OFF, so it never shares a plane with a band, a frame or a tile face there: the two flickered in
   // turn as the camera moved, src/dev/zfightAudit.ts)
   const px = x + Math.sin(rotY) * PANEL_OFF, pz = z + Math.cos(rotY) * PANEL_OFF;
-  if (roomPanels && atlasable(tex)) {
+  if (!name && roomPanels && atlasable(tex)) {
     // (theme.ts panelAtlas) a stand-in where the panel goes, which the caller may still turn; panelAtlas puts the
     // panel's quad where it ends up and takes it away
     const o = new THREE.Object3D();
@@ -333,6 +464,7 @@ function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, 
     return o;
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, alphaTest: 0.5 }));
+  if (name) m.name = name;
   m.position.set(px, y, pz); m.rotation.y = rotY;
   c.g.add(m);
   return m;
@@ -340,6 +472,7 @@ function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, 
 
 /** The signs and posters of the room being built (theme.ts panelAtlas; null: a mesh each, wallPanel). */
 let roomPanels: { tex: THREE.Texture; w: number; h: number; o: THREE.Object3D }[] | null = null;
+const pendingMenuLettering = new WeakMap<THREE.Texture, Promise<void>>();
 /** A panel whose picture can go on the atlas: drawn on a canvas, shown whole, filtered as the atlas is. */
 function atlasable(t: THREE.Texture) {
   const im = t.image as { width?: number; height?: number } | undefined;
@@ -365,11 +498,11 @@ function panelAtlas(g: THREE.Group, panels: NonNullable<typeof roomPanels>) {
   }
   for (const list of kinds.values()) {
     // a cell for each picture (one shown twice is drawn once), tallest first, in rows on pages of the canvas's size
-    type Cell = { im: CanvasImageSource; w: number; h: number; x0: number; y0: number; page: number };
+    type Cell = { im: CanvasImageSource; w: number; h: number; x0: number; y0: number; page: number; lettering?: Promise<void> };
     const cells = new Map<THREE.Texture, Cell>();
     for (const p of list) if (!cells.has(p.tex)) {
       const im = p.tex.image as HTMLCanvasElement;
-      cells.set(p.tex, { im, w: im.width, h: im.height, x0: 0, y0: 0, page: 0 });
+      cells.set(p.tex, { im, w: im.width, h: im.height, x0: 0, y0: 0, page: 0, lettering: pendingMenuLettering.get(p.tex) });
     }
     const sorted = [...cells.values()].sort((a, b) => b.h - a.h);
     const heights: number[] = [];
@@ -385,14 +518,22 @@ function panelAtlas(g: THREE.Group, panels: NonNullable<typeof roomPanels>) {
       const cv = document.createElement("canvas");
       cv.width = ATLAS_W; cv.height = H;
       const ctx = cv.getContext("2d")!;
-      for (const c of sorted) if (c.page === pg) {
+      const tex = new THREE.CanvasTexture(cv);
+      const paintCell = (c: Cell) => {
         // the edges stretched into the gap first, then the picture itself over them
         const e = ATLAS_PAD / 2;
         ctx.drawImage(c.im, c.x0 - e, c.y0 - e, c.w + 2 * e, c.h + 2 * e);
         ctx.clearRect(c.x0, c.y0, c.w, c.h);
         ctx.drawImage(c.im, c.x0, c.y0);
+      };
+      for (const c of sorted) if (c.page === pg) {
+        paintCell(c);
+        void c.lettering?.then(() => {
+          ctx.clearRect(c.x0 - ATLAS_PAD / 2, c.y0 - ATLAS_PAD / 2, c.w + ATLAS_PAD, c.h + ATLAS_PAD);
+          paintCell(c);
+          tex.needsUpdate = true;
+        });
       }
-      const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = list[0].tex.colorSpace;
       tex.anisotropy = list[0].tex.anisotropy;
       const m4 = new THREE.Matrix4();
@@ -411,9 +552,18 @@ function panelAtlas(g: THREE.Group, panels: NonNullable<typeof roomPanels>) {
   }
   for (const p of panels) p.o.parent?.remove(p.o);
 }
-function windowBack(c: Ctx, x: number, w: number, h = 2, y = 2.2, sky = "#bfe3f7") {
-  c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h, 0.05, x, y, -c.d / 2 + 0.02), false);
-  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.06), false);
+function windowBack(c: Ctx, x: number, w: number, h = 2, y = 2.2, sky = "#bfe3f7", seafront = false) {
+  if (seafront) {
+    const S = msmalls(c, false), z = -c.d / 2 + 0.045;
+    for (const [low, high, color] of [
+      [y - h / 2, 1.86, "#439F9F"], [1.86, 2.03, "#477F89"], [2.03, y + h / 2, "#BFDCD7"],
+    ] as const) S.add(new THREE.PlaneGeometry(w, high - low).translate(x, (low + high) / 2, z), color);
+    if (x !== 0) for (const [dx, dy, length] of [[-1.42, 1.38, 0.83], [0.51, 1.62, 0.58]]) {
+      S.add(facet([x + dx, dy, z + 0.004], [x + dx + length * 0.85, dy, z + 0.004],
+        [x + dx + length, dy + 0.055, z + 0.004], [x + dx + length * 0.19, dy + 0.055, z + 0.004]), "#A3D5C6");
+    }
+  } else c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h - 0.008, 0.05, x, y, -c.d / 2 + 0.02), false);
+  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.064), false);
   c.M.add("win-frame", mat("#ffffff"), boxGeo(0.1, h, 0.1, x, y, -c.d / 2 + 0.06), false);
 }
 function lamp(c: Ctx, x: number, z: number, y = 3.6) {
@@ -423,24 +573,196 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg: "#f7f3e8", accent: "#ffd166" }) {
+const CHALK_LEFT = 56, CHALK_RIGHT = 968, CHALK_FIRST_ROW = 158, CHALK_FRAME = 14;
+const CHALK_INK = "#FFF3DC";
+
+function drawChalkMenuHeading(x: CanvasRenderingContext2D, title: string, cafe: boolean) {
+  const y = 90, sketchLeft = CHALK_RIGHT - 56;
+  x.save();
+  x.fillStyle = x.strokeStyle = CEIBA_CHALK;
+  x.textAlign = "left";
+  x.letterSpacing = "0.5px";
+  let size = 76;
+  x.font = `italic 600 ${size}px "EB Garamond", Georgia, serif`;
+  let bounds = x.measureText(title);
+  const titleWidth = () => Math.max(bounds.width, bounds.actualBoundingBoxRight ?? 0);
+  const titleLimit = Math.min(900, sketchLeft - CHALK_LEFT - 14);
+  while (titleWidth() + 1 > titleLimit && size > 1) {
+    x.font = `italic 600 ${--size}px "EB Garamond", Georgia, serif`;
+    bounds = x.measureText(title);
+  }
+
+  // Mask the flecks from the outline only so the filled glyphs stay intact.
+  x.save();
+  const flecks = rand(91);
+  const top = y - (bounds.actualBoundingBoxAscent ?? size);
+  const bottom = y + (bounds.actualBoundingBoxDescent ?? 0);
+  x.beginPath();
+  x.rect(0, 0, 1024, CHALK_FIRST_ROW);
+  for (let i = 0; i < titleWidth(); i += 12) {
+    x.rect(Math.floor(CHALK_LEFT + i + 9 * flecks()), Math.floor(top + (bottom - top) * flecks()), 1, 1);
+  }
+  x.clip("evenodd");
+  x.lineWidth = 1.5; x.lineJoin = "round";
+  x.strokeText(title, CHALK_LEFT, y);
+  x.restore();
+  x.fillText(title, CHALK_LEFT, y);
+  x.restore();
+
+  x.save();
+  x.strokeStyle = CEIBA_CHALK; x.lineWidth = 4; x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath();
+  if (cafe) {
+    x.translate(sketchLeft + 28, 81);
+    x.scale(1, -1);
+    for (const [tipX, tipY] of CEIBA_LEAFLETS) ceibaLeaflet(x, tipX, tipY);
+    x.moveTo(0, 0); x.quadraticCurveTo(1, -5, -3, -9);
+  } else {
+    x.translate(sketchLeft, 38);
+    x.moveTo(2, 53); x.quadraticCurveTo(26, 36, 38, 12);
+    x.moveTo(25, 33); x.quadraticCurveTo(4, 32, 5, 15); x.quadraticCurveTo(22, 16, 25, 33);
+    x.moveTo(34, 19); x.quadraticCurveTo(33, 3, 53, 2); x.quadraticCurveTo(52, 16, 34, 19);
+    x.moveTo(15, 42); x.quadraticCurveTo(29, 28, 48, 36); x.quadraticCurveTo(33, 48, 15, 42);
+  }
+  x.stroke();
+  x.restore();
+  return Math.max(bottom + 0.75, y + 3); // Include the heading stroke and the sketch's lowest stroke.
+}
+
+function drawCeibaSlate(x: CanvasRenderingContext2D, H: number) {
+  const F = CHALK_FRAME, railTop = H - F;
+  x.save();
+  roundRect(x, 0, 0, 1024, H, 30); x.clip();
+  const wood = x.createLinearGradient(0, 0, 1024, H);
+  wood.addColorStop(0, "#BC8A60");
+  wood.addColorStop(0.48, CEIBA_TERRACOTTA);
+  wood.addColorStop(1, "#754735");
+  x.fillStyle = wood; x.fillRect(0, 0, 1024, H);
+  x.fillStyle = "#BF825F"; x.fillRect(F, railTop, 1024 - 2 * F, 8);
+
+  x.save();
+  roundRect(x, F, F, 1024 - 2 * F, H - 2 * F, 16); x.clip();
+  x.fillStyle = CEIBA_SLATE; x.fillRect(F, F, 1024 - 2 * F, H - 2 * F);
+  const dust = x.createRadialGradient(400, H * 0.42, 20, 400, H * 0.42, 650);
+  dust.addColorStop(0, "rgba(255, 243, 220, .05)");
+  dust.addColorStop(1, "rgba(255, 243, 220, 0)");
+  x.fillStyle = dust; x.fillRect(F, F, 1024 - 2 * F, H - 2 * F);
+  for (const [left, top] of [[24, H * 0.31], [941, H * 0.53]]) {
+    const bottom = top + H * 0.25;
+    const wipe = x.createLinearGradient(left, top, left + 57, bottom);
+    wipe.addColorStop(0, "rgba(255, 243, 220, 0)");
+    wipe.addColorStop(0.46, "rgba(255, 243, 220, .04)");
+    wipe.addColorStop(1, "rgba(255, 243, 220, 0)");
+    x.fillStyle = wipe;
+    x.beginPath();
+    x.moveTo(left + 12, top);
+    x.bezierCurveTo(left + 2, top + 38, left + 12, bottom - 26, left + 6, bottom);
+    x.quadraticCurveTo(left + 46, bottom + 14, left + 57, bottom - 11);
+    x.bezierCurveTo(left + 46, bottom - 48, left + 63, top + 29, left + 47, top + 6);
+    x.closePath();
+    x.fill();
+  }
+  const grain = rand(173);
+  x.fillStyle = CHALK_INK;
+  for (let i = 0; i < 420; i++) {
+    x.globalAlpha = 0.03 + grain() * 0.06;
+    x.fillRect(F + grain() * (1024 - 2 * F), F + grain() * (H - 2 * F), 1 + grain(), 1);
+  }
+  x.globalAlpha = 1;
+  roundRect(x, F, F, 1024 - 2 * F, H - 2 * F, 16);
+  x.strokeStyle = "rgba(11, 23, 20, .5)"; x.lineWidth = 4; x.stroke();
+  x.restore();
+  x.restore();
+}
+
+function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number, cafe: boolean) {
+  const headingBottom = drawChalkMenuHeading(x, title, cafe);
+  const [firstItem, firstPrice] = (lines[0] ?? "").split("|");
+  const sizes = cafe && !firstItem ? firstPrice : undefined;
+  const rows = sizes ? lines.slice(1) : lines;
+  const lastRow = H - CHALK_FRAME - 28, intervals = Math.max(1, rows.length - 1);
+  let firstRow = CHALK_FIRST_ROW;
+  if (sizes) {
+    // Measure the first price at its original size so the gap holds when the rows tighten.
+    const originalSize = Math.min(50, 0.8 * (lastRow - firstRow) / intervals);
+    x.textAlign = "right";
+    x.font = `800 ${originalSize}px Nunito, Arial`;
+    const priceAscent = x.measureText(rows[0]?.split("|")[1] ?? "").actualBoundingBoxAscent ?? originalSize;
+    const keySize = 42, gap = 8;
+    x.font = `700 ${keySize}px Nunito, Arial`;
+    const key = x.measureText(sizes);
+    const keyY = Math.ceil(headingBottom + gap + (key.actualBoundingBoxAscent ?? keySize));
+    firstRow = Math.max(firstRow, Math.ceil(keyY + (key.actualBoundingBoxDescent ?? keySize / 4) + gap + priceAscent));
+    x.fillStyle = CHALK_INK;
+    x.fillText(sizes, CHALK_RIGHT, keyY);
+  }
+  const leading = (lastRow - firstRow) / intervals;
+  const size = Math.min(50, 0.8 * leading);
+  const itemFont = `700 ${size}px Nunito, Arial`, priceFont = `800 ${size}px Nunito, Arial`;
+  rows.forEach((line, i) => {
+    const [item, price = ""] = line.split("|"), y = firstRow + i * leading;
+    x.font = priceFont; x.textAlign = "right";
+    const priceBounds = x.measureText(price);
+    const priceStart = CHALK_RIGHT - Math.max(priceBounds.width, priceBounds.actualBoundingBoxLeft ?? 0);
+    x.font = itemFont; x.textAlign = "left"; x.fillStyle = CHALK_INK;
+    const limit = priceStart - CHALK_LEFT - (price ? 28 : 0);
+    const itemBounds = x.measureText(item);
+    const itemWidth = Math.min(limit, Math.max(itemBounds.width, itemBounds.actualBoundingBoxRight ?? 0));
+    const firstDot = CHALK_LEFT + itemWidth + 15, lastDot = priceStart - 15;
+    if (item && price && lastDot - firstDot >= 3 * 13) {
+      x.save();
+      x.globalAlpha = 0.22;
+      x.beginPath();
+      for (let dot = firstDot; dot <= lastDot; dot += 13) {
+        x.moveTo(dot + 1, y - 6);
+        x.arc(dot, y - 6, 1, 0, 2 * Math.PI);
+      }
+      x.fill();
+      x.restore();
+    }
+    if (item) x.fillText(item, CHALK_LEFT, y, limit);
+    if (price) {
+      x.font = priceFont; x.textAlign = "right"; x.fillStyle = cafe ? CHALK_INK : CEIBA_CHALK;
+      x.fillText(price, CHALK_RIGHT, y);
+    }
+  });
+}
+
+function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg: "#f7f3e8", accent: "#ffd166" }, cafeHeight?: number) {
   const own = THEME.boards[title];
   if (own) { title = own[0]; lines = own.slice(1); }
   const rows = lines.length;
   const H = Math.max(640, 150 + rows * 50);
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
   const x = cv.getContext("2d")!;
-  x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
-  x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
-  x.fillStyle = colors.accent; x.font = "800 60px Nunito, Arial"; x.textAlign = "center"; x.fillText(title, 512, 84);
-  x.font = "600 38px Nunito, Arial";
-  lines.forEach((l, i) => {
-    const [name, price] = l.split("|");
-    const y = 150 + i * 50;
-    x.fillStyle = colors.fg; x.textAlign = "left"; x.fillText(name, 70, y);
-    if (price) { x.textAlign = "right"; x.fillStyle = colors.accent; x.fillText(price, 954, y); }
-  });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  if (EDITION.id === "es") {
+    drawCeibaSlate(x, H);
+    const fonts = document.fonts;
+    const paint = () => {
+      drawCeibaBoard(x, title, lines, H, !!cafeHeight);
+      t.needsUpdate = true;
+    };
+    if (fonts) {
+      const menuText = lines.join(" ");
+      pendingMenuLettering.set(t, Promise.all([
+        fonts.load('italic 600 76px "EB Garamond"', title),
+        fonts.load("700 50px Nunito", menuText),
+        fonts.load("800 50px Nunito", menuText),
+      ].map((loading) => loading.catch(() => []))).then(() => fonts.ready).then(paint));
+    } else paint();
+  } else {
+    x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
+    x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
+    x.fillStyle = colors.accent; x.font = "800 60px Nunito, Arial"; x.textAlign = "center"; x.fillText(title, 512, 84);
+    x.font = "600 38px Nunito, Arial";
+    lines.forEach((l, i) => {
+      const [name, price] = l.split("|");
+      const y = 150 + i * 50;
+      x.fillStyle = colors.fg; x.textAlign = "left"; x.fillText(name, 70, y);
+      if (price) { x.textAlign = "right"; x.fillStyle = colors.accent; x.fillText(price, 954, y); }
+    });
+  }
   (t as any).aspect = 1024 / H;
   return t;
 }
@@ -485,18 +807,11 @@ function desk(c: Ctx, x: number, z: number, rot = 0) {
   c.M.add("screen", mat("#7fb3d5", { emissive: "#2c4f66" }), boxGeo(0.64, 0.38, 0.02, 0, 1.08, -0.17).rotateY(rot).translate(x, 0, z), false);
   c.M.add("chair-office", mat("#2d3a4a"), boxGeo(0.5, 0.1, 0.5, 0, 0.5, 0.65).rotateY(rot).translate(x, 0, z));
   c.M.add("chair-office", mat("#2d3a4a"), boxGeo(0.5, 0.6, 0.08, 0, 0.85, 0.9).rotateY(rot).translate(x, 0, z));
-  c.col.addBox(x, z, Math.abs(Math.cos(rot)) * 1.6 + Math.abs(Math.sin(rot)) * 0.8, Math.abs(Math.sin(rot)) * 1.6 + Math.abs(Math.cos(rot)) * 0.8);
+  c.col.addBox(x, z, Math.abs(Math.cos(rot)) * 1.6 + Math.abs(Math.sin(rot)) * 0.8, Math.abs(Math.sin(rot)) * 1.6 + Math.abs(Math.cos(rot)) * 0.8, "counter");
   c.col.addCircle(x + Math.sin(rot) * 0.75, z + Math.cos(rot) * 0.75, 0.3);
 }
 function sign(c: Ctx, text: string, x: number, y: number, z: number, w: number, bg: string, fg: string, rotY = 0) {
-  wallPanel(c, textTexture(text, { bg, fg, w: 512, h: 128 }), x, y, z, w, w / 4, rotY);
-}
-/** A canvas drawn by `draw` as a texture. */
-function canvasTex(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
-  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  draw(cv.getContext("2d")!);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
+  return wallPanel(c, textTexture(text, { bg, fg, w: 512, h: 128 }), x, y, z, w, w / 4, rotY);
 }
 /** The eye chart in the exam room. */
 function eyeChart() {
@@ -555,7 +870,7 @@ function seat(c: Ctx, x: number, z: number, rot: number, color: string) {
 
 type Smalls = { add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation): void; done(): void };
 let smallsMat: THREE.MeshLambertMaterial | null = null;
-function smalls(c: Ctx): Smalls {
+function smalls(c: Ctx, parent = c.g): Smalls {
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
   return {
     add: (g, color) => { parts.push([g, color]); },
@@ -563,9 +878,370 @@ function smalls(c: Ctx): Smalls {
       if (!parts.length) return;
       const m = new THREE.Mesh(colourMerge(parts), (smallsMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })));
       m.castShadow = m.receiveShadow = true;
-      c.g.add(m);
+      parent.add(m);
     },
   };
+}
+
+type Point3 = [number, number, number];
+function facet(a: Point3, b: Point3, c: Point3, d?: Point3) {
+  const vertices = d ? [...a, ...b, ...c, ...a, ...c, ...d] : [...a, ...b, ...c];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function foldedLeaf(S: Smalls, x: number, y: number, z: number, angle: number, length: number, height: number,
+  halfWidth: number, dark: string, light: string) {
+  const root: Point3 = [0, 0, 0], tip: Point3 = [0, height, length];
+  const left: Point3 = [-halfWidth, height * 0.36, length * 0.31];
+  const right: Point3 = [halfWidth, height * 0.36, length * 0.31];
+  const ridge: Point3 = [0, height * 0.76, length * 0.46];
+  S.add(facet(left, tip, ridge, root).rotateY(angle).translate(x, y, z), dark);
+  S.add(facet(right, root, ridge, tip).rotateY(angle).translate(x, y, z), light);
+}
+
+function horizontalFace(w: number, d: number, x: number, y: number, z: number) {
+  return new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z);
+}
+
+function reflectedPanel(S: Smalls, x: number, y: number, z: number, w: number, h: number, field: string, light: string) {
+  const left = x - w / 2, right = x + w / 2, low = y - h / 2, high = y + h / 2;
+  const lower = [x - w * 0.39, x - w * 0.09], upper = [x + w * 0.05, x + w * 0.35];
+  const bottom = [left, ...lower, right], top = [left, ...upper, right];
+  for (let i = 0; i < 3; i++) S.add(facet([bottom[i], low, z], [bottom[i + 1], low, z],
+    [top[i + 1], high, z], [top[i], high, z]), i === 1 ? light : field);
+}
+
+/** A box with only its named outward sides, in BoxGeometry's +X, -X, +Y, -Y, +Z, -Z order. */
+function boxFaces(w: number, h: number, d: number, x: number, y: number, z: number, sides: number[]) {
+  const g = boxGeo(w, h, d, x, y, z);
+  const indices = g.index!.array;
+  g.setIndex(sides.flatMap(side => Array.from(indices.slice(side * 6, side * 6 + 6))));
+  g.clearGroups();
+  return g;
+}
+
+function dinnerTabletop(c: Ctx, x: number, z: number, w: number, d: number, cloth: string) {
+  const S = msmalls(c, false), runner = 0.53, band = 0.09, weave = 0.018, selvedge = 0.026;
+  c.M.add("table-" + cloth, mat(cloth), boxFaces(w, 0.06, d, x, 0.76, z, [0, 1, 3, 4, 5]));
+  const middle = w - 2 * band;
+  S.add(horizontalFace(middle, runner - 2 * (weave + selvedge), x, 0.79, z), "#447A72");
+  for (const side of [-1, 1]) {
+    S.add(horizontalFace(w, (d - runner) / 2, x, 0.79, z + side * (d + runner) / 4), cloth);
+    S.add(horizontalFace(band, runner, x + side * (w - band) / 2, 0.79, z), "#E7CA86");
+    S.add(horizontalFace(middle, selvedge, x, 0.79, z + side * (runner - selvedge) / 2), "#447A72");
+    S.add(horizontalFace(middle, weave, x, 0.79, z + side * ((runner - weave) / 2 - selvedge)), "#699189");
+  }
+}
+
+function fittedKitchen(c: Ctx, x: number, z: number, doors: number, wood: string, toe: string) {
+  const S = msmalls(c, false), faceZ = z + 0.35, width = 4 / doors;
+  c.M.add("kitchen", mat(wood), boxFaces(4, 0.86, 0.7, x, 0.57, z, [0, 1, 2, 3, 5]));
+  S.add(boxFaces(3.96, 0.14, 0.56, x, 0.07, z - 0.055, [0, 1, 4, 5]), toe);
+  S.add(new THREE.PlaneGeometry(4, 0.86).translate(x, 0.57, faceZ - 0.018), toe);
+  for (let i = 0; i < doors; i++) {
+    const gap = i % 2 ? 0.035 : 0.045;
+    S.add(new THREE.PlaneGeometry(width - gap, 0.74).translate(x - 2 + (i + 0.5) * width, 0.532, faceZ), wood);
+  }
+  S.add(new THREE.PlaneGeometry(4, 0.073).translate(x, 0.9635, faceZ), "#F4E9D5");
+  for (const side of [-1, 1]) S.add(new THREE.PlaneGeometry(0.7, 0.073)
+    .rotateY(side * Math.PI / 2).translate(x + side * 2.001, 0.9635, z), "#F4E9D5");
+}
+
+function gymMat(c: Ctx) {
+  const { x, z, width, depth } = GYM_MAT, y = 0.022;
+  const S = msmalls(c, false);
+  rug(c, x, z, width, depth, "#244B52");
+  S.add(horizontalFace(width - 0.18, depth - 0.18, x, y + 0.0005, z), "#1f7f8c");
+  for (const key of ["player", "trainer"] as const) {
+    const center = GYM_SOUTH_MARKS[key];
+    const markX = (center.x + GYM_SOUTH_PORTRAIT[key].x) / 2;
+    for (const side of [-1, 1]) {
+      const cx = markX + side * 0.43, cz = center.z + side * 0.62;
+      S.add(horizontalFace(0.32, 0.08, cx - side * 0.16, y + 0.001, cz - side * 0.04), "#A8D3BE");
+      S.add(horizontalFace(0.08, 0.24, cx - side * 0.04, y + 0.001, cz - side * 0.20), "#A8D3BE");
+    }
+  }
+}
+
+function postalQueue(c: Ctx) {
+  const S = roomDecoration(c), posts = roomDecoration(c, true), ledges = ledgeShapes(c);
+  const baseH = 0.055, baseR = 0.08, topR = 0.05;
+  const west = -2.4, span = 0.88, spans = 4, z = 0.6;
+  const jointR = baseR + (topR - baseR) * baseH;
+  for (let i = 0; i <= spans; i++) {
+    const x = west + i * span;
+    ledges.add(cylGeo(topR, baseR, 1, x, 0.5, z, 8));
+    const post = new THREE.CylinderGeometry(topR, jointR, 1 - baseH, 8, 1, true);
+    const cap = new THREE.CircleGeometry(topR, 8, -Math.PI / 2);
+    cap.setIndex([1, 2, 3, 1, 3, 4, 1, 4, 5, 1, 5, 6, 1, 6, 7, 1, 7, 8]);
+    posts.add(post.translate(x, (1 + baseH) / 2, z), "#9aa5ad");
+    posts.add(cap.rotateX(-Math.PI / 2).translate(x, 1, z), "#9aa5ad");
+    S.add(new THREE.CylinderGeometry(jointR, baseR, baseH, 8, 1, true).translate(x, baseH / 2, z), "#596F69");
+    if (i < spans) {
+      for (const side of [-1, 1]) S.add(new THREE.PlaneGeometry(span, 0.05)
+        .rotateY(side < 0 ? Math.PI : 0).translate(x + span / 2, 0.78, z + side * 0.004), "#814158");
+    }
+  }
+  // Keep the west clearance and end the barrier at the last foot's east edge.
+  const left = west - 0.10, right = west + span * spans + baseR;
+  c.col.addBox((left + right) / 2, z, right - left, 0.3);
+}
+
+function rentalKeys(c: Ctx) {
+  const S = msmalls(c, false), z = -c.d / 2 + 0.12;
+  S.add(boxGeo(3.7, 0.70, 0.06, 0, 2.27, z - 0.036), "#355C54");
+  for (let i = 0; i < 8; i++) {
+    const x = (i - 3.5) * 0.44;
+    S.add(boxFaces(0.072, 0.045, 0.035, x, 2.475, z + 0.009, [0, 2, 4]), "#BBC9C0");
+    if (i % 2) continue;
+    S.add(new THREE.RingGeometry(0.058, 0.103, 8).translate(x, 2.385, z + 0.027), "#D7AB48");
+    S.add(facet([x + 0.104, 2.101, z + 0.019], [x + 0.161, 2.123, z + 0.019],
+      [x + 0.093, 2.32, z + 0.019], [x + 0.032, 2.30, z + 0.019]), "#BBC9C0");
+    S.add(facet([x + 0.111, 2.115, z + 0.019], [x + 0.101, 2.145, z + 0.019],
+      [x + 0.068, 2.135, z + 0.019], [x + 0.082, 2.101, z + 0.019]), "#BBC9C0");
+    S.add(boxFaces(0.14, 0.17, 0.024, x - 0.055, 2.20, z + 0.026, [0, 1, 2, 3, 4]), i % 4 ? "#B5684F" : "#398578");
+  }
+}
+
+function policeServiceBay(c: Ctx) {
+  const S = msmalls(c, false), trim = "#70858A", z = -2.066;
+  for (const side of [-1, 1]) {
+    S.add(boxGeo(0.05, 1.09, 0.045, side * 0.72, 1.625, z), trim);
+    S.add(boxFaces(0.48, 0.055, 0.045, side * 0.455, 1.1075, z, [2, 4]), trim);
+  }
+  S.add(boxFaces(0.44, 0.024, 0.26, 0, 1.092, -2.128, [0, 1, 2, 4, 5]), "#344951");
+}
+
+function salonStation(c: Ctx, x: number) {
+  const S = roomDecoration(c), upholstery = "#36343C", metal = "#78898A";
+  c.M.add("salon-chair", mat(upholstery), boxGeo(0.7, 0.5, 0.7, x, 0.55, -2.6));
+  c.M.add("salon-base", mat(metal), cylGeo(0.3, 0.35, 0.3, x, 0.15, -2.6, 10));
+  const back = boxGeo(0.7, 0.8, 0.12, 0, 1.1, -2.2), p = back.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const taper = p.getY(i) < 1.1 ? 0.73 : 1;
+    p.setX(i, p.getX(i) * taper);
+  }
+  back.computeVertexNormals();
+  roomDecoration(c, true).add(back.translate(x, 0, 0), upholstery);
+  ledgeShapes(c).add(boxGeo(0.7, 0.8, 0.12, x, 1.1, -2.2));
+  for (const side of [-1, 1]) {
+    const armX = x + side * 0.32;
+    S.add(boxGeo(0.13, 0.075, 0.42, armX, 0.9925, -2.61), upholstery);
+    S.add(boxFaces(0.052, 0.16, 0.072, armX, 0.88, -2.57, [0, 1, 4, 5]), metal);
+  }
+  reflectedPanel(S, x, 1.9, -c.d / 2 + 0.075, 1.2, 1.6, "#B8D6D3", "#DAE8DC");
+}
+
+function interviewTableDetails(S: Smalls) {
+  const folder = (g: THREE.BufferGeometry) => g.rotateY(-0.17).translate(-6.68, 0.79, -5.56);
+  S.add(folder(boxGeo(0.33, 0.024, 0.238, 0, 0.016, 0)), "#E4D4B6");
+  for (const y of [0.004, 0.0285]) S.add(folder(horizontalFace(0.34, 0.25, 0, y, 0)), "#48695F");
+  const x = -7.8, z = -5;
+  S.add(new THREE.RingGeometry(0.059, 0.082, 8, 1, -Math.PI / 2).rotateX(-Math.PI / 2).translate(x, 1.012, z), "#B65068");
+  const inner: [number, number][] = [[-0.07, 0.972], [-0.117, 0.952], [-0.117, 0.906], [-0.077, 0.882]];
+  const outer: [number, number][] = [[-0.07, 0.995], [-0.147, 0.969], [-0.147, 0.896], [-0.077, 0.86]];
+  const point = ([dx, y]: [number, number], dz: number): Point3 => [x + dx, y, z + dz];
+  for (let i = 0; i < 3; i++) {
+    S.add(facet(point(inner[i], 0.009), point(outer[i], 0.009), point(outer[i + 1], 0.009), point(inner[i + 1], 0.009)), "#A63855");
+  }
+  S.add(facet(point(outer[0], -0.009), point(outer[1], -0.009), point(outer[1], 0.009), point(outer[0], 0.009)), "#B65068");
+}
+
+function pharmacyCarton(S: Smalls, x: number, y: number, z: number, w: number, h: number, d: number, band: string) {
+  const ivory = "#F4E9D5";
+  S.add(boxFaces(w, h, d, x, y + h / 2, z, [0, 1, 2]), ivory);
+  for (const [low, high, color] of [[0, 0.36, ivory], [0.36, 0.63, band], [0.63, 1, ivory]] as const) {
+    S.add(new THREE.PlaneGeometry(w, h * (high - low))
+      .translate(x, y + h * (low + high) / 2, z + d / 2), color);
+  }
+}
+
+/** Open backs and shelf lips on the prescription rack and the sun-care display. */
+function pharmacyDisplays(c: Ctx, rear: boolean) {
+  const S = msmalls(c, false), bands = ["#357F78", "#BA6857", "#547A9C"];
+  const rack = (x: number, z: number, w: number, d: number, h: number, color: string) => {
+    c.M.add("pharmacy-shelf", mat(color), boxFaces(w, h, d, x, h / 2, z, [0, 1, 2, 3, 5]));
+    S.add(new THREE.PlaneGeometry(w, h).translate(x, h / 2, z - d / 2 + 0.012), "#C7D8CC");
+  };
+  const row = (x: number, y: number, back: number, front: number, w: number) => {
+    S.add(horizontalFace(w, front - back, x, y, (front + back) / 2), "#DCE6D8");
+    S.add(new THREE.PlaneGeometry(w, 0.055).translate(x, y - 0.0275, front), "#66877B");
+  };
+  if (rear) {
+    rack(1, -5.7, 5, 0.4, 2.4, "#ffffff");
+    for (let i = 1; i <= 4; i++) {
+      const y = i * (2.4 / 4.3) - 0.12;
+      row(1, y, -5.90, -5.46, 5);
+      for (let k = 0; k < 15; k++) {
+        const gh = 0.2 + c.r() * 0.18, family = Math.floor(k / 3);
+        pharmacyCarton(S, -1.3 + k * 0.32, y, -5.61, [0.19, 0.235, 0.265][(family + i) % 3],
+          gh, 0.22, bands[(family + i) % 3]);
+      }
+    }
+  } else {
+    rack(-1.8, 1.2, 0.9, 0.5, 1.5, "#e3ebe6");
+    for (let i = 0; i < 3; i++) {
+      const y = 0.49 + i * 0.38;
+      row(-1.8, y, 0.95, 1.452, 0.9);
+      if (i === 2) for (const dx of [-0.20, 0.20]) {
+        S.add(cylGeo(0.061, 0.083, 0.130, -1.8 + dx, y + 0.065, 1.31, 6), "#A86333");
+        S.add(cylGeo(0.062, 0.065, 0.043, -1.8 + dx, y + 0.1515, 1.31, 6), "#F4E9D5");
+      } else for (let k = 0; k < 4; k++) {
+        pharmacyCarton(S, -2.13 + k * 0.22, y, 1.31, k < 2 ? 0.14 : 0.18,
+          k < 2 ? 0.16 : 0.19, 0.15, bands[(i + Math.floor(k / 2)) % 3]);
+      }
+    }
+  }
+}
+
+function reservationsBook(S: Smalls) {
+  const place = (g: THREE.BufferGeometry) => g.rotateY(0.32).translate(-5.5, 1.15, 4.15);
+  S.add(place(boxFaces(0.46, 0.018, 0.31, 0, 0.009, 0, [0, 1, 2, 4, 5])), "#774237");
+  const leaf = (x: number, z: number, lift = 0): Point3 => [x, 0.024 + Math.max(0, Math.abs(x) - 0.008) * 0.14 + lift, z];
+  const strip = (left: number, right: number, near: number, far: number, lift = 0) =>
+    place(facet(leaf(left, near, lift), leaf(right, near, lift), leaf(right, far, lift), leaf(left, far, lift)));
+  S.add(strip(-0.215, -0.008, 0.141, -0.141), "#F4E6CB");
+  S.add(strip(0.008, 0.215, 0.141, -0.141), "#F4E6CB");
+  S.add(strip(-0.008, 0.008, 0.141, -0.141), "#997453");
+  for (const [left, right] of [[-0.215, -0.008], [0.008, 0.215]]) {
+    S.add(place(facet([left, 0.018, 0.141], [right, 0.018, 0.141], leaf(right, 0.141), leaf(left, 0.141))), "#E5D0AE");
+    S.add(place(facet([right, 0.018, -0.141], [left, 0.018, -0.141], leaf(left, -0.141), leaf(right, -0.141))), "#E5D0AE");
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 0.215, near = side * 0.141, far = -near;
+    S.add(place(facet([x, 0.018, near], [x, 0.018, far], leaf(x, far), leaf(x, near))), "#E5D0AE");
+  }
+  for (const left of [-0.192, 0.032]) for (const z of [-0.064, -0.013, 0.038]) {
+    for (const dx of [0, 0.084]) {
+      const x = left + dx;
+      S.add(place(facet(leaf(x, z + 0.003, 0.0008), leaf(x + 0.064, z, 0.0008),
+        leaf(x, z - 0.003, 0.0008))), "#C5AE8D");
+    }
+  }
+  S.add(strip(0.013, 0.031, 0.147, 0.055, 0.001), "#AD4655");
+  S.add(place(facet([0.013, 0.004, 0.170], [0.031, 0.004, 0.170], leaf(0.031, 0.147, 0.001), leaf(0.013, 0.147, 0.001))), "#AD4655");
+}
+
+function foldedRebozos(S: Smalls, railZ: number) {
+  const colors = ["#274E78", "#A63656", "#6C5482"], cotton = "#F2E6D0";
+  for (let i = 0; i < 7; i++) {
+    const x = 0.05 + i * 0.32, color = colors[i % colors.length];
+    const hem = 0.72 + (i % 4) * 0.036, w = 0.23 + (i % 3) * 0.026;
+    const sections = [
+      [w * 0.83, hem + 0.34, -0.105, 0.013], [w * 0.78, 1.41, -0.066, 0.01],
+      [w * 0.64, 1.632, -0.059, 0],
+      [w * 0.61, 1.644, -0.048, 0], [w * 0.59, 1.655, 0, 0], [w * 0.66, 1.645, 0.05, 0],
+      [w * 0.79, 1.535, 0.069, -0.006],
+      [w * 0.97, hem + 0.20, 0.112, -0.01], [w * 0.96, hem + 0.116, 0.119, 0],
+      [w * 0.95, hem + 0.043, 0.125, 0.012], [w * 0.91, hem, 0.132, 0.015],
+    ] as const;
+    const twoSided = (a: Point3, b: Point3, c: Point3, d: Point3, tint: string) => {
+      S.add(facet(a, b, c, d), tint);
+      S.add(facet(d, c, b, a), tint);
+    };
+    for (let j = 1; j < sections.length; j++) {
+      const [wa, ya, za, xa] = sections[j - 1], [wb, yb, zb, xb] = sections[j];
+      twoSided([x + xa - wa / 2, ya, railZ + za], [x + xa + wa / 2, ya, railZ + za],
+        [x + xb + wb / 2, yb, railZ + zb], [x + xb - wb / 2, yb, railZ + zb],
+        j === 2 || (j >= 4 && j <= 6) || j === 8 ? color : cotton);
+    }
+    const [width, y, z, dx] = sections[sections.length - 1];
+    for (const [start, length, drop] of [[0, 0.30, 0.036], [0.64, 0.36, 0.052]]) {
+      const left = x + dx + width * (start - 0.5), right = left + width * length;
+      twoSided([left, y, railZ + z], [right, y, railZ + z],
+        [right, y - drop, railZ + z + 0.007], [left, y - drop, railZ + z + 0.007], cotton);
+    }
+  }
+}
+
+/** Theater seats on a shared beam, facing +Z before rotation. */
+function seatRowS(c: Ctx, S: Smalls, x: number, z: number, rot: number, n: number, color: string) {
+  const P = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z), len = n * 0.56;
+  S.add(P(boxGeo(len, 0.06, 0.08, 0, 0.32, 0)), "#8a939b");
+  for (const s of [-1, 1]) S.add(P(boxGeo(0.06, 0.32, 0.5, s * (len / 2 - 0.3), 0.16, 0)), "#8a939b");
+  for (let i = 0; i < n; i++) {
+    const u = (i - (n - 1) / 2) * 0.56;
+    S.add(P(boxGeo(0.5, 0.07, 0.48, u, 0.42, 0.02)), color);
+    S.add(P(boxGeo(0.5, 0.5, 0.06, u, 0.7, -0.22)), color);
+  }
+  for (let i = 0; i <= n; i++) S.add(P(boxGeo(0.04, 0.05, 0.4, (i - n / 2) * 0.56, 0.6, 0.02)), "#8a939b");
+  c.col.addBox(x, z, Math.abs(Math.cos(rot)) * len + Math.abs(Math.sin(rot)) * 0.6,
+    Math.abs(Math.sin(rot)) * len + Math.abs(Math.cos(rot)) * 0.6);
+}
+
+function museumCinema(c: Ctx, S: Smalls) {
+  const { x, z, heading } = CINEMA_SEAT;
+  seatRowS(c, S, x, z, heading, 3, "#943e45");
+  S.add(boxGeo(0.10, 2.05, 3.55, 5.80, 1.88, z), "#252741");
+  S.add(boxGeo(0.04, 1.91, 3.41, 5.72, 1.88, z), "#f6edd4");
+  S.add(boxGeo(0.08, 0.06, 3.48, 5.70, 0.79, z), "#b28b48");
+  sign(c, CINEMA_TITLE.es, 5.69, 1.88, z, 2.8, "#f6edd4", "#252741", -Math.PI / 2);
+  S.add(boxGeo(1.28, 0.32, 0.09, 5.39, 2.46, 0.515), "#943e45");
+  sign(c, "Sala de cine", 5.39, 2.46, 0.559, 1.24, "#943e45", "#fff3da");
+  S.add(boxGeo(1.08, 0.27, 0.065, CINEMA_TICKETS.x, 1.215, CINEMA_TICKETS.signZ), "#943e45");
+  sign(c, CINEMA_TICKETS.label, CINEMA_TICKETS.x, 1.215, CINEMA_TICKETS.signZ + 0.0325, 1.04, "#943e45", "#fff3da");
+}
+
+/** Open-front public telephone on the south wall of the Terminal de Autobuses. The dark receiver
+ * hangs beside the upright so its silhouette reads from the doorway as well as the bench lane. */
+function stationPhone(c: Ctx, S: Smalls) {
+  const { x, z } = STATION_PHONE;
+  const enamel = "#157f82", brass = "#c6a258", metal = "#adbfc0", receiver = "#182c36", ivory = "#fff2cf";
+  const box = (w: number, h: number, d: number, dx: number, y: number, dz: number, color: string) =>
+    S.add(new THREE.BoxGeometry(w, h, d).translate(x + dx, y, z + dz), color);
+  box(0.88, 0.016, 0.64, 0, 0.01, STATION_PHONE.markZ - z, "#a18667");
+  box(0.82, 0.012, 0.58, 0, 0.024, STATION_PHONE.markZ - z, enamel);
+  box(0.42, 2.36, 0.18, 0.10, 1.18, 0.31, enamel);
+  box(1.25, 0.10, 0.68, 0, 2.38, -0.04, enamel);
+  box(1.26, 0.025, 0.69, 0, 2.36, -0.04, brass);
+  for (const side of [-1, 1]) box(0.065, 0.22, 0.68, side * 0.59, 2.23, -0.04, enamel);
+  box(1.16, 0.07, 0.75, 0, 1.00, -0.02, metal);
+  box(1.16, 0.035, 0.035, 0, 0.98, -0.39, brass);
+  box(0.45, 0.76, 0.27, 0.08, 1.58, 0.13, metal);
+  box(0.27, 0.14, 0.025, 0.08, 1.78, -0.016, ivory);
+  for (let row = 0; row < 3; row++) for (let col = -1; col <= 1; col++)
+    box(0.043, 0.043, 0.02, 0.08 + col * 0.069, 1.60 - row * 0.068, -0.02, receiver);
+
+  // Earpiece, handle and mouthpiece form a C in the plane of the south wall.
+  box(0.12, 0.48, 0.18, -0.48, 1.58, 0.25, receiver);
+  for (const y of [1.32, 1.84]) box(0.27, 0.14, 0.23, -0.405, y, 0.25, receiver);
+  box(0.34, 0.06, 0.13, -0.20, 1.75, 0.22, metal);
+  const tube = (points: number[][], radius: number, color: string) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(([dx, y, dz]) => new THREE.Vector3(x + dx, y, z + dz)));
+    S.add(new THREE.TubeGeometry(curve, 8, radius, 5, false), color);
+  };
+  tube([[-0.48, 1.26, 0.25], [-0.53, 0.87, 0.39], [-0.33, 0.73, 0.41], [-0.09, 1.22, 0.22]], 0.032, receiver);
+  box(0.48, 0.075, 0.38, 0.19, 1.074, -0.18, "#194775");
+  box(0.045, 0.080, 0.38, -0.037, 1.074, -0.18, "#102f52");
+  tube([[0.41, 1.09, -0.16], [0.56, 1.06, -0.23], [0.52, 1.05, 0.10], [0.27, 1.18, 0.18]], 0.012, metal);
+  c.col.addBox(x, z, 1.25, 0.92);
+
+  // Enamel station sign. Both faces carry the paint right-reading from their own side.
+  for (const dx of [-0.38, 0.38]) box(0.065, 0.24, 0.065, dx, 2.52, -dx * 0.36, brass);
+  const texture = canvasTex(256, 128, (ctx) => {
+    ctx.fillStyle = "#075657"; ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = brass; ctx.lineWidth = 3; ctx.strokeRect(3, 3, 250, 122);
+    ctx.fillStyle = ivory;
+    ctx.beginPath(); ctx.moveTo(38, 52);
+    ctx.bezierCurveTo(44, 28, 78, 12, 128, 12);
+    ctx.bezierCurveTo(178, 12, 212, 28, 218, 52);
+    ctx.lineTo(218, 67); ctx.quadraticCurveTo(218, 74, 210, 73);
+    ctx.lineTo(177, 67); ctx.quadraticCurveTo(172, 66, 172, 60); ctx.lineTo(172, 46);
+    ctx.bezierCurveTo(151, 36, 105, 36, 84, 46);
+    ctx.lineTo(84, 60); ctx.quadraticCurveTo(84, 66, 79, 67);
+    ctx.lineTo(46, 73); ctx.quadraticCurveTo(38, 74, 38, 67); ctx.closePath(); ctx.fill();
+    ctx.textAlign = "center"; ctx.font = "bold 30px Georgia, serif";
+    ctx.fillText("Teléfono público", 128, 111, 236);
+  });
+  const face = new THREE.PlaneGeometry(1.82, 0.94);
+  const faces = mergeGeometries([face, face.clone().rotateY(Math.PI)])!;
+  const sign = new THREE.Mesh(faces, new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+  sign.rotation.order = "YXZ"; sign.rotation.set(-0.12, 0.35, 0);
+  sign.position.set(x, 3.04, z); sign.name = "public-phone-sign";
+  c.g.add(sign);
 }
 /** A till on a counter top at height y, its screen towards the cashier (north). */
 function till(S: Smalls, x: number, y: number, z: number) {
@@ -685,7 +1361,7 @@ function deskS(c: Ctx, S: Smalls, x: number, z: number, rot: number, chair = "#2
   S.add(P(boxGeo(0.5, 0.55, 0.07, 0, 0.82, 0.94)), chair);
   S.add(P(cylGeo(0.03, 0.03, 0.42, 0, 0.22, 0.68, 6)), "#3a3d42");
   S.add(P(cylGeo(0.26, 0.26, 0.04, 0, 0.03, 0.68, 10)), "#3a3d42");
-  c.col.addBox(x, z, Math.abs(Math.cos(rot)) * 1.6 + Math.abs(Math.sin(rot)) * 0.8, Math.abs(Math.sin(rot)) * 1.6 + Math.abs(Math.cos(rot)) * 0.8);
+  c.col.addBox(x, z, Math.abs(Math.cos(rot)) * 1.6 + Math.abs(Math.sin(rot)) * 0.8, Math.abs(Math.sin(rot)) * 1.6 + Math.abs(Math.cos(rot)) * 0.8, "counter");
   c.col.addCircle(x + Math.sin(rot) * 0.78, z + Math.cos(rot) * 0.78, 0.3);
 }
 /** The strip over the bank's windows: "Teller 1 · 2 · 3" over the three panes (x −3.3, 0, 3.3; the strip is 9.9 m). */
@@ -761,30 +1437,346 @@ function policeBoard() {
 // ---------------------------------------------------------------------------
 // Rooms
 
+function poolHall(c: Ctx) {
+  const { M, col, g } = c;
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) =>
+    M.add("pool-" + color, mat(color), boxGeo(w, h, d, x, y, z));
+  const cyl = (top: number, base: number, h: number, x: number, y: number, z: number, color: string) =>
+    M.add("pool-" + color, mat(color), cylGeo(top, base, h, x, y, z, 12));
+  const walnut = "#503123", edge = "#83563b", brass = "#c7a262";
+  const table = new TableView();
+  table.setRack(rack(401));
+  g.add(table.root);
+  col.addBox(0, 0, TABLE_X * 2, TABLE_Z * 2);
+
+  if (!THEME.roomExtras.cantina) {
+    // Walnut wainscot with raised panels and a cap rail.
+    box(11, 1.0, 0.08, 0, 0.55, -4.96, walnut);
+    box(11, 0.09, 0.13, 0, 1.07, -4.92, edge);
+    for (const side of [-1, 1]) {
+      box(0.08, 1.0, 10, side * 5.46, 0.55, 0, walnut);
+      box(0.13, 0.09, 10, side * 5.42, 1.07, 0, edge);
+      for (let z = -4.6; z <= 4.6; z += 0.7) box(0.10, 0.74, 0.035, side * 5.44, 0.60, z, edge);
+    }
+    for (let x = -5.2; x <= 5.2; x += 0.7) box(0.035, 0.74, 0.10, x, 0.60, -4.94, edge);
+
+  }
+
+  // The lamp is placed at the far lip of the canopy sightline for the overhead table camera.
+  box(1.9, 0.06, 0.09, 0, 2.76, -0.82, brass);
+  for (const x of [-0.78, 0.78]) cyl(0.016, 0.016, 1.4, x, 3.44, -0.82, brass);
+  for (const x of [-0.54, 0, 0.54]) {
+    cyl(0.095, 0.22, 0.21, x, 2.61, -0.82, "#355848");
+    cyl(0.21, 0.21, 0.025, x, 2.50, -0.82, brass);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.183, 16).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#ffe0a2", toneMapped: false }));
+    glow.position.set(x, 2.485, -0.82); g.add(glow);
+  }
+  const light = new THREE.PointLight("#ffd3a0", 12, 5, 2);
+  light.position.set(0, 2.38, -0.62); g.add(light);
+  box(1.6, 0.021, 0.021, 0.1, 2.73, -1.76, brass);
+  for (const x of [-0.72, 0.92]) cyl(0.018, 0.018, 1.48, x, 3.44, -1.76, brass);
+  for (let i = 0; i < 10; i++) {
+    box(0.055, 0.085, 0.08, i < 5 ? -0.65 + 0.085 * i : 0.48 + 0.085 * (i - 5), 2.73, -1.76, i < 5 ? "#ad5146" : "#e0b762");
+  }
+
+  counter(c, -3.05, -4.15, 3.82, 0.94, walnut, edge);
+  for (const x of [-4.25, -3.05, -1.85]) {
+    if (THEME.roomExtras.cantina) {
+      for (const [g, ink] of cantinaStoolParts()) M.add("cantina-stool", mat(String(ink)), g.translate(x, 0, -3.05));
+    } else cyl(0.24, 0.24, 0.09, x, 0.695, -3.05, "#9d493d");
+    cyl(0.052, 0.075, 0.62, x, 0.35, -3.05, walnut);
+    cyl(0.19, 0.21, 0.045, x, 0.035, -3.05, brass);
+    if (!THEME.roomExtras.cantina) cyl(0.13, 0.13, 0.025, x, 0.34, -3.05, brass);
+    col.addCircle(x, -3.05, 0.25);
+  }
+  if (THEME.roomExtras.cantina) {
+    const S = smalls(c);
+    talavera(S, 3.68, 0.84, (shape) => shape.translate(-3.05, 0.48, -3.67), 0.21);
+    papelPicadoWall(S, c.w, 3.75, -4.55, 1);
+    ceilingFan(S, 2.5, -1.9);
+    S.done();
+    box(2.7, 0.085, 0.37, -3.05, 1.55, -4.75, edge);
+    box(0.64, 0.32, 0.21, -2.32, 1.76, -4.74, "#513627");
+    box(0.36, 0.16, 0.018, -2.41, 1.77, -4.63, "#a47c55");
+    for (let i = 0; i < 6; i++) box(0.29, 0.008, 0.008, -2.41, 1.72 + i * 0.019, -4.615, "#513627");
+    for (const y of [1.72, 1.81]) {
+      M.add("cantina-radio-dial", mat(brass), cylGeo(0.031, 0.031, 0.026, 0, 0, 0, 10)
+        .rotateX(Math.PI / 2).translate(-2.08, y, -4.61));
+    }
+    box(0.015, 0.34, 0.015, -2.13, 2.06, -4.76, brass);
+    for (let i = 0; i < 6; i++) {
+      const x = -4.22 + i * 0.18;
+      const color = ["#c64437", "#64a474", "#c98840"][i % 3];
+      cyl(0.052, 0.054, 0.20, x, 1.69, -4.70, color);
+      cyl(0.024, 0.052, 0.055, x, 1.8075, -4.70, color);
+      cyl(0.025, 0.024, 0.047, x, 1.855, -4.70, color);
+      cyl(0.028, 0.028, 0.019, x, 1.875, -4.70, "#f5deae");
+      cyl(0.055, 0.055, 0.054, x, 1.71, -4.70, "#f8e6bd");
+    }
+    sign(c, "LA BUCHACA", -3.05, 2.55, -4.91, 2.6, "#265d59", "#fff2cd");
+    sign(c, "SE CANTA BOLA Y BUCHACA", 0.35, 3.05, -4.91, 3.45, "#8e452c", "#fff0c9");
+  } else {
+    for (let i = 0; i < 7; i++) {
+      const x = -4.57 + i * 0.13, color = ["#c27538", "#a64045", "#6a9572", "#ceac61"][i % 4];
+      cyl(0.037, 0.049, 0.19, x, 1.15, -4.16, color);
+      cyl(0.024, 0.027, 0.076, x, 1.27, -4.16, color);
+      cyl(0.028, 0.028, 0.024, x, 1.315, -4.16, "#ede1bf");
+    }
+    box(0.64, 0.13, 0.5, -1.65, 1.11, -4.13, "#a84637");
+    box(0.65, 0.12, 0.52, -1.65, 1.73, -4.13, "#a84637");
+    M.add("popcorn-glass", mat("#f5dfaa", { transparent: 0.19 }), boxGeo(0.59, 0.52, 0.45, -1.65, 1.42, -4.13), false);
+    for (const x of [-1.94, -1.36]) for (const z of [-4.34, -3.92]) box(0.032, 0.57, 0.032, x, 1.43, z, brass);
+    for (let i = 0; i < 18; i++) {
+      M.add("popcorn", mat(i % 3 ? "#fff0bd" : "#efc878"),
+        new THREE.IcosahedronGeometry(0.045 + c.r() * 0.025, 0).translate(-1.88 + c.r() * 0.47, 1.22 + c.r() * 0.09, -4.28 + c.r() * 0.27));
+    }
+  }
+  const neon = canvasTex(512, 128, (x) => {
+    x.fillStyle = "#202a26"; x.fillRect(0, 0, 512, 128);
+    x.shadowColor = "#e19659"; x.shadowBlur = 14;
+    x.strokeStyle = "#cf8964"; x.lineWidth = 3;
+    x.strokeRect(13, 15, 486, 98);
+    x.fillStyle = "#ffe1a5";
+    x.font = "700 39px Georgia"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(THEME.roomExtras.cantina ? "BILLAR" : "THE CORNER POCKET", 256, 66, 452);
+  });
+  if (THEME.roomExtras.cantina) wallPanel(c, neon, 5.40, 2.9, -1.10, 2.05, 0.51, -Math.PI / 2);
+  else {
+    wallPanel(c, neon, -3.05, 2.82, -4.91, 3.48, 0.87);
+    sign(c, "CALL YOUR SHOT", 0.35, 3.25, -4.91, 2.5, "#21342b", "#e9e1c6");
+  }
+
+  // Along the right wall, varnished cue rack and a cork dartboard.
+  for (const y of [0.49, 1.48, 2.2]) box(0.19, 0.09, 1.26, 5.27, y, -1.83, edge);
+  for (let i = 0; i < 5; i++) {
+    const cue = makeCue(); cue.position.set(5.18, 1.84 + 0.05 * (i % 2), -2.26 + i * 0.21); g.add(cue);
+  }
+  const dart = canvasTex(128, 128, (x) => {
+    x.fillStyle = "#3c2924"; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 20; i++) {
+      const a = i * Math.PI / 10, b = (i + 1) * Math.PI / 10;
+      for (const [r, color] of [[57, i % 2 ? "#a74044" : "#478363"], [50, i % 2 ? "#292d2c" : "#e3cba4"],
+        [32, i % 2 ? "#a74044" : "#478363"], [27, i % 2 ? "#292d2c" : "#e3cba4"]] as const) {
+        x.fillStyle = color; x.beginPath(); x.moveTo(64, 64); x.arc(64, 64, r, a, b); x.fill();
+      }
+    }
+    for (const [r, color] of [[9, "#468265"], [4, "#be4740"]] as const) {
+      x.fillStyle = color; x.beginPath(); x.arc(64, 64, r, 0, Math.PI * 2); x.fill();
+    }
+  });
+  wallPanel(c, dart, 5.39, 2.12, 0.02, 0.79, 0.79, -Math.PI / 2);
+  framedArt(c, 17, 1.96, 2.15, -4.91, 0.89, 0.72);
+  framedArt(c, 37, 3.02, 2.25, -4.91, 1.0, 0.77);
+  framedArt(c, 61, 4.21, 2.13, -4.91, 0.83, 0.67);
+
+  if (!THEME.roomExtras.cantina) {
+    const jx = -4.72, jz = -0.34;
+    box(0.87, 1.15, 0.59, jx, 0.65, jz, "#513b37");
+    M.add("jukebox-top", mat("#b76e45"), new THREE.CylinderGeometry(0.434, 0.434, 0.59, 16)
+      .rotateX(Math.PI / 2).translate(jx, 1.22, jz));
+    box(0.74, 0.49, 0.02, jx, 0.51, jz + 0.303, "#352f32");
+    for (let i = 0; i < 8; i++) box(0.59, 0.014, 0.021, jx, 0.34 + i * 0.045, jz + 0.32, brass);
+    const jukeboxGlow = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.377, 20, 1, 0, Math.PI),
+      new THREE.MeshBasicMaterial({ color: "#ff8d70", toneMapped: false }));
+    jukeboxGlow.position.set(jx, 1.22, jz + 0.305); g.add(jukeboxGlow);
+    sign(c, "JUKEBOX", jx, 1.32, jz + 0.312, 0.56, "#384150", "#f9cf91");
+    col.addBox(jx, jz, 0.87, 0.63);
+  }
+
+  if (THEME.roomExtras.cantina) {
+    addCabinets(g, col);
+    return;
+  }
+  // A covered practice table.
+  const spare = new TableView();
+  spare.root.name = "pool-hall-spare";
+  spare.root.scale.set(0.79, 0.94, 0.83);
+  spare.root.position.set(3.7, 0, 2.63);
+  spare.root.rotation.y = Math.PI / 2;
+  g.add(spare.root);
+  box(1.89, 0.10, 1.04, 3.7, 0.85, 2.63, "#4e5157");
+  col.addBox(3.7, 2.63, 1.89, 1.04);
+}
+
+function colibriSeal() {
+  const shape = new THREE.Shape();
+  shape.moveTo(-.46, -.21);
+  shape.lineTo(-.09, .02);
+  shape.lineTo(-.25, .51);
+  shape.lineTo(.11, .23);
+  shape.quadraticCurveTo(.20, .34, .31, .21);
+  shape.lineTo(.56, .27);
+  shape.lineTo(.33, .13);
+  shape.quadraticCurveTo(.22, -.09, -.04, -.14);
+  shape.lineTo(-.30, -.38);
+  shape.lineTo(-.24, -.20);
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape);
+}
+
+/** Single batch for the millwork, floor and desk. The printed instruction is the only mapped face. */
+function passportRoom({ M, col, g, w, d }: Ctx) {
+  const add = (geo: THREE.BufferGeometry, color: string) => M.add("hall-" + color, mat(color), geo, false);
+  const slab = (x: number, y: number, z: number, width: number, height: number, depth: number, color: string) =>
+    add(boxGeo(width, height, depth, x, y, z), color);
+  const ink = "#274a56", blueGreen = "#467775", brass = "#bf9759", oak = "#b69168", walnut = "#81604a";
+  const deskZ = -1.3, back = -d / 2;
+  // Terracotta tiles and the grout beneath them share the room's opaque batch.
+  const tiles = ["#b97858", "#bc805f", "#ad6b50", "#b67355"];
+  const floorFace = (width: number, depth: number, x: number, z: number, y: number, color: string) =>
+    add(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2).translate(x, y, z), color);
+  floorFace(w, d, 0, 0, -.005, "#7e5d4f");
+  for (let row = 0; row < 9; row++) for (let column = 0; column < 9; column++) {
+    const x = (column + .5) * w / 9 - w / 2, z = back + (row + .5) * d / 9;
+    floorFace(w / 9 - .018, d / 9 - .018, x, z, 0, tiles[(column * 3 + row * 7 + (column * row) % 3) % tiles.length]);
+  }
+  // Painted wainscoting and the town seal frame the counter.
+  slab(0, .67, back + .01, w, 1.34, .09, blueGreen);
+  slab(0, 1.34, back + .06, w, .07, .14, walnut);
+  for (let i = -4; i <= 4; i++) add(new THREE.PlaneGeometry(.065, 1.26).translate(i, .68, back + .065), "#759486");
+  for (const x of [-1, 1]) {
+    slab(x * (w / 2 - .02), .67, 0, .08, 1.34, d, blueGreen);
+    slab(x * (w / 2 - .05), 1.34, 0, .13, .07, d, walnut);
+  }
+  const panel = (x: number, y: number, z: number, width: number, height: number, color: string) =>
+    add(new THREE.PlaneGeometry(width, height).translate(x, y, z), color);
+  for (const x of [-2.45, 2.45]) {
+    // Pale, divided-light windows frame the seal without a lamp or another texture.
+    panel(x, 2.44, back + .012, 1.46, 1.42, "#997e5d");
+    panel(x, 2.44, back + .022, 1.39, 1.35, "#ede2c5");
+    for (const dx of [-.306, .306]) for (const [y, h, tint] of [[2.27, .75, "#b5c7bc"], [2.91, .43, "#c6d8d1"]] as const)
+      panel(x + dx, y, back + .028, .55, h, tint);
+    slab(x, 1.74, back + .085, 1.54, .065, .17, "#d9c3a2");
+  }
+  const medallionY = 2.33;
+  add(new THREE.CircleGeometry(.47, 32).translate(0, medallionY, back + .028), brass);
+  add(new THREE.CircleGeometry(.435, 32).translate(0, medallionY, back + .033), ink);
+  add(colibriSeal().scale(.52, .52, 1).translate(0, medallionY, back + .038), "#dcc49b");
+  // The cabinet's recessed panels, raised lip and brass line read at the lower entry angle.
+  slab(0, .07, deskZ, 2.13, .14, .82, walnut);
+  slab(0, .53, deskZ, 2.24, .79, .91, oak);
+  for (const x of [-.72, 0, .72]) {
+    panel(x, .54, deskZ + .466, .64, .57, "#876648");
+    panel(x, .54, deskZ + .470, .59, .51, "#b38b64");
+  }
+  slab(0, .93, deskZ, 2.4, .13, 1.14, walnut);
+  slab(0, 1.006, deskZ, 2.4, .05, 1.14, "#b18b61");
+  slab(0, .955, deskZ + .572, 2.30, .018, .01, brass);
+  col.addBox(0, deskZ, 2.4, 1.14, "counter");
+  slab(0, 1.039, deskZ, 2.10, .014, .93, "#343d6c");
+  const bookX = -.27;
+  slab(bookX, 1.075, deskZ + .025, 1.16, .055, .76, "#28314f");
+  for (const side of [-1, 1]) {
+    const x = bookX + side * .269, tilt = side * .11;
+    const leaf = (width: number, height: number, depth: number, y: number, color: string) =>
+      add(boxGeo(width, height, depth, 0, 0, 0).rotateZ(tilt).translate(x, y, deskZ + .025), color);
+    leaf(.53, .085, .70, 1.147, "#dbcdb3");
+    leaf(.53, .015, .70, 1.196, "#f6f4ec");
+    // The fore-edge of the folded sheets catches a narrow horizontal highlight.
+    add(new THREE.PlaneGeometry(.51, .012).rotateZ(tilt).translate(x, 1.15, deskZ + .376), "#f3ead5");
+  }
+  for (let i = 0; i < 4; i++) {
+    const length = i === 3 ? .19 : .32;
+    add(boxGeo(length, .004, .011, 0, 0, 0).rotateZ(-.11).translate(bookX - .27, 1.212, deskZ - .16 + i * .052), "#849387");
+  }
+  add(new THREE.RingGeometry(.071, .084, 20).rotateX(-Math.PI / 2).rotateZ(.11).translate(bookX + .269, 1.214, deskZ + .04), blueGreen);
+  add(colibriSeal().scale(.10, .10, 1).rotateX(-Math.PI / 2).rotateZ(.11).translate(bookX + .269, 1.215, deskZ + .04), blueGreen);
+  slab(bookX + .01, 1.121, deskZ + .405, .052, .017, .12, "#995441");
+  // A raised wood rim frames the felt. Leave space between the pad and the stamp.
+  slab(.63, 1.09, deskZ + .19, .41, .084, .33, walnut);
+  slab(.63, 1.138, deskZ + .19, .345, .024, .263, "#172d29");
+  slab(.70, 1.079, deskZ - .22, .26, .067, .21, "#2a3932");
+  slab(.70, 1.133, deskZ - .22, .27, .057, .22, oak);
+  const handle = [[.059, 0], [.068, .026], [.045, .085], [.081, .14], [.099, .18], [.094, .22], [.055, .247], [0, .25]]
+    .map(([radius, y]) => new THREE.Vector2(radius, y));
+  add(new THREE.LatheGeometry(handle, 9).translate(.70, 1.159, deskZ - .22), "#73442e");
+  add(cylGeo(.065, .065, .026, .70, 1.175, deskZ - .22, 10), brass);
+  const card = townHallDeskCard();
+  card.rotation.x = -.27;
+  card.position.set(bookX, 1.305, deskZ - .465);
+  g.add(card);
+}
+
 const B: Record<string, () => Interior> = {
+  ...(LIBRARY_ENABLED && { library: () => {
+    const it = room("library", 12, 10, "#b28c69", "#f6eedc", furnishLibrary, [], { accent: "#a67c56", warm: true, openEntry: true });
+    it.onEnter = mountLibraryCovers;
+    it.camera = LIBRARY_VIEW;
+    it.spots = Object.fromEntries(LIBRARY_STOPS.map(({ id, approach }) => [id, approach]));
+    return it;
+  } }),
+  "town-hall": () => room("town-hall", 9, 7, "#b97858", "#e9ddc6", passportRoom, [], {
+    furnishedFloor: true, openEntry: true, accent: "#526968", entryZ: 1.45,
+  }),
+  "pool-hall": () => room("pool-hall", 11, 10, "#67493d", "#294838", poolHall,
+    [{ npc: BILLIARDS_NPC, ...TINA_HOME, ax: 1.55, az: 1.28 }], { accent: "#503123", warm: true }),
   "sunny-cup": () => room("sunny-cup", 16, 12, "#c89b6d", "#fbe8cf", (c) => {
-    counter(c, -2, -3.2, 7, 1.1, "#8a5a3c", "#e8d9c2");
-    c.M.add("espresso", mat("#c0c4c8"), boxGeo(1.1, 0.7, 0.6, -4.2, 1.45, -3.4));
-    c.M.add("espresso", mat("#2b2b2b"), boxGeo(1.12, 0.12, 0.62, -4.2, 1.85, -3.4));
-    c.M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
-    // pastry case
-    c.M.add("pastry-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 0.55, 0.9, -1.6, 1.36, -3.1), false);
-    // (in this edition, theme.ts roomExtras.cafeMx, conchas in the case: cafeMx)
-    if (!THEME.roomExtras.cafeMx) for (let i = 0; i < 6; i++) c.M.add("pastry", mat(["#e0a45e", "#8a4b2a", "#f2d49b"][i % 3], { flat: true }), new THREE.SphereGeometry(0.12, 6, 4).scale(1.4, 0.6, 1).translate(-2.4 + i * 0.32, 1.2, -3.1), false);
-    wallPanel(c, menuBoard(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS"), -3.6, 2.75, -c.d / 2 + 0.2, 4.2, 3.2);
-    wallPanel(c, menuBoard(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD"), 0.9, 2.75, -c.d / 2 + 0.2, 3.2, 2);
+    const ceiba = THEME.roomExtras.cafeMx;
+    if (THEME.roomExtras.cafeMx && !STYLED) cafeCounter(c);
+    else counter(c, -2, -3.2, 7, 1.1, "#8a5a3c", "#e8d9c2");
+    const props = new THREE.Group();
+    props.name = "sunny-cup-counter-props";
+    const M = new Merger();
+    const ceibaMachine = THEME.roomExtras.cafeMx && !STYLED;
+    M.add("espresso", mat("#c0c4c8"), boxGeo(1.1, 0.7, ceibaMachine ? 0.38 : 0.6, -4.2, 1.45, ceibaMachine ? -3.51 : -3.4));
+    M.add("espresso", mat("#2b2b2b"), boxGeo(1.12, 0.12, 0.62, -4.2, 1.85, -3.4));
+    M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
+    M.build(props);
+    const S = smalls(c, props);
+    if (ceibaMachine) ceibaEspressoDetails(S);
+    const tray = pastryTray(1.84, 0.68, ceiba ? "#f0ddba" : "#c68e55", ceiba ? "#486c87" : "#774332");
+    const front = ceiba ? ["concha", "croissant", "donut", "churros"] : ["croissant", "blueberry_muffin", "cinnamon_roll", "donut"];
+    front.forEach((id, i) => tray.push(...placePastry(pastryParts(id, "case", "#f2b8c6"),
+      -0.67 + i * 0.44, 0.044, 0.082, 1.31, i * 0.19)));
+    if (ceiba) for (const [i, sugar] of ["#f6e7c1", "#7a4a2a"].entries()) {
+      tray.push(...placePastry(pastryParts("concha", "case", sugar), -0.18 + i * 0.43, 0.044, -0.18, 1.1, i * 0.24));
+    }
+    for (const [shape, color] of tray) S.add(shape.translate(-1.6, 1.08, -3.1), color);
+    S.done();
+    const glass = pastryGlass(1.84, 0.68, 0.35);
+    glass.position.set(-1.6, 1.08, -3.1);
+    props.add(glass);
+    c.g.add(props);
+    if (radioConfig()) {
+      const cue = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.5), new THREE.MeshBasicMaterial({
+        map: textTexture(KARAOKE_DIRECTION, {
+          bg: THEME.karaoke?.panel ?? "#223b52", fg: THEME.karaoke?.stand ?? "#faf5e9", w: 512, h: 128,
+        }), toneMapped: false, alphaTest: 0.5,
+      }));
+      cue.name = "karaoke-wayfinding";
+      // The talavera petals reach z = -2.629. Keep the sign's face clear of the complete tiled counter.
+      cue.position.set(0, 0.70, -2.61);
+      c.g.add(cue);
+    }
+    const menu = (lines: string[], title: string, x: number, w: number, h: number, y = 2.75) =>
+      wallPanel(c, menuBoard(lines, title, undefined, h), x, y, -c.d / 2 + 0.2, w, h);
+    menu(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS", ceiba ? -2.35 : -3.6, ceiba ? 4 : 4.2, 3.2, ceiba ? 3.15 : 2.75);
+    menu(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD", ceiba ? 1.45 : 0.9, ceiba ? 2.85 : 3.2, 2);
     sign(c, "Wi-Fi: SunnyCup · password: sunnycup22", 4.8, 2.9, -c.d / 2 + 0.2, 3.4, "#fff8e8", "#8a5a3c");
-    for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) table(c, tx, tz, { round: true, cloth: "#f7f1e6", chairs: 2, chairColor: "#e8743b" });
+    for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) {
+      if (tx === 5.8 && tz === 2.6 && radioConfig()) {
+        const booth = addKaraokeBooth(c.g, c.col);
+        if (THEME.karaoke) {
+          const tiles = smalls(c, booth);
+          talavera(tiles, 1.77, 0.045, (g) => g.rotateY(-Math.PI / 2).translate(4.599, 0.0225, 2.6), 0.125);
+          tiles.done();
+          const border = booth.children.at(-1)!;
+          border.name = "karaoke-talavera";
+          border.castShadow = false;
+        }
+      } else table(c, tx, tz, { round: true, cloth: "#f7f1e6", chairs: 2, chairColor: "#e8743b" });
+    }
     windowBack(c, 5.2, 3.8);
     // (in this edition, theme.ts roomExtras.services, the restroom door at the back on the left where the plant stands:
     // the plant by the west wall instead)
     if (!THEME.roomExtras.services) plant(c, -7.2, -5.2);
     plant(c, 7.2, 5, 0.8);
-    lamp(c, -3, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
+    lamp(c, ceiba ? -4.15 : -3, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
     rug(c, 0, 1, 6, 3.5, "#e8c07a");
     if (THEME.roomExtras.cafeMx) cafeMx(c);
     if (THEME.roomExtras.services) { const S = msmalls(c); restroomDoor(c, S, -6.9, -c.d / 2, 0, "#6d2e46", "#f4e4cc"); clayPlant(c, S, -7.25, -0.9, 0.9); }
-  }, [{ npc: "mia", x: -1.2, z: -4.2, rot: 0, ax: -1.2, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true }),
+  }, [{ npc: "mia", x: -0.15, z: -4.2, rot: 0, ax: -0.15, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true, openEntry: THEME.roomExtras.cafeMx }),
 
   trattoria: () => THEME.restaurant === "yucateco" ? cocina() : room("trattoria", 18, 14, "#a8745a", "#f4e1c8", (c) => {
     c.M.add("host-stand", mat("#5a3a2a"), boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2)); c.col.addBox(-5.5, 4.2, 0.9, 0.6);
@@ -809,7 +1801,7 @@ const B: Record<string, () => Interior> = {
       for (const s of [-1.1, 1.1]) c.M.add("rack", rackMat, cylGeo(wood5 ? 0.05 : 0.03, wood5 ? 0.07 : 0.03, 1.6, rx + s, 0.8, rz, 6));
       if (wood5) for (const s of [-1.1, 1.1]) { c.M.add("rack", rackMat, boxGeo(0.12, 0.08, 0.6, rx + s, 0.04, rz)); c.M.add("rack", rackMat, new THREE.SphereGeometry(0.08, 6, 4).translate(rx + s, 1.66, rz)); }
       if (!THEME.roomExtras.shopsMx4 && (!THEME.roomExtras.shopsMx || rz < 2)) for (let i = 0; i < 7; i++) c.M.add("cloth-" + clothes[i % 8], mat(clothes[(i + Math.round(rx)) % 8]), boxGeo(0.08, 0.8, 0.55, rx - 1 + i * 0.33, 1.15, rz), false);
-      c.col.addBox(rx, rz, 2.6, 0.7);
+      c.col.addBox(rx, rz, 2.6, 0.7, "counter");
     }
     shelf(c, -2, -5.7, 6, 2.2, "#f4f4f4", clothes, 0, 0.5);
     counter(c, 4.6, -3.6, 3.4, 1, "#6b4a8a", "#f4f1ea");
@@ -859,12 +1851,14 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "chloe", x: 4.4, z: -4.6, rot: 0, ax: 4.4, az: -2.5 }], { floorKind: "wood", accent: "#6b4a8a" }),
 
   pharmacy: () => room("pharmacy", 14, 12, "#e8ecef", "#f4faf7", (c) => {
+    const displays = THEME.roomExtras.pharmacyDoctor && !STYLED;
     const goods = ["#ffffff", "#e45b4f", "#4a7bb7", "#6fbf73", "#f2c14e", "#b5838d"];
     shelf(c, -4.5, -0.5, 4, 1.9, "#f4f4f4", goods, 0, 0.6);
     shelf(c, -4.5, 2.8, 4, 1.9, "#f4f4f4", goods, 0, 0.6);
     shelf(c, 5.9, 1, 4, 2.2, "#f4f4f4", goods, Math.PI / 2, 0.5);
     counter(c, 1, -3.8, 5, 1, "#2e8b57", "#f4f4f4");
-    shelf(c, 1, -5.7, 5, 2.4, "#ffffff", goods, 0, 0.4);
+    if (displays) { pharmacyDisplays(c, true); c.col.addBox(1, -5.7, 5, 0.4); }
+    else shelf(c, 1, -5.7, 5, 2.4, "#ffffff", goods, 0, 0.4);
     sign(c, "PHARMACY · Prescriptions", 1, 3.3, -c.d / 2 + 0.2, 4.4, "#2e8b57", "#ffffff");
     c.M.add("cross", mat("#3cc46b", { emissive: "#1a6b3a" }), boxGeo(0.9, 0.3, 0.06, -5.2, 3.2, -c.d / 2 + 0.2), false);
     c.M.add("cross", mat("#3cc46b", { emissive: "#1a6b3a" }), boxGeo(0.3, 0.9, 0.06, -5.2, 3.2, -c.d / 2 + 0.2), false);
@@ -895,8 +1889,11 @@ const B: Record<string, () => Interior> = {
     // three chairs to wait on along the east side, and a stand of sun cream and sunglasses
     for (const wz of [3.4, 4.1, 4.8]) { seat(c, 6.3, wz, -Math.PI / 2, "#2e8b57"); }
     c.col.addBox(6.3, 4.1, 0.6, 2.1);
-    S.add(boxGeo(0.9, 1.5, 0.5, -1.8, 0.75, 1.2), "#e3ebe6");
-    for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) S.add(boxGeo(0.16, 0.12, 0.06, -2.15 + k * 0.23, 0.55 + r * 0.38, 1.47), ["#f2c14e", "#f4a261", "#3a3d42", "#4a90c2"][(r + k) % 4]);
+    if (displays) pharmacyDisplays(c, false);
+    else {
+      S.add(boxGeo(0.9, 1.5, 0.5, -1.8, 0.75, 1.2), "#e3ebe6");
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) S.add(boxGeo(0.16, 0.12, 0.06, -2.15 + k * 0.23, 0.55 + r * 0.38, 1.47), ["#f2c14e", "#f4a261", "#3a3d42", "#4a90c2"][(r + k) % 4]);
+    }
     c.col.addBox(-1.8, 1.2, 0.9, 0.5);
     for (let i = 0; i < 4; i++) S.add(boxGeo(0.52, 0.12, 0.36, 2.6, 0.06 + i * 0.1, 5.2), "#d62828");
     c.col.addBox(2.6, 5.2, 0.55, 0.4);
@@ -909,10 +1906,13 @@ const B: Record<string, () => Interior> = {
 
   salon: () => room("salon", 12, 10, "#f0e6e8", "#fdf0f4", (c) => {
     for (const sx of [-3, 1]) {
-      c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.5, 0.7, sx, 0.55, -2.6));
-      c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.8, 0.12, sx, 1.1, -2.2));
-      c.M.add("salon-base", mat("#9aa5ad"), cylGeo(0.3, 0.35, 0.3, sx, 0.15, -2.6, 10));
-      c.M.add("mirror", mat("#dfeef6", { emissive: "#6f8a99" }), boxGeo(1.2, 1.6, 0.05, sx, 1.9, -c.d / 2 + 0.05), false);
+      if (THEME.roomExtras.shopsMx4 && !STYLED) salonStation(c, sx);
+      else {
+        c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.5, 0.7, sx, 0.55, -2.6));
+        c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.8, 0.12, sx, 1.1, -2.2));
+        c.M.add("salon-base", mat("#9aa5ad"), cylGeo(0.3, 0.35, 0.3, sx, 0.15, -2.6, 10));
+        c.M.add("mirror", mat("#dfeef6", { emissive: "#6f8a99" }), boxGeo(1.2, 1.6, 0.05, sx, 1.9, -c.d / 2 + 0.05), false);
+      }
       c.M.add("mirror-frame", mat("#c94f7c"), boxGeo(1.35, 1.75, 0.03, sx, 1.9, -c.d / 2 + 0.02), false);
       c.col.addBox(sx, -2.5, 0.8, 0.8);
     }
@@ -969,7 +1969,7 @@ const B: Record<string, () => Interior> = {
     for (let i = -3; i <= 3; i++) c.M.add("queue-post", mat("#c9a227"), cylGeo(0.05, 0.08, 1, i * 1.2, 0.5, 0.8, 8));
     c.M.add("queue-rope", mat("#8a1f2a"), boxGeo(7.2, 0.06, 0.06, 0, 0.9, 0.8), false);
     c.col.addBox(0, 0.8, 7.4, 0.3);
-    c.M.add("form-desk", mat("#e6e2d6"), boxGeo(2, 1.1, 0.8, -6, 0.55, 2.5)); c.col.addBox(-6, 2.5, 2, 0.8);
+    c.M.add("form-desk", mat("#e6e2d6"), boxGeo(2, 1.1, 0.8, -6, 0.55, 2.5)); c.col.addBox(-6, 2.5, 2, 0.8, "counter");
     sign(c, "Harbor Bank · Since 1912", 0, 3.3, -c.d / 2 + 0.2, 4.6, "#1f4f8a", "#ffffff");
     plant(c, 7, -5, 1); plant(c, 7, 5, 0.9);
     // a carpet where people wait for a teller, the bank's seal in the floor by the door, the vault door and a clock
@@ -1041,8 +2041,11 @@ const B: Record<string, () => Interior> = {
     c.M.add("po-wall", mat("#8a7340"), boxGeo(0.06, 2.3, 3.6, -c.w / 2 + 0.05, 1.7, -1.63), false);
     for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) c.M.add("po-box", mat("#c9a227"), boxGeo(0.05, 0.4, 0.45, -c.w / 2 + 0.1, 1 + k * 0.5, -3 + i * 0.55), false);
     sign(c, "UNITED STATES POSTAL SERVICE", 0, 3.3, -c.d / 2 + 0.2, 5.4, ink, "#ffffff");
-    for (let i = -2; i <= 2; i++) c.M.add("queue-post", mat("#9aa5ad"), cylGeo(0.05, 0.08, 1, i * 1.2, 0.5, 0.6, 8));
-    c.col.addBox(0, 0.6, 5, 0.3);
+    if (correos && !STYLED) postalQueue(c);
+    else {
+      for (let i = -2; i <= 2; i++) c.M.add("queue-post", mat("#9aa5ad"), cylGeo(0.05, 0.08, 1, i * 1.2, 0.5, 0.6, 8));
+      c.col.addBox(0, 0.6, 5, 0.3);
+    }
     // a red carpet at the counter, a blue mailbox by the door, a cart of parcels, a stamp machine, the letter sorting
     // rack behind the counter, a bench, a table for writing addresses, posters, lamps; the counter's till, envelopes and
     // a parcel on the scale. (The way round the east end of the counter stays free.)
@@ -1110,24 +2113,25 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "gloria", x: 0, z: -4.4, rot: 0, ax: 0, az: -2.25 }], { floorKind: "tile", accent: "#2c4f8f" }),
 
   hotel: () => room("hotel", 22, 16, "#b89f86", "#f3e8d8", (c) => {
+    const mx = THEME.roomExtras.hotelMx;
     counter(c, 0, -4.6, 7, 1.2, "#7d5a44", "#e9d8c4");
     c.M.add("bell", mat("#c9a227"), new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(1.5, 1.1, -4.4));
     for (let i = 0; i < 12; i++) c.M.add("key-slot", mat("#c9a227"), boxGeo(0.25, 0.3, 0.05, -2 + (i % 6) * 0.8, 2 + Math.floor(i / 6) * 0.45, -c.d / 2 + 0.1), false);
+    if (mx && !STYLED) c.M.add("key-rack", mat("#70503B"), new THREE.PlaneGeometry(4.55, 0.93).translate(0, 2.225, -c.d / 2 + 0.071), false);
     sign(c, "Harborview Hotel · Reception", 0, 3.4, -c.d / 2 + 0.2, 5, "#8a2f3b", "#fff8e8");
     // elevators on the east wall
     for (const ez of [-3, 0]) {
       c.M.add("elevator", mat("#c0c4c8"), boxGeo(0.08, 2.6, 1.6, c.w / 2 - 0.05, 1.3, ez), false);
-      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.1, 2.6, 0.04, c.w / 2 - 0.06, 1.3, ez), false);
+      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.092, 2.592, 0.04, c.w / 2 - 0.068, 1.3, ez), false);
     }
     wallPanel(c, textTexture("Elevators", { bg: "#fff8e8", fg: "#7d5a44", w: 256, h: 64 }), c.w / 2 - 0.1, 3, -1.5, 1.6, 0.4, -Math.PI / 2);
     // (a beach hotel in this edition, theme.ts roomExtras.hotelMx: rattan, a zarape runner, palms, windows on the sea)
-    const mx = THEME.roomExtras.hotelMx;
     if (!mx) { sofa(c, -7, 2, "#2d5d5b", Math.PI / 2); sofa(c, -4, 4.8, "#2d5d5b", Math.PI); }
     table(c, -5, 2.4, { round: true, cloth: "#7d5a44", chairs: 0 });
     rug(c, -5.5, 3, 5, 4, "#8a2f3b");
     if (!mx) rug(c, 0, 1, 3, 9, "#b5452f");
     if (!mx) { plant(c, -10, -6.5, 1.2); plant(c, 10, 6.5, 1); plant(c, 3.6, -5.2, 0.8); }
-    lamp(c, 0, -2, 3.2); lamp(c, -5, 3, 3.2);
+    lamp(c, mx ? 2.75 : 0, -2, 3.2); lamp(c, -5, 3, 3.2);
     if (!mx) framedArt(c, 1, -7, 2.4, -c.d / 2 + 0.2, 2.2, 1.5);
     // the east half: a second seating corner by the elevators, a luggage cart, a tall plant
     sofa(c, 7.2, 4.6, "#8a2f3b", Math.PI); sofa(c, 9.4, 2.4, "#8a2f3b", -Math.PI / 2);
@@ -1226,7 +2230,16 @@ const B: Record<string, () => Interior> = {
 
   museum: () => room("museum", 26, 20, "#d7d0c4", "#f7f4ee", (c) => {
     counter(c, -7, 3.5, 4, 1, "#9c8f7a", "#f7f4ee");
-    sign(c, "Tickets · Audio Guides", -7, 2.3, 2.96, 3, "#2b2d6e", "#ffffff");
+    // On the customer-facing counter front, below the countertop and the clerk's sightline.
+    const ticketSign = "Tickets · Audio Guides";
+    if (EDITION.id === "es") {
+      const plaque = textTexture(ticketSign, { bg: "#2b2d6e", fg: "#ffffff", w: 640, h: 347, lines: 2 });
+      plaque.name = ticketSign;
+      // Give the plaque its own mesh so the wide talk view can hide it without hiding the room's other signs.
+      wallPanel(c, plaque, -8.15, 0.55, 4.045, 1.55, 0.84, 0, "museum-ticket-sign");
+    } else {
+      sign(c, ticketSign, -8.15, 0.55, 4.045, 1.55, "#2b2d6e", "#ffffff").name = "museum-ticket-sign";
+    }
     // (the permanent collection's Maya pieces in this edition, theme.ts roomExtras.museumMaya, where the back wall's
     // paintings are)
     const maya = THEME.roomExtras.museumMaya;
@@ -1234,7 +2247,7 @@ const B: Record<string, () => Interior> = {
     // (in this edition, theme.ts roomExtras.services, the restrooms where the third picture hangs: museumServices)
     for (let i = 0; i < (THEME.roomExtras.services ? 2 : 3); i++) framedArt(c, i + 9, -c.w / 2 + 0.2, 2.3, -5 + i * 4, 2.2, 1.6, Math.PI / 2);
     // partition with the new exhibition
-    c.M.add("partition", mat("#2b2d6e"), boxGeo(0.3, 3.2, 7, 6, 1.6, -3)); c.col.addBox(6, -3, 0.4, 7);
+    c.M.add("partition", mat("#2b2d6e"), boxGeo(0.3, 3.2, 7, 6, 1.6, -3)); c.col.addBox(6, -3, 0.4, 7, "edge");
     for (let i = 0; i < 2; i++) framedArt(c, 3 * (i + 1), 6.2, 2, -5 + i * 3.5, 1.8, 1.4, Math.PI / 2);
     wallPanel(c, textTexture("The Colors of the Night", { bg: "#2b2d6e", fg: "#ffd166", w: 768, h: 128 }), 6.18, 3.5, -3, 3.4, 0.56, Math.PI / 2);
     // statue
@@ -1256,7 +2269,8 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "ben", x: -7, z: 2.5, rot: 0, ax: -7, az: 4.6 }, { npc: "harold", x: 2.5, z: -6.5, rot: 0.4 }], { floorKind: "stone", accent: "#9c8f7a" }),
 
   station: () => room("station", 26, 18, "#c8b8a0", "#efe3d0", (c) => {
-    counter(c, -6, -6, 6, 1.1, "#7a2e2e", "#efe3d0");
+    const enamel = THEME.roomExtras.terminalMx;
+    counter(c, -6, -6, 6, 1.1, enamel ? "#386c70" : "#7a2e2e", enamel ? "#41676a" : "#efe3d0");
     for (const gx of [-7.5, -4.5]) c.M.add("ticket-glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(2.8, 1.3, 0.05, gx, 1.75, -5.5), false);
     sign(c, "TICKETS", -6, 3.4, -c.d / 2 + 0.2, 3, "#7a2e2e", "#fff8e8");
     const board = document.createElement("canvas"); board.width = 1024; board.height = 512;
@@ -1283,6 +2297,11 @@ const B: Record<string, () => Interior> = {
     for (const [bx, bz] of [[-5, 1], [-1, 1], [3, 1], [-5, 4], [3, 4]]) {
       c.M.add("bench", mat("#9c6b43"), boxGeo(3, 0.1, 0.6, bx, 0.5, bz));
       c.M.add("bench", mat("#9c6b43"), boxGeo(3, 0.5, 0.08, bx, 0.8, bz - 0.28));
+      if (enamel && !STYLED) {
+        const S = msmalls(c, false);
+        for (const end of [-1.2, 1.2]) S.add(boxFaces(0.19, 0.49, 0.49, bx + end, 0.245, bz - 0.025, [0, 1, 4, 5]), "#4C5754");
+        S.add(new THREE.PlaneGeometry(3, 0.054).translate(bx, 0.577, bz - 0.239), "#513D31");
+      }
       c.col.addBox(bx, bz, 3.1, 0.7);
     }
     // bus bay on the east side (in this edition, theme.ts roomExtras.terminalMx, route 7's own bus: terminalMx)
@@ -1333,19 +2352,22 @@ const B: Record<string, () => Interior> = {
     c.col.addBox(-6.9, 4.0, 0.5, 0.3);
     for (const [bx, bz] of [[5.0, 1.0], [-7.0, 5.2]]) { S.add(cylGeo(0.24, 0.22, 0.75, bx, 0.375, bz, 12), "#5a646e"); S.add(cylGeo(0.26, 0.26, 0.05, bx, 0.77, bz, 12), "#3a3d42"); c.col.addCircle(bx, bz, 0.26); }
     plant(c, -12.1, 8.1, 1.2); plant(c, 12.1, 8.1, 1.2);
-    if (THEME.roomExtras.terminalMx) terminalMx(c, S);
+    if (THEME.roomExtras.terminalMx) {
+      terminalMx(c, S);
+      stationPhone(c, S);
+    }
     if (THEME.roomExtras.services) terminalAtm(c, S);
     S.done();
   }, [{ npc: "walter", x: -6, z: -7, rot: 0, ax: -6, az: -4.85 }, { npc: "denise", x: 9, z: -1.2, rot: -Math.PI / 2 }], { floorKind: "stone", accent: "#7a2e2e" }),
 
   airport: () => room("airport", 44, 26, "#d7dde3", "#f2f5f8", (c) => {
     // (in this edition, theme.ts roomExtras.airportMx, the signs a quarter bigger: read from the door on a phone)
-    const k = THEME.roomExtras.airportMx ? 1.25 : 1;
+    const mx = THEME.roomExtras.airportMx, k = mx ? 1.25 : 1;
     // arrivals (west): passport booths, carousel, baggage desk
     for (const bx of [-16, -12]) {
       c.M.add("booth", mat("#2b5d8a"), boxGeo(2.2, 1.2, 1.4, bx, 0.6, -7.5));
       c.M.add("booth-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 1, 0.05, bx, 1.7, -6.8), false);
-      c.col.addBox(bx, -7.5, 2.2, 1.4);
+      c.col.addBox(bx, -7.5, 2.2, 1.4, "counter");
     }
     sign(c, "Passport Control · U.S. Citizens | All Passports", -14, 3.8, -c.d / 2 + 0.2, 7, "#2b5d8a", "#ffffff");
     // baggage carousel
@@ -1365,9 +2387,9 @@ const B: Record<string, () => Interior> = {
     c.M.add("arch", mat("#c0c4c8"), boxGeo(0.25, 2.4, 1, 13.2, 1.2, -1));
     c.M.add("arch", mat("#c0c4c8"), boxGeo(0.25, 2.4, 1, 14.8, 1.2, -1));
     c.M.add("arch", mat("#c0c4c8"), boxGeo(1.85, 0.3, 1, 14, 2.4, -1));
-    c.M.add("conveyor", mat("#3a3f45"), boxGeo(1, 0.9, 5, 11.6, 0.45, -1)); c.col.addBox(11.6, -1, 1, 5);
+    c.M.add("conveyor", mat("#3a3f45"), boxGeo(1, 0.9, 5, 11.6, 0.45, -1)); c.col.addBox(11.6, -1, 1, 5, "counter");
     c.M.add("bin", mat("#8a939b"), boxGeo(0.7, 0.2, 0.5, 11.6, 1.0, -2.5));
-    c.col.addBox(13.2, -1, 0.3, 1); c.col.addBox(14.8, -1, 0.3, 1);
+    c.col.addBox(13.2, -1, 0.3, 1, "edge"); c.col.addBox(14.8, -1, 0.3, 1, "edge");
     sign(c, "Security", 14, 3.6, -c.d / 2 + 0.2, 2.6 * k, "#34495e", "#ffffff");
     // gate
     counter(c, 18.5, -8.4, 3, 0.9, "#1d3f73", "#f2f5f8");
@@ -1379,14 +2401,14 @@ const B: Record<string, () => Interior> = {
     }
     // windows with a plane outside
     for (const wx of [-18, -8, 2, 12, 20]) windowBack(c, wx, 5, 2.4, 2.1, "#bfe3f7");
-    c.M.add("partition", mat("#c9d3dc"), boxGeo(0.3, 2.2, 6, 1, 1.1, 3)); c.col.addBox(1, 3, 0.4, 6);
-    sign(c, "← Arrivals · Departures →", 1, 2.6, 6.2, 3.4 * k, "#ffd166", "#1d3f73", 0);
+    c.M.add("partition", mat("#c9d3dc"), boxGeo(0.3, 2.2, 6, 1, 1.1, 3)); c.col.addBox(1, 3, 0.4, 6, "edge");
+    sign(c, "← Arrivals · Departures →", mx ? 0.25 : 1, 2.6, 6.2, 3.4 * k, "#ffd166", "#1d3f73", 0);
     if (k === 1) { plant(c, -20.5, 11, 1.2); plant(c, 20.5, 11, 1.2); plant(c, -1, -11.5, 1); }
     // (with customs, the lamp over the way to the baggage desk hangs further west: Agente Medina in the conversation's
     // picture moves its camera there)
     for (let i = 0; i < 6; i++) lamp(c, -18 + i * 7 - (THEME.roomExtras.customs && i === 2 ? 3.2 : 0), -2, 3.6);
     if (THEME.roomExtras.customs || THEME.roomExtras.mexicanFlag) arrivalsMx(c);
-    if (THEME.roomExtras.airportMx) airportMx(c);
+    if (mx) airportMx(c);
     if (THEME.roomExtras.services) airportServices(c);
   }, [
     { npc: "diaz", x: -14, z: -8.7, rot: 0 },
@@ -1399,12 +2421,13 @@ const B: Record<string, () => Interior> = {
   ], { floorKind: "tile", accent: "#2b5d8a" }),
 
   "car-rental": () => room("car-rental", 14, 10, "#dfe7e3", "#f1f8f5", (c) => {
+    const eq5 = !!THEME.roomExtras.shopsMx5;
     counter(c, 0, -2.8, 5, 1, "#1f8a70", "#f4f4f4");
     wallPanel(c, textTexture("Harbor Car Rental · Keys", { bg: "#1f8a70", fg: "#ffffff", w: 768, h: 128 }), 0, 3.3, -c.d / 2 + 0.2, 4.4, 0.72);
-    for (let i = 0; i < 8; i++) c.M.add("key", mat("#c9a227"), boxGeo(0.1, 0.25, 0.04, -1.5 + i * 0.42, 2.3, -c.d / 2 + 0.1), false);
+    if (eq5 && !STYLED) rentalKeys(c);
+    else for (let i = 0; i < 8; i++) c.M.add("key", mat("#c9a227"), boxGeo(0.1, 0.25, 0.04, -1.5 + i * 0.42, 2.3, -c.d / 2 + 0.1), false);
     // (theme.ts roomExtras.shopsMx4: the rates and the Riviera Maya's poster instead, rental4)
     if (!THEME.roomExtras.shopsMx4) for (const [px, cc] of [[-4.5, "#e45b4f"], [4.5, "#4a7bb7"]] as [number, string][]) wallPanel(c, textTexture("🚗", { bg: cc, fg: "#fff", w: 256, h: 256 }), px, 2.4, -c.d / 2 + 0.2, 1.8, 1.8);
-    const eq5 = !!THEME.roomExtras.shopsMx5;
     if (!eq5) sofa(c, -4.5, 2.5, "#1f8a70", 0, 2);
     if (!THEME.roomExtras.shopsMx) plant(c, 5.8, 3.6, 0.9);
     // a model car on a stand, chairs at the counter, the counter's computer, a coffee table, a water cooler, the town map
@@ -1492,7 +2515,7 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "dot", x: -3, z: -3.8, rot: 0, ax: -3, az: -1.7 }], { floorKind: "tile", accent: "#d94b3d" }),
 
   police: () => room("police", 12, 10, "#c9ced6", "#eef1f5", (c) => {
-    counter(c, 0, -2.6, 5, 1.1, "#2a3f66", "#e6e9ee");
+    counter(c, 0, -2.6, 5, 1.1, "#2a3f66", "#e6e9ee", THEME.roomExtras.policeMx && !STYLED ? "#1F3545" : undefined);
     c.M.add("glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(5, 1.1, 0.05, 0, 1.65, -2.1), false);
     wallPanel(c, textTexture("Maple Harbor Police · Front Desk", { bg: "#2a3f66", fg: "#ffffff", w: 768, h: 128 }), 0, 3.3, -c.d / 2 + 0.2, 4.6, 0.77);
     wallPanel(c, textTexture("EMERGENCY? CALL 911", { bg: "#c62828", fg: "#ffffff", w: 512, h: 128 }), -4.2, 2.3, -c.d / 2 + 0.2, 2.4, 0.6);
@@ -1512,6 +2535,7 @@ const B: Record<string, () => Interior> = {
       policeShield(S, 0, 0.95, 0.74);
       wallPanel(c, plainTextTexture("Denuncias · Informes", { bg: "#2a3f66", fg: "#ffffff", border: "#c9a227", w: 512, h: 96 }), 0, 2.62, -2.0, 2.4, 0.45);
       for (const s of [-1.1, 1.1]) S.add(cylGeo(0.008, 0.008, WALL_H - 2.84, s, (WALL_H + 2.84) / 2, -2.0, 4), "#3a3d42");
+      if (!STYLED) policeServiceBay(c);
     } else {
       S.add(new THREE.TorusGeometry(0.95, 0.04, 4, 40).rotateX(Math.PI / 2).translate(0, 0.024, 0.9), "#d9dde2");
       S.add(floorStar(0.68, 0, 0.026, 0.9), "#d9dde2");
@@ -1543,6 +2567,7 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "reyes", x: 0, z: -3.6, rot: 0, ax: 0, az: -1.45 }], { floorKind: "tile", accent: "#2a3f66" }),
 
   apartments: () => room("apartments", 20, 14, "#b58b62", "#f5efe6", (c) => {
+    const fitted = THEME.roomExtras.lasPalmas && !STYLED;
     // hallway (west) with Rita's door, and the vacant apartment (east)
     c.M.add("divider", mat("#e6dccd"), boxGeo(0.25, WALL_H, 8.5, -3, WALL_H / 2, -2.75)); c.col.addBox(-3, -2.75, 0.4, 8.5);
     c.M.add("door-rita", mat("#8a5a44"), boxGeo(1.2, 2.4, 0.08, -7, 1.2, -c.d / 2 + 0.06), false);
@@ -1555,22 +2580,27 @@ const B: Record<string, () => Interior> = {
     windowBack(c, 3, 3.4); windowBack(c, 7.5, 2.2);
     sofa(c, 5, 1.8, "#9aa5ad", Math.PI);
     table(c, 5, -1.2, { cloth: "#e8e2d6", chairs: 0, w: 1.2, d: 0.7 });
-    c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5, 0.5, -6.6)); c.col.addBox(5, -6.6, 4, 0.7);
+    if (fitted) fittedKitchen(c, 5, -6.6, 3, "#D5B78F", "#507D72");
+    else c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5, 0.5, -6.6));
+    c.col.addBox(5, -6.6, 4, 0.7);
     c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 8.6, 1, -6.5)); c.col.addBox(8.6, -6.5, 0.9, 0.8);
     if (!THEME.roomExtras.lasPalmas) c.M.add("radiator", mat("#ffffff"), boxGeo(1.6, 0.7, 0.2, 0.5, 0.45, -6.8));
     c.M.add("boxes", mat("#c8a27a"), boxGeo(0.8, 0.6, 0.6, 1, 0.3, 4.5)); c.col.addBox(1, 4.5, 0.8, 0.6);
     rug(c, 5, 1, 4, 3, "#c9785b");
-    wallPanel(c, textTexture("FOR RENT · 2B", { bg: "#ffffff", fg: "#c9785b", w: 512, h: 128 }), 5, 3.5, -c.d / 2 + 0.2, 2.6, 0.65);
+    wallPanel(c, textTexture("FOR RENT · 2B", { bg: "#ffffff", fg: THEME.roomExtras.lasPalmas ? "#884831" : "#c9785b", w: 512, h: 128 }), 5, 3.5, -c.d / 2 + 0.2, 2.6, 0.65);
     if (THEME.roomExtras.lasPalmas) lasPalmas(c);
   }, [{ npc: "rita", x: -7, z: -5.2, rot: 0 }, { npc: "patel", x: 3, z: -2.6, rot: Math.PI / 4 }], { floorKind: "wood", accent: "#8a5a44" }),
 
   "dans-house": () => room("dans-house", 16, 12, "#a67c52", "#f7ecdc", (c) => {
-    table(c, 1.5, -1.5, { cloth: "#f2efe8", chairs: 4, w: 2.6, d: 1.2 });
+    const runner = THEME.homeMx && !STYLED;
+    table(c, 1.5, -1.5, { cloth: "#f2efe8", chairs: 4, w: 2.6, d: 1.2, runner });
     for (let i = 0; i < 4; i++) c.M.add("plate", mat("#ffffff"), cylGeo(0.2, 0.2, 0.02, 0.6 + i * 0.6, 0.8, -1.5 + (i % 2 ? 0.3 : -0.3), 12), false);
     if (!THEME.roomExtras.yucatanDinner) c.M.add("lasagna", mat("#d9763a", { flat: true }), boxGeo(0.6, 0.12, 0.4, 1.5, 0.86, -1.5), false);
     c.M.add("vase", mat("#4a7bb7"), cylGeo(0.1, 0.12, 0.3, 2.6, 0.95, -1.5, 8), false);
     for (let i = 0; i < 5; i++) c.M.add("flowers", mat(["#e84a5f", "#ffd166", "#f7a072"][i % 3], { flat: true }), new THREE.SphereGeometry(0.07, 6, 4).translate(2.52 + (i % 3) * 0.08, 1.2 + (i % 2) * 0.06, -1.55 + (i % 2) * 0.08), false);
-    c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5.2, 0.5, -5.3)); c.col.addBox(5.2, -5.3, 4, 0.7);
+    if (runner) fittedKitchen(c, 5.2, -5.3, 4, "#BF8962", "#76503C");
+    else c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5.2, 0.5, -5.3));
+    c.col.addBox(5.2, -5.3, 4, 0.7);
     c.M.add("stove", mat("#2b2b2b"), boxGeo(0.9, 0.05, 0.6, 4.2, 1.03, -5.3), false);
     sofa(c, -5, 2.5, "#b5452f", 0, 2.4);
     rug(c, -5, 1.2, 3.4, 2.4, "#e8c07a");
@@ -1598,22 +2628,24 @@ const B: Record<string, () => Interior> = {
     // interview/meeting room with glass walls (west)
     c.M.add("glass-wall", mat("#dff3fb", { transparent: 0.28 }), boxGeo(0.08, 2.8, 6, -3.2, 1.4, -4.8), false);
     c.M.add("glass-wall", mat("#dff3fb", { transparent: 0.28 }), boxGeo(3.5, 2.8, 0.08, -9.2, 1.4, -1.8), false);
-    c.col.addBox(-3.2, -4.8, 0.2, 6); c.col.addBox(-9.2, -1.8, 3.5, 0.2);
+    c.col.addBox(-3.2, -4.8, 0.2, 6, "edge"); c.col.addBox(-9.2, -1.8, 3.5, 0.2, "edge");
     if (!o7) {
       table(c, -7, -5.2, { cloth: "#e9e4da", chairs: 0, w: 2.4, d: 1.2 });
       seat(c, -7, -6.4, 0, "#2d3a4a"); // Ms. Brooks's chair
       seat(c, -6.1, -3.95, Math.PI, "#2d3a4a"); // Greg's (advanced song P27: Vanessa presents at the table's west end)
     }
-    c.M.add("tv", mat("#1d1d1d"), boxGeo(2.4, 1.3, 0.08, -7, 2.2, -c.d / 2 + 0.1), false);
+    const screen = o7 && !STYLED, tvZ = -c.d / 2 + 0.1;
+    c.M.add("tv", mat(screen ? "#222C30" : "#1d1d1d"), boxGeo(2.4, 1.3, 0.08, -7, 2.2, tvZ), false);
+    if (screen) reflectedPanel(msmalls(c, false), -7, 2.2, tvZ + 0.0405, 2.30, 1.20, "#344348", "#405155");
     // desks (open space)
     if (!o7) for (const [dx, dz] of [[1, -4.5], [4, -4.5], [1, -1], [4, -1], [7, -1]]) desk(c, dx, dz);
     // team room with glass walls (north-east corner): Kate and Paul at the table, Sara on the screen
     c.M.add("glass-wall", mat("#dff3fb", { transparent: 0.28 }), boxGeo(0.08, 2.8, 4.7, 6.2, 1.4, -5.65), false);
     c.M.add("glass-wall", mat("#dff3fb", { transparent: 0.28 }), boxGeo(1.8, 2.8, 0.08, 7.1, 1.4, -3.3), false);
-    c.col.addBox(6.2, -5.65, 0.2, 4.7); c.col.addBox(7.1, -3.3, 1.8, 0.2);
+    c.col.addBox(6.2, -5.65, 0.2, 4.7, "edge"); c.col.addBox(7.1, -3.3, 1.8, 0.2, "edge");
     if (!o7) {
       table(c, 8.6, -5.7, { cloth: "#e9e4da", chairs: 0, w: 2.5, d: 1 });
-      c.col.addBox(8.6, -5.7, 2.5, 1);
+      c.col.addBox(8.6, -5.7, 2.5, 1, "counter");
       seat(c, 7.75, -6.75, 0.1, "#2d3a4a"); seat(c, 9.45, -6.75, -0.15, "#2d3a4a");
     }
     c.M.add("laptop", mat("#9aa5ad"), boxGeo(0.4, 0.03, 0.28, 7.85, 0.8, -6), false);
@@ -1621,7 +2653,8 @@ const B: Record<string, () => Interior> = {
     wallPanel(c, videoCall(), 8.6, 2.45, -c.d / 2 + 0.15, 2.04, 1.15);
     wallPanel(c, textTexture("Team Room", { bg: "#34495e", fg: "#ffffff", w: 384, h: 96 }), 8.6, 3.5, -c.d / 2 + 0.2, 1.6, 0.4);
     // kitchen corner with the coffee machine
-    if (!o7) counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea");
+    // The fridge overlaps the counter's plan. Give the counter its own finite solid height.
+    if (!o7) counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea").top = 1.08;
     c.M.add("coffee-machine", mat("#1d1d1d"), boxGeo(0.7, 0.8, 0.5, 7.4, 1.5, 5.4));
     c.M.add("coffee-machine-2", mat("#2e8b57"), boxGeo(0.72, 0.15, 0.52, 7.4, 1.95, 5.4));
     c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 10.4, 1, 5.4)); c.col.addBox(10.4, 5.4, 0.9, 0.8);
@@ -1633,9 +2666,9 @@ const B: Record<string, () => Interior> = {
     // meeting room's (made a little longer), the door is the gap at the south end of its east wall. Emily sits at
     // her desk facing the door side, the window with the harbor and a plant on the sill on her right.
     const glass = mat("#dff3fb", { transparent: 0.28 });
-    c.M.add("glass-wall", glass, boxGeo(1.05, 2.8, 0.08, -6.925, 1.4, -1.8), false); c.col.addBox(-6.925, -1.8, 1.05, 0.2);
-    c.M.add("glass-wall", glass, boxGeo(0.08, 2.8, 3.8, -6.4, 1.4, 0.1), false); c.col.addBox(-6.4, 0.1, 0.2, 3.8);
-    c.M.add("glass-wall", glass, boxGeo(4.6, 2.8, 0.08, -8.7, 1.4, 3.6), false); c.col.addBox(-8.7, 3.6, 4.6, 0.2);
+    c.M.add("glass-wall", glass, boxGeo(1.05, 2.8, 0.08, -6.925, 1.4, -1.8), false); c.col.addBox(-6.925, -1.8, 1.05, 0.2, "edge");
+    c.M.add("glass-wall", glass, boxGeo(0.08, 2.8, 3.8, -6.4, 1.4, 0.1), false); c.col.addBox(-6.4, 0.1, 0.2, 3.8, "edge");
+    c.M.add("glass-wall", glass, boxGeo(4.6, 2.8, 0.08, -8.7, 1.4, 3.6), false); c.col.addBox(-8.7, 3.6, 4.6, 0.2, "edge");
     const frame = mat(o7 ? CEDRO_D : "#34495e");
     for (const fz of [-1.8, 2.0, 3.6]) c.M.add("glass-frame", frame, boxGeo(0.1, 2.8, 0.1, -6.4, 1.4, fz), false);
     c.M.add("glass-frame", frame, boxGeo(0.1, 0.1, 5.5, -6.4, 2.8, 0.9), false);
@@ -1646,7 +2679,7 @@ const B: Record<string, () => Interior> = {
     if (!o7) {
       c.M.add("desk", mat("#e9e4da"), boxGeo(1.6, 0.06, 0.8, -8.9, 0.75, 1.95));
       for (const s of [-0.72, 0.72]) c.M.add("desk-leg", mat("#7a7a7a"), boxGeo(0.06, 0.74, 0.7, -8.9 + s, 0.37, 1.95));
-      c.col.addBox(-8.9, 1.95, 1.6, 0.8);
+      c.col.addBox(-8.9, 1.95, 1.6, 0.8, "counter");
     }
     c.M.add("laptop", mat("#9aa5ad"), boxGeo(0.4, 0.025, 0.28, -8.95, 0.79, 1.82), false);
     c.M.add("laptop", mat("#9aa5ad"), boxGeo(0.4, 0.26, 0.02, 0, 0, 0).rotateX(0.25).translate(-8.95, 0.92, 1.97), false);
@@ -1721,7 +2754,7 @@ const B: Record<string, () => Interior> = {
   ], { floorKind: "carpet", accent: "#34495e" }),
 
   "the-pier": () => room("the-pier", 18, 14, "#8f6b4e", "#eaf3f7", (c) => {
-    for (const wx of [-6, 0, 6]) windowBack(c, wx, 5, 2.6, 2.1, "#8fd3f0");
+    for (const wx of [-6, 0, 6]) windowBack(c, wx, 5, 2.6, 2.1, "#8fd3f0", !!THEME.roomExtras.muelleMx && !STYLED);
     // the date (Sam or Emma) waits at the middle table, on its one chair on the far side; you stand on the near side
     // (in this edition, theme.ts roomExtras.muelleMx, each table's chairs in a bright color of their own)
     const bright = ["#e4007c", "#00a6a6", "#f6a800", "#7ac143", "#ff5a36"];
@@ -1749,15 +2782,17 @@ const B: Record<string, () => Interior> = {
   // Harbor Family Clinic: a small waiting corner by the door, the exam room behind it. Dr. Carter stands
   // beside the exam table.
   clinic: () => room("clinic", 16, 12, "#e4ebee", "#f3f8f9", (c) => {
+    const mx = THEME.roomExtras.clinicMx, contrast = mx && !STYLED;
+    const base = contrast ? "#BACAC6" : "#dfe6ea";
     // exam table against the back wall (head end raised, a paper sheet), with a step
-    c.M.add("exam-base", mat("#dfe6ea"), boxGeo(1.9, 0.62, 0.62, -0.1, 0.31, -5.25));
+    c.M.add("exam-base", mat(base), boxGeo(1.9, 0.62, 0.62, -0.1, 0.31, -5.25));
     c.M.add("exam-pad", mat("#4a90a8"), boxGeo(2.05, 0.14, 0.78, -0.1, 0.69, -5.25));
     c.M.add("exam-pad", mat("#4a90a8"), boxGeo(0.66, 0.12, 0.78, 0, 0, 0).rotateZ(-0.42).translate(-0.86, 0.88, -5.25));
     c.M.add("exam-paper", mat("#ffffff"), boxGeo(1.5, 0.02, 0.56, 0.12, 0.77, -5.25), false);
-    c.M.add("exam-base", mat("#dfe6ea"), boxGeo(0.5, 0.22, 0.34, 0.2, 0.11, -4.62));
+    c.M.add("exam-base", mat(contrast ? "#93AAA5" : base), boxGeo(0.5, 0.22, 0.34, 0.2, 0.11, -4.62));
     c.col.addBox(-0.1, -5.2, 2.1, 1.1);
     // sink and cabinets
-    counter(c, -4.6, -5.5, 3.4, 0.7, "#dfe6ea", "#f4f7f8");
+    counter(c, -4.6, -5.5, 3.4, 0.7, base, "#f4f7f8");
     c.M.add("sink", mat("#c9d3d8"), boxGeo(0.62, 0.05, 0.42, -5.5, 1.07, -5.45), false);
     c.M.add("faucet", mat("#9aa5ad"), cylGeo(0.03, 0.03, 0.32, -5.5, 1.24, -5.72, 6), false);
     c.M.add("cabinet", mat("#e9eff2"), boxGeo(3.4, 0.9, 0.4, -4.6, 2.55, -5.78));
@@ -1777,7 +2812,6 @@ const B: Record<string, () => Interior> = {
     c.M.add("coffee-table", mat("#c8a27a"), boxGeo(0.6, 0.42, 1.1, -6.3, 0.21, 0.3)); c.col.addBox(-6.3, 0.3, 0.6, 1.1);
     for (const [mz, mc] of [[0, "#e45b4f"], [0.45, "#f2c14e"]] as [number, string][]) c.M.add("goods-" + mc, mat(mc), boxGeo(0.34, 0.02, 0.26, -6.3, 0.43, mz), false);
     // (in this edition, theme.ts roomExtras.clinicMx: the garrafón on its stand there, clinicMx)
-    const mx = THEME.roomExtras.clinicMx;
     if (!mx) {
       c.M.add("cooler", mat("#f4f6f8"), boxGeo(0.45, 1.0, 0.45, -7.4, 0.5, -3.2)); c.col.addBox(-7.4, -3.2, 0.5, 0.5);
       c.M.add("cooler-bottle", mat("#9fd3ec", { transparent: 0.6 }), cylGeo(0.17, 0.17, 0.45, -7.4, 1.23, -3.2, 12), false);
@@ -1829,7 +2863,7 @@ const B: Record<string, () => Interior> = {
     });
     c.M.add("counter-#8a5a3c", mat("#8a5a3c"), boxGeo(1.4, 0.8, 2.2, -9, 0.4, 5));
     for (let i = 0; i < 8; i++) c.M.add("bread-" + (i % 2), mat(["#c68642", "#e0a45e"][i % 2], { flat: true }), new THREE.CapsuleGeometry(0.11, 0.34, 3, 6).rotateX(Math.PI / 2).translate(-9.4 + (i % 2) * 0.7, 0.93, 4.2 + Math.floor(i / 2) * 0.5), false);
-    c.col.addBox(-9, 5, 1.4, 2.2);
+    c.col.addBox(-9, 5, 1.4, 2.2, "counter");
     sign(c, "Fresh Produce · Bakery", -9, 2.9, 2.6, 2.8, "#23704a", "#ffffff");
     // two aisles (shelves back to back)
     const goodsA = ["#e45b4f", "#f2c14e", "#4a7bb7", "#6fbf73", "#f28c28", "#b5838d", "#ffffff"];
@@ -1899,7 +2933,7 @@ const B: Record<string, () => Interior> = {
   gym: () => room("gym", 20, 14, "#50575f", "#eef3f4", (c) => {
     windowBack(c, -5.5, 6.4, 2.2, 2.3);
     // treadmills facing the windows
-    for (const tx of [-7.6, -5.5, -3.4]) {
+    for (const tx of GYM_TREADMILLS) {
       c.M.add("treadmill", mat("#3a3f45"), boxGeo(0.82, 0.22, 1.9, tx, 0.11, -4.9));
       c.M.add("conveyor", mat("#1b1d20"), boxGeo(0.62, 0.03, 1.7, tx, 0.235, -4.85), false);
       for (const s of [-1, 1]) {
@@ -1935,10 +2969,12 @@ const B: Record<string, () => Interior> = {
     // kettlebells along the back wall
     for (let k = 0; k < 4; k++) {
       const kx = 1.4 + k * 0.6, r = 0.12 + k * 0.025;
+      const gripY = r * 2 + 0.03;
       c.M.add("plates", mat("#2b2f33"), new THREE.SphereGeometry(r, 10, 8).translate(kx, r, -6.5));
-      c.M.add("plates", mat("#2b2f33"), new THREE.TorusGeometry(r * 0.6, 0.025, 6, 12).translate(kx, r * 2 + 0.03, -6.5));
+      c.M.add("plates", mat("#2b2f33"), new THREE.TorusGeometry(r * 0.6, 0.025, 6, 12).translate(kx, gripY, -6.5));
+      // Each bell blocks only its own footprint and clears at the top of its grip.
+      c.col.addCircle(kx, -6.5, r, "kettlebell").vault = gripY + r * 0.6 + 0.025;
     }
-    c.col.addBox(2.3, -6.5, 2.4, 0.5);
     // locker-room door and a water fountain at the back
     c.M.add("door-locker", mat("#1f7f8c"), boxGeo(1.3, 2.4, 0.08, 7.6, 1.2, -c.d / 2 + 0.06), false);
     c.M.add("door-handle", mat("#c3cbd2"), boxGeo(0.06, 0.3, 0.06, 7.1, 1.1, -c.d / 2 + 0.13), false);
@@ -1947,9 +2983,13 @@ const B: Record<string, () => Interior> = {
     c.M.add("sink", mat("#dfe3e6"), boxGeo(0.55, 0.26, 0.4, 5.4, 0.93, -6.78));
     c.col.addBox(5.4, -6.8, 0.6, 0.45);
     sign(c, "Water", 5.4, 1.75, -c.d / 2 + 0.2, 0.8, "#1f7f8c", "#ffffff");
-    sign(c, "ONE MORE REP!", 1.3, 3.2, -c.d / 2 + 0.2, 4, "#f0883e", "#ffffff");
+    if (EDITION.id === "es") {
+      const { x, y, width } = GYM_SOUTH_SIGN;
+      sign(c, "ONE MORE REP!", x, y, -c.d / 2 + 0.2, width, "#f0883e", "#ffffff");
+    } else sign(c, "ONE MORE REP!", 1.3, 3.2, -c.d / 2 + 0.2, 4, "#f0883e", "#ffffff");
     // stretching mats and exercise balls (west)
-    rug(c, -6.4, 2.4, 3.6, 2.6, "#1f7f8c");
+    if (THEME.roomExtras.rooms6 && !STYLED) gymMat(c);
+    else rug(c, GYM_MAT.x, GYM_MAT.z, GYM_MAT.width, GYM_MAT.depth, "#1f7f8c");
     for (const [ex, ez, er, ec] of [[-8.6, 0.7, 0.34, "#f0883e"], [-8.9, 1.6, 0.28, "#5fb3a3"]] as [number, number, number, string][]) {
       c.M.add("ball-" + ec, mat(ec), new THREE.SphereGeometry(er, 14, 10).translate(ex, er, ez));
       c.col.addCircle(ex, ez, er);
@@ -2084,7 +3124,7 @@ const B: Record<string, () => Interior> = {
     if (!o7) { plant(c, -10.3, 6.9, 1.2); plant(c, 10.3, 6.9, 1.1); plant(c, -0.9, -7.2, 1.3); plant(c, -10.3, -7.2, 1); }
     else brotecito7(c);
     for (const [hx, hz] of [[-2.6, -2.4], [-9, -2.2], [6.8, -2.2], [-0.4, -6.6], [7.4, 5.2], [-7.6, 5.4]] as [number, number][]) hangingPlant(c, hx, hz);
-    for (const [lx, lz] of [[-6.5, -2], [-1.4, -1], [4.6, 2.2], [-5.2, 2.4]] as [number, number][]) lamp(c, lx, lz, 3.5);
+    for (const [lx, lz] of [[-6.5, -2], [o7 ? 0.2 : -1.4, -1], [4.6, 2.2], [-5.2, 2.4]] as [number, number][]) lamp(c, lx, lz, 3.5);
     // (theme.ts roomExtras.roomsMx) a hammock on the west wall, a minisplit on the bricks
     if (THEME.roomExtras.roomsMx) { const S = msmalls(c); hammock(c, S, -c.w / 2 + 0.24, 1.2, 4.8); minisplitAt(S, -c.w / 2 + 0.06, 3.3, -0.6, Math.PI / 2); }
   }, [{ npc: "tyler", x: 2.2, z: -3.75, rot: 0 }], { floorKind: "stone", accent: "#2f7a4a", warm: true }),
@@ -2303,7 +3343,7 @@ function mercado(): Interior {
       S.add(boxGeo(w, 0.28, d, x, y + 0.14, z), "#c79a6b");
       for (let i = 0; i < Math.floor(w / (2 * r)); i++) for (let j = 0; j < Math.floor(d / (2 * r)); j++) ball(x - w / 2 + r + i * 2 * r, y + 0.3, z - d / 2 + r + j * 2 * r, r, fill[(i + j + k) % fill.length]);
     };
-    // Licha's stall: a long wooden counter, its produce in sloping rows, a hanging scale and a sign above
+    // Licha's stall: a long signed wooden counter, its produce in sloping rows and a scale
     counter(c, -2.6, 1.8, 5.2, 1.0, "#8a5a3c", "#c79a6b");
     pile(-4.4, 1.8, 1.4, 0.8, 0.12, ["#2f5a2a", "#3b6b32", "#24452a"], 0); // avocados
     pile(-3.0, 1.8, 1.2, 0.8, 0.12, ["#d62828", "#e63946", "#c1121f"], 1); // tomatoes
@@ -2319,7 +3359,18 @@ function mercado(): Interior {
       const bx = -4.6 + i * 1.3, by = 2.6 - k * 0.12;
       S.add(new THREE.CapsuleGeometry(0.045, 0.24, 2, 5).rotateZ(0.5 - k * 0.25).translate(bx + (k - 2) * 0.06, by, 2.25), "#f2d24b");
     }
-    sign(c, "Frutas y Verduras · Doña Licha", -2.6, 3.45, 2.25, 3.6, "#2a9d8f", "#fff7e6");
+    const produceSign = canvasTex(512, 128, x => {
+      x.fillStyle = "#2A9D8F";
+      roundRect(x, 4, 4, 504, 120, 18); x.fill();
+      x.fillStyle = "#FFF7E6"; x.textAlign = "center"; x.textBaseline = "middle";
+      // Compensate for the narrower physical panel while keeping the original atlas footprint.
+      x.translate(256, 0); x.scale(1.4, 1);
+      x.font = "800 42px Nunito, Arial"; x.fillText("Frutas y Verduras", 0, 42, 330);
+      x.font = "700 35px Nunito, Arial"; x.fillText("Doña Licha", 0, 88, 330);
+    });
+    produceSign.anisotropy = 16;
+    produceSign.name = "Frutas y Verduras · Doña Licha";
+    wallPanel(c, produceSign, -0.95, 0.60, 2.3, 1.65, 0.58);
     // crates behind her, on the floor and on a low bench
     const FRUIT = [["#ffb703", "#fb8500"], ["#e63946", "#d62828"], ["#7cb518", "#5c940d"], ["#f77f00", "#fcbf49"], ["#6a994e", "#a7c957"], ["#9d0208", "#d00000"]];
     for (let i = 0; i < 6; i++) crate(-5.2 + i * 1.05, 0, -0.6, 0.95, 0.7, FRUIT[i], 0.11, i);
@@ -2327,9 +3378,20 @@ function mercado(): Interior {
     for (let i = 0; i < 5; i++) crate(-5.0 + i * 1.2, 0.5, -1.6, 1.0, 0.7, FRUIT[(i + 2) % 6], 0.12, i + 3);
     c.col.addBox(-2.6, -1.1, 6.6, 1.8);
     // pineapples and papayas at the stall's east end
+    const fruitArt = !STYLED ? roomDecoration(c) : S;
+    const fruitBodies = !STYLED ? roomDecoration(c, true) : S;
+    const fruitLedges = !STYLED ? ledgeShapes(c) : S;
+    if (!STYLED) pineappleCrate(fruitArt);
     for (let i = 0; i < 3; i++) {
-      S.add(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 1.45, 1).translate(0.9 + i * 0.35, 0.25, 1.1), "#d4a017");
-      S.add(new THREE.ConeGeometry(0.14, 0.28, 6).translate(0.9 + i * 0.35, 0.62, 1.1), "#3a7d2c");
+      const x = 0.9 + i * 0.35;
+      fruitLedges.add(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 1.45, 1).translate(x, 0.25, 1.1), "#d4a017");
+      fruitLedges.add(new THREE.ConeGeometry(0.14, 0.28, 6).translate(x, 0.62, 1.1), "#3a7d2c");
+      if (STYLED) continue;
+      fruitBodies.add(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 1.45, 1).translate(x, 0.35, 1.1), "#d4a017");
+      for (let k = 0; k < 3; k++) {
+        foldedLeaf(fruitArt, x, 0.575, 1.1, i * 0.43 + k * Math.PI * 2 / 3,
+          k === 0 ? 0.12 : 0.16, k === 0 ? 0.22 : 0.16, 0.046, "#397345", "#60954E");
+      }
     }
     for (let i = 0; i < 3; i++) ball(0.95 + i * 0.32, 0.2, 0.55, 0.15, "#f08a24", 1.5);
     c.col.addBox(1.25, 0.85, 1.3, 0.9);
@@ -2361,12 +3423,28 @@ function mercado(): Interior {
       S.add(boxGeo(c.w - 1, 0.02, 0.02, 0, 3.75, z), "#f4f1ea");
       for (let i = 0; i < 26; i++) {
         const x = -c.w / 2 + 1 + i * ((c.w - 2) / 26);
+        if (z === 3.6 && x > -3.45 && x < -0.35) continue;
         S.add(boxGeo(0.34, 0.42, 0.01, x, 3.5 - Math.sin((i / 26) * Math.PI) * 0.25, z), PAPEL[(i + k) % PAPEL.length]);
       }
     }
     if (THEME.roomExtras.roomsMx) mercadoMx(c, S);
     S.done();
   }, [{ npc: "marcus", x: -2.6, z: 0.85, rot: 0, ax: -2.6, az: 2.85 }], { floorKind: "tile", accent: "#e76f51", warm: true });
+}
+
+function pineappleCrate(S: Smalls) {
+  const x = 1.25, z = 1.055, w = 1.28, d = 0.48, wood = "#A87548", inside = "#65452F";
+  S.add(horizontalFace(w - 0.05, d - 0.05, x, 0.105, z), inside);
+  for (const side of [-1, 1]) {
+    for (const y of [0.055, 0.165]) {
+      S.add(boxGeo(w, 0.085, 0.025, x, y, z + side * (d - 0.025) / 2), wood);
+      S.add(boxGeo(0.025, 0.085, d - 0.05, x + side * (w - 0.025) / 2, y, z), wood);
+    }
+    S.add(new THREE.PlaneGeometry(w - 0.05, 0.085).rotateY(side > 0 ? Math.PI : 0)
+      .translate(x, 0.165, z + side * (d / 2 - 0.0251)), inside);
+    S.add(new THREE.PlaneGeometry(d - 0.05, 0.085).rotateY(side * -Math.PI / 2)
+      .translate(x + side * (w / 2 - 0.0251), 0.165, z), inside);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2382,10 +3460,23 @@ function mercado(): Interior {
 function cocina(): Interior {
   return room("trattoria", 18, 14, "#c0673f", "#f2cf7c", (c) => {
     const S = smalls(c);
+    // Fired-clay dado with an ivory tile cap, behind Lucía and around the dining room.
+    // Keep the finish in the same still draw and preserve the wall's collision surface.
+    const addWallArt = c.M instanceof RoomMerger ? roomDecoration(c).add
+      : (g: THREE.BufferGeometry, color: string) => c.M.add("cocina-dado", mat(color), g, false);
+    for (const [w, px, pz, angle] of [[c.w, 0, -c.d / 2, 0], [c.d, -c.w / 2, 0, Math.PI / 2], [c.d, c.w / 2, 0, -Math.PI / 2]]) {
+      const wall = (g: THREE.BufferGeometry) => g.rotateY(angle).translate(px, 0, pz);
+      addWallArt(wall(new THREE.PlaneGeometry(w, 0.84).translate(0, 0.72, 0.025)), "#b77955");
+      addWallArt(wall(new THREE.PlaneGeometry(w, 0.05).translate(0, 1.065, 0.028)), "#8b634d");
+      addWallArt(wall(boxGeo(w, 0.16, 0.055, 0, 1.16, 0.03)), "#eadbb8");
+      for (let u = -w / 2 + 0.75; u < w / 2; u += 1.5)
+        addWallArt(wall(new THREE.PlaneGeometry(0.085, 0.085).rotateZ(Math.PI / 4).translate(u, 1.16, 0.06)), "#416b7a");
+    }
     // Lucía's stand by the door, with the reservations book
     S.add(boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2), "#7a3b1d");
     S.add(boxGeo(0.98, 0.05, 0.68, -5.5, 1.125, 4.2), "#c79a6b");
-    S.add(boxGeo(0.3, 0.02, 0.22, -5.5, 1.16, 4.15, 0.2), "#f4ecd8");
+    if (STYLED) S.add(boxGeo(0.3, 0.02, 0.22, -5.5, 1.16, 4.15, 0.2), "#f4ecd8");
+    else reservationsBook(msmalls(c, false));
     c.col.addBox(-5.5, 4.2, 0.9, 0.6);
     // the tables, each with its cloth, two wooden chairs, two salsas and a basket of tortillas under a cloth
     const CLOTHS = ["#e4007c", "#00a6a6", "#f6a800", "#7ac143", "#ff5a36", "#1f6fd1", "#6d2e9e"];
@@ -2552,8 +3643,9 @@ function arrivalsMx(c: Ctx) {
       c.col.addBox(bx, 1.9, 0.2, 2.8);
     }
     // (one face: the camera is always on the room's open side, to the south)
-    wallPanel(c, customsBoard(), -2.0, 3.0, 1.9, 3.4, 1.0);
-    for (const ex of [-3.5, -0.5]) S.add(cylGeo(0.01, 0.01, WALL_H - 3.5, ex, (WALL_H + 3.5) / 2, 1.9, 4), "#3a3d42");
+    const boardY = 5.1, top = boardY + 0.5, ceiling = THEME.roomWallH ?? WALL_H;
+    wallPanel(c, customsBoard(), -2.0, boardY, 1.9, 3.4, 1.0);
+    for (const ex of [-3.5, -0.5]) S.add(cylGeo(0.01, 0.01, ceiling - top, ex, (ceiling + top) / 2, 1.9, 4), "#3a3d42");
   }
   S.done();
 }
@@ -2812,9 +3904,9 @@ function talavera(S: Smalls, w: number, h: number, at: (g: THREE.BufferGeometry)
   S.add(at(new THREE.PlaneGeometry(w, h)), "#1f4e9c");
   for (let i = 0; i < nx; i++) for (let k = 0; k < ny; k++) {
     const cx = -w / 2 + (i + 0.5) * tw, cy = -h / 2 + (k + 0.5) * th, odd = (i + k) % 2;
-    S.add(at(new THREE.PlaneGeometry(tw * 0.9, th * 0.9).translate(cx, cy, 0.003)), "#f7f3ea");
-    S.add(at(new THREE.PlaneGeometry(tw * 0.5, th * 0.5).rotateZ(odd ? Math.PI / 4 : 0).translate(cx, cy, 0.006)), odd ? "#1f4e9c" : "#2b6cb0");
-    S.add(at(new THREE.PlaneGeometry(tw * 0.17, th * 0.17).rotateZ(Math.PI / 4).translate(cx, cy, 0.009)), "#f2b705");
+    S.add(at(new THREE.PlaneGeometry(tw * 0.9, th * 0.9).translate(cx, cy, 0.004)), "#f7f3ea");
+    S.add(at(new THREE.PlaneGeometry(tw * 0.5, th * 0.5).rotateZ(odd ? Math.PI / 4 : 0).translate(cx, cy, 0.008)), odd ? "#1f4e9c" : "#2b6cb0");
+    S.add(at(new THREE.PlaneGeometry(tw * 0.17, th * 0.17).rotateZ(Math.PI / 4).translate(cx, cy, 0.012)), "#f2b705");
   }
 }
 
@@ -2840,12 +3932,12 @@ function rattan(c: Ctx, S: Smalls, x: number, z: number, rot: number, len = 0.85
 
 /** A runner woven like a zarape (`w` across, `d` long, along z): bands of strong colors across it with thin black and
  *  white lines between them, a fringe at each end. In the smalls. */
-function zarapeRunner(S: Smalls, x: number, z: number, w: number, d: number) {
+function zarapeRunner(S: Smalls, x: number, z: number, w: number, d: number, palette?: readonly string[]) {
   const bands: [string, number][] = [["#e4007c", 0.42], ["#2b2b2e", 0.05], ["#f6a800", 0.22], ["#f4f1ea", 0.05], ["#00a6a6", 0.3], ["#2b2b2e", 0.05], ["#ff5a36", 0.36], ["#f4f1ea", 0.05], ["#7ac143", 0.2], ["#2b2b2e", 0.05], ["#6d2e9e", 0.16], ["#f4f1ea", 0.05]];
   let zz = z - d / 2, i = 0;
   while (zz < z + d / 2 - 1e-3) {
-    const [col, k] = bands[i++ % bands.length], t = Math.min(k, z + d / 2 - zz);
-    S.add(boxGeo(w, 0.022, t, x, 0.012, zz + t / 2), col);
+    const band = i++ % bands.length, [col, k] = bands[band], t = Math.min(k, z + d / 2 - zz);
+    S.add(boxGeo(w, 0.022, t, x, 0.012, zz + t / 2), palette?.[band] ?? col);
     zz += t;
   }
   for (const e of [-1, 1]) for (let f = -w / 2 + 0.06; f < w / 2; f += 0.12) S.add(boxGeo(0.03, 0.01, 0.16, x + f, 0.006, z + e * (d / 2 + 0.08)), "#f4ecd8");
@@ -2856,11 +3948,11 @@ function zarapeRunner(S: Smalls, x: number, z: number, w: number, d: number) {
 function greca(S: Smalls, len: number, h: number, at: (g: THREE.BufferGeometry) => THREE.BufferGeometry, fg: string, bg: string) {
   S.add(at(new THREE.PlaneGeometry(len, h)), bg);
   const c = h / 7, steps = [1, 2, 3, 3, 2, 1, 0, 0, 0, 0], n = Math.floor(len / (c * steps.length)), x0 = -(n * c * steps.length) / 2;
-  for (const s of [-1, 1]) S.add(at(new THREE.PlaneGeometry(len, c).translate(0, s * (h / 2 - c / 2), 0.003)), fg);
+  for (const s of [-1, 1]) S.add(at(new THREE.PlaneGeometry(len, c).translate(0, s * (h / 2 - c / 2), 0.004)), fg);
   for (let u = 0; u < n; u++) steps.forEach((_, i) => {
     const up = steps[i], down = steps[(i + 5) % steps.length], x = x0 + (u * steps.length + i + 0.5) * c;
-    if (up) S.add(at(new THREE.PlaneGeometry(c * 1.004, up * c).translate(x, -h / 2 + c + (up * c) / 2, 0.003)), fg);
-    if (down) S.add(at(new THREE.PlaneGeometry(c * 1.004, down * c).translate(x, h / 2 - c - (down * c) / 2, 0.003)), fg);
+    if (up) S.add(at(new THREE.PlaneGeometry(c * 1.004, up * c).translate(x, -h / 2 + c + (up * c) / 2, 0.004)), fg);
+    if (down) S.add(at(new THREE.PlaneGeometry(c * 1.004, down * c).translate(x, h / 2 - c - (down * c) / 2, 0.004)), fg);
   });
 }
 
@@ -2960,14 +4052,7 @@ function policeShield(S: Smalls, x: number, z: number, s = 1) {
   S.add(flat(new THREE.ShapeGeometry(shield(1.5, 1.8), 8), 0.026), "#f4f1ea");
   S.add(flat(new THREE.ShapeGeometry(shield(1.38, 1.68), 8), 0.028), "#1f3358");
   ["#006847", "#f8f8f4", "#ce1126"].forEach((col, i) => S.add(flat(new THREE.PlaneGeometry(0.4, 0.2).translate((i - 1) * 0.4, 0.58, 0), 0.031), col));
-  // the hummingbird, flying to the right: its body, head and long beak, a wing raised, the forked tail
-  const bird: THREE.Shape[] = [];
-  const body = new THREE.Shape(); body.absellipse(-0.05, -0.12, 0.25, 0.1, 0, Math.PI * 2, false, 0.45); bird.push(body);
-  const head = new THREE.Shape(); head.absarc(0.2, 0.06, 0.09, 0, Math.PI * 2, false); bird.push(head);
-  const beak = new THREE.Shape(); beak.moveTo(0.27, 0.09); beak.lineTo(0.62, 0.17); beak.lineTo(0.28, 0.04); beak.closePath(); bird.push(beak);
-  const wing = new THREE.Shape(); wing.moveTo(-0.08, -0.04); wing.lineTo(-0.36, 0.42); wing.lineTo(-0.12, 0.36); wing.lineTo(0.1, 0.0); wing.closePath(); bird.push(wing);
-  const tail = new THREE.Shape(); tail.moveTo(-0.22, -0.2); tail.lineTo(-0.5, -0.5); tail.lineTo(-0.36, -0.28); tail.lineTo(-0.44, -0.18); tail.closePath(); bird.push(tail);
-  for (const sh of bird) S.add(flat(new THREE.ShapeGeometry(sh, 10).translate(0, -0.05, 0), 0.034), "#e0b83a");
+  for (const sh of hummingbirdShapes()) S.add(flat(new THREE.ShapeGeometry(sh, 10).translate(0, -0.05, 0), 0.034), "#e0b83a");
   S.add(flat(new THREE.CircleGeometry(0.022, 8).translate(0.23, 0.03, 0), 0.036), "#1f3358"); // its eye
 }
 
@@ -3023,14 +4108,35 @@ function blusa(S: Smalls, x: number, y: number, z: number, k: number) {
 
 /** Conchas (the shell-topped sweet buns) on a tray at (x, y, z): domes with their sugar crust in vanilla, chocolate or
  *  pink, the shell's grooves darker. */
-function conchas(S: Smalls, x: number, y: number, z: number, nx: number, nz: number) {
+function conchas(S: Smalls, x: number, y: number, z: number, nx: number, nz: number, trimHiddenDough = false) {
   S.add(boxGeo(nx * 0.22 + 0.06, 0.015, nz * 0.22 + 0.06, x, y + 0.008, z), "#c9ced3");
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     const bx = x - (nx - 1) * 0.11 + i * 0.22, bz = z - (nz - 1) * 0.11 + k * 0.22, top = ["#f6e7c1", "#7a4a2a", "#f2b8c6"][(i + k * 2) % 3];
-    S.add(new THREE.SphereGeometry(0.095, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.65, 1).translate(bx, y + 0.015, bz), "#d9a35e");
+    // La Ceiba reuses the triangles buried under the unchanged sugar crust for its espresso fittings.
+    // Keep the lower three original rings, including the collar beneath the crust's rim.
+    S.add(new THREE.SphereGeometry(0.095, 10, trimHiddenDough ? 3 : 6, 0, Math.PI * 2,
+      trimHiddenDough ? Math.PI / 4 : 0, trimHiddenDough ? Math.PI / 4 : Math.PI / 2)
+      .scale(1, 0.65, 1).translate(bx, y + 0.015, bz), "#d9a35e");
     S.add(new THREE.SphereGeometry(0.098, 10, 4, 0, Math.PI * 2, 0, Math.PI / 3).scale(1, 0.62, 1).translate(bx, y + 0.02, bz), top);
     for (const t of [-0.6, 0, 0.6]) S.add(boxGeo(0.15, 0.008, 0.012, bx, y + 0.083, bz, t), "#b98a52");
   }
+}
+
+/** The static La Ceiba machine, in its existing pastry/prop draw; hidden with those props during a shift. */
+function ceibaEspressoDetails(S: Smalls) {
+  const add = (g: THREE.BufferGeometry, color: THREE.ColorRepresentation) => S.add(g.translate(-4.2, 0, -3.4), color);
+  add(new THREE.PlaneGeometry(1.02, 0.57).translate(0, 1.48, 0.084), "#2f7772");
+  add(new THREE.PlaneGeometry(0.92, 0.22).translate(0, 1.31, 0.088), "#335352");
+  add(boxGeo(1.04, 0.035, 0.56, 0, 1.1375, 0), "#c2c9bf");
+  for (let i = 0; i < 5; i++) add(new THREE.PlaneGeometry(0.9, 0.01).rotateX(-Math.PI / 2)
+    .translate(0, 1.159, 0.14 + i * 0.03), "#335352");
+  for (const x of [-0.28, 0.28]) {
+    add(cylGeo(0.055, 0.075, 0.075, x, 1.48, 0.17, 8), "#c2c9bf");
+    add(boxGeo(0.05, 0.035, 0.12, x, 1.49, 0.24), "#3e4e48");
+    add(boxGeo(0.025, 0.085, 0.04, x, 1.395, 0.17), "#3e4e48");
+  }
+  add(new THREE.CircleGeometry(0.055, 8).translate(0, 1.675, 0.088), "#ead9b3");
+  add(new THREE.PlaneGeometry(0.008, 0.04).rotateZ(-0.6).translate(0.006, 1.685, 0.092), "#8d6b4e");
 }
 
 /** A jarrito (a little clay mug) hanging on a peg on a wall facing `rot`'s +z. */
@@ -3084,6 +4190,17 @@ function seaWindow(c: Ctx, x: number, w: number, h: number, y = 2.3) {
  *  by the kitchen, a two-burner stove on the counter and plants by the door. */
 function lasPalmas(c: Ctx) {
   const S = smalls(c), back = -c.d / 2;
+  if (!STYLED) {
+    const wall = msmalls(c, false);
+    const { dado = "#8FC9BD", accent = "#2F7F78", dadoH = 1.05 } = THEME.roomLooks.apartments;
+    for (const [width, x, z, rot] of [[0.252, -3, 1.501, 0], [8.5, -3.126, -2.75, -Math.PI / 2], [8.5, -2.874, -2.75, Math.PI / 2]]) {
+      const band = (low: number, high: number, color: string) => wall.add(new THREE.PlaneGeometry(width, high - low)
+        .rotateY(rot).translate(x + Math.sin(rot) * 0.004, (low + high) / 2, z + Math.cos(rot) * 0.004), color);
+      band(0, 0.30, accent);
+      band(0.30, dadoH, dado);
+      band(dadoH, dadoH + 0.06, accent);
+    }
+  }
   clayPlant(c, S, -8.6, -6.25, 0.95);
   potPalm(c, S, -9.0, -1.8, 0.9);
   minisplit(S, 0.2, 3.3, back);
@@ -3105,7 +4222,10 @@ function hotelMx(c: Ctx) {
   talavera(S, 6.9, 0.92, (g) => g.translate(0, 0.5, -4.0 + 0.012), 0.23); // the desk (0, -4.6; its front at z -4.0)
   rattan(c, S, -7, 2, Math.PI / 2, 2.0);
   rattan(c, S, -4.6, 4.75, Math.PI); rattan(c, S, -3.4, 4.75, Math.PI);
-  zarapeRunner(S, 0, 1, 3, 9);
+  zarapeRunner(S, 0, 1, 3, 9, [
+    "#257B78", "#F5EAD2", "#A83F60", "#F5EAD2", "#E6C785", "#F5EAD2",
+    "#257B78", "#E6C785", "#A83F60", "#F5EAD2", "#E6C785", "#F5EAD2",
+  ]);
   for (const [px, pz, s] of [[-10, -6.5, 1.25], [10, 6.5, 1.05], [3.6, -5.25, 0.85], [10, -6.5, 1.3]] as [number, number, number][]) potPalm(c, S, px, pz, s);
   ceilingFan(S, -5.2, 2.6); ceilingFan(S, 7.6, 3.0);
   // (theme.ts roomExtras.hallsMx: across the corner, out in the room, instead of flat along the wall)
@@ -3129,6 +4249,7 @@ function museumMaya(c: Ctx) {
   chacMool(S, -2, 1.0, -2, 0);
   stela(c, S, 2.7, 3.3, 0, 2.6);
   ruinsModel(c, S, -9.6, -2.8);
+  museumCinema(c, S);
   S.done();
 }
 
@@ -3258,7 +4379,6 @@ function chalkboard() {
  *  pastries, talavera on the counter's front, jarritos hanging on the west wall, two ceiling fans. */
 function cafeMx(c: Ctx) {
   const S = smalls(c);
-  conchas(S, -1.6, 1.09, -3.1, 5, 2);
   talavera(S, 6.9, 0.92, (g) => g.translate(-2, 0.5, -2.65 + 0.012), 0.23); // the counter (-2, -3.2; its front at z -2.65)
   for (let i = 0; i < 7; i++) jarrito(S, -c.w / 2 + 0.02, 2.35, -3.4 + i * 0.5, Math.PI / 2);
   ceilingFan(S, 2.4, 1.7); ceilingFan(S, -4.6, 1.6);
@@ -3357,11 +4477,21 @@ function pastaTiles(x: CanvasRenderingContext2D, pal?: [string, string, string])
 
 /** The round's own shapes in a room through the room's merger (theme.ts roomMerge: into the room's two vertex-coloured
  *  meshes), a Smalls for the helpers: no mesh, and no draw call, of their own. */
-function msmalls(c: Ctx): Smalls {
+function msmalls(c: Ctx, cast = true): Smalls {
   return {
-    add: (g, color) => { const col = typeof color === "string" ? color : "#" + new THREE.Color(color).getHexString(); c.M.add("mx3-" + col, mat(col), g); },
+    add: (g, color) => { const col = typeof color === "string" ? color : "#" + new THREE.Color(color).getHexString(); c.M.add("mx3-" + col, mat(col), g, cast); },
     done: () => {},
   };
+}
+
+function roomDecoration(c: Ctx, cast = false): Smalls {
+  const merger = c.M as RoomMerger;
+  return { add: (g, color) => merger.addDecoration(g, color, cast), done() {} };
+}
+
+function ledgeShapes(c: Ctx): Smalls & { add(g: THREE.BufferGeometry): void } {
+  const merger = c.M as RoomMerger;
+  return { add: (g) => merger.addLedgeShape(g), done() {} };
 }
 
 /** A restroom's pictogram (a woman in a dress, or a man) in white on the sign, its middle at (x, y), `h` tall. */
@@ -3459,7 +4589,7 @@ function airportServices(c: Ctx) {
   // the front counter, talavera on its face, conchas on a tray and the till on its top
   S.add(boxGeo(2.6, 1.0, 0.75, cx, 0.5, cz), "#1f6f8b");
   S.add(boxGeo(2.7, 0.06, 0.85, cx, 1.03, cz), "#f2efe8");
-  talavera(S, 2.5, 0.8, (g) => g.translate(cx, 0.5, cz + 0.376), 0.2);
+  talavera(S, 2.5, 0.8, (g) => g.translate(cx, 0.5, cz + 0.380), 0.2);
   conchas(S, cx - 0.55, 1.06, cz, 3, 2);
   till(S, cx + 0.75, 1.06, cz + 0.05);
   c.col.addBox(cx, cz, 2.7, 0.85);
@@ -3509,11 +4639,60 @@ function shoeshine(c: Ctx, S: Smalls, x: number, z: number, rot: number) {
   c.col.addBox(x, z, cw, cd);
 }
 
+function ticketWell(S: Smalls, x: number, y: number, z: number) {
+  // The pressed tray slopes from the lip down to a flat bed just above the sill.
+  const tray = new THREE.PlaneGeometry(1, 1, 3, 3);
+  const points = tray.getAttribute("position");
+  const across = [-0.19, -0.171, 0.171, 0.19], along = [-0.11, -0.09, 0.09, 0.11];
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    const rim = col === 0 || col === 3 || row === 0 || row === 3;
+    points.setXYZ(row * 4 + col, across[col], rim ? 0.019 : 0.004, along[row]);
+  }
+  tray.computeVertexNormals();
+  S.add(tray.translate(x, y, z), "#526267");
+
+  // The folded boleto crosses the back lip. Its punched coupon lies on the exposed clerk's side.
+  const width = 0.224, nearLength = 0.252, farLength = 0.376;
+  const nearPitch = 0.28, farPitch = -0.20;
+  const front = z + 0.073, base = y + 0.008;
+  S.add(new THREE.PlaneGeometry(width + 0.012, 0.435).rotateX(-Math.PI / 2)
+    .translate(x + 0.009, y + 0.001, z - 0.328), "#29484c");
+  S.add(new THREE.PlaneGeometry(width, nearLength).translate(0, nearLength / 2, 0)
+    .rotateX(nearPitch - Math.PI / 2).translate(x, base, front), "#ead1a5");
+  const creaseY = base + nearLength * Math.sin(nearPitch), creaseZ = front - nearLength * Math.cos(nearPitch);
+  const onCoupon = (g: THREE.BufferGeometry) => g.rotateX(farPitch - Math.PI / 2).translate(x, creaseY, creaseZ);
+  const paper = new THREE.Shape();
+  paper.moveTo(-width / 2, 0); paper.lineTo(width / 2, 0); paper.lineTo(width / 2, farLength); paper.lineTo(-width / 2, farLength);
+  paper.closePath();
+  const punch = new THREE.Path();
+  punch.absarc(0.082, farLength - 0.032, 0.016, 0, Math.PI * 2, true);
+  paper.holes.push(punch);
+  S.add(onCoupon(new THREE.ShapeGeometry(paper, 4)), "#f2deb5");
+  S.add(onCoupon(new THREE.PlaneGeometry(0.118, 0.012).translate(-0.025, 0.31, 0.001)), "#527171");
+}
+
 /** The bus terminal's hall in this edition (theme.ts roomExtras.terminalMx; s67b): route 7's city bus at the bay (the
  *  town's own bus, car.ts busParts: white over teal, its number lit amber over the windshield), its front to the hall
  *  and its doors towards Ana; the route's sign hanging over its front; a shoeshine stand by the west wall. */
 function terminalMx(c: Ctx, S: Smalls) {
+  ticketWell(S, -6, 1.08, -6);
+  S.add(new THREE.PlaneGeometry(6.12, 0.05).rotateX(-Math.PI / 2).translate(-6, 1.082, -6.585), "#e7d9bd");
+  for (const side of [-1, 1]) {
+    S.add(new THREE.PlaneGeometry(6.12, 0.05).rotateY(side < 0 ? Math.PI : 0)
+      .translate(-6, 1.046, -6 + side * 0.612), "#e7d9bd");
+    S.add(new THREE.PlaneGeometry(0.022, 1).translate(-6 + side, 0.5, -5.448), "#ede2ca");
+  }
   for (const [g, col] of busParts("#f4f6f8", "#1f8fa3", 7)) S.add(g.translate(11.45, 0, -3.5), col);
+  if (!STYLED) {
+    const door = msmalls(c, false), doorX = 11.45 - 1.2405, doorZ = -3.5 + 3.8;
+    for (const [width, height, y, dz, color] of [
+      [0.41, 0.90, 1.79, -0.226, "#769BA7"],
+      [0.41, 0.90, 1.79, 0.226, "#769BA7"],
+      [0.04, 1.68, 1.443, 0, "#253D43"],
+      [0.90, 0.06, 0.36, 0, "#E8B957"],
+      [0.90, 0.21, 0.50, 0, "#2D3E46"],
+    ] as const) door.add(new THREE.PlaneGeometry(width, height).rotateY(-Math.PI / 2).translate(doorX, y, doorZ + dz), color);
+  }
   c.col.addBox(11.45, -3.5, 2.6, 10.0);
   sign(c, "BUS 12 · DOWNTOWN", 11.45, 3.5, 1.95, 3, "#1f8fa3", "#ffffff");
   for (const s of [-1.3, 1.3]) S.add(cylGeo(0.008, 0.008, WALL_H - 3.875, 11.45 + s, (WALL_H + 3.875) / 2, 1.95, 4), "#3a3d42");
@@ -3783,17 +4962,24 @@ function pastaTilesIn(x: CanvasRenderingContext2D, [corner, petal, heart]: [stri
 /** The round's floors on the floor's canvas (512 px for 4 m; no draw call of their own): `barro`, terracotta tiles of
  *  half a metre, each a little lighter or darker, in pale grout; `granito`, terrazzo: chips of stone in the floor's color
  *  and metal strips every metre; `ceramic`, large glazed tiles, each a shade of its own, in thin grout. */
-function floor4(x: CanvasRenderingContext2D, kind: "barro" | "granito" | "ceramic", floor: string) {
+function floor4(x: CanvasRenderingContext2D, kind: "barro" | "granito" | "ceramic", floor: string, cantina = false) {
   const r = rand(kind.length * 131 + 7);
   if (kind === "barro") {
     const T = 64;
-    x.fillStyle = "#dcc7a5"; x.fillRect(0, 0, 512, 512);
+    const inset = cantina ? 1 : 2.5, clay = cantina ? "#b98663" : floor;
+    x.fillStyle = cantina ? "#9b765c" : "#dcc7a5"; x.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) {
-      x.fillStyle = mix(floor, r() < 0.5 ? "#7a3b1e" : "#e9a57a", r() * 0.22);
-      x.fillRect(i * T + 2.5, k * T + 2.5, T - 5, T - 5);
+      x.fillStyle = mix(clay, r() < 0.5 ? "#7a3b1e" : "#e9a57a", r() * (cantina ? 0.09 : 0.22));
+      x.fillRect(i * T + inset, k * T + inset, T - 2 * inset, T - 2 * inset);
       // the clay's clouding and a darker rim where the tile was fired
-      for (let n = 0; n < 3; n++) { x.fillStyle = `rgba(${r() < 0.5 ? "90,40,20" : "240,190,150"},0.12)`; x.beginPath(); x.ellipse(i * T + 10 + r() * 44, k * T + 10 + r() * 44, 8 + r() * 14, 6 + r() * 10, r() * 3, 0, Math.PI * 2); x.fill(); }
-      x.strokeStyle = "rgba(90,40,20,0.22)"; x.lineWidth = 3; x.strokeRect(i * T + 4, k * T + 4, T - 8, T - 8);
+      for (let n = 0; n < 3; n++) {
+        x.fillStyle = `rgba(${r() < 0.5 ? "90,40,20" : "240,190,150"},${cantina ? 0.035 : 0.12})`;
+        x.beginPath();
+        x.ellipse(i * T + 10 + r() * 44, k * T + 10 + r() * 44, 8 + r() * 14, 6 + r() * 10, r() * 3, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.strokeStyle = cantina ? "rgba(90,40,20,0.10)" : "rgba(90,40,20,0.22)";
+      x.lineWidth = cantina ? 1 : 3; x.strokeRect(i * T + 4, k * T + 4, T - 8, T - 8);
     }
   } else if (kind === "granito") {
     const chips = [mix(floor, "#2b2b2e", 0.55), mix(floor, "#ffffff", 0.6), mix(floor, "#b07a3a", 0.5), mix(floor, "#8a8f94", 0.45)];
@@ -3846,8 +5032,9 @@ function upperWindows(M: Merger, w: number, d: number, H: number, accent: string
     M.add("upper-win", frame, at({ w: WW + 0.2, h: WH + 0.2, t: 0.03 }, u, Y, 0.02), false);
     M.add("upper-win", pane, at({ w: WW, h: WH * 0.55, t: 0.03 }, u, Y + WH * 0.225, 0.035), false);
     M.add("upper-win", paneLow, at({ w: WW, h: WH * 0.45, t: 0.03 }, u, Y - WH * 0.275, 0.035), false);
-    M.add("upper-win", frame, at({ w: 0.07, h: WH, t: 0.03 }, u, Y, 0.05), false);
-    M.add("upper-win", frame, at({ w: WW, h: 0.07, t: 0.03 }, u, Y + 0.1, 0.05), false);
+    // Keep the exposed ends of the muntins off the panes' edge planes.
+    M.add("upper-win", frame, at({ w: 0.07, h: WH - 0.008, t: 0.03 }, u, Y, 0.05), false);
+    M.add("upper-win", frame, at({ w: WW - 0.008, h: 0.07, t: 0.03 }, u, Y + 0.1, 0.05), false);
     for (const k of [-0.48, -0.16, 0.16, 0.48]) M.add("upper-bars", iron, at({ w: 0.025, h: WH, t: 0.025 }, u + k * WW, Y, 0.075), false);
     M.add("upper-sill", sill, at({ w: WW + 0.34, h: 0.1, t: 0.16 }, u, Y - WH / 2 - 0.12, 0.08), false);
   };
@@ -4027,7 +5214,8 @@ function hilos5(c: Ctx, S: Smalls) {
     S.add(boxGeo(0.085, 0.05, 0.52, x, 0.85, 2.5), e[1]);
   }
   const REBOZO = ["#2f5f9a", "#c8102e", "#6d2e9e", "#2a9d5c", "#e4007c", "#3a2f2a", "#00a6a6"];
-  for (let i = 0; i < 7; i++) {
+  if (!STYLED) foldedRebozos(msmalls(c, false), 3.4);
+  else for (let i = 0; i < 7; i++) {
     const x = 0.05 + i * 0.32, col = REBOZO[i];
     for (const s of [-1, 1]) S.add(boxGeo(0.09, 0.72, 0.05, x, 1.25, 3.4 + s * 0.05), col);
     for (let f = 0; f < 3; f++) S.add(boxGeo(0.095, 0.06, 0.12, x, 0.86 - f * 0.05, 3.4), f % 2 ? "#f4f1ea" : col); // the fringe
@@ -4063,7 +5251,8 @@ function rooms6(c: Ctx, id: string) {
     ceilingFan(S, 1.2, 1.6, "#f1ece2"); ceilingFan(S, -4.6, -2.0, "#f1ece2", 0.9);
   } else if (id === "gym") {
     wallPanel(c, frieze(["BOX", "PESAS", "CARDIO", "BAILE", "FUNCIONAL"], { bg: "#f4f1ea", fg: "#1f7f8c", ink: "#c62828" }), 0, 4.8, back + 0.05, 18, 1.125);
-    boxingRing(c, S, -3.0, 0.9, 3.6);
+    const { x, z, size } = GYM_BOXING_RING;
+    boxingRing(c, S, x, z, size);
     costales(c, S, 0.0, 2.6, -2.2);
     ceilingFan(S, 0.6, 3.0, "#3a3d42"); ceilingFan(S, 5.6, 0.6, "#3a3d42", 0.9);
   } else if (id === "police") {
@@ -4084,13 +5273,14 @@ function rooms6(c: Ctx, id: string) {
     ceilingFan(S, -1.6, 2.6, "#f1ece2"); ceilingFan(S, 3.4, -1.0, "#f1ece2", 0.9);
   } else if (id === "sproutly") {
     futbolito(c, S, -2.1, 0.7);
-    pinata(S, 0.8, 2.75, 1.8, 2);
+    if (STYLED) pinata(S, 0.8, 2.75, 1.8, 2);
+    else pinata(roomDecoration(c, true), -1.6, 3.95, -2.6, 2);
     // (offices7, graphics round 7: along the back, behind Toño, instead of across the room in front of him in p18's
     // picture; short of the mezzanine)
     if (THEME.roomExtras.offices7) papelPicadoWall(S, 14, 3.5, -6.9, 3);
     else papelPicadoWall(S, c.w, 3.35, 0.6, 3);
   } else if (id === "airport") {
-    // a round planter with a palm before the arrivals' and departures' partition, where the ways from the door part;
+    // a low round planter before the arrivals' and departures' partition, where the ways from the door part;
     // further out either side a long planter faced with talavera, palms and agaves in it, a banca along each side
     roundPlanter(c, S, 0.6, 7.4, 1.05);
     for (const [x, z] of [[-12.6, 6.6], [14.6, 7.6]] as [number, number][]) {
@@ -4162,8 +5352,7 @@ function talaveraPlanter(c: Ctx, S: Smalls, x: number, z: number, w: number, d: 
   c.col.addBox(x, z, w + 0.1, d + 0.1);
 }
 
-/** A round planter `r` m across its middle at (x, z): a low drum faced with talavera, a coconut palm in it and agaves
- *  round its foot. */
+/** A low drum of talavera at the airport fork, with agaves below the wayfinding sign. */
 function roundPlanter(c: Ctx, S: Smalls, x: number, z: number, r: number) {
   const h = 0.5;
   S.add(cylGeo(r, r + 0.05, h, x, h / 2, z, 20), "#1f4e9c");
@@ -4172,8 +5361,27 @@ function roundPlanter(c: Ctx, S: Smalls, x: number, z: number, r: number) {
     S.add(boxGeo(r * 0.3, h * 0.7, 0.02, 0, 0, 0).rotateY(-a + Math.PI / 2).translate(x + Math.cos(a) * (r + 0.035), h / 2, z + Math.sin(a) * (r + 0.035)), i % 2 ? "#f7f3ea" : "#f2b705");
   }
   S.add(cylGeo(r + 0.08, r + 0.08, 0.06, x, h + 0.03, z, 20), "#b5562f");
-  S.add(cylGeo(r - 0.05, r - 0.05, 0.02, x, h + 0.05, z, 20), "#5a3f2a");
-  // the palm: a slim trunk, its crown of fronds high up
+  S.add(cylGeo(r - 0.05, r - 0.05, 0.02, x, h + 0.054, z, 20), "#5a3f2a");
+  if (STYLED) airportPalm(S, x, h, z, r);
+  else {
+    airportPalm(ledgeShapes(c), x, h, z, r);
+    const leaves = roomDecoration(c);
+    for (let i = 0; i < 3; i++) {
+      const outward = i * Math.PI * 2 / 3 + 0.25;
+      const px = x + Math.sin(outward) * 0.44, pz = z + Math.cos(outward) * 0.44;
+      for (let k = -3; k <= 3; k++) {
+        const inner = Math.abs(k) > 1;
+        foldedLeaf(leaves, px, h + 0.061, pz, outward + k * 0.83,
+          inner ? 0.30 : 0.51 - Math.abs(k) * 0.04, inner ? 0.44 : 0.22 + Math.abs(k) * 0.06,
+          inner ? 0.065 : 0.084, "#397568", "#719A79");
+      }
+    }
+  }
+  c.col.addCircle(x, z, r + 0.1);
+}
+
+/** The original foliage supplies the planter's ledge sampling and its look in the trial styles. */
+function airportPalm(S: Smalls, x: number, h: number, z: number, r: number) {
   for (let i = 0; i < 4; i++) S.add(cylGeo(0.1 - i * 0.012, 0.12 - i * 0.012, 0.75, x + i * 0.04, h + 0.37 + i * 0.75, z, 6), i % 2 ? "#8b6a4f" : "#9a7a5c");
   const top = h + 3.1, r2 = rand(Math.round(Math.abs(x * 11 + z * 5)) + 9);
   for (let k = 0; k < 10; k++) {
@@ -4184,7 +5392,6 @@ function roundPlanter(c: Ctx, S: Smalls, x: number, z: number, r: number) {
     const a = (i / 4) * Math.PI * 2 + 0.4, px = x + Math.cos(a) * r * 0.6, pz = z + Math.sin(a) * r * 0.6;
     for (let k = 0; k < 7; k++) S.add(new THREE.ConeGeometry(0.06, 0.55, 4).translate(0, 0.27, 0).rotateZ(-0.3 - (k % 3) * 0.25).rotateY((k / 7) * Math.PI * 2).translate(px, h + 0.04, pz), "#6f9a7a");
   }
-  c.col.addCircle(x, z, r + 0.1);
 }
 
 /** A wooden banca (slats on two iron sides) `len` long at (x, z), its seat's front facing `rot` (0: +z). */
@@ -4203,7 +5410,8 @@ function bancaS(c: Ctx, S: Smalls, x: number, z: number, rot: number, len: numbe
  *  with its pad, three ropes in the flag's colors on each side. */
 function boxingRing(c: Ctx, S: Smalls, x: number, z: number, s: number) {
   const top = 0.42, half = s / 2;
-  S.add(boxGeo(s, top - 0.02, s, x, (top - 0.02) / 2, z), "#2b2f33");
+  // The apron owns the exposed rim; keep the platform top 4 mm below it.
+  S.add(boxGeo(s, top - 0.024, s, x, (top - 0.024) / 2, z), "#2b2f33");
   S.add(boxGeo(s + 0.02, 0.18, s + 0.02, x, top - 0.11, z), "#c62828");
   S.add(boxGeo(s - 0.04, 0.025, s - 0.04, x, top, z), "#2f6fb0");
   S.add(cylGeo(0.5, 0.5, 0.004, x, top + 0.014, z, 20), "#f4f1ea");
@@ -4408,17 +5616,6 @@ function elFaro4(c: Ctx, S: Smalls) {
   c.col.addBox(bx, bz, 1.0, 0.5);
 }
 
-/** A string of papel picado across a room's upper back wall (at height y, z out from it), sagging, its flags in the
- *  fiesta's colors (`k` turns where the colors start). In the smalls. */
-function papelPicadoWall(S: Smalls, w: number, y: number, z: number, k: number) {
-  const PAPEL = ["#e4007c", "#f6a800", "#00a6a6", "#7ac143", "#ff5a36", "#6d2e9e", "#1f6fd1"], n = Math.round((w - 1) / 0.42);
-  S.add(boxGeo(w - 1, 0.02, 0.02, 0, y + 0.02, z), "#f4f1ea");
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, x = -w / 2 + 0.5 + t * (w - 1);
-    S.add(boxGeo(0.34, 0.42, 0.01, x, y - 0.2 - Math.sin(t * Math.PI) * 0.22, z), PAPEL[(i + k) % PAPEL.length]);
-  }
-}
-
 /** The fuel prices as a station's board shows them (s71b): the three fuels' names on their colors, the prices per liter
  *  in lit numbers. */
 function fuelBoard() {
@@ -4495,7 +5692,7 @@ function clinic4(c: Ctx, S: Smalls) {
   S.add(boxGeo(0.5, 0.34, 0.05, rx + 0.5, 1.33, rz - 0.15), "#1d1d1d"); S.add(boxGeo(0.06, 0.18, 0.06, rx + 0.5, 1.18, rz - 0.15), "#1d1d1d");
   S.add(boxGeo(0.42, 0.03, 0.3, rx - 0.45, 1.125, rz + 0.1, 0.15), "#f8f6f0"); S.add(boxGeo(0.02, 0.031, 0.3, rx - 0.45, 1.126, rz + 0.1, 0.15), "#2a7f8a");
   S.add(cylGeo(0.06, 0.07, 0.05, rx - 0.95, 1.135, rz + 0.15, 10), "#c9a227");
-  c.col.addBox(rx, rz, 2.3, 0.8);
+  c.col.addBox(rx, rz, 2.3, 0.8, "counter");
   // the garrafón by the counter's west end, cone cups on its side
   garrafon(c, S, -3.85, 2.75);
   S.add(cylGeo(0.04, 0.04, 0.3, -3.62, 0.85, 2.75, 8), "#f4f6f8");
@@ -4627,8 +5824,17 @@ function cornerHammock(c: Ctx, S: Smalls, a: [number, number], b: [number, numbe
   const top = 2.2, sag = 1.25, n = 16, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
   const at = (t: number) => ({ y: top - 0.3 - Math.sin(t * Math.PI) * sag, u: 0.45 + t * (L - 0.9) });
   for (let i = 0; i < n; i++) {
-    const p = at(i / n), q = at((i + 1) / n), len = Math.hypot(q.y - p.y, q.u - p.u), ang = Math.atan2(q.y - p.y, q.u - p.u);
-    const g = boxGeo(0.9 - Math.abs(i - n / 2 + 0.5) * 0.04, 0.03, len + 0.02, 0, 0, 0).rotateX(-ang).translate(0, (p.y + q.y) / 2, (p.u + q.u) / 2);
+    const p = at(i / n), q = at((i + 1) / n), run = q.u - p.u;
+    // Shear each ribbon section between shared vertical end planes. Rotated boxes with
+    // a 20 mm overhang put differently coloured top faces through one another at each joint.
+    const g = boxGeo(0.9 - Math.abs(i - n / 2 + 0.5) * 0.04, 0.03, run, 0, 0, 0);
+    const positions = g.getAttribute("position");
+    for (let j = 0; j < positions.count; j++) {
+      const u = positions.getZ(j);
+      positions.setY(j, positions.getY(j) + (p.y + q.y) / 2 + u * (q.y - p.y) / run);
+      positions.setZ(j, u + (p.u + q.u) / 2);
+    }
+    g.computeVertexNormals();
     S.add(g.rotateY(yaw).translate(a[0], 0, a[1]), STRIPES[i % STRIPES.length]);
   }
   for (const [t, u] of [[0, 0.02], [1, L - 0.02]] as [number, number][]) {
@@ -4682,7 +5888,7 @@ function deskMx(c: Ctx, S: Smalls, x: number, z: number) {
   c.M.add("screen", mat("#7fb3d5", { emissive: "#2c4f66" }), boxGeo(0.64, 0.38, 0.02, x, 1.08, z - 0.17), false);
   S.add(boxGeo(0.06, 0.12, 0.06, x, 0.82, z - 0.22), "#1d1d1d");
   caneChair(S, x, z + 0.65, Math.PI, 0.55);
-  c.col.addBox(x, z, 1.6, 0.8);
+  c.col.addBox(x, z, 1.6, 0.8, "counter");
   c.col.addCircle(x, z + 0.75, 0.3);
 }
 
@@ -4763,7 +5969,7 @@ function counterMx(c: Ctx, S: Smalls, x: number, z: number, w: number, d: number
     talavera(S, along - 0.3, 0.68, (g) => g.translate(0, 0.55, out).rotateY(face).translate(x, 0, z), 0.17);
     for (const s of [-1, 1]) S.add(boxGeo(0.12, 1.0, 0.03, 0, 0.5, 0).translate(s * (along / 2 - 0.08), 0, out).rotateY(face).translate(x, 0, z), CEDRO_D);
   }
-  c.col.addBox(x, z, w, d);
+  return c.col.addBox(x, z, w, d, "counter");
 }
 
 /** Wood round a glass wall from (x0, z0) to (x1, z1) (along x or z): posts at its ends and every metre or so, a top rail
@@ -4789,16 +5995,17 @@ function office7(c: Ctx) {
   S.add(cylGeo(0.05, 0.06, 0.05, -6.6, 1.105, 4.2, 8), "#c9a227");
   // the meeting room (Lic. Salinas, Gerardo): a parota table, cane chairs; a jarra of agua de jamaica and glasses
   parotaTable(S, -7, -5.2, 2.4, 1.2);
-  c.col.addBox(-7, -5.2, 2.4, 1.2);
+  c.col.addBox(-7, -5.2, 2.4, 1.2, "counter");
   caneChair(S, -7, -6.4, 0); c.col.addCircle(-7, -6.4, 0.28);
   caneChair(S, -6.1, -3.95, Math.PI); c.col.addCircle(-6.1, -3.95, 0.28);
   S.add(cylGeo(0.07, 0.08, 0.22, -7.8, 0.9, -5.0, 8), "#8e1b3a");
+  if (!STYLED) interviewTableDetails(msmalls(c, false));
   for (const gx of [-7.55, -7.4]) S.add(cylGeo(0.035, 0.03, 0.1, gx, 0.84, -4.85, 8), "#c2405e");
   // the open plan: five cedar desks
   for (const [dx, dz] of [[1, -4.5], [4, -4.5], [1, -1], [4, -1], [7, -1]]) deskMx(c, S, dx, dz);
   // the sala de juntas (Sofía, Pablo): a parota table, cane chairs
   parotaTable(S, 8.6, -5.7, 2.5, 1);
-  c.col.addBox(8.6, -5.7, 2.5, 1); c.col.addBox(8.6, -5.7, 2.5, 1);
+  c.col.addBox(8.6, -5.7, 2.5, 1, "counter"); c.col.addBox(8.6, -5.7, 2.5, 1, "counter");
   caneChair(S, 7.75, -6.75, 0.1); c.col.addCircle(7.75, -6.75, 0.28);
   caneChair(S, 9.45, -6.75, -0.15); c.col.addCircle(9.45, -6.75, 0.28);
   // the glass rooms' long walls framed in cedar (Elena's office has its frames from office(), in cedar here, and they
@@ -4807,7 +6014,7 @@ function office7(c: Ctx) {
   glassFrame(S, -3.2, -7.8, -3.2, -1.8);
   glassFrame(S, 6.2, -7.95, 6.2, -3.3);
   // the kitchen's counter: cedar, talavera on both its faces (the room's and the door's), a clay pot for café de olla and jarritos
-  counterMx(c, S, 8.5, 5.4, 4, 0.8, Math.PI, 0);
+  counterMx(c, S, 8.5, 5.4, 4, 0.8, Math.PI, 0).top = 1.08;
   S.add(cylGeo(0.16, 0.12, 0.26, 9.3, 1.21, 5.45, 10), "#9c4a2a");
   S.add(cylGeo(0.12, 0.15, 0.06, 9.3, 1.37, 5.45, 10), "#9c4a2a");
   for (let i = 0; i < 4; i++) S.add(cylGeo(0.045, 0.035, 0.1, 8.3 + i * 0.16, 1.13, 5.25, 8), ["#2f5f9a", "#c0673f", "#1f8a70", "#e0a526"][i]);
@@ -4816,7 +6023,7 @@ function office7(c: Ctx) {
   S.add(boxGeo(0.4, 0.67, 0.7, -8.9 + 0.58, 0.335, 1.95), CEDRO_D);
   S.add(boxGeo(0.06, 0.67, 0.7, -8.9 - 0.74, 0.335, 1.95), CEDRO_D);
   for (let i = 0; i < 3; i++) S.add(boxGeo(0.34, 0.17, 0.012, -8.9 + 0.58, 0.14 + i * 0.2, 1.95 - 0.356), CEDRO);
-  c.col.addBox(-8.9, 1.95, 1.6, 0.8);
+  c.col.addBox(-8.9, 1.95, 1.6, 0.8, "counter");
   caneChair(S, -8.9, 0.9, 0);
   S.add(boxGeo(3.4, 0.75, 0.45, -8.9, 0.375, -1.45), CEDRO_D);
   for (let i = 0; i < 4; i++) S.add(boxGeo(0.78, 0.6, 0.012, -10.17 + i * 0.85, 0.38, -1.45 + 0.226), CEDRO);

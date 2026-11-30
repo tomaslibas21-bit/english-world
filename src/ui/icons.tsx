@@ -3,6 +3,7 @@
 // `iconForEmoji` maps the emojis that still come from content and game data (place icons,
 // items people hand you, toast and banner titles) to these icons at render time.
 import type { CSSProperties, ReactNode } from "react";
+import { KIND, type KeepsakeKind } from "../content/keepsakes";
 import { L } from "./i18n";
 
 // ---------------------------------------------------------------------------------------------
@@ -30,6 +31,10 @@ const star = (cx: number, cy: number, R: number, r: number) => {
 
 const GEAR = "M10.1 5.16L10.29 2.76A9.4 9.4 0 0 1 13.71 2.76L13.9 5.16A7.1 7.1 0 0 1 15.5 5.82L17.32 4.25A9.4 9.4 0 0 1 19.75 6.68L18.18 8.5A7.1 7.1 0 0 1 18.84 10.1L21.24 10.29A9.4 9.4 0 0 1 21.24 13.71L18.84 13.9A7.1 7.1 0 0 1 18.18 15.5L19.75 17.32A9.4 9.4 0 0 1 17.32 19.75L15.5 18.18A7.1 7.1 0 0 1 13.9 18.84L13.71 21.24A9.4 9.4 0 0 1 10.29 21.24L10.1 18.84A7.1 7.1 0 0 1 8.5 18.18L6.68 19.75A9.4 9.4 0 0 1 4.25 17.32L5.82 15.5A7.1 7.1 0 0 1 5.16 13.9L2.76 13.71A9.4 9.4 0 0 1 2.76 10.29L5.16 10.1A7.1 7.1 0 0 1 5.82 8.5L4.25 6.68A9.4 9.4 0 0 1 6.68 4.25L8.5 5.82A7.1 7.1 0 0 1 10.1 5.16Z";
 const PENCIL = "M18.1 3.9a1.9 1.9 0 0 1 2.7 2.7l-7.3 7.3-3.6.9.9-3.6z";
+const WALLET = "M19 8V5H6a2 2 0 0 0 0 4h15v10H6a2 2 0 0 1-2-2V7m17 5h-5v4h5m-2.5-2h.01";
+const clapperBody = "M3.5 10h17v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z";
+const clapperHinge = "M3.5 10 20.13 6.47l-.78-3.67L2.72 6.33zM6.83 9.29 8.04 5.2M11.32 8.34l1.21-4.09M15.81 7.39l1.21-4.09";
+export const CLAPPER_PATH = clapperBody + clapperHinge;
 const carBody = (y: number) =>
   `M4.25 ${n(y + 9.75)}v-3.5c0-.6.2-1.2.5-1.7l1.9-3.4A2 2 0 0 1 8.4 ${n(y)}h7.2a2 2 0 0 1 1.75 1.15l1.9 3.4c.3.5.5 1.1.5 1.7v3.5z`;
 const carParts = (y: number) => [
@@ -45,7 +50,7 @@ const carParts = (y: number) => [
 
 /** A plain string is a stroked path; `soft` adds a light fill, `solid` a full fill (both keep the
  *  stroke), `tint` / `fill` are fills without a stroke. */
-type Part = string | { d: string; k: "soft" | "solid" | "tint" | "fill" };
+type Part = string | { d: string; className?: string; k: "soft" | "solid" | "tint" | "fill" };
 type Def = Part[] | { rot: number; parts: Part[] };
 
 const ICONS = {
@@ -54,6 +59,7 @@ const ICONS = {
   stop: [{ d: rr(6.5, 6.5, 11, 11, 2.5), k: "solid" }],
   keyboard: [{ d: rr(2.5, 5.5, 19, 13, 2.75), k: "soft" }, dot(6.5, 9.5), dot(9.25, 9.5), dot(12, 9.5), dot(14.75, 9.5), dot(17.5, 9.5),
     dot(7.875, 12.25), dot(16.125, 12.25), "M10.5 12.25h3", "M8.25 15.25h7.5"],
+  horn: [{ d: "M3 10h6l7-4v12l-7-4H3z", k: "soft" }, "M7 14l1.5 4h-3L4 14", "M19 9l2-1.5", "M19 12h3", "M19 15l2 1.5"],
   speaker: [{ d: "M5 9.5h3.25L13 5.25v13.5L8.25 14.5H5z", k: "soft" }, "M16 9a4.25 4.25 0 0 1 0 6", "M18.66 6.34a8 8 0 0 1 0 11.32"],
   turtle: [{ d: "M3 15a7.5 7.5 0 0 1 15 0z", k: "soft" }, "M6 15l-.75 2.75", "M15 15l.75 2.75", "M3 15l-1.25 1",
     { d: "M17.25 12.5c.6-1.5 1.6-2.25 2.75-2.25a1.75 1.75 0 0 1 0 3.5h-2.25", k: "soft" }],
@@ -62,6 +68,7 @@ const ICONS = {
   restart: ["M12 5.25A7.5 7.5 0 1 1 4.76 10.81", "M14.25 3 12 5.25l2.25 2.25"],
   list: ["M4.5 7h15", "M4.5 12h15", "M4.5 17h15"],
   close: ["M6.5 6.5l11 11", "M17.5 6.5l-11 11"],
+  plus: ["M12 5.75v12.5", "M5.75 12h12.5"],
   check: ["M5 12.75 9.5 17.25 19 7.25"],
   checkCircle: [{ d: c(12, 12, 9.25), k: "soft" }, "M8 12.5l2.75 2.75 5.25-5.5"],
   ring: [c(12, 12, 4.5)],
@@ -82,16 +89,30 @@ const ICONS = {
   video: [{ d: rr(2.5, 6.5, 13, 11, 2.5), k: "soft" }, "M15.5 10.25l4.4-2.65a1 1 0 0 1 1.6.85v7.1a1 1 0 0 1-1.6.85l-4.4-2.65"],
   smartphone: [{ d: rr(6.5, 2.5, 11, 19, 2.75), k: "soft" }, "M10.75 18.25h2.5"],
 
+  camera: [{ d: "M3 7h4l2-3h6l2 3h4v13H3z", k: "soft" }, c(12, 13, 3.5)],
+  sparkles: [{ d: "M11 3l2.1 6.9L20 12l-6.9 2.1L11 21l-2.1-6.9L2 12l6.9-2.1z", k: "soft" }, "M19 2v6M16 5h6", "M20 16v5M17.5 18.5h5"],
   // ---- HUD and panels
   menu: ["M5 6.5h14", "M5 12h14", "M5 17.5h14"],
-  clapper: [{ d: "M3.5 10h17v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z", k: "soft" }, "M3.5 10 20.13 6.47l-.78-3.67L2.72 6.33z",
-    "M6.83 9.29 8.04 5.2", "M11.32 8.34l1.21-4.09", "M15.81 7.39l1.21-4.09"],
+  clapper: [{ d: clapperBody, k: "soft" }, clapperHinge],
   map: [{ d: "M9 4.75 3.5 6.9v12.35L9 17.1l6 2.15 5.5-2.15V4.75L15 6.9z", k: "soft" }, "M9 4.75V17.1", "M15 6.9v12.35"],
   journal: [{ d: rr(5, 3, 14.5, 18, 2.25), k: "soft" }, "M8.75 3v18", "M12 8h4", "M12 11.5h4"],
+  backpack: [
+    "M9 4.9V3.7a3 2.3 0 0 1 6 0v1.2",
+    { d: "M6.2 5.2Q12 3.6 17.8 5.2q2 .6 2.4 3.8l.8 9.4q.2 3.2-3 3.4H6q-3.2-.2-3-3.4l.8-9.4q.4-3.2 2.4-3.8Z", k: "soft", className: "pack-body" },
+    { d: "M4.35 8.2q.2-3.6 3.5-3.8a30 30 0 0 1 8.3 0q3.3.2 3.5 3.8l-1.1 2.45Q12 13.4 5.45 10.65Z", k: "soft", className: "pack-flap" },
+    { d: rr(6.5, 14, 11, 5.8, 1.65), k: "soft", className: "pack-pocket" },
+    "M8.5 15.9h7", { d: rr(10.7, 10.3, 2.6, 2.6, .55), k: "soft", className: "pack-clasp" },
+  ],
+  backpackTool: [
+    "M9 5V4a3 2 0 0 1 6 0v1",
+    { d: "M8 5h8a4 4 0 0 1 4 3.7l.7 9.4a2.8 2.8 0 0 1-2.8 3H6.1a2.8 2.8 0 0 1-2.8-3L4 8.7A4 4 0 0 1 8 5Z", k: "soft" },
+    "M7.5 17v-2a1.5 1.5 0 0 1 1.5-1.5h6a1.5 1.5 0 0 1 1.5 1.5v2Z",
+  ],
   bookOpen: [{ d: "M12 6.75C10.2 5.4 7.75 4.75 4.75 4.75H3.5v13h1.25c3 0 5.45.65 7.25 2 1.8-1.35 4.25-2 7.25-2h1.25v-13h-1.25c-3 0-5.45.65-7.25 2z", k: "soft" }, "M12 6.75v13"],
   settings: [{ d: GEAR + c(12, 12, 3), k: "soft" }],
   party: [{ d: "M3.75 20.25 8.4 8.6l7 7z", k: "soft" }, "M12.25 8.25c-.2-2 .7-3.6 2.5-4.5", "M15.75 11.75c2-.2 3.6.7 4.5 2.5", "M14 10l3.5-3.5",
     dot(19.25, 3.75), dot(20.5, 8.75), dot(16.5, 3.25)],
+  billiards: [c(12, 12, 9.25), c(12, 12, 4.5), "M11 12a1.4 1.4 0 1 0 2 0 1.4 1.4 0 1 0-2 0z"],
   target: [c(12, 12, 9.25), { d: c(12, 12, 5.5), k: "soft" }, { d: c(12, 12, 1.75), k: "fill" }],
   star: [{ d: star(12, 12.6, 9.4, 4.3), k: "solid" }],
   walk: [{ d: c(13.25, 4.5, 2), k: "fill" }, "M12.5 8.25 11 13.5", "M11 13.5l-1.75 3.25L7 20.5", "M11 13.5l2.5 3 1.25 4",
@@ -99,6 +120,7 @@ const ICONS = {
   tap: [{ d: c(12, 12, 2.5), k: "soft" }, "M7.76 7.76a6 6 0 0 0 0 8.48", "M16.24 7.76a6 6 0 0 1 0 8.48", "M4.93 4.93a10 10 0 0 0 0 14.14", "M19.07 4.93a10 10 0 0 1 0 14.14"],
   home: [{ d: "M4 10.25 12 3.75l8 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.25z", k: "soft" }, "M9.75 20.75v-5.5h4.5v5.5"],
   pin: [{ d: "M12 21.25s-6.75-6-6.75-11.5a6.75 6.75 0 0 1 13.5 0c0 5.5-6.75 11.5-6.75 11.5z", k: "soft" }, c(12, 9.75, 2.5)],
+  pushpin: { rot: 35, parts: [{ d: "M8 3.5h8v3l-1.75 1v4.25l2.5 2.5v1.5H7.25v-1.5l2.5-2.5V7.5L8 6.5z", k: "soft" }, "M12 15.75v5.5"] },
   play: [{ d: "M8 5.6v12.8a1 1 0 0 0 1.53.85l10.1-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z", k: "solid" }],
   // ---- the radio (src/ui/Radio.tsx)
   radio: ["M7 8.25 16.75 3.5", { d: rr(3, 8.25, 18, 12, 2.25), k: "soft" }, c(8.5, 14.25, 2.6), "M14.25 12.25h3.75", "M14.25 16.25h3.75"],
@@ -112,6 +134,7 @@ const ICONS = {
   lyrics: ["M4 6.5h11", "M4 11.5h7.5", "M4 16.5h5", { d: c(15.5, 17.25, 2.25), k: "soft" }, "M17.75 17.25V8l2.75 1.25"],
   help: [{ d: c(12, 12, 9.25), k: "soft" }, "M9.5 9.5a2.6 2.6 0 1 1 3.9 2.25c-.85.5-1.4 1.1-1.4 2.1v.4", dot(12, 17)],
   info: [{ d: c(12, 12, 9.25), k: "soft" }, "M12 11.25v5.25", dot(12, 7.75)],
+  poolBall: [{ d: c(12, 9, 6), k: "soft" }, "M7 6c3.5 0 7 2 9.5 6M14 3.5c-3 2-6 6-6.5 9.5", "M2 18q2.5-2.5 5 0t5 0t5 0t5 0"],
   medal: ["M8.25 3.25 10.75 9", "M15.75 3.25 13.25 9", { d: c(12, 14.75, 5.75), k: "soft" }, { d: star(12, 15, 2.9, 1.3), k: "solid" }],
 
   // ---- places
@@ -158,6 +181,10 @@ const ICONS = {
   passport: [{ d: rr(5, 3, 14, 18, 2.25), k: "soft" }, c(12, 10.5, 3.25), "M8.75 10.5h6.5", "M12 7.25c-1.1 1-1.6 2.1-1.6 3.25s.5 2.25 1.6 3.25c1.1-1 1.6-2.1 1.6-3.25S13.1 8.25 12 7.25z", "M9.5 17h5"],
   receipt: [{ d: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-2-1.25L14 21l-2-1.25L10 21l-2-1.25z", k: "soft" }, "M9 7.75h6", "M9 11.25h6", "M9 14.75h3.5"],
   card: [{ d: rr(2.5, 5.5, 19, 13, 2.25), k: "soft" }, "M2.5 10h19", "M6 14.75h3.5"],
+  wallet: [WALLET],
+  glove: [{ d: "M9 21v-3l-4.7-5a1.65 1.65 0 0 1 2.35-2.3l1.85 1.8v-7a1.5 1.5 0 0 1 3 0V9 4a1.5 1.5 0 0 1 3 0v5-3.5a1.5 1.5 0 0 1 3 0V10 8a1.5 1.5 0 0 1 3 0v5.25c0 2-.9 3.6-2.5 4.75v3z", k: "soft" }, "M9 18h9"],
+  sunglasses: ["M2.5 9H4m16 0h1.5M10 10q2-2 4 0",
+    { d: "M4 8h6v3a3 3 0 0 1-6 0zM14 8h6v3a3 3 0 0 1-6 0z", k: "solid" }],
   drop: [{ d: "M12 3.25c3.6 4.1 5.9 7.4 5.9 10.5a5.9 5.9 0 0 1-11.8 0C6.1 10.65 8.4 7.35 12 3.25z", k: "soft" }, "M9.25 14.25a2.75 2.75 0 0 0 2.5 2.5"],
   laptop: [{ d: rr(4.5, 4.5, 15, 10.75, 1.75), k: "soft" }, "M4.5 15.25 2.75 19.25h18.5l-1.75-4"],
   idCard: [{ d: rr(2.5, 5, 19, 14, 2.25), k: "soft" }, c(8.5, 10.75, 1.9), "M5.75 16a2.85 2.85 0 0 1 5.5 0", "M14 10.25h4.5", "M14 13.75h3"],
@@ -180,7 +207,7 @@ const SOFT = 0.16;
 function renderPart(p: Part, i: number) {
   if (typeof p === "string") return <path key={i} d={p} />;
   switch (p.k) {
-    case "soft": return <path key={i} d={p.d} className="i-soft" fill="currentColor" fillOpacity={SOFT} fillRule="evenodd" />;
+    case "soft": return <path key={i} d={p.d} className={p.className ? "i-soft " + p.className : "i-soft"} fill="currentColor" fillOpacity={SOFT} fillRule="evenodd" />;
     case "solid": return <path key={i} d={p.d} fill="currentColor" />;
     case "tint": return <path key={i} d={p.d} className="i-soft" fill="currentColor" fillOpacity={SOFT} stroke="none" />;
     case "fill": return <path key={i} d={p.d} fill="currentColor" stroke="none" />;
@@ -205,6 +232,50 @@ export function Icon({ name, size = 20, className, style, strokeWidth = 1.75, la
       fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"
       focusable="false" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       {def.rot ? <g transform={`rotate(${def.rot} 12 12)`}>{def.parts.map(renderPart)}</g> : def.parts.map(renderPart)}
+    </svg>
+  );
+}
+
+export const COCONUT_PATH = "M5 10h14c1 1 2 3 2 5a9 6 0 0 1-18 0c0-2 1-4 2-5zm0 0 2-3h10l2 3m-7 0 2-7h3";
+
+export const SEASHELL_PATH = "M16 20H7l2-3C1 15 2 5 9 3c7-2 13 4 11 10-1 4-6 6-10 4-4-2-4-8 0-9 4-1 6 3 4 5-1 1-3 1-3-1";
+
+const KEEPSAKE_ICONS: Record<KeepsakeKind, string> = {
+  cue_chalk: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4m-8 4v10",
+  passport_stamp: "M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14M15 11l2-2 2 2-2 2z",
+  boarding_pass: "M3 6h18v12H3zM16 6v12M6 10h6m-6 4h4",
+  baggage_tag: "M8 7h8l3 4v9H5v-9zM10 7V5a2 2 0 1 1 4 0v2m-5 8h6",
+  ticket: "M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM15 7v2m0 3v1m0 3v1",
+  room_key: "M8 8h9v12H8zM10 8V5a2.5 2.5 0 0 1 5 0v3m-4 6h3",
+  home_key: "M10 11a4 4 0 1 0-2-2l-5 5v5h4v-3h3v-3l2-2zM12 6h.01",
+  car_key: "M8 4h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM11 14v6h3v-6M10 9h4",
+  map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14",
+  coffee_cup: "M5 8h14l-2 12H7zM4 8V6h16v2M7 6l1-3h8l1 3M6 12h12m-11 4h10",
+  receipt: "M6 3l3 2 3-2 3 2 3-2v18l-3-2-3 2-3-2-3 2zM9 9h6m-6 4h6m-6 3h3",
+  shopping_bag: "M5 8h14l1 12H4zM9 10V6a3 3 0 0 1 6 0v4",
+  business_card: "M3 6h18v12H3zM6 10h3m3 0h6m-6 4h4",
+  badge: "M7 7h10a2 2 0 0 1 2 2v10H5V9a2 2 0 0 1 2-2zM10 7V3h4v4m-5 5h6m-6 3h4",
+  note: "M4 4h16v11l-5 5H4zM15 20v-5h5M8 8h8m-8 4h5",
+  flower: "M12 11c-5 0-6-7-3-7 2 0 3 2 3 2s1-2 3-2c3 0 2 7-3 7v9m0-4c-1-2-3-3-5-3 0 3 3 4 5 4",
+  loteria_card: "M6 3h12v18H6z M15 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  balloon: "M12 15c-4-2-6-4-6-7a6 6 0 0 1 12 0c0 3-2 5-6 7zm0 0c-3 4 3 3 0 6",
+  water_bottle: "M9 3h6v4l2 3v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l2-3zM9 7h6m-8 6h10",
+  prescription: "M5 3h10l4 4v14H5zM15 3v5h4m-7 2v7m-3.5-3.5h7",
+  wallet: WALLET,
+  cold_coconut: COCONUT_PATH,
+  seashell: SEASHELL_PATH,
+  pebble: "M4 17c-3-3 0-8 4-10 5-3 10-2 12 2 3 5-2 9-7 10-4 1-7 0-9-2z",
+  leaf: "M4 21l13-14M7 18C1 9 10 3 21 3c-1 10-4 17-14 15zM10 15v-4m4 0h4",
+};
+
+export function KeepsakeIcon({ kind, named = false }: { kind: KeepsakeKind; named?: boolean }) {
+  const label = named ? L(KIND[kind].nominative) : undefined;
+  return (
+    <svg className="ui-icon keepsake-icon" width={21} height={21} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" focusable="false"
+      {...(named ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      {named && <title>{label}</title>}
+      <path d={KEEPSAKE_ICONS[kind]} />
     </svg>
   );
 }
@@ -253,7 +324,7 @@ const EMOJI: Record<string, IconName> = {
   "\u{1F3E8}": "bed", "\u{2139}": "info", "\u{1F5BC}": "frame", "\u{2615}": "coffee", "\u{1F35D}": "restaurant", "\u{1F455}": "shirt",
   "\u{1F48A}": "pill", "\u{2702}": "scissors", "\u{1F3E6}": "bank", "\u{1F4EE}": "mail", "\u{1F33B}": "flower", "\u{1F693}": "police",
   "\u{1F3E2}": "building", "\u{1F389}": "party", "\u{1F3E1}": "home", "\u{1F3E0}": "home", "\u{1F4BC}": "briefcase", "\u{1F305}": "sunset",
-  "\u{1FA7A}": "stethoscope", "\u{1F6D2}": "cart", "\u{1F3CB}": "dumbbell", "\u{1F331}": "sprout",
+  "\u{1F3B1}": "billiards", "\u{1FA7A}": "stethoscope", "\u{1F6D2}": "cart", "\u{1F3CB}": "dumbbell", "\u{1F331}": "sprout",
   "\u{1F4F1}": "smartphone", "\u{1F4DE}": "phoneCall", "\u{1F3A5}": "video", "\u{1F4CD}": "pin",
   // things people hand you, and other toasts (src/game/Game.ts, src/game/session.ts)
   "\u{1F3A7}": "headphones", "\u{1F4C4}": "document", "\u{1F3AB}": "ticket", "\u{1F39F}": "ticket", "\u{1F5D3}": "calendar", "\u{1F4C5}": "calendar",

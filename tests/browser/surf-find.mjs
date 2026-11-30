@@ -2,8 +2,8 @@
 // notification when I'm at the board"): every board at the school gives the lesson's prompt (the kayak he stood on
 // too), a ring marks the start on the sand, the first time one comes near the school one hint says the lesson is
 // there, and the end card of the school's conversation leads with "Surf lesson" (its yes starts the lesson at its
-// level, else the level's choice). A computer and a phone, Playwright's own Chromium, time stepped by hand. Against a
-// dev server or a built game of a town with a surf school (Puerto Colibrí):
+// level, else the level's choice). Uses Playwright's Chromium on a computer and two phone sizes, with time stepped
+// by hand. Against a dev server or a built game of a town with a surf school (Puerto Colibrí):
 // WORLD_TEST_URL=http://127.0.0.1:8096 WORLD_STORAGE=puerto-colibri WORLD_PLAYWRIGHT_MODULE=/path/to/playwright-core/index.mjs node tests/browser/surf-find.mjs
 import assert from "node:assert/strict";
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
@@ -36,9 +36,11 @@ const INIT = `(() => {
 const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 let skipped = false;
 try {
-  for (const phone of [false, true]) {
-    const label = phone ? "phone" : "computer";
-    const ctx = await browser.newContext(phone ? { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } });
+  for (const [label, width, height] of [["computer", 1280, 800], ["phone", 375, 812], ["short-phone", 390, 664]]) {
+    const phone = label !== "computer";
+    const ctx = await browser.newContext({
+      viewport: { width, height }, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}),
+    });
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -88,6 +90,15 @@ try {
       h = await hud();
       check(`${label}: ${name}, the lesson's prompt`, h.prompt?.kind === "surf", { name, prompt: h.prompt });
       if (name === "on the yellow kayak") await shot("kayak-prompt");
+      if (phone) {
+        const action = page.locator(".act-btn");
+        assert(await action.isVisible());
+        await action.tap();
+        await page.locator(".surf-pick .surf-level").first().waitFor();
+        assert.equal(await page.locator(".surf-pick .surf-level").count(), 2);
+        await page.locator(".surf-pick .game-exit").tap();
+        await page.locator(".surf-pick").waitFor({ state: "hidden" });
+      }
     }
     if (phone) check(`${label}: its round button says "Surf"`, /Surf|Banglent/.test(await page.locator(".act-btn").innerText()));
     // at her counter it is still her talk prompt
@@ -99,7 +110,7 @@ try {
     if (phone) await page.locator(".act-btn").tap(); else await page.keyboard.press("e");
     await step(5);
     check(`${label}: the prompt opens the level's choice`, await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-later").click();
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
 
     // ---- the end card of the school's conversation: "Surf lesson" first
@@ -120,31 +131,31 @@ try {
     check(`${label}: the end card leads with "Surf lesson"`, /Surf lesson|Banglenčių pamoka/.test(btns[0] ?? ""), btns);
     await shot("end-card");
     await page.locator(".surf-cta").click();
-    for (let i = 0; i < 60 && !(await page.evaluate(() => window.__ew.store.getState().hud.panel === null && !window.__ew.game.activeSession?.active && window.__ew.game.surf && (window.__ew.game.surf.active || window.__ew.game.surf_picking))); i++) { await step(4); await real(15); }
+    for (let i = 0; i < 60 && !(await page.evaluate(() => window.__ew.store.getState().hud.panel === null && !window.__ew.game.activeSession?.active && window.__ew.game.modes.modal)); i++) { await step(4); await real(15); }
     await step(20);
     check(`${label}: tapped without a yes: the conversation closes and the level's choice opens`, !(await page.evaluate(() => window.__ew.game.activeSession?.active)) && await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-later").click();
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
     // after "¡Sí, vamos!" (its event), the same button starts the lesson at the level it asked for
     await endCard();
     await page.evaluate(() => window.__ew.game.onSessionEvent("surf", { level: "advanced" }));
     await page.locator(".surf-cta").click();
     for (let i = 0; i < 80 && !(await page.evaluate(() => !!window.__ew.game.surf.logic)); i++) { await step(4); await real(25); }
-    let lvl = await page.evaluate(() => window.__ew.game.surf.logic?.level ?? null);
+    const lvl = await page.evaluate(() => window.__ew.game.surf.logic?.level ?? null);
     check(`${label}: after her "¿Probamos una ola?" and a yes, the button starts the lesson at its level`, lvl === "advanced", lvl);
     await page.evaluate(() => window.__ew.game.surfStop());
     await real(700); await step(30);
     // The end card's other actions leave the conversation without launching the lesson.
     await endCard();
     await page.evaluate(() => window.__ew.game.onSessionEvent("surf", { level: "beginner" }));
-    await page.locator(".ended-main .btn").first().click();
+    await page.locator(".ended-secondary .btn").first().click();
     await real(700); await step(30);
-    check(`${label}: after a yes, "Continue" returns to town`, !(await page.evaluate(() => window.__ew.game.surf.active)));
+    check(`${label}: after a yes, "Continue" returns to town`, !(await page.evaluate(() => window.__ew.game.activeSession?.active || window.__ew.game.modes.engaged)));
     await endCard();
     await page.evaluate(() => window.__ew.game.onSessionEvent("surf", { level: "beginner" }));
-    await page.locator(".ended-main .btn").nth(1).click();
-    for (let i = 0; i < 60; i++) { await step(4); await real(15); }
-    check(`${label}: "Next situation" after a yes goes there, with no lesson`, !(await page.evaluate(() => !!window.__ew.game.surf.logic || window.__ew.store.getState().hud.ride === "surf")));
+    await page.locator(".ended-secondary .btn").last().click();
+    for (let i = 0; i < 60 && !(await page.locator(".scene-start").count()); i++) { await step(4); await real(15); }
+    check(`${label}: restarting after a yes opens the scene card without a lesson`, await page.locator(".scene-start").isVisible() && !(await page.evaluate(() => window.__ew.game.modes.engaged)));
     // any other conversation's end card has no such button
     await page.evaluate(() => { const g = window.__ew.game; g.activeSession?.close(); });
     await step(20);

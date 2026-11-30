@@ -9,24 +9,42 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { buildTimeline, withSungTranslations, type Timeline } from "./lyrics";
 import { NeedsTap, type RadioOutput } from "./output";
+import { KaraokeSession } from "./karaokeSession";
 import { carried, readLinePictures, readSongNotes, songArtUrls, type LineNote } from "./extras";
 import type { FavoriteStore } from "./favorites";
 import { LYRIC_SIZES, loadSaved, nextStation, shuffled, stationOrder, stationSongs, step, storeSaved, type RadioSaved, type Station } from "./playlist";
-import { readSongLines, readSongList, songAudioUrls, songDataUrls, songNotesUrls, type RadioConfig, type SongMeta } from "./songs";
+import { fetchSongJson, karaokeCatalog, readSongLines, readSongList, songAudioUrls, songNotesUrls, type RadioConfig, type SongMeta } from "./songs";
+import { RADIO_SPOTS, type RadioSpot } from "../content/radioSpots";
+import type { BookChannel, TalkChannel } from "./bookChannel";
+import { playableScenes } from "./scenes";
+import { sceneSelection } from "./sceneProgram";
+import type { TalkSelection } from "./talkProgress";
+import type { TalkStation } from "./playlist";
+import { SpotSchedule, type ReadySpot } from "./spots";
 
-/** What stops the music: a conversation is open, a talking scene that is not a conversation runs (the surf lesson,
- *  the grotto: scene.ts), a voice is loading or speaking, a microphone is listening. */
-export type Hold = "conversation" | "scene" | "voice" | "microphone";
+/** Audio focus reasons shared by the song and talk transports. */
+export type Hold = "conversation" | "voice" | "microphone" | "bed" | "hidden" | "phonebooth" | "arcade" | "cinema" | "scene" | "mode-scene" | `karaoke-private-${number}`;
 
 export interface RadioState {
-  /** this build has songs to play */
+  /** At least one configured bank can be tuned. */
   available: boolean;
+  /** Music keeps its own availability and readiness in a books-only build. */
+  musicAvailable: boolean;
+  /** The room opens book dialogs directly and can point to a specific jacket. */
+  library?: { bookId?: string };
+  shelfOpen: boolean;
+  readerOpen: boolean;
+  settingsOpen: boolean;
+  showTalkText: boolean;
+  sceneTranslation: boolean;
   /** the song list has arrived */
   ready: boolean;
   /** the learner turned the radio on */
   on: boolean;
   /** sound is coming out */
   playing: boolean;
+  /** The booth owns the output while the street program is suspended. */
+  karaoke: KaraokeSession | null;
   /** silent for a conversation, a voice or the microphone; it comes back by itself */
   held: boolean;
   /** the browser wants a tap before it lets the radio sound */
@@ -59,6 +77,7 @@ export interface RadioState {
   /** the radio card is open */
   open: boolean;
   song: SongMeta | null;
+  spot: ReadySpot | null;
   /** the song's lines, once they are here */
   timeline: Timeline | null;
   /** a song waiting to play next out of turn (the song of the place the learner walked into) */
@@ -67,11 +86,13 @@ export interface RadioState {
 
 export interface RadioDeps {
   config: RadioConfig | null;
+  books?: { station: TalkStation; channel: BookChannel };
+  scenes?: { station: TalkStation; channel: TalkChannel };
   stations: Station[];
   output: RadioOutput;
   /** the course's files token, as it is now */
   token(): string | null;
-  fetchJson(url: string): Promise<unknown>;
+  fetchJson(url: string, signal?: AbortSignal): Promise<unknown>;
   /** the game's volume setting, 0–1 */
   volume(): number;
   storageKey: string;
@@ -82,6 +103,8 @@ export interface RadioDeps {
   random?: () => number;
   /** a soft tuning sweep, when the learner changes station (never needed for the music itself) */
   tune?: () => void;
+  extraSpots?(): readonly RadioSpot[];
+  spotRecording?(spot: RadioSpot): ReadySpot | null;
 }
 
 /** Music sits under the voices: this share of the game's volume. */
@@ -114,30 +137,63 @@ export class Radio {
   private hearts: ReadonlySet<string> = new Set();
   private suggested = new Set<string>();
   private resumeAt = 0;
+  private spotAt = 0;
+  private restoreExact = false;
+  private favoritesPending = false;
+  private spots: SpotSchedule;
   private holds = new Set<Hold>();
   private run = 0;
   private failures = 0;
   private loading: Promise<void> | null = null;
+  private emptyCatalog = false;
   private lines = new Map<string, Timeline | null>();
   private fadeTimer: ReturnType<typeof setTimeout> | undefined;
   private switchTimer: ReturnType<typeof setTimeout> | undefined;
   private resumeTimer: ReturnType<typeof setTimeout> | undefined;
   private saveTimer: ReturnType<typeof setInterval> | undefined;
 
+  private foldOnPlayback = false;
+  private remainingScenes: string[] = [];
+
   constructor(private deps: RadioDeps) {
+    this.spots = new SpotSchedule(deps.random);
     this.saved = loadSaved(deps.storageKey, deps.storageBefore);
     if (!this.saved.station) this.newSeed(); // a first visit: its own shuffle
     const station = this.stationOf(this.saved.station);
+    const talk = this.talk;
+    const firstTalk = this.talkStations.find((s) => s.id === this.saved.station) ?? (!deps.config ? this.talkStations[0] : undefined);
     this.store = createStore<RadioState>(() => ({
-      available: !!deps.config && deps.stations.length > 0,
-      ready: false, on: false, playing: false, held: false, needsTap: false, failed: false,
-      station: station?.id ?? "", shuffle: shuffled(station, this.saved.shuffle), counts: {}, place: null, liked: false,
+      available: !!talk || (!!deps.config && deps.stations.length > 0),
+      musicAvailable: !!deps.config, shelfOpen: false, readerOpen: false, settingsOpen: false,
+      sceneTranslation: false, showTalkText: this.saved.talkText !== false,
+      ready: false, on: false, playing: false, karaoke: null, held: false, needsTap: false, failed: false,
+      station: firstTalk?.id ?? station?.id ?? "", shuffle: shuffled(station, this.saved.shuffle), counts: {}, place: null, liked: false,
       lyrics: this.saved.lyrics, lyricSize: this.saved.size, nat: this.saved.nat, notes: this.saved.notes, pictures: this.saved.pictures,
-      lineNotes: null, linePictures: null, open: false, song: null, timeline: null, upNext: null,
+      lineNotes: null, linePictures: null, open: false, song: null, spot: null, timeline: null, upNext: null,
     }));
-    deps.output.onEnded = () => this.go(1, true);
-    deps.output.onStopped = (reason) => this.stopped(reason);
+    talk?.output.setVolume?.(deps.volume());
+    talk?.sceneOutput?.setVolume?.(deps.volume());
+    let previousCue = talk?.player.getSnapshot().cue;
+    talk?.player.subscribe(() => {
+      if (!this.onTalk) return;
+      const { status, playIntent, cue } = talk.player.getSnapshot();
+      if (cue !== previousCue && this.state.sceneTranslation) this.set({ sceneTranslation: false });
+      previousCue = cue;
+      const playing = status === "playing";
+      if (this.foldOnPlayback && playing) this.setOpen(false);
+      if (status === "error" || (status === "paused" && !playIntent)) this.foldOnPlayback = false;
+      if (this.state.playing !== playing) this.set({ playing });
+    });
   }
+
+  get bookStation() { return this.deps.books?.station; }
+  get books() { return this.deps.books?.channel; }
+  get sceneStation() { return this.deps.scenes?.station; }
+  get talkStations() { return [this.bookStation, this.sceneStation].filter((s): s is TalkStation => !!s); }
+  get talk() { return this.books ?? this.deps.scenes?.channel; }
+  get onScenes() { return !!this.sceneStation && this.state.station === this.sceneStation.id; }
+  get onTalk() { return this.onBooks || this.onScenes; }
+  get onBooks() { return !!this.bookStation && this.state.station === this.bookStation.id; }
 
   private get state() { return this.store.getState(); }
   private set(patch: Partial<RadioState>) {
@@ -157,6 +213,45 @@ export class Radio {
   }
   private level() { return Math.max(0, Math.min(1, this.deps.volume() * MUSIC_LEVEL)); }
 
+  karaokeCatalog() { return karaokeCatalog(this.deps.config, this.songs); }
+  karaokeFavorites() { return [...this.hearts]; }
+  karaokeCatalogReady() { return this.state.ready || this.emptyCatalog; }
+
+  /** Park the street program in place until the booth closes. No booth state goes into the radio save. */
+  openKaraoke(): KaraokeSession | null {
+    if (this.state.karaoke) return this.state.karaoke;
+    const { config, output } = this.deps;
+    if (!config || !this.state.ready) return null;
+    const rate = output.playbackRate?.() ?? 1;
+    clearTimeout(this.resumeTimer);
+    // This hold parks both talk transports without holding the booth itself.
+    const player = this.onTalk ? this.talk?.player : undefined;
+    player?.hold("karaoke", true);
+    this.silence();
+    this.save();
+    output.clear?.();
+    if (!player) this.restoreExact = true;
+    if (rate !== 1) output.setPlaybackRate?.(1);
+    const session = new KaraokeSession({
+      config, output, song: (id) => this.byId.get(id), token: () => this.deps.token(),
+      fetchJson: (url, signal) => this.deps.fetchJson(url, signal), level: () => this.level(),
+      held: this.holds.size > 0, resumeDelay: RESUME_AFTER_MS,
+      close: (resumeStreet) => {
+        output.clear?.();
+        if (rate !== 1) output.setPlaybackRate?.(rate);
+        const song = this.state.song;
+        this.set({ karaoke: null, timeline: song ? this.lines.get(song.id) ?? this.state.timeline : null });
+        if (this.favoritesPending) { this.favoritesPending = false; this.favoritesChanged(); }
+        if (player) {
+          if (!resumeStreet) player.pause();
+          player.release("karaoke");
+        } else if (resumeStreet && !this.state.needsTap) this.start(FADE_IN_MS);
+      },
+    });
+    this.set({ karaoke: session });
+    return session;
+  }
+
   // ---------------------------------------------------------------- the list
 
   /** Fetch the song list (once; a failed try is made again at the next call). A visit starts with the radio off, even
@@ -166,12 +261,17 @@ export class Radio {
     const cfg = this.deps.config;
     if (!cfg || !this.state.available || this.state.ready) return Promise.resolve();
     this.loading ??= (async () => {
+      this.emptyCatalog = false;
       try {
-        this.songs = readSongList(await this.deps.fetchJson(cfg.index));
+        const index = await this.deps.fetchJson(cfg.index);
+        this.songs = readSongList(index);
+        const listed = (index as { songs?: unknown } | null)?.songs;
+        this.emptyCatalog = Array.isArray(listed) && listed.length === 0;
         if (!this.songs.length) throw new Error("no songs");
         this.byId = new Map(this.songs.map((s) => [s.id, s]));
         this.hearts = new Set(this.deps.favorites?.list() ?? []);
         this.recount();
+        if (this.onTalk) { this.set({ ready: true }); return; }
         const station = this.stationWithSongs(this.state.station);
         if (station && station.id !== this.state.station) this.set({ station: station.id, shuffle: shuffled(station, this.saved.shuffle) });
         this.reorder();
@@ -181,7 +281,7 @@ export class Radio {
         this.set({ ready: true, failed: false, song: this.cursor ? this.byId.get(this.cursor)! : null });
         if (this.state.on) this.start(FADE_IN_MS); // pressed while the list was on its way
       } catch {
-        if (this.state.on) this.set({ failed: true });
+        if (this.state.on && !this.onTalk) this.set({ failed: true });
       } finally {
         this.loading = null;
       }
@@ -216,15 +316,15 @@ export class Radio {
    *  on, the radio set opens by itself, so the learner finds the stations. Switched off, an open set folds away:
    *  off looks off. (The set's own knob leaves the set open: the learner is using it.) */
   power() {
-    if (!this.state.available) return;
-    if (this.state.on) this.set({ open: false });
+    if (!this.state.available || this.state.karaoke) return;
+    if (this.state.on) this.setOpen(false);
     else if (!this.saved.introduced) { this.saved.introduced = true; this.set({ open: true }); }
     this.setOn(!this.state.on);
   }
 
   /** The phone's radio button opens the set and starts the music if it was off. */
   tap() {
-    if (!this.state.available) return;
+    if (!this.state.available || this.state.karaoke) return;
     this.setOpen(true);
     const first = !this.saved.introduced;
     this.saved.introduced = true;
@@ -232,25 +332,169 @@ export class Radio {
     else if (first) this.save();
   }
 
-  setOpen(open: boolean) { this.set({ open }); }
+  setOpen(open: boolean) {
+    if (this.state.karaoke) return;
+    this.foldOnPlayback = false;
+    if (open && !this.state.library) this.set({ open });
+    else this.set({ open, library: undefined, shelfOpen: false, readerOpen: false, settingsOpen: false });
+  }
+
+  /** Browsing leaves the tuned station and play intent alone. */
+  openLibraryShelf(bookId?: string) {
+    if (!this.books || this.state.karaoke) return false;
+    this.foldOnPlayback = false;
+    this.set({ open: true, library: { bookId }, shelfOpen: true, readerOpen: false, settingsOpen: false });
+    return true;
+  }
+
+  /** Joining the current book is a view change. Restoring a saved chapter stays paused. */
+  openLibraryReader() {
+    if (!this.books || !this.bookStation || this.state.karaoke) return false;
+    this.foldOnPlayback = false;
+    const { player, progress } = this.books;
+    if (!this.onBooks || !player.getSnapshot().selection) {
+      const { lastBook, items } = progress.getSnapshot();
+      const chapterId = lastBook && items[lastBook]?.lastChapter;
+      if (!lastBook || !chapterId) return this.openLibraryShelf();
+      this.tuneTalk(this.bookStation.id, false);
+      this.set({ on: false });
+      void player.select({ itemKey: lastBook, chapterId }, false);
+      this.save();
+    }
+    this.set({ open: true, library: {}, shelfOpen: false, readerOpen: true, settingsOpen: false });
+    return true;
+  }
+
+  browse() {
+    if (!this.onTalk) return;
+    this.foldOnPlayback = false;
+    if (this.state.playing) this.talk!.player.checkpoint();
+    this.set({ open: true, shelfOpen: true });
+  }
+
+  closeShelf() {
+    if (this.state.library) this.setOpen(false);
+    else this.set({ shelfOpen: false, readerOpen: false, settingsOpen: false });
+  }
+
+  openReader() {
+    if (!this.onBooks || !this.books!.player.getSnapshot().selection) return;
+    this.foldOnPlayback = false;
+    this.set({ open: true, readerOpen: true });
+  }
+
+  closeReader() {
+    if (this.state.library) this.setOpen(false);
+    else this.set({ readerOpen: false, settingsOpen: false });
+  }
+
+  openSettings() {
+    if (!this.onBooks) return;
+    this.foldOnPlayback = false;
+    this.set({ open: true, settingsOpen: true });
+  }
+
+  closeSettings() { this.set({ settingsOpen: false }); }
+
+  /** An explicit chapter choice starts listening in the reader, above the same picker. */
+  read(selection: TalkSelection) {
+    if (this.state.karaoke) return;
+    const { shelfOpen } = this.state;
+    if (this.state.library && this.bookStation) this.tuneTalk(this.bookStation.id, false);
+    if (!this.onBooks) return;
+    this.foldOnPlayback = false;
+    this.set({ on: true, open: true, shelfOpen, readerOpen: true });
+    const player = this.books!.player;
+    const current = player.getSnapshot();
+    if (current.selection?.itemKey === selection.itemKey && current.selection.chapterId === selection.chapterId && current.status === "error") {
+      void player.retry(true);
+    } else void player.select(selection, true);
+    this.save();
+  }
+
+  playAnyScene() {
+    if (!this.onScenes || !playableScenes.length || this.state.karaoke) return;
+    if (!this.remainingScenes.length) this.remainingScenes = playableScenes.map((s) => s.id);
+    const current = this.talk!.player.getSnapshot().selection?.chapterId;
+    const choices = this.remainingScenes.length > 1 ? this.remainingScenes.filter((id) => id !== current) : this.remainingScenes;
+    const id = choices[Math.floor((this.deps.random ?? Math.random)() * choices.length)];
+    this.remainingScenes.splice(this.remainingScenes.indexOf(id), 1);
+    this.listenScene(id);
+  }
+
+  listenScene(id: string) {
+    if (this.onScenes) this.listen(sceneSelection(id), true);
+  }
+
+  listen(selection: TalkSelection, fresh = false) {
+    if (!this.onTalk || this.state.karaoke || this.onScenes !== selection.itemKey.startsWith("scene/")) return;
+    const player = this.talk!.player;
+    if (this.onScenes && !this.holds.size) this.deps.output.unlock();
+    this.set({ on: true, shelfOpen: false, readerOpen: false, settingsOpen: false });
+    this.foldOnPlayback = true;
+    const current = player.getSnapshot();
+    if (!fresh && current.selection?.itemKey === selection.itemKey && current.selection.chapterId === selection.chapterId && current.status === "error") {
+      void player.retry(true);
+    } else {
+      void player.select(selection, true, fresh);
+    }
+    if (player.getSnapshot().status === "playing") this.setOpen(false);
+    this.save();
+  }
+
+  toggleSceneTranslation() {
+    if (this.onScenes && this.talk?.player.getSnapshot().cue) this.set({ sceneTranslation: !this.state.sceneTranslation });
+  }
+
+  setTalkText(showTalkText: boolean) { this.set({ showTalkText }); this.save(); }
+
+  private savedTalk() {
+    const { progress } = this.talk!;
+    return this.onScenes ? progress.continueScene() : progress.continueListening();
+  }
+
+  private resumeTalk(openShelf: boolean) {
+    const { player } = this.talk!;
+    if (this.onScenes && !this.holds.size && (player.getSnapshot().selection || this.savedTalk())) this.deps.output.unlock();
+    if (player.getSnapshot().selection) {
+      if (this.onScenes && player.getSnapshot().status === "ended") {
+        this.listenScene(player.getSnapshot().selection!.chapterId);
+      } else if (player.getSnapshot().status === "error") void player.retry(true);
+      else player.play();
+    } else {
+      const saved = this.savedTalk();
+      if (saved) void player.select(saved, true);
+      else if (openShelf) this.browse();
+      else this.setOpen(true);
+    }
+  }
 
   /** On or off, with a fade. Call it from a tap: that is what lets the browser play at all. */
   setOn(on: boolean) {
-    if (!this.state.available) return;
+    if (!this.state.available || this.state.karaoke) return;
+    if (this.onTalk) {
+      this.set({ on, failed: false, needsTap: false });
+      if (on) this.resumeTalk(false);
+      else this.talk!.player.pause();
+      this.save();
+      return;
+    }
     const out = this.deps.output;
     if (!on) {
       clearTimeout(this.resumeTimer);
       clearTimeout(this.switchTimer);
       this.set({ on: false, needsTap: false });
+      this.spots = new SpotSchedule(this.deps.random);
+      const finish = () => { this.silence(); if (this.state.spot) this.go(1, true); };
       if (this.state.playing && !this.holds.size) {
         out.setVolume(0, FADE_OUT_MS);
         clearTimeout(this.fadeTimer);
-        this.fadeTimer = setTimeout(() => this.silence(), FADE_OUT_MS);
-      } else this.silence();
+        this.fadeTimer = setTimeout(finish, FADE_OUT_MS);
+      } else finish();
       this.save();
       return;
     }
-    out.unlock();
+    if (!this.holds.size) out.unlock();
     this.failures = 0;
     this.set({ on: true, failed: false });
     this.save();
@@ -266,19 +510,74 @@ export class Radio {
   }
 
   toggle() { this.setOn(!this.state.on); }
-  next() { this.go(1); }
-  previous() { this.go(-1); }
+  play() {
+    if (this.state.karaoke) return;
+    if (!this.onTalk) { this.setOn(true); return; }
+    this.set({ on: true });
+    this.resumeTalk(true);
+  }
+  pause() {
+    if (this.state.karaoke) return;
+    if (this.onTalk) this.talk!.player.pause();
+    else this.setOn(false);
+  }
+  next() {
+    if (this.state.karaoke) return;
+    if (this.onTalk) this.talk!.player.stepSentence(1); else this.go(1);
+  }
+  previous() {
+    if (this.state.karaoke) return;
+    if (this.onTalk) this.talk!.player.stepSentence(-1); else this.go(-1);
+  }
+
+  private tuneTalk(id: string, announce = true) {
+    if (this.state.station === id) return;
+    this.foldOnPlayback = false;
+    if (this.onTalk) this.talk!.player.clear();
+    if (this.cursor) this.saved.places[this.state.station] = this.cursor;
+    this.silence();
+    if (id === this.bookStation?.id) this.deps.output.releaseRecording?.();
+    clearTimeout(this.resumeTimer);
+    this.cursor = null;
+    this.order = [];
+    this.set({ station: id, shelfOpen: false, readerOpen: false, settingsOpen: false, sceneTranslation: false,
+      song: null, spot: null, timeline: null, upNext: null, lineNotes: null, linePictures: null,
+      needsTap: false, failed: false, playing: false });
+    if (announce && this.state.on && !this.holds.size) this.deps.tune?.();
+  }
 
   /** The learner picks a station. It goes on from where it was left (from that song's beginning), or starts at its
    *  first song. A station with no songs can't be picked. */
   setStation(id: string) {
+    if (this.state.karaoke) return;
+    if (this.talkStations.some((station) => station.id === id)) {
+      if (this.state.library) this.setOpen(false);
+      this.tuneTalk(id);
+      if (!this.talk!.player.getSnapshot().selection) {
+        const saved = this.savedTalk();
+        if (saved) {
+          if (this.onScenes && this.state.on && !this.holds.size) this.deps.output.unlock();
+          void this.talk!.player.select(saved, this.state.on);
+        } else this.browse();
+      }
+      this.save();
+      return;
+    }
+    if (!this.deps.config) return;
     const station = this.deps.stations.find((s) => s.id === id);
     if (!station || station.id === this.state.station) return;
     if (this.state.ready && !(this.state.counts[station.id] > 0)) return;
+    if (this.state.library) this.setOpen(false);
+    if (this.onTalk) {
+      this.foldOnPlayback = false;
+      this.talk!.player.clear();
+      this.set({ shelfOpen: false, readerOpen: false, settingsOpen: false, sceneTranslation: false,
+        upNext: this.queued ? this.byId.get(this.queued) ?? null : null });
+    }
     this.tuneTo(station);
     if (this.state.on && !this.holds.size) this.deps.tune?.();
     if (this.cursor) this.playSong(this.cursor, 0);
-    else this.save();
+    else { this.save(); if (this.state.on && !this.state.ready) void this.init(); }
   }
 
   /** Move to `station`: its order, and its place in it (where it was left, else its first song; `at` "last": its
@@ -303,6 +602,7 @@ export class Radio {
   /** The shuffle key: the station's songs in a shuffled order, or in the course's again. The mix is always shuffled;
    *  the key changes nothing there, and is kept for the other stations. */
   setShuffle(shuffle: boolean) {
+    if (this.onTalk || this.state.karaoke) return;
     const station = this.stationOf(this.state.station);
     if (station?.kind === "mix" || shuffle === this.saved.shuffle) return;
     this.saved.shuffle = shuffle;
@@ -317,7 +617,7 @@ export class Radio {
   /** The heart: the song that is playing joins the course's favorite songs, or leaves them. */
   like() {
     const song = this.state.song;
-    if (!song || !this.deps.favorites) return;
+    if (this.state.karaoke || !song || this.state.spot || !this.deps.favorites) return;
     this.deps.favorites.toggle(song.id);
     this.favoritesChanged();
   }
@@ -325,6 +625,7 @@ export class Radio {
   /** The course's favorites changed (the heart here, or the course's own page in another tab). */
   favoritesChanged() {
     if (!this.deps.favorites) return;
+    if (this.state.karaoke) { this.favoritesPending = true; return; }
     this.hearts = new Set(this.deps.favorites.list());
     if (!this.state.ready) return;
     this.recount();
@@ -333,33 +634,60 @@ export class Radio {
     else this.mark();
   }
 
-  setLyrics(lyrics: boolean) { this.set({ lyrics }); this.save(); this.extras(); }
+  setLyrics(lyrics: boolean) {
+    if (this.state.karaoke) return;
+    this.set({ lyrics }); this.save(); this.extras();
+  }
 
   /** The strip's type, one step bigger; after the biggest, the smallest again. */
-  nextLyricSize() { this.set({ lyricSize: (this.state.lyricSize + 1) % LYRIC_SIZES.length }); this.save(); }
+  nextLyricSize() {
+    if (this.state.karaoke) return;
+    this.set({ lyricSize: (this.state.lyricSize + 1) % LYRIC_SIZES.length }); this.save();
+  }
 
   /** Under each line: the whole sentence in the learner's language. */
-  setNat(nat: boolean) { this.set({ nat }); this.save(); }
+  setNat(nat: boolean) {
+    if (this.state.karaoke) return;
+    this.set({ nat }); this.save();
+  }
 
   /** Under the line: the course's notes on it ("Paaiškinimai"). They are fetched only while this is on. */
-  setNotes(notes: boolean) { this.set(notes ? { notes } : { notes, lineNotes: null }); this.save(); this.extras(); }
+  setNotes(notes: boolean) {
+    if (this.state.karaoke) return;
+    this.set(notes ? { notes } : { notes, lineNotes: null }); this.save(); this.extras();
+  }
 
   /** Beside the line: its picture, the flashcards' own. They are fetched only while this is on. */
-  setPictures(pictures: boolean) { this.set(pictures ? { pictures } : { pictures, linePictures: null }); this.save(); this.extras(); }
+  setPictures(pictures: boolean) {
+    if (this.state.karaoke) return;
+    this.set(pictures ? { pictures } : { pictures, linePictures: null }); this.save(); this.extras();
+  }
 
   /** The game's volume changed. */
-  volumeChanged() { if (!this.holds.size) this.deps.output.setVolume(this.level()); }
+  volumeChanged() {
+    this.talk?.output.setVolume?.(this.deps.volume());
+    this.talk?.sceneOutput?.setVolume?.(this.deps.volume());
+    if (this.holds.size) return;
+    if (this.state.karaoke) this.state.karaoke.updateVolume();
+    else if (!this.onTalk) this.deps.output.setVolume(this.level());
+  }
 
   /** A tap or a key anywhere in the game: what a browser may have been waiting for. */
   gesture() {
+    if (this.holds.size || this.state.karaoke) return;
+    if (this.onBooks) {
+      this.books?.output.unlock?.();
+      return;
+    }
     if (!this.state.on) return;
     this.deps.output.unlock();
-    if (this.state.needsTap && !this.holds.size) this.start(FADE_IN_MS);
+    if (this.state.needsTap) this.start(FADE_IN_MS);
   }
 
   /** The learner walked into a place whose conversation is built on one of these songs: the first of them that the
    *  course has, and that wasn't offered in this visit yet, plays next, out of the station's turn. */
   suggest(ids: (string | null)[]) {
+    if (this.onTalk || this.state.karaoke) return;
     const id = ids.find((x): x is string => !!x && this.byId.has(x) && !this.suggested.has(x) && x !== this.state.song?.id);
     if (!id) return;
     this.suggested.add(id);
@@ -369,16 +697,28 @@ export class Radio {
   }
 
   /** Seconds into the song. */
-  position(): number { return this.state.playing ? this.deps.output.position() : this.resumeAt; }
+  position(): number {
+    if (this.onTalk) {
+      const snapshot = this.talk!.player.getSnapshot();
+      return (this.onScenes && snapshot.status === "playing" ? this.talk!.sceneOutput?.position() : null) ?? snapshot.position;
+    }
+    return this.state.playing && !this.state.spot ? this.deps.output.position() : this.resumeAt;
+  }
+
+  spotPosition() { return this.state.playing ? this.deps.output.position() : this.spotAt; }
+  spotDuration() { return (!this.state.karaoke && this.deps.output.duration?.()) || this.state.spot?.duration || 0; }
 
   // ---------------------------------------------------------------- holds
 
   /** Something that the music must not sound over begins: it fades out and pauses. `now`: no fade (a microphone). */
-  hold(reason: Hold, now = false) {
+  hold(reason: Hold, now = reason === "microphone") {
     const first = !this.holds.size;
     this.holds.add(reason);
     clearTimeout(this.resumeTimer);
     if (!this.state.held) this.set({ held: true });
+    this.talk?.player.hold(reason, now);
+    if (this.state.karaoke) { this.state.karaoke.setHeld(true); return; }
+    if (this.onTalk) return;
     if (now) { this.silence(); return; }
     if (!first || !this.sounding()) return;
     const ms = reason === "voice" ? VOICE_FADE_MS : FADE_OUT_MS;
@@ -389,10 +729,14 @@ export class Radio {
 
   /** It is over. When nothing else holds the radio, the music comes back a moment later. */
   release(reason: Hold) {
+    this.talk?.player.release(reason);
     if (!this.holds.delete(reason) || this.holds.size) return;
     this.set({ held: false });
+    if (this.state.karaoke) { this.state.karaoke.setHeld(false); return; }
     clearTimeout(this.resumeTimer);
-    this.resumeTimer = setTimeout(() => { if (this.state.on) this.start(FADE_IN_MS); }, RESUME_AFTER_MS);
+    this.resumeTimer = setTimeout(() => {
+      if (this.state.on && !(this.restoreExact && this.state.needsTap)) this.start(FADE_IN_MS);
+    }, RESUME_AFTER_MS);
   }
 
   /** The output is playing or about to. */
@@ -403,7 +747,10 @@ export class Radio {
   private silence() {
     clearTimeout(this.fadeTimer);
     clearTimeout(this.switchTimer);
-    if (this.sounding()) this.resumeAt = this.deps.output.position();
+    if (this.state.playing) {
+      if (this.state.spot) this.spotAt = this.deps.output.position();
+      else this.resumeAt = this.deps.output.position();
+    }
     this.run++;
     this.starting = false;
     this.deps.output.pause();
@@ -424,7 +771,7 @@ export class Radio {
 
   /** Begin, or go on with, the song the radio is at, fading in over `fade` ms. */
   private start(fade: number) {
-    if (!this.state.on || !this.state.ready || this.holds.size || this.sounding()) return;
+    if (this.onTalk || !this.state.on || !this.state.ready || this.state.karaoke || this.holds.size || this.sounding()) return;
     let song = this.state.song;
     if (!song) {
       // the first song of this visit: where the station was, else its first. (A song waiting out of turn, the one
@@ -435,16 +782,35 @@ export class Radio {
       this.cursor = id;
       this.resumeAt = id === this.saved.song ? this.saved.at : 0;
     }
-    this.sound(song, this.resumeAt, fade);
+    const index = this.restoreExact && this.attempt?.song === song ? this.attempt.index : undefined;
+    this.sound(song, this.state.spot ? this.spotAt : this.resumeAt, fade, index);
+  }
+
+  private ended() {
+    if (this.onTalk || !this.sounding()) return;
+    const s = this.state;
+    const extra = this.deps.extraSpots?.();
+    const spots = extra?.length ? [...RADIO_SPOTS, ...extra] : RADIO_SPOTS;
+    const spot = s.on && !s.spot && this.deps.spotRecording && this.spots.songEnded(spots, this.deps.spotRecording);
+    if (!spot) { this.go(1, true); return; }
+    this.silence();
+    // The buffer output rewinds itself when a recording ends.
+    if (!this.resumeAt) this.resumeAt = this.deps.output.duration?.() ?? 0;
+    this.spotAt = 0;
+    this.set({ spot });
+    this.start(0);
   }
 
   /** Move to the next (1) or the previous (-1) song. `auto`: the song before ended by itself (or wouldn't play), so
    *  the next one starts at once; the learner's own skip is a short dip. */
   private go(dir: 1 | -1, auto = false) {
-    if (!this.state.ready) return;
+    if (!this.state.ready || this.state.karaoke) return;
     let id: string | null, turn = true;
     const outOfTurn = !!this.state.song && this.state.song.id !== this.cursor;
-    if (dir > 0 && this.queued) {
+    if (dir < 0 && this.state.spot && this.state.song) {
+      id = this.state.song.id;
+      turn = !outOfTurn;
+    } else if (dir > 0 && this.queued) {
       id = this.queued;
       turn = false; // the station stays where it is
       this.queued = null;
@@ -490,7 +856,7 @@ export class Radio {
     if (!(dip && this.state.playing && this.state.on && !this.holds.size)) {
       this.silence();
       this.resumeAt = at;
-      this.set({ song, timeline: this.lines.get(id) ?? null, needsTap: false });
+      this.set({ song, spot: null, timeline: this.lines.get(id) ?? null, needsTap: false });
       this.save();
       if (this.state.on && !this.holds.size) this.sound(song, at, dip ? SKIP_IN_MS : 0);
       return;
@@ -502,7 +868,7 @@ export class Radio {
     this.starting = false;
     this.stopSaving();
     this.resumeAt = at;
-    this.set({ song, timeline: this.lines.get(id) ?? null, needsTap: false, playing: false });
+    this.set({ song, spot: null, timeline: this.lines.get(id) ?? null, needsTap: false, playing: false });
     this.save();
     out.setVolume(0, SKIP_OUT_MS);
     this.switchTimer = setTimeout(() => {
@@ -514,20 +880,24 @@ export class Radio {
   /** The one place a sound starts. `fade`: how long it fades in (0: at once, a song following another);
    *  `index`: which of the song's addresses to try. */
   private sound(song: SongMeta, at: number, fade: number, index = this.played.get(song.id) ?? 0) {
-    if (this.holds.size || !this.state.on) return;
+    if (this.holds.size || !this.state.on || this.state.karaoke) return;
     const run = ++this.run, out = this.deps.output;
+    const spot = this.state.spot;
     this.starting = true;
-    this.attempt = { song, at, fade, index };
+    this.attempt = spot ? null : { song, at, fade, index };
     if (this.state.song !== song) this.set({ song, timeline: this.lines.get(song.id) ?? null });
     out.setVolume(fade ? 0 : this.level());
-    out.play(this.audioUrl(song, index), at).then((sounds) => {
+    out.onEnded = () => { if (run === this.run) this.ended(); };
+    out.onStopped = (reason) => { if (run === this.run) this.stopped(reason); };
+    out.play(spot?.url ?? this.audioUrl(song, index), at, this.restoreExact).then((sounds) => {
       if (run !== this.run) return;
       this.starting = false;
-      if (!sounds) return;
+      if (!sounds) { if (spot && this.state.on && !this.holds.size) this.go(1, true); return; }
       // a hold that came while the song was loading has silenced it already (run moved on); this is belt and braces
       if (this.holds.size || !this.state.on) { out.pause(); return; }
+      this.restoreExact = false;
       this.failures = 0;
-      this.played.set(song.id, index);
+      if (!spot) this.played.set(song.id, index);
       if (fade) out.setVolume(this.level(), fade);
       this.set({ playing: true, needsTap: false, failed: false });
       this.startSaving();
@@ -536,11 +906,14 @@ export class Radio {
     }, (error) => {
       if (run !== this.run) return;
       this.starting = false;
+      if (spot) { this.go(1, true); return; }
       if (error instanceof NeedsTap) { this.set({ playing: false, needsTap: true }); return; }
       this.startFailed();
     });
-    this.loadLines(song);
-    this.extras();
+    if (!spot) {
+      this.loadLines(song);
+      this.extras();
+    }
   }
 
   /** The recording didn't start: its other address is tried (a free example lives on the course's site), then the
@@ -583,15 +956,17 @@ export class Radio {
   }
 
   private stopped(reason: "error" | "interrupted") {
-    if (!this.state.playing && !this.starting) return;
+    if (this.onTalk || (!this.state.playing && !this.starting)) return;
     if (reason === "error") {
+      if (this.state.spot) { this.go(1, true); return; }
       const starting = this.starting;
       this.run++; this.starting = false; this.stopSaving();
       if (starting) this.startFailed(); else this.songFailed();
       return;
     }
     // taken away by the system: it waits where it was for the next tap
-    this.resumeAt = this.deps.output.position();
+    if (this.state.spot) this.spotAt = this.deps.output.position();
+    else this.resumeAt = this.deps.output.position();
     this.run++;
     this.starting = false;
     this.stopSaving();
@@ -600,16 +975,14 @@ export class Radio {
 
   private loadLines(song: SongMeta) {
     if (this.lines.has(song.id)) return;
-    const urls = songDataUrls(this.deps.config!, song.id, this.deps.token());
-    const read = (i: number): Promise<unknown> => this.deps.fetchJson(urls[i]).catch((error) => { if (i + 1 < urls.length) return read(i + 1); throw error; });
-    void read(0).then(
+    void fetchSongJson(this.deps.config!, song.id, this.deps.token(), (url) => this.deps.fetchJson(url)).then(
       (data) => { const lines = readSongLines(data); return lines.length ? buildTimeline(withSungTranslations(lines)) : null; },
       () => undefined, // not kept: asked for again the next time the song plays
     ).then((timeline) => {
       if (timeline === undefined) return;
       if (this.lines.size >= 12) this.lines.delete(this.lines.keys().next().value!);
       this.lines.set(song.id, timeline);
-      if (this.state.song?.id === song.id) this.set({ timeline });
+      if (!this.state.karaoke && this.state.song?.id === song.id) this.set({ timeline });
     });
   }
 
@@ -624,7 +997,7 @@ export class Radio {
    *  Neither holds the music up, and a song plays on without them. */
   private extras() {
     const s = this.state, song = s.song, cfg = this.deps.config;
-    if (!song || !cfg || !s.on || !s.lyrics) return;
+    if (!song || s.spot || !cfg || !s.on || !s.lyrics || s.karaoke) return;
     const keep = <T,>(map: Map<string, T>, value: T) => { if (map.size >= 12) map.delete(map.keys().next().value!); map.set(song.id, value); };
     if (s.notes && !s.lineNotes) {
       const have = this.songNotes.get(song.id);
@@ -636,7 +1009,7 @@ export class Radio {
         void read(0).then((data) => {
           const notes = readSongNotes(data);
           keep(this.songNotes, notes);
-          if (this.state.song?.id === song.id && this.state.notes) this.store.setState({ lineNotes: notes });
+          if (!this.state.karaoke && this.state.song?.id === song.id && this.state.notes) this.store.setState({ lineNotes: notes });
         }, () => { /* no notes for this song now */ }).finally(() => this.asked.delete(`notes ${song.id}`));
       }
     }
@@ -655,7 +1028,7 @@ export class Radio {
           for (let i = 0; i < byIndex.length; i++) byIndex[i] ??= null;
           const pictures = byIndex.some(Boolean) ? carried(byIndex) : null;
           keep(this.songPictures, pictures);
-          if (pictures && this.state.song?.id === song.id && this.state.pictures) this.store.setState({ linePictures: pictures });
+          if (pictures && !this.state.karaoke && this.state.song?.id === song.id && this.state.pictures) this.store.setState({ linePictures: pictures });
         }, () => { /* no pictures for this song now */ }).finally(() => this.asked.delete(`pictures ${song.id}`));
       }
     }
@@ -665,9 +1038,9 @@ export class Radio {
 
   save() {
     const s = this.state;
-    this.saved = { ...this.saved, on: s.on, station: s.station, lyrics: s.lyrics, size: s.lyricSize, nat: s.nat, notes: s.notes, pictures: s.pictures };
+    this.saved = { ...this.saved, on: s.on, station: s.station, talkText: s.showTalkText, lyrics: s.lyrics, size: s.lyricSize, nat: s.nat, notes: s.notes, pictures: s.pictures };
     // before the list has arrived the radio doesn't know its place yet: what was remembered stays
-    if (s.ready) { this.saved.song = this.cursor; this.saved.at = s.song && s.song.id === this.cursor ? Math.floor(this.position()) : 0; }
+    if (s.ready && !this.onTalk) { this.saved.song = this.cursor; this.saved.at = s.song && s.song.id === this.cursor ? Math.floor(this.position()) : 0; }
     storeSaved(this.deps.storageKey, this.saved);
   }
 
@@ -677,8 +1050,10 @@ export class Radio {
   /** The game is going away. */
   shutdown() {
     if (this.state.ready) this.save();
+    this.state.karaoke?.close(false);
     clearTimeout(this.resumeTimer);
+    this.talk?.player.clear();
     this.silence();
-    this.set({ open: false });
+    this.setOpen(false);
   }
 }

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Group } from "three";
 import { AudioSystem, usesBufferRecordings, IOS_VOICE_BOOST } from "../src/game/audio";
 import { CAPTURE_SETTLE_MS, captureAudio } from "../src/convo/audioFocus";
 import { audioKey } from "../src/audio-key";
+import type { GameCharacter } from "../src/game/characters";
+import { VoiceMouth } from "../src/game/talkNatural/mouth";
 
 class PCM {
   numberOfChannels: number; length: number; sampleRate: number; duration: number;
@@ -148,6 +151,26 @@ describe("iOS recorded Web Audio", () => {
     contexts[0].finish(); expect(await done).toBe(true);
   });
 
+  it("hangs up an optional recorded call while its MP3 is still downloading", async () => {
+    let download: AbortSignal | undefined;
+    fetcher.mockImplementationOnce((_url, opts) => new Promise((_resolve, reject) => {
+      download = opts.signal as AbortSignal;
+      download.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+    }));
+    const receiver = new AbortController();
+    const playing = audio.play(voice, 1, lines[0], { signal: receiver.signal, recordingOnly: true, optional: true });
+    await tick();
+    expect(download?.aborted).toBe(false);
+    receiver.abort();
+    expect(await playing).toBe(false);
+    expect(download?.aborted).toBe(true);
+    const retry = audio.play(voice, 1, lines[0], { signal: new AbortController().signal, recordingOnly: true, optional: true });
+    await tick();
+    contexts[0].finish();
+    expect(await retry).toBe(true);
+    expect(synth).not.toHaveBeenCalled();
+  });
+
   it("uses cached decoded recordings offline and separates repair versions", async () => {
     let done = audio.play(voice, 1, lines[0]); await tick(); contexts[0].finish(); await done;
     const downloads = fetcher.mock.calls.length; fetcher.mockRejectedValue(new TypeError("offline"));
@@ -168,10 +191,75 @@ describe("iOS recorded Web Audio", () => {
     ctx.finish(); expect(await done).toBe(true);
   });
 
+  it.each([30, 60])("follows the stretched clip and keeps the visual owner on buffer retry at %i Hz", async (hz) => {
+    const pcm = new PCM();
+    pcm.channels[0].fill(0, 14000, 30000);
+    decode.mockResolvedValueOnce(pcm);
+    const actor = { root: new Group() } as GameCharacter;
+    new Group().add(actor.root);
+    const owner = { actor, line: 9 }, replay = { actor, line: 9 };
+    const mouth = new VoiceMouth();
+    const read = (seconds: number, request = owner) => {
+      for (let i = 0; i < Math.round(seconds * hz); i++) mouth.read(1 / hz, audio, request);
+    };
+    const done = audio.play(voice, 1, lines[0], { slow: true, visual: owner });
+    expect(audio.visualState(owner)).toBe("loading");
+    await tick();
+    const ctx = contexts[0];
+    expect(audio.visualState(owner)).toBe("playing");
+    ctx.currentTime = 0.14;
+    read(0.25);
+    expect(mouth.mouth).toBeGreaterThan(0.8);
+    ctx.currentTime = 0.55;
+    read(0.24);
+    expect(mouth).toMatchObject({ sample: "quiet", mouth: 0 });
+    ctx.change("interrupted");
+    expect(audio.visualState(owner)).toBe("blocked");
+    expect(audio.visualElapsed(owner)).toBeCloseTo(0.55);
+    audio.retry();
+    await tick();
+    expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.55);
+    expect(audio.visualState(owner)).toBe("playing");
+    ctx.currentTime += 0.45;
+    read(0.2);
+    expect(mouth.mouth).toBeGreaterThan(0.8);
+    audio.volume = 0;
+    read(1 / hz);
+    expect(mouth).toMatchObject({ sample: "muted", mouth: 0 });
+    audio.volume = 0.9;
+    const second = audio.play(voice, 1, lines[0], { slow: true, visual: replay });
+    expect(await done).toBe(false);
+    expect(audio.visualState(owner)).toBe("interrupt");
+    await tick();
+    doc.hidden = true;
+    expect(audio.visualState(replay)).toBe("blocked");
+    doc.hidden = false;
+    ctx.finish();
+    expect(await second).toBe(true);
+    expect(audio.visualState(replay)).toBe("ended");
+    expect(decode).toHaveBeenCalledOnce();
+    expect(html).not.toHaveBeenCalled();
+    expect(synth).not.toHaveBeenCalled();
+  });
+
   it("decode failure remains visible and never silently switches playback backend or voice", async () => {
     decode.mockRejectedValue(new DOMException("bad MP3", "EncodingError"));
     const done = audio.play(voice, 1, lines[0]); await tick();
     expect(audio.getState()).toBe("unavailable"); expect(html).not.toHaveBeenCalled(); expect(synth).not.toHaveBeenCalled();
     audio.continueReading(); expect(await done).toBe(true);
   });
+});
+
+it("falls back to speech when an optional iPhone recording is empty, then releases a stalled utterance", async () => {
+  fetcher.mockImplementation(async () => new Response(null, { status: 204 }));
+  const done = audio.play(voice, 1, lines[0], { optional: true });
+  await tick();
+  expect(synth).toHaveBeenCalledOnce();
+  expect(audio.getState()).toBe("playing");
+
+  // A native voice can fail to report either onend or onerror.
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await done).toBe(false);
+  expect(audio.getState()).toBe("idle");
+  expect(html).not.toHaveBeenCalled();
 });

@@ -104,7 +104,7 @@ const PLACES: EntityDef[] = [
     ["la iglesia", "iglesia", "una iglesia", "la parroquia", "parroquia", "la catedral", "el templo", "la iglesia del zocalo", "la misa", "misa"]),
   // the Clínica Familiar on calle Hidalgo (s31's); "¿Hay un doctor?" has an intent of its own (ask_doctor)
   PL("clinic", "clínica", "clinic", "f", "la clínica",
-    ["la clinica", "clinica familiar", "la clinica familiar", "una clinica", "clinica", "el hospital", "un hospital", "hospital", "el centro de salud", "un centro de salud", "la clinica del pueblo"], { nat: "the family clinic" }),
+    ["la clinica", "clinica familiar", "la clinica familiar", "una clinica", "clinica", "el hospital", "un hospital", "hospital", "el centro de salud", "un centro de salud", "la clinica del pueblo"], { nat: "family clinic" }),
   // the "Tours a los cenotes" booth on the malecón, next to El Muelle's pier
   PL("tours", "caseta | de | tours", "booth | of | tours", "f", "la caseta de tours",
     // (asking for tours themselves, "¿Hay tours?", "¿Hay excursiones a Tulum?", is ask_tours: it says none are sold here first)
@@ -637,7 +637,7 @@ function replayContent(c: Ctx, slow: boolean) {
     if (alt && ROUTE_LINE_IDS.has(alt)) c.say(alt, l.vars);
     // after the slow version he asks "¿Ahora sí?", not "¿Me explico?" for the third time
     else if (slow && (l.lineId === "confirm_ask" || l.lineId === "confirm_again")) c.say("confirm_after_slow");
-    else cv.pushLine(l.lineId, l.variant, l.vars, slow);
+    else cv.replayLine(l, slow);
   }
 }
 

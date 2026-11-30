@@ -789,6 +789,7 @@ export const landlord: SituationDef = {
     more_ctx: { patterns: ["[si] (una cosa mas | otra cosa | una pregunta [mas] | tengo otra pregunta | tengo una pregunta)", "[no] solo una pregunta"] },
     no_more: { patterns: ["[no] (eso es todo | es todo) [gracias] #h:thats_all", "[no] nada mas", "[no] (eso seria todo | seria todo)", "[no] ya (esta | quedó) todo", "[no] estoy bien"] },
     ask_discount: { patterns: [
+      "me descuenta lo días sin aire",
       "(me puede | me podria | puede | podria) (hacer | dar) un descuento [en la renta] [por (esta semana | estos dias | los dias sin aire)]",
       "(me puede | me podria) bajar la renta [este mes | por esta semana]", "(voy a | puedo) pagar menos [este mes]",
       "[y] (un | algun) descuento", "me (hace | da) un descuento [en la renta] [por (esta semana | estos dias | los dias sin aire)]", "me (descuenta | puede descontar) (los dias sin aire | esta semana | estos dias)",
@@ -838,7 +839,7 @@ export const landlord: SituationDef = {
     ] },
 
     // --- Doña Lupita and goodbye --------------------------------------------------------------------------
-    thanks_rita: { patterns: ["gracias dona lupita #h:thanks_rita", "gracias a usted dona lupita", "dona lupita gracias", "gracias (por (su ayuda | el apoyo | apoyarme | ayudarme)) dona lupita"] },
+    thanks_rita: { patterns: ["gracias dona lupita #h:thanks_rita", "gracias dona nupita #h:thanks_rita", "gracias a usted dona lupita", "dona lupita gracias", "gracias (por (su ayuda | el apoyo | apoyarme | ayudarme)) dona lupita"] },
     ask_tech: { patterns: [
       "me (pasa | da | puede pasar | puede dar) el (numero | telefono | contacto) del tecnico #h:tech_number_q #num", "me (pasa | da | puede pasar | puede dar) (su | el) (numero | telefono | contacto) #num",
       "(tiene | me da) el numero de su tecnico #num", "como se llama (su | el) tecnico", "conoce a un tecnico [bueno]", "quien es su tecnico",

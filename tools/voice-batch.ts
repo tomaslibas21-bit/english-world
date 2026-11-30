@@ -4,6 +4,7 @@
 // The key is GEMINI_API_KEY in .env.local (git-ignored). It only ever goes into a request header; nothing prints it.
 //   npx tsx tools/voice-batch.ts plan                         what would be recorded: clips, minutes, price (no key)
 //   npx tsx tools/voice-batch.ts try "Hello!" --who=maggie    one clip right away, into voicing/try/ (--voice=, --style=)
+//   npx tsx tools/voice-batch.ts prepare --ads                Puerto Colibrí reading ads only (no key)
 //   npx tsx tools/voice-batch.ts prepare [--sample] [--size=4000]   request files in voicing/requests/ (no key)
 //   npx tsx tools/voice-batch.ts send                         uploads the prepared files and starts a batch for each
 //   npx tsx tools/voice-batch.ts status                       each batch's state
@@ -29,7 +30,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { audioKey } from "../src/audio-key";
@@ -837,6 +838,12 @@ async function upload() {
 const commands: Record<string, () => unknown> = { plan, prepare, send, status: () => status(), fetch: fetchAll, try: tryOne, check, redo, repeats, cut, retake, adopt, sheet, upload };
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("voice-batch.ts")) {
   if (!commands[cmd]) { console.log("commands: " + Object.keys(commands).join(", ") + " (see the top of tools/voice-batch.ts)"); process.exit(1); }
-  await commands[cmd]();
+  if ((cmd === "prepare" || cmd === "plan") && has("ads")) {
+    // Puerto Colibrí uses the Spanish caster, clip manifest and request format.
+    execFileSync(process.execPath, ["--import", "tsx", "--import", "./tools/edition-hook.mjs",
+      "./tools/es-voices/voice-batch-es.ts", ...args], {
+      cwd: ROOT, stdio: "inherit", env: { ...process.env, VITE_EDITION: "es", EDITION: "es" },
+    });
+  } else await commands[cmd]();
 }
 export { makeClips, request, sampleOf };

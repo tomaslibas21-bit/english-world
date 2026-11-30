@@ -6,6 +6,7 @@
 // `informal` NPCs address the learner with tú (friends, colleagues, people of the learner's age); everyone else
 // with usted. `informalSpain`: in Spain's Spanish (the Settings' third choice) these say tú too: casual service by
 // young people (the café, the restaurant, the clothes shop, the salon, the gym; docs/es/STYLE.md "Spain Spanish").
+import { QUEST_PEOPLE } from "./townQuests";
 import { NPCS as BASE, COACH_VOICE, type Look, type NpcDef } from "../../../content/npcs";
 
 export type { Accessory, HairStyle, Look, NpcDef } from "../../../content/npcs";
@@ -41,7 +42,12 @@ const LOOK: Record<string, Partial<Look>> = {
   vinnie: { skin: "#a06f4a", hair: { style: "short", color: "#8f8a85" }, top: "#fca938", bottom: "#304a54", acc: ["cap", "mustache"], accColor: "#706f4d", build: 1.16 },
   olivia: { skin: "#d4a07a", hair: { style: "wavy", color: "#74502f" }, top: "#fbf2e2", bottom: "#224250", acc: ["cardigan", "badge", "earrings"], accColor: "#375168" },
   chuck: { skin: "#b3784e", hair: { style: "bald", color: "#e8e2da" }, top: "#f7ecda", acc: ["glasses", "vest", "mustache", "guayabera"], accColor: "#635f52", build: 1.12 },
+  tona: { skin: "#9c6a4e", hair: { style: "wavy", color: HAIR.white }, top: "#d5a2ba", bottom: "#4b2a47",
+    skirt: true, acc: ["rebozo", "earrings"], accColor: "#60498d", height: 0.93, build: 1.06 },
+  beto: { skin: "#ac7351", hair: { style: "short", color: "#5b534b" }, top: "#79a9a4", bottom: "#534338",
+    acc: ["jipi", "mustache", "guayabera"], build: 1.13, gatheredCuffs: true },
   // the center
+  memo: { skin: "#a77350", hair: { style: "short", color: HAIR.gray }, top: "#f3e5c8", bottom: "#363330", acc: ["guayabera", "mustache"], accColor: HAIR.gray, sleeves: "short", build: 1.09 },
   mia: { skin: "#7d573b", hair: { style: "curls", color: "#1f1a17" }, top: "#f4e4d2", bottom: "#353d4a", acc: ["apron", "earrings"], accColor: "#33534f", build: 0.95 },
   rosa: { skin: "#a8734b", hair: { style: "braid", color: "#e6e0d8", side: -1, tie: "#e4007c" }, top: "#f9f3ee", bottom: "#f6f0ea", skirt: true, acc: ["glasses", "hipil", "rebozo", "earrings"], accColor: "#ffb142", height: 0.92, build: 0.94 },
   ben: { skin: "#c2895f", hair: { style: "short", color: "#1f1a17" }, top: "#6c4561", bottom: "#303038", acc: ["lanyard", "mustache"], build: 0.96 },
@@ -86,7 +92,7 @@ const LOOK: Record<string, Partial<Look>> = {
   carter: { skin: "#9e6d4a", hair: { style: "braid", color: "#1f1a17", side: -1, tie: "#f4f6f8" }, top: "#314862", bottom: "#2c4159", acc: ["glasses", "cardigan", "badge"], accColor: "#fcfbfc" },
   marcus: { skin: "#a06d4a", hair: { style: "braid", color: "#4a3f38", side: -1, tie: "#2aa7a0" }, top: "#e25d44", bottom: "#2f3a5a", skirt: true, acc: ["apron", "embroidered", "earrings"], accColor: "#ffa636", height: 0.95, build: 1.08 },
   frank: { skin: "#e0b291", hair: { style: "short", color: "#e8e2da" }, top: "#a2b8a0", acc: ["glasses", "mustache", "jipi", "guayabera"], accColor: "#d6c393" },
-  jordan: { skin: "#c58e63", hair: { style: "braid", color: "#4a3427", side: -1, tie: "#f0883e" }, top: "#2f617d", bottom: "#363e44", acc: ["badge"] },
+  jordan: { sleeves: "long", skin: "#c58e63", hair: { style: "braid", color: "#4a3427", side: -1, tie: "#f0883e" }, top: "#2f617d", bottom: "#363e44", acc: ["badge"] },
   // chapter 8
   maggie: { skin: "#f0d2b8", hair: { style: "wavy", color: "#cfc7bf" }, top: "#5f78ac", bottom: "#f7e7d6", acc: ["shades", "earrings"] },
   kyle: { skin: "#c38b60", hair: { style: "short", color: "#1f1a17" }, top: "#e25e30", bottom: "#315360", acc: ["headset", "badge"] },
@@ -101,6 +107,8 @@ const LOOK: Record<string, Partial<Look>> = {
   // customs (s65b)
   // a coral rash guard and board shorts, barefoot in flip-flops (her portrait: public/scenes-es/ref/cast/surf.webp, 15 Nov 2026)
   surf: { skin: "#a8734b", hair: { style: "braid", color: "#3a2a1f", tie: "#ff7a59" }, top: "#ff6a3d", bottom: "#17708a", shoes: "#3a2a1f", shorts: true, sleeves: "short", flipflops: true, acc: ["earrings"], build: 0.96 },
+  st_polo: { skin: "#a8734b", hair: { style: "short", color: HAIR.dark }, top: "#ef8551", bottom: "#364c52",
+    sleeves: "short", acc: ["jipi", "mustache", "apron"], accColor: "#257c75", build: 1.08 },
   // Tienda El Faro's cashier (x05-tienda): a young man in the station's red polo with its name badge
   tienda: { skin: "#b07a52", hair: { style: "short", color: "#1f1a17" }, top: "#c8352a", bottom: "#2f3e55", sleeves: "short", acc: ["badge"], build: 0.98 },
   // the people of the ruins (x06–x08): Don Efraín in his jipi and guayabera, Citlali in her painter's apron, Doña Rosario
@@ -116,6 +124,7 @@ const LOOK: Record<string, Partial<Look>> = {
   // the Yaxché, the great tree of the grotto's heart (x04): it speaks, but nobody stands for it (its conversation has
   // no figure in the grotto: src/game/cave). The look is only what a person's record must have.
   yaxche: { skin: "#8f7f66", hair: { style: "long", color: "#3f8a3a" }, top: "#4f9a3e", bottom: "#857560" },
+  ines: { skin: "#a9704e", hair: { style: "braid", color: "#372820", tie: "#e9ab4b" }, top: "#287e79", bottom: "#bf965f", shorts: true, sleeves: "short", acc: [] },
 };
 
 /** Who is who. Roles are neutral Spanish (a role label isn't a line: no Mexican-only words in them). */
@@ -191,6 +200,8 @@ const CAST: Record<string, Cast> = {
 
 /** Characters only Puerto Colibrí has, each on a Maple Harbor character's base (build, voice) under an id of its own. */
 const EXTRA: Record<string, [base: string, ...cast: Cast]> = {
+  memo: ["walter", "Don Memo", "Dueño de la cantina", "Owner of the cantina", { gender: "m", informal: false, informalSpain: false,
+    bio: "Runs La Buchaca, the cantina his father opened, and still plays pool every night.", voice: "em_santa" }],
   // customs after the baggage hall (s65b): another agency than immigration (s65a), so another officer
   aduana: ["diaz", "Agente Medina", "Aduana", "Customs"],
   // the aluxes (small spirits of the Maya forest, friendly and full of mischief) who live in the grotto under Cenote
@@ -202,6 +213,9 @@ const EXTRA: Record<string, [base: string, ...cast: Cast]> = {
   yaxche: ["mrs_lee", "Yaxché", "El árbol sagrado", "The sacred tree", { gender: "f", informal: true, informalSpain: true }],
   // the watersports palapa on the beach west of El Muelle (x01-surf, and the surf game: src/game/surf/): a surfer from
   // Puerto Escondido on the Pacific coast, who teaches beginners on the Caribbean's small waves; tú to everyone
+  st_polo: ["marcus", "Don Polo", "Vendedor de cocos", "Coconut seller", { gender: "m", voice: "st_polo",
+    informal: false, informalSpain: false, speed: 1,
+    bio: "Sells cold coconuts on the boardwalk and gives each one a name." }],
   // the store at Gasolinera El Faro (x05-tienda), behind its counter: the attendant (Doña Chela, s71b) works the pumps
   // outside, so the store has its own cashier; usted to customers, as the station's staff
   tienda: ["marcus", "Paco", "Cajero de la tienda", "Store cashier", { gender: "m", roleSpain: "Dependiente de la tienda",
@@ -214,8 +228,14 @@ const EXTRA: Record<string, [base: string, ...cast: Cast]> = {
     bio: "Studies art in Mérida and paints the temple every afternoon, for the light." }],
   rosario: ["rosa", "Doña Rosario", "Tejedora de hamacas", "Hammock weaver", { gender: "f", informal: false, informalSpain: false,
     bio: "Weaves hammocks in the shade of the ruins' wall, with Pepe the iguana for company." }],
+  tona: ["brooks", "Doña Toña", "Vecina, fan de la lotería", "Neighbor and lotería regular", { gender: "f", informal: false, informalSpain: false,
+    bio: "Never misses a Friday lotería night in the zócalo, and always brings an extra board." }],
+  beto: ["patel", "Don Beto", "El gritón de la lotería", "The lotería caller", { gender: "m", informal: false, informalSpain: false,
+    bio: "Has called the cards at the zócalo's lotería for twenty years, with a verse for almost every one." }],
   surf: ["jordan", "Nayeli", "Instructora de surf", "Surf instructor", { informal: true, informalSpain: true,
     bio: "Grew up surfing in Puerto Escondido, on the Pacific. Here she teaches beginners on the Caribbean's gentle waves." }],
+  ines: ["jordan", "Inés Calderón", "Guía de snorkel", "Snorkel guide", { gender: "f", informal: false, informalSpain: false, speed: 1,
+    bio: "Grew up in Puerto Colibrí and loves waiting for someone to spot the second turtle." }],
 };
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -253,6 +273,24 @@ function cast(id: string, n: NpcDef, [name, es, en, extra = {}]: Cast): NpcDef {
 }
 
 export const NPCS: Record<string, NpcDef> = Object.fromEntries([
-  ...Object.entries(BASE).map(([id, n]) => [id, CAST[id] ? cast(id, n, CAST[id]) : { ...n, look: lookOf(id, n.look, n.gender) }]),
+  ...Object.entries(BASE).filter(([id]) => id !== "tina" && id !== "hana" && id !== "earl" && !QUEST_PEOPLE.some((person) => person.id === id)).map(([id, n]) => [id, CAST[id] ? cast(id, n, CAST[id]) : { ...n, look: lookOf(id, n.look, n.gender) }]),
+  ...QUEST_PEOPLE.map((n) => [n.id, n]),
   ...Object.entries(EXTRA).map(([id, [base, ...c]]) => [id, cast(id, BASE[base], c)]),
 ]);
+
+for (const kid of [
+  { id: "vale", name: "Vale", gender: "f", voice: "ef_dora", look: {
+    skin: SKIN[2], hair: { style: "braid", color: HAIR.dark, side: -1, tie: "#ffd166" },
+    top: "#ee5c77", bottom: "#ee5c77", height: 0.78, build: 0.8, swim: "suit",
+  } },
+  { id: "diego", name: "Diego", gender: "m", voice: "em_alex", look: {
+    skin: SKIN[3], hair: { style: "short", color: HAIR.black },
+    top: "#27b5aa", bottom: "#2a6389", height: 0.85, build: 0.83, swim: "trunks",
+  } },
+  { id: "santi", name: "Santi", gender: "m", voice: "em_santa", look: {
+    skin: SKIN[2], hair: { style: "curly", color: HAIR.dark },
+    top: "#f5bb43", bottom: "#ec7752", height: 0.66, build: 0.72, swim: "trunks", swimRing: true,
+  } },
+] satisfies { id: string; name: string; gender: NpcDef["gender"]; voice: string; look: Look }[]) {
+  NPCS[kid.id] = { ...kid, role: { en: "", lt: "" }, informal: true, look: { ...kid.look, sleeves: "none", child: true, flipflops: true } };
+}

@@ -23,7 +23,13 @@ function files(sit: SituationDef): { own: string; shared: string } {
   const hit = filesCache.get(sit.id);
   if (hit) return hit;
   const dirs = [path.join(ROOT, "src/content"), path.join(ROOT, "src/editions/es/content")];
-  const own = dirs.map((d) => read(path.join(d, "situations", sit.id + ".ts"))).join("\n");
+  const own = dirs.flatMap((d) => {
+    const file = path.join(d, "situations", sit.id + ".ts");
+    const source = read(file);
+    const dir = path.dirname(file);
+    const helpers = [...source.matchAll(/^import[\s\S]*?from "(\.\/[^"]+\/[^"]+)";/gm)];
+    return [source, ...helpers.map((m) => read(path.join(dir, m[1] + ".ts")))];
+  }).join("\n");
   const shared: string[] = [];
   // (and the game's own code: the surf lesson's cues, the grotto's stones say lines too)
   const walk = (d: string, deep: boolean) => {
@@ -65,6 +71,22 @@ export function referenced(sit: SituationDef, lid: string, depth = 0): boolean {
     if (n.lits.has(lid)) return true;
     if (n.pre.some((p) => lid.startsWith(p) && lid !== p)) return true;
     if (depth < 2 && n.suf.some((x) => lid.endsWith(x) && lid.length > x.length && referenced(sit, lid.slice(0, -x.length), depth + 1))) return true;
+  }
+  return false;
+}
+
+/** `referenced`, or a word code writes that the id begins or ends with (25 Nov 2026): ids put together from parts in
+ *  ways `referenced` does not read, `(rel === "across" ? "yes_across" : "yes_next") + (hasThe(p) ? "_the" : "")` (s62's
+ *  yes_next_the), `(again ? "rec_again_" : "rec_q_") + pro` (PC s75's rec_q_lo). A line this also misses is not said. */
+export function mentioned(sit: SituationDef, lid: string): boolean {
+  if (referenced(sit, lid)) return true;
+  const { own, shared } = files(sit);
+  for (const n of [names(sit.id, own), names("", shared)]) {
+    for (const lit of n.lits) {
+      if (lit === lid) return true;
+      if (lit.length >= 4 && lid.startsWith(lit) && /[_]$|_/.test(lit)) return true;
+      if (lit.length >= 3 && lit.startsWith("_") && lid.endsWith(lit)) return true;
+    }
   }
   return false;
 }

@@ -1,12 +1,16 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
-import { rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { editionFromEnv, editionOverlay, learnerFromEnv } from "./tools/edition-overlay.mjs";
 import { loadingScreen } from "./tools/loading-screen.ts";
+import { fleetPackAsset } from "./tools/fleet-pack-plugin.ts";
+import { townCollisionAsset } from "./tools/town-collision-plugin.ts";
 import { LOADING_ART as MAPLE_HARBOR } from "./src/ui/loadingArt.ts";
 import { LOADING_ART as PUERTO_COLIBRI } from "./src/editions/es/ui/loadingArt.ts";
+import pcSceneIndex from "./src/editions/es/generated/convfm/index.json" with { type: "json" };
 
 // Hosting: GAME_BASE=/game/ builds the game for a sub-path of another site (e.g. https://site/game/).
 // GitHub Pages builds with GAME_BASE=/<repository>/ (.github/workflows/deploy.yml, docs/HOSTING.md).
@@ -33,9 +37,8 @@ const PAGES: Record<string, { lang: string; title: string; description: string; 
   },
 };
 
-// Vite copies all of public/ into a build; each edition ships only its own scene pictures (docs/es/PICTURES.md
-// "The wiring plan"): the English build leaves out scenes-es/, the Spanish one scenes/, and neither ships the
-// references the pictures were made from (scenes-es/ref/).
+// Keep each edition's scene pictures and the shared skies in scenes/road.
+// Leave the Spanish source references out of both builds.
 function editionPictures(edition: string) {
   let out = "";
   return {
@@ -43,29 +46,61 @@ function editionPictures(edition: string) {
     apply: "build" as const,
     configResolved(c: { root: string; build: { outDir: string } }) { out = path.resolve(c.root, c.build.outDir); },
     closeBundle() {
-      for (const d of edition === "es" ? ["scenes", "scenes-es/ref"] : ["scenes-es"]) rmSync(path.join(out, d), { recursive: true, force: true });
+      const remove = (file: string) => rmSync(file, { recursive: true, force: true });
+      remove(path.join(out, edition === "es" ? "scenes-es/ref" : "scenes-es"));
+      if (edition !== "es") return;
+      const scenes = path.join(out, "scenes");
+      if (existsSync(scenes)) for (const entry of readdirSync(scenes)) {
+        if (entry !== "road") remove(path.join(scenes, entry));
+      }
     },
   };
 }
 
 const PAGE = PAGES[LEARNER ? `${EDITION}-${LEARNER}` : EDITION];
+// Only the playable IDs enter the startup bundle. The selected route pool is loaded on demand.
+const pcScenes = { __PLAYABLE_SCENE_IDS__: JSON.stringify(pcSceneIndex.filter((scene) => scene.poolSize > 0).map((scene) => scene.id)) };
+
+// Illustrated replacements and the rendered placeholders share filenames.
+const posterDir = new URL("./public/ads/pictures/", import.meta.url);
+const posterHash = createHash("sha256");
+if (existsSync(posterDir)) for (const name of readdirSync(posterDir).filter((file) => file.endsWith(".webp")).sort()) {
+  posterHash.update(name).update(readFileSync(new URL(name, posterDir)));
+}
+const posterVersion = JSON.stringify(posterHash.digest("hex").slice(0, 12));
 
 export default defineConfig({
+  define: {
+    ...(EDITION === "es" ? pcScenes : { __PLAYABLE_SCENE_IDS__: "[]" }),
+    __AD_PICTURE_VERSION__: posterVersion,
+  },
   base: process.env.GAME_BASE || "/",
   plugins: [
     editionOverlay(EDITION, PAGE, LEARNER),
     loadingScreen(PAGE?.loading ?? "Kraunamas „English World“", EDITION === "es" ? PUERTO_COLIBRI : MAPLE_HARBOR),
     react(),
     editionPictures(EDITION),
+    townCollisionAsset(EDITION, LEARNER),
+    fleetPackAsset(EDITION, LEARNER),
   ],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { port: 5188, host: true },
-  build: { target: "es2022", chunkSizeWarningLimit: 4000 },
+  build: {
+    target: "es2022",
+    chunkSizeWarningLimit: 4000,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: "entry-shared", tags: ["$initial"] }],
+        },
+      },
+    },
+  },
   test: {
     projects: [
-      { extends: true, test: { name: "en", environment: "node", include: ["tests/**/*.test.ts"], exclude: ["tests/es/**", "tests/es-lt/**", "**/node_modules/**"] } },
-      { extends: true, plugins: [editionOverlay("es", {}, "")], test: { name: "es", environment: "node", include: ["tests/es/**/*.test.ts"] } },
-      { extends: true, plugins: [editionOverlay("es", {}, "lt")], test: { name: "es-lt", environment: "node", include: ["tests/es-lt/**/*.test.ts"] } },
+      { extends: true, test: { name: "en", environment: "node", include: ["tests/**/*.test.ts"], exclude: ["tests/es/**", "tests/es-lt/**", "tests/context-tags.test.ts", "**/node_modules/**"] } },
+      { extends: true, define: pcScenes, plugins: [editionOverlay("es", {}, "")], test: { name: "es", environment: "node", include: ["tests/es/**/*.test.ts", "tests/learner-name.test.ts", "tests/context-tags.test.ts", "tests/karaoke-{confetti,controls,echo,gap-word,mic,mode,rate,session}.test.ts", "tests/{audio-focus,on-device-speech}.test.ts", "tests/{barista-mode,camera-recovery,car-models,jump-more,layout,movement,street-schedule,street-world,town-notes,traffic}.test.ts", "tests/gym-{round,poses,mode}.test.ts"] } },
+      { extends: true, define: pcScenes, plugins: [editionOverlay("es", {}, "lt")], test: { name: "es-lt", environment: "node", include: ["tests/es-lt/**/*.test.ts", "tests/learner-name.test.ts", "tests/context-tags.test.ts", "tests/es/ads-data.test.ts", "tests/es/{ads-board-print,ads-stand-clearance}.test.ts", "tests/karaoke-{confetti,controls,echo,gap-word,mic,mode,rate,session}.test.ts", "tests/{audio-focus,on-device-speech}.test.ts", "tests/es/karaoke-{source,stage}.test.ts", "tests/es/{arcade,arcade-road,barista,ceiba-cafe-render,cenote-tour,cinema,cocos,first-exterior,glow-b6-art,glow-b7-art,glow-b8-art,glow-b9-art,glow-b10-art,glow-b11-art,glow-b12-art,noticeboard,notebook,passport,phrase-game-play,play-startup,radio-scenes-ui,rides,sea-render,taxi-camera,talk-face,ticket-window-art,town-collision-cache,townhall}.test.ts", "tests/{barista-mode,camera-recovery,movement,street-schedule,street-world,town-notes}.test.ts", "tests/gym-{round,poses,mode}.test.ts"] } },
     ],
   },
 } as any);

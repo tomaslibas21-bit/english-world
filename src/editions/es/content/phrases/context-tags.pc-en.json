@@ -1,0 +1,724 @@
+{
+  "byKey": {
+    "pc-en:pair:6430d7318085f5b984e1": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "to the clinic, please."
+    },
+    "pc-en:pair:e51ce92ef8cda171d7a2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "sometimes they keep the things they find."
+    },
+    "pc-en:pair:d266470c15624a402c64": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "let's see, put it on the scale."
+    },
+    "pc-en:pair:a4de8dd641dde9f0e53e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "either one is fine."
+    },
+    "pc-en:pair:fa25a4c6cab3c519f412": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "from which one"
+    },
+    "pc-en:pair:5c646c6fa58e26dacd68": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "that's okay. which city were you coming from?"
+    },
+    "pc-en:pair:4390b3d6a48fb3432b49": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "until noon is fine."
+    },
+    "pc-en:pair:84432e45fe5538a5407c": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "I'm glad."
+    },
+    "pc-en:pair:288c17f99db5740d0f71": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "I don't know which one it is."
+    },
+    "pc-en:pair:dfc4cf1e4108bb7ec3d9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "no, it's fine like this."
+    },
+    "pc-en:pair:21a12356f44a7a9ae18a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "again"
+    },
+    "pc-en:pair:7744c393861ba1e05e0c": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "another coffee"
+    },
+    "pc-en:pair:722e0e721c2dc87e9d97": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "for today, please."
+    },
+    "pc-en:pair:2c66ea6b9c72500f88f7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "how pretty"
+    },
+    "pc-en-122": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "only the wind can be heard."
+    },
+    "pc-en-022": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "I work there in the afternoons."
+    },
+    "pc-en:pair:f7d55fd2306609cd37f6": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "a quarter"
+    },
+    "pc-en:pair:683ab50e5f4a5b1394ee": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "a quarter."
+    },
+    "pc-en:pair:7155d8f3e11764dfd1e6": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "again"
+    },
+    "pc-en:pair:cc5f373f0e187e6cd0db": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "it's okay"
+    },
+    "pc-en:pair:09de87ff299203bb2cef": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "it's okay"
+    },
+    "pc-en:pair:298ecabd3f3f2b2dd381": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "see you"
+    },
+    "pc-en:pair:8ce996ce8f35a490138c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "see you"
+    },
+    "pc-en:pair:d7dc70dd9e5f145e1e3e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:6a7de0d4ec58ab0beea7": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:5e1c211cdc071da47bd6": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:1d78d4a27a340f3d7df2": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:c5112c07b19748f06719": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "that would be all"
+    },
+    "pc-en:pair:6db93468b3c0d6dcd3c3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "how pretty!"
+    },
+    "pc-en:pair:feb635227e22e564d9e9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "from which one?"
+    },
+    "pc-en:pair:550808b24663aeebd2cd": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "in which hotel?"
+    },
+    "pc-en:pair:e85f9fda1cd9d9d51361": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "in which language?"
+    },
+    "pc-en:pair:e12efcb0f9dde96580d1": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "in which meetings?"
+    },
+    "pc-en:pair:10d87c1d83a39f7c6943": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "again?"
+    },
+    "pc-en:pair:cb38eac0f2ffaf0d2573": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "another coffee?"
+    },
+    "pc-en:pair:288a27c24dff430ef5c8": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "for which show?"
+    },
+    "pc-en:pair:849aa8a4e7783f97e43f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "can you come?"
+    },
+    "pc-en:pair:c7136bf03e8f5219f8bf": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:e32a17338eb60c4d0022": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The coconut seller invites the customer over."
+    },
+    "pc-en:pair:95d3c27e13411ebee15a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The coconut seller invites the customer over."
+    },
+    "pc-en:pair:1e3195aba0e3dc39d146": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The coconut seller invites the customer over."
+    },
+    "pc-en:pair:d52064fa6a4f0693fea8": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:fa1047530ddba850c0ad": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:8daf11754e3a32c364ca": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:56204b31dd2932392dbc": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is joking about the cold coconut."
+    },
+    "pc-en:pair:9177b9ac1b74f05f65a7": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is joking about the cold coconut."
+    },
+    "pc-en:pair:718606ae3b27814d3638": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:49fad0f2f9289bcd6444": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller has saved the last large coconut for this customer."
+    },
+    "pc-en:pair:dad530181db4bedf1d29": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:cfd97798da494a7c2414": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:17ebaaafca73855b0236": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:209a6059b44fab6bddbf": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:96ca3ae32a307d17e828": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:465722d1f511e96765ae": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:a2ad3bf91f5a1fcc348d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:bb203c8b0f8744e13042": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e2864686d4778ccc16df": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:4494ce3c8cd3e151b569": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:d487975a2bbb7bcebf5a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:bf080e482f4971427220": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:4232d378dd59a2fb6b79": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e9a95ecfcdcc6ed10474": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:ea4821913180ce543c30": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:f0e887031b0d0992b7ab": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:afcf2ca1917b05074cef": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:11dfd80d81349d62a9b7": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:c3b59ca89b632b5115ae": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:2e92130efb73f4bb8865": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:af957f9cad479da57c72": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:1168f0e02bda61517777": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e0d1dcf8ee06e38569fe": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:701424d6ea7b5e4824ed": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:229a26f51c18f11b775d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:c959fa6c031d8ab64785": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e9a58477bf99c11573f8": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:61c37801fd9bc52c9eef": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e8a69292cc252f9cc469": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:d68c078fd7d544767f45": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:ee24cbabb9ced2705531": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:65f34049f46b72d71ffe": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:71d69737041604a8e250": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:133c0d4f01353cedc2aa": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:9e6150918eb83bacb203": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:27f87cb243f2d7ceec01": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is joking about a large bill."
+    },
+    "pc-en:pair:0b34451562ce7668c0da": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is introducing his coconut-opening trick."
+    },
+    "pc-en:pair:800029232d0f0bf15bc3": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is tossing the coconut."
+    },
+    "pc-en:pair:342ce75b604da56fd3e9": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller counts three chops while opening the coconut."
+    },
+    "pc-en:pair:83608d7c826e8da4c598": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is joking as he adds the straw."
+    },
+    "pc-en:pair:69d9e125cb2addc78a8b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is joking as he adds the straw."
+    },
+    "pc-en:pair:1ee4da2e6c588e9f7a9a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller has named this coconut Pancho."
+    },
+    "pc-en:pair:f0df9cef6c1e256cd741": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:c4a243b4502f9780d797": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:ed092eaf17b0f94a318e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:19361040faf4d7baba04": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:20cfe80adb75f186f7e5": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller jokingly asks the customer to spread the word."
+    },
+    "pc-en:pair:b80a0f758a44de252b9f": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e058c191e201ff24180b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:8770df8674ca3e20ae8b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:ccaef65d2cea2b5e7a44": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Ordering a large coconut."
+    },
+    "pc-en:pair:8c6c743b37ad029510f3": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:f6502b21402338022486": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:eead9b5519b5f7901f06": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for lime on the coconut."
+    },
+    "pc-en:pair:1b30045949d300e2b470": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for lime on the coconut."
+    },
+    "pc-en:pair:8fad26eaf9f86045609d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e930a09949c326f0dc39": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:43747a546715fbc391b3": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:3177c921cebe9ae6fd8c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:5f14db3bf374c2b418bf": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for a little chile."
+    },
+    "pc-en:pair:a6fea962c4d63c45ac80": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:4898dcd0cde1146826f5": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:4e43fa33ad9d0adb281d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking the vendor to put a straw in the coconut."
+    },
+    "pc-en:pair:f100edee5f1e0fa0592d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking the vendor to put a straw in the coconut."
+    },
+    "pc-en:pair:0875570161327a195507": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:ef492b5d872b4b7a5bd1": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:05215d6155aa5f13b643": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:0bc6868bd33d030a232e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:e10c255f165557b8e16f": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:fe816cd70e83f265240a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for all the toppings on the coconut meat."
+    },
+    "pc-en:pair:a099bf22648af229dd91": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Buying a coconut from Don Polo."
+    }
+  },
+  "byPair": {
+    "[\"a la clínica por favor\",\"to the family clinic please\"]": "pc-en:pair:6430d7318085f5b984e1",
+    "[\"a veces guardan las cosas que encuentran\",\"sometimes they keep things people leave behind\"]": "pc-en:pair:e51ce92ef8cda171d7a2",
+    "[\"a ver póngalo en la báscula\",\"okay let's put it on the scale\"]": "pc-en:pair:d266470c15624a402c64",
+    "[\"cualquiera está bien\",\"either arm is fine\"]": "pc-en:pair:a4de8dd641dde9f0e53e",
+    "[\"de cuál\",\"which one\"]": "pc-en:pair:fa25a4c6cab3c519f412",
+    "[\"está bien de qué ciudad venía\",\"that's okay which city did you fly in from\"]": "pc-en:pair:5c646c6fa58e26dacd68",
+    "[\"hasta el mediodía está bien\",\"noon is fine\"]": "pc-en:pair:4390b3d6a48fb3432b49",
+    "[\"me alegro\",\"great\"]": "pc-en:pair:84432e45fe5538a5407c",
+    "[\"no sé cuál es\",\"i don't know my curp\"]": "pc-en:pair:288c17f99db5740d0f71",
+    "[\"no está bien así\",\"no she's fine\"]": "pc-en:pair:dfc4cf1e4108bb7ec3d9",
+    "[\"otra vez\",\"want to go again\"]": "pc-en:pair:21a12356f44a7a9ae18a",
+    "[\"otro cafecito\",\"more coffee\"]": "pc-en:pair:7744c393861ba1e05e0c",
+    "[\"para hoy por favor\",\"ripe for today please\"]": "pc-en:pair:722e0e721c2dc87e9d97",
+    "[\"qué bonito\",\"he's so cute\"]": "pc-en:pair:2c66ea6b9c72500f88f7",
+    "[\"solo se oye el viento\",\"all he hears is the wind\"]": "pc-en-122",
+    "[\"trabajo allí por las tardes\",\"i work there in the evenings\"]": "pc-en-022",
+    "[\"un cuarto\",\"a quarter kilo\"]": "pc-en:pair:f7d55fd2306609cd37f6",
+    "[\"de nuevo\",\"back\"]": "pc-en:pair:7155d8f3e11764dfd1e6",
+    "[\"está bien\",\"is it okay\"]": "pc-en:pair:cc5f373f0e187e6cd0db",
+    "[\"está bien\",\"is that okay\"]": "pc-en:pair:09de87ff299203bb2cef",
+    "[\"nos vemos\",\"do we meet\"]": "pc-en:pair:298ecabd3f3f2b2dd381",
+    "[\"nos vemos\",\"should we meet\"]": "pc-en:pair:8ce996ce8f35a490138c",
+    "[\"qué tal\",\"how\"]": "pc-en:pair:d7dc70dd9e5f145e1e3e",
+    "[\"qué tal\",\"how about\"]": "pc-en:pair:6a7de0d4ec58ab0beea7",
+    "[\"qué tal\",\"how was\"]": "pc-en:pair:5e1c211cdc071da47bd6",
+    "[\"qué tal\",\"how's\"]": "pc-en:pair:1d78d4a27a340f3d7df2",
+    "[\"sería todo\",\"would that be all\"]": "pc-en:pair:c5112c07b19748f06719",
+    "[\"en qué hotel\",\"which hotel\"]": "pc-en:pair:550808b24663aeebd2cd",
+    "[\"en qué idioma\",\"which language\"]": "pc-en:pair:e85f9fda1cd9d9d51361",
+    "[\"en qué reuniones\",\"which meetings do you mean\"]": "pc-en:pair:e12efcb0f9dde96580d1",
+    "[\"para cuál función\",\"which show would you like\"]": "pc-en:pair:288a27c24dff430ef5c8",
+    "[\"puedes venir\",\"could you come over\"]": "pc-en:pair:849aa8a4e7783f97e43f",
+    "[\"qué tal\",\"how well\"]": "pc-en:pair:c7136bf03e8f5219f8bf",
+    "[\"a la clínica por favor\",\"to the the family clinic please\"]": "pc-en:pair:6430d7318085f5b984e1",
+    "[\"pásele pásele\",\"come on over\"]": "pc-en:pair:e32a17338eb60c4d0022",
+    "[\"adelante adelante\",\"come on over\"]": "pc-en:pair:95d3c27e13411ebee15a",
+    "[\"pase pase\",\"come on over\"]": "pc-en:pair:1e3195aba0e3dc39d146",
+    "[\"el coco más frío del caribe\",\"the coldest coconut in the caribbean\"]": "pc-en:pair:d52064fa6a4f0693fea8",
+    "[\"el chico cuesta treinta y cinco pesos el grande cuarenta y cinco\",\"the small one is thirty five pesos the large one is forty five\"]": "pc-en:pair:fa1047530ddba850c0ad",
+    "[\"el pequeño cuesta treinta y cinco pesos el grande cuarenta y cinco\",\"the small one is thirty five pesos the large one is forty five\"]": "pc-en:pair:8daf11754e3a32c364ca",
+    "[\"está tan frío que pidió un suéter\",\"it's so cold it asked for a sweater\"]": "pc-en:pair:56204b31dd2932392dbc",
+    "[\"está tan frío que pidió un jersey\",\"it's so cold it asked for a sweater\"]": "pc-en:pair:9177b9ac1b74f05f65a7",
+    "[\"cuál le preparo\",\"which one can i get ready for you\"]": "pc-en:pair:718606ae3b27814d3638",
+    "[\"el grande es el último se lo guardé a usted\",\"the large one is the last one i saved it for you\"]": "pc-en:pair:49fad0f2f9289bcd6444",
+    "[\"le pongo limón\",\"would you like lime\"]": "pc-en:pair:dad530181db4bedf1d29",
+    "[\"le pongo lima\",\"would you like lime\"]": "pc-en:pair:cfd97798da494a7c2414",
+    "[\"y sal\",\"and salt\"]": "pc-en:pair:17ebaaafca73855b0236",
+    "[\"le pongo chilito\",\"would you like a little chile\"]": "pc-en:pair:209a6059b44fab6bddbf",
+    "[\"le pongo un poco de chile\",\"would you like a little chile\"]": "pc-en:pair:96ca3ae32a307d17e828",
+    "[\"le pongo un poco de guindilla\",\"would you like a little chile\"]": "pc-en:pair:465722d1f511e96765ae",
+    "[\"quiere un popote\",\"would you like a straw\"]": "pc-en:pair:a2ad3bf91f5a1fcc348d",
+    "[\"quiere una pajita\",\"would you like a straw\"]": "pc-en:pair:bb203c8b0f8744e13042",
+    "[\"son 35\",\"that comes to 35\"]": "pc-en:pair:e2864686d4778ccc16df",
+    "[\"son 45\",\"that comes to 45\"]": "pc-en:pair:4494ce3c8cd3e151b569",
+    "[\"con cuánto paga\",\"how much are you paying with\"]": "pc-en:pair:d487975a2bbb7bcebf5a",
+    "[\"falta un poco son 35\",\"that's a little short it's 35\"]": "pc-en:pair:bf080e482f4971427220",
+    "[\"falta un poco son 45\",\"that's a little short it's 45\"]": "pc-en:pair:4232d378dd59a2fb6b79",
+    "[\"justo gracias\",\"exact change thanks\"]": "pc-en:pair:e9a95ecfcdcc6ed10474",
+    "[\"su cambio 5\",\"here's your change 5\"]": "pc-en:pair:ea4821913180ce543c30",
+    "[\"su cambio 10\",\"here's your change 10\"]": "pc-en:pair:f0e887031b0d0992b7ab",
+    "[\"su cambio 15\",\"here's your change 15\"]": "pc-en:pair:afcf2ca1917b05074cef",
+    "[\"su cambio 20\",\"here's your change 20\"]": "pc-en:pair:11dfd80d81349d62a9b7",
+    "[\"su cambio 25\",\"here's your change 25\"]": "pc-en:pair:c3b59ca89b632b5115ae",
+    "[\"su cambio 30\",\"here's your change 30\"]": "pc-en:pair:2e92130efb73f4bb8865",
+    "[\"su cambio 35\",\"here's your change 35\"]": "pc-en:pair:af957f9cad479da57c72",
+    "[\"su cambio 40\",\"here's your change 40\"]": "pc-en:pair:1168f0e02bda61517777",
+    "[\"su cambio 45\",\"here's your change 45\"]": "pc-en:pair:e0d1dcf8ee06e38569fe",
+    "[\"su cambio 50\",\"here's your change 50\"]": "pc-en:pair:701424d6ea7b5e4824ed",
+    "[\"su cambio 55\",\"here's your change 55\"]": "pc-en:pair:229a26f51c18f11b775d",
+    "[\"su cambio 60\",\"here's your change 60\"]": "pc-en:pair:c959fa6c031d8ab64785",
+    "[\"su cambio 65\",\"here's your change 65\"]": "pc-en:pair:e9a58477bf99c11573f8",
+    "[\"su cambio 70\",\"here's your change 70\"]": "pc-en:pair:61c37801fd9bc52c9eef",
+    "[\"su cambio 75\",\"here's your change 75\"]": "pc-en:pair:e8a69292cc252f9cc469",
+    "[\"su cambio 80\",\"here's your change 80\"]": "pc-en:pair:d68c078fd7d544767f45",
+    "[\"su cambio 85\",\"here's your change 85\"]": "pc-en:pair:ee24cbabb9ced2705531",
+    "[\"su cambio 90\",\"here's your change 90\"]": "pc-en:pair:65f34049f46b72d71ffe",
+    "[\"su cambio 95\",\"here's your change 95\"]": "pc-en:pair:71d69737041604a8e250",
+    "[\"su cambio 100\",\"here's your change 100\"]": "pc-en:pair:133c0d4f01353cedc2aa",
+    "[\"aquí tiene su cambio\",\"here's your change\"]": "pc-en:pair:9e6150918eb83bacb203",
+    "[\"ese billete pesa más que el coco aquí tiene su cambio\",\"that bill weighs more than the coconut here's your change\"]": "pc-en:pair:27f87cb243f2d7ceec01",
+    "[\"no se asuste el machete y yo somos viejos amigos\",\"don't be scared this machete and i are old friends\"]": "pc-en:pair:0b34451562ce7668c0da",
+    "[\"mire cómo baila el coco\",\"watch that coconut dance\"]": "pc-en:pair:800029232d0f0bf15bc3",
+    "[\"uno dos y tres\",\"one two and three\"]": "pc-en:pair:342ce75b604da56fd3e9",
+    "[\"popote de lujo para cliente de lujo\",\"a deluxe straw for a deluxe customer\"]": "pc-en:pair:83608d7c826e8da4c598",
+    "[\"pajita de lujo para cliente de lujo\",\"a deluxe straw for a deluxe customer\"]": "pc-en:pair:69d9e125cb2addc78a8b",
+    "[\"se llama pancho ya puede tomar\",\"his name is pancho you can take a sip now\"]": "pc-en:pair:1ee4da2e6c588e9f7a9a",
+    "[\"cuando termine se lo parto para sacar la pulpa\",\"when you finish shall i split it open for the coconut meat\"]": "pc-en:pair:f0df9cef6c1e256cd741",
+    "[\"claro con limón sal y chile\",\"of course with lime salt and chile\"]": "pc-en:pair:c4a243b4502f9780d797",
+    "[\"claro con lima sal y guindilla\",\"of course with lime salt and chile\"]": "pc-en:pair:ed092eaf17b0f94a318e",
+    "[\"que disfrute su coco\",\"enjoy your coconut\"]": "pc-en:pair:19361040faf4d7baba04",
+    "[\"si le gustó cuénteles a todos y si no no le diga a nadie\",\"if you liked it tell everyone and if you didn't don't tell anyone\"]": "pc-en:pair:20cfe80adb75f186f7e5",
+    "[\"claro aquí m lo f la espero\",\"of course i'll be right here\"]": "pc-en:pair:b80a0f758a44de252b9f",
+    "[\"me da un coco chico\",\"could i get a small coconut\"]": "pc-en:pair:e058c191e201ff24180b",
+    "[\"me da un coco pequeño\",\"could i get a small coconut\"]": "pc-en:pair:8770df8674ca3e20ae8b",
+    "[\"uno grande por favor\",\"a large one please\"]": "pc-en:pair:ccaef65d2cea2b5e7a44",
+    "[\"cuánto cuesta el coco\",\"how much is a coconut\"]": "pc-en:pair:8c6c743b37ad029510f3",
+    "[\"otro día gracias\",\"another day thanks\"]": "pc-en:pair:f6502b21402338022486",
+    "[\"sí con limón por favor\",\"yes with lime please\"]": "pc-en:pair:eead9b5519b5f7901f06",
+    "[\"sí con lima por favor\",\"yes with lime please\"]": "pc-en:pair:1b30045949d300e2b470",
+    "[\"sin limón gracias\",\"no lime thanks\"]": "pc-en:pair:8fad26eaf9f86045609d",
+    "[\"sin lima gracias\",\"no lime thanks\"]": "pc-en:pair:e930a09949c326f0dc39",
+    "[\"solo un poco de sal\",\"just a little salt\"]": "pc-en:pair:43747a546715fbc391b3",
+    "[\"sin sal gracias\",\"no salt thanks\"]": "pc-en:pair:3177c921cebe9ae6fd8c",
+    "[\"sí un poco por favor\",\"yes a little please\"]": "pc-en:pair:5f14db3bf374c2b418bf",
+    "[\"no sin chile gracias\",\"no chile thanks\"]": "pc-en:pair:a6fea962c4d63c45ac80",
+    "[\"no sin guindilla gracias\",\"no chile thanks\"]": "pc-en:pair:4898dcd0cde1146826f5",
+    "[\"me pone un popote por favor\",\"could you put in a straw please\"]": "pc-en:pair:4e43fa33ad9d0adb281d",
+    "[\"me pone una pajita por favor\",\"could you put in a straw please\"]": "pc-en:pair:f100edee5f1e0fa0592d",
+    "[\"sin popote gracias\",\"no straw thanks\"]": "pc-en:pair:0875570161327a195507",
+    "[\"sin pajita gracias\",\"no straw thanks\"]": "pc-en:pair:ef492b5d872b4b7a5bd1",
+    "[\"aquí tiene cincuenta pesos\",\"here's fifty pesos\"]": "pc-en:pair:05215d6155aa5f13b643",
+    "[\"le pago con cien pesos\",\"i'll pay with a hundred pesos\"]": "pc-en:pair:0bc6868bd33d030a232e",
+    "[\"aquí tiene el dinero exacto\",\"here's the exact amount\"]": "pc-en:pair:e10c255f165557b8e16f",
+    "[\"sí con todo por favor\",\"yes with everything please\"]": "pc-en:pair:fe816cd70e83f265240a",
+    "[\"así está bien gracias\",\"it's fine as it is thanks\"]": "pc-en:pair:a099bf22648af229dd91"
+  },
+  "byText": {
+    "[\"Un cuarto.\",\"A quarter kilo.\"]": "pc-en:pair:683ab50e5f4a5b1394ee",
+    "[\"¡Qué bonito!\",\"He's so cute!\"]": "pc-en:pair:6db93468b3c0d6dcd3c3",
+    "[\"¿De cuál?\",\"Which one?\"]": "pc-en:pair:feb635227e22e564d9e9",
+    "[\"¿Otra vez?\",\"Want to go again?\"]": "pc-en:pair:10d87c1d83a39f7c6943",
+    "[\"¿Otro cafecito?\",\"More coffee?\"]": "pc-en:pair:cb38eac0f2ffaf0d2573",
+    "[\"Puedes venir\",\"Could you come over\"]": null
+  }
+}

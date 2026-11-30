@@ -6,6 +6,22 @@
 // a gentle brightening travels along them towards the destination. They fade in over the first metres in front of
 // the player and out with distance: only the next stretch of the way is marked.
 import * as THREE from "three";
+import type { Destination } from "./photowalk/store";
+
+/** A requested door uses the endpoint of its live walk, including any navigation snap. */
+export function directionsTarget(
+  path: [number, number][] | null,
+  target: { kind: string; id?: string; directions?: Destination | null } | null,
+  current: Destination | null,
+) {
+  const end = current && target?.directions === current ? path?.at(-1) : undefined;
+  return end ? { kind: "point" as const, x: end[0], z: end[1] } : null;
+}
+
+/** These objective legs cross a zone boundary before the objective can be resolved again. */
+export function objectiveWalkContinues(kind: string) {
+  return kind === "door" || kind === "exit" || kind === "cave-entry";
+}
 
 /** One mark of the way: where it lies, which way it points (a heading: 0 towards +z) and how strongly it shows (0–1). */
 export interface WayMark { x: number; z: number; rot: number; alpha: number }
@@ -13,6 +29,8 @@ export interface WayMark { x: number; z: number; rot: number; alpha: number }
 /** How far apart the marks lie (m), where they start to show in front of the player and are fully there, and where
  *  they start to fade with distance and are gone (m along the way). */
 export const WAY = { spacing: 2.2, from: 1.8, full: 4.5, far: 24, gone: 38 };
+/** Clears the cave stela's 2.7 m crown at the lowest point of the 0.45 m gem's bob. */
+export const GLYPH_BEACON_HEIGHT = 3.24;
 
 /** The marks along `pts` (the way from the player to the destination) at time `t` (s): one every `WAY.spacing`,
  *  counted back from the destination; each one's strength from how far along the way it is from the player, and from
@@ -48,6 +66,9 @@ export class Guidance {
   private beam: THREE.Mesh;
   private gem: THREE.Mesh;
   private ring: THREE.Mesh;
+  private gemHeight = 3.4;
+  private glyphGem = false;
+  private glyphMotion?: MediaQueryList;
   /** The talk spots marked all the time (setMarks): a slim beam over each person, a ring where one stands to talk. */
   private marks = new THREE.Group();
   private markBeams: THREE.Mesh[] = [];
@@ -63,7 +84,7 @@ export class Guidance {
     geo.setAttribute("aAlpha", this.alpha);
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { uFill: { value: new THREE.Color("#ffe9ad") }, uEdge: { value: new THREE.Color("#4a3a26") } },
+      uniforms: { uFill: { value: new THREE.Color("#ffe9ad") }, uEdge: { value: new THREE.Color("#403323") } },
       vertexShader: `attribute float aAlpha; varying vec2 vUv; varying float vA;
         void main() { vUv = uv; vA = aAlpha; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform vec3 uFill; uniform vec3 uEdge; varying vec2 vUv; varying float vA;
@@ -74,7 +95,7 @@ export class Guidance {
           vec2 p = vec2(vUv.x - 0.5, 0.5 - vUv.y);
           float d = min(seg(p, vec2(0.0, 0.2), vec2(-0.25, -0.1)), seg(p, vec2(0.0, 0.2), vec2(0.25, -0.1))) - 0.07;
           float fill = 1.0 - smoothstep(-0.012, 0.012, d);
-          float edge = (1.0 - smoothstep(0.0, 0.1, d)) * 0.46;
+          float edge = (1.0 - smoothstep(0.0, 0.1, d)) * 0.72;
           float a = max(fill * 0.85, edge) * vA;
           if (a < 0.004) discard;
           gl_FragColor = vec4(mix(uEdge, uFill, fill), a);
@@ -103,14 +124,15 @@ export class Guidance {
   /** Talk spots marked all the time (theme.ts `talkMarks`: the attendant at the pump, who has no door to find her by):
    *  the beacon's beam, slimmer, over each person (seen from the street over the cars, the name tag and a canopy), and its
    *  ring at 0.6 (as on a clerk's talk spot) where one stands to talk; the one the beacon is over shows the beacon. */
-  setMarks(list: { x: number; z: number; person?: { x: number; z: number } }[]) {
+  setMarks(list: { x: number; z: number; person?: { x: number; z: number }; beamBase?: number }[]) {
     for (const o of [...this.marks.children]) { this.marks.remove(o); if (o.userData.own) (o as THREE.Mesh).geometry.dispose(); }
     this.markBeams = [];
     for (const m of list) {
       const over = m.person ?? m;
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 11, 14, 1, true), this.markBeam);
+      const base = m.beamBase ?? 0;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55 - base / 11 * 0.23, 11 - base, 14, 1, true), this.markBeam);
       beam.userData.own = true;
-      beam.position.set(over.x, 5.5, over.z);
+      beam.position.set(over.x, (11 + base) / 2, over.z);
       const ring = new THREE.Mesh(this.ring.geometry, this.ring.material);
       ring.scale.setScalar(0.6);
       ring.position.set(m.x, 0.04, m.z);
@@ -123,20 +145,32 @@ export class Guidance {
   setPath(pts: [number, number][] | null) { this.pts = pts ?? []; }
   /** The beacon over (x, z), its gem at `height`. With `stand` (where to stand to talk to the person under it, across a
    *  counter), a smaller ring lies there instead of round the beacon's foot. */
-  setBeacon(x: number | null, z?: number, height = 3.4, stand?: { x: number; z: number }) {
+  setBeacon(x: number | null, z?: number, height = 3.4, stand?: { x: number; z: number }, hideBeam = false, floorOnly = false, glyphGem = false) {
     if (x === null || z === undefined) { this.beacon.visible = false; return; }
     this.beacon.visible = true;
+    this.beam.visible = !hideBeam && !floorOnly;
+    this.gem.visible = !floorOnly;
+    (this.ring.material as THREE.MeshBasicMaterial).opacity = floorOnly ? 0.4 : 0.8;
     this.beacon.position.set(x, 0, z);
+    this.gemHeight = height;
+    this.glyphGem = glyphGem;
+    if (glyphGem && typeof matchMedia === "function") this.glyphMotion ??= matchMedia("(prefers-reduced-motion: reduce)");
     this.gem.position.y = height;
     this.ring.position.set(stand ? stand.x - x : 0, 0.04, stand ? stand.z - z : 0);
-    this.ring.scale.setScalar(stand ? 0.6 : 1);
+    this.ring.scale.setScalar(floorOnly ? 0.72 : stand ? 0.6 : 1);
   }
 
   /** `ground`: how high the ground lies at (x, z) (a pier's boards, the sand by the sea); the street's level without. */
   update(dt: number, ground?: (x: number, z: number) => number) {
     this.t += dt;
-    this.gem.rotation.y += dt * 1.5;
-    this.gem.position.y += Math.sin(this.t * 2.2) * 0.004;
+    if (this.glyphGem) {
+      const reduced = this.glyphMotion?.matches;
+      if (!reduced) this.gem.rotation.y += dt * 1.5;
+      this.gem.position.y = this.gemHeight + (reduced ? 0 : Math.sin(this.t * 2.2) * 0.055);
+    } else {
+      this.gem.rotation.y += dt * 1.5;
+      this.gem.position.y += Math.sin(this.t * 2.2) * 0.004;
+    }
     (this.beam.material as THREE.MeshBasicMaterial).opacity = 0.16 + Math.sin(this.t * 2) * 0.05;
     this.markBeam.opacity = 0.27 + Math.sin(this.t * 2) * 0.07;
     for (const b of this.markBeams) {

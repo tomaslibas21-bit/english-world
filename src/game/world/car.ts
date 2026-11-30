@@ -1,8 +1,13 @@
 // One low-poly car (forward = +Z, wheels on y = 0): a body with a sloping hood and trunk, a glass cabin under a roof
 // with pillars, bumpers, a grille, lights, mirrors and wheels with hubcaps. Vertex-coloured, one geometry, so a car is
-// one draw call (parked cars are merged into a single mesh). Used by the parked cars, the taxi and the cars that drive.
+// one draw call. Used while the car models load, and for the miniature display in the rental shop.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
+import { cityBusFrontParts } from "./cityBusFront";
 import { colourMerge } from "./util";
+import { mergedVertexCount } from "../rides/crashGeometry";
+
+const WHEEL_PARTS = 8; // four tires and four hubcaps
 
 /** A side profile (z forward, y up) extruded across the car's width, centred on x = 0. */
 function profile(points: [number, number][], width: number) {
@@ -38,24 +43,31 @@ export function carParts(color: string, opts: { taxi?: boolean } = {}): [THREE.B
     box(0.38, 0.14, 0.05, x, 0.72, 2.13, "#fff4c2"); // headlights
     box(0.34, 0.12, 0.05, x, 0.78, -2.15, "#d8343a"); // tail lights
   }
-  for (const [x, z] of [[-0.86, 1.35], [0.86, 1.35], [-0.86, -1.35], [0.86, -1.35]]) {
-    parts.push([new THREE.CylinderGeometry(0.37, 0.37, 0.28, 14).rotateZ(Math.PI / 2).translate(x, 0.37, z), "#222326"]);
-    parts.push([new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10).rotateZ(Math.PI / 2).translate(x, 0.37, z), "#c9ccd1"]);
-  }
   if (opts.taxi) {
     box(0.72, 0.24, 0.32, 0, 1.68, -0.2, "#ffffff"); // the roof light
     for (let i = 0; i < 8; i++) box(1.9, 0.08, 0.24, 0, 0.68, -1.75 + i * 0.5, i % 2 ? "#222222" : color); // the checks
+  }
+  for (const [x, z] of [[-0.86, 1.35], [0.86, 1.35], [-0.86, -1.35], [0.86, -1.35]]) {
+    parts.push([new THREE.CylinderGeometry(0.37, 0.37, 0.28, 14).rotateZ(Math.PI / 2).translate(x, 0.37, z), "#222326"]);
+    parts.push([new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10).rotateZ(Math.PI / 2).translate(x, 0.37, z), "#c9ccd1"]);
   }
   return parts;
 }
 
 /** The car as one vertex-coloured geometry. */
 export function carGeometry(color: string, opts: { taxi?: boolean } = {}) {
-  return colourMerge(carParts(color, opts));
+  return mergeCarParts(carParts(color, opts));
+}
+
+export function mergeCarParts(parts: ReturnType<typeof carParts>) {
+  const start = mergedVertexCount(parts.slice(0, -WHEEL_PARTS));
+  const geometry = colourMerge(parts);
+  geometry.userData.crashWheels = [start, geometry.getAttribute("position").count];
+  return geometry;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// A Mexican town's vehicles (the Spanish edition's theme: docs/es/TOWN.md): a vochito, a white-and-green taxi, the
+// A Mexican town's vehicles (the Spanish edition's theme: docs/es/TOWN.md): a white-and-green taxi fallback, the
 // colectivo van and the city bus. Same conventions as carParts: forward = +Z, wheels on y = 0, vertex-coloured.
 
 type Parts = [THREE.BufferGeometry, THREE.ColorRepresentation][];
@@ -67,46 +79,19 @@ function wheels(parts: Parts, pts: [number, number][], r: number, w: number) {
   }
 }
 
-/** A "vochito" (the old VW Beetle that Mexico kept making until 2003): the round shell, the fenders over the wheels,
- *  running boards, round headlights on the front fenders, chrome bumpers. A little shorter and narrower than a car. */
-export function vochoParts(color: string): Parts {
-  const parts: Parts = [];
-  const glass = "#7fa9c4", dark = "#2f3136", chrome = "#d8dde2";
-  // the shell: a low nose, the windshield, the round roof and the sloping back over the engine
-  parts.push([profile([[-1.98, 0.32], [1.96, 0.32], [2.0, 0.55], [1.86, 0.78], [1.45, 0.92], [0.98, 0.98], [0.58, 1.38], [0.1, 1.47], [-0.45, 1.45],
-    [-0.98, 1.3], [-1.45, 1.05], [-1.82, 0.78], [-2.0, 0.5]], 1.5), color]);
-  // the windows: a band that stands a little out of the shell at the sides, the windshield in front
-  parts.push([profile([[1.02, 0.97], [0.6, 1.37], [-0.45, 1.36], [-0.98, 1.2], [-1.12, 1.0]], 1.53), glass]);
-  for (const s of [-1, 1]) {
-    // the window pillars, in the body colour
-    parts.push([new THREE.BoxGeometry(0.05, 0.4, 0.09).rotateX(-0.75).translate(s * 0.765, 1.18, 0.8), color]);
-    parts.push([new THREE.BoxGeometry(0.05, 0.38, 0.09).translate(s * 0.765, 1.17, -0.25), color]);
-    // fenders over the wheels and the running board between them
-    for (const z of [1.25, -1.3]) parts.push([new THREE.CylinderGeometry(0.44, 0.44, 0.3, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).rotateY(Math.PI / 2).translate(s * 0.73, 0.4, z), color]);
-    parts.push([new THREE.BoxGeometry(0.16, 0.06, 1.5).translate(s * 0.8, 0.32, 0), dark]);
-    // a round headlight on each front fender, a small tail light on each back one
-    parts.push([new THREE.SphereGeometry(0.11, 6, 4).scale(1, 1, 0.6).translate(s * 0.62, 0.75, 1.62), "#fff4c2"]);
-    parts.push([new THREE.BoxGeometry(0.1, 0.16, 0.06).translate(s * 0.68, 0.72, -1.7), "#d8343a"]);
-    parts.push([new THREE.BoxGeometry(0.06, 0.08, 0.14).translate(s * 0.8, 1.0, 0.9), dark]); // mirrors
-  }
-  parts.push([new THREE.BoxGeometry(1.62, 0.1, 0.12).translate(0, 0.42, 2.02), chrome]); // bumpers
-  parts.push([new THREE.BoxGeometry(1.62, 0.1, 0.12).translate(0, 0.42, -2.03), chrome]);
-  for (let i = 0; i < 4; i++) parts.push([new THREE.BoxGeometry(0.5, 0.025, 0.04).translate(0, 0.86 + i * 0.05, -1.62 - i * 0.04), dark]); // the engine's louvres
-  wheels(parts, [[-0.72, 1.25], [0.72, 1.25], [-0.72, -1.3], [0.72, -1.3]], 0.33, 0.24);
-  return parts;
-}
-
 /** A taxi of the town: the car in `body` with its doors and hood in `trim` (white and green, made up after
  *  Cancún's), a roof light and a door number. */
 export function mxTaxiParts(body: string, trim: string): Parts {
   const parts = carParts(body);
+  const wheelParts = parts.splice(-WHEEL_PARTS);
   for (const s of [-1, 1]) {
     parts.push([new THREE.BoxGeometry(0.03, 0.3, 2.6).translate(s * 0.945, 0.56, 0.05), trim]); // the doors' band
     parts.push([new THREE.BoxGeometry(0.03, 0.15, 0.24).translate(s * 0.95, 0.78, 0.55), "#ffffff"]); // the number plate on the door
   }
   parts.push([new THREE.BoxGeometry(1.5, 0.03, 1.0).translate(0, 0.89, 1.5), trim]); // the hood
-  parts.push([new THREE.BoxGeometry(0.78, 0.22, 0.3).translate(0, 1.67, -0.2), "#ffffff"]); // the roof light
-  parts.push([new THREE.BoxGeometry(0.8, 0.07, 0.32).translate(0, 1.6, -0.2), trim]);
+  parts.push([new THREE.BoxGeometry(0.78, 0.22, 0.3).translate(0, 1.67, -0.2), EDITION.id === "es" ? "#FFF3CE" : "#ffffff"]); // the roof light
+  parts.push([new THREE.BoxGeometry(0.8, 0.07, 0.32).translate(0, 1.6, -0.2), EDITION.id === "es" ? "#16563F" : trim]);
+  parts.push(...wheelParts);
   return parts;
 }
 
@@ -172,6 +157,7 @@ export function busParts(color: string, stripe: string, route: number): Parts {
     parts.push([new THREE.BoxGeometry(0.34, 0.16, 0.05).translate(x, 0.8, L / 2 + 0.02), "#fff4c2"]);
     parts.push([new THREE.BoxGeometry(0.22, 0.4, 0.05).translate(x, 1.0, -L / 2 - 0.02), "#d8343a"]);
   }
+  if (EDITION.id === "es") parts.push(...cityBusFrontParts());
   wheels(parts, [[-1.05, 3.1], [1.05, 3.1], [-1.05, -2.9], [1.05, -2.9]], 0.5, 0.32);
   return parts;
 }

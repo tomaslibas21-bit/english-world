@@ -1,13 +1,13 @@
 // Every line Puerto Colibrí can speak, for its Gemini voices (tools/es-voices/voice-batch-es.ts, docs/es/VOICES.md).
 // It is tools/enumerate.ts's list made for Spanish, which that file (shared with Maple Harbor and its fingerprint)
 // leaves as it is:
-//  • both Spanishes, each in its own voice set: Mexican (es_…, the default) and neutral Latin American (esn_…), each
-//    line as the learner who chose it hears it (compose's variety picks the text, a line's neutral twin, and
-//    src/editions/es/content/voices.ts the voice ids), so every line is recorded once per accent;
+//  • three voice sets: Mexican (es_…, the default), neutral Latin American (esn_…) and Spain (esp_…). The selected
+//    variety picks the line's wording and the voice ids in src/editions/es/content/voices.ts;
 //  • both learner genders: Spanish shows the learner's gender in what people say to them ("¿Está listo?" /
 //    "¿Está lista?"), so every line is made for a male and a female learner;
 //  • the example answers in the coach voice of the learner's own gender ({m:…|f:…} in a hint is the learner, who
 //    hears es_coach_f or es_coach_m), with the register and the gender of the people in that conversation;
+//  • street moments, saved street phrases and overheard chatter;
 //  • speakers a conversation switches to (c.speaker("aduana") in s65b) and their global lines.
 // What the conversations really say comes first (runs-es.ts: random runs, the sims, and probes where a conversation
 // has more than one speaker), played once and made in both Spanishes; it shows each line's speakers, the item lists
@@ -25,22 +25,32 @@
 // Each line also records the conversations it is said in, for the setting's direction (casting-es.ts SCENES), and how
 // the list found it (`why`: "heard", or the kind of line and what was not heard: who? list? qty?), for the checks.
 // Run with the edition overlay: EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/es-voices/…
+import { eveningHints, eveningLines } from "../../src/editions/es/content/situations/s84/words";
 import { SITUATIONS } from "../../src/content/situations";
 import { GLOBAL } from "../../src/content/global";
+import { LOTERIA_SITUATION } from "../../src/editions/es/content/loteria";
+import { BARISTA_CONVERSATION } from "../../src/content/barista";
+import { isBaristaCoachLine } from "../../src/content/barista-lines";
 import { NPCS, type NpcDef } from "../../src/content/npcs";
 import { AMBIENT_LINES, STAFF_LINES, VENDOR_LINES } from "../../src/content/ambient";
 import { RIDE_OWNERS, RIDE_SHOUTS } from "../../src/content/rides";
-import { ambientVoice, coachVoice, npcVoice, rideVoice, shoutVoice } from "../../src/content/voices";
+import { STREET_CHATTER, STREET_MOMENTS } from "../../src/content/street";
+import { ambientVoice, coachVoice, coachVoices, npcVoice, rideVoice, shoutVoice } from "../../src/content/voices";
 import { withoutAddressedNames } from "../../src/audio-key";
 import { addressInformal, compose, placeholders, setVariety, type Sentence } from "../../src/convo/compose";
 import { soundKey } from "../../src/convo/soundalike";
 import { EDITION } from "../../src/edition";
 import type { EntityDef, SituationDef } from "../../src/content/types";
 import { hintBinding } from "../../src/convo/target";
+import { byCast, resolveStreetLine, streetVoice, type Gender } from "../../src/game/street/lines";
+import { poolCalls } from "../../src/game/pool/calls";
+import type { StreetLine } from "../../src/game/street/types";
 import { lookFor, observe, usesPartner, type Heard, type ObserveStats } from "./runs-es";
+import { PHOTO_WALK_SITUATION } from "../../src/content/photo-walk-lines";
+import { BILLIARDS_SITUATION, GROUP_KEYS, REPLY_KEYS } from "../../src/content/billiards-lines";
 import { BINDINGS, LISTS, codeSpeakers, idOf, reachFilter, reachOf, unspoken } from "./reach-es";
 import { sceneSit } from "./casting-es";
-import { itemsFor, referenced } from "../line-reach";
+import { itemsFor, mentioned, referenced } from "../line-reach";
 import type { Unreached } from "../enumerate";
 
 /** The learner the tools play: lines that address them by name are voiced without the name (as the game does). */
@@ -48,6 +58,11 @@ const NAMES = [EDITION.simPlayer.name, EDITION.simPlayer.surname];
 const NAMES_RE = new RegExp(`\\b(${NAMES.join("|")})\\b`);
 const GENDERS = ["m", "f"] as const;
 const VARIETIES = ["default", "neutral", "spain"] as const;
+const billiardsLearnerLines = new Set<string>([...GROUP_KEYS, ...REPLY_KEYS]);
+const modeCoachLine = (sit: string, lid: string) => unspoken(sit, lid) ||
+  (sit === PHOTO_WALK_SITUATION && lid.startsWith("pw_a_")) ||
+  (sit === BARISTA_CONVERSATION.situation && isBaristaCoachLine(lid)) ||
+  (sit === BILLIARDS_SITUATION && billiardsLearnerLines.has(lid));
 
 export interface EsUtt {
   voice: string; speed: number;
@@ -73,17 +88,30 @@ export interface LinesResult { utts: EsUtt[]; errors: string[]; warnings: string
 const pluralItem = (e: EntityDef | undefined) => !!(e?.attrs?.plural || e?.attrs?.many);
 /** What the runs showed about one line: who said it (and how they were heard: run, sim, probe), with which item lists,
  *  and how many of each kind of item ("<placeholder>|sg" / "|pl"). */
-interface Said { by: Set<string>; how: Map<string, Set<string>>; lists: Map<string, Set<string>>; qty: Map<string, Set<number>> }
+interface Said { by: Set<string>; how: Map<string, Set<string>>; lists: Map<string, Set<string>>; ids: Map<string, Set<string>>; qty: Map<string, Set<number>> }
 
-/** `part` [k, n]: only every n-th conversation from the k-th (the passers-by in part 0), for workers running side by
+/** `part` [k, n]: only every n-th conversation from the k-th (town-wide lines in part 0), for workers running side by
  *  side; their lists merge into the whole one (mergeUtts). */
-export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [number, number]; probes?: boolean; log?: (s: string) => void } = {}): LinesResult {
+/** `legacy`: the list as it was made before the 25 Nov 2026 cleanup (heard item lines with every item of their lists,
+ *  lines no code names voiced too), for the comparison in tests/es/voice-list.test.ts. */
+export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [number, number]; probes?: boolean; log?: (s: string) => void; legacy?: boolean } = {}): LinesResult {
   if (EDITION.id !== "es") throw new Error("the Spanish lines need the Spanish edition: EDITION=es npx tsx --import ./tools/edition-hook.mjs …");
   const out = new Map<string, EsUtt>();
   const errors: string[] = [], warnings: string[] = [];
   // the reachability check before voicing (18 Nov 2026): lines no run, sim or probe reached; item lines left unfilled
   const unreached: Unreached[] = [], unfilled: string[] = [];
   const stats: Record<string, ObserveStats> = {};
+  const addUtterance = (voice: string, speed: number, say: string, shown: string, where: string, sit: string | undefined, why: string): EsUtt => {
+    const k = `${voice}|${speed}|${say}`;
+    let u = out.get(k);
+    if (!u) out.set(k, (u = { voice, speed, say, shown, where, sits: [], ...(voice.startsWith("esn_") ? { neutral: true } : voice.startsWith("esp_") ? { spain: true } : {}), why }));
+    else {
+      u.why = betterWhy(u.why, why);
+      if (where.startsWith("s84-date:evening:") && !u.where.startsWith("s84-date:evening:")) u.where = where;
+    }
+    if (sit && !u.sits.includes(sit)) u.sits.push(sit);
+    return u;
+  };
   const add = (voice: string, speed: number, s: Sentence, where: string, sit: string | undefined, why: string, example = false): EsUtt | undefined => {
     if (!s.say.trim()) return;
     if (/\s[.,!?]/.test(s.say)) return; // a value was missing ("Me llamo .")
@@ -92,13 +120,19 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
     // the learner's name is part of the line: the browser voice says it; but a hint example's name is the fixed example
     // learner's (src/convo/suggest.ts exampleVars, 17 Nov 2026), recorded like any other line
     if (!example && alt === null && NAMES_RE.test(say)) return;
-    const k = `${voice}|${speed}|${say}`;
-    let u = out.get(k);
-    if (!u) out.set(k, (u = { voice, speed, say, shown: s.en, where, sits: [], ...(voice.startsWith("esn_") ? { neutral: true } : voice.startsWith("esp_") ? { spain: true } : {}), why }));
-    else u.why = betterWhy(u.why, why);
-    if (sit && !u.sits.includes(sit)) u.sits.push(sit);
-    return u;
+    return addUtterance(voice, speed, say, s.en, where, sit, why);
   };
+  if ((!opts.only?.length || opts.only.includes("street")) && (!opts.part || opts.part[0] === 0)) {
+    // Insert street clips first so a shared coach or passer-by clip keeps its street provenance.
+    for (const variety of VARIETIES) {
+      setVariety(variety);
+      addStreetUtterances((voice, { say, en }, where) => addUtterance(voice, 1, say, en, where, undefined, "street"));
+    }
+    setVariety("default");
+  }
+  if (opts.only?.length === 1 && opts.only[0] === "street") {
+    return { utts: [...out.values()], errors, warnings, stats, unreached, unfilled };
+  }
   const sits = SITUATIONS.filter((s, i) => (!opts.only?.length || opts.only.some((o) => s.id.startsWith(o))) && (!opts.part || i % opts.part[1] === opts.part[0]));
   const speakersSeen = new Set<string>();
   const sitsOf = new Map<string, Set<string>>(); // npc id → the conversations they speak in
@@ -109,13 +143,27 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
   const addTo = <T,>(m: Map<string, Set<T>>, k: string, v: T) => { let s = m.get(k); if (!s) m.set(k, (s = new Set())); s.add(v); };
 
   for (const sit of sits) {
+    if (sit.id === "x09-alberca") {
+      // PoolMode.showCall uses the kid's NPC voice, speed, and the literal call text. The edition hook swaps in the es
+      // npcVoice (with its variety argument); tsc sees the base signature, hence the cast.
+      for (const call of ["left", "right", "forward", "back", "no"] as const) {
+        const { speaker, text } = poolCalls[call];
+        const kid = NPCS[speaker];
+        for (const variety of VARIETIES) {
+          addUtterance((npcVoice as unknown as (n: typeof kid, v2: boolean, v: typeof variety) => string)(kid, true, variety), kid.speed ?? 1, text, text, `${sit.id}:pool:${call}`, sit.id, "mode");
+        }
+      }
+    }
+    const date = sit.id === "s84-date";
+    const lineWhere = (id: string, rest: string) =>
+      date && Object.hasOwn(eveningLines, id) ? `${sit.id}:evening:${id}${rest}` : `${sit.id}:${id}${rest}`;
     const look = lookFor(sit);
     const cast = [sit.npc, ...(sit.npcs || [])].filter((id) => NPCS[id]);
     const listOf = new Map<string, string>();
     for (const [ln, list] of Object.entries(sit.entities || {})) for (const e of list) listOf.set(e.id, ln);
     // 0. what the game says (runs-es.ts), made at once in both Spanishes: the same line, vars and learner
     const said = new Map<string, Said>();
-    const saidOf = (lid: string) => { let s = said.get(lid); if (!s) said.set(lid, (s = { by: new Set(), how: new Map(), lists: new Map(), qty: new Map() })); return s; };
+    const saidOf = (lid: string) => { let s = said.get(lid); if (!s) said.set(lid, (s = { by: new Set(), how: new Map(), lists: new Map(), ids: new Map(), qty: new Map() })); return s; };
     // s84: the date is the learner's choice (Santiago or Camila), and the one chosen says every line
     const anyone = usesPartner(sit) ? cast.map((id) => NPCS[id]) : null;
     const heardBy = new Set<string>();
@@ -130,13 +178,14 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
     };
     const say = (h: Heard, n: NpcDef) => {
       const src = (sit.lines[h.line.lineId] ?? GLOBAL.lines[h.line.lineId])?.[h.line.variant];
-      const where = `${sit.id}:${h.how === "run" ? "fuzz" : h.how}`;
+      const where = date && Object.hasOwn(eveningLines, h.line.lineId) ? lineWhere(h.line.lineId, `[${h.line.variant}]`)
+        : `${sit.id}:${h.how === "run" ? "fuzz" : h.how}`;
       const own = n.id === h.line.npc;
       // the sentence the conversation made, and (for the other date) the same line, vars and learner in their voice
       const opts = { look, addressee: h.gender, speaker: n.gender ?? "f", formal: !addressInformal(n) };
       // a part of the conversation with a setting of its own (casting-es.ts LINE_SCENES: x01-surf's surf commands)
       const at = sceneSit(sit.id, h.line.lineId);
-      if (unspoken(sit.id, h.line.lineId)) return;
+      if (modeCoachLine(sit.id, h.line.lineId)) return;
       if (own) add(npcVoice(n), n.speed ?? 1, h.line.sentence, where, at, "heard");
       else if (src) { try { add(npcVoice(n), n.speed ?? 1, compose(src, h.line.vars, opts), where, at, "heard"); } catch { /* skip */ } }
       if (src) for (const v of ["neutral", "spain"] as const) {
@@ -156,6 +205,7 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
         const ln = id ? listOf.get(id) : undefined;
         if (!ln) continue;
         addTo(s.lists, ph, ln);
+        addTo(s.ids, ph, id!);
         const qty = typeof v === "object" && v ? Number((v as { qty?: number }).qty ?? 1) : 1;
         addTo(s.qty, `${ph}|${pluralItem(look(id!)) ? "pl" : "sg"}`, qty);
       }
@@ -186,8 +236,11 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
     // 1. every line variant, with what the runs showed: its speakers, item lists, quantities and values
     const plan: { lid: string; i: number; binds: { b: Record<string, unknown>; why: string }[]; speakers: NpcDef[]; who: string; tag: Map<string, string> }[] = [];
     for (const [lid, variants] of Object.entries(sit.lines)) {
-      if (unspoken(sit.id, lid)) continue; // shown, never played (reach-es.ts UNSPOKEN)
+      if (modeCoachLine(sit.id, lid)) continue;
       const s = said.get(lid);
+      // a line no run, sim or probe said and no code names (as a string, or by a part it is put together from:
+      // line-reach.ts mentioned) is never said (25 Nov 2026, as tools/enumerate.ts): reported below, not voiced
+      if (!opts.legacy && !s && !code.get(lid)?.size && !mentioned(sit, lid)) continue;
       // everyone heard saying it, and everyone the code makes say it (reach-es.ts codeSpeakers); else a guess
       const known = new Set([...(s?.by ?? []), ...(code.get(lid) ?? [])]);
       const speakers = anyone ?? (known.size ? [...known].map((id) => NPCS[id]).filter(Boolean) : guessed.has(lid) ? [NPCS[guessed.get(lid)!]] : people);
@@ -235,9 +288,16 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
           // a line nothing heard (18 Nov 2026): the items its code says it with (../line-reach.ts), instead of every
           // item of every list; read nowhere, every list as before, and reported (its item comes from the state:
           // c.s.win2, retDay(c)…; "g_soundcheck" says whatever item the learner named)
-          const own = lists || lid === "g_soundcheck" ? undefined : itemsFor(sit, lid, P);
+          // 25 Nov 2026 (as tools/enumerate.ts for Maple Harbor): a heard line keeps the items of the lists it was heard
+          // with, narrowed to the items its own code says it with when that reading explains every item it was heard
+          // with (s87's ask_years_field2: customer_service only, not every field); the reading only narrows
+          const own = opts.legacy ? (lists || lid === "g_soundcheck" ? undefined : itemsFor(sit, lid, P))
+            : lid === "g_soundcheck" || (read && !s?.lists.get(P)) ? undefined : itemsFor(sit, lid, P);
           const ownIds = own ? new Set(own.map((e) => e.id)) : null;
-          const allowed = (e: EntityDef, ln: string) => (lists ? lists.has(ln) : ownIds ? ownIds.has(e.id) : true);
+          const heardIds = s?.ids.get(P) ?? new Set<string>();
+          const narrow = !opts.legacy && !!ownIds && !read && [...heardIds].every((id) => ownIds.has(id));
+          const allowed = (e: EntityDef, ln: string) => (lists ? lists.has(ln) && (!narrow || ownIds!.has(e.id) || heardIds.has(e.id))
+            : ownIds ? ownIds.has(e.id) : true);
           if (!ownIds && !lists && lid !== "g_soundcheck") unfilled.push(`${sit.id}:${lid}`);
           // a line and its "_pl" twin heard with the two kinds apart (one for the always-plural items, the other for
           // the rest: s74's sayN, s73's veg_no) keep them apart
@@ -263,13 +323,13 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
         plan.push({ lid, i, binds, speakers, who, tag });
       });
     }
-    for (const lid of Object.keys(sit.lines)) if (!said.has(lid) && !unspoken(sit.id, lid)) unreached.push({ sit: sit.id, line: lid, named: referenced(sit, lid) });
+    for (const lid of Object.keys(sit.lines)) if (!said.has(lid) && !modeCoachLine(sit.id, lid)) unreached.push({ sit: sit.id, line: lid, named: opts.legacy ? referenced(sit, lid) : mentioned(sit, lid) });
     for (const variety of VARIETIES) {
       setVariety(variety); // the text (neutral or Spain twins) and the voice ids (es_ / esn_ / esp_) of this Spanish
       for (const { lid, i, binds, speakers, who, tag } of plan) {
         const src = sit.lines[lid][i];
         for (const { b, why } of binds) for (const n of speakers) for (const g of GENDERS) {
-          try { add(npcVoice(n), n.speed ?? 1, compose(src, b, { look, addressee: g, speaker: n.gender, formal: !addressInformal(n) }), `${sit.id}:${lid}[${i}]`, sceneSit(sit.id, lid), [why, who, tag.get(n.id)].filter(Boolean).join(" ")); }
+          try { add(npcVoice(n), n.speed ?? 1, compose(src, b, { look, addressee: g, speaker: n.gender, formal: !addressInformal(n) }), lineWhere(lid, `[${i}]`), sceneSit(sit.id, lid), [why, who, tag.get(n.id)].filter(Boolean).join(" ")); }
           catch { /* this entity doesn't fit this line */ }
         }
       }
@@ -277,21 +337,24 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
       const registers = [...new Set(people.map((n) => !addressInformal(n)))];
       const npcGenders = [...new Set(people.map((n) => n.gender))];
       for (const [gid, g] of Object.entries(sit.hints)) {
+        const hintWhere = date && Object.hasOwn(eveningHints, gid) ? `${sit.id}:evening:hint` : `${sit.id}:hint`;
         const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
+        // the group's own list first, as the game's hints look an item up (suggest.ts groupLookup: s84's „café“)
+        const own = g.slot ? sit.entities?.[g.slot] : undefined;
+        const glook: typeof look = own ? (id) => own.find((e) => e.id === id) ?? look(id) : look;
         for (const it of g.items) {
           const pool = ents.filter((e) => !it.only || it.only(e));
           // as the game binds the item in a hint (target.ts hintBinding: an always-plural item with two)
           const binds = pool.length ? pool.map((e) => ({ X: hintBinding(e, e.id) })) : [{}];
           for (const b of binds) for (const formal of registers) for (const learner of GENDERS) for (const sp of npcGenders) {
-            try { add(coachVoice(learner), 1, compose(it.s, { ...b, name: NAMES[0], surname: NAMES[1], letters: NAMES[1] }, { look, addressee: learner, speaker: sp, formal }), `${sit.id}:hint:${gid}.${it.id}`, sit.id, "hint", true); } catch { /* skip */ }
+            try { add(coachVoice(learner), 1, compose(it.s, { ...b, name: NAMES[0], surname: NAMES[1], letters: NAMES[1] }, { look: glook, addressee: learner, speaker: sp, formal }), `${hintWhere}:${gid}.${it.id}`, sit.id, "hint", true); } catch { /* skip */ }
           }
         }
       }
-      // 2b. the learner's own lines in a part of the conversation played by key (reach-es.ts UNSPOKEN: the surf
-      // lesson's answers): said for the learner when they answer by a tap (src/game/surf/play.ts answer), in the
-      // coach voice of their gender, as said to the people here
+      // 2b. The kit uses coach voices for examples, including lotería card names read back by the learner and the pool calls.
       for (const [lid, variants] of Object.entries(sit.lines)) {
-        if (!unspoken(sit.id, lid)) continue;
+        const billiardsCall = sit.id === BILLIARDS_SITUATION && /^(bl_b\d+|bl_p_[a-z]+)$/.test(lid);
+        if (!modeCoachLine(sit.id, lid) && !(sit.id === LOTERIA_SITUATION && lid.startsWith("lt_c_")) && !billiardsCall) continue;
         variants.forEach((src, i) => {
           for (const n of people) for (const learner of GENDERS) {
             try { add(coachVoice(learner), 1, compose(src, {}, { look, addressee: n.gender, speaker: learner, formal: !addressInformal(n) }), `${sit.id}:${lid}[${i}]`, sit.id, "hint", true); } catch { /* skip */ }
@@ -347,6 +410,45 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
   }
   setVariety("default");
   return { utts: [...out.values()], errors, warnings: [...new Set(warnings)], stats, unreached, unfilled };
+}
+
+/** The street engine already has the exact text it looks up at speed 1, in the current variety. */
+function addStreetUtterances(add: (voice: string, sentence: Sentence, where: string) => void) {
+  const coaches = coachVoices();
+  const say = (line: StreetLine, learner: Gender, speaker: Gender, where: string, voices: readonly string[]) => {
+    const sentence = resolveStreetLine(line, learner, speaker);
+    if (/[a-z0-9]/i.test(sentence.say)) for (const voice of voices) add(voice, sentence, where);
+  };
+
+  for (const moment of STREET_MOMENTS) {
+    const scripts = moment.kind === "arc" ? ["first"] as const : ["first", "second", "familiar"] as const;
+    for (const name of scripts) {
+      const script = moment[name];
+      if (!script) continue;
+      const where = `street/${moment.id}/${name}`;
+      for (const cast of moment.cast) for (const learner of GENDERS) {
+        const town = [streetVoice(cast.gender, cast.voice)];
+        const away = byCast(script.away, cast.id);
+        const card = byCast(script.card, cast.id);
+        if (away) say(away, learner, cast.gender, where, town);
+        // Saved phrases can be replayed in either coach voice if the profile's gender changes.
+        if (card) say(card, learner, cast.gender, where, coaches);
+        for (const turn of [script, script.then]) {
+          if (!turn) continue;
+          const answerVoices = !card && turn === (script.then ?? script) ? coaches : [coachVoice(learner)];
+          for (const line of byCast(turn.open, cast.id) ?? []) say(line, learner, cast.gender, where, town);
+          for (const choice of turn.choices) {
+            say(byCast(choice.say, cast.id)!, learner, cast.gender, where, answerVoices);
+            for (const line of byCast(choice.reply ?? turn.reply, cast.id) ?? []) say(line, learner, cast.gender, where, town);
+          }
+        }
+      }
+    }
+  }
+
+  for (const chatter of STREET_CHATTER) for (const line of chatter.lines) for (const speaker of GENDERS) for (const learner of GENDERS) {
+    say(line, learner, speaker, `street/chatter/${chatter.id}`, [ambientVoice(speaker)]);
+  }
 }
 
 /** Two variants with the same placeholders (one warning per line). */

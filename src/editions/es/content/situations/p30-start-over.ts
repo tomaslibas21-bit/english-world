@@ -179,6 +179,7 @@ export const startOver: SituationDef = {
       "[todavia | aun] me (odias | guardas rencor)",
     ] },
     ask_how: { patterns: [
+      "cómo está",
       "como (estas | has estado | te ha ido | te va | andas | vas) [estos dias | ultimamente]",
       "como (esta | sigue) (natalia | tu esposa | la familia) #nora", "como (estan | han estado) (ustedes | tu y natalia | ustedes dos | los dos) #nora",
       "como (va | vas con | sigue) (la | tu) (lancha | barca | bote) #boat", "[y] (la | tu) lancha #boat",
@@ -432,6 +433,7 @@ export const startOver: SituationDef = {
       "(podemos | empezamos | podriamos) empezar (sobre | encima) #tip:calque_new", "(empezamos | podemos empezar) (sobre | desde nuevo | de lo nuevo) #tip:calque_new",
     ] },
     missed_you: { patterns: [
+      "lo extrañé #h:nora_missed",
       "[yo tambien] te (extrané | he extranado | extrano) [mucho | muchisimo | un monton] #h:missed_you",
       "(los | os) (extrané | he extranado | extrano) [mucho] [a los dos] #h:nora_missed",
       "(extrané | extrano) (esto | estar con ustedes | nuestras platicas | platicar contigo | a mi amigo | a mi mejor amigo | nuestra amistad)",
@@ -456,7 +458,7 @@ export const startOver: SituationDef = {
     door_open: [
       t("Vaya, | vaya. | Mira | quién | vino.", "Well, | well. | Look | who | came.", "Well, well. Look who's here.", { spain: t("Vaya, | vaya. | Mira | quién | ha venido.", "Well, | well. | Look | who | has come.", "Well, well. Look who's here.") }),
       t("¿Dos | meses, | y | ahora | vienes?", "Two | months, | and | now | you-come?", "Two months, and now you show up?"),
-      t("Ah. | Eres | tú. | Cuánto tiempo.", "Oh. | It's | you. | Long time.", "Oh. It's you. It's been a while."),
+      t("Ah. | Eres | tú. | Cuánto tiempo.", "Oh. | You-are | you. | Long time.", "Oh. It's you. It's been a while."),
     ],
     door_cold: [t("Hola.", "Hi.", "Hi."), t("Qué tal.", "Hey.", "Hey.")],
     door_what: [
@@ -495,7 +497,7 @@ export const startOver: SituationDef = {
     ],
     sorry_for_what: [
       t("¿Perdón | por | qué, | exactamente?", "Sorry | for | what, | exactly?", "Sorry for what, exactly?"),
-      t("Vas | a | tener | que | ser | más | {m:específico|f:específica}.", "You're-going | to | have | to | be | more | specific.", "You'll have to be a little more specific."),
+      t("Vas a tener que | ser | más {m:específico|f:específica}.", "You're-going-to-have-to | be | more specific.", "You'll have to be a little more specific.", { flags: { 0: "Ir a + infinitive looks ahead. Tener que means “have to.”" } }),
     ],
     sorry_accept_vague: [t("Bueno, | bueno. | Ya | te | oí.", "Okay, | okay. | Already | you | I-heard.", "Okay, okay. I hear you.",
       { flags: { 2: "ya: here “all right” (I got it)." }, spain: t("Vale, | vale. | Ya | te | he oído.", "Okay, | okay. | Already | you | I've heard.", "Okay, okay. I hear you.", { flags: { 2: "ya: here “all right” (I got it)." } }) })],
@@ -547,7 +549,7 @@ export const startOver: SituationDef = {
     own_nudge: [t("¿Y | lo que | dijiste | en | la | fiesta?", "And | what | you-said | at | the | party?", "And what you said at the party?")],
     heard_you: [
       t("Ya | te | oí.", "Already | you | I-heard.", "I heard you.", { spain: t("Ya | te | he oído.", "Already | you | I've heard.", "I heard you.") }),
-      t("Sí. | Ya | me lo | dijiste.", "Yeah. | Already | it to me | you-said.", "Yeah. You said that.", { spain: t("Sí. | Ya | me lo | has dicho.", "Yeah. | Already | it to me | you've said.", "Yeah. You said that.") }),
+      t("Sí. | Ya | me | lo | dijiste.", "Yeah. | Already | (to) me | it | you-said.", "Yeah. You said that.", { spain: t("Sí. | Ya | me | lo | has dicho.", "Yeah. | Already | (to) me | it | you've said.", "Yeah. You said that.") }),
     ],
     // "¿Me perdonas?" once Diego has had his say
     forgiven: [t("Ya | te | perdoné.", "Already | you | I-forgave.", "I already forgave you.", { spain: t("Ya | te | he perdonado.", "Already | you | I've forgiven.", "I already forgave you.") })],
@@ -574,7 +576,7 @@ export const startOver: SituationDef = {
       t("Yo | también | me equivoqué. | Fui | demasiado | orgulloso | para | levantar | el | teléfono.", "I | too | was wrong. | I-was | too | proud | to | pick up | the | phone.",
         "I was wrong too. Too proud to pick up the phone.",
         { spain: t("Yo | también | me equivoqué. | Fui | demasiado | orgulloso | para | coger | el | teléfono.", "I | too | was wrong. | I-was | too | proud | to | pick up | the | phone.", "I was wrong too. Too proud to pick up the phone.") }),
-      t("Yo | tampoco | fui | perfecto. | Nunca | te | llamé.", "I | not … either | was | perfect. | Never | you | I-called.", "I wasn't perfect either. I never called you.",
+      t("Yo | tampoco fui | perfecto. | Nunca | te | llamé.", "I | wasn't … either | perfect. | Never | you | I-called.", "I wasn't perfect either. I never called you.",
         { flags: { 1: "tampoco: “not … either”; the negation is inside it." } }),
     ],
     need_time: [
@@ -585,7 +587,7 @@ export const startOver: SituationDef = {
     push_close: [t("Mejor | hablamos | otro | día, | ¿sí?", "Better | we-talk | another | day, | okay?", "Let's talk another time, okay?", { spain: t("Mejor | hablamos | otro | día, | ¿vale?", "Better | we-talk | another | day, | okay?", "Let's talk another time, okay?") })],
     just_time: [t("Solo | dame | un | tiempo.", "Just | give me | a | while.", "Just give me some time.", { spain: t("Solo | dame | tiempo.", "Just | give me | time.", "Just give me some time.") })],
     time_q_react: [t("Yo | te | aviso.", "I | (to) you | I'll-let-know.", "I'll let you know.")],
-    time_ok: [t("Gracias. | Te lo | agradezco.", "Thanks. | (For) it, you | I-thank.", "Thanks. I appreciate that.")],
+    time_ok: [t("Gracias. | Te | lo | agradezco.", "Thanks. | (To) you | it | I'm-grateful-for.", "Thanks. I appreciate that.")],
     wait_twist: [t("Oye. | Espera.", "Hey. | Wait.", "Hey. Wait.")],
     wait_twist2: [
       t("Ya | lo | pensé. | Me | tomó | como | diez | segundos.", "Already | it | I-thought-over. | (To) me | it-took | about | ten | seconds.",
@@ -615,7 +617,7 @@ export const startOver: SituationDef = {
       t("Bueno. | ¿Y | ahora | qué | sigue?", "Okay. | And | now | what | comes-next?", "Okay. So what happens now?",
         { spain: t("Bueno. | ¿Y | ahora | qué | hacemos?", "Okay. | And | now | what | do-we-do?", "Okay. So what happens now?") }),
     ],
-    i_do: [t("Pues | yo | sí.", "Well, | I | do.", "Well, I do.", { flags: { 2: "sí: “yes” here stands for the verb (I do know)." } })],
+    i_do: [t("Pues | yo | sí.", "Well, | I | yes.", "Well, I do.", { flags: { 2: "sí: “yes” here stands for the verb (I do know)." } })],
     make_up_dinner: [t("Una | cena. | Con | eso | me conformo.", "A | dinner. | With | that | I'll-settle.", "Dinner. That'll do.")],
     make_up_more: [t("Y | cocinas | tú.", "And | cook | you.", "And you're cooking.", { flags: { 2: "tú after the verb: YOU (the stress is on who)." } })],
     make_up_boat: [
@@ -633,8 +635,8 @@ export const startOver: SituationDef = {
     surprise_me: [t("Sorpréndeme.", "Surprise me.", "Surprise me.")],
     // "Hoy no puedo." at his price: another day
     deal_later: [
-      t("Bueno, | otro | día. | Pero | me la | debes.", "Okay, | another | day. | But | (it to) me | you-owe.", "Okay, another day. But you owe me one.",
-        { flags: { 4: "me la debes: you owe me one (la: the favor, left unsaid)." } }),
+      t("Bueno, | otro | día. | Pero | me | la | debes.", "Okay, | another | day. | But | (to) me | it | you-owe.", "Okay, another day. But you owe me one.",
+        { flags: { 5: "me la debes: you owe me one (la: the favor, left unsaid)." } }),
     ],
     // a second "No" to his price: he lets it go
     deal_let_go: [
@@ -693,7 +695,7 @@ export const startOver: SituationDef = {
     come_home_michi: [t("Pasa. | Michi | también | te | extrañó.", "Come in. | Michi | too | you | missed.", "Come on in. Michi missed you too.", { spain: t("Pasa. | Michi | también | te | ha echado de menos.", "Come in. | Michi | too | you | has missed.", "Come on in. Michi missed you too.") })],
     talk_too_much: [t("Siempre | hablas | demasiado.", "Always | you-talk | too much.", "You always did talk too much.")],
     boat_final: [
-      t("Ah, | ¿y | la | lancha? | Todavía | sin | terminar. | Ni | una | palabra.", "Oh, | and | the | boat? | Still | without | finishing. | Not | one | word.",
+      t("Ah, | ¿y | la | lancha? | Todavía | sin terminar. | Ni | una | palabra.", "Oh, | and | the | boat? | Still | unfinished. | Not | one | word.",
         "Oh, and the boat? Still not finished. Not one word."),
     ],
     leave_partial: [t("Bueno. | Gracias | por | venir.", "Okay. | Thanks | for | coming.", "Okay. Thanks for coming by.")],
@@ -706,7 +708,7 @@ export const startOver: SituationDef = {
     talk: {
       lt: "Ask to talk",
       items: [
-        { id: "yeah_know", s: t("Sí, | ya | sé. | Ha pasado | mucho | tiempo.", "Yes, | already | I-know. | It's been | a long | time.", "Yeah, I know. It's been a long time.", { spain: t("Sí, | ya | lo sé. | Ha pasado | mucho | tiempo.", "Yes, | already | I-know-it. | It's been | a long | time.", "Yeah, I know. It's been a long time.") }) },
+        { id: "yeah_know", s: t("Sí, | ya | sé. | Ha pasado | mucho | tiempo.", "Yes, | already | I-know. | Has passed | much | time.", "Yeah, I know. It's been a long time.", { spain: t("Sí, | ya | lo | sé. | Ha pasado | mucho | tiempo.", "Yes, | already | it | I-know. | Has passed | much | time.", "Yeah, I know. It's been a long time.") }) },
         { id: "have_minute", s: t("¿Tienes | un | minuto?", "Do-you-have | a | minute?", "Do you have a minute?") },
         { id: "can_talk", s: t("¿Podemos | hablar?", "Can-we | talk?", "Can we talk?") },
         { id: "came_apologize", s: t("Vine | a | disculparme.", "I-came | to | apologize.", "I came to apologize.", { spain: t("He venido | a | disculparme.", "I've come | to | apologize.", "I came to apologize.") }) },
@@ -757,7 +759,7 @@ export const startOver: SituationDef = {
           "Pride's heavy, and I carried it too long.", { flags: { 0: ART_GEN } }) },
         { id: "proud_call", s: t("Fui | demasiado | {m:orgulloso|f:orgullosa} | para | llamarte.", "I-was | too | proud | to | call you.", "I was too proud to call.") },
         { id: "didnt_know", s: t("No sabía | qué | decir.", "I didn't know | what | to say.", "I didn't know what to say.") },
-        { id: "kept_waiting", s: t("Estaba | esperando | el | momento | perfecto.", "I-was | waiting (for) | the | moment | perfect.", "I kept waiting for the perfect moment.") },
+        { id: "kept_waiting", s: t("Estaba esperando | el | momento | perfecto.", "I-was waiting (for) | the | moment | perfect.", "I kept waiting for the perfect moment.") },
       ],
     },
     time: {
@@ -772,7 +774,7 @@ export const startOver: SituationDef = {
     make_up: {
       lt: "Ask how you can make it up to him",
       items: [
-        { id: "make_it_up", s: t("¿Cómo | te lo | puedo | compensar?", "How | it to you | I-can | make up?", "How can I make it up to you?") },
+        { id: "make_it_up", s: t("¿Cómo | te | lo | puedo | compensar?", "How | (to) you | it | I-can | make up?", "How can I make it up to you?") },
         { id: "what_do", s: t("¿Qué | puedo | hacer | para | arreglarlo?", "What | I-can | do | to | fix it?", "What can I do to fix this?") },
         { id: "buy_dinner", s: t("Déjame | invitarte | a | cenar.", "Let me | treat you | to | dinner.", "Let me buy you dinner."),
           note: "Invitar: you pay." },
@@ -782,10 +784,10 @@ export const startOver: SituationDef = {
     promise: {
       lt: "Promise it won't happen again",
       items: [
-        { id: "wont_happen", s: t("No se va | a | repetir.", "It's not going | to | happen again.", "It won't happen again.") },
+        { id: "wont_happen", s: t("No se va a repetir.", "It's not going to happen again.", "It won't happen again.", { flags: { 0: "Ir a + infinitive looks ahead. Repetirse means “happen again.”" } }) },
         { id: "words_cheap", s: t("Hechos, | no | palabras. | Ya | verás.", "Actions, | not | words. | Already | you'll-see.", "Actions, not words. You'll see.") },
-        { id: "call_more", s: t("Te | voy | a | llamar | más | seguido. | Te lo | prometo.", "You | I'm-going | to | call | more | often. | It to you | I-promise.",
-          "I'll call more often. I promise.", { spain: t("Te | voy | a | llamar | más | a menudo. | Te lo | prometo.", "You | I'm-going | to | call | more | often. | It to you | I-promise.", "I'll call more often. I promise.") }) },
+        { id: "call_more", s: t("Te | voy a llamar | más seguido. | Te | lo | prometo.", "You | I'm-going-to-call | more often. | (To) you | it | I-promise.",
+          "I'll call more often. I promise.", { flags: { 1: "Ir a + infinitive looks ahead. Voy a llamar means “I’m going to call.”" }, spain: t("Te | voy a llamar | más a menudo. | Te | lo | prometo.", "You | I'm-going-to-call | more often. | (To) you | it | I-promise.", "I'll call more often. I promise.", { flags: { 1: "Ir a + infinitive looks ahead. Voy a llamar means “I’m going to call.”" } }) }) },
       ],
     },
     deal: {
@@ -803,7 +805,7 @@ export const startOver: SituationDef = {
       items: [
         { id: "start_over", s: t("¿Empezamos | de nuevo?", "Shall-we-start | again?", "Can we start over?") },
         { id: "start_over_me_you", s: t("¿Empezamos | de nuevo, | tú | y | yo?", "Shall-we-start | again, | you | and | me?", "Can we start over, you and me?") },
-        { id: "friends_again", s: t("¿Podemos | volver | a | ser | amigos?", "Can-we | go back | to | being | friends?", "Can we be friends again?") },
+        { id: "friends_again", s: t("¿Podemos | volver a | ser | amigos?", "Can-we | again | be | friends?", "Can we be friends again?", { flags: { 1: "Volver a + infinitive means doing something again." } }) },
         { id: "put_behind", s: t("¿Borrón y cuenta nueva?", "Clean slate?", "Can we put this behind us?", { flags: { 0: BORRON } }),
           note: "A favorite in Mexico for a fresh start.", noteSpain: "Borrón y cuenta nueva: a clean slate, a fresh start." },
       ],
@@ -828,6 +830,17 @@ export const startOver: SituationDef = {
   tips: TIPS,
 
   merges: {
+    "vas a tener que": { reason: "grammatical_fusion", split: "ir a + tener que: near-future obligation, “you are going to have to”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más específico": { reason: "grammatical_fusion", split: "Comparative adjective phrase, masculine: “more specific”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más específica": { reason: "grammatical_fusion", split: "Comparative adjective phrase, feminine: “more specific”.", minimal: "The existing gloss column.", developerOnly: true },
+    "tampoco fui": { reason: "grammatical_fusion", split: "Tampoco plus ser in the preterite: “I was not either”.", minimal: "The existing gloss column.", developerOnly: true },
+    "sin terminar": { reason: "lexical_expression", split: "Sin plus the infinitive terminar describes something left unfinished.", minimal: "The existing gloss column.", developerOnly: true },
+    "estaba esperando": { reason: "grammatical_fusion", split: "Imperfect estar and gerund: “was waiting”.", minimal: "The existing gloss column.", developerOnly: true },
+    "no se va a repetir": { reason: "grammatical_fusion", split: "Negative reflexive near future: “it is not going to happen again”.", minimal: "The existing gloss column.", developerOnly: true },
+    "voy a llamar": { reason: "grammatical_fusion", split: "First-person ir a plus infinitive: “I am going to call”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más a menudo": { reason: "lexical_expression", split: "Comparative of a menudo: “more often”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más seguido": { reason: "lexical_expression", split: "Seguido means “often” here in Mexican Spanish: “more often”.", minimal: "The existing gloss column.", developerOnly: true },
+    "volver a": { reason: "grammatical_fusion", split: "Volver a before an infinitive marks doing it “again”.", minimal: "The existing gloss column.", developerOnly: true },
     // Spain's twins (12 Nov 2026)
     "ha venido": { reason: "grammatical_fusion", split: "ha + venido: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "has venido": { reason: "grammatical_fusion", split: "has + venido: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },

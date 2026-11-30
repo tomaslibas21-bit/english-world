@@ -1,31 +1,62 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { normalizeLearnerName } from "../state/learnerName";
+import { isRuinsChat } from "../content/ruinsChats";
+import { GameExit } from "./kit/GameExit";
+import { isTownQuest } from "../content/townQuests";
+import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { chipLabel } from "./chip-label";
 import { SceneIntro, sceneText } from "./SceneIntro";
-import { picturesOn, useStore, type TranscriptLine } from "../state/store";
+import { picturesOn, useStore, type Settings, type TranscriptLine } from "../state/store";
+import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
+import { useTranscriptScroll } from "./conversationScroll";
+import { usePartnerTurnSpace } from "./conversationSplit";
+import { lastPartnerSentence, lithuanianCountForm, useConversationRows } from "./conversationRows";
+import { phraseFitsInline } from "./phraseFit";
+import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
-import { coachVoice, npcVoice } from "../content/voices";
-import { getSituation } from "../content/situations/catalog";
+import { PHONE_CALLS } from "../content/phoneCalls";
+import { coachVoice } from "../content/voices";
+import { getSituation, SITUATION_BY_ID } from "../content/situations/catalog";
+import { KIND, keepsakeFor } from "../content/keepsakes";
 import { GLOBAL } from "../content/global";
 import { placeLtNamed } from "../content/locations";
 import { addressInformal, compose, roleSaid, variety, type Sentence } from "../convo/compose";
-import type { EntityDef, HintGroup, SituationDef } from "../content/types";
+import type { EntityDef, HintGroup, SituationDef, SituationMeta } from "../content/types";
 import { audio } from "../game/audio";
 import { game } from "../game/gameRef";
+import { CINEMA_TICKETS } from "../game/cinema/program";
+import { replayNpc } from "./replayNpc";
 import { speechSupported } from "../convo/speech";
-import { sitProgress } from "../state/progress";
+import { displayUtterance } from "../convo/normalize";
+import { sitProgress, stars } from "../state/progress";
 import { toImperative } from "./lt";
-import { Icon, InlineIcon, type IconName } from "./icons";
+import { Icon, InlineIcon, KeepsakeIcon, Stars, type IconName } from "./icons";
+import { isPhone, objectiveLabels, sitIcon, walkToSituation } from "./objective";
 import { SitIcon } from "./SitIcon";
-import { showToast } from "./Toasts";
-import { Confetti } from "./Confetti";
-import { L, Lx, TL } from "./i18n";
+import { showToast, Toasts } from "./Toasts";
+import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
 import { answerFrames, exampleVars, modelAnswers, ownNameNote, type Guess, type HeardWord, type RepeatWord } from "../convo/suggest";
 import "./answer.css";
 import {ReportProblem} from "./ReportProblem";
 import { SectionHelpButton } from "./sectionHelp";
 import { useKeyboardHints } from "./keyboardHints";
+import { usePortrait } from "./usePortrait";
+
+function playVoice(...args: Parameters<typeof audio.play>) {
+  return game?.activeSession?.playVoice(...args) ?? audio.play(...args);
+}
+
+/** „Rodyti visą tekstą (dar 2 sakiniai) ↓“ / "Show full text (2 more sentences) ↓": how much of the turn is below. */
+function moreTextLabel(sentences: number) {
+  if (sentences <= 0) return L("Rodyti visą tekstą ↓");
+  if (sentences === 1) return L("Rodyti visą tekstą (dar 1 sakinys) ↓");
+  const form = lithuanianCountForm(sentences);
+  return form === "one" ? L("Rodyti visą tekstą (dar {n} sakinys) ↓", { n: sentences })
+    : form === "few" ? L("Rodyti visą tekstą (dar {n} sakiniai) ↓", { n: sentences })
+    : L("Rodyti visą tekstą (dar {n} sakinių) ↓", { n: sentences });
+}
 
 export function avatarColor(npcId: string) {
   const n = NPCS[npcId];
@@ -53,45 +84,165 @@ export function Conversation() {
   const setConv = useStore((s) => s.setConv);
   const sit = getSituation(conv.sitId);
   const npc = NPCS[conv.npcId];
+  const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState("");
+  const [matchEcho, setMatchEcho] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const missRef = useRef<HTMLDivElement>(null);
+  const typingFocusRun = useRef<number | null>(null);
+  const recoveryRef = useRef<HTMLDivElement>(null);
+  const lastAnswer = conv.transcript.findLast((line) => line.who === "you");
+  const pendingChoices = conv.speechChoices?.length ? conv.speechChoices : undefined;
+  const confirmationQuestion = pendingChoices && (pendingChoices.length > 1
+    ? L("Atpažinimo variantai skiriasi žodžiu „ne“. Ką norėjai pasakyti?")
+    : L("Ar teisingai išgirdo? Paspausk tekstą, kad išsiųstum, arba pataisyk."));
+  const heardAnswer = lastAnswer?.answerDisplay && lastAnswer.text !== displayUtterance(conv.lastHeard)
+    ? lastAnswer.text ?? conv.lastHeard : conv.lastHeard;
+  const showRetry = conv.active && !pendingChoices && conv.phase === "you" && !!heardAnswer
+    && (lastAnswer?.answerDisplay === "retry" || (lastAnswer?.answerDisplay === undefined && conv.failures > 0));
+  const retryKey = showRetry ? lastAnswer?.id ?? heardAnswer : null;
+  const revealed = useRef<{ run: number; retry: typeof retryKey; choices?: string[] }>({ run: conv.run, retry: null });
+  const supported = speechSupported();
+  const practiceActive = conv.practice?.status === "playing" || conv.practice?.status === "listening";
+  const capturing = supported && conv.phase === "you" && !conv.typing && !pendingChoices && !practiceActive
+    && (conv.mic.status === "starting" || conv.mic.status === "listening" || conv.mic.status === "reconnecting");
 
-  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }); }, [conv.transcript.length, conv.phase]);
-  useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus(); }, [conv.typing, conv.phase]);
+  // Observe the answer as it lands, even when its NPC reply arrives in the same React render.
+  useLayoutEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const clearMatch = () => {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      setMatchEcho(null);
+    };
+    const unsubscribe = useStore.subscribe(({ conv: current }, { conv: previous }) => {
+      if (current === previous) return;
+      if (!current.active || current.run !== previous.run || current.phase === "ended"
+        || (current.phase === "thinking" && previous.phase !== "thinking")
+        || (current.typing && !previous.typing) || current.practice || current.speechChoices?.length
+        || (current.mic.status !== "off" && current.mic.status !== "unsupported")) {
+        clearMatch();
+        return;
+      }
+      if (current.transcript === previous.transcript) return;
+      const answer = current.transcript.findLast((line) => line.who === "you");
+      if (!answer || answer.id === previous.transcript.findLast((line) => line.who === "you")?.id) return;
+      clearMatch();
+      if (answer.answerDisplay !== "matched") return;
+      setMatchEcho(`${current.run}:${answer.id}`);
+      timer = setTimeout(clearMatch, 800);
+    });
+    return () => { unsubscribe(); clearTimeout(timer); };
+  }, []);
+
+  const lastLineId = conv.transcript.at(-1)?.id;
+  const boxOffice = conv.sitId === CINEMA_TICKETS.situation;
+  useLayoutEffect(() => {
+    const transcript = scrollRef.current;
+    const readingBox = transcript?.parentElement;
+    if (!boxOffice || !transcript || !readingBox) return;
+    const reply = [...transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc > .bubble")].at(-1);
+    const showLatest = () => {
+      if (reply && transcript.lastElementChild) {
+        const { paddingTop, paddingBottom } = getComputedStyle(transcript);
+        const turnHeight = transcript.lastElementChild.getBoundingClientRect().bottom - reply.getBoundingClientRect().top;
+        const height = Math.ceil(turnHeight + parseFloat(paddingTop) + parseFloat(paddingBottom));
+        readingBox.style.setProperty("--reply-height", `${height}px`);
+      }
+    };
+    showLatest();
+    // Glosses, font loading and viewport changes can rewrap the reply after the turn arrives.
+    const observer = reply && typeof ResizeObserver !== "undefined" ? new ResizeObserver(showLatest) : null;
+    if (reply) observer?.observe(reply);
+    if (transcript.lastElementChild) observer?.observe(transcript.lastElementChild);
+    observer?.observe(transcript);
+    return () => {
+      observer?.disconnect();
+      readingBox.style.removeProperty("--reply-height");
+    };
+  }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen, conv.note]);
+  usePartnerTurnSpace(scrollRef, conv);
+  useTranscriptScroll(scrollRef, conv, settings, boxOffice);
+  useConversationRows(scrollRef, conv, settings, moreTextLabel);
+  useLayoutEffect(() => {
+    if (typingFocusRun.current === null) return;
+    if (!conv.active || !conv.typing || conv.phase === "ended" || typingFocusRun.current !== conv.run) {
+      typingFocusRun.current = null;
+      return;
+    }
+    const input = inputRef.current;
+    if (!input || input.disabled) return;
+    typingFocusRun.current = null;
+    input.focus({ preventScroll: true });
+  }, [conv.active, conv.introOpen, conv.phase, conv.run, conv.typing]);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const viewport = window.visualViewport;
+    if (!conv.active || !panel || !viewport) return;
+    const fitKeyboard = () => {
+      const inset = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      panel.toggleAttribute("data-keyboard", inset > 0);
+      panel.style.setProperty("--convo-keyboard-inset", `${inset}px`);
+    };
+    fitKeyboard();
+    viewport.addEventListener("resize", fitKeyboard);
+    viewport.addEventListener("scroll", fitKeyboard);
+    return () => {
+      viewport.removeEventListener("resize", fitKeyboard);
+      viewport.removeEventListener("scroll", fitKeyboard);
+      panel.removeAttribute("data-keyboard");
+      panel.style.removeProperty("--convo-keyboard-inset");
+    };
+  }, [conv.active]);
   // half-typed text doesn't carry over into the next conversation
   useEffect(() => { setTyped(""); }, [conv.sitId, conv.active]);
-  // "Did you mean…?" appeared: scroll it into view (phones show only a little of "your turn")
-  useEffect(() => {
-    const box = missRef.current;
-    const sc = box?.closest(".yt-scroll") as HTMLElement | null;
-    if (!conv.guess || !box || !sc) return;
-    const b = box.getBoundingClientRect(), v = sc.getBoundingClientRect();
-    if (b.bottom > v.bottom) sc.scrollTop += Math.min(b.top - v.top - 6, b.bottom - v.bottom);
-  }, [conv.guess, conv.phase]);
+  useLayoutEffect(() => {
+    if (revealed.current.run !== conv.run) revealed.current = { run: conv.run, retry: null };
+    if (pendingChoices ? pendingChoices === revealed.current.choices : retryKey === null || retryKey === revealed.current.retry) return;
+    const card = recoveryRef.current;
+    const scroll = card?.closest<HTMLElement>(".yt-scroll");
+    if (!card || !scroll) return;
+    if (pendingChoices) revealed.current.choices = pendingChoices;
+    else revealed.current.retry = retryKey;
+    const box = card.getBoundingClientRect(), viewport = scroll.getBoundingClientRect();
+    const top = box.top - viewport.top, bottom = box.bottom - viewport.bottom;
+    if (top < 4 || box.height + 8 > scroll.clientHeight) scroll.scrollTop += top - 4;
+    else if (bottom > -4) scroll.scrollTop += bottom + 4;
+  }, [conv.run, pendingChoices, retryKey]);
 
   // keyboard shortcuts while talking
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) {
-        if (e.key === "Escape") { (t as HTMLInputElement).blur(); }
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) {
+        if (e.key === "Escape") {
+          const { conv, hud } = useStore.getState();
+          if (conv.active && isRuinsChat(conv.sitId) && !hud.panel && !e.defaultPrevented) game?.closeConversation();
+          else t.blur();
+        }
         return;
       }
       const k = e.key.toLowerCase();
       if (e.defaultPrevented) return;
       const st = useStore.getState();
       if (!st.conv.active) return; // walking around: the world has its own keys (Game.onKeyDown)
-      if (st.hud.panel || ((k === " " || k === "enter") && t.closest("button, a, summary, [contenteditable='true']"))) return;
+      if (st.hud.panel || t.closest("select, [contenteditable]:not([contenteditable='false'])")
+        || ((k === " " || k === "enter") && t.closest("button, a, summary, .live-quote, .scene-intro-description, .yt-scroll[tabindex], .transcript[tabindex], .convo-tools .toasts"))) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (k === "escape") { game?.closeConversation(); return; }
       if (k === "h") { e.preventDefault(); st.setConv({ openHint: st.conv.openHint ? null : (st.conv.hints[0] ?? "g_clarify") }); return; }
       if (k === "l") { e.preventDefault(); st.setSettings({ lt: !st.settings.lt }); return; }
       if (k === "n") { e.preventDefault(); st.setSettings({ ltNatural: !st.settings.ltNatural }); return; }
       if (k === "i") { e.preventDefault(); st.setSettings({ ipa: !st.settings.ipa }); return; }
-      if (k === "p" && st.settings.play !== "light") { e.preventDefault(); st.setSettings({ scenes: !picturesOn(st.settings) }); return; }
-      if (k === "t") { e.preventDefault(); st.setConv({ typing: !st.conv.typing }); return; }
+      if (k === "p" && st.settings.play !== "light" && !isTownQuest(st.conv.sitId ?? "")) { e.preventDefault(); st.setSettings({ scenes: !picturesOn(st.settings) }); return; }
+      if (k === "t") {
+        e.preventDefault();
+        typingFocusRun.current = st.conv.typing ? null : st.conv.run;
+        st.setConv({ typing: !st.conv.typing });
+        return;
+      }
       if (k === "r") { e.preventDefault(); game?.activeSession?.repeatLast(false); return; }
       if ((k === " " || k === "enter") && st.conv.phase === "you") {
         e.preventDefault();
@@ -106,10 +257,9 @@ export function Conversation() {
   }, []);
 
   if (!conv.active || !sit) return null;
+  const ruins = isRuinsChat(sit.id);
   const formal = !addressInformal(npc);
   const gender = useStore.getState().progress.profile?.gender ?? "m";
-  const startNext = () => { const next = game?.nextScenarioId(sit.id); if (next) game?.startScenario(next); };
-  const showAll = () => { game?.closeConversation(); useStore.getState().setHud({ panel: "scenarios" }); };
 
   const send = () => {
     const v = typed.trim();
@@ -117,12 +267,37 @@ export function Conversation() {
     setTyped("");
     game?.activeSession?.submit(v);
   };
+  const edit = (text: string) => {
+    setMatchEcho(null);
+    setTyped(text);
+    typingFocusRun.current = conv.typing ? null : conv.run;
+    setConv({ typing: true, speechChoices: undefined });
+    inputRef.current?.focus({ preventScroll: true });
+  };
 
   const turn = turnAnswers(sit, conv, formal, gender);
+  const townPhone = sit.mode === "phone" && !game?.light;
+  const livePhone = townPhone && conv.phase !== "ended";
+  const openingCall = livePhone && conv.phase === "npc" && !conv.transcript.length && !conv.note;
+  const showMatch = conv.phase !== "thinking" && !!lastAnswer && matchEcho === `${conv.run}:${lastAnswer.id}`;
+  const retryWithMic = supported && !conv.typing;
+  const partnerLine = conv.transcript.at(-1);
+  const partnerFooter = partnerLine?.who === "npc" && partnerLine.sentence
+    ? <div className="transcript-footer" hidden>
+        <button type="button" className="transcript-more" aria-controls="conversation-transcript">
+          {L("Rodyti visą tekstą ↓")}
+        </button>
+        <div className="transcript-tail" hidden>
+          <Interlinear s={lastPartnerSentence(partnerLine.sentence)} lt={settings.lt} ipa={settings.ipa} nat={false} natTip
+            sourceSentence={partnerLine.sentence} source={{ situationId: sit.id, speakerId: partnerLine.npc }} />
+        </div>
+      </div>
+    : undefined;
   return (
     <>
-    <div className="convo" data-phase={conv.phase} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
+    <div className="convo" ref={panelRef} data-pad-scope="convo" data-phase={conv.phase} data-partner-turn={partnerFooter ? "" : undefined} data-ruins={ruins || undefined} data-box-office={boxOffice || undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
       <div className="convo-tools">
+      {townPhone && <PhoneCallHeader key={conv.run} />}
       <div className="convo-head">
         <div className="toggles">
           <button className={"toggle" + (settings.lt ? " on" : "")} onClick={() => setSettings({ lt: !settings.lt })} title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} aria-pressed={settings.lt}>{L("LT")}</button>
@@ -136,32 +311,38 @@ export function Conversation() {
         <div className="head-actions">
           <button className="close-x" onClick={() => game?.restartScenario()} title={L("Pradėti šį pokalbį iš naujo")} aria-label={L("Pradėti iš naujo")}><Icon name="restart" /></button>
           <button className="close-x" onClick={() => { game?.closeConversation(); useStore.getState().setHud({ panel: "scenarios" }); }} title={L("Visos situacijos")} aria-label={L("Visos situacijos")}><Icon name="list" /></button>
-          <button className="close-x" onClick={() => game?.closeConversation()} title={keyboardHints ? L("Baigti pokalbį (Esc)") : L("Baigti pokalbį")} aria-label={L("Baigti pokalbį")}><Icon name="close" /></button>
+          {ruins ? <GameExit iconOnly lang={HL} label={HL === "lt" ? "Baigti" : HL === "es" ? "Salir" : L("Išeiti")}
+            aria-keyshortcuts="Escape" onClick={() => game?.closeConversation()} /> :
+          <button className={"close-x" + (livePhone ? " hang-up" : "")} data-pad-back onClick={() => game?.closeConversation()} title={keyboardHints ? L("Baigti pokalbį (Esc)") : L("Baigti pokalbį")} aria-label={L("Baigti pokalbį")}><Icon name={livePhone ? "phoneCall" : "close"} /></button>}
         </div>
       </div>
 
       <SceneIntro sit={sit} />
       {!conv.introOpen && <>
         <AudioRecovery />
-        {(sit.mode === "video" || sit.mode === "phone") && <CallStrip sit={sit} />}
+        {!townPhone && (sit.mode === "video" || sit.mode === "phone") && <CallStrip key={conv.run} sit={sit} />}
         <Mission />
       </>}
+      <Toasts placement="conversation" />
       </div>
 
       {!conv.introOpen && <>
-      <div className="transcript" ref={scrollRef} aria-live="polite">
+      <div className="transcript-window">
+      <div className="transcript" id="conversation-transcript" ref={scrollRef} tabIndex={0} aria-live="polite">
         {conv.transcript.length === 0 && <div style={{ color: "var(--ink-faint)", textAlign: "center", marginTop: 20 }}>…</div>}
         {groupLines(conv.transcript).map((grp) => grp.length > 1
-          ? <NpcGroup key={grp[0].id} lines={grp} speaking={grp.some((l) => l.id === conv.speaking)} lt={settings.lt} ipa={settings.ipa} nat={settings.ltNatural} reveal={conv.reveal} />
-          : <Line key={grp[0].id} l={grp[0]} speaking={conv.speaking === grp[0].id} lt={settings.lt || !!conv.reveal[grp[0].id]} ipa={settings.ipa} nat={settings.ltNatural || !!conv.reveal[grp[0].id]} />)}
+          ? <NpcGroup key={grp[0].id} lines={grp} speakingId={conv.speaking} lt={settings.lt} ipa={settings.ipa} nat={settings.ltNatural} reveal={conv.reveal} footer={grp.at(-1) === partnerLine ? partnerFooter : undefined} />
+          : <Line key={grp[0].id} l={grp[0]} speaking={conv.speaking === grp[0].id} lt={settings.lt || !!conv.reveal[grp[0].id]} ipa={settings.ipa} nat={settings.ltNatural || !!conv.reveal[grp[0].id]} footer={grp[0] === partnerLine ? partnerFooter : undefined}
+              animateMatch={showMatch && grp[0].id === lastAnswer?.id} />)}
         {conv.note && <div className="msg note"><div className="bubble"><Icon name="note" size={22} className="note-ico" /><span>{conv.note.en}</span></div></div>}
+      </div>
       </div>
 
       {conv.phase !== "ended" ? (
         <div className="yourturn">
-          <div className="yt-scroll">
           <div className={"yt-title phase-" + conv.phase}>
-            <b>{conv.phase === "npc" ? L("{name} kalba…", { name: npc?.name ?? "" }) : conv.phase === "thinking" ? "…" : L("Tavo eilė")}</b>
+            <button type="button" className="yt-read-switch" disabled={conv.phase !== "you"} aria-expanded="false" aria-controls="conversation-choices"
+              onClick={() => setConv({ guideHidden: false })}>{conv.phase === "npc" ? L("{name} kalba…", { name: npc?.name ?? "" }) : conv.phase === "thinking" ? "…" : L("Tavo eilė")}</button>
             <div className="yt-actions">
               {conv.phase === "you" && (!conv.guideHidden || conv.openHint !== null) && (
                 <div className="toggles say-toggles" role="group" aria-label={L("Po tavo atsakymų pavyzdžiais")}>
@@ -169,28 +350,27 @@ export function Conversation() {
                   <button className={"toggle" + (settings.sayIpa ? " on" : "")} onClick={() => setSettings({ sayIpa: !settings.sayIpa })} aria-pressed={settings.sayIpa} title={L("Tarimas (IPA) po tavo atsakymų pavyzdžiais")}>IPA</button>
                 </div>
               )}
-              <button className="btn soft small guide-toggle" onClick={() => setConv({ guideHidden: !conv.guideHidden })} aria-label={conv.guideHidden ? L("Ką sakyti?") : L("Slėpti pagalbą")} title={conv.guideHidden ? L("Rodyti atsakymų pavyzdžius") : L("Slėpti atsakymų pavyzdžius")}>
-                <span className="guide-toggle-label">{conv.guideHidden ? L("Ką sakyti?") : L("Slėpti pagalbą")}</span><Icon name={conv.guideHidden ? "bulb" : "chevronDown"} size={20} />
-              </button>
             </div>
           </div>
+          <div className="choices-window">
+          <div className="yt-scroll" id="conversation-choices">
 
-          {!!conv.speechChoices?.length && <div className="miss-box">
-            <p>{conv.speechChoices.length > 1 ? L("Atpažinimo variantai skiriasi žodžiu „ne“. Ką norėjai pasakyti?") : L("Ar teisingai išgirdo? Paspausk tekstą, kad išsiųstum, arba pataisyk.")}</p>
-            {conv.speechChoices.map(text => <button className="btn soft small" key={text} lang={TL} disabled={conv.phase !== "you"}
-              onClick={() => void game?.activeSession?.submit(text, [], "voice", true)}>{text}</button>)}
+          {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
+            <p className="recovery-title">{confirmationQuestion}</p>
+            {pendingChoices.map((text, i) => <button className="dym-opt" key={text} data-pad-answer={i} lang={TL} disabled={conv.phase !== "you"}
+              onClick={() => void game?.activeSession?.submit(text, [], "voice", true)}><span className="dym-en">{text}</span></button>)}
             <button className="btn ghost small" disabled={conv.phase !== "you"}
-              onClick={() => { setTyped(conv.lastHeard); setConv({ typing: true, speechChoices: undefined }); }}>{L("Pataisyti tekstą")}</button>
+              onClick={() => edit(conv.lastHeard)}><Icon name="pencil" size={17} /> {L("Pataisyti tekstą")}</button>
           </div>}
-          {conv.failures > 0 && conv.phase === "you" && conv.lastHeard && (
-            <div className="miss-box" ref={missRef}>
-              <div>{conv.prefix ? L("Neatpažinau – atrodo, sakinys nebaigtas. Girdėjau:") : L("Neatpažinau. Girdėjau:")}</div>
-              <div className="heard" lang={TL}>{Lx("„{heard}“", { heard: conv.guess ? <Marked words={conv.guess.heard} /> : conv.lastHeard })}</div>
+          {showRetry && (
+            <div className="miss-box" ref={recoveryRef}>
+              <div className="recovery-title" role="status"><Icon name="restart" size={17} />{conv.prefix ? L("Neatpažinau – atrodo, sakinys nebaigtas. Girdėjau:") : L("Neatpažinau. Girdėjau:")}</div>
+              <div className="heard" lang={TL}>{Lx("„{heard}“", { heard: conv.guess ? <Marked words={conv.guess.heard} /> : heardAnswer })}</div>
               {conv.guess && <DidYouMean guess={conv.guess} lt={settings.sayLt} />}
               <div className="acts">
-                {speechSupported() && <button className="btn small" onClick={() => game?.activeSession?.listen()}><Icon name="mic" size={17} /> {L("Bandyti dar")}</button>}
+                {supported && <button className={"btn small" + (retryWithMic ? "" : " soft")} onClick={() => game?.activeSession?.listen()}><Icon name="mic" size={17} /> {L("Bandyti dar")}</button>}
                 <button className="btn soft small" onClick={() => game?.activeSession?.repeatLast(true)}><Icon name="turtle" size={17} /> {L("Paklausyk lėčiau")}</button>
-                <button className="btn soft small" onClick={() => { setTyped(conv.lastHeard); setConv({ typing: true }); }}><Icon name="pencil" size={17} /> {L("Pataisyti tekstą")}</button>
+                <button className={"btn small" + (retryWithMic ? " soft" : "")} onClick={() => edit(heardAnswer)}><Icon name="pencil" size={17} /> {L("Pataisyti tekstą")}</button>
                 <button className="btn ghost small" onClick={() => copyConversation(sit)} title={L("Nukopijuok ir atsiųsk mokytojui")}><Icon name="clipboard" size={17} /> {L("Kopijuoti")}</button>
               </div>
             </div>
@@ -200,61 +380,172 @@ export function Conversation() {
 
           {!(turn.moved && !conv.guideHidden) && <Hints sit={sit} formal={formal} gender={gender} />}
           </div>
+          <button type="button" className="btn soft choices-earlier" hidden aria-controls="conversation-choices">{L("↑ Ankstesni atsakymai")}</button>
+          <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
+            <span className="choices-show-label">{L("Rodyti atsakymus ↓")}</span>
+            <span className="choices-more-label">{L("Daugiau atsakymų ↓")}</span>
+          </button>
+
+          </div>
 
           <div className="yt-bottom">
           <div className="inputbar">
-            <MicButton />
-            <MicStatus />
-            <button className={"type-toggle" + (conv.typing ? " on" : "")} onClick={() => setConv({ typing: !conv.typing })} title={keyboardHints ? L("Rašyti (T)") : L("Rašyti")} aria-label={keyboardHints ? L("Rašyti (T)") : L("Rašyti")} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
+            <div className="mic-control">
+              <MicButton capturing={capturing} supported={supported} disabled={conv.phase !== "you"} />
+              {showMatch && <span className="match-echo" aria-hidden="true"><Icon name="check" size={17} strokeWidth={2.5} /></span>}
+            </div>
+            <MicStatus capturing={capturing} supported={supported} confirmationQuestion={confirmationQuestion} />
+            <button className={"type-toggle" + (conv.typing ? " on" : "")} onClick={() => {
+              typingFocusRun.current = conv.typing ? null : conv.run;
+              setConv({ typing: !conv.typing });
+            }} title={keyboardHints ? L("Rašyti (T)") : L("Rašyti")} aria-label={keyboardHints ? L("Rašyti (T)") : L("Rašyti")} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
           </div>
           {conv.typing && (
             <form className="typebox" onSubmit={(e) => { e.preventDefault(); send(); }}>
-              <input ref={inputRef} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={L("Parašyk angliškai…")} lang={TL} autoCapitalize="sentences" autoComplete="off" disabled={conv.phase !== "you"} />
+              <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); setMatchEcho(null); }} placeholder={L("Parašyk angliškai…")} lang={TL} autoCapitalize="sentences" autoComplete="off" disabled={conv.phase !== "you"} />
               <button className="btn" type="submit" disabled={conv.phase !== "you" || !typed.trim()}>{L("Siųsti")}</button>
             </form>
           )}
           </div>
         </div>
-      ) : (
-        <div className="yourturn ended-box">
-          {conv.completed && <div className="ended-badge"><Icon name="check" size={30} strokeWidth={2.5} /></div>}
-          <div className="ended-title">{conv.completed ? L("Užduotis įvykdyta!") : L("Pokalbis baigtas")}</div>
-          {conv.newExpressions.length > 0 && <div className="ended-sub">{L("Naujų frazių knygelėje: {n}", { n: conv.newExpressions.length })}</div>}
-          {game?.light ? (
-            <div className="sit-actions" style={{ justifyContent: "center" }}>
-              <button className="btn" onClick={startNext}><Icon name="arrowRight" size={18} /> {L("Kita situacija")}</button>
-              <button className="btn soft" onClick={() => game?.restartScenario()}><Icon name="restart" size={18} /> {L("Dar kartą")}</button>
-              <button className="btn ghost" onClick={showAll}><Icon name="list" size={18} /> {L("Visos situacijos")}</button>
-            </div>
-          ) : (
-            <>
-              {/* in the town: walk on (the next task shows as usual), or straight into the next conversation, the
-                  two the same size (owner, 29 Oct 2026); the light mode above has no town, so it leads with the next */}
-              {/* after the surf school's conversation: the lesson first, the most prominent (owner, 16 Nov 2026) */}
-              {game?.surfAfter(sit.id) && (
-                <button className="btn surf-cta" onClick={() => game?.surfFromConversation()}><SitIcon id={sit.id} size={19} /> {L("Banglenčių pamoka")}</button>
-              )}
-              <div className="ended-main">
-                <button className={"btn" + (game?.surfAfter(sit.id) ? " soft" : "")} onClick={() => game?.closeConversation()}><Icon name="walk" size={18} /> {L("Tęsti")}</button>
-                <button className="btn soft" onClick={startNext}><Icon name="arrowRight" size={18} /> {L("Kita situacija")}</button>
-              </div>
-              <div className="sit-actions" style={{ justifyContent: "center" }}>
-                <button className="btn soft small" onClick={() => game?.restartScenario()}><Icon name="restart" size={17} /> {L("Dar kartą")}</button>
-                <button className="btn ghost small" onClick={showAll}><Icon name="list" size={17} /> {L("Visos situacijos")}</button>
-              </div>
-            </>
-          )}
-          <button className="copy-link" onClick={() => copyConversation(sit)}><Icon name="clipboard" size={17} /> {L("Kopijuoti pokalbį mokytojui")}</button>
-        </div>
-      )}
+      ) : <EndCard sit={sit} />}
       </>}
     </div>
     </>
   );
 }
 
+function EndCard({ sit }: { sit: SituationDef }) {
+  const { completed, bestPhrase, newExpressions } = useStore((s) => s.conv);
+  const endCard = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const card = endCard.current;
+    if (!card) return;
+    const measure = () => {
+      card.toggleAttribute("data-more-below", card.scrollHeight - card.clientHeight - card.scrollTop > 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    for (const child of card.children) observer.observe(child);
+    card.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      card.removeEventListener("scroll", measure);
+    };
+  }, [sit.id, completed, bestPhrase, newExpressions]);
+  const progress = useStore((s) => s.progress);
+  const earned = stars(sitProgress(progress, sit.id));
+  const kind = keepsakeFor(sit.id);
+  const light = game?.light;
+  const stayOnLawn = !light && isRuinsChat(sit.id);
+  const ruinsStamp = completed && isRuinsChat(sit.id);
+  const modeOffer = !light && game?.modeOffer(sit.id);
+  const nextId = game?.nextScenarioId(sit.id);
+  const next = nextId ? SITUATION_BY_ID[nextId] : undefined;
+  const startNext = () => { if (nextId) game?.startScenario(nextId); };
+  const close = () => game?.closeConversation();
+  const showAll = () => { close(); useStore.getState().setHud({ panel: "scenarios" }); };
+  const restart = () => game?.restartScenario();
+  const baristaOffer = modeOffer && modeOffer.id === "barista";
+  const photoAccepted = completed && !light && sit.id === PHOTO_WALK_SITUATION;
+  const modeAction = modeOffer && (
+    <button className={`btn ${baristaOffer ? "soft " : ""}${modeOffer.id}-cta ended-offer`} onClick={() => game?.modeFromConversation(modeOffer.id)}>
+      {modeOffer.id === "surf" || modeOffer.id === "cinema" ? <SitIcon id={sit.id} size={19} /> : <Icon name="star" size={19} />} {modeOffer.label}
+    </button>
+  );
+
+  return (
+    <div className="yourturn ended-box" ref={endCard} data-pad-scope="ended">
+      {!ruinsStamp && <div className="ended-heading">
+        {completed && <span className="ended-badge"><Icon name="check" size={17} strokeWidth={2.5} /></span>}
+        <h2 className="ended-title">{completed ? L("Užduotis įvykdyta!") : L("Pokalbis baigtas")}</h2>
+        {earned > 0 && <Stars n={earned} size={17} />}
+      </div>}
+      {bestPhrase && <div className="ended-phrase">
+        <div>
+          <div className="ended-phrase-label">{bestPhrase.spoken ? L("Geriausiai pasakei") : L("Tavo frazė")}</div>
+          <div className="ended-phrase-target" lang={TL}>{bestPhrase.en}</div>
+          {bestPhrase.nat && <div className="nat" lang={HL}>{bestPhrase.nat}</div>}
+        </div>
+        <button className="play" title={L("Klausyti")} aria-label={L("Klausyti")} onClick={() => {
+          game?.activeSession?.stopListening();
+          void playVoice(coachVoice(progress.profile?.gender), 1, bestPhrase.say);
+        }}><Icon name="speaker" size={20} /></button>
+        {bestPhrase.nat.trim() && <PhraseSave sentence={{ ...bestPhrase, units: [] }} situationId={sit.id} />}
+      </div>}
+      {(completed || newExpressions.length > 0) && <div className="ended-rewards">
+        {completed && kind && <div className="ended-keepsake"><KeepsakeIcon kind={kind} /> {L("Gavai {item}", { item: L(KIND[kind].accusative) })}</div>}
+        {ruinsStamp && earned > 0 && <Stars n={earned} size={17} />}
+        {newExpressions.length > 0 && <div className="ended-sub">{L("Naujų frazių užrašinėje: {n}", { n: newExpressions.length })}</div>}
+      </div>}
+      {stayOnLawn && <button className="btn ended-continue" onClick={close}><Icon name="walk" size={18} /> {L("Tęsti")}</button>}
+      {!baristaOffer && !photoAccepted && modeAction}
+      {light ? (
+        <div className="sit-actions">
+          <button className="btn" onClick={startNext}><Icon name="arrowRight" size={18} /> {L("Kita situacija")}</button>
+          <button className="btn soft" onClick={restart}><Icon name="restart" size={18} /> {L("Dar kartą")}</button>
+          <button className="btn ghost" onClick={showAll}><Icon name="list" size={18} /> {L("Visos situacijos")}</button>
+        </div>
+      ) : completed || stayOnLawn ? (
+        <>
+          {photoAccepted ? <div className="ended-main">
+            <button className="btn" onClick={close}><Icon name="walk" size={18} /> {L("Tęsti")}</button>
+          </div> : !stayOnLawn && next && <EndDestination sit={next} close={close} />}
+          <div className="sit-actions ended-secondary">
+            {!stayOnLawn && <div>
+              {!photoAccepted && <button className="btn soft small" onClick={close}><Icon name="walk" size={17} /> {L("Tęsti")}</button>}
+              {nextId && <button className="btn ghost small" onClick={startNext}><Icon name="arrowRight" size={17} /> {L("Kita situacija")}</button>}
+            </div>}
+            <div>
+              <button className="btn ghost small" onClick={showAll}><Icon name="list" size={17} /> {L("Visos situacijos")}</button>
+              <button className="btn ghost small" onClick={restart}><Icon name="restart" size={17} /> {L("Dar kartą")}</button>
+            </div>
+          </div>
+          {stayOnLawn && next && <EndDestination sit={next} close={close} />}
+        </>
+      ) : (
+        <>
+          <div className="ended-main">
+            <button className={"btn" + (modeOffer && !baristaOffer ? " soft" : "")} onClick={close}><Icon name="walk" size={18} /> {L("Tęsti")}</button>
+            <button className="btn soft" onClick={startNext}><Icon name="arrowRight" size={18} /> {L("Kita situacija")}</button>
+          </div>
+          <div className="sit-actions">
+            <button className="btn soft small" onClick={restart}><Icon name="restart" size={17} /> {L("Dar kartą")}</button>
+            <button className="btn ghost small" onClick={showAll}><Icon name="list" size={17} /> {L("Visos situacijos")}</button>
+          </div>
+        </>
+      )}
+      {baristaOffer && modeAction}
+      <button className="copy-link" onClick={() => copyConversation(sit)}><Icon name="clipboard" size={17} /> {L("Kopijuoti pokalbį mokytojui")}</button>
+    </div>
+  );
+}
+
+export function EndDestination({ sit, close, label }: { sit: SituationMeta; close: () => void; label?: string }) {
+  const { title, where } = objectiveLabels(sit);
+  const phone = isPhone(sit);
+  const go = () => {
+    if (!phone) { walkToSituation(sit.id, close); return; }
+    game?.setObjective(sit.id);
+    close();
+    useStore.getState().setHud({ panel: "phone" });
+  };
+  return <div className="ended-destination" data-sit={sit.id}>
+    <span className="place-ico"><Icon name={sitIcon(sit)} size={23} /></span>
+    <div>
+      <b>{title.split(" ").map((word, i) => <Fragment key={i}>{i > 0 && " "}<span>{word}</span></Fragment>)}</b>
+      <small>{where}</small>
+    </div>
+    <button className="btn" onClick={go}>
+      <Icon name={phone ? "smartphone" : "walk"} size={18} /> {phone ? L("Paskambinti") : label ?? L("Nuvesk mane")}
+    </button>
+  </div>;
+}
+
 /** Identity and place stay one tap away without consuming the sentence/answer space. */
 function NpcInfo({ sit }: { sit: SituationDef }) {
+  const intro = useStore((s) => s.conv.introOverride) ?? sit.intro;
   const npcId = useStore((s) => s.conv.npcId);
   const run = useStore((s) => s.conv.run);
   const npc = NPCS[npcId];
@@ -278,20 +569,20 @@ function NpcInfo({ sit }: { sit: SituationDef }) {
   return <div className="npc-info" ref={ref}
     onPointerLeave={(e) => { if (e.pointerType === "mouse") { setHover(false); dismissed.current = false; } }}
     onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}>
-    <button className="npc-info-button" aria-label={L("Apie pašnekovą")} aria-expanded={open} aria-controls="npc-info-card"
+    <button className="npc-info-button" data-pad-focus-opens aria-label={L("Apie pašnekovą")} aria-expanded={open} aria-controls="npc-info-card"
       onPointerEnter={(e) => { if (e.pointerType === "mouse" && !dismissed.current) setHover(true); }}
       onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))} onClick={() => { dismissed.current = false; setTapped(!tapped); }}>
       <span aria-hidden="true">i</span>
     </button>
     <SectionHelpButton className="npc-info-button" onOpen={close} />
-    {open && <div className="npc-info-card" id="npc-info-card" role="region" aria-label={L("Apie pašnekovą")}>
+    {open && <div className="npc-info-card" data-pad-scope="info" id="npc-info-card" role="region" aria-label={L("Apie pašnekovą")}>
       <div className="npc-identity">
         <div className="avatar" style={{ background: avatarColor(npcId) }}>{(npc?.name ?? "?").replace(/^(Mr\.|Ms\.|Mrs\.|Officer) /, "").charAt(0)}</div>
         <div className="who"><b>{npc?.name}</b><span className="role"><em lang={TL}>{roleSaid(npc)}</em>{ltRole && <small lang={EDITION.helper}>{ltRole}</small>}</span></div>
-        <button className="close-x" onClick={close} aria-label={L("Uždaryti informaciją")}><Icon name="close" size={20} /></button>
+        <button className="close-x" data-pad-back onClick={close} aria-label={L("Uždaryti informaciją")}><Icon name="close" size={20} /></button>
       </div>
       <p className="place" lang={EDITION.helper}>{sit.mode === "video" ? L("Vaizdo skambutis") : placeLtNamed(sit.location)}</p>
-      {sit.intro && <p className="scene-intro-text" lang={EDITION.helper}>{sceneText(sit.intro, useStore.getState().progress.profile?.gender ?? "m")}</p>}
+      {intro && <p className="scene-intro-text" lang={EDITION.helper}>{sceneText(intro, useStore.getState().progress.profile?.gender ?? "m")}</p>}
       {EDITION.reports && <ReportProblem />}
     </div>}
   </div>;
@@ -339,20 +630,25 @@ function groupLines(lines: TranscriptLine[]): TranscriptLine[][] {
   return out;
 }
 
-function NpcGroup({ lines, speaking, lt, ipa, nat, reveal }: { lines: TranscriptLine[]; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean; reveal: Record<number, boolean> }) {
+function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal, footer }: { lines: TranscriptLine[]; speakingId: number | null; lt: boolean; ipa: boolean; nat: boolean; reveal: Record<number, boolean>; footer?: ReactNode }) {
+  const situationId = useStore((s) => s.conv.sitId);
   const npc = NPCS[lines[0].npc!];
-  const replay = async (slow: boolean) => {
-    game?.activeSession?.stopListening();
-    for (const l of lines) if (!await audio.play(npcVoice(npc), npc?.speed ?? 1, l.sentence!.say, { slow, male: npc?.gender === "m" })) return;
-  };
+  const replay = (slow: boolean) => void replayNpc(lines, slow);
   return (
-    <div className={"msg npc" + (speaking ? " speaking" : "")}>
+    <div className="msg npc">
       <div className="meta">
         <span>{npc?.name}</span>
         <ReplayButtons replay={replay} />
       </div>
       <div className="bubble">
-        {lines.map((l) => <div className="bubble-part" key={l.id}><Interlinear s={l.sentence!} lt={lt || !!reveal[l.id]} ipa={ipa} nat={nat || !!reveal[l.id]} natTip /></div>)}
+        <div className="bubble-content">
+          {lines.map((l) => (
+            <div className={"bubble-part" + (l.id === speakingId ? " speaking" : "")} key={l.id}>
+              <Interlinear s={l.sentence!} source={{ situationId, speakerId: l.npc }} lt={lt || !!reveal[l.id]} ipa={ipa} nat={nat || !!reveal[l.id]} natTip />
+            </div>
+          ))}
+        </div>
+        {footer}
       </div>
     </div>
   );
@@ -373,29 +669,17 @@ function ReplayButtons({ replay }: { replay: (slow: boolean) => void }) {
 function Mission() {
   const conv = useStore((s) => s.conv);
   const [open, setOpen] = useState(false);
-  // the moment the task is done: confetti from the bar (the chime is Session.onCompleted's)
-  const bar = useRef<HTMLButtonElement>(null);
-  const was = useRef(conv.completed);
-  const [burst, setBurst] = useState(0);
-  useEffect(() => {
-    if (conv.completed && !was.current) setBurst(Date.now());
-    was.current = conv.completed;
-  }, [conv.completed]);
-  useEffect(() => {
-    if (!burst) return;
-    const t = setTimeout(() => setBurst(0), 2600);
-    return () => clearTimeout(t);
-  }, [burst]);
   const items = conv.checklist;
   if (!items.length) return null;
   const done = items.filter((i) => i.done).length;
   const cur = items.find((i) => i.current) ?? items.find((i) => !i.done);
+  const announceCompletion = conv.completed && !isRuinsChat(conv.sitId);
   return (
-    <div className={"mission" + (conv.completed ? " complete" : "")}>
-      <button ref={bar} className="mission-bar" onClick={() => setOpen(!open)} aria-expanded={open}>
+    <div className={"mission" + (announceCompletion ? " complete" : "")}>
+      <button className="mission-bar" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="mission-count">{done}/{items.length}</span>
         <span className="mission-dots" aria-hidden>{items.map((i) => <i key={i.id} className={i.done ? "d" : i.current ? "c" : ""} />)}</span>
-        <span className="mission-now">{conv.completed ? <><Icon name="check" size={17} strokeWidth={2.25} className="done-ico" /> {L("Užduotis įvykdyta!")}</> : cur ? toImperative(cur.lt) : ""}</span>
+        <span className="mission-now">{announceCompletion ? <><Icon name="check" size={17} strokeWidth={2.25} className="done-ico" /> {L("Užduotis įvykdyta!")}</> : !conv.completed && cur ? toImperative(cur.lt) : ""}</span>
         <Icon name="chevronDown" size={18} className="chev" />
       </button>
       {open && (
@@ -403,7 +687,6 @@ function Mission() {
           {items.map((i) => <li key={i.id} className={i.done ? "d" : i.current ? "c" : ""}><span className="mk"><Icon name={i.done ? "check" : i.current ? "arrowRight" : "ring"} size={16} strokeWidth={i.done ? 2.25 : 2} /></span>{toImperative(i.lt)}</li>)}
         </ol>
       )}
-      {burst > 0 && <Confetti key={burst} from={bar} />}
     </div>
   );
 }
@@ -457,27 +740,14 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
         <div className="chips">
           {shown.map((e) => {
             const on = conv.chosen[groupId] === e.id;
-            return <button key={e.id} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => { const chosen = { ...conv.chosen }; if (on) delete chosen[groupId]; else chosen[groupId] = e.id; setConv({ chosen }); }}>{on && <Icon name="check" size={15} strokeWidth={2.25} />}{chipLabel(e, gender === "f")}</button>;
+            return <button key={e.id} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => { const chosen = { ...conv.chosen }; if (on) delete chosen[groupId]; else chosen[groupId] = e.id; setConv({ chosen }); }}>{on && <Icon name="check" size={15} strokeWidth={2.25} />}<span>{chipLabel(e, gender === "f")}</span></button>;
           })}
           {shown.length < opts.length && <button className="chip" onClick={() => setAllChips(true)}>+{opts.length - shown.length}</button>}
         </div>
       )}
       {examples.length > 0 && (
         <div className="guide-examples">
-          {examples.map((ex, i) => (
-            <div className="gx" key={i}>
-              {/* listen, and under it listen-and-repeat: one narrow column, so the phrase has the rest of the row */}
-              <div className="gx-btns">
-                <button className="play" onClick={() => { game?.activeSession?.stopListening(); audio.play(coachVoice(useStore.getState().progress.profile?.gender), 1, ex.say); }} title={L("Klausyti")} aria-label={L("Klausyti")}><Icon name="speaker" size={19} /></button>
-                <RepeatButton ex={ex} />
-              </div>
-              <div className="gx-text" tabIndex={0} role="region" aria-label={L("Atsakymo pavyzdys {n}", { n: i + 1 })}>
-                {/* Keep the glosses; differing natural wording is available on tap or hover. */}
-                <Interlinear s={ex} lt={settings.sayLt} ipa={settings.sayIpa} compactNat />
-                <RepeatResult en={ex.en} />
-              </div>
-            </div>
-          ))}
+          {examples.map((ex, i) => <GuideExample key={i} ex={ex} index={i} settings={settings} />)}
         </div>
       )}
       {turn.frames.length > 0 && (
@@ -503,17 +773,124 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
   );
 }
 
-/** Phone and video calls: who is on the call, and who is talking right now. */
+function GuideExample({ ex, index, settings }: {
+  ex: Sentence; index: number; settings: Pick<Settings, "sayLt" | "sayIpa" | "textSize">;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const [inline, setInline] = useState(false);
+  const { sayLt, sayIpa, textSize } = settings;
+  const lastWord = ex.units.at(-1)?.en;
+  const lastSaved = useCards((s) => !!lastWord && s.keys.has(cardKey(lastWord)));
+
+  const measure = useCallback(() => {
+    const row = rowRef.current;
+    const buttons = buttonsRef.current;
+    const phrase = textRef.current?.querySelector<HTMLElement>(".il");
+    if (!row || !buttons || !phrase) return;
+    const [speaker, mic] = buttons.children;
+    if (!speaker || !mic) return;
+
+    const rowGap = parseFloat(getComputedStyle(row).columnGap);
+    const buttonGap = parseFloat(getComputedStyle(buttons).columnGap);
+    const controlsWidth = speaker.getBoundingClientRect().width + mic.getBoundingClientRect().width + buttonGap;
+    const availableWidth = row.getBoundingClientRect().width - controlsWidth;
+
+    // Measure the actual units at their intrinsic width before either layout constrains them. The one-line
+    // measurement can shorten the list for a moment; keep the scroller from clamping its position meanwhile.
+    const scroller = row.closest<HTMLElement>(".yt-scroll");
+    const scrollTop = scroller?.scrollTop;
+    phrase.style.inlineSize = "max-content";
+    const { width, left } = phrase.getBoundingClientRect();
+    const savedDot = phrase.querySelector(".u:last-child .u-dot");
+    const savedDotEnd = savedDot ? savedDot.getBoundingClientRect().right - left : 0;
+    const star = phrase.querySelector(".nat-star");
+    let starEnd = 0;
+    if (star) {
+      // The star's tap area extends past the glyph and takes no space in max-content.
+      const hitArea = getComputedStyle(star, "::before");
+      starEnd = star.getBoundingClientRect().left - left + parseFloat(hitArea.left) + parseFloat(hitArea.width);
+    }
+    phrase.style.removeProperty("inline-size");
+    if (scroller && scrollTop !== undefined && scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;
+    setInline(phraseFitsInline(availableWidth, width, rowGap, starEnd, savedDotEnd));
+  }, []);
+
+  useLayoutEffect(measure, [measure, ex, sayLt, sayIpa, textSize, lastSaved]);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const buttons = buttonsRef.current;
+    if (!row || !buttons) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    observer.observe(buttons);
+    document.fonts?.addEventListener("loadingdone", measure);
+    window.addEventListener("orientationchange", measure);
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", measure);
+      window.removeEventListener("orientationchange", measure);
+    };
+  }, [measure]);
+
+  return (
+    <div ref={rowRef} className={inline ? "gx gx-inline" : "gx"} style={{ "--scale": textSize } as CSSProperties}>
+      <div ref={buttonsRef} className="gx-btns">
+        <button className="play" onClick={() => { game?.activeSession?.stopListening(); playVoice(coachVoice(useStore.getState().progress.profile?.gender), 1, ex.say); }} title={L("Klausyti")} aria-label={L("Klausyti")}><Icon name="speaker" size={19} /></button>
+        <RepeatButton ex={ex} />
+      </div>
+      <div ref={textRef} className="gx-text" tabIndex={0} role="region" aria-label={L("Atsakymo pavyzdys {n}", { n: index + 1 })}>
+        <Interlinear s={ex} lt={sayLt} ipa={sayIpa} compactNat />
+        <RepeatResult en={ex.en} />
+      </div>
+    </div>
+  );
+}
+
+function CallClock({ ended }: { ended: boolean }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (ended) return;
+    const start = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [ended]);
+  return <span className="clock" role="timer">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>;
+}
+
+function PhoneCallHeader() {
+  const { npcId, sitId, phase, speaking, transcript, introOpen } = useStore((s) => s.conv);
+  const call = transcript.length === 0 ? PHONE_CALLS[sitId] : undefined;
+  const callerId = call?.npc ?? npcId;
+  const portrait = usePortrait(callerId);
+  const name = NPCS[callerId]?.name ?? "";
+  const ended = phase === "ended";
+  return (
+    <div className={ended ? "call-strip phone" : "phone-call-header"}>
+      {ended ? <>{L("Skambutis baigtas")} · </> : <>
+        <span className="phone-call-face" aria-hidden="true" style={portrait ? undefined : { "--caller-color": avatarColor(callerId) } as CSSProperties}>
+          {portrait ? <img src={portrait} alt="" /> : name.replace(/^(Mr\.|Ms\.|Mrs\.|Officer) /, "").charAt(0)}
+        </span>
+        <div className="phone-call-identity">
+          <strong>{call?.name ?? name}</strong>
+          <small><Icon name="phoneCall" size={13} /> {L("Skambutis")}</small>
+        </div>
+        <span className="phone-call-wave" data-speaking={speaking !== null} aria-hidden="true"><i /><i /><i /></span>
+      </>}
+      {!introOpen && <CallClock ended={ended} />}
+    </div>
+  );
+}
+
+/** The participant strip for video calls and the light mode's call screen. */
 function CallStrip({ sit }: { sit: SituationDef }) {
   const conv = useStore((s) => s.conv);
-  const profile = useStore((s) => s.progress.profile);
-  const [secs, setSecs] = useState(0);
-  // the clock stops when the call is over (the end box stays until the learner leaves)
+  const name = useStore((s) => normalizeLearnerName(s.progress.profile?.name)) || L("Tu");
   const ended = conv.phase === "ended";
-  useEffect(() => { if (ended) return; const t = setInterval(() => setSecs((x) => x + 1), 1000); return () => clearInterval(t); }, [ended]);
+  const clock = <CallClock ended={ended} />;
   const speakingNpc = conv.transcript.find((l) => l.id === conv.speaking)?.npc;
   const listening = ["listening", "starting", "reconnecting"].includes(conv.mic.status);
-  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   if (sit.mode === "phone") {
     return <div className="call-strip phone">{ended ? L("Skambutis baigtas") : <><span className="dot" /> {L("Skambutis")}</>} · {clock}</div>;
   }
@@ -527,10 +904,10 @@ function CallStrip({ sit }: { sit: SituationDef }) {
         </div>
       ))}
       <div className={"tile you" + (listening ? " talking" : "")}>
-        <span className="face" style={{ background: "#1f6f78" }}>{(profile?.name ?? L("Tu")).charAt(0)}</span>
-        <span className="nm">{profile?.name ?? L("Tu")}</span>
+        <span className="face" style={{ background: "#1f6f78" }}>{[...name][0]}</span>
+        <span className="nm">{name}</span>
       </div>
-      <span className="clock">{clock}</span>
+      {clock}
     </div>
   );
 }
@@ -543,24 +920,46 @@ function optionEntities(sit: SituationDef, options?: string | string[]): EntityD
   return sit.entities?.[options] ?? [];
 }
 
-function Line({ l, speaking, lt, ipa, nat }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean }) {
+function Line({ l, speaking, lt, ipa, nat, animateMatch, footer }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean; animateMatch: boolean; footer?: ReactNode }) {
+  const situationId = useStore((s) => s.conv.sitId);
+  const sayLt = useStore((s) => s.settings.sayLt);
+  const sayIpa = useStore((s) => s.settings.sayIpa);
   if (l.who === "npc" && l.sentence) {
     const npc = NPCS[l.npc!];
-    const replay = (slow: boolean) => { game?.activeSession?.stopListening(); audio.play(npcVoice(npc), npc?.speed ?? 1, l.sentence!.say, { slow, male: npc?.gender === "m" }); };
+    const replay = (slow: boolean) => void replayNpc([l], slow);
     return (
-      <div className={"msg npc" + (speaking ? " speaking" : "")}>
+      <div className="msg npc">
         <div className="meta">
           <span>{npc?.name}</span>
           <ReplayButtons replay={replay} />
         </div>
-        <div className="bubble"><Interlinear s={l.sentence} lt={lt} ipa={ipa} nat={nat} natTip /></div>
+        <div className="bubble">
+          <div className="bubble-content">
+            <div className={"bubble-part" + (speaking ? " speaking" : "")}>
+              <Interlinear s={l.sentence} source={{ situationId, speakerId: l.npc }} lt={lt} ipa={ipa} nat={nat} natTip />
+            </div>
+          </div>
+          {footer}
+        </div>
       </div>
     );
   }
   if (l.who === "you") {
+    const matched = l.answerDisplay === "matched";
+    const clarify = l.answerDisplay === "clarify";
+    const retry = l.answerDisplay === "retry";
+    const accepted = matched || (l.answerDisplay === undefined && l.understood);
+    const appearance = matched ? " matched" : clarify ? " clarify" : retry ? " miss retry" : l.understood ? "" : " miss";
     return (
-      <div className={"msg you" + (l.understood ? "" : " miss")}>
-        <div className="bubble">{l.via && <Via via={l.via} />}{l.text}{l.understood ? <span className="ok"><Icon name="check" size={14} strokeWidth={2.5} label={L("Suprasta")} /></span> : null}</div>
+      <div className={"msg you" + appearance}>
+        <div className="bubble">
+          {l.via && <Via via={l.via} />}
+          {l.sentence?.units.length && (sayLt || sayIpa)
+            ? <Interlinear s={l.sentence} source={{ situationId }} lt={sayLt} ipa={sayIpa} compactNat />
+            : <span lang={TL}>{clarify ? Lx("„{heard}“", { heard: l.text }) : l.text}</span>}
+          {accepted && <span className={"ok" + (animateMatch ? " appear" : "")}><Icon name="check" size={matched ? 24 : 14} strokeWidth={2.5} label={L("Suprasta")} /></span>}
+          {retry && <Icon name="restart" size={17} className="retry-mark" label={L("Bandyti dar")} />}
+        </div>
       </div>
     );
   }
@@ -570,6 +969,7 @@ function Line({ l, speaking, lt, ipa, nat }: { l: TranscriptLine; speaking: bool
 // --------------------------------------------------------------------------------------------
 
 function Hints({ sit, formal, gender }: { sit: SituationDef; formal: boolean; gender: "m" | "f" }) {
+  const keyboardHints = useKeyboardHints();
   const conv = useStore((s) => s.conv);
   const settings = useStore((s) => s.settings);
   const setConv = useStore((s) => s.setConv);
@@ -587,14 +987,14 @@ function Hints({ sit, formal, gender }: { sit: SituationDef; formal: boolean; ge
   return (
     <div className="hints">
       <button className={"hint-toggle" + (open ? " open" : "")} onClick={() => setConv({ openHint: open ? null : (conv.hints[0] ?? "g_clarify") })} aria-expanded={open}>
-        <Icon name="bulb" size={21} className="bulb" /> {L("Daugiau frazių")} <span className="key">(H)</span><Icon name="chevronDown" size={18} className="chev" />
+        <Icon name="bulb" size={21} className="bulb" /> <span>{L("Daugiau frazių")}</span> {keyboardHints && <span className="key">(H)</span>}<Icon name="chevronDown" size={18} className="chev" />
       </button>
       {open && (
         <div>
           {groups.map(([id, g]) => <HintGroupView key={id} id={id} g={g} sit={sit} formal={formal} gender={gender} chosen={conv.chosen[id]} lt={settings.sayLt} ipa={settings.sayIpa} used={used} />)}
           {!conv.hints.includes("g_clarify") && (
             <details className="hint-group">
-              <summary style={{ cursor: "pointer", fontWeight: 800, color: "var(--ink-soft)", margin: "6px 2px" }}>{L("Visada naudinga: paprašyti pakartoti, lėčiau, paraidžiui…")}</summary>
+              <summary className="hint-summary">{L("Visada naudinga: paprašyti pakartoti, lėčiau, paraidžiui…")}</summary>
               <HintGroupView id="g_clarify" g={GLOBAL.hints.g_clarify} sit={sit} formal={formal} gender={gender} lt={settings.sayLt} ipa={settings.sayIpa} used={used} />
             </details>
           )}
@@ -632,13 +1032,13 @@ function HintGroupView({ id, g, sit, formal, gender, chosen, lt, ipa, used }: { 
       <h4>{g.lt}</h4>
       {items.map(({ it, gap, full, hasGap }, i) => (
         <div className={"hint-row" + (used.includes(it.id) ? " used" : "")} key={it.id + i}>
-          {hasGap && <div className="pat">{renderGap(gap.en)}{it.register && <span className={"tag " + it.register}>{it.register === "polite" ? L("mandagu") : it.register === "casual" ? L("laisviau") : ""}</span>}</div>}
+          {hasGap && <div className="pat"><span lang={TL}>{renderGap(gap.en)}</span>{it.register && <span className={"tag " + it.register}>{it.register === "polite" ? L("mandagu") : it.register === "casual" ? L("laisviau") : ""}</span>}</div>}
           <div className="ex">
             <Interlinear s={full} lt={lt} ipa={ipa} compactNat />
             {!hasGap && it.register && <span className={"tag " + it.register}>{it.register === "polite" ? L("mandagu") : L("laisviau")}</span>}
             {(variety() === "spain" && it.noteSpain || it.note || ownNameNote(it.s.en)) && <div className="note">{[variety() === "spain" && it.noteSpain || it.note, ownNameNote(it.s.en)].filter(Boolean).join(" ")}</div>}
           </div>
-          <button className="play" onClick={() => { game?.activeSession?.stopListening(); audio.play(coachVoice(useStore.getState().progress.profile?.gender), 1, full.say); }} title={L("Klausyti")} aria-label={L("Klausyti")}><Icon name="speaker" size={20} /></button>
+          <button className="play" onClick={() => { game?.activeSession?.stopListening(); playVoice(coachVoice(useStore.getState().progress.profile?.gender), 1, full.say); }} title={L("Klausyti")} aria-label={L("Klausyti")}><Icon name="speaker" size={20} /></button>
         </div>
       ))}
     </div>
@@ -672,7 +1072,7 @@ function DidYouMean({ guess, lt }: { guess: Guess; lt: boolean }) {
     <div className="dym">
       <div className="dym-q">{guess.stuck ? L("Nepavyksta? Pasirink, ką norėjai pasakyti:") : L("Ar norėjai pasakyti:")}</div>
       {guess.options.map((o) => (
-        <button key={o.en} className="dym-opt" onClick={() => game?.activeSession?.submit(o.en, [], via)}>
+        <button key={o.en} className="dym-opt" data-pad-answer onClick={() => game?.activeSession?.submit(o.en, [], via)}>
           <span className="dym-text">
             <span className="dym-en" lang={TL}>{o.en}</span>
             {lt && <span className="dym-lt" lang={EDITION.helper}>{o.nat}</span>}
@@ -687,16 +1087,16 @@ function DidYouMean({ guess, lt }: { guess: Guess; lt: boolean }) {
   );
 }
 
-/** "Pakartok": plays the example, then listens once (practice only). While busy it stops or cancels. A round button
- *  under the speaker's, the microphone alone: its name is for the screen reader and the tooltip. */
+/** Practice plays the example, then listens once. While busy it stops or cancels. Icon only (owner, 29 Nov):
+ *  the name lives in aria-label and title. */
 function RepeatButton({ ex }: { ex: Sentence }) {
   const p = useStore((s) => s.conv.practice);
   if (!speechSupported()) return null;
   const state = p?.en === ex.en && (p.status === "playing" || p.status === "listening") ? p.status : null;
-  const label = state === "listening" ? L("Baigti") : state === "playing" ? L("Atšaukti") : L("Pakartok");
+  const label = state === "listening" ? L("Baigti praktiką") : state === "playing" ? L("Atšaukti praktiką") : L("Praktikuotis");
   return (
     <button className={"rp-btn" + (state ? " " + state : "")} aria-pressed={!!state} aria-label={label}
-      title={state ? label : L("Pakartok: paklausyk ir pakartok garsiai")}
+      title={state ? label : L("Praktikuotis: paklausyk ir pakartok garsiai")}
       onClick={() => { const s = game?.activeSession; if (!s) return; if (state) s.stopPractice(); else s.practice(ex.en, ex.say); }}>
       <Icon name={state === "listening" ? "stop" : "mic"} size={18} />
     </button>
@@ -704,25 +1104,32 @@ function RepeatButton({ ex }: { ex: Sentence }) {
 }
 
 const VERDICT = { great: L("Puiku!"), almost: L("Beveik!"), again: L("Pabandyk dar kartą") } as const;
+const PRACTICE_STATUS = {
+  playing: L("Klausyk…"),
+  listening: L("Dabar tu – pakartok garsiai"),
+  nothing: L("Nieko negirdėjau. Spausk mikrofoną prie pavyzdžio ir kalbėk."),
+  denied: L("Leisk naršyklei naudoti mikrofoną ir bandyk dar."),
+  error: L("Nepavyko išgirsti. Pabandyk dar kartą."),
+};
 
 /** Under a guide example: what happens now, then which words were said and a short verdict. */
 function RepeatResult({ en }: { en: string }) {
   const p = useStore((s) => s.conv.practice);
   if (!p || p.en !== en) return null;
-  switch (p.status) {
-    case "playing": return <div className="rp-res wait">{L("Klausyk…")}</div>;
-    case "listening": return <div className="rp-res wait"><span className="rp-dot" />{p.heard ? <span className="rp-heard" lang={TL}>{Lx("„{heard}“", { heard: p.heard })}</span> : L("Dabar tu – pakartok garsiai")}</div>;
-    case "nothing": return <div className="rp-res">{L("Nieko negirdėjau. Spausk „Pakartok“ ir kalbėk.")}</div>;
-    case "denied": return <div className="rp-res">{L("Leisk naršyklei naudoti mikrofoną ir bandyk dar.")}</div>;
-    case "error": return <div className="rp-res">{L("Nepavyko išgirsti. Pabandyk dar kartą.")}</div>;
-  }
-  const r = p.result;
-  if (!r) return null;
+  const result = p.status === "done" ? p.result : undefined;
+  const message = p.status === "done" ? result && VERDICT[result.verdict] : PRACTICE_STATUS[p.status];
+  if (!message) return null;
+  const listening = p.status === "listening";
+  const waiting = listening || p.status === "playing";
   return (
-    <div className={"rp-res done " + r.verdict} aria-live="polite">
-      <span className="rp-verdict">{VERDICT[r.verdict]}</span>
-      <span className="rp-words" lang={TL}><Marked words={r.words} /></span>
-      {r.verdict !== "great" && <span className="rp-heard">{L("Girdėjau:")} <span lang={TL}>{Lx("„{heard}“", { heard: p.heard })}</span></span>}
+    <div className={"rp-res" + (result ? " done " + result.verdict : waiting ? " wait" : "")}>
+      <span className="rp-verdict" role="status">
+        {listening ? <ListeningBars /> : !waiting && <Icon name={result?.verdict === "great" ? "check" : "restart"} size={17} strokeWidth={2.5} />}
+        {message}
+      </span>
+      {listening && p.heard && <LiveQuote className="rp-heard" heard={p.heard} />}
+      {result && <span className="rp-words" lang={TL}><Marked words={result.words} /></span>}
+      {result && result.verdict !== "great" && <span className="rp-heard">{L("Girdėjau:")} <span lang={TL}>{Lx("„{heard}“", { heard: p.heard })}</span></span>}
     </div>
   );
 }
@@ -734,18 +1141,18 @@ function renderGap(en: string) {
 
 // --------------------------------------------------------------------------------------------
 
-function MicButton() {
+function MicButton({ capturing, supported, disabled }: { capturing: boolean; supported: boolean; disabled: boolean }) {
   const keyboardHints = useKeyboardHints();
-  const conv = useStore((s) => s.conv);
-  const supported = speechSupported();
-  const listening = ["listening", "starting", "reconnecting"].includes(conv.mic.status);
-  if (!supported) return <button className="mic" disabled title={L("Balso atpažinimas šioje naršyklėje nepalaikomas")} aria-label={L("Balso atpažinimas šioje naršyklėje nepalaikomas")}><Icon name="mic" size={30} /></button>;
-  const title = listening ? (keyboardHints ? L("Baigti atsakymą (tarpo klavišas)") : L("Baigti atsakymą")) : (keyboardHints ? L("Įjungti mikrofoną dar kartą (tarpo klavišas)") : L("Įjungti mikrofoną dar kartą"));
+  const label = L("Atsakyti balsu");
+  const title = !supported ? L("Balso atpažinimas šioje naršyklėje nepalaikomas")
+    : capturing ? (keyboardHints ? L("Baigti atsakymą (tarpo klavišas)") : L("Baigti atsakymą"))
+      : (keyboardHints ? L("Atsakyti balsu (tarpo klavišas)") : label);
   return (
-    <button className={"mic" + (listening ? " listening" : "")} disabled={conv.phase !== "you"} aria-pressed={listening}
-      title={title} aria-label={title}
-      onClick={() => { const s = game?.activeSession; if (!s) return; if (listening) s.finishListening(); else s.listen(); }}>
-      {listening ? <Icon name="stop" size={24} /> : <Icon name="mic" size={30} />}
+    <button className={"mic" + (capturing ? " listening" : "")} disabled={disabled || !supported} aria-pressed={capturing}
+      title={title} aria-label={label}
+      onClick={() => { const s = game?.activeSession; if (!s) return; if (capturing) s.finishListening(); else s.listen(); }}>
+      {capturing ? <Icon name="stop" size={24} /> : <Icon name="mic" size={24} />}
+      <span>{label}</span>
     </button>
   );
 }
@@ -753,22 +1160,74 @@ function MicButton() {
 const MIC = <InlineIcon name="mic" label={L("mikrofono mygtuką")} />;
 const KEYS = <InlineIcon name="keyboard" label={L("klaviatūra")} />;
 
-function MicStatus() {
+function ListeningBars() {
+  return <span className="listening-bars" aria-hidden="true"><i /><i /><i /></span>;
+}
+
+function LiveQuote({ className, heard }: { className: string; heard: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const quote = ref.current;
+    if (quote) quote.scrollTop = quote.scrollHeight;
+  }, [heard]);
+  return <span className={className + " live-quote"} ref={ref} lang={TL} tabIndex={0}>{Lx("„{heard}“", { heard })}</span>;
+}
+
+function MicStatus({ capturing, supported, confirmationQuestion }: { capturing: boolean; supported: boolean; confirmationQuestion?: string }) {
   const keyboardHints = useKeyboardHints();
   const conv = useStore((s) => s.conv);
   const f = useStore((s) => s.progress.profile?.gender === "f");
   const m = conv.mic;
-  if (!speechSupported()) return <div className="mic-status"><b>{L("Rašyk atsakymą")}</b><span className="sub">{L("Ši naršyklė neturi balso atpažinimo (Chrome, Edge ir Safari turi).")}</span></div>;
-  if (conv.phase === "npc") return <div className="mic-status"><span className="sub">{conv.typing ? L("Klausyk…") : L("Klausyk… (mikrofonas įsijungs, kai baigs kalbėti)")}</span></div>;
-  if (conv.phase === "thinking") return <div className="mic-status"><span className="sub">…</span></div>;
-  if (conv.typing) return <div className="mic-status"><b>{L("Rašyk atsakymą")}</b><span className="sub">{Lx("Jei nori kalbėti, spausk {mic}.", { mic: MIC })}</span></div>;
-  switch (m.status) {
-    case "starting": return <div className="mic-status"><b>{L("Jungiamas mikrofonas…")}</b></div>;
-    case "listening": case "reconnecting":
-      return <div className="mic-status"><b>{L("Klausau – kalbėk {calmly}", { calmly: f ? L("neskubėdama") : L("neskubėdamas") })}</b>{m.heard ? <span className="heard">{Lx("„{heard}“", { heard: m.heard })}</span> : <span className="sub">{L("Gali daryti pauzes – palauksiu.")}</span>}</div>;
-    case "denied": return <div className="mic-status"><b>{L("Leisk naudoti mikrofoną")}</b><span className="sub">{Lx("Naršyklės adreso juostoje leisk mikrofoną ir spausk {mic} dar kartą. Arba rašyk {keys}.", { mic: MIC, keys: KEYS })}</span></div>;
-    case "error": return <div className="mic-status"><b>{m.error === "network" ? L("Nepavyko prisijungti prie atpažinimo") : m.error === "audio-capture" ? L("Nerastas mikrofonas") : L("Klausymas nepavyko")}</b><span className="sub">{Lx("Spausk {mic} ir bandyk dar arba rašyk {keys}.", { mic: MIC, keys: KEYS })}</span></div>;
-    case "nothing": return <div className="mic-status"><b>{L("Nieko negirdėjau")}</b><span className="sub">{keyboardHints ? Lx("Spausk {mic} (arba tarpo klavišą), kai būsi {ready}.", { mic: MIC, ready: f ? L("pasiruošusi") : L("pasiruošęs") }) : Lx("Spausk {mic}, kai būsi {ready}.", { mic: MIC, ready: f ? L("pasiruošusi") : L("pasiruošęs") })}</span></div>;
-    default: return <div className="mic-status"><b>{L("Tavo eilė")}</b><span className="sub">{keyboardHints ? Lx("Mikrofonas įsijungia automatiškai. Jei reikia bandyti dar kartą, spausk {mic} arba tarpo klavišą. Rašyti – {keys} (T).", { mic: MIC, keys: KEYS }) : Lx("Mikrofonas įsijungia automatiškai. Jei reikia bandyti dar kartą, spausk {mic}. Rašyti – {keys}.", { mic: MIC, keys: KEYS })}</span></div>;
+  const listening = capturing && (m.status === "listening" || m.status === "reconnecting");
+  const confirming = conv.phase === "you" && confirmationQuestion;
+  let title: string | undefined;
+  let helper: ReactNode;
+  let recoveryIcon: IconName | undefined;
+  if (conv.phase === "npc") {
+    helper = conv.typing || !supported ? L("Klausyk…") : L("Klausyk… (mikrofonas įsijungs, kai baigs kalbėti)");
+  } else if (conv.phase === "thinking" || m.status === "processing") {
+    helper = "…";
+  } else if (!confirming) {
+    if (!supported || m.status === "unsupported") {
+      title = L("Rašyk atsakymą");
+      helper = L("Ši naršyklė neturi balso atpažinimo (Chrome, Edge ir Safari turi).");
+      recoveryIcon = "keyboard";
+    } else if (conv.typing) {
+      title = L("Rašyk atsakymą");
+      helper = Lx("Jei nori kalbėti, spausk {mic}.", { mic: MIC });
+    } else if (listening) {
+      title = L("Klausau – kalbėk {calmly}", { calmly: f ? L("neskubėdama") : L("neskubėdamas") });
+      helper = L("Gali daryti pauzes – palauksiu.");
+    } else if (capturing && m.status === "starting") {
+      title = L("Jungiamas mikrofonas…");
+    } else if (m.status === "denied") {
+      title = L("Leisk naudoti mikrofoną");
+      helper = Lx("Naršyklės adreso juostoje leisk mikrofoną ir spausk {mic} dar kartą. Arba rašyk {keys}.", { mic: MIC, keys: KEYS });
+      recoveryIcon = "restart";
+    } else if (m.status === "error") {
+      title = m.error === "network" ? L("Nepavyko prisijungti prie atpažinimo") : m.error === "audio-capture" ? L("Nerastas mikrofonas") : L("Klausymas nepavyko");
+      helper = Lx("Spausk {mic} ir bandyk dar arba rašyk {keys}.", { mic: MIC, keys: KEYS });
+      recoveryIcon = "restart";
+    } else if (m.status === "nothing") {
+      title = L("Nieko negirdėjau");
+      const ready = f ? L("pasiruošusi") : L("pasiruošęs");
+      helper = keyboardHints ? Lx("Spausk {mic} (arba tarpo klavišą), kai būsi {ready}.", { mic: MIC, ready }) : Lx("Spausk {mic}, kai būsi {ready}.", { mic: MIC, ready });
+      recoveryIcon = "restart";
+    } else if (conv.practice?.status === "playing") {
+      helper = L("Klausyk…");
+    } else if (conv.practice?.status !== "listening") {
+      title = L("Tavo eilė");
+      helper = keyboardHints ? Lx("Mikrofonas įsijungia automatiškai. Jei reikia bandyti dar kartą, spausk {mic} arba tarpo klavišą. Rašyti – {keys} (T).", { mic: MIC, keys: KEYS }) : Lx("Mikrofonas įsijungia automatiškai. Jei reikia bandyti dar kartą, spausk {mic}. Rašyti – {keys}.", { mic: MIC, keys: KEYS });
+    }
   }
+  return (
+    <div className="mic-status" data-reading-hint={!confirming && !["denied", "error", "nothing"].includes(m.status) || undefined}>
+      <div role="status">
+        {confirming && <span className="confirmation-announcement">{confirmationQuestion}</span>}
+        {title && <b>{listening && <ListeningBars />}{recoveryIcon && <Icon name={recoveryIcon} size={17} />}{title}</b>}
+        {helper && <span className="sub">{helper}</span>}
+      </div>
+      {listening && m.heard && <LiveQuote className="heard" heard={m.heard} />}
+    </div>
+  );
 }

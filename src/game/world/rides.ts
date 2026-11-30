@@ -2,6 +2,8 @@
 // owners in them, a small boat at the pier. Maple Harbor's; the Spanish edition has its own file of this name for
 // Puerto Colibrí. Headings as everywhere: 0 faces +Z (south), π/2 east, π north (the sea), −π/2 west.
 import type { Rect } from "../rides/drive";
+import type { AABB } from "./util";
+import { PARKING_LOTS } from "./layout";
 
 export interface CarSpot {
   id: string; x: number; z: number; rot: number;
@@ -12,9 +14,32 @@ export interface CarSpot {
 }
 export interface BoatSpot { id: string; x: number; z: number; rot: number; stripe: string; hull?: string }
 
+export interface CarWaterSite { x: number; z: number; rot: number }
+
+export interface CarWaterArea {
+  id: "coast" | "hotel" | "cenote";
+  approaches: readonly CarWaterSite[];
+  /** Candidate dry pairs. Check both doors, the walking corridor and live occupancy before reserving one. */
+  landings: readonly CarWaterSite[];
+}
+
+export interface CarWaterPlan {
+  /** Mainland world edges before the usual car inset. The bay supplies the seaward limit. */
+  mainland: Pick<Rect, "x0" | "x1" | "z1">;
+  /** Already inset, with enough overlap to keep the entrance continuous. */
+  extraRects: readonly Rect[];
+  /** Physical bounds of the open western grounds before the driving inset. */
+  westGrounds?: AABB;
+  areas: readonly CarWaterArea[];
+  cenote?: { x: number; z: number };
+  landingExclusions?: readonly { x: number; z: number; r: number }[];
+}
+
 export interface RidesPlan {
   cars: CarSpot[];
   boats: BoatSpot[];
+  /** For use after eligible boarding. */
+  loadCarWater?: () => Promise<CarWaterPlan>;
   /** Asphalt beside the streets themselves (layout.ts ROADS): forecourts and lots (a car goes anywhere open and dry;
    *  on asphalt it may pick up speed, and where asphalt ends is a kerb it feels). */
   lots: Rect[];
@@ -43,8 +68,8 @@ export const RIDES: RidesPlan = {
     { id: "pier", x: -17.15, z: -75, rot: Math.PI, stripe: "#2f6db5" },
     { id: "beach", x: -6.5, z: -74.3, rot: Math.PI - 0.3, stripe: "#e2483d" },
   ],
-  // the airport's forecourt at the end of Main Street, Sproutly's at the end of Harbor Road
-  lots: [{ x0: 126, x1: 134, z0: -30, z1: 14 }, { x0: 126, x1: 137, z0: -59.5, z1: -50.5 }],
+  // the airport's and Sproutly's forecourts, and the asphalt parking lots
+  lots: [{ x0: 126, x1: 134, z0: -30, z1: 14 }, { x0: 126, x1: 137, z0: -59.5, z1: -50.5 }, ...PARKING_LOTS],
   // the lighthouse's rocks
   rocks: [[104, -88, 7.5]],
   deep: "#2a93ad",

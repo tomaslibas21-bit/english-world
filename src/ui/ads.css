@@ -1,0 +1,130 @@
+.ad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #18263062;
+  pointer-events: none;
+}
+.ad-card.sheet {
+  width: min(100%, 34rem);
+  max-height: 100%;
+  min-height: 0;
+  pointer-events: auto;
+}
+.ad-card-head, .ad-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+.ad-card-head { border-bottom: 1px solid var(--line); }
+.ad-card-signature { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ad-card-signature span { display: block; font-size: .87em; color: var(--ink-soft); }
+.ad-card-picture {
+  flex: 0 0 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 26px;
+}
+.ad-card-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ad-card-reading {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding: 12px 16px;
+}
+.ad-card-reading > div + div { margin-top: 11px; }
+.ad-card-title { font-size: 1.18em; font-weight: 700; }
+.ad-card-actions { flex-wrap: wrap; border-top: 1px solid var(--line); }
+.ad-card .close-x, .ad-card-controls .btn { min-height: 44px; min-width: 44px; }
+.ad-card-actions a { text-decoration: none; }
+@media (pointer: coarse) and (max-width: 600px) and (orientation: portrait) {
+  .ad-overlay { align-items: start; padding-top: max(48px, env(safe-area-inset-top)); padding-bottom: 160px; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .ad-overlay {
+    padding-left: max(14px, min(10vw, 84px), env(safe-area-inset-left));
+    padding-right: max(14px, min(10vw, 84px), env(safe-area-inset-right));
+  }
+}
+.ad-card-toggles { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 10px; }
+.ad-card-toggles .btn[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+.ad-card-toggles .btn[aria-pressed="false"] { border-color: #5e716a; }
+/* Keep the fixed controls outside the scrollport in both phone orientations. */
+.ad-overlay { grid-template-rows: minmax(0, 1fr); }
+.ad-card-head, .ad-card-controls { flex-shrink: 0; }
+.ad-card-reading { flex: 1 1 auto; overflow-x: hidden; overflow-wrap: anywhere; }
+.ad-card-reading .u, .ad-card-reading .u > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (orientation: landscape) and (max-height: 460px) {
+  .ad-card.sheet { width: min(100%, 42rem); }
+  .ad-card-head { padding-block: 4px; }
+  .ad-card-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding: 4px 12px;
+    border-top: 1px solid var(--line);
+  }
+  .ad-card-toggles, .ad-card-actions { padding: 0; gap: 6px; border: 0; }
+  .ad-card-picture { flex-basis: 42px; height: 42px; }
+  .ad-card-reading { padding-block: 6px; }
+  .ad-card-reading > div + div { margin-top: 6px; }
+}
+
+.radio-strip.truck-ad-strip {
+  position: fixed;
+  z-index: 16;
+  bottom: max(96px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.truck-ad-caption {
+  pointer-events: auto;
+  color: inherit;
+  text-align: center;
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+}
+.truck-ad-caption .radio-words { min-width: 0; }
+.truck-ad-caption button:is(.truck-ad-text, .truck-ad-open) {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.truck-ad-text { text-align: inherit; }
+.truck-ad-open { display: grid; place-content: center; min-width: 44px; min-height: 44px; }
+@media (pointer: coarse) and (orientation: portrait) {
+  .radio-strip.truck-ad-strip { bottom: calc(190px + env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .radio-strip.truck-ad-strip {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: calc(166px + env(safe-area-inset-left));
+    right: calc(108px + env(safe-area-inset-right));
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+}
+.truck-ad-caption .il .u .en { color: #fff6e3; }
+.truck-ad-caption .il .u > :is(.lt, .ipa), .truck-ad-caption .nat { color: #eee0cb; }
+.truck-ad-caption .il { justify-content: center; text-wrap: balance; }
+.truck-ad-caption .il .u { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+@media (orientation: landscape) and (max-height: 460px) {
+  .ad-overlay { padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+  .ad-card-controls .btn { padding-inline: clamp(6px, 1vw, 14px); }
+  .ad-card-reading .il { gap: 0.18em 0.48em; }
+}

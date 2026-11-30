@@ -7,7 +7,15 @@
 import type { TownTheme } from "../../../../game/world/theme";
 export type { BuildingLook, FloorKind, OutdoorSpot, RoomLook, TianguisGoods, TownTheme } from "../../../../game/world/theme";
 
+const cocos: NonNullable<TownTheme["beach"]>["cocos"] = [-14, -63.6, 0, "Cocos fríos"];
+const cenoteGuide = { npc: "ines", x: -122.4, z: -1.4, rot: Math.PI / 2, ax: -120.65, az: -1.4 };
+
 export const THEME: TownTheme = {
+  library: {
+    door: "#167570", surround: "#d77861", fascia: "#155956", lettering: "#fff0ce",
+    shelf: "#70462f", endGrain: "#53382c", shade: "#ffd04e",
+    upholstery: { base: "#24504c", seat: "#397e79", back: "#235d59", cushion: "#42847a", arm: "#316e67", seam: "#85aca0" },
+  },
   // The first visit's flight (game/flyover.ts): in from the Caribbean over the beach and the malecón, along the shore
   // with the zócalo and its kiosco below, and down to the airport
   flyover: [
@@ -114,6 +122,7 @@ export const THEME: TownTheme = {
   },
   restaurant: "yucateco",
   roomExtras: {
+    cantina: true,
     customs: true, mexicanFlag: true, bankTurns: true, pharmacyDoctor: true, museumStairs: true, yucatanDinner: true, guayabera: true,
     // graphics round 2: Las Palmas, the hotel, the police, the museum, the airport, the clinic, the shops, the café, El Muelle
     lasPalmas: true, hotelMx: true, policeMx: true, museumMaya: true, airportMx: true, clinicMx: true, shopsMx: true, cafeMx: true, muelleMx: true,
@@ -138,18 +147,21 @@ export const THEME: TownTheme = {
     // x06–x08, on the lawn of the ruins (mexican.ts RUINS, from the temple at −124, −74): Don Efraín by his table just
     // inside the gateway, Citlali beside her easel between the stairs and the west wall, Doña Rosario before her bench
     // at the west wall, the iguana's stone to her left
-    { npc: "custodio", x: -116.8, z: -63.7, rot: Math.PI, ax: -116.8, az: -65.5 },
-    { npc: "pintora", x: -129.9, z: -66.0, rot: Math.PI / 2, ax: -128.1, az: -66.0 },
-    { npc: "rosario", x: -135.7, z: -64.8, rot: Math.PI / 2, ax: -133.9, az: -64.8 }],
+    { npc: "custodio", x: -121.0, z: -65.7, rot: 2.34, ax: -119.71, az: -66.95 },
+    { npc: "pintora", x: -129.9, z: -66.27, rot: Math.PI / 2, ax: -128.1, az: -66.27 },
+    { npc: "rosario", x: -135.7, z: -64.8, rot: Math.PI / 2, ax: -133.9, az: -64.8 },
+    // The counter edge is at z + 0.42. Leave 0.6 m of room on the learner's side.
+    { npc: "st_polo", x: cocos[0] + 0.1, z: cocos[1] - 0.92, rot: cocos[2], ax: cocos[0] + 0.1, az: cocos[1] + 1.02 },
+    cenoteGuide],
   // x05-tienda: the store's own cashier, Paco, behind its counter where Maple Harbor's Dot stands (she is outdoors here)
   roomNpcs: { "gas-station": [{ npc: "tienda", x: -3, z: -3.8, rot: 0, ax: -3, az: -1.7 }] },
   // s71b: the pump has no door to find it by, so Doña Chela's talk spot is marked all the time (the owner, 17 Nov 2026)
-  talkMarks: ["dot"],
-  spotCars: [[113, 4.6, Math.PI]],
+  talkMarks: ["dot", "st_polo"],
   // --- the town outdoors ---
   centrepiece: "kiosco",
   gazebo: false,
   buildings: {
+    "pool-hall": { color: "#df9266", trim: "#276365", awning: "#873f3b", signLines: ["Cantina La Buchaca", "Billar"] },
     // around the zócalo
     bank: { color: "#f2c14e", trim: "#7a3e1d" },
     post: { color: "#ee8a5b", trim: "#fff3e0", awning: "#1f6f8b" },
@@ -182,8 +194,9 @@ export const THEME: TownTheme = {
       signLines: ["El Muelle", "Restaurante · Mariscos"] },
     sophie: { color: "#5fbfb0", trim: "#fff3e0", roofColor: "#fff3e0", roof: "flat" },
     dan: { color: "#f6bd60", trim: "#fff3e0", roofColor: "#fff3e0", roof: "flat" },
+    library: { color: "#f3d9b7", trim: "#fff3e0", roofColor: "#fff3e0", roof: "flat" },
     house3: { color: "#e5989b", trim: "#fff3e0", roofColor: "#fff3e0", roof: "flat" },
-    house4: { color: "#90be6d", trim: "#fff3e0", roofColor: "#fff3e0", roof: "flat" },
+    house4: { color: "#eed9b7", trim: "#fff3e0", roofColor: "#fff3e0", roof: "flat" },
     house5: { color: "#8ecae6", trim: "#fff3e0", roofColor: "#fff3e0", roof: "flat" },
   },
   locationSigns: true,
@@ -192,6 +205,7 @@ export const THEME: TownTheme = {
   // (the south-east one ends at 50, -38: to 50, -44 its flags hung in front of the Sombreros and Verduras stalls'
   // boards from the street, docs/SIGNS.md)
   papelPicado: [[12, -18, 4.6], [48, -18, 4.6], [10, -44, 4.6], [50, -38, 4.6], [30, -16, 4.8], [52, -30, 4.6], [8, -30, 4.6], [30, -47, 4.6]],
+  hammock: { x1: 9.5, x2: 14.5, z: -67.2 },
   palms: [[8.6, -17.4], [47.6, -17.6], [8.4, -47.2], [49, -47.4], [20.5, -16.6], [39.5, -16.6], [6.8, -32], [51.4, -26],
     // (graphics round 2) along avenida Juárez up to the airport, and in the terminal's forecourt either side of its canopy
     [104, -15], [110, -15], [116, -15], [104, -1.3], [110, -1.3], [116, -1.3], [130.5, -22.5], [130.5, -27], [130.5, 6.5], [130.5, 11],
@@ -201,7 +215,7 @@ export const THEME: TownTheme = {
     [-100, -13.75], [-45, -13.75], [-10.5, -13.75], [78, -13.75], [91, -13.75],
     [6.9, -22.5], [6.9, -40.5], [19.5, -47.3], [40.5, -47.3]],
   // (world-v2) a ceiba in the park and one on the lawn where avenida Juárez ends at the mirador
-  ceibas: [[88, -22, 1], [-105, -21, 0.9]],
+  ceibas: [[88, -22, 1], [-109.5, -17, 0.9]], // the west ceiba stands clear of the hotel's pool approach
   market: "mercado",
 
   // Beyond the square (docs/es/TOWN.md tasks 1–5): the malecón and the beach, the buildings' Mexican details, the
@@ -227,18 +241,45 @@ export const THEME: TownTheme = {
     afloat: [[-86, -78.5, 0.3, "#e4007c"], [14, -87, 0.8, "#1f6fd1"], [40, -82, 2.6, "#7ac143"]],
     beached: [[16, -70, 1.9, "#1f6fd1"], [23.5, -70.4, 1.2, "#e4007c"], [64, -70.2, 2.0, "#00a6a6"]],
   },
-  mexican: { roof: "#b5533c" },
+  mexican: {
+    roof: "#b5533c",
+    roofByBuilding: {
+      hotel: "#d9c9ab",
+      museum: "#9d5047",
+      market: "#cb8c66",
+      cafe: "#c78175",
+      bank: "#d1b992",
+      apartments: "#ac6654",
+    },
+  },
   bougainvillea: ["sophie", "dan", "house3", "house4", "house5", "cafe", "trattoria", "visitor", "salon"],
   // s81, s82: "Hay una tiendita en la esquina": in the ground floor of Departamentos Las Palmas, at the corner
   tiendita: { building: "apartments", u: 7.8, w: 4.4, sign: "Abarrotes Las Palmas", side: "Refrescos · Botanas · Recargas" },
   parkedCars: [
-    { kind: "vocho", color: "#3d9be9" }, { kind: "sedan", color: "#f4f4f4" }, { kind: "vocho", color: "#e4572e" }, { kind: "sedan", color: "#c0392b" },
-    { kind: "sedan", color: "#e9c46a" }, { kind: "vocho", color: "#7ac143" }, { kind: "sedan", color: "#5e548e" }, { kind: "vocho", color: "#f2f2f2" },
-    { kind: "sedan", color: "#2a9d8f" }, { kind: "vocho", color: "#f6a800" },
-    // the learner's rented car at the pump (s71b; `spotCars`)
-    { kind: "sedan", color: "#c0c7cf" },
+    { model: "sedan", x: -80, z: -4.09, rot: Math.PI / 2, color: "#477fe4" }, // avenida Juárez by the shops
+    { model: "van", x: -88, z: -11.8, rot: -Math.PI / 2, color: "#ffcc63" }, // hotel curb
+    { model: "pickup", x: 89, z: -11.8, rot: -Math.PI / 2, color: "#f66f5e" }, // park curb
+    { model: "hatchback", x: -42, z: 41.46, rot: Math.PI / 2, color: "#a8d746" }, // narrow residential curb
+    { model: "suv", x: 30, z: 34.6, rot: -Math.PI / 2, color: "#f473ad" },
+    { model: "pickup", x: -67.2, z: 20, rot: 0, color: "#fff1ce" }, // calle Flamboyán
+    { model: "van", x: 3.25, z: 60, rot: Math.PI, color: "#29c3b1" }, // calle Ceiba
+    { model: "hatchback", x: 88, z: 41.46, rot: Math.PI / 2, color: "#ffad35" }, // residential curb
+    // the rental shop's stock, and the learner's rented car at the pump (s71b)
+    { model: "sedan", x: 78.5, z: 20, rot: 0, color: "#fff7df" },
+    { model: "suv", x: 82, z: 20, rot: 0, color: "#56d1cc" },
+    { model: "van", x: 86, z: 20, rot: 0, color: "#f98760" },
+    { model: "pickup", x: 90, z: 20, rot: 0, color: "#b78bea" },
+    { model: "sedan", x: 113, z: 4.6, rot: Math.PI, color: "#79b9f3" },
+    { model: "police", x: 54.15, z: -17.6, rot: -Math.PI / 2, color: "#34495e" }, // Policía Municipal
+    { model: "ambulance", x: 102.5, z: 34.59, rot: -Math.PI / 2, color: "#f4f4f4" }, // Clínica Familiar
+    { model: "delivery", x: -38, z: -45.6, rot: Math.PI / 2, color: "#2a9d8f" }, // Mercado Municipal
+    { model: "garbage", x: -54, z: 73.2, rot: -Math.PI / 2, color: "#7ac143" }, // behind the homes
   ],
-  taxi: { body: "#f4f6f8", trim: "#1f8a4c", sign: "SITIO DE TAXIS" },
+  parkingLots: [
+    { x0: 51.6, x1: 56.8, z0: -19, z1: -16.2 }, // beside the police entrance
+    { x0: -41, x1: -34.8, z0: -47.3, z1: -44.1 }, // beside the market frontage
+  ],
+  taxi: { body: "#f4f6f8", trim: "#1f8a4c", sign: "SITIO DE TAXIS", z: -4.07 },
   busSign: "PARADA",
   // at the square's east end beside the Policía Municipal, facing the kiosco (TOWN.md task 3: the north side has no
   // room without moving the stalls; the owner may still choose that)
@@ -263,6 +304,7 @@ export const THEME: TownTheme = {
   foodCart: { x: 33.5, z: -17.3, rot: Math.PI / 2, sign: "Elotes · Esquites" },
   // route 7's bus (s67b), a colectivo and two white-and-green taxis among the cars
   traffic: ["bus", "taxi", "colectivo", "car", "car", "taxi", "car", "car"],
+  trafficPaint: ["#25cbb4", "#f0529e", "#ffbc42", "#4278eb"],
   sounds: { bell: [52, -41], vendors: [30, -24], homesZ: 30 },
 
   // The last details (docs/es/TOWN.md "Done: the last details"): every speaker in the conversation's picture, the
@@ -283,10 +325,11 @@ export const THEME: TownTheme = {
   marketFront: "mercado",
   mailbox: "correos",
   // Ximena's backyard (s63): a barda painted like her house, a cream cap, and a green metal gate standing open
-  backyardWall: { wall: "#5fbfb0", base: "#3f8f84", cap: "#fff3e0", gate: "#2e5e3e" },
+  backyardWall: { wall: "#5fbfb0", base: "#3f8f84", cap: "#D8D1B9", gate: "#2e5e3e" },
   // the leafy trees green, and in bloom here and there: a flamboyán red-orange, a guayacán yellow (one in eight each;
   // in Maple Harbor's order, so the reds and yellows that were autumn's stay where the blooms are)
   treeColors: ["#4f9a3e", "#3f8a3a", "#f2c230", "#e8432b", "#5aa83c", "#2f7d3c", "#6db544", "#7cbf4a"],
+  hotelPool: true,
   // beyond the town's edge (TOWN.md task 8): a cenote across the meadow at the west end of avenida Juárez (s69: not on
   // foot, twenty minutes by colectivo: the town's edge is as far as the learner walks), and small Mayan ruins on the
   // rocky point past the beach's west end (s69: half an hour on foot)
@@ -294,14 +337,14 @@ export const THEME: TownTheme = {
   // conversations still take a colectivo to "a cenote" further off: s62, s69)
   // (15 Nov: and through the cave's mouth at its far side into the aluxes' grotto, src/game/cave)
   // (15 Nov, later: its grounds open to explore from every side, src/game/cave/grounds.ts)
-  cenote: { x: -136, z: -6, sign: "Cenote Ka'an", walk: true, grotto: true, open: true },
+  cenote: { x: -136, z: -6, sign: "Cenote Ka'an", walk: true, grotto: true, open: true, guide: cenoteGuide },
   // (18 Nov: one walks in: a gateway where the beach ends, a walled lawn with a few people to chat with (x06–x08),
   // the castillo's stairs up to the temple's doorways; mexican.ts ruins / ruinsWalk)
   ruins: { x: -124, z: -74, walk: true },
 
   // Graphics, round 1 (docs/es/TOWN.md "Graphics, round 1"): the Caribbean's colors, the Saturday tianguis, rooms
   // that look Mexican. The sea from the shore out: the sand showing through, turquoise, aqua, then deep blue
-  sea: { shore: "#9be6d8", shallow: "#3fd0c6", mid: "#1aa8c2", deep: "#1663a3", shallowTo: 26, midTo: 62 },
+  sea: { shore: "#b8eade", shallow: "#52d5be", mid: "#179eac", deep: "#165b83", shallowTo: 29, midTo: 70 },
   // s91a: the tianguis on the zócalo on Saturday mornings, Doña Mari's flowers among its stalls. The square's four
   // stalls (layout.ts STALLS: flowers, fruit, veg, bread) and five more along the north and west sides, under lonas in
   // the market's colors (one per stall, in that order), clear of everyone's spot, the talk spots, the pigeons' ring
@@ -318,7 +361,11 @@ export const THEME: TownTheme = {
       { x: 10, z: -38, rot: Math.PI / 2, goods: "hammocks" }, { x: 10, z: -28, rot: Math.PI / 2, goods: "textiles" },
     ],
   },
+  karaoke: { panel: "#16494b", trim: "#d76e5b", floor: "#b96949", stand: "#fbefdb" },
   roomLooks: {
+    library: { floor: "#d0a480", floorKind: "barro", wall: "#f7e7ca", dado: "#e7c6a5", accent: "#ad7758" },
+    "sunny-cup": { floor: "#cb8b65", floorKind: "barro" },
+    "pool-hall": { floor: "#d39365", floorKind: "barro", wall: "#f5daa8", dado: "#32756c", dadoH: 1.12, accent: "#81482f" },
     // Correos de México's rosa mexicano (the counter, the rugs and the sign are interiors.ts's, `mailbox`)
     "post-office": { accent: "#c2006a" },
     // Diego and Natalia's house: a warm ceramic tile floor, warm light walls, terracotta baseboards (and `homeMx`)
@@ -399,7 +446,7 @@ export const THEME: TownTheme = {
     // the park's pond, two out east watching the planes come in
     [-118.6, -14.6, -117.7, -14.0],
     // (18 Nov: the two who stood on the path to the ruins' gateway are visitors on its lawn now, by the platform)
-    [-124.9, -59.0, -124.0, -58.5], [95.6, -36.2, 96.6, -35.8], [137.2, 43.6, 138.2, 44.1]],
+    [-124.9, -59.0, -124.0, -58.5], [95.6, -36.2, 96.6, -35.8], [137.2, 48.1, 138.2, 48.6]],
   sitters: [[24.05, -17.4], [37.45, -17.4], [0.45, -65.05], [21.55, -65.05], [-39.55, -65.05],
     // (graphics round 4) two under the palapas by the letters, on their loungers (`beachLife`), and a traveller on
     // andén 2's bench (a person is ~4,000 triangles, in every view that sees them: no more, for the phones' budget)
@@ -429,11 +476,11 @@ export const THEME: TownTheme = {
   // the town's name on the malecón where calle Ceiba meets it, the sea behind it (clear of the bench at x 0, the
   // sidewalk's palms and lamps, and the chatting pair)
   // the light outdoors: a warmer sun, a touch more exposure, a bluer zenith over a warm horizon, bigger cumulus
-  // (graphics round 6, `late`) a late afternoon: the sun lower (37° up, from the same side) and golden, a little less
-  // flat fill (cooler, so shade reads blue against the warm light), the dome painted with the sun's halo and cumulus
+  // The low golden sun (37° up) keeps its direction. A soft sky fill lifts the shaded faces of the plaza
+  // and buildings, with the sun's halo and cumulus painted on the dome.
   light: {
-    sun: "#ffd9a3", exposure: 1.1, sky: ["#3a8fe0", "#9ccff2", "#fbdcb6"], fog: "#e6e2d6", hemi: ["#dce8ff", "#b3ad78"], clouds: 1.5,
-    late: { at: [-52, 46, 38], sunI: 3.05, hemiI: 1.3, glow: "#ffad5c", clouds: ["#fffdf6", "#d3cbdc"] },
+    sun: "#ffd9a3", exposure: 1.23, sky: ["#3a8fe0", "#9ccff2", "#fbdcb6"], fog: "#e6e2d6", hemi: ["#e4ecf5", "#b3ad78"], clouds: 1.5,
+    late: { at: [-52, 46, 38], sunI: 3.05, hemiI: 1.42, glow: "#ffad5c", clouds: ["#fffdf6", "#d3cbdc"] },
   },
   // the houses' fronts: a rodapié, a grille over the door with its number on a talavera tile, plants by it
   houseFronts: { sophie: "12", dan: "24", house3: "31", house4: "47", house5: "53" },
@@ -452,9 +499,10 @@ export const THEME: TownTheme = {
   // and a room's signs and posters in one mesh on one texture (one draw call for all of them: room for this round's)
   panelAtlas: true,
   // the overhead lines along calle Hidalgo (poles on its north sidewalk, clear of the lamps, the signs and the corners),
+  // with the pole west of La Buchaca clear of its sign,
   // and the service drops across the street to Ximena's, Diego's and the houses east of the terminal
   cables: {
-    poles: [[-100, 33], [-80, 33], [-58, 33], [-36, 33], [-14, 33], [10, 33], [34, 33], [58, 33], [80, 33], [104, 33]],
+    poles: [[-100, 33], [-80, 33], [-58, 33], [-36, 33], [-21.5, 33], [10, 33], [34, 33], [58, 33], [80, 33], [104, 33]],
     drops: [[2, -57.5, 5.6, 47.4], [3, -33.5, 5.6, 47.4], [5, 18, 5.6, 48.9], [8, 87, 5.6, 48.9], [9, 106, 5.6, 48.9]],
   },
   // the sidewalks: clay pots by the doors of Hilos, the estética, Correos, the car rental and the pharmacy; a fruit cart
@@ -469,7 +517,7 @@ export const THEME: TownTheme = {
   // towels on the sand between the palapas, and the coconut seller on the malecón
   beach: {
     towels: [[-85, -70.6, 0.1, "#ff5a36"], [-58.4, -70.5, 0.3, "#e4007c"], [-1.0, -70.8, -0.2, "#00a6a6"], [36.5, -70.7, 0.15, "#f6a800"], [82.5, -70.6, -0.25, "#1f6fd1"]],
-    cocos: [-14, -63.6, 0, "Cocos fríos"],
+    cocos,
   },
   // La Ola, the surf school's palapa on the sand between the malecón's steps and El Muelle's terrace, its counter to
   // the west (the steps, the beach), the sea on its right; the kayak on the sand before it, by the water
@@ -484,7 +532,7 @@ export const THEME: TownTheme = {
   // the mirador where avenida Juárez ends at the meadow, looking out west to Cenote Ka'an
   mirador: { x: -107, z: -7.5, rot: -Math.PI / 2, sign: "Mirador · Cenote Ka'an →" },
   // a second taxi waiting at the sitio, behind the first, at the curb (clear of the cars' lane)
-  taxis: [[115.8, -4.25, -Math.PI / 2]],
+  taxis: [[115.8, -4.07, -Math.PI / 2]],
   // graphics round 4: the rooms' walls taller than the phone's room view (its top is wall, not the dark above it)
   roomWallH: 8.6,
   // Graphics, round 4 (town, docs/es/TOWN.md "Graphics, round 4"): the street trees as flamboyanes and almendros

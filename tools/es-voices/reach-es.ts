@@ -12,8 +12,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseAst } from "rolldown/parseAst";
+import { LOTERIA_CALLER, LOTERIA_NEIGHBOR, LOTERIA_SITUATION } from "../../src/editions/es/content/loteria";
 import { placeholders } from "../../src/convo/compose";
 import type { EntityDef, SituationDef } from "../../src/content/types";
+import { BILLIARDS_NPC, BILLIARDS_SITUATION } from "../../src/content/billiards-lines";
+import { POOL_KIDS, POOL_SITUATION } from "../../src/game/world/pool";
 
 type Binding = Record<string, unknown>;
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -172,7 +175,12 @@ function maxOneItem(sit: SituationDef): number {
  *  they ask for; Nayeli's lines (every other sg_ line) are played by key and are voiced in her voice. Since 18 Nov
  *  2026 the learner's lines are said for them when they answer by a tap: lines-es.ts lists them in the coach voices
  *  (the learner's example voice), never in hers. */
-export const UNSPOKEN: Record<string, RegExp> = { "x01-surf": /^sg_[ab]_/ };
+export const UNSPOKEN: Record<string, RegExp> = {
+  [LOTERIA_SITUATION]: /^lt_a_/,
+  "x01-surf": /^sg_[ab]_/,
+  "s83-invite-call": /^phone_meet_(ready|tickets)$/,
+  "s66-taxi": /^(tx_(r\d_)?a_|rd_a_)/, // b14-media (23 Nov): the learner's taxi and road answers, said in the coach voices
+};
 export const unspoken = (sit: string, lineId: string) => !!UNSPOKEN[sit]?.test(lineId);
 
 /** Item lists an item line is said with, read in its code, for a line the runs hear with fewer (the line list adds the
@@ -186,6 +194,9 @@ export const LISTS: Record<string, string[]> = {
  *  really have, read in the conversation's code. A line like that with no entry here is voiced only as the runs, sims
  *  and probes say it, and lines-es.ts warns about it. */
 export const BINDINGS: Record<string, (sit: SituationDef) => Binding[]> = {
+  ...Object.fromEntries(["travel_again", "pc_topic_travel", "pc_topic_travel_back"].map((id) => [
+    `s84-date:${id}`, (sit: SituationDef) => (sit.entities?.country ?? []).filter((c) => c.id !== "home").map((c) => ({ C: c.id })),
+  ])),
   // x01-surf.ts:1212 chooseGear says price_hour with the gear and its own hourly PRICE ({ X: g, price: PRICE[g] })
   "x01-surf:price_hour": (sit) => {
     const p = x01Consts(sit)?.PRICE as Record<string, number> | undefined;
@@ -430,6 +441,26 @@ export function codeSpeakers(sit: SituationDef): Map<string, Set<string>> {
       }
     };
     walk(file.ast, (n) => { if (n.type === "BlockStatement" || n.type === "Program") scan(n.body); });
+  }
+  if (sit.id === POOL_SITUATION) {
+    // The kit says these rally lines by key. Match the possible speakers in pool/mode.ts.
+    for (const key of Object.keys(sit.lines)) {
+      if (/^pl_(tuya|mia|arriba|cuidado|eso|bien|record|n\d+)$/.test(key)) {
+        for (const kid of POOL_KIDS) put(key, kid);
+      }
+      for (const named of POOL_KIDS) if (key === "pl_" + named) {
+        for (const kid of POOL_KIDS) if (kid !== named) put(key, kid);
+      }
+    }
+  }
+  if (sit.id === LOTERIA_SITUATION) {
+    for (const key of Object.keys(sit.lines)) {
+      if (/^lt_[bcv]_/.test(key)) put(key, LOTERIA_CALLER);
+      if (key.startsWith("lt_t_")) put(key, LOTERIA_NEIGHBOR);
+    }
+  }
+  if (sit.id === BILLIARDS_SITUATION) {
+    for (const key of Object.keys(sit.lines)) if (key.startsWith("bl_")) put(key, BILLIARDS_NPC);
   }
   speakerCache.set(sit.id, out);
   return out;

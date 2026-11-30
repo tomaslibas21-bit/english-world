@@ -7,12 +7,17 @@
 // Everything solid is pushed as [geometry, colour] into one list that town.ts merges into a single vertex-coloured
 // mesh, and every new sign is a cell of one texture (SignAtlas): the whole restyle costs a few draw calls.
 import * as THREE from "three";
+import { withoutGroundFaces } from "./surfaceGeometry";
 import * as GROUNDS from "../cave/grounds";
 import { surfboardParts } from "../surf/shapes";
+import { boardPart, mergeBoardIds, type MergedBoard, type MergedBoards } from "../cutout";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { rand, roundRect, type Colliders } from "./util";
+import { colourMerge, rand, roundRect, type Colliders } from "./util";
+import { COCONUT_GREEN, coconutShell } from "./coconutShape";
+import { boxTopBands, groundFace } from "./shapes";
+import { HOTEL_POOL, hotelPoolBed, hotelPoolBounds, hotelPoolDeckPads, poolMotionPreference, POOL_CIRCLE, POOL_KIDS } from "./pool";
 import { POOLS, FLOORS } from "../water";
-import type { TianguisGoods } from "./theme";
+import type { TianguisGoods, TownTheme } from "./theme";
 
 export type Part = [THREE.BufferGeometry, THREE.ColorRepresentation];
 type Face = "n" | "s" | "e" | "w";
@@ -24,12 +29,12 @@ const place = (g: THREE.BufferGeometry, x: number, z: number, rot: number) => g.
 /** The heading of a face's outward side (0: +z), as buildBuilding has it. */
 const faceRot = (f: Face) => ({ n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2 })[f];
 /** A collider over a rectangle made round (0, 0) (x0…x1 across, z0…z1 out) and placed like `place`. */
-function blockRect(col: Colliders, x: number, z: number, rot: number, x0: number, x1: number, z0: number, z1: number) {
+function blockRect(col: Colliders, x: number, z: number, rot: number, x0: number, x1: number, z0: number, z1: number, tag?: string) {
   const c = Math.cos(rot), s = Math.sin(rot);
   const pts = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);
   const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
   const [ax, bx, az, bz] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  col.addBox((ax + bx) / 2, (az + bz) / 2, bx - ax, bz - az);
+  return col.addBox((ax + bx) / 2, (az + bz) / 2, bx - ax, bz - az, tag);
 }
 
 // ------------------------------------------------------------------------------------------------ the sign atlas
@@ -41,16 +46,16 @@ const FONT = "'Nunito', 'Arial Rounded MT Bold', Arial, sans-serif";
  *  however many signs. A cell is drawn once and can be shown in many places (the street names, ALTO, TOPE). */
 export class SignAtlas {
   private cells = new Map<string, { draw: Draw; w: number; h: number; x0: number; y0: number }>();
-  private quads: { key: string; w: number; h: number; m: THREE.Matrix4 }[] = [];
+  private quads: { key: string; w: number; h: number; m: THREE.Matrix4; board?: MergedBoard }[] = [];
   /** Shows sign `key` (drawn by `draw` on a pw × ph canvas the first time) as a w × h metre plane centred at
    *  (x, y, z), facing `rot` (0: +z); `back` puts it on the back too, for a blade read from both sides. */
-  add(key: string, pw: number, ph: number, draw: Draw, w: number, h: number, x: number, y: number, z: number, rot: number, back = false) {
+  add(key: string, pw: number, ph: number, draw: Draw, w: number, h: number, x: number, y: number, z: number, rot: number, back = false, board?: MergedBoard) {
     if (!this.cells.has(key)) this.cells.set(key, { draw, w: pw, h: ph, x0: 0, y0: 0 });
     const m = new THREE.Matrix4().makeRotationY(rot).setPosition(x, y, z);
-    this.quads.push({ key, w, h, m });
+    this.quads.push({ key, w, h, m, board });
     if (back) {
       const o = new THREE.Vector3(0, 0, -0.012).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
-      this.quads.push({ key, w, h, m: new THREE.Matrix4().makeRotationY(rot + Math.PI).setPosition(x + o.x, y, z + o.z) });
+      this.quads.push({ key, w, h, m: new THREE.Matrix4().makeRotationY(rot + Math.PI).setPosition(x + o.x, y, z + o.z), board });
     }
   }
   build(): THREE.Mesh | null {
@@ -77,14 +82,15 @@ export class SignAtlas {
     tex.colorSpace = THREE.SRGBColorSpace;
     // sharp at an angle too (three.js keeps it to what the graphics card can do)
     tex.anisotropy = 16;
-    const geos = this.quads.map(({ key, w, h, m }) => {
+    const geos = this.quads.map(({ key, w, h, m, board }) => {
       const c = this.cells.get(key)!;
       const g = new THREE.PlaneGeometry(w, h);
       const uv = g.attributes.uv as THREE.BufferAttribute;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (c.x0 + uv.getX(i) * c.w) / W, 1 - (c.y0 + (1 - uv.getY(i)) * c.h) / H);
-      return g.applyMatrix4(m);
+      return boardPart(g.applyMatrix4(m), board);
     });
     const mesh = new THREE.Mesh(mergeGeometries(geos, false)!, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false }));
+    mergeBoardIds(mesh.geometry, geos);
     for (const g of geos) g.dispose();
     mesh.name = "town-signs";
     // each board's place and size, for the dev tools (src/dev/signAudit.ts: is anything in front of its words?)
@@ -97,8 +103,13 @@ export class SignAtlas {
 function fit(x: CanvasRenderingContext2D, text: string, size: number, max: number, font = FONT, weight = "800") {
   let s = size;
   x.font = `${weight} ${s}px ${font}`;
-  while (x.measureText(text).width > max && s > 8) { s -= 1; x.font = `${weight} ${s}px ${font}`; }
-  return s;
+  let width = x.measureText(text).width;
+  while (width > max && s > 8) {
+    s -= 1;
+    x.font = `${weight} ${s}px ${font}`;
+    width = x.measureText(text).width;
+  }
+  return { size: s, width };
 }
 
 /** A street's name blade: white letters on blue with a white border, the kind of word ("Calle", "Av.") smaller. */
@@ -108,30 +119,30 @@ const drawBlade = (name: string): Draw => (x, w, h) => {
   const [kind, ...rest] = name.split(" ");
   const main = rest.join(" ") || kind, small = rest.length ? kind : "";
   x.fillStyle = "#ffffff"; x.textBaseline = "middle";
-  const sm = small ? fit(x, small, h * 0.3, w * 0.25, FONT, "700") : 0;
-  const smW = small ? x.measureText(small).width + 10 : 0;
-  const big = fit(x, main, h * 0.56, w * 0.86 - smW);
-  const bigW = x.measureText(main).width, x0 = (w - bigW - smW) / 2;
-  if (small) { x.font = `700 ${sm}px ${FONT}`; x.textAlign = "left"; x.fillText(small, x0, h / 2 + 2); }
+  const sm = small ? fit(x, small, h * 0.3, w * 0.25, FONT, "700") : undefined;
+  const smW = sm ? sm.width + 10 : 0;
+  const { size: big, width: bigW } = fit(x, main, h * 0.56, w * 0.86 - smW);
+  const x0 = (w - bigW - smW) / 2;
+  if (sm) { x.font = `700 ${sm.size}px ${FONT}`; x.textAlign = "left"; x.fillText(small, x0, h / 2 + 2); }
   x.font = `800 ${big}px ${FONT}`; x.textAlign = "left"; x.fillText(main, x0 + smW, h / 2 + 2);
 };
 
 /** A hand-painted sign (a rótulo): a coloured board with a darker edge, the name in big outlined letters with a
  *  shadow, a smaller line under it, and little painted flowers in the corners. */
-const drawPainted = (title: string, sub: string, bg: string, fg: string, edge: string): Draw => (x, w, h) => {
+export const drawPainted = (title: string, sub: string, bg: string, fg: string, edge: string): Draw => (x, w, h) => {
   x.fillStyle = edge; roundRect(x, 0, 0, w, h, h * 0.12); x.fill();
   x.fillStyle = bg; roundRect(x, h * 0.06, h * 0.06, w - h * 0.12, h - h * 0.12, h * 0.1); x.fill();
   const ty = sub ? h * 0.42 : h * 0.52;
   // (the words clear of the flowers in the corners, on a short board too)
   const room = Math.min(w * 0.78, w - h * 0.86);
-  const s = fit(x, title, h * (sub ? 0.46 : 0.58), room, "Georgia, 'Times New Roman', serif", "italic 900");
+  const { size: s } = fit(x, title, h * (sub ? 0.46 : 0.58), room, "Georgia, 'Times New Roman', serif", "italic 900");
   x.textAlign = "center"; x.textBaseline = "middle";
   x.lineJoin = "round"; x.lineWidth = s * 0.16; x.strokeStyle = edge;
   x.fillStyle = edge; x.fillText(title, w / 2 + s * 0.06, ty + s * 0.06);
   x.strokeText(title, w / 2, ty);
   x.fillStyle = fg; x.fillText(title, w / 2, ty);
   if (sub) {
-    const ss = fit(x, sub, h * 0.2, room, FONT, "800");
+    const { size: ss } = fit(x, sub, h * 0.2, room, FONT, "800");
     // (in the edge's colour on a light board, the letters' on a dark one)
     x.font = `800 ${ss}px ${FONT}`; x.fillStyle = luma(bg) < 0.45 ? fg : edge; x.fillText(sub, w / 2, h * 0.8);
   }
@@ -160,16 +171,24 @@ const drawBoard = (title: string, sub: string, bg: string, fg: string, edge: str
   let rows = [title], size = 0, wide = Infinity;
   for (const r of [[title], ...words]) {
     let s = Math.floor((room / r.length) * (r.length > 1 ? 0.86 : 0.74));
+    if (s < size) continue;
     const widest = () => Math.max(...r.map((t) => x.measureText(t).width));
     x.font = `900 ${s}px ${FONT}`;
-    while (widest() > maxW && s > 8) { s -= 1; x.font = `900 ${s}px ${FONT}`; }
-    if (s > size || (s === size && widest() < wide)) { rows = r; size = s; wide = widest(); }
+    let width = widest();
+    while (width > maxW && s > 8 && s > size) {
+      s -= 1;
+      x.font = `900 ${s}px ${FONT}`;
+      width = widest();
+    }
+    // At the floor the scan accepts even an overflowing row. Above it, further steps would lose on size.
+    if (width > maxW && s > 8) continue;
+    if (s > size || (s === size && width < wide)) { rows = r; size = s; wide = width; }
   }
   const top = b + h * 0.03, mid = top + room / 2;
   x.font = `900 ${size}px ${FONT}`; x.fillStyle = fg;
   rows.forEach((r, i) => x.fillText(r, w / 2, mid + (i - (rows.length - 1) / 2) * size * 1.04 + size * 0.04));
   if (sub) {
-    const ss = fit(x, sub, subH * 0.84, maxW, FONT, "800");
+    const { size: ss } = fit(x, sub, subH * 0.84, maxW, FONT, "800");
     x.font = `800 ${ss}px ${FONT}`; x.fillStyle = luma(bg) < 0.45 ? fg : edge;
     x.fillText(sub, w / 2, h - b - subH / 2 - h * 0.02);
   }
@@ -232,7 +251,13 @@ export function malecon(parts: Part[], col: Colliders, atlas: SignAtlas, name: s
     if (len > 0.4) {
       parts.push([box(len, 0.7, 0.36, (a + o0) / 2, 0.35, z), WHITE]);
       parts.push([box(len, 0.08, 0.46, (a + o0) / 2, 0.74, z), STONE]);
-      col.addBox((a + o0) / 2, z, len, 0.5);
+      // A glazed blue line and quiet green tile on the sea face; the named plaque stays on the road face.
+      const mid = (a + o0) / 2;
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.185), "#497a8c"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.185), "#b5b8a5"]);
+      if (len > 4) parts.push([new THREE.PlaneGeometry(0.18, 0.18).rotateZ(Math.PI / 4).rotateY(Math.PI)
+        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.185), "#3c887c"]);
+      col.addBox((a + o0) / 2, z, len, 0.5, undefined, "carRim");
       for (let k = 1; k * 6 < len - 1; k++) pillar(a + (len / Math.ceil(len / 6)) * k);
       pillar(a); pillar(o0);
     }
@@ -265,14 +290,32 @@ export function lanternArm(add: (key: "post" | "glass", g: THREE.BufferGeometry)
 /** A kiosk on the malecón (cenote tours): a little painted hut with a counter, a thatched roof and its sign. */
 export function kiosk(parts: Part[], col: Colliders, atlas: SignAtlas, x: number, z: number, sign: string) {
   const wall = "#2a9d8f";
-  parts.push([box(2.4, 2.2, 1.5, x, 1.1, z), wall]);
-  parts.push([box(2.5, 0.12, 0.5, x, 1.1, z + 0.95), "#c08a52"]); // the counter
-  parts.push([box(1.8, 0.9, 0.04, x, 1.75, z + 0.76), "#3b2f2a"]); // the window behind it
+  const shell = box(2.4, 2.2, 1.5, x, 1.1, z);
+  shell.setIndex(Array.from(shell.index!.array).filter((_, i) => i < 24 || i >= 30));
+  shell.clearGroups();
+  parts.push([shell, wall]);
+  const face = (w: number, h: number, u: number, y: number, depth: number, ink: string, rot = 0) =>
+    parts.push([new THREE.PlaneGeometry(w, h).rotateY(rot).translate(x + u, y, z + depth), ink]);
+  face(2.4, 1.16, 0, 0.58, 0.75, wall);
+  face(2.4, 0.14, 0, 2.13, 0.75, wall);
+  for (const s of [-1, 1]) {
+    face(0.3, 0.9, s * 1.05, 1.61, 0.75, wall);
+    face(Math.hypot(0.40, 0.14), 0.9, s * 0.83, 1.61, 0.55, "#EBD9AD", -s * Math.atan2(0.40, 0.14));
+  }
+  face(1.52, 0.9, 0, 1.61, 0.35, "#476F70");
+  const reveal: [number, number][] = [[-0.76, 0.35], [0.76, 0.35], [0.9, 0.75], [-0.9, 0.75]];
+  parts.push([groundFace(reveal).rotateZ(Math.PI).translate(x, 2.06, z), "#364E49"],
+    [groundFace(reveal).translate(x, 1.16, z), "#C08A52"]);
+  const counter = box(2.5, 0.12, 0.5, x, 1.1, z + 0.95);
+  counter.setIndex(Array.from(counter.index!.array).filter((_, i) => i < 18 || i >= 24));
+  counter.clearGroups();
+  parts.push([counter, "#C08A52"],
+    [new THREE.PlaneGeometry(2.5, 0.5).rotateX(Math.PI / 2).translate(x, 1.04, z + 0.95), "#364E49"]);
   parts.push([box(2.5, 0.25, 1.6, x, 0.12, z), "#1f6f62"]);
   for (const s of [-1, 1]) parts.push([cyl(0.06, 0.06, 2.6, x + s * 1.3, 1.3, z + 1.05, 6), WOOD]);
   parts.push([new THREE.ConeGeometry(2.1, 1.4, 4).rotateY(Math.PI / 4).scale(1, 1, 0.82).translate(x, 2.9, z + 0.15), THATCH]);
   parts.push([new THREE.ConeGeometry(0.5, 0.4, 4).rotateY(Math.PI / 4).translate(x, 3.75, z + 0.15), THATCH_DARK]);
-  col.addBox(x, z + 0.15, 2.6, 2.0);
+  col.addBox(x, z + 0.15, 2.6, 2.0, "counter");
   // the sign painted on its front under the counter, towards the street
   atlas.add("kiosk", 512, 160, drawBoard(sign, "Snorkel · Ruinas · Tulum", "#fdf3d7", "#1f6f8b", "#0f4c5c"), 2.3, 0.72, x, 0.6, z + 0.77, 0);
   // and its name on a board standing on the front of the roof, over the heads of whoever is at the counter (from the
@@ -307,8 +350,12 @@ export function palapas(parts: Part[], col: Colliders, spots: [number, number][]
     col.addCircle(x, z, 0.16);
     for (const s of [-1, 1]) {
       const lx = x + s * 0.95, lz = z - 0.9; // in front of the pole, towards the sea (-z)
-      parts.push([box(0.62, 0.08, 1.4, lx, 0.32, lz - 0.2), "#b07a46"]);
-      parts.push([box(0.62, 0.07, 0.75, 0, 0, 0).rotateX(-0.6).translate(lx, 0.55, lz + 0.72), "#b07a46"]);
+      const planks: [number, THREE.ColorRepresentation][] = [[0.19, "#bc8d59"], [0.025, "#805a3e"],
+        [0.19, "#c59b6b"], [0.025, "#805a3e"], [0.19, "#bc8d59"]];
+      for (const [g, color] of boxTopBands(0.62, 0.08, 1.4, "#b07a46", planks))
+        parts.push([g.translate(lx, 0.32, lz - 0.2), color]);
+      for (const [g, color] of boxTopBands(0.62, 0.07, 0.75, "#b07a46", planks))
+        parts.push([g.rotateX(-0.6).translate(lx, 0.55, lz + 0.72), color]);
       for (const dz of [-0.8, 0.45]) parts.push([box(0.56, 0.3, 0.05, lx, 0.15, lz + dz), "#7a5236"]);
       if ((i + (s > 0 ? 1 : 0)) % 2 === 0) parts.push([box(0.5, 0.02, 1.3, lx, 0.37, lz - 0.15), towels[Math.floor(r() * towels.length)]]);
       col.addBox(lx, lz, 0.7, 2.0);
@@ -320,7 +367,7 @@ export function palapas(parts: Part[], col: Colliders, spots: [number, number][]
 
 /** A lancha (an open fishing boat, white with a stripe in `stripe`) made round (0, 0), the bow towards +z: its hull
  *  with a floor inside, the stripe along the gunwale, two thwarts and an outboard motor at the stern. */
-export function lanchaParts(stripe: string): Part[] {
+export function lanchaParts(stripe: string) {
   const parts: Part[] = [];
   const outline = (inset: number) => {
     const s = new THREE.Shape();
@@ -330,38 +377,50 @@ export function lanchaParts(stripe: string): Part[] {
     return s;
   };
   // ExtrudeGeometry lies along +z: turned so it stands up (y) and the outline is the boat seen from above
-  const ext = (s: THREE.Shape, depth: number, y: number) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 4 }).rotateX(-Math.PI / 2).translate(0, y, 0);
+  const ext = (s: THREE.Shape, depth: number, y: number) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 4 })
+    .rotateX(Math.PI / 2).translate(0, y + depth, 0);
   const shell = outline(0);
   shell.holes.push(new THREE.Path(outline(0.09).getPoints(4)));
-  parts.push([ext(outline(0), 0.22, 0), "#f4f6f8"]);
+  const hull = ext(outline(0), 0.22, 0);
+  parts.push([hull, "#f4f6f8"]);
   parts.push([ext(shell, 0.55, 0.22), "#f4f6f8"]);
   const band = outline(-0.01);
   band.holes.push(new THREE.Path(outline(0.08).getPoints(4)));
   parts.push([ext(band, 0.12, 0.62), stripe]);
-  parts.push([ext(outline(0.09), 0.02, 0.22), "#9fb7c4"]); // the floor
-  for (const z of [-1.2, 0.6]) parts.push([box(1.62, 0.06, 0.32, 0, 0.55, z), "#b8895a"]);
+  const deck = 0.24, aftBench = -1.2;
+  parts.push([box(0.045, 0.045, 1.65, 0.05, deck + 0.78, -2.3), "#55595e"]); // tiller extension reaches the helmsman
+  parts.push([ext(outline(0.09), 0.02, deck - 0.02), "#9fb7c4"]);
+  for (const z of [aftBench, 0.6]) parts.push([box(1.62, 0.06, 0.32, 0, 0.55, z), "#b8895a"]);
   parts.push([box(0.4, 0.5, 0.45, 0, 1.0, -3.15), "#2f3136"]); // the motor's cowl
   parts.push([box(0.12, 0.7, 0.14, 0, 0.45, -3.25), "#55595e"]);
   parts.push([box(0.4, 0.1, 0.45, 0, 1.27, -3.15), "#e9ecef"]);
-  return parts;
-}
-
-/** Lanchas pulled up on the sand, leaning a little on their keel. */
-export function beachedLanchas(parts: Part[], col: Colliders, boats: [number, number, number, string][]) {
-  for (const [x, z, rot, stripe] of boats) {
-    for (const [g, c] of lanchaParts(stripe)) parts.push([g.rotateZ(0.09).rotateY(rot).translate(x, 0.02, z), c]);
-    for (const k of [-2, 0, 2]) col.addCircle(x + Math.sin(rot) * k, z + Math.cos(rot) * k, 0.95);
-  }
+  return { parts, hull, deck, aftBench };
 }
 
 // ------------------------------------------------------------------------------------------------ buildings
 
 /** A palapa roof: a thatched hip roof over the whole building, overhanging, with a darker crown. */
-export function palapaRoof(parts: Part[], x: number, z: number, w: number, d: number, h: number) {
-  const k = 1 / Math.SQRT1_2, hw = w / 2 + 1.6, hd = d / 2 + 1.6, H = 3.4;
-  parts.push([new THREE.ConeGeometry(1, H, 4).rotateY(Math.PI / 4).scale(hw / k, 1, hd / k).translate(x, h - 0.25 + H / 2, z), THATCH]);
-  parts.push([new THREE.ConeGeometry(1, 0.9, 4).rotateY(Math.PI / 4).scale((hw * 0.28) / k, 1, (hd * 0.28) / k).translate(x, h - 0.25 + H - 0.18, z), THATCH_DARK]);
-  parts.push([new THREE.CylinderGeometry(1, 1, 0.25, 4, 1, true).rotateY(Math.PI / 4).scale(hw / k, 1, hd / k).translate(x, h - 0.32, z), THATCH_DARK]);
+export function palapaRoof(parts: Part[], x: number, z: number, w: number, d: number, h: number, muelle = false) {
+  const k = muelle ? Math.SQRT1_2 : 1 / Math.SQRT1_2, hw = w / 2 + 1.6, hd = d / 2 + 1.6, H = 3.4;
+  const straw = muelle ? "#B88950" : THATCH, woven = muelle ? "#745538" : THATCH_DARK;
+  const hip = (geo: THREE.BufferGeometry, y: number, scale = 1) => {
+    geo.rotateY(Math.PI / 4).scale(hw * scale / k, 1, hd * scale / k);
+    if (muelle) {
+      // The landward west corner pulls back from the adjacent lantern and its vault clearance.
+      const p = geo.getAttribute("position");
+      for (let i = 0; i < p.count; i++) {
+        if (p.getX(i) < -0.01 && p.getZ(i) > 0.01) p.setZ(i, p.getZ(i) - 2.35 * scale);
+      }
+      geo.computeVertexNormals();
+    }
+    return geo.translate(x, y, z);
+  };
+  const bandHeight = 0.25;
+  const hipBase = muelle ? h + 0.20 + bandHeight : h - 0.25;
+  const rise = muelle ? H - 0.70 : H;
+  parts.push([hip(new THREE.ConeGeometry(1, rise, 4), hipBase + rise / 2), straw]);
+  parts.push([hip(new THREE.ConeGeometry(1, 0.9, 4), h - 0.25 + H - 0.18, 0.28), woven]);
+  parts.push([hip(new THREE.CylinderGeometry(1, 1, bandHeight, 4, 1, true), muelle ? hipBase - bandHeight / 2 : h - 0.32), woven]);
 }
 
 /** A flat roof's parapet (in the wall's colour, capped in the trim's) and its tinacos: black water tanks on little
@@ -582,7 +641,7 @@ export function tope(parts: Part[], col: Colliders, atlas: SignAtlas, word: stri
   parts.push([cyl(0.04, 0.04, 2.3, sx, 1.15, sz, 6), "#7d868c"]);
   // (in front of its post: on it, the post hid the middle of the word)
   atlas.add("tope:" + word, 128, 128, drawDiamond(word), 0.75, 0.75, sx + Math.sin(srot) * 0.05, 2.2, sz + Math.cos(srot) * 0.05, srot, false);
-  col.addCircle(sx, sz, 0.08);
+  col.addCircle(sx, sz, 0.08, "sign");
 }
 
 /** A tricycle food cart (elotes and esquites): a steel box on two front wheels with a pot steaming on top, the
@@ -618,7 +677,7 @@ export function foodCart(parts: Part[], col: Colliders, atlas: SignAtlas, x: num
     const o = new THREE.Vector3(s * 0.025, 2.11, 0.23).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
     atlas.add("cartboard:" + sign, 480, 256, drawBoard(sign, "", "#fff3d0", "#c8102e", "#7a1020"), 1.5, 0.8, x + o.x, o.y, z + o.z, rot + s * Math.PI / 2);
   }
-  blockRect(col, x, z, rot, -0.6, 0.6, -1.2, 1.15);
+  blockRect(col, x, z, rot, -0.6, 0.6, -1.2, 1.15, "counter");
 }
 
 // ------------------------------------------------------------------------------------------------ the corner shop
@@ -646,7 +705,7 @@ export function tiendita(parts: Part[], col: Colliders, atlas: SignAtlas, P: (u:
     for (let k = 0; k < 4; k++) add(cyl(0.035, 0.035, 0.12, -0.12 + (k % 2) * 0.24, 0.32 + i * 0.32 + 0.06, -0.08 + Math.floor(k / 2) * 0.16), u + w / 2 + 0.45, 0.45, "#5a3a25");
   }
   const [cx, cz] = P(u, 0.42);
-  blockRect(col, cx, cz, rot, -w / 2, w / 2 + 0.75, -0.35, 0.35);
+  blockRect(col, cx, cz, rot, -w / 2, w / 2 + 0.75, -0.35, 0.35, "counter");
   const [sx, sz] = P(u, 0.07);
   atlas.add("shop:" + sign, 768, 128, drawPainted(sign, "", "#f6d743", "#c8102e", "#1f4f8f"), w + 0.2, 0.75, sx, 3.15, sz, rot);
   // (between the ground floor's windows and the first floor's)
@@ -702,7 +761,8 @@ export function mercadoFront(parts: Part[], col: Colliders, P: (u: number, v: nu
   // the stacks against the wall: three, two and one crates high, and one in front
   ([[-7.75, 0.3, 3, ORANGE, 0.05], [-7.18, 0.3, 2, TOMATO, -0.04], [-6.6, 0.3, 1, LIME, 0.06], [-7.0, 0.75, 1, CHILE, 0.3], [-6.45, 0.74, 1, MANGO, -0.2]] as [number, number, number, string, number][])
     .forEach(([u, v, n, fruit, turn]) => { for (let i = 0; i < n; i++) huacal(at(u, v, turn + (i % 2) * 0.06), 0, i * 0.3, 0, i === n - 1 ? fruit : null, r); });
-  blockRect(col, ...P(-7.1, 0.55), rot, -1.0, 1.0, -0.45, 0.45);
+  // The fruit makes the tops uneven. Use the highest crate and its produce for clearance.
+  blockRect(col, ...P(-7.1, 0.55), rot, -1.0, 1.0, -0.45, 0.45).vault = 0.975;
   // the diablito: two rails on two wheels, its nose plate on the ground, leaning back against the wall, two crates on it
   {
     const lean: Part[] = [];
@@ -718,7 +778,7 @@ export function mercadoFront(parts: Part[], col: Colliders, P: (u: number, v: nu
     const [x, z] = P(-5.75, 0.45);
     for (const [g, c] of lean) parts.push([place(g.applyMatrix4(tilt).translate(0, 0.06, 0), x, z, rot), c]);
     for (const s of [-1, 1]) parts.push([place(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 12).rotateZ(Math.PI / 2).translate(s * 0.27, 0.13, -0.12), x, z, rot), BLACK]);
-    blockRect(col, x, z, rot, -0.35, 0.35, -0.4, 0.45);
+    blockRect(col, x, z, rot, -0.35, 0.35, -0.4, 0.45).vault = 1.5;
   }
   // the cargo tricycle: a blue box on two front wheels, the rider's seat and a wheel behind, crates in the box; it
   // stands along the front, its box towards the corner
@@ -749,9 +809,9 @@ const drawBuzon: Draw = (x, w, h) => {
   x.fillStyle = "#ffffff"; roundRect(x, 2, 2, w - 4, h - 4, h * 0.12); x.fill();
   x.lineWidth = 5; x.strokeStyle = "#e4007c"; roundRect(x, 6, 6, w - 12, h - 12, h * 0.1); x.stroke();
   x.fillStyle = "#e4007c"; x.textAlign = "center"; x.textBaseline = "middle";
-  const s = fit(x, "BUZÓN", h * 0.42, w * 0.8);
+  const { size: s } = fit(x, "BUZÓN", h * 0.42, w * 0.8);
   x.font = `900 ${s}px ${FONT}`; x.fillText("BUZÓN", w / 2, h * 0.4);
-  const s2 = fit(x, "Correos de México", h * 0.2, w * 0.82, FONT, "800");
+  const { size: s2 } = fit(x, "Correos de México", h * 0.2, w * 0.82, FONT, "800");
   x.fillStyle = "#5f6b2d"; x.font = `800 ${s2}px ${FONT}`; x.fillText("Correos de México", w / 2, h * 0.76);
 };
 
@@ -793,7 +853,8 @@ export function bardaYard(parts: Part[], col: Colliders, bx: number, bz: number,
     const n = Math.max(1, Math.round(len / 3));
     for (let i = 0; i <= n; i++) {
       const f = i / n, px = xa + (xb - xa) * f, pz = za + (zb - za) * f;
-      parts.push([box(0.34, H + 0.1, 0.34, px, (H + 0.1) / 2, pz), look.wall], [box(0.4, 0.08, 0.4, px, H + 0.14, pz), look.cap]);
+      parts.push([box(0.34, H + 0.1, 0.34, px, (H + 0.1) / 2, pz), alongX && i % 2 === 1 ? "#559F92" : look.wall],
+        [box(0.4, 0.08, 0.4, px, H + 0.14, pz), look.cap]);
     }
   };
   wall(bx - 8, bz + 6.5, bx + 8, bz + 6.5);
@@ -854,6 +915,64 @@ function farPalm(parts: Part[], r: () => number, x: number, z: number, h: number
   for (let i = 0; i < 4; i++) parts.push([new THREE.OctahedronGeometry(0.17, 0).translate(T.x + Math.cos(i * 1.6) * 0.25, T.y - 0.3, T.z + Math.sin(i * 1.6) * 0.25), i % 2 ? "#6b4a2b" : "#6f8a2f"]);
 }
 
+/** Adjoining facets at the swim surface, with the old 36-sided lip falling to the beach's waterline. */
+export function cenoteWater(parts: Part[], x: number, z: number) {
+  type Point = [number, number];
+  const inside = GROUNDS.R - 0.3, outside = GROUNDS.R + 0.5;
+  const face = (points: Point[], color: string, holes: Point[][] = []) =>
+    parts.push([groundFace(points, holes).translate(x, 0.04, z), color]);
+  // Each bank owns its segment of the rim. The foam fits into cutouts at the same height as the shelf.
+  const bank = (first: number, last: number, inland: Point[], color: string, holes: Point[][] = []) => {
+    const arc: Point[] = [], lip: number[] = [], indices: number[] = [];
+    for (let i = first; i <= last; i++) {
+      const angle = ((i + 36) % 36) * Math.PI / 18, c = Math.cos(angle), s = Math.sin(angle);
+      arc.push([inside * c, inside * s]);
+      lip.push(inside * c, 0.04, inside * s, outside * c, 0.03, outside * s);
+      if (i > first) {
+        const a = (i - first - 1) * 2;
+        indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+    }
+    face([...arc, ...inland], color, holes);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(lip, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    parts.push([g.translate(x, 0, z), color]);
+  };
+  // Each contour ends on the shore. Only the eastern third opens onto the pale shelf.
+  const contours: { edge: number; across: Point[] }[] = [
+    { edge: 6, across: [[4.55, -2.6], [2.95, -1.55], [2.35, -0.65], [2.65, 0.15],
+      [2.9, 0.9], [3.2, 1.65], [4.65, 2.8]] },
+    { edge: 9, across: [[0.75, -2.6], [-0.35, -1.45], [0.25, -0.8], [0.65, 0.15],
+      [0.1, 1.05], [0.6, 1.66], [1.4, 2.9]] },
+    { edge: 13, across: [[-3.75, -2.5], [-3.0, -1.5], [-3.25, -0.7], [-3.55, 0.45],
+      [-2.85, 1.25], [-3.12, 1.73], [-3.25, 3.1]] },
+  ];
+  const [shelf, , deep] = contours;
+  const foam: Point[] = [[3.03, -0.48], [2.925, -0.31], [2.88, -0.08], [2.894, 0.18], [3.022, 0.48],
+    [2.991, 0.145], [2.985, -0.085], [2.999, -0.29]];
+  const tubeRipple: Point[] = [[-1.08, 1.77], [-0.91, 1.91], [-0.824, 2.08], [-0.81, 2.25], [-0.91, 2.49], [-1.02, 2.68],
+    [-0.984, 2.47], [-0.917, 2.24], [-0.93, 2.05], [-1.0, 1.90]];
+  bank(-6, -3, [shelf.across[0]], "#80BFB1");
+  bank(-3, 3, [...shelf.across].reverse(), "#88C6B9", [foam]);
+  bank(3, 6, [shelf.across.at(-1)!], "#85C2B5");
+  for (const stroke of [foam, tubeRipple]) face(stroke, "#C2E1D2");
+  const tones = [["#69AFA7", "#70B4A9", "#76B8AD"], ["#529B98", "#63ABA4", "#5AA39F"]];
+  for (let i = 0; i < tones.length; i++) {
+    const east = contours[i], west = contours[i + 1], [north, middle, south] = tones[i];
+    bank(-west.edge, -east.edge, [east.across[0], west.across[0]], north);
+    // Short, staggered joins follow the step shelf, with small hue changes across the broad water facets.
+    for (let k = 1; k < east.across.length; k++) {
+      const color = k % 3 === 0 ? middle : k % 2 ? north : south;
+      face([west.across[k - 1], east.across[k - 1], east.across[k], west.across[k]], color,
+        i === 1 && k === 6 ? [tubeRipple] : []);
+    }
+    bank(east.edge, west.edge, [west.across.at(-1)!, east.across.at(-1)!], south);
+  }
+  bank(deep.edge, 36 - deep.edge, deep.across, "#216C72");
+}
+
 /** A cenote in the meadow west of town (TOWN.md task 8; graphics round 6), seen from the end of avenida Juárez 25–40 m
  *  away: turquoise water at the foot of a curved limestone cliff round its far side (west), high in the middle and
  *  leaning out over the water at the top, a dark cave mouth in it, a curtain of hanging roots and vines from its lip to
@@ -862,13 +981,10 @@ function farPalm(parts: Part[], r: () => number, x: number, z: number, h: number
  *  taquilla's palapa with its painted sign facing the town; a sacbé (a white limestone path with an edge of stones) out
  *  across the meadow from the mirador to the deck. One part of the town's merged meshes (the one that casts no shadow:
  *  it is seen from afar, beyond the town's edge); nothing to walk on. */
-export function cenote(parts: Part[], atlas: SignAtlas, x: number, z: number, sign: string, open = false) {
+export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guide }: NonNullable<TownTheme["cenote"]>, boards?: MergedBoards) {
   const r = rand(808);
-  const R = 6.0;
-  // the water: dark at the edge, turquoise, light over the white sand in the middle
-  parts.push([new THREE.CircleGeometry(R + 0.5, 36).rotateX(-Math.PI / 2).translate(x, 0.03, z), "#0f6f7c"]);
-  parts.push([new THREE.CircleGeometry(R - 0.3, 36).rotateX(-Math.PI / 2).translate(x, 0.04, z), "#1fa9b0"]);
-  parts.push([new THREE.CircleGeometry(R * 0.5, 24).rotateX(-Math.PI / 2).translate(x + 0.9, 0.05, z), "#5fd3c8"]);
+  const R = GROUNDS.R;
+  cenoteWater(parts, x, z);
   // the cliff round the far side (west), highest in the middle, its top rows leaning in over the water
   const top = (k: number) => 3.4 + k * 2.4;
   for (let i = 0; i <= 18; i++) {
@@ -938,14 +1054,61 @@ export function cenote(parts: Part[], atlas: SignAtlas, x: number, z: number, si
   // the taquilla's palapa where the entrance is paid, and the sign on two posts facing the town
   const hx = x + R + 4.8, hz = z + 4.6;
   for (const [px, pz] of [[1.4, 1.2], [1.4, -1.2], [-1.4, 1.2], [-1.4, -1.2]]) parts.push([cyl(0.09, 0.11, 2.6, hx + px, 1.3, hz + pz, 6), WOOD]);
+  if (guide) {
+    // The east post's fish board and the dry talk mark share the cenote's scenery mesh.
+    const east = (g: THREE.BufferGeometry) => place(g, hx + 1.5, hz + 1.2, Math.PI / 2);
+    const cream = "#fff4dc", teal = "#137d79";
+    parts.push(
+      [east(box(0.50, 0.34, 0.04, 0, 1.38, 0)), cream],
+      [east(new THREE.CircleGeometry(1, 12).scale(0.135, 0.08, 1).translate(0.034, 1.38, 0.025)), teal],
+      [east(new THREE.CircleGeometry(0.095, 3).translate(-0.135, 1.38, 0.025)), teal],
+      [east(new THREE.CircleGeometry(0.013, 8).translate(0.1, 1.40, 0.026)), cream],
+      [new THREE.RingGeometry(0.31, 0.39, 16).rotateX(-Math.PI / 2).translate(guide.ax, 0.02, guide.az), teal],
+    );
+  }
   parts.push([box(2.2, 1.0, 0.55, hx + 0.6, 0.5, hz), "#2a9d8f"], [box(2.3, 0.06, 0.65, hx + 0.6, 1.03, hz), "#c08a52"]);
-  parts.push([new THREE.ConeGeometry(2.7, 1.6, 4).rotateY(Math.PI / 4).scale(1.15, 1, 1).translate(hx, 3.35, hz), THATCH]);
+  // Broad palm courses share the original hip's slope and outline. Narrow overlaps shade each course.
+  const courses = [0, 0.06, 0.35, 0.39, 0.69, 0.73, 1];
+  const straw = ["#765c3b", "#a5814d", "#765c3b", "#987344", "#765c3b", "#a5814d"];
+  for (let i = 0; i < courses.length - 1; i++) {
+    const low = courses[i], high = courses[i + 1];
+    parts.push([new THREE.CylinderGeometry(2.7 * (1 - high), 2.7 * (1 - low), 1.6 * (high - low), 4, 1, true)
+      .rotateY(Math.PI / 4).scale(1.15, 1, 1).translate(hx, 2.55 + 0.8 * (low + high), hz), straw[i]]);
+  }
+  parts.push([new THREE.CircleGeometry(2.7, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4)
+    .scale(1.15, 1, 1).translate(hx, 2.55, hz), "#765c3b"]);
+  // The short east end remains visible beside Inés in the tall crop.
+  for (const y of [0.14, 0.86]) {
+    for (const side of [-1, 1]) {
+      parts.push([new THREE.PlaneGeometry(2.2, 0.045).rotateY(side < 0 ? Math.PI : 0)
+        .translate(hx + 0.6, y, hz + side * 0.277), "#e5d3ab"]);
+    }
+    parts.push([new THREE.PlaneGeometry(0.55, y > 0.5 ? 0.12 : 0.045).rotateY(Math.PI / 2)
+      .translate(hx + 1.702, y > 0.5 ? 0.94 : y, hz), "#E5D3AB"]);
+  }
   parts.push([new THREE.ConeGeometry(0.6, 0.6, 4).rotateY(Math.PI / 4).translate(hx, 4.25, hz), THATCH_DARK]);
-  for (let i = 0; i < 4; i++) parts.push([box(0.42, 0.6, 0.06, hx - 1.2 + i * 0.5, 1.6, hz - 1.25), ["#f77f00", "#e63946", "#2a9d8f", "#f2c14e"][i]]); // life vests hung up
+  for (const i of [1, 2]) parts.push([box(0.42, 0.6, 0.06, hx - 1.2 + i * 0.5, 1.6, hz - 1.25), i === 1 ? "#e63946" : "#2a9d8f"]);
+  for (const s of [-1, 1]) {
+    const orange = s < 0;
+    const vest = (g: THREE.BufferGeometry, ink: string) => {
+      parts.push([g.rotateY(Math.PI / 2 - s * 0.13)
+        .translate(hx + (orange ? 0.72 : 1.13), orange ? 2.08 : 1.79, hz + (orange ? -1.13 : 0.88)), ink]);
+    };
+    const profile = new THREE.Shape([[-0.20, -0.30], [0.20, -0.30], [0.23, 0.08],
+      [0.15, 0.30], [0.075, 0.30], [0, 0.15], [-0.075, 0.30], [-0.15, 0.30], [-0.23, 0.08]]
+      .map(([u, v]) => new THREE.Vector2(u, v)));
+    vest(new THREE.ExtrudeGeometry(profile, { bevelEnabled: false, depth: 0.12 }), orange ? "#E66C32" : "#E4AE38");
+    for (const u of [-0.105, 0.105]) vest(new THREE.PlaneGeometry(0.17, 0.34)
+      .translate(u, -0.055, 0.123), orange ? "#EE8248" : "#F4C55C");
+    vest(new THREE.PlaneGeometry(0.41, 0.063).translate(0, -0.17, 0.125), "#414846");
+    vest(new THREE.PlaneGeometry(0.042, orange ? 0.32 : 0.58)
+      .translate(0, orange ? 0.31 : 0.49, 0.015), "#414846");
+  }
   const sx = x + R + 6.2, sz = z - 2.4;
-  for (const s of [-1, 1]) parts.push([cyl(0.07, 0.07, 2.6, sx, 1.3, sz + s * 1.35, 6), WOOD]);
-  parts.push([box(0.12, 0.12, 3.0, sx, 2.62, sz), DARK]);
-  atlas.add("cenote:" + sign, 512, 192, drawBoard(sign, "Nado · Snorkel · Entrada", "#e9f7f2", "#13808a", "#1f4f8f"), 2.6, 0.98, sx + 0.07, 1.95, sz, Math.PI / 2);
+  const entryBoard = boards?.add();
+  for (const s of [-1, 1]) parts.push([boardPart(cyl(0.07, 0.07, 2.6, sx, 1.3, sz + s * 1.35, 6), entryBoard), WOOD]);
+  parts.push([boardPart(box(0.12, 0.12, 3.0, sx, 2.62, sz), entryBoard), DARK]);
+  atlas.add("cenote:" + sign, 512, 192, drawBoard(sign, "Nado · Snorkel · Entrada", "#e9f7f2", "#13808a", "#1f4f8f"), 2.6, 0.98, sx + 0.07, 1.95, sz, Math.PI / 2, false, entryBoard);
   // the sacbé from the mirador across the meadow to the deck: limestone, a stone edge either side, and a branch to the
   // taquilla
   const path = (x0: number, z0: number, x1: number, z1: number, w: number) => {
@@ -981,15 +1144,15 @@ export function cenoteWalk(col: Colliders, x: number, z: number, edge: number) {
   const x3 = dx + 3.05, x2 = dx + 1.6, x1 = dx - 1.6, x0 = dx - 4.6;
   FLOORS.push({ x0, x1: x3, z0: z - 1.2, z1: z + 1.2, y: (px) => (px > x2 ? (top * (x3 - px)) / (x3 - x2) : px > x1 ? top : top - ((top + 0.75) * (x1 - px)) / (x1 - x0)) });
   // the deck's rails (a wall each side of it), and the stones and the cliff round the water, open at the deck
-  for (const s of [-1, 1]) col.addBox(dx, z + s * 1.32, 3.3, 0.2);
+  for (const s of [-1, 1]) col.addBox(dx, z + s * 1.32, 3.3, 0.2, "edge");
   const ring = R + 0.75, n = Math.round((2 * Math.PI * ring) / 1.15);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.3) continue;
-    col.addCircle(x + Math.cos(a) * ring, z + Math.sin(a) * ring, 0.8);
+    col.addCircle(x + Math.cos(a) * ring, z + Math.sin(a) * ring, 0.8, "edge");
   }
   // the taquilla's palapa, the sign's posts, the palms on the clearing
-  col.addBox(x + R + 4.8 + 0.3, z + 4.6, 3.4, 2.8);
+  col.addBox(x + R + 4.8 + 0.3, z + 4.6, 3.4, 2.8, "counter");
   for (const s of [-1, 1]) col.addCircle(x + R + 6.2, z - 2.4 + s * 1.35, 0.15);
   for (const [px, pz, r] of [[x + R + 7.5, z + 7.5, 0.3], [x + R + 3.2, z - 5.5, 0.3], [x + R + 8, z - 7, 1.2], [x + R + 7.5, z + 9.5, 1.5]]) col.addCircle(px, pz, r);
   // the clearing's edge: north and south of the sacbé, and west of it either side of the water
@@ -1014,7 +1177,7 @@ export function cenoteWalk(col: Colliders, x: number, z: number, edge: number) {
  *  length: they are walked up, ruinsWalk) and lead to the landing before the temple's doorways; on the lawn a path of
  *  flagstones, a low platform to jump onto, a stela, the custodian's table, a painter's easel, a stone bench, fallen
  *  drums and the iguanas. The castillo itself, the shrine and the point are as they were. */
-export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, walk = false) {
+export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, walk = false, boards?: MergedBoards, col?: Colliders) {
   const r = rand(919);
   const GREY = ["#c9c1aa", "#b9b09a", "#d6cfbb", "#a9a08a"], DARK = "#3a3530", RED = "#a8553e";
   // the point: big rocks from the shore out into the sea, highest under the castillo
@@ -1024,14 +1187,21 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     stone(parts, r, rx, -0.4 + Math.max(0, 2.4 - d * 0.35), rz, 3.6 + r() * 2.8, 0.75, ["#9a9483", "#8d8778", "#a8a190"][i % 3]);
   }
   const add = (g: THREE.BufferGeometry, c: string) => parts.push([g.translate(x, 0, z), c]);
+  const cornice = (w: number, d: number, y: number, zc: number) => {
+    const moulding = box(w, 0.18, d, 0, y, zc);
+    moulding.setIndex(Array.from(moulding.index!.array).filter((_, i) => i < 12 || i >= 18));
+    moulding.clearGroups();
+    add(moulding, "#9E9279");
+    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.094, zc), GREY[2]);
+  };
   // the castillo's three tiers, each with a moulding along its top
   for (const [w, h, d, y, zc] of [[13, 1.5, 9.6, 2.35, -3.2], [10, 1.2, 7.6, 3.7, -3.5], [7.6, 1.0, 5.8, 4.8, -3.7]] as [number, number, number, number, number][]) {
     add(box(w, h, d, 0, y, zc), GREY[0]);
-    add(box(w + 0.3, 0.18, d + 0.3, 0, y + h / 2 - 0.09, zc), GREY[1]);
+    cornice(w + 0.3, d + 0.3, y + h / 2 - 0.09, zc);
   }
   // the stairs up from the land, between two balustrades
   if (walk) {
-    const N = 24, S = RUINS.stairs, run = (S.foot - S.top) / N, rise = S.rise / N;
+    const S = RUINS.stairs, N = S.treads, run = (S.foot - S.top) / N, rise = S.rise / N;
     for (let i = 0; i < N; i++) add(box(3.4, 0.3, run + 0.02, 0, (i + 1) * rise - 0.15, S.foot - (i + 0.5) * run), GREY[i % 2 ? 2 : 0]);
   } else for (let i = 0; i < 12; i++) add(box(3.4, 0.44, 0.52, 0, 0.22 + i * 0.44, 5.0 - i * 0.48), GREY[i % 2 ? 2 : 0]);
   for (const s of [-1, 1]) add(box(0.55, 0.9, 7.6, 0, 0, 0).rotateX(0.76).translate(s * 1.98, 2.95, 2.35), GREY[3]);
@@ -1039,14 +1209,20 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
   add(box(6.2, 2.6, 4.2, 0, 6.6, -3.9), GREY[2]);
   for (const dxx of [-1.75, 0, 1.75]) add(box(dxx === 0 ? 1.1 : 0.9, 1.75, 0.1, dxx, 6.18, -1.76), DARK);
   for (const s of [-1, 1]) add(cyl(0.26, 0.28, 1.9, s * 0.88, 6.25, -1.62, 8), GREY[3]);
-  add(box(6.6, 0.18, 4.6, 0, 7.98, -3.9), GREY[1]);
+  cornice(6.6, 4.6, 7.98, -3.9);
   add(box(6.5, 0.6, 4.5, 0, 8.37, -3.9), GREY[0]);
   for (const nx of [-2.0, 0, 2.0]) add(box(0.7, 0.42, 0.1, nx, 8.37, -1.62), DARK);
-  add(box(6.8, 0.18, 4.8, 0, 8.76, -3.9), GREY[1]);
+  cornice(6.8, 4.8, 8.76, -3.9);
   add(box(6.3, 0.3, 4.3, 0, 9.0, -3.9), GREY[0]);
   for (const cx of [-2.2, -0.75, 0.7, 2.1]) add(box(0.55, 0.3 + r() * 0.4, 0.55, cx, 9.3, -3.9), GREY[3]);
   // the old stucco's red, left in patches on the frieze and the doorways' jambs
-  for (const [px, py, pw, ph] of [[-2.7, 8.4, 0.8, 0.35], [1.1, 8.3, 0.6, 0.3], [-1.25, 6.6, 0.25, 0.8], [2.5, 6.9, 0.35, 0.6]] as [number, number, number, number][]) add(box(pw, ph, 0.04, px, py, -1.78), RED);
+  const remnant = (outline: [number, number][], u: number, y: number, faceZ: number) =>
+    add(new THREE.ShapeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))))
+      .translate(u, y, faceZ + 0.004), RED);
+  remnant([[-0.43, -0.16], [-0.14, -0.11], [-0.02, -0.16], [0.43, -0.08], [0.39, 0.09], [0.06, 0.17], [-0.26, 0.13]],
+    -2.80, 8.37, -3.9 + 4.5 / 2);
+  remnant([[-0.18, -0.26], [0.06, -0.19], [0.18, -0.26], [0.14, 0.11], [0.07, 0.28], [-0.19, 0.19]],
+    2.57, 6.72, -3.9 + 4.2 / 2);
   // the weathered corners: stones missing from the tiers
   for (const [bx, by, bz] of [[-6.3, 2.9, 1.3], [6.1, 2.3, -7.6], [4.6, 4.1, 0.0], [-4.8, 4.0, -6.9]]) add(box(0.8, 0.55, 0.8, bx, by, bz), "#8d8778");
   // the shrine lower down on the point, on its round platform
@@ -1069,9 +1245,13 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     add(box(1.55, 0.14, 2.3, 10.5, h + 0.05, wz), GREY[1]);
   }
   for (let i = 0; i < 5; i++) { const h = 1.0 + r() * 0.8; if (!walk) add(box(2.25, h, 1.4, 9.4 - i * 2.2 - 1.1, h / 2, 10.0), GREY[(i % 2) * 2]); }
-  if (walk) ruinsSite(parts, x, z, atlas);
+  if (walk) ruinsSite(parts, x, z, atlas, boards, col);
   // fallen stones, and the jungle at the land's edge
-  for (let i = 0; i < 9; i++) add(box(0.5 + r() * 0.4, 0.35, 0.4 + r() * 0.3, -4 + r() * 12, 0.3 + r() * 1.0, 2.0 + r() * 3.5).rotateY(r() * 2), GREY[i % 4]);
+  for (let i = 0; i < 9; i++) {
+    const w = 0.5 + r() * 0.4, d = 0.4 + r() * 0.3, bx = -4 + r() * 12, y = 0.3 + r(), bz = 2.0 + r() * 3.5;
+    // The seventh stone lies on the turf immediately in front of the right stair tread.
+    add(box(w, 0.35, d, bx, walk && i === 6 ? 0.175 : y, bz).rotateY(r() * 2), GREY[i % 4]);
+  }
   for (const [jx, jz, sj] of (walk ? [[-16.0, 6.5, 2.2], [-15.8, 12.5, 2.0], [-10.5, 2.5, 1.9]] : [[-6.5, 6.5, 2.2], [7.0, 7.5, 2.0], [-10.5, 2.5, 1.9]]) as [number, number, number][]) jungle(parts, r, x + jx, 0, z + jz, sj);
   // coconut palms among the stones, leaning out towards the sea
   for (const [px, pz, h, dir] of [[-6.0, 3.0, 9.5, -2.2], [6.8, 4.2, 8.5, -0.9], [8.2, -5.0, 10, -1.2], [-10.2, -3.0, 8, -2.6], walk ? [RUINS.palm[0], RUINS.palm[1], 9, 2.4] : [4.0, 8.2, 9, 0.2]] as [number, number, number, number][]) {
@@ -1081,8 +1261,9 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
   if (atlas) {
     // (walked into: south of the gateway, which is further up the wall)
     const sx = x + 12.2, sz = z + (walk ? RUINS.gate + 2.9 : 4.4);
-    for (const s of [-1, 1]) parts.push([cyl(0.06, 0.06, 2.2, sx, 1.1, sz + s * 1.0, 6), "#5a3a22"]);
-    atlas.add("ruinas", 512, 192, drawBoard("Zona Arqueológica", "Ruinas mayas · Templo del Mar", "#6b4226", "#fff7e6", "#3b2414"), 2.2, 0.82, sx + 0.06, 1.75, sz, Math.PI / 2);
+    const gateway = boards?.add();
+    for (const s of [-1, 1]) parts.push([boardPart(cyl(0.06, 0.06, 2.2, sx, 1.1, sz + s * 1.0, 6), gateway), "#5a3a22"]);
+    atlas.add("ruinas", 512, 192, drawBoard("Zona Arqueológica", "Ruinas mayas · Templo del Mar", "#6b4226", "#fff7e6", "#3b2414"), 2.2, 0.82, sx + 0.06, 1.75, sz, Math.PI / 2, false, gateway);
   }
 }
 
@@ -1093,7 +1274,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
  *  landing before the temple's doorways (half its width, its back: the temple's front), and what stands on the lawn. */
 export const RUINS = {
   w: -13.0, e: 9.8, n: 5.2, s: 16.6, gate: 7.5, gateHalf: 1.0,
-  stairs: { half: 1.7, foot: 5.26, top: -0.54, rise: 5.3 },
+  stairs: { half: 1.7, foot: 5.26, top: -0.54, rise: 5.3, treads: 24 },
   landing: { half: 3.8, back: -1.8 },
   platform: { x: 3.8, z: 13.3, w: 4.4, h: 0.5 },
   stela: { x: -8.6, z: 13.6 }, table: { x: 8.75, z: 10.7 }, easel: { x: -5.9, z: 6.75 }, stool: { x: -6.9, z: 7.7 },
@@ -1106,34 +1287,72 @@ export const ruinsBounds = (x: number, z: number, edge: number) => ({ minX: x + 
 /** The height underfoot on the castillo's stairs (0 at their foot, the landing's at their top). */
 export const ruinsStairY = (dz: number) => { const S = RUINS.stairs; return Math.min(S.rise, Math.max(0, ((S.foot - dz) * S.rise) / (S.foot - S.top))); };
 
+/** The walkable surfaces under the actual treads, landing and enclosed lawn. */
+export function ruinsGround(dx: number, dz: number): "stairs" | "landing" | "lawn" | undefined {
+  const { stairs, landing, w, e, n, s } = RUINS;
+  if (dz >= landing.back && dz <= stairs.top && Math.abs(dx) <= landing.half) return "landing";
+  if (dz >= stairs.top && dz <= stairs.foot && Math.abs(dx) <= stairs.half + 0.05) return "stairs";
+  if (dx >= w && dx <= e && dz >= n && dz <= s) return "lawn";
+}
+
+/** The iguana Rosario points out, relative to the stone. */
+export const PEPE = { x: 0.05, y: 0.62, yaw: 0.5, scale: 1.15 };
+
 /** An iguana lying on a stone: body, head, tail, a crest (about 60 triangles), its head towards `rot` (0: +x). */
-function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s = 1, colour = "#7f8f5c") {
+function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s = 1, colour = "#7f8f5c", headLift = 0) {
   const put = (g: THREE.BufferGeometry, c: string) => parts.push([g.scale(s, s, s).rotateY(-rot).translate(x, y, z), c]);
   put(new THREE.IcosahedronGeometry(1, 0).scale(0.27, 0.075, 0.1).translate(0, 0.08, 0), colour);
-  put(new THREE.IcosahedronGeometry(1, 0).scale(0.09, 0.06, 0.07).translate(0.32, 0.12, 0), colour);
+  if (headLift) put(box(0.14, 0.066, 0.075, 0, 0, 0).rotateZ(0.35).translate(0.226, 0.125, 0), colour);
+  put(new THREE.IcosahedronGeometry(1, 0).scale(0.09, 0.06, 0.07).translate(0.32, 0.12 + headLift, 0), colour);
   put(new THREE.ConeGeometry(0.055, 0.6, 5).rotateZ(Math.PI / 2).translate(-0.52, 0.06, 0), "#6c7a4d");
-  for (let i = 0; i < 4; i++) put(box(0.05, 0.05, 0.02, -0.16 + i * 0.1, 0.17, 0), "#59663f");
+  for (let i = 0; i < 4; i++) put(box(0.05, 0.05, 0.02, -0.16 + i * 0.1, 0.17, 0), headLift ? "#788c52" : "#59663f");
+  if (headLift) for (const side of [-1, 1]) {
+    put(new THREE.IcosahedronGeometry(0.022, 0).translate(0.353, 0.153 + headLift, side * 0.048), "#b8a652");
+    put(new THREE.IcosahedronGeometry(0.009, 0).translate(0.358, 0.153 + headLift, side * 0.064), "#302c20");
+  }
   for (const [lx, lz] of [[0.16, 0.12], [0.16, -0.12], [-0.14, 0.12], [-0.14, -0.12]]) put(box(0.1, 0.035, 0.07, lx, 0.03, lz), "#6c7a4d");
 }
 
 /** What stands on the walked precinct's lawn and round it (see `ruins`): the walls with the gateway, the kerb above
  *  the shore, the flagstones, the platform, the stela and its board, the custodian's table, the easel, the bench, the
  *  drums, the iguanas, the jungle behind the walls. All in the far region's merged mesh; its own random draws. */
-function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
+function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, boards?: MergedBoards, col?: Colliders) {
   const q = rand(923), R = RUINS;
   const GREY = ["#c9c1aa", "#b9b09a", "#d6cfbb", "#a9a08a"], DARK = "#3a3530", RED = "#a8553e", WOOD = "#7a5234";
   const add = (g: THREE.BufferGeometry, c: string) => parts.push([g.translate(x, 0, z), c]);
-  /** A stretch of wall: `len` along z (or x), `h` high, its moulding on top. */
+  const solid = (cx: number, cz: number, width: number, depth: number, top: number) => {
+    if (col) col.addBox(x + cx, z + cz, width, depth).top = top;
+  };
+  /** A stretch of wall: its collision box ends at the visible coping. */
   const wall = (cx: number, cz: number, len: number, h: number, alongZ: boolean, k: number) => {
     add(box(alongZ ? 1.4 : len, h, alongZ ? len : 1.4, cx, h / 2, cz), GREY[(k % 2) * 2]);
-    add(box(alongZ ? 1.55 : len + 0.05, 0.14, alongZ ? len + 0.05 : 1.55, cx, h + 0.05, cz), GREY[1]);
+    const w = alongZ ? 1.55 : len + 0.05, d = alongZ ? len + 0.05 : 1.55;
+    add(box(w, 0.14, d, cx, h + 0.05, cz), GREY[1]);
+    solid(cx, cz, w, d, h + 0.12);
   };
   // the east wall on the land: from the corner down to the gateway, the gateway, and on to where the old wall goes on
   const ex = R.e + 0.7, top = R.s + 1.4, g1 = R.gate + R.gateHalf + 0.6, g0 = R.gate - R.gateHalf - 0.6;
   for (let i = 0; i < 4; i++) { const len = (top - g1) / 4; wall(ex, top - (i + 0.5) * len, len, 1.3 + q() * 0.7, true, i); }
   wall(ex, (g0 + 3.5) / 2, g0 - 3.5, 1.5, true, 1);
-  for (const s of [-1, 1]) add(box(1.4, 2.5, 0.6, ex, 1.25, R.gate + s * (R.gateHalf + 0.3)), GREY[1]);
-  for (let k = 0; k < 3; k++) add(box(1.4, 0.26, 3.2 - k * 0.7, ex, 2.63 + k * 0.26, R.gate), GREY[k % 2 ? 0 : 2]);
+  for (const s of [-1, 1]) {
+    const gz = R.gate + s * (R.gateHalf + 0.3);
+    const core = box(1.374, 2.5, 0.574, ex, 1.25, gz);
+    add(core, "#968F79");
+    solid(ex, gz, 1.4, 0.6, 2.5);
+    for (const [low, high, ink] of [[0, 0.76, GREY[2]], [0.80, 1.72, GREY[1]], [1.76, 2.5, GREY[2]]] as const) {
+      for (const f of [-1, 1]) add(new THREE.PlaneGeometry(0.6, high - low).rotateY(f * Math.PI / 2)
+        .translate(ex + f * 0.7, (low + high) / 2, gz), ink);
+      add(new THREE.PlaneGeometry(1.4, high - low).rotateY(s > 0 ? Math.PI : 0)
+        .translate(ex, (low + high) / 2, gz - s * 0.3), ink);
+    }
+    add(new THREE.PlaneGeometry(1.4, 2.5).rotateY(s < 0 ? Math.PI : 0)
+      .translate(ex, 1.25, gz + s * 0.3), GREY[1]);
+  }
+  for (let k = 0; k < 3; k++) {
+    const depth = 3.2 - k * 0.7, bottom = 2.5 + k * 0.26, height = 0.26;
+    add(box(1.4, height, depth, ex, bottom + height / 2, R.gate), GREY[k % 2 ? 0 : 2]);
+    if (col) Object.assign(col.addBox(x + ex, z + R.gate, 1.4, depth), { bottom, top: bottom + height });
+  }
   // the south wall and the west wall, broken here and there
   const sx0 = R.w - 1.4, sx1 = R.e + 1.4, nS = 11;
   for (let i = 0; i < nS; i++) { const len = (sx1 - sx0) / nS; wall(sx1 - (i + 0.5) * len, R.s + 0.7, len, i === 4 || i === 8 ? 0.75 + q() * 0.2 : 1.2 + q() * 0.8, false, i); }
@@ -1141,7 +1360,11 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   // the kerb above the shore, either side of the stairs
   for (const [k0, k1] of [[R.w, -2.3], [2.3, R.e]]) {
     const n = Math.round((k1 - k0) / 1.75), len = (k1 - k0) / n;
-    for (let i = 0; i < n; i++) add(box(len - 0.06, 0.36 + q() * 0.12, 0.6, k0 + (i + 0.5) * len, 0.2, R.n - 0.3), GREY[i % 4]);
+    for (let i = 0; i < n; i++) {
+      const h = 0.36 + q() * 0.12, cx = k0 + (i + 0.5) * len;
+      add(box(len - 0.06, h, 0.6, cx, 0.2, R.n - 0.3), GREY[i % 4]);
+      solid(cx, R.n - 0.3, len - 0.06, 0.6, 0.2 + h / 2);
+    }
   }
   // the flagstones: from the gateway to the foot of the stairs, and a branch to the stela
   const flags = (ax: number, az: number, bx: number, bz: number) => {
@@ -1158,7 +1381,13 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   const P = R.platform;
   add(box(P.w - 0.2, P.h - 0.1, P.w - 0.2, P.x, (P.h - 0.1) / 2, P.z), GREY[0]);
   add(box(P.w, 0.12, P.w, P.x, P.h - 0.06, P.z), GREY[2]);
-  add(box(0.9, 0.3, 0.9, P.x + P.w / 2 - 0.2, 0.15, P.z + P.w / 2 + 0.5).rotateY(0.02), "#8d8778");
+  solid(P.x, P.z, P.w, P.w, P.h);
+  // Keep the stone in its visible position and apply its heading about its own centre.
+  const [width, height, depth, heading] = [0.9, 0.3, 0.9, 0.02];
+  const center = new THREE.Vector3(P.x + P.w / 2 - 0.2, height / 2, P.z + P.w / 2 + 0.5)
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+  add(new THREE.BoxGeometry(width, height, depth).rotateY(heading).translate(center.x, center.y, center.z), "#8d8778");
+  if (col) Object.assign(col.addBox(x + center.x, z + center.z, width, depth), { heading, top: height });
   // the stela: a carved slab on its base, its glyph blocks and what is left of its red, a small board beside it
   const T = R.stela;
   add(box(1.3, 0.3, 0.9, T.x, 0.15, T.z), GREY[1]);
@@ -1168,30 +1397,51 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   add(box(0.5, 0.2, 0.04, T.x, 2.42, T.z - 0.16), RED);
   if (atlas) {
     const bx = x + T.x + 1.5, bz = z + T.z - 0.5;
-    parts.push([cyl(0.04, 0.04, 0.9, bx, 0.45, bz, 6), "#5a3a22"]);
-    atlas.add("ruinas-estela", 384, 176, drawBoard("Estela 1", "Piedra labrada", "#6b4226", "#fff7e6", "#3b2414"), 0.86, 0.4, bx, 0.98, bz - 0.03, Math.PI);
+    const stelaBoard = boards?.add();
+    parts.push([boardPart(cyl(0.04, 0.04, 0.9, bx, 0.45, bz, 6), stelaBoard), "#5a3a22"]);
+    atlas.add("ruinas-estela", 384, 176, drawBoard("Estela 1", "Piedra labrada", "#6b4226", "#fff7e6", "#3b2414"), 0.86, 0.4, bx, 0.98, bz - 0.03, Math.PI, false, stelaBoard);
     // by the stairs: "climb with care"
     const cx = x + 2.9, cz = z + R.stairs.foot + 0.75;
-    parts.push([cyl(0.04, 0.04, 1.0, cx, 0.5, cz, 6), "#5a3a22"]);
-    atlas.add("ruinas-cuidado", 384, 176, drawBoard("Suba con cuidado", "Escalones altos", "#6b4226", "#fff7e6", "#3b2414"), 0.95, 0.44, cx, 1.08, cz + 0.03, 0);
+    const stairBoard = boards?.add();
+    parts.push([boardPart(cyl(0.04, 0.04, 1.0, cx, 0.5, cz, 6), stairBoard), "#5a3a22"]);
+    atlas.add("ruinas-cuidado", 384, 176, drawBoard("Suba con cuidado", "Escalones altos", "#6b4226", "#fff7e6", "#3b2414"), 0.95, 0.44, cx, 1.08, cz + 0.03, 0, false, stairBoard);
   }
   // the custodian's table by the gateway: the visitors' book, a clay jug and its cup
   const B = R.table;
   add(box(1.15, 0.06, 0.62, B.x, 0.78, B.z), WOOD);
   for (const [lx, lz] of [[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]]) add(box(0.06, 0.76, 0.06, B.x + lx, 0.38, B.z + lz), "#5a3a22");
-  add(box(0.36, 0.04, 0.26, B.x - 0.25, 0.83, B.z).rotateY(0.0), "#f4efe2");
+  const incline = 25 * Math.PI / 180;
+  const book = (g: THREE.BufferGeometry) => g.rotateY(-2.34).translate(B.x - 0.245, 0, B.z);
+  const halfLeaf = 0.27, slope = Math.tan(incline);
+  const surface = (u: number, v: number) => 0.818 + (0.17 - v) * slope + Math.abs(u) * 0.025 / halfLeaf;
+  const cover = new THREE.BoxGeometry(0.56, 0.15, 0.34, 2, 1, 1);
+  const p = cover.getAttribute("position");
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) > 0 ? surface(p.getX(i), p.getZ(i)) : 0.81);
+  cover.computeVertexNormals();
+  add(book(cover), "#824735");
+  for (const s of [-1, 1]) {
+    const page = new THREE.PlaneGeometry(halfLeaf, 0.322).rotateX(-Math.PI / 2).translate(s * halfLeaf / 2, 0, 0);
+    const p = page.getAttribute("position");
+    for (let i = 0; i < p.count; i++) p.setY(i, surface(p.getX(i), p.getZ(i)) + 0.003);
+    page.computeVertexNormals();
+    add(book(page), s < 0 ? "#FFF0D0" : "#EAD7B0");
+  }
   add(cyl(0.09, 0.12, 0.26, B.x + 0.3, 0.94, B.z - 0.05, 8), "#b5562f");
   add(cyl(0.05, 0.04, 0.09, B.x + 0.1, 0.855, B.z + 0.15, 6), "#c4683a");
   // the painter's easel, the temple on its canvas (it faces south-east: she paints with the castillo before her), and her stool with the paints
   const E = R.easel;
-  for (const [lx, lz, tilt] of [[-0.3, 0.12, 0.12], [0.3, 0.12, 0.12], [0, -0.35, -0.22]] as [number, number, number][]) parts.push([box(0.045, 1.7, 0.045, 0, 0.85, 0).rotateX(tilt).translate(x + E.x + lx, 0, z + E.z + lz), WOOD]);
-  const canvas = (g: THREE.BufferGeometry, c: string) => parts.push([g.rotateX(-0.12).translate(x + E.x, 0, z + E.z + 0.2), c]);
+  const easel = boards?.add();
+  for (const [lx, lz, tilt] of [[-0.3, 0.12, 0.12], [0.3, 0.12, 0.12], [0, -0.35, -0.22]] as [number, number, number][]) parts.push([boardPart(box(0.045, 1.7, 0.045, 0, 0.85, 0).rotateX(tilt).translate(x + E.x + lx, 0, z + E.z + lz), easel), WOOD]);
+  const canvas = (g: THREE.BufferGeometry, c: string) => parts.push([boardPart(g.rotateX(0.12).translate(x + E.x, 0, z + E.z + 0.212), easel), c]);
   canvas(box(0.78, 0.6, 0.03, 0, 1.25, 0), "#f7f3e8");
-  canvas(box(0.7, 0.2, 0.01, 0, 1.42, 0.02), "#9fd4e6");
-  canvas(box(0.7, 0.12, 0.01, 0, 1.26, 0.02), "#3fb7c0");
-  canvas(box(0.7, 0.2, 0.01, 0, 1.08, 0.02), "#9cc06a");
-  canvas(box(0.3, 0.2, 0.012, 0.02, 1.25, 0.024), "#c9c1aa");
-  canvas(box(0.16, 0.1, 0.012, 0.02, 1.39, 0.024), "#d6cfbb");
+  canvas(new THREE.PlaneGeometry(0.71, 0.54).translate(0, 1.25, 0.017), "#DBE5CE");
+  canvas(new THREE.PlaneGeometry(0.71, 0.178).translate(0, 1.31, 0.019), "#54AFB2");
+  canvas(new THREE.PlaneGeometry(0.71, 0.16).translate(0, 1.063, 0.019), "#9DB678");
+  const temple = new THREE.Shape([[-0.28, 1.027], [0.28, 1.027], [0.28, 1.103], [0.21, 1.103], [0.21, 1.176], [0.15, 1.176],
+    [0.15, 1.254], [0.091, 1.254], [0.091, 1.397], [-0.091, 1.397], [-0.091, 1.254], [-0.15, 1.254],
+    [-0.15, 1.176], [-0.21, 1.176], [-0.21, 1.103], [-0.28, 1.103]].map(([u, v]) => new THREE.Vector2(u, v)));
+  canvas(new THREE.ShapeGeometry(temple).translate(0, 0, 0.022), "#C88752");
+  canvas(new THREE.PlaneGeometry(0.063, 0.077).translate(0, 1.3, 0.024), "#594636");
   canvas(box(0.8, 0.04, 0.08, 0, 0.93, 0.04), WOOD);
   add(cyl(0.2, 0.17, 0.44, R.stool.x, 0.22, R.stool.z, 8), WOOD);
   add(box(0.3, 0.06, 0.2, R.stool.x, 0.47, R.stool.z), "#e9e2d0");
@@ -1199,9 +1449,14 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   // a stone bench along the west wall, a basket of thread on it; the big stone the iguana lies on
   add(box(0.5, 0.42, 1.7, R.bench.x, 0.21, R.bench.z), GREY[0]);
   add(cyl(0.2, 0.15, 0.2, R.bench.x, 0.52, R.bench.z + 0.5, 8), "#c9a961");
-  for (const [k, c] of ["#e8432b", "#f2c230", "#2a9d8f"].entries()) parts.push([new THREE.IcosahedronGeometry(0.07, 0).translate(x + R.bench.x - 0.06 + k * 0.06, 0.66, z + R.bench.z + 0.5 + (k - 1) * 0.05), c]);
+  add(new THREE.CylinderGeometry(0.206, 0.203, 0.045, 8, 1, true).translate(R.bench.x, 0.606, R.bench.z + 0.5), "#795339");
+  add(new THREE.RingGeometry(0.166, 0.206, 8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2)
+    .translate(R.bench.x, 0.629, R.bench.z + 0.5), "#795339");
+  for (const [dx, dz, c] of [[-0.094, 0.04, "#D95442"], [0.075, 0.065, "#E5AE39"], [0.016, -0.095, "#278D84"]] as const) {
+    add(new THREE.IcosahedronGeometry(0.092, 0).scale(1, 1.12, 1).translate(R.bench.x + dx, 0.68, R.bench.z + 0.5 + dz), c);
+  }
   stone(parts, q, x + R.rock.x, 0.2, z + R.rock.z, 1.5, 0.62, "#a8a190");
-  iguana(parts, x + R.rock.x + 0.05, 0.62, z + R.rock.z, 0.5, 1.15);
+  iguana(parts, x + R.rock.x + PEPE.x, PEPE.y, z + R.rock.z, PEPE.yaw, PEPE.scale, "#526940", 0.044);
   iguana(parts, x + 5.4, 0.4, z + R.n - 0.3, Math.PI, 0.9, "#8a8f6a");
   iguana(parts, x + R.platform.x - 1.6, R.platform.h, z + R.platform.z - 1.7, 2.2, 0.8, "#76865a");
   // fallen column drums
@@ -1213,33 +1468,24 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   farPalm(parts, q, x + 9.0, z + R.s + 2.9, 9.5, 0.9, 0.16);
 }
 
-/** The walked ruins' ground plan (theme.ts `ruins.walk`): the precinct's walls (the gateway in the east wall left
- *  open: the town's own west edge is open there too, town.ts), the kerb above the shore with everything beyond it but
- *  the stairs and the landing before the temple, and what stands on the lawn. The walls are edges ("edge": never
- *  climbed); the platform, the bench, the drums and the iguana's stone are plain, so they are jumped onto like any low
- *  thing (ledges.ts). The stairs and the landing are floors with a height (water.ts FLOORS). */
+/** Invisible limits around the unwalkable terrain, plus the collision footprints of the lawn props.
+ *  `ruinsSite` adds the solid stonework with its actual heights. Stairs and landing use the terrain floor. */
 export function ruinsWalk(col: Colliders, x: number, z: number) {
   const R = RUINS, S = R.stairs, L = R.landing;
   const edge = (x0: number, x1: number, z0: number, z1: number) => col.addBox(x + (x0 + x1) / 2, z + (z0 + z1) / 2, x1 - x0, z1 - z0, "edge");
   const far = L.back - 3;
-  // beyond the kerb, west and east of the stairs (their balustrades with it), as far up as the landing's front
-  edge(R.w - 1.4, -S.half - 0.02, S.top, R.n);
-  edge(S.half + 0.02, R.e + 1.4, S.top, R.n);
-  for (const s of [-1, 1]) edge(s < 0 ? -2.28 : S.half + 0.02, s < 0 ? -S.half - 0.02 : 2.28, R.n, R.n + 0.3);
-  // round the landing: its two ends and the temple's front
-  edge(R.w - 1.4, -L.half, far, S.top);
+  // Keep the rocky ground beyond the kerb closed, leaving the coping and the stairs on the walkable side.
+  edge(R.w - 1.5, -S.half - 0.02, S.top, R.n - 0.7);
+  edge(S.half + 0.02, R.e + 2.2, S.top, R.n - 0.7);
+  for (const sign of [-1, 1]) edge(sign < 0 ? -2.28 : S.half + 0.02, sign < 0 ? -S.half - 0.02 : 2.28, R.n, R.n + 0.3);
+  edge(R.w - 1.5, -L.half, far, S.top);
   edge(L.half, R.e + 1.4, far, S.top);
   edge(-L.half - 0.5, L.half + 0.5, far, L.back);
-  // the walls: east (but the gateway), south, west
-  edge(R.e, R.e + 1.4, R.n, R.gate - R.gateHalf);
-  edge(R.e, R.e + 1.4, R.gate + R.gateHalf, R.s + 1.4);
-  edge(R.w - 1.4, R.e + 1.4, R.s, R.s + 1.4);
-  edge(R.w - 1.4, R.w, R.n - 0.6, R.s + 1.4);
-  // on the lawn
-  const P = R.platform;
-  col.addBox(x + P.x, z + P.z, P.w, P.w);
-  col.addBox(x + R.stela.x, z + R.stela.z, 1.3, 0.9, "edge");
-  col.addBox(x + R.table.x, z + R.table.z, 1.2, 0.68, "edge");
+  // The low walls can be crossed along the east frontage. Beyond the west and south coping is scenery.
+  edge(R.w - 2.5, R.w - 1.5, R.n - 0.7, R.s + 2.5);
+  edge(R.w - 2.5, R.e + 2.2, R.s + 1.5, R.s + 2.5);
+  col.addBox(x + R.stela.x, z + R.stela.z, 1.3, 0.9);
+  col.addBox(x + R.table.x, z + R.table.z, 1.2, 0.68, "counter");
   col.addCircle(x + R.easel.x, z + R.easel.z, 0.45);
   col.addCircle(x + R.stool.x, z + R.stool.z, 0.24);
   col.addBox(x + R.bench.x, z + R.bench.z, 0.5, 1.7);
@@ -1305,9 +1551,18 @@ export function tianguisStall(parts: Part[], goodsParts: Part[], col: Colliders,
   const o = new THREE.Vector3(0, 0, zf + 0.02).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
   atlas.add("tianguis:" + sign.join("|") + ink, 512, 160, drawBoard(sign[0], sign[1], "#fff6dc", ink, "#3b2a20"), 1.72, 0.52, x + o.x, yf + 0.33, z + o.z, rot);
   // solid: the table, the front poles
-  blockRect(col, x, z, rot, -STALL_SIZE.table.x, STALL_SIZE.table.x, STALL_SIZE.table.z0, STALL_SIZE.table.z1);
+  blockRect(col, x, z, rot, -STALL_SIZE.table.x, STALL_SIZE.table.x, STALL_SIZE.table.z0, STALL_SIZE.table.z1, "counter");
   for (const s of [-1, 1]) { const q = new THREE.Vector3(s * xp, 0, zf).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot); col.addCircle(x + q.x, z + q.z, 0.08); }
   STALL_GOODS[goods](addGoods, r, H);
+  if (goods === "fruit" || goods === "veg") {
+    const colors = goods === "fruit" ? ["#f77f00", "#3f9b2f"] : ["#2d6a1f", "#d62828"];
+    for (const [i, cx] of [-1.5, 1.5].entries()) {
+      const stacked = goods === "fruit" && i === 0;
+      crate(addGoods, cx, 0, 1.0, colors[i]);
+      if (stacked) crate(addGoods, cx, 0.26, 1.0, "#f4b400");
+      blockRect(col, x, z, rot, cx - 0.26, cx + 0.26, 0.82, 1.18).top = stacked ? 0.625 : 0.365;
+    }
+  }
 }
 
 /** A crate of produce for the stalls (lighter than the mercado's huacal: the stalls show dozens): the box, its
@@ -1315,7 +1570,8 @@ export function tianguisStall(parts: Part[], goodsParts: Part[], col: Colliders,
 function crate(add: Add, x: number, y: number, z: number, fruit: string) {
   add(box(0.5, 0.26, 0.34, x, y + 0.13, z), "#cfa86e");
   add(box(0.52, 0.05, 0.36, x, y + 0.2, z), "#b38b55");
-  add(box(0.44, 0.02, 0.28, x, y + 0.25, z), "#7a5a32");
+  // The dark insert clears the crate body's closed top by 4 mm.
+  add(box(0.44, 0.02, 0.28, x, y + 0.254, z), "#7a5a32");
   for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.075, 0).translate(x - 0.15 + (i % 3) * 0.15, y + 0.29, z - 0.07 + Math.floor(i / 3) * 0.14), fruit);
 }
 
@@ -1368,8 +1624,6 @@ const STALL_GOODS: Record<TianguisGoods, (add: Add, r: () => number, h: number) 
     }
     add(new THREE.SphereGeometry(0.26, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 1.2).translate(1.55, h, 0.3), "#2f7d32");
     add(new THREE.CylinderGeometry(0.26, 0.26, 0.01, 8).scale(1, 1, 1.2).translate(1.55, h + 0.005, 0.3), "#e63946");
-    // crates stacked on the ground in front
-    crate(add, -1.5, 0, 1.0, ORANGE); crate(add, -1.5, 0.26, 1.0, MANGO); crate(add, 1.5, 0, 1.0, LIME);
   },
   // vegetables: huacales of tomatoes, chiles, onions and avocados, a stack of nopales, limes
   veg: (add, r, h) => {
@@ -1377,7 +1631,6 @@ const STALL_GOODS: Record<TianguisGoods, (add: Add, r: () => number, h: number) 
     crate(add, 0.4, h, -0.15, "#33502a"); crate(add, -1.15, h, 0.3, "#c1121f");
     for (let i = 0; i < 6; i++) add(new THREE.CylinderGeometry(0.12, 0.12, 0.025, 7).scale(1, 1, 1.5).rotateY(0.4 * i).translate(0.9 + (i % 2) * 0.05, h + 0.015 + i * 0.026, 0.25), i % 2 ? "#5a9a3a" : "#4b8a33");
     for (let i = 0; i < 9; i++) add(new THREE.OctahedronGeometry(0.05, 0).translate(1.35 + (i % 3) * 0.1, h + 0.05 + Math.floor(i / 3) * 0.03, 0.15 + Math.floor(i / 3) * 0.08), "#4caf50");
-    crate(add, 1.5, 0, 1.0, "#d62828"); crate(add, -1.5, 0, 1.0, "#2d6a1f");
   },
   // pan dulce: trays of conchas (white, pink and chocolate sugar tops) and a basket of bolillos
   bread: (add, r, h) => {
@@ -1524,7 +1777,14 @@ export function coachParts(stripe: string, accent: string): Part[] {
     add(box(0.06, 0.06, 0.55, s * 1.35, 2.95, L / 2 - 0.15), "#2b2d31");
     add(box(0.1, 0.34, 0.08, s * 1.58, 2.66, L / 2 + 0.12), "#2b2d31");
   }
-  add(box(W - 0.2, 1.45, 0.05, 0, 2.3, L / 2 - 0.02), "#3d6178");
+  const glassX = (W - 0.2) / 2;
+  for (const [outline, color] of [
+    [[[-glassX, 1.575], [glassX, 1.575], [glassX, 2.35], [-glassX, 2.61]], "#294655"],
+    [[[-glassX, 2.61], [glassX, 2.35], [glassX, 2.90], [-glassX, 2.90]], "#587789"],
+  ] as const) {
+    add(new THREE.ShapeGeometry(new THREE.Shape(outline.map(([u, v]) => new THREE.Vector2(u, v))))
+      .translate(0, 0, L / 2 + 0.005), color);
+  }
   add(box(W - 0.06, 0.42, 0.06, 0, 3.14, L / 2 - 0.02), "#1d1f22");
   add(box(W, 0.32, 0.16, 0, 0.5, L / 2 + 0.03), "#2b2d31");
   add(box(W, 0.32, 0.16, 0, 0.5, -L / 2 - 0.03), "#2b2d31");
@@ -1555,7 +1815,15 @@ export function busTerminalFront(parts: Part[], col: Colliders, atlas: SignAtlas
     parts.push([box(half * 2 + 0.4, 0.16, 3.3, cx, 3.55, front - 1.55), "#7a2e2e"]);
     parts.push([box(half * 2 + 0.44, 0.24, 0.08, cx, 3.42, z0 - 0.08), "#f1c27d"]);
     for (const s of [-1, 1]) { parts.push([cyl(0.07, 0.08, 3.5, cx + s * half, 1.75, z0 + 0.15, 8), "#5a5f66"]); col.addCircle(cx + s * half, z0 + 0.15, 0.12); }
-    atlas.add("anden:" + name, 384, 112, drawPainted(name, "", "#fff3d0", "#7a2e2e", "#4a1c1c"), 1.7, 0.5, cx, 3.0, z0 - 0.13, Math.PI);
+    if (i === 0) {
+      // Leave room beside the near post from the approach down the platform.
+      const x = cx - 0.8, z = z0 + 0.30, rot = Math.PI - 40 * Math.PI / 180;
+      atlas.add("anden:" + name, 384, 112, drawPainted(name, "", "#fff3d0", "#7a2e2e", "#4a1c1c"), 1.8, 0.5, x, 3.0, z, rot);
+      for (const u of [-0.53, 0.53]) for (const side of [0, Math.PI]) {
+        parts.push([place(new THREE.PlaneGeometry(0.068, 0.24).rotateY(side).translate(u, 3.36, -0.008),
+          x, z, rot), "#364348"]);
+      }
+    } else atlas.add("anden:" + name, 384, 112, drawPainted(name, "", "#fff3d0", "#7a2e2e", "#4a1c1c"), 1.7, 0.5, cx, 3.0, z0 - 0.13, Math.PI);
     for (const s of [-1, 1]) benches.push([cx + s * 1.3, front - 1.35, Math.PI]);
   });
   for (const s of [-1, 1]) planter(parts, col, b.x + s * 4.1, front - 0.75, 0, 1.4);
@@ -1563,7 +1831,7 @@ export function busTerminalFront(parts: Part[], col: Colliders, atlas: SignAtlas
     const z = curbZ - 1.08, rot = Math.PI / 2; // (tight to the curb: clear of the eastbound lane's cars)
     for (const [g, c] of coachParts("#1f6f8b", "#e4007c")) parts.push([place(g, bus.x, z, rot), c]);
     blockRect(col, bus.x, z, rot, -1.3, 1.3, -5.9, 5.9);
-    atlas.add("coach:" + bus.dest, 320, 64, drawDestination(bus.dest), 1.9, 0.38, bus.x + 5.79 + 0.02, 3.14, z, rot);
+    atlas.add("coach:" + bus.dest, 320, 64, drawDestination(bus.dest), 1.9, 0.38, bus.x + 5.823, 3.14, z, rot);
   }
   return benches;
 }
@@ -1572,14 +1840,30 @@ export function busTerminalFront(parts: Part[], col: Colliders, atlas: SignAtlas
  *  a palapa, a low hip of thatch no higher than `top` (the follow camera's box over it, Game.ts) with a fringe round its
  *  edge; agave planters along the forecourt either side of it; and the painted welcome sign on two posts at the
  *  forecourt's north end, facing the road. */
-export function airportFront(parts: Part[], col: Colliders, atlas: SignAtlas, roofs: Part[], c: { x0: number; x1: number; z0: number; z1: number; y: number; top: number }, welcome: [string, string]) {
+export function airportFront(parts: Part[], col: Colliders, atlas: SignAtlas, roofs: Part[], c: { x0: number; x1: number; z0: number; z1: number; y: number; top: number }, welcome: [string, string], boards?: MergedBoards) {
   const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, hw = (c.x1 - c.x0) / 2 + 0.5, hd = (c.z1 - c.z0) / 2 + 0.5, k = Math.SQRT2;
   roofs.push([box(c.x1 - c.x0, 0.2, c.z1 - c.z0, cx, c.y - 0.1, cz), "#8a6a4a"]); // the frame under the thatch
   roofs.push([new THREE.CylinderGeometry(1, 1, 0.36, 4, 1, true).rotateY(Math.PI / 4).scale(hw * k, 1, hd * k).translate(cx, c.y - 0.02, cz), THATCH_DARK]);
-  roofs.push([new THREE.ConeGeometry(1, c.top - c.y, 4).rotateY(Math.PI / 4).scale(hw * k, 1, hd * k).translate(cx, c.y + (c.top - c.y) / 2, cz), THATCH]);
+  const height = c.top - c.y;
+  // Coplanar palm-leaf courses replace the old smooth hip; its original underside stays closed.
+  const underside = new THREE.ConeGeometry(1, height, 4).rotateY(Math.PI / 4)
+    .scale(hw * k, 1, hd * k).translate(cx, c.y + height / 2, cz);
+  // A four-sided cone has four side triangles followed by four underside triangles.
+  underside.setIndex(Array.from(underside.index!.array).slice(12));
+  underside.clearGroups();
+  roofs.push([underside, THATCH]);
+  for (const [lo, hi, ink] of [[0, 0.34, "#b89258"], [0.34, 0.39, "#80643e"], [0.39, 0.68, "#a88955"],
+    [0.68, 0.73, "#80643e"], [0.73, 1, "#b89258"]] as const) {
+    roofs.push([new THREE.CylinderGeometry(1 - hi, 1 - lo, height * (hi - lo), 4, 1, true)
+      .rotateY(Math.PI / 4).scale(hw * k, 1, hd * k).translate(cx, c.y + height * (lo + hi) / 2, cz), ink]);
+  }
   // the fringe's ragged lower edge all round
   const edge = (len: number, at: (u: number) => [number, number]) => {
-    for (let u = -len / 2 + 0.15; u < len / 2; u += 0.3) { const [x, z] = at(u); roofs.push([new THREE.ConeGeometry(0.13, 0.42, 4).rotateX(Math.PI).translate(x, c.y - 0.32, z), Math.round(u / 0.3) % 2 ? THATCH : THATCH_DARK]); }
+    for (let u = -len / 2 + 0.15, i = 0; u < len / 2; u += 0.3, i++) {
+      const [x, z] = at(u), length = [0.28, 0.36, 0.42][i % 3];
+      roofs.push([new THREE.ConeGeometry(0.13, length, 4).rotateX(Math.PI)
+        .translate(x, c.y - 0.11 - length / 2, z), Math.round(u / 0.3) % 2 ? THATCH : THATCH_DARK]);
+    }
   };
   for (const s of [-1, 1]) { edge(hw * 2, (u) => [cx + u, cz + s * hd]); edge(hd * 2, (u) => [cx + s * hw, cz + u]); }
   planter(parts, col, c.x0 + 2.3, c.z0 - 8, Math.PI / 2, 6);
@@ -1587,8 +1871,13 @@ export function airportFront(parts: Part[], col: Colliders, atlas: SignAtlas, ro
   // (the sign turned a little towards the avenue coming up to the terminal)
   const sx = c.x0 + 1.2, sz = c.z0 - 3.6, rot = -1.15;
   const ax = Math.cos(rot), az = -Math.sin(rot); // (along the sign)
-  for (const s of [-1, 1]) { parts.push([cyl(0.09, 0.1, 3.9, sx + s * 2.45 * ax, 1.95, sz + s * 2.45 * az, 8), WOOD]); col.addCircle(sx + s * 2.45 * ax, sz + s * 2.45 * az, 0.14); }
-  atlas.add("welcome:" + welcome[0], 640, 192, drawBoard(welcome[0], welcome[1], "#fff6dc", "#1f6f8b", "#e4007c"), 5.0, 1.5, sx + 0.1 * Math.sin(rot), 3.0, sz + 0.1 * Math.cos(rot), rot, true);
+  const welcomeBoard = boards?.add();
+  for (const s of [-1, 1]) {
+    const x = sx + s * 2.45 * ax, z = sz + s * 2.45 * az;
+    parts.push([boardPart(cyl(0.09, 0.1, 3.9, x, 1.95, z, 8), welcomeBoard), WOOD]);
+    col.addCircle(x, z, 0.14);
+  }
+  atlas.add("welcome:" + welcome[0], 640, 192, drawBoard(welcome[0], welcome[1], "#fff6dc", "#1f6f8b", "#e4007c"), 5.0, 1.5, sx + 0.1 * Math.sin(rot), 3.0, sz + 0.1 * Math.cos(rot), rot, true, welcomeBoard);
 }
 
 /** An iron banca for the zócalo (theme.ts `zocalo`), made round (x, z) as town.ts's street bench is (the seat facing
@@ -1654,7 +1943,7 @@ export function letras(parts: Part[], col: Colliders, text: string, x0: number, 
   const len = x - gap - x0;
   parts.push([box(len + 0.6, 0.28, depth + 0.5, x0 + len / 2, 0.14, z), WHITE]);
   parts.push([box(len + 0.7, 0.05, depth + 0.6, x0 + len / 2, 0.3, z), STONE]);
-  col.addBox(x0 + len / 2, z, len + 0.6, depth + 0.5);
+  col.addBox(x0 + len / 2, z, len + 0.6, depth + 0.5, "sign");
 }
 
 /** A house number on a talavera tile: a cobalt number on white inside a blue border with little corner flowers. */
@@ -1671,17 +1960,21 @@ const drawTile = (n: string): Draw => (x, w, h) => {
  *  wall, an iron grille (a protección) over the front door, its number on a talavera tile beside it, and potted plants
  *  either side of the door. `P(u, v)` as for houseFront, from the door (u along the front, v out of it), `rot` the
  *  front's heading, `w` the front's width, the door `doorW` wide. */
-export function houseDetails(parts: Part[], atlas: SignAtlas, P: (u: number, v: number) => [number, number], rot: number, w: number, doorW: number, wall: string, num: string) {
+export function houseDetails(parts: Part[], atlas: SignAtlas, P: (u: number, v: number) => [number, number], rot: number, w: number, doorW: number, wall: string, num: string, civic = false) {
   const at = (g: THREE.BufferGeometry, u: number, v: number, c: string) => { const [x, z] = P(u, v); parts.push([place(g, x, z, rot), c]); };
   const band = darker(wall, 0.78);
   at(box(w + 0.02, 0.62, 0.04, 0, 0.31, 0), 0, 0.02, band);
   at(box(w + 0.03, 0.05, 0.06, 0, 0.64, 0), 0, 0.02, "#f4f1ea");
   // the grille: upright bars, three cross bars and a scroll, standing out from the door's frame
   const gw = doorW + 0.1, v = 0.27;
-  for (let i = 0; i <= 8; i++) at(box(0.035, 2.45, 0.035, -gw / 2 + (i * gw) / 8, 1.25, 0), 0, v, IRON);
-  for (const y of [0.05, 1.05, 2.45]) at(box(gw + 0.04, 0.045, 0.045, 0, y, 0), 0, v, IRON);
-  at(new THREE.TorusGeometry(0.16, 0.02, 4, 12), 0, v, IRON);
-  parts[parts.length - 1][0].translate(0, 1.75, 0);
+  const barHeight = civic ? .38 : 2.45, barY = civic ? 2.26 : 1.25;
+  if (civic) at(new THREE.PlaneGeometry(gw, barHeight).translate(0, barY, 0), 0, v - .04, "#88ada4");
+  for (let i = 0; i <= 8; i++) at(box(0.035, barHeight, 0.035, -gw / 2 + (i * gw) / 8, barY, 0), 0, v, IRON);
+  for (const y of civic ? [2.07, 2.45] : [0.05, 1.05, 2.45]) at(box(gw + 0.04, 0.045, 0.045, 0, y, 0), 0, v, IRON);
+  if (!civic) {
+    at(new THREE.TorusGeometry(0.16, 0.02, 4, 12), 0, v, IRON);
+    parts[parts.length - 1][0].translate(0, 1.75, 0);
+  }
   const [tx, tz] = P(-(doorW / 2 + 0.62), 0.05);
   // (bigger, and lower: at 1.95 m the portal's slab hid half of it from the walking camera)
   atlas.add("tile:" + num, 160, 120, drawTile(num), 0.46, 0.34, tx, 1.62, tz, rot);
@@ -1756,7 +2049,7 @@ export function sidewalkProps(parts: Part[], col: Colliders, o: { bins: [number,
       parts.push([cyl(0.1, 0.13, 0.7, x, 0.35, z, 6), IRON]);
       parts.push([new THREE.SphereGeometry(0.11, 6, 3).translate(x, 0.72, z), IRON]);
       parts.push([cyl(0.135, 0.135, 0.06, x, 0.5, z, 6), "#c9a227"]);
-      col.addCircle(x, z, 0.15);
+      col.addCircle(x, z, 0.15).vault = 0.83;
     }
   }
   if (o.bolero) {
@@ -1784,6 +2077,7 @@ export function macetas(parts: Part[], col: Colliders, spots: [number, number, n
     const px = x + s * half, k = 0.85 + r() * 0.3;
     parts.push([cyl(0.28 * k, 0.2 * k, 0.5 * k, px, 0.25 * k, z, 7), "#b5562f"]);
     parts.push([cyl(0.3 * k, 0.3 * k, 0.06 * k, px, 0.5 * k, z, 7), "#a24a2a"]);
+    const firstLeaf = parts.length;
     if (r() < 0.5) for (let i = 0; i < 7; i++) {
       // an agave: pointed leaves fanning out
       const a = (i / 7) * Math.PI * 2 + r(), tilt = 0.35 + (i % 3) * 0.22;
@@ -1792,7 +2086,13 @@ export function macetas(parts: Part[], col: Colliders, spots: [number, number, n
       parts.push([new THREE.IcosahedronGeometry(0.42 * k, 0).scale(1, 1.1, 1).translate(px, 0.92 * k, z), "#3f7d3a"]);
       for (let i = 0; i < 5; i++) parts.push([new THREE.OctahedronGeometry(0.07 * k, 0).translate(px + Math.cos(i * 1.3) * 0.3 * k, 1.0 * k + (i % 2) * 0.18 * k, z + Math.sin(i * 1.3) * 0.3 * k), ["#e4007c", "#ff8fab", "#f6c000"][i % 3]]);
     }
-    col.addCircle(px, z, 0.3 * k);
+    let top = 0;
+    for (let i = firstLeaf; i < parts.length; i++) {
+      const [g] = parts[i];
+      g.computeBoundingBox();
+      top = Math.max(top, g.boundingBox!.max.y);
+    }
+    col.addCircle(px, z, 0.3 * k).vault = top;
   }
 }
 
@@ -1821,7 +2121,7 @@ export function fruitCart(parts: Part[], col: Colliders, atlas: SignAtlas, x: nu
     const o = new THREE.Vector3(0, 0.8, s * 0.385).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
     atlas.add("fruit:" + sign, 384, 128, drawBoard(sign, "", "#fff3d0", "#1f8a4c", "#14532d"), 1.28, 0.42, x + o.x, o.y, z + o.z, rot + (s > 0 ? 0 : Math.PI));
   }
-  blockRect(col, x, z, rot, -0.75, 0.75, -0.75, 1.1);
+  blockRect(col, x, z, rot, -0.75, 0.75, -0.75, 1.1, "counter");
 }
 
 /** The water man's cargo tricycle (the garrafones delivered to the houses): a front box of blue water jugs, a seat, the
@@ -1841,7 +2141,11 @@ export function waterTrike(parts: Part[], col: Colliders, x: number, z: number, 
   add(box(0.06, 0.5, 0.06, 0, 0.8, -0.5), "#26292e");
   add(box(0.28, 0.08, 0.32, 0, 1.08, -0.52), "#1d1d1d");
   add(box(0.6, 0.05, 0.05, 0, 1.15, 0.1), "#26292e");
-  blockRect(col, x, z, rot, -0.6, 0.6, -1.1, 1.1);
+  // The narrow rear wheel and frame are reachable in a running jump. The saddle and cargo are taller.
+  blockRect(col, x, z, rot, -0.12, 0.12, -1.1, -0.36).vault = 0.64;
+  blockRect(col, x, z, rot, -0.15, 0.15, -0.68, -0.36).vault = 1.12;
+  blockRect(col, x, z, rot, -0.12, 0.12, -0.36, 0.075).vault = 0.58;
+  blockRect(col, x, z, rot, -0.6, 0.6, 0.075, 1.1).vault = 1.175;
 }
 
 /** El Muelle's terrace on the sand beside its pier (theme.ts `terrace`): a wooden deck on posts with a rail, tables in
@@ -1851,8 +2155,11 @@ export function terrace(parts: Part[], col: Colliders, decks: [number, number, n
   let k = 0;
   for (const [x0, x1, z0, z1] of decks) {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
-    parts.push([box(w, 0.28, d, cx, 0.26, cz), "#b8895a"]);
-    for (let i = 0; i <= Math.round(w / 0.5); i++) parts.push([box(0.02, 0.005, d, x0 + i * (w / Math.round(w / 0.5)), 0.402, cz), "#9a6f45"]);
+    const boards = Math.max(1, Math.round(w / 0.5));
+    const bands: [number, THREE.ColorRepresentation][] = Array.from({ length: boards }, (_, i): [number, THREE.ColorRepresentation] =>
+      [1, ["#b78a60", "#c0986c", "#ad8158"][i % 3]]);
+    for (const [g, color] of boxTopBands(w, 0.28, d, "#b8895a", bands)) parts.push([g.translate(cx, 0.26, cz), color]);
+    for (let i = 0; i <= boards; i++) parts.push([box(0.02, 0.005, d, x0 + i * (w / boards), 0.402, cz), "#9a6f45"]);
     for (const [px, pz] of [[x0 + 0.2, z0 + 0.2], [x1 - 0.2, z0 + 0.2], [x0 + 0.2, z1 - 0.2], [x1 - 0.2, z1 - 0.2]]) parts.push([cyl(0.1, 0.1, 0.8, px, 0.0, pz, 6), "#7a5a3a"]);
     // the rail along its sea side and its ends
     parts.push([box(w, 0.06, 0.06, cx, 1.25, z0 + 0.05), "#f4f1ea"]);
@@ -1884,9 +2191,11 @@ export function cocoCart(parts: Part[], col: Colliders, atlas: SignAtlas, x: num
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => parts.push([place(g, x, z, rot), c]);
   add(box(1.4, 0.7, 0.8, 0, 0.7, 0), "#1f6fd1");
   add(box(1.44, 0.06, 0.84, 0, 1.08, 0), "#f4f1ea");
-  for (let i = 0; i < 9; i++) add(new THREE.SphereGeometry(0.15, 6, 4).scale(1, 1.08, 1).translate(-0.45 + (i % 4) * 0.3, 1.24 + Math.floor(i / 4) * 0.2, -0.12 + (i % 2) * 0.24), i % 3 ? "#6aa84f" : "#4f8a3a");
-  add(box(0.3, 0.12, 0.3, 0.52, 1.17, 0.2), "#8a5a3c");
-  for (let i = 0; i < 6; i++) add(cyl(0.008, 0.008, 0.2, 0.45 + (i % 3) * 0.03, 1.3, -0.2 + Math.floor(i / 3) * 0.03, 4), ["#e4007c", "#f6c000", "#00a6a6"][i % 3]);
+  // Stock stays at the far end; the seller's right hand and chopping block have a clear silhouette.
+  for (let i = 0; i < 9; i++) add(coconutShell().translate(-0.57 + (i % 2) * 0.26, 1.24 + Math.floor(i / 4) * 0.2, -0.18 + Math.floor((i % 4) / 2) * 0.26), i % 3 ? COCONUT_GREEN : "#4f8a3a");
+  add(box(0.3, 0.12, 0.3, 0.52, 1.17, -0.10), "#8a5a3c");
+  // Spare straws stand on the opposite front corner, outside the working block's outline.
+  for (let i = 0; i < 6; i++) add(cyl(0.008, 0.008, 0.2, 0.02 + (i % 3) * 0.03, 1.3, 0.24 + Math.floor(i / 3) * 0.03, 4), ["#e4007c", "#f6c000", "#00a6a6"][i % 3]);
   for (const s of [-1, 1]) add(new THREE.TorusGeometry(0.28, 0.045, 4, 10).translate(s * 0.5, 0.29, -0.4), "#26292e");
   add(cyl(0.02, 0.02, 1.7, -0.6, 1.95, 0.3, 5), "#7d868c");
   const colours = ["#00a6a6", "#ffffff", "#7ac143", "#ffffff", "#00a6a6", "#ffffff", "#7ac143", "#ffffff"];
@@ -1895,7 +2204,7 @@ export function cocoCart(parts: Part[], col: Colliders, atlas: SignAtlas, x: num
     const o = new THREE.Vector3(0, 0.7, s * 0.41).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
     atlas.add("coco:" + sign, 384, 160, drawBoard(sign, "", "#eafbe0", "#1f6fd1", "#0b3b7a"), 1.34, 0.56, x + o.x, o.y, z + o.z, rot + (s > 0 ? 0 : Math.PI));
   }
-  blockRect(col, x, z, rot, -0.8, 0.8, -0.7, 0.7);
+  blockRect(col, x, z, rot, -0.8, 0.8, -0.7, 0.7, "counter");
 }
 
 /** Towels on the sand (x, z, which way they lie, colour) and a beach bag beside some: flat, in the no-shadow mesh. */
@@ -1917,19 +2226,26 @@ export function atrialCross(parts: Part[], col: Colliders, x: number, z: number)
 
 /** A mirador at the meadow's edge (theme.ts `mirador`): a wooden platform up two steps, its rail, a bench, and the sign
  *  pointing out to the cenote across the meadow (the atlas). Facing `rot` (the view to +z). */
-export function mirador(parts: Part[], col: Colliders, atlas: SignAtlas, x: number, z: number, rot: number, sign: string) {
+export function mirador(parts: Part[], col: Colliders, atlas: SignAtlas, x: number, z: number, rot: number, sign: string, boards?: MergedBoards) {
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => parts.push([place(g, x, z, rot), c]);
   add(box(4.0, 0.5, 3.0, 0, 0.25, 0), "#a07a52");
   for (const k of [0, 1]) add(box(1.4, 0.18, 0.4, 0, 0.09 + k * 0.18, -1.7 + k * 0.2), "#8a6a4a");
-  for (let i = 0; i <= 8; i++) add(box(0.06, 0.9, 0.06, -1.95 + i * (3.9 / 8), 0.95, 1.45), "#7a5a3a");
-  add(box(4.0, 0.08, 0.08, 0, 1.4, 1.45), "#7a5a3a");
-  for (const s of [-1, 1]) { add(box(0.08, 0.08, 3.0, s * 1.96, 1.4, 0), "#7a5a3a"); for (let i = 0; i < 4; i++) add(box(0.06, 0.9, 0.06, s * 1.96, 0.95, -1.4 + i * 0.95), "#7a5a3a"); }
+  for (let i = 0; i <= 8; i++) add(box(0.06, 0.82, 0.06, -1.95 + i * (3.9 / 8), 0.91, 1.45), "#61462F");
+  add(box(4.0, 0.15, 0.13, 0, 1.365, 1.435), "#B98552");
+  for (const s of [-1, 1]) {
+    add(box(0.15, 0.15, 3.0, s * 1.925, 1.365, 0), "#B98552");
+    for (let i = 0; i < 4; i++) {
+      const width = i === 0 ? 0.15 : 0.06;
+      add(box(width, 0.82, width, s * (2 - width / 2), 0.91, -1.4 + i * 0.95), "#61462F");
+    }
+  }
   add(box(1.6, 0.08, 0.4, 0, 0.95, -0.6), "#8a6a4a");
   for (const s of [-1, 1]) add(box(0.08, 0.42, 0.36, s * 0.7, 0.71, -0.6), "#7a5a3a");
-  add(cyl(0.05, 0.05, 2.3, 1.6, 1.15, -1.2, 6), "#7a5a3a");
+  const signBoard = boards?.add();
+  parts.push([boardPart(place(cyl(0.05, 0.05, 2.3, 1.6, 1.15, -1.2, 6), x, z, rot), signBoard), "#7a5a3a"]);
   // (on the post's side it is read from: behind it, the post hid the middle of the words)
   const o = new THREE.Vector3(1.6, 2.15, -1.27).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
-  atlas.add("mirador:" + sign, 512, 160, drawBoard(sign, "", "#fff3d0", "#2f6b34", "#1d4a22"), 1.6, 0.5, x + o.x, o.y, z + o.z, rot + Math.PI);
+  atlas.add("mirador:" + sign, 512, 160, drawBoard(sign, "", "#fff3d0", "#2f6b34", "#1d4a22"), 1.6, 0.5, x + o.x, o.y, z + o.z, rot + Math.PI, false, signBoard);
   blockRect(col, x, z, rot, -2.0, 2.0, -1.5, 1.5);
 }
 
@@ -2145,7 +2461,7 @@ export function airportTerminal(parts: Part[], flat: Part[], col: Colliders, b: 
       const hole = new THREE.Path(), c = bay / 2, r = AW / 2;
       hole.moveTo(c - r, 0); hole.lineTo(c - r, SPRING); hole.absarc(c, SPRING, r, Math.PI, 0, true); hole.lineTo(c + r, 0); hole.lineTo(c - r, 0);
       sh.holes.push(hole);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 });
+      const g = withoutGroundFaces(new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 }));
       // (the shape's x along the front, toward +z; extruded out from the wall, toward -x)
       parts.push([g.rotateY(-Math.PI / 2).translate(fx - 0.02, 0, z0 + i * bay), "#fbf1dc"]);
     }
@@ -2232,12 +2548,12 @@ const drawChalk = (title: string, lines: string[]): Draw => (x, w, h) => {
   const rows = lines.length + (title ? 1.25 : 0), rowH = (h - 2 * b - h * 0.06) / rows;
   let y = b + h * 0.03;
   if (title) {
-    const s = fit(x, title, rowH * 0.86, w - 2 * b - 16, FONT, "900");
+    const { size: s } = fit(x, title, rowH * 0.86, w - 2 * b - 16, FONT, "900");
     x.font = `900 ${s}px ${FONT}`; x.fillStyle = "#ffd166"; x.fillText(title, w / 2, y + rowH * 0.62);
     x.fillStyle = "#ffd166"; x.fillRect(w * 0.2, y + rowH * 1.16, w * 0.6, Math.max(2, h * 0.008));
     y += rowH * 1.25;
   }
-  const size = Math.min(...lines.map((l) => fit(x, l, rowH * 0.74, w - 2 * b - 18, FONT, "800")));
+  const size = Math.min(...lines.map((l) => fit(x, l, rowH * 0.74, w - 2 * b - 18, FONT, "800").size));
   lines.forEach((l, i) => {
     x.font = `800 ${size}px ${FONT}`; x.fillStyle = i % 2 ? "#f4f1ea" : "#fdfcf7";
     x.fillText(l, w / 2, y + rowH * (i + 0.52));
@@ -2259,7 +2575,7 @@ export interface SurfShack {
  *  painted counter with its name, the day's surf report on a chalkboard beside it and the prices on a board behind
  *  it, surfboards standing in a rack along its seaward side, two paddleboards with their paddles against the back,
  *  masks, snorkels and fins on the counter and on pegs, and a kayak on the sand. Its front is local +z. */
-export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: SignAtlas, s: SurfShack) {
+export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: SignAtlas, s: SurfShack, boards?: MergedBoards) {
   const { x, z, rot } = s;
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation, to: Part[] = parts) => to.push([place(g, x, z, rot), c]);
   /** A point of the palapa's own plan in the town. */
@@ -2300,24 +2616,26 @@ export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: S
   const [rx2, rz2] = at(HW + 0.76, 0);
   atlas.add("surf:" + s.name, 512, 190, sign, 2.42, 0.86, rx2, POST + 0.5, rz2, rot + Math.PI / 2);
   // the prices on a board hung behind the counter, under the back beam, towards the front
-  add(box(2.36, 1.3, 0.05, 0, 1.72, -HD + 0.1), "#6a4a30");
+  const prices = boards?.add();
+  parts.push([boardPart(place(box(2.36, 1.3, 0.05, 0, 1.72, -HD + 0.1), x, z, rot), prices), "#6a4a30"]);
   const [px, pz] = at(0, -HD + 0.135);
-  atlas.add("surf-prices", 640, 352, drawChalk(s.prices[0], s.prices.slice(1)), 2.28, 1.24, px, 1.72, pz, rot);
-  // the day's report on an A-frame chalkboard beside the counter (local +x: the walkway's side), turned a little
-  // to whoever comes down to the sand
+  atlas.add("surf-prices", 640, 352, drawChalk(s.prices[0], s.prices.slice(1)), 2.28, 1.24, px, 1.72, pz, rot, false, prices);
+  // The day's report on the walkway side of the counter, facing both the steps and the counter approach.
   {
-    const bx = HW + 0.95, bz = HD + 0.55, a = 0.5;
+    const bx = HW + 0.95, bz = HD + 0.55, a = 0.16;
+    const report = boards?.add();
     // (its face upright, a leg leaning out behind it: its top just behind the face, its foot 0.45 m further back; it
     // turns about its foot, so at -0.03 its top stood 0.4 m in front of the chalk, across the report, docs/SIGNS.md)
     const turn = (g: THREE.BufferGeometry) => g.rotateY(a).translate(bx, 0, bz);
-    add(turn(box(1.12, 1.42, 0.05, 0, 0.78, 0)), "#7a5a3c");
-    add(turn(box(1.0, 1.4, 0.04, 0, 0.7, 0).rotateX(0.3).translate(0, 0, -0.47)), "#6a4a30");
-    for (const sx of [-1, 1]) add(turn(box(0.06, 0.1, 0.06, sx * 0.48, 0.05, 0)), "#6a4a30");
+    const reportPart = (g: THREE.BufferGeometry, c: string) => parts.push([boardPart(place(turn(g), x, z, rot), report), c]);
+    reportPart(box(1.12, 1.42, 0.05, 0, 0.78, 0), "#7a5a3c");
+    reportPart(box(1.0, 1.4, 0.04, 0, 0.7, 0).rotateX(0.3).translate(0, 0, -0.47), "#6a4a30");
+    for (const sx of [-1, 1]) reportPart(box(0.06, 0.1, 0.06, sx * 0.48, 0.05, 0), "#6a4a30");
     const o = new THREE.Vector3(0, 0, 0.032).applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
     const [cx, cz] = at(bx + o.x, bz + o.z);
-    atlas.add("surf-report", 448, 560, drawChalk(s.report[0], s.report.slice(1)), 1.04, 1.3, cx, 0.8, cz, rot + a);
+    atlas.add("surf-report", 448, 560, drawChalk(s.report[0], s.report.slice(1)), 1.04, 1.3, cx, 0.8, cz, rot + a, false, report);
     const [fx, fz] = at(bx, bz);
-    col.addCircle(fx, fz, 0.62);
+    col.addCircle(fx, fz, 0.62).vault = 1.49;
   }
   // surfboards standing in a rack along the seaward side (local −x), their noses up, leaning in against its rail
   const BOARDS: [string, string, number][] = [["#ffd23f", "#e4572e", 2.75], ["#ff6b6b", "#fff7e6", 2.3], ["#2ec4b6", "#fff7e6", 2.6], ["#fdfcf7", "#1f6fd1", 1.95], ["#f78fb3", "#3d348b", 2.45], ["#7ac143", "#fff7e6", 2.2]];
@@ -2364,7 +2682,7 @@ export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: S
     }
   }
   // nobody walks in under it: the counter, the floor behind it, the rack, the boards against the back
-  blockRect(col, x, z, rot, -HW - 0.75, HW + 0.1, -HD - 0.55, HD + 0.1);
+  blockRect(col, x, z, rot, -HW - 0.75, HW + 0.1, -HD - 0.55, HD + 0.1, "counter");
   // the kayak on the sand: a sit-on-top in mango, its paddle across it
   {
     const [kx, kz, kr] = s.kayak;
@@ -2375,6 +2693,280 @@ export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: S
     put(box(0.36, 0.22, 0.05, 0, 0.5, -0.5), "#3a3a3a");
     put(cyl(0.02, 0.02, 2.1, 0, 0, 0, 5).rotateZ(Math.PI / 2).rotateY(0.5).translate(0, 0.45, 0.45), "#3a3a3a");
     for (const sd of [-1, 1]) put(box(0.34, 0.03, 0.16, sd * 1.05, 0, 0).rotateY(0.5).translate(0, 0.45, 0.45), "#17a2a2");
+    // Molded foot pads, foredeck bungees and a small access hatch inside the original kayak envelope.
+    for (const side of [-1, 1]) {
+      put(new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(0.066, 1, 0.20)
+        .translate(side * 0.11, 0.438, 0.25), "#405c57");
+      for (const pz of [0.16, 0.34]) put(new THREE.PlaneGeometry(0.10, 0.012).rotateX(-Math.PI / 2)
+        .translate(side * 0.11, 0.439, pz), "#789187");
+    }
+    put(cyl(0.11, 0.13, 0.025, 0, 0.425, 1.10, 8), "#506660");
+    put(new THREE.CircleGeometry(0.07, 8).rotateX(-Math.PI / 2).translate(0, 0.4385, 1.10), "#a4b7a8");
+    for (const angle of [-0.5, 0.5]) put(box(0.30, 0.01, 0.012, 0, 0, 0).rotateY(angle)
+      .translate(0, 0.444, 0.72), "#354b49");
     for (const d of [-1.1, 0, 1.1]) col.addCircle(kx + Math.sin(kr) * d, kz + Math.cos(kr) * d, 0.5);
   }
+}
+
+/** A woven band on the original closed ten-sided roll; the open sections share only their rim edges. */
+export function rolledTowelParts(color: string): Part[] {
+  const parts: Part[] = [];
+  const stripe = color === "#fff6e5" ? "#557d77" : "#e7d8b6";
+  for (const [lo, hi, ink] of [[-0.22, 0.08, color], [0.08, 0.15, stripe], [0.15, 0.22, color]] as const) {
+    parts.push([new THREE.CylinderGeometry(0.115, 0.115, hi - lo, 10, 1, true).translate(0, (lo + hi) / 2, 0), ink]);
+  }
+  // Rotate the circles to the cylinder's sin/cos vertex phase, retaining its two original end faces.
+  parts.push([new THREE.CircleGeometry(0.115, 10).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(0, 0.22, 0), color]);
+  parts.push([new THREE.CircleGeometry(0.115, 10).rotateX(Math.PI / 2).rotateY(-Math.PI / 2).translate(0, -0.22, 0), color]);
+  return parts;
+}
+
+/** All opaque pool furniture and the tiled basin join the town's existing static batches. */
+export function hotelPool(parts: Part[], flat: Part[], col: Colliders) {
+  const { x, z, steps, deck, bench, halfWidth: w, halfLength: d, shallow, deep, water } = HOTEL_POOL;
+  const coping = "#f7ead5", tile = "#5dacc1", deepTile = "#318ca7";
+  const addBox = (target: Part[], color: string, px: number, y: number, pz: number, width: number, height: number, length: number) =>
+    target.push([box(width, height, length, x + px, y, z + pz), color]);
+
+  // Continuous course joints stay sharp where the ground canvas's small flags are viewed at a low angle.
+  const north = z + deck.north, course = 0.55, joint = 0.035;
+  for (const [x0, z0, x1, z1] of hotelPoolDeckPads()) {
+    for (let row = Math.ceil((z0 - north) / course); north + row * course < z1; row++) {
+      const top = north + row * course;
+      flat.push([groundFace([[x0, top], [x1, top], [x1, Math.min(z1, top + joint)],
+        [x0, Math.min(z1, top + joint)]]).translate(0, 0.006, 0), "#b6a58b"]);
+    }
+  }
+
+  // Back and side walls of the basin, with separately laid coping tiles.
+  const stepL = steps.x - steps.width / 2, stepR = steps.x + steps.width / 2;
+  const rim = (ax: number, az: number, bx: number, bz: number) => {
+    const length = Math.hypot(bx - ax, bz - az);
+    const wx = ax === bx ? 0.28 : length, wz = az === bz ? 0.28 : length;
+    addBox(flat, tile, (ax + bx) / 2, deep / 2, (az + bz) / 2, wx, -deep, wz);
+    col.addBox(x + (ax + bx) / 2, z + (az + bz) / 2, wx, wz, "pool-rim", "carRim");
+    const tiles = Math.ceil(length / 0.5);
+    // A pale grout bed and a row of glazed blue tiles just under the coping lip.
+    const side = ax === bx;
+    addBox(flat, "#b1dace", (ax + bx) / 2, water - 0.018, (az + bz) / 2,
+      side ? 0.316 : length, 0.218, side ? length : 0.316);
+    const glaze = ["#145978", "#278ba1", "#176481", "#348e9b"];
+    for (let i = 0; i < tiles; i++) {
+      const f = (i + 0.5) / tiles;
+      addBox(flat, glaze[i % glaze.length], ax + (bx - ax) * f, water - 0.018, az + (bz - az) * f,
+        side ? 0.33 : length / tiles - 0.023, 0.18, side ? length / tiles - 0.023 : 0.33);
+      addBox(flat, i % 3 === 0 ? "#fdf1dc" : coping, ax + (bx - ax) * f, 0.028, az + (bz - az) * f,
+        ax === bx ? 0.42 : length / tiles - 0.018, 0.08, az === bz ? 0.42 : length / tiles - 0.018);
+    }
+  };
+  rim(-w, -d, w, -d);
+  rim(-w, -d, -w, d);
+  rim(w, -d, w, d);
+  rim(-w, d, stepL, d);
+  rim(stepR, d, w, d);
+
+  // Bent stainless rails, deck sockets and three treads, all in the basin batch.
+  const ladderZ = -2.85, railX = -w + 0.39;
+  for (const pz of [ladderZ - 0.37, ladderZ + 0.37]) {
+    const profile = [[-w - 0.42, 0.06], [-w - 0.42, 0.48], [-w - 0.34, 0.67],
+      [-w - 0.13, 0.72], [railX - 0.09, 0.54], [railX, 0.31], [railX, -1.23]];
+    const rail = new THREE.CatmullRomCurve3(profile.map(([px, y]) => new THREE.Vector3(x + px, y, z + pz)));
+    flat.push([new THREE.TubeGeometry(rail, 22, 0.049, 10, false), "#96afba"]);
+    flat.push([new THREE.TubeGeometry(rail, 22, 0.018, 6, false).translate(0.032, 0.02, 0.027), "#f1faf6"]);
+    flat.push([cyl(0.095, 0.12, 0.055, x - w - 0.42, 0.055, z + pz), "#859da5"]);
+  }
+  for (const y of [0.03, -0.44, -0.91]) {
+    addBox(flat, "#869fac", railX, y, ladderZ, 0.17, 0.065, 0.75);
+    addBox(flat, "#d9eeee", railX + 0.065, y + 0.021, ladderZ, 0.043, 0.052, 0.75);
+  }
+
+  // Floor panels follow the same shelf and slope as the walking surface.
+  for (const [a, b, ya, yb, color] of [
+    [-d, -2.2, deep, deep, deepTile], [-2.2, 0.5, deep, shallow, tile], [0.5, d, shallow, shallow, "#a0dae0"],
+  ] as const) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute([
+      x - w, ya, z + a, x + w, ya, z + a, x - w, yb, z + b, x + w, yb, z + b,
+    ], 3));
+    g.setIndex([0, 2, 1, 1, 2, 3]);
+    g.computeVertexNormals();
+    flat.push([g, color]);
+  }
+  // A submerged bench along the east wall gives the two older children a place to stand.
+  addBox(flat, "#8bc8d1", (bench.x0 + bench.x1) / 2, (bench.y + shallow) / 2, (bench.z0 + bench.z1) / 2,
+    bench.x1 - bench.x0, bench.y - shallow, bench.z1 - bench.z0);
+  addBox(flat, "#b4dade", bench.x0 + 0.06, bench.y + 0.005, (bench.z0 + bench.z1) / 2, 0.11, 0.01, bench.z1 - bench.z0);
+
+  for (let i = 0; i < 4; i++) {
+    const length = (d - steps.foot) / 4, pz = steps.foot + length * (i + 0.5);
+    const top = hotelPoolBed(x + steps.x, z + pz);
+    addBox(flat, i % 2 ? "#d8eff0" : "#c3e6e8", steps.x, (top + shallow) / 2, pz, steps.width, top - shallow, length);
+    addBox(flat, "#80bac2", steps.x, top + 0.004, pz - length / 2 + 0.035, steps.width, 0.008, 0.045);
+  }
+
+  const wall = (px: number, pz: number, width: number, length: number) => {
+    addBox(parts, "#f2dfbf", px, 0.38, pz, width, 0.76, length);
+    addBox(parts, "#bb7958", px, 0.76, pz, width + 0.12, 0.18, length + 0.12);
+    col.addBox(x + px, z + pz, width, length);
+  };
+  const span = deck.south - deck.north;
+  for (const px of [-deck.halfWidth, deck.halfWidth]) wall(px, (deck.north + deck.south) / 2, 0.25, span);
+  wall(0, deck.north, deck.halfWidth * 2, 0.25);
+  const gapL = 0.2, gapR = 2.7;
+  wall((gapL - deck.halfWidth) / 2, deck.south, gapL + deck.halfWidth, 0.25);
+  wall((gapR + deck.halfWidth) / 2, deck.south, deck.halfWidth - gapR, 0.25);
+
+  for (const [i, px] of [-4.3, -1.55, 1.25, 4.05].entries()) {
+    const pz = -6.75, color = ["#38aab4", "#ee8056", "#ee8056", "#38aab4"][i];
+    addBox(parts, "#b57b55", px, 0.22, pz, 0.95, 0.34, 2);
+    addBox(parts, color, px, 0.43, pz + 0.34, 1, 0.14, 1.24);
+    parts.push([new THREE.BoxGeometry(1, 0.15, 0.91).rotateX(0.58).translate(x + px, 0.64, z + pz - 0.62), color]);
+    addBox(parts, "#fff4df", px, 0.49, pz + 0.77, 0.96, 0.05, 0.23);
+    col.addBox(x + px, z + pz, 1, 2.05);
+  }
+  for (const px of [-2.95, 2.65]) {
+    const pz = -7.5;
+    // A cool core and a lighter edge extend beyond the feet, in the afternoon sun's north-east direction.
+    for (const [scale, height, color] of [[1, 0.008, "#b5ada0"], [0.78, 0.009, "#929e96"]] as const) {
+      flat.push([new THREE.CircleGeometry(1, 8).rotateZ(Math.PI / 8).rotateX(-Math.PI / 2)
+        .scale(0.86 * scale, 1, 0.49 * scale).translate(x + px + 0.8, height, z + pz - 0.48), color]);
+    }
+    parts.push([cyl(0.035, 0.045, 2.45, x + px, 1.23, z + pz, 8), "#9b704f"]);
+    parts.push([cyl(0.29, 0.38, 0.12, x + px, 0.06, z + pz, 8), "#bda485"]);
+    const ribs = 10;
+    for (let i = 0; i < ribs; i++) {
+      const a = i * Math.PI * 2 / ribs, b = (i + 1) * Math.PI * 2 / ribs;
+      const color = i % 2 ? "#fff4df" : px < 0 ? "#239b9a" : "#ed7954";
+      const hem = i % 2 ? "#dfd2bb" : px < 0 ? "#80c1b2" : "#e8b08a";
+      const below = i % 2 ? "#bcb59e" : px < 0 ? "#438e83" : "#bb7859";
+      const point = (angle: number, t: number) => [x + px + Math.cos(angle) * 1.55 * t, 2.85 - 0.55 * t, z + pz + Math.sin(angle) * 1.55 * t];
+      // Split the old planar wedge at 90% radius: a fabric hem, with the same peak and rim.
+      for (const [positions, indices, top, bottom] of [
+        [[x + px, 2.85, z + pz, ...point(b, 0.9), ...point(a, 0.9)], [0, 1, 2], color, color],
+        [[...point(a, 0.9), ...point(b, 0.9), ...point(b, 1), ...point(a, 1)], [0, 1, 2, 0, 2, 3], hem, below],
+      ] as [number[], number[], string, string][]) {
+        const canopy = new THREE.BufferGeometry();
+        canopy.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        canopy.setIndex(indices);
+        const underside = canopy.clone();
+        underside.setIndex(indices.flatMap((_, j) => j % 3 ? [] : [indices[j], indices[j + 2], indices[j + 1]]));
+        canopy.computeVertexNormals(); underside.computeVertexNormals();
+        parts.push([canopy, top], [underside, bottom]);
+      }
+    }
+    col.addCircle(x + px, z + pz, 0.3);
+  }
+
+  const towelX = -4.7, towelZ = 3.75;
+  for (const h of [0.23, 0.61, 0.99]) {
+    addBox(parts, "#bc8258", towelX, h, towelZ, 1.12, 0.09, 0.58);
+    for (const [j, color] of ["#fff6e5", "#38aab4", "#f6a853"].entries()) {
+      for (const [g, ink] of rolledTowelParts(color)) parts.push([g.rotateX(Math.PI / 2)
+        .translate(x + towelX + (j - 1) * 0.31, h + 0.155, z + towelZ), ink]);
+    }
+  }
+  for (const dx of [-0.49, 0.49]) addBox(parts, "#995e40", towelX + dx, 0.57, towelZ, 0.12, 1.14, 0.6);
+  col.addBox(x + towelX, z + towelZ, 1.12, 0.6);
+
+  const random = rand(929);
+  for (const [px, pz] of [[-4.8, 5.9], [4.8, 5.9]]) {
+    parts.push([cyl(0.48, 0.35, 0.54, x + px, 0.27, z + pz, 9), "#cc805b"]);
+    parts.push([cyl(0.5, 0.5, 0.08, x + px, 0.51, z + pz, 9), "#e6a478"]);
+    const palm: Part[] = [];
+    farPalm(palm, random, 0, 0, 4.2, px < 0 ? 1.6 : -1.6, 0.12);
+    for (const [g, color] of palm) parts.push([g.scale(0.39, 0.39, 0.39).translate(x + px, 0.5, z + pz), color]);
+    col.addCircle(x + px, z + pz, 0.48);
+  }
+
+  POOLS.push({ bounds: hotelPoolBounds(), y: water, bed: hotelPoolBed });
+}
+
+function poolFloats() {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const panels: Part[] = [];
+  const arc = Math.PI / 4;
+  for (let i = 0; i < 8; i++) {
+    panels.push([new THREE.TorusGeometry(0.42, 0.142, 10, 4, arc).rotateZ(i * arc).rotateX(-Math.PI / 2),
+      i % 2 === 0 ? "#ff805f" : "#ffebbd"]);
+  }
+  const ring = new THREE.Mesh(colourMerge(panels), material);
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.83, 0.08, 0.21),
+    new THREE.Vector3(-0.12, -0.075, -0.54), new THREE.Vector3(0.83, 0.055, 0.09));
+  const noodleParts: Part[] = [[new THREE.TubeGeometry(curve, 18, 0.099, 10, false), "#efcf42"]];
+  for (const end of [0, 1]) {
+    const tip = curve.getPoint(end), dir = curve.getTangent(end).multiplyScalar(end === 0 ? -1 : 1);
+    const rot = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+    noodleParts.push([new THREE.RingGeometry(0.034, 0.099, 10).applyQuaternion(rot).translate(tip.x, tip.y, tip.z), "#ffe98c"]);
+  }
+  return { ring, noodle: new THREE.Mesh(colourMerge(noodleParts), material) };
+}
+
+export function hotelPoolWater() {
+  const { x, z, halfWidth, halfLength, water } = HOTEL_POOL;
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      tick: { value: 0 },
+      bathers: { value: POOL_KIDS.map((kid) => new THREE.Vector2(POOL_CIRCLE[kid].x - x, POOL_CIRCLE[kid].z - z)) },
+    },
+    vertexShader: `varying vec2 point, below;
+      void main() {
+        point = uv;
+        vec3 ray = normalize((modelMatrix * vec4(position, 1.0)).xyz - cameraPosition);
+        vec3 bent = refract(ray, vec3(0.0, 1.0, 0.0), 0.75);
+        below = bent.xz / max(0.5, -bent.y);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `varying vec2 point, below; uniform float tick; uniform vec2 bathers[3];
+      void main() {
+        vec2 size = vec2(${(halfWidth * 2).toFixed(1)}, ${(halfLength * 2).toFixed(1)});
+        vec2 at = vec2(point.x - 0.5, 0.5 - point.y) * size;
+        float depth = mix(1.85, 1.04, smoothstep(-2.2, 0.5, at.y));
+        vec2 floorAt = at + below * depth;
+        // The shared edges of two offset grids make a net of sunlight. Bend the
+        // cells slowly and soften the light where the ray reaches the wall.
+        vec2 p = floorAt * 1.26;
+        p += 0.25 * sin(p.yx * 1.65 + vec2(0.29, -0.22) * tick)
+           + 0.13 * cos(p.yx * 3.06 + p * 0.8 - 0.32 * tick);
+        vec2 cell = vec2(1.0, 1.732);
+        vec2 a = mod(p, cell) - 0.5 * cell;
+        vec2 b = mod(p + 0.5 * cell, cell) - 0.5 * cell;
+        vec2 q = abs(dot(a, a) < dot(b, b) ? a : b);
+        float edge = max(q.x, dot(q, vec2(0.5, 0.866)));
+        float light = smoothstep(0.425, 0.495, edge) * (0.58 + 0.34 * sin(p.x * 2.3 + p.y));
+        vec2 margin = size * 0.5 - abs(floorAt);
+        light *= smoothstep(0.1, 0.6, min(margin.x, margin.y));
+        float wake = 0.0;
+        for (int i = 0; i < 3; i++) {
+          vec2 d = at - bathers[i];
+          float phase = fract(tick * 0.62 + float(i) * 0.37);
+          float rim = (i == 2 ? 0.38 : 0.21) + 0.27 * phase;
+          float ring = 1.0 - smoothstep(0.015, 0.045, abs(length(d) - rim));
+          wake += ring * sin(phase * 3.14159) * (0.55 + 0.45 * sin(d.x * 11.0 + d.y * 13.0 + tick * 2.0));
+        }
+        float shelf = smoothstep(0.35, 0.7, 1.0 - point.y);
+        vec3 color = mix(vec3(0.018, 0.24, 0.35), vec3(0.035, 0.49, 0.50), shelf);
+        gl_FragColor = vec4(color + vec3(0.23, 0.27, 0.21) * light + wake * 0.18, 0.64 - shelf * 0.09);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(halfWidth * 2, halfLength * 2).rotateX(-Math.PI / 2), material);
+  mesh.name = "hotel-pool-water";
+  mesh.userData.thin = true;
+  mesh.position.set(x, water, z);
+  mesh.renderOrder = 2;
+  const { ring, noodle } = poolFloats();
+  mesh.add(ring, noodle);
+  const update = (time: number) => {
+    const t = poolMotionPreference?.matches ? 0 : time;
+    material.uniforms.tick.value = t;
+    ring.position.set(-0.57 + 0.19 * Math.sin(t * 0.31), 0.038 + 0.018 * Math.sin(t * 1.7), -2.84 + 0.14 * Math.cos(t * 0.37));
+    ring.rotation.set(0.055 * Math.sin(t * 1.2), 0.28 + 0.34 * Math.sin(t * 0.27), 0.044 * Math.cos(t * 1.55));
+    noodle.position.set(-1.62 + 0.17 * Math.cos(t * 0.29), 0.023 + 0.015 * Math.sin(t * 1.4), -1.23 + 0.14 * Math.sin(t * 0.4));
+    noodle.rotation.y = -0.68 + 0.23 * Math.sin(t * 0.36);
+  };
+  update(0);
+  return { mesh, update };
 }

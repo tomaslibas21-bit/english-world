@@ -1,32 +1,46 @@
+import { normalizeLearnerName } from "../state/learnerName";
 // One conversation between the learner and an NPC: plays NPC lines, opens the learner's
 // turn (speech or typing), sends answers to the dialogue engine and records progress.
+import { EDITION } from "../edition";
+import { sameNegation } from "../convo/offeredAnswer";
 import { Conversation, type TurnOut } from "../convo/dialogue";
 import { createSpeechAttempt, hasNegation, speechSupported } from "../convo/speech";
 import { audioDiagnosticsPaused } from "../convo/audioDiagnostics";
 import { polarityChoices, bestReading } from "../convo/readings";
+import { bestPhrase } from "../convo/bestPhrase";
+import { isRuinsChat, isRuinsTopic } from "../content/ruinsChats";
+import { concertInvitation, PHONE_CALLS } from "../content/phoneCalls";
 import { GLOBAL } from "../content/global";
+import { isTownQuest } from "../content/townQuests";
 import { NPCS } from "../content/npcs";
 import { coachVoice, npcVoice } from "../content/voices";
 import { getSituation } from "../content/situations/catalog";
 import type { SituationDef } from "../content/types";
-import { useStore, type TranscriptLine } from "../state/store";
+import { useStore, type ConvUI, type TranscriptLine } from "../state/store";
+import { sentenceInput } from "../state/cards";
 import { sitProgress, stars } from "../state/progress";
 import { audio } from "./audio";
+import type { VoiceVisualOwner } from "./talkNatural/contract";
+import { notifyTurnReaction, trackNpcVoice, type TalkFeedback } from "./talkNatural/feedback";
+import { displayNames } from "../convo/nameSpans";
 import { displayUtterance } from "../convo/normalize";
 import { addressInformal, compose } from "../convo/compose";
 import { setKnownNames } from "../convo/slots";
 import type { Nlu } from "../convo/nlu";
 import { L } from "../ui/i18n";
+import { CINEMA_TICKETS } from "./cinema/program";
 import { answerCandidates, compareRepeat, makeGuess, pickSuggestions, playerVars, rankAnswers, repeatProgress, yesPicksGuess, type Guess } from "../convo/suggest";
 
 const nluCache = new Map<string, Nlu>();
 let lineId = 1;
 
-export interface SessionHooks {
+export interface SessionHooks extends TalkFeedback {
   /** (`text`: what they say, for the face.) */
   npcTalk(npcId: string, seconds: number, text?: string): void;
-  /** The person's face as the learner's answer lands: a nod (understood), a puzzled look (not, or not sure). */
-  npcReact?(npcId: string, kind: "nod" | "puzzled" | "clap"): void;
+  /** Leave unrecorded lines available as text without falling back to browser speech. */
+  recordedOnly?: boolean;
+  /** Whether the last turn hands off directly to an activity in the town. */
+  autoClose?(): boolean;
   onEvent(name: string, data: any): void;
   onEnd(sit: SituationDef, completed: boolean): void;
 }
@@ -52,7 +66,9 @@ export class Session {
   /** Bumped whenever a practice starts or is cancelled (a stale one never goes on to listen). */
   private practiceRun = 0;
 
-  constructor(sitId: string, hooks: SessionHooks) {
+  private get recordedOnly() { return this.hooks.recordedOnly || this.sit.id === CINEMA_TICKETS.situation; }
+
+  constructor(sitId: string, hooks: SessionHooks, private introOverride?: string) {
     // (loaded before a session starts: Game / LightGame, src/game/prefetch.ts whenLoaded)
     const sit = getSituation(sitId);
     if (!sit) throw new Error("Situation not loaded " + sitId);
@@ -61,11 +77,11 @@ export class Session {
     const st = useStore.getState();
     const prof = st.progress.profile;
     const sp = sitProgress(st.progress, sitId);
-    const player = { name: prof?.name || "Tomas", surname: prof?.surname || "", gender: prof?.gender || "m", datePartner: prof?.datePartner };
+    const player = { name: normalizeLearnerName(prof?.name) || "Tomas", surname: normalizeLearnerName(prof?.surname), gender: prof?.gender || "m", datePartner: prof?.datePartner };
     setKnownNames([player.name, player.surname].filter(Boolean));
     audio.names = [player.name, player.surname].filter(Boolean);
     this.conv = new Conversation(sit, {
-      global: GLOBAL, npcs: NPCS, player, visits: sp.completions, memory: sp.memory, sharedNlu: nluCache,
+      global: GLOBAL, npcs: NPCS, player, visits: isTownQuest(sitId) ? sp.visits : sp.completions, memory: sp.memory, sharedNlu: nluCache,
     });
     // „Lėčiau“ chosen last time in this situation
     if (sp.slow) this.conv.slow = true;
@@ -82,19 +98,36 @@ export class Session {
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
-  async begin() {
+  async begin(firstChoice = false) {
+    if (isRuinsChat(this.sit.id)) audio.preload(["ruinsRight", "ruinsRetry"]);
     const st = useStore.getState();
     const prof = st.progress.profile;
     const date = this.sit.npc === "sam" || this.sit.npc === "emma";
     const npcId = date ? prof?.datePartner ?? (prof?.gender === "f" ? "sam" : "emma") : this.sit.npc;
     st.setConv({
-      active: true, sitId: this.sit.id, npcId, hostId: npcId, mode: this.sit.mode ?? "talk", transcript: [], phase: "npc",
+      active: true, sitId: this.sit.id, npcId, hostId: npcId, mode: this.sit.mode ?? "talk", transcript: [], bestPhrase: null, phase: "npc",
       suggest: [], hints: [], chosen: {}, openHint: null, mic: { status: speechSupported() ? "off" : "unsupported", heard: "" },
       failures: 0, misses: 0, slowMode: this.conv.slow, lastHeard: "", prefix: false, completed: false, speaking: null, reveal: {}, note: null, typing: !speechSupported(), newExpressions: [],
-      checklist: [], focus: 0, stepId: null, lineKey: null, guess: null, practice: null, speechChoices:undefined, run: st.conv.run + 1, guideHidden: false,
-      introOpen: true,
+      checklist: [], focus: 0, stepId: null, stepProgress: this.stepProgress(null), lineKey: null, guess: null, practice: null, speechChoices:undefined, run: st.conv.run + 1, guideHidden: false,
+      introOpen: !firstChoice, introOverride: this.introOverride,
     });
-    if (await this.introRead() && this.alive) await this.play(this.conv.start());
+    if (!(await this.introRead()) || !this.alive) return;
+    // Recorded-only turns check the clip list before playback. The scene card can open while it loads.
+    if (this.recordedOnly && !firstChoice) {
+      await audio.init();
+      if (!this.alive) return;
+    }
+    const out = this.conv.start();
+    const started = useStore.getState();
+    if (this.sit.id === "s34-meeting" && started.progress.phone?.office) {
+      started.updateProgress((p) => { delete p.phone!.office; });
+    }
+    if (firstChoice) {
+      // The review link opens at the learner's turn. Keep the question available to read or replay.
+      const prompt = out.lines.at(-1);
+      if (prompt) this.pushLine({ who: "npc", npc: prompt.npc, sentence: prompt.sentence, slow: prompt.slow });
+      await this.play({ ...out, lines: [] });
+    } else await this.play(out);
   }
 
   /** Wait for the learner to dismiss the scene card before starting the dialogue engine. */
@@ -110,34 +143,95 @@ export class Session {
   private pushLine(l: Omit<TranscriptLine, "id">) {
     const id = lineId++;
     useStore.getState().setConv((c) => ({ transcript: [...c.transcript, { ...l, id }].slice(-40) }));
+    if (this.sit.saveNpcPhrases && l.who === "npc" && l.sentence) {
+      const { units } = l.sentence;
+      const { en, lt, ipa, sentence } = sentenceInput(l.sentence, this.sit.id);
+      const key = `${this.sit.id}:heard:${en}`;
+      useStore.getState().updateProgress(p => {
+        p.phrases[key] = { en, lt, ipa, sentence: { ...sentence, units, lineId: key },
+          speakerId: l.npc, sitId: this.sit.id,
+          count: (p.phrases[key]?.count ?? 0) + 1, last: Date.now() };
+      });
+    }
     return id;
   }
 
-  private async play(out: TurnOut) {
+  playVoice(...args: Parameters<typeof audio.play>) {
+    const [voice, speed, say, options] = args;
+    if (this.recordedOnly && !audio.hasClip(voice, speed, say)) return Promise.resolve(true);
+    return this.recordedOnly && this.sit.optionalVoice
+      ? audio.play(voice, speed, say, { ...options, optional: true, recordingOnly: true }).then(() => this.alive)
+      : audio.play(...args);
+  }
+
+  replayVoice(npcId: string, line: number) {
+    return this.alive ? this.hooks.npcVoice?.(npcId, line, "transcript") : undefined;
+  }
+
+  private stepProgress(previous: ConvUI["stepProgress"]): ConvUI["stepProgress"] {
+    const { steps } = this.sit;
+    if (!steps.length || this.conv.completed) return null;
+    const current = this.conv.effectiveStep();
+    const step = current ? steps.indexOf(current) : -1;
+    return { step: step < 0 ? previous?.step ?? 1 : step + 1, of: steps.length };
+  }
+
+  private async play(out: TurnOut, repeat = false) {
     if (!this.alive) return;
     const st = useStore.getState();
     // the question the person is about to ask (the phase picture changes as they start speaking);
     // "closing" when this turn is the goodbye
-    st.setConv({ phase: "npc", stepId: this.conv.ended ? "closing" : this.conv.pending?.id ?? this.conv.effectiveStep()?.id ?? null });
+    const optionalVoice = this.sit.optionalVoice === true;
+    st.setConv({
+      phase: "npc", stepId: this.conv.ended ? "closing" : this.conv.pending?.id ?? this.conv.effectiveStep()?.id ?? null,
+      stepProgress: this.stepProgress(st.conv.stepProgress),
+      ...(optionalVoice ? { checklist: this.conv.checklist() } : {}),
+    });
     this.stopListening("NPC turn");
     if (out.note) st.setConv({ note: out.note });
     // "Slower, please" made this conversation slow: the „Lėčiau“ switch shows it, and it is remembered
     if (this.conv.slow !== useStore.getState().conv.slowMode) this.setSlowMode(this.conv.slow);
     // an event happens where it was raised among the lines: the phone rings before "Grant here", the plant falls
     // before "The plant is fine"
-    const fire = (i: number) => { for (const e of out.events) if ((e.at ?? Infinity) === i) this.hooks.onEvent(e.name, e.data); };
     void audio.prefetch(out.lines.slice(1).map((l) => ({ voice: npcVoice(NPCS[l.npc]), speed: NPCS[l.npc]?.speed ?? 1, text: l.sentence.say })));
     for (const [i, l] of out.lines.entries()) {
       if (!this.alive) return;
-      fire(i);
+      for (const e of out.events) {
+        if (e.at !== i) continue;
+        if (e.name === "dialogue-pause") {
+          await wait(e.data.ms);
+          if (!this.alive) return;
+        } else if (!e.data?.afterMs) this.hooks.onEvent(e.name, e.data);
+      }
       const npc = NPCS[l.npc];
+      const shownAt = performance.now();
       const id = this.pushLine({ who: "npc", npc: l.npc, sentence: l.sentence, slow: l.slow });
       const slow = !!l.slow || useStore.getState().settings.slowVoice;
       useStore.getState().setConv({ speaking: id, npcId: l.npc, lineKey: l.lineId });
-      const dur = audio.clipDuration(npcVoice(npc), npc?.speed ?? 1, l.sentence.say) ?? Math.max(1.2, l.sentence.say.length * 0.06);
+      const voice = npcVoice(npc), speed = npc?.speed ?? 1;
+      const clip = audio.clipDuration(voice, speed, l.sentence.say);
+      const dur = clip ?? Math.max(1.2, l.sentence.say.length * 0.06);
       this.hooks.npcTalk(l.npc, dur / (slow ? 0.82 : 1), l.sentence.say);
-      if (!await audio.play(npcVoice(npc), npc?.speed ?? 1, l.sentence.say, { slow, male: npc?.gender === "m" })) return;
-      await wait(160);
+      const skipped = !!this.recordedOnly && clip === null;
+      const visual = trackNpcVoice(this.hooks, l.npc, id, repeat, skipped);
+      const cues = out.events.filter((e) => e.at === i && e.data?.afterMs).map((e) => {
+        const delay = e.data.afterMs / (slow ? 0.82 : 1);
+        return setTimeout(() => { if (this.alive) this.hooks.onEvent(e.name, e.data); }, delay);
+      });
+      try {
+        if (skipped) {
+          if (this.hooks.recordedOnly) await wait(Math.min(2000, dur * 600));
+        } else {
+          const played = await audio.play(voice, speed, l.sentence.say, { slow, male: npc?.gender === "m",
+            ...(optionalVoice ? { optional: true, recordingOnly: this.recordedOnly } : {}), ...visual });
+          if (!played && !optionalVoice) return;
+        }
+      } finally {
+        cues.forEach(clearTimeout);
+      }
+      const pause = Math.max(!skipped || this.hooks.recordedOnly ? 160 : 0,
+        (this.sit.minNpcLineMs ?? 0) - (performance.now() - shownAt));
+      if (pause > 0) await wait(pause);
     }
     // the learner left (Esc, another situation) while the person was talking: no events (a taxi
     // ride…) or next turn from this conversation (close() has already counted a completed task)
@@ -152,7 +246,7 @@ export class Session {
     }
     for (const e of out.events) if ((e.at ?? Infinity) >= out.lines.length) this.hooks.onEvent(e.name, e.data);
     if (out.completed && !this.wasCompleted) this.onCompleted();
-    if (this.conv.ended) { this.finish(); return; }
+    if (this.conv.ended) { this.finish(this.hooks.autoClose?.()); return; }
     this.yourTurn();
   }
 
@@ -160,7 +254,9 @@ export class Session {
     if (!this.alive) return;
     const st = useStore.getState();
     const sup = this.conv.support();
-    st.setConv({ phase: "you", suggest: sup.suggest, hints: sup.hints, focus: 0, checklist: this.conv.checklist(), openHint: st.settings.hintsOpen ? (sup.hints[0] ?? null) : st.conv.openHint && sup.hints.includes(st.conv.openHint) ? st.conv.openHint : null });
+    st.setConv({ phase: "you", suggest: sup.suggest, hints: sup.hints, focus: 0, checklist: this.conv.checklist(),
+      stepProgress: this.stepProgress(st.conv.stepProgress),
+      openHint: st.settings.hintsOpen ? (sup.hints[0] ?? null) : st.conv.openHint && sup.hints.includes(st.conv.openHint) ? st.conv.openHint : null });
     if (speechSupported() && !st.hud.panel && !st.conv.typing && !st.conv.speechChoices?.length && document.visibilityState === "visible") this.autoListen(250);
   }
 
@@ -203,7 +299,12 @@ export class Session {
       onUpdate: (s) => {
         if (!this.alive || this.speech !== attempt) return;
         const map: Record<string, any> = { idle: "off", starting: "starting", listening: "listening", reconnecting: "reconnecting", denied: "denied", error: "error", nothing: "nothing" };
-        useStore.getState().setConv({ mic: { status: map[s.status], heard: s.heard, error: s.error } });
+        const state = useStore.getState();
+        state.setConv({ mic: { status: map[s.status], heard: s.heard, error: s.error } });
+        if (s.status === "nothing" && state.conv.phase === "you" && !state.hud.panel && !state.conv.typing && !this.busy) {
+          const out = this.conv.silence();
+          if (out) void this.play(out);
+        }
       },
       onCommit: (text, alts) => {
         if (this.alive && this.speech === attempt) void this.submit(text, alts, "voice");
@@ -257,9 +358,12 @@ export class Session {
       if (best !== clean) { alts = [clean, ...alts.filter((a) => a !== best)]; clean = best; }
     }
     if (via === "helped") this.helpedTried.add(`${this.momentId()}|${clean}`);
+    // An answer can advance the turn, so collect its model answers before sending it.
+    const candidates = this.answerCandidates([clean, ...alts.slice(0, 3)]);
     st.setConv({ phase: "thinking", lastHeard: clean, guess: null, practice: null });
     let chosen = clean;
-    let out = this.conv.input(clean);
+    const offered = via === "voice" && (confirmed || sameNegation([clean, ...alts])) ? candidates : undefined;
+    let out = this.conv.input(clean, offered, EDITION.id === "es");
     if (!out.understood) {
       for (const a of alts) {
         if (hasNegation(clean) && !hasNegation(a)) continue;
@@ -267,28 +371,47 @@ export class Session {
         if (probe.ok) { this.conv.failures = Math.max(0, this.conv.failures - 1); chosen = a; out = this.conv.input(a); break; }
       }
     }
-    this.pushLine({ who: "you", text: displayUtterance(chosen), understood: out.understood, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
+    const nameSpans = out.understood && !out.checkNo ? out.parse?.nameSpans : undefined;
+    const en = displayUtterance(displayNames(chosen, nameSpans));
+    const exact = guess?.options.find((option) => option.en === chosen)
+      ?? candidates.find((candidate) => displayUtterance(candidate.en) === en);
+    const match = exact ? undefined : rankAnswers([chosen], candidates)[0];
+    const phrase = exact ?? match?.s ?? { en, nat: "", say: en };
+    const score = exact ? 1 : match?.score ?? 0;
+    const answerDisplay = out.checking ? "clarify" : out.understood && !out.checkNo ? "matched" : "retry";
+    const ruins = isRuinsChat(this.sit.id);
+    const retry = ruins ? "ruinsRetry" : "soft";
+    const aboutVisit = answerDisplay === "matched" && isRuinsTopic(this.sit.id, out.parse?.segments);
+    st.setConv((c) => ({ bestPhrase: bestPhrase(c.bestPhrase, { ...phrase, spoken: via === "voice", score, aboutVisit }) }));
+    const replyText = (text: string) => {
+      const reply = displayUtterance(text).normalize("NFC").replace(/^[¡¿]+|[.!?]+$/gu, "");
+      return nameSpans?.source === chosen ? reply : reply.toLowerCase();
+    };
+    const authored = answerDisplay === "matched"
+      ? candidates.find((candidate) => replyText(candidate.en) === replyText(en)) : undefined;
+    this.pushLine({ who: "you", text: authored?.en ?? en, sentence: authored,
+      understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
     // the one who answers (else the last to speak) shows at once whether they got it
     const who = out.lines[0]?.npc ?? (useStore.getState().conv.npcId || this.sit.npc);
-    this.hooks.npcReact?.(who, out.understood && !out.checking && !out.checkNo ? "nod" : "puzzled");
+    const repeat = notifyTurnReaction(this.hooks, who, out);
     if (out.understood && out.checkNo) {
       // "No" to "Sorry, did you say a latte?": the person didn't get it, so it counts as a miss (the help comes)
-      audio.sfx("soft");
+      audio.sfx(retry);
       st.setConv({ misses: useStore.getState().conv.misses + 1, prefix: false, mic: { status: "off", heard: "" } });
     } else if (out.understood) {
-      audio.sfx(out.checking ? "soft" : "success");
+      audio.sfx(out.checking ? "soft" : ruins ? "ruinsRight" : "success");
       st.setConv({ failures: 0, misses: 0, prefix: false, mic: { status: "off", heard: "" } });
       // an answer chosen from the never-stuck help wasn't said: it earns no phrase
       if (via !== "helped") this.recordExpressions(out.hintsUsed);
       for (const t of out.tips) st.toast({ kind: "tip", title: L("Patarimas"), body: t.lt, better: t.better });
     } else {
-      audio.sfx("soft");
+      audio.sfx(retry);
       // never stuck: from the second miss in a row, the moment's own answers are offered too
       const misses = useStore.getState().conv.misses + 1;
       st.setConv({ failures: out.failures || this.conv.failures, misses, prefix: !!out.prefix, guess: this.didYouMean(clean, alts, misses >= 2) });
     }
     this.busy = false;
-    if (out.lines.length) await this.play(out);
+    if (out.lines.length) await this.play(out, repeat);
     else if (!out.understood) {
       // first miss: no NPC reaction, just let the learner try again (or type)
       useStore.getState().setConv({ phase: "you" });
@@ -304,19 +427,29 @@ export class Session {
     return bestReading(this.conv.nlu, this.conv.expectedIntents(), text, alts);
   }
 
+  private answerCandidates(heard: string[]) {
+    const { conv: c, progress } = useStore.getState();
+    const ids = new Set([...c.suggest.flatMap((s) => s.hint ? [s.hint] : []), ...c.hints]);
+    const groups = [...ids].flatMap((id) => {
+      const g = this.sit.hints[id] ?? GLOBAL.hints[id];
+      return g ? [{ g, chosen: c.chosen[id] }] : [];
+    });
+    const lastNpc = c.transcript.findLast((l) => l.who === "npc" && l.npc)?.npc ?? c.npcId;
+    const prof = progress.profile;
+    return answerCandidates(this.sit, groups, {
+      formal: !addressInformal(NPCS[c.npcId]),
+      gender: prof?.gender ?? "m",
+      npcGender: NPCS[lastNpc]?.gender ?? "f",
+      vars: playerVars(prof, this.conv.said),
+    }, heard);
+  }
+
   /** "Did you mean…?": the 1–2 model answers of the current hint groups closest to what was heard
    *  (and understood by the engine right now), or null (silence, noise, nothing close). */
   private didYouMean(heard: string, alts: string[], stuck = false): Guess | null {
     try {
-      const st = useStore.getState();
-      const c = st.conv;
-      const ids = [...new Set([...c.suggest.map((x) => x.hint).filter(Boolean) as string[], ...c.hints])];
-      const groups = ids.map((id) => ({ g: this.sit.hints[id] ?? GLOBAL.hints[id], chosen: c.chosen[id] })).filter((x) => !!x.g);
-      const lastNpc = [...c.transcript].reverse().find((l) => l.who === "npc" && l.npc)?.npc ?? c.npcId;
-      const prof = st.progress.profile;
-      const opts = { formal: !addressInformal(NPCS[c.npcId]), gender: prof?.gender ?? "m", npcGender: NPCS[lastNpc]?.gender ?? "f", vars: playerVars(prof, this.conv.said) } as const;
       const heardAll = [heard, ...alts.slice(0, 3)];
-      const cands = answerCandidates(this.sit, groups, opts, heardAll);
+      const cands = this.answerCandidates(heardAll);
       const ranked = rankAnswers(heardAll, cands);
       const expected = this.conv.expectedIntents();
       const understands = (en: string) => this.conv.nlu.parse(en, expected).ok;
@@ -347,7 +480,7 @@ export class Session {
     this.stopListening("practice requested");
     const run = ++this.practiceRun;
     useStore.getState().setConv({ practice: { en, status: "playing", heard: "" } });
-    if (!await audio.play(coachVoice(useStore.getState().progress.profile?.gender), 1, say)) return;
+    if (!await this.playVoice(coachVoice(useStore.getState().progress.profile?.gender), 1, say)) return;
     // cancelled meanwhile (another button, the mic, the person's turn, left)?
     if (run !== this.practiceRun || !this.alive || this.speech || useStore.getState().conv.phase !== "you") return;
     const attempt = createSpeechAttempt({
@@ -427,12 +560,27 @@ export class Session {
       s.memory = { ...s.memory, ...this.conv.memoryOut };
       after = stars(s);
       p.sits[this.sit.id] = s;
+      if (Object.hasOwn(PHONE_CALLS, this.sit.id) && p.phone) delete p.phone.missed[this.sit.id];
+      if (this.sit.id === "s83-invite-call") {
+        const invitation = concertInvitation(this.conv.s, this.sit.entities?.place ?? []);
+        if (invitation) {
+          p.phone ??= { played: 0, missed: {} };
+          p.phone.invitation = invitation;
+          p.phone.followUp = "invitation";
+        }
+      } else if (this.sit.id === "s90-running-late") {
+        p.phone ??= { played: 0, missed: {} };
+        p.phone.office = true;
+        p.phone.followUp = "office";
+      }
     });
     st.setConv({ completed: true, checklist: this.conv.checklist() });
     audio.sfx("cheer");
     // the person the learner is talking with is pleased: a little applause (after their nod and their last words)
     this.hooks.npcReact?.(st.conv.npcId || this.sit.npc, "clap");
-    st.toast({ kind: "stamp", sitId: this.sit.id, title: after > before ? `${"★".repeat(after)} ${this.sit.title.en}` : `✓ ${this.sit.title.en}`, body: after > before ? L("Nauja žvaigždutė! Situacija įveikta.") : L("Puiku! Situacija įveikta dar kartą.") });
+    if (!isRuinsChat(this.sit.id)) {
+      st.toast({ kind: "stamp", sitId: this.sit.id, title: after > before ? `${"★".repeat(after)} ${this.sit.title.en}` : `✓ ${this.sit.title.en}`, body: after > before ? L("Nauja žvaigždutė! Situacija įveikta.") : L("Puiku! Situacija įveikta dar kartą.") });
+    }
   }
 
   /** The learner leaves the conversation (Esc, a button, another situation). */
@@ -479,7 +627,8 @@ export class Session {
     if (!this.alive || useStore.getState().conv.phase !== "you") return;
     this.stopListening("replay NPC");
     const out = this.conv.repeat(slow);
-    this.play(out);
+    if (out.lines[0]) notifyTurnReaction(this.hooks, out.lines[0].npc);
+    this.play(out, true);
   }
 
   get active() { return this.alive; }
@@ -493,7 +642,7 @@ function findHint(sit: SituationDef, id: string): { en: string; lt: string } | n
     const look = (eid: string) => { for (const l of Object.values(sit.entities || {})) { const e = l.find((x) => x.id === eid); if (e) return e; } return undefined; };
     const ex = g.examples?.[0] ?? (g.slot ? sit.entities?.[g.slot]?.[0]?.id : undefined);
     try {
-      const s = compose(it.s, ex ? { X: ex, name: useStore.getState().progress.profile?.name || "Tomas" } : { name: useStore.getState().progress.profile?.name || "Tomas" }, { look });
+      const s = compose(it.s, { X: ex, ...playerVars(useStore.getState().progress.profile) }, { look });
       return { en: s.en, lt: s.nat };
     } catch { return null; }
   }

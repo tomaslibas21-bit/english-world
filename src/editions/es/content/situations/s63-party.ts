@@ -265,7 +265,7 @@ const HOBBY_VERBS = HOB_ROWS.filter((r) => r[6].length).map(([id, , , , , , verb
 const DRINKS: EntityDef[] = [
   ent("water", "agua", "water", "f", { art: "un", def: "el", forms: ["agua natural", "agua simple", "un vaso de agua", "vaso de agua", "agua de garrafon"] }),
   ent("sparkling", "agua | mineral", "water | sparkling", "f", { art: "un", def: "el", forms: ["agua mineral", "agua con gas", "mineral", "agua gasificada"], attrs: { nat: "sparkling water" } }),
-  ent("jamaica", "agua | de | jamaica", "water | of | hibiscus", "f", { art: "un", def: "el", forms: ["jamaica", "agua de flor de jamaica", "agua fresca de jamaica"], attrs: { nat: "hibiscus water" } }),
+  ent("agua_jamaica", "agua | de | jamaica", "water | of | hibiscus", "f", { art: "un", def: "el", forms: ["jamaica", "agua de flor de jamaica", "agua fresca de jamaica"], attrs: { nat: "hibiscus water" } }),
   ent("horchata", "horchata", "rice drink", "f", { forms: ["agua de horchata", "orchata"] }),
   ent("lemonade", "limonada", "lemonade", "f", { forms: ["agua de limon", "limonada mineral", "limonada natural"] }),
   ent("juice", "jugo", "juice", "m", { forms: ["jugo de naranja", "jugo natural", "jugos"], attrs: { spain: "zumo" } }),
@@ -943,7 +943,9 @@ export const party: SituationDef = {
     sophie_bye: [
       t("¿Ya | te vas? | ¡Gracias | por | venir!", "Already | you're-leaving? | Thanks | for | coming!", "Leaving already? Thanks for coming!"),
       t("¿Ya | te vas? | ¡Llévate | unos | taquitos | para | el | camino!", "Already | you're-leaving? | Take | some | little tacos | for | the | road!",
-        "Leaving already? Take some tacos for the road!", { flags: { 4: "taquitos: a diminutive, warm and friendly (little tacos)." } }),
+        "Leaving already? Take some tacos for the road!", { flags: { 4: "taquitos: a diminutive, warm and friendly (little tacos)." },
+          neutral: t("¿Ya | te vas? | ¡Ay, | llévate | unos | taquitos | para | el | camino!", "Already | you're-leaving? | Oh, | take | some | little tacos | for | the | road!", "Leaving already? Oh, take some tacos for the road!", { flags: { 5: "taquitos: a diminutive, warm and friendly (little tacos)." } }),
+          spain: t("¿Ya | te vas? | ¡Llévate | unos | taquitos | para | el | camino!", "Already | you're-leaving? | Take | some | little tacos | for | the | road!", "Leaving already? Take some tacos for the road!", { flags: { 4: "taquitos: a diminutive, warm and friendly (little tacos)." } }) }),
     ],
 
     // --- Marcos: hello ---------------------------------------------------------------------------------
@@ -1134,12 +1136,12 @@ export const party: SituationDef = {
     mark_reading: [t("Una | novela | de | misterio. | ¡Está | buenísima!", "A | novel | of | mystery. | It-is | really good!", "A mystery novel. It's really good!")],
     mark_live: [t("Cerca | del | mercado, | a | dos | cuadras | del | zócalo.", "Near | of-the | market, | at | two | blocks | from-the | zócalo.", "Near the market, two blocks from the zócalo.",
       { flags: { 7: "zócalo: the main square." }, spain: t("Cerca | del | mercado, | a | dos | calles | del | zócalo.", "Near | of-the | market, | at | two | streets | from-the | zócalo.", "Near the market, two blocks from the zócalo.", { flags: { 7: "zócalo: the main square." } }) })],
-    mark_dance: [t("¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Not at all! That's why I'm staying here by the grill.")],
+    mark_dance: [t("¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Not at all! That's why I'm staying here by the grill.", { neutral: t("¡Ja, ja! | ¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Ha, ha! | Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Ha, ha! Not at all! That's why I'm staying here by the grill."), spain: t("¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Not at all! That's why I'm staying here by the grill.") })],
     mark_lithuania: [t("¿Yo? | No, | nunca. | Pero | me encantaría | ir | algún | día.", "Me? | No, | never. | But | I'd love | to-go | some | day.", "Me? No, never. But I'd love to go someday.")],
     // family, age, a partner: a friendly dodge
     mark_personal: [t("¡Ja! | Eso | te lo | cuento | otro | día.", "Ha! | That | it to you | I-tell | another | day.", "Ha! I'll tell you that some other time.")],
     // "¿Y tú?" with the drinks, "¿Qué tomas?"
-    mark_drink: [t("Yo | ya | tengo | mi | cerveza. | ¡Salud!", "I | already | have | my | beer. | Cheers!", "I've already got my beer. Cheers!")],
+    mark_drink: [t("Yo | ya | tengo | mi | cerveza. | ¡Salud!", "I | already | have | my | beer. | Cheers!", "I've already got my beer. Cheers!", { neutral: t("Yo | ya | tengo | mi | cerveza, | ¿eh? | ¡Salud!", "I | already | have | my | beer, | eh? | Cheers!", "I've already got my beer, see? Cheers!"), spain: t("Yo | ya | tengo | mi | cerveza. | ¡Salud!", "I | already | have | my | beer. | Cheers!", "I've already got my beer. Cheers!") })],
     // a compliment on the food from the grill
     food_thanks: [t("¡Gracias! | Me alegra | que | te guste.", "Thanks! | I'm glad | that | you-like-it.", "Thanks! Glad you like it.",
       { flags: { 3: "te guste: the subjunctive of gustar, after “me alegra que”." } })],
@@ -1209,13 +1211,13 @@ export const party: SituationDef = {
       lt: "Introduce yourself",
       items: [
         { id: "i_im", s: t("¡Hola! | Soy | {$name}. | ¡Mucho gusto!", "Hi! | I'm | {$name}. | Nice to meet you!", "Hi, I'm {$name}. Nice to meet you!") },
-        { id: "i_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "i_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "i_nice", s: t("¡Mucho gusto!", "Nice to meet you!", "Nice to meet you!") },
         { id: "i_nice", s: t("¡Igualmente!", "Likewise!", "Nice to meet you, too!") },
       ],
     },
     drink: {
-      lt: "Choose a drink, or say no thanks", slot: "drink", examples: ["beer", "jamaica", "soda", "lemonade"],
+      lt: "Choose a drink, or say no thanks", slot: "drink", examples: ["beer", "agua_jamaica", "soda", "lemonade"],
       items: [
         { id: "d_can", s: t("¿Me | das | {X.np}?", "(To) me | you-give | {X.np}?", "Can I have {X.np}?"), note: "Very common in Mexico: “¿Me das…?” (to a friend).", noteSpain: "“¿Me das…?” or “¿Me pones…?”: the easy way to ask a friend." },
         { id: "d_just", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
@@ -1661,7 +1663,8 @@ export const party: SituationDef = {
       const right = named.find((x) => x !== c.s.country) ?? named[0];
       if (!right) return;
       const fixed = !!c.s.country && c.s.country !== right;
-      if (fixed) M(c, "mishear_fix", { X: right });
+      // The Jamaica correction reuses its recorded country reaction after separating the drink entity.
+      if (fixed) M(c, right === "jamaica" ? "country_react" : "mishear_fix", { X: right });
       reactCountry(c, right, fixed);
     },
     visit_invite(c) { if (!live(c)) return; M(c, "id_love_to"); },
@@ -1840,7 +1843,7 @@ export const party: SituationDef = {
     { say: "Hola, soy de Canadá", intent: "from_ans", step: "name", not: ["intro_name", "name_ctx"] },
     // drinks
     { say: "Sí, una cerveza, por favor", intent: "drink_ans", step: "drink", slots: { drink: "beer" } },
-    { say: "¿Me das un agua de jamaica?", intent: "drink_ans", step: "drink", slots: { drink: "jamaica" } },
+    { say: "¿Me das un agua de jamaica?", intent: "drink_ans", step: "drink", slots: { drink: "agua_jamaica" } },
     { say: "Una chela", intent: "drink_ans", step: "drink", slots: { drink: "beer" } },
     { say: "Ponme una cerveza", intent: "drink_ans", step: "drink", slots: { drink: "beer" } },
     { say: "Vale, un zumo de naranja", intent: "drink_ans", step: "drink", slots: { drink: "juice" } },
@@ -1995,7 +1998,7 @@ export const party: SituationDef = {
     { name: "no alcohol, the heat, no number",
       turns: ["Hola, me llamo Ryan, mucho gusto.", "No tomo alcohol.", "Un agua de jamaica, por favor.", "¡Salud!", "Soy de Inglaterra.", "Sí, mucho.", "Estoy jubilado.",
         "Me jubilé y quería vivir cerca del mar.", "Sí, pero hace mucho calor.", "¿Y a ti te gusta vivir aquí?", "Todavía no tengo número de aquí.", "¡Hasta pronto!"],
-      expect: { complete: true, state: { numbersDone: "declined", drink: "jamaica", softOffered: true } }, auto: AUTO,
+      expect: { complete: true, state: { numbersDone: "declined", drink: "agua_jamaica", softOffered: true } }, auto: AUTO,
       setup: (s) => { s.plan = ["from", "job", "numbers", "drink", "why", "like"]; s.mishearTwist = false; s.cafeTwist = false; } },
     // Spain forms are right answers too
     { name: "Spain forms",

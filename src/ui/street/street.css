@@ -1,0 +1,232 @@
+.street-card, .street-light-chatter {
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 9px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: 0 5px 20px #16232b38;
+  pointer-events: auto;
+}
+.hud .street-card {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 max(82px, env(safe-area-inset-bottom));
+  width: min(440px, calc(100% - 24px));
+  margin-inline: auto;
+  max-height: min(75dvh, calc(100dvh - 96px - env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: street-in 180ms ease-out;
+}
+.hud.has-touch .street-card {
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  max-height: min(75dvh, calc(100dvh - 166px - env(safe-area-inset-bottom)));
+}
+.street-head, .street-current, .street-turn { display: flex; align-items: center; gap: 8px; }
+.street-head strong, .street-head h2, .street-current .street-line, .street-choices { flex: 1; min-width: 0; }
+.street-head strong { line-height: 1.17; overflow-wrap: anywhere; }
+.street-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #deeee7;
+  color: #175a4c;
+}
+.street-icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.street-icon-btn:hover, .street-icon-btn.listening { background: var(--accent-soft-2); color: var(--accent-strong); }
+.street-icon-btn.listening { outline: 2px solid currentColor; outline-offset: -3px; }
+.street-scene { margin: 0; font-size: 0.86em; line-height: 1.24; color: var(--ink-soft); font-style: italic; }
+.street-card[data-step="choices"] .street-scene:has(+ .street-current),
+.street-card[data-step="answer"] .street-scene,
+.street-card[data-step="reply"] .street-scene,
+.street-card[data-step="done"] .street-scene { display: none; }
+.street-line, .street-bubble-text {
+  display: block;
+  border: 0;
+  text-align: left;
+  color: var(--ink);
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+  font-weight: 750;
+}
+.street-line {
+  min-height: 44px;
+  padding: 6px 2px;
+  background: transparent;
+  font-size: 1.04em;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.street-line:hover, .street-bubble-text:hover { color: var(--accent-strong); }
+.street-card .kit-gloss-compact, .street-light-chatter .kit-gloss-compact, .street-bubble .kit-gloss-compact {
+  overflow-wrap: anywhere;
+}
+.street-hint, .street-tr, .street-heard { display: block; margin-top: 3px; color: var(--ink-soft); font-weight: 500; font-size: 0.8em; }
+.street-choices { display: grid; gap: 5px; overflow-wrap: anywhere; }
+.street-choice.btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 6px 9px;
+  text-align: left;
+  border-radius: 10px;
+  font-size: 0.91em;
+  line-height: 1.17;
+}
+.street-choice .kit-gloss-compact small { display: block; margin-top: 2px; }
+.street-reward {
+  padding: 5px 0 0 2px;
+  border-top: 1px solid var(--line);
+}
+.street-picture {
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fbefcc;
+  color: #815c27;
+}
+[data-kind="incident"] .street-picture { background: #e0edf7; color: #3e6383; }
+[data-kind="arc"] .street-picture { background: #f7e5ee; color: #895774; }
+.street-picture-art {
+  min-height: 64px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+}
+.street-picture-art span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #ffffffa6;
+}
+.street-picture img:not([hidden]) { display: block; width: 100%; height: auto; max-height: 160px; object-fit: contain; }
+.street-light { margin: 12px 0 14px; }
+.street-light h2 { margin: 0; font-size: 1em; color: var(--accent-strong); }
+.street-light-chatter .street-line { padding: 4px 2px; }
+.street-marker {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff9e8;
+  border-radius: 50%;
+  background: #a0d2b6;
+  box-shadow: 0 2px 8px #264b484d;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+.street-bubble.phrase-save-row {
+  --street-bubble-padding-y: 8px;
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  transform: translate(-100%, -100%);
+  width: max-content;
+  min-width: 112px;
+  max-width: min(245px, 65%, calc(100% - 16px));
+  padding: 0 4px 0 0;
+  min-height: 44px;
+  white-space: normal;
+  border-radius: 13px;
+  background: var(--panel-solid);
+  box-shadow: 0 3px 13px #16232b38;
+  pointer-events: auto;
+}
+.street-bubble-text {
+  align-self: stretch;
+  min-height: 44px;
+  padding: var(--street-bubble-padding-y) 0 var(--street-bubble-padding-y) 11px;
+  background: transparent;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.street-bubble-copy {
+  display: block;
+  max-height: calc(var(--street-bubble-max-height, 100dvh) - 2 * var(--street-bubble-padding-y));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.street-bubble::after {
+  content: "";
+  position: absolute;
+  top: var(--street-tail-y);
+  left: var(--street-tail-x);
+  width: 10px;
+  height: 6px;
+  background: var(--panel-solid);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: center top;
+  transform: translateX(-50%) rotate(var(--street-tail-angle));
+  pointer-events: none;
+}
+@keyframes street-in { from { opacity: 0; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 600px) and (max-height: 760px) and (orientation: portrait) {
+  .hud:has(.objective-card:not(.collapsed)):not(:has(.toolbar.menu-open)) .street-bubble {
+    max-width: min(280px, calc(100% - 16px));
+  }
+}
+@media (min-width: 901px) and (min-height: 521px) {
+  .hud .street-card, .hud.has-touch .street-card {
+    inset: max(74px, calc(60px + env(safe-area-inset-top))) auto auto max(14px, env(safe-area-inset-left));
+    width: 390px;
+    max-height: max(160px, calc(45dvh - 74px - env(safe-area-inset-top)));
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .hud .objective-notes .street-card {
+    position: static;
+    flex: none;
+    width: min(100%, var(--note-width));
+    margin: 12px 0 0;
+    max-height: min(75dvh, calc(100dvh - var(--card-top) - 224px - env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 600px) and (max-height: 720px) and (orientation: portrait) {
+  .hud .objective-notes .street-card {
+    margin-top: 8px;
+    gap: 4px;
+    padding: 5px 8px 8px;
+  }
+  .hud .street-card .street-choices { gap: 4px; }
+  .hud .street-card .street-choice.btn { padding: 4px 6px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud:has(.street-card) .objective-card.collapsed { width: min(28vw, 275px); }
+  .hud .street-card, .hud.has-touch .street-card {
+    inset: max(8px, env(safe-area-inset-top)) calc(196px + env(safe-area-inset-right)) auto max(30vw, calc(166px + env(safe-area-inset-left)));
+    width: auto;
+    max-width: 440px;
+    max-height: min(75dvh, calc(100dvh - max(8px, env(safe-area-inset-top)) - 12px - env(safe-area-inset-bottom)));
+    gap: 4px;
+    padding-block: 5px 8px;
+  }
+  .hud:has(.toolbar.menu-open) .street-card { right: max(286px, calc(274px + env(safe-area-inset-right))); }
+  .hud .street-card .street-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(148px, 40%)), 1fr)); }
+  .hud .street-card .street-choice.btn { padding-block: 3px; }
+  .hud .street-card .street-choices > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud .street-card { animation: none; }
+}

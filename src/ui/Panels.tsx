@@ -1,27 +1,35 @@
+import { isTownQuest } from "../content/townQuests";
+import { clearPhotos } from "../game/photowalk/photos";
+import { PhotoBookContact } from "./PhotoWalkHud";
 import { useKeyboardHints } from "./keyboardHints";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { picturesOn, useStore } from "../state/store";
 import { game } from "../game/gameRef";
 import { switchPlayMode } from "./playMode";
-// (the route: the town's conversations; the ones off it, SituationDef.bonus, are not listed or counted)
-import { SITUATION_BY_ID } from "../content/situations/catalog";
-import { ROUTE as SITUATIONS } from "../content/route";
+// The route is the town's tasks. Off-route conversations appear in the journal once completed.
+import { SITUATION_BY_ID, SITUATIONS as CATALOG } from "../content/situations/catalog";
+import { CENOTE_TOUR, LIGHT_ROUTE, pickerSituations, ROUTE as SITUATIONS } from "../content/route";
 import { LOCATIONS, TOWN_LT, placeLt } from "../content/locations";
+import { keepsakeFor } from "../content/keepsakes";
+import { PHONE_CALLS } from "../content/phoneCalls";
+import { TEXT_THREADS } from "../content/texts";
+import { TextList, TextThread } from "./TextThread";
 import { NPCS } from "../content/npcs";
-import { coachVoice } from "../content/voices";
-import { OUTDOOR_NPCS, WORLD, SEA_Z, AIRPORT_EXIT } from "../game/world/layout";
+import { AIRPORT_EXIT, OUTDOOR_NPCS } from "../game/world/layout";
+import { CAVE_ZONE, preferredCaveEntry } from "../game/cave/groundsPlan";
+import { drawTownMap, groundBounds, mapPoint, townBounds } from "./worldMap";
+import { takeMapOpener } from "./mapOpener";
 import { sitProgress, stars, emptyProgress } from "../state/progress";
 import { audio } from "../game/audio";
 import { STYLES_ENABLED } from "../game/worldStyles";
 import { speechSupported, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
 import { avatarColor } from "./Conversation";
-import { locIcon } from "./Hud";
+import { isPhone, locIcon, walkToSituation } from "./objective";
 import { SitIcon } from "./SitIcon";
-import { Icon, InlineIcon, Stars, type IconName } from "./icons";
+import { Icon, InlineIcon, KeepsakeIcon, Stars, type IconName } from "./icons";
 import type { SituationMeta } from "../content/types";
-import { useCards, cardKey, dueCards, ipaFor, type CardInput } from "../state/cards";
-import { MyCards, Glyph } from "./Cards";
-import { showToast } from "./Toasts";
+import { Notebook } from "./Notebook";
+import { Toasts } from "./Toasts";
 import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
 import { chooseVariety, loadVariety } from "../state/variety";
@@ -29,7 +37,14 @@ import { courseGuideUrl, setSectionHelp, useSectionHelp } from "./sectionHelp";
 import { COACH_STEPS, coach } from "../game/coach";
 import { COACH_ICON, coachWords } from "./Guide";
 import { useRadio } from "../radio";
+import { GYM_ENTRY } from "../content/gym-entry";
+import { NoticeboardSheet } from "./NoticeboardSheet";
 import { SURF } from "../content/surf";
+
+const PhoneBooth = lazy(() => import("../editions/es/ui/PhoneBooth"));
+const AdCard = lazy(() => import("./AdCard"));
+const TruckSubtitle = lazy(() => import("./TruckSubtitle"));
+const Passport = lazy(() => import("./Passport"));
 
 export const CHAPTERS: Record<number, string> = { 1: L("Atvykimas"), 2: L("Pirmosios dienos mieste"), 3: L("Įsikūrimas"), 4: L("Darbas"), 5: L("Žmonės"), 6: L("Kelionės"), 7: L("Pagalba"), 8: L("Pažengusiems"), 9: L("Gyva kalba") };
 
@@ -39,8 +54,6 @@ function mainNpc(s: SituationMeta) {
   const p = useStore.getState().progress.profile;
   return NPCS[p?.datePartner ?? (p?.gender === "f" ? "sam" : "emma")];
 }
-
-function isPhone(s: SituationMeta) { return s.mode === "phone" || s.mode === "video" || s.location === "phone"; }
 
 /** The Spanish edition: Mexican Spanish (the default), neutral Latin American Spanish or Spain's Spanish
  *  (docs/es/STYLE.md). Its words are English: it is only shown in that edition. */
@@ -58,20 +71,39 @@ function VarietyToggle() {
 export function Panels() {
   const panel = useStore((s) => s.hud.panel);
   useEffect(() => {
-    if (!panel) return;
+    if (!panel || panel === "phonebooth") return;
+    if (panel === "passport") return () => {
+      if (!useStore.getState().hud.panel) document.querySelector<HTMLButtonElement>(".hud .prompt")?.focus();
+    };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); useStore.getState().setHud({ panel: null }); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [panel]);
-  if (!panel) return null;
+  const fromBooth = useRef(false);
+  useLayoutEffect(() => {
+    if (panel === "phonebooth") fromBooth.current = true;
+    else if (!panel && fromBooth.current) {
+      fromBooth.current = false;
+      document.querySelector<HTMLButtonElement>(".hud .prompt")?.focus({ preventScroll: true });
+    }
+  }, [panel]);
+  if (!panel) return <TruckAdStrip />;
   const close = () => useStore.getState().setHud({ panel: null });
+  if (panel === "ad") return <Suspense fallback={null}><AdCard close={close} /></Suspense>;
+  if (panel === "noticeboard" && game?.noticeboard) return <NoticeboardSheet board={game.noticeboard} close={close} />;
+  if (panel === "passport") return <div className="overlay passport-layer" data-pad-scope="panel" data-pad-phase="passport">
+    <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>{L("Uždaryti")}</button>}><Passport close={close} /></Suspense>
+  </div>;
   return (
-    <div className="overlay" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
       {panel === "map" && <MapPanel close={close} />}
       {panel === "journal" && <Journal close={close} />}
       {panel === "phone" && <Phone close={close} />}
+      {panel === "phonebooth" && <Suspense fallback={<button data-pad-back onClick={close}>{L("Uždaryti")}</button>}>
+        <PhoneBooth close={close} />
+      </Suspense>}
       {panel === "settings" && <Settings close={close} />}
-      {panel === "phrasebook" && <Phrasebook close={close} />}
+      {panel === "phrasebook" && <Notebook close={close} />}
       {panel === "scenarios" && <Scenarios close={close} />}
       {panel === "help" && <Help close={close} />}
     </div>
@@ -101,7 +133,7 @@ function Help({ close }: { close: () => void }) {
         <ol>
           <li>{L("Spausk „Visos situacijos“ ir pasirink pokalbį. Jei žaidi 3D mieste, gali prieiti prie pašnekovo.")}</li>
           <li>{L("Palauk, kol pašnekovas baigs kalbėti. Jei garsas sustoja, spausk „Klausyti“.")}</li>
-          <li>{L("Pašnekovui baigus kalbėti, mikrofonas įsijungia automatiškai – atsakyk angliškai. Mikrofono mygtuku gali bandyti dar kartą arba baigti savo atsakymą. Jei nori rašyti, spausk klaviatūros ikonėlę. Garsiakalbio ikonėlė prie pavyzdžio leidžia išgirsti atsakymą, o „Pakartok“ – jį ištarti ir pasitikrinti.")}</li>
+          <li>{L("Pašnekovui baigus kalbėti, mikrofonas įsijungia automatiškai – atsakyk angliškai. Mikrofono mygtuku gali bandyti dar kartą arba baigti savo atsakymą. Jei nori rašyti, spausk klaviatūros ikonėlę. Garsiakalbio ikonėlė prie pavyzdžio leidžia išgirsti atsakymą, o mikrofono ikonėlė šalia jo – jį ištarti ir pasitikrinti.")}</li>
           <li>{L("Spausk „LT“, kad matytum vertimą, arba „IPA“, kad matytum tarimo užrašą. Vėžliuko ikonėlė sulėtina balsą, o „i“ prie paveikslėlio atveria informaciją apie pašnekovą ir vietą.")}</li>
         </ol>
       </details>
@@ -111,12 +143,13 @@ function Help({ close }: { close: () => void }) {
   </div>;
 }
 
-function SheetHead({ icon, title, close }: { icon: IconName; title: ReactNode; close: () => void }) {
+function SheetHead({ icon, title, close, tools, onTitleClick }: { icon: IconName; title: ReactNode; close: () => void; tools?: ReactNode; onTitleClick?: () => void }) {
   return (
     <div className="sheet-head">
       <span className="sheet-ico" aria-hidden><Icon name={icon} size={24} /></span>
-      <h2>{title}</h2>
-      <button className="close-x" onClick={close} aria-label={L("Uždaryti")}><Icon name="close" /></button>
+      <h2 onClick={onTitleClick}>{title}</h2>
+      {tools}
+      <button className="close-x" data-pad-back onClick={close} aria-label={L("Uždaryti")}><Icon name="close" /></button>
     </div>
   );
 }
@@ -124,36 +157,39 @@ function SheetHead({ icon, title, close }: { icon: IconName; title: ReactNode; c
 function SitActions({ s, close }: { s: SituationMeta; close: () => void }) {
   const progress = useStore((st) => st.progress);
   const light = useStore((st) => st.settings.play === "light");
-  const current = progress.objective === s.id;
+  const current = progress.objective === s.id, grotto = s.location === CAVE_ZONE, billiards = s.location === "pool-hall";
   return (
     <div className="sit-actions">
-      <button className="btn small" onClick={() => { close(); game?.startScenario(s.id); }}><Icon name="play" size={15} /> {L("Pradėti dabar")}</button>
-      {!current && !light && <button className="btn ghost small" onClick={() => { game?.setObjective(s.id); close(); }}><Icon name="target" size={17} /> {L("Pasirinkti užduotimi")}</button>}
+      {!grotto && <button className="btn small" onClick={() => { close(); game?.startScenario(s.id); }}><Icon name="play" size={15} /> {L("Pradėti dabar")}</button>}
+      {!billiards && !current && !light && <button className="btn ghost small" onClick={() => { game?.setObjective(s.id); close(); }}><Icon name="target" size={17} /> {L("Pasirinkti užduotimi")}</button>}
       {light ? null : isPhone(s) ? (
         <button className="btn warm small" onClick={() => { close(); game?.call(s.id); }}><Icon name="smartphone" size={17} /> {L("Skambinti dabar")}</button>
       ) : (
         <>
-          <button className="btn soft small" onClick={() => { game?.setObjective(s.id); close(); setTimeout(() => game?.autoWalkToObjective(), 50); }}><Icon name="walk" size={17} /> {L("Nuvesk mane")}</button>
-          <button className="btn ghost small" onClick={() => { game?.setObjective(s.id); close(); game?.teleportTo(s.location); }}><Icon name="taxi" size={17} /> {L("Nuvykti taksi")}</button>
+          <button className="btn soft small" onClick={() => { if (billiards) { close(); game?.guideToPoolHall?.(); } else walkToSituation(s.id, close); }}><Icon name="walk" size={17} /> {L("Nuvesk mane")}</button>
+          {!grotto && <button className="btn ghost small" onClick={() => { if (!billiards) game?.setObjective(s.id); close(); game?.teleportTo(s.location); }}><Icon name="taxi" size={17} /> {L("Nuvykti taksi")}</button>}
         </>
       )}
     </div>
   );
 }
 
-function SitCard({ s, onClick, open }: { s: SituationMeta; onClick: () => void; open: boolean }) {
+function SitCard({ s, onClick, open }: { s: SituationMeta; onClick?: () => void; open?: boolean }) {
   const progress = useStore((st) => st.progress);
   const sp = sitProgress(progress, s.id);
   const loc = LOCATIONS[s.location];
+  const keepsake = keepsakeFor(s.id);
+  const Row = onClick ? "button" : "div";
   return (
-    <button className={"sit-card" + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={onClick} aria-expanded={open}>
+    <Row className={"sit-card" + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={onClick} aria-expanded={open}>
       <span className="ico"><SitIcon id={s.id} size={24} /></span>
       <span className="txt">
         <b>{s.title.lt}</b>
         <span><i style={{ fontFamily: "var(--en)", fontSize: "1.1em" }}>{s.title.en}</i> · {loc?.lt}{s.song !== "" && <> · {L("daina {song}", { song: s.song })}</>}</span>
       </span>
+      {sp.completions > 0 && keepsake && <KeepsakeIcon kind={keepsake} named />}
       <Stars n={stars(sp)} />
-    </button>
+    </Row>
   );
 }
 
@@ -172,7 +208,7 @@ function HowToPlay({ open }: { open?: boolean }) {
         <li>{(keyboardHints ? Lx("Pašnekovui baigus kalbėti, mikrofonas įsijungia automatiškai – kalbėk angliškai. {mic} (arba tarpo klavišu) gali bandyti dar kartą arba baigti atsakymą. Galima ir rašyti {keyboard}.", micKeys) : Lx("Pašnekovui baigus kalbėti, mikrofonas įsijungia automatiškai – kalbėk angliškai. {mic} gali bandyti dar kartą arba baigti atsakymą. Galima ir rašyti {keyboard}.", micKeys))}</li>
         <li>{Lx("Nežinai, ką pasakyti? Po „Tavo eilė“ yra pavyzdžiai – {speaker} juos perskaito. „Daugiau frazių“ – dar daugiau būdų tai pasakyti.", { speaker: <InlineIcon name="speaker" label={L("garsiakalbio mygtukas")} /> })}</li>
         <li>{Lx("Viršuje {lt} ir {ipa} įjungia pašnekovo sakinių vertimą ir tarimą, o prie „Tavo eilė“ esantys {translation} ir {ipa} – tavo atsakymų pavyzdžių. {restart} – pradėti iš naujo, {list} – kitos situacijos.", { lt: <b>{L("LT")}</b>, ipa: <b>IPA</b>, translation: <b>{L("Vertimas")}</b>, restart: <InlineIcon name="restart" label={L("Rodyklė ratu")} />, list: <InlineIcon name="list" label={L("Sąrašas")} /> })}</li>
-        <li>{Lx("Paspausk bet kurį anglišką žodį – galėsi jį išsaugoti kortelėse ir vėliau pakartoti ({book} → „Mano kortelės“).", { book: <InlineIcon name="bookOpen" label={L("Frazių knygelė")} /> })}</li>
+        <li>{Lx("Paspausk bet kurį anglišką žodį – galėsi jį išsaugoti kortelėse ir vėliau pakartoti ({book} → „Išsaugotos kortelės“).", { book: <InlineIcon name="backpack" label={L("Kuprinė")} /> })}</li>
         <li>{Lx("Jei žaidimas tavęs nesupranta – spausk {copy} ir atsiųsk pokalbį mokytojui.", { copy: <b><InlineIcon name="clipboard" /> {L("Kopijuoti")}</b> })}</li>
       </ol>
     </details>
@@ -208,17 +244,19 @@ function TownHelp({ open }: { open?: boolean }) {
 /** The situation picker: every conversation, one tap to start (no walking needed). */
 function Scenarios({ close }: { close: () => void }) {
   const progress = useStore((st) => st.progress);
+  const light = useStore((s) => s.settings.play === "light");
   const byCh = useMemo(() => {
     const m = new Map<number, SituationMeta[]>();
-    for (const s of [...SITUATIONS].sort((a, b) => a.chapter - b.chapter || a.order - b.order)) {
+    for (const s of pickerSituations(light)) {
       const l = m.get(s.chapter) ?? []; l.push(s); m.set(s.chapter, l);
     }
     return [...m.entries()];
-  }, []);
-  const done = SITUATIONS.filter((s) => sitProgress(progress, s.id).completions > 0).length;
+  }, [light]);
+  const route = light ? LIGHT_ROUTE : SITUATIONS;
+  const done = route.filter((s) => sitProgress(progress, s.id).completions > 0).length;
   return (
     <div className="sheet scenarios">
-      <SheetHead icon="clapper" title={L("Pasirink situaciją · {done}/{total}", { done, total: SITUATIONS.length })} close={close} />
+      <SheetHead icon="clapper" title={L("Pasirink situaciją · {done}/{total}", { done, total: route.length })} close={close} />
       <div className="sheet-body">
         <p className="scn-lead">{L("Paspausk situaciją – iškart atsidursi vietoje ir kalbėsi su žmogumi. Po pokalbio galėsi pakartoti arba rinktis kitą.")}</p>
         <HowToPlay />
@@ -233,8 +271,11 @@ function Scenarios({ close }: { close: () => void }) {
             <div className="scn-grid">{list.map((s) => <ScenarioCard key={s.id} s={s} close={close} />)}</div>
           </div>
         ))}
-        <div className="scn-foot">
+        <div className="scn-foot" style={{ flexWrap: "wrap", gap: 8 }}>
           <button className="btn ghost" onClick={close}><Icon name="walk" size={19} /> {L("Vaikščioti po miestą")}</button>
+          {!light && <button type="button" className="btn soft small" style={{ minHeight: 44 }} onClick={() => { close(); game?.guideToPlace?.(GYM_ENTRY.location, true); }}>
+            <Icon name="walk" size={19} /> {GYM_ENTRY.listAction}
+          </button>}
         </div>
       </div>
     </div>
@@ -247,7 +288,7 @@ function ScenarioCard({ s, close }: { s: SituationMeta; close: () => void }) {
   const n = mainNpc(s);
   const st = stars(sitProgress(progress, s.id));
   return (
-    <button className={"scn-card" + (st ? " done" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
+    <button className={"scn-card" + (st ? " done" : "") + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
       <span className="ico"><SitIcon id={s.id} size={24} /></span>
       <span className="txt">
         <b lang={HL}>{s.title.lt}</b>
@@ -263,7 +304,7 @@ function Journal({ close }: { close: () => void }) {
   const [open, setOpen] = useState<string | null>(useStore.getState().progress.objective);
   const byCh = useMemo(() => {
     const m = new Map<number, SituationMeta[]>();
-    for (const s of [...SITUATIONS].sort((a, b) => a.chapter - b.chapter || a.order - b.order)) {
+    for (const s of [...CATALOG].sort((a, b) => a.chapter - b.chapter || a.order - b.order)) {
       const l = m.get(s.chapter) ?? []; l.push(s); m.set(s.chapter, l);
     }
     return [...m.entries()];
@@ -282,14 +323,15 @@ function Journal({ close }: { close: () => void }) {
             three: <Stars n={3} of={3} size="1.05em" label={L("3 žvaigždutės")} />,
           })}
         </div>
-        {byCh.map(([ch, list]) => (
+        {byCh.map(([ch, list]) => [ch, list.filter((s) => !s.bonus || sitProgress(progress, s.id).completions > 0)] as const)
+          .filter(([, list]) => list.length > 0).map(([ch, list]) => (
           <div className="chapter" key={ch}>
             <h3>{ch}. {CHAPTERS[ch] ?? ""}</h3>
             <div className="sit-list">
               {list.map((s) => (
                 <div key={s.id}>
-                  <SitCard s={s} open={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} />
-                  {open === s.id && (
+                  {s.bonus ? <SitCard s={s} /> : <SitCard s={s} open={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} />}
+                  {!s.bonus && open === s.id && (
                     <div style={{ padding: "8px 6px 4px" }}>
                       <div style={{ color: "var(--ink-soft)", lineHeight: 1.45 }}>{s.goal}</div>
                       <div style={{ fontSize: "0.85em", color: "var(--ink-faint)", marginTop: 4 }}>{mainNpc(s)?.name} · {mainNpc(s)?.role.lt}</div>
@@ -306,100 +348,142 @@ function Journal({ close }: { close: () => void }) {
   );
 }
 
-function locationPoint(loc: string): { x: number; z: number } | null {
-  if (loc === "airport") return { x: AIRPORT_EXIT.x + 12, z: AIRPORT_EXIT.z };
-  const d = game?.doors.find((dd) => dd.loc === loc);
-  if (d) return { x: d.x, z: d.z };
-  const s = SITUATIONS.find((x) => x.location === loc);
-  const o = s ? OUTDOOR_NPCS.find((n) => n.npc === s.npc) : undefined;
-  return o ? { x: o.x, z: o.z } : null;
+const MapPlaces = lazy(() => import("./MapPlaces"));
+
+const mapSituations = CENOTE_TOUR ? [...SITUATIONS, CENOTE_TOUR] : SITUATIONS;
+
+function TruckAdStrip() {
+  const subtitle = useStore((state) => state.hud.truckAd);
+  return subtitle ? <Suspense fallback={null}><TruckSubtitle {...subtitle} /></Suspense> : null;
 }
 
 function MapPanel({ close }: { close: () => void }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [sel, setSel] = useState<string | null>(null);
-  const progress = useStore((s) => s.progress);
-  const mm = useStore((s) => s.hud.minimap);
-  useEffect(() => {
-    const g = game?.groundCanvas, c = ref.current;
-    if (!g || !c) return;
-    c.width = g.width; c.height = g.height;
-    c.getContext("2d")!.drawImage(g, 0, 0);
+  const sheet = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const map = sheet.current!;
+    const overlay = map.parentElement!;
+    const opener = takeMapOpener() ?? document.activeElement;
+    const others = [...overlay.parentElement!.children].filter(
+      // Notices stay above the map and keep their save and close buttons.
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== overlay && !el.inert && !el.classList.contains("toasts"),
+    );
+    const closeButton = map.querySelector<HTMLButtonElement>(".close-x")!;
+    const focusClose = () => closeButton.focus({ preventScroll: true });
+    focusClose();
+    for (const el of others) el.inert = true;
+    const keepFocus = (e: FocusEvent) => {
+      const target = e.target as Element;
+      if (!map.contains(target) && !target.closest?.(".toasts")) focusClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+      if (e.key !== "Tab") return;
+      const controls = [...map.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")].filter((el) => el.getClientRects().length);
+      const first = controls[0], last = controls.at(-1);
+      if (document.activeElement !== (e.shiftKey ? first : last)) return;
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
+    };
+    document.addEventListener("focusin", keepFocus);
+    map.addEventListener("keydown", onKey);
+    return () => {
+      map.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", keepFocus);
+      for (const el of others) el.inert = false;
+      queueMicrotask(() => {
+        const { hud, conv } = useStore.getState();
+        if (hud.panel || conv.active) return;
+        const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected
+          && !opener.closest("[inert]") && opener.getClientRects().length ? opener
+          : document.querySelector<HTMLElement>(opener?.closest(".toolbar") || opener?.matches("[data-map-tool]")
+            ? ".toolbar .ride-menu, .toolbar [data-map-tool]" : ".minimap");
+        target?.focus({ preventScroll: true });
+      });
+    };
   }, []);
-  const W = WORLD.maxX - WORLD.minX, D = WORLD.maxZ - (SEA_Z - 2);
-  const pct = (x: number, z: number) => ({ left: `${((x - WORLD.minX) / W) * 100}%`, top: `${((z - (SEA_Z - 2)) / D) * 100}%` });
-  const locs = Object.values(LOCATIONS).filter((l) => l.kind !== "phone" && SITUATIONS.some((s) => s.location === l.id));
-  const selSits = sel ? SITUATIONS.filter((s) => s.location === sel) : [];
+  // Keep the map's shared game and UI dependencies in their existing chunks.
+  const data = useMemo(() => ({
+    locations: LOCATIONS, route: mapSituations, catalog: CATALOG, outdoor: OUTDOOR_NPCS, airport: AIRPORT_EXIT,
+    cenoteTour: CENOTE_TOUR,
+    caveZone: CAVE_ZONE, caveEntry: preferredCaveEntry, isTownQuest, isPhone, townBounds, mapPoint,
+  }), []);
+  const showPins = () => {
+    const map = sheet.current!;
+    const pin = map.querySelector<HTMLElement>('.map-pin[aria-expanded="true"]')
+      ?? map.querySelector<HTMLElement>(".map-pin.sel")
+      ?? map.querySelector<HTMLElement>(".map-pin");
+    map.querySelector(".sheet-body")?.scrollTo(0, 0);
+    pin?.focus({ preventScroll: true });
+  };
   return (
-    <div className="sheet">
-      <SheetHead icon="map" title={EDITION.town} close={close} />
-      <div className="sheet-body">
-        <div className="town-lt" lang={EDITION.helper}>{TOWN_LT}</div>
-        <div className="map-wrap">
-          <div className="map-canvas">
-            <canvas ref={ref} />
-            {mm.zone === "town" && <div className="map-me" style={pct(mm.px, mm.pz)} title={L("Tu esi čia")} />}
-            {locs.map((l) => {
-              const p = locationPoint(l.id);
-              if (!p) return null;
-              const sits = SITUATIONS.filter((s) => s.location === l.id);
-              const allDone = sits.length > 0 && sits.every((s) => sitProgress(progress, s.id).completions > 0);
-              return (
-                <button key={l.id} className={"map-pin" + (sel === l.id ? " sel" : "") + (allDone ? " done" : "")} style={pct(p.x, p.z)} onClick={() => setSel(l.id)} title={l.name} aria-label={l.name} aria-pressed={sel === l.id}>
-                  <Icon name={locIcon(l.id)} size={18} />
-                  {allDone && <span className="pin-done"><Icon name="check" size={11} strokeWidth={3} label={L("įveikta")} /></span>}
-                </button>
-              );
-            })}
-          </div>
-          <div>
-            {!sel && <div className="info-box">{L("Pasirink vietą žemėlapyje. Geltonas taškas – tavo užduotis, raudonas – tu.")}<br /><br /><InlineIcon name="smartphone" /> {L("Kai kurios užduotys atliekamos telefonu (P).")}</div>}
-            {sel && (
-              <div>
-                <h3 className="place-title"><span className="place-ico"><Icon name={locIcon(sel)} size={22} /></span>{LOCATIONS[sel].name}</h3>
-                <div style={{ color: "var(--ink-soft)", marginBottom: 10 }}>{placeLt(sel)}</div>
-                <div className="sit-list">
-                  {selSits.map((s) => (
-                    <div key={s.id}>
-                      <SitCard s={s} open onClick={() => {}} />
-                      <div style={{ padding: "6px 4px" }}><div style={{ color: "var(--ink-soft)", fontSize: "0.9em" }}>{s.goal}</div><SitActions s={s} close={close} /></div>
-                    </div>
-                  ))}
-                  {!selSits.length && <div className="info-box">{L("Čia kol kas nėra užduočių.")}</div>}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+    <div className="sheet map-sheet" ref={sheet} role="dialog" aria-modal="true" aria-label={EDITION.town}>
+      <SheetHead icon="map" title={EDITION.town} close={close} tools={
+        <button type="button" className="btn soft small map-return" onClick={showPins}>
+          <Icon name="map" size={18} /> {L("Miesto žemėlapis")}
+        </button>
+      } />
+      <Suspense fallback={null}>
+        <MapPlaces close={close} town={game} townName={TOWN_LT} data={data} groundBounds={groundBounds} drawTownMap={drawTownMap}
+          SitCard={SitCard} SitActions={SitActions} SitIcon={SitIcon} Icon={Icon} InlineIcon={InlineIcon} locIcon={locIcon} placeLt={placeLt} />
+      </Suspense>
     </div>
   );
 }
 
 function Phone({ close }: { close: () => void }) {
+  const focusId = useStore(s => s.hud.phoneMissedFocus);
+  const callback = useRef<HTMLButtonElement>(null);
   const calls = SITUATIONS.filter(isPhone).sort((a, b) => a.chapter - b.chapter || a.order - b.order);
   const progress = useStore((s) => s.progress);
+  const textId = useStore((s) => s.hud.textThread);
+  const thread = TEXT_THREADS.find(({ id, from }) => id === textId && NPCS[from] && progress.texts?.got[id]);
+  const missed = calls.filter((sit) => progress.phone?.missed[sit.id]);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    if (callback.current) callback.current.focus();
+    else closeButton.current?.focus({ preventScroll: true });
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, []);
   return (
-    <div className="phone" role="dialog" aria-label={L("Telefonas")}>
+    <div className={"phone" + (thread ? " thread-open" : "")} role="dialog" aria-label={L("Telefonas")}>
       <div className="phone-status">
-        <span>9:41</span><button className="phone-close" onClick={close} aria-label={L("Uždaryti")}><Icon name="close" size={20} /></button>
+        <span>9:41</span><button className="phone-close" data-pad-back ref={closeButton} onClick={close} aria-label={L("Uždaryti")}><Icon name="close" size={20} /></button>
       </div>
+      <Toasts phone />
+      {thread ? <TextThread key={thread.id} thread={thread} entry={progress.texts!.got[thread.id]} /> : <div className="phone-directory">
+      <TextList got={progress.texts?.got} />
+      <PhotoBookContact close={close} />
+      {!!missed.length && <section className="missed-calls">
+        <h2>{L("Praleisti skambučiai")}</h2>
+        {missed.map((sit) => (
+          <div className="contact missed-call" key={sit.id} data-call={sit.id}>
+            <span className="txt"><b>{PHONE_CALLS[sit.id]?.name ?? NPCS[sit.npc]?.name}</b><span>{L("Praleistas skambutis")}</span></span>
+            <button ref={sit.id === focusId ? callback : undefined} className="btn small" onClick={() => { close(); game?.call(sit.id); }}>{L("Perskambinti")}</button>
+          </div>
+        ))}
+      </section>}
       <h2><Icon name="smartphone" size={22} /> {L("Skambučiai")}</h2>
-      {calls.length === 0 && <div style={{ color: "#aab7c2", textAlign: "center" }}>{L("Kol kas nėra kam skambinti.")}</div>}
+      {calls.length === 0 && <div style={{ textAlign: "center" }}>{L("Kol kas nėra kam skambinti.")}</div>}
       {calls.map((s) => {
         const n = NPCS[s.npc];
         const st = stars(sitProgress(progress, s.id));
         return (
           <button key={s.id} className={"contact" + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.call(s.id); }}>
-            <span className="avatar" style={{ background: avatarColor(s.npc) }}>
+            <span className="avatar" style={{ "--caller-color": avatarColor(s.npc) } as CSSProperties}>
               {s.mode === "video" ? <Icon name="video" size={20} /> : n?.name.replace(/^(Mr\.|Ms\.|Mrs\.) /, "").charAt(0)}
               <span className="contact-badge"><SitIcon id={s.id} size={13} /></span>
             </span>
-            <span className="txt"><b>{n?.name}</b><span>{s.title.lt}{st ? <> · <Stars n={st} of={st} size={13} label={L("{n} iš 3", { n: st })} /></> : null}</span></span>
+            <span className="txt"><b>{n?.name}</b><span>{s.title.lt}{EDITION.id === "es" && s.mode === "video" && ` · ${L("Vaizdo skambutis")}`}{st ? <> · <Stars n={st} of={st} size={13} label={L("{n} iš 3", { n: st })} /></> : null}</span></span>
             <span className="call"><Icon name={s.mode === "video" ? "video" : "phoneCall"} size={21} /></span>
           </button>
         );
       })}
+      </div>}
     </div>
   );
 }
@@ -443,6 +527,8 @@ function Settings({ close }: { close: () => void }) {
           <div className="txt"><b>{L("Režimas")}</b><span>{L("Lengvas – be 3D miesto, tik pokalbiai su piešiniais. Pakeitus puslapis persikrauna.")}</span></div>
           <div className="seg">{([["light", L("Lengvas")], ["town", L("3D miestas")]] as const).map(([v, n]) => <button key={v} className={s.play === v ? "on" : ""} onClick={() => { if (s.play !== v) switchPlayMode(v); }}>{n}</button>)}</div>
         </div>
+        {s.play !== "light" && <Toggle on={s.phoneCalls} onChange={(v) => set({ phoneCalls: v })} label={L("Skambučiai einant po miestą")} sub={L("Telefonas kartais suskamba, kai vaikštai.")} />}
+        {s.play !== "light" && <Toggle on={s.textMessages} onChange={(v) => set({ textMessages: v })} label={L("Žinutės einant po miestą")} sub={L("Draugai kartais parašo trumpą žinutę.")} />}
         {s.play !== "light" && <Toggle on={s.cameraFollow} onChange={(v) => set({ cameraFollow: v })} label={L("Kamera seka personažą")} />}
         <Toggle on={picturesOn(s)} onChange={(v) => set({ scenes: v })} label={L("Iliustruotos scenos")} sub={s.play === "light" ? L("Pokalbio metu vietoje 3D vaizdo rodomas piešinys, kuris keičiasi pagal pokalbio etapą.") : L("Pokalbio metu vietoje 3D vaizdo rodomas piešinys, kuris keičiasi pagal pokalbio etapą. Per pokalbį perjungsi mažu paveikslėliu vaizdo kampe arba klavišu P.")} />
         <div className="set-row">
@@ -450,12 +536,12 @@ function Settings({ close }: { close: () => void }) {
           <div className="seg">{[1, 1.15, 1.3].map((z, i) => <button key={z} className={s.textSize === z ? "on" : ""} onClick={() => set({ textSize: z })}>{["A", "A+", "A++"][i]}</button>)}</div>
         </div>
         <div className="set-row">
-          <div className="txt"><b>{L("Garsumas")}</b></div>
-          <input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => { set({ volume: +e.target.value }); audio.volume = +e.target.value; }} style={{ width: 160 }} />
+          <div className="txt"><b id="settings-volume">{L("Garsumas")}</b></div>
+          <input type="range" data-pad-adjust min={0} max={1} step={0.05} aria-labelledby="settings-volume" value={s.volume} onChange={(e) => { set({ volume: +e.target.value }); audio.volume = +e.target.value; }} style={{ width: 160 }} />
         </div>
         <div className="set-row">
           <div className="txt"><b>{L("Garsai")}</b><span>{L("Žingsniai, jūra, miestelio garsai – tyliau už balsus.")}</span></div>
-          <input type="range" min={0} max={1} step={0.05} value={s.sounds} aria-label={L("Garsai")} onChange={(e) => { set({ sounds: +e.target.value }); audio.sounds = +e.target.value; if (+e.target.value > 0) audio.sfx("pop"); }} style={{ width: 160 }} />
+          <input type="range" data-pad-adjust min={0} max={1} step={0.05} value={s.sounds} aria-label={L("Garsai")} onChange={(e) => { set({ sounds: +e.target.value }); audio.sounds = +e.target.value; if (+e.target.value > 0) audio.sfx("pop"); }} style={{ width: 160 }} />
         </div>
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>{L("Pasaulio stilius")}</b><span>{L("Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.")}</span></div>
@@ -484,78 +570,18 @@ function Settings({ close }: { close: () => void }) {
         {import.meta.env.BASE_URL === "/zaidimas/" && <div className="set-row"><a className="btn ghost small" href="/atsisiuntimai" target="_top">{L("Atsisiuntimai ir failų pašalinimas")}</a></div>}
         <div className="set-row">
           <div className="txt"><b>{L("Pradėti iš naujo")}</b><span>{L("Ištrina šios naršyklės išsaugotą progresą.")}</span></div>
-          <button className="btn ghost small" onClick={() => { if (confirm(L("Tikrai ištrinti progresą?"))) { useStore.getState().updateProgress((p) => { Object.assign(p, emptyProgress()); }); location.reload(); } }}>{L("Ištrinti")}</button>
+          <button className="btn ghost small" data-pad-no-default onClick={() => {
+            if (!confirm(L("Tikrai ištrinti progresą?"))) return;
+            useStore.getState().updateProgress((p) => {
+              delete p.phone;
+              delete p.texts;
+              delete p.photoWalk;
+              Object.assign(p, emptyProgress());
+            });
+            clearPhotos();
+            location.reload();
+          }}>{L("Ištrinti")}</button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** The phrasebook's last tab (kept while the game runs). */
-let pbTab: "phrases" | "cards" = "phrases";
-
-function Phrasebook({ close }: { close: () => void }) {
-  const phrases = useStore((s) => s.progress.phrases);
-  const lt = useStore((s) => s.settings.lt);
-  const cardKeys = useCards((c) => c.keys);
-  const cardCount = useCards((c) => c.cards.length);
-  const dueCount = useCards((c) => dueCards(c.cards, Date.now()).length);
-  const [tab, setTabState] = useState(pbTab);
-  const setTab = (t: typeof pbTab) => { pbTab = t; setTabState(t); };
-  const entries = Object.entries(phrases).sort((a, b) => b[1].last - a[1].last);
-  const bySit = new Map<string, typeof entries>();
-  for (const e of entries) { const l = bySit.get(e[1].sitId) ?? []; l.push(e); bySit.set(e[1].sitId, l); }
-  const asCard = (v: (typeof entries)[number][1]): CardInput => ({ en: v.en, lt: v.lt, ipa: ipaFor(v.en), sentence: { en: v.en, lt: v.lt }, situationId: v.sitId });
-  const missing = entries.filter(([, v]) => !cardKeys.has(cardKey(v.en)));
-  const addAll = () => {
-    const n = useCards.getState().addMany(missing.map(([, v]) => asCard(v)));
-    if (n) showToast({ kind: "success", title: L("Į korteles pridėta: {n}", { n }), body: L("Kartok {it} skiltyje „Mano kortelės“.", { it: n === 1 ? L("ją") : L("jas") }) });
-  };
-  return (
-    <div className="sheet narrow">
-      <SheetHead icon="bookOpen" title={L("Frazių knygelė")} close={close} />
-      <div className="pb-tabs" role="tablist" aria-label={L("Frazių knygelė")}>
-        <button role="tab" aria-selected={tab === "phrases"} className={"pb-tab" + (tab === "phrases" ? " on" : "")} onClick={() => setTab("phrases")}>
-          {L("Frazės")} <span className="n">{entries.length}</span>
-        </button>
-        <button role="tab" aria-selected={tab === "cards"} className={"pb-tab" + (tab === "cards" ? " on" : "")} onClick={() => setTab("cards")}>
-          <Glyph name="cards" size={19} /> {L("Mano kortelės")}
-          {dueCount > 0 ? <span className="due" title={L("Šiandien kartoti")} aria-label={L("šiandien kartoti: {n}", { n: dueCount })}>{dueCount}</span> : <span className="n">{cardCount}</span>}
-        </button>
-      </div>
-      <div className="sheet-body">
-        {tab === "cards" ? <MyCards /> : (
-          <>
-            {entries.length === 0 && <div className="info-box">{L("Čia atsiras frazės, kurias sėkmingai pasakysi pokalbiuose. Stenkis kaskart pasakyti kitaip – taip surinksi daugiau žvaigždučių!")}</div>}
-            {entries.length > 0 && (
-              <div className="pb-bar">
-                <p>{L("Frazės, kurias jau pasakei pokalbiuose. Pridėk jas prie kortelių ir kartok.")}</p>
-                {missing.length > 0
-                  ? <button className="btn soft small" onClick={addAll}><Glyph name="plus" size={16} /> {L("Visas į korteles")}</button>
-                  : <span className="all-in"><Icon name="check" size={16} strokeWidth={2.25} /> {L("Visos kortelėse")}</span>}
-              </div>
-            )}
-            {[...bySit.entries()].map(([sid, list]) => (
-              <div key={sid} className="chapter">
-                <h3><SitIcon id={sid} size="1.15em" />{SITUATION_BY_ID[sid]?.title.lt ?? sid}</h3>
-                {list.map(([k, v]) => {
-                  const inCards = cardKeys.has(cardKey(v.en));
-                  return (
-                    <div key={k} className="hint-row">
-                      <div className="ex"><div style={{ fontFamily: "var(--en)", fontSize: "1.25em" }}>{v.en}</div>{lt && <div className="nat">{v.lt}</div>}</div>
-                      <div className="pb-acts">
-                        <button className="play" onClick={() => audio.play(coachVoice(useStore.getState().progress.profile?.gender), 1, v.en)} title={L("Klausyti")} aria-label={L("Klausyti")}><Icon name="speaker" size={20} /></button>
-                        {inCards
-                          ? <span className="pb-in" role="img" title={L("Jau kortelėse")} aria-label={L("Jau kortelėse")}><Icon name="check" size={20} strokeWidth={2.25} /></span>
-                          : <button className="play add" onClick={() => useCards.getState().add(asCard(v))} title={L("Į korteles")} aria-label={L("Į korteles")}><Glyph name="plus" size={20} /></button>}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </>
-        )}
       </div>
     </div>
   );

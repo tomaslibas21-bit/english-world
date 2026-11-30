@@ -46,14 +46,25 @@ export function seaBedY(x: number, z: number) {
  *  from the rim to `depth` m in the middle; `ramp`: where one walks in (a point on its rim: the bed there is a ramp of
  *  steps `rampW` wide). The town lists them as it builds them, like DECKS. */
 export interface Pool { x: number; z: number; r: number; y: number; depth: number; ramp?: { x: number; z: number; w: number } }
-export const POOLS: Pool[] = [];
+export interface RectPool {
+  bounds: { x0: number; x1: number; z0: number; z1: number };
+  y: number;
+  bed(x: number, z: number): number;
+}
+export const POOLS: (Pool | RectPool)[] = [];
 /** The pool at (x, z), if any. */
-export function poolAt(x: number, z: number): Pool | null {
-  for (const p of POOLS) if ((x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return p;
+export function poolAt(x: number, z: number): Pool | RectPool | null {
+  for (const p of POOLS) {
+    if ("bounds" in p) {
+      const { x0, x1, z0, z1 } = p.bounds;
+      if (x > x0 && x < x1 && z > z0 && z < z1) return p;
+    } else if ((x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return p;
+  }
   return null;
 }
 /** A pool's bed at (x, z) inside it: a step down at the rim, then a bowl. */
-export function poolBedY(p: Pool, x: number, z: number) {
+export function poolBedY(p: Pool | RectPool, x: number, z: number) {
+  if ("bed" in p) return p.bed(x, z);
   const t = Math.min(1, Math.hypot(x - p.x, z - p.z) / p.r), k = 1 - t * t;
   return p.y - 0.45 - (p.depth - 0.45) * k * (2 - k);
 }
@@ -136,25 +147,31 @@ export class Wading {
   }
 }
 
+export type CarDropBarrier = (x0: number, z0: number, x1: number, z1: number) => boolean;
+
 /** What the water does round someone wading: rings spreading at their legs and drops thrown up by their steps. Two
  *  small meshes, in the picture only while someone is in the water. */
 export class Splashes {
   group = new THREE.Group();
   private ring: THREE.Mesh;
-  private ringU = { uT: { value: 0 }, uMove: { value: 0 }, uFoam: { value: new THREE.Color("#fbfdf9") } };
+  private ringU = { uT: { value: 0 }, uMove: { value: 0 }, uOpacity: { value: 1 }, uFoam: { value: new THREE.Color("#fbfdf9") } };
   private drops: THREE.Points;
   private pos: Float32Array;
   private vel: Float32Array;
   private life: Float32Array;
+  private carKinds?: Uint8Array;
+  private carBarrier?: CarDropBarrier;
+  private carLive = 0;
   private next = 0;
   private static readonly N = 420;
+  private static readonly CAR_MAX = 96;
 
-  constructor() {
+  constructor(roundDrops = false) {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.ringU,
       vertexShader: "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       // two rings born at the legs, spreading and fading, brighter while moving; a little foam right at the legs
-      fragmentShader: `varying vec2 vP; uniform float uT; uniform float uMove; uniform vec3 uFoam;
+      fragmentShader: `varying vec2 vP; uniform float uT; uniform float uMove; uniform float uOpacity; uniform vec3 uFoam;
         void main(){
           float r = length(vP), a = 0.0;
           for (int i = 0; i < 2; i++) {
@@ -164,10 +181,12 @@ export class Splashes {
           }
           float wob = 0.5 + 0.5 * sin(atan(vP.y, vP.x) * 7.0 + uT * 3.0);
           a = a * (0.45 + 0.45 * uMove) + (1.0 - smoothstep(0.22, 0.4, r)) * (0.35 + 0.4 * uMove) * (0.6 + 0.4 * wob);
-          gl_FragColor = vec4(uFoam, clamp(a, 0.0, 0.9));
+          gl_FragColor = vec4(uFoam, clamp(a, 0.0, 0.9) * uOpacity);
         }`,
     });
     this.ring = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), mat);
+    this.ring.name = "water-ring";
+    this.ring.visible = false;
     this.ring.renderOrder = 3;
     this.ring.frustumCulled = false;
     const N = Splashes.N;
@@ -176,17 +195,70 @@ export class Splashes {
     this.life = new Float32Array(N);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
-    this.drops = new THREE.Points(g, new THREE.PointsMaterial({ color: "#f4fbff", size: 0.11, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+    g.setDrawRange(0, 0);
+    // Keep the pool's depth-writing beads and use soft, round droplets in the sea run.
+    const beads = new THREE.PointsMaterial({ color: "#f4fbff", size: roundDrops ? 0.095 : 0.11, sizeAttenuation: true,
+      transparent: roundDrops, opacity: roundDrops ? 0.9 : 1, depthWrite: !roundDrops });
+    if (roundDrops) beads.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", `
+        diffuseColor.a *= 1.0 - smoothstep(0.16, 0.5, length(gl_PointCoord - vec2(0.5)));
+        #include <alphatest_fragment>`);
+    };
+    else beads.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `
+        #include <color_fragment>
+        vec2 bead = (gl_PointCoord - 0.5) * vec2(2.24, 2.0);
+        if (dot(bead, bead) > 1.0) discard;
+        diffuseColor.rgb *= mix(vec3(0.38, 0.77, 0.86), vec3(1.0),
+          1.0 - smoothstep(0.2, 1.35, length(bead + vec2(0.3, 0.4))));
+      `);
+    };
+    this.drops = new THREE.Points(g, beads);
+    this.drops.name = "water-drops";
+    this.drops.visible = false;
     this.drops.frustumCulled = false;
     this.group.add(this.ring, this.drops);
     this.group.visible = false;
+  }
+
+  copyRing(from: Splashes) {
+    this.ring.position.copy(from.ring.position);
+    this.ring.scale.copy(from.ring.scale);
+    this.ring.visible = from.group.visible && from.ring.visible;
+    this.ringU.uT.value = from.ringU.uT.value;
+    this.ringU.uMove.value = from.ringU.uMove.value;
+    this.ringU.uOpacity.value = from.ringU.uOpacity.value;
+    this.group.visible = this.ring.visible;
+    this.showDrops(Splashes.N, -1);
+  }
+
+  clearDrops() {
+    this.life.fill(0);
+    this.pos.fill(-999);
+    this.carKinds?.fill(0);
+    this.carLive = 0;
+    this.carBarrier = undefined;
+    this.showDrops(Splashes.N, -1);
+    this.group.visible = this.ring.visible;
+  }
+
+  boatRing(dt: number, time: number, { x, z, heading, pace, slip }: {
+    x: number; z: number; heading: number; pace: number; slip: number;
+  }, { opacity = 1, offset, match = false }: {
+    opacity?: number; offset?: { x: number; z: number }; match?: boolean;
+  } = {}) {
+    const move = Math.min(1, pace / 6);
+    if (match) this.ringU.uMove.value = move;
+    this.update(dt, time, { x: x - Math.sin(heading) * 0.6, z: z - Math.cos(heading) * 0.6,
+      y: (waterY(x + (offset?.x ?? 0), z + (offset?.z ?? 0), time) ?? SEA_LEVEL) + 0.02 }, move,
+      2.6 + Math.min(1.4, Math.abs(slip) * 0.3), opacity);
   }
 
   /** Drops thrown up at (x, z) from the water's surface `y`, more of them the harder the step (`k` 0–1). */
   burst(x: number, y: number, z: number, dx: number, dz: number, k = 0.6) {
     const n = Math.round(4 + k * 9);
     for (let i = 0; i < n; i++) {
-      const j = this.next; this.next = (this.next + 1) % Splashes.N;
+      const j = this.slot(0);
       const a = Math.random() * Math.PI * 2, s = 0.5 + Math.random() * 1.1;
       this.pos[j * 3] = x + Math.cos(a) * 0.12; this.pos[j * 3 + 1] = y + 0.03; this.pos[j * 3 + 2] = z + Math.sin(a) * 0.12;
       this.vel[j * 3] = Math.cos(a) * s + dx * 1.2; this.vel[j * 3 + 1] = (1.6 + Math.random() * 1.9) * (0.6 + 0.6 * k); this.vel[j * 3 + 2] = Math.sin(a) * s + dz * 1.2;
@@ -197,30 +269,124 @@ export class Splashes {
   /** A sheet of spray thrown out sideways along (dx, dz) from (x, z): a boat's side in a slide, its bow slapping
    *  down (`k` 0–1: how much, how far). */
   fan(x: number, y: number, z: number, dx: number, dz: number, k = 0.6) {
+    this.throwFan(x, y, z, dx, dz, k, 0);
+  }
+
+  carFan(x: number, y: number, z: number, dx: number, dz: number, k: number, barrier?: CarDropBarrier) {
+    this.carBarrier = barrier;
+    return this.throwFan(x, y, z, dx, dz, k, 1);
+  }
+
+  private throwFan(x: number, y: number, z: number, dx: number, dz: number, k: number, kind: number) {
     const n = Math.round(5 + k * 9);
     for (let i = 0; i < n; i++) {
-      const j = this.next; this.next = (this.next + 1) % Splashes.N;
+      const j = this.slot(kind);
+      if (j < 0) return i;
       const out = (2.2 + Math.random() * 3.6) * (0.6 + 0.6 * k), along = (Math.random() - 0.5) * 1.6;
-      this.pos[j * 3] = x - dz * along * 0.4; this.pos[j * 3 + 1] = y + 0.05; this.pos[j * 3 + 2] = z + dx * along * 0.4;
+      this.pos[j * 3] = kind ? x : x - dz * along * 0.4;
+      this.pos[j * 3 + 1] = y + 0.05;
+      this.pos[j * 3 + 2] = kind ? z : z + dx * along * 0.4;
       this.vel[j * 3] = dx * out - dz * along; this.vel[j * 3 + 1] = (1.8 + Math.random() * 2.6) * (0.6 + 0.6 * k); this.vel[j * 3 + 2] = dz * out + dx * along;
       this.life[j] = 1;
     }
+    return n;
+  }
+
+  carDrop(x: number, y: number, z: number, vx: number, vz: number, barrier?: CarDropBarrier) {
+    this.carBarrier = barrier;
+    const j = this.slot(2);
+    if (j < 0) return 0;
+    const i = j * 3;
+    this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z;
+    this.vel[i] = vx; this.vel[i + 1] = -1.1; this.vel[i + 2] = vz;
+    this.life[j] = 1;
+    return 1;
+  }
+
+  private slot(kind: number) {
+    const j = this.next, old = this.carKinds?.[j] ?? 0;
+    if (kind && this.carLive >= Splashes.CAR_MAX && !old) return -1;
+    this.next = (j + 1) % Splashes.N;
+    if (kind || old) {
+      this.carKinds ??= new Uint8Array(Splashes.N);
+      this.carKinds[j] = kind;
+      this.carLive += Number(kind !== 0) - Number(old !== 0);
+    }
+    return j;
+  }
+
+  private retire(j: number, kind: number) {
+    this.life[j] = 0;
+    this.pos[j * 3 + 1] = -999;
+    if (kind) { this.carKinds![j] = 0; this.carLive--; }
+  }
+
+  clearCarDrops() {
+    this.carBarrier = undefined;
+    if (!this.carLive) return;
+    let first = Splashes.N, last = -1;
+    for (let j = 0; j < Splashes.N; j++) {
+      const kind = this.carKinds![j];
+      if (kind) this.retire(j, kind);
+      else if (this.life[j] > 0) { first = Math.min(first, j); last = j; }
+    }
+    this.showDrops(first, last);
+    this.group.visible = this.drops.visible || this.ring.visible;
+  }
+
+  inspectCarDrops() {
+    if (!import.meta.env.DEV) return;
+    const { start, count } = this.drops.geometry.drawRange, particles = [];
+    let totalDrops = 0, drainLive = 0;
+    for (let j = 0; j < Splashes.N; j++) {
+      if (this.life[j] <= 0) continue;
+      totalDrops++;
+      const kind = this.carKinds?.[j];
+      if (!kind) continue;
+      if (kind === 2) drainLive++;
+      const i = j * 3;
+      particles.push({
+        slot: j, kind, x: this.pos[i], y: this.pos[i + 1], z: this.pos[i + 2],
+        vx: this.vel[i], vy: this.vel[i + 1], vz: this.vel[i + 2],
+      });
+    }
+    return {
+      carDrops: this.carLive, drainLive, particles, totalDrops, capacity: Splashes.N, pointsId: this.drops.uuid,
+      pointsVisible: this.carLive > 0 && this.group.visible && this.drops.visible && count > 0,
+      pointDrawStart: start, pointDrawCount: count, ringVisible: this.group.visible && this.ring.visible,
+    };
+  }
+
+  private showDrops(first: number, last: number) {
+    const alive = last >= first;
+    if (!alive && !this.drops.visible) return;
+    (this.drops.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    this.drops.geometry.setDrawRange(alive ? first : 0, alive ? last - first + 1 : 0);
+    this.drops.visible = alive;
   }
 
   /** `at`: where the wader's legs meet the water (null: nobody in it); `move` 0–1: how fast they wade; `size`: how
    *  wide the rings spread (1: a person's; a boat's wake is wider). */
-  update(dt: number, t: number, at: { x: number; y: number; z: number } | null, move: number, size = 1) {
-    let alive = false;
+  update(dt: number, t: number, at: { x: number; y: number; z: number } | null, move: number, size = 1, opacity = 1) {
+    let first = Splashes.N, last = -1;
     for (let j = 0; j < Splashes.N; j++) {
       if (this.life[j] <= 0) continue;
-      this.vel[j * 3 + 1] -= 9.5 * dt;
-      for (let k = 0; k < 3; k++) this.pos[j * 3 + k] += this.vel[j * 3 + k] * dt;
+      const i = j * 3, kind = this.carKinds?.[j] ?? 0;
+      const x = this.pos[i], z = this.pos[i + 2];
+      this.vel[i + 1] -= 9.5 * dt;
+      this.pos[i] += this.vel[i] * dt;
+      this.pos[i + 1] += this.vel[i + 1] * dt;
+      this.pos[i + 2] += this.vel[i + 2] * dt;
       this.life[j] -= dt * 1.5;
-      if (this.life[j] <= 0 || (this.vel[j * 3 + 1] < 0 && this.pos[j * 3 + 1] < SEA_LEVEL - 0.25)) { this.life[j] = 0; this.pos[j * 3 + 1] = -999; } else alive = true;
+      const px = this.pos[i], py = this.pos[i + 1], pz = this.pos[i + 2], falling = this.vel[i + 1] < 0;
+      const landed = kind ? py <= floorY(px, pz) || (falling && py <= (waterY(px, pz, t) ?? -Infinity))
+        || this.carBarrier?.(x, z, px, pz) : falling && py < SEA_LEVEL - 0.25;
+      if (this.life[j] <= 0 || landed) this.retire(j, kind);
+      else { first = Math.min(first, j); last = j; }
     }
-    if (alive || this.drops.visible) (this.drops.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    this.drops.visible = alive;
-    this.ring.visible = !!at;
+    this.showDrops(first, last);
+    this.ring.visible = !!at && opacity > 0;
+    this.ringU.uOpacity.value = opacity;
     if (at) {
       this.ring.position.set(at.x, at.y + 0.02, at.z);
       // (`size`: a boat's wake is the same rings, wider)
@@ -228,6 +394,6 @@ export class Splashes {
       this.ringU.uT.value = t;
       this.ringU.uMove.value += (move - this.ringU.uMove.value) * Math.min(1, dt * 6);
     }
-    this.group.visible = alive || !!at;
+    this.group.visible = this.drops.visible || this.ring.visible;
   }
 }

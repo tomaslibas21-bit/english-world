@@ -97,7 +97,13 @@ function walkThrough(c: Ctx) {
 
 /** "Listo", "Ya me lo quité" at an alarm question: the learner took it out, so he sends them through again (it used
  *  to run the walk step's yes and pass the alarm, leaving the question open for good). */
-const emptied = (c: Ctx) => { c.say("again_ask"); expectAgain(c); };
+const emptied = (c: Ctx) => {
+  // The recognizer can split "¿Qué pasó?" into a question and "paso" (I go through).
+  // Let the question handler answer without treating it as an empty-pocket confirmation.
+  if (/^[¿\s]*que pas[oa][?!.,\s]*$/.test(fold(c.heard))) return false;
+  c.say("again_ask");
+  expectAgain(c);
+};
 
 function expectPockets(c: Ctx) {
   ask(c, {

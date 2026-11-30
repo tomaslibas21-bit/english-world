@@ -537,6 +537,39 @@ describe("speech attempt", () => {
     expect(h.commits[0].text).toBe("I'd like a latte");
   });
 
+  it("shows everything heard so far while listening, and answers with all of it (owner, 27 Nov 2026)", () => {
+    // "¿Y usted?" alone is an answer here, and the whole "bien, gracias, ¿y usted?" only the start of a longer one: the
+    // live line still shows all of it, and so does the answer, never just the newest piece
+    const evaluate = (text: string): Verdict => {
+      const t = text.toLowerCase().replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim();
+      if (t === "y usted") return "complete";
+      return "bien gracias y usted como esta".startsWith(t + " ") ? "prefix" : t === "bien gracias y usted como esta" ? "complete" : "none";
+    };
+    const h = harness({ evaluate });
+    h.rec().speech();
+    h.rec().results([{ final: false, alts: ["bien"] }]);
+    expect(h.updates.at(-1)?.heard).toBe("bien");
+    h.rec().results([{ final: true, alts: ["bien gracias"] }, { final: false, alts: ["y usted"] }]);
+    expect(h.updates.at(-1)).toMatchObject({ status: "listening", heard: "bien gracias y usted" });
+    h.rec().results([{ final: true, alts: ["bien gracias"] }, { final: true, alts: ["y usted"] }]);
+    expect(h.updates.at(-1)).toMatchObject({ status: "listening", heard: "bien gracias y usted" });
+    h.rec().silence();
+    h.advance(SPEECH_TIMING.session);
+    expect(h.commits[0].text).toBe("bien gracias y usted");
+  });
+
+  it("keeps the words before a browser restart on the live line", () => {
+    const h = harness();
+    h.rec().speech();
+    h.rec().results([{ final: true, alts: ["I'd like"] }]);
+    h.rec().end();
+    h.advance(400);
+    h.rec().emitStart();
+    h.rec().speech();
+    h.rec().results([{ final: false, alts: ["a latte"] }]);
+    expect(h.updates.at(-1)?.heard).toBe("I'd like a latte");
+  });
+
   it("lets the learner start the answer again in the same breath", () => {
     const h = harness();
     h.rec().speech();

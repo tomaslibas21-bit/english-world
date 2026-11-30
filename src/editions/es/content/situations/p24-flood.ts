@@ -926,7 +926,7 @@ export const flood: SituationDef = {
         "@fl",
         "lamento informarle [de] que @what_formal #h:regret #formal #regret",
         "(le llamo | le hablo | lo llamo | le marco) para (informarle | avisarle | comunicarle | notificarle) [de] que @what_formal #h:inform #formal #regret",
-        "(le llamo | le hablo | lo llamo) para (reportar | avisarle de) (una filtracion | una inundacion | una fuga | un problema | goteras) [en el departamento | en el apartamento | en el techo] #h:report_leak",
+        "(le llamo | le hablo | lo llamo) para (reportar | avisar de | avisarle de) (una filtracion | una inundacion | una fuga | un problema | goteras) [en el departamento | en el apartamento | en el techo] #h:report_leak",
         "(le llamo | le hablo | lo llamo) (por | por lo de) (la tormenta | la inundacion | el agua | el techo | las goteras | la fuga [@up] | el tubo [@up] | la tuberia [@up])",
         "me temo que @what_formal #h:afraid_flooded",
         "(le llamo | le hablo | lo llamo | le marco) porque (@what_formal | @fl | (tengo | tenemos | hay) un problema con (el techo | el agua | la azotea | la coladera | las goteras | la tuberia | un tubo | los de arriba))",
@@ -948,11 +948,11 @@ export const flood: SituationDef = {
         "[ya] (bajé | corté | apagué | he bajado | he cortado) (el switch | el interruptor | los breakers | el breaker | la pastilla | las pastillas | la luz | la corriente | la electricidad | los interruptores) [de la luz] [y (puse | tendí) [unas] toallas [en el piso]] #h:power_off",
         "ya (desconecté | apagué) todo",
         "(la luz | la corriente | el switch) ya esta (cortada | apagada | abajo | apagado)",
-        "ya (puse | tendí | he puesto) (toallas | unas toallas | todas mis toallas | trapos) [en el piso] y (bajé | corté) (el switch | la luz | el interruptor)",
+        "ya (puse | tendí | he puesto) (toallas | unas toallas | todas mis toallas | trapos) [en el (piso | suelo)] y (bajé | corté) (el switch | la luz | el interruptor)",
       ],
       // towels and bailing: no answer to the power question (the audit: they used to switch the power "off")
       towels: [
-        "ya (puse | tendí | he puesto) (toallas | unas toallas | todas mis toallas | trapos) [en el piso] #h:towels",
+        "ya (puse | tendí | he puesto) (toallas | unas toallas | todas mis toallas | trapos) [en el (piso | suelo)] #h:towels",
         "ya (saqué | estoy sacando | he sacado) [el] agua [con (una cubeta | el trapeador | un jalador | una cubeta)]",
         "(estoy | ando) (sacando el agua | secando | trapeando)",
       ],
@@ -1620,7 +1620,8 @@ export const flood: SituationDef = {
       t("Entonces, | ¿cómo | le | ayudo?", "So, | how | (to) you | I-help?", "So, how can I help?"),
     ],
     gr_send_q: [t("¿Quiere | que | le | mande | a | mi | plomero?", "Do you want | that | (to) you | I-send | — | my | plumber?", "Want me to send my plumber?",
-      { flags: { 4: F_PERSONAL_A }, spain: t("¿Quiere | que | le | mande | a | mi | fontanero?", "Do you want | that | (to) you | I-send | — | my | plumber?", "Want me to send my plumber?", { flags: { 4: F_PERSONAL_A } }) })],
+      { flags: { 4: F_PERSONAL_A }, neutral: t("Ah, | ¿quiere | que | le | mande | a | mi | plomero?", "Oh, | do you want | that | (to) you | I-send | — | my | plumber?", "Oh, want me to send my plumber?", { flags: { 5: F_PERSONAL_A } }),
+        spain: t("¿Quiere | que | le | mande | a | mi | fontanero?", "Do you want | that | (to) you | I-send | — | my | plumber?", "Want me to send my plumber?", { flags: { 4: F_PERSONAL_A } }) })],
     gr_offer_a: [
       t("Hoy... | mmm. | Mi | plomero | tiene | la | agenda | llena.", "Today... | hmm. | My | plumber | has | the | schedule | full.",
         "Today... hmm. My plumber is booked solid.", { spain: t("Hoy... | mmm. | Mi | fontanero | tiene | la | agenda | llena.", "Today... | hmm. | My | plumber | has | the | schedule | full.", "Today... hmm. My plumber is booked solid.") }),

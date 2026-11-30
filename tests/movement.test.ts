@@ -1,7 +1,7 @@
 // The walk (movement.ts), the follow camera's room (occlusion.ts, camera.ts) and the trees that fade (fade.ts), without
 // a browser: the direction pressed and the camera's swing, the eased turn and speed, the jump and what it can land on (ledges.ts), the shore (water.ts), what blocks the
 // camera's line to the player and where the camera ends up.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { Steer, Gait, Hop, angleDiff, springStep } from "../src/game/movement";
 import { OcclusionField } from "../src/game/occlusion";
@@ -9,7 +9,7 @@ import { wantFade } from "../src/game/fade";
 import { CameraRig } from "../src/game/camera";
 import { NavGrid } from "../src/game/nav";
 import { Colliders } from "../src/game/world/util";
-import { Ledges, CLIMB, LAND, TOE } from "../src/game/ledges";
+import { Ledges, TOE } from "../src/game/ledges";
 import { carGeometry } from "../src/game/world/car";
 import { Wading, sandY, floorY, DECKS, SHORE, SEA_LEVEL } from "../src/game/water";
 
@@ -26,6 +26,29 @@ describe("walking toward a tap", () => {
   it("takes the same path when the goal is reachable", () => {
     const nav = grid();
     expect(nav.path(0.5, 1.5, 2.3, 4.2, true)).toEqual(nav.path(0.5, 1.5, 2.3, 4.2));
+  });
+
+  it("routes around a movable vehicle and frees its previous footprint on the next walk", () => {
+    const col = new Colliders();
+    col.addBox(8.5, 4.5, 1, 1);
+    const nav = new NavGrid(0, 0, 12, 8, 0.5, col);
+    const vehicle = { x: 5, z: 3, heading: Math.PI / 2, hl: 2, hw: 0.8 };
+    const vehicles = [vehicle];
+    nav.dynamicObstacles = () => vehicles;
+    const path = nav.path(1, 3, 9, 3)!;
+    expect(path.at(-1)).toEqual([9, 3]);
+    expect(nav.lineFree(1, 3, 9, 3)).toBe(false);
+    expect(nav.free(nav.idx(6.5, 3))).toBe(false);
+    expect(nav.free(nav.idx(5, 4.6))).toBe(true);
+
+    vehicle.z = 6;
+    expect(nav.path(1, 3, 9, 3)).toEqual([[1, 3], [9, 3]]);
+    expect(nav.free(nav.idx(5, 3))).toBe(true);
+    expect(nav.free(nav.idx(5, 6))).toBe(false);
+    vehicles.length = 0;
+    nav.path(1, 3, 9, 3);
+    expect(nav.free(nav.idx(5, 6))).toBe(true);
+    expect(nav.free(nav.idx(8.5, 4.5))).toBe(false);
   });
 
   it("ends at the nearest reachable cell when a wall divides the grid", () => {
@@ -155,6 +178,29 @@ describe("Gait: the turn and the speed", () => {
 });
 
 describe("Hop: a jump that lands on what is under it", () => {
+  it("can clear a top just below the apex between frames at 30 Hz and 60 Hz", () => {
+    const colliders = new Colliders();
+    const height = Hop.PEAK - 0.0001;
+    colliders.addBox(0, 0, 1, 1).top = height;
+    const ledges = Ledges.build(new THREE.Group(), colliders);
+    for (const dt of [1 / 30, 1 / 60]) {
+      const hop = new Hop();
+      const p = { x: 0, z: 0.89 };
+      hop.start();
+      while (hop.air) {
+        const feet = hop.clearance(dt);
+        if (feet > height) p.z = 0.49;
+        ledges.resolve(p, 0.38, feet, hop.air);
+        hop.update(dt, ledges.support(p.x, p.z, feet, hop.air));
+      }
+      expect(hop.y).toBeCloseTo(height, 5);
+      p.z = 1.1;
+      hop.update(dt, ledges.support(p.x, p.z, hop.y, hop.air));
+      expect(hop.air).toBe(true);
+      expect(hop.y).toBeLessThan(height);
+    }
+  });
+
   it("goes up about a metre and lands in a little over half a second, softly, on long frames as on short ones", () => {
     const h = new Hop();
     expect(h.start()).toBe(true);
@@ -374,7 +420,7 @@ function corner() {
   col.addBox(44.9, 0, 0.3, 8);
   // someone standing at (50, 0)
   col.addCircle(50, 0, 0.45);
-  const led = Ledges.build(g, col, { keep: [[30.8, 0]] });
+  const led = Ledges.build(g, col);
   return { led, col };
 }
 
@@ -396,17 +442,19 @@ describe("Ledges: what can be jumped onto, from the place's own geometry", () =>
     return { z: p.z, y: hop.y, on };
   };
 
-  it("the bench and the planter are split into pieces with a height; nothing else is touched", () => {
+  it("low props get a height; narrow barriers offer clearance only", () => {
     expect(led.ready).toBe(true);
     // (the fence, the counter and the car have a height too now: more than a jump from a standstill reaches)
     const split = col.boxes.filter((b) => b.split).map((b) => Math.round((b.minX + b.maxX) / 2));
     expect(split).toEqual([0, 6, 12, 18, 24]);
-    expect(col.circles.some((c) => c.split)).toBe(false);
-    expect(led.support(12, 0, 1.1, true)).toBeCloseTo(1, 2);
+    expect(col.circles[0].split).toBe(true);
+    expect(col.circles[1].split).toBeFalsy();
+    expect(led.support(12, 0, 1.1, true)).toBe(0);
+    expect(led.things.find((t) => t.x === 12)?.vault).toBeCloseTo(1, 2);
     expect(led.support(24, 0, 1.1, true)).toBeCloseTo(1, 2);
     // the seat is the whole seat, wider than its collider; the back stays a wall
     expect(led.support(0, 0.1, 0.6, true)).toBeCloseTo(0.55, 2);
-    expect(led.pieces.some((q) => q.top === Infinity && q.minZ < -0.2 && q.maxX > 0.5 && q.minX < -0.5 && q.maxX < 2)).toBe(true);
+    expect(led.pieces.some((q) => q.wall && q.top > 0.9 && q.minZ < -0.2 && q.maxX > 0.5 && q.minX < -0.5 && q.maxX < 2)).toBe(true);
   });
 
   it("walking at a bench stops at it; a jump lands on its seat; its back still stops them", () => {
@@ -428,8 +476,8 @@ describe("Ledges: what can be jumped onto, from the place's own geometry", () =>
     expect(over.y).toBe(0);
   });
 
-  it("a jump gets onto a fence, a counter and a car's body a metre high; walking doesn't", () => {
-    for (const [x, edge] of [[12, 3], [18, 0.35], [24, 2.2]] as const) {
+  it("a jump gets onto a counter and a car's body a metre high; walking doesn't", () => {
+    for (const [x, edge] of [[18, 0.35], [24, 2.2]] as const) {
       const z0 = edge + 2.6;
       const stopped = walk(x, z0, -1, null);
       expect(stopped.on).toBe(0);
@@ -440,8 +488,10 @@ describe("Ledges: what can be jumped onto, from the place's own geometry", () =>
     }
   });
 
-  it("no jump gets onto or over a café table or its chair, a pier's edge or a person", () => {
-    for (const [x, edge] of [[30, 0.9], [30.8, 0.4], [44.9, 4], [50, 0.45]] as const) {
+  it("lands on café furniture while the pier boundary and people still block movement", () => {
+    expect(led.support(30, 0, Hop.PEAK, true)).toBeCloseTo(0.78, 2);
+    expect(led.support(30.8, 0, Hop.PEAK, true)).toBeCloseTo(0.5, 2);
+    for (const [x, edge] of [[44.9, 4], [50, 0.45]] as const) {
       for (const jumpAt of [null, 4, 10, 16, 22, 28]) {
         const z0 = edge + 2.6;
         const r = walk(x, z0, -1, jumpAt);
@@ -487,7 +537,7 @@ describe("Ledges: climbing higher, a step at a time", () => {
   col.addBox(70, 0.55, 2.4, 0.18);
   col.addBox(70, 0.75, 3.6, 0.2);
   col.addRoof(70, 0, 3.6, 1.6);
-  const led = Ledges.build(g, col, { beside: [[30, -1], [70, -0.4]] });
+  const led = Ledges.build(g, col);
   /** Runs or walks from (x, z0) along z, jumping (and flipping) when asked; where they end up and how high. */
   const go = (x: number, z0: number, dz: number, speed: number, jumps: number[], flips: number[] = [], steps = 160, y0 = 0) => {
     const p = new THREE.Vector3(x, y0, z0), hop = new Hop();
@@ -567,11 +617,11 @@ describe("Ledges: climbing higher, a step at a time", () => {
       expect(up.y, `pressed at ${second} and ${third}`).toBeCloseTo(1.56, 1);
     }
     // and from its side, standing still beside it and stepping in at the top
-    const side = new THREE.Vector3(1.5, 0, 0), sh = new Hop();
+    const side = new THREE.Vector3(-1.5, 0, 0), sh = new Hop();
     for (let i = 0; i < 140; i++) {
       if (i === 2) sh.start();
       if (i === 3 || i === 4) sh.flip();
-      if (sh.y > 1.7 && side.x > 0.1) side.x -= 4.4 / 60;
+      if (sh.y > 1.7 && side.x < -0.1) side.x += 4.4 / 60;
       led.resolve(side, 0.38, sh.y, sh.air);
       sh.update(1 / 60, led.support(side.x, side.z, sh.y, sh.air));
     }
@@ -657,15 +707,9 @@ describe("Ledges: climbing higher, a step at a time", () => {
     expect(hop.y).toBe(0);
   });
 
-  it("nothing above CLIMB is ever stood on, whatever one jumps from", () => {
-    expect(CLIMB).toBeLessThan(3);
-    // the 3.2 m thing beside the car's roof: a wall from the roof, and from as high as a jump from there goes
-    for (const top of [1.56, 2.8, 4.4]) expect(led.support(1.7, -0.2, top, true)).toBe(0);
-    const p = new THREE.Vector3(1.3, 4.4, -0.2);
-    col.resolve(p, 0.38, true);
-    led.resolve(p, 0.38, 4.4, true);
-    expect(p.x).toBeLessThan(1.2 - 0.38 + 1e-6);
-    expect(led.pieces.every((q) => q.wall || q.top === Infinity || q.top <= CLIMB)).toBe(true);
+  it("uses the height of this jump, including when it starts on a higher surface", () => {
+    expect(led.support(1.7, -0.2, Hop.TOP, true)).toBe(0);
+    expect(led.support(1.7, -0.2, Hop.TOP + 1.56, true)).toBeCloseTo(3.2, 2);
   });
 
   it("no standing where there is no room overhead, nor on the flank of a column; the basin round it can be stood in", () => {
@@ -681,9 +725,9 @@ describe("Ledges: climbing higher, a step at a time", () => {
     for (const y of [1.2, 2, 2.5]) expect(led.support(20.75, 0, y, true)).toBeLessThanOrEqual(0.81);
   });
 
-  it("by someone one talks to, nothing higher than a bench is stood on", () => {
-    expect(col.boxes[3].split).toBeFalsy();
-    expect(led.things.find((t) => Math.round(t.x) === 30)!.cap).toBe(LAND);
+  it("an uncovered counter supports a jump beside an NPC", () => {
+    expect(col.boxes[3].split).toBe(true);
+    expect(led.support(30, 0, Hop.PEAK, true)).toBeCloseTo(1, 2);
   });
 
   it("a deck's edge the town calls a ledge: a wall to a walker, jumped onto, its post a step more", () => {
@@ -805,6 +849,15 @@ function place() {
 describe("OcclusionField: what blocks the camera's line, from the place's geometry", () => {
   const f = place();
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+  it("rejects non-finite and runaway camera segments before sampling the field", () => {
+    const field = new OcclusionField({ minX: -2, maxX: 2, minZ: -2, maxZ: 2 });
+    const under = vi.spyOn(field, "under").mockImplementation(() => { throw new Error("Invalid segment reached the field"); });
+    for (const x of [NaN, Infinity, 1.6e16]) {
+      expect(field.free(V(0, 1.35, 0), V(x, 1.35, 0))).toBe(0);
+    }
+    expect(under).not.toHaveBeenCalled();
+  });
 
   it("a building between the player and the camera blocks the line where it starts, a lamp post doesn't", () => {
     const t = f.free(V(0, 1.35, 4), V(14, 6, 4)); // east, through the building

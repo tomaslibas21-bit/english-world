@@ -4,6 +4,45 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type V3 = [number, number, number];
+
+export const CEIBA_SLATE = "#204640", CEIBA_CHALK = "#FFD277", CEIBA_TERRACOTTA = "#A96949";
+export const CEIBA_LEAFLETS = [[-26, 15], [-20, 34], [0, 43], [20, 34], [26, 15]] as const;
+
+/** A tapered leaflet from the shared junction. Canvas flips the upright shape's y axis. */
+export function ceibaLeaflet(path: Pick<CanvasRenderingContext2D, "moveTo" | "quadraticCurveTo" | "closePath">, x: number, y: number) {
+  path.moveTo(0, 0);
+  path.quadraticCurveTo(x * 0.63 - y * 0.14, y * 0.63 + x * 0.14, x, y);
+  path.quadraticCurveTo(x * 0.72 + y * 0.14, y * 0.72 - x * 0.14, 0, 0);
+  path.closePath();
+}
+
+/** A box with flush painted/planked bands replacing its top. No overlapping cap or change in height. */
+export function boxTopBands(w: number, h: number, d: number, body: THREE.ColorRepresentation,
+  bands: [number, THREE.ColorRepresentation][], axis: "x" | "z" = "x"): [THREE.BufferGeometry, THREE.ColorRepresentation][] {
+  const base = new THREE.BoxGeometry(w, h, d);
+  // BoxGeometry's third face is +Y. Replace that cap while retaining all five other faces.
+  base.setIndex(Array.from(base.index!.array).filter((_, i) => i < 12 || i >= 18));
+  base.clearGroups();
+  const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [[base, body]];
+  const span = axis === "x" ? w : d, total = bands.reduce((sum, [size]) => sum + size, 0);
+  let edge = -span / 2;
+  for (const [weight, color] of bands) {
+    const size = span * weight / total, mid = edge + size / 2;
+    parts.push([new THREE.PlaneGeometry(axis === "x" ? size : w, axis === "z" ? size : d)
+      .rotateX(-Math.PI / 2).translate(axis === "x" ? mid : 0, h / 2, axis === "z" ? mid : 0), color]);
+    edge += size;
+  }
+  return parts;
+}
+
+/** An upward-facing patch cut from an outline in the x/z plane. */
+export function groundFace(outline: [number, number][], holes: [number, number][][] = []) {
+  const points = (loop: [number, number][]) => loop.map(([x, z]) => new THREE.Vector2(x, -z));
+  const shape = new THREE.Shape(points(outline));
+  shape.holes = holes.map(loop => new THREE.Path(points(loop)));
+  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+}
+
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -148,4 +187,16 @@ export function paint(g: THREE.BufferGeometry, color: THREE.Color): THREE.Buffer
   }
   g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
   return g;
+}
+
+/** The town emblem on the municipal shield and the library tiles. */
+export function hummingbirdShapes() {
+  // the hummingbird, flying to the right: its body, head and long beak, a wing raised, the forked tail
+  const bird: THREE.Shape[] = [];
+  const body = new THREE.Shape(); body.absellipse(-0.05, -0.12, 0.25, 0.1, 0, Math.PI * 2, false, 0.45); bird.push(body);
+  const head = new THREE.Shape(); head.absarc(0.2, 0.06, 0.09, 0, Math.PI * 2, false); bird.push(head);
+  const beak = new THREE.Shape(); beak.moveTo(0.27, 0.09); beak.lineTo(0.62, 0.17); beak.lineTo(0.28, 0.04); beak.closePath(); bird.push(beak);
+  const wing = new THREE.Shape(); wing.moveTo(-0.08, -0.04); wing.lineTo(-0.36, 0.42); wing.lineTo(-0.12, 0.36); wing.lineTo(0.1, 0.0); wing.closePath(); bird.push(wing);
+  const tail = new THREE.Shape(); tail.moveTo(-0.22, -0.2); tail.lineTo(-0.5, -0.5); tail.lineTo(-0.36, -0.28); tail.lineTo(-0.44, -0.18); tail.closePath(); bird.push(tail);
+  return bird;
 }

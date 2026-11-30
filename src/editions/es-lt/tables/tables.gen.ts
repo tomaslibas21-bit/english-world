@@ -51,6 +51,8 @@ import T_s89_video_call from "./s89-video-call.json";
 import T_s90_running_late from "./s90-running-late.json";
 import T_s91a_lost_wallet from "./s91a-lost-wallet.json";
 import T_s91b_police from "./s91b-police.json";
+import T_town_life from "./town-life.json";
+import T_ui_gamepad from "./ui-gamepad.json";
 import T_x01_surf from "./x01-surf.json";
 import T_x02_alux_kin from "./x02-alux-kin.json";
 import T_x03_alux_nikte from "./x03-alux-nikte.json";
@@ -59,6 +61,14 @@ import T_x05_tienda from "./x05-tienda.json";
 import T_x06_custodio from "./x06-custodio.json";
 import T_x07_pintora from "./x07-pintora.json";
 import T_x08_rosario from "./x08-rosario.json";
+import T_x09_alberca from "./x09-alberca.json";
+import T_x10_loteria from "./x10-loteria.json";
+import T_x11_billar from "./x11-billar.json";
+import T_x12_album from "./x12-album.json";
+import T_x13_por_donde from "./x13-por-donde.json";
+import T_x14_cenote from "./x14-cenote.json";
+import T_x15_taquilla from "./x15-taquilla.json";
+import T_x16_cocos from "./x16-cocos.json";
 
 export const TABLES: Record<string, LearnerTable> = {
   "_shared": T__shared as LearnerTable,
@@ -112,6 +122,8 @@ export const TABLES: Record<string, LearnerTable> = {
   "s90-running-late": T_s90_running_late as LearnerTable,
   "s91a-lost-wallet": T_s91a_lost_wallet as LearnerTable,
   "s91b-police": T_s91b_police as LearnerTable,
+  "town-life": T_town_life as LearnerTable,
+  "ui-gamepad": T_ui_gamepad as LearnerTable,
   "x01-surf": T_x01_surf as LearnerTable,
   "x02-alux-kin": T_x02_alux_kin as LearnerTable,
   "x03-alux-nikte": T_x03_alux_nikte as LearnerTable,
@@ -120,4 +132,12 @@ export const TABLES: Record<string, LearnerTable> = {
   "x06-custodio": T_x06_custodio as LearnerTable,
   "x07-pintora": T_x07_pintora as LearnerTable,
   "x08-rosario": T_x08_rosario as LearnerTable,
+  "x09-alberca": T_x09_alberca as LearnerTable,
+  "x10-loteria": T_x10_loteria as LearnerTable,
+  "x11-billar": T_x11_billar as LearnerTable,
+  "x12-album": T_x12_album as LearnerTable,
+  "x13-por-donde": T_x13_por_donde as LearnerTable,
+  "x14-cenote": T_x14_cenote as LearnerTable,
+  "x15-taquilla": T_x15_taquilla as LearnerTable,
+  "x16-cocos": T_x16_cocos as LearnerTable,
 };

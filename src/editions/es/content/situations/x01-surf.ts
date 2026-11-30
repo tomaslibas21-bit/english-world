@@ -43,7 +43,7 @@ const GEAR: EntityDef[] = [
     forms: ["tabla", "la tabla", "una tabla", "tablas", "tabla de surf", "la tabla de surf", "una tabla de surf", "tabla de surfear", "tabla para surfear", "surfboard", "tabla de olas", "tabla blanda", "una tabla blanda"],
     chip: "tabla de surf", attrs: { nat: "surfboard" } }),
   ent("paddle", "paddle", "paddleboard", "m", { pl: "paddles", ltPl: "paddleboards",
-    forms: ["el paddle", "un paddle", "tabla de paddle", "la tabla de paddle", "una tabla de paddle", "paddleboard", "paddle board", "sup", "stand up paddle", "tabla de remo", "una tabla de remo", "padel", "paddle surf", "el paddle surf", "tabla de paddle surf", "una tabla de paddle surf"],
+    forms: ["el paddle", "un paddle", "tabla de paddle", "la tabla de paddle", "una tabla de paddle", "paddleboard", "paddle board", "sup", "stand up paddle", "tabla de remo", "una tabla de remo", "padel", "paddle surf", "el paddle surf", "un paddle surf", "tabla de paddle surf", "una tabla de paddle surf"],
     chip: "paddle", attrs: { spain: "paddle surf" } }),
   ent("kayak", "kayak", "kayak", "m", { pl: "kayaks", ltPl: "kayaks",
     forms: ["el kayak", "un kayak", "kayac", "cayac", "caiac", "kayak sencillo", "un kayak sencillo", "kayak individual", "kayak para uno", "un kayak para uno", "kayak para una persona", "canoa", "una canoa"],
@@ -298,10 +298,10 @@ export const surf: SituationDef = {
     ] },
     pe_stay: { patterns: ["(donde | en donde) (me quedo | me puedo quedar | me hospedo | duermo | me recomiendas quedarme) [alla | en puerto escondido] #h:pe_stay", "(hay | conoces) (hoteles | hostales | un hotel | un hostal | donde quedarse) [alla | baratos]"] },
     pe_how: { patterns: [
-      "(como | por donde) (llego | se llega | voy | puedo ir | puedo llegar) [alla | a puerto escondido] #h:pe_how", "(hay | tiene) (vuelos | aeropuerto) [a puerto escondido | alla]",
+      "(como | por donde) (llego | se llega | voy | puedo ir | puedo llegar) [alla | alli | a puerto escondido] #h:pe_how", "(hay | tiene) (vuelos | aeropuerto) [a puerto escondido | alla | alli]",
       "(cuanto | cuanto tiempo) (se hace | tarda | es | se tarda) (de | desde) oaxaca", "(esta | queda) (lejos | cerca) puerto escondido",
     ] },
-    pe_safe: { patterns: ["(es | esta) (peligroso | seguro) (puerto escondido | alla | zicatela) #h:pe_safe", "(puerto escondido | zicatela) es (peligroso | seguro)", "(es | esta) peligroso alla"] },
+    pe_safe: { patterns: ["(es | esta) (peligroso | seguro) (puerto escondido | alla | alli | zicatela) #h:pe_safe", "(puerto escondido | zicatela) es (peligroso | seguro)"] },
     been_yes_ctx: { patterns: ["(si)? ya (fui | he ido | estuve | lo conozco | conozco)", "(si)? (fui | estuve | he ido | he estado) (una vez | el ano pasado | hace anos | varias veces | dos veces)", "(si)? lo conozco"] },
     been_no_ctx: { patterns: ["(no)? (nunca | todavia no | aun no) (he ido | fui | lo conozco)", "(no)? (todavia no | aun no | nunca)", "no lo conozco"] },
 
@@ -502,7 +502,7 @@ export const surf: SituationDef = {
         { flags: { 4: F_TOLERANCIA }, spain: t("Tienes | diez | minutos | de | cortesía; | después | se cobra | la | otra | media hora: | {$price}.", "You-have | ten | minutes | of | courtesy; | after | is charged | the | next | half hour: | {$price}.",
           "You get ten minutes' grace; after that, the next half hour is {$price}.") }),
     ],
-    waves_today: [t("Hoy | hay | olas | de | un | metro, | marea | baja | y | viento | suave: | perfecto | para | empezar.", "Today | there are | waves | of | one | meter, | tide | low | and | wind | light: | perfect | for | starting.",
+    waves_today: [t("Hoy | hay | olas | de | un | metro, | marea baja | y | viento | suave: | perfecto | para | empezar.", "Today | there are | waves | of | one | meter, | low tide | and | wind | light: | perfect | for | starting.",
       "Today the waves are about a meter, low tide and a light wind: perfect for starting out.")],
     swim: [t("No pasa nada: | con | el | chaleco | flotas. | Y | quédate | cerca | de | la | orilla.", "No problem: | with | the | life jacket | you-float. | And | stay | near | to | the | shore.", "That's okay: you float with the life jacket. And stay close to the shore.")],
     nayeli_from: [t("Soy | de | Puerto Escondido, | en | Oaxaca, | del | lado | del | Pacífico.", "I'm | from | Puerto Escondido, | in | Oaxaca, | on the | side | of the | Pacific.", "I'm from Puerto Escondido, in Oaxaca, on the Pacific side.", { flags: { 2: F_PUERTO } })],
@@ -633,6 +633,7 @@ export const surf: SituationDef = {
   },
 
   merges: {
+    "marea baja": { reason: "grammatical_fusion", split: "marea → tide + baja → low: Lithuanian uses one noun, atoslūgis.", minimal: "The tidal condition." },
     ...SURF_MERGES,
     "la ola": { reason: "lexical_expression", split: "la → the + ola → wave would translate the palapa's name instead of naming it.", minimal: "The two-word name." },
     "banco del puerto": { reason: "lexical_expression", split: "banco → bank + del → of the + puerto → port would translate the bank's name.", minimal: "One name of three words." },

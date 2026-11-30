@@ -1,0 +1,240 @@
+.billiards {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: "header" auto "stage" minmax(54px, 1fr) "panel" auto / minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  color: #ffeed2;
+  --bl-bg: #192a25;
+  --bl-line: #50675b;
+  --bl-light: #e6d6bb;
+  --kit-gloss-color: var(--bl-light);
+  --bl-gold: #f4ca81;
+  font-family: var(--ui, system-ui);
+  pointer-events: none;
+}
+.bl-panel, .bl-stage { width: min(100%, 670px); min-width: 0; }
+.bl-header { grid-area: header; width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.bl-header-actions { display: flex; gap: 8px; min-width: 0; margin-inline-start: auto; }
+.bl-header .bl-mic { width: 44px; height: 44px; flex: none; margin-inline-start: auto; pointer-events: auto; }
+/* the header microphone is the controller's way to the M key: no extra stop or space without one connected */
+:root:not([data-pad-connected]) .bl-header .bl-mic[data-pad-only] { display: none; }
+.bl-status, .bl-panel, .bl-power {
+  background: var(--bl-bg);
+  border: 1px solid var(--bl-line);
+  box-shadow: 0 5px 25px #101c1980;
+}
+.bl-header .game-exit { flex-shrink: 1; text-align: start; }
+.billiards[data-arcade-handoff] { position: absolute; }
+.billiards[data-arcade-handoff] .bl-header .game-exit { position: relative; z-index: 5; }
+.billiards[data-arcade-handoff=waiting] :is(.bl-status, .bl-stage, .bl-panel, .bl-mic) { visibility: hidden; }
+.bl-status { border-radius: 15px; padding: 6px 11px 7px; min-width: 158px; }
+.bl-turn { display: flex; align-items: center; gap: 7px; color: var(--bl-gold); font-size: 0.86rem; font-weight: 800; white-space: nowrap; }
+.bl-turn i { width: 8px; height: 8px; border-radius: 50%; background: #dfae60; box-shadow: 0 0 10px #ebb46082; }
+.bl-rack { display: grid; gap: 2px; margin-top: 3px; }
+.bl-row { display: flex; align-items: center; gap: 4px; min-height: 20px; }
+.bl-row-name { min-width: 64px; white-space: nowrap; color: #c2cabb; font-size: 0.76rem; font-weight: 700; }
+.bl-row.current .bl-row-name { color: #fff0ce; }
+.bl-ball {
+  display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px;
+  border-radius: 50%; background: var(--bl-ball);
+  box-shadow: inset 0 2px 3px #fff5, inset 0 -3px 4px #12101f55, 0 1px 2px #0007;
+}
+.bl-ball.striped { background: linear-gradient(#f7f0dd 25%, var(--bl-ball) 25% 75%, #f7f0dd 75%); }
+.bl-ball b {
+  display: grid; place-items: center; border-radius: 50%; width: 13px; height: 13px; background: #fffaec;
+  color: #26221b; font: 800 8px/1 system-ui;
+}
+.bl-ball.down { opacity: 0.35; }
+.bl-replay, .bl-nudge {
+  display: inline-flex; justify-content: center; align-items: center; gap: 5px; border-radius: 10px;
+  color: inherit; font: 750 0.78rem/1.15 system-ui; padding: 7px 9px;
+}
+.bl-stage { grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px; min-height: 0; }
+.bl-table-pad { grid-column: 1; height: 100%; touch-action: none; pointer-events: auto; }
+.bl-table-pad.aiming { cursor: crosshair; }
+.bl-power { place-self: center end; width: 46px; height: min(91%, 215px); min-height: 97px; display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; padding: 7px 5px; border-radius: 12px; text-align: center; }
+.bl-power span, .bl-power-value { font: 750 0.76rem/1.1 system-ui; color: var(--bl-gold); }
+.bl-power-value { font-variant-numeric: tabular-nums; }
+.bl-power-track { position: relative; width: 100%; min-width: 44px; min-height: 44px; justify-self: center;
+  border: 0; background: transparent; padding: 0; cursor: ns-resize;
+  touch-action: none; pointer-events: auto; overflow: hidden; }
+.bl-power-track::before { content: ""; position: absolute; inset: 0 7px; border: 1px solid #778278; border-radius: 20px; background: #102019; }
+.bl-power-fill, .bl-power-knob { pointer-events: none; }
+.bl-power-fill { position: absolute; inset: 4px 10px auto; height: calc((100% - 8px) * var(--bl-power)); border-radius: 10px;
+  background: linear-gradient(#e6ce7a, #ec964f 75%, #eb6c57); }
+.bl-power-knob { position: absolute; top: calc(3px + (100% - 14px) * var(--bl-power)); left: 10px; right: 10px;
+  height: 8px; border-radius: 8px; background: #fff3d5; box-shadow: 0 1px 4px #0008; }
+.bl-panel {
+  grid-area: panel;
+  border-radius: 16px; padding: 8px 12px; pointer-events: auto; min-height: 72px;
+  text-align: center; max-height: 57dvh; overflow: auto; overscroll-behavior: contain;
+}
+.billiards:is([data-phase="rolling"], [data-phase="intro"], [data-phase="tina"]) .bl-panel:empty,
+.billiards[data-phase="result"] .bl-panel { visibility: hidden; }
+.bl-panel h2 { font: 770 0.89rem/1.2 system-ui; margin: 0; text-wrap: balance; }
+.bl-instruction { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 12px; }
+.bl-chip-heading { font: 740 0.69rem/1 system-ui; color: var(--bl-gold); text-align: left; margin: 5px 0 3px; }
+.bl-ball-chips, .bl-choices { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; }
+.bl-ball-option, .bl-choice, .bl-nudge, .bl-replay {
+  border: 1px solid #627769; background: #2a4037; color: #ffeed2;
+}
+.bl-ball-option[aria-pressed=true], .bl-choice[aria-pressed=true] {
+  border-color: #f8d58e; background: #4d5238; box-shadow: inset 0 0 0 1px #f8d58e94;
+}
+.bl-ball-option { border-radius: 22px; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; padding: 2px 6px; }
+.bl-ball-option .bl-ball { width: 24px; height: 24px; }
+.bl-ball-option .bl-ball b { width: 17px; height: 17px; font-size: 12px; }
+.bl-pocket-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.bl-choice, .bl-confirm, .bl-confirm-measure { --kit-phrase-size: 15px; --kit-translation-size: 12px; }
+.bl-choice { border-radius: 8px; min-height: 36px; padding: 3px 6px; }
+.bl-choice:disabled, .bl-ball-option:disabled, .bl-replay:disabled { opacity: 0.68; }
+.bl-speech { padding: 4px 3px; }
+.bl-panel .phrase-chooser-panel {
+  position: fixed;
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  --kit-gloss-color: var(--lt);
+}
+.bl-panel .phrase-chooser > summary { gap: 0; }
+/* All candidate calls share a grid cell. Its tallest wrapped call sets the row height at this width. */
+.bl-confirm-row, .bl-confirm-sizer { display: grid; }
+.bl-confirm-row { margin-top: 5px; }
+.bl-confirm-row > *, .bl-confirm-sizer > * { grid-area: 1 / 1; }
+.bl-confirm-row > button { align-self: center; }
+.bl-confirm-measure { visibility: hidden; }
+.bl-confirm-sizer { width: 100%; }
+:is(.bl-confirm, .bl-confirm-measure) {
+  font: inherit;
+  display: grid; justify-items: center; gap: 3px; width: 100%; padding: 3px 5px 5px;
+  border: 1px solid #f2cd82; border-radius: 10px; background: #edcc8d; color: #29291e;
+  --kit-gloss-color: #463d32;
+}
+.bl-confirm-label { display: flex; align-items: center; gap: 5px; font: 780 0.72rem/1.1 system-ui; }
+.bl-confirm [data-mic=listening] .ui-icon { color: #257049; }
+.bl-nudge { width: 34px; min-height: 35px; flex: none; }
+.bl-aim { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 5px 0 2px; }
+.bl-aim p { max-width: 44ch; margin: 0; color: var(--bl-light); font: 630 0.8rem/1.25 system-ui; }
+.bl-key-help { color: #c3c9ba; font-size: 0.72rem; }
+.billiards .mode-score { padding-top: max(56px, env(safe-area-inset-top)); background: rgb(11 28 22 / 65%); }
+.billiards .mode-score-card { --bl-light: var(--ink-soft); }
+.billiards .mode-score-actions { margin-top: 10px; }
+@media (min-width: 700px) {
+  .bl-stage { width: min(92%, 620px); grid-template-columns: minmax(0, 1fr) 54px; }
+  .bl-pocket-chips { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .bl-panel { padding-inline: 8px; }
+  .bl-stage { grid-template-columns: minmax(0, 1fr) 43px; }
+  .bl-power { width: 41px; }
+}
+@media (max-width: 520px) and (max-height: 720px) {
+  .billiards { gap: 5px; }
+  .bl-panel { padding-block: 5px; }
+  .bl-instruction { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
+  .bl-instruction h2:only-child { grid-column: 1 / -1; }
+  .bl-speech { padding-block: 3px; }
+  .bl-chip-heading { margin-block: 4px 2px; }
+  .bl-pocket-chips { gap: 3px; }
+  .bl-pocket-chips .bl-choice { --kit-phrase-size: 13px; padding: 2px 4px; }
+}
+/* A screen wider than tall (a computer, a phone held sideways): three columns, so the table gets the whole height:
+   the status on the left, the table in the middle, the controls and exit on the right. (Below each other, the table
+   was a narrow strip in the middle of a computer screen, and a postage stamp on a phone held sideways.) */
+@media (min-aspect-ratio: 6/5) {
+  .billiards {
+    grid-template: "status stage exit" auto "status stage panel" minmax(0, 1fr) / minmax(150px, auto) minmax(0, 1fr) minmax(270px, 33%);
+    justify-items: stretch; gap: 10px;
+  }
+  .bl-header { display: contents; }
+  .bl-status { grid-area: status; align-self: start; }
+  .bl-header-actions { grid-area: exit; justify-self: end; align-self: start; }
+  .bl-stage { grid-area: stage; width: 100%; height: 100%; }
+  .bl-panel { grid-area: panel; width: 100%; align-self: center; max-height: 100%; }
+  .bl-pocket-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* A computer: bigger type, balls and chips. */
+@media (min-aspect-ratio: 6/5) and (min-height: 600px) {
+  .billiards { grid-template-columns: minmax(190px, auto) minmax(0, 1fr) minmax(320px, 30%); }
+  .bl-status { padding: 10px 14px 12px; }
+  .bl-turn { font-size: 1.05rem; }
+  .bl-turn i { width: 10px; height: 10px; }
+  .bl-rack { gap: 4px; margin-top: 6px; }
+  .bl-row { gap: 6px; min-height: 30px; }
+  .bl-row-name { min-width: 44px; font-size: 0.95rem; }
+  .bl-ball { width: 28px; height: 28px; }
+  .bl-ball b { width: 18px; height: 18px; font-size: 11px; }
+  .bl-panel { padding: 14px 16px; border-radius: 18px; }
+  .bl-panel h2 { font-size: 1.1rem; }
+  .bl-chip-heading { font-size: 0.82rem; margin: 11px 0 6px; }
+  .bl-ball-chips, .bl-choices { gap: 7px; }
+  .bl-ball-option { min-width: 52px; min-height: 44px; }
+  .bl-ball-option .bl-ball { width: 32px; height: 32px; }
+  .bl-ball-option .bl-ball b { width: 20px; height: 20px; font-size: 12px; }
+  .bl-pocket-chips { gap: 6px; }
+  .bl-choice, .bl-confirm, .bl-confirm-measure { --kit-phrase-size: 18px; --kit-translation-size: 13px; }
+  .bl-choice { min-height: 52px; padding: 5px 8px; border-radius: 10px; }
+  :is(.bl-confirm, .bl-confirm-measure) { padding: 6px 8px 8px; }
+  .bl-confirm-row { margin-top: 9px; }
+  .bl-confirm-label { font-size: 0.84rem; }
+  .bl-aim p { font-size: 0.98rem; }
+  .bl-key-help { font-size: 0.82rem; }
+  .bl-replay, .bl-nudge { font-size: 0.88rem; }
+  .bl-nudge { width: 40px; min-height: 40px; }
+  .bl-power { width: 54px; height: min(60%, 320px); }
+}
+/* A phone held sideways: a wider, tighter panel, so a whole call fits without scrolling. */
+@media (min-aspect-ratio: 6/5) and (max-height: 520px) {
+  .billiards { grid-template-columns: minmax(140px, auto) minmax(0, 1fr) minmax(290px, 37%); gap: 8px; }
+  .bl-panel { padding: 6px 8px; }
+  .bl-panel h2 { font-size: 0.82rem; }
+  .bl-chip-heading { display: none; }
+  .bl-ball-chips { margin-block: 4px; }
+  .bl-choice { padding: 2px 5px; }
+  .bl-confirm-row { margin-top: 4px; }
+}
+
+@media (min-aspect-ratio: 6/5) and (max-height: 480px) {
+  .billiards[data-phase="listen"] {
+    grid-template-columns: minmax(140px, auto) minmax(0, 1fr) minmax(290px, 43vw);
+  }
+  /* The listening turn has no power bar, so its space can go to the choices. */
+  .billiards[data-phase="listen"] .bl-stage { grid-template-columns: minmax(0, 1fr); }
+  .billiards[data-phase="listen"] .bl-instruction {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px;
+  }
+  .billiards[data-phase="listen"] .bl-speech {
+    --kit-phrase-size: 15px; --kit-translation-size: 12px; padding-block: 2px;
+  }
+  .billiards[data-phase="listen"] .bl-pocket-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .billiards[data-phase="listen"] .bl-pocket-chips .kit-gloss-compact { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 600px), (max-height: 520px) {
+  .bl-choice, .bl-replay, .bl-nudge, .bl-confirm, .bl-confirm-measure { min-width: 44px; min-height: 44px; }
+}
+@media (380px <= width <= 520px) and (orientation: portrait) {
+  .bl-pocket-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.bl-listen-actions { display: inline-flex; align-items: center; gap: 6px; }
+.bl-listen-actions:has(.say-it-message:not(:empty)) {
+  display: grid;
+  grid-template-columns: auto auto;
+  row-gap: 3px;
+}
+.bl-listen-actions .say-it:has(.say-it-message:not(:empty)) { display: contents; }
+.bl-listen-actions .say-it-message:not(:empty) {
+  position: static;
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+/* The first cabinet frame already uses the rack area it will have when the choices appear. */
+@media (max-aspect-ratio: 119/100) {
+  .billiards[data-cabinet] { grid-template-rows: 66px minmax(54px, 1fr) clamp(195px, 35dvh, 310px); }
+  .billiards[data-cabinet] .bl-panel { align-self: start; max-height: 100%; }
+}

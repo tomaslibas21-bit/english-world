@@ -1,16 +1,39 @@
+import { addAdStandColliders } from "../ads/stands";
+import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
+import { addMapleQuestProps } from "./mapleQuestProps";
+import { addBeachHammock } from "./beachHammock";
 // Builds the outdoor town of Maple Harbor from layout.ts: ground, sea, buildings, props, colliders, doors.
+import { EDITION } from "../../edition";
+import { loteriaTables } from "../loteria/scene";
+import { HOTEL_POOL_ENABLED, hotelPoolBounds, paintHotelPoolPaving } from "./pool";
 import * as THREE from "three";
+import { townHallLintel } from "./townHallPrint";
+import { TAXI_ROUTES } from "../../content/taxi";
+import { ROAD_EDGES, ROAD_EDITION } from "../../content/road";
 import * as GROUNDS from "../cave/grounds";
+import { BOARD, makeNoticeboard } from "../noticeboard/prop";
+import { boardPart, MergedBoards, type MergedBoard } from "../cutout";
+import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, TAXI, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
-import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
-import { carParts, vochoParts, mxTaxiParts } from "./car";
+import { STREET_MARKINGS, VISITOR_BENCH, BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, taxiBoardingInlay, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
+import { Merger, mat, boxGeo, cylGeo, canvasTex, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
+import { carParts, mergeCarParts, mxTaxiParts } from "./car";
+import { carFootprint, carModelEntry, type CarPlacement } from "./carModels";
+import { ParkedFleet } from "./parkedFleet";
 import { THEME, type TianguisGoods } from "./theme";
 import * as MX from "./mexican";
+import { TownMerger } from "./townMerger";
+import { facadeWindowGeometry, filterFacadeWindows } from "./facadeWindows";
+import { withoutGroundFaces } from "./surfaceGeometry";
 import { LOCATIONS } from "../../content/locations";
 import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
+import { batchExitSigns, blendTownSurface, clearRoadside, bendPoint, exitAsphalt, EXIT_DASH_GAP, EXIT_DASH_LENGTH, frameFor, markTownSurface, secondaryExitGeometry, EXIT_HAZE, exitBackdropCutout, exitSightline, exitToTown, makeExitSign } from "./roadExit";
+import { makeGateSilhouette } from "../road/gates";
+import { FIRST_GATE } from "../road/run";
+import { PIECE_LENGTH, ribbon, Track, type RoadOpening } from "../road/track";
 import { GROUND_BLOCKS, groundPalette, groundExtras, groundMaterial, seaMaterial, trunkGeometry, canopyGeometry, canopyMaterial, bushGeometry, bushMaterial, outlineInstanced, cloudMaterial, cloudPuff } from "./styled";
+import { ceibaLeaflet, CEIBA_LEAFLETS, CEIBA_SLATE, CEIBA_CHALK, CEIBA_TERRACOTTA } from "./shapes";
 
 export interface Door { loc: string; bid: string; x: number; z: number; face: "n" | "s" | "e" | "w"; name: string; outX: number; outZ: number; rot: number }
 
@@ -21,13 +44,34 @@ export interface Seat {
   recline?: number;
 }
 
+export interface StandTaxi {
+  root: THREE.Group;
+  fallback?: THREE.Mesh;
+  instance?: THREE.Group;
+}
+
+export interface ParkedCars {
+  group: THREE.Group;
+  fleet: ParkedFleet;
+  placements: readonly CarPlacement[];
+  taxi?: StandTaxi;
+}
+
 export interface Town {
   group: THREE.Group;
+  roadSign: ReturnType<typeof makeExitSign>;
+  roadSigns: Map<string, THREE.Object3D>;
   colliders: Colliders;
   doors: Door[];
+  photoSpots: PhotoSpot[];
+  noticeboard?: ReturnType<typeof makeNoticeboard>;
+  boards: MergedBoards;
+  parkedCars: ParkedCars;
   /** Where townspeople can sit (Ambient seats some of them). */
   seats: Seat[];
   groundCanvas: HTMLCanvasElement;
+  sea: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  roadOpening: RoadOpening;
   /** `cam`: where the camera is (the edition's small things far from it are left out: theme.ts `farHide`). */
   update(t: number, dt: number, cam?: THREE.Vector3): void;
   walkableAt(x: number, z: number): boolean;
@@ -36,9 +80,12 @@ export interface Town {
   portals: { minX: number; maxX: number; minZ: number; maxZ: number; y0: number; y1: number }[];
 }
 
+export { buildTownLedges } from "../townCollision";
+
 const PPM = 6; // ground texture pixels per metre
 const GW = WORLD.maxX - WORLD.minX, GD = WORLD.maxZ - SEA_Z + 2;
 const G0Z = SEA_Z - 2;
+const OUTER_X = 35, OUTER_Z = SEA_Z + 1 + 320;
 /** Open grass between the town's west edge and the foot of the hills beyond it (m). */
 const WEST_MEADOW = 40;
 /** The letters' colour on a building's printed sign: its trim, or a dark one when the trim is too pale to read on the
@@ -53,6 +100,33 @@ function signInk(b: BuildingDef) {
 const MUSEUM_FRIEZE = { y: 7.85, h: 1.7, out: 3.4 };
 /** The top of the airport's canopy (m); the terminal's name goes above it. */
 const TERMINAL_CANOPY_TOP = 5.6;
+const COLIBRI = EDITION.id === "es";
+
+/** An opaque, front-facing silhouette in the local XY plane. */
+function frontageShape(outline: [number, number][]) {
+  return new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y))));
+}
+
+function inscription(words: string, w: number, h: number, bg: string, ink: string, surround: string, size: number, upright = false) {
+  const tex = canvasTex(w, h, (ctx) => {
+    ctx.fillStyle = surround;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = bg;
+    ctx.fillRect(5, 5, w - 10, h - 10);
+    ctx.font = `800 ${size}px 'Nunito', Arial, sans-serif`;
+    if (upright) {
+      const width = ctx.measureText(words).width;
+      if (width > w * 0.84) ctx.font = `800 ${size * w * 0.84 / width}px 'Nunito', Arial, sans-serif`;
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = ink;
+    if (upright) ctx.fillText(words, w / 2, h * 0.52);
+    else ctx.fillText(words, w / 2, h * 0.52, w * 0.89);
+  });
+  tex.name = words;
+  tex.anisotropy = 16;
+  return tex;
+}
 /** The follow camera can stand 22 m behind a player at any boundary. Keep the backdrop beyond that arm,
  *  including south of Station Road and behind the airport, where a 6 m gap looked like a green wall. */
 export const HILL_MARGIN = 40;
@@ -70,11 +144,12 @@ export function backgroundHillPosition(x: number, z: number, fx: number, fz: num
   return { x, z };
 }
 
-export function buildTown(): Town {
+export function buildTown({ movableParking = false, finalParking = false } = {}): Town {
   const group = new THREE.Group();
   group.name = "town";
   const colliders = new Colliders();
   const doors: Door[] = [];
+  const boards = new MergedBoards();
   const M = THEME.townMerge && !STYLED ? new TownMerger(THEME.townMerge) : new Merger();
   const r = rand(7);
   sprays.length = 0; // a new game builds a new town
@@ -110,10 +185,22 @@ export function buildTown(): Town {
   group.add(ground);
 
   // outer grass beyond the playable area + hills
-  const outer = new THREE.Mesh(outerGeometry(), mat("#7fb85e"));
+  const outerGrass = mat("#7fb85e");
+  const outer = new THREE.Mesh(outerGeometry(), outerGrass.clone());
+  {
+    const shaderKey = outerGrass.customProgramCacheKey();
+    outer.material.customProgramCacheKey = () => `${shaderKey}-road-exit`;
+    outer.material.onBeforeCompile = (shader, renderer) => {
+      outerGrass.onBeforeCompile(shader, renderer);
+      shader.vertexShader = `varying vec3 vExitGround;\n` + shader.vertexShader.replace("#include <project_vertex>",
+        "#include <project_vertex>\nvExitGround = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = `varying vec3 vExitGround;\n` + shader.fragmentShader.replace("void main() {",
+        `void main() { ${exitBackdropCutout("vExitGround")}`);
+    };
+  }
   outer.rotation.x = -Math.PI / 2;
   // the outer grass stops at the shore, so the sea near the beach is not hidden under it
-  outer.position.set(35, -0.05, SEA_Z + 1 + 320);
+  outer.position.set(OUTER_X, -0.05, OUTER_Z);
   outer.receiveShadow = true;
   group.add(outer);
   // (round the edition's town, theme.ts `selva`, low rises in the jungle's green instead: the same random draws)
@@ -137,18 +224,19 @@ export function buildTown(): Town {
     // Colibrí's selva hills keep their own, lower heights).
     g.scale(1.6, THEME.selva ? (0.45 + r() * 0.3) * hillK : 0.28 + r() * 0.12, 1.2);
     g.translate(hx, -s * 0.15, hz);
-    M.add("hills", hillMat, g, false, true);
+    if (exitSightline(hx, hz, 1.6 * s, 1.2 * s)) g.dispose();
+    else M.add("hills", hillMat, g, false, true);
   }
   if (THEME.selva) group.add(makeSelva());
 
   // --- sea ------------------------------------------------------------------
   const seaMat = STYLED ? seaMaterial() : new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uFog: { value: new THREE.Color("#cfe8f5") } },
-    vertexShader: `varying vec2 vUv; varying vec3 vW; uniform float uTime;
-      void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0);
+    uniforms: { uTime: { value: 0 }, uBayOffset: { value: new THREE.Vector3() }, uFog: { value: new THREE.Color("#cfe8f5") } },
+    vertexShader: `varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform vec3 uBayOffset;
+      void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); w.xyz += uBayOffset;
         w.y += ${SWELL_GLSL}; vW = w.xyz;
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform vec3 uFog;
+        gl_Position = projectionMatrix * viewMatrix * vec4(w.xyz - uBayOffset, 1.0); }`,
+    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform vec3 uBayOffset; uniform vec3 uFog;
       ${SAND_GLSL}
       void main(){
         float shore = smoothstep(${(SEA_Z + 1).toFixed(1)}, ${(SEA_Z - 14).toFixed(1)}, vW.z);
@@ -163,7 +251,7 @@ export function buildTown(): Town {
         c += vec3(0.55) * glint * (0.4 + 0.6 * shore);
         // the sand under the shallows, the foam along the waterline as it washes up and down the beach (water.ts)
         ${SHORE_GLSL()}
-        float dist = length(vW.xz - cameraPosition.xz);
+        float dist = length(vW.xz - (cameraPosition + uBayOffset).xz);
         c = mix(c, uFog, smoothstep(160.0, 420.0, dist));
         gl_FragColor = vec4(c, 1.0); }`,
   });
@@ -171,26 +259,95 @@ export function buildTown(): Town {
   if (THEME.sea && seaMat instanceof THREE.ShaderMaterial && !STYLED) seaMat.fragmentShader = seaColors(THEME.sea);
   // (and its far water fading into this edition's fog, theme.ts `light`)
   if (THEME.light && seaMat instanceof THREE.ShaderMaterial && !STYLED) seaMat.uniforms.uFog.value.set(THEME.light.fog);
+  if (seaMat instanceof THREE.ShaderMaterial) seaMat.fragmentShader = seaMat.fragmentShader.replace("void main(){",
+    `void main(){ ${exitBackdropCutout("vW")}`);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 320, 90, 32), seaMat);
   sea.renderOrder = 2;
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(35, -0.25, SEA_Z - 158);
   group.add(sea);
 
+  const photoSpots: PhotoSpot[] = [];
+  const photo: AddPhotoSpot = (id, x, y, z, anchor) => {
+    photoSpots.push(anchor ? {
+      id,
+      get x() { return anchor.x; },
+      get y() { return anchor.y + y; },
+      get z() { return anchor.z; },
+    } : { id, x, y, z });
+  };
   // --- buildings --------------------------------------------------------------
   const signs: THREE.Mesh[] = [];
-  for (const b of BUILDINGS) buildBuilding(themed(b), M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, b.roof);
+  for (const b of BUILDINGS) buildBuilding(themed(b), M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, photo, boards, b.roof);
 
   // --- street furniture & nature -----------------------------------------------
-  addStreetProps(M, colliders, group, r);
-  addTrees(group, colliders, r);
-  addSquareAndMarket(M, colliders, group, r);
+  addStreetProps(M, colliders, photo);
+  addTrees(group, colliders, r, photo);
+  addSquareAndMarket(M, colliders, group, r, photo);
+  const noticeboard = EDITION.id === "es" ? makeNoticeboard() : undefined;
+  if (noticeboard) {
+    group.add(noticeboard.mesh);
+    // Use the span of the posts projected onto the world axes, leaving the face's overhang clear.
+    const span = BOARD.postSpacing + BOARD.postWidth;
+    const sin = Math.abs(BOARD.frontX), cos = Math.abs(BOARD.frontZ);
+    colliders.addBox(BOARD.x, BOARD.z, span * cos + BOARD.depth * sin, span * sin + BOARD.depth * cos, "sign");
+  }
+  if (EDITION.id === "es") group.add(loteriaTables(colliders));
   // the edition's own additions (theme.ts): none in Maple Harbor
-  addTownMx(M, colliders);
-  if (THEME.papelPicado.length) group.add(makePapelPicado());
-  if (THEME.palms.length || beachPalms.length) group.add(makePalms(colliders, beachPalms));
-  addHarbor(M, colliders, group, r);
-  addTransport(M, colliders, group, r);
+  addTownMx(M, colliders, photo, boards);
+  const poolWater = HOTEL_POOL_ENABLED ? MX.hotelPoolWater() : null;
+  if (poolWater) {
+    MX.hotelPool(mx, mxFlat, colliders);
+    group.add(poolWater.mesh);
+  }
+  if (THEME.papelPicado.length) group.add(makePapelPicado(photo));
+  const hammock = THEME.hammock;
+  if (hammock) beachPalms.push([hammock.x1, hammock.z], [hammock.x2, hammock.z]);
+  if (THEME.palms.length || beachPalms.length) group.add(makePalms(colliders, photo, beachPalms));
+  if (hammock) addBeachHammock(M, colliders, photo, hammock);
+  if (EDITION.id === "en") addMapleQuestProps(M, colliders, group, photo);
+  addHarbor(M, colliders, group, r, photo);
+  addTransport(M, colliders, group, photo);
+  const parkedCars = makeParkedCars(movableParking ? undefined : colliders, finalParking);
+  group.add(parkedCars.group);
+  const roadSign = makeExitSign(ROAD_EDITION.edge, colliders);
+  const roadSigns = new Map<string, THREE.Group>();
+  const roadOpening = Track.opening();
+  const secondaryDetail = Track.secondaryDetail(roadOpening[0]);
+  const otherExits: THREE.BufferGeometry[] = [];
+  const local = frameFor(ROAD_EDITION.edge).toLocal;
+  for (const edge of ROAD_EDGES) {
+    const sign = (edge === ROAD_EDITION.edge ? roadSign : makeExitSign(edge, colliders)).root;
+    roadSigns.set(edge.id, sign);
+    if (edge === ROAD_EDITION.edge) continue;
+    const matrix = local.clone().multiply(frameFor(edge).toTown);
+    for (const piece of [...secondaryExitGeometry(edge), makeGateSilhouette(FIRST_GATE), ...(secondaryDetail ? [secondaryDetail.clone()] : [])]) {
+      otherExits.push(markTownSurface(piece, edge).applyMatrix4(matrix));
+    }
+  }
+  secondaryDetail?.dispose();
+  group.add(batchExitSigns([...roadSigns.values()], group));
+  // A continuation beyond the preview is already fully in the exchange haze.
+  const hazeFloor = colourMerge([[ribbon(3 * PIECE_LENGTH, 2 * PIECE_LENGTH, -320, 320, -0.09, 1), "#ffffff"]]);
+  const extras = [makeGateSilhouette(FIRST_GATE), hazeFloor];
+  const primary = [...roadOpening.map((piece) => piece.geometry), ...extras];
+  primary.forEach((part) => markTownSurface(part, ROAD_EDITION.edge));
+  const all = [...primary, ...otherExits];
+  const geometry = mergeGeometries(all, false)!;
+  geometry.userData.continuationTriangles = otherExits.reduce((n, part) => n + part.getAttribute("position").count / 3, 0);
+  roadOpening.forEach(({ geometry }) => geometry.deleteAttribute("townSurfaceWeight"));
+  [...extras, ...otherExits].forEach((part) => part.dispose());
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>",
+      THREE.ShaderChunk.fog_fragment.replace("smoothstep( fogNear, fogFar, vFogDepth )",
+        `mix(smoothstep(${EXIT_HAZE.near}.0, ${EXIT_HAZE.far}.0, vFogDepth), smoothstep(fogNear, fogFar, vFogDepth), vTownSurface)`));
+  };
+  blendTownSurface(material, ground.material);
+  const preview = new THREE.Mesh(geometry, material);
+  preview.name = "desert-road-crest";
+  preview.applyMatrix4(exitToTown);
+  group.add(preview);
   addBackyard(M, colliders, group);
   addMaggiesCar(M, colliders, group);
 
@@ -198,22 +355,22 @@ export function buildTown(): Town {
   // (the north one lies out in the sea: like the sea itself, it stops everyone but the player, who swims on out to the
   // bay's own edge, water.ts BAY)
   colliders.addBox((WORLD.minX + WORLD.maxX) / 2, WORLD.minZ - 1, WORLD.maxX - WORLD.minX + 4, 2, "sea");
-  colliders.addBox((WORLD.minX + WORLD.maxX) / 2, WORLD.maxZ + 1, WORLD.maxX - WORLD.minX + 4, 2);
+  colliders.addBox((WORLD.minX + WORLD.maxX) / 2, WORLD.maxZ + 1, WORLD.maxX - WORLD.minX + 4, 2, "town-edge");
   // (theme.ts `cenote.walk`: the west edge is open where the sacbé leaves the town for the cenote; the clearing out
   // there has its own edges, mexican.ts cenoteWalk)
   if (THEME.cenote?.walk) {
     // (`cenote.open`, cave/grounds.ts: the meadow's whole edge is open, as far north and south as its grounds reach)
     const cz = THEME.cenote.z, open = !!THEME.cenote.open, g0 = cz - (open ? GROUNDS.REACH.ns : 3.6), g1 = cz + (open ? GROUNDS.REACH.ns : 2.6);
-    // (theme.ts `ruins.walk`: and at the ruins' gateway where the beach ends; the precinct has its own walls, mexican.ts ruinsWalk)
-    const ru = THEME.ruins?.walk ? THEME.ruins : null, r0 = ru ? ru.z + MX.RUINS.gate - MX.RUINS.gateHalf : -110, r1 = ru ? ru.z + MX.RUINS.gate + MX.RUINS.gateHalf : -110;
-    colliders.addBox(WORLD.minX - 1, (r0 - 110) / 2, 2, r0 + 110);
-    colliders.addBox(WORLD.minX - 1, (g0 + r1) / 2, 2, g0 - r1);
-    colliders.addBox(WORLD.minX - 1, (g1 + 110) / 2, 2, 110 - g1);
+    // The opening spans the ruins precinct, whose own boundaries are set by mexican.ts ruinsWalk.
+    const ru = THEME.ruins?.walk ? THEME.ruins : null, r0 = ru ? ru.z + MX.RUINS.n : -110, r1 = ru ? ru.z + MX.RUINS.s + 1.5 : -110;
+    colliders.addBox(WORLD.minX - 1, (r0 - 110) / 2, 2, r0 + 110, "edge").roadBoundary = true;
+    colliders.addBox(WORLD.minX - 1, (g0 + r1) / 2, 2, g0 - r1, "edge").roadBoundary = true;
+    colliders.addBox(WORLD.minX - 1, (g1 + 110) / 2, 2, 110 - g1, "edge").roadBoundary = true;
     if (ru) MX.ruinsWalk(colliders, ru.x, ru.z);
     if (open) GROUNDS.groundsWalk(colliders, THEME.cenote.x, cz, WORLD.minX, THEME.meadow?.ceibas);
     else MX.cenoteWalk(colliders, THEME.cenote.x, cz, WORLD.minX);
-  } else colliders.addBox(WORLD.minX - 1, 0, 2, 220);
-  colliders.addBox(WORLD.maxX + 1, 0, 2, 220);
+  } else colliders.addBox(WORLD.minX - 1, 0, 2, 220, "town-edge");
+  colliders.addBox(WORLD.maxX + 1, 0, 2, 220, "edge").roadBoundary = true;
   // the sea on both sides of the pier deck (x -41.3…-18.7); the deck has its own edges
   // ("sea": the passers-by and the way-finding stop at it; the player wades in to the shore's limit, Game.ts)
   colliders.addBox((WORLD.minX - 4 + -41.3) / 2, SEA_Z - 30, -41.3 - (WORLD.minX - 4), 60, "sea");
@@ -277,18 +434,18 @@ export function buildTown(): Town {
   if (signsMesh && M instanceof TownMerger) signsMesh.renderOrder = 1;
   if (signsMesh) group.add(signsMesh);
   M.build(group);
-  // the gas station's canopy: looked through by the camera (cutout.ts) rather than a roof it must stay under, or under
-  // it, at the store's door, the camera has nowhere to go but behind the player's head (Game.ts's field skips it)
-  for (const o of group.children) if (/^gas-canopy/.test(o.name)) o.userData.thin = true;
+  boards.padBounds();
 
   const clouds = makeClouds(group, r);
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
 
+  addAdStandColliders(colliders);
   return {
-    group, colliders, doors, seats: [...seats], groundCanvas, portals: [...portals],
+    group, colliders, doors, photoSpots, noticeboard, boards, parkedCars, seats: [...seats], groundCanvas, sea, roadOpening, portals: [...portals],
     update(t, dt, cam) {
       seaMat.uniforms.uTime.value = t;
+      poolWater?.update(t);
       if (cam) for (const f of farHidden) f.mesh.visible = (cam.x - f.x) ** 2 + (cam.z - f.z) ** 2 < f.r * f.r;
       wind.value = t;
       for (const s of sprays) s(t);
@@ -297,6 +454,7 @@ export function buildTown(): Town {
         if (c.position.x > 260) c.position.x = -200;
       }
       for (const b of boats) {
+        if (!b.userData.boat) continue; // Rides took over this mesh.
         const { phase, rot } = b.userData.boat;
         b.position.y = Math.sin(t * 1.1 + phase) * 0.12;
         b.rotation.set(Math.sin(t * 0.9 + phase) * 0.035, rot, Math.sin(t * 1.3 + phase * 1.3) * 0.05);
@@ -311,6 +469,7 @@ export function buildTown(): Town {
         g.scale.y = 1.2 * flap;
       }
     },
+    roadSign, roadSigns,
     walkableAt(x, z) {
       return x > WORLD.minX && x < WORLD.maxX && z > WORLD.minZ && z < WORLD.maxZ && !colliders.blocked(x, z, 0.3);
     },
@@ -322,19 +481,27 @@ export function buildTown(): Town {
 /** The ground: flat, but for its last metres at the sea, where the sand slopes down under the water (water.ts sandY:
  *  the sea then meets real sand, and its swell washes up and down it). A strip of small quads there, one big one for
  *  the rest; laid out as PlaneGeometry lays its own (the mesh is turned flat), with the same texture coordinates. */
-function groundGeometry() {
+export function groundGeometry() {
   const zs = [WORLD.maxZ], x0 = WORLD.minX, z0 = G0Z;
   for (let z = SHORE.top + 0.9; z > z0 + 1e-3; z -= 0.45) zs.push(z);
   zs.push(z0);
   const nx = Math.round(GW / 3), pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const xs = Array.from({ length: nx + 1 }, (_, i) => x0 + (GW * i) / nx);
+  const hole = HOTEL_POOL_ENABLED ? hotelPoolBounds() : null;
+  if (hole) {
+    xs.push(hole.x0, hole.x1);
+    xs.sort((a, b) => a - b);
+    zs.push(hole.z0, hole.z1);
+    zs.sort((a, b) => b - a);
+  }
   const cx = x0 + GW / 2, cz = z0 + GD / 2;
-  for (const z of zs) for (let i = 0; i <= nx; i++) {
-    const x = x0 + (GW * i) / nx;
+  for (const z of zs) for (const x of xs) {
     pos.push(x - cx, -(z - cz), sandY(x, z));
     uv.push((x - x0) / GW, 1 - (z - z0) / GD);
   }
-  for (let k = 0; k + 1 < zs.length; k++) for (let i = 0; i < nx; i++) {
-    const a = k * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+  for (let k = 0; k + 1 < zs.length; k++) for (let i = 0; i + 1 < xs.length; i++) {
+    if (hole && zs[k] <= hole.z1 && zs[k + 1] >= hole.z0 && xs[i] >= hole.x0 && xs[i + 1] <= hole.x1) continue;
+    const a = k * xs.length + i, b = a + 1, c = a + xs.length, d = c + 1;
     idx.push(a, b, c, b, d, c);
   }
   const g = new THREE.BufferGeometry();
@@ -347,10 +514,23 @@ function groundGeometry() {
 
 /** The grass beyond the town (900 × 640 m, laid out as PlaneGeometry lays its own), cut back from the sea along the
  *  town's own beach, where the ground's sand slopes down below it (groundGeometry). */
-function outerGeometry() {
-  const back = 2.6, x0 = WORLD.minX + 1 - 35, x1 = WORLD.maxX - 1 - 35;
+export function outerGeometry() {
+  const back = 2.6, x0 = WORLD.minX + 1 - OUTER_X, x1 = WORLD.maxX - 1 - OUTER_X;
+  const top = 320 - back, bottom = -320;
+  const plane = (left: number, right: number, low: number, high: number) =>
+    new THREE.PlaneGeometry(right - left, high - low).translate((left + right) / 2, (low + high) / 2, 0);
+  const grass = [plane(-450, 450, bottom, top)];
+  if (HOTEL_POOL_ENABLED) {
+    // This grass also lies under the town's ground. Leave a hole through both layers for the basin.
+    const hole = hotelPoolBounds();
+    const left = hole.x0 - OUTER_X, right = hole.x1 - OUTER_X;
+    const low = OUTER_Z - hole.z1, high = OUTER_Z - hole.z0;
+    grass[0].dispose();
+    grass.splice(0, 1, plane(-450, left, bottom, top), plane(right, 450, bottom, top),
+      plane(left, right, bottom, low), plane(left, right, high, top));
+  }
   return mergeGeometries([
-    new THREE.PlaneGeometry(900, 640 - back).translate(0, -back / 2, 0),
+    ...grass,
     new THREE.PlaneGeometry(x0 + 450, back).translate((x0 - 450) / 2, 320 - back / 2, 0),
     new THREE.PlaneGeometry(450 - x1, back).translate((x1 + 450) / 2, 320 - back / 2, 0),
   ], false)!;
@@ -358,19 +538,20 @@ function outerGeometry() {
 
 function toC(x: number, z: number): [number, number] { return [(x - WORLD.minX) * PPM, (z - G0Z) * PPM]; }
 
-/** The sea's fragment shader in this edition's colors (theme.ts `sea`): the same waves, chop, glints and fog as Maple
- *  Harbor's, over bands of color from the shore out (the sand showing through at the edge, a turquoise shallow, aqua,
- *  then deep blue), light rippling over the shallows' floor, and a whiter, wider line of foam. */
+/** The sea's fragment shader in this edition's colors (theme.ts `sea`): turquoise over the submerged sand shelf,
+ *  grading into deeper blue, with light on the crests and foam at the waterline. */
 function seaColors(s: NonNullable<typeof THEME.sea>) {
   const v = (hex: string) => `vec3(${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)).join(",")})`;
   const f = (n: number) => n.toFixed(1);
-  return `varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform vec3 uFog;
+  return `varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform vec3 uBayOffset; uniform vec3 uFog;
       ${SAND_GLSL}
       void main(){
         float d = ${f(SEA_Z + 1)} - vW.z;
         vec3 c = mix(${v(s.shore)}, ${v(s.shallow)}, smoothstep(0.0, 6.0, d));
-        c = mix(c, ${v(s.mid)}, smoothstep(${f(s.shallowTo * 0.55)}, ${f(s.shallowTo)}, d));
-        c = mix(c, ${v(s.deep)}, smoothstep(${f(s.midTo * 0.6)}, ${f(s.midTo)}, d));
+        float tongue = 1.0 - smoothstep(0.0, 42.0, abs(vW.x - 12.0));
+        float colourDepth = d - 9.0 * tongue * smoothstep(5.0, 18.0, d);
+        c = mix(c, ${v(s.mid)}, smoothstep(${f(s.shallowTo * 0.55)}, ${f(s.shallowTo)}, colourDepth));
+        c = mix(c, ${v(s.deep)}, smoothstep(${f(s.midTo * 0.6)}, ${f(s.midTo)}, colourDepth));
         float shallows = 1.0 - smoothstep(${f(s.shallowTo * 0.5)}, ${f(s.midTo)}, d);
         float w = sin(vW.x*0.35 + uTime*1.3 + sin(vW.z*0.2)) * sin(vW.z*0.42 - uTime*1.1);
         c += vec3(0.08) * smoothstep(0.5, 1.0, w);
@@ -378,12 +559,13 @@ function seaColors(s: NonNullable<typeof THEME.sea>) {
         float chop = sin(vW.x*1.1 - uTime*1.7 + sin(vW.z*0.9)) * sin(vW.z*1.3 + uTime*1.4);
         c += vec3(0.035) * chop;
         float caustic = sin(vW.x*1.6 + sin(vW.z*1.2 + uTime*0.9)*1.5) * sin(vW.z*1.8 + sin(vW.x*1.1 - uTime*0.7)*1.5);
-        c += vec3(0.07, 0.09, 0.08) * smoothstep(0.55, 1.0, caustic) * shallows;
-        float glint = pow(max(0.0, sin(vW.x*2.1 + uTime*2.4) * sin(vW.z*1.7 - uTime*2.0) * sin(vW.x*0.5 - vW.z*0.6 + uTime)), 18.0);
-        c += vec3(0.55) * glint * (0.4 + 0.6 * smoothstep(0.0, 15.0, d));
+        float causticWeight = 1.0 - smoothstep(${f(s.shallowTo * 0.5)}, ${f(s.midTo)}, colourDepth);
+        c += vec3(0.055, 0.075, 0.06) * smoothstep(0.55, 1.0, caustic) * causticWeight;
+        float dist = length(vW.xz - (cameraPosition + uBayOffset).xz);
+        float crest = smoothstep(0.53, 0.93, w) * smoothstep(0.22, 0.82, chop);
+        c += vec3(0.13, 0.17, 0.15) * crest * (1.0 - smoothstep(40.0, 140.0, dist));
         // the sand under the shallows and the foam along the waterline, as it washes up and down the beach (water.ts)
         ${SHORE_GLSL("vec3(0.99,0.99,0.98)", "vec3(0.87, 0.81, 0.67)")}
-        float dist = length(vW.xz - cameraPosition.xz);
         c = mix(c, uFog, smoothstep(160.0, 420.0, dist));
         gl_FragColor = vec4(c, 1.0); }`;
 }
@@ -399,9 +581,9 @@ function adoquinMaps(streets: [number, number, number, number][]) {
   const S = 256, c = document.createElement("canvas");
   c.width = c.height = S;
   const x = c.getContext("2d")!, r = rand(77);
-  x.fillStyle = "#6f6558"; x.fillRect(0, 0, S, S);
+  x.fillStyle = "#66574a"; x.fillRect(0, 0, S, S);
   // courses 0.25 m deep (32 px), stones 0.28–0.4 m long, each course's joints offset; a stone a shade of grey or rose
-  const tones = ["#b8ae9e", "#aea392", "#c2b6a3", "#b3a596", "#c4a99a", "#a99d8c", "#bdb2a2", "#c9b2a0"];
+  const tones = ["#ada08e", "#a59784", "#b7a892", "#aa9a88", "#b99f8f", "#a19380", "#b1a391", "#bea58f"];
   for (let row = 0; row < S / 32; row++) {
     let u = -((row * 47) % 40);
     while (u < S) {
@@ -472,7 +654,7 @@ function withGrain(m: THREE.MeshLambertMaterial, ado: { tile: THREE.Texture; mas
       sh.uniforms.adoMap = { value: ado.tile };
       sh.uniforms.adoMask = { value: ado.mask };
       sh.fragmentShader = sh.fragmentShader.replace("uniform sampler2D grainMap;", "uniform sampler2D grainMap;\nuniform sampler2D adoMap;\nuniform sampler2D adoMask;")
-        .replace("#include <map_fragment>\n", "#include <map_fragment>\n        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(adoMap, vGrainUv * 2.0).rgb, texture2D(adoMask, vMapUv).r);\n");
+        .replace("#include <map_fragment>\n", "#include <map_fragment>\n        #ifdef USE_MAP\n        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(adoMap, vGrainUv * 2.0).rgb, texture2D(adoMask, vMapUv).r);\n        #endif\n");
     };
     m.customProgramCacheKey = () => "ground-adoquin";
     return m;
@@ -518,7 +700,7 @@ function addMarkings(group: THREE.Group) {
   const P = GROUND_BLOCKS, Y = 0.012;
   const parts: Record<string, THREE.BufferGeometry[]> = { center: [], white: [], plaza: [], curb: [] };
   const quad = (key: string, cx: number, cz: number, w: number, d: number) => parts[key].push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(cx, Y, cz));
-  const vs = ROADS.filter((d) => d.x1 === d.x2), hs = ROADS.filter((d) => d.z1 === d.z2);
+  const vs = STREET_MARKINGS.filter((d) => d.x1 === d.x2), hs = STREET_MARKINGS.filter((d) => d.z1 === d.z2);
   // the crossings and their crosswalks: no lane lines there
   const cross: { x0: number; x1: number; z0: number; z1: number }[] = [];
   for (const v of vs) for (const h of hs) {
@@ -533,7 +715,7 @@ function addMarkings(group: THREE.Group) {
     for (let k = -4.4; k < 4.6; k += 1.1) quad("white", cx, -8 + k + 0.275, 3, 0.55);
   }
   const free = (x: number, z: number) => !cross.some((c) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1);
-  for (const rd of ROADS) {
+  for (const rd of STREET_MARKINGS) {
     const horiz = rd.z1 === rd.z2;
     const a = horiz ? Math.min(rd.x1, rd.x2) : Math.min(rd.z1, rd.z2), b = horiz ? Math.max(rd.x1, rd.x2) : Math.max(rd.z1, rd.z2);
     const at = (along: number, side: number): [number, number] => (horiz ? [along, rd.z1 + side] : [rd.x1 + side, along]);
@@ -541,7 +723,10 @@ function addMarkings(group: THREE.Group) {
     for (let u = a + 1; u + 2.5 <= b; u += 4.5) {
       const [x0, z0] = at(u, 0), [x1, z1] = at(u + 2.5, 0);
       if (!free(x0, z0) || !free(x1, z1)) continue;
-      const [cx, cz] = at(u + 1.25, 0);
+      // The last dashes on Calle Ceiba continue the phase of the strip.
+      const joinOffset = !horiz && rd.name === ROAD_EDITION.edge.street && u > b - 12
+        ? (b - EXIT_DASH_GAP / 2 - EXIT_DASH_LENGTH - (a + 1)) % (EXIT_DASH_LENGTH + EXIT_DASH_GAP) : 0;
+      const [cx, cz] = at(u + 1.25 + joinOffset, 0);
       quad("center", cx, cz, horiz ? 2.5 : 0.18, horiz ? 0.18 : 2.5);
     }
     // a low kerb where the road meets the pavement (a sharp edge instead of the ground texture's blur), with gaps at
@@ -553,7 +738,7 @@ function addMarkings(group: THREE.Group) {
         const kerb = (a: number, b: number) => { const [cx, cz] = at((a + b) / 2, side); return new THREE.BoxGeometry(horiz ? b - a : 0.14, 0.07, horiz ? 0.14 : b - a).translate(cx, 0.035, cz); };
         // (the edition's streets, theme.ts `streetPaint`: the curb painted yellow near the crossings, in its own mesh)
         const paint = THEME.streetPaint, c = paint ? Math.min(paint.corner, (end - start) / 2) : 0;
-        if (paint) for (const [a, b] of [[start, start + c], [end - c, end]]) mxFlat.push([kerb(a, b).scale(1, 1.02, 1.04), paint.color]);
+        if (paint) for (const [a, b] of [[start, start + c], [end - c, end]]) mxFlat.push([kerb(a, b).scale(1, 1.02, 1.04).translate(0, 0.004, 0), paint.color]);
         if (end - start - 2 * c > 0.01) parts.curb.push(kerb(start + c, end - c));
       };
       for (let u = a; u <= b; u += 1) {
@@ -589,7 +774,7 @@ function addMarkings(group: THREE.Group) {
     for (let gx = x0 + 0.75; gx < x1 + 2; gx += 1.5) quad("plaza", gx, (z0 + z1) / 2, 0.05, z1 - z0);
     quad("plaza", (x0 + x1 + 2) / 2, (z0 + z1) / 2, x1 + 2 - x0, 0.06);
   }
-  const colors: Record<string, THREE.ColorRepresentation> = { center: P.centerLine, white: "#f4f4f0", plaza: plazaLine, curb: "#cbc5b8" };
+  const colors: Record<string, THREE.ColorRepresentation> = { center: P.centerLine, white: THEME.adoquin ? "#fffdf4" : "#f4f4f0", plaza: plazaLine, curb: "#cbc5b8" };
   for (const [key, geos] of Object.entries(parts)) {
     if (!geos.length) continue;
     // drawn over the ground (no fighting with it far away), lit and shadowed like it
@@ -606,6 +791,8 @@ function addMarkings(group: THREE.Group) {
 
 function drawGround(): HTMLCanvasElement {
   const P = STYLED ? groundPalette() : GROUND_BLOCKS; // trial styles repaint the same map
+  const limestoneStreets = !STYLED && THEME.mexican;
+  const asphalt = limestoneStreets ? "#646367" : P.road;
   const c = document.createElement("canvas");
   c.width = Math.round(GW * PPM); c.height = Math.round(GD * PPM);
   const x = c.getContext("2d")!;
@@ -619,8 +806,9 @@ function drawGround(): HTMLCanvasElement {
   }
   // beach
   const [, bz0] = toC(0, SEA_Z - 2), [, bz1] = toC(0, BEACH_Z + 1.5);
+  const beach = THEME.sea && !STYLED ? ["#dfd3b5", "#f8edd6", "#e9dec7"] : P.beach;
   const grad = x.createLinearGradient(0, bz0, 0, bz1);
-  grad.addColorStop(0, P.beach[0]); grad.addColorStop(0.75, P.beach[1]); grad.addColorStop(1, P.beach[2]);
+  grad.addColorStop(0, beach[0]); grad.addColorStop(0.75, beach[1]); grad.addColorStop(1, beach[2]);
   x.fillStyle = grad; x.fillRect(0, bz0, c.width, bz1 - bz0);
   // the malecón's paving, from the sidewalk to the sea side of its wall (theme.ts; the tiles' joints: addMarkings)
   if (THEME.malecon) rectW(x, MX.MALECON.x0, MX.MALECON.z - 0.25, MX.MALECON.x1 + 2, -62.7, "#e8dfca");
@@ -646,13 +834,96 @@ function drawGround(): HTMLCanvasElement {
   // lots behind buildings / station forecourt / terminal forecourt
   rectW(x, 28, 45, 62, 48.5, P.lot);
   rectW(x, 126, -30, 134, 14, P.lot);
-  rectW(x, 102, 1, 124, 12, P.gasLot); // gas forecourt
+  rectW(x, GAS_FORECOURT.x0, GAS_FORECOURT.z0, GAS_FORECOURT.x1, GAS_FORECOURT.z1, P.gasLot);
   rectW(x, SPROUTLY_LOT.x1, SPROUTLY_LOT.z1, SPROUTLY_LOT.x2, SPROUTLY_LOT.z2, P.lot); // Sproutly's forecourt
+  for (const { x0, x1, z0, z1 } of PARKING_LOTS) rectW(x, x0, z0, x1, z1, asphalt);
+  const library = BUILDINGS.find((b) => b.loc === "library");
+  if (library) {
+    const z = library.z - library.d / 2;
+    rectW(x, library.x - 1.1, z - 3.3, library.x + 1.1, z, "#d9cbb4");
+    for (const offset of [1.1, 2.2]) rectW(x, library.x - 1.1, z - offset, library.x + 1.1, z - offset + 0.05, "#b5a892");
+  }
   // sidewalks
-  for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK, P.sidewalk);
-  for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK - 0.25, P.sidewalkInner);
+  const sidewalkEdge = limestoneStreets ? "#d2c5ae" : P.sidewalk;
+  let sidewalkInner: string | CanvasPattern = P.sidewalkInner;
+  if (limestoneStreets) {
+    const swatch = document.createElement("canvas");
+    swatch.width = 36; swatch.height = 24;
+    const stone = swatch.getContext("2d")!;
+    const stoneBase = "#dfcfb5";
+    stone.fillStyle = "#c7baa4"; stone.fillRect(0, 0, 36, 24);
+    // Two courses of 3 × 2 m slabs with 1 px joints, staggered by half a slab.
+    stone.fillStyle = stoneBase; stone.fillRect(0, 0, 17, 11);
+    stone.fillStyle = "#e9dcc4"; stone.fillRect(18, 0, 17, 11);
+    stone.fillStyle = "#e3d5bb"; stone.fillRect(9, 12, 17, 11);
+    stone.fillStyle = "#e7d8c1"; stone.fillRect(27, 12, 9, 11); stone.fillRect(0, 12, 8, 11);
+    // With the ground context untransformed, the repeat starts at the map origin for every street.
+    sidewalkInner = x.createPattern(swatch, "repeat") ?? stoneBase;
+  }
+  for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK, sidewalkEdge);
+  for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK - 0.25, sidewalkInner);
+  if (THEME.mexican) {
+    for (const { outline, color } of taxiBoardingInlay()) {
+      x.fillStyle = color;
+      x.beginPath();
+      x.moveTo(...toC(...outline[0]));
+      for (const point of outline.slice(1)) x.lineTo(...toC(...point));
+      x.closePath(); x.fill();
+    }
+  }
   // roads
-  for (const rd of ROADS) roadRect(x, rd, rd.w / 2, P.road);
+  for (const rd of ROADS) roadRect(x, rd, rd.w / 2, asphalt);
+  for (const edge of ROAD_EDGES) {
+    if (!edge.bend) continue;
+    const end = edge.x + Math.sign(edge.outward) * 2.3;
+    const steps = Math.ceil(Math.abs(end - edge.bend.from) * 8);
+    const xs = Array.from({ length: steps + 1 }, (_, i) => THREE.MathUtils.lerp(end, edge.bend!.from, i / steps));
+    const outline = (half: number, paint: string) => {
+      const a = xs.map((along) => toC(...bendPoint(edge, along, -half)));
+      const b = xs.map((along) => toC(...bendPoint(edge, along, half))).reverse();
+      x.beginPath();
+      x.moveTo(...a[0]);
+      for (const point of a.slice(1).concat(b)) x.lineTo(...point);
+      x.closePath();
+      x.fillStyle = paint;
+      x.fill();
+    };
+    outline(edge.width / 2 + 1.3, P.sidewalk);
+    outline(edge.width / 2, exitAsphalt());
+    const line = (side: number, paint: string, width: number) => {
+      x.beginPath();
+      x.moveTo(...toC(...bendPoint(edge, xs[0], side)));
+      for (const along of xs.slice(1)) x.lineTo(...toC(...bendPoint(edge, along, side)));
+      x.strokeStyle = paint;
+      x.lineWidth = width * PPM;
+      x.stroke();
+    };
+    x.setLineDash([EXIT_DASH_LENGTH * PPM, EXIT_DASH_GAP * PPM]);
+    x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
+    line(0, P.centerLine, 0.18);
+    x.lineDashOffset = 0;
+    x.setLineDash([]);
+    if (!THEME.streetPaint || STYLED) for (const side of [-1, 1]) line(side * (edge.width / 2 - 0.5), P.edgeLine, 0.12);
+  }
+  if (!STYLED) for (const [i, rd] of ROADS.entries()) {
+    const short = STREET_MARKINGS[i], horiz = rd.z1 === rd.z2;
+    const extents = horiz ? [[rd.x1, short.x1], [short.x2, rd.x2]] : [[short.z2, rd.z2]];
+    const point = (along: number, side: number) =>
+      horiz ? toC(along, rd.z1 + side) : toC(rd.x1 + side, along);
+    const line = (a: number, b: number, side: number, color: string, width: number) => {
+      x.strokeStyle = color; x.lineWidth = width * PPM;
+      x.beginPath(); x.moveTo(...point(a, side)); x.lineTo(...point(b, side)); x.stroke();
+    };
+    for (const [a, b] of extents) {
+      if (b <= a) continue;
+      x.setLineDash([2.5 * PPM, 2 * PPM]);
+      x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
+      line(a === rd.x1 && horiz ? a : b, a === rd.x1 && horiz ? b : a, 0, P.centerLine, 0.18);
+      x.lineDashOffset = 0;
+      x.setLineDash([]);
+      if (!THEME.streetPaint) for (const side of [-1, 1]) line(a, b, side * (rd.w / 2 - 0.5), P.edgeLine, 0.12);
+    }
+  }
   // markings (blocks style: drawn as geometry by addMarkings, sharp up close)
   for (const rd of STYLED ? ROADS : []) {
     const horiz = rd.z1 === rd.z2;
@@ -671,7 +942,7 @@ function drawGround(): HTMLCanvasElement {
   const vs = ROADS.filter((d) => d.x1 === d.x2), hs = ROADS.filter((d) => d.z1 === d.z2);
   for (const v of vs) for (const h of hs) {
     if (v.x1 < h.x1 - 1 || v.x1 > h.x2 + 1 || h.z1 < v.z1 - 1 || h.z1 > v.z2 + 1) continue;
-    rectW(x, v.x1 - v.w / 2, h.z1 - h.w / 2, v.x1 + v.w / 2, h.z1 + h.w / 2, P.road);
+    rectW(x, v.x1 - v.w / 2, h.z1 - h.w / 2, v.x1 + v.w / 2, h.z1 + h.w / 2, asphalt);
     if (!STYLED) continue;
     x.fillStyle = P.crosswalk;
     for (let k = -v.w / 2 + 0.6; k < v.w / 2 - 0.4; k += 1.1) {
@@ -695,16 +966,41 @@ function drawGround(): HTMLCanvasElement {
     x.fillRect(x0, z0, (b.w + 1.6) * PPM, (b.d + 1.6) * PPM);
   }
   if (STYLED) groundExtras(x, toC, PPM);
+  if (HOTEL_POOL_ENABLED) {
+    const { x0, x1, z0, z1 } = hotelPoolBounds();
+    paintHotelPoolPaving((ax, az, bx, bz, color) => rectW(x, ax, az, bx, bz, color));
+    rectW(x, x0, z0, x1, z1, "#33b4bd");
+  }
+  if (COLIBRI) {
+    const mirador = THEME.mirador!;
+    x.fillStyle = "#DDCBA7";
+    x.beginPath();
+    for (const [u, v] of [[-0.70, -1.89], [-1.0, -3.00], [1.0, -3.00], [0.70, -1.89]]) {
+      x.lineTo(...toC(mirador.x + u * Math.cos(mirador.rot) + v * Math.sin(mirador.rot),
+        mirador.z - u * Math.sin(mirador.rot) + v * Math.cos(mirador.rot)));
+    }
+    x.closePath(); x.fill();
+    for (const wx of [CONVERTIBLE.x - 0.9, CONVERTIBLE.x + 0.9]) {
+      rectW(x, wx - 0.325, CEDAR_DRIVE.z1, wx + 0.325, CEDAR_DRIVE.z2, "#CFBEA0");
+    }
+    x.fillStyle = "#BAA98A";
+    x.beginPath();
+    x.moveTo(...toC(-104.3, 83.87));
+    for (const [rx, rz] of [[-85, 83.99], [-68, 83.83], [-49, 83.98], [-26, 83.88], [-26, 88.07],
+      [-48, 88.18], [-69, 88.03], [-85, 88.19], [-104.3, 88.06]]) x.lineTo(...toC(rx, rz));
+    x.closePath(); x.fill();
+    rectW(x, -104.3, 84.3, -26, 87.7, "#978B79");
+  }
   return c;
 
-  function rectW(x: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number, col: string) {
+  function rectW(x: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number, col: string | CanvasPattern) {
     const [x0, z0] = toC(Math.min(ax, bx), Math.min(az, bz)), [x1, z1] = toC(Math.max(ax, bx), Math.max(az, bz));
     x.fillStyle = col; x.fillRect(x0, z0, x1 - x0, z1 - z0);
   }
   function rectFill(x: CanvasRenderingContext2D, cx: number, cz: number, w: number, d: number) {
     const [x0, z0] = toC(cx, cz); x.fillRect(x0, z0, w * PPM, d * PPM);
   }
-  function roadRect(x: CanvasRenderingContext2D, rd: typeof ROADS[number], half: number, col: string) {
+  function roadRect(x: CanvasRenderingContext2D, rd: typeof ROADS[number], half: number, col: string | CanvasPattern) {
     rectW(x, Math.min(rd.x1, rd.x2) - (rd.x1 === rd.x2 ? half : 0), Math.min(rd.z1, rd.z2) - (rd.z1 === rd.z2 ? half : 0),
       Math.max(rd.x1, rd.x2) + (rd.x1 === rd.x2 ? half : 0), Math.max(rd.z1, rd.z2) + (rd.z1 === rd.z2 ? half : 0), col);
   }
@@ -721,7 +1017,7 @@ function faceInfo(b: BuildingDef) {
   return { n, t, halfDepth, halfWidth };
 }
 
-function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[], signs: THREE.Mesh[], group: THREE.Group, r: () => number, baseRoof = b.roof) {
+function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[], signs: THREE.Mesh[], group: THREE.Group, r: () => number, photo: AddPhotoSpot, boards: MergedBoards, baseRoof = b.roof) {
   // the details added later (roof kit, chimneys) draw from their own sequence, so `r`'s draws stay as they were
   const dr = rand([...b.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 100000 + 911);
   const wallMat = mat(b.color);
@@ -730,16 +1026,28 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   const frameMat = mat("#f3eee4");
   const darkGlass = reflective(mat("#5f8fb0", { emissive: "#0e2233" }));
   const key = b.id;
+  const library = b.loc === "library" ? THEME.library : undefined;
+  const townHall = b.loc === "town-hall";
+  const poolHall = b.loc === "pool-hall";
   const { n, t, halfDepth, halfWidth } = faceInfo(b);
   // walls
-  M.add(`${key}-walls`, wallMat, boxGeo(b.w, b.h, b.d, b.x, b.h / 2, b.z));
+  M.add(`${key}-walls`, wallMat, withoutGroundFaces(boxGeo(b.w, b.h, b.d, b.x, b.h / 2, b.z)));
+  if (poolHall && !THEME.mexican) {
+    const seam = mat("#2c4738");
+    for (let y = 0.64; y < b.h - 0.45; y += 0.29) {
+      for (const side of [-1, 1]) {
+        M.add("pool-hall-siding", seam, boxGeo(b.w, 0.022, 0.03, b.x, y, b.z + side * b.d / 2), false);
+        M.add("pool-hall-siding", seam, boxGeo(0.03, 0.022, b.d, b.x + side * b.w / 2, y, b.z), false);
+      }
+    }
+  }
   // plinth and cornice
-  M.add(`trim-${b.trim}`, trimMat, boxGeo(b.w + 0.3, 0.5, b.d + 0.3, b.x, 0.25, b.z));
+  M.add(`trim-${b.trim}`, trimMat, withoutGroundFaces(boxGeo(b.w + 0.3, 0.5, b.d + 0.3, b.x, 0.25, b.z)));
   if (b.roof !== "gable") M.add(`trim-${b.trim}`, trimMat, boxGeo(b.w + 0.5, 0.6, b.d + 0.5, b.x, b.h - 0.1, b.z));
   col.addBox(b.x, b.z, b.w, b.d, "building");
 
   // roof
-  if (b.roof === "palapa") MX.palapaRoof(mx, b.x, b.z, b.w, b.d, b.h); // (theme.ts: El Muelle's thatch)
+  if (b.roof === "palapa") MX.palapaRoof(mx, b.x, b.z, b.w, b.d, b.h, COLIBRI && key === "pier");
   else if (b.style === "warehouse") {
     // a low front gable (the ridge runs back from the door facade), corrugated, with a skylight strip on each slope
     // (two sloping slabs, so the brick gable and its logo show under the overhang)
@@ -797,11 +1105,11 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
       M.add("chimney-cap", mat("#5b5550"), boxGeo(0.86, 0.12, 0.86, cx, b.h + ch - 0.14, cz), false);
     }
   } else {
-    // Mexican roofs (theme.ts) are painted red (one material for all of them), and all but the airport's and the
-    // office tower's get a parapet and tinacos
+    // Mexican flat roofs have painted slabs, and all but the airport's and the office tower's get a parapet and tinacos.
     const mxRoof = !!THEME.mexican && b.style !== "terminal" && b.style !== "office";
+    const roofColor = (!STYLED ? THEME.mexican?.roofByBuilding?.[b.id] : undefined) ?? THEME.mexican?.roof ?? "#8f8c86";
     // (a Mexican roof's paint shows: above the cornice's top, which covers Maple Harbor's slab)
-    M.add("roof-flat", mat(THEME.mexican?.roof ?? "#8f8c86"), boxGeo(b.w - 0.4, 0.1, b.d - 0.4, b.x, b.h + (THEME.mexican ? 0.23 : 0.02), b.z), false);
+    M.add("roof-flat", mat(roofColor), boxGeo(b.w - 0.4, 0.1, b.d - 0.4, b.x, b.h + (THEME.mexican ? 0.23 : 0.02), b.z), false);
     // a box on most low roofs, from the town's own random numbers (only on roofs that layout.ts has flat, so the
     // draws stay the same whatever roofs an edition gives the houses); a Mexican roof has a tinaco there instead
     let roofBox: [number, number] | null = null;
@@ -847,20 +1155,56 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   const dx = b.x + n[0] * halfDepth + t[0] * doorOff, dz = b.z + n[1] * halfDepth + t[1] * doorOff;
   const doorW = b.doorWidth ?? (b.style === "terminal" || b.style === "station" || b.style === "museum" || b.style === "hotel" ? 3.4 : 1.8);
   const rotY = Math.atan2(n[0], n[1]);
-  const doorMat = b.style === "house" ? mat(b.trim === "#ffffff" || THEME.mexican ? "#8a5a44" : b.trim!) : darkGlass;
+  const doorTrim = library?.surround ?? b.trim;
+  const doorTrimMat = library ? mat(library.surround) : trimMat;
+  const doorMat = library ? mat(library.door) : b.style === "house" ? mat(b.trim === "#ffffff" || THEME.mexican ? "#8a5a44" : b.trim!) : darkGlass;
   M.add(`door-${key}`, doorMat, boxGeo(doorW, 2.5, 0.15, 0, 1.25, 0, 0).rotateY(rotY).translate(dx + n[0] * 0.05, 0, dz + n[1] * 0.05));
-  M.add(`trim-${b.trim}`, trimMat, boxGeo(doorW + 0.4, 0.25, 0.25, 0, 2.62, 0).rotateY(rotY).translate(dx + n[0] * 0.08, 0, dz + n[1] * 0.08));
+  M.add(`trim-${doorTrim}`, doorTrimMat, boxGeo(doorW + 0.4, 0.25, 0.25, 0, 2.62, 0).rotateY(rotY).translate(dx + n[0] * 0.08, 0, dz + n[1] * 0.08));
   const atDoor = (g: THREE.BufferGeometry) => g.rotateY(rotY).translate(dx + n[0] * 0.08, 0, dz + n[1] * 0.08);
-  for (const sd of [-1, 1]) M.add(`trim-${b.trim}`, trimMat, atDoor(boxGeo(0.14, 2.5, 0.22, sd * (doorW / 2 + 0.07), 1.25, 0)), false);
+  const doorDetail: Add = (g, color) => { mxFlat.push([atDoor(g), color]); };
+  const doorFace = (w: number, h: number, x: number, y: number, z: number, color: string) =>
+    doorDetail(new THREE.PlaneGeometry(w, h).translate(x, y, z), color);
+  for (const sd of [-1, 1]) M.add(`trim-${doorTrim}`, doorTrimMat, atDoor(boxGeo(0.14, 2.5, 0.22, sd * (doorW / 2 + 0.07), 1.25, 0)), false);
   if (b.style === "house") M.add("door-handle", mat("#c9a54a"), atDoor(boxGeo(0.07, 0.07, 0.1, doorW * 0.36, 1.05, 0.06)), false);
-  else M.add("door-handle", mat("#c9ced3"), atDoor(boxGeo(doorW * 0.7, 0.06, 0.08, 0, 1.05, 0.08)), false);
+  else if (COLIBRI && (key === "terminal" || key === "hotel" || key === "office")) {
+    const airport = key === "terminal", hotel = key === "hotel";
+    const metal = hotel ? "#8C6845" : airport ? "#D4C6AE" : "#E7D8B9";
+    if (airport || hotel) doorFace(0.12, 2.5, 0, 1.25, 0.065, metal);
+    for (const side of [-1, 1]) {
+      if (airport) {
+        doorFace(doorW / 2 - 0.15, 0.72, side * doorW / 4, 0.43, 0.059, "#2A6F6B");
+        doorFace(0.065, 0.37, side * 0.21, 1.16, 0.057, metal);
+      } else doorDetail(boxGeo(hotel ? 0.085 : 0.065, 0.37, 0.065, side * 0.21, 1.16, 0.075), metal);
+    }
+    if (key === "office") {
+      for (const side of [-1, 1]) doorDetail(boxGeo(0.27, 3.365, 0.23, side * 1.37, 1.6825, 0.03), "#E8D6B3");
+      doorDetail(boxGeo(3.4, 0.21, 0.54, 0, 3.47, 0.15), "#2A6F6B");
+      doorFace(doorW - 0.05, 0.42, 0, 2.23, 0.058, "#A9CBCB");
+    }
+  } else M.add("door-handle", mat("#c9ced3"), atDoor(boxGeo(doorW * 0.7, 0.06, 0.08, 0, 1.05, 0.08)), false);
   if (b.style !== "terminal" && b.style !== "station") {
-    M.add("wall-lamp", mat("#3a3d42"), atDoor(boxGeo(0.2, 0.3, 0.16, doorW / 2 + 0.5, 2.25, 0.06)), false);
-    M.add("lamp-warm", mat("#ffe6b0", { emissive: "#9c7a2a" }), atDoor(boxGeo(0.14, 0.2, 0.06, doorW / 2 + 0.5, 2.25, 0.14)), false);
+    const lampX = doorW / 2 + 0.5 + (COLIBRI && key === "office" ? 0.38 : 0);
+    M.add("wall-lamp", mat("#3a3d42"), atDoor(boxGeo(0.2, 0.3, 0.16, lampX, 2.25, 0.06)), false);
+    M.add("lamp-warm", mat("#ffe6b0", { emissive: "#9c7a2a" }), atDoor(boxGeo(0.14, 0.2, 0.06, lampX, 2.25, 0.14)), false);
+  }
+  if (library) {
+    // Fascia and the open-book door plate are baked with the other opaque details.
+    const part = (g: THREE.BufferGeometry, color: string) => (THEME.mexican ? mxFlat : details).push([atDoor(g), color]);
+    part(boxGeo(8.25, 0.78, 0.62, 0, 3.27, 0.25), library.fascia);
+    for (const side of [-1, 1]) {
+      for (const y of [1.47, 1.78])
+        part(boxGeo(0.25, 0.028, 0.022, 0, 0, 0).rotateZ(side * 0.19).translate(side * 0.12, y, 0.125), library.lettering);
+      part(boxGeo(0.028, 0.33, 0.022, side * 0.24, 1.646, 0.125), library.lettering);
+    }
+    part(boxGeo(0.029, 0.33, 0.022, 0, 1.6, 0.125), library.lettering);
   }
   if (b.loc) {
     const out = 2.2;
-    doors.push({ loc: b.loc, bid: b.id, x: dx, z: dz, face: b.face, name: b.sign || b.loc, outX: dx + n[0] * out, outZ: dz + n[1] * out, rot: Math.atan2(n[0], n[1]) });
+    doors.push({ loc: b.loc, bid: b.id, x: dx, z: dz, face: b.face, name: b.sign || LOCATIONS[b.loc]?.name || b.loc, outX: dx + n[0] * out, outZ: dz + n[1] * out, rot: Math.atan2(n[0], n[1]) });
+    if (poolHall) {
+      M.add("pool-hall-path", mat("#c9b89a"), boxGeo(2.3, 0.025, 2.24, 0, 0.013, 0)
+        .rotateY(rotY).translate(dx + n[0] * 1.12, 0, dz + n[1] * 1.12), false);
+    }
     // welcome mat
     M.add("mat", mat("#7a4b36"), boxGeo(doorW + 0.4, 0.04, 1.1, 0, 0.02, 0).rotateY(rotY).translate(dx + n[0] * 0.7, 0, dz + n[1] * 0.7), false);
   }
@@ -912,8 +1256,15 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
           continue;
         }
         // (theme.ts `lean`: the pane's front face alone, where the box's front was)
-        const pane = THEME.lean ? new THREE.PlaneGeometry(ww, wh).translate(0, 0, 0.04) : boxGeo(ww, wh, 0.08, 0, 0, 0);
+        const filtered = !STYLED && THEME.lean && !!THEME.townMerge;
+        const pane = filtered ? facadeWindowGeometry(ww, wh, !bigShop)
+          : THEME.lean ? new THREE.PlaneGeometry(ww, wh).translate(0, 0, 0.04) : boxGeo(ww, wh, 0.08, 0, 0, 0);
         M.add("glass", b.style === "office" ? darkGlass : glassMat, pane.rotateY(rot).translate(wx, y - (bigShop ? 0.35 : 0), wz));
+        if (COLIBRI && bigShop && (key === "salon" || (poolHall && fromDoor > 0))) {
+          const add: Add = (g, color) => { mxFlat.push([g.rotateY(rot).translate(wx, y - 0.35, wz), color]); };
+          if (poolHall) poolWindow(add, ww, wh);
+          else salonWindow(add);
+        }
         // a flower box under each of a house's front windows downstairs
         if (b.style === "house" && isFront && f === 0 && !STYLED && !THEME.mexican) {
           const at = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(wx, 0, wz);
@@ -930,9 +1281,11 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
           // a painted frame round the glass, and the window's cross (a shop window keeps one big pane): flat strips
           // just in front of the glass (two triangles each; a town has hundreds of windows)
           const fr = (w: number, h: number, ox: number, oy: number) => M.add("window-frame", frameMat, new THREE.PlaneGeometry(w, h).translate(ox, oy, 0.05).rotateY(rot).translate(wx, cy, wz), false);
-          fr(ww + 0.14, 0.09, 0, wh / 2 + 0.02);
-          for (const s of [-1, 1]) fr(0.08, wh + 0.06, s * (ww / 2 + 0.02), 0);
-          if (!bigShop) { fr(0.05, wh, 0, 0); fr(ww, 0.05, 0, wh * 0.12); }
+          if (!filtered) {
+            fr(ww + 0.14, 0.09, 0, wh / 2 + 0.02);
+            for (const s of [-1, 1]) fr(0.08, wh + 0.06, s * (ww / 2 + 0.02), 0);
+            if (!bigShop) { fr(0.05, wh, 0, 0); fr(ww, 0.05, 0, wh * 0.12); }
+          }
           // iron bars on the ground floor's front windows (theme.ts), and on a house's all round
           if (THEME.mexican && f === 0 && !bigShop && (isFront || b.style === "house") && BARRED.has(b.style)) MX.windowBars(mxFlat, (g) => g.rotateY(rot).translate(wx, cy, wz), ww, wh);
         }
@@ -941,43 +1294,76 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   }
 
   // awning over the entrance (narrower over an off-centre door, so it stays on the facade)
-  if (b.awning) {
+  if (b.awning && !(COLIBRI && key === "hotel" && !STYLED)) {
     const aw = Math.min(halfWidth * 2 - 1 - 2 * Math.abs(doorOff), b.style === "hotel" ? 7 : 9);
-    const ay = 3.15;
-    const g = boxGeo(aw, 0.14, 1.8, 0, 0, 0);
+    const depth = poolHall ? 1.18 : 1.8;
+    const ay = poolHall ? 3.08 : 3.15;
+    const g = boxGeo(aw, 0.14, depth, 0, 0, 0);
     g.rotateX(0.32);
     g.rotateY(rotY);
-    g.translate(dx + n[0] * 0.9, ay, dz + n[1] * 0.9);
-    M.add(`awning-${b.awning}`, mat(b.awning), g);
+    g.translate(dx + n[0] * depth / 2, ay, dz + n[1] * depth / 2);
+    const market = COLIBRI && key === "market";
+    M.add(`awning-${b.awning}`, mat(market ? "#BB4939" : b.awning), g);
     // stripes
     for (let i = -aw / 2 + 0.4; i < aw / 2; i += 0.9) {
-      const s = boxGeo(0.42, 0.02, 1.82, i, 0.08, 0);
-      s.rotateX(0.32); s.rotateY(rotY); s.translate(dx + n[0] * 0.9, ay, dz + n[1] * 0.9);
-      M.add("awning-stripe", mat("#fff8ec"), s, false);
+      const s = boxGeo(0.42, 0.02, depth + 0.02, i, 0.08, 0);
+      s.rotateX(0.32); s.rotateY(rotY); s.translate(dx + n[0] * depth / 2, ay, dz + n[1] * depth / 2);
+      M.add("awning-stripe", mat(market ? "#BB4939" : "#fff8ec"), s, false);
+    }
+    if (market) {
+      const put: Add = (geo, color) => {
+        geo.userData.ledgeDecoration = true;
+        mxFlat.push([geo.rotateY(rotY).translate(dx + n[0] * depth / 2, ay, dz + n[1] * depth / 2), color]);
+      };
+      const edge = Math.cos(0.32) * depth / 2 + 0.016;
+      const hem = -Math.sin(0.32) * depth / 2 - 0.105;
+      for (let j = 0; j < 7; j++) {
+        const w = aw / 7, u = (j - 3) * w;
+        const color = j % 2 ? "#FFF1D4" : "#BB4939";
+        put(new THREE.PlaneGeometry(w, 0.22).translate(u, hem, edge), color);
+        if (j % 2) put(new THREE.PlaneGeometry(w, depth).rotateX(0.32 - Math.PI / 2).translate(u, 0.106, 0), color);
+      }
+      for (const side of [-1, 1]) put(new THREE.PlaneGeometry(0.37, 0.22).rotateY(side * Math.PI / 2)
+        .translate(side * aw / 2, hem, edge - 0.185), "#BB4939");
     }
   }
 
   // sign
   // (its size, for what stands in front of the facade: nothing may cover its words, docs/SIGNS.md)
   let signW = 0, signH = 0, signY = 0;
-  if (b.sign) {
+  if (library && b.sign) {
+    signW = 8.05; signH = 0.72; signY = 3.27;
+    atlas!.add(b.sign, 384, 36, MX.drawPainted(b.sign, "", library.fascia, library.lettering, library.fascia),
+      signW, signH, dx + n[0] * 0.65, signY, dz + n[1] * 0.65, rotY);
+  } else if (townHall && b.sign) {
+    signW = 5.65; signH = .98; signY = 4.62;
+    townHallLintel(mxFlat, atDoor, b.sign, signW, signH, signY);
+  } else if (b.sign) {
     // a shop's sign painted by hand in a Mexican town (theme.ts), else a printed board; (theme.ts `signLines`) a long
     // name painted big over a smaller line, on a taller board
     const painted = THEME.mexican && (b.style === "shop" || b.style === "restaurant");
     const lines = painted ? THEME.buildings[b.id]?.signLines : undefined;
-    const tex = painted
+    const airport = COLIBRI && key === "terminal", museum = COLIBRI && key === "museum", bank = COLIBRI && key === "bank";
+    const sw = airport ? 12 : museum ? 10.8 : poolHall ? 7.2 : Math.min(halfWidth * 2 - 1.5, Math.max(5, lines ? lines[0].length * 0.78 : b.sign.length * 0.55));
+    const sh = airport ? 1.65 : museum ? 1.4 : bank ? 0.96 : sw * (lines ? 256 : 160) / 768;
+    const bankCanvasH = Math.round(768 * sh / sw);
+    const tex = airport ? inscription(b.sign, 768, 106, "#FFF3DF", "#913F2F", "#913F2F", 66)
+      : museum ? inscription(b.sign, 768, 100, "#FFF4DF", "#91472D", "#E5D5B9", 65)
+      : bank ? inscription(b.sign, 768, bankCanvasH, "#FFF4DF", "#75472E", "#FFF4DF", bankCanvasH * 0.96, true)
+      : painted
       ? MX.paintedSignTexture(lines?.[0] ?? b.sign, b.trim ?? "#333", "#fff6dc", new THREE.Color(b.trim ?? "#333").multiplyScalar(0.5).getStyle(), lines?.[1])
       : textTexture(b.sign, { bg: "#fffaf0", fg: signInk(b), border: b.trim, w: 768, h: 160 });
-    const sw = Math.min(halfWidth * 2 - 1.5, Math.max(5, lines ? lines[0].length * 0.78 : b.sign.length * 0.55));
-    const sh = sw * (lines ? 256 : 160) / 768;
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     let sy = b.style === "house" ? 0 : b.style === "hotel" || b.style === "office" || b.style === "apartments" ? Math.min(b.h - 1.5, 8.2) : Math.min(b.h - 1.1, 4.8);
+    if (poolHall) sy = 4.29;
     // the terminal's name above its canopy (under it, the canopy hid it from the street)
-    if (b.style === "terminal") sy = Math.min(b.h - 0.4 - sh / 2, TERMINAL_CANOPY_TOP + 0.25 + sh / 2);
+    if (b.style === "terminal") sy = airport ? 8.3 + sh / 2 : Math.min(b.h - 0.4 - sh / 2, TERMINAL_CANOPY_TOP + 0.25 + sh / 2);
+    if (bank) sy = 5.6;
     signW = sw; signH = sh; signY = sy;
     // centred on the facade (the same place as the door, unless the door is off-centre); the museum's on the frieze
     // over its columns (behind them, the columns cut its words)
-    const out = b.style === "museum" ? MUSEUM_FRIEZE.out + 0.03 : 0.2;
+    const out = b.style === "museum" ? MUSEUM_FRIEZE.out + 0.03 : bank ? 1.1 : poolHall ? 0.32 : 0.2;
+    if (poolHall) M.add("pool-hall-sign-board", trimMat, boxGeo(sw + 0.08, sh + 0.08, 0.31, b.x, sy, dz + 0.15));
     if (b.style === "museum") sign.position.set(dx + n[0] * out, MUSEUM_FRIEZE.y, dz + n[1] * out);
     else sign.position.set(dx - t[0] * doorOff + n[0] * out, sy, dz - t[1] * doorOff + n[1] * out);
     sign.rotation.y = rotY;
@@ -994,7 +1380,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     M.add("steps", mat("#e3ddd0"), boxGeo(16, 0.3, 3.4, 0, 0.15, 0).rotateY(rotY).translate(dx + n[0] * 1.7, 0, dz + n[1] * 1.7));
     M.add("steps", mat("#e3ddd0"), boxGeo(16, 0.3, 2.4, 0, 0.45, 0).rotateY(rotY).translate(dx + n[0] * 1.2, 0, dz + n[1] * 1.2));
     // the frieze over the columns, tall enough to carry the museum's name (was 0.8 m, its name behind the columns)
-    M.add("pediment", mat("#f7f3ea"), boxGeo(16, MUSEUM_FRIEZE.h, 3.6, 0, MUSEUM_FRIEZE.y, 0).rotateY(rotY).translate(dx + n[0] * 1.6, 0, dz + n[1] * 1.6));
+    M.add("pediment", mat(COLIBRI ? "#E5D5B9" : "#f7f3ea"), boxGeo(16, MUSEUM_FRIEZE.h, 3.6, 0, MUSEUM_FRIEZE.y, 0).rotateY(rotY).translate(dx + n[0] * 1.6, 0, dz + n[1] * 1.6));
     // (the words a line each down the banner, big enough to read from the street: one line across it was too small)
     const banner = textTexture(townSign("The Colors of the Night"), { bg: "#2b2d6e", fg: "#ffd166", w: 256, h: 512, lines: 4 });
     for (const s of [-1, 1]) {
@@ -1008,7 +1394,28 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   if (b.style === "hotel") {
     // (the edition's merger has the walking camera look through the hotel's canopy and its posts: graphics round 6)
     const tm = THEME.townMerge ? "hotel-" : "";
-    M.add(tm + "canopy", mat("#8a2f3b"), boxGeo(8, 0.35, 4, 0, 3.4, 0).rotateY(rotY).translate(dx + n[0] * 2, 0, dz + n[1] * 2));
+    const place = (geo: THREE.BufferGeometry) => geo.rotateY(rotY).translate(dx + n[0] * 2, 0, dz + n[1] * 2);
+    if (THEME.mexican && !STYLED) {
+      const blue = mat(b.awning ?? "#1f6f8b");
+      M.add("hotel-canopy", blue, place(boxGeo(7.04, 0.30, 3.96, 0, 3.425, 0)));
+      for (const side of [-1, 1]) {
+        M.add("hotel-canopy-end", mat("#b56538"), place(boxGeo(0.46, 0.27, 3.96, side * 3.75, 3.44, 0)));
+      }
+      M.add("hotel-canopy-tile", mat("#f1dfbc"), place(boxGeo(7.984, 0.11, 3.992, 0, 3.28, -0.004)));
+      // Blue lozenges on the ivory nosing turn the two outer corners.
+      for (const side of [-1, 1]) {
+        const lozenge = () => new THREE.PlaneGeometry(0.058, 0.058).rotateZ(Math.PI / 4).scale(2.8, 1, 1);
+        for (const inset of [0.26, 0.59, 0.92]) {
+          M.add("hotel-canopy-tile", blue, place(lozenge().translate(side * (4 - inset), 3.28, 2)));
+        }
+        M.add("hotel-canopy-tile", blue, place(lozenge().rotateY(side * Math.PI / 2).translate(side * 4, 3.28, 1.74)));
+      }
+      M.add("hotel-canopy-soffit", mat("#665444"), place(boxGeo(7.89, 0.045, 3.89, 0, 3.2525, 0)));
+      M.add("hotel-canopy-reflection", mat("#b08a57"), place(new THREE.PlaneGeometry(4.2, 2.65)
+        .rotateX(Math.PI / 2).translate(0, 3.225, -0.50)));
+    } else {
+      M.add(tm + "canopy", mat("#8a2f3b"), place(boxGeo(8, 0.35, 4, 0, 3.4, 0)));
+    }
     for (const s of [-1, 1]) {
       M.add(tm + "canopy-post", mat("#c8a86a"), cylGeo(0.08, 0.08, 3.4, dx + t[0] * s * 3.7 + n[0] * 3.8, 1.7, dz + t[1] * s * 3.7 + n[1] * 3.8, 6));
       col.addCircle(dx + t[0] * s * 3.7 + n[0] * 3.8, dz + t[1] * s * 3.7 + n[1] * 3.8, 0.15);
@@ -1021,7 +1428,15 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     }
   }
   if (b.style === "station") {
-    const clock = textTexture("🕒", { bg: "#fffaf0", fg: "#7a2e2e", w: 128, h: 128 });
+    const clock = COLIBRI ? canvasTex(128, 128, (ctx) => {
+      ctx.fillStyle = "#742E32"; ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = "#FFF3D0"; ctx.beginPath(); ctx.arc(64, 64, 54, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#742E32";
+      for (const y of [15, 103]) ctx.fillRect(60, y, 8, 10);
+      for (const x of [15, 103]) ctx.fillRect(x, 60, 10, 8);
+      ctx.strokeStyle = "#29383A"; ctx.lineWidth = 8; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(64, 30); ctx.lineTo(64, 64); ctx.lineTo(88, 64); ctx.stroke();
+    }) : textTexture("🕒", { bg: "#fffaf0", fg: "#7a2e2e", w: 128, h: 128 });
     const cm = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({ map: clock }));
     cm.position.set(dx + n[0] * 0.12, 7.4, dz + n[1] * 0.12);
     cm.rotation.y = rotY;
@@ -1044,13 +1459,20 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     for (let f = 1; f < 5; f++) for (const o of [-7, 0, 7]) {
       // (none across the building's name: the balconies and their rails covered its words)
       if (signW && Math.abs(o) - 1.6 < signW / 2 && f * 3.2 + 0.5 < signY + signH / 2 && f * 3.2 + 1.6 > signY - signH / 2) continue;
-      M.add("balcony", mat("#f3e9dc"), boxGeo(3.2, 0.2, 1.2, b.x + o, f * 3.2 + 0.6, b.z - b.d / 2 - 0.55));
-      M.add("balcony-rail", mat("#3b3b3b"), boxGeo(3.2, 0.9, 0.06, b.x + o, f * 3.2 + 1.1, b.z - b.d / 2 - 1.12));
+      M.add("balcony", mat(COLIBRI ? "#FFF3E0" : "#f3e9dc"), boxGeo(3.2, 0.2, 1.2, b.x + o, f * 3.2 + 0.6, b.z - b.d / 2 - 0.55));
+      const bx = b.x + o, by = f * 3.2 + 1.1, bz = b.z - b.d / 2 - 1.12;
+      if (COLIBRI) {
+        const rail = (w: number, h: number, x: number, y: number) => M.add("balcony-rail", mat("#513D36"),
+          new THREE.PlaneGeometry(w, h).rotateY(Math.PI).translate(bx + x, by + y, bz - 0.03));
+        rail(3.2, 0.12, 0, 0.39);
+        for (const u of [-1.54, 0, 1.54]) rail(0.11, 0.8, u, -0.05);
+        if (f === 1 && o === 7) mxFlat.push([boxGeo(0.59, 0.44, 0.062, bx + 0.76, by + 0.22, bz - 0.025), "#318B87"]);
+      } else M.add("balcony-rail", mat("#3b3b3b"), boxGeo(3.2, 0.9, 0.06, bx, by, bz));
     }
   }
   if (b.style === "house") {
     // porch
-    M.add("porch", mat("#e8e2d6"), boxGeo(6, 0.35, 2.6, 0, 0.17, 0).rotateY(rotY).translate(dx + n[0] * 1.3, 0, dz + n[1] * 1.3));
+    M.add("porch", mat("#e8e2d6"), boxGeo(6, townHall ? .02 : .35, 2.6, 0, townHall ? .01 : .17, 0).rotateY(rotY).translate(dx + n[0] * 1.3, 0, dz + n[1] * 1.3));
     // (theme.ts `casas`: a concrete portal with the terrace on it instead, mexican.ts `casa`)
     if (THEME.casas) {
       const P = (u: number, v: number): [number, number] => [dx + t[0] * u + n[0] * v, dz + t[1] * u + n[1] * v];
@@ -1061,14 +1483,14 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
       M.add("porch-roof", mat(b.roofColor ?? "#6b4f3a"), boxGeo(6.4, 0.2, 2.8, 0, 3.1, 0).rotateY(rotY).translate(dx + n[0] * 1.3, 0, dz + n[1] * 1.3));
       for (const s of [-1, 1]) M.add("porch-post", mat("#ffffff"), cylGeo(0.1, 0.1, 2.8, dx + t[0] * s * 2.8 + n[0] * 2.5, 1.55, dz + t[1] * s * 2.8 + n[1] * 2.5, 6));
     }
-    for (const s of [-1, 1]) col.addCircle(dx + t[0] * s * 2.8 + n[0] * 2.5, dz + t[1] * s * 2.8 + n[1] * 2.5, 0.14);
+    for (const s of [-1, 1]) col.addCircle(dx + t[0] * s * 2.8 + n[0] * 2.5, dz + t[1] * s * 2.8 + n[1] * 2.5, 0.14, "edge");
     if (THEME.mexican) {
       // a low wall with an iron gate and a potted plant instead of the picket fence, the mailbox and the chimney
       const P = (u: number, v: number): [number, number] => [dx + t[0] * u + n[0] * v, dz + t[1] * u + n[1] * v];
       MX.houseFront(mx, P, rotY, b.w, b.color, b.trim ?? "#ffffff", 1.4, P(4.5, 5));
       // (graphics round 2, theme.ts `houseFronts`: the band along the wall, the door's grille and its number, plants)
       const num = THEME.houseFronts[b.id];
-      if (num) MX.houseDetails(mxFlat, atlas!, P, rotY, halfWidth * 2, doorW, b.color, num);
+      if (num) MX.houseDetails(mxFlat, atlas!, P, rotY, halfWidth * 2, doorW, b.color, num, townHall);
     } else {
       M.add("chimney", mat("#9a5b46"), boxGeo(1, 3, 1, b.x + b.w * 0.28, b.h + 1.8, b.z + 1.5));
       // mailbox
@@ -1102,20 +1524,33 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   }
   if (b.id === "cafe") {
     for (const s of [-1, 1]) cafeTable(M, col, dx + t[0] * s * 3.4 + n[0] * 3.2, dz + t[1] * s * 3.4 + n[1] * 3.2, "#e8743b");
-    // A-frame chalkboard
-    M.add("board", mat("#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(dx + t[0] * 1.8 + n[0] * 1.6, 0, dz + t[1] * 1.8 + n[1] * 1.6));
-    col.addBox(dx + t[0] * 1.8 + n[0] * 1.6, dz + t[1] * 1.8 + n[1] * 1.6, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
+    // A-frame chalkboard (life10: one hideable board, so it hides whole off the camera line; ui10: Ceiba terracotta + chalk face)
+    const boardX = dx + t[0] * 1.8 + n[0] * 1.6, boardZ = dz + t[1] * 1.8 + n[1] * 1.6;
+    const ceiba = THEME.roomExtras.cafeMx;
+    const board = EDITION.id === "es" ? boards.add() : undefined;
+    const chalkboard = boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(boardX, 0, boardZ);
+    M.add("board", mat(ceiba ? CEIBA_TERRACOTTA : "#2f3a33"), boardPart(chalkboard, board));
+    if (ceiba) ceibaChalkFace(M, boardX, boardZ, rotY, board);
+    col.addBox(boardX, boardZ, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
   }
   if (b.id === "bank") {
     // the columns either side of the door, outside the bank's name (at 2.2 m they stood in front of its first and last
     // letters); the ATM next to the door, beyond them
     const cu = Math.max(2.2, signW / 2 + 0.75), au = Math.max(4, cu + 1.25);
     M.add("atm", mat("#34495e"), boxGeo(1, 2, 0.5, 0, 1, 0).rotateY(rotY).translate(dx + t[0] * au + n[0] * 0.3, 0, dz + t[1] * au + n[1] * 0.3));
-    M.add("atm-screen", glassMat, boxGeo(0.6, 0.45, 0.04, 0, 1.5, 0).rotateY(rotY).translate(dx + t[0] * au + n[0] * 0.57, 0, dz + t[1] * au + n[1] * 0.57));
+    M.add("atm-screen", COLIBRI ? mat("#B6D6CA") : glassMat, boxGeo(0.6, 0.45, 0.04, 0, 1.5, 0).rotateY(rotY).translate(dx + t[0] * au + n[0] * 0.57, 0, dz + t[1] * au + n[1] * 0.57));
     col.addBox(dx + t[0] * au + n[0] * 0.3, dz + t[1] * au + n[1] * 0.3, Math.abs(t[0]) * 1.05 + Math.abs(n[0]) * 0.6, Math.abs(t[1]) * 1.05 + Math.abs(n[1]) * 0.6);
     for (const s of [-1, 1]) M.add("columns", mat("#f7f3ea"), cylGeo(0.35, 0.4, 5, dx + t[0] * s * cu + n[0] * 0.6, 2.5, dz + t[1] * s * cu + n[1] * 0.6, 10));
+    if (COLIBRI) {
+      doorDetail(boxGeo(cu * 2 + 0.92, 1.1, 1.18, 0, 5.55, 0.42), "#EADABD");
+      doorFace(cu * 2 + 0.92, 0.12, 0, 5.06, 1.011, "#75472E");
+      doorDetail(new THREE.PlaneGeometry(cu * 2 + 0.92, 0.48).rotateX(Math.PI / 2).translate(0, 4.999, 0.77), "#75472E");
+      doorDetail(boxGeo(0.67, 0.095, 0.19, -au, 1.17, 0.53), "#B6A58B");
+      doorFace(0.52, 0.11, -au, 0.89, 0.474, "#29363C");
+    }
   }
   if (b.id === "post") {
+    photo("mailbox", dx + t[0] * 4 + n[0] * 1.6, 1.15, dz + t[1] * 4 + n[1] * 1.6);
     // the mailbox: Maple Harbor's blue one, or a Correos de México buzón (theme.ts `mailbox`)
     if (THEME.mailbox === "correos") MX.buzon(mx, atlas!, dx + t[0] * 4 + n[0] * 1.6, dz + t[1] * 4 + n[1] * 1.6, rotY);
     else {
@@ -1140,7 +1575,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     const side = dr() < 0.5 ? -1 : 1;
     // (nothing in front of the building's name: Estética Tijeras had its "Es" under the leaves, docs/SIGNS.md; on a
     // wall too narrow for the plant beside the sign, it grows at the corner and its leaves keep to the sign's side)
-    const shown = signW > 0 && b.style !== "house";
+    const shown = signW > 0 && (b.style !== "house" || townHall);
     const keep = shown ? { u0: -signW / 2 - 0.1, u1: signW / 2 + 0.1, y0: signY - signH / 2 - 0.1, y1: signY + signH / 2 + 0.1 } : undefined;
     const u0 = shown ? Math.max(halfWidth - 1.3, Math.min(halfWidth - 0.6, signW / 2 + 0.2)) : halfWidth - 1.3;
     MX.bougainvillea(mxFlat, front, side * u0, 2.6, Math.min(b.h, 7.2) + (b.roof === "flat" && THEME.mexican ? 0.9 : 0.2), 400 + b.id.length * 37 + b.x, keep);
@@ -1182,6 +1617,26 @@ function displayGlassMaterial() {
   return m;
 }
 
+/** The outdoor A-frame is unlettered. Bake the slate and chalk strokes into the street geometry. */
+function ceibaChalkFace(M: Merger, x: number, z: number, rotY: number, board?: MergedBoard) {
+  const place = (geo: THREE.BufferGeometry) => boardPart(geo.translate(0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(x, 0, z), board);
+  const slateWidth = 0.70;
+  M.add("ceiba-a-frame-slate", mat(CEIBA_SLATE), place(new THREE.PlaneGeometry(slateWidth, 0.87).translate(0, 0, 0.051)), false);
+  const leaflets = CEIBA_LEAFLETS.map(([tipX, tipY]) => {
+    const leaflet = new THREE.Shape();
+    ceibaLeaflet(leaflet, tipX, tipY);
+    return leaflet;
+  });
+  const stem = new THREE.Shape().moveTo(-1.5, 0).quadraticCurveTo(-0.5, -5, -4.5, -8)
+    .quadraticCurveTo(-4, -11, -1.5, -10).quadraticCurveTo(2.5, -6, 1.5, 0).closePath();
+  const chalk = new THREE.ShapeGeometry([...leaflets, stem], 5);
+  chalk.computeBoundingBox();
+  const { min, max } = chalk.boundingBox!;
+  const scale = slateWidth / (2 * (max.x - min.x));
+  chalk.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0).scale(scale, scale, 1).translate(0, 0, 0.052);
+  M.add("ceiba-a-frame-chalk", mat(CEIBA_CHALK), place(chalk), false);
+}
+
 /** A shop window that stands out half a metre from the wall: a riser under it, the shop's colour round it, a lit back
  *  wall and a display floor inside, the goods (GOODS) on show, and clear glass in front. `o` is the window's place
  *  along the facade, `y0` its sill; `k` counts the shop's display windows (they alternate what they show). */
@@ -1209,6 +1664,35 @@ function shopWindow(b: BuildingDef, M: Merger, col: Colliders, fx: number, fz: n
 }
 
 type Add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => void;
+
+function salonWindow(add: Add) {
+  const arch = (w: number, h: number, y: number, z: number) => {
+    const crown = Array.from({ length: 7 }, (_, i): [number, number] => {
+      const a = i * Math.PI / 6;
+      return [w * Math.cos(a) / 2, y + h - w / 2 + w * Math.sin(a) / 2];
+    });
+    return frontageShape([[-w / 2, y], [w / 2, y], ...crown]).translate(0, 0, z);
+  };
+  add(arch(0.91, 1.24, -0.43, 0.045), "#F5E3D0");
+  add(arch(0.73, 1.06, -0.34, 0.048), "#9DC9CA");
+  add(new THREE.PlaneGeometry(0.15, 0.49).translate(0.11, -0.73, 0.054), "#F5E3D0");
+  add(new THREE.PlaneGeometry(0.42, 0.055).translate(0.11, -0.96, 0.055), "#D4D1C5");
+  add(frontageShape([[-0.2, -0.54], [0.34, -0.54], [0.42, -0.03], [0.32, 0.08], [-0.14, 0.08], [-0.25, -0.03]])
+    .translate(0, 0, 0.056), "#752746");
+  add(frontageShape([[-0.33, -0.58], [0.53, -0.58], [0.39, -0.39], [-0.18, -0.39]])
+    .translate(0, 0, 0.059), "#A84569");
+}
+
+function poolWindow(add: Add, w: number, h: number) {
+  add(new THREE.PlaneGeometry(w - 0.06, h - 0.06).translate(0, 0, 0.045), "#294944");
+  add(frontageShape([[-1, -0.93], [1, -0.93], [0.62, -0.23], [-0.62, -0.23]]).translate(0, 0, 0.049), "#935C38");
+  add(frontageShape([[-0.86, -0.77], [0.86, -0.77], [0.55, -0.29], [-0.55, -0.29]]).translate(0, 0, 0.052), "#287568");
+  for (const x of [-0.84, 0.84]) add(new THREE.CircleGeometry(0.09, 6).scale(1, 0.56, 1).translate(x, -0.78, 0.055), "#242D2A");
+  const balls: [number, number, string][] = [[-0.38, -0.59, "#FFF0C8"], [-0.02, -0.43, "#E2AC46"], [0.38, -0.63, "#BE4941"]];
+  for (const [x, y, color] of balls) add(new THREE.CircleGeometry(0.075, 6).translate(x, y, 0.057), color);
+  add(frontageShape([[-0.64, -0.84], [-0.59, -0.84], [0.55, 0.16], [0.53, 0.19]])
+    .translate(0, 0, 0.061), "#DFC095");
+}
 // shapes standing on the display floor at (x, y, z): a box, a cylinder (r at the top, r2 at the bottom), a ball (by its
 // centre), a ring lying flat or (upright) facing the street
 const gB = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
@@ -1223,7 +1707,7 @@ const gT = (r: number, tube: number, x: number, y: number, z: number, flat = tru
 function bottle(add: Add, x: number, y: number, z: number, c: string, h = 0.26, label = "#f4efe2") {
   add(gC(0.045, h * 0.68, x, y, z), c);
   add(gC(0.016, h * 0.32, x, y + h * 0.68, z, 8, 0.045), c);
-  add(gC(0.047, h * 0.22, x, y + h * 0.2, z), label);
+  add(gC(0.050, h * 0.22, x, y + h * 0.2, z), label);
 }
 
 /** Little flags on a string across the top of a window, in the shop's colours. */
@@ -1295,12 +1779,22 @@ const GOODS: Record<string, (add: Add, k: number) => void> = {
   },
   // Threads: two mannequins in the new season's tops, and a stack of folded shirts
   threads: (add, k) => {
-    const tops = k % 2 ? ["#8e6bb0", "#e9c46a"] : ["#e76f51", "#2a9d8f"], bottoms = k % 2 ? ["#2b2d42", "#5c4b3a"] : ["#264653", "#3d405b"];
+    const tops = k % 2 ? [COLIBRI ? "#2a9d8f" : "#8e6bb0", "#e9c46a"] : ["#e76f51", "#2a9d8f"], bottoms = k % 2 ? ["#2b2d42", "#5c4b3a"] : ["#264653", "#3d405b"];
     [-0.65, 0.2].forEach((x, i) => {
       add(gC(0.17, 0.03, x, 0, 0.24, 14), "#3a3d42");
       add(gC(0.022, 0.6, x, 0.03, 0.24), "#3a3d42");
-      add(gC(0.15, 0.26, x, 0.6, 0.24, 14, 0.16), bottoms[i]);
-      add(new THREE.CapsuleGeometry(0.17, 0.26, 4, 12).scale(1, 1, 0.72).translate(x, 1.08, 0.24), tops[i]);
+      if (COLIBRI) {
+        const outline: [number, number][] = [[-0.15, 0.84], [0.15, 0.84], [0.17, 1.17], [0.27, 1.11], [0.32, 1.22],
+          [0.26, 1.33], [0.09, 1.37], [0.05, 1.30], [-0.05, 1.30], [-0.09, 1.37], [-0.26, 1.33],
+          [-0.32, 1.22], [-0.27, 1.11], [-0.17, 1.17]];
+        add(new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([u, v]) => new THREE.Vector2(u, v))),
+          { depth: 0.16, bevelEnabled: false }).translate(x, 0, 0.16), tops[i]);
+        if (i === 0) add(gC(0.15, 0.32, x, 0.54, 0.24, 8, 0.27).scale(1, 1, 0.66).translate(0, 0, 0.082), bottoms[i]);
+        else for (const s of [-1, 1]) add(gB(0.125, 0.35, 0.17, x + s * 0.076, 0.51, 0.24), "#264653");
+      } else {
+        add(gC(0.15, 0.26, x, 0.6, 0.24, 14, 0.16), bottoms[i]);
+        add(new THREE.CapsuleGeometry(0.17, 0.26, 4, 12).scale(1, 1, 0.72).translate(x, 1.08, 0.24), tops[i]);
+      }
       add(gC(0.05, 0.08, x, 1.36, 0.24), "#ece6dc");
       add(gS(0.11, x, 1.54, 0.24), "#ece6dc");
     });
@@ -1314,18 +1808,51 @@ const GOODS: Record<string, (add: Add, k: number) => void> = {
   pharmacy: (add) => {
     add(new THREE.BoxGeometry(0.5, 0.15, 0.02).translate(0, 1.45, 0.03), "#2e8b57");
     add(new THREE.BoxGeometry(0.15, 0.5, 0.02).translate(0, 1.45, 0.03), "#2e8b57");
+    const colibri = EDITION.id === "es";
+    if (colibri) {
+      for (const y of [0.65, 1.15]) add(new THREE.PlaneGeometry(2.3, 0.38).translate(0, y, 0.026), "#c7d4c5");
+      for (const x of [-1.14, 1.14]) add(new THREE.PlaneGeometry(0.025, 0.92).translate(x, 0.88, 0.032), "#648577");
+    }
     for (const y of [0, 0.5]) {
       add(gB(2.3, 0.03, 0.28, 0, y + 0.42, 0.16), "#f4f6f8");
+      if (colibri) add(new THREE.PlaneGeometry(2.3, 0.025).translate(0, y + 0.435, 0.301), "#648577");
       if (y === 0) add(gB(2.3, 0.42, 0.04, 0, 0, 0.3), "#e3ebe6");
       for (let i = 0; i < 9; i++) {
         const x = -1 + i * 0.25, top = y + 0.45;
-        if (i % 3 === 1) bottle(add, x, top, 0.16, "#c77d2e", 0.16, "#ffffff");
-        else add(gB(0.12, 0.16 + (i % 2) * 0.04, 0.09, x, top, 0.16), ["#ffffff", "#4a90c2", "#2e8b57"][i % 3]);
+        if (i % 3 === 1) {
+          bottle(add, x, top, 0.16, "#c77d2e", 0.16, "#ffffff");
+          if (colibri) add(new THREE.CircleGeometry(0.020, 6).rotateX(-Math.PI / 2).translate(x, top + 0.161, 0.16), "#4b665b");
+        } else {
+          add(gB(0.12, 0.16 + (i % 2) * 0.04, 0.09, x, top, 0.16), ["#ffffff", "#4a90c2", "#2e8b57"][i % 3]);
+          if (colibri) add(new THREE.PlaneGeometry(0.08, 0.035).translate(x, top + 0.07, 0.206), "#e6e2d2");
+        }
       }
     }
   },
   // the car rental: a model car on a turntable, keys on a hook board
   rental: (add, k) => {
+    if (COLIBRI) {
+      if (k % 2 === 0) {
+        add(gB(1.4, 0.55, 0.38, 0, 0, 0.23), "#E9E1CB");
+        for (const [g, c] of carParts("#e45b4f")) add(g.rotateY(Math.PI / 2).scale(0.29, 0.29, 0.19).translate(0, 0.55, 0.24), c);
+      } else {
+        add(gB(1.63, 1.1, 0.04, 0, 0.42, 0.11), "#205C60");
+        for (const s of [-1, 1]) {
+          const key = new THREE.Shape();
+          key.moveTo(-0.10, 0.08); key.lineTo(-0.18, 0.16); key.lineTo(-0.16, 0.31);
+          key.lineTo(-0.07, 0.39); key.lineTo(0.10, 0.38); key.lineTo(0.18, 0.28);
+          key.lineTo(0.17, 0.15); key.lineTo(0.06, 0.07); key.lineTo(0.06, -0.28);
+          key.lineTo(0.00, -0.35); key.lineTo(-0.1, -0.35); key.lineTo(-0.1, -0.27);
+          key.lineTo(-0.18, -0.27); key.lineTo(-0.18, -0.19); key.lineTo(-0.10, -0.19);
+          const hole = new THREE.Path();
+          hole.moveTo(-0.07, 0.31); hole.lineTo(0.07, 0.31); hole.lineTo(0.07, 0.20); hole.lineTo(-0.07, 0.20);
+          key.holes.push(hole);
+          add(new THREE.ShapeGeometry(key).rotateZ(s * 0.22).translate(s * 0.37, 0.95, 0.14), "#E8BB54");
+        }
+      }
+      bunting(add, ["#1f8a70", "#f4f1ea", "#e8c547"]);
+      return;
+    }
     add(gC(0.45, 0.08, -0.2, 0, 0.24, 24), "#e3f2ec");
     for (const [g, c] of carParts(k % 2 ? "#4a7bb7" : "#e45b4f")) add(g.scale(0.17, 0.17, 0.17).rotateY(0.6).translate(-0.2, 0.08, 0.24), c);
     add(new THREE.BoxGeometry(0.5, 0.36, 0.02).translate(0.8, 1.2, 0.03), "#1f8a70");
@@ -1465,7 +1992,7 @@ function frontExtras(id: string, M: Merger, col: Colliders, group: THREE.Group, 
   /** A collider box of `a` metres along the facade and `b` out from it. */
   const block = (u: number, v: number, a: number, b: number) => {
     const [x, z] = P(u, v);
-    col.addBox(x, z, Math.abs(t[0]) * a + Math.abs(n[0]) * b, Math.abs(t[1]) * a + Math.abs(n[1]) * b);
+    return col.addBox(x, z, Math.abs(t[0]) * a + Math.abs(n[0]) * b, Math.abs(t[1]) * a + Math.abs(n[1]) * b);
   };
   /** A flat notice on the facade (or on a window), facing the street. */
   const notice = (text: string, bg: string, fg: string, u: number, y: number, w: number, h: number, v = 0.12) => {
@@ -1507,7 +2034,7 @@ function frontExtras(id: string, M: Merger, col: Colliders, group: THREE.Group, 
     // a bench by the window, and a low sign on the lawn with a medical cross
     streetBench(M, col, ...P(-2.6, 1.1), rotY);
     box("plinth", mat("#d8d2c4"), 1.9, 0.9, 0.24, 3, 0.45, 1.25);
-    block(3, 1.25, 2, 0.4);
+    block(3, 1.25, 2, 0.4).vault = 0.9;
     const cv = document.createElement("canvas"); cv.width = 512; cv.height = 228;
     const x = cv.getContext("2d")!;
     x.fillStyle = "#ffffff"; roundRect(x, 4, 4, 504, 220, 26); x.fill();
@@ -1542,8 +2069,13 @@ function frontExtras(id: string, M: Merger, col: Colliders, group: THREE.Group, 
         details.push([at(new THREE.BoxGeometry(0.48, 0.035, 0.035).translate(0, 0.86, 0.42)), "#26292e"]);
       }
     }
-    block(5, 1.05, 1.1, 1.65);
-    block(5, 1, 1.6, 0.7);
+    block(5, 1, 1.6, 0.7).vault = 0.775;
+    if (!STYLED) {
+      // The taller saddles and handlebars occupy only part of the bikes' footprint.
+      block(5, 1.05, 1.1, 1.65).vault = 0.675;
+      block(5, 0.83, 0.74, 0.24).vault = 0.805;
+      block(5, 1.47, 1.08, 0.12).vault = 0.8775;
+    }
     notice("Open 5 AM – 11 PM", "#ffffff", "#1f7f8c", -2.2, 1.75, 1.5, 0.5);
     notice("First session FREE!", "#f0883e", "#ffffff", 6.33, 1.95, 2.1, 0.5);
   }
@@ -1573,6 +2105,57 @@ function cafeTable(M: Merger, col: Colliders, x: number, z: number, umbrella: st
 }
 
 function buildPlane(M: Merger, x: number, z: number) {
+  if (COLIBRI) {
+    const body = [
+      [-11, 2.35, 0.27, 0.32], [-9.85, 2.5, 0.67, 0.72], [-7.3, 2.6, 1.28, 1.24],
+      [5.35, 2.6, 1.34, 1.35], [11, 2.79, 0.35, 0.39],
+    ].map(([u, y, h, w]) => Array.from({ length: 8 }, (_, i) => {
+      const a = i * Math.PI / 4;
+      return new THREE.Vector3(u + x, y + h * Math.cos(a), z + 30 + w * Math.sin(a));
+    }));
+    const panel = (ps: THREE.Vector3[], color: string) => {
+      const mesh = new THREE.BufferGeometry().setFromPoints(ps);
+      mesh.setIndex(ps.slice(2).flatMap((_, i) => [0, i + 1, i + 2]));
+      mesh.computeVertexNormals();
+      M.add("plane", mat(color, { flat: true }), mesh);
+    };
+    for (let r = 1; r < body.length; r++) {
+      for (let i = 0; i < 8; i++) {
+        const next = (i + 1) % 8;
+        const color = r === 2 && (i < 2 || i > 5) ? "#254654" : i >= 2 && i <= 5 ? "#F4F1E8" : "#F4F6F8";
+        panel([body[r - 1][i], body[r - 1][next], body[r][next], body[r][i]], color);
+      }
+    }
+    panel(body[0].slice().reverse(), "#F4F1E8");
+    panel(body[body.length - 1], "#F4F1E8");
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Shape([[-2.8, 0], [2.1, 0], [4.7, 9.1], [4.27, 10], [3.23, 10]]
+        .map(([u, v]) => new THREE.Vector2(u, s * v)));
+      M.add("plane", mat("#F4F1E8"), new THREE.ExtrudeGeometry(wing, { depth: 0.24, bevelEnabled: false })
+        .rotateX(-Math.PI / 2).translate(x, 2.27, z + 30));
+    }
+    const fin = boxGeo(2.5, 3.2, 0.3, 0, 0, 0);
+    const positions = fin.getAttribute("position");
+    for (let i = 0; i < positions.count; i++) {
+      const isTop = positions.getY(i) > 0;
+      positions.setX(i, isTop ? 0.81 + positions.getX(i) * 0.35 : positions.getX(i));
+    }
+    fin.computeVertexNormals();
+    M.add("plane-tail", mat("#2B5D8A"), fin.translate(x + 10, 4.2, z + 30));
+    M.add("plane", mat("#F4F1E8"), boxGeo(1.4, 0.2, 6, x + 10, 3, z + 30));
+    const tireRadius = 0.375, axle = tireRadius * Math.cos(Math.PI / 6);
+    for (const [u, v, belly] of [[-6.65, 0, 1.42], [0.8, -2.2, 2.36], [0.8, 2.2, 2.36]]) {
+      const gearZ = z + 30 + v;
+      const strut = new THREE.CylinderGeometry(0.094, 0.075, belly - axle, 4, 1, true)
+        .translate(x + u, (belly + axle) / 2, gearZ);
+      const tire = new THREE.CylinderGeometry(tireRadius, tireRadius, 0.23, 6, 1, false, Math.PI / 6)
+        .rotateX(Math.PI / 2).translate(x + u, axle, gearZ);
+      strut.userData.ledgeDecoration = tire.userData.ledgeDecoration = true;
+      M.add("plane", mat("#68747A", { flat: true }), strut);
+      M.add("plane", mat("#29343A", { flat: true }), tire);
+    }
+    return;
+  }
   const white = mat("#f4f6f8"), blue = mat("#2b5d8a");
   M.add("plane", white, cylGeo(1.4, 1.2, 22, 0, 0, 0, 14).rotateZ(Math.PI / 2).translate(x, 2.6, z + 30));
   M.add("plane", white, boxGeo(3, 0.3, 20, x, 2.4, z + 30));
@@ -1582,7 +2165,7 @@ function buildPlane(M: Merger, x: number, z: number) {
 
 // ---------------------------------------------------------------------------
 
-function addStreetProps(M: Merger, col: Colliders, group: THREE.Group, r: () => number) {
+function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
   // (in the edition's town, theme.ts `nearFade`, a lamp beside the follow camera dissolves instead of filling the picture)
   const lampPost = THEME.nearFade ? nearFaded(mat("#2f3a40").clone()) : mat("#2f3a40");
   const lampGlass = THEME.nearFade ? nearFaded(mat("#fff4c4", { emissive: "#a08a3a" }).clone()) : mat("#fff4c4", { emissive: "#a08a3a" });
@@ -1607,7 +2190,7 @@ function addStreetProps(M: Merger, col: Colliders, group: THREE.Group, r: () => 
     M.add("lamp", lampPost, new THREE.SphereGeometry(0.05, 6, 4).translate(x, 4.47, z), false);
     col.addCircle(x, z, 0.24);
   }
-  for (const rd of ROADS) {
+  for (const rd of STREET_MARKINGS) {
     const horiz = rd.z1 === rd.z2;
     const len = horiz ? rd.x2 - rd.x1 : rd.z2 - rd.z1;
     for (let d = 12; d < len; d += 24) {
@@ -1616,23 +2199,28 @@ function addStreetProps(M: Merger, col: Colliders, group: THREE.Group, r: () => 
         const x = horiz ? rd.x1 + d : rd.x1 + s * off;
         const z = horiz ? rd.z1 + s * off : rd.z1 + d;
         if (nearIntersection(x, z) || nearDoor(x, z) || inDrive(x, z, 1)) continue;
-        addLamp(x, z);
+        addLamp(x, clearRoadside(x, z, 0.6));
       }
     }
   }
   // benches, hydrants, trash cans along Main Street
   const bench = (x: number, z: number, rot: number) => streetBench(M, col, x, z, rot);
-  for (const [x, z, rot] of [[-75, -17.5, 0], [-48, -17.5, 0], [-6, -17.5, 0], [60, -40, 0], [-64, 2, Math.PI], [40, 2, Math.PI], [-84, 44.5, 0]] as [number, number, number][]) {
+  for (const [x, z, rot] of [[-75, -17.5, 0], [VISITOR_BENCH.x, VISITOR_BENCH.z, 0], [-6, -17.5, 0], [60, -40, 0], [-64, 2, Math.PI], [40, 2, Math.PI], [-84, 44.5, 0]] as [number, number, number][]) {
     if (THEME.church && Math.hypot(x - THEME.church.x, z - THEME.church.z) < 11) continue; // where the church stands
     bench(x, z, rot);
   }
   const hydrant = (x: number, z: number) => {
+    if (EDITION.id === "en") photo("hydrant", x, 0.55, z);
     M.add("hydrant", mat("#d63b2f"), cylGeo(0.18, 0.2, 0.7, x, 0.35, z, 8));
     M.add("hydrant", mat("#d63b2f"), new THREE.SphereGeometry(0.18, 8, 6).translate(x, 0.72, z));
     col.addCircle(x, z, 0.22);
   };
   for (const [x, z] of [[-68, -1.5], [-2, -1.5], [44, -14.5], [-78, 43], [66, 43]]) hydrant(x, z);
-  const trash = (x: number, z: number) => { M.add("trash", mat("#3f5a4a"), cylGeo(0.3, 0.28, 0.9, x, 0.45, z, 10)); col.addCircle(x, z, 0.32); };
+  const trash = (x: number, z: number) => {
+    if (EDITION.id === "en") photo("trash_can", x, 0.5, z);
+    M.add("trash", mat("#3f5a4a"), cylGeo(0.3, 0.28, 0.9, x, 0.45, z, 10));
+    col.addCircle(x, z, 0.32);
+  };
   for (const [x, z] of [[-45, -15], [8, -15], [-30, -1], [26, -1], [-14, 43]]) trash(x, z);
   // stop signs at a few corners
   const stop = (x: number, z: number) => {
@@ -1643,30 +2231,39 @@ function addStreetProps(M: Merger, col: Colliders, group: THREE.Group, r: () => 
     col.addCircle(x, z, 0.1);
   };
   for (const [x, z] of [[-75, 32], [5, 32], [65, 32], [-5, -14], [75, -14]]) stop(x, z);
-  // parked cars
-  const colors = ["#e45b4f", "#4a7bb7", "#f2c14e", "#6fbf73", "#f4f4f4", "#3d3d46", "#b5838d"];
-  const parked: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
-  const car = (x: number, z: number, rot: number, color: string, look?: { kind: "sedan" | "vocho"; color: string }) => {
-    if (!STYLED) {
-      // the edition's cars (theme.ts: vochitos and small sedans in its colours), or Maple Harbor's
-      const parts = look ? (look.kind === "vocho" ? vochoParts(look.color) : carParts(look.color)) : carParts(color);
-      for (const [g, c] of parts) parked.push([g.rotateY(rot).translate(x, 0, z), c]);
-      col.addBox(x, z, Math.abs(Math.cos(rot)) * 2 + Math.abs(Math.sin(rot)) * 4.3, Math.abs(Math.sin(rot)) * 2 + Math.abs(Math.cos(rot)) * 4.3, "car");
-      return;
+}
+
+export function makeParkedCars(staticColliders?: Colliders, finalParking = false): ParkedCars {
+  const group = new THREE.Group();
+  group.name = "parked-cars";
+  const fleet = new ParkedFleet(group);
+  let standTaxi: StandTaxi | undefined;
+  for (const spot of PARKED_CARS) {
+    const { model, x, z, rot, color, trim } = spot;
+    const atStand = spot === TAXI && TAXI_ROUTES.length > 0;
+    let fallback: THREE.Mesh | undefined;
+    if (!finalParking) {
+      const { width, length, height } = carModelEntry(model).collisionBox;
+      const taxi = model === "taxi";
+      const parts = taxi && trim ? mxTaxiParts(color, trim) : carParts(color, { taxi });
+      for (const [geometry] of parts) geometry.scale(width / 2.12, height / (taxi ? 1.8 : 1.56), length / 4.42);
+      fallback = staticColoured(mergeCarParts(parts), atStand ? "stand-taxi-fallback" : "parked-car-fallback");
     }
-    const body = mat(color, { flat: true });
-    M.add("car-" + color, body, boxGeo(1.9, 0.7, 4.2, 0, 0.65, 0).rotateY(rot).translate(x, 0, z));
-    M.add("car-" + color, body, boxGeo(1.7, 0.6, 2.2, 0, 1.3, -0.2).rotateY(rot).translate(x, 0, z));
-    M.add("car-glass", mat("#9ccbe6", { emissive: "#1b3a4c" }), boxGeo(1.72, 0.45, 2.0, 0, 1.3, -0.2).rotateY(rot).translate(x, 0, z), false);
-    for (const [wx, wz] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) {
-      M.add("wheel", mat("#222"), cylGeo(0.36, 0.36, 0.3, 0, 0, 0, 10).rotateZ(Math.PI / 2).translate(wx, 0.36, wz).rotateY(rot).translate(x, 0, z));
+    if (atStand) {
+      // The mode boards the stand car itself and owns its collision and climbing surfaces.
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+      root.rotation.y = rot;
+      if (fallback) root.add(fallback);
+      group.add(root);
+      standTaxi = { root, fallback };
+      continue;
     }
-    col.addBox(x, z, Math.abs(Math.cos(rot)) * 2 + Math.abs(Math.sin(rot)) * 4.3, Math.abs(Math.sin(rot)) * 2 + Math.abs(Math.cos(rot)) * 4.3, "car");
-  };
-  let ci = 0;
-  for (const [x, z, rot] of PARKED_CARS) { const look = THEME.parkedCars[ci]; car(x, z, rot, colors[ci++ % colors.length], look); }
-  if (parked.length) group.add(staticColoured(parked, "parked-cars"));
-  void r;
+    staticColliders?.boxes.push({ ...carFootprint(spot), tag: "car", split: true });
+    fleet.add(spot, fallback);
+  }
+  if (!finalParking) fleet.refresh();
+  return { group, fleet, placements: PARKED_CARS, taxi: standTaxi };
 }
 
 function nearIntersection(x: number, z: number) {
@@ -1691,9 +2288,9 @@ function nearDoor(x: number, z: number) {
 
 // ---------------------------------------------------------------------------
 
-function addTrees(group: THREE.Group, col: Colliders, r: () => number) {
+function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: AddPhotoSpot) {
   const spots: [number, number, number][] = [];
-  const add = (x: number, z: number, s = 1) => { spots.push([x, z, s]); };
+  const add = (x: number, z: number, s = 1) => { spots.push([x, clearRoadside(x, z, 1), s]); };
   // street trees along Oak Avenue and Harbor Road sidewalks
   for (let x = -96; x < 120; x += 14) {
     if (!nearIntersection(x, 44.5) && !nearDoor(x, 46)) {
@@ -1750,6 +2347,7 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number) {
     leaves.setMatrixAt(i, m4);
     const leafCol = i < town ? palette[Math.floor(r() * palette.length)] : ["#2f6b34", "#2a6330", "#356f37"][Math.floor(rl() * 3)];
     leaves.setColorAt(i, STYLED ? grade(leafCol) : new THREE.Color(leafCol));
+    if (EDITION.id === "en" && ["#d9542b", "#c8402f", "#e0692c"].includes(leafCol)) photo("maple", x, 3.2 * s.y, z);
     if (sc > 0) col.addCircle(x, z, 0.35 * sc); // (not the unseen ones: a palm stands there)
   });
   trunks.castShadow = leaves.castShadow = true;
@@ -1763,6 +2361,8 @@ function addBushes(group: THREE.Group, col: Colliders) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
   // bushes
   const bushGeo = STYLED ? bushGeometry() : new THREE.IcosahedronGeometry(0.7, 0);
+  bushGeo.computeBoundingBox();
+  const bushTop = 0.35 + 0.8 * bushGeo.boundingBox!.max.y;
   const bushes = new THREE.InstancedMesh(bushGeo, STYLED ? bushMaterial() : new THREE.MeshLambertMaterial({ color: "#4f8f3f", flatShading: true }), 60);
   let k = 0;
   for (const b of BUILDINGS) {
@@ -1775,7 +2375,7 @@ function addBushes(group: THREE.Group, col: Colliders) {
       if (THEME.tiendita && col.blocked(x, z, 0.3)) continue; // a corner shop's crates are there (theme.ts)
       m4.compose(v.set(x, 0.35, z), q.identity(), s.set(1, 0.8, 1));
       bushes.setMatrixAt(k++, m4);
-      col.addCircle(x, z, 0.62);
+      col.addCircle(x, z, 0.62).vault = bushTop;
     }
   }
   bushes.count = k;
@@ -1848,11 +2448,15 @@ function tropicalTrees(group: THREE.Group, col: Colliders, r: () => number, rl: 
   addBushes(group, col);
 }
 
-function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: () => number) {
+function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: () => number, photo: AddPhotoSpot) {
   const { x, z } = FOUNTAIN;
-  if (THEME.centrepiece === "kiosco") addKiosco(M, col, x, z);
+  if (THEME.centrepiece === "kiosco") {
+    addKiosco(M, col, x, z);
+    photo("kiosco", x, 3.6, z);
+  }
   else {
   // fountain
+  photo("fountain", x, 1.65, z);
   M.add("fountain", mat("#d8d2c4"), cylGeo(3.4, 3.6, 0.8, x, 0.4, z, 24));
   M.add("fountain-water", mat("#6cc3dc", { emissive: "#0f3b48" }), cylGeo(3.0, 3.0, 0.1, x, 0.76, z, 24), false);
   M.add("fountain", mat("#d8d2c4"), cylGeo(0.4, 0.6, 2.2, x, 1.5, z, 12));
@@ -1908,6 +2512,7 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
   if (sq.length) group.add(staticColoured(sq, "tianguis"));
   // bandstand-ish gazebo
   if (!THEME.gazebo) return;
+  photo("gazebo", 44, 2.4, -22);
   M.add("gazebo", mat("#ffffff"), cylGeo(3, 3, 0.4, 44, 0.2, -22, 8));
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
@@ -1943,7 +2548,7 @@ function addTianguis(col: Colliders, group: THREE.Group, parts: MX.Part[]) {
 /** The edition's outdoor pieces beyond the square (theme.ts, docs/es/TOWN.md tasks 1–4 and 8): the malecón with its
  *  benches and kiosk, the palapas, the lanchas on the sand, the church, the street signs, the topes, the elote cart,
  *  the cenote and the ruins. Nothing in Maple Harbor. */
-function addTownMx(M: Merger, col: Colliders) {
+function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: MergedBoards) {
   const a = atlas!;
   if (THEME.malecon) {
     for (const [x, z, rot] of MX.malecon(mx, col, a, THEME.malecon.plaque)) streetBench(M, col, x, z, rot);
@@ -1954,24 +2559,34 @@ function addTownMx(M: Merger, col: Colliders) {
   if (THEME.palapas.length) {
     // (graphics round 4, theme.ts `beachLife`: the palapas thatched in layers, and their loungers places to sit)
     // (graphics round 5: their thatch looked through by the walking camera, mxRoofs)
+    for (const [x, z] of THEME.palapas) photo("palapa", x, 2.5, z);
     const loungers = MX.palapas(mx, col, THEME.palapas, !!THEME.beachLife, mxRoofs);
     if (THEME.beachLife) for (const [x, z] of loungers) seats.push({ x, z, rot: Math.PI, y: 0.42, recline: 0.9 });
   }
-  if (THEME.lanchas) MX.beachedLanchas(mx, col, THEME.lanchas.beached);
   if (THEME.church) MX.church(mx, col, THEME.church.x, THEME.church.z, THEME.church.face);
   // (graphics round 4) its atrium, walled, and its facade's columns and niches
   if (THEME.church && THEME.atrio) MX.atrio(mx, mxFlat, col, THEME.church.x, THEME.church.z, THEME.church.face, THEME.atrio.depth, THEME.atrio.left, THEME.atrio.right, THEME.atrio.gate);
   for (const [x, z, ew, ns] of THEME.streetSigns) MX.streetSign(mxFlat, col, a, x, z, ew, ns);
   for (const [x1, z1, x2, z2, sx, sz, srot] of THEME.topes?.at ?? []) MX.tope(mxFlat, col, a, THEME.topes!.word, x1, z1, x2, z2, sx, sz, srot);
   const f = THEME.foodCart;
-  if (f) MX.foodCart(mx, col, a, f.x, f.z, f.rot, f.sign);
+  if (f) {
+    MX.foodCart(mx, col, a, f.x, f.z, f.rot, f.sign);
+    photo("elotes", f.x, 1.35, f.z);
+  }
+  for (const stall of THEME.tianguis?.stalls ?? []) {
+    if (stall.goods === "pinatas") photo("pinata", stall.x, 2, stall.z);
+  }
   // beyond the town's edge: the cenote across the west meadow, the ruins on the point past the beach (TOWN.md task 8)
   // (in the mesh that casts no shadow: they stand beyond the town's edge, seen from afar)
-  if (THEME.cenote) MX.cenote(THEME.regions ? mxFar : mxFlat, a, THEME.cenote.x, THEME.cenote.z, THEME.cenote.sign, !!THEME.cenote.open);
+  if (THEME.cenote) MX.cenote(THEME.regions ? mxFar : mxFlat, a, THEME.cenote, boards);
   // (graphics round 4) the scrub on the meadow round it, ceibas over the selva behind it
   const md = THEME.meadow;
   if (md) MX.meadow(THEME.regions ? mxFar : mxFlat, md.x0, md.x1, md.z0, md.z1, md.clear, md.ceibas);
-  if (THEME.ruins) MX.ruins(THEME.regions ? mxFar : mxFlat, THEME.ruins.x, THEME.ruins.z, a, !!THEME.ruins.walk);
+  if (THEME.ruins) {
+    const { x, z, walk } = THEME.ruins;
+    MX.ruins(THEME.regions ? mxFar : mxFlat, x, z, a, !!walk, boards, col);
+    photo("temple", x, 9, z);
+  }
   // (graphics round 2) the bus terminal's andenes and coaches, the airport's thatched canopy, planters and welcome sign
   const bt = THEME.busTerminal, station = BUILDINGS.find((b) => b.id === "station");
   if (bt && station) {
@@ -1994,19 +2609,19 @@ function addTownMx(M: Merger, col: Colliders) {
   // (graphics round 5) the centro's sidewalks: bins, bolardos, a shoeshine stand (the cobbles: withGrain)
   if (THEME.adoquin) MX.sidewalkProps(mxFlat, col, THEME.adoquin);
   // the watersports palapa on the sand (the surf school: x01-surf, src/game/surf/)
-  if (THEME.surfShack) MX.surfShack(mx, mxRoofs, col, a, THEME.surfShack);
+  if (THEME.surfShack) MX.surfShack(mx, mxRoofs, col, a, THEME.surfShack, boards);
   if (THEME.beach) {
     MX.towels(mxFlat, THEME.beach.towels);
     if (THEME.beach.cocos) MX.cocoCart(mx, col, a, ...THEME.beach.cocos);
   }
   const mi = THEME.mirador;
-  if (mi) MX.mirador(THEME.regions ? mxFar : mx, col, a, mi.x, mi.z, mi.rot, mi.sign);
+  if (mi) MX.mirador(THEME.regions ? mxFar : mx, col, a, mi.x, mi.z, mi.rot, mi.sign, boards);
   const terminal = BUILDINGS.find((b) => b.style === "terminal");
   if (THEME.airportOut && terminal) {
     // the canopy over the drop-off (buildBuilding: 8 m out from the door, 20 m along the front, on posts 5.4 m high);
     // the thatch stays under the follow camera's box over it (Game.ts: 6.2 m)
     const dx = terminal.x - terminal.w / 2, dz = terminal.z;
-    MX.airportFront(mx, col, a, mxRoofs, { x0: dx - 8, x1: dx, z0: dz - 10, z1: dz + 10, y: 5.5, top: 6.15 }, THEME.airportOut.welcome);
+    MX.airportFront(mx, col, a, mxRoofs, { x0: dx - 8, x1: dx, z0: dz - 10, z1: dz + 10, y: 5.5, top: 6.15 }, THEME.airportOut.welcome, boards);
     // (graphics round 4) the thatch over the front hall and the greca along its front
     if (THEME.airportOut.terminal) MX.airportTerminal(mx, mxFlat, col, terminal, THEME.airportOut.terminal.hall, [[terminal.z - terminal.d / 2, dz - 11], [dz + 11, terminal.z + terminal.d / 2]]);
   }
@@ -2014,7 +2629,7 @@ function addTownMx(M: Merger, col: Colliders) {
 
 /** A building as this edition shows it (theme.ts): its colours and its sign. In Maple Harbor, as layout.ts has it. */
 function themed(b: BuildingDef): BuildingDef {
-  const look = THEME.buildings[b.id];
+  const look = THEME.buildings[b.loc === "library" ? "library" : b.id];
   const sign = THEME.locationSigns && b.loc && LOCATIONS[b.loc] ? LOCATIONS[b.loc].name : b.sign;
   return look || sign !== b.sign ? { ...b, ...look, sign } : b;
 }
@@ -2026,6 +2641,21 @@ function addKiosco(M: Merger, col: Colliders, x: number, z: number) {
   M.add("kiosco-stone", stone, cylGeo(4.2, 4.4, 1.0, 0, 0, 0, 8).rotateY(Math.PI / 8).translate(x, 0.5, z));
   M.add("kiosco-band", band, cylGeo(4.45, 4.45, 0.18, 0, 0, 0, 8).rotateY(Math.PI / 8).translate(x, 0.12, z));
   M.add("kiosco-band", band, cylGeo(4.28, 4.28, 0.12, 0, 0, 0, 8).rotateY(Math.PI / 8).translate(x, 1.04, z));
+  // Shallow limestone courses and green inlays on the existing tapered plinth.
+  const joint = mat("#b6a58b"), inlay = mat("#50776b"), q = Math.cos(Math.PI / 8);
+  for (const y of [0.36, 0.67]) {
+    M.add("kiosco-stone", joint, new THREE.CylinderGeometry(4.4 - 0.2 * (y + 0.012) + 0.003,
+      4.4 - 0.2 * (y - 0.012) + 0.003, 0.024, 8, 1, true).rotateY(Math.PI / 8).translate(x, y, z));
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const face = (g: THREE.BufferGeometry, y: number, offset = 0) => g
+      .rotateX(-Math.atan(0.2 * q)).translate(offset, 0, (4.4 - 0.2 * y) * q + 0.004)
+      .rotateY(a).translate(x, y, z);
+    for (const [y, offset] of [[0.515, -0.65], [0.825, 0.65]])
+      M.add("kiosco-stone", joint, face(new THREE.PlaneGeometry(0.026, 0.27), y, offset));
+    M.add("kiosco-stone", inlay, face(new THREE.PlaneGeometry(0.15, 0.15).rotateZ(Math.PI / 4), 0.835));
+  }
   // steps up on the south side (towards Main Street)
   for (let i = 0; i < 3; i++) M.add("kiosco-stone", stone, boxGeo(2.6, 0.33 * (i + 1), 0.45, x, 0.165 * (i + 1), z + 5.15 - i * 0.45));
   // eight columns and a railing between them (open where the steps arrive)
@@ -2050,7 +2680,7 @@ function addKiosco(M: Merger, col: Colliders, x: number, z: number) {
 
 /** Papel picado: strings of cut-paper flags from the kiosco's eaves to the square's edges (theme.ts), all in one mesh
  *  (one draw call) that sways a little in the wind. */
-function makePapelPicado(): THREE.Mesh {
+function makePapelPicado(photo: AddPhotoSpot): THREE.Mesh {
   const { x: cx, z: cz } = FOUNTAIN;
   const COLORS = ["#e4007c", "#f6a800", "#00a6a6", "#7ac143", "#ff5a36", "#6d2e9e", "#1f6fd1"];
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
@@ -2065,6 +2695,7 @@ function makePapelPicado(): THREE.Mesh {
       const y = sy + (ty - sy) * f - Math.sin(f * Math.PI) * sag;
       const g = new THREE.PlaneGeometry(0.42, 0.52).translate(0, -0.29, 0).rotateY(-a).translate(sx + (tx - sx) * f, y, sz + (tz - sz) * f);
       parts.push([g, COLORS[(i + k * 3) % COLORS.length]]);
+      if (i === Math.floor(n / 2)) photo("papel", sx + (tx - sx) * f, y - 0.29, sz + (tz - sz) * f);
     }
     // the string itself
     for (let i = 0; i < n; i++) {
@@ -2093,6 +2724,8 @@ function makePapelPicado(): THREE.Mesh {
   };
   const mesh = new THREE.Mesh(papelMerge(parts, strings), m);
   mesh.name = "papel-picado";
+  // Cut-paper flags and strings never obstruct a photo or pull the walking camera in.
+  mesh.userData.thin = true;
   return mesh;
 }
 
@@ -2138,7 +2771,7 @@ function papelTexture() {
 
 /** Palm trees (theme.ts): a slightly bent ringed trunk, eight drooping fronds and a few coconuts, one instanced mesh
  *  (one draw call, and one in the shadow pass) whose crowns sway in the wind. */
-function makePalms(col: Colliders, extra: [number, number][] = []): THREE.InstancedMesh {
+function makePalms(col: Colliders, photo: AddPhotoSpot, extra: [number, number][] = []): THREE.InstancedMesh {
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
   let px = 0, pz = 0;
   for (let i = 0; i < 6; i++) {
@@ -2171,7 +2804,8 @@ function makePalms(col: Colliders, extra: [number, number][] = []): THREE.Instan
     nearFadeShader(sh);
   };
   m.customProgramCacheKey = () => "palms-sway-nearfade";
-  const spots = [...THEME.palms, ...extra].filter(([x, z]) => !col.blocked(x, z, 0.5));
+  const spots = [...THEME.palms, ...extra].map(([x, z]): [number, number] => [x, clearRoadside(x, z, 0.85)])
+    .filter(([x, z]) => !col.blocked(x, z, 0.5));
   const mesh = new THREE.InstancedMesh(colourMerge(parts), m, spots.length);
   const r = rand(77);
   const o = new THREE.Object3D();
@@ -2181,6 +2815,7 @@ function makePalms(col: Colliders, extra: [number, number][] = []): THREE.Instan
     o.scale.setScalar(0.9 + r() * 0.25);
     o.updateMatrix();
     mesh.setMatrixAt(i, o.matrix);
+    photo("palm", x, 3.8 * o.scale.y, z);
     col.addCircle(x, z, 0.4);
   });
   mesh.castShadow = true;
@@ -2192,16 +2827,24 @@ function makePalms(col: Colliders, extra: [number, number][] = []): THREE.Instan
  *  the horizontal and arching down under its weight; its two halves fold down from the midrib, it narrows to the stalk
  *  at the crown and to a point at its tip. */
 function palmFrond(len: number, w: number, rise: number) {
-  const N = 4, pos: number[] = [];
-  const at = (t: number) => {
+  const N = 6, pos: number[] = [];
+  const profile = (t: number) => {
     const d = len * t, y = Math.sin(rise) * d - 0.55 * d * d / len, z = Math.cos(rise) * d * (1 - 0.08 * t);
     const half = (w / 2) * Math.min(1, Math.sin(Math.PI * Math.min(1, t * 1.05)) * 1.25) * (t < 0.12 ? t / 0.12 : 1);
     return { y, z, half, fold: half * 0.55 };
   };
+  // Follow the old four-segment envelope. Detached outer edges leave six broad leaflet pairs,
+  // with their roots meeting along the folded midrib rather than opening holes at the crown.
+  const at = (t: number) => {
+    const i = Math.min(3, Math.floor(t * 4)), f = t * 4 - i, a = profile(i / 4), b = profile((i + 1) / 4);
+    return { y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f,
+      half: a.half + (b.half - a.half) * f, fold: a.fold + (b.fold - a.fold) * f };
+  };
   for (let i = 0; i < N; i++) {
     const a = at(i / N), b = at((i + 1) / N);
+    const c = at((i + 0.78) / N), d = at((i + 0.16) / N);
     for (const s of [-1, 1]) {
-      const A = [0, a.y, a.z], B = [0, b.y, b.z], C = [s * b.half, b.y - b.fold, b.z], D = [s * a.half, a.y - a.fold, a.z];
+      const A = [0, a.y, a.z], B = [0, b.y, b.z], C = [s * c.half, c.y - c.fold, c.z], D = [s * d.half, d.y - d.fold, d.z];
       // (wound so each half faces up)
       if (s > 0) pos.push(...A, ...B, ...C, ...A, ...C, ...D); else pos.push(...A, ...C, ...B, ...A, ...D, ...C);
     }
@@ -2264,15 +2907,22 @@ function makeSelva(): THREE.InstancedMesh {
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), spots.length);
   const o = new THREE.Object3D(), c = new THREE.Color();
-  spots.forEach(([x, z, s, h], i) => {
+  let count = 0;
+  const exitX = ROAD_EDITION.edge.x;
+  for (const [x, z, s, h] of spots) {
     o.position.set(x, s * h * 0.7 + 1.2, z);
     o.rotation.set(0, r() * Math.PI, 0);
     o.scale.set(s * (0.9 + r() * 0.3), s * h, s * (0.9 + r() * 0.3));
+    c.set(greens[Math.floor(r() * greens.length)]);
+    // Open the inland road's sightline through the south band while keeping the surrounding crowns in place.
+    if (ROAD_EDITION.edge.id === "center-south" && z > WORLD.maxZ && Math.abs(x - exitX) < 49) continue;
     o.updateMatrix();
-    mesh.setMatrixAt(i, o.matrix);
-    mesh.setColorAt(i, c.set(greens[Math.floor(r() * greens.length)]));
-  });
+    mesh.setMatrixAt(count, o.matrix);
+    mesh.setColorAt(count++, c);
+  }
+  mesh.count = count;
   mesh.name = "selva";
+  mesh.userData.fadeNearStage = true;
   return mesh;
 }
 
@@ -2290,14 +2940,14 @@ function reflective(m: THREE.Material) {
       totalEmissiveRadiance += vec3(0.5, 0.62, 0.74) * pow(slant, 2.5) * 0.55;`);
   };
   m.needsUpdate = true;
-  return m;
+  return THEME.lean && THEME.townMerge ? filterFacadeWindows(m) : m;
 }
 let boatMat: THREE.MeshLambertMaterial | null = null;
 
-/** Still shapes in their own colours as one mesh that casts shadows (the parked cars, the taxi). */
-function staticColoured(parts: [THREE.BufferGeometry, THREE.ColorRepresentation][], name: string) {
+/** Still shapes in their own colours as one mesh that casts shadows. */
+function staticColoured(parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] | THREE.BufferGeometry, name: string) {
   boatMat ??= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const mesh = new THREE.Mesh(colourMerge(parts), boatMat);
+  const mesh = new THREE.Mesh(Array.isArray(parts) ? colourMerge(parts) : parts, boatMat);
   mesh.name = name;
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.matrixAutoUpdate = false;
@@ -2305,31 +2955,41 @@ function staticColoured(parts: [THREE.BufferGeometry, THREE.ColorRepresentation]
   return mesh;
 }
 
-/** Lanchas afloat (theme.ts), each one mesh that rocks on the water like the boats. */
-function makeLanchas() {
+export function makeLanchas() {
+  const lanchas = THEME.lanchas;
+  if (!lanchas) return [];
   boatMat ??= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  return THEME.lanchas!.afloat.map(([bx, bz, rot, stripe], i) => {
-    const mesh = new THREE.Mesh(coloured(MX.lanchaParts(stripe).map(([g, c]) => [g.translate(0, -0.3, 0), c])), boatMat!);
-    mesh.position.set(bx, 0, bz);
-    mesh.rotation.y = rot;
+  const draft = 0.3;
+  const placements = STYLED ? [true] : [false, true];
+  return placements.flatMap((beached) => (beached ? lanchas.beached : lanchas.afloat).map(([x, z, rot, stripe], i) => {
+    const { parts, hull, deck, aftBench } = MX.lanchaParts(stripe);
+    const id = `lancha-${beached ? "beached" : "afloat"}-${i + 1}`;
+    const mesh = new THREE.Mesh(coloured(parts.map(([g, c]) => [g.translate(0, -draft, 0), c])), boatMat!);
+    mesh.name = id;
+    mesh.rotation.set(0, rot, beached ? 0.09 : 0, "YXZ");
+    mesh.position.set(x, beached ? 0.02 + draft : 0, z);
     mesh.castShadow = true;
+    mesh.receiveShadow = beached;
     mesh.userData.boat = { phase: i * 1.7, rot };
+    markTownBoat(mesh, hull, id, stripe, deck - draft, [-0.16, aftBench], beached);
     return mesh;
-  });
+  }));
 }
 
-function makeBoats() {
+export function makeBoats() {
   boatMat ??= new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   // the hull seen from above: square stern, pointed bow
   const shape = new THREE.Shape();
   shape.moveTo(-1.1, -3); shape.lineTo(1.1, -3); shape.lineTo(1.1, 1.2); shape.quadraticCurveTo(1.0, 2.4, 0, 3.2);
   shape.quadraticCurveTo(-1.0, 2.4, -1.1, 1.2); shape.lineTo(-1.1, -3);
   return BOATS.map(([bx, bz, rot, c], i) => {
-    const hull = new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2).translate(0, -0.35, 0);
-    const deck = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2).scale(0.9, 1, 0.9).translate(0, 0.56, 0);
-    const stripe = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2).scale(1.015, 1, 1.008).translate(0, 0.25, 0);
+    const hull = new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2).translate(0, 0.55, 0);
+    const deck = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2).scale(0.9, 1, 0.9).translate(0, 0.62, 0);
+    const stripe = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2).scale(1.015, 1, 1.008).translate(0, 0.37, 0);
     const mesh = new THREE.Mesh(coloured([
       [hull, c], [stripe, c === "#ffffff" ? "#2f6db5" : "#ffffff"], [deck, "#c9a27a"],
+      [new THREE.BoxGeometry(0.85, 0.3, 0.43).translate(0, 0.77, -2.24), "#ad805b"],
+      [new THREE.BoxGeometry(0.045, 0.045, 0.8).translate(0.05, 1.4, -2.5), "#55595e"], // stern tiller, in the helmsman’s grip
       [new THREE.BoxGeometry(1.4, 0.9, 1.8).translate(0, 1.05, -0.6), "#f4f6f8"],
       [new THREE.BoxGeometry(1.42, 0.3, 1.3).translate(0, 1.2, -0.45), "#5f8fb0"], // the cabin's windows
       [new THREE.CylinderGeometry(0.05, 0.05, 5, 5).translate(0, 3, 0.4), "#dddddd"],
@@ -2338,6 +2998,7 @@ function makeBoats() {
     mesh.rotation.y = rot;
     mesh.castShadow = true;
     mesh.userData.boat = { phase: i * 1.7, rot };
+    markTownBoat(mesh, hull, `anchored-${i + 1}`, c, 0.62, [-0.16, -2.16]);
     return mesh;
   });
 }
@@ -2355,78 +3016,6 @@ const mx: MX.Part[] = [];
 /** …and the ones that cast no shadow worth drawing (window bars, bougainvillea, roof parapets and tinacos, topes,
  *  sign posts). */
 const mxFlat: MX.Part[] = [];
-/** This edition's town (theme.ts `townMerge`): every plain coloured shape (an opaque Lambert colour with no texture, no
- *  glow, no shader of its own, no polygon offset) goes into a vertex-coloured mesh for its square of the town (`cell`
- *  metres a side, by its middle), one that casts shadows and one that doesn't, instead of a mesh per colour spread over
- *  the whole town: the same look (a flat-shaded colour keeps its facets) in a few draw calls for what is in view, and
- *  no triangles for the squares out of it. The rest (glass, lamps, signs, textured walls) is merged per material as
- *  before. */
-/** What a square's mesh holds: shapes that cast shadows, ones that don't, the overhead lines (thin: the walking camera
- *  looks through them, no shadow) and roofs it looks through that do cast one (the gas station's canopy). */
-type Kind = "cast" | "still" | "thin" | "thinCast";
-class TownMerger extends Merger {
-  private cells = new Map<string, Record<Kind, [THREE.BufferGeometry, THREE.Color][]>>();
-  private box = new THREE.Box3();
-  private c = new THREE.Vector3();
-  constructor(private cell: number) { super(); }
-  /** Each key as Merger has it: its first shape's shadow stands for every shape added under it, and each shape keeps
-   *  its own material's colour (a plain one baked into the squares' meshes, another in Merger's own mesh). */
-  private keys = new Map<string, { cast: boolean; receive: boolean; mats: Map<THREE.Material, { plain: boolean; color: THREE.Color; flat: boolean }> }>();
-  add(key: string, m: THREE.Material, geo: THREE.BufferGeometry, cast = true, receive = true) {
-    let k = this.keys.get(key);
-    if (!k) { k = { cast, receive, mats: new Map() }; this.keys.set(key, k); }
-    let e = k.mats.get(m);
-    if (!e) {
-      const l = m as THREE.MeshLambertMaterial;
-      const plain = !!l.isMeshLambertMaterial && !l.map && !l.transparent && !l.vertexColors && l.side === THREE.FrontSide && l.emissive.getHex() === 0 && k.receive
-        && !l.polygonOffset && l.depthWrite && !Object.prototype.hasOwnProperty.call(l, "onBeforeCompile");
-      e = { plain, color: plain ? l.color.clone() : new THREE.Color(), flat: plain && l.flatShading };
-      k.mats.set(m, e);
-    }
-    if (!e.plain) return super.add(key, m, geo, k.cast, k.receive);
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (e.flat) { g.deleteAttribute("normal"); g.computeVertexNormals(); } // (each triangle its own normal)
-    else if (!g.attributes.normal) g.computeVertexNormals();
-    // (the gas station's canopy: a roof the walking camera looks through, as Maple Harbor's own mesh is: after M.build)
-    // (graphics round 6: and the hotel's canopy and its posts, the drop-off's posts, the taxi stand's sign pole: the camera
-    // no longer shortens to a metre or goes up over her head walking by one, it looks through)
-    this.put(g, e.color, /^gas-canopy|^hotel-canopy|^dropoff-post$|^taxi-sign-pole$/.test(key) ? "thinCast" : k.cast ? "cast" : "still");
-  }
-  /** The edition's vertex-coloured pieces (mexican.ts: flat-shaded) into the squares too: `kind` "thin" for the overhead
-   *  lines (a mesh the walking camera looks through: userData.thin, no shadow). */
-  addParts(parts: MX.Part[], kind: Kind) {
-    for (const [geo, col] of parts) {
-      const g = geo.index ? geo.toNonIndexed() : geo;
-      g.deleteAttribute("normal"); g.computeVertexNormals();
-      this.put(g, new THREE.Color(col), kind);
-    }
-  }
-  private put(g: THREE.BufferGeometry, col: THREE.Color, kind: Kind) {
-    this.box.setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute).getCenter(this.c);
-    const k = Math.floor(this.c.x / this.cell) + "," + Math.floor(this.c.z / this.cell);
-    const e = this.cells.get(k) ?? this.cells.set(k, { cast: [], still: [], thin: [], thinCast: [] }).get(k)!;
-    e[kind].push([g, col]);
-  }
-  build(parent: THREE.Object3D) {
-    super.build(parent);
-    const mat = (townMat ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
-    for (const [k, e] of this.cells) for (const kind of ["cast", "still", "thin", "thinCast"] as const) {
-      if (!e[kind].length) continue;
-      const mesh = new THREE.Mesh(colourMerge(e[kind]), mat);
-      mesh.castShadow = kind === "cast" || kind === "thinCast";
-      if (kind === "thin" || kind === "thinCast") mesh.userData.thin = true;
-      mesh.receiveShadow = true;
-      mesh.name = "town-" + kind + "-" + k;
-      mesh.matrixAutoUpdate = false;
-      mesh.updateMatrix();
-      parent.add(mesh);
-    }
-    this.cells.clear();
-    this.keys.clear();
-  }
-}
-let townMat: THREE.MeshLambertMaterial | null = null;
-
 /** The edition's overhead lines (theme.ts `cables`): a mesh the walking camera looks through (userData.thin). */
 const wires: MX.Part[] = [];
 /** (theme.ts `poleFade`) the overhead lines' poles, in a mesh that dissolves near the camera. */
@@ -2512,7 +3101,7 @@ function makeGulls(group: THREE.Group) {
   });
 }
 
-function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => number) {
+function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => number, photo: AddPhotoSpot) {
   // pier walkway and deck
   const wood = mat("#b8895a");
   M.add("pier", wood, boxGeo(4.4, 0.3, 14, -30, 0.15, -69));
@@ -2529,35 +3118,60 @@ function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => numbe
   // (each on its rail, and a ledge for the player: the rail's height is read there, and a jump from the boards gets
   // onto it and down to the beach beside the pier; from the sand it is too high: ledges.ts)
   // (the last of each, by the restaurant's front and under its awning, stays the wall it was)
-  for (const rx of [-32.15, -27.85]) { col.addBox(rx, -67.5, 0.2, 11, "ledge"); col.addBox(rx, -74.5, 0.2, 3); }
+  for (const rx of [-32.15, -27.85]) {
+    col.addBox(rx, -67.5, 0.2, 11, "ledge", "deckRail");
+    col.addBox(rx, -74.5, 0.2, 3, "edge", "deckRail");
+  }
   // (one walks on the boards, not on the sand sloping away under them: water.ts)
   DECKS.push({ x0: -32.3, x1: -27.7, z0: -76.1, z1: -62, y: 0.3 }, { x0: -41.3, x1: -18.7, z0: -88.4, z1: -72, y: 0.3 });
   // pier deck area is walkable: remove the sea collider there by leaving a gap (see buildTown); add deck edges
-  col.addBox(-41.2, -80, 0.3, 16); col.addBox(-18.8, -80, 0.3, 16); col.addBox(-30, -88.2, 22, 0.3);
+  col.addBox(-41.2, -80, 0.3, 16, "edge", "deckRail");
+  col.addBox(-18.8, -80, 0.3, 16, "edge", "deckRail");
+  col.addBox(-30, -88.2, 22, 0.3, "edge", "deckRail");
   // (the beach side's edge is a wall for the passers-by and the way-finding, a ledge with its posts for the player:
   // one jumps up onto the boards from the sand and hops along the posts, ledges.ts)
   col.addBox(-37.5, -72.2, 7.6, 0.3, "ledge"); col.addBox(-22.5, -72.2, 7.6, 0.3, "ledge");
   // lighthouse on rocks
   const { x, z } = LIGHTHOUSE;
+  photo("lighthouse", x, 10, z);
   for (let i = 0; i < 9; i++) {
     const g = new THREE.DodecahedronGeometry(2 + r() * 2.5, 0).translate(x + (r() - 0.5) * 10, 0, z + (r() - 0.5) * 8);
     M.add("rocks", mat("#8d8f93", { flat: true }), g);
   }
-  M.add("lighthouse", mat("#f5f5f0"), cylGeo(1.9, 2.6, 16, x, 9, z, 16));
-  for (const y of [4, 10]) M.add("lighthouse-red", mat("#c8392f"), cylGeo(2.35 - y * 0.03, 2.45 - y * 0.03, 2.4, x, y, z, 16));
+  if (COLIBRI) {
+    const courses = [1, 4.15, 6.9, 11, 13.8, 17];
+    const radius = (y: number) => 2.6 - (y - 1) * 0.7 / 16;
+    for (let i = 1; i < courses.length; i++) {
+      const low = courses[i - 1], high = courses[i];
+      M.add("lighthouse", mat(i % 2 ? "#E9D9B7" : "#BC4039"),
+        new THREE.CylinderGeometry(radius(high), radius(low), high - low, 16, 1, true).translate(x, (low + high) / 2, z));
+    }
+    const gallery = "#283C43";
+    M.add("lighthouse", mat("#E9D9B7"), new THREE.CircleGeometry(2.6, 16).rotateX(Math.PI / 2).translate(x, 1, z));
+    M.add("lighthouse", mat(gallery), cylGeo(2.22, 2.22, 0.23, x, 17.075, z, 16));
+    for (let i = 0; i < 4; i++) {
+      const angle = (i + 0.5) * Math.PI / 2;
+      M.add("lighthouse", mat(gallery), boxGeo(0.15, 1.77, 0.12, 0, 0, 0).rotateY(angle)
+        .translate(x + 1.44 * Math.sin(angle), 18.08, z + 1.44 * Math.cos(angle)));
+    }
+  } else {
+    M.add("lighthouse", mat("#f5f5f0"), cylGeo(1.9, 2.6, 16, x, 9, z, 16));
+    for (const y of [4, 10]) M.add("lighthouse-red", mat("#c8392f"), cylGeo(2.35 - y * 0.03, 2.45 - y * 0.03, 2.4, x, y, z, 16));
+  }
   M.add("lighthouse-top", mat("#fff2b0", { emissive: "#c9a53a" }), cylGeo(1.5, 1.5, 2, x, 18, z, 12));
   M.add("lighthouse-cap", mat("#c8392f", { flat: true }), new THREE.ConeGeometry(2, 2, 12).translate(x, 20, z));
-  // boats: each one mesh (a hull with a pointed bow, a deck, a cabin, a mast) that rocks on the water (see update)
-  if (STYLED) {
-    for (const [bx, bz, rot, c] of BOATS) {
-      const hull = new THREE.BoxGeometry(2.2, 0.9, 6); hull.rotateY(rot); hull.translate(bx, 0.1, bz);
-      M.add("boat-" + c, mat(c, { flat: true }), hull);
-      M.add("boat-cabin", mat("#f4f6f8"), boxGeo(1.4, 0.9, 1.8, 0, 0, 0).rotateY(rot).translate(bx, 1, bz));
-      M.add("boat-mast", mat("#ddd"), cylGeo(0.05, 0.05, 5, bx, 3, bz, 5));
-    }
-  } else for (const b of THEME.lanchas ? makeLanchas() : makeBoats()) group.add(b);
+  // Each boat is a separate hull so it can move as a ride.
+  for (const boat of makeLanchas()) {
+    photo("lancha", boat.position.x, 0.6, boat.position.z, boat.position);
+    group.add(boat);
+  }
+  if (STYLED || !THEME.lanchas) for (const boat of makeBoats()) {
+    if (EDITION.id === "en") photo("boat", boat.position.x, 1.2, boat.position.z, boat.position);
+    group.add(boat);
+  }
   // beach umbrellas and seagull-free calm (palapas instead where the edition has them: addTownMx)
   if (!THEME.palapas.length) for (const [ux, uz, c] of [[-80, -67, "#e45b4f"], [-60, -68, "#f2c14e"], [40, -67, "#4a7bb7"], [70, -68, "#e45b4f"]] as [number, number, string][]) {
+    photo("umbrella", ux, 2.2, uz);
     M.add("umbrella", mat(c, { flat: true }), new THREE.ConeGeometry(1.6, 0.7, 8).translate(ux, 2.4, uz));
     M.add("umbrella-pole", mat("#ddd"), cylGeo(0.04, 0.04, 2.4, ux, 1.2, uz, 5));
     col.addCircle(ux, uz, 0.1);
@@ -2566,28 +3180,11 @@ function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => numbe
   void group;
 }
 
-function addTransport(M: Merger, col: Colliders, group: THREE.Group, r: () => number) {
-  // taxi
-  const { x, z, rot } = TAXI;
-  const yellow = mat("#f5c518", { flat: true });
-  if (!STYLED) group.add(staticColoured([[x, z, rot] as [number, number, number], ...(THEME.taxi ? THEME.taxis : [])].flatMap(([tx, tz, tr]) =>
-    (THEME.taxi ? mxTaxiParts(THEME.taxi.body, THEME.taxi.trim) : carParts("#f5c518", { taxi: true })).map(([g, c]) => [g.rotateY(tr).translate(tx, 0, tz), c] as [THREE.BufferGeometry, THREE.ColorRepresentation])), "taxi"));
-  else M.add("taxi", yellow, boxGeo(1.9, 0.72, 4.4, 0, 0.66, 0).rotateY(rot).translate(x, 0, z));
-  // (theme.ts `taxis`: more waiting at the stand)
-  if (THEME.taxi && !STYLED) for (const [tx, tz] of THEME.taxis) col.addBox(tx, tz, 4.4, 2.1);
-  if (STYLED) {
-    M.add("taxi", yellow, boxGeo(1.7, 0.6, 2.3, 0, 1.32, -0.1).rotateY(rot).translate(x, 0, z));
-    M.add("car-glass", mat("#9ccbe6", { emissive: "#1b3a4c" }), boxGeo(1.72, 0.45, 2.1, 0, 1.32, -0.1).rotateY(rot).translate(x, 0, z), false);
-    M.add("taxi-sign", mat("#ffffff", { emissive: "#666600" }), boxGeo(0.7, 0.25, 0.3, 0, 1.75, -0.1).rotateY(rot).translate(x, 0, z));
-    M.add("taxi-check", mat("#222"), boxGeo(1.92, 0.12, 4.42, 0, 0.72, 0).rotateY(rot).translate(x, 0, z), false);
-    for (const [wx, wz] of [[-0.9, 1.4], [0.9, 1.4], [-0.9, -1.4], [0.9, -1.4]]) {
-      M.add("wheel", mat("#222"), cylGeo(0.36, 0.36, 0.3, 0, 0, 0, 10).rotateZ(Math.PI / 2).translate(wx, 0.36, wz).rotateY(rot).translate(x, 0, z));
-    }
-  }
-  col.addBox(x, z, 4.4, 2.1, "car");
+function addTransport(M: Merger, col: Colliders, group: THREE.Group, photo: AddPhotoSpot) {
   // the stand's sign: Maple Harbor's yellow TAXI, or the edition's (theme.ts: a "Sitio de Taxis" in the taxis' colours)
   const taxiSign = THEME.taxi
-    ? new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.6), new THREE.MeshBasicMaterial({ map: textTexture(THEME.taxi.sign, { bg: THEME.taxi.trim, fg: "#ffffff", border: "#ffffff", w: 512, h: 134 }) }))
+    ? new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.6), new THREE.MeshBasicMaterial({ map: COLIBRI ? taxiStandSign(THEME.taxi.sign)
+      : textTexture(THEME.taxi.sign, { bg: THEME.taxi.trim, fg: "#ffffff", border: "#ffffff", w: 512, h: 134 }) }))
     : new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: textTexture("TAXI", { bg: "#f5c518", fg: "#222", w: 256, h: 96 }) }));
   // (on the street side of the airport canopy's last post: behind it, the post stood in front of its word)
   taxiSign.position.set(126.5, 2.4, 0.55); taxiSign.rotation.y = Math.PI;
@@ -2598,6 +3195,7 @@ function addTransport(M: Merger, col: Colliders, group: THREE.Group, r: () => nu
   group.add(taxiSign);
   // bus stop shelter
   const b = BUS_STOP;
+  if (EDITION.id === "en") photo("bus_stop", b.x, 1.7, b.z);
   M.add("bus-shelter", mat("#2f3a40"), boxGeo(3.6, 0.12, 1.6, b.x, 2.6, b.z));
   // (a roof to stand on: the second jump reaches it, from the street or up through it from the bench: ledges.ts)
   col.addRoof(b.x, b.z, 3.6, 1.6);
@@ -2630,23 +3228,51 @@ function addTransport(M: Merger, col: Colliders, group: THREE.Group, r: () => nu
   }
   col.addBox(52, 86, 60, 3.2);
   // gas station canopy and pumps
-  M.add("gas-canopy", mat("#f4f4f4"), boxGeo(18, 0.6, 9, 112, 5, 5.5));
-  M.add("gas-canopy-trim", mat("#d94b3d"), boxGeo(18.1, 0.35, 9.1, 112, 4.6, 5.5));
+  const canopy = new THREE.Group();
+  canopy.name = "gas-canopy-assembly";
+  canopy.userData.fadeNearCamera = true;
+  const roof = new Merger();
+  roof.add("gas-canopy", mat("#f4f4f4"), boxGeo(18, 0.6, 9, 112, 5, 5.5));
+  roof.add("gas-canopy-trim", mat("#d94b3d"), boxGeo(18.1, 0.35, 9.1, 112, 4.6, 5.5));
+  roof.build(canopy);
+  for (const part of canopy.children) {
+    part.userData.roofOnly = true;
+    part.userData.cameraClearance = 0.6;
+  }
+  group.add(canopy);
   for (const px of [104, 110, 116]) {
-    M.add("pump", mat("#d94b3d"), boxGeo(0.9, 1.7, 0.6, px, 0.85, 5.5));
+    if (COLIBRI) {
+      M.add("pump", mat("#C8352A"), boxGeo(0.9, 0.94, 0.6, px, 0.47, 5.5));
+      const upper = new THREE.BoxGeometry(0.9, 0.76, 0.6).translate(px, 1.32, 5.5);
+      // The two pieces meet flush, without hidden caps between them.
+      upper.setIndex(Array.from(upper.index!.array).filter((_, i) => i < 18 || i >= 24));
+      upper.clearGroups();
+      M.add("pump", mat(px === 110 ? "#EBDDC0" : "#F4E9D4"), upper);
+      const side = px === 110 ? 1 : -1;
+      const rot = side === 1 ? 0 : Math.PI;
+      const hose = (w: number, h: number, u: number, y: number, color: string, angle = 0) => {
+        mxFlat.push([new THREE.PlaneGeometry(w, h).rotateZ(angle).translate(u, y, 0)
+          .rotateY(rot).translate(px, 0, 5.5 + side * 0.311), color]);
+      };
+      const rubber = px === 110 ? "#30383A" : "#283538";
+      hose(0.065, 0.61, 0.16, 0.69, rubber);
+      hose(0.22, 0.065, 0.24, 0.385, rubber);
+      hose(0.065, 0.79, 0.35, 0.765, rubber);
+      hose(0.095, 0.24, 0.338, 1.19, px === 110 ? "#226956" : rubber, -0.31);
+    } else M.add("pump", mat("#d94b3d"), boxGeo(0.9, 1.7, 0.6, px, 0.85, 5.5));
     M.add("pump-screen", mat("#1d1d1d", { emissive: "#113322" }), boxGeo(0.5, 0.3, 0.62, px, 1.3, 5.5), false);
     M.add("canopy-post", mat("#d9d9d9"), cylGeo(0.18, 0.18, 4.6, px, 2.3, 3), false);
     col.addBox(px, 5.5, 1.1, 0.8);
   }
-  // the station's name on the canopy's front, where the street sees it (the canopy hides the shop's sign behind it from
-  // the street); see-through for the walking camera with the canopy (its name: buildTown, userData.thin)
+  // The canopy sign faces the street and fades with its roof.
   // (this edition's name for it: themed, as the building's own sign)
   const gasDef = BUILDINGS.find((b) => b.id === "gas"), gasName = gasDef && themed(gasDef).sign;
   if (gasName) {
     const gs = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.58), new THREE.MeshBasicMaterial({ map: textTexture(gasName, { bg: "#f4f4f4", fg: "#d94b3d", w: 1024, h: 85 }), alphaTest: 0.5, toneMapped: false }));
     gs.name = "gas-canopy-sign";
+    gs.userData.thin = true;
     gs.position.set(112, 5.0, 0.94); gs.rotation.y = Math.PI;
-    group.add(gs);
+    canopy.add(gs);
   }
   // the pumps' numbers on the canopy's posts, towards the street (on the pumps, the posts hid them from the street)
   for (let i = 0; i < 3; i++) {
@@ -2654,14 +3280,19 @@ function addTransport(M: Merger, col: Colliders, group: THREE.Group, r: () => nu
     n.position.set(104 + i * 6, 2.2, 2.8); n.rotation.y = Math.PI;
     group.add(n);
   }
-  // rental cars lot
-  for (const [cx, c] of [[78, "#ffffff"], [82, "#4a7bb7"], [86, "#e45b4f"], [90, "#3d3d46"]] as [number, string][]) {
-    const body = mat(c, { flat: true });
-    M.add("car-" + c, body, boxGeo(1.9, 0.7, 4.2, cx, 0.65, 20));
-    M.add("car-" + c, body, boxGeo(1.7, 0.6, 2.2, cx, 1.3, 19.8));
-    col.addBox(cx, 20, 2, 4.3, "car");
-  }
-  void r;
+}
+
+function taxiStandSign(words: string) {
+  const tex = canvasTex(512, 134, (ctx) => {
+    ctx.fillStyle = "#155943"; ctx.fillRect(0, 0, 512, 134);
+    ctx.fillStyle = "#FFF8EB"; ctx.fillRect(23, 112, 466, 5);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 81px 'Nunito', Arial, sans-serif";
+    ctx.fillText(words, 256, 59, 461);
+  });
+  tex.name = words;
+  tex.anisotropy = 16;
+  return tex;
 }
 
 /** Advanced song P25: Maggie's cherry-red convertible for sale in her drive on Cedar Lane: the top folded down, cream
@@ -2670,16 +3301,62 @@ function addMaggiesCar(M: Merger, col: Colliders, group: THREE.Group) {
   const { x, z, rot } = CONVERTIBLE;
   const at = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z);
   const red = mat("#cf1f3a", { flat: true }), cream = mat("#efe3c8"), chrome = mat("#d8dde2");
-  M.add("car-convertible", red, at(boxGeo(1.9, 0.62, 4.3, 0, 0.62, 0)));
-  M.add("car-convertible", red, at(boxGeo(1.9, 0.12, 1.45, 0, 0.98, 1.4))); // the hood
+  if (COLIBRI) {
+    // The hood and front body share a skin, with one facet cutting across each upper corner.
+    const shoulderZ = 0.95, hoodRearZ = 0.675, noseZ = 2.15, cutZ = noseZ - 0.22;
+    const shoulderW = 0.95, noseW = 0.81, hoodY = 1.022, noseY = 0.945;
+    const t = (cutZ - shoulderZ) / (noseZ - shoulderZ);
+    const cutW = THREE.MathUtils.lerp(shoulderW, noseW, t), cutY = THREE.MathUtils.lerp(hoodY, noseY, t);
+    const rear = new THREE.BoxGeometry(1.9, 0.62, 3.1).translate(0, 0.62, -0.60);
+    rear.setIndex(Array.from(rear.index!.array).filter((_, i) => i < 24 || i >= 30));
+    rear.clearGroups();
+    M.add("car-convertible", red, at(rear));
+
+    const positions: number[] = [];
+    const face = (points: THREE.Vector3Tuple[], axis: 0 | 1 | 2, sign: number) => {
+      const [a, b, c] = points, u = (axis + 1) % 3, v = (axis + 2) % 3;
+      const winding = (b[u] - a[u]) * (c[v] - a[v]) - (b[v] - a[v]) * (c[u] - a[u]);
+      for (let i = 1; i < points.length - 1; i++) {
+        const [p, q] = winding * sign > 0 ? [points[i], points[i + 1]] : [points[i + 1], points[i]];
+        positions.push(...a, ...p, ...q);
+      }
+    };
+    const topL: THREE.Vector3Tuple = [-shoulderW, hoodY, shoulderZ], topR: THREE.Vector3Tuple = [shoulderW, hoodY, shoulderZ];
+    const noseL: THREE.Vector3Tuple = [-0.65, noseY, noseZ], noseR: THREE.Vector3Tuple = [0.65, noseY, noseZ];
+    const edgeL: THREE.Vector3Tuple = [-noseW, noseY - 0.12, noseZ], edgeR: THREE.Vector3Tuple = [noseW, noseY - 0.12, noseZ];
+    face([[-shoulderW, 0.93, hoodRearZ], [shoulderW, 0.93, hoodRearZ], [shoulderW, 1.04, hoodRearZ], [-shoulderW, 1.04, hoodRearZ]], 2, -1);
+    face([[-shoulderW, 1.04, hoodRearZ], [shoulderW, 1.04, hoodRearZ], topR, topL], 1, 1);
+    face([topL, topR, [cutW, cutY, cutZ], noseR, noseL, [-cutW, cutY, cutZ]], 1, 1);
+    face([[-shoulderW, 0.31, shoulderZ], [shoulderW, 0.31, shoulderZ], [noseW, 0.31, noseZ], [-noseW, 0.31, noseZ]], 1, -1);
+    face([[-noseW, 0.31, noseZ], [noseW, 0.31, noseZ], edgeR, noseR, noseL, edgeL], 2, 1);
+    for (const s of [-1, 1]) {
+      const shoulder = s < 0 ? topL : topR, nose = s < 0 ? noseL : noseR, edge = s < 0 ? edgeL : edgeR;
+      const cut: THREE.Vector3Tuple = [s * cutW, cutY, cutZ];
+      face([[s * shoulderW, 0.93, hoodRearZ], [s * shoulderW, 0.93, shoulderZ], shoulder, [s * shoulderW, 1.04, hoodRearZ]], 0, s);
+      face([[s * shoulderW, 0.31, shoulderZ], [s * noseW, 0.31, noseZ], edge, cut, shoulder], 0, s);
+      face([cut, nose, edge], 0, s);
+    }
+    const hood = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    hood.computeVertexNormals();
+    M.add("car-convertible", red, at(hood));
+  } else {
+    M.add("car-convertible", red, at(boxGeo(1.9, 0.62, 4.3, 0, 0.62, 0)));
+    M.add("car-convertible", red, at(boxGeo(1.9, 0.12, 1.45, 0, 0.98, 1.4)));
+  }
   M.add("car-convertible", red, at(boxGeo(1.9, 0.12, 0.9, 0, 0.98, -1.7))); // the trunk
-  M.add("car-glass", mat("#9ccbe6", { emissive: "#1b3a4c" }), at(boxGeo(1.66, 0.44, 0.06, 0, 1.2, 0.6)), false);
-  for (const sx of [-0.42, 0.42]) M.add("car-seat", cream, at(boxGeo(0.6, 0.5, 0.16, sx, 1.16, -0.3)));
+  const windshield = COLIBRI ? boxGeo(1.66, 0.46, 0.06, 0, 0, 0).rotateX(-0.33).translate(0, 1.2, 0.557)
+    : boxGeo(1.66, 0.44, 0.06, 0, 1.2, 0.6);
+  M.add("car-glass", mat("#9ccbe6", { emissive: "#1b3a4c" }), at(windshield), false);
+  for (const sx of [-0.42, 0.42]) {
+    M.add("car-seat", cream, at(boxGeo(0.6, COLIBRI ? 0.40 : 0.5, 0.16, sx, COLIBRI ? 1.11 : 1.16, -0.3)));
+    if (COLIBRI) mxFlat.push([at(boxGeo(0.27, 0.18, 0.14, sx, 1.40, -0.31)), "#EFE3C8"]);
+  }
   M.add("car-seat", cream, at(boxGeo(1.5, 0.4, 0.16, 0, 1.1, -1.12)));
   M.add("car-top", mat("#2b2b30"), at(boxGeo(1.6, 0.2, 0.5, 0, 1.13, -1.62))); // the soft top, folded
-  for (const sz of [-2.17, 2.17]) M.add("car-chrome", chrome, at(boxGeo(1.96, 0.16, 0.12, 0, 0.42, sz)));
+  for (const sz of [-2.17, 2.17]) M.add("car-chrome", chrome, at(boxGeo(COLIBRI && sz > 0 ? 1.68 : 1.96, 0.16, 0.12, 0, 0.42, sz)));
   for (const sx of [-0.62, 0.62]) {
-    M.add("car-light", mat("#fff6c8", { emissive: "#6b6440" }), at(boxGeo(0.34, 0.15, 0.06, sx, 0.76, 2.16)), false);
+    M.add("car-light", mat("#fff6c8", { emissive: "#6b6440" }),
+      at(boxGeo(0.34, 0.15, 0.06, COLIBRI ? sx * 0.86 : sx, COLIBRI ? 0.71 : 0.76, 2.16)), false);
     M.add("car-light-red", mat("#d83a3a"), at(boxGeo(0.34, 0.13, 0.06, sx, 0.78, -2.16)), false);
   }
   for (const [wx, wz] of [[-0.9, 1.35], [0.9, 1.35], [-0.9, -1.35], [0.9, -1.35]]) {
@@ -2739,7 +3416,28 @@ function addBackyard(M: Merger, col: Colliders, group: THREE.Group) {
   M.add("grill", mat("#2d2d2d"), boxGeo(1.2, 0.9, 0.7, bx + 4.5, 0.9, bz + 3.5));
   col.addBox(bx + 4.5, bz + 3.5, 1.3, 0.8);
   M.add("party-table", mat("#f2efe8"), boxGeo(3, 0.1, 1.2, bx - 3, 0.85, bz + 2));
-  M.add("party-table", mat("#7a5a3a"), boxGeo(2.8, 0.8, 1, bx - 3, 0.4, bz + 2));
+  if (COLIBRI) {
+    const tableX = bx - 3, tableZ = bz + 2;
+    const put: Add = (g, color) => {
+      g.userData.ledgeDecoration = true;
+      mxFlat.push([g.translate(tableX, 0, tableZ), color]);
+    };
+    const trestle: [number, number][] = [[-0.5, 0], [-0.33, 0], [-0.26, 0.65], [0.26, 0.65], [0.33, 0],
+      [0.5, 0], [0.36, 0.8], [-0.36, 0.8]];
+    for (const x of [-1.02, 1.02]) for (const side of [-1, 1]) {
+      put(frontageShape(trestle).rotateY(side * Math.PI / 2).translate(x + side * 0.035, 0, 0), "#7A5A3A");
+    }
+    put(new THREE.PlaneGeometry(3, 0.46).rotateX(-Math.PI / 2).translate(0, 0.905, 0), "#C95E52");
+    put(new THREE.PlaneGeometry(0.46, 0.34).rotateY(Math.PI / 2).translate(1.504, 0.735, 0), "#C95E52");
+    put(new THREE.PlaneGeometry(0.46, 0.23).rotateY(-Math.PI / 2).translate(-1.504, 0.79, 0), "#C95E52");
+    put(new THREE.CylinderGeometry(0.13, 0.16, 0.33, 5).translate(-0.91, 1.065, 0.11), "#268D89");
+    const handle: [number, number][] = [[0.08, 1.18], [0.23, 1.17], [0.26, 1.1], [0.22, 0.99],
+      [0.10, 0.97], [0.1, 1.015], [0.18, 1.035], [0.20, 1.12], [0.08, 1.13]];
+    put(frontageShape(handle).translate(-0.91, 0, 0.11), "#268D89");
+    for (const [x, z] of [[-0.48, -0.18], [-0.46, 0.11], [-0.21, 0.00]]) {
+      put(new THREE.CylinderGeometry(0.071, 0.049, 0.12, 4, 1, true).translate(x, 0.965, z), "#FFF0D7");
+    }
+  } else M.add("party-table", mat("#7a5a3a"), boxGeo(2.8, 0.8, 1, bx - 3, 0.4, bz + 2));
   col.addBox(bx - 3, bz + 2, 3.1, 1.3);
   const bulbMat = mat("#fff3b0", { emissive: "#b89a2e" });
   for (let i = 0; i < 18; i++) {
@@ -2747,6 +3445,15 @@ function addBackyard(M: Merger, col: Colliders, group: THREE.Group) {
     const x = bx - 7.5 + t * 15, y = 3.2 - Math.sin(t * Math.PI) * 0.6;
     M.add("bulbs", bulbMat, new THREE.SphereGeometry(0.09, 6, 4).translate(x, y, bz - 0.5), false);
     M.add("bulbs", bulbMat, new THREE.SphereGeometry(0.09, 6, 4).translate(x, y, bz + 4.5), false);
+  }
+  if (COLIBRI) {
+    for (const z of [bz - 0.5, bz + 4.5]) for (let i = 0; i < 5; i++) {
+      const x0 = bx - 7.5 + i * 3;
+      const y0 = 3.22 - Math.sin(i * Math.PI / 5) * 0.6, y1 = 3.22 - Math.sin((i + 1) * Math.PI / 5) * 0.6;
+      const cord: [number, number][] = [[0, -0.025], [3, y1 - y0 - 0.025], [3, y1 - y0 + 0.025], [0, 0.025]];
+      for (const side of [-1, 1]) mxFlat.push([frontageShape(cord.map(([u, v]) => [side * u, v])).rotateY(side < 0 ? Math.PI : 0)
+        .translate(x0, y0, z), "#38362F"]);
+    }
   }
   for (const [px, pz] of [[bx - 7.6, bz - 0.5], [bx + 7.6, bz - 0.5], [bx - 7.6, bz + 4.5], [bx + 7.6, bz + 4.5]]) {
     M.add("canopy-post", mat("#8a6a4a"), cylGeo(0.06, 0.06, 3.3, px, 1.65, pz, 6));
@@ -2756,7 +3463,8 @@ function addBackyard(M: Merger, col: Colliders, group: THREE.Group) {
 
 function makeClouds(group: THREE.Group, r: () => number) {
   const clouds: THREE.Group[] = [];
-  const cm = STYLED ? cloudMaterial() : new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#bcc9d4", flatShading: true });
+  // Detail-zero icosahedra already carry face normals. PC can use its plain Lambert program and keep the facets.
+  const cm = STYLED ? cloudMaterial() : new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#bcc9d4", flatShading: EDITION.id !== "es" });
   for (let i = 0; i < 14; i++) {
     const g = new THREE.Group();
     for (let k = 0; k < 4; k++) {

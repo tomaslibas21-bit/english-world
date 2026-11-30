@@ -13,63 +13,17 @@
 //   comes up through. Each has its glow, its fireflies and a small glyph stone; near any of them the grotto's own
 //   quiet is heard. Leaving the grotto by its water comes out at the mouth, by its crack at La Grieta.
 //
-// No three.js in the plan (tested alone, tests/es/cave.test.ts); the shapes are below it.
+// groundsPlan.ts shares the landmark coordinates with the maps and guidance.
 import * as THREE from "three";
 import type { Colliders } from "../world/util";
 import { rand } from "../world/util";
+import { groundFace } from "../world/shapes";
 import { FLOORS, POOLS, poolBedY, type Pool } from "../water";
+import { R, REACH, GAPS, SALTO, OJO, ang, polar, ways, trail, atLedge } from "./groundsPlan";
+
+export { R, REACH, SALTO, GAPS, groundsBounds, polar, ways, trail, inGap, atLedge, type Way } from "./groundsPlan";
 
 type Part = [THREE.BufferGeometry, THREE.ColorRepresentation];
-
-/** The cenote's water is `R` across its half (mexican.ts `cenote`). */
-export const R = 6;
-/** How far the grounds reach from the cenote's middle (m): north and south, and west; east they reach the town. */
-export const REACH = { ns: 19.5, w: 20.5 };
-/** The grounds' rectangle west of the town's edge (where one may walk: the dev audits ask). */
-export const groundsBounds = (x: number, z: number, edge: number) => ({ minX: x - REACH.w, maxX: edge, minZ: z - REACH.ns, maxZ: z + REACH.ns });
-/** The gaps in the rim of stones on the town's side (the angle of each from the cenote's middle, 0: east, and its half
- *  width, radians): the beach at the north-east, the rock steps at the south-east. */
-export const GAPS = [{ id: "playa", a: -0.27 * Math.PI, half: 0.46 }, { id: "escalones", a: 0.27 * Math.PI, half: 0.46 }] as const;
-/** El Salto: the ledge on the cliff's top at the west (its height, m), the stair of stones up to it from behind. */
-export const SALTO = { y: 4.6, half: 1.5, top0: 5.3, top1: 8.2, foot: 13.4 };
-/** The sinkhole's pit (m). */
-const OJO = { r: 1.45, deep: 1.5 };
-
-const ang = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** A point `d` m from (x, z) towards angle `a` (0: east, π/2: south). */
-export const polar = (x: number, z: number, a: number, d: number): [number, number] => [x + Math.cos(a) * d, z + Math.sin(a) * d];
-
-export interface Way {
-  id: "boca" | "grieta" | "ojo";
-  /** Where it is in the town, and from how near it is offered. */
-  x: number; z: number; reach: number;
-  /** The cave's mouth is swum up to; the sinkhole is stepped into (it drops one in). */
-  swim?: boolean; drop?: boolean;
-  /** Where coming back out of the grotto puts one, and which of its exits leads here. */
-  out: { x: number; z: number; rot: number }; exit: "agua" | "grieta";
-}
-
-/** The ways into the grotto from the cenote at (x, z). */
-export function ways(x: number, z: number): Way[] {
-  const [gx, gz] = polar(x, z, 0.68 * Math.PI, 9.7), [ox, oz] = polar(x, z, 1.3 * Math.PI, 13);
-  const facing = (fx: number, fz: number, tx: number, tz: number) => Math.atan2(tx - fx, tz - fz);
-  return [
-    { id: "boca", x: x - R + 1.25, z, reach: 2.3, swim: true, out: { x: x - R + 2.9, z, rot: Math.PI / 2 }, exit: "agua" },
-    { id: "grieta", x: gx, z: gz, reach: 2.4, out: { x: gx + (gx - x) * 0.12, z: gz + (gz - z) * 0.12, rot: facing(x, z, gx, gz) }, exit: "grieta" },
-    // (out of the grotto by its water: the cave's mouth, a few strokes from the sinkhole)
-    { id: "ojo", x: ox, z: oz, reach: 3, drop: true, out: { x: x - R + 2.9, z, rot: Math.PI / 2 }, exit: "agua" },
-  ];
-}
-
-/** The trail round the cenote's jungle side, as points (from the clearing's south, round the west, to its north). */
-export function trail(x: number, z: number): [number, number][] {
-  return ([[0.34, 10.4], [0.5, 10.4], [0.62, 10.6], [0.74, 11.2], [0.86, 13.6], [1.0, 15.6], [1.14, 15], [1.26, 15.4], [1.39, 13.2], [1.5, 10.8], [1.64, 10.2]] as [number, number][])
-    .map(([a, d]) => polar(x, z, a * Math.PI, d));
-}
-
-/** Is the rim open at angle `a` (a gap to walk down through)? And the cliff's top at the ledge (`ledge`)? */
-export const inGap = (a: number) => GAPS.some((g) => Math.abs(ang(a - g.a)) < g.half);
-export const atLedge = (a: number, half = 0.34) => Math.abs(ang(a - Math.PI)) < half;
 
 /** The crowns of low jungle that close the grounds (x, z, size, height), and the few that stand inside them; each is in
  *  nobody's way but round it (`groundsWalk` gives them their ground plan). */
@@ -99,7 +53,7 @@ export function groundsWalk(col: Colliders, x: number, z: number, edge: number, 
   // the deck (as it was): up its three steps, along it, down its steps and on under the water
   const x3 = dx + 3.05, x2 = dx + 1.6, x1 = dx - 1.6, x0 = dx - 4.6;
   FLOORS.push({ x0, x1: x3, z0: z - 1.2, z1: z + 1.2, y: (px) => (px > x2 ? (top * (x3 - px)) / (x3 - x2) : px > x1 ? top : top - ((top + 0.75) * (x1 - px)) / (x1 - x0)) });
-  for (const s of [-1, 1]) col.addBox(dx, z + s * 1.32, 3.3, 0.2);
+  for (const s of [-1, 1]) col.addBox(dx, z + s * 1.32, 3.3, 0.2, "edge", "carRim");
   // the beach and the rock steps: the ground goes down to the water's bed between the rim's stones
   for (const g of GAPS) {
     const [mx, mz] = polar(x, z, g.a, 6.6);
@@ -111,7 +65,7 @@ export function groundsWalk(col: Colliders, x: number, z: number, edge: number, 
   }
   // El Salto: the stair of stones up the cliff's back, the ledge on its top; open only at the water's side
   FLOORS.push({ x0: x - SALTO.foot, x1: x - SALTO.top0, z0: z - SALTO.half, z1: z + SALTO.half, y: (px) => (px > x - SALTO.top1 ? SALTO.y : (SALTO.y * (px - (x - SALTO.foot))) / (SALTO.foot - SALTO.top1)) });
-  for (const s of [-1, 1]) col.addBox(x - (SALTO.foot + SALTO.top0) / 2, z + s * (SALTO.half + 0.2), SALTO.foot - SALTO.top0, 0.3);
+  for (const s of [-1, 1]) col.addBox(x - (SALTO.foot + SALTO.top0) / 2, z + s * (SALTO.half + 0.2), SALTO.foot - SALTO.top0, 0.3, "edge");
   // El Ojo's pit
   const ojo = ways(x, z)[2];
   FLOORS.push({ x0: ojo.x - OJO.r, x1: ojo.x + OJO.r, z0: ojo.z - OJO.r, z1: ojo.z + OJO.r, y: (px, pz) => (Math.hypot(px - ojo.x, pz - ojo.z) < OJO.r - 0.1 ? -OJO.deep : 0) });
@@ -120,17 +74,17 @@ export function groundsWalk(col: Colliders, x: number, z: number, edge: number, 
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     if (Math.abs(ang(a)) < 0.3 || GAPS.some((g) => Math.abs(ang(a - g.a)) < g.half - 0.1) || atLedge(a, 0.27)) continue;
-    col.addCircle(x + Math.cos(a) * ring, z + Math.sin(a) * ring, 0.8);
+    col.addCircle(x + Math.cos(a) * ring, z + Math.sin(a) * ring, 0.8, "edge");
   }
   // La Grieta's two slabs (one walks up to them, not through)
   { const [sx, sz] = polar(x, z, 0.68 * Math.PI, 7.9); col.addCircle(sx, sz, 1.25); }
   // the taquilla's palapa, the sign's posts, the palms on the clearing (as they were), the ceibas' trunks
-  col.addBox(x + R + 4.8 + 0.3, z + 4.6, 3.4, 2.8);
+  col.addBox(x + R + 4.8 + 0.3, z + 4.6, 3.4, 2.8, "counter");
   for (const s of [-1, 1]) col.addCircle(x + R + 6.2, z - 2.4 + s * 1.35, 0.15);
   for (const [px, pz, r] of [[x + R + 7.5, z + 7.5, 0.3], [x + R + 3.2, z - 5.5, 0.3], [x + R + 8, z - 7, 1.2], [x + R + 7.5, z + 9.5, 1.5], [x + 2.5, z + R + 1.6, 0.3], [x + 0.5, z - R - 1.8, 0.3], [x - 3.5, z + R + 0.8, 0.3]]) col.addCircle(px, pz, r);
   for (const [px, pz] of ceibas) col.addCircle(px, pz, 0.8);
   // the low jungle: each crown, and the grounds' edge behind them
-  for (const [px, pz, size] of crowns(x, z, edge)) col.addCircle(px, pz, size * 0.72);
+  for (const [px, pz, size] of crowns(x, z, edge)) col.addCircle(px, pz, size * 0.72, "edge");
   const n0 = z - REACH.ns, s0 = z + REACH.ns, w0 = x - REACH.w;
   // (`edge`: never something to jump onto, however low the jungle on it: ledges.ts)
   col.addBox((w0 + edge) / 2 - 1, n0 - 0.8, edge - w0 + 2, 1.6, "edge");
@@ -142,6 +96,44 @@ export function groundsWalk(col: Colliders, x: number, z: number, edge: number, 
 
 const LIME = ["#d8cfb8", "#c9bfa6", "#b8ad93", "#e2dac6"], PALE = "#e6dcc3";
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, rot = 0) => new THREE.BoxGeometry(w, h, d).rotateY(rot).translate(x, y, z);
+
+/** On the walk from Juárez the learner passes south of the first stones, then turns in towards the cleft. */
+function grietaTrace(parts: Part[], x: number, z: number, stones: [number, number][]) {
+  type Point = [number, number];
+  const exit = ways(x, z)[1].out;
+  const run: Point[] = [
+    [x + 12.4, z + 13.0], [x + 10.8, z + 12.8], [x + 9.0, z + 12.5],
+    [x + 7.4, z + 12.05], [x + 5.6, z + 11.8], [x + 3.7, z + 11.35],
+    [x + 1.8, z + 10.95], stones[1], stones[2], [exit.x, exit.z],
+  ];
+  // Each section has a skewed joint and an uneven shoulder of sage beside the crushed stone.
+  const sections = run.map(([px, pz], i) => {
+    const prev = run[Math.max(0, i - 1)], next = run[Math.min(run.length - 1, i + 1)];
+    const dx = next[0] - prev[0], dz = next[1] - prev[1], length = Math.hypot(dx, dz);
+    const tx = dx / length, tz = dz / length, half = [0.58, 0.69, 0.60, 0.65][i % 4];
+    const at = (side: number, along: number): Point => [px - tz * side + tx * along, pz + tx * side + tz * along];
+    return [at(-half, 0.18), at([-0.23, 0.15, -0.34, -0.08][i % 4], -0.16), at(half, i % 2 ? 0.31 : -0.26)];
+  });
+  // The visible meadow west of town lies at -0.05 m. Keep these faces on the grass and beneath the stepping stones.
+  const patch = (outline: Point[], y: number, color: string) => parts.push([groundFace(outline).translate(0, y, 0), color]);
+  for (let i = 1; i < sections.length; i++) {
+    const [left, middle, right] = sections[i - 1], [endL, endM, endR] = sections[i];
+    patch([left, middle, endM, endL], -0.038, i % 3 === 0 ? "#b5b28a" : "#9ea375");
+    patch([middle, right, endR, endM], -0.038, i % 3 === 1 ? "#bcb68e" : "#c9be98");
+  }
+  // Little pockets of leaf litter at the outer elbow. Both sit away from the guide dots and glyph stone.
+  for (const [px, pz] of [run[3], run[7]]) {
+    for (const [dx, dz, tip] of [[-0.30, 1.0, 0.13], [-0.05, 1.22, -0.11], [0.18, 0.94, 0.04], [0.36, 1.18, -0.16]]) {
+      const ax = px + dx, az = pz + dz;
+      patch([[ax - 0.19, az - tip], [ax, az + 0.085], [ax + 0.19, az + tip], [ax + 0.04, az - 0.075]], -0.037, "#997052");
+    }
+  }
+  // Shade beneath the palm clump at the clearing and the ceiba outside the final bend.
+  for (const [px, pz] of [[x + R + 7.5, z + 9.5], [x - 11, z + 15]]) {
+    patch([[px - 1.7, pz], [px - 1.2, pz - 0.8], [px + 0.5, pz - 1.1], [px + 1.6, pz - 0.5],
+      [px + 1.9, pz + 0.2], [px + 0.7, pz + 0.8], [px - 0.6, pz + 0.72]], -0.041, "#657857");
+  }
+}
 
 /** The grounds' own shapes, for the town's merged mesh the cenote is in: the beach's sand, the rock steps, the stair
  *  and the ledge of El Salto with its two posts and rope, La Grieta's slabs and its dark, the sinkhole's ring of
@@ -208,6 +200,7 @@ export function groundsShapes(parts: Part[], x: number, z: number) {
   }
   // the trail: pale flat stones a step apart
   const pts = trail(x, z);
+  grietaTrace(parts, x, z, pts);
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.25));
     for (let k = 0; k < n; k++) {

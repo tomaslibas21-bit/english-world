@@ -1,7 +1,10 @@
 // What one can drive: a convertible with its top down and a small open motorboat. Each is one vertex-coloured
 // geometry (forward = +Z, the wheels or the keel on y = 0), so each is one draw call, like the town's other cars.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
 import { colourMerge } from "../world/util";
+import { boxTopBands } from "../world/shapes";
+import { mergedVertexCount } from "./crashGeometry";
 
 type Part = [THREE.BufferGeometry, THREE.ColorRepresentation];
 
@@ -17,12 +20,14 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number) =
 
 /** Where people sit in the convertible (the car's own coordinates; +X is the driver's side, the left, as in both
  *  towns): the hips' place on the ground plan, how high the seat is over `floor`, and how far they lean back. */
-export const CAR_SEATS = { floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, -0.34] as [number, number], passenger: [-0.43, -0.34] as [number, number] };
+export const CAR_SEATS = { floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, 0.02] as [number, number], passenger: [-0.43, -0.34] as [number, number] };
 /** The cabin's rim (the doors' tops) and the car's length and width (m). */
 export const CAR_SIZE = { length: 4.34, width: 1.9, door: 0.9 };
 
 /** A convertible, the top folded down behind the back seat: a long hood, a raked windshield in a chrome frame, two
  *  seats in front and a bench behind, a wheel, whitewall tires. `paint` the body, `inside` the seats. */
+export const CONVERTIBLE_BUMPER = { width: 1.98, depth: 0.12, offset: 2.2 } as const;
+
 export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
   const parts: Part[] = [];
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => parts.push([g, c]);
@@ -44,7 +49,8 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
     add(box(0.16, 0.09, 0.07, s * 1.0, 1.02, 0.66), chrome);
   }
   // the windshield, raked back, its top bar
-  add(profile([[0.72, 0.93], [0.68, 0.93], [0.43, 1.34], [0.47, 1.34]], 1.68), glass);
+  if (EDITION.id === "es") add(profile([[0.72, 0.93], [0.68, 0.93], [0.59, 1.08], [0.63, 1.08]], 1.68), "#668D9D");
+  else add(profile([[0.72, 0.93], [0.68, 0.93], [0.43, 1.34], [0.47, 1.34]], 1.68), glass);
   add(box(1.8, 0.05, 0.06, 0, 1.36, 0.44), chrome);
   // the dashboard, the wheel on its column
   add(box(1.7, 0.16, 0.26, 0, 0.84, 0.6), dark);
@@ -61,9 +67,10 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
   add(box(1.72, 0.16, 0.36, 0, 1.0, -1.38), "#33353a");
   add(box(1.76, 0.03, 0.4, 0, 1.09, -1.38), "#45484e");
   // chrome bumpers, the grille, round headlights, tail lights, a plate at each end
-  for (const z of [-2.2, 2.2]) add(box(1.98, 0.14, 0.12, 0, 0.4, z), chrome);
-  add(box(1.0, 0.18, 0.05, 0, 0.62, 2.16), "#8d949b");
-  for (let i = 0; i < 5; i++) add(box(0.03, 0.18, 0.06, -0.4 + i * 0.2, 0.62, 2.165), chrome);
+  const { width, depth, offset } = CONVERTIBLE_BUMPER;
+  for (const z of [-offset, offset]) add(box(width, 0.14, depth, 0, 0.4, z), chrome);
+  add(box(1.0, 0.18, 0.05, 0, 0.62, 2.16), EDITION.id === "es" ? "#39474B" : "#8d949b");
+  for (let i = 0; i < 5; i++) add(box(EDITION.id === "es" ? 0.05 : 0.03, 0.18, 0.06, -0.4 + i * 0.2, 0.62, 2.165), chrome);
   for (const x of [-0.7, 0.7]) {
     add(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 10).rotateX(Math.PI / 2).translate(x, 0.66, 2.14), chrome);
     add(new THREE.CylinderGeometry(0.115, 0.115, 0.07, 10).rotateX(Math.PI / 2).translate(x, 0.66, 2.15), "#fff6cf");
@@ -71,16 +78,19 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
   }
   for (const z of [-2.265, 2.265]) add(box(0.46, 0.14, 0.02, 0, 0.42, z), "#f6f3ea");
   // the wheels: a tire, a white wall, a chrome cap
+  const wheelStart = mergedVertexCount(parts);
   for (const [x, z] of [[-0.88, 1.36], [0.88, 1.36], [-0.88, -1.36], [0.88, -1.36]]) {
     add(new THREE.CylinderGeometry(0.37, 0.37, 0.26, 14).rotateZ(Math.PI / 2).translate(x, 0.37, z), "#222326");
     add(new THREE.CylinderGeometry(0.27, 0.27, 0.28, 12).rotateZ(Math.PI / 2).translate(x, 0.37, z), "#f2f0ea");
     add(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 10).rotateZ(Math.PI / 2).translate(x, 0.37, z), chrome);
   }
-  return colourMerge(parts);
+  const geometry = colourMerge(parts);
+  geometry.userData.crashWheels = [wheelStart, geometry.getAttribute("position").count];
+  return geometry;
 }
 
 /** Where one sits in the boat (its own coordinates) and where its waterline is (m over its keel). */
-export const BOAT_SEATS = { floor: 0.2, seat: 0.3, helm: [0, -1.05] as [number, number], water: 0.34 };
+export const BOAT_SEATS = { floor: 0.2, seat: 0.3, helm: [-0.22, -1.25] as [number, number], water: 0.34 };
 export const BOAT_SIZE = { length: 5.2, width: 1.74, rim: 0.78 };
 
 function boatOutline(inset: number) {
@@ -112,11 +122,18 @@ export function motorboatGeometry(stripe: string, hull = "#f4f6f8") {
   add(ext(ring(-0.012, 0.08), 0.1, 0.56), stripe);
   add(ext(ring(-0.02, 0.1), 0.08, 0.7), "#c9a27a"); // the wooden rim
   add(ext(boatOutline(0.09), 0.05, 0.2), "#b07a4c"); // the floor
-  for (const x of [-0.48, -0.24, 0, 0.24, 0.48]) add(box(0.014, 0.004, 3.75, x, 0.25, -0.31), "#805538");
-  for (const z of [-1.05, 0.55]) add(box(1.58, 0.06, 0.34, 0, 0.5, z), "#b8895a");
+  for (const x of [-0.48, -0.24, 0, 0.24, 0.48]) add(box(0.014, 0.006, 3.75, x, 0.252, -0.31), "#805538");
+  for (const z of [-1.05, 0.55]) {
+    if (EDITION.id === "es") {
+      const bands: [number, THREE.ColorRepresentation][] = [[0.08, "#e5d4ae"], [0.04, "#487c79"], [0.28, "#be9464"],
+        [0.02, "#806044"], [0.46, "#c99f70"], [0.04, "#487c79"], [0.08, "#e5d4ae"]];
+      for (const [g, color] of boxTopBands(1.58, 0.06, 0.34, "#b8895a", bands, "z")) add(g.translate(0, 0.5, z), color);
+    } else add(box(1.58, 0.06, 0.34, 0, 0.5, z), "#b8895a");
+  }
   add(profile([[1.5, 0.2], [2.3, 0.2], [2.3, 0.62], [1.5, 0.62]], 0.9).scale(1, 1, 1), "#c9a27a"); // the bow's locker
   // the outboard: its cowl, its leg down to the propeller, the tiller forward to the helm
-  add(box(0.36, 0.44, 0.42, 0, 1.04, -2.42), "#2f3136");
+  // Inset the cowl 4 mm: its sides used to share the cap's planes for 20 mm.
+  add(box(0.352, 0.44, 0.412, 0, 1.04, -2.42), "#2f3136");
   add(box(0.36, 0.08, 0.42, 0, 1.28, -2.42), stripe);
   add(box(0.1, 0.86, 0.12, 0, 0.42, -2.5), "#55595e");
   add(box(0.05, 0.05, 0.62, 0.05, 0.98, -1.92), "#55595e");
@@ -124,6 +141,13 @@ export function motorboatGeometry(stripe: string, hull = "#f4f6f8") {
   add(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 5).translate(0, 1.0, 2.2), "#dfe4e8");
   add(new THREE.SphereGeometry(0.06, 6, 5).translate(0, 1.38, 2.2), "#fff2b0");
   add(new THREE.TorusGeometry(0.16, 0.045, 5, 10).rotateX(Math.PI / 2).translate(-0.3, 0.66, 1.75), "#d9c9a3");
+  if (EDITION.id === "es") {
+    // Small working fittings stay below the existing light and inside the original hull envelope.
+    for (const y of [0.98, 1.04, 1.10]) add(new THREE.PlaneGeometry(0.24, 0.02).translate(0, y, -2.208), "#83928f");
+    for (const x of [-0.28, 0.28]) add(new THREE.PlaneGeometry(0.055, 0.20).rotateX(-Math.PI / 2)
+      .translate(x, 0.625, 1.58), "#487c79");
+    add(box(0.22, 0.028, 0.05, 0, 0.64, 2.03), "#78634e");
+  }
   return colourMerge(parts);
 }
 

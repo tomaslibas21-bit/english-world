@@ -16,7 +16,9 @@ const L = (id: string, name: string, lt: string, district: LocationDef["district
 
 export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("airport", "Aeropuerto de Puerto Colibrí", "The airport", "airport", "interior", "✈️"),
+  L("cocos", "Cocos fríos", "Coconut cart", "harbor", "outdoor", "🥥"),
   L("taxi-stand", "Sitio de Taxis", "Taxi stand", "transport", "outdoor", "🚕"),
+  L("library", "Biblioteca de Puerto Colibrí", "Puerto Colibrí Library", "residential", "interior", "📖"),
   L("station", "Terminal de Autobuses", "Bus station", "transport", "interior", "🚌"),
   L("bus-stop", "Parada · Calle Ceiba", "Bus stop", "transport", "outdoor", "🚌"),
   L("car-rental", "Renta de Autos Colibrí", "Car rental", "transport", "interior", "🚗"),
@@ -25,6 +27,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("hotel", "Hotel Mar Azul", "The hotel", "downtown", "interior", "🏨"),
   L("visitor-center", "Información Turística", "Tourist information", "downtown", "interior", "ℹ️"),
   L("museum", "Museo de la Costa Maya", "The museum", "downtown", "interior", "🖼️"),
+  L("pool-hall", "Cantina La Buchaca", "The cantina “La Buchaca” (with a pool table)", "downtown", "interior", "🎱"),
   L("sunny-cup", "Café La Ceiba", "Café “La Ceiba”", "downtown", "interior", "☕"),
   L("trattoria", "La Cocina de Lucía", "Lucía's Yucatecan restaurant", "downtown", "interior", "🌮"),
   L("threads", "Boutique Hilos", "Clothing store “Hilos”", "downtown", "interior", "👕"),
@@ -32,6 +35,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("salon", "Estética Tijeras", "Hair salon “Tijeras”", "downtown", "interior", "✂️"),
   L("bank", "Banco del Puerto", "The bank", "downtown", "interior", "🏦"),
   L("post-office", "Oficina de Correos", "The post office", "downtown", "interior", "📮"),
+  L("town-hall", "Palacio Municipal", "Town Hall", "residential", "interior", "🏛️"),
   L("town-square", "Zócalo · Tianguis", "The main square and its market stalls", "square", "outdoor", "🌺"),
   L("police", "Policía Municipal", "The police station", "square", "interior", "🚓"),
   L("apartments", "Departamentos Las Palmas", "Apartment building “Las Palmas”", "residential", "interior", "🏢"),
@@ -51,7 +55,9 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   // the Maya ruins on the point past the beach's west end, walked into through their gateway (x06–x08: the people
   // one chats with on their lawn; mexican.ts ruinsWalk)
   L("ruinas", "Zona Arqueológica · Templo del Mar", "The Maya ruins", "harbor", "outdoor", "🏛️"),
+  L("radio", "Radio Puerto Colibrí", "Radio Puerto Colibrí", "phone", "phone", "📻"),
   L("phone", "Llamada", "Phone call", "phone", "phone", "📱"),
+  L("cenote-tour", "Cenote Ka'an", "The hut at Cenote Ka'an", "harbor", "outdoor", "🤿"),
 ].map((l) => [l.id, l]));
 
 /** The town's name for beginners: how it sounds and what it means. */

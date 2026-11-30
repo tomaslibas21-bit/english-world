@@ -29,6 +29,7 @@
 //   show tú forms for him until then.
 // NEEDS: global.ts g_bye: "que le vaya bien" is there; "que pase buen fin de semana" is not (bye_wish has it here).
 
+import { countryHint } from "../personal-hints";
 import type { Ctx, EntityDef, Handler, Pending, Segment, SituationDef, StepDef } from "@/content/types";
 import { ent, t } from "@/content/dsl";
 import { WORLD_NATIONALITIES, withWorld } from "../countries";
@@ -646,7 +647,7 @@ export const smallTalk: SituationDef = {
       "me (encanta | gusta | fascina) [mucho] (este clima #nice | el clima #nice | este tiempo #nice | el sol #nice | el calor #hot | la lluvia #rain | el fresco #fresh | el frio #cold | la brisa #fresh) [de aqui] #h:w_love",
       "me (estoy | ando) (derritiendo | asando | cocinando | muriendo de calor) #hot #h:w_melting", "(estoy | ando) (sudando | empapado | empapada | sudado | sudada) [muchisimo] #hot",
       "(tengo | me muero de) [mucho | muchisimo] calor #hot",
-      "(necesito | ocupo) (un | una) (sueter | chamarra | chaqueta | abrigo | cobija) #cold #h:w_jacket", "(tengo | me muero de) [mucho | un poco de] frio #cold",
+      "(necesito | ocupo) (un | una) (sueter | jersey | chamarra | chaqueta | abrigo | cobija) #cold #h:w_jacket", "(tengo | me muero de) [mucho | un poco de] frio #cold",
       "(traigo | tengo | traje) @umb #umbrella",
       "pero [a mi | yo] me gusta [asi | el calor]",
     ] },
@@ -1337,8 +1338,8 @@ export const smallTalk: SituationDef = {
     ],
     early_bye: [t("¡Ah, | bueno! | ¡Que | le | vaya | bien!", "Oh, | okay! | (I hope) | (for) you | it-goes | well!", "Oh, okay! Take care!")],
     bus_here: [
-      t("¡Mire, | ahí | viene | su | camión!", "Look, | there | comes | your | bus!", "Look, here comes your bus!",
-        { flags: { 4: F_CAMION }, neutral: t("¡Mire, | ahí | viene | su | autobús!", "Look, | there | comes | your | bus!", "Look, here comes your bus!"),
+      t("¡Ah, | mire, | ahí | viene | su | camión!", "Oh, | look, | there | comes | your | bus!", "Oh, look, here comes your bus!",
+        { flags: { 5: F_CAMION }, neutral: t("¡Mire, | ahí | viene | su | autobús!", "Look, | there | comes | your | bus!", "Look, here comes your bus!"),
         spain: t("¡Mire, | ahí | viene | su | autobús!", "Look, | there | comes | your | bus!", "Look, here comes your bus!", { flags: {} }) }),
       t("¡Uy, | ya | llegó | su | camión!", "Oh, | already | arrived | your | bus!", "Oh, here's your bus!",
         { flags: { 4: F_CAMION }, neutral: t("¡Uy, | ya | llegó | su | autobús!", "Oh, | already | arrived | your | bus!", "Oh, here's your bus!"),
@@ -1464,7 +1465,7 @@ export const smallTalk: SituationDef = {
     from: {
       lt: "Say where you're from", slot: "country", examples: ["canada", "usa", "uk"],
       items: [
-        { id: "f_from", s: t("Soy | de | {X}.", "I'm | from | {X}.", "I'm from {X}.") },
+        { id: "f_from", s: countryHint() },
         { id: "f_nat", s: t("Soy | canadiense.", "I'm | Canadian.", "I'm Canadian."), only: (e) => e.id === "canada" },
         { id: "f_city", s: t("Soy | de | Toronto, | en | Canadá.", "I'm | from | Toronto, | in | Canada.", "I'm from Toronto, in Canada."), only: (e) => e.id === "canada" },
       ],

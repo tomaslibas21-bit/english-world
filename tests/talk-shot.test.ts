@@ -2,6 +2,7 @@
 // first visit's flight over the town (game/flyover.ts).
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
+import { CameraRig } from "../src/game/camera";
 import { covers, NEAR_TALK, shoulderShots } from "../src/game/talkShot";
 import { FLIGHT_SECONDS, flightAt, type FlyKey } from "../src/game/flyover";
 import { THEME } from "../src/game/world/theme";
@@ -42,6 +43,43 @@ describe("the conversation's nearer view", () => {
     // and they go out to the limit, no further
     expect(Math.max(...shots.map((s) => Math.hypot(s.pos.x - focus.x, s.pos.z - focus.z)))).toBeCloseTo(30, 0);
   });
+});
+
+it("carries the outgoing lens to the opposite walking shoulder over 400 ms", () => {
+  const rig = new CameraRig(375 / 667);
+  const { cam } = rig;
+  const player = V(0, 0, 0), head = V(0, 1.7, 0);
+  rig.mode = "talk";
+  rig.talk = { pos: V(0, 2.1, -3), look: V(1, 1.6, 0) };
+  rig.presentTalk(375, 667, 20, 248, 65, 0.1);
+  const original = cam.clone();
+  rig.captureFollowHandoff(player);
+  rig.mode = "follow";
+  cam.clearViewOffset();
+  rig.restoreFollowHandoff(375, 667);
+  expect(cam.position.toArray()).toEqual(original.position.toArray());
+  expect(cam.quaternion.toArray()).toEqual(original.quaternion.toArray());
+  expect(cam.projectionMatrix.elements).toEqual(original.projectionMatrix.elements);
+
+  rig.yaw = Math.PI;
+  const frame = (dt: number) => {
+    rig.update(dt, 0, false, true, false);
+    rig.applyViewShift(375, 667, 0, -80);
+    rig.presentFollowHandoff(dt, player, 375, 667, 50);
+    return cam.clone();
+  };
+  const early = frame(0.1);
+  expect(early.position.distanceTo(head)).toBeGreaterThan(2.9);
+  expect(early.position.distanceTo(original.position)).toBeLessThan(3.5);
+  expect(early.fov).toBeGreaterThan(50);
+  expect(early.fov).toBeLessThan(65);
+  expect(early.view!.offsetY).toBeLessThan(248);
+  expect(early.view!.offsetY).toBeGreaterThan(-80);
+  for (let i = 0; i < 17; i++) expect(frame(1 / 60).position.distanceTo(head)).toBeGreaterThan(2.9);
+  const settled = frame(1 / 60);
+  expect(settled.position.z).toBeGreaterThan(3);
+  expect(settled.fov).toBeCloseTo(50);
+  expect(settled.view!.offsetY).toBeCloseTo(-80);
 });
 
 describe("the first visit's flight over the town", () => {

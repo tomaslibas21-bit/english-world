@@ -15,6 +15,7 @@ const L = (id: string, name: string, lt: string, district: LocationDef["district
 export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("airport", "Maple Harbor Airport", "Oro uostas", "airport", "interior", "✈️"),
   L("taxi-stand", "Taxi Stand", "Taksi stotelė", "transport", "outdoor", "🚕"),
+  L("library", "Maple Harbor Public Library", "Meipl Harboro viešoji biblioteka", "residential", "interior", "📖"),
   L("station", "Union Station", "Traukinių ir autobusų stotis", "transport", "interior", "🚆"),
   L("bus-stop", "Bus Stop · Oak Avenue", "Autobuso stotelė", "transport", "outdoor", "🚌"),
   L("car-rental", "Harbor Car Rental", "Automobilių nuoma", "transport", "interior", "🚗"),
@@ -22,6 +23,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("hotel", "Harborview Hotel", "Viešbutis", "downtown", "interior", "🏨"),
   L("visitor-center", "Visitor Center", "Lankytojų centras", "downtown", "interior", "ℹ️"),
   L("museum", "Maple Harbor Museum of Art", "Meno muziejus", "downtown", "interior", "🖼️"),
+  L("pool-hall", "The Corner Pocket", "Biliardo salė „The Corner Pocket“", "downtown", "interior", "🎱"),
   L("sunny-cup", "Sunny Cup Café", "Kavinė „Sunny Cup“", "downtown", "interior", "☕"),
   L("trattoria", "Lucia's Trattoria", "Restoranas „Lucia's“", "downtown", "interior", "🍝"),
   L("threads", "Threads", "Drabužių parduotuvė „Threads“", "downtown", "interior", "👕"),
@@ -60,6 +62,7 @@ export const NAME_MEANING: Record<string, string> = {
   hotel: "Vaizdas į uostą",
   museum: "Meipl Harboro meno muziejus",
   "sunny-cup": "Saulėtas puodelis",
+  "pool-hall": "Kampinė kišenė (biliardo stalo kampe)",
   trattoria: "Lucijos tratorija (itališkas restoranėlis)",
   threads: "Siūlai (šnek. drabužiai)",
   pharmacy: "Uosto vaistinė",

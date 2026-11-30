@@ -1,3 +1,4 @@
+import { QUEST_PEOPLE } from "./townQuests";
 // The people of Maple Harbor. Their 3D looks follow the illustrated pictures (public/scenes) and, for the people
 // still waiting for pictures, their descriptions in docs/PICTURES-WANTED.md. Voices are Kokoro-82M American voices (Apache-2.0), rendered
 // in advance by tools/build-audio.ts. `informal` NPCs address the player with Lithuanian "tu".
@@ -24,11 +25,12 @@ export type Accessory = "apron" | "cap" | "glasses" | "sunglasses" | "hat" | "ti
   // round the skirt's hem), a guayabera's pleats, pockets and buttons, a rebozo over the shoulders (in accColor)
   | "jipi" | "bandana" | "embroidered" | "hipil" | "guayabera" | "rebozo"
   // an apron from the waist down only (a waiter's), in accColor
-  | "waistapron"
+  | "waistapron" | "polo"
   // beachwear (the Spanish edition's beach, theme.ts `beachwear`; Maple Harbor uses none): a sarong tied over a skirt's
   // shape, a light shirt worn open over a swimsuit (in accColor), a broad-brimmed sun hat (its ribbon in accColor), a
   // bucket hat (in accColor)
-  | "sarong" | "coverup" | "sunhat" | "bucket";
+  | "sarong" | "coverup" | "sunhat" | "bucket"
+  | "camera" | "rainJacket" | "flatCap" | "plaid" | "foldedPaper" | "strawBag";
 
 export interface Look {
   skin: string;
@@ -41,12 +43,15 @@ export interface Look {
   skirt?: boolean;
   /** Shorts instead of trousers (bare knees and shins). */
   shorts?: boolean;
-  /** Flip-flops in the shoe colour instead of shoes (bare feet). */
+  /** Flip-flops in the shoe colour. Match the shoe colour to the skin for bare feet. */
   flipflops?: boolean;
   acc?: Accessory[];
   accColor?: string;
   height?: number;
   build?: number;
+  child?: boolean;
+  /** An inflatable ring worn while floating in the pool. */
+  swimRing?: boolean;
   /** Something in the hands (townspeople): a coffee to go or a shopping bag while walking, a cup at a café table, a
    *  newspaper on a bench. */
   carry?: "coffee" | "bag" | "cup" | "paper";
@@ -59,7 +64,11 @@ export interface Look {
   female?: boolean;
   /** Sleeves: long ones unless given (everyone in Maple Harbor); short ones end above the elbow, none leaves the arms
    *  bare. */
-  sleeves?: "short" | "none";
+  sleeves?: "long" | "short" | "rolled" | "none";
+  /** Gather a loose long sleeve onto the wrist (opt-in; currently the Lotería caller only). */
+  gatheredCuffs?: boolean;
+  /** A fitted rash guard in the top's colour. */
+  rash?: boolean;
   /** Swimwear (the Spanish edition's beach; Maple Harbor uses none): "trunks", swim shorts to the knee in the bottom's
    *  colour, a stripe down their side; "suit", a one-piece swimsuit in the top's colour, the legs and arms bare. */
   swim?: "trunks" | "suit";
@@ -96,6 +105,8 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("chuck", "Chuck", ["Visitor Center volunteer", "Lankytojų centro savanoris"], "m", "am_michael",
     { skin: SK.light, hair: { style: "bald", color: HAIR.gray }, top: "#6d8f3e", bottom: "#4a3b2c", acc: ["glasses", "vest", "mustache"], build: 1.1 }, { speed: 1.18, bio: "Kalba labai greitai – paprašyk sulėtinti!" }),
   // Downtown
+  N("tina", "Tina", ["Pool hall owner", "Biliardo salės savininkė"], "f", "af_nicole",
+    { skin: SK.fair, hair: { style: "wavy", color: "#8c4733" }, top: "#244d39", bottom: "#364f70", acc: ["glasses", "polo"], height: 0.97 }),
   N("mia", "Mia", ["Barista", "Barista"], "f", "af_bella",
     { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, tie: "#2f7d6b" }, top: "#f4efe6", bottom: "#394150", acc: ["apron"], accColor: "#2f7d6b" }, { bio: "Piešia širdeles ant kavos putų." }),
   N("rosa", "Rosa", ["Local, born and raised", "Vietinė gyventoja"], "f", "af_aoede",
@@ -188,7 +199,7 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("frank", "Frank", ["Neighbor", "Kaimynas"], "m", "am_michael",
     { skin: SK.light, hair: { style: "short", color: HAIR.white }, top: "#6b8e5a", bottom: "#3a3f4a", acc: ["glasses", "cap"], accColor: "#5b4636", build: 1.05 }, { informal: true, bio: "Išėjęs į pensiją, mėgsta pasikalbėti apie orus." }),
   N("jordan", "Jordan", ["Personal trainer", "Asmeninė trenerė"], "f", "af_bella",
-    { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, side: -1, tie: "#f0883e" }, top: "#1f8a8a", bottom: "#23232e", acc: ["badge"] }, { informal: true, bio: "Energinga trenerė, visada šypsosi." }),
+    { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, side: -1, tie: "#f0883e" }, top: "#1f8a8a", sleeves: "none", bottom: "#23232e", acc: ["badge"] }, { informal: true, bio: "Energinga trenerė, visada šypsosi." }),
   // Advanced songs P25–P30 (chapter 8). Mr. Patel (P29), Rita, Dan and Nora (P30) are the people above.
   N("maggie", "Maggie Holt", ["Selling her car", "Parduoda savo automobilį"], "f", "af_alloy",
     { skin: SK.light, hair: { style: "wavy", color: HAIR.gray }, top: "#5d7ea8", bottom: "#c9b48a", acc: ["shades", "earrings"], height: 0.97 },
@@ -220,6 +231,7 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("mr_grant", "Mr. Grant", ["Your landlord", "Tavo nuomotojas"], "m", "am_liam",
     { skin: SK.dark, hair: { style: "bald", color: HAIR.gray }, top: "#9b3b36", bottom: "#3a3f4a", acc: ["beard", "readers"] },
     { bio: "Laiškuose labai oficialus, telefonu – visai ne." }),
+  ...QUEST_PEOPLE,
 ].map((n) => [n.id, n]));
 
 /** Voice used for English hint examples (the learner's "model" voice). */

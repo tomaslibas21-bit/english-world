@@ -9,7 +9,7 @@
 // loanwords as the voices say them). Numbers, prices and times are transcribed as they are said.
 // Not checked against the recordings word by word: tests/es/ipa.test.ts.
 import { variety } from "../../../convo/compose";
-import { numberWords, timeSay } from "./target";
+import { numberWords, spelledLetter, timeSay } from "./target";
 import { hasDigit, spokenNumbers } from "../../../convo/sayAlign";
 
 const VOWELS = "aeiouáéíóúü";
@@ -23,7 +23,7 @@ const EXCEPTIONS: Record<string, string> = {
   online: "onˈlain", email: "iˈmeil", "e-mail": "iˈmeil", uber: "ˈubeɾ", ticket: "ˈtiket", bugs: "bags", pitch: "pitʃ",
   deck: "dek", show: "tʃou", sándwich: "ˈsanwitʃ", sandwich: "ˈsanwitʃ", jeans: "ʝins", hobby: "ˈxobi", rock: "rok",
   whatsapp: "ˈwatsap", feedback: "ˈfidbak", startup: "ˈestaɾtap", crack: "kɾak", ux: "ju ˈeks", app: "ap", web: "web",
-  hot: "xot", dog: "doɡ", jazz: "ʝas", pizza: "ˈpitsa", spa: "esˈpa", stop: "esˈtop", stand: "esˈtand",
+  latte: "ˈlate", hot: "xot", dog: "doɡ", jazz: "ʝas", pizza: "ˈpitsa", spa: "esˈpa", stop: "esˈtop", stand: "esˈtand",
 };
 
 const SPAIN_EXCEPTIONS: Record<string, string> = { jeans: "ʝins", jazz: "ʝaθ", pizza: "ˈpitsa" };
@@ -128,6 +128,12 @@ function syllabify(segs: Seg[], endsVowelNS: boolean): { syl: Seg[][]; stress: n
 
 /** One Spanish word in IPA. */
 export function ipaWord(word: string, spain = variety() === "spain"): string {
+  // A standalone capital consonant is a letter name, as in a spelled answer.
+  if (/^[B-DF-HJ-NÑP-TV-XZ]$/.test(word)) {
+    const dialect = spain ? "spain" : variety() === "neutral" ? "neutral" : "default";
+    const name = spelledLetter(word, dialect);
+    if (name) return name.split(" ").map((part) => ipaWord(part, spain)).join(" ");
+  }
   const w = word.toLowerCase().replace(/[’']/g, "");
   const ex = (spain && SPAIN_EXCEPTIONS[w]) || EXCEPTIONS[w];
   if (ex) return ex;
@@ -199,8 +205,8 @@ const ipaOf = (words: string[], spain: boolean) => words
 
 /** IPA for each unit of a sentence; a number as the line's spoken form (`say`, the clip's text) says it (owner, 16 Nov
  *  2026: "742-9133" said "siete cuatro dos, noventa y uno, treinta y tres" reads so, not as one big number). */
-export function ipaForSentence(units: string[], say?: string): string[] {
-  const spain = variety() === "spain";
+export function ipaForSentence(units: string[], say?: string, mexican?: boolean): string[] {
+  const spain = !mexican && variety() === "spain";
   const toks = units.map((u) => u.split(/\s+/).filter(Boolean));
   const flat = toks.flat();
   const said = spokenNumbers(flat, say);

@@ -1,8 +1,7 @@
 // Every conversation's own icon: what the situation is about, at a glance, beside its title (the task card, the
-// lists, the map, the phone). One style throughout: Lucide's line icons (ISC license, docs/licenses/lucide.txt), drawn
-// with this game's stroke. The names are Lucide's; their shapes are in src/ui/situationIconNodes.gen.ts, written by
-// tools/situation-icons.mjs from this list. Both towns' conversations are here (the same file in both editions), so a
-// conversation keeps its icon wherever it appears.
+// lists, the map, the phone). The shapes are in src/ui/situationIconNodes.gen.ts, written by tools/situation-icons.mjs
+// from this list. They use Lucide line icons (ISC license, docs/licenses/lucide.txt) and the game's seashell glyph.
+// Both towns' conversations are here, so a conversation keeps its icon wherever it appears.
 export const SITUATION_ICONS: Record<string, string> = {
   // the airport
   "s64a-checkin": "tickets-plane",       // checking in: the boarding pass
@@ -72,4 +71,16 @@ export const SITUATION_ICONS: Record<string, string> = {
   "x06-custodio": "pyramid",             // the Temple of the Sea
   "x07-pintora": "palette",
   "x08-rosario": "umbrella",             // in the shade
+  "x09-alberca": "waves-ladder",         // the hotel pool
+  "x10-loteria": "grid-3x3",             // the lotería board
+  "x12-album": "camera",
+  "x13-por-donde": "route",
+  "x11-billar": "circle-dot",            // pool at Cantina La Buchaca
+  // Maple Harbor's own
+  "x02-photo-walk": "camera",          // Hana’s photo book
+  "x03-ask-the-way": "route",          // Earl’s directions
+  "x01-pool-hall": "circle-dot",         // pool at The Corner Pocket
+  "x14-cenote": "seashell",
+  "x15-taquilla": "clapperboard",
+  "x16-cocos": "coconut",
 };

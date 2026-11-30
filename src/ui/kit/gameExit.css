@@ -1,0 +1,43 @@
+button.game-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: start;
+  flex: none;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font: 800 0.88rem/1.2 var(--ui, system-ui);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button.game-exit-icon { inline-size: 44px; padding: 0; }
+.game-exit > svg { flex: none; }
+.game-exit > span { overflow-wrap: anywhere; }
+button.game-exit:hover { background: var(--accent-soft); }
+button.game-exit:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+.game-exit-corner {
+  position: absolute;
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto auto;
+}
+
+.game-exit-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-exit-header > .game-exit { max-inline-size: 55%; text-align: start; }
+.game-exit-header > :first-child:not(.game-exit) { min-inline-size: 0; overflow-wrap: anywhere; }

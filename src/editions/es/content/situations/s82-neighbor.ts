@@ -867,7 +867,7 @@ export const neighbor: SituationDef = {
     ],
     from_canada: [t("¡De | Canadá! | ¡Aquí | no va | a | pasar frío!", "From | Canada! | Here | you're not going | to | be cold!", "From Canada! Well, you won't be cold here!")],
     from_far: [t("¡Uy, | de | tan | lejos! | Bienvenid{m:o|f:a} | a | Puerto | Colibrí.", "Wow, | from | so | far! | Welcome | to | Puerto | Colibrí.", "Wow, all that way! Welcome to Puerto Colibrí.")],
-    from_other: [t("¡Qué | bien! | Pues, | bienvenid{m:o|f:a} | a | Puerto | Colibrí.", "How | nice! | Well, | welcome | to | Puerto | Colibrí.", "How nice! Well, welcome to Puerto Colibrí.")],
+    from_other: [t("¡Ay, | qué | bien! | Pues, | bienvenid{m:o|f:a} | a | Puerto | Colibrí.", "Oh, | how | nice! | Well, | welcome | to | Puerto | Colibrí.", "Oh, how nice! Well, welcome to Puerto Colibrí.", { neutral: t("¡Qué | bien! | Pues, | bienvenid{m:o|f:a} | a | Puerto | Colibrí.", "How | nice! | Well, | welcome | to | Puerto | Colibrí.", "How nice! Well, welcome to Puerto Colibrí.") })],
     ask_like: [
       t("¿Y | qué tal | el | pueblo? | ¿Le gusta?", "And | how's | the | town? | Do you like it?", "So how do you like the town?"),
       t("¿Y | qué | le parece | Puerto | Colibrí?", "And | what | do you think of | Puerto | Colibrí?", "And what do you think of Puerto Colibrí?"),
@@ -1196,7 +1196,7 @@ export const neighbor: SituationDef = {
             "Would you like to come over for coffee on Sunday?", { flags: { 6: EL_DAY } }) }),
     ],
     coffee_time: [
-      t("¡Qué | bueno! | ¿Le parece | a | las | cinco?", "How | nice! | Does it suit you | at | — | five?", "Great! Is five o'clock okay?", { flags: { 4: ART_TIME }, spain: t("¡Qué | bien! | ¿Le parece | a | las | cinco?", "How | nice! | Does it suit you | at | — | five?", "Great! Is five o'clock okay?", { flags: { 4: ART_TIME } }) }),
+      t("¡Qué | bueno! | ¿Le parece | a | las | cinco?", "How | nice! | Does it suit you | at | — | five?", "Great! Is five o'clock okay?", { flags: { 4: ART_TIME }, neutral: t("¡Ay, | qué | bueno! | ¿Le parece | a | las | cinco?", "Oh, | how | nice! | Does it suit you | at | — | five?", "Oh, great! Is five o'clock okay?", { flags: { 5: ART_TIME } }), spain: t("¡Qué | bien! | ¿Le parece | a | las | cinco?", "How | nice! | Does it suit you | at | — | five?", "Great! Is five o'clock okay?", { flags: { 4: ART_TIME } }) }),
     ],
     coffee_confirm: [
       t("¡Perfecto! | Ahí | nos vemos.", "Perfect! | There | see you.", "Perfect! See you then.",
@@ -1264,14 +1264,14 @@ export const neighbor: SituationDef = {
         { id: "im_name", s: t("¡Hola! | Soy | {$name}.", "Hi! | I'm | {$name}.", "Hi! I'm {$name}.") },
         { id: "moved_in", s: t("Me mudé | aquí | al lado | la semana pasada.", "I moved in | here | next door | last week.", "I moved in next door last week.") },
         { id: "new_neighbor", s: t("Soy | {m:el|f:la} | {m:nuevo|f:nueva} | {m:vecino|f:vecina}.", "I'm | the | new | neighbor.", "I'm the new neighbor.") },
-        { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "nice_meet", s: t("¡Mucho gusto!", "Nice to meet you!", "Nice to meet you!") },
       ],
     },
     name: {
       lt: "Say your name",
       items: [
-        { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "im_name", s: t("Soy | {$name}.", "I'm | {$name}.", "I'm {$name}.") },
       ],
     },

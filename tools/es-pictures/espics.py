@@ -559,7 +559,8 @@ def build_prompt(entry: dict, roles_labels: list[tuple[str, str]], parts: dict |
         pieces.append(kind["frame"])
     if kind.get("people", True) and not nobody and entry.get("people", True):
         pieces.append(parts["people"])
-    pieces.append(parts["rules_with_tags"] if tags else parts["rules"])
+    # "rules": another rules text from prompt-parts.json (b29: Maple Harbor edits keep the sign already in the picture)
+    pieces.append(parts["rules_with_tags"] if tags else parts.get(entry.get("rules") or "", parts["rules"]))
     return "\n\n".join(p.strip() for p in pieces if p and p.strip())
 
 

@@ -1,0 +1,110 @@
+{
+  "defaults": {
+    "kind": "card",
+    "aspect": "1:1",
+    "image_size": "2K",
+    "web_size": [
+      768,
+      768
+    ],
+    "web_quality": 82
+  },
+  "items": [
+    {
+      "id": "b37-cards-sme/s84-date/food",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/s84-date/food.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-pc/public/scenes-es/s84-date-emma/talk.webp#Camila at El Muelle"
+      ],
+      "prompt": "A visible plate of shrimp tacos beside Camila's menu. Camila looks up pleasantly as the learner orders."
+    },
+    {
+      "id": "b37-cards-sme/s84-date/share_starter",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/s84-date/share_starter.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-pc/public/scenes-es/s84-date-emma/talk.webp#Camila at El Muelle"
+      ],
+      "prompt": "Camila pushes a starter between two side plates for sharing at El Muelle."
+    },
+    {
+      "id": "b37-cards-sme/s84-date/pc_dessert_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/s84-date/pc_dessert_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-pc/public/scenes-es/s84-date-emma/dessert.webp#Camila at El Muelle"
+      ],
+      "prompt": "One shared dessert with exactly two visible teaspoons, one by each setting. Camila indicates that it is to share."
+    },
+    {
+      "id": "b37-cards-sme/s84-date/pc_check_coin_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/s84-date/pc_check_coin_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-pc/public/scenes-es/s84-date-emma/volado.webp#Camila at El Muelle"
+      ],
+      "prompt": "Camila asks the learner to choose a side, with one clearly visible coin poised over her open palm and the restaurant bill on the table."
+    },
+    {
+      "id": "b37-cards-sme/s84-date/pc_out_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/s84-date/pc_out_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-pc/public/scenes-es/s84-date-emma/cold.webp#Camila at El Muelle"
+      ],
+      "prompt": "It is chilly at the harbor. Camila accepts the plain sweater the learner holds out, against the same night harbor backdrop."
+    },
+    {
+      "id": "b37-cards-sme/s84-date/pc_end_cumbia_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/s84-date/pc_end_cumbia_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-pc/public/scenes-es/s84-date-emma/bye.webp#Camila at El Muelle"
+      ],
+      "prompt": "Camila gestures toward a dance floor with warm string lights and a distant band, inviting the learner to a cumbia dance."
+    },
+    {
+      "id": "b37-cards-sme/x15-taquilla/order",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/x15-taquilla/order.webp",
+      "refs": [
+        "person:cast/ben"
+      ],
+      "prompt": "At a small museum theater in Puerto Colibrí, coastal Yucatán, with modest vintage cinema decor, warm wood and deep teal accents. The clerk holds out exactly two plain ticket stubs across the box-office counter."
+    },
+    {
+      "id": "b37-cards-sme/x15-taquilla/show",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/x15-taquilla/show.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in Puerto Colibrí, coastal Yucatán, with modest vintage cinema decor, warm wood and deep teal accents. Two plain ticket stubs beneath an analog clock with its hands at seven o'clock, with no numerals or marks on the stubs."
+    },
+    {
+      "id": "b37-cards-sme/x15-taquilla/seat",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/x15-taquilla/seat.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in Puerto Colibrí, coastal Yucatán, with modest vintage cinema decor, warm wood and deep teal accents. Two adjoining central cinema seats distinguished by a pool of warm light. No people, labels, or seat numbers."
+    },
+    {
+      "id": "b37-cards-sme/x15-taquilla/fare",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/x15-taquilla/fare.webp",
+      "refs": [
+        "person:cast/ben"
+      ],
+      "prompt": "At a small museum theater in Puerto Colibrí, coastal Yucatán, with modest vintage cinema decor, warm wood and deep teal accents. Two regular ticket stubs on the counter while the clerk gestures toward a student ID with only a small portrait."
+    },
+    {
+      "id": "b37-cards-sme/x15-taquilla/id",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/x15-taquilla/id.webp",
+      "refs": [
+        "person:cast/ben"
+      ],
+      "prompt": "At a small museum theater in Puerto Colibrí, coastal Yucatán, with modest vintage cinema decor, warm wood and deep teal accents. The learner holds out a simple student ID with a small portrait and no writing. The clerk is about to take it."
+    },
+    {
+      "id": "b37-cards-sme/x15-taquilla/snack",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/x15-taquilla/snack.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in Puerto Colibrí, coastal Yucatán, with modest vintage cinema decor, warm wood and deep teal accents. One small paper carton of popcorn next to a pair of unlettered stubs on the ticket counter."
+    },
+    {
+      "id": "b37-cards-sme/x15-taquilla/pay",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/sme/x15-taquilla/pay.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in Puerto Colibrí, coastal Yucatán, with modest vintage cinema decor, warm wood and deep teal accents. A payment card held just above a contactless terminal at the box office. Plain ticket stubs wait beside it."
+    }
+  ]
+}

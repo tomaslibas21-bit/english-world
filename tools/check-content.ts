@@ -6,12 +6,13 @@ import path from "node:path";
 import { GLOBAL } from "../src/content/global";
 import { NPCS } from "../src/content/npcs";
 import { mergeRecord, mergeKey } from "../src/content/merges";
-import { buildNlu } from "../src/convo/dialogue";
+import { buildNlu, type ConvOptions } from "../src/convo/dialogue";
 import { compose, splitUnits, placeholders, setVariety, variety, type Variety } from "../src/convo/compose";
 import { resolveTarget } from "../src/convo/target";
 import type { EntityDef, SentSrc, SimTest, SituationDef } from "../src/content/types";
 import { fuzzSituation } from "./enumerate";
 import { playSim } from "./sim-play";
+import { memoizeParse } from "./replay-nlu";
 import { EDITION } from "../src/edition";
 
 const args = process.argv.slice(2);
@@ -40,11 +41,11 @@ const warn = (s: string) => { warnings++; if (verbose) console.log("  ! " + s); 
 const unregistered = new Map<string, string>();
 const suggestErrs = new Set<string>();
 
-// The English edition glosses an article "—" (Lithuanian has none); the Spanish one with the English article, or "—"
-// with a flag where English has none (docs/es/STYLE.md).
+// Lithuanian has no articles. The Spanish edition’s English layer uses the English article or a flag for an omission.
 const ES = EDITION.id === "es";
 const ARTICLES = ES ? new Set(["el", "la", "los", "las", "un", "una", "unos", "unas"]) : new Set(["a", "an", "the", "A", "An", "The"]);
-const articleGlossOk = (gloss: string) => (ES ? /^(the|a|an|some|one)\b/i.test(gloss) : /^—/.test(gloss));
+const englishGloss = ES && EDITION.helper === "en";
+const articleGlossOk = (gloss: string) => englishGloss ? /^(the|a|an|some|one)\b/i.test(gloss) : /^—/.test(gloss);
 function stripPunct(w: string) { return w.replace(/^[\s"“”'‘’(¿¡]+|[\s"“”'‘’.,!?;:)…]+$/g, ""); }
 
 /** Latin American words Spain says otherwise (docs/es/STYLE.md "Spain Spanish"): in a line as Spain's Spanish says it,
@@ -72,7 +73,7 @@ function checkUnits(where: string, s: SentSrc, look: (id: string) => EntityDef |
   for (const v of variants) splitUnits(v).forEach((u, i) => {
     if (u.includes("{")) return;
     const w = stripPunct(u);
-    if (ARTICLES.has(ES ? w.toLowerCase() : w) && !(lt[i] || "").startsWith("{") && !s.flags?.[i] && !articleGlossOk(lt[i] ?? "")) warn(`${where}: article "${u}" glossed "${lt[i]}" (expected ${ES ? "the / a / an / some, or a flag saying why not" : "—"})`);
+    if (ARTICLES.has(ES ? w.toLowerCase() : w) && !(lt[i] || "").startsWith("{") && !s.flags?.[i] && !articleGlossOk(lt[i] ?? "")) warn(`${where}: article "${u}" glossed "${lt[i]}" (expected ${englishGloss ? "the / a / an / some, or a flag saying why not" : "—"})`);
     if (/\s/.test(w) && !mergeRecord(w) && !currentSit?.merges?.[mergeKey(w)]) unregistered.set(mergeKey(w), (currentSit?.id ?? "") + " " + where);
   });
   if (/\d|\$/.test(s.en.replace(/\{\$[a-z]+\}/gi, "")) && !s.say) warn(`${where}: digits without a spoken form (say)`);
@@ -150,6 +151,7 @@ for (const sit of sits) {
   if (sit.tests?.length) console.log(`  NLU tests: ${pass}/${sit.tests.length}`);
 
   // simulations (several seeds), played as in tools/sim-play.ts
+  const sharedNlu = new Map([[sit.id, memoizeParse(nlu)]]);
   for (const sim of sit.sims || []) {
     let okSeeds = 0; const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     const fails: string[] = [];
@@ -158,7 +160,7 @@ for (const sit of sits) {
     const unclear = new Map<string, number[]>();
     const misplaced = new Map<string, number[]>();
     for (const seed of seeds) {
-      const r = simulate(sit, sim, seed);
+      const r = simulate(sit, sim, seed, sharedNlu);
       // a completed conversation must have its whole checklist ticked (the checklist = what the task needs)
       const open = r.completed ? r.openAtCompletion : [];
       // `expect.state`: values the situation's state must have at the end
@@ -210,9 +212,10 @@ function deepPartial(actual: any, exp: any): boolean {
 
 function suggestErr(m: string) { if (!suggestErrs.has(m)) { suggestErrs.add(m); err(m); } }
 
-export function simulate(sit: SituationDef, sim: SimTest, seed: number) {
+export function simulate(sit: SituationDef, sim: SimTest, seed: number, sharedNlu?: ConvOptions["sharedNlu"]) {
   const log: string[] = [];
   const r = playSim(sit, sim, seed, {
+    sharedNlu,
     onTurn: (conv, t, out) => {
       if (t) log.push(`YOU${t.auto ? " (auto)" : ""}: ${t.say}${out.understood ? "" : " (not understood)"}`);
       log.push("NPC: " + out.lines.map((l) => l.sentence.en).join(" "));

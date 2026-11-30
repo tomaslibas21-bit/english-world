@@ -1,0 +1,334 @@
+{
+  "_about": "b24 in-town reading ads, PC: illustrated posters replacing weak in-game renders on place boards. Square 1K, no text.",
+  "scenes": {},
+  "defaults": {
+    "model": "gemini-nano-banana-2.1",
+    "kind": "ad",
+    "web_size": [
+      1024,
+      1024
+    ]
+  },
+  "items": [
+    {
+      "id": "ads-pc/pc-ad-001",
+      "kind": "ad",
+      "prompt": "A hand drops a big green avocado into a striped market bag whose open top curves like a smile, with a bright red tomato already inside. A produce stall and its canvas awning frame the bag.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-001.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-002",
+      "kind": "ad",
+      "prompt": "A traveler holds a single ticket by the open door of a bus but keeps looking back at the palm-shaded town. The bus terminal's low roof frames the moment.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-002.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-003",
+      "kind": "ad",
+      "prompt": "Two hands race for the last tortilla in a cloth-lined basket beside a plate of slow-cooked pork. The table sits against a tiled restaurant wall.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-003.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-004",
+      "kind": "ad",
+      "prompt": "A lone striped billiard ball teeters over the corner pocket of a green cantina pool table. One player in a yellow shirt leans close with a satisfied grin.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-004.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-011",
+      "kind": "ad",
+      "prompt": "A customer in a short-sleeved shirt takes a big bite of a pink shell-patterned sweet roll, sending crumbs down toward their belly. A clay cup of coffee sits on the café table.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-011.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-013",
+      "kind": "ad",
+      "prompt": "A clerk in a short-sleeved blouse uses both hands to show a sharp turn across the visitor information counter. A puzzled traveler peers over a half-folded map.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-013.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-017",
+      "kind": "ad",
+      "prompt": "A teenage surfer in a swim shirt grins as a little wave flattens their carefully combed hair. A thatched surf hut sits just up the beach.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-017.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-019",
+      "kind": "ad",
+      "prompt": "A bright rolling suitcase comes around an airport baggage carousel with a small camera slung over its handle and a sunhat perched on top.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-019.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-021",
+      "kind": "ad",
+      "prompt": "A shopper peeks out of a fitting-room curtain already wearing a bright new blouse and admiring it in the mirror. Their old shirt hangs from a hook inside the booth.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-021.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-024",
+      "kind": "ad",
+      "prompt": "A cardboard parcel covered in colorful stamps with tiny pictures of boats and birds lands on a postal counter. The traveler picking it up glances down at their much less decorated passport.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-024.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-027",
+      "kind": "ad",
+      "prompt": "At a bank counter, a customer drops a coin into a clear savings jar with a tiny beach umbrella inside. The bars of a teller window sit behind the jar.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-027.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-029",
+      "kind": "ad",
+      "prompt": "A moviegoer in a linen shirt puts a finger to their lips over a big tub of popcorn as if asking it to be quiet. Two plain tickets rest on the museum cinema counter.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-029.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-032",
+      "kind": "ad",
+      "prompt": "A customer in a salon cape opens their eyes wide as the stylist clips the bangs out of the way. A lock of hair drops in front of the salon mirror.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-032.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-035",
+      "kind": "ad",
+      "prompt": "A guest at the hotel desk holds two matching keys, tucking one into a zippered pouch while the other dangles from a finger. A brass service bell sits on the counter.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-035.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-037",
+      "kind": "ad",
+      "prompt": "A gray-haired guide in a straw hat points up the weathered limestone steps of a Maya temple while a visitor listens. A strip of blue sea shows beyond the ruins.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-037.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-041",
+      "kind": "ad",
+      "prompt": "A patient in a short-sleeved shirt makes a big pained face and holds their belly while sitting on the edge of a clinic exam table. A clinician in blue scrubs is just starting to ask what's wrong.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-041.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-043",
+      "kind": "ad",
+      "prompt": "A bulging suitcase sits on an airport check-in scale with a painted pottery turtle and a rolled woven blanket poking out. One hand tries to push the lid flat.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-043.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-047",
+      "kind": "ad",
+      "prompt": "A passenger steps out of a taxi into the broad shadow of a ceiba tree and closes their eyes in relief. The sunny town square is just beyond the shade.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-047.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-049",
+      "kind": "ad",
+      "prompt": "Inside a rental car, a driver's left sandal rests on a folded beach towel beside the two pedals. A rental attendant holds out the keys through the open driver-side door.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-049.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-051",
+      "kind": "ad",
+      "prompt": "A squeegee clears a broad stripe through beach sand stuck to a windshield, pushing a little shell aside. A fuel pump is visible through the clean patch.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-051.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-053",
+      "kind": "ad",
+      "prompt": "A bright shirt billows on a clothesline above a washing machine on a flat apartment roof. Palm tops rise just beyond the low stucco wall.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-053.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-055",
+      "kind": "ad",
+      "prompt": "A hand lowers a big clear bag of ice into an open picnic cooler beside the low chest freezer of a corner store.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-055.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-059",
+      "kind": "ad",
+      "prompt": "A canvas on an easel holds a painting of a stepped limestone temple beside a bright strip of blue sea. The real temple and water line up with the painting behind it.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-059.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-061",
+      "kind": "ad",
+      "prompt": "A visitor in shorts props a foot on a stool by the pharmacy counter and points to the mosquito bites on their shin. One round, well-fed mosquito drifts away.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-061.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-065",
+      "kind": "ad",
+      "prompt": "A young adult in workout clothes frowns at a stubborn padlock held in both hands at a gym locker. A dumbbell sits forgotten on the bench below.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-065.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-067",
+      "kind": "ad",
+      "prompt": "A narrow street slopes away from a corner of the town square between pale stucco walls toward a bright slice of turquoise sea. A lone walker heads down toward the water.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-067.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-070",
+      "kind": "ad",
+      "prompt": "On a white limestone path, a small figure in a straw hat cups one hand behind his ear as a stone opens its mouth. A pool of dark water borders the path inside the grotto.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-070.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-071",
+      "kind": "ad",
+      "prompt": "A closed silver laptop rides the airport security conveyor alone in a bright plastic tray, like a little suitcase on its own trip.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-071.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-073",
+      "kind": "ad",
+      "prompt": "A traveler in a coral shirt pivots so fast between two airport boarding doors that their rolling bag skids sideways. A gate agent points them toward the other door.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-073.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-078",
+      "kind": "ad",
+      "prompt": "A traveler in a light linen shirt pulls a bright striped swimsuit halfway out of a carry-on at passport control. An officer in uniform looks down from behind the counter.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-078.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-079",
+      "kind": "ad",
+      "prompt": "A visitor wearing audio-guide headphones leans toward a museum painting as a little painted boat seems to glide right out of its frame.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-079.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-081",
+      "kind": "ad",
+      "prompt": "On a city bus, a rider in a turquoise shirt hugs a cloth bag like a pillow and sinks into the seat just as the driver points toward the open door at their stop.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-081.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-083",
+      "kind": "ad",
+      "prompt": "A young woman in a light blouse recognizes an old friend in the town square and does a double take at their bright blue hair. Both are smiling beside the fountain.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-083.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-086",
+      "kind": "ad",
+      "prompt": "In a tiled backyard, a woman in a yellow blouse brings two guests together for a handshake just as one of them starts reaching toward the sizzling meat on the grill.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-086.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-088",
+      "kind": "ad",
+      "prompt": "A resident in fluffy slippers hurries out of a stucco apartment entry carrying a tied trash bag. A collector rings a handbell beside the garbage truck at the curb.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-088.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-089",
+      "kind": "ad",
+      "prompt": "At a seaside restaurant, a smiling diner eases back into their chair when their date lifts two cups of coffee. The evening sun still hangs above the water.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-089.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-093",
+      "kind": "ad",
+      "prompt": "A hand stretches across a home dinner table and stops just short of the salt shaker beside another diner's plate. A cloth basket of tortillas sits between them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-093.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-096",
+      "kind": "ad",
+      "prompt": "An office newcomer in a short-sleeved shirt holds an empty mug and peeks around a cubicle partition. The coffee maker is just around the corner.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-096.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-098",
+      "kind": "ad",
+      "prompt": "A green iguana stretches out in full sun on a flat limestone block. Just behind it, an older woman in a flowered blouse weaves a hammock in the shade of the ruin wall.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-098.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-100",
+      "kind": "ad",
+      "prompt": "A small forest spirit in a plain dress, with a flower in her braid, holds up two fingers from the center of a bridge of tangled roots. Dark water glints beneath the bridge.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-100.webp"
+    }
+  ]
+}
