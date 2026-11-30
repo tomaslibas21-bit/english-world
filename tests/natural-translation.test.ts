@@ -1,12 +1,23 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { naturalSignals } from "../tools/gloss-audit";
+import { copiesLiteralGloss, naturalSignals } from "../tools/gloss-audit";
 
 test("identifies gloss chunks that need a natural reading", () => {
   expect(naturalSignals({ glossChunks: ["Enjoy", "your", "visit."] })).toEqual([]);
   expect(naturalSignals({ glossChunks: ["For", "to-serve-you.", "—", "it costs"] }))
     .toEqual(["dash", "hyphen", "multi-word"]);
+});
+
+test("rejects copied teaching hyphens and dash columns", () => {
+  for (const glue of ["-", "‑"]) {
+    const glossChunks = ["For", ["to", "serve", "you."].join(glue)];
+    expect(copiesLiteralGloss({ glossChunks, nat: glossChunks.join(" ") })).toBe(true);
+    expect(copiesLiteralGloss({ glossChunks: ["A", "push" + glue + "up."], nat: "A push-up." })).toBe(false);
+  }
+  const glossChunks = ["—", "Automobilis", "blizga", "—", "saulėje."];
+  expect(copiesLiteralGloss({ glossChunks, nat: "— Automobilis blizga — saulėje!" })).toBe(true);
+  expect(copiesLiteralGloss({ glossChunks, nat: "Automobilis blizga saulėje." })).toBe(false);
 });
 
 test("in-scope literal chunks have a natural translation", () => {

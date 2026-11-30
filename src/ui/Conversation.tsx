@@ -806,6 +806,8 @@ function optionEntities(sit: SituationDef, options?: string | string[]): EntityD
 
 function Line({ l, speaking, lt, ipa, nat }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean }) {
   const situationId = useStore((s) => s.conv.sitId);
+  const sayLt = useStore((s) => s.settings.sayLt);
+  const sayIpa = useStore((s) => s.settings.sayIpa);
   if (l.who === "npc" && l.sentence) {
     const npc = NPCS[l.npc!];
     const replay = (slow: boolean) => void replayNpc([l], slow);
@@ -833,7 +835,9 @@ function Line({ l, speaking, lt, ipa, nat }: { l: TranscriptLine; speaking: bool
       <div className={"msg you" + appearance}>
         <div className="bubble">
           {l.via && <Via via={l.via} />}
-          <span lang="en">{clarify ? `„${l.text}“` : l.text}</span>
+          {l.sentence?.units.length && (sayLt || sayIpa)
+            ? <Interlinear s={l.sentence} source={{ situationId }} lt={sayLt} ipa={sayIpa} compactNat />
+            : <span lang="en">{clarify ? `„${l.text}“` : l.text}</span>}
           {accepted && <span className="ok"><Icon name="check" size={matched ? 16 : 14} strokeWidth={2.5} label="Suprasta" /></span>}
           {retry && <Icon name="restart" size={16} className="retry-mark" />}
         </div>

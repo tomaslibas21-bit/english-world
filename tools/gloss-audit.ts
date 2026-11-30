@@ -472,8 +472,8 @@ function naturalException(line: Row) {
   return line.layer === "MH-lt" && line.format === "ad" && line.id === "mh-ad-068.headline";
 }
 
-function conventionalHyphens(line: Row) {
-  const hyphenated = line.glossChunks.flatMap((chunk) => words(chunk)).filter((word) => word.includes("-"));
+function conventionalHyphens(line: Pick<Row, "glossChunks">) {
+  const hyphenated = line.glossChunks.flatMap((chunk) => words(chunk.replaceAll("‑", "-"))).filter((word) => word.includes("-"));
   // English compound words, number spellings and a work's title keep their real hyphen.
   // The Lithuanian skater's ta-dam keeps the hyphen of the interjection.
   return hyphenated.every((word) => /^(?:push-up|brand-name|three-cornered|twenty-(?:one|two|three|four|five|six|seven|eight|nine)|ta-dam)$/.test(word));
@@ -482,6 +482,15 @@ function conventionalHyphens(line: Row) {
 function naturalComparison(text: string): string {
   return text.normalize("NFC").toLowerCase().replace(/(?<=[\p{L}\p{N}])[-‑](?=[\p{L}\p{N}])/gu, "−")
     .replace(/[\p{P}\s]+/gu, " ").trim();
+}
+
+/** A copied gloss is only a reading when it can already be read as a natural sentence. */
+export function copiesLiteralGloss(line: Pick<Row, "glossChunks" | "nat">): boolean {
+  const gloss = line.glossChunks.join(" ");
+  if (naturalComparison(line.nat) !== naturalComparison(gloss)) return false;
+  const signals = naturalSignals(line);
+  return (signals.includes("dash") && /—/u.test(line.nat)) ||
+    (signals.includes("hyphen") && !conventionalHyphens(line));
 }
 
 function stats(lines: Line[]) {
@@ -590,9 +599,7 @@ async function main() {
       const failures = candidates.filter((line) => {
         if (!line.signals.length || naturalException(line)) return false;
         if (line.reason === "missing") return true;
-        // Reject a literal join that leaves untranslated columns or teaching hyphens in the reading.
-        if (line.signals.includes("dash") && line.nat.trim() === line.glossChunks.join(" ")) return true;
-        return line.signals.includes("hyphen") && !conventionalHyphens(line);
+        return copiesLiteralGloss({ ...line, nat: line.authoredNat ?? line.nat });
       });
       if (failures.length) throw new Error("Missing natural translations:\n" + failures.map(describe).join("\n"));
       console.log(town + " natural-translation lint checked " + rows.length + " in-scope rows");

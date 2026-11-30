@@ -57,7 +57,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   // food_order
   mh_food_ask: [
-    t("So, | what | looks | good?", "Tai | kas | atrodo | skaniai?", "Tai ko norėtum paragauti?"),
+    t("So, | what | looks | good?", "Tai | kas | atrodo | skaniai?", "Na, kas tau atrodo skaniai?"),
     t("See | anything | you | like?", "Ar matai | ką nors, | tau | patinka?", "Matai ką nors, kas tau patinka?"),
   ],
   mh_food_cod: [

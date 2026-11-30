@@ -20,9 +20,9 @@ const unitOf = (t: EventTarget | null) => (t instanceof Element && !t.closest(".
 
 /** `natTip`: NPC lines with the natural sentence off. `compactNat`: player examples, with differing natural
  *  wording behind an asterisk on every screen size and no separate translation row. */
-export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, sourceSentence, source, portalHost, keyboard }: {
+export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, sourceSentence, source, portalHost, keyboard, interactive = true }: {
   s: Sentence; sourceSentence?: Sentence; lt: boolean; ipa: boolean; nat?: boolean; natTip?: boolean; compactNat?: boolean; highlight?: boolean;
-  source?: PhraseSource; portalHost?: HTMLElement; keyboard?: boolean;
+  source?: PhraseSource; portalHost?: HTMLElement; keyboard?: boolean; interactive?: boolean;
 }) {
   const plain = !lt && !ipa;
   const saved = useCards((c) => c.keys);
@@ -37,9 +37,9 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, so
   const natStar = lt && (compactNat || !!natTip && nat === false) && hasNaturalTip(original);
   /** the line's word notes, each once */
   const notes = useMemo(() => (lt ? [...new Set(s.units.map((u) => u.flag?.trim()).filter((f): f is string => !!f))] : []), [s, lt]);
-  const star = natStar || notes.length > 0;
+  const star = interactive && (natStar || notes.length > 0);
   // only a deliberate tap on a word opens the popover (not a text selection or a drag)
-  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+  const onClick = (e: MouseEvent<HTMLElement>) => {
     const el = unitOf(e.target), from = down.current;
     down.current = null;
     if (!el || (from && from !== el) || !e.currentTarget.contains(el)) return;
@@ -47,9 +47,10 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, so
     const i = Number(el.dataset.i);
     setOpen((o) => (o && o.i === i ? null : { i, el }));
   };
+  const Text = interactive ? "div" : "span";
   return (
-    <div>
-      <div className={"il" + (plain ? " plain" : "") + (highlight ? " hl" : "")} lang="en" onPointerDown={(e) => { down.current = unitOf(e.target); }} onClick={onClick}>
+    <Text>
+      <Text className={"il" + (plain ? " plain" : "") + (highlight ? " hl" : "")} lang="en" onPointerDown={interactive ? (e) => { down.current = unitOf(e.target); } : undefined} onClick={interactive ? onClick : undefined}>
         {s.units.map((u, i) => {
           const dash = u.lt.startsWith("—");
           const isSaved = !dash && saved.has(cardKey(u.en));
@@ -58,9 +59,9 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, so
           // it never wraps the word); a tap on it is not a tap on the word (unitOf)
           const pin = star && i === s.units.length - 1 && <span className="nat-pin"><NatTip key={original.en + "|" + original.nat} text={natStar ? original.nat : ""} notes={notes} portalHost={portalHost} /></span>;
           return (
-            <span className={"u tap" + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={i}
-              tabIndex={keyboard ? 0 : undefined} role={keyboard && !pin ? "button" : undefined}
-              onKeyDown={keyboard ? (e) => {
+            <span className={"u" + (interactive ? " tap" : "") + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={interactive ? i : undefined}
+              tabIndex={interactive && keyboard ? 0 : undefined} role={interactive && keyboard && !pin ? "button" : undefined}
+              onKeyDown={interactive && keyboard ? (e) => {
                 if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
                 e.preventDefault(); e.stopPropagation();
                 if (!e.repeat) e.currentTarget.click();
@@ -71,10 +72,10 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, so
             </span>
           );
         })}
-      </div>
-      {lt && !compactNat && nat !== false && s.nat && <div className="nat" lang="lt">{s.nat}</div>}
-      {open && open.i < s.units.length && <WordPopover s={original} index={original.units.length - s.units.length + open.i} anchor={open.el} onClose={close} source={source} portalHost={portalHost} />}
-    </div>
+      </Text>
+      {lt && !compactNat && nat !== false && s.nat && <Text className="nat" lang="lt">{s.nat}</Text>}
+      {interactive && open && open.i < s.units.length && <WordPopover s={original} index={original.units.length - s.units.length + open.i} anchor={open.el} onClose={close} source={source} portalHost={portalHost} />}
+    </Text>
   );
 }
 

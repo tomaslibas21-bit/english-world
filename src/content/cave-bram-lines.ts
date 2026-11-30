@@ -30,7 +30,7 @@ export const bramLines = {
   not_yet: [t("In | a | moment. | Tell | me | a little | about | yourself.", "Po | — | akimirkos. | Papasakokite | man | truputį | apie | save.", "Tuojau. Pirmiau šiek tiek papasakokite apie save.")],
   dir_path: [t("Follow | the | gray | path | into | the | hall.", "Sekite | — | pilkąjį | taką | į | — | menę.", "Eikite pilkuoju taku į menę.")],
   dir_first: [t("The | first | stone | is | left | of | the | tree.", "— | pirmasis | akmuo | yra | kairėje | — | — | medžio.", "Pirmasis akmuo – medžio kairėje.")],
-  dir_rest: [t("Look | right | by | the | pool. | Then | go | to | the | falls.", "Pažvelkite | dešinėn | prie | — | vandens. | Tada | eikite | prie | — | krioklio.", "Gerai pasižiūrėkite prie vandens telkinio. Paskui eikite prie krioklio.")],
+  dir_rest: [t("Look | right | by | the | pool. | Then | go | to | the | falls.", "Pažvelkite | dešinėn | prie | — | vandens. | Tada | eikite | prie | — | krioklio.", "Pažvelkite į dešinę prie vandens. Tada eikite prie krioklio.")],
   dir_second: [t("The | second | is | on the right, | by | the | pool.", "— | Antrasis | yra | dešinėje, | prie | — | vandens.", "Antrasis – dešinėje, prie vandens.")],
   dir_third: [t("The | third | is | by | the | falls, | at | the | back.", "— | trečiasis | yra | prie | — | krioklio, | — | — | gale.", "Trečiasis – menės gale, prie krioklio.")],
   dir_recap: [t("Left | of | the | tree, | right | by | the | pool, | then | the | falls.", "Kairėje | — | — | medžio, | dešinėje | prie | — | vandens, | tada | — | krioklys.", "Medžio kairėje, tada dešinėje prie vandens, paskui prie krioklio.")],

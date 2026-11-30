@@ -92,9 +92,15 @@ describe("the markup", () => {
     expect(out).not.toContain('nat-star');
     expect(out).toContain('class="lt"');
     expect(out).toContain('class="ipa"');
-    const punctuation = sent("A | coffee, | please.", "— | Kavos, | prašom.", "KAVOS — prašom!");
+    const punctuation = sent("Coffee, | please.", "Kavos, | prašom.", "KAVOS — prašom!");
     expect(natMatchesGloss(punctuation)).toBe(true);
     expect(html({ s: punctuation, lt: true, ipa: false, compactNat: true })).not.toContain('nat-star');
+  });
+
+  it("puts the natural line behind a star when the displayed literal has dash columns", () => {
+    const s = sent("El | automóvil | brilla | al | sol.", "— | Automobilis | blizga | — | saulėje.", "Automobilis blizga saulėje.");
+    expect(natMatchesGloss(s)).toBe(false);
+    expect(starOf(html({ s, lt: true, ipa: false, nat: false, natTip: true }))).toBeTruthy();
   });
 
   it("puts differing player wording behind the same accessible tooltip, without a natural row", () => {
