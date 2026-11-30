@@ -4540,6 +4540,18 @@
     },
     "mh:pair:cb6d41e64e27f0e1414e": {
       "base": "grįžta"
+    },
+    "mh:pair:50c627c6202e1627bd36": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:569590e0f0a286866a9a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3c0c1a742bcebc2551ec": {
+      "needsContext": true,
+      "kind": "lit"
     }
   },
   "byPair": {
@@ -5734,7 +5746,10 @@
     "[\"pier restaurant\",\"restoraną the pier\"]": "mh:pair:a21fb021c462133b9842",
     "[\"a little\",\"truputėlio\"]": "mh:pair:a4c45c3827faa294fa95",
     "[\"a little\",\"trupučiu\"]": "mh:pair:c94563fa078dfa2b34bd",
-    "[\"turns back\",\"negrįžta\"]": "mh:pair:cb6d41e64e27f0e1414e"
+    "[\"turns back\",\"negrįžta\"]": "mh:pair:cb6d41e64e27f0e1414e",
+    "[\"pick up\",\"išsivešime\"]": "mh:pair:50c627c6202e1627bd36",
+    "[\"pick up\",\"išveža\"]": "mh:pair:569590e0f0a286866a9a",
+    "[\"pick up\",\"pakelčiau\"]": "mh:pair:3c0c1a742bcebc2551ec"
   },
   "byText": {
     "[\"Which hand?\",\"Kurią ranką?\"]": "mh:pair:81b897f3debeb86b7513",

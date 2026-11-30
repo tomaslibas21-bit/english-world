@@ -138,6 +138,25 @@ export function writeContextTags(root: string, edition: Edition, contextPair: (t
   }
 
   const folder = edition === "mh" ? "src/content/phrases" : "src/editions/es/content/phrases";
+  if (edition === "mh") {
+    // The object supplies the sense of "pick up" in each complete sentence.
+    for (const [target, shown] of [
+      ["I was wrong too, you know. Too proud to pick up the phone.",
+        "Žinai, aš irgi klydau. Buvau per daug išdidus, kad pakelčiau ragelį."],
+      ["They pick up the trash on Mondays.", "Šiukšles išveža pirmadieniais."],
+      ["We'll also pick up the old fridge for free.", "Senąjį šaldytuvą taip pat išsivešime nemokamai."],
+      ["Yes, we'll pick up the old fridge for free.", "Taip, senąjį šaldytuvą išsivešime nemokamai."],
+    ]) {
+      if (!explicit.has(contextPair(target, shown))) review({ target, shown });
+    }
+    for (const shown of ["išsivešime", "išveža", "pakelčiau"]) {
+      const target = "pick up";
+      const pair = contextPair(target, shown);
+      if (explicit.has(pair)) continue;
+      const key = `${edition}:pair:${createHash("sha256").update(pair).digest("hex").slice(0, 20)}`;
+      entries.push({ target, shown, key, decision: { needsContext: true, kind: "lit" } });
+    }
+  }
   if (edition === "pc-lt") {
     // The requested dentist correction supplies an equivalent natural translation.
     review({
