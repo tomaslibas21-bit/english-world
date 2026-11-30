@@ -70,7 +70,7 @@ it("courses the airport drop-off's closed hip within the old roof and keeps the 
     expect(col.boxes).toHaveLength(2); expect(col.circles).toHaveLength(2);
     expect(add).toHaveBeenCalledTimes(1);
     expect(add.mock.calls[0].slice(4)).toEqual([5, 1.5,
-      c.x0 + 1.2 + 0.1 * Math.sin(-1.15), 3, c.z0 - 3.6 + 0.1 * Math.cos(-1.15), -1.15, true]);
+      c.x0 + 1.2 + 0.1 * Math.sin(-1.15), 3, c.z0 - 3.6 + 0.1 * Math.cos(-1.15), -1.15, true, undefined]);
   } finally { original.dispose(); g.dispose(); material.dispose(); disposeParts([...parts, ...roofs]); }
 });
 

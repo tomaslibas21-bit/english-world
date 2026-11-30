@@ -113,7 +113,7 @@ it("fits the hut's thatch courses inside the old hip and leaves Inés's approach
     expect(colliders.blocked(spot.guide!.ax, spot.guide!.az, 0.38)).toBe(false);
     expect(floorY(spot.guide!.ax, spot.guide!.az)).toBe(0);
     expect(atlas.add).toHaveBeenCalledWith(expect.stringContaining("cenote:"), expect.anything(), expect.anything(), expect.anything(),
-      expect.anything(), expect.anything(), expect.anything(), expect.anything(), expect.anything(), expect.anything());
+      expect.anything(), expect.anything(), expect.anything(), expect.anything(), expect.anything(), expect.anything(), false, undefined);
   } finally {
     for (const [geometry] of parts) geometry.dispose();
     material.dispose();

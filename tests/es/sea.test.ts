@@ -72,6 +72,8 @@ describe("Puerto Colibrí open water", () => {
       expect(header).not.toContain('class="gate-ink"');
       expect(header).toContain(L(SEA_UI.hear));
       expect(header).toContain(`${L(SEA_UI.points)} <b class="road-points-value">0</b>`);
+      const message = pool.gaps.find(({ word }) => word.situation === "s65b-baggage" && word.en === "mensaje");
+      expect(message?.options[message.right]).toBe("mensaje");
       const history = pool.listen.slice(0, 7).map((prompt) => ({ prompt, correct: true }));
       expect(history).toHaveLength(7);
       const gap = pickPrompt(pool, [], [], history, 8, Math.random);

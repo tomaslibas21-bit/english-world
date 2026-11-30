@@ -51,7 +51,7 @@ export function loteriaTables(col: Colliders) {
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
   const boardPrint: typeof parts = [];
   const bulbs: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
-  const wood = "#91623f", iron = "#513d35", paper = "#fff0c8", red = "#aa3c40";
+  const wood = "#b6895f", iron = "#513d35", paper = "#fff0c8", red = "#aa3c40";
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) =>
     parts.push([boxGeo(w, h, d, x, y, z), color]);
   const table = (x: number, z: number, w: number, d: number, cloth: string) => {
@@ -80,7 +80,7 @@ export function loteriaTables(col: Colliders) {
     col.addBox(x, z, w, d);
   };
   const seats = [21.55, 22.75, 25.1, 26.2, 27.15];
-  TABLES.forEach((x, i) => table(x, TABLE_Z, 3.35, 1, i === 0 ? "#af544a" : "#4c8581"));
+  TABLES.forEach((x, i) => table(x, TABLE_Z, 3.35, 1, i === 0 ? "#c46b58" : "#6daca3"));
   for (const [i, x] of seats.entries()) {
     const z = TABLE_Z + 0.98;
     box(0.56, 0.09, 0.53, x, TABLE_SEAT - 0.045, z, wood);

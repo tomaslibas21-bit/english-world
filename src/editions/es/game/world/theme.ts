@@ -476,11 +476,11 @@ export const THEME: TownTheme = {
   // the town's name on the malecón where calle Ceiba meets it, the sea behind it (clear of the bench at x 0, the
   // sidewalk's palms and lamps, and the chatting pair)
   // the light outdoors: a warmer sun, a touch more exposure, a bluer zenith over a warm horizon, bigger cumulus
-  // (graphics round 6, `late`) a late afternoon: the sun lower (37° up, from the same side) and golden, a little less
-  // flat fill (cooler, so shade reads blue against the warm light), the dome painted with the sun's halo and cumulus
+  // The low golden sun (37° up) keeps its direction. A soft sky fill lifts the shaded faces of the plaza
+  // and buildings, with the sun's halo and cumulus painted on the dome.
   light: {
-    sun: "#ffd9a3", exposure: 1.1, sky: ["#3a8fe0", "#9ccff2", "#fbdcb6"], fog: "#e6e2d6", hemi: ["#dce8ff", "#b3ad78"], clouds: 1.5,
-    late: { at: [-52, 46, 38], sunI: 3.05, hemiI: 1.3, glow: "#ffad5c", clouds: ["#fffdf6", "#d3cbdc"] },
+    sun: "#ffd9a3", exposure: 1.23, sky: ["#3a8fe0", "#9ccff2", "#fbdcb6"], fog: "#e6e2d6", hemi: ["#e4ecf5", "#b3ad78"], clouds: 1.5,
+    late: { at: [-52, 46, 38], sunI: 3.05, hemiI: 1.42, glow: "#ffad5c", clouds: ["#fffdf6", "#d3cbdc"] },
   },
   // the houses' fronts: a rodapié, a grille over the door with its number on a talavera tile, plants by it
   houseFronts: { sophie: "12", dan: "24", house3: "31", house4: "47", house5: "53" },
