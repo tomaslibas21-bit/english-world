@@ -1,6 +1,6 @@
 // Maple Harbor: a small American coastal town. X = east, Z = south (north is -Z), 1 unit = 1 m.
 import { QUEST_PEOPLE_SPOTS } from "../../content/townQuests";
-import { ROAD_EDITION } from "../../content/road";
+import { ROAD_EDGES, ROAD_EDITION } from "../../content/road";
 import { LIBRARY_ENABLED } from "../../content/library";
 import { LOCATIONS } from "../../content/locations";
 import type { CarModelName, CarPlacement } from "./carModels";
@@ -34,15 +34,30 @@ export interface BuildingDef {
 export const VISITOR_BENCH = { x: -48, z: -17.5 };
 export const WORLD = { minX: -112, maxX: 182, minZ: -104, maxZ: 96 };
 
-export const ROADS: Road[] = [
+const STREET_PLAN: Road[] = [
   { x1: -104, z1: -55, x2: 126, z2: -55, w: 9, name: "Harbor Road" },
-  { x1: ROAD_EDITION.enabled ? WORLD.minX : -104, z1: ROAD_EDITION.edge.z, x2: 132, z2: -8, w: 10, name: ROAD_EDITION.edge.street },
+  { x1: -104, z1: -8, x2: 132, z2: -8, w: 10, name: "Main Street" },
   { x1: -104, z1: 38, x2: 126, z2: 38, w: 9, name: "Oak Avenue" },
   { x1: -104, z1: 76, x2: 126, z2: 76, w: 8, name: "Station Road" },
   { x1: -70, z1: -55, x2: -70, z2: 76, w: 8, name: "West Street" },
   { x1: 0, z1: -55, x2: 0, z2: 76, w: 9, name: "Center Street" },
   { x1: 70, z1: -55, x2: 70, z2: 76, w: 8, name: "East Street" },
 ];
+
+function extendStreets(edges: readonly typeof ROAD_EDGES[number][]) {
+  return STREET_PLAN.map((source) => {
+    const road = { ...source };
+    for (const edge of edges) {
+      if (edge.street !== road.name || edge.bend) continue;
+      if (edge.outward < 0) road.x1 = WORLD.minX;
+      else if (edge.outward > 0) road.x2 = WORLD.maxX;
+      else road.z2 = WORLD.maxZ;
+    }
+    return road;
+  });
+}
+export const ROADS = extendStreets(ROAD_EDGES);
+export const STREET_MARKINGS = extendStreets([ROAD_EDITION.edge]);
 
 /** Sidewalk width on both sides of roads. */
 export const SIDEWALK = 3.2;
@@ -162,11 +177,12 @@ export const TRAFFIC_CARS: readonly { model: CarModelName; color: string }[] = [
 
 /** The passing cars (src/game/ambient.ts), right-hand traffic: eastbound on the south half of each east–west street,
  *  westbound on the north half. On Main Street and Oak Avenue the lanes keep to the middle of the road, so the cars
- *  parked at the curb (PARKED_CARS) are never in their way. */
-export const TRAFFIC_LANES: { z: number; dir: 1 | -1; from: number; to: number }[] = [
-  { z: -6.5, dir: 1, from: -102, to: 116 }, { z: -9.5, dir: -1, from: -102, to: 116 }, // Main Street, z -13 … -3
-  { z: 39.2, dir: 1, from: -102, to: 124 }, { z: 36.8, dir: -1, from: -102, to: 124 }, // Oak Avenue, z 33.5 … 42.5
-  { z: -52.8, dir: 1, from: -102, to: 124 }, { z: -57.2, dir: -1, from: -102, to: 124 }, // Harbor Road, z -59.5 … -50.5
+ *  parked at the curb (PARKED_CARS) are never in their way. The limits seed the initial in-town population.
+ *  See trafficRoad.ts for the routes to the distant ends. */
+export const TRAFFIC_LANES: { street: string; z: number; dir: 1 | -1; from: number; to: number }[] = [
+  { street: "Main Street", z: -6.5, dir: 1, from: -102, to: 116 }, { street: "Main Street", z: -9.5, dir: -1, from: -102, to: 116 }, // Main Street, z -13 … -3
+  { street: "Oak Avenue", z: 39.2, dir: 1, from: -102, to: 124 }, { street: "Oak Avenue", z: 36.8, dir: -1, from: -102, to: 124 }, // Oak Avenue, z 33.5 … 42.5
+  { street: "Harbor Road", z: -52.8, dir: 1, from: -102, to: 124 }, { street: "Harbor Road", z: -57.2, dir: -1, from: -102, to: 124 }, // Harbor Road, z -59.5 … -50.5
 ];
 
 export const TAXI: CarPlacement = { model: "taxi", x: 121, z: -4.8, rot: -Math.PI / 2, color: "#f5c518" };

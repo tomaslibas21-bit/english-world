@@ -1,3 +1,4 @@
+import { trafficHaze } from "./trafficRoad";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Ambient } from "../ambient";
@@ -53,6 +54,7 @@ function finishStandCab(instance: THREE.Group) {
 }
 
 class TrafficBatch {
+  private readonly materials = new Map<THREE.Material, THREE.Material>();
   private bodies = new Map<CarModelName, { mesh: THREE.InstancedMesh; slotCars: Int8Array; count: number }>();
   private wheels: THREE.InstancedMesh[];
   private entries: { car: TrafficCar; paint: THREE.Color; wheelMatrices: THREE.Matrix4[]; angle: number; radius: number }[] = [];
@@ -87,7 +89,12 @@ class TrafficBatch {
   }
 
   private instances(geometry: THREE.BufferGeometry, material: THREE.Material, capacity: number, name: string) {
-    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    let haze = this.materials.get(material);
+    if (!haze) {
+      haze = trafficHaze(material);
+      this.materials.set(material, haze);
+    }
+    const mesh = new THREE.InstancedMesh(geometry, haze, capacity);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.castShadow = true;
     mesh.name = name;
@@ -139,6 +146,7 @@ class TrafficBatch {
       mesh.removeFromParent();
       mesh.dispose();
     }
+    for (const material of this.materials.values()) material.dispose();
   }
 }
 

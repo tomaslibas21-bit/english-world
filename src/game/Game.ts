@@ -50,7 +50,7 @@ import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, t
 import { RIDES } from "./world/rides";
 import { islandGroundY, LIGHTHOUSE_ISLAND } from "./world/island";
 import type { attachLighthouseIsland } from "./world/lighthouseIsland";
-import { ROAD_EDITION, ROAD_UI } from "../content/road";
+import { ROAD_EDITION, ROAD_UI, type RoadEdge } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import { REVIEW_START, type ReviewGo, type ReviewStart } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
@@ -735,6 +735,7 @@ export class Game implements GameApi {
     this.barista = createBaristaMode(stageHost, {
       room: () => this.zone.id === BARISTA_CONVERSATION.location ? this.zone.group : null,
       mia: () => this.npcs.find((actor) => actor.id === BARISTA_CONVERSATION.npc)?.ch,
+      guests: () => this.extras,
       place: (x, z, rot) => this.placeOnFoot(x, z, rot, true),
       savePlace: () => this.savePlace(),
     });
@@ -785,8 +786,8 @@ export class Game implements GameApi {
         cabinetAvailable: () => this.zone.id === BILLIARDS_PLACE && useArcade.getState().playing === "road",
         environment: () => ({ sky: this.sky, fog: this.scene.fog as THREE.Fog | null, hemi: this.hemi, sun: this.sun,
           environment: this.scene.environment, environmentIntensity: this.scene.environmentIntensity, exitHills: this.town.exitHills }),
-        roadSign: () => this.town.group.getObjectByName("desert-road-sign"),
-        roadOpening: () => this.town.roadOpening,
+        roadSign: (edge) => this.town.roadSigns.get(edge.id),
+        roadOpening: (edge) => edge === ROAD_EDITION.edge ? this.town.roadOpening : undefined,
         viewport: () => ({ width: this.screenW, height: this.screenH }),
         approach: (roadApproach) => {
           const state = useStore.getState();
@@ -804,7 +805,7 @@ export class Game implements GameApi {
         },
         left: (id) => { this.tagLayer.style.visibility = ""; host.left(id); },
         deferLift: () => this.road?.deferLift(),
-        returnCar: (car, onFoot) => this.returnRoadCar(car, onFoot),
+        returnCar: (car, onFoot, edge) => this.returnRoadCar(car, onFoot, edge),
       });
       this.modes.register(this.road);
     }
@@ -1708,8 +1709,8 @@ export class Game implements GameApi {
     if (this.ambient.nearbyTraffic(car.m.x, car.m.z, 16) && Math.random() < 0.38) this.trafficReplyAt = this.t + 0.45 + Math.random() * 0.45;
   }
 
-  private returnRoadCar(car: Ride, onFoot: boolean) {
-    const start = ROAD_EDITION.edge.return;
+  private returnRoadCar(car: Ride, onFoot: boolean, edge: RoadEdge = ROAD_EDITION.edge) {
+    const start = edge.return;
     const sin = Math.sin(start.rot), cos = Math.cos(start.rot);
     const spots = [[0, 0], [5, 0], [0, -3.4], [10, 0]];
     const position = spots.map(([along, across]) => ({
@@ -2613,8 +2614,9 @@ export class Game implements GameApi {
       if (!this.session?.active && !useStore.getState().hud.panel) {
         this.rideGoal = null;
         if (ride.kind === "car" && this.road?.inStrip && !this.rides.carExit(ride)) {
+          const exit = this.road.admittedExit;
           this.road.leaveStrip();
-          this.returnRoadCar(ride, true);
+          this.returnRoadCar(ride, true, exit);
         } else this.rides.leave();
       }
       return;
@@ -4168,7 +4170,8 @@ export class Game implements GameApi {
       } else if (this.gofish && mode === this.gofish) {
         this.gofish.frameView(w, h, dt, st.settings.textSize, document.querySelector<HTMLElement>(".gofish-overlay"));
       } else if (this.karaoke?.performing && mode === this.karaoke) {
-        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
+        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom,
+          document.querySelector(".karaoke-reader")?.getBoundingClientRect().left);
       } else this.applyWalkingViewShift(w, h, talking);
     }
     if (this.ads) {

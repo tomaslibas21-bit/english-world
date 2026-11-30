@@ -51,8 +51,8 @@ export const AD_SPOTS: readonly AdSpot[] = [
   { id: "oak-stop", kind: "bus-stop", position: [BUS_STOP.x - 0.92, 1.62, BUS_STOP.z + 0.65],
     facing: BUS_STOP.rot, size: [1.62, 1.86], near: "bus-stop", distance: 5.5, signature: "top", portraitWidth: 0.70,
     portraitReading: { distance: 5.6, eyeHeight: 2.25 }, portraitCentered: true, approach: [[-11.5, 42.1], [-12.0, 43.12]] },
-  // Shifted along the park-side verge to clear the point where the pennants cross the print plane.
-  { id: "main-street-billboard", kind: "billboard", position: [110.64, 4.22, -15.545],
+  // Set back from the east bend and angled away from the foreground pennants.
+  { id: "main-street-billboard", kind: "billboard", position: [111.14, 4.22, -15.545],
     facing: 0.95, size: [7.9, 4.65], near: "airport", stand: true, distance: 25, eyeHeight: 2.85, viewYaw: -0.25,
     portraitReading: { distance: 25, eyeHeight: 2.85, yaw: 0.17 },
     approach: [[118, -2.35], [116, -2.35]] },

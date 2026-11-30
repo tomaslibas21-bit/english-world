@@ -16,6 +16,7 @@ export type Screen = "loading" | "title" | "create" | "play";
 export interface Settings {
   lt: boolean;
   ltNatural: boolean;
+  karaokeMeaning: boolean;
   ipa: boolean;
   suggestions: boolean;
   hintsOpen: boolean;
@@ -52,7 +53,7 @@ function defaultPlayMode(): PlayMode {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  lt: true, ltNatural: false, ipa: false, suggestions: false, hintsOpen: false,
+  lt: true, ltNatural: false, karaokeMeaning: false, ipa: false, suggestions: false, hintsOpen: false,
   confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8, phoneCalls: true, textMessages: true,
   textSize: typeof window === "undefined" || window.innerWidth > 900 ? 1.15 : 1,
   quality: "high", cameraFollow: true, onDevice: false, sayLt: true, sayIpa: true, worldStyle: "blocks",

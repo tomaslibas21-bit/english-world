@@ -252,9 +252,9 @@ export class Crashes {
     const minX = bounds?.min.x ?? -wide, maxX = bounds?.max.x ?? wide;
     const minZ = bounds?.min.z ?? -half, maxZ = bounds?.max.z ?? half;
     const root = car.mesh;
-    const heading = traffic ? car.dir * Math.PI / 2 : car.m.heading;
+    const heading = traffic ? car.mesh.rotation.y : car.m.heading;
     const c = Math.cos(heading), s = Math.sin(heading);
-    const cx = traffic ? car.x : car.m.x, cz = traffic ? car.lane : car.m.z;
+    const cx = traffic ? car.x : car.m.x, cz = traffic ? car.mesh.position.z : car.m.z;
     const { x, z, scrape } = hit, dx = driver ? hit.nx : -hit.nx, dz = driver ? hit.nz : -hit.nz;
     const nx = dx * c - dz * s, nz = dx * s + dz * c, side = crashSide(nx, nz);
     const clamp = THREE.MathUtils.clamp;

@@ -1,3 +1,4 @@
+import { THROUGH_LANES, trafficHaze, trafficPose, type ThroughLane } from "./world/trafficRoad";
 // Ambient life in Maple Harbor: townspeople strolling between places, people at the café tables and on benches,
 // pairs chatting in the square and on the promenade, and a few cars on the east–west streets. Decorative only: they
 // give way to the player (cars stop, people wait) and never start conversations.
@@ -96,8 +97,8 @@ export interface TrafficCar {
   index: number;
   mesh: THREE.Mesh; lane: number; dir: 1 | -1; x: number; from: number; to: number;
   model: CarModelName; color: string; half: { x: number; z: number };
-  speed: number; max: number; hidden: number; grow: number;
-  /** Full size and in the picture (not growing at its lane's start or shrinking at its end). */
+  speed: number; max: number; hidden: number; route: ThroughLane;
+  /** Present on its route. */
   whole?: boolean;
   /** The player climbed on while it was moving. */
   rider?: boolean;
@@ -126,7 +127,7 @@ const F_HAIR: HairStyle[] = ["long", "braid", "wavy", "curls", "long", "wavy"];
 /** A braid's ribbon. */
 const TIES = ["#e4007c", "#f2b632", "#2aa7a0", "#f4f1ea", "#d94b3d"];
 const M_HAIR: HairStyle[] = ["short", "buzz", "side", "bald", "curly", "wavy"];
-const LANES = TRAFFIC_LANES;
+const LANES = THROUGH_LANES;
 const _hand = new THREE.Vector3(), _steer = new THREE.Vector3(), _side = { x: 0, z: 0 };
 
 /** A passer-by's look, drawn from `r` (the town's random stream; the dev lineup passes its own). */
@@ -201,7 +202,7 @@ export class Ambient {
 
   carWaterTrafficClear(clear: (x: number, z: number, half: number, wide: number) => boolean) {
     for (const c of this.cars) {
-      if (c.hidden <= 0 && c.mesh.scale.x >= 0.5 && !clear(c.x, c.lane, c.half.x, c.half.z)) return false;
+      if (c.hidden <= 0 && c.mesh.scale.x >= 0.5 && !clear(c.x, c.mesh.position.z, c.half.x, c.half.z)) return false;
     }
     return true;
   }
@@ -233,7 +234,7 @@ export class Ambient {
     });
     this.seatPeople(seats, high);
     this.standPairs(high ? CHAT_SPOTS.length : 1, colliders);
-    const carMat = STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const carMat = trafficHaze(STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     // The model batches use each car's pose for wheels, collision and damage.
     const poseGeometry = modelTraffic ? new THREE.BufferGeometry() : undefined;
     for (let i = 0; i < nc; i++) {
@@ -242,16 +243,24 @@ export class Ambient {
       const { width, length } = carModelEntry(model).collisionBox;
       const mesh = new THREE.Mesh(poseGeometry ?? (STYLED ? styledCarGeometry(color) : carGeometry(color)), carMat);
       mesh.castShadow = true;
-      if (!modelTraffic && IS_TOON) mesh.add(makeOutline(mesh, outlineColorFor(new THREE.Color(color)), 0.03));
+      if (!modelTraffic && IS_TOON) {
+        const outline = makeOutline(mesh, outlineColorFor(new THREE.Color(color)), 0.03);
+        outline.material = trafficHaze(outline.material as THREE.Material);
+        mesh.add(outline);
+      }
       mesh.rotation.y = lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       // the cars sharing a lane start spread out along it (never on top of each other)
       const k = Math.floor(i / LANES.length), inLane = Math.ceil((nc - (i % LANES.length)) / LANES.length);
       const t = ((i * 0.37) % 1 + this.r() * 0.15 + k / inLane) % 1;
-      const x = lane.from + (lane.to - lane.from) * t;
-      mesh.position.set(x, 0, lane.z);
+      // Keep the initial population in town. Subsequent recycling uses the distant ends.
+      const { from, to } = TRAFFIC_LANES[i % LANES.length];
+      const x = from + (to - from) * t;
+      const pose = trafficPose(lane, x);
+      mesh.position.set(x, pose.y, pose.z);
+      mesh.rotation.set(pose.pitch, pose.heading, 0, "YXZ");
       if (!modelTraffic) this.group.add(mesh);
       this.cars.push({ index: i, model, color, half: { x: length / 2, z: width / 2 },
-        mesh, lane: lane.z, dir: lane.dir, x, from: lane.from, to: lane.to, speed: 6, max: 7 + this.r() * 2.5, hidden: 0, grow: 1 });
+        mesh, lane: lane.z, dir: lane.dir, x, from: lane.from, to: lane.to, speed: 6, max: 7 + this.r() * 2.5, hidden: 0, route: lane, whole: true });
     }
   }
 
@@ -523,8 +532,17 @@ export class Ambient {
     w.ch.update(dt);
   }
 
+  private poseCar(c: Car) {
+    const pose = trafficPose(c.route, c.x);
+    if (Math.abs(pose.z - c.mesh.position.z) > 1e-5 || Math.abs(pose.y - c.mesh.position.y) > 1e-5) c.decks = undefined;
+    c.mesh.position.set(pose.x, pose.y, pose.z);
+    c.mesh.rotation.set(pose.pitch, pose.heading, 0, "YXZ");
+  }
+
   private blockedAhead(c: Car, x: number, z: number): number {
-    const ahead = (x - c.x) * c.dir, across = Math.abs(z - c.lane);
+    const dx = x - c.x, dz = z - c.mesh.position.z;
+    const ux = Math.sin(c.mesh.rotation.y), uz = Math.cos(c.mesh.rotation.y);
+    const ahead = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
     if (ahead <= 0 || ahead > 11 || across > c.half.z + 0.9) return Infinity;
     // (someone at its side, not in front of its bumper, is not in its way: it drives on past them rather than standing
     // beside a learner who waits for it to go, 26 Nov 2026)
@@ -538,25 +556,24 @@ export class Ambient {
       c.brakingForPlayer = false;
       c.hidden -= dt;
       const sx = c.dir > 0 ? c.from : c.to;
-      // don't pop in on top of the player or another car
-      const clear = Math.hypot(player.x - sx, player.z - c.lane) > 12 && !this.cars.some((o) => o !== c && o.lane === c.lane && o.hidden <= 0 && Math.abs(o.x - sx) < 10);
+      const clear = !this.cars.some((o) => o !== c && o.lane === c.lane && o.hidden <= 0 && Math.abs(o.x - sx) < 10);
       if (c.hidden <= 0 && clear) {
         c.x = sx;
-        c.grow = 0;
-        c.whole = false;
-        c.speed = c.max * 0.6;
-        c.mesh.position.x = sx;
-        c.mesh.scale.setScalar(0.001);
+        c.whole = true;
+        c.speed = c.max * 0.85;
+        this.poseCar(c);
         c.mesh.visible = true;
-      }
-      else if (c.hidden <= 0) c.hidden = 0.5;
+      } else if (c.hidden <= 0) c.hidden = 0.5;
       return;
     }
-    const h = c.half, dx = Math.abs(player.x - c.x), dz = Math.abs(player.z - c.lane);
+    const h = c.half, dx = Math.abs(player.x - c.x), dz = Math.abs(player.z - c.mesh.position.z);
+    const ux = Math.sin(c.mesh.rotation.y), uz = Math.cos(c.mesh.rotation.y);
     if (c.whole && dx < h.x + 6 && dz < h.z + 6) this.readDecks(c);
     // on it: standing on its hood, roof or trunk; or in the air over it having jumped up from it (they keep its pace).
     // Someone in the air who came from the street is not: the car comes in under them, and they land on it.
-    const over = !!(c.whole && c.decks?.pieces.length && !this.riding && dx < h.x + 0.45 && dz < h.z + 0.45);
+    const px = player.x - c.x, pz = player.z - c.mesh.position.z;
+    const along = Math.abs(px * ux + pz * uz), across = Math.abs(px * uz - pz * ux);
+    const over = !!(c.whole && c.decks?.pieces.length && !this.riding && along < h.x + 0.45 && across < h.z + 0.45);
     const on = over && (air ? !!c.rider && feet > 0.3 : player.y > 0.3);
     const standing = this.standing(c);
     c.rider = on && (!!c.rider || !standing);
@@ -566,10 +583,13 @@ export class Ambient {
     let gap = Infinity;
     // (and a car one can drive, parked in the lane or rolling along it)
     for (const b of this.rideBoxes) {
-      const s = Math.abs(Math.sin(b.heading)), co = Math.abs(Math.cos(b.heading));
+      const s = Math.abs(Math.sin(b.heading - c.mesh.rotation.y + Math.PI / 2)), co = Math.abs(Math.cos(b.heading - c.mesh.rotation.y + Math.PI / 2));
       const ex = s * b.hl + co * b.hw, ez = co * b.hl + s * b.hw;
       if (b.x - ex > c.to + h.x || b.x + ex < c.from - h.x) continue;
-      const a = (b.x - c.x) * c.dir, across = Math.abs(b.z - c.lane);
+      // A tangent on a bend can point at a parked car that the lane curves past.
+      if (Math.abs(ux) < 0.995 && Math.abs(b.z - trafficPose(c.route, b.x).z) > b.hw + h.z + 0.25) continue;
+      const dx = b.x - c.x, dz = b.z - c.mesh.position.z;
+      const a = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
       if (a <= 0 || a >= 18 + ex || across >= ez + h.z + TRAFFIC_RIDE_CLEARANCE) continue;
       // Traffic already alongside can pass a yielding mode car at the lane edge.
       // Use the round-ended collision shape and allow a few centimetres of contact from a physics step.
@@ -580,7 +600,10 @@ export class Ambient {
     for (const w of this.walkers) if (w.kind === "walk") gap = Math.min(gap, this.blockedAhead(c, w.ch.root.position.x, w.ch.root.position.z));
     for (const o of this.cars) if (o !== c && o.lane === c.lane && o.hidden <= 0) {
       const a = (o.x - c.x) * c.dir;
-      if (a > 0 && a < 16) gap = Math.min(gap, a - c.half.x - o.half.x + 0.7);
+      if (a > 0 && a < 16) {
+        const distance = Math.hypot(a, o.mesh.position.z - c.mesh.position.z);
+        gap = Math.min(gap, distance - c.half.x - o.half.x + 0.7);
+      }
     }
     const brakesForPlayer = onFoot && c.whole && playerGap < gap && c.speed > Math.max(0, (playerGap - 3.4) * 1.4);
     if (brakesForPlayer && !c.brakingForPlayer && c.speed >= 3 && !c.crashStop) {
@@ -592,10 +615,10 @@ export class Ambient {
     if (driven) {
       const behind = (c.x - driven.x) * c.dir;
       const alongLane = Math.sin(driven.heading) * c.dir;
-      if (behind > 2.5 && behind < 11 && alongLane > 0.75 && Math.abs(driven.z - c.lane) < 1.65) {
+      if (behind > 2.5 && behind < 11 && alongLane > 0.75 && Math.abs(driven.z - c.mesh.position.z) < 1.65) {
         want = Math.min(want, c.max * 0.72);
       }
-      if (behind < 0 && behind > -21 && Math.abs(driven.z - c.lane) < 5.1 && Math.abs(alongLane) < 0.78
+      if (behind < 0 && behind > -21 && Math.abs(driven.z - c.mesh.position.z) < 5.1 && Math.abs(alongLane) < 0.78
         && crossStreets.some((road) => Math.abs(driven.x - road.x1) < road.w * 0.5
           && c.lane >= road.z1 - 3 && c.lane <= road.z2 + 3)) {
         // A car already across the taxi's path clears it first. The physical ride-box gap still
@@ -625,7 +648,8 @@ export class Ambient {
       if (c.held > 0) want = 0;
     } else c.held = 0;
     const end = c.dir > 0 ? c.to : c.from;
-    const room = c.rider ? Math.max(0, (end - c.x) * c.dir - 6) : Infinity;
+    const boundary = c.dir > 0 ? c.route.east.x : c.route.west.x;
+    const room = c.rider ? Math.max(0, (boundary - c.x) * c.dir - 6) : Infinity;
     want = Math.min(want, Math.sqrt(2 * 9 * room));
     // (a crash: it comes to a stop and stands a moment)
     if (c.crashStop && c.crashStop > 0) {
@@ -633,27 +657,32 @@ export class Ambient {
       if (c.speed === 0) c.crashStop = Math.max(0, c.crashStop - dt);
     // (someone right at its bumper, come down from a jump in front of it: it stops at once, not after a shove)
     } else c.speed += Math.max((gap < c.half.x + 1.8 ? -30 : -9) * dt, Math.min(3 * dt, want - c.speed));
-    const step = Math.min(c.speed * dt, room);
+    const step = Math.min(c.speed * Math.abs(ux) * dt, room);
     if (step === room) c.speed = 0;
+    const previousHeading = c.mesh.rotation.y;
     c.x += step * c.dir;
-    if (c.rider) player.x += step * c.dir;
-    c.grow = Math.min(1, c.grow + dt * 1.6);
-    const toEnd = (end - c.x) * c.dir;
-    const s = Math.min(c.grow, Math.max(0, Math.min(1, toEnd / 3)));
-    c.whole = s >= 1;
-    c.mesh.scale.setScalar(Math.max(0.001, s));
-    c.mesh.position.set(c.x, 0, c.lane);
-    if (toEnd <= 0) { c.mesh.visible = false; c.hidden = 2 + this.r() * 6; }
+    this.poseCar(c);
+    if (c.rider) {
+      const turn = c.mesh.rotation.y - previousHeading;
+      const sin = Math.sin(turn), cos = Math.cos(turn);
+      player.x = c.x + px * cos + pz * sin;
+      player.z = c.mesh.position.z + pz * cos - px * sin;
+    }
+    if ((end - c.x) * c.dir <= 0) {
+      c.mesh.visible = false;
+      c.whole = false;
+      c.hidden = 2 + this.r() * 6;
+    }
   }
 
   nearbyTraffic(x: number, z: number, range: number) {
-    return this.cars.some((car) => car.hidden <= 0 && Math.hypot(car.x - x, car.lane - z) <= range);
+    return this.cars.some((car) => car.hidden <= 0 && Math.hypot(car.x - x, car.mesh.position.z - z) <= range);
   }
 
   /** How loud the traffic is where the player stands (0–1): the cars in sight, louder the nearer and faster. */
   carNoise(px: number, pz: number) {
     let n = 0;
-    for (const c of this.cars) if (c.hidden <= 0 && this.group.visible) n += Math.max(0, 1 - Math.hypot(c.x - px, c.lane - pz) / 28) * (0.4 + 0.6 * Math.min(1, c.speed / 7));
+    for (const c of this.cars) if (c.hidden <= 0 && this.group.visible) n += Math.max(0, 1 - Math.hypot(c.x - px, c.mesh.position.z - pz) / 28) * (0.4 + 0.6 * Math.min(1, c.speed / 7));
     return Math.min(1, n);
   }
 
@@ -786,12 +815,12 @@ export class Ambient {
   carAhead(x: number, z: number, fx: number, fz: number, reach: number, half: number, curv = 0, out = { gap: Infinity, speed: 0 }) {
     out.gap = Infinity; out.speed = 0;
     for (const c of this.cars) {
-      if (c.hidden > 0 || c.mesh.scale.x < 0.5 || Math.abs(c.x - x) > reach + 4 || Math.abs(c.lane - z) > reach + 4) continue;
+      if (c.hidden > 0 || c.mesh.scale.x < 0.5 || Math.abs(c.x - x) > reach + 4 || Math.abs(c.mesh.position.z - z) > reach + 4) continue;
       const h = c.half;
       // (its body as three points along its length; its own half width is added to the strip)
       for (const k of [-0.8, 0, 0.8]) {
-        const gap = aheadOnArc(x, z, fx, fz, curv, c.x + k * h.x, c.lane, reach, half + h.z) - 0.2 * h.x;
-        if (gap < out.gap) { out.gap = gap; out.speed = c.speed * c.dir * fx; }
+        const gap = aheadOnArc(x, z, fx, fz, curv, c.x + k * h.x * Math.sin(c.mesh.rotation.y), c.mesh.position.z + k * h.x * Math.cos(c.mesh.rotation.y), reach, half + h.z) - 0.2 * h.x;
+        if (gap < out.gap) { out.gap = gap; out.speed = c.speed * (Math.sin(c.mesh.rotation.y) * fx + Math.cos(c.mesh.rotation.y) * fz); }
       }
     }
     return out;
@@ -803,9 +832,9 @@ export class Ambient {
     for (const c of this.cars) {
       if (c.hidden > 0 || c.mesh.scale.x < 0.5) continue;
       const h = c.half;
-      if (Math.abs(c.x - p.x) > h.x + r || Math.abs(c.lane - p.z) > h.z + r) continue;
+      if (Math.abs(c.x - p.x) > h.x + r || Math.abs(c.mesh.position.z - p.z) > h.x + r) continue;
       const x = p.x, z = p.z;
-      if (!pushOutOfBox(p, r, c.x, c.lane, Math.PI / 2, h.x, h.z)) continue;
+      if (!pushOutOfBox(p, r, c.x, c.mesh.position.z, c.mesh.rotation.y, h.x, h.z)) continue;
       const dx = p.x - x, dz = p.z - z, d = dx * dx + dz * dz;
       if (d <= most) continue;
       most = d;
@@ -822,7 +851,7 @@ export class Ambient {
    *  (carPieces); none for what is too tall to climb: that stays a wall. */
   private readDecks(c: Car) {
     if (c.decks) return;
-    const pieces = carLedges(c.model, c.x, c.lane, c.mesh.rotation.y);
+    const pieces = carLedges(c.model, c.x, c.mesh.position.z, c.mesh.rotation.y);
     c.decks = { at: c.x, pieces, x: c.x, now: pieces };
   }
 
@@ -831,7 +860,7 @@ export class Ambient {
     if (!this.group.visible) return NO_PIECES;
     let out: Piece[] = NO_PIECES;
     for (const c of this.cars) {
-      if (!c.whole || c.hidden > 0 || Math.abs(c.x - x) > 8 || Math.abs(c.lane - z) > 7) continue;
+      if (!c.whole || c.hidden > 0 || Math.abs(c.x - x) > 8 || Math.abs(c.mesh.position.z - z) > 7) continue;
       this.readDecks(c);
       const d = c.decks;
       if (!d?.pieces.length) continue;
@@ -847,7 +876,7 @@ export class Ambient {
     if (!this.group.visible) return false;
     for (const c of this.cars) {
       if (c.hidden > 0 || c.mesh.scale.x < 0.5) continue;
-      if (Math.abs(x - c.x) < c.half.x + reach && Math.abs(z - c.lane) < c.half.z + reach) return true;
+      if (Math.abs(x - c.x) < c.half.x + reach && Math.abs(z - c.mesh.position.z) < c.half.z + reach) return true;
     }
     return false;
   }
@@ -857,11 +886,11 @@ export class Ambient {
     for (const c of this.cars) {
       if (c.hidden > 0 || c.mesh.scale.x < 0.5 || (c.whole && c.decks?.pieces.length)) continue;
       const { x: hx, z: hz } = c.half;
-      const cx = Math.max(c.x - hx, Math.min(p.x, c.x + hx)), cz = Math.max(c.lane - hz, Math.min(p.z, c.lane + hz));
+      const cx = Math.max(c.x - hx, Math.min(p.x, c.x + hx)), cz = Math.max(c.mesh.position.z - hz, Math.min(p.z, c.mesh.position.z + hz));
       const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
       if (d2 < r * r) {
         if (d2 > 1e-9) { const d = Math.sqrt(d2); p.x = cx + (dx / d) * r; p.z = cz + (dz / d) * r; }
-        else p.z = p.z < c.lane ? c.lane - hz - r : c.lane + hz + r;
+        else p.z = p.z < c.mesh.position.z ? c.mesh.position.z - hz - r : c.mesh.position.z + hz + r;
       }
     }
   }
