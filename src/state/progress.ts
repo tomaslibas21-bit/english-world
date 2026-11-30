@@ -1,6 +1,9 @@
 // Saved progress (this browser only). All reads/writes are guarded: private windows or
 // blocked storage simply start fresh.
+import type { SituationDef } from "../content/types";
+import { repairSavedNamePair, savedNameTemplates } from "./savedNameTemplates";
 import type { Look } from "../content/npcs";
+import { normalizeLearnerName } from "./learnerName";
 import type { AdsSeen } from "./adsSeen";
 import type { Invitation } from "../content/phoneCalls";
 
@@ -83,10 +86,40 @@ export function loadProgress(): Progress {
     if (!raw) return emptyProgress();
     const p = JSON.parse(raw);
     if (p?.version !== 1) return emptyProgress();
-    return { ...emptyProgress(), ...p };
+    const progress: Progress = { ...emptyProgress(), ...p };
+    const profile = progress.profile;
+    if (profile && typeof profile.name === "string") {
+      const name = normalizeLearnerName(profile.name);
+      const surname = normalizeLearnerName(typeof profile.surname === "string" ? profile.surname : "");
+      if (name !== profile.name || surname !== profile.surname) {
+        progress.profile = { ...profile, name, surname };
+        saveProgress(progress);
+      }
+    }
+    return progress;
   } catch {
     return emptyProgress();
   }
+}
+
+/** The saved situation and hint ID identify candidate personalized phrases. */
+export function repairSavedPhraseNames(phrases: Progress["phrases"], sit: SituationDef): Progress["phrases"] {
+  let updated = phrases;
+  for (const [key, phrase] of Object.entries(phrases)) {
+    if (phrase.sitId !== sit.id || !key.startsWith(sit.id + ":")) continue;
+    const templates = savedNameTemplates(sit, key.slice(sit.id.length + 1));
+    const matches = new Map<string, { en: string; lt: string }>();
+    for (const template of templates) {
+      const match = repairSavedNamePair(phrase.en, phrase.lt, template);
+      if (match) matches.set(JSON.stringify(match), match);
+    }
+    if (matches.size !== 1) continue;
+    const match = matches.values().next().value!;
+    if (match.en === phrase.en && match.lt === phrase.lt) continue;
+    if (updated === phrases) updated = { ...phrases };
+    updated[key] = { ...phrase, ...match };
+  }
+  return updated;
 }
 
 export function saveProgress(p: Progress) {

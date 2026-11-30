@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { standaloneGloss } from "../content/phrase-context";
 import { GameExit } from "./kit/GameExit";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
@@ -72,7 +73,7 @@ function hostAt(event: PointerEvent<HTMLButtonElement>): Npc | null {
 export default function GoFishOverlay({ touch }: { touch: boolean }) {
   const { round, step, line, choices, gloss, busy, target, picked, hintCard, hintReply, tip, phone,
     mic, micOn, drawn, drawSayIt, result, review, retry, incoming, mate, landing, handSlot, tallyPulse, turnPulse } = useGoFish();
-  const learner = useStore((s) => s.progress.profile?.name);
+  const learner = useStore((s) => normalizeLearnerName(s.progress.profile?.name));
   const pointer = useRef<{
     id: number; word: Word; x: number; y: number; offsetX: number; offsetY: number; dragging: boolean; ticked: boolean;
   } | null>(null);

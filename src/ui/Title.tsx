@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { ROUTE } from "../content/route";
 import { useEffect, useState } from "react";
 import { useStore, type PlayMode } from "../state/store";
@@ -29,6 +30,15 @@ const SLIDES: Slide[] = [
 const ART = (img: string) => `${import.meta.env.BASE_URL}title/${img}.webp`;
 const TURN_MS = 6500;
 
+export function scheduleShowcase(visible: boolean, reveal: (talk: number) => void, advance: () => void) {
+  const revealTimers = visible ? [] : [
+    setTimeout(() => reveal(1), 1150),
+    setTimeout(() => reveal(2), 2550),
+  ];
+  const turn = setTimeout(advance, TURN_MS);
+  return () => { revealTimers.forEach((timer) => clearTimeout(timer)); clearTimeout(turn); };
+}
+
 function useReducedMotion() {
   const [r, setR] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
@@ -44,23 +54,23 @@ function useReducedMotion() {
 /** The deck of scene pictures with the conversation on the front one (decorative: the words are examples). */
 function Showcase({ name }: { name: string }) {
   const reduced = useReducedMotion();
-  const [i, setI] = useState(0);
-  const [talk, setTalk] = useState(0); // 0: nothing yet, 1: the person spoke, 2: and you answered
+  const [i, setI] = useState(() => name ? SLIDES.findIndex((s) => s.img === "party") : 0);
+  const [advanced, setAdvanced] = useState(false);
+  const [talk, setTalk] = useState(() => name ? 2 : 0); // 0: nothing yet, 1: the person spoke, 2: and you answered
   useEffect(() => {
     if (reduced) { setTalk(2); return; }
-    setTalk(0);
-    // the person speaks once the last picture has flown off, and the answer comes a moment later
-    const a = setTimeout(() => setTalk(1), 1150);
-    const b = setTimeout(() => setTalk(2), 2550);
-    const c = setTimeout(() => setI((x) => (x + 1) % SLIDES.length), TURN_MS);
-    return () => { clearTimeout(a); clearTimeout(b); clearTimeout(c); };
-  }, [i, reduced]);
+    return scheduleShowcase(!advanced && Boolean(name), setTalk, () => {
+      setI((x) => (x + 1) % SLIDES.length);
+      setAdvanced(true);
+      setTalk(0);
+    });
+  }, [i, advanced, reduced, name]);
   const n = SLIDES.length;
   const s = SLIDES[i];
   const sit = SITUATION_BY_ID[s.sit];
   const who = NPCS[sit?.npc ?? ""]?.name;
   const where = sit ? LOCATIONS[sit.location]?.lt : undefined;
-  const you = typeof s.you === "function" ? s.you(name.trim()) : s.you;
+  const you = typeof s.you === "function" ? s.you(normalizeLearnerName(name)) : s.you;
   return (
     <div className="ts-deck" aria-hidden="true">
       {SLIDES.map((sl, k) => {
@@ -163,14 +173,15 @@ export function Title({ onPlay }: { onPlay: () => void }) {
   const progress = useStore((s) => s.progress);
   const [creating, setCreating] = useState(false);
   if (creating || !profile) return <Create onDone={onPlay} canCancel={!!profile} onCancel={() => setCreating(false)} />;
+  const name = normalizeLearnerName(profile.name);
   const done = ROUTE.filter((s) => sitProgress(progress, s.id).completions > 0).length;
   const totalStars = ROUTE.reduce((a, s) => a + stars(sitProgress(progress, s.id)), 0);
   return (
-    <Frame name={profile.name}
+    <Frame name={name}
       head={<p className="ts-lead">Tavo miestelis laukia – kavinė, stotis, parduotuvės ir {ROUTE.length} {ltCount(ROUTE.length, "pokalbis", "pokalbiai", "pokalbių")} su jo žmonėmis.</p>}
       body={
         <div className="ts-card">
-          <p className="ts-hello">{profile.gender === "f" ? "Sveika sugrįžusi" : "Sveikas sugrįžęs"}, <b>{profile.name}</b>!</p>
+          <p className="ts-hello">{profile.gender === "f" ? "Sveika sugrįžusi" : "Sveikas sugrįžęs"}, <b>{name}</b>!</p>
           <div className="ts-progress">
             <div className="ts-bar" role="progressbar" aria-valuemin={0} aria-valuemax={ROUTE.length} aria-valuenow={done} aria-label="Įveiktos situacijos"><i style={{ width: `${(done / ROUTE.length) * 100}%` }} /></div>
             <span>Įveikta <b>{done}</b> iš {ROUTE.length}</span>
@@ -186,15 +197,15 @@ export function Title({ onPlay }: { onPlay: () => void }) {
 
 function Create({ onDone, canCancel, onCancel }: { onDone: () => void; canCancel: boolean; onCancel: () => void }) {
   const prev = useStore((s) => s.progress.profile);
-  const [name, setName] = useState(prev?.name ?? "");
-  const [surname, setSurname] = useState(prev?.surname ?? "");
+  const [name, setName] = useState(() => normalizeLearnerName(prev?.name));
+  const [surname, setSurname] = useState(() => normalizeLearnerName(prev?.surname));
   const [gender, setGender] = useState<"m" | "f" | null>(prev?.gender ?? null);
   const ready = !!name.trim() && !!gender;
   const start = () => {
     if (!ready) return;
     // no avatar to design: a default look by gender (the conversations are what matters)
     const look = LOOKS.find((l) => l.id === (prev?.lookId ?? (gender === "f" ? "f1" : "m1"))) ?? LOOKS[0];
-    useStore.getState().setProfile({ name: name.trim(), surname: surname.trim(), gender: gender!, look: look.look, lookId: look.id });
+    useStore.getState().setProfile({ name, surname, gender: gender!, look: look.look, lookId: look.id });
     onDone();
   };
   return (

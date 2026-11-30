@@ -126,15 +126,24 @@ function boxOf(element: HTMLElement): ReadingRow {
 function transcriptRows(box: HTMLElement): (ReadingRow & { unit?: HTMLElement })[] {
   const top = box.getBoundingClientRect().top + box.clientTop;
   const rows: (ReadingRow & { unit?: HTMLElement })[] = [];
-  for (const unit of box.querySelectorAll<HTMLElement>(".bubble-content .il > .u")) {
+  const addUnit = (unit: HTMLElement, partner: boolean) => {
     // Inline/plain text can wrap inside a unit. Flex units include English, IPA and gloss together.
     const rects = Array.from(unit.getClientRects());
     const word = unit.querySelector(".en")?.firstChild?.textContent ?? "";
     for (const [index, rect] of rects.entries()) rows.push({ top: rect.top - top, bottom: rect.bottom - top,
-      sentenceEnd: index === rects.length - 1 && endsSentence(word), unit });
-  }
+      ...(partner ? { sentenceEnd: index === rects.length - 1 && endsSentence(word), unit } : {}) });
+  };
+  box.querySelectorAll<HTMLElement>(".bubble-content .il > .u").forEach((unit) => addUnit(unit, true));
   for (const block of box.querySelectorAll<HTMLElement>(".msg .meta, .nat, .msg.you .bubble, .msg.note .bubble")) {
     const rect = block.getBoundingClientRect();
+    if (rect.height > box.clientHeight && block.matches(".msg.you .bubble")) {
+      const units = block.querySelectorAll<HTMLElement>(".il > .u");
+      if (units.length) {
+        // A learner reply taller than the transcript can only be read a row at a time.
+        units.forEach((unit) => addUnit(unit, false));
+        continue;
+      }
+    }
     rows.push({ top: rect.top - top, bottom: rect.bottom - top });
   }
   return rows;
