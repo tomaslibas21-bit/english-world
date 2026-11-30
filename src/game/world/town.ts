@@ -581,9 +581,9 @@ function adoquinMaps(streets: [number, number, number, number][]) {
   const S = 256, c = document.createElement("canvas");
   c.width = c.height = S;
   const x = c.getContext("2d")!, r = rand(77);
-  x.fillStyle = "#6f6558"; x.fillRect(0, 0, S, S);
+  x.fillStyle = "#66574a"; x.fillRect(0, 0, S, S);
   // courses 0.25 m deep (32 px), stones 0.28–0.4 m long, each course's joints offset; a stone a shade of grey or rose
-  const tones = ["#b8ae9e", "#aea392", "#c2b6a3", "#b3a596", "#c4a99a", "#a99d8c", "#bdb2a2", "#c9b2a0"];
+  const tones = ["#ada08e", "#a59784", "#b7a892", "#aa9a88", "#b99f8f", "#a19380", "#b1a391", "#bea58f"];
   for (let row = 0; row < S / 32; row++) {
     let u = -((row * 47) % 40);
     while (u < S) {
@@ -774,7 +774,7 @@ function addMarkings(group: THREE.Group) {
     for (let gx = x0 + 0.75; gx < x1 + 2; gx += 1.5) quad("plaza", gx, (z0 + z1) / 2, 0.05, z1 - z0);
     quad("plaza", (x0 + x1 + 2) / 2, (z0 + z1) / 2, x1 + 2 - x0, 0.06);
   }
-  const colors: Record<string, THREE.ColorRepresentation> = { center: P.centerLine, white: "#f4f4f0", plaza: plazaLine, curb: "#cbc5b8" };
+  const colors: Record<string, THREE.ColorRepresentation> = { center: P.centerLine, white: THEME.adoquin ? "#fffdf4" : "#f4f4f0", plaza: plazaLine, curb: "#cbc5b8" };
   for (const [key, geos] of Object.entries(parts)) {
     if (!geos.length) continue;
     // drawn over the ground (no fighting with it far away), lit and shadowed like it
