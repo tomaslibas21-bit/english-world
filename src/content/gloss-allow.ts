@@ -1,6 +1,9 @@
 // Whole target columns that can reasonably be taught as a single expression or name.
 // Spell these as the audit normalizes them: lowercase, with punctuation only inside words.
 export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
+  // In the photo clues, Lithuanian case endings express these location and possession phrases.
+  "at the market", "in the bay", "in the book", "in the middle", "in the park",
+  "in the square", "of the square", "on oak avenue",
   "thank you", "thank you very much", "no problem", "of course", "keep the change",
   "here you go", "here you are", "how's it going", "excuse me", "take a photo", "photo book",
   "not even", "you're welcome", "see you later", "nice to meet you", "on the house",

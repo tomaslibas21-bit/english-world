@@ -10,8 +10,18 @@ import { Icon } from "./icons";
 
 const TL = "en", HL = "lt";
 
-export function usePhotoLabel(sentence: Sentence) {
+export function usePhotoLabel(sentence: Pick<Sentence, "en" | "nat">) {
   return useStore((s) => s.settings.photoReading === "helper" ? sentence.nat : sentence.en);
+}
+
+export function PhotoName({ target, helper, heading = false }: { target: string; helper: string; heading?: boolean }) {
+  const mode = useStore((s) => s.settings.photoReading);
+  const translation = useStore((s) => s.settings.lt);
+  const Primary = heading ? "h3" : "strong";
+  return <>
+    <Primary lang={mode === "helper" ? HL : TL}>{mode === "helper" ? helper : target}</Primary>
+    {mode === "both" && translation && <span className="photo-name-helper" lang={HL}>{helper}</span>}
+  </>;
 }
 
 export function PhotoText({ sentence, control }: { sentence: Sentence; control?: boolean }) {
@@ -33,6 +43,7 @@ export function PhotoClue({ id, sentence }: { id: string; sentence: Sentence }) 
   const label = saved ? PHRASE_CARD_UI.inCards : PHRASE_CARD_UI.add;
   return <div className="photo-where" data-photo-clue={id}>
     <button type="button" className="photo-clue-tap" aria-label={label} aria-describedby={textId} title={label} aria-pressed={saved}
+      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}
       onClick={() => saveNpcCaption({ key: `pw_card_${id}`, situationId: PHOTO_WALK_SITUATION, sentence })}>
       <Icon name={saved ? "check" : "plus"} size={15} />
     </button>
@@ -46,7 +57,12 @@ export function PhotoReadingTools() {
   const ipa = useStore((s) => s.settings.ipa);
   const target = TL.toUpperCase(), helper = HL.toUpperCase();
   return <div className="photo-reading-tools">
-    <select value={mode} aria-label="Fotografavimo žygio kalba" onKeyDown={(event) => event.stopPropagation()}
+    <select value={mode} aria-label="Užduoties kalba" onKeyDown={(event) => {
+      // Native menus handle their own Escape. When the selector is closed, let the walk handle it.
+      if (event.key !== "Escape" || (CSS.supports("selector(:open)") && event.currentTarget.matches(":open"))) {
+        event.stopPropagation();
+      }
+    }}
       onChange={(event) => {
         const photoReading = event.currentTarget.value as PhotoReadingMode;
         useStore.getState().setSettings(photoReading === "both" ? { photoReading, lt: true } : { photoReading });

@@ -1,3 +1,4 @@
+import { PHOTO_WALK_SITUATION } from "../../content/photo-walk-lines";
 import { useLayoutEffect, useRef } from "react";
 import { retireNpcCaption, useNpcCaption, type CaptionLine } from "../../game/kit/npcCaption";
 import { useTaxi } from "../../game/taxi/store";
@@ -66,5 +67,5 @@ function PositionedCaption({ id, line }: { id: number; line: CaptionLine }) {
     const layout = setInterval(position, 180);
     return () => { resize.disconnect(); window.removeEventListener("resize", position); clearInterval(layout); };
   }, [id, streetMoment]);
-  return <div className="npc-caption-layer" data-street-moment-caption={streetMoment || undefined} ref={layer}><NpcCaption line={line} /></div>;
+  return <div className="npc-caption-layer" data-street-moment-caption={streetMoment || undefined} ref={layer}><NpcCaption line={line} photoClue={line.situationId === PHOTO_WALK_SITUATION && line.key.startsWith("pw_w_")} /></div>;
 }

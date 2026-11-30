@@ -1,7 +1,7 @@
 // WORLD_TEST_URL=http://127.0.0.1:8096 WORLD_STORAGE=english-world WORLD_PLAYWRIGHT_MODULE=playwright node tests/browser/photowalk.mjs
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { answer, checkGlossStack, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
+import { answer, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
 import { photoTakeTitle, startMailboxApproach, startPhotoTake, stopPhotoTake, walkToMailbox, watchPhotoStreet } from "./quests-harness.mjs";
 import { shot } from "./screen-harness.mjs";
 
@@ -177,7 +177,7 @@ try {
         assert.equal(await book.locator(".photo-page").count(), 12);
         assert.match(await book.locator("header p").textContent(), new RegExp(`${found.length}.*12`));
         const foundPage = book.locator('.photo-page[data-thing="mailbox"][data-found="true"]');
-        await checkGlossStack(foundPage);
+        assert(await foundPage.locator(".npc-caption-unit .lt").count() > 0);
         const picture = foundPage.locator("img");
         assert.equal(await picture.getAttribute("src"), preview.src, "the book saves the photo shown in the quiz");
         const photo = await picture.evaluate(async (img) => {
@@ -205,7 +205,7 @@ try {
         await shot(page, `${label}-book`);
         const clue = book.locator('[data-thing="lighthouse"]');
         await press(clue.locator(".photo-page-actions button[aria-expanded]"));
-        await clue.locator(".il").waitFor();
+        await book.locator(".photo-clue-phrase .npc-caption-unit .lt").first().waitFor();
         await press(book.locator("footer .btn.soft"));
         await chip.waitFor({ state: "detached" });
         await openPhone(page, press);
@@ -216,6 +216,17 @@ try {
         await press(book.locator("footer .btn:not(.ghost)"));
         await book.waitFor({ state: "detached" });
         await chip.waitFor();
+        if (width >= 901) {
+          const language = page.locator(".photo-reading-tools select");
+          await language.selectOption("target");
+          await language.focus();
+          await language.press("Escape");
+          await page.locator(".photo-target-card").waitFor({ state: "detached" });
+          assert.equal(await page.evaluate(() => window.__ew.store.getState().progress.photoWalk.status), "paused");
+          await page.evaluate(() => window.__ew.game.modeStart("photowalk", "book"));
+          await press(book.locator("footer .btn:not(.ghost)"));
+          await chip.waitFor();
+        }
         await page.evaluate(() => {
           const { game } = window.__ew;
           game.enterZone("town", { x: 10, z: 80, rot: 0 }, true);
