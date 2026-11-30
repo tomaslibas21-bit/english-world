@@ -8,7 +8,10 @@ import { wordKey, type WordKind } from "./wordKinds";
 
 const possessives: Record<string, string> = { my: "mano", your: "jūsų", our: "mūsų", his: "jo", her: "jos", their: "jų" };
 const ltCaseEnding = /(?:[ąęįų]|iams|iems|ams|oms|ėms|[iu]ui|[yė]je|oje|ame|uose|ose|ais|omis|ėmis)$/u;
-const names = new Set(Object.values(NPCS).flatMap(({ name }) => name.split(/\s+/)).map(wordKey));
+// Role labels such as “Mensaje grabado” are display names for recordings and machines.
+const names = new Set(Object.values(NPCS)
+  .filter(({ name, role }) => name !== role.en)
+  .flatMap(({ name }) => name.split(/\s+/).map(wordKey)));
 for (const name of "Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December".split(" ")) names.add(wordKey(name));
 
 const strip = (text: string) => text.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
