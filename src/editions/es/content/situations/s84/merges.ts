@@ -6,6 +6,21 @@ const fusion = (split: string, minimal: string): Merge => ({ reason: "grammatica
 const expression = (split: string, minimal: string): Merge => ({ reason: "lexical_expression", split, minimal, developerOnly: true });
 
 export const eveningMerges: Record<string, Merge> = {
+  "va a caer mejor": fusion("Ir a plus caer mejor: “is going to make a better impression”.", "The existing gloss column."),
+  "lo bueno": expression("Neuter lo nominalizes bueno: “the good part”.", "The existing gloss column."),
+  "has caído bien": expression("Caer bien in the present perfect: “you have made a good impression”.", "The existing gloss column."),
+  "caíste bien": expression("Caer bien in the preterite: “you made a good impression”.", "The existing gloss column."),
+  "habría dicho": fusion("Conditional perfect with haber: “would have said”.", "The existing gloss column."),
+  "dejar de": fusion("Dejar de before an infinitive means “to stop doing” it.", "The existing gloss column."),
+  "ibas a gustar": fusion("Imperfect ir a plus gustar: “you were going to be liked”.", "The existing gloss column."),
+  "hayas dicho": fusion("Present perfect subjunctive of decir: “you have said”.", "The existing gloss column."),
+  "diera igual": expression("Dar igual in the imperfect subjunctive: “it did not matter”.", "The existing gloss column."),
+  "da miedo": expression("Dar miedo: “it is scary” or “it scares”.", "The existing gloss column."),
+  "vas a": fusion("Second-person ir a before an infinitive marks the near future.", "The existing gloss column."),
+  "va a encantar": fusion("Near future with encantar: “is going to be loved”.", "The existing gloss column."),
+  "me estoy divirtiendo": fusion("Present progressive of divertirse: “I am having fun”.", "The existing gloss column."),
+  "cae bien": expression("Caer bien: “make a good impression” or “be liked”.", "The existing gloss column."),
+  "me tengo que ir": fusion("Tener que with irse: “I have to go”.", "The existing gloss column."),
   // b29 (28 Nov): columns of the word-by-word re-gloss (owner's rule) that stay multi-word.
   "de usted": fusion("The checked word-by-word gloss keeps “de usted” in one column: English “formally?”, Lithuanian „kreipiantis „Jūs“?“ carry it as one unit.", "The scope of the checked gloss column."),
   "voy a": fusion("The checked word-by-word gloss keeps “voy a” in one column: English ““I’m-going-to”, Lithuanian „„Einu“ carry it as one unit.", "The scope of the checked gloss column."),

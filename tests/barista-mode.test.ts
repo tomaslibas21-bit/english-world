@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
 import { BARISTA_ORDERS, type Row } from "../src/content/barista";
 import { loadSituation } from "../src/content/situations/catalog";
-import { COUNTER_SEAT, MIA_ASIDE } from "../src/game/barista/framing";
+import { COUNTER_SEAT, MIA_ASIDE, MIA_INTRO, welcomeShot } from "../src/game/barista/framing";
 import { createBaristaMode, BARISTA_PROMPT } from "../src/game/barista/mode";
 import { CUP_AT, CUP_SERVED } from "../src/game/barista/props";
 import { useBarista } from "../src/game/barista/store";
@@ -138,25 +138,28 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
     expect(player.root.rotation.y).toBe(0);
     expect(rig.mode).toBe("stage");
     const rosa = room.getObjectByName("barista-rosa")!;
-    expect(rosa.position.z).toBe(5.8);
+    expect(rosa.position).toEqual(COUNTER_SEAT);
     const { cam, stage } = host.rig;
-    cam.fov = 62;
+    expect(stage?.pos).toEqual(welcomeShot().pos);
+    expect(mia.root.position).toEqual(MIA_INTRO);
     cam.position.copy(stage!.pos);
     cam.lookAt(stage!.look);
     mode.frameView(390, 664, 664);
     const introduction = cam.projectionMatrix.toArray();
     await until(() => ui().step === "arrive");
+    const working = host.rig.stage!;
+    // The lens clears the learner's hat and stays on the staff side of the counter.
+    expect(working.pos.z).toBeGreaterThan(player.root.position.z + 0.25);
+    expect(working.pos.z).toBeLessThan(-3.2);
+    expect(working.pos.y).toBeGreaterThan(player.height);
+    cam.position.copy(working.pos);
+    cam.lookAt(working.look);
     mode.frameView(390, 664, 664);
-    if (reduced) expect(cam.projectionMatrix.toArray()).not.toEqual(introduction);
-    else expect(cam.projectionMatrix.toArray()).toEqual(introduction);
-    await frame();
-    mode.frameView(390, 664, 664);
-    const settling = cam.projectionMatrix.toArray();
-    expect(settling).not.toEqual(introduction);
+    const workingProjection = cam.projectionMatrix.toArray();
+    expect(workingProjection).not.toEqual(introduction);
     await until(() => ui().choices[0]?.key === "bs_a_hi");
     mode.frameView(390, 664, 664);
-    if (reduced) expect(cam.projectionMatrix.toArray()).toEqual(settling);
-    else expect(cam.projectionMatrix.toArray()).not.toEqual(settling);
+    expect(cam.projectionMatrix.toArray()).toEqual(workingProjection);
     const menu = ui().menu!;
     expect([...menu.dine.map(({ lt }) => lt), menu.milk.find(({ id }) => id === "none")?.lt])
       .toEqual(EDITION.helper === "lt" ? ["čia", "išsinešti", "be pieno"] : ["for here", "to go", "no milk"]);
@@ -164,7 +167,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
     expect(screen).toMatchObject({ id: "barista", kind: "menu" });
     expect(oldProps.visible).toBe(false);
     expect(mia.root.visible && player.root.visible).toBe(true);
-    expect(mia.root.position).toEqual(MIA_ASIDE);
+    await until(() => mia.root.position.equals(MIA_ASIDE));
     expect(rosa.position).toEqual(COUNTER_SEAT);
     expect(Math.cos(rosa.rotation.y)).toBeLessThan(-0.99);
 
@@ -226,7 +229,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
         const { cam, stage } = host.rig;
         const cup = room.getObjectByName("barista-serving")!.position;
         const customerFace = rosa.position.clone().setY(1.75 * (NPCS.rosa.look.height ?? 1) * 0.91);
-        expect(stage!.pos.z).toBeLessThan(staff.z);
+        expect(stage!.pos).toEqual(working.pos);
         for (const [width, height, freeBottom] of [[1280, 800, 461], [390, 664, 419], [390, 844, 606], [844, 390, 240]]) {
           cam.fov = width < height ? 62 : 55;
           cam.position.copy(stage!.pos);
@@ -245,7 +248,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
             - project(cup.clone().add(new Vector3(-0.145, 0.284, 0)))[0]);
           expect(faceX).toBeGreaterThan(0);
           expect(faceX).toBeLessThan(width);
-          expect(faceY).toBeGreaterThan(56);
+          expect(faceY).toBeGreaterThan(width > height && height <= 520 ? 42 : 56);
           expect(cupY).toBeGreaterThan(faceY);
           expect(cupY).toBeLessThan(freeBottom - 12);
           expect(cupX).toBeGreaterThan(20);

@@ -13,12 +13,15 @@
 
 /** One spoken line. Puerto Colibrí only: `neutral` (Latin American Spanish) and `spain` (Spain) twins of `en`, used
  *  when the learner picked that Spanish in Settings; without a twin the line is said as it is. */
+export type StreetGloss = { en: string; lt: string };
+
 export interface StreetLine {
   en: string; lt: string; neutral?: string; spain?: string;
   /** The interlinear row, as in a conversation line: `en` cut into units with " | " (the very same words) and the
    *  word-by-word gloss of each unit in the learner's language (as many units). Shown under the caption and kept
-   *  with the saved phrase. Only for `en` (a `neutral` / `spain` twin shows the whole-sentence translation). */
-  gloss?: { en: string; lt: string };
+   *  with the saved phrase. */
+  gloss?: StreetGloss;
+  regional?: Partial<Record<"neutral" | "spain", StreetGloss & { nat: string }>>;
 }
 
 /** A value that may differ by who is in the moment: `{ byCast: { a: …, b: … } }` (keys = StreetCast ids). */
@@ -89,6 +92,8 @@ export interface StreetScript {
 }
 
 export interface StreetMoment {
+  /** A permanent conversation now hosts this character in town. Keep the old lines for saved phrases. */
+  movedTo?: string;
   id: string;
   /** regular: one recurring person who remembers the learner. incident: a one-off that rotates people and objects
    *  (the same person at most twice: the second time is the callback). arc: a payoff that comes back from an earlier

@@ -162,15 +162,23 @@ export function addKaraokeBooth(room: THREE.Group, colliders: Colliders) {
 
 type StageShot = NonNullable<CameraRig["stage"]>;
 
-export function karaokeShot(aspect: number, audience = false): StageShot {
+export function karaokePreviewShot(): StageShot {
+  return { pos: new THREE.Vector3(2.9, 1.86, 4.72), look: new THREE.Vector3(5.82, 1.12, 2.6), fov: 54, rate: 18 };
+}
+
+export function karaokeShot(aspect: number, audience = false, readerBeside = false): StageShot {
   const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 43, rate: 18 };
-  aimKaraokeShot(shot, aspect, audience);
+  aimKaraokeShot(shot, aspect, audience, undefined, readerBeside);
   return shot;
 }
 
-export function aimKaraokeShot(shot: StageShot, aspect: number, audience: boolean, finish?: GameCharacter) {
+export function aimKaraokeShot(shot: StageShot, aspect: number, audience: boolean, finish?: GameCharacter, readerBeside = false) {
   const portrait = aspect < 0.9;
-  if (finish) {
+  if (readerBeside) {
+    shot.pos.set(2.14, 1.57, 3.04);
+    shot.look.set(KARAOKE_MARK.x, 0.89, KARAOKE_MARK.z);
+    shot.fov = 43;
+  } else if (finish) {
     shot.pos.set(0.15, 1.72, 3.48);
     shot.look.set((KARAOKE_MARK.x + finish.root.position.x) / 2, 0.95, (KARAOKE_MARK.z + finish.root.position.z) / 2);
     shot.fov = 48;

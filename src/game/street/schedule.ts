@@ -86,10 +86,10 @@ export function selectScript(moment: StreetMoment, entry?: StreetMeeting, rememb
 
 export function drawMoment(moments: readonly StreetMoment[], memory: StreetMemory, day: string, rand: () => number,
   fits: (draw: Omit<MomentDraw, "bag">) => boolean, dev?: { id?: string; cast?: string }): MomentDraw | undefined {
-  const bag = currentBag(moments.filter(({ kind }) => kind !== "arc").map(({ id }) => id), memory.bag);
+  const bag = currentBag(moments.filter(({ kind, movedTo }) => kind !== "arc" && !movedTo).map(({ id }) => id), memory.bag);
   const arcs: MomentDraw[] = [], ordinary: MomentDraw[] = [];
   for (const moment of moments) {
-    if (dev?.id && dev.id !== moment.id) continue;
+    if (moment.movedTo || dev?.id && dev.id !== moment.id) continue;
     const entry = memory.moments[moment.id];
     let remembered: string | undefined;
     if (moment.kind === "arc") {

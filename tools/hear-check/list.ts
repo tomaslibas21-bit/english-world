@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { audioKey } from "../../src/audio-key";
 import { coachVoice } from "../../src/content/voices";
+import { setVariety } from "../../src/convo/compose";
 import { SITUATIONS } from "../../src/content/situations";
 import type { SituationDef } from "../../src/content/types";
 import { modelAnswers, exampleVars } from "../../src/convo/suggest";
@@ -16,13 +17,18 @@ import { genders, lan, output, readIfPresent, root, town, writeJson, type Conver
 
 const args = process.argv.slice(2);
 const all = args.includes("--all");
+const includeUnrecorded = args.includes("--include-unrecorded");
+const variety = args.find(arg => arg.startsWith("--variety="))?.slice(10) ?? "default";
+if (variety !== "default" && variety !== "neutral" && variety !== "spain") throw new Error(`Unknown variety: ${variety}`);
+setVariety(variety);
 const quick = args.includes("--one-seed");
 const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",");
 const destination = args.find((arg) => arg.startsWith("--out="))?.slice("--out=".length);
 const folder = town === "mh" ? "audio-v2" : "audio-es";
 const live = town === "mh" ? "origin/main" : "origin/spanish-edition";
 const added = new Set(execFileSync("git", ["--no-optional-locks", "diff", "--diff-filter=A", "--name-only", `${live}...HEAD`], { cwd: root, encoding: "utf8" }).trim().split("\n"));
-const manifestPaths = [path.join(root, "public", folder), ...(
+const staging = args.find(arg => arg.startsWith("--staging="))?.slice(10);
+const manifestPaths = [...(staging ? [path.resolve(staging)] : []), path.join(root, "public", folder), ...(
   town === "mh" ? ["b29-dist-mh", "b7-dist-mh", "dist-mh"] : ["b29-dist-pclt", "b29-dist-pcen", "b7-dist-pclt", "dist-pclt"]
 ).map((dist) => path.join(lan, dist, folder))];
 const recorded = new Set(manifestPaths.flatMap((base) => Object.keys(readIfPresent(path.join(base, "manifest.json"), {}))));
@@ -46,7 +52,7 @@ function add(situation: string, id: string, text: string, say: string, context: 
   const clipParts = parts?.every((place) => place !== null) ? parts as string[] : undefined;
   const clip = pieces ? clipParts?.[0] ?? null : clipFor(key);
   const known = pieceKeys ? pieceKeys.every((k) => recorded.has(k) || !!map[k]) : recorded.has(key) || !!map[key];
-  if (!sim && !clip && !known) return;
+  if (!includeUnrecorded && !sim && !clip && !known) return;
   const unique = JSON.stringify([situation, id.startsWith("sim:") ? id : id.replace(/@.*$/, ""), key, options]);
   if (!rows.has(unique)) rows.set(unique, {
     town, situation, id, text, say, audioKey: key, clip, ...(clipParts ? { clipParts } : {}),
@@ -128,9 +134,9 @@ const kitScope = (id: string) => scope(id) ||
   (id === "s85-dinner" && added.has("src/game/gofish/mode.ts")) ||
   (id === "x01-surf" && added.has("src/game/surf/mode.ts"));
 if (!kitOnly) for (const sit of SITUATIONS) {
-  if ((!only || only.includes(sit.id)) && (olderOnly ? !scope(sit.id) : all || scope(sit.id))) {
+  if ((!only || only.includes(sit.id)) && (olderOnly ? !scope(sit.id) : all || !!only || scope(sit.id))) {
     const before = rows.size;
-    listConversation(sit, scope(sit.id));
+    listConversation(sit, !!only || scope(sit.id));
     console.error(sit.id + ": " + (rows.size - before));
   }
 }

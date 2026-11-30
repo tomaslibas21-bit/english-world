@@ -77,6 +77,38 @@ describe.skipIf(EDITION.id !== "es")("NPC captions", () => {
     expect(useNpcCaption.getState().caption).toBeNull();
   });
 
+  it("uses the asterisk for natural wording when only word glosses are enabled", () => {
+    const sentence = { en: "Lead the way.", say: "Lead the way.",
+      units: [{ en: "Lead", lt: "Vesk" }, { en: "the", lt: "—" }, { en: "way.", lt: "kelią." }], nat: "Rodyk, kur eiti." };
+    const render = (natural: boolean) => renderToStaticMarkup(createElement(CaptionText, {
+      sentence, translation: true, ipa: false, natural,
+    }));
+    const collapsed = render(false);
+    expect(collapsed).toContain('class="nat-star"');
+    expect(collapsed).toContain('class="lt"');
+    expect(collapsed).not.toContain('class="street-tr"');
+    const expanded = render(true);
+    expect(expanded).not.toContain('class="nat-star"');
+    expect(expanded).toContain('class="street-tr"');
+  });
+
+  it("holds a listening cue through replay and gives the answer its full caption after solving", () => {
+    const cue = line("tx_r1_c1");
+    useStore.getState().setSettings({ lt: true, ipa: true });
+    showNpcCaption(cue, 1);
+    const listening = { ...cue, listening: true };
+    expect(showNpcCaption(listening, 2)).toBeUndefined();
+    expect(useNpcCaption.getState().caption).toBeNull();
+    vi.advanceTimersByTime(2000);
+    showNpcCaption(listening, 2);
+    expect(useNpcCaption.getState().caption).toBeNull();
+
+    showNpcCaption(cue, 0);
+    vi.advanceTimersByTime(4999);
+    expect(useNpcCaption.getState().caption?.line).toBe(cue);
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: true, ipa: true });
+  });
+
   it("replaces the old line immediately and ignores its delayed completion", () => {
     const finish = showNpcCaption(line("tx_r1_c1"), 1);
     vi.advanceTimersByTime(4500);
@@ -136,6 +168,15 @@ describe.skipIf(EDITION.id !== "es")("NPC captions", () => {
     expect(useCards.getState().cards).toHaveLength(1);
   });
 
+  it("fills missing glosses on a previously saved caption without replacing its source or schedule", () => {
+    const direction = line("tx_r1_c1");
+    const legacy = saveNpcCaption({ ...direction, sourceLabel: "Earlier source",
+      sentence: { ...direction.sentence, units: [] } })!;
+    useCards.setState({ cards: [{ ...legacy, box: 2, reviews: 1 }] });
+    expect(saveNpcCaption(direction)).toMatchObject({ id: legacy.id, lt: legacy.lt,
+      sourceLabel: "Earlier source", box: 2, reviews: 1, sentence: { units: direction.sentence.units } });
+  });
+
   it("renders the active target/helper languages, labels and Spanish IPA in either learner layer", () => {
     const direction = line("tx_r1_c1");
     const markup = () => renderToStaticMarkup(createElement(NpcCaption, { line: direction }));
@@ -150,7 +191,7 @@ describe.skipIf(EDITION.id !== "es")("NPC captions", () => {
     const shown = renderToStaticMarkup(createElement(CaptionText, {
       sentence: direction.sentence, translation: details.translation, ipa: details.ipa,
     }));
-    expect(shown).toContain(`class="street-tr" lang="${EDITION.helper}"`);
+    expect(shown).toMatch(new RegExp(`role="tooltip"[^>]*lang="${EDITION.helper}"`));
     expect(shown).toContain(direction.sentence.nat);
     expect(shown).toContain('class="ipa"');
     if (EDITION.id === "es") {

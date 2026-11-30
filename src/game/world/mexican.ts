@@ -7,11 +7,13 @@
 // Everything solid is pushed as [geometry, colour] into one list that town.ts merges into a single vertex-coloured
 // mesh, and every new sign is a cell of one texture (SignAtlas): the whole restyle costs a few draw calls.
 import * as THREE from "three";
+import { withoutGroundFaces } from "./surfaceGeometry";
 import * as GROUNDS from "../cave/grounds";
 import { surfboardParts } from "../surf/shapes";
 import { boardPart, mergeBoardIds, type MergedBoard, type MergedBoards } from "../cutout";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { colourMerge, rand, roundRect, type Colliders } from "./util";
+import { COCONUT_GREEN, coconutShell } from "./coconutShape";
 import { boxTopBands, groundFace } from "./shapes";
 import { HOTEL_POOL, hotelPoolBed, hotelPoolBounds, hotelPoolDeckPads, poolMotionPreference, POOL_CIRCLE, POOL_KIDS } from "./pool";
 import { POOLS, FLOORS } from "../water";
@@ -251,10 +253,10 @@ export function malecon(parts: Part[], col: Colliders, atlas: SignAtlas, name: s
       parts.push([box(len, 0.08, 0.46, (a + o0) / 2, 0.74, z), STONE]);
       // A glazed blue line and quiet green tile on the sea face; the named plaque stays on the road face.
       const mid = (a + o0) / 2;
-      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.181), "#497a8c"]);
-      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.182), "#b5b8a5"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.185), "#497a8c"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.185), "#b5b8a5"]);
       if (len > 4) parts.push([new THREE.PlaneGeometry(0.18, 0.18).rotateZ(Math.PI / 4).rotateY(Math.PI)
-        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.182), "#3c887c"]);
+        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.185), "#3c887c"]);
       col.addBox((a + o0) / 2, z, len, 0.5, undefined, "carRim");
       for (let k = 1; k * 6 < len - 1; k++) pillar(a + (len / Math.ceil(len / 6)) * k);
       pillar(a); pillar(o0);
@@ -639,7 +641,7 @@ export function tope(parts: Part[], col: Colliders, atlas: SignAtlas, word: stri
   parts.push([cyl(0.04, 0.04, 2.3, sx, 1.15, sz, 6), "#7d868c"]);
   // (in front of its post: on it, the post hid the middle of the word)
   atlas.add("tope:" + word, 128, 128, drawDiamond(word), 0.75, 0.75, sx + Math.sin(srot) * 0.05, 2.2, sz + Math.cos(srot) * 0.05, srot, false);
-  col.addCircle(sx, sz, 0.08);
+  col.addCircle(sx, sz, 0.08, "sign");
 }
 
 /** A tricycle food cart (elotes and esquites): a steel box on two front wheels with a pot steaming on top, the
@@ -1175,7 +1177,7 @@ export function cenoteWalk(col: Colliders, x: number, z: number, edge: number) {
  *  length: they are walked up, ruinsWalk) and lead to the landing before the temple's doorways; on the lawn a path of
  *  flagstones, a low platform to jump onto, a stela, the custodian's table, a painter's easel, a stone bench, fallen
  *  drums and the iguanas. The castillo itself, the shrine and the point are as they were. */
-export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, walk = false, boards?: MergedBoards) {
+export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, walk = false, boards?: MergedBoards, col?: Colliders) {
   const r = rand(919);
   const GREY = ["#c9c1aa", "#b9b09a", "#d6cfbb", "#a9a08a"], DARK = "#3a3530", RED = "#a8553e";
   // the point: big rocks from the shore out into the sea, highest under the castillo
@@ -1190,7 +1192,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     moulding.setIndex(Array.from(moulding.index!.array).filter((_, i) => i < 12 || i >= 18));
     moulding.clearGroups();
     add(moulding, "#9E9279");
-    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.09, zc), GREY[2]);
+    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.094, zc), GREY[2]);
   };
   // the castillo's three tiers, each with a moulding along its top
   for (const [w, h, d, y, zc] of [[13, 1.5, 9.6, 2.35, -3.2], [10, 1.2, 7.6, 3.7, -3.5], [7.6, 1.0, 5.8, 4.8, -3.7]] as [number, number, number, number, number][]) {
@@ -1243,7 +1245,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     add(box(1.55, 0.14, 2.3, 10.5, h + 0.05, wz), GREY[1]);
   }
   for (let i = 0; i < 5; i++) { const h = 1.0 + r() * 0.8; if (!walk) add(box(2.25, h, 1.4, 9.4 - i * 2.2 - 1.1, h / 2, 10.0), GREY[(i % 2) * 2]); }
-  if (walk) ruinsSite(parts, x, z, atlas, boards);
+  if (walk) ruinsSite(parts, x, z, atlas, boards, col);
   // fallen stones, and the jungle at the land's edge
   for (let i = 0; i < 9; i++) {
     const w = 0.5 + r() * 0.4, d = 0.4 + r() * 0.3, bx = -4 + r() * 12, y = 0.3 + r(), bz = 2.0 + r() * 3.5;
@@ -1314,14 +1316,19 @@ function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s =
 /** What stands on the walked precinct's lawn and round it (see `ruins`): the walls with the gateway, the kerb above
  *  the shore, the flagstones, the platform, the stela and its board, the custodian's table, the easel, the bench, the
  *  drums, the iguanas, the jungle behind the walls. All in the far region's merged mesh; its own random draws. */
-function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, boards?: MergedBoards) {
+function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, boards?: MergedBoards, col?: Colliders) {
   const q = rand(923), R = RUINS;
   const GREY = ["#c9c1aa", "#b9b09a", "#d6cfbb", "#a9a08a"], DARK = "#3a3530", RED = "#a8553e", WOOD = "#7a5234";
   const add = (g: THREE.BufferGeometry, c: string) => parts.push([g.translate(x, 0, z), c]);
-  /** A stretch of wall: `len` along z (or x), `h` high, its moulding on top. */
+  const solid = (cx: number, cz: number, width: number, depth: number, top: number) => {
+    if (col) col.addBox(x + cx, z + cz, width, depth).top = top;
+  };
+  /** A stretch of wall: its collision box ends at the visible coping. */
   const wall = (cx: number, cz: number, len: number, h: number, alongZ: boolean, k: number) => {
     add(box(alongZ ? 1.4 : len, h, alongZ ? len : 1.4, cx, h / 2, cz), GREY[(k % 2) * 2]);
-    add(box(alongZ ? 1.55 : len + 0.05, 0.14, alongZ ? len + 0.05 : 1.55, cx, h + 0.05, cz), GREY[1]);
+    const w = alongZ ? 1.55 : len + 0.05, d = alongZ ? len + 0.05 : 1.55;
+    add(box(w, 0.14, d, cx, h + 0.05, cz), GREY[1]);
+    solid(cx, cz, w, d, h + 0.12);
   };
   // the east wall on the land: from the corner down to the gateway, the gateway, and on to where the old wall goes on
   const ex = R.e + 0.7, top = R.s + 1.4, g1 = R.gate + R.gateHalf + 0.6, g0 = R.gate - R.gateHalf - 0.6;
@@ -1331,6 +1338,7 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, board
     const gz = R.gate + s * (R.gateHalf + 0.3);
     const core = box(1.374, 2.5, 0.574, ex, 1.25, gz);
     add(core, "#968F79");
+    solid(ex, gz, 1.4, 0.6, 2.5);
     for (const [low, high, ink] of [[0, 0.76, GREY[2]], [0.80, 1.72, GREY[1]], [1.76, 2.5, GREY[2]]] as const) {
       for (const f of [-1, 1]) add(new THREE.PlaneGeometry(0.6, high - low).rotateY(f * Math.PI / 2)
         .translate(ex + f * 0.7, (low + high) / 2, gz), ink);
@@ -1340,7 +1348,11 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, board
     add(new THREE.PlaneGeometry(1.4, 2.5).rotateY(s < 0 ? Math.PI : 0)
       .translate(ex, 1.25, gz + s * 0.3), GREY[1]);
   }
-  for (let k = 0; k < 3; k++) add(box(1.4, 0.26, 3.2 - k * 0.7, ex, 2.63 + k * 0.26, R.gate), GREY[k % 2 ? 0 : 2]);
+  for (let k = 0; k < 3; k++) {
+    const depth = 3.2 - k * 0.7, bottom = 2.5 + k * 0.26, height = 0.26;
+    add(box(1.4, height, depth, ex, bottom + height / 2, R.gate), GREY[k % 2 ? 0 : 2]);
+    if (col) Object.assign(col.addBox(x + ex, z + R.gate, 1.4, depth), { bottom, top: bottom + height });
+  }
   // the south wall and the west wall, broken here and there
   const sx0 = R.w - 1.4, sx1 = R.e + 1.4, nS = 11;
   for (let i = 0; i < nS; i++) { const len = (sx1 - sx0) / nS; wall(sx1 - (i + 0.5) * len, R.s + 0.7, len, i === 4 || i === 8 ? 0.75 + q() * 0.2 : 1.2 + q() * 0.8, false, i); }
@@ -1348,7 +1360,11 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, board
   // the kerb above the shore, either side of the stairs
   for (const [k0, k1] of [[R.w, -2.3], [2.3, R.e]]) {
     const n = Math.round((k1 - k0) / 1.75), len = (k1 - k0) / n;
-    for (let i = 0; i < n; i++) add(box(len - 0.06, 0.36 + q() * 0.12, 0.6, k0 + (i + 0.5) * len, 0.2, R.n - 0.3), GREY[i % 4]);
+    for (let i = 0; i < n; i++) {
+      const h = 0.36 + q() * 0.12, cx = k0 + (i + 0.5) * len;
+      add(box(len - 0.06, h, 0.6, cx, 0.2, R.n - 0.3), GREY[i % 4]);
+      solid(cx, R.n - 0.3, len - 0.06, 0.6, 0.2 + h / 2);
+    }
   }
   // the flagstones: from the gateway to the foot of the stairs, and a branch to the stela
   const flags = (ax: number, az: number, bx: number, bz: number) => {
@@ -1365,7 +1381,13 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, board
   const P = R.platform;
   add(box(P.w - 0.2, P.h - 0.1, P.w - 0.2, P.x, (P.h - 0.1) / 2, P.z), GREY[0]);
   add(box(P.w, 0.12, P.w, P.x, P.h - 0.06, P.z), GREY[2]);
-  add(box(0.9, 0.3, 0.9, P.x + P.w / 2 - 0.2, 0.15, P.z + P.w / 2 + 0.5).rotateY(0.02), "#8d8778");
+  solid(P.x, P.z, P.w, P.w, P.h);
+  // Keep the stone in its visible position and apply its heading about its own centre.
+  const [width, height, depth, heading] = [0.9, 0.3, 0.9, 0.02];
+  const center = new THREE.Vector3(P.x + P.w / 2 - 0.2, height / 2, P.z + P.w / 2 + 0.5)
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+  add(new THREE.BoxGeometry(width, height, depth).rotateY(heading).translate(center.x, center.y, center.z), "#8d8778");
+  if (col) Object.assign(col.addBox(x + center.x, z + center.z, width, depth), { heading, top: height });
   // the stela: a carved slab on its base, its glyph blocks and what is left of its red, a small board beside it
   const T = R.stela;
   add(box(1.3, 0.3, 0.9, T.x, 0.15, T.z), GREY[1]);
@@ -1446,33 +1468,24 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, board
   farPalm(parts, q, x + 9.0, z + R.s + 2.9, 9.5, 0.9, 0.16);
 }
 
-/** The walked ruins' ground plan (theme.ts `ruins.walk`): the precinct's walls (the gateway in the east wall left
- *  open: the town's own west edge is open there too, town.ts), the kerb above the shore with everything beyond it but
- *  the stairs and the landing before the temple, and what stands on the lawn. The walls are edges ("edge": never
- *  climbed); the platform, the bench, the drums and the iguana's stone are plain, so they are jumped onto like any low
- *  thing (ledges.ts). The stairs and the landing are floors with a height (water.ts FLOORS). */
+/** Invisible limits around the unwalkable terrain, plus the collision footprints of the lawn props.
+ *  `ruinsSite` adds the solid stonework with its actual heights. Stairs and landing use the terrain floor. */
 export function ruinsWalk(col: Colliders, x: number, z: number) {
   const R = RUINS, S = R.stairs, L = R.landing;
   const edge = (x0: number, x1: number, z0: number, z1: number) => col.addBox(x + (x0 + x1) / 2, z + (z0 + z1) / 2, x1 - x0, z1 - z0, "edge");
   const far = L.back - 3;
-  // beyond the kerb, west and east of the stairs (their balustrades with it), as far up as the landing's front
-  edge(R.w - 1.4, -S.half - 0.02, S.top, R.n);
-  edge(S.half + 0.02, R.e + 1.4, S.top, R.n);
-  for (const s of [-1, 1]) edge(s < 0 ? -2.28 : S.half + 0.02, s < 0 ? -S.half - 0.02 : 2.28, R.n, R.n + 0.3);
-  // round the landing: its two ends and the temple's front
-  edge(R.w - 1.4, -L.half, far, S.top);
+  // Keep the rocky ground beyond the kerb closed, leaving the coping and the stairs on the walkable side.
+  edge(R.w - 1.5, -S.half - 0.02, S.top, R.n - 0.7);
+  edge(S.half + 0.02, R.e + 2.2, S.top, R.n - 0.7);
+  for (const sign of [-1, 1]) edge(sign < 0 ? -2.28 : S.half + 0.02, sign < 0 ? -S.half - 0.02 : 2.28, R.n, R.n + 0.3);
+  edge(R.w - 1.5, -L.half, far, S.top);
   edge(L.half, R.e + 1.4, far, S.top);
   edge(-L.half - 0.5, L.half + 0.5, far, L.back);
-  // the walls: east (but the gateway), south, west
-  edge(R.e, R.e + 1.4, R.n, R.gate - R.gateHalf);
-  edge(R.e, R.e + 1.4, R.gate + R.gateHalf, R.s + 1.4);
-  edge(R.w - 1.4, R.e + 1.4, R.s, R.s + 1.4);
-  edge(R.w - 1.4, R.w, R.n - 0.6, R.s + 1.4);
-  // on the lawn
-  const P = R.platform;
-  col.addBox(x + P.x, z + P.z, P.w, P.w);
-  col.addBox(x + R.stela.x, z + R.stela.z, 1.3, 0.9, "edge");
-  col.addBox(x + R.table.x, z + R.table.z, 1.2, 0.68, "edge");
+  // The low walls can be crossed along the east frontage. Beyond the west and south coping is scenery.
+  edge(R.w - 2.5, R.w - 1.5, R.n - 0.7, R.s + 2.5);
+  edge(R.w - 2.5, R.e + 2.2, R.s + 1.5, R.s + 2.5);
+  col.addBox(x + R.stela.x, z + R.stela.z, 1.3, 0.9);
+  col.addBox(x + R.table.x, z + R.table.z, 1.2, 0.68, "counter");
   col.addCircle(x + R.easel.x, z + R.easel.z, 0.45);
   col.addCircle(x + R.stool.x, z + R.stool.z, 0.24);
   col.addBox(x + R.bench.x, z + R.bench.z, 0.5, 1.7);
@@ -1547,7 +1560,7 @@ export function tianguisStall(parts: Part[], goodsParts: Part[], col: Colliders,
       const stacked = goods === "fruit" && i === 0;
       crate(addGoods, cx, 0, 1.0, colors[i]);
       if (stacked) crate(addGoods, cx, 0.26, 1.0, "#f4b400");
-      blockRect(col, x, z, rot, cx - 0.26, cx + 0.26, 0.82, 1.18).vault = stacked ? 0.625 : 0.365;
+      blockRect(col, x, z, rot, cx - 0.26, cx + 0.26, 0.82, 1.18).top = stacked ? 0.625 : 0.365;
     }
   }
 }
@@ -1557,7 +1570,8 @@ export function tianguisStall(parts: Part[], goodsParts: Part[], col: Colliders,
 function crate(add: Add, x: number, y: number, z: number, fruit: string) {
   add(box(0.5, 0.26, 0.34, x, y + 0.13, z), "#cfa86e");
   add(box(0.52, 0.05, 0.36, x, y + 0.2, z), "#b38b55");
-  add(box(0.44, 0.02, 0.28, x, y + 0.25, z), "#7a5a32");
+  // The dark insert clears the crate body's closed top by 4 mm.
+  add(box(0.44, 0.02, 0.28, x, y + 0.254, z), "#7a5a32");
   for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.075, 0).translate(x - 0.15 + (i % 3) * 0.15, y + 0.29, z - 0.07 + Math.floor(i / 3) * 0.14), fruit);
 }
 
@@ -1929,8 +1943,7 @@ export function letras(parts: Part[], col: Colliders, text: string, x0: number, 
   const len = x - gap - x0;
   parts.push([box(len + 0.6, 0.28, depth + 0.5, x0 + len / 2, 0.14, z), WHITE]);
   parts.push([box(len + 0.7, 0.05, depth + 0.6, x0 + len / 2, 0.3, z), STONE]);
-  // Sample the letters and plinth at their actual heights, including the tall strokes and the accent.
-  col.addBox(x0 + len / 2, z, len + 0.6, depth + 0.5, "ledge");
+  col.addBox(x0 + len / 2, z, len + 0.6, depth + 0.5, "sign");
 }
 
 /** A house number on a talavera tile: a cobalt number on white inside a blue border with little corner flowers. */
@@ -2178,9 +2191,11 @@ export function cocoCart(parts: Part[], col: Colliders, atlas: SignAtlas, x: num
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => parts.push([place(g, x, z, rot), c]);
   add(box(1.4, 0.7, 0.8, 0, 0.7, 0), "#1f6fd1");
   add(box(1.44, 0.06, 0.84, 0, 1.08, 0), "#f4f1ea");
-  for (let i = 0; i < 9; i++) add(new THREE.SphereGeometry(0.15, 6, 4).scale(1, 1.08, 1).translate(-0.45 + (i % 4) * 0.3, 1.24 + Math.floor(i / 4) * 0.2, -0.12 + (i % 2) * 0.24), i % 3 ? "#6aa84f" : "#4f8a3a");
-  add(box(0.3, 0.12, 0.3, 0.52, 1.17, 0.2), "#8a5a3c");
-  for (let i = 0; i < 6; i++) add(cyl(0.008, 0.008, 0.2, 0.45 + (i % 3) * 0.03, 1.3, -0.2 + Math.floor(i / 3) * 0.03, 4), ["#e4007c", "#f6c000", "#00a6a6"][i % 3]);
+  // Stock stays at the far end; the seller's right hand and chopping block have a clear silhouette.
+  for (let i = 0; i < 9; i++) add(coconutShell().translate(-0.57 + (i % 2) * 0.26, 1.24 + Math.floor(i / 4) * 0.2, -0.18 + Math.floor((i % 4) / 2) * 0.26), i % 3 ? COCONUT_GREEN : "#4f8a3a");
+  add(box(0.3, 0.12, 0.3, 0.52, 1.17, -0.10), "#8a5a3c");
+  // Spare straws stand on the opposite front corner, outside the working block's outline.
+  for (let i = 0; i < 6; i++) add(cyl(0.008, 0.008, 0.2, 0.02 + (i % 3) * 0.03, 1.3, 0.24 + Math.floor(i / 3) * 0.03, 4), ["#e4007c", "#f6c000", "#00a6a6"][i % 3]);
   for (const s of [-1, 1]) add(new THREE.TorusGeometry(0.28, 0.045, 4, 10).translate(s * 0.5, 0.29, -0.4), "#26292e");
   add(cyl(0.02, 0.02, 1.7, -0.6, 1.95, 0.3, 5), "#7d868c");
   const colours = ["#00a6a6", "#ffffff", "#7ac143", "#ffffff", "#00a6a6", "#ffffff", "#7ac143", "#ffffff"];
@@ -2446,7 +2461,7 @@ export function airportTerminal(parts: Part[], flat: Part[], col: Colliders, b: 
       const hole = new THREE.Path(), c = bay / 2, r = AW / 2;
       hole.moveTo(c - r, 0); hole.lineTo(c - r, SPRING); hole.absarc(c, SPRING, r, Math.PI, 0, true); hole.lineTo(c + r, 0); hole.lineTo(c - r, 0);
       sh.holes.push(hole);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 });
+      const g = withoutGroundFaces(new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 }));
       // (the shape's x along the front, toward +z; extruded out from the wall, toward -x)
       parts.push([g.rotateY(-Math.PI / 2).translate(fx - 0.02, 0, z0 + i * bay), "#fbf1dc"]);
     }
@@ -2729,7 +2744,7 @@ export function hotelPool(parts: Part[], flat: Part[], col: Colliders) {
     const length = Math.hypot(bx - ax, bz - az);
     const wx = ax === bx ? 0.28 : length, wz = az === bz ? 0.28 : length;
     addBox(flat, tile, (ax + bx) / 2, deep / 2, (az + bz) / 2, wx, -deep, wz);
-    col.addBox(x + (ax + bx) / 2, z + (az + bz) / 2, wx, wz, "edge", "carRim");
+    col.addBox(x + (ax + bx) / 2, z + (az + bz) / 2, wx, wz, "pool-rim", "carRim");
     const tiles = Math.ceil(length / 0.5);
     // A pale grout bed and a row of glazed blue tiles just under the coping lip.
     const side = ax === bx;
@@ -2792,7 +2807,7 @@ export function hotelPool(parts: Part[], flat: Part[], col: Colliders) {
   const wall = (px: number, pz: number, width: number, length: number) => {
     addBox(parts, "#f2dfbf", px, 0.38, pz, width, 0.76, length);
     addBox(parts, "#bb7958", px, 0.76, pz, width + 0.12, 0.18, length + 0.12);
-    col.addBox(x + px, z + pz, width, length, "edge");
+    col.addBox(x + px, z + pz, width, length);
   };
   const span = deck.south - deck.north;
   for (const px of [-deck.halfWidth, deck.halfWidth]) wall(px, (deck.north + deck.south) / 2, 0.25, span);

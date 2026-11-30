@@ -11,6 +11,7 @@
 // to look round (it eases back behind the player once they walk on), the wheel to zoom. Through a door the camera
 // starts close and settles out, so stepping out shows the street ahead.
 import * as THREE from "three";
+import type { DepthMode } from "./depth";
 import { reducedMotion } from "./quality";
 import { angleDiff, smoothstep, springStep } from "./movement";
 import { GatewayView, type Gateway } from "./gatewayView";
@@ -114,6 +115,8 @@ export class CameraRig {
   target = new THREE.Vector3();
   private curPos = new THREE.Vector3();
   private curLook = new THREE.Vector3();
+  private walkingFov?: number;
+  private readonly readingEye = new THREE.Vector3();
   private taxiShot: {
     subject: TaxiSubject;
     clear: Sightline;
@@ -221,7 +224,9 @@ export class CameraRig {
   private v1 = new THREE.Vector3();
   private v2 = new THREE.Vector3();
 
-  constructor(aspect: number) {
+  private shortenedRoomFar = false;
+
+  constructor(aspect: number, private readonly depthMode: DepthMode = "near") {
     this.cam = new THREE.PerspectiveCamera(50, aspect, 0.1, 900);
   }
 
@@ -231,7 +236,8 @@ export class CameraRig {
       mode: this.mode, lastMode: this.lastMode, stage: this.stage, talk: this.talk,
       yaw: this.yaw, pitch: this.pitch, dist: this.dist, blendT: this.blendT,
       target: this.target.clone(), position: this.curPos.clone(), look: this.curLook.clone(),
-      fov: this.cam.fov, zoom: this.cam.zoom, shift: { ...this.viewShift },
+      fov: this.cam.fov, zoom: this.cam.zoom, near: this.cam.near, far: this.cam.far,
+      shortenedRoomFar: this.shortenedRoomFar, shift: { ...this.viewShift },
       view: this.cam.view ? { ...this.cam.view } : null,
     };
     return () => {
@@ -244,6 +250,9 @@ export class CameraRig {
       this.curLook.copy(saved.look);
       this.cam.fov = saved.fov;
       this.cam.zoom = saved.zoom;
+      this.cam.near = saved.near;
+      this.cam.far = saved.far;
+      this.shortenedRoomFar = saved.shortenedRoomFar;
       this.cam.view = saved.view ? { ...saved.view } : null;
       this.viewShift = { ...saved.shift };
       this.cam.updateProjectionMatrix();
@@ -334,9 +343,41 @@ export class CameraRig {
     }
     this.blendT = 0;
     this.lastMode = this.mode;
+    if (this.mode === "talk") this.restoreRoomFar();
+    else if (this.mode === "interior" || this.shortenedRoomFar) this.updateDepth();
   }
 
   get presentedLook() { return this.curLook; }
+
+  restoreWalkingLens() {
+    if (this.walkingFov === undefined) return;
+    this.cam.fov = this.walkingFov;
+    this.walkingFov = undefined;
+    this.cam.updateProjectionMatrix();
+  }
+
+  /** Lay the reading shot over the live walking pose, so walking and steering keep their own camera state. */
+  presentReadingView(shot: THREE.PerspectiveCamera, weight: number, w: number, h: number) {
+    const { cam } = this;
+    const view = cam.view?.enabled ? cam.view : null;
+    const lerp = THREE.MathUtils.lerp;
+    const eye = this.readingEye.copy(cam.position).lerp(shot.position, weight);
+    if (this.space?.inside(eye)) {
+      // Keep the orbit out of masonry even when the walking arm and reading eye are on opposite sides of a corner.
+      const from = weight < 0.5 ? cam.position : shot.position;
+      eye.lerp(from, 0.5);
+      if (this.space.inside(eye)) eye.copy(from);
+    }
+    this.walkingFov = cam.fov;
+    cam.position.copy(eye);
+    cam.quaternion.slerp(shot.quaternion, weight);
+    cam.fov = lerp(cam.fov, shot.fov, weight);
+    cam.near = lerp(cam.near, shot.near, weight);
+    const x = lerp(view ? view.offsetX / view.fullWidth : 0, shot.view!.offsetX / shot.view!.fullWidth, weight);
+    const y = lerp(view ? view.offsetY / view.fullHeight : 0, shot.view!.offsetY / shot.view!.fullHeight, weight);
+    cam.setViewOffset(w, h, x * w, y * h, w, h);
+    cam.updateMatrixWorld();
+  }
 
   /** Apply an already validated, eased pose and the exact lens used to measure it. */
   presentTalk(w: number, h: number, x: number, y: number, fov: number, near: number) {
@@ -594,6 +635,7 @@ export class CameraRig {
     if (!this.stage) return;
     this.curPos.copy(this.stage.pos);
     this.curLook.copy(this.stage.look);
+    if (this.shortenedRoomFar) this.updateDepth();
     if (this.stage.fov !== undefined) {
       this.cam.fov = this.stage.fov;
       this.cam.updateProjectionMatrix();
@@ -996,10 +1038,7 @@ export class CameraRig {
         this.curPos.lerp(pos, mix);
       }
     }
-    // the near plane: walking, things right in front of the lens (a lamp's globe, a sign) are left out (less when the
-    // camera has come in close); the conversation's and the rooms' as always
-    const near = this.mode === "follow" && !stone ? THREE.MathUtils.clamp((this.curPos.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5) : 0.1;
-    if (near === 0.1 ? this.cam.near !== 0.1 : Math.abs(this.cam.near - near) > 0.02) { this.cam.near = near; this.cam.updateProjectionMatrix(); }
+    this.updateDepth();
     this.applyPose();
     if (this.joltT < JOLT_TIME) {
       // (a crash: the picture takes a short knock and settles; it never moves what the camera follows)
@@ -1009,6 +1048,37 @@ export class CameraRig {
       this.cam.rotateZ(Math.sin(this.joltT * 56) * 0.028 * fade);
       this.cam.rotateY(Math.sin(this.joltT * 41) * 0.012 * fade);
     }
+  }
+
+  /** Ordinary rooms have room for a deeper near plane. Fitted displays, conversations and
+   * authored stone shots retain their lens; follow retains its collision-shortened arm budget. */
+  updateDepth(position = this.curPos, look = this.curLook) {
+    const room = this.depthMode === "near" && this.mode === "interior" && !this.interiorView
+      && !this.interiorBounds.counter && !this.interiorBounds.cabinetCorner && !this.stoneShot;
+    let near = 0.1;
+    if (this.mode === "follow" && !this.stoneShot) {
+      near = THREE.MathUtils.clamp((position.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5);
+    } else if (room) {
+      const arm = Math.min(position.distanceTo(look), position.distanceTo(this.target));
+      near = THREE.MathUtils.clamp((arm - 0.6) * 0.5, 0.1, 0.35);
+    }
+    const far = room ? Math.max(100, Math.hypot(this.interiorBounds.w + 24, this.interiorBounds.d + 38) + 30)
+      : this.shortenedRoomFar ? 900 : this.cam.far;
+    this.shortenedRoomFar = room;
+    const nearChanged = near === 0.1 ? this.cam.near !== near : Math.abs(this.cam.near - near) > 0.02;
+    if (nearChanged || this.cam.far !== far) {
+      this.cam.near = near;
+      this.cam.far = far;
+      this.cam.updateProjectionMatrix();
+    }
+  }
+
+  private restoreRoomFar() {
+    if (!this.shortenedRoomFar) return;
+    this.shortenedRoomFar = false;
+    this.cam.far = 900;
+    // presentTalk just installed its validated near plane; keep that exact value.
+    this.cam.updateProjectionMatrix();
   }
 
   private joltK = 0;

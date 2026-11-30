@@ -1,5 +1,5 @@
 // Grid navigation (A*) for click-to-walk, auto-walk and the guidance trail.
-import type { Colliders } from "./world/util";
+import { orientedBoxDistance, type Colliders } from "./world/util";
 
 interface NavObstacle { x: number; z: number; heading: number; hl: number; hw: number }
 
@@ -21,8 +21,19 @@ export class NavGrid {
       const r0 = Math.max(0, Math.floor((z0 - minZ) / cell)), r1 = Math.min(this.rows - 1, Math.floor((z1 - minZ) / cell));
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) this.blocked[r * this.cols + c] = 1;
     };
-    for (const b of col.boxes) mark(b.minX - radius, b.minZ - radius, b.maxX + radius, b.maxZ + radius);
+    for (const b of col.boxes) if (b.bottom === undefined) mark(b.minX - radius, b.minZ - radius, b.maxX + radius, b.maxZ + radius);
     for (const c of col.circles) mark(c.x - c.r - radius, c.z - c.r - radius, c.x + c.r + radius, c.z + c.r + radius);
+    for (const box of col.orientedBoxes) {
+      const reach = Math.hypot(box.hl, box.hw) + radius + cell;
+      const firstCol = Math.max(0, Math.floor((box.x - reach - minX) / cell));
+      const lastCol = Math.min(this.cols - 1, Math.floor((box.x + reach - minX) / cell));
+      const firstRow = Math.max(0, Math.floor((box.z - reach - minZ) / cell));
+      const lastRow = Math.min(this.rows - 1, Math.floor((box.z + reach - minZ) / cell));
+      for (let row = firstRow; row <= lastRow; row++) for (let column = firstCol; column <= lastCol; column++) {
+        const index = row * this.cols + column;
+        if (orientedBoxDistance(box, ...this.center(index)) <= radius + cell / Math.SQRT2) this.blocked[index] = 1;
+      }
+    }
   }
   /** Set the cost of all cells inside a rectangle. */
   setCost(x0: number, z0: number, x1: number, z1: number, c: number) {

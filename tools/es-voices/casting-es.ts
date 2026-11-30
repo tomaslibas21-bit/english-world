@@ -393,6 +393,7 @@ export const SCENES: Record<string, Scene> = {
   "x04-yaxche": { setting: "speaking softly and slowly in a vast, still cave, to one listener standing close" },
   // x01-surf: relaxed at the palapa; the surf game's commands (the sg_ lines, LINE_SCENES) called out over the water
   "x01-surf": { setting: "relaxed and friendly, chatting at her surf school's palapa on the beach" },
+  "x16-cocos": { setting: "at a coconut cart on the Caribbean boardwalk, playfully showing off to a customer" },
   "x05-tienda": { setting: "at the counter of a small gas station store on the road, relaxed and friendly" },
   "x06-custodio": { setting: "outdoors at the gateway of small Maya ruins by the sea, on a calm afternoon" },
   "x07-pintora": { setting: "outdoors on the lawn of small Maya ruins by the sea, painting at an easel, on a calm afternoon" },

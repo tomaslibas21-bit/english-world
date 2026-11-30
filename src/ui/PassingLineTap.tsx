@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode, type Ref } from "react";
 import { L } from "./i18n";
 import type { PassingLine } from "../game/life/passingLine";
 import { Icon } from "./icons";
@@ -16,13 +16,13 @@ export function PassingLinePin({ line }: { line: PassingLine }) {
 }
 
 /** Shared text/overlay button. PhraseSave and close controls remain sibling actions. */
-export function PassingLineTap({ line, className, children, onTap, tool }: {
-  line: PassingLine; className: string; children?: ReactNode; onTap?(action: "pin" | "dismiss"): void; tool?: string;
+export function PassingLineTap({ line, className, children, onTap, tool, labelledBy, buttonRef }: {
+  line: PassingLine; className: string; children?: ReactNode; onTap?(action: "pin" | "dismiss"): void; tool?: string; labelledBy?: string; buttonRef?: Ref<HTMLButtonElement>;
 }) {
   usePassingLine(line);
-  return <button type="button" className={className} data-pad-aux data-pad-tool={tool} data-passing-body
+  return <button ref={buttonRef} type="button" className={className} data-pad-aux data-pad-tool={tool} data-passing-body
     data-passing-pinned={line.pinned || undefined}
-    aria-label={children ? undefined : line.pinned ? L("Uždaryti") : L("Vertimas")} aria-expanded={line.translated}
+    aria-labelledby={labelledBy} aria-label={children || labelledBy ? undefined : line.pinned ? L("Uždaryti") : L("Vertimas")} aria-expanded={line.translated}
     onMouseDown={(event) => event.preventDefault()}
     onClick={() => { const action = line.tap(); onTap?.(action); }}>
     {children}

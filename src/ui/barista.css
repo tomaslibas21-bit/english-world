@@ -457,13 +457,38 @@
   .barista-tray .barista-chip small { line-height: 1.12; }
 }
 
-@media (orientation: portrait) {
-  .barista-cue[data-line="bs_intro"] {
-    inset: auto auto calc(12px + env(safe-area-inset-bottom)) 50%;
-    width: min(94vw, 440px);
+.barista-cue[data-line="bs_intro"] {
+  inset: auto auto calc(12px + env(safe-area-inset-bottom)) 50%;
+  width: min(94vw, 560px);
+  max-width: none;
+  transform: translateX(-50%);
+}
+.barista-cue-speaker {
+  display: block;
+  padding-inline: 10px;
+  font: 750 .75rem/1.2 var(--ui);
+  color: var(--accent-strong);
+}
+.barista-cue[data-line="bs_intro"]::before { display: none; }
+.barista-cue[data-line="bs_intro"] .barista-cue-text { max-height: 42dvh; }
+
+/* Give the guided order enough width to keep the words and their glosses together. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .barista-cue[data-guided] {
+    inset: auto 10px calc(100% - var(--cue-bottom, 54vh));
     max-width: none;
-    transform: translateX(-50%);
   }
-  .barista-cue[data-line="bs_intro"]::before { display: none; }
-  .barista-cue[data-line="bs_intro"] .barista-cue-text { max-height: 45dvh; }
+  .barista-cue[data-guided]::before { display: none; }
+  .barista-cue[data-guided] .barista-cue-text { max-height: 19dvh; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .barista-cue[data-guided] {
+    --top: max(46px, env(safe-area-inset-top));
+    max-width: min(450px, calc(100% - var(--inset) - 10px));
+    width: max-content;
+  }
+  .barista-cue[data-guided]::before { display: none; }
+  .barista-cue[data-guided] .barista-cue-text {
+    max-height: max(52px, calc(var(--cue-bottom, 54vh) - var(--top)));
+  }
 }

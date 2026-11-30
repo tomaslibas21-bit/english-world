@@ -68,6 +68,7 @@ import T_x12_album from "./x12-album.json";
 import T_x13_por_donde from "./x13-por-donde.json";
 import T_x14_cenote from "./x14-cenote.json";
 import T_x15_taquilla from "./x15-taquilla.json";
+import T_x16_cocos from "./x16-cocos.json";
 
 export const TABLES: Record<string, LearnerTable> = {
   "_shared": T__shared as LearnerTable,
@@ -138,4 +139,5 @@ export const TABLES: Record<string, LearnerTable> = {
   "x13-por-donde": T_x13_por_donde as LearnerTable,
   "x14-cenote": T_x14_cenote as LearnerTable,
   "x15-taquilla": T_x15_taquilla as LearnerTable,
+  "x16-cocos": T_x16_cocos as LearnerTable,
 };

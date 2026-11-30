@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { picturesOn, useStore } from "../state/store";
-import { sceneFor, sceneUrl } from "./scenes";
+import { sceneDuringLine, sceneUrl } from "./scenes";
 
 /** The illustrated place behind the conversation panel: one picture per phase of the conversation
  *  (it changes as the person starts asking the next question), and the "done" picture once the task
@@ -9,7 +9,8 @@ export function SceneBackdrop() {
   const conv = useStore((s) => s.conv);
   const on = useStore((s) => picturesOn(s.settings));
   // any conversation with a scene file, calls included (a call shows the person at their end of the line)
-  const art = on && conv.active ? sceneFor(conv.sitId, conv.hostId) : undefined;
+  const light = useStore((s) => s.settings.play === "light");
+  const art = on && conv.active ? sceneDuringLine(conv.sitId, conv.hostId, conv.lineKey, light) : undefined;
 
   // a line with its own picture shows it while it is said (and after, until a line without one or the next moment);
   // a moment with its own picture shows it; after the task, other moments show the "done" picture;

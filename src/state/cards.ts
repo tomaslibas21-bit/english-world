@@ -111,13 +111,14 @@ function sourceOf(s: Sentence): CardInput["sentence"] {
 /** The card for the whole sentence (its natural Lithuanian as the front). */
 export function sentenceInput(s: Sentence, situationId: string): CardInput {
   const sentence = sourceOf(s);
+  if (s.units.length) sentence.units = s.units;
   return { en: sentence.en, lt: sentence.lt, ipa: ipaFor(sentence.en, s.say), sentence, situationId };
 }
 
 /** The composed NPC line retained with a caption card. */
-export function savedCaptionSentence(card?: Card): Sentence | undefined {
+export function savedCaptionSentence(card?: Pick<Card, "en" | "lt" | "sentence">): Sentence | undefined {
   const stored = card?.sentence;
-  if (!stored?.lineId) return;
+  if (!stored || (!stored.lineId && !stored.units?.length)) return;
   return { en: stored.en, nat: stored.lt, say: stored.say ?? stored.en, units: stored.units ?? [] };
 }
 
@@ -417,8 +418,18 @@ export const useCards = create<CardsState>((set, get) => {
       }
       if (added.length) return added[0];
       const existing = cards.find((c) => cardKey(c.en) === cardKey(input.en));
-      if (!existing || existing.sentence.lineId || !input.sentence.lineId || !input.lt.trim()) return existing ?? null;
-      const enriched = { ...existing, ...input, id: existing.id };
+      if (!existing || !input.lt.trim()) return existing ?? null;
+      const { sentence } = input;
+      let enriched: Card;
+      if (!existing.sentence.lineId) {
+        const addsGlosses = sentence.units?.length && !existing.sentence.units?.length;
+        if (!sentence.lineId && !addsGlosses) return existing;
+        enriched = { ...existing, ...input, id: existing.id };
+      } else {
+        if (!sentence.lineId || existing.sentence.en !== sentence.en || existing.sentence.units?.some((unit) => unit.lt.trim())
+          || !sentence.units?.some((unit) => unit.lt.trim())) return existing;
+        enriched = { ...existing, sentence: { ...existing.sentence, units: sentence.units } };
+      }
       commit(cards.map((card) => card === existing ? enriched : card));
       return enriched;
     },

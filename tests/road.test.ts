@@ -409,3 +409,22 @@ describe("desert road", () => {
     expect(readBest("maple", storage)).toEqual(record);
   });
 });
+
+it("keeps a vocabulary playback fallback visible through replays and clears it for the next gate", () => {
+  const unavailable = { status: "unavailable" as const, currentTime: 0, stop() {} };
+  const original = new CueClock(1, unavailable);
+  const pacer = new GatePacer(0, 24, original);
+  const observe = vi.fn();
+  original.subscribe(observe);
+  expect(original.playbackFailed).toBe(false);
+  pacer.step(0.1, 0);
+  expect(original.playbackFailed).toBe(true);
+  expect(observe).toHaveBeenCalledOnce();
+  const playing = { status: "playing" as const, currentTime: 0.1, stop() {} };
+  expect(pacer.repeat(new CueClock(1, playing)).playbackFailed).toBe(true);
+  const next = new GatePacer(0, 24, new CueClock(1, playing));
+  expect(next.cue.playbackFailed).toBe(false);
+  next.step(2, 0);
+  next.step(2, 0);
+  expect(next.cue.playbackFailed).toBe(true);
+});

@@ -481,3 +481,8 @@ Vanessa, Gerardo, Chef Villanueva, Fátima, Elena); a value line in them is cut 
 reads a fixed value in its calls (new rules need a person to read the code: `tools/es-voices/reach-es.ts` prints the
 table). A line whose text changed gets a new key and is simply recorded; a clip recorded again after `install` gets a
 repair version.
+
+Don Polo’s `x16-cocos` uses his street voice `st_polo` in all three varieties.
+The scene intro uses the existing Mexican, neutral, English and Lithuanian narrators.
+The scene and character requests can be prepared in a private `PC_VOICING` folder.
+Run the scoped FM route generator after installing accepted durations.

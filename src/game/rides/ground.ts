@@ -1,5 +1,6 @@
 // The town's ground for a car: its asphalt (layout.ts ROADS and the lots the town's plan adds, world/rides.ts) and
 // everything else open and dry.
+import { ROAD_EDITION, type RoadEdge } from "../../content/road";
 import { ROADS, WORLD } from "../world/layout";
 import { exitCoordinates, keepOnExit } from "../world/roadExit";
 import { BAY, floorY, poolAt, sandY, SEA_LEVEL, SHORE, waterY } from "../water";
@@ -36,7 +37,8 @@ export function isTownCarDryMainland(ground: Drivable, x: number, z: number, tim
 }
 
 /** Only a car admitted by the road nose trigger may leave the normal ground through this opening. */
-export function settleRoadExit(ground: Drivable, point: { x: number; z: number }, radius: number, admitted: boolean) {
-  if (admitted && exitCoordinates(point.x, point.z).s >= -33) keepOnExit(point, radius);
+export function settleRoadExit(ground: Drivable, point: { x: number; z: number }, radius: number, admitted?: RoadEdge | boolean) {
+  const edge = admitted === true ? ROAD_EDITION.edge : admitted;
+  if (edge && exitCoordinates(point.x, point.z, edge).s >= -33) keepOnExit(point, radius, edge);
   else ground.nearest(point.x, point.z, point);
 }

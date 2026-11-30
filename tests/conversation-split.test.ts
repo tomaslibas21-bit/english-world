@@ -67,6 +67,16 @@ describe("conversation reading space", () => {
     expect(split.transcriptHeight).toBe(213);
   });
 
+  it("uses the keyboard viewport above the typing form for the partner question", () => {
+    const split = partnerConversationSplit({
+      ...phone, viewportHeight: 844, panelTop: 211, panelBottom: 334,
+      headingHeight: 0, inputHeight: 120, turnHeight: 800,
+      keyboardOpen: true, typing: true, expanded: true,
+    });
+    expect(split).toEqual({ panelTop: 0, transcriptHeight: 289 });
+    expect(844 - 334 - split.panelTop - phone.headerHeight - split.transcriptHeight).toBe(121);
+  });
+
   it("keeps the scene strip after switching from a desktop placement to portrait", () => {
     expect(partnerConversationSplit({ ...phone, panelTop: 14 }).panelTop).toBe(64);
   });
@@ -93,7 +103,7 @@ describe("conversation reading space", () => {
     expect(choiceTranscriptHeight(633, 100, 57, 67, 70, 8, 226)).toBe(226);
   });
 
-  it("keeps a full-width transcript reopen control reachable when replies need all remaining space", () => {
+  it("keeps the partner bubble’s text control reachable when replies need all remaining space", () => {
     expect(choiceTranscriptHeight(603, 100, 57, 67, 400, 8, 326)).toBe(44);
   });
 });

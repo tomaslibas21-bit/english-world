@@ -1,0 +1,1670 @@
+{
+  "pc-en": [
+    {
+      "key": "pc-en:pair:e32a17338eb60c4d0022",
+      "target": "¡Pásele, pásele!",
+      "shown": "Come on over!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The coconut seller invites the customer over."
+      }
+    },
+    {
+      "key": "pc-en:pair:95d3c27e13411ebee15a",
+      "target": "¡Adelante, adelante!",
+      "shown": "Come on over!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The coconut seller invites the customer over."
+      }
+    },
+    {
+      "key": "pc-en:pair:1e3195aba0e3dc39d146",
+      "target": "¡Pase, pase!",
+      "shown": "Come on over!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The coconut seller invites the customer over."
+      }
+    },
+    {
+      "key": "pc-en:pair:d52064fa6a4f0693fea8",
+      "target": "¡El coco más frío del Caribe!",
+      "shown": "The coldest coconut in the Caribbean!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:fa1047530ddba850c0ad",
+      "target": "El chico cuesta treinta y cinco pesos. El grande, cuarenta y cinco.",
+      "shown": "The small one is thirty-five pesos. The large one is forty-five.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:8daf11754e3a32c364ca",
+      "target": "El pequeño cuesta treinta y cinco pesos. El grande, cuarenta y cinco.",
+      "shown": "The small one is thirty-five pesos. The large one is forty-five.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:56204b31dd2932392dbc",
+      "target": "¡Está tan frío que pidió un suéter!",
+      "shown": "It's so cold it asked for a sweater!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is joking about the cold coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:9177b9ac1b74f05f65a7",
+      "target": "¡Está tan frío que pidió un jersey!",
+      "shown": "It's so cold it asked for a sweater!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is joking about the cold coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:718606ae3b27814d3638",
+      "target": "¿Cuál le preparo?",
+      "shown": "Which one can I get ready for you?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:49fad0f2f9289bcd6444",
+      "target": "El grande es el último. ¡Se lo guardé a usted!",
+      "shown": "The large one is the last one. I saved it for you!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller has saved the last large coconut for this customer."
+      }
+    },
+    {
+      "key": "pc-en:pair:dad530181db4bedf1d29",
+      "target": "¿Le pongo limón?",
+      "shown": "Would you like lime?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:cfd97798da494a7c2414",
+      "target": "¿Le pongo lima?",
+      "shown": "Would you like lime?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:17ebaaafca73855b0236",
+      "target": "¿Y sal?",
+      "shown": "And salt?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:209a6059b44fab6bddbf",
+      "target": "¿Le pongo chilito?",
+      "shown": "Would you like a little chile?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:96ca3ae32a307d17e828",
+      "target": "¿Le pongo un poco de chile?",
+      "shown": "Would you like a little chile?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:465722d1f511e96765ae",
+      "target": "¿Le pongo un poco de guindilla?",
+      "shown": "Would you like a little chile?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:a2ad3bf91f5a1fcc348d",
+      "target": "¿Quiere un popote?",
+      "shown": "Would you like a straw?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:bb203c8b0f8744e13042",
+      "target": "¿Quiere una pajita?",
+      "shown": "Would you like a straw?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e2864686d4778ccc16df",
+      "target": "Son $35.",
+      "shown": "That comes to 35 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:4494ce3c8cd3e151b569",
+      "target": "Son $45.",
+      "shown": "That comes to 45 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:d487975a2bbb7bcebf5a",
+      "target": "¿Con cuánto paga?",
+      "shown": "How much are you paying with?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:bf080e482f4971427220",
+      "target": "Falta un poco. Son $35.",
+      "shown": "That's a little short. It's 35 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:4232d378dd59a2fb6b79",
+      "target": "Falta un poco. Son $45.",
+      "shown": "That's a little short. It's 45 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e9a95ecfcdcc6ed10474",
+      "target": "Justo. ¡Gracias!",
+      "shown": "Exact change. Thanks!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:ea4821913180ce543c30",
+      "target": "Su cambio: $5.",
+      "shown": "Here's your change: 5 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:f0e887031b0d0992b7ab",
+      "target": "Su cambio: $10.",
+      "shown": "Here's your change: 10 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:afcf2ca1917b05074cef",
+      "target": "Su cambio: $15.",
+      "shown": "Here's your change: 15 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:11dfd80d81349d62a9b7",
+      "target": "Su cambio: $20.",
+      "shown": "Here's your change: 20 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:c3b59ca89b632b5115ae",
+      "target": "Su cambio: $25.",
+      "shown": "Here's your change: 25 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:2e92130efb73f4bb8865",
+      "target": "Su cambio: $30.",
+      "shown": "Here's your change: 30 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:af957f9cad479da57c72",
+      "target": "Su cambio: $35.",
+      "shown": "Here's your change: 35 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:1168f0e02bda61517777",
+      "target": "Su cambio: $40.",
+      "shown": "Here's your change: 40 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e0d1dcf8ee06e38569fe",
+      "target": "Su cambio: $45.",
+      "shown": "Here's your change: 45 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:701424d6ea7b5e4824ed",
+      "target": "Su cambio: $50.",
+      "shown": "Here's your change: 50 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:229a26f51c18f11b775d",
+      "target": "Su cambio: $55.",
+      "shown": "Here's your change: 55 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:c959fa6c031d8ab64785",
+      "target": "Su cambio: $60.",
+      "shown": "Here's your change: 60 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e9a58477bf99c11573f8",
+      "target": "Su cambio: $65.",
+      "shown": "Here's your change: 65 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:61c37801fd9bc52c9eef",
+      "target": "Su cambio: $70.",
+      "shown": "Here's your change: 70 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e8a69292cc252f9cc469",
+      "target": "Su cambio: $75.",
+      "shown": "Here's your change: 75 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:d68c078fd7d544767f45",
+      "target": "Su cambio: $80.",
+      "shown": "Here's your change: 80 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:ee24cbabb9ced2705531",
+      "target": "Su cambio: $85.",
+      "shown": "Here's your change: 85 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:65f34049f46b72d71ffe",
+      "target": "Su cambio: $90.",
+      "shown": "Here's your change: 90 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:71d69737041604a8e250",
+      "target": "Su cambio: $95.",
+      "shown": "Here's your change: 95 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:133c0d4f01353cedc2aa",
+      "target": "Su cambio: $100.",
+      "shown": "Here's your change: 100 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:9e6150918eb83bacb203",
+      "target": "Aquí tiene su cambio.",
+      "shown": "Here's your change.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:27f87cb243f2d7ceec01",
+      "target": "¡Ese billete pesa más que el coco! Aquí tiene su cambio.",
+      "shown": "That bill weighs more than the coconut! Here's your change.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is joking about a large bill."
+      }
+    },
+    {
+      "key": "pc-en:pair:0b34451562ce7668c0da",
+      "target": "¡No se asuste! El machete y yo somos viejos amigos.",
+      "shown": "Don't be scared! This machete and I are old friends.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is introducing his coconut-opening trick."
+      }
+    },
+    {
+      "key": "pc-en:pair:800029232d0f0bf15bc3",
+      "target": "¡Mire cómo baila el coco!",
+      "shown": "Watch that coconut dance!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is tossing the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:342ce75b604da56fd3e9",
+      "target": "¡Uno, dos… y tres!",
+      "shown": "One, two… and three!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller counts three chops while opening the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:83608d7c826e8da4c598",
+      "target": "¡Popote de lujo para cliente de lujo!",
+      "shown": "A deluxe straw for a deluxe customer!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is joking as he adds the straw."
+      }
+    },
+    {
+      "key": "pc-en:pair:69d9e125cb2addc78a8b",
+      "target": "¡Pajita de lujo para cliente de lujo!",
+      "shown": "A deluxe straw for a deluxe customer!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is joking as he adds the straw."
+      }
+    },
+    {
+      "key": "pc-en:pair:1ee4da2e6c588e9f7a9a",
+      "target": "Se llama Pancho. ¡Ya puede tomar!",
+      "shown": "His name is Pancho. You can take a sip now!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller has named this coconut Pancho."
+      }
+    },
+    {
+      "key": "pc-en:pair:f0df9cef6c1e256cd741",
+      "target": "Cuando termine, ¿se lo parto para sacar la pulpa?",
+      "shown": "When you finish, shall I split it open for the coconut meat?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:c4a243b4502f9780d797",
+      "target": "Claro. Con limón, sal y chile.",
+      "shown": "Of course. With lime, salt, and chile.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:ed092eaf17b0f94a318e",
+      "target": "Claro. Con lima, sal y guindilla.",
+      "shown": "Of course. With lime, salt, and chile.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:19361040faf4d7baba04",
+      "target": "¡Que disfrute su coco!",
+      "shown": "Enjoy your coconut!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:20cfe80adb75f186f7e5",
+      "target": "Si le gustó, ¡cuénteles a todos! Y si no… ¡no le diga a nadie!",
+      "shown": "If you liked it, tell everyone! And if you didn't… don't tell anyone!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller jokingly asks the customer to spread the word."
+      }
+    },
+    {
+      "key": "pc-en:pair:b80a0f758a44de252b9f",
+      "target": "Claro. ¡Aquí {m:lo|f:la} espero!",
+      "shown": "Of course. I'll be right here!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e058c191e201ff24180b",
+      "target": "¿Me da un coco chico?",
+      "shown": "Could I get a small coconut?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:8770df8674ca3e20ae8b",
+      "target": "¿Me da un coco pequeño?",
+      "shown": "Could I get a small coconut?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:ccaef65d2cea2b5e7a44",
+      "target": "Uno grande, por favor.",
+      "shown": "A large one, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Ordering a large coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:8c6c743b37ad029510f3",
+      "target": "¿Cuánto cuesta el coco?",
+      "shown": "How much is a coconut?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:f6502b21402338022486",
+      "target": "Otro día, gracias.",
+      "shown": "Another day, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:eead9b5519b5f7901f06",
+      "target": "Sí, con limón, por favor.",
+      "shown": "Yes, with lime, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for lime on the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:1b30045949d300e2b470",
+      "target": "Sí, con lima, por favor.",
+      "shown": "Yes, with lime, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for lime on the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:8fad26eaf9f86045609d",
+      "target": "Sin limón, gracias.",
+      "shown": "No lime, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e930a09949c326f0dc39",
+      "target": "Sin lima, gracias.",
+      "shown": "No lime, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:43747a546715fbc391b3",
+      "target": "Solo un poco de sal.",
+      "shown": "Just a little salt.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:3177c921cebe9ae6fd8c",
+      "target": "Sin sal, gracias.",
+      "shown": "No salt, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:5f14db3bf374c2b418bf",
+      "target": "Sí, un poco, por favor.",
+      "shown": "Yes, a little, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for a little chile."
+      }
+    },
+    {
+      "key": "pc-en:pair:a6fea962c4d63c45ac80",
+      "target": "No, sin chile, gracias.",
+      "shown": "No chile, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:4898dcd0cde1146826f5",
+      "target": "No, sin guindilla, gracias.",
+      "shown": "No chile, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:4e43fa33ad9d0adb281d",
+      "target": "¿Me pone un popote, por favor?",
+      "shown": "Could you put in a straw, please?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking the vendor to put a straw in the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:f100edee5f1e0fa0592d",
+      "target": "¿Me pone una pajita, por favor?",
+      "shown": "Could you put in a straw, please?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking the vendor to put a straw in the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:0875570161327a195507",
+      "target": "Sin popote, gracias.",
+      "shown": "No straw, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:ef492b5d872b4b7a5bd1",
+      "target": "Sin pajita, gracias.",
+      "shown": "No straw, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:05215d6155aa5f13b643",
+      "target": "Aquí tiene cincuenta pesos.",
+      "shown": "Here's fifty pesos.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:0bc6868bd33d030a232e",
+      "target": "Le pago con cien pesos.",
+      "shown": "I'll pay with a hundred pesos.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:e10c255f165557b8e16f",
+      "target": "Aquí tiene el dinero exacto.",
+      "shown": "Here's the exact amount.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    },
+    {
+      "key": "pc-en:pair:fe816cd70e83f265240a",
+      "target": "Sí, con todo, por favor.",
+      "shown": "Yes, with everything, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for all the toppings on the coconut meat."
+      }
+    },
+    {
+      "key": "pc-en:pair:a099bf22648af229dd91",
+      "target": "Así está bien, gracias.",
+      "shown": "It's fine as it is, thanks.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Buying a coconut from Don Polo."
+      }
+    }
+  ],
+  "pc-lt": [
+    {
+      "key": "pc-lt:pair:87bcf5f23ff29178e1d0",
+      "target": "¡Pásele, pásele!",
+      "shown": "Užeikite, užeikite!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Kokosų pardavėjas kviečia klientą prieiti."
+      }
+    },
+    {
+      "key": "pc-lt:pair:7ba3de6d2c4d5e3903b2",
+      "target": "¡Adelante, adelante!",
+      "shown": "Užeikite, užeikite!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Kokosų pardavėjas kviečia klientą prieiti."
+      }
+    },
+    {
+      "key": "pc-lt:pair:4846a5cdbde431d5347a",
+      "target": "¡Pase, pase!",
+      "shown": "Užeikite, užeikite!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Kokosų pardavėjas kviečia klientą prieiti."
+      }
+    },
+    {
+      "key": "pc-lt:pair:92e168454e05fe45a658",
+      "target": "¡El coco más frío del Caribe!",
+      "shown": "Šalčiausias kokosas Karibuose!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:f10a2b1da8c1fd4ccd2e",
+      "target": "El chico cuesta treinta y cinco pesos. El grande, cuarenta y cinco.",
+      "shown": "Mažas kainuoja trisdešimt penkis pesus, o didelis – keturiasdešimt penkis.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:c3a4cfe155c997137d90",
+      "target": "El pequeño cuesta treinta y cinco pesos. El grande, cuarenta y cinco.",
+      "shown": "Mažas kainuoja trisdešimt penkis pesus, o didelis – keturiasdešimt penkis.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:31747852bc7daa28a3d0",
+      "target": "¡Está tan frío que pidió un suéter!",
+      "shown": "Jis toks šaltas, kad paprašė megztinio!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja apie šaltą kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:5f74805709328ba920b0",
+      "target": "¡Está tan frío que pidió un jersey!",
+      "shown": "Jis toks šaltas, kad paprašė megztinio!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja apie šaltą kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:3c1105eaddc7c7b8677d",
+      "target": "¿Cuál le preparo?",
+      "shown": "Kurį Jums paruošti?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:2eaefb7dda233dde841e",
+      "target": "El grande es el último. ¡Se lo guardé a usted!",
+      "shown": "Didelis – paskutinis. Pasaugojau jį Jums!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas klientui pasaugojo paskutinį didelį kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:a0418da9979d341ae083",
+      "target": "¿Le pongo limón?",
+      "shown": "Ar norėtumėte laimo?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:28fe37ac610757172448",
+      "target": "¿Le pongo lima?",
+      "shown": "Ar norėtumėte laimo?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:dde0e6a91a95b83ea359",
+      "target": "¿Y sal?",
+      "shown": "O druskos?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:286d7d1b701d77ff31b8",
+      "target": "¿Le pongo chilito?",
+      "shown": "Ar norėtumėte truputį čili?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:7b5eb03e3f3a7d06518f",
+      "target": "¿Le pongo un poco de chile?",
+      "shown": "Ar norėtumėte truputį čili?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:37a689343449b296a589",
+      "target": "¿Le pongo un poco de guindilla?",
+      "shown": "Ar norėtumėte truputį čili?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:9c2d523f85fbbba46064",
+      "target": "¿Quiere un popote?",
+      "shown": "Ar norėtumėte šiaudelio?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:ade02354b9917324710c",
+      "target": "¿Quiere una pajita?",
+      "shown": "Ar norėtumėte šiaudelio?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:edc87a846890f1c6f20d",
+      "target": "Son $35.",
+      "shown": "Iš viso 35 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:6ba2a1ff4451d38c9905",
+      "target": "Son $45.",
+      "shown": "Iš viso 45 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:bcd2f3b22ff9a97c5616",
+      "target": "¿Con cuánto paga?",
+      "shown": "Kiek duosite?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:64c8fa7d6cb73c3cc9bd",
+      "target": "Falta un poco. Son $35.",
+      "shown": "Truputį trūksta. Iš viso 35 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:486e8f0d70048c59cfc0",
+      "target": "Falta un poco. Son $45.",
+      "shown": "Truputį trūksta. Iš viso 45 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:77ca451813a97d2ed550",
+      "target": "Justo. ¡Gracias!",
+      "shown": "Lygiai. Ačiū!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:27780794a12252891798",
+      "target": "Su cambio: $5.",
+      "shown": "Jūsų grąža – 5 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:8bd58f57d177dfb2f28c",
+      "target": "Su cambio: $10.",
+      "shown": "Jūsų grąža – 10 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:4ed81a32fdd005a5494b",
+      "target": "Su cambio: $15.",
+      "shown": "Jūsų grąža – 15 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:13553258c582a0880738",
+      "target": "Su cambio: $20.",
+      "shown": "Jūsų grąža – 20 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:2f4da6f141d076d7d7b6",
+      "target": "Su cambio: $25.",
+      "shown": "Jūsų grąža – 25 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:1e55bcd436ec998a6d4d",
+      "target": "Su cambio: $30.",
+      "shown": "Jūsų grąža – 30 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:aaa382e4f24f1722be6d",
+      "target": "Su cambio: $35.",
+      "shown": "Jūsų grąža – 35 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:3a8c0b3896a5e25cf81b",
+      "target": "Su cambio: $40.",
+      "shown": "Jūsų grąža – 40 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:cea13d37d965a59ce74b",
+      "target": "Su cambio: $45.",
+      "shown": "Jūsų grąža – 45 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:66733277e004b0fc07dc",
+      "target": "Su cambio: $50.",
+      "shown": "Jūsų grąža – 50 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:4b92fa7ed790e7153caa",
+      "target": "Su cambio: $55.",
+      "shown": "Jūsų grąža – 55 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:cef5d6387b2e3238e2cc",
+      "target": "Su cambio: $60.",
+      "shown": "Jūsų grąža – 60 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:d92681ca401f6b1d71e0",
+      "target": "Su cambio: $65.",
+      "shown": "Jūsų grąža – 65 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:6552a2fa1eb9bd32ddb3",
+      "target": "Su cambio: $70.",
+      "shown": "Jūsų grąža – 70 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:764ce57d84ee9e27f16b",
+      "target": "Su cambio: $75.",
+      "shown": "Jūsų grąža – 75 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:e64d8bef18f00794b0ec",
+      "target": "Su cambio: $80.",
+      "shown": "Jūsų grąža – 80 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:04d320fe312ff619565a",
+      "target": "Su cambio: $85.",
+      "shown": "Jūsų grąža – 85 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:4f71366b85b6c0205b2c",
+      "target": "Su cambio: $90.",
+      "shown": "Jūsų grąža – 90 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:3a040b4d05969abad107",
+      "target": "Su cambio: $95.",
+      "shown": "Jūsų grąža – 95 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:73f85c81da708af9f3a5",
+      "target": "Su cambio: $100.",
+      "shown": "Jūsų grąža – 100 $.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:3ce3e2a79c9eaf11c707",
+      "target": "Aquí tiene su cambio.",
+      "shown": "Štai Jūsų grąža.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:84df98ef65b8cfdbdc84",
+      "target": "¡Ese billete pesa más que el coco! Aquí tiene su cambio.",
+      "shown": "Tas banknotas sunkesnis už kokosą! Štai Jūsų grąža.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja apie stambų banknotą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:2e2639a1211bca14719d",
+      "target": "¡No se asuste! El machete y yo somos viejos amigos.",
+      "shown": "Neišsigąskite! Mačetė ir aš – seni draugai.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas pristato savo kokoso atvėrimo triuką."
+      }
+    },
+    {
+      "key": "pc-lt:pair:0a79c6d418e44f6cf691",
+      "target": "¡Mire cómo baila el coco!",
+      "shown": "Pažiūrėkite, kaip šoka kokosas!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas mėto kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:e9148f2473ae5cbefea1",
+      "target": "¡Uno, dos… y tres!",
+      "shown": "Vienas, du… ir trys!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas atverdamas kokosą skaičiuoja tris kirčius."
+      }
+    },
+    {
+      "key": "pc-lt:pair:bbf9e8ca2dadc8ab9c67",
+      "target": "¡Popote de lujo para cliente de lujo!",
+      "shown": "Prabangus šiaudelis prabangiam klientui!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+      }
+    },
+    {
+      "key": "pc-lt:pair:ebb20e69a6dd21feecc6",
+      "target": "¡Popote de lujo para cliente de lujo!",
+      "shown": "Prabangus šiaudelis prabangiai klientei!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+      }
+    },
+    {
+      "key": "pc-lt:pair:e79bb0adce6b5e81dab5",
+      "target": "¡Pajita de lujo para cliente de lujo!",
+      "shown": "Prabangus šiaudelis prabangiam klientui!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+      }
+    },
+    {
+      "key": "pc-lt:pair:9099e50da42d7b082897",
+      "target": "¡Pajita de lujo para cliente de lujo!",
+      "shown": "Prabangus šiaudelis prabangiai klientei!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+      }
+    },
+    {
+      "key": "pc-lt:pair:d10a715e581c3d5d82c3",
+      "target": "Se llama Pancho. ¡Ya puede tomar!",
+      "shown": "Jo vardas Pancho. Jau galite atsigerti!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas šį kokosą pavadino Pancho."
+      }
+    },
+    {
+      "key": "pc-lt:pair:a96447b1b54fac53a56d",
+      "target": "Cuando termine, ¿se lo parto para sacar la pulpa?",
+      "shown": "Kai baigsite, ar perskelti Jums kokosą ir išimti minkštimą?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:f2dd3ba3a3ed8b852a86",
+      "target": "Claro. Con limón, sal y chile.",
+      "shown": "Žinoma. Su laimu, druska ir čili.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:9c7046f01629512662e1",
+      "target": "Claro. Con lima, sal y guindilla.",
+      "shown": "Žinoma. Su laimu, druska ir čili.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:8eeb74d6919a7afe107e",
+      "target": "¡Que disfrute su coco!",
+      "shown": "Skanaus kokoso!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:80fc1e26ab2a0fcfe408",
+      "target": "Si le gustó, ¡cuénteles a todos! Y si no… ¡no le diga a nadie!",
+      "shown": "Jei Jums patiko, papasakokite visiems! O jei ne… niekam nesakykite!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokais prašo kliento papasakoti apie jį kitiems."
+      }
+    },
+    {
+      "key": "pc-lt:pair:ee43ded70ac0fa9cb21a",
+      "target": "Claro. ¡Aquí {m:lo|f:la} espero!",
+      "shown": "Žinoma. Aš čia Jūsų lauksiu!",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:7090e5ad748f10c3ca1d",
+      "target": "¿Me da un coco chico?",
+      "shown": "Ar duotumėte man mažą kokosą?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:21bd0d7a799fabe31c8f",
+      "target": "¿Me da un coco pequeño?",
+      "shown": "Ar duotumėte man mažą kokosą?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:071cc79566b50bf42e54",
+      "target": "Uno grande, por favor.",
+      "shown": "Vieną didelį, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Užsakomas didelis kokosas."
+      }
+    },
+    {
+      "key": "pc-lt:pair:c80e038d52be7499f5b0",
+      "target": "¿Cuánto cuesta el coco?",
+      "shown": "Kiek kainuoja kokosas?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:8bc0bf3f4deb2fe91119",
+      "target": "Otro día, gracias.",
+      "shown": "Kitą dieną, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:ae86e6a98cc75abf008c",
+      "target": "Sí, con limón, por favor.",
+      "shown": "Taip, su laimu, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma laimo prie kokoso."
+      }
+    },
+    {
+      "key": "pc-lt:pair:1f16675f3c6eaca125e0",
+      "target": "Sí, con lima, por favor.",
+      "shown": "Taip, su laimu, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma laimo prie kokoso."
+      }
+    },
+    {
+      "key": "pc-lt:pair:fe4cf1a2d79af847de4c",
+      "target": "Sin limón, gracias.",
+      "shown": "Be laimo, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:50b9bc893558cb4877fe",
+      "target": "Sin lima, gracias.",
+      "shown": "Be laimo, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:d95958142a7f56a32f1a",
+      "target": "Solo un poco de sal.",
+      "shown": "Tik truputį druskos.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:54e3cf9caf27e8c0b7d6",
+      "target": "Sin sal, gracias.",
+      "shown": "Be druskos, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:0b04f3b94dab077f32ad",
+      "target": "Sí, un poco, por favor.",
+      "shown": "Taip, truputį, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma trupučio čili."
+      }
+    },
+    {
+      "key": "pc-lt:pair:366902cb6b3644bc4f12",
+      "target": "No, sin chile, gracias.",
+      "shown": "Ne, be čili, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:8c2bba76914a24c0a11b",
+      "target": "No, sin guindilla, gracias.",
+      "shown": "Ne, be čili, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:6b20342289462e3d91fa",
+      "target": "¿Me pone un popote, por favor?",
+      "shown": "Ar įdėtumėte man šiaudelį?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma šiaudelio į kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:0e44f5ba4c8d8811886b",
+      "target": "¿Me pone una pajita, por favor?",
+      "shown": "Ar įdėtumėte man šiaudelį?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma šiaudelio į kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:ea65d433c3979aced5d1",
+      "target": "Sin popote, gracias.",
+      "shown": "Be šiaudelio, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:b4315748a58997f3f4d5",
+      "target": "Sin pajita, gracias.",
+      "shown": "Be šiaudelio, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:8020f064b4e1b3a04393",
+      "target": "Aquí tiene cincuenta pesos.",
+      "shown": "Štai penkiasdešimt pesų.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:1f059589b1a6624c4dd3",
+      "target": "Le pago con cien pesos.",
+      "shown": "Mokėsiu šimtu pesų.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:ebd0ab1738989b3614ef",
+      "target": "Aquí tiene el dinero exacto.",
+      "shown": "Štai lygiai tiek, kiek reikia.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:add0426768e628e424dc",
+      "target": "Sí, con todo, por favor.",
+      "shown": "Taip, su viskuo, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma visų priedų prie kokoso minkštimo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:7161aac916edba7c250d",
+      "target": "Así está bien, gracias.",
+      "shown": "Taip gerai, ačiū.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Perkant kokosą iš Don Polo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:85789a80bb42508016c9",
+      "target": "coco",
+      "shown": "kokoso",
+      "decision": {
+        "base": "kokosas"
+      }
+    },
+    {
+      "key": "pc-lt:pair:315178211d18c44fc282",
+      "target": "coco",
+      "shown": "kokosu",
+      "decision": {
+        "base": "kokosas"
+      }
+    },
+    {
+      "key": "pc-lt:pair:d275a3a039eb8fc59861",
+      "target": "coco",
+      "shown": "kokosą",
+      "decision": {
+        "base": "kokosas"
+      }
+    }
+  ]
+}

@@ -80,7 +80,7 @@ describe("Puerto Colibrí town stamps", () => {
     const english: Record<KeepsakeKind, string> = {
       cue_chalk: "Pool chalk", passport_stamp: "Passport stamp", boarding_pass: "Boarding pass",
       baggage_tag: "Baggage claim ticket", ticket: "Ticket", room_key: "Room key", home_key: "Apartment key",
-      car_key: "Car key", map: "Town map", coffee_cup: "Coffee cup", receipt: "Receipt", shopping_bag: "Shopping bag",
+      car_key: "Car key", map: "Town map", coffee_cup: "Coffee cup", cold_coconut: "Cold coconut", receipt: "Receipt", shopping_bag: "Shopping bag",
       business_card: "Business card", badge: "Employee badge", note: "Note", flower: "Flower", balloon: "Balloon",
       water_bottle: "Water bottle", prescription: "Prescription", wallet: "Wallet", loteria_card: "Lotería card",
       seashell: "Seashell", pebble: "Small stone", leaf: "Leaf",

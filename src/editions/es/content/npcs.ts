@@ -107,6 +107,8 @@ const LOOK: Record<string, Partial<Look>> = {
   // customs (s65b)
   // a coral rash guard and board shorts, barefoot in flip-flops (her portrait: public/scenes-es/ref/cast/surf.webp, 15 Nov 2026)
   surf: { skin: "#a8734b", hair: { style: "braid", color: "#3a2a1f", tie: "#ff7a59" }, top: "#ff6a3d", bottom: "#17708a", shoes: "#3a2a1f", shorts: true, sleeves: "short", flipflops: true, acc: ["earrings"], build: 0.96 },
+  st_polo: { skin: "#a8734b", hair: { style: "short", color: HAIR.dark }, top: "#ef8551", bottom: "#364c52",
+    sleeves: "short", acc: ["jipi", "mustache", "apron"], accColor: "#257c75", build: 1.08 },
   // Tienda El Faro's cashier (x05-tienda): a young man in the station's red polo with its name badge
   tienda: { skin: "#b07a52", hair: { style: "short", color: "#1f1a17" }, top: "#c8352a", bottom: "#2f3e55", sleeves: "short", acc: ["badge"], build: 0.98 },
   // the people of the ruins (x06–x08): Don Efraín in his jipi and guayabera, Citlali in her painter's apron, Doña Rosario
@@ -211,6 +213,9 @@ const EXTRA: Record<string, [base: string, ...cast: Cast]> = {
   yaxche: ["mrs_lee", "Yaxché", "El árbol sagrado", "The sacred tree", { gender: "f", informal: true, informalSpain: true }],
   // the watersports palapa on the beach west of El Muelle (x01-surf, and the surf game: src/game/surf/): a surfer from
   // Puerto Escondido on the Pacific coast, who teaches beginners on the Caribbean's small waves; tú to everyone
+  st_polo: ["marcus", "Don Polo", "Vendedor de cocos", "Coconut seller", { gender: "m", voice: "st_polo",
+    informal: false, informalSpain: false, speed: 1,
+    bio: "Sells cold coconuts on the boardwalk and gives each one a name." }],
   // the store at Gasolinera El Faro (x05-tienda), behind its counter: the attendant (Doña Chela, s71b) works the pumps
   // outside, so the store has its own cashier; usted to customers, as the station's staff
   tienda: ["marcus", "Paco", "Cajero de la tienda", "Store cashier", { gender: "m", roleSpain: "Dependiente de la tienda",

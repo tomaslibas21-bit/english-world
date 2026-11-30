@@ -23,6 +23,7 @@ const all = [
   ...STREET_MOMENTS.flatMap((moment) => streetLines(moment, moment.id)),
   ...STREET_CHATTER.flatMap((chatter) => streetLines(chatter.lines, `chatter/${chatter.id}`)),
 ];
+const varieties = ["default", "neutral", "spain"] as const;
 const genders = ["m", "f"] as const;
 const unpiped = (text: string) => text.split(" | ").join(" ");
 const balanced = (unit: string) => (unit.match(/\{/g) ?? []).length === (unit.match(/\}/g) ?? []).length;
@@ -59,16 +60,19 @@ describe("street gloss rows (Lithuanian layer)", () => {
 
   it("glosses in Lithuanian, not in English", () => {
     const english = /\b(?:the|and|you|your|please|thanks|I'm|it's|don't|I-have|to-you)\b/;
-    expect(all.filter(({ line }) => line.gloss && english.test(line.gloss.lt)).map(({ where, line }) => `${where}: ${line.gloss!.lt}`)).toEqual([]);
+    const glosses = all.flatMap(({ where, line }) => [line.gloss, ...Object.values(line.regional ?? {})]
+      .flatMap((gloss) => gloss && english.test(gloss.lt) ? [`${where}: ${gloss.lt}`] : []));
+    expect(glosses).toEqual([]);
   });
 
-  it("resolves the interlinear units for every learner and speaker gender", () => {
-    const bad = all.flatMap(({ where, line }) => genders.flatMap((learner) => genders.flatMap((speaker) => {
-      const sentence = resolveStreetLine(line, learner, speaker, "default");
+  it("resolves the interlinear units for every variety, learner gender and speaker gender", () => {
+    const bad = all.flatMap(({ where, line }) => genders.flatMap((learner) => genders.flatMap((speaker) => varieties.flatMap((variety) => {
+      const sentence = resolveStreetLine(line, learner, speaker, variety);
+      const target = (variety === "spain" ? line.spain ?? line.neutral : variety === "neutral" ? line.neutral : undefined) ?? line.en;
       const ok = sentence.units.length > 0 && sentence.units.map((unit) => unit.en).join(" ") === sentence.en &&
-        sentence.en === streetText(line.en, learner, speaker) && sentence.units.every((unit) => unit.lt.trim());
-      return ok ? [] : [`${where} (${learner}/${speaker}): ${line.en}`];
-    })));
+        sentence.en === streetText(target, learner, speaker) && sentence.units.every((unit) => unit.lt.trim());
+      return ok ? [] : [`${where} (${variety}, ${learner}/${speaker}): ${target}`];
+    }))));
     expect(bad).toEqual([]);
   });
 });

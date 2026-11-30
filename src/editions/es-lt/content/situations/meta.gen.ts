@@ -72,6 +72,7 @@ export const META: SituationMeta[] = [
   {"id":"x13-por-donde","song":"","songTitle":"","title":{"en":"¿Por dónde?","lt":"Kur eiti?"},"topic":{"en":"En la calle","lt":"Gatvėje"},"chapter":9,"order":11,"location":"town-square","npc":"queta","mode":"talk","goal":"Paklausk Doña Quetos, kaip nueiti į kurią nors vietą mieste, ir eik pagal jos nurodymus.","intro":"Doña Queta visą gyvenimą gyvena Puerto Colibrí miestelyje. Ji stovi centrinės aikštės kampe ir mielai padeda tiems, kurie atrodo pasiklydę.","bonus":true},
   {"id":"x14-cenote","song":"","songTitle":"","title":{"en":"Cenote Ka'an","lt":"Prie cenotės Ka'an"},"topic":{"en":"Snorkel en la bahía","lt":"Paviršinis nardymas įlankoje"},"chapter":9,"order":12,"location":"cenote-tour","npc":"ines","mode":"talk","goal":"Pasakyk Inés, ką norėtum pamatyti įlankoje, ir nuspręsk, ar eisi kartu.","intro":"Prie cenotės Ka'an stovi trobelė. Ten sutinki Inés. Ji atnešė tau nardymo kaukę ir žino taką iki įlankos.","bonus":true},
   {"id":"x15-taquilla","song":"","songTitle":"","title":{"en":"Dos para la función de las siete","lt":"Du bilietai į septintos valandos seansą"},"topic":{"en":"En la taquilla del cine","lt":"Prie kino kasos"},"chapter":9,"order":13,"location":"museum","npc":"ben","mode":"talk","goal":"Nusipirk du bilietus į septintos valandos seansą ir pasirink vietas greta.","intro":"Su draugu atėjai į muziejaus kino salę. Šio vakaro filmukas prasideda septintą.","bonus":true},
+  {"id":"x16-cocos","song":"","songTitle":"","title":{"en":"El coco más frío del Caribe","lt":"Šalčiausias kokosas Karibuose"},"topic":{"en":"En el puesto de cocos","lt":"Prie kokosų vežimėlio"},"chapter":9,"order":14,"location":"cocos","npc":"st_polo","mode":"talk","goal":"Užsisakykite šaltą kokosą, pasirinkite priedus ir sumokėkite Don Polo.","intro":"Don Polo promenadoje parduoda šaltus kokosus. Kaskart atverdamas kokosą jis surengia mažą pasirodymą. Išsirink kokosą ir mėgaukis pasirodymu.","bonus":true},
 ];
 
 const TABLE: Record<string, () => Promise<{ default: unknown }>> = {
@@ -140,6 +141,7 @@ const TABLE: Record<string, () => Promise<{ default: unknown }>> = {
   "x13-por-donde": () => import("../../tables/x13-por-donde.json"),
   "x14-cenote": () => import("../../tables/x14-cenote.json"),
   "x15-taquilla": () => import("../../tables/x15-taquilla.json"),
+  "x16-cocos": () => import("../../tables/x16-cocos.json"),
 };
 
 export const LOAD: Record<string, () => Promise<SituationDef>> = Object.fromEntries(Object.entries(EDITION_LOAD).map(([id, load]) =>

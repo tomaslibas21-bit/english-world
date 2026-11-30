@@ -7,6 +7,7 @@
 import type { TownTheme } from "../../../../game/world/theme";
 export type { BuildingLook, FloorKind, OutdoorSpot, RoomLook, TianguisGoods, TownTheme } from "../../../../game/world/theme";
 
+const cocos: NonNullable<TownTheme["beach"]>["cocos"] = [-14, -63.6, 0, "Cocos fríos"];
 const cenoteGuide = { npc: "ines", x: -122.4, z: -1.4, rot: Math.PI / 2, ax: -120.65, az: -1.4 };
 
 export const THEME: TownTheme = {
@@ -149,11 +150,13 @@ export const THEME: TownTheme = {
     { npc: "custodio", x: -121.0, z: -65.7, rot: 2.34, ax: -119.71, az: -66.95 },
     { npc: "pintora", x: -129.9, z: -66.27, rot: Math.PI / 2, ax: -128.1, az: -66.27 },
     { npc: "rosario", x: -135.7, z: -64.8, rot: Math.PI / 2, ax: -133.9, az: -64.8 },
+    // The counter edge is at z + 0.42. Leave 0.6 m of room on the learner's side.
+    { npc: "st_polo", x: cocos[0] + 0.1, z: cocos[1] - 0.92, rot: cocos[2], ax: cocos[0] + 0.1, az: cocos[1] + 1.02 },
     cenoteGuide],
   // x05-tienda: the store's own cashier, Paco, behind its counter where Maple Harbor's Dot stands (she is outdoors here)
   roomNpcs: { "gas-station": [{ npc: "tienda", x: -3, z: -3.8, rot: 0, ax: -3, az: -1.7 }] },
   // s71b: the pump has no door to find it by, so Doña Chela's talk spot is marked all the time (the owner, 17 Nov 2026)
-  talkMarks: ["dot"],
+  talkMarks: ["dot", "st_polo"],
   // --- the town outdoors ---
   centrepiece: "kiosco",
   gazebo: false,
@@ -443,7 +446,7 @@ export const THEME: TownTheme = {
     // the park's pond, two out east watching the planes come in
     [-118.6, -14.6, -117.7, -14.0],
     // (18 Nov: the two who stood on the path to the ruins' gateway are visitors on its lawn now, by the platform)
-    [-124.9, -59.0, -124.0, -58.5], [95.6, -36.2, 96.6, -35.8], [137.2, 43.6, 138.2, 44.1]],
+    [-124.9, -59.0, -124.0, -58.5], [95.6, -36.2, 96.6, -35.8], [137.2, 48.1, 138.2, 48.6]],
   sitters: [[24.05, -17.4], [37.45, -17.4], [0.45, -65.05], [21.55, -65.05], [-39.55, -65.05],
     // (graphics round 4) two under the palapas by the letters, on their loungers (`beachLife`), and a traveller on
     // andén 2's bench (a person is ~4,000 triangles, in every view that sees them: no more, for the phones' budget)
@@ -514,7 +517,7 @@ export const THEME: TownTheme = {
   // towels on the sand between the palapas, and the coconut seller on the malecón
   beach: {
     towels: [[-85, -70.6, 0.1, "#ff5a36"], [-58.4, -70.5, 0.3, "#e4007c"], [-1.0, -70.8, -0.2, "#00a6a6"], [36.5, -70.7, 0.15, "#f6a800"], [82.5, -70.6, -0.25, "#1f6fd1"]],
-    cocos: [-14, -63.6, 0, "Cocos fríos"],
+    cocos,
   },
   // La Ola, the surf school's palapa on the sand between the malecón's steps and El Muelle's terrace, its counter to
   // the west (the steps, the beach), the sea on its right; the kayak on the sand before it, by the water

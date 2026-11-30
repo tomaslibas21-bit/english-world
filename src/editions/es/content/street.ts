@@ -1,6 +1,8 @@
 // Street life in Puerto Colibrí (batch 5): 24 street moments and 20 overheard chatters. Shape:
 // ../game/street/types.ts. `en` = Spanish (Mexican by default; `neutral` / `spain` twins), `lt` = natural English
 // (the Lithuanian layer comes from ../street-lt.json). ROSTER: ids, kinds, cast, props, voices and `near` are fixed;
+import { streetRegions } from "../learner/street";
+import regionalGlosses from "./street-regional.json";
 import type { StreetChatter, StreetLine, StreetMoment } from "@/game/street/types";
 
 // L(Spanish, natural English, { g: [the Spanish cut into units with " | ", the word-by-word English gloss of each unit],
@@ -8,7 +10,8 @@ import type { StreetChatter, StreetLine, StreetMoment } from "@/game/street/type
 // column, hyphens for what one Spanish word carries: "I-have", "to-you"). The Lithuanian gloss of each row is in
 // ../../es-lt/tables/street.json, by the English row.
 const L = (en: string, lt: string, { g, ...twins }: { neutral?: string; spain?: string; g?: [string, string] } = {}): StreetLine =>
-  ({ en, lt, ...twins, ...(g ? { gloss: { en: g[0], lt: g[1] } } : {}) });
+  ({ en, lt, ...twins, ...(g ? { gloss: { en: g[0], lt: g[1] } } : {}),
+    ...((twins.neutral || twins.spain) ? { regional: streetRegions(en, lt, twins, regionalGlosses) } : {}) });
 
 export const STREET_MOMENTS: StreetMoment[] = [
   // ---------------------------------------------------------------- regulars
@@ -438,7 +441,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       away: L("¡Que esté bien!", "Be well!", { g: ["¡Que esté bien!", "Take care!"] }),
     },
   },
-  { id: "r_cocos", kind: "regular", near: "water",
+  { id: "r_cocos", kind: "regular", near: "water", movedTo: "x16-cocos",
     cast: [
       { id: "a", gender: "m", age: "adult", role: "Coconut seller", name: "Don Polo", prop: "coconuts", voice: "st_polo" },
       { id: "b", gender: "m", age: "adult", role: "Coconut seller", name: "Don Polo", prop: "coconuts", propKind: "coconut_water", voice: "st_polo" },
