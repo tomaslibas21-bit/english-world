@@ -79,3 +79,14 @@ body:has(.street-bubble[data-chatter], .coach, .toast.tip) .npc-caption-layer[da
   .street-current { flex-wrap: wrap; }
   .street-current .inline-npc-caption { flex-basis: 100%; }
 }
+
+.npc-caption-nat { flex: none; margin-inline-end: 4px; }
+.npc-caption .npc-caption-nat .nat-star {
+  position: relative;
+  inset: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1em;
+}
+.npc-caption .npc-caption-nat .nat-star::before { content: none; }

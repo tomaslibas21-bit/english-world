@@ -27,6 +27,7 @@ interface Row {
   targetChunks: string[];
   glossChunks: string[];
   nat: string;
+  authoredNat?: string;
   live: boolean;
 }
 interface Line extends Row {
@@ -171,8 +172,8 @@ function runtimeRows(value: unknown, id: string, file: string, layer: Layer, row
     return;
   }
 
-  if (hasText(row.en) && hasText(row.lt) && hasText(row.nat)) {
-    rows.push(makeRow(layer, file, id, row.en, row.lt, row.nat));
+  if (hasText(row.en) && hasText(row.lt) && (hasText(row.nat) || !translationFiles.test(file) && row.lt.includes(" | "))) {
+    rows.push(makeRow(layer, file, id, row.en, row.lt, hasText(row.nat) ? row.nat : ""));
   } else if (hasText(row.nat) && Array.isArray(row.units) && row.units.length) {
     const units = row.units.map(asRecord);
     if (units.every((unit) => hasText(unit.en) && hasText(unit.lt))) {
@@ -226,11 +227,11 @@ function literalCalls(source: string, file: string, layer: Layer, rendered: Read
     const n = asRecord(node);
     if (insideFunction && n.type === "CallExpression" && asRecord(n.callee).name === "t" && Array.isArray(n.arguments)) {
       const [target, gloss, nat] = n.arguments.map(literal);
-      if (target !== undefined && gloss !== undefined && nat !== undefined) {
+      if (target !== undefined && gloss !== undefined) {
         const start = Number(n.start);
         const line = source.slice(0, start).split("\n").length;
         const column = start - source.lastIndexOf("\n", start);
-        const row = makeRow(layer, file, `t@${line}:${column}`, target, gloss, nat);
+        const row = makeRow(layer, file, `t@${line}:${column}`, target, gloss, nat ?? "");
         if (!rendered.has(JSON.stringify(wording(row)))) found.push(row);
       }
     }
@@ -330,7 +331,7 @@ function jsonRows(repo: string, town: Town, entities: Map<string, RecordValue>) 
       for (const [id, value] of Object.entries(asRecord(table.sent))) {
         const [target] = id.split("␟");
         const { gloss, nat } = asRecord(value);
-        if (hasText(gloss) && hasText(nat)) rows.push(makeRow("PC-lt", rel, id, target, gloss, nat, "table"));
+        if (hasText(gloss)) rows.push(makeRow("PC-lt", rel, id, target, gloss, hasText(nat) ? nat : "", "table"));
       }
       for (const [id, value] of Object.entries(asRecord(table.entity))) {
         const source = entities.get(path.basename(name, ".json") + "/" + id);
@@ -359,9 +360,11 @@ function jsonRows(repo: string, town: Town, entities: Map<string, RecordValue>) 
         if (isAd && hasText(es) && hasText(en) && hasText(lt)) {
           const gloss = l === "PC-en" ? en : lt;
           const natural = l === "PC-en" ? natEn : natLt;
-          rows.push(makeRow(l, rel, id, es, gloss, hasText(natural) ? natural : chunks(gloss).join(" "), "ad"));
-        } else if (hasText(en) && hasText(lt) && (hasText(nat) || isAd)) {
-          rows.push(makeRow(l, rel, id, en, lt, hasText(nat) ? nat : chunks(lt).join(" "), isAd ? "ad" : "sentence"));
+          rows.push({ ...makeRow(l, rel, id, es, gloss, hasText(natural) ? natural : chunks(gloss).join(" "), "ad"),
+            authoredNat: hasText(natural) ? natural : "" });
+        } else if (hasText(en) && hasText(lt) && (hasText(nat) || isAd || name === "scene-intros.json")) {
+          rows.push({ ...makeRow(l, rel, id, en, lt, hasText(nat) ? nat : isAd ? chunks(lt).join(" ") : "", isAd ? "ad" : "sentence"),
+            ...(isAd ? { authoredNat: hasText(nat) ? nat : "" } : {}) });
         } else if (isDeck && hasText(f) && hasText(p)) {
           // Interlinear units are independent of the deck's karaoke words, timings and clip keys.
           const pairs = Array.isArray(units) ? units.map(asRecord) : [];
@@ -434,8 +437,9 @@ export function compare(current: Row[], base: Row[]): Line[] {
   }).sort((a, b) => a.layer.localeCompare(b.layer) || a.file.localeCompare(b.file) || a.id.localeCompare(b.id));
 }
 
-function collectBase(repo: string, town: Town) {
-  const revision = town === "MH" ? "origin/main" : "origin/spanish-edition";
+function collectBase(repo: string, town: Town, mergeBase: boolean) {
+  const live = town === "MH" ? "origin/main" : "origin/spanish-edition";
+  const revision = mergeBase ? execFileSync("git", ["merge-base", live, "HEAD"], { cwd: repo, encoding: "utf8" }).trim() : live;
   const parent = pairedWorkspace ? path.resolve(repo, "../tmp") : os.tmpdir();
   mkdirSync(parent, { recursive: true });
   const snapshot = mkdtempSync(path.join(parent, "gloss-base-"));
@@ -450,6 +454,34 @@ function collectBase(repo: string, town: Town) {
     rmSync(snapshot, { recursive: true, force: true });
     throw error;
   }
+}
+
+/** Signals for reviewing aligned literal glosses. A multiword chunk can still be idiomatic. */
+export function naturalSignals(row: Pick<Row, "glossChunks">): string[] {
+  return [
+    ...(row.glossChunks.some((chunk) => /^—/u.test(chunk.trim())) ? ["dash"] : []),
+    ...(row.glossChunks.some((chunk) => /[\p{L}\p{N}][-‑][\p{L}\p{N}]/u.test(chunk)) ? ["hyphen"] : []),
+    ...(row.glossChunks.some((chunk) => words(chunk).length > 1) ? ["multi-word"] : []),
+  ];
+}
+
+function naturalException(line: Row) {
+  // Sponsor sign-offs are complete localized names rather than interlinear text.
+  if (line.format === "ad" && line.id.endsWith(".signature") && line.targetChunks.length === 1) return true;
+  // The complete “Na, šypsokis!” is the natural Lithuanian ad headline.
+  return line.layer === "MH-lt" && line.format === "ad" && line.id === "mh-ad-068.headline";
+}
+
+function conventionalHyphens(line: Row) {
+  const hyphenated = line.glossChunks.flatMap((chunk) => words(chunk)).filter((word) => word.includes("-"));
+  // English compound words, number spellings and a work's title keep their real hyphen.
+  // The Lithuanian skater's ta-dam keeps the hyphen of the interjection.
+  return hyphenated.every((word) => /^(?:push-up|brand-name|three-cornered|twenty-(?:one|two|three|four|five|six|seven|eight|nine)|ta-dam)$/.test(word));
+}
+
+function naturalComparison(text: string): string {
+  return text.normalize("NFC").toLowerCase().replace(/(?<=[\p{L}\p{N}])[-‑](?=[\p{L}\p{N}])/gu, "−")
+    .replace(/[\p{P}\s]+/gu, " ").trim();
 }
 
 function stats(lines: Line[]) {
@@ -532,7 +564,8 @@ async function main() {
   const args = process.argv.slice(2);
   const town = process.env.VITE_EDITION === "es" || process.env.EDITION === "es" ||
     existsSync(path.join(root, "src/editions/es/edition.ts")) ? "PC" : "MH";
-  const base = collectBase(root, town);
+  const natAudit = args.includes("--nat-audit") || args.includes("--nat-lint");
+  const base = collectBase(root, town, natAudit);
   let lines: Line[];
   try {
     lines = compare(await collect(root, town), await collect(base, town));
@@ -541,6 +574,37 @@ async function main() {
   }
 
   const scope = lines.filter((line) => line.inScope);
+  if (natAudit) {
+    const rows = scope.filter((line) => ["sentence", "table", "paired", "phrase", "ad"].includes(line.format)
+      // PC's gym imports this module for its keys. The s35 situation supplies the actual utterances.
+      && !(line.town === "PC" && line.file.endsWith("/gym-lines.ts")));
+    const candidates = rows.flatMap((line) => {
+      const signals = naturalSignals(line);
+      const gloss = line.glossChunks.join(" ");
+      const written = (line.authoredNat ?? line.nat).trim();
+      const same = naturalComparison(written) === naturalComparison(gloss);
+      if (!written) return [{ ...line, signals, reason: "missing" }];
+      return same ? [{ ...line, signals, reason: "matches gloss" }] : [];
+    });
+    if (args.includes("--nat-lint")) {
+      const failures = candidates.filter((line) => {
+        if (!line.signals.length || naturalException(line)) return false;
+        if (line.reason === "missing") return true;
+        // Reject a literal join that leaves untranslated columns or teaching hyphens in the reading.
+        if (line.signals.includes("dash") && line.nat.trim() === line.glossChunks.join(" ")) return true;
+        return line.signals.includes("hyphen") && !conventionalHyphens(line);
+      });
+      if (failures.length) throw new Error("Missing natural translations:\n" + failures.map(describe).join("\n"));
+      console.log(town + " natural-translation lint checked " + rows.length + " in-scope rows");
+      return;
+    }
+    const out = args.includes("--out") ? path.resolve(args[args.indexOf("--out") + 1]) : inventoryDir;
+    mkdirSync(out, { recursive: true });
+    writeJson(path.join(out, town + "-nat-candidates.json"), candidates);
+    writeJson(path.join(out, town + "-lines.json"), lines);
+    console.log(town + ": " + rows.length + " in-scope gloss rows, " + candidates.length + " for review");
+    return;
+  }
   if (args.includes("--write-baseline")) {
     const baseline: Baseline = {
       comment: "The flagged row keys and countBaseline should both shrink to [] after the b33 gloss pass.",

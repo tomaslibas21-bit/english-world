@@ -390,7 +390,7 @@
 "en": "Keep the chat going | and | show | interest.",
 "lt": "Palaikyk pokalbį | ir | rodyk | susidomėjimą.",
 "flags": {"0": "Posakis „keep … going“ reiškia palaikyti veiklą, kad ji tęstųsi."},
-"nat": "Palaikyk pokalbį ir rodyk susidomėjimą."
+"nat": "Tęsk pokalbį ir parodyk, kad tau įdomu."
 },
 {
 "en": "Answer | him | and | ask, | “And | you?”",
@@ -967,7 +967,7 @@
 {
 "en": "The | store | is | on | Main Street.",
 "lt": "— | Parduotuvė | yra | — | pagrindinėje gatvėje.",
-"nat": "Parduotuvė yra pagrindinėje gatvėje."
+"nat": "Parduotuvę rasi Main Street gatvėje."
 },
 {
 "en": "A | bright | yellow | jacket | hangs | in | the | window.",

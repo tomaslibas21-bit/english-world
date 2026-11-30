@@ -57,7 +57,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   // food_order
   mh_food_ask: [
-    t("So, | what | looks | good?", "Tai | kas | atrodo | skaniai?", "Tai kas atrodo skaniai?"),
+    t("So, | what | looks | good?", "Tai | kas | atrodo | skaniai?", "Tai ko norėtum paragauti?"),
     t("See | anything | you | like?", "Ar matai | ką nors, | tau | patinka?", "Matai ką nors, kas tau patinka?"),
   ],
   mh_food_cod: [
@@ -450,7 +450,7 @@ export const eveningHints: Record<string, HintGroup> = {
   lou_reply: {
     lt: "Sureaguoti į Lu taisyklę",
     items: [
-      { id: "fi_likes", s: t("What | does | Lou | like?", "Kas | — | Lu | patinka?", "Kas Lu patinka?", { flags: { 1: "Question “does” has no Lithuanian word (linked to “like”)." } }) },
+      { id: "fi_likes", s: t("What | does | Lou | like?", "Kas | — | Lu | patinka?", "Ką mėgsta Lu?", { flags: { 1: "Question “does” has no Lithuanian word (linked to “like”)." } }) },
       { id: "fi_treats", s: t("Should | I | bring | treats?", "Ar turėčiau | aš | atnešti | skanėstų?", "Gal atnešti skanėstų?") },
       { id: "fi_chances", s: t("I | like | my | chances.", "Man | patinka | mano | šansai.", "Manau, turiu šansų.") },
     ],
@@ -549,7 +549,7 @@ export const eveningHints: Record<string, HintGroup> = {
     lt: "Sureaguoti į antrą bandymą",
     items: [
       { id: "sf_hands", s: t("Use | both | hands.", "Naudok | abi | rankas.", "Imk abiem rankomis.") },
-      { id: "sf_hold", s: t("I'll hold | the | glass.", "Palaikysiu | — | stiklinę.", "Palaikysiu stiklinę.") },
+      { id: "sf_hold", s: t("I'll hold | the | glass.", "Palaikysiu | — | stiklinę.", "Aš prilaikysiu stiklinę.") },
     ],
   },
   mh_wrong_reply: {

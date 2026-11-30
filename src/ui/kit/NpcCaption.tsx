@@ -6,6 +6,8 @@ import { captionDetails, extendNpcCaption, saveNpcCaption, type CaptionLine } fr
 import type { PassingLine } from "../../game/life/passingLine";
 import { cardKey, useCards } from "../../state/cards";
 import { useStore } from "../../state/store";
+import { NatTip } from "../Interlinear";
+import { hasNaturalTip } from "../natTip";
 import { Icon } from "../icons";
 import { ScrollCue } from "../ScrollCue";
 import { PassingLineClose, PassingLinePin, PassingLineTap, usePassingLine } from "../PassingLineTap";
@@ -16,22 +18,24 @@ function keepKey(event: KeyboardEvent) {
   if (event.key === " " || event.key === "Enter") event.stopPropagation();
 }
 
-export function CaptionText({ sentence, translation, ipa, prefix }: {
-  sentence: Sentence; translation: boolean; ipa: boolean; prefix?: ReactNode;
+export function CaptionText({ sentence, translation, ipa, prefix, separateTip }: {
+  sentence: Sentence; translation: boolean; ipa: boolean; prefix?: ReactNode; separateTip?: boolean;
 }) {
   const units = sentence.units.length ? sentence.units : sentence.en.split(/\s+/).map((en) => ({ en, lt: "" }));
+  const tip = translation && hasNaturalTip(sentence);
   const sounds = ipa ? ipaForSentence(units.map((unit) => unit.en), sentence.say) : [];
   return <>
     <span className="npc-caption-target" lang="en">
       {prefix}
       {!translation && !ipa ? sentence.en : units.map((unit, index) =>
         <Fragment key={index}>{index > 0 && " "}<span className="npc-caption-unit">
-          <span>{unit.en}</span>
+          <span>{unit.en}{tip && !separateTip && index === units.length - 1 &&
+            <span className="nat-pin"><NatTip key={sentence.en + "|" + sentence.nat} text={sentence.nat} /></span>}</span>
           {sounds[index] && <span className="ipa">{sounds[index]}</span>}
           {translation && unit.lt && <span className="lt" lang="lt">{unit.lt}</span>}
         </span></Fragment>)}
     </span>
-    {translation && sentence.nat && <small className="street-tr" lang="lt">{sentence.nat}</small>}
+    {translation && !sentence.units.length && sentence.nat && <small className="street-tr" lang="lt">{sentence.nat}</small>}
   </>;
 }
 
@@ -64,7 +68,7 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
   const saved = useCards((state) => state.keys.has(cardKey(line.sentence.en)));
   const { translation } = captionDetails({ lt, ipa }, passing?.line.translated || revealed);
   const copy = <>
-    <CaptionText sentence={line.sentence} translation={translation} ipa={ipa}
+    <CaptionText sentence={line.sentence} translation={translation} ipa={ipa} separateTip
       prefix={passing && <PassingLinePin line={passing.line} />} />
     {!translation && hint && <small className="street-hint" lang="lt">{hint}</small>}
   </>;
@@ -94,6 +98,9 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
     </div>
     <button type="button" className="btn soft npc-caption-save" data-phrase-save data-icon-only data-pad-aux
       aria-label={label} title={label} onClick={save}><Icon name={saved ? "check" : "plus"} size={16} /></button>
+    {translation && hasNaturalTip(line.sentence) && <span className="npc-caption-nat">
+      <NatTip key={line.sentence.en + "|" + line.sentence.nat} text={line.sentence.nat} />
+    </span>}
     {passing && <PassingLineClose line={passing.line} onDismiss={passing.onDismiss} />}
   </div>;
 }

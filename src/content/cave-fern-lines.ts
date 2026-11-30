@@ -44,7 +44,7 @@ export const fernLines = {
   what_clue: [t("A | clue | helps | you | find | the | answer.", "— | užuomina | padeda | Jums | rasti | — | atsakymą.", "Užuomina padeda rasti atsakymą.")],
   like: [t("I | could | play | all | night.", "Aš | galėčiau | žaisti | visą | naktį.", "Galėčiau žaisti visą naktį.")],
   welcome: [t("Anytime. | I've got | more | riddles.", "Visada prašom. | Aš turiu | daugiau | mįslių.", "Visada prašom. Mįslių dar turiu.")],
-  bye: [t("Goodbye! | Watch your step | on | the | bridge.", "Iki! | Atsargiai | ant | — | tilto.", "Iki! Atsargiai ant tilto.")],
+  bye: [t("Goodbye! | Watch your step | on | the | bridge.", "Iki! | Atsargiai | ant | — | tilto.", "Iki! Ant tilto žiūrėkite po kojomis.")],
 } satisfies Record<string, SentSrc[]>;
 
 export const fernModels = {
