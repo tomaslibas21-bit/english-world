@@ -480,7 +480,8 @@ it("turns surface rests towards the worktop after all room yaws", () => {
 it("uses the same skin colour across Jordan's exposed upper arm, forearm and hand",()=>{
   if(NPCS.jordan.look.sleeves!=="none") return; // PC keeps her existing blue long sleeves.
   const actor=new Character(NPCS.jordan.look);
-  const upper=actor["parts"].find(p=>p.bone===actor.joint("armR"))!.geo!.attributes.color;
+  const sleeve=actor.joint("armR").getObjectByName("sleeve-R");
+  const upper=actor["parts"].find(p=>p.bone===sleeve)!.geo!.attributes.color;
   const fore=actor["parts"].find(p=>p.bone===actor.joint("foreR"))!.geo!.attributes.color;
   for(let i=0;i<fore.count;i++) for(const axis of ["X","Y","Z"] as const)
     expect(fore[`get${axis}`](i)).toBeCloseTo(upper[`get${axis}`](0),7);

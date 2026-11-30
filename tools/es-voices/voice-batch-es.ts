@@ -122,6 +122,12 @@ const wavOf = (key: string) => path.join(WAV, key + ".wav");
 
 // ---------------------------------------------------------------- the key, the API, the ledger
 function apiKey(): string {
+  const keyFile = process.env.GEMINI_KEY_FILE;
+  if (keyFile) {
+    const key = fs.readFileSync(keyFile, "utf8").trim();
+    if (!key || /\s/.test(key)) throw new Error("GEMINI_KEY_FILE must contain a single Gemini API key.");
+    return key;
+  }
   let k = process.env.GEMINI_API_KEY;
   if (!k && fs.existsSync(ENV_FILE)) {
     for (const row of fs.readFileSync(ENV_FILE, "utf8").split(/\r?\n/)) {
@@ -161,7 +167,7 @@ function ledger(row: Omit<LedgerRow, "at" | "total">) {
   return full;
 }
 /** No new request past the cap: what is spent, what running batches will cost, and this request's estimate. */
-function capCheck(extra: number, what: string) {
+export function capCheck(extra: number, what: string) {
   const { spent, committed } = spend();
   if (spent + committed + extra > CAP) {
     console.error(`stop: ${what} (about $${extra.toFixed(2)}) would pass the $${CAP} cap: spent $${spent.toFixed(2)}, running batches about $${committed.toFixed(2)}`);
@@ -169,6 +175,7 @@ function capCheck(extra: number, what: string) {
   }
 }
 const priceOf = (rate: { text: number; audio: number }, textTokens: number, audioTokens: number) => (textTokens * rate.text + audioTokens * rate.audio) / 1e6;
+export const batchVoicePrice = (textTokens: number, audioTokens: number) => priceOf(PRICE.batch, textTokens, audioTokens);
 
 /** How the voice is named in a request (the English run found `voiceConfig.voice`; the other shape is kept as a fallback). */
 const CONFIG = path.join(WORK, "config.json");
@@ -750,7 +757,7 @@ async function fetchAll() {
     }
     console.log(`${path.basename(j.file)}: making clips from ${path.relative(WORK, local)} (${(fs.statSync(local).size / 1048576).toFixed(0)} MB)`);
     const [made, bad, textTokens, audioTokens] = await makeClips(local, readJson<Line[]>(path.join(WORK, linesFile(j.file)), []));
-    const row = ledger({ kind: /redo/.test(j.file) ? "redo-batch" : "batch", what: path.basename(j.file), model: MODEL, requests: j.count, textTokens, audioTokens, price: priceOf(PRICE.batch, textTokens, audioTokens), batch: j.batch, note: `estimate was $${j.estimate}` });
+    const row = ledger({ kind: /redo/.test(j.file) ? "redo-batch" : "batch", what: path.basename(j.file), model: MODEL, requests: j.count, textTokens, audioTokens, price: batchVoicePrice(textTokens, audioTokens), batch: j.batch, note: `estimate was $${j.estimate}` });
     j.fetched = true;
     writeJson(JOBS, jobs);
     console.log(`  ${made} clips made, ${bad} without a usable clip (they go into the next prepare); $${row.price.toFixed(3)}, total $${row.total.toFixed(3)}`);
