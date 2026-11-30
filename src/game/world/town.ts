@@ -17,7 +17,7 @@ import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
 import { islandGroundY, LIGHTHOUSE_ISLAND, TOWER_FOOT } from "./island";
 import { addMapleDecor, FALL } from "./maple";
-import { batchExitSigns, blendTownSurface, clearRoadside, bendPoint, exitAsphalt, EXIT_DASH_GAP, EXIT_DASH_LENGTH, frameFor, markTownSurface, secondaryExitGeometry, EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, makeCoastalRidge, makeExitSign, shapeExitHill } from "./roadExit";
+import { approachLaneZ, batchExitSigns, blendTownSurface, clearRoadside, bendPoint, exitAsphalt, EXIT_DASH_GAP, EXIT_DASH_LENGTH, frameFor, markTownSurface, secondaryExitGeometry, EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, makeCoastalRidge, makeExitSign, shapeExitHill } from "./roadExit";
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
 import { ROAD_EDGES, ROAD_EDITION } from "../../content/road";
 import { makeGateSilhouette } from "../road/gates";
@@ -76,6 +76,7 @@ const WEST_BACKDROP_EXTENSION = ROAD_EDITION.enabled ? 160 : 0;
 const CROSSING_APPROACH = 1.8;
 const MAIN_CROSSINGS = [-50, 22, 100];
 const MAIN_CROSSING_HALF = 1.6;
+const PARK_BEND = ROAD_EDGES.find(({ id }) => id === "main-east")!;
 const BASIN_RADIUS = 3.6;
 const APRON_RADIUS = BASIN_RADIUS + 0.55;
 /** Open grass between the town's west edge and the foot of the hills beyond it (m). */
@@ -2240,7 +2241,10 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
         if (nearIntersection(x, z) || nearDoor(x, z) || inDrive(x, z, 1)) continue;
         // Leave a clear view of the library poster past this lamp and its hanging baskets.
         const lampX = horiz && rd.z1 === 38 && x === 28 && s === 1 ? x + 2 : x;
-        lampAt(lampX, clearRoadside(lampX, z, 0.6), horiz);
+        // The park-side lamp follows its curb around the bend, keeping its baskets out of the billboard view.
+        const parkSide = rd.name === PARK_BEND.street && s < 0 && x >= PARK_BEND.bend!.from;
+        const lampZ = parkSide ? approachLaneZ(PARK_BEND, lampX, -off) : clearRoadside(lampX, z, 0.6);
+        lampAt(lampX, lampZ, horiz);
       }
     }
   }
@@ -2341,7 +2345,10 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
   for (let i = 0; i < 26; i++) {
     const x = PARK.x1 + 3 + r() * (PARK.x2 - PARK.x1 - 6), z = PARK.z1 + 3 + r() * (PARK.z2 - PARK.z1 - 6);
     if (Math.hypot(x - 108, z + 36) < 9) continue;
-    add(x, z, 0.9 + r() * 0.6);
+    const roadsideZ = clearRoadside(x, z, 1);
+    // Keep park maples on the park side when the bend would push them out across the billboard sightline.
+    const parkZ = roadsideZ > PARK.z2 ? approachLaneZ(PARK_BEND, x, -PARK_BEND.width / 2 - 1) : roadsideZ;
+    spots.push([x, parkZ, 0.9 + r() * 0.6]);
   }
   // behind shops and around houses
   for (let x = -96; x < 64; x += 9) add(x + r() * 3, 22 + r() * 8, 0.8 + r() * 0.4);
