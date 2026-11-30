@@ -12,7 +12,7 @@ function wordPlayback(clip: Clip, role: "cue" | "feedback", prompt: Prompt) {
   const slow = !!useStore.getState().settings.slowVoice;
   const duration = audio.clipDuration(voice, speed, say);
   const estimate = wordCue(say, duration, slow);
-  const finishCaption = captionGateWord(prompt, estimate);
+  const finishCaption = captionGateWord(prompt, estimate, role === "cue");
   return new CueClock(estimate, captionedPlayback(audio.playGateClip(clip, role, slow), finishCaption));
 }
 
@@ -20,7 +20,7 @@ function wordPlayback(clip: Clip, role: "cue" | "feedback", prompt: Prompt) {
 function captionedPlayback(playback: FilePlayback, finish?: () => void): FilePlayback {
   let finished = false;
   return {
-    ...playback,
+    managedLoad: playback.managedLoad,
     get status() {
       const status = playback.status;
       if (status === "ended" && !finished) { finished = true; finish?.(); }
@@ -95,5 +95,6 @@ export function gateFeedback(mode: FaceMode, prompt: Prompt, correct: boolean, s
     }, correct ? 0 : WRONG_PHRASE_DELAY, 0);
   }
   if (prompt.gap) return new GateFeedback(correct, () => wordPlayback(prompt.gap!.clip, "feedback", prompt), 0, 0.5);
+  if (correct) captionGateWord(prompt, 0);
   return new GateFeedback(correct, correct ? undefined : () => wordPlayback(prompt.word.clip, "feedback", prompt));
 }

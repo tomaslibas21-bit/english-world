@@ -36,7 +36,7 @@ import { HARBOR_SURF_PLATE } from "./world/harborSurf";
 import { createCharacter, setBlobShadows, withBackpack, type GameCharacter } from "./characters";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
-import { Steer, Gait, Hop, angleDiff, smoothstep } from "./movement";
+import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
 import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
@@ -50,7 +50,7 @@ import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, t
 import { RIDES } from "./world/rides";
 import { islandGroundY, LIGHTHOUSE_ISLAND } from "./world/island";
 import type { attachLighthouseIsland } from "./world/lighthouseIsland";
-import { ROAD_EDITION, ROAD_UI } from "../content/road";
+import { ROAD_EDITION, ROAD_UI, type RoadEdge } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import { REVIEW_START, type ReviewGo, type ReviewStart } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
@@ -735,6 +735,7 @@ export class Game implements GameApi {
     this.barista = createBaristaMode(stageHost, {
       room: () => this.zone.id === BARISTA_CONVERSATION.location ? this.zone.group : null,
       mia: () => this.npcs.find((actor) => actor.id === BARISTA_CONVERSATION.npc)?.ch,
+      guests: () => this.extras,
       place: (x, z, rot) => this.placeOnFoot(x, z, rot, true),
       savePlace: () => this.savePlace(),
     });
@@ -785,8 +786,8 @@ export class Game implements GameApi {
         cabinetAvailable: () => this.zone.id === BILLIARDS_PLACE && useArcade.getState().playing === "road",
         environment: () => ({ sky: this.sky, fog: this.scene.fog as THREE.Fog | null, hemi: this.hemi, sun: this.sun,
           environment: this.scene.environment, environmentIntensity: this.scene.environmentIntensity, exitHills: this.town.exitHills }),
-        roadSign: () => this.town.group.getObjectByName("desert-road-sign"),
-        roadOpening: () => this.town.roadOpening,
+        roadSign: (edge) => this.town.roadSigns.get(edge.id),
+        roadOpening: (edge) => edge === ROAD_EDITION.edge ? this.town.roadOpening : undefined,
         viewport: () => ({ width: this.screenW, height: this.screenH }),
         approach: (roadApproach) => {
           const state = useStore.getState();
@@ -804,7 +805,7 @@ export class Game implements GameApi {
         },
         left: (id) => { this.tagLayer.style.visibility = ""; host.left(id); },
         deferLift: () => this.road?.deferLift(),
-        returnCar: (car, onFoot) => this.returnRoadCar(car, onFoot),
+        returnCar: (car, onFoot, edge) => this.returnRoadCar(car, onFoot, edge),
       });
       this.modes.register(this.road);
     }
@@ -1708,8 +1709,8 @@ export class Game implements GameApi {
     if (this.ambient.nearbyTraffic(car.m.x, car.m.z, 16) && Math.random() < 0.38) this.trafficReplyAt = this.t + 0.45 + Math.random() * 0.45;
   }
 
-  private returnRoadCar(car: Ride, onFoot: boolean) {
-    const start = ROAD_EDITION.edge.return;
+  private returnRoadCar(car: Ride, onFoot: boolean, edge: RoadEdge = ROAD_EDITION.edge) {
+    const start = edge.return;
     const sin = Math.sin(start.rot), cos = Math.cos(start.rot);
     const spots = [[0, 0], [5, 0], [0, -3.4], [10, 0]];
     const position = spots.map(([along, across]) => ({
@@ -2613,8 +2614,9 @@ export class Game implements GameApi {
       if (!this.session?.active && !useStore.getState().hud.panel) {
         this.rideGoal = null;
         if (ride.kind === "car" && this.road?.inStrip && !this.rides.carExit(ride)) {
+          const exit = this.road.admittedExit;
           this.road.leaveStrip();
-          this.returnRoadCar(ride, true);
+          this.returnRoadCar(ride, true, exit);
         } else this.rides.leave();
       }
       return;
@@ -4168,7 +4170,8 @@ export class Game implements GameApi {
       } else if (this.gofish && mode === this.gofish) {
         this.gofish.frameView(w, h, dt, st.settings.textSize, document.querySelector<HTMLElement>(".gofish-overlay"));
       } else if (this.karaoke?.performing && mode === this.karaoke) {
-        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
+        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom,
+          document.querySelector(".karaoke-reader")?.getBoundingClientRect().left);
       } else this.applyWalkingViewShift(w, h, talking);
     }
     if (this.ads) {
@@ -4660,6 +4663,7 @@ export class Game implements GameApi {
       this.vel.lerp(target, Math.min(1, dt * (target.lengthSq() ? 10 : 12)));
       if (this.vel.lengthSq() < 0.0004) this.vel.set(0, 0, 0);
     }
+    const feet = this.hop.clearance(dt);
     if (!through) {
       // (past the wading limit one swims; a step out of the bay fades to nothing at its edge: no wall, no bounce)
       const sea = !indoor && p.z < SHORE.limit;
@@ -4669,11 +4673,11 @@ export class Game implements GameApi {
       // The player uses the prebuilt heights for low props. Outdoors the sea is also open to wading.
       if (this.caveZone) this.caveZone.resolveStep(p, before, 0.38);
       else this.zone.colliders.resolve(p, 0.38, true);
-      ledges?.resolve(p, 0.38, this.hop.y, this.hop.air);
+      ledges?.resolve(p, 0.38, feet, this.hop.air);
       if (!indoor) {
         this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
-        this.rides.resolvePlayer(p, 0.38, this.swimming, this.hop.y);
+        this.rides.resolvePlayer(p, 0.38, this.swimming, feet);
         this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
         if (p.x < WORLD.minX && p.z >= SHORE.limit && !inSlateCove(p.x, p.z)) {
@@ -4733,12 +4737,13 @@ export class Game implements GameApi {
     // what is under their feet: a bench's seat or a planter's rim they jumped onto, else the ground, which by the sea
     // is the sand sloping down under the water (but for a pier's or a terrace's boards over it). A jump lands on it;
     // walking off an edge is a fall.
-    const surfacePiece = ledges?.supportPiece(p.x, p.z, this.hop.y, this.hop.air);
-    const on = surfacePiece?.top ?? 0;
-    const ground = this.wild?.floor(p.x, p.z) ?? (on > 0 ? on : indoor ? 0 : floorY(p.x, p.z));
+    const surfacePiece = ledges?.supportPiece(p.x, p.z, feet, this.hop.air);
+    const floor = this.wild?.floor(p.x, p.z) ?? (indoor ? 0 : floorY(p.x, p.z));
+    const on = surfacePiece?.top ?? -Infinity;
+    const ground = Math.max(floor, on);
     // the water here (the sea with its swell, a pool's), and how much of it is over what is underfoot
     const sur = indoor ? null : waterY(p.x, p.z, this.t), surface = sur ?? -99;
-    const over = sur === null || on > 0 ? 0 : sur - ground;
+    const over = sur === null || on >= floor ? 0 : sur - ground;
     // deep enough, and in it (someone who jumps off the pier swims once their feet are under): they float and swim
     const wasSwimming = this.swimming;
     this.swimming = !through && over > (wasSwimming ? SWIM.out : SWIM.depth) && this.hop.y < surface - 0.3;
@@ -4763,7 +4768,10 @@ export class Game implements GameApi {
       }
     } else {
       this.diveT = 0; this.diveK = Math.max(0, this.diveK - dt * 3);
-      landed = this.hop.update(dt, ground);
+      const continuous = !indoor && !this.hop.air && ground === floor
+        && this.hop.ground - floor > Hop.WALK_DROP
+        && followsTerrain(this.wild?.floor ?? floorY, before, p, this.hop.ground, floor);
+      landed = this.hop.update(dt, ground, continuous);
       const car = !indoor && landed > 0 && surfacePiece && this.rides.carUnder(surfacePiece);
       if (car) this.reactions.landing(this.ambient, car);
     }

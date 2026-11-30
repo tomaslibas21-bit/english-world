@@ -171,8 +171,8 @@ export class SeaMode {
 
   private replayGate() {
     if (!this.gate || !this.approach) return;
-    this.approach.replay = startCue(this.gate.prompt);
-    useSea.setState({ cue: this.approach.replay });
+    const cue = this.approach.repeat(startCue(this.gate.prompt));
+    useSea.setState({ cue });
   }
 
   private poseGate(time: number, dt = 0) {

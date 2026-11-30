@@ -119,7 +119,7 @@ export function ringStairY(_x: number, z: number) {
 export function addSlateCoveColliders(col: Colliders) {
   const { minX, maxX, minZ, maxZ } = SLATE_COVE;
   const gap0 = COVE_GAP.z - COVE_GAP.width / 2, gap1 = COVE_GAP.z + COVE_GAP.width / 2;
-  col.addBox(maxX - 1, (-110 + gap0) / 2, 2, gap0 + 110, "cove-edge");
+  col.addBox(maxX - 1, (-110 + gap0) / 2, 2, gap0 + 110, "cove-edge").roadBoundary = true;
   col.addBox(maxX - 1, (gap1 + 110) / 2, 2, 110 - gap1, "town-edge");
   col.addBox(minX - 0.5, (minZ + maxZ) / 2, 1, maxZ - minZ + 2, "cove-edge");
   for (const z of [minZ - 0.5, maxZ + 0.5]) col.addBox((minX + maxX) / 2, z, maxX - minX, 1, "cove-edge");

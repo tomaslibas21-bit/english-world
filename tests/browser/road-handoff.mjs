@@ -193,3 +193,58 @@ export async function assertWorldFrame(page, previous, state, drawLimit, label, 
     throw new Error(`${error.message}; saved ${file}`, { cause: error });
   }
 }
+
+export async function assertExitExchange(page, first, lastTown, label, shots) {
+  const road = await page.screenshot({ scale: "css" });
+  if (shots) await Promise.all([
+    writeFile(join(shots, `${label}-crest-town.png`), lastTown),
+    writeFile(join(shots, `${label}-crest-road.png`), road),
+  ]);
+  const poleDistances = await page.evaluate(({ exit, pole }) => {
+    const { game } = window.__ew;
+    const { track, view } = game.modes.get("road").mode.run;
+    const preview = game.town.group.getObjectByName("desert-road-crest");
+    const local = view.camera.position.clone().fromArray(pole);
+    const { outward, x, z } = exit;
+    const nx = Math.sin(outward), nz = Math.cos(outward);
+    const world = local.clone().set(x + nx * 32 - nz * local.x - nx * local.z,
+      1.32 + local.y, z + nz * 32 + nx * local.x - nz * local.z);
+    const closest = (mesh, point) => {
+      const position = mesh.geometry.getAttribute("position");
+      const vertex = point.clone();
+      let distance = Infinity;
+      for (let i = 0; i < position.count; i++) {
+        vertex.fromBufferAttribute(position, i);
+        distance = Math.min(distance, vertex.distanceToSquared(point));
+      }
+      return Math.sqrt(distance);
+    };
+    return [closest(preview, preview.worldToLocal(world)), closest(track.pieces.get(0).mesh, local)];
+  }, { exit: first.exit, pole: first.continuity.road.landmarks.pole });
+  assert.ok(poleDistances.every((metres) => metres < 0.02), "the road's first utility pole is present on both sides of the exchange");
+  const asphalt = first.continuity.road.asphalt;
+  const [townColor] = await patchColors(page, lastTown, [asphalt.map(Math.round)]);
+  const [roadColor] = await patchColors(page, road, [asphalt.map(Math.round)]);
+  assert.ok(difference(townColor, roadColor) <= 42, `${label} asphalt across the crest changed from ${townColor} to ${roadColor}`);
+}
+
+export async function assertAsphaltJoin(page, exit, label, shots) {
+  const png = await page.screenshot({ scale: "css" });
+  if (shots) await writeFile(join(shots, `${label}-approach.png`), png);
+  const pairs = await page.evaluate(async (edge) => {
+    const { frameFor, ASPHALT_END, roadHeight } = await import("/src/game/world/roadExit.ts");
+    const { game } = window.__ew;
+    const camera = game.rig.cam;
+    const matrix = frameFor(edge).toTown;
+    return [-0.29, -0.19, 0.19, 0.29].map((side) => [-0.65, 0.65].map((delta) => {
+      const s = ASPHALT_END + delta;
+      const v = camera.position.clone().set(edge.width * side, roadHeight(s) + 0.003, -s).applyMatrix4(matrix).project(camera);
+      return [Math.round((v.x + 1) * innerWidth / 2), Math.round((1 - v.y) * innerHeight / 2)];
+    })).filter((pair) => pair.every(([x, y]) => x > innerWidth * 0.13 && x < innerWidth * 0.87
+      && y > innerHeight * 0.31 && y < innerHeight * 0.72));
+  }, exit);
+  assert.ok(pairs.length > 0, `${label} shows bare asphalt on both sides of the join`);
+  const colors = await patchColors(page, png, pairs.flat());
+  const errors = pairs.map((_, i) => difference(colors[2 * i], colors[2 * i + 1]));
+  assert.ok(Math.min(...errors) <= 20, `${label} asphalt across the join changed by ${errors} RGB distance`);
+}
