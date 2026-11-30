@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI, Settings } from "../state/store";
 import type { Sentence } from "../convo/compose";
-import { PORTRAIT_PHONE } from "../game/kit/miniGameFeel";
+import { PORTRAIT_PHONE, SIDEWAYS_PHONE } from "../game/kit/miniGameFeel";
 
 export type ReadingRow = { top: number; bottom: number; sentenceEnd?: boolean };
 
@@ -126,7 +126,7 @@ function boxOf(element: HTMLElement): ReadingRow {
 function transcriptRows(box: HTMLElement): (ReadingRow & { unit?: HTMLElement })[] {
   const top = box.getBoundingClientRect().top + box.clientTop;
   const rows: (ReadingRow & { unit?: HTMLElement })[] = [];
-  for (const unit of box.querySelectorAll<HTMLElement>(".il > .u")) {
+  for (const unit of box.querySelectorAll<HTMLElement>(".bubble-content .il > .u")) {
     // Inline/plain text can wrap inside a unit. Flex units include English, IPA and gloss together.
     const rects = Array.from(unit.getClientRects());
     const word = unit.querySelector(".en")?.firstChild?.textContent ?? "";
@@ -144,6 +144,8 @@ function transcriptRows(box: HTMLElement): (ReadingRow & { unit?: HTMLElement })
 export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv: ConvUI, settings: Settings,
   moreTextLabel?: (hiddenSentences: number) => string) {
   const lastId = conv.transcript.at(-1)?.id;
+  const turnKey = `${conv.run}:${lastId}`;
+  const expandedTurn = useRef<{ key: string; typing: boolean } | undefined>(undefined);
   const label = useRef(moreTextLabel);
   label.current = moreTextLabel;
   useLayoutEffect(() => {
@@ -151,15 +153,21 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     const readingBox = transcript?.parentElement;
     const panel = readingBox?.classList?.contains("transcript-window") ? readingBox.parentElement : readingBox;
     const choices = panel?.querySelector<HTMLElement>(".yt-scroll");
-    const moreText = readingBox?.querySelector<HTMLButtonElement>(":scope > .transcript-more");
-    const tail = readingBox?.querySelector<HTMLElement>(":scope > .transcript-tail");
+    const choicesBox = choices?.parentElement;
+    const inputBar = panel?.querySelector<HTMLElement>(".yt-bottom");
+    const footer = transcript?.querySelector<HTMLElement>(".transcript-footer");
+    const bubble = footer?.parentElement;
+    const body = bubble?.querySelector<HTMLElement>(".bubble-content");
+    const moreText = footer?.querySelector<HTMLButtonElement>(".transcript-more");
+    const tail = footer?.querySelector<HTMLElement>(".transcript-tail");
     const moreReplies = panel?.querySelector<HTMLButtonElement>(".choices-more");
     const earlierReplies = panel?.querySelector<HTMLButtonElement>(".choices-earlier");
-    if (!transcript || !panel || !conv.active || conv.introOpen || !moreText) return;
+    if (!transcript || !panel || !conv.active || conv.introOpen) return;
+    const portrait = window.matchMedia(PORTRAIT_PHONE);
+    const sideways = window.matchMedia(SIDEWAYS_PHONE);
+    panel.toggleAttribute("data-partner-expanded", expandedTurn.current?.key === turnKey);
     let frame: number | undefined;
-    let textWindow: ReturnType<typeof snapCompleteRows>;
     let replyWindow: ReturnType<typeof snapCompleteRows>;
-    let openedText = false;
     let choicesEnd = { height: -1, atEnd: false };
     let scrollTimer: ReturnType<typeof setTimeout> | undefined;
     const hiddenWords = new Set<HTMLElement>();
@@ -181,73 +189,84 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       hiddenWords.clear();
       const textRows = transcriptRows(transcript);
       const browsing = panel.hasAttribute("data-choice-reading");
-      // An absolute, full-width control has its own reserved row; it never covers the last visible gloss.
-      place(moreText, transcript, 0);
-      moreText.hidden = false;
-      textWindow = snapCompleteRows(transcript.clientHeight, textRows,
-        Math.max(44, moreText.getBoundingClientRect().height), browsing,
-        // On a phone the folded excerpt ends at the last complete sentence in view, never mid-sentence
-        // (the question being answered is shown again below the cue).
-        !openedText && window.matchMedia(PORTRAIT_PHONE).matches ? Number.POSITIVE_INFINITY : 0);
-      if (textWindow.sentenceEndIndex !== undefined) {
-        for (const row of textRows.slice(textWindow.sentenceEndIndex + 1)) {
-          if (row.unit && row.top < textWindow.bottom) {
-            row.unit.setAttribute("data-after-preview", "");
-            hiddenWords.add(row.unit);
+      const height = transcript.clientHeight;
+      const expanded = expandedTurn.current?.key === turnKey && !browsing;
+      const answering = (sideways.matches && browsing)
+        || (panel.hasAttribute("data-keyboard") && conv.typing && !(expanded && expandedTurn.current?.typing));
+      let textWindow = snapCompleteRows(height, textRows, 0);
+      if (footer && moreText && bubble && body) {
+        body.style.removeProperty("--partner-preview-bottom");
+        footer.hidden = true;
+        if (tail) tail.hidden = true;
+        if ((!expanded || answering) && textWindow.more) {
+          const viewTop = transcript.getBoundingClientRect().top + transcript.clientTop;
+          const bubbleTop = bubble.getBoundingClientRect().top - viewTop;
+          const bodyBox = body.getBoundingClientRect();
+          const bodyTop = bodyBox.top - viewTop;
+          footer.hidden = false;
+          const controlHeight = Math.ceil(footer.getBoundingClientRect().height);
+          const lines = Array.from(body.querySelectorAll<HTMLElement>(".il"));
+          const sentenceUnits = Array.from(lines.at(-1)?.querySelectorAll<HTMLElement>(":scope > .u") ?? []);
+          let excerptStart = 0;
+          for (let index = 0; index < sentenceUnits.length - 1; index++) {
+            if (endsSentence(sentenceUnits[index].querySelector(".en")?.firstChild?.textContent ?? "")) excerptStart = index + 1;
           }
-        }
-      }
-      // The excerpt replaces the last sentence in the preview. The full turn stays in the transcript
-      // for expansion and replay. Reserve both cue rows before painting any of the transcript.
-      const lastTurn = Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1);
-      const lastUnits = lastTurn && Array.from(lastTurn.querySelectorAll<HTMLElement>(".il")).at(-1);
-      const sentenceUnits = lastUnits ? Array.from(lastUnits.querySelectorAll<HTMLElement>(":scope > .u")) : [];
-      let excerptStart = 0;
-      for (let i = 0; i < sentenceUnits.length - 1; i++) {
-        if (endsSentence(sentenceUnits[i].querySelector(".en")?.firstChild?.textContent ?? "")) excerptStart = i + 1;
-      }
-      const excerpt = new Set(sentenceUnits.slice(excerptStart));
-      const controlHeight = Math.ceil(moreText.getBoundingClientRect().height);
-      const showTail = !!tail && textWindow.more && !openedText && sentenceUnits.length > 0
-        && transcript.clientHeight >= controlHeight + 44;
-      if (tail) {
-        tail.hidden = !showTail;
-        if (showTail) {
-          for (const unit of excerpt) {
-            unit.setAttribute("data-after-preview", "");
-            hiddenWords.add(unit);
-          }
-          place(tail, transcript, 0);
-          tail.style.maxHeight = `${Math.max(0, transcript.clientHeight - controlHeight)}px`;
-          const height = Math.ceil(tail.getBoundingClientRect().height);
+          const excerpt = new Set(sentenceUnits.slice(excerptStart));
           const excerptTop = Math.floor(textRows.find((row) => row.unit && excerpt.has(row.unit))?.top ?? Infinity);
-          const previewHeight = Math.max(0, Math.min(transcript.clientHeight - controlHeight - height, excerptTop));
-          textWindow = snapCompleteRows(previewHeight, textRows, 0, true);
-          place(tail, transcript, Math.ceil(textWindow.bottom) + controlHeight);
+          const phone = portrait.matches || sideways.matches;
+          const tolerance = phone ? Infinity : 0;
+          let preview = snapCompleteRows(height, textRows, controlHeight, true, tolerance);
+          // While answering, reserve the final sentence first and use any remaining room for earlier sentences.
+          if (tail && phone && (!browsing || answering) && (excerptStart > 0 || lines.length > 1)) {
+            tail.hidden = false;
+            const footerHeight = Math.ceil(footer.getBoundingClientRect().height);
+            const withTail = snapCompleteRows(Math.min(height - footerHeight, excerptTop), textRows, 0, true, tolerance);
+            tail.hidden = footerHeight > height - Math.max(0, bubbleTop)
+              || (!answering && withTail.sentenceEndIndex === undefined);
+            if (!tail.hidden) preview = withTail;
+          }
+          const cut = phone && preview.sentenceEndIndex === undefined ? Math.max(0, Math.floor(bubbleTop)) : preview.bottom;
+          const footerHeight = Math.ceil(footer.getBoundingClientRect().height);
+          const footTop = browsing && cut + footerHeight > height ? 0 : Math.max(0, Math.ceil(cut));
+          const footBottom = footTop + footerHeight;
+          footer.hidden = footBottom > height || (!browsing && footTop < bubbleTop - 1);
+          if (!footer.hidden) {
+            // The footer is a child of the bubble. Only its paint moves, leaving the full turn measurable.
+            footer.style.top = `${footTop - bubbleTop - bubble.clientTop}px`;
+            body.style.setProperty("--partner-preview-bottom", `${Math.max(0, bodyBox.height - Math.min(cut, footTop) + bodyTop)}px`);
+            if (preview.sentenceEndIndex !== undefined) {
+              for (const row of textRows.slice(preview.sentenceEndIndex + 1)) {
+                if (row.unit && row.top < cut) {
+                  row.unit.setAttribute("data-after-preview", "");
+                  hiddenWords.add(row.unit);
+                }
+              }
+            }
+            if (label.current) {
+              const hidden = hiddenSentences(lines.map((line) =>
+                Array.from(line.querySelectorAll<HTMLElement>(":scope > .u"), (unit) => ({
+                  word: unit.querySelector(".en")?.firstChild?.textContent ?? "",
+                  hidden: (tail?.hidden !== false || !excerpt.has(unit)) && (hiddenWords.has(unit)
+                    || Array.from(unit.getClientRects()).some((rect) => rect.bottom - viewTop > cut + 0.5)),
+                }))));
+              const text = label.current(hidden);
+              if (moreText.textContent !== text) moreText.textContent = text;
+            }
+            textWindow = { ...preview, top: Math.min(preview.top, footTop), bottom: footBottom };
+          }
         }
-      }
-      moreText.hidden = !textWindow.more || transcript.clientHeight < controlHeight;
-      if (!moreText.hidden && label.current) {
-        // Say how much is still to read: sentences with any word below the window or held back after the preview.
-        const viewTop = transcript.getBoundingClientRect().top + transcript.clientTop;
-        const lines = Array.from(transcript.querySelectorAll<HTMLElement>(".il"), (line) =>
-          Array.from(line.querySelectorAll<HTMLElement>(":scope > .u"), (unit) => ({
-            word: unit.querySelector(".en")?.firstChild?.textContent ?? "",
-            hidden: unit.hasAttribute("data-after-preview")
-              || Array.from(unit.getClientRects()).some((rect) => rect.bottom - viewTop > textWindow.bottom + 0.5),
-          })));
-        if (showTail) for (const unit of lines.at(-1)?.slice(excerptStart) ?? []) unit.hidden = false;
-        const text = label.current(hiddenSentences(lines));
-        if (moreText.textContent !== text) moreText.textContent = text;
       }
       clip(transcript, textWindow);
-      place(moreText, transcript, textWindow.bottom);
 
       if (choices && moreReplies) {
         // A mic bar that grows (a second status line) must not push the end of the list out of view.
         if (browsing && choicesEnd.atEnd && choices.clientHeight !== choicesEnd.height) {
           choices.scrollTop = choices.scrollHeight - choices.clientHeight;
         }
+        // In a compact panel, measure the available space even after pulling the bar up to the last whole reply.
+        const shortBrowsing = browsing && panel.hasAttribute("data-short-turn") && !!inputBar;
+        const extraRoom = shortBrowsing ? Math.max(0, Math.floor(window.innerHeight - inputBar.getBoundingClientRect().bottom)) : 0;
+        const choiceHeight = Math.max(choices.clientHeight, Math.min(choices.scrollHeight, choices.clientHeight + extraRoom));
         const viewTop = choices.getBoundingClientRect().top + choices.clientTop;
         const replies = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS));
         const rows = replies.map((reply) => {
@@ -259,19 +278,19 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
           place(earlierReplies, choices, 0);
           // A reply too tall to fit below the cue takes the top itself; the cue returns once it scrolls on.
           const tallAtTop = rows.some((r, index) => Math.abs(r.top - 4) <= 2
-            && replyTarget(index, r, choices.clientHeight) === 4 && r.bottom <= choices.clientHeight);
+            && replyTarget(index, r, choiceHeight) === 4 && r.bottom <= choiceHeight);
           earlierReplies.hidden = !rows.some((r) => r.top < -1) || conv.phase !== "you"
-            || choices.clientHeight < EARLIER_REPLY_HEIGHT + 44 || tallAtTop;
+            || choiceHeight < EARLIER_REPLY_HEIGHT + 44 || tallAtTop;
           if (!earlierReplies.hidden) earlierHeight = Math.max(EARLIER_REPLY_HEIGHT, earlierReplies.getBoundingClientRect().height);
         }
-        const tail = browsing || earlierHeight ? replyTailSpace(choices.clientHeight, choices.scrollHeight,
+        const tail = browsing || earlierHeight ? replyTailSpace(choiceHeight, choices.scrollHeight,
           choices.scrollTop, rows, parseFloat(choices.style.getPropertyValue("--choices-tail-space")) || 0) : 0;
         if (choices.style.getPropertyValue("--choices-tail-space") !== `${tail}px`) {
           choices.style.setProperty("--choices-tail-space", `${tail}px`);
         }
         place(moreReplies, choices, 0);
         moreReplies.hidden = false;
-        const available = Math.max(0, choices.clientHeight - earlierHeight);
+        const available = Math.max(0, choiceHeight - earlierHeight);
         const cueHeight = Math.ceil(moreReplies.getBoundingClientRect().height);
         const snapped = snapCompleteRows(available,
           rows.map((r) => ({ top: r.top - earlierHeight, bottom: r.bottom - earlierHeight })),
@@ -279,11 +298,27 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         replyWindow = { ...snapped, top: snapped.top + earlierHeight, bottom: snapped.bottom + earlierHeight };
         moreReplies.toggleAttribute("data-empty", replyWindow.complete === 0);
         // In the smallest keyboard viewport, give the scrollport to the reply itself.
-        const completeWithoutCue = rows.some((row) => row.top >= earlierHeight && row.bottom <= choices.clientHeight);
+        const completeWithoutCue = rows.some((row) => row.top >= earlierHeight && row.bottom <= choiceHeight);
         const nativeScroll = available < cueHeight || (!replyWindow.complete && (browsing || completeWithoutCue));
         moreReplies.hidden = nativeScroll || !replyWindow.more || !rows.length || conv.phase !== "you"
-          || Math.ceil(replyWindow.bottom) + cueHeight > choices.clientHeight;
-        clip(choices, rows.length && !nativeScroll ? replyWindow : { ...replyWindow, top: 0, bottom: choices.clientHeight });
+          || Math.ceil(replyWindow.bottom) + cueHeight > choiceHeight;
+        const cueBottom = Math.ceil(replyWindow.bottom) + cueHeight;
+        const snugHeight = shortBrowsing && !moreReplies.hidden ? `${cueBottom}px` : "";
+        if (choicesBox?.style.getPropertyValue("--short-choice-limit") !== snugHeight) {
+          choicesBox?.style.setProperty("--short-choice-limit", snugHeight);
+        }
+        let visibleWindow = rows.length && !nativeScroll ? replyWindow : { ...replyWindow, top: 0, bottom: choiceHeight };
+        if (nativeScroll) {
+          const units = Array.from(choices.querySelectorAll<HTMLElement>(".il > .u, .gx-btns, .rp-res"));
+          if (units.length) {
+            const complete = snapCompleteRows(available, units.map((unit) => {
+              const rect = unit.getBoundingClientRect();
+              return { top: rect.top - viewTop - earlierHeight, bottom: rect.bottom - viewTop - earlierHeight };
+            }), 0, false, 0, true);
+            visibleWindow = { ...complete, top: complete.top + earlierHeight, bottom: complete.bottom + earlierHeight };
+          }
+        }
+        clip(choices, visibleWindow);
         place(moreReplies, choices, replyWindow.bottom);
         choicesEnd = { height: choices.clientHeight, atEnd: browsing && choices.scrollTop > 0
           && choices.scrollTop >= choices.scrollHeight - choices.clientHeight - 1 };
@@ -298,16 +333,16 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       if (frame !== undefined) return;
       frame = requestAnimationFrame(() => { frame = undefined; update(); });
     };
-    const revealText = () => {
-      const sentenceRow = textWindow.sentenceEndIndex !== undefined ? textWindow.rows.find((r) => r.bottom === textWindow.bottom) : undefined;
-      openedText = true;
+    const revealText = (event: Event) => {
+      event.stopPropagation();
+      expandedTurn.current = { key: turnKey, typing: conv.typing };
+      panel.setAttribute("data-partner-expanded", "");
       if (panel.hasAttribute("data-choice-reading")) {
         transcript.dispatchEvent(new Event("conversation-show-transcript"));
-      } else {
-        // Start the next page at a whole row, without skipping any hidden words.
-        const next = sentenceRow ?? textWindow.rows.find((row) => row.bottom > textWindow.bottom && row.top >= 0);
-        if (next) transcript.scrollTo({ top: transcript.scrollTop + next.top, behavior: "instant" });
       }
+      transcript.removeAttribute("data-reading-position");
+      transcript.focus({ preventScroll: true });
+      transcript.dispatchEvent(new Event("conversation-reading-change"));
       update();
     };
     const revealReplies = () => {
@@ -364,7 +399,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     choices?.addEventListener("scroll", scrollChoices, { passive: true });
     choices?.addEventListener("scrollend", settleChoices);
     transcript.addEventListener("conversation-reading-change", afterLayout);
-    moreText.addEventListener("click", revealText);
+    moreText?.addEventListener("click", revealText);
     moreReplies?.addEventListener("click", revealReplies);
     earlierReplies?.addEventListener("click", revealEarlier);
     update();
@@ -378,17 +413,20 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       choices?.removeEventListener("scroll", scrollChoices);
       choices?.removeEventListener("scrollend", settleChoices);
       transcript.removeEventListener("conversation-reading-change", afterLayout);
-      moreText.removeEventListener("click", revealText);
+      moreText?.removeEventListener("click", revealText);
       moreReplies?.removeEventListener("click", revealReplies);
       earlierReplies?.removeEventListener("click", revealEarlier);
       for (const word of hiddenWords) word.removeAttribute("data-after-preview");
       choices?.style.removeProperty("--choices-tail-space");
+      choicesBox?.style.removeProperty("--short-choice-limit");
       for (const box of [transcript, choices]) {
         box?.removeAttribute("data-complete-rows");
         box?.style.removeProperty("--complete-row-top");
         box?.style.removeProperty("--complete-row-bottom");
       }
-      moreText.hidden = true;
+      panel.removeAttribute("data-partner-expanded");
+      body?.style.removeProperty("--partner-preview-bottom");
+      if (footer) footer.hidden = true;
       if (tail) tail.hidden = true;
       if (moreReplies) moreReplies.hidden = true;
       if (earlierReplies) earlierReplies.hidden = true;

@@ -364,7 +364,12 @@ function twoLineTexture(text: string, opts: TextOpts) {
 // ---------------------------------------------------------------------------
 // Props
 
+function recordHandSurface(c: Ctx, x: number, z: number, w: number, d: number, top: number) {
+  (c.g.userData.handSurfaces ??= []).push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top });
+}
+
 function counter(c: Ctx, x: number, z: number, w: number, d: number, color: string, top = "#f2efe8", toe?: string) {
+  recordHandSurface(c, x, z, w + 0.12, d + 0.12, 1.08);
   if (toe) {
     c.M.add("counter-" + color, mat(color), boxFaces(w, 0.89, d, x, 0.555, z, [0, 1, 2, 4, 5]));
     msmalls(c, false).add(boxFaces(w, 0.11, d - 0.10, x, 0.055, z - 0.05, [0, 1, 4, 5]), toe);
@@ -374,6 +379,7 @@ function counter(c: Ctx, x: number, z: number, w: number, d: number, color: stri
 }
 
 function cafeCounter(c: Ctx) {
+  recordHandSurface(c, -2, -3.2, 7.12, 1.22, 1.08);
   const x = -2, z = -3.2, w = 7, d = 1.1;
   const slabW = w + 0.12, slabD = d + 0.12;
   const claywood = mat("#945e45"), ivory = mat("#e9d3b0");
@@ -415,6 +421,7 @@ function shelf(c: Ctx, x: number, z: number, w: number, h: number, color: string
 /** A table with chairs around it. `from`: the direction of the first chair from the table (radians from +x towards
  *  +z; the default π/2 puts it on the south side, the others follow evenly around). */
 function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number; runner?: boolean } = {}) {
+  recordHandSurface(c, x, z, opts.round ? 1.2 : opts.w ?? 1.4, opts.round ? 1.2 : opts.d ?? 0.9, 0.79);
   const top = opts.cloth ?? "#e8dccb";
   if (opts.round) c.M.add("table-" + top, mat(top), cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16));
   else if (opts.runner) dinnerTabletop(c, x, z, opts.w!, opts.d!, top);
@@ -1769,7 +1776,7 @@ const B: Record<string, () => Interior> = {
     rug(c, 0, 1, 6, 3.5, "#e8c07a");
     if (THEME.roomExtras.cafeMx) cafeMx(c);
     if (THEME.roomExtras.services) { const S = msmalls(c); restroomDoor(c, S, -6.9, -c.d / 2, 0, "#6d2e46", "#f4e4cc"); clayPlant(c, S, -7.25, -0.9, 0.9); }
-  }, [{ npc: "mia", x: -1.2, z: -4.2, rot: 0, ax: -1.2, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true, openEntry: THEME.roomExtras.cafeMx }),
+  }, [{ npc: "mia", x: -0.15, z: -4.2, rot: 0, ax: -0.15, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true, openEntry: THEME.roomExtras.cafeMx }),
 
   trattoria: () => THEME.restaurant === "yucateco" ? cocina() : room("trattoria", 18, 14, "#a8745a", "#f4e1c8", (c) => {
     c.M.add("host-stand", mat("#5a3a2a"), boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2)); c.col.addBox(-5.5, 4.2, 0.9, 0.6);

@@ -274,18 +274,26 @@ function sceneSample(lines: Line[]): Line[] {
   });
 }
 
+function dialogLine(u: EsUtt, styleOpts?: StyleOpts): Line | undefined {
+  const who = whoOf(u.voice);
+  const accent = accentOf(u.voice);
+  const gv = who && roleOf(who) && voiceFor(who, accent);
+  if (!who || !gv) return;
+  const s = styleFor(who, u.sits, { ...styleOpts, accent: styleOpts?.accent === "none" ? "none" : accent });
+  return { key: audioKey(u.voice, u.speed, u.say), voice: u.voice, who, accent, speed: u.speed, say: u.say,
+    shown: u.shown, text: geminiTextEs(SAY_AS[u.say] ?? u.say), gv, style: s.style, ...(s.fx ? { fx: s.fx } : {}),
+    where: u.where, sits: u.sits, ...(u.neutral ? { neutral: true } : {}), ...(u.spain ? { spain: true } : {}) };
+}
+
 async function allLines(styleOpts?: StyleOpts): Promise<Line[]> {
   if (SCENES) return sceneLines();
   const out: Line[] = [];
   const nobody = new Set<string>();
   for (const u of await utterances()) {
     if (!/[a-z0-9áéíóúüñ]/i.test(u.say)) continue; // nothing to say: the game plays nothing (src/game/audio.ts)
-    const who = whoOf(u.voice);
-    if (!who || !roleOf(who) || !voiceFor(who, accentOf(u.voice))) { nobody.add(u.voice); continue; }
-    // the same voice and manner in both sets; only the accent direction differs
-    const accent = accentOf(u.voice);
-    const s = styleFor(who, u.sits, { ...styleOpts, accent: styleOpts?.accent === "none" ? "none" : accent });
-    out.push({ key: audioKey(u.voice, u.speed, u.say), voice: u.voice, who, accent, speed: u.speed, say: u.say, shown: u.shown, text: geminiTextEs(SAY_AS[u.say] ?? u.say), gv: voiceFor(who, accent)!, style: s.style, ...(s.fx ? { fx: s.fx } : {}), where: u.where, sits: u.sits, ...(u.neutral ? { neutral: true } : {}), ...(u.spain ? { spain: true } : {}) });
+    const line = dialogLine(u, styleOpts);
+    if (line) out.push(line);
+    else nobody.add(u.voice);
   }
   if (nobody.size) { console.log(`no casting for: ${[...nobody].join(", ")}`); process.exit(1); }
   return out;
@@ -1473,6 +1481,7 @@ function showLedger() {
 }
 
 const commands: Record<string, () => unknown> = { plan, sample, "check-samples": checkSamples, judge, sheet, prepare, send, status: () => status(), fetch: fetchAll, check, redo, repeats, cut, retake, adopt, install, ledger: showLedger, voices: listVoices, "lines-part": linesPart, try: tryOne, project, "scene-round": sceneRound, upload };
+export { dialogLine, request, sceneLines };
 if (process.argv[1]?.endsWith("voice-batch-es.ts")) {
   if (!commands[cmd]) { console.log("commands: " + Object.keys(commands).join(", ") + " (see the top of tools/es-voices/voice-batch-es.ts)"); process.exit(1); }
   await commands[cmd]();

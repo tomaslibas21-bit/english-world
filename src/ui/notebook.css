@@ -12,7 +12,7 @@
   border-radius: 6px 19px 16px 6px; box-shadow: 0 14px 45px #18252f50;
   user-select: text; overflow-wrap: anywhere;
 }
-.notebook button, .notebook a { min-height: 44px; min-width: 44px; font: inherit; }
+.notebook button:where(:not(.nat-star)), .notebook a { min-height: 44px; min-width: 44px; font: inherit; }
 .notebook button:focus-visible, .notebook a:focus-visible, .notebook [tabindex="-1"]:focus-visible {
   outline: 3px solid #145485; outline-offset: -3px;
 }
@@ -33,7 +33,7 @@
 .nb-detail { background: linear-gradient(to right,#806c4920,transparent 14px), repeating-linear-gradient(0deg,transparent 0 31px,#a7b7bc40 31px 32px), var(--paper); }
 .nb-detail > .ui-icon:only-child { color: var(--ochre); margin: 18% auto; display: block; }
 .nb-index h3 { margin: 12px 0 5px; font-size: 1em; }
-.nb-index button, .nb-index a, .nb-reading button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #b8b09a; border-radius: 8px; padding: 6px 10px; color: var(--rule); background: #fffcf3; font-weight: 750; text-align: start; }
+.nb-index button, .nb-index a, .nb-reading button:where(:not(.nat-star)) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #b8b09a; border-radius: 8px; padding: 6px 10px; color: var(--rule); background: #fffcf3; font-weight: 750; text-align: start; }
 .nb-index .nb-primary { background: var(--rule); border-color: var(--rule); color: white; width: 100%; margin-bottom: 12px; }
 .nb-index .cd-list { display: block; }
 .nb-index .nb-entry { display: flex; flex-direction: column; align-items: start; gap: 2px; width: 100%; margin: 0 0 6px; padding: 8px 12px; border-left: 3px solid #bc9b60; line-height: 1.22; box-shadow: none; }

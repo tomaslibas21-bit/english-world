@@ -118,7 +118,7 @@ export const LOTERIA_VERSE_LINES: Record<string, SentSrc[]> = {
     { flags: { 3: "panteón: a cemetery (Mexico).", 6: "-ón makes a word big: calavera → calaverón." } })],
   lt_v_venado: [t("Saltando | va | buscando, | pero | no ve | nada | el | venado.", "Leaping | it-goes | looking, | but | does not see | nothing | the | deer.", "It goes leaping and looking, but the deer sees nothing.",
     { flags: { 5: "A pun: ve nada, “sees nothing”, sounds like venado." } })],
-  lt_v_sol: [t("La | cobija | de | los | pobres.", "The | blanket | of | the | poor.", "The blanket of the poor.",
+  lt_v_sol: [t("La | cobija | de | los | pobres.", "The | blanket | of | the | poor.", "The poor man’s blanket.",
     { flags: { 1: "cobija: a blanket (Mexico; also manta)." } })],
   lt_v_corona: [t("El | sombrero | de | los | reyes.", "The | hat | of | the | kings.", "The kings' hat.")],
   lt_v_chalupa: [t("Rema | que | rema, | Lupita, | sentada | en | su | chalupita.", "She-rows | and | rows, | Lupita, | sitting | in | her | little-canoe.", "Lupita rows and rows, sitting in her little canoe.")],

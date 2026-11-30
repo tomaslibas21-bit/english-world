@@ -20,7 +20,7 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number) =
 
 /** Where people sit in the convertible (the car's own coordinates; +X is the driver's side, the left, as in both
  *  towns): the hips' place on the ground plan, how high the seat is over `floor`, and how far they lean back. */
-export const CAR_SEATS = { floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, -0.34] as [number, number], passenger: [-0.43, -0.34] as [number, number] };
+export const CAR_SEATS = { floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, 0.02] as [number, number], passenger: [-0.43, -0.34] as [number, number] };
 /** The cabin's rim (the doors' tops) and the car's length and width (m). */
 export const CAR_SIZE = { length: 4.34, width: 1.9, door: 0.9 };
 
@@ -90,7 +90,7 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
 }
 
 /** Where one sits in the boat (its own coordinates) and where its waterline is (m over its keel). */
-export const BOAT_SEATS = { floor: 0.2, seat: 0.3, helm: [0, -1.05] as [number, number], water: 0.34 };
+export const BOAT_SEATS = { floor: 0.2, seat: 0.3, helm: [-0.22, -1.25] as [number, number], water: 0.34 };
 export const BOAT_SIZE = { length: 5.2, width: 1.74, rim: 0.78 };
 
 function boatOutline(inset: number) {

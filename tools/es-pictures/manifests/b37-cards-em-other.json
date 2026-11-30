@@ -1,0 +1,136 @@
+{
+  "defaults": {
+    "kind": "card",
+    "aspect": "1:1",
+    "image_size": "2K",
+    "web_size": [
+      768,
+      768
+    ],
+    "web_quality": 82
+  },
+  "items": [
+    {
+      "id": "b37-cards-em/s84-date/food",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/food.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma at The Pier"
+      ],
+      "prompt": "A recognizable bowl of New England clam chowder with crackers, next to Emma's menu. She is listening to the order."
+    },
+    {
+      "id": "b37-cards-em/s84-date/share_starter",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/share_starter.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma at The Pier"
+      ],
+      "prompt": "Emma pushes a shared starter toward the middle of the table. Two small side plates and a dish of appetizers make sharing clear."
+    },
+    {
+      "id": "b37-cards-em/s84-date/spill_help",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/spill_help.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/spill.webp#Emma at The Pier"
+      ],
+      "prompt": "A tipped water glass and a small spill. The learner offers Emma a folded clean napkin, which she reaches for."
+    },
+    {
+      "id": "b37-cards-em/s84-date/spill_retry",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/spill_retry.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/spill.webp#Emma at The Pier"
+      ],
+      "prompt": "Emma steadies a water glass with both hands after knocking it over. A wet patch is visible on the tabletop."
+    },
+    {
+      "id": "b37-cards-em/s84-date/mh_wrong_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/mh_wrong_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/wrong.webp#Emma at The Pier"
+      ],
+      "prompt": "The learner slides their own plate across the table to offer Emma a taste. Two separate plates are visible."
+    },
+    {
+      "id": "b37-cards-em/s84-date/mh_wrong_taste",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/mh_wrong_taste.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/wrong.webp#Emma at The Pier"
+      ],
+      "prompt": "Emma holds out a small side plate with a bite of her dish for the learner to try."
+    },
+    {
+      "id": "b37-cards-em/s84-date/mh_dessert_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/mh_dessert_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/dessert.webp#Emma at The Pier"
+      ],
+      "prompt": "One shared dessert and exactly two teaspoons beside it. Emma slides one spoon toward the learner."
+    },
+    {
+      "id": "b37-cards-em/s84-date/mh_out_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/mh_out_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/outside.webp#Emma at The Pier"
+      ],
+      "prompt": "Outdoors after dinner, Emma is chilly. The learner holds a plain jacket open for her."
+    },
+    {
+      "id": "b37-cards-em/s84-date/mh_end_jazz_reply",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/mh_end_jazz_reply.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/outside.webp#Emma at The Pier"
+      ],
+      "prompt": "Emma gestures toward a small jazz venue along the pier. An unlettered saxophone motif in the distant window suggests live jazz."
+    },
+    {
+      "id": "b37-cards-em/s84-date/jacket",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/s84-date/jacket.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/s84-date-emma/outside.webp#Emma at The Pier"
+      ],
+      "prompt": "On the breezy pier, Emma crosses her arms against the cold. The learner offers a plain jacket."
+    },
+    {
+      "id": "b37-cards-em/x09-box-office/order",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x09-box-office/order.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in coastal New England, with modest vintage cinema decor, warm wood and deep teal accents. The clerk holds out exactly two plain ticket stubs across the box-office counter."
+    },
+    {
+      "id": "b37-cards-em/x09-box-office/show",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x09-box-office/show.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in coastal New England, with modest vintage cinema decor, warm wood and deep teal accents. Two plain ticket stubs beneath an analog clock with its hands at seven o'clock, with no numerals or marks on the stubs."
+    },
+    {
+      "id": "b37-cards-em/x09-box-office/seat",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x09-box-office/seat.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in coastal New England, with modest vintage cinema decor, warm wood and deep teal accents. Two adjoining central cinema seats distinguished by a pool of warm light. No people, labels, or seat numbers."
+    },
+    {
+      "id": "b37-cards-em/x09-box-office/fare",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x09-box-office/fare.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in coastal New England, with modest vintage cinema decor, warm wood and deep teal accents. Two regular ticket stubs on the counter while the clerk gestures toward a student ID with only a small portrait."
+    },
+    {
+      "id": "b37-cards-em/x09-box-office/id",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x09-box-office/id.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in coastal New England, with modest vintage cinema decor, warm wood and deep teal accents. The learner holds out a simple student ID with a small portrait and no writing. The clerk is about to take it."
+    },
+    {
+      "id": "b37-cards-em/x09-box-office/snack",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x09-box-office/snack.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in coastal New England, with modest vintage cinema decor, warm wood and deep teal accents. One small paper carton of popcorn next to a pair of unlettered stubs on the ticket counter."
+    },
+    {
+      "id": "b37-cards-em/x09-box-office/pay",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x09-box-office/pay.webp",
+      "refs": [],
+      "prompt": "At a small museum theater in coastal New England, with modest vintage cinema decor, warm wood and deep teal accents. A payment card held just above a contactless terminal at the box office. Plain ticket stubs wait beside it."
+    }
+  ]
+}

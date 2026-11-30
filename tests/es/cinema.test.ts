@@ -805,7 +805,9 @@ describe("the museum floor", () => {
 
     const seen: boolean[] = [];
     const game = {
-      rides: {}, quests: {}, rig: { mode: "talk" }, talkSpeaker: { id: "ben" }, screenW: 1280,
+      rides: {}, quests: {}, rig: { mode: "talk", cam: { position: new THREE.Vector3() } },
+      town: { boards: { update: vi.fn() } }, player: { root: new THREE.Group() },
+      talkSpeaker: { id: "ben" }, screenW: 1280,
       zone: { id: room.id, interior: room, group: room.group },
       renderer: { render: () => seen.push(plaque.visible) }, presentWorld: vi.fn(),
     };

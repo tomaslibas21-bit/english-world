@@ -29,7 +29,7 @@ import { THEME } from "../../src/game/world/theme";
 import { buildTownFixture } from "./town-fixture";
 import { x16NatCases } from "./x16-nat";
 import { Interlinear } from "../../src/ui/Interlinear";
-import { natMatchesGloss, natSaysMore } from "../../src/ui/natTip";
+import { hasNaturalTip } from "../../src/ui/natTip";
 import { phraseHelper } from "../../src/ui/kit/phraseLine";
 import { sentenceInput } from "../../src/state/cards";
 
@@ -49,7 +49,7 @@ it("retains natural translations on every x16 caption, model, intro and saved st
     // Street twins use the whole-sentence translation, without an interlinear/star.
     if (!s.units.length) { expect(row.surface, at).toBe("street"); continue; }
     const compactNat = row.surface === "model";
-    const star = compactNat ? !natMatchesGloss(s) : natSaysMore(s);
+    const star = hasNaturalTip(s);
     const html = renderToStaticMarkup(createElement(Interlinear, { s, lt: true, ipa: false, nat: false, natTip: true, compactNat }));
     const naturalText = renderToStaticMarkup(createElement("span", null, s.nat)).slice(6, -7);
     const tip = html.match(/<span[^>]*role="tooltip"[^>]*>([\s\S]*?)<\/span>/)?.[1];

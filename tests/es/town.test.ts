@@ -58,6 +58,7 @@ it("keeps the model footprints clear of the generated town props", () => {
     expect(meshes.length).toBeLessThanOrEqual(274);
     // The La Ceiba A-frame adds one slate face and 54 chalk triangles to the existing town batch (ui10, +56);
     // b16: the road exit preview carries the new road detail (+1466).
+    // Six lanchas carry a 12-triangle tiller in their existing hull batch (+72).
     // The ruins iguana's two eyes and pupils add four 20-face shapes.
     const preview = group.getObjectByName("desert-road-crest") as Mesh;
     const continuations = preview.geometry.userData.continuationTriangles as number;
@@ -67,7 +68,7 @@ it("keeps the model footprints clear of the generated town props", () => {
     const additionalSigns = triangles(signs) * (signs.count - 1) / signs.count;
     const baseTriangles = meshes.reduce((sum, mesh) => sum + triangles(mesh), 0) - continuations - additionalSigns;
     // Filtered facade divisions and removal of buried masonry caps reduce the base geometry.
-    expect(baseTriangles).toBeLessThanOrEqual((LIBRARY_ENABLED ? 272698 : 274344) + 56 + 1466 + 80);
+    expect(baseTriangles).toBeLessThanOrEqual((LIBRARY_ENABLED ? 272698 : 274344) + 56 + 1466 + 80 + 72);
   } finally {
     restore();
   }

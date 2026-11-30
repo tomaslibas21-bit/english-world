@@ -388,6 +388,7 @@ export function lanchaParts(stripe: string) {
   band.holes.push(new THREE.Path(outline(0.08).getPoints(4)));
   parts.push([ext(band, 0.12, 0.62), stripe]);
   const deck = 0.24, aftBench = -1.2;
+  parts.push([box(0.045, 0.045, 1.65, 0.05, deck + 0.78, -2.3), "#55595e"]); // tiller extension reaches the helmsman
   parts.push([ext(outline(0.09), 0.02, deck - 0.02), "#9fb7c4"]);
   for (const z of [aftBench, 0.6]) parts.push([box(1.62, 0.06, 0.32, 0, 0.55, z), "#b8895a"]);
   parts.push([box(0.4, 0.5, 0.45, 0, 1.0, -3.15), "#2f3136"]); // the motor's cowl

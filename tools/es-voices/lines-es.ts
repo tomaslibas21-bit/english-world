@@ -43,6 +43,7 @@ import { EDITION } from "../../src/edition";
 import type { EntityDef, SituationDef } from "../../src/content/types";
 import { hintBinding } from "../../src/convo/target";
 import { byCast, resolveStreetLine, streetVoice, type Gender } from "../../src/game/street/lines";
+import { poolCalls } from "../../src/game/pool/calls";
 import type { StreetLine } from "../../src/game/street/types";
 import { lookFor, observe, usesPartner, type Heard, type ObserveStats } from "./runs-es";
 import { PHOTO_WALK_SITUATION } from "../../src/content/photo-walk-lines";
@@ -142,6 +143,17 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
   const addTo = <T,>(m: Map<string, Set<T>>, k: string, v: T) => { let s = m.get(k); if (!s) m.set(k, (s = new Set())); s.add(v); };
 
   for (const sit of sits) {
+    if (sit.id === "x09-alberca") {
+      // PoolMode.showCall uses the kid's NPC voice, speed, and the literal call text. The edition hook swaps in the es
+      // npcVoice (with its variety argument); tsc sees the base signature, hence the cast.
+      for (const call of ["left", "right", "forward", "back", "no"] as const) {
+        const { speaker, text } = poolCalls[call];
+        const kid = NPCS[speaker];
+        for (const variety of VARIETIES) {
+          addUtterance((npcVoice as unknown as (n: typeof kid, v2: boolean, v: typeof variety) => string)(kid, true, variety), kid.speed ?? 1, text, text, `${sit.id}:pool:${call}`, sit.id, "mode");
+        }
+      }
+    }
     const date = sit.id === "s84-date";
     const lineWhere = (id: string, rest: string) =>
       date && Object.hasOwn(eveningLines, id) ? `${sit.id}:evening:${id}${rest}` : `${sit.id}:${id}${rest}`;

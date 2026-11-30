@@ -15,6 +15,12 @@ and outfits are its own data.
 - **The body**: a shaped torso (hips, waist, chest, shoulders; narrower shoulders and waist and wider hips for a woman:
   `Look.female`, set from the cast's gender and for the passers-by, else guessed from the hair), upper arms and
   forearms on elbows, mitten hands with a thumb, thighs and shins, shoes with a sole and a rounded upper.
+  A long sleeve is one outward-facing closed rounded shape. Its last cap is buried in the hand's wrist stub;
+  bare forearm, wrist and mitten use one continuous skin surface. There is no separate wrist collar or end disc.
+  The centred rounded mitten is about 0.10 × height long, with its palm facing the thigh at rest. Its short thumb
+  wedge starts more than halfway inside the mitten. Wrist, cuff and palm widths share build × sqrt(height), including
+  the reduced-detail twin. Grip targets include the prop radius and palm direction; thin edges, shafts and wheel rims
+  touch the palm's side rather than its fingertips. Leashes follow the actual hand, including its walking swing.
   Height, head size and seat heights are as before, so the conversation camera's framing is unchanged.
 - **A woman's hair is always long** (18 Nov 2026, the owner's rule: a bun or a ponytail showed nothing from the front,
   a bob read as a boy's cut, and the old braid was a string of beads). Four styles (`LONG_HAIR`): `long` (loose and
@@ -52,13 +58,23 @@ and outfits are its own data.
 - **Waits** (the little things, one at a time, at random): a glance, the weight on one leg, a scratch of the head, the
   phone, a sip, typing, wiping; and since this version hands on the hips, a look at the wrist, a stretch of the neck;
   sitting: leaning back, crossed ankles, the phone.
+- **Hand clearance**: authored counters/tables record their footprint and top when built. A nearby actor receives
+  that surface; after gestures and talk blending, a two-bone reach keeps palm volume and elbows above it. A clerk
+  walking away releases the constraint. Torso clearance follows the same radius used to build the body. Wheel/tiller
+  grips are solved in vehicle space; the Lotería deal uses an above-box grip and raised elbow throughout its blend.
+  Long-sleeved hand width follows the cuff/build, including short characters; the cuff tapers to the overlapping
+  wrist. Resting thumbs follow the mitten, while round grips curl their pad to the prop's opposite side. The buried
+  root stays weighted to the forearm; thin paper keeps its existing margin pinch. Surface rests turn palms down.
+  `Look.gatheredCuffs` opts a loose long sleeve into a closed taper no wider than 1.3× the palm/wrist;
+  only Puerto Colibrí's Beto enables it. The hand, draw count and triangle count are unchanged.
+  New work spots must record a top, or supply explicit hand targets; do not hide hands to resolve contact.
 - Everything is timed per person (their own breathing and swaying rates, random pauses), so a crowd never moves in step.
 
 ## Look options
 
 Besides Maple Harbor's (hair, top, bottom, skirt, shorts, glasses, hats, aprons…): the Spanish edition's garments
 (hipil, jipi, guayabera, rebozo, braid…) and, new, **beachwear**, which Maple Harbor never wears (a test keeps it so):
-`sleeves: "short" | "none"`, `swim: "trunks" | "suit"`, and the accessories `sarong`, `coverup`, `sunhat`, `bucket`.
+`sleeves: "long" | "short" | "rolled" | "none"`, `swim: "trunks" | "suit"`, and the accessories `sarong`, `coverup`, `sunhat`, `bucket`.
 `recline` (radians) lays a sitting person back on a lounger. Who wears them is each town's data (the Spanish edition:
 `theme.ts beachwear`).
 
@@ -71,5 +87,4 @@ Besides Maple Harbor's (hair, top, bottom, skirt, shorts, glasses, hats, aprons�
 
 ## Cost
 
-One draw call a person, as before. On a phone-sized screen with the CPU slowed four times, frame times at the rated
-views are within the measurement's noise of the version before (see the round's notes).
+One draw call a person, as before. The wrist, taper and thumb remain baked in one mesh/material. Round 3 adds two thumb control bones, with their roots blended to the forearms; triangles and draw calls are unchanged from round 2. Don Rigo’s blocks mesh is 5,820 triangles (5,800 in round 1); its far twin is 1,621 (1,513 before). Round-3 frame times and actual town renderer totals still require the external capture run.

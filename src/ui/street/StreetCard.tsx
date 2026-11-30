@@ -9,7 +9,7 @@ import { picturesOn, useStore } from "../../state/store";
 import { Icon, type IconName } from "../icons";
 import { HL, L, TL } from "../i18n";
 import { InlineNpcCaption } from "../kit/InlineNpcCaption";
-import { GlossLine } from "../kit/GlossLine";
+import { GlossChoice, GlossLine } from "../kit/GlossLine";
 import { PhraseSave } from "../kit/PhraseSave";
 import { sceneUrl } from "../scenes";
 import "./street.css";
@@ -82,7 +82,11 @@ export function StreetCard({ light = false, compact = false }: { light?: boolean
       </header>
       {view.scene && !reward && <p className="street-scene" lang={HL}>{view.scene}</p>}
       {line && <div className="street-current" aria-live="polite" data-street-reward={sameReward ? "" : undefined}>
-        {line.learner ? <StreetTextButton key={line.key} sentence={line.sentence} hint={view.hint} />
+        {line.learner ? sayLt && line.sentence.units.length
+          ? <div className="street-line" data-line={line.key} data-speaker="learner">
+              <GlossLine key={line.key} sentence={line.sentence} gloss />
+            </div>
+          : <StreetTextButton key={line.key} sentence={line.sentence} hint={view.hint} />
           : <InlineNpcCaption key={line.key} bodyClass="street-line" hint={view.hint ? words.translation : undefined}
               line={{ ...line, situationId: "street", sourceLabel: role }} />}
         <StreetIconButton icon="speaker" label={words.replay} onClick={view.replay} />
@@ -95,9 +99,8 @@ export function StreetCard({ light = false, compact = false }: { light?: boolean
       {!!choices.length && <div className="street-turn">
         <div className="street-choices" role="group" aria-label={words.answer}>
           {choices.map(({ key, sentence }) => <div className="phrase-save-row" key={key}>
-            <button type="button" className="btn soft street-choice" data-line={key} data-pad-answer data-translated={sayLt || undefined} onClick={() => view.choose(key)}>
-              <GlossLine sentence={sentence} gloss={sayLt} compact />
-            </button>
+            <GlossChoice className="btn soft street-choice" data-line={key} data-pad-answer data-translated={sayLt || undefined}
+              sentence={sentence} gloss={sayLt} onClick={() => view.choose(key)} />
             <PhraseSave sentence={sentence} situationId="street" sourceLabel={role} />
           </div>)}
         </div>

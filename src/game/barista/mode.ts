@@ -9,6 +9,7 @@ import { audio } from "../audio";
 import { reducedMotion } from "../quality";
 import { richMiniGame } from "../kit/miniGameFeel";
 import { createCharacter, type GameCharacter } from "../characters";
+import { nearbyHandSurface } from "../characters/hands";
 import { ModeDialogue, type KitLine } from "../kit/dialogue";
 import type { ModeHost } from "../kit/host";
 import { conversationLine } from "../kit/lines";
@@ -63,7 +64,7 @@ type Run = {
   actors: Actor[];
   mia: Actor;
   restoreGuests?: () => void;
-  miaHome: { position: THREE.Vector3; yaw: number; busy: GameCharacter["busy"]; watch: GameCharacter["watch"] };
+  miaHome: { position: THREE.Vector3; yaw: number; busy: GameCharacter["busy"]; watch: GameCharacter["watch"]; handSurface: GameCharacter["handSurface"] };
   framing: ReturnType<typeof counterDetails>;
   picture?: { width: number; height: number; lens: CounterLens; workBottom?: number; fitBottom: number };
   drag: number;
@@ -207,7 +208,7 @@ class BaristaMode implements GameMode {
     this.host.prepare();
     const player = this.host.player();
     const miaHome = {
-      position: barista.root.position.clone(), yaw: barista.root.rotation.y, busy: barista.busy, watch: barista.watch,
+      position: barista.root.position.clone(), yaw: barista.root.rotation.y, busy: barista.busy, watch: barista.watch, handSurface: barista.handSurface,
     };
     barista.setAnim("idle");
     barista.busy = null;
@@ -586,6 +587,12 @@ class BaristaMode implements GameMode {
 
   private reach(actor: Actor, grip: THREE.Vector3, weight: number) {
     const { ch } = actor;
+    if (ch.reachHand) {
+      const goal = ch.rightHand.getWorldPosition(new THREE.Vector3()).lerp(grip, weight);
+      ch.reachHand("R",goal,1,0,new THREE.Vector3(1,0,0),actor.leaving?undefined:1.18);
+      ch.gripHand?.("R",0.04);
+      return;
+    }
     const upper = ch.joint("armR"), fore = ch.joint("foreR");
     const shoulder = upper.getWorldPosition(new THREE.Vector3());
     const elbow = fore.getWorldPosition(new THREE.Vector3());
@@ -633,6 +640,8 @@ class BaristaMode implements GameMode {
       ch.moveSpeed = 0;
       ch.root.rotation.y = actor.idleYaw;
     }
+    const room = this.café.room();
+    ch.handSurface = room ? nearbyHandSurface(room, ch.root) : undefined;
     ch.update(dt);
     if (actor.serving) {
       if (!actor.leaving || (this.run?.rich && !reducedMotion())) {
@@ -874,6 +883,7 @@ class BaristaMode implements GameMode {
     ch.root.rotation.y = run.miaHome.yaw;
     ch.busy = run.miaHome.busy;
     ch.watch = run.miaHome.watch;
+    ch.handSurface = run.miaHome.handSurface;
     ch.setAnim("idle");
     disposeBaristaProps(run.root);
     if (run.originalProps) run.originalProps.visible = true;

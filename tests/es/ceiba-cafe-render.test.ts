@@ -57,7 +57,7 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
     const anchors = talkRoomAnchors(cafe.id, group);
     expect(anchors.menu?.toArray()).toEqual([-3.6, 2.75, -5.8]);
     expect(anchors.handoff?.toArray()).toEqual([-2, 1.08, -3.2]);
-    expect(cafe.npcs.find(({ npc }) => npc === "mia")).toMatchObject({ x: -1.2, z: -4.2, ax: -1.2, az: -2.05 });
+    expect(cafe.npcs.find(({ npc }) => npc === "mia")).toMatchObject({ x: -0.15, z: -4.2, ax: -0.15, az: -2.05 });
     const eye = new THREE.Vector3(0, 1.6, cafe.exit.z);
     for (const [key, height, cx, cy, w, h] of [
       ["SUNNY CUP · DRINKS", 750, -2.35, 3.15, 4, 3.2],

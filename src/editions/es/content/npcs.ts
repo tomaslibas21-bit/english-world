@@ -45,7 +45,7 @@ const LOOK: Record<string, Partial<Look>> = {
   tona: { skin: "#9c6a4e", hair: { style: "wavy", color: HAIR.white }, top: "#d5a2ba", bottom: "#4b2a47",
     skirt: true, acc: ["rebozo", "earrings"], accColor: "#60498d", height: 0.93, build: 1.06 },
   beto: { skin: "#ac7351", hair: { style: "short", color: "#5b534b" }, top: "#79a9a4", bottom: "#534338",
-    acc: ["jipi", "mustache", "guayabera"], build: 1.13 },
+    acc: ["jipi", "mustache", "guayabera"], build: 1.13, gatheredCuffs: true },
   // the center
   memo: { skin: "#a77350", hair: { style: "short", color: HAIR.gray }, top: "#f3e5c8", bottom: "#363330", acc: ["guayabera", "mustache"], accColor: HAIR.gray, sleeves: "short", build: 1.09 },
   mia: { skin: "#7d573b", hair: { style: "curls", color: "#1f1a17" }, top: "#f4e4d2", bottom: "#353d4a", acc: ["apron", "earrings"], accColor: "#33534f", build: 0.95 },
@@ -92,7 +92,7 @@ const LOOK: Record<string, Partial<Look>> = {
   carter: { skin: "#9e6d4a", hair: { style: "braid", color: "#1f1a17", side: -1, tie: "#f4f6f8" }, top: "#314862", bottom: "#2c4159", acc: ["glasses", "cardigan", "badge"], accColor: "#fcfbfc" },
   marcus: { skin: "#a06d4a", hair: { style: "braid", color: "#4a3f38", side: -1, tie: "#2aa7a0" }, top: "#e25d44", bottom: "#2f3a5a", skirt: true, acc: ["apron", "embroidered", "earrings"], accColor: "#ffa636", height: 0.95, build: 1.08 },
   frank: { skin: "#e0b291", hair: { style: "short", color: "#e8e2da" }, top: "#a2b8a0", acc: ["glasses", "mustache", "jipi", "guayabera"], accColor: "#d6c393" },
-  jordan: { skin: "#c58e63", hair: { style: "braid", color: "#4a3427", side: -1, tie: "#f0883e" }, top: "#2f617d", bottom: "#363e44", acc: ["badge"] },
+  jordan: { sleeves: "long", skin: "#c58e63", hair: { style: "braid", color: "#4a3427", side: -1, tie: "#f0883e" }, top: "#2f617d", bottom: "#363e44", acc: ["badge"] },
   // chapter 8
   maggie: { skin: "#f0d2b8", hair: { style: "wavy", color: "#cfc7bf" }, top: "#5f78ac", bottom: "#f7e7d6", acc: ["shades", "earrings"] },
   kyle: { skin: "#c38b60", hair: { style: "short", color: "#1f1a17" }, top: "#e25e30", bottom: "#315360", acc: ["headset", "badge"] },

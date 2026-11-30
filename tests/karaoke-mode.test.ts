@@ -329,9 +329,9 @@ describe("the café karaoke mode", () => {
       expect(mic).toBeTruthy();
       expect(mic.getWorldPosition(new Vector3()).toArray().every(Number.isFinite)).toBe(true);
       const palm = player.joint("foreR").worldToLocal(mic.getWorldPosition(new Vector3()));
-      expect(palm.x).toBeCloseTo(0);
+      expect(palm.x).toBeCloseTo(player instanceof Character ? -0.034*player.rightHand.userData.handWidth-0.038 : 0);
       expect(palm.y).toBeCloseTo(player.rightHand.position.y);
-      expect(palm.z).toBeCloseTo(player.rightHand.position.z * 0.45);
+      expect(palm.z).toBeCloseTo(player instanceof Character ? 0 : player.rightHand.position.z * 0.45);
       const grip = mic.getWorldPosition(new Vector3());
       expect(grip.y - player.root.position.y).toBeGreaterThan(player.height * 0.6);
       const mouth = player.root.localToWorld(new Vector3(0.04, player.height * 0.83, 0.18));

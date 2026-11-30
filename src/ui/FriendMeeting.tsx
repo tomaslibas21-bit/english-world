@@ -5,7 +5,7 @@ import { useMeeting } from "../game/phone/meeting";
 import { useStore } from "../state/store";
 import { Icon } from "./icons";
 import { L, TL } from "./i18n";
-import { GlossLine } from "./kit/GlossLine";
+import { GlossChoice, GlossLine } from "./kit/GlossLine";
 import { PhraseSave } from "./kit/PhraseSave";
 
 const source = { situationId: "s83-invite-call" };
@@ -32,9 +32,8 @@ export default function FriendMeeting() {
         <PhraseSave sentence={line.sentence} {...source} />
       </div>}
       {choices.map(({ key, sentence }) => <div className="phrase-save-row" key={key}>
-        <button type="button" className="btn soft" data-meeting-answer={key} data-pad-answer={key} onClick={() => game?.modeAction("friend-meeting", "answer", key)}>
-          <GlossLine sentence={sentence} gloss={answerGloss} interactive={false} />
-        </button>
+        <GlossChoice className="btn soft" data-meeting-answer={key} data-pad-answer={key} sentence={sentence}
+          gloss={answerGloss} onClick={() => game?.modeAction("friend-meeting", "answer", key)} />
         <PhraseSave sentence={sentence} {...source} />
       </div>)}
       {mic.heard && <small lang={TL} aria-live="polite">{mic.heard}</small>}

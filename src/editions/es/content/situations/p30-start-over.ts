@@ -830,6 +830,17 @@ export const startOver: SituationDef = {
   tips: TIPS,
 
   merges: {
+    "vas a tener que": { reason: "grammatical_fusion", split: "ir a + tener que: near-future obligation, “you are going to have to”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más específico": { reason: "grammatical_fusion", split: "Comparative adjective phrase, masculine: “more specific”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más específica": { reason: "grammatical_fusion", split: "Comparative adjective phrase, feminine: “more specific”.", minimal: "The existing gloss column.", developerOnly: true },
+    "tampoco fui": { reason: "grammatical_fusion", split: "Tampoco plus ser in the preterite: “I was not either”.", minimal: "The existing gloss column.", developerOnly: true },
+    "sin terminar": { reason: "lexical_expression", split: "Sin plus the infinitive terminar describes something left unfinished.", minimal: "The existing gloss column.", developerOnly: true },
+    "estaba esperando": { reason: "grammatical_fusion", split: "Imperfect estar and gerund: “was waiting”.", minimal: "The existing gloss column.", developerOnly: true },
+    "no se va a repetir": { reason: "grammatical_fusion", split: "Negative reflexive near future: “it is not going to happen again”.", minimal: "The existing gloss column.", developerOnly: true },
+    "voy a llamar": { reason: "grammatical_fusion", split: "First-person ir a plus infinitive: “I am going to call”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más a menudo": { reason: "lexical_expression", split: "Comparative of a menudo: “more often”.", minimal: "The existing gloss column.", developerOnly: true },
+    "más seguido": { reason: "lexical_expression", split: "Seguido means “often” here in Mexican Spanish: “more often”.", minimal: "The existing gloss column.", developerOnly: true },
+    "volver a": { reason: "grammatical_fusion", split: "Volver a before an infinitive marks doing it “again”.", minimal: "The existing gloss column.", developerOnly: true },
     // Spain's twins (12 Nov 2026)
     "ha venido": { reason: "grammatical_fusion", split: "ha + venido: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "has venido": { reason: "grammatical_fusion", split: "has + venido: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
