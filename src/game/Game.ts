@@ -3,6 +3,8 @@ import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 import type { TownAds } from "./ads/world";
 import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
 import { StreetLife, useStreet } from "./street/StreetLife";
+import { steeringHands } from "./rides/handPose";
+import { nearbyHandSurface, seatCueGrip } from "./characters/hands";
 import { TownStreet } from "./street/world";
 import type { StreetSnapshot } from "./street/schedule";
 import { ROUTE } from "../content/route";
@@ -39,7 +41,7 @@ import { CameraRig, FOLLOW } from "./camera";
 import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
-import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
+import { Wading, Splashes, floorY, waterY, sandY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
 import { Rides, SHALLOWS, type Ride } from "./rides/Rides";
 import type { CarWaterFade } from "./rides/carWaterRecovery";
 import type { SpeedFeel } from "./rides/speedFeel";
@@ -1447,11 +1449,18 @@ export class Game implements GameApi {
       ch.root.rotation.y = sp.rot;
       if (sp.sit) { ch.seatY = sp.seat ?? 0.5; ch.setAnim("sit"); }
       ch.busy = AT_WORK[sp.npc] ?? null;
+      if (this.zone.interior) ch.handSurface = nearbyHandSurface(this.zone.interior?.group ?? this.zone.group, ch.root);
+      if (sp.npc === "maren") {
+        const { shack, counter } = HARBOR_SURF;
+        ch.handSurface = { x0: shack.x - counter.w / 2, x1: shack.x + counter.w / 2,
+          z0: counter.z - counter.d / 2, z1: counter.z + counter.d / 2,
+          top: sandY(shack.x, shack.z) + counter.top, rest: true };
+      }
       if (sp.npc === "tina") {
         const cue = makeCue();
         cue.name = "tina-cue";
-        cue.position.set(0.04, 0.61, 0.06);
-        cue.rotation.z = 0.12;
+        cue.position.set(0.04, 0.61, 0.06); cue.rotation.z = 0.12;
+        if (ch.reachHand) seatCueGrip(ch.rightHand, cue);
         ch.rightHand.add(cue);
       }
       this.npcLayer.add(ch.root);
@@ -1495,6 +1504,7 @@ export class Game implements GameApi {
       if (p.sit !== undefined) { ch.seatY = p.sit; ch.setAnim("sit"); }
       if (p.run !== undefined) { ch.setAnim("run"); ch.moveSpeed = 3.4; }
       if (p.busy) ch.busy = p.busy;
+      ch.handSurface = nearbyHandSurface(this.zone.interior?.group ?? this.zone.group, ch.root);
       this.npcLayer.add(ch.root);
       this.extras.push(ch);
       if (p.says && STAFF_LINES[p.says]) this.staff.push({ ch, says: p.says, female });
@@ -4437,6 +4447,7 @@ export class Game implements GameApi {
     }
     this.player.moveSpeed = 0;
     this.player.update(dt);
+    if (on) steeringHands(this.player, r.mesh, r.kind, r.m.steer);
     this.bumpT -= dt;
     if (m.bump > 0.3 && this.bumpT <= 0) { audio.bump(m.bump); this.bumpT = 0.45; }
     // A boat's wake at the hull, and dust behind a car's wheels on loose ground or in a skid.

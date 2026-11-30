@@ -110,13 +110,14 @@ function sourceOf(s: Sentence): CardInput["sentence"] {
 /** The card for the whole sentence (its natural Lithuanian as the front). */
 export function sentenceInput(s: Sentence, situationId: string): CardInput {
   const sentence = sourceOf(s);
+  if (s.units.length) sentence.units = s.units;
   return { en: sentence.en, lt: sentence.lt, ipa: ipaFor(sentence.en, s.say), sentence, situationId };
 }
 
 /** An exact saved caption, with the composed words and recording form from that turn. */
 export function savedCaptionSentence(card?: Card): Sentence | undefined {
   const stored = card?.sentence;
-  if (!stored?.lineId) return;
+  if (!stored || (!stored.lineId && !stored.units?.length)) return;
   return { en: stored.en, nat: stored.lt, say: stored.say ?? stored.en, units: stored.units ?? [] };
 }
 
@@ -416,7 +417,9 @@ export const useCards = create<CardsState>((set, get) => {
       }
       if (added.length) return added[0];
       const existing = cards.find((c) => cardKey(c.en) === cardKey(input.en));
-      if (!existing || existing.sentence.lineId || !input.sentence.lineId || !input.lt.trim()) return existing ?? null;
+      const addsCaption = input.sentence.lineId && !existing?.sentence.lineId;
+      const addsGlosses = input.sentence.units?.length && !existing?.sentence.units?.length && !existing?.sentence.lineId;
+      if (!existing || !(addsCaption || addsGlosses) || !input.lt.trim()) return existing ?? null;
       const enriched = { ...existing, ...input, id: existing.id };
       commit(cards.map((card) => card === existing ? enriched : card));
       return enriched;

@@ -28,8 +28,8 @@
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
 
-/* The input row keeps the same space for the instruction throughout the brief echo. */
-.convo .match-echo { flex: 0 0 24px; height: 24px; display: grid; place-items: center; pointer-events: none; }
+/* Layer the brief match confirmation over the voice button. */
+.convo .match-echo { position: absolute; inset-inline-end: -4px; inset-block-start: -2px; pointer-events: none; }
 .convo :is(.match-echo, .msg.you.matched) .ok {
   display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
 }
@@ -85,6 +85,15 @@
   /* A neighboring row's star hit area can extend into the gap between rows. */
   position: relative; z-index: 1;
 }
+/* Give a wrapping sample the card width, then place its listening controls underneath. */
+.convo .guide-examples .gx:not(.gx-inline):has(> .gx-btns) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px;
+}
+.convo .gx:not(.gx-inline) > .gx-text { grid-column: 1; grid-row: 1; }
+.convo .gx:not(.gx-inline) > .gx-btns {
+  grid-column: 1; grid-row: 2; flex-direction: row; justify-self: start;
+}
+.convo .gx:not(.gx-inline) > [data-keeper-answer] { grid-column: 2; grid-row: 1 / 3; }
 .convo .guide-examples .gx.gx-inline {
   display: grid; grid-template-rows: auto auto; row-gap: 0; column-gap: 8px;
   /* These two column templates control which side holds the inline pair. */
@@ -104,7 +113,7 @@
 .convo .gx-btns .play { width: 36px; height: 36px; }
 .convo .gx .rp-btn {
   flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  width: 84px; min-height: 44px; padding: 4px 6px; border-radius: 8px; cursor: pointer; position: relative;
+  width: 44px; min-width: 44px; min-height: 44px; padding: 4px; border-radius: 8px; cursor: pointer; position: relative;
   font: 700 calc(12px * var(--scale))/1.15 var(--ui);
   border: 1.5px solid var(--control-edge); background: var(--panel-solid); color: var(--accent);
 }
@@ -131,10 +140,6 @@
   .convo .yt-scroll { --answer-gap: 6px; }
   .convo .yt-scroll :is(button, summary):where(:not(.nat-star)), .convo .chips .chip, .convo .say-toggles .toggle { min-width: 44px; min-height: 44px; }
   .convo .gx-btns .play, .convo .hints .hint-row .play { width: 44px; height: 44px; }
-}
-@media (max-width: 380px), (max-height: 520px) and (orientation: landscape) {
-  .convo .gx .rp-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
-  .convo .rp-label { display: none; }
 }
 .convo .rp-res { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 5px; }
 .convo .rp-res.wait { align-items: center; }

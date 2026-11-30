@@ -94,10 +94,10 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   // ---- route 3: Harbor Bank, $20.50
   tx_r3_dest: [t("Harbor Bank, | please. | I'll tell | you | the | way.", "„Harbor Bank“ banką, | prašau. | Aš pasakysiu | Jums | — | kelią.", "Į banką „Harbor Bank“, prašau. Aš Jums pasakysiu kelią.")],
   tx_r3_c1: [t("Turn | right | at | the | police | station, | onto | East Street.", "Sukite | dešinėn | prie | — | policijos | nuovados, | į | East Street gatvę.", "Sukite dešinėn prie policijos nuovados, į East Street gatvę.")],
-  tx_r3_c2: [t("Go | past | the | park | and | turn | left | onto | Harbor Road.", "Važiuokite | pro | — | parką | ir | sukite | kairėn | į | Harbor Road kelią.", "Važiuokite pro parką ir sukite kairėn į Harbor Road kelią.")],
+  tx_r3_c2: [t("Go | past | the | park | and | turn | left | onto | Harbor Road.", "Važiuokite | pro | — | parką | ir | sukite | kairėn | į | Harbor Road kelią.", "Pravažiavę parką, sukite į kairę, į Harbor Road.")],
   tx_r3_c3: [t("Turn | left | at | Harbor Market, | onto | West Street.", "Sukite | kairėn | prie | „Harbor Market“ prekybos centro, | į | West Street gatvę.", "Sukite kairėn prie prekybos centro „Harbor Market“, į West Street gatvę.")],
   tx_r3_c4: [t("Turn | left | at | Sunny Cup, | onto | Main Street.", "Sukite | kairėn | prie | kavinės „Sunny Cup“, | į | Main Street gatvę.", "Sukite kairėn prie kavinės „Sunny Cup“, į Main Street gatvę.")],
-  tx_r3_c5: [t("Keep going | straight, | past | the | museum.", "Važiuokite toliau | tiesiai, | pro | — | muziejų.", "Važiuokite toliau tiesiai, pro muziejų.")],
+  tx_r3_c5: [t("Keep going | straight, | past | the | museum.", "Važiuokite toliau | tiesiai, | pro | — | muziejų.", "Važiuokite tiesiai ir pravažiuokite muziejų.")],
   tx_r3_c6: [t("Stop | here, | in front of | the | bank. | It's | next to | the | post office.", "Sustokite | čia, | priešais | — | banką. | Jis yra | šalia | — | pašto.", "Sustokite čia, priešais banką. Jis šalia pašto.", { flags: { 5: F_ITS } })],
   tx_r3_a_fare: [t("That's | twenty | fifty.", "Tai yra | dvidešimt | penkiasdešimt.", "Iš viso 20 dolerių 50 centų.", { flags: { 1: "Prices are said as two numbers, dollars then cents: twenty fifty = $20.50." } })],
   tx_r3_tip_great: [t("Perfect | driving! | Here's | twenty-five. | Keep the change!", "Puikus | vairavimas! | Štai | dvidešimt penki. | Grąžos nereikia!", "Puikiai vairavote! Štai dvidešimt penki. Grąžos nereikia!")],

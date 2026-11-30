@@ -55,6 +55,8 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
   const staff = new Vector3(-1.2, 0, -4.2);
   mia.root.position.copy(staff);
   mia.busy = "wipe";
+  const worktop = { x0: -5.56, x1: 1.56, z0: -3.81, z1: -2.59, top: 1.08, rest: true };
+  mia.handSurface = worktop;
   const room = new Group(), oldProps = new Group();
   oldProps.name = "sunny-cup-counter-props";
   room.add(oldProps);
@@ -386,6 +388,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
     expect(player.root.position.z).toBe(BARISTA_PROMPT.z);
     expect(mia.root.position).toEqual(staff);
     expect(mia.busy).toBe("wipe");
+    expect(mia.handSurface).toBe(worktop);
     expect(rig.mode).toBe("interior");
     expect(rig.cam.zoom).toBe(1);
     expect(savedPlace).toHaveBeenCalledOnce();

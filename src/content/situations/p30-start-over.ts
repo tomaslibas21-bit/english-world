@@ -759,7 +759,7 @@ export const startOver: SituationDef = {
         { id: "no_excuse", s: t("There's no | excuse | for what | I | said.", "Nėra jokio | pateisinimo | tam, ką | aš | pasakiau.", "Tam, ką pasakiau, nėra jokio pateisinimo.",
           { flags: { 0: "With “there's no”, Lithuanian negates the verb in nėra and uses jokio.", 2: "The dative tam carries “for” in “for what”." } }) },
         { id: "you_right", s: t("You | were | right, | and | I | was | too | proud | to | call.", "Tu | buvai | {sm:teisus|sf:teisi}, | o | aš | buvau | per daug | {m:išdidus|f:išdidi}, | kad | paskambinčiau.",
-          "Tu buvai {sm:teisus|sf:teisi}, o aš buvau per daug {m:išdidus|f:išdidi}, kad paskambinčiau.") },
+          "Tu buvai {sm:teisus|sf:teisi}. O man išdidumas neleido paskambinti.") },
         { id: "my_fault", s: t("It | was | my | fault.", "Tai | buvo | mano | kaltė.", "Tai buvo mano kaltė.") },
         { id: "out_of_line", s: t("That | was | out of line. | You | didn't deserve | that.", "Tai | buvo | nederama. | Tu | nenusipelnei | to.", "Peržengiau ribą. Tu to nenusipelnei.") },
       ],

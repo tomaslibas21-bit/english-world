@@ -1,6 +1,5 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { CaptionText } from "../src/ui/kit/NpcCaption";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TAXI_LINES } from "../src/content/taxi-lines";
 import { compose } from "../src/convo/compose";
@@ -8,6 +7,7 @@ import { audio } from "../src/game/audio";
 import { ModeDialogue } from "../src/game/kit/dialogue";
 import { captionDetails, captionHold, extendNpcCaption, retireNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
 import { cardKey, parseCards, savedCaptionSentence, sentenceInput, useCards } from "../src/state/cards";
+import { CaptionText, NpcCaption } from "../src/ui/kit/NpcCaption";
 import { useStore } from "../src/state/store";
 
 const direction = {
@@ -136,6 +136,14 @@ describe("NPC captions", () => {
     expect(useNpcCaption.getState().caption?.line).toBe(direction);
     useStore.getState().setSettings({ lt: true });
     expect(captionDetails(useStore.getState().settings)).toEqual({ translation: true, ipa: true });
+  });
+
+  it("exposes the natural translation on a separate caption button", () => {
+    useStore.getState().setSettings({ lt: true });
+    const markup = renderToStaticMarkup(createElement(NpcCaption, { line: tip }));
+    expect(markup).toContain('class="npc-caption-nat"');
+    expect(markup).toContain('aria-label="Natūralus vertimas"');
+    expect(markup).toContain(tip.sentence.nat);
   });
 
   it("saves the real line ID, speaker, units and spoken form through the cards store and reload", () => {

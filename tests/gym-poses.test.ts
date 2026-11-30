@@ -172,7 +172,7 @@ describe.each([Character, StyledCharacter])("%p gym poses", (Rig) => {
     };
     const shoe = (joint: "shinL" | "shinR") => point(actor, joint, -shin, 0.185 * actor.height / 1.75);
     const palms = () => sides.map((side) => point(actor, `fore${side}`, actor.rightHand.position.y));
-    const palmHeight = 0.055 * actor.height / 1.75;
+    const palmHeight = (actor instanceof Character ? 0.052 : 0.055) * actor.height / 1.75;
     const spread = () => shoe("shinL").distanceTo(shoe("shinR"));
     const standing = spread(), y0 = shoe("shinL").y;
     pose.tick(0, "jacks", 0.5);

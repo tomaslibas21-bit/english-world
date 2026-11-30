@@ -326,11 +326,16 @@ export class Session {
     }
     const en = displayUtterance(chosen);
     const match = rankAnswers([chosen], candidates)[0];
-    const exact = candidates.find((candidate) => displayUtterance(candidate.en) === en);
-    const phrase = guess?.options.find((option) => option.en === chosen) ?? exact ?? match?.s ?? { en, nat: "", say: en };
+    const exact = guess?.options.find((option) => option.en === chosen)
+      ?? candidates.find((candidate) => displayUtterance(candidate.en) === en);
+    const phrase = exact ?? match?.s ?? { en, nat: "", say: en };
     st.setConv((c) => ({ bestPhrase: bestPhrase(c.bestPhrase, { ...phrase, spoken: via === "voice", score: match?.score ?? 0 }) }));
     const answerDisplay = out.checking ? "clarify" : out.understood && !out.checkNo ? "matched" : "retry";
-    this.pushLine({ who: "you", text: en, understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
+    const replyText = (text: string) => displayUtterance(text).normalize("NFC").replace(/^[¡¿]+|[.!?]+$/gu, "").toLowerCase();
+    const authored = answerDisplay === "matched"
+      ? candidates.find((candidate) => replyText(candidate.en) === replyText(chosen)) : undefined;
+    this.pushLine({ who: "you", text: en, sentence: authored,
+      understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
     // the one who answers (else the last to speak) shows at once whether they got it
     const who = out.lines[0]?.npc ?? (useStore.getState().conv.npcId || this.sit.npc);
     const reaction = turnReaction(out);

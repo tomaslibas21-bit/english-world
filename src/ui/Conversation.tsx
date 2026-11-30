@@ -190,9 +190,21 @@ export function Conversation() {
   const townPhone = sit.mode === "phone" && !game?.light;
   const openingCall = townPhone && conv.phase === "npc" && !conv.transcript.length && !conv.note;
   const livePhone = townPhone && conv.phase !== "ended";
+  const partnerLine = conv.transcript.at(-1);
+  const partnerFooter = partnerLine?.who === "npc" && partnerLine.sentence
+    ? <div className="transcript-footer" hidden>
+        <button type="button" className="transcript-more" aria-controls="conversation-transcript">
+          {"Rodyti visą tekstą ↓"}
+        </button>
+        <div className="transcript-tail" hidden>
+          <Interlinear s={lastPartnerSentence(partnerLine.sentence)} lt={settings.lt} ipa={settings.ipa} nat={false} natTip
+            sourceSentence={partnerLine.sentence} source={{ situationId: sit.id, speakerId: partnerLine.npc }} />
+        </div>
+      </div>
+    : undefined;
   return (
     <>
-    <div ref={panelRef} className="convo" data-pad-scope="convo" data-pad-phase={conv.phase} data-phase={conv.phase} data-call-opening={openingCall || undefined} role="dialog" aria-label={`Pokalbis: ${npc?.name ?? ""}`}>
+    <div ref={panelRef} className="convo" data-pad-scope="convo" data-pad-phase={conv.phase} data-phase={conv.phase} data-partner-turn={partnerFooter ? "" : undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={`Pokalbis: ${npc?.name ?? ""}`}>
       <div className="convo-tools">
       {townPhone && <PhoneCallHeader key={conv.run} />}
       <div className="convo-head">
@@ -223,22 +235,13 @@ export function Conversation() {
 
       {!conv.introOpen && <>
       <div className="transcript-window">
-      <div className="transcript" id="conversation-transcript" ref={scrollRef} aria-live="polite">
+      <div className="transcript" id="conversation-transcript" ref={scrollRef} tabIndex={0} aria-live="polite">
         {conv.transcript.length === 0 && <div style={{ color: "var(--ink-faint)", textAlign: "center", marginTop: 20 }}>…</div>}
         {groupLines(conv.transcript).map((grp) => grp.length > 1
-          ? <NpcGroup key={grp[0].id} lines={grp} speakingId={conv.speaking} lt={settings.lt} ipa={settings.ipa} nat={settings.ltNatural} reveal={conv.reveal} />
-          : <Line key={grp[0].id} l={grp[0]} speaking={conv.speaking === grp[0].id} lt={settings.lt || !!conv.reveal[grp[0].id]} ipa={settings.ipa} nat={settings.ltNatural || !!conv.reveal[grp[0].id]} />)}
+          ? <NpcGroup key={grp[0].id} lines={grp} speakingId={conv.speaking} lt={settings.lt} ipa={settings.ipa} nat={settings.ltNatural} reveal={conv.reveal} footer={grp.at(-1) === partnerLine ? partnerFooter : undefined} />
+          : <Line key={grp[0].id} l={grp[0]} speaking={conv.speaking === grp[0].id} lt={settings.lt || !!conv.reveal[grp[0].id]} ipa={settings.ipa} nat={settings.ltNatural || !!conv.reveal[grp[0].id]} footer={grp[0] === partnerLine ? partnerFooter : undefined} />)}
         {conv.note && <div className="msg note"><div className="bubble"><Icon name="note" size={22} className="note-ico" /><span>{conv.note.en}</span></div></div>}
       </div>
-      <button type="button" className="btn soft transcript-more" hidden aria-controls="conversation-transcript">
-        Rodyti visą tekstą ↓
-      </button>
-
-      {conv.transcript.at(-1)?.who === "npc" && conv.transcript.at(-1)?.sentence && <div className="transcript-tail" hidden>
-        <Interlinear s={lastPartnerSentence(conv.transcript.at(-1)!.sentence!)} lt={settings.lt} ipa={settings.ipa} nat={false}
-          source={{ situationId: sit.id, speakerId: conv.transcript.at(-1)?.npc }} />
-      </div>}
-
       </div>
 
       {conv.phase !== "ended" ? (
@@ -293,13 +296,15 @@ export function Conversation() {
 
           <div className="yt-bottom">
           <div className="inputbar">
-            <MicButton />
-            <MicStatus confirmationQuestion={confirmationQuestion} />
-            <span className="match-echo" aria-hidden="true">
+            <div className="mic-control">
+              <MicButton />
               {!interruptMatch && matchEcho !== null && matchEcho === matchKey && (
-                <span className="ok"><Icon name="check" size={16} strokeWidth={2.5} /></span>
+                <span className="match-echo" aria-hidden="true">
+                  <span className="ok"><Icon name="check" size={16} strokeWidth={2.5} /></span>
+                </span>
               )}
-            </span>
+            </div>
+            <MicStatus confirmationQuestion={confirmationQuestion} />
             <button className={"type-toggle" + (conv.typing ? " on" : "")} onClick={() => setConv({ typing: !conv.typing })} title={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-label={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
           </div>
           {conv.typing && (
@@ -510,7 +515,7 @@ function groupLines(lines: TranscriptLine[]): TranscriptLine[][] {
   return out;
 }
 
-function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal }: { lines: TranscriptLine[]; speakingId: number | null; lt: boolean; ipa: boolean; nat: boolean; reveal: Record<number, boolean> }) {
+function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal, footer }: { lines: TranscriptLine[]; speakingId: number | null; lt: boolean; ipa: boolean; nat: boolean; reveal: Record<number, boolean>; footer?: ReactNode }) {
   const situationId = useStore((s) => s.conv.sitId);
   const npc = NPCS[lines[0].npc!];
   const replay = (slow: boolean) => void replayNpc(lines, slow);
@@ -521,11 +526,14 @@ function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal }: { lines: Transcri
         <ReplayButtons replay={replay} />
       </div>
       <div className="bubble">
-        {lines.map((l) => (
-          <div className={"bubble-part" + (l.id === speakingId ? " speaking" : "")} key={l.id}>
-            <Interlinear s={l.sentence!} source={{ situationId, speakerId: l.npc }} lt={lt || !!reveal[l.id]} ipa={ipa} nat={nat || !!reveal[l.id]} natTip />
-          </div>
-        ))}
+        <div className="bubble-content">
+          {lines.map((l) => (
+            <div className={"bubble-part" + (l.id === speakingId ? " speaking" : "")} key={l.id}>
+              <Interlinear s={l.sentence!} source={{ situationId, speakerId: l.npc }} lt={lt || !!reveal[l.id]} ipa={ipa} nat={nat || !!reveal[l.id]} natTip />
+            </div>
+          ))}
+        </div>
+        {footer}
       </div>
     </div>
   );
@@ -804,8 +812,10 @@ function optionEntities(sit: SituationDef, options?: string | string[]): EntityD
   return sit.entities?.[options] ?? [];
 }
 
-function Line({ l, speaking, lt, ipa, nat }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean }) {
+function Line({ l, speaking, lt, ipa, nat, footer }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean; footer?: ReactNode }) {
   const situationId = useStore((s) => s.conv.sitId);
+  const sayLt = useStore((s) => s.settings.sayLt);
+  const sayIpa = useStore((s) => s.settings.sayIpa);
   if (l.who === "npc" && l.sentence) {
     const npc = NPCS[l.npc!];
     const replay = (slow: boolean) => void replayNpc([l], slow);
@@ -816,9 +826,12 @@ function Line({ l, speaking, lt, ipa, nat }: { l: TranscriptLine; speaking: bool
           <ReplayButtons replay={replay} />
         </div>
         <div className="bubble">
-          <div className={"bubble-part" + (speaking ? " speaking" : "")}>
-            <Interlinear s={l.sentence} source={{ situationId, speakerId: l.npc }} lt={lt} ipa={ipa} nat={nat} natTip />
+          <div className="bubble-content">
+            <div className={"bubble-part" + (speaking ? " speaking" : "")}>
+              <Interlinear s={l.sentence} source={{ situationId, speakerId: l.npc }} lt={lt} ipa={ipa} nat={nat} natTip />
+            </div>
           </div>
+          {footer}
         </div>
       </div>
     );
@@ -833,7 +846,9 @@ function Line({ l, speaking, lt, ipa, nat }: { l: TranscriptLine; speaking: bool
       <div className={"msg you" + appearance}>
         <div className="bubble">
           {l.via && <Via via={l.via} />}
-          <span lang="en">{clarify ? `„${l.text}“` : l.text}</span>
+          {l.sentence?.units.length && (sayLt || sayIpa)
+            ? <Interlinear s={l.sentence} source={{ situationId }} lt={sayLt} ipa={sayIpa} compactNat />
+            : <span lang="en">{clarify ? `„${l.text}“` : l.text}</span>}
           {accepted && <span className="ok"><Icon name="check" size={matched ? 16 : 14} strokeWidth={2.5} label="Suprasta" /></span>}
           {retry && <Icon name="restart" size={16} className="retry-mark" />}
         </div>
@@ -967,7 +982,8 @@ function DidYouMean({ guess, lt }: { guess: Guess; lt: boolean }) {
   );
 }
 
-/** Practice plays the example, then listens once. While busy it stops or cancels. */
+/** Practice plays the example, then listens once. While busy it stops or cancels. Icon only (owner, 29 Nov):
+ *  the name lives in aria-label and title. */
 function RepeatButton({ ex }: { ex: Sentence }) {
   const p = useStore((s) => s.conv.practice);
   if (!speechSupported()) return null;
@@ -978,7 +994,6 @@ function RepeatButton({ ex }: { ex: Sentence }) {
       title={state ? label : "Praktikuotis: paklausyk ir pakartok garsiai"}
       onClick={() => { const s = game?.activeSession; if (!s) return; if (state) s.stopPractice(); else s.practice(ex.en, ex.say); }}>
       <Icon name={state === "listening" ? "stop" : "mic"} size={18} />
-      <span className="rp-label">{state ? label : "Praktikuotis"}</span>
     </button>
   );
 }
@@ -987,7 +1002,7 @@ const VERDICT = { great: "Puiku!", almost: "Beveik!", again: "Pabandyk dar kart�
 const PRACTICE_STATUS = {
   playing: "Klausyk…",
   listening: "Dabar tu – pakartok garsiai",
-  nothing: "Nieko negirdėjau. Spausk „Praktikuotis“ ir kalbėk.",
+  nothing: "Nieko negirdėjau. Spausk mikrofoną prie pavyzdžio ir kalbėk.",
   denied: "Leisk naršyklei naudoti mikrofoną ir bandyk dar.",
   error: "Nepavyko išgirsti. Pabandyk dar kartą.",
 } as const;
@@ -1028,13 +1043,15 @@ function MicButton() {
   const supported = speechSupported();
   const listening = conv.phase === "you" && !conv.typing && !conv.speechChoices?.length
     && ["listening", "starting", "reconnecting"].includes(conv.mic.status);
-  if (!supported) return <button className="mic" disabled title="Balso atpažinimas šioje naršyklėje nepalaikomas" aria-label="Balso atpažinimas šioje naršyklėje nepalaikomas"><Icon name="mic" size={30} /></button>;
-  const title = (listening ? "Baigti atsakymą" : "Įjungti mikrofoną dar kartą") + (keyboardHints ? " (tarpo klavišas)" : "");
+  const label = "Atsakyti balsu";
+  const title = !supported ? "Balso atpažinimas šioje naršyklėje nepalaikomas"
+    : (listening ? "Baigti atsakymą" : label) + (keyboardHints ? " (tarpo klavišas)" : "");
   return (
-    <button className={"mic" + (listening ? " listening" : "")} disabled={conv.phase !== "you"} aria-pressed={listening}
-      title={title} aria-label={title}
+    <button className={"mic" + (listening ? " listening" : "")} disabled={conv.phase !== "you" || !supported} aria-pressed={listening}
+      title={title} aria-label={label}
       onClick={() => { const s = game?.activeSession; if (!s) return; if (listening) s.finishListening(); else s.listen(); }}>
-      {listening ? <Icon name="stop" size={24} /> : <Icon name="mic" size={30} />}
+      {listening ? <Icon name="stop" size={24} /> : <Icon name="mic" size={24} />}
+      <span>{label}</span>
     </button>
   );
 }
