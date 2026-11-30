@@ -26,6 +26,7 @@ type World = {
   zone(): string;
   guide(location: string): void;
   guidePhoto(point: { x: number; z: number; rot?: number }): void;
+  cancelPhotoGuide?(): void;
   walkable(x: number, z: number): boolean;
   visible(camera: Vector3, spot: PhotoSpot): boolean;
   returnTo(): { x: number; z: number } | undefined;
@@ -135,7 +136,8 @@ export class TownQuests implements GameMode {
       return guided;
     }
     if (option === "pause-finder") {
-      if (!this.canShoot() || !change({ type: "pause" })) return false;
+      if (!change({ type: "pause" })) return false;
+      this.world.cancelPhotoGuide?.();
       this.stopClue();
       ui({ camera: false, near: null, frame: null, feedback: null, hint: null, help: false });
       this.host.left(this.id);
@@ -166,7 +168,7 @@ export class TownQuests implements GameMode {
     this.rememberLauncher();
     this.dialogue.micOn = false;
     if (option === "visit" && status === "paused") change({ type: "resume" });
-    const finale = option === "visit" && status === "found";
+    const finale = option === "visit" && walk().status === "found";
     ui({ screen: finale ? "finale" : "book", visit: option === "visit" && !finale });
     audio.sfx("bookPage");
     this.host.entered(this.id);

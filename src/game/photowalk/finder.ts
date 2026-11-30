@@ -38,7 +38,7 @@ export function photoFrame(width: number, height: number, card?: PhotoCardBounds
       left = Math.max(left, card.right + gap);
       availableWidth = Math.max(gap, right - left);
     } else {
-      top = photoPhoneFrameTop(height);
+      top = Math.max(photoPhoneFrameTop(height), card.bottom + gap);
       availableHeight = Math.max(gap, controlsTop - gap - top);
     }
   }

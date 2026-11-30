@@ -16,6 +16,9 @@ const BLOCKERS = [
   ".gym-header-bar", ".gym-bottom", ".gofish-cue", ".gofish-choices", ".bl-header", ".bl-panel",
   ".barista-cue", ".barista-bottom", ".photo-sheet button", ".photo-clue", ".cinema-steer", ".toast",
   ".gate-ink", ".road-gap", ".road-icon", ".photo-finder-hint", ".photo-talk-shortcut",
+  ".road-choices", ".road-lift", ".word-ride-touch", ".ride-brake", ".taxi-cue-tool",
+  ".arcade-bar", ".arcade-panel", ".pool-stick", ".karaoke-controls", ".karaoke-stage-head", ".karaoke-dock",
+  ".photo-reading-tools", ".photo-where", ".mode-hud button", ".surf-top button",
 ].join(", ");
 
 export function NpcCaptionLayer() {
@@ -48,11 +51,11 @@ function PositionedCaption({ id, line }: { id: number; line: CaptionLine }) {
       });
       const { place, blockers } = createBubblePlacement(bounds.length);
       bounds.forEach(({ left, top, right, bottom }, index) => Object.assign(blockers[index], { left, top, right, bottom }));
-      const fallback = { x: Math.max(8, (width - element.offsetWidth) / 2), y: 8 };
       const placement = place(width / 2, 4, element.offsetWidth, element.offsetHeight, width, height, bounds.length);
-      element.toggleAttribute("data-caption-fallback", !placement);
-      const placed = placement ?? fallback;
-      const transform = `translate(${placed.x}px, ${placed.y}px)`;
+      // Keep measuring a crowded caption so it can return as soon as the controls move.
+      element.style.visibility = placement ? "" : "hidden";
+      if (!placement) return;
+      const transform = `translate(${placement.x}px, ${placement.y}px)`;
       if (element.style.transform !== transform) element.style.transform = transform;
     };
     position();

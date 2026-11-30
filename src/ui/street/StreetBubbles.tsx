@@ -9,7 +9,7 @@ import { placeMeasuredBubble } from "../bubbleSize";
 import "./street.css";
 
 const MENU_BLOCKERS = ".toolbar-drawer, .toolbar-tools";
-const BLOCKERS = ".objective-card, .phone-ring, .street-card, .directions-card, .photo-chip, .minimap, " +
+const BLOCKERS = ".objective-card, .phone-ring, .street-card, .directions-card, .photo-controls, .photo-finder-hint, .game-exit, .minimap, " +
   ".toolbar, .radio-tool, .joy, .jump-btn, .act-btn, .prompt, [data-pad-hint][data-pad-positioned], " + MENU_BLOCKERS;
 
 function hasBlocker(nodes: NodeList) {

@@ -15,8 +15,9 @@ export function photoWalkTransition(walk: PhotoWalkProgress, action: Action): Ph
   const { found, status } = walk;
   switch (action.type) {
     case "accept": return status === "off" ? { found, status: found.length === PHOTO_THINGS.length ? "found" : "on" } : walk;
-    case "pause": return status === "on" ? { found, status: "paused" } : walk;
-    case "resume": return status === "paused" ? { found, status: "on" } : walk;
+    case "pause": return status === "on" || status === "found" ? { found, status: "paused" } : walk;
+    case "resume": return status === "paused"
+      ? { found, status: found.length === PHOTO_THINGS.length ? "found" : "on" } : walk;
     case "quit": return status === "on" || status === "paused" || status === "found" ? { found, status: "off" } : walk;
     case "finish": return status === "found" ? { found, status: "done" } : walk;
     case "find":
