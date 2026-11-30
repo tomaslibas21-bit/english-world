@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HairStyle, Look } from "../../content/npcs";
 import type { CharacterJoint } from "./index";
-import { shadeArmhole, upperArm } from "./shoulders";
+import { shadeArmhole, SleeveBone, upperArm } from "./shoulders";
 import { HAND, HandRig, handGeometry, handWidth, type HandGrip, type HandGripAxis, type HandSurface, type HandTarget } from "./hands";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { applyPoolPose, type PoolPose } from "./poolPose";
@@ -1076,7 +1076,9 @@ export class Character {
         offset += section.torsoWeights.length;
       }
       armMesh.userData.blend = { to: this.body, w: torsoWeights };
-      rigid(arm, armMesh);
+      const sleeveBone = new SleeveBone(s);
+      arm.add(sleeveBone);
+      rigid(sleeveBone, armMesh);
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
       const long=sleeves === "long", thumb=this.gripThumbs[s<0?"L":"R"];
