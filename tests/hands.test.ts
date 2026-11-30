@@ -331,7 +331,7 @@ it("keeps the microphone alongside the palm, with the handle end exposed below t
 
 it("measures closed and continuous hands without losing small-build capture spots", async () => {
   const THREE=await import("three");
-  const {installHandsMetrics}=await import(new URL("../../tools/hands-metrics.mjs",import.meta.url).href);
+  const {installHandsMetrics}=await import(new URL("../tools/hands-metrics.mjs",import.meta.url).href);
   vi.stubGlobal("window",{}); installHandsMetrics();
   const metrics=(window as any).__handsMetrics(THREE);
   for(const [height,build,sleeves] of [[1,1,"long"],[0.42,0.75,"long"],[0.47,0.8,"none"]] as const) {
