@@ -210,7 +210,7 @@ export function buildTown(): Town {
         float shore = ${mapleBay
           ? `smoothstep(0.0, 15.0, ${(SEA_Z + 1).toFixed(1)} - vW.z)`
           : `smoothstep(${(SEA_Z + 1).toFixed(1)}, ${(SEA_Z - 14).toFixed(1)}, vW.z)`};
-        vec3 deep = vec3(0.13, 0.47, 0.62);
+        vec3 deep = ${mapleBay ? "vec3(0.135, 0.475, 0.62)" : "vec3(0.13, 0.47, 0.62)"};
         vec3 shallow = ${mapleBay ? "vec3(0.36, 0.76, 0.76)" : "vec3(0.35,0.78,0.80)"};
         vec3 c = mix(shallow, deep, shore);
         float w = sin(vW.x*0.35 + uTime*1.3 + sin(vW.z*0.2)) * sin(vW.z*0.42 - uTime*1.1);
@@ -2453,7 +2453,7 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
   const { x, z } = FOUNTAIN;
   photo("fountain", x, 1.65, z);
   // Sharp brick headers survive the phone crop. Four broad joints face the walks, and the stone covers the inner edge.
-  const brick = ["#ae7353", "#b57a59", "#ae7353", "#a97052"];
+  const brick = ["#c6906b", "#cf9971", "#c6906b", "#c18b65"];
   const angle = Math.PI / 10;
   for (let i = 0; i < 20; i++) {
     const from = i * angle + (i % 5 === 0 ? 0.045 : 0.008);
@@ -2466,7 +2466,8 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
     header.computeVertexNormals();
     M.add("fountain-apron", mat(brick[i % brick.length]), header, false);
   }
-  const granite = "#929791", cut = "#d5c9ad", wet = "#56696b", teal = "#4c9296";
+  // Warm, pale stone and sunlit water keep the basin bright in the narrow phone view.
+  const granite = "#e3d5b8", cut = "#ede2c8", wet = "#beb498", teal = "#89c7c0";
   // Each course follows the exposed stone from the foot up and over the cut edge into the water.
   const course = (color: string, sides: number, ...profile: [radius: number, height: number][]) => {
     const points = profile.map(([radius, height]) => new THREE.Vector2(radius, height));
@@ -2483,7 +2484,7 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
   pool(teal, 3.02, 0.81, 24);
   // Broken glints at the spray's landing, low enough to sit beneath the inner lip.
   for (const [radius, start, arc] of [[1.92, 0.25, 0.92], [2.12, 0.59, 0.70], [2.18, 2.22, 1.32], [2.34, 4.38, 1.14]]) {
-    M.addVisual("fountain-ripple", mat("#75acaa"), new THREE.RingGeometry(radius, radius + 0.048, 7, 1, start, arc)
+    M.addVisual("fountain-ripple", mat("#9ac8c3"), new THREE.RingGeometry(radius, radius + 0.048, 7, 1, start, arc)
       .rotateX(-Math.PI / 2).translate(x, 0.818, z), false);
   }
   // A splayed foot and narrow neck open into the upper bowl. Its level rim is the second landing.

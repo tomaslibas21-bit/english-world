@@ -1291,6 +1291,7 @@ export class Game implements GameApi {
       this.releaseRoomArt?.();
       this.releaseRoomArt = z.interior?.onEnter?.(z.group);
       const leavingPassportRoom = this.zone?.id === "town-hall";
+      const leavingSunnyCup = this.zone?.id === "sunny-cup" && !STYLED;
       this.zone = z;
       this.zoneRevision++;
       this.streetLife?.observe(this.streetSnapshot());
@@ -1332,7 +1333,8 @@ export class Game implements GameApi {
       this.hemi.intensity = indoor ? (poolHall ? 1.23 : passportRoom ? 1.95 : 1.9) : THEME.light.fill;
       this.sun.intensity = indoor ? (poolHall ? 0.92 : passportRoom ? .82 : 1.6) : THEME.light.sunPower;
       this.fx?.zone(indoor, !!z.interior?.warm);
-      if (leavingPassportRoom) {
+      if (leavingSunnyCup) this.hemi.color.set(THEME.light.sky);
+      if (leavingPassportRoom || leavingSunnyCup) {
         this.hemi.groundColor.set(THEME.light.ground);
         this.sun.color.set(THEME.light.sun);
       }
@@ -1344,6 +1346,12 @@ export class Game implements GameApi {
       if (passportRoom) {
         this.hemi.groundColor.set("#d2c3ae");
         this.sun.color.set("#fff4e5");
+      }
+      if (id === "sunny-cup" && !STYLED) {
+        this.hemi.intensity = 2.08;
+        this.hemi.color.set("#fff0d4");
+        this.hemi.groundColor.set("#c4ac80");
+        this.sun.color.set("#ffdfac");
       }
       this.rig.interiorView = z.interior?.camera;
       this.rig.mode = this.walkCamera;
