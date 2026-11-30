@@ -92,6 +92,7 @@ function signInk(b: BuildingDef) {
  *  its front stands out of the facade (m). */
 const MUSEUM_FRIEZE = { y: 7.85, h: 1.7, out: 3.4 };
 const BANK_ENTABLATURE = { y: 5.245, height: 0.35, depth: 0.79, offset: 0.52, reveal: 0.921 };
+const BLOCK_WALL_COLORS: Readonly<Record<string, string>> = { bank: "#eddbbc", pier: "#f5f0e4" };
 const DOOR_TRIM_OFFSET = 0.08;
 const TERMINAL_CANOPY_TOP = 5.6;
 const TERMINAL_CANOPY_DEPTH = 8;
@@ -210,7 +211,7 @@ export function buildTown(): Town {
         float shore = ${mapleBay
           ? `smoothstep(0.0, 15.0, ${(SEA_Z + 1).toFixed(1)} - vW.z)`
           : `smoothstep(${(SEA_Z + 1).toFixed(1)}, ${(SEA_Z - 14).toFixed(1)}, vW.z)`};
-        vec3 deep = ${mapleBay ? "vec3(0.135, 0.475, 0.62)" : "vec3(0.13, 0.47, 0.62)"};
+        vec3 deep = ${mapleBay ? "vec3(0.18, 0.515, 0.625)" : "vec3(0.13, 0.47, 0.62)"};
         vec3 shallow = ${mapleBay ? "vec3(0.36, 0.76, 0.76)" : "vec3(0.35,0.78,0.80)"};
         vec3 c = mix(shallow, deep, shore);
         float w = sin(vW.x*0.35 + uTime*1.3 + sin(vW.z*0.2)) * sin(vW.z*0.42 - uTime*1.1);
@@ -221,7 +222,7 @@ export function buildTown(): Town {
         float glint = ${mapleBay
           ? "smoothstep(0.70, 0.94, w) * smoothstep(0.32, 0.84, chop)"
           : "pow(max(0.0, sin(vW.x*2.1 + uTime*2.4) * sin(vW.z*1.7 - uTime*2.0) * sin(vW.x*0.5 - vW.z*0.6 + uTime)), 18.0)"};
-        c += vec3(0.55) * glint * (0.4 + 0.6 * shore);
+        c += ${mapleBay ? "vec3(0.59, 0.55, 0.43)" : "vec3(0.55)"} * glint * (0.4 + 0.6 * shore);
         // the sand under the shallows, the foam along the waterline as it washes up and down the beach (water.ts)
         ${mapleBay ? SHORE_GLSL("vec3(0.95, 0.96, 0.89)", "vec3(0.72, 0.62, 0.46)") : SHORE_GLSL()}
         float dist = length(vW.xz - (cameraPosition + uBayOffset).xz);
@@ -982,7 +983,7 @@ function keepSignSurface(sign: THREE.Mesh<THREE.BufferGeometry>, original: THREE
 function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[], signs: THREE.Mesh[], group: THREE.Group, r: () => number, photo: AddPhotoSpot) {
   // the details added later (roof kit, chimneys) draw from their own sequence, so `r`'s draws stay as they were
   const dr = rand([...b.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 100000 + 911);
-  const wallMat = mat(b.color);
+  const wallMat = mat(MAPLE_BLOCKS ? BLOCK_WALL_COLORS[b.id] ?? b.color : b.color);
   const trimMat = mat(b.trim ?? "#6b6b6b");
   const glassMat = reflective(mat("#9ccbe6", { emissive: "#1b3a4c" }));
   const frameMat = mat("#f3eee4");
@@ -2835,18 +2836,18 @@ function finishPierDeck(deck: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambert
     for (let j = i; j < i + 3; j++) sides.push(p.getX(j), p.getY(j), p.getZ(j));
   }
   const edge = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(sides, 3));
-  const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [[visualOnly(edge), "#936f4d"]];
+  const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [[visualOnly(edge), "#ad8057"]];
   const plank = (x0: number, x1: number, d: number, z: number, color: string) =>
     parts.push([visualOnly(new THREE.PlaneGeometry(x1 - x0, d).rotateX(-Math.PI / 2)
       .translate((x0 + x1) / 2, 0.3, z)), color]);
   for (const [w, start, length] of [[4.4, -72, 10], [22, -88, 16]]) {
     const d = length / 16, x0 = -30 - w / 2, x1 = -30 + w / 2;
     for (let i = 0; i < 16; i++) {
-      const z = start + d * (i + 0.5), color = i % 2 ? "#b8895a" : "#aa8058";
+      const z = start + d * (i + 0.5), color = i % 2 ? "#d6a370" : "#c59565";
       if (i % 4 === 1 && w === 4.4) {
         const joint = -30.9 + (i % 3) * 0.75;
         plank(x0, joint - 0.019, d, z, color);
-        plank(joint - 0.019, joint + 0.019, d, z, "#8f6a4a");
+        plank(joint - 0.019, joint + 0.019, d, z, "#ab7a52");
         plank(joint + 0.019, x1, d, z, color);
       } else plank(x0, x1, d, z, color);
     }
@@ -2870,20 +2871,21 @@ function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => numbe
   // Avoid pier-* keys: those are retained separately by M.build. These 72 triangles share town-solid buckets.
   const restaurant = BUILDINGS.find((b) => b.id === "pier")!;
   const shoreZ = restaurant.z - restaurant.d / 2;
+  const siding = mat("#c3c1aa"), joints = mat("#a0a391");
   const seaward = (w: number, h: number, x: number, y: number, offset = 0) => new THREE.PlaneGeometry(w, h)
     .rotateY(Math.PI).translate(restaurant.x + x, y, shoreZ - 0.016 - offset);
-  M.addVisual("harbor-siding", mat("#55747c"), seaward(restaurant.w, 2.6, 0, 1.8));
+  M.addVisual("harbor-siding", siding, seaward(restaurant.w, 2.6, 0, 1.8));
   for (const side of [-1, 1]) {
     const end = (h: number, y: number, offset = 0) => new THREE.PlaneGeometry(2, h).rotateY(side * Math.PI / 2)
       .translate(restaurant.x + side * (restaurant.w / 2 + 0.016 + offset), y, shoreZ + 1);
-    M.addVisual("harbor-siding", mat("#55747c"), end(2.6, 1.8));
-    for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", mat("#48636c"), end(0.018, y, 0.003));
+    M.addVisual("harbor-siding", siding, end(2.6, 1.8));
+    for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", joints, end(0.018, y, 0.003));
     M.addVisual("harbor-corner", mat("#d0b99b"), seaward(0.24, 5.1, side * (restaurant.w / 2 - 0.12), 3.05, 0.006));
   }
-  for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", mat("#48636c"), seaward(restaurant.w, 0.018, 0, y, 0.003));
+  for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", joints, seaward(restaurant.w, 0.018, 0, y, 0.003));
   for (let y = 1.32; y < 5.7; y += 0.32) {
-    const color = y < 3.1 ? "#48636c" : "#cbd4d2";
-    M.addVisual("harbor-clapboard-" + color, mat(color), seaward(restaurant.w, 0.018, 0, y, 0.003));
+    const lower = y < 3.1;
+    M.addVisual(lower ? "harbor-clapboard-lower" : "harbor-clapboard-upper", lower ? joints : mat("#cbd4d2"), seaward(restaurant.w, 0.018, 0, y, 0.003));
   }
   for (const y of [3.25, 5.78]) M.addVisual("harbor-trim", mat("#d0b99b"), seaward(restaurant.w, 0.12, 0, y, 0.006));
   if (MAPLE_BLOCKS) {
