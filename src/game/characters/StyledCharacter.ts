@@ -8,6 +8,7 @@ import type { CharacterJoint } from "./index";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { OUTLINE_LAYER, outlineMaterial, addOutlineNormals, vertexColorMaterial } from "../style";
 import { buildCharacter, BONE, BONE_COUNT, type CharSpec } from "./builders";
+import { SleeveBone } from "./shoulders";
 
 const JOINT = {
   body: BONE.body, head: BONE.head, armL: BONE.uArmL, armR: BONE.uArmR, foreL: BONE.fArmL, foreR: BONE.fArmR,
@@ -38,6 +39,8 @@ export class StyledCharacter {
     const spec = (this.spec = buildCharacter(look));
     const j = spec.joints;
     for (let i = 0; i < BONE_COUNT; i++) this.bones.push(new THREE.Bone());
+    this.bones[BONE.sleeveL] = new SleeveBone(-1);
+    this.bones[BONE.sleeveR] = new SleeveBone(1);
     const b = this.bones;
     const link = (child: number, parent: number, x: number, y: number, z: number) => { b[parent].add(b[child]); b[child].position.set(x, y, z); };
     link(BONE.body, BONE.root, 0, 0, 0);
@@ -51,6 +54,8 @@ export class StyledCharacter {
     link(BONE.fArmL, BONE.uArmL, 0, -j.upper, 0);
     link(BONE.uArmR, BONE.body, j.shoulderX, j.shoulderY, 0);
     link(BONE.fArmR, BONE.uArmR, 0, -j.upper, 0);
+    link(BONE.sleeveL, BONE.uArmL, 0, 0, 0);
+    link(BONE.sleeveR, BONE.uArmR, 0, 0, 0);
     this.rightHand.position.set(0.025, -j.hand, 0.07);
     this.rightHand.rotation.x = 1.05;
     b[BONE.fArmR].add(this.rightHand);

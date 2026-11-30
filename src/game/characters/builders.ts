@@ -11,8 +11,8 @@ import { upperArm } from "./shoulders";
 import { IS_TOON, IS_STORY, IS_REAL, grade } from "../style";
 import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
 
-export const BONE = { root: 0, body: 1, head: 2, eyes: 3, mouth: 4, brows: 5, uArmL: 6, fArmL: 7, uArmR: 8, fArmR: 9, thighL: 10, shinL: 11, thighR: 12, shinR: 13, tail: 14 } as const;
-export const BONE_COUNT = 15;
+export const BONE = { root: 0, body: 1, head: 2, eyes: 3, mouth: 4, brows: 5, uArmL: 6, fArmL: 7, uArmR: 8, fArmR: 9, thighL: 10, shinL: 11, thighR: 12, shinR: 13, tail: 14, sleeveL: 15, sleeveR: 16 } as const;
+export const BONE_COUNT = 17;
 
 type PBR = [number, number]; // roughness, metalness (used by the realistic material)
 const CLOTH: PBR = [0.9, 0], SKIN: PBR = [0.72, 0], HAIR: PBR = [0.48, 0.03], SHOE: PBR = [0.38, 0];
@@ -218,7 +218,7 @@ function build(look: Look): CharSpec {
   const torsoRadius = (y: number) => radiusAt(prof, y);
   for (const side of [-1, 1]) {
     const x = side * S.shoulderX * b;
-    const ub = side < 0 ? BONE.uArmL : BONE.uArmR, fb = side < 0 ? BONE.fArmL : BONE.fArmR;
+    const ub = side < 0 ? BONE.sleeveL : BONE.sleeveR, fb = side < 0 ? BONE.fArmL : BONE.fArmR;
     const elbowY = shoulderY - S.upper * h, wristY = elbowY - S.fore * h;
     const length = S.upper * h;
     const cuff = sleeves === "short" || sleeves === "rolled"

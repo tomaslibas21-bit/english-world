@@ -54,11 +54,13 @@ function torsoTriangles(mesh: SkinnedMesh, bodyIndex: number, inBody: Matrix4) {
   return triangles;
 }
 
-function shoulderProbe(actor: Actor, side: "L" | "R") {
+export function shoulderProbe(actor: Actor, side: "L" | "R", checkCap = false) {
   const mesh = skinOf(actor);
   actor.root.updateMatrixWorld(true);
   const body = actor.joint("body"), arm = actor.joint(side === "L" ? "armL" : "armR");
-  const bodyIndex = mesh.skeleton.bones.indexOf(body as Bone), armIndex = mesh.skeleton.bones.indexOf(arm as Bone);
+  const bones = mesh.skeleton.bones;
+  const sleeve = bones.find(bone => bone.name === `sleeve-${side}`);
+  const bodyIndex = bones.indexOf(body as Bone), armIndex = bones.indexOf(sleeve ?? (arm as Bone));
   const toBody = () => new Matrix4().copy(body.matrixWorld).invert().multiply(mesh.matrixWorld);
   const inBody = toBody();
   const triangles = torsoTriangles(mesh, bodyIndex, inBody);
@@ -75,22 +77,27 @@ function shoulderProbe(actor: Actor, side: "L" | "R") {
   const rooted = root.map(i => mesh.getVertexPosition(i, new Vector3()).applyMatrix4(inBody));
   const sign = side === "L" ? -1 : 1;
   const ray = new Ray(new Vector3(), new Vector3(sign, 0, 0)), hit = new Vector3();
-  const margin = Math.min(...rooted.map(({ x, y, z }) => {
+  const inside = ({ x, y, z }: Vector3) => {
     ray.origin.set(0, y, z);
-    const distances = triangles.flatMap(([a, b, c]) => {
+    let outside = -Infinity;
+    for (const [a, b, c] of triangles) {
       const surface = ray.intersectTriangle(a, b, c, false, hit);
-      return surface ? [sign * surface.x] : [];
-    });
-    return Math.max(...distances) - sign * x;
-  }));
+      if (surface) outside = Math.max(outside, sign * surface.x);
+    }
+    return outside - sign * x;
+  };
+  const margin = Math.min(...rooted.map(inside));
   expect(margin, `shoulder ${side} starts inside the baked torso`).toBeGreaterThan(0.001);
 
   // A connected row of actual mesh faces links the fixed rim to the two blended rows and then to the arm.
   const ring = new Set(root), middle = new Set(blend), attached = new Set<number>();
+  const cap: number[][] = [];
   const { index } = mesh.geometry;
   for (let i = 0; i < index!.count; i += 3) {
     const face = [index!.getX(i), index!.getX(i + 1), index!.getX(i + 2)];
-    if (face.some(v => middle.has(v))) for (const v of face) {
+    if (!face.some(v => middle.has(v))) continue;
+    if (checkCap) cap.push(face);
+    for (const v of face) {
       if (ring.has(v) || (skinIndex.getX(v) === armIndex && skinWeight.getX(v) === 1)) attached.add(v);
     }
   }
@@ -99,15 +106,76 @@ function shoulderProbe(actor: Actor, side: "L" | "R") {
 
   const mid = blend[root.length], before = mesh.getVertexPosition(mid, new Vector3()).applyMatrix4(inBody);
   const pos = new Vector3();
-  return () => {
+  const assertCap = checkCap ? capProbe(cap, inside, side) : undefined;
+  return (phase = "") => {
     const matrix = toBody();
     let drift = 0;
     for (const [i, vertex] of root.entries()) {
       drift = Math.max(drift, mesh.getVertexPosition(vertex, pos).applyMatrix4(matrix).distanceTo(rooted[i]));
     }
     expect(drift).toBeLessThan(0.0001);
+    assertCap?.(mesh, matrix, phase);
     return mesh.getVertexPosition(mid, pos).applyMatrix4(matrix).distanceTo(before);
   };
+}
+
+function capProbe(faces: number[][], inside: (p: Vector3) => number, side: "L" | "R") {
+  const points = new Map(faces.flat().map(i => [i, new Vector3()]));
+  const normals = faces.map(() => new Vector3());
+  const visible = faces.map(() => false);
+  const edges = new Map<string, number>();
+  const adjacent: { a: number; b: number; u: number; v: number }[] = [];
+  for (const [b, face] of faces.entries()) {
+    for (let i = 0; i < 3; i++) {
+      const u = face[i], v = face[(i + 1) % 3];
+      const key = u < v ? `${u}:${v}` : `${v}:${u}`;
+      const a = edges.get(key);
+      if (a === undefined) edges.set(key, b);
+      else adjacent.push({ a, b, u, v });
+    }
+  }
+  const sample = new Vector3(), edge = new Vector3();
+  const exposed = (p: Vector3) => inside(p) < -0.003;
+  return (mesh: SkinnedMesh, inBody: Matrix4, phase: string) => {
+    for (const [i, point] of points) mesh.getVertexPosition(i, point).applyMatrix4(inBody);
+    let area = Infinity, fold = 1, exposedFaces = 0, exposedEdges = 0;
+    for (const [i, face] of faces.entries()) {
+      const [a, b, c] = face.map(v => points.get(v)!);
+      visible[i] = exposed(sample.copy(a).add(b).add(c).multiplyScalar(1 / 3));
+      if (!visible[i]) continue;
+      exposedFaces++;
+      // The cross product and squared edge length give a triangle shape ratio independent of scale.
+      const longest = Math.max(a.distanceToSquared(b), b.distanceToSquared(c), c.distanceToSquared(a));
+      const normal = normals[i].subVectors(b, a).cross(edge.subVectors(c, a));
+      area = Math.min(area, normal.length() / longest);
+      normal.normalize();
+    }
+    for (const { a, b, u, v } of adjacent) {
+      if (visible[a] && visible[b] && exposed(sample.lerpVectors(points.get(u)!, points.get(v)!, 0.5))) {
+        exposedEdges++;
+        fold = Math.min(fold, normals[a].dot(normals[b]));
+      }
+    }
+    const pose = `shoulder ${side}, ${phase}`;
+    expect(exposedFaces, pose).toBeGreaterThanOrEqual(8);
+    expect(exposedEdges, pose).toBeGreaterThanOrEqual(4);
+    expect(area, `${pose}: triangle shape`).toBeGreaterThan(0.06);
+    expect(fold, `${pose}: adjacent faces fold back on each other`).toBeGreaterThan(-0.75);
+  };
+}
+
+function exposedCaps(look: Look, pose: (actor: Character) => void, frames: number) {
+  const actor = new Character(look);
+  actor.fidgets = false;
+  try {
+    pose(actor);
+    const probes = [shoulderProbe(actor, "L", true), shoulderProbe(actor, "R", true)];
+    for (let i = 0; i < frames; i++) {
+      actor.root.updateMatrixWorld(true);
+      probes.forEach(probe => probe(`frame ${i}`));
+      if (i + 1 < frames) pose(actor);
+    }
+  } finally { actor.dispose(); }
 }
 
 function verifyPoses(actor: Actor) {
@@ -148,6 +216,22 @@ function verifyPoses(actor: Actor) {
 }
 
 describe("shoulders in the baked mesh", () => {
+  it.each([false, true])("keeps the seated newspaper reader's sleeve cap open (female %s)", (female) => {
+    exposedCaps({ ...base, female, carry: "paper" }, (actor) => {
+      actor.setAnim("sit");
+      actor.busy = "paper";
+      actor.update(fps);
+    }, 12);
+  });
+
+  it.each([0, 2])("keeps the rash guard open throughout a stroke at move speed %s", (speed) => {
+    exposedCaps({ ...base, swim: "trunks", rash: true, sleeves: "short" }, (actor) => {
+      actor.swim = actor.dive = 1;
+      actor.moveSpeed = speed;
+      actor.update(1 / 60);
+    }, 150);
+  });
+
   it.each(outfits)("%s attach across body proportions and poses", (_name, outfit) => {
     for (const build of builds) for (const female of [false, true]) {
       const actor = new Character({ ...base, ...outfit, ...build, female });
