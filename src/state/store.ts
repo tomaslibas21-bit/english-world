@@ -14,7 +14,10 @@ import { advanceTownToasts, enqueueTownToasts, toastDuration, townNote, type Tow
 
 export type Screen = "loading" | "title" | "create" | "play";
 
+export type PhotoReadingMode = "both" | "target" | "helper";
+
 export interface Settings {
+  photoReading: PhotoReadingMode;
   lt: boolean;
   ltNatural: boolean;
   karaokeMeaning: boolean;
@@ -54,6 +57,7 @@ function defaultPlayMode(): PlayMode {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  photoReading: "both",
   lt: true, ltNatural: false, karaokeMeaning: false, ipa: false, suggestions: false, hintsOpen: false,
   confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8, phoneCalls: true, textMessages: true,
   textSize: typeof window === "undefined" || window.innerWidth > 900 ? 1.15 : 1,
@@ -268,6 +272,7 @@ export function migrateSettings(saved?: Record<string, any>): Settings {
   if ((s.v ?? 1) < 3) { delete s.guide; s.v = 3; }
   if ((s.v ?? 1) < 4) { s.onDevice = false; s.v = 4; }
   delete s.autoListen;
+  if (s.photoReading !== "target" && s.photoReading !== "helper") s.photoReading = "both";
   if ((s.v ?? 1) < 5) s.v = 5;
   if ((s.v ?? 1) < 6) { if (s.scenes !== false) delete s.scenes; s.v = 6; }
   return s;

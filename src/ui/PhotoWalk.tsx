@@ -1,10 +1,11 @@
+import { PHOTO_TEXT } from "../content/photo-reading";
+import { PhotoText, usePhotoLabel } from "./PhotoReading";
 import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
-import { PHOTO_GUIDANCE, PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
+import { PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
 import { HL, L, TL } from "./i18n";
-import { STRINGS } from "./strings";
 import type { PhotoThingId } from "../content/townQuests";
 import type { Sentence } from "../convo/compose";
 import { speechSupported } from "../convo/speech";
@@ -27,12 +28,12 @@ import { FinderFlash, Sticker, photoCopy, photoLine, useWalk } from "./PhotoWalk
 const act = (name: string, value?: string | boolean) => game?.modeAction("photowalk", name, value);
 const photoSource = { situationId: PHOTO_WALK_SITUATION };
 const directionSource = { situationId: ASK_WAY_SITUATION };
-const stopLabel = STRINGS[`photowalk:${words.quit}`] ?? L(words.quit);
 
 /** An empty page's sticker (public/photowalk/<id>.webp, batch 5 media); the icon until it loads, or if it is missing. */
 function PhotoPage({ thing, found, clue, setClue }: { thing: typeof PHOTO_THINGS[number]; found: boolean; clue: PhotoThingId | null; setClue(id: PhotoThingId | null): void }) {
   const pinned = useTownQuests((s) => s.pinned === thing.id);
   const expanded = pinned && clue === thing.id && !found;
+  const whereLabel = usePhotoLabel(PHOTO_TEXT.where);
   const name = photoLine(`pw_n_${thing.id}`);
   const photo = found ? readPhoto(thing.id) : null;
 
@@ -41,15 +42,15 @@ function PhotoPage({ thing, found, clue, setClue }: { thing: typeof PHOTO_THINGS
     {found
       ? <>
         <PhotoPhrase sentence={name} compact />
-        <button type="button" className="btn ghost small photo-practice" onClick={() => act("practice", thing.id)}>{L(words.sayOrPick)}</button>
+        <button type="button" className="btn ghost small photo-practice" onClick={() => act("practice", thing.id)}><PhotoText sentence={PHOTO_TEXT.sayOrPick} control /></button>
       </>
       : <>
         <div><strong lang={TL}>{PHOTO_TARGET_NAMES[thing.id].target}</strong><br /><span lang={HL}>{photoCopy(PHOTO_TARGET_NAMES[thing.id].name)}</span></div>
         <div className="photo-page-actions">
-          <button type="button" className="btn ghost small" aria-expanded={expanded} onClick={() => {
+          <button type="button" className="btn ghost small" aria-expanded={expanded} aria-label={whereLabel} onClick={() => {
             act("pin", thing.id);
             setClue(expanded ? null : thing.id);
-          }}>{L(words.where)}</button>
+          }}><PhotoText sentence={PHOTO_TEXT.where} control /></button>
           {expanded && <button type="button" className="photo-replay" aria-label={L(directions.replay)} title={L(directions.replay)}
             onClick={() => act("replay-clue")}><Icon name="speaker" size={16} /></button>}
         </div>
@@ -75,14 +76,16 @@ function PhotoBook() {
   const { status, found } = useWalk();
   const { visit, line } = useTownQuests();
   const [confirm, setConfirm] = useState(false);
-  const title = status === "done" ? L(words.done) : L(words.book);
+  const heading = status === "done" ? PHOTO_TEXT.done : PHOTO_TEXT.book;
+  const title = usePhotoLabel(heading);
+  const closeLabel = usePhotoLabel(PHOTO_TEXT.close);
   return <section className="photo-sheet photo-book" data-pad-scope="modal" role="dialog" aria-modal="true" aria-label={title}>
     <img className="photo-book-cover" src={`${import.meta.env.BASE_URL}photowalk/cover.webp`} alt="" aria-hidden
       onError={(e) => { e.currentTarget.hidden = true; }} />
     <header>
       <Icon name="camera" size={23} />
-      <div><h2>{title}</h2><p>{L(words.found, { n: found.length, of: PHOTO_THINGS.length })}</p></div>
-      <GameExit iconOnly label={L(words.close)} onClick={() => act("close")} />
+      <div><h2><PhotoText sentence={heading} /></h2><p>{L(words.found, { n: found.length, of: PHOTO_THINGS.length })}</p></div>
+      <GameExit iconOnly label={closeLabel} aria-keyshortcuts="Escape" onClick={() => act("close")} />
     </header>
     {visit && line && <div className="photo-visit" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
     <ol className="photo-pages">
@@ -97,13 +100,13 @@ function PhotoBook() {
     </ol>
     <footer data-pad-scope={confirm ? "photo-confirm" : undefined}>
       {confirm ? <>
-        <div className="photo-confirm">{L(words.quitAsk)}</div>
-        <button className="btn small" type="button" data-pad-no-default onClick={() => act("quit")}>{stopLabel}</button>
-        <button className="btn soft small" type="button" data-pad-back data-pad-default onClick={() => setConfirm(false)}>{L(words.quitNo)}</button>
+        <div className="photo-confirm"><PhotoText sentence={PHOTO_TEXT.quitAsk} /></div>
+        <button className="btn small" type="button" data-pad-no-default onClick={() => act("quit")}><PhotoText sentence={PHOTO_TEXT.quit} control /></button>
+        <button className="btn soft small" type="button" data-pad-back data-pad-default onClick={() => setConfirm(false)}><PhotoText sentence={PHOTO_TEXT.quitNo} control /></button>
       </> : <>
-        {status === "on" && <button className="btn soft small" type="button" onClick={() => act("pause")}>{L(words.pause)}</button>}
-        {status === "paused" && <button className="btn small" type="button" onClick={() => act("resume")}>{L(words.resume)}</button>}
-        {status !== "done" && <button className="btn ghost small" type="button" data-pad-tool="photo-stop" onClick={() => setConfirm(true)}>{stopLabel}</button>}
+        {status === "on" && <button className="btn soft small" type="button" onClick={() => act("pause")}><PhotoText sentence={PHOTO_TEXT.pause} control /></button>}
+        {status === "paused" && <button className="btn small" type="button" onClick={() => act("resume")}><PhotoText sentence={PHOTO_TEXT.resume} control /></button>}
+        {status !== "done" && <button className="btn ghost small" type="button" data-pad-tool="photo-stop" onClick={() => setConfirm(true)}><PhotoText sentence={PHOTO_TEXT.quit} control /></button>}
       </>}
     </footer>
   </section>;
@@ -121,8 +124,10 @@ function PhotoQuiz() {
   const { found } = useWalk();
   const options = useMemo(() => quiz?.choices.map((id) => ({ id, sentence: photoLine(`pw_n_${id}`) })) ?? [], [quiz?.choices]);
   const entries = useMemo(() => phraseEntries(photoSource.situationId, options), [options]);
+  const heading = quiz?.got ? PHOTO_TEXT.got : PHOTO_TEXT.what;
+  const title = usePhotoLabel(heading);
+  const closeLabel = usePhotoLabel(PHOTO_TEXT.close);
   if (!quiz) return null;
-  const title = quiz.got ? L(words.got) : L(words.whatIsIt);
   const pick = (id: PhotoThingId) => act("pick", id);
   return <>
     <FinderFlash />
@@ -130,19 +135,19 @@ function PhotoQuiz() {
       <header>
         {quiz.jpeg && <img className="photo-quiz-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
         <div className="photo-result" aria-live="polite">
-          <h2 lang={HL}>{title}</h2>
+          <h2><PhotoText sentence={heading} /></h2>
           {quiz.got
             ? <p>{found.length}/{PHOTO_THINGS.length}</p>
-            : <p>{L(words.sayOrPick)}</p>}
+            : <p><PhotoText sentence={PHOTO_TEXT.sayOrPick} /></p>}
           {quiz.got && <div data-line={line?.key}><PhotoPhrase sentence={line?.sentence ?? photoLine(`pw_n_${quiz.id}`)} /></div>}
         </div>
-        <GameExit iconOnly label={L(words.close)} onClick={() => act("close")} />
+        <GameExit iconOnly label={closeLabel} aria-keyshortcuts="Escape" onClick={() => act("close")} />
       </header>
       {quiz.got ? <>
         <footer>
-          <button type="button" className="btn soft small" onClick={() => act("book")}>{L(words.open)}</button>
-          {quiz.practice ? <button type="button" className="btn small" onClick={() => act("practice")}>{L(words.sayOrPick)}</button>
-            : <button type="button" className="btn small" data-pad-default onClick={() => act("close")}>{photoCopy(PHOTO_GUIDANCE.next)}</button>}
+          <button type="button" className="btn soft small" onClick={() => act("book")}><PhotoText sentence={PHOTO_TEXT.open} control /></button>
+          {quiz.practice ? <button type="button" className="btn small" onClick={() => act("practice")}><PhotoText sentence={PHOTO_TEXT.sayOrPick} control /></button>
+            : <button type="button" className="btn small" data-pad-default onClick={() => act("close")}><PhotoText sentence={PHOTO_TEXT.next} control /></button>}
         </footer>
       </> : <>
         <div className="photo-choices">
@@ -153,7 +158,7 @@ function PhotoQuiz() {
           </div>)}
         </div>
         <div className="photo-quiz-mic"><PhotoMic />{mic.heard && <span lang={TL}>{mic.heard}</span>}<PhraseChooser entries={entries} /></div>
-        {quiz.wrong && <p role="status">{L(words.wrong)}</p>}
+        {quiz.wrong && <p role="status"><PhotoText sentence={PHOTO_TEXT.wrong} /></p>}
       </>}
     </section>
   </>;
@@ -162,10 +167,12 @@ function PhotoQuiz() {
 function PhotoFinale() {
   const { line, choices, mic } = useTownQuests();
   const entries = useMemo(() => phraseEntries(photoSource.situationId, choices), [choices]);
-  return <section className="photo-sheet photo-finale" data-pad-scope="modal" role="dialog" aria-modal="true" aria-label={L(words.book)}>
+  const title = usePhotoLabel(PHOTO_TEXT.book);
+  const closeLabel = usePhotoLabel(PHOTO_TEXT.close);
+  return <section className="photo-sheet photo-finale" data-pad-scope="modal" role="dialog" aria-modal="true" aria-label={title}>
     <header>
-      <h2>{L(words.book)}</h2>
-      <GameExit iconOnly label={L(words.close)} onClick={() => act("close")} />
+      <h2><PhotoText sentence={PHOTO_TEXT.book} /></h2>
+      <GameExit iconOnly label={closeLabel} aria-keyshortcuts="Escape" onClick={() => act("close")} />
     </header>
     {line && <div aria-live="polite" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
     {choices.length > 0 && <div className="photo-choices">
@@ -173,7 +180,7 @@ function PhotoFinale() {
         <GlossLine sentence={sentence} gloss compact />
       </button>)}
       <div className="photo-quiz-mic"><PhotoMic finale />{mic.heard && <span lang={TL}>{mic.heard}</span>}<PhraseChooser entries={entries} targetOnly={false} /></div>
-      {mic.status === "unclear" && <p role="status">{L(words.wrong)}</p>}
+      {mic.status === "unclear" && <p role="status"><PhotoText sentence={PHOTO_TEXT.wrong} /></p>}
     </div>}
   </section>;
 }

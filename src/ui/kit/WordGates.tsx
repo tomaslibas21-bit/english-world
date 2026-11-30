@@ -226,7 +226,7 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
   }, []);
   return <header className="road-header" data-pad-aux>
       <div className="road-dash">
-        <button className="road-icon" data-pad-back aria-label={L(words.town)} title={L(words.town)} onClick={home}><Icon name="home" size={21} /></button>
+        <button className="road-icon" data-pad-back aria-label={L(words.town)} title={L(words.town)} aria-keyshortcuts="Escape" onClick={home}><Icon name="close" size={21} /></button>
         <h1>{L(words.title)}</h1>
         <div className="road-meters" data-points={points !== undefined || undefined}>
           <span>{L(words.time)} <b className={game === "road" ? "road-timer-value" : undefined}>

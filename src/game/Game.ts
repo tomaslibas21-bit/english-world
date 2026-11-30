@@ -786,6 +786,11 @@ export class Game implements GameApi {
         this.walkTo(x, z, { kind: "point", id: "photowalk", photoHeading: rot, guided: true });
         this.pathT = 0;
       },
+      cancelPhotoGuide: () => {
+        if (this.autoTarget?.kind !== "point" || this.autoTarget.id !== "photowalk") return;
+        this.autoPath = null;
+        this.autoTarget = null;
+      },
       walkable: (x, z) => z >= SHORE.limit
         && this.zone.nav.free(this.zone.nav.idx(x, z)),
       visible: (camera, spot) => photoSightline(camera, spot, (x, y, z) => this.field.solidAt(x, y, z)),
@@ -1825,6 +1830,11 @@ export class Game implements GameApi {
         e.preventDefault();
         if (!e.repeat) this.cave.say(st.hud.glyph.opening);
       } else if (k === "r" && !e.repeat) radio.power();
+    }
+    if (k === "escape" && !e.repeat && this.zone.id === CAVE_ZONE && !this.transitioning) {
+      e.preventDefault();
+      this.exitCaveExpedition();
+      return;
     }
     if (k === "escape" && !e.repeat && this.modes.start(this.quests.id, "pause-finder")) { e.preventDefault(); return; }
     if (k === "escape" && !e.repeat) st.setHud({ panel: "settings" });

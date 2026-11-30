@@ -2,7 +2,7 @@ import type { NametagLayout, NametagSize, PlacedNametag, TagBox } from "../../ga
 import { PORTRAIT_PHONE } from "../useScreen";
 import { createBubblePlacement } from "./bubblePlacement";
 
-const HUD_BLOCKERS = ".objective-card, .phone-ring, .street-card, .directions-card, .photo-chip, .minimap, " +
+const HUD_BLOCKERS = ".objective-card, .phone-ring, .street-card, .directions-card, .photo-controls, .photo-finder-hint, .game-exit, .minimap, " +
   ".toolbar, .toolbar .radio-tool, .toolbar .ride-menu, .toolbar .due-badge, .joy, .jump-btn, .act-btn, .prompt, " +
   ".toolbar-drawer, .toolbar.folds .toolbar-tools";
 // On a short upright phone an open task card and the controls beside it fill the top: the bubble goes below them.
@@ -22,7 +22,8 @@ function affectsBlockers(el: Element) {
 
 function readBlockers(hud: HTMLElement) {
   return Array.from(hud.querySelectorAll<HTMLElement>(HUD_BLOCKERS), (el) => ({
-    el, task: el.matches(OPEN_TASK), topHud: el.matches(TOP_CONTROLS), visible: false, left: 0, right: 0, top: 0, bottom: 0,
+    el, task: el.matches(OPEN_TASK), topHud: el.matches(TOP_CONTROLS), photo: el.matches(".photo-controls"),
+    visible: false, left: 0, right: 0, top: 0, bottom: 0,
   }));
 }
 
@@ -373,7 +374,7 @@ export function createChatterLayout(group: HTMLElement, hud: HTMLElement, layer:
       return count;
     };
     let taskBottom = 0, controlsBottom = 0;
-    if (portrait.matches && screenHeight <= SHORT_PORTRAIT) {
+    if (portrait.matches && (screenHeight <= SHORT_PORTRAIT || elements.some(({ photo, visible }) => photo && visible))) {
       for (const cached of elements) {
         if (!cached.visible) continue;
         if (cached.task) taskBottom = cached.bottom;

@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useEffect, useRef } from "react";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { useMemo } from "react";
@@ -132,7 +133,10 @@ export function RoadOverlay({ touch }: { touch: boolean }) {
   const way = useRoad((s) => s.way);
   return <div className="road-overlay" data-pad-tools={phase === "drive" || undefined} lang={HL}>
     {phase === "briefing" && <WordGateStart way={way} start={(choice) => act("start", choice)} done={done} town={words.town} />}
-    {phase === "lift" && <LiftOffer touch={touch} />}
+    {phase === "lift" && <>
+      <GameExit corner label={L(words.town)} aria-keyshortcuts="Escape" onClick={done} />
+      <LiftOffer touch={touch} />
+    </>}
     {phase === "drive" && <DriveOverlay touch={touch} />}
     {phase === "result" && result && <WordGateResult result={result} words={words} actions={scoreActions}><LiftLine /></WordGateResult>}
     {(phase === "loading" || phase === "unavailable") && <div className="road-lift road-loading" data-pad-scope="choice">

@@ -72,8 +72,6 @@ body:has(.street-bubble[data-chatter], .coach, .toast.tip) .npc-caption-layer[da
 
 .hud .reaction-bubble.npc-caption { display: flex; max-width: min(330px, calc(100vw - 24px)); pointer-events: auto; }
 
-.npc-caption-layer[data-caption-fallback] { z-index: 9; }
-.npc-caption-layer[data-caption-fallback] .npc-caption { pointer-events: none; }
 .inline-npc-caption .npc-caption { box-shadow: none; }
 .street-current .inline-npc-caption { flex: 1; min-width: 0; }
 

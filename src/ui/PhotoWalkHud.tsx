@@ -1,8 +1,10 @@
+import { PHOTO_CLUES, PHOTO_TEXT } from "../content/photo-reading";
+import { PhotoClue, PhotoReadingTools, PhotoText, usePhotoLabel } from "./PhotoReading";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { PHOTO_GUIDANCE as copy, PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_LINES, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
 import { game } from "../game/gameRef";
 import { EMPTY_WALK } from "../game/photowalk/state";
-import { PHOTO_FLASH_MS, photoPhoneFrameTop, photoHintLine, photoTarget } from "../game/photowalk/finder";
+import { PHOTO_FLASH_MS, photoPhoneFrameTop } from "../game/photowalk/finder";
 import { reservePhotoLayout, useTownQuests } from "../game/photowalk/store";
 import { ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { useStore, type HudState, type Toast } from "../state/store";
@@ -72,6 +74,8 @@ export function PhotoTalkShortcut({ prompt, input, onClick }: {
 export function PhotoTargetCard() {
   const card = useRef<HTMLElement>(null);
   const { found, status } = useWalk();
+  const reading = useStore((s) => s.settings.photoReading);
+  const exitLabel = usePhotoLabel(PHOTO_TEXT.exit);
   const pinned = useTownQuests((s) => s.pinned);
   const bearing = useTownQuests((s) => s.bearing);
   const hint = useTownQuests((s) => s.hint);
@@ -80,6 +84,7 @@ export function PhotoTargetCard() {
   const phone = isPhoneDevice();
   const setHelp = (open: boolean) => useTownQuests.setState({ help: open });
   const finished = status === "found";
+  const bookLabel = usePhotoLabel(PHOTO_TEXT.book);
   const thing = PHOTO_THINGS.find(({ id }) => id === pinned && !found.includes(id));
   const measure = useCallback(() => {
     const node = card.current, hud = node?.closest<HTMLElement>(".hud");
@@ -109,43 +114,46 @@ export function PhotoTargetCard() {
   }, [measure, thing?.id, finished]);
   if (!thing && !finished) return null;
   const target = thing && PHOTO_TARGET_NAMES[thing.id];
-  const reason = finished ? copy.finish
-    : hint === "outside" || hint === "unavailable" || hint === "swimming" || hint === "waiting" ? photoHintLine(hint, pinned) : null;
+  const reason = finished ? PHOTO_TEXT.allFound
+    : hint === "outside" || hint === "unavailable" || hint === "swimming" || hint === "waiting" ? PHOTO_TEXT[hint] : null;
   return <section ref={card} className="objective-card photo-target-card" data-thing={thing?.id}
-    data-phone={phone} data-help={help} data-pad-aux aria-label={L(words.book)}>
+    data-phone={phone} data-help={help} data-pad-aux aria-label={bookLabel}>
     <header>
       {thing ? <Sticker key={thing.id} id={thing.id} icon={thing.icon} /> : <Icon name="bookOpen" size={28} />}
       <div className="photo-target-name">
-        <h3 lang={target ? TL : HL}>{target?.target ?? L(words.book)}</h3>
-        {target && <span className="en-title" lang={HL}>{photoCopy(target.name)}</span>}
+        <h3 lang={target ? (reading === "helper" ? HL : TL) : undefined}>{target ? reading === "helper" ? photoCopy(target.name) : target.target : <PhotoText sentence={PHOTO_TEXT.book} control />}</h3>
+        {target && reading === "both" && <span className="en-title" lang={HL}>{photoCopy(target.name)}</span>}
+        <div className="photo-target-meta">
+          {bearing && <span className="dist photo-bearing">
+            <span className="photo-direction"><ObjectiveArrow angle={bearing.angle} /></span>
+            <span>{bearing.dist} m</span>
+          </span>}
+          <span className="photo-progress">{found.length} / {PHOTO_THINGS.length}</span>
+        </div>
       </div>
-      <button className="photo-help" type="button" aria-label={phone && help ? photoCopy(copy.dismiss) : photoCopy(copy.help)}
-        title={phone && help ? photoCopy(copy.dismiss) : photoCopy(copy.help)} aria-expanded={help}
-        aria-controls={help ? "photo-walk-help" : undefined} onClick={() => setHelp(!help)}>
-        {phone && help ? <Icon name="close" size={18} /> : "?"}
-      </button>
+      <GameExit className="photo-finder-exit" iconOnly data-pad-tool="photo-exit" label={exitLabel} aria-keyshortcuts="Escape"
+        onClick={() => game?.modeStart?.("photowalk", "pause-finder")} />
     </header>
-    {target && <p className="photo-where" lang={HL}>{photoCopy(target.where)}</p>}
-    <div className="photo-target-meta">
-      {bearing && <span className="dist photo-bearing">
-        <span className="photo-direction"><ObjectiveArrow angle={bearing.angle} /></span>
-        <span>{bearing.dist} m</span>
-      </span>}
-      <span className="photo-progress">{found.length} / {PHOTO_THINGS.length}</span>
+    {thing && <PhotoClue id={thing.id} sentence={PHOTO_CLUES[thing.id]} />}
+    <div className="photo-tools-row">
+      <PhotoReadingTools />
+      <button className="photo-help" type="button" aria-label={help ? photoCopy(copy.dismiss) : photoCopy(copy.help)}
+        title={help ? photoCopy(copy.dismiss) : photoCopy(copy.help)} aria-expanded={help}
+        aria-controls={help ? "photo-walk-help" : undefined} onClick={() => setHelp(!help)}>{help ? <Icon name="close" size={17} /> : "?"}</button>
     </div>
-    <div className="row">
+    <div className="row photo-action-row">
       {canGuide && <button type="button" className="btn small photo-guide" onClick={() => game?.modeStart?.("photowalk", "guide")}
-        title="G" aria-keyshortcuts="G"><Icon name="walk" size={17} />{photoCopy(copy.guide)}</button>}
+        title="G" aria-keyshortcuts="G"><Icon name="walk" size={17} /><PhotoText sentence={PHOTO_TEXT.guide} control /></button>}
       {canGuide && thing && <button type="button" className="photo-replay" aria-label={L(directions.replay)} title={L(directions.replay)}
         onClick={() => act("replay-clue")}><Icon name="speaker" size={16} /></button>}
     </div>
-    {reason && <p className="photo-status" role="status">{photoCopy(reason)}</p>}
+    {reason && <p className="photo-status" role="status"><PhotoText sentence={reason} /></p>}
     {help && <div className="photo-intro" id="photo-walk-help">
-      <p>{photoCopy(copy.intro)}</p>
-      {!phone && <button className="btn small" type="button" onClick={(event) => {
+      <p><PhotoText sentence={PHOTO_TEXT.intro} /></p>
+      <button className="btn small" type="button" onClick={(event) => {
         if (event.detail === 0) event.currentTarget.closest("section")?.querySelector<HTMLButtonElement>(".photo-help")?.focus();
         setHelp(false);
-      }}>{photoCopy(copy.dismiss)}</button>}
+      }}><PhotoText sentence={PHOTO_TEXT.dismiss} control /></button>
     </div>}
   </section>;
 }
@@ -174,6 +182,8 @@ export function PhotoChip() {
   const row = useRef<HTMLDivElement>(null);
   const phone = isPhoneDevice();
   const keyboard = !phone && input !== "gamepad";
+  const shutterLabel = usePhotoLabel(PHOTO_TEXT.shutter);
+  const openLabel = usePhotoLabel(PHOTO_TEXT.open);
   useLayoutEffect(() => {
     const el = row.current, hud = el?.closest<HTMLElement>(".hud");
     if (!el || !hud) return;
@@ -200,10 +210,10 @@ export function PhotoChip() {
   };
   const partial = !!composition?.partial;
   const highlighted = !!composition?.paths.length;
-  const target = photoTarget(pinned);
-  const instruction = hint === "seated" && keyboard && target ? copy.standKey(target.at)
-    : hint === "ready" && !partial ? null : photoHintLine(hint, pinned, partial);
-  const shutter = keyboard ? copy.shutterKey : copy.shutter;
+  const instruction = !hint ? null
+    : hint === "ready" ? (partial ? PHOTO_TEXT.partial : null)
+    : hint === "finish" ? PHOTO_TEXT.allFound
+    : PHOTO_TEXT[hint === "seated" && keyboard ? "standKey" : hint];
   return <>
     {style && <div className="photo-finder" style={style} data-ready={!!near} data-pinned={!!pinned && near === pinned}
       data-partial={partial || undefined} data-highlighted={highlighted || undefined} data-empty={empty || undefined}>
@@ -223,12 +233,12 @@ export function PhotoChip() {
           {composition.paths.map((path, index) => <path key={index} d={path} />)}
         </g>
       </svg>}
-      <p className="photo-finder-hint" role="status">{instruction && photoCopy(instruction)}</p>
+      {instruction && <p className="photo-finder-hint" role="status"><PhotoText sentence={instruction} /></p>}
     </div>}
     <FinderFlash />
     <div className="photo-controls" ref={row} data-phone={phone} data-pad-aux>
       {frame && <button type="button" className="photo-chip" data-photo-launch="shutter" data-pad-tool="photo-chip" data-near={near ?? undefined}
-        aria-label={photoCopy(shutter)} title={photoCopy(shutter)} aria-keyshortcuts="C"
+        aria-label={shutterLabel} title={shutterLabel} aria-keyshortcuts="C"
         onPointerDown={(event) => {
           if (event.button === 0) {
             event.currentTarget.focus({ preventScroll: true });
@@ -236,16 +246,15 @@ export function PhotoChip() {
           }
         }}
         onClick={(event) => { if (event.detail === 0) game?.modeStart?.("photowalk", "camera"); }}>
-        <Icon name="camera" size={22} />{near ? <span>{photoCopy(shutter)}</span> : keyboard && <kbd aria-hidden="true">C</kbd>}
+        <Icon name="camera" size={22} />{near && <PhotoText sentence={PHOTO_TEXT.shutter} control />}
+        {keyboard && <kbd aria-hidden="true">C</kbd>}
       </button>}
-      <button type="button" className="photo-album" data-photo-launch="album" data-pad-tool="photo-album" aria-label={L(words.open)}
-        title={L(words.open)} onClick={openBook}>
+      <button type="button" className="photo-album" data-photo-launch="album" data-pad-tool="photo-album" aria-label={openLabel}
+        title={openLabel} onClick={openBook}>
         <span className="photo-album-cover">{filed?.jpeg ? <PhotoPrint photo={filed} /> : <Icon name="bookOpen" size={19} />}</span>
         {found.length}/{PHOTO_THINGS.length}
       </button>
     </div>
-    {frame && <GameExit className="photo-finder-exit" corner iconOnly data-pad-tool="photo-exit" label={L(words.pause)} aria-keyshortcuts="Escape"
-      onClick={() => game?.modeStart?.("photowalk", "pause-finder")} />}
   </>;
 }
 

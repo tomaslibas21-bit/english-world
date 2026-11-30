@@ -22,3 +22,10 @@ it("locates the moving colectivo on Calle Hidalgo in both the clue and the town"
   expect(line?.say).toBe("Búscalo en la calle Hidalgo.");
   expect(line?.nat).toBe("Look on Calle Hidalgo.");
 });
+
+it("pairs the Mexican Spanish task clue with English literal units and a natural translation", async () => {
+  const { PHOTO_CLUES } = await import("@/content/photo-reading");
+  expect(PHOTO_CLUES.lighthouse.en).toBe("Está en las rocas, al este del malecón.");
+  expect(PHOTO_CLUES.lighthouse.units.find((unit) => unit.en === "al")?.lt).toBe("to the");
+  expect(PHOTO_CLUES.pinata.nat).toBe("Look for the piñata at the street market stall on the north side of the main square.");
+});

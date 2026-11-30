@@ -1,3 +1,4 @@
+import { PHOTO_CLUES, PHOTO_TEXT } from "../src/content/photo-reading";
 import { PerspectiveCamera, Vector3 } from "three";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,7 +16,7 @@ import { photoComposition } from "../src/game/photowalk/subjects";
 import { readPhoto, takePhoto } from "../src/game/photowalk/photos";
 import { EMPTY_QUEST_UI, reservePhotoLayout, useTownQuests } from "../src/game/photowalk/store";
 import { PROGRESS_KEY } from "../src/state/progress";
-import { useStore } from "../src/state/store";
+import { migrateSettings, useStore } from "../src/state/store";
 import { PhotoChip, PhotoTargetCard, PhotoTalkShortcut, photoCopy, photoWalkTalkLabel } from "../src/ui/PhotoWalkHud";
 import { PhotoWalkOverlay } from "../src/ui/PhotoWalk";
 import { HL, L, TL } from "../src/ui/i18n";
@@ -32,6 +33,11 @@ vi.mock("../src/game/photowalk/store", async (load) => {
   return { ...actual, useTownQuests: Object.assign((select?: (state: State) => unknown) =>
     select ? select(actual.useTownQuests.getState()) : actual.useTownQuests.getState(), actual.useTownQuests) };
 });
+
+// The natural tooltip is covered in the browser. The static HUD fixture has no portal container.
+vi.mock("../src/ui/Interlinear", async (load) => ({
+  ...await load<typeof import("../src/ui/Interlinear")>(), NatTip: () => null,
+}));
 
 const speech = vi.hoisted(() => ({ commit: undefined as ((text: string, alternatives: string[]) => void) | undefined }));
 vi.mock("../src/convo/speech", () => ({
@@ -57,6 +63,7 @@ const stored = new Map<string, string>();
 const setItem = vi.fn((key: string, value: string) => stored.set(key, value));
 const original = useStore.getState().progress;
 const originalHud = useStore.getState().hud;
+const originalSettings = useStore.getState().settings;
 
 function fixture(spots = [mailbox], options?: { available?(): boolean; visible?(): boolean; zone?(): string }) {
   const camera = new PerspectiveCamera(55, 4 / 3, 0.1, 100);
@@ -89,7 +96,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  useStore.setState({ progress: original, hud: originalHud });
+  useStore.setState({ progress: original, hud: originalHud, settings: originalSettings });
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -272,32 +279,40 @@ it.each([
   expect(photoHintLine(hint, "mailbox")?.lt).toBe(TL === "es" ? line + "." : line);
 });
 
-it("keeps each location clue below the target after closing the concise intro", () => {
+it("keeps a saveable literal clue visible while walking, with or without the intro", () => {
+  useStore.getState().setHud({ walking: true });
   for (const { id } of PHOTO_THINGS) {
-    useTownQuests.setState({ pinned: id, help: true, bearing: { dist: 42, angle: 0 } });
-    const expanded = renderToStaticMarkup(createElement(PhotoTargetCard));
-    const intro = expanded.match(/<div class="photo-intro".*?<\/div>/)?.[0] ?? "";
-    expect(intro.match(/<p>/g)).toHaveLength(1);
-    expect(intro).toContain(photoCopy(PHOTO_GUIDANCE.intro));
-    expect(expanded).toContain(photoCopy(PHOTO_TARGET_NAMES[id].where));
-    useTownQuests.setState({ help: false });
-    const closed = renderToStaticMarkup(createElement(PhotoTargetCard));
-    expect(closed).toContain(photoCopy(PHOTO_TARGET_NAMES[id].where));
-    expect(closed).toContain('class="photo-direction"');
-    expect(closed).not.toContain('class="photo-intro"');
+    const clue = PHOTO_CLUES[id];
+    expect(clue.units.map((unit) => unit.en).join(" ")).toBe(clue.en);
+    expect(clue.units.every((unit) => !!unit.lt.trim())).toBe(true);
+    for (const help of [true, false]) {
+      useTownQuests.setState({ pinned: id, help, bearing: { dist: 42, angle: 0 } });
+      const card = renderToStaticMarkup(createElement(PhotoTargetCard));
+      expect(card).toContain(`data-photo-clue="${id}"`);
+      expect(card).toContain('class="photo-clue-tap"');
+      expect(card).toContain('class="photo-direction"');
+      expect(card).toContain('class="lt"');
+      expect(card.includes('class="photo-intro"')).toBe(help);
+    }
   }
 });
 
-it("gives the phone intro a one-tap header close control", () => {
+it("remembers the three reading modes and exposes the phone exit even without a finder frame", () => {
   vi.stubGlobal("window", { navigator: { maxTouchPoints: 1 }, screen: { width: 390, height: 844 }, innerWidth: 390 });
-  useTownQuests.setState({ pinned: "mailbox", help: true });
-  const card = renderToStaticMarkup(createElement(PhotoTargetCard));
-  expect(card).toContain('data-phone="true" data-help="true"');
-  expect(card).toContain(`class="photo-help" type="button" aria-label="${photoCopy(PHOTO_GUIDANCE.dismiss)}"`);
-  expect(card).toContain(photoCopy(PHOTO_GUIDANCE.intro));
-  expect(card).toContain(photoCopy(PHOTO_TARGET_NAMES.mailbox.where));
+  expect(migrateSettings().photoReading).toBe("both");
+  useTownQuests.setState({ pinned: "mailbox", help: true, camera: false, frame: null });
+  for (const photoReading of ["both", "target", "helper"] as const) {
+    const settings = migrateSettings({ photoReading });
+    expect(settings.photoReading).toBe(photoReading);
+    useStore.setState({ settings });
+    const card = renderToStaticMarkup(createElement(PhotoTargetCard));
+    expect(card).toContain('data-phone="true" data-help="true"');
+    expect(card).toContain('class="game-exit game-exit-icon photo-finder-exit"');
+    expect(card).toContain('aria-keyshortcuts="Escape"');
+    expect(card).toContain(`value="${photoReading}" selected=""`);
+    expect(card.includes('class="lt"')).toBe(photoReading === "both");
+  }
 });
-
 it("names the talk action only during the photo walk", () => {
   const prompt = { kind: "talk", label: L("Kalbėtis: {name}", { name: "Hana" }) } as const;
   expect(photoWalkTalkLabel(true, prompt)).toBe(photoCopy(PHOTO_GUIDANCE.talkTo("Hana")));
@@ -321,7 +336,8 @@ it("reassures the learner about a gazebo close-up while highlighting the shutter
   useTownQuests.setState({ pinned: largeSubject });
   mode.observe(camera, 390, 844);
   const finder = renderToStaticMarkup(createElement(PhotoChip));
-  expect(finder).toContain(photoCopy(PHOTO_GUIDANCE.partial(PHOTO_TARGET_NAMES[largeSubject as keyof typeof PHOTO_TARGET_NAMES].at)));
+  expect(finder).toContain('class="photo-finder-hint"');
+  expect(finder).toContain(`>${PHOTO_TEXT.partial.units.at(-1)?.en}`);
   expect(finder).toContain('data-ready="true"');
   expect(finder).toContain(`data-near="${largeSubject}"`);
   expect(finder).toContain('class="photo-subject-highlight"');
@@ -414,15 +430,17 @@ it.each([false, true])("puts the ready action on the shutter for phone=%s and ke
   const { mode, camera, player } = fixture();
   mode.observe(camera, 800, 600);
   const ready = renderToStaticMarkup(createElement(PhotoChip));
-  expect(ready).toContain(`<span>${photoCopy(phone ? PHOTO_GUIDANCE.shutter : PHOTO_GUIDANCE.shutterKey)}</span>`);
-  expect(ready).not.toContain("Gerai! Spausk");
+  expect(ready).toContain(`aria-label="${PHOTO_TEXT.shutter.en}"`);
+  expect(ready.includes('<kbd aria-hidden="true">C</kbd>')).toBe(!phone);
+  expect(ready).not.toContain('class="photo-finder-hint"');
   player.anim = "sit";
   player.root.position.z = 30;
   vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000);
   mode.observe(camera, 800, 600);
   const seated = renderToStaticMarkup(createElement(PhotoChip));
-  expect(seated).toContain(photoCopy((phone ? PHOTO_GUIDANCE.seated : PHOTO_GUIDANCE.standKey)(PHOTO_TARGET_NAMES.mailbox.at)));
-  if (phone) expect(seated).not.toContain(" (C)");
+  expect(seated).toContain('class="photo-finder-hint"');
+  expect(seated).toContain(`>${(phone ? PHOTO_TEXT.seated : PHOTO_TEXT.standKey).units[0].en}<`);
+  expect(seated.includes(">E<")).toBe(!phone);
 });
 
 it("revalidates aim at shutter-down after rotation and latches the camera and crop for the render", () => {
@@ -599,4 +617,16 @@ it("leaves the full album available in town after the final pinned print", () =>
   expect(useTownQuests.getState()).toMatchObject({ camera: true, frame: null, screen: null, filed: { jpeg, crop: null } });
   expect(mode.active).toBe(false);
   expect(mode.start("book")).toBe(true);
+});
+
+
+it("pauses the completed walk outside the finder and restores all twelve photos on resume", () => {
+  const { mode } = fixture([mailbox], { available: () => false });
+  const found = PHOTO_THINGS.map(({ id }) => id);
+  useStore.setState({ progress: { ...original, photoWalk: { status: "found", found } } });
+  expect(mode.start("pause-finder")).toBe(true);
+  expect(useStore.getState().progress.photoWalk).toEqual({ status: "paused", found });
+  expect(mode.start("book")).toBe(true);
+  mode.action("resume");
+  expect(useStore.getState().progress.photoWalk).toEqual({ status: "found", found });
 });

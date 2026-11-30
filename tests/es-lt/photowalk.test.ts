@@ -15,3 +15,11 @@ it("keeps Renata's recorded Spanish clue and the Lithuanian helper gloss", async
   expect(minibus?.say).toBe("Búscalo en la calle Hidalgo.");
   expect(minibus?.nat).toBe("Paieškok Hidalgo gatvėje.");
 });
+
+it("pairs the Mexican Spanish task clue with Lithuanian literal units and a natural translation in tu", async () => {
+  const { PHOTO_CLUES } = await import("@/content/photo-reading");
+  expect(PHOTO_CLUES.lighthouse.en).toBe("Está en las rocas, al este del malecón.");
+  expect(PHOTO_CLUES.lighthouse.units.find((unit) => unit.en === "las")?.lt).toBe("—");
+  expect(PHOTO_CLUES.pinata.units[0]).toEqual({ en: "Busca", lt: "Ieškok" });
+  expect(PHOTO_CLUES.pinata.nat).toContain("šiaurinėje centrinės aikštės pusėje");
+});
