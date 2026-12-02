@@ -55,7 +55,13 @@ it("keeps the model footprints clear of the generated town props", () => {
       expect(meshes.filter((mesh) => mesh.name === name).map(triangles), name).toEqual([count]);
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
-    expect(meshes.length).toBeLessThanOrEqual(274);
+    const depthMasks = meshes.filter(({ name }) => name === "boat-water-depth");
+    expect(depthMasks).toHaveLength(6);
+    for (const mask of depthMasks) {
+      expect(mask.material).toMatchObject({ colorWrite: false, depthWrite: true, transparent: false });
+      expect(triangles(mask)).toBe(9);
+    }
+    expect(meshes.length - depthMasks.length).toBeLessThanOrEqual(274);
     // The La Ceiba A-frame adds one slate face and 54 chalk triangles to the existing town batch (ui10, +56);
     // b16: the road exit preview carries the new road detail (+1466).
     // Six lanchas carry a 12-triangle tiller in their existing hull batch (+72).
@@ -66,7 +72,8 @@ it("keeps the model footprints clear of the generated town props", () => {
     expect(signs.count).toBe(7);
     expect(continuations).toBeLessThanOrEqual(10_000);
     const additionalSigns = triangles(signs) * (signs.count - 1) / signs.count;
-    const baseTriangles = meshes.reduce((sum, mesh) => sum + triangles(mesh), 0) - continuations - additionalSigns;
+    const opaqueArt = meshes.filter((mesh) => !depthMasks.includes(mesh));
+    const baseTriangles = opaqueArt.reduce((sum, mesh) => sum + triangles(mesh), 0) - continuations - additionalSigns;
     // Filtered facade divisions and removal of buried masonry caps reduce the base geometry.
     expect(baseTriangles).toBeLessThanOrEqual((LIBRARY_ENABLED ? 272698 : 274344) + 56 + 1466 + 80 + 72);
   } finally {
