@@ -1307,6 +1307,8 @@ export class Game implements GameApi {
     this.leaveBench();
     this.pad?.cancel();
     const doIt = () => {
+      // Transport within town keeps the live street scene, including its actors and their colliders.
+      const reuseTownActors = arrivalHold !== undefined && id === "town" && this.zone === z;
       this.arcade?.forgetReturn();
       if (this.rides.water?.returning || this.rides.water?.wet) this.endRide();
       this.ambient.cancelGreeting();
@@ -1322,14 +1324,16 @@ export class Game implements GameApi {
       }
       if (this.zone?.id === "town" && id !== "town") this.rides.healCrashes();
       if (this.zone !== z) this.clearNametagLayout();
-      this.clearActorColliders();
-      if (this.zone) this.scene.remove(this.zone.group);
-      this.releaseRoomArt?.();
-      this.releaseRoomArt = z.interior?.onEnter?.(z.group);
-      this.zone = z;
+      if (!reuseTownActors) {
+        this.clearActorColliders();
+        if (this.zone) this.scene.remove(this.zone.group);
+        this.releaseRoomArt?.();
+        this.releaseRoomArt = z.interior?.onEnter?.(z.group);
+        this.zone = z;
+        this.scene.add(z.group);
+      }
       this.zoneRevision++;
       this.streetLife?.observe(this.streetSnapshot());
-      this.scene.add(z.group);
       const indoor = !!z.interior, wild = z.interior?.wild;
       this.jogT = 0;
       this.releaseStoneFraming();
@@ -1362,7 +1366,7 @@ export class Game implements GameApi {
       CUT.r.value = 0;
       this.moveVel.set(0, 0, 0);
       this.nearest = null;
-      this.spawnNpcs();
+      if (!reuseTownActors) this.spawnNpcs();
       // lighting & atmosphere
       this.sky.visible = !indoor;
       this.ambient.group.visible = !indoor;
@@ -3032,7 +3036,7 @@ export class Game implements GameApi {
 
   private requestConversation(sitId: string, actor: NpcActor | null, fromCard = false) {
     this.cancelGuidedWalk();
-    const zone = this.zone;
+    const zoneRevision = this.zoneRevision;
     if (actor) void loadTalkFraming();
     this.quests.stopReplay();
     this.conversationLoads++;
@@ -3042,7 +3046,7 @@ export class Game implements GameApi {
       this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
       opened = true;
     }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active
-      && (!actor || (this.zone === zone && this.npcs.includes(actor))), () => {
+      && (!actor || (this.zoneRevision === zoneRevision && this.npcs.includes(actor))), () => {
       if (this.disposed) return;
       this.conversationLoads--;
       if (fromCard && !opened) this.phone.markMissed(sitId);
