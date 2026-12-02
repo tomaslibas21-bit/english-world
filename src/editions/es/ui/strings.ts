@@ -677,6 +677,8 @@ export const STRINGS: Record<string, string> = {
   "Pastabos": "Notes",
   "Suprasta": "Understood",
   "Daugiau frazių": "More phrases",
+  "Daugiau variantų": "More ways to say it",
+  "Atsakymų pavyzdžiai": "Example replies",
   "Greičio premija": "Speed bonus",
   "Visada naudinga: paprašyti pakartoti, lėčiau, paraidžiui…": "Always useful: asking someone to repeat, slow down, or spell it…",
   "mandagu": "polite",
