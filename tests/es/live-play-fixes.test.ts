@@ -1,6 +1,6 @@
 import { EDITION } from "../../src/edition";
 import { gateAnswerEntry } from "../../src/game/road/phraseEntries";
-import { gateRecording, warmGateRecordings } from "../../src/game/road/phrasePool";
+import { gateRecording, loadPhrasePool, warmGateRecordings } from "../../src/game/road/phrasePool";
 import { motorboatGeometry, motorboatWaterMask } from "../../src/game/rides/shapes";
 import { makeBoats, makeLanchas } from "../../src/game/world/town";
 import { PropFader } from "../../src/game/fade";
@@ -122,7 +122,7 @@ describe("café speech transcripts", () => {
 it("keeps literal units, the natural line, and the café source on a saved word-gate answer", () => {
   const lithuanian = EDITION.helper === "lt";
   const sentence = { en: "¿Hay autobús?", say: "¿Hay autobús?", nat: lithuanian ? "Ar čia važinėja autobusas?" : "Does a bus stop here?",
-    units: [{ en: "¿Hay", lt: lithuanian ? "Ar yra" : "Is there" }, { en: "autobús?", lt: lithuanian ? "autobusas?" : "a bus?", flag: "transport" }] };
+    units: [{ en: "¿Hay", lt: lithuanian ? "Ar yra" : "Is there" }, { en: "autobús?", lt: lithuanian ? "autobusas?" : "bus?", flag: "transport" }] };
   const prompt: Prompt = { word: { en: sentence.en, lt: sentence.nat, sentence, situation: "s72-cafe",
     clip: { voice: "coach", speed: 1, male: false, say: sentence.say } }, right: 0,
     options: [sentence.nat, "second", "third"] };
@@ -142,6 +142,8 @@ it("keeps literal units, the natural line, and the café source on a saved word-
 
 it("takes the aligned recording only for an exact spoken and displayed word sequence", async () => {
   const [phrase] = await warmGateRecordings();
+  const pool = await loadPhrasePool();
+  expect(pool.phrases?.some(({ f }) => f === "¿El coche también?")).toBe(false);
   const recorded = gateRecording(phrase.f, phrase.words);
   expect(recorded?.t).toEqual(phrase.t);
   expect(recorded?.fClip).toBe(phrase.fClip);

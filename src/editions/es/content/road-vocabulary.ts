@@ -23,7 +23,11 @@ export function classifyRoadWord(word: string, gap: boolean, previous: string): 
   if (/(?:ando|iendo)$/u.test(word)) return { role: "gerund" };
 }
 
-export const ROAD_SKIP = { words: new Set<string>(), phrases: new Set<string>() };
+export const ROAD_SKIP = {
+  words: new Set<string>(),
+  // “¿El coche también?” refers back to something the other person just asked or offered.
+  phrases: new Set(["pc-en-071", "pc-lt-071"]),
+};
 
 export const ROAD_COURTESY = new Set("sí|no|hola|gracias|bien|muy bien|claro|perfecto|listo|de acuerdo|bueno|oye|vale|ok|adiós|buenas|por favor|perdón|ándale|órale|qué|ajá".split("|"));
 
