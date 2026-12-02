@@ -1,6 +1,7 @@
 import { dueCards, useCards } from "../../state/cards";
 import { useStore } from "../../state/store";
 import { audio } from "../audio";
+import { warmGateRecordings } from "./phrasePool";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
 import { SayItRound, sayItWords } from "../kit/sayIt";
 import { gatePhraseOptions, gateWordEntry, resolvedGateWord } from "./phraseEntries";
@@ -20,7 +21,11 @@ export async function loadWordPrompts(): Promise<PromptPool> {
   const { progress } = useStore.getState(), { cards } = useCards.getState();
   try {
     await audio.init();
-    return wordPrompts(await loadPool(progress, cards, (...clip) => audio.hasClip(...clip), true, true));
+    const [pool] = await Promise.all([
+      loadPool(progress, cards, (...clip) => audio.hasClip(...clip), true, true),
+      warmGateRecordings().catch(() => undefined),
+    ]);
+    return wordPrompts(pool);
   } catch {
     return { listen: [], gaps: [] };
   }

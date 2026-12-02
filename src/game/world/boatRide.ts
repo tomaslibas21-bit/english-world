@@ -18,4 +18,5 @@ export function markTownBoat(mesh: Mesh, hull: BufferGeometry, id: string, tint:
     wide: Math.max(max.x, -min.x),
   };
   mesh.userData.rideBoat = data;
+  mesh.userData.opaqueBoat = true;
 }

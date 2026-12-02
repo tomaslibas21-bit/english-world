@@ -24,6 +24,7 @@ type SeaUi = {
   prompt?: Prompt;
   sayIt?: SayItCue;
   gateId?: number;
+  openingGate?: boolean;
   answeredLane?: number;
   hurryAvailable: boolean;
   remaining: number;

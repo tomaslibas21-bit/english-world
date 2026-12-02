@@ -119,7 +119,7 @@ function DriveOverlay({ touch }: { touch: boolean }) {
           game?.hold(false);
         }}>{words.drift}</button>
     </WordRideTouch>
-    {!touch ? <div className="road-controls">{words.controls} · ↑ – greičiau</div>
+    {!touch ? <div className="road-controls">{words.controls} · Laikyk ↑, kad greitėtum</div>
       : !usedHurry && remaining >= DRIVE_SECONDS - 3 && <p className="road-controls" data-ride-gesture>↑ {WORD_RIDE_TOUCH.faster}</p>}
   </>;
 }

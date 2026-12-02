@@ -16,15 +16,12 @@ export class WordRideControls {
   private padLane = 0;
   // A stick held while entering the ride needs to return to neutral before it can hurry.
   private forwardHeld = true;
+  private touchForward = false;
+  private swipeForward = false;
+  private padForward = false;
+  private neutralStick = false;
 
   constructor(private nudge: (direction: number) => void, private currentGate: () => GatePacer | undefined) {}
-
-  private hurry() {
-    const gate = this.currentGate();
-    if (!gate?.hurryAvailable) return;
-    gate.hurry();
-    useHurryHelp.setState({ used: true });
-  }
 
   key({ key, repeat, keys }: Extract<ModeInput, { kind: "key" }>) {
     const lane = key === "arrowleft" || key === "a" ? -1 : key === "arrowright" || key === "d" ? 1 : 0;
@@ -35,14 +32,15 @@ export class WordRideControls {
       if (lane) {
         this.keyLane = lane;
         this.nudge(lane);
-      } else if (up) this.hurry();
+      }
     }
     keys.add(key);
     return true;
   }
 
   action(name: string, value?: string | boolean) {
-    if (name === "hurry") this.hurry();
+    if (name === "hold-hurry") this.touchForward = value === true || value === "true";
+    if (name === "swipe-hurry") this.swipeForward = value === "true";
     if (name !== "hold-lane" && name !== "step-lane") return;
     const lane = value === "-1" ? -1 : value === "1" ? 1 : 0;
     if (name === "hold-lane") {
@@ -58,15 +56,19 @@ export class WordRideControls {
       this.padLane = lane;
       this.nudge(lane);
     } else if (!(held & (this.padLane < 0 ? PadButton.Left : PadButton.Right))) this.padLane = 0;
-    if (pressed & PadButton.Up) this.hurry();
+    this.padForward = !!(held & PadButton.Up);
   }
 
-  releaseTouch() { this.touchLane = 0; }
+  releaseTouch() { this.touchLane = 0; this.touchForward = this.swipeForward = false; }
 
   step(x: number, y: number) {
-    const held = y >= (this.forwardHeld ? 0.25 : 0.48);
-    if (held && !this.forwardHeld && !forward(this.keys)) this.hurry();
-    this.forwardHeld = held;
+    this.forwardHeld = y >= (this.forwardHeld ? 0.25 : 0.48);
+    if (!this.forwardHeld) this.neutralStick = true;
+    const gate = this.currentGate();
+    if (gate) {
+      gate.setAccelerator(!!forward(this.keys) || this.touchForward || this.swipeForward || this.padForward || (this.neutralStick && this.forwardHeld));
+      if (gate.hurrying && !useHurryHelp.getState().used) useHurryHelp.setState({ used: true });
+    }
     if (this.touchLane || this.padLane) return this.touchLane || this.padLane;
     const keys = this.keys;
     if (keys && this.keyLane) {

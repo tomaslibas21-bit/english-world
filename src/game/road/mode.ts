@@ -459,7 +459,8 @@ export class RoadMode {
       audio.roadAccent("arch", lane);
       const word = resolvedGateWord(prompt);
       const before = score.points;
-      const correct = score.answer(prompt, lane, word, approach.hurrying);
+      const hurried = approach.speedBonus(car.crossingSpeed);
+      const correct = score.answer(prompt, lane, word, hurried);
       if (correct) {
         car.boost = approach.hurrying ? HURRY_RECOVERY : ROAD_BOOST_SECONDS;
         view.celebrate(frame.time, distance, lane, LANE_PAINT[lane]);
@@ -475,7 +476,7 @@ export class RoadMode {
       const options = useRoad.getState().prompt?.options ?? prompt.options;
       useRoad.setState({ sayIt: undefined, streak: score.streak, choosing: false, hurryAvailable: false, answer: { lane, correct },
         points: score.points,
-        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id, hurried: approach.hurrying } : undefined,
+        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id, hurried } : undefined,
         feedback: { correct, word, phrase: !!prompt.phrase, comparison: correct ? undefined : {
           chosen: options[lane], expected: options[prompt.right], lang: prompt.phrase || prompt.gap ? "en" : "lt",
         } } });

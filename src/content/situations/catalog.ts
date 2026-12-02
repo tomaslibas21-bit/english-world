@@ -38,10 +38,30 @@ export function loadSituation(id: string): Promise<SituationDef | null> {
   return p;
 }
 
-/** Starts loading these conversations' files in the background (the ones not loaded or loading yet). */
+const queued = new Set<string>();
+let prefetching = false;
+
+function nextPrefetch() {
+  if (prefetching || !queued.size) return;
+  prefetching = true;
+  const fetchNext = () => {
+    const id = queued.values().next().value;
+    if (id === undefined) { prefetching = false; return; }
+    queued.delete(id);
+    void loadSituation(id).catch(() => {}).finally(() => {
+      prefetching = false;
+      nextPrefetch();
+    });
+  };
+  if (typeof window !== "undefined" && window.requestIdleCallback) window.requestIdleCallback(fetchNext);
+  else setTimeout(fetchNext, 0);
+}
+
+/** Load likely conversations during idle time without evaluating a batch in the same frame. */
 export function prefetchSituations(ids: Iterable<string>) {
   // The gym lines share the conversation chunk. Fetch it on explicit conversation or workout entry.
   for (const id of ids) if (id !== GYM_ENTRY.situation && !loaded.has(id) && !pending.has(id) && LOAD[id]) {
-    loadSituation(id).catch(() => { /* again when it opens */ });
+    queued.add(id);
   }
+  nextPrefetch();
 }

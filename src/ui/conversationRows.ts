@@ -118,6 +118,11 @@ export function replyScrollTop(height: number, scrollTop: number, rows: ReadingR
   return nearest ? Math.min(maxTop, nearest.position) : scrollTop;
 }
 
+function boxOf(element: HTMLElement): ReadingRow {
+  const rect = element.getBoundingClientRect();
+  return { top: rect.top, bottom: rect.bottom };
+}
+
 function transcriptRows(box: HTMLElement): (ReadingRow & { unit?: HTMLElement })[] {
   const top = box.getBoundingClientRect().top + box.clientTop;
   const rows: (ReadingRow & { unit?: HTMLElement })[] = [];
@@ -157,18 +162,32 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     const readingBox = transcript?.parentElement;
     const panel = readingBox?.classList?.contains("transcript-window") ? readingBox.parentElement : readingBox;
     const choices = panel?.querySelector<HTMLElement>(".yt-scroll");
+    const choicesBox = choices?.parentElement;
+    const inputBar = panel?.querySelector<HTMLElement>(".yt-bottom");
     const footer = transcript?.querySelector<HTMLElement>(".transcript-footer");
     const bubble = footer?.parentElement;
     const body = bubble?.querySelector<HTMLElement>(".bubble-content");
     const moreText = footer?.querySelector<HTMLButtonElement>(".transcript-more");
     const tail = footer?.querySelector<HTMLElement>(".transcript-tail");
+    const moreReplies = panel?.querySelector<HTMLButtonElement>(".choices-more");
+    const earlierReplies = panel?.querySelector<HTMLButtonElement>(".choices-earlier");
     if (!transcript || !panel || !conv.active || conv.introOpen) return;
     const portrait = window.matchMedia(PORTRAIT_PHONE);
     const sideways = window.matchMedia(SIDEWAYS_PHONE);
     panel.toggleAttribute("data-partner-expanded", expandedTurn.current?.key === turnKey);
     let frame: number | undefined;
+    let replyWindow: ReturnType<typeof snapCompleteRows>;
+    let choicesEnd = { height: -1, atEnd: false };
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
     const hiddenWords = new Set<HTMLElement>();
     const observed = new Set<Element>();
+    const place = (button: HTMLElement, box: HTMLElement, cut: number) => {
+      const view = box.getBoundingClientRect(), parent = button.parentElement!;
+      const origin = parent.getBoundingClientRect();
+      button.style.left = `${view.left - origin.left - parent.clientLeft}px`;
+      button.style.width = `${box.clientWidth}px`;
+      button.style.top = `${Math.ceil(view.top - origin.top - parent.clientTop + cut)}px`;
+    };
     const clip = (box: HTMLElement, window: ReturnType<typeof snapCompleteRows>) => {
       box.style.setProperty("--complete-row-top", `${window.top}px`);
       box.style.setProperty("--complete-row-bottom", `${Math.max(0, box.clientHeight - window.bottom)}px`);
@@ -248,6 +267,71 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       }
       clip(transcript, textWindow);
 
+      if (choices && moreReplies) {
+        // A mic bar that grows (a second status line) must not push the end of the list out of view.
+        if (browsing && choicesEnd.atEnd && choices.clientHeight !== choicesEnd.height) {
+          choices.scrollTop = choices.scrollHeight - choices.clientHeight;
+        }
+        // In a compact panel, measure the available space even after pulling the bar up to the last whole reply.
+        const shortBrowsing = browsing && panel.hasAttribute("data-short-turn") && !!inputBar;
+        const extraRoom = shortBrowsing ? Math.max(0, Math.floor(window.innerHeight - inputBar.getBoundingClientRect().bottom)) : 0;
+        const choiceHeight = Math.max(choices.clientHeight, Math.min(choices.scrollHeight, choices.clientHeight + extraRoom));
+        const viewTop = choices.getBoundingClientRect().top + choices.clientTop;
+        const replies = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS));
+        const rows = replies.map((reply) => {
+          const rect = reply.getBoundingClientRect();
+          return { top: rect.top - viewTop, bottom: rect.bottom - viewTop };
+        });
+        let earlierHeight = 0;
+        if (earlierReplies) {
+          place(earlierReplies, choices, 0);
+          // A reply too tall to fit below the cue takes the top itself; the cue returns once it scrolls on.
+          const tallAtTop = rows.some((r, index) => Math.abs(r.top - 4) <= 2
+            && replyTarget(index, r, choiceHeight) === 4 && r.bottom <= choiceHeight);
+          earlierReplies.hidden = !rows.some((r) => r.top < -1) || conv.phase !== "you"
+            || choiceHeight < EARLIER_REPLY_HEIGHT + 44 || tallAtTop;
+          if (!earlierReplies.hidden) earlierHeight = Math.max(EARLIER_REPLY_HEIGHT, earlierReplies.getBoundingClientRect().height);
+        }
+        const tail = browsing || earlierHeight ? replyTailSpace(choiceHeight, choices.scrollHeight,
+          choices.scrollTop, rows, parseFloat(choices.style.getPropertyValue("--choices-tail-space")) || 0) : 0;
+        if (choices.style.getPropertyValue("--choices-tail-space") !== `${tail}px`) {
+          choices.style.setProperty("--choices-tail-space", `${tail}px`);
+        }
+        place(moreReplies, choices, 0);
+        moreReplies.hidden = false;
+        const available = Math.max(0, choiceHeight - earlierHeight);
+        const cueHeight = Math.ceil(moreReplies.getBoundingClientRect().height);
+        const snapped = snapCompleteRows(available,
+          rows.map((r) => ({ top: r.top - earlierHeight, bottom: r.bottom - earlierHeight })),
+          cueHeight, false, 0, true);
+        replyWindow = { ...snapped, top: snapped.top + earlierHeight, bottom: snapped.bottom + earlierHeight };
+        moreReplies.toggleAttribute("data-empty", replyWindow.complete === 0);
+        // In the smallest keyboard viewport, give the scrollport to the reply itself.
+        const completeWithoutCue = rows.some((row) => row.top >= earlierHeight && row.bottom <= choiceHeight);
+        const nativeScroll = available < cueHeight || (!replyWindow.complete && (browsing || completeWithoutCue));
+        moreReplies.hidden = nativeScroll || !replyWindow.more || !rows.length || conv.phase !== "you"
+          || Math.ceil(replyWindow.bottom) + cueHeight > choiceHeight;
+        const cueBottom = Math.ceil(replyWindow.bottom) + cueHeight;
+        const snugHeight = shortBrowsing && !moreReplies.hidden ? `${cueBottom}px` : "";
+        if (choicesBox?.style.getPropertyValue("--short-choice-limit") !== snugHeight) {
+          choicesBox?.style.setProperty("--short-choice-limit", snugHeight);
+        }
+        let visibleWindow = rows.length && !nativeScroll ? replyWindow : { ...replyWindow, top: 0, bottom: choiceHeight };
+        if (nativeScroll) {
+          const units = Array.from(choices.querySelectorAll<HTMLElement>(".il > .u, .gx-btns, .rp-res"));
+          if (units.length) {
+            const complete = snapCompleteRows(available, units.map((unit) => {
+              const rect = unit.getBoundingClientRect();
+              return { top: rect.top - viewTop - earlierHeight, bottom: rect.bottom - viewTop - earlierHeight };
+            }), 0, false, 0, true);
+            visibleWindow = { ...complete, top: complete.top + earlierHeight, bottom: complete.bottom + earlierHeight };
+          }
+        }
+        clip(choices, visibleWindow);
+        place(moreReplies, choices, replyWindow.bottom);
+        choicesEnd = { height: choices.clientHeight, atEnd: browsing && choices.scrollTop > 0
+          && choices.scrollTop >= choices.scrollHeight - choices.clientHeight - 1 };
+      }
       // Retarget after React replaces a grouped turn or changes the offered answers.
       const content = new Set<Element>([...transcript.querySelectorAll(":scope > .msg"),
         ...(choices?.querySelectorAll(REPLY_ROWS) ?? [])]);
@@ -270,32 +354,91 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.dispatchEvent(new Event("conversation-reading-change"));
       update();
     };
+    const revealReplies = () => {
+      if (!choices || !replyWindow) return;
+      const empty = replyWindow.complete === 0;
+      const replies = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS));
+      const next = empty ? replies[0] : replies.find((row) =>
+        row.getBoundingClientRect().bottom - choices.getBoundingClientRect().top > replyWindow.bottom);
+      transcript.dispatchEvent(new CustomEvent("conversation-show-choices", { detail: { first: empty } }));
+      if (next) choices.scrollTo({
+        top: Math.max(0, choices.scrollTop + next.getBoundingClientRect().top - choices.getBoundingClientRect().top
+          - replyTarget(replies.indexOf(next), boxOf(next), choices.clientHeight)),
+        behavior: "instant",
+      });
+      update();
+    };
+    const revealEarlier = () => {
+      if (!choices) return;
+      const replies = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS));
+      const viewTop = choices.getBoundingClientRect().top;
+      const current = replies.findIndex((r) => r.getBoundingClientRect().top >= EARLIER_REPLY_HEIGHT + viewTop - 1);
+      const index = Math.max(0, current - 1), previous = replies[index];
+      if (previous) choices.scrollTo({
+        top: Math.max(0, choices.scrollTop + previous.getBoundingClientRect().top - viewTop
+          - replyTarget(index, boxOf(previous), choices.clientHeight)), behavior: "instant",
+      });
+      update();
+    };
+    const settleChoices = () => {
+      clearTimeout(scrollTimer);
+      if (!choices) return;
+      update(); // The tail space decides where the list can end; measure it before choosing a resting place.
+      const viewTop = choices.getBoundingClientRect().top + choices.clientTop;
+      const rows = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS), (r) => {
+        const rect = r.getBoundingClientRect();
+        return { top: rect.top - viewTop, bottom: rect.bottom - viewTop };
+      });
+      const top = replyScrollTop(choices.clientHeight, choices.scrollTop, rows, EARLIER_REPLY_HEIGHT,
+        choices.scrollHeight - choices.clientHeight);
+      if (Math.abs(top - choices.scrollTop) > 1) choices.scrollTo({ top, behavior: "instant" });
+      update();
+    };
+    const scrollChoices = () => {
+      update();
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(settleChoices, 80); // Fallback for browsers without scrollend.
+    };
     const observer = new ResizeObserver(afterLayout);
     observer.observe(transcript);
     if (choices) observer.observe(choices);
     const mutations = new MutationObserver(afterLayout);
-    mutations.observe(transcript, { childList: true, subtree: true });
-    if (choices) mutations.observe(choices, { childList: true, subtree: true });
+    mutations.observe(panel, { childList: true, subtree: true, characterData: true });
     transcript.addEventListener("scroll", update, { passive: true });
+    choices?.addEventListener("scroll", scrollChoices, { passive: true });
+    choices?.addEventListener("scrollend", settleChoices);
     transcript.addEventListener("conversation-reading-change", afterLayout);
     moreText?.addEventListener("click", revealText);
+    moreReplies?.addEventListener("click", revealReplies);
+    earlierReplies?.addEventListener("click", revealEarlier);
     update();
     afterLayout();
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
+      clearTimeout(scrollTimer);
       observer.disconnect();
       mutations.disconnect();
       transcript.removeEventListener("scroll", update);
+      choices?.removeEventListener("scroll", scrollChoices);
+      choices?.removeEventListener("scrollend", settleChoices);
       transcript.removeEventListener("conversation-reading-change", afterLayout);
       moreText?.removeEventListener("click", revealText);
+      moreReplies?.removeEventListener("click", revealReplies);
+      earlierReplies?.removeEventListener("click", revealEarlier);
       for (const word of hiddenWords) word.removeAttribute("data-after-preview");
-      transcript.removeAttribute("data-complete-rows");
-      transcript.style.removeProperty("--complete-row-top");
-      transcript.style.removeProperty("--complete-row-bottom");
+      choices?.style.removeProperty("--choices-tail-space");
+      choicesBox?.style.removeProperty("--short-choice-limit");
+      for (const box of [transcript, choices]) {
+        box?.removeAttribute("data-complete-rows");
+        box?.style.removeProperty("--complete-row-top");
+        box?.style.removeProperty("--complete-row-bottom");
+      }
       panel.removeAttribute("data-partner-expanded");
       body?.style.removeProperty("--partner-preview-bottom");
       if (footer) footer.hidden = true;
       if (tail) tail.hidden = true;
+      if (moreReplies) moreReplies.hidden = true;
+      if (earlierReplies) earlierReplies.hidden = true;
     };
   }, [ref, conv.active, conv.introOpen, conv.phase, conv.run, lastId,
     settings.lt, settings.ipa, settings.ltNatural, settings.sayLt, settings.sayIpa, settings.textSize, conv.typing]);

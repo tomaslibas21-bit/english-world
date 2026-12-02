@@ -28,7 +28,7 @@ export class PropFader {
     const m4 = new THREE.Matrix4(), s = new THREE.Sphere(), box = new THREE.Box3();
     root.traverse((o) => {
       const mesh = o as THREE.InstancedMesh;
-      if (!mesh.isInstancedMesh || skip?.(o) || Array.isArray(mesh.material)) return;
+      if (!mesh.isInstancedMesh || o.userData.opaqueBoat || skip?.(o) || Array.isArray(mesh.material)) return;
       const g = mesh.geometry;
       if (!g.boundingSphere) g.computeBoundingSphere();
       if (!g.boundingBox) g.computeBoundingBox();

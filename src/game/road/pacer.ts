@@ -105,13 +105,30 @@ export class GatePacer {
   limit = Infinity;
   replay?: CueClock;
   hurrying = false;
-  get hurryAvailable() { return !this.hurrying; }
+  private accelerator = false;
+  private heldSeconds = 0;
+  get hurryAvailable() { return true; }
 
   constructor(position: number, readonly pace: number, readonly cue: CueClock, private readonly lead = 0) {
     this.distance = position + pace * Math.max(lead, cue.estimate + CHOOSE_WINDOW);
   }
 
-  hurry() { this.hurrying = true; }
+  setAccelerator(held: boolean) {
+    this.accelerator = held;
+    if (!held) {
+      this.heldSeconds = 0;
+      this.hurrying = false;
+    }
+  }
+
+  hurry() {
+    this.setAccelerator(true);
+    this.hurrying = true;
+  }
+
+  speedBonus(crossingSpeed: number) {
+    return this.hurrying && crossingSpeed > this.pace * CATCH_UP;
+  }
 
   repeat(cue: CueClock) {
     // Once the question has needed text, keep it visible through further replay attempts.
@@ -122,6 +139,10 @@ export class GatePacer {
 
   step(dt: number, position: number) {
     if (dt <= 0) return;
+    if (this.accelerator) {
+      this.heldSeconds += dt;
+      if (this.heldSeconds >= 0.12) this.hurrying = true;
+    }
     this.cue.step(dt);
     this.replay?.step(dt);
     const cueLeft = this.cue.end === undefined ? this.cue.endsIn + CHOOSE_WINDOW
@@ -213,6 +234,10 @@ export class HurryDrive {
   constructor(private readonly kind: "road" | "sea" = "sea") {}
 
   step(dt: number, left: number | undefined, speed: number, accel: number, cruise: number) {
+    if (this.leg && !this.leg.recovery && left === undefined) {
+      const ramp = limitedSpeedRamp(speed, cruise, accel, HURRY_RECOVERY);
+      this.leg = { ramp, age: 0, end: ramp.duration, recovery: true };
+    }
     if (!this.leg) {
       if (left === undefined || left <= 1e-6 || dt <= 0) return;
       const maxSpeed = this.kind === "road" ? ROAD_HURRY_SPEED : SEA_HURRY_SPEED;
@@ -220,12 +245,12 @@ export class HurryDrive {
       this.strength = Math.min(1, Math.max(0, (this.leg.ramp.to - speed) / (cruise * 1.8)));
     }
     const leg = this.leg;
-    let crossAt: number | undefined;
+    let crossAt: number | undefined, crossingSpeed: number | undefined;
     let distance = 0;
     if (!leg.recovery && leg.age + dt >= leg.end - 1e-9) {
       crossAt = Math.max(0, Math.min(dt, leg.end - leg.age));
       distance = leg.ramp.distance(leg.end) - leg.ramp.distance(leg.age);
-      const speed = leg.ramp.speed(leg.end), accel = leg.ramp.accel(leg.end);
+      const speed = crossingSpeed = leg.ramp.speed(leg.end), accel = leg.ramp.accel(leg.end);
       const ramp = limitedSpeedRamp(speed, cruise, accel, HURRY_RECOVERY);
       this.leg = { ramp, age: 0, end: ramp.duration, recovery: true };
     }
@@ -237,7 +262,7 @@ export class HurryDrive {
     const eased = progress * progress * (3 - 2 * progress);
     this.feel = this.strength * (motion.recovery ? 1 - eased : eased);
     if (motion.recovery && age >= motion.end) this.leg = undefined;
-    return { speed: motion.ramp.speed(age), accel: motion.ramp.accel(age), distance, crossAt };
+    return { speed: motion.ramp.speed(age), accel: motion.ramp.accel(age), distance, crossAt, crossingSpeed };
   }
 }
 

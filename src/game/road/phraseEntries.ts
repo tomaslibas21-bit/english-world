@@ -2,16 +2,16 @@ import type { ResolvedPhrase } from "../kit/phrases";
 import type { GateWord, Phrase, Prompt } from "./words";
 
 function pair(en: string, lt: string, say = en) {
-  return { en, nat: lt, say, units: [{ en, lt }] };
+  return { en, nat: lt, say, units: [] };
 }
 
 function phraseSentence(phrase: Phrase) {
-  return { ...pair(phrase.f, phrase.p), units: phrase.units ? [...phrase.units] : [{ en: phrase.f, lt: phrase.p }] };
+  return { ...pair(phrase.f, phrase.p), units: [...(phrase.units ?? [])] };
 }
 
 export function resolvedGateWord(prompt: Prompt): GateWord {
   const { en, lt, situation } = prompt.word;
-  return { en, lt, situation, sentence: prompt.phrase ? phraseSentence(prompt.phrase) : prompt.gap?.full ?? pair(en, lt, prompt.word.clip.say) };
+  return { en, lt, situation, sentence: prompt.phrase ? phraseSentence(prompt.phrase) : prompt.gap?.full ?? prompt.word.sentence ?? pair(en, lt, prompt.word.clip.say) };
 }
 
 export function gateWordEntry(word: GateWord, title?: string): ResolvedPhrase {

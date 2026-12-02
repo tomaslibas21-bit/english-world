@@ -1,7 +1,7 @@
 export const ROAD_CONES = ["cone.glb", "cone-flat.glb"] as const;
 
 export const ROAD_UI = {
-  title: "Kelias per dykumą", hint: "Klausyk ir važiuok pro teisingus vartus",
+  title: "Kelias per dykumą", hint: "Važiuok pro vartus su tinkamu vertimu",
   hear: "Ką išgirdai?", gap: "Kurio žodžio trūksta?", replay: "Klausyti dar kartą",
   right: "Teisingai!", wrong: "Ne visai. Teisingai:", streak: "Serija",
   ghost: "Geriausias važiavimas", time: "Laikas",
