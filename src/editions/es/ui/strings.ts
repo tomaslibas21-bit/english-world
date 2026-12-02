@@ -438,6 +438,7 @@ export const STRINGS: Record<string, string> = {
   "Kalbėk angliškai su miestelio žmonėmis – kavinėje, taksi, oro uoste ar pas gydytoją. Kiekviename pokalbyje matysi, ką daryti ir ką pasakyti.": "Speak Spanish with the people of the town – at the café, in a taxi, at the airport, or at the doctor's. In every conversation you'll see what to do and what to say.",
   "Tavo vardas": "Your first name",
   "Pvz., Rūta": "e.g., Emily",
+  "Kad pokalbiuose ir pasisveikinime būtų Tavo vardas (pvz., „{example}“).": "So your name shows up in your lines and greetings (e.g., “{example}”).",
   "Pavardė": "Last name",
   "(nebūtina)": "(optional)",
   "Pvz., Petraitė": "e.g., Miller",
@@ -445,6 +446,10 @@ export const STRINGS: Record<string, string> = {
   "Kaip į Tave kreiptis?": "How should we address you?",
   "Vyras": "Man",
   "Moteris": "Woman",
+  "Kad Tavo veikėjas, balsas ir žodžių formos („pasiruošęs“ ar „pasiruošusi“) tiktų Tau.": "So your character, voice, and word forms (cansado / cansada) fit you.",
+  "Įrašyk vardą ir pasirink, kaip į Tave kreiptis – tada galėsi pradėti.": "Type your name and choose how to be addressed to start.",
+  "Įrašyk vardą – tada galėsi pradėti.": "Type your name to start.",
+  "Pasirink, kaip į Tave kreiptis – tada galėsi pradėti.": "Choose how to be addressed to start.",
   "Atgal": "Back",
   "Pradėti": "Start",
   // the scene card (src/ui/SceneIntro.tsx)
