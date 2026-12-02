@@ -70,6 +70,7 @@ function DriveOverlay({ touch }: { touch: boolean }) {
   const hurryAvailable = useRoad((s) => s.hurryAvailable);
   const usedHurry = useHurryHelp((state) => state.used);
   const roadAnswer = useRoad((s) => s.answer);
+  const score = useRoad((s) => s.points);
   const points = useRoad((s) => s.pointsPop);
   const gateId = useRoad((s) => s.gateId);
   const feedback = useRoad((s) => s.feedback);
@@ -86,7 +87,7 @@ function DriveOverlay({ touch }: { touch: boolean }) {
     game?.hold(false);
   }, [touch]);
   return <>
-    <WordGateHeader game="road" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, streak }} showHint={remaining >= 147}
+    <WordGateHeader game="road" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, streak }} points={score} showHint={remaining >= 147}
       home={done} replay={() => act("replay")}
       timerMark={checkpoints > 0 && <i key={checkpoints} className="road-checkpoint-count" aria-hidden="true">{checkpoints}/2</i>}
       progressLine={<span className="road-progress" aria-hidden="true">
@@ -101,7 +102,7 @@ function DriveOverlay({ touch }: { touch: boolean }) {
       <b key={gateId} className="road-miss-mark">×</b>
     </div>}
     {points && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
-      <b key={points.gateId} className="road-points-pop">+{points.amount}</b>
+      <b key={points.gateId} className="road-points-pop">+{points.amount}{points.hurried && <small>{"Greičio premija"}</small>}</b>
     </div>}
     <WordRideTouch mode="road" act={act} touch={touch} hurryAvailable={hurryAvailable}>
       <button type="button" className="road-icon" data-pad-aux aria-label={words.horn} onClick={() => act("horn")}><Icon name="horn" size={23} /></button>

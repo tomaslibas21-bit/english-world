@@ -60,7 +60,7 @@ export function buildPool(defs: SituationDef[], progress: Progress, cards: reado
   return { words, gaps };
 }
 
-function collectWords(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false) {
+function collectWords(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false, translationOnly = false) {
   const words = new Map<string, Word>(), gaps = new Map<string, Gap>(), borrowed = new Map<string, Choice>();
   const finished = new Set(wordSources(progress).finished);
   const gender = progress.profile?.gender ?? "f";
@@ -145,6 +145,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
       }
       const clip = rec(sentence.say, cast);
       if (clip) add(sentence.en, gloss, false, clip);
+      if (translationOnly) return;
       for (const [i, unit] of sentence.units.entries()) {
         if (functionWords.has(key(unit.en))) continue;
         const word = add(unit.en, unit.lt, false, undefined, true, {
@@ -193,7 +194,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
   return { words: [...words.values()], gaps: [...gaps.values()], borrowed: [...borrowed.values()] };
 }
 
-export async function loadPool(progress: Progress, cards: readonly Card[], hasClip: HasClip, expand = false): Promise<Pool> {
+export async function loadPool(progress: Progress, cards: readonly Card[], hasClip: HasClip, expand = false, translationOnly = false): Promise<Pool> {
   const { ids, finished } = wordSources(progress);
   const definitions = async (sources: string[]) => {
     const results = await Promise.allSettled(sources.map(loadSituation));
@@ -204,7 +205,8 @@ export async function loadPool(progress: Progress, cards: readonly Card[], hasCl
   const ordered = finished.length ? [...ids].sort((a, b) => Number(saved.has(b)) - Number(saved.has(a))
     || (sitProgress(progress, b).lastPlayed ?? 0) - (sitProgress(progress, a).lastPlayed ?? 0)) : ids;
   const [primary, starters] = await Promise.all([definitions(ordered.slice(0, 8)), definitions(starterIds)]);
-  const first = buildPool(primary, progress, cards, hasClip);
+  const first = translationOnly ? collectWords(primary, progress, cards, hasClip, false, true)
+    : buildPool(primary, progress, cards, hasClip);
   const { borrowed } = collectWords(starters, progress, cards, hasClip, true);
   if (!expand) return { ...first, borrowed };
   const next = ordered.slice(8, 12);
@@ -212,8 +214,8 @@ export async function loadPool(progress: Progress, cards: readonly Card[], hasCl
     .slice(0, 12).map(({ id }) => id)
     .filter((id) => !ordered.includes(id));
   const [rest, reserve] = await Promise.all([definitions(next), definitions(reserveIds)]);
-  const learned = buildPool(rest, progress, cards, hasClip);
-  const fallback = buildPool(reserve, progress, cards, hasClip);
+  const learned = collectWords(rest, progress, cards, hasClip, false, translationOnly);
+  const fallback = collectWords(reserve, progress, cards, hasClip, false, translationOnly);
   return { words: [...first.words, ...learned.words], gaps: [...first.gaps, ...learned.gaps], borrowed, reserve: fallback.words };
 }
 
@@ -305,7 +307,7 @@ export function wordPrompts(pool: Pool) {
     }
     return roles;
   };
-  const hearRoles = byRole(false), gapRoles = byRole(true);
+  const hearRoles = byRole(false), gapRoles = pool.gaps.length ? byRole(true) : undefined;
   const listen = (words: readonly Word[]): WordPrompt[] => words.flatMap((word) => {
     const lt = listenGloss(word);
     if (!lt || !allowedWord(word, lt)) return [];
@@ -323,7 +325,7 @@ export function wordPrompts(pool: Pool) {
     if (!allowedGap(gap)) return [];
     const { word } = gap;
     const context = new Set(tokens(gap.full.en).map(key));
-    const choices = distractors(word, (gapRoles.get(matchKind(word, true)?.role ?? "") ?? [])
+    const choices = distractors(word, (gapRoles?.get(matchKind(word, true)?.role ?? "") ?? [])
       .filter((w) => !context.has(key(w.en)) && tokens(w.en).length === 1), true, hearMeanings, owned).slice(0, 12);
     const label = (w: Word) => w.gapEn ?? gapLabel(w.en);
     const alternatives = [...new Set(choices.map((w) => ("situation" in w ? label(w as Word) : normalized(w.en))))];

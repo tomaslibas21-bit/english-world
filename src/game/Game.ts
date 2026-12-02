@@ -225,6 +225,7 @@ export class Game implements GameApi {
   readonly noticeboard = new DailyBoard(phrase => this.town.noticeboard.paint(phrase));
   zone!: ZoneState;
   private zones = new Map<string, ZoneState>();
+  private roomWarmup?: string;
   player!: GameCharacter;
   private keepsake = new KeepsakeInHand();
   keepsakeKind() { return this.keepsake.kind; }
@@ -3987,6 +3988,16 @@ export class Game implements GameApi {
     }
   }
 
+  private warmNearbyRoom(id: string) {
+    if (typeof window === "undefined" || !window.requestIdleCallback) return;
+    if (this.roomWarmup || this.zones.has(id) || id === CAVE_ZONE) return;
+    this.roomWarmup = id;
+    window.requestIdleCallback(() => {
+      this.roomWarmup = undefined;
+      if (!this.disposed && !this.transitioning && this.zone.id === "town" && this.nearest?.id === id) this.getZone(id);
+    });
+  }
+
   private canWarmCrashShaders() {
     return this.firstExteriorAt !== undefined && this.t - this.firstExteriorAt >= 1
       && this.zone.id === "town" && this.ledges?.ready && this.carVisuals?.ready
@@ -4282,8 +4293,11 @@ export class Game implements GameApi {
             this.crashShadersScheduled = false;
             return;
           }
-          void this.rides.compileCrashShaders(this.renderer, this.scene).then((group) => {
-            if (!this.disposed) this.crashShaderProbes = group;
+          // Some parked vehicles have never been visible in the starting view.
+          void this.renderer.compileAsync(this.rides.group, this.rig.cam, this.scene).then(() => {
+            if (!this.disposed) return this.rides.compileCrashShaders(this.renderer, this.scene);
+          }).then((group) => {
+            if (!this.disposed && group) this.crashShaderProbes = group;
           }).catch((error) => { if (!this.disposed) console.warn("Crash shader warmup unavailable", error); });
         };
         if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 750 });
@@ -5255,6 +5269,7 @@ export class Game implements GameApi {
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
+    if (this.zone.id === "town" && best?.kind === "door") this.warmNearbyRoom(best.id);
     const restoreAdPrompt = best?.kind === "ad" && !st.hud.panel && st.hud.prompt?.adSpotId !== best.id;
     if (changed || restoreAdPrompt || (best?.kind === "staff" && best.label !== st.hud.prompt?.label)) {
       if (changed && best && best.kind !== "noticeboard") {

@@ -1,4 +1,4 @@
-import { specificOfferedAnswer } from "./specificForms";
+import { specificKey, specificOfferedAnswer } from "./specificForms";
 // Dialogue manager: runs one conversation for a situation.
 //
 // Each learner utterance is parsed (NLU), then:
@@ -271,6 +271,22 @@ export class Conversation {
     const onlyCatchAll = res.best?.segments.length && res.best.segments.every((sg) => this.nlu.isCatchAll(sg.intent));
     const fix = !res.ok || !res.best || onlyCatchAll ? soundRepair(this.nlu, this.sit.entities, expected, text) : null;
     return { res, text, fix };
+  }
+
+  /** A full offered reply should settle quickly, including a scoped recognition repair. */
+  probeSpeech(text: string, offered: readonly OfferedAnswer[], spanish: boolean) {
+    const expected = this.expectedIntents();
+    const verdict = this.nlu.probe(text, expected);
+    if (verdict === "complete" || this.soundCheck) return verdict;
+    const key = specificKey(text);
+    const exact = verdict === "open" && key.split(" ").length >= 3 && offered.some(({ en }) => specificKey(en) === key);
+    if (exact) return "complete";
+    const repair = this.opt.offeredForms !== false && specificOfferedAnswer(this.sit.id, text, offered, spanish);
+    if (repair) {
+      const probe = this.nlu.probe(repair.en, expected);
+      if (probe === "complete" || probe === "open") return "complete";
+    }
+    return verdict;
   }
 
   get awaitingSoundConfirmation() { return this.soundCheck !== null; }

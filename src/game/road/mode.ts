@@ -24,7 +24,7 @@ import { karaoke } from "./karaoke";
 import { Lift } from "./lift";
 import { resolvedGateWord } from "./phraseEntries";
 import { loadPhrasePool } from "./phrasePool";
-import { CHOOSE_WINDOW, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, ROAD_BOOST_SECONDS, roadCruise, type GateFeedback } from "./pacer";
+import { CHOOSE_WINDOW, FIRST_GATE_SECONDS, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, ROAD_BOOST_SECONDS, roadCruise, type GateFeedback } from "./pacer";
 import { DRIVE_SECONDS, FIRST_GATE, gateSayItTarget, gateWord, RunScore, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker } from "./run";
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "./save";
 import { FINISH_COAST, ROAD_CHECKPOINTS, RoadLandmark, roadLandmarkDistance } from "./route";
@@ -311,7 +311,7 @@ export class RoadMode {
     audio.stopAmbience();
     if (edition === "maple-harbor") audio.startRideSound("road");
     countPlay("games", "road");
-    useRoad.setState({ phase: "drive", way: run.way, remaining: DRIVE_SECONDS, streak: 0, checkpointsPassed: 0, ghost: !!this.best, result: undefined, feedback: undefined });
+    useRoad.setState({ phase: "drive", way: run.way, remaining: DRIVE_SECONDS, points: 0, streak: 0, checkpointsPassed: 0, ghost: !!this.best, result: undefined, feedback: undefined });
   }
 
   private warmNextPrompt(run: Run) {
@@ -363,7 +363,7 @@ export class RoadMode {
     if (!prompt) return;
     const { car, score, view } = run;
     run.nextPrompt = undefined;
-    const approach = run.approach = new GatePacer(car.s + view.bumperOffset, Math.max(car.speed, roadCruise(score.elapsed)), startCue(prompt));
+    const approach = run.approach = new GatePacer(car.s + view.bumperOffset, Math.max(car.speed, roadCruise(score.elapsed)), startCue(prompt), score.total === 0 ? FIRST_GATE_SECONDS : 0);
     const arch = approach.distance;
     if (run.gate) run.gate.place(arch, prompt);
     else {
@@ -459,7 +459,7 @@ export class RoadMode {
       audio.roadAccent("arch", lane);
       const word = resolvedGateWord(prompt);
       const before = score.points;
-      const correct = score.answer(prompt, lane, word);
+      const correct = score.answer(prompt, lane, word, approach.hurrying);
       if (correct) {
         car.boost = approach.hurrying ? HURRY_RECOVERY : ROAD_BOOST_SECONDS;
         view.celebrate(frame.time, distance, lane, LANE_PAINT[lane]);
@@ -474,7 +474,8 @@ export class RoadMode {
       run.gate.cross(lane, correct);
       const options = useRoad.getState().prompt?.options ?? prompt.options;
       useRoad.setState({ sayIt: undefined, streak: score.streak, choosing: false, hurryAvailable: false, answer: { lane, correct },
-        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id } : undefined,
+        points: score.points,
+        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id, hurried: approach.hurrying } : undefined,
         feedback: { correct, word, phrase: !!prompt.phrase, comparison: correct ? undefined : {
           chosen: options[lane], expected: options[prompt.right], lang: prompt.phrase || prompt.gap ? "en" : "lt",
         } } });
@@ -504,7 +505,8 @@ export class RoadMode {
       player.update(dt);
     }
     const remaining = Math.ceil(DRIVE_SECONDS - score.elapsed);
-    if (useRoad.getState().remaining !== remaining) useRoad.setState({ remaining });
+    const ui = useRoad.getState();
+    if (ui.remaining !== remaining || ui.points !== score.points) useRoad.setState({ remaining, points: score.points });
     if (run.coast !== undefined && run.coast >= FINISH_COAST && !run.feedback) this.finish(run);
   }
 
@@ -560,7 +562,7 @@ export class RoadMode {
     const cards = keepRunPhrases(score, ROAD_UI.title);
     useStore.getState().setHud({ ride: null });
     useRoad.setState({ phase: "result", feedback: undefined, prompt: undefined, gateId: undefined, sayIt: undefined, result: {
-      points: score.points, right: score.right, total: score.total, streak: score.bestStreak, distance: run.distance,
+      points: score.points, speedBonus: score.speedBonus, right: score.right, total: score.total, streak: score.bestStreak, distance: run.distance,
       record, cards, ...practiceResult(score, run.way, ROAD_UI.title), ...score.sayIt.result,
     } });
     if (this.lift) void this.say("rd_end");

@@ -35,7 +35,7 @@ export function SeaOverlay({ touch }: { touch: boolean }) {
       {prompt && gateId !== undefined && <GateLabels key={gateId} mode="sea" prompt={prompt} gateId={gateId} steer={steer} answeredLane={answeredLane} />}
       {phase === "drive" && <WordRideTouch mode="sea" act={act} touch={touch} hurryAvailable={hurryAvailable} />}
       {pointsPop && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
-        <b key={pointsPop.gateId} className="road-points-pop">+{pointsPop.amount}</b>
+        <b key={pointsPop.gateId} className="road-points-pop">+{pointsPop.amount}{pointsPop.hurried && <small>{"Greičio premija"}</small>}</b>
       </div>}
       {showHint && <p className="road-controls" data-steered={steered || undefined} data-ride-gesture={touch || undefined}>
         {touch ? WORD_RIDE_TOUCH.seaHint.map((line) => <span key={line}>{line}</span>) : `${words.controls} · ↑ – greičiau`}

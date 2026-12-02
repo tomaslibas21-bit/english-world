@@ -9,6 +9,9 @@ import { OpenSky } from "../src/game/kit/openSky";
 import { audio } from "../src/game/audio";
 import { CameraRig } from "../src/game/camera";
 import { Rides, type RideHost } from "../src/game/rides/Rides";
+import { FIRST_GATE_SECONDS } from "../src/game/road/pacer";
+import { SPEED_BONUS } from "../src/game/road/run";
+import { TITLE_SECONDS } from "../src/game/sea/crossing";
 import { CRUISE_SPEED } from "../src/game/sea/course";
 import type { SeaHost } from "../src/game/sea/entry";
 import { SEA_VIEW, seaHorizon } from "../src/game/sea/look";
@@ -112,7 +115,6 @@ describe("rendering the first sea approach", () => {
       documentElement: {},
       createElement: () => ({ getContext: () => ({ measureText: (text: string) => ({ width: text.length * 45 }) }) }),
     });
-    vi.spyOn(audio, "playGateClip").mockReturnValue({ status: "loading", currentTime: 0, managedLoad: hurry, stop() {} });
     if (hurry) {
       vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: fine)" && w >= 900 }));
       vi.stubGlobal("innerWidth", w);
@@ -121,6 +123,24 @@ describe("rendering the first sea approach", () => {
       useStore.setState({ settings: { ...useStore.getState().settings, quality: w >= 900 ? "high" : "low" } });
     }
     let time = 10;
+    let nextFrame = 0;
+    const animationFrames = new Map<number, FrameRequestCallback>();
+    vi.spyOn(performance, "now").mockImplementation(() => time * 1000);
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      animationFrames.set(++nextFrame, callback);
+      return nextFrame;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => animationFrames.delete(id));
+    vi.spyOn(audio, "clipDuration").mockReturnValue(0.35);
+    vi.spyOn(audio, "playGateClip").mockImplementation((_clip, role) => {
+      if (role === "cue") return { status: "loading", currentTime: 0, managedLoad: hurry, stop() {} };
+      const began = time, duration = 0.35;
+      return {
+        get status() { return time - began < duration ? "playing" : "ended"; },
+        get currentTime() { return Math.min(duration, time - began); },
+        stop() {},
+      };
+    });
 
     const rig = new CameraRig(w / h), player = { root: new Group(), update() {} };
     const rides = new Rides({ ambient: { rideBoxes: [] } } as unknown as RideHost,
@@ -157,6 +177,9 @@ describe("rendering the first sea approach", () => {
         time += dt;
         mode.update({ dt, time, x: 0, y: 0, brake: false, blocked: false });
         mode.render(renderer, w, h);
+        const frames = [...animationFrames.values()];
+        animationFrames.clear();
+        for (const draw of frames) draw(time * 1000);
       }
     }
 
@@ -208,18 +231,24 @@ describe("rendering the first sea approach", () => {
         const keys = new Set<string>();
         expect(mode.input({ kind: "key", key: "arrowup", repeat: false, keys })).toBe(true);
         keys.clear();
-        while (useSea.getState().answeredLane === undefined && time - began < 1.5) sailFor(1 / 60);
+        while (useSea.getState().answeredLane === undefined && time - began < 3) sailFor(1 / 60);
         expect(time - began).toBeGreaterThanOrEqual(1);
-        expect(time - began).toBeLessThanOrEqual(1.5);
+        expect(time - began).toBeLessThan(3);
         expect(useSea.getState().hurryAvailable).toBe(false);
         expect(renderToStaticMarkup(createElement(Hud))).not.toContain('data-hurry="sea"');
         expect(useSea.getState().feedback?.correct).toBe(correct);
+        expect(useSea.getState().points).toBe(correct ? 100 + SPEED_BONUS : 0);
         process.stdout.write(`sea ${w >= 900 ? "rich keyboard" : "lite keyboard"}: hurry available during loading, gate ${(time - began).toFixed(3)} s\n`);
         return;
       }
 
+      while (!useSea.getState().prompt) sailFor(1 / 60);
+      expect(useSea.getState().steered).toBe(false);
+      mode.steer(1);
+      expect(renderToStaticMarkup(createElement(Hud))).toContain('class="road-controls" data-steered="true"');
+
       let firstFallY: number | undefined, landedY: number | undefined;
-      for (let i = 0; i < 7 * 60 && (mode.debug().gateDistance ?? Infinity) > 25; i++) {
+      for (let i = 0; i < (TITLE_SECONDS + FIRST_GATE_SECONDS) * 60 && (mode.debug().gateDistance ?? Infinity) > 25; i++) {
         sailFor(1 / 60);
         const debug = mode.debug();
         const drop = "boardDrop" in debug ? debug.boardDrop : undefined;
@@ -250,7 +279,6 @@ describe("rendering the first sea approach", () => {
       expect(html.includes('data-hurry="sea"')).toBe(w < h);
       expect(html).toContain('class="say-it-mic"');
       expect(html).toContain('aria-label="Jis sidabrinis"');
-      expect(useSea.getState().steered).toBe(false);
       if (w === 375) mode.update({ dt: 0, time, x: 1, y: 0, brake: false, blocked: false });
       else if (w === 390) {
         mode.action("hold-lane", "-1");
@@ -262,7 +290,6 @@ describe("rendering the first sea approach", () => {
       }
       mode.steer(1);
       expect(useSea.getState().steered).toBe(true);
-      expect(renderToStaticMarkup(createElement(Hud))).toContain('class="road-controls" data-steered="true"');
 
       sailFor(13 / CRUISE_SPEED);
       expectMastClear();
@@ -292,7 +319,8 @@ describe("rendering the first sea approach", () => {
           expect(y - Math.max(...quad.points.map((point) => point.y))).toBeGreaterThan(30);
         } finally { seaPointsAnchor.node = previous; }
         mode.jumpTimer();
-        sailFor(1.2);
+        for (let i = 0; i < 4 * 60 && useSea.getState().phase !== "result"; i++) sailFor(1 / 60);
+        sailFor(0.2);
         const end = renderToStaticMarkup(createElement(Hud));
         expect(end).toContain('class="mode-score-line"');
         expect(end).toContain("<small>Taškai</small>");
@@ -316,7 +344,7 @@ describe("rendering the first sea approach", () => {
             if (!("hullFrame" in debug)) throw new Error("Sea view is unavailable");
             const hull = debug.hullFrame;
             const boat = { left: hull.left * w, right: hull.right * w, top: hull.top * h, bottom: hull.bottom * h };
-            expect(overlaps(boat), "hint clear boat").toBe(false);
+            expect(overlaps(boat), `hint clear boat ${JSON.stringify({ hint, boat })}`).toBe(false);
             minHullGap = Math.min(minHullGap, Math.max(boat.left - hint.right, hint.top - boat.bottom, boat.top - hint.bottom));
             const labels = boardFaces.sea.debug();
             const projection = new Matrix4().fromArray(labels.projection).multiply(new Matrix4().fromArray(labels.view));

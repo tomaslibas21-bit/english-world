@@ -65,6 +65,8 @@ function lookup(sit: SituationDef) {
 export function Conversation() {
   const keyboardHints = useKeyboardHints();
   const conv = useStore((s) => s.conv);
+  const capturing = conv.phase === "you" && !conv.typing && !conv.speechChoices?.length
+    && ["starting", "listening", "reconnecting"].includes(conv.mic.status);
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const setConv = useStore((s) => s.setConv);
@@ -260,7 +262,7 @@ export function Conversation() {
             </div>
           </div>
           <div className="choices-window">
-          <div className="yt-scroll" id="conversation-choices">
+          <div className="yt-scroll" id="conversation-choices" tabIndex={0} aria-label="Atsakymų pavyzdžiai">
 
           {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
             <p className="recovery-title">{confirmationQuestion}</p>
@@ -287,11 +289,6 @@ export function Conversation() {
 
           {!(turn.moved && !conv.guideHidden) && <Hints sit={sit} formal={formal} gender={gender} />}
           </div>
-          <button type="button" className="btn soft choices-earlier" hidden aria-controls="conversation-choices">↑ Ankstesni atsakymai</button>
-          <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
-            <span className="choices-show-label">Rodyti atsakymus ↓</span>
-            <span className="choices-more-label">Daugiau atsakymų ↓</span>
-          </button>
 
           </div>
 
@@ -307,6 +304,11 @@ export function Conversation() {
             </div>
             <MicStatus confirmationQuestion={confirmationQuestion} />
             <button className={"type-toggle" + (conv.typing ? " on" : "")} onClick={() => setConv({ typing: !conv.typing })} title={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-label={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
+          </div>
+          <div className="mic-transcript">
+            {capturing && conv.mic.heard && <span className="heard" lang="en" title={conv.mic.heard}>
+              „{conv.mic.heard}“
+            </span>}
           </div>
           {conv.typing && (
             <form className="typebox" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -880,7 +882,7 @@ function Hints({ sit, formal, gender }: { sit: SituationDef; formal: boolean; ge
   return (
     <div className="hints">
       <button className={"hint-toggle" + (open ? " open" : "")} onClick={() => setConv({ openHint: open ? null : (conv.hints[0] ?? "g_clarify") })} aria-expanded={open}>
-        <Icon name="bulb" size={21} className="bulb" /> Daugiau frazių {keyboardHints && <span className="key">(H)</span>}<Icon name="chevronDown" size={18} className="chev" />
+        <Icon name="bulb" size={21} className="bulb" /> <span>Daugiau variantų</span> {keyboardHints && <span className="key">(H)</span>}<Icon name="chevronDown" size={18} className="chev" />
       </button>
       {open && (
         <div>
@@ -1069,11 +1071,10 @@ function MicStatus({ confirmationQuestion }: { confirmationQuestion?: string }) 
   let title: string | undefined;
   let helper: ReactNode;
   let listening = false;
-  let liveWords = "";
   const confirming = conv.phase === "you" && !!confirmationQuestion;
 
   if (conv.phase === "npc") {
-    helper = conv.typing || !supported ? "Klausyk…" : "Klausyk… (mikrofonas įsijungs, kai baigs kalbėti)";
+    helper = "Klausyk…";
   } else if (conv.phase === "thinking" || m.status === "processing") {
     helper = "…";
   } else if (confirming) {
@@ -1090,10 +1091,9 @@ function MicStatus({ confirmationQuestion }: { confirmationQuestion?: string }) 
         title = "Jungiamas mikrofonas…";
         break;
       case "listening": case "reconnecting":
-        title = `Klausau – kalbėk ${f ? "neskubėdama" : "neskubėdamas"}`;
+        title = "Klausau…";
         helper = "Gali daryti pauzes – palauksiu.";
         listening = true;
-        liveWords = m.heard;
         break;
       case "denied":
         title = "Leisk naudoti mikrofoną";
@@ -1114,11 +1114,10 @@ function MicStatus({ confirmationQuestion }: { confirmationQuestion?: string }) 
   }
   return (
     <div className="mic-status" data-reading-hint={!confirming && !["denied", "error", "nothing"].includes(m.status) || undefined}>
-      <div className={confirming || liveWords ? "status-only" : undefined} role="status">
+      <div className={confirming ? "status-only" : undefined} role="status">
         {title && <b>{listening && <span className="listening-bars" aria-hidden="true"><i /><i /><i /></span>}{title}</b>}
         {helper && <span className="sub">{helper}</span>}
       </div>
-      {liveWords && <span className="heard" lang="en" tabIndex={0}>„{liveWords}“</span>}
     </div>
   );
 }
