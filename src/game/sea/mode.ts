@@ -178,11 +178,12 @@ export class SeaMode {
     }
     this.opening = undefined;
     const { boat } = this;
-    const approach = this.approach = new GatePacer(boat.distance, Math.max(boat.speed, CRUISE_SPEED), startCue(prompt), this.score.total === 0 ? FIRST_GATE_SECONDS : 0);
+    const openingGate = this.score.total === 0;
+    const approach = this.approach = new GatePacer(boat.distance, Math.max(boat.speed, CRUISE_SPEED), startCue(prompt), openingGate ? FIRST_GATE_SECONDS : 0);
     this.gate = new SeaGate(approach.distance, prompt, boat.startX, boat.startZ - approach.distance);
     this.poseGate(this.host.time());
     this.view.scene.add(this.gate.mesh);
-    useSea.setState({ prompt, cue: approach.cue, gateId: this.gate.id, hurryAvailable: true, sayIt: this.score.sayIt.open(gateSayItTarget(prompt)) });
+    useSea.setState({ prompt, cue: approach.cue, gateId: this.gate.id, openingGate, hurryAvailable: true, sayIt: this.score.sayIt.open(gateSayItTarget(prompt)) });
     this.score.show(prompt);
     void preloadBoardFont(prompt.options);
   }
@@ -202,7 +203,7 @@ export class SeaMode {
     this.score.sayIt.close();
     this.gate?.dispose();
     this.gate = undefined;
-    useSea.setState({ prompt: undefined, gateId: undefined, sayIt: undefined, hurryAvailable: false, answeredLane: undefined });
+    useSea.setState({ prompt: undefined, gateId: undefined, openingGate: false, sayIt: undefined, hurryAvailable: false, answeredLane: undefined });
   }
 
   private answer(gate: SeaGate, time: number, hurried: boolean) {
@@ -228,7 +229,7 @@ export class SeaMode {
     }
     gate.cross(lane, correct);
     this.poseGate(time);
-    useSea.setState({ sayIt: undefined, hurryAvailable: false, answeredLane: lane, points: this.score.points, streak: this.score.streak,
+    useSea.setState({ sayIt: undefined, openingGate: false, hurryAvailable: false, answeredLane: lane, points: this.score.points, streak: this.score.streak,
       pointsPop: correct ? { amount: this.score.points - before, gateId: gate.id, hurried } : undefined,
       feedback: gateFeedback(prompt, reviewTitle, correct) });
     this.feedback = feedbackClock("sea", prompt, correct, () => {
@@ -282,7 +283,7 @@ export class SeaMode {
         this.openGate(this.opening);
       } else showCrossingTitle(this.crossing, titleOpacity(this.boat.age));
     } else if (this.gate && approach?.crossed(this.boat.distance)) {
-      this.answer(this.gate, time, approach.hurrying);
+      this.answer(this.gate, time, approach.speedBonus(this.boat.crossingSpeed));
     } else {
       this.poseGate(time, dt);
       if (this.feedback?.step(dt)) {

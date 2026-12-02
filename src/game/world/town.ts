@@ -1,4 +1,5 @@
 import { addAdStandColliders } from "../ads/stands";
+import { boatWaterMask } from "../rides/shapes";
 import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
 import { addMapleQuestProps } from "./mapleQuestProps";
 import { addBeachHammock } from "./beachHammock";
@@ -2961,10 +2962,11 @@ export function makeLanchas() {
   const draft = 0.3;
   const placements = STYLED ? [true] : [false, true];
   return placements.flatMap((beached) => (beached ? lanchas.beached : lanchas.afloat).map(([x, z, rot, stripe], i) => {
-    const { parts, hull, deck, aftBench } = MX.lanchaParts(stripe);
+    const { parts, hull, deck, aftBench, cavity } = MX.lanchaParts(stripe);
     const id = `lancha-${beached ? "beached" : "afloat"}-${i + 1}`;
     const mesh = new THREE.Mesh(coloured(parts.map(([g, c]) => [g.translate(0, -draft, 0), c])), boatMat!);
     mesh.name = id;
+    mesh.add(boatWaterMask(cavity.translate(0, -draft, 0)));
     mesh.rotation.set(0, rot, beached ? 0.09 : 0, "YXZ");
     mesh.position.set(x, beached ? 0.02 + draft : 0, z);
     mesh.castShadow = true;

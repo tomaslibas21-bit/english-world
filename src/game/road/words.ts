@@ -8,7 +8,7 @@ import type { SentSrc, SituationDef } from "../../content/types";
 import { coachVoice, npcVoice } from "../../content/voices";
 import { compose, type Sentence } from "../../convo/compose";
 import { EDITION } from "../../edition";
-import type { Card } from "../../state/cards";
+import { savedCaptionSentence, type Card } from "../../state/cards";
 import { sitProgress, type Progress } from "../../state/progress";
 import { gapLabel, RoadWordForms } from "./wordForms";
 import { entityKinds, hearKind, kindOf, wordKey as key, type WordKind } from "./wordKinds";
@@ -27,7 +27,7 @@ export type Phrase = {
   flags?: Readonly<Record<string, string>>;
 };
 export function phraseSentence(phrase: Pick<Phrase, "f" | "p" | "u" | "flags">): Sentence {
-  const pairs = phrase.u ?? [[phrase.f, phrase.p]];
+  const pairs = phrase.u ?? [];
   return { en: phrase.f, say: phrase.f, nat: phrase.p,
     units: pairs.map(([en, lt], i) => ({ en, lt, ...(phrase.flags?.[i] ? { flag: phrase.flags[i] } : {}) })) };
 }
@@ -68,7 +68,7 @@ export function buildPool(defs: SituationDef[], progress: Progress, cards: reado
   return gapChoices.length ? { words, gaps, gapChoices } : { words, gaps };
 }
 
-function collectWords(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false, reserve = false, translationOnly = false) {
+function* collectWordSections(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false, reserve = false, translationOnly = false) {
   const words = new Map<string, Word>(), gaps = new Map<string, Gap>(), borrowed = new Map<string, Choice>();
   const gapChoices = new Map<string, Choice>();
   const sources = wordSources(progress), finished = new Set(sources.finished), primary = new Set(sources.ids);
@@ -140,7 +140,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
       return word;
     };
     if (!choicesOnly) {
-      for (const card of cards) if (card.situationId === situation) add(card.en, card.lt, true);
+      for (const card of cards) if (card.situationId === situation) add(card.en, card.lt, true, undefined, false, undefined, savedCaptionSentence(card));
       for (const phrase of Object.values(progress.phrases)) if (phrase.sitId === situation) add(phrase.en, phrase.lt, true);
     }
 
@@ -206,8 +206,9 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
       if (choicesOnly || (!spanish && !finished.has(situation)) || card.situationId !== situation) continue;
       const clip = rec(card.sentence.say ?? card.sentence.en, allVoices);
       if (!clip) continue;
-      add(card.sentence.en, card.sentence.lt, true, clip);
+      add(card.sentence.en, card.sentence.lt, true, clip, false, undefined, savedCaptionSentence(card));
     }
+    yield;
   }
   if (choicesOnly) {
     const kinds = new Map(defs.map((def) => [def.id, entityKinds(def)]));
@@ -215,6 +216,25 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
     for (const phrase of Object.values(progress.phrases)) addBorrowed(phrase.en, phrase.lt, phrase.sitId, kinds.get(phrase.sitId));
   }
   return { words: [...words.values()], gaps: [...gaps.values()], borrowed: [...borrowed.values()], gapChoices: [...gapChoices.values()] };
+}
+
+function collectWords(...args: Parameters<typeof collectWordSections>): Pool {
+  const sections = collectWordSections(...args);
+  let result = sections.next();
+  while (!result.done) result = sections.next();
+  return result.value;
+}
+
+async function collectTranslationWords(...args: Parameters<typeof collectWordSections>): Promise<Pool> {
+  const sections = collectWordSections(...args);
+  let frameStart = performance.now();
+  for (let result = sections.next(); ; result = sections.next()) {
+    if (result.done) return result.value;
+    if (typeof window !== "undefined" && performance.now() - frameStart >= 6) {
+      await new Promise<void>((resume) => setTimeout(resume, 0));
+      frameStart = performance.now();
+    }
+  }
 }
 
 export async function loadPool(progress: Progress, cards: readonly Card[], hasClip: HasClip, expand = false, translationOnly = false): Promise<Pool> {
@@ -229,15 +249,16 @@ export async function loadPool(progress: Progress, cards: readonly Card[], hasCl
     || (sitProgress(progress, b).lastPlayed ?? 0) - (sitProgress(progress, a).lastPlayed ?? 0)) : [...ids];
   if (spanish) for (const sit of saved) if (!ordered.includes(sit)) ordered.push(sit);
   const [primary, starters] = await Promise.all([definitions(ordered.slice(0, 8)), definitions(starterIds)]);
-  const first = translationOnly ? collectWords(primary, progress, cards, hasClip, false, false, true)
+  const first = translationOnly ? await collectTranslationWords(primary, progress, cards, hasClip, false, false, true)
     : buildPool(primary, progress, cards, hasClip);
   const { borrowed } = collectWords(starters, progress, cards, hasClip, true);
   if (!expand) return { ...first, borrowed };
   const reserveIds = [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id))
     .slice(0, spanish ? 18 : 12).map(({ id }) => id).filter((id) => !ordered.slice(0, 12).includes(id));
   const [rest, fallback] = await Promise.all([definitions(ordered.slice(8, 12)), definitions(reserveIds)]);
-  const learned = collectWords(rest, progress, cards, hasClip, false, false, translationOnly);
-  const reserve = collectWords(fallback, progress, cards, hasClip, false, true, translationOnly).words;
+  const collect = translationOnly ? collectTranslationWords : collectWords;
+  const learned = await collect(rest, progress, cards, hasClip, false, false, translationOnly);
+  const reserve = (await collect(fallback, progress, cards, hasClip, false, true, translationOnly)).words;
   return { words: [...first.words, ...learned.words], gaps: [...first.gaps, ...learned.gaps], borrowed, reserve,
     gapChoices: [...(first.gapChoices ?? []), ...(learned.gapChoices ?? [])] };
 }

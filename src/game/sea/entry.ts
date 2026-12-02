@@ -63,6 +63,8 @@ export function crossingPose(camera: PerspectiveCamera, hull: Object3D, rider: O
   };
 }
 
+export const loadSeaMode = () => import("./mode");
+
 export class SeaEntry implements GameMode {
   readonly id = "sea";
   readonly cleanScreen = "menu";
@@ -92,7 +94,7 @@ export class SeaEntry implements GameMode {
     this.boarded = boat;
     this.heldAtEdge = false;
     this.loaded = undefined;
-    void import("./mode").then(async ({ SeaMode: Mode, prepareSea }) => {
+    void loadSeaMode().then(async ({ SeaMode: Mode, prepareSea }) => {
       if (this.loading !== request) return;
       const prepared = await prepareSea();
       if (this.loading === request) this.loaded = { Mode, prepared };

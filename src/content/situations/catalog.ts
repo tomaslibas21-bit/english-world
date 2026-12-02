@@ -37,12 +37,32 @@ export function loadSituation(id: string): Promise<SituationDef | null> {
   return p;
 }
 
-/** Starts loading these conversations' files in the background (the ones not loaded or loading yet). */
+const queued = new Set<string>();
+let prefetching = false;
+
+function nextPrefetch() {
+  if (prefetching || !queued.size) return;
+  prefetching = true;
+  const fetchNext = () => {
+    const id = queued.values().next().value;
+    if (id === undefined) { prefetching = false; return; }
+    queued.delete(id);
+    void loadSituation(id).catch(() => {}).finally(() => {
+      prefetching = false;
+      nextPrefetch();
+    });
+  };
+  if (typeof window !== "undefined" && window.requestIdleCallback) window.requestIdleCallback(fetchNext);
+  else setTimeout(fetchNext, 0);
+}
+
+/** Load likely conversations during idle time without evaluating a batch in the same frame. */
 export function prefetchSituations(ids: Iterable<string>) {
   for (const id of ids) {
     // The optional cenote tour loads its chat and learner table when the player opens it. PC's exercise calls share
     // the gym's situation chunk; both explicit entry routes still load it.
     if (id === "x14-cenote" || EDITION.id === "es" && id === "s35-gym") continue;
-    if (!loaded.has(id) && !pending.has(id) && LOAD[id]) loadSituation(id).catch(() => { /* again when it opens */ });
+    if (!loaded.has(id) && !pending.has(id) && LOAD[id]) queued.add(id);
   }
+  nextPrefetch();
 }

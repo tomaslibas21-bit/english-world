@@ -1,6 +1,7 @@
 import { dueCards, useCards } from "../../state/cards";
 import { useStore } from "../../state/store";
 import { audio } from "../audio";
+import { warmGateRecordings } from "./phrasePool";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
 import { SayItRound, sayItWords } from "../kit/sayIt";
 import { pickPrompt, updateRecentMisses, type GateAnswer } from "./review";
@@ -21,7 +22,11 @@ export async function loadWordPrompts(): Promise<PromptPool> {
   const { progress } = useStore.getState(), { cards } = useCards.getState();
   try {
     await audio.init();
-    return wordPrompts(await loadPool(progress, cards, (...clip) => audio.hasClip(...clip), true, true));
+    const [pool] = await Promise.all([
+      loadPool(progress, cards, (...clip) => audio.hasClip(...clip), true, true),
+      warmGateRecordings().catch(() => undefined),
+    ]);
+    return wordPrompts(pool);
   } catch {
     return { listen: [], gaps: [] };
   }
@@ -100,8 +105,8 @@ export function keepRunPhrases(score: RunScore, title?: string) {
     const { word, gap } = prompt;
     if (gap) keepPhrases(word.situation, [gap.full]);
     else {
-      const say = prompt.phrase ? prompt.phrase.f : prompt.word.clip.say;
-      keepPhrases(word.situation, [{ en: word.en, nat: word.lt, say, units: [{ en: word.en, lt: word.lt }] }], word.situation ? undefined : title);
+      const { sentence, situationId, sourceLabel } = gateAnswerEntry(prompt, title ?? "");
+      keepPhrases(situationId, [sentence], sourceLabel);
     }
   }
   return useCards.getState().cards.length - before;

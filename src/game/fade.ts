@@ -39,9 +39,9 @@ export class PropFader {
     root.updateMatrixWorld(true);
     const m4 = new THREE.Matrix4(), s = new THREE.Sphere(), box = new THREE.Box3();
     root.traverse((o) => {
-      if (o.userData.fadeNearCamera && !skip?.(o)) this.addForeground(o);
+      if (!o.userData.opaqueBoat && o.userData.fadeNearCamera && !skip?.(o)) this.addForeground(o);
       const mesh = o as THREE.InstancedMesh;
-      if (!mesh.isInstancedMesh || skip?.(o) || Array.isArray(mesh.material)) return;
+      if (!mesh.isInstancedMesh || o.userData.opaqueBoat || skip?.(o) || Array.isArray(mesh.material)) return;
       const g = mesh.geometry;
       if (!g.boundingSphere) g.computeBoundingSphere();
       if (!g.boundingBox) g.computeBoundingBox();
@@ -79,7 +79,7 @@ export class PropFader {
     const materials: ForegroundProp["materials"] = [];
     root.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      if (!mesh.isMesh || mesh.userData.opaqueBoat || Array.isArray(mesh.material)) return;
       const material = mesh.material = copyOf(mesh.material);
       material.alphaHash = true;
       materials.push({ material, opacity: material.opacity });

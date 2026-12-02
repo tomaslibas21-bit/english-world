@@ -492,7 +492,8 @@ export class RoadMode {
       run.forced = undefined;
       audio.roadAccent("arch", lane);
       const before = score.points;
-      const correct = score.answer(prompt, lane, approach.hurrying);
+      const hurried = approach.speedBonus(car.crossingSpeed);
+      const correct = score.answer(prompt, lane, hurried);
       if (correct) {
         car.boost = approach.hurrying ? HURRY_RECOVERY : ROAD_BOOST_SECONDS;
         view.celebrate(frame.time, distance, lane, LANE_PAINT[lane]);
@@ -512,7 +513,7 @@ export class RoadMode {
       };
       useRoad.setState({ sayIt: undefined, streak: score.streak, choosing: false, hurryAvailable: false, answer: { lane, correct },
         points: score.points,
-        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id, hurried: approach.hurrying } : undefined,
+        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id, hurried } : undefined,
         feedback });
       run.feedback = feedbackClock("road", prompt, correct, () => {
         const feedback = useRoad.getState().feedback;

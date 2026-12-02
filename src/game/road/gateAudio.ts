@@ -1,35 +1,18 @@
 import { useStore } from "../../state/store";
-import { audio, type FilePlayback, type GateClip } from "../audio";
+import { audio, type GateClip } from "../audio";
 import { type FaceMode } from "../kit/boardFaces";
 import { karaoke, readingTimings, WRONG_PHRASE_DELAY } from "./karaoke";
 import { CueClock, GateFeedback, phraseCue, readingCue, wordCue } from "./pacer";
 import type { GateAnswer } from "./review";
 import type { Clip, Phrase, Prompt } from "./words";
-import { captionGateWord } from "./gateCaption";
+import { gateAnswerEntry } from "./phraseEntries";
+import { gateRecording } from "./phrasePool";
 
-function wordPlayback(clip: Clip, role: "cue" | "feedback", prompt: Prompt) {
+function wordPlayback(clip: Clip, role: "cue" | "feedback") {
   const { voice, speed, say } = clip;
   const slow = !!useStore.getState().settings.slowVoice;
   const duration = audio.clipDuration(voice, speed, say);
-  const estimate = wordCue(say, duration, slow);
-  const finishCaption = captionGateWord(prompt, estimate, role === "cue");
-  return new CueClock(estimate, captionedPlayback(audio.playGateClip(clip, role, slow), finishCaption));
-}
-
-/** The caption holds until the recording really ends, also when it starts late. */
-function captionedPlayback(playback: FilePlayback, finish?: () => void): FilePlayback {
-  let finished = false;
-  return {
-    managedLoad: playback.managedLoad,
-    get status() {
-      const status = playback.status;
-      if (status === "ended" && !finished) { finished = true; finish?.(); }
-      return status;
-    },
-    get currentTime() { return playback.currentTime; },
-    get duration() { return playback.duration; },
-    stop: () => playback.stop(),
-  };
+  return new CueClock(wordCue(say, duration, slow), audio.playGateClip(clip, role, slow));
 }
 
 export function preloadGatePrompts(...prompts: (Prompt | undefined)[]) {
@@ -38,7 +21,12 @@ export function preloadGatePrompts(...prompts: (Prompt | undefined)[]) {
     if (!prompt) continue;
     if (prompt.phrase) { cues.push(prompt.phrase.pClip); feedback.push(prompt.phrase.fClip); }
     else if (prompt.gap) feedback.push(prompt.gap.clip);
-    else cues.push(prompt.word.clip); // A correction reuses the cue.
+    else {
+      cues.push(prompt.word.clip); // A correction can reuse the cue.
+      const display = prompt.word.sentence?.en ?? prompt.word.en;
+      const alternate = gateRecording(prompt.word.clip.say, display.split(/\s+/));
+      if (alternate) feedback.push(alternate.fClip);
+    }
   }
   audio.preloadGateClips([...cues, ...feedback]);
 }
@@ -81,32 +69,35 @@ export function preloadGateRun(pick: Picker, first: Prompt, remaining: number): 
 export function startCue(prompt: Prompt) {
   if (prompt.phrase) return new CueClock(phraseCue(prompt.phrase.p), audio.playGateClip(prompt.phrase.pClip, "cue"));
   if (prompt.gap) return new CueClock(readingCue(prompt.gap.full.en));
-  return wordPlayback(prompt.word.clip, "cue", prompt);
+  return wordPlayback(prompt.word.clip, "cue");
 }
 
 export function gateFeedback(mode: FaceMode, prompt: Prompt, correct: boolean, correcting: () => void) {
   if (prompt.phrase) {
     const phrase = prompt.phrase;
+    const { sentence } = gateAnswerEntry(prompt, "");
     return new GateFeedback(correct, () => {
       if (!correct) correcting();
-      karaoke[mode].show(phrase, "", undefined, (file) => audio.playGateClip(file, "feedback"));
+      karaoke[mode].show(phrase, sentence, undefined, (file) => audio.playGateClip(file, "feedback"));
       // Karaoke keeps its own fallback clock when the recording is unavailable.
       return new CueClock(phrase.t?.at(-1)?.[1] ?? readingCue(phrase.f), karaoke[mode].playback());
     }, correct ? 0 : WRONG_PHRASE_DELAY, 0);
   }
-  if (prompt.gap) return new GateFeedback(correct, () => wordPlayback(prompt.gap!.clip, "feedback", prompt), 0, 0.5);
-  if (!correct) return new GateFeedback(false, () => wordPlayback(prompt.word.clip, "feedback", prompt));
+  if (prompt.gap) return new GateFeedback(correct, () => wordPlayback(prompt.gap!.clip, "feedback"), 0, 0.5);
+  if (!correct) return new GateFeedback(false, () => wordPlayback(prompt.word.clip, "feedback"));
   const { word } = prompt;
   const { voice, speed, say } = word.clip;
   const slow = !!useStore.getState().settings.slowVoice;
-  const duration = wordCue(say, audio.clipDuration(voice, speed, say), slow);
-  const words = word.en.split(/\s+/);
+  const { sentence, situationId } = gateAnswerEntry(prompt, "");
+  const words = sentence.en.split(/\s+/);
+  const recorded = !slow ? gateRecording(say, words) : undefined;
+  const duration = recorded?.t.at(-1)?.[1] ?? wordCue(say, audio.clipDuration(voice, speed, say), slow);
   const phrase: Phrase = {
-    id: word.en, f: word.en, p: word.lt, words, t: readingTimings(words, duration),
-    fClip: "", pClip: "", topic: "", src: word.situation,
+    id: word.en, f: sentence.en, p: sentence.nat, words, t: recorded?.t ?? readingTimings(words, duration),
+    fClip: "", pClip: "", topic: "", src: situationId,
   };
   return new GateFeedback(true, () => {
-    karaoke[mode].show(phrase, word.situation, undefined, () => audio.playGateClip(word.clip, "feedback", slow));
+    karaoke[mode].show(phrase, sentence, undefined, () => audio.playGateClip(recorded?.fClip ?? word.clip, "feedback", slow));
     return new CueClock(duration, karaoke[mode].playback());
   });
 }

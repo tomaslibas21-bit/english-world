@@ -7,18 +7,18 @@ type EntryWord = Omit<GateWord, "situation"> & Partial<Pick<Word, "sentence" | "
 function gateWordEntry(word: EntryWord, title: string, en = word.sentence?.en ?? word.en): PhraseReviewEntry {
   const { lt, clip, sentence, situation } = word;
   return {
-    sentence: { en, nat: lt, say: sentence?.say || clip?.say || en, units: sentence?.units ?? [] },
+    sentence: sentence ?? { en, nat: lt, say: clip?.say || en, units: [] },
     situationId: situation ?? "",
     sourceLabel: situation ? undefined : title,
   };
 }
 
-export function gatePhraseEntry(phrase: Phrase, title: string): PhraseReviewEntry {
-  return gateWordEntry({ en: phrase.f, lt: phrase.p, sentence: phraseSentence(phrase) }, title);
+export function gatePhraseEntry(phrase: Phrase, title: string, situation = ""): PhraseReviewEntry {
+  return gateWordEntry({ en: phrase.f, lt: phrase.p, sentence: phraseSentence(phrase), situation }, title);
 }
 
 export function gateAnswerEntry(prompt: Prompt, title: string): PhraseReviewEntry {
-  if (prompt.phrase) return gatePhraseEntry(prompt.phrase, title);
+  if (prompt.phrase) return gatePhraseEntry(prompt.phrase, title, prompt.word.situation);
   const { word } = prompt;
   return prompt.gap ? gapWordEntry(word, word.en, title) : gateWordEntry(word, title, word.en);
 }

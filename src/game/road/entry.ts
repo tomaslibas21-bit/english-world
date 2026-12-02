@@ -52,6 +52,8 @@ function drivingExit(ride: Ride, reach: number) {
 
 export const leavingByRoad = (ride: Ride) => !!drivingExit(ride, 0);
 
+export const loadRoadMode = () => import("./mode");
+
 export class RoadEntry implements GameMode {
   readonly id = "road";
   readonly cleanScreen = "menu";
@@ -98,7 +100,7 @@ export class RoadEntry implements GameMode {
     const request = this.request = {};
     const retry = this.retryUrl;
     if (retry) retry.searchParams.set("road-retry", String(this.host.time()));
-    const load: Promise<typeof import("./mode")> = retry ? import(/* @vite-ignore */ retry.href) : import("./mode");
+    const load: Promise<typeof import("./mode")> = retry ? import(/* @vite-ignore */ retry.href) : loadRoadMode();
     void load.catch((error) => {
       if (this.request === request && error instanceof Error) {
         const url = /https?:\/\/[^\s]+/.exec(error.message)?.[0];
@@ -216,7 +218,7 @@ export class RoadEntry implements GameMode {
       this.deferLift();
     }
     const pending = this.pending = {};
-    const load = this.mode ? Promise.resolve(this.mode) : Promise.all([import("./mode"), import("../../ui/roadOverlay").then(({ preloadRoadOverlay }) => preloadRoadOverlay())])
+    const load = this.mode ? Promise.resolve(this.mode) : Promise.all([loadRoadMode(), import("../../ui/roadOverlay").then(({ preloadRoadOverlay }) => preloadRoadOverlay())])
       .then(([{ RoadMode }]) => new RoadMode(this.host));
     void load.then((mode) => {
       if (this.pending !== pending || !this.host.owns(this.id)) { if (mode !== this.mode) mode.dispose(); return; }
