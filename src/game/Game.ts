@@ -5301,7 +5301,7 @@ export class Game implements GameApi {
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
-    if (typeof window !== "undefined" && window.requestIdleCallback && this.zone.id === "town"
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function" && this.zone.id === "town"
       && !riding && !this.session?.active && !this.transitioning) {
       let reach = 10;
       let nearby: Town["doors"][number] | undefined;
