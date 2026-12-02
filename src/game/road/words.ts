@@ -68,7 +68,7 @@ export function buildPool(defs: SituationDef[], progress: Progress, cards: reado
   return gapChoices.length ? { words, gaps, gapChoices } : { words, gaps };
 }
 
-function collectWords(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false, reserve = false) {
+function collectWords(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false, reserve = false, translationOnly = false) {
   const words = new Map<string, Word>(), gaps = new Map<string, Gap>(), borrowed = new Map<string, Choice>();
   const gapChoices = new Map<string, Choice>();
   const sources = wordSources(progress), finished = new Set(sources.finished), primary = new Set(sources.ids);
@@ -156,6 +156,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
       }
       const clip = rec(sentence.say, cast);
       if (clip) add(sentence.en, gloss, false, clip, false, undefined, sentence);
+      if (translationOnly) return;
       for (const [i, unit] of sentence.units.entries()) {
         if (functionWords.has(key(unit.en))) continue;
         const context = {
@@ -216,7 +217,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
   return { words: [...words.values()], gaps: [...gaps.values()], borrowed: [...borrowed.values()], gapChoices: [...gapChoices.values()] };
 }
 
-export async function loadPool(progress: Progress, cards: readonly Card[], hasClip: HasClip, expand = false): Promise<Pool> {
+export async function loadPool(progress: Progress, cards: readonly Card[], hasClip: HasClip, expand = false, translationOnly = false): Promise<Pool> {
   const { ids, finished } = wordSources(progress);
   const definitions = async (sources: string[]) => {
     const results = await Promise.allSettled(sources.map(loadSituation));
@@ -228,14 +229,15 @@ export async function loadPool(progress: Progress, cards: readonly Card[], hasCl
     || (sitProgress(progress, b).lastPlayed ?? 0) - (sitProgress(progress, a).lastPlayed ?? 0)) : [...ids];
   if (spanish) for (const sit of saved) if (!ordered.includes(sit)) ordered.push(sit);
   const [primary, starters] = await Promise.all([definitions(ordered.slice(0, 8)), definitions(starterIds)]);
-  const first = buildPool(primary, progress, cards, hasClip);
+  const first = translationOnly ? collectWords(primary, progress, cards, hasClip, false, false, true)
+    : buildPool(primary, progress, cards, hasClip);
   const { borrowed } = collectWords(starters, progress, cards, hasClip, true);
   if (!expand) return { ...first, borrowed };
   const reserveIds = [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id))
     .slice(0, spanish ? 18 : 12).map(({ id }) => id).filter((id) => !ordered.slice(0, 12).includes(id));
   const [rest, fallback] = await Promise.all([definitions(ordered.slice(8, 12)), definitions(reserveIds)]);
-  const learned = buildPool(rest, progress, cards, hasClip);
-  const reserve = collectWords(fallback, progress, cards, hasClip, false, true).words;
+  const learned = collectWords(rest, progress, cards, hasClip, false, false, translationOnly);
+  const reserve = collectWords(fallback, progress, cards, hasClip, false, true, translationOnly).words;
   return { words: [...first.words, ...learned.words], gaps: [...first.gaps, ...learned.gaps], borrowed, reserve,
     gapChoices: [...(first.gapChoices ?? []), ...(learned.gapChoices ?? [])] };
 }
@@ -329,7 +331,7 @@ export function wordPrompts(pool: Pool) {
     }
     return roles;
   };
-  const hearRoles = byRole(false), gapRoles = byRole(true);
+  const hearRoles = byRole(false), gapRoles = pool.gaps.length ? byRole(true) : undefined;
   const listen = (words: readonly Word[]): WordPrompt[] => words.flatMap((word) => {
     const lt = listenGloss(word);
     if (!lt || !allowedWord(word, lt)) return [];
@@ -347,7 +349,7 @@ export function wordPrompts(pool: Pool) {
     if (!allowedGap(gap)) return [];
     const { word } = gap;
     const context = new Set(tokens(gap.full.en).map(key));
-    const choices = distractors(word, (gapRoles.get(matchKind(word, true)?.role ?? "") ?? [])
+    const choices = distractors(word, (gapRoles?.get(matchKind(word, true)?.role ?? "") ?? [])
       .filter((w) => !context.has(key(w.en)) && tokens(w.en).length === 1), true, gapMeanings, owned).slice(0, 12);
     const label = (w: Choice) => w.gapEn ?? gapLabel(w.en);
     const optionWords = new Map(choices.map((w) => [label(w), w]));

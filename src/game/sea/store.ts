@@ -29,7 +29,7 @@ type SeaUi = {
   remaining: number;
   steered: boolean;
   points: number;
-  pointsPop?: { amount: number; gateId: number };
+  pointsPop?: { amount: number; gateId: number; hurried?: boolean };
   streak: number;
   feedback?: GateFeedback;
   result?: RoadResult;

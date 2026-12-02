@@ -1,4 +1,5 @@
 export const CHOOSE_WINDOW = 3;
+export const FIRST_GATE_SECONDS = 7;
 const CATCH_UP = 1.12;
 const STALL_SECONDS = 1.5;
 const RIGHT_BEAT = 1;
@@ -106,8 +107,8 @@ export class GatePacer {
   hurrying = false;
   get hurryAvailable() { return !this.hurrying; }
 
-  constructor(position: number, readonly pace: number, readonly cue: CueClock) {
-    this.distance = position + pace * (cue.estimate + CHOOSE_WINDOW);
+  constructor(position: number, readonly pace: number, readonly cue: CueClock, private readonly lead = 0) {
+    this.distance = position + pace * Math.max(lead, cue.estimate + CHOOSE_WINDOW);
   }
 
   hurry() { this.hurrying = true; }
@@ -123,8 +124,9 @@ export class GatePacer {
     if (dt <= 0) return;
     this.cue.step(dt);
     this.replay?.step(dt);
-    const lookAhead = this.cue.end === undefined ? this.cue.endsIn + CHOOSE_WINDOW
-      : Math.max(0, this.cue.end + CHOOSE_WINDOW - this.cue.elapsed);
+    const cueLeft = this.cue.end === undefined ? this.cue.endsIn + CHOOSE_WINDOW
+      : this.cue.end + CHOOSE_WINDOW - this.cue.elapsed;
+    const lookAhead = Math.max(0, cueLeft, this.lead - this.cue.elapsed);
     const left = Math.max(0, this.distance - position);
     // Aim at the deadline. The vehicle eases toward this speed, with a hard ceiling as a last line of defense.
     this.speed = Math.min(this.pace * CATCH_UP, left / Math.max(dt, lookAhead + dt));
@@ -133,7 +135,7 @@ export class GatePacer {
 
   crossed(position: number) {
     return position >= this.distance - 1e-6 && (this.hurrying ||
-      (this.cue.end !== undefined && this.cue.elapsed + 1e-8 >= this.cue.end + CHOOSE_WINDOW));
+      (this.cue.end !== undefined && this.cue.elapsed + 1e-8 >= Math.max(this.lead, this.cue.end + CHOOSE_WINDOW)));
   }
 
   debug(position: number, speed: number) {

@@ -1,10 +1,10 @@
 import { useStore } from "../../state/store";
 import { audio, type FilePlayback, type GateClip } from "../audio";
 import { type FaceMode } from "../kit/boardFaces";
-import { karaoke, WRONG_PHRASE_DELAY } from "./karaoke";
+import { karaoke, readingTimings, WRONG_PHRASE_DELAY } from "./karaoke";
 import { CueClock, GateFeedback, phraseCue, readingCue, wordCue } from "./pacer";
 import type { GateAnswer } from "./review";
-import type { Clip, Prompt } from "./words";
+import type { Clip, Phrase, Prompt } from "./words";
 import { captionGateWord } from "./gateCaption";
 
 function wordPlayback(clip: Clip, role: "cue" | "feedback", prompt: Prompt) {
@@ -95,6 +95,18 @@ export function gateFeedback(mode: FaceMode, prompt: Prompt, correct: boolean, c
     }, correct ? 0 : WRONG_PHRASE_DELAY, 0);
   }
   if (prompt.gap) return new GateFeedback(correct, () => wordPlayback(prompt.gap!.clip, "feedback", prompt), 0, 0.5);
-  if (correct) captionGateWord(prompt, 0);
-  return new GateFeedback(correct, correct ? undefined : () => wordPlayback(prompt.word.clip, "feedback", prompt));
+  if (!correct) return new GateFeedback(false, () => wordPlayback(prompt.word.clip, "feedback", prompt));
+  const { word } = prompt;
+  const { voice, speed, say } = word.clip;
+  const slow = !!useStore.getState().settings.slowVoice;
+  const duration = wordCue(say, audio.clipDuration(voice, speed, say), slow);
+  const words = word.en.split(/\s+/);
+  const phrase: Phrase = {
+    id: word.en, f: word.en, p: word.lt, words, t: readingTimings(words, duration),
+    fClip: "", pClip: "", topic: "", src: word.situation,
+  };
+  return new GateFeedback(true, () => {
+    karaoke[mode].show(phrase, word.situation, undefined, () => audio.playGateClip(word.clip, "feedback", slow));
+    return new CueClock(duration, karaoke[mode].playback());
+  });
 }

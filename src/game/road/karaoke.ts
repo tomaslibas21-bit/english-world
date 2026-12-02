@@ -144,7 +144,8 @@ class Karaoke {
       }
     }
     const ended = line.fallbackAt === undefined ? clip.status === "ended" : line.time >= end;
-    const { lit, current } = karaokeWords(line.timings, ended ? end : line.time, this.motion?.matches);
+    const time = ended ? end : line.fallbackAt === undefined && clip.status === "loading" ? -1 : line.time;
+    const { lit, current } = karaokeWords(line.timings, time, this.motion?.matches);
     if (current !== this.current) {
       this.spans[this.current]?.classList.remove("current");
       this.spans[current]?.classList.add("current");

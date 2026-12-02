@@ -351,3 +351,13 @@
     padding-inline: 4px;
   }
 }
+
+.road-points-pop small {
+  display: block;
+  width: max-content;
+  max-width: 13ch;
+  margin-inline: auto;
+  font-size: 0.48em;
+  line-height: 1.15;
+  text-align: center;
+}

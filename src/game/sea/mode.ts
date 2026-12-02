@@ -16,7 +16,7 @@ import { gateFeedback as feedbackClock, preloadGatePrompts, preloadGateRun, star
 import { karaoke } from "../road/karaoke";
 import { gateFeedback } from "../road/phraseEntries";
 import { loadPhrasePool } from "../road/phrasePool";
-import { CHOOSE_WINDOW, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, type GateFeedback } from "../road/pacer";
+import { CHOOSE_WINDOW, FIRST_GATE_SECONDS, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, type GateFeedback } from "../road/pacer";
 import { gateSayItTarget, gateWord, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker, RunScore } from "../road/run";
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "../road/save";
 import type { Phrase, Prompt } from "../road/words";
@@ -178,7 +178,7 @@ export class SeaMode {
     }
     this.opening = undefined;
     const { boat } = this;
-    const approach = this.approach = new GatePacer(boat.distance, Math.max(boat.speed, CRUISE_SPEED), startCue(prompt));
+    const approach = this.approach = new GatePacer(boat.distance, Math.max(boat.speed, CRUISE_SPEED), startCue(prompt), this.score.total === 0 ? FIRST_GATE_SECONDS : 0);
     this.gate = new SeaGate(approach.distance, prompt, boat.startX, boat.startZ - approach.distance);
     this.poseGate(this.host.time());
     this.view.scene.add(this.gate.mesh);
@@ -215,7 +215,7 @@ export class SeaMode {
       ? (this.forced ? prompt.right : (prompt.right + 1) % 3) : this.boat.crossingLane ?? this.boat.lane;
     this.forced = undefined;
     const before = this.score.points;
-    const correct = this.score.answer(prompt, lane);
+    const correct = this.score.answer(prompt, lane, hurried);
     audio.roadAccent("arch", lane);
     audio.roadAccent(correct ? "right" : "wrong", lane, this.score.streak);
     if (this.score.elapsed < this.score.duration) this.nextPrompt(); // Warm the next boards during feedback.
@@ -229,7 +229,7 @@ export class SeaMode {
     gate.cross(lane, correct);
     this.poseGate(time);
     useSea.setState({ sayIt: undefined, hurryAvailable: false, answeredLane: lane, points: this.score.points, streak: this.score.streak,
-      pointsPop: correct ? { amount: this.score.points - before, gateId: gate.id } : undefined,
+      pointsPop: correct ? { amount: this.score.points - before, gateId: gate.id, hurried } : undefined,
       feedback: gateFeedback(prompt, reviewTitle, correct) });
     this.feedback = feedbackClock("sea", prompt, correct, () => {
       const feedback = useSea.getState().feedback;
@@ -350,7 +350,7 @@ export class SeaMode {
     const cards = keepRunPhrases(score, reviewTitle);
     useStore.getState().setHud({ ride: null });
     useSea.setState({ phase: this.phase, feedback: undefined, result: {
-      points: score.points, right: score.right, total: score.total, streak: score.bestStreak, distance: this.sailed,
+      points: score.points, speedBonus: score.speedBonus, right: score.right, total: score.total, streak: score.bestStreak, distance: this.sailed,
       record, cards, review: score.review.finish(), ...practiceResult(score, this.way), ...score.sayIt.result,
     } });
   }

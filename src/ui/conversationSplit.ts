@@ -52,7 +52,6 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
   const partner = conv.transcript.findLast((line) => line.who === "npc");
   const turnKey = `${conv.run}:${partner?.id}`;
   const reading = useRef({ key: turnKey, released: false, height: 0, top: Infinity, choices: false });
-  const previousHeard = useRef({ key: turnKey, heard: conv.mic.heard });
 
   useLayoutEffect(() => {
     const newTurn = reading.current.key !== turnKey;
@@ -82,9 +81,6 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     const observedChoices = new Set<HTMLElement>();
     let frame: number | undefined;
     let anchorAfterResize = false;
-    let knownChoicesTop = choices.scrollTop;
-    // Leaving the choices resizes them; a scroll caused by that layout is not the learner browsing again.
-    let layoutScrollUntil = 0;
     const clear = () => {
       panel.removeAttribute("data-reading-turn");
       panel.removeAttribute("data-short-turn");
@@ -138,6 +134,11 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const style = getComputedStyle(transcript);
       const choicesStyle = getComputedStyle(choices);
       const choicesPadding = parseFloat(choicesStyle.paddingTop) + parseFloat(choicesStyle.paddingBottom);
+      const primary = Array.from(choices.querySelectorAll<HTMLElement>(".guide-examples .gx, .guide-frames .frame")).slice(0, 3);
+      const firstReplies = primary.slice(0, 2);
+      const repliesHeight = (items: HTMLElement[]) => items.length
+        ? Math.ceil(items.at(-1)!.getBoundingClientRect().bottom - items[0].getBoundingClientRect().top + choicesPadding)
+        : 0;
       const replyHeight = Math.max(52, ...(state.choices ? replies : replies.slice(0, 1))
         .map((reply) => reply.getBoundingClientRect().height));
       const panelBottom = portrait.matches
@@ -155,7 +156,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         inputHeight: input.getBoundingClientRect().height,
         keyboardOpen, expanded, typing: conv.typing,
         replySpace: !expanded && !keyboardOpen && portrait.matches && conv.phase === "you" && replies.length
-          ? replyHeight + choicesPadding + 44 + (state.choices ? EARLIER_REPLY_HEIGHT : 0)
+          ? Math.min(320, Math.max(136, repliesHeight(firstReplies)))
           : undefined,
         turnHeight, transcriptPadding,
         portrait: portrait.matches, previousHeight: state.height, previousTop: state.top,
@@ -170,13 +171,13 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const activeHeight = state.choices && !portrait.matches ? choiceTranscriptHeight(
         window.innerHeight - panelBottom - split.panelTop,
         header.getBoundingClientRect().height, headingHeight,
-        input.getBoundingClientRect().height, replyHeight, choicesPadding, split.transcriptHeight,
+        input.getBoundingClientRect().height, replyHeight, choicesPadding, split.transcriptHeight, 0,
       ) : split.transcriptHeight;
       const naturalHeight = Math.ceil(turnHeight + transcriptPadding);
       const compact = portrait.matches && conv.phase === "you" && !keyboardOpen && !expanded && naturalHeight <= activeHeight;
       panel.toggleAttribute("data-short-turn", compact);
       if (compact && replies.length) {
-        const replyPeek = `${Math.ceil(replyHeight + choicesPadding + 44)}px`;
+        const replyPeek = `${Math.max(136, repliesHeight(primary) + 10)}px`;
         if (panel.style.getPropertyValue("--short-replies-height") !== replyPeek) {
           panel.style.setProperty("--short-replies-height", replyPeek);
         }
@@ -190,10 +191,8 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         const option = firstOption.getBoundingClientRect();
         const view = choices.getBoundingClientRect();
         choices.scrollTop = Math.max(0, option.top - view.top + choices.scrollTop - 4);
-        knownChoicesTop = choices.scrollTop;
         revealFirst = false;
       }
-      knownChoicesTop = choices.scrollTop;
     };
     const afterLayout = () => {
       if (frame !== undefined) return;
@@ -215,7 +214,6 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       state.height = 0;
       revealFirst = !state.choices;
       if (!state.choices) transcript.removeAttribute("data-reading-position");
-      layoutScrollUntil = performance.now() + 250;
       anchorAfterResize = true;
       afterLayout();
     };
@@ -223,7 +221,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const target = event.target;
       if (!(target instanceof Element)) return;
       const control = target.closest("button, input");
-      if (control && !control.matches("input, .type-toggle, .toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more, .choices-earlier, .mic, .rp-btn, .play, .nat-star")) release();
+      if (control && !control.matches("input, .type-toggle, .toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .mic, .rp-btn, .play, .nat-star, .hint-summary")) release();
     };
     const showChoices = (first = true) => {
       if (reading.current !== state || conv.phase !== "you") return;
@@ -231,25 +229,20 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       if (!state.choices) transcript.setAttribute("data-reading-position", String(transcript.scrollTop));
       state.choices = true;
       revealFirst = false;
-      layoutScrollUntil = performance.now() + 250;
       measure();
       if (first) {
         const reply = choices.querySelector<HTMLElement>(REPLY_ROWS);
         if (reply) choices.scrollTop = Math.max(0, choices.scrollTop + reply.getBoundingClientRect().top - choices.getBoundingClientRect().top - 4);
-        knownChoicesTop = choices.scrollTop;
       }
       transcript.dispatchEvent(new Event("conversation-reading-change"));
     };
-    const startBrowsing = () => { if (!state.choices) showChoices(); };
     const requestChoices = (event: Event) => showChoices((event as CustomEvent<{ first: boolean }>).detail?.first ?? true);
     const showTranscript = (event?: Event) => {
       if (reading.current !== state || !state.choices || state.released) return;
       event?.stopPropagation();
       state.choices = false;
-      layoutScrollUntil = performance.now() + 250;
       measure();
       transcript.scrollTop = Number(transcript.getAttribute("data-reading-position") ?? transcript.scrollTop);
-      knownChoicesTop = choices.scrollTop;
       transcript.dispatchEvent(new Event("conversation-reading-change"));
     };
     const switchReading = (event: Event) => {
@@ -258,16 +251,6 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const control = target.closest("button");
       if (control && !control.matches(".yt-read-switch")) return;
       showChoices();
-    };
-    const scrollChoices = () => {
-      if (performance.now() >= layoutScrollUntil && Math.abs(choices.scrollTop - knownChoicesTop) > 1) startBrowsing();
-      knownChoicesTop = choices.scrollTop;
-    };
-    const keyAnswer = (event: KeyboardEvent) => {
-      if (event.key !== " " && event.key !== "Enter") return;
-      const target = event.target;
-      if (target instanceof Element && target.closest("button, input, textarea, [contenteditable], .transcript, .convo-tools")) return;
-      if (conv.phase === "you" && !event.altKey && !event.ctrlKey && !event.metaKey) release();
     };
     // Observe content and viewport sizes; browsing mode measures independently of transcript height.
     const observer = new ResizeObserver(afterLayout);
@@ -282,12 +265,8 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     window.addEventListener("resize", viewportChanged);
     window.visualViewport?.addEventListener("resize", viewportChanged);
     window.visualViewport?.addEventListener("scroll", viewportChanged);
-    window.addEventListener("keydown", keyAnswer);
     answerArea?.addEventListener("click", startAnswer);
     heading.addEventListener("click", switchReading);
-    choices.addEventListener("scroll", scrollChoices, { passive: true });
-    choices.addEventListener("wheel", startBrowsing, { passive: true });
-    choices.addEventListener("touchmove", startBrowsing, { passive: true });
     transcript.addEventListener("click", showTranscript);
     transcript.addEventListener("conversation-reading-change", afterLayout);
     transcript.addEventListener("conversation-show-transcript", showTranscript);
@@ -301,12 +280,8 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       window.removeEventListener("resize", viewportChanged);
       window.visualViewport?.removeEventListener("resize", viewportChanged);
       window.visualViewport?.removeEventListener("scroll", viewportChanged);
-      window.removeEventListener("keydown", keyAnswer);
       answerArea?.removeEventListener("click", startAnswer);
       heading.removeEventListener("click", switchReading);
-      choices.removeEventListener("scroll", scrollChoices);
-      choices.removeEventListener("wheel", startBrowsing);
-      choices.removeEventListener("touchmove", startBrowsing);
       transcript.removeEventListener("click", showTranscript);
       transcript.removeEventListener("conversation-reading-change", afterLayout);
       transcript.removeEventListener("conversation-show-transcript", showTranscript);
@@ -314,19 +289,4 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       clear();
     };
   }, [ref, turnKey, last?.who, conv.active, conv.introOpen, conv.phase, conv.guideHidden, conv.typing]);
-
-  useLayoutEffect(() => {
-    // Automatic listening leaves reading space in place until spoken input arrives.
-    const changed = previousHeard.current.key === turnKey && previousHeard.current.heard !== conv.mic.heard;
-    previousHeard.current = { key: turnKey, heard: conv.mic.heard };
-    if (conv.phase === "you" && changed && conv.mic.heard) {
-      reading.current.released = true;
-      const panel = ref.current?.closest(".convo") ?? ref.current?.parentElement;
-      panel?.removeAttribute("data-reading-turn");
-      panel?.removeAttribute("data-short-turn");
-      panel?.removeAttribute("data-choice-reading");
-      ref.current?.removeAttribute("data-reading-position");
-      document.documentElement.style.removeProperty("--conversation-reading-top");
-    }
-  }, [ref, turnKey, conv.phase, conv.mic.heard]);
 }
