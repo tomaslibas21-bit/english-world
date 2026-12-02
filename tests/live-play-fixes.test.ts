@@ -3,12 +3,13 @@ import { gateRecording, warmGateRecordings } from "../src/game/road/phrasePool";
 import { motorboatGeometry, motorboatWaterMask } from "../src/game/rides/shapes";
 import { makeBoats } from "../src/game/world/town";
 import { PropFader } from "../src/game/fade";
-import { cardKey, useCards } from "../src/state/cards";
+import { cardKey, savedCaptionSentence, useCards } from "../src/state/cards";
 import { describe, expect, it } from "vitest";
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { CueClock, GatePacer, FIRST_GATE_SECONDS } from "../src/game/road/pacer";
 import { keepRunPhrases, RunScore, SPEED_BONUS } from "../src/game/road/run";
 import { loadPool, wordPrompts, type Prompt } from "../src/game/road/words";
+import { wordKey } from "../src/game/road/wordKinds";
 import { Track } from "../src/game/road/track";
 import { palmFade } from "../src/game/fade";
 import { emptyProgress } from "../src/state/progress";
@@ -40,6 +41,8 @@ describe("live word rides", () => {
     for (const prompt of listen) {
       expect(new Set(prompt.options).size).toBe(3);
       expect(prompt.options[prompt.right]).toBe(prompt.word.lt);
+      const { sentence } = gateWordEntry(resolvedGateWord(prompt));
+      expect(wordKey(sentence.nat || sentence.units.map(({ lt }) => lt).join(" "))).toBe(wordKey(prompt.word.lt));
     }
   });
 
@@ -92,6 +95,29 @@ it("keeps literal units, the natural line, and the café source on a saved word-
     expect(card.situationId).toBe("s72-cafe");
     expect(card.sentence.units).toEqual(sentence.units);
     expect(card.sentence.lt).toBe(sentence.nat);
+  } finally { useCards.setState(before, true); }
+});
+
+it("keeps the passport source while saving a standalone nominative with its literal units", async () => {
+  const pool = await loadPool(emptyProgress(), [], () => true, true, true);
+  const { listen, reserve } = wordPrompts(pool);
+  const prompt = [...listen, ...reserve].find(({ word }) =>
+    word.en === "My friend" && word.situation === "s65a-passport")!;
+  expect(prompt.options[prompt.right]).toBe("mano draugas");
+  expect(prompt.word.sentence?.nat).toBe("Draugą.");
+  const { sentence } = gateWordEntry(resolvedGateWord(prompt));
+  expect(sentence).toEqual({ en: "My friend.", say: "My friend.", nat: "Mano draugas.",
+    units: [{ en: "My", lt: "Mano" }, { en: "friend.", lt: "draugas." }] });
+
+  const before = useCards.getState();
+  try {
+    useCards.setState({ cards: [], keys: new Set() });
+    const score = new RunScore();
+    score.answer(prompt, prompt.right);
+    expect(keepRunPhrases(score)).toBe(1);
+    const [card] = useCards.getState().cards;
+    expect(card).toMatchObject({ en: "My friend.", lt: "Mano draugas.", situationId: "s65a-passport" });
+    expect(savedCaptionSentence(card)).toEqual(sentence);
   } finally { useCards.setState(before, true); }
 });
 
