@@ -125,12 +125,16 @@ describe("road phrase interlinear columns", () => {
     for (const item of phraseDeck.items) {
       const phrase: Phrase = { ...item, t: item.t.map(([start, end]) => [start, end]) };
       const sentence = gatePhraseEntry(phrase, "Phrases").sentence!;
-      expect(sentence.units.map((unit) => unit.en).join(" "), phrase.id).toBe(phrase.f);
+      expect(sentence.en, phrase.id).toBe(phrase.f);
       expect(sentence.say, phrase.id).toBe(phrase.f);
       expect(sentence.nat, phrase.id).toBe(phrase.p);
-      expect(sentence.units.every((unit) => unit.en.trim() && unit.lt?.trim()), phrase.id).toBe(true);
-      expect(ipaForSentence(sentence.units.map((unit) => unit.en), sentence.say).filter(Boolean).join(" "), phrase.id)
-        .toBe(ipaForSentence([phrase.f], phrase.f)[0]);
+      expect(sentence.units, phrase.id).toEqual(phrase.units ?? []);
+      if (sentence.units.length) {
+        expect(sentence.units.map((unit) => unit.en).join(" "), phrase.id).toBe(phrase.f);
+        expect(sentence.units.every((unit) => unit.en.trim() && unit.lt?.trim()), phrase.id).toBe(true);
+        expect(ipaForSentence(sentence.units.map((unit) => unit.en), sentence.say).filter(Boolean).join(" "), phrase.id)
+          .toBe(ipaForSentence([phrase.f], phrase.f)[0]);
+      }
       const word = resolvedGateWord({
         phrase, word: { en: phrase.f, lt: phrase.p, situation: "" }, options: [phrase.f], right: 0,
       });
@@ -138,10 +142,15 @@ describe("road phrase interlinear columns", () => {
     }
   });
 
-  it("reads older phrases through the paired-column fallback", () => {
+  it("reads older phrases as a full line and translation", () => {
     const item = phraseDeck.items[0];
     const phrase: Phrase = { ...item, t: item.t.map(([start, end]) => [start, end]), units: undefined };
-    expect(gatePhraseEntry(phrase, "Phrases").sentence?.units).toEqual([{ en: phrase.f, lt: phrase.p }]);
+    const sentence = gatePhraseEntry(phrase, "Phrases").sentence!;
+    expect(sentence.units).toEqual([]);
+    const html = renderToStaticMarkup(createElement(GlossLine, { sentence, gloss: true }));
+    expect(html).toContain(phrase.f);
+    expect(html).toContain(phrase.p);
+    expect(html).not.toContain('class="il"');
   });
 });
 
