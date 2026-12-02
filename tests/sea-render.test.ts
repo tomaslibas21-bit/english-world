@@ -230,7 +230,6 @@ describe("rendering the first sea approach", () => {
         const began = time;
         const keys = new Set<string>();
         expect(mode.input({ kind: "key", key: "arrowup", repeat: false, keys })).toBe(true);
-        keys.clear();
         while (useSea.getState().answeredLane === undefined && time - began < 3) sailFor(1 / 60);
         expect(time - began).toBeGreaterThanOrEqual(1);
         expect(time - began).toBeLessThan(3);
@@ -243,6 +242,11 @@ describe("rendering the first sea approach", () => {
       }
 
       while (!useSea.getState().prompt) sailFor(1 / 60);
+      const openingCue = useSea.getState().cue!;
+      const firstOptions = renderToStaticMarkup(createElement(Hud));
+      expect(firstOptions).toContain('class="sea-opening-choices"');
+      expect(firstOptions.match(/data-pad-answer="[012]"/g)?.length).toBeGreaterThanOrEqual(3);
+      expect(openingCue.elapsed).toBeLessThan(0.05);
       expect(useSea.getState().steered).toBe(false);
       mode.steer(1);
       expect(renderToStaticMarkup(createElement(Hud))).toContain('class="road-controls" data-steered="true"');
@@ -294,7 +298,9 @@ describe("rendering the first sea approach", () => {
       sailFor(13 / CRUISE_SPEED);
       expectMastClear();
       for (let i = 0; i < 4 * 60 && useSea.getState().sayIt; i++) sailFor(1 / 60);
+      expect(openingCue.elapsed).toBeGreaterThanOrEqual(FIRST_GATE_SECONDS - 1e-8);
       const passed = renderToStaticMarkup(createElement(Hud));
+      expect(passed).not.toContain("sea-opening-choices");
       expect(useSea.getState().feedback?.correct).toBe(correct);
       expect(useSea.getState().sayIt).toBeUndefined();
       expect(passed).not.toContain('class="say-it-mic"');
@@ -360,7 +366,7 @@ describe("rendering the first sea approach", () => {
           checkHintClearance();
           expect(hint.bottom + 8).toBe(h - 18 - 112);
           const text = renderToStaticMarkup(createElement(Hud));
-          expect(text).toContain("↑ Greičiau</span><span>↓ Į krantą");
+          expect(text).toContain("Laikyk ↑, kad greitėtum</span><span>↓ Į krantą");
           mode.action("step-lane", "-1");
           for (let i = 0; i < 12; i++) { sailFor(1 / 60); checkHintClearance(); }
           expect(useSea.getState().steered).toBe(true);

@@ -246,7 +246,7 @@ export class SeaMode {
     const { distance: oldDistance, x: oldX } = this.boat;
     const approach = this.approach;
     const steering = this.controls.step(x, y);
-    const hurryAvailable = approach?.hurryAvailable ?? false;
+    const hurryAvailable = approach !== undefined;
     if (useSea.getState().hurryAvailable !== hurryAvailable) useSea.setState({ hurryAvailable });
     approach?.step(dt, oldDistance);
     if (this.replay && approach?.cue.end !== undefined) {

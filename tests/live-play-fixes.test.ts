@@ -1,7 +1,13 @@
+import { gateWordEntry, resolvedGateWord } from "../src/game/road/phraseEntries";
+import { gateRecording, warmGateRecordings } from "../src/game/road/phrasePool";
+import { motorboatGeometry, motorboatWaterMask } from "../src/game/rides/shapes";
+import { makeBoats } from "../src/game/world/town";
+import { PropFader } from "../src/game/fade";
+import { cardKey, useCards } from "../src/state/cards";
 import { describe, expect, it } from "vitest";
-import { Vector3 } from "three";
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { CueClock, GatePacer, FIRST_GATE_SECONDS } from "../src/game/road/pacer";
-import { RunScore, SPEED_BONUS } from "../src/game/road/run";
+import { keepRunPhrases, RunScore, SPEED_BONUS } from "../src/game/road/run";
 import { loadPool, wordPrompts, type Prompt } from "../src/game/road/words";
 import { Track } from "../src/game/road/track";
 import { palmFade } from "../src/game/fade";
@@ -67,4 +73,63 @@ it("fades the palm that blocks the lens and leaves an adjacent palm whole", () =
   expect(palmFade(palms, 1, position(0.5, 2, 0.1), position(0, 1, -8))).toBe(0);
   expect(palmFade(palms, 0, position(0, 6, 8), position(0, 3, -8))).toBeGreaterThan(0);
   expect(palmFade(palms, 0, position(0, 1, 8), position(0, 1, 4))).toBe(0);
+});
+
+it("keeps literal units, the natural line, and the café source on a saved word-gate answer", () => {
+  const sentence = { en: "Good morning.", say: "Good morning.", nat: "Labas rytas.",
+    units: [{ en: "Good", lt: "Labas" }, { en: "morning.", lt: "rytas." }] };
+  const prompt: Prompt = { word: { en: sentence.en, lt: sentence.nat, sentence, situation: "s72-cafe",
+    clip: { voice: "coach", speed: 1, male: false, say: sentence.say } }, right: 0,
+    options: [sentence.nat, "second", "third"] };
+  const before = useCards.getState();
+  const score = new RunScore();
+  try {
+    useCards.setState({ cards: [], keys: new Set() });
+    expect(gateWordEntry(resolvedGateWord(prompt)).sentence).toEqual(sentence);
+    score.answer(prompt, prompt.right);
+    expect(keepRunPhrases(score)).toBe(1);
+    const card = useCards.getState().cards.find((item) => cardKey(item.en) === cardKey(sentence.en))!;
+    expect(card.situationId).toBe("s72-cafe");
+    expect(card.sentence.units).toEqual(sentence.units);
+    expect(card.sentence.lt).toBe(sentence.nat);
+  } finally { useCards.setState(before, true); }
+});
+
+it("takes the aligned recording only for an exact spoken and displayed word sequence", async () => {
+  const [phrase] = await warmGateRecordings();
+  const recorded = gateRecording(phrase.f, phrase.words);
+  expect(recorded?.t).toEqual(phrase.t);
+  expect(recorded?.fClip).toBe(phrase.fClip);
+  expect(gateRecording(phrase.f, ["different", "word"])).toBeUndefined();
+});
+
+it("keeps hulls opaque and maintains the cockpit depth through 240 bobbing and turning frames", () => {
+  const motorboat = new Mesh(motorboatGeometry("#ca6c32"), new MeshBasicMaterial());
+  motorboat.userData.opaqueBoat = true;
+  motorboat.userData.fadeNearCamera = true;
+  motorboat.add(motorboatWaterMask());
+  const moored = makeBoats();
+  const open = [motorboat];
+  const eye = new Vector3(), down = new Vector3(0, -1, 0), ray = new Raycaster();
+  for (const hull of [...open, ...moored]) {
+    expect(hull.material).toMatchObject({ transparent: false, depthWrite: true, opacity: 1, alphaHash: false });
+    const material = hull.material;
+    new PropFader(hull).update(1 / 60, hull.position, hull.position);
+    expect(hull.material).toBe(material);
+    const mask = hull.getObjectByName("boat-water-depth") as Mesh | undefined;
+    if (!mask) { expect(moored).toContain(hull); continue; }
+    expect(mask.renderOrder).toBe(1);
+    expect(mask.material).toMatchObject({ side: DoubleSide, transparent: false, depthWrite: true, colorWrite: false });
+    for (let frame = 0; frame < 240; frame++) {
+      const t = frame / 60;
+      hull.position.y = Math.sin(t * 3.8) * 0.21;
+      hull.rotation.set(0.16 * Math.sin(t * 2.8), t * 1.4, 0.24 * Math.cos(t * 4.1), "YXZ");
+      hull.updateMatrixWorld(true);
+      eye.set(0, 0, -1.7);
+      hull.localToWorld(eye);
+      eye.y += 3;
+      ray.set(eye, down);
+      expect(ray.intersectObject(mask, false)).not.toHaveLength(0);
+    }
+  }
 });

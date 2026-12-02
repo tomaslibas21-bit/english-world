@@ -68,7 +68,7 @@ export class SeaBoat {
     const throttle = Math.abs(y) > 0.15 ? y : 0;
     const desired = CRUISE_SPEED + throttle * (throttle < 0 ? CRUISE_SPEED - SLOW_SPEED : FAST_SPEED - CRUISE_SPEED)
       + BOOST_SPEED * Math.min(1, this.boost * 2);
-    const hurry = this.hurry.step(dt, approach?.hurrying ? approach.distance - this.distance : undefined, this.speed, this.acceleration, CRUISE_SPEED);
+    const hurry = this.hurry.step(dt, approach?.hurrying ? approach.distance - this.distance : undefined, this.speed, this.acceleration, CRUISE_SPEED, !approach || approach.hurrying);
     this.crossingSpeed = hurry?.crossingSpeed ?? 0;
     if (hurry && (!approach || approach.hurrying || this.distance + hurry.distance < approach.distance)) {
       this.speed = hurry.speed;

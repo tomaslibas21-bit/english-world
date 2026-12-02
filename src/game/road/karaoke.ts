@@ -1,5 +1,4 @@
 import type { Sentence } from "../../convo/compose";
-import { EDITION } from "../../edition";
 import { audio, type FilePlayback } from "../audio";
 import { readingCue } from "./pacer";
 import type { Phrase } from "./words";
@@ -99,7 +98,7 @@ class Karaoke {
       start += counts[i];
       const gloss = document.createElement("small");
       gloss.className = "karaoke-gloss";
-      gloss.lang = EDITION.helper;
+      gloss.lang = "lt";
       gloss.textContent = lt;
       unit.append(words, gloss);
       return unit;

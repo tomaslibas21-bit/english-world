@@ -246,7 +246,7 @@ describe("phrase gates", () => {
       frame?.(now);
     };
     try {
-      karaoke.road.show(phrase);
+      karaoke.road.show(phrase, { en: phrase.f, say: phrase.f, nat: phrase.p, units: [] });
       expect(play).toHaveBeenCalledWith(phrase.fClip);
       karaoke.road.prompt(phrase.pClip);
       step(10, 0);

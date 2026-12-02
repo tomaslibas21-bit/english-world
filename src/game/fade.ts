@@ -79,7 +79,8 @@ export class PropFader {
         const want = on ? wantFade(set.spheres, i, cam, subject, this.a, this.b) : 0;
         const cur = set.now[i];
         if (cur === want) continue;
-        let next = cur + (want - cur) * k;
+        // A palm at the lens can cover the whole frame. Clear that instance immediately on contact.
+        let next = set.palms && want === 1 ? 1 : cur + (want - cur) * k;
         if (Math.abs(next - want) < 0.01) next = want;
         set.now[i] = next;
         set.attr.array[i] = next * MOST;
