@@ -5509,7 +5509,7 @@ export class Game implements GameApi {
       || (this.cinema && this.zone.id === "museum" && !best && !!st.hud.prompt)
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
-    if (typeof window !== "undefined" && window.requestIdleCallback && this.zone.id === "town"
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function" && this.zone.id === "town"
       && !riding && !this.session?.active && !this.transitioning) {
       let reach = 10;
       let nearby: Town["doors"][number] | undefined;
