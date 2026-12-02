@@ -1,18 +1,19 @@
 import { EDITION } from "../../src/edition";
 import { gateAnswerEntry } from "../../src/game/road/phraseEntries";
-import { gateRecording, loadPhrasePool, warmGateRecordings } from "../../src/game/road/phrasePool";
+import { gateRecording, loadPhrasePool, phrasePrompt, warmGateRecordings } from "../../src/game/road/phrasePool";
 import { motorboatGeometry, motorboatWaterMask } from "../../src/game/rides/shapes";
 import { makeBoats, makeLanchas } from "../../src/game/world/town";
 import { PropFader } from "../../src/game/fade";
-import { cardKey, useCards } from "../../src/state/cards";
+import { cardKey, savedCaptionSentence, useCards } from "../../src/state/cards";
 import { describe, expect, it } from "vitest";
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { CueClock, GatePacer, FIRST_GATE_SECONDS } from "../../src/game/road/pacer";
 import { keepRunPhrases, RunScore, SPEED_BONUS } from "../../src/game/road/run";
 import { loadPool, wordPrompts, type Prompt } from "../../src/game/road/words";
+import { wordKey } from "../../src/game/road/wordKinds";
 import { Track } from "../../src/game/road/track";
 import { palmFade } from "../../src/game/fade";
-import { emptyProgress } from "../../src/state/progress";
+import { emptyProgress, sitProgress } from "../../src/state/progress";
 import { loadSituation } from "../../src/content/situations/catalog";
 import { GLOBAL } from "../../src/content/global";
 import { NPCS } from "../../src/content/npcs";
@@ -47,6 +48,26 @@ describe("live word rides", () => {
       expect(new Set(prompt.options).size).toBe(3);
       expect(prompt.options[prompt.right]).toBe(prompt.word.lt);
     }
+  });
+
+  it("uses standalone Listo readings and excludes handover or acknowledgments from every board", async () => {
+    const progress = emptyProgress();
+    for (const id of ["s66-taxi", "s72-cafe", "s74-clothes"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const pool = await loadPool(progress, [], () => true, true, true);
+    const lt = EDITION.helper === "lt";
+    const blocked = new Set(lt ? ["štai", "aišku"] : ["there you go", "got it"]);
+    const listo = (word: { en: string }) => wordKey(word.en) === "listo";
+    expect(pool.words.filter(listo).map(({ lt }) => wordKey(lt))).toEqual(expect.arrayContaining([...blocked]));
+    const { listen, reserve } = wordPrompts(pool);
+    const prompts = [...listen, ...reserve];
+    const ready = prompts.find(({ word }) => listo(word) && word.situation === "s72-cafe")!;
+    expect(ready.options[ready.right]).toBe(lt ? "Viskas paruošta" : "All set");
+    const { sentence } = gateAnswerEntry(ready, "");
+    expect(sentence.units).toEqual([{ en: "Listo.", lt: lt ? "Paruošta." : "All set." }]);
+    expect([...prompts.flatMap(({ word, optionWords }) => [word, ...optionWords?.values() ?? []])]
+      .filter(listo).some(({ lt }) => blocked.has(wordKey(lt)))).toBe(false);
   });
 
   it("adds speed points to correct gates only", () => {
@@ -148,6 +169,26 @@ it("takes the aligned recording only for an exact spoken and displayed word sequ
   expect(recorded?.t).toEqual(phrase.t);
   expect(recorded?.fClip).toBe(phrase.fClip);
   expect(gateRecording(phrase.f, ["different", "word"])).toBeUndefined();
+});
+
+it.skipIf(EDITION.helper !== "lt")("saves the doubled object as a dash and keeps the natural phrase", async () => {
+  const { phrases = [] } = await loadPhrasePool();
+  const phrase = phrases.find(({ id }) => id === "pc-lt-145")!;
+  const prompt = phrasePrompt(phrase, phrases, () => 0.42)!;
+  const { sentence } = gateAnswerEntry(prompt, "");
+  expect(sentence.nat).toBe("Apie tai pakalbėsime rytoj.");
+  expect(sentence.units).toEqual([
+    { en: "Esto", lt: "Apie tai" }, { en: "lo", lt: "—" },
+    { en: "hablamos", lt: "pakalbėsime" }, { en: "mañana.", lt: "rytoj." },
+  ]);
+  const before = useCards.getState();
+  try {
+    useCards.setState({ cards: [], keys: new Set() });
+    const score = new RunScore();
+    score.answer(prompt, prompt.right);
+    expect(keepRunPhrases(score)).toBe(1);
+    expect(savedCaptionSentence(useCards.getState().cards[0])).toEqual(sentence);
+  } finally { useCards.setState(before, true); }
 });
 
 it("keeps hulls opaque and maintains the cockpit depth through 240 bobbing and turning frames", () => {

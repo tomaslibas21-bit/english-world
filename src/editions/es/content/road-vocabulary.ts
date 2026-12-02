@@ -33,9 +33,15 @@ export const ROAD_COURTESY = new Set("sí|no|hola|gracias|bien|muy bien|claro|pe
 
 export const ROAD_NAMES = new Set("monterrey|cancún|londres|guadalajara|oaxaca|mérida|ciudad de méxico|puerto colibrí|houston|dallas|chicago|nueva york|los ángeles|miami|atlanta|toronto|montreal|vancouver|madrid|méxico|estados unidos|canadá|inglaterra|reino unido|irlanda|australia|texas|california|florida|tulum|playa del carmen|caribe|puerto morelos|cozumel|isla mujeres|holbox|bacalar|valladolid|yucatán|quintana roo".split("|"));
 
-// These bare replies in the baggage lesson omit the thing being described.
-export function needsRoadContext(word: string, topic: string | undefined) {
-  return topic === "size" && /^chic[oa]s?$/u.test(word) || topic === "color" && word === "café";
+const contextualListo = new Set(EDITION.helper === "lt"
+  ? ["štai", "prašom", "aišku", "gerai", "supratau", "viskas"]
+  : ["there you go", "here you go", "got it", "okay", "ok"]);
+
+export function needsRoadContext(word: string, topic: string | undefined, gloss: string) {
+  // The handover and acknowledgment belong to their dialogue. Ready/Done and All set can stand alone.
+  return (/^list[oa]s?$/u.test(word) || word === "ya está") && contextualListo.has(gloss)
+    || topic === "size" && /^chic[oa]s?$/u.test(word)
+    || topic === "color" && word === "café";
 }
 
 const englishGlossClusters = [
