@@ -132,7 +132,8 @@ export class PropFader {
         if (set.leader && set.leader.now[i] > want) want = set.leader.now[i];
         const cur = set.now[i];
         if (cur === want) continue;
-        let next = cur + (want - cur) * k;
+        // A palm at the lens can cover the whole frame. Clear that instance immediately on contact.
+        let next = set.palms && want === 1 ? 1 : cur + (want - cur) * k;
         if (Math.abs(next - want) < 0.01) next = want;
         set.now[i] = next;
         set.attr.array[i] = deep ? next : next * MOST;

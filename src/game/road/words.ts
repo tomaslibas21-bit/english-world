@@ -218,7 +218,7 @@ function* collectWordSections(defs: SituationDef[], progress: Progress, cards: r
   return { words: [...words.values()], gaps: [...gaps.values()], borrowed: [...borrowed.values()], gapChoices: [...gapChoices.values()] };
 }
 
-function collectWords(...args: Parameters<typeof collectWordSections>): Pool {
+function collectWords(...args: Parameters<typeof collectWordSections>) {
   const sections = collectWordSections(...args);
   let result = sections.next();
   while (!result.done) result = sections.next();

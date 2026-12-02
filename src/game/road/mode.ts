@@ -448,7 +448,7 @@ export class RoadMode {
     const ended = score.advance(dt);
     const approach = run.approach;
     const steering = this.controls.step(frame.x, frame.y);
-    const hurryAvailable = approach?.hurryAvailable ?? false;
+    const hurryAvailable = approach !== undefined;
     if (useRoad.getState().hurryAvailable !== hurryAvailable) useRoad.setState({ hurryAvailable });
     const wasChoosing = approach?.cue.end !== undefined;
     approach?.step(dt, car.s + view.bumperOffset);

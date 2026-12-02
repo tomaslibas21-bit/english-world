@@ -107,7 +107,6 @@ export class GatePacer {
   hurrying = false;
   private accelerator = false;
   private heldSeconds = 0;
-  get hurryAvailable() { return true; }
 
   constructor(position: number, readonly pace: number, readonly cue: CueClock, private readonly lead = 0) {
     this.distance = position + pace * Math.max(lead, cue.estimate + CHOOSE_WINDOW);
@@ -233,8 +232,8 @@ export class HurryDrive {
   get active() { return this.leg !== undefined; }
   constructor(private readonly kind: "road" | "sea" = "sea") {}
 
-  step(dt: number, left: number | undefined, speed: number, accel: number, cruise: number) {
-    if (this.leg && !this.leg.recovery && left === undefined) {
+  step(dt: number, left: number | undefined, speed: number, accel: number, cruise: number, held = true) {
+    if (this.leg && !this.leg.recovery && !held) {
       const ramp = limitedSpeedRamp(speed, cruise, accel, HURRY_RECOVERY);
       this.leg = { ramp, age: 0, end: ramp.duration, recovery: true };
     }

@@ -196,7 +196,7 @@ describe("phrase gates", () => {
       karaoke.road.attach(panel as unknown as HTMLDivElement);
       expect(panel.hidden).toBe(true);
       expect(play).not.toHaveBeenCalled();
-      karaoke.road.show(phrase);
+      karaoke.road.show(phrase, { en: phrase.f, say: phrase.f, nat: phrase.p, units: [] });
       expect(panel.hidden).toBe(false);
       expect(replaceChildren.mock.calls.at(-1)?.map((part) => part.textContent ?? part).join("")).toBe(phrase.f);
     } finally {
@@ -221,7 +221,7 @@ describe("phrase gates", () => {
       frame?.(now);
     };
     try {
-      karaoke.road.show(phrase);
+      karaoke.road.show(phrase, { en: phrase.f, say: phrase.f, nat: phrase.p, units: [] });
       expect(play).toHaveBeenCalledWith(phrase.fClip);
       karaoke.road.prompt(phrase.pClip);
       step(10, 0);

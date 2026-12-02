@@ -14,9 +14,12 @@ export function WordRideTouch({ mode, act, touch, hurryAvailable = false, childr
   mode: "road" | "sea"; act: WordRideAction; touch: boolean; hurryAvailable?: boolean; children?: ReactNode;
 }) {
   const button = useRef<number | null>(null);
-  const accelerator = useRef<number | null>(null);
+  const accelerator = useRef<number | "keyboard" | null>(null);
+  const [accelerating, setAccelerating] = useState(false);
   const releaseAccelerator = () => {
+    if (accelerator.current === null) return;
     accelerator.current = null;
+    setAccelerating(false);
     act("hold-hurry", "false");
   };
 
@@ -87,12 +90,13 @@ export function WordRideTouch({ mode, act, touch, hurryAvailable = false, childr
 
   if (!touch) return null;
   return <div className={`ride-lanes ${mode}-lanes`}>
-    {(hurryAvailable || accelerator.current !== null) && <button type="button" className="road-icon ride-forward" data-hurry={mode}
-      aria-label={words.faster} title={words.faster} aria-keyshortcuts="ArrowUp W"
+    {(hurryAvailable || accelerating) && <button type="button" className="road-icon ride-forward" data-hurry={mode}
+      aria-label={words.faster} title={words.faster} aria-keyshortcuts="ArrowUp W" aria-pressed={accelerating}
       onPointerDown={(event) => {
         if (event.button !== 0 || accelerator.current !== null) return;
         event.preventDefault();
         accelerator.current = event.pointerId;
+        setAccelerating(true);
         event.currentTarget.setPointerCapture(event.pointerId);
         act("hold-hurry", "true");
       }}
@@ -102,10 +106,14 @@ export function WordRideTouch({ mode, act, touch, hurryAvailable = false, childr
       onKeyDown={(event) => {
         if (event.key !== " " && event.key !== "Enter") return;
         event.preventDefault();
-        if (!event.repeat) act("hold-hurry", "true");
+        if (!event.repeat && accelerator.current === null) {
+          accelerator.current = "keyboard";
+          setAccelerating(true);
+          act("hold-hurry", "true");
+        }
       }}
       onKeyUp={(event) => {
-        if (event.key === " " || event.key === "Enter") releaseAccelerator();
+        if (accelerator.current === "keyboard" && (event.key === " " || event.key === "Enter")) releaseAccelerator();
       }}
       onBlur={releaseAccelerator}><span aria-hidden>⇡</span>
       {showLabel && !usedHurry && <span className="ride-forward-label" aria-hidden>{words.faster}</span>}
