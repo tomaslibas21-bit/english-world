@@ -29,7 +29,8 @@ describe("Puerto Colibrí phrase mode", () => {
     const bus = phrases.get("¿Hay autobús?");
     expect(EDITION.id).toBe("es");
     expect(audioDir()).toBe("audio-es/");
-    expect(phrases.size).toBe(lt ? 199 : 198);
+    expect(phrases.size).toBe(lt ? 198 : 197);
+    expect(phrases.has("¿El coche también?")).toBe(false);
     expect(phrases.has("Trabajo allí por las tardes.")).toBe(false);
     if (!lt) expect(phrases.has("Solo se oye el viento.")).toBe(false);
     expect(bus?.id).toBe(`pc-${EDITION.helper}-001`);
