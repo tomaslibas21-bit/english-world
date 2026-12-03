@@ -580,7 +580,7 @@ function Settings({ close }: { close: () => void }) {
         {s.play !== "light" && <Toggle on={s.phoneCalls} onChange={(v) => set({ phoneCalls: v })} label="Skambučiai einant po miestą" sub="Telefonas kartais suskamba, kai vaikštai." />}
         {s.play !== "light" && <Toggle on={s.textMessages} onChange={(v) => set({ textMessages: v })} label="Žinutės einant po miestą" sub="Draugai kartais parašo trumpą žinutę." />}
         {s.play !== "light" && <Toggle on={s.cameraFollow} onChange={(v) => set({ cameraFollow: v })} label="Kamera seka personažą" />}
-        <Toggle on={picturesOn(s)} onChange={(v) => set({ scenes: v })} label="Iliustruotos scenos" sub={s.play === "light" ? "Pokalbio metu vietoje 3D vaizdo rodomas piešinys, kuris keičiasi pagal pokalbio etapą." : "Pokalbio metu vietoje 3D vaizdo rodomas piešinys, kuris keičiasi pagal pokalbio etapą. Per pokalbį perjungsi mažu paveikslėliu vaizdo kampe arba klavišu P."} />
+        {s.play !== "light" && <Toggle on={picturesOn(s)} onChange={(v) => set({ scenes: v })} label="Iliustruotos scenos" sub={"Pokalbio metu vietoje 3D vaizdo rodomas piešinys, kuris keičiasi pagal pokalbio etapą. Per pokalbį perjungsi mažu paveikslėliu vaizdo kampe arba klavišu P."} />}
         <div className="set-row">
           <div className="txt"><b>Teksto dydis</b></div>
           <div className="seg">{[1, 1.15, 1.3].map((z, i) => <button key={z} className={s.textSize === z ? "on" : ""} onClick={() => set({ textSize: z })}>{["A", "A+", "A++"][i]}</button>)}</div>

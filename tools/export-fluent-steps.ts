@@ -36,12 +36,12 @@ execFileSync("npx", ["vite", "build", "--outDir", out, "--emptyOutDir"], {
   },
 });
 
-// the clips live on R2: keep only the clip list of the voices in use
+// the clips live on R2: keep the recording indexes of the voices in use
 for (const d of ["audio/", "audio-v2/"]) {
   const p = path.join(out, d);
   if (!existsSync(p)) continue;
   if (d !== dir) { rmSync(p, { recursive: true, force: true }); continue; }
-  for (const f of readdirSync(p)) if (f !== "manifest.json" && f !== "repair-versions.json") rmSync(path.join(p, f));
+  for (const f of readdirSync(p)) if (!["manifest.json", "repair-versions.json", "phrase-clip-index.json"].includes(f)) rmSync(path.join(p, f));
 }
 
 const dest = path.join(target, "public/zaidimas");
