@@ -222,6 +222,48 @@ describe("live word rides", () => {
     for (const card of cards) expect(targets).not.toContain(wordKey(card.en));
   });
 
+  it("uses the complete payment, question and illness expressions for ride feedback and cards", async () => {
+    const examples = EDITION.helper === "lt"
+      ? [["Tengo influenza.", "Sergu gripu.", "s31-doctor"]]
+      : [["¿Aceptas tarjeta?", "Do you take cards?", "x01-surf"], ["¿Alguna pregunta?", "Any questions?", "s35-gym"]];
+    const progress = emptyProgress();
+    for (const [, , id] of examples) progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    const pool = await loadPool(progress, [], () => true, true, true);
+    const before = useCards.getState();
+    try {
+      useCards.setState({ cards: [], keys: new Set() });
+      for (const [en, nat] of examples) {
+        const word = pool.words.find(item => item.sentence?.en === en)!;
+        const otherLabels = EDITION.helper === "lt" ? ["Du kvartalai", "Labas rytas"] : ["Two blocks", "Good morning"];
+        const prompt = { word, options: [word.lt, ...otherLabels], right: 0 };
+        expect(gateAnswerEntry(prompt, "").sentence).toMatchObject({ en, nat, units: [{ en, lt: nat }] });
+        const score = new RunScore();
+        score.answer(prompt, prompt.right);
+        expect(keepRunPhrases(score)).toBe(1);
+        const card = useCards.getState().cards.find(item => cardKey(item.en) === cardKey(en))!;
+        expect(savedCaptionSentence(card)).toMatchObject({ en, nat, units: [{ en, lt: nat }] });
+      }
+    } finally { useCards.setState(before, true); }
+  });
+
+  it("keeps overlapping replies off each other’s boards in both directions", async () => {
+    const progress = emptyProgress();
+    for (const id of ["s65b-baggage", "s67b-bus", "s72-cafe", "s79-post"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const pool = await loadPool(progress, [], () => true, true, true);
+    const { listen, reserve } = wordPrompts(pool);
+    const glosses = EDITION.helper === "lt" ? ["gerai", "labai gerai"] : ["all right", "very well"];
+    for (const [i, en] of ["de acuerdo", "muy bien"].entries()) {
+      const prompts = [...listen, ...reserve].filter(({ word }) => wordKey(word.en) === en && wordKey(word.lt) === glosses[i]);
+      expect(prompts.length, en).toBeGreaterThan(0);
+      for (const prompt of prompts) {
+        expect(prompt.options).toHaveLength(3);
+        expect(prompt.alternatives?.map(wordKey)).not.toContain(glosses[1 - i]);
+      }
+    }
+  });
+
   it("adds speed points to correct gates only", () => {
     const prompt: Prompt = { word: { en: "Buenos días", lt: "Good morning", situation: "",
       clip: { voice: "coach", speed: 1, male: false, say: "Buenos días" } },
@@ -323,16 +365,19 @@ it("takes the aligned recording only for an exact spoken and displayed word sequ
   expect(gateRecording(phrase.f, ["different", "word"])).toBeUndefined();
 });
 
-it.skipIf(EDITION.helper !== "lt")("saves the doubled object as a dash and keeps the natural phrase", async () => {
+it.skipIf(EDITION.helper !== "lt").each([
+  { id: "pc-lt-130", nat: "Tėtis niekada man apie tai nepasakojo.", units: [
+    { en: "Papá", lt: "Tėtis" }, { en: "nunca me contó", lt: "niekada man nepasakojo" }, { en: "esto.", lt: "to." },
+  ] },
+  { id: "pc-lt-145", nat: "Apie tai pakalbėsime rytoj.", units: [
+    { en: "Esto lo hablamos", lt: "Apie tai pakalbėsime" }, { en: "mañana.", lt: "rytoj." },
+  ] },
+])("saves the grouped Lithuanian reading for $id", async ({ id, nat, units }) => {
   const { phrases = [] } = await loadPhrasePool();
-  const phrase = phrases.find(({ id }) => id === "pc-lt-145")!;
+  const phrase = phrases.find(item => item.id === id)!;
   const prompt = phrasePrompt(phrase, phrases, () => 0.42)!;
   const { sentence } = gateAnswerEntry(prompt, "");
-  expect(sentence.nat).toBe("Apie tai pakalbėsime rytoj.");
-  expect(sentence.units).toEqual([
-    { en: "Esto", lt: "Apie tai" }, { en: "lo", lt: "—" },
-    { en: "hablamos", lt: "pakalbėsime" }, { en: "mañana.", lt: "rytoj." },
-  ]);
+  expect(sentence).toMatchObject({ nat, units });
   const before = useCards.getState();
   try {
     useCards.setState({ cards: [], keys: new Set() });

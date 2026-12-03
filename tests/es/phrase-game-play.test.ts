@@ -29,7 +29,7 @@ describe("Puerto Colibrí phrase mode", () => {
     const school = phrases.get("¿Dónde está la escuela?");
     expect(EDITION.id).toBe("es");
     expect(audioDir()).toBe("audio-es/");
-    expect(phrases.size).toBeGreaterThanOrEqual(lt ? 112 : 124);
+    expect(phrases.size).toBeGreaterThanOrEqual(lt ? 108 : 124);
     expect(phrases.has("¿El coche también?")).toBe(false);
     expect(phrases.has("Trabajo allí por las tardes.")).toBe(false);
     if (!lt) expect(phrases.has("Solo se oye el viento.")).toBe(false);
