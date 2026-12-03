@@ -5725,6 +5725,82 @@
     },
     "pc-lt:pair:d275a3a039eb8fc59861": {
       "base": "kokosas"
+    },
+    "pc-lt:pair:6f0ffe36d3c075ada3c5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:0aebf4bb7a8e9c6eb5a8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:af5e3de010260cb9b777": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:72418223d192c97e53f6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:046e77e802b3ec06d4b5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:bacda6621f411b9a0073": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:a6c08fa5143ef37730f0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:7c3c7772d2b55d30aa6c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:b25c928141f3e4d73d59": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:284019d83d90c618c57b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:0e8a44befb96d352c62e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:47f83378b8530c060a0f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:69b2d795dd95ff6eb169": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:656211e617eb17096dfc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:588443cf4a9b85c8bc58": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:37a058f3aa7fbf766712": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:d719c5103a3a52a5982e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:49b74c496eb5096c77e5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-lt:pair:6a085bbbe7a0aa3079c4": {
+      "needsContext": true,
+      "kind": "lit"
     }
   },
   "byPair": {
@@ -7236,7 +7312,26 @@
     "[\"así está bien gracias\",\"taip gerai ačiū\"]": "pc-lt:pair:7161aac916edba7c250d",
     "[\"coco\",\"kokoso\"]": "pc-lt:pair:85789a80bb42508016c9",
     "[\"coco\",\"kokosu\"]": "pc-lt:pair:315178211d18c44fc282",
-    "[\"coco\",\"kokosą\"]": "pc-lt:pair:d275a3a039eb8fc59861"
+    "[\"coco\",\"kokosą\"]": "pc-lt:pair:d275a3a039eb8fc59861",
+    "[\"de tela\",\"medžiaginis\"]": "pc-lt:pair:6f0ffe36d3c075ada3c5",
+    "[\"de piel\",\"odinis\"]": "pc-lt:pair:0aebf4bb7a8e9c6eb5a8",
+    "[\"para comer\",\"kur pavalgyti\"]": "pc-lt:pair:af5e3de010260cb9b777",
+    "[\"un cuarto\",\"ketvirtį kilogramo\"]": "pc-lt:pair:72418223d192c97e53f6",
+    "[\"a cuál\",\"kokiems\"]": "pc-lt:pair:046e77e802b3ec06d4b5",
+    "[\"cuál\",\"kokių\"]": "pc-lt:pair:bacda6621f411b9a0073",
+    "[\"de cuál\",\"kurio\"]": "pc-lt:pair:a6c08fa5143ef37730f0",
+    "[\"qué tiene\",\"o kas ant jo\"]": "pc-lt:pair:7c3c7772d2b55d30aa6c",
+    "[\"de magna\",\"paprasto benzino\"]": "pc-lt:pair:b25c928141f3e4d73d59",
+    "[\"de premium\",\"premium benzino\"]": "pc-lt:pair:284019d83d90c618c57b",
+    "[\"de crédito\",\"kredito\"]": "pc-lt:pair:0e8a44befb96d352c62e",
+    "[\"de débito\",\"debeto\"]": "pc-lt:pair:47f83378b8530c060a0f",
+    "[\"cuánto tarda\",\"kiek laiko važiuoti\"]": "pc-lt:pair:69b2d795dd95ff6eb169",
+    "[\"está amueblado\",\"ar butas su baldais\"]": "pc-lt:pair:656211e617eb17096dfc",
+    "[\"los extrañé\",\"pasiilgau jūsų abiejų\"]": "pc-lt:pair:588443cf4a9b85c8bc58",
+    "[\"adelante\",\"kalbėk\"]": "pc-lt:pair:37a058f3aa7fbf766712",
+    "[\"adelante\",\"prašom kalbėkite\"]": "pc-lt:pair:d719c5103a3a52a5982e",
+    "[\"qué rápido\",\"greitai sugrįžai\"]": "pc-lt:pair:49b74c496eb5096c77e5",
+    "[\"placer\",\"poilsiui\"]": "pc-lt:pair:6a085bbbe7a0aa3079c4"
   },
   "byText": {
     "[\"¡Con gusto!\",\"Jau nešu!\"]": "pc-lt:pair:15940e81f3f1e4f054ad",

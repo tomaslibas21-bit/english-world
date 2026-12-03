@@ -594,6 +594,42 @@
       "needsContext": true,
       "kind": "usual",
       "hint": "Buying a coconut from Don Polo."
+    },
+    "pc-en:pair:ac13cfa3cb121cc0a50a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:21dd18b7d874e2a25a75": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:472ac750d277fceecd70": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:e326abe2334566a163b9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:9bd63142bf7107bc8c58": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:ec69001cba7fed382a2d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:5b7812302aa052a75f3a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:3b98042e1afc9824d00d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "pc-en:pair:0a27f0bac7d833100d20": {
+      "needsContext": true,
+      "kind": "lit"
     }
   },
   "byPair": {
@@ -711,7 +747,16 @@
     "[\"le pago con cien pesos\",\"i'll pay with a hundred pesos\"]": "pc-en:pair:0bc6868bd33d030a232e",
     "[\"aquí tiene el dinero exacto\",\"here's the exact amount\"]": "pc-en:pair:e10c255f165557b8e16f",
     "[\"sí con todo por favor\",\"yes with everything please\"]": "pc-en:pair:fe816cd70e83f265240a",
-    "[\"así está bien gracias\",\"it's fine as it is thanks\"]": "pc-en:pair:a099bf22648af229dd91"
+    "[\"así está bien gracias\",\"it's fine as it is thanks\"]": "pc-en:pair:a099bf22648af229dd91",
+    "[\"de tela\",\"soft sided\"]": "pc-en:pair:ac13cfa3cb121cc0a50a",
+    "[\"de piel\",\"leather\"]": "pc-en:pair:21dd18b7d874e2a25a75",
+    "[\"para comer\",\"somewhere to eat\"]": "pc-en:pair:472ac750d277fceecd70",
+    "[\"a cuál\",\"to what\"]": "pc-en:pair:e326abe2334566a163b9",
+    "[\"qué tiene\",\"what's on it\"]": "pc-en:pair:9bd63142bf7107bc8c58",
+    "[\"de magna\",\"regular\"]": "pc-en:pair:ec69001cba7fed382a2d",
+    "[\"de premium\",\"premium\"]": "pc-en:pair:5b7812302aa052a75f3a",
+    "[\"de crédito\",\"credit\"]": "pc-en:pair:3b98042e1afc9824d00d",
+    "[\"de débito\",\"debit\"]": "pc-en:pair:0a27f0bac7d833100d20"
   },
   "byText": {
     "[\"Un cuarto.\",\"A quarter kilo.\"]": "pc-en:pair:683ab50e5f4a5b1394ee",

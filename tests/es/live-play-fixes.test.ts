@@ -1,10 +1,12 @@
 import { EDITION } from "../../src/edition";
-import { gateAnswerEntry } from "../../src/game/road/phraseEntries";
+import { gateAnswerEntry, gateOptions } from "../../src/game/road/phraseEntries";
+import { standaloneGloss } from "../../src/content/phrase-context";
+import { contextPair } from "../../src/content/phrase-context-key";
 import { gateRecording, loadPhrasePool, phrasePrompt, warmGateRecordings } from "../../src/game/road/phrasePool";
 import { motorboatGeometry, motorboatWaterMask } from "../../src/game/rides/shapes";
 import { makeBoats, makeLanchas } from "../../src/game/world/town";
 import { PropFader } from "../../src/game/fade";
-import { cardKey, savedCaptionSentence, useCards } from "../../src/state/cards";
+import { cardKey, newCard, savedCaptionSentence, useCards } from "../../src/state/cards";
 import { describe, expect, it } from "vitest";
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { CueClock, GatePacer, FIRST_GATE_SECONDS } from "../../src/game/road/pacer";
@@ -68,6 +70,37 @@ describe("live word rides", () => {
     expect(sentence.units).toEqual([{ en: "Listo.", lt: lt ? "Paruošta." : "All set." }]);
     expect([...prompts.flatMap(({ word, optionWords }) => [word, ...optionWords?.values() ?? []])]
       .filter(listo).some(({ lt }) => blocked.has(wordKey(lt)))).toBe(false);
+  });
+
+  it("keeps dialogue-only translations out of all boards and their review entries", async () => {
+    const progress = emptyProgress();
+    const lt = EDITION.helper === "lt";
+    const contextual = [
+      { en: "De tela.", lt: lt ? "Medžiaginis." : "Soft-sided.", situationId: "s65b-baggage" },
+      { en: "Para comer.", lt: lt ? "Kur pavalgyti." : "Somewhere to eat.", situationId: "s69-local" },
+      { en: "Un cuarto.", lt: lt ? "Ketvirtį kilogramo." : "A quarter kilo.", situationId: "s32-mercado" },
+      { en: "¿A cuál?", lt: lt ? "Kokiems?" : "To what?", situationId: "s75-pharmacy" },
+    ];
+    for (const { situationId } of contextual) {
+      progress.sits[situationId] = { ...sitProgress(progress, situationId), completions: 1 };
+    }
+    const cards = contextual.map((pair) => newCard({ ...pair, sentence: { en: pair.en, lt: pair.lt } }, 0));
+    const pool = await loadPool(progress, cards, () => true, true, true);
+    const { listen, reserve } = wordPrompts(pool);
+    const prompts = [...listen, ...reserve];
+    expect(prompts.length).toBeGreaterThan(2);
+    const raw = new Set(pool.words.map(({ en, lt }) => contextPair(en, lt)));
+    const boardPairs = new Set(prompts.flatMap(({ word, optionWords }) =>
+      [word, ...optionWords?.values() ?? []].map(({ en, lt }) => contextPair(en, lt))));
+    const reviewPairs = new Set(prompts.flatMap((prompt) => gateOptions(prompt, "")
+      .map(({ sentence }) => contextPair(sentence.en, sentence.nat))));
+    for (const { en, lt } of contextual) {
+      const pair = contextPair(en, lt);
+      expect(standaloneGloss(en, lt), pair).toBeNull();
+      expect(raw.has(pair)).toBe(true);
+      expect(boardPairs.has(pair)).toBe(false);
+      expect(reviewPairs.has(pair)).toBe(false);
+    }
   });
 
   it("adds speed points to correct gates only", () => {
