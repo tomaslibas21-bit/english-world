@@ -1355,7 +1355,7 @@ export const interview: SituationDef = {
     languages: {
       lt: "Say what languages you speak", slot: "language", examples: ["frances", "aleman", "portugues", "chino"],
       items: [
-        { id: "l_speak", s: t("Hablo | inglés | y | {X}.", "I-speak | English | and | {X}.", "I speak English and {X}."), only: (e) => !["ingles", "espanol", "italiano"].includes(e.id) },
+        { id: "l_speak", choices: [], s: t("Hablo | inglés | y | {X}.", "I-speak | English | and | {X}.", "I speak English and {X}."), only: (e) => !["ingles", "espanol", "italiano"].includes(e.id) },
         { id: "l_native", s: t("Mi | idioma | materno | es | el | {X}.", "My | language | native | is | — | {X}.", "My native language is {X}.", { flags: { 4: "Spanish uses the article with a language here: el inglés." } }) },
         { id: "l_little", s: t("También | hablo | un | poco | de | {X}.", "Also | I-speak | a | little | of | {X}.", "I also speak a little {X}.") },
       ],

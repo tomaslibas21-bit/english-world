@@ -1133,7 +1133,7 @@ export const doctor: SituationDef = {
       items: [
         ...haveItems(),
         ...bodyItems(),
-        { id: "song", choices: ["sore_throat", "fever"], s: t("Tengo | dolor | de | garganta | y | fiebre.", "I-have | pain | of | throat | and | fever.", "I have a sore throat and a fever.") },
+        { id: "song", choices: [], s: t("Tengo | dolor | de | garganta | y | fiebre.", "I-have | pain | of | throat | and | fever.", "I have a sore throat and a fever.") },
         { id: "swallow", choices: ["sore_throat"], s: t("Me duele | al | tragar.", "It hurts (me) | when | swallowing.", "It hurts when I swallow.") },
         { id: "dizzy", choices: ["dizzy"], s: t("Estoy | {m:mareado|f:mareada}.", "I-am | dizzy.", "I feel dizzy.") },
         { id: "tired", choices: ["fatigue"], s: t("Estoy | muy | {m:cansado|f:cansada}.", "I-am | very | tired.", "I'm really tired.") },

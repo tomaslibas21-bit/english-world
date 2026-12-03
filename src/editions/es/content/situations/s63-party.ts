@@ -1330,7 +1330,7 @@ export const party: SituationDef = {
         { id: "f_instr", s: t("Toco | {X.the}.", "I-play | {X.the}.", "I play {X.the}."), only: (e) => e.attrs?.kind === "instr" },
         { id: "f_do", s: t("Hago | {X}.", "I-do | {X}.", "I do {X}."), only: (e) => e.attrs?.kind === "do" },
         { id: "f_like", choices: ["gardening"], afterPick: true, s: t("En | mi | tiempo | libre, | me gusta | cuidar | el | jardín.", "In | my | time | free, | I like | tending | the | garden.", "In my free time, I like gardening.") },
-        { id: "f_verbs", choices: ["running", "reading", "cooking"], s: t("Corro, | leo | y | cocino.", "I-run, | I-read | and | I-cook.", "I run, I read, I cook.") },
+        { id: "f_verbs", choices: [], s: t("Corro, | leo | y | cocino.", "I-run, | I-read | and | I-cook.", "I run, I read, I cook.") },
       ],
     },
     reading: {
@@ -1352,7 +1352,7 @@ export const party: SituationDef = {
       lt: "Correct Marcos", slot: "country", examples: ["ireland", "australia"],
       items: [
         { id: "mh_no", s: t("No, | ¡de | {X}!", "No, | from | {X}!", "No, {X}!") },
-        { id: "mh_not", choices: ["ireland"], s: t("No | de | Islandia, | ¡de | Irlanda!", "Not | from | Iceland, | from | Ireland!", "Not Iceland, Ireland!") },
+        { id: "mh_not", choices: [], s: t("No | de | Islandia, | ¡de | Irlanda!", "Not | from | Iceland, | from | Ireland!", "Not Iceland, Ireland!") },
       ],
     },
     cafe: {

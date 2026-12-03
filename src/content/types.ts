@@ -79,6 +79,8 @@ export interface HintItem {
   choices?: readonly string[];
   /** A recorded reply borrowed from another prompt, offered only after a pick. */
   afterPick?: boolean;
+  /** Interpret this exact fallback with the selected entity in the group's slot. */
+  pickedIntent?: string;
   register?: "polite" | "neutral" | "casual";
   /** Short Lithuanian usage note. */
   note?: string;
@@ -87,6 +89,8 @@ export interface HintItem {
 }
 
 export interface HintGroup {
+  /** Fixed replies reviewed for every option. True for prompts about the selected item's fit, price, etc. */
+  sharedAfterPick?: true | readonly string[];
   /** What you want to communicate, in Lithuanian ("Užsisakyti gėrimą"). */
   lt: string;
   /** Entity type used for chips/examples; the placeholder name in items is "X". */

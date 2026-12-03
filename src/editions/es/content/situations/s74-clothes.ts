@@ -1688,6 +1688,7 @@ export const clothes: SituationDef = {
       ),
     },
     fit: {
+      sharedAfterPick: true,
       lt: "Say how it fits", slot: "clothing", examples: ["guayabera", "vestido", "pantalon", "camisa"],
       items: ordered(
         hp("fit_perfect", "Me | queda | muy | bien.", "(On) me | it-fits | very | well.", "It fits really well.", "Me | quedan | muy | bien.", "(On) me | they-fit | very | well.", "They fit really well."),
@@ -1717,6 +1718,7 @@ export const clothes: SituationDef = {
     },
     // The guide shows the first three (buying, or asking about the price); the rest are in the phrase list.
     decide: {
+      sharedAfterPick: true,
       lt: "Say you'll take it, or ask the price", slot: "clothing", examples: ["guayabera", "vestido", "pantalon", "camisa"],
       items: ordered(
         hp("take_it", "Me | {lo@X} | llevo.", "(For) me | it | I-take.", "I'll take it.", "Me | {lo@X:pl} | llevo.", "(For) me | them | I-take.", "I'll take them."),
@@ -1734,6 +1736,7 @@ export const clothes: SituationDef = {
       ),
     },
     price: {
+      sharedAfterPick: true,
       lt: "Ask about the price or a sale", slot: "clothing", examples: ["guayabera", "vestido", "pantalon", "camisa"],
       items: ordered(
         hp("q_price", "¿Cuánto | cuesta?", "How much | does it cost?", "How much is it?", "¿Cuánto | cuestan?", "How much | do they cost?", "How much are they?"),
@@ -1767,6 +1770,7 @@ export const clothes: SituationDef = {
       ],
     },
     bag: {
+      sharedAfterPick: true,
       lt: "Say whether you need a bag", slot: "clothing", examples: ["guayabera", "vestido", "sombrero", "sandalias"],
       items: ordered(
         { id: "bag_yes", s: t("Sí, | por favor.", "Yes, | please.", "Yes, please.") },

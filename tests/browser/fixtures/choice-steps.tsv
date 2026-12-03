@@ -1,6 +1,6 @@
 town	situation	step_id	hint	options_and_phrase_counts
 PC-EN	p18-startup	deal	propose	slides=3, party=3, photo=3, bugs=3, emails=3
-PC-EN	p18-startup	owner	owner	budget=3, payroll=3, party=3, photo=3, slides=3, code=3, bugs=3, emails=3
+PC-EN	p18-startup	owner	owner	budget=2, payroll=2, party=2, photo=2, slides=2, code=2, bugs=2, emails=2
 PC-EN	p18-startup	pile	overload	bugs=3, emails=3
 PC-EN	p18-startup	priorities	propose	slides=3, party=3, photo=3, bugs=3, emails=3
 PC-EN	p18-startup	pushback	propose	slides=3, party=3, photo=3, bugs=3, emails=3
@@ -13,10 +13,10 @@ PC-EN	p28b-review	goals	goals	presenting=2, leading=1, ux_writing=3, data=3, lea
 PC-EN	p28b-review	proud	proud	guide=3, rescue=1, intern=2, launch=3, survey=3
 PC-EN	p28b-review	rev_try	rev_try	priorities=3, one_on_ones=3, late_email=3, shorter_meetings=3, more_feedback=3
 PC-EN	p28b-review	rev_worked	rev_worked	open_door=3, honesty=2, calm=2, support=2, listening=3
-PC-EN	s31-doctor	feeling	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
+PC-EN	s31-doctor	feeling	symptom	sore_throat=3, fever=1, cough=2, headache=2, stomachache=2, earache=2, runny_nose=2, stuffy_nose=1, back_pain=2, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
 PC-EN	s31-doctor	more_sym	more_sym	sore_throat=1, fever=1, cough=1, headache=1, stomachache=1, earache=1, runny_nose=1, stuffy_nose=1, back_pain=1, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
-PC-EN	s31-doctor	problem	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
-PC-EN	s31-doctor	sick_q	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
+PC-EN	s31-doctor	problem	symptom	sore_throat=3, fever=1, cough=2, headache=2, stomachache=2, earache=2, runny_nose=2, stuffy_nose=1, back_pain=2, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
+PC-EN	s31-doctor	sick_q	symptom	sore_throat=3, fever=1, cough=2, headache=2, stomachache=2, earache=2, runny_nose=2, stuffy_nose=1, back_pain=2, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
 PC-EN	s32-mercado	after_price	order	aguacate=3, jitomate=3, limon=3, platano=3, mango=3, papaya=3, pina=3, cebolla=3, papa=3, naranja=3, habanero=3, cilantro=2, pitaya=3, jalapeno=3, chile_rojo=3, perejil=2, lechuga=3
 PC-EN	s32-mercado	after_tip	order	aguacate=3, jitomate=3, limon=3, platano=3, mango=3, papaya=3, pina=3, cebolla=3, papa=3, naranja=3, habanero=3, cilantro=2, pitaya=3, jalapeno=3, chile_rojo=3, perejil=2, lechuga=3
 PC-EN	s32-mercado	more	order	aguacate=3, jitomate=3, limon=3, platano=3, mango=3, papaya=3, pina=3, cebolla=3, papa=3, naranja=3, habanero=3, cilantro=2, pitaya=3, jalapeno=3, chile_rojo=3, perejil=2, lechuga=3
@@ -28,10 +28,10 @@ PC-EN	s33-small-talk	from_q	from	usa=1, canada=3, uk=1, scotland=1, ireland=1, a
 PC-EN	s34-meeting	update	update	report=3, presentation=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 PC-EN	s34-meeting	what_task	task	report=3, presentation=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 PC-EN	s35-gym	alt_plan	plan	monthly=3, day_pass=3
-PC-EN	s35-gym	day_amb	next_day	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
+PC-EN	s35-gym	day_amb	next_day	monday=1, tuesday=1, wednesday=1, thursday=1, friday=1, saturday=1, sunday=1
 PC-EN	s35-gym	next	next	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
 PC-EN	s35-gym	plan	plan	monthly=3, day_pass=3
-PC-EN	s35-gym	thursday_q	next_day	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
+PC-EN	s35-gym	thursday_q	next_day	monday=1, tuesday=1, wednesday=1, thursday=1, friday=1, saturday=1, sunday=1
 PC-EN	s35-gym	warmup	warmup	treadmill=3, bike=3, elliptical=3
 PC-EN	s62-visitor-center	cafe_offer	where	sunny_cup=3, post_office=3, market=3, taqueria=3, bank=3, pharmacy=3, salon=3, hotel=3, trattoria=3, threads=3, square=3, tianguis=3, museum=3, police=3, station=3, beach=3, pier=3, lighthouse=3, church=3, clinic=3, tours=3, busstop=3, cenote=3, ruins=3, xcacel=3, chemuyil=3, airport=3
 PC-EN	s62-visitor-center	cafe	where	museum=3, beach=3, pharmacy=3, bank=3, trattoria=3, square=3, church=3, lighthouse=3, station=3, pier=3
@@ -68,11 +68,11 @@ PC-EN	s62-visitor-center	which_place	where	sunny_cup=3, museum=3, beach=3, pharm
 PC-EN	s63-party	city_q	city	usa=3, canada=3, uk=3, scotland=3, wales=3, ireland=3, australia=3, nz=3, south_africa=3, germany=3, france=3, spain=3, italy=3, portugal=3, netherlands=3, belgium=3, sweden=3, switzerland=3, austria=3, iceland=3, norway=3, denmark=3, poland=3, lithuania=3, brazil=3, argentina=3, colombia=3, china=3, japan=3, korea=3, india=3, israel=3, guatemala=3, belize=3, honduras=3, el_salvador=3, nicaragua=3, costa_rica=3, panama=3, cuba=3, dominican=3, puerto_rico=3, jamaica=3, haiti=3, venezuela=3, ecuador=3, peru=3, bolivia=3, chile=3, uruguay=3, paraguay=3, luxembourg=3, finland=3, latvia=3, estonia=3, ukraine=3, russia=3, belarus=3, czechia=3, slovakia=3, hungary=3, romania=3, bulgaria=3, greece=3, croatia=3, slovenia=3, serbia=3, turkey=3, lebanon=3, pakistan=3, taiwan=3, philippines=3, vietnam=3, thailand=3, indonesia=3, egypt=3, morocco=3, nigeria=3, kenya=3
 PC-EN	s63-party	drink	drink	water=3, sparkling=3, agua_jamaica=3, horchata=3, lemonade=3, juice=3, soda=3, beer=3, michelada=3, tequila=3, mezcal=3, wine=3
 PC-EN	s63-party	drink2	drink	water=3, sparkling=3, agua_jamaica=3, horchata=3, lemonade=3, juice=3, soda=3, beer=3, michelada=3, tequila=3, mezcal=3, wine=3
-PC-EN	s63-party	field_q	job	contador=3, enfermero=3, maestro=3, ingeniero=3, programador=3, disenador=3, gerente=3, vendedor=3, chofer=3, mecanico=3, chef=3, cocinero=3, mesero=3, bartender=3, cajero=3, recepcionista=3, traductor=3, abogado=3, medico=3, dentista=3, veterinario=3, arquitecto=3, guia=3, instructor_buceo=3, instructor_yoga=3, fotografo=3, periodista=3, escritor=3, artista=3, musico=3, electricista=3, plomero=3, carpintero=3, albanil=3, panadero=3, estilista=3, farmaceutico=3, policia=3, bombero=3, piloto=3, analista=3, consultor=3, psicologo=3, cientifico=3, agente_inmobiliario=3, ninera=3, estudiante=3
+PC-EN	s63-party	field_q	job	contador=2, enfermero=2, maestro=2, ingeniero=2, programador=2, disenador=2, gerente=2, vendedor=2, chofer=2, mecanico=2, chef=2, cocinero=2, mesero=2, bartender=2, cajero=2, recepcionista=2, traductor=2, abogado=2, medico=2, dentista=2, veterinario=2, arquitecto=2, guia=2, instructor_buceo=2, instructor_yoga=2, fotografo=2, periodista=2, escritor=2, artista=2, musico=2, electricista=2, plomero=2, carpintero=2, albanil=2, panadero=2, estilista=2, farmaceutico=2, policia=2, bombero=2, piloto=2, analista=2, consultor=2, psicologo=2, cientifico=2, agente_inmobiliario=2, ninera=2, estudiante=2
 PC-EN	s63-party	from	from	usa=2, canada=3, uk=2, scotland=2, wales=2, ireland=2, australia=2, nz=2, south_africa=2, germany=2, france=2, spain=2, italy=2, portugal=2, netherlands=2, belgium=2, sweden=2, switzerland=2, austria=2, iceland=2, norway=2, denmark=2, poland=2, lithuania=2, brazil=2, argentina=2, colombia=2, china=2, japan=2, korea=2, india=2, israel=2, guatemala=2, belize=2, honduras=2, el_salvador=2, nicaragua=2, costa_rica=2, panama=2, cuba=2, dominican=2, puerto_rico=2, jamaica=2, haiti=2, venezuela=2, ecuador=2, peru=2, bolivia=2, chile=2, uruguay=2, paraguay=2, luxembourg=2, finland=2, latvia=2, estonia=2, ukraine=2, russia=2, belarus=2, czechia=2, slovakia=2, hungary=2, romania=2, bulgaria=2, greece=2, croatia=2, slovenia=2, serbia=2, turkey=2, lebanon=2, pakistan=2, taiwan=2, philippines=2, vietnam=2, thailand=2, indonesia=2, egypt=2, morocco=2, nigeria=2, kenya=2
-PC-EN	s63-party	fun	fun	running=3, reading=3, cooking=3, baking=2, walking=2, hiking=1, swimming=2, diving=2, surfing=1, cycling=2, dancing=2, yoga=1, gym=1, fishing=2, gardening=1, painting=2, drawing=2, photography=2, music=2, singing=2, traveling=2, camping=2, knitting=2, writing=2, movies=2, beach=2, video_games=1, board_games=1, chess=1, soccer=1, basketball=1, tennis=1, volleyball=1, golf=1, hockey=1, guitar=1, piano=1, violin=1, ukulele=1
-PC-EN	s63-party	job	job	contador=3, enfermero=3, maestro=3, ingeniero=3, programador=3, disenador=3, gerente=3, vendedor=3, chofer=3, mecanico=3, chef=3, cocinero=3, mesero=3, bartender=3, cajero=3, recepcionista=3, traductor=3, abogado=3, medico=3, dentista=3, veterinario=3, arquitecto=3, guia=3, instructor_buceo=3, instructor_yoga=3, fotografo=3, periodista=3, escritor=3, artista=3, musico=3, electricista=3, plomero=3, carpintero=3, albanil=3, panadero=3, estilista=3, farmaceutico=3, policia=3, bombero=3, piloto=3, analista=3, consultor=3, psicologo=3, cientifico=3, agente_inmobiliario=3, ninera=3, estudiante=3
-PC-EN	s63-party	mishear	mishear	usa=1, canada=1, uk=1, scotland=1, wales=1, ireland=2, australia=1, nz=1, south_africa=1, germany=1, france=1, spain=1, italy=1, portugal=1, netherlands=1, belgium=1, sweden=1, switzerland=1, austria=1, iceland=1, norway=1, denmark=1, poland=1, lithuania=1, brazil=1, argentina=1, colombia=1, china=1, japan=1, korea=1, india=1, israel=1, guatemala=1, belize=1, honduras=1, el_salvador=1, nicaragua=1, costa_rica=1, panama=1, cuba=1, dominican=1, puerto_rico=1, jamaica=1, haiti=1, venezuela=1, ecuador=1, peru=1, bolivia=1, chile=1, uruguay=1, paraguay=1, luxembourg=1, finland=1, latvia=1, estonia=1, ukraine=1, russia=1, belarus=1, czechia=1, slovakia=1, hungary=1, romania=1, bulgaria=1, greece=1, croatia=1, slovenia=1, serbia=1, turkey=1, lebanon=1, pakistan=1, taiwan=1, philippines=1, vietnam=1, thailand=1, indonesia=1, egypt=1, morocco=1, nigeria=1, kenya=1
+PC-EN	s63-party	fun	fun	running=2, reading=2, cooking=2, baking=2, walking=2, hiking=1, swimming=2, diving=2, surfing=1, cycling=2, dancing=2, yoga=1, gym=1, fishing=2, gardening=1, painting=2, drawing=2, photography=2, music=2, singing=2, traveling=2, camping=2, knitting=2, writing=2, movies=2, beach=2, video_games=1, board_games=1, chess=1, soccer=1, basketball=1, tennis=1, volleyball=1, golf=1, hockey=1, guitar=1, piano=1, violin=1, ukulele=1
+PC-EN	s63-party	job	job	contador=2, enfermero=2, maestro=2, ingeniero=2, programador=2, disenador=2, gerente=2, vendedor=2, chofer=2, mecanico=2, chef=2, cocinero=2, mesero=2, bartender=2, cajero=2, recepcionista=2, traductor=2, abogado=2, medico=2, dentista=2, veterinario=2, arquitecto=2, guia=2, instructor_buceo=2, instructor_yoga=2, fotografo=2, periodista=2, escritor=2, artista=2, musico=2, electricista=2, plomero=2, carpintero=2, albanil=2, panadero=2, estilista=2, farmaceutico=2, policia=2, bombero=2, piloto=2, analista=2, consultor=2, psicologo=2, cientifico=2, agente_inmobiliario=2, ninera=2, estudiante=2
+PC-EN	s63-party	mishear	mishear	usa=1, canada=1, uk=1, scotland=1, wales=1, ireland=1, australia=1, nz=1, south_africa=1, germany=1, france=1, spain=1, italy=1, portugal=1, netherlands=1, belgium=1, sweden=1, switzerland=1, austria=1, iceland=1, norway=1, denmark=1, poland=1, lithuania=1, brazil=1, argentina=1, colombia=1, china=1, japan=1, korea=1, india=1, israel=1, guatemala=1, belize=1, honduras=1, el_salvador=1, nicaragua=1, costa_rica=1, panama=1, cuba=1, dominican=1, puerto_rico=1, jamaica=1, haiti=1, venezuela=1, ecuador=1, peru=1, bolivia=1, chile=1, uruguay=1, paraguay=1, luxembourg=1, finland=1, latvia=1, estonia=1, ukraine=1, russia=1, belarus=1, czechia=1, slovakia=1, hungary=1, romania=1, bulgaria=1, greece=1, croatia=1, slovenia=1, serbia=1, turkey=1, lebanon=1, pakistan=1, taiwan=1, philippines=1, vietnam=1, thailand=1, indonesia=1, egypt=1, morocco=1, nigeria=1, kenya=1
 PC-EN	s64a-checkin	no_window	seat	aisle=3, middle=3
 PC-EN	s64a-checkin	seat_clarify	seat	window=3, aisle=3
 PC-EN	s64a-checkin	seat_clarify	seat	window=3, middle=3
@@ -88,7 +88,7 @@ PC-EN	s65b-baggage	declare	declare	apple=1, banana=1, orange=1, mango=1, fruit=1
 PC-EN	s65b-baggage	describe	bagtype	suitcase=2, backpack=2, duffel=2, bag=2
 PC-EN	s65b-baggage	describe	describe	black=3, blue=3, navy=3, red=3, green=3, gray=3, silver=3, white=3, yellow=3, orange=3, purple=3, pink=3, brown=3, beige=3
 PC-EN	s65b-baggage	dog	dog	apple=2, sandwich=2, banana=2
-PC-EN	s65b-baggage	flight	flight	cancun=3, cdmx=3, monterrey=3, guadalajara=3, merida=3, houston=3, dallas=3, chicago=3, new_york=3, los_angeles=3, miami=3, atlanta=3, toronto=3, montreal=3, vancouver=3, london=3, madrid=3
+PC-EN	s65b-baggage	flight	flight	cancun=2, cdmx=2, monterrey=2, guadalajara=2, merida=2, houston=2, dallas=2, chicago=2, new_york=2, los_angeles=2, miami=2, atlanta=2, toronto=2, montreal=2, vancouver=2, london=2, madrid=2
 PC-EN	s65b-baggage	food	declare	apple=1, banana=1, orange=1, mango=1, fruit=1, vegetables=1, sandwich=1, meat=1, cured=2, cheese=2, chocolate=2, cookies=2, packaged=2, candy=2, gifts=2, food=1
 PC-EN	s65b-baggage	from_city	from	cancun=2, cdmx=2, monterrey=2, guadalajara=2, merida=2, houston=2, dallas=2, chicago=2, new_york=2, los_angeles=2, miami=2, atlanta=2, toronto=2, montreal=2, vancouver=2, london=2, madrid=2
 PC-EN	s65b-baggage	material	material	hard=2, soft=2, leather=2
@@ -102,20 +102,20 @@ PC-EN	s67a-tickets	playa_q	buy	tulum=3, playa=3, cancun=3, merida=3
 PC-EN	s67a-tickets	which_dest	buy	tulum=3, playa=3, cancun=3, merida=3
 PC-EN	s67b-bus	dest	ask_bus	centro=3, mercado=3, museo=3, clinica=3, malecon=3, hotel=3, playa=3, aeropuerto=3, cenote=3
 PC-EN	s67b-bus	oos_dest	ask_12	centro=1, mercado=1, museo=1, clinica=1, malecon=1, hotel=1, playa=1, aeropuerto=1, cenote=1
-PC-EN	s69-local	food_kind	cuisine	mariscos=3, yucateca=3, tacos=3, italiana=2, vegetariana=2, cafe=2, desayuno=2, rapido=2, dulce=2
-PC-EN	s69-local	food	food	mariscos=3, yucateca=3, tacos=3, italiana=3, vegetariana=3, cafe=3, desayuno=3, rapido=3, dulce=3
+PC-EN	s69-local	food_kind	cuisine	mariscos=2, yucateca=2, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
+PC-EN	s69-local	food	food	mariscos=2, yucateca=1, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
 PC-EN	s69-local	from	from	usa=2, canada=2, mexico=2, guatemala=2, belize=2, honduras=2, el_salvador=2, nicaragua=2, costa_rica=2, panama=2, cuba=2, dominican=2, puerto_rico=2, jamaica=2, haiti=2, colombia=2, venezuela=2, ecuador=2, peru=2, bolivia=2, chile=2, argentina=2, uruguay=2, paraguay=2, brazil=2, uk=2, scotland=2, wales=2, ireland=2, france=2, germany=2, spain=2, portugal=2, italy=2, netherlands=2, belgium=2, luxembourg=2, switzerland=2, austria=2, sweden=2, norway=2, denmark=2, finland=2, iceland=2, poland=2, lithuania=2, latvia=2, estonia=2, ukraine=2, russia=2, belarus=2, czechia=2, slovakia=2, hungary=2, romania=2, bulgaria=2, greece=2, croatia=2, slovenia=2, serbia=2, turkey=2, israel=2, lebanon=2, india=2, pakistan=2, china=2, taiwan=2, japan=2, korea=2, philippines=2, vietnam=2, thailand=2, indonesia=2, south_africa=2, egypt=2, morocco=2, nigeria=2, kenya=2, australia=2, nz=2
-PC-EN	s69-local	need	food	mariscos=3, yucateca=3, tacos=3, italiana=3, vegetariana=3, cafe=3, desayuno=3, rapido=3, dulce=3
-PC-EN	s69-local	weather	food	mariscos=3, yucateca=3, tacos=3, italiana=3, vegetariana=3, cafe=3, desayuno=3, rapido=3, dulce=3
+PC-EN	s69-local	need	food	mariscos=2, yucateca=1, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
+PC-EN	s69-local	weather	food	mariscos=2, yucateca=1, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
 PC-EN	s69-local	which_spot	spots	muelle=1, taqueria=2, cocina=2, cafe=1, trattoria=1, marquesitas=1, cenote=2, playa=2, ruinas=1, museo=2, malecon=2, lancha=2, puestos=1, musica=1
-PC-EN	s70-museum	lang	lang	english=3, spanish=3, french=3, german=3, italian=3, portuguese=3
+PC-EN	s70-museum	lang	lang	english=2, spanish=2, french=2, german=2, italian=2, portuguese=2
 PC-EN	s70-museum	late	tickets	adult=3, student=3, senior=2, child=1
 PC-EN	s70-museum	tickets	tickets	adult=3, student=3, senior=2, child=1
-PC-EN	s70-museum	types	types_mix	adult=2, student=1, senior=2, child=1
+PC-EN	s70-museum	types	types_mix	adult=2, student=1, senior=1, child=1
 PC-EN	s71a-rental	extras	extras	gps=2, child_seat=1
 PC-EN	s71a-rental	size	size	economy=2, compact=2, midsize=2, suv=2, minivan=2
-PC-EN	s71b-gas	grade	grade	magna=3, premium=3, diesel=2
-PC-EN	s71b-gas	order	order	magna=3, premium=3, diesel=3
+PC-EN	s71b-gas	grade	grade	magna=2, premium=2, diesel=1
+PC-EN	s71b-gas	order	order	magna=2, premium=2, diesel=2
 PC-EN	s72-cafe	alt_milk	milk	almond=3, soy=3, whole=3
 PC-EN	s72-cafe	food_offer	order_food	concha=3, croissant=3, donut=3, pan=3, cookie=3, muffin=3, torta=3
 PC-EN	s72-cafe	kind_have	kind_pan	concha=2, croissant=2, donut=2
@@ -135,8 +135,8 @@ PC-EN	s72-cafe	size	size	small=3, medium=3, large=3
 PC-EN	s72-cafe	temp	temp	hot=1, iced=1
 PC-EN	s72-cafe	usual	order_drink	americano=3, cappuccino=3, latte=3, espresso=3, cafe_de_olla=3, mocha=3, coffee=3, chocolate=3, tea=3, chamomile_tea=3, mint_tea=3, green_tea=3, black_tea=3, horchata=3, jamaica=3
 PC-EN	s72-cafe	whole_ok	milk	whole=3, lactose_free=3, light=3, oat=3, almond=3, soy=3
-PC-EN	s73-restaurant	check	dessert	flan=3, caballeros=3, papaya=3, helado=3
-PC-EN	s73-restaurant	dessert	dessert	flan=3, caballeros=3, papaya=3, helado=3, cafe_de_olla=3, americano=3
+PC-EN	s73-restaurant	check	dessert	flan=2, caballeros=2, papaya=2, helado=2
+PC-EN	s73-restaurant	dessert	dessert	flan=2, caballeros=2, papaya=2, helado=2, cafe_de_olla=3, americano=3
 PC-EN	s73-restaurant	doneness	doneness	rare=3, medium_rare=3, medium=3, medium_well=3, well_done=3
 PC-EN	s73-restaurant	drink_kind	drink_kind_coffee	americano=2, cafe_de_olla=2, decaf=2, espresso=2, cappuccino=2
 PC-EN	s73-restaurant	drink_kind	drink_kind_fresca	horchata=2, jamaica=2, chaya=2
@@ -152,39 +152,39 @@ PC-EN	s73-restaurant	order	starter	sopa_lima=3, panuchos=3, salbutes=3, guacamol
 PC-EN	s73-restaurant	serve_wrong	complain	cochinita=3, pollo_pibil=3, pibil=3, poc_chuc=3, tikin_xic=3, arrachera=3, papadzules=3
 PC-EN	s73-restaurant	side	side	rice=3, beans=3, salad=3, fries=3
 PC-EN	s74-clothes	bag	bag	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
-PC-EN	s74-clothes	color	color	blanco=3, negro=3, azul=3, rojo=3, verde=3, amarillo=3, rosa=3, gris=3, cafe=3, beige=3, morado=3, naranja=3
-PC-EN	s74-clothes	color	color_blusa	blanco=3, amarillo=3, verde=3
-PC-EN	s74-clothes	color	color_camisa	blanco=3, azul=3, rosa=3
-PC-EN	s74-clothes	color	color_falda	negro=3, rojo=3, beige=3
-PC-EN	s74-clothes	color	color_guayabera	blanco=3, azul=3, beige=3
-PC-EN	s74-clothes	color	color_pantalon	negro=3, azul=3, beige=3
-PC-EN	s74-clothes	color	color_playera	blanco=3, negro=3, gris=3
-PC-EN	s74-clothes	color	color_sandalias	negro=3, blanco=3, beige=3
-PC-EN	s74-clothes	color	color_short	azul=3, beige=3, verde=3
-PC-EN	s74-clothes	color	color_sombrero	beige=3, blanco=3, negro=3
-PC-EN	s74-clothes	color	color_tenis	blanco=3, negro=3, azul=3
-PC-EN	s74-clothes	color	color_traje	negro=3, azul=3, rojo=3
-PC-EN	s74-clothes	color	color_vestido	rojo=3, azul=3, amarillo=3
+PC-EN	s74-clothes	color	color	blanco=2, negro=2, azul=2, rojo=2, verde=2, amarillo=2, rosa=2, gris=2, cafe=2, beige=2, morado=2, naranja=2
+PC-EN	s74-clothes	color	color_blusa	blanco=2, amarillo=2, verde=2
+PC-EN	s74-clothes	color	color_camisa	blanco=2, azul=2, rosa=2
+PC-EN	s74-clothes	color	color_falda	negro=2, rojo=2, beige=2
+PC-EN	s74-clothes	color	color_guayabera	blanco=2, azul=2, beige=2
+PC-EN	s74-clothes	color	color_pantalon	negro=2, azul=2, beige=2
+PC-EN	s74-clothes	color	color_playera	blanco=2, negro=2, gris=2
+PC-EN	s74-clothes	color	color_sandalias	negro=2, blanco=2, beige=2
+PC-EN	s74-clothes	color	color_short	azul=2, beige=2, verde=2
+PC-EN	s74-clothes	color	color_sombrero	beige=2, blanco=2, negro=2
+PC-EN	s74-clothes	color	color_tenis	blanco=2, negro=2, azul=2
+PC-EN	s74-clothes	color	color_traje	negro=2, azul=2, rojo=2
+PC-EN	s74-clothes	color	color_vestido	rojo=2, azul=2, amarillo=2
 PC-EN	s74-clothes	decide	decide	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-EN	s74-clothes	else_q	looking	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-EN	s74-clothes	fit_which	size	chica=3, mediana=3, grande=3, xg=3
 PC-EN	s74-clothes	fit	size	chica=3, mediana=3, grande=3, xg=3
-PC-EN	s74-clothes	item	color	blanco=3, negro=3, azul=3, rojo=3, verde=3, amarillo=3, rosa=3, gris=3, cafe=3, beige=3, morado=3, naranja=3
+PC-EN	s74-clothes	item	color	blanco=2, negro=2, azul=2, rojo=2, verde=2, amarillo=2, rosa=2, gris=2, cafe=2, beige=2, morado=2, naranja=2
 PC-EN	s74-clothes	item	looking	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-EN	s74-clothes	item	size	chica=3, mediana=3, grande=3, xg=3
-PC-EN	s74-clothes	r_new	color	blanco=3, negro=3, azul=3, rojo=3, verde=3, amarillo=3, rosa=3, gris=3, cafe=3, beige=3, morado=3, naranja=3
-PC-EN	s74-clothes	r_new	color_blusa	blanco=3, amarillo=3, verde=3
-PC-EN	s74-clothes	r_new	color_camisa	blanco=3, azul=3, rosa=3
-PC-EN	s74-clothes	r_new	color_falda	negro=3, rojo=3, beige=3
-PC-EN	s74-clothes	r_new	color_guayabera	blanco=3, azul=3, beige=3
-PC-EN	s74-clothes	r_new	color_pantalon	negro=3, azul=3, beige=3
-PC-EN	s74-clothes	r_new	color_playera	blanco=3, negro=3, gris=3
-PC-EN	s74-clothes	r_new	color_sandalias	negro=3, blanco=3, beige=3
-PC-EN	s74-clothes	r_new	color_short	azul=3, beige=3, verde=3
-PC-EN	s74-clothes	r_new	color_sombrero	beige=3, blanco=3, negro=3
-PC-EN	s74-clothes	r_new	color_tenis	blanco=3, negro=3, azul=3
-PC-EN	s74-clothes	r_new	color_traje	negro=3, azul=3, rojo=3
-PC-EN	s74-clothes	r_new	color_vestido	rojo=3, azul=3, amarillo=3
+PC-EN	s74-clothes	r_new	color	blanco=2, negro=2, azul=2, rojo=2, verde=2, amarillo=2, rosa=2, gris=2, cafe=2, beige=2, morado=2, naranja=2
+PC-EN	s74-clothes	r_new	color_blusa	blanco=2, amarillo=2, verde=2
+PC-EN	s74-clothes	r_new	color_camisa	blanco=2, azul=2, rosa=2
+PC-EN	s74-clothes	r_new	color_falda	negro=2, rojo=2, beige=2
+PC-EN	s74-clothes	r_new	color_guayabera	blanco=2, azul=2, beige=2
+PC-EN	s74-clothes	r_new	color_pantalon	negro=2, azul=2, beige=2
+PC-EN	s74-clothes	r_new	color_playera	blanco=2, negro=2, gris=2
+PC-EN	s74-clothes	r_new	color_sandalias	negro=2, blanco=2, beige=2
+PC-EN	s74-clothes	r_new	color_short	azul=2, beige=2, verde=2
+PC-EN	s74-clothes	r_new	color_sombrero	beige=2, blanco=2, negro=2
+PC-EN	s74-clothes	r_new	color_tenis	blanco=2, negro=2, azul=2
+PC-EN	s74-clothes	r_new	color_traje	negro=2, azul=2, rojo=2
+PC-EN	s74-clothes	r_new	color_vestido	rojo=2, azul=2, amarillo=2
 PC-EN	s74-clothes	r_new	size	chica=3, mediana=3, grande=3, xg=3
 PC-EN	s74-clothes	r_reason	fit	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-EN	s74-clothes	size	size	chica=3, mediana=3, grande=3, xg=3
@@ -192,24 +192,24 @@ PC-EN	s74-clothes	soldout	size	chica=3, mediana=3, grande=3, xg=3
 PC-EN	s74-clothes	tryon	price	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-EN	s75-pharmacy	more	more	ibuprofen=1, aspirin=1, acetaminophen=1, cough_syrup=1, lozenges=1, cold_medicine=1, allergy_medicine=1, antacid=1, oral_serum=1, aloe=1, sunscreen=1, itch_cream=1, repellent=1, bandaids=1, vitamins=1, antibiotic=1
 PC-EN	s75-pharmacy	need	product	ibuprofen=2, aspirin=2, acetaminophen=2, cough_syrup=2, lozenges=2, cold_medicine=2, allergy_medicine=2, antacid=2, oral_serum=2, aloe=2, sunscreen=2, itch_cream=2, repellent=2, bandaids=2, vitamins=2, antibiotic=2
-PC-EN	s76-dentist-call	help_move	book	toothache=3, checkup=3, cleaning=3, broken=3, filling=3
-PC-EN	s76-dentist-call	help	book	toothache=3, checkup=3, cleaning=3, broken=3, filling=3
-PC-EN	s78-bank	acct_type	acct_type	checking=3, savings=3
+PC-EN	s76-dentist-call	help_move	book	toothache=1, checkup=2, cleaning=2, broken=1, filling=1
+PC-EN	s76-dentist-call	help	book	toothache=1, checkup=2, cleaning=2, broken=1, filling=1
+PC-EN	s78-bank	acct_type	acct_type	checking=2, savings=2
 PC-EN	s78-bank	card_id	id	passport=3, id_card=1, license=1
 PC-EN	s78-bank	cash_id	id	passport=3, id_card=1, license=1
-PC-EN	s78-bank	help_card	open	checking=3, savings=3
-PC-EN	s78-bank	help	open	checking=3, savings=3
+PC-EN	s78-bank	help_card	open	checking=2, savings=2
+PC-EN	s78-bank	help	open	checking=2, savings=2
 PC-EN	s78-bank	id	proof	utility_bill=1, lease=1, statement=1
 PC-EN	s78-bank	lease_q	proof_lease	utility_bill=1, lease=1, statement=1
-PC-EN	s78-bank	open_offer	acct_type	checking=3, savings=3
+PC-EN	s78-bank	open_offer	acct_type	checking=2, savings=2
 PC-EN	s78-bank	other_id	id	passport=3, id_card=1, license=1
 PC-EN	s78-bank	proof	proof	utility_bill=1, lease=1, statement=1
 PC-EN	s79-post	dest	dest	usa=2, canada=2, uk=2, ireland=2, australia=2, new_zealand=2, germany=2, spain=2, france=2
-PC-EN	s79-post	first_offer	service	priority=3, express=3, first=3
-PC-EN	s79-post	hazmat	contents	scarf=3, chocolate=3, coffee=3, clothes=3, books=3, toys=3, candy=3, photos=3, souvenirs=3, stuff=3, hammock=3
+PC-EN	s79-post	first_offer	service	priority=2, express=3, first=3
+PC-EN	s79-post	hazmat	contents	scarf=1, chocolate=1, coffee=1, clothes=1, books=1, toys=1, candy=1, photos=1, souvenirs=1, stuff=1, hammock=1
 PC-EN	s79-post	help_pickup	send	usa=3, canada=3, uk=3, ireland=3, australia=3, new_zealand=3, germany=3, spain=3, france=3
 PC-EN	s79-post	help	send	usa=3, canada=3, uk=3, ireland=3, australia=3, new_zealand=3, germany=3, spain=3, france=3
-PC-EN	s79-post	service	service	priority=3, express=3, first=3
+PC-EN	s79-post	service	service	priority=2, express=3, first=3
 PC-EN	s82-neighbor	from_q	from	usa=2, canada=2, mexico=2, guatemala=2, belize=2, honduras=2, el_salvador=2, nicaragua=2, costa_rica=2, panama=2, cuba=2, dominican=2, puerto_rico=2, jamaica=2, haiti=2, colombia=2, venezuela=2, ecuador=2, peru=2, bolivia=2, chile=2, argentina=2, uruguay=2, paraguay=2, brazil=2, uk=2, scotland=2, wales=2, ireland=2, france=2, germany=2, spain=2, portugal=2, italy=2, netherlands=2, belgium=2, luxembourg=2, switzerland=2, austria=2, sweden=2, norway=2, denmark=2, finland=2, iceland=2, poland=2, lithuania=2, latvia=2, estonia=2, ukraine=2, russia=2, belarus=2, czechia=2, slovakia=2, hungary=2, romania=2, bulgaria=2, greece=2, croatia=2, slovenia=2, serbia=2, turkey=2, israel=2, lebanon=2, india=2, pakistan=2, china=2, taiwan=2, japan=2, korea=2, philippines=2, vietnam=2, thailand=2, indonesia=2, south_africa=2, egypt=2, morocco=2, nigeria=2, kenya=2, australia=2, nz=2
 PC-EN	s82-neighbor	needs	borrow	escalera=2, taladro=2, martillo=2, desarmador=2, aspiradora=2, destapador=2, paraguas=2, linterna=2, azucar=1, leche=1, sal=1, huevos=1
 PC-EN	s83-invite-call	band	band	jazz=3, rock=3, salsa=3, cumbia=3, reggae=3, trova=3, mariachi=3, pop=3, electronica=3
@@ -219,13 +219,13 @@ PC-EN	s83-invite-call	invite	invite	jazz=3, rock=3, salsa=3, cumbia=3, reggae=3,
 PC-EN	s83-invite-call	meet_change	place_keep	kiosco=2
 PC-EN	s83-invite-call	place	place	kiosco=3, taqueria=3, malecon=3, cafe=3, entrada=3, iglesia=3
 PC-EN	s83-invite-call	suggest_place	place	kiosco=3, taqueria=3, malecon=3, cafe=3, entrada=3, iglesia=3
-PC-EN	s84-date	again_early	again_plan	coffee=2, dinner=2, movie=2, beach=2, museum=2, dancing=2, cenote=2
-PC-EN	s84-date	day	again_plan	coffee=2, dinner=2, movie=2, beach=2, museum=2, dancing=2, cenote=2
+PC-EN	s84-date	again_early	again_plan	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
+PC-EN	s84-date	day	again_plan	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
 PC-EN	s84-date	drinks	drinks	margarita=2, white_wine=3, red_wine=3, beer=2, michelada=2, cocktail=2, sparkling_water=2, water=2, lemonade=2, jamaica=2, soda=2, juice=2, coconut=2, coffee=2, tea=2
 PC-EN	s84-date	hobby	hobbies	cooking=3, baking=3, traveling=3, hiking=3, reading=3, walking=3, dancing=3, swimming=3, diving=3, running=3, cycling=3, yoga=3, photography=3, painting=3, gardening=3, fishing=3, singing=3, guitar=3, movies=3, soccer=3, basketball=3, tennis=3, gym=3
 PC-EN	s84-date	music	music	jazz=2, cumbia=2, rock=2, pop=2, classical=2, reggaeton=2, salsa=2, bachata=2, banda=2, electronic=2, hiphop=2, blues=2, country=2, trova=2
-PC-EN	s84-date	nice	again	coffee=3, dinner=3, movie=3, beach=3, museum=3, dancing=3, cenote=3
-PC-EN	s84-date	which_day	again_day	coffee=2, dinner=2, movie=2, beach=2, museum=2, dancing=2, cenote=2
+PC-EN	s84-date	nice	again	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
+PC-EN	s84-date	which_day	again_day	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
 PC-EN	s85-dinner	arrive	gift	flowers=3, wine=3, chocolates=3, cake=3, pie=3, dessert=3, cookies=3, pan_dulce=3, mezcal=3
 PC-EN	s85-dinner	coat	gift	flowers=3, wine=3, chocolates=3, cake=3, pie=3, dessert=3, cookies=3, pan_dulce=3, mezcal=3
 PC-EN	s85-dinner	dinner	table	salt=2, pepper=2, tortillas=2, salsa=2, lime=2, onion=2, water_jug=2, bread=2, rice=2, beans=2
@@ -233,19 +233,19 @@ PC-EN	s85-dinner	drink	drinks	water=3, sparkling_water=3, jamaica=3, lemonade=3,
 PC-EN	s87-interview	about	about_field	ventas=3, mercadotecnia=3, contabilidad=3, finanzas=3, turismo=3, hoteleria=3, salud=3, educacion=3, informatica=3, atencion=3, rh=3, logistica=3, construccion=3, diseno=3, administracion=3, comunicacion=3, derecho=3, ingenieria=3, seguros=3, gobierno=3
 PC-EN	s87-interview	about	about_job	contador=3, enfermero=3, maestro=3, maestro_ingles=3, ingeniero=3, programador=3, disenador=3, gerente=3, vendedor=3, chofer=3, mecanico=3, cocinero=3, mesero=3, bartender=3, cajero=3, recepcionista=3, asistente=3, traductor=3, abogado=3, medico=3, dentista=3, arquitecto=3, guia=3, instructor_buceo=3, fotografo=3, periodista=3, electricista=3, plomero=3, carpintero=3, albanil=3, panadero=3, estilista=3, farmaceutico=3, policia=3, analista=3, economista=3, psicologo=3, administrador=3, estudiante=3
 PC-EN	s87-interview	hire	strengths	organized=3, hardworking=3, responsible=3, punctual=3, patient=3, flexible=3, creative=3, friendly=3, honest=3, reliable=3, proactive=3, positive=3, calm=3, detail_oriented=3, committed=3, motivated=3, independent=3, efficient=3, curious=3, loyal=3, helpful=3, persistent=3, respectful=3, disciplined=3
-PC-EN	s87-interview	languages	languages	ingles=2, espanol=2, frances=3, aleman=3, italiano=2, portugues=3, chino=3, japones=3, coreano=3, ruso=3, arabe=3, holandes=3
+PC-EN	s87-interview	languages	languages	ingles=2, espanol=2, frances=2, aleman=2, italiano=2, portugues=2, chino=2, japones=2, coreano=2, ruso=2, arabe=2, holandes=2
 PC-EN	s87-interview	strengths	strengths	organized=3, hardworking=3, responsible=3, punctual=3, patient=3, flexible=3, creative=3, friendly=3, honest=3, reliable=3, proactive=3, positive=3, calm=3, detail_oriented=3, committed=3, motivated=3, independent=3, efficient=3, curious=3, loyal=3, helpful=3, persistent=3, respectful=3, disciplined=3
 PC-EN	s89-video-call	update	update	report=3, project=3, presentation=3, slides=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, numbers=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 PC-EN	s89-video-call	what_task	task	report=2, project=2, presentation=2, slides=2, budget=2, website=2, schedule=2, newsletter=2, proposal=2, survey=2, spreadsheet=2, numbers=2, app=2, contract=2, design=2, invoices=2, training=2, campaign=2
 PC-EN	s91a-lost-wallet	flowers_q	lost	wallet=3, phone=3, bag=3, backpack=3
-PC-EN	s91a-lost-wallet	last_seen	last_seen	cafe=3, bakery=3, fruit_stand=3, market=3, mercado=3, bank=3, atm=3, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, church=3, hotel=3, beach=3, malecon=3, bench=3, kiosco=3, station=3, bus=2, taxi=2
+PC-EN	s91a-lost-wallet	last_seen	last_seen	cafe=3, bakery=3, fruit_stand=3, market=3, mercado=3, bank=3, atm=3, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, church=3, hotel=3, beach=3, malecon=3, bench=3, kiosco=3, station=3, bus=1, taxi=1
 PC-EN	s91a-lost-wallet	problem	problem	wallet=3, phone=3, bag=3, backpack=3
 PC-EN	s91a-lost-wallet	really_ok	problem	wallet=3, phone=3, bag=3, backpack=3
 PC-EN	s91a-lost-wallet	what_happened	lost	wallet=3, phone=3, bag=3, backpack=3
 PC-EN	s91a-lost-wallet	where_then	where_then	cafe=2, bakery=2, fruit_stand=2, market=2, mercado=2, bank=2, atm=3, pharmacy=2, post_office=2, supermarket=2, museum=2, restaurant=2, church=2, hotel=2, beach=2, malecon=2, bench=3, kiosco=3, station=2, bus=1, taxi=1
 PC-EN	s91a-lost-wallet	worried_q	problem	wallet=3, phone=3, bag=3, backpack=3
-PC-EN	s91b-police	contents	contents	cards=3, credit_card=1, debit_card=1, license=2, id_card=1, passport=1, cash=3, photos=1, keys=1, insurance_card=1, student_id=1, gift_card=1, receipts=1, wallet_in=1, cellphone=1, clothes=1, sunglasses=1, laptop=1, camera=1
-PC-EN	s91b-police	id_q	id	wallet=2, phone=2, bag=2, backpack=2
+PC-EN	s91b-police	contents	contents	cards=1, credit_card=1, debit_card=1, license=1, id_card=1, passport=1, cash=1, photos=1, keys=1, insurance_card=1, student_id=1, gift_card=1, receipts=1, wallet_in=1, cellphone=1, clothes=1, sunglasses=1, laptop=1, camera=1
+PC-EN	s91b-police	id_q	id	wallet=1, phone=1, bag=1, backpack=1
 PC-EN	s91b-police	report	report	wallet=3, phone=3, bag=3, backpack=3
 PC-EN	s91b-police	what_item	what	wallet=2, phone=2, bag=2, backpack=2
 PC-EN	s91b-police	where	where	market=3, square=3, cafe=3, bakery=3, bank=3, atm=3, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, beach=3, malecon=2, park=3, bench=2, station=3, bus=2, taxi=1, cenote=3, hotel=3, street=2, church=3, bus_stop=3
@@ -272,7 +272,7 @@ PC-EN	x05-tienda	size	size	small=2, large=2
 PC-EN	x05-tienda	which	ask_price	cafe=2, hielo=2, agua=2, refresco=2, papas=2, galletas=2, chocolate=2, chicles=2
 PC-EN	x09-alberca	from	from	usa=1, canada=1, mexico=1, guatemala=1, belize=1, honduras=1, el_salvador=1, nicaragua=1, costa_rica=1, panama=1, cuba=1, dominican=1, puerto_rico=1, jamaica=1, haiti=1, colombia=1, venezuela=1, ecuador=1, peru=1, bolivia=1, chile=1, argentina=1, uruguay=1, paraguay=1, brazil=1, uk=1, scotland=1, wales=1, ireland=1, france=1, germany=1, spain=1, portugal=1, italy=1, netherlands=1, belgium=1, luxembourg=1, switzerland=1, austria=1, sweden=1, norway=1, denmark=1, finland=1, iceland=1, poland=1, lithuania=1, latvia=1, estonia=1, ukraine=1, russia=1, belarus=1, czechia=1, slovakia=1, hungary=1, romania=1, bulgaria=1, greece=1, croatia=1, slovenia=1, serbia=1, turkey=1, israel=1, lebanon=1, india=1, pakistan=1, china=1, taiwan=1, japan=1, korea=1, philippines=1, vietnam=1, thailand=1, indonesia=1, south_africa=1, egypt=1, morocco=1, nigeria=1, kenya=1, australia=1, nz=1
 PC-LT	p18-startup	deal	propose	slides=3, party=3, photo=3, bugs=3, emails=3
-PC-LT	p18-startup	owner	owner	budget=3, payroll=3, party=3, photo=3, slides=3, code=3, bugs=3, emails=3
+PC-LT	p18-startup	owner	owner	budget=2, payroll=2, party=2, photo=2, slides=2, code=2, bugs=2, emails=2
 PC-LT	p18-startup	pile	overload	bugs=3, emails=3
 PC-LT	p18-startup	priorities	propose	slides=3, party=3, photo=3, bugs=3, emails=3
 PC-LT	p18-startup	pushback	propose	slides=3, party=3, photo=3, bugs=3, emails=3
@@ -285,10 +285,10 @@ PC-LT	p28b-review	goals	goals	presenting=2, leading=1, ux_writing=3, data=3, lea
 PC-LT	p28b-review	proud	proud	guide=3, rescue=1, intern=2, launch=3, survey=3
 PC-LT	p28b-review	rev_try	rev_try	priorities=3, one_on_ones=3, late_email=3, shorter_meetings=3, more_feedback=3
 PC-LT	p28b-review	rev_worked	rev_worked	open_door=3, honesty=2, calm=2, support=2, listening=3
-PC-LT	s31-doctor	feeling	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
+PC-LT	s31-doctor	feeling	symptom	sore_throat=3, fever=1, cough=2, headache=2, stomachache=2, earache=2, runny_nose=2, stuffy_nose=1, back_pain=2, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
 PC-LT	s31-doctor	more_sym	more_sym	sore_throat=1, fever=1, cough=1, headache=1, stomachache=1, earache=1, runny_nose=1, stuffy_nose=1, back_pain=1, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
-PC-LT	s31-doctor	problem	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
-PC-LT	s31-doctor	sick_q	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
+PC-LT	s31-doctor	problem	symptom	sore_throat=3, fever=1, cough=2, headache=2, stomachache=2, earache=2, runny_nose=2, stuffy_nose=1, back_pain=2, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
+PC-LT	s31-doctor	sick_q	symptom	sore_throat=3, fever=1, cough=2, headache=2, stomachache=2, earache=2, runny_nose=2, stuffy_nose=1, back_pain=2, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
 PC-LT	s32-mercado	after_price	order	aguacate=3, jitomate=3, limon=3, platano=3, mango=3, papaya=3, pina=3, cebolla=3, papa=3, naranja=3, habanero=3, cilantro=2, pitaya=3, jalapeno=3, chile_rojo=3, perejil=2, lechuga=3
 PC-LT	s32-mercado	after_tip	order	aguacate=3, jitomate=3, limon=3, platano=3, mango=3, papaya=3, pina=3, cebolla=3, papa=3, naranja=3, habanero=3, cilantro=2, pitaya=3, jalapeno=3, chile_rojo=3, perejil=2, lechuga=3
 PC-LT	s32-mercado	more	order	aguacate=3, jitomate=3, limon=3, platano=3, mango=3, papaya=3, pina=3, cebolla=3, papa=3, naranja=3, habanero=3, cilantro=2, pitaya=3, jalapeno=3, chile_rojo=3, perejil=2, lechuga=3
@@ -300,10 +300,10 @@ PC-LT	s33-small-talk	from_q	from	usa=1, canada=3, uk=1, scotland=1, ireland=1, a
 PC-LT	s34-meeting	update	update	report=3, presentation=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 PC-LT	s34-meeting	what_task	task	report=3, presentation=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 PC-LT	s35-gym	alt_plan	plan	monthly=3, day_pass=3
-PC-LT	s35-gym	day_amb	next_day	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
+PC-LT	s35-gym	day_amb	next_day	monday=1, tuesday=1, wednesday=1, thursday=1, friday=1, saturday=1, sunday=1
 PC-LT	s35-gym	next	next	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
 PC-LT	s35-gym	plan	plan	monthly=3, day_pass=3
-PC-LT	s35-gym	thursday_q	next_day	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
+PC-LT	s35-gym	thursday_q	next_day	monday=1, tuesday=1, wednesday=1, thursday=1, friday=1, saturday=1, sunday=1
 PC-LT	s35-gym	warmup	warmup	treadmill=3, bike=3, elliptical=3
 PC-LT	s62-visitor-center	cafe_offer	where	sunny_cup=3, post_office=3, market=3, taqueria=3, bank=3, pharmacy=3, salon=3, hotel=3, trattoria=3, threads=3, square=3, tianguis=3, museum=3, police=3, station=3, beach=3, pier=3, lighthouse=3, church=3, clinic=3, tours=3, busstop=3, cenote=3, ruins=3, xcacel=3, chemuyil=3, airport=3
 PC-LT	s62-visitor-center	cafe	where	museum=3, beach=3, pharmacy=3, bank=3, trattoria=3, square=3, church=3, lighthouse=3, station=3, pier=3
@@ -340,11 +340,11 @@ PC-LT	s62-visitor-center	which_place	where	sunny_cup=3, museum=3, beach=3, pharm
 PC-LT	s63-party	city_q	city	usa=3, canada=3, uk=3, scotland=3, wales=3, ireland=3, australia=3, nz=3, south_africa=3, germany=3, france=3, spain=3, italy=3, portugal=3, netherlands=3, belgium=3, sweden=3, switzerland=3, austria=3, iceland=3, norway=3, denmark=3, poland=3, lithuania=3, brazil=3, argentina=3, colombia=3, china=3, japan=3, korea=3, india=3, israel=3, guatemala=3, belize=3, honduras=3, el_salvador=3, nicaragua=3, costa_rica=3, panama=3, cuba=3, dominican=3, puerto_rico=3, jamaica=3, haiti=3, venezuela=3, ecuador=3, peru=3, bolivia=3, chile=3, uruguay=3, paraguay=3, luxembourg=3, finland=3, latvia=3, estonia=3, ukraine=3, russia=3, belarus=3, czechia=3, slovakia=3, hungary=3, romania=3, bulgaria=3, greece=3, croatia=3, slovenia=3, serbia=3, turkey=3, lebanon=3, pakistan=3, taiwan=3, philippines=3, vietnam=3, thailand=3, indonesia=3, egypt=3, morocco=3, nigeria=3, kenya=3
 PC-LT	s63-party	drink	drink	water=3, sparkling=3, agua_jamaica=3, horchata=3, lemonade=3, juice=3, soda=3, beer=3, michelada=3, tequila=3, mezcal=3, wine=3
 PC-LT	s63-party	drink2	drink	water=3, sparkling=3, agua_jamaica=3, horchata=3, lemonade=3, juice=3, soda=3, beer=3, michelada=3, tequila=3, mezcal=3, wine=3
-PC-LT	s63-party	field_q	job	contador=3, enfermero=3, maestro=3, ingeniero=3, programador=3, disenador=3, gerente=3, vendedor=3, chofer=3, mecanico=3, chef=3, cocinero=3, mesero=3, bartender=3, cajero=3, recepcionista=3, traductor=3, abogado=3, medico=3, dentista=3, veterinario=3, arquitecto=3, guia=3, instructor_buceo=3, instructor_yoga=3, fotografo=3, periodista=3, escritor=3, artista=3, musico=3, electricista=3, plomero=3, carpintero=3, albanil=3, panadero=3, estilista=3, farmaceutico=3, policia=3, bombero=3, piloto=3, analista=3, consultor=3, psicologo=3, cientifico=3, agente_inmobiliario=3, ninera=3, estudiante=3
+PC-LT	s63-party	field_q	job	contador=2, enfermero=2, maestro=2, ingeniero=2, programador=2, disenador=2, gerente=2, vendedor=2, chofer=2, mecanico=2, chef=2, cocinero=2, mesero=2, bartender=2, cajero=2, recepcionista=2, traductor=2, abogado=2, medico=2, dentista=2, veterinario=2, arquitecto=2, guia=2, instructor_buceo=2, instructor_yoga=2, fotografo=2, periodista=2, escritor=2, artista=2, musico=2, electricista=2, plomero=2, carpintero=2, albanil=2, panadero=2, estilista=2, farmaceutico=2, policia=2, bombero=2, piloto=2, analista=2, consultor=2, psicologo=2, cientifico=2, agente_inmobiliario=2, ninera=2, estudiante=2
 PC-LT	s63-party	from	from	usa=2, canada=3, uk=2, scotland=2, wales=2, ireland=2, australia=2, nz=2, south_africa=2, germany=2, france=2, spain=2, italy=2, portugal=2, netherlands=2, belgium=2, sweden=2, switzerland=2, austria=2, iceland=2, norway=2, denmark=2, poland=2, lithuania=2, brazil=2, argentina=2, colombia=2, china=2, japan=2, korea=2, india=2, israel=2, guatemala=2, belize=2, honduras=2, el_salvador=2, nicaragua=2, costa_rica=2, panama=2, cuba=2, dominican=2, puerto_rico=2, jamaica=2, haiti=2, venezuela=2, ecuador=2, peru=2, bolivia=2, chile=2, uruguay=2, paraguay=2, luxembourg=2, finland=2, latvia=2, estonia=2, ukraine=2, russia=2, belarus=2, czechia=2, slovakia=2, hungary=2, romania=2, bulgaria=2, greece=2, croatia=2, slovenia=2, serbia=2, turkey=2, lebanon=2, pakistan=2, taiwan=2, philippines=2, vietnam=2, thailand=2, indonesia=2, egypt=2, morocco=2, nigeria=2, kenya=2
-PC-LT	s63-party	fun	fun	running=3, reading=3, cooking=3, baking=2, walking=2, hiking=1, swimming=2, diving=2, surfing=1, cycling=2, dancing=2, yoga=1, gym=1, fishing=2, gardening=1, painting=2, drawing=2, photography=2, music=2, singing=2, traveling=2, camping=2, knitting=2, writing=2, movies=2, beach=2, video_games=1, board_games=1, chess=1, soccer=1, basketball=1, tennis=1, volleyball=1, golf=1, hockey=1, guitar=1, piano=1, violin=1, ukulele=1
-PC-LT	s63-party	job	job	contador=3, enfermero=3, maestro=3, ingeniero=3, programador=3, disenador=3, gerente=3, vendedor=3, chofer=3, mecanico=3, chef=3, cocinero=3, mesero=3, bartender=3, cajero=3, recepcionista=3, traductor=3, abogado=3, medico=3, dentista=3, veterinario=3, arquitecto=3, guia=3, instructor_buceo=3, instructor_yoga=3, fotografo=3, periodista=3, escritor=3, artista=3, musico=3, electricista=3, plomero=3, carpintero=3, albanil=3, panadero=3, estilista=3, farmaceutico=3, policia=3, bombero=3, piloto=3, analista=3, consultor=3, psicologo=3, cientifico=3, agente_inmobiliario=3, ninera=3, estudiante=3
-PC-LT	s63-party	mishear	mishear	usa=1, canada=1, uk=1, scotland=1, wales=1, ireland=2, australia=1, nz=1, south_africa=1, germany=1, france=1, spain=1, italy=1, portugal=1, netherlands=1, belgium=1, sweden=1, switzerland=1, austria=1, iceland=1, norway=1, denmark=1, poland=1, lithuania=1, brazil=1, argentina=1, colombia=1, china=1, japan=1, korea=1, india=1, israel=1, guatemala=1, belize=1, honduras=1, el_salvador=1, nicaragua=1, costa_rica=1, panama=1, cuba=1, dominican=1, puerto_rico=1, jamaica=1, haiti=1, venezuela=1, ecuador=1, peru=1, bolivia=1, chile=1, uruguay=1, paraguay=1, luxembourg=1, finland=1, latvia=1, estonia=1, ukraine=1, russia=1, belarus=1, czechia=1, slovakia=1, hungary=1, romania=1, bulgaria=1, greece=1, croatia=1, slovenia=1, serbia=1, turkey=1, lebanon=1, pakistan=1, taiwan=1, philippines=1, vietnam=1, thailand=1, indonesia=1, egypt=1, morocco=1, nigeria=1, kenya=1
+PC-LT	s63-party	fun	fun	running=2, reading=2, cooking=2, baking=2, walking=2, hiking=1, swimming=2, diving=2, surfing=1, cycling=2, dancing=2, yoga=1, gym=1, fishing=2, gardening=1, painting=2, drawing=2, photography=2, music=2, singing=2, traveling=2, camping=2, knitting=2, writing=2, movies=2, beach=2, video_games=1, board_games=1, chess=1, soccer=1, basketball=1, tennis=1, volleyball=1, golf=1, hockey=1, guitar=1, piano=1, violin=1, ukulele=1
+PC-LT	s63-party	job	job	contador=2, enfermero=2, maestro=2, ingeniero=2, programador=2, disenador=2, gerente=2, vendedor=2, chofer=2, mecanico=2, chef=2, cocinero=2, mesero=2, bartender=2, cajero=2, recepcionista=2, traductor=2, abogado=2, medico=2, dentista=2, veterinario=2, arquitecto=2, guia=2, instructor_buceo=2, instructor_yoga=2, fotografo=2, periodista=2, escritor=2, artista=2, musico=2, electricista=2, plomero=2, carpintero=2, albanil=2, panadero=2, estilista=2, farmaceutico=2, policia=2, bombero=2, piloto=2, analista=2, consultor=2, psicologo=2, cientifico=2, agente_inmobiliario=2, ninera=2, estudiante=2
+PC-LT	s63-party	mishear	mishear	usa=1, canada=1, uk=1, scotland=1, wales=1, ireland=1, australia=1, nz=1, south_africa=1, germany=1, france=1, spain=1, italy=1, portugal=1, netherlands=1, belgium=1, sweden=1, switzerland=1, austria=1, iceland=1, norway=1, denmark=1, poland=1, lithuania=1, brazil=1, argentina=1, colombia=1, china=1, japan=1, korea=1, india=1, israel=1, guatemala=1, belize=1, honduras=1, el_salvador=1, nicaragua=1, costa_rica=1, panama=1, cuba=1, dominican=1, puerto_rico=1, jamaica=1, haiti=1, venezuela=1, ecuador=1, peru=1, bolivia=1, chile=1, uruguay=1, paraguay=1, luxembourg=1, finland=1, latvia=1, estonia=1, ukraine=1, russia=1, belarus=1, czechia=1, slovakia=1, hungary=1, romania=1, bulgaria=1, greece=1, croatia=1, slovenia=1, serbia=1, turkey=1, lebanon=1, pakistan=1, taiwan=1, philippines=1, vietnam=1, thailand=1, indonesia=1, egypt=1, morocco=1, nigeria=1, kenya=1
 PC-LT	s64a-checkin	no_window	seat	aisle=3, middle=3
 PC-LT	s64a-checkin	seat_clarify	seat	window=3, aisle=3
 PC-LT	s64a-checkin	seat_clarify	seat	window=3, middle=3
@@ -360,7 +360,7 @@ PC-LT	s65b-baggage	declare	declare	apple=1, banana=1, orange=1, mango=1, fruit=1
 PC-LT	s65b-baggage	describe	bagtype	suitcase=2, backpack=2, duffel=2, bag=2
 PC-LT	s65b-baggage	describe	describe	black=3, blue=3, navy=3, red=3, green=3, gray=3, silver=3, white=3, yellow=3, orange=3, purple=3, pink=3, brown=3, beige=3
 PC-LT	s65b-baggage	dog	dog	apple=2, sandwich=2, banana=2
-PC-LT	s65b-baggage	flight	flight	cancun=3, cdmx=3, monterrey=3, guadalajara=3, merida=3, houston=3, dallas=3, chicago=3, new_york=3, los_angeles=3, miami=3, atlanta=3, toronto=3, montreal=3, vancouver=3, london=3, madrid=3
+PC-LT	s65b-baggage	flight	flight	cancun=2, cdmx=2, monterrey=2, guadalajara=2, merida=2, houston=2, dallas=2, chicago=2, new_york=2, los_angeles=2, miami=2, atlanta=2, toronto=2, montreal=2, vancouver=2, london=2, madrid=2
 PC-LT	s65b-baggage	food	declare	apple=1, banana=1, orange=1, mango=1, fruit=1, vegetables=1, sandwich=1, meat=1, cured=2, cheese=2, chocolate=2, cookies=2, packaged=2, candy=2, gifts=2, food=1
 PC-LT	s65b-baggage	from_city	from	cancun=2, cdmx=2, monterrey=2, guadalajara=2, merida=2, houston=2, dallas=2, chicago=2, new_york=2, los_angeles=2, miami=2, atlanta=2, toronto=2, montreal=2, vancouver=2, london=2, madrid=2
 PC-LT	s65b-baggage	material	material	hard=2, soft=2, leather=2
@@ -374,20 +374,20 @@ PC-LT	s67a-tickets	playa_q	buy	tulum=3, playa=3, cancun=3, merida=3
 PC-LT	s67a-tickets	which_dest	buy	tulum=3, playa=3, cancun=3, merida=3
 PC-LT	s67b-bus	dest	ask_bus	centro=3, mercado=3, museo=3, clinica=3, malecon=3, hotel=3, playa=3, aeropuerto=3, cenote=3
 PC-LT	s67b-bus	oos_dest	ask_12	centro=1, mercado=1, museo=1, clinica=1, malecon=1, hotel=1, playa=1, aeropuerto=1, cenote=1
-PC-LT	s69-local	food_kind	cuisine	mariscos=3, yucateca=3, tacos=3, italiana=2, vegetariana=2, cafe=2, desayuno=2, rapido=2, dulce=2
-PC-LT	s69-local	food	food	mariscos=3, yucateca=3, tacos=3, italiana=3, vegetariana=3, cafe=3, desayuno=3, rapido=3, dulce=3
+PC-LT	s69-local	food_kind	cuisine	mariscos=2, yucateca=2, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
+PC-LT	s69-local	food	food	mariscos=2, yucateca=1, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
 PC-LT	s69-local	from	from	usa=2, canada=2, mexico=2, guatemala=2, belize=2, honduras=2, el_salvador=2, nicaragua=2, costa_rica=2, panama=2, cuba=2, dominican=2, puerto_rico=2, jamaica=2, haiti=2, colombia=2, venezuela=2, ecuador=2, peru=2, bolivia=2, chile=2, argentina=2, uruguay=2, paraguay=2, brazil=2, uk=2, scotland=2, wales=2, ireland=2, france=2, germany=2, spain=2, portugal=2, italy=2, netherlands=2, belgium=2, luxembourg=2, switzerland=2, austria=2, sweden=2, norway=2, denmark=2, finland=2, iceland=2, poland=2, lithuania=2, latvia=2, estonia=2, ukraine=2, russia=2, belarus=2, czechia=2, slovakia=2, hungary=2, romania=2, bulgaria=2, greece=2, croatia=2, slovenia=2, serbia=2, turkey=2, israel=2, lebanon=2, india=2, pakistan=2, china=2, taiwan=2, japan=2, korea=2, philippines=2, vietnam=2, thailand=2, indonesia=2, south_africa=2, egypt=2, morocco=2, nigeria=2, kenya=2, australia=2, nz=2
-PC-LT	s69-local	need	food	mariscos=3, yucateca=3, tacos=3, italiana=3, vegetariana=3, cafe=3, desayuno=3, rapido=3, dulce=3
-PC-LT	s69-local	weather	food	mariscos=3, yucateca=3, tacos=3, italiana=3, vegetariana=3, cafe=3, desayuno=3, rapido=3, dulce=3
+PC-LT	s69-local	need	food	mariscos=2, yucateca=1, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
+PC-LT	s69-local	weather	food	mariscos=2, yucateca=1, tacos=2, italiana=1, vegetariana=1, cafe=1, desayuno=1, rapido=1, dulce=1
 PC-LT	s69-local	which_spot	spots	muelle=1, taqueria=2, cocina=2, cafe=1, trattoria=1, marquesitas=1, cenote=2, playa=2, ruinas=1, museo=2, malecon=2, lancha=2, puestos=1, musica=1
-PC-LT	s70-museum	lang	lang	english=3, spanish=3, french=3, german=3, italian=3, portuguese=3
+PC-LT	s70-museum	lang	lang	english=2, spanish=2, french=2, german=2, italian=2, portuguese=2
 PC-LT	s70-museum	late	tickets	adult=3, student=3, senior=2, child=1
 PC-LT	s70-museum	tickets	tickets	adult=3, student=3, senior=2, child=1
-PC-LT	s70-museum	types	types_mix	adult=2, student=1, senior=2, child=1
+PC-LT	s70-museum	types	types_mix	adult=2, student=1, senior=1, child=1
 PC-LT	s71a-rental	extras	extras	gps=2, child_seat=1
 PC-LT	s71a-rental	size	size	economy=2, compact=2, midsize=2, suv=2, minivan=2
-PC-LT	s71b-gas	grade	grade	magna=3, premium=3, diesel=2
-PC-LT	s71b-gas	order	order	magna=3, premium=3, diesel=3
+PC-LT	s71b-gas	grade	grade	magna=2, premium=2, diesel=1
+PC-LT	s71b-gas	order	order	magna=2, premium=2, diesel=2
 PC-LT	s72-cafe	alt_milk	milk	almond=3, soy=3, whole=3
 PC-LT	s72-cafe	food_offer	order_food	concha=3, croissant=3, donut=3, pan=3, cookie=3, muffin=3, torta=3
 PC-LT	s72-cafe	kind_have	kind_pan	concha=2, croissant=2, donut=2
@@ -407,8 +407,8 @@ PC-LT	s72-cafe	size	size	small=3, medium=3, large=3
 PC-LT	s72-cafe	temp	temp	hot=1, iced=1
 PC-LT	s72-cafe	usual	order_drink	americano=3, cappuccino=3, latte=3, espresso=3, cafe_de_olla=3, mocha=3, coffee=3, chocolate=3, tea=3, chamomile_tea=3, mint_tea=3, green_tea=3, black_tea=3, horchata=3, jamaica=3
 PC-LT	s72-cafe	whole_ok	milk	whole=3, lactose_free=3, light=3, oat=3, almond=3, soy=3
-PC-LT	s73-restaurant	check	dessert	flan=3, caballeros=3, papaya=3, helado=3
-PC-LT	s73-restaurant	dessert	dessert	flan=3, caballeros=3, papaya=3, helado=3, cafe_de_olla=3, americano=3
+PC-LT	s73-restaurant	check	dessert	flan=2, caballeros=2, papaya=2, helado=2
+PC-LT	s73-restaurant	dessert	dessert	flan=2, caballeros=2, papaya=2, helado=2, cafe_de_olla=3, americano=3
 PC-LT	s73-restaurant	doneness	doneness	rare=3, medium_rare=3, medium=3, medium_well=3, well_done=3
 PC-LT	s73-restaurant	drink_kind	drink_kind_coffee	americano=2, cafe_de_olla=2, decaf=2, espresso=2, cappuccino=2
 PC-LT	s73-restaurant	drink_kind	drink_kind_fresca	horchata=2, jamaica=2, chaya=2
@@ -424,39 +424,39 @@ PC-LT	s73-restaurant	order	starter	sopa_lima=3, panuchos=3, salbutes=3, guacamol
 PC-LT	s73-restaurant	serve_wrong	complain	cochinita=3, pollo_pibil=3, pibil=3, poc_chuc=3, tikin_xic=3, arrachera=3, papadzules=3
 PC-LT	s73-restaurant	side	side	rice=3, beans=3, salad=3, fries=3
 PC-LT	s74-clothes	bag	bag	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
-PC-LT	s74-clothes	color	color	blanco=3, negro=3, azul=3, rojo=3, verde=3, amarillo=3, rosa=3, gris=3, cafe=3, beige=3, morado=3, naranja=3
-PC-LT	s74-clothes	color	color_blusa	blanco=3, amarillo=3, verde=3
-PC-LT	s74-clothes	color	color_camisa	blanco=3, azul=3, rosa=3
-PC-LT	s74-clothes	color	color_falda	negro=3, rojo=3, beige=3
-PC-LT	s74-clothes	color	color_guayabera	blanco=3, azul=3, beige=3
-PC-LT	s74-clothes	color	color_pantalon	negro=3, azul=3, beige=3
-PC-LT	s74-clothes	color	color_playera	blanco=3, negro=3, gris=3
-PC-LT	s74-clothes	color	color_sandalias	negro=3, blanco=3, beige=3
-PC-LT	s74-clothes	color	color_short	azul=3, beige=3, verde=3
-PC-LT	s74-clothes	color	color_sombrero	beige=3, blanco=3, negro=3
-PC-LT	s74-clothes	color	color_tenis	blanco=3, negro=3, azul=3
-PC-LT	s74-clothes	color	color_traje	negro=3, azul=3, rojo=3
-PC-LT	s74-clothes	color	color_vestido	rojo=3, azul=3, amarillo=3
+PC-LT	s74-clothes	color	color	blanco=2, negro=2, azul=2, rojo=2, verde=2, amarillo=2, rosa=2, gris=2, cafe=2, beige=2, morado=2, naranja=2
+PC-LT	s74-clothes	color	color_blusa	blanco=2, amarillo=2, verde=2
+PC-LT	s74-clothes	color	color_camisa	blanco=2, azul=2, rosa=2
+PC-LT	s74-clothes	color	color_falda	negro=2, rojo=2, beige=2
+PC-LT	s74-clothes	color	color_guayabera	blanco=2, azul=2, beige=2
+PC-LT	s74-clothes	color	color_pantalon	negro=2, azul=2, beige=2
+PC-LT	s74-clothes	color	color_playera	blanco=2, negro=2, gris=2
+PC-LT	s74-clothes	color	color_sandalias	negro=2, blanco=2, beige=2
+PC-LT	s74-clothes	color	color_short	azul=2, beige=2, verde=2
+PC-LT	s74-clothes	color	color_sombrero	beige=2, blanco=2, negro=2
+PC-LT	s74-clothes	color	color_tenis	blanco=2, negro=2, azul=2
+PC-LT	s74-clothes	color	color_traje	negro=2, azul=2, rojo=2
+PC-LT	s74-clothes	color	color_vestido	rojo=2, azul=2, amarillo=2
 PC-LT	s74-clothes	decide	decide	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-LT	s74-clothes	else_q	looking	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-LT	s74-clothes	fit_which	size	chica=3, mediana=3, grande=3, xg=3
 PC-LT	s74-clothes	fit	size	chica=3, mediana=3, grande=3, xg=3
-PC-LT	s74-clothes	item	color	blanco=3, negro=3, azul=3, rojo=3, verde=3, amarillo=3, rosa=3, gris=3, cafe=3, beige=3, morado=3, naranja=3
+PC-LT	s74-clothes	item	color	blanco=2, negro=2, azul=2, rojo=2, verde=2, amarillo=2, rosa=2, gris=2, cafe=2, beige=2, morado=2, naranja=2
 PC-LT	s74-clothes	item	looking	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-LT	s74-clothes	item	size	chica=3, mediana=3, grande=3, xg=3
-PC-LT	s74-clothes	r_new	color	blanco=3, negro=3, azul=3, rojo=3, verde=3, amarillo=3, rosa=3, gris=3, cafe=3, beige=3, morado=3, naranja=3
-PC-LT	s74-clothes	r_new	color_blusa	blanco=3, amarillo=3, verde=3
-PC-LT	s74-clothes	r_new	color_camisa	blanco=3, azul=3, rosa=3
-PC-LT	s74-clothes	r_new	color_falda	negro=3, rojo=3, beige=3
-PC-LT	s74-clothes	r_new	color_guayabera	blanco=3, azul=3, beige=3
-PC-LT	s74-clothes	r_new	color_pantalon	negro=3, azul=3, beige=3
-PC-LT	s74-clothes	r_new	color_playera	blanco=3, negro=3, gris=3
-PC-LT	s74-clothes	r_new	color_sandalias	negro=3, blanco=3, beige=3
-PC-LT	s74-clothes	r_new	color_short	azul=3, beige=3, verde=3
-PC-LT	s74-clothes	r_new	color_sombrero	beige=3, blanco=3, negro=3
-PC-LT	s74-clothes	r_new	color_tenis	blanco=3, negro=3, azul=3
-PC-LT	s74-clothes	r_new	color_traje	negro=3, azul=3, rojo=3
-PC-LT	s74-clothes	r_new	color_vestido	rojo=3, azul=3, amarillo=3
+PC-LT	s74-clothes	r_new	color	blanco=2, negro=2, azul=2, rojo=2, verde=2, amarillo=2, rosa=2, gris=2, cafe=2, beige=2, morado=2, naranja=2
+PC-LT	s74-clothes	r_new	color_blusa	blanco=2, amarillo=2, verde=2
+PC-LT	s74-clothes	r_new	color_camisa	blanco=2, azul=2, rosa=2
+PC-LT	s74-clothes	r_new	color_falda	negro=2, rojo=2, beige=2
+PC-LT	s74-clothes	r_new	color_guayabera	blanco=2, azul=2, beige=2
+PC-LT	s74-clothes	r_new	color_pantalon	negro=2, azul=2, beige=2
+PC-LT	s74-clothes	r_new	color_playera	blanco=2, negro=2, gris=2
+PC-LT	s74-clothes	r_new	color_sandalias	negro=2, blanco=2, beige=2
+PC-LT	s74-clothes	r_new	color_short	azul=2, beige=2, verde=2
+PC-LT	s74-clothes	r_new	color_sombrero	beige=2, blanco=2, negro=2
+PC-LT	s74-clothes	r_new	color_tenis	blanco=2, negro=2, azul=2
+PC-LT	s74-clothes	r_new	color_traje	negro=2, azul=2, rojo=2
+PC-LT	s74-clothes	r_new	color_vestido	rojo=2, azul=2, amarillo=2
 PC-LT	s74-clothes	r_new	size	chica=3, mediana=3, grande=3, xg=3
 PC-LT	s74-clothes	r_reason	fit	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-LT	s74-clothes	size	size	chica=3, mediana=3, grande=3, xg=3
@@ -464,24 +464,24 @@ PC-LT	s74-clothes	soldout	size	chica=3, mediana=3, grande=3, xg=3
 PC-LT	s74-clothes	tryon	price	guayabera=3, camisa=3, blusa=3, playera=3, vestido=3, falda=3, pantalon=3, short=3, traje=3, sombrero=3, sandalias=3, tenis=3
 PC-LT	s75-pharmacy	more	more	ibuprofen=1, aspirin=1, acetaminophen=1, cough_syrup=1, lozenges=1, cold_medicine=1, allergy_medicine=1, antacid=1, oral_serum=1, aloe=1, sunscreen=1, itch_cream=1, repellent=1, bandaids=1, vitamins=1, antibiotic=1
 PC-LT	s75-pharmacy	need	product	ibuprofen=2, aspirin=2, acetaminophen=2, cough_syrup=2, lozenges=2, cold_medicine=2, allergy_medicine=2, antacid=2, oral_serum=2, aloe=2, sunscreen=2, itch_cream=2, repellent=2, bandaids=2, vitamins=2, antibiotic=2
-PC-LT	s76-dentist-call	help_move	book	toothache=3, checkup=3, cleaning=3, broken=3, filling=3
-PC-LT	s76-dentist-call	help	book	toothache=3, checkup=3, cleaning=3, broken=3, filling=3
-PC-LT	s78-bank	acct_type	acct_type	checking=3, savings=3
+PC-LT	s76-dentist-call	help_move	book	toothache=1, checkup=2, cleaning=2, broken=1, filling=1
+PC-LT	s76-dentist-call	help	book	toothache=1, checkup=2, cleaning=2, broken=1, filling=1
+PC-LT	s78-bank	acct_type	acct_type	checking=2, savings=2
 PC-LT	s78-bank	card_id	id	passport=3, id_card=1, license=1
 PC-LT	s78-bank	cash_id	id	passport=3, id_card=1, license=1
-PC-LT	s78-bank	help_card	open	checking=3, savings=3
-PC-LT	s78-bank	help	open	checking=3, savings=3
+PC-LT	s78-bank	help_card	open	checking=2, savings=2
+PC-LT	s78-bank	help	open	checking=2, savings=2
 PC-LT	s78-bank	id	proof	utility_bill=1, lease=1, statement=1
 PC-LT	s78-bank	lease_q	proof_lease	utility_bill=1, lease=1, statement=1
-PC-LT	s78-bank	open_offer	acct_type	checking=3, savings=3
+PC-LT	s78-bank	open_offer	acct_type	checking=2, savings=2
 PC-LT	s78-bank	other_id	id	passport=3, id_card=1, license=1
 PC-LT	s78-bank	proof	proof	utility_bill=1, lease=1, statement=1
 PC-LT	s79-post	dest	dest	usa=2, canada=2, uk=2, ireland=2, australia=2, new_zealand=2, germany=2, spain=2, france=2
-PC-LT	s79-post	first_offer	service	priority=3, express=3, first=3
-PC-LT	s79-post	hazmat	contents	scarf=3, chocolate=3, coffee=3, clothes=3, books=3, toys=3, candy=3, photos=3, souvenirs=3, stuff=3, hammock=3
+PC-LT	s79-post	first_offer	service	priority=2, express=3, first=3
+PC-LT	s79-post	hazmat	contents	scarf=1, chocolate=1, coffee=1, clothes=1, books=1, toys=1, candy=1, photos=1, souvenirs=1, stuff=1, hammock=1
 PC-LT	s79-post	help_pickup	send	usa=3, canada=3, uk=3, ireland=3, australia=3, new_zealand=3, germany=3, spain=3, france=3
 PC-LT	s79-post	help	send	usa=3, canada=3, uk=3, ireland=3, australia=3, new_zealand=3, germany=3, spain=3, france=3
-PC-LT	s79-post	service	service	priority=3, express=3, first=3
+PC-LT	s79-post	service	service	priority=2, express=3, first=3
 PC-LT	s82-neighbor	from_q	from	usa=2, canada=2, mexico=2, guatemala=2, belize=2, honduras=2, el_salvador=2, nicaragua=2, costa_rica=2, panama=2, cuba=2, dominican=2, puerto_rico=2, jamaica=2, haiti=2, colombia=2, venezuela=2, ecuador=2, peru=2, bolivia=2, chile=2, argentina=2, uruguay=2, paraguay=2, brazil=2, uk=2, scotland=2, wales=2, ireland=2, france=2, germany=2, spain=2, portugal=2, italy=2, netherlands=2, belgium=2, luxembourg=2, switzerland=2, austria=2, sweden=2, norway=2, denmark=2, finland=2, iceland=2, poland=2, lithuania=2, latvia=2, estonia=2, ukraine=2, russia=2, belarus=2, czechia=2, slovakia=2, hungary=2, romania=2, bulgaria=2, greece=2, croatia=2, slovenia=2, serbia=2, turkey=2, israel=2, lebanon=2, india=2, pakistan=2, china=2, taiwan=2, japan=2, korea=2, philippines=2, vietnam=2, thailand=2, indonesia=2, south_africa=2, egypt=2, morocco=2, nigeria=2, kenya=2, australia=2, nz=2
 PC-LT	s82-neighbor	needs	borrow	escalera=2, taladro=2, martillo=2, desarmador=2, aspiradora=2, destapador=2, paraguas=2, linterna=2, azucar=1, leche=1, sal=1, huevos=1
 PC-LT	s83-invite-call	band	band	jazz=3, rock=3, salsa=3, cumbia=3, reggae=3, trova=3, mariachi=3, pop=3, electronica=3
@@ -491,13 +491,13 @@ PC-LT	s83-invite-call	invite	invite	jazz=3, rock=3, salsa=3, cumbia=3, reggae=3,
 PC-LT	s83-invite-call	meet_change	place_keep	kiosco=2
 PC-LT	s83-invite-call	place	place	kiosco=3, taqueria=3, malecon=3, cafe=3, entrada=3, iglesia=3
 PC-LT	s83-invite-call	suggest_place	place	kiosco=3, taqueria=3, malecon=3, cafe=3, entrada=3, iglesia=3
-PC-LT	s84-date	again_early	again_plan	coffee=2, dinner=2, movie=2, beach=2, museum=2, dancing=2, cenote=2
-PC-LT	s84-date	day	again_plan	coffee=2, dinner=2, movie=2, beach=2, museum=2, dancing=2, cenote=2
+PC-LT	s84-date	again_early	again_plan	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
+PC-LT	s84-date	day	again_plan	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
 PC-LT	s84-date	drinks	drinks	margarita=2, white_wine=3, red_wine=3, beer=2, michelada=2, cocktail=2, sparkling_water=2, water=2, lemonade=2, jamaica=2, soda=2, juice=2, coconut=2, coffee=2, tea=2
 PC-LT	s84-date	hobby	hobbies	cooking=3, baking=3, traveling=3, hiking=3, reading=3, walking=3, dancing=3, swimming=3, diving=3, running=3, cycling=3, yoga=3, photography=3, painting=3, gardening=3, fishing=3, singing=3, guitar=3, movies=3, soccer=3, basketball=3, tennis=3, gym=3
 PC-LT	s84-date	music	music	jazz=2, cumbia=2, rock=2, pop=2, classical=2, reggaeton=2, salsa=2, bachata=2, banda=2, electronic=2, hiphop=2, blues=2, country=2, trova=2
-PC-LT	s84-date	nice	again	coffee=3, dinner=3, movie=3, beach=3, museum=3, dancing=3, cenote=3
-PC-LT	s84-date	which_day	again_day	coffee=2, dinner=2, movie=2, beach=2, museum=2, dancing=2, cenote=2
+PC-LT	s84-date	nice	again	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
+PC-LT	s84-date	which_day	again_day	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1, cenote=1
 PC-LT	s85-dinner	arrive	gift	flowers=3, wine=3, chocolates=3, cake=3, pie=3, dessert=3, cookies=3, pan_dulce=3, mezcal=3
 PC-LT	s85-dinner	coat	gift	flowers=3, wine=3, chocolates=3, cake=3, pie=3, dessert=3, cookies=3, pan_dulce=3, mezcal=3
 PC-LT	s85-dinner	dinner	table	salt=2, pepper=2, tortillas=2, salsa=2, lime=2, onion=2, water_jug=2, bread=2, rice=2, beans=2
@@ -505,19 +505,19 @@ PC-LT	s85-dinner	drink	drinks	water=3, sparkling_water=3, jamaica=3, lemonade=3,
 PC-LT	s87-interview	about	about_field	ventas=3, mercadotecnia=3, contabilidad=3, finanzas=3, turismo=3, hoteleria=3, salud=3, educacion=3, informatica=3, atencion=3, rh=3, logistica=3, construccion=3, diseno=3, administracion=3, comunicacion=3, derecho=3, ingenieria=3, seguros=3, gobierno=3
 PC-LT	s87-interview	about	about_job	contador=3, enfermero=3, maestro=3, maestro_ingles=3, ingeniero=3, programador=3, disenador=3, gerente=3, vendedor=3, chofer=3, mecanico=3, cocinero=3, mesero=3, bartender=3, cajero=3, recepcionista=3, asistente=3, traductor=3, abogado=3, medico=3, dentista=3, arquitecto=3, guia=3, instructor_buceo=3, fotografo=3, periodista=3, electricista=3, plomero=3, carpintero=3, albanil=3, panadero=3, estilista=3, farmaceutico=3, policia=3, analista=3, economista=3, psicologo=3, administrador=3, estudiante=3
 PC-LT	s87-interview	hire	strengths	organized=3, hardworking=3, responsible=3, punctual=3, patient=3, flexible=3, creative=3, friendly=3, honest=3, reliable=3, proactive=3, positive=3, calm=3, detail_oriented=3, committed=3, motivated=3, independent=3, efficient=3, curious=3, loyal=3, helpful=3, persistent=3, respectful=3, disciplined=3
-PC-LT	s87-interview	languages	languages	ingles=2, espanol=2, frances=3, aleman=3, italiano=2, portugues=3, chino=3, japones=3, coreano=3, ruso=3, arabe=3, holandes=3
+PC-LT	s87-interview	languages	languages	ingles=2, espanol=2, frances=2, aleman=2, italiano=2, portugues=2, chino=2, japones=2, coreano=2, ruso=2, arabe=2, holandes=2
 PC-LT	s87-interview	strengths	strengths	organized=3, hardworking=3, responsible=3, punctual=3, patient=3, flexible=3, creative=3, friendly=3, honest=3, reliable=3, proactive=3, positive=3, calm=3, detail_oriented=3, committed=3, motivated=3, independent=3, efficient=3, curious=3, loyal=3, helpful=3, persistent=3, respectful=3, disciplined=3
 PC-LT	s89-video-call	update	update	report=3, project=3, presentation=3, slides=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, numbers=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 PC-LT	s89-video-call	what_task	task	report=2, project=2, presentation=2, slides=2, budget=2, website=2, schedule=2, newsletter=2, proposal=2, survey=2, spreadsheet=2, numbers=2, app=2, contract=2, design=2, invoices=2, training=2, campaign=2
 PC-LT	s91a-lost-wallet	flowers_q	lost	wallet=3, phone=3, bag=3, backpack=3
-PC-LT	s91a-lost-wallet	last_seen	last_seen	cafe=3, bakery=3, fruit_stand=3, market=3, mercado=3, bank=3, atm=3, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, church=3, hotel=3, beach=3, malecon=3, bench=3, kiosco=3, station=3, bus=2, taxi=2
+PC-LT	s91a-lost-wallet	last_seen	last_seen	cafe=3, bakery=3, fruit_stand=3, market=3, mercado=3, bank=3, atm=3, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, church=3, hotel=3, beach=3, malecon=3, bench=3, kiosco=3, station=3, bus=1, taxi=1
 PC-LT	s91a-lost-wallet	problem	problem	wallet=3, phone=3, bag=3, backpack=3
 PC-LT	s91a-lost-wallet	really_ok	problem	wallet=3, phone=3, bag=3, backpack=3
 PC-LT	s91a-lost-wallet	what_happened	lost	wallet=3, phone=3, bag=3, backpack=3
 PC-LT	s91a-lost-wallet	where_then	where_then	cafe=2, bakery=2, fruit_stand=2, market=2, mercado=2, bank=2, atm=3, pharmacy=2, post_office=2, supermarket=2, museum=2, restaurant=2, church=2, hotel=2, beach=2, malecon=2, bench=3, kiosco=3, station=2, bus=1, taxi=1
 PC-LT	s91a-lost-wallet	worried_q	problem	wallet=3, phone=3, bag=3, backpack=3
-PC-LT	s91b-police	contents	contents	cards=3, credit_card=1, debit_card=1, license=2, id_card=1, passport=1, cash=3, photos=1, keys=1, insurance_card=1, student_id=1, gift_card=1, receipts=1, wallet_in=1, cellphone=1, clothes=1, sunglasses=1, laptop=1, camera=1
-PC-LT	s91b-police	id_q	id	wallet=2, phone=2, bag=2, backpack=2
+PC-LT	s91b-police	contents	contents	cards=1, credit_card=1, debit_card=1, license=1, id_card=1, passport=1, cash=1, photos=1, keys=1, insurance_card=1, student_id=1, gift_card=1, receipts=1, wallet_in=1, cellphone=1, clothes=1, sunglasses=1, laptop=1, camera=1
+PC-LT	s91b-police	id_q	id	wallet=1, phone=1, bag=1, backpack=1
 PC-LT	s91b-police	report	report	wallet=3, phone=3, bag=3, backpack=3
 PC-LT	s91b-police	what_item	what	wallet=2, phone=2, bag=2, backpack=2
 PC-LT	s91b-police	where	where	market=3, square=3, cafe=3, bakery=3, bank=3, atm=3, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, beach=3, malecon=2, park=3, bench=2, station=3, bus=2, taxi=1, cenote=3, hotel=3, street=2, church=3, bus_stop=3

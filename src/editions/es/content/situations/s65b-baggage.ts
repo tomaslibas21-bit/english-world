@@ -1056,7 +1056,7 @@ export const baggage: SituationDef = {
         { id: "f_num", s: t("Era | el | vuelo | 482 | de | {X}.", "It was | the | flight | 482 | from | {X}.", "It was flight 482 from {X}.", { say: "Era el vuelo cuatrocientos ochenta y dos de {X}." }) },
         { id: "f_dunno", s: t("No me acuerdo | del | número | de | vuelo.", "I don't remember | of the | number | of | flight.", "I don't remember the flight number.") },
         { id: "f_from", s: t("Llegué | de | {X}.", "I arrived | from | {X}.", "I flew in from {X}.", { spain: t("Vengo | de | {X}.", "I come | from | {X}.", "I flew in from {X}.") }) },
-        { id: "f_conn", s: t("Hice | escala | en | {X}.", "I made | a stopover | in | {X}.", "I had a connection in {X}.", { spain: t("He hecho | escala | en | {X}.", "I've made | a stopover | in | {X}.", "I had a connection in {X}.") }) },
+        { id: "f_conn", choices: [], s: t("Hice | escala | en | {X}.", "I made | a stopover | in | {X}.", "I had a connection in {X}.", { spain: t("He hecho | escala | en | {X}.", "I've made | a stopover | in | {X}.", "I had a connection in {X}.") }) },
       ],
     },
     // "Está bien. ¿De qué ciudad venía?"
@@ -1227,7 +1227,7 @@ export const baggage: SituationDef = {
         { id: "dc_none", choices: [], s: t("No, | no traigo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.", { spain: t("No, | no llevo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.") }), note: "Spanish says “nada” after a negative verb: no traigo nada.", noteSpain: "Spanish says “nada” after a negative verb: no llevo nada." },
         { id: "dc_personal", choices: [], s: t("Solo | ropa | y | cosas | personales.", "Only | clothes | and | things | personal.", "Just clothes and personal things.") },
         { id: "dc_no_food", choices: [], s: t("No traigo | comida.", "I don't bring | food.", "I don't have any food.", { spain: t("No llevo | comida.", "I don't bring | food.", "I don't have any food.") }) },
-        { id: "q_allowance", choices: ["food"], afterPick: true, s: t("¿Cuánto | puedo | traer | sin | pagar | impuestos?", "How much | can I | bring | without | paying | duties?", "How much can I bring in duty-free?") },
+        { id: "q_allowance", choices: ["food"], pickedIntent: "declare_items", afterPick: true, s: t("¿Cuánto | puedo | traer | sin | pagar | impuestos?", "How much | can I | bring | without | paying | duties?", "How much can I bring in duty-free?") },
         { id: "dc_have", s: t("Traigo | {X.np}.", "I bring | {X.np}.", "I have {X.np}.", { spain: t("Llevo | {X.np}.", "I bring | {X.np}.", "I have {X.np}.") }), only: (e) => !e.attrs?.bad && !e.attrs?.generic },
         { id: "dc_only", choices: ["gifts"], s: t("Solo | unos | regalos.", "Only | some | gifts.", "Just some gifts.") },
         { id: "dc_cash", choices: [], s: t("Traigo | 2,000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", { say: "Traigo dos mil dólares en efectivo.", spain: t("Llevo | 2.000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", {say: "Llevo dos mil dólares en efectivo."}) }),

@@ -1,3 +1,4 @@
+import { specificKey } from "../convo/specificForms";
 import { normalizeLearnerName } from "../state/learnerName";
 // One conversation between the learner and an NPC: plays NPC lines, opens the learner's
 // turn (speech or typing), sends answers to the dialogue engine and records progress.
@@ -365,7 +366,8 @@ export class Session {
     st.setConv({ phase: "thinking", lastHeard: clean, guess: null, practice: null });
     let chosen = clean;
     const offered = via === "voice" && (confirmed || sameNegation([clean, ...alts])) ? candidates : undefined;
-    let out = this.conv.input(clean, offered, EDITION.id === "es");
+    const picked = candidates.find((candidate) => candidate.picked && specificKey(candidate.en) === specificKey(clean))?.picked;
+    let out = this.conv.input(clean, offered, EDITION.id === "es", true, picked);
     if (!out.understood) {
       for (const a of alts) {
         if (hasNegation(clean) && !hasNegation(a)) continue;
@@ -431,10 +433,12 @@ export class Session {
 
   private answerCandidates(heard: string[]) {
     const { conv: c, progress } = useStore.getState();
-    const ids = new Set([...c.suggest.flatMap((s) => s.hint ? [s.hint] : []), ...c.hints]);
+    const focused = c.suggest[c.focus]?.hint;
+    const ids = focused && c.chosen[focused] ? [focused]
+      : new Set([...c.suggest.flatMap((s) => s.hint ? [s.hint] : []), ...c.hints]);
     const groups = [...ids].flatMap((id) => {
       const g = this.sit.hints[id] ?? GLOBAL.hints[id];
-      return g ? [{ g, chosen: c.chosen[id] }] : [];
+      return g ? [{ g, chosen: c.chosen[id], focused: id === focused }] : [];
     });
     const lastNpc = c.transcript.findLast((l) => l.who === "npc" && l.npc)?.npc ?? c.npcId;
     const prof = progress.profile;

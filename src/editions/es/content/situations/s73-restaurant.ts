@@ -1755,6 +1755,7 @@ export const restaurant: SituationDef = {
       ],
     },
     complain: {
+      sharedAfterPick: true,
       lt: "Say it's the wrong dish", slot: "main", examples: ["cochinita", "poc_chuc", "tikin_xic"],
       items: [
         { id: "not_ordered", s: t("Disculpe, | esto | no es | lo que | pedí.", "Excuse me, | this | isn't | what | I-ordered.", "Excuse me, this isn't what I ordered.",

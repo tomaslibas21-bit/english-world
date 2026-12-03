@@ -261,7 +261,7 @@ function aboutSpot(c: Ctx, slots: any, table: Record<string, string>, fallback: 
 function noteSpot(c: Ctx, id: string) {
   if (!c.s.recs.includes(id)) c.s.recs.push(id);
   if (KIND[id] === "food") { if (!c.s.foodRec) { c.s.foodRec = true; c.s.wantFood = false; c.remember({ lastTip: id }); } }
-  else if (KIND[id] === "sight") c.s.sightRec = true;
+  else if (KIND[id] === "sight" || KIND[id] === "night") c.s.sightRec = true;
 }
 
 /** "¿Para comer, o algo que ver?" – "Para comer." / "Algo que ver." / "¡Las dos cosas!" */
@@ -1228,7 +1228,7 @@ export const local: SituationDef = {
       items: [
         { id: "p_worth", s: t("¿Vale la pena | {X.the}?", "Is it worth it | {X.the}?", "Is {X.the} worth it?"), only: notPl },
         { id: "p_far", s: t("¿Está | lejos | {X.the}?", "Is | far | {X.the}?", "Is {X.the} far from here?"), only: notPl },
-        { id: "f_cuisine", choices: ["marquesitas"], afterPick: true, s: t("¿Dónde | puedo | comer | algo | dulce?", "Where | can I | eat | something | sweet?", "Where can I get something sweet?") },
+        { id: "f_cuisine", choices: ["marquesitas"], pickedIntent: "spot_ctx", afterPick: true, s: t("¿Dónde | puedo | comer | algo | dulce?", "Where | can I | eat | something | sweet?", "Where can I get something sweet?") },
         { id: "p_far", choices: ["muelle"], afterPick: true, s: t("¿Está | lejos | el | restaurante | El Muelle?", "Is | far | the | restaurant | El Muelle?", "Is El Muelle restaurant far?") },
         { id: "p_far", choices: ["cafe"], afterPick: true, s: t("¿Está | lejos | el | café | La Ceiba?", "Is | far | the | café | La Ceiba?", "Is the La Ceiba café far?") },
         { id: "p_far", choices: ["trattoria"], afterPick: true, s: t("¿Está | lejos | la | Cocina | de | Lucía?", "Is | far | the | kitchen | of | Lucía?", "Is La Cocina de Lucía far?") },
@@ -1637,7 +1637,7 @@ const spotFallbacks = [
 ] as const;
 for (const [choice, hint, id] of spotFallbacks) {
   const item = local.hints[hint].items.find((candidate) => candidate.id === id)!;
-  local.hints.spots.items.push({ ...item, choices: [choice], afterPick: true });
+  local.hints.spots.items.push({ ...item, choices: [choice], pickedIntent: "spot_ctx", afterPick: true });
 }
 
 export default local;

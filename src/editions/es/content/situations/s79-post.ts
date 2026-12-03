@@ -848,8 +848,8 @@ export const post: SituationDef = {
       items: [
         { id: "svc_please", s: t("El | {X}, | por favor.", "The | {X}, | please.", "The {X} one, please.") },
         { id: "svc_take", s: t("Me llevo | el | {X}.", "I'll take | the | {X}.", "I'll take the {X} one.") },
-        { id: "svc_cheaper", s: t("El | más | barato, | por favor.", "The | most | cheap, | please.", "The cheapest one, please.") },
-        { id: "svc_faster", s: t("El | más | rápido, | por favor.", "The | most | fast, | please.", "The fastest one, please.") },
+        { id: "svc_cheaper", choices: ["first"], pickedIntent: "service_ans", s: t("El | más | barato, | por favor.", "The | most | cheap, | please.", "The cheapest one, please.") },
+        { id: "svc_faster", choices: ["express"], pickedIntent: "service_ans", s: t("El | más | rápido, | por favor.", "The | most | fast, | please.", "The fastest one, please.") },
         { id: "q_cheaper", s: t("¿Hay | algo | más | barato?", "Is there | something | more | cheap?", "Is there anything cheaper?") },
       ],
     },

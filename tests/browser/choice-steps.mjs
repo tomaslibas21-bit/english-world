@@ -113,7 +113,7 @@ try {
         const { loadSituation } = await import("/src/content/situations/catalog.ts");
         const { GLOBAL } = await import(rows[0].town === "MH" ? "/src/content/global.ts" : "/src/editions/es/content/global.ts");
         const { compose, npUnits } = await import("/src/convo/compose.ts");
-        const { hintEntityLookup } = await import("/src/convo/suggest.ts");
+        const { hintEntityLookup, modelAnswers } = await import("/src/convo/suggest.ts");
         const store = window.__ew.store;
         const { sitProgress } = await import("/src/state/progress.ts");
         store.getState().updateProgress(progress => {
@@ -186,6 +186,24 @@ try {
           if (buttons.length !== options.length) { failures.push(`${label}: expected ${options.length} options, found ${buttons.length}`); continue; }
           const replyLists = new Map();
           const prompt = `${situation}/${hint}`;
+          const prePickWords = {
+            "s79-post/service": spanish ? ["el mas barato"] : ["the cheaper one"],
+            "s32-supermarket/ask": ["where s the restroom"],
+            "s32-supermarket/found": ["i found everything"],
+            "p18-startup/midnight": ["i can t stay late"],
+          };
+          const composeOptions = { gender: "f", npcGender: "f", formal: true, vars: {} };
+          if (prePickWords[prompt]) {
+            const initial = modelAnswers(sit, group, undefined, composeOptions, Infinity).map(s => words(s.en));
+            for (const text of prePickWords[prompt]) {
+              if (!initial.some(s => s.includes(text))) failures.push(`${label}: missing pre-pick phrase "${text}"`);
+            }
+          }
+          const look = hintEntityLookup(sit, group);
+          const names = new Map(options.map(({ option }) => [option, [
+            look(option)?.en, look(option)?.pl, aliases[`${prompt}/${option}`],
+            ...["head", "pl"].map(kind => npUnits({ id: option }, kind, "nom", look, true).en.join(" ")),
+          ].filter(Boolean).map(words).filter(Boolean)]));
           for (const [index, { option, count }] of options.entries()) {
             const button = buttons[index];
             button.scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -207,14 +225,55 @@ try {
               if (replyLists.has(list)) failures.push(`${label}/${option}: same replies as ${replyLists.get(list)}`);
               replyLists.set(list, option);
             }
-            if (prompt === "s71a-rental/extras" && option === "child_seat"
-              && replies.some((reply) => /\b(phone|celular|móvil)\b/i.test(reply))) {
-              failures.push(`${label}/${option}: a GPS phone reply was offered for the child seat`);
-            }
             if (!shownReplyCount(scroll)) {
               await frame();
               await frame();
               if (!shownReplyCount(scroll)) failures.push(`${label}/${option}: no full reply visible`);
+            }
+            // Inspect the expanded rows themselves after measuring the compact guide.
+            let variants = [];
+            if (v2) {
+              const more = scroll.querySelector(".hint-toggle");
+              more.click();
+              await tick();
+              variants = [...scroll.querySelectorAll(".hints > div > .hint-group > .hint-row .ex")].map(row =>
+                [...row.querySelectorAll(".il .u .en")].map(unit => unit.firstChild?.textContent ?? "").join(" "));
+              if (!variants.length) failures.push(`${label}/${option}: empty expanded list`);
+              more.click();
+              await tick();
+            }
+            for (const reply of new Set([...replies, ...variants])) {
+              const own = names.get(option);
+              const line = ` ${words(reply)} `;
+              const positions = (term) => {
+                const spans = [];
+                for (let at = line.indexOf(` ${term} `); at >= 0; at = line.indexOf(` ${term} `, at + 1)) {
+                  spans.push([at, at + term.length]);
+                }
+                return spans;
+              };
+              // "tea" within a chosen "iced tea" is fine. "iced tea" under plain "tea" is a different drink.
+              const selectedSpans = own.flatMap(positions);
+              for (const [other, terms] of names) {
+                // The documented recording for parents uses the broader word for family.
+                if (prompt === "s65a-passport/visit" && option === "padres" && other === "familia"
+                  && words(reply) === words(gaps[key])) continue;
+                const mentionsOther = terms.some(term => positions(term).some(([start, end]) =>
+                  !selectedSpans.some(([left, right]) => left <= start && end <= right)));
+                if (other !== option && mentionsOther) {
+                  failures.push(`${label}/${option}: names ${other}: ${reply}`);
+                }
+              }
+              if ((prompt === "s79-post/service" && option === "express" && /cheap|barat/i.test(reply))
+                || (prompt === "s32-supermarket/ask" && /restroom|ATM/i.test(reply))
+                || (prompt === "s32-supermarket/found" && /found everything|yes, i did/i.test(reply))
+                || (prompt === "p18-startup/midnight" && /can't stay|have plans/i.test(reply))) {
+                failures.push(`${label}/${option}: contradicts the choice: ${reply}`);
+              }
+            }
+            if (prompt === "s71a-rental/extras" && option === "child_seat"
+              && replies.some((reply) => /\b(phone|celular|móvil)\b/i.test(reply))) {
+              failures.push(`${label}/${option}: a GPS phone reply was offered for the child seat`);
             }
           }
         }
@@ -229,46 +288,54 @@ try {
   }
   // Keep the same Chromium context when switching from the phone checks to the desktop check.
   v2 = true;
-  const desktop = await context.newCDPSession(page);
-  await desktop.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await desktop.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  const device = await context.newCDPSession(page);
+  for (const width of [390, 1440]) {
+    const phone = width === 390;
+    await device.send("Emulation.setDeviceMetricsOverride", { width, height: phone ? 664 : 900, deviceScaleFactor: 1, mobile: phone });
+    await device.send("Emulation.setTouchEmulationEnabled", { enabled: phone });
 
-  for (const [town, base] of urls) {
-    await page.goto(base, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => window.__ew?.store.getState().screen === "play");
-    await page.evaluate(async () => {
-      const { loadSituation } = await import("/src/content/situations/catalog.ts");
-      const { sitProgress } = await import("/src/state/progress.ts");
-      const sit = await loadSituation("s75-pharmacy");
-      const store = window.__ew.store;
-      store.getState().updateProgress(progress => { progress.sits[sit.id] = sitProgress(progress, sit.id); });
-      const step = sit.steps.find(step => step.id === "need");
-      const sentence = {
-        units: Array.from({ length: 10 }, () => ({ en: "What do you need?", lt: "Ko Jums reikia?" })),
-        en: "What do you need?", nat: "Ko Jums reikia?", say: "What do you need?",
-      };
-      const run = store.getState().conv.run + 1;
-      store.getState().setConv({
-        active: true, sitId: sit.id, npcId: sit.npc, hostId: sit.npc, mode: sit.mode ?? "talk",
-        stepId: step.id, phase: "you", run, introOpen: false, guideHidden: false, focus: 0,
-        typing: false, openHint: null, chosen: {}, mic: { status: "off", heard: "" }, speaking: null,
-        suggest: step.suggest, hints: ["symptom", "product"],
-        transcript: [{ id: run, who: "npc", npc: sit.npc, sentence }],
+    for (const [town, base] of urls) {
+      await page.goto(base, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => window.__ew?.store.getState().screen === "play");
+      await page.evaluate(async () => {
+        const { loadSituation } = await import("/src/content/situations/catalog.ts");
+        const { sitProgress } = await import("/src/state/progress.ts");
+        const sit = await loadSituation("s75-pharmacy");
+        const store = window.__ew.store;
+        store.getState().updateProgress(progress => { progress.sits[sit.id] = sitProgress(progress, sit.id); });
+        const step = sit.steps.find(step => step.id === "need");
+        const sentence = {
+          units: Array.from({ length: 10 }, () => ({ en: "What do you need?", lt: "Ko Jums reikia?" })),
+          en: "What do you need?", nat: "Ko Jums reikia?", say: "What do you need?",
+        };
+        const run = store.getState().conv.run + 1;
+        store.getState().setConv({
+          active: true, sitId: sit.id, npcId: sit.npc, hostId: sit.npc, mode: sit.mode ?? "talk",
+          stepId: step.id, phase: "you", run, introOpen: false, guideHidden: false, focus: 0,
+          typing: false, openHint: null, chosen: {}, mic: { status: "off", heard: "" }, speaking: null,
+          suggest: step.suggest, hints: ["symptom", "product"],
+          transcript: [{ id: run, who: "npc", npc: sit.npc, sentence }],
+        });
       });
-    });
-    const firstAlternative = page.locator(".guide-alt button").first();
-    await firstAlternative.click();
-    // Check the actual click target before Playwright has a chance to scroll it into view itself.
-    await page.waitForFunction(() => {
-      const chip = document.querySelector(".chips .chip[aria-pressed]");
-      const conv = window.__ew.store.getState().conv;
-      if (!chip || conv.suggest[conv.focus]?.hint !== "product") return false;
-      const rect = chip.getBoundingClientRect();
-      return chip.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-    }, null, { timeout: 5000 });
-    await page.locator(".chips .chip[aria-pressed]").first().click();
-    assert.equal(await page.evaluate(() => window.__ew.store.getState().conv.chosen.product), "ibuprofen");
-    console.log(`${town} desktop pharmacy: switching prompts revealed the first product chip`);
+      const firstAlternative = page.locator(".guide-alt button").first();
+      if (phone) await firstAlternative.tap();
+      else await firstAlternative.click();
+      // Read the settled geometry before the test driver can scroll the chip on a click.
+      await page.waitForTimeout(600);
+      const visible = await page.evaluate(() => {
+        const chip = document.querySelector(".chips .chip[aria-pressed]");
+        const scroll = chip?.closest(".yt-scroll");
+        const conv = window.__ew.store.getState().conv;
+        if (!chip || !scroll || conv.suggest[conv.focus]?.hint !== "product") return false;
+        const rect = chip.getBoundingClientRect(), box = scroll.getBoundingClientRect();
+        return rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1
+          && chip.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      });
+      assert(visible, `${town} at ${width}px: first product chip clipped or covered`);
+      await page.locator(".chips .chip[aria-pressed]").first().click();
+      assert.equal(await page.evaluate(() => window.__ew.store.getState().conv.chosen.product), "ibuprofen");
+      console.log(`${town} at ${width}px: first pharmacy chip fully visible after switching prompts`);
+    }
   }
   assert.deepEqual(pageErrors, [], "The game should run without page errors");
 } finally {

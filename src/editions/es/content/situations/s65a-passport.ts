@@ -1937,7 +1937,8 @@ for (const hint of [passport.hints.visit, passport.hints.who]) {
   hint.items = hint.items.filter((item) => !/\| mis \| \{X\}/.test(item.s.en));
   for (const [choice, id] of Object.entries(pluralVisitors)) {
     const item = passport.hints.purpose.items.find((candidate) => candidate.id === id)!;
-    hint.items.push({ ...item, choices: [choice], afterPick: true });
+    const pickedIntent = hint === passport.hints.who ? "who_ctx" : "purpose_visit";
+    hint.items.push({ ...item, choices: [choice], afterPick: true, ...(choice === "padres" && { pickedIntent }) });
   }
 }
 

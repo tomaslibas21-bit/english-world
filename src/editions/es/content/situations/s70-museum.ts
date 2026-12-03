@@ -1165,7 +1165,7 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_mix", choices: [], s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
         { id: "ty_they_all", choices: ["adult"], s: t("Todos | somos | adultos.", "All | we-are | adults.", "We're all adults.") },
-        { id: "ty_senior_child", choices: ["senior"], s: t("Un | adulto mayor | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.", { spain: t("Un | jubilado | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.") }) },
+        { id: "ty_senior_child", choices: [], s: t("Un | adulto mayor | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.", { spain: t("Un | jubilado | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.") }) },
       ],
     },
     okay: {
