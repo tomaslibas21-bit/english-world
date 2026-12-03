@@ -124,6 +124,11 @@ describe("complete reading rows", () => {
     expect(replyScrollTop(160, 194, rows, 32, 400)).toBe(212);
   });
 
+  it("keeps a partially visible tall reply in view instead of jumping to the controls below it", () => {
+    const rows = [{ top: -4, bottom: 220 }, { top: 222, bottom: 380 }];
+    expect(replyScrollTop(160, 40, rows, 32, 500)).toBe(40);
+  });
+
   it("lets a reply too tall for the space below the cue take the top", () => {
     expect(replyTarget(1, { top: 0, bottom: 142 }, 169)).toBe(4);
     expect(replyTarget(1, { top: 0, bottom: 100 }, 169)).toBe(36);

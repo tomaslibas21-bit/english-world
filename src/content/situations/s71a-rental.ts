@@ -584,10 +584,10 @@ export const rental: SituationDef = {
       ],
     },
     size: {
-      lt: "Pasirinkti automobilio dydį", slot: "size", examples: ["compact", "economy", "midsize", "suv"],
+      lt: "Pasirinkti automobilio dydį", slot: "size", examples: ["compact", "economy", "midsize"],
       items: [
-        { id: "size_short", s: t("{X.np}, | please.", "{X.np:acc}, | prašau.", "{X.np:acc}, prašau.") },
-        { id: "size_want", s: t("I'd like | {X.np}, | please.", "Norėčiau | {X.np:gen}, | prašau.", "Norėčiau {X.np:gen}.") },
+        { id: "size_short", only: (e) => e.id !== "suv", s: t("{X.np}, | please.", "{X.np:acc}, | prašau.", "{X.np:acc}, prašau.") },
+        { id: "size_want", only: (e) => e.id !== "suv", s: t("I'd like | {X.np}, | please.", "Norėčiau | {X.np:gen}, | prašau.", "Norėčiau {X.np:gen}.") },
       ],
     },
     days: {
@@ -663,7 +663,7 @@ export const rental: SituationDef = {
     extras: {
       lt: "Papildomi dalykai", slot: "extra", examples: ["gps", "child_seat"],
       items: [
-        { id: "extra_phone", s: t("No, | thanks. | I'll use | my | phone.", "Ne, | ačiū. | Naudosiu | savo | telefoną.", "Ne, ačiū. Naudosiu telefoną.") },
+        { id: "extra_phone", choices: ["gps"], s: t("No, | thanks. | I'll use | my | phone.", "Ne, | ačiū. | Naudosiu | savo | telefoną.", "Ne, ačiū. Naudosiu telefoną.") },
         { id: "extra_want", s: t("Can | I | get | a | {X}?", "Ar galiu | aš | gauti | — | {X:acc}?", "Ar galiu gauti {X:acc}?") },
       ],
     },
@@ -1128,5 +1128,9 @@ function daysFromText(heard: string): number | undefined {
   if (m) return /\d/.test(m[1]) ? Number(m[1]) : W[m[1]];
   return undefined;
 }
+
+// The SUV clips use the wrong article. Use the existing rental request until corrected audio is available.
+const rentRequest = rental.hints.walkin.items.find((item) => item.id === "rent")!;
+rental.hints.size.items.push({ ...rentRequest, choices: ["suv"], pickedIntent: "size_ctx", afterPick: true });
 
 export default rental;

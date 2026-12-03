@@ -885,11 +885,11 @@ export const museum: SituationDef = {
       lt: "Nusipirkti bilietą", slot: "ttype", examples: ["adult", "student", "senior"],
       items: [
         { id: "tk_one", s: t("One | {X} | ticket, | please.", "Vieną | {X:gen} | bilietą, | prašau.", "Vieną {X:gen} bilietą, prašau."), only: (e) => e.id !== "child" },
-        { id: "tk_two", s: t("Two | tickets, | please.", "Du | bilietus, | prašau.", "Du bilietus, prašau.") },
-        { id: "tk_mix", s: t("Two | adults | and | one | student, | please.", "Du | suaugusiųjų | ir | vieną | studento, | prašau.", "Du suaugusiųjų ir vieną studento bilietą, prašau.") },
+        { id: "tk_two", choices: [], s: t("Two | tickets, | please.", "Du | bilietus, | prašau.", "Du bilietus, prašau.") },
+        { id: "tk_mix", choices: [], s: t("Two | adults | and | one | student, | please.", "Du | suaugusiųjų | ir | vieną | studento, | prašau.", "Du suaugusiųjų ir vieną studento bilietą, prašau.") },
         { id: "tk_id_like", s: t("I'd like | one | {X} | ticket.", "Norėčiau | vieno | {X:gen} | bilieto.", "Norėčiau vieno {X:gen} bilieto."), only: (e) => e.id !== "child" },
         { id: "tk_can", s: t("Can | I | get | {X.np} | ticket?", "Ar galiu | aš | gauti | {X.np:gen} | bilietą?", "Ar galiu gauti {X.np:gen} bilietą?"), only: (e) => e.id !== "child" },
-        { id: "tk_student", s: t("I'm | a | student.", "Aš esu | — | {m:studentas|f:studentė}.", "Aš {m:studentas|f:studentė}.") },
+        { id: "tk_student", choices: ["student"], s: t("I'm | a | student.", "Aš esu | — | {m:studentas|f:studentė}.", "Aš {m:studentas|f:studentė}.") },
       ],
     },
     types_one: {
@@ -905,7 +905,7 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_all", s: t("Yes, | all | adults.", "Taip, | visi | suaugę.", "Taip, visi suaugę.") },
         { id: "ty_one_student", s: t("No, | one | of | us | is | a | student.", "Ne, | vienas | iš | mūsų | yra | — | studentas.", "Ne, vienas iš mūsų – studentas.") },
-        { id: "ty_mix", s: t("One | adult | and | one | student, | please.", "Vieną | suaugusiojo | ir | vieną | studento, | prašau.", "Vieną suaugusiojo ir vieną studento bilietą, prašau.") },
+        { id: "ty_mix", choices: [], s: t("One | adult | and | one | student, | please.", "Vieną | suaugusiojo | ir | vieną | studento, | prašau.", "Vieną suaugusiojo ir vieną studento bilietą, prašau.") },
       ],
     },
     types_any: {
@@ -913,15 +913,15 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_just", s: t("No, | just | adults.", "Ne, | tik | suaugę.", "Ne, tik suaugę.") },
         { id: "ty_yes_student", s: t("Yes, | one | of | us | is | a | student.", "Taip, | vienas | iš | mūsų | yra | — | studentas.", "Taip, vienas iš mūsų – studentas.") },
-        { id: "ty_mix", s: t("One | adult | and | one | student, | please.", "Vieną | suaugusiojo | ir | vieną | studento, | prašau.", "Vieną suaugusiojo ir vieną studento bilietą, prašau.") },
+        { id: "ty_mix", choices: [], s: t("One | adult | and | one | student, | please.", "Vieną | suaugusiojo | ir | vieną | studento, | prašau.", "Vieną suaugusiojo ir vieną studento bilietą, prašau.") },
       ],
     },
     types_mix: {
       lt: "Pasakyti, kokių bilietų reikia",
       items: [
-        { id: "ty_mix", s: t("One | adult | and | one | student, | please.", "Vieną | suaugusiojo | ir | vieną | studento, | prašau.", "Vieną suaugusiojo ir vieną studento bilietą, prašau.") },
-        { id: "ty_they_all", s: t("They're | all | adults.", "Jie | visi | suaugę.", "Visi suaugę.", { flags: { 0: "“They're”: the copula has no separate Lithuanian word; jie carries the subject." } }) },
-        { id: "ty_senior_child", s: t("One | senior | and | one | child.", "Vieną | senjoro | ir | vieną | vaiko.", "Vieną senjoro ir vieną vaiko bilietą.") },
+        { id: "ty_mix", choices: [], s: t("One | adult | and | one | student, | please.", "Vieną | suaugusiojo | ir | vieną | studento, | prašau.", "Vieną suaugusiojo ir vieną studento bilietą, prašau.") },
+        { id: "ty_they_all", choices: ["adult"], s: t("They're | all | adults.", "Jie | visi | suaugę.", "Visi suaugę.", { flags: { 0: "“They're”: the copula has no separate Lithuanian word; jie carries the subject." } }) },
+        { id: "ty_senior_child", choices: [], s: t("One | senior | and | one | child.", "Vieną | senjoro | ir | vieną | vaiko.", "Vieną senjoro ir vieną vaiko bilietą.") },
       ],
     },
     okay: {
@@ -1310,5 +1310,15 @@ export const museum: SituationDef = {
       setup: (s) => { s.haroldTwist = true; } },
   ],
 };
+
+// Reuse the recorded admissions questions and single-type answers when a ticket chip is picked.
+const kidsAdmission = museum.hints.prices.items.find((item) => item.id === "tk_kids")!;
+const childChoice = { ...kidsAdmission, choices: ["child"], afterPick: true };
+museum.hints.tickets.items.push(childChoice);
+museum.hints.types_mix.items.push(
+  childChoice,
+  ...museum.hints.tickets.items.filter((item) => item.id === "tk_one").map((item) => ({ ...item, afterPick: true })),
+);
+museum.hints.types_mix.slot = "ttype";
 
 export default museum;

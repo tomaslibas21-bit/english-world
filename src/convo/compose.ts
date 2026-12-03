@@ -38,7 +38,7 @@ function vowelSound(word: string): boolean {
   if (/^(hour|honest|honor|heir)/.test(w)) return true;
   if (/^(uni|use|usu|uti|eu|one|once|ewe|ure)/.test(w)) return false;
   if (/^[aeiou]/.test(w)) return true;
-  if (/^(fbi|mri|x-ray|sms|mba)/.test(w)) return true;
+  if (/^suvs?\b/.test(w) || /^(fbi|mri|x-ray|sms|mba)/.test(w)) return true;
   return false;
 }
 

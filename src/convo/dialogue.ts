@@ -8,7 +8,7 @@ import { specificKey, specificOfferedAnswer } from "./specificForms";
 //   4. unless a handler held the turn, the NPC asks the next unfinished step.
 // Nothing here is generative: every NPC sentence is an authored line.
 
-import { offeredAnswer, type OfferedAnswer } from "./offeredAnswer";
+import { offeredAnswer, type OfferedAnswer, type PickedChoice } from "./offeredAnswer";
 import type { Ctx, EntityDef, Handler, HintGroup, Pending, SentSrc, SituationDef, StepDef, Suggestion, Tip } from "../content/types";
 import { compose, type Sentence, type Vars } from "./compose";
 import { Nlu, type NluResult, type Parse, type ParsedSegment } from "./nlu";
@@ -242,7 +242,15 @@ export class Conversation {
   }
 
   /** Read a transcript at this moment without moving the conversation. */
-  matchInput(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true) {
+  matchInput(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true, candidates = offered) {
+    const pickedAnswer = (reply: string) => {
+      if (!candidates?.length || this.soundCheck) return;
+      const key = specificKey(reply);
+      return candidates.find((candidate) => candidate.picked && specificKey(candidate.en) === key)?.picked;
+    };
+    const original = text;
+    const exact = pickedAnswer(text);
+    if (exact?.intent) return this.matchPicked(text, exact, exact.intent);
     const expected = this.expectedIntents();
     const primary = this.pending ? [...(this.pending.expects || []), ...Object.keys(this.pending.on || {})] : [];
     let res: NluResult | undefined;
@@ -270,7 +278,8 @@ export class Conversation {
     }
     const onlyCatchAll = res.best?.segments.length && res.best.segments.every((sg) => this.nlu.isCatchAll(sg.intent));
     const fix = !res.ok || !res.best || onlyCatchAll ? soundRepair(this.nlu, this.sit.entities, expected, text) : null;
-    return { res, text, fix };
+    const picked = text === original ? exact : pickedAnswer(text);
+    return picked?.intent ? this.matchPicked(text, picked, picked.intent) : { res, text, fix, picked };
   }
 
   /** A full offered reply should settle quickly, including a scoped recognition repair. */
@@ -291,8 +300,17 @@ export class Conversation {
 
   get awaitingSoundConfirmation() { return this.soundCheck !== null; }
 
+  /** A chip supplies the entity omitted by an exact, authored fallback. Use normal turn handlers. */
+  private matchPicked(text: string, picked: PickedChoice, intent: string) {
+    const tags = ["h:" + picked.hintId];
+    const segment = { intent, slots: { [picked.slot]: picked.option }, tags };
+    const tokens = specificKey(text).split(" ");
+    const best: Parse = { segments: [segment], tags, flags: new Set(), cost: 0, tokens };
+    return { res: { ok: true, best, alternatives: [], prefix: false, tokens }, text, fix: null, picked };
+  }
+
   /** The learner said/typed something. */
-  input(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true): TurnOut {
+  input(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true, candidates?: readonly OfferedAnswer[]): TurnOut {
     this.out = this.newOut();
     this.held = false;
     this.replayed = false;
@@ -302,6 +320,7 @@ export class Conversation {
     // open; any other understood answer closes it (below).
     let checkOpen = false;
     if (this.soundCheck) {
+      candidates = [];
       const sc = this.soundCheck;
       const reply = this.checkReply(text);
       if (reply === "yes") { this.soundCheck = null; text = sc.fixed; }
@@ -314,7 +333,7 @@ export class Conversation {
       else checkOpen = true;
     }
     this.out.heard = text;
-    const { res, text: matched, fix } = this.matchInput(text, offered, spanish, rule);
+    const { res, text: matched, fix, picked } = this.matchInput(text, offered, spanish, rule, candidates);
     text = matched;
     // Entity names heard only by sound still require confirmation.
     if (fix) {
@@ -338,6 +357,13 @@ export class Conversation {
     }
     this.failures = 0;
     const p = res.best;
+    // A compatible displayed reply can refer to the current pick without naming it.
+    if (picked && !p.segments.some((segment) => picked.slot in segment.slots)) {
+      const segment = p.segments.find(({ tags }) => tags.includes("h:" + picked.hintId))
+        ?? p.segments.find(({ intent }) => !this.nlu.isCatchAll(intent) && !this.opt.global.handlers[intent]);
+      if (segment) segment.slots[picked.slot] = picked.option;
+      else this.said[picked.slot] = picked.option;
+    }
     this.out.parse = p;
     // an answer of this conversation's own closes an open check; the global skills (say that again, slower, what
     // does it mean, spell it) keep it, so a yes after them still takes the name

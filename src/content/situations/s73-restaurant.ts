@@ -1335,7 +1335,7 @@ export const restaurant: SituationDef = {
         { id: "could_i_have", s: t("Could | I | have | {X.np}, | please?", "Ar galėčiau | aš | gauti | {X.np:acc}, | prašau?", "Ar galėčiau gauti {X.np:acc}?") },
         { id: "glass_wine", s: t("A | glass | of | {X}, | please.", "— | Taurę | — | {X:gen}, | prašau.", "Taurę {X:gen}, prašau.",
           { flags: { 2: "“of”: the genitive ending carries it." } }), only: (e) => !!e.attrs?.wine && !e.attrs?.generic },
-        { id: "tap_water", s: t("Just | tap | water | is fine.", "Tiesiog | vandentiekio | vanduo | tinka.", "Užteks vandens iš čiaupo."),
+        { id: "tap_water", choices: ["tap_water"], s: t("Just | tap | water | is fine.", "Tiesiog | vandentiekio | vanduo | tinka.", "Užteks vandens iš čiaupo."),
           note: "JAV restoranuose vanduo iš čiaupo (su ledu) nemokamas." },
         { id: "drinks_none", s: t("Nothing | for me, | thanks.", "Nieko | man, | ačiū.", "Man nieko, ačiū.") },
         { id: "q_drinks", s: t("What | do | you | have | to drink?", "Ką | — | Jūs | turite | atsigerti?", "Ką turite atsigerti?",
@@ -1416,6 +1416,7 @@ export const restaurant: SituationDef = {
       ],
     },
     complain: {
+      sharedAfterPick: true,
       lt: "Mandagiai pasiskųsti", slot: "main", examples: ["salmon", "lasagna", "steak"],
       items: [
         { id: "not_ordered", s: t("Excuse me, | this | isn't | what | I | ordered.", "Atsiprašau, | tai | nėra | tai, ką | aš | užsisakiau.", "Atsiprašau, aš ne tai užsisakiau.") },
@@ -1490,10 +1491,10 @@ export const restaurant: SituationDef = {
     dessert: {
       lt: "Užsisakyti desertą (ar atsisakyti)", slot: "dessert", examples: ["tiramisu", "chocolate_cake", "cheesecake", "gelato"],
       items: [
-        { id: "ill_have", s: t("I'll have | {X.the}.", "Imsiu | {X.the:acc}.", "Imsiu {X.the:acc}.") },
-        { id: "im_full", s: t("No, | thanks, | I'm | full.", "Ne, | ačiū, | aš esu | {m:sotus|f:soti}.", "Ne, ačiū, esu {m:sotus|f:soti}.") },
+        { id: "ill_have", only: (e) => !["coffee", "espresso"].includes(e.id), s: t("I'll have | {X.the}.", "Imsiu | {X.the:acc}.", "Imsiu {X.the:acc}.") },
+        { id: "im_full", choices: [], s: t("No, | thanks, | I'm | full.", "Ne, | ačiū, | aš esu | {m:sotus|f:soti}.", "Ne, ačiū, esu {m:sotus|f:soti}.") },
         { id: "dessert_menu", s: t("Could | we | see | the | dessert | menu?", "Ar galėtume | mes | pamatyti | — | desertų | meniu?", "Ar galėtume pažiūrėti desertų meniu?") },
-        { id: "dessert_share", s: t("Could | we | get | {X.the} | with | two | spoons?", "Ar galėtume | mes | gauti | {X.the:acc} | su | dviem | šaukšteliais?", "Ar galėtume gauti {X.the:acc} su dviem šaukšteliais?") },
+        { id: "dessert_share", s: t("Could | we | get | {X.the} | with | two | spoons?", "Ar galėtume | mes | gauti | {X.the:acc} | su | dviem | šaukšteliais?", "Ar galėtume gauti {X.the:acc} su dviem šaukšteliais?"), only: (e) => DESSERTS.some(dessert => dessert.id === e.id) },
       ],
     },
     box: {
@@ -2481,5 +2482,11 @@ function choosePay(c: Ctx, method: "card" | "cash") {
   }
   c.s.payMethod = method;
 }
+
+// Coffee on the dessert menu uses the shorter, already recorded drink orders.
+const dessertDrinks = ["coffee", "espresso"];
+restaurant.hints.dessert.items.push(...restaurant.hints.drink.items
+  .filter((item) => ["please_only", "id_like", "could_i_have"].includes(item.id))
+  .map((item) => ({ ...item, only: (e: EntityDef) => dessertDrinks.includes(e.id) && (!item.only || item.only(e)), afterPick: true })));
 
 export default restaurant;

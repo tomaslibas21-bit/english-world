@@ -673,9 +673,10 @@ export const dinner: SituationDef = {
       ],
     },
     gift: {
+      sharedAfterPick: ["gf_short"],
       lt: "Įteikti dovanėlę", slot: "gift", examples: ["flowers", "wine", "chocolates", "cake"],
       items: [
-        { id: "gf_for_you", s: t("These | are | for you.", "Tai | yra | jums.", "Čia jums.") },
+        { id: "gf_for_you", choices: ["flowers", "chocolates", "cookies"], s: t("These | are | for you.", "Tai | yra | jums.", "Čia jums.") },
         { id: "gf_brought", s: t("I | brought | you | {X.np}.", "Aš | atnešiau | jums | {X.np:acc}.", "Atnešiau jums {X.np:acc}.") },
         { id: "gf_short", s: t("Here's | a | little | something | for you.", "Štai | — | maža | dovanėlė | jums.", "Štai jums mažytė dovanėlė.",
           { flags: { 3: "“something” here is a small gift: dovanėlė." } }) },
@@ -686,7 +687,7 @@ export const dinner: SituationDef = {
       items: [
         { id: "dr_just", s: t("{X.np}, | please.", "{X.np:acc}, | prašau.", "{X.np:acc}, prašau.") },
         { id: "dr_have", s: t("I'll have | {X.np}, | thanks.", "Imsiu | {X.np:acc}, | ačiū.", "Imsiu {X.np:acc}, ačiū.") },
-        { id: "dr_nothing", s: t("I'm | fine | for now, | thanks.", "Man | gerai | kol kas, | ačiū.", "Kol kas nieko, ačiū.") },
+        { id: "dr_nothing", choices: [], s: t("I'm | fine | for now, | thanks.", "Man | gerai | kol kas, | ačiū.", "Kol kas nieko, ačiū.") },
         { id: "dr_just", s: t("Just | some | {X}, | please.", "Tik | — | {X:gen}, | prašau.", "Tik {X:gen}, prašau.", { flags: { 1: "Partitive: the genitive carries “some”." } }), only: (e) => e.art === "" || e.art === "some" },
         { id: "dr_would_be", s: t("I | think | {X.np} | would be | great.", "Aš | manau, | {X.np:nom} | būtų | puiku.", "Manau, {X.np:nom} būtų puiku.") },
       ],
@@ -851,7 +852,10 @@ export const dinner: SituationDef = {
     { id: "coat", done: (c) => !!c.s.coatSaid,
       ask: (c) => { c.s.coatSaid = true; dan(c, "coat"); },
       expects: ["gift", "thanks_invite"],
-      suggest: [{ lt: "Padėkoti", hint: "coat" }, { lt: "Įteikti dovanėlę", hint: "gift", options: "gift" }] },
+      suggest: (c) => [
+        { lt: "Padėkoti", hint: c.s.gift ? "coat_thanks" : "coat" },
+        ...(!c.s.gift ? [{ lt: "Įteikti dovanėlę", hint: "gift", options: "gift" }] : []),
+      ] },
     { id: "diet", when: (c) => !!c.s.dietTwist, done: (c) => !!c.s.diet || asked(c, "diet") >= 2,
       ask: (c) => { bump(c, "diet"); c.twist("diet"); dan(c, "ask_diet"); },
       expects: ["diet_ok_ctx", "diet_veg_ctx", "diet_allergy_ctx"],
@@ -1035,6 +1039,11 @@ export const dinner: SituationDef = {
       "You're a great cook! Did you make this yourself?", "Can I have the recipe?", "Well, I should get going. I have work tomorrow", "Thanks for everything!",
     ], expect: { complete: true }, auto: AUTO },
   ],
+};
+
+dinner.hints.coat_thanks = {
+  ...dinner.hints.coat,
+  items: dinner.hints.coat.items.filter(({ id }) => !id.startsWith("gf_")),
 };
 
 export default dinner;

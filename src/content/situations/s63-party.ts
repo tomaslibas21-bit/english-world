@@ -1102,8 +1102,8 @@ export const party: SituationDef = {
       items: [
         { id: "d_can", s: t("Can | I | have | {X.np}, | please?", "Ar galiu | aš | gauti | {X.np:acc}, | prašau?", "Ar galiu gauti {X.np:gen}?") },
         { id: "d_would", s: t("{X.np} | would be | great, | thanks.", "{X.np:nom} | būtų | puiku, | ačiū.", "{X.np:nom} būtų puiku, ačiū.") },
-        { id: "d_just", s: t("Just | water, | please.", "Tik | vandens, | prašau.", "Tik vandens, prašau.") },
-        { id: "d_no", s: t("No, | thanks, | I'm | fine.", "Ne, | ačiū, | man | gerai.", "Ne, ačiū, man nieko nereikia.") },
+        { id: "d_just", choices: ["water"], s: t("Just | water, | please.", "Tik | vandens, | prašau.", "Tik vandens, prašau.") },
+        { id: "d_no", choices: [], s: t("No, | thanks, | I'm | fine.", "Ne, | ačiū, | man | gerai.", "Ne, ačiū, man nieko nereikia.") },
       ],
     },
     know: {
@@ -1154,9 +1154,9 @@ export const party: SituationDef = {
       items: [
         { id: "j_im", s: t("I'm | {X.np}.", "Aš esu | {X.np:nom}.", "Esu {X:nom}.") },
         { id: "j_work_as", s: t("I | work | as | {X.np}.", "Aš | dirbu | — | {X.np:ins}.", "Dirbu {X:ins}.", { flags: { 2: "“as”: the instrumental case carries it." } }) },
-        { id: "j_field", s: t("I | work | in a hospital.", "Aš | dirbu | ligoninėje.", "Dirbu ligoninėje.") },
-        { id: "j_retired", s: t("I'm | retired.", "Aš esu | {m:pensininkas|f:pensininkė}.", "Esu {m:pensininkas|f:pensininkė}.") },
-        { id: "j_looking", s: t("I'm looking | for | a | job | right now.", "Aš ieškau | — | — | darbo | šiuo metu.", "Šiuo metu ieškau darbo.", { flags: { 1: "“for”: the genitive darbo after ieškoti carries it." } }) },
+        { id: "j_field", choices: ["nurse", "doctor"], s: t("I | work | in a hospital.", "Aš | dirbu | ligoninėje.", "Dirbu ligoninėje.") },
+        { id: "j_retired", choices: [], s: t("I'm | retired.", "Aš esu | {m:pensininkas|f:pensininkė}.", "Esu {m:pensininkas|f:pensininkė}.") },
+        { id: "j_looking", choices: [], s: t("I'm looking | for | a | job | right now.", "Aš ieškau | — | — | darbo | šiuo metu.", "Šiuo metu ieškau darbo.", { flags: { 1: "“for”: the genitive darbo after ieškoti carries it." } }) },
       ],
     },
     ask_mark: {
@@ -1192,7 +1192,7 @@ export const party: SituationDef = {
         { id: "f_like", s: t("I | love | {X}.", "Aš | labai mėgstu | {X:acc}.", "Labai mėgstu {X:acc}."), only: (e) => e.attrs?.kind === "act" },
         { id: "f_play", s: t("I | play | {X}.", "Aš | žaidžiu | {X:acc}.", "Žaidžiu {X:acc}."), only: (e) => e.attrs?.kind === "play" },
         { id: "f_play", s: t("I | play | the | {X}.", "Aš | groju | — | {X:ins}.", "Groju {X:ins}."), only: (e) => e.attrs?.kind === "instr" },
-        { id: "f_verbs", s: t("I | run, | I | read, | I | cook.", "Aš | bėgioju, | aš | skaitau, | aš | gaminu.", "Bėgioju, skaitau, gaminu.") },
+        { id: "f_verbs", choices: [], s: t("I | run, | I | read, | I | cook.", "Aš | bėgioju, | aš | skaitau, | aš | gaminu.", "Bėgioju, skaitau, gaminu.") },
       ],
     },
     reading: {

@@ -1129,6 +1129,7 @@ export const startup: SituationDef = {
       ],
     },
     overload: {
+      sharedAfterPick: true,
       lt: "Pasakyti, kad darbų jau per daug", slot: "task", examples: ["bugs", "emails"],
       items: [
         { id: "ears", s: t("I'm | up to my ears | in | {X}.", "Man | iki ausų | — | {X:gen}.", "{X:gen} turiu iki ausų.",
@@ -1214,6 +1215,7 @@ export const startup: SituationDef = {
       ],
     },
     midnight: {
+      sharedAfterPick: ["paid"],
       lt: "Derėtis dėl darbo iki vidurnakčio", slot: "hour", examples: ["h7", "h6", "h8"],
       items: [
         { id: "until_time", s: t("I | can | stay | until | {X}, | but | then | I'll call it a day.", "Aš | galiu | likti | iki | {X:gen}, | bet | tada | baigsiu darbą.",
@@ -1228,11 +1230,11 @@ export const startup: SituationDef = {
     closing: {
       lt: "Susitarti dėl rytdienos susitikimo", slot: "hour", examples: ["noon", "h10", "h1"],
       items: [
-        { id: "see_eight", s: t("Sure, | see you | at eight.", "Žinoma, | iki | aštuntos.", "Žinoma, iki aštuntos.") },
+        { id: "see_eight", choices: [], s: t("Sure, | see you | at eight.", "Žinoma, | iki | aštuntos.", "Žinoma, iki aštuntos.") },
         { id: "make_it", s: t("Could | we | make it | {X}?", "Ar galėtume | mes | susitikti | {X:acc}?", "Gal galėtume susitikti {X:acc}?", { flags: { 0: F_COULD_Q } }),
           only: (e) => !!e.attrs?.meet, note: "Iš dainos: „Make it noon… or one.“" },
         { id: "how_about", s: t("How about | {X}?", "O gal | {X:acc}?", "O gal {X:acc}?"), only: (e) => !!e.attrs?.meet },
-        { id: "early", s: t("Eight | is | a bit | early | for me.", "Aštunta | yra | šiek tiek | anksti | man.", "Aštunta man kiek per anksti.") },
+        { id: "early", choices: [], s: t("Eight | is | a bit | early | for me.", "Aštunta | yra | šiek tiek | anksti | man.", "Aštunta man kiek per anksti.") },
         { id: "call_day", s: t("Let's call it a day!", "Baikime šiandien darbą!", "Baikime šiandien darbą!"), note: "Iš dainos: „call it a day“ – baigti dienos darbą." },
       ],
     },

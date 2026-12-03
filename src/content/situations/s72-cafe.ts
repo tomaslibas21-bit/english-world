@@ -781,8 +781,8 @@ export const cafe: SituationDef = {
         { id: "milk_with", s: t("With | {X}, | please.", "Su | {X:ins}, | prašau.", "Su {X:ins}, prašau.") },
         { id: "milk_can", s: t("Can | I | get | {X}?", "Ar galiu | aš | gauti | {X:gen}?", "Ar galima {X:gen}?") },
         { id: "q_have", s: t("Do | you | have | {X}?", "Ar | Jūs | turite | {X:gen}?", "Ar turite {X:gen}?", { flags: { 0: "Question “Do” = the particle ar." } }) },
-        { id: "milk_none", s: t("No | milk, | thanks.", "Be | pieno, | ačiū.", "Be pieno, ačiū.") },
-        { id: "milk_regular", s: t("Just | regular | milk.", "Tiesiog | paprastą | pieną.", "Tiesiog paprastą pieną.") },
+        { id: "milk_none", choices: [], s: t("No | milk, | thanks.", "Be | pieno, | ačiū.", "Be pieno, ačiū.") },
+        { id: "milk_regular", choices: ["whole"], s: t("Just | regular | milk.", "Tiesiog | paprastą | pieną.", "Tiesiog paprastą pieną.") },
       ],
     },
     temp: {

@@ -1250,8 +1250,8 @@ export const checkin: SituationDef = {
         { id: "seat_id_like", s: t("I'd like | {X.np} | seat, | please.", "Norėčiau | {X.np:gen} | vietos, | prašau.", "Norėčiau vietos {X:gen}, prašau.") },
         { id: "seat_can_i", s: t("Can | I | have | {X.np} | seat?", "Ar galiu | aš | gauti | {X.np:acc} | vietą?", "Ar galiu gauti vietą {X:acc}?") },
         { id: "seat_prefer", s: t("I'd prefer | {X.np} | seat.", "Norėčiau | {X.np:gen} | vietos.", "Norėčiau vietos {X:gen}."), note: "„I'd prefer“ – mandagiai pasakyti, ką renkiesi." },
-        { id: "seat_either", s: t("I | don't mind.", "Man | nesvarbu.", "Man nesvarbu.") },
-        { id: "seat_either2", s: t("Either | is fine.", "Bet kuri | tinka.", "Tinka bet kuri.") },
+        { id: "seat_either", choices: [], s: t("I | don't mind.", "Man | nesvarbu.", "Man nesvarbu.") },
+        { id: "seat_either2", choices: [], s: t("Either | is fine.", "Bet kuri | tinka.", "Tinka bet kuri.") },
       ],
     },
     questions: {

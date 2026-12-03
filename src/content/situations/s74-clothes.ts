@@ -1230,6 +1230,7 @@ export const clothes: SituationDef = {
       ),
     },
     fit: {
+      sharedAfterPick: true,
       lt: "Pasakyti, kaip tinka", slot: "clothing", examples: ["jacket", "jeans", "sweater", "shirt"],
       items: ordered(
         hg("fit_perfect", "It | fits | perfectly.", "They | fit | perfectly.", (g) => `${PRON[g]} | tinka | puikiai.`, () => "Tinka puikiai."),
@@ -1252,6 +1253,7 @@ export const clothes: SituationDef = {
     },
     // The guide shows the first three (buying, or asking about the price); the rest are in the phrase list.
     decide: {
+      sharedAfterPick: true,
       lt: "Pasakyti, kad imi, arba paklausti kainos", slot: "clothing", examples: ["jacket", "jeans", "sweater", "shirt"],
       items: ordered(
         hv("take_it", "I'll take | it.", "I'll take | them.", "Imsiu | {jis@X:acc}.", "Imsiu."),
@@ -1269,6 +1271,7 @@ export const clothes: SituationDef = {
       ],
     },
     price: {
+      sharedAfterPick: true,
       lt: "Paklausti kainos ar nuolaidos", slot: "clothing", examples: ["jacket", "jeans", "sweater", "shirt"],
       items: ordered(
         hv("q_price", "How much | is | it?", "How much | are | they?", "Kiek | kainuoja | {jis@X:nom}?", "Kiek kainuoja?"),
@@ -1296,6 +1299,7 @@ export const clothes: SituationDef = {
       ],
     },
     bag: {
+      sharedAfterPick: true,
       lt: "Atsakyti, ar reikia maišelio", slot: "clothing", examples: ["jacket", "jeans", "scarf", "shoes"],
       items: ordered(
         { id: "bag_yes", s: t("Yes, | please.", "Taip, | prašau.", "Taip, prašau.") },
@@ -1766,7 +1770,8 @@ export const clothes: SituationDef = {
     },
     sweet(c) { c.say("sweet_back"); },
     ask_price(c, slots) {
-      const g0 = fromSlot(slots.item);
+      // The try-on price picker passes clothing directly. A named garment supplies the full item slot.
+      const g0 = fromSlot(slots.item ?? (c.step === "tryon" ? slots : undefined));
       if (g0 && (!cur(c) || cur(c)!.id !== g0.id)) applyItem(c, g0);
       if (!cur(c)) applyItem(c, null);
       const g = cur(c)!;

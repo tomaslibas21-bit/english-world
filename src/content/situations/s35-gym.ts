@@ -921,7 +921,7 @@ export const gym: SituationDef = {
         { id: "take_plan", s: t("I'll take | {X.the}.", "Imsiu | {X.the:acc}.", "Imsiu {X:acc}.") },
         { id: "like_plan", s: t("I'd like | {X.np}, | please.", "Norėčiau | {X.np:gen}, | prašau.", "Norėčiau {X.np:gen}.") },
         { id: "plan_short", s: t("{X.np}, | please.", "{X.np:acc}, | prašau.", "{X.np:acc}, prašau.") },
-        { id: "just_today", s: t("Just | for today, | please.", "Tik | šiandienai, | prašau.", "Tik šiandienai, prašau."), note: "Taip pasakysi, jei nori tik dienos bilieto." },
+        { id: "just_today", choices: ["day_pass"], s: t("Just | for today, | please.", "Tik | šiandienai, | prašau.", "Tik šiandienai, prašau."), note: "Taip pasakysi, jei nori tik dienos bilieto." },
       ],
     },
     plan_ask: {
@@ -1074,9 +1074,9 @@ export const gym: SituationDef = {
     next: {
       lt: "Susitarti dėl kitos treniruotės", slot: "weekday", examples: ["thursday", "friday", "monday"],
       items: [
-        { id: "same_time", s: t("Same | time | tomorrow?", "Tuo pačiu | laiku | rytoj?", "Rytoj tuo pačiu laiku?") },
-        { id: "see_tomorrow", s: t("Sure! | See you | tomorrow!", "Žinoma! | Iki | rytojaus!", "Žinoma! Iki rytojaus!") },
-        { id: "cant_tomorrow", s: t("I | can't | tomorrow.", "Aš | negaliu | rytoj.", "Rytoj negaliu.") },
+        { id: "same_time", choices: [], s: t("Same | time | tomorrow?", "Tuo pačiu | laiku | rytoj?", "Rytoj tuo pačiu laiku?") },
+        { id: "see_tomorrow", choices: [], s: t("Sure! | See you | tomorrow!", "Žinoma! | Iki | rytojaus!", "Žinoma! Iki rytojaus!") },
+        { id: "cant_tomorrow", choices: [], s: t("I | can't | tomorrow.", "Aš | negaliu | rytoj.", "Rytoj negaliu.") },
         { id: "how_about_day", s: t("How | about | {X}?", "Kaip | dėl | {X:gen}?", "Gal {X:acc}?") },
         { id: "see_you_day", s: t("See you | {X}!", "Iki | {X:gen}!", "Iki {X:gen}!") },
       ],

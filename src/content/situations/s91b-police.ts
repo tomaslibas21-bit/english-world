@@ -575,11 +575,11 @@ export const police: SituationDef = {
     contents: {
       lt: "Pasakyti, kas buvo piniginėje", slot: "content", examples: ["license", "credit_card", "cash"],
       items: [
-        { id: "contents", s: t("My | cards | and | some | cash.", "Mano | kortelės | ir | — | grynųjų.", "Mano kortelės ir šiek tiek grynųjų.", { flags: { 3: "Partitive “some”: the genitive grynųjų carries it." } }), only: (e) => e.id === "cards" || e.id === "cash" },
+        { id: "contents", choices: [], s: t("My | cards | and | some | cash.", "Mano | kortelės | ir | — | grynųjų.", "Mano kortelės ir šiek tiek grynųjų.", { flags: { 3: "Partitive “some”: the genitive grynųjų carries it." } }), only: (e) => e.id === "cards" || e.id === "cash" },
         { id: "contents", s: t("My | {X} | was | in | it.", "Mano | {X:nom} | buvo | — | joje.", "Joje buvo mano {X:nom}.", { flags: { 3: "“in it” = joje: the locative pronoun carries “in”." } }), only: (e) => !PLURAL.includes(e.id) },
         { id: "contents", s: t("Just | some | cash.", "Tik | — | grynųjų.", "Tik šiek tiek grynųjų.", { flags: { 1: "Partitive “some”: the genitive grynųjų carries it." } }), only: (e) => e.id === "cash" },
         { id: "contents", s: t("My | {X} | were | in | it.", "Mano | {X:nom} | buvo | — | joje.", "Joje buvo mano {X:nom}.", { flags: { 3: "“in it” = joje: the locative pronoun carries “in”." } }), only: (e) => PLURAL.includes(e.id) && e.id !== "cash" },
-        { id: "contents", s: t("My | cards, | my | driver's | license, | and | about | $40 | in cash.", "Mano | kortelės, | mano | vairuotojo | pažymėjimas | ir | maždaug | 40 $ | grynaisiais.", "Mano kortelės, vairuotojo pažymėjimas ir maždaug 40 $ grynaisiais.", { say: "My cards, my driver's license, and about forty dollars in cash." }), only: (e) => ["cards", "license", "cash"].includes(e.id) },
+        { id: "contents", choices: [], s: t("My | cards, | my | driver's | license, | and | about | $40 | in cash.", "Mano | kortelės, | mano | vairuotojo | pažymėjimas | ir | maždaug | 40 $ | grynaisiais.", "Mano kortelės, vairuotojo pažymėjimas ir maždaug 40 $ grynaisiais.", { say: "My cards, my driver's license, and about forty dollars in cash." }), only: (e) => ["cards", "license", "cash"].includes(e.id) },
       ],
     },
     cash: {

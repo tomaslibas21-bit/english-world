@@ -997,6 +997,7 @@ export const pharmacy: SituationDef = {
     },
     // Answers to "Would you like to try it?" (the recommendation)
     accept: {
+      sharedAfterPick: true,
       lt: "Sutikti arba paklausti daugiau", slot: "product", examples: ["ibuprofen", "lozenges", "cold_medicine", "cough_syrup"],
       items: ordered(
         hv("rec_try", "Okay, | I'll try | it.", "Okay, | I'll try | them.", "Gerai, | pabandysiu | {jis@X:acc}.", "Gerai, pabandysiu."),
@@ -1016,6 +1017,7 @@ export const pharmacy: SituationDef = {
     },
     // Answers to "Do you know how to take it?" / "Have you taken it before?"
     dose: {
+      sharedAfterPick: true,
       lt: "Paklausti, kaip vartoti", slot: "product", examples: ["ibuprofen", "cough_syrup", "lozenges", "allergy_medicine"],
       items: ordered(
         [...hv("dose_how", "No. | How | often | should | I | take | it?", "No. | How | often | should | I | take | them?", "Ne. | Kaip | dažnai | turėčiau | aš | vartoti | {jis@X:acc}?",
@@ -1051,6 +1053,7 @@ export const pharmacy: SituationDef = {
       ),
     },
     ask: {
+      sharedAfterPick: true,
       lt: "Paklausti apie vaistą", slot: "product", examples: ["ibuprofen", "cough_syrup", "lozenges", "allergy_medicine"],
       items: ordered(
         [...hv("q_how_often", "How | often | should | I | take | it?", "How | often | should | I | take | them?", "Kaip | dažnai | turėčiau | aš | vartoti | {jis@X:acc}?", "Kaip dažnai reikia vartoti?", {},
@@ -1074,7 +1077,7 @@ export const pharmacy: SituationDef = {
     more: {
       lt: "Pasakyti, ar dar ko nors reikia", slot: "product", examples: ["bandaids", "sunscreen", "vitamins"],
       items: [
-        { id: "more_all", s: t("That's | all, | thanks.", "Tai yra | viskas, | ačiū.", "Tai viskas, ačiū.") },
+        { id: "more_all", choices: [], s: t("That's | all, | thanks.", "Tai yra | viskas, | ačiū.", "Tai viskas, ačiū.") },
         { id: "q_have_any", s: t("Do | you | have | any | {X}?", "Ar | Jūs | turite | — | {X:gen}?", "Ar turite {X:gen}?", { flags: { 0: FLAG_DO, 3: "Partitive: the genitive carries “any”." } }) },
         { id: "can_i_get", s: t("Can | I | get | {X.np} | too?", "Ar galiu | aš | gauti | {X.np:acc} | irgi?", "Ar galėčiau gauti ir {X:gen}?") },
       ],
@@ -1968,5 +1971,8 @@ function waitDone(c: Ctx) {
   rx(c).ready = true;
   c.event("give", { item: "prescription" });
 }
+
+const bandageRequest = pharmacy.hints.product.items.find((item) => item.id === "can_i_get")!;
+pharmacy.hints.dose.items.push({ ...bandageRequest, choices: ["bandaids"], afterPick: true });
 
 export default pharmacy;

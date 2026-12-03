@@ -15,7 +15,7 @@ import { normalizeLearnerName } from "../state/learnerName";
 import { compose, type EntityLookup, type Sentence } from "./compose";
 import type { OfferedAnswer } from "./offeredAnswer";
 import { entityForms } from "./dialogue";
-import type { EntityDef, HintGroup, SituationDef } from "../content/types";
+import type { EntityDef, HintGroup, HintItem, SituationDef } from "../content/types";
 import { isConfirmation, levenshtein, NEGATION_TOKENS, normalizedVariants, SOFT_FILLERS, surfaceTokens, tokenizeInput, tokenSimilarity, type Tokens } from "./normalize";
 
 // ---------------------------------------------------------------------------------------------
@@ -81,7 +81,8 @@ export function entityLookup(sit: SituationDef): EntityLookup {
 
 /** The lookup a hint group's sentences use: the group's own slot list first. An id can name items in two lists
  *  (s84's "coffee" is a drink, „café“, and an activity, „tomar un café“), and the first list would win. */
-function groupLookup(sit: SituationDef, g: HintGroup, look: EntityLookup): EntityLookup {
+export function hintEntityLookup(sit: SituationDef, g: HintGroup, look = entityLookup(sit)): EntityLookup {
+  // An explicit choice can include another slot, such as coffee on the dessert menu.
   const own = g.slot ? sit.entities?.[g.slot] : undefined;
   return own ? (id) => own.find((e) => e.id === id) ?? look(id) : look;
 }
@@ -99,17 +100,38 @@ function composeFull(g: HintGroup, i: number, X: string | undefined, o: AnswerOp
   } catch { return null; } // this pattern doesn't fit
 }
 
+const namesChoice = (item: HintItem) => /\{X[}.:]/.test(item.s.en);
+
+/** Keep the author's order within each tier. Choice-specific phrases lead, then compatible general replies. */
+export function hintItemsForChoice(g: HintGroup, chosen?: string, selected?: EntityDef) {
+  const available = g.items.map((it, i) => ({ it, i })).filter(({ it }) => {
+    if (chosen === undefined) return !it.afterPick;
+    if (g.slot && !selected) return false;
+    return (!it.choices || it.choices.includes(chosen)) && (!it.only || !selected || it.only(selected));
+  });
+  if (chosen === undefined) return available;
+  const substituted: typeof available = [];
+  const fixed: typeof available = [];
+  const general: typeof available = [];
+  for (const entry of available) {
+    if (namesChoice(entry.it)) substituted.push(entry);
+    else if (entry.it.choices) fixed.push(entry);
+    else if (entry.it.only || g.sharedAfterPick === true || g.sharedAfterPick?.includes(entry.it.id)) general.push(entry);
+  }
+  return [...substituted, ...fixed, ...general];
+}
+
 /** Up to `n` complete example sentences from a hint group (with the chosen item, or examples). */
 export function modelAnswers(sit: SituationDef, g: HintGroup, chosen: string | undefined, o: AnswerOpts, n: number): Sentence[] {
-  const look = entityLookup(sit);
+  const look = hintEntityLookup(sit, g);
+  const selected = chosen === undefined ? undefined : look(chosen);
   const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
   const exIds = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
   const out: Sentence[] = [];
-  for (let i = 0; i < g.items.length && out.length < n; i++) {
-    const it = g.items[i];
+  for (const { it, i } of hintItemsForChoice(g, chosen, selected)) {
+    if (out.length >= n) break;
     const pool = ents.filter((e) => !it.only || it.only(e));
-    if (g.slot && chosen && !pool.some((e) => e.id === chosen)) continue;
-    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, groupLookup(sit, g, look));
+    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, look);
     if (s) out.push(s);
   }
   return out;
@@ -118,15 +140,15 @@ export function modelAnswers(sit: SituationDef, g: HintGroup, chosen: string | u
 /** When no complete answer can be made (it needs what only the learner knows, such as their last name): the group's
  *  sentence frames, "…" where their own words go, each with its note (how to spell, say…), at most `n`. */
 export function answerFrames(sit: SituationDef, g: HintGroup, chosen: string | undefined, o: AnswerOpts, n: number): { s: Sentence; note?: string }[] {
-  const look = entityLookup(sit);
+  const look = hintEntityLookup(sit, g);
+  const selected = chosen === undefined ? undefined : look(chosen);
   const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
   const exIds = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
   const out: { s: Sentence; note?: string }[] = [];
-  for (let i = 0; i < g.items.length && out.length < n; i++) {
-    const it = g.items[i];
+  for (const { it, i } of hintItemsForChoice(g, chosen, selected)) {
+    if (out.length >= n) break;
     const pool = ents.filter((e) => !it.only || it.only(e));
-    if (g.slot && chosen && !pool.some((e) => e.id === chosen)) continue;
-    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, groupLookup(sit, g, look), true);
+    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, look, true);
     // ("My last name is …", not "….": the gap ends the sentence)
     const f = s && (JSON.parse(JSON.stringify(s).split("….").join("…")) as Sentence);
     if (f && !out.some((x) => x.s.en === f.en)) out.push({ s: f, note: it.note });
@@ -155,28 +177,31 @@ function namedItems(ents: EntityDef[], heard: Tokens): string[] {
 
 /** Every model answer of the groups the learner could have meant: each item with the chosen item, or
  *  with the group's example and any item the learner named. */
-export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string }[], o: AnswerOpts, heard: string[]): OfferedAnswer[] {
+export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string; focused?: boolean }[], o: AnswerOpts, heard: string[]): OfferedAnswer[] {
   const look = entityLookup(sit);
   const heardToks = heard.flatMap((h) => tokenizeInput(h).variants[0] ?? []);
   const out: OfferedAnswer[] = [];
   const seen = new Set<string>();
-  for (const { g, chosen } of groups) {
+  for (const { g, chosen, focused } of groups) {
+    const groupLook = hintEntityLookup(sit, g, look);
+    const selected = chosen === undefined ? undefined : groupLook(chosen);
     const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
     const exIds = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
     const named = g.slot && !chosen ? namedItems(ents, heardToks) : [];
-    g.items.forEach((it, i) => {
+    for (const { it, i } of hintItemsForChoice(g, chosen, selected)) {
       const pool = ents.filter((e) => !it.only || it.only(e));
-      if (g.slot && chosen && !pool.some((e) => e.id === chosen)) return;
       const xs = chosen ? [chosen] : [...new Set([...named.filter((id) => pool.some((e) => e.id === id)), exampleFor(i, pool, exIds)])];
       for (const X of xs) {
-        const s = composeFull(g, i, X, o, groupLookup(sit, g, look));
+        const s = composeFull(g, i, X, o, groupLook);
         if (s && !seen.has(s.en)) {
           seen.add(s.en);
           const repairable = (!g.slot || !!chosen) && !/\{\$/.test(JSON.stringify(it.s));
-          out.push({ ...s, repairable });
+          const picked = focused && g.slot && chosen && (it.pickedIntent || !namesChoice(it))
+            ? { slot: g.slot, option: chosen, hintId: it.id, intent: it.pickedIntent } : undefined;
+          out.push({ ...s, repairable, ...(picked && { picked }) });
         }
       }
-    });
+    }
   }
   return out;
 }

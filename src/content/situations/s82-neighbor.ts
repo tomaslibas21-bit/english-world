@@ -588,7 +588,7 @@ export const neighbor: SituationDef = {
       lt: "Pasakyti, iš kur esi", slot: "country", examples: ["lithuania"],
       items: [
         { id: "from_country", s: t("I'm | from | {X}.", "Aš esu | iš | {X:gen}.", "Aš iš {X:gen}.") },
-        { id: "lithuanian", s: t("I'm | Lithuanian.", "Aš esu | {m:lietuvis|f:lietuvė}.", "Aš – {m:lietuvis|f:lietuvė}.") },
+        { id: "lithuanian", choices: ["lithuania"], s: t("I'm | Lithuanian.", "Aš esu | {m:lietuvis|f:lietuvė}.", "Aš – {m:lietuvis|f:lietuvė}.") },
       ],
     },
     like: {

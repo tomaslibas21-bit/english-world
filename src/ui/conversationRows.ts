@@ -114,8 +114,10 @@ export function replyScrollTop(height: number, scrollTop: number, rows: ReadingR
   const complete = candidates.filter((r) => r.top >= r.target && r.bottom <= height);
   const nearest = (complete.length ? complete : candidates)
     .sort((a, b) => Math.abs(a.position - scrollTop) - Math.abs(b.position - scrollTop))[0];
-  if (Number.isFinite(maxTop) && (!nearest || (nearest.position < scrollTop
-    && maxTop - scrollTop < scrollTop - nearest.position))) return maxTop;
+  if (Number.isFinite(maxTop)) {
+    if (!nearest) return rows.some((row) => row.bottom > 0 && row.top < height) ? scrollTop : maxTop;
+    if (nearest.position < scrollTop && maxTop - scrollTop < scrollTop - nearest.position) return maxTop;
+  }
   return nearest ? Math.min(maxTop, nearest.position) : scrollTop;
 }
 
@@ -356,6 +358,11 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.dispatchEvent(new Event("conversation-reading-change"));
       update();
     };
+    const reanchorPickedReply = (event: Event) => {
+      if (!(event as CustomEvent<{ picked?: boolean }>).detail?.picked) return;
+      choicesEnd.atEnd = false;
+      clearTimeout(scrollTimer);
+    };
     const revealReplies = () => {
       if (!choices || !replyWindow) return;
       const empty = replyWindow.complete === 0;
@@ -417,6 +424,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     choices?.addEventListener("scroll", ANSWER_PANEL_V2 ? updateScrollHint : scrollChoices, { passive: true });
     if (!ANSWER_PANEL_V2) choices?.addEventListener("scrollend", settleChoices);
     transcript.addEventListener("conversation-reading-change", afterLayout);
+    if (!ANSWER_PANEL_V2) transcript.addEventListener("conversation-show-choices", reanchorPickedReply);
     moreText?.addEventListener("click", revealText);
     moreReplies?.addEventListener("click", revealReplies);
     earlierReplies?.addEventListener("click", revealEarlier);
@@ -432,6 +440,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       choicesBox?.removeAttribute("data-more-below");
       choices?.removeEventListener("scrollend", settleChoices);
       transcript.removeEventListener("conversation-reading-change", afterLayout);
+      if (!ANSWER_PANEL_V2) transcript.removeEventListener("conversation-show-choices", reanchorPickedReply);
       moreText?.removeEventListener("click", revealText);
       moreReplies?.removeEventListener("click", revealReplies);
       earlierReplies?.removeEventListener("click", revealEarlier);

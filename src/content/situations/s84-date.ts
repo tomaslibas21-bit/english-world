@@ -1955,7 +1955,7 @@ export const date: SituationDef = {
       items: [
         { id: "dr_short", s: t("{X.np}, | please.", "{X.np:acc}, | prašau.", "{X.np:acc}, prašau.") },
         { id: "dr_have", s: t("I'll have | {X.np}.", "Imsiu | {X.np:acc}.", "Imsiu {X.np:acc}.") },
-        { id: "dr_same", s: t("Same | for | me.", "Tą patį | — | man.", "Man tą patį.") },
+        { id: "dr_same", choices: [], s: t("Same | for | me.", "Tą patį | — | man.", "Man tą patį.") },
         { id: "dr_glass", s: t("A | glass | of | {X}, | please.", "— | Taurę | — | {X:gen}, | prašau.", "Taurę {X:gen}, prašau.",
           { flags: { 2: "“of”: the genitive ending carries it." } }), only: (e) => !!e.attrs?.glass },
         { id: "dr_ask", s: t("What | are | you | having?", "Ką | — | tu | imsi?", "Ką imsi?", { flags: { 1: "Progressive “are” has no separate word; imsi (future) carries it (linked to “having”)." } }) },
@@ -1997,7 +1997,7 @@ export const date: SituationDef = {
       items: [
         { id: "mu_like", s: t("I | love | {X}.", "Aš | dievinu | {X:acc}.", "Dievinu {X:acc}.") },
         { id: "mu_mostly", s: t("Mostly | {X}. | And | you?", "Daugiausia | {X:acc}. | O | tu?", "Daugiausia {X:acc}. O tu?") },
-        { id: "mu_all", s: t("A | bit | of | everything.", "— | Truputį | — | visko.", "Truputį visko.") },
+        { id: "mu_all", choices: [], s: t("A | bit | of | everything.", "— | Truputį | — | visko.", "Truputį visko.") },
         { id: "mu_ask", s: t("What | music | do | you | like?", "Kokia | muzika | — | tau | patinka?", "Kokia muzika tau patinka?", { flags: { 2: "Question “do” has no Lithuanian word (linked to “like”)." } }) },
       ],
     },

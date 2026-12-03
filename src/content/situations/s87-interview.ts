@@ -1743,10 +1743,12 @@ export const interview: SituationDef = {
     languages: {
       lt: "Pasakyti, kokiomis kalbomis kalbi", slot: "language", examples: ["lithuanian", "russian", "polish", "german"],
       items: [
-        { id: "l_speak", s: t("I | speak | {X} | and | English.", "Aš | kalbu | {X:ins} | ir | anglų kalba.", "Kalbu {X:ins} ir anglų kalba."), only: (e) => e.id !== "english" },
+        { id: "l_speak", choices: [], s: t("I | speak | {X} | and | English.", "Aš | kalbu | {X:ins} | ir | anglų kalba.", "Kalbu {X:ins} ir anglų kalba."), only: (e) => e.id !== "english" },
         { id: "l_native", s: t("My | native | language | is | {X}.", "Mano | gimtoji | kalba | yra | {X:nom}.", "Mano gimtoji kalba – {X:nom}."), only: (e) => e.id !== "english" },
         { id: "l_little", s: t("I | also | speak | a little | {X}.", "Aš | taip pat | kalbu | truputį | {X:ins}.", "Taip pat šiek tiek kalbu {X:ins}."),
           only: (e) => e.id !== "english" && e.id !== "lithuanian" },
+        { id: "wk_english", choices: ["english"], afterPick: true, s: t("My | English | isn't | perfect | yet, | but | I'm taking | classes.", "Mano | anglų kalba | nėra | tobula | dar, | bet | aš lankau | kursus.",
+          "Mano anglų kalba dar nėra tobula, bet lankau kursus.") },
       ],
     },
     authorized: {
