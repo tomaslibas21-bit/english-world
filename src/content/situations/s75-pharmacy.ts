@@ -1020,7 +1020,6 @@ export const pharmacy: SituationDef = {
       items: ordered(
         [...hv("dose_how", "No. | How | often | should | I | take | it?", "No. | How | often | should | I | take | them?", "Ne. | Kaip | dažnai | turėčiau | aš | vartoti | {jis@X:acc}?",
           "Ne. Kaip dažnai reikia vartoti?", {}, (e) => !e.attrs?.noDose && !e.attrs?.skin),
-         { id: "q_how_take", s: t("How | do | I | use | them?", "Kaip | — | aš | naudoju | juos?", "Kaip juos naudoti?"), only: (e) => !!e.attrs?.noDose },
          { id: "dose_how", s: t("No. | How | often | should | I | put | it | on?", "Ne. | Kaip | dažnai | turėčiau | aš | tepti | jį | —?", "Ne. Kaip dažnai reikia tepti?",
           { flags: { 7: "Discontinuous “put … on”: tepti already means “put it on” (linked to “put”)." } }), only: (e) => !!e.attrs?.skin }],
         hv("q_how_many", "How | many | should | I | take?", "How | many | should | I | take?", "Kiek | — | turėčiau | aš | išgerti?", "Kiek reikia išgerti?",
@@ -1075,7 +1074,7 @@ export const pharmacy: SituationDef = {
     more: {
       lt: "Pasakyti, ar dar ko nors reikia", slot: "product", examples: ["bandaids", "sunscreen", "vitamins"],
       items: [
-        { id: "more_all", s: t("That's | all, | thanks.", "Tai yra | viskas, | ačiū.", "Tai viskas, ačiū.") },
+        { id: "more_all", choices: [], s: t("That's | all, | thanks.", "Tai yra | viskas, | ačiū.", "Tai viskas, ačiū.") },
         { id: "q_have_any", s: t("Do | you | have | any | {X}?", "Ar | Jūs | turite | — | {X:gen}?", "Ar turite {X:gen}?", { flags: { 0: FLAG_DO, 3: "Partitive: the genitive carries “any”." } }) },
         { id: "can_i_get", s: t("Can | I | get | {X.np} | too?", "Ar galiu | aš | gauti | {X.np:acc} | irgi?", "Ar galėčiau gauti ir {X:gen}?") },
       ],
@@ -1969,5 +1968,8 @@ function waitDone(c: Ctx) {
   rx(c).ready = true;
   c.event("give", { item: "prescription" });
 }
+
+const bandageRequest = pharmacy.hints.product.items.find((item) => item.id === "can_i_get")!;
+pharmacy.hints.dose.items.push({ ...bandageRequest, choices: ["bandaids"], afterPick: true });
 
 export default pharmacy;

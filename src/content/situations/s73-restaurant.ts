@@ -1490,8 +1490,8 @@ export const restaurant: SituationDef = {
     dessert: {
       lt: "Užsisakyti desertą (ar atsisakyti)", slot: "dessert", examples: ["tiramisu", "chocolate_cake", "cheesecake", "gelato"],
       items: [
-        { id: "ill_have", s: t("I'll have | {X.the}.", "Imsiu | {X.the:acc}.", "Imsiu {X.the:acc}.") },
-        { id: "im_full", s: t("No, | thanks, | I'm | full.", "Ne, | ačiū, | aš esu | {m:sotus|f:soti}.", "Ne, ačiū, esu {m:sotus|f:soti}.") },
+        { id: "ill_have", only: (e) => !["coffee", "espresso"].includes(e.id), s: t("I'll have | {X.the}.", "Imsiu | {X.the:acc}.", "Imsiu {X.the:acc}.") },
+        { id: "im_full", choices: [], s: t("No, | thanks, | I'm | full.", "Ne, | ačiū, | aš esu | {m:sotus|f:soti}.", "Ne, ačiū, esu {m:sotus|f:soti}.") },
         { id: "dessert_menu", s: t("Could | we | see | the | dessert | menu?", "Ar galėtume | mes | pamatyti | — | desertų | meniu?", "Ar galėtume pažiūrėti desertų meniu?") },
         { id: "dessert_share", s: t("Could | we | get | {X.the} | with | two | spoons?", "Ar galėtume | mes | gauti | {X.the:acc} | su | dviem | šaukšteliais?", "Ar galėtume gauti {X.the:acc} su dviem šaukšteliais?"), only: (e) => DESSERTS.some(dessert => dessert.id === e.id) },
       ],
@@ -2481,5 +2481,11 @@ function choosePay(c: Ctx, method: "card" | "cash") {
   }
   c.s.payMethod = method;
 }
+
+// Coffee on the dessert menu uses the shorter, already recorded drink orders.
+const dessertDrinks = ["coffee", "espresso"];
+restaurant.hints.dessert.items.push(...restaurant.hints.drink.items
+  .filter((item) => ["please_only", "id_like", "could_i_have"].includes(item.id))
+  .map((item) => ({ ...item, only: (e: EntityDef) => dessertDrinks.includes(e.id) && (!item.only || item.only(e)), afterPick: true })));
 
 export default restaurant;

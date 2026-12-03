@@ -697,7 +697,7 @@ export const dentist: SituationDef = {
         { id: "book_could", s: t("Could | I | make | an | appointment, | please?", "Ar galėčiau | aš | užsiregistruoti | — | vizitui, | prašau?", "Ar galėčiau užsiregistruoti vizitui?"), register: "polite" },
         { id: "book_calling", s: t("I'm calling | to make | an | appointment.", "Skambinu, | kad užsiregistruočiau | — | vizitui.", "Skambinu norėdamas užsiregistruoti vizitui.") },
         { id: "book_asap", s: t("I | need | to see | a | dentist | as soon as possible.", "Man | reikia | patekti pas | — | odontologą | kuo greičiau.", "Man reikia kuo greičiau patekti pas odontologą.") },
-        { id: "reason_have", s: t("I | have | a | toothache.", "Man | skauda | — | dantį.", "Man skauda dantį.") },
+        { id: "reason_have", choices: ["toothache"], s: t("I | have | a | toothache.", "Man | skauda | — | dantį.", "Man skauda dantį.") },
         { id: "book_checkup", s: t("I'd like | to book | {X.np}.", "Norėčiau | užsiregistruoti | {X.np:dat}.", "Norėčiau užsiregistruoti {X.np:dat}."), only: (e) => ["checkup", "cleaning"].includes(e.id) },
         { id: "book_need", s: t("I | need | {X.np}.", "Man | reikia | {X.np:gen}.", "Man reikia {X.np:gen}."), only: (e) => ["checkup", "cleaning"].includes(e.id) },
         { id: "book_available", s: t("Do | you | have | anything | this | week?", "Ar | Jūs | turite | ką nors | šią | savaitę?", "Ar turite laiko šią savaitę?", { flags: { 0: "Question “Do” = the particle ar." } }) },
@@ -707,7 +707,7 @@ export const dentist: SituationDef = {
     reason: {
       lt: "Pasakyti, kodėl reikia vizito",
       items: [
-        { id: "reason_have", s: t("I | have | a | toothache.", "Man | skauda | — | dantį.", "Man skauda dantį.") },
+        { id: "reason_have", choices: ["toothache"], s: t("I | have | a | toothache.", "Man | skauda | — | dantį.", "Man skauda dantį.") },
         { id: "reason_for", s: t("It's | for | a | checkup.", "Tai yra | — | — | patikrai.", "Tai profilaktinei patikrai.", { flags: { 1: "“for”: the dative patikrai carries it." } }) },
         { id: "reason_broke", s: t("I | broke | a | tooth.", "Aš | nuskėliau | — | dantį.", "Nuskėliau dantį.") },
         { id: "reason_filling", s: t("I | lost | a | filling.", "Man | iškrito | — | plomba.", "Man iškrito plomba.") },
@@ -1430,5 +1430,12 @@ function setPhone(c: Ctx, digits: string | undefined) {
   if (!td.phoneAck) { td.phoneAck = true; if (!c.s.phone) { c.s.phone = td.phone; c.say("phone_thanks"); return; } }
   c.s.phone = td.phone;
 }
+
+// The reason prompt already has recordings for a broken tooth and a lost filling.
+const bookingReasons: Record<string, string> = { reason_broke: "broken", reason_filling: "filling" };
+dentist.hints.book.items.push(...dentist.hints.reason.items.flatMap((item) => {
+  const choice = bookingReasons[item.id];
+  return choice ? [{ ...item, choices: [choice], afterPick: true }] : [];
+}));
 
 export default dentist;

@@ -458,10 +458,10 @@ export const gas: SituationDef = {
     shop: {
       lt: "Atsakyti, ar dar ko nors reikia", slot: "snack", examples: ["coffee", "water", "chips", "candy"],
       items: [
-        { id: "just_gas", s: t("Just | the | gas, | thanks.", "Tik | — | degalus, | ačiū.", "Tik degalus, ačiū.") },
+        { id: "just_gas", choices: [], s: t("Just | the | gas, | thanks.", "Tik | — | degalus, | ačiū.", "Tik degalus, ačiū.") },
         { id: "snack_too", s: t("And | {X.np}, | please.", "Ir | {X.np:acc}, | prašau.", "Ir {X.np:acc}, prašau.") },
         { id: "snack_can", s: t("Can | I | get | {X.np} | too?", "Ar galiu | aš | gauti | {X.np:acc} | irgi?", "Ar galiu dar gauti {X.np:acc}?") },
-        { id: "q_coffee", s: t("Where's | the | coffee?", "Kur yra | — | kava?", "Kur kava?") },
+        { id: "q_coffee", choices: ["coffee"], s: t("Where's | the | coffee?", "Kur yra | — | kava?", "Kur kava?") },
       ],
     },
     pay: {

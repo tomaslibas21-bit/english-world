@@ -54,6 +54,11 @@ describe("plural noun phrase wording", () => {
       }
     }
   });
+  it("uses an before the SUV initialism", () => {
+    const suv = SITUATION_BY_ID["s71a-rental"].entities!.size.find((entity) => entity.id === "suv")!;
+    expect(npUnits({ id: suv.id }, "np", "acc", () => suv).en.join(" ")).toBe("an SUV");
+  });
+
   it("retains a/an and the corrected singular latte recordings", () => {
     const entities = Object.values(cafe.entities ?? {}).flat();
     const look = (id: string) => entities.find((e) => e.id === id);

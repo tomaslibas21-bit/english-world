@@ -18,9 +18,9 @@ MH	p28b-review	goal_offer	goals	presenting=2, leading=1, ux_writing=3, data=3, l
 MH	p28b-review	goals	goals	presenting=2, leading=1, ux_writing=3, data=3, leadership=3, mentoring=1
 MH	p28b-review	proud	proud	guide=3, rescue=1, intern=2, launch=3, survey=3
 MH	p28b-review	rev_try	rev_try	priorities=3, one_on_ones=3, late_email=3, shorter_meetings=3, more_feedback=3
-MH	p28b-review	rev_worked	rev_worked	open_door=3, honesty=3, calm=3, support=3, listening=3
+MH	p28b-review	rev_worked	rev_worked	open_door=3, honesty=2, calm=2, support=2, listening=3
 MH	s31-doctor	feeling	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
-MH	s31-doctor	more_sym	more_sym	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=3, back_pain=3, dizzy=2, fatigue=2, aches=3, cold=2, flu=2
+MH	s31-doctor	more_sym	more_sym	sore_throat=1, fever=1, cough=1, headache=1, stomachache=1, earache=1, runny_nose=1, stuffy_nose=1, back_pain=1, dizzy=1, fatigue=1, aches=1, cold=1, flu=1
 MH	s31-doctor	problem	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
 MH	s31-doctor	sick_q	symptom	sore_throat=3, fever=3, cough=3, headache=3, stomachache=3, earache=3, runny_nose=3, stuffy_nose=2, back_pain=3, dizzy=2, fatigue=2, aches=2, cold=2, flu=2
 MH	s32-supermarket	find	ask	eggs=3, milk=3, cheese=3, butter=3, yogurt=3, coffee=3, tea=3, rice=3, pasta=3, water=3, juice=3, snacks=3, bread=3, fruit=3, vegetables=3, toilet_paper=3, wine=3
@@ -31,10 +31,10 @@ MH	s33-small-talk	from_q	from	lithuania=3, latvia=1, estonia=1, poland=1, german
 MH	s34-meeting	update	update	report=3, presentation=3, slides=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, numbers=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 MH	s34-meeting	what_task	task	report=2, presentation=2, slides=2, budget=2, website=2, schedule=2, newsletter=2, proposal=2, survey=2, spreadsheet=2, numbers=2, app=2, contract=2, design=2, invoices=2, training=2, campaign=2
 MH	s35-gym	alt_plan	plan	monthly=3, day_pass=3
-MH	s35-gym	another_day_q	next	monday=3, tuesday=3, wednesday=3, thursday=3, friday=3, saturday=3, sunday=3
-MH	s35-gym	next	next	monday=3, tuesday=3, wednesday=3, thursday=3, friday=3, saturday=3, sunday=3
+MH	s35-gym	another_day_q	next	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
+MH	s35-gym	next	next	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
 MH	s35-gym	plan	plan	monthly=3, day_pass=3
-MH	s35-gym	thursday_q	next	monday=3, tuesday=3, wednesday=3, thursday=3, friday=3, saturday=3, sunday=3
+MH	s35-gym	thursday_q	next	monday=2, tuesday=2, wednesday=2, thursday=2, friday=2, saturday=2, sunday=2
 MH	s35-gym	warmup	warmup	treadmill=3, bike=3, elliptical=3
 MH	s62-visitor-center	cafe_offer	where	sunny_cup=3, museum=3, bank=3, post_office=3, pharmacy=3, salon=3, hotel=3, trattoria=3, threads=3, square=3, market=3, police=3, station=3, park=3, pier=3, lighthouse=3
 MH	s62-visitor-center	cafe	where	museum=3, post_office=3, pharmacy=3, bank=3, trattoria=3, square=3, lighthouse=3, station=3, pier=3
@@ -58,12 +58,12 @@ MH	s62-visitor-center	confirm	words	crosswalk=2, courthouse=2, block=2, couple=1
 MH	s62-visitor-center	more	where	sunny_cup=3, museum=3, bank=3, post_office=3, pharmacy=3, salon=3, hotel=3, trattoria=3, threads=3, square=3, market=3, police=3, station=3, park=3, pier=3, lighthouse=3
 MH	s62-visitor-center	which_place	where	sunny_cup=3, museum=3, post_office=3, pharmacy=3, bank=3, lighthouse=3
 MH	s63-party	city_q	city	lithuania=3, latvia=3, estonia=3, poland=3, germany=3, ukraine=3, belarus=3, russia=3, sweden=3, norway=3, finland=3, denmark=3, england=3, uk=3, ireland=3, scotland=3, france=3, spain=3, italy=3, portugal=3, greece=3, netherlands=3, belgium=3, switzerland=3, austria=3, czechia=3, slovakia=3, slovenia=3, croatia=3, hungary=3, romania=3, bulgaria=3, iceland=3, moldova=3, armenia=3, canada=3, mexico=3, brazil=3, argentina=3, china=3, japan=3, india=3, turkey=3, australia=3, israel=3, egypt=3, usa=3
-MH	s63-party	drink	drink	water=3, sparkling=3, lemonade=3, iced_tea=3, soda=3, beer=3, wine=3, juice=3
-MH	s63-party	drink2	drink	water=3, sparkling=3, lemonade=3, iced_tea=3, soda=3, beer=3, wine=3, juice=3
-MH	s63-party	field_q	job	nurse=3, doctor=3, teacher=3, engineer=3, developer=3, it_specialist=3, accountant=3, manager=3, project_manager=3, salesperson=3, cashier=3, chef=3, waiter=3, bartender=3, barista=3, driver=3, mechanic=3, electrician=3, plumber=3, builder=3, carpenter=3, farmer=3, lawyer=3, police_officer=3, firefighter=3, pharmacist=3, dentist=3, vet=3, architect=3, designer=3, photographer=3, journalist=3, writer=3, translator=3, hairdresser=3, cleaner=3, student=3, scientist=3, musician=3, artist=3, receptionist=3, banker=3, psychologist=3, entrepreneur=3, factory_worker=3, pilot=3, baker=3, tour_guide=3, nanny=3, economist=3
+MH	s63-party	drink	drink	water=3, sparkling=2, lemonade=2, iced_tea=2, soda=2, beer=2, wine=2, juice=2
+MH	s63-party	drink2	drink	water=3, sparkling=2, lemonade=2, iced_tea=2, soda=2, beer=2, wine=2, juice=2
+MH	s63-party	field_q	job	nurse=3, doctor=3, teacher=2, engineer=2, developer=2, it_specialist=2, accountant=2, manager=2, project_manager=2, salesperson=2, cashier=2, chef=2, waiter=2, bartender=2, barista=2, driver=2, mechanic=2, electrician=2, plumber=2, builder=2, carpenter=2, farmer=2, lawyer=2, police_officer=2, firefighter=2, pharmacist=2, dentist=2, vet=2, architect=2, designer=2, photographer=2, journalist=2, writer=2, translator=2, hairdresser=2, cleaner=2, student=2, scientist=2, musician=2, artist=2, receptionist=2, banker=2, psychologist=2, entrepreneur=2, factory_worker=2, pilot=2, baker=2, tour_guide=2, nanny=2, economist=2
 MH	s63-party	from	from	lithuania=3, latvia=1, estonia=1, poland=1, germany=1, ukraine=1, belarus=1, russia=1, sweden=1, norway=1, finland=1, denmark=1, england=1, uk=1, ireland=1, scotland=1, france=1, spain=1, italy=1, portugal=1, greece=1, netherlands=1, belgium=1, switzerland=1, austria=1, czechia=1, slovakia=1, slovenia=1, croatia=1, hungary=1, romania=1, bulgaria=1, iceland=1, moldova=1, armenia=1, canada=1, mexico=1, brazil=1, argentina=1, china=1, japan=1, india=1, turkey=1, australia=1, israel=1, egypt=1, usa=1
-MH	s63-party	fun	fun	running=3, reading=3, cooking=3, baking=3, hiking=3, walking=3, swimming=3, cycling=3, dancing=3, yoga=3, fitness=3, fishing=3, gardening=3, painting=3, drawing=3, photography=3, music=3, singing=3, traveling=3, camping=3, knitting=3, movies=3, mushrooms=3, sauna=3, video_games=2, board_games=2, chess=2, soccer=2, basketball=2, tennis=2, volleyball=2, golf=2, guitar=2, piano=2, violin=2
-MH	s63-party	job	job	nurse=3, doctor=3, teacher=3, engineer=3, developer=3, it_specialist=3, accountant=3, manager=3, project_manager=3, salesperson=3, cashier=3, chef=3, waiter=3, bartender=3, barista=3, driver=3, mechanic=3, electrician=3, plumber=3, builder=3, carpenter=3, farmer=3, lawyer=3, police_officer=3, firefighter=3, pharmacist=3, dentist=3, vet=3, architect=3, designer=3, photographer=3, journalist=3, writer=3, translator=3, hairdresser=3, cleaner=3, student=3, scientist=3, musician=3, artist=3, receptionist=3, banker=3, psychologist=3, entrepreneur=3, factory_worker=3, pilot=3, baker=3, tour_guide=3, nanny=3, economist=3
+MH	s63-party	fun	fun	running=3, reading=3, cooking=3, baking=2, hiking=2, walking=2, swimming=2, cycling=2, dancing=2, yoga=2, fitness=2, fishing=2, gardening=2, painting=2, drawing=2, photography=2, music=2, singing=2, traveling=2, camping=2, knitting=2, movies=2, mushrooms=2, sauna=2, video_games=1, board_games=1, chess=1, soccer=1, basketball=1, tennis=1, volleyball=1, golf=1, guitar=1, piano=1, violin=1
+MH	s63-party	job	job	nurse=3, doctor=3, teacher=2, engineer=2, developer=2, it_specialist=2, accountant=2, manager=2, project_manager=2, salesperson=2, cashier=2, chef=2, waiter=2, bartender=2, barista=2, driver=2, mechanic=2, electrician=2, plumber=2, builder=2, carpenter=2, farmer=2, lawyer=2, police_officer=2, firefighter=2, pharmacist=2, dentist=2, vet=2, architect=2, designer=2, photographer=2, journalist=2, writer=2, translator=2, hairdresser=2, cleaner=2, student=2, scientist=2, musician=2, artist=2, receptionist=2, banker=2, psychologist=2, entrepreneur=2, factory_worker=2, pilot=2, baker=2, tour_guide=2, nanny=2, economist=2
 MH	s64a-checkin	dest	dest	boston=3
 MH	s64a-checkin	hello	dest	boston=3
 MH	s64a-checkin	no_window	seat	aisle=3, middle=3
@@ -77,7 +77,7 @@ MH	s65a-passport	dog	goods	cheese=3, chocolate=3, cookies=3, honey=3, sausage=3
 MH	s65a-passport	purpose	visit	family=2, sister=2, brother=2, son=2, daughter=2, friends=2, parents=2, cousin=2
 MH	s65a-passport	who	who	sister=2, brother=2, son=2, daughter=2, parents=2, friends=2, cousin=2, aunt=2
 MH	s65b-baggage	color	color	black=2, blue=2, navy=2, red=2, green=2, gray=2, silver=2, white=2, yellow=2, orange=2, purple=2, pink=2, brown=2, beige=2
-MH	s65b-baggage	connection	connection	new_york=3, chicago=3, boston=3, frankfurt=3, london=3, amsterdam=3, copenhagen=3, warsaw=3, helsinki=3, riga=3, stockholm=3, paris=3, oslo=3, toronto=3, vilnius=3
+MH	s65b-baggage	connection	connection	new_york=2, chicago=2, boston=2, frankfurt=2, london=2, amsterdam=2, copenhagen=2, warsaw=2, helsinki=2, riga=2, stockholm=2, paris=2, oslo=2, toronto=2, vilnius=2
 MH	s65b-baggage	describe	bagtype	suitcase=2, backpack=2, duffel=2, bag=2
 MH	s65b-baggage	describe	describe	black=3, blue=3, navy=3, red=3, green=3, gray=3, silver=3, white=3, yellow=3, orange=3, purple=3, pink=3, brown=3, beige=3
 MH	s65b-baggage	flight	flight	new_york=3, chicago=3, boston=3, frankfurt=3, london=3, amsterdam=3, copenhagen=3, warsaw=3, helsinki=3, riga=3, stockholm=3, paris=3, oslo=3, toronto=3, vilnius=3
@@ -94,18 +94,18 @@ MH	s67a-tickets	dest	buy	seaside=3, portland=3, boston=3, new_york=3
 MH	s67a-tickets	dest	next_train	seaside=1, portland=1, boston=1, new_york=1
 MH	s67b-bus	dest	ask_bus	downtown=3, old_town=3, town_square=3, museum=3, library=3, hospital=3, harbor=3, beach=3, hotel=3, airport=3, mall=3
 MH	s67b-bus	oos_dest	ask_12	downtown=1, old_town=1, town_square=1, museum=1, library=1, hospital=1, harbor=1, beach=1, hotel=1, airport=1, mall=1
-MH	s69-local	food_kind	cuisine	seafood=3, italian=3, coffee=3, breakfast=3, burgers=3, vegetarian=3, quick=3, local=3
+MH	s69-local	food_kind	cuisine	seafood=3, italian=3, coffee=3, breakfast=3, burgers=3, vegetarian=3, quick=2, local=2
 MH	s69-local	food	food	seafood=3, italian=3, coffee=3, breakfast=3, burgers=3, vegetarian=3, quick=3, local=3
 MH	s69-local	need	food	seafood=3, italian=3, coffee=3, breakfast=3, burgers=3, vegetarian=3, quick=3, local=3
 MH	s69-local	weather	food	seafood=3, italian=3, coffee=3, breakfast=3, burgers=3, vegetarian=3, quick=3, local=3
 MH	s69-local	which_spot	spots	pier=2, trucks=1, trattoria=2, sunny_cup=2, lighthouse=2, museum=2, park=2, market=2, boat=1, jazz=1
 MH	s70-museum	lang	lang	english=3, lithuanian=3, russian=3, polish=3, german=3, spanish=3
-MH	s70-museum	late	tickets	adult=3, student=3, senior=3, child=3
-MH	s70-museum	tickets	tickets	adult=3, student=3, senior=3, child=3
-MH	s70-museum	types	types_mix	adult=3, student=3, senior=3, child=3
-MH	s71a-rental	extras	extras	gps=2, child_seat=2
-MH	s71a-rental	size	size	economy=2, compact=2, midsize=2, suv=2, minivan=2
-MH	s71b-gas	extras	shop	coffee=3, water=3, chips=3, candy=3, map=3
+MH	s70-museum	late	tickets	adult=3, student=3, senior=3, child=1
+MH	s70-museum	tickets	tickets	adult=3, student=3, senior=3, child=1
+MH	s70-museum	types	types_mix	adult=2, student=1, senior=2, child=1
+MH	s71a-rental	extras	extras	gps=2, child_seat=1
+MH	s71a-rental	size	size	economy=2, compact=2, midsize=2, suv=1, minivan=2
+MH	s71b-gas	extras	shop	coffee=3, water=2, chips=2, candy=2, map=2
 MH	s72-cafe	alt_milk	milk	almond=3, soy=3, whole=3
 MH	s72-cafe	food_offer	order_food	croissant=3, muffin=3, blueberry_muffin=3, chocolate_muffin=3, cinnamon_roll=3, bagel=3, cookie=3, sandwich=3
 MH	s72-cafe	kind	kind_muffin	blueberry_muffin=3, chocolate_muffin=3
@@ -171,7 +171,7 @@ MH	s74-clothes	size	size	small=3, medium=3, large=3, xl=3
 MH	s74-clothes	tryon	price	jacket=3, shirt=3, tshirt=3, sweater=3, jeans=3, pants=3, dress=3, coat=3, scarf=3, shoes=3, sneakers=3
 MH	s75-pharmacy	dosage	ask	ibuprofen=3, acetaminophen=3, cough_syrup=3, lozenges=3, cold_medicine=3, allergy_medicine=3, antacid=3, aloe=2, sunscreen=2, bandaids=1, vitamins=3
 MH	s75-pharmacy	dosage	dose	ibuprofen=3, acetaminophen=3, cough_syrup=2, lozenges=2, cold_medicine=3, allergy_medicine=3, antacid=3, aloe=2, sunscreen=2, bandaids=1, vitamins=3
-MH	s75-pharmacy	more	more	ibuprofen=3, acetaminophen=3, cough_syrup=3, lozenges=3, cold_medicine=3, allergy_medicine=3, antacid=3, aloe=3, sunscreen=3, bandaids=3, vitamins=3
+MH	s75-pharmacy	more	more	ibuprofen=2, acetaminophen=2, cough_syrup=2, lozenges=2, cold_medicine=2, allergy_medicine=2, antacid=2, aloe=2, sunscreen=2, bandaids=2, vitamins=2
 MH	s75-pharmacy	need	product	ibuprofen=3, acetaminophen=3, cough_syrup=3, lozenges=3, cold_medicine=3, allergy_medicine=3, antacid=3, aloe=3, sunscreen=3, bandaids=3, vitamins=3
 MH	s75-pharmacy	need	symptom	headache=3, sore_throat=3, cough=3, cold=3, fever=3, allergies=3, upset_stomach=3, sunburn=3
 MH	s75-pharmacy	pay	ask	ibuprofen=3, acetaminophen=3, cough_syrup=3, lozenges=3, cold_medicine=3, allergy_medicine=3, antacid=3, aloe=2, sunscreen=2, bandaids=1, vitamins=3
@@ -182,19 +182,19 @@ MH	s75-pharmacy	sick_q	symptom	headache=3, sore_throat=3, cough=3, cold=3, fever
 MH	s76-dentist-call	help_move	book	toothache=3, checkup=3, cleaning=3, broken=3, filling=3
 MH	s76-dentist-call	help	book	toothache=3, checkup=3, cleaning=3, broken=3, filling=3
 MH	s78-bank	acct_type	acct_type	checking=3, savings=3
-MH	s78-bank	card_id	id	passport=3, license=3, id_card=3, visa=3
-MH	s78-bank	cash_id	id	passport=3, license=3, id_card=3, visa=3
+MH	s78-bank	card_id	id	passport=3, license=1, id_card=1, visa=1
+MH	s78-bank	cash_id	id	passport=3, license=1, id_card=1, visa=1
 MH	s78-bank	help_card	open	checking=3, savings=3
 MH	s78-bank	help	open	checking=3, savings=3
-MH	s78-bank	id	id	passport=3, license=3, id_card=3, visa=3
-MH	s78-bank	id	proof	lease=3, utility_bill=3, statement=3
-MH	s78-bank	lease_q	proof	lease=3, utility_bill=3, statement=3
+MH	s78-bank	id	id	passport=3, license=1, id_card=1, visa=1
+MH	s78-bank	id	proof	lease=2, utility_bill=1, statement=1
+MH	s78-bank	lease_q	proof	lease=2, utility_bill=1, statement=1
 MH	s78-bank	open_offer	acct_type	checking=3, savings=3
-MH	s78-bank	other_id	id	passport=3, license=3, id_card=3, visa=3
-MH	s78-bank	proof	proof	lease=3, utility_bill=3, statement=3
+MH	s78-bank	other_id	id	passport=3, license=1, id_card=1, visa=1
+MH	s78-bank	proof	proof	lease=2, utility_bill=1, statement=1
 MH	s79-post	hazmat	contents	scarf=3, chocolate=3, tea=3, clothes=3, books=3, toys=3, candy=3, coffee=3, photos=3, souvenirs=3
 MH	s79-post	service	service	priority=3, express=3, first=3
-MH	s82-neighbor	from_q	from	lithuania=2, latvia=2, poland=2, ukraine=2, germany=2, ireland=2, england=2, norway=2, spain=2, canada=2
+MH	s82-neighbor	from_q	from	lithuania=2, latvia=1, poland=1, ukraine=1, germany=1, ireland=1, england=1, norway=1, spain=1, canada=1
 MH	s82-neighbor	needs	borrow	ladder=2, drill=2, hammer=2, screwdriver=2, vacuum=2, corkscrew=2, umbrella=2, flashlight=2, sugar=2, milk=2
 MH	s83-invite-call	band	band	jazz=3, rock=3, pop=3, country=3, blues=3, classical=3, folk=3, hiphop=3
 MH	s83-invite-call	howareyou	invite	jazz=3, rock=3, pop=3, country=3, blues=3, classical=3, folk=3, hiphop=3
@@ -219,7 +219,7 @@ MH	s87-interview	strengths	strengths	organized=3, hardworking=3, reliable=3, res
 MH	s89-video-call	update	update	report=3, presentation=3, slides=3, budget=3, website=3, schedule=3, newsletter=3, proposal=3, survey=3, spreadsheet=3, numbers=3, app=3, contract=3, design=3, invoices=3, training=3, campaign=3
 MH	s89-video-call	what_task	task	report=2, presentation=2, slides=2, budget=2, website=2, schedule=2, newsletter=2, proposal=2, survey=2, spreadsheet=2, numbers=2, app=2, contract=2, design=2, invoices=2, training=2, campaign=2
 MH	s91a-lost-wallet	flowers_q	lost	wallet=3, phone=3, bag=3, backpack=3
-MH	s91a-lost-wallet	last_seen	last_seen	cafe=3, bakery=3, fruit_stand=3, market=3, bank=3, atm=3, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, park=3, bench=3, fountain=3, station=3, bus=3, taxi=3
+MH	s91a-lost-wallet	last_seen	last_seen	cafe=3, bakery=3, fruit_stand=2, market=3, bank=3, atm=2, pharmacy=3, post_office=3, supermarket=3, museum=3, restaurant=3, park=3, bench=2, fountain=2, station=3, bus=2, taxi=2
 MH	s91a-lost-wallet	problem	problem	wallet=3, phone=3, bag=3, backpack=3
 MH	s91a-lost-wallet	what_happened	lost	wallet=3, phone=3, bag=3, backpack=3
 MH	s91a-lost-wallet	where_then	where_then	cafe=2, bakery=2, fruit_stand=1, market=2, bank=2, atm=1, pharmacy=2, post_office=2, supermarket=2, museum=2, restaurant=2, park=2, bench=1, fountain=1, station=2, bus=1, taxi=1

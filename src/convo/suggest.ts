@@ -100,6 +100,25 @@ function composeFull(g: HintGroup, i: number, X: string | undefined, o: AnswerOp
   } catch { return null; } // this pattern doesn't fit
 }
 
+/** Keep the author's order within each tier. Choice-specific phrases lead, then compatible general replies. */
+export function hintItemsForChoice(g: HintGroup, chosen?: string, selected?: EntityDef) {
+  const available = g.items.map((it, i) => ({ it, i })).filter(({ it }) => {
+    if (chosen === undefined) return !it.afterPick;
+    if (g.slot && !selected) return false;
+    return (!it.choices || it.choices.includes(chosen)) && (!it.only || !selected || it.only(selected));
+  });
+  if (chosen === undefined) return available;
+  const substituted: typeof available = [];
+  const fixed: typeof available = [];
+  const general: typeof available = [];
+  for (const entry of available) {
+    if (/\{X[}.:]/.test(entry.it.s.en)) substituted.push(entry);
+    else if (entry.it.choices) fixed.push(entry);
+    else general.push(entry);
+  }
+  return [...substituted, ...fixed, ...general];
+}
+
 /** Up to `n` complete example sentences from a hint group (with the chosen item, or examples). */
 export function modelAnswers(sit: SituationDef, g: HintGroup, chosen: string | undefined, o: AnswerOpts, n: number): Sentence[] {
   const look = hintEntityLookup(sit, g);
@@ -107,10 +126,9 @@ export function modelAnswers(sit: SituationDef, g: HintGroup, chosen: string | u
   const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
   const exIds = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
   const out: Sentence[] = [];
-  for (let i = 0; i < g.items.length && out.length < n; i++) {
-    const it = g.items[i];
+  for (const { it, i } of hintItemsForChoice(g, chosen, selected)) {
+    if (out.length >= n) break;
     const pool = ents.filter((e) => !it.only || it.only(e));
-    if (g.slot && chosen && (!selected || (it.only && !it.only(selected)))) continue;
     const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, look);
     if (s) out.push(s);
   }
@@ -125,10 +143,9 @@ export function answerFrames(sit: SituationDef, g: HintGroup, chosen: string | u
   const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
   const exIds = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
   const out: { s: Sentence; note?: string }[] = [];
-  for (let i = 0; i < g.items.length && out.length < n; i++) {
-    const it = g.items[i];
+  for (const { it, i } of hintItemsForChoice(g, chosen, selected)) {
+    if (out.length >= n) break;
     const pool = ents.filter((e) => !it.only || it.only(e));
-    if (g.slot && chosen && (!selected || (it.only && !it.only(selected)))) continue;
     const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, look, true);
     // ("My last name is …", not "….": the gap ends the sentence)
     const f = s && (JSON.parse(JSON.stringify(s).split("….").join("…")) as Sentence);
@@ -169,9 +186,8 @@ export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chos
     const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
     const exIds = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
     const named = g.slot && !chosen ? namedItems(ents, heardToks) : [];
-    g.items.forEach((it, i) => {
+    for (const { it, i } of hintItemsForChoice(g, chosen, selected)) {
       const pool = ents.filter((e) => !it.only || it.only(e));
-      if (g.slot && chosen && (!selected || (it.only && !it.only(selected)))) return;
       const xs = chosen ? [chosen] : [...new Set([...named.filter((id) => pool.some((e) => e.id === id)), exampleFor(i, pool, exIds)])];
       for (const X of xs) {
         const s = composeFull(g, i, X, o, groupLook);
@@ -181,7 +197,7 @@ export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chos
           out.push({ ...s, repairable });
         }
       }
-    });
+    }
   }
   return out;
 }

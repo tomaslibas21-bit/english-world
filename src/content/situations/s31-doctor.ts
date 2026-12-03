@@ -1002,8 +1002,8 @@ export const doctor: SituationDef = {
         { id: "coughing", s: t("I | can't stop | coughing.", "Aš | negaliu nustoti | kosėti.", "Negaliu nustoti kosėti."), only: (e) => e.id === "cough" },
         { id: "nose", s: t("My | nose | is running.", "Man | nosis | bėga.", "Man bėga nosis.", { flags: { 0: "“My” → dative Man: Lithuanian says “to me the nose runs”." } }),
           only: (e) => e.id === "runny_nose" },
-        { id: "dizzy", s: t("I | feel | dizzy.", "Aš | jaučiu | galvos svaigimą.", "Man svaigsta galva."), only: (e) => e.id === "dizzy" },
-        { id: "tired", s: t("I | feel | tired | all | the | time.", "Aš | jaučiuosi | {m:pavargęs|f:pavargusi} | visą | — | laiką.", "Nuolat jaučiuosi {m:pavargęs|f:pavargusi}."),
+        { id: "dizzy", choices: ["dizzy"], s: t("I | feel | dizzy.", "Aš | jaučiu | galvos svaigimą.", "Man svaigsta galva."), only: (e) => e.id === "dizzy" },
+        { id: "tired", choices: ["fatigue"], s: t("I | feel | tired | all | the | time.", "Aš | jaučiuosi | {m:pavargęs|f:pavargusi} | visą | — | laiką.", "Nuolat jaučiuosi {m:pavargęs|f:pavargusi}."),
           only: (e) => e.id === "fatigue" },
         { id: "feel_sick", s: t("I | don't feel | well.", "Aš | nesijaučiu | gerai.", "Blogai jaučiuosi.") },
       ],
@@ -1021,8 +1021,8 @@ export const doctor: SituationDef = {
       lt: "Pasakyti, ar yra kitų simptomų", slot: "symptom", examples: ["cough", "headache", "fever"],
       items: [
         ...alsoItems(),
-        { id: "no_other", s: t("No, | that's | all.", "Ne, | tai yra | viskas.", "Ne, tai viskas.") },
-        { id: "no_other", s: t("No | other | symptoms.", "Jokių | kitų | simptomų.", "Kitų simptomų nėra.") },
+        { id: "no_other", choices: [], s: t("No, | that's | all.", "Ne, | tai yra | viskas.", "Ne, tai viskas.") },
+        { id: "no_other", choices: [], s: t("No | other | symptoms.", "Jokių | kitų | simptomų.", "Kitų simptomų nėra.") },
       ],
     },
     howlong: {
@@ -1968,5 +1968,17 @@ function hurt(c: Ctx) {
     cc.s.examDone = true;
   }, (cc) => cc.say("hurt_here")));
 }
+
+// These four symptoms lack a separate “also” recording. Reuse the same symptom in its recorded form.
+const moreSymptoms = ["dizzy", "fatigue", "cold", "flu"];
+doctor.hints.more_sym.items.push(...doctor.hints.symptom.items
+  .filter((item) => (item.choices || item.only) && moreSymptoms.some((id) => {
+    const symptom = doctor.entities!.symptom.find((entity) => entity.id === id)!;
+    return (!item.choices || item.choices.includes(id)) && (!item.only || item.only(symptom));
+  }))
+  .map((item) => ({
+    ...item, afterPick: true,
+    only: (symptom: EntityDef) => moreSymptoms.includes(symptom.id) && (!item.only || item.only(symptom)),
+  })));
 
 export default doctor;

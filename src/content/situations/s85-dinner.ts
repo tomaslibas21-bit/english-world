@@ -686,7 +686,7 @@ export const dinner: SituationDef = {
       items: [
         { id: "dr_just", s: t("{X.np}, | please.", "{X.np:acc}, | prašau.", "{X.np:acc}, prašau.") },
         { id: "dr_have", s: t("I'll have | {X.np}, | thanks.", "Imsiu | {X.np:acc}, | ačiū.", "Imsiu {X.np:acc}, ačiū.") },
-        { id: "dr_nothing", s: t("I'm | fine | for now, | thanks.", "Man | gerai | kol kas, | ačiū.", "Kol kas nieko, ačiū.") },
+        { id: "dr_nothing", choices: [], s: t("I'm | fine | for now, | thanks.", "Man | gerai | kol kas, | ačiū.", "Kol kas nieko, ačiū.") },
         { id: "dr_just", s: t("Just | some | {X}, | please.", "Tik | — | {X:gen}, | prašau.", "Tik {X:gen}, prašau.", { flags: { 1: "Partitive: the genitive carries “some”." } }), only: (e) => e.art === "" || e.art === "some" },
         { id: "dr_would_be", s: t("I | think | {X.np} | would be | great.", "Aš | manau, | {X.np:nom} | būtų | puiku.", "Manau, {X.np:nom} būtų puiku.") },
       ],

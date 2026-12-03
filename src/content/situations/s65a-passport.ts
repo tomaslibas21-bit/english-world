@@ -1133,15 +1133,15 @@ export const passport: SituationDef = {
     declare: {
       lt: "Atsakyti, ką veži", slot: "good", examples: ["cheese", "chocolate", "cookies", "honey"],
       items: [
-        { id: "dec_nothing", s: t("No, | nothing.", "Ne, | nieko.", "Ne, nieko.") },
-        { id: "dec_nothing2", s: t("Nothing | to declare.", "Nieko | deklaruoti.", "Neturiu ko deklaruoti.") },
+        { id: "dec_nothing", choices: [], s: t("No, | nothing.", "Ne, | nieko.", "Ne, nieko.") },
+        { id: "dec_nothing2", choices: [], s: t("Nothing | to declare.", "Nieko | deklaruoti.", "Neturiu ko deklaruoti.") },
         { id: "dec_have", s: t("I | have | some | {X}.", "Aš | turiu | — | {X:gen}.", "Turiu {X:gen}.", { flags: { 2: "Partitive: the genitive carries “some”." } }) },
         { id: "dec_just", s: t("Just | some | {X}.", "Tik | — | {X:gen}.", "Tik šiek tiek {X:gen}.", { flags: { 1: "Partitive: the genitive carries “some”." } }) },
         { id: "dec_family", s: t("Some | {X} | for | my | family.", "— | {X:gen} | — | mano | šeimai.", "Šiek tiek {X:gen} šeimai.",
           { flags: { 0: "Partitive: the genitive carries “some”.", 2: "“for”: no separate word; the dative šeimai carries it." } }),
           only: (e) => !!e.attrs?.food },
         { id: "dec_can", s: t("Can | I | bring | {X}?", "Ar galiu | aš | įvežti | {X:acc}?", "Ar galima įvežti {X:acc}?") },
-        { id: "dec_no_food", s: t("I | don't have | any | food.", "Aš | neturiu | jokio | maisto.", "Neturiu jokio maisto.") },
+        { id: "dec_no_food", choices: [], s: t("I | don't have | any | food.", "Aš | neturiu | jokio | maisto.", "Neturiu jokio maisto.") },
       ],
     },
     goods: {

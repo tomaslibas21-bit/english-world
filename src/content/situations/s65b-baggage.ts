@@ -686,7 +686,7 @@ export const baggage: SituationDef = {
       lt: "Pasakyti, ar persėdai", slot: "city", examples: ["new_york", "frankfurt", "chicago", "london"],
       items: [
         { id: "cn_in", s: t("Yes, | in {X}.", "Taip, | {X:loc}.", "Taip, {X:loc}.") },
-        { id: "cn_direct", s: t("No, | it | was | a | direct | flight.", "Ne, | tai | buvo | — | tiesioginis | skrydis.", "Ne, skrydis buvo tiesioginis.") },
+        { id: "cn_direct", choices: [], s: t("No, | it | was | a | direct | flight.", "Ne, | tai | buvo | — | tiesioginis | skrydis.", "Ne, skrydis buvo tiesioginis.") },
         { id: "f_conn", s: t("I | had | a | connection | in {X}.", "Aš | turėjau | — | persėdimą | {X:loc}.", "Persėdau {X:loc}.") },
       ],
     },

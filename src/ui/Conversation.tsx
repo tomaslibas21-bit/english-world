@@ -29,7 +29,7 @@ import { toImperative } from "./lt";
 import { Icon, InlineIcon, KeepsakeIcon, Stars, type IconName } from "./icons";
 import { isPhone, objectiveLabels, sitIcon, walkToSituation } from "./objective";
 import { showToast, Toasts } from "./Toasts";
-import { answerFrames, hintEntityLookup, hintVars, modelAnswers, ownNameNote, type Guess, type HeardWord, type RepeatWord } from "../convo/suggest";
+import { answerFrames, hintEntityLookup, hintItemsForChoice, hintVars, modelAnswers, ownNameNote, type Guess, type HeardWord, type RepeatWord } from "../convo/suggest";
 import "./answer.css";
 import {ReportProblem} from "./ReportProblem";
 import { SectionHelpButton } from "./sectionHelp";
@@ -612,6 +612,7 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
   const [allChips, setAllChips] = useState(false);
   const guideRef = useRef<HTMLDivElement>(null);
   const revealPick = useRef(false);
+  const revealPrompt = useRef(false);
   useLayoutEffect(() => {
     if (!revealPick.current) return;
     revealPick.current = false;
@@ -625,6 +626,20 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
     );
     scroll.scrollTop += reply.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 4;
   }, [conv.chosen]);
+
+  useLayoutEffect(() => {
+    if (!revealPrompt.current) return;
+    revealPrompt.current = false;
+    const guide = guideRef.current;
+    const firstChip = guide?.querySelector<HTMLElement>(".chips .chip");
+    const scroll = guide?.closest<HTMLElement>(".yt-scroll");
+    if (!firstChip || !scroll) return;
+    scroll.closest(".convo")?.querySelector(".transcript")?.dispatchEvent(
+      new CustomEvent("conversation-show-choices", { detail: { first: false, picked: true } }),
+    );
+    scroll.scrollTop = Math.max(0, scroll.scrollTop + firstChip.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 4);
+    scroll.dispatchEvent(new Event("scroll"));
+  }, [conv.focus]);
 
   // hiding the guide mid-practice stops it (the mic is never left on unseen)
   useEffect(() => () => {
@@ -678,7 +693,11 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
       {conv.suggest.length > 1 && (
         <div className="guide-alt">
           <span>Arba:</span>
-          {conv.suggest.map((x, i) => i === focus ? null : <button key={i} onClick={() => setConv({ focus: i })}>{toImperative(x.lt)}</button>)}
+          {conv.suggest.map((x, i) => i === focus ? null : <button key={i} onClick={() => {
+              revealPrompt.current = !!x.options;
+              setAllChips(false);
+              setConv({ focus: i });
+            }}>{toImperative(x.lt)}</button>)}
         </div>
       )}
     </div>
@@ -929,13 +948,12 @@ function HintGroupView({ id, g, sit, formal, gender, chosen, lt, ipa, used }: { 
   const lastNpc = [...conv.transcript].reverse().find((l) => l.who === "npc" && l.npc)?.npc ?? conv.npcId;
   const npcGender = NPCS[lastNpc]?.gender ?? "f";
   const look = hintEntityLookup(sit, g);
-  const selected = g.slot && chosen ? look(chosen) : undefined;
+  const selected = chosen === undefined ? undefined : look(chosen);
   const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
   const examples = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
   const { name, surname } = hintVars(g, useStore.getState().progress.profile);
-  const items = g.items.map((it, i) => {
+  const items = hintItemsForChoice(g, chosen, selected).map(({ it, i }) => {
     const pool = ents.filter((e) => !it.only || it.only(e));
-    if (g.slot && chosen && (!selected || (it.only && !it.only(selected)))) return null;
     let ex = selected?.id;
     if (!ex && g.slot) ex = examples.find((x) => pool.some((e) => e.id === x) && examples.indexOf(x) === i % examples.length) ?? pool.find((e) => examples.includes(e.id))?.id ?? pool[0]?.id;
     let gap: Sentence | null = null, full: Sentence | null = null;

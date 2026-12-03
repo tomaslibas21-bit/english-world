@@ -557,7 +557,7 @@ export const lostWallet: SituationDef = {
       lt: "Pasakyti, kur ir kada ją paskutinį kartą turėjai", slot: "place", examples: ["cafe", "bakery", "fruit_stand"],
       items: [
         H_AT_PLACE,
-        { id: "ls_paid", s: t("When | I | paid | for | my | coffee.", "Kai | aš | mokėjau | už | savo | kavą.", "Kai mokėjau už kavą.") },
+        { id: "ls_paid", choices: ["cafe"], s: t("When | I | paid | for | my | coffee.", "Kai | aš | mokėjau | už | savo | kavą.", "Kai mokėjau už kavą.") },
         { id: "ls_time", s: t("About | an | hour | ago.", "Maždaug | — | valandą | prieš.", "Maždaug prieš valandą.", { flags: { 3: "“ago” = prieš; Lithuanian puts it before the noun (prieš valandą)." } }) },
         { id: "ls_time", s: t("This | morning, | at | {X.the}.", "Šį | rytą, | — | {X.the:loc}.", "Šį rytą, {X:loc}.", { flags: { 2: "“at”: the locative ending of the noun carries it." } }),
           only: IN_PLACE },

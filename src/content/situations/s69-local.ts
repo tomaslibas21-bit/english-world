@@ -761,8 +761,8 @@ export const local: SituationDef = {
         { id: "k_cuisine", s: t("{X}, | please.", "{X:gen}, | prašau.", "{X:gen}, prašau.") },
         { id: "k_love", s: t("I | love | {X}!", "Aš | dievinu | {X:acc}!", "Dievinu {X:acc}!"), only: (e) => !["quick", "local"].includes(e.id) },
         { id: "k_cheap", s: t("Something | cheap, | please.", "Kažko | pigaus, | prašau.", "Kažko pigaus, prašau.") },
-        { id: "k_anything", s: t("Anything | is fine!", "Bet kas | tinka!", "Bet kas tinka!") },
-        { id: "k_not", s: t("I | don't eat | {X}.", "Aš | nevalgau | {X:gen}.", "Nevalgau {X:gen}."), only: (e) => ["seafood", "burgers"].includes(e.id) },
+        { id: "k_anything", choices: [], s: t("Anything | is fine!", "Bet kas | tinka!", "Bet kas tinka!") },
+        { id: "k_not", choices: [], s: t("I | don't eat | {X}.", "Aš | nevalgau | {X:gen}.", "Nevalgau {X:gen}."), only: (e) => ["seafood", "burgers"].includes(e.id) },
       ],
     },
     sight: {
@@ -858,7 +858,7 @@ export const local: SituationDef = {
       items: [
         ...placeHint({ id: "p_worth", s: t("Is | {X} | worth | it?", "Ar | {X:nom} | {vertas@X:nom} | to?", "Ar {X:nom} to {vertas@X:nom}?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } }) }, (e) => e.id !== "trucks"),
         ...placeHint({ id: "p_far", s: t("Is | {X} | far | from | here?", "Ar | {X:nom} | toli | nuo | čia?", "Ar {X:nom} toli nuo čia?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } }) }, (e) => !["trucks", "boat", "jazz"].includes(e.id)),
-        ...placeHint({ id: "p_about", s: t("What | about | {X}?", "O | kaip | {X:nom}?", "O kaip {X:nom}?") }, (e) => e.id === "trucks"),
+        { id: "f_locals", choices: ["trucks"], afterPick: true, s: t("Where | do | the | locals | go?", "Kur | — | — | vietiniai | eina?", "Kur eina vietiniai?", { flags: { 1: "Question “do” has no Lithuanian word; the tense sits on eina." } }) },
       ],
     },
   },
@@ -1142,5 +1142,8 @@ export const local: SituationDef = {
     { name: "coffee, locals and a lot of questions", turns: ["Where's the best coffee in town?", "How do I get there?", "Where do the locals go?", "What's the best time to go?", "No", "I love art", "Is it open today?", "Thank you so much!"], expect: { complete: true }, auto: AUTO },
   ],
 };
+
+const quickFood = local.hints.cuisine.items.find((item) => item.id === "k_cuisine")!;
+local.hints.food.items.push({ ...quickFood, choices: ["quick"], afterPick: true });
 
 export default local;

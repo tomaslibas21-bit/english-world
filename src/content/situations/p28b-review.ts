@@ -1481,8 +1481,8 @@ export const review: SituationDef = {
         { id: "rev_worked", s: t("What | worked | really | well | were | your | {X}.", "Kas | pasiteisino | labai | gerai, | tai | tavo | {X:nom}.", "Kas tikrai pasiteisino – tai tavo {X:nom}.",
           { flags: { 4: "“were” in this cleft sentence = tai." } }), only: (e) => !!e.attrs?.enPl },
         { id: "rev_appreciate", s: t("I | really | appreciate | your | {X}.", "Aš | labai | vertinu | tavo | {X:acc}.", "Labai vertinu tavo {X:acc}.") },
-        { id: "great_listener", s: t("You're | a | great | listener.", "Tu esi | — | puiki | klausytoja.", "Tu puikiai moki išklausyti.") },
-        { id: "door_open", s: t("Your | door | is | always | open.", "Tavo | durys | yra | visada | atviros.", "Tavo durys visada atviros.") },
+        { id: "great_listener", choices: ["listening"], s: t("You're | a | great | listener.", "Tu esi | — | puiki | klausytoja.", "Tu puikiai moki išklausyti.") },
+        { id: "door_open", choices: ["open_door"], s: t("Your | door | is | always | open.", "Tavo | durys | yra | visada | atviros.", "Tavo durys visada atviros.") },
       ],
     },
     rev_try: {

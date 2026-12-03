@@ -56,6 +56,10 @@ export interface HintItem {
   s: SentSrc;
   /** Restrict to entities this pattern suits ("a cup of …" only for hot drinks). */
   only?: (e: EntityDef) => boolean;
+  /** Static reply tied to these option ids. An empty list offers it only before a pick. */
+  choices?: readonly string[];
+  /** A recorded reply borrowed from another prompt, offered only after a pick. */
+  afterPick?: boolean;
   register?: "polite" | "neutral" | "casual";
   /** Short Lithuanian usage note. */
   note?: string;
