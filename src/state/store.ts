@@ -39,8 +39,7 @@ export interface Settings {
    *  lt / ipa above are for what the other person says. */
   sayLt: boolean;
   sayIpa: boolean;
-  /** Illustrated scenes behind conversations (where a place has art): the learner's own choice, by the chip in the
-   *  conversation's picture, P, or „Iliustruotos scenos“. Never chosen: `picturesOn` decides by the mode. */
+  /** The town's illustrated-scene preference. Light mode always uses available illustrations. */
   scenes?: boolean;
   /** Look of the 3D world (trial styles; "blocks" = the original). */
   worldStyle: WorldStyle;
@@ -68,7 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Is a conversation held in front of its picture? The learner's choice if they made one. Without one, the 3D
  *  town talks with the person in 3D and the picture comes when asked for (owner, 15 Nov 2026: "when you get to the
  *  person, you immediately see the images, not the other way around"); the pictures-only mode shows its pictures. */
-export const picturesOn = (s: Pick<Settings, "scenes" | "play">): boolean => s.scenes ?? s.play === "light";
+export const picturesOn = (s: Pick<Settings, "scenes" | "play">): boolean => s.play === "light" || s.scenes === true;
 
 export interface TranscriptLine {
   id: number;
