@@ -61,10 +61,38 @@ describe("live word rides", () => {
       [word, ...optionWords?.values() ?? []].map(({ en, lt }) => contextPair(en, lt))));
     for (const helper of ["Man irgi!", "Tave irgi!"]) {
       expect(standaloneGloss("You too!", helper)).toBeNull();
-      expect(pool.words.some(({ en, lt }) => contextPair(en, lt) === contextPair("You too!", helper))).toBe(true);
+      expect(pool.words.some(({ en, lt }) => contextPair(en, lt) === contextPair("You too!", helper))).toBe(false);
       expect(pairs.has(contextPair("You too!", helper))).toBe(false);
     }
     expect(standaloneGloss("You too!", "Jums taip pat!")).toBe("Jums taip pat!");
+  });
+
+  it("uses standalone hotel and taxi readings even when older cards are present", async () => {
+    const progress = emptyProgress();
+    for (const id of ["s66-taxi", "s68-hotel"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const old = newCard({ en: "Three nights.", lt: "Trims naktims.", situationId: "s68-hotel",
+      sentence: { en: "Three nights.", lt: "Trims naktims." } }, 0);
+    const pool = await loadPool(progress, [old], () => true, true, true);
+    const { listen, reserve } = wordPrompts(pool);
+    const prompts = [...listen, ...reserve];
+    expect(pool.borrowed).toContainEqual(expect.objectContaining({ en: "to stop", lt: "sustoti" }));
+    expect(prompts.flatMap(({ options, alternatives }) => [...options, ...alternatives ?? []]))
+      .not.toEqual(expect.arrayContaining(["sustočiau"]));
+
+    const prompt = prompts.find(({ word }) => wordKey(word.en) === "three nights")!;
+    expect(prompt.options[prompt.right]).toBe("Trys naktys");
+    const { sentence } = gateWordEntry(resolvedGateWord(prompt));
+    expect(sentence.units).toEqual([{ en: "Three", lt: "Trys" }, { en: "nights.", lt: "naktys." }]);
+    const before = useCards.getState();
+    try {
+      useCards.setState({ cards: [], keys: new Set() });
+      const score = new RunScore();
+      score.answer(prompt, prompt.right);
+      expect(keepRunPhrases(score)).toBe(1);
+      expect(savedCaptionSentence(useCards.getState().cards[0])).toEqual(sentence);
+    } finally { useCards.setState(before, true); }
   });
 
   it("adds speed points to correct gates only", () => {
@@ -124,8 +152,8 @@ it("keeps the passport source while saving a standalone nominative with its lite
   const { listen, reserve } = wordPrompts(pool);
   const prompt = [...listen, ...reserve].find(({ word }) =>
     word.en === "My friend" && word.situation === "s65a-passport")!;
-  expect(prompt.options[prompt.right]).toBe("mano draugas");
-  expect(prompt.word.sentence?.nat).toBe("Draugą.");
+  expect(prompt.options[prompt.right]).toBe("Mano draugas");
+  expect(prompt.word.sentence?.nat).toBe("Mano draugas.");
   const { sentence } = gateWordEntry(resolvedGateWord(prompt));
   expect(sentence).toEqual({ en: "My friend.", say: "My friend.", nat: "Mano draugas.",
     units: [{ en: "My", lt: "Mano" }, { en: "friend.", lt: "draugas." }] });
