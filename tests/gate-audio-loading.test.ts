@@ -87,6 +87,21 @@ describe("road and sea gate recordings", () => {
       .toEqual([import.meta.env.BASE_URL + folder + "bundled/tylos-prasau.mp3"]);
   });
 
+  it("plays the gate cue and its replay when the ride context is already running", async () => {
+    fetcher.mockResolvedValue(mp3(5));
+    // The ride can activate the shared AudioContext before the voice gesture handler runs.
+    await gateAudio.context()!.resume();
+    const first = startCue(prompt);
+    await advance(50, dt => first.step(dt));
+    expect(sourceStart).toHaveBeenCalledWith(5);
+    context!.finish();
+
+    const replay = startCue(prompt);
+    await advance(50, dt => replay.step(dt));
+    expect(sourceStart.mock.calls).toEqual([[5], [5]]);
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   it("plays a cue arriving after three seconds and gives the full window after the voice", async () => {
     fetcher.mockImplementation(async () => { await new Promise(resolve => setTimeout(resolve, 3000)); return mp3(1); });
     gateAudio.unlock();
