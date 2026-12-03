@@ -635,7 +635,10 @@ export class AudioSystem {
   private gateBuffer(clip: GateClip, slow: boolean): Promise<AudioBuffer> {
     const key = this.gateKey(clip);
     const file = typeof clip === "string";
-    const base = this.base, version = file ? undefined : this.repairVersions[key];
+    // App-bundled gate cues ship with the text that they read, even when other clips use a CDN.
+    const bundled = file && key.startsWith("bundled/");
+    const base = bundled ? import.meta.env.BASE_URL + audioDir() : this.base;
+    const version = file ? undefined : this.repairVersions[key];
     const address = (from: string, token?: string | null) => file
       ? from + key + (token ? `${key.includes("?") ? "&" : "?"}t=${encodeURIComponent(token)}` : "")
       : clipUrl(from, key, version, token);
@@ -644,7 +647,7 @@ export class AudioSystem {
     if (cached) return Promise.resolve(cached);
     const pending = this.gateLoads.get(id);
     if (pending) return pending;
-    const token = filesToken();
+    const token = bundled ? null : filesToken();
     const failure = this.gateFailures.get(id);
     if (failure && failure.until > Date.now() && failure.token === token) return Promise.reject(failure.error);
     this.gateFailures.delete(id);
@@ -657,7 +660,7 @@ export class AudioSystem {
       // Local checkouts may have manifests without MP3s. Keep an explicit audio base authoritative.
       const folder = audioDir();
       const course = EDITION.id === "es" ? (EDITION.helper === "lt" ? "spanish-master" : "spanish-master-en") : "fluent-steps";
-      const remote = base === `${import.meta.env.BASE_URL}${folder}` && !import.meta.env.VITE_AUDIO_BASE
+      const remote = !bundled && base === `${import.meta.env.BASE_URL}${folder}` && !import.meta.env.VITE_AUDIO_BASE
         ? `https://audio.dvikalbesdainos.lt/${course}/game/${folder}` : undefined;
       let useRemote = false;
       let fallbackNext = false;
@@ -665,7 +668,7 @@ export class AudioSystem {
         if (delay && !fallbackNext) await new Promise(resolve => setTimeout(resolve, delay));
         fallbackNext = false;
         try {
-          const url = address(useRemote && remote ? remote : base, filesToken());
+          const url = address(useRemote && remote ? remote : base, bundled ? null : filesToken());
           const bytes = await this.fetchGateBytes(key, url, attempt > 0);
           const ctx = await this.waitForGateUnlock();
           let timer: ReturnType<typeof setTimeout> | undefined;

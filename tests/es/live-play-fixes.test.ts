@@ -141,6 +141,34 @@ describe("live word rides", () => {
     } finally { useCards.setState(before, true); }
   });
 
+  it("aligns exclamations and swimming strokes even when the learner brings an earlier card", async () => {
+    const lt = EDITION.helper === "lt";
+    const examples = [
+      { en: "¡Qué amable!", old: lt ? "Labai malonu iš Jūsų pusės!" : "That's so kind of you!",
+        nat: lt ? "Kaip malonu!" : "How kind!", gloss: lt ? ["Kaip", "malonu!"] : ["How", "kind!"], sit: "s69-local" },
+      { en: "¡Muy corto!", old: lt ? "Per trumpas!" : "Too short!", nat: lt ? "Labai trumpas!" : "Very short!",
+        gloss: lt ? ["Labai", "trumpas!"] : ["Very", "short!"], sit: "s33-small-talk" },
+      { en: "Brazadas largas.", old: lt ? "Ilgais mostais." : "Long strokes.", nat: lt ? "Ilgi mostai." : "Long strokes.",
+        gloss: lt ? ["Mostai", "ilgi."] : ["Strokes", "long."], sit: "x01-surf" },
+    ];
+    if (!lt) examples.push({ en: "¡Qué emoción!", old: "I can't wait!", nat: "So exciting!",
+      gloss: ["What", "excitement!"], sit: "s83-invite-call" });
+    const progress = emptyProgress();
+    const cards = examples.map(({ en, old, sit }) => {
+      progress.sits[sit] = { ...sitProgress(progress, sit), completions: 1 };
+      return newCard({ en, lt: old, sentence: { en, lt: old }, situationId: sit }, 0);
+    });
+    const pool = await loadPool(progress, cards, () => true, true, true);
+    for (const { en, nat, gloss } of examples) {
+      const matches = pool.words.filter(word => wordKey(word.en) === wordKey(en));
+      expect(matches.length, en).toBeGreaterThan(0);
+      for (const word of matches) {
+        expect(word.sentence?.nat).toBe(nat);
+        expect(word.sentence?.units.map(unit => unit.lt)).toEqual(gloss);
+      }
+    }
+  });
+
   it("adds speed points to correct gates only", () => {
     const prompt: Prompt = { word: { en: "Buenos días", lt: "Good morning", situation: "",
       clip: { voice: "coach", speed: 1, male: false, say: "Buenos días" } },

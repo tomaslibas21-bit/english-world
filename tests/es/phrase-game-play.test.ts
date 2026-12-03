@@ -40,8 +40,8 @@ describe("Puerto Colibrí phrase mode", () => {
     expect(gateFeedback(schoolPrompt, "Road", true).entry.sentence.units).toEqual([
       { en: "¿Dónde", lt: lt ? "Kur" : "Where" },
       { en: "está", lt: lt ? "yra" : "is" },
-      { en: "la", lt: lt ? "—" : "the" },
-      { en: "escuela?", lt: lt ? "mokykla?" : "school?" },
+      ...(lt ? [{ en: "la escuela?", lt: "mokykla?" }]
+        : [{ en: "la", lt: "the" }, { en: "escuela?", lt: "school?" }]),
     ]);
     for (const prompt of listen) {
       const { phrase, options, right } = prompt;
@@ -51,6 +51,20 @@ describe("Puerto Colibrí phrase mode", () => {
       expect(gateOptions(prompt, "Road").map(({ sentence }) => [sentence.en, sentence.nat]))
         .toEqual(options.map((target) => [target, phrases.get(target)!.p]));
     }
+  });
+
+  it.skipIf(!lt)("asks for silence and saves that same request after a correct gate", async () => {
+    const { listen } = await recordedGates();
+    const prompt = listen.find(gate => gate.phrase?.id === "pc-lt-041")!;
+    expect(prompt.phrase).toMatchObject({ p: "Tylos, prašau!", pClip: "bundled/tylos-prasau.mp3" });
+    expect(prompt.options[prompt.right]).toBe("¡Silencio, por favor!");
+    const score = new RunScore();
+    score.answer(prompt, prompt.right);
+    useCards.setState({ cards: [], keys: new Set() });
+    vi.stubGlobal("localStorage", { setItem: vi.fn() });
+    expect(keepRunPhrases(score)).toBe(1);
+    expect(useCards.getState().cards[0].sentence).toMatchObject({ lt: "Tylos, prašau!",
+      units: [{ en: "¡Silencio,", lt: "Tylos," }, { en: "por favor!", lt: "prašau!" }] });
   });
 
   it("freezes the displayed choices in first-seen order and leaves a missed gate unawarded", async () => {

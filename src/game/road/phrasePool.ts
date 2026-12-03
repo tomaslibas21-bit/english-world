@@ -39,7 +39,10 @@ async function loadRecordedDeck() {
   for (const phrase of phrases) {
     if (phrase.words.length > 1 && phrase.t.length === phrase.words.length) recorded.set(recordingKey(phrase.f), phrase);
   }
-  return phrases.filter((phrase) => allowedPhrase(phrase) && reviewedRidePhrase(phrase.id));
+  return phrases.flatMap((phrase) => {
+    const reviewed = reviewedRidePhrase(phrase);
+    return reviewed && allowedPhrase(phrase) && allowedPhrase(reviewed) ? [reviewed] : [];
+  });
 }
 
 export function warmGateRecordings() {

@@ -1,5 +1,5 @@
 import { contextPair, contextTokens } from "../../content/phrase-context-key";
-import type { Choice, Pool } from "./words";
+import type { Choice, Phrase, Pool } from "./words";
 import { EDITION } from "../../edition";
 import en from "../../editions/es/content/phrases/ride-translations.pc-en.json";
 import lt from "../../editions/es/content/phrases/ride-translations.pc-lt.json";
@@ -18,8 +18,25 @@ for (const sentence of words.values()) {
 }
 const phrases = new Set(deck?.phrases ?? []);
 
-export function reviewedRidePhrase(id: string) {
-  return !deck || phrases.has(id);
+type PhraseEdit = { id: string; units?: string[][]; p?: string; pClip?: string };
+const edits = new Map<string, PhraseEdit>((deck?.phraseEdits ?? []).map(edit => [edit.id, edit]));
+
+export function reviewedRidePhrase(phrase: Phrase): Phrase | undefined {
+  if (!deck) return phrase;
+  if (!phrases.has(phrase.id)) return;
+  const edit = edits.get(phrase.id);
+  if (!edit) return phrase;
+  const cue = edit.p && edit.pClip ? { p: edit.p, pClip: edit.pClip } : {};
+  if (!edit.units) return { ...phrase, ...cue };
+  // Unit indices can change when, for example, an article joins its noun.
+  const flags: Record<string, string> = {};
+  const u = edit.units.map(([en, lt], index) => {
+    const original = phrase.u?.findIndex(([source]) => source === en);
+    const flag = original === undefined ? undefined : phrase.flags?.[original];
+    if (flag) flags[index] = flag;
+    return [en, lt] as const;
+  });
+  return { ...phrase, ...cue, u, flags };
 }
 
 export function reviewedRideWords(pool: Pool): Pool {
