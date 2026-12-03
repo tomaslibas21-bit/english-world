@@ -1,12 +1,18 @@
 export type WordRideAction = (action: string, value?: string) => void;
 
 export class WordRideSwipe {
+  private accelerating = false;
   private origin?: { x: number; y: number };
 
   constructor(private act: WordRideAction) {}
 
   start(x: number, y: number) { this.origin = { x, y }; }
-  cancel() { this.origin = undefined; }
+  cancel() {
+    this.origin = undefined;
+    if (!this.accelerating) return;
+    this.accelerating = false;
+    this.act("swipe-hurry", "false");
+  }
 
   move(x: number, y: number) {
     if (!this.origin) return;
@@ -15,8 +21,11 @@ export class WordRideSwipe {
     if (Math.max(across, vertical) < 32) return;
     if (across >= 1.15 * vertical) this.act("step-lane", dx < 0 ? "-1" : "1");
     else if (vertical >= 1.15 * across) {
-      if (dy < 0) this.act("hurry");
+      if (dy < 0) {
+        this.accelerating = true;
+        this.act("swipe-hurry", "true");
+      }
     } else return;
-    this.cancel();
+    this.origin = undefined;
   }
 }

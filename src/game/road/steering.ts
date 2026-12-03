@@ -44,6 +44,7 @@ export class RoadCar {
   get slide() { return this.glide.velocity; }
   set slide(value) { this.glide.velocity = value; }
   get lean() { return -0.00035 * this.glide.acceleration; }
+  crossingSpeed = 0;
   get hurryFeel() { return this.hurry.feel; }
   get hurrying() { return this.hurry.active; }
 
@@ -79,8 +80,9 @@ export class RoadCar {
     this.wobble = Math.max(0, this.wobble - dt);
     const cruise = roadCruise(time);
     const want = coast ? cruise * 0.48 : roadDesiredSpeed(cruise, y, brake, this.wobble, this.boost > 0);
-    const hurry = this.hurry.step(dt, approach?.hurrying ? approach.distance - this.s - bumper : undefined, this.speed, this.acceleration, cruise);
-    if (hurry) {
+    const hurry = this.hurry.step(dt, approach?.hurrying ? approach.distance - this.s - bumper : undefined, this.speed, this.acceleration, cruise, !approach || approach.hurrying);
+    this.crossingSpeed = hurry?.crossingSpeed ?? 0;
+    if (hurry && (!approach || approach.hurrying || this.s + hurry.distance < approach.distance - bumper)) {
       this.speed = hurry.speed;
       this.acceleration = hurry.accel;
       this.s += hurry.distance;

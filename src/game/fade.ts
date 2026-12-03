@@ -6,6 +6,8 @@ interface FadeSet {
   mesh: THREE.InstancedMesh;
   /** Each instance's bounding sphere: x, y, z, radius. */
   spheres: Float32Array;
+  /** A palm's trunk origin and scale; the narrow trunk and high crown have separate bounds. */
+  palms?: Float32Array;
   /** How faded each instance is (0: not at all), and the attribute the shader reads it from. */
   now: Float32Array;
   attr: THREE.InstancedBufferAttribute;
@@ -13,6 +15,7 @@ interface FadeSet {
 
 /** At most this much of a faded prop's surface is left out (0–1). */
 const MOST = 0.82;
+const SUBJECT_HEIGHTS = [0, 0.55];
 
 export class PropFader {
   private sets: FadeSet[] = [];
@@ -25,12 +28,13 @@ export class PropFader {
     const m4 = new THREE.Matrix4(), s = new THREE.Sphere(), box = new THREE.Box3();
     root.traverse((o) => {
       const mesh = o as THREE.InstancedMesh;
-      if (!mesh.isInstancedMesh || skip?.(o) || Array.isArray(mesh.material)) return;
+      if (!mesh.isInstancedMesh || o.userData.opaqueBoat || skip?.(o) || Array.isArray(mesh.material)) return;
       const g = mesh.geometry;
       if (!g.boundingSphere) g.computeBoundingSphere();
       if (!g.boundingBox) g.computeBoundingBox();
       const n = mesh.count;
       const spheres = new Float32Array(n * 4);
+      const palms = mesh.userData.palmCanopy ? new Float32Array(n * 3) : undefined;
       let tall = false;
       for (let i = 0; i < n; i++) {
         mesh.getMatrixAt(i, m4);
@@ -39,6 +43,7 @@ export class PropFader {
         box.copy(g.boundingBox!).applyMatrix4(m4);
         if (box.max.y >= minTop) tall = true;
         spheres.set([s.center.x, s.center.y, s.center.z, s.radius], i * 4);
+        palms?.set([m4.elements[12], m4.elements[14], m4.getMaxScaleOnAxis()], i * 3);
       }
       if (!tall) return;
       const now = new Float32Array(n);
@@ -47,7 +52,7 @@ export class PropFader {
       g.setAttribute("aFadeOut", attr);
       // its own copy of the material (a shared one would fade other things too), taught to fade
       mesh.material = withFade(copyOf(mesh.material));
-      this.sets.push({ mesh, spheres, now, attr });
+      this.sets.push({ mesh, spheres, palms, now, attr });
     });
   }
 
@@ -74,7 +79,8 @@ export class PropFader {
         const want = on ? wantFade(set.spheres, i, cam, subject, this.a, this.b) : 0;
         const cur = set.now[i];
         if (cur === want) continue;
-        let next = cur + (want - cur) * k;
+        // A palm at the lens can cover the whole frame. Clear that instance immediately on contact.
+        let next = set.palms && want === 1 ? 1 : cur + (want - cur) * k;
         if (Math.abs(next - want) < 0.01) next = want;
         set.now[i] = next;
         set.attr.array[i] = next * MOST;
@@ -107,6 +113,26 @@ export function wantFade(sp: Float32Array, i: number, cam: THREE.Vector3, subjec
   return t < 0.97 && Math.hypot(px, py, pz) < r * 0.85 ? 1 : 0;
 }
 
+/** Leave a palm alone if its trunk and crown are clear of the actual camera sightline. */
+export function palmFade(palms: Float32Array, i: number, cam: THREE.Vector3, subject: THREE.Vector3) {
+  const x = palms[i * 3], z = palms[i * 3 + 1], scale = palms[i * 3 + 2];
+  const dx = subject.x - cam.x, dy = subject.y - cam.y, dz = subject.z - cam.z;
+  const cx = cam.x - x, cz = cam.z - z;
+  const horizontal = dx * dx + dz * dz;
+  const trunkT = horizontal ? THREE.MathUtils.clamp(-(cx * dx + cz * dz) / horizontal, 0, 1) : 0;
+  if (cam.y < 5.6 * scale && Math.hypot(cx, cz) < 0.92 * scale) return 1;
+  const trunkY = cam.y + trunkT * dy;
+  if (trunkT < 0.97 && trunkY >= 0 && trunkY < 5.6 * scale
+    && Math.hypot(cx + trunkT * dx, cz + trunkT * dz) < 0.55 * scale) return 0.86;
+  const crownY = (cam.y - 6.1 * scale) * 2.7;
+  const crownDY = dy * 2.7;
+  const radius = 3.45 * scale;
+  if (Math.hypot(cx, crownY, cz) < radius) return 1;
+  const length = horizontal + crownDY * crownDY;
+  const crownT = length ? THREE.MathUtils.clamp(-(cx * dx + crownY * crownDY + cz * dz) / length, 0, 1) : 0;
+  return crownT < 0.97 && Math.hypot(cx + crownT * dx, crownY + crownT * crownDY, cz + crownT * dz) < radius ? 0.86 : 0;
+}
+
 /** A copy of the material that keeps its own shader changes (a clone drops them: the trees' sway). */
 function copyOf<M extends THREE.Material>(m: M): M {
   const c = m.clone() as M;
@@ -123,7 +149,9 @@ export function withFade<M extends THREE.Material>(m: M): M {
     prev?.call(m, sh, r);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float aFadeOut;\nvarying float vFadeOut;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFadeOut = aFadeOut;");
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFadeOut = aFadeOut;")
+      // Fully faded instances never reach the fragment stage.
+      .replace("#include <project_vertex>", "#include <project_vertex>\nif (vFadeOut >= 0.999) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vFadeOut;")
       .replace("void main() {", "void main() {\n\tif (vFadeOut > 0.002 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vFadeOut) discard;");
@@ -131,6 +159,6 @@ export function withFade<M extends THREE.Material>(m: M): M {
   // (the cache key of what it had before: its own, or by default the source of its earlier shader change)
   const own = Object.prototype.hasOwnProperty.call(m, "customProgramCacheKey") ? m.customProgramCacheKey.bind(m) : null;
   const before = own ? own() : prev.toString();
-  m.customProgramCacheKey = () => before + "|fade";
+  m.customProgramCacheKey = () => before + "|instance-fade";
   return m;
 }

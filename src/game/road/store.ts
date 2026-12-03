@@ -10,7 +10,7 @@ export type GateFeedback = { correct: boolean; word: GateWord; phrase?: boolean;
   comparison?: { chosen: string; expected: string; lang: "lt" | "en" } };
 
 export type RoadResult = {
-  points: number; right: number; total: number; streak: number; distance: number;
+  points: number; speedBonus?: number; right: number; total: number; streak: number; distance: number;
   record: boolean; cards: number; missed: GateWord[]; recovered: GateWord[]; phrases?: GateWord[]; said?: number;
   review?: ResolvedPhrase[];
   missedReview?: ResolvedPhrase[];
@@ -24,18 +24,18 @@ type RoadUi = {
   line: KitLine | null; choices: KitLine[]; mic: KitMic; micOn: boolean;
   cue?: CueClock;
   prompt?: Prompt; gateId?: number; sayIt?: SayItCue; ghost: boolean;
-  remaining: number; streak: number; checkpointsPassed: number;
+  remaining: number; points: number; streak: number; checkpointsPassed: number;
   choosing?: boolean;
   hurryAvailable: boolean;
   answer?: { lane: number; correct: boolean };
-  pointsPop?: { amount: number; gateId: number };
+  pointsPop?: { amount: number; gateId: number; hurried?: boolean };
   feedback?: GateFeedback;
   result?: RoadResult;
 };
 
 const initial: RoadUi = {
   loadingCabinet: false, phase: "loading", way: "words", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
-  ghost: false, remaining: 150, streak: 0, checkpointsPassed: 0, hurryAvailable: false,
+  ghost: false, remaining: 150, points: 0, streak: 0, checkpointsPassed: 0, hurryAvailable: false,
 };
 
 export const useRoad = create<RoadUi>(() => initial);

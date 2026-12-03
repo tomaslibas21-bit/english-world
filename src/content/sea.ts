@@ -1,5 +1,5 @@
 export const SEA_UI = {
-  title: "Atvira jūra", hint: "Klausyk ir plauk pro teisingus vartus",
+  title: "Atvira jūra", hint: "Plauk pro vartus su tinkamu vertimu",
   hear: "Ką išgirdai?", gap: "Kurio žodžio trūksta?", replay: "Klausyti dar kartą",
   right: "Teisingai!", wrong: "Ne visai. Teisingai:", streak: "Serija", time: "Laikas",
   controls: "Vairuok rodyklėmis · Rodyklė žemyn – atgal į krantą",

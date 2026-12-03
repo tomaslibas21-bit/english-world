@@ -13,7 +13,7 @@ const CHEVRONS = 8, CHEVRON_VERTICES = 12;
 const CHEVRON_PULSE_SECONDS = 0.30;
 const BOARD_FADE_SECONDS = 0.15;
 const ARCH_FADE_SECONDS = 0.175;
-const CHEVRON_PAINT = LANE_PAINT.map((paint) => new THREE.Color(paint).lerp(new THREE.Color("#6a6465"), 0.60));
+const CHEVRON_PAINT = ["#a6a09b", "#5a8b86", "#8c81a1"].map((paint) => new THREE.Color(paint));
 const CHEVRON_LIGHT = LANE_PAINT.map((paint) => new THREE.Color(paint).lerp(new THREE.Color("#fff6dc"), 0.55));
 const boardTint = new THREE.Color();
 const pulseTint = new THREE.Color();

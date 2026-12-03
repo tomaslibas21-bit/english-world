@@ -1,3 +1,4 @@
+import { ANSWER_PANEL_V2 } from "./answerPanel";
 import { normalizeLearnerName } from "../state/learnerName";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { SceneIntro, sceneText } from "./SceneIntro";
@@ -65,6 +66,8 @@ function lookup(sit: SituationDef) {
 export function Conversation() {
   const keyboardHints = useKeyboardHints();
   const conv = useStore((s) => s.conv);
+  const capturing = conv.phase === "you" && !conv.typing && !conv.speechChoices?.length
+    && ["starting", "listening", "reconnecting"].includes(conv.mic.status);
   const settings = useStore((s) => s.settings);
   const setSettings = useStore((s) => s.setSettings);
   const setConv = useStore((s) => s.setConv);
@@ -205,7 +208,7 @@ export function Conversation() {
     : undefined;
   return (
     <>
-    <div ref={panelRef} className="convo" data-pad-scope="convo" data-pad-phase={conv.phase} data-phase={conv.phase} data-partner-turn={partnerFooter ? "" : undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={`Pokalbis: ${npc?.name ?? ""}`}>
+    <div ref={panelRef} className="convo" data-answer-panel-v2={ANSWER_PANEL_V2 || undefined} data-pad-scope="convo" data-pad-phase={conv.phase} data-phase={conv.phase} data-partner-turn={partnerFooter ? "" : undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={`Pokalbis: ${npc?.name ?? ""}`}>
       <div className="convo-tools">
       {townPhone && <PhoneCallHeader key={conv.run} />}
       <div className="convo-head">
@@ -260,7 +263,7 @@ export function Conversation() {
             </div>
           </div>
           <div className="choices-window">
-          <div className="yt-scroll" id="conversation-choices">
+          <div className="yt-scroll" id="conversation-choices" tabIndex={ANSWER_PANEL_V2 ? 0 : undefined} aria-label={ANSWER_PANEL_V2 ? "Atsakymų pavyzdžiai" : undefined}>
 
           {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
             <p className="recovery-title">{confirmationQuestion}</p>
@@ -287,11 +290,13 @@ export function Conversation() {
 
           {!(turn.moved && !conv.guideHidden) && <Hints sit={sit} formal={formal} gender={gender} />}
           </div>
-          <button type="button" className="btn soft choices-earlier" hidden aria-controls="conversation-choices">↑ Ankstesni atsakymai</button>
-          <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
-            <span className="choices-show-label">Rodyti atsakymus ↓</span>
-            <span className="choices-more-label">Daugiau atsakymų ↓</span>
-          </button>
+          {!ANSWER_PANEL_V2 && <>
+            <button type="button" className="btn soft choices-earlier" hidden aria-controls="conversation-choices">↑ Ankstesni atsakymai</button>
+            <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
+              <span className="choices-show-label">Rodyti atsakymus ↓</span>
+              <span className="choices-more-label">Daugiau atsakymų ↓</span>
+            </button>
+          </>}
 
           </div>
 
@@ -308,6 +313,11 @@ export function Conversation() {
             <MicStatus confirmationQuestion={confirmationQuestion} />
             <button className={"type-toggle" + (conv.typing ? " on" : "")} onClick={() => setConv({ typing: !conv.typing })} title={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-label={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
           </div>
+          {ANSWER_PANEL_V2 && <div className="mic-transcript">
+            {capturing && conv.mic.heard && <span className="heard" lang="en" title={conv.mic.heard}>
+              „{conv.mic.heard}“
+            </span>}
+          </div>}
           {conv.typing && (
             <form className="typebox" onSubmit={(e) => { e.preventDefault(); send(); }}>
               <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); setMatchEcho(null); }} placeholder="Parašyk angliškai…" lang="en" autoCapitalize="sentences" autoComplete="off" disabled={conv.phase !== "you"} />
@@ -880,7 +890,7 @@ function Hints({ sit, formal, gender }: { sit: SituationDef; formal: boolean; ge
   return (
     <div className="hints">
       <button className={"hint-toggle" + (open ? " open" : "")} onClick={() => setConv({ openHint: open ? null : (conv.hints[0] ?? "g_clarify") })} aria-expanded={open}>
-        <Icon name="bulb" size={21} className="bulb" /> Daugiau frazių {keyboardHints && <span className="key">(H)</span>}<Icon name="chevronDown" size={18} className="chev" />
+        <Icon name="bulb" size={21} className="bulb" /> <span>{ANSWER_PANEL_V2 ? "Daugiau variantų" : "Daugiau frazių"}</span> {keyboardHints && <span className="key">(H)</span>}<Icon name="chevronDown" size={18} className="chev" />
       </button>
       {open && (
         <div>
@@ -1090,10 +1100,10 @@ function MicStatus({ confirmationQuestion }: { confirmationQuestion?: string }) 
         title = "Jungiamas mikrofonas…";
         break;
       case "listening": case "reconnecting":
-        title = `Klausau – kalbėk ${f ? "neskubėdama" : "neskubėdamas"}`;
+        title = ANSWER_PANEL_V2 ? "Klausau…" : `Klausau – kalbėk ${f ? "neskubėdama" : "neskubėdamas"}`;
         helper = "Gali daryti pauzes – palauksiu.";
         listening = true;
-        liveWords = m.heard;
+        liveWords = ANSWER_PANEL_V2 ? "" : m.heard;
         break;
       case "denied":
         title = "Leisk naudoti mikrofoną";

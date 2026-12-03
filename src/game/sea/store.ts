@@ -24,12 +24,13 @@ type SeaUi = {
   prompt?: Prompt;
   sayIt?: SayItCue;
   gateId?: number;
+  openingGate?: boolean;
   answeredLane?: number;
   hurryAvailable: boolean;
   remaining: number;
   steered: boolean;
   points: number;
-  pointsPop?: { amount: number; gateId: number };
+  pointsPop?: { amount: number; gateId: number; hurried?: boolean };
   streak: number;
   feedback?: GateFeedback;
   result?: RoadResult;

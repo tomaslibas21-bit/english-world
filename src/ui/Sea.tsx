@@ -24,21 +24,21 @@ function SeaCrossingTitle({ crossing }: { crossing: CrossingTitle }) {
 }
 
 export function SeaOverlay({ touch }: { touch: boolean }) {
-  const { phase, way, remaining, points, pointsPop, streak, steered, prompt, cue, sayIt, feedback, gateId, answeredLane, result, crossing, hurryAvailable } = useSea();
+  const { phase, way, remaining, points, pointsPop, streak, steered, prompt, cue, sayIt, feedback, gateId, openingGate, answeredLane, result, crossing, hurryAvailable } = useSea();
   const panel = useStore(state => state.hud.panel);
   if (panel && phase !== "guide") return null;
   const showHint = phase === "drive" && remaining >= SEA_SECONDS - 3;
   return <div className="sea-overlay" data-guiding={phase === "guide" || undefined} inert={phase === "guide"} lang="lt">
     {phase === "briefing" && <WordGateStart way={way} start={(choice) => act("start", choice)} done={done} town={words.town} />}
     {(phase === "drive" || phase === "turn") && <>
-      <WordGateHeader game="sea" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, points, streak, showHint }} questionSlot={crossing && <SeaCrossingTitle crossing={crossing} />} home={done} replay={() => act("replay")} />
+      <WordGateHeader game="sea" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, points, streak, showHint }} questionSlot={crossing && <SeaCrossingTitle crossing={crossing} />} openingChoices={openingGate ? steer : undefined} home={done} replay={() => act("replay")} />
       {prompt && gateId !== undefined && <GateLabels key={gateId} mode="sea" prompt={prompt} gateId={gateId} steer={steer} answeredLane={answeredLane} />}
       {phase === "drive" && <WordRideTouch mode="sea" act={act} touch={touch} hurryAvailable={hurryAvailable} />}
       {pointsPop && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
-        <b key={pointsPop.gateId} className="road-points-pop">+{pointsPop.amount}</b>
+        <b key={pointsPop.gateId} className="road-points-pop">+{pointsPop.amount}{pointsPop.hurried && <small>{"Greičio premija"}</small>}</b>
       </div>}
       {showHint && <p className="road-controls" data-steered={steered || undefined} data-ride-gesture={touch || undefined}>
-        {touch ? WORD_RIDE_TOUCH.seaHint.map((line) => <span key={line}>{line}</span>) : `${words.controls} · ↑ – greičiau`}
+        {touch ? WORD_RIDE_TOUCH.seaHint.map((line) => <span key={line}>{line}</span>) : `${words.controls} · Laikyk ↑, kad greitėtum`}
       </p>}
     </>}
     {(phase === "result" || phase === "guide") && result && <WordGateResult result={result} words={words} actions={scoreActions} />}

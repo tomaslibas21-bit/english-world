@@ -3,7 +3,7 @@ import { normalizeLearnerName } from "../state/learnerName";
 // turn (speech or typing), sends answers to the dialogue engine and records progress.
 import { sameNegation } from "../convo/offeredAnswer";
 import { Conversation, type TurnOut } from "../convo/dialogue";
-import { createSpeechAttempt, hasNegation, speechSupported } from "../convo/speech";
+import { CONVERSATION_FINISHED_ANSWER_MS, createSpeechAttempt, hasNegation, speechSupported } from "../convo/speech";
 import { audioDiagnosticsPaused } from "../convo/audioDiagnostics";
 import { polarityChoices, bestReading } from "../convo/readings";
 import { bestPhrase } from "../convo/bestPhrase";
@@ -246,9 +246,11 @@ export class Session {
     this.stopListening("listen restarted");
     st.setConv({ speechChoices: undefined, typing: false });
     audio.stop(); // sample/replay audio must release the speaker before opening the microphone
+    const offered = this.answerCandidates([]);
     const attempt = createSpeechAttempt({
       source: "conversation",
-      evaluate: (t) => this.conv.nlu.probe(t, this.conv.expectedIntents()),
+      evaluate: (text) => this.conv.probeSpeech(text, offered, false),
+      timing: { finishedAnswer: CONVERSATION_FINISHED_ANSWER_MS },
       phrases: this.phrases(),
       preferLocal: st.settings.onDevice,
       onUpdate: (s) => {

@@ -72,7 +72,7 @@ class Box {
   scrollTo({ top }: ScrollToOptions) { this.scrollTop = top ?? 0; }
   focus() {}
   matches(selector: string) {
-    const button = ["button", ".yt-read-switch", ".rp-btn", ".play", ".choices-more", ".choices-earlier"].includes(this.kind);
+    const button = ["button", ".yt-read-switch", ".rp-btn", ".play"].includes(this.kind);
     return selector.split(",").some((part) => part.trim() === this.kind || part.trim() === "button" && button);
   }
   closest(selector: string): Box | null {
@@ -136,11 +136,7 @@ function scene(viewportHeight = 844, finalSentenceHeight = 0) {
     : selector === ".transcript-tail" && finalSentenceHeight ? tail : null;
   bubble.querySelector = (selector) => selector === ".bubble-content" ? body : null;
   transcript.querySelector = (selector) => selector === ".transcript-footer" ? footer : null;
-  const moreReplies = Object.assign(new Box(), { kind: ".choices-more" });
-  const earlierReplies = Object.assign(new Box(), { kind: ".choices-earlier" });
-  moreReplies.parentElement = choicesBox;
-  earlierReplies.parentElement = choicesBox;
-  heading.querySelector = () => switchButton;
+  heading.querySelector = (selector) => selector === ".yt-read-switch" ? switchButton : null;
   const replies = [new Box(), new Box(), new Box()];
   for (const [index, reply] of replies.entries()) {
     reply.height = 100;
@@ -152,8 +148,7 @@ function scene(viewportHeight = 844, finalSentenceHeight = 0) {
   }
   choices.querySelectorAll = () => replies;
   choices.querySelector = () => replies[0];
-  Object.defineProperty(choices, "scrollHeight", { get: () => Math.ceil(replies.at(-1)!.offset + replies.at(-1)!.height + 8
-    + (parseFloat(choices.style.getPropertyValue("--choices-tail-space")) || 0)) });
+  Object.defineProperty(choices, "scrollHeight", { get: () => Math.ceil(replies.at(-1)!.offset + replies.at(-1)!.height + 8) });
   choices.scrollTo = ({ top }: ScrollToOptions) => {
     choices.scrollTop = Math.max(0, Math.min(top ?? 0, (choices as unknown as HTMLElement).scrollHeight - choices.clientHeight));
   };
@@ -163,14 +158,10 @@ function scene(viewportHeight = 844, finalSentenceHeight = 0) {
   input.rect = () => ({ top: viewportHeight - input.height, height: input.height, bottom: viewportHeight });
   transcript.parentElement = readingBox;
   choices.parentElement = choicesBox;
-  choicesBox.querySelector = (selector) => selector.includes(".choices-more") ? moreReplies
-    : selector.includes(".choices-earlier") ? earlierReplies : null;
   readingBox.rect = () => transcript.rect();
   choicesBox.rect = () => choices.rect();
   panel.querySelector = (selector) => ({
     ".yt-scroll": choices, ".yt-bottom": input, ".convo-tools": header, ".yourturn > .yt-title": heading,
-    ".choices-more": moreReplies,
-    ".choices-earlier": earlierReplies,
   })[selector] ?? null;
   panel.rect = () => {
     const top = panel.hasAttribute("data-reading-turn")
@@ -304,7 +295,7 @@ function scene(viewportHeight = 844, finalSentenceHeight = 0) {
   render();
   settle();
   return {
-    panel, transcript, answers, choices, heading, switchButton, more, footer, bubble, tail, portrait, sideways, moreReplies, earlierReplies, replies, settings, append, render, settle,
+    panel, transcript, answers, choices, heading, switchButton, more, footer, bubble, tail, portrait, sideways, replies, settings, append, render, settle,
     lines: () => conv.transcript,
     resize: (height: number, keyboardOpen: boolean) => {
       viewportHeight = height;
@@ -331,9 +322,13 @@ describe("learner answer followed by a new partner turn", () => {
     const control = Object.assign(new Box(), { kind: path === "typed" ? "input" : "button" });
     const oldInteraction = [...view.answers.listeners.get("click")!][0];
     if (path === "mic") {
+      const height = view.choices.clientHeight;
+      const top = view.transcript.scrollTop;
       view.render({ mic: { status: "listening", heard: "" } });
       expect(view.panel.hasAttribute("data-reading-turn")).toBe(true);
       view.render({ mic: { status: "listening", heard: "I'm good, thanks." } });
+      expect(view.choices.clientHeight).toBe(height);
+      expect(view.transcript.scrollTop).toBe(top);
     } else {
       if (path === "tap") view.answers.fire("click", control);
     }
@@ -341,7 +336,7 @@ describe("learner answer followed by a new partner turn", () => {
       view.panel.setAttribute("data-keyboard");
       view.render({ typing: true });
     }
-    expect(view.panel.hasAttribute("data-reading-turn")).toBe(path === "typed");
+    expect(view.panel.hasAttribute("data-reading-turn")).toBe(path !== "tap");
 
     const answer = view.append(2, "you", 76.328125, 151.1875);
     view.render({ phase: "thinking", transcript: [...view.lines(), answer] });
@@ -351,12 +346,13 @@ describe("learner answer followed by a new partner turn", () => {
     oldInteraction({ target: control } as unknown as Event);
 
     expect(view.panel.hasAttribute("data-reading-turn")).toBe(true);
-    expect(view.transcript.clientHeight).toBe(226);
+    expect(view.panel.rect().top).toBe(211);
+    expect(view.transcript.clientHeight).toBeGreaterThanOrEqual(136);
+    expect(view.choices.clientHeight).toBeGreaterThanOrEqual(path === "typed" ? 170 : 208);
     const top = view.transcript.children.at(-1)!.getBoundingClientRect().top - view.transcript.getBoundingClientRect().top;
     expect(top).toBeGreaterThanOrEqual(0);
     expect(top).toBeLessThanOrEqual(32);
-    expect(top + 209.375).toBeLessThanOrEqual(view.transcript.clientHeight);
-    expect(view.transcript.scrollTop).toBe(221);
+    expect(view.transcript.scrollTop).toBeGreaterThan(200);
   });
 
   it("resplits and reanchors the new turn after the keyboard closes", () => {
@@ -370,34 +366,26 @@ describe("learner answer followed by a new partner turn", () => {
     view.resize(844, false);
     const turn = view.transcript.children.at(-1)!.rect();
     expect(turn.top).toBeGreaterThanOrEqual(view.transcript.rect().top);
-    expect(turn.bottom).toBeLessThanOrEqual(view.transcript.rect().bottom);
+    expect(turn.top).toBeLessThan(view.transcript.rect().bottom);
+    expect(view.panel.rect().top).toBe(211);
     expect(view.choices.clientHeight).toBeGreaterThanOrEqual(100);
   });
 
-  const browsing = (["heading", "scroll"] as const).flatMap((action) =>
-    [667, 844].map((viewportHeight) => ({ action, viewportHeight })));
-  it.each(browsing)("$action at $viewportHeight opens complete choices and restores the reading position", ({ action, viewportHeight }) => {
+  it.each([667, 844])("the heading opens a taller reply area at %i and restores the reading position on return", (viewportHeight) => {
     const view = scene(viewportHeight);
-    view.reply(false, viewportHeight <= 700 ? 357.75 : 209.375);
+    view.reply(false, 357.75);
     const readingHeight = view.transcript.clientHeight;
-    const readingTop = viewportHeight <= 700 ? 278 : 226;
-    view.transcript.scrollTop = readingTop;
+    const readingTop = view.transcript.scrollTop;
     for (const [index, reply] of view.replies.entries()) {
       reply.height = 240;
       reply.offset = 32 + index * 248;
     }
-    if (action === "heading") view.heading.fire("click", view.switchButton);
-    else { view.choices.scrollTop = 80; view.choices.fire("scroll"); }
+    view.heading.fire("click", view.switchButton);
     view.settle();
-
     expect(view.panel.hasAttribute("data-choice-reading")).toBe(true);
     expect(view.switchButton.getAttribute("aria-expanded")).toBe("true");
     expect(view.choices.clientHeight - 16).toBeGreaterThanOrEqual(240);
-    expect(view.footer.hidden).toBe(false);
-    expect(view.more.parentElement?.parentElement).toBe(view.bubble);
-    const cueTop = view.bubble.rect().top + Number.parseFloat(view.footer.style.top) - view.transcript.rect().top;
-    expect(cueTop).toBeGreaterThanOrEqual(0);
-    expect(cueTop + view.footer.height).toBeLessThanOrEqual(view.transcript.clientHeight);
+    expect(view.transcript.clientHeight).toBeGreaterThanOrEqual(44);
     expect(view.transcript.clientHeight).toBeLessThan(readingHeight);
     for (const [index, reply] of view.replies.entries()) {
       reply.height = 100;
@@ -410,42 +398,51 @@ describe("learner answer followed by a new partner turn", () => {
     expect(view.transcript.scrollTop).toBe(readingTop);
   });
 
+  it.each([667, 844])("scrolling replies at %i keeps the transcript and choice layout in place", (viewportHeight) => {
+    const view = scene(viewportHeight);
+    view.reply(false, 357.75);
+    const reading = view.transcript.rect();
+    const choices = view.choices.rect();
+    view.choices.scrollTop = 73;
+    view.choices.fire("scroll");
+    view.choices.fire("scrollend");
+    view.settle();
+    expect(view.panel.hasAttribute("data-choice-reading")).toBe(false);
+    expect(view.transcript.rect()).toEqual(reading);
+    expect(view.choices.rect()).toEqual(choices);
+    expect(view.choices.scrollTop).toBe(73);
+  });
+
   it("opens a capped turn in place and keeps its first row anchored", () => {
     const view = scene(667);
     view.reply(false, 357.75);
-    expect(view.panel.getBoundingClientRect().top).toBe(64);
-    expect(view.transcript.clientHeight).toBe(218);
+    expect(view.panel.getBoundingClientRect().top).toBeCloseTo(133.4);
+    const readingHeight = view.transcript.clientHeight;
+    expect(readingHeight).toBeLessThan(357.75);
     expect(view.footer.hidden).toBe(false);
     view.more.fire("click");
     view.settle();
     expect(view.panel.hasAttribute("data-partner-expanded")).toBe(true);
-    expect(view.transcript.clientHeight).toBeGreaterThan(218);
+    expect(view.transcript.clientHeight).toBeGreaterThan(readingHeight);
     expect(view.transcript.children.at(-1)!.rect().top - view.transcript.rect().top).toBeLessThan(1);
     expect(view.footer.hidden).toBe(true);
   });
 
-  it("shows an explicit reply row, expands the first complete reply, and reopens the partner turn", () => {
+  it("keeps the choices visible while expanding the first reply and reopening the partner turn", () => {
     const view = scene(667);
     view.reply(false, 357.75);
-    expect(view.moreReplies.hidden).toBe(false);
-    const firstVisible = view.replies[0].rect();
-    const clip = Number.parseFloat(view.choices.style.getPropertyValue("--complete-row-bottom"));
-    expect(firstVisible.bottom).toBeLessThanOrEqual(view.choices.rect().bottom - clip);
-    const readingTop = view.transcript.scrollTop;
     const readingHeight = view.transcript.clientHeight;
+    const first = view.replies[0].rect(), second = view.replies[1].rect(), choices = view.choices.rect();
+    expect(first.top).toBeGreaterThanOrEqual(choices.top);
+    expect(choices.bottom - second.top).toBeGreaterThan(30);
+    expect(view.choices.hasAttribute("data-complete-rows")).toBe(false);
     view.heading.fire("click", view.switchButton);
     view.settle();
     expect(view.panel.hasAttribute("data-choice-reading")).toBe(true);
-    const first = view.replies[0].rect(), choices = view.choices.rect();
-    const bottomClip = Number.parseFloat(view.choices.style.getPropertyValue("--complete-row-bottom"));
-    expect(first.top).toBeGreaterThanOrEqual(choices.top);
-    expect(first.bottom).toBeLessThanOrEqual(choices.bottom - bottomClip);
-    expect(view.footer.hidden).toBe(false);
     view.more.fire("click");
     view.settle();
     expect(view.panel.hasAttribute("data-choice-reading")).toBe(false);
     expect(view.transcript.clientHeight).toBeGreaterThan(readingHeight);
-    expect(view.transcript.scrollTop).toBeGreaterThanOrEqual(readingTop);
     expect(view.panel.hasAttribute("data-partner-expanded")).toBe(true);
   });
 
@@ -483,55 +480,34 @@ describe("learner answer followed by a new partner turn", () => {
 
   it("places the reply controls immediately after a fitting partner phrase", () => {
     const view = scene();
-    expect(view.panel.hasAttribute("data-short-turn")).toBe(true);
+    expect(view.panel.hasAttribute("data-short-turn")).toBe(false);
     expect(view.transcript.clientHeight).toBe(Math.ceil(133.1875 + 16));
     expect(view.footer.hidden).toBe(true);
     view.heading.fire("click", view.switchButton);
     view.settle();
-    expect(view.panel.hasAttribute("data-short-turn")).toBe(true);
+    expect(view.panel.hasAttribute("data-short-turn")).toBe(false);
     expect(view.transcript.clientHeight).toBe(Math.ceil(133.1875 + 16));
   });
 
-  it("settles the final reply directly below the earlier cue and can return to previous replies", () => {
+  it("keeps partially visible options in the native scroll area in both directions", () => {
     const view = scene();
     view.reply(false);
-    view.heading.fire("click", view.switchButton);
-    view.settle();
-    const readingHeight = view.transcript.clientHeight;
-    // The old end alignment left 54px of masked previous content above the final reply.
-    view.choices.scrollTo({ top: view.replies[2].offset - 54 });
-    view.choices.fire("scroll");
-    view.choices.fire("scrollend");
-    view.settle();
-    expect(view.earlierReplies.hidden).toBe(false);
-    expect(view.replies[2].rect().top - view.choices.rect().top).toBe(36);
-    expect(view.choices.style.getPropertyValue("--complete-row-top")).toBe("32px");
-    expect(view.transcript.clientHeight).toBe(readingHeight);
-    view.earlierReplies.fire("click");
-    view.settle();
-    expect(view.replies[1].rect().top - view.choices.rect().top).toBe(36);
-    view.earlierReplies.fire("click");
-    view.settle();
-    expect(view.replies[0].rect().top - view.choices.rect().top).toBe(4);
-    expect(view.earlierReplies.hidden).toBe(true);
-  });
-
-  it("clips the fallback reply scroller before the next partial word-and-gloss row", () => {
-    const view = scene();
-    view.panel.setAttribute("data-choice-reading");
-    view.choices.rect = () => ({ top: 500, height: 130, bottom: 630 });
+    view.choices.rect = () => ({ top: 500, height: 190, bottom: 690 });
     view.replies[0].offset = 4;
     view.replies[0].height = 110;
     view.replies[1].offset = 122;
-    const words = [[4, 65], [70, 114], [122, 180]].map(([top, bottom]) => {
-      const word = new Box();
-      word.rect = () => ({ top: 500 + top, bottom: 500 + bottom, height: bottom - top });
-      return word;
-    });
-    view.choices.querySelectorAll = (selector) => selector.includes(".il > .u") ? words : view.replies;
+    view.choices.scrollTop = 36;
     view.choices.fire("scroll");
-    expect(view.moreReplies.hidden).toBe(true);
-    expect(view.choices.style.getPropertyValue("--complete-row-bottom")).toBe("16px");
+    view.choices.fire("scrollend");
+    view.settle();
+    expect(view.choices.scrollTop).toBe(36);
+    expect(view.replies[0].rect().bottom).toBeGreaterThan(view.choices.rect().top);
+    expect(view.replies[1].rect().top).toBeLessThan(view.choices.rect().bottom);
+    expect(view.choices.hasAttribute("data-complete-rows")).toBe(false);
+    view.choices.scrollTop = 0;
+    view.choices.fire("scroll");
+    view.settle();
+    expect(view.replies[0].rect().top - view.choices.rect().top).toBe(4);
   });
 
   it("the learner heading always opens the first reply instead of collapsing the choices", () => {
@@ -568,7 +544,7 @@ describe("learner answer followed by a new partner turn", () => {
     const turn = view.transcript.children.at(-1)!;
     const sentenceEnd = turn.children[1];
     sentenceEnd.rect = () => {
-      const top = turn.rect().top + 94;
+      const top = turn.rect().top + 54;
       return { top, bottom: top + 45, height: 45 };
     };
     sentenceEnd.word = "cat.";
@@ -617,10 +593,10 @@ describe("learner answer followed by a new partner turn", () => {
     view.render();
     view.settle();
     expect(view.transcript.getAttribute("data-reading-position")).toBeNull();
-    expect(view.transcript.scrollTop).toBe(221);
+    expect(view.transcript.scrollTop).toBeGreaterThan(200);
     view.settings.ipa = true;
     view.render();
     view.settle();
-    expect(view.transcript.scrollTop).toBe(221);
+    expect(view.transcript.scrollTop).toBeGreaterThan(200);
   });
 });

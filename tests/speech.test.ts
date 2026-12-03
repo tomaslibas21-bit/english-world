@@ -1,7 +1,7 @@
 // The speech attempt (src/convo/speech.ts) with a simulated recogniser and clock, after the course flashcards' tests
 // (fluent-steps tests/speech-attempt.test.mjs). These don't test a real microphone.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSpeechAttempt, resetSpeechForTests, SPEECH_TIMING, type SpeechRecognizer, type SpeechSnapshot, type Verdict } from "../src/convo/speech";
+import { CONVERSATION_FINISHED_ANSWER_MS, createSpeechAttempt, resetSpeechForTests, SPEECH_TIMING, type SpeechRecognizer, type SpeechSnapshot, type Verdict } from "../src/convo/speech";
 import { bestReading } from "../src/convo/readings";
 import { SITUATION_BY_ID } from "../src/content/situations";
 import { GLOBAL } from "../src/content/global";
@@ -47,7 +47,7 @@ class FakeRec implements SpeechRecognizer {
 
 const cleanup: (() => void)[] = [];
 
-function harness(opts: { preferLocal?: boolean; phrases?: string[]; evaluate?: (text: string) => Verdict; serviceStarted?: boolean } = {}) {
+function harness(opts: { preferLocal?: boolean; phrases?: string[]; evaluate?: (text: string) => Verdict; serviceStarted?: boolean; timing?: { finishedAnswer?: number } } = {}) {
   let now = 0, id = 0;
   const timers = new Map<number, { at: number; fn: () => void }>();
   const clock = {
@@ -89,6 +89,19 @@ beforeEach(() => resetSpeechForTests());
 afterEach(() => { for (const dispose of cleanup.splice(0)) dispose(); });
 
 describe("speech attempt", () => {
+  it("submits a complete final conversation reading within one second while an unfinished one can continue", () => {
+    const timing = { finishedAnswer: CONVERSATION_FINISHED_ANSWER_MS };
+    const h = harness({ timing });
+    h.rec().results([{ final: true, alts: ["I'd like a"] }]);
+    h.advance(2000);
+    expect(h.commits).toHaveLength(0);
+    h.rec().results([{ final: true, alts: ["I'd like a latte"] }]);
+    h.advance(849);
+    expect(h.commits).toHaveLength(0);
+    h.advance(1);
+    expect(h.commits[0]?.text).toBe("I'd like a latte");
+  });
+
   it("waits for an aborted recogniser's onend before starting a replacement", async () => {
     const h = harness();
     const first = h.rec();

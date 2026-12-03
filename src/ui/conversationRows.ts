@@ -1,3 +1,4 @@
+import { ANSWER_PANEL_V2 } from "./answerPanel";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI, Settings } from "../state/store";
 import type { Sentence } from "../convo/compose";
@@ -267,7 +268,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       }
       clip(transcript, textWindow);
 
-      if (choices && moreReplies) {
+      if (!ANSWER_PANEL_V2 && choices && moreReplies) {
         // A mic bar that grows (a second status line) must not push the end of the list out of view.
         if (browsing && choicesEnd.atEnd && choices.clientHeight !== choicesEnd.height) {
           choices.scrollTop = choices.scrollHeight - choices.clientHeight;
@@ -332,6 +333,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         choicesEnd = { height: choices.clientHeight, atEnd: browsing && choices.scrollTop > 0
           && choices.scrollTop >= choices.scrollHeight - choices.clientHeight - 1 };
       }
+      if (ANSWER_PANEL_V2) updateScrollHint();
       // Retarget after React replaces a grouped turn or changes the offered answers.
       const content = new Set<Element>([...transcript.querySelectorAll(":scope > .msg"),
         ...(choices?.querySelectorAll(REPLY_ROWS) ?? [])]);
@@ -399,14 +401,21 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(settleChoices, 80); // Fallback for browsers without scrollend.
     };
+    const updateScrollHint = () => {
+      if (!choices || !choicesBox) return;
+      choicesBox.toggleAttribute("data-more-below", choices.scrollHeight - choices.scrollTop - choices.clientHeight > 8);
+    };
     const observer = new ResizeObserver(afterLayout);
     observer.observe(transcript);
     if (choices) observer.observe(choices);
     const mutations = new MutationObserver(afterLayout);
-    mutations.observe(panel, { childList: true, subtree: true, characterData: true });
+    if (ANSWER_PANEL_V2) {
+      mutations.observe(transcript, { childList: true, subtree: true });
+      if (choices) mutations.observe(choices, { childList: true, subtree: true });
+    } else mutations.observe(panel, { childList: true, subtree: true, characterData: true });
     transcript.addEventListener("scroll", update, { passive: true });
-    choices?.addEventListener("scroll", scrollChoices, { passive: true });
-    choices?.addEventListener("scrollend", settleChoices);
+    choices?.addEventListener("scroll", ANSWER_PANEL_V2 ? updateScrollHint : scrollChoices, { passive: true });
+    if (!ANSWER_PANEL_V2) choices?.addEventListener("scrollend", settleChoices);
     transcript.addEventListener("conversation-reading-change", afterLayout);
     moreText?.addEventListener("click", revealText);
     moreReplies?.addEventListener("click", revealReplies);
@@ -419,7 +428,8 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       observer.disconnect();
       mutations.disconnect();
       transcript.removeEventListener("scroll", update);
-      choices?.removeEventListener("scroll", scrollChoices);
+      choices?.removeEventListener("scroll", ANSWER_PANEL_V2 ? updateScrollHint : scrollChoices);
+      choicesBox?.removeAttribute("data-more-below");
       choices?.removeEventListener("scrollend", settleChoices);
       transcript.removeEventListener("conversation-reading-change", afterLayout);
       moreText?.removeEventListener("click", revealText);

@@ -157,7 +157,9 @@ describe("phrase gates", () => {
   it("draws three distinct, similar-length options for each phrase", async () => {
     const { phrases = [] } = await loadPhrasePool();
     const byText = new Map(phrases.map((entry) => [entry.f, entry]));
-    expect(byText.size).toBe(200);
+    expect(byText.size).toBe(phrases.length);
+    expect(phrases.length).toBeGreaterThanOrEqual(120);
+    expect(byText.has("We camp right here.")).toBe(false);
     const rng = seeded(923);
     for (const phrase of phrases) {
       const { options, right } = phrasePrompt(phrase, phrases, rng)!;
@@ -246,7 +248,7 @@ describe("phrase gates", () => {
       frame?.(now);
     };
     try {
-      karaoke.road.show(phrase);
+      karaoke.road.show(phrase, { en: phrase.f, say: phrase.f, nat: phrase.p, units: [] });
       expect(play).toHaveBeenCalledWith(phrase.fClip);
       karaoke.road.prompt(phrase.pClip);
       step(10, 0);

@@ -200,7 +200,12 @@ function Create({ onDone, canCancel, onCancel }: { onDone: () => void; canCancel
   const [name, setName] = useState(() => normalizeLearnerName(prev?.name));
   const [surname, setSurname] = useState(() => normalizeLearnerName(prev?.surname));
   const [gender, setGender] = useState<"m" | "f" | null>(prev?.gender ?? null);
-  const ready = !!name.trim() && !!gender;
+  const hasName = Boolean(name.trim());
+  const ready = hasName && Boolean(gender);
+  const startHint = ready ? "" : hasName
+    ? "Pasirink, kaip į Tave kreiptis – tada galėsi pradėti."
+    : gender ? "Įrašyk vardą – tada galėsi pradėti."
+    : "Įrašyk vardą ir pasirink, kaip į Tave kreiptis – tada galėsi pradėti.";
   const start = () => {
     if (!ready) return;
     // no avatar to design: a default look by gender (the conversations are what matters)
@@ -212,29 +217,34 @@ function Create({ onDone, canCancel, onCancel }: { onDone: () => void; canCancel
     <Frame name={name}
       head={<p className="ts-lead">Kalbėk angliškai su miestelio žmonėmis – kavinėje, taksi, oro uoste ar pas gydytoją. Kiekviename pokalbyje matysi, ką daryti ir ką pasakyti.</p>}
       body={
-        <form className="ts-card" onSubmit={(e) => { e.preventDefault(); start(); }}>
+        <form className="ts-card ts-profile" onSubmit={(e) => { e.preventDefault(); start(); }}>
           <div className="ts-row">
             <div className="ts-field">
               <label htmlFor="nm">Tavo vardas</label>
-              <input id="nm" className="ts-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Pvz., Rūta" autoComplete="given-name" autoFocus />
+              <input id="nm" className="ts-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Pvz., Rūta" autoComplete="given-name" aria-required="true" aria-describedby="nm-help" autoFocus />
+              <p className="ts-help" id="nm-help">Kad pokalbiuose ir pasisveikinime būtų Tavo vardas (pvz., „<span className="ts-name-example" lang="en">My name is …</span>“).</p>
             </div>
             <div className="ts-field">
               <label htmlFor="sn">Pavardė <small>(nebūtina)</small></label>
               <input id="sn" className="ts-input" value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="Pvz., Petraitė" autoComplete="family-name" aria-describedby="sn-help" />
+              <p className="ts-help" id="sn-help">Pavardė pravers, kai kas nors paprašys ją pasakyti paraidžiui.</p>
             </div>
           </div>
-          <p className="ts-help" id="sn-help">Pavardė pravers, kai kas nors paprašys ją pasakyti paraidžiui.</p>
           <div className="ts-field">
             <span className="ts-label" id="ts-gender">Kaip į Tave kreiptis?</span>
-            <div className="ts-pills" role="radiogroup" aria-labelledby="ts-gender">
+            <div className="ts-pills" role="radiogroup" aria-labelledby="ts-gender" aria-required="true" aria-describedby="ts-gender-help">
               <button type="button" role="radio" aria-checked={gender === "m"} className={"ts-pill" + (gender === "m" ? " on" : "")} onClick={() => setGender("m")}>Vyras</button>
               <button type="button" role="radio" aria-checked={gender === "f"} className={"ts-pill" + (gender === "f" ? " on" : "")} onClick={() => setGender("f")}>Moteris</button>
             </div>
+            <p className="ts-help" id="ts-gender-help">Kad Tavo veikėjas, balsas ir žodžių formos („pasiruošęs“ ar „pasiruošusi“) tiktų Tau.</p>
           </div>
           <ModeChoice />
-          <div className="ts-actions">
-            {canCancel && <button type="button" className="btn ghost" onClick={onCancel}>Atgal</button>}
-            <button className="btn ts-go" type="submit" disabled={!ready}>Pradėti <Icon name="play" size={17} /></button>
+          <div>
+            <div className="ts-actions">
+              {canCancel && <button type="button" className="btn ghost" onClick={onCancel}>Atgal</button>}
+              <button className="btn ts-go" type="submit" disabled={!ready} aria-describedby={ready ? undefined : "ts-start-hint"}>Pradėti <Icon name="play" size={17} /></button>
+            </div>
+            <p className="ts-help ts-start-hint" id="ts-start-hint" role="status">{startHint}</p>
           </div>
           <p className="ts-fine">Geriausia – kompiuteris su mikrofonu ir Chrome naršyklė. Galima ir rašyti. Pažanga saugoma šioje naršyklėje.</p>
         </form>
