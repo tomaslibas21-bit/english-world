@@ -721,6 +721,7 @@ function GuideExample({ ex, index, settings, keeper }: {
   const lastSaved = useCards((s) => !!lastWord && s.keys.has(cardKey(lastWord)));
 
   const measure = useCallback(() => {
+    if (ANSWER_PANEL_V2) return;
     const row = rowRef.current;
     const buttons = buttonsRef.current;
     const phrase = textRef.current?.querySelector<HTMLElement>(".il");
@@ -758,6 +759,7 @@ function GuideExample({ ex, index, settings, keeper }: {
 
   useLayoutEffect(measure, [measure, ex, sayLt, sayIpa, textSize, lastSaved]);
   useLayoutEffect(() => {
+    if (ANSWER_PANEL_V2) return;
     const observer = new ResizeObserver(measure);
     observer.observe(rowRef.current!);
     observer.observe(buttonsRef.current!);
@@ -773,7 +775,7 @@ function GuideExample({ ex, index, settings, keeper }: {
   }, [measure]);
 
   return (
-    <div ref={rowRef} className={inline ? "gx gx-inline" : "gx"} style={{ "--scale": textSize } as CSSProperties}>
+    <div ref={rowRef} className={ANSWER_PANEL_V2 || inline ? "gx gx-inline" : "gx"} style={{ "--scale": textSize } as CSSProperties}>
       <div ref={buttonsRef} className="gx-btns">
         <button className="play" onClick={() => { game?.activeSession?.stopListening(); audio.play(coachVoice(useStore.getState().progress.profile?.gender), 1, ex.say); }} title="Klausyti" aria-label="Klausyti"><Icon name="speaker" size={19} /></button>
         <RepeatButton ex={ex} />
