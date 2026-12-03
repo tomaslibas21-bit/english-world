@@ -1,5 +1,5 @@
 import { contextPair, contextTokens } from "../../content/phrase-context-key";
-import type { Choice, Pool } from "./words";
+import type { Choice, Phrase, Pool } from "./words";
 import mh from "../../content/phrases/ride-translations.mh.json";
 
 const deck = mh;
@@ -15,8 +15,12 @@ for (const sentence of words.values()) {
 }
 const phrases = new Set(deck?.phrases ?? []);
 
-export function reviewedRidePhrase(id: string) {
-  return phrases.has(id);
+const phraseUnits = new Map((deck?.phraseEdits ?? []).map(({ id, units }) => [id, units] as const));
+
+export function reviewedRidePhrase(phrase: Phrase): Phrase | undefined {
+  if (!phrases.has(phrase.id)) return;
+  const units = phraseUnits.get(phrase.id);
+  return units ? { ...phrase, units: units.map(([en, lt]) => ({ en, lt })) } : phrase;
 }
 
 export function reviewedRideWords(pool: Pool): Pool {

@@ -67,6 +67,19 @@ describe("live word rides", () => {
     expect(standaloneGloss("You too!", "Jums taip pat!")).toBe("Jums taip pat!");
   });
 
+  it("uses bare nouns for leather and scissors and removes the border-only bring distractor", async () => {
+    const progress = emptyProgress();
+    for (const id of ["s65b-baggage", "s84-date", "s65a-passport"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const pool = await loadPool(progress, [], () => true, true, true);
+    for (const [en, lt] of [["Leather.", "Oda."], ["Scissors.", "Žirklės."]]) {
+      const match = pool.words.find(word => wordKey(word.en) === wordKey(en));
+      expect(match?.sentence).toMatchObject({ en, nat: lt, units: [{ en, lt }] });
+    }
+    expect(pool.borrowed).not.toContainEqual(expect.objectContaining({ en: "bring", lt: "įvežti" }));
+  });
+
   it("uses standalone hotel and taxi readings even when older cards are present", async () => {
     const progress = emptyProgress();
     for (const id of ["s66-taxi", "s68-hotel"]) {
