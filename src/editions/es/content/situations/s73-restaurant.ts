@@ -1845,7 +1845,7 @@ export const restaurant: SituationDef = {
         { id: "dessert_menu", s: t("¿Nos | trae | la | carta | de | postres?", "(To) us | you-bring | the | menu | of | desserts?", "Could we see the dessert menu?",
         { spain: t("¿Nos | traes | la | carta | de | postres?", "(To) us | you-bring | the | menu | of | desserts?", "Could we see the dessert menu?") }) },
         { id: "dessert_share", s: t("¿Nos | trae | {X.the} | con | dos | cucharas?", "(To) us | you-bring | {X.the} | with | two | spoons?", "Could we get {X.the} with two spoons?",
-        { spain: t("¿Nos | traes | {X.the} | con | dos | cucharas?", "(To) us | you-bring | {X.the} | with | two | spoons?", "Could we get {X.the} with two spoons?") }) },
+        { spain: t("¿Nos | traes | {X.the} | con | dos | cucharas?", "(To) us | you-bring | {X.the} | with | two | spoons?", "Could we get {X.the} with two spoons?") }), only: (e) => DESSERTS.some(dessert => dessert.id === e.id) },
       ],
     },
     box: {

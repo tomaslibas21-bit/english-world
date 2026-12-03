@@ -1228,6 +1228,7 @@ export const local: SituationDef = {
       items: [
         { id: "p_worth", s: t("¿Vale la pena | {X.the}?", "Is it worth it | {X.the}?", "Is {X.the} worth it?"), only: notPl },
         { id: "p_far", s: t("¿Está | lejos | {X.the}?", "Is | far | {X.the}?", "Is {X.the} far from here?"), only: notPl },
+        { id: "p_about", s: t("¿Y | qué tal | {X}?", "And | how about | {X}?", "How about {X}?"), only: (e) => !notPl(e) },
       ],
     },
   },
