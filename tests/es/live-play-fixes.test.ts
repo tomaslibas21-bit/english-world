@@ -121,7 +121,7 @@ describe("live word rides", () => {
     const prompts = [...listen, ...reserve];
     const luck = prompts.find(({ word }) => wordKey(word.en) === "qué suerte")!;
     const rigid = prompts.find(({ word }) => wordKey(word.en) === "rígida")!;
-    expect(luck.options[luck.right]).toBe(lithuanian ? "Kokia sėkmė" : "What luck");
+    expect(luck.options[luck.right]).toBe(lithuanian ? "Kaip pasisekė" : "What luck");
     expect(rigid.options[rigid.right]).toBe(lithuanian ? "kieta" : "rigid");
     const options = new Set(prompts.flatMap(({ word, optionWords }) =>
       [word, ...optionWords?.values() ?? []].map(({ en, lt }) => contextPair(en, lt))));
@@ -167,6 +167,59 @@ describe("live word rides", () => {
         expect(word.sentence?.units.map(unit => unit.lt)).toEqual(gloss);
       }
     }
+  });
+
+  it("carries the standalone greeting and reaction from the winning board to the saved card", async () => {
+    const lt = EDITION.helper === "lt";
+    const progress = emptyProgress();
+    for (const id of ["s33-small-talk", "s67b-bus", "s31-doctor", "s74-clothes"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const pool = await loadPool(progress, [], () => true, true, true);
+    const { listen, reserve } = wordPrompts(pool);
+    const prompts = [...listen, ...reserve];
+    const expected = [
+      { target: "Buenos días", nat: lt ? "Labas rytas!" : "Good morning!" },
+      { target: "Qué bueno", nat: lt ? "Kaip gerai!" : "That’s great!" },
+    ];
+    const before = useCards.getState();
+    try {
+      useCards.setState({ cards: [], keys: new Set() });
+      for (const { target, nat } of expected) {
+        const readings = pool.words.filter(word => wordKey(word.en) === wordKey(target));
+        expect(readings.length).toBeGreaterThan(0);
+        for (const word of readings) {
+          expect(word.sentence?.nat).toBe(nat);
+          if (target === "Buenos días") {
+            expect(word.sentence?.units).toEqual([{ en: "¡Buenos días!", lt: nat }]);
+          } else {
+            expect(word.sentence?.units.map(unit => unit.lt)).toEqual(lt ? ["Kaip", "gerai!"] : ["How", "good!"]);
+          }
+        }
+        const prompt = prompts.find(({ word }) => wordKey(word.en) === wordKey(target))!;
+        expect(prompt.options[prompt.right]).toBe(nat.slice(0, -1));
+        const score = new RunScore();
+        score.answer(prompt, prompt.right);
+        expect(keepRunPhrases(score)).toBe(1);
+        const card = useCards.getState().cards.find(card => cardKey(card.en) === cardKey(target))!;
+        expect(savedCaptionSentence(card)).toEqual(prompt.word.sentence);
+      }
+    } finally { useCards.setState(before, true); }
+  });
+
+  it.skipIf(EDITION.helper !== "lt")("filters gender-assuming occupations even when an old card supplies them", async () => {
+    const progress = emptyProgress();
+    const situationId = "s87-interview";
+    for (const id of [situationId, "s84-date"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const cards = [["Soy albañil.", "Esu mūrininkė."], ["Soy analista.", "Esu analitikė."]]
+      .map(([en, lt]) => newCard({ en, lt, situationId, sentence: { en, lt } }, 0));
+    const pool = await loadPool(progress, cards, () => true, true, true);
+    const targets = [...pool.words, ...pool.borrowed ?? [], ...pool.reserve ?? []].map(word => wordKey(word.en));
+    expect(targets).toContain("soy enfermera");
+    expect(targets).toContain("soy enfermero");
+    for (const card of cards) expect(targets).not.toContain(wordKey(card.en));
   });
 
   it("adds speed points to correct gates only", () => {
