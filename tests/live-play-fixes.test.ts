@@ -1,9 +1,11 @@
 import { gateWordEntry, resolvedGateWord } from "../src/game/road/phraseEntries";
+import { standaloneGloss } from "../src/content/phrase-context";
+import { contextPair } from "../src/content/phrase-context-key";
 import { gateRecording, warmGateRecordings } from "../src/game/road/phrasePool";
 import { motorboatGeometry, motorboatWaterMask } from "../src/game/rides/shapes";
 import { makeBoats } from "../src/game/world/town";
 import { PropFader } from "../src/game/fade";
-import { cardKey, savedCaptionSentence, useCards } from "../src/state/cards";
+import { cardKey, newCard, savedCaptionSentence, useCards } from "../src/state/cards";
 import { describe, expect, it } from "vitest";
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { CueClock, GatePacer, FIRST_GATE_SECONDS } from "../src/game/road/pacer";
@@ -12,7 +14,7 @@ import { loadPool, wordPrompts, type Prompt } from "../src/game/road/words";
 import { wordKey } from "../src/game/road/wordKinds";
 import { Track } from "../src/game/road/track";
 import { palmFade } from "../src/game/fade";
-import { emptyProgress } from "../src/state/progress";
+import { emptyProgress, sitProgress } from "../src/state/progress";
 
 const position = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
@@ -44,6 +46,25 @@ describe("live word rides", () => {
       const { sentence } = gateWordEntry(resolvedGateWord(prompt));
       expect(wordKey(sentence.nat || sentence.units.map(({ lt }) => lt).join(" "))).toBe(wordKey(prompt.word.lt));
     }
+  });
+
+  it("keeps context-dependent reciprocal replies out of answers and distractors", async () => {
+    const progress = emptyProgress();
+    for (const id of ["s82-neighbor", "s86-old-friend", "s66-taxi"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const previousCard = newCard({ en: "You too!", lt: "Man irgi!", situationId: "s82-neighbor",
+      sentence: { en: "You too!", lt: "Man irgi!", units: [{ en: "You", lt: "Tau" }, { en: "too!", lt: "irgi!" }] } }, 0);
+    const pool = await loadPool(progress, [previousCard], () => true, true, true);
+    const { listen, reserve } = wordPrompts(pool);
+    const pairs = new Set([...listen, ...reserve].flatMap(({ word, optionWords }) =>
+      [word, ...optionWords?.values() ?? []].map(({ en, lt }) => contextPair(en, lt))));
+    for (const helper of ["Man irgi!", "Tave irgi!"]) {
+      expect(standaloneGloss("You too!", helper)).toBeNull();
+      expect(pool.words.some(({ en, lt }) => contextPair(en, lt) === contextPair("You too!", helper))).toBe(true);
+      expect(pairs.has(contextPair("You too!", helper))).toBe(false);
+    }
+    expect(standaloneGloss("You too!", "Jums taip pat!")).toBe("Jums taip pat!");
   });
 
   it("adds speed points to correct gates only", () => {

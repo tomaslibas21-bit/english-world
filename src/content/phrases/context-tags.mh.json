@@ -4552,6 +4552,18 @@
     "mh:pair:3c0c1a742bcebc2551ec": {
       "needsContext": true,
       "kind": "lit"
+    },
+    "mh:pair:6f2b0034df5ad221abcf": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7d68da3ebd87caf66af7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2773d24fb3e3b9b8a7fc": {
+      "needsContext": true,
+      "kind": "lit"
     }
   },
   "byPair": {
@@ -5749,7 +5761,10 @@
     "[\"turns back\",\"negrįžta\"]": "mh:pair:cb6d41e64e27f0e1414e",
     "[\"pick up\",\"išsivešime\"]": "mh:pair:50c627c6202e1627bd36",
     "[\"pick up\",\"išveža\"]": "mh:pair:569590e0f0a286866a9a",
-    "[\"pick up\",\"pakelčiau\"]": "mh:pair:3c0c1a742bcebc2551ec"
+    "[\"pick up\",\"pakelčiau\"]": "mh:pair:3c0c1a742bcebc2551ec",
+    "[\"you too\",\"man irgi\"]": "mh:pair:6f2b0034df5ad221abcf",
+    "[\"you too\",\"tave irgi\"]": "mh:pair:7d68da3ebd87caf66af7",
+    "[\"it's free\",\"rinkinys nemokamas\"]": "mh:pair:2773d24fb3e3b9b8a7fc"
   },
   "byText": {
     "[\"Which hand?\",\"Kurią ranką?\"]": "mh:pair:81b897f3debeb86b7513",
