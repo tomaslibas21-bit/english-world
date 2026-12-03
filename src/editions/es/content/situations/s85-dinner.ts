@@ -1173,6 +1173,7 @@ export const dinner: SituationDef = {
       ],
     },
     gift: {
+      sharedAfterPick: ["gf_for_you", "gf_short"],
       lt: "Give your gift", slot: "gift", examples: ["flowers", "wine", "chocolates", "cake"],
       items: [
         { id: "gf_brought", s: t("Les | traje | {X.np}.", "(To) you all | I-brought | {X.np}.", "I brought you {X.np}.", { spain: t("Os | he traído | {X.np}.", "(To) you (all) | I've brought | {X.np}.", "I brought you {X.np}.") }) },
@@ -1188,7 +1189,7 @@ export const dinner: SituationDef = {
         { id: "dr_want", s: t("Quiero | {X.np}, | gracias.", "I-want | {X.np}, | thanks.", "I'll have {X.np}, thanks."), note: "Among friends, “quiero” is perfectly polite." },
         { id: "dr_just", s: t("Solo | {X}, | gracias.", "Just | {X}, | thanks.", "Just {X}, thanks."), only: (e) => e.art === "" },
         { id: "dr_would_be", s: t("{X.np} | estaría | muy | bien.", "{X.np} | would-be | very | good.", "{X.np} would be great.") },
-        { id: "dr_nothing", s: t("Estoy | bien | por ahora, | gracias.", "I-am | fine | for now, | thanks.", "I'm good for now, thanks.") },
+        { id: "dr_nothing", choices: [], s: t("Estoy | bien | por ahora, | gracias.", "I-am | fine | for now, | thanks.", "I'm good for now, thanks.") },
       ],
     },
     help: {
@@ -1390,7 +1391,10 @@ export const dinner: SituationDef = {
     { id: "coat", done: (c) => !!c.s.coatSaid,
       ask: (c) => { c.s.coatSaid = true; dan(c, "coat"); },
       expects: ["gift", "thanks_invite", "praise_home"],
-      suggest: [{ lt: "Say thanks", hint: "coat" }, { lt: "Give your gift", hint: "gift", options: "gift" }] },
+      suggest: (c) => [
+        { lt: "Say thanks", hint: c.s.gift ? "coat_thanks" : "coat" },
+        ...(!c.s.gift ? [{ lt: "Give your gift", hint: "gift", options: "gift" }] : []),
+      ] },
     { id: "diet", when: (c) => !!c.s.dietTwist, done: (c) => !!c.s.diet || asked(c, "diet") >= 2,
       ask: (c) => { bump(c, "diet"); if (asked(c, "diet") > 1) { dan(c, "diet_reask"); return; } c.twist("diet"); dan(c, "ask_diet"); },
       expects: ["diet_ok_ctx", "diet_veg_ctx", "diet_allergy_ctx"],
@@ -1719,6 +1723,12 @@ export const dinner: SituationDef = {
         "Bueno, ya me voy.", "¡Gracias por todo!"],
       expect: { complete: true, state: { badSaid: true, seconds: undefined, coffeeSettled: true } }, auto: AUTO },
   ],
+};
+
+dinner.hints.coat_thanks = {
+  ...dinner.hints.coat,
+  lt: "Say thanks",
+  items: dinner.hints.coat.items.filter(({ id }) => !id.startsWith("gf_")),
 };
 
 export default dinner;

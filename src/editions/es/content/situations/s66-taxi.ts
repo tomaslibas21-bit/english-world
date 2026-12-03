@@ -458,7 +458,7 @@ export const taxi: SituationDef = {
     talk: {
       lt: "Small talk",
       items: [
-        { id: "st_from", s: t("Soy | de | Estados Unidos.", "I'm | from | the United States.", "I'm from the United States.") },
+        { id: "st_from", choices: [], s: t("Soy | de | Estados Unidos.", "I'm | from | the United States.", "I'm from the United States.") },
         { id: "st_first", s: t("Sí, | es | mi | primera | vez.", "Yes, | it's | my | first | time.", "Yes, it's my first time.") },
         { id: "st_before", s: t("No, | ya | vine | antes.", "No, | already | I-came | before.", "No, I've been here before.", { spain: t("No, | ya | he venido | antes.", "No, | already | I've come | before.", "No, I've been here before.") }) },
         { id: "e_far", s: t("¿Está | lejos?", "Is it | far?", "Is it far?") },
@@ -907,7 +907,10 @@ function ride(c: Ctx) {
 // The replies follow what was just said (owner, 17 Nov 2026): each card shows only the answers that fit this question.
 taxi.hints.fare_ask = pick(taxi.hints.fare, ["f_cuanto"]);
 taxi.hints.fare_agree = pick(taxi.hints.fare, ["f_ok", "f_haggle"]);
-taxi.hints.talk_from = pick(taxi.hints.talk, ["st_from"]);
+taxi.hints.talk_from = {
+  lt: taxi.hints.talk.lt, slot: "country", examples: ["usa"],
+  items: [{ id: "st_from", s: t("Soy | de | {X}.", "I'm | from | {X}.", "I'm from {X}.") }],
+};
 taxi.hints.talk_first = pick(taxi.hints.talk, ["st_first", "st_before"]);
 
 export default taxi;

@@ -883,8 +883,8 @@ export const cafe: SituationDef = {
         { id: "milk_with", s: t("Con | {X}, | por favor.", "With | {X}, | please.", "With {X}, please.") },
         { id: "q_have", s: t("¿Tiene | {X}?", "Do you have | {X}?", "Do you have {X}?",
         { spain: t("¿Tienes | {X}?", "Do you have | {X}?", "Do you have {X}?") }) },
-        { id: "milk_none", s: t("Sin | leche, | gracias.", "Without | milk, | thanks.", "No milk, thanks.") },
-        { id: "milk_regular", s: t("Leche | normal.", "Milk | regular.", "Just regular milk.") },
+        { id: "milk_none", choices: [], s: t("Sin | leche, | gracias.", "Without | milk, | thanks.", "No milk, thanks.") },
+        { id: "milk_regular", choices: ["whole"], s: t("Leche | normal.", "Milk | regular.", "Just regular milk.") },
       ],
     },
     temp: {

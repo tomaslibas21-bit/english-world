@@ -1086,7 +1086,7 @@ export const dentist: SituationDef = {
         { spain: t("Llamo | para | pedir | una | cita.", "I'm calling | to | ask for | an | appointment.", "I'm calling to make an appointment.") }) },
         { id: "book_asap", s: t("Necesito | ver | a | un | dentista | lo antes posible.", "I need | to see | — | a | dentist | as soon as possible.", "I need to see a dentist as soon as possible.",
           { flags: { 2: "Personal a: Spanish marks a person after the verb; English has no word here." } }) },
-        { id: "reason_have", s: t("Tengo | dolor | de | muelas.", "I have | pain | of | teeth.", "I have a toothache.",
+        { id: "reason_have", choices: ["toothache"], s: t("Tengo | dolor | de | muelas.", "I have | pain | of | teeth.", "I have a toothache.",
           { flags: { 1: "dolor de muelas: the everyday word for a toothache, whichever tooth hurts." } }) },
         { id: "book_checkup", s: t("Quisiera | una | cita | para | {X.np}.", "I'd like | an | appointment | for | {X.np}.", "I'd like an appointment for {X.np}."), only: (e) => ["checkup", "cleaning"].includes(e.id) },
         { id: "book_need", s: t("Necesito | {X.np}.", "I need | {X.np}.", "I need {X.np}."), only: (e) => ["checkup", "cleaning"].includes(e.id) },
@@ -1098,7 +1098,7 @@ export const dentist: SituationDef = {
     reason: {
       lt: "Say why you need to come in",
       items: [
-        { id: "reason_have", s: t("Tengo | dolor | de | muelas.", "I have | pain | of | teeth.", "I have a toothache.") },
+        { id: "reason_have", choices: ["toothache"], s: t("Tengo | dolor | de | muelas.", "I have | pain | of | teeth.", "I have a toothache.") },
         { id: "reason_hurts", s: t("Me duele | mucho | una | muela.", "Hurts me | a lot | a | back tooth.", "One of my back teeth really hurts.",
           { flags: { 0: "me duele: “it hurts me”; the tooth is the subject." } }) },
         { id: "reason_for", s: t("Es | para | una | revisión.", "It's | for | a | checkup.", "It's for a checkup.") },
@@ -2266,5 +2266,12 @@ function setPhone(c: Ctx, digits: string | undefined) {
   if (!td.phoneAck) { td.phoneAck = true; if (!c.s.phone) { c.s.phone = td.phone; c.say("phone_thanks"); return; } }
   c.s.phone = td.phone;
 }
+
+// The reason prompt already has recordings for a broken tooth and a lost filling.
+const bookingReasons: Record<string, string> = { reason_broke: "broken", reason_filling: "filling" };
+dentist.hints.book.items.push(...dentist.hints.reason.items.flatMap((item) => {
+  const choice = bookingReasons[item.id];
+  return choice ? [{ ...item, choices: [choice], afterPick: true }] : [];
+}));
 
 export default dentist;

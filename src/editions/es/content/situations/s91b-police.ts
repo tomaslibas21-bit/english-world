@@ -1167,11 +1167,12 @@ export const police: SituationDef = {
       { id: "describe", s: t("Es | negra | y | tiene | una | foto | de | mis | hijos.", "It's | black | and | it-has | a | photo | of | my | children.", "It's black, and there's a photo of my kids in it.") },
     ] },
     contents: { lt: "Say what was inside", slot: "content", examples: ["license", "credit_card", "cash"], items: [
-      { id: "contents", s: t("Mis | tarjetas | y | algo de | efectivo.", "My | cards | and | some | cash.", "My cards and some cash.") },
+      { id: "contents", choices: ["clothes"], afterPick: true, s: t("Solo | ropa.", "Only | clothes.", "Just clothes.") },
+      { id: "contents", choices: [], s: t("Mis | tarjetas | y | algo de | efectivo.", "My | cards | and | some | cash.", "My cards and some cash.") },
       { id: "contents", s: t("Traía | mi | {X}.", "I-had | my | {X}.", "My {X} was in it.", { spain: t("Llevaba | mi | {X}.", "I-had | my | {X}.", "My {X} was in it.") }), only: (e) => !e.attrs?.pl && e.art !== "" },
       { id: "contents", s: t("Traía | mis | {X}.", "I-had | my | {X}.", "My {X} were in it.", { spain: t("Llevaba | mis | {X}.", "I-had | my | {X}.", "My {X} were in it.") }), only: (e) => !!e.attrs?.pl },
-      { id: "contents", s: t("Solo | efectivo.", "Only | cash.", "Just cash."), only: (e) => e.id === "cash" },
-      { id: "contents", s: t("Mis | tarjetas, | mi | licencia | y | como | $500 | en efectivo.", "My | cards, | my | license | and | about | 500 pesos | in cash.",
+      { id: "contents", choices: ["cash"], s: t("Solo | efectivo.", "Only | cash.", "Just cash."), only: (e) => e.id === "cash" },
+      { id: "contents", choices: [], s: t("Mis | tarjetas, | mi | licencia | y | como | $500 | en efectivo.", "My | cards, | my | license | and | about | 500 pesos | in cash.",
         "My cards, my license and about 500 pesos in cash.", { say: "Mis tarjetas, mi licencia y como quinientos pesos en efectivo.", spain: t("Mis | tarjetas, | el | carné de conducir | y | unos | $500 | en efectivo.", "My | cards, | the | driver's license | and | about | 500 pesos | in cash.", "My cards, my driver's license and about 500 pesos in cash.", { say: "Mis tarjetas, el carné de conducir y unos quinientos pesos en efectivo.", flags: { 5: "unos before a number: about." } }) }) },
     ] },
     cash: { lt: "Say how much cash", items: [

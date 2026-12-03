@@ -1765,7 +1765,7 @@ export const flood: SituationDef = {
           only: (e) => e.id !== "boat" },
         { id: "grab_x", s: t("¿Puedes | pasar | por | {X.np} | de camino?", "Can you | stop | for | {X.np} | on the way?", "Could you grab {X.np} on the way?"),
           only: (e) => e.id !== "boat" },
-        { id: "lots_coffee", s: t("¿Y | café? | Mucho | café.", "And | coffee? | A lot of | coffee.", "And coffee? Lots of coffee."), register: "casual" },
+        { id: "lots_coffee", choices: ["coffee"], s: t("¿Y | café? | Mucho | café.", "And | coffee? | A lot of | coffee.", "And coffee? Lots of coffee."), register: "casual" },
         { id: "come_over", s: t("¿Puedes | venir?", "Can you | come?", "Could you come over?") },
         { id: "no_im_good", s: t("No, | estoy | bien, | gracias.", "No, | I-am | fine, | thanks.", "No, I'm good, thanks."), note: "Estoy bien: a polite no thanks, I don't need anything." },
         { id: "dont_worry", s: t("No te preocupes. | ¡Disfruta | el | desayuno!", "Don't worry. | Enjoy | the | breakfast!", "Don't worry about it. Enjoy your breakfast!"), register: "casual" },

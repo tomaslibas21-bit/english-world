@@ -1192,7 +1192,7 @@ export const gym: SituationDef = {
         { id: "take_plan", s: t("Me quedo con | {X.the}.", "I'll go with | {X.the}.", "I'll go with {X.the}.") },
         { id: "like_plan", s: t("Quiero | {X.the}, | por favor.", "I want | {X.the}, | please.", "I'd like {X.the}, please."), note: "With “por favor” this is perfectly polite." },
         { id: "plan_short", s: t("{X.the}, | por favor.", "{X.the}, | please.", "{X.the}, please.") },
-        { id: "just_today", s: t("Solo | por | hoy, | por favor.", "Just | for | today, | please.", "Just for today, please."), note: "Say this if you only want a single visit." },
+        { id: "just_today", choices: ["day_pass"], s: t("Solo | por | hoy, | por favor.", "Just | for | today, | please.", "Just for today, please."), note: "Say this if you only want a single visit." },
       ],
     },
     plan_ask: {
@@ -1361,9 +1361,9 @@ export const gym: SituationDef = {
     next: {
       lt: "Plan the next workout", slot: "weekday", examples: ["thursday", "friday", "monday"],
       items: [
-        { id: "same_time", s: t("¿Mañana | a | la | misma | hora?", "Tomorrow | at | the | same | time?", "Same time tomorrow?") },
-        { id: "see_tomorrow", s: t("¡Claro! | ¡Nos vemos | mañana!", "Sure! | See you | tomorrow!", "Sure! See you tomorrow!") },
-        { id: "cant_tomorrow", s: t("Mañana | no puedo.", "Tomorrow | I can't.", "I can't tomorrow.") },
+        { id: "same_time", choices: [], s: t("¿Mañana | a | la | misma | hora?", "Tomorrow | at | the | same | time?", "Same time tomorrow?") },
+        { id: "see_tomorrow", choices: [], s: t("¡Claro! | ¡Nos vemos | mañana!", "Sure! | See you | tomorrow!", "Sure! See you tomorrow!") },
+        { id: "cant_tomorrow", choices: [], s: t("Mañana | no puedo.", "Tomorrow | I can't.", "I can't tomorrow.") },
         { id: "how_about_day", s: t("¿Qué tal | el | {X}?", "How about | — | {X}?", "How about {X}?", { flags: { 1: F_EL_DAY } }) },
         { id: "see_you_day", s: t("¡Nos vemos | el | {X}!", "See you | on | {X}!", "See you {X}!", { flags: { 1: F_EL_DAY } }) },
       ],

@@ -1670,9 +1670,9 @@ export const restaurant: SituationDef = {
         { id: "could_i_have", s: t("¿Me | da | {X.np}, | por favor?", "(To) me | you-give | {X.np}, | please?", "Could I have {X.np}, please?",
         { spain: t("¿Me | pones | {X.np}, | por favor?", "(For) me | you-put | {X.np}, | please?", "Could I have {X.np}, please?") }) },
         { id: "glass_wine", s: t("Una | copa | de | {X}, | por favor.", "A | glass | of | {X}, | please.", "A glass of {X}, please."), only: (e) => !!e.attrs?.wine && !e.attrs?.generic },
-        { id: "tap_water", s: t("Solo | agua | natural, | por favor.", "Just | water | still, | please.", "Just still water, please.",
+        { id: "tap_water", choices: ["still_water"], s: t("Solo | agua | natural, | por favor.", "Just | water | still, | please.", "Just still water, please.",
           { neutral: t("Solo | agua | sin | gas, | por favor.", "Just | water | without | gas, | please.", "Just still water, please.") }), note: "In Mexico tap water isn't for drinking; agua natural (agua sin gas) is bottled or purified." },
-        { id: "drinks_none", s: t("Nada | para | mí, | gracias.", "Nothing | for | me, | thanks.", "Nothing for me, thanks.") },
+        { id: "drinks_none", choices: [], s: t("Nada | para | mí, | gracias.", "Nothing | for | me, | thanks.", "Nothing for me, thanks.") },
         { id: "q_drinks", s: t("¿Qué | tienen | de | tomar?", "What | do you have | to | drink?", "What do you have to drink?",
         { spain: t("¿Qué | tenéis | de | beber?", "What | do you (all) have | to | drink?", "What do you have to drink?") }) },
       ],
@@ -1699,7 +1699,7 @@ export const restaurant: SituationDef = {
         { spain: t("¿Me | pones | {X.the}, | por favor?", "(For) me | you-put | {X.the}, | please?", "Can I have {X.the}, please?") }) },
         { id: "for_me", s: t("Para | mí, | {X.the}, | por favor.", "For | me, | {X.the}, | please.", "For me, {X.the}, please."), register: "casual" },
         { id: "think_ill", s: t("Creo | que | voy | a | pedir | {X.the}.", "I think | that | I'm going | to | order | {X.the}.", "I think I'll go with {X.the}.") },
-        { id: "same", s: t("Lo | mismo | para | mí.", "The | same | for | me.", "I'll have the same.") },
+        { id: "same", choices: [], s: t("Lo | mismo | para | mí.", "The | same | for | me.", "I'll have the same.") },
       ],
     },
     doneness: {
@@ -1755,6 +1755,7 @@ export const restaurant: SituationDef = {
       ],
     },
     complain: {
+      sharedAfterPick: true,
       lt: "Say it's the wrong dish", slot: "main", examples: ["cochinita", "poc_chuc", "tikin_xic"],
       items: [
         { id: "not_ordered", s: t("Disculpe, | esto | no es | lo que | pedí.", "Excuse me, | this | isn't | what | I-ordered.", "Excuse me, this isn't what I ordered.",
@@ -1839,13 +1840,13 @@ export const restaurant: SituationDef = {
     dessert: {
       lt: "Order dessert or coffee", slot: "dessert", examples: ["flan", "caballeros", "papaya", "helado"],
       items: [
-        { id: "ill_have", s: t("Voy | a | querer | {X.the}.", "I'm going | to | want | {X.the}.", "I'll have {X.the}.",
+        { id: "ill_have", only: (e) => !["cafe_de_olla", "americano"].includes(e.id), s: t("Voy | a | querer | {X.the}.", "I'm going | to | want | {X.the}.", "I'll have {X.the}.",
         { spain: t("Voy | a | tomar | {X.the}.", "I'm going | to | have | {X.the}.", "I'll have {X.the}.") }) },
-        { id: "im_full", s: t("No, | gracias, | estoy | {m:lleno|f:llena}.", "No, | thanks, | I'm | full.", "No, thanks, I'm full.") },
+        { id: "im_full", choices: [], s: t("No, | gracias, | estoy | {m:lleno|f:llena}.", "No, | thanks, | I'm | full.", "No, thanks, I'm full.") },
         { id: "dessert_menu", s: t("¿Nos | trae | la | carta | de | postres?", "(To) us | you-bring | the | menu | of | desserts?", "Could we see the dessert menu?",
         { spain: t("¿Nos | traes | la | carta | de | postres?", "(To) us | you-bring | the | menu | of | desserts?", "Could we see the dessert menu?") }) },
         { id: "dessert_share", s: t("¿Nos | trae | {X.the} | con | dos | cucharas?", "(To) us | you-bring | {X.the} | with | two | spoons?", "Could we get {X.the} with two spoons?",
-        { spain: t("¿Nos | traes | {X.the} | con | dos | cucharas?", "(To) us | you-bring | {X.the} | with | two | spoons?", "Could we get {X.the} with two spoons?") }) },
+        { spain: t("¿Nos | traes | {X.the} | con | dos | cucharas?", "(To) us | you-bring | {X.the} | with | two | spoons?", "Could we get {X.the} with two spoons?") }), only: (e) => DESSERTS.some(dessert => dessert.id === e.id) },
       ],
     },
     box: {
@@ -3336,5 +3337,11 @@ restaurant.hints.tip_sure = pickFrom(restaurant.hints.tip.lt, [yesAgreeGroups().
 // The replies follow what was just said (owner, 17 Nov 2026): each card shows only the answers that fit this question.
 restaurant.hints.pay_ans = pick(restaurant.hints.pay, ["pay_card_short", "pay_cash", "here_you_go"]);
 restaurant.hints.pay_here = pick(restaurant.hints.pay, ["here_you_go", "pay_cash"]);
+
+// Coffee on the dessert menu uses the shorter, already recorded drink orders.
+const dessertDrinks = ["cafe_de_olla", "americano"];
+restaurant.hints.dessert.items.push(...restaurant.hints.drink.items
+  .filter((item) => ["please_only", "id_like", "could_i_have"].includes(item.id))
+  .map((item) => ({ ...item, only: (e: EntityDef) => dessertDrinks.includes(e.id) && (!item.only || item.only(e)), afterPick: true })));
 
 export default restaurant;

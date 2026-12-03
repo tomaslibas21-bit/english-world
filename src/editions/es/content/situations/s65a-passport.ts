@@ -1044,10 +1044,13 @@ export const passport: SituationDef = {
     who: { lt: "Say who you're visiting", slot: "rel", examples: ["hermana", "familia", "hija", "hermano", "hijo"], items: [
       { id: "v_my", s: t("A | mi | {X}.", "— | My | {X}.", "My {X}.", { flags: { 0: "Personal a: Spanish marks a person as the object; English needs no word." } }), only: (e) => !e.attrs?.pl },
       { id: "p_visit", s: t("Vengo | a | ver | a | mi | {X}.", "I'm coming | to | see | — | my | {X}.", "I'm here to see my {X}.", { flags: { 3: "Personal a: Spanish marks a person as the object; English needs no word." } }), only: (e) => !e.attrs?.pl },
+      { id: "v_my", s: t("A | mis | {X}.", "— | My | {X}.", "My {X}.", { flags: { 0: "Personal a: Spanish marks a person as the object; English needs no word." } }), only: (e) => !!e.attrs?.pl },
+      { id: "p_visit", s: t("Vengo | a | visitar | a | mis | {X}.", "I'm coming | to | visit | — | my | {X}.", "I'm here to visit my {X}.", { flags: { 3: "Personal a: Spanish marks a person as the object; English needs no word." } }), only: (e) => !!e.attrs?.pl },
     ] },
     visit: { lt: "Say who you're visiting", slot: "rel", examples: ["hermana", "familia", "hija", "hermano", "hijo"], items: [
       { id: "p_visit", s: t("Vengo | a | visitar | a | mi | {X}.", "I'm coming | to | visit | — | my | {X}.", "I'm here to visit my {X}.", { flags: { 3: "Personal a: Spanish marks a person as the object; English needs no word." } }), only: (e) => !e.attrs?.pl },
       { id: "v_to_visit", s: t("A | visitar | a | mi | {X}.", "To | visit | — | my | {X}.", "To visit my {X}.", { flags: { 2: "Personal a: Spanish marks a person as the object; English needs no word." } }), only: (e) => !e.attrs?.pl },
+      { id: "p_visit", s: t("Vengo | a | visitar | a | mis | {X}.", "I'm coming | to | visit | — | my | {X}.", "I'm here to visit my {X}.", { flags: { 3: "Personal a: Spanish marks a person as the object; English needs no word." } }), only: (e) => !!e.attrs?.pl },
     ] },
     visa: { lt: "Say whether you have a resident visa", items: [
       { id: "vs_yes", s: t("Sí, | tengo | visa | de | residente.", "Yes, | I have | a visa | as a | resident.", "Yes, I have a resident visa.", { spain: t("Sí, | tengo | visado | de | residente.", "Yes, | I have | a visa | as a | resident.", "Yes, I have a resident visa.") }) },
@@ -1927,5 +1930,16 @@ export const passport: SituationDef = {
 
 // The replies follow what was just said (owner, 17 Nov 2026): each card shows only the answers that fit this question.
 passport.hints.yes_sure = pick(yesAgreeGroups().g_agree, ["ag_yes_sure"]);
+
+const pluralVisitors = { amigos: "p_friends", padres: "p_visit" } as const;
+for (const hint of [passport.hints.visit, passport.hints.who]) {
+  // The recorded lines cover friends and family. A parents-specific recording is still needed.
+  hint.items = hint.items.filter((item) => !/\| mis \| \{X\}/.test(item.s.en));
+  for (const [choice, id] of Object.entries(pluralVisitors)) {
+    const item = passport.hints.purpose.items.find((candidate) => candidate.id === id)!;
+    const pickedIntent = hint === passport.hints.who ? "who_ctx" : "purpose_visit";
+    hint.items.push({ ...item, choices: [choice], afterPick: true, ...(choice === "padres" && { pickedIntent }) });
+  }
+}
 
 export default passport;

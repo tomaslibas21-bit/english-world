@@ -1354,30 +1354,31 @@ export const bank: SituationDef = {
     acct_type: { lt: "Choose the kind of account", slot: "acct", examples: ["checking", "savings"], items: [
       { id: "type_short", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
       { id: "type_like", s: t("Quisiera | {X.np}.", "I'd like | {X.np}.", "I'd like {X.np}.") },
-      { id: "type_both", s: t("Las | dos, | por favor.", "The | two, | please.", "Both, please.") },
+      { id: "type_both", choices: [], s: t("Las | dos, | por favor.", "The | two, | please.", "Both, please.") },
       { id: "q_difference", s: t("¿Cuál | es | la | diferencia?", "What | is | the | difference?", "What's the difference?") },
       { id: "q_recommend", s: t("¿Cuál | me | recomienda?", "Which one | (to) me | do you recommend?", "Which one do you recommend?") },
     ] },
     id: { lt: "Show your ID", items: [
-      { id: "id_here", s: t("Aquí | está | mi | pasaporte.", "Here | is | my | passport.", "Here's my passport.") },
-      { id: "form_here", s: t("Aquí tiene.", "Here you go.", "Here you go.") },
-      { id: "id_ok", s: t("¿Sirve | mi | pasaporte?", "Does it work | my | passport?", "Is my passport okay?") },
-      { id: "id_only", s: t("Solo | traigo | mi | pasaporte.", "Only | I-have-with-me | my | passport.", "I only have my passport with me.", { spain: t("Solo | llevo | el | pasaporte.", "Only | I-carry | the | passport.", "I only have my passport with me.", { flags: { 2: "el: Spanish says the passport where English says my passport." } }) }), note: "traer: to bring; Mexicans say traigo for what they have on them.", noteSpain: "llevar: to have on you (Mexico: traigo)." },
-      { id: "id_license", s: t("También | traigo | mi | tarjeta | de | residente.", "Also | I-have-with-me | my | card | of | resident.", "I also have my residence card.",
+      { id: "id_here", choices: ["passport"], s: t("Aquí | está | mi | pasaporte.", "Here | is | my | passport.", "Here's my passport.") },
+      { id: "form_here", choices: [], s: t("Aquí tiene.", "Here you go.", "Here you go.") },
+      { id: "id_ok", choices: ["license"], afterPick: true, s: t("¿Sirve | mi | licencia | extranjera?", "Does it work | my | license | foreign?", "Is my foreign license okay?", { spain: t("¿Sirve | mi | carné | extranjero?", "Does it work | my | license | foreign?", "Is my foreign license okay?") }) },
+      { id: "id_ok", choices: ["passport"], s: t("¿Sirve | mi | pasaporte?", "Does it work | my | passport?", "Is my passport okay?") },
+      { id: "id_only", choices: ["passport"], s: t("Solo | traigo | mi | pasaporte.", "Only | I-have-with-me | my | passport.", "I only have my passport with me.", { spain: t("Solo | llevo | el | pasaporte.", "Only | I-carry | the | passport.", "I only have my passport with me.", { flags: { 2: "el: Spanish says the passport where English says my passport." } }) }), note: "traer: to bring; Mexicans say traigo for what they have on them.", noteSpain: "llevar: to have on you (Mexico: traigo)." },
+      { id: "id_license", choices: ["id_card"], s: t("También | traigo | mi | tarjeta | de | residente.", "Also | I-have-with-me | my | card | of | resident.", "I also have my residence card.",
         { spain: t("También | llevo | mi | tarjeta | de | residente.", "Also | I-have-with-me | my | card | of | resident.", "I also have my residence card.") }) },
     ] },
     // opening an account: both documents
     docs: { lt: "Show your passport and residence card", items: [
       { id: "docs_both", s: t("Aquí | están | mi | pasaporte | y | mi | tarjeta | de | residente.", "Here | are | my | passport | and | my | card | of | resident.", "Here are my passport and my residence card.") },
       { id: "form_here", s: t("Aquí tiene.", "Here you go.", "Here you go.") },
-      { id: "id_here", s: t("Aquí | está | mi | pasaporte.", "Here | is | my | passport.", "Here's my passport.") },
+      { id: "id_here", choices: ["passport"], s: t("Aquí | está | mi | pasaporte.", "Here | is | my | passport.", "Here's my passport.") },
     ] },
     proof: { lt: "Show proof of address", items: [
-      { id: "proof_bill", s: t("Aquí | está | mi | recibo | de | luz.", "Here | is | my | bill | of | electricity.", "Here's my electric bill.") },
-      { id: "proof_lease", s: t("Tengo | mi | contrato | de | renta.", "I have | my | contract | of | rent.", "I have my lease.", { neutral: t("Tengo | mi | contrato | de | alquiler.", "I have | my | contract | of | rent.", "I have my lease."), spain: t("Tengo | mi | contrato | de | alquiler.", "I have | my | contract | of | rent.", "I have my lease.") }) },
-      { id: "proof_ok", s: t("¿Sirve | un | estado | de | cuenta?", "Does it work | a | statement | of | account?", "Will a bank statement do?") },
-      { id: "proof_moved", s: t("Me acabo de | mudar.", "I just | moved.", "I just moved here."), note: "acabar de + infinitive: to have just done something." },
-      { id: "proof_none", s: t("Todavía | no tengo | recibos.", "Still | I don't have | bills.", "I don't have any bills yet.") },
+      { id: "proof_bill", choices: ["utility_bill"], s: t("Aquí | está | mi | recibo | de | luz.", "Here | is | my | bill | of | electricity.", "Here's my electric bill.") },
+      { id: "proof_lease", choices: ["lease"], s: t("Tengo | mi | contrato | de | renta.", "I have | my | contract | of | rent.", "I have my lease.", { neutral: t("Tengo | mi | contrato | de | alquiler.", "I have | my | contract | of | rent.", "I have my lease."), spain: t("Tengo | mi | contrato | de | alquiler.", "I have | my | contract | of | rent.", "I have my lease.") }) },
+      { id: "proof_ok", choices: ["statement"], s: t("¿Sirve | un | estado | de | cuenta?", "Does it work | a | statement | of | account?", "Will a bank statement do?") },
+      { id: "proof_moved", choices: [], s: t("Me acabo de | mudar.", "I just | moved.", "I just moved here."), note: "acabar de + infinitive: to have just done something." },
+      { id: "proof_none", choices: [], s: t("Todavía | no tengo | recibos.", "Still | I don't have | bills.", "I don't have any bills yet.") },
     ] },
     ssn: { lt: "Answer about your CURP", items: [
       { id: "ssn_notyet", s: t("Todavía | no la tengo.", "Still | I don't have it.", "I don't have it yet.") },
@@ -2379,6 +2380,6 @@ bank.hints.yes_sure = pick(yesAgreeGroups().g_agree, ["ag_yes_sure"]);
 
 bank.hints.dep_yes = pickFrom(bank.hints.deposit.lt, [yesAgreeGroups().g_agree, ["ag_yes_sure"]], [bank.hints.deposit, ["dep_cash", "dep_min"]]);
 bank.hints.ex_yes = pickFrom(bank.hints.euros.lt, [yesAgreeGroups().g_agree, ["ag_yes_sure"]], [bank.hints.euros, ["ex_amount"]]);
-bank.hints.proof_lease = pick(bank.hints.proof, ["proof_lease", "proof_bill"]);
+bank.hints.proof_lease = pick(bank.hints.proof, ["proof_lease", "proof_bill", "proof_ok"]);
 
 export default bank;

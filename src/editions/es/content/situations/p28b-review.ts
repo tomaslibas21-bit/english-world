@@ -1464,8 +1464,8 @@ export const review: SituationDef = {
         { id: "rev_worked", s: t("Lo que | funciona | muy | bien | es | tu | {X}.", "What | works | really | well | is | your | {X}.", "What works really well is your {X}."),
           note: "The song's phrase: first what works." },
         { id: "rev_appreciate", s: t("Aprecio | mucho | tu | {X}.", "I-appreciate | a lot | your | {X}.", "I really appreciate your {X}.", { spain: t("Valoro | mucho | tu | {X}.", "I-value | a lot | your | {X}.", "I really appreciate your {X}.") }) },
-        { id: "great_listener", s: t("Sabes | escuchar | muy | bien.", "You-know-how | to listen | very | well.", "You're a great listener.") },
-        { id: "door_open", s: t("Tu | puerta | siempre | está | abierta.", "Your | door | always | is | open.", "Your door is always open.") },
+        { id: "great_listener", choices: ["listening"], s: t("Sabes | escuchar | muy | bien.", "You-know-how | to listen | very | well.", "You're a great listener.") },
+        { id: "door_open", choices: ["open_door"], s: t("Tu | puerta | siempre | está | abierta.", "Your | door | always | is | open.", "Your door is always open.") },
       ],
     },
     rev_try: {

@@ -1237,6 +1237,7 @@ export const startup: SituationDef = {
       ],
     },
     overload: {
+      sharedAfterPick: true,
       lt: "Say you already have too much work", slot: "task", examples: ["bugs", "emails"],
       items: [
         { id: "cuello", s: t("Estoy | hasta el cuello | con | {X.the}.", "I'm | up to my neck | with | {X.the}.", "I'm up to my ears in {X.the}."), note: "From the song: estar hasta el cuello = to be swamped." },

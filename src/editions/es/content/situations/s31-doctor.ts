@@ -1133,12 +1133,12 @@ export const doctor: SituationDef = {
       items: [
         ...haveItems(),
         ...bodyItems(),
-        { id: "song", s: t("Tengo | dolor | de | garganta | y | fiebre.", "I-have | pain | of | throat | and | fever.", "I have a sore throat and a fever.") },
-        { id: "swallow", s: t("Me duele | al | tragar.", "It hurts (me) | when | swallowing.", "It hurts when I swallow.") },
-        { id: "dizzy", s: t("Estoy | {m:mareado|f:mareada}.", "I-am | dizzy.", "I feel dizzy.") },
-        { id: "tired", s: t("Estoy | muy | {m:cansado|f:cansada}.", "I-am | very | tired.", "I'm really tired.") },
-        { id: "coughing", s: t("No puedo | dejar | de | toser.", "I can't | stop | — | coughing.", "I can't stop coughing.", { flags: { 2: "dejar de + infinitive = to stop doing something." } }) },
-        { id: "nose", s: t("Me | escurre | la | nariz.", "(To) me | drips | the | nose.", "My nose is running.", { flags: { 2: FLAG_MY("la nariz", "nose") },
+        { id: "song", choices: [], s: t("Tengo | dolor | de | garganta | y | fiebre.", "I-have | pain | of | throat | and | fever.", "I have a sore throat and a fever.") },
+        { id: "swallow", choices: ["sore_throat"], s: t("Me duele | al | tragar.", "It hurts (me) | when | swallowing.", "It hurts when I swallow.") },
+        { id: "dizzy", choices: ["dizzy"], s: t("Estoy | {m:mareado|f:mareada}.", "I-am | dizzy.", "I feel dizzy.") },
+        { id: "tired", choices: ["fatigue"], s: t("Estoy | muy | {m:cansado|f:cansada}.", "I-am | very | tired.", "I'm really tired.") },
+        { id: "coughing", choices: ["cough"], s: t("No puedo | dejar | de | toser.", "I can't | stop | — | coughing.", "I can't stop coughing.", { flags: { 2: "dejar de + infinitive = to stop doing something." } }) },
+        { id: "nose", choices: ["runny_nose"], s: t("Me | escurre | la | nariz.", "(To) me | drips | the | nose.", "My nose is running.", { flags: { 2: FLAG_MY("la nariz", "nose") },
         spain: t("Me | gotea | la | nariz.", "(To) me | drips | the | nose.", "My nose is running.") }) },
         { id: "feel_sick", s: t("No me siento | bien.", "I don't feel | well.", "I don't feel well.") },
       ],
@@ -1154,7 +1154,7 @@ export const doctor: SituationDef = {
       lt: "Say whether you have other symptoms", slot: "symptom", examples: ["cough", "headache", "fever"],
       items: [
         ...alsoItems(),
-        { id: "no_other", s: t("No, | nada más.", "No, | nothing else.", "No, that's all.") },
+        { id: "no_other", choices: [], s: t("No, | nada más.", "No, | nothing else.", "No, that's all.") },
       ],
     },
     howlong: {
@@ -2380,5 +2380,17 @@ doctor.hints.rx_clear = pick(doctor.hints.rx_ok, ["clear"]);
 // The replies follow what was just said (owner, 17 Nov 2026): each card shows only the answers that fit this question.
 doctor.hints.pay_ans = pick(doctor.hints.pay, ["pay_card_short", "pay_cash", "here_you_go"]);
 doctor.hints.pay_here = pick(doctor.hints.pay, ["here_you_go", "pay_cash"]);
+
+// These four symptoms lack a separate “also” recording. Reuse the same symptom in its recorded form.
+const moreSymptoms = ["dizzy", "fatigue", "cold", "flu"];
+doctor.hints.more_sym.items.push(...doctor.hints.symptom.items
+  .filter((item) => (item.choices || item.only) && moreSymptoms.some((id) => {
+    const symptom = doctor.entities!.symptom.find((entity) => entity.id === id)!;
+    return (!item.choices || item.choices.includes(id)) && (!item.only || item.only(symptom));
+  }))
+  .map((item) => ({
+    ...item, afterPick: true,
+    only: (symptom: EntityDef) => moreSymptoms.includes(symptom.id) && (!item.only || item.only(symptom)),
+  })));
 
 export default doctor;

@@ -38,7 +38,7 @@ import { SitIcon } from "./SitIcon";
 import { showToast, Toasts } from "./Toasts";
 import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
-import { answerFrames, exampleVars, modelAnswers, ownNameNote, type Guess, type HeardWord, type RepeatWord } from "../convo/suggest";
+import { answerFrames, hintEntityLookup, hintItemsForChoice, exampleVars, modelAnswers, ownNameNote, type Guess, type HeardWord, type RepeatWord } from "../convo/suggest";
 import "./answer.css";
 import {ReportProblem} from "./ReportProblem";
 import { SectionHelpButton } from "./sectionHelp";
@@ -68,13 +68,6 @@ function luminance(hex: string) {
   const v = parseInt(hex.replace("#", ""), 16);
   const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-}
-
-function lookup(sit: SituationDef) {
-  return (id: string): EntityDef | undefined => {
-    for (const l of Object.values(sit.entities || {})) { const e = l.find((x) => x.id === id); if (e) return e; }
-    return undefined;
-  };
 }
 
 export function Conversation() {
@@ -728,6 +721,42 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
   const settings = useStore((s) => s.settings);
   const setConv = useStore((s) => s.setConv);
   const [allChips, setAllChips] = useState(false);
+  const guideRef = useRef<HTMLDivElement>(null);
+  const revealPick = useRef(false);
+  const revealPrompt = useRef(false);
+  useLayoutEffect(() => {
+    if (!revealPick.current) return;
+    revealPick.current = false;
+    const guide = guideRef.current;
+    const reply = guide?.querySelector<HTMLElement>(".guide-examples .gx");
+    const scroll = guide?.closest<HTMLElement>(".yt-scroll");
+    if (!reply || !scroll) return;
+    // Measure the reply layout after React has replaced the examples for the chosen item.
+    scroll.closest(".convo")?.querySelector(".transcript")?.dispatchEvent(
+      new CustomEvent("conversation-show-choices", { detail: { first: false, picked: true } }),
+    );
+    scroll.scrollTop += reply.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 4;
+  }, [conv.chosen]);
+
+  useLayoutEffect(() => {
+    if (!revealPrompt.current) return;
+    revealPrompt.current = false;
+    const guide = guideRef.current;
+    const firstChip = guide?.querySelector<HTMLElement>(".chips .chip");
+    const scroll = guide?.closest<HTMLElement>(".yt-scroll");
+    if (!firstChip || !scroll) return;
+    scroll.closest(".convo")?.querySelector(".transcript")?.dispatchEvent(
+      new CustomEvent("conversation-show-choices", { detail: { first: false, picked: true } }),
+    );
+    const alignChip = () => {
+      scroll.scrollTop += firstChip.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 4;
+    };
+    alignChip();
+    // A touch on the alternative prompt can finish scrolling after React commits the new chips.
+    const frame = requestAnimationFrame(alignChip);
+    return () => cancelAnimationFrame(frame);
+  }, [conv.focus]);
+
   // hiding the guide mid-practice stops it (the mic is never left on unseen)
   useEffect(() => () => {
     const p = useStore.getState().conv.practice;
@@ -742,13 +771,19 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
   const opts = optionEntities(sit, sg.options);
   const shown = allChips || opts.length <= 7 ? opts : opts.slice(0, 6);
   return (
-    <div className="guide">
+    <div ref={guideRef} className="guide">
       <div className="guide-task" tabIndex={0}><Icon name="next" size={24} className="task-ico" /><span>{toImperative(sg.lt)}</span></div>
       {opts.length > 0 && groupId && (
         <div className="chips">
           {shown.map((e) => {
             const on = conv.chosen[groupId] === e.id;
-            return <button key={e.id} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => { const chosen = { ...conv.chosen }; if (on) delete chosen[groupId]; else chosen[groupId] = e.id; setConv({ chosen }); }}>{on && <Icon name="check" size={15} strokeWidth={2.25} />}<span>{chipLabel(e, gender === "f")}</span></button>;
+            return <button key={e.id} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => {
+              const chosen = { ...conv.chosen };
+              if (on) delete chosen[groupId];
+              else chosen[groupId] = e.id;
+              revealPick.current = true;
+              setConv({ chosen });
+            }}>{on && <Icon name="check" size={15} strokeWidth={2.25} />}<span>{chipLabel(e, gender === "f")}</span></button>;
           })}
           {shown.length < opts.length && <button className="chip" onClick={() => setAllChips(true)}>+{opts.length - shown.length}</button>}
         </div>
@@ -774,7 +809,11 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
       {conv.suggest.length > 1 && (
         <div className="guide-alt">
           <span>{L("Arba:")}</span>
-          {conv.suggest.map((x, i) => i === focus ? null : <button key={i} onClick={() => setConv({ focus: i })}>{toImperative(x.lt)}</button>)}
+          {conv.suggest.map((x, i) => i === focus ? null : <button key={i} onClick={() => {
+              revealPrompt.current = !!x.options;
+              setAllChips(false);
+              setConv({ focus: i });
+            }}>{toImperative(x.lt)}</button>)}
         </div>
       )}
     </div>
@@ -983,14 +1022,17 @@ function Hints({ sit, formal, gender }: { sit: SituationDef; formal: boolean; ge
   const setConv = useStore((s) => s.setConv);
   const used = useStore((s) => sitProgress(s.progress, sit.id).used);
   const open = conv.openHint !== null;
+  const focused = conv.suggest[conv.focus]?.hint;
+  const pickedGroup = focused && conv.chosen[focused] ? focused : undefined;
   const groups = useMemo(() => {
+    if (pickedGroup) return [[pickedGroup, sit.hints[pickedGroup] ?? GLOBAL.hints[pickedGroup]]] as [string, HintGroup][];
     const ids = [...conv.hints];
     if (conv.openHint && !ids.includes(conv.openHint)) ids.unshift(conv.openHint);
     const own = ids.map((id) => [id, sit.hints[id] ?? GLOBAL.hints[id]] as [string, HintGroup | undefined]).filter((x) => x[1]) as [string, HintGroup][];
     // the open group first
     own.sort((a, b) => (a[0] === conv.openHint ? -1 : b[0] === conv.openHint ? 1 : 0));
     return own;
-  }, [conv.hints, conv.openHint, sit]);
+  }, [conv.hints, conv.openHint, pickedGroup, sit]);
 
   return (
     <div className="hints">
@@ -1018,15 +1060,15 @@ function HintGroupView({ id, g, sit, formal, gender, chosen, lt, ipa, used }: { 
   const conv = useStore.getState().conv;
   const lastNpc = [...conv.transcript].reverse().find((l) => l.who === "npc" && l.npc)?.npc ?? conv.npcId;
   const npcGender = NPCS[lastNpc]?.gender ?? "f";
-  const look = lookup(sit);
+  const look = hintEntityLookup(sit, g);
+  const selected = chosen === undefined ? undefined : look(chosen);
   const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
   const examples = g.examples?.length ? g.examples : ents.slice(0, 4).map((e) => e.id);
   const { name, surname } = exampleVars();
-  const items = g.items.map((it, i) => {
+  const items = hintItemsForChoice(g, chosen, selected).map(({ it, i }) => {
     const pool = ents.filter((e) => !it.only || it.only(e));
-    let ex: string | undefined = chosen && pool.some((e) => e.id === chosen) ? chosen : undefined;
+    let ex = selected?.id;
     if (!ex && g.slot) ex = examples.find((x) => pool.some((e) => e.id === x) && examples.indexOf(x) === i % examples.length) ?? pool.find((e) => examples.includes(e.id))?.id ?? pool[0]?.id;
-    if (g.slot && chosen && !pool.some((e) => e.id === chosen)) return null; // this pattern doesn't suit the chosen item
     let gap: Sentence | null = null, full: Sentence | null = null;
     try {
       gap = compose(it.s, { name: "…" }, { look, addressee: gender, speaker: npcGender, formal });
