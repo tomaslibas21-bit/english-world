@@ -109,7 +109,7 @@ describe("phrase context review", () => {
     }
 
     const { phrases = [] } = await loadPhrasePool();
-    expect(phrases.length).toBeGreaterThan(180);
+    expect(phrases.length).toBeGreaterThanOrEqual(120);
     for (const phrase of phrases) {
       expect(standaloneGloss(phrase.f, phrase.p, phrase.id)).toBe(phrase.p);
       const prompt = phrasePrompt(phrase, phrases, () => 0.5);

@@ -1,3 +1,4 @@
+import { reviewedRideWords } from "./rideTranslations";
 import { dropsPhrase, standaloneGloss } from "../../content/phrase-context";
 import { ROUTE } from "../../content/route";
 import { allowedGap, allowedWord, lemma, normalized, overlapsBoard, sameMeaning, sameShape, tokens } from "./selection";
@@ -252,15 +253,19 @@ export async function loadPool(progress: Progress, cards: readonly Card[], hasCl
   const first = translationOnly ? await collectTranslationWords(primary, progress, cards, hasClip, false, false, true)
     : buildPool(primary, progress, cards, hasClip);
   const { borrowed } = collectWords(starters, progress, cards, hasClip, true);
-  if (!expand) return { ...first, borrowed };
+  if (!expand) {
+    const pool = { ...first, borrowed };
+    return translationOnly ? reviewedRideWords(pool) : pool;
+  }
   const reserveIds = [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id))
     .slice(0, spanish ? 18 : 12).map(({ id }) => id).filter((id) => !ordered.slice(0, 12).includes(id));
   const [rest, fallback] = await Promise.all([definitions(ordered.slice(8, 12)), definitions(reserveIds)]);
   const collect = translationOnly ? collectTranslationWords : collectWords;
   const learned = await collect(rest, progress, cards, hasClip, false, false, translationOnly);
   const reserve = (await collect(fallback, progress, cards, hasClip, false, true, translationOnly)).words;
-  return { words: [...first.words, ...learned.words], gaps: [...first.gaps, ...learned.gaps], borrowed, reserve,
+  const pool = { words: [...first.words, ...learned.words], gaps: [...first.gaps, ...learned.gaps], borrowed, reserve,
     gapChoices: [...(first.gapChoices ?? []), ...(learned.gapChoices ?? [])] };
+  return translationOnly ? reviewedRideWords(pool) : pool;
 }
 
 function shuffle<T>(values: readonly T[], rng: () => number): T[] {

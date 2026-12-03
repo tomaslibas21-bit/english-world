@@ -61,7 +61,7 @@ describe("live word rides", () => {
     const lt = EDITION.helper === "lt";
     const blocked = new Set(lt ? ["štai", "aišku"] : ["there you go", "got it"]);
     const listo = (word: { en: string }) => wordKey(word.en) === "listo";
-    expect(pool.words.filter(listo).map(({ lt }) => wordKey(lt))).toEqual(expect.arrayContaining([...blocked]));
+    expect(pool.words.filter(listo).map(({ lt }) => wordKey(lt)).some((lt) => blocked.has(lt))).toBe(false);
     const { listen, reserve } = wordPrompts(pool);
     const prompts = [...listen, ...reserve];
     const ready = prompts.find(({ word }) => listo(word) && word.situation === "s72-cafe")!;
@@ -97,10 +97,48 @@ describe("live word rides", () => {
     for (const { en, lt } of contextual) {
       const pair = contextPair(en, lt);
       expect(standaloneGloss(en, lt), pair).toBeNull();
-      expect(raw.has(pair)).toBe(true);
+      expect(raw.has(pair)).toBe(false);
       expect(boardPairs.has(pair)).toBe(false);
       expect(reviewPairs.has(pair)).toBe(false);
     }
+  });
+
+  it("uses standalone luck and baggage readings and blocks courtesy cards from re-entry", async () => {
+    const progress = emptyProgress();
+    for (const id of ["s33-small-talk", "s65b-baggage", "s74-clothes"]) {
+      progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    }
+    const lithuanian = EDITION.helper === "lt";
+    const oldReadings = [
+      { en: "¡Qué suerte!", lt: lithuanian ? "Jums pasisekė!" : "Lucky you!", situationId: "s33-small-talk" },
+      { en: "Rígida.", lt: lithuanian ? "Kietas." : "Hard-shell.", situationId: "s65b-baggage" },
+      { en: "¡Qué bueno!", lt: "Good for you!", situationId: "s33-small-talk" },
+      { en: "¡Para servirle!", lt: lithuanian ? "Mielai!" : "My pleasure!", situationId: "s74-clothes" },
+    ];
+    const cards = oldReadings.map((pair) => newCard({ ...pair, sentence: { en: pair.en, lt: pair.lt } }, 0));
+    const pool = await loadPool(progress, cards, () => true, true, true);
+    const { listen, reserve } = wordPrompts(pool);
+    const prompts = [...listen, ...reserve];
+    const luck = prompts.find(({ word }) => wordKey(word.en) === "qué suerte")!;
+    const rigid = prompts.find(({ word }) => wordKey(word.en) === "rígida")!;
+    expect(luck.options[luck.right]).toBe(lithuanian ? "Kokia sėkmė" : "What luck");
+    expect(rigid.options[rigid.right]).toBe(lithuanian ? "kieta" : "rigid");
+    const options = new Set(prompts.flatMap(({ word, optionWords }) =>
+      [word, ...optionWords?.values() ?? []].map(({ en, lt }) => contextPair(en, lt))));
+    for (const { en, lt } of oldReadings) expect(options.has(contextPair(en, lt))).toBe(false);
+
+    const { sentence } = gateAnswerEntry(luck, "");
+    expect(sentence.units).toEqual(lithuanian
+      ? [{ en: "¡Qué", lt: "Kokia" }, { en: "suerte!", lt: "sėkmė!" }]
+      : [{ en: "¡Qué", lt: "What" }, { en: "suerte!", lt: "luck!" }]);
+    const before = useCards.getState();
+    try {
+      useCards.setState({ cards: [], keys: new Set() });
+      const score = new RunScore();
+      score.answer(luck, luck.right);
+      expect(keepRunPhrases(score)).toBe(1);
+      expect(savedCaptionSentence(useCards.getState().cards[0])).toEqual(sentence);
+    } finally { useCards.setState(before, true); }
   });
 
   it("adds speed points to correct gates only", () => {

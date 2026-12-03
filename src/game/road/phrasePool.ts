@@ -1,3 +1,4 @@
+import { reviewedRidePhrase } from "./rideTranslations";
 import { loadPcPhraseDeck } from "../../editions/es/content/phrases/deck";
 import { allowedPhrase, normalized, phraseOptionRank, samePhraseMeaning } from "./selection";
 import { shufflePrompt, type Phrase, type Prompt, type PromptPool } from "./words";
@@ -38,7 +39,7 @@ async function loadRecordedDeck() {
   for (const phrase of phrases) {
     if (phrase.words.length > 1 && phrase.t.length === phrase.words.length) recorded.set(recordingKey(phrase.f), phrase);
   }
-  return phrases.filter(allowedPhrase);
+  return phrases.filter((phrase) => allowedPhrase(phrase) && reviewedRidePhrase(phrase.id));
 }
 
 export function warmGateRecordings() {
