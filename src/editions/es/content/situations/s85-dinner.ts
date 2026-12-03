@@ -1391,7 +1391,10 @@ export const dinner: SituationDef = {
     { id: "coat", done: (c) => !!c.s.coatSaid,
       ask: (c) => { c.s.coatSaid = true; dan(c, "coat"); },
       expects: ["gift", "thanks_invite", "praise_home"],
-      suggest: [{ lt: "Say thanks", hint: "coat" }, { lt: "Give your gift", hint: "gift", options: "gift" }] },
+      suggest: (c) => [
+        { lt: "Say thanks", hint: c.s.gift ? "coat_thanks" : "coat" },
+        ...(!c.s.gift ? [{ lt: "Give your gift", hint: "gift", options: "gift" }] : []),
+      ] },
     { id: "diet", when: (c) => !!c.s.dietTwist, done: (c) => !!c.s.diet || asked(c, "diet") >= 2,
       ask: (c) => { bump(c, "diet"); if (asked(c, "diet") > 1) { dan(c, "diet_reask"); return; } c.twist("diet"); dan(c, "ask_diet"); },
       expects: ["diet_ok_ctx", "diet_veg_ctx", "diet_allergy_ctx"],
@@ -1720,6 +1723,12 @@ export const dinner: SituationDef = {
         "Bueno, ya me voy.", "¡Gracias por todo!"],
       expect: { complete: true, state: { badSaid: true, seconds: undefined, coffeeSettled: true } }, auto: AUTO },
   ],
+};
+
+dinner.hints.coat_thanks = {
+  ...dinner.hints.coat,
+  lt: "Say thanks",
+  items: dinner.hints.coat.items.filter(({ id }) => !id.startsWith("gf_")),
 };
 
 export default dinner;

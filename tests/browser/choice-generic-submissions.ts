@@ -83,7 +83,17 @@ export async function checkGenericSubmissions(rows: string[][], spanish: boolean
           }
           // Check that binding the reference preserves the dialogue's ordinary follow-up.
           const ordinary = atPrompt(sit, step, option, spanish, sharedNlu);
-          const ordinaryReply = scene === "s63-party" && hint === "job" ? `I'm a ${option}.` : reply;
+          let ordinaryReply = scene === "s63-party" && hint === "job" ? `I'm a ${option}.` : reply;
+          if (scene === "s74-clothes" && step === "tryon" && /^(How much |¿Cuánto cuesta)/.test(reply)) {
+            const garment = sit.entities?.clothing?.find(entity => entity.id === option);
+            if (!garment) throw new Error(`Missing garment ${option}`);
+            const name = garment.en.replaceAll(" | ", " ");
+            ordinaryReply = spanish ? `${reply.slice(0, -1)} ${name}?` : reply.replace(/(?:it|they)\?$/, `the ${name}?`);
+            const quote = result.lines.find(line => line.lineId === "price_is" || line.lineId === "price_is_pl");
+            if (dialogue.s.item?.id !== option || quote?.vars.price !== garment.attrs?.price) {
+              failures.push(`${label}: expected garment ${option} at ${garment.attrs?.price}, got ${dialogue.s.item?.id} at ${quote?.vars.price}`);
+            }
+          }
           const response = ordinary.input(ordinaryReply);
           const ordinaryNext = ordinary.pending?.id ?? ordinary.effectiveStep()?.id;
           if (scene === "s75-pharmacy" && step === "pay" && /^How much (is|are) /.test(reply)) {

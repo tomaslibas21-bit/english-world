@@ -2269,7 +2269,8 @@ export const clothes: SituationDef = {
     beach_unknown(c) { c.say("beach"); c.hold(); },
     sweet(c) { c.say("sweet_back"); },
     ask_price(c, slots) {
-      const g0 = fromSlot(slots.item);
+      // The try-on price picker passes clothing directly. A named garment supplies the full item slot.
+      const g0 = fromSlot(slots.item ?? (c.step === "tryon" ? slots : undefined));
       // "¿Cuánto es?" at the register: the total (not the price, the discount and then the total again)
       if (!g0 && c.s.mode !== "return" && c.s.decision === "take" && c.s.totalSaid && !c.s.paid && cur(c)) { sayTotal(c); return; }
       if (g0 && (!cur(c) || cur(c)!.id !== g0.id)) applyItem(c, g0);
