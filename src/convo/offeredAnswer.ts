@@ -4,7 +4,7 @@ import { foldAccents, NEGATION_TOKENS, tokenizeInput } from "./normalize";
 import { soundKey } from "./soundalike";
 import { pickSuggestions, rankAnswers } from "./suggest";
 
-export type OfferedAnswer = Sentence & { repairable: boolean };
+export type OfferedAnswer = Sentence & { repairable: boolean; picked?: { intent: string; slot: string; option: string; hintId: string } };
 
 const NEGATIVE = new Set([...NEGATION_TOKENS, "not", "no", "never", "nunca", "nada", "ni", "jamas", "nadie", "tampoco", "cannot"]);
 const negative = (word: string) => NEGATIVE.has(foldAccents(word)) || word.endsWith("n't") || /^(?:is|are|was|were|do|does|did|has|have|had|ca|could|wo|would|sha|should|must|need|might|ai)n'?t$/.test(word);

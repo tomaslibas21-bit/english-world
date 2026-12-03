@@ -114,7 +114,7 @@ export function hintItemsForChoice(g: HintGroup, chosen?: string, selected?: Ent
   for (const entry of available) {
     if (/\{X[}.:]/.test(entry.it.s.en)) substituted.push(entry);
     else if (entry.it.choices) fixed.push(entry);
-    else general.push(entry);
+    else if (entry.it.only || g.sharedAfterPick === true || g.sharedAfterPick?.includes(entry.it.id)) general.push(entry);
   }
   return [...substituted, ...fixed, ...general];
 }
@@ -175,12 +175,12 @@ function namedItems(ents: EntityDef[], heard: Tokens): string[] {
 
 /** Every model answer of the groups the learner could have meant: each item with the chosen item, or
  *  with the group's example and any item the learner named. */
-export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string }[], o: AnswerOpts, heard: string[]): OfferedAnswer[] {
+export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string; focused?: boolean }[], o: AnswerOpts, heard: string[]): OfferedAnswer[] {
   const look = entityLookup(sit);
   const heardToks = heard.flatMap((h) => tokenizeInput(h).variants[0] ?? []);
   const out: OfferedAnswer[] = [];
   const seen = new Set<string>();
-  for (const { g, chosen } of groups) {
+  for (const { g, chosen, focused } of groups) {
     const groupLook = hintEntityLookup(sit, g, look);
     const selected = chosen === undefined ? undefined : groupLook(chosen);
     const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
@@ -194,7 +194,9 @@ export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chos
         if (s && !seen.has(s.en)) {
           seen.add(s.en);
           const repairable = (!g.slot || !!chosen) && !/\{\$/.test(JSON.stringify(it.s));
-          out.push({ ...s, repairable });
+          const picked = focused && it.pickedIntent && g.slot && chosen
+            ? { intent: it.pickedIntent, slot: g.slot, option: chosen, hintId: it.id } : undefined;
+          out.push({ ...s, repairable, ...(picked && { picked }) });
         }
       }
     }

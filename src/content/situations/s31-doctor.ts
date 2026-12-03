@@ -995,7 +995,7 @@ export const doctor: SituationDef = {
       lt: "Pasakyti, kas negerai", slot: "symptom", examples: ["sore_throat", "cough", "headache", "stomachache"],
       items: [
         ...haveItems(),
-        { id: "song", s: t("I've got | a | sore | throat | and | a | temperature.", "Turiu | — | skaudančią | gerklę | ir | — | temperatūros.", "Skauda gerklę ir turiu temperatūros."),
+        { id: "song", choices: [], s: t("I've got | a | sore | throat | and | a | temperature.", "Turiu | — | skaudančią | gerklę | ir | — | temperatūros.", "Skauda gerklę ir turiu temperatūros."),
           only: (e) => e.id === "sore_throat" || e.id === "fever", note: "„A temperature“ – karščiavimas. Amerikiečiai dar dažniau sako „a fever“." },
         ...bodyItems(),
         { id: "swallow", s: t("It hurts | when | I | swallow.", "Skauda | kai | aš | ryju.", "Skauda, kai ryju."), only: (e) => e.id === "sore_throat" },
@@ -1012,7 +1012,7 @@ export const doctor: SituationDef = {
       lt: "Pasakyti, kaip jautiesi",
       items: [
         { id: "feel_bad", s: t("Not | so | good.", "Ne | taip | gerai.", "Nelabai.") },
-        { id: "song", s: t("Not | great. | I've got | a | sore | throat | and | a | temperature.", "Ne | itin. | Turiu | — | skaudančią | gerklę | ir | — | temperatūros.",
+        { id: "song", choices: [], s: t("Not | great. | I've got | a | sore | throat | and | a | temperature.", "Ne | itin. | Turiu | — | skaudančią | gerklę | ir | — | temperatūros.",
           "Nekaip. Skauda gerklę ir turiu temperatūros.") },
         { id: "feel_sick", s: t("I | don't feel | well.", "Aš | nesijaučiu | gerai.", "Blogai jaučiuosi.") },
       ],

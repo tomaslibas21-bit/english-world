@@ -673,6 +673,7 @@ export const dinner: SituationDef = {
       ],
     },
     gift: {
+      sharedAfterPick: true,
       lt: "Įteikti dovanėlę", slot: "gift", examples: ["flowers", "wine", "chocolates", "cake"],
       items: [
         { id: "gf_for_you", s: t("These | are | for you.", "Tai | yra | jums.", "Čia jums.") },

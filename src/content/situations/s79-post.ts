@@ -675,9 +675,9 @@ export const post: SituationDef = {
       items: [
         { id: "svc_please", s: t("{X}, | please.", "{X:nom}, | prašau.", "{X:nom}, prašau.") },
         { id: "svc_take", s: t("I'll take | {X}.", "Imsiu | {X:acc}.", "Imsiu {X:acc}.") },
-        { id: "svc_cheaper", s: t("The | cheaper | one, | please.", "— | Pigesnį | variantą, | prašau.", "Pigesnį variantą, prašau.",
+        { id: "svc_cheaper", choices: ["first"], pickedIntent: "service_ans", s: t("The | cheaper | one, | please.", "— | Pigesnį | variantą, | prašau.", "Pigesnį variantą, prašau.",
           { flags: { 2: "Prop-word “one” = the option: variantą." } }) },
-        { id: "svc_faster", s: t("The | fastest | one, | please.", "— | Greičiausią | variantą, | prašau.", "Greičiausią variantą, prašau.",
+        { id: "svc_faster", choices: ["express"], pickedIntent: "service_ans", s: t("The | fastest | one, | please.", "— | Greičiausią | variantą, | prašau.", "Greičiausią variantą, prašau.",
           { flags: { 2: "Prop-word “one” = the option: variantą." } }) },
         { id: "q_cheaper", s: t("Is | there | anything | cheaper?", "Ar yra | — | kas nors | pigesnio?", "Ar yra kas nors pigesnio?",
           { flags: { 1: "Existential “there” has no Lithuanian word; Ar yra carries “Is there”." } }) },

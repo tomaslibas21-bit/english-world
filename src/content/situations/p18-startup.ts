@@ -1129,6 +1129,7 @@ export const startup: SituationDef = {
       ],
     },
     overload: {
+      sharedAfterPick: true,
       lt: "Pasakyti, kad darbų jau per daug", slot: "task", examples: ["bugs", "emails"],
       items: [
         { id: "ears", s: t("I'm | up to my ears | in | {X}.", "Man | iki ausų | — | {X:gen}.", "{X:gen} turiu iki ausų.",
@@ -1214,6 +1215,7 @@ export const startup: SituationDef = {
       ],
     },
     midnight: {
+      sharedAfterPick: ["paid"],
       lt: "Derėtis dėl darbo iki vidurnakčio", slot: "hour", examples: ["h7", "h6", "h8"],
       items: [
         { id: "until_time", s: t("I | can | stay | until | {X}, | but | then | I'll call it a day.", "Aš | galiu | likti | iki | {X:gen}, | bet | tada | baigsiu darbą.",

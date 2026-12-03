@@ -637,8 +637,13 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
     scroll.closest(".convo")?.querySelector(".transcript")?.dispatchEvent(
       new CustomEvent("conversation-show-choices", { detail: { first: false, picked: true } }),
     );
-    scroll.scrollTop = Math.max(0, scroll.scrollTop + firstChip.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 4);
-    scroll.dispatchEvent(new Event("scroll"));
+    const alignChip = () => {
+      scroll.scrollTop += firstChip.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 4;
+    };
+    alignChip();
+    // A touch on the alternative prompt can finish scrolling after React commits the new chips.
+    const frame = requestAnimationFrame(alignChip);
+    return () => cancelAnimationFrame(frame);
   }, [conv.focus]);
 
   // hiding the guide mid-practice stops it (the mic is never left on unseen)
@@ -912,14 +917,17 @@ function Hints({ sit, formal, gender }: { sit: SituationDef; formal: boolean; ge
   const setConv = useStore((s) => s.setConv);
   const used = useStore((s) => sitProgress(s.progress, sit.id).used);
   const open = conv.openHint !== null;
+  const focused = conv.suggest[conv.focus]?.hint;
+  const pickedGroup = focused && conv.chosen[focused] ? focused : undefined;
   const groups = useMemo(() => {
+    if (pickedGroup) return [[pickedGroup, sit.hints[pickedGroup] ?? GLOBAL.hints[pickedGroup]]] as [string, HintGroup][];
     const ids = [...conv.hints];
     if (conv.openHint && !ids.includes(conv.openHint)) ids.unshift(conv.openHint);
     const own = ids.map((id) => [id, sit.hints[id] ?? GLOBAL.hints[id]] as [string, HintGroup | undefined]).filter((x) => x[1]) as [string, HintGroup][];
     // the open group first
     own.sort((a, b) => (a[0] === conv.openHint ? -1 : b[0] === conv.openHint ? 1 : 0));
     return own;
-  }, [conv.hints, conv.openHint, sit]);
+  }, [conv.hints, conv.openHint, pickedGroup, sit]);
 
   return (
     <div className="hints">

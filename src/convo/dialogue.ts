@@ -291,8 +291,17 @@ export class Conversation {
 
   get awaitingSoundConfirmation() { return this.soundCheck !== null; }
 
+  /** A chip supplies the entity omitted by an exact, authored fallback. Use normal turn handlers. */
+  private matchPicked(text: string, picked: NonNullable<OfferedAnswer["picked"]>) {
+    const tags = ["h:" + picked.hintId];
+    const segment = { intent: picked.intent, slots: { [picked.slot]: picked.option }, tags };
+    const tokens = specificKey(text).split(" ");
+    const best: Parse = { segments: [segment], tags, flags: new Set(), cost: 0, tokens };
+    return { res: { ok: true, best, alternatives: [], prefix: false, tokens }, text, fix: null };
+  }
+
   /** The learner said/typed something. */
-  input(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true): TurnOut {
+  input(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true, picked?: OfferedAnswer["picked"]): TurnOut {
     this.out = this.newOut();
     this.held = false;
     this.replayed = false;
@@ -302,6 +311,7 @@ export class Conversation {
     // open; any other understood answer closes it (below).
     let checkOpen = false;
     if (this.soundCheck) {
+      picked = undefined;
       const sc = this.soundCheck;
       const reply = this.checkReply(text);
       if (reply === "yes") { this.soundCheck = null; text = sc.fixed; }
@@ -314,7 +324,9 @@ export class Conversation {
       else checkOpen = true;
     }
     this.out.heard = text;
-    const { res, text: matched, fix } = this.matchInput(text, offered, spanish, rule);
+    const { res, text: matched, fix } = picked
+      ? this.matchPicked(text, picked)
+      : this.matchInput(text, offered, spanish, rule);
     text = matched;
     // Entity names heard only by sound still require confirmation.
     if (fix) {

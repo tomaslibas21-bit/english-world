@@ -1192,7 +1192,7 @@ export const party: SituationDef = {
         { id: "f_like", s: t("I | love | {X}.", "Aš | labai mėgstu | {X:acc}.", "Labai mėgstu {X:acc}."), only: (e) => e.attrs?.kind === "act" },
         { id: "f_play", s: t("I | play | {X}.", "Aš | žaidžiu | {X:acc}.", "Žaidžiu {X:acc}."), only: (e) => e.attrs?.kind === "play" },
         { id: "f_play", s: t("I | play | the | {X}.", "Aš | groju | — | {X:ins}.", "Groju {X:ins}."), only: (e) => e.attrs?.kind === "instr" },
-        { id: "f_verbs", choices: ["running", "reading", "cooking"], s: t("I | run, | I | read, | I | cook.", "Aš | bėgioju, | aš | skaitau, | aš | gaminu.", "Bėgioju, skaitau, gaminu.") },
+        { id: "f_verbs", choices: [], s: t("I | run, | I | read, | I | cook.", "Aš | bėgioju, | aš | skaitau, | aš | gaminu.", "Bėgioju, skaitau, gaminu.") },
       ],
     },
     reading: {

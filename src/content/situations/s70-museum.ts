@@ -921,7 +921,7 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_mix", choices: [], s: t("One | adult | and | one | student, | please.", "Vieną | suaugusiojo | ir | vieną | studento, | prašau.", "Vieną suaugusiojo ir vieną studento bilietą, prašau.") },
         { id: "ty_they_all", choices: ["adult"], s: t("They're | all | adults.", "Jie | visi | suaugę.", "Visi suaugę.", { flags: { 0: "“They're”: the copula has no separate Lithuanian word; jie carries the subject." } }) },
-        { id: "ty_senior_child", choices: ["senior"], s: t("One | senior | and | one | child.", "Vieną | senjoro | ir | vieną | vaiko.", "Vieną senjoro ir vieną vaiko bilietą.") },
+        { id: "ty_senior_child", choices: [], s: t("One | senior | and | one | child.", "Vieną | senjoro | ir | vieną | vaiko.", "Vieną senjoro ir vieną vaiko bilietą.") },
       ],
     },
     okay: {

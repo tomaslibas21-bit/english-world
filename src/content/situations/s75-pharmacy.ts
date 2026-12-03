@@ -997,6 +997,7 @@ export const pharmacy: SituationDef = {
     },
     // Answers to "Would you like to try it?" (the recommendation)
     accept: {
+      sharedAfterPick: true,
       lt: "Sutikti arba paklausti daugiau", slot: "product", examples: ["ibuprofen", "lozenges", "cold_medicine", "cough_syrup"],
       items: ordered(
         hv("rec_try", "Okay, | I'll try | it.", "Okay, | I'll try | them.", "Gerai, | pabandysiu | {jis@X:acc}.", "Gerai, pabandysiu."),
@@ -1016,6 +1017,7 @@ export const pharmacy: SituationDef = {
     },
     // Answers to "Do you know how to take it?" / "Have you taken it before?"
     dose: {
+      sharedAfterPick: true,
       lt: "Paklausti, kaip vartoti", slot: "product", examples: ["ibuprofen", "cough_syrup", "lozenges", "allergy_medicine"],
       items: ordered(
         [...hv("dose_how", "No. | How | often | should | I | take | it?", "No. | How | often | should | I | take | them?", "Ne. | Kaip | dažnai | turėčiau | aš | vartoti | {jis@X:acc}?",
@@ -1051,6 +1053,7 @@ export const pharmacy: SituationDef = {
       ),
     },
     ask: {
+      sharedAfterPick: true,
       lt: "Paklausti apie vaistą", slot: "product", examples: ["ibuprofen", "cough_syrup", "lozenges", "allergy_medicine"],
       items: ordered(
         [...hv("q_how_often", "How | often | should | I | take | it?", "How | often | should | I | take | them?", "Kaip | dažnai | turėčiau | aš | vartoti | {jis@X:acc}?", "Kaip dažnai reikia vartoti?", {},

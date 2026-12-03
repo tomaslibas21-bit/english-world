@@ -920,23 +920,23 @@ export const bank: SituationDef = {
       ],
     },
     id: {
-      lt: "Parodyti asmens dokumentą",
+      lt: "Parodyti asmens dokumentą", slot: "doc",
       items: [
         { id: "id_here", choices: ["passport"], s: t("Here's | my | passport.", "Štai | mano | pasas.", "Štai mano pasas.") },
-        { id: "form_here", choices: ["id_card"], s: t("Sure, | here you go.", "Žinoma, | prašom.", "Žinoma, prašom.") },
+        { id: "form_here", choices: ["id_card"], pickedIntent: "show_doc", s: t("Sure, | here you go.", "Žinoma, | prašom.", "Žinoma, prašom.") },
         { id: "id_ok", choices: ["passport"], s: t("Is | a | passport | okay?", "Ar | — | pasas | tinka?", "Ar tinka pasas?", { flags: { 0: "“Is” in a question = the particle ar; the verb tinka takes over the copula (linked to “okay”)." } }) },
         { id: "id_only", choices: ["passport"], s: t("I | only | have | my | passport.", "Aš | tik | turiu | savo | pasą.", "Turiu tik pasą.") },
-        { id: "form_here", choices: ["visa"], afterPick: true, s: t("Here you go.", "Prašom.", "Prašom.") },
+        { id: "form_here", choices: ["visa"], pickedIntent: "show_doc", afterPick: true, s: t("Here you go.", "Prašom.", "Prašom.") },
         { id: "id_license", choices: ["license"], s: t("I | also | have | a | driver's | license.", "Aš | taip pat | turiu | — | vairuotojo | pažymėjimą.", "Turiu ir vairuotojo pažymėjimą.") },
       ],
     },
     proof: {
-      lt: "Parodyti adreso įrodymą",
+      lt: "Parodyti adreso įrodymą", slot: "proof",
       items: [
         { id: "proof_lease", choices: ["lease"], s: t("Here's | my | lease.", "Štai | mano | nuomos sutartis.", "Štai mano nuomos sutartis.") },
         { id: "proof_bill", choices: ["utility_bill"], s: t("I | have | a | utility | bill.", "Aš | turiu | — | komunalinių paslaugų | sąskaitą.", "Turiu komunalinių paslaugų sąskaitą.") },
         { id: "proof_ok", choices: ["lease"], s: t("Is | a | lease | okay?", "Ar | — | nuomos sutartis | tinka?", "Ar tinka nuomos sutartis?", { flags: { 0: "“Is” in a question = the particle ar; the verb tinka takes over the copula (linked to “okay”)." } }) },
-        { id: "proof_ok", choices: ["statement"], afterPick: true, s: t("Is | this | okay?", "Ar | tai | tinka?", "Ar tai tinka?") },
+        { id: "proof_ok", choices: ["statement"], pickedIntent: "give_proof", afterPick: true, s: t("Is | this | okay?", "Ar | tai | tinka?", "Ar tai tinka?") },
         { id: "proof_moved", choices: [], s: t("I | just | moved | here.", "Aš | ką tik | persikėliau | čia.", "Ką tik čia persikėliau.") },
         { id: "proof_none", choices: [], s: t("I | don't have | a | bill | yet.", "Aš | neturiu | — | sąskaitos | kol kas.", "Kol kas neturiu jokios sąskaitos už paslaugas.") },
       ],

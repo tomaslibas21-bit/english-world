@@ -1131,6 +1131,6 @@ function daysFromText(heard: string): number | undefined {
 
 // The SUV clips use the wrong article. Use the existing rental request until corrected audio is available.
 const rentRequest = rental.hints.walkin.items.find((item) => item.id === "rent")!;
-rental.hints.size.items.push({ ...rentRequest, choices: ["suv"], afterPick: true });
+rental.hints.size.items.push({ ...rentRequest, choices: ["suv"], pickedIntent: "size_ctx", afterPick: true });
 
 export default rental;

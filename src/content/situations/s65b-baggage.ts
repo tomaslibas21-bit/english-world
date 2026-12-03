@@ -670,7 +670,7 @@ export const baggage: SituationDef = {
         { id: "f_num", s: t("It | was | flight | 482 | from | {X}.", "Tai | buvo | skrydis | 482 | iš | {X:gen}.", "Skridau skrydžiu 482 iš {X:gen}.", { say: "It was flight four eight two from {X}." }) },
         { id: "f_dunno", s: t("I | don't remember | the | flight | number.", "Aš | neprisimenu | — | skrydžio | numerio.", "Neprisimenu skrydžio numerio.") },
         { id: "f_from", s: t("I | flew | in | from | {X}.", "Aš | atskridau | — | iš | {X:gen}.", "Atskridau iš {X:gen}.", { flags: { 2: "“in”: no separate word; the prefix at- of atskridau carries it." } }) },
-        { id: "f_conn", s: t("I | had | a | connection | in {X}.", "Aš | turėjau | — | persėdimą | {X:loc}.", "Persėdau {X:loc}.") },
+        { id: "f_conn", choices: [], s: t("I | had | a | connection | in {X}.", "Aš | turėjau | — | persėdimą | {X:loc}.", "Persėdau {X:loc}.") },
       ],
     },
     // "That's okay. From which city?"

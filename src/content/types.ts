@@ -60,12 +60,16 @@ export interface HintItem {
   choices?: readonly string[];
   /** A recorded reply borrowed from another prompt, offered only after a pick. */
   afterPick?: boolean;
+  /** Interpret this exact fallback with the selected entity in the group's slot. */
+  pickedIntent?: string;
   register?: "polite" | "neutral" | "casual";
   /** Short Lithuanian usage note. */
   note?: string;
 }
 
 export interface HintGroup {
+  /** Fixed replies reviewed for every option. True for prompts about the selected item's fit, price, etc. */
+  sharedAfterPick?: true | readonly string[];
   /** Fill name placeholders with the learner's profile on this group's examples. */
   ownName?: boolean;
   /** What you want to communicate, in Lithuanian ("Užsisakyti gėrimą"). */
