@@ -109,7 +109,8 @@ async function checkDinner(page, town, url) {
   const general = english ? "These are for you." : "Esto es para ustedes.";
   const smallGift = english ? "Here's a little something for you." : "Es un detallito para ustedes.";
   const gifts = [
-    ["arrive", "cake", english ? smallGift : general, english ? "I brought you a cake." : "Les traje un pastel.", "gift_dessert", "coat"],
+    ["arrive", english ? "pie" : "pan_dulce", english ? smallGift : general,
+      english ? "I brought you a pie." : "Les traje pan dulce.", english ? "gift_dessert" : "gift_pan", "coat"],
     ["coat", "wine", english ? smallGift : general, english ? "I brought you some wine." : "Les traje un vino.", "gift_wine", "drink"],
     ["arrive", "flowers", general, english ? "I brought you some flowers." : "Les traje flores.", "gift_flowers", "coat"],
     ["coat", "cake", smallGift, english ? "I brought you a cake." : "Les traje un pastel.", "gift_dessert", "drink"],
@@ -146,6 +147,58 @@ async function checkDinner(page, town, url) {
     assert(result.lines.includes(next === "coat" ? "coat" : "ask_drink") || result.lines.includes("what_can_i_get"),
       JSON.stringify(result));
     console.log(`${town} s85-dinner/${step}: ${option} → ${next} · ${result.lines.join(", ")}`);
+    if (next === "coat") {
+      const suggestions = await page.evaluate(() => window.__ew.store.getState().conv.suggest);
+      assert(suggestions.every(s => s.hint !== "gift"), "The coat question still offers a gift after the host accepted one");
+      assert.equal(await page.locator(".guide .chips .chip[aria-pressed]").count(), 0);
+      const coatReplies = [
+        ...await replyTexts(page.locator(".guide-examples .gx-text")),
+        ...await expandedReplies(page),
+      ];
+      assert(coatReplies.length > 0);
+      assert(coatReplies.every(text => ![general, smallGift].includes(text) && !/^(I brought you|Les traje) /.test(text)),
+        `Gift replies at the coat question: ${coatReplies.join(", ")}`);
+      await submitReply(page, english ? "Thanks." : "Gracias.");
+      const afterCoat = await page.evaluate(() => ({
+        gift: window.__ew.game.activeSession.conv.s.gift,
+        next: window.__ew.store.getState().conv.stepId,
+      }));
+      assert.deepEqual(afterCoat, { gift: option, next: "drink" });
+      console.log(`${town} s85-dinner/coat: first gift kept, second gift guide hidden, drink question reached`);
+    }
+  }
+}
+
+async function checkClothesPrice(page, town, url) {
+  const english = town === "MH";
+  const reply = english ? "How much is it?" : "¿Cuánto cuesta?";
+  const firstItem = english ? "jacket" : "guayabera";
+  const pickedItem = english ? "scarf" : "sombrero";
+  const row = fixtures.find(([layer, scene, turn, group]) => layer === town
+    && scene === "s74-clothes" && turn === "tryon" && group === "price");
+  assert(row);
+  await page.goto(url + "/?sit=s74-clothes", { waitUntil: "domcontentloaded" });
+  await page.locator(".scene-start").click();
+  await waitForLearner(page);
+  // Disable optional stock, discount and color detours so the scene reaches the same question on every seed.
+  await page.evaluate(() => Object.assign(window.__ew.game.activeSession.conv.s,
+    { soldOut: false, lastOne: false, onSale: false, askColor: false }));
+  await submitReply(page, english ? "I'm looking for a jacket." : "Busco una guayabera.");
+  await submitReply(page, english ? "Medium, please." : "Mediana, por favor.");
+
+  for (const [option, expected] of english ? [[firstItem, 5999], [pickedItem, 2499]] : [[firstItem, 95000], [pickedItem, 39000]]) {
+    await focusHint(page, "price", "tryon");
+    await selectOption(page, row, option);
+    assert((await replyTexts(page.locator(".guide-examples .gx-text"))).includes(reply));
+    await submitReply(page, reply);
+    const result = await page.evaluate(() => {
+      const dialogue = window.__ew.game.activeSession.conv;
+      const quote = dialogue.out.lines.find(line => line.lineId === "price_is");
+      return { item: dialogue.s.item.id, price: quote?.vars.price, text: quote?.sentence.en };
+    });
+    assert.equal(result.price, expected, `Price for ${option}: ${result.text}`);
+    assert.equal(result.item, option);
+    console.log(`${town} s74-clothes/tryon: ${option} · ${result.text}`);
   }
 }
 
@@ -212,6 +265,7 @@ try {
       console.log(`${town} ${sit}/${step}: ${option} → ${next} · ${result.question}`);
     }
     await checkDinner(page, town, url);
+    await checkClothesPrice(page, town, url);
     if (sources.has(town)) {
       await page.goto(sources.get(town), { waitUntil: "domcontentloaded" });
       const result = await page.evaluate(async ({ rows, spanish }) => {

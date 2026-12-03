@@ -1770,7 +1770,8 @@ export const clothes: SituationDef = {
     },
     sweet(c) { c.say("sweet_back"); },
     ask_price(c, slots) {
-      const g0 = fromSlot(slots.item);
+      // The try-on price picker passes clothing directly. A named garment supplies the full item slot.
+      const g0 = fromSlot(slots.item ?? (c.step === "tryon" ? slots : undefined));
       if (g0 && (!cur(c) || cur(c)!.id !== g0.id)) applyItem(c, g0);
       if (!cur(c)) applyItem(c, null);
       const g = cur(c)!;
