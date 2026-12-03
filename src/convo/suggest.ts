@@ -15,7 +15,7 @@ import { normalizeLearnerName } from "../state/learnerName";
 import { compose, type EntityLookup, type Sentence } from "./compose";
 import type { OfferedAnswer } from "./offeredAnswer";
 import { entityForms } from "./dialogue";
-import type { EntityDef, HintGroup, SituationDef } from "../content/types";
+import type { EntityDef, HintGroup, HintItem, SituationDef } from "../content/types";
 import { isConfirmation, levenshtein, NEGATION_TOKENS, normalizedVariants, SOFT_FILLERS, surfaceTokens, tokenizeInput, tokenSimilarity, type Tokens } from "./normalize";
 
 // ---------------------------------------------------------------------------------------------
@@ -100,6 +100,8 @@ function composeFull(g: HintGroup, i: number, X: string | undefined, o: AnswerOp
   } catch { return null; } // this pattern doesn't fit
 }
 
+const namesChoice = (item: HintItem) => /\{X[}.:]/.test(item.s.en);
+
 /** Keep the author's order within each tier. Choice-specific phrases lead, then compatible general replies. */
 export function hintItemsForChoice(g: HintGroup, chosen?: string, selected?: EntityDef) {
   const available = g.items.map((it, i) => ({ it, i })).filter(({ it }) => {
@@ -112,7 +114,7 @@ export function hintItemsForChoice(g: HintGroup, chosen?: string, selected?: Ent
   const fixed: typeof available = [];
   const general: typeof available = [];
   for (const entry of available) {
-    if (/\{X[}.:]/.test(entry.it.s.en)) substituted.push(entry);
+    if (namesChoice(entry.it)) substituted.push(entry);
     else if (entry.it.choices) fixed.push(entry);
     else if (entry.it.only || g.sharedAfterPick === true || g.sharedAfterPick?.includes(entry.it.id)) general.push(entry);
   }
@@ -194,8 +196,8 @@ export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chos
         if (s && !seen.has(s.en)) {
           seen.add(s.en);
           const repairable = (!g.slot || !!chosen) && !/\{\$/.test(JSON.stringify(it.s));
-          const picked = focused && it.pickedIntent && g.slot && chosen
-            ? { intent: it.pickedIntent, slot: g.slot, option: chosen, hintId: it.id } : undefined;
+          const picked = focused && g.slot && chosen && (it.pickedIntent || !namesChoice(it))
+            ? { slot: g.slot, option: chosen, hintId: it.id, intent: it.pickedIntent } : undefined;
           out.push({ ...s, repairable, ...(picked && { picked }) });
         }
       }

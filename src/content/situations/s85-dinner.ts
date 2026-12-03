@@ -673,10 +673,10 @@ export const dinner: SituationDef = {
       ],
     },
     gift: {
-      sharedAfterPick: true,
+      sharedAfterPick: ["gf_short"],
       lt: "Įteikti dovanėlę", slot: "gift", examples: ["flowers", "wine", "chocolates", "cake"],
       items: [
-        { id: "gf_for_you", s: t("These | are | for you.", "Tai | yra | jums.", "Čia jums.") },
+        { id: "gf_for_you", choices: ["flowers", "chocolates", "cookies"], s: t("These | are | for you.", "Tai | yra | jums.", "Čia jums.") },
         { id: "gf_brought", s: t("I | brought | you | {X.np}.", "Aš | atnešiau | jums | {X.np:acc}.", "Atnešiau jums {X.np:acc}.") },
         { id: "gf_short", s: t("Here's | a | little | something | for you.", "Štai | — | maža | dovanėlė | jums.", "Štai jums mažytė dovanėlė.",
           { flags: { 3: "“something” here is a small gift: dovanėlė." } }) },

@@ -207,8 +207,8 @@ MH	s84-date	drinks	drinks	white_wine=3, red_wine=3, beer=2, sparkling_water=3, w
 MH	s84-date	hobby	hobbies	cooking=3, baking=3, traveling=3, hiking=3, reading=3, walking=3, dancing=3, swimming=3, running=3, cycling=3, yoga=3, photography=3, painting=3, gardening=3, fishing=3, singing=3, guitar=3, movies=3, soccer=3, basketball=3, tennis=3, gym=3
 MH	s84-date	music	music	jazz=2, rock=2, pop=2, country=2, classical=2, hiphop=2, disco=2, blues=2, folk=2, electronic=2
 MH	s84-date	nice	again	coffee=1, dinner=1, movie=1, beach=1, museum=1, dancing=1
-MH	s85-dinner	arrive	gift	flowers=3, wine=3, chocolates=3, dessert=3, cake=3, pie=3, cookies=3
-MH	s85-dinner	coat	gift	flowers=3, wine=3, chocolates=3, dessert=3, cake=3, pie=3, cookies=3
+MH	s85-dinner	arrive	gift	flowers=3, wine=2, chocolates=3, dessert=2, cake=2, pie=2, cookies=3
+MH	s85-dinner	coat	gift	flowers=3, wine=2, chocolates=3, dessert=2, cake=2, pie=2, cookies=3
 MH	s85-dinner	dinner	table	salt=2, pepper=2, bread=2, salad=2, water_jug=2, butter=2, cheese=2, sauce=2
 MH	s85-dinner	drink	drinks	water=3, sparkling_water=3, red_wine=3, white_wine=3, beer=3, lemonade=3, juice=3, tea=3, coffee=3, wine_glass=3, soda=3
 MH	s87-interview	about	about_field	sales=3, marketing=3, it=3, finance=3, economics=3, business=3, accounting=3, banking=3, customer_service=2, healthcare=3, education=3, construction=3, logistics=3, transportation=3, manufacturing=3, retail=3, hospitality=3, tourism=3, hr=3, law=3, engineering=3, design=3, media=3, agriculture=3, government=3, insurance=3, energy=3, administration=3
