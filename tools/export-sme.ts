@@ -1,9 +1,8 @@
 // Builds the Spanish edition (Puerto Colibrí) for Spanish Master English (the spanish-master-english site) and copies
 // it into that repository's public/game/ folder, where the site serves it at /game/ (its docs/GAME.md: the page, the
 // door, the lock). Maple Harbor and its English Master export (tools/export-fluent-steps.ts) are untouched by it.
-// - the code, the scene pictures (scenes-es/, with the surf lesson's cue pictures in scenes-es/x01-surf-game/) and the clip list (audio-es/manifest.json, repair-versions.json) go into
-//   the folder; Maple Harbor's clips and their lists (audio/, audio-v2/) are left out, as is every MP3 a local
-//   `install` put into public/audio-es/;
+// - the game ships with its scene pictures, recording indexes and app-bundled cue clips. Maple Harbor audio
+//   and locally installed copies of protected Puerto Colibrí recordings are excluded;
 // - the voice clips stay on Cloudflare R2: bucket fluent-steps-audio, folder spanish-master-en/game/audio-es/, served
 //   by the course's files Worker (spanish-master-en-files) at https://audio.dvikalbesdainos.lt/spanish-master-en/
 //   game/audio-es/ only to a learner with the course's files token (src/game/audio.ts: clipUrl, filesToken; the upload
@@ -85,12 +84,13 @@ if (existsSync(path.join(ROOT, "public", CUE_PICS))) {
   }
 }
 
-// Maple Harbor's clips and lists never go along; of the Spanish clips only their list (the clips live on R2)
+// Keep app-bundled cues and indexes. Protected recordings are served from R2.
 for (const d of ["audio/", "audio-v2/"]) rmSync(path.join(out, d), { recursive: true, force: true });
 const clipDir = path.join(out, DIR);
 let clips = 0;
 if (existsSync(clipDir)) {
-  for (const f of readdirSync(clipDir)) if (f !== "manifest.json" && f !== "repair-versions.json") rmSync(path.join(clipDir, f), { recursive: true, force: true });
+  const keep = new Set(["manifest.json", "repair-versions.json", "phrase-clip-index.json", "bundled"]);
+  for (const f of readdirSync(clipDir)) if (!keep.has(f)) rmSync(path.join(clipDir, f), { recursive: true, force: true });
   if (existsSync(path.join(clipDir, "manifest.json"))) clips = Object.keys(JSON.parse(readFileSync(path.join(clipDir, "manifest.json"), "utf8"))).length;
 }
 /** Clips per voice set (es_ Mexican, esn_ neutral, esp_ Spain's), counted from the voicing's line list when it is on
