@@ -207,22 +207,6 @@
   transform: rotate(45deg);
 }
 .convo[data-answer-panel-v2] .yt-scroll { scrollbar-color: var(--control-edge) var(--accent-soft); }
-.convo[data-answer-panel-v2] .guide-examples .gx:not(.gx-inline):has(> .gx-btns) {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto;
-  gap: 5px 8px;
-  align-items: center;
-}
-.convo[data-answer-panel-v2] .gx:not(.gx-inline) > .gx-btns {
-  grid-column: 2;
-  grid-row: 1;
-  flex-direction: column;
-  justify-self: end;
-}
-.convo[data-answer-panel-v2] .gx:not(.gx-inline):has(> [data-keeper-answer]) {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-.convo[data-answer-panel-v2] .gx:not(.gx-inline) > [data-keeper-answer] { grid-column: 3; grid-row: 1; }
 .convo[data-answer-panel-v2] .guide-examples .gx { padding-block: 4px; }
 .convo[data-answer-panel-v2] .guide-examples .il { row-gap: 3px; }
 @media (max-width: 900px) and (orientation: portrait) {
