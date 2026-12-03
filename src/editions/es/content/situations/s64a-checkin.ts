@@ -1434,8 +1434,8 @@ export const checkin: SituationDef = {
         { id: "seat_prefer", s: t("Prefiero | {X}.", "I prefer | {X}.", "I'd prefer the {X}.") },
         { id: "seat_can_i", s: t("¿Me | da | {X}, | por favor?", "(To) me | you-give | {X}, | please?", "Can I have the {X}, please?"), only: (e) => e.id !== "middle",
           note: "Very common in Mexico: “¿Me da…?” for asking for something.", noteSpain: "“¿Me da…?”: a short, polite way to ask for something." },
-        { id: "seat_either", s: t("Me | da | igual.", "(To) me | it's | the same.", "I don't mind.") },
-        { id: "seat_either2", s: t("Cualquiera | está bien.", "Any | is fine.", "Either is fine.") },
+        { id: "seat_either", choices: [], s: t("Me | da | igual.", "(To) me | it's | the same.", "I don't mind.") },
+        { id: "seat_either2", choices: [], s: t("Cualquiera | está bien.", "Any | is fine.", "Either is fine.") },
       ],
     },
     questions: {

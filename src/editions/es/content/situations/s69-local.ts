@@ -1130,8 +1130,8 @@ export const local: SituationDef = {
         { id: "k_cuisine", s: t("{X}, | por favor.", "{X}, | please.", "{X}, please.") },
         { id: "k_want", s: t("Quiero | probar | {X}.", "I want | to try | {X}.", "I'd like to try {X}."), only: (e) => ["mariscos", "yucateca", "tacos"].includes(e.id) },
         { id: "k_cheap", s: t("Algo | barato, | por favor.", "Something | cheap, | please.", "Something cheap, please.") },
-        { id: "k_anything", s: t("Lo que | usted | me | recomiende.", "What | you | (to) me | recommend.", "Whatever you recommend.") },
-        { id: "k_not", s: t("No como | {X}.", "I don't eat | {X}.", "I don't eat {X}."), only: (e) => e.id === "mariscos" },
+        { id: "k_anything", choices: [], s: t("Lo que | usted | me | recomiende.", "What | you | (to) me | recommend.", "Whatever you recommend.") },
+        { id: "k_not", choices: [], s: t("No como | {X}.", "I don't eat | {X}.", "I don't eat {X}."), only: (e) => e.id === "mariscos" },
       ],
     },
     sight: {
@@ -1228,7 +1228,10 @@ export const local: SituationDef = {
       items: [
         { id: "p_worth", s: t("¿Vale la pena | {X.the}?", "Is it worth it | {X.the}?", "Is {X.the} worth it?"), only: notPl },
         { id: "p_far", s: t("¿Está | lejos | {X.the}?", "Is | far | {X.the}?", "Is {X.the} far from here?"), only: notPl },
-        { id: "p_about", s: t("¿Y | qué tal | {X}?", "And | how about | {X}?", "How about {X}?"), only: (e) => !notPl(e) },
+        { id: "f_cuisine", choices: ["marquesitas"], afterPick: true, s: t("¿Dónde | puedo | comer | algo | dulce?", "Where | can I | eat | something | sweet?", "Where can I get something sweet?") },
+        { id: "p_far", choices: ["muelle"], afterPick: true, s: t("¿Está | lejos | el | restaurante | El Muelle?", "Is | far | the | restaurant | El Muelle?", "Is El Muelle restaurant far?") },
+        { id: "p_far", choices: ["cafe"], afterPick: true, s: t("¿Está | lejos | el | café | La Ceiba?", "Is | far | the | café | La Ceiba?", "Is the La Ceiba café far?") },
+        { id: "p_far", choices: ["trattoria"], afterPick: true, s: t("¿Está | lejos | la | Cocina | de | Lucía?", "Is | far | the | kitchen | of | Lucía?", "Is La Cocina de Lucía far?") },
       ],
     },
   },
@@ -1621,5 +1624,20 @@ export const local: SituationDef = {
       expect: { complete: true, state: { cheap: true } }, auto: AUTO, setup: (s) => { s.weatherOpen = false; s.triedTip = undefined; s.askFrom = false; s.walkTwist = false; } },
   ],
 };
+
+// Café and breakfast already have short, recorded answers in the cuisine prompt.
+const foodChoices = local.hints.cuisine.items.find((item) => item.id === "k_cuisine")!;
+local.hints.food.items.push({ ...foodChoices, choices: ["cafe", "desayuno"], afterPick: true });
+
+// These chips are visible in this prompt, but have no recorded question using their exact names.
+const spotFallbacks = [
+  ["ruinas", "sight", "s_worth"],
+  ["puestos", "food", "f_locals"],
+  ["musica", "night", "n_night"],
+] as const;
+for (const [choice, hint, id] of spotFallbacks) {
+  const item = local.hints[hint].items.find((candidate) => candidate.id === id)!;
+  local.hints.spots.items.push({ ...item, choices: [choice], afterPick: true });
+}
 
 export default local;

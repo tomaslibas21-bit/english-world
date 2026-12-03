@@ -1222,7 +1222,7 @@ export const party: SituationDef = {
         { id: "d_can", s: t("¿Me | das | {X.np}?", "(To) me | you-give | {X.np}?", "Can I have {X.np}?"), note: "Very common in Mexico: “¿Me das…?” (to a friend).", noteSpain: "“¿Me das…?” or “¿Me pones…?”: the easy way to ask a friend." },
         { id: "d_just", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
         { id: "d_would", s: t("{X.np} | estaría | muy | bien, | gracias.", "{X.np} | would-be | very | good, | thanks.", "{X.np} would be great, thanks.") },
-        { id: "d_no", s: t("No, | gracias, | estoy | bien.", "No, | thanks, | I-am | fine.", "No, thanks, I'm fine.") },
+        { id: "d_no", choices: [], s: t("No, | gracias, | estoy | bien.", "No, | thanks, | I-am | fine.", "No, thanks, I'm fine.") },
       ],
     },
     know: {
@@ -1239,7 +1239,7 @@ export const party: SituationDef = {
       items: [
         { id: "fr_from", s: t("Soy | de | {X}.", "I'm | from | {X}.", "I'm from {X}.") },
         { id: "fr_come", s: t("Vengo | de | {X}.", "I-come | from | {X}.", "I'm from {X}.") },
-        { id: "fr_city", s: t("Soy | de | Toronto, | en | Canadá.", "I'm | from | Toronto, | in | Canada.", "I'm from Toronto, in Canada.") },
+        { id: "fr_city", choices: ["canada"], s: t("Soy | de | Toronto, | en | Canadá.", "I'm | from | Toronto, | in | Canada.", "I'm from Toronto, in Canada.") },
       ],
     },
     sea: {
@@ -1272,10 +1272,10 @@ export const party: SituationDef = {
       items: [
         { id: "j_im", s: t("Soy | {X}.", "I'm | {X}.", "I'm {X.np}."), note: "No un/una after soy with a job: “Soy enfermera.”" },
         { id: "j_work_as", s: t("Trabajo | como | {X}.", "I-work | as | {X}.", "I work as {X.np}.") },
-        { id: "j_field", s: t("Trabajo | en | un | hospital.", "I-work | in | a | hospital.", "I work at a hospital.") },
+        { id: "j_field", choices: ["nurse", "doctor"], s: t("Trabajo | en | un | hospital.", "I-work | in | a | hospital.", "I work at a hospital.") },
         { id: "j_remote", s: t("Trabajo | desde | casa.", "I-work | from | home.", "I work from home.") },
-        { id: "j_retired", s: t("Estoy | {m:jubilado|f:jubilada}.", "I-am | retired.", "I'm retired.") },
-        { id: "j_looking", s: t("Estoy buscando | trabajo.", "I'm-looking-for | work.", "I'm looking for a job.") },
+        { id: "j_retired", choices: [], s: t("Estoy | {m:jubilado|f:jubilada}.", "I-am | retired.", "I'm retired.") },
+        { id: "j_looking", choices: [], s: t("Estoy buscando | trabajo.", "I'm-looking-for | work.", "I'm looking for a job.") },
       ],
     },
     ask_mark: {
@@ -1329,7 +1329,8 @@ export const party: SituationDef = {
         { spain: t("Juego | al | {X}.", "I-play | — | {X}.", "I play {X}.", { flags: { 1: "jugar al + a sport (Spain): the article has no English word." } }) }), only: (e) => e.attrs?.kind === "play", note: "Mexico: “Juego fútbol”; Spain often “juego al fútbol”." },
         { id: "f_instr", s: t("Toco | {X.the}.", "I-play | {X.the}.", "I play {X.the}."), only: (e) => e.attrs?.kind === "instr" },
         { id: "f_do", s: t("Hago | {X}.", "I-do | {X}.", "I do {X}."), only: (e) => e.attrs?.kind === "do" },
-        { id: "f_verbs", s: t("Corro, | leo | y | cocino.", "I-run, | I-read | and | I-cook.", "I run, I read, I cook.") },
+        { id: "f_like", choices: ["gardening"], afterPick: true, s: t("En | mi | tiempo | libre, | me gusta | cuidar | el | jardín.", "In | my | time | free, | I like | tending | the | garden.", "In my free time, I like gardening.") },
+        { id: "f_verbs", choices: ["running", "reading", "cooking"], s: t("Corro, | leo | y | cocino.", "I-run, | I-read | and | I-cook.", "I run, I read, I cook.") },
       ],
     },
     reading: {
@@ -1351,7 +1352,7 @@ export const party: SituationDef = {
       lt: "Correct Marcos", slot: "country", examples: ["ireland", "australia"],
       items: [
         { id: "mh_no", s: t("No, | ¡de | {X}!", "No, | from | {X}!", "No, {X}!") },
-        { id: "mh_not", s: t("No | de | Islandia, | ¡de | Irlanda!", "Not | from | Iceland, | from | Ireland!", "Not Iceland, Ireland!") },
+        { id: "mh_not", choices: ["ireland"], s: t("No | de | Islandia, | ¡de | Irlanda!", "Not | from | Iceland, | from | Ireland!", "Not Iceland, Ireland!") },
       ],
     },
     cafe: {

@@ -295,7 +295,7 @@ export const aluxKin: SituationDef = {
       items: [
         { id: "f_soy", s: t("Soy | de | {X}.", "I'm | from | {X}.", "I'm from {X}.") },
         { id: "f_soy", s: t("Vengo | de | {X}.", "I-come | from | {X}.", "I'm from {X}.") },
-        { id: "f_pueblo", s: t("Vengo | del | pueblo.", "I-come | from-the | town.", "I'm from the town up there.") },
+        { id: "f_pueblo", choices: [], s: t("Vengo | del | pueblo.", "I-come | from-the | town.", "I'm from the town up there.") },
       ],
     },
     why: {

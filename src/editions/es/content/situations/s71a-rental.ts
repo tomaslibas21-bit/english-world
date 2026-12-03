@@ -1124,7 +1124,7 @@ export const rental: SituationDef = {
       { id: "q_gas_station", s: t("¿Hay | una | gasolinera | cerca?", "Is there | a | gas station | nearby?", "Is there a gas station nearby?") },
     ] },
     extras: { lt: "Extras", slot: "extra", examples: ["gps", "child_seat"], items: [
-      { id: "extra_phone", s: t("No, | gracias. | Uso | mi | celular.", "No, | thanks. | I-use | my | cell phone.", "No, thanks. I'll use my phone.", { spain: t("No, | gracias. | Uso | mi | móvil.", "No, | thanks. | I-use | my | phone.", "No, thanks. I'll use my phone.") }) },
+      { id: "extra_phone", choices: ["gps"], s: t("No, | gracias. | Uso | mi | celular.", "No, | thanks. | I-use | my | cell phone.", "No, thanks. I'll use my phone.", { spain: t("No, | gracias. | Uso | mi | móvil.", "No, | thanks. | I-use | my | phone.", "No, thanks. I'll use my phone.") }) },
       { id: "extra_want", s: t("¿Me | puede | dar | {X.np}?", "(To) me | can you | give | {X.np}?", "Could I get {X.np}?") },
     ] },
     ret: { lt: "Confirm or change the return", items: [

@@ -1931,4 +1931,14 @@ export const passport: SituationDef = {
 // The replies follow what was just said (owner, 17 Nov 2026): each card shows only the answers that fit this question.
 passport.hints.yes_sure = pick(yesAgreeGroups().g_agree, ["ag_yes_sure"]);
 
+const pluralVisitors = { amigos: "p_friends", padres: "p_visit" } as const;
+for (const hint of [passport.hints.visit, passport.hints.who]) {
+  // The recorded lines cover friends and family. A parents-specific recording is still needed.
+  hint.items = hint.items.filter((item) => !/\| mis \| \{X\}/.test(item.s.en));
+  for (const [choice, id] of Object.entries(pluralVisitors)) {
+    const item = passport.hints.purpose.items.find((candidate) => candidate.id === id)!;
+    hint.items.push({ ...item, choices: [choice], afterPick: true });
+  }
+}
+
 export default passport;

@@ -1806,7 +1806,7 @@ export const date: SituationDef = {
       items: [
         { id: "dr_short", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
         { id: "dr_have", s: t("Voy a | pedir | {X.np}.", "I’m-going-to | order | {X.np}.", "I'll have {X.np}.") },
-        { id: "dr_same", s: t("Lo mismo | para | mí.", "The-same | for | me.", "Same for me."), note: "Lo mismo = the same thing." },
+        { id: "dr_same", choices: [], s: t("Lo mismo | para | mí.", "The-same | for | me.", "Same for me."), note: "Lo mismo = the same thing." },
         { id: "dr_glass", s: t("Una | copa | de | {X}, | por favor.", "A | glass | of | {X}, | please.", "A glass of {X}, please."), only: (e) => !!e.attrs?.glass },
       ],
     },
@@ -1843,7 +1843,7 @@ export const date: SituationDef = {
       items: [
         { id: "mu_like", s: t("Me encanta | {X.the}.", "I love | {X}.", "I love {X}.") },
         { id: "mu_mostly", s: t("Sobre todo | {X}. | ¿Y | a | ti?", "Mostly | {X}. | And | to | you?", "Mostly {X}. And you?") },
-        { id: "mu_all", s: t("De | todo | un | poco.", "Of | everything | a | little.", "A bit of everything.") },
+        { id: "mu_all", choices: [], s: t("De | todo | un | poco.", "Of | everything | a | little.", "A bit of everything.") },
       ],
     },
     ask_back: {

@@ -1210,8 +1210,8 @@ export const kitchen: SituationDef = {
         { id: "id_suggest", s: t("Yo | le | pondría | un | poco | más | de | {X}.", "I | (in) it | would-put | a | little | more | of | {X}.", "I'd add a little more {X}.") },
         { id: "what_about", s: t("¿Qué tal | un | poquito | de | {X}?", "How about | a | little | of | {X}?", "What about a little {X}?") },
         { id: "could_add", s: t("Podrías | ponerle | un | poquito | de | {X}.", "You-could | put-in | a | little | of | {X}.", "You could add a little {X}.") },
-        { id: "falta_sal", s: t("Le falta | una | pizca | de | sal.", "It's missing | a | pinch | of | salt.", "It needs a pinch of salt."), note: "Le falta…: it needs, it's missing." },
-        { id: "seeds", s: t("Está | muy | picante: | quítale | las | semillas | al | chile.", "It's | very | spicy: | take out | the | seeds | from the | chili.", "It's very spicy: take the seeds out of the chili.") },
+        { id: "falta_sal", choices: ["sal"], s: t("Le falta | una | pizca | de | sal.", "It's missing | a | pinch | of | salt.", "It needs a pinch of salt."), note: "Le falta…: it needs, it's missing." },
+        { id: "seeds", choices: ["habanero", "serrano"], s: t("Está | muy | picante: | quítale | las | semillas | al | chile.", "It's | very | spicy: | take out | the | seeds | from the | chili.", "It's very spicy: take the seeds out of the chili.") },
       ],
     },
     mia_howmuch: {

@@ -1052,7 +1052,7 @@ export const pharmacy: SituationDef = {
     more: {
       lt: "Say that's all (or ask for more)",
       items: [
-        { id: "more_no", s: t("Es | todo, | gracias.", "It's | all, | thanks.", "That's all, thanks.",
+        { id: "more_no", choices: [], s: t("Es | todo, | gracias.", "It's | all, | thanks.", "That's all, thanks.",
           { spain: t("Eso | es | todo, | gracias.", "That | is | all, | thanks.", "That's all, thanks.") }) },
         { id: "prod_give", s: t("¿Me | da | {X.np}, | por favor?", "(To) me | you-give | {X.np}, | please?", "Can I have {X.np}, please?") },
       ],

@@ -1072,7 +1072,7 @@ export const baggage: SituationDef = {
       lt: "Say whether you had a connection", slot: "city", examples: ["cancun", "cdmx", "houston", "monterrey"],
       items: [
         { id: "cn_in", s: t("Sí, | en | {X}.", "Yes, | in | {X}.", "Yes, in {X}.") },
-        { id: "cn_direct", s: t("No, | fue | un | vuelo | directo.", "No, | it was | a | flight | direct.", "No, it was a direct flight.", { spain: t("No, | ha sido | un | vuelo | directo.", "No, | it was | a | flight | direct.", "No, it was a direct flight.") }) },
+        { id: "cn_direct", choices: [], s: t("No, | fue | un | vuelo | directo.", "No, | it was | a | flight | direct.", "No, it was a direct flight.", { spain: t("No, | ha sido | un | vuelo | directo.", "No, | it was | a | flight | direct.", "No, it was a direct flight.") }) },
         { id: "f_conn", s: t("Hice | escala | en | {X}.", "I made | a stopover | in | {X}.", "I had a connection in {X}.", { spain: t("He hecho | escala | en | {X}.", "I've made | a stopover | in | {X}.", "I had a connection in {X}.") }) },
       ],
     },
@@ -1223,13 +1223,14 @@ export const baggage: SituationDef = {
     declare: {
       lt: "Say what you're bringing (or that it's nothing)", slot: "good", examples: ["chocolate", "cheese", "cookies", "gifts"],
       items: [
-        { id: "dc_nothing", s: t("No, | nada | que declarar.", "No, | nothing | to declare.", "No, nothing to declare.") },
-        { id: "dc_none", s: t("No, | no traigo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.", { spain: t("No, | no llevo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.") }), note: "Spanish says “nada” after a negative verb: no traigo nada.", noteSpain: "Spanish says “nada” after a negative verb: no llevo nada." },
-        { id: "dc_personal", s: t("Solo | ropa | y | cosas | personales.", "Only | clothes | and | things | personal.", "Just clothes and personal things.") },
-        { id: "dc_no_food", s: t("No traigo | comida.", "I don't bring | food.", "I don't have any food.", { spain: t("No llevo | comida.", "I don't bring | food.", "I don't have any food.") }) },
+        { id: "dc_nothing", choices: [], s: t("No, | nada | que declarar.", "No, | nothing | to declare.", "No, nothing to declare.") },
+        { id: "dc_none", choices: [], s: t("No, | no traigo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.", { spain: t("No, | no llevo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.") }), note: "Spanish says “nada” after a negative verb: no traigo nada.", noteSpain: "Spanish says “nada” after a negative verb: no llevo nada." },
+        { id: "dc_personal", choices: [], s: t("Solo | ropa | y | cosas | personales.", "Only | clothes | and | things | personal.", "Just clothes and personal things.") },
+        { id: "dc_no_food", choices: [], s: t("No traigo | comida.", "I don't bring | food.", "I don't have any food.", { spain: t("No llevo | comida.", "I don't bring | food.", "I don't have any food.") }) },
+        { id: "q_allowance", choices: ["food"], afterPick: true, s: t("¿Cuánto | puedo | traer | sin | pagar | impuestos?", "How much | can I | bring | without | paying | duties?", "How much can I bring in duty-free?") },
         { id: "dc_have", s: t("Traigo | {X.np}.", "I bring | {X.np}.", "I have {X.np}.", { spain: t("Llevo | {X.np}.", "I bring | {X.np}.", "I have {X.np}.") }), only: (e) => !e.attrs?.bad && !e.attrs?.generic },
-        { id: "dc_only", s: t("Solo | unos | regalos.", "Only | some | gifts.", "Just some gifts.") },
-        { id: "dc_cash", s: t("Traigo | 2,000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", { say: "Traigo dos mil dólares en efectivo.", spain: t("Llevo | 2.000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", {say: "Llevo dos mil dólares en efectivo."}) }),
+        { id: "dc_only", choices: ["gifts"], s: t("Solo | unos | regalos.", "Only | some | gifts.", "Just some gifts.") },
+        { id: "dc_cash", choices: [], s: t("Traigo | 2,000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", { say: "Traigo dos mil dólares en efectivo.", spain: t("Llevo | 2.000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", {say: "Llevo dos mil dólares en efectivo."}) }),
           note: "Cash is declared only over 10,000 US dollars (or the same in other money)." },
         // a mass noun bare ("¿Puedo traer queso?"), a count noun in the plural ("¿Puedo traer manzanas?", never "traer manzana")
         { id: "dc_can", s: t("¿Puedo | traer | {X}?", "Can I | bring | {X}?", "Can I bring {X} in?"), only: (e) => !e.attrs?.generic && !e.attrs?.gift && e.art === "" },
@@ -1243,7 +1244,7 @@ export const baggage: SituationDef = {
         { id: "dg_admit", s: t("Ah, | sí, | perdón: | traigo | {X.np} | del | avión.", "Oh, | yes, | sorry: | I bring | {X.np} | from the | plane.", "Oh, yes, sorry: I have {X.np} from the plane.", { spain: t("Ah, | sí, | perdón: | llevo | {X.np} | del | avión.", "Oh, | yes, | sorry: | I bring | {X.np} | from the | plane.", "Oh, yes, sorry: I have {X.np} from the plane.") }),
           only: (e) => e.attrs?.bad === "fruit" || e.attrs?.bad === "sandwich" },
         { id: "dg_forgot", s: t("Se me olvidó: | traigo | {X.np}.", "I forgot: | I bring | {X.np}.", "I forgot: I have {X.np}.", { spain: t("Se me ha olvidado: | llevo | {X.np}.", "I forgot: | I bring | {X.np}.", "I forgot: I have {X.np}.") }), only: (e) => e.attrs?.bad === "fruit" || e.attrs?.bad === "sandwich" },
-        { id: "dc_none", s: t("No, | no traigo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.", { spain: t("No, | no llevo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.") }) },
+        { id: "dc_none", choices: [], s: t("No, | no traigo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.", { spain: t("No, | no llevo | nada.", "No, | I don't bring | anything.", "No, I don't have anything.") }) },
       ],
     },
     customs_q: {

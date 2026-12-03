@@ -760,7 +760,7 @@ export const lostWallet: SituationDef = {
       lt: "Say where and when you last had it", slot: "place", examples: ["cafe", "bakery", "fruit_stand"],
       items: [
         H_AT_PLACE,
-        { id: "ls_paid", s: t("Cuando | pagué | mi | café.", "When | I-paid (for) | my | coffee.", "When I paid for my coffee.",
+        { id: "ls_paid", choices: ["cafe"], s: t("Cuando | pagué | mi | café.", "When | I-paid (for) | my | coffee.", "When I paid for my coffee.",
           { spain: t("Cuando | he pagado | el | café.", "When | I-paid (for) | the | coffee.", "When I paid for my coffee.") }) },
         { id: "ls_time", s: t("Hace | como | una | hora.", "Ago | about | an | hour.", "About an hour ago.", { flags: { 0: "hace + a time = … ago; it comes first in Spanish." }, spain: t("Hace | una | hora, | más o menos.", "Ago | an | hour, | more or less.", "About an hour ago.", { flags: { 0: "hace + a time = … ago; it comes first in Spanish." } }) }) },
         { id: "ls_time", only: notRide, s: t("Hoy | en | la | mañana, | en | {X.the}.", "Today | in | the | morning, | at | {X.the}.", "This morning, at {X.the}.", { spain: t("Esta | mañana, | en | {X.the}.", "This | morning, | at | {X.the}.", "This morning, at {X.the}.") }) },

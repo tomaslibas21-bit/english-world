@@ -1188,7 +1188,7 @@ export const dinner: SituationDef = {
         { id: "dr_want", s: t("Quiero | {X.np}, | gracias.", "I-want | {X.np}, | thanks.", "I'll have {X.np}, thanks."), note: "Among friends, “quiero” is perfectly polite." },
         { id: "dr_just", s: t("Solo | {X}, | gracias.", "Just | {X}, | thanks.", "Just {X}, thanks."), only: (e) => e.art === "" },
         { id: "dr_would_be", s: t("{X.np} | estaría | muy | bien.", "{X.np} | would-be | very | good.", "{X.np} would be great.") },
-        { id: "dr_nothing", s: t("Estoy | bien | por ahora, | gracias.", "I-am | fine | for now, | thanks.", "I'm good for now, thanks.") },
+        { id: "dr_nothing", choices: [], s: t("Estoy | bien | por ahora, | gracias.", "I-am | fine | for now, | thanks.", "I'm good for now, thanks.") },
       ],
     },
     help: {

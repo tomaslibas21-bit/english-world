@@ -1127,13 +1127,13 @@ export const museum: SituationDef = {
       items: [
         { id: "tk_one", s: t("Un | boleto | de | {X}, | por favor.", "One | ticket | for | {X}, | please.", "One {X} ticket, please.",
           { neutral: t("Una | entrada | de | {X}, | por favor.", "One | ticket | for | {X}, | please.", "One {X} ticket, please.") }), only: (e) => e.id !== "child" },
-        { id: "tk_two", s: t("Dos | boletos, | por favor.", "Two | tickets, | please.", "Two tickets, please.", { neutral: t("Dos | entradas, | por favor.", "Two | tickets, | please.", "Two tickets, please.") }) },
-        { id: "tk_mix", s: t("Dos | adultos | y | un | estudiante, | por favor.", "Two | adults | and | one | student, | please.", "Two adults and one student, please.") },
-        { id: "tk_quisiera", s: t("Quisiera | un | boleto | general.", "I'd like | a | ticket | general.", "I'd like one general admission ticket.",
+        { id: "tk_two", choices: [], s: t("Dos | boletos, | por favor.", "Two | tickets, | please.", "Two tickets, please.", { neutral: t("Dos | entradas, | por favor.", "Two | tickets, | please.", "Two tickets, please.") }) },
+        { id: "tk_mix", choices: [], s: t("Dos | adultos | y | un | estudiante, | por favor.", "Two | adults | and | one | student, | please.", "Two adults and one student, please.") },
+        { id: "tk_quisiera", choices: ["adult"], s: t("Quisiera | un | boleto | general.", "I'd like | a | ticket | general.", "I'd like one general admission ticket.",
           { neutral: t("Quisiera | una | entrada | general.", "I'd like | a | ticket | general.", "I'd like one general admission ticket.") }), register: "polite" },
         { id: "tk_me_da", s: t("¿Me | da | un | boleto | de | {X}?", "(To) me | you-give | a | ticket | for | {X}?", "Can I have one {X} ticket?",
           { neutral: t("¿Me | da | una | entrada | de | {X}?", "(To) me | you-give | a | ticket | for | {X}?", "Can I have one {X} ticket?") }), only: (e) => e.id !== "child", note: "Very common in Mexico: “¿Me da…?”", noteSpain: "¿Me da…?: the usual way to ask at a counter, with usted to the clerk." },
-        { id: "tk_student", s: t("Soy | estudiante.", "I'm | a student.", "I'm a student.") },
+        { id: "tk_student", choices: ["student"], s: t("Soy | estudiante.", "I'm | a student.", "I'm a student.") },
       ],
     },
     types_one: {
@@ -1149,7 +1149,7 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_all", s: t("Sí, | todos | adultos.", "Yes, | all | adults.", "Yes, all adults.") },
         { id: "ty_one_student", s: t("No, | uno | de | nosotros | es | estudiante.", "No, | one | of | us | is | a student.", "No, one of us is a student.") },
-        { id: "ty_mix", s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
+        { id: "ty_mix", choices: [], s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
       ],
     },
     types_any: {
@@ -1157,15 +1157,15 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_just", s: t("No, | solo | adultos.", "No, | only | adults.", "No, just adults.") },
         { id: "ty_yes_student", s: t("Sí, | uno | de | nosotros | es | estudiante.", "Yes, | one | of | us | is | a student.", "Yes, one of us is a student.") },
-        { id: "ty_mix", s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
+        { id: "ty_mix", choices: [], s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
       ],
     },
     types_mix: {
       lt: "Say which tickets you need",
       items: [
-        { id: "ty_mix", s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
-        { id: "ty_they_all", s: t("Todos | somos | adultos.", "All | we-are | adults.", "We're all adults.") },
-        { id: "ty_senior_child", s: t("Un | adulto mayor | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.", { spain: t("Un | jubilado | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.") }) },
+        { id: "ty_mix", choices: [], s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
+        { id: "ty_they_all", choices: ["adult"], s: t("Todos | somos | adultos.", "All | we-are | adults.", "We're all adults.") },
+        { id: "ty_senior_child", choices: ["senior"], s: t("Un | adulto mayor | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.", { spain: t("Un | jubilado | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.") }) },
       ],
     },
     okay: {
@@ -1703,5 +1703,15 @@ export const museum: SituationDef = {
       setup: (s) => { s.haroldTwist = true; s.late = false; s.sunday = false; } },
   ],
 };
+
+// Reuse the recorded admissions questions and single-type answers when a ticket chip is picked.
+const kidsAdmission = museum.hints.prices.items.find((item) => item.id === "tk_kids")!;
+const childChoice = { ...kidsAdmission, choices: ["child"], afterPick: true };
+museum.hints.tickets.items.push(childChoice);
+museum.hints.types_mix.items.push(
+  childChoice,
+  ...museum.hints.tickets.items.filter((item) => item.id === "tk_one").map((item) => ({ ...item, afterPick: true })),
+);
+museum.hints.types_mix.slot = "ttype";
 
 export default museum;
