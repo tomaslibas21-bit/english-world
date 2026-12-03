@@ -546,7 +546,8 @@ export class AudioSystem {
   private cacheKey(key: string) { return clipUrl(this.base, key, this.repairVersions[key]); }
 
   private waitForGateUnlock(): Promise<AudioContext> {
-    const ctx = this.gateGestureContext;
+    // Ride and town sound can already have started this same context.
+    const ctx = this.ctx?.state === "running" ? this.ctx : this.gateGestureContext;
     if (ctx && ctx.state !== "closed") return Promise.resolve(ctx);
     return new Promise((resolve, reject) => {
       const ready = (unlocked: AudioContext) => {
