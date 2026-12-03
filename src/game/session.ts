@@ -1,4 +1,3 @@
-import { specificKey } from "../convo/specificForms";
 import { normalizeLearnerName } from "../state/learnerName";
 // One conversation between the learner and an NPC: plays NPC lines, opens the learner's
 // turn (speech or typing), sends answers to the dialogue engine and records progress.
@@ -366,13 +365,16 @@ export class Session {
     st.setConv({ phase: "thinking", lastHeard: clean, guess: null, practice: null });
     let chosen = clean;
     const offered = via === "voice" && (confirmed || sameNegation([clean, ...alts])) ? candidates : undefined;
-    const picked = candidates.find((candidate) => candidate.picked && specificKey(candidate.en) === specificKey(clean))?.picked;
-    let out = this.conv.input(clean, offered, EDITION.id === "es", true, picked);
+    let out = this.conv.input(clean, offered, EDITION.id === "es", true, candidates);
     if (!out.understood) {
       for (const a of alts) {
         if (hasNegation(clean) && !hasNegation(a)) continue;
-        const probe = this.conv.nlu.parse(a, this.conv.expectedIntents());
-        if (probe.ok) { this.conv.failures = Math.max(0, this.conv.failures - 1); chosen = a; out = this.conv.input(a); break; }
+        const probe = this.conv.matchInput(a, undefined, EDITION.id === "es", true, candidates);
+        if (!probe.res.ok) continue;
+        this.conv.failures = Math.max(0, this.conv.failures - 1);
+        chosen = a;
+        out = this.conv.input(a, undefined, EDITION.id === "es", true, candidates);
+        break;
       }
     }
     const nameSpans = out.understood && !out.checkNo ? out.parse?.nameSpans : undefined;

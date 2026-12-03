@@ -1173,7 +1173,7 @@ export const dinner: SituationDef = {
       ],
     },
     gift: {
-      sharedAfterPick: true,
+      sharedAfterPick: ["gf_for_you", "gf_short"],
       lt: "Give your gift", slot: "gift", examples: ["flowers", "wine", "chocolates", "cake"],
       items: [
         { id: "gf_brought", s: t("Les | traje | {X.np}.", "(To) you all | I-brought | {X.np}.", "I brought you {X.np}.", { spain: t("Os | he traído | {X.np}.", "(To) you (all) | I've brought | {X.np}.", "I brought you {X.np}.") }) },
