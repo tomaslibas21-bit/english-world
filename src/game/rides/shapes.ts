@@ -101,12 +101,20 @@ function boatOutline(inset: number) {
   return s;
 }
 
-/** Keeps the sea out of the hull, after the floor and anyone aboard have been drawn. */
-export function motorboatWaterMask() {
-  const cap = new THREE.ShapeGeometry(boatOutline(0.09), 5).rotateX(-Math.PI / 2).translate(0, 0.7, 0);
-  const mesh = new THREE.Mesh(cap, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true }));
+/** Depth for the cavity only. Draw after the opaque hull and occupants but before either water surface. */
+export function boatWaterMask(cavity: THREE.BufferGeometry) {
+  const mesh = new THREE.Mesh(cavity, new THREE.MeshBasicMaterial({
+    side: THREE.DoubleSide, colorWrite: false, depthWrite: true, depthTest: true,
+  }));
+  mesh.name = "boat-water-depth";
+  mesh.userData.opaqueBoat = true;
   mesh.renderOrder = 1;
   return mesh;
+}
+
+export function motorboatWaterMask() {
+  const cap = new THREE.ShapeGeometry(boatOutline(0.1), 5).rotateX(-Math.PI / 2).translate(0, BOAT_SIZE.rim - 0.01, 0);
+  return boatWaterMask(cap);
 }
 
 /** A small open motorboat: a white hull with a pointed bow, a stripe in `stripe` under its rim, two thwarts, an

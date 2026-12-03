@@ -13,6 +13,47 @@ type Decision = Row & { action: "tag" | "keep" | "drop" | "base"; kind: ContextK
 type Entry = Row & { decision: ContextDecision };
 const editions = ["mh", "pc-en", "pc-lt"] as const;
 
+// These dialogue translations supply a referent, unit, or sense absent from the isolated line.
+const contextBoundReplies: Record<Edition, readonly (readonly [string, string])[]> = {
+  mh: [
+    ["you too", "man irgi"],
+    ["you too", "tave irgi"],
+    ["it's free", "rinkinys nemokamas"],
+  ],
+  "pc-en": [
+    ["de tela", "soft-sided"],
+    ["de piel", "leather"],
+    ["para comer", "somewhere to eat"],
+    ["a cuál", "to what"],
+    ["qué tiene", "what's on it"],
+    ["de magna", "regular"],
+    ["de premium", "premium"],
+    ["de crédito", "credit"],
+    ["de débito", "debit"],
+  ],
+  "pc-lt": [
+    ["de tela", "medžiaginis"],
+    ["de piel", "odinis"],
+    ["para comer", "kur pavalgyti"],
+    ["un cuarto", "ketvirtį kilogramo"],
+    ["a cuál", "kokiems"],
+    ["cuál", "kokių"],
+    ["de cuál", "kurio"],
+    ["qué tiene", "o kas ant jo"],
+    ["de magna", "paprasto benzino"],
+    ["de premium", "premium benzino"],
+    ["de crédito", "kredito"],
+    ["de débito", "debeto"],
+    ["cuánto tarda", "kiek laiko važiuoti"],
+    ["está amueblado", "ar butas su baldais"],
+    ["los extrañé", "pasiilgau jūsų abiejų"],
+    ["adelante", "kalbėk"],
+    ["adelante", "prašom, kalbėkite"],
+    ["qué rápido", "greitai sugrįžai"],
+    ["placer", "poilsiui"],
+  ],
+};
+
 function tsv<T>(path: string): T[] {
   if (!existsSync(path)) return [];
   const [heading, ...rows] = readFileSync(path, "utf8").trimEnd().split("\n");
@@ -171,6 +212,13 @@ export function writeContextTags(root: string, edition: Edition, contextPair: (t
   if (edition !== "mh") for (const row of cocosContext[edition] as Entry[]) {
     entries.push(row);
     explicit.add(pairOf(row));
+  }
+
+  for (const [target, shown] of contextBoundReplies[edition]) {
+    const pair = contextPair(target, shown);
+    if (explicit.has(pair)) continue;
+    const key = `${edition}:pair:${createHash("sha256").update(pair).digest("hex").slice(0, 20)}`;
+    entries.push({ target, shown, key, decision: { needsContext: true, kind: "lit" } });
   }
 
   const index: ContextIndex = { byKey: {}, byPair: {} };

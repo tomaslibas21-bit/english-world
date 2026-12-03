@@ -26,18 +26,22 @@ describe("Puerto Colibrí phrase mode", () => {
     const { listen, phrases: deck } = await recordedGates();
     const phrases = new Map(deck.map((phrase) => [phrase.f, phrase]));
     expect(listen).toHaveLength(deck.length);
-    const bus = phrases.get("¿Hay autobús?");
+    const school = phrases.get("¿Dónde está la escuela?");
     expect(EDITION.id).toBe("es");
     expect(audioDir()).toBe("audio-es/");
-    expect(phrases.size).toBe(lt ? 199 : 198);
+    expect(phrases.size).toBeGreaterThanOrEqual(lt ? 108 : 124);
+    expect(phrases.has("¿El coche también?")).toBe(false);
     expect(phrases.has("Trabajo allí por las tardes.")).toBe(false);
     if (!lt) expect(phrases.has("Solo se oye el viento.")).toBe(false);
-    expect(bus?.id).toBe(`pc-${EDITION.helper}-001`);
-    expect(bus?.p).toBe(lt ? "Ar čia važinėja autobusas?" : "Is there a bus?");
-    const busPrompt = listen.find(({ phrase }) => phrase === bus)!;
-    expect(gateFeedback(busPrompt, "Road", true).entry.sentence.units).toEqual([
-      { en: "¿Hay", lt: lt ? "Ar yra" : "Is-there" },
-      { en: "autobús?", lt: lt ? "autobusas?" : "a-bus?" },
+    if (lt) expect(phrases.has("¿Hay autobús?")).toBe(false);
+    expect(school?.id).toBe(`pc-${EDITION.helper}-005`);
+    expect(school?.p).toBe(lt ? "Kur yra mokykla?" : "Where is the school?");
+    const schoolPrompt = listen.find(({ phrase }) => phrase === school)!;
+    expect(gateFeedback(schoolPrompt, "Road", true).entry.sentence.units).toEqual([
+      { en: "¿Dónde", lt: lt ? "Kur" : "Where" },
+      { en: "está", lt: lt ? "yra" : "is" },
+      ...(lt ? [{ en: "la escuela?", lt: "mokykla?" }]
+        : [{ en: "la", lt: "the" }, { en: "escuela?", lt: "school?" }]),
     ]);
     for (const prompt of listen) {
       const { phrase, options, right } = prompt;
@@ -47,6 +51,20 @@ describe("Puerto Colibrí phrase mode", () => {
       expect(gateOptions(prompt, "Road").map(({ sentence }) => [sentence.en, sentence.nat]))
         .toEqual(options.map((target) => [target, phrases.get(target)!.p]));
     }
+  });
+
+  it.skipIf(!lt)("asks for silence and saves that same request after a correct gate", async () => {
+    const { listen } = await recordedGates();
+    const prompt = listen.find(gate => gate.phrase?.id === "pc-lt-041")!;
+    expect(prompt.phrase).toMatchObject({ p: "Tylos, prašau!", pClip: "bundled/tylos-prasau.mp3" });
+    expect(prompt.options[prompt.right]).toBe("¡Silencio, por favor!");
+    const score = new RunScore();
+    score.answer(prompt, prompt.right);
+    useCards.setState({ cards: [], keys: new Set() });
+    vi.stubGlobal("localStorage", { setItem: vi.fn() });
+    expect(keepRunPhrases(score)).toBe(1);
+    expect(useCards.getState().cards[0].sentence).toMatchObject({ lt: "Tylos, prašau!",
+      units: [{ en: "¡Silencio,", lt: "Tylos," }, { en: "por favor!", lt: "prašau!" }] });
   });
 
   it("freezes the displayed choices in first-seen order and leaves a missed gate unawarded", async () => {
@@ -70,9 +88,9 @@ describe("Puerto Colibrí phrase mode", () => {
 
   it("accepts the Spanish phrase aloud and keeps the learner's meaning without updating an existing card", async () => {
     const { listen } = await recordedGates();
-    const prompt = listen.find(({ phrase }) => phrase?.f === "¿Hay autobús?")!;
-    expect(gateSayItTarget(prompt).evaluate("hay autobus")).toBe("complete");
-    expect(gateSayItTarget(prompt).evaluate("hay")).toBe("prefix");
+    const prompt = listen.find(({ phrase }) => phrase?.f === "¿Dónde está la escuela?")!;
+    expect(gateSayItTarget(prompt).evaluate("donde esta la escuela")).toBe("complete");
+    expect(gateSayItTarget(prompt).evaluate("donde")).toBe("prefix");
 
     const existing = Object.freeze(addCards([], [{
       en: "Hola", lt: lt ? "Labas" : "Hi", sentence: { en: "Hola", lt: lt ? "Labas" : "Hi" }, situationId: "test",

@@ -1,3 +1,4 @@
+import { reviewedRidePhrase } from "./rideTranslations";
 import { loadPcPhraseDeck } from "../../editions/es/content/phrases/deck";
 import { allowedPhrase, normalized, phraseOptionRank, samePhraseMeaning } from "./selection";
 import { shufflePrompt, type Phrase, type Prompt, type PromptPool } from "./words";
@@ -27,8 +28,35 @@ export function phrasePrompt(phrase: Phrase, pool: readonly Phrase[], rng: () =>
   }
 }
 
-export async function loadPhrasePool(): Promise<PromptPool> {
+let deck: Promise<Phrase[]> | undefined;
+const recorded = new Map<string, Phrase>();
+const recordingKey = (text: string) => text.normalize("NFC").trim().toLowerCase()
+  .replace(/[’‘]/g, "'").replace(/^[¿¡]+|[.!?…]+$/g, "").trim();
+
+async function loadRecordedDeck() {
   const items = await loadPcPhraseDeck();
-  const phrases: Phrase[] = items.map<Phrase>((item) => ({ ...item, t: item.t.map(([start, end]) => [start, end]) })).filter(allowedPhrase);
-  return { listen: [], gaps: [], phrases };
+  const phrases = items.map<Phrase>((item) => ({ ...item, t: item.t.map(([start, end]) => [start, end]) }));
+  for (const phrase of phrases) {
+    if (phrase.words.length > 1 && phrase.t.length === phrase.words.length) recorded.set(recordingKey(phrase.f), phrase);
+  }
+  return phrases.flatMap((phrase) => {
+    const reviewed = reviewedRidePhrase(phrase);
+    return reviewed && allowedPhrase(phrase) && allowedPhrase(reviewed) ? [reviewed] : [];
+  });
+}
+
+export function warmGateRecordings() {
+  return deck ??= loadRecordedDeck().catch((error) => {
+    deck = undefined;
+    throw error;
+  });
+}
+
+export function gateRecording(spoken: string, words: readonly string[]) {
+  const match = recorded.get(recordingKey(spoken));
+  return match && match.words.length === words.length && recordingKey(match.f) === recordingKey(words.join(" ")) ? match : undefined;
+}
+
+export async function loadPhrasePool(): Promise<PromptPool> {
+  return { listen: [], gaps: [], phrases: await warmGateRecordings() };
 }

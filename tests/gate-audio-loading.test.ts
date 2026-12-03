@@ -77,6 +77,16 @@ beforeEach(() => {
 afterEach(() => { gateAudio.stop(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("road and sea gate recordings", () => {
+  it("loads bundled gate cues from the app when the other recordings use a separate base", async () => {
+    fetcher.mockResolvedValue(mp3(7));
+    gateAudio.unlock();
+    const cue = gateAudio.playGateClip("bundled/tylos-prasau.mp3", "cue");
+    await advance(50);
+    expect(cue.status).toBe("playing");
+    expect(fetcher.mock.calls.map(([url]) => String(url).split("?")[0]))
+      .toEqual([import.meta.env.BASE_URL + folder + "bundled/tylos-prasau.mp3"]);
+  });
+
   it("plays a cue arriving after three seconds and gives the full window after the voice", async () => {
     fetcher.mockImplementation(async () => { await new Promise(resolve => setTimeout(resolve, 3000)); return mp3(1); });
     gateAudio.unlock();

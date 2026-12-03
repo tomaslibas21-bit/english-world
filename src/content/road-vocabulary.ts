@@ -8,7 +8,7 @@ export const classifyRoadWord: (word: string, gap: boolean, previous: string) =>
 // context-bound reading), so they are never a prompt or a wrong board. Keys are `target|helper`.
 export const ROAD_COURTESY = new Set("yes|no|hi|hello|hey|okay|ok|thanks|thank you|great|perfect|awesome|alright|all right|sure|bye|please|sorry".split("|"));
 export const ROAD_NAMES = new Set("vilnius helsinki riga london chicago lithuania latvia estonia finland lithuanian latvian estonian finnish maple harbor tomas".split(" "));
-export const needsRoadContext: (word: string, topic: string | undefined) => boolean = () => false;
+export const needsRoadContext: (word: string, topic: string | undefined, gloss: string) => boolean = () => false;
 
 export const ROAD_SKIP = {
   words: new Set<string>([

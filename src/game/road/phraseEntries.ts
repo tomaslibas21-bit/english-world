@@ -1,26 +1,28 @@
 import type { PhraseReviewEntry } from "../../ui/kit/phraseLine";
 import type { GateFeedback } from "./store";
+import { wordKey } from "./wordKinds";
 import { phraseSentence, type GateWord, type Phrase, type Prompt, type Word } from "./words";
 
 type EntryWord = Omit<GateWord, "situation"> & Partial<Pick<Word, "sentence" | "clip" | "situation">>;
 
-function gateWordEntry(word: EntryWord, title: string, en = word.sentence?.en ?? word.en): PhraseReviewEntry {
-  const { lt, clip, sentence, situation } = word;
+function gateWordEntry({ en, lt, clip, sentence, situation }: EntryWord, title: string): PhraseReviewEntry {
+  const authoredGloss = sentence && (sentence.nat || sentence.units.map(({ lt }) => lt).join(" "));
+  const aligned = sentence && wordKey(sentence.en) === wordKey(en) && wordKey(authoredGloss ?? "") === wordKey(lt);
   return {
-    sentence: { en, nat: lt, say: sentence?.say || clip?.say || en, units: sentence?.units ?? [] },
+    sentence: aligned ? sentence : { en, nat: lt, say: clip?.say || en, units: [] },
     situationId: situation ?? "",
     sourceLabel: situation ? undefined : title,
   };
 }
 
-export function gatePhraseEntry(phrase: Phrase, title: string): PhraseReviewEntry {
-  return gateWordEntry({ en: phrase.f, lt: phrase.p, sentence: phraseSentence(phrase) }, title);
+export function gatePhraseEntry(phrase: Phrase, title: string, situation = ""): PhraseReviewEntry {
+  return gateWordEntry({ en: phrase.f, lt: phrase.p, sentence: phraseSentence(phrase), situation }, title);
 }
 
 export function gateAnswerEntry(prompt: Prompt, title: string): PhraseReviewEntry {
-  if (prompt.phrase) return gatePhraseEntry(prompt.phrase, title);
+  if (prompt.phrase) return gatePhraseEntry(prompt.phrase, title, prompt.word.situation);
   const { word } = prompt;
-  return prompt.gap ? gapWordEntry(word, word.en, title) : gateWordEntry(word, title, word.en);
+  return prompt.gap ? gapWordEntry(word, word.en, title) : gateWordEntry(word, title);
 }
 
 function gapWordEntry({ lt, situation }: EntryWord, label: string, title: string): PhraseReviewEntry {

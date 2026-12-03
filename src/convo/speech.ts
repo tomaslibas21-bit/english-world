@@ -44,6 +44,8 @@ export const SPEECH_TIMING = {
   startup: 15_000,
 } as const;
 
+export const CONVERSATION_FINISHED_ANSWER_MS = 850;
+
 export type SpeechStatus = "idle" | "starting" | "listening" | "reconnecting" | "denied" | "error" | "nothing";
 export interface SpeechSnapshot { status: SpeechStatus; heard: string; error?: string; local?: boolean }
 export type Verdict = "complete" | "open" | "prefix" | "none";

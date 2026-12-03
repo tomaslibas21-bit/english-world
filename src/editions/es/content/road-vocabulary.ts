@@ -23,34 +23,81 @@ export function classifyRoadWord(word: string, gap: boolean, previous: string): 
   if (/(?:ando|iendo)$/u.test(word)) return { role: "gerund" };
 }
 
-export const ROAD_SKIP = { words: new Set<string>(), phrases: new Set<string>() };
+export const ROAD_SKIP = {
+  words: new Set<string>(),
+  // “¿El coche también?” refers back to something the other person just asked or offered.
+  phrases: new Set(["pc-en-071", "pc-lt-071"]),
+};
 
 export const ROAD_COURTESY = new Set("sí|no|hola|gracias|bien|muy bien|claro|perfecto|listo|de acuerdo|bueno|oye|vale|ok|adiós|buenas|por favor|perdón|ándale|órale|qué|ajá".split("|"));
 
 export const ROAD_NAMES = new Set("monterrey|cancún|londres|guadalajara|oaxaca|mérida|ciudad de méxico|puerto colibrí|houston|dallas|chicago|nueva york|los ángeles|miami|atlanta|toronto|montreal|vancouver|madrid|méxico|estados unidos|canadá|inglaterra|reino unido|irlanda|australia|texas|california|florida|tulum|playa del carmen|caribe|puerto morelos|cozumel|isla mujeres|holbox|bacalar|valladolid|yucatán|quintana roo".split("|"));
 
-// These bare replies in the baggage lesson omit the thing being described.
-export function needsRoadContext(word: string, topic: string | undefined) {
-  return topic === "size" && /^chic[oa]s?$/u.test(word) || topic === "color" && word === "café";
+const contextualListo = new Set(EDITION.helper === "lt"
+  ? ["štai", "prašom", "aišku", "gerai", "supratau", "viskas"]
+  : ["there you go", "here you go", "got it", "okay", "ok"]);
+
+export function needsRoadContext(word: string, topic: string | undefined, gloss: string) {
+  // The handover and acknowledgment belong to their dialogue. Ready/Done and All set can stand alone.
+  return (/^list[oa]s?$/u.test(word) || word === "ya está") && contextualListo.has(gloss)
+    || topic === "size" && /^chic[oa]s?$/u.test(word)
+    || topic === "color" && word === "café";
 }
 
+// Within each group, two boards could both answer at least one of the same cues.
+// Groups can overlap: a reply can express agreement, approval, or acknowledgment.
 const englishGlossClusters = [
-  ["great", "perfect", "awesome", "wonderful", "excellent", "cool", "nice"],
-  ["okay", "all right", "fine", "sure", "of course", "yes"],
-  ["hi", "hello", "hey"],
-  ["thanks", "thank you"],
+  ["great", "perfect", "awesome", "wonderful", "excellent", "cool", "nice", "good", "very well",
+    "so cool", "that's great", "sounds good"],
+  ["okay", "ok", "all right", "very well", "fine", "it's fine", "good", "sure", "of course", "yes",
+    "sounds good", "deal", "no problem", "got it", "uh huh", "perfect", "great", "excellent", "exactly", "that's right"],
+  ["exactly", "right", "that's right", "that's it", "of course", "sure", "uh huh"],
+  ["got it", "i understand", "now i see"],
+  ["with pleasure", "sure", "of course", "no problem", "you're welcome", "it's fine"],
+  ["go ahead", "sure", "of course", "all right", "okay"],
+  ["all set", "ready", "okay", "all right", "got it", "deal"],
+  ["that's great", "so exciting", "so cool", "what luck"],
+  ["hi", "hi there", "hello", "hey", "good morning"],
+  ["hi", "hi there", "hello", "hey", "good night"],
+  ["hey", "what happened"],
+  ["bye", "goodbye", "see you", "see you later", "good night", "take care", "take good care of yourself"],
+  ["thanks", "thank you", "thank you very much", "thank you so very much"],
   ["sorry", "excuse me", "pardon"],
+  ["good choice", "excellent choice"],
+  ["how much is it", "how much does it cost", "how much do they cost"],
+  ["what does it include", "what does it cover"],
+  ["how much time", "how long does it take", "how much is it"],
+  ["fifteen days", "two weeks"],
+  ["my bag", "my wallet", "my backpack"],
+  ["a bag", "a suitcase", "a backpack"],
+  ["the presentation", "a conference"],
+  ["go ahead", "come on in"],
+  ["i'm a cook", "i'm a chef"],
 ];
 
 export const ROAD_PHRASE_EQUIVALENTS: readonly (readonly string[])[] = [];
 const lithuanianGlossClusters = [
-  ["puiku", "šaunu", "nuostabu", "tobula", "puikiai", "gerai", "tinka"],
-  ["gerai", "žinoma", "aišku", "supratau", "sutarta"],
-  ["labas", "sveiki", "sveikas", "laba diena"],
-  ["ačiū", "dėkui", "labai ačiū"],
+  ["puiku", "šaunu", "nuostabu", "tobula", "puikiai", "gerai", "tinka", "labai gerai",
+    "labai šaunu", "kaip gerai", "kaip smagu", "skamba gerai"],
+  ["gerai", "labai gerai", "žinoma", "aišku", "supratau", "sutarta", "be abejo", "aha",
+    "būtent", "taip", "puiku", "skamba gerai"],
+  ["žinoma", "be abejo", "mielai", "prašom", "gerai", "labai gerai"],
+  ["viskas paruošta", "pasiruošęs", "pasiruošusi", "gerai", "supratau", "sutarta"],
+  ["kaip gerai", "kaip malonu", "labai malonu", "kaip smagu", "kaip pasisekė"],
+  ["tiesa", "tavo tiesa", "teisingai", "būtent", "tikrai", "taip", "aha"],
+  ["logiška", "turi prasmę"],
+  ["suprantu", "supratau"],
+  ["labas", "sveiki", "sveikas", "laba diena", "labas rytas"],
+  ["iki", "viso gero", "iki pasimatymo", "labanakt", "saugok save", "saugokite save"],
+  ["nėra už ką", "prašom", "mielai", "jokių problemų"],
+  ["ačiū", "dėkui", "labai ačiū", "labai labai ačiū"],
   ["atsiprašau", "apgailestauju", "atleiskite"],
-  ["taip", "žinoma", "aišku"],
-  ["taip", "gerai"],
+  ["geras pasirinkimas", "puikus pasirinkimas"],
+  ["penkiolika dienų", "dvi savaitės"],
+  ["kiek laiko", "kiek laiko užtrunka"],
+  ["mano krepšys", "mano kuprinė"],
+  ["krepšys", "kuprinė"],
+  ["pristatymas", "konferencija"],
 ];
 
 export const ROAD_GLOSS_CLUSTERS = EDITION.helper === "lt" ? lithuanianGlossClusters : englishGlossClusters;

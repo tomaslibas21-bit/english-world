@@ -1,3 +1,4 @@
+import { ANSWER_PANEL_V2 } from "./answerPanel";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI } from "../state/store";
 import { PORTRAIT_PHONE, SIDEWAYS_PHONE } from "../game/kit/miniGameFeel";
@@ -14,6 +15,8 @@ type SplitMeasurements = {
   transcriptPadding: number;
   portrait: boolean;
   replySpace?: number;
+  preservePicture?: boolean;
+  choiceReading?: boolean;
   expanded?: boolean;
   keyboardOpen?: boolean;
   typing?: boolean;
@@ -23,13 +26,18 @@ type SplitMeasurements = {
 
 /** Expand into the scene before capping, with a fixed heading, mic bar and scrollable choices. */
 export function partnerConversationSplit(size: SplitMeasurements) {
-  const sceneStrip = size.keyboardOpen ? 0 : size.viewportHeight <= 700 ? 64 : 90;
+  const sceneStrip = size.preservePicture ? size.panelTop : size.keyboardOpen ? 0 : size.viewportHeight <= 700 ? 64 : 90;
   const normalPanelHeight = size.viewportHeight - size.panelTop - size.panelBottom;
   const maxPanelHeight = size.portrait
     ? size.viewportHeight - sceneStrip - size.panelBottom : normalPanelHeight;
   const typing = size.keyboardOpen && size.typing;
   const choicesPeek = typing ? 0 : size.expanded ? 44 : size.portrait ? 52 : 96;
-  const reserved = size.headerHeight + size.headingHeight + size.inputHeight + Math.max(choicesPeek, size.replySpace ?? 0) + 1;
+  const controls = size.headerHeight + size.headingHeight + size.inputHeight + 1;
+  const minimumTranscript = size.choiceReading ? 48 : 148;
+  const replySpace = size.preservePicture
+    ? Math.min(size.replySpace ?? 0, maxPanelHeight - controls - minimumTranscript)
+    : size.replySpace ?? 0;
+  const reserved = controls + Math.max(choicesPeek, replySpace);
   const cap = Math.max(0, Math.floor(Math.min(size.expanded || typing ? maxPanelHeight : maxPanelHeight * 0.6, maxPanelHeight - reserved)));
   const normalHeight = Math.round(normalPanelHeight * (size.portrait ? 0.24 : 0.28));
   const wanted = Math.max(normalHeight, Math.ceil(size.turnHeight + size.transcriptPadding), size.previousHeight ?? 0);
@@ -140,13 +148,24 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const choicesPadding = parseFloat(choicesStyle.paddingTop) + parseFloat(choicesStyle.paddingBottom);
       const replyHeight = Math.max(52, ...(state.choices ? replies : replies.slice(0, 1))
         .map((reply) => reply.getBoundingClientRect().height));
+      const keyboardOpen = panel.hasAttribute("data-keyboard");
+      const expanded = panel.hasAttribute("data-partner-expanded") && !state.choices;
+      const exampleRows = ANSWER_PANEL_V2 ? Array.from(choices.querySelectorAll<HTMLElement>(".guide-examples .gx")) : [];
+      const visibleReplies = portrait.matches ? 2 : 3;
+      let exampleSpace = 0;
+      for (let index = 0; index + visibleReplies <= exampleRows.length; index++) {
+        const first = exampleRows[index].getBoundingClientRect();
+        const last = exampleRows[index + visibleReplies - 1].getBoundingClientRect();
+        exampleSpace = Math.max(exampleSpace, last.bottom - first.top);
+      }
+      const replySpace = ANSWER_PANEL_V2 && !expanded && !keyboardOpen && conv.phase === "you" && exampleSpace > 0
+        ? Math.min(Math.floor(window.innerHeight * (portrait.matches ? 0.39 : 0.58)), Math.ceil(exampleSpace + choicesPadding + 32))
+        : undefined;
       const panelBottom = portrait.matches
         ? parseFloat(panel.style.getPropertyValue("--convo-keyboard-inset")) || 0
         : parseFloat(getComputedStyle(panel).bottom);
       const turnHeight = turn.getBoundingClientRect().height;
       const transcriptPadding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-      const keyboardOpen = panel.hasAttribute("data-keyboard");
-      const expanded = panel.hasAttribute("data-partner-expanded") && !state.choices;
       const headingHeight = heading.getBoundingClientRect().height + (parseFloat(getComputedStyle(heading).marginBottom) || 0);
       const split = partnerConversationSplit({
         viewportHeight: window.innerHeight, panelTop: normalTop, panelBottom,
@@ -154,9 +173,12 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         headingHeight,
         inputHeight: input.getBoundingClientRect().height,
         keyboardOpen, expanded, typing: conv.typing,
-        replySpace: !expanded && !keyboardOpen && portrait.matches && conv.phase === "you" && replies.length
-          ? replyHeight + choicesPadding + 44 + (state.choices ? EARLIER_REPLY_HEIGHT : 0)
-          : undefined,
+        preservePicture: ANSWER_PANEL_V2 && portrait.matches && !keyboardOpen,
+        choiceReading: ANSWER_PANEL_V2 && state.choices,
+        replySpace: ANSWER_PANEL_V2 ? state.choices ? Math.max(replySpace ?? 0, replyHeight + choicesPadding) : replySpace
+          : !expanded && !keyboardOpen && portrait.matches && conv.phase === "you" && replies.length
+            ? replyHeight + choicesPadding + 44 + (state.choices ? EARLIER_REPLY_HEIGHT : 0)
+            : undefined,
         turnHeight, transcriptPadding,
         portrait: portrait.matches, previousHeight: state.height, previousTop: state.top,
       });
@@ -167,13 +189,13 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         const top = `${split.panelTop}px`;
         if (root.style.getPropertyValue("--conversation-reading-top") !== top) root.style.setProperty("--conversation-reading-top", top);
       } else root.style.removeProperty("--conversation-reading-top");
-      const activeHeight = state.choices && !portrait.matches ? choiceTranscriptHeight(
+      const activeHeight = !ANSWER_PANEL_V2 && state.choices && !portrait.matches ? choiceTranscriptHeight(
         window.innerHeight - panelBottom - split.panelTop,
         header.getBoundingClientRect().height, headingHeight,
         input.getBoundingClientRect().height, replyHeight, choicesPadding, split.transcriptHeight,
       ) : split.transcriptHeight;
       const naturalHeight = Math.ceil(turnHeight + transcriptPadding);
-      const compact = portrait.matches && conv.phase === "you" && !keyboardOpen && !expanded && naturalHeight <= activeHeight;
+      const compact = !ANSWER_PANEL_V2 && portrait.matches && conv.phase === "you" && !keyboardOpen && !expanded && naturalHeight <= activeHeight;
       panel.toggleAttribute("data-short-turn", compact);
       if (compact && replies.length) {
         const replyPeek = `${Math.ceil(replyHeight + choicesPadding + 44)}px`;
@@ -181,7 +203,8 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
           panel.style.setProperty("--short-replies-height", replyPeek);
         }
       } else panel.style.removeProperty("--short-replies-height");
-      const height = `${compact ? naturalHeight : activeHeight}px`;
+      const showNaturalHeight = compact || ANSWER_PANEL_V2 && conv.phase === "you" && naturalHeight <= activeHeight;
+      const height = `${showNaturalHeight ? naturalHeight : activeHeight}px`;
       if (readingBox.style.getPropertyValue("--partner-turn-height") !== height) {
         readingBox.style.setProperty("--partner-turn-height", height);
       }
@@ -223,7 +246,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const target = event.target;
       if (!(target instanceof Element)) return;
       const control = target.closest("button, input");
-      if (control && !control.matches("input, .type-toggle, .toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more, .choices-earlier, .mic, .rp-btn, .play, .nat-star")) release();
+      if (control && !control.matches("input, .type-toggle, .toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more, .choices-earlier, .mic, .rp-btn, .play, .nat-star, .hint-summary")) release();
     };
     const showChoices = (first = true) => {
       if (reading.current !== state || conv.phase !== "you") return;
@@ -282,12 +305,14 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     window.addEventListener("resize", viewportChanged);
     window.visualViewport?.addEventListener("resize", viewportChanged);
     window.visualViewport?.addEventListener("scroll", viewportChanged);
-    window.addEventListener("keydown", keyAnswer);
+    if (!ANSWER_PANEL_V2) window.addEventListener("keydown", keyAnswer);
     answerArea?.addEventListener("click", startAnswer);
     heading.addEventListener("click", switchReading);
-    choices.addEventListener("scroll", scrollChoices, { passive: true });
-    choices.addEventListener("wheel", startBrowsing, { passive: true });
-    choices.addEventListener("touchmove", startBrowsing, { passive: true });
+    if (!ANSWER_PANEL_V2) {
+      choices.addEventListener("scroll", scrollChoices, { passive: true });
+      choices.addEventListener("wheel", startBrowsing, { passive: true });
+      choices.addEventListener("touchmove", startBrowsing, { passive: true });
+    }
     transcript.addEventListener("click", showTranscript);
     transcript.addEventListener("conversation-reading-change", afterLayout);
     transcript.addEventListener("conversation-show-transcript", showTranscript);
@@ -319,7 +344,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     // Automatic listening leaves reading space in place until spoken input arrives.
     const changed = previousHeard.current.key === turnKey && previousHeard.current.heard !== conv.mic.heard;
     previousHeard.current = { key: turnKey, heard: conv.mic.heard };
-    if (conv.phase === "you" && changed && conv.mic.heard) {
+    if (!ANSWER_PANEL_V2 && conv.phase === "you" && changed && conv.mic.heard) {
       reading.current.released = true;
       const panel = ref.current?.closest(".convo") ?? ref.current?.parentElement;
       panel?.removeAttribute("data-reading-turn");

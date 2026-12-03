@@ -28,7 +28,7 @@ import { karaoke } from "./karaoke";
 import { Lift } from "./lift";
 import { gateFeedback } from "./phraseEntries";
 import { loadPhrasePool } from "./phrasePool";
-import { CHOOSE_WINDOW, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, ROAD_BOOST_SECONDS, roadCruise, type GateFeedback } from "./pacer";
+import { CHOOSE_WINDOW, FIRST_GATE_SECONDS, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, ROAD_BOOST_SECONDS, roadCruise, type GateFeedback } from "./pacer";
 import { DRIVE_SECONDS, FIRST_GATE, gateSayItTarget, gateWord, RunScore, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker } from "./run";
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "./save";
 import { FINISH_COAST, ROAD_CHECKPOINTS, RoadLandmark, roadLandmarkDistance } from "./route";
@@ -343,7 +343,7 @@ export class RoadMode {
     audio.stopAmbience();
     audio.startRideSound("road");
     countPlay("games", "road");
-    useRoad.setState({ phase: "drive", way: run.way, remaining: DRIVE_SECONDS, streak: 0, checkpointsPassed: 0, ghost: !!this.best, result: undefined, feedback: undefined });
+    useRoad.setState({ phase: "drive", way: run.way, remaining: DRIVE_SECONDS, points: 0, streak: 0, checkpointsPassed: 0, ghost: !!this.best, result: undefined, feedback: undefined });
   }
 
   private warmNextPrompt(run: Run) {
@@ -397,7 +397,7 @@ export class RoadMode {
     if (!prompt) return;
     const { car, score, view } = run;
     run.nextPrompt = undefined;
-    const approach = run.approach = new GatePacer(car.s + view.bumperOffset, Math.max(car.speed, roadCruise(score.elapsed)), startCue(prompt));
+    const approach = run.approach = new GatePacer(car.s + view.bumperOffset, Math.max(car.speed, roadCruise(score.elapsed)), startCue(prompt), score.total === 0 ? FIRST_GATE_SECONDS : 0);
     const arch = approach.distance;
     if (run.gate) run.gate.place(arch, prompt);
     else {
@@ -448,7 +448,7 @@ export class RoadMode {
     const ended = score.advance(dt);
     const approach = run.approach;
     const steering = this.controls.step(frame.x, frame.y);
-    const hurryAvailable = approach?.hurryAvailable ?? false;
+    const hurryAvailable = approach !== undefined;
     if (useRoad.getState().hurryAvailable !== hurryAvailable) useRoad.setState({ hurryAvailable });
     const wasChoosing = approach?.cue.end !== undefined;
     approach?.step(dt, car.s + view.bumperOffset);
@@ -492,7 +492,8 @@ export class RoadMode {
       run.forced = undefined;
       audio.roadAccent("arch", lane);
       const before = score.points;
-      const correct = score.answer(prompt, lane);
+      const hurried = approach.speedBonus(car.crossingSpeed);
+      const correct = score.answer(prompt, lane, hurried);
       if (correct) {
         car.boost = approach.hurrying ? HURRY_RECOVERY : ROAD_BOOST_SECONDS;
         view.celebrate(frame.time, distance, lane, LANE_PAINT[lane]);
@@ -511,7 +512,8 @@ export class RoadMode {
         chosen: options[lane], expected: options[prompt.right], lang: prompt.phrase || prompt.gap ? EDITION.target.split("-")[0] : EDITION.helper,
       };
       useRoad.setState({ sayIt: undefined, streak: score.streak, choosing: false, hurryAvailable: false, answer: { lane, correct },
-        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id } : undefined,
+        points: score.points,
+        pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id, hurried } : undefined,
         feedback });
       run.feedback = feedbackClock("road", prompt, correct, () => {
         const feedback = useRoad.getState().feedback;
@@ -539,7 +541,8 @@ export class RoadMode {
       player.update(dt);
     }
     const remaining = Math.ceil(DRIVE_SECONDS - score.elapsed);
-    if (useRoad.getState().remaining !== remaining) useRoad.setState({ remaining });
+    const ui = useRoad.getState();
+    if (ui.remaining !== remaining || ui.points !== score.points) useRoad.setState({ remaining, points: score.points });
     if (run.coast !== undefined && run.coast >= FINISH_COAST && !run.feedback) this.finish(run);
   }
 
@@ -596,7 +599,7 @@ export class RoadMode {
     useStore.getState().setHud({ ride: null });
     if (this.lift) void this.say("rd_end");
     useRoad.setState({ phase: "result", feedback: undefined, prompt: undefined, gateId: undefined, sayIt: undefined, result: {
-      points: score.points, right: score.right, total: score.total, streak: score.bestStreak, distance: run.distance,
+      points: score.points, speedBonus: score.speedBonus, right: score.right, total: score.total, streak: score.bestStreak, distance: run.distance,
       record, cards, review: score.review.finish(), ...practiceResult(score, run.way), ...score.sayIt.result,
     } });
   }

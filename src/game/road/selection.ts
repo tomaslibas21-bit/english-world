@@ -67,7 +67,10 @@ export function named(word: Choice) {
 }
 
 export function allowedWord(word: Choice, gloss = word.lt, contextual = false) {
-  return !named(word) && (!spanish || contextual || !needsRoadContext(normalized(word.en), word.family ?? word.kind?.topic ?? word.gapKind?.topic))
+  const topic = word.family ?? word.kind?.topic ?? word.gapKind?.topic;
+  return !named(word) && (!spanish || contextual || (
+    !needsRoadContext(normalized(word.en), topic, wordKey(word.lt))
+    && !needsRoadContext(normalized(word.en), topic, wordKey(gloss))))
     && !ROAD_SKIP.words.has(`${wordKey(word.en)}|${wordKey(word.lt)}`)
     && !ROAD_SKIP.words.has(`${wordKey(word.en)}|${wordKey(gloss)}`);
 }

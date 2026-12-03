@@ -10,7 +10,7 @@
 .sea-overlay .road-controls[data-ride-gesture] {
   top: auto;
   bottom: calc(138px + env(safe-area-inset-bottom));
-  width: 104px;
+  width: 96px;
   height: 40px;
   padding: 5px 6px;
   font-size: 11px;

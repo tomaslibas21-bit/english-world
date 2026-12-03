@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { hasNaturalTip } from "../natTip";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { WORD_GATE_UI } from "../../content/road";
 import { GATE_SAY_IT_MESSAGES } from "../../content/say-it";
 import { SITUATION_BY_ID } from "../../content/situations/catalog";
@@ -6,12 +7,12 @@ import { boardFaces, BOARD_FONT, faceHeight, FACE_WIDTH, WIDE_BOARD_VIEW, type F
 import { SayIt } from "./SayIt";
 import type { SayItCue } from "../../game/kit/sayIt";
 import { karaoke } from "../../game/road/karaoke";
-import { gateOptions, gatePhraseEntry } from "../../game/road/phraseEntries";
+import { gateOptions } from "../../game/road/phraseEntries";
 import type { PlayWay } from "../../game/road/save";
 import type { GateFeedback, RoadResult } from "../../game/road/store";
 import type { GateWord, Prompt } from "../../game/road/words";
 import { EndDestination } from "../Conversation";
-import { Interlinear } from "../Interlinear";
+import { Interlinear, NatTip } from "../Interlinear";
 import { Icon } from "../icons";
 import { HL, L, TL } from "../i18n";
 import { FeedbackBadge } from "./FeedbackBadge";
@@ -28,7 +29,6 @@ import { ScoreCard, ScoreNumber } from "./ScoreCard";
 import "./wordGates.css";
 
 const km = new Intl.NumberFormat(HL, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const noCueSubscription = () => () => {};
 const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 type CueWords = Record<"title" | "time" | "streak" | "right" | "wrong" | "gap" | "hear" | "hint" | "replay" | "town", string>;
@@ -168,25 +168,25 @@ export function WordGateStart({ way, start, done, town }: {
   </div>;
 }
 
-function KaraokeSave({ mode, title }: { mode: FaceMode; title: string }) {
-  const player = karaoke[mode];
-  const line = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
-  return line && <PhraseSave {...gatePhraseEntry(line.phrase, title)} />;
-}
-
 function GateFeedbackLine({ mode, feedback, words, cue, phrases }: {
   mode: FaceMode; feedback?: GateFeedback; words: CueWords; cue?: CueClock; phrases: boolean;
 }) {
   const entry = feedback?.entry;
   const gap = feedback?.gapEntry;
-  const timed = phrases && feedback && (feedback.correct || feedback.correcting);
+  const timed = feedback && ((feedback.correct && !gap) || (phrases && feedback.correcting));
+  const sentence = entry?.sentence;
+  const notes = [...new Set(sentence?.units.flatMap(({ flag }) => flag ? [flag] : []) ?? [])];
+  const natural = sentence?.units.length && hasNaturalTip(sentence) ? sentence.nat : "";
   return <div className={`road-feedback ${feedback?.correct ? "correct" : "wrong"}`} hidden={!feedback} data-timed={timed || undefined} aria-live="polite">
     <div className="phrase-save-row">
       <div className="road-karaoke-panel">
         {feedback && <FeedbackBadge correct={feedback.correct}>{L(feedback.correct ? words.right : words.wrong)}</FeedbackBadge>}
-        {phrases && <div ref={karaoke[mode].attach} id={`${mode}-karaoke`} lang={TL} className="road-karaoke road-karaoke-line" hidden />}
+        <div className="road-karaoke-row">
+          <div ref={karaoke[mode].attach} id={`${mode}-karaoke`} lang={TL} className="road-karaoke road-karaoke-line" hidden />
+          {timed && (natural || notes.length > 0) && <NatTip text={natural} notes={notes} helperLang={HL} />}
+        </div>
         {!timed && entry && <GateInk text={entry.sentence.en} cue={gap ? undefined : cue} answered={!phrases && !gap} />}
-        {entry && <><small className="gate-meaning">{phraseHelper(entry.sentence)}</small>
+        {entry && <>{(!timed || !entry.sentence.units.length) && <small className="gate-meaning" lang={HL}>{phraseHelper(entry.sentence)}</small>}
           <ContextHint en={entry.sentence.en} lt={phraseHelper(entry.sentence)} /></>}
         {gap && <div className="road-gap-review phrase-save-row">
           <div><GateInk text={gap.sentence.en} cue={cue} answered />
@@ -198,22 +198,21 @@ function GateFeedbackLine({ mode, feedback, words, cue, phrases }: {
           <b aria-hidden="true">×</b> {feedback.comparison.chosen} · <b aria-hidden="true">✓</b> {feedback.comparison.expected}
         </div>}
       </div>
-      {!timed && feedback?.saveWord && entry && <PhraseSave {...entry} />}
+      {entry && <PhraseSave {...entry} />}
     </div>
   </div>;
 }
 
-export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedback, remaining, streak, points, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark }: {
+export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedback, remaining, streak, points, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark, openingChoices }: {
   game: FaceMode; cue?: CueClock; phrases: boolean; sayIt?: SayItCue;
   words: CueWords & Partial<Pick<ScoreWords, "points">>; prompt?: Prompt; feedback?: GateFeedback;
   points?: number;
   remaining: number; streak: number; showHint: boolean; home(): void; replay(): void;
+  openingChoices?: (lane: number) => void;
   extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode; timerMark?: ReactNode;
 }) {
   const title = L(words.title);
-  const playbackFailed = useSyncExternalStore(cue?.subscribe ?? noCueSubscription,
-    () => cue?.playbackFailed ?? false, () => cue?.playbackFailed ?? false);
-  const writtenWord = playbackFailed && prompt && !prompt.phrase && !prompt.gap ? prompt.word.en : undefined;
+  const writtenWord = prompt && !prompt.phrase && !prompt.gap ? prompt.word.en : undefined;
   const showTargets = !!prompt && (!!prompt.phrase || (!!prompt.gap && !feedback));
   const entries = useMemo(() => prompt && showTargets ? gateOptions(prompt, title) : undefined, [prompt, showTargets, title]);
   const [compactHint, setCompactHint] = useState(false);
@@ -238,21 +237,24 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
             data-road-pop={points > 0 || undefined}>{points}</b></span>}
           {extraMeter}
         </div>
-        {!questionSlot && (entries || feedback?.options) && <PhraseChooser entries={entries ?? feedback?.options ?? []} targetOnly={!!entries} />}
-        <KaraokeSave mode={game} title={title} />
+        {!questionSlot && !feedback && entries && <PhraseChooser entries={entries} targetOnly />}
         {extraButton}
       </div>
-      {(phrases || feedback) && <GateFeedbackLine mode={game} feedback={feedback} words={words} cue={cue} phrases={phrases} />}
+      <GateFeedbackLine mode={game} feedback={feedback} words={words} cue={cue} phrases={phrases} />
       {questionSlot ?? (!feedback && prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
         <div className="road-question">
           <div className="gate-question-copy" aria-live="polite">
-            {writtenWord ? <strong lang={TL} data-gate-word-fallback>{writtenWord}</strong>
+            {writtenWord ? <strong lang={TL} data-gate-translation>{writtenWord}</strong>
               : <strong>{prompt.phrase?.p ?? L(prompt.gap ? words.gap : words.hear)}</strong>}
           </div>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={L(words.replay)} title={L(words.replay)} onClick={replay}><Icon name="speaker" size={21} /></button>}
           <SayIt game={game} cue={sayIt} feedback={compactHint ? { tip: L(GATE_SAY_IT_MESSAGES.tip), miss: L(GATE_SAY_IT_MESSAGES.miss) } : undefined} />
         </div>
         {prompt.gap && <GateInk text={prompt.gap.sentence.en} gap={prompt.gap.sentence} cue={cue} situationId={prompt.gap.word.situation} />}
+        {openingChoices && <div className="sea-opening-choices" lang={prompt.phrase ? TL : HL}>
+          {prompt.options.map((option, lane) => <button key={lane} type="button" data-pad-answer={lane}
+            onClick={() => openingChoices(lane)} style={{ borderColor: SEA_LANE_PAINT[lane] }}>{option}</button>)}
+        </div>}
         {showHint && <p className="road-hint">{L(words.hint)}</p>}
       </div>)}
       {progressLine}
@@ -312,6 +314,7 @@ export function WordGateResult({ result, words, actions, children }: {
       rows={[
         { label: L(words.correct), value: `${result.right}/${result.total}` },
         { label: L(words.bestStreak), value: result.streak },
+        ...(result.speedBonus ? [{ label: L("Greičio premija"), value: `+${result.speedBonus}` }] : []),
         { label: L(words.distance), value: `${km.format(result.distance / 1000)} km` },
       ]}
       phrases={{ label: L(words.cards), count: result.cards }}

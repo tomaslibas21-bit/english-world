@@ -1,7 +1,8 @@
+import type { Sentence } from "../../convo/compose";
+import { EDITION } from "../../edition";
 import { audio, type FilePlayback } from "../audio";
 import { readingCue } from "./pacer";
 import type { Phrase } from "./words";
-import { captionGatePhrase } from "./gateCaption";
 
 const STALL_MS = 1500, FADE_MS = 600;
 export const WRONG_PHRASE_DELAY = 0.7;
@@ -29,7 +30,7 @@ export function karaokeWords(timings: Phrase["t"], time: number, reduced = false
 }
 
 type Line = {
-  phrase: Phrase; timings: Phrase["t"]; situationId: string; clip: FilePlayback; time: number; lastMove: number;
+  phrase: Phrase; timings: Phrase["t"]; sentence: Sentence; clip: FilePlayback; time: number; lastMove: number;
   fallbackAt?: number; fadeAt?: number; onClear?: () => void;
 };
 
@@ -77,19 +78,38 @@ class Karaoke {
     this.node.classList.toggle("fading", this.line?.fadeAt !== undefined);
     this.spans = phrase?.words.map((word, i) => {
       const span = document.createElement("span");
+      span.className = "karaoke-word";
       span.textContent = word;
       span.classList.toggle("lit", !!this.motion?.matches || i < this.lit);
       span.classList.toggle("current", i === this.current);
       return span;
     }) ?? [];
-    this.node.replaceChildren(...this.spans.flatMap((span, i) => i ? [" ", span] : [span]));
+    const units = this.line?.sentence.units ?? [];
+    const counts = units.map(({ en }) => en.trim().split(/\s+/).length);
+    if (!units.length || counts.reduce((total, count) => total + count, 0) !== this.spans.length) {
+      this.node.replaceChildren(...this.spans.flatMap((span, i) => i ? [" ", span] : [span]));
+      return;
+    }
+    let start = 0;
+    this.node.replaceChildren(...units.map(({ lt }, i) => {
+      const unit = document.createElement("span");
+      unit.className = "karaoke-unit";
+      const words = document.createElement("span");
+      words.append(...this.spans.slice(start, start + counts[i]).flatMap((span, j) => j ? [" ", span] : [span]));
+      start += counts[i];
+      const gloss = document.createElement("small");
+      gloss.className = "karaoke-gloss";
+      gloss.lang = EDITION.helper;
+      gloss.textContent = lt;
+      unit.append(words, gloss);
+      return unit;
+    }));
   }
 
-  show(phrase: Phrase, situationId = "", onClear?: () => void, play = (file: string) => audio.playFile(file)) {
+  show(phrase: Phrase, sentence: Sentence, onClear?: () => void, play = (file: string) => audio.playFile(file)) {
     this.stop();
     const timings = phrase.t?.length === phrase.words.length ? phrase.t : readingTimings(phrase.words, readingCue(phrase.f));
-    const line: Line = this.line = { phrase, timings, situationId, clip: play(phrase.fClip), time: 0, lastMove: performance.now(), onClear };
-    captionGatePhrase(phrase);
+    const line: Line = this.line = { phrase, timings, sentence, clip: play(phrase.fClip), time: 0, lastMove: performance.now(), onClear };
     this.mountLine();
     this.listeners.forEach((listener) => listener());
     const tick = (now: number) => {
@@ -144,7 +164,8 @@ class Karaoke {
       }
     }
     const ended = line.fallbackAt === undefined ? clip.status === "ended" : line.time >= end;
-    const { lit, current } = karaokeWords(line.timings, ended ? end : line.time, this.motion?.matches);
+    const time = ended ? end : line.fallbackAt === undefined && clip.status === "loading" ? -1 : line.time;
+    const { lit, current } = karaokeWords(line.timings, time, this.motion?.matches);
     if (current !== this.current) {
       this.spans[this.current]?.classList.remove("current");
       this.spans[current]?.classList.add("current");

@@ -550,6 +550,7 @@ export class Rides {
 
   private addBoat(spot: BoatSpot, i: number, mat: THREE.Material) {
     const mesh = new THREE.Mesh(motorboatGeometry(spot.stripe, spot.hull), mat);
+    mesh.userData.opaqueBoat = true;
     mesh.add(motorboatWaterMask());
     mesh.castShadow = true;
     mesh.rotation.order = "YXZ";

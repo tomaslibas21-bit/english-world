@@ -59,10 +59,10 @@ import { isRuinsChat } from "../content/ruinsChats";
 import { ruinsTalkReferent } from "./world/talkNatural";
 import { PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { SURF_SPOT } from "./world/surf";
-import { RoadEntry, walkEdge } from "./road/entry";
+import { loadRoadMode, RoadEntry, walkEdge } from "./road/entry";
 import { isPlayWay, playWay, setPlayWay, type PlayWay, type WordGame } from "./road/save";
 import { SEA_EDITION } from "../content/sea";
-import { SeaEntry, seaReturn, cameraPose, crossingPose, RETURN_SETTLE, RETURN_SPEED, type SeaHandoff } from "./sea/entry";
+import { loadSeaMode, SeaEntry, seaReturn, cameraPose, crossingPose, RETURN_SETTLE, RETURN_SPEED, type SeaHandoff } from "./sea/entry";
 import { TownQuests } from "./photowalk/mode";
 import { photoSightline } from "./photowalk/finder";
 import { useTownQuests, type Destination } from "./photowalk/store";
@@ -257,6 +257,9 @@ export class Game implements GameApi {
   readonly noticeboard = EDITION.id === "es" ? new DailyBoard(phrase => this.town.noticeboard?.paint(phrase)) : undefined;
   zone!: ZoneState;
   private zones = new Map<string, ZoneState>();
+  private rideModeWarmups = 0;
+  private rideModeWarmPending = false;
+  private roomWarmup?: string;
   player!: GameCharacter;
   private playerLook!: Look;
   private normalPlayer!: GameCharacter;
@@ -1304,6 +1307,8 @@ export class Game implements GameApi {
     this.leaveBench();
     this.pad?.cancel();
     const doIt = () => {
+      // Transport within town keeps the live street scene, including its actors and their colliders.
+      const reuseTownActors = arrivalHold !== undefined && id === "town" && this.zone === z;
       this.arcade?.forgetReturn();
       if (this.rides.water?.returning || this.rides.water?.wet) this.endRide();
       this.ambient.cancelGreeting();
@@ -1319,14 +1324,16 @@ export class Game implements GameApi {
       }
       if (this.zone?.id === "town" && id !== "town") this.rides.healCrashes();
       if (this.zone !== z) this.clearNametagLayout();
-      this.clearActorColliders();
-      if (this.zone) this.scene.remove(this.zone.group);
-      this.releaseRoomArt?.();
-      this.releaseRoomArt = z.interior?.onEnter?.(z.group);
-      this.zone = z;
+      if (!reuseTownActors) {
+        this.clearActorColliders();
+        if (this.zone) this.scene.remove(this.zone.group);
+        this.releaseRoomArt?.();
+        this.releaseRoomArt = z.interior?.onEnter?.(z.group);
+        this.zone = z;
+        this.scene.add(z.group);
+      }
       this.zoneRevision++;
       this.streetLife?.observe(this.streetSnapshot());
-      this.scene.add(z.group);
       const indoor = !!z.interior, wild = z.interior?.wild;
       this.jogT = 0;
       this.releaseStoneFraming();
@@ -1359,7 +1366,7 @@ export class Game implements GameApi {
       CUT.r.value = 0;
       this.moveVel.set(0, 0, 0);
       this.nearest = null;
-      this.spawnNpcs();
+      if (!reuseTownActors) this.spawnNpcs();
       // lighting & atmosphere
       this.sky.visible = !indoor;
       this.ambient.group.visible = !indoor;
@@ -3029,7 +3036,7 @@ export class Game implements GameApi {
 
   private requestConversation(sitId: string, actor: NpcActor | null, fromCard = false) {
     this.cancelGuidedWalk();
-    const zone = this.zone;
+    const zoneRevision = this.zoneRevision;
     if (actor) void loadTalkFraming();
     this.quests.stopReplay();
     this.conversationLoads++;
@@ -3039,7 +3046,7 @@ export class Game implements GameApi {
       this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
       opened = true;
     }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active
-      && (!actor || (this.zone === zone && this.npcs.includes(actor))), () => {
+      && (!actor || (this.zoneRevision === zoneRevision && this.npcs.includes(actor))), () => {
       if (this.disposed) return;
       this.conversationLoads--;
       if (fromCard && !opened) this.phone.markMissed(sitId);
@@ -4033,6 +4040,45 @@ export class Game implements GameApi {
     }
   }
 
+  private warmRideMode() {
+    if (this.rideModeWarmups >= 2 || this.rideModeWarmPending || !this.canWarmCrashShaders()) return;
+    this.rideModeWarmPending = true;
+    const load = this.rideModeWarmups++ === 0 ? loadSeaMode : loadRoadMode;
+    // Leave the render and motion callbacks before evaluating the optional game module.
+    const warm = () => {
+      this.rideModeWarmPending = false;
+      if (this.disposed) return;
+      if (!this.canWarmCrashShaders()) { this.rideModeWarmups--; return; }
+      void load().catch(() => { /* The entry retries when the learner boards. */ });
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(warm);
+    else setTimeout(warm, 0);
+  }
+
+  private warmNearbyRoom(id: string, x: number, z: number) {
+    if (typeof window === "undefined" || !window.requestIdleCallback) return;
+    if (this.roomWarmup || this.zones.has(id) || id === CAVE_ZONE) return;
+    this.roomWarmup = id;
+    window.requestIdleCallback(() => {
+      this.roomWarmup = undefined;
+      if (this.disposed || this.transitioning || this.zone.id !== "town") return;
+      const p = this.player.root.position;
+      if (Math.hypot(p.x - x, p.z - z) > 10) return;
+      const zone = this.getZone(id);
+      if (!zone) return;
+      prefetchSituations(SITUATIONS.filter((sit) => sit.location === id).map((sit) => sit.id));
+      if (zone.interior?.wild) return;
+      // The room has its own lights and no town fog. Warm that program variant before opening the door.
+      const lighting = new THREE.Scene();
+      lighting.add(this.hemi.clone(), this.sun.clone());
+      const compile = () => {
+        if (this.disposed || this.transitioning || this.zone.id !== "town") return;
+        void this.renderer.compileAsync(zone.group, this.rig.cam, lighting).catch(() => {});
+      };
+      window.requestIdleCallback?.(compile);
+    });
+  }
+
   private canWarmCrashShaders() {
     return this.firstExteriorAt !== undefined && this.t - this.firstExteriorAt >= 1
       && this.zone.id === "town" && this.ledges?.ready && this.carVisuals?.ready
@@ -4375,6 +4421,7 @@ export class Game implements GameApi {
         this.crashShaderProbes = undefined;
         this.crashShadersReady = true;
       } else this.sampleFps(false);
+      if (this.crashShadersReady) this.warmRideMode();
       if (!this.crashShadersScheduled && this.canWarmCrashShaders()) {
         this.crashShadersScheduled = true;
         const warm = () => {
@@ -4383,8 +4430,11 @@ export class Game implements GameApi {
             this.crashShadersScheduled = false;
             return;
           }
-          void this.rides.compileCrashShaders(this.renderer, this.scene).then((group) => {
-            if (!this.disposed) this.crashShaderProbes = group;
+          // Some parked vehicles have never been visible in the starting view.
+          void this.renderer.compileAsync(this.rides.group, this.rig.cam, this.scene).then(() => {
+            if (!this.disposed) return this.rides.compileCrashShaders(this.renderer, this.scene);
+          }).then((group) => {
+            if (!this.disposed && group) this.crashShaderProbes = group;
           }).catch((error) => { if (!this.disposed) console.warn("Crash shader warmup unavailable", error); });
         };
         if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 750 });
@@ -5463,6 +5513,17 @@ export class Game implements GameApi {
       || (this.cinema && this.zone.id === "museum" && !best && !!st.hud.prompt)
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function" && this.zone.id === "town"
+      && !riding && !this.session?.active && !this.transitioning) {
+      let reach = 10;
+      let nearby: Town["doors"][number] | undefined;
+      for (const door of this.town.doors) {
+        if (this.zones.has(door.loc) || door.loc === CAVE_ZONE) continue;
+        const distance = Math.hypot(door.outX - p.x, door.outZ - p.z);
+        if (distance < reach) { reach = distance; nearby = door; }
+      }
+      if (nearby) this.warmNearbyRoom(nearby.loc, nearby.outX, nearby.outZ);
+    }
     const restoreAdPrompt = best?.kind === "ad" && !st.hud.panel && st.hud.prompt?.adSpotId !== best.id;
     if (changed || restoreAdPrompt) {
       if (changed && best && best.kind !== "noticeboard") {

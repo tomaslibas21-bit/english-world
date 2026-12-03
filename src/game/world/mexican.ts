@@ -394,7 +394,8 @@ export function lanchaParts(stripe: string) {
   parts.push([box(0.4, 0.5, 0.45, 0, 1.0, -3.15), "#2f3136"]); // the motor's cowl
   parts.push([box(0.12, 0.7, 0.14, 0, 0.45, -3.25), "#55595e"]);
   parts.push([box(0.4, 0.1, 0.45, 0, 1.27, -3.15), "#e9ecef"]);
-  return { parts, hull, deck, aftBench };
+  const cavity = new THREE.ShapeGeometry(outline(0.09), 4).rotateX(Math.PI / 2).translate(0, 0.73, 0);
+  return { parts, hull, deck, aftBench, cavity };
 }
 
 // ------------------------------------------------------------------------------------------------ buildings

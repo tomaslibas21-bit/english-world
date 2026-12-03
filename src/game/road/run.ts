@@ -1,17 +1,19 @@
 import { dueCards, useCards } from "../../state/cards";
 import { useStore } from "../../state/store";
 import { audio } from "../audio";
+import { warmGateRecordings } from "./phrasePool";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
 import { SayItRound, sayItWords } from "../kit/sayIt";
 import { pickPrompt, updateRecentMisses, type GateAnswer } from "./review";
 import { gateAnswerEntry, gateGapEntry, gateOptions } from "./phraseEntries";
 import { recentMisses, type PlayWay } from "./save";
-import { DRIVE_SECONDS } from "./pacer";
+import { DRIVE_SECONDS, FIRST_GATE_SECONDS, roadCruise } from "./pacer";
 import { loadPool, wordPrompts, type Prompt, type PromptPool } from "./words";
 
 export { DRIVE_SECONDS } from "./pacer";
 // The town preview and the prepared crest frame share this silhouette.
-export const FIRST_GATE = 75;
+export const FIRST_GATE = roadCruise(0) * FIRST_GATE_SECONDS;
+export const SPEED_BONUS = 50;
 export const gateWord = (prompt: Prompt) => prompt.gap ? prompt.options[prompt.right] : prompt.word.en;
 export const gateSayItTarget = (prompt: Prompt) => sayItWords([gateWord(prompt)],
   prompt.gap || prompt.phrase ? prompt.options.filter((_, i) => i !== prompt.right) : []);
@@ -20,7 +22,11 @@ export async function loadWordPrompts(): Promise<PromptPool> {
   const { progress } = useStore.getState(), { cards } = useCards.getState();
   try {
     await audio.init();
-    return wordPrompts(await loadPool(progress, cards, (...clip) => audio.hasClip(...clip), true));
+    const [pool] = await Promise.all([
+      loadPool(progress, cards, (...clip) => audio.hasClip(...clip), true, true),
+      warmGateRecordings().catch(() => undefined),
+    ]);
+    return wordPrompts(pool);
   } catch {
     return { listen: [], gaps: [] };
   }
@@ -43,8 +49,9 @@ export function rememberRun(town: string, way: PlayWay, history: readonly GateAn
 export class RunScore {
   elapsed = 0;
   private gatePoints = 0;
+  speedBonus = 0;
   readonly sayIt = new SayItRound();
-  get points() { return this.gatePoints + this.sayIt.count; }
+  get points() { return this.gatePoints + this.sayIt.count + this.speedBonus; }
   right = 0;
   total = 0;
   streak = 0;
@@ -67,7 +74,7 @@ export class RunScore {
     return this.elapsed >= this.duration;
   }
 
-  answer(prompt: Prompt, lane: number) {
+  answer(prompt: Prompt, lane: number, hurried = false) {
     this.show(prompt);
     const gap = gateGapEntry(prompt);
     if (gap) this.review.entries([gap]);
@@ -80,6 +87,7 @@ export class RunScore {
       this.streak++;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
       this.gatePoints += 100 + 25 * (this.streak - 1);
+      if (hurried) this.speedBonus += SPEED_BONUS;
       this.learned.set(id, prompt);
       if (prompt.practice === "firstRetry" || prompt.practice === "lastRetry") this.recovered.set(id, prompt);
     } else {
@@ -97,8 +105,8 @@ export function keepRunPhrases(score: RunScore, title?: string) {
     const { word, gap } = prompt;
     if (gap) keepPhrases(word.situation, [gap.full]);
     else {
-      const say = prompt.phrase ? prompt.phrase.f : prompt.word.clip.say;
-      keepPhrases(word.situation, [{ en: word.en, nat: word.lt, say, units: [{ en: word.en, lt: word.lt }] }], word.situation ? undefined : title);
+      const { sentence, situationId, sourceLabel } = gateAnswerEntry(prompt, title ?? "");
+      keepPhrases(situationId, [sentence], sourceLabel);
     }
   }
   return useCards.getState().cards.length - before;

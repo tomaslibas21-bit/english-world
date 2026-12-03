@@ -516,7 +516,6 @@ function routeScenery(index: number, from: number, to: number, rich: boolean, su
   return combined;
 }
 
-const FEEDBACK_FEATURES = ["cone", "boost", "ramp"] as const;
 const FEATURE_OFFSET = 16;
 export const GATE_CLEAR_AFTER = 12;
 
@@ -570,11 +569,10 @@ export class Track {
   scheduleFeedback(gate: number, index: number, from = -Infinity) {
     this.feedbackEnd = gate + GATE_CLEAR_AFTER;
     // Add a feature while it is distant, and wait for the whole feature to pass before opening another gate.
-    if (index % 2 || gate + FEATURE_OFFSET - 3 - from < 40) return;
+    if (index % 6 !== 2 || gate + FEATURE_OFFSET - 3 - from < 40) return;
     const r = rand(409 + index * 71);
-    const kind = FEEDBACK_FEATURES[(index / 2) % FEEDBACK_FEATURES.length];
     const s = gate + FEATURE_OFFSET;
-    const feature: Feature = { kind, s, x: laneOffset(Math.floor(r() * 3)), hit: false, phase: r() };
+    const feature: Feature = { kind: "boost", s, x: laneOffset(Math.floor(r() * 3)), hit: false, phase: r() };
     this.feedbackEnd = s + Math.max(3.2, RAMP_LENGTH / 2 + 0.2);
     const pieceIndex = Math.floor(s / PIECE_LENGTH);
     this.scheduled.set(pieceIndex, feature);

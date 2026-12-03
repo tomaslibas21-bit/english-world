@@ -130,7 +130,8 @@ it("opens feather gaps in street palm fronds inside one original instanced canop
     expect(triangles(palm.geometry) - 296).toBeLessThanOrEqual(80);
     expect((palm.material as THREE.MeshLambertMaterial).side).toBe(THREE.DoubleSide);
     expect(palm.castShadow).toBe(true);
-    expect((palm.material as THREE.MeshLambertMaterial).customProgramCacheKey()).toBe("palms-sway-nearfade");
+    expect((palm.material as THREE.MeshLambertMaterial).customProgramCacheKey()).toBe("palms-sway");
+    expect(palm.userData.palmCanopy).toBe(true);
     const matrix = new THREE.Matrix4(), p = new THREE.Vector3();
     for (let i = 0; i < palm.count; i++) {
       palm.getMatrixAt(i, matrix); p.setFromMatrixPosition(matrix);

@@ -70,16 +70,16 @@ describe("Puerto Colibrí open water", () => {
         streak: 0, points: 0, showHint: false, home() {}, replay() {},
       }));
       expect(header).not.toContain('class="gate-ink"');
-      expect(header).toContain(L(SEA_UI.hear));
+      expect(header).toContain(`data-gate-translation="true">${first?.word.en}</strong>`);
       expect(header).toContain(`${L(SEA_UI.points)} <b class="road-points-value">0</b>`);
-      const message = pool.gaps.find(({ word }) => word.situation === "s65b-baggage" && word.en === "mensaje");
-      expect(message?.options[message.right]).toBe("mensaje");
+      expect(pool.gaps).toEqual([]);
       const history = pool.listen.slice(0, 7).map((prompt) => ({ prompt, correct: true }));
       expect(history).toHaveLength(7);
-      const gap = pickPrompt(pool, [], [], history, 8, Math.random);
-      expect(ids).toContain(gap?.word.situation);
-      expect(gap?.gap?.sentence.en).toContain("____");
-      expect(gap?.options[gap.right]).toBe(gap?.word.en.toLowerCase());
+      const next = pickPrompt(pool, [], [], history, 8, () => 0.5);
+      expect(next).toBeDefined();
+      expect(next?.gap).toBeUndefined();
+      expect(new Set(next?.options).size).toBe(3);
+      expect(next?.options[next.right]).toBe(next?.word.lt);
     } finally {
       useStore.setState({ progress: previous });
     }

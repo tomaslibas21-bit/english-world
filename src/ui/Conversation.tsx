@@ -1,3 +1,4 @@
+import { ANSWER_PANEL_V2 } from "./answerPanel";
 import { normalizeLearnerName } from "../state/learnerName";
 import { isRuinsChat } from "../content/ruinsChats";
 import { GameExit } from "./kit/GameExit";
@@ -295,7 +296,7 @@ export function Conversation() {
     : undefined;
   return (
     <>
-    <div className="convo" ref={panelRef} data-pad-scope="convo" data-phase={conv.phase} data-partner-turn={partnerFooter ? "" : undefined} data-ruins={ruins || undefined} data-box-office={boxOffice || undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
+    <div className="convo" data-answer-panel-v2={ANSWER_PANEL_V2 || undefined} ref={panelRef} data-pad-scope="convo" data-phase={conv.phase} data-partner-turn={partnerFooter ? "" : undefined} data-ruins={ruins || undefined} data-box-office={boxOffice || undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
       <div className="convo-tools">
       {townPhone && <PhoneCallHeader key={conv.run} />}
       <div className="convo-head">
@@ -353,7 +354,7 @@ export function Conversation() {
             </div>
           </div>
           <div className="choices-window">
-          <div className="yt-scroll" id="conversation-choices">
+          <div className="yt-scroll" id="conversation-choices" tabIndex={ANSWER_PANEL_V2 ? 0 : undefined} aria-label={ANSWER_PANEL_V2 ? L("Atsakymų pavyzdžiai") : undefined}>
 
           {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
             <p className="recovery-title">{confirmationQuestion}</p>
@@ -380,11 +381,13 @@ export function Conversation() {
 
           {!(turn.moved && !conv.guideHidden) && <Hints sit={sit} formal={formal} gender={gender} />}
           </div>
-          <button type="button" className="btn soft choices-earlier" hidden aria-controls="conversation-choices">{L("↑ Ankstesni atsakymai")}</button>
-          <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
-            <span className="choices-show-label">{L("Rodyti atsakymus ↓")}</span>
-            <span className="choices-more-label">{L("Daugiau atsakymų ↓")}</span>
-          </button>
+          {!ANSWER_PANEL_V2 && <>
+            <button type="button" className="btn soft choices-earlier" hidden aria-controls="conversation-choices">{L("↑ Ankstesni atsakymai")}</button>
+            <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
+              <span className="choices-show-label">{L("Rodyti atsakymus ↓")}</span>
+              <span className="choices-more-label">{L("Daugiau atsakymų ↓")}</span>
+            </button>
+          </>}
 
           </div>
 
@@ -400,6 +403,11 @@ export function Conversation() {
               setConv({ typing: !conv.typing });
             }} title={keyboardHints ? L("Rašyti (T)") : L("Rašyti")} aria-label={keyboardHints ? L("Rašyti (T)") : L("Rašyti")} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
           </div>
+          {ANSWER_PANEL_V2 && <div className="mic-transcript">
+            {capturing && conv.mic.heard && <span className="heard" lang={TL} title={conv.mic.heard}>
+              {Lx("„{heard}“", { heard: conv.mic.heard })}
+            </span>}
+          </div>}
           {conv.typing && (
             <form className="typebox" onSubmit={(e) => { e.preventDefault(); send(); }}>
               <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); setMatchEcho(null); }} placeholder={L("Parašyk angliškai…")} lang={TL} autoCapitalize="sentences" autoComplete="off" disabled={conv.phase !== "you"} />
@@ -987,7 +995,7 @@ function Hints({ sit, formal, gender }: { sit: SituationDef; formal: boolean; ge
   return (
     <div className="hints">
       <button className={"hint-toggle" + (open ? " open" : "")} onClick={() => setConv({ openHint: open ? null : (conv.hints[0] ?? "g_clarify") })} aria-expanded={open}>
-        <Icon name="bulb" size={21} className="bulb" /> <span>{L("Daugiau frazių")}</span> {keyboardHints && <span className="key">(H)</span>}<Icon name="chevronDown" size={18} className="chev" />
+        <Icon name="bulb" size={21} className="bulb" /> <span>{L(ANSWER_PANEL_V2 ? "Daugiau variantų" : "Daugiau frazių")}</span> {keyboardHints && <span className="key">(H)</span>}<Icon name="chevronDown" size={18} className="chev" />
       </button>
       {open && (
         <div>
@@ -1196,7 +1204,7 @@ function MicStatus({ capturing, supported, confirmationQuestion }: { capturing: 
       title = L("Rašyk atsakymą");
       helper = Lx("Jei nori kalbėti, spausk {mic}.", { mic: MIC });
     } else if (listening) {
-      title = L("Klausau – kalbėk {calmly}", { calmly: f ? L("neskubėdama") : L("neskubėdamas") });
+      title = ANSWER_PANEL_V2 ? L("Klausau…") : L("Klausau – kalbėk {calmly}", { calmly: f ? L("neskubėdama") : L("neskubėdamas") });
       helper = L("Gali daryti pauzes – palauksiu.");
     } else if (capturing && m.status === "starting") {
       title = L("Jungiamas mikrofonas…");
@@ -1227,7 +1235,7 @@ function MicStatus({ capturing, supported, confirmationQuestion }: { capturing: 
         {title && <b>{listening && <ListeningBars />}{recoveryIcon && <Icon name={recoveryIcon} size={17} />}{title}</b>}
         {helper && <span className="sub">{helper}</span>}
       </div>
-      {listening && m.heard && <LiveQuote className="heard" heard={m.heard} />}
+      {!ANSWER_PANEL_V2 && listening && m.heard && <LiveQuote className="heard" heard={m.heard} />}
     </div>
   );
 }

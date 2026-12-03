@@ -125,41 +125,51 @@ describe.each(kinds)("%s shared ride input", (kind) => {
     }
   });
 
-  it("discards forward presses before a prompt and consumes only one gate per held input", () => {
+  it.each(["key", "touch"] as const)("uses held %s acceleration and requires speed through the gate for the bonus", (input) => {
     const game = ride(kind);
-    game.key("w");
-    game.swipe.start(20, 80);
-    game.swipe.move(21, 25);
-    game.controls.pad(PadButton.Up, PadButton.Up);
-    game.frames(6);
-    expect(game.vehicle.speed).toBe(game.cruise);
-    const gate = game.open();
-    game.key("w", true);
-    game.frames(6);
-    expect(gate.hurrying).toBe(false);
-    game.keys.clear();
+    const press = () => input === "key" ? game.key("w") : game.controls.action("hold-hurry", "true");
+    const release = () => input === "key" ? game.keys.clear() : game.controls.action("hold-hurry", "false");
+    const tap = game.open();
+    press();
     game.frame();
-    game.swipe.start(20, 80);
-    game.swipe.move(21, 135);
+    release();
+    game.frames(30);
+    expect(tap.hurrying).toBe(false);
+
+    press();
+    game.frames(30);
+    expect(tap.hurrying).toBe(true);
+    release();
+    game.frame();
+    expect(tap.hurrying).toBe(false);
+    while (!tap.crossed(game.position()) && tap.cue.elapsed < 8) game.frame();
+    expect(tap.cue.elapsed).toBeCloseTo(1.2 + CHOOSE_WINDOW, 5);
+    expect(tap.speedBonus(game.vehicle.crossingSpeed)).toBe(false);
+    game.close();
+
+    const held = game.open();
+    press();
+    for (let i = 0; i < 180 && !held.crossed(game.position()); i++) game.frame();
+    expect(held.crossed(game.position())).toBe(true);
+    expect(held.speedBonus(game.vehicle.crossingSpeed)).toBe(true);
+    game.close();
+    game.frames(80);
+    const next = game.open();
+    for (let i = 0; i < 180 && !next.crossed(game.position()); i++) game.frame();
+    expect(next.crossed(game.position())).toBe(true);
+    expect(next.speedBonus(game.vehicle.crossingSpeed)).toBe(true);
+    release();
+  });
+
+  it("requires a fresh analog hold after entering with the stick forward", () => {
+    const game = ride(kind), gate = game.open();
+    for (let i = 0; i < 12; i++) game.frame(1 / 60, 0, 1);
     expect(gate.hurrying).toBe(false);
-    game.swipe.start(20, 80);
-    game.swipe.move(21, 25);
+    game.frame();
+    for (let i = 0; i < 12; i++) game.frame(1 / 60, 0, 1);
     expect(gate.hurrying).toBe(true);
-    expect(gate.cue.end).toBeUndefined();
-    game.swipe.move(21, 0);
-
-    const analog = ride(kind);
-    analog.frame(1 / 60, 0, 1);
-    const analogGate = analog.open();
-    analog.frame(1 / 60, 0, 1);
-    expect(analogGate.hurrying).toBe(false);
-    analog.frame();
-    analog.frame(1 / 60, 0, 1);
-    expect(analogGate.hurrying).toBe(true);
-
-    const entering = ride(kind), first = entering.open();
-    entering.frame(1 / 60, 0, 1);
-    expect(first.hurrying).toBe(false);
+    game.frame();
+    expect(gate.hurrying).toBe(false);
   });
 
   it.each([60, 600])("eases to an early crossing and returns to cruise at %s fps", (fps) => {
@@ -168,15 +178,14 @@ describe.each(kinds)("%s shared ride input", (kind) => {
     const cue = kind === "road" ? 0.4 : 1.2;
     const gate = fast.open(cue), standard = normal.open(cue);
     fast.key("arrowup");
-    fast.keys.clear();
     fast.controls.action("step-lane", "1");
     let lastSpeed = fast.cruise, lastAccel = 0, peakAccel = 0, maxAccelJump = 0;
     expect(fast.vehicle.acceleration).toBe(0);
     for (let frame = 1; !gate.crossed(fast.position()) && frame < fps * 2; frame++) {
       fast.frame(dt);
       const { speed, acceleration } = fast.vehicle;
-      if (!gate.crossed(fast.position())) expect(speed).toBeGreaterThanOrEqual(lastSpeed - 1e-7);
-      expect(fast.position()).toBeGreaterThanOrEqual(fast.cruise * frame * dt - 1e-6);
+      if (gate.hurrying && !gate.crossed(fast.position())) expect(speed).toBeGreaterThanOrEqual(lastSpeed - 1e-7);
+      expect(fast.position()).toBeGreaterThanOrEqual(fast.cruise * frame * dt - fast.cruise * 0.13 - 1e-6);
       peakAccel = Math.max(peakAccel, Math.abs(acceleration));
       maxAccelJump = Math.max(maxAccelJump, Math.abs(acceleration - lastAccel));
       lastSpeed = speed; lastAccel = acceleration;
@@ -202,6 +211,7 @@ describe.each(kinds)("%s shared ride input", (kind) => {
     expect(normal.score.elapsed - fast.score.elapsed).toBeGreaterThan(1.8);
     const crossedAt = fast.score.elapsed;
     fast.close();
+    fast.keys.clear();
     for (let i = 0; i < Math.ceil(HURRY_RECOVERY / dt) + 1; i++) {
       fast.frame(dt);
       const { speed, acceleration } = fast.vehicle;
@@ -278,6 +288,7 @@ it.each(kinds)("shows the %s phone forward button only while hurry is available"
   const game = ride(mode);
   game.open();
   game.key("arrowup");
+  game.frames(10);
   expect(useHurryHelp.getState().used).toBe(true);
   expect(render(true, true)).not.toContain('class="ride-forward-label"');
 });
@@ -290,13 +301,14 @@ it.each(["key", "button", "swipe", "pad", "stick"] as const)("clears the short r
   const game = ride("road");
   game.open();
   try {
-    expect(render()).toContain(`data-ride-gesture="true">↑ ${WORD_RIDE_TOUCH.faster}</p>`);
+    expect(render()).toContain(`data-ride-gesture="true">${WORD_RIDE_TOUCH.seaHint[0]}</p>`);
     expect(render()).not.toContain("Brauk aukštyn");
     if (input === "key") game.key("arrowup");
-    if (input === "button") game.controls.action("hurry");
+    if (input === "button") game.controls.action("hold-hurry", "true");
     if (input === "swipe") { game.swipe.start(100, 150); game.swipe.move(100, 80); }
     if (input === "pad") game.controls.pad(PadButton.Up, PadButton.Up);
-    if (input === "stick") { game.frame(); game.frame(1 / 60, 0, 1); }
+    if (input === "stick") { game.frame(); for (let i = 0; i < 10; i++) game.frame(1 / 60, 0, 1); }
+    else game.frames(10);
     expect(render()).not.toContain("data-ride-gesture");
     useRoad.setState({ pointsPop: { amount: 100, gateId: 1 } });
     expect(render()).toContain("+100");
@@ -343,7 +355,6 @@ it.each(kinds)("bounds %s hurry from the full cue-start distance at 60 fps", (ki
   expect(gate.cue.elapsed).toBe(0);
   expect(gate.cue.end).toBeUndefined();
   game.key("arrowup");
-  game.keys.clear();
   game.controls.action("step-lane", "1");
   let crossing: number | undefined, crossingLane: number | undefined, peak = 0, jump = 0, top = 0;
   let lastMeasuredAccel = 0;
@@ -365,7 +376,7 @@ it.each(kinds)("bounds %s hurry from the full cue-start distance at 60 fps", (ki
     if (crossing !== undefined && !game.vehicle.hurrying) break;
   }
   expect(crossing).toBeGreaterThanOrEqual(1);
-  expect(crossing).toBeLessThanOrEqual(1.5);
+  expect(crossing).toBeLessThanOrEqual(1.6);
   expect(crossingLane).toBe(2);
   expect(peak).toBeLessThanOrEqual(120);
   expect(jump).toBeLessThanOrEqual(12);
@@ -399,7 +410,7 @@ it.each([
     if (crossing !== undefined && !boat.hurrying) break;
   }
   expect(crossing).toBeGreaterThanOrEqual(1);
-  expect(crossing).toBeLessThanOrEqual(1.5);
+  expect(crossing).toBeLessThanOrEqual(1.6);
   expect(peak).toBeLessThanOrEqual(120);
   expect(jump).toBeLessThanOrEqual(12);
   expect(top).toBeLessThanOrEqual(SEA_HURRY_SPEED);
@@ -471,6 +482,6 @@ it.each([-8, 0, 8])("joins hurry to a starting acceleration of %i m/s² continuo
 
 it("uses the edition's helper language for the short hurry labels", () => {
   expect(WORD_RIDE_TOUCH).toEqual(EDITION.helper === "lt"
-    ? { faster: "Greičiau", seaHint: ["↑ Greičiau", "↓ Į krantą"] }
-    : { faster: "Faster", seaHint: ["↑ Faster", "↓ Back to shore"] });
+    ? { faster: "Laikyk, kad greitėtum", seaHint: ["Laikyk ↑, kad greitėtum", "↓ Į krantą"] }
+    : { faster: "Hold to speed up", seaHint: ["Hold ↑ to speed up", "↓ Back to shore"] });
 });

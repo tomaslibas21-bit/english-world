@@ -1,4 +1,5 @@
 import { addAdStandColliders } from "../ads/stands";
+import { boatWaterMask } from "../rides/shapes";
 import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
 import { addMapleQuestProps } from "./mapleQuestProps";
 import { addBeachHammock } from "./beachHammock";
@@ -2788,8 +2789,7 @@ function makePalms(col: Colliders, photo: AddPhotoSpot, extra: [number, number][
   parts.push([new THREE.CylinderGeometry(0.2, 0.26, 0.5, 6, 1, true).translate(top.x, top.y - 0.15, top.z), "#6f8a3a"]); // the crown's green base
   // a cluster of coconuts under it
   for (let i = 0; i < 5; i++) parts.push([new THREE.OctahedronGeometry(0.18, 0).translate(top.x + Math.cos(i * 1.26) * 0.27, top.y - 0.38 - (i % 2) * 0.14, top.z + Math.sin(i * 1.26) * 0.27), i % 3 ? "#6b4a2b" : "#6f8a2f"]);
-  // (two-sided: the fronds are thin leaves seen from below; within ~3 m of the camera they dissolve, so a palm beside
-  // the follow camera never fills the picture)
+  // Two-sided fronds; PropFader clears only the palm that blocks the follow camera.
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWind = wind;
@@ -2801,9 +2801,8 @@ function makePalms(col: Colliders, photo: AddPhotoSpot, extra: [number, number][
           transformed.x += sin(uWind * 0.9 + ip.x * 0.31 + ip.y * 0.17) * sway;
           transformed.z += cos(uWind * 0.7 + ip.x * 0.19 - ip.y * 0.23) * sway * 0.7;
         #endif`);
-    nearFadeShader(sh);
   };
-  m.customProgramCacheKey = () => "palms-sway-nearfade";
+  m.customProgramCacheKey = () => "palms-sway";
   const spots = [...THEME.palms, ...extra].map(([x, z]): [number, number] => [x, clearRoadside(x, z, 0.85)])
     .filter(([x, z]) => !col.blocked(x, z, 0.5));
   const mesh = new THREE.InstancedMesh(colourMerge(parts), m, spots.length);
@@ -2820,6 +2819,7 @@ function makePalms(col: Colliders, photo: AddPhotoSpot, extra: [number, number][
   });
   mesh.castShadow = true;
   mesh.name = "palms";
+  mesh.userData.palmCanopy = true;
   return mesh;
 }
 
@@ -2962,10 +2962,11 @@ export function makeLanchas() {
   const draft = 0.3;
   const placements = STYLED ? [true] : [false, true];
   return placements.flatMap((beached) => (beached ? lanchas.beached : lanchas.afloat).map(([x, z, rot, stripe], i) => {
-    const { parts, hull, deck, aftBench } = MX.lanchaParts(stripe);
+    const { parts, hull, deck, aftBench, cavity } = MX.lanchaParts(stripe);
     const id = `lancha-${beached ? "beached" : "afloat"}-${i + 1}`;
     const mesh = new THREE.Mesh(coloured(parts.map(([g, c]) => [g.translate(0, -draft, 0), c])), boatMat!);
     mesh.name = id;
+    mesh.add(boatWaterMask(cavity.translate(0, -draft, 0)));
     mesh.rotation.set(0, rot, beached ? 0.09 : 0, "YXZ");
     mesh.position.set(x, beached ? 0.02 + draft : 0, z);
     mesh.castShadow = true;
