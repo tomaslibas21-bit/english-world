@@ -1020,6 +1020,7 @@ export const pharmacy: SituationDef = {
       items: ordered(
         [...hv("dose_how", "No. | How | often | should | I | take | it?", "No. | How | often | should | I | take | them?", "Ne. | Kaip | dažnai | turėčiau | aš | vartoti | {jis@X:acc}?",
           "Ne. Kaip dažnai reikia vartoti?", {}, (e) => !e.attrs?.noDose && !e.attrs?.skin),
+         { id: "q_how_take", s: t("How | do | I | use | them?", "Kaip | — | aš | naudoju | juos?", "Kaip juos naudoti?"), only: (e) => !!e.attrs?.noDose },
          { id: "dose_how", s: t("No. | How | often | should | I | put | it | on?", "Ne. | Kaip | dažnai | turėčiau | aš | tepti | jį | —?", "Ne. Kaip dažnai reikia tepti?",
           { flags: { 7: "Discontinuous “put … on”: tepti already means “put it on” (linked to “put”)." } }), only: (e) => !!e.attrs?.skin }],
         hv("q_how_many", "How | many | should | I | take?", "How | many | should | I | take?", "Kiek | — | turėčiau | aš | išgerti?", "Kiek reikia išgerti?",

@@ -1493,7 +1493,7 @@ export const restaurant: SituationDef = {
         { id: "ill_have", s: t("I'll have | {X.the}.", "Imsiu | {X.the:acc}.", "Imsiu {X.the:acc}.") },
         { id: "im_full", s: t("No, | thanks, | I'm | full.", "Ne, | ačiū, | aš esu | {m:sotus|f:soti}.", "Ne, ačiū, esu {m:sotus|f:soti}.") },
         { id: "dessert_menu", s: t("Could | we | see | the | dessert | menu?", "Ar galėtume | mes | pamatyti | — | desertų | meniu?", "Ar galėtume pažiūrėti desertų meniu?") },
-        { id: "dessert_share", s: t("Could | we | get | {X.the} | with | two | spoons?", "Ar galėtume | mes | gauti | {X.the:acc} | su | dviem | šaukšteliais?", "Ar galėtume gauti {X.the:acc} su dviem šaukšteliais?") },
+        { id: "dessert_share", s: t("Could | we | get | {X.the} | with | two | spoons?", "Ar galėtume | mes | gauti | {X.the:acc} | su | dviem | šaukšteliais?", "Ar galėtume gauti {X.the:acc} su dviem šaukšteliais?"), only: (e) => DESSERTS.some(dessert => dessert.id === e.id) },
       ],
     },
     box: {

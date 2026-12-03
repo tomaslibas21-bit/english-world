@@ -858,6 +858,7 @@ export const local: SituationDef = {
       items: [
         ...placeHint({ id: "p_worth", s: t("Is | {X} | worth | it?", "Ar | {X:nom} | {vertas@X:nom} | to?", "Ar {X:nom} to {vertas@X:nom}?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } }) }, (e) => e.id !== "trucks"),
         ...placeHint({ id: "p_far", s: t("Is | {X} | far | from | here?", "Ar | {X:nom} | toli | nuo | čia?", "Ar {X:nom} toli nuo čia?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } }) }, (e) => !["trucks", "boat", "jazz"].includes(e.id)),
+        ...placeHint({ id: "p_about", s: t("What | about | {X}?", "O | kaip | {X:nom}?", "O kaip {X:nom}?") }, (e) => e.id === "trucks"),
       ],
     },
   },
