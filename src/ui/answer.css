@@ -167,17 +167,29 @@
 .problem-dialog::backdrop{background:#071726aa;}
 .problem-dialog h2{font-size:24px;margin-top:0;}.problem-dialog label{display:grid;gap:7px;margin:15px 0;}.problem-dialog textarea,.problem-dialog select{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #85919b;border-radius:8px;color:#172c3d;background:#fff;}.problem-dialog textarea{min-height:75px;resize:vertical;}.problem-dialog p{line-height:1.5;}.problem-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}.problem-preview{font-size:14px;line-height:1.5;max-height:200px;overflow:auto;}
 
-/* The mic footer keeps the same space with or without a provisional reading. */
+/* Distribute the footer spacing above and below the live words. */
+.convo[data-answer-panel-v2]:not([data-keyboard]) .yt-bottom {
+  padding-block-end: 0;
+}
 .convo[data-answer-panel-v2] .mic-transcript {
-  block-size: 1.35em;
+  display: flex;
+  flex-direction: column-reverse;
+  box-sizing: content-box;
+  min-block-size: 1lh;
+  max-block-size: 25dvh;
+  overflow-y: auto;
+  padding-block: 8px;
   font: 600 calc(14px * var(--scale))/1.35 var(--ui);
   color: var(--accent);
 }
 .convo[data-answer-panel-v2] .mic-transcript .heard {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: none;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .convo[data-answer-panel-v2] .mic-transcript {
+    padding-block: max(6px, env(safe-area-inset-bottom));
+  }
 }
 .convo[data-answer-panel-v2] .mic-status[data-reading-hint] { min-block-size: 2lh; }
 .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub {
