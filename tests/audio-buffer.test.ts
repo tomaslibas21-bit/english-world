@@ -1,3 +1,4 @@
+import { CAPTURE_RELEASE_TIMEOUT } from "../src/convo/audioFocus";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AudioSystem, usesBufferRecordings, IOS_VOICE_BOOST } from "../src/game/audio";
 import { CAPTURE_SETTLE_MS, captureAudio } from "../src/convo/audioFocus";
@@ -22,6 +23,7 @@ class Context extends EventTarget {
   state = Context.initial; currentTime = 0; sampleRate = 44100; destination = {};
   sources: any[] = []; gains: any[] = [];
   resume = vi.fn(() => Context.resumeWork?.() ?? Promise.resolve().then(() => { this.state = "running"; }));
+  decodeAudioData = () => Promise.resolve(new PCM());
   createBufferSource() {
     const s = { buffer: null, playbackRate: { value: 0 }, start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), onended: null as (() => void) | null };
     this.sources.push(s); return s;
@@ -184,6 +186,63 @@ describe("iOS recorded Web Audio", () => {
     expect(ctx.sources.every(s => s.start.mock.calls.length === 1)).toBe(true);
     expect(html).not.toHaveBeenCalled(); expect(synth).not.toHaveBeenCalled();
     expect(fetcher.mock.calls.some(([url]) => url.includes("t=private-token"))).toBe(true);
+  });
+
+  it("rebases the settling clock for a driver reply on a late native end", async () => {
+    const mic = captureAudio(); mic.stopping();
+    const reply = audio.play(voice, 1, lines[0], { rideHandoff: true });
+    await vi.advanceTimersByTimeAsync(CAPTURE_RELEASE_TIMEOUT + CAPTURE_SETTLE_MS - 50);
+    const ctx = contexts[0];
+    expect(ctx.sources).toHaveLength(0);
+    mic.ended();
+    await vi.advanceTimersByTimeAsync(CAPTURE_SETTLE_MS - 1);
+    expect(ctx.sources).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ctx.sources).toHaveLength(1);
+    ctx.finish();
+    expect(await reply).toBe(true);
+  });
+
+  it("keeps a missing native end bounded and defers the route reset until a gate starts", async () => {
+    let type = "auto";
+    const route = vi.fn((next: string) => { type = next; });
+    vi.stubGlobal("navigator", { userAgent: "iPhone", onLine: true, audioSession: { get type() { return type; }, set type(value: string) { route(value); } } });
+    audio.unlock();
+    const mic = captureAudio(); mic.stopping();
+    const reply = audio.play(voice, 1, lines[0], { rideHandoff: true });
+    try {
+      await vi.advanceTimersByTimeAsync(CAPTURE_RELEASE_TIMEOUT + CAPTURE_SETTLE_MS);
+      const ctx = contexts[0];
+      expect(ctx.sources).toHaveLength(1);
+      const writes = route.mock.calls.length;
+      mic.ended();
+      expect(route).toHaveBeenCalledTimes(writes);
+      ctx.finish();
+      expect(await reply).toBe(true);
+
+      const gate = audio.playGateClip({ voice, speed: 1, say: lines[1] }, "cue");
+      await vi.advanceTimersByTimeAsync(CAPTURE_SETTLE_MS - 1);
+      expect(gate.status).toBe("loading");
+      expect(route.mock.calls.slice(writes)).toContainEqual(["auto"]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(gate.status).toBe("playing");
+      ctx.finish();
+      expect(gate.status).toBe("ended");
+    } finally { mic.ended(); }
+  });
+
+  it("does not rebase a newer ride handoff on an older recognizer's end", async () => {
+    const old = captureAudio(); old.stopping();
+    await vi.advanceTimersByTimeAsync(CAPTURE_RELEASE_TIMEOUT);
+    const newer = captureAudio();
+    const reply = audio.play(voice, 1, lines[0], { rideHandoff: true });
+    newer.ended();
+    await vi.advanceTimersByTimeAsync(CAPTURE_SETTLE_MS - 25);
+    old.ended();
+    await vi.advanceTimersByTimeAsync(25);
+    expect(contexts[0].sources).toHaveLength(1);
+    contexts[0].finish();
+    expect(await reply).toBe(true);
   });
 
   it("resumes interrupted output from its real offset, without replaying the prefix", async () => {

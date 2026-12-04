@@ -150,6 +150,7 @@ export class RoadMode {
   private readonly ghostPose: Pose = [0, 0, 0, 0];
   private review = new PhraseRun(driver.situation);
   private dialogue = new ModeDialogue({
+    rideHandoff: true,
     say: (line) => {
       if (line) this.review.add(line.sentence);
       const result = useRoad.getState().result;

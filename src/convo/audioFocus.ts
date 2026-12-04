@@ -16,6 +16,18 @@ export function msSinceCaptureRelease(): number { return Date.now() - lastCaptur
 let recoveryPending = false;
 let playbacks = 0;
 let leaseId = 0, unconfirmed = 0;
+let lateRideEnd = Number.NEGATIVE_INFINITY;
+
+export const IOS_RIDE_HANDOFF = import.meta.env.VITE_IOS_RIDE_HANDOFF !== "0";
+
+export function msSinceRideCaptureRelease(): number {
+  return Math.min(msSinceCaptureRelease(), Date.now() - lateRideEnd);
+}
+
+/** A native end can arrive while a recording is loading or settling. Repair only if it is still pending. */
+export function recoverRidePlaybackRoute() {
+  if (recoveryPending) playbackRoute(true);
+}
 const confirmedWaiters = new Set<() => void>();
 function settleConfirmed() {
   if (captures.size || unconfirmed) return;
@@ -142,8 +154,11 @@ export function captureAudio(recognizerId?: number, options: { requireEnd?: bool
       // A timeout only unblocks the UI. A late real end can invalidate the native route,
       // but changing category during playback can reconfigure active iOS audio.
       // Mark the next idle start for recovery; a newer microphone keeps its ownership.
-      if (released) { recoveryPending = true; playbackRoute(); }
-      else release("recognition-end");
+      if (released) {
+        if (IOS_RIDE_HANDOFF && id === leaseId) lateRideEnd = Date.now();
+        recoveryPending = true;
+        playbackRoute();
+      } else release("recognition-end");
     },
     failed(error?: unknown) {
       abortFailed = true;
