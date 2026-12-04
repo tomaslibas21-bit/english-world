@@ -361,6 +361,52 @@
 }
 .sea-opening-choices > button:is(:hover, :focus-visible) { background: #fff; }
 
+.road-header[data-early-gates] { display: grid; }
+.road-overlay .road-header[data-early-gates] { animation: none; }
+.road-header[data-early-gates] .road-dash { grid-area: 1 / 1; position: relative; }
+.road-header[data-early-gates] .road-dash:has([data-preview-deck]) { gap: 6px; }
+.road-header[data-early-gates] [data-preview-deck] { flex: 0 0 44px; min-height: 44px; }
+.road-header[data-early-gates] [data-preview-deck]:has(.phrase-chooser[open]) { z-index: 3; }
+.road-header[data-early-gates] .ride-preview-title { grid-area: 2 / 1; min-height: 38px; }
+.road-header[data-early-gates] .sea-crossing-title {
+  position: static;
+  transform: none;
+  margin: 3px auto 0;
+}
+.road-header[data-early-gates] .ride-preview-choices {
+  grid-area: 3 / 1;
+  z-index: 1;
+  justify-self: center;
+  width: min(100%, 732px);
+}
+.road-header[data-early-gates] .sea-opening-choices { width: min(100%, 620px); }
+.road-header[data-early-gates] :is(.road-cue, .road-feedback) { grid-area: 4 / 1; align-self: start; justify-self: center; }
+.road-header[data-early-gates] :is([data-cue-pending], [data-preview-deck][inert]) { visibility: hidden; }
+.road-preview-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-block: 6px 5px;
+}
+.road-preview-cards > .road-gate-card { position: relative; overflow-wrap: anywhere; }
+.ride-preview-choices > button {
+  min-width: 0;
+  /* Reserve the wrapped row across gates. Unusually long labels can still grow. */
+  min-height: 48px;
+  min-height: calc(4lh + 14px);
+  padding: 5px 6px;
+  visibility: hidden;
+  font: 800 14px/1.16 Nunito, Arial, sans-serif;
+}
+.ride-preview-choices > button:disabled { cursor: default; }
+.road-header[data-early-gates] .road-cue { margin-top: 6px; }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .road-header[data-early-gates] .road-cue { margin-top: 0; }
+}
+@media (min-width: 900px) {
+  .ride-preview-choices > button { font-size: 18px; min-height: calc(3lh + 14px); }
+}
+
 .road-karaoke-row { min-width: 0; display: flex; align-items: flex-start; justify-content: center; gap: 5px; }
 .road-karaoke { text-align: center; }
 .karaoke-unit { display: inline-flex; flex-direction: column; vertical-align: top; margin-inline: 0.19em; }

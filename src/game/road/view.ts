@@ -1,4 +1,5 @@
 import { boardFaces } from "../kit/boardFaces";
+import type { GatePacer } from "./pacer";
 import { ROAD_EDITION, type RoadEdge } from "../../content/road";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -646,7 +647,8 @@ export class RoadView {
     this.pose(car, undefined, time, 0);
   }
 
-  render(renderer: Pick<THREE.WebGLRenderer, "render">, width: number, height: number, gate: Gate | undefined, feel?: SpeedFeel) {
+  render(renderer: Pick<THREE.WebGLRenderer, "render">, width: number, height: number, gate: Gate | undefined, feel?: SpeedFeel,
+    approach?: GatePacer, passing?: Gate) {
     const { distance, time, dt } = this.cameraMotion;
     this.car.updateMatrix();
     this.worldCorners.forEach((corner, i) => corner.copy(this.carCorners[i]).applyMatrix4(this.car.matrix));
@@ -695,6 +697,7 @@ export class RoadView {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
     gate?.present(this.camera, this.cameraMotion.speed);
+    passing?.present(this.camera, this.cameraMotion.speed);
     this.sky.mesh.position.copy(this.camera.position);
     renderer.render(this.scene, this.camera);
     const points = roadPointsAnchor.node;
@@ -712,7 +715,9 @@ export class RoadView {
       mark.style.transform = `translate3d(${x}px,${y}px,0)`;
       mark.style.visibility = "visible";
     } else if (mark) mark.style.visibility = "hidden";
-    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, this.chaseMotion.reduced, time);
+    const preview = gate && approach?.preview && { id: gate.id, clock: approach.preview, canChoose: approach.canChoose };
+    const presentation = (preview || passing) ? { preview, passing: passing && { id: passing.id, faces: passing.faces() } } : undefined;
+    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, this.chaseMotion.reduced, time, presentation);
     if (seam?.reference && !this.driving) {
       const town = seam.reference;
       const road = departureFrame(this.car, seam.rider, this.camera, this.roof(this.car), this.asphalt(), width, height);

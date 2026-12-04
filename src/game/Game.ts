@@ -4080,7 +4080,9 @@ export class Game implements GameApi {
     }
     const blocked = talking || !!this.cave?.readerBlocking || !!st.hud.panel || !!radio.store.getState().karaoke || this.caveTravel.pending || this.transitioning
       || (this.modes.modal && !this.modes.world) || (this.modes.world && radio.store.getState().open) || !!this.flight;
-    this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !mode);
+    const visibleDt = this.wasHidden || document.hidden || blocked || this.wasPlayerBlocked ? 0 : elapsed;
+    this.wasPlayerBlocked = blocked;
+    this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !mode, visibleDt);
     const phoneState = this.phoneSnapshot();
     this.updatePhoneTasks(dt, phoneState);
     // Do not count the gap between animation frames across a tab visibility change.
@@ -4581,10 +4583,12 @@ export class Game implements GameApi {
     this.nearest = null;
   }
 
-  private readonly modeFrame = { dt: 0, time: 0, blocked: false, x: 0, y: 0, brake: false };
+  private readonly modeFrame = { dt: 0, visibleDt: 0, time: 0, blocked: false, x: 0, y: 0, brake: false };
+
+  private wasPlayerBlocked = false;
 
   /** `through`: a door's fade is under way: the player holds still, and a walk under way carries on on the other side. */
-  private updatePlayer(dt: number, blocked: boolean, through = false) {
+  private updatePlayer(dt: number, blocked: boolean, through = false, visibleDt = dt) {
     if (this.waterFade) this.updateCarWaterFade(this.waterFade);
     if (this.rides.water?.tick(dt, this.t, this.wasHidden && !document.hidden)) {
       if (this.rides.riding) this.updateRide(dt, null, true);
@@ -4599,7 +4603,7 @@ export class Game implements GameApi {
     if (mode) {
       this.rideGoal = null;
       const frame = this.modeFrame;
-      frame.dt = dt; frame.time = this.t; frame.blocked = blocked;
+      frame.dt = dt; frame.visibleDt = blocked ? 0 : visibleDt; frame.time = this.t; frame.blocked = blocked;
       this.driveInput(blocked, frame);
       // The sea uses a down-stick command for slowing and turning back.
       if (mode === this.sea && !blocked && this.pad?.input?.brake) frame.y = -1;

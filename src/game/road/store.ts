@@ -23,7 +23,9 @@ type RoadUi = {
   way: PlayWay;
   line: KitLine | null; choices: KitLine[]; mic: KitMic; micOn: boolean;
   cue?: CueClock;
+  cuePending?: boolean;
   prompt?: Prompt; gateId?: number; sayIt?: SayItCue; ghost: boolean;
+  passing?: { prompt: Prompt; gateId: number; answer: { lane: number; correct: boolean } };
   remaining: number; points: number; streak: number; checkpointsPassed: number;
   choosing?: boolean;
   hurryAvailable: boolean;

@@ -101,7 +101,7 @@
 }
 
 .road-overlay .road-gate-card { z-index: 1; }
-.road-overlay .road-gates[data-choosing] .road-gate-card::before {
+.road-overlay :is(.road-gates, .road-preview-cards)[data-choosing] .road-gate-card::before {
   animation: road-choice-ready 460ms ease-out;
 }
 @keyframes road-choice-ready {
@@ -174,7 +174,7 @@
   100% { transform: translate(-50%, -160%) scale(1); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .road-overlay .road-gates[data-choosing] .road-gate-card::before,
+  .road-overlay :is(.road-gates, .road-preview-cards)[data-choosing] .road-gate-card::before,
   .road-overlay .road-gate[data-reaction="reveal"] { animation: none; }
   .road-points-pop { animation-name: road-points-fade; transform: translateX(-50%); }
 }

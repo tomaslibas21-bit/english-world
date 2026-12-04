@@ -21,7 +21,9 @@ type SeaUi = {
   crossing?: CrossingTitle;
   way: PlayWay;
   cue?: CueClock;
+  cuePending?: boolean;
   prompt?: Prompt;
+  passing?: { prompt: Prompt; gateId: number; lane: number };
   sayIt?: SayItCue;
   gateId?: number;
   openingGate?: boolean;
