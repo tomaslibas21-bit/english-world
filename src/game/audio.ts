@@ -2,8 +2,22 @@
 // or when the learner explicitly chooses it after a failed download. No network TTS is ever called.
 import { audioKey, withoutAddressedNames } from "../audio-key";
 import { audioDir } from "../content/voices";
-import { holdPlaybackRoute, microphoneHandoffState, playbackRoute, waitForMicrophone, watchMicrophone, CAPTURE_SETTLE_MS, msSinceCaptureRelease } from "../convo/audioFocus";
+import {
+  holdPlaybackRoute,
+  microphoneHandoffState,
+  microphoneHasStarted,
+  playbackRoute,
+  waitForMicrophone,
+  watchMicrophone,
+  waitForCaptureRelease,
+  CAPTURE_SETTLE_MS,
+  msSinceCaptureRelease,
+  IOS_RIDE_HANDOFF,
+  msSinceRideCaptureRelease,
+  recoverRidePlaybackRoute,
+} from "../convo/audioFocus";
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "../convo/audioDiagnostics";
+import { IOS_AUDIO_RECOVERY, isIOSAudioDevice } from "../convo/iosAudio";
 import { stretchSpeech } from "./timeStretch";
 import { dbGain, RideDucking, RIDE_SOUNDS, roadChimeRate, RUN_SOUNDS, type RideGame, type RunSound } from "./rides/runSound";
 import { BED_DUCK, BIRDSONG, LOOPS, MAT_CONTACTS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type MatContact, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
@@ -21,7 +35,20 @@ export interface DiagnosticPlaybackState {
 
 export type PlaybackState = "idle" | "loading" | "playing" | "blocked" | "unavailable";
 export type VisualPlaybackState = PlaybackState | "ended" | "interrupt";
+const IOS_DIALOGUE_RECOVERY = import.meta.env.VITE_IOS_DIALOGUE_RECOVERY !== "0";
+
+interface DialogueTurn {
+  id: number;
+  signal: AbortSignal;
+  canRetry(): boolean;
+}
+interface DialoguePlayback {
+  id: number;
+  offset: number;
+  saveOffset(seconds: number): void;
+}
 interface PlaybackRequest {
+  dialogueId?: number;
   done: boolean;
   optional?: boolean;
   recordingOnly?: boolean;
@@ -59,6 +86,27 @@ function audioContextConstructor(): typeof AudioContext | undefined {
   return window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 }
 
+type VoiceOptions = {
+  rideHandoff?: boolean;
+  slow?: boolean;
+  male?: boolean;
+  localVoiceOnly?: boolean;
+  optional?: boolean;
+  recordingOnly?: boolean;
+  signal?: AbortSignal;
+  onUnavailable?: () => void;
+  visual?: VoiceVisualOwner;
+  dialogueTurn?: DialogueTurn;
+};
+
+type BufferVoiceOptions = {
+  rideHandoff?: boolean;
+  slow?: boolean;
+  male?: boolean;
+  signal?: AbortSignal;
+  dialogue?: DialoguePlayback;
+};
+
 type RideLoop = { src: AudioBufferSourceNode; gain: GainNode; level: number };
 
 // A short, silent WAV: prime the SAME media element during a real tap, before any fetch/await.
@@ -74,9 +122,7 @@ const MANIFEST_STALL_MS = 8000;
  *  session. Use the game's Web Audio output for recordings on iPhone/iPad, including
  *  iPad's desktop user agent. Other platforms retain their existing media player. */
 export function usesBufferRecordings(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return /iPad|iPhone|iPod/.test(navigator.userAgent ?? "") ||
-    (/Macintosh|MacIntel/.test((navigator.userAgent ?? "") + (navigator.platform ?? "")) && navigator.maxTouchPoints > 1);
+  return isIOSAudioDevice();
 }
 
 /** The token the course opened the game's page with (?t=), if any. */
@@ -182,7 +228,10 @@ export class AudioSystem {
   }
   constructor() {
     // never a sound of the world while the microphone listens
-    watchMicrophone((listening) => this.hush("microphone", listening, true));
+    watchMicrophone((listening) => {
+      if (listening) this.recoveryAttempt?.cancel();
+      this.hush("microphone", listening, true);
+    });
   }
   /** Where the clips live: next to the game by default, or VITE_AUDIO_BASE (e.g. a CDN). */
   base = (import.meta.env.VITE_AUDIO_BASE as string | undefined) || `${import.meta.env.BASE_URL}${audioDir()}`;
@@ -306,53 +355,237 @@ export class AudioSystem {
     return this.player;
   }
 
+  private outputAway = false;
+  private outputNeedsCheck = false;
+  private outputClock?: "stalled" | "repairing";
+  private ambienceRequested = false;
+  private recoveryAttempt?: { ctx: AudioContext; result: Promise<boolean>; resumeFromGesture(): void; cancel(): void };
+  private retryOutputAt = 0;
+
+  private recoveryEnabled() { return IOS_AUDIO_RECOVERY && isIOSAudioDevice(); }
+
+  private audioPageHidden() {
+    return !!globalThis.document?.hidden || (this.recoveryEnabled() && this.outputAway);
+  }
+
+  private reconcileOutput(reason: string) {
+    const captures = microphoneHandoffState();
+    const audible = this.ambienceRequested && !this.outputNeedsCheck && !this.audioPageHidden() && !this.privateCaptures
+      && this.ctx?.state === "running" && this.volume > 0 && this.soundsLevel > 0;
+    this.hush("away", !audible);
+    this.hush("microphone", captures.captures > 0, true);
+    this.hush("voice", this.state === "loading" || this.state === "playing");
+    audioDiagnostic("recovery.mix", {
+      reason, ...captures, hidden: this.audioPageHidden(), contextState: this.ctx?.state,
+      hush: [...this.hushed].join(".") || "none", volume: this.volume,
+      worldGain: this.hushed.size || this.privateCaptures ? 0 : this.soundsLevel / 0.8,
+      fxGain: this.privateCaptures ? 0 : this.soundsLevel / 0.8,
+      rideGain: this.rideMix ? Number(!this.rideMix.muted) : undefined,
+    });
+  }
+
+  private recoverOutput(ctx: AudioContext, reason: string, gesture = false): Promise<boolean> {
+    const eligible = () => ctx === this.ctx && ctx.state !== "closed" && !this.audioPageHidden()
+      && !this.privateCaptures && !microphoneHandoffState().captures;
+    if (!eligible()) return Promise.resolve(false);
+    const pending = this.recoveryAttempt;
+    if (pending?.ctx === ctx) {
+      if (gesture) pending.resumeFromGesture();
+      return pending.result;
+    }
+    if (!this.outputNeedsCheck && ctx.state === "running") return Promise.resolve(true);
+    if (!gesture && reason !== "buffer" && Date.now() < this.retryOutputAt) return Promise.resolve(false);
+
+    const verifyClock = this.outputNeedsCheck || (ctx.state as string) === "interrupted";
+    this.outputNeedsCheck = verifyClock;
+    const time = ctx.currentTime;
+    let timer: ReturnType<typeof setTimeout>;
+    let probe: ReturnType<typeof setTimeout> | undefined;
+    let resolve!: (ready: boolean) => void;
+    const result = new Promise<boolean>((done) => { resolve = done; });
+    const finish = (ready: boolean, outcome: string) => {
+      if (this.recoveryAttempt !== attempt) return;
+      this.recoveryAttempt = undefined;
+      clearTimeout(timer);
+      clearTimeout(probe);
+      this.outputNeedsCheck = !ready && verifyClock;
+      if (ready) this.outputClock = undefined;
+      else if (outcome === "clock-stalled" && !this.outputClock) this.outputClock = "stalled";
+      this.retryOutputAt = ready || outcome === "cancelled" ? 0 : Date.now() + 1000;
+      audioDiagnostic("recovery.result", { reason, outcome, contextState: ctx.state, clockDelta: ctx.currentTime - time });
+      this.reconcileOutput(outcome);
+      resolve(ready);
+    };
+    const check = () => {
+      if (this.recoveryAttempt !== attempt) return;
+      if (!eligible()) { finish(false, "cancelled"); return; }
+      if (ctx.state !== "running") { finish(false, "not-running"); return; }
+      if (!verifyClock || ctx.currentTime > time) { finish(true, "running"); return; }
+      probe = setTimeout(() => {
+        if (!eligible()) { finish(false, "cancelled"); return; }
+        if (ctx.state !== "running") { finish(false, "not-running"); return; }
+        const advanced = ctx.currentTime > time;
+        finish(advanced, advanced ? "running" : "clock-stalled");
+      }, 150);
+    };
+    let gestureResume = gesture;
+    const armTimeout = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(false, "timeout"), 4000);
+    };
+    const resume = (inGesture: boolean) => {
+      // A late resolution or rejection from the automatic call belongs to the superseded resume.
+      const current = () => this.recoveryAttempt === attempt && gestureResume === inGesture;
+      const failed = () => { if (current()) finish(false, "resume-rejected"); };
+      try { void ctx.resume().then(() => { if (current()) check(); }, failed); }
+      catch { failed(); }
+    };
+    const attempt = {
+      ctx, result, cancel: () => finish(false, "cancelled"),
+      resumeFromGesture: () => {
+        if (gestureResume || probe !== undefined) return;
+        gestureResume = true;
+        armTimeout();
+        resume(true);
+      },
+    };
+    this.recoveryAttempt = attempt;
+    armTimeout();
+    audioDiagnostic("recovery.start", { reason, contextState: ctx.state, contextTime: time, ...microphoneHandoffState() });
+    if (ctx.state === "running") check();
+    else resume(gesture);
+    return result;
+  }
+
+  private recoverGameOutput(reason: string) {
+    if (!this.recoveryEnabled() || !this.ctx || this.audioPageHidden() || !this.volume
+      || this.privateCaptures || microphoneHandoffState().captures) return;
+    if (this.ctx.state === "running" && !this.outputNeedsCheck) return;
+    try {
+      const ctx = this.ac(false);
+      if (ctx) void this.recoverOutput(ctx, reason);
+    } catch { audioDiagnostic("recovery.result", { reason, outcome: "context-unavailable" }); }
+  }
+
   /** Install for both game modes, including their start screen and linked situations. */
   bindGestures() {
     // A diagnostic marker must not accidentally retry media or repair its route before it is sampled.
     const activate = (event: Event) => {
-      if ((event.target as Element | null)?.closest?.("[data-audio-diagnostics]")) return;
+      const target = event.target as Element | null;
+      if (target?.closest?.("[data-audio-diagnostics], [data-required-audio-action]")) return;
       this.unlock();
     };
-    const hide = () => {
-      this.levelRideSound();
+    const recovery = this.recoveryEnabled();
+    const transition = (reason: string, away: boolean) => {
+      this.outputAway = away;
+      if (away) this.outputClock = undefined;
+      this.outputNeedsCheck = true;
+      this.retryOutputAt = 0;
+      if (this.audioPageHidden()) this.recoveryAttempt?.cancel();
+      this.reconcileOutput(reason);
+    };
+    const visibility = () => {
+      if (recovery) transition(document.hidden ? "hidden" : "visible", document.hidden);
+      else this.levelRideSound();
       if (document.hidden) { this.stopAmbience(); this.stopDiagnostic("hidden"); }
     };
     const leave = () => {
-      if (this.rideGame) this.pauseRideSound(this.rideGame, true);
+      if (recovery) transition("pagehide", true);
+      else if (this.rideGame) this.pauseRideSound(this.rideGame, true);
       this.stopAmbience(); this.stopDiagnostic("pagehide");
+    };
+    const show = () => transition("pageshow", document.hidden);
+    const freeze = () => { transition("freeze", true); this.stopAmbience(); this.stopDiagnostic("freeze"); };
+    const thaw = () => transition("resume", document.hidden);
+    const pointer = (event: PointerEvent) => {
+      // A touch drag may have no click, and touch activation can arrive on pointerup.
+      if (event.type === "pointerup" ? event.pointerType !== "touch"
+        : event.pointerType === "touch" && !navigator.userActivation?.isActive) return;
+      if (this.outputNeedsCheck || (this.ctx && this.ctx.state !== "running")) activate(event);
     };
     document.addEventListener("click", activate, true);
     document.addEventListener("keydown", activate, true);
-    document.addEventListener("visibilitychange", hide);
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", leave);
+    if (recovery) {
+      document.addEventListener("pointerdown", pointer, true);
+      document.addEventListener("pointerup", pointer, true);
+      document.addEventListener("freeze", freeze);
+      document.addEventListener("resume", thaw);
+      window.addEventListener("pageshow", show);
+    }
     return () => {
       document.removeEventListener("click", activate, true);
       document.removeEventListener("keydown", activate, true);
-      document.removeEventListener("visibilitychange", hide);
+      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", leave);
+      if (recovery) {
+        document.removeEventListener("pointerdown", pointer, true);
+        document.removeEventListener("pointerup", pointer, true);
+        document.removeEventListener("freeze", freeze);
+        document.removeEventListener("resume", thaw);
+        window.removeEventListener("pageshow", show);
+        this.recoveryAttempt?.cancel();
+        this.outputAway = false;
+      }
       this.stopRideSound();
       this.stopAmbience();
       this.stopDiagnostic("unmount");
     };
   }
 
-  unlock() {
+  private unlockOutput() {
     // Resume in the gesture itself, even when no gate recording has arrived yet.
-    if (!playbackRoute()) return;
+    const recovery = this.recoveryEnabled();
+    if ((recovery && (this.audioPageHidden() || this.privateCaptures)) || !playbackRoute()) return false;
     try {
-      const ctx = this.ac(false);
+      const ctx = this.ac(false, recovery && this.volume > 0);
       if (ctx) {
         const unlocked = () => {
-          if (ctx.state !== "running") return;
+          if (ctx.state !== "running" || (recovery && (ctx !== this.ctx || this.audioPageHidden()
+            || this.privateCaptures || microphoneHandoffState().captures))) return;
           this.gateGestureContext = ctx;
           for (const ready of this.gateUnlockListeners) ready(ctx);
         };
-        if (ctx.state === "running") unlocked();
+        if (ctx.state === "running" && (!recovery || !this.outputNeedsCheck)) unlocked();
+        else if (recovery) void this.recoverOutput(ctx, "gesture", true).then((ready) => { if (ready) unlocked(); });
         else void ctx.resume().then(unlocked, (error) => audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }));
       }
     } catch (error) { audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }); }
+    return true;
+  }
+
+  unlock() {
+    if (!this.unlockOutput()) return;
+    const required = this.getRequiredRecovery();
+    if (required) {
+      // A retry can recover a temporary block. Failed downloads stay available for an explicit choice.
+      if (required === "blocked") this.requiredLine?.retry();
+      return;
+    }
     if (this.state === "blocked") { this.retry(); return; }
     if (!usesBufferRecordings()) this.primeFile();
+  }
+
+  private firstMicWarmed = false;
+
+  /** Render a single zero-filled buffer in the start gesture before the first microphone use. */
+  warmFirstMicrophone(volume: number) {
+    const FIRST_MIC_WARMUP = import.meta.env.VITE_FIRST_MIC_WARMUP !== "0"; // on by default since 4 Dec (owner trial); VITE_FIRST_MIC_WARMUP=0 turns it off
+    if (!FIRST_MIC_WARMUP || !usesBufferRecordings() || this.firstMicWarmed || volume <= 0
+      || this.privateCaptures || microphoneHasStarted() || globalThis.document?.hidden) return;
+    try {
+      if (!this.ctx || this.ctx.state === "closed") this.unlock();
+      const ctx = this.ac(false);
+      if (!ctx || ctx.state === "closed") return;
+      const source = ctx.createBufferSource();
+      source.buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.12), ctx.sampleRate);
+      source.connect(ctx.destination);
+      source.onended = () => { source.onended = null; source.disconnect(); };
+      try { source.start(); } catch { source.disconnect(); return; }
+      this.firstMicWarmed = true;
+      audioDiagnostic("warmup.start", { contextState: ctx.state, contextTime: ctx.currentTime });
+    } catch (error) { audioDiagnostic("warmup.error", { error: diagnosticError(error) }); }
   }
 
   /** Direct recordings use the media clock. Prime that element during the start tap, including on buffer-audio devices. */
@@ -463,9 +696,79 @@ export class AudioSystem {
   canUseBrowserVoice = () => !!this.request?.fallback;
   continueReading = () => this.request?.finish(true);
 
-  /** True after playback finishes or the learner explicitly continues reading. Cancellation is false;
-   *  denial keeps the same line pending. Optional playback resolves false on failure or timeout. */
-  play(voice: string, speed: number, text: string, opts: { slow?: boolean; male?: boolean; localVoiceOnly?: boolean; optional?: boolean; recordingOnly?: boolean; signal?: AbortSignal; onUnavailable?: () => void; visual?: VoiceVisualOwner } = {}): Promise<boolean> {
+  private requiredLine?: { id: number; retry(fromControl?: boolean): void; read(): void; cancel(): void };
+  getRequiredRecovery = (): "blocked" | "unavailable" | null => {
+    const line = this.requiredLine;
+    if (!line) return null;
+    if (!this.request) return "blocked";
+    if (this.request.dialogueId === line.id && (this.state === "blocked" || this.state === "unavailable")) return this.state;
+    return null;
+  };
+  retryRequiredLine = (id: number | null) => {
+    if (this.requiredLine?.id === id) this.requiredLine.retry(true);
+  };
+  readRequiredLine = (id: number | null) => {
+    if (this.requiredLine?.id === id && this.getRequiredRecovery()) this.requiredLine.read();
+  };
+
+  supportsDialogueRecovery() { return IOS_DIALOGUE_RECOVERY && usesBufferRecordings(); }
+
+  /** True after playback finishes or the learner explicitly continues reading. */
+  play(voice: string, speed: number, text: string, opts: VoiceOptions = {}): Promise<boolean> {
+    const turn = opts.dialogueTurn;
+    if (turn && !opts.optional && !this.recordedDialogue && this.supportsDialogueRecovery()) {
+      return this.playRequiredLine(voice, speed, text, opts, turn);
+    }
+    return this.playVoiceRequest(voice, speed, text, opts);
+  }
+
+  private playRequiredLine(voice: string, speed: number, text: string, opts: VoiceOptions, turn: DialogueTurn) {
+    if (turn.signal.aborted) return Promise.resolve(false);
+    this.requiredLine?.cancel();
+    return new Promise<boolean>((resolve) => {
+      let offset = 0;
+      const notify = () => { for (const listener of this.listeners) listener(); };
+      const finish = (completed: boolean, outcome: string) => {
+        if (this.requiredLine !== owner) return;
+        this.requiredLine = undefined;
+        turn.signal.removeEventListener("abort", cancel);
+        if (this.request?.dialogueId === turn.id) this.request.finish(completed);
+        audioDiagnostic("dialogue.recovery", { turnId: turn.id, outcome, currentTime: offset });
+        notify();
+        resolve(completed);
+      };
+      const cancel = () => finish(false, "discarded");
+      const begin = () => {
+        void this.playVoiceRequest(voice, speed, text, opts, {
+          id: turn.id, offset, saveOffset: (seconds) => { offset = seconds; },
+        }).then((played) => {
+          if (this.requiredLine !== owner) return;
+          if (played) finish(true, "completed");
+          else {
+            audioDiagnostic("dialogue.recovery", { turnId: turn.id, outcome: "waiting", currentTime: offset });
+            notify();
+          }
+        });
+      };
+      const owner = {
+        id: turn.id, cancel, read: () => finish(true, "read"),
+        retry: (fromControl = false) => {
+          if (turn.signal.aborted || this.privateCaptures || !turn.canRetry() || !this.getRequiredRecovery()) return;
+          // The marked Listen/Retry controls skip the global gesture handler. Unlock
+          // here, before recreating the request or waiting for the recording.
+          if (fromControl && !this.unlockOutput()) return;
+          audioDiagnostic("dialogue.recovery", { turnId: turn.id, outcome: "retry", currentTime: offset });
+          if (this.request) this.request.retry?.();
+          else begin();
+        },
+      };
+      this.requiredLine = owner;
+      turn.signal.addEventListener("abort", cancel, { once: true });
+      begin();
+    });
+  }
+
+  private playVoiceRequest(voice: string, speed: number, text: string, opts: VoiceOptions, dialogue?: DialoguePlayback): Promise<boolean> {
     if (this.privateCaptures) return Promise.resolve(false);
     if (opts.signal?.aborted) return Promise.resolve(false);
     if (this.recordedDialogue) opts = { ...opts, optional: true, recordingOnly: true };
@@ -475,14 +778,18 @@ export class AudioSystem {
     if (!/[a-z0-9]/i.test(text)) return Promise.resolve(true);
     return new Promise((resolve) => {
       let deadline: ReturnType<typeof setTimeout> | undefined;
+      let captureTimer: ReturnType<typeof setTimeout> | undefined;
+      let attempt = 0;
       const abort = () => request.finish(false);
       const request: PlaybackRequest = {
         done: false,
+        dialogueId: dialogue?.id,
         optional: opts.optional,
         recordingOnly: opts.recordingOnly,
         visual: opts.visual,
         fail: (state) => {
           if (request.done) return;
+          if (dialogue) audioDiagnostic("dialogue.recovery", { turnId: dialogue.id, outcome: state });
           if (state === "unavailable") opts.onUnavailable?.();
           if (!opts.optional) this.setState(state);
           else if (!opts.recordingOnly && request.fallback) request.fallback();
@@ -493,6 +800,7 @@ export class AudioSystem {
           request.done = true;
           if (playedToEnd && request.visual) (this.visualEnds ??= new WeakSet()).add(request.visual);
           clearTimeout(deadline);
+          clearTimeout(captureTimer);
           opts.signal?.removeEventListener("abort", abort);
           request.cleanup();
           if (this.request === request) { this.request = null; this.setState("idle"); }
@@ -509,9 +817,19 @@ export class AudioSystem {
       this.setState("loading");
       const begin = async () => {
         if (request.done) return;
+        const current = ++attempt;
         this.setState("loading");
-        await Promise.all([this.init(), waitForMicrophone()]);
-        if (request.done) return;
+        clearTimeout(captureTimer);
+        if (dialogue && microphoneHandoffState().captures) captureTimer = setTimeout(() => {
+          if (request.done || attempt !== current || !microphoneHandoffState().captures) return;
+          attempt++;
+          request.fail("blocked");
+        }, 4000);
+        const capture = dialogue ? waitForCaptureRelease().then(() => {
+          if (current === attempt && !request.done) { clearTimeout(captureTimer); playbackRoute(); }
+        }) : waitForMicrophone();
+        await Promise.all([this.init(), capture]);
+        if (request.done || current !== attempt) return;
         // A missing manifest does not prove that this NPC has no recording.
         if (!this.ready) {
           audioDiagnostic("recording.manifest-unavailable", { manifestReady: false });
@@ -521,7 +839,7 @@ export class AudioSystem {
         const key = this.recordingKey(voice, speed, text);
         audioDiagnostic("recording.lookup", { clipId: key, recordingPresent: !!this.manifest[key], manifestReady: this.ready });
         if (this.manifest[key]) {
-          if (usesBufferRecordings()) this.playBufferRecording(request, key, text, opts);
+          if (usesBufferRecordings()) this.playBufferRecording(request, key, text, { ...opts, dialogue });
           else this.playRecording(request, key, text, opts);
         }
         else if (opts.recordingOnly) request.finish(false);
@@ -749,7 +1067,7 @@ export class AudioSystem {
 
   /** The same authenticated MP3, decoded once and sent through the existing Web Audio
    *  context. No HTML media play/pause and no automatic pipeline/voice fallback on iOS. */
-  private playBufferRecording(request: PlaybackRequest, key: string, text: string, opts: { slow?: boolean; male?: boolean; signal?: AbortSignal },
+  private playBufferRecording(request: PlaybackRequest, key: string, text: string, opts: BufferVoiceOptions,
     gate?: { load: () => Promise<AudioBuffer>; started: (position: () => number, duration: number) => void }) {
     if (!gate) this.lastRecordingKey = key;
     // Signalled optional clips may be skipped or hung up while still downloading.
@@ -758,11 +1076,11 @@ export class AudioSystem {
     let disposed = false, run = 0, playing = false;
     let buffer: AudioBuffer | null = null, ctx: AudioContext | null = null;
     let source: AudioBufferSourceNode | null = null, gain: GainNode | null = null;
-    let offset = 0, startedAt = 0;
+    let offset = opts.dialogue?.offset ?? 0, startedAt = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let releaseRoute: (() => void) | undefined;
     const current = () => !disposed && !request.done;
-    const position = () => Math.min(buffer?.duration ?? 0, offset + (playing && ctx ? Math.max(0, ctx.currentTime - startedAt) : 0));
+    const position = () => Math.min(buffer?.duration ?? offset, offset + (playing && ctx ? Math.max(0, ctx.currentTime - startedAt) : 0));
     const envelopeKey = `${key}${opts.slow ? "#slow" : ""}`;
     const clip = { key, done: false, position, envelopeKey };
     this.clip = clip;
@@ -773,6 +1091,7 @@ export class AudioSystem {
     });
     const stopOutput = () => {
       offset = position(); playing = false;
+      opts.dialogue?.saveOffset(offset);
       if (source) { source.onended = null; try { source.stop(); } catch { /* not started/already ended */ } source.disconnect(); source = null; }
       gain?.disconnect(); gain = null;
       releaseRoute?.(); releaseRoute = undefined;
@@ -781,6 +1100,14 @@ export class AudioSystem {
       if (!current()) return;
       run++; clearTimeout(timer); stopOutput();
       request.fail(state); diagnostic(`buffer.${state}`, error);
+    };
+    const afterCapture = (attempt: number) => {
+      const wait = opts.dialogue ? waitForCaptureRelease() : waitForMicrophone();
+      if (opts.dialogue) {
+        clearTimeout(timer);
+        timer = setTimeout(() => waiting("blocked", "CaptureReleaseTimeout"), 4000);
+      }
+      void wait.then(() => { if (current() && attempt === run) start(); });
     };
     const interrupted = () => {
       if (current() && playing && ctx?.state !== "running") waiting(ctx?.state === "closed" ? "unavailable" : "blocked", "ContextInterrupted");
@@ -795,17 +1122,19 @@ export class AudioSystem {
       ctx?.removeEventListener("statechange", interrupted);
       document.removeEventListener("visibilitychange", hidden);
       window.removeEventListener("pagehide", pagehide);
+      document.removeEventListener("freeze", pagehide);
     };
     request.cleanup = cleanup;
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", pagehide);
+    if (this.recoveryEnabled()) document.addEventListener("freeze", pagehide);
     const start = () => {
       if (!current() || !buffer || playing) return;
       const attempt = ++run;
       clearTimeout(timer);
-      if (document.hidden) { waiting("blocked", "PageHidden"); return; }
+      if (this.audioPageHidden()) { waiting("blocked", "PageHidden"); return; }
       if (!playbackRoute(true)) {
-        void waitForMicrophone().then(() => { if (current() && attempt === run) start(); });
+        afterCapture(attempt);
         return;
       }
       ctx?.removeEventListener("statechange", interrupted);
@@ -816,16 +1145,20 @@ export class AudioSystem {
       this.setState("loading");
       const launch = () => {
         if (!current() || attempt !== run || !ctx || !buffer) return;
-        if (document.hidden || ctx.state !== "running") { waiting("blocked", "ContextNotRunning"); return; }
+        if (ctx !== this.ctx) { start(); return; }
+        if (this.audioPageHidden() || ctx.state !== "running") { waiting("blocked", "ContextNotRunning"); return; }
         // A microphone can start while resume() is pending. Recheck at the actual
         // source start, and let cancellation invalidate this awaited handoff.
         if (microphoneHandoffState().captures) {
-          void waitForMicrophone().then(() => { if (current() && attempt === run) start(); });
+          afterCapture(attempt);
           return;
         }
         // Let the phone finish leaving its microphone (call) mode before a voice starts: the playback
         // category is already set above; only the source start waits (iPhone/iPad path only).
-        const settle = usesBufferRecordings() ? CAPTURE_SETTLE_MS - msSinceCaptureRelease() : 0;
+        const ios = usesBufferRecordings();
+        const rideHandoff = ios && IOS_RIDE_HANDOFF && (!!gate || opts.rideHandoff);
+        if (rideHandoff) recoverRidePlaybackRoute();
+        const settle = ios ? CAPTURE_SETTLE_MS - (rideHandoff ? msSinceRideCaptureRelease() : msSinceCaptureRelease()) : 0;
         if (settle > 0) {
           clearTimeout(timer);
           diagnostic("buffer.settle");
@@ -860,7 +1193,15 @@ export class AudioSystem {
       // Call resume synchronously from Retry's tap. A hanging promise cannot start
       // after Stop, another line, a new attempt, or the visible recovery timeout.
       timer = setTimeout(() => waiting("blocked", "ContextResumeTimeout"), 5000);
-      if (ctx.state === "running") launch();
+      if (this.recoveryEnabled() && (this.outputNeedsCheck || ctx.state !== "running")) {
+        void this.recoverOutput(ctx, "buffer").then((ready) => {
+          if (!current() || attempt !== run) return;
+          if (ready || microphoneHandoffState().captures) {
+            if (ready) launch();
+            else afterCapture(attempt);
+          } else waiting("blocked", "ContextRecoveryFailed");
+        });
+      } else if (ctx.state === "running") launch();
       else { try { void ctx.resume().then(launch, (error) => { if (current() && attempt === run) waiting("blocked", error); }); } catch (error) { waiting("blocked", error); } }
     };
     const load = () => {
@@ -1288,18 +1629,46 @@ export class AudioSystem {
     return node;
   }
 
-  private ac(resume = true) {
-    if (!this.ctx || this.ctx.state === "closed") {
+  private ac(resume = true, repairStall = false) {
+    const previous = this.ctx;
+    const stalled = repairStall && this.outputClock === "stalled" && previous?.state === "running";
+    if (!previous || previous.state === "closed" || stalled) {
       // no window (a game rule run in a unit test): no sound, as on a browser without Web Audio
       const AC = audioContextConstructor();
       if (!AC) return null;
-      this.ctx = new AC();
+      const next = new AC();
+      const recovering = previous && this.recoveryEnabled();
+      const bed = this.bedNow?.id;
+      if (recovering) {
+        this.recoveryAttempt?.cancel();
+        this.outputNeedsCheck = true;
+        // Bound replacement to once per foreground recovery until the clock advances.
+        this.outputClock = stalled ? "repairing" : undefined;
+        this.retryOutputAt = 0;
+        this.gateGestureContext = undefined;
+        this.stopAmbience();
+        this.motor(null);
+        this.rideMusicTail = undefined;
+        this.stopBed();
+      }
+      this.ctx = next;
+      // Ride updates can run on the next frame and must already point at the new FX bus.
+      if (previous && this.rideGame) this.rideAudio(next);
+      if (recovering) {
+        this.buses(next);
+        if (bed) this.bed(bed, false);
+        if (stalled) void previous.close().catch(error => audioDiagnostic("context.close-error", { error: diagnosticError(error) }));
+        audioDiagnostic("recovery.replace", { contextState: next.state, reason: stalled ? "clock-stalled" : "closed" });
+      }
       if (audioDiagnosticsEnabled()) {
         this.ctx.addEventListener("statechange", () => audioDiagnostic("context.state", { state: this.ctx?.state, sampleRate: this.ctx?.sampleRate, contextTime: this.ctx?.currentTime }));
         audioDiagnostic("context.create", { state: this.ctx.state, sampleRate: this.ctx.sampleRate });
       }
     }
-    if (resume && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    if (resume) {
+      if (this.recoveryEnabled()) this.recoverGameOutput("effect");
+      else if (this.ctx?.state === "suspended") this.ctx.resume().catch(() => {});
+    }
     return this.ctx;
   }
 
@@ -1375,7 +1744,7 @@ export class AudioSystem {
     if (on) this.hushed.add(reason); else this.hushed.delete(reason);
     if (was !== this.hushed.size > 0) this.levelBuses(on ? (now ? 0.03 : 0.25) : 0.5);
     // a mini-game's bed only steps back for a voice or the microphone (bed, below)
-    this.surfBus?.gain.setTargetAtTime(this.surfGain(), this.busCtx!.currentTime, 0.05);
+    if (this.busCtx && this.busCtx.state !== "closed") this.surfBus?.gain.setTargetAtTime(this.surfGain(), this.busCtx.currentTime, 0.05);
     const duck = this.hushed.has("voice") || this.hushed.has("microphone");
     if (duck !== this.bedDucked) { this.bedDucked = duck; this.levelBed(duck ? 0.2 : 0.9); }
     this.levelRideSound();
@@ -1392,11 +1761,11 @@ export class AudioSystem {
   /** Called with true while a bed's music plays, false when it stops (src/radio holds the radio meanwhile). */
   subscribeBed(listener: (music: boolean) => void) { this.bedListeners.add(listener); return () => { this.bedListeners.delete(listener); }; }
   /** Start the bed of mode `id` (none if the edition has none for it), or stop it (null). */
-  bed(id: string | null) {
+  bed(id: string | null, resumeOutput = true) {
     if ((this.bedNow?.id ?? null) === id) return;
     this.stopBed();
     const def: Bed | undefined = id ? (TOWN_SOUNDS as { beds?: Partial<Record<string, Bed>> }).beds?.[id] : undefined;
-    const ctx = id && def ? this.ac() : null;
+    const ctx = id && def ? this.ac(resumeOutput) : null;
     if (!id || !def || !ctx) return;
     const now = { id, parts: [] as { src: AudioBufferSourceNode; gain: GainNode; level: number }[], music: false };
     this.bedNow = now;
@@ -1566,9 +1935,13 @@ export class AudioSystem {
    *  how near those are; `tropical`: Puerto Colibrí's birds and its bit of far-off music instead of Maple Harbor's. */
   ambience(on: boolean, { sea = 0, surf = 0, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false, cave = false }:
     { sea?: number; surf?: number; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean; cave?: boolean } = {}) {
+    if (this.recoveryEnabled()) {
+      this.ambienceRequested = on;
+      if (on && this.soundsLevel > 0) this.recoverGameOutput("ambience");
+    }
     const ctx = this.ctx;
     this.surfTarget = on ? surf : 0;
-    const live = on && !this.privateCaptures && !globalThis.document?.hidden && this.volume > 0 && this.soundsLevel > 0 && !!ctx && ctx.state === "running";
+    const live = on && (!this.recoveryEnabled() || !this.outputNeedsCheck) && !this.privateCaptures && !this.audioPageHidden() && this.volume > 0 && this.soundsLevel > 0 && !!ctx && ctx.state === "running";
     this.hush("away", !live);
     if (!live) {
       this.stopAmbience();
@@ -1880,10 +2253,11 @@ export class AudioSystem {
     this.stopRideSound();
     this.rideGame = game;
     this.ridePaused = false;
-    const mix = this.rideAudio();
-    if (!mix) return;
+    const ctx = this.ac();
+    if (!ctx) return;
+    this.rideAudio(ctx);
     this.levelRideSound();
-    this.loadRideClips(mix.ctx, game);
+    this.loadRideClips(ctx, game);
   }
 
   private loadRideClips(ctx: AudioContext, game: RideGame) {
@@ -1931,31 +2305,50 @@ export class AudioSystem {
     if (!this.bedNow?.music) for (const listener of this.bedListeners) listener(audible);
   }
 
-  private rideAudio() {
-    const ctx = this.ac();
-    if (!ctx) return;
-    if (this.rideMix?.ctx === ctx) return this.rideMix;
+  private rideAudio(ctx: AudioContext) {
+    const previous = this.rideMix;
+    if (previous?.ctx === ctx) return;
+    for (const { src, gain } of this.rideLoops.values()) {
+      src.onended = null;
+      try { src.stop(); } catch { /* the previous context may already be closed */ }
+      src.disconnect();
+      gain.disconnect();
+    }
     this.rideLoops.clear();
+    if (previous) {
+      previous.drive.disconnect();
+      previous.music.disconnect();
+      previous.master.disconnect();
+    }
     const master = ctx.createGain(), drive = ctx.createGain(), music = ctx.createGain();
     drive.connect(master); music.connect(master); master.connect(this.fx(ctx));
-    const mix = this.rideMix = { ctx, master, drive, music, duck: new RideDucking(), muted: false };
-    this.levelRideSound();
-    return mix;
+    const duck = previous?.duck ?? new RideDucking();
+    if (previous) duck.rebase(previous.ctx.currentTime, ctx.currentTime);
+    this.rideMix = { ctx, master, drive, music, duck, muted: false };
+    this.levelRideSound(true);
+    this.notifyRideMusic();
   }
 
-  private levelRideSound() {
+  private levelRideSound(immediate = false) {
     const mix = this.rideMix;
     if (!mix || mix.ctx.state === "closed") return;
     const voice = this.hushed.has("voice"), at = mix.ctx.currentTime;
-    if (mix.duck.cue(voice, at)) {
+    if (mix.duck.cue(voice, at) || immediate) {
       mix.duck.schedule(mix.music.gain, -12, at);
       mix.duck.schedule(mix.drive.gain, -6, at);
     }
-    const muted = this.ridePaused || !!globalThis.document?.hidden || this.hushed.size > Number(voice) + Number(this.hushed.has("away"));
-    if (muted !== mix.muted) {
+    const muted = this.ridePaused || this.audioPageHidden() || this.hushed.size > Number(voice) + Number(this.hushed.has("away"));
+    if (muted !== mix.muted || immediate) {
       mix.muted = muted;
-      mix.master.gain.setTargetAtTime(muted ? 0 : 1, at, 0.018);
+      if (immediate) mix.master.gain.value = muted ? 0 : 1;
+      else mix.master.gain.setTargetAtTime(muted ? 0 : 1, at, 0.018);
     }
+  }
+
+  private rideDrive(game: RideGame) {
+    if (this.rideGame !== game) return;
+    if (this.soundsLevel > 0) this.recoverGameOutput("ride");
+    return this.rideMix?.drive;
   }
 
   private rideLoop(name: RunSound, level: number, rate = 1) {
@@ -2024,6 +2417,7 @@ export class AudioSystem {
   /** `kind`: what is driven now (null: nothing, the motor stops); `revs` 0–1: how fast it goes. */
   motor(kind: "car" | "boat" | null, revs = 0, pitch?: number, output?: AudioNode) {
     this.carPitch = 0;
+    if (kind && this.soundsLevel > 0) this.recoverGameOutput("motor");
     let m = this.motorSet;
     if (m && (m.kind !== kind || m.ctx !== this.ctx || m.ctx.state === "closed")) {
       const old = m, at = old.ctx.currentTime;
@@ -2070,7 +2464,7 @@ export class AudioSystem {
     const tier = streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
     const load = 1 + 0.25 * Math.max(0, 1 - Math.max(0, boostAge - 0.15) / 0.18);
     const hz = pitch * load * (1 + tier * 0.035), v = this.volume;
-    const drive = this.rideGame === "road" ? this.rideMix?.drive : undefined;
+    const drive = this.rideDrive("road");
     const engine = 0.045 + 0.063 * revs + 0.035 * Math.max(0, throttle) + 0.044 * boost;
     if (drive && this.rideLoop("car", v * engine, Math.max(0.8, Math.min(1.6, hz / 92)))) {
       this.muteSynthMotor();
@@ -2091,7 +2485,7 @@ export class AudioSystem {
   }
 
   seaEngine(speed: number, max: number, pitch: number, throttle: number, surf: number, wind: number, live: boolean) {
-    const drive = this.rideGame === "sea" ? this.rideMix?.drive : undefined;
+    const drive = this.rideDrive("sea");
     const revs = Math.min(1.25, speed / max);
     if (drive && this.rideLoop("boat", this.volume * (0.045 + 0.075 * revs + 0.035 * throttle), pitch / 49)) {
       this.muteSynthMotor();

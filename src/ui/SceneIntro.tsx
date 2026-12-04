@@ -1,6 +1,7 @@
 import { ScrollCue } from "./ScrollCue";
 // The scene card shown before the first line.
 import { useEffect, useRef } from "react";
+import { audio } from "../game/audio";
 import { useStore } from "../state/store";
 import type { SituationDef } from "../content/types";
 import { NPCS } from "../content/npcs";
@@ -21,7 +22,11 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
   if (!open) return null;
   const authoredIntro = introOverride ?? sit.intro;
   const intro = authoredIntro?.trim() ? authoredIntro : undefined;
-  const close = () => useStore.getState().setConv({ introOpen: false });
+  const close = () => {
+    const state = useStore.getState();
+    audio.warmFirstMicrophone(state.settings.volume);
+    state.setConv({ introOpen: false });
+  };
   return <div className="scene-intro" data-pad-scope="intro" role="region" aria-label="Scena">
     <div className="scene-intro-head"><b>{intro ? "Scena" : sit.title.lt || sit.title.en}</b>
       <button className="close-x" data-pad-back onClick={close} aria-label="Uždaryti sceną"><Icon name="close" size={18} /></button>

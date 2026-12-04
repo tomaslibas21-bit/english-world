@@ -47,7 +47,11 @@ export function App() {
     if (!mode) state.setScreen("title");
     if (state.settings.onDevice) void refreshLocalState();
   }, []);
-  if (!mode) return <><Title onPlay={() => setMode(useStore.getState().settings.play)} /><Toasts /></>;
+  if (!mode) return <><Title onPlay={() => {
+    const { volume, play } = useStore.getState().settings;
+    audio.warmFirstMicrophone(volume);
+    setMode(play);
+  }} /><Toasts /></>;
   return <>{mode === "light" ? <LightPlay /> : <Play onBack={() => { useStore.getState().setScreen("title"); setMode(null); }} />}<NpcCaptionLayer /></>;
   void screen;
 }

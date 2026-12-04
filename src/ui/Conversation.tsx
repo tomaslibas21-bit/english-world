@@ -478,15 +478,18 @@ function NpcInfo({ sit }: { sit: SituationDef }) {
 }
 
 function AudioRecovery() {
-  const state = useSyncExternalStore(audio.subscribe, audio.getState);
+  const turnId = useStore((s) => s.conv.speaking);
+  const playback = useSyncExternalStore(audio.subscribe, audio.getState);
+  const required = useSyncExternalStore(audio.subscribe, audio.getRequiredRecovery);
+  const state = required ?? playback;
   if (state !== "blocked" && state !== "unavailable") return null;
-  return <div className="audio-recovery" role="status">
+  return <div className="audio-recovery" role="status" data-required-audio-action={required ? "" : undefined}>
     <span>{state === "blocked" ? "Spausk „Klausyti“, kad įrašas tęstųsi." : "Balso įrašo nepavyko paleisti. Spausk „Bandyti dar“."}</span>
-    <button className="btn small" onClick={audio.retry}><Icon name="speaker" size={18} />{state === "blocked" ? "Klausyti" : "Bandyti dar"}</button>
+    <button className="btn small" onClick={required ? () => audio.retryRequiredLine(turnId) : audio.retry}><Icon name="speaker" size={18} />{state === "blocked" ? "Klausyti" : "Bandyti dar"}</button>
     {state === "unavailable" && <>
       {audio.canUseBrowserVoice() && <button className="link-btn" onClick={audio.useBrowserVoice}>Klausyti įrenginio balsu</button>}
-      <button className="link-btn" onClick={audio.continueReading}>Tęsti skaitant</button>
     </>}
+    {(required || state === "unavailable") && <button className="link-btn" onClick={required ? () => audio.readRequiredLine(turnId) : audio.continueReading}>Tęsti skaitant</button>}
   </div>;
 }
 

@@ -44,6 +44,7 @@ export class ModeDialogue {
     optionalVoice?: boolean;
     framePlayback?: boolean;
     speechFallback?: boolean;
+    rideHandoff?: boolean;
     caption?: () => KitLine["source"] | false;
   }) {}
 
@@ -126,7 +127,7 @@ export class ModeDialogue {
         playing.clip = false;
         if (!Number.isFinite(playing.left)) playing.left = unvoicedSeconds ?? estimate;
       };
-      if (voiced) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, optional, visual: acting?.owner }).then((ok) => {
+      if (voiced) void audio.play(voice, speed, text, { slow, male, ...(this.ui.rideHandoff ? { rideHandoff: true } : {}), localVoiceOnly: this.ui.speechFallback, optional, visual: acting?.owner }).then((ok) => {
         if (this.playback !== playing) return;
         if (!ok) { unavailable(); if (!optional) return; }
         audible = ok && useStore.getState().settings.volume > 0;

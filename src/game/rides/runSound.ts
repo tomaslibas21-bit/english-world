@@ -45,6 +45,13 @@ export class RideDucking {
     return true;
   }
 
+  /** Keep the attack and release on a new audio clock when the ride output is rebuilt. */
+  rebase(previousTime: number, nextTime: number) {
+    const shift = nextTime - previousTime;
+    this.attackAt += shift;
+    this.releaseAt += shift;
+  }
+
   private amount(at: number) {
     if (at >= this.releaseAt) return 1 - clamp01((at - this.releaseAt) / DUCK_RAMP);
     return this.from + (1 - this.from) * clamp01((at - this.attackAt) / DUCK_RAMP);

@@ -10,6 +10,9 @@ import {
   SLATE_COVE, STONE_RING, filterSlateCoveNav, inSlateCove,
 } from "../src/game/world/slateCovePlan";
 import { Colliders } from "../src/game/world/util";
+import { ROAD_EDGES } from "../src/content/road";
+import { SlateCoveArt } from "../src/game/world/slateCoveArt";
+import { approachZ, frameFor } from "../src/game/world/roadExit";
 import { buildSlateCove } from "../src/game/world/slateCove";
 import { Ledges } from "../src/game/ledges";
 import * as caveCode from "../src/game/cave/zone";
@@ -60,6 +63,33 @@ describe("the dry headland and ring", () => {
     filterSlateCoveNav(nav, town.colliders);
   });
   afterAll(() => vi.unstubAllGlobals());
+
+  it("keeps a landmark on the cold Harbor Road approach and swaps to detail before the bend", async () => {
+    const parent = new Group(), cove = new SlateCoveArt();
+    const exit = ROAD_EDGES.find(({ id }) => id === "harbor-west")!;
+    try {
+      cove.update(parent, true, -35, -55);
+      const outline = parent.getObjectByName("slate-cove-silhouette")!;
+      expect(outline.visible).toBe(true);
+      expect(parent.getObjectByName("slate-cove-footpath-sign")?.visible).toBe(true);
+      cove.update(parent, true, -50, -55);
+      expect(outline.visible).toBe(true);
+      await vi.waitFor(() => expect(cove.ready).toBe(true));
+      const detail = parent.getObjectByName("slate-cove")!;
+      const crest = frameFor(exit).origin;
+      for (let x = -56; x >= crest.x; x -= 0.1) {
+        cove.update(parent, true, x, approachZ(exit, x));
+        expect(outline.visible).not.toBe(detail.visible);
+        if (x < exit.bend!.from) expect(detail.visible).toBe(true);
+      }
+      for (const door of Object.values(COVE_DOORS)) {
+        cove.update(parent, true, door.out.x, door.out.z);
+        expect(detail.visible).toBe(true);
+        expect(cove.prompt(door.id)).toBeDefined();
+      }
+    } finally { cove.dispose(); }
+    expect(parent.children).toHaveLength(0);
+  });
 
   it("keeps the mouth and stair relief in the single Slate Cove draw and off its sampling surface", () => {
     const cove = buildSlateCove(), { geometry } = cove;
