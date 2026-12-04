@@ -391,14 +391,20 @@
 .road-preview-cards > .road-gate-card { position: relative; overflow-wrap: anywhere; }
 .ride-preview-choices > button {
   min-width: 0;
+  /* Reserve the wrapped row across gates. Unusually long labels can still grow. */
   min-height: 48px;
+  min-height: calc(4lh + 14px);
   padding: 5px 6px;
   visibility: hidden;
   font: 800 14px/1.16 Nunito, Arial, sans-serif;
 }
 .ride-preview-choices > button:disabled { cursor: default; }
+.road-header[data-early-gates] .road-cue { margin-top: 6px; }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .road-header[data-early-gates] .road-cue { margin-top: 0; }
+}
 @media (min-width: 900px) {
-  .ride-preview-choices > button { font-size: 18px; }
+  .ride-preview-choices > button { font-size: 18px; min-height: calc(3lh + 14px); }
 }
 
 .road-karaoke-row { min-width: 0; display: flex; align-items: flex-start; justify-content: center; gap: 5px; }

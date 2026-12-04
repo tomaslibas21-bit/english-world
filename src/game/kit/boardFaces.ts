@@ -241,7 +241,10 @@ class BoardFaces {
       rect.left >= 0 && rect.left + rect.width <= width + 1 && rect.top >= 0 && rect.top + rect.height <= height);
     const headerBottom = preview ? this.previewHeaders.get(preview.id) ?? 0 : 0;
     const boardsFit = !!lanes && faces.length === 3 && faces.every((face) => this.previewBoardFits(face, lanes[face.lane], em, headerBottom));
-    const opacity = preview?.clock.present(boardsFit || (cardsFit && this.previewCardOpacity === 1), reduced) ?? 1;
+    // Layout and scene callbacks for the same frame sample the same fade time.
+    const frameTime = document.timeline?.currentTime;
+    const now = typeof frameTime === "number" ? frameTime : performance.now();
+    const opacity = preview?.clock.present(boardsFit || (cardsFit && this.previewCardOpacity === 1), reduced, now / 1000) ?? 1;
     const fadingPast = this.previewCardOpacity === 0 && faces.some(({ opacity }) => opacity < 0.97);
     if (opacity === 1 && !fadingPast) {
       const target = boardsFit ? 0 : 1;

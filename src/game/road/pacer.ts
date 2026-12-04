@@ -107,27 +107,30 @@ export class CueClock {
 export class GatePreview {
   private age = 0;
   private readableFor = 0;
-  private shown = false;
   private settled = false;
   private readableAtLastStep = false;
+  private fadeStartedAt?: number;
 
-  constructor(readonly startCue: () => CueClock) {}
+  constructor(readonly startCue: () => CueClock, private readonly keepOpeningFade = false) {}
 
-  present(legible: boolean, reduced: boolean) {
-    this.shown ||= legible;
-    if (reduced && this.shown) this.age = PREVIEW_FADE;
+  present(legible: boolean, reduced: boolean, now: number) {
+    if (legible) this.fadeStartedAt ??= now;
+    if (this.fadeStartedAt === undefined) return 0;
+    let elapsed = now - this.fadeStartedAt;
+    // Cold road entry and retry can still stall after shader warmup. Keep a visible
+    // intermediate frame in that case. Later gates always keep their original deadline.
+    if (this.keepOpeningFade && !reduced && this.age === 0 && elapsed >= PREVIEW_FADE) {
+      elapsed = PREVIEW_FADE / 2;
+      this.fadeStartedAt = now - elapsed;
+    }
+    this.age = reduced ? PREVIEW_FADE : Math.max(this.age, elapsed);
     const progress = this.age >= PREVIEW_FADE - 1e-8 ? 1 : this.age / PREVIEW_FADE;
     this.settled = legible && progress === 1;
-    // A committed row gets a visible start even if the next world frame is late.
-    return this.shown ? Math.max(0.06, 1 - (1 - progress) ** 3) : 0;
+    return Math.max(0.06, 1 - (1 - progress) ** 3);
   }
 
   step(dt: number) {
     if (dt <= 0) return;
-    if (this.shown) {
-      // A stalled first frame must still show an intermediate step of the fade.
-      this.age += this.age === 0 && dt >= PREVIEW_FADE ? PREVIEW_FADE / 2 : dt;
-    }
     // The first step after a settled draw spans work done before that frame could paint.
     if (this.settled && this.readableAtLastStep) this.readableFor += dt;
     this.readableAtLastStep = this.settled;
