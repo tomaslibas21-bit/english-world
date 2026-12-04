@@ -718,7 +718,13 @@ export class Game implements GameApi {
       splash: (x, y, z, dx, dz, k) => this.splashes.burst(x, y, z, dx, dz, k),
       hideNpc: (id, hidden) => { const n = this.npcs.find((q) => q.id === id); if (n) n.ch.root.visible = !hidden; },
       // a mini-game's recorded effects load as it starts, and its room and music play while it runs (audio.bed)
-      entered: (id) => { this.speedFeelLoader?.cancel(); this.modes.entered(id); audio.preload(MODE_SAMPLES[id] ?? []); if (id !== "barista" || richMiniGame()) audio.bed(id); },
+      entered: (id) => {
+        if (id === "road" || id === "sea") this.phoneDriveTouch = null;
+        this.speedFeelLoader?.cancel();
+        this.modes.entered(id);
+        audio.preload(MODE_SAMPLES[id] ?? []);
+        if (id !== "barista" || richMiniGame()) audio.bed(id);
+      },
       left: (id) => {
         if (!this.modes.owns(id)) return;
         this.modes.left(id); audio.bed(null);
