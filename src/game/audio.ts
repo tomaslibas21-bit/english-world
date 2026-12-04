@@ -576,10 +576,10 @@ export class AudioSystem {
     };
   }
 
-  unlock() {
+  private unlockOutput() {
     // Resume in the gesture itself, even when no gate recording has arrived yet.
     const recovery = this.recoveryEnabled();
-    if ((recovery && (this.audioPageHidden() || this.privateCaptures)) || !playbackRoute()) return;
+    if ((recovery && (this.audioPageHidden() || this.privateCaptures)) || !playbackRoute()) return false;
     try {
       const ctx = this.ac(false, recovery && this.volume > 0);
       if (ctx) {
@@ -594,6 +594,11 @@ export class AudioSystem {
         else void ctx.resume().then(unlocked, (error) => audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }));
       }
     } catch (error) { audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }); }
+    return true;
+  }
+
+  unlock() {
+    if (!this.unlockOutput()) return;
     const required = this.getRequiredRecovery();
     if (required) {
       // A retry can recover a temporary block. Failed downloads stay available for an explicit choice.
@@ -733,7 +738,7 @@ export class AudioSystem {
   canUseBrowserVoice = () => !!this.request?.fallback;
   continueReading = () => this.request?.finish(true);
 
-  private requiredLine?: { id: number; retry(): void; read(): void; cancel(): void };
+  private requiredLine?: { id: number; retry(fromControl?: boolean): void; read(): void; cancel(): void };
   getRequiredRecovery = (): "blocked" | "unavailable" | null => {
     const line = this.requiredLine;
     if (!line) return null;
@@ -742,7 +747,7 @@ export class AudioSystem {
     return null;
   };
   retryRequiredLine = (id: number | null) => {
-    if (this.requiredLine?.id === id) this.requiredLine.retry();
+    if (this.requiredLine?.id === id) this.requiredLine.retry(true);
   };
   readRequiredLine = (id: number | null) => {
     if (this.requiredLine?.id === id && this.getRequiredRecovery()) this.requiredLine.read();
@@ -789,8 +794,11 @@ export class AudioSystem {
       };
       const owner = {
         id: turn.id, cancel, read: () => finish(true, "read"),
-        retry: () => {
-          if (!turn.canRetry() || !this.getRequiredRecovery() || !playbackRoute()) return;
+        retry: (fromControl = false) => {
+          if (turn.signal.aborted || this.privateCaptures || !turn.canRetry() || !this.getRequiredRecovery()) return;
+          // The marked Listen/Retry controls skip the global gesture handler. Unlock
+          // here, before recreating the request or waiting for the recording.
+          if (fromControl && !this.unlockOutput()) return;
           audioDiagnostic("dialogue.recovery", { turnId: turn.id, outcome: "retry", currentTime: offset });
           if (this.request) this.request.retry?.();
           else begin();
