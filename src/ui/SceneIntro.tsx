@@ -1,6 +1,7 @@
 import { ScrollCue } from "./ScrollCue";
 // The scene card the learner dismisses before the first line.
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { audio } from "../game/audio";
 import { useStore } from "../state/store";
 import type { SituationDef } from "../content/types";
 import { NPCS } from "../content/npcs";
@@ -50,7 +51,11 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
     };
   }, [open, run, intro, npc, gender, sit.goal, story]);
   if (!open) return null;
-  const close = () => useStore.getState().setConv({ introOpen: false });
+  const close = () => {
+    const state = useStore.getState();
+    audio.warmFirstMicrophone(state.settings.volume);
+    state.setConv({ introOpen: false });
+  };
   return <div className="scene-intro" data-pad-scope="intro" role="region" aria-label={L("Scena")}>
     <div className="scene-intro-head"><b>{intro ? L("Scena") : sit.title.lt || sit.title.en}</b>
       <button className="close-x" data-pad-back onClick={close} aria-label={L("Uždaryti sceną")}><Icon name="close" size={18} /></button>

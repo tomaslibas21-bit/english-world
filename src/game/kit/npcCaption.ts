@@ -8,6 +8,7 @@ export type CaptionLine = Pick<CardInput, "situationId" | "sourceLabel" | "speak
   key: string;
   sentence: Sentence;
   streetMoment?: boolean;
+  townSpeech?: boolean;
   listening?: boolean;
 };
 

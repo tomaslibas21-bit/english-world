@@ -84,6 +84,16 @@ body:has(.street-bubble[data-chatter], .coach, .toast.tip) .npc-caption-layer[da
   .street-current .inline-npc-caption { flex-basis: 100%; }
 }
 
+/* Use the full notice width for speech and keep its controls on one row on phones. */
+@media (max-width: 600px) {
+  .toast:has(> .npc-caption-tools) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .toast:has(> .npc-caption-tools) > :is(.t-icon, .t-situation) { display: none; }
+  .toast:has(> .npc-caption-tools) > .t-text { grid-column: 1 / -1; }
+  .toast > .npc-caption-tools { flex-direction: row; gap: 4px; }
+  .toast > .npc-caption-tools .toggle { min-height: 36px; min-width: 40px; }
+  .toast:has(> .npc-caption-tools) > .x { grid-column: -2; }
+}
+
 .npc-caption-nat { flex: none; margin-inline-end: 4px; }
 .npc-caption .npc-caption-nat .nat-star {
   position: relative;

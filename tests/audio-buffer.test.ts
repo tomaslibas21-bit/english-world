@@ -1,10 +1,20 @@
+import { CAPTURE_RELEASE_TIMEOUT } from "../src/convo/audioFocus";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Group } from "three";
 import { AudioSystem, usesBufferRecordings, IOS_VOICE_BOOST } from "../src/game/audio";
 import { CAPTURE_SETTLE_MS, captureAudio } from "../src/convo/audioFocus";
+import { audio as gameAudio } from "../src/game/audio";
+import { Session } from "../src/game/session";
+import { loadSituation } from "../src/content/situations/catalog";
+import { DEFAULT_SETTINGS, useStore } from "../src/state/store";
 import { audioKey } from "../src/audio-key";
 import type { GameCharacter } from "../src/game/characters";
 import { VoiceMouth } from "../src/game/talkNatural/mouth";
+
+vi.mock("../src/convo/speech", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/convo/speech")>(),
+  speechSupported: () => true,
+}));
 
 class PCM {
   numberOfChannels: number; length: number; sampleRate: number; duration: number;
@@ -15,20 +25,41 @@ class PCM {
   }
   getChannelData(i: number) { return this.channels[i]; }
 }
+const param = () => ({
+  value: 0, cancelScheduledValues: vi.fn(), setValueAtTime: vi.fn(),
+  setTargetAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(),
+});
 class Context extends EventTarget {
   static initial = "running";
   static resumeWork: (() => Promise<void>) | undefined;
   state = Context.initial; currentTime = 0; sampleRate = 44100; destination = {};
   sources: any[] = []; gains: any[] = [];
   resume = vi.fn(() => Context.resumeWork?.() ?? Promise.resolve().then(() => { this.state = "running"; }));
+  close = vi.fn(async () => { this.change("closed"); });
+  decodeAudioData = () => Promise.resolve(new PCM());
+  private connect = (target: { context?: Context }) => {
+    if (target.context && target.context !== this) throw new DOMException("Cross-context connection", "InvalidAccessError");
+  };
   createBufferSource() {
-    const s = { buffer: null, playbackRate: { value: 0 }, start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), onended: null as (() => void) | null };
+    const s = { context: this, buffer: null, playbackRate: param(), start: vi.fn(), stop: vi.fn(), connect: vi.fn(this.connect), disconnect: vi.fn(), onended: null as (() => void) | null };
     this.sources.push(s); return s;
   }
-  createGain() { const g = { gain: { value: 0 }, connect: vi.fn(), disconnect: vi.fn() }; this.gains.push(g); return g; }
+  oscillators: { start: ReturnType<typeof vi.fn> }[] = [];
+  createGain() { const g = { context: this, gain: param(), connect: vi.fn(this.connect), disconnect: vi.fn() }; this.gains.push(g); return g; }
+  createOscillator() {
+    const node = { context: this, start: vi.fn(), stop: vi.fn(), frequency: param(), connect: vi.fn(this.connect), disconnect: vi.fn() };
+    this.oscillators.push(node);
+    return node;
+  }
+  createBiquadFilter() { return { context: this, Q: param(), frequency: param(), connect: vi.fn(this.connect), disconnect: vi.fn() }; }
   constructor() { super(); contexts.push(this); }
   change(state: string) { this.state = state; this.dispatchEvent(new Event("statechange")); }
   finish() { const s = this.sources.at(-1); this.currentTime += s.buffer.duration - (s.start.mock.calls[0]?.[1] ?? 0); s.onended?.(); }
+  createBuffer(channels: number, length: number, rate: number) {
+    const buffer = new PCM(channels, length, rate);
+    buffer.channels.forEach(channel => channel.fill(0));
+    return buffer;
+  }
 }
 const contexts: Context[] = [];
 const voice = "test", lines = ["Pretty good, thanks!", "What can I get you?"];
@@ -56,6 +87,34 @@ beforeEach(() => {
 afterEach(() => { audio.stop(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("iOS recorded Web Audio", () => {
+  it("warms one shared output for a start tap before mic, respecting the switch and mute", () => {
+    try {
+      vi.stubEnv("VITE_FIRST_MIC_WARMUP", "0");
+      audio.warmFirstMicrophone(0.9);
+      expect(contexts).toHaveLength(0);
+      vi.stubEnv("VITE_FIRST_MIC_WARMUP", "1");
+      audio.warmFirstMicrophone(0);
+      expect(contexts).toHaveLength(0);
+      audio.unlock();
+      audio.warmFirstMicrophone(0.9);
+      audio.warmFirstMicrophone(0.9);
+      const ctx = contexts[0], source = ctx.sources[0];
+      expect(contexts).toHaveLength(1);
+      expect(ctx.sources).toHaveLength(1);
+      expect(source.buffer.duration).toBeCloseTo(0.12);
+      expect(source.buffer.getChannelData(0).every((sample: number) => sample === 0)).toBe(true);
+      expect(source.start).toHaveBeenCalledOnce();
+      source.onended?.();
+      expect(source.disconnect).toHaveBeenCalledOnce();
+      const mic = captureAudio();
+      try { new AudioSystem().warmFirstMicrophone(0.9); }
+      finally { mic.ended(); }
+      new AudioSystem().warmFirstMicrophone(0.9);
+      expect(contexts).toHaveLength(1);
+      expect(html).not.toHaveBeenCalled();
+    } finally { vi.unstubAllEnvs(); }
+  });
+
   it("selects iPhone/iPad independently of version and retains desktop/Android HTML", () => {
     expect(usesBufferRecordings()).toBe(true);
     for (const [userAgent, platform, maxTouchPoints, expected] of [
@@ -68,6 +127,249 @@ describe("iOS recorded Web Audio", () => {
     Context.initial = "suspended";
     audio.unlock();
     expect(contexts).toHaveLength(1); expect(contexts[0].resume).toHaveBeenCalledOnce(); expect(html).not.toHaveBeenCalled();
+  });
+
+  it("coalesces requests after pageshow, then clears away only when the output clock moves", async () => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const ctx = contexts[0];
+      doc.hidden = true;
+      doc.dispatchEvent(new Event("visibilitychange"));
+      win.dispatchEvent(new Event("pagehide"));
+      ctx.change("interrupted");
+      doc.hidden = false;
+      win.dispatchEvent(new Event("pageshow"));
+      audio.ambience(true);
+      audio.ambience(true);
+      expect(ctx.resume).toHaveBeenCalledOnce();
+      await tick();
+      ctx.currentTime += 0.1;
+      await vi.advanceTimersByTimeAsync(150);
+      expect(ctx.state).toBe("running");
+      audio.motor("boat", 0.3);
+      expect(ctx.oscillators).toHaveLength(3);
+      expect(ctx.gains[0].gain.value).toBe(1);
+
+      // A lifecycle wake creates a fresh graph for closed output, while a live mic keeps ownership.
+      doc.dispatchEvent(new Event("freeze"));
+      ctx.change("closed");
+      doc.dispatchEvent(new Event("resume"));
+      const mic = captureAudio();
+      try {
+        doc.dispatchEvent(new Event("pointerdown"));
+        audio.ambience(true);
+        expect(contexts).toHaveLength(1);
+      } finally { mic.ended(); }
+      doc.dispatchEvent(new Event("pointerdown"));
+      audio.ambience(true);
+      expect(contexts).toHaveLength(2);
+      contexts[1].currentTime = 0.2;
+      await vi.advanceTimersByTimeAsync(150);
+      expect(audio.context()).toBe(contexts[1]);
+      audio.motor("boat", 0.3);
+      expect(contexts[1].oscillators).toHaveLength(3);
+      expect(contexts[1].gains[0].gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 0.2, expect.any(Number));
+    } finally { unbind(); }
+  });
+
+  it.each(["pointerdown", "pointerup"])("recovers a hanging foreground resume on the first joystick %s", async (event) => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const ctx = contexts[0];
+      win.dispatchEvent(new Event("pagehide"));
+      ctx.change("interrupted");
+      win.dispatchEvent(new Event("pageshow"));
+      let rejectAutomatic!: () => void;
+      Context.resumeWork = () => new Promise((_resolve, reject) => {
+        rejectAutomatic = () => reject(new Error("Late automatic resume rejection"));
+      });
+      audio.ambience(true);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(ctx.resume).toHaveBeenCalledOnce();
+
+      Context.resumeWork = () => { ctx.change("running"); return Promise.resolve(); };
+      const drag = new Event(event);
+      if (event === "pointerup") Object.assign(drag, { pointerType: "touch" });
+      doc.dispatchEvent(drag);
+      expect(ctx.resume).toHaveBeenCalledTimes(2);
+      rejectAutomatic();
+      await tick();
+      ctx.currentTime += 0.1;
+      await vi.advanceTimersByTimeAsync(150);
+      audio.motor("boat", 0.3);
+      audio.splash();
+      expect(ctx.oscillators).toHaveLength(3);
+      expect(ctx.sources).toHaveLength(3);
+      expect(ctx.gains[0].gain.value).toBe(1);
+      expect(contexts).toHaveLength(1);
+    } finally { unbind(); }
+  });
+
+  it("bounds a hanging gesture resume and lets a later gesture try again", async () => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const ctx = contexts[0];
+      ctx.change("interrupted");
+      Context.resumeWork = () => new Promise(() => {});
+      doc.dispatchEvent(new Event("pointerdown"));
+      audio.ambience(true);
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(ctx.resume).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(4000);
+      Context.resumeWork = undefined;
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(ctx.resume).toHaveBeenCalledTimes(2);
+      await tick();
+      ctx.currentTime += 0.1;
+      await vi.advanceTimersByTimeAsync(150);
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(ctx.resume).toHaveBeenCalledTimes(2);
+    } finally { unbind(); }
+  });
+
+  it.each([true, false])("repairs a stationary clock once (replacement advances: %s)", async (advances) => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const old = contexts[0];
+      old.currentTime = 0.5;
+      win.dispatchEvent(new Event("pagehide"));
+      win.dispatchEvent(new Event("pageshow"));
+      audio.ambience(true);
+      await vi.advanceTimersByTimeAsync(150);
+      expect(contexts).toHaveLength(1);
+
+      const mic = captureAudio();
+      try {
+        doc.dispatchEvent(new Event("pointerdown"));
+        audio.ambience(true);
+        expect(contexts).toHaveLength(1);
+      } finally { mic.ended(); }
+      audio.volume = 0;
+      doc.dispatchEvent(new Event("pointerdown"));
+      await vi.advanceTimersByTimeAsync(150);
+      expect(contexts).toHaveLength(1);
+      expect(old.close).not.toHaveBeenCalled();
+
+      audio.volume = 0.9;
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(contexts).toHaveLength(2);
+      expect(old.currentTime).toBe(0.5);
+      expect(old.close).toHaveBeenCalledOnce();
+      const fresh = contexts[1], world = fresh.gains[0].gain;
+      expect(world.value).toBe(0);
+      if (advances) fresh.currentTime = 0.12;
+      await vi.advanceTimersByTimeAsync(150);
+      if (advances) {
+        expect(world.setTargetAtTime).toHaveBeenLastCalledWith(1, 0.12, expect.any(Number));
+        audio.motor("boat", 0.25);
+        audio.splash();
+        expect(fresh.oscillators).toHaveLength(3);
+        expect(fresh.sources).toHaveLength(3);
+      } else {
+        doc.dispatchEvent(new Event("pointerdown"));
+        await vi.advanceTimersByTimeAsync(150);
+        expect(world.setTargetAtTime).not.toHaveBeenCalledWith(1, expect.any(Number), expect.any(Number));
+        expect(contexts).toHaveLength(2);
+      }
+    } finally { unbind(); }
+  });
+
+  it.each([
+    { game: "road", failure: "stalled", names: ["car", "wind", "music"] },
+    { game: "sea", failure: "stalled", names: ["boat", "water"] },
+    { game: "road", failure: "closed", names: ["car", "wind", "music"] },
+    { game: "sea", failure: "closed", names: ["boat", "water"] },
+  ] as const)("rebinds playing $game loops and the next gate after $failure output", async ({ game, failure, names }) => {
+    const unbind = audio.bindGestures();
+    const updateRide = () => {
+      if (game === "road") audio.roadEngine(23, 2, 0, 0, 0.2);
+      else audio.seaEngine(5, 16, 49, 0.2, 0, 0.2, true);
+    };
+    try {
+      audio.startRideSound(game);
+      await tick();
+      updateRide();
+      const loops = audio["rideLoops"];
+      expect([...loops.keys()]).toEqual(names);
+      const oldSources = [...loops.values()].map(({ src }) => src);
+      const [old] = contexts;
+      const sfxRequests = fetcher.mock.calls.length;
+      audio.pauseRideSound(game, true);
+
+      // Begin the duck release before foregrounding, with part of its hold still left.
+      audio.hush("voice", true);
+      old.currentTime = 1;
+      audio.hush("voice", false);
+      old.currentTime = 1.15;
+      win.dispatchEvent(new Event("pagehide"));
+      win.dispatchEvent(new Event("pageshow"));
+      if (failure === "stalled") {
+        updateRide();
+        await vi.advanceTimersByTimeAsync(150);
+        doc.dispatchEvent(new Event("pointerdown"));
+        expect(old.close).toHaveBeenCalledOnce();
+      } else {
+        old.change("closed");
+        updateRide();
+      }
+
+      const fresh = contexts[1], mix = audio["rideMix"]!;
+      expect(mix.ctx).toBe(fresh);
+      expect(mix.master.gain.value).toBe(0);
+      expect(mix.master.connect).toHaveBeenCalledWith(audio["fxBus"]);
+      expect(mix.drive.gain.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(0.501), 0);
+      expect(mix.music.gain.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(0.251), 0);
+      for (const src of oldSources) {
+        expect(src.stop).toHaveBeenCalledOnce();
+        expect(src.disconnect).toHaveBeenCalledOnce();
+      }
+      fresh.currentTime = 0.2;
+      await vi.advanceTimersByTimeAsync(150);
+      audio.pauseRideSound(game, false);
+      expect(mix.master.gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 0.2, expect.any(Number));
+      updateRide();
+      expect([...loops.keys()]).toEqual(names);
+      [...loops.values()].forEach(({ src, gain }, index) => {
+        expect(src.context).toBe(fresh);
+        expect(src.buffer).toBe(oldSources[index].buffer);
+        expect(src.start).toHaveBeenCalledOnce();
+        expect(gain.connect).toHaveBeenCalledWith(names[index] === "music" ? mix.music : mix.drive);
+      });
+      expect(fetcher).toHaveBeenCalledTimes(sfxRequests);
+
+      const gate = audio.playGateClip({ voice, speed: 1, say: lines[0] }, "cue");
+      await tick();
+      expect(gate.status).toBe("playing");
+      expect(fresh.sources.at(-1)?.start).toHaveBeenCalledOnce();
+      fresh.finish();
+      expect(gate.status).toBe("ended");
+    } finally { unbind(); }
+  });
+
+  it("keeps a frozen required clip at its saved offset until the recovery gesture", async () => {
+    const unbind = audio.bindGestures();
+    try {
+      const done = audio.play(voice, 1, lines[0]); await tick();
+      const ctx = contexts[0];
+      ctx.currentTime = 0.41;
+      doc.dispatchEvent(new Event("freeze"));
+      ctx.change("interrupted");
+      expect(audio.getState()).toBe("blocked");
+      doc.dispatchEvent(new Event("resume"));
+      await tick();
+      expect(ctx.sources).toHaveLength(1);
+      doc.dispatchEvent(new Event("pointerdown"));
+      await tick();
+      ctx.currentTime += 0.15;
+      await vi.advanceTimersByTimeAsync(150);
+      expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.41);
+      ctx.finish();
+      expect(await done).toBe(true);
+    } finally { unbind(); }
   });
 
   it("plays both post-microphone sentences once through one context with exact PCM and gain", async () => {
@@ -90,12 +392,71 @@ describe("iOS recorded Web Audio", () => {
     expect(fetcher.mock.calls.some(([url]) => url.includes("t=private-token"))).toBe(true);
   });
 
+  it("rebases the settling clock for a driver reply on a late native end", async () => {
+    const mic = captureAudio(); mic.stopping();
+    const reply = audio.play(voice, 1, lines[0], { rideHandoff: true });
+    await vi.advanceTimersByTimeAsync(CAPTURE_RELEASE_TIMEOUT + CAPTURE_SETTLE_MS - 50);
+    const ctx = contexts[0];
+    expect(ctx.sources).toHaveLength(0);
+    mic.ended();
+    await vi.advanceTimersByTimeAsync(CAPTURE_SETTLE_MS - 1);
+    expect(ctx.sources).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ctx.sources).toHaveLength(1);
+    ctx.finish();
+    expect(await reply).toBe(true);
+  });
+
+  it("keeps a missing native end bounded and defers the route reset until a gate starts", async () => {
+    let type = "auto";
+    const route = vi.fn((next: string) => { type = next; });
+    vi.stubGlobal("navigator", { userAgent: "iPhone", onLine: true, audioSession: { get type() { return type; }, set type(value: string) { route(value); } } });
+    audio.unlock();
+    const mic = captureAudio(); mic.stopping();
+    const reply = audio.play(voice, 1, lines[0], { rideHandoff: true });
+    try {
+      await vi.advanceTimersByTimeAsync(CAPTURE_RELEASE_TIMEOUT + CAPTURE_SETTLE_MS);
+      const ctx = contexts[0];
+      expect(ctx.sources).toHaveLength(1);
+      const writes = route.mock.calls.length;
+      mic.ended();
+      expect(route).toHaveBeenCalledTimes(writes);
+      ctx.finish();
+      expect(await reply).toBe(true);
+
+      const gate = audio.playGateClip({ voice, speed: 1, say: lines[1] }, "cue");
+      await vi.advanceTimersByTimeAsync(CAPTURE_SETTLE_MS - 1);
+      expect(gate.status).toBe("loading");
+      expect(route.mock.calls.slice(writes)).toContainEqual(["auto"]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(gate.status).toBe("playing");
+      ctx.finish();
+      expect(gate.status).toBe("ended");
+    } finally { mic.ended(); }
+  });
+
+  it("does not rebase a newer ride handoff on an older recognizer's end", async () => {
+    const old = captureAudio(); old.stopping();
+    await vi.advanceTimersByTimeAsync(CAPTURE_RELEASE_TIMEOUT);
+    const newer = captureAudio();
+    const reply = audio.play(voice, 1, lines[0], { rideHandoff: true });
+    newer.ended();
+    await vi.advanceTimersByTimeAsync(CAPTURE_SETTLE_MS - 25);
+    old.ended();
+    await vi.advanceTimersByTimeAsync(25);
+    expect(contexts[0].sources).toHaveLength(1);
+    contexts[0].finish();
+    expect(await reply).toBe(true);
+  });
+
   it("resumes interrupted output from its real offset, without replaying the prefix", async () => {
     const done = audio.play(voice, 1, lines[0]); await tick();
     const ctx = contexts[0], old = ctx.sources[0]; ctx.currentTime = 0.43;
     const lateEnd = old.onended;
     ctx.change("interrupted"); expect(audio.getState()).toBe("blocked"); expect(old.stop).toHaveBeenCalledOnce();
     audio.retry(); expect(ctx.resume).toHaveBeenCalledOnce(); await tick();
+    ctx.currentTime += 0.02;
+    await vi.advanceTimersByTimeAsync(150);
     expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.43);
     lateEnd?.(); expect(audio.getState()).toBe("playing");
     ctx.finish(); expect(await done).toBe(true); expect(html).not.toHaveBeenCalled();
@@ -218,6 +579,8 @@ describe("iOS recorded Web Audio", () => {
     expect(audio.visualElapsed(owner)).toBeCloseTo(0.55);
     audio.retry();
     await tick();
+    ctx.currentTime += 0.02;
+    await vi.advanceTimersByTimeAsync(150);
     expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.55);
     expect(audio.visualState(owner)).toBe("playing");
     ctx.currentTime += 0.45;
@@ -262,4 +625,119 @@ it("falls back to speech when an optional iPhone recording is empty, then releas
   expect(await done).toBe(false);
   expect(audio.getState()).toBe("idle");
   expect(html).not.toHaveBeenCalled();
+});
+
+
+describe("required café dialogue on iOS", () => {
+  it.each(["cancelled", "cold-listen", "hanging-resume", "failed-download", "backgrounded", "replaced"] as const)(
+    "handles %s playback and keeps recovery with the current learner turn", async (scenario) => {
+      await loadSituation("s72-cafe");
+      useStore.setState(useStore.getInitialState());
+      useStore.setState({ settings: { ...DEFAULT_SETTINGS } });
+      Object.assign(doc, { visibilityState: "visible" });
+      const play = vi.spyOn(gameAudio, "play").mockImplementation((voice, speed, text, opts) => {
+        audio.manifest[audioKey(voice, speed, text)] = 1;
+        return audio.play(voice, speed, text, opts);
+      });
+      const prefetch = vi.spyOn(gameAudio, "prefetch").mockResolvedValue(undefined);
+      const unbind = audio.bindGestures();
+      if (scenario === "failed-download") fetcher.mockResolvedValueOnce(new Response("", { status: 503 }));
+      if (scenario === "hanging-resume") {
+        Context.initial = "suspended";
+        Context.resumeWork = () => new Promise(() => {});
+      }
+      const session = new Session("s72-cafe", { npcTalk() {}, onEvent() {}, onEnd() {} });
+      const listen = vi.spyOn(session, "listen").mockImplementation(() => {});
+      try {
+        const opening = session.begin();
+        useStore.getState().setConv({ introOpen: false });
+        await tick();
+        const { run, speaking } = useStore.getState().conv;
+        if (scenario === "hanging-resume") await vi.advanceTimersByTimeAsync(5000);
+        const first = contexts[0];
+        if (scenario === "cancelled" || scenario === "cold-listen" || scenario === "replaced") {
+          first.currentTime = 0.36;
+          audio.stop();
+          await tick();
+        }
+        if (scenario === "backgrounded") {
+          first.currentTime = 0.36;
+          doc.hidden = true;
+          doc.dispatchEvent(new Event("visibilitychange"));
+          doc.hidden = false;
+          doc.dispatchEvent(new Event("visibilitychange"));
+          await tick();
+        }
+        expect(useStore.getState().conv.phase).toBe("npc");
+        expect(listen).not.toHaveBeenCalled();
+        expect(audio.getRequiredRecovery()).toBe(scenario === "failed-download" ? "unavailable" : "blocked");
+
+        if (scenario === "replaced") {
+          useStore.getState().setConv({ run: run + 1, speaking: null, phase: "npc" });
+          audio.readRequiredLine(speaking);
+          doc.dispatchEvent(new Event("click"));
+          await opening;
+          session.close();
+          expect(useStore.getState().conv).toMatchObject({ run: run + 1, phase: "npc" });
+          expect(audio.getRequiredRecovery()).toBeNull();
+          expect(first.sources).toHaveLength(1);
+          return;
+        }
+        if (scenario === "hanging-resume") {
+          audio.readRequiredLine(speaking);
+          audio.readRequiredLine(speaking);
+        } else {
+          if (scenario === "cold-listen") {
+            audio["buffers"].clear();
+            audio["bufferBytes"] = 0;
+            first.change("suspended");
+            let inClick = false;
+            Context.resumeWork = () => {
+              if (!inClick) return Promise.reject(new Error("Missing gesture"));
+              first.change("running");
+              return Promise.resolve();
+            };
+            const control = {};
+            const click = new Event("click");
+            Object.defineProperty(click, "target", { value: { closest: (selector: string) =>
+              selector.includes("[data-required-audio-action]") ? control : null } });
+            doc.dispatchEvent(click);
+            expect(first.resume).not.toHaveBeenCalled();
+            audio.retryRequiredLine(speaking === null ? -1 : speaking + 1);
+            expect(first.resume).not.toHaveBeenCalled();
+            inClick = true;
+            audio.retryRequiredLine(speaking);
+            inClick = false;
+            expect(first.resume).toHaveBeenCalledOnce();
+          } else if (scenario === "failed-download") audio.retryRequiredLine(speaking);
+          else doc.dispatchEvent(new Event("click"));
+          await tick();
+          if (scenario === "backgrounded") {
+            first.currentTime += 0.15;
+            await vi.advanceTimersByTimeAsync(150);
+          }
+          const ctx = contexts[0];
+          if (scenario === "cold-listen") {
+            expect(ctx.resume).toHaveBeenCalledOnce();
+            expect(ctx.sources).toHaveLength(2);
+            expect(decode).toHaveBeenCalledTimes(2);
+          }
+          expect(ctx.sources.at(-1).start).toHaveBeenCalledWith(0, scenario === "failed-download" ? 0 : 0.36);
+          ctx.finish();
+        }
+        await vi.advanceTimersByTimeAsync(500);
+        await opening;
+        expect(useStore.getState().conv.phase).toBe("you");
+        expect(useStore.getState().conv.transcript.filter(({ who }) => who === "npc")).toHaveLength(1);
+        expect(listen).toHaveBeenCalledOnce();
+        expect(audio.getRequiredRecovery()).toBeNull();
+      } finally {
+        session.close();
+        unbind();
+        play.mockRestore();
+        prefetch.mockRestore();
+        useStore.setState(useStore.getInitialState());
+      }
+    },
+  );
 });

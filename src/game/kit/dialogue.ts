@@ -46,6 +46,7 @@ export class ModeDialogue {
     framePlayback?: boolean;
     /** Advance on the frame clock when there is no installed recording. */
     recordingOnly?: boolean;
+    rideHandoff?: boolean;
     caption?: () => KitLine["source"] | false;
   }) {}
 
@@ -128,7 +129,7 @@ export class ModeDialogue {
             playing.waiting = false;
           };
           if (audible) void audio.play(voice, speed, text, {
-            slow, male, localVoiceOnly: speechFallback, visual, optional: playing.waiting || optionalVoice || recordingOnly, recordingOnly,
+            slow, male, ...(this.ui.rideHandoff ? { rideHandoff: true } : {}), localVoiceOnly: speechFallback, visual, optional: playing.waiting || optionalVoice || recordingOnly, recordingOnly,
           }).then((ok) => {
             if (this.playback !== playing || id !== playbackId) return;
             if (playing.waiting) {
