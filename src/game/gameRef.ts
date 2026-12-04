@@ -20,6 +20,8 @@ export interface NametagLayout {
  *  world members are no-ops). A new call from the UI goes here and into both classes. */
 export type GuideKind = "cave" | "objective";
 
+export type JoystickTouch = "start" | "move" | "release";
+
 export interface GameApi {
   readonly noticeboard?: import("./noticeboard/posting").DailyBoard;
   frameCaveQuiz?(opening: number, panel: DOMRectReadOnly): void;
@@ -57,7 +59,7 @@ export interface GameApi {
   guideToLighthouse?(): void;
   guideToPlace?(loc: string, directions?: null, npc?: string, enterBuilding?: boolean): void;
   teleportTo(loc: string): void;
-  setJoystick(x: number, y: number): void;
+  setJoystick(x: number, y: number, touch?: JoystickTouch): void;
   /** A jump (Space, the phone's button); again in the air: a flip; a third time: the high jump, twice head over heels. */
   jump(): void;
   /** The jump button held down or let go (at a wheel it is the brake). */

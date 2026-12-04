@@ -48,7 +48,8 @@ import type { SpeedFeel } from "./rides/speedFeel";
 import { KeepsakeInHand } from "./keepsake";
 import { keepsakeFor } from "../content/keepsakes";
 import { Undersea } from "./rides/undersea";
-import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, type Controls } from "./rides/drive";
+import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, DRIVE_STICK_DEADZONE, type Controls } from "./rides/drive";
+import { PHONE_DRIVE_STEER, phoneCarSteer, phoneHelmAngle } from "./rides/phoneDriveAssist";
 import { RIDES } from "./world/rides";
 import { islandGroundY, LIGHTHOUSE_ISLAND } from "./world/island";
 import type { attachLighthouseIsland } from "./world/lighthouseIsland";
@@ -134,7 +135,7 @@ import { sceneFor } from "../ui/scenes";
 import { sitProgress } from "../state/progress";
 import { textTexture, rand } from "./world/util";
 import { givenItem } from "./given";
-import type { GameApi, GuideKind, NametagLayout, PlacedNametag, TagBox } from "./gameRef";
+import type { GameApi, GuideKind, JoystickTouch, NametagLayout, PlacedNametag, TagBox } from "./gameRef";
 import { attachPad, effectiveStick, type PadLink } from "./padLink";
 import { THEME } from "./world/theme";
 export type { GameApi } from "./gameRef";
@@ -259,6 +260,8 @@ export class Game implements GameApi {
   private adStickHeld = false;
   private gymHeldKeys = new Set<string>();
   private joy = { x: 0, y: 0 };
+  // A fresh touch can take ownership; a lifted stick keeps it until another input takes over.
+  private phoneDriveTouch: { ride: Ride; phase: "pressed" | "held" | "released" } | null = null;
   private vel = new THREE.Vector3();
   private lastHeading = 0;
   private heading = Math.PI;
@@ -1673,11 +1676,15 @@ export class Game implements GameApi {
     if (e.repeat && (this.caveKeys.has(k) || ((this.wild || this.mapRegion(this.player.root.position.x, this.player.root.position.z)) && (k === "e" || k === "enter" || k === " ")))) return;
     this.caveKeys.delete(k);
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "shift"].includes(k)) {
+      this.phoneDriveTouch = null;
       this.keys.add(k); this.autoPath = null; this.autoTarget = null; this.rideGoal = null; e.preventDefault(); return;
     }
     // Space: talk or go in, as E, when there is someone or a door to; else a jump (in the air: the second jump). At a wheel it
     // is the brake, for as long as it is held; swimming, a dive
-    if (k === " " && this.rides.riding) { this.keys.add(" "); this.rideGoal = null; e.preventDefault(); return; }
+    if (k === " " && this.rides.riding) {
+      this.phoneDriveTouch = null;
+      this.keys.add(" "); this.rideGoal = null; e.preventDefault(); return;
+    }
     if (k === " ") {
       if (!(this.waterNeutral && this.keys.has(" "))) {
         if (this.nearest && !this.hop.air && !this.swimming) this.interact(e.repeat);
@@ -1855,7 +1862,14 @@ export class Game implements GameApi {
     if (edge && this.road.offer(edge)) this.modes.start("road", "walk");
   }
 
-  setJoystick(x: number, y: number) {
+  setJoystick(x: number, y: number, touch?: JoystickTouch) {
+    if (touch === "start") {
+      const ride = this.rides.riding;
+      this.phoneDriveTouch = ride && this.canPhoneDrive() ? { ride, phase: "pressed" } : null;
+    } else if (touch === "release") {
+      if (this.phoneDriveTouch?.phase === "held") this.phoneDriveTouch.phase = "released";
+      else this.phoneDriveTouch = null;
+    } else if (!touch) this.phoneDriveTouch = null;
     if (this.caveStickHeld && (x || y)) return;
     this.caveStickHeld = false;
     if (!x && !y) this.adStickHeld = false;
@@ -2315,6 +2329,7 @@ export class Game implements GameApi {
     this.pad?.cancel();
     this.rideGoal = null;
     this.helmSteer.reset();
+    this.phoneDriveTouch = null;
     this.ambient.riding = false;
     this.nearest = null;
     this.releaseSpeedFeel();
@@ -2402,6 +2417,7 @@ export class Game implements GameApi {
         p.x = THREE.MathUtils.clamp(p.x, BAY.x0 + inset, BAY.x1 - inset);
         p.z = THREE.MathUtils.clamp(p.z, BAY.z0 + inset, SHALLOWS - (BOAT.half - BOAT.wide));
       }
+      this.phoneDriveTouch = null;
       this.rideGoal = { x: p.x, z: p.z, still: 0, stopping: false, back: 0, turn: false, tries: 0, age: 0 };
       this.clickMarker(p.x, p.z);
       return;
@@ -4399,6 +4415,23 @@ export class Game implements GameApi {
     return out;
   }
 
+  private canPhoneDrive() {
+    return this.zone.id === "town" && this.rides.phase === "on" && !this.modes.engaged && !this.transitioning;
+  }
+
+  private updatePhoneDriveTouch(ride: Ride, blocked: boolean): Controls["phoneTouch"] {
+    const touch = this.phoneDriveTouch;
+    if (!touch) return;
+    const pad = this.pad?.input;
+    if (touch.ride !== ride || blocked || !this.canPhoneDrive() || this.keys.size || this.rideGoal
+        || (pad && (pad.x || pad.y || pad.throttle || pad.brake))) {
+      this.phoneDriveTouch = null;
+      return;
+    }
+    if (touch.phase === "pressed" && Math.hypot(this.joy.x, this.joy.y) >= DRIVE_STICK_DEADZONE) touch.phase = "held";
+    return touch.phase === "pressed" ? undefined : touch.phase;
+  }
+
   /** At a car's wheel or a boat's helm in the town: the keys or the stick drive it (rides/drive.ts); at the helm on a
    *  phone the stick points the way (point and go); a tap on the ground or the water drives there (`rideGoal`). */
   private townRideControls(dt: number, blocked: boolean): Controls | null {
@@ -4407,10 +4440,13 @@ export class Game implements GameApi {
     const fromPad = source === pad;
     const stick = !blocked && !!(source.x || source.y || fromPad);
     const { x, y, brake } = this.driveInput(blocked);
+    const phoneTouch = this.updatePhoneDriveTouch(r, blocked);
     let hands = controlsFrom(x, y, brake);
+    if (PHONE_DRIVE_STEER && phoneTouch === "held" && r.kind === "car" && hands.steer) hands.steer = phoneCarSteer(x);
     if (r.kind === "boat") {
       const point = stick && !(fromPad && pad?.throttle);
-      const aim = this.helmSteer.update(point ? x : 0, point ? y : 0, true, this.rig.yaw, this.rig.manualTurn, dt);
+      const angle = PHONE_DRIVE_STEER && phoneTouch === "held" ? phoneHelmAngle(x, y) : undefined;
+      const aim = this.helmSteer.update(point ? x : 0, point ? y : 0, true, this.rig.yaw, this.rig.manualTurn, dt, angle);
       if (aim.dir !== null && !brake) hands = pointAndGo(m.heading, aim.dir, aim.mag, m.speed);
     } else if (stick && fromPad) hands.throttle = y;
     this.rig.manualTurn = 0;
@@ -4433,6 +4469,7 @@ export class Game implements GameApi {
       } else hands = braking ? controlsFrom(0, 0, true)
         : pointAndGo(m.heading, want, 0.55 + 0.45 * smoothstep(3, 20, d), m.speed, false);
     }
+    if (phoneTouch) hands.phoneTouch = phoneTouch;
     return blocked ? null : hands;
   }
 
@@ -4591,6 +4628,7 @@ export class Game implements GameApi {
   private updatePlayer(dt: number, blocked: boolean, through = false, visibleDt = dt) {
     if (this.waterFade) this.updateCarWaterFade(this.waterFade);
     if (this.rides.water?.tick(dt, this.t, this.wasHidden && !document.hidden)) {
+      this.phoneDriveTouch = null;
       if (this.rides.riding) this.updateRide(dt, null, true);
       else this.updateModePose(dt, this.heading);
       return;
@@ -4601,6 +4639,7 @@ export class Game implements GameApi {
     }
     const mode = this.modes.active;
     if (mode) {
+      this.phoneDriveTouch = null;
       this.rideGoal = null;
       const frame = this.modeFrame;
       frame.dt = dt; frame.visibleDt = blocked ? 0 : visibleDt; frame.time = this.t; frame.blocked = blocked;
