@@ -357,6 +357,7 @@ export class AudioSystem {
 
   private outputAway = false;
   private outputNeedsCheck = false;
+  private outputClock?: "stalled" | "repairing";
   private ambienceRequested = false;
   private recoveryAttempt?: { ctx: AudioContext; result: Promise<boolean>; resumeFromGesture(): void; cancel(): void };
   private retryOutputAt = 0;
@@ -408,6 +409,8 @@ export class AudioSystem {
       clearTimeout(timer);
       clearTimeout(probe);
       this.outputNeedsCheck = !ready && verifyClock;
+      if (ready) this.outputClock = undefined;
+      else if (outcome === "clock-stalled" && !this.outputClock) this.outputClock = "stalled";
       this.retryOutputAt = ready || outcome === "cancelled" ? 0 : Date.now() + 1000;
       audioDiagnostic("recovery.result", { reason, outcome, contextState: ctx.state, clockDelta: ctx.currentTime - time });
       this.reconcileOutput(outcome);
@@ -420,7 +423,8 @@ export class AudioSystem {
       if (!verifyClock || ctx.currentTime > time) { finish(true, "running"); return; }
       probe = setTimeout(() => {
         if (!eligible()) { finish(false, "cancelled"); return; }
-        const advanced = ctx.state === "running" && ctx.currentTime > time;
+        if (ctx.state !== "running") { finish(false, "not-running"); return; }
+        const advanced = ctx.currentTime > time;
         finish(advanced, advanced ? "running" : "clock-stalled");
       }, 150);
     };
@@ -474,6 +478,7 @@ export class AudioSystem {
     const recovery = this.recoveryEnabled();
     const transition = (reason: string, away: boolean) => {
       this.outputAway = away;
+      if (away) this.outputClock = undefined;
       this.outputNeedsCheck = true;
       this.retryOutputAt = 0;
       if (this.audioPageHidden()) this.recoveryAttempt?.cancel();
@@ -534,7 +539,7 @@ export class AudioSystem {
     const recovery = this.recoveryEnabled();
     if ((recovery && (this.audioPageHidden() || this.privateCaptures)) || !playbackRoute()) return;
     try {
-      const ctx = this.ac(false);
+      const ctx = this.ac(false, recovery && this.volume > 0);
       if (ctx) {
         const unlocked = () => {
           if (ctx.state !== "running" || (recovery && (ctx !== this.ctx || this.audioPageHidden()
@@ -1132,6 +1137,7 @@ export class AudioSystem {
       this.setState("loading");
       const launch = () => {
         if (!current() || attempt !== run || !ctx || !buffer) return;
+        if (ctx !== this.ctx) { start(); return; }
         if (this.audioPageHidden() || ctx.state !== "running") { waiting("blocked", "ContextNotRunning"); return; }
         // A microphone can start while resume() is pending. Recheck at the actual
         // source start, and let cancellation invalidate this awaited handoff.
@@ -1615,16 +1621,19 @@ export class AudioSystem {
     return node;
   }
 
-  private ac(resume = true) {
-    if (!this.ctx || this.ctx.state === "closed") {
+  private ac(resume = true, repairStall = false) {
+    const previous = this.ctx;
+    const stalled = repairStall && this.outputClock === "stalled" && previous?.state === "running";
+    if (!previous || previous.state === "closed" || stalled) {
       // no window (a game rule run in a unit test): no sound, as on a browser without Web Audio
       const AC = audioContextConstructor();
       if (!AC) return null;
-      const replacing = !!this.ctx && this.recoveryEnabled();
-      this.ctx = new AC();
-      if (replacing) {
+      const next = new AC();
+      if (previous && this.recoveryEnabled()) {
         this.recoveryAttempt?.cancel();
         this.outputNeedsCheck = true;
+        // Bound replacement to once per foreground recovery until the clock advances.
+        this.outputClock = stalled ? "repairing" : undefined;
         this.retryOutputAt = 0;
         this.gateGestureContext = undefined;
         this.stopAmbience();
@@ -1632,10 +1641,12 @@ export class AudioSystem {
         this.rideMusicTail = undefined;
         const bed = this.bedNow?.id;
         this.stopBed();
-        this.buses(this.ctx);
-        if (bed) this.bed(bed);
-        audioDiagnostic("recovery.replace", { contextState: this.ctx.state });
-      }
+        this.ctx = next;
+        this.buses(next);
+        if (bed) this.bed(bed, false);
+        if (stalled) void previous.close().catch(error => audioDiagnostic("context.close-error", { error: diagnosticError(error) }));
+        audioDiagnostic("recovery.replace", { contextState: next.state, reason: stalled ? "clock-stalled" : "closed" });
+      } else this.ctx = next;
       if (audioDiagnosticsEnabled()) {
         this.ctx.addEventListener("statechange", () => audioDiagnostic("context.state", { state: this.ctx?.state, sampleRate: this.ctx?.sampleRate, contextTime: this.ctx?.currentTime }));
         audioDiagnostic("context.create", { state: this.ctx.state, sampleRate: this.ctx.sampleRate });
@@ -1643,7 +1654,7 @@ export class AudioSystem {
     }
     if (resume) {
       if (this.recoveryEnabled()) this.recoverGameOutput("effect");
-      else if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      else if (this.ctx?.state === "suspended") this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -1737,11 +1748,11 @@ export class AudioSystem {
   /** Called with true while a bed's music plays, false when it stops (src/radio holds the radio meanwhile). */
   subscribeBed(listener: (music: boolean) => void) { this.bedListeners.add(listener); return () => { this.bedListeners.delete(listener); }; }
   /** Start the bed of mode `id` (none if the edition has none for it), or stop it (null). */
-  bed(id: string | null) {
+  bed(id: string | null, resumeOutput = true) {
     if ((this.bedNow?.id ?? null) === id) return;
     this.stopBed();
     const def: Bed | undefined = id ? (TOWN_SOUNDS as { beds?: Partial<Record<string, Bed>> }).beds?.[id] : undefined;
-    const ctx = id && def ? this.ac() : null;
+    const ctx = id && def ? this.ac(resumeOutput) : null;
     if (!id || !def || !ctx) return;
     const now = { id, parts: [] as { src: AudioBufferSourceNode; gain: GainNode; level: number }[], music: false };
     this.bedNow = now;
