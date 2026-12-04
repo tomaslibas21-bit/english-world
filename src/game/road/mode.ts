@@ -412,7 +412,7 @@ export class RoadMode {
     run.nextPrompt = undefined;
     const first = score.total === 0;
     const pace = EARLY_GATE_PHRASES && !first ? roadCruise(score.elapsed) : Math.max(car.speed, roadCruise(score.elapsed));
-    const { cue, preview } = prepareGateCue(prompt);
+    const { cue, preview } = prepareGateCue(prompt, EARLY_GATE_PHRASES, first);
     const approach = run.approach = new GatePacer(car.s + view.bumperOffset, pace, cue, first ? FIRST_GATE_SECONDS : 0, preview);
     const arch = approach.distance;
     if (run.gate) run.gate.place(arch, prompt);

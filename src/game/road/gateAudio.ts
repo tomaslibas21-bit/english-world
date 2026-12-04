@@ -86,10 +86,10 @@ function cueRecording(prompt: Prompt) {
   return { estimate, start: () => new CueClock(estimate, audio.playGateClip(clip, "cue", slow)) };
 }
 
-export function prepareGateCue(prompt: Prompt, early = EARLY_GATE_PHRASES) {
+export function prepareGateCue(prompt: Prompt, early = EARLY_GATE_PHRASES, keepOpeningFade = false) {
   const recording = cueRecording(prompt);
   return early
-    ? { cue: new CueClock(recording.estimate), preview: new GatePreview(() => startCue(prompt)) }
+    ? { cue: new CueClock(recording.estimate), preview: new GatePreview(() => startCue(prompt), keepOpeningFade) }
     : { cue: recording.start(), preview: undefined };
 }
 

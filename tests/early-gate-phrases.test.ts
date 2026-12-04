@@ -45,15 +45,15 @@ it("waits for two readable seconds and for the route and feedback handoff before
   expect(preview).toBeDefined();
   for (let i = 0; i < 300; i++) gate.step(dt, 0);
   expect(play).not.toHaveBeenCalled(); // Mounted or updated is not the same as painted.
-  const firstOpacity = preview!.present(true, false);
+  const firstOpacity = preview!.present(true, false, 0);
   expect(firstOpacity).toBeGreaterThan(0);
   expect(firstOpacity).toBeLessThan(1);
   for (let i = 0; i < 21; i++) {
     gate.step(dt, 0);
-    expect(preview!.present(true, false)).toBeLessThan(1);
+    expect(preview!.present(true, false, (i + 1) * dt)).toBeLessThan(1);
   }
   gate.step(dt, 0);
-  expect(preview!.present(true, false)).toBe(1);
+  expect(preview!.present(true, false, 22 * dt)).toBe(1);
   for (let i = 0; i < 300; i++) gate.step(dt, 0, true, 0);
   expect(play).not.toHaveBeenCalled(); // The preview clock uses visible, unpaused time.
   for (let i = 0; i < 240; i++) gate.step(dt, 0);
@@ -65,19 +65,41 @@ it("waits for two readable seconds and for the route and feedback handoff before
   expect(gate.hasCue).toBe(true);
 });
 
-it("shows intermediate ink after a stalled first frame and waits for a settled draw", () => {
+it("keeps an intermediate frame on a stalled cold road opening or retry", () => {
   const { play } = mockAudio();
-  const { cue, preview } = prepareGateCue(prompt);
+  const { cue, preview } = prepareGateCue(prompt, true, true);
   const gate = new GatePacer(0, 21, cue, FIRST_GATE_SECONDS, preview);
-  const opening = preview!.present(true, false);
-  gate.step(0.05, 0, true, 1.8);
-  const intermediate = preview!.present(true, false);
+  const opening = preview!.present(true, false, 0);
+  gate.step(0.05, 0, true, 0.3);
+  const intermediate = preview!.present(true, false, 0.3);
   expect(intermediate).toBeGreaterThan(opening);
   expect(intermediate).toBeLessThan(1);
   gate.step(0.05, 0, true, 0.1);
-  expect(preview!.present(true, false)).toBe(1);
+  expect(preview!.present(true, false, 0.4)).toBe(1);
   expect(play).not.toHaveBeenCalled();
   expect(preview!.ready).toBe(false);
+});
+
+it.each([0.16, 0.21])("keeps the handoff deadline after a %s-second first frame", (stall) => {
+  const { play } = mockAudio();
+  const { cue, preview } = prepareGateCue(prompt);
+  const gate = new GatePacer(0, 21, cue, 0, preview);
+  const start = 10;
+  expect(preview!.present(false, false, start - 1)).toBe(0);
+  const opening = preview!.present(true, false, start);
+  expect(opening).toBeGreaterThan(0);
+  expect(opening).toBeLessThan(1);
+  gate.step(0.05, 0, true, stall);
+  const afterStall = preview!.present(true, false, start + stall);
+  if (stall < 0.18) {
+    expect(afterStall).toBeGreaterThan(opening);
+    expect(afterStall).toBeLessThan(1);
+  } else expect(afterStall).toBe(1);
+  expect(preview!.present(true, false, start + Math.max(stall, 0.18))).toBe(1);
+  gate.step(0.05, 0, true, 2.5);
+  expect(play).not.toHaveBeenCalled(); // A stalled frame before the fade settled was never readable.
+  gate.step(dt, 0, true, 2);
+  expect(play).toHaveBeenCalledTimes(1);
 });
 
 it("starts the legacy cue and enables input immediately when the switch is off", () => {
@@ -101,7 +123,7 @@ describe.each(["road", "sea"] as const)("%s early gate", (kind) => {
     const gate = new GatePacer(position(), vehicle.speed, cue, FIRST_GATE_SECONDS, preview);
     const keys = new Set<string>();
     const controls = new WordRideControls(() => {}, () => gate);
-    preview?.present(true, true);
+    preview?.present(true, true, 0);
     let elapsed = 0;
     for (let step = 0; step < 12 / dt && !gate.crossed(position()); step++) {
       elapsed = playback.tick();
@@ -110,7 +132,7 @@ describe.each(["road", "sea"] as const)("%s early gate", (kind) => {
       } else keys.clear();
       controls.step(0, 0);
       gate.step(dt, position());
-      preview?.present(true, true);
+      preview?.present(true, true, elapsed);
       if (vehicle instanceof RoadCar) vehicle.drive({ dt, x: 0, y: 0, brake: false, blocked: false, time: elapsed }, 0, track, undefined, gate);
       else vehicle.drive(dt, 0, 0, gate);
     }
@@ -150,7 +172,7 @@ it("counts a carried hold only after the new cue is audible", () => {
   const { cue, preview } = prepareGateCue(prompt);
   const gate = new GatePacer(0, 21, cue, 0, preview);
   gate.setAccelerator(true);
-  preview?.present(true, true);
+  preview?.present(true, true, 0);
   while (!gate.canChoose) {
     playback.tick();
     gate.step(dt, 0);
@@ -172,7 +194,7 @@ it("unlocks hurry at the readable fallback when the new recording is unavailable
   });
   const { cue, preview } = prepareGateCue(prompt);
   const gate = new GatePacer(0, 21, cue, 0, preview);
-  preview?.present(true, true);
+  preview?.present(true, true, 0);
   expect(gate.canChoose).toBe(false);
   gate.step(dt, 0);
   gate.step(2, 0);
