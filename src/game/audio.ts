@@ -9,6 +9,7 @@ import {
   playbackRoute,
   waitForMicrophone,
   watchMicrophone,
+  waitForCaptureRelease,
   CAPTURE_SETTLE_MS,
   msSinceCaptureRelease,
   IOS_RIDE_HANDOFF,
@@ -34,7 +35,20 @@ export interface DiagnosticPlaybackState {
 
 export type PlaybackState = "idle" | "loading" | "playing" | "blocked" | "unavailable";
 export type VisualPlaybackState = PlaybackState | "ended" | "interrupt";
+const IOS_DIALOGUE_RECOVERY = import.meta.env.VITE_IOS_DIALOGUE_RECOVERY !== "0";
+
+interface DialogueTurn {
+  id: number;
+  signal: AbortSignal;
+  canRetry(): boolean;
+}
+interface DialoguePlayback {
+  id: number;
+  offset: number;
+  saveOffset(seconds: number): void;
+}
 interface PlaybackRequest {
+  dialogueId?: number;
   done: boolean;
   optional?: boolean;
   recordingOnly?: boolean;
@@ -82,6 +96,7 @@ type VoiceOptions = {
   signal?: AbortSignal;
   onUnavailable?: () => void;
   visual?: VoiceVisualOwner;
+  dialogueTurn?: DialogueTurn;
 };
 
 type BufferVoiceOptions = {
@@ -89,6 +104,7 @@ type BufferVoiceOptions = {
   slow?: boolean;
   male?: boolean;
   signal?: AbortSignal;
+  dialogue?: DialoguePlayback;
 };
 
 type RideLoop = { src: AudioBufferSourceNode; gain: GainNode; level: number };
@@ -430,7 +446,8 @@ export class AudioSystem {
   bindGestures() {
     // A diagnostic marker must not accidentally retry media or repair its route before it is sampled.
     const activate = (event: Event) => {
-      if ((event.target as Element | null)?.closest?.("[data-audio-diagnostics]")) return;
+      const target = event.target as Element | null;
+      if (target?.closest?.("[data-audio-diagnostics], [data-required-audio-action]")) return;
       this.unlock();
     };
     const recovery = this.recoveryEnabled();
@@ -504,6 +521,12 @@ export class AudioSystem {
         else void ctx.resume().then(unlocked, (error) => audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }));
       }
     } catch (error) { audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }); }
+    const required = this.getRequiredRecovery();
+    if (required) {
+      // A retry can recover a temporary block. Failed downloads stay available for an explicit choice.
+      if (required === "blocked") this.requiredLine?.retry();
+      return;
+    }
     if (this.state === "blocked") { this.retry(); return; }
     if (!usesBufferRecordings()) this.primeFile();
   }
@@ -637,9 +660,76 @@ export class AudioSystem {
   canUseBrowserVoice = () => !!this.request?.fallback;
   continueReading = () => this.request?.finish(true);
 
-  /** True after playback finishes or the learner explicitly continues reading. Cancellation is false;
-   *  denial keeps the same line pending. Optional playback resolves false on failure or timeout. */
+  private requiredLine?: { id: number; retry(): void; read(): void; cancel(): void };
+  getRequiredRecovery = (): "blocked" | "unavailable" | null => {
+    const line = this.requiredLine;
+    if (!line) return null;
+    if (!this.request) return "blocked";
+    if (this.request.dialogueId === line.id && (this.state === "blocked" || this.state === "unavailable")) return this.state;
+    return null;
+  };
+  retryRequiredLine = (id: number | null) => {
+    if (this.requiredLine?.id === id) this.requiredLine.retry();
+  };
+  readRequiredLine = (id: number | null) => {
+    if (this.requiredLine?.id === id && this.getRequiredRecovery()) this.requiredLine.read();
+  };
+
+  supportsDialogueRecovery() { return IOS_DIALOGUE_RECOVERY && usesBufferRecordings(); }
+
+  /** True after playback finishes or the learner explicitly continues reading. */
   play(voice: string, speed: number, text: string, opts: VoiceOptions = {}): Promise<boolean> {
+    const turn = opts.dialogueTurn;
+    if (turn && !opts.optional && !this.recordedDialogue && this.supportsDialogueRecovery()) {
+      return this.playRequiredLine(voice, speed, text, opts, turn);
+    }
+    return this.playVoiceRequest(voice, speed, text, opts);
+  }
+
+  private playRequiredLine(voice: string, speed: number, text: string, opts: VoiceOptions, turn: DialogueTurn) {
+    if (turn.signal.aborted) return Promise.resolve(false);
+    this.requiredLine?.cancel();
+    return new Promise<boolean>((resolve) => {
+      let offset = 0;
+      const notify = () => { for (const listener of this.listeners) listener(); };
+      const finish = (completed: boolean, outcome: string) => {
+        if (this.requiredLine !== owner) return;
+        this.requiredLine = undefined;
+        turn.signal.removeEventListener("abort", cancel);
+        if (this.request?.dialogueId === turn.id) this.request.finish(completed);
+        audioDiagnostic("dialogue.recovery", { turnId: turn.id, outcome, currentTime: offset });
+        notify();
+        resolve(completed);
+      };
+      const cancel = () => finish(false, "discarded");
+      const begin = () => {
+        void this.playVoiceRequest(voice, speed, text, opts, {
+          id: turn.id, offset, saveOffset: (seconds) => { offset = seconds; },
+        }).then((played) => {
+          if (this.requiredLine !== owner) return;
+          if (played) finish(true, "completed");
+          else {
+            audioDiagnostic("dialogue.recovery", { turnId: turn.id, outcome: "waiting", currentTime: offset });
+            notify();
+          }
+        });
+      };
+      const owner = {
+        id: turn.id, cancel, read: () => finish(true, "read"),
+        retry: () => {
+          if (!turn.canRetry() || !this.getRequiredRecovery() || !playbackRoute()) return;
+          audioDiagnostic("dialogue.recovery", { turnId: turn.id, outcome: "retry", currentTime: offset });
+          if (this.request) this.request.retry?.();
+          else begin();
+        },
+      };
+      this.requiredLine = owner;
+      turn.signal.addEventListener("abort", cancel, { once: true });
+      begin();
+    });
+  }
+
+  private playVoiceRequest(voice: string, speed: number, text: string, opts: VoiceOptions, dialogue?: DialoguePlayback): Promise<boolean> {
     if (this.privateCaptures) return Promise.resolve(false);
     if (opts.signal?.aborted) return Promise.resolve(false);
     if (this.recordedDialogue) opts = { ...opts, optional: true, recordingOnly: true };
@@ -649,14 +739,18 @@ export class AudioSystem {
     if (!/[a-z0-9]/i.test(text)) return Promise.resolve(true);
     return new Promise((resolve) => {
       let deadline: ReturnType<typeof setTimeout> | undefined;
+      let captureTimer: ReturnType<typeof setTimeout> | undefined;
+      let attempt = 0;
       const abort = () => request.finish(false);
       const request: PlaybackRequest = {
         done: false,
+        dialogueId: dialogue?.id,
         optional: opts.optional,
         recordingOnly: opts.recordingOnly,
         visual: opts.visual,
         fail: (state) => {
           if (request.done) return;
+          if (dialogue) audioDiagnostic("dialogue.recovery", { turnId: dialogue.id, outcome: state });
           if (state === "unavailable") opts.onUnavailable?.();
           if (!opts.optional) this.setState(state);
           else if (!opts.recordingOnly && request.fallback) request.fallback();
@@ -667,6 +761,7 @@ export class AudioSystem {
           request.done = true;
           if (playedToEnd && request.visual) (this.visualEnds ??= new WeakSet()).add(request.visual);
           clearTimeout(deadline);
+          clearTimeout(captureTimer);
           opts.signal?.removeEventListener("abort", abort);
           request.cleanup();
           if (this.request === request) { this.request = null; this.setState("idle"); }
@@ -683,9 +778,19 @@ export class AudioSystem {
       this.setState("loading");
       const begin = async () => {
         if (request.done) return;
+        const current = ++attempt;
         this.setState("loading");
-        await Promise.all([this.init(), waitForMicrophone()]);
-        if (request.done) return;
+        clearTimeout(captureTimer);
+        if (dialogue && microphoneHandoffState().captures) captureTimer = setTimeout(() => {
+          if (request.done || attempt !== current || !microphoneHandoffState().captures) return;
+          attempt++;
+          request.fail("blocked");
+        }, 4000);
+        const capture = dialogue ? waitForCaptureRelease().then(() => {
+          if (current === attempt && !request.done) { clearTimeout(captureTimer); playbackRoute(); }
+        }) : waitForMicrophone();
+        await Promise.all([this.init(), capture]);
+        if (request.done || current !== attempt) return;
         // A missing manifest does not prove that this NPC has no recording.
         if (!this.ready) {
           audioDiagnostic("recording.manifest-unavailable", { manifestReady: false });
@@ -695,7 +800,7 @@ export class AudioSystem {
         const key = this.recordingKey(voice, speed, text);
         audioDiagnostic("recording.lookup", { clipId: key, recordingPresent: !!this.manifest[key], manifestReady: this.ready });
         if (this.manifest[key]) {
-          if (usesBufferRecordings()) this.playBufferRecording(request, key, text, opts);
+          if (usesBufferRecordings()) this.playBufferRecording(request, key, text, { ...opts, dialogue });
           else this.playRecording(request, key, text, opts);
         }
         else if (opts.recordingOnly) request.finish(false);
@@ -932,11 +1037,11 @@ export class AudioSystem {
     let disposed = false, run = 0, playing = false;
     let buffer: AudioBuffer | null = null, ctx: AudioContext | null = null;
     let source: AudioBufferSourceNode | null = null, gain: GainNode | null = null;
-    let offset = 0, startedAt = 0;
+    let offset = opts.dialogue?.offset ?? 0, startedAt = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let releaseRoute: (() => void) | undefined;
     const current = () => !disposed && !request.done;
-    const position = () => Math.min(buffer?.duration ?? 0, offset + (playing && ctx ? Math.max(0, ctx.currentTime - startedAt) : 0));
+    const position = () => Math.min(buffer?.duration ?? offset, offset + (playing && ctx ? Math.max(0, ctx.currentTime - startedAt) : 0));
     const envelopeKey = `${key}${opts.slow ? "#slow" : ""}`;
     const clip = { key, done: false, position, envelopeKey };
     this.clip = clip;
@@ -947,6 +1052,7 @@ export class AudioSystem {
     });
     const stopOutput = () => {
       offset = position(); playing = false;
+      opts.dialogue?.saveOffset(offset);
       if (source) { source.onended = null; try { source.stop(); } catch { /* not started/already ended */ } source.disconnect(); source = null; }
       gain?.disconnect(); gain = null;
       releaseRoute?.(); releaseRoute = undefined;
@@ -957,7 +1063,12 @@ export class AudioSystem {
       request.fail(state); diagnostic(`buffer.${state}`, error);
     };
     const afterCapture = (attempt: number) => {
-      void waitForMicrophone().then(() => { if (current() && attempt === run) start(); });
+      const wait = opts.dialogue ? waitForCaptureRelease() : waitForMicrophone();
+      if (opts.dialogue) {
+        clearTimeout(timer);
+        timer = setTimeout(() => waiting("blocked", "CaptureReleaseTimeout"), 4000);
+      }
+      void wait.then(() => { if (current() && attempt === run) start(); });
     };
     const interrupted = () => {
       if (current() && playing && ctx?.state !== "running") waiting(ctx?.state === "closed" ? "unavailable" : "blocked", "ContextInterrupted");

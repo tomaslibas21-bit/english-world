@@ -2,7 +2,16 @@ import { CAPTURE_RELEASE_TIMEOUT } from "../src/convo/audioFocus";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AudioSystem, usesBufferRecordings, IOS_VOICE_BOOST } from "../src/game/audio";
 import { CAPTURE_SETTLE_MS, captureAudio } from "../src/convo/audioFocus";
+import { audio as gameAudio } from "../src/game/audio";
+import { Session } from "../src/game/session";
+import { loadSituation } from "../src/content/situations/catalog";
+import { DEFAULT_SETTINGS, useStore } from "../src/state/store";
 import { audioKey } from "../src/audio-key";
+
+vi.mock("../src/convo/speech", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/convo/speech")>(),
+  speechSupported: () => true,
+}));
 
 class PCM {
   numberOfChannels: number; length: number; sampleRate: number; duration: number;
@@ -431,4 +440,92 @@ it("falls back to speech when an optional iPhone recording is empty, then releas
   expect(await done).toBe(false);
   expect(audio.getState()).toBe("idle");
   expect(html).not.toHaveBeenCalled();
+});
+
+
+describe("required café dialogue on iOS", () => {
+  it.each(["cancelled", "hanging-resume", "failed-download", "backgrounded", "replaced"] as const)(
+    "handles %s playback and keeps recovery with the current learner turn", async (scenario) => {
+      await loadSituation("s72-cafe");
+      useStore.setState(useStore.getInitialState());
+      useStore.setState({ settings: { ...DEFAULT_SETTINGS } });
+      Object.assign(doc, { visibilityState: "visible" });
+      const play = vi.spyOn(gameAudio, "play").mockImplementation((voice, speed, text, opts) => {
+        audio.manifest[audioKey(voice, speed, text)] = 1;
+        return audio.play(voice, speed, text, opts);
+      });
+      const prefetch = vi.spyOn(gameAudio, "prefetch").mockResolvedValue(undefined);
+      const unbind = audio.bindGestures();
+      if (scenario === "failed-download") fetcher.mockResolvedValueOnce(new Response("", { status: 503 }));
+      if (scenario === "hanging-resume") {
+        Context.initial = "suspended";
+        Context.resumeWork = () => new Promise(() => {});
+      }
+      const session = new Session("s72-cafe", { npcTalk() {}, onEvent() {}, onEnd() {} });
+      const listen = vi.spyOn(session, "listen").mockImplementation(() => {});
+      try {
+        const opening = session.begin();
+        useStore.getState().setConv({ introOpen: false });
+        await tick();
+        const { run, speaking } = useStore.getState().conv;
+        if (scenario === "hanging-resume") await vi.advanceTimersByTimeAsync(5000);
+        const first = contexts[0];
+        if (scenario === "cancelled" || scenario === "replaced") {
+          first.currentTime = 0.36;
+          audio.stop();
+          await tick();
+        }
+        if (scenario === "backgrounded") {
+          first.currentTime = 0.36;
+          doc.hidden = true;
+          doc.dispatchEvent(new Event("visibilitychange"));
+          doc.hidden = false;
+          doc.dispatchEvent(new Event("visibilitychange"));
+          await tick();
+        }
+        expect(useStore.getState().conv.phase).toBe("npc");
+        expect(listen).not.toHaveBeenCalled();
+        expect(audio.getRequiredRecovery()).toBe(scenario === "failed-download" ? "unavailable" : "blocked");
+
+        if (scenario === "replaced") {
+          useStore.getState().setConv({ run: run + 1, speaking: null, phase: "npc" });
+          audio.readRequiredLine(speaking);
+          doc.dispatchEvent(new Event("click"));
+          await opening;
+          session.close();
+          expect(useStore.getState().conv).toMatchObject({ run: run + 1, phase: "npc" });
+          expect(audio.getRequiredRecovery()).toBeNull();
+          expect(first.sources).toHaveLength(1);
+          return;
+        }
+        if (scenario === "hanging-resume") {
+          audio.readRequiredLine(speaking);
+          audio.readRequiredLine(speaking);
+        } else {
+          if (scenario === "failed-download") audio.retryRequiredLine(speaking);
+          else doc.dispatchEvent(new Event("click"));
+          await tick();
+          if (scenario === "backgrounded") {
+            first.currentTime += 0.15;
+            await vi.advanceTimersByTimeAsync(150);
+          }
+          const ctx = contexts[0];
+          expect(ctx.sources.at(-1).start).toHaveBeenCalledWith(0, scenario === "failed-download" ? 0 : 0.36);
+          ctx.finish();
+        }
+        await vi.advanceTimersByTimeAsync(500);
+        await opening;
+        expect(useStore.getState().conv.phase).toBe("you");
+        expect(useStore.getState().conv.transcript.filter(({ who }) => who === "npc")).toHaveLength(1);
+        expect(listen).toHaveBeenCalledOnce();
+        expect(audio.getRequiredRecovery()).toBeNull();
+      } finally {
+        session.close();
+        unbind();
+        play.mockRestore();
+        prefetch.mockRestore();
+        useStore.setState(useStore.getInitialState());
+      }
+    },
+  );
 });
