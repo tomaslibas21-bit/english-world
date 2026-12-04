@@ -148,6 +148,29 @@ async function sample() {
 }
 
 describe("opt-in local audio evidence", () => {
+  it("keeps up to 64 sanitized recovery events through one opted-in iPhone relaunch", async () => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal("navigator", { userAgent: "iPhone" });
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    });
+    let log = await import("../src/convo/audioDiagnostics");
+    for (let turnId = 1; turnId <= 70; turnId++) {
+      log.audioDiagnostic("dialogue.recovery", { turnId, text: "private", clipId: "https://example.invalid/path", outcome: "waiting" });
+    }
+    vi.resetModules();
+    log = await import("../src/convo/audioDiagnostics");
+    const previous = log.audioDiagnosticsReport().previousLaunch!;
+    expect(previous).toHaveLength(64);
+    expect(previous[0].detail.turnId).toBe(7);
+    expect(previous[63].detail).toEqual({ turnId: 70, outcome: "waiting" });
+    log.audioDiagnostic("recovery.result", { outcome: "running" });
+    vi.resetModules();
+    log = await import("../src/convo/audioDiagnostics");
+    expect(log.audioDiagnosticsReport().previousLaunch).toMatchObject([{ event: "recovery.result" }]);
+  });
+
   it("keeps only the bounded microphone log without the exact flag", async () => {
     vi.stubGlobal("location", { search: "?audioDebug=0" });
     const diagnostics = await import("../src/convo/audioDiagnostics");

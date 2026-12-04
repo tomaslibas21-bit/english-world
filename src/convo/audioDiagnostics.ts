@@ -1,12 +1,35 @@
-// Opt-in, in-memory evidence for a physical-device audio test. Never records speech or sends a report.
+// Opt-in evidence for a physical-device audio test. Never records speech or sends a report.
 import { AUDIO_CHECK_KEY, audioCheckEnabled } from "./audioCheck";
-export const AUDIO_DIAGNOSTICS_VERSION = "2026-11-08-ios-buffer-3";
+import { IOS_AUDIO_RECOVERY, isIOSAudioDevice } from "./iosAudio";
+export const AUDIO_DIAGNOSTICS_VERSION = "2026-12-04-ios-recovery-1";
 export const AUDIO_DIAGNOSTICS_LIMIT = 400;
+
+const RECOVERY_OPT_IN = "ew-audio-recovery-opt-in";
+
+export function recoveryLogOptedIn() {
+  try { return localStorage.getItem(RECOVERY_OPT_IN) === "1"; } catch { return false; }
+}
+
+export function setRecoveryLogOptIn(enabled: boolean) {
+  try {
+    if (enabled) localStorage.setItem(RECOVERY_OPT_IN, "1");
+    else {
+      localStorage.removeItem(RECOVERY_OPT_IN);
+      localStorage.removeItem(RELAUNCH_KEY);
+      previousLaunch = [];
+      relaunchEvents.length = 0;
+      entries.length = 0;
+      sequence = 0;
+    }
+  } catch { /* local storage can be disabled */ }
+  return recoveryLogOptedIn();
+}
 
 export function audioDiagnosticsEnabled() {
   let search = "";
   try { search = location.search; } catch {}
-  return audioCheckEnabled(search, () => localStorage.getItem(AUDIO_CHECK_KEY));
+  return (IOS_AUDIO_RECOVERY && isIOSAudioDevice() && recoveryLogOptedIn())
+    || audioCheckEnabled(search, () => localStorage.getItem(AUDIO_CHECK_KEY));
 }
 
 type Value = string | number | boolean | null;
@@ -55,8 +78,38 @@ const fields = new Set([
   "interimSlots",
   "recordingPresent",
   "manifestReady",
+  "clockDelta",
+  "outcome",
+  "hush",
+  "worldGain",
+  "fxGain",
+  "rideGain",
+  "turnId",
 ]);
 const entries: AudioDiagnosticEntry[] = [];
+const RELAUNCH_KEY = "ew-audio-recovery-log";
+const RELAUNCH_LIMIT = 64;
+const relaunchEvents: AudioDiagnosticEntry[] = [];
+let previousLaunch: AudioDiagnosticEntry[] | undefined;
+const recoveryEvent = /^(recovery\.|capture\.|dialogue\.recovery|buffer\.(?:blocked|playing|unavailable)|session\.deferred)/;
+const safeWord = /^[a-zA-Z0-9_.-]{1,64}$/;
+
+function readPreviousLaunch() {
+  if (previousLaunch) return previousLaunch;
+  previousLaunch = [];
+  try {
+    const raw = localStorage.getItem(RELAUNCH_KEY);
+    if (!raw || raw.length > 24000) return previousLaunch;
+    const saved: unknown = JSON.parse(raw);
+    if (Array.isArray(saved)) for (const entry of saved.slice(-RELAUNCH_LIMIT)) {
+      if (!entry || typeof entry.event !== "string" || !safeWord.test(entry.event) || !recoveryEvent.test(entry.event)
+        || !Number.isFinite(entry.sequence) || !Number.isFinite(entry.ms) || !entry.detail || typeof entry.detail !== "object") continue;
+      previousLaunch.push({ event: entry.event, sequence: entry.sequence, ms: entry.ms, detail: safeDetail(entry.detail) });
+    }
+  } catch { /* local storage can be disabled */ }
+  return previousLaunch;
+}
+
 const subscribers = new Set<() => void>();
 let sequence = 0,
   origin = 0,
@@ -74,12 +127,7 @@ export const diagnosticError = (error: unknown) => {
     : "unknown";
 };
 
-export function audioDiagnostic(
-  event: string,
-  detail: Record<string, unknown> = {},
-) {
-  if (!audioDiagnosticsEnabled() || !/^[a-z][a-z0-9.-]{0,63}$/.test(event))
-    return;
+function safeDetail(detail: Record<string, unknown>) {
   const safe: Record<string, Value> = {};
   for (const [key, value] of Object.entries(detail)) {
     if (!fields.has(key)) continue;
@@ -87,17 +135,28 @@ export function audioDiagnostic(
       safe[key] = Math.round(value * 1000) / 1000;
     else if (typeof value === "boolean" || value === null) safe[key] = value;
     // No whitespace, slashes, queries or arbitrary exception text can enter an event.
-    else if (typeof value === "string" && /^[a-zA-Z0-9_.-]{1,64}$/.test(value))
+    else if (typeof value === "string" && safeWord.test(value))
       safe[key] = value;
   }
+  return safe;
+}
+
+export function audioDiagnostic(
+  event: string,
+  detail: Record<string, unknown> = {},
+) {
+  if (!audioDiagnosticsEnabled() || !/^[a-z][a-z0-9.-]{0,63}$/.test(event))
+    return;
   if (!sequence) origin = now();
-  entries.push({
-    sequence: ++sequence,
-    ms: Math.round(now() - origin),
-    event,
-    detail: safe,
-  });
+  const entry = { sequence: ++sequence, ms: Math.round(now() - origin), event, detail: safeDetail(detail) };
+  entries.push(entry);
   if (entries.length > AUDIO_DIAGNOSTICS_LIMIT) entries.shift();
+  if (IOS_AUDIO_RECOVERY && isIOSAudioDevice() && recoveryEvent.test(event)) {
+    readPreviousLaunch();
+    relaunchEvents.push(entry);
+    if (relaunchEvents.length > RELAUNCH_LIMIT) relaunchEvents.shift();
+    try { localStorage.setItem(RELAUNCH_KEY, JSON.stringify(relaunchEvents)); } catch {}
+  }
   for (const listener of subscribers) listener();
 }
 
@@ -195,6 +254,8 @@ export function audioDiagnosticsReport() {
     note: "Local event timings only. API state does not establish the physical speaker route or audible volume.",
     totalEvents: sequence,
     retainedEvents: entries.length,
+    ...(IOS_AUDIO_RECOVERY && isIOSAudioDevice() && audioDiagnosticsEnabled()
+      ? { previousLaunch: readPreviousLaunch().map((entry) => ({ ...entry, detail: { ...entry.detail } })) } : {}),
     events: entries.map((entry) => ({ ...entry, detail: { ...entry.detail } })),
   };
 }
