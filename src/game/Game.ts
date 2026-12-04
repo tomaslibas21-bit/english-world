@@ -49,7 +49,7 @@ import { KeepsakeInHand } from "./keepsake";
 import { keepsakeFor } from "../content/keepsakes";
 import { Undersea } from "./rides/undersea";
 import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, DRIVE_STICK_DEADZONE, type Controls } from "./rides/drive";
-import { PHONE_DRIVE_STEER, phoneCarSteer, phoneHelmAngle } from "./rides/phoneDriveAssist";
+import { PHONE_CAMERA_COURSE_RATE, PHONE_DRIVE_CAMERA, PHONE_DRIVE_STEER, phoneCarSteer, phoneHelmAngle } from "./rides/phoneDriveAssist";
 import { RIDES } from "./world/rides";
 import { islandGroundY, LIGHTHOUSE_ISLAND } from "./world/island";
 import type { attachLighthouseIsland } from "./world/lighthouseIsland";
@@ -4191,10 +4191,12 @@ export class Game implements GameApi {
     // Keep the visible view while the talk chunk or measured panel is pending.
     const awaitingShot = actorTalk && !this.rig.talk;
     const readingCabinet = mode?.id === "arcade";
+    const touchFollow = PHONE_DRIVE_CAMERA && !blocked && !this.modes.engaged && !!riding && this.rides.phase === "on"
+      && this.phoneDriveTouch?.ride === riding && this.phoneDriveTouch.phase !== "pressed";
     this.rig.gateway = this.zone.id === "town" && !blocked && !mode && !riding && !this.swimming ? RING_GATEWAY : undefined;
     if (!awaitingShot && !readingCabinet) {
       const standFrame = this.taxiStandFrame();
-      this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down, standFrame);
+      this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down, standFrame, touchFollow);
     }
     this.frameKeeper(dt, blocked || !!mode);
     // under the water (a dive: the camera below the surface): the seabed, the fish, the water's own light
@@ -4508,7 +4510,10 @@ export class Game implements GameApi {
     {
       const want = on && pace > 2.5 && v > 0 && Math.abs(m.slip) > 1 ? Math.atan2(m.vx, m.vz) : this.heading;
       const d = Math.atan2(Math.sin(want - this.rideCourse), Math.cos(want - this.rideCourse));
-      this.rideCourse += d * Math.min(1, dt * (portraitHelm ? 4 : Math.abs(d) > 2 ? 30 : 7));
+      const assisted = PHONE_DRIVE_CAMERA && controls?.phoneTouch && on && !this.pointer.down && this.rig.clearAutomaticFollow;
+      const course = assisted ? 1 - Math.exp(-PHONE_CAMERA_COURSE_RATE * dt)
+        : Math.min(1, dt * (portraitHelm ? 4 : Math.abs(d) > 2 ? 30 : 7));
+      this.rideCourse += d * course;
     }
     // At the helm the camera drops back a little and the lens widens, more for the kick.
     if (!car) {
