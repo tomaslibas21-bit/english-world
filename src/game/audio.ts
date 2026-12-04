@@ -15,6 +15,9 @@ import {
   watchMicrophone,
   CAPTURE_SETTLE_MS,
   msSinceCaptureRelease,
+  IOS_RIDE_HANDOFF,
+  msSinceRideCaptureRelease,
+  recoverRidePlaybackRoute,
 } from "../convo/audioFocus";
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "../convo/audioDiagnostics";
 import { IOS_AUDIO_RECOVERY, isIOSAudioDevice } from "../convo/iosAudio";
@@ -79,6 +82,7 @@ function audioContextConstructor(): typeof AudioContext | undefined {
 }
 
 type VoiceOptions = {
+  rideHandoff?: boolean;
   slow?: boolean;
   male?: boolean;
   localVoiceOnly?: boolean;
@@ -90,6 +94,7 @@ type VoiceOptions = {
 };
 
 type BufferVoiceOptions = {
+  rideHandoff?: boolean;
   slow?: boolean;
   male?: boolean;
   signal?: AbortSignal;
@@ -1030,7 +1035,10 @@ export class AudioSystem {
         }
         // Let the phone finish leaving its microphone (call) mode before a voice starts: the playback
         // category is already set above; only the source start waits (iPhone/iPad path only).
-        const settle = usesBufferRecordings() ? CAPTURE_SETTLE_MS - msSinceCaptureRelease() : 0;
+        const ios = usesBufferRecordings();
+        const rideHandoff = ios && IOS_RIDE_HANDOFF && (!!gate || opts.rideHandoff);
+        if (rideHandoff) recoverRidePlaybackRoute();
+        const settle = ios ? CAPTURE_SETTLE_MS - (rideHandoff ? msSinceRideCaptureRelease() : msSinceCaptureRelease()) : 0;
         if (settle > 0) {
           clearTimeout(timer);
           diagnostic("buffer.settle");
