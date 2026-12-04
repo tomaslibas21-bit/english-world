@@ -670,6 +670,7 @@ export class Game implements GameApi {
       },
       // a mini-game's recorded effects load as it starts, and its room and music play while it runs (audio.bed)
       entered: (id) => {
+        if (id === "road" || id === "sea") this.phoneDriveTouch = null;
         this.modes.entered(id);
         audio.preload(MODE_SAMPLES[id] ?? []);
         if (id !== "barista" || richMiniGame()) audio.bed(id);
