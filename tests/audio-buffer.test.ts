@@ -528,7 +528,7 @@ it("falls back to speech when an optional iPhone recording is empty, then releas
 
 
 describe("required café dialogue on iOS", () => {
-  it.each(["cancelled", "hanging-resume", "failed-download", "backgrounded", "replaced"] as const)(
+  it.each(["cancelled", "cold-listen", "hanging-resume", "failed-download", "backgrounded", "replaced"] as const)(
     "handles %s playback and keeps recovery with the current learner turn", async (scenario) => {
       await loadSituation("s72-cafe");
       useStore.setState(useStore.getInitialState());
@@ -554,7 +554,7 @@ describe("required café dialogue on iOS", () => {
         const { run, speaking } = useStore.getState().conv;
         if (scenario === "hanging-resume") await vi.advanceTimersByTimeAsync(5000);
         const first = contexts[0];
-        if (scenario === "cancelled" || scenario === "replaced") {
+        if (scenario === "cancelled" || scenario === "cold-listen" || scenario === "replaced") {
           first.currentTime = 0.36;
           audio.stop();
           await tick();
@@ -586,7 +586,29 @@ describe("required café dialogue on iOS", () => {
           audio.readRequiredLine(speaking);
           audio.readRequiredLine(speaking);
         } else {
-          if (scenario === "failed-download") audio.retryRequiredLine(speaking);
+          if (scenario === "cold-listen") {
+            audio["buffers"].clear();
+            audio["bufferBytes"] = 0;
+            first.change("suspended");
+            let inClick = false;
+            Context.resumeWork = () => {
+              if (!inClick) return Promise.reject(new Error("Missing gesture"));
+              first.change("running");
+              return Promise.resolve();
+            };
+            const control = {};
+            const click = new Event("click");
+            Object.defineProperty(click, "target", { value: { closest: (selector: string) =>
+              selector.includes("[data-required-audio-action]") ? control : null } });
+            doc.dispatchEvent(click);
+            expect(first.resume).not.toHaveBeenCalled();
+            audio.retryRequiredLine(speaking === null ? -1 : speaking + 1);
+            expect(first.resume).not.toHaveBeenCalled();
+            inClick = true;
+            audio.retryRequiredLine(speaking);
+            inClick = false;
+            expect(first.resume).toHaveBeenCalledOnce();
+          } else if (scenario === "failed-download") audio.retryRequiredLine(speaking);
           else doc.dispatchEvent(new Event("click"));
           await tick();
           if (scenario === "backgrounded") {
@@ -594,6 +616,11 @@ describe("required café dialogue on iOS", () => {
             await vi.advanceTimersByTimeAsync(150);
           }
           const ctx = contexts[0];
+          if (scenario === "cold-listen") {
+            expect(ctx.resume).toHaveBeenCalledOnce();
+            expect(ctx.sources).toHaveLength(2);
+            expect(decode).toHaveBeenCalledTimes(2);
+          }
           expect(ctx.sources.at(-1).start).toHaveBeenCalledWith(0, scenario === "failed-download" ? 0 : 0.36);
           ctx.finish();
         }
