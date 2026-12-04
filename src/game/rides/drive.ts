@@ -37,7 +37,15 @@ export class Drivable {
 }
 
 /** The hands on the wheel: `throttle` −1…1 (down: brake, then reverse), `steer` −1…1 (left negative), `brake`. */
-export interface Controls { throttle: number; steer: number; brake: boolean }
+export interface Controls {
+  throttle: number;
+  steer: number;
+  brake: boolean;
+  /** The town joystick supplied this input, or has been lifted without another input taking over. */
+  phoneTouch?: "held" | "released";
+}
+
+export const DRIVE_STICK_DEADZONE = 0.12;
 
 /** Optional limits for an occupied car in water. */
 export interface WetDriveSettings {
@@ -62,7 +70,7 @@ export interface MotionImpact {
  *  stopping). `x` right, `y` up the screen (−1…1). */
 export function controlsFrom(x: number, y: number, brake = false): Controls {
   const m = Math.hypot(x, y);
-  if (m < 0.12) return { throttle: 0, steer: 0, brake };
+  if (m < DRIVE_STICK_DEADZONE) return { throttle: 0, steer: 0, brake };
   const steer = Math.max(-1, Math.min(1, x * 1.25));
   const throttle = y < -0.35 ? Math.max(-1, y * 1.2) : Math.min(1, Math.max(y * 1.15, Math.abs(x) * 0.55, 0));
   return { throttle, steer, brake };

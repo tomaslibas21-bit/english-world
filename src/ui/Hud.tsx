@@ -831,10 +831,20 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
       knob.current!.style.transform = `translate(${dx}px, ${dy}px)`;
       run = d / R > 0.9 || (run && d / R > 0.8);
       el.classList.toggle("run", run);
-      game?.setJoystick(dx / R, -dy / R);
+      const touch = e.pointerType === "touch" ? (e.type === "pointerdown" ? "start" : "move") : undefined;
+      game?.setJoystick(dx / R, -dy / R, touch);
     };
-    const stop = () => { id = null; if (knob.current) knob.current.style.transform = ""; run = false; el.classList.remove("run"); game?.setJoystick(0, 0); };
-    const up = (e: PointerEvent) => { if (e.pointerId === id) stop(); };
+    const stop = (released?: "release") => {
+      id = null;
+      if (knob.current) knob.current.style.transform = "";
+      run = false;
+      el.classList.remove("run");
+      game?.setJoystick(0, 0, released);
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId === id) stop(e.type === "pointerup" && e.pointerType === "touch" ? "release" : undefined);
+    };
+    const cancel = () => stop();
     const down = (e: PointerEvent) => {
       if (id !== null || e.button !== 0) return;
       e.preventDefault();
@@ -843,10 +853,10 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
     const noMenu = (e: Event) => e.preventDefault();
     const hidden = () => { if (document.hidden) stop(); };
     el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("lostpointercapture", up); el.addEventListener("contextmenu", noMenu);
-    window.addEventListener("blur", stop); document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("blur", cancel); document.addEventListener("visibilitychange", hidden);
     return () => {
       el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); el.removeEventListener("lostpointercapture", up); el.removeEventListener("contextmenu", noMenu);
-      window.removeEventListener("blur", stop); document.removeEventListener("visibilitychange", hidden); stop();
+      window.removeEventListener("blur", cancel); document.removeEventListener("visibilitychange", hidden); stop();
     };
   }, [stickOnly]);
   const stick = <div className="joy" ref={ref}><div className="knob" ref={knob} /></div>;
