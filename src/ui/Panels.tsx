@@ -1,3 +1,5 @@
+import { audioDiagnosticsReport, recoveryLogOptedIn, setRecoveryLogOptIn } from "../convo/audioDiagnostics";
+import { IOS_AUDIO_RECOVERY, isIOSAudioDevice } from "../convo/iosAudio";
 import { isTownQuest } from "../content/townQuests";
 import { clearPhotos } from "../game/photowalk/photos";
 import { PhotoBookContact } from "./PhotoWalkHud";
@@ -504,6 +506,16 @@ function Settings({ close }: { close: () => void }) {
   const profile = useStore((st) => st.progress.profile);
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
   useEffect(() => { void refreshLocalState().then(setLocal); }, []);
+  const [audioLog, setAudioLog] = useState(recoveryLogOptedIn);
+  const downloadAudioLog = () => {
+    const file = new Blob([JSON.stringify(audioDiagnosticsReport(), null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "audio-recovery.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   return (
     <div className="sheet narrow">
       <SheetHead icon="settings" title={L("Nustatymai")} close={close} />
@@ -543,6 +555,10 @@ function Settings({ close }: { close: () => void }) {
           <div className="txt"><b>{L("Garsai")}</b><span>{L("Žingsniai, jūra, miestelio garsai – tyliau už balsus.")}</span></div>
           <input type="range" data-pad-adjust min={0} max={1} step={0.05} value={s.sounds} aria-label={L("Garsai")} onChange={(e) => { set({ sounds: +e.target.value }); audio.sounds = +e.target.value; if (+e.target.value > 0) audio.sfx("pop"); }} style={{ width: 160 }} />
         </div>
+        {IOS_AUDIO_RECOVERY && isIOSAudioDevice() && <div data-audio-diagnostics>
+          <Toggle on={audioLog} onChange={(on) => setAudioLog(setRecoveryLogOptIn(on))} label={EDITION.helper === "lt" ? "Fiksuoti garso sutrikimus" : "Log audio interruptions"} />
+          {audioLog && <button className="btn ghost small" onClick={downloadAudioLog}>{EDITION.helper === "lt" ? "Atsisiųsti garso žurnalą" : "Download audio log"}</button>}
+        </div>}
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>{L("Pasaulio stilius")}</b><span>{L("Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.")}</span></div>
           <div className="seg">{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")]] as const).map(([v, n]) => (

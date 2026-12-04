@@ -15,6 +15,10 @@ class PCM {
   }
   getChannelData(i: number) { return this.channels[i]; }
 }
+const param = () => ({
+  value: 0, cancelScheduledValues: vi.fn(), setValueAtTime: vi.fn(),
+  setTargetAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(),
+});
 class Context extends EventTarget {
   static initial = "running";
   static resumeWork: (() => Promise<void>) | undefined;
@@ -25,7 +29,14 @@ class Context extends EventTarget {
     const s = { buffer: null, playbackRate: { value: 0 }, start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), onended: null as (() => void) | null };
     this.sources.push(s); return s;
   }
-  createGain() { const g = { gain: { value: 0 }, connect: vi.fn(), disconnect: vi.fn() }; this.gains.push(g); return g; }
+  oscillators: { start: ReturnType<typeof vi.fn> }[] = [];
+  createGain() { const g = { gain: param(), connect: vi.fn(), disconnect: vi.fn() }; this.gains.push(g); return g; }
+  createOscillator() {
+    const node = { start: vi.fn(), stop: vi.fn(), frequency: param(), connect: vi.fn(), disconnect: vi.fn() };
+    this.oscillators.push(node);
+    return node;
+  }
+  createBiquadFilter() { return { Q: param(), frequency: param(), connect: vi.fn(), disconnect: vi.fn() }; }
   constructor() { super(); contexts.push(this); }
   change(state: string) { this.state = state; this.dispatchEvent(new Event("statechange")); }
   finish() { const s = this.sources.at(-1); this.currentTime += s.buffer.duration - (s.start.mock.calls[0]?.[1] ?? 0); s.onended?.(); }
@@ -70,6 +81,94 @@ describe("iOS recorded Web Audio", () => {
     expect(contexts).toHaveLength(1); expect(contexts[0].resume).toHaveBeenCalledOnce(); expect(html).not.toHaveBeenCalled();
   });
 
+  it("coalesces requests after pageshow, then clears away only when the output clock moves", async () => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const ctx = contexts[0];
+      doc.hidden = true;
+      doc.dispatchEvent(new Event("visibilitychange"));
+      win.dispatchEvent(new Event("pagehide"));
+      ctx.change("interrupted");
+      doc.hidden = false;
+      win.dispatchEvent(new Event("pageshow"));
+      audio.ambience(true);
+      audio.ambience(true);
+      expect(ctx.resume).toHaveBeenCalledOnce();
+      await tick();
+      ctx.currentTime += 0.1;
+      await vi.advanceTimersByTimeAsync(150);
+      expect(ctx.state).toBe("running");
+      audio.motor("boat", 0.3);
+      expect(ctx.oscillators).toHaveLength(3);
+      expect(ctx.gains[0].gain.value).toBe(1);
+
+      // A lifecycle wake creates a fresh graph for closed output, while a live mic keeps ownership.
+      doc.dispatchEvent(new Event("freeze"));
+      ctx.change("closed");
+      doc.dispatchEvent(new Event("resume"));
+      const mic = captureAudio();
+      try {
+        doc.dispatchEvent(new Event("pointerdown"));
+        audio.ambience(true);
+        expect(contexts).toHaveLength(1);
+      } finally { mic.ended(); }
+      doc.dispatchEvent(new Event("pointerdown"));
+      audio.ambience(true);
+      expect(contexts).toHaveLength(2);
+      contexts[1].currentTime = 0.2;
+      await vi.advanceTimersByTimeAsync(150);
+      expect(audio.context()).toBe(contexts[1]);
+      audio.motor("boat", 0.3);
+      expect(contexts[1].oscillators).toHaveLength(3);
+      expect(contexts[1].gains[0].gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 0.2, expect.any(Number));
+    } finally { unbind(); }
+  });
+
+  it("bounds a hanging foreground resume and lets the next gesture try again", async () => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const ctx = contexts[0];
+      ctx.change("interrupted");
+      Context.resumeWork = () => new Promise(() => {});
+      audio.ambience(true);
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(ctx.resume).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(4000);
+      Context.resumeWork = undefined;
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(ctx.resume).toHaveBeenCalledTimes(2);
+      await tick();
+      ctx.currentTime += 0.1;
+      await vi.advanceTimersByTimeAsync(150);
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(ctx.resume).toHaveBeenCalledTimes(2);
+    } finally { unbind(); }
+  });
+
+  it("keeps a frozen required clip at its saved offset until the recovery gesture", async () => {
+    const unbind = audio.bindGestures();
+    try {
+      const done = audio.play(voice, 1, lines[0]); await tick();
+      const ctx = contexts[0];
+      ctx.currentTime = 0.41;
+      doc.dispatchEvent(new Event("freeze"));
+      ctx.change("interrupted");
+      expect(audio.getState()).toBe("blocked");
+      doc.dispatchEvent(new Event("resume"));
+      await tick();
+      expect(ctx.sources).toHaveLength(1);
+      doc.dispatchEvent(new Event("pointerdown"));
+      await tick();
+      ctx.currentTime += 0.15;
+      await vi.advanceTimersByTimeAsync(150);
+      expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.41);
+      ctx.finish();
+      expect(await done).toBe(true);
+    } finally { unbind(); }
+  });
+
   it("plays both post-microphone sentences once through one context with exact PCM and gain", async () => {
     audio.volume = 0.37; audio.unlock();
     const mic = captureAudio(); mic.stopping();
@@ -96,6 +195,8 @@ describe("iOS recorded Web Audio", () => {
     const lateEnd = old.onended;
     ctx.change("interrupted"); expect(audio.getState()).toBe("blocked"); expect(old.stop).toHaveBeenCalledOnce();
     audio.retry(); expect(ctx.resume).toHaveBeenCalledOnce(); await tick();
+    ctx.currentTime += 0.02;
+    await vi.advanceTimersByTimeAsync(150);
     expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.43);
     lateEnd?.(); expect(audio.getState()).toBe("playing");
     ctx.finish(); expect(await done).toBe(true); expect(html).not.toHaveBeenCalled();
@@ -218,6 +319,8 @@ describe("iOS recorded Web Audio", () => {
     expect(audio.visualElapsed(owner)).toBeCloseTo(0.55);
     audio.retry();
     await tick();
+    ctx.currentTime += 0.02;
+    await vi.advanceTimersByTimeAsync(150);
     expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.55);
     expect(audio.visualState(owner)).toBe("playing");
     ctx.currentTime += 0.45;
