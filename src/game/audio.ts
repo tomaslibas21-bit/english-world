@@ -400,7 +400,7 @@ export class AudioSystem {
   private outputAway = false;
   private outputNeedsCheck = false;
   private ambienceRequested = false;
-  private recoveryAttempt?: { ctx: AudioContext; result: Promise<boolean>; cancel(): void };
+  private recoveryAttempt?: { ctx: AudioContext; result: Promise<boolean>; resumeFromGesture(): void; cancel(): void };
   private retryOutputAt = 0;
 
   private recoveryEnabled() { return IOS_AUDIO_RECOVERY && isIOSAudioDevice(); }
@@ -429,9 +429,13 @@ export class AudioSystem {
     const eligible = () => ctx === this.ctx && ctx.state !== "closed" && !this.audioPageHidden()
       && !this.privateCaptures && !microphoneHandoffState().captures;
     if (!eligible()) return Promise.resolve(false);
-    if (this.recoveryAttempt?.ctx === ctx) return this.recoveryAttempt.result;
+    const pending = this.recoveryAttempt;
+    if (pending?.ctx === ctx) {
+      if (gesture) pending.resumeFromGesture();
+      return pending.result;
+    }
     if (!this.outputNeedsCheck && ctx.state === "running") return Promise.resolve(true);
-    if (!gesture && Date.now() < this.retryOutputAt) return Promise.resolve(false);
+    if (!gesture && reason !== "buffer" && Date.now() < this.retryOutputAt) return Promise.resolve(false);
 
     const verifyClock = this.outputNeedsCheck || (ctx.state as string) === "interrupted";
     this.outputNeedsCheck = verifyClock;
@@ -451,9 +455,6 @@ export class AudioSystem {
       this.reconcileOutput(outcome);
       resolve(ready);
     };
-    const attempt = { ctx, result, cancel: () => finish(false, "cancelled") };
-    this.recoveryAttempt = attempt;
-    timer = setTimeout(() => finish(false, "timeout"), 4000);
     const check = () => {
       if (this.recoveryAttempt !== attempt) return;
       if (!eligible()) { finish(false, "cancelled"); return; }
@@ -465,12 +466,32 @@ export class AudioSystem {
         finish(advanced, advanced ? "running" : "clock-stalled");
       }, 150);
     };
+    let gestureResume = gesture;
+    const armTimeout = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(false, "timeout"), 4000);
+    };
+    const resume = (inGesture: boolean) => {
+      // A late resolution or rejection from the automatic call belongs to the superseded resume.
+      const current = () => this.recoveryAttempt === attempt && gestureResume === inGesture;
+      const failed = () => { if (current()) finish(false, "resume-rejected"); };
+      try { void ctx.resume().then(() => { if (current()) check(); }, failed); }
+      catch { failed(); }
+    };
+    const attempt = {
+      ctx, result, cancel: () => finish(false, "cancelled"),
+      resumeFromGesture: () => {
+        if (gestureResume || probe !== undefined) return;
+        gestureResume = true;
+        armTimeout();
+        resume(true);
+      },
+    };
+    this.recoveryAttempt = attempt;
+    armTimeout();
     audioDiagnostic("recovery.start", { reason, contextState: ctx.state, contextTime: time, ...microphoneHandoffState() });
-    try {
-      // Call resume in the gesture itself when one is available, even after an earlier failed attempt.
-      if (ctx.state === "running") check();
-      else void ctx.resume().then(check, () => finish(false, "resume-rejected"));
-    } catch { finish(false, "resume-rejected"); }
+    if (ctx.state === "running") check();
+    else resume(gesture);
     return result;
   }
 
@@ -513,7 +534,10 @@ export class AudioSystem {
     const show = () => transition("pageshow", document.hidden);
     const freeze = () => { transition("freeze", true); this.stopAmbience(); this.stopDiagnostic("freeze"); };
     const thaw = () => transition("resume", document.hidden);
-    const pointer = (event: Event) => {
+    const pointer = (event: PointerEvent) => {
+      // A touch drag may have no click, and touch activation can arrive on pointerup.
+      if (event.type === "pointerup" ? event.pointerType !== "touch"
+        : event.pointerType === "touch" && !navigator.userActivation?.isActive) return;
       if (this.outputNeedsCheck || (this.ctx && this.ctx.state !== "running")) activate(event);
     };
     document.addEventListener("click", activate, true);
@@ -522,6 +546,7 @@ export class AudioSystem {
     window.addEventListener("pagehide", leave);
     if (recovery) {
       document.addEventListener("pointerdown", pointer, true);
+      document.addEventListener("pointerup", pointer, true);
       document.addEventListener("freeze", freeze);
       document.addEventListener("resume", thaw);
       window.addEventListener("pageshow", show);
@@ -533,6 +558,7 @@ export class AudioSystem {
       window.removeEventListener("pagehide", leave);
       if (recovery) {
         document.removeEventListener("pointerdown", pointer, true);
+        document.removeEventListener("pointerup", pointer, true);
         document.removeEventListener("freeze", freeze);
         document.removeEventListener("resume", thaw);
         window.removeEventListener("pageshow", show);
@@ -1211,7 +1237,7 @@ export class AudioSystem {
       // after Stop, another line, a new attempt, or the visible recovery timeout.
       timer = setTimeout(() => waiting("blocked", "ContextResumeTimeout"), 5000);
       if (this.recoveryEnabled() && (this.outputNeedsCheck || ctx.state !== "running")) {
-        void this.recoverOutput(ctx, "buffer", true).then((ready) => {
+        void this.recoverOutput(ctx, "buffer").then((ready) => {
           if (!current() || attempt !== run) return;
           if (ready || microphoneHandoffState().captures) {
             if (ready) launch();

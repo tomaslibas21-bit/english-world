@@ -169,13 +169,48 @@ describe("iOS recorded Web Audio", () => {
     } finally { unbind(); }
   });
 
-  it("bounds a hanging foreground resume and lets the next gesture try again", async () => {
+  it.each(["pointerdown", "pointerup"])("recovers a hanging foreground resume on the first joystick %s", async (event) => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const ctx = contexts[0];
+      win.dispatchEvent(new Event("pagehide"));
+      ctx.change("interrupted");
+      win.dispatchEvent(new Event("pageshow"));
+      let rejectAutomatic!: () => void;
+      Context.resumeWork = () => new Promise((_resolve, reject) => {
+        rejectAutomatic = () => reject(new Error("Late automatic resume rejection"));
+      });
+      audio.ambience(true);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(ctx.resume).toHaveBeenCalledOnce();
+
+      Context.resumeWork = () => { ctx.change("running"); return Promise.resolve(); };
+      const drag = new Event(event);
+      if (event === "pointerup") Object.assign(drag, { pointerType: "touch" });
+      doc.dispatchEvent(drag);
+      expect(ctx.resume).toHaveBeenCalledTimes(2);
+      rejectAutomatic();
+      await tick();
+      ctx.currentTime += 0.1;
+      await vi.advanceTimersByTimeAsync(150);
+      audio.motor("boat", 0.3);
+      audio.splash();
+      expect(ctx.oscillators).toHaveLength(3);
+      expect(ctx.sources).toHaveLength(3);
+      expect(ctx.gains[0].gain.value).toBe(1);
+      expect(contexts).toHaveLength(1);
+    } finally { unbind(); }
+  });
+
+  it("bounds a hanging gesture resume and lets a later gesture try again", async () => {
     const unbind = audio.bindGestures();
     try {
       audio.unlock();
       const ctx = contexts[0];
       ctx.change("interrupted");
       Context.resumeWork = () => new Promise(() => {});
+      doc.dispatchEvent(new Event("pointerdown"));
       audio.ambience(true);
       doc.dispatchEvent(new Event("pointerdown"));
       expect(ctx.resume).toHaveBeenCalledOnce();
