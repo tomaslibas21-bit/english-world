@@ -45,7 +45,9 @@ it("waits for two readable seconds and for the route and feedback handoff before
   expect(preview).toBeDefined();
   for (let i = 0; i < 300; i++) gate.step(dt, 0);
   expect(play).not.toHaveBeenCalled(); // Mounted or updated is not the same as painted.
-  expect(preview!.present(true, false)).toBe(0);
+  const firstOpacity = preview!.present(true, false);
+  expect(firstOpacity).toBeGreaterThan(0);
+  expect(firstOpacity).toBeLessThan(1);
   for (let i = 0; i < 21; i++) {
     gate.step(dt, 0);
     expect(preview!.present(true, false)).toBeLessThan(1);
@@ -61,6 +63,21 @@ it("waits for two readable seconds and for the route and feedback handoff before
   gate.step(dt, 0);
   expect(play).toHaveBeenCalledExactlyOnceWith(prompt.word.clip, "cue", false);
   expect(gate.hasCue).toBe(true);
+});
+
+it("shows intermediate ink after a stalled first frame and waits for a settled draw", () => {
+  const { play } = mockAudio();
+  const { cue, preview } = prepareGateCue(prompt);
+  const gate = new GatePacer(0, 21, cue, FIRST_GATE_SECONDS, preview);
+  const opening = preview!.present(true, false);
+  gate.step(0.05, 0, true, 1.8);
+  const intermediate = preview!.present(true, false);
+  expect(intermediate).toBeGreaterThan(opening);
+  expect(intermediate).toBeLessThan(1);
+  gate.step(0.05, 0, true, 0.1);
+  expect(preview!.present(true, false)).toBe(1);
+  expect(play).not.toHaveBeenCalled();
+  expect(preview!.ready).toBe(false);
 });
 
 it("starts the legacy cue and enables input immediately when the switch is off", () => {

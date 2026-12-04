@@ -168,12 +168,12 @@ export function GatePreviewChoices({ mode, id, prompt, steer, choosing }: {
     const header = node?.parentElement;
     if (!node || !header) return;
     const measure = () => {
-      boardFaces[mode].setPreviewHeader(id, header.getBoundingClientRect().bottom);
       for (const [lane, card] of Array.from(node.children).entries()) {
         const { left, top, width, height } = card.getBoundingClientRect();
         boardFaces[mode].setFontSize(id, lane, "card", Number.parseFloat(getComputedStyle(card).fontSize));
         boardFaces[mode].setCardRect(id, lane, { left, top, width, height });
       }
+      boardFaces[mode].presentPreviewLayout(id, header.getBoundingClientRect().bottom);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -239,17 +239,18 @@ function GateFeedbackLine({ mode, feedback, words, cue, phrases }: {
   </div>;
 }
 
-export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedback, remaining, streak, points, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark, openingChoices, previewChoices, cuePending, reserveTitle }: {
+export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedback, remaining, streak, points, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark, openingChoices, previewChoices, cuePending }: {
   game: FaceMode; cue?: CueClock; phrases: boolean; sayIt?: SayItCue;
   words: CueWords & Partial<Pick<ScoreWords, "points">>; prompt?: Prompt; feedback?: GateFeedback;
   points?: number;
   remaining: number; streak: number; showHint: boolean; home(): void; replay(): void;
   openingChoices?: (lane: number) => void;
-  previewChoices?: ReactNode; cuePending?: boolean; reserveTitle?: boolean;
+  previewChoices?: ReactNode; cuePending?: boolean;
   extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode; timerMark?: ReactNode;
 }) {
   const writtenWord = prompt && !prompt.phrase && !prompt.gap ? prompt.word.en : undefined;
   const options = useMemo(() => prompt?.phrase ? gatePhraseOptions(prompt, words.title) : [], [prompt, words.title]);
+  const reserveTitle = EARLY_GATE_PHRASES && game === "sea";
   const [compactHint, setCompactHint] = useState(false);
   useLayoutEffect(() => {
     const media = window.matchMedia("(orientation: portrait) and (max-width: 375px) and (max-height: 667px)");
@@ -279,10 +280,10 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
           <PhraseChooser key={prompt?.phrase?.id} entries={options} />)}
         {EARLY_GATE_PHRASES && progressLine}
       </div>
-      {previewChoices && reserveTitle && <div className="ride-preview-title">{questionSlot}</div>}
+      {reserveTitle && <div className="ride-preview-title">{questionSlot}</div>}
       {previewChoices}
       <GateFeedbackLine mode={game} feedback={feedback} words={words} cue={cue} phrases={phrases} />
-      {(previewChoices ? undefined : questionSlot) ?? ((!feedback || previewChoices) && prompt &&
+      {(reserveTitle ? undefined : questionSlot) ?? ((!feedback || previewChoices) && prompt &&
         <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`} data-cue-pending={cuePending || undefined} inert={cuePending}>
         <div className="road-question">
           <div className="gate-question-copy" aria-live="polite">
