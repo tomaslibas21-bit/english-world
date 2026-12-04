@@ -35,6 +35,7 @@ class Context extends EventTarget {
   state = Context.initial; currentTime = 0; sampleRate = 44100; destination = {};
   sources: any[] = []; gains: any[] = [];
   resume = vi.fn(() => Context.resumeWork?.() ?? Promise.resolve().then(() => { this.state = "running"; }));
+  close = vi.fn(async () => { this.change("closed"); });
   decodeAudioData = () => Promise.resolve(new PCM());
   createBufferSource() {
     const s = { buffer: null, playbackRate: { value: 0 }, start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), onended: null as (() => void) | null };
@@ -223,6 +224,54 @@ describe("iOS recorded Web Audio", () => {
       await vi.advanceTimersByTimeAsync(150);
       doc.dispatchEvent(new Event("pointerdown"));
       expect(ctx.resume).toHaveBeenCalledTimes(2);
+    } finally { unbind(); }
+  });
+
+  it.each([true, false])("repairs a stationary clock once (replacement advances: %s)", async (advances) => {
+    const unbind = audio.bindGestures();
+    try {
+      audio.unlock();
+      const old = contexts[0];
+      old.currentTime = 0.5;
+      win.dispatchEvent(new Event("pagehide"));
+      win.dispatchEvent(new Event("pageshow"));
+      audio.ambience(true);
+      await vi.advanceTimersByTimeAsync(150);
+      expect(contexts).toHaveLength(1);
+
+      const mic = captureAudio();
+      try {
+        doc.dispatchEvent(new Event("pointerdown"));
+        audio.ambience(true);
+        expect(contexts).toHaveLength(1);
+      } finally { mic.ended(); }
+      audio.volume = 0;
+      doc.dispatchEvent(new Event("pointerdown"));
+      await vi.advanceTimersByTimeAsync(150);
+      expect(contexts).toHaveLength(1);
+      expect(old.close).not.toHaveBeenCalled();
+
+      audio.volume = 0.9;
+      doc.dispatchEvent(new Event("pointerdown"));
+      expect(contexts).toHaveLength(2);
+      expect(old.currentTime).toBe(0.5);
+      expect(old.close).toHaveBeenCalledOnce();
+      const fresh = contexts[1], world = fresh.gains[0].gain;
+      expect(world.value).toBe(0);
+      if (advances) fresh.currentTime = 0.12;
+      await vi.advanceTimersByTimeAsync(150);
+      if (advances) {
+        expect(world.setTargetAtTime).toHaveBeenLastCalledWith(1, 0.12, expect.any(Number));
+        audio.motor("boat", 0.25);
+        audio.splash();
+        expect(fresh.oscillators).toHaveLength(3);
+        expect(fresh.sources).toHaveLength(3);
+      } else {
+        doc.dispatchEvent(new Event("pointerdown"));
+        await vi.advanceTimersByTimeAsync(150);
+        expect(world.setTargetAtTime).not.toHaveBeenCalledWith(1, expect.any(Number), expect.any(Number));
+        expect(contexts).toHaveLength(2);
+      }
     } finally { unbind(); }
   });
 
