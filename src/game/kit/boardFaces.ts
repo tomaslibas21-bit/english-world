@@ -1,4 +1,5 @@
 import { MathUtils, Matrix4, Vector4, type Camera } from "three";
+import type { GatePreview } from "../road/pacer";
 
 export const FACE_WIDTH = 128;
 export const FACE_SIZES = { road: [3.8, 2.3, 0.47], sea: [6.144, 2.65, 0.25] } as const;
@@ -13,6 +14,10 @@ let nextId = 0;
 export const boardId = () => ++nextId;
 
 export type BoardFace = { lane: number; world: Matrix4; opacity: number; interactive?: boolean };
+export type GatePresentation = {
+  preview?: { id: number; clock: GatePreview; canChoose: boolean };
+  passing?: { id: number; faces: readonly BoardFace[] };
+};
 type Point = { x: number; y: number };
 type Rect = { left: number; top: number; width: number; height: number };
 const makeQuad = () => Array.from({ length: 5 }, () => ({ x: 0, y: 0 }));
@@ -92,6 +97,9 @@ class BoardFaces {
   private open = true;
   private reducedMotion = false;
   private portraitOpacity = 1;
+  private presentation?: GatePresentation;
+  private previewCardOpacity = 1;
+  private previewHeaders = new Map<number, number>();
   serial = 0;
   top = Infinity;
 
@@ -103,7 +111,7 @@ class BoardFaces {
     node.style.pointerEvents = interactive ? "auto" : "none";
     node.style.opacity = String(opacity);
     if (transform) node.style.transform = transform;
-    if (node instanceof HTMLButtonElement) node.disabled = !interactive;
+    if (node instanceof HTMLButtonElement && node.disabled === interactive) node.disabled = !interactive;
   }
 
   private lanes(id: number) {
@@ -120,7 +128,10 @@ class BoardFaces {
     if (kind === "card") entry.cardState = undefined;
     if (!node) entry[kind === "card" ? "cardEm" : "boardEm"] = undefined;
     entry[kind] = node ?? undefined;
-    if (!node && lanes.every((entry) => !entry.board && !entry.card)) this.nodes.delete(id);
+    if (!node && lanes.every((entry) => !entry.board && !entry.card)) {
+      this.nodes.delete(id);
+      this.previewHeaders.delete(id);
+    }
     if (node && id === this.id) this.present();
   }
 
@@ -136,6 +147,12 @@ class BoardFaces {
     entry.atRest = `translate3d(${rect.left}px,${rect.top}px,0)`;
     // ResizeObserver can run between draws. Reproject layout with the last rendered camera.
     if (id === this.id) this.present();
+  }
+
+  presentPreviewLayout(id: number, headerBottom: number) {
+    this.previewHeaders.set(id, headerBottom);
+    // React can commit the next row after the crossing frame has already drawn.
+    if (this.presentation?.preview?.id === id) this.presentPreview(this.presentation, 0);
   }
 
   cardRect(id: number, lane: number): Readonly<Rect> | undefined {
@@ -159,18 +176,27 @@ class BoardFaces {
     return Math.abs((1 - clip.y / clip.w) * this.height / 2 - this.quad[4].y) >= lane.cardEm;
   }
 
-  draw(camera: Camera, width: number, height: number, id?: number, faces: readonly BoardFace[] = [], open = true, reducedMotion = false, time = 0) {
+  draw(camera: Camera, width: number, height: number, id?: number, faces: readonly BoardFace[] = [], open = true, reducedMotion = false, time = 0,
+    presentation?: GatePresentation) {
     this.serial++;
+    id = presentation?.preview?.id ?? id;
     const newView = this.id !== id || this.width !== width || this.height !== height;
     this.id = id;
     this.width = width;
     this.height = height;
     this.faces = faces;
     this.open = open;
+    this.presentation = presentation;
     this.reducedMotion = reducedMotion;
     this.projection.copy(camera.projectionMatrix);
     this.view.copy(camera.matrixWorldInverse);
     this.viewProjection.multiplyMatrices(this.projection, this.view);
+    if (presentation) {
+      if (newView) this.previewCardOpacity = 1;
+      this.presentPreview(presentation, MathUtils.clamp(time - this.lastTime, 0, 0.05));
+      this.lastTime = time;
+      return;
+    }
     const portrait = this.mode === "road" && height > width;
     let readable = false;
     const showing = id === undefined ? undefined : this.nodes.get(id);
@@ -188,6 +214,8 @@ class BoardFaces {
   }
 
   private present(advanceDock = false) {
+    // Ref and layout callbacks register the nodes. The next draw presents them with the current camera.
+    if (this.presentation) return;
     const { width, height, faces, id } = this;
     const shortRoad = this.mode === "road" && width > height && height <= 520;
     this.top = Infinity;
@@ -203,6 +231,55 @@ class BoardFaces {
       this.drawLane(lanes[lane], projected, key === id && this.open,
         this.reducedMotion || !!this.reduced?.matches, shortRoad, roadTop, this.portraitOpacity, advanceDock);
     }
+  }
+
+  private presentPreview({ preview, passing }: GatePresentation, dt: number) {
+    const { width, height, faces, id, quad } = this;
+    const reduced = this.reducedMotion || !!this.reduced?.matches;
+    const em = width >= WIDE_BOARD_VIEW ? 18 : 14;
+    const lanes = preview && this.nodes.get(preview.id);
+    const cardsFit = !!lanes && lanes.every(({ card, cardEm, rect }) => card && (cardEm ?? 0) >= em && rect &&
+      rect.left >= 0 && rect.left + rect.width <= width + 1 && rect.top >= 0 && rect.top + rect.height <= height);
+    const headerBottom = preview ? this.previewHeaders.get(preview.id) ?? 0 : 0;
+    const boardsFit = !!lanes && faces.length === 3 && faces.every((face) => this.previewBoardFits(face, lanes[face.lane], em, headerBottom));
+    // Layout and scene callbacks for the same frame sample the same fade time.
+    const frameTime = document.timeline?.currentTime;
+    const now = typeof frameTime === "number" ? frameTime : performance.now();
+    const opacity = preview?.clock.present(boardsFit || (cardsFit && this.previewCardOpacity === 1), reduced, now / 1000) ?? 1;
+    const fadingPast = this.previewCardOpacity === 0 && faces.some(({ opacity }) => opacity < 0.97);
+    if (opacity === 1 && !fadingPast) {
+      const target = boardsFit ? 0 : 1;
+      this.previewCardOpacity = reduced ? target : MathUtils.clamp(this.previewCardOpacity + (boardsFit ? -dt : dt) / 0.18, 0, 1);
+    }
+    this.top = Infinity;
+    for (const [key, entries] of this.nodes) {
+      const active = key === preview?.id;
+      const row = active || key === id ? faces : key === passing?.id ? passing.faces : [];
+      for (const [lane, entry] of entries.entries()) {
+        const face = row.find((face) => face.lane === lane);
+        const projected = !!face && face.opacity > 0 && project(this.mode, face, this.viewProjection, width, height, quad);
+        const alpha = projected ? face.opacity * (active ? opacity : 1) : 0;
+        const cardAlpha = active ? opacity * this.previewCardOpacity : 0;
+        entry.visible = alpha > 0;
+        entry.wordInFrame = entry.visible && quad[4].x >= 16 && quad[4].x <= width - 16 && quad[4].y >= 16 && quad[4].y <= height - 16;
+        entry.dock = 1 - this.previewCardOpacity;
+        if (entry.rect) Object.assign(entry.cardDraw, entry.rect);
+        this.apply(entry.board, alpha, active && !!preview?.canChoose && alpha > 0 && cardAlpha < 0.5,
+          projected ? quadTransform(quad, FACE_WIDTH, faceHeight(this.mode)) : undefined);
+        this.apply(entry.card, cardAlpha, active && !!preview?.canChoose && cardAlpha >= 0.5);
+        if (active && projected) for (const point of quad) this.top = Math.min(this.top, point.y);
+      }
+    }
+  }
+
+  private previewBoardFits(face: BoardFace, lane: Lane, em: number, headerBottom: number) {
+    const { width, height, quad } = this;
+    if (!lane.board || !lane.boardEm || face.opacity < 0.97 ||
+      !project(this.mode, face, this.viewProjection, width, height, quad)) return false;
+    if (quad.some(({ x, y }) => x < 1 || x > width - 1 || y < Math.max(1, headerBottom) || y > height - 1)) return false;
+    const [tl, tr, bl, br] = quad;
+    const pixelsPerEm = Math.min(bl.y - tl.y, br.y - tr.y) * lane.boardEm / faceHeight(this.mode);
+    return pixelsPerEm >= em;
   }
 
   private drawLane(lane: Lane, face: BoardFace | undefined, open: boolean, reducedMotion: boolean, shortRoad: boolean, roadTop: number, portraitOpacity: number, advanceDock: boolean) {
