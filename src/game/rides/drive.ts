@@ -9,7 +9,9 @@
 // The boat: the same hands, on water: slower to pick up and to turn, it glides on when let go.
 
 import { angleDiff, smoothstep } from "../movement";
-import { PHONE_DRIVE_RECENTER, PHONE_RECENTER_RATE } from "./phoneDriveAssist";
+import {
+  PHONE_BOAT_COAST, PHONE_BOAT_COAST_DECEL, PHONE_BOAT_COAST_DRAG, PHONE_DRIVE_RECENTER, PHONE_RECENTER_RATE,
+} from "./phoneDriveAssist";
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
 
@@ -229,7 +231,12 @@ export class Motion {
     else if (this.drift) v = t > 0 ? Math.min(Math.max(v, top), v + push * 0.55 * t * dt) : toward(v, 0, 1.5 * dt);
     else if (t > 0) v = v < -0.2 ? toward(v, 0, S.brake * dt) : v > top * Math.max(0.35, t) ? Math.max(top * Math.max(0.35, t), v - (car ? 7 : 3) * dt) : Math.min(top * Math.max(0.35, t), v + push * t * dt * (1 - 0.5 * Math.max(0, v) / S.max));
     else if (t < 0) v = v > 0.3 ? toward(v, 0, S.brake * -t * dt) : Math.max(-S.back, v + accel * t * dt);
-    else v = toward(v * Math.exp(-(car ? 0.35 : 0.5) * dt), 0, S.coast * dt);
+    else {
+      const assisted = PHONE_BOAT_COAST && !car && c.phoneTouch === "released";
+      const drag = assisted ? PHONE_BOAT_COAST_DRAG : car ? 0.35 : 0.5;
+      const decel = assisted ? PHONE_BOAT_COAST_DECEL : S.coast;
+      v = toward(v * Math.exp(-drag * dt), 0, decel * dt);
+    }
     if (v > 0 && Math.hypot(v, sl) > this.forwardLimit) {
       const scale = this.forwardLimit / Math.hypot(v, sl);
       v *= scale; sl *= scale;
