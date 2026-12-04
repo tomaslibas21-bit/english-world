@@ -2,6 +2,10 @@
 export const PHONE_DRIVE_STEER = true;
 export const PHONE_DRIVE_RECENTER = true;
 export const PHONE_DRIVE_CAMERA = true;
+export const PHONE_BOAT_COAST = true;
+
+export const PHONE_BOAT_COAST_DRAG = 0.65;
+export const PHONE_BOAT_COAST_DECEL = 1.6;
 
 export const PHONE_CAMERA_COURSE_RATE = 10;
 export const PHONE_CAMERA_YAW_RATE = 6;
