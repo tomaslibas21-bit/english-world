@@ -48,6 +48,7 @@ type Run = {
   pick?: ReturnType<typeof runPicker>; way: PlayWay; ghost: GhostRecorder;
   gate?: Gate; passing?: Gate; approach?: GatePacer; feedback?: GateFeedback; replay?: boolean;
   previousGateClear?: number;
+  openingFrames?: number;
   distance: number; sampledTime: number; nextPrompt?: Prompt; target?: number;
   forced?: boolean;
   boostAge?: number;
@@ -332,13 +333,23 @@ export class RoadMode {
   }
 
   private drive(run: Run) {
-    this.phase = "drive";
     this.controls = this.rideControls();
     const tier = tierAtRunStart();
     run.track.setTier(tier);
     run.view.setTier(tier);
     run.view.startDrive(run.car, this.host.time());
     run.view.stream(run.track, run.car.s, 0, true);
+    if (EARLY_GATE_PHRASES) {
+      // Submit the opening scene and its follow-up while the loading card is still up.
+      // Cold shader and buffer work can otherwise consume the entire first fade.
+      run.openingFrames = 2;
+      this.phase = "loading";
+      useRoad.setState({ phase: "loading", way: run.way });
+    } else this.enterDrive(run);
+  }
+
+  private enterDrive(run: Run) {
+    this.phase = "drive";
     this.best = this.bestByWay[run.way] ?? readBest(edition, undefined, "road", run.way);
     useStore.getState().setHud({ ride: "car" });
     audio.stopAmbience();
@@ -643,6 +654,10 @@ export class RoadMode {
     const feel = this.host.speedFeel();
     view.render(renderer, width, height, run.gate, feel, run.approach, run.passing);
     feel?.presentRoad(view.camera, view.speedFovDelta, view.shakeAmplitude, view.streakCount);
+    if (run.openingFrames !== undefined && --run.openingFrames === 0) {
+      run.openingFrames = undefined;
+      this.enterDrive(run);
+    }
     return true;
   }
 

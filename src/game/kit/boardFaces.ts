@@ -149,7 +149,11 @@ class BoardFaces {
     if (id === this.id) this.present();
   }
 
-  setPreviewHeader(id: number, bottom: number) { this.previewHeaders.set(id, bottom); }
+  presentPreviewLayout(id: number, headerBottom: number) {
+    this.previewHeaders.set(id, headerBottom);
+    // React can commit the next row after the crossing frame has already drawn.
+    if (this.presentation?.preview?.id === id) this.presentPreview(this.presentation, 0);
+  }
 
   cardRect(id: number, lane: number): Readonly<Rect> | undefined {
     const entry = this.nodes.get(id)?.[lane];
@@ -238,12 +242,12 @@ class BoardFaces {
       rect.left >= 0 && rect.left + rect.width <= width + 1 && rect.top >= 0 && rect.top + rect.height <= height);
     const headerBottom = preview ? this.previewHeaders.get(preview.id) ?? 0 : 0;
     const boardsFit = !!lanes && faces.length === 3 && faces.every((face) => this.previewBoardFits(face, lanes[face.lane], em, headerBottom));
+    const opacity = preview?.clock.present(boardsFit || (cardsFit && this.previewCardOpacity === 1), reduced) ?? 1;
     const fadingPast = this.previewCardOpacity === 0 && faces.some(({ opacity }) => opacity < 0.97);
-    if (!fadingPast) {
+    if (opacity === 1 && !fadingPast) {
       const target = boardsFit ? 0 : 1;
       this.previewCardOpacity = reduced ? target : MathUtils.clamp(this.previewCardOpacity + (boardsFit ? -dt : dt) / 0.18, 0, 1);
     }
-    const opacity = preview?.clock.present(boardsFit || (cardsFit && this.previewCardOpacity === 1), reduced) ?? 1;
     this.top = Infinity;
     for (const [key, entries] of this.nodes) {
       const active = key === preview?.id;

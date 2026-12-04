@@ -118,12 +118,16 @@ export class GatePreview {
     if (reduced && this.shown) this.age = PREVIEW_FADE;
     const progress = this.age >= PREVIEW_FADE - 1e-8 ? 1 : this.age / PREVIEW_FADE;
     this.settled = legible && progress === 1;
-    return progress === 1 ? 1 : 1 - (1 - progress) ** 3;
+    // A committed row gets a visible start even if the next world frame is late.
+    return this.shown ? Math.max(0.06, 1 - (1 - progress) ** 3) : 0;
   }
 
   step(dt: number) {
     if (dt <= 0) return;
-    if (this.shown) this.age += dt;
+    if (this.shown) {
+      // A stalled first frame must still show an intermediate step of the fade.
+      this.age += this.age === 0 && dt >= PREVIEW_FADE ? PREVIEW_FADE / 2 : dt;
+    }
     // The first step after a settled draw spans work done before that frame could paint.
     if (this.settled && this.readableAtLastStep) this.readableFor += dt;
     this.readableAtLastStep = this.settled;

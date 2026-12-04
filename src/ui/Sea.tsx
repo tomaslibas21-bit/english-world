@@ -38,7 +38,7 @@ export function SeaOverlay({ touch }: { touch: boolean }) {
     {(phase === "drive" || phase === "turn") && <>
       <WordGateHeader game="sea" words={words} phrases={way === "phrases"} {...{ prompt, cue, cuePending, sayIt, feedback, remaining, points, streak, showHint }}
         questionSlot={crossing && <SeaCrossingTitle crossing={crossing} />} openingChoices={!EARLY_GATE_PHRASES && openingGate ? steer : undefined}
-        previewChoices={choices} reserveTitle={openingGate} home={done} replay={() => act("replay")} />
+        previewChoices={choices} home={done} replay={() => act("replay")} />
       {prompt && gateId !== undefined && <GateLabels key={gateId} mode="sea" prompt={prompt} gateId={gateId} steer={steer} answeredLane={answeredLane} early={EARLY_GATE_PHRASES} />}
       {passing && <GateLabels key={passing.gateId} mode="sea" prompt={passing.prompt} gateId={passing.gateId} answeredLane={passing.lane} early />}
       {phase === "drive" && <WordRideTouch mode="sea" act={act} touch={touch} hurryAvailable={hurryAvailable} />}
