@@ -2,7 +2,15 @@
 // or when the learner explicitly chooses it after a failed download. No network TTS is ever called.
 import { audioKey, withoutAddressedNames } from "../audio-key";
 import { audioDir } from "../content/voices";
-import { holdPlaybackRoute, microphoneHandoffState, playbackRoute, waitForMicrophone, watchMicrophone, CAPTURE_SETTLE_MS, msSinceCaptureRelease } from "../convo/audioFocus";
+import {
+  holdPlaybackRoute,
+  microphoneHandoffState,
+  playbackRoute,
+  waitForMicrophone,
+  watchMicrophone,
+  CAPTURE_SETTLE_MS,
+  msSinceCaptureRelease,
+} from "../convo/audioFocus";
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "../convo/audioDiagnostics";
 import { stretchSpeech } from "./timeStretch";
 import { dbGain, RideDucking, RIDE_SOUNDS, roadChimeRate, RUN_SOUNDS, type RideGame, type RunSound } from "./rides/runSound";
@@ -58,6 +66,23 @@ function audioContextConstructor(): typeof AudioContext | undefined {
   if (typeof window === "undefined") return;
   return window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 }
+
+type VoiceOptions = {
+  slow?: boolean;
+  male?: boolean;
+  localVoiceOnly?: boolean;
+  optional?: boolean;
+  recordingOnly?: boolean;
+  signal?: AbortSignal;
+  onUnavailable?: () => void;
+  visual?: VoiceVisualOwner;
+};
+
+type BufferVoiceOptions = {
+  slow?: boolean;
+  male?: boolean;
+  signal?: AbortSignal;
+};
 
 type RideLoop = { src: AudioBufferSourceNode; gain: GainNode; level: number };
 
@@ -465,7 +490,7 @@ export class AudioSystem {
 
   /** True after playback finishes or the learner explicitly continues reading. Cancellation is false;
    *  denial keeps the same line pending. Optional playback resolves false on failure or timeout. */
-  play(voice: string, speed: number, text: string, opts: { slow?: boolean; male?: boolean; localVoiceOnly?: boolean; optional?: boolean; recordingOnly?: boolean; signal?: AbortSignal; onUnavailable?: () => void; visual?: VoiceVisualOwner } = {}): Promise<boolean> {
+  play(voice: string, speed: number, text: string, opts: VoiceOptions = {}): Promise<boolean> {
     if (this.privateCaptures) return Promise.resolve(false);
     if (opts.signal?.aborted) return Promise.resolve(false);
     if (this.recordedDialogue) opts = { ...opts, optional: true, recordingOnly: true };
@@ -749,7 +774,7 @@ export class AudioSystem {
 
   /** The same authenticated MP3, decoded once and sent through the existing Web Audio
    *  context. No HTML media play/pause and no automatic pipeline/voice fallback on iOS. */
-  private playBufferRecording(request: PlaybackRequest, key: string, text: string, opts: { slow?: boolean; male?: boolean; signal?: AbortSignal },
+  private playBufferRecording(request: PlaybackRequest, key: string, text: string, opts: BufferVoiceOptions,
     gate?: { load: () => Promise<AudioBuffer>; started: (position: () => number, duration: number) => void }) {
     if (!gate) this.lastRecordingKey = key;
     // Signalled optional clips may be skipped or hung up while still downloading.
@@ -782,6 +807,9 @@ export class AudioSystem {
       run++; clearTimeout(timer); stopOutput();
       request.fail(state); diagnostic(`buffer.${state}`, error);
     };
+    const afterCapture = (attempt: number) => {
+      void waitForMicrophone().then(() => { if (current() && attempt === run) start(); });
+    };
     const interrupted = () => {
       if (current() && playing && ctx?.state !== "running") waiting(ctx?.state === "closed" ? "unavailable" : "blocked", "ContextInterrupted");
     };
@@ -805,7 +833,7 @@ export class AudioSystem {
       clearTimeout(timer);
       if (document.hidden) { waiting("blocked", "PageHidden"); return; }
       if (!playbackRoute(true)) {
-        void waitForMicrophone().then(() => { if (current() && attempt === run) start(); });
+        afterCapture(attempt);
         return;
       }
       ctx?.removeEventListener("statechange", interrupted);
@@ -820,7 +848,7 @@ export class AudioSystem {
         // A microphone can start while resume() is pending. Recheck at the actual
         // source start, and let cancellation invalidate this awaited handoff.
         if (microphoneHandoffState().captures) {
-          void waitForMicrophone().then(() => { if (current() && attempt === run) start(); });
+          afterCapture(attempt);
           return;
         }
         // Let the phone finish leaving its microphone (call) mode before a voice starts: the playback
