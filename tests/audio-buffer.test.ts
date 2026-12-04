@@ -39,6 +39,11 @@ class Context extends EventTarget {
   constructor() { super(); contexts.push(this); }
   change(state: string) { this.state = state; this.dispatchEvent(new Event("statechange")); }
   finish() { const s = this.sources.at(-1); this.currentTime += s.buffer.duration - (s.start.mock.calls[0]?.[1] ?? 0); s.onended?.(); }
+  createBuffer(channels: number, length: number, rate: number) {
+    const buffer = new PCM(channels, length, rate);
+    buffer.channels.forEach(channel => channel.fill(0));
+    return buffer;
+  }
 }
 const contexts: Context[] = [];
 const voice = "test", lines = ["Pretty good, thanks!", "What can I get you?"];
@@ -66,6 +71,34 @@ beforeEach(() => {
 afterEach(() => { audio.stop(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("iOS recorded Web Audio", () => {
+  it("warms one shared output for a start tap before mic, respecting the switch and mute", () => {
+    try {
+      vi.stubEnv("VITE_FIRST_MIC_WARMUP", "0");
+      audio.warmFirstMicrophone(0.9);
+      expect(contexts).toHaveLength(0);
+      vi.stubEnv("VITE_FIRST_MIC_WARMUP", "1");
+      audio.warmFirstMicrophone(0);
+      expect(contexts).toHaveLength(0);
+      audio.unlock();
+      audio.warmFirstMicrophone(0.9);
+      audio.warmFirstMicrophone(0.9);
+      const ctx = contexts[0], source = ctx.sources[0];
+      expect(contexts).toHaveLength(1);
+      expect(ctx.sources).toHaveLength(1);
+      expect(source.buffer.duration).toBeCloseTo(0.12);
+      expect(source.buffer.getChannelData(0).every((sample: number) => sample === 0)).toBe(true);
+      expect(source.start).toHaveBeenCalledOnce();
+      source.onended?.();
+      expect(source.disconnect).toHaveBeenCalledOnce();
+      const mic = captureAudio();
+      try { new AudioSystem().warmFirstMicrophone(0.9); }
+      finally { mic.ended(); }
+      new AudioSystem().warmFirstMicrophone(0.9);
+      expect(contexts).toHaveLength(1);
+      expect(html).not.toHaveBeenCalled();
+    } finally { vi.unstubAllEnvs(); }
+  });
+
   it("selects iPhone/iPad independently of version and retains desktop/Android HTML", () => {
     expect(usesBufferRecordings()).toBe(true);
     for (const [userAgent, platform, maxTouchPoints, expected] of [

@@ -5,6 +5,7 @@ import { audioDir } from "../content/voices";
 import {
   holdPlaybackRoute,
   microphoneHandoffState,
+  microphoneHasStarted,
   playbackRoute,
   waitForMicrophone,
   watchMicrophone,
@@ -505,6 +506,27 @@ export class AudioSystem {
     } catch (error) { audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }); }
     if (this.state === "blocked") { this.retry(); return; }
     if (!usesBufferRecordings()) this.primeFile();
+  }
+
+  private firstMicWarmed = false;
+
+  /** Render a single zero-filled buffer in the start gesture before the first microphone use. */
+  warmFirstMicrophone(volume: number) {
+    const FIRST_MIC_WARMUP = import.meta.env.VITE_FIRST_MIC_WARMUP === "1";
+    if (!FIRST_MIC_WARMUP || !usesBufferRecordings() || this.firstMicWarmed || volume <= 0
+      || this.privateCaptures || microphoneHasStarted() || globalThis.document?.hidden) return;
+    try {
+      if (!this.ctx || this.ctx.state === "closed") this.unlock();
+      const ctx = this.ac(false);
+      if (!ctx || ctx.state === "closed") return;
+      const source = ctx.createBufferSource();
+      source.buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.12), ctx.sampleRate);
+      source.connect(ctx.destination);
+      source.onended = () => { source.onended = null; source.disconnect(); };
+      try { source.start(); } catch { source.disconnect(); return; }
+      this.firstMicWarmed = true;
+      audioDiagnostic("warmup.start", { contextState: ctx.state, contextTime: ctx.currentTime });
+    } catch (error) { audioDiagnostic("warmup.error", { error: diagnosticError(error) }); }
   }
 
   /** Direct recordings use the media clock. Prime that element during the start tap, including on buffer-audio devices. */

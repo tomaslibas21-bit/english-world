@@ -94,6 +94,8 @@ export function playbackRoute(recoverCaptureRoute = false): boolean {
   return true;
 }
 
+export const microphoneHasStarted = () => leaseId > 0;
+
 export async function waitForCaptureRelease() {
   while (captures.size) await Promise.all([...captures]);
 }
