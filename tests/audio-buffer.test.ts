@@ -37,18 +37,21 @@ class Context extends EventTarget {
   resume = vi.fn(() => Context.resumeWork?.() ?? Promise.resolve().then(() => { this.state = "running"; }));
   close = vi.fn(async () => { this.change("closed"); });
   decodeAudioData = () => Promise.resolve(new PCM());
+  private connect = (target: { context?: Context }) => {
+    if (target.context && target.context !== this) throw new DOMException("Cross-context connection", "InvalidAccessError");
+  };
   createBufferSource() {
-    const s = { buffer: null, playbackRate: { value: 0 }, start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), onended: null as (() => void) | null };
+    const s = { context: this, buffer: null, playbackRate: param(), start: vi.fn(), stop: vi.fn(), connect: vi.fn(this.connect), disconnect: vi.fn(), onended: null as (() => void) | null };
     this.sources.push(s); return s;
   }
   oscillators: { start: ReturnType<typeof vi.fn> }[] = [];
-  createGain() { const g = { gain: param(), connect: vi.fn(), disconnect: vi.fn() }; this.gains.push(g); return g; }
+  createGain() { const g = { context: this, gain: param(), connect: vi.fn(this.connect), disconnect: vi.fn() }; this.gains.push(g); return g; }
   createOscillator() {
-    const node = { start: vi.fn(), stop: vi.fn(), frequency: param(), connect: vi.fn(), disconnect: vi.fn() };
+    const node = { context: this, start: vi.fn(), stop: vi.fn(), frequency: param(), connect: vi.fn(this.connect), disconnect: vi.fn() };
     this.oscillators.push(node);
     return node;
   }
-  createBiquadFilter() { return { Q: param(), frequency: param(), connect: vi.fn(), disconnect: vi.fn() }; }
+  createBiquadFilter() { return { context: this, Q: param(), frequency: param(), connect: vi.fn(this.connect), disconnect: vi.fn() }; }
   constructor() { super(); contexts.push(this); }
   change(state: string) { this.state = state; this.dispatchEvent(new Event("statechange")); }
   finish() { const s = this.sources.at(-1); this.currentTime += s.buffer.duration - (s.start.mock.calls[0]?.[1] ?? 0); s.onended?.(); }
@@ -272,6 +275,78 @@ describe("iOS recorded Web Audio", () => {
         expect(world.setTargetAtTime).not.toHaveBeenCalledWith(1, expect.any(Number), expect.any(Number));
         expect(contexts).toHaveLength(2);
       }
+    } finally { unbind(); }
+  });
+
+  it.each([
+    { game: "road", failure: "stalled", names: ["car", "wind", "music"] },
+    { game: "sea", failure: "stalled", names: ["boat", "water"] },
+    { game: "road", failure: "closed", names: ["car", "wind", "music"] },
+    { game: "sea", failure: "closed", names: ["boat", "water"] },
+  ] as const)("rebinds playing $game loops and the next gate after $failure output", async ({ game, failure, names }) => {
+    const unbind = audio.bindGestures();
+    const updateRide = () => {
+      if (game === "road") audio.roadEngine(23, 2, 0, 0, 0.2);
+      else audio.seaEngine(5, 16, 49, 0.2, 0, 0.2, true);
+    };
+    try {
+      audio.startRideSound(game);
+      await tick();
+      updateRide();
+      const loops = audio["rideLoops"];
+      expect([...loops.keys()]).toEqual(names);
+      const oldSources = [...loops.values()].map(({ src }) => src);
+      const [old] = contexts;
+      const sfxRequests = fetcher.mock.calls.length;
+      audio.pauseRideSound(game, true);
+
+      // Begin the duck release before foregrounding, with part of its hold still left.
+      audio.hush("voice", true);
+      old.currentTime = 1;
+      audio.hush("voice", false);
+      old.currentTime = 1.15;
+      win.dispatchEvent(new Event("pagehide"));
+      win.dispatchEvent(new Event("pageshow"));
+      if (failure === "stalled") {
+        updateRide();
+        await vi.advanceTimersByTimeAsync(150);
+        doc.dispatchEvent(new Event("pointerdown"));
+        expect(old.close).toHaveBeenCalledOnce();
+      } else {
+        old.change("closed");
+        updateRide();
+      }
+
+      const fresh = contexts[1], mix = audio["rideMix"]!;
+      expect(mix.ctx).toBe(fresh);
+      expect(mix.master.gain.value).toBe(0);
+      expect(mix.master.connect).toHaveBeenCalledWith(audio["fxBus"]);
+      expect(mix.drive.gain.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(0.501), 0);
+      expect(mix.music.gain.setValueAtTime).toHaveBeenCalledWith(expect.closeTo(0.251), 0);
+      for (const src of oldSources) {
+        expect(src.stop).toHaveBeenCalledOnce();
+        expect(src.disconnect).toHaveBeenCalledOnce();
+      }
+      fresh.currentTime = 0.2;
+      await vi.advanceTimersByTimeAsync(150);
+      audio.pauseRideSound(game, false);
+      expect(mix.master.gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 0.2, expect.any(Number));
+      updateRide();
+      expect([...loops.keys()]).toEqual(names);
+      [...loops.values()].forEach(({ src, gain }, index) => {
+        expect(src.context).toBe(fresh);
+        expect(src.buffer).toBe(oldSources[index].buffer);
+        expect(src.start).toHaveBeenCalledOnce();
+        expect(gain.connect).toHaveBeenCalledWith(names[index] === "music" ? mix.music : mix.drive);
+      });
+      expect(fetcher).toHaveBeenCalledTimes(sfxRequests);
+
+      const gate = audio.playGateClip({ voice, speed: 1, say: lines[0] }, "cue");
+      await tick();
+      expect(gate.status).toBe("playing");
+      expect(fresh.sources.at(-1)?.start).toHaveBeenCalledOnce();
+      fresh.finish();
+      expect(gate.status).toBe("ended");
     } finally { unbind(); }
   });
 

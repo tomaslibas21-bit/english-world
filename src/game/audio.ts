@@ -1713,7 +1713,9 @@ export class AudioSystem {
       const AC = audioContextConstructor();
       if (!AC) return null;
       const next = new AC();
-      if (previous && this.recoveryEnabled()) {
+      const recovering = previous && this.recoveryEnabled();
+      const bed = this.bedNow?.id;
+      if (recovering) {
         this.recoveryAttempt?.cancel();
         this.outputNeedsCheck = true;
         // Bound replacement to once per foreground recovery until the clock advances.
@@ -1723,14 +1725,17 @@ export class AudioSystem {
         this.stopAmbience();
         this.motor(null);
         this.rideMusicTail = undefined;
-        const bed = this.bedNow?.id;
         this.stopBed();
-        this.ctx = next;
+      }
+      this.ctx = next;
+      // Ride updates can run on the next frame and must already point at the new FX bus.
+      if (previous && this.rideGame) this.rideAudio(next);
+      if (recovering) {
         this.buses(next);
         if (bed) this.bed(bed, false);
         if (stalled) void previous.close().catch(error => audioDiagnostic("context.close-error", { error: diagnosticError(error) }));
         audioDiagnostic("recovery.replace", { contextState: next.state, reason: stalled ? "clock-stalled" : "closed" });
-      } else this.ctx = next;
+      }
       if (audioDiagnosticsEnabled()) {
         this.ctx.addEventListener("statechange", () => audioDiagnostic("context.state", { state: this.ctx?.state, sampleRate: this.ctx?.sampleRate, contextTime: this.ctx?.currentTime }));
         audioDiagnostic("context.create", { state: this.ctx.state, sampleRate: this.ctx.sampleRate });
@@ -2435,10 +2440,11 @@ export class AudioSystem {
     this.stopRideSound();
     this.rideGame = game;
     this.ridePaused = false;
-    const mix = this.rideAudio();
-    if (!mix) return;
+    const ctx = this.ac();
+    if (!ctx) return;
+    this.rideAudio(ctx);
     this.levelRideSound();
-    this.loadRideClips(mix.ctx, game);
+    this.loadRideClips(ctx, game);
   }
 
   private loadRideClips(ctx: AudioContext, game: RideGame) {
@@ -2486,31 +2492,50 @@ export class AudioSystem {
     if (!this.bedNow?.music) for (const listener of this.bedListeners) listener(audible);
   }
 
-  private rideAudio() {
-    const ctx = this.ac();
-    if (!ctx) return;
-    if (this.rideMix?.ctx === ctx) return this.rideMix;
+  private rideAudio(ctx: AudioContext) {
+    const previous = this.rideMix;
+    if (previous?.ctx === ctx) return;
+    for (const { src, gain } of this.rideLoops.values()) {
+      src.onended = null;
+      try { src.stop(); } catch { /* the previous context may already be closed */ }
+      src.disconnect();
+      gain.disconnect();
+    }
     this.rideLoops.clear();
+    if (previous) {
+      previous.drive.disconnect();
+      previous.music.disconnect();
+      previous.master.disconnect();
+    }
     const master = ctx.createGain(), drive = ctx.createGain(), music = ctx.createGain();
     drive.connect(master); music.connect(master); master.connect(this.fx(ctx));
-    const mix = this.rideMix = { ctx, master, drive, music, duck: new RideDucking(), muted: false };
-    this.levelRideSound();
-    return mix;
+    const duck = previous?.duck ?? new RideDucking();
+    if (previous) duck.rebase(previous.ctx.currentTime, ctx.currentTime);
+    this.rideMix = { ctx, master, drive, music, duck, muted: false };
+    this.levelRideSound(true);
+    this.notifyRideMusic();
   }
 
-  private levelRideSound() {
+  private levelRideSound(immediate = false) {
     const mix = this.rideMix;
     if (!mix || mix.ctx.state === "closed") return;
     const voice = this.hushed.has("voice"), at = mix.ctx.currentTime;
-    if (mix.duck.cue(voice, at)) {
+    if (mix.duck.cue(voice, at) || immediate) {
       mix.duck.schedule(mix.music.gain, -12, at);
       mix.duck.schedule(mix.drive.gain, -6, at);
     }
     const muted = this.ridePaused || this.audioPageHidden() || this.hushed.size > Number(voice) + Number(this.hushed.has("away"));
-    if (muted !== mix.muted) {
+    if (muted !== mix.muted || immediate) {
       mix.muted = muted;
-      mix.master.gain.setTargetAtTime(muted ? 0 : 1, at, 0.018);
+      if (immediate) mix.master.gain.value = muted ? 0 : 1;
+      else mix.master.gain.setTargetAtTime(muted ? 0 : 1, at, 0.018);
     }
+  }
+
+  private rideDrive(game: RideGame) {
+    if (this.rideGame !== game) return;
+    if (this.soundsLevel > 0) this.recoverGameOutput("ride");
+    return this.rideMix?.drive;
   }
 
   private rideLoop(name: RunSound, level: number, rate = 1) {
@@ -2626,7 +2651,7 @@ export class AudioSystem {
     const tier = streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
     const load = 1 + 0.25 * Math.max(0, 1 - Math.max(0, boostAge - 0.15) / 0.18);
     const hz = pitch * load * (1 + tier * 0.035), v = this.volume;
-    const drive = this.rideGame === "road" ? this.rideMix?.drive : undefined;
+    const drive = this.rideDrive("road");
     const engine = 0.045 + 0.063 * revs + 0.035 * Math.max(0, throttle) + 0.044 * boost;
     if (drive && this.rideLoop("car", v * engine, Math.max(0.8, Math.min(1.6, hz / 92)))) {
       this.muteSynthMotor();
@@ -2647,7 +2672,7 @@ export class AudioSystem {
   }
 
   seaEngine(speed: number, max: number, pitch: number, throttle: number, surf: number, wind: number, live: boolean) {
-    const drive = this.rideGame === "sea" ? this.rideMix?.drive : undefined;
+    const drive = this.rideDrive("sea");
     const revs = Math.min(1.25, speed / max);
     if (drive && this.rideLoop("boat", this.volume * (0.045 + 0.075 * revs + 0.035 * throttle), pitch / 49)) {
       this.muteSynthMotor();
