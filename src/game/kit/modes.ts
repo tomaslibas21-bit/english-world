@@ -9,6 +9,8 @@ export type ModeInput =
 
 export interface ModeFrame {
   dt: number;
+  /** Visible, unpaused seconds since the previous frame, before the physics step is capped. */
+  visibleDt?: number;
   time: number;
   x: number;
   y: number;

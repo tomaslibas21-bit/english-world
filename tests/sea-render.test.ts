@@ -24,6 +24,12 @@ import { RIDES } from "../src/game/world/rides";
 import { makeBoats } from "../src/game/world/town";
 import { useStore } from "../src/state/store";
 
+// These assertions cover the original buoy drop, opening row and loading-time hurry.
+vi.mock("../src/game/road/pacer", async (load) => ({
+  ...await load<typeof import("../src/game/road/pacer")>(),
+  EARLY_GATE_PHRASES: false,
+}));
+
 vi.mock("../src/convo/speech", async (load) => ({
   ...await load<typeof import("../src/convo/speech")>(),
   speechSupported: () => true,

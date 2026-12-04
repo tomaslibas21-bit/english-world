@@ -3,17 +3,17 @@ import { SEA_EDITION, SEA_UI } from "../../content/sea";
 import { countPlay } from "../../state/playStats";
 import { useStore } from "../../state/store";
 import { preloadSeaOverlay } from "../../ui/seaOverlay";
-import { boardFaces, preloadBoardFont } from "../kit/boardFaces";
+import { boardFaces, boardId, preloadBoardFont } from "../kit/boardFaces";
 import { audio } from "../audio";
 import type { ModeFrame, ModeInput } from "../kit/modes";
 import { WordRideControls } from "../kit/wordRideControls";
 import type { Ride } from "../rides/Rides";
 import { readBest, saveBest } from "../road/ghost";
-import { gateFeedback, preloadGatePrompts, preloadGateRun, startCue } from "../road/gateAudio";
+import { gateFeedback, preloadGatePrompts, preloadGateRun, prepareGateCue, startCue } from "../road/gateAudio";
 import { karaoke } from "../road/karaoke";
 import { resolvedGateWord } from "../road/phraseEntries";
 import { loadPhrasePool } from "../road/phrasePool";
-import { CHOOSE_WINDOW, FIRST_GATE_SECONDS, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, type GateFeedback } from "../road/pacer";
+import { CHOOSE_WINDOW, EARLY_GATE_PHRASES, FIRST_GATE_SECONDS, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, type GateFeedback } from "../road/pacer";
 import { gateSayItTarget, gateWord, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker, RunScore } from "../road/run";
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "../road/save";
 import type { Phrase, Prompt } from "../road/words";
@@ -53,11 +53,13 @@ export class SeaMode {
   private best = readBest(edition, undefined, "sea");
   private bestByWay: Partial<Record<PlayWay, NonNullable<typeof this.best>>> = {};
   private gate?: SeaGate;
+  private passing?: SeaGate;
   private approach?: GatePacer;
   private feedback?: GateFeedback;
   private replay = false;
   private sailed = 0;
   private opening?: Prompt;
+  private openingPreview?: { id: number; recording: ReturnType<typeof prepareGateCue> };
   private crossing?: CrossingTitle;
   private soundFrom: SeaSoundLevels = { surf: 0, wind: 0 };
   private soundAge = 0;
@@ -146,8 +148,14 @@ export class SeaMode {
     useStore.getState().setHud({ ride: "boat" });
     useSea.setState({ phase: this.phase, way, crossing: this.crossing });
     countPlay("games", "sea");
-    if (this.crossing) this.opening = prompt;
-    else this.openGate(prompt);
+    if (this.crossing) {
+      this.opening = prompt;
+      if (EARLY_GATE_PHRASES) {
+        const id = boardId();
+        this.openingPreview = { id, recording: prepareGateCue(prompt) };
+        useSea.setState({ prompt, gateId: id, openingGate: true, cuePending: true });
+      }
+    } else this.openGate(prompt);
   }
 
   private nextPrompt() {
@@ -161,13 +169,22 @@ export class SeaMode {
     this.opening = undefined;
     const { boat } = this;
     const openingGate = this.score.total === 0;
-    const approach = this.approach = new GatePacer(boat.distance, Math.max(boat.speed, CRUISE_SPEED), startCue(prompt), openingGate ? FIRST_GATE_SECONDS : 0);
-    this.gate = new SeaGate(approach.distance, prompt, boat.startX, boat.startZ - approach.distance);
+    const opening = this.openingPreview;
+    this.openingPreview = undefined;
+    const { cue, preview } = opening?.recording ?? prepareGateCue(prompt);
+    const pace = preview && !openingGate ? CRUISE_SPEED : Math.max(boat.speed, CRUISE_SPEED);
+    const approach = this.approach = new GatePacer(boat.distance, pace, cue, openingGate ? FIRST_GATE_SECONDS : 0, preview);
+    this.gate = new SeaGate(approach.distance, prompt, boat.startX, boat.startZ - approach.distance, opening?.id, !!preview);
     this.poseGate(this.host.time());
     this.view.scene.add(this.gate.mesh);
-    useSea.setState({ prompt, cue: approach.cue, gateId: this.gate.id, openingGate, hurryAvailable: true, sayIt: this.score.sayIt.open(gateSayItTarget(prompt)) });
-    this.score.show(prompt);
+    useSea.setState({ prompt, gateId: this.gate.id, openingGate, hurryAvailable: !preview, cuePending: !!preview });
+    if (!preview) this.showCue(prompt, cue);
     void preloadBoardFont(prompt.options);
+  }
+
+  private showCue(prompt: Prompt, cue: GatePacer["cue"]) {
+    this.score.show(prompt);
+    useSea.setState({ cue, cuePending: false, sayIt: this.score.sayIt.open(gateSayItTarget(prompt)) });
   }
 
   private replayGate() {
@@ -185,7 +202,11 @@ export class SeaMode {
     this.score.sayIt.close();
     this.gate?.dispose();
     this.gate = undefined;
-    useSea.setState({ prompt: undefined, gateId: undefined, openingGate: false, sayIt: undefined, answeredLane: undefined, hurryAvailable: false });
+    this.passing?.dispose();
+    this.passing = undefined;
+    this.openingPreview = undefined;
+    useSea.setState({ prompt: undefined, gateId: undefined, openingGate: false, cuePending: false, passing: undefined,
+      sayIt: undefined, answeredLane: undefined, hurryAvailable: false });
   }
 
   private answer(gate: SeaGate, time: number, hurried: boolean) {
@@ -200,7 +221,7 @@ export class SeaMode {
     const word = resolvedGateWord(prompt);
     const before = this.score.points;
     const correct = this.score.answer(prompt, lane, word, hurried);
-    if (this.score.elapsed < this.score.duration) this.nextPrompt(); // Warm the next boards while feedback plays.
+    if (!EARLY_GATE_PHRASES && this.score.elapsed < this.score.duration) this.nextPrompt(); // Warm the next boards while feedback plays.
     audio.roadAccent("arch", lane);
     audio.roadAccent(correct ? "right" : "wrong", lane, this.score.streak);
     if (correct) {
@@ -220,9 +241,16 @@ export class SeaMode {
       if (feedback) useSea.setState({ feedback: { ...feedback, correcting: true } });
     });
     useSea.setState({ cue: this.feedback.cue });
+    if (EARLY_GATE_PHRASES) {
+      this.passing = gate;
+      this.gate = undefined;
+      useSea.setState({ passing: { prompt: useSea.getState().prompt ?? prompt, gateId: gate.id, lane },
+        prompt: undefined, gateId: undefined, answeredLane: undefined, cuePending: false });
+    }
   }
 
-  update({ dt, time, x, y, blocked }: ModeFrame) {
+  update({ dt, visibleDt = dt, time, x, y, blocked }: ModeFrame) {
+    blocked ||= EARLY_GATE_PHRASES && !!globalThis.document?.hidden;
     audio.pauseRideSound("sea", blocked);
     if (blocked) this.controls.releaseTouch();
     const returning = this.returning;
@@ -246,9 +274,11 @@ export class SeaMode {
     const { distance: oldDistance, x: oldX } = this.boat;
     const approach = this.approach;
     const steering = this.controls.step(x, y);
-    const hurryAvailable = approach !== undefined;
+    const hadCue = approach?.hasCue;
+    approach?.step(dt, oldDistance, !this.feedback && !this.passing && !this.boat.hurrying, visibleDt);
+    if (approach && !hadCue && approach.hasCue && this.gate) this.showCue(this.gate.prompt, approach.cue);
+    const hurryAvailable = approach?.canChoose ?? false;
     if (useSea.getState().hurryAvailable !== hurryAvailable) useSea.setState({ hurryAvailable });
-    approach?.step(dt, oldDistance);
     if (this.replay && approach?.cue.end !== undefined) {
       this.replay = false;
       this.replayGate();
@@ -259,7 +289,14 @@ export class SeaMode {
     const ended = this.score.advance(dt);
     this.pose(time, dt, this.boat.hurryFeel);
 
+    const passing = this.passing;
+    if (passing && !passing.pose(time, passing.distance - this.boat.distance, 1, dt)) {
+      passing.dispose();
+      this.passing = undefined;
+      useSea.setState({ passing: undefined });
+    }
     if (this.crossing) {
+      this.openingPreview?.recording.preview?.step(visibleDt);
       if (this.boat.age + 1e-8 >= TITLE_SECONDS) {
         this.clearTitle();
         this.openGate(this.opening);
@@ -272,8 +309,9 @@ export class SeaMode {
         this.feedback = undefined;
         useSea.setState({ feedback: undefined, pointsPop: undefined });
       }
-      if (!ended && !this.feedback && !this.gate && !this.boat.hurrying) this.openGate();
+      if (!EARLY_GATE_PHRASES && !ended && !this.feedback && !this.gate && !this.boat.hurrying) this.openGate();
     }
+    if (EARLY_GATE_PHRASES && !ended && !turn && !this.crossing && !this.gate) this.openGate();
     this.gullIn = Math.max(0, this.gullIn - dt);
     if (this.gullIn === 0) {
       if (!mapleHarbor) {
@@ -354,7 +392,11 @@ export class SeaMode {
 
   render(renderer: Pick<WebGLRenderer, "render">, width: number, height: number) {
     if (!this.active) return false;
-    this.view.render(renderer, width, height, this.gate);
+    const preview = this.approach?.preview ?? this.openingPreview?.recording.preview;
+    const id = this.gate?.id ?? this.openingPreview?.id;
+    this.view.render(renderer, width, height, this.gate, this.host.time(),
+      preview && id !== undefined ? { id, clock: preview, canChoose: this.approach?.canChoose ?? false } : undefined,
+      this.passing);
     if (this.returning?.matched !== undefined) this.returning.presented = true;
     return true;
   }
@@ -372,10 +414,11 @@ export class SeaMode {
     if (name === "start" && isPlayWay(value)) this.startWay(value);
     if (import.meta.env.DEV && name === "way" && this.phase === "briefing" && isPlayWay(value)) useSea.setState({ way: value });
     if (this.phase === "drive") {
-      if (name === "steer" && typeof value === "string") this.steer(Number(value));
+      if (name === "steer" && typeof value === "string" && (!EARLY_GATE_PHRASES || this.approach?.canChoose)) this.steer(Number(value));
       this.controls.action(name, value);
       if (name === "replay" && !this.crossing && this.gate && !this.gate.crossed && !this.gate.prompt.gap) {
         useSea.getState().sayIt?.cancel();
+        if (EARLY_GATE_PHRASES && !this.approach?.hasCue) return;
         if (this.approach?.cue.end === undefined) this.replay = true;
         else this.replayGate();
       }

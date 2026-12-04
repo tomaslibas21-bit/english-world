@@ -5,7 +5,8 @@ import { useStore } from "../state/store";
 import { game } from "../game/gameRef";
 import { seaPointsAnchor, showCrossingTitle, useSea, type CrossingTitle } from "../game/sea/store";
 import { SEA_SECONDS } from "../game/sea/course";
-import { GateLabels, WordGateHeader, WordGateResult, WordGateStart } from "./kit/WordGates";
+import { EARLY_GATE_PHRASES } from "../game/road/pacer";
+import { GateLabels, GatePreviewChoices, WordGateHeader, WordGateResult, WordGateStart } from "./kit/WordGates";
 import { WordRideTouch } from "./kit/WordRideTouch";
 import "./road.css";
 import "./sea.css";
@@ -24,15 +25,21 @@ function SeaCrossingTitle({ crossing }: { crossing: CrossingTitle }) {
 }
 
 export function SeaOverlay({ touch }: { touch: boolean }) {
-  const { phase, way, remaining, points, pointsPop, streak, steered, prompt, cue, sayIt, feedback, gateId, openingGate, answeredLane, result, crossing, hurryAvailable } = useSea();
+  const { phase, way, remaining, points, pointsPop, streak, steered, prompt, cue, cuePending, passing, sayIt, feedback,
+    gateId, openingGate, answeredLane, result, crossing, hurryAvailable } = useSea();
   const panel = useStore(state => state.hud.panel);
   if (panel && phase !== "guide") return null;
   const showHint = phase === "drive" && remaining >= SEA_SECONDS - 3;
+  const choices = EARLY_GATE_PHRASES && prompt && gateId !== undefined
+    ? <GatePreviewChoices key={gateId} mode="sea" id={gateId} prompt={prompt} steer={steer} /> : undefined;
   return <div className="sea-overlay" data-guiding={phase === "guide" || undefined} inert={phase === "guide"} lang="lt">
     {phase === "briefing" && <WordGateStart way={way} start={(choice) => act("start", choice)} done={done} town={words.town} />}
     {(phase === "drive" || phase === "turn") && <>
-      <WordGateHeader game="sea" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, points, streak, showHint }} questionSlot={crossing && <SeaCrossingTitle crossing={crossing} />} openingChoices={openingGate ? steer : undefined} home={done} replay={() => act("replay")} />
-      {prompt && gateId !== undefined && <GateLabels key={gateId} mode="sea" prompt={prompt} gateId={gateId} steer={steer} answeredLane={answeredLane} />}
+      <WordGateHeader game="sea" words={words} phrases={way === "phrases"} {...{ prompt, cue, cuePending, sayIt, feedback, remaining, points, streak, showHint }}
+        questionSlot={crossing && <SeaCrossingTitle crossing={crossing} />} openingChoices={!EARLY_GATE_PHRASES && openingGate ? steer : undefined}
+        previewChoices={choices} reserveTitle={openingGate} home={done} replay={() => act("replay")} />
+      {prompt && gateId !== undefined && <GateLabels key={gateId} mode="sea" prompt={prompt} gateId={gateId} steer={steer} answeredLane={answeredLane} early={EARLY_GATE_PHRASES} />}
+      {passing && <GateLabels key={passing.gateId} mode="sea" prompt={passing.prompt} gateId={passing.gateId} answeredLane={passing.lane} early />}
       {phase === "drive" && <WordRideTouch mode="sea" act={act} touch={touch} hurryAvailable={hurryAvailable} />}
       {pointsPop && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
         <b key={pointsPop.gateId} className="road-points-pop">+{pointsPop.amount}{pointsPop.hurried && <small>{"Greičio premija"}</small>}</b>

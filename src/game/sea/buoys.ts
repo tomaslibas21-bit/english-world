@@ -77,13 +77,14 @@ export class SeaGate {
   private readonly faceWorld: BoardFace[] = this.boards.map((board, lane) => ({ lane, world: board.matrixWorld, opacity: 0, interactive: true }));
   private readonly visibleFaces: BoardFace[] = [];
   private readonly heights = new Float32Array(BUOYS.length);
-  readonly id = boardId();
   private readonly floatPose = new THREE.Object3D();
   private dropAge?: number;
   private posedAt?: number;
   private pass?: { lane: number; correct: boolean; age: number; material: THREE.MeshLambertMaterial; green: boolean };
 
-  constructor(readonly distance: number, readonly prompt: Prompt, x: number, z: number) {
+  constructor(readonly distance: number, readonly prompt: Prompt, x: number, z: number,
+    readonly id = boardId(), private readonly early = false) {
+    if (early) this.dropAge = SEA_BOARD_DROP + SEA_BOARD_REST;
     this.mesh.position.set(x, SEA_LEVEL, z);
     this.floats.frustumCulled = false;
     this.mesh.add(this.floats, ...this.boards);
@@ -119,7 +120,7 @@ export class SeaGate {
     const landing = seaBoardLanding(this.dropAge ?? 0);
     if (pass) pass.age += dt ?? 0;
     const age = pass ? Math.min(1, pass.age / PASS_SECONDS) : 0;
-    const opacity = pass ? 1 - THREE.MathUtils.smoothstep(age, 0.28, 1) : visibility;
+    const opacity = pass ? 1 - THREE.MathUtils.smoothstep(age, 0.28, 1) : this.early ? 1 : visibility;
     this.mesh.visible = opacity > 0;
     this.floats.material.opacity = opacity;
     this.material.opacity = pass || this.dropAge === undefined ? 0 : THREE.MathUtils.smoothstep(ahead, 1, 7) * opacity;
