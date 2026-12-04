@@ -8,7 +8,7 @@ import { game } from "../game/gameRef";
 import { phraseEntries } from "../game/kit/phrases";
 import { WORD_RIDE_TOUCH } from "../content/word-ride";
 import { useHurryHelp } from "../game/kit/wordRideControls";
-import { DRIVE_SECONDS } from "../game/road/pacer";
+import { DRIVE_SECONDS, EARLY_GATE_PHRASES } from "../game/road/pacer";
 import { roadMissAnchor, roadPointsAnchor, useRoad } from "../game/road/store";
 import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
@@ -16,7 +16,7 @@ import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
-import { GateLabels, WordGateHeader, WordGateResult, WordGateStart } from "./kit/WordGates";
+import { GateLabels, GatePreviewChoices, WordGateHeader, WordGateResult, WordGateStart } from "./kit/WordGates";
 import { WordRideTouch } from "./kit/WordRideTouch";
 import "./road.css";
 
@@ -80,6 +80,8 @@ function DriveOverlay({ touch }: { touch: boolean }) {
   const streak = useRoad((s) => s.streak);
   const ghost = useRoad((s) => s.ghost);
   const cue = useRoad((s) => s.cue);
+  const cuePending = useRoad((s) => s.cuePending);
+  const passing = useRoad((s) => s.passing);
   const way = useRoad((s) => s.way);
   const brakePointer = useRef<number | null>(null);
   useEffect(() => () => {
@@ -87,9 +89,11 @@ function DriveOverlay({ touch }: { touch: boolean }) {
     brakePointer.current = null;
     game?.hold(false);
   }, [touch]);
+  const choices = EARLY_GATE_PHRASES && prompt && gateId !== undefined
+    ? <GatePreviewChoices key={gateId} mode="road" id={gateId} prompt={prompt} steer={steer} choosing={choosing} /> : undefined;
   return <>
     <WordGateHeader game="road" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, streak }} points={score} showHint={remaining >= 147}
-      home={done} replay={() => act("replay")}
+      home={done} replay={() => act("replay")} previewChoices={choices} cuePending={cuePending}
       timerMark={checkpoints > 0 && <i key={checkpoints} className="road-checkpoint-count" aria-hidden="true">{checkpoints}/2</i>}
       progressLine={<span className="road-progress" aria-hidden="true">
         <i style={{ width: `${100 * (1 - remaining / DRIVE_SECONDS)}%` }} />
@@ -98,9 +102,11 @@ function DriveOverlay({ touch }: { touch: boolean }) {
       </span>}
       extraMeter={ghost && <span className="road-ghost">{L(words.ghost)}</span>}
       extraButton={!touch && <button className="road-icon" aria-label={L(words.horn)} title={L(words.horn)} onClick={() => act("horn")}><Icon name="horn" size={21} /></button>} />
-    {prompt && gateId !== undefined && <GateLabels key={gateId} mode="road" prompt={prompt} gateId={gateId} steer={steer} choosing={choosing} roadAnswer={roadAnswer} />}
+    {prompt && gateId !== undefined && <GateLabels key={gateId} mode="road" prompt={prompt} gateId={gateId} steer={steer}
+      choosing={choosing} early={EARLY_GATE_PHRASES} roadAnswer={EARLY_GATE_PHRASES ? undefined : roadAnswer} />}
+    {passing && <GateLabels key={passing.gateId} mode="road" prompt={passing.prompt} gateId={passing.gateId} roadAnswer={passing.answer} early />}
     {roadAnswer && !roadAnswer.correct && <div ref={missAnchor} className="road-miss-anchor" aria-hidden="true" data-lane={roadAnswer.lane}>
-      <b key={gateId} className="road-miss-mark">×</b>
+      <b key={passing?.gateId ?? gateId} className="road-miss-mark">×</b>
     </div>}
     {points && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
       <b key={points.gateId} className="road-points-pop">+{points.amount}{points.hurried && <small>{L("Greičio premija")}</small>}</b>

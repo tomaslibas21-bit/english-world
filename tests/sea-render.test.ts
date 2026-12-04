@@ -23,6 +23,12 @@ import { EDITION } from "../src/edition";
 import { L } from "../src/ui/i18n";
 import { WORD_RIDE_TOUCH } from "../src/content/word-ride";
 
+// These assertions cover the original buoy drop, opening row and loading-time hurry.
+vi.mock("../src/game/road/pacer", async (load) => ({
+  ...await load<typeof import("../src/game/road/pacer")>(),
+  EARLY_GATE_PHRASES: false,
+}));
+
 vi.mock("../src/convo/speech", async (load) => ({
   ...await load<typeof import("../src/convo/speech")>(),
   speechSupported: () => true,

@@ -4130,7 +4130,9 @@ export class Game implements GameApi {
     const blocked = talking || !!this.coconutCloseUntil || !!st.hud.panel || !!this.cave?.readerBlocking || this.transitioning || !!this.caveLoading || !!this.flight
       || (this.modes.world ? radio.store.getState().open : this.modes.modal);
     this.greeting?.pause(blocked || document.hidden);
-    const support = this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !this.cave?.readerBlocking && !mode);
+    const visibleDt = this.wasHidden || document.hidden || blocked || this.wasPlayerBlocked ? 0 : elapsed;
+    this.wasPlayerBlocked = blocked;
+    const support = this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !this.cave?.readerBlocking && !mode, visibleDt);
     this.rides.water?.learnerFace(this.player, this.t);
     if (!blocked) this.checkRoadEntry();
 
@@ -4786,8 +4788,10 @@ export class Game implements GameApi {
   surfMic(on: boolean | "finish") { if (on === "finish") this.surf?.finishListening(); else this.surf?.setMic(on); }
   surfAgain(level?: "beginner" | "advanced") { this.surf?.again(level); }
 
+  private wasPlayerBlocked = false;
+
   /** `through`: a door's fade is under way: the player holds still, and a walk under way carries on on the other side. */
-  private updatePlayer(dt: number, blocked: boolean, through = false) {
+  private updatePlayer(dt: number, blocked: boolean, through = false, visibleDt = dt) {
     if (this.rides.water?.tick(dt, this.t, this.wasHidden)) {
       if (!this.rides.water.returning) this.waterNeutral = this.waterInputHeld();
       if (this.rides.riding && this.rides.water.returning) this.updateRide(dt, null);
@@ -4804,7 +4808,7 @@ export class Game implements GameApi {
     const mode = this.modes.active;
     if (mode) {
       this.rideGoal = null;
-      this.modes.update({ dt, time: this.t, blocked, ...this.driveInput(blocked) });
+      this.modes.update({ dt, visibleDt: blocked ? 0 : visibleDt, time: this.t, blocked, ...this.driveInput(blocked) });
       if (mode.cleanScreen === "menu") {
         if (!this.allowsRideHints()) useStore.getState().dismissRideToasts();
         else if (!this.rides.waitingForTraffic) useStore.getState().dismissRideToasts("waiting");

@@ -1,4 +1,4 @@
-import { boardFaces, type BoardFace } from "../kit/boardFaces";
+import { boardFaces, type BoardFace, type GatePresentation } from "../kit/boardFaces";
 // The sea scene, its borrowed town assets, chase camera and water effects. The rules and score live in mode.ts.
 import * as THREE from "three";
 import { BAY, SEA_LEVEL, Splashes } from "../water";
@@ -496,7 +496,8 @@ export class SeaView {
     this.sparks.instanceMatrix.needsUpdate = true;
   }
 
-  render(renderer: Pick<THREE.WebGLRenderer, "render">, w: number, h: number, gate?: SeaGate) {
+  render(renderer: Pick<THREE.WebGLRenderer, "render">, w: number, h: number, gate?: SeaGate, time = 0,
+    preview?: GatePresentation["preview"], passing?: SeaGate) {
     this.camera.aspect = w / h;
     const faces = gate?.faces() ?? NO_FACES;
     if (this.home) {
@@ -526,8 +527,10 @@ export class SeaView {
     this.backdrop.sky.mesh.scale.setScalar(Math.min(1, this.camera.far / 2350));
     this.birds.present(this.camera, this.ride.mesh.position, this.age, this.backdrop.shown,
       this.reduced, gate?.mesh.visible ? gate.mesh.position : undefined, faces, gate?.id, w, h);
-    boardFaces.sea.draw(this.camera, w, h, gate?.id, faces, !!gate && !gate.crossed, this.reduced);
+    const presentation = (preview || passing) ? { preview, passing: passing && { id: passing.id, faces: passing.faces() } } : undefined;
+    boardFaces.sea.draw(this.camera, w, h, gate?.id, faces, !!gate && !gate.crossed, this.reduced, time, presentation);
     gate?.presentAnswer(boardFaces.sea);
+    passing?.presentAnswer(boardFaces.sea);
     const points = seaPointsAnchor.node;
     if (points) {
       const at = this.fitPoint.set(0, 0.65, this.ride.m.spec.half * 0.72)

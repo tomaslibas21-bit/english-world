@@ -1,5 +1,8 @@
 export const CHOOSE_WINDOW = 3;
 export const FIRST_GATE_SECONDS = 7;
+export const EARLY_GATE_PHRASES = true;
+const PREVIEW_FADE = 0.18;
+const PREVIEW_READING = 2;
 const CATCH_UP = 1.12;
 const STALL_SECONDS = 1.5;
 const RIGHT_BEAT = 1;
@@ -61,6 +64,7 @@ export class CueClock {
   }
 
   get endsIn() { return this.end === undefined ? Math.max(0, this.forecast - this.elapsed) : 0; }
+  get canChoose() { return !this.playback || this.playback.status !== "loading"; }
 
   step(dt: number) {
     this.elapsed += dt;
@@ -99,6 +103,38 @@ export class CueClock {
   }
 }
 
+/** Drawing starts the fade and acknowledges the first fully readable frame. Only ride steps spend that time. */
+export class GatePreview {
+  private age = 0;
+  private readableFor = 0;
+  private shown = false;
+  private settled = false;
+  private readableAtLastStep = false;
+
+  constructor(readonly startCue: () => CueClock) {}
+
+  present(legible: boolean, reduced: boolean) {
+    this.shown ||= legible;
+    if (reduced && this.shown) this.age = PREVIEW_FADE;
+    const progress = this.age >= PREVIEW_FADE - 1e-8 ? 1 : this.age / PREVIEW_FADE;
+    this.settled = legible && progress === 1;
+    return progress === 1 ? 1 : 1 - (1 - progress) ** 3;
+  }
+
+  step(dt: number) {
+    if (dt <= 0) return;
+    if (this.shown) this.age += dt;
+    // The first step after a settled draw spans work done before that frame could paint.
+    if (this.settled && this.readableAtLastStep) this.readableFor += dt;
+    this.readableAtLastStep = this.settled;
+  }
+
+  get ready() { return this.readableFor >= PREVIEW_READING - 1e-8; }
+  get remaining() {
+    return Math.max(0, PREVIEW_READING - this.readableFor) + Math.max(0, PREVIEW_FADE - this.age);
+  }
+}
+
 export class GatePacer {
   readonly distance: number;
   speed = 0;
@@ -107,10 +143,19 @@ export class GatePacer {
   hurrying = false;
   private accelerator = false;
   private heldSeconds = 0;
+  private elapsed = 0;
+  private cueStarted: boolean;
+  private eligible = false;
 
-  constructor(position: number, readonly pace: number, readonly cue: CueClock, private readonly lead = 0) {
-    this.distance = position + pace * Math.max(lead, cue.estimate + CHOOSE_WINDOW);
+  constructor(position: number, readonly pace: number, public cue: CueClock, private readonly lead = 0,
+    readonly preview?: GatePreview) {
+    this.cueStarted = !preview;
+    const reading = preview && lead === 0 ? preview.remaining : 0;
+    this.distance = position + pace * Math.max(lead, reading + cue.estimate + CHOOSE_WINDOW);
   }
+
+  get hasCue() { return this.cueStarted; }
+  get canChoose() { return this.cueStarted && (!this.preview || this.cue.canChoose); }
 
   setAccelerator(held: boolean) {
     this.accelerator = held;
@@ -121,6 +166,7 @@ export class GatePacer {
   }
 
   hurry() {
+    if (!this.canChoose) return;
     this.setAccelerator(true);
     this.hurrying = true;
   }
@@ -136,17 +182,25 @@ export class GatePacer {
     return cue;
   }
 
-  step(dt: number, position: number) {
+  step(dt: number, position: number, allowCue = true, previewDt = dt) {
     if (dt <= 0) return;
-    if (this.accelerator) {
+    this.elapsed += dt;
+    if (this.accelerator && (!this.preview || (this.eligible && this.canChoose))) {
       this.heldSeconds += dt;
       if (this.heldSeconds >= 0.12) this.hurrying = true;
     }
-    this.cue.step(dt);
+    this.preview?.step(previewDt);
+    if (this.cueStarted) this.cue.step(dt);
+    else if (allowCue && this.preview?.ready) {
+      this.cue = this.preview.startCue();
+      this.cueStarted = true;
+    }
+    this.eligible = this.canChoose;
     this.replay?.step(dt);
     const cueLeft = this.cue.end === undefined ? this.cue.endsIn + CHOOSE_WINDOW
       : this.cue.end + CHOOSE_WINDOW - this.cue.elapsed;
-    const lookAhead = Math.max(0, cueLeft, this.lead - this.cue.elapsed);
+    const previewLeft = this.cueStarted ? 0 : Math.max(dt, this.preview?.remaining ?? 0);
+    const lookAhead = Math.max(0, cueLeft + previewLeft, this.lead - this.elapsed);
     const left = Math.max(0, this.distance - position);
     // Aim at the deadline. The vehicle eases toward this speed, with a hard ceiling as a last line of defense.
     this.speed = Math.min(this.pace * CATCH_UP, left / Math.max(dt, lookAhead + dt));
@@ -155,7 +209,8 @@ export class GatePacer {
 
   crossed(position: number) {
     return position >= this.distance - 1e-6 && (this.hurrying ||
-      (this.cue.end !== undefined && this.cue.elapsed + 1e-8 >= Math.max(this.lead, this.cue.end + CHOOSE_WINDOW)));
+      (this.cue.end !== undefined && this.elapsed + 1e-8 >= this.lead &&
+        this.cue.elapsed + 1e-8 >= this.cue.end + CHOOSE_WINDOW));
   }
 
   debug(position: number, speed: number) {

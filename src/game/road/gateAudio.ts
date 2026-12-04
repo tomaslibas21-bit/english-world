@@ -2,7 +2,7 @@ import { useStore } from "../../state/store";
 import { audio, type GateClip } from "../audio";
 import { type FaceMode } from "../kit/boardFaces";
 import { karaoke, readingTimings, WRONG_PHRASE_DELAY } from "./karaoke";
-import { CueClock, GateFeedback, phraseCue, readingCue, wordCue } from "./pacer";
+import { CueClock, EARLY_GATE_PHRASES, GateFeedback, GatePreview, phraseCue, readingCue, wordCue } from "./pacer";
 import type { GateAnswer } from "./review";
 import type { Clip, Phrase, Prompt } from "./words";
 import { gateAnswerEntry } from "./phraseEntries";
@@ -67,9 +67,30 @@ export function preloadGateRun(pick: Picker, first: Prompt, remaining: number): 
 }
 
 export function startCue(prompt: Prompt) {
-  if (prompt.phrase) return new CueClock(phraseCue(prompt.phrase.p), audio.playGateClip(prompt.phrase.pClip, "cue"));
-  if (prompt.gap) return new CueClock(readingCue(prompt.gap.full.en));
-  return wordPlayback(prompt.word.clip, "cue");
+  return cueRecording(prompt).start();
+}
+
+function cueRecording(prompt: Prompt) {
+  const phrase = prompt.phrase;
+  if (phrase) {
+    const estimate = phraseCue(phrase.p);
+    return { estimate, start: () => new CueClock(estimate, audio.playGateClip(phrase.pClip, "cue")) };
+  }
+  if (prompt.gap) {
+    const estimate = readingCue(prompt.gap.full.en);
+    return { estimate, start: () => new CueClock(estimate) };
+  }
+  const clip = prompt.word.clip;
+  const slow = !!useStore.getState().settings.slowVoice;
+  const estimate = wordCue(clip.say, audio.clipDuration(clip.voice, clip.speed, clip.say), slow);
+  return { estimate, start: () => new CueClock(estimate, audio.playGateClip(clip, "cue", slow)) };
+}
+
+export function prepareGateCue(prompt: Prompt, early = EARLY_GATE_PHRASES) {
+  const recording = cueRecording(prompt);
+  return early
+    ? { cue: new CueClock(recording.estimate), preview: new GatePreview(() => startCue(prompt)) }
+    : { cue: recording.start(), preview: undefined };
 }
 
 export function gateFeedback(mode: FaceMode, prompt: Prompt, correct: boolean, correcting: () => void) {
