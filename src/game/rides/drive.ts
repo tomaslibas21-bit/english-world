@@ -9,6 +9,7 @@
 // The boat: the same hands, on water: slower to pick up and to turn, it glides on when let go.
 
 import { angleDiff, smoothstep } from "../movement";
+import { PHONE_DRIVE_RECENTER, PHONE_RECENTER_RATE } from "./phoneDriveAssist";
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
 
@@ -202,7 +203,9 @@ export class Motion {
     const S = this.spec, car = this.kind === "car", D = car ? CAR_DRIFT : BOAT_DRIFT;
     const water = car ? wet : undefined;
     const steer = water ? c.steer * water.steerGain : c.steer;
-    this.steer += (steer - this.steer) * Math.min(1, dt * S.wheel);
+    const returning = PHONE_DRIVE_RECENTER && c.phoneTouch && steer === 0;
+    const wheel = returning ? 1 - Math.exp(-PHONE_RECENTER_RATE[this.kind] * dt) : Math.min(1, dt * S.wheel);
+    this.steer += (steer - this.steer) * wheel;
     let v = this.speed, sl = this.slip;
     const was = v, pace0 = Math.hypot(v, sl);
     this.drift = c.brake && v > 0 && pace0 > (this.drift ? D.from * 0.45 : D.from) && (this.drift || Math.abs(c.steer) > 0.25);
