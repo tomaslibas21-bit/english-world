@@ -44,7 +44,7 @@ import { keepsakeFor } from "../content/keepsakes";
 import { cenoteGuide, registerCenoteTown, townNpcs } from "./cenoteTour/town";
 import { Undersea } from "./rides/undersea";
 import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, DRIVE_STICK_DEADZONE, type Controls } from "./rides/drive";
-import { PHONE_DRIVE_STEER, phoneCarSteer, phoneHelmAngle } from "./rides/phoneDriveAssist";
+import { PHONE_CAMERA_COURSE_RATE, PHONE_DRIVE_CAMERA, PHONE_DRIVE_STEER, phoneCarSteer, phoneHelmAngle } from "./rides/phoneDriveAssist";
 import { RIDES } from "./world/rides";
 import { ROAD_EDITION, ROAD_UI, type RoadEdge } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
@@ -4273,6 +4273,8 @@ export class Game implements GameApi {
     if (roadAtCrest && !this.speedFeel?.hasTownPose(w, h)) this.roadTownView = this.rig.cam.clone();
     const actorTalk = talking && !!this.talkNpc && this.rig.mode === "talk";
     const readingCabinet = mode?.id === "arcade";
+    const touchFollow = PHONE_DRIVE_CAMERA && !blocked && !this.modes.engaged && !!riding && this.rides.phase === "on"
+      && this.phoneDriveTouch?.ride === riding && this.phoneDriveTouch.phase !== "pressed";
     const walker = this.player.root.position;
     this.rig.gateway = this.zone.id === "town" && !blocked && !mode && !riding && !this.swimming
       ? RUINS_GATEWAY : undefined;
@@ -4288,7 +4290,7 @@ export class Game implements GameApi {
     } else this.rig.summit = undefined;
     if (actorTalk) this.talkCamera?.update(dt);
     else if (!readingCabinet) this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down,
-      w <= 600 && w < h && !blocked && !riding && !this.swimming && !this.zone.interior && !this.cave && !this.aloft && !this.modes.engaged);
+      w <= 600 && w < h && !blocked && !riding && !this.swimming && !this.zone.interior && !this.cave && !this.aloft && !this.modes.engaged, touchFollow);
     // The snorkel rig sees the same bay below its surface without putting the character in free-swim state.
     const tourSurface = this.cenoteTour?.surface;
     if (tourSurface != null) {
@@ -4619,7 +4621,10 @@ export class Game implements GameApi {
     {
       const want = on && pace > 2.5 && v > 0 && Math.abs(m.slip) > 1 ? Math.atan2(m.vx, m.vz) : this.heading;
       const d = Math.atan2(Math.sin(want - this.rideCourse), Math.cos(want - this.rideCourse));
-      this.rideCourse += d * Math.min(1, dt * (portraitHelm ? 4 : Math.abs(d) > 2 ? 30 : 7));
+      const assisted = PHONE_DRIVE_CAMERA && controls?.phoneTouch && on && !this.pointer.down && this.rig.clearAutomaticFollow;
+      const course = assisted ? 1 - Math.exp(-PHONE_CAMERA_COURSE_RATE * dt)
+        : Math.min(1, dt * (portraitHelm ? 4 : Math.abs(d) > 2 ? 30 : 7));
+      this.rideCourse += d * course;
     }
     // At the helm the camera drops back a little and the lens widens, more for the kick.
     if (!car) {

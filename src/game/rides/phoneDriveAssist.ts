@@ -1,6 +1,10 @@
 // Independent switches for the town's touch joystick, shared by both vehicles.
 export const PHONE_DRIVE_STEER = true;
 export const PHONE_DRIVE_RECENTER = true;
+export const PHONE_DRIVE_CAMERA = true;
+
+export const PHONE_CAMERA_COURSE_RATE = 10;
+export const PHONE_CAMERA_YAW_RATE = 6;
 
 export const PHONE_RECENTER_RATE = { car: 14, boat: 10 } as const;
 
