@@ -1,7 +1,7 @@
 import { isPhoneDevice } from "../game/quality";
 // UI state shared between the React overlay and the game.
 import { create } from "zustand";
-import { PassingLine } from "../game/life/passingLine";
+import { PassingLine, readingHold } from "../game/life/passingLine";
 import type { Sentence } from "../convo/compose";
 import type { BestPhrase } from "../convo/bestPhrase";
 import type { Suggestion, Tip } from "../content/types";
@@ -23,6 +23,8 @@ export interface Settings {
   ltNatural: boolean;
   karaokeMeaning: boolean;
   ipa: boolean;
+  /** IPA starts on in passing speech until the learner uses an IPA toggle. */
+  townIpa: boolean;
   suggestions: boolean;
   hintsOpen: boolean;
   confirmSpeech: boolean;
@@ -58,7 +60,7 @@ function defaultPlayMode(): PlayMode {
 
 export const DEFAULT_SETTINGS: Settings = {
   photoReading: "both",
-  lt: true, ltNatural: false, karaokeMeaning: false, ipa: false, suggestions: false, hintsOpen: false,
+  lt: true, ltNatural: false, karaokeMeaning: false, ipa: false, townIpa: true, suggestions: false, hintsOpen: false,
   confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8, phoneCalls: true, textMessages: true,
   textSize: typeof window === "undefined" || window.innerWidth > 900 ? 1.15 : 1,
   quality: "high", cameraFollow: true, onDevice: false, sayLt: true, sayIpa: true, worldStyle: "blocks",
@@ -271,6 +273,8 @@ export function migrateSettings(saved?: Record<string, any>): Settings {
   if ((s.v ?? 1) < 2) { s.ltNatural = false; s.suggestions = false; s.v = 2; }
   if ((s.v ?? 1) < 3) { delete s.guide; s.v = 3; }
   if ((s.v ?? 1) < 4) { s.onDevice = false; s.v = 4; }
+  // Legacy saves may contain the old automatic IPA default. Preserve false where a choice cannot be inferred.
+  if (typeof saved?.townIpa !== "boolean") s.townIpa = typeof saved?.ipa === "boolean" ? saved.ipa : DEFAULT_SETTINGS.townIpa;
   delete s.autoListen;
   if (s.photoReading !== "target" && s.photoReading !== "helper") s.photoReading = "both";
   if ((s.v ?? 1) < 5) s.v = 5;
@@ -297,6 +301,7 @@ export const useStore = create<Store>((set, get) => ({
   setScreen: (screen) => set({ screen }),
   setSettings: (p) => {
     const settings = { ...get().settings, ...p } as Settings & { autoListen?: unknown };
+    if (typeof p.ipa === "boolean") settings.townIpa = p.ipa;
     delete settings.autoListen;
     set({ settings });
     get().updateProgress((pr) => { pr.settings = settings; });
@@ -319,7 +324,9 @@ export const useStore = create<Store>((set, get) => ({
   toast: (t) => {
     const toast = { ...t, id: toastId++ };
     if (t.phrase) {
-      toast.passing = new PassingLine(t.phrase.en, t.phrase.lt, Date.now() / 1000, t.body === t.phrase.lt);
+      const { en, lt } = t.phrase;
+      const hold = readingHold(en, get().settings.lt ? lt : "");
+      toast.passing = new PassingLine(en, lt, Date.now() / 1000, false, hold);
     }
     if (toast.passing) {
       toast.passing.trackVoice(t.voice, () => Date.now() / 1000);

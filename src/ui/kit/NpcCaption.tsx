@@ -5,7 +5,7 @@ import type { Sentence } from "../../convo/compose";
 import { captionDetails, extendNpcCaption, saveNpcCaption, type CaptionLine } from "../../game/kit/npcCaption";
 import type { PassingLine } from "../../game/life/passingLine";
 import { cardKey, useCards } from "../../state/cards";
-import { useStore } from "../../state/store";
+import { useStore, type PhotoReadingMode } from "../../state/store";
 import { HL, L, TL } from "../i18n";
 import { NatTip } from "../Interlinear";
 import { hasNaturalTip } from "../natTip";
@@ -73,10 +73,11 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
   const tap = useRef<HTMLButtonElement>(null);
   const natural = useStore((state) => state.settings.ltNatural);
   const lt = useStore((state) => state.settings.lt);
-  const ipa = useStore((state) => state.settings.ipa);
+  const townSpeech = !!(line.townSpeech || line.streetMoment || passing);
+  const ipa = useStore((state) => townSpeech ? state.settings.townIpa : state.settings.ipa);
   const reading = useStore((state) => photoClue ? state.settings.photoReading : null);
   const showIpa = reading !== "helper" && ipa;
-  const showNatural = !reading && natural;
+  const showNatural = !reading && (natural || townSpeech);
   const saved = useCards((state) => state.keys.has(cardKey(line.sentence.en)));
   const translation = reading ? reading === "both" && lt
     : captionDetails({ lt, ipa }, passing?.line.translated || revealed).translation;
@@ -84,7 +85,7 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
   const label = saved ? PHRASE_CARD_UI.inCards : PHRASE_CARD_UI.add;
   const textClass = "npc-caption-text street-bubble-text" + (bodyClass ? " " + bodyClass : "");
   const body = <div className={textClass}>
-    {passing ? <PassingLineTap line={passing.line} className="npc-caption-tap" tool={passing.tool} labelledBy={copyId} buttonRef={tap}
+    {passing ? <PassingLineTap line={passing.line} className="npc-caption-tap" tool={passing.tool} labelledBy={copyId} expanded={translation} buttonRef={tap}
       onTap={(action) => { if (action === "pin") save(); passing.onTap?.(action); }} />
       : <button ref={tap} className="npc-caption-tap" type="button" data-pad-aux aria-expanded={translation} aria-labelledby={copyId}
         onClick={() => { save(); if (!reading) setRevealed((value) => !value); extendNpcCaption(line, !revealed); }} />}
@@ -104,21 +105,30 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
     {scrollableText ? <ScrollCue className="npc-caption-reading">
       <div className="npc-caption-scroll" data-scroll-content tabIndex={0}>{body}</div>
     </ScrollCue> : body}
-    <div className="npc-caption-tools">
-      <button type="button" className="toggle" aria-pressed={lt} disabled={!!reading && reading !== "both"} aria-label={L("Vertimas")}
-        title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} data-pad-aux onClick={() => {
-          useStore.getState().setSettings({ lt: !lt });
-          setRevealed(false);
-          if (!lt) extendNpcCaption(line);
-        }}>{L("LT")}</button>
-      <button type="button" className="toggle" aria-pressed={ipa} disabled={reading === "helper"} title={L("Tarimas IPA (I)")} data-pad-aux
-        onClick={() => { useStore.getState().setSettings({ ipa: !ipa }); if (!ipa) extendNpcCaption(line); }}>IPA</button>
-    </div>
+    <CaptionToggles lt={lt} ipa={ipa} reading={reading} onTranslation={() => {
+      setRevealed(false);
+      if (lt) passing?.line.hideTranslation();
+      else extendNpcCaption(line);
+    }} onIpa={() => { if (!ipa) extendNpcCaption(line); }} />
     <button type="button" className="btn soft npc-caption-save" data-phrase-save data-icon-only data-pad-aux
       aria-label={label} title={label} onClick={save}><Icon name={saved ? "check" : "plus"} size={16} /></button>
     {translation && !showNatural && captionHasNaturalTip(line.sentence) && <span className="npc-caption-nat" onClick={() => extendNpcCaption(line)}>
       <NatTip key={line.sentence.en + "|" + line.sentence.nat} text={line.sentence.nat} helperLang={HL} />
     </span>}
     {passing && <PassingLineClose line={passing.line} onDismiss={passing.onDismiss} />}
+  </div>;
+}
+
+export function CaptionToggles({ lt, ipa, reading, onTranslation, onIpa }: {
+  lt: boolean; ipa: boolean; reading?: PhotoReadingMode | null; onTranslation?(): void; onIpa?(): void;
+}) {
+  return <div className="npc-caption-tools" onKeyDown={keepKey} onKeyUp={keepKey}>
+    <button type="button" className="toggle" aria-pressed={lt} disabled={!!reading && reading !== "both"} aria-label={L("Vertimas")}
+      title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} data-pad-aux onClick={() => {
+        useStore.getState().setSettings({ lt: !lt });
+        onTranslation?.();
+      }}>{L("LT")}</button>
+    <button type="button" className="toggle" aria-pressed={ipa} disabled={reading === "helper"} title={L("Tarimas IPA (I)")} data-pad-aux
+      onClick={() => { useStore.getState().setSettings({ ipa: !ipa }); onIpa?.(); }}>IPA</button>
   </div>;
 }
