@@ -613,7 +613,7 @@ export class AudioSystem {
 
   /** Render a single zero-filled buffer in the start gesture before the first microphone use. */
   warmFirstMicrophone(volume: number) {
-    const FIRST_MIC_WARMUP = import.meta.env.VITE_FIRST_MIC_WARMUP === "1";
+    const FIRST_MIC_WARMUP = import.meta.env.VITE_FIRST_MIC_WARMUP !== "0"; // on by default since 4 Dec (owner trial); VITE_FIRST_MIC_WARMUP=0 turns it off
     if (!FIRST_MIC_WARMUP || !usesBufferRecordings() || this.firstMicWarmed || volume <= 0
       || this.privateCaptures || microphoneHasStarted() || globalThis.document?.hidden) return;
     try {
