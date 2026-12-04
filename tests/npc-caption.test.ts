@@ -1,14 +1,26 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AMBIENT_LINES, STAFF_LINES } from "../src/content/ambient";
+import { REACT_LINES } from "../src/content/reacts";
+import { RIDE_OWNERS, RIDE_SHOUTS } from "../src/content/rides";
 import { TAXI_LINES } from "../src/content/taxi-lines";
 import { compose } from "../src/convo/compose";
 import { audio } from "../src/game/audio";
 import { ModeDialogue } from "../src/game/kit/dialogue";
+import { showTownCaption } from "../src/game/kit/townCaption";
+import { PassingLine } from "../src/game/life/passingLine";
 import { captionDetails, captionHold, extendNpcCaption, retireNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
 import { cardKey, parseCards, savedCaptionSentence, sentenceInput, useCards } from "../src/state/cards";
 import { CaptionText, NpcCaption } from "../src/ui/kit/NpcCaption";
-import { useStore } from "../src/state/store";
+import { migrateSettings, useStore } from "../src/state/store";
+
+// Zustand's SSR snapshot is the creation state. Render the settings from each case.
+vi.mock("../src/state/store", async (load) => {
+  const actual = await load<typeof import("../src/state/store")>();
+  type State = ReturnType<typeof actual.useStore.getState>;
+  return { ...actual, useStore: Object.assign((select: (s: State) => unknown) => select(actual.useStore.getState()), actual.useStore) };
+});
 
 const direction = {
   key: "tx_r1_c1", situationId: "s66-taxi", speakerId: "vinnie",
@@ -28,6 +40,71 @@ afterEach(() => {
   vi.runOnlyPendingTimers();
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+describe("passing speech captions", () => {
+  const owners = Object.values(RIDE_OWNERS).flat();
+  const lines = [
+    ...owners.flatMap((owner) => [...owner.take, ...owner.back]),
+    ...RIDE_SHOUTS, ...AMBIENT_LINES, ...Object.values(STAFF_LINES),
+  ];
+  const render = (line: NonNullable<ReturnType<typeof useNpcCaption.getState>["caption"]>["line"]) =>
+    renderToStaticMarkup(createElement(NpcCaption, { line }));
+  const pendingVoice = new Promise<boolean>(() => {});
+
+  it("shows the full learner translation and IPA by default on owner lines, shouts and town greetings", () => {
+    useStore.setState({ settings: migrateSettings({ ltNatural: false }) });
+    for (const pair of lines) {
+      showTownCaption(pair, pendingVoice);
+      const caption = useNpcCaption.getState().caption!.line;
+      expect(caption.sentence.nat).toBe(pair.lt);
+      const markup = render(caption);
+      expect(markup).toContain(`class="street-tr" lang="${"lt"}"`);
+      expect(markup).toContain('class="ipa"');
+      expect(markup).not.toContain('class="nat-star"');
+    }
+  });
+
+  it("honors saved off choices separately, and keeps the IPA default after saving unrelated settings", () => {
+    const fresh = migrateSettings({ v: 6, volume: 0.4 });
+    useStore.setState({ settings: fresh });
+    useStore.getState().setSettings({ volume: 0.5 });
+    const saved = () => migrateSettings(useStore.getState().progress.settings);
+    expect(saved()).toMatchObject({ lt: true, townIpa: true, ipa: false });
+    expect(migrateSettings({ lt: false, ipa: false })).toMatchObject({ lt: false, townIpa: false });
+    showTownCaption(lines[0], pendingVoice);
+    const caption = useNpcCaption.getState().caption!.line;
+
+    useStore.getState().setSettings({ lt: false });
+    expect(render(caption)).not.toContain('class="street-tr"');
+    expect(render(caption)).toContain('class="ipa"');
+    useStore.getState().setSettings({ ipa: false });
+    useStore.setState({ settings: saved() });
+    expect(render(caption)).not.toContain('class="ipa"');
+    expect(render(caption)).not.toContain('class="street-tr"');
+    useStore.getState().setSettings({ lt: true });
+    expect(render(caption)).toContain('class="street-tr"');
+    expect(render(caption)).not.toContain('class="ipa"');
+  });
+
+  it("applies the passing-speech defaults to an anchored reaction caption and keeps pinning independent", () => {
+    const pair = REACT_LINES.bump[0];
+    const passing = new PassingLine(pair.en, pair.lt, 0);
+    useStore.setState({ settings: migrateSettings() });
+    showTownCaption(pair, pendingVoice);
+    const caption = useNpcCaption.getState().caption!.line;
+    const reaction = { ...caption, townSpeech: undefined };
+    const markup = () => renderToStaticMarkup(createElement(NpcCaption, {
+      line: reaction, reaction: "bump", passing: { line: passing, onDismiss() {} },
+    }));
+    expect(markup()).toContain('class="street-tr"');
+    expect(markup()).toContain('class="ipa"');
+    passing.tap();
+    useStore.getState().setSettings({ lt: false });
+    passing.hideTranslation();
+    expect(passing.pinned).toBe(true);
+    expect(markup()).not.toContain('class="street-tr"');
+  });
 });
 
 describe("NPC captions", () => {

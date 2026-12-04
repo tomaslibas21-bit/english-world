@@ -8,6 +8,8 @@ import { SitIcon } from "./SitIcon";
 import { Icon, Stars, splitLead, withIcons, type IconName } from "./icons";
 import { resolvePhrase } from "./kit/phraseLine";
 import { PhraseSave } from "./kit/PhraseSave";
+import { ipaForSentence } from "../convo/ipa";
+import { CaptionToggles } from "./kit/NpcCaption";
 import { PassingLinePin, PassingLineTap, usePassingLine } from "./PassingLineTap";
 
 /** A toast from the UI can name its own icon (game toasts put an emoji at the start of the title). */
@@ -47,13 +49,23 @@ const SpokenToastSave = memo(function SpokenToastSave({ phrase }: { phrase: NonN
   return sentence && <PhraseSave sentence={sentence} situationId="street" sourceLabel={STREET_WORDS.overheard} />;
 });
 
-function SpokenToastText({ toast, children }: { toast: Toast; children: ReactNode }) {
+function SpokenToastText({ toast, title, children }: { toast: Toast; title: ReactNode; children: ReactNode }) {
   const passing = usePassingLine(toast.passing!);
-  return <div className="t-text passing-toast-text">
-    {children}
-    {passing.translated && toast.phrase && toast.body !== toast.phrase.lt && <p lang="lt">{toast.phrase.lt}</p>}
-    <PassingLineTap line={passing} className="passing-toast-tap" />
-  </div>;
+  const lt = useStore((s) => s.settings.lt);
+  const ipa = useStore((s) => s.settings.townIpa);
+  const phrase = toast.phrase;
+  const translation = !!phrase?.lt && (lt || passing.translated);
+  const sounds = ipa && phrase ? ipaForSentence([phrase.en], phrase.en)[0] : "";
+  return <>
+    <div className="t-text passing-toast-text">
+      {title}
+      {sounds && <p className="ipa">{sounds}</p>}
+      {translation && <p className="street-tr" lang="lt">{phrase.lt}</p>}
+      {children}
+      <PassingLineTap line={passing} className="passing-toast-tap" expanded={translation} />
+    </div>
+    {phrase && <CaptionToggles lt={lt} ipa={ipa} onTranslation={() => { if (lt) passing.hideTranslation(); }} />}
+  </>;
 }
 
 function ToastList({ toasts, town, inConversation, endedSit }: { toasts: Toast[]; town?: boolean; inConversation?: boolean; endedSit?: string | null }) {
@@ -63,9 +75,9 @@ function ToastList({ toasts, town, inConversation, endedSit }: { toasts: Toast[]
       {toasts.map((t) => {
         const lead = splitLead(t.title);
         const icon = (t as ToastInput).icon ?? lead.icon ?? KIND_ICON[t.kind] ?? "info";
-        const text = <>
-          <b lang={t.phrase ? "en" : undefined}>{t.passing && <PassingLinePin line={t.passing} />}{lead.stars > 0 && <Stars n={lead.stars} of={lead.stars} size={17} label={`${lead.stars} iš 3`} />}{withIcons(lead.rest)}</b>
-          {t.body && <p lang={t.phrase ? "lt" : undefined}>{withIcons(t.body)}</p>}
+        const title = <b lang={t.phrase ? "en" : undefined}>{t.passing && <PassingLinePin line={t.passing} />}{lead.stars > 0 && <Stars n={lead.stars} of={lead.stars} size={17} label={`${lead.stars} iš 3`} />}{withIcons(lead.rest)}</b>;
+        const details = <>
+          {t.body && t.body !== t.phrase?.lt && <p lang={t.phrase ? "lt" : undefined}>{withIcons(t.body)}</p>}
           {t.better && <div className="better">{t.better}</div>}
         </>;
         return (
@@ -73,7 +85,7 @@ function ToastList({ toasts, town, inConversation, endedSit }: { toasts: Toast[]
             {t.sitId
               ? <SitIcon id={t.sitId} size="1.25em" className="t-situation" />
               : <span className="t-icon"><Icon name={icon} size={22} /></span>}
-            {t.passing ? <SpokenToastText toast={t}>{text}</SpokenToastText> : <div className="t-text">{text}</div>}
+            {t.passing ? <SpokenToastText toast={t} title={title}>{details}</SpokenToastText> : <div className="t-text">{title}{details}</div>}
             {t.phrase && <SpokenToastSave phrase={t.phrase} />}
             <button className="x" onClick={() => dismiss(t.id)} aria-label="Uždaryti"><Icon name="close" size={18} /></button>
           </div>

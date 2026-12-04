@@ -14,13 +14,13 @@ export function PassingLinePin({ line }: { line: PassingLine }) {
 }
 
 /** Shared text/overlay button. PhraseSave and close controls remain sibling actions. */
-export function PassingLineTap({ line, className, children, onTap, tool, labelledBy, buttonRef }: {
-  line: PassingLine; className: string; children?: ReactNode; onTap?(action: "pin" | "dismiss"): void; tool?: string; labelledBy?: string; buttonRef?: Ref<HTMLButtonElement>;
+export function PassingLineTap({ line, className, children, onTap, tool, labelledBy, expanded, buttonRef }: {
+  line: PassingLine; className: string; children?: ReactNode; onTap?(action: "pin" | "dismiss"): void; tool?: string; labelledBy?: string; expanded?: boolean; buttonRef?: Ref<HTMLButtonElement>;
 }) {
   usePassingLine(line);
   return <button ref={buttonRef} type="button" className={className} data-pad-aux data-pad-tool={tool} data-passing-body
     data-passing-pinned={line.pinned || undefined}
-    aria-labelledby={labelledBy} aria-label={children || labelledBy ? undefined : line.pinned ? "Uždaryti" : "Vertimas"} aria-expanded={line.translated}
+    aria-labelledby={labelledBy} aria-label={children || labelledBy ? undefined : line.pinned ? "Uždaryti" : "Vertimas"} aria-expanded={expanded ?? line.translated}
     onMouseDown={(event) => event.preventDefault()}
     onClick={() => { const action = line.tap(); onTap?.(action); }}>
     {children}

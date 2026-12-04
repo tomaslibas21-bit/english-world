@@ -51,6 +51,11 @@ export class PassingLine {
     this.changed();
     return "pin";
   }
+  hideTranslation() {
+    if (!this.translated) return;
+    this.translated = false;
+    this.changed();
+  }
   dismiss() { this.dismissed = true; this.changed(); }
   private changed() { this.version++; for (const listener of this.listeners) listener(); }
   snapshot = () => this.version;

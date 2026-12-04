@@ -70,6 +70,20 @@ describe("town toasts", () => {
     expect(current()).toBeUndefined();
   });
 
+  it("shows the translation and IPA in a speech notice and keeps its instruction when they are off", () => {
+    state().toast({ kind: "info", title: AMBIENT_HELLO.en, body: "Original instruction", phrase: AMBIENT_HELLO });
+    const notice = state().townToasts[0].toast;
+    const render = () => renderToStaticMarkup(createElement(TownToast, { toast: notice }));
+    expect(render()).toContain(AMBIENT_HELLO.lt);
+    expect(render()).toContain('class="ipa"');
+    expect(render()).toContain("Original instruction");
+    state().setSettings({ lt: false, ipa: false });
+    expect(render()).not.toContain('class="street-tr"');
+    expect(render()).not.toContain('class="ipa"');
+    expect(render()).toContain("Original instruction");
+    expect(render()).toContain("data-phrase-save");
+  });
+
   it("uses the same speech estimate for an unvoiced greeting and gives queued phrases time to read", () => {
     state().setHud({ zoneBanner: banner });
     state().toast({ kind: "info", title: AMBIENT_HELLO.en, phrase: AMBIENT_HELLO });

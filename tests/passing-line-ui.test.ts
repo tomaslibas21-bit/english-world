@@ -119,9 +119,10 @@ describe("passing-line controls", () => {
     expect(markup).toContain('data-passing-pinned="true"');
     expect(markup).toContain("data-phrase-save");
     expect(markup).toContain("data-passing-close");
-    expect(markup).toContain('class="nat-star"');
-    // Body, natural translation, LT and IPA toggles, save, and close.
-    expect(markup.match(/<button /g)).toHaveLength(6);
+    expect(markup).toContain('class="street-tr"');
+    expect(markup).toContain('class="ipa"');
+    // Body, LT and IPA toggles, save, and close.
+    expect(markup.match(/<button /g)).toHaveLength(5);
     expect(markup).toMatch(/<div class="npc-caption-tools"><button [^>]*>LT<\/button><button [^>]*>IPA<\/button><\/div>/);
     expect(markup).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>).)*<button\b/s);
     expect(passing.pinned).toBe(true);
