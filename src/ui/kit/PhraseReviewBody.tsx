@@ -17,7 +17,7 @@ export function ReviewRow({ line, children, targetLang = "en", helperLang = "lt"
   </div>;
 }
 
-export default function PhraseReviewBody({ entries, labels, prepare, targetLang = "en", helperLang = "lt", targetOnly, compact }: ReviewOptions & {
+export default function PhraseReviewBody({ entries, labels, prepare, targetLang = "en", helperLang = "lt", targetOnly, compact, formatText }: ReviewOptions & {
   entries: readonly PhraseReviewEntry[]; labels: PhraseReviewLabels; prepare: typeof reviewLine;
   targetOnly?: boolean; compact?: boolean;
 }) {
@@ -25,10 +25,11 @@ export default function PhraseReviewBody({ entries, labels, prepare, targetLang 
     const distinct = new Map<string, ReviewLine>();
     for (const entry of entries) {
       const line = prepare(entry, labels, !compact);
-      if (line && !distinct.has(line.key)) distinct.set(line.key, line);
+      if (line && !distinct.has(line.key)) distinct.set(line.key, formatText
+        ? { ...line, target: formatText(line.target), helper: formatText(line.helper) } : line);
     }
     return distinct;
-  }, [entries, labels, prepare, compact]);
+  }, [entries, labels, prepare, compact, formatText]);
   const [selected, setSelected] = useState("");
   const line = choices.get(selected) ?? choices.values().next().value;
   if (!line) return null;

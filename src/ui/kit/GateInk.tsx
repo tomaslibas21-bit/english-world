@@ -1,6 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
 import { targetLang } from "../../content/gym";
 import type { Sentence } from "../../convo/compose";
+import { ridePhraseParts } from "../../game/road/ridePhraseText";
 import { karaokeWords, readingTimings } from "../../game/road/karaoke";
 import type { CueClock } from "../../game/road/pacer";
 import type { Phrase } from "../../game/road/words";
@@ -29,6 +30,7 @@ export function GateInk({ text, gap, cue, answered = false, timings }: {
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const words = useMemo(() => gap ? gap.units.map((unit) => unit.en) : text.trim().split(/\s+/), [text, gap]);
+  const displayWords = useMemo(() => ridePhraseParts(words), [words]);
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
@@ -37,9 +39,9 @@ export function GateInk({ text, gap, cue, answered = false, timings }: {
     return followGateInk(root, schedule, cue, answered, motion);
   }, [cue, answered, timings, words, gap]);
   if (gap) return <div ref={ref} className="road-gap gate-ink-gap">
-    <GlossLine sentence={gap} gloss />
+    <GlossLine sentence={gap} unitText={displayWords} gloss />
   </div>;
   return <div ref={ref} className="gate-ink" data-silent-answer={answered && !cue || undefined}><span lang={targetLang.split("-")[0]}>
-    {words.map((word, i) => <Fragment key={i}>{i > 0 && " "}<span className="gate-ink-word">{word}</span></Fragment>)}
+    {displayWords.map((word, i) => <Fragment key={i}>{i > 0 && " "}<span className="gate-ink-word">{word}</span></Fragment>)}
   </span></div>;
 }

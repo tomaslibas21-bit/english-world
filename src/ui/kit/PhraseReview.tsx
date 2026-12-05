@@ -10,6 +10,7 @@ export type PhraseReviewLabels = PhraseSaveLabels & { phrases: string };
 
 export interface ReviewOptions {
   labels?: PhraseReviewLabels;
+  formatText?: (text: string) => string;
   targetLang?: string;
   helperLang?: string;
 }

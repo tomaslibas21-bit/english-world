@@ -20,8 +20,8 @@ const unitOf = (t: EventTarget | null) => (t instanceof Element && !t.closest(".
 
 /** `natTip`: NPC lines with the natural sentence off. `compactNat`: player examples, with differing natural
  *  wording behind an asterisk on every screen size and no separate translation row. */
-export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, sourceSentence, source, portalHost, keyboard, interactive = true }: {
-  s: Sentence; sourceSentence?: Sentence; lt: boolean; ipa: boolean; nat?: boolean; natTip?: boolean; compactNat?: boolean; highlight?: boolean;
+export function Interlinear({ s, unitText, lt, ipa, nat, natTip, compactNat, highlight, sourceSentence, source, portalHost, keyboard, interactive = true }: {
+  s: Sentence; unitText?: readonly string[]; sourceSentence?: Sentence; lt: boolean; ipa: boolean; nat?: boolean; natTip?: boolean; compactNat?: boolean; highlight?: boolean;
   source?: PhraseSource; portalHost?: HTMLElement; keyboard?: boolean; interactive?: boolean;
 }) {
   const plain = !lt && !ipa;
@@ -66,7 +66,7 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, so
                 e.preventDefault(); e.stopPropagation();
                 if (!e.repeat) e.currentTarget.click();
               } : undefined}>
-              <span className="en">{u.en}{isSaved && <span className="u-dot" aria-hidden />}{pin}</span>
+              <span className="en">{unitText?.[i] ?? u.en}{isSaved && <span className="u-dot" aria-hidden />}{pin}</span>
               {ipa && <span className="ipa">{ipas[i] || " "}</span>}
               {lt && <span className={"lt" + (dash ? " dash" : "") + (u.flag ? " flag" : "")} title={u.flag || undefined} lang="lt">{u.lt}</span>}
             </span>

@@ -1,6 +1,7 @@
 import type { Sentence } from "../../convo/compose";
 import { audio, type FilePlayback } from "../audio";
 import { readingCue } from "./pacer";
+import { ridePhraseParts } from "./ridePhraseText";
 import type { Phrase } from "./words";
 
 const STALL_MS = 1500, FADE_MS = 600;
@@ -75,7 +76,7 @@ class Karaoke {
     const phrase = this.line?.phrase;
     this.node.hidden = !phrase;
     this.node.classList.toggle("fading", this.line?.fadeAt !== undefined);
-    this.spans = phrase?.words.map((word, i) => {
+    this.spans = (phrase && ridePhraseParts(phrase.words))?.map((word, i) => {
       const span = document.createElement("span");
       span.className = "karaoke-word";
       span.textContent = word;
