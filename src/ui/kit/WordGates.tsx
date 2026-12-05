@@ -28,6 +28,8 @@ import { ContextHint } from "./ContextHint";
 import { ScoreCard, ScoreNumber } from "./ScoreCard";
 import "./wordGates.css";
 
+const LARGE_RIDE_PROMPT = true;
+
 const km = new Intl.NumberFormat(HL, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -293,8 +295,8 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
         <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`} data-cue-pending={cuePending || undefined} inert={cuePending}>
         <div className="road-question">
           <div className="gate-question-copy" aria-live="polite">
-            {writtenWord ? <strong lang={TL} data-gate-translation>{writtenWord}</strong>
-              : <strong>{prompt.phrase?.p ?? L(prompt.gap ? words.gap : words.hear)}</strong>}
+            {writtenWord ? <strong lang={TL} data-gate-translation data-large-prompt={LARGE_RIDE_PROMPT || undefined}>{writtenWord}</strong>
+              : <strong data-large-prompt={LARGE_RIDE_PROMPT && !!prompt.phrase || undefined}>{prompt.phrase?.p ?? L(prompt.gap ? words.gap : words.hear)}</strong>}
           </div>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={L(words.replay)} title={L(words.replay)} onClick={replay}><Icon name="speaker" size={21} /></button>}
           <SayIt game={game} cue={sayIt} feedback={compactHint ? { tip: L(GATE_SAY_IT_MESSAGES.tip), miss: L(GATE_SAY_IT_MESSAGES.miss) } : undefined} />

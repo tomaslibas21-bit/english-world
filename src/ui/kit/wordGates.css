@@ -443,3 +443,8 @@
   font-size: 1rem;
 }
 .road-karaoke-row .nat-star::before { left: 50%; transform: translateX(-50%); }
+
+.gate-question-copy strong[data-large-prompt] {
+  color: var(--gate-ink);
+  font: 800 clamp(24px, 2vw, 28px)/1.15 var(--ui);
+}
