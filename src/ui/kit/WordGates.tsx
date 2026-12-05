@@ -163,29 +163,31 @@ function PreviewChoice({ mode, id, lane, text, steer }: {
     style={{ borderColor: paint, "--gate-paint": paint } as CSSProperties}>{text}</button>;
 }
 
-export function GatePreviewChoices({ mode, id, prompt, steer, choosing }: {
-  mode: FaceMode; id: number; prompt: Prompt; steer(lane: number): void; choosing?: boolean;
+export function GatePreviewChoices({ mode, id, prompt, steer, choosing, cuePending }: {
+  mode: FaceMode; id: number; prompt: Prompt; steer(lane: number): void; choosing?: boolean; cuePending?: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = row.current;
     const header = node?.parentElement;
     if (!node || !header) return;
+    const cue = mode === "sea" && !cuePending ? header.querySelector(".road-cue") : null;
     const measure = () => {
       for (const [lane, card] of Array.from(node.children).entries()) {
         const { left, top, width, height } = card.getBoundingClientRect();
         boardFaces[mode].setFontSize(id, lane, "card", Number.parseFloat(getComputedStyle(card).fontSize));
         boardFaces[mode].setCardRect(id, lane, { left, top, width, height });
       }
-      boardFaces[mode].presentPreviewLayout(id, header.getBoundingClientRect().bottom);
+      boardFaces[mode].presentPreviewLayout(id, header.getBoundingClientRect().bottom, cue?.getBoundingClientRect());
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     observer.observe(header);
+    if (cue) observer.observe(cue);
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [id, mode, prompt]);
+  }, [id, mode, prompt, cuePending]);
   return <div ref={row} className={`ride-preview-choices ${mode === "road" ? "road-preview-cards" : "sea-opening-choices"}`}
     data-gate-id={id} data-choosing={choosing || undefined}
     lang={prompt.phrase || prompt.gap ? targetLang : "lt"}>
