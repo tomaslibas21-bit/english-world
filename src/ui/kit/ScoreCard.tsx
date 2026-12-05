@@ -15,6 +15,7 @@ interface ScoreCardProps {
   rows: { label: string; value: ReactNode }[];
   phrases?: { label: string; count: number };
   review?: readonly PhraseReviewEntry[];
+  formatReviewText?: (text: string) => string;
   /** Supply a run identifier if the score remains mounted between runs. */
   reviewRun?: string | number;
   children?: ReactNode;
@@ -53,7 +54,7 @@ function ScoreStars({ ratio }: { ratio: number }) {
   </div>;
 }
 
-export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review, reviewRun, actions, again, done, children, celebrate, cornerExit = done }: ScoreCardProps & ScoreActions) {
+export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review, formatReviewText, reviewRun, actions, again, done, children, celebrate, cornerExit = done }: ScoreCardProps & ScoreActions) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="mode-score" lang={HL}>
@@ -72,7 +73,7 @@ export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review
           {phrases && <div><dt>{phrases.label}</dt><dd>{phrases.count}</dd></div>}
         </dl>
         {children}
-        {!!review?.length && <PhraseReview key={reviewRun} entries={review} />}
+        {!!review?.length && <PhraseReview key={reviewRun} entries={review} formatText={formatReviewText} />}
         <div className="mode-score-actions" onKeyDown={keepActionKey} onKeyUp={keepActionKey}>
           {again && done ? <>
             <button type="button" className="btn" data-pad-default onClick={again.run}>{again.label}</button>

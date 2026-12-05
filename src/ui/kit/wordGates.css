@@ -58,7 +58,7 @@
   border-radius: 10px;
   border: 1px solid #ddc59680;
 }
-.road-cue:has(.road-replay) { padding: 2px 5px 2px 12px; }
+.road-cue:has(.road-replay) { width: min(100%, 470px); padding: 2px 5px 2px 12px; }
 .road-feedback:has(> [data-phrase-save]) { grid-template-columns: minmax(0, 1fr) 44px; column-gap: 6px; }
 .road-feedback > [data-phrase-save] { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 .road-gap-review {
@@ -314,15 +314,17 @@
   .gate-card-band.three-lines { height: 68px; }
 }
 
-/* Keep the reading column wide even when the microphone has a live message. */
+/* Let the copy wrap below the controls while preserving their position. */
 .road-header .road-cue:not(:has(.road-gap)) .road-question {
   display: grid;
   width: 100%;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
   gap: 2px 6px;
-  align-items: center;
+  align-items: start;
 }
+.road-cue:has(.road-replay) .gate-question-copy { min-height: 44px; }
+.road-cue .road-replay { margin-top: 2px; }
 .road-header .road-cue:not(:has(.road-gap)) .say-it { display: contents; }
 .road-header .road-cue:not(:has(.road-gap)) .say-it-message { grid-column: 1 / -1; width: auto; justify-self: end; }
 .road-header .road-cue:not(:has(.road-gap)) .say-it-message:empty { display: none; }
@@ -443,3 +445,8 @@
   font-size: 1rem;
 }
 .road-karaoke-row .nat-star::before { left: 50%; transform: translateX(-50%); }
+
+.gate-question-copy strong[data-large-prompt] {
+  color: var(--gate-ink);
+  font: 800 clamp(24px, 2vw, 28px)/1.15 var(--ui);
+}

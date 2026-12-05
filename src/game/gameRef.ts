@@ -26,6 +26,8 @@ export interface NametagLayout {
 
 /** What the UI uses from the game: the 3D town (Game), or the light mode without 3D (LightGame, whose
  *  world members are no-ops). A new call from the UI goes here and into both classes. */
+export type JoystickTouch = "start" | "move" | "release";
+
 export interface GameApi {
   readonly noticeboard?: import("./noticeboard/posting").DailyBoard;
   /** The light mode: no town to walk on in, so its end box leads to the next conversation. */
@@ -61,7 +63,7 @@ export interface GameApi {
   guideToPoolHall?(): void;
   guideToPlace?(place: WalkPlace, enterBuilding?: boolean): void;
   teleportTo(loc: string): void;
-  setJoystick(x: number, y: number): void;
+  setJoystick(x: number, y: number, touch?: JoystickTouch): void;
   /** A jump (Space, the phone's button); again in the air: a flip; a third time: the high jump, twice head over heels. */
   jump(): void;
   /** The jump button held down or let go (at a wheel it is the brake). */

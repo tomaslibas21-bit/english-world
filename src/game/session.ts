@@ -21,6 +21,7 @@ import { useStore, type ConvUI, type TranscriptLine } from "../state/store";
 import { sentenceInput } from "../state/cards";
 import { sitProgress, stars } from "../state/progress";
 import { audio } from "./audio";
+import { ANSWER_CHIMES } from "./answerChimes";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 import { notifyTurnReaction, trackNpcVoice, type TalkFeedback } from "./talkNatural/feedback";
 import { displayNames } from "../convo/nameSpans";
@@ -425,16 +426,16 @@ export class Session {
     const repeat = notifyTurnReaction(this.hooks, who, out);
     if (out.understood && out.checkNo) {
       // "No" to "Sorry, did you say a latte?": the person didn't get it, so it counts as a miss (the help comes)
-      audio.sfx(retry);
+      if (ANSWER_CHIMES) audio.sfx(retry);
       st.setConv({ misses: useStore.getState().conv.misses + 1, prefix: false, mic: { status: "off", heard: "" } });
     } else if (out.understood) {
-      audio.sfx(out.checking ? "soft" : ruins ? "ruinsRight" : "success");
+      if (ANSWER_CHIMES) audio.sfx(out.checking ? "soft" : ruins ? "ruinsRight" : "success");
       st.setConv({ failures: 0, misses: 0, prefix: false, mic: { status: "off", heard: "" } });
       // an answer chosen from the never-stuck help wasn't said: it earns no phrase
       if (via !== "helped") this.recordExpressions(out.hintsUsed);
       for (const t of out.tips) st.toast({ kind: "tip", title: L("Patarimas"), body: t.lt, better: t.better });
     } else {
-      audio.sfx(retry);
+      if (ANSWER_CHIMES) audio.sfx(retry);
       // never stuck: from the second miss in a row, the moment's own answers are offered too
       const misses = useStore.getState().conv.misses + 1;
       st.setConv({ failures: out.failures || this.conv.failures, misses, prefix: !!out.prefix, guess: this.didYouMean(clean, alts, misses >= 2) });
