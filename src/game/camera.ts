@@ -12,6 +12,7 @@
 // starts close and settles out, so stepping out shows the street ahead.
 import * as THREE from "three";
 import { angleDiff, smoothstep, springStep } from "./movement";
+import { PHONE_CAMERA_YAW_RATE } from "./rides/phoneDriveAssist";
 import { GatewayView, type Gateway } from "./gatewayView";
 import type { DepthMode } from "./depth";
 
@@ -763,7 +764,12 @@ export class CameraRig {
     this.blendT = 0;
   }
 
-  update(dt: number, playerHeading: number, moving: boolean, forwardish: boolean, follow: boolean, standFrame?: StandFrame) {
+  get clearAutomaticFollow() {
+    return this.mode === "follow" && !this.dragging && this.manualT <= 0 && this.slideYaw === null && !this.taxiShot
+      && !this.gatewayView.weight;
+  }
+
+  update(dt: number, playerHeading: number, moving: boolean, forwardish: boolean, follow: boolean, standFrame?: StandFrame, touchRide = false) {
     void playerHeading; void moving; void forwardish;
     this.manualT -= dt;
     if (this.mode !== this.lastMode) { this.blendT = this.mode === "follow" ? 0.8 : 0; this.lastMode = this.mode; }
@@ -835,9 +841,12 @@ export class CameraRig {
         if (this.slideYaw !== null) gap = angleDiff(this.slideYaw, this.yaw);
         else if (Math.abs(gap) >= 2.9) gap = this.gapSign * Math.abs(gap);
         const w = this.slideYaw !== null ? 1 : smoothstep(0.15, 0.85, this.movingT);
-        const [step, v] = springStep(0, this.yawVel, gap * w, 3.3, dt);
-        this.yawVel = THREE.MathUtils.clamp(v, -2.3, 2.3);
-        this.yaw = angleDiff(this.yaw + step, 0);
+        const assisted = touchRide && swinging && this.clearAutomaticFollow;
+        const [step, v] = springStep(0, this.yawVel, gap * w, assisted ? PHONE_CAMERA_YAW_RATE : 3.3, dt);
+        const yawLimit = 2.3;
+        this.yawVel = THREE.MathUtils.clamp(v, -yawLimit, yawLimit);
+        const swing = assisted ? THREE.MathUtils.clamp(step, -yawLimit * dt, yawLimit * dt) : step;
+        this.yaw = angleDiff(this.yaw + swing, 0);
         // and back to the usual lean, if a drag changed it
         if (swinging) this.pitch = ease(this.pitch, this.homePitch, 1.1, dt);
       } else {

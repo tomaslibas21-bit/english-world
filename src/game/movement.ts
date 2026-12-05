@@ -63,14 +63,15 @@ export class Steer {
    *  @param stick true for the phone's stick (analogue), false for keys
    *  @param camYaw where the camera faces now
    *  @param manualTurn how much the player's own drag turned the camera since the last call (the rest of the camera's
-   *         turning is its own swing, which the heading ignores) */
-  update(x: number, y: number, stick: boolean, camYaw: number, manualTurn: number, dt: number): SteerResult {
+   *         turning is its own swing, which the heading ignores)
+   *  @param screenAngle a caller's steering angle override, with the original stick magnitude */
+  update(x: number, y: number, stick: boolean, camYaw: number, manualTurn: number, dt: number, screenAngle?: number): SteerResult {
     const mag = Math.min(1, Math.hypot(x, y));
     const swing = angleDiff(camYaw, this.lastYaw) - manualTurn;
     this.lastYaw = camYaw;
     if (mag < (stick ? 0.12 : 0.5)) { this.lastY = 0; this.reset(); return { dir: null, mag: 0 }; }
     this.lastY = y;
-    const s = Math.atan2(x, y);
+    const s = screenAngle ?? Math.atan2(x, y);
     if (!stick) {
       const code = (Math.sign(x) + 1) * 3 + (Math.sign(y) + 1);
       if (this.world === null || code !== this.code) {

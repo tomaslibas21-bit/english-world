@@ -1,6 +1,7 @@
 import type { Sentence } from "../../convo/compose";
 import { audio, type FilePlayback } from "../audio";
 import { readingCue } from "./pacer";
+import { ridePhraseParts } from "./ridePhraseText";
 import type { Phrase } from "./words";
 
 const STALL_MS = 1500, FADE_MS = 600;
@@ -75,7 +76,7 @@ class Karaoke {
     const phrase = this.line?.phrase;
     this.node.hidden = !phrase;
     this.node.classList.toggle("fading", this.line?.fadeAt !== undefined);
-    this.spans = phrase?.words.map((word, i) => {
+    this.spans = (phrase && ridePhraseParts(phrase.words))?.map((word, i) => {
       const span = document.createElement("span");
       span.className = "karaoke-word";
       span.textContent = word;
@@ -89,8 +90,9 @@ class Karaoke {
       this.node.replaceChildren(...this.spans.flatMap((span, i) => i ? [" ", span] : [span]));
       return;
     }
+    const glosses = ridePhraseParts(units.map(({ lt }) => lt));
     let start = 0;
-    this.node.replaceChildren(...units.map(({ lt }, i) => {
+    this.node.replaceChildren(...glosses.map((text, i) => {
       const unit = document.createElement("span");
       unit.className = "karaoke-unit";
       const words = document.createElement("span");
@@ -99,7 +101,7 @@ class Karaoke {
       const gloss = document.createElement("small");
       gloss.className = "karaoke-gloss";
       gloss.lang = "lt";
-      gloss.textContent = lt;
+      gloss.textContent = text;
       unit.append(words, gloss);
       return unit;
     }));

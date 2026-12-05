@@ -9,6 +9,9 @@
 // The boat: the same hands, on water: slower to pick up and to turn, it glides on when let go.
 
 import { angleDiff, smoothstep } from "../movement";
+import {
+  PHONE_BOAT_COAST, PHONE_BOAT_COAST_DECEL, PHONE_BOAT_COAST_DRAG, PHONE_DRIVE_RECENTER, PHONE_RECENTER_RATE,
+} from "./phoneDriveAssist";
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
 
@@ -37,7 +40,15 @@ export class Drivable {
 }
 
 /** The hands on the wheel: `throttle` −1…1 (down: brake, then reverse), `steer` −1…1 (left negative), `brake`. */
-export interface Controls { throttle: number; steer: number; brake: boolean }
+export interface Controls {
+  throttle: number;
+  steer: number;
+  brake: boolean;
+  /** The town joystick supplied this input, or has been lifted without another input taking over. */
+  phoneTouch?: "held" | "released";
+}
+
+export const DRIVE_STICK_DEADZONE = 0.12;
 
 /** Optional water limits for a car. The caller can reuse the same settings across steps. */
 export interface WetDriveSettings {
@@ -62,7 +73,7 @@ export interface MotionImpact {
  *  stopping). `x` right, `y` up the screen (−1…1). */
 export function controlsFrom(x: number, y: number, brake = false): Controls {
   const m = Math.hypot(x, y);
-  if (m < 0.12) return { throttle: 0, steer: 0, brake };
+  if (m < DRIVE_STICK_DEADZONE) return { throttle: 0, steer: 0, brake };
   const steer = Math.max(-1, Math.min(1, x * 1.25));
   const throttle = y < -0.35 ? Math.max(-1, y * 1.2) : Math.min(1, Math.max(y * 1.15, Math.abs(x) * 0.55, 0));
   return { throttle, steer, brake };
@@ -194,7 +205,9 @@ export class Motion {
     const S = this.spec, car = this.kind === "car", D = car ? CAR_DRIFT : BOAT_DRIFT;
     const water = car ? wet : undefined;
     const steer = water ? c.steer * water.steerGain : c.steer;
-    this.steer += (steer - this.steer) * Math.min(1, dt * S.wheel);
+    const returning = PHONE_DRIVE_RECENTER && c.phoneTouch && steer === 0;
+    const wheel = returning ? 1 - Math.exp(-PHONE_RECENTER_RATE[this.kind] * dt) : Math.min(1, dt * S.wheel);
+    this.steer += (steer - this.steer) * wheel;
     let v = this.speed, sl = this.slip;
     const was = v, pace0 = Math.hypot(v, sl);
     this.drift = c.brake && v > 0 && pace0 > (this.drift ? D.from * 0.45 : D.from) && (this.drift || Math.abs(c.steer) > 0.25);
@@ -218,7 +231,12 @@ export class Motion {
     else if (this.drift) v = t > 0 ? Math.min(Math.max(v, top), v + push * 0.55 * t * dt) : toward(v, 0, 1.5 * dt);
     else if (t > 0) v = v < -0.2 ? toward(v, 0, S.brake * dt) : v > top * Math.max(0.35, t) ? Math.max(top * Math.max(0.35, t), v - (car ? 7 : 3) * dt) : Math.min(top * Math.max(0.35, t), v + push * t * dt * (1 - 0.5 * Math.max(0, v) / S.max));
     else if (t < 0) v = v > 0.3 ? toward(v, 0, S.brake * -t * dt) : Math.max(-S.back, v + accel * t * dt);
-    else v = toward(v * Math.exp(-(car ? 0.35 : 0.5) * dt), 0, S.coast * dt);
+    else {
+      const assisted = PHONE_BOAT_COAST && !car && c.phoneTouch === "released";
+      const drag = assisted ? PHONE_BOAT_COAST_DRAG : car ? 0.35 : 0.5;
+      const decel = assisted ? PHONE_BOAT_COAST_DECEL : S.coast;
+      v = toward(v * Math.exp(-drag * dt), 0, decel * dt);
+    }
     if (v > 0 && Math.hypot(v, sl) > this.forwardLimit) {
       const scale = this.forwardLimit / Math.hypot(v, sl);
       v *= scale; sl *= scale;

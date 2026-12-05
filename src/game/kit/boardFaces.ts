@@ -20,6 +20,13 @@ export type GatePresentation = {
 };
 type Point = { x: number; y: number };
 type Rect = { left: number; top: number; width: number; height: number };
+type PreviewLayout = { headerBottom: number; cue?: Rect };
+
+function overlapsCue(points: readonly Point[], cue: Rect) {
+  return !points.every(({ x }) => x <= cue.left) && !points.every(({ x }) => x >= cue.left + cue.width)
+    && !points.every(({ y }) => y <= cue.top) && !points.every(({ y }) => y >= cue.top + cue.height);
+}
+
 const makeQuad = () => Array.from({ length: 5 }, () => ({ x: 0, y: 0 }));
 const probes = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]];
 const clip = new Vector4();
@@ -99,7 +106,7 @@ class BoardFaces {
   private portraitOpacity = 1;
   private presentation?: GatePresentation;
   private previewCardOpacity = 1;
-  private previewHeaders = new Map<number, number>();
+  private previewLayouts = new Map<number, PreviewLayout>();
   serial = 0;
   top = Infinity;
 
@@ -130,7 +137,7 @@ class BoardFaces {
     entry[kind] = node ?? undefined;
     if (!node && lanes.every((entry) => !entry.board && !entry.card)) {
       this.nodes.delete(id);
-      this.previewHeaders.delete(id);
+      this.previewLayouts.delete(id);
     }
     if (node && id === this.id) this.present();
   }
@@ -149,8 +156,8 @@ class BoardFaces {
     if (id === this.id) this.present();
   }
 
-  presentPreviewLayout(id: number, headerBottom: number) {
-    this.previewHeaders.set(id, headerBottom);
+  presentPreviewLayout(id: number, headerBottom: number, cue?: Rect) {
+    this.previewLayouts.set(id, { headerBottom, cue });
     // React can commit the next row after the crossing frame has already drawn.
     if (this.presentation?.preview?.id === id) this.presentPreview(this.presentation, 0);
   }
@@ -239,8 +246,15 @@ class BoardFaces {
     const lanes = preview && this.nodes.get(preview.id);
     const cardsFit = !!lanes && lanes.every(({ card, cardEm, rect }) => card && (cardEm ?? 0) >= em && rect &&
       rect.left >= 0 && rect.left + rect.width <= width + 1 && rect.top >= 0 && rect.top + rect.height <= height);
-    const headerBottom = preview ? this.previewHeaders.get(preview.id) ?? 0 : 0;
-    const boardsFit = !!lanes && faces.length === 3 && faces.every((face) => this.previewBoardFits(face, lanes[face.lane], em, headerBottom));
+    const layout = preview && this.previewLayouts.get(preview.id);
+    const cue = cardsFit ? layout?.cue : undefined;
+    const boardsFit = !!lanes && faces.length === 3 && faces.every((face) =>
+      this.previewBoardFits(face, lanes[face.lane], em, layout?.headerBottom ?? 0));
+    // Keep the choice cards fully readable while the cue covers a projected sea label.
+    if (cue && faces.some((face) =>
+      face.opacity > 0 && project(this.mode, face, this.viewProjection, width, height, quad) && overlapsCue(quad, cue))) {
+      this.previewCardOpacity = 1;
+    }
     // Layout and scene callbacks for the same frame sample the same fade time.
     const frameTime = document.timeline?.currentTime;
     const now = typeof frameTime === "number" ? frameTime : performance.now();
@@ -257,7 +271,8 @@ class BoardFaces {
       for (const [lane, entry] of entries.entries()) {
         const face = row.find((face) => face.lane === lane);
         const projected = !!face && face.opacity > 0 && project(this.mode, face, this.viewProjection, width, height, quad);
-        const alpha = projected ? face.opacity * (active ? opacity : 1) : 0;
+        const covered = active && projected && cue && overlapsCue(quad, cue);
+        const alpha = projected && !covered ? face.opacity * (active ? opacity : 1) : 0;
         const cardAlpha = active ? opacity * this.previewCardOpacity : 0;
         entry.visible = alpha > 0;
         entry.wordInFrame = entry.visible && quad[4].x >= 16 && quad[4].x <= width - 16 && quad[4].y >= 16 && quad[4].y <= height - 16;

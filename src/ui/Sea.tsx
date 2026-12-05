@@ -31,7 +31,7 @@ export function SeaOverlay({ touch }: { touch: boolean }) {
   if (panel && phase !== "guide") return null;
   const showHint = phase === "drive" && remaining >= SEA_SECONDS - 3;
   const choices = EARLY_GATE_PHRASES && prompt && gateId !== undefined
-    ? <GatePreviewChoices key={gateId} mode="sea" id={gateId} prompt={prompt} steer={steer} /> : undefined;
+    ? <GatePreviewChoices key={gateId} mode="sea" id={gateId} prompt={prompt} steer={steer} cuePending={cuePending} /> : undefined;
   return <div className="sea-overlay" data-guiding={phase === "guide" || undefined} inert={phase === "guide"} lang="lt">
     {phase === "briefing" && <WordGateStart way={way} start={(choice) => act("start", choice)} done={done} town={words.town} />}
     {(phase === "drive" || phase === "turn") && <>

@@ -5,14 +5,14 @@ import { Interlinear, NatTip } from "../Interlinear";
 import type { PhraseSource } from "./PhraseSave";
 import "./glossLine.css";
 
-export function GlossLine({ sentence, gloss, compact, source, compactPrefix, interactive }: {
-  sentence: Sentence; gloss: boolean; compact?: boolean; source?: PhraseSource; compactPrefix?: ReactNode; interactive?: boolean;
+export function GlossLine({ sentence, unitText, gloss, compact, source, compactPrefix, interactive }: {
+  sentence: Sentence; unitText?: readonly string[]; gloss: boolean; compact?: boolean; source?: PhraseSource; compactPrefix?: ReactNode; interactive?: boolean;
 }) {
   if (compact || !sentence.units.length) return <span className="kit-gloss-compact">
     <span lang="en">{compactPrefix}{sentence.en}</span>
     {gloss && <small lang="lt">{sentence.nat}</small>}
   </span>;
-  return <Interlinear s={sentence} lt={gloss} ipa={false} compactNat source={source} interactive={interactive} />;
+  return <Interlinear s={sentence} unitText={unitText} lt={gloss} ipa={false} compactNat source={source} interactive={interactive} />;
 }
 
 /** The reading and the answer are separate controls so opening the translation never selects the reply. */

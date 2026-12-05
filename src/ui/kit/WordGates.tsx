@@ -9,6 +9,7 @@ import type { SayItCue } from "../../game/kit/sayIt";
 import { LANE_PAINT } from "../../game/road/gates";
 import { SEA_LANE_PAINT } from "../../game/sea/buoys";
 import { karaoke } from "../../game/road/karaoke";
+import { ridePhraseText } from "../../game/road/ridePhraseText";
 import { gatePhraseOptions, gateWordEntry } from "../../game/road/phraseEntries";
 import type { PlayWay } from "../../game/road/save";
 import type { GateFeedback, RoadResult } from "../../game/road/store";
@@ -27,6 +28,8 @@ import { PhraseSave } from "./PhraseSave";
 import { SayIt } from "./SayIt";
 import { ScoreCard, ScoreNumber } from "./ScoreCard";
 import "./wordGates.css";
+
+const LARGE_RIDE_PROMPT = true;
 
 const km = new Intl.NumberFormat("lt-LT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -66,9 +69,9 @@ function typeset(text: string, width: number, height: number, maxLines: number, 
   });
 }
 
-function gateLayouts(prompt: Prompt, width: number, height: number, maxSize: number, minSize: number, compress = true) {
-  const candidates = prompt.options.map((text) => {
-    const layouts = typeset(text, width, height, prompt.phrase && text.length > 34 ? 3 : 2, maxSize);
+function gateLayouts(options: readonly string[], phrase: boolean, width: number, height: number, maxSize: number, minSize: number, compress = true) {
+  const candidates = options.map((text) => {
+    const layouts = typeset(text, width, height, phrase && text.length > 34 ? 3 : 2, maxSize);
     const minScale = !compress || layouts.some(({ fit, heightFit }) => Math.min(fit, heightFit) >= minSize) ? 1 : 0.85;
     return layouts.map((layout) => ({ ...layout, size: Math.min(layout.fit / minScale, layout.heightFit) }));
   });
@@ -108,7 +111,8 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
 }) {
   const band = useRef<HTMLDivElement>(null);
   const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false, portrait: false });
-  const tall = !!prompt.phrase && prompt.options.some((text) => text.length > 34);
+  const options = useMemo(() => prompt.options.map(ridePhraseText), [prompt.options]);
+  const tall = !!prompt.phrase && options.some((text) => text.length > 34);
   useLayoutEffect(() => {
     if (mode !== "road" || early) return;
     const row = band.current;
@@ -135,16 +139,16 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, [gateId, mode, tall, early]);
-  const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, cardSize.portrait ? 36 : 32, 22), [prompt, mode, cardSize.portrait]);
-  const cards = useMemo(() => mode === "road" && cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : cardSize.portrait ? 22 : 25, cardSize.wide ? 20 : 16, false),
-    [prompt, cardSize, mode]);
+  const board = useMemo(() => gateLayouts(options, !!prompt.phrase, FACE_WIDTH - 5, faceHeight(mode) - 3, cardSize.portrait ? 36 : 32, 22), [options, prompt.phrase, mode, cardSize.portrait]);
+  const cards = useMemo(() => mode === "road" && cardSize.width > 0 && gateLayouts(options, !!prompt.phrase, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : cardSize.portrait ? 22 : 25, cardSize.wide ? 20 : 16, false),
+    [options, prompt.phrase, cardSize, mode]);
   return <div className="road-gates" data-choosing={choosing || undefined} data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? "en" : "lt"}>
     {mode === "road" && !early && <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>}
-    {prompt.options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) && <GateLabel
+    {options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) && <GateLabel
       key={lane} mode={mode} id={gateId} lane={lane} text={text} layout={board[lane]} width={FACE_WIDTH} height={faceHeight(mode)} steer={steer}
       reaction={roadAnswer && (lane === roadAnswer.lane ? (roadAnswer.correct ? "right" : "missed")
         : lane === prompt.right ? "reveal" : undefined)} />)}
-    {cards && !roadAnswer && answeredLane === undefined && prompt.options.map((text, lane) => <GateLabel key={`card-${lane}`}
+    {cards && !roadAnswer && answeredLane === undefined && options.map((text, lane) => <GateLabel key={`card-${lane}`}
       mode={mode} id={gateId} lane={lane} text={text} layout={cards[lane]} width={cardSize.width} height={cardSize.height} steer={steer} card />)}
   </div>;
 }
@@ -159,33 +163,35 @@ function PreviewChoice({ mode, id, lane, text, steer }: {
     style={{ borderColor: paint, "--gate-paint": paint } as CSSProperties}>{text}</button>;
 }
 
-export function GatePreviewChoices({ mode, id, prompt, steer, choosing }: {
-  mode: FaceMode; id: number; prompt: Prompt; steer(lane: number): void; choosing?: boolean;
+export function GatePreviewChoices({ mode, id, prompt, steer, choosing, cuePending }: {
+  mode: FaceMode; id: number; prompt: Prompt; steer(lane: number): void; choosing?: boolean; cuePending?: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = row.current;
     const header = node?.parentElement;
     if (!node || !header) return;
+    const cue = mode === "sea" && !cuePending ? header.querySelector(".road-cue") : null;
     const measure = () => {
       for (const [lane, card] of Array.from(node.children).entries()) {
         const { left, top, width, height } = card.getBoundingClientRect();
         boardFaces[mode].setFontSize(id, lane, "card", Number.parseFloat(getComputedStyle(card).fontSize));
         boardFaces[mode].setCardRect(id, lane, { left, top, width, height });
       }
-      boardFaces[mode].presentPreviewLayout(id, header.getBoundingClientRect().bottom);
+      boardFaces[mode].presentPreviewLayout(id, header.getBoundingClientRect().bottom, cue?.getBoundingClientRect());
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     observer.observe(header);
+    if (cue) observer.observe(cue);
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [id, mode, prompt]);
+  }, [id, mode, prompt, cuePending]);
   return <div ref={row} className={`ride-preview-choices ${mode === "road" ? "road-preview-cards" : "sea-opening-choices"}`}
     data-gate-id={id} data-choosing={choosing || undefined}
     lang={prompt.phrase || prompt.gap ? targetLang : "lt"}>
-    {prompt.options.map((text, lane) => <PreviewChoice key={lane} {...{ mode, id, lane, text, steer }} />)}
+    {prompt.options.map((text, lane) => <PreviewChoice key={lane} {...{ mode, id, lane, steer }} text={ridePhraseText(text)} />)}
   </div>;
 }
 
@@ -228,10 +234,10 @@ function GateFeedbackLine({ mode, feedback, words, cue, phrases }: {
           {timed && (natural || notes.length > 0) && <NatTip text={natural} notes={notes} />}
         </div>
         {!timed && entry && <GateInk text={entry.sentence.en} cue={cue} answered={!phrases} />}
-        {entry && <>{(!timed || !entry.sentence.units.length) && <small className="gate-meaning" lang="lt">{entry.sentence.nat}</small>}
+        {entry && <>{(!timed || !entry.sentence.units.length) && <small className="gate-meaning" lang="lt">{ridePhraseText(entry.sentence.nat)}</small>}
           <ContextHint en={entry.sentence.en} lt={entry.sentence.nat} /></>}
         {feedback?.comparison && <div className="road-miss-comparison" lang={feedback.comparison.lang}>
-          <b aria-hidden="true">×</b> {feedback.comparison.chosen} · <b aria-hidden="true">✓</b> {feedback.comparison.expected}
+          <b aria-hidden="true">×</b> {ridePhraseText(feedback.comparison.chosen)} · <b aria-hidden="true">✓</b> {ridePhraseText(feedback.comparison.expected)}
         </div>}
       </div>
       {entry && <PhraseSave {...entry} iconOnly />}
@@ -275,9 +281,9 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
         </div>
         {extraButton}
         {EARLY_GATE_PHRASES ? (phrases && <div data-preview-deck inert={cuePending || !options.length}>
-          <PhraseChooser key={prompt?.phrase?.id} entries={options} />
+          <PhraseChooser formatText={ridePhraseText} key={prompt?.phrase?.id} entries={options} />
         </div>) : (!questionSlot && !feedback && sayIt && !!options.length &&
-          <PhraseChooser key={prompt?.phrase?.id} entries={options} />)}
+          <PhraseChooser formatText={ridePhraseText} key={prompt?.phrase?.id} entries={options} />)}
         {EARLY_GATE_PHRASES && progressLine}
       </div>
       {reserveTitle && <div className="ride-preview-title">{questionSlot}</div>}
@@ -287,8 +293,8 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
         <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`} data-cue-pending={cuePending || undefined} inert={cuePending}>
         <div className="road-question">
           <div className="gate-question-copy" aria-live="polite">
-            {writtenWord ? <strong lang={targetLang} data-gate-translation>{writtenWord}</strong>
-              : <strong>{prompt.phrase?.p ?? (prompt.gap ? words.gap : words.hear)}</strong>}
+            {writtenWord ? <strong lang={targetLang} data-large-prompt={LARGE_RIDE_PROMPT || undefined} data-gate-translation>{ridePhraseText(writtenWord)}</strong>
+              : <strong data-large-prompt={LARGE_RIDE_PROMPT && !!prompt.phrase || undefined}>{prompt.phrase ? ridePhraseText(prompt.phrase.p) : (prompt.gap ? words.gap : words.hear)}</strong>}
           </div>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={words.replay} title={words.replay} onClick={replay}><Icon name="speaker" size={21} /></button>}
           <SayIt game={game} cue={sayIt} messages={compactHint ? GATE_SAY_IT_MESSAGES : undefined} />
@@ -296,7 +302,7 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
         {prompt.gap && <GateInk text={prompt.gap.sentence.en} gap={prompt.gap.sentence} cue={cue} />}
         {openingChoices && <div className="sea-opening-choices" lang={prompt.phrase ? targetLang : "lt"}>
           {prompt.options.map((option, lane) => <button key={lane} type="button" data-pad-answer={lane}
-            onClick={() => openingChoices(lane)} style={{ borderColor: SEA_LANE_PAINT[lane] }}>{option}</button>)}
+            onClick={() => openingChoices(lane)} style={{ borderColor: SEA_LANE_PAINT[lane] }}>{ridePhraseText(option)}</button>)}
         </div>}
         {showHint && <p className="road-hint">{words.hint}</p>}
       </div>)}
@@ -320,12 +326,12 @@ function PracticeItems({ items, entries, recovered, label, title, missed, guide 
   const full = entry.sentence.en !== item.en;
   const line = reviewLine(entry);
   const pair = <div className="road-pair">
-    {items.length === 1 ? <><strong lang="en">{item.en}</strong> · {item.lt}</> :
+    {items.length === 1 ? <><strong lang="en">{ridePhraseText(item.en)}</strong> · {ridePhraseText(item.lt)}</> :
       <select data-pad-adjust aria-label={missed ? undefined : label} aria-labelledby={missed ? "road-missed-title" : undefined}
         value={index} onChange={(e) => setIndex(Number(e.target.value))}
         onKeyDown={(e) => { if (e.key !== "Escape" && e.key !== "Tab") e.stopPropagation(); }}
         onKeyUp={(e) => { if (e.key === " ") e.stopPropagation(); }}>
-        {items.map(({ en, lt, situation }, i) => <option key={`${situation}|${en}`} value={i}>{en} · {lt}</option>)}
+        {items.map(({ en, lt, situation }, i) => <option key={`${situation}|${en}`} value={i}>{ridePhraseText(en)} · {ridePhraseText(lt)}</option>)}
       </select>}
   </div>;
   return <section className={missed ? "road-missed" : "road-missed road-practice"}>
@@ -337,7 +343,7 @@ function PracticeItems({ items, entries, recovered, label, title, missed, guide 
         <div className="road-pair-cell">
           {pair}
           <ContextHint en={item.en} lt={item.lt} />
-          {full && line && <div className="phrase-review-line"><div lang="en">{line.target}</div><small lang="lt">{line.helper}</small>
+          {full && line && <div className="phrase-review-line"><div lang="en">{ridePhraseText(line.target)}</div><small lang="lt">{ridePhraseText(line.helper)}</small>
             <ContextHint en={line.target} lt={line.helper} /></div>}
         </div>
         {line?.save}
@@ -363,7 +369,7 @@ export function WordGateResult({ result, words, actions, children }: {
         { label: words.distance, value: `${km.format(result.distance / 1000)} km` },
       ]}
       phrases={{ label: words.cards, count: result.cards }}
-      review={result.review}
+      review={result.review} formatReviewText={ridePhraseText}
       again={{ label: words.again, run: actions.again }}
       done={{ label: words.town, run: actions.done }}>
         {result.record && <b className="road-record">{words.record}</b>}

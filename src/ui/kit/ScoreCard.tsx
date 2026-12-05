@@ -14,6 +14,7 @@ interface ScoreCardProps {
   said?: number;
   phrases?: { label: string; count: number };
   review?: readonly PhraseReviewEntry[];
+  formatReviewText?: (text: string) => string;
   children?: ReactNode;
   cornerExit?: ScoreAction;
   /** The learner won: a burst of confetti from the title. */
@@ -47,7 +48,7 @@ function ScoreStars({ ratio }: { ratio: number }) {
   </div>;
 }
 
-export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review, actions, again, done, children, celebrate, cornerExit = done }: ScoreCardProps & ScoreActions) {
+export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review, formatReviewText, actions, again, done, children, celebrate, cornerExit = done }: ScoreCardProps & ScoreActions) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="mode-score" lang="lt">
@@ -66,7 +67,7 @@ export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review
           {phrases && <div><dt>{phrases.label}</dt><dd>{phrases.count}</dd></div>}
         </dl>
         {children}
-        {!!review?.length && <PhraseReview entries={review} />}
+        {!!review?.length && <PhraseReview entries={review} formatText={formatReviewText} />}
         <div className="mode-score-actions">
           {again && done ? <>
             <button className="btn" data-pad-default onClick={again.run}>{again.label}
