@@ -91,8 +91,9 @@ class Karaoke {
       this.node.replaceChildren(...this.spans.flatMap((span, i) => i ? [" ", span] : [span]));
       return;
     }
+    const glosses = ridePhraseParts(units.map(({ lt }) => lt));
     let start = 0;
-    this.node.replaceChildren(...units.map(({ lt }, i) => {
+    this.node.replaceChildren(...glosses.map((text, i) => {
       const unit = document.createElement("span");
       unit.className = "karaoke-unit";
       const words = document.createElement("span");
@@ -101,7 +102,7 @@ class Karaoke {
       const gloss = document.createElement("small");
       gloss.className = "karaoke-gloss";
       gloss.lang = EDITION.helper;
-      gloss.textContent = lt;
+      gloss.textContent = text;
       unit.append(words, gloss);
       return unit;
     }));
