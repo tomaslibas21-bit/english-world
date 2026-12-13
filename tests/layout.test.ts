@@ -9,7 +9,7 @@ import { BUILDINGS, FOUNTAIN, PARKED_CARS, PARKING_LOTS, ROADS, SIDEWALK, SPROUT
 import { carFootprint, carModelEntry } from "../src/game/world/carModels";
 import { LOCATIONS } from "../src/content/locations";
 
-import { exitToTown } from "../src/game/world/roadExit";
+import { EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_SHARED_LENGTH, exitToTown } from "../src/game/world/roadExit";
 import { backgroundHillPosition, buildTown, HILL_MARGIN } from "../src/game/world/town";
 import { Colliders, rand } from "../src/game/world/util";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
@@ -142,6 +142,24 @@ it("fits both fountain bowls around the photo target and keeps both jump landing
     const support = ledges.support(x + dx, z, height + 0.04, true);
     expect(support).toBeGreaterThanOrEqual(height - 1e-6);
     expect(support).toBeLessThan(height + 0.04);
+  }
+});
+
+it("closes the meadow behind the preview without a gap at the horizon", () => {
+  const meadow = town.group.getObjectByName("outer-grass")!;
+  const preview = town.group.getObjectByName("desert-road-crest")!;
+  const tailEnd = EXIT_PREVIEW_LENGTH + EXIT_SHARED_LENGTH;
+  for (const side of [1 - EXIT_MEADOW.cut, 0, EXIT_MEADOW.cut - 1]) {
+    const surface = (s: number) => {
+      const eye = new Vector3(side, 20, -s).applyMatrix4(exitToTown);
+      return new Raycaster(eye, new Vector3(0, -1, 0)).intersectObjects([preview, meadow], false);
+    };
+    expect(surface(EXIT_PREVIEW_LENGTH - 1)[0]?.object).toBe(preview);
+    expect(surface(EXIT_MEADOW.cutEnd - 1)[0]?.object).toBe(preview);
+    const overlap = surface(EXIT_MEADOW.cutEnd + 1).map((hit) => hit.object);
+    expect(overlap).toContain(preview);
+    expect(overlap).toContain(meadow);
+    expect(surface(tailEnd + 1)[0]?.object).toBe(meadow);
   }
 });
 

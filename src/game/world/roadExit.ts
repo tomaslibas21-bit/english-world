@@ -24,7 +24,11 @@ export const EXIT_VERGE = 34;
 export const EXIT_ASPHALT = "#5b626b";
 export const EXIT_HAZE = { near: 120, far: 180 };
 export const EXIT_PREVIEW_LENGTH = 3 * EXIT_SHARED_LENGTH;
-export const EXIT_MEADOW = { coastVerge: 22, coastBlend: 38, blend: 46, cut: 48, edge: 52, y: -0.05, apron: 20, blendEnd: 240, cutEnd: 244 };
+// Track.previewParts adds one last piece of grass behind the asphalt. End the
+// meadow opening inside that piece so it always overlaps the distant backdrop.
+const tailEnd = EXIT_PREVIEW_LENGTH + EXIT_SHARED_LENGTH;
+export const EXIT_MEADOW = { coastVerge: 22, coastBlend: 38, blend: 46, cut: 48, edge: 52, y: -0.05, apron: 20,
+  blendEnd: tailEnd - 16, cutEnd: tailEnd - 12 };
 
 export function exitFrame(edge: RoadEdge) {
   const nx = Math.sin(edge.outward), nz = Math.cos(edge.outward);
