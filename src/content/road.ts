@@ -32,6 +32,8 @@ export interface RoadEdge {
   label: string;
   sign: { x: number; z: number; rot: number };
   return: { x: number; z: number; rot: number };
+  /** Stage the lift on the opposite shoulder when scenery blocks the usual one. */
+  mirrorTurnout?: boolean;
   /** For a street that bends around an existing building before the town boundary. */
   bend?: { from: number; to: number; streetZ: number; radius?: number };
 }

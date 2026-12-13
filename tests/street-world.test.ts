@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { Mesh, MeshLambertMaterial, Raycaster, ShaderLib, Vector3, type Material, type WebGLRenderer } from "three";
+import { ROAD_EDGES } from "../src/content/road";
 import { STREET_MOMENTS } from "../src/content/street";
 import { EDITION } from "../src/edition";
 import { Ambient } from "../src/game/ambient";
@@ -9,9 +10,11 @@ import { boardBlocksView, CUT, withCutout } from "../src/game/cutout";
 import { NavGrid } from "../src/game/nav";
 import { BOARD } from "../src/game/noticeboard/prop";
 import { OcclusionField } from "../src/game/occlusion";
+import { Lift } from "../src/game/road/lift";
 import { selectScript } from "../src/game/street/schedule";
 import { STREET_PHONE_CARD_BOTTOM } from "../src/game/street/StreetLife";
 import { TownStreet } from "../src/game/street/world";
+import * as carModels from "../src/game/world/carModels";
 import { BEACH_Z, DROPOFF, OUTDOOR_NPCS, SQUARE, WORLD } from "../src/game/world/layout";
 import { buildTown } from "../src/game/world/town";
 
@@ -130,6 +133,33 @@ it("injects one cutout per shader even when a material delegates to another patc
 });
 
 describe("street framing", () => {
+  it.skipIf(EDITION.id !== "es").each(["main-west", "harbor-west"])("keeps the lift driver's face clear of scenery at %s", (id) => {
+    const exit = ROAD_EDGES.find((edge) => edge.id === id)!;
+    const rig = new CameraRig(1), player = createCharacter(look);
+    const model = vi.spyOn(carModels, "loadCarModel").mockRejectedValueOnce(new Error("Use the procedural cab"));
+    const lift = new Lift({
+      rig, player: () => player, add: () => {}, roadSign: () => town.roadSigns.get(id),
+      place: (x, z) => player.root.position.set(x, 0, z),
+    }, { exit, x: exit.x, z: exit.z, inward: exit.outward + Math.PI });
+    try {
+      lift.arrive(1.35);
+      town.group.updateMatrixWorld(true);
+      const face = lift.driver.root.getWorldPosition(new Vector3());
+      face.y += lift.driver.height - 0.19;
+      for (const aspect of [390 / 844, 1440 / 900]) {
+        rig.cam.aspect = aspect;
+        lift.updateActors(0.05);
+        const eye = rig.stage!.pos;
+        const ray = new Raycaster(eye, face.clone().sub(eye).normalize(), 0, eye.distanceTo(face));
+        expect(ray.intersectObject(town.group).map((hit) => hit.object.name)).toEqual([]);
+      }
+    } finally {
+      model.mockRestore();
+      lift.dispose();
+      player.dispose?.();
+    }
+  });
+
   it.skipIf(EDITION.id !== "es").each(sizes)("shows the painted noticeboard from the zócalo approaches at %i×%i", (width, height) => {
     const board = town.noticeboard!;
     const dropoff = DROPOFF["town-square"];
