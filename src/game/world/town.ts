@@ -293,7 +293,10 @@ export function buildTown(): Town {
           float meadow = max(flank, smoothstep(${EXIT_PREVIEW_LENGTH}.0, ${EXIT_MEADOW.blendEnd}.0, vExitGround.y));
           float roadFog = smoothstep(${EXIT_HAZE.near}.0, ${EXIT_HAZE.far}.0, vFogDepth);
           float meadowFog = smoothstep(fogNear, fogFar, vFogDepth);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, max(meadow * vMeadowFog, vTownSurface)));
+          // From above, the short driving fog paints bright patches on the much darker meadow.
+          float aerial = smoothstep(10.0, 28.0, cameraPosition.y);
+          float townFogWeight = max(aerial, max(meadow * vMeadowFog, vTownSurface));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, townFogWeight));
         #endif
       `);
     };
