@@ -228,7 +228,7 @@ export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
   arcade: ["arcadeSelect", "arcadeLaunch"],
   barista: ["coffeePour", "cupTap", "baristaMilk", "baristaBox", "baristaLid", "baristaRegister"],
   gym: ["matThump", "matPalm", "gymRight", "gymWrong", "gymFinish"],
-  cinema: ["cinemaGull", "cinemaLaugh", "cinemaLand", "cinemaSkid", "cinemaToss"],
+  cinema: ["cardSlap", "bowSplash", "cinemaToss", "poolPalm", "poolBallSplash"],
   cave: ["caveNoteOne", "caveNoteTwo", "caveNoteThree", "caveChord", "caveGlyph", "caveGate"],
   taxi: ["taxiTurn"],
   photowalk: ["shutter", "photoFile"],

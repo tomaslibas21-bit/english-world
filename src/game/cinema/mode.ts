@@ -1,17 +1,16 @@
-import { poolCallCaption } from "../pool/caption";
-import { showNpcCaption } from "../kit/npcCaption";
 import type { WebGLRenderer } from "three";
 import { radio } from "../../radio";
 import { useStore } from "../../state/store";
 import { L } from "../../ui/i18n";
 import { audio } from "../audio";
+import { MODE_SAMPLES } from "../soundscape";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeInput } from "../kit/modes";
-import { poolCalls } from "../pool/calls";
-import { HarborFilm } from "./film";
+import { WaveFilm } from "./film";
 import { reducedMotion } from "../quality";
-import { ACCENTS, BEATS, CATCH_TOLERANCE, CINEMA_SEAT, CINEMA_SEAT_PROMPT, CINEMA_TICKETS, FILM_FPS, FILM_SECONDS, HANDOFFS, PICKUP, REACH_SETTLE, SCORE_PULSE,
-  exposure, filmRect, scoreNote, type CatchSide, type HandoffPose } from "./program";
+import { CINEMA_SEAT, CINEMA_SEAT_PROMPT, CINEMA_TICKETS, FILM_SECONDS, exposure, filmRect } from "./program";
+import { Dialogue, type Delivery } from "./speech";
+import { Score } from "./score";
 import { cinemaOpening, useCinema } from "./state";
 
 const SEAT_REACH = 1.8;
@@ -21,22 +20,15 @@ export class CinemaMode implements GameMode {
   readonly cleanScreen = "menu";
   readonly indoorPrompt = true;
   readonly conversation = { situation: CINEMA_TICKETS.situation, label: L("Žiūrėti filmuką") };
-  private film?: HarborFilm;
+  private film?: WaveFilm;
+  private speech?: Dialogue;
+  private music?: Score;
+  private delivery?: Delivery;
   private elapsed = 0;
   private lastExposure = -1;
-  private lastAim = 0;
-  private weightFrom = 0;
-  private reachElapsed = REACH_SETTLE;
-  private lastBeat = -1;
+  private lastOverrun = 0;
   private lastSize = "";
-  private hold?: typeof HANDOFFS[number];
-  private release?: typeof HANDOFFS[number];
-  private nextSide: CatchSide = Math.random() < 0.5 ? -1 : 1;
-  private handoff: HandoffPose = { side: 0, aim: 0 };
-  private call?: Promise<boolean>;
-  private beatCut?: () => void;
-  private accents: { until: number; cut: () => void }[] = [];
-  private duckUntil = 0;
+  private strokes = 0;
   private seatHeight?: number;
 
   constructor(private host: ModeHost, private museum: () => boolean) {}
@@ -52,13 +44,16 @@ export class CinemaMode implements GameMode {
   }
   start() {
     if (this.active || !this.museum() || !this.host.canStart(true) || this.host.rides.riding) return false;
-    this.film = new HarborFilm();
-    this.elapsed = 0; this.lastExposure = this.lastBeat = -1; this.lastSize = "";
-    this.hold = undefined; this.release = undefined; this.duckUntil = 0;
-    this.handoff = { side: this.nextSide, aim: 0, weight: 0 };
-    this.nextSide = this.nextSide === -1 ? 1 : -1;
-    this.lastAim = 0;
-    this.weightFrom = 0; this.reachElapsed = REACH_SETTLE;
+    this.film = new WaveFilm();
+    this.speech = new Dialogue(this.film.coach.actor);
+    // Cinema overrides the shared host’s entered() to suppress room music.
+    // Warm its own five effects before the first ticket lands.
+    audio.preload(MODE_SAMPLES.cinema);
+    this.music = new Score();
+    this.elapsed = this.strokes = this.lastOverrun = 0;
+    this.lastExposure = -1;
+    this.lastSize = "";
+    this.delivery = undefined;
     document.addEventListener?.("visibilitychange", this.onVisibility);
     this.host.prepare();
     this.host.place(CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading);
@@ -71,147 +66,55 @@ export class CinemaMode implements GameMode {
     return true;
   }
   project(renderer: WebGLRenderer, width: number, height: number, dt: number) {
-    if (!this.film) return;
+    if (!this.film || !this.speech || !this.music) return;
     if (document.hidden) { this.silence(); return; }
     const state = useCinema.getState();
-    const before = this.elapsed;
-    const storyboard = reducedMotion();
-    let newHold = false;
-    if (!state.paused && !this.hold && this.lastExposure >= 0) {
-      if (this.release) {
-        this.elapsed = this.release.hold + 1 / FILM_FPS;
-        if (this.release.id !== "share") {
-          const { hz, length, level } = PICKUP;
-          const cut = audio.pluck(hz, length, level);
-          if (cut) this.accents.push({ until: this.elapsed + length, cut });
-        }
-        this.release = undefined;
-      } else {
-        this.elapsed += dt;
-      }
-      if (state.playAlong) {
-        this.hold = HANDOFFS.find(beat => before < beat.hold && this.elapsed >= beat.hold);
-        if (this.hold) {
-          this.elapsed = this.hold.hold;
-          newHold = true;
-        }
-      }
+    const reduced = reducedMotion();
+    if (!state.paused) {
+      this.elapsed = this.speech.advance(this.elapsed + (this.lastExposure < 0 ? 0 : dt));
+      if (this.elapsed >= FILM_SECONDS) { this.exit(); return; }
+      this.delivery = this.speech.delivery(this.elapsed);
+      const paddle = this.elapsed >= 30 && this.elapsed < 32.5;
+      const progress = this.delivery?.progress ?? (this.elapsed - 30) / 2;
+      const strokes = paddle ? Math.min(3, Math.floor(3*progress + .65)) : 0;
+      this.music.play(this.elapsed, strokes > this.strokes ? (strokes === 2 ? -1 : 1) : 0);
+      this.strokes = strokes;
     }
-    if (this.elapsed >= FILM_SECONDS) { this.exit(); return; }
-
-    const { shot, time } = exposure(this.elapsed, storyboard, this.handoff.acknowledged);
-    if (newHold) {
-      this.silence();
-      if (this.hold?.id === "catch") {
-        const finishCaption = showNpcCaption(poolCallCaption(this.handoff.side < 0 ? "left" : "right"));
-        const call = audio.playPoolCall(this.directionSample, useStore.getState().settings.slowVoice);
-        this.call = call;
-        void call.then((played) => { if (played) finishCaption?.(); }).finally(() => { if (this.call === call) this.call = undefined; });
-      }
-    } else if (!this.hold && !state.paused) this.score(before, shot, state.playAlong);
-    const size = width + "/" + height + "/" + renderer.getPixelRatio();
-    const rect = state.rect && this.lastSize === size ? state.rect : filmRect(width, height);
-    const fade = Math.max(0, (Math.floor(this.elapsed * 60) / 60 - BEATS.fade) / (FILM_SECONDS - BEATS.fade));
-    if (state.title !== (shot === 0) || state.rect !== rect || state.fade !== fade) {
-      useCinema.setState({ title: shot === 0, rect, fade });
+    const time = exposure(this.elapsed, reduced);
+    const { ipa, ltNatural } = useStore.getState().settings;
+    const reading = ipa || ltNatural;
+    const size = [width,height,renderer.getPixelRatio(),reading,reduced].join("/");
+    const resized = size !== this.lastSize;
+    const rect = !resized && state.rect ? state.rect : filmRect(width,height,reading);
+    const cardTime = time < 5.5 || (time >= 73 && time < 75.5) || time >= 79.5 ? time : null;
+    const caption = this.speech.caption(this.elapsed, state.paused);
+    if (state.cardTime !== cardTime || state.rect !== rect || state.caption !== caption) {
+      useCinema.setState({ cardTime, rect, caption });
     }
-    const resized = this.lastSize !== size;
-    const steered = this.lastAim !== this.handoff.aim;
-    const weighted = !state.paused && this.advanceReach(dt, storyboard);
-    const exposed = this.lastExposure !== time;
-    if (exposed || steered || weighted) {
-      this.film.pose(time, shot, Math.max(0, time - this.lastExposure), this.handoff);
-      this.lastAim = this.handoff.aim;
-    }
-    if (exposed || steered || weighted || resized) {
+    // When the clip outruns its slot the scenery holds, but its mouth
+    // and the last paddle stroke continue to follow the recording.
+    const overrun = reduced ? 0 : exposure(this.speech.overrun, false);
+    if (time !== this.lastExposure || overrun !== this.lastOverrun || resized) {
+      this.lastOverrun = overrun;
+      this.film.pose(time, rect.aspect, reduced ? undefined : this.delivery);
       this.film.draw(renderer, width, height, rect);
-      this.lastSize = size; this.lastExposure = time;
+      this.lastSize = size;
+      this.lastExposure = time;
     }
-    if (this.hold && (newHold || !state.target || steered || resized)) {
-      const { side, aim } = this.handoff;
-      const target = this.film.target(rect);
-      useCinema.setState({ target: { id: this.hold.id, x: target.x, y: target.y,
-        ...(this.hold.id === "catch" && side && { catch: { side, aim, ready: this.aligned, travel: target.travel } }) } });
-    }
-  }
-
-  private score(before: number, shot: number, playAlong: boolean) {
-    let crossed = false;
-    if (this.accents.length) this.accents = this.accents.filter(note => note.until > before);
-    for (const cue of ACCENTS) {
-      if (before >= cue.at || this.elapsed < cue.at) continue;
-      crossed = true;
-      this.duckUntil = Math.max(this.duckUntil, cue.at + cue.duck);
-      const recorded = "sample" in cue ? audio.sampleShot(cue.sample) : undefined;
-      if (recorded) this.accents.push({ until: this.elapsed + 1.6, cut: recorded });
-      const notes = !recorded && "fallback" in cue ? [cue.fallback] : cue.notes;
-      for (const note of notes) {
-        const cut = audio.pluck(note.hz, note.length, note.level, note.delay);
-        if (cut) this.accents.push({ until: this.elapsed + note.length + note.delay, cut });
-      }
-    }
-    const beat = Math.floor(this.elapsed / SCORE_PULSE);
-    const anticipating = playAlong && HANDOFFS.some(beat => this.elapsed >= beat.hold - 0.22 && this.elapsed < beat.action);
-    if (!crossed && !anticipating && beat === this.lastBeat) return;
-    this.beatCut?.(); this.beatCut = undefined;
-    this.lastBeat = beat;
-    if (crossed || this.elapsed < this.duckUntil || anticipating) return;
-    const note = scoreNote(beat, shot);
-    if (note) this.beatCut = audio.pluck(note.hz, note.length, note.level);
   }
 
   silence() {
-    if (this.call) { audio.stop(); this.call = undefined; }
-    this.beatCut?.(); this.beatCut = undefined;
-    for (const { cut } of this.accents) cut();
-    this.accents.length = 0;
+    this.speech?.interrupt();
+    this.music?.silence();
   }
 
   private onVisibility = () => { if (document.hidden) this.silence(); };
 
-  private get aligned() { return Math.abs(this.handoff.aim - this.handoff.side) <= CATCH_TOLERANCE; }
-  private get directionSample() { return poolCalls[this.handoff.side < 0 ? "left" : "right"].sample; }
-
-  private advanceReach(dt: number, storyboard: boolean) {
-    if (this.reachElapsed >= REACH_SETTLE) return false;
-    this.reachElapsed = storyboard ? REACH_SETTLE : Math.min(REACH_SETTLE, this.reachElapsed + dt);
-    // Three 24 fps exposures settle the stance while the film clock is held.
-    const u = Math.min(1, Math.floor((this.reachElapsed + 1e-9) * FILM_FPS) / (REACH_SETTLE * FILM_FPS));
-    const weight = this.weightFrom + (this.handoff.aim - this.weightFrom) * u * u * (3 - 2 * u);
-    if (weight === this.handoff.weight) return false;
-    this.handoff.weight = weight;
-    return true;
-  }
-
-  action(name: string, value?: string | boolean) {
-    if (!this.active) return;
-    const { paused, playAlong } = useCinema.getState();
-    if (name === "pause") {
-      this.silence();
-      useCinema.setState({ paused: !paused });
-    } else if (name === "play-along") {
-      if (playAlong) {
-        if (this.hold) { this.silence(); this.hold = undefined; }
-      } else if (this.elapsed < BEATS.catchReady) {
-        audio.preload([this.directionSample]);
-      }
-      useCinema.setState({ playAlong: !playAlong, target: null });
-    } else if (!paused && this.hold?.id === "catch" && name === "aim" && typeof value === "string") {
-      const aim = value === "left" ? this.handoff.aim - 0.25 : value === "right" ? this.handoff.aim + 0.25 : Number(value);
-      if (!Number.isFinite(aim)) return;
-      const next = Math.max(-1, Math.min(1, aim));
-      if (next !== this.handoff.aim) {
-        this.weightFrom = this.handoff.weight ?? 0;
-        this.reachElapsed = 0;
-        this.handoff.aim = next;
-      }
-    } else if (!paused && this.hold && (name === "sandwich" || name === "tap-sandwich") && this.hold.id === value) {
-      if (this.hold.id === "catch" && name === "sandwich" && !this.aligned) return;
-      this.release = this.hold;
-      this.handoff.acknowledged = this.hold.id;
-      this.hold = undefined;
-      useCinema.setState({ target: null });
-    }
+  action(name: string) {
+    if (!this.active || name !== "pause") return;
+    const paused = !useCinema.getState().paused;
+    if (paused) this.silence();
+    useCinema.setState({ paused, caption: this.speech?.caption(this.elapsed, paused) ?? null });
   }
   input(input: ModeInput) {
     if (input.kind !== "key" || input.key !== "escape") return false;
@@ -231,7 +134,8 @@ export class CinemaMode implements GameMode {
     this.silence();
     document.removeEventListener?.("visibilitychange", this.onVisibility);
     this.film.dispose(); this.film = undefined;
-    this.hold = undefined;
+    this.speech?.dispose(); this.speech = undefined;
+    this.music = undefined;
     const player = this.host.player();
     player.seatY = this.seatHeight; player.setAnim("idle");
     this.host.place(CINEMA_SEAT.approachX, CINEMA_SEAT.z, CINEMA_SEAT.heading);
