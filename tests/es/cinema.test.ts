@@ -451,11 +451,13 @@ describe("the museum cinema", () => {
     const { renderer } = projector();
     const frame = (dt: number) => mode.project(renderer,390,844,dt);
     const play = vi.spyOn(audio,"play").mockResolvedValue(false);
+    const preload = vi.spyOn(audio, "preload").mockImplementation(() => {});
     vi.spyOn(audio,"prefetch").mockResolvedValue();
     vi.spyOn(audio,"pluck").mockReturnValue(undefined);
     vi.spyOn(audio,"sampleShot").mockReturnValue(undefined);
     mode.start(); frame(0);
     await vi.waitFor(() => expect(audio.prefetch).toHaveBeenCalled());
+    expect(preload).toHaveBeenCalledWith(["cardSlap", "bowSplash", "cinemaToss", "poolPalm", "poolBallSplash"]);
     frame(7.1);
     expect(useCinema.getState().caption?.say).toBe("¿Qué tabla quieres?");
     await Promise.resolve();

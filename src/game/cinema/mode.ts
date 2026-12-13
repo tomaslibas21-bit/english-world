@@ -3,6 +3,7 @@ import { radio } from "../../radio";
 import { useStore } from "../../state/store";
 import { L } from "../../ui/i18n";
 import { audio } from "../audio";
+import { MODE_SAMPLES } from "../soundscape";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeInput } from "../kit/modes";
 import { WaveFilm } from "./film";
@@ -45,6 +46,9 @@ export class CinemaMode implements GameMode {
     if (this.active || !this.museum() || !this.host.canStart(true) || this.host.rides.riding) return false;
     this.film = new WaveFilm();
     this.speech = new Dialogue(this.film.coach.actor);
+    // Cinema overrides the shared host’s entered() to suppress room music.
+    // Warm its own five effects before the first ticket lands.
+    audio.preload(MODE_SAMPLES.cinema);
     this.music = new Score();
     this.elapsed = this.strokes = this.lastOverrun = 0;
     this.lastExposure = -1;
