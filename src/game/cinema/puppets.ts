@@ -119,9 +119,8 @@ export class Colibri {
       batch.add(this.head,
         [ball(.072, -.035, s*.212, .24, .151, .083, -.16, 10), petrol],
         [ball(-.105, -.113, s*.223, .141, .032, .046, .11), cream]);
-      const eye = batch.add(pivot(this.head, .093, .032, s * .26),
+      const eye = batch.add(pivot(this.head),
         [ball(0, 0, 0, .145, .162, .064, 0, 12), cream]);
-      eye.rotation.y = s * .23;
       this.eyes.push(eye);
       this.pupils.push(batch.add(pivot(eye),
         [ball(0, 0, 0, .107, .125, .042, 0, 10), ink],
@@ -154,10 +153,21 @@ export class Colibri {
     this.body.position.y = (1 - p.squash) * .17;
     this.head.rotation.set(0, p.turn, p.nod, "YZX");
     this.tail.rotation.z = p.tail;
+    // Cheat the eyes forward for the overhead shot. In profile the far
+    // eye is hidden, but seen from above we need to see both pupils.
+    const overhead = p.incline > 0;
     for (let i = 0; i < 2; i++) {
       const s = i * 2 - 1;
-      this.eyes[i].scale.y = Math.max(.038, 1 - p.blink);
-      this.pupils[i].position.set(.024 * cos(p.look), .031 * sin(p.look), s*.052);
+      const eye = this.eyes[i];
+      if (overhead) {
+        eye.position.set(.184, .046, s * .189);
+        eye.rotation.set(-s * .22, s * .831, 0);
+      } else {
+        eye.position.set(.093, .032, s * .26);
+        eye.rotation.set(0, s * .23, 0);
+      }
+      eye.scale.y = Math.max(.038, 1 - p.blink);
+      this.pupils[i].position.set(.024 * cos(p.look) + (overhead ? .014 : 0), .031 * sin(p.look), s*.052);
       const flap = sin(t * 43 + .12 * s);
       const stroke = p.paddle * (s < 0 ? -.7 : 1);
       this.wings[i].rotation.set(s * (.23 + .66 * p.wing), s * (.12 + .51 * p.wing + .29 * p.flap * flap),

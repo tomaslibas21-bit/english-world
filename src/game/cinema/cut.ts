@@ -111,6 +111,8 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     b.size=.565; b.x=.461; b.y=.362; b.incline=.8;
     b.spin=b.yaw=-.7-(6*PI-.7)*turn-.68*r(34.36,35.22);
     b.turn=1.36*beat(32.51,33.85,34.47); b.wing=.76-.68*r(34.15,34.77);
+    // Catch the lens once per revolution, after the leaf has gone by.
+    b.nod=.28*Math.max(0,-sin(b.yaw+b.turn));
     b.lean=.18*sin(t*17)*beat(34.06,34.39,35.47); b.step=.19*beat(34.42,34.86,35.34);
     b.look=4*sin(t*13); b.roll=-.19*beat(34.26,34.75,35.3);
     w.ring=.49+.052*sin(t*11); w.ringY=.42; w.ringX=.46;
