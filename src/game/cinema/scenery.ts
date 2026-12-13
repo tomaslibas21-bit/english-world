@@ -185,3 +185,17 @@ export function rack() {
   });
   return new T.Mesh(colourMerge(parts), new T.MeshLambertMaterial({ vertexColors:true }));
 }
+
+export function sandal() {
+  const shape = new T.Shape();
+  shape.moveTo(-.31,.157);
+  shape.bezierCurveTo(-.088,.15,.114,.241,.292,.223);
+  shape.bezierCurveTo(.552,.197,.518,-.188,.298,-.228);
+  shape.bezierCurveTo(.124,-.255,.041,-.108,-.185,-.154);
+  shape.bezierCurveTo(-.55,-.232,-.544,.162,-.31,.157);
+  return new T.Mesh(colourMerge([
+    [new T.ExtrudeGeometry(shape,{depth:.045, bevelEnabled:false, curveSegments:6}), "#392838"],
+    [new T.ShapeGeometry(shape,6).scale(.94,.94,1).translate(0,0,.048),"#75452d"],
+    ...[-1,1].map(s=>[new T.BoxGeometry(.409,.058,.042).rotateZ(-s*.34).translate(.093,s*.073,.076),"#ff7352"] as [T.BufferGeometry,string]),
+  ]), new T.MeshLambertMaterial({vertexColors:true}));
+}
