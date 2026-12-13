@@ -36,7 +36,7 @@ export function filmRect(w: number, h: number, reading = false) {
   const width = Math.max(1, Math.floor(Math.min(w, (h - band) * aspect)));
   const height = Math.max(1, Math.round(width / aspect));
   const left = Math.floor((w - width) / 2);
-  const bottom = Math.max(band - 10, Math.floor((h - height + (portrait ? 52 : band - 24)) / 2));
+  const bottom = Math.max(band - 10, Math.floor((h - height + (portrait ? 194 : band - 24)) / 2));
   return { aspect, width, height, left, top: h - height - bottom, bottom };
 }
 export type FilmRect = ReturnType<typeof filmRect>;

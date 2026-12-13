@@ -3,7 +3,7 @@
   position:absolute; overflow:hidden; container-type:size; isolation:isolate;
   box-shadow:0 0 0 1px #e8c17e47,0 8px 24px #0004;
 }
-.cinema-house, .cinema-card, .cinema-fin {
+.cinema-house, .cinema-card {
   position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
   background:#162f43;
 }
@@ -44,9 +44,11 @@
   .cinema-ticket p { font-size:3.37cqw; letter-spacing:0; }
   .cinema-ticket small { font-size:3.74cqw; }
 }
-.cinema-fin { font-size:27cqh; }
+.cinema-card[data-fin=true] .cinema-ticket svg { position:absolute; width:15%; left:10%; }
+.cinema-card[data-fin=true] .cinema-ticket .cinema-glints { left:auto; right:10%; }
+.cinema-fin { font-size:27cqh; transform:rotate(2deg); }
 .cinema-fin i { position:relative; }
-.cinema-fin b { position:absolute; top:.35em; left:.16em; width:.153em; height:.153em; background:#5de7e2; border-radius:50%; }
+.cinema-fin b { position:absolute; top:.35em; left:.16em; width:.153em; height:.153em; background:#5de7e2; border-radius:50%; box-shadow:inset 0 0 0 .017em #038aaa; }
 .cinema-iris { position:absolute; top:56%; left:61%; transform:translate(-50%,-50%); aspect-ratio:1; border-radius:50%; box-shadow:0 0 0 200cqw #162f43; }
 .cinema-rail {
   position:absolute; inset-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
@@ -70,11 +72,40 @@
 .cinema-pause { grid-row:1; grid-column:1; }
 .cinema-rail button:focus-visible { outline:2px solid #ffd882; outline-offset:2px; }
 .cinema-rail button:hover { background:#394256; }
-.cinema-rail[data-portrait=true] { grid-template-columns:1fr 1fr; padding-top:10px; row-gap:8px; column-gap:12px; }
-.cinema-rail[data-portrait=true] .cinema-words { font-size:min(5.65vw,24px); grid-column:1/-1; min-height:100px; }
+.cinema-rail[data-portrait=true] { grid-template-columns:1fr 1fr; padding-top:12px; row-gap:5px; column-gap:12px; }
+.cinema-rail[data-portrait=true] .cinema-words { font-size:min(5.65vw,24px); grid-column:1/-1; min-height:94px; }
 .cinema-rail[data-portrait=true] .cinema-pause { grid-row:2; justify-self:end; }
 .cinema-rail[data-portrait=true] button.game-exit { grid-row:2; margin:0; }
 @media (max-height:520px) {
   .cinema-words { font-size:min(3.2vw,20px); }
   .cinema-rail button { padding:5px 8px; }
+}
+
+/* The screen keeps its full viewport. Everything in the auditorium sits
+   outside the projected rectangle, including on short phones. */
+.cinema-room { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.cinema-valance {
+  position:absolute; inset:0 0 auto;
+  background:linear-gradient(180deg,#100f20 0%,#18172a88 44%,transparent),
+    radial-gradient(ellipse at 50% 105%,#38505a 0%,#1b2435 45%,transparent 71%),
+    repeating-linear-gradient(90deg,#351c2d,#4b2736 4%,#301b2c 9%,#251929 12.5%);
+  box-shadow:inset 0 -12px 16px -12px #080718;
+}
+.cinema-lip, .cinema-valance::after {
+  position:absolute; inset-inline:0; height:5px;
+  background:linear-gradient(90deg,#815139,#df9f5a 18%,#ffe4a3 50%,#df9f5a 82%,#815139);
+  box-shadow:inset 0 -2px #623826,0 3px 8px #0e0a19;
+}
+.cinema-valance::after { content:""; bottom:0; }
+.cinema-seats {
+  position:absolute; bottom:0; inset-inline:-4%; height:min(13vh,27vw); display:flex; gap:2.5%;
+  background:linear-gradient(transparent,#0b0c1a); align-items:end;
+}
+.cinema-seats i {
+  height:86%; flex:1; position:relative; border-radius:40% 40% 0 0;
+  background:linear-gradient(#672f3f,#281627 85%); box-shadow:inset 0 3px #ab594e,inset 0 9px 16px #a5414033;
+}
+.cinema-seats i:nth-child(2) { height:100%; }
+.cinema-seats i::after {
+  content:""; position:absolute; inset:10% 6% 0; border-top:1px solid #b9554b88; border-radius:45% 45% 0 0;
 }
