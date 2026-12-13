@@ -5,12 +5,14 @@ import { npcVoice } from "../../content/voices";
 import { compose, type Sentence } from "../../convo/compose";
 import { audio, type VisualVoiceSample } from "../audio";
 import type { GameCharacter } from "../characters";
+import { performanceFor } from "./takes";
+import { FILM_FPS } from "./program";
 
 export const CUES = [
   { at: 7, end: 9.25, key: "sg_board_ask" },
-  { at: 10.5, end: 12.5, key: "sg_board_yes" },
+  { at: 10.25, end: 12.5, key: "sg_board_yes" },
   { at: 13.5, end: 16.25, key: "invite" },
-  { at: 16.8, end: 19.65, key: "sg_too_small" },
+  { at: 16.625, end: 19.95, key: "sg_too_small" },
   { at: 20.3, end: 22.5, key: "sg_coming" },
   { at: 26, end: 28.5, key: "sg_again_q" },
   { at: 30, end: 32.5, key: "sg_paddle_now" },
@@ -28,9 +30,9 @@ export async function script() {
   const lesson = await loadSituation("x01-surf");
   if (!lesson) return [];
   const voice = npcVoice(NPCS.surf);
-  return CUES.map(({ key }) => {
+  return CUES.map(({ key }, i) => {
     const sentence = compose(lesson.lines[key][0], {}, { look: () => undefined, formal: false });
-    return { sentence, voice, speed: NPCS.surf.speed ?? 1, text: sentence.say };
+    return { sentence, voice, speed: NPCS.surf.speed ?? 1, text: sentence.say, acted: performanceFor(voice, i) };
   });
 }
 
@@ -48,20 +50,30 @@ export class Dialogue {
     void script().then(lines => {
       if (this.disposed) return;
       this.lines = lines;
-      return audio.prefetch(lines);
+      audio.preloadGateClips(lines.flatMap(l => l.acted ? [l.acted.file] : []));
+      return audio.prefetch(lines.filter(l => !l.acted));
     }).catch(() => { /* An offline projector still plays the visual story. */ });
   }
 
-  private begin(index: number) {
-    const { voice, speed, text } = this.lines[index];
-    const visual = { actor: this.actor, line: index };
+  private begin(index: number, lesson = false) {
+    const { voice, speed, text, acted } = this.lines[index];
     const slow = useStore.getState().settings.slowVoice;
-    const duration = (audio.clipDuration(voice, speed, text) ?? Math.max(1, text.length * 0.07)) / (slow ? 0.82 : 1);
+    const rate = slow ? .82 : 1;
+    if (acted && !lesson) {
+      // The named-clip player handles the course token, decoding and slow speech.
+      const clip = audio.volume > 0 ? audio.playGateClip(acted.file, "cue", slow) : undefined;
+      if (clip?.status !== "unavailable") return {
+        clip, acted, duration: acted.seconds / rate,
+        get pending() { return clip?.status === "loading" || clip?.status === "playing"; },
+        stop: () => clip?.stop(),
+      };
+    }
+    const visual = { actor: this.actor, line: index };
+    const duration = (audio.clipDuration(voice, speed, text) ?? Math.max(1, text.length * 0.07)) / rate;
     const controller = new AbortController();
-    const take = { visual, controller, duration, pending: true, played: false };
+    const take = { visual, duration, pending: true, played: false, stop: () => controller.abort() };
     const finish = (played: boolean) => { take.pending = false; take.played = played; };
     void audio.play(voice, speed, text, { slow, optional: true, visual, signal: controller.signal }).then(finish, () => finish(false));
-    void audio.prefetch(this.lines.slice(index + 1, index + 4)).catch(() => {});
     return take;
   }
 
@@ -81,6 +93,14 @@ export class Dialogue {
     const cue = CUES[index];
     if (!cue) return t;
     if (t < cue.end && this.lines[index] && !this.current) this.current = this.begin(index);
+    // Give a missing or stalled file a short grace period, then use the
+    // lesson. Never restart a sentence that already reached the speaker.
+    const clip = this.current && "clip" in this.current ? this.current.clip : undefined;
+    if (clip && !clip.currentTime && (clip.status === "unavailable" ||
+        (clip.status === "loading" && t - cue.at > .25))) {
+      clip.stop();
+      this.current = this.begin(index, true);
+    }
     if (t >= cue.end && this.current) {
       const hold = this.current.pending ? Math.min(MAX_HOLD - this.extra, t - cue.end + 0.001) : 0;
       this.extra += hold;
@@ -97,8 +117,17 @@ export class Dialogue {
   delivery(t: number): Delivery | undefined {
     const take = this.current;
     if (!take) return;
+    if ("acted" in take) {
+      const time = take.clip?.currentTime ?? t - CUES[this.index].at;
+      const progress = take.clip?.status === "ended" ? 1 : Math.min(1, time / (take.clip?.duration ?? take.duration));
+      const frame = Math.floor(progress * take.acted.seconds * FILM_FPS);
+      const shape = progress < 1 && take.clip?.status !== "loading" ? parseInt(take.acted.shapes[frame] ?? "0", 32) : 0;
+      return { progress, mouth: (shape >> 2) / 7, round: (shape & 3) / 3 };
+    }
     const state = audio.readVisualEnvelope(take.visual, this.sample);
     const live = state === "playing";
+    // HTML media needs the same envelope warm-up as an NPC in town.
+    if (live && this.sample.level === null) audio.level();
     const time = live ? audio.visualElapsed(take.visual) : t - CUES[this.index].at;
     const progress = Math.min(1, time / take.duration);
     const fallback = Math.sin(progress * Math.PI * Math.max(3, Math.round(take.duration * 4))) ** 2;
@@ -112,7 +141,7 @@ export class Dialogue {
     this.stop();
   }
   private stop() {
-    this.current?.controller.abort();
+    this.current?.stop();
     this.current = undefined;
   }
   dispose() {

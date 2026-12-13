@@ -21,7 +21,7 @@ import { useCinema } from "@/game/cinema/state";
 import { Game } from "@/game/Game";
 import type { ModeHost } from "@/game/kit/host";
 import { ModeRegistry } from "@/game/kit/modes";
-import { script, MAX_HOLD, CUES } from "@/game/cinema/speech";
+import { script, MAX_HOLD, CUES, Dialogue } from "@/game/cinema/speech";
 import { NavGrid } from "@/game/nav";
 import { Session } from "@/game/session";
 import { getInterior } from "@/game/world/interiors";
@@ -426,7 +426,14 @@ describe("the museum cinema", () => {
         setVariety(variety);
         const lines = await script();
         expect(lines.length).toBe(12);
-        for (const [i, { voice, speed, text, sentence }] of lines.entries()) {
+        const missing = { default: [3,6,7], neutral: [7,9], spain: [1,7] }[variety];
+        for (const [i, { voice, speed, text, sentence, acted }] of lines.entries()) {
+          if (missing.includes(i + 1)) expect(acted).toBeUndefined();
+          else {
+            expect(acted?.file).toBe(voice.split("_")[0] + "_" + String(i+1).padStart(2, "0") + ".mp3");
+            expect(acted!.seconds / .82).toBeLessThan(CUES[i].end - CUES[i].at + MAX_HOLD);
+            expect(acted!.shapes.length / FILM_FPS).toBeCloseTo(acted!.seconds, 1);
+          }
           expect(voice).toBe(({ default: "es_surf", neutral: "esn_surf", spain: "esp_surf" })[variety]);
           const key = audioKey(voice,speed,text);
           expect(manifest[key]).toBeGreaterThan(0);
@@ -444,6 +451,48 @@ describe("the museum cinema", () => {
     } finally { setVariety("default"); }
     expect(seen.size).toBe(30);
     expect(FILM_SECONDS + MAX_HOLD*CUES.length).toBeLessThanOrEqual(90);
+  });
+
+  it("follows the acted chuckle on the slow playhead and cancels it on pause", async () => {
+    const { mode } = theater();
+    const { renderer } = projector();
+    const clip = { status: "playing" as const, currentTime: 0, duration: 2.14/.82, stop: vi.fn() };
+    const play = vi.spyOn(audio, "playGateClip").mockReturnValue(clip);
+    vi.spyOn(audio, "prefetch").mockResolvedValue();
+    const warm = vi.spyOn(audio, "preloadGateClips").mockImplementation(() => {});
+    useStore.setState({ settings: { ...DEFAULT_SETTINGS, slowVoice: true } });
+    mode.start();
+    mode.project(renderer, 390, 844, 0);
+    await vi.waitFor(() => expect(warm).toHaveBeenCalled());
+    expect(warm.mock.calls[0][0]).toHaveLength(9);
+    const speech = mode["speech"]!;
+    speech.advance(10.3);
+    expect(play).toHaveBeenCalledWith("es_02.mp3", "cue", true);
+    expect(speech.delivery(11)?.mouth).toBe(1);
+    clip.currentTime = .44;
+    expect(speech.delivery(11)?.mouth).toBe(0);
+    expect(speech.advance(12.6)).toBeLessThan(12.5);
+    mode.action("pause");
+    expect(clip.stop).toHaveBeenCalledOnce();
+    mode.dispose();
+  });
+
+  it("drops a stalled file before starting the same lesson line", async () => {
+    theater();
+    const film = new WaveFilm();
+    const clip = { status: "loading" as const, currentTime: 0, stop: vi.fn() };
+    vi.spyOn(audio, "playGateClip").mockReturnValue(clip);
+    vi.spyOn(audio, "prefetch").mockResolvedValue();
+    const play = vi.spyOn(audio, "play").mockResolvedValue(true);
+    const speech = new Dialogue(film.coach.actor);
+    try {
+      await vi.waitFor(() => expect(audio.prefetch).toHaveBeenCalled());
+      speech.advance(7);
+      expect(play).not.toHaveBeenCalled();
+      speech.advance(7.3);
+      expect(clip.stop).toHaveBeenCalledOnce();
+      expect(play.mock.calls[0].slice(0,3)).toEqual(["es_surf", 1, "¿Qué tabla quieres?"]);
+    } finally { speech.dispose(); film.dispose(); }
   });
 
   it("plays without input even if unvoiced, retaining the last line to read on pause", async () => {
