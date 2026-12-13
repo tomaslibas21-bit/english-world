@@ -23,9 +23,11 @@ import argparse, collections, hashlib, json, re, sys
 from pathlib import Path
 
 SETS = {
-    "pc-lt": dict(target="es", helper="lt", foreign="es", prompt="lt", units="pairs", mode="phrases", tempo=1.2),
+    "pc-lt": dict(target="es", helper="lt", foreign="es", prompt="lt", units="pairs", mode="phrases", tempo=1.2,
+                  phrase_mp3="{id}.phrases.mp3"),
     "pc-en": dict(target="es", helper="lt", foreign="es", prompt="en", units="pairs", mode="lines", tempo=1.2),
-    "mh": dict(target="en", helper="lt", foreign="en", prompt="lt", units="dicts", mode="phrases", tempo=1.2),
+    "mh": dict(target="en", helper="lt", foreign="en", prompt="lt", units="dicts", mode="phrases", tempo=1.2,
+               phrase_mp3="{id}.mp3"),  # English Master names a phrase recording after its text
 }
 # A piece that opens with one of these words (in small letters) depends on the sentence it was cut from.
 DEPENDENT = {
@@ -61,7 +63,9 @@ def tidy(text, lang):
         s = re.sub(r"[\s,;:.…—–-]+$", "", s)
         s = re.sub(r"^[\s,;:.…—–-]+", "", s)
         # quotes and brackets around the whole phrase, or left alone at one end
-        for a, b in (("«", "»"), ("„", "“"), ("“", "”"), ('"', '"'), ("‘", "’"), ("(", ")"), ("[", "]")):
+        # Lithuanian quotes open with „ and close with “, English ones open with “: one style per phrase
+        quotes = [("„", "“")] if "„" in s else [("“", "”")]
+        for a, b in [("«", "»"), *quotes, ('"', '"'), ("‘", "’"), ("(", ")"), ("[", "]")]:
             if s.startswith(a) and s.endswith(b) and len(s) > 2 and s.count(a) == 1 and s.count(b) == 1:
                 s = s[1:-1].strip()
             if a == "‘":  # ’ is also the apostrophe (I’m, don’t): never removed on its own
@@ -165,6 +169,29 @@ def piece_units(units, pieces):
     return out
 
 
+def validate(od):
+    """The starter decks' rules (english-world tests/phrase-set-check.ts) and the tidying, for every deck written."""
+    ids = set()
+    for f in od.glob("*.json"):
+        if f.name in ("index.json", "report.json"):
+            continue
+        for it in json.loads(f.read_text())["items"]:
+            assert it["id"] not in ids, it["id"]
+            ids.add(it["id"])
+            assert " ".join(it["words"]) == it["f"] and 2 <= len(it["words"]) <= 7 and len(it["f"]) <= 40, it
+            assert it["p"].strip() and len(it["t"]) == len(it["words"]), it
+            last = 0
+            for a, b in it["t"]:
+                assert a >= last - 0.001 and b > a, it
+                last = b
+            assert re.match(r"^ph-[0-9a-f]{10}\.mp3$", it["fClip"]) and re.match(r"^ph-[0-9a-f]{10}\.mp3$", it["pClip"]), it
+            units = it.get("u") or [[u["en"], u["lt"]] for u in it.get("units", [])]
+            assert not units or " ".join(u[0] for u in units) == it["f"], it
+            m = LETTER.search(it["f"])
+            assert m and not it["f"][m.start()].islower(), it
+            assert not re.search(r"[,;:.…—–-]$", it["f"]), it
+
+
 def build(course, set_id, out, mode=None):
     cfg = SETS[set_id]
     mode = mode or cfg["mode"]
@@ -218,7 +245,7 @@ def build(course, set_id, out, mode=None):
                 easy = ".easy" in fid
                 folders = acfg.get("easy", acfg) if easy and isinstance(acfg.get("easy"), dict) else acfg
                 base = folders.get("phraseBaseUrl") or acfg.get("phraseBaseUrl")
-                audio_file = f"{fid}.mp3" if "phrases" in fid else f"{fid}.phrases.mp3"
+                audio_file = cfg.get("phrase_mp3", "{id}.phrases.mp3").format(id=fid)
             else:
                 folders = acfg.get("easy", acfg) if ".easy" in fid and isinstance(acfg.get("easy"), dict) else acfg
                 base = folders.get("baseUrl")
@@ -313,6 +340,7 @@ def build(course, set_id, out, mode=None):
             (od / f"{fid}.json").write_text(json.dumps({"id": fid, "section": section, "items": items},
                                                        ensure_ascii=False, separators=(",", ":")))
             index.append({"id": fid, "section": section, "group": group, "n": len(items)})
+    validate(od)
     uniq = {}
     for c in cuts:
         uniq.setdefault(c["clip"], c)
