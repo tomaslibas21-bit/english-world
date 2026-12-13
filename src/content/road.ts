@@ -25,6 +25,8 @@ export interface RoadEdge {
   label: string;
   sign: { x: number; z: number; rot: number };
   return: { x: number; z: number; rot: number };
+  /** Stage the lift on the opposite shoulder when scenery blocks the usual one. */
+  mirrorTurnout?: boolean;
   /** For a street that bends around an existing building before the town boundary. */
   bend?: { from: number; to: number; streetZ: number; radius?: number };
 }
@@ -48,8 +50,10 @@ const mainWest: RoadEdge = { ...roadEdge("main-west", "Main Street", -109.7, -8,
 export const ROAD_EDGES = [
   mainWest,
   roadEdge("main-east", "Main Street", 179.7, -39, 10, east, desertRoad, { from: 101, to: 133, streetZ: -8 }),
-  { ...roadEdge("harbor-west", "Harbor Road", -109.7, -39, 9, west, desertRoad, { from: -94, to: -109, streetZ: -55, radius: 7 }),
-    sign: { x: -108.5, z: -31.6, rot: east }, return: { x: -106.8, z: -44, rot: east } },
+  // Leave the full width of the crest clear of the south wall of Slate Cove.
+  { ...roadEdge("harbor-west", "Harbor Road", -109.7, -35, 9, west, desertRoad, { from: -94, to: -109, streetZ: -55, radius: 7 }),
+    mirrorTurnout: true,
+    sign: { x: -108.5, z: -27.6, rot: east }, return: { x: -106.8, z: -40, rot: east } },
   roadEdge("harbor-east", "Harbor Road", 179.7, -67.5, 9, east, desertRoad, { from: 115, to: 135, streetZ: -55 }),
   roadEdge("oak-west", "Oak Avenue", -109.7, 38, 9, west, desertRoad),
   roadEdge("oak-east", "Oak Avenue", 179.7, 38, 9, east, desertRoad),

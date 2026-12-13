@@ -12,7 +12,7 @@ import {
 import { Colliders } from "../src/game/world/util";
 import { ROAD_EDGES } from "../src/content/road";
 import { SlateCoveArt } from "../src/game/world/slateCoveArt";
-import { approachZ, frameFor } from "../src/game/world/roadExit";
+import { approachZ, exitCoordinates, exitHalf, frameFor, roadCenter } from "../src/game/world/roadExit";
 import { buildSlateCove } from "../src/game/world/slateCove";
 import { Ledges } from "../src/game/ledges";
 import * as caveCode from "../src/game/cave/zone";
@@ -206,6 +206,23 @@ describe("the dry headland and ring", () => {
     const art = buildSlateCove();
     expect(Ledges.build(art, wall).things).toHaveLength(0);
     art.geometry.dispose(); art.material.dispose();
+  });
+
+  it("keeps the full Harbor Road crest clear of the grove and the slate headland", () => {
+    const exit = ROAD_EDGES.find(({ id }) => id === "harbor-west")!;
+    for (const [x, z, scale] of RING_MAPLES) {
+      const p = exitCoordinates(x, z, exit);
+      expect(Math.abs(p.x - roadCenter(p.s)) - 0.35 * scale).toBeGreaterThan(exitHalf(p.s) + 1);
+    }
+    const cove = buildSlateCove();
+    try {
+      for (let s = -29; s <= 28; s++) {
+        for (const side of [-1, 0, 1]) {
+          const eye = new Vector3(roadCenter(s) + side * exitHalf(s), 20, -s).applyMatrix4(frameFor(exit).toTown);
+          expect(new Raycaster(eye, new Vector3(0, -1, 0)).intersectObject(cove), `at ${eye.x}, ${eye.z}`).toHaveLength(0);
+        }
+      }
+    } finally { cove.geometry.dispose(); cove.material.dispose(); }
   });
 
   it("keeps the ring's maples out of reach: beyond the town's edge, south of the cove and clear of the desert road", () => {

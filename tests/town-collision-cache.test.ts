@@ -102,8 +102,8 @@ describe("Maple Harbor collision asset", () => {
     // Include the glow8/mh geometry: fountain, curbs, hotel canopy, shore, branching maples and market finishes.
     // The museum ticket desk uses room colliders, covered in talk-counter-framing.test.ts.
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(LIBRARY_ENABLED
-      ? "25e33ef15fb1c3c7b98b2288073f41ffdac3578fd89cdb518503b176920b63ed"
-      : "29abb9fde04c34ecd613be51535ba962a3292931ee4c045657d9b6ef29d3c1dc");
+      ? "f8fee9ebd7b4f86d7cab38493f2ea21ce95d0b64a34a836bd2e64cdea2452719"
+      : "22eaa7a22406452ffd8613b8cd97a3b0b496b6a62410184e26ba02e6bfe87f8c");
     expect(restored.field.solidAt(120.75, 4.6, 4)).toBe(false);
     if (LIBRARY_ENABLED) {
       expect(restored.field.solidAt(22, 1.6, 46.8)).toBe(false);

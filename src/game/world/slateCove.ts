@@ -263,14 +263,15 @@ export function buildSlateCove() {
     parts.push([geo, rock[Math.floor(q() * rock.length)]]);
     if (q() < 0.55) slab(x + (q() - 0.5) * w * 0.4, h * 0.88, z, w * 0.62, 0.32, d * 0.55, q() * 6.28, moss[Math.floor(q() * moss.length)]);
   };
-  for (let z = B.minZ - 4; z <= B.maxZ + 7; z += 2.9) {
+  // Taper the headland along the cove wall before it reaches the Harbor Road bend.
+  for (let row = 0; row < 13; row++) {
+    const z = B.minZ - 4 + row * 1.7;
     crag(-144.8 - q() * 1.2, z + (q() - 0.5) * 1.4, 3.4 + q() * 1.6, 2.1 + q() * 1.3, 3 + q() * 1.4);
     crag(-149.5 - q() * 1.5, z + 1.4 + (q() - 0.5) * 1.4, 4.6 + q() * 2, 4.4 + q() * 2.4, 4.2 + q() * 2);
     crag(-155 - q() * 2, z + (q() - 0.5) * 2, 6 + q() * 2.5, 9 + q() * 4, 5.5 + q() * 2.5);
     crag(-162 - q() * 2, z + 1.4 + (q() - 0.5) * 2, 8 + q() * 3, 12 + q() * 4.5, 7 + q() * 3);
   }
-  // (one more at its southern tail, in front of the desert crest's cactus there; the ring's maples do the rest)
-  crag(-151.4, -32.4, 4.6, 5.6, 4.2);
+  crag(-151.4, -46.4, 4.6, 5.6, 4.2);
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   parts.push([lintel, rock[2]], ...samplingOnly);
   const geometry = colourMerge(parts);

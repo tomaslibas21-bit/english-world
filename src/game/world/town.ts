@@ -176,8 +176,8 @@ export function buildTown(): Town {
     g.translate(hx, -s * 0.15, hz);
     const distance = MAPLE_BLOCKS ? Math.hypot(hx - 35, hz - 30) : 0;
     const band = distance < 235 ? 0 : distance <= 275 ? 1 : 2;
+    if (ROAD_EDITION.enabled) shapeExitHill(g, hx, hz, 1.6 * s, 1.2 * s);
     if (ROAD_EDITION.enabled && hx < WORLD.minX) {
-      shapeExitHill(g, hx, hz, 1.6 * s, 1.2 * s);
       westHills.push([g, hillColors[band]]);
     } else M.add("hills", hillMats[band], g, false, true);
   }
@@ -293,7 +293,10 @@ export function buildTown(): Town {
           float meadow = max(flank, smoothstep(${EXIT_PREVIEW_LENGTH}.0, ${EXIT_MEADOW.blendEnd}.0, vExitGround.y));
           float roadFog = smoothstep(${EXIT_HAZE.near}.0, ${EXIT_HAZE.far}.0, vFogDepth);
           float meadowFog = smoothstep(fogNear, fogFar, vFogDepth);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, max(meadow * vMeadowFog, vTownSurface)));
+          // From above, the short driving fog paints bright patches on the much darker meadow.
+          float aerial = smoothstep(10.0, 28.0, cameraPosition.y);
+          float townFogWeight = max(aerial, max(meadow * vMeadowFog, vTownSurface));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, townFogWeight));
         #endif
       `);
     };
@@ -1525,9 +1528,10 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     M.add("tower", mat("#dde6ee"), cylGeo(1.6, 2, 24, b.x + 12, 12, b.z + 16, 12));
     M.add("tower-top", darkGlass, cylGeo(3, 2.4, 3, b.x + 12, 25.5, b.z + 16, 12));
     M.add("tower-cap", mat("#2b5d8a"), cylGeo(3.3, 3.3, 0.5, b.x + 12, 27.2, b.z + 16, 12));
-    // parked plane
-    buildPlane(M, 176, 12);
-    col.addBox(176, 42, 22, 2.8);
+    // Park south of the extended Oak Avenue, with room for the wing and the exit sign.
+    const planeZ = 60;
+    buildPlane(M, 176, planeZ);
+    col.addBox(176, planeZ, 22, 2.8);
   }
   if (b.style === "apartments") {
     for (let f = 1; f < 5; f++) for (const o of [-7, 0, 7]) {
@@ -2152,9 +2156,8 @@ function cafeTable(M: Merger, col: Colliders, x: number, z: number, umbrella: st
   col.addCircle(x, z, 0.9);
 }
 
-function buildPlane(M: Merger, x: number, z: number) {
+function buildPlane(M: Merger, x: number, cz: number) {
   const white = mat("#f4f6f8"), blue = mat("#2b5d8a");
-  const cz = z + 30;
   const body = cylGeo(1.4, 1.2, 22, 0, 0, 0, 14).rotateZ(Math.PI / 2).translate(x, 2.6, cz);
   const wing = boxGeo(3, 0.3, 20, x, 2.4, cz);
   const fin = boxGeo(2.5, 3.2, 0.3, x + 10, 4.2, cz);

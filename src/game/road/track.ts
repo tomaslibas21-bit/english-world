@@ -39,7 +39,8 @@ export function dune(s: number, x: number) {
 export const ground = (s: number, x: number, y = 0) => new THREE.Vector3(center(s) + x, height(s) + dune(s, x) + y, -s);
 
 const ACROSS = [ROAD_HALF, 8.3, 12, 20, 34, 56, 92, 160, 320];
-const PREVIEW_ACROSS = [ROAD_HALF, 8.3, 12, 20, 28, EXIT_VERGE, 40, EXIT_MEADOW.blend, EXIT_MEADOW.edge];
+const OPENING_SHOULDER = 18;
+const PREVIEW_ACROSS = [ROAD_HALF, 8.3, OPENING_SHOULDER, 20, 28, EXIT_VERGE, 40, EXIT_MEADOW.blend, EXIT_MEADOW.edge];
 const OPENING_ACROSS = [...PREVIEW_ACROSS, ...ACROSS.filter((x) => x > EXIT_MEADOW.edge)];
 const SAND = ROAD_LOOK.sand.map((c) => new THREE.Color(c));
 const SHOULDER = new THREE.Color(ROAD_LOOK.shoulder).lerp(new THREE.Color("#efd1a3"), 0.48);
@@ -74,7 +75,10 @@ function terrain(s0: number, length = PIECE_LENGTH, meadow?: THREE.Color, townPr
           p.x -= center(s) * opening * smoothstep(Math.abs(x), 20, EXIT_MEADOW.blend);
           const verge = side > 0 ? EXIT_MEADOW.coastVerge : EXIT_VERGE;
           const blend = side > 0 ? EXIT_MEADOW.coastBlend : EXIT_MEADOW.blend;
-          const shoulder = 1 - smoothstep(Math.abs(p.x), verge, blend);
+          // The parallel Harbor Road and Oak Avenue previews take over the outer slopes.
+          const shoulder = townPreview
+            ? 1 - (side > 0 ? smoothstep(x, OPENING_SHOULDER, 20) : smoothstep(-x, 28, EXIT_VERGE))
+            : 1 - smoothstep(Math.abs(p.x), verge, blend);
           const corridor = townPreview ? smoothstep(s, -EXIT_MEADOW.apron, 0) * (1 - smoothstep(s, EXIT_PREVIEW_LENGTH, EXIT_MEADOW.blendEnd)) : 1;
           const grass = opening * (1 - corridor * shoulder);
           const meadowY = EXIT_MEADOW.y - CREST_HEIGHT;
@@ -109,12 +113,13 @@ export const POLE_GAP = PIECE_LENGTH / 2;
 export const POLE_X = 12.5;
 const POLE_FIRST = 10;
 const OPENING_SIGHTLINE = 96;
-const OPENING_SHOULDER = 24;
-// Keep the far end of the last opening span wide until the entire sightline is clear.
-// The road center stays inside ±10 m. Keep scenery outside the full camera-to-gate corridor.
-const sightlineOffset = (s: number, x: number, margin: number) =>
-  Math.sign(x) * Math.max(Math.abs(x), margin - Math.sign(x) * center(s));
-const poleOffset = (s: number) => sightlineOffset(s, s < OPENING_SIGHTLINE + POLE_GAP ? OPENING_SHOULDER : POLE_X, 23);
+// Keep the first poles and their wires in the gap before Harbor Road in both views.
+const sightlineOffset = (s: number, x: number, margin: number) => {
+  const offset = Math.sign(x) * Math.max(Math.abs(x), margin - Math.sign(x) * center(s));
+  if (s >= EXIT_PREVIEW_LENGTH) return offset;
+  return THREE.MathUtils.clamp(offset, -28, OPENING_SHOULDER);
+};
+const poleOffset = (s: number) => s < EXIT_PREVIEW_LENGTH ? OPENING_SHOULDER : sightlineOffset(s, POLE_X, 23);
 export const firstPole = () => ground(POLE_FIRST, poleOffset(POLE_FIRST), 6.33);
 function wire(s0: number, gap = POLE_GAP, x0 = poleOffset(s0), x1 = poleOffset(s0 + gap)) {
   const positions: number[] = [], index: number[] = [];
@@ -682,6 +687,13 @@ export class Track {
       return geometry;
     });
     const detail = mergeGeometries([shoulder, ...parts], false)!;
+    // The shared pole sits beyond this narrower shoulder. Extend only its foot
+    // into the meadow, keeping the crossarm in place for the driving handoff.
+    const positions = detail.getAttribute("position");
+    const base = ground(POLE_FIRST, poleOffset(POLE_FIRST)).y;
+    for (let i = shoulder.getAttribute("position").count; i < positions.count; i++) {
+      if (positions.getY(i) < base) positions.setY(i, EXIT_MEADOW.y - CREST_HEIGHT - 0.1);
+    }
     shoulder.dispose();
     parts.forEach((part) => part.dispose());
     return detail;
