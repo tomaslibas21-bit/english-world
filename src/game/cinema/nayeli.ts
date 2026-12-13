@@ -6,7 +6,7 @@ import type { Delivery } from "./speech";
 export function facePose() {
   return {
     x: .25, y: .62, scale: .98, yaw: .44, pitch: .12, roll: -.06, lean: 0, braid: 0,
-    glance: .01, down: .005, cross: 0, brow: .004, doubt: 0, smile: .02, oh: 0, eyes: 1, palm: 0,
+    glance: .01, down: .005, cross: 0, brow: .004, doubt: 0, smile: .02, oh: 0, eyes: 1, peek: false, palm: 0,
   };
 }
 export type FacePose = ReturnType<typeof facePose>;
@@ -18,7 +18,27 @@ export class Nayeli {
   nose = new T.Vector3();
   tie = new T.Vector3();
 
-  constructor() { this.face.shadow.visible = false; }
+  private inverse = new T.Quaternion();
+  private peek = false;
+  private wink: number[] = [];
+  private index: T.BufferAttribute;
+  private original: T.TypedArray;
+
+  constructor() {
+    this.face.shadow.visible = false;
+    // The town rig blinks both eyes together. For the one-eye peek omit
+    // the left white and iris and the opposite lid on this instance only.
+    const skin = this.actor.root.children.find(o => o instanceof T.SkinnedMesh)!;
+    const { position, skinIndex } = skin.geometry.attributes;
+    this.index = skin.geometry.index!;
+    this.original = this.index.array.slice();
+    for (let i=0; i<this.original.length; i+=3) {
+      const v = this.original[i];
+      const bone: T.Object3D = skin.skeleton.bones[skinIndex.getX(v)];
+      if (position.getX(v) < 0 ? bone === this.face.eyes || bone === this.rig.eye : bone === this.face.lids)
+        this.wink.push(i);
+    }
+  }
 
   pose(p: FacePose, aspect: number, delivery?: Delivery) {
     const { root } = this.actor;
@@ -34,7 +54,8 @@ export class Nayeli {
     root.position.x += (p.x - .5) * aspect;
     root.position.y += p.y;
     root.position.z -= .29;
-    head.rotation.set(p.pitch, p.yaw * .55, p.roll - p.lean * .58, "YXZ");
+    head.rotation.set(p.pitch, p.yaw, p.roll, "YXZ");
+    head.quaternion.premultiply(this.inverse.copy(root.quaternion).invert());
     hair!.rotation.set(-.04, 0, p.braid);
     upperL.rotation.set(-.27, 0, -.2);
     foreL.rotation.set(-.47, 0, -.21);
@@ -44,8 +65,14 @@ export class Nayeli {
     // Both irises share a bone about the bridge of the nose.
     eye.position.set(p.glance * (1 - p.cross), -p.down, .009*p.cross);
     eye.scale.x = 1 - .24*p.cross;
-    eyes.scale.y = Math.max(.0001, p.eyes);
-    lids.scale.setScalar(p.eyes < .1 ? 1 : .00001);
+    eyes.scale.set(1,p.eyes,1);
+    if (p.eyes < .1) eyes.scale.setScalar(.00001);
+    lids.scale.setScalar(p.eyes < .1 || p.peek ? 1 : .00001);
+    if (p.peek !== this.peek) {
+      this.peek = p.peek;
+      for (const i of this.wink) this.index.setXYZ(i,this.original[i],this.original[p.peek?i:i+1],this.original[p.peek?i:i+2]);
+      this.index.needsUpdate = true;
+    }
     const open = delivery?.mouth ?? p.oh;
     const round = delivery?.round ?? .96;
     browL.position.y = browY + p.brow + p.doubt * .022 + open*.007;

@@ -4,7 +4,7 @@ import { colourMerge } from "../world/util";
 
 export type Place = "house" | "school" | "shore" | "sea" | "spin" | "print" | "lagoon" | "sand";
 const cream = "#fff2ce";
-const sea = "#28c6bf";
+
 const navy = "#17394a";
 
 // Background paintings in units of 1/1000 of the frame height. One texture,
@@ -29,6 +29,7 @@ export class Scenery {
     this.last = key;
     const w = aspect * 1000, wide = aspect > 1.5;
     const scale = wide ? .9 : .65;
+    if (this.canvas.height !== 1000 * scale) this.texture.dispose();
     this.canvas.width = Math.ceil(w * scale);
     this.canvas.height = 1000 * scale;
     const c = this.canvas.getContext("2d")!;
@@ -103,7 +104,7 @@ export class Scenery {
     } else {
       const school = place === "school";
       const land = place === "shore" || school || place === "lagoon" || place === "sand";
-      const h = school ? 538 : land ? 568 : 642;
+      const h = school ? 538 : place==="lagoon" ? 370 : place==="sand" ? 651 : land ? 568 : 642;
       rect(gradient("#56b9dc","#fff4d4",0,h+25),0,0,w,1000);
       const sunX = w * (school ? .39 : place === "lagoon" ? .2 : .8);
       oval("#fff6bc6b",sunX,185,123,123); oval("#fff3b7",sunX,185,96,96);
@@ -127,12 +128,24 @@ export class Scenery {
       rect("#877969",boat-41,h-27,5,50); rect("#877969",boat+32,h-27,5,50);
       rect("#fef6d4",boat-52,h-34,103,10);
       if (land) {
-        const y = school ? 706 : 728;
+        const y = school ? 706 : place==="lagoon" ? 517 : place==="sand" ? 781 : 728;
         rect("#f7ffff",0,y-18,w,35);
         rect(gradient("#ffedbc", "#efb178",y,1000),0,y,w,1000-y);
         flecks(y,80,true);
-        palm(w*.96,y,.84,-1); palm(w*.03,y,1.15);
-        if (!school) {
+        if (place==="lagoon") {
+          palm(w*1.04,y,.62,-1);
+          // The pressed rim is a little coastline at deck height.
+          oval("#d6975b",w*.52,867,w*.67,208);
+          oval("#ffcf82",w*.52,894,w*.67,208);
+          oval("#57dacf",w*.52,921,w*.67,208);
+          for (const x of [.12,.16,.82,.86]) oval("#f5b775",x*w,665,18,17);
+          for (let j=-2;j<3;j++) oval(j%2?"#ff9673":"#fff0c1",w*.85+j*16,605,16,42,j*.28);
+        } else if (place==="sand") {
+          palm(w*1.04, y,1.36,-1);
+        } else {
+          palm(w*1.03,y,.77,-1); palm(w*.01,y,.92);
+        }
+        if (place==="shore") {
           oval("#ca9256", w*.93,y+9,175,10);
           rect("#965a49", w*.93-9,y-202,18,210);
           path("#bb7639",w*.93-165,y-145,w*.93,y-238,w*.93+165,y-145);
@@ -179,7 +192,7 @@ export class Scenery {
 export function rack() {
   const parts = [BOARDS.sup, BOARDS.short, BOARDS.long].flatMap((b,i) => {
     const pieces = surfboardParts(b.len, b.wid, b.deck, b.stripe, b.thick);
-    for (const [g] of pieces) g.rotateX(-Math.PI/2).rotateZ((1-i)*.085).scale(.26,.26,.26)
+    for (const [g] of pieces) g.rotateX(Math.PI/2).rotateZ(Math.PI).rotateZ((1-i)*.085).scale(.26,.26,.26)
       .translate((i-1)*.177,.198+b.len*.13,0);
     return pieces;
   });

@@ -107,7 +107,7 @@ export class Dialogue {
   }
 
   interrupt() {
-    if (this.current?.pending) this.replay = true;
+    if (this.current) this.replay = true;
     this.stop();
   }
   private stop() {

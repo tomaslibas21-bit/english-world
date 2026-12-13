@@ -42,8 +42,8 @@ export class WaveFilm {
     this.camera.updateMatrixWorld();
     this.scene.background = place === "house" ? blue : this.set.paint(place,aspect);
     this.boards.visible = t>=5.5 && t<12.5;
-    this.boards.position.set(((t<7?.195:t<9?.877:.059)-.5)*aspect, t<9?0:-.07,-.29);
-    this.boards.scale.setScalar(t<7?1:t<9?1.12:1.55);
+    this.boards.position.set(((t<7?.195:t<9?.957:.059)-.5)*aspect, t<9?0:-.07,-.29);
+    this.boards.scale.setScalar(t<7?.94:t<9?1.12:1.55);
     this.shoe.visible = shoe>0;
     this.shoe.position.set((shoe-1)*1.62, .46+(1-shoe)*.72, .09+(1-shoe)*.56);
     this.shoe.scale.set(.92*aspect,1,1);
@@ -67,7 +67,7 @@ export class WaveFilm {
       const off = smoothstep(t,69.64,70.08)*(tag?0:1);
       const x = (b.x-.5)*aspect + (tag?-.196:.14);
       d.set(lerp(x,nose.x,arc)-.38*off, lerp(b.y+.093,nose.y+.021,arc)+.84*arc*(1-arc)+.61*off + (arc===1?bounce:0),
-        Math.max(.18,nose.z+.064));
+        lerp(.24,nose.z+.052,arc));
     }
     this.bead.scale.set(drop,drop*stretch,drop);
     this.sea.pose(t,aspect,w,b);

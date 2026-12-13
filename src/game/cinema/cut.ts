@@ -21,34 +21,34 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
   b.x = offer;
   n.x = wide ? .28 : .236;
   n.y += .005*sin(t*4);
-  b.blink = Math.max(...[6.1,8.52,10.05,15.2,19.5,22.17,24.78,28.59,32.33,34.34,37,42.71,47.26,53.42,57.22,61.35,65.41,69.2,76.94,79.18]
+  b.blink = Math.max(...[6.1,8.52,10.05,15.2,19.5,22.17,24.78,28.59,32.33,34.34,37,42.71,47.26,53.42,57.22,61.35,65.41,69.2,76.94,79.39]
     .map(a => beat(a-.069,a,a+.095)));
   if ([8.6,11.67,15.39,19.14,21.6,27.73,31.9,38.04,41.98,44.86,47.8,56.94,65.7,69.76].some(a=>t>=a && t<a+.11)) n.eyes = 0;
   if (t < 5.5 || (t >= 73 && t < 75.5) || t>=80) {
     place = "house"; n.scale = b.size = 0;
   } else if (t < 7) {
     place = "school"; n.scale = 0; b.leaf = false;
-    b.x = -.19 + .68*r(5.5,6.12) - .095*r(6.12,6.41);
+    b.x = -.19 + .748*r(5.5,6.12) - .095*r(6.12,6.41);
     b.y = .45 + .072*sin((t-5.5)*5);
-    b.size = .303; b.flap = 1; b.wing = .8; b.yaw = PI*r(6.15,6.51);
+    b.size = .33; b.flap = 1; b.wing = .8; b.yaw = -PI*r(6.04,6.28);
     b.lean = .51*beat(5.86,6.1,6.36);
     b.nod = -.45*r(6.61,6.99);
   } else if(t<9) {
     place = "shore";
-    n.palm = r(7,7.64)-r(8.52,9); n.brow += .018*beat(7.21,7.8,8.66);
+    n.scale=.89; n.palm = r(7,7.64)-r(8.52,9); n.brow += .018*beat(7.21,7.8,8.66);
     n.down = .017*r(8.45,8.64); n.pitch = .08+.4*r(8.57,9);
-    b.leaf = false; b.size = .37; b.x = wide ? .54 : .56;
-    b.y = .4+.022*sin(t*7)-.87*r(8.62,9.12);
+    b.leaf = false; b.size = .351; b.x = wide ? .586 : .639;
+    b.y = .507+.022*sin(t*7)-.87*r(8.62,9.12);
     b.wing = .85; b.flap = 1; b.nod = .26*beat(7.53,7.87,8.24)-.81*r(8.36,8.69);
     b.look = -1.6*r(8.18,8.39);
   } else if(t<12.5) {
     place = "shore";
     n.x -= .05; n.y = 1.48-.89*r(9.68,10.47);
-    n.pitch = .24 + nod(11.62); n.yaw = .58;
-    b.size = .465; b.y = .19; b.lift = 1.76*(1-r(9,9.92))+.1*beat(9.92,10.11,10.34);
+    n.pitch = .165 + nod(11.62); n.yaw = .58;
+    b.size = .423; b.y = .19; b.lift = 1.76*(1-r(9,9.92))+.1*beat(9.92,10.11,10.34);
     b.squash = 1-.22*beat(9.77,9.97,10.26);
-    b.wing = .83*(1-r(9.91,10.34)); b.flap = b.wing; b.yaw = PI*r(10.03,10.44);
-    b.nod = .44*r(10.31,10.83)-nod(11.89);
+    b.wing = .83*(1-r(9.91,10.34)); b.flap = b.wing; b.yaw = -PI*r(10.03,10.44);
+    b.nod = .29*r(10.31,10.83)-nod(11.89);
     w.shadow = .146;
   } else if(t<13.5 || (t>=51.5 && t<54.5)) {
     place = "print"; n.scale = 0;
@@ -66,13 +66,13 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
   } else if(t<16.5) {
     place = "shore"; n.scale=.78; n.y -= .092*beat(13.9,14.67,15.86);
     n.palm = .8*beat(13.5,14.66,16.22); n.pitch += .26*beat(13.9,14.67,15.86);
-    b.size = .413; b.yaw = PI*(1-r(15.67,16.27)); b.nod = .26*(1-r(15.49,15.81));
+    b.size = .413; b.yaw = -PI*(1-r(15.67,16.27)); b.nod = .26*(1-r(15.49,15.81));
     b.squash = 1-.27*beat(14.68,15.25,15.87); b.wing=.5*beat(15.26,15.77,16.31);
     w.level=.19; w.ride=true;
   } else if(t<20) {
     n.yaw=.59-.96*r(18.47,19.27); n.glance=.012-.025*r(18.31,18.56);
     n.palm = .95*beat(17.16,18.12,18.86); n.doubt = beat(16.65,17.92,19.2);
-    b.x = .64; b.size = .42; b.yaw = PI*(1-r(18,18.65));
+    b.x = .64; b.size = .42; b.yaw = -PI*(1-r(18,18.65));
     b.look = -1.26; b.nod = -.55 + .22*r(18.62,19.73); b.lean = -.24*beat(18.44,19.19,19.99);
     w.level = .23; w.ride = true; w.crest = -.18+1.41*u(16.91,19.79); w.height=.062; w.width=.13;
   } else if(t<22.5) {
@@ -102,7 +102,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     const paddle = voice?.progress ?? u(30,32);
     const stroke = Math.max(0, sin(paddle*6*PI-.8));
     n.scale=.87; n.palm=.62*stroke; n.brow=.022; n.pitch=.06+.18*stroke;
-    b.x=.651; b.size=.47; b.squash=.89-.095*stroke; b.lean=-.23-.12*stroke;
+    b.x=.651; b.size=.41; b.squash=.89-.095*stroke; b.lean=-.23-.12*stroke;
     b.nod=.28; b.paddle=stroke*(paddle>.66?1.26:.87); b.yaw=b.spin=-.7*r(31.82,32.5);
     w.level=.26; w.ride=true; w.spray=stroke; w.sprayX=.62;
   } else if(t<35.5) {
@@ -116,44 +116,44 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     w.ring=.49+.052*sin(t*11); w.ringY=.42; w.ringX=.46;
     w.spray=u(34.08,34.66); w.sprayX=.47; w.sprayY=.42;
   } else if(t<39.5) {
-    n.scale=1.11; n.doubt=beat(35.56,36.64,38.81); n.smile=.004+.022*r(38.26,38.79);
+    n.scale=1.015; n.x-=.024; b.x+=.027; n.doubt=beat(35.56,36.64,38.81); n.smile=.004+.022*r(38.26,38.79);
     n.roll=.13-.31*r(35.55,36.86); n.pitch=.21;
     const wobble = (1-r(35.5,38))*sin((t-35.64)*6);
-    b.yaw=PI+.51*wobble; b.lean=.37*wobble; b.step=.174*wobble;
-    b.look=wobble*4; b.nod=.18-.53*wobble-nod(38.3); b.wing=.47*(1-r(38.1,38.73)); b.size=.39;
+    b.yaw=PI+.51*wobble; b.lean=.25*wobble; b.step=.174*wobble;
+    b.look=wobble*4; b.nod=.09-.33*wobble-nod(38.3); b.wing=.47*(1-r(38.1,38.73)); b.size=.39;
     w.ride=true; w.level=.234;
   } else if(t<42.5) {
-    b.size=.443; b.x=.64; n.scale=.85; n.brow=.026;
+    b.size=.408; b.x=.681; n.scale=.85; n.brow=.026;
     n.palm=r(40.61,41.43); n.pitch=.3-.49*r(41.22,42.34);
     b.squash=1-.33*beat(40.23,41.19,41.73); b.lean=-.18+.36*r(41.26,42.31); b.wing=.59*r(41.25,41.94);
-    w.level=.23; w.ride=true; w.height=.13+.33*r(40.36,42.5); w.crest=-.17+.86*r(39.8,42.5); w.width=.316;
-    w.spray=u(42.08,42.67); w.sprayX=.57; w.sprayY=.62;
+    w.level=.23; w.ride=true; w.height=.11+.149*r(40.36,42.5); w.crest=-.17+.86*r(39.8,42.5); w.width=.316;
+    w.spray=u(42.08,42.67); w.sprayX=.57; w.sprayY=.499;
   } else if(t<45.5) {
     const up = u(42.83,43.42);
-    n.x=.28; n.y=.58; n.scale=1.18; n.yaw=.38;
+    n.x=.215; n.y=.58; n.scale=1.084; n.yaw=.38;
     n.pitch=.35-.98*r(43.06,43.86); n.down=.012-.031*r(42.89,43.36);
     n.brow=.027; n.eyes*=1.15; n.smile=0; n.oh=.72*r(43.14,43.78);
-    b.x=.678+.088*up; b.size=.39; b.y=.222+up*up*1.63; b.roll=.28+.73*r(42.51,43.07);
+    b.x=.747+.021*up; b.size=.39; b.y=.222+up*up*1.63; b.roll=.17+.49*r(42.51,43.07);
     b.squash=.79+.35*r(42.79,43.08); b.wing=.26;
     w.level=.171; w.height=.1; w.crest=.59+.53*r(42.5,43.43); w.streak=beat(42.86,43.15,43.52);
     w.spray=u(42.89,43.53); w.sprayX=.71; w.sprayY=.19;
   } else if(t<51.5) {
     place="shore";
-    n.x=.42-.173*r(46.43,47.52); n.scale=.943;
-    n.y=.675+.89*r(49.8,51.61); n.pitch=.34-.22*r(46.48,47.24)+.34*r(47.62,48.36);
+    n.x=.423-.202*r(46.43,47.52); n.scale=.943;
+    n.y=.652+.89*r(49.8,51.61); n.pitch=.34-.22*r(46.48,47.24)+.34*r(47.62,48.36);
     n.yaw=-.74+1.34*r(46.23,47.51); n.glance=-.014+.026*r(46,46.4);
     n.doubt=1-r(47.61,48.45); n.smile=-.002+.027*r(47.76,48.51);
-    n.braid=.15+.58*r(46.34,47.28)+.17*sin(5*t)*(1-r(47.24,49.46));
-    b.size=.354; b.wing=.71; b.lean=.13*sin(t*5); b.nod= -.84*r(48.95,49.66);
+    n.braid=.15+.53*r(46.34,47.28)+.13*sin(5*t)*(1-r(47.24,49.46));
+    b.size=.349; b.wing=.71; b.lean=.13*sin(t*5); b.nod= -.84*r(48.95,49.66); b.yaw=-PI*r(48.46,48.91);
     b.look=-1.3*r(48.79,49.04); onTie=true; b.lift=3.1*(1-r(46.54,47.1));
     b.squash=1-.17*beat(47.01,47.13,47.43); b.roll=.11*sin(t*5);
     drop=.047*r(48.82,49.81); stretch=1+.8*beat(49.21,50.4,50.92);
   } else if(t<59) {
     place="lagoon";
     n.x=.732; n.scale=.975; n.y=1.5-.99*r(54.5,55.55)+.063*beat(55.45,55.72,56.11)-.064*beat(57.28,57.88,58.4);
-    n.lean=-1.34*r(54.5,55.58); n.yaw=-.43; n.pitch=.21; n.down=.014; n.glance=-.012;
-    n.brow=.022; n.roll=.31; n.smile=.028;
-    b.x=.261; b.size=.405; b.wing=.74*(1-r(55.92,56.71)); b.flap=b.wing;
+    n.lean=1.38*r(54.5,55.58); n.yaw=-.43; n.pitch=.21; n.down=.014; n.glance=-.012;
+    n.brow=.022; n.roll=-.085; n.smile=.028;
+    b.x=.251; b.size=.377; b.wing=.74*(1-r(55.92,56.71)); b.flap=b.wing;
     b.lift=.52*(1-r(55.24,56.68)); b.nod=.49*(1-r(56.24,56.88))-.42*r(57.77,58.67);
     drop=.045*r(56.84,57.79); dropX=.093; dropY=.965-.79*u(57.98,58.88)**2; stretch=1.53;
     w.level=.19; w.ride=true; w.spray=u(58.86,59.37); w.sprayX=.095; w.sprayY=.2;
@@ -161,33 +161,33 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     // One uninterrupted tracking shot. The wings catch themselves,
     // fold, and stay folded. No offset between either sole and the deck.
     place="lagoon"; n.scale=0;
-    b.size=.488; b.x=(wide?.247:.297)+(wide?.54:.409)*r(59,64);
+    b.size=wide?.471:.448; b.x=(wide?.248:.294)+(wide?.447:.319)*r(59,64);
     b.wing=.09+.91*beat(59.78,60.46,61.47); b.flap=.25*beat(59.76,60.24,60.57);
     b.look=-1.46*beat(60.13,60.76,61.66); b.nod=-.52*beat(60.39,60.97,61.63)+.16*r(61.7,62.76);
     b.squash=.96-.116*beat(59,60.91,61.59)+.04*r(61.78,62.42);
     b.lean=-.14*sin(t*3); b.tail=.21*cos(t*4)+.44*r(63.36,64);
     w.ride=true; w.level=.18; w.height=.179*r(59,60.1); w.width=.31;
-    w.crest=b.x-.079+.12*sin((t-59)*2.12); w.wake=r(59,60);
+    w.crest=b.x-.038+.095*sin((t-59)*2.12); w.wake=r(59,60);
     w.spray=u(63.61,64.14); w.sprayX=b.x+.123; w.sprayY=.34;
-    pan=-.067*r(59,64); zoom=1+.083*beat(59,60.94,63.98);
+    pan=.066*r(59,64); zoom=1+.044*beat(59,60.94,63.98);
   } else {
     const tag=t>=75.5;
     place="sand";
-    n.x=(wide?.705:.746)-.036*r(70.82,71.9); n.y=.519;
-    n.lean=-1.33; n.yaw=-.387+.24*r(64.72,65.37)-.31*r(69.7,71.49);
-    n.pitch=.075; n.roll=.39; n.scale=wide?1.29:1.19;
+    n.x=(wide?.705:.752)-.016*r(70.82,71.9); n.y=wide?.49:.475;
+    n.lean=1.42; n.yaw=-.55+.376*r(64.72,65.37)-.41*r(69.7,71.49);
+    n.pitch=.075; n.roll=-.16; n.scale=wide?1.29:1.122;
     n.glance=-.013; n.down=.01; n.cross=r(65.16,65.62)-r(69.38,69.8);
     n.brow=.023*beat(64.67,65.26,69.48); n.smile=.009+.022*r(68.51,69.49);
     n.oh=.52*beat(64.74,65.15,66.11);
     n.roll+=.24*sin((t-69.51)*25)*beat(69.43,69.72,70.08);
     n.eyes*=1-r(70.93,71.39);
-    b.x=wide?.297:.25; b.size=.402; b.y=.225; b.wing=.28;
+    b.x=wide?.298:.245; b.size=.373; b.y=.177; b.wing=.28;
     b.lean=.15; b.nod=.089; b.look=.22;
     w.level=.145;
     if(!tag) {
       b.x+=.058*beat(67.42,68.58,69.72)-.46*r(72.31,73.2);
       b.nod+=.18*beat(65.27,66.13,67.13)-nod(72.16);
-      b.wing+=.55*beat(67.57,68.6,69.36); b.turn=-.38*beat(67.36,68.54,69.62);
+      b.wing+=.55*beat(67.57,68.6,69.36); b.turn=-.68*beat(67.36,68.54,69.62);
       b.lean-=.36*beat(67.12,68.72,69.74);
       drop=.053*(1-r(69.91,70.04)); onNose=true;
     } else {
@@ -196,7 +196,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
       b.tail=-.47*beat(78.05,78.39,78.57)+.64*beat(78.38,78.6,78.85);
       b.wing=.12; b.nod=-.14*beat(78.01,78.46,78.84);
       w.wake=1-r(76.7,76.98);
-      n.eyes=.67*beat(77.77,78.13,78.97); n.brow=.022*beat(77.75,78.14,79);
+      n.eyes=.84*beat(77.77,78.13,78.97); n.peek=n.eyes>=.1; n.brow=.022*beat(77.75,78.14,79);
       n.doubt=beat(77.72,78.24,78.96); n.smile+=.009*r(78.96,79.22);
       onNose=true; drop=.052*r(78.47,78.59);
     }
