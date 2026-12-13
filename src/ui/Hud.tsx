@@ -13,6 +13,7 @@ import { useSurf } from "../game/surf/store";
 import { useBarista } from "../game/barista/store";
 import { useTownQuests } from "../game/photowalk/store";
 import { ASK_WAY_SITUATION } from "../content/ask-way-lines";
+import { FirstPassport, firstPassport } from "./FirstPassport";
 import { ObjectiveArrow } from "./ObjectiveArrow";
 import { PhotoChip, PhotoTargetCard, PhotoTalkShortcut, QuestArrival, photoWalkTalkLabel } from "./PhotoWalkHud";
 import { game } from "../game/gameRef";
@@ -173,6 +174,7 @@ export function Hud() {
   const note = notesVisible ? townNote(hud) : null;
   const ride = townRide(hud.ride);
   const riding = ride !== null;
+  const arrival = useStore((s) => firstPassport(s.hud, s.progress));
   const taskId = hud.objective?.followUp ? hud.objective.title : hud.objective?.sitId ?? null;
   const toast = useTownToast(note === "toast");
   const queuedToast = useStore((s) => s.townToasts.length > 0);
@@ -255,7 +257,7 @@ export function Hud() {
       </div>
     );
   }
-  const banner = !hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved) && note === "banner" && hud.zoneBanner && !(photoActive && photoHelp) ? splitLead(hud.zoneBanner.title) : null;
+  const banner = !arrival && !hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved) && note === "banner" && hud.zoneBanner && !(photoActive && photoHelp) ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub;
   const zone = hud.minimap.zone;
   const kind = hud.prompt?.kind;
@@ -295,7 +297,8 @@ export function Hud() {
       {zone === CAVE_ZONE && !hud.panel && <CaveExit />}
       <div className="hud-top">
         <div className={"objective-notes" + (collapsed && !photoActive ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
-          {hud.cave ? <CaveCard arrow={ObjectiveArrow} phoneToast={phoneToast} /> : photoActive ? <PhotoTargetCard /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={hud.adReadingView ? undefined : (fold) => {
+          {hud.cave ? <CaveCard arrow={ObjectiveArrow} phoneToast={phoneToast} /> : photoActive ? <PhotoTargetCard /> : arrival ? <FirstPassport hud={hud} label={L("Nuvesk mane")} onWalk={() => game?.autoWalkToObjective()} />
+            : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={hud.adReadingView ? undefined : (fold) => {
             if (ruinsFolded && !fold) useStore.getState().setHud({ ruinsFoldedObjective: undefined });
             task.setManual(fold);
           }} />}
