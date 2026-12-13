@@ -25,6 +25,9 @@ it("keeps the approaches, crests, and traffic bends clear of real town colliders
         check(x, z, 1.1, `${edge.id} at ${d} m`, d >= -1);
       }
     }
+    // The parked plane used to leave the centre clear but block the outer lane.
+    const oak = ROAD_EDGES.find(({ id }) => id === "oak-east")!;
+    for (let x = 165; x <= oak.x; x++) check(x, oak.z + 2.25, 1.1, "Oak Avenue by the airport", false);
     for (const lane of THROUGH_LANES) {
       for (const edge of [lane.west, lane.east]) {
         const bend = edge.bend;
