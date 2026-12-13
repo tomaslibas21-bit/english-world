@@ -226,3 +226,58 @@
   .convo[data-answer-panel-v2] .yt-scroll { padding-inline: 8px 11px; }
   .convo[data-answer-panel-v2] .guide { padding: 5px; }
 }
+
+/* Keep the actual question in the live transcript. Only preceding words fold, so
+   word cards, pronunciation and the natural translation keep their original source. */
+.convo .msg .meta [data-question-prefix] { display: none; }
+.convo .msg:is([data-folded], [data-prompt-only]) .meta [data-question-prefix] {
+  display: block; width: auto; margin-inline-start: auto; padding: 2px 4px; text-wrap: balance;
+  min-height: 44px; font-size: 1em; background: transparent; box-shadow: none; color: var(--accent);
+}
+.convo .msg[data-folded] :is(.bubble-part:not(:last-child), .il .u[data-before-question]) { display: none; }
+.convo .msg[data-folded] .bubble-part:last-child { margin: 0; padding: 0; border: 0; }
+.convo .msg.npc[data-tight] .bubble { padding: 4px 8px; }
+.convo .msg.npc[data-tight] .bubble-part { padding: 0; border: 0; }
+.convo .msg.npc[data-tight] .bubble .il { font-size: calc(21px * var(--scale)); gap: 3px 4px; }
+.convo .msg[data-prompt-only] .bubble :is(.lt, .ipa, .nat) { display: none; }
+.convo .msg.npc[data-tight] .il .u { min-inline-size: 0; }
+.convo .msg.npc[data-tight] .il.plain .u,
+.convo .msg.npc[data-prompt-only] .il .u { min-block-size: 0; }
+.convo .msg.npc[data-prompt-only] .bubble .il { font-size: calc(20px * var(--scale)); line-height: 1.16; }
+.convo[data-phase="you"] .yt-bottom:has(.typebox) .mic-transcript:empty { display: none; }
+.convo[data-phase="you"] .yt-bottom:has(.typebox) { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+
+/* The visual viewport can be shorter than the layout viewport and can pan
+   while the keyboard opens. Pin the form to its bottom without scrolling it. */
+.convo[data-keyboard][data-phase="you"]:has(.typebox) {
+  top: var(--convo-keyboard-top, 0px); bottom: var(--convo-keyboard-inset);
+}
+.convo[data-keyboard][data-phase="you"]:has(.typebox) .yt-bottom {
+  max-block-size: none; overflow: visible;
+}
+.convo[data-keyboard][data-phase="you"]:has(.typebox) :is(.mission, .inputbar, .yt-title) { display: none; }
+.convo[data-keyboard][data-phase="you"]:has(.typebox) .typebox { margin: 0; }
+.convo[data-keyboard][data-phase="you"]:has(.typebox) .yourturn { justify-content: flex-end; }
+/* Keep the list measurable even when the keyboard leaves less than a full reply. */
+.convo[data-keyboard][data-phase="you"]:has(.typebox) .yourturn > .choices-window { display: flex; }
+.convo[data-keyboard][data-phase="you"]:has(.typebox):not([data-keyboard-replies]) .choices-window { visibility: hidden; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .convo[data-keyboard][data-phase="you"]:has(.typebox) {
+    left: max(6px, env(safe-area-inset-left)); grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(250px, 1fr);
+  }
+  .convo[data-keyboard][data-phase="you"]:has(.typebox) .convo-tools { display: none; }
+}
+
+/* At 360px the usual two 6px gutters would force eight 44px tools onto two rows. */
+@media (352px <= width < 364px) and (orientation: portrait) {
+  .convo[data-phase="you"] {
+    left: max(env(safe-area-inset-left), 50vw - 176px);
+    right: max(env(safe-area-inset-right), 50vw - 176px);
+  }
+}
+@media (max-height: 700px) {
+  .convo[data-phase="you"] .mic-transcript:empty { display: none; }
+  .convo[data-phase="you"] .mic-transcript { max-block-size: 2lh; }
+  .convo[data-phase="you"] .yt-bottom { padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+}

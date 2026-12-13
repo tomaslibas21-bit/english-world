@@ -600,3 +600,41 @@ describe("learner answer followed by a new partner turn", () => {
     expect(view.transcript.scrollTop).toBeGreaterThan(200);
   });
 });
+
+it("folds the greeting, never the question or its replay row, even after a retry", () => {
+  const view = scene(640);
+  const more = Object.assign(new Box(), { kind: ".transcript-more" });
+  more.setAttribute("data-question-prefix", "1");
+  view.transcript.querySelector = (selector) => selector === "[data-question-prefix]" ? more : null;
+  const line = view.append(2, "npc", 370, 158);
+  const turn = view.transcript.children.at(-1)!;
+  const words = turn.children.slice(1);
+  turn.querySelectorAll = () => words;
+  turn.rect = () => {
+    const top = view.transcript.rect().top + turn.offset - view.transcript.scrollTop;
+    const height = turn.hasAttribute("data-folded") ? 168 : 370;
+    return { top, bottom: top + height, height };
+  };
+  view.render({ transcript: [...view.lines(), line] });
+  view.heading.fire("click", view.switchButton);
+  view.settle();
+  const check = () => {
+    expect(turn.hasAttribute("data-folded")).toBe(true);
+    expect(words[0].hasAttribute("data-before-question")).toBe(true);
+    expect(words.slice(1).some((w) => w.hasAttribute("data-before-question"))).toBe(false);
+    expect(turn.rect().top).toBeGreaterThanOrEqual(view.transcript.rect().top);
+    expect(turn.rect().bottom).toBeLessThanOrEqual(view.transcript.rect().bottom);
+  };
+  check();
+  // A replay tap must reach React without switching out of the suggestions.
+  view.transcript.fire("click", Object.assign(new Box(), { kind: "button" }));
+  view.settle();
+  expect(view.panel.hasAttribute("data-choice-reading")).toBe(true);
+  const miss = view.append(3, "you", 48, 538);
+  view.render({ transcript: [...view.lines(), { ...miss, answerDisplay: "retry" }] });
+  view.settle();
+  check();
+  more.fire("click");
+  view.settle();
+  expect(turn.hasAttribute("data-folded")).toBe(false);
+});

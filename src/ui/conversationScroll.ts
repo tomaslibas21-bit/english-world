@@ -51,14 +51,15 @@ export function useTranscriptScroll(
     if (glossesChanged && !container?.hasAttribute("data-choice-reading")) {
       transcript.removeAttribute("data-reading-position");
     }
-    const followPartner = partnerLast || glossesChanged;
+    const answering = conv.phase === "you" && !!transcript.querySelector("[data-question-prefix]");
+    const followPartner = answering || partnerLast || glossesChanged;
     let observedTurn: HTMLElement | undefined;
     let previousTarget: number | undefined;
     let frame: number | undefined;
     const position = () => {
       const sideways = typeof window !== "undefined" && window.matchMedia?.(SIDEWAYS_PHONE).matches;
       const browsing = container?.hasAttribute("data-choice-reading");
-      if (!transcript.clientHeight || (browsing && !sideways)) return;
+      if (!transcript.clientHeight || (browsing && !sideways && !answering)) return;
       // React can replace a single-line message with a grouped turn after the effect was installed.
       const turn = followPartner
         ? Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1) : undefined;
@@ -74,7 +75,7 @@ export function useTranscriptScroll(
         height: bounds.height,
       };
       const sibling = turn?.previousElementSibling;
-      const previousRect = sideways ? sibling?.getBoundingClientRect() : undefined;
+      const previousRect = sideways && !answering ? sibling?.getBoundingClientRect() : undefined;
       const previous = previousRect && {
         top: previousRect.top - panel.top - transcript.clientTop + transcript.scrollTop, height: previousRect.height,
       };
@@ -88,9 +89,10 @@ export function useTranscriptScroll(
       if (transcript.style.getPropertyValue("--transcript-tail-space") !== tailValue) {
         transcript.style.setProperty("--transcript-tail-space", tailValue);
       }
-      const saved = browsing ? null : transcript.getAttribute("data-reading-position");
+      const saved = browsing || answering ? null : transcript.getAttribute("data-reading-position");
+      const padding = answering ? parseFloat(getComputedStyle(transcript).paddingTop) : 0;
       const top = saved !== null ? Number(saved)
-        : expanded && turnBounds ? Math.max(0, Math.floor(turnBounds.top))
+        : (answering || expanded) && turnBounds ? Math.max(0, Math.floor(turnBounds.top - padding))
           : transcriptScrollTop(transcript.clientHeight, transcript.scrollHeight, turnBounds, previous);
       // Layout can clamp an earlier write, even when the calculated target stays the same.
       if (turn ? Math.abs(transcript.scrollTop - top) >= 0.5 : top !== previousTarget) {

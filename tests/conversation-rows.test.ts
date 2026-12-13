@@ -162,3 +162,12 @@ it("retains the complete final question with its IPA source and gloss columns", 
   expect(lastPartnerSentence(sentence)).toEqual({ en: "What would you like?", say: "What would you like?", nat: "",
     units: sentence.units.slice(1) });
 });
+
+it("keeps the question when a courtesy follows, and the final request without a question mark", () => {
+  const spoken = (...words: string[]) => lastPartnerSentence({
+    en: words.join(" "), say: words.join(" "), nat: "", units: words.map((en) => ({ en, lt: "" })),
+  }).en;
+  expect(spoken("Welcome.", "How", "long?", "Take your time.")).toBe("How long? Take your time.");
+  expect(spoken("Buenas.", "¿Me permite", "su pasaporte?")).toBe("¿Me permite su pasaporte?");
+  expect(spoken("Next!", "Hello.", "Your passport,", "please.")).toBe("Your passport, please.");
+});

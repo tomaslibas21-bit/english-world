@@ -9,6 +9,7 @@ import * as THREE from "three";
 export const CUT = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, r: { value: 0 } };
 
 const originalShaders = new WeakMap<THREE.Material, { compile: THREE.Material["onBeforeCompile"]; key: string }>();
+const cutoutShaders = new WeakSet<THREE.WebGLProgramParametersWithUniforms>();
 const boardMaterials = new WeakMap<THREE.Material, THREE.Material>();
 const hiddenBoards = { value: 0 };
 let boardDepth: THREE.MeshDepthMaterial | undefined;
@@ -124,6 +125,10 @@ function patch(m: THREE.Material, boards = false) {
   const before = m.customProgramCacheKey();
   originalShaders.set(m, { compile: prev, key: before });
   m.onBeforeCompile = (sh, r) => {
+    // A material can call another patched material's hook on the same shader. Only the
+    // outermost hook knows whether this mesh needs board clipping.
+    if (cutoutShaders.has(sh)) return prev.call(m, sh, r);
+    cutoutShaders.add(sh);
     prev?.call(m, sh, r);
     if (!sh.vertexShader.includes("#include <project_vertex>") || !sh.fragmentShader.includes("void main() {")) return;
     if (boards) boardVertex(sh, true);
