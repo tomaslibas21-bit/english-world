@@ -15,6 +15,7 @@ import { coachVoice, npcVoice } from "@/content/voices";
 import { EDITION } from "@/edition";
 import { audio } from "@/game/audio";
 import { WaveFilm } from "@/game/cinema/film";
+import { frame } from "@/game/cinema/cut";
 import { CinemaMode } from "@/game/cinema/mode";
 import { CINEMA_SEAT, CINEMA_TICKETS, FILM_FPS, FILM_SECONDS, SHOTS, filmRect, exposure } from "@/game/cinema/program";
 import { useCinema } from "@/game/cinema/state";
@@ -564,6 +565,14 @@ describe("the museum cinema", () => {
     expect(opening).toContain(lt ? 'aria-label="Baigti"' : 'aria-label="Exit"');
     expect(opening).toContain("data-pad-default");
     expect(opening).toContain("data-pad-back");
+    expect(opening).toContain('class="cinema-seats"');
+    useCinema.setState({ cardTime: 74 });
+    const fin = render();
+    expect(fin).toContain('class="cinema-ticket"');
+    expect(fin).toContain('aria-label="Fin"');
+    expect(fin).not.toContain("Puerto Colibrí presenta");
+    useCinema.setState({ cardTime: 75.25 });
+    expect(render()).toContain("translateY(");
     useCinema.setState({ paused:true, caption:(await script())[5].sentence,cardTime:null });
     useStore.setState({settings:{ ...DEFAULT_SETTINGS,lt:true,ipa:true }});
     const paused = render();
@@ -583,7 +592,52 @@ describe("the museum cinema", () => {
       expect(exposure(start+.08,true)).toBe(still);
       expect(exposure(start+.08,false)).toBeCloseTo(Math.floor((start+.08)*FILM_FPS)/FILM_FPS);
     }
-    expect(filmRect(390,844)).toMatchObject({width:390,height:293});
+    const phone = filmRect(390,844);
+    expect(phone).toMatchObject({width:390,height:293});
+    expect(phone.top).toBeLessThan(200);
+    expect(phone.bottom).toBeGreaterThan(200);
+    expect(exposure(43.1,true)).toBeGreaterThan(43);
+    expect(exposure(43.1,true)).toBeLessThan(43.25);
+  });
+
+  it.each([4/3,16/9])("keeps the accelerating launch on screen and the coach in view at %f", aspect => {
+    const film = new WaveFilm();
+    const point = new THREE.Vector3();
+    try {
+      let seen = 0, last = -1;
+      for (let i=0; i<14; i++) {
+        const t = 43+i/FILM_FPS;
+        film.pose(t,aspect);
+        const deck = film.bird.board.getWorldPosition(point).project(film["camera"]).y;
+        expect(deck).toBeGreaterThan(last);
+        last = deck;
+        const tip = film.bird.bill.getWorldPosition(point).project(film["camera"]);
+        if (deck > -.5 && tip.y < 1 && tip.x < 1 && frame(t,aspect).w.streak > 0) seen++;
+      }
+      expect(seen).toBeGreaterThanOrEqual(3);
+      expect(last).toBeGreaterThan(1);
+      const search = frame(44,aspect).n;
+      expect(search.pitch).toBeLessThan(0);
+      expect(search.pitch).toBeGreaterThan(-.3);
+      for (const t of [56,66,72,78]) {
+        film.pose(t,aspect);
+        const { foreR, head } = film.coach.actor.naturalRig()!;
+        const chin = head.getWorldPosition(point).y;
+        const elbow = foreR.getWorldPosition(point);
+        expect(elbow.y).toBeGreaterThan(0);
+        expect(elbow.y).toBeLessThan(chin);
+        expect(elbow.z).toBeGreaterThan(0);
+      }
+    } finally { film.dispose(); }
+  });
+
+  it("balances on alternate feet, then looks steadily at the teacher before nodding", () => {
+    const bird = (t: number) => frame(t,4/3).b;
+    expect(bird(35.8).step * bird(36.23).step).toBeLessThan(0);
+    expect(bird(36.23).dizzy).toBeGreaterThan(.8);
+    expect(bird(38).dizzy).toBe(0);
+    expect(bird(38).step).toBeCloseTo(0);
+    expect(bird(38.3).nod).toBeLessThan(bird(38).nod);
   });
 
   it.each([4/3,16/9])("leaves daylight below the feet on the miss and plants both soles on the ride at aspect %f", aspect => {
