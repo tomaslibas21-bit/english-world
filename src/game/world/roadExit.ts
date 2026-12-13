@@ -150,14 +150,14 @@ export function exitSightline(x: number, z: number, halfX: number, halfZ: number
   return far > 32 && Math.abs(p.x) < Math.min(310, EXIT_VERGE + far) + Math.abs(nz) * halfX + Math.abs(nx) * halfZ;
 }
 
-/** Town ground and water must not show through the low parts of the desert dunes. */
+/** Cut out the ground and water under the dunes, but keep the backdrop beyond the preview. */
 export function exitBackdropCutout(position: string) {
   const vec = (x: number, z: number) => `vec2(${x.toFixed(6)}, ${z.toFixed(6)})`;
   return `
     vec2 exitDelta = ${position}.xz - ${vec(origin.x, origin.z)};
     float exitDistance = dot(exitDelta, ${vec(nx, nz)});
     float exitSide = dot(exitDelta, ${vec(-nz, nx)});
-    if (exitDistance >= 0.0 && abs(exitSide) < min(310.0, ${EXIT_VERGE}.0 + exitDistance)) discard;
+    if (exitDistance >= 0.0 && exitDistance < ${EXIT_PREVIEW_LENGTH}.0 && abs(exitSide) < ${EXIT_VERGE}.0 + exitDistance) discard;
   `;
 }
 
