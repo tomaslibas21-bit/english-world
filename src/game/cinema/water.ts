@@ -2,7 +2,7 @@ import * as T from "three";
 import type { BirdPose } from "./puppets";
 
 export function tide() {
-  return { wipe: 0, level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
+  return { level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
     ring: 0, ringX: .3, ringY: .45, spray: 0, sprayX: .5, sprayY: .3, streak: 0, shadow: 0 };
 }
 export type Tide = ReturnType<typeof tide>;
@@ -85,13 +85,19 @@ export class Water {
       const y = water.sprayY+spray*(1.23+.085*(i%5)-dx*dx*.51)-spray*spray*1.63;
       this.dash(x,y,.38,.012*(1-spray),.03*(1-spray),i%2?2:1,dx*.42);
     }
-    if(streak>0) for(let i=0;i<11;i++) this.dash(bx+.056*(i-5),bird.y-.21-(i%3)*.125,-.26,.006,streak*.32,i%3?2:7);
-    if (water.wipe > 0) {
-      const cap = (x: number) => -.11 + water.wipe * (1.36 - .14*Math.cos(12*x) + .21*x);
-      for (let i=0; i<32; i++) {
-        const x = (i/32-.5)*aspect, next = x+aspect/32;
-        this.point(x,-.1,.64,1); this.point(next,-.1,.64,1); this.point(x,cap(x),.64,2);
-        this.point(x,cap(x),.64,2); this.point(next,cap(next),.64,2); this.point(next,-.1,.64,1);
+    if (streak > 0) {
+      // Anchor the spray to the launch point. The last ribbons
+      // hang for a beat after the board clears the top of the picture.
+      const foot = .213 + .87*T.MathUtils.smoothstep(t,43.34,43.87);
+      for (let i=0; i<7; i++) {
+        const top = bird.y - .03 - (i%3)*.035;
+        const span = top - foot - (i%2)*.064;
+        if (span <= 0) continue;
+        const x = bx + (i-3)*.045, y = top-span;
+        const rx = (.008+.005*(i%2))*streak;
+        const dx = span*(aspect>1.5?.1:.067)*aspect;
+        this.point(x-rx,top,-.14,2); this.point(x+rx,top,-.14,2);
+        this.point(x+dx,y,-.14,i%2 ? 1 : 7);
       }
     }
     this.mesh.visible = this.n>0;

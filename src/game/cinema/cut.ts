@@ -21,7 +21,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
   b.x = offer;
   n.x = wide ? .28 : .236;
   n.y += .005*sin(t*4);
-  b.blink = Math.max(...[6.1,8.52,10.05,15.2,19.5,22.17,24.78,28.59,32.33,34.34,37,42.71,47.26,53.42,57.22,61.35,65.41,69.2,76.94,79.39]
+  b.blink = Math.max(...[6.1,8.52,10.05,15.2,19.5,22.17,24.78,28.59,32.33,34.34,37,42.68,47.26,53.42,57.22,61.35,65.41,69.2,76.94,79.39]
     .map(a => beat(a-.069,a,a+.095)));
   if ([8.6,11.67,15.39,19.14,21.6,27.73,31.9,38.04,41.98,44.86,47.8,56.94,65.7,69.76].some(a=>t>=a && t<a+.11)) n.eyes = 0;
   if (t < 5.5 || (t >= 73 && t < 75.5) || t>=80) {
@@ -124,21 +124,30 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     b.yaw=PI+.51*wobble; b.lean=.25*wobble; b.step=.174*wobble;
     b.look=wobble*4; b.nod=.09-.33*wobble-nod(38.3); b.wing=.47*(1-r(38.1,38.73)); b.size=.39;
     w.ride=true; w.level=.234;
-  } else if(t<42.5) {
-    b.size=.408; b.x=.681; n.scale=.85; n.brow=.026;
-    n.palm=r(40.61,41.43); n.pitch=.3-.49*r(41.22,42.34);
-    b.squash=1-.33*beat(40.23,41.19,41.73); b.lean=-.18+.36*r(41.26,42.31); b.wing=.59*r(41.25,41.94);
-    w.level=.23; w.ride=true; w.height=.11+.149*r(40.36,42.5); w.crest=-.17+.86*r(39.8,42.5); w.width=.316;
-    w.wipe=r(42.21,42.51); w.spray=u(42.08,42.67); w.sprayX=.57; w.sprayY=.499;
   } else if(t<45.5) {
-    const up = u(42.83,43.42);
-    n.x=.215; n.y=.58; n.scale=1.084; n.yaw=.38;
-    n.pitch=.35-.98*r(43.06,43.86); n.down=.012-.031*r(42.89,43.36);
-    n.brow=.027; n.eyes*=1.15; n.smile=0; n.oh=.72*r(43.14,43.78);
-    b.x=.747+.021*up; b.size=.39; b.y=.222+up*up*1.63; b.roll=.17+.49*r(42.51,43.07);
-    b.squash=.79+.35*r(42.79,43.08); b.wing=.26;
-    w.wipe=1-r(42.5,42.74); w.level=.171; w.height=.1; w.crest=.59+.53*r(42.5,43.43); w.streak=beat(42.86,43.15,43.52);
-    w.spray=u(42.89,43.53); w.sprayX=.71; w.sprayY=.19;
+    // Stay on the same axis all the way up. The wave runs out from under
+    // him, he sinks, then the leaf follows him past her eyes like a rocket.
+    const crouch = beat(42.15,42.71,42.96);
+    const up = u(42.82,43.58);
+    const follow = r(42.89,43.71);
+    n.x=wide?.29:.225; n.y=.61; n.scale=.85+.14*r(42,43.99);
+    n.palm=r(40.61,41.43)-r(42.03,42.65);
+    n.pitch=.3-.46*r(41.22,42.07)+.35*r(42.1,42.74)-.355*follow;
+    n.yaw=.45+.085*follow-.134*r(44.03,44.77);
+    n.down=.012-.033*r(42.98,43.42);
+    n.glance=.012-.018*r(44,44.22)+.014*r(44.57,44.78);
+    n.brow=.021-.019*follow; n.eyes*=1+.14*follow; n.smile=.02*(1-r(42.1,42.55));
+    n.oh=.83*r(43.06,43.63);
+    b.size=.385; b.x=.658+.056*r(41.86,42.62)-(wide?.088:.055)*up;
+    b.squash=1-.33*beat(40.23,41.19,41.73)-.38*crouch+.1*beat(42.8,43.12,43.6);
+    b.lean=-.18+.36*r(41.26,42.31)-.3*crouch; b.wing=.64*r(41.25,41.94)-.46*r(42.1,42.72);
+    b.nod=.37*r(42.47,42.88); b.tail=-.41*r(42.69,43.23);
+    w.level=.23-.055*r(42.1,42.7); w.height=.11+.149*r(40.36,42.13);
+    w.crest=-.17+.86*r(39.8,42.21)+.66*r(42.21,42.98); w.width=.316;
+    w.ride=t<42.79;
+    b.y=.206+.93*up**1.45; b.roll=.155+.205*r(42.79,43.14);
+    w.streak=beat(42.83,43.21,43.88);
+    w.spray=u(42.76,43.48); w.sprayX=.713; w.sprayY=.18;
   } else if(t<51.5) {
     place="shore";
     n.x=.423-.202*r(46.43,47.52); n.scale=.943;
