@@ -1,10 +1,9 @@
 import { audio } from "../audio";
 import { CUES } from "./speech";
+import type { SampleName } from "../soundscape";
 
-const samples = ["cardSlap", "bowSplash", "cinemaToss", "poolPalm", "poolBallSplash"] as const;
-type Sample = typeof samples[number];
-type Hit = { at: number; sample: Sample; level: number; pan: number; pitch: number };
-const hit = (at: number, sample: Sample, level: number, pan = 0, pitch = 0): Hit => ({ at, sample, level, pan, pitch });
+type Hit = { at: number; sample: SampleName; level: number; pan: number; pitch: number };
+const hit = (at: number, sample: SampleName, level: number, pan = 0, pitch = 0): Hit => ({ at, sample, level, pan, pitch });
 const FOLEY = [
   hit(1.09, "cardSlap", .68, -.3), hit(1.38, "cardSlap", .6, .3, 3), hit(5.08, "cinemaToss", .4, .45, 7),
   hit(9.92, "cardSlap", .42, .3, 8), hit(12.88, "poolPalm", .5, -.2, 4), hit(18.65, "bowSplash", .38, .25, 8),
@@ -64,14 +63,14 @@ export class Score {
   private index = 0;
   private hit = 0;
   private last = 0;
-  constructor() { audio.preload(samples); }
+
   play(t: number, stroke: number) {
     if (t < this.last) {
       this.index = this.notes.filter(note => note.at < t).length;
       this.hit = FOLEY.filter(cue => cue.at < t).length;
     }
     this.last = t;
-    this.playing = this.playing.filter(n => n.until > t);
+    if (this.playing.some(n => n.until <= t)) this.playing = this.playing.filter(n => n.until > t);
     const keep = (cut?: () => void, length = 4) => { if (cut) this.playing.push({ until: t + length, cut }); };
     while (this.hit < FOLEY.length && FOLEY[this.hit].at <= t) {
       const { at, sample, level, pan, pitch } = FOLEY[this.hit++];

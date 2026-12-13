@@ -43,6 +43,7 @@ export class Dialogue {
   private extra = 0;
   private replay = false;
   private index = -1;
+  get overrun() { return this.extra; }
   constructor(private actor: GameCharacter) {
     void script().then(lines => {
       if (this.disposed) return;

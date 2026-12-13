@@ -25,6 +25,7 @@ export class CinemaMode implements GameMode {
   private delivery?: Delivery;
   private elapsed = 0;
   private lastExposure = -1;
+  private lastOverrun = 0;
   private lastSize = "";
   private strokes = 0;
   private seatHeight?: number;
@@ -45,7 +46,7 @@ export class CinemaMode implements GameMode {
     this.film = new WaveFilm();
     this.speech = new Dialogue(this.film.coach.actor);
     this.music = new Score();
-    this.elapsed = this.strokes = 0;
+    this.elapsed = this.strokes = this.lastOverrun = 0;
     this.lastExposure = -1;
     this.lastSize = "";
     this.delivery = undefined;
@@ -86,7 +87,11 @@ export class CinemaMode implements GameMode {
     if (state.cardTime !== cardTime || state.rect !== rect || state.caption !== caption) {
       useCinema.setState({ cardTime, rect, caption });
     }
-    if (time !== this.lastExposure || resized) {
+    // When the clip outruns its slot the scenery holds, but its mouth
+    // and the last paddle stroke continue to follow the recording.
+    const overrun = reduced ? 0 : exposure(this.speech.overrun, false);
+    if (time !== this.lastExposure || overrun !== this.lastOverrun || resized) {
+      this.lastOverrun = overrun;
       this.film.pose(time, rect.aspect, reduced ? undefined : this.delivery);
       this.film.draw(renderer, width, height, rect);
       this.lastSize = size;
