@@ -9,6 +9,7 @@ import * as THREE from "three";
 export const CUT = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, r: { value: 0 } };
 
 const done = new WeakSet<THREE.Material>();
+const cutoutShaders = new WeakSet<THREE.WebGLProgramParametersWithUniforms>();
 
 /** Teaches the see-through tube to the materials of every plain mesh under `root` (not the instanced props, which fade
  *  whole, fade.ts; not the people). */
@@ -38,7 +39,12 @@ function patch(m: THREE.Material) {
   if (!m || done.has(m) || (m as THREE.ShaderMaterial).isShaderMaterial) return;
   done.add(m);
   const prev = m.onBeforeCompile;
+  const before = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
+    // A material can call another patched material's hook on the same shader.
+    // Leave the cutout to the outermost hook.
+    if (cutoutShaders.has(sh)) return prev.call(m, sh, r);
+    cutoutShaders.add(sh);
     prev?.call(m, sh, r);
     if (!sh.vertexShader.includes("#include <project_vertex>") || !sh.fragmentShader.includes("void main() {")) return;
     sh.uniforms.uCutA = CUT.a;
@@ -56,7 +62,5 @@ function patch(m: THREE.Material) {
 		if (t > 0.03 && t < 0.9 && length(vCutW - (uCutA + ab * t)) < uCutR && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 0.8) discard;
 	}`);
   };
-  const own = Object.prototype.hasOwnProperty.call(m, "customProgramCacheKey") ? m.customProgramCacheKey.bind(m) : null;
-  const before = own ? own() : prev.toString();
   m.customProgramCacheKey = () => before + "|cut";
 }

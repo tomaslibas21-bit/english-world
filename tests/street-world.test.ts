@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { Material, Mesh, Vector3 } from "three";
+import { Material, Mesh, MeshLambertMaterial, ShaderLib, Vector3, type WebGLRenderer } from "three";
 import { STREET_MOMENTS } from "../src/content/street";
 import { Ambient } from "../src/game/ambient";
 import { CameraRig } from "../src/game/camera";
 import { createCharacter } from "../src/game/characters";
-import { boardBlocksView } from "../src/game/cutout";
+import { boardBlocksView, CUT, withCutout } from "../src/game/cutout";
 import { NavGrid } from "../src/game/nav";
 import { BOARD } from "../src/game/noticeboard/prop";
 import { OcclusionField } from "../src/game/occlusion";
@@ -102,6 +102,28 @@ it("plays the first walker's wave and a seated nod before handing off to the gre
   expect(speak).toHaveBeenCalledTimes(3);
   expect(sitting.ch.anim).toBe("sit");
   nod.mockRestore();
+});
+
+it("injects one cutout per shader even when a material delegates to another patched material", () => {
+  withCutout(town.group);
+  const ground = (town.group.getObjectByName("ground") as Mesh).material as Material;
+  const crest = (town.group.getObjectByName("desert-road-crest") as Mesh).material as Material;
+  const wrapper = new MeshLambertMaterial();
+  wrapper.onBeforeCompile = (shader, renderer) => ground.onBeforeCompile(shader, renderer);
+  withCutout(new Mesh(undefined, [ground, wrapper]));
+
+  for (const material of [ground, crest, wrapper]) {
+    const shader = { ...ShaderLib.lambert, uniforms: {} } as Parameters<Material["onBeforeCompile"]>[0];
+    material.onBeforeCompile(shader, {} as WebGLRenderer);
+    expect(shader.vertexShader.match(/varying vec3 vCutW;/g)).toHaveLength(1);
+    for (const declaration of ["varying vec3 vCutW;", "uniform vec3 uCutA;", "uniform vec3 uCutB;", "uniform float uCutR;"]) {
+      expect(shader.fragmentShader.split(declaration)).toHaveLength(2);
+    }
+    expect(shader.fragmentShader.match(/if \(uCutR > 0\.0/g)).toHaveLength(1);
+    expect(shader.uniforms.uCutR).toBe(CUT.r);
+    if (material === crest) expect(shader.vertexShader).toContain("vTownSurface = townSurfaceWeight;");
+  }
+  expect(crest.customProgramCacheKey()).toBe("exit-surface:" + ground.customProgramCacheKey());
 });
 
 describe("street framing", () => {

@@ -309,9 +309,12 @@ export function markTownSurface(geometry: THREE.BufferGeometry, edge: RoadEdge) 
 
 /** Sample the same world-space surface details as the town ground, fading into the desert asphalt. */
 export function blendTownSurface(material: Material, ground: Material) {
+  // Capture the surface and its key together, before the town patches both meshes for occlusion.
+  const groundHook = ground.onBeforeCompile;
+  const surfaceKey = "exit-surface:" + ground.customProgramCacheKey();
   const previewHook = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
-    ground.onBeforeCompile.call(ground, shader, renderer);
+    groundHook.call(ground, shader, renderer);
     previewHook.call(material, shader, renderer);
     shader.vertexShader = `attribute float townSurfaceWeight; varying float vTownSurface;
 ${shader.vertexShader}`
@@ -323,7 +326,7 @@ ${shader.fragmentShader}`
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\nvec3 exitLit = gl_FragColor.rgb;")
       .replace(/}\s*$/, "gl_FragColor.rgb = mix(exitLit, gl_FragColor.rgb, vTownSurface);\n}");
   };
-  material.customProgramCacheKey = () => "exit-surface:" + ground.customProgramCacheKey();
+  material.customProgramCacheKey = () => surfaceKey;
 }
 
 /** Place street furniture outside the swept bends while preserving the street's seeded layout. */
