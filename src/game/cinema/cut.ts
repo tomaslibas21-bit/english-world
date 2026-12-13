@@ -72,22 +72,22 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
   } else if(t<20) {
     n.yaw=.59-.96*r(18.47,19.27); n.glance=.012-.025*r(18.31,18.56);
     n.palm = .95*beat(17.16,18.12,18.86); n.doubt = beat(16.65,17.92,19.2);
-    b.x = .64; b.size = .42; b.yaw = -PI*(1-r(18,18.65));
-    b.look = -1.26; b.nod = -.55 + .22*r(18.62,19.73); b.lean = -.24*beat(18.44,19.19,19.99);
+    b.x = .681; b.size = .388; b.yaw = -PI*(1-r(18,18.65));
+    b.look = -1.26; b.nod = -.44 + .16*r(18.62,19.73); b.lean = -.24*beat(18.44,19.19,19.99);
     w.level = .23; w.ride = true; w.crest = -.18+1.41*u(16.91,19.79); w.height=.062; w.width=.13;
   } else if(t<22.5) {
     n.scale=.82; n.brow=.024; n.eyes*=1.14; n.pitch=-.1+.28*r(20.64,21.68);
-    b.x=.66; b.y=.27; b.squash=1-.27*r(21.22,22.3); b.wing=.89*r(21.37,22.49);
+    b.x=.641; b.y=.27; b.squash=1-.27*r(21.22,22.3); b.wing=.89*r(21.37,22.49);
     b.lean=-.18*r(21.2,22.34); b.nod=.16;
     w.level=.232; w.ride=true; w.height=.19; w.crest=-.29+.74*u(20,22.5);
   } else if(t<25.5) {
     // The leaf leaves. Lock the camera. The pupil doesn't notice until
     // both the audience and the board have had a full second to get there.
-    n.scale=0; b.size=.456; b.x=wide?.29:.314; b.y=.44;
+    n.scale=0; b.size=.456; b.x=wide?.29:.314; b.y=.428;
     b.squash=.74+.26*r(22.5,22.79)+.1*beat(22.61,22.82,23.08);
-    b.wing=.74; b.flap=.75; b.lean=-.12;
+    b.wing=.65; b.flap=.67; b.lean=-.12;
     b.dx=(wide?2.08:1.55)*r(22.73,23.98);
-    b.dy=-.51*r(22.71,23.73)+.048*sin(8*t); b.pitch=-.27*beat(22.73,23.15,23.83);
+    b.dy=-.466*r(22.71,23.73)+.022*sin(8*t); b.pitch=-.27*beat(22.73,23.15,23.83);
     b.look=-1.52*r(24.26,24.44); b.nod=-.93*r(24.61,24.89)+.14*r(24.9,25.24);
     b.step=.13*beat(24.03,24.3,24.72)-.11*beat(24.46,24.74,25.13);
     w.level=.188; w.height=.197; w.crest=.25+1.13*u(22.5,23.93);
@@ -102,7 +102,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     const paddle = voice?.progress ?? u(30,32);
     const stroke = Math.max(0, sin(paddle*6*PI-.8));
     n.scale=.87; n.palm=.62*stroke; n.brow=.022; n.pitch=.06+.18*stroke;
-    b.x=.651; b.size=.41; b.squash=.89-.095*stroke; b.lean=-.23-.12*stroke;
+    b.x=.63; b.size=.403; b.squash=.89-.095*stroke; b.lean=-.23-.12*stroke;
     b.nod=.28; b.paddle=stroke*(paddle>.66?1.26:.87); b.yaw=b.spin=-.7*r(31.82,32.5);
     w.level=.26; w.ride=true; w.spray=stroke; w.sprayX=.62;
   } else if(t<35.5) {
@@ -127,7 +127,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     n.palm=r(40.61,41.43); n.pitch=.3-.49*r(41.22,42.34);
     b.squash=1-.33*beat(40.23,41.19,41.73); b.lean=-.18+.36*r(41.26,42.31); b.wing=.59*r(41.25,41.94);
     w.level=.23; w.ride=true; w.height=.11+.149*r(40.36,42.5); w.crest=-.17+.86*r(39.8,42.5); w.width=.316;
-    w.spray=u(42.08,42.67); w.sprayX=.57; w.sprayY=.499;
+    w.wipe=r(42.21,42.51); w.spray=u(42.08,42.67); w.sprayX=.57; w.sprayY=.499;
   } else if(t<45.5) {
     const up = u(42.83,43.42);
     n.x=.215; n.y=.58; n.scale=1.084; n.yaw=.38;
@@ -135,7 +135,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     n.brow=.027; n.eyes*=1.15; n.smile=0; n.oh=.72*r(43.14,43.78);
     b.x=.747+.021*up; b.size=.39; b.y=.222+up*up*1.63; b.roll=.17+.49*r(42.51,43.07);
     b.squash=.79+.35*r(42.79,43.08); b.wing=.26;
-    w.level=.171; w.height=.1; w.crest=.59+.53*r(42.5,43.43); w.streak=beat(42.86,43.15,43.52);
+    w.wipe=1-r(42.5,42.74); w.level=.171; w.height=.1; w.crest=.59+.53*r(42.5,43.43); w.streak=beat(42.86,43.15,43.52);
     w.spray=u(42.89,43.53); w.sprayX=.71; w.sprayY=.19;
   } else if(t<51.5) {
     place="shore";
@@ -183,7 +183,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     n.eyes*=1-r(70.93,71.39);
     b.x=wide?.298:.245; b.size=.373; b.y=.177; b.wing=.28;
     b.lean=.15; b.nod=.089; b.look=.22;
-    w.level=.145;
+    w.level=.145; b.y=.172+.005*sin(4*t);
     if(!tag) {
       b.x+=.058*beat(67.42,68.58,69.72)-.46*r(72.31,73.2);
       b.nod+=.18*beat(65.27,66.13,67.13)-nod(72.16);
@@ -195,6 +195,7 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
       b.roll=.23*beat(76.66,76.95,77.28); b.lean+=.46*beat(76.68,76.96,77.38);
       b.tail=-.47*beat(78.05,78.39,78.57)+.64*beat(78.38,78.6,78.85);
       b.wing=.12; b.nod=-.14*beat(78.01,78.46,78.84);
+      b.blink=beat(76.83,76.94,77.06);
       w.wake=1-r(76.7,76.98);
       n.eyes=.84*beat(77.77,78.13,78.97); n.peek=n.eyes>=.1; n.brow=.022*beat(77.75,78.14,79);
       n.doubt=beat(77.72,78.24,78.96); n.smile+=.009*r(78.96,79.22);

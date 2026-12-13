@@ -2,7 +2,7 @@ import * as T from "three";
 import type { BirdPose } from "./puppets";
 
 export function tide() {
-  return { level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
+  return { wipe: 0, level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
     ring: 0, ringX: .3, ringY: .45, spray: 0, sprayX: .5, sprayY: .3, streak: 0, shadow: 0 };
 }
 export type Tide = ReturnType<typeof tide>;
@@ -10,7 +10,7 @@ export type Tide = ReturnType<typeof tide>;
 const colors = ["#15b6b9","#89efdf","#fffce9","#0797aa","#c6ffef","#087d90","#e7ae6a","#ffe190"].map(c => new T.Color(c));
 
 // Opaque ribbons, one draw. The same crest function drives the deck at
-// both trucks, the chalk line of foam, and the trough immediately behind.
+// both ends of the leaf, the chalk line of foam, and the trough immediately behind.
 export class Water {
   private positions = new T.BufferAttribute(new Float32Array(900*9),3).setUsage(T.DynamicDrawUsage);
   private shades = new T.BufferAttribute(new Float32Array(900*9),3).setUsage(T.DynamicDrawUsage);
@@ -86,6 +86,14 @@ export class Water {
       this.dash(x,y,.38,.012*(1-spray),.03*(1-spray),i%2?2:1,dx*.42);
     }
     if(streak>0) for(let i=0;i<11;i++) this.dash(bx+.056*(i-5),bird.y-.21-(i%3)*.125,-.26,.006,streak*.32,i%3?2:7);
+    if (water.wipe > 0) {
+      const cap = (x: number) => -.11 + water.wipe * (1.36 - .14*Math.cos(12*x) + .21*x);
+      for (let i=0; i<32; i++) {
+        const x = (i/32-.5)*aspect, next = x+aspect/32;
+        this.point(x,-.1,.64,1); this.point(next,-.1,.64,1); this.point(x,cap(x),.64,2);
+        this.point(x,cap(x),.64,2); this.point(next,cap(next),.64,2); this.point(next,-.1,.64,1);
+      }
+    }
     this.mesh.visible = this.n>0;
     this.mesh.geometry.setDrawRange(0,this.n);
     for(const a of [this.shades,this.positions]) {
