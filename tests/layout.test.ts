@@ -159,6 +159,22 @@ it.each(ROAD_EDGES)("keeps the hills beside the $id lanes through the exit haze"
   }
 });
 
+it("keeps the neighboring westbound lanes above the Main Street dunes", () => {
+  const preview = town.group.getObjectByName("desert-road-crest")!;
+  const ray = new Raycaster();
+  for (const edge of ROAD_EDGES.filter(({ id }) => id === "harbor-west" || id === "oak-west")) {
+    for (let s = 0; s < EXIT_PREVIEW_LENGTH; s += 4) {
+      for (const lane of [-4, 0, 4]) {
+        const surface = new Vector3(roadCenter(s) + lane, roadHeight(s), -s).applyMatrix4(frameFor(edge).toTown);
+        ray.set(surface.clone().setY(20), new Vector3(0, -1, 0));
+        const hit = ray.intersectObject(preview)[0];
+        // Allow for the coarser 16 m strips in the distance and for the raised paint.
+        expect(Math.abs(hit.point.y - surface.y), `${edge.id} at ${s} m, lane ${lane}`).toBeLessThan(0.14);
+      }
+    }
+  }
+});
+
 it("closes the meadow behind the preview without a gap at the horizon", () => {
   const meadow = town.group.getObjectByName("outer-grass")!;
   const preview = town.group.getObjectByName("desert-road-crest")!;

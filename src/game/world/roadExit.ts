@@ -281,9 +281,10 @@ export function makeExitGeometry(edge = primary) {
     [77, 34, 16, 5.8, 0.5], [81, 46, 22, 7.0, 0.1], [101, -52, 20, 7.6, 0.9], [114, 59, 27, 9.0, 0.2]]) {
     const base = point(s, x, -0.25);
     // Keep the shared mesas inside the valley and clear of the asphalt through its first bends.
-    const clear = x > 0 ? 17 : 12;
-    const width = Math.min(w * 0.78, (EXIT_VERGE - clear) / 2);
-    base.x = THREE.MathUtils.clamp(base.x, -EXIT_VERGE + width, EXIT_VERGE - width);
+    const clear = 12;
+    const limit = x > 0 ? 19 : EXIT_VERGE;
+    const width = Math.min(w * 0.78, (limit - clear) / 2);
+    base.x = roadCenter(s) + Math.sign(x) * (limit - width);
     const tier = (bottom: number, top: number, y0: number, y1: number, colour: THREE.ColorRepresentation) =>
       parts.push([new THREE.CylinderGeometry(top, bottom, y1 - y0, 7).rotateY(spin)
         .scale(width, h, w).translate(base.x, base.y + (y0 + y1) * h / 2, base.z), colour]);
