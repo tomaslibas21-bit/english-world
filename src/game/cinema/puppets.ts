@@ -78,7 +78,7 @@ function leafParts(): Part[] {
 export function birdPose() {
   return {
     x: .5, y: .28, size: .45, yaw: 0, roll: 0, incline: 0, lift: 0, squash: 1, lean: 0,
-    nod: 0, turn: 0, look: 0, blink: 0, wing: .1, flap: 0, tail: 0, step: 0, paddle: 0,
+    nod: 0, turn: 0, look: 0, dizzy: 0, blink: 0, wing: .1, flap: 0, tail: 0, step: 0, paddle: 0,
     leaf: true, dx: 0, dy: 0, pitch: 0, spin: 0,
   };
 }
@@ -167,7 +167,9 @@ export class Colibri {
         eye.rotation.set(0, s * .23, 0);
       }
       eye.scale.y = Math.max(.038, 1 - p.blink);
-      this.pupils[i].position.set(.024 * cos(p.look) + (overhead ? .014 : 0), .031 * sin(p.look), s*.052);
+      this.pupils[i].scale.setScalar(1-.38*p.dizzy);
+      this.pupils[i].position.set((.024+.043*p.dizzy)*cos(p.look)+(overhead ? .014 : 0),
+        (.031+.041*p.dizzy)*sin(p.look), s*.052);
       const flap = sin(t * 43 + .12 * s);
       const stroke = p.paddle * (s < 0 ? -.7 : 1);
       this.wings[i].rotation.set(s * (.23 + .66 * p.wing), s * (.12 + .51 * p.wing + .29 * p.flap * flap),

@@ -2,12 +2,12 @@ import * as T from "three";
 import type { BirdPose } from "./puppets";
 
 export function tide() {
-  return { bank: false, level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
+  return { dizzy: 0, bank: false, level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
     ring: 0, ringX: .3, ringY: .45, spray: 0, sprayX: .5, sprayY: .3, streak: 0, shadow: 0 };
 }
 export type Tide = ReturnType<typeof tide>;
 
-const colors = ["#15b6b9","#89efdf","#fffce9","#0797aa","#c6ffef","#087d90","#e7ae6a","#ffe190"].map(c => new T.Color(c));
+const colors = ["#15b6b9","#89efdf","#fffce9","#0797aa","#c6ffef","#087d90","#e7ae6a","#ffe190","#ff9c26"].map(c => new T.Color(c));
 
 // Opaque ribbons, one draw. The same crest function drives the deck at
 // both ends of the leaf, the chalk line of foam, and the trough immediately behind.
@@ -74,6 +74,16 @@ export class Water {
         const x = (water.ringX-.5)*aspect+Math.cos(a)*r;
         const y = water.ringY+Math.sin(a)*r*.48;
         this.dash(x,y,-.28,.062*r*Math.abs(Math.sin(a))+.002,.011,i%3 ? 2 : 1,-.48*Math.cos(a)/(Math.sign(Math.sin(a)) * Math.max(.08,Math.abs(Math.sin(a))) || .08));
+      }
+    }
+    if (water.dizzy > 0) {
+      // Three glints revolve in depth, trailing the spin.
+      for (let i=0; i<3; i++) {
+        const a = (t-35.5)*5.82 + i*2*Math.PI/3;
+        const x = bx+.184*Math.cos(a), y=.773+.042*Math.sin(a);
+        const size = (.032+.008*Math.sin(a))*water.dizzy;
+        this.dash(x,y,.19*Math.sin(a),size*.38,size*1.35,8);
+        this.dash(x,y,.19*Math.sin(a),size,size*.4,8);
       }
     }
     if(wake>0) for(let i=0;i<18;i++) {

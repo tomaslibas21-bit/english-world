@@ -109,21 +109,29 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     place="spin"; n.scale=0;
     const turn = r(32.5,34.17);
     b.size=.565; b.x=.461; b.y=.362; b.incline=.8;
-    b.spin=b.yaw=-.7-(6*PI-.7)*turn-.68*r(34.36,35.22);
+    b.spin=b.yaw=-.7-(5*PI-1.6)*turn-.9*r(34.36,35.42);
     b.turn=1.36*beat(32.51,33.85,34.47); b.wing=.76-.68*r(34.15,34.77);
     // Catch the lens once per revolution, after the leaf has gone by.
     b.nod=.28*Math.max(0,-sin(b.yaw+b.turn));
     b.lean=.18*sin(t*17)*beat(34.06,34.39,35.47); b.step=.19*beat(34.42,34.86,35.34);
     b.look=4*sin(t*13); b.roll=-.19*beat(34.26,34.75,35.3);
+    b.nod+=.51*r(34.26,35.38);
     w.ring=.49+.052*sin(t*11); w.ringY=.42; w.ringX=.46;
     w.spray=u(34.08,34.66); w.sprayX=.47; w.sprayY=.42;
   } else if(t<39.5) {
-    n.scale=1.015; n.x-=.024; b.x+=.027; n.doubt=beat(35.56,36.64,38.81); n.smile=.004+.022*r(38.26,38.79);
+    n.scale=1.015; n.x-=.024; b.x+=.045; n.doubt=beat(35.56,36.64,38.81); n.smile=.004+.022*r(38.26,38.79);
     n.roll=.13-.31*r(35.55,36.86); n.pitch=.21;
-    const wobble = (1-r(35.5,38))*sin((t-35.64)*6);
-    b.yaw=PI+.51*wobble; b.lean=.25*wobble; b.step=.174*wobble;
-    b.look=wobble*4; b.nod=.09-.33*wobble-nod(38.3); b.wing=.47*(1-r(38.1,38.73)); b.size=.39;
-    w.ride=true; w.level=.234;
+    // The leaf stops first. He tries to balance on alternate feet.
+    // The pupil makes two more laps, finds her and only then answers.
+    const fade = 1-r(36.03,37.88);
+    const sway = (t-35.5)*6.85;
+    const wobble = fade*sin(sway-.52);
+    b.yaw=PI+.41*wobble; b.lean=.426*wobble; b.tail=-.31*Math.max(0,wobble); b.step=.27*wobble;
+    b.dizzy=fade; b.look=4*PI*r(35.5,37.68)+.17;
+    b.nod=.09+.44*fade*cos(sway)-nod(38.3);
+    b.wing=.29+.43*fade; b.size=.39;
+    w.ride=true; w.level=.222; w.height=.038*fade; w.crest=b.x+.16*wobble;
+    w.dizzy=fade;
   } else if(t<45.5) {
     // Stay on the same axis all the way up. The wave runs out from under
     // him, he sinks, then the leaf follows him past her eyes like a rocket.
