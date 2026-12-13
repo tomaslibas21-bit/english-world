@@ -687,6 +687,13 @@ export class Track {
       return geometry;
     });
     const detail = mergeGeometries([shoulder, ...parts], false)!;
+    // The shared pole sits beyond this narrower shoulder. Extend only its foot
+    // into the meadow, keeping the crossarm in place for the driving handoff.
+    const positions = detail.getAttribute("position");
+    const base = ground(POLE_FIRST, poleOffset(POLE_FIRST)).y;
+    for (let i = shoulder.getAttribute("position").count; i < positions.count; i++) {
+      if (positions.getY(i) < base) positions.setY(i, EXIT_MEADOW.y - CREST_HEIGHT - 0.1);
+    }
     shoulder.dispose();
     parts.forEach((part) => part.dispose());
     return detail;

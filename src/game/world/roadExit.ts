@@ -227,6 +227,8 @@ export function makeExitGeometry(edge = primary) {
   const shoulder = new THREE.Color(ROAD_LOOK.shoulder);
   const road = new THREE.Color(EXIT_ASPHALT);
   const townRoad = new THREE.Color(exitAsphalt());
+  // Match the shoulder beyond the crest. A full desert apron juts out over the bay on Harbor Road.
+  const vergeWidth = edge === primary ? EXIT_VERGE : SECONDARY_SHOULDER;
   const sections = [ASPHALT_END, -28, -24, -20, -16, -12, -8, -4, 0, ...Array.from({ length: 32 }, (_, i) => 2 * (i + 1))];
   const point = (s: number, x: number, lift: number) => new THREE.Vector3(roadCenter(s) + x, roadHeight(s) + lift, -s);
   const strip = (s: number, e: number, a: number, b: number, c: number, d: number, y: number,
@@ -237,7 +239,7 @@ export function makeExitGeometry(edge = primary) {
   for (let i = 1; i < sections.length; i++) {
     const s = sections[i - 1], e = sections[i], half = exitHalf(s, edge), endHalf = exitHalf(e, edge);
     const desert = smoothstep((s + e) / 2, TOWN_SURFACE_BLEND.start, TOWN_SURFACE_BLEND.end);
-    const vergeEdge = (distance: number) => lerp(edge.width / 2 + 3.1, EXIT_VERGE, smoothstep(distance, ASPHALT_END, -14));
+    const vergeEdge = (distance: number) => lerp(edge.width / 2 + 3.1, vergeWidth, smoothstep(distance, ASPHALT_END, -14));
     // Interpolate vertex colours so individual sections cannot appear as transverse bands.
     strip(s, e, -half, half, -endHalf, endHalf, 0, townRoad);
     const asphalt = parts[parts.length - 1][0];
