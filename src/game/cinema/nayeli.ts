@@ -49,7 +49,8 @@ export class Nayeli {
     // The head is the mark. Pivot the torso round it when she comes
     // down onto the sand. Keep the hair in shoulder space, with lag.
     root.scale.setScalar(p.scale);
-    root.rotation.set(0, p.yaw * .45, p.lean, "ZYX");
+    const prone = p.lean > 0;
+    root.rotation.set(0, prone ? -1.62 : p.yaw * .45, p.lean, "ZYX");
     root.position.set(0, -head.position.y * p.scale, 0).applyQuaternion(root.quaternion);
     root.position.x += (p.x - .5) * aspect;
     root.position.y += p.y;
@@ -57,10 +58,19 @@ export class Nayeli {
     head.rotation.set(p.pitch, p.yaw, p.roll, "YXZ");
     head.quaternion.premultiply(this.inverse.copy(root.quaternion).invert());
     hair!.rotation.set(-.04, 0, p.braid);
-    upperL.rotation.set(-.27, 0, -.2);
-    foreL.rotation.set(-.47, 0, -.21);
-    upperR.rotation.set(-.08 - .73*p.palm, 0, .13 + .85*p.palm);
-    foreR.rotation.set(-.17 - 1.24*p.palm, -.61*p.palm, .4*p.palm);
+    if (prone) {
+      // The near shoulder faces the lens. Bring both elbows under the
+      // chin and turn the wrists in, one hand resting over the other.
+      upperR.rotation.set(-.02, 1.777, -1.79, "YXZ");
+      foreR.rotation.set(.535, .011, -.901, "YXZ");
+      upperL.rotation.set(-.008, 1.946, -1.994, "YXZ");
+      foreL.rotation.set(-.889, -.447, .05, "YXZ");
+    } else {
+      upperL.rotation.set(-.27, 0, -.2, "XYZ");
+      foreL.rotation.set(-.47, 0, -.21, "XYZ");
+      upperR.rotation.set(-.08 - .73*p.palm, 0, .13 + .85*p.palm, "XYZ");
+      foreR.rotation.set(-.17 - 1.24*p.palm, -.61*p.palm, .4*p.palm, "XYZ");
+    }
 
     // Both irises share a bone about the bridge of the nose.
     eye.position.set(p.glance * (1 - p.cross), -p.down, .009*p.cross);

@@ -161,13 +161,15 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     drop=.047*r(48.82,49.81); stretch=1+.8*beat(49.21,50.4,50.92);
   } else if(t<59) {
     place="lagoon";
-    n.x=.732; n.scale=.975; n.y=1.5-.99*r(54.5,55.55)+.063*beat(55.45,55.72,56.11)-.064*beat(57.28,57.88,58.4);
-    n.lean=1.38*r(54.5,55.58); n.yaw=-.43; n.pitch=.21; n.down=.014; n.glance=-.012;
+    n.x=(wide?.675:.717)+.39*(1-r(54.6,55.53)); n.scale=.95;
+    n.y=1.13-.581*r(54.72,55.5)+.009*beat(55.49,55.69,56.11);
+    n.pitch=.21+.13*beat(57.28,57.88,58.4);
+    n.lean=.85+.25*r(54.7,55.51); n.braid=.15; n.yaw=-.43; n.down=.014; n.glance=-.012;
     n.brow=.022; n.roll=-.085; n.smile=.028;
     b.x=.251; b.size=.377; b.wing=.74*(1-r(55.92,56.71)); b.flap=b.wing;
     b.lift=.52*(1-r(55.24,56.68)); b.nod=.49*(1-r(56.24,56.88))-.42*r(57.77,58.67);
     drop=.045*r(56.84,57.79); dropX=.093; dropY=.965-.79*u(57.98,58.88)**2; stretch=1.53;
-    w.level=.19; w.ride=true; w.spray=u(58.86,59.37); w.sprayX=.095; w.sprayY=.2;
+    w.bank=true; w.level=.19; w.ride=true; w.spray=u(58.86,59.37); w.sprayX=.095; w.sprayY=.2;
   } else if(t<64) {
     // One uninterrupted tracking shot. The wings catch themselves,
     // fold, and stay folded. No offset between either sole and the deck.
@@ -184,9 +186,9 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
   } else {
     const tag=t>=75.5;
     place="sand";
-    n.x=(wide?.705:.752)-.016*r(70.82,71.9); n.y=wide?.49:.475;
-    n.lean=1.42; n.yaw=-.55+.376*r(64.72,65.37)-.41*r(69.7,71.49);
-    n.pitch=.075; n.roll=-.16; n.scale=wide?1.29:1.122;
+    n.x=(wide?.682:.725)-.016*r(70.82,71.9); n.y=wide?.602:.573;
+    n.lean=1.1; n.braid=.15; n.yaw=-.55+.376*r(64.72,65.37)-.41*r(69.7,71.49);
+    n.pitch=.152-.095*beat(64.7,65.48,69.65); n.roll=-.16; n.scale=wide?1.124:1.012;
     n.glance=-.013; n.down=.01; n.cross=r(65.16,65.62)-r(69.38,69.8);
     n.brow=.023*beat(64.67,65.26,69.48); n.smile=.009+.022*r(68.51,69.49);
     n.oh=.52*beat(64.74,65.15,66.11);
@@ -194,11 +196,11 @@ export function frame(t: number, aspect: number, voice?: Delivery) {
     n.eyes*=1-r(70.93,71.39);
     b.x=wide?.298:.245; b.size=.373; b.y=.177; b.wing=.28;
     b.lean=.15; b.nod=.089; b.look=.22;
-    w.level=.145; b.y=.172+.005*sin(4*t);
+    w.bank=true; w.level=.145; b.y=.172+.005*sin(4*t);
     if(!tag) {
-      b.x+=.058*beat(67.42,68.58,69.72)-.46*r(72.31,73.2);
+      b.x+=.019*beat(67.42,68.58,69.72)-.46*r(72.31,73.2);
       b.nod+=.18*beat(65.27,66.13,67.13)-nod(72.16);
-      b.wing+=.55*beat(67.57,68.6,69.36); b.turn=-.68*beat(67.36,68.54,69.62);
+      b.wing+=.55*beat(67.57,68.6,69.36); b.turn=-.86*beat(67.36,68.54,69.62);
       b.lean-=.36*beat(67.12,68.72,69.74);
       drop=.053*(1-r(69.91,70.04)); onNose=true;
     } else {

@@ -2,7 +2,7 @@ import * as T from "three";
 import type { BirdPose } from "./puppets";
 
 export function tide() {
-  return { level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
+  return { bank: false, level: 0, crest: -.35, height: 0, width: .22, ride: false, wake: 0,
     ring: 0, ringX: .3, ringY: .45, spray: 0, sprayX: .5, sprayY: .3, streak: 0, shadow: 0 };
 }
 export type Tide = ReturnType<typeof tide>;
@@ -37,7 +37,8 @@ export class Water {
     const { level, height, crest, width, ring, wake, spray, streak } = water;
     const top = (u: number) => {
       const d = (u - crest) / width;
-      return level + height * Math.exp(-d*d*(d < 0 ? 1 : 2.8)) + .009*Math.sin(13*u-3*t);
+      const shore = water.bank ? .235 * T.MathUtils.smoothstep(u,.417,.58) : 0;
+      return level - shore + height * Math.exp(-d*d*(d < 0 ? 1 : 2.8)) + .009*Math.sin(13*u-3*t);
     };
     if (level > 0) {
       if (water.ride) {

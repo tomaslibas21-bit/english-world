@@ -142,6 +142,14 @@ export class Scenery {
           for (let j=-2;j<3;j++) oval(j%2?"#ff9673":"#fff0c1",w*.85+j*16,605,16,42,j*.28);
         } else if (place==="sand") {
           palm(w*1.04, y,1.36,-1);
+        }
+        if (place==="sand" || place==="lagoon") {
+          // A dry lip on the teacher's side of the print.
+          const rim=place==="sand"?709:723;
+          oval("#ffda98",w*.929,rim+202,w*.415,212);
+          oval("#ffebbe",w*.899,rim+183,w*.371,169);
+          for (let i=0;i<38;i++) oval(i%3?"#fffae9":"#edb681",w*(.56+.44*((i*.374)%1)),809+(i*87)%194,3+i%11,3);
+          oval("#cc854b77",w*.838,place==="sand"?851:841,w*.262,46);
         } else {
           palm(w*1.03,y,.77,-1); palm(w*.01,y,.92);
         }
