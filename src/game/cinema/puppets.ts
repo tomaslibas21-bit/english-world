@@ -156,6 +156,8 @@ export class Colibri {
     // Cheat the eyes forward for the overhead shot. In profile the far
     // eye is hidden, but seen from above we need to see both pupils.
     const overhead = p.incline > 0;
+    // Keep both pupils in view on the brief head-on turn to the teacher.
+    const front = T.MathUtils.smoothstep(-sin(p.yaw + p.turn), .58, 1);
     for (let i = 0; i < 2; i++) {
       const s = i * 2 - 1;
       const eye = this.eyes[i];
@@ -163,8 +165,8 @@ export class Colibri {
         eye.position.set(.184, .046, s * .189);
         eye.rotation.set(-s * .22, s * .831, 0);
       } else {
-        eye.position.set(.093, .032, s * .26);
-        eye.rotation.set(0, s * .23, 0);
+        eye.position.set(.093+.116*front, .032+.017*front, s*(.26-.094*front));
+        eye.rotation.set(0, s*(.23+.82*front), 0);
       }
       eye.scale.y = Math.max(.038, 1 - p.blink);
       this.pupils[i].scale.setScalar(1-.38*p.dizzy);
