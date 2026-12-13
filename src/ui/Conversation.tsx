@@ -9,7 +9,7 @@ import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
 import { usePartnerTurnSpace } from "./conversationSplit";
-import { lastPartnerSentence, lithuanianCountForm, useConversationRows } from "./conversationRows";
+import { lastPartnerSentence, lithuanianCountForm, questionStart, useConversationRows } from "./conversationRows";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
 import { PHONE_CALLS } from "../content/phoneCalls";
@@ -106,7 +106,8 @@ export function Conversation() {
     if (!conv.active || !panel || !viewport) return;
     const fitKeyboard = () => {
       const inset = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-      panel.toggleAttribute("data-keyboard", inset > 0);
+      panel.toggleAttribute("data-keyboard", viewport.scale === 1 && window.innerHeight - viewport.height > 1);
+      panel.style.setProperty("--convo-keyboard-top", `${viewport.offsetTop}px`);
       panel.style.setProperty("--convo-keyboard-inset", `${inset}px`);
     };
     fitKeyboard();
@@ -116,6 +117,7 @@ export function Conversation() {
       viewport.removeEventListener("resize", fitKeyboard);
       viewport.removeEventListener("scroll", fitKeyboard);
       panel.removeAttribute("data-keyboard");
+      panel.style.removeProperty("--convo-keyboard-top");
       panel.style.removeProperty("--convo-keyboard-inset");
     };
   }, [conv.active]);
@@ -187,18 +189,31 @@ export function Conversation() {
   const townPhone = sit.mode === "phone" && !game?.light;
   const openingCall = townPhone && conv.phase === "npc" && !conv.transcript.length && !conv.note;
   const livePhone = townPhone && conv.phase !== "ended";
-  const partnerLine = conv.transcript.at(-1);
-  const partnerFooter = partnerLine?.who === "npc" && partnerLine.sentence
-    ? <div className="transcript-footer" hidden>
-        <button type="button" className="transcript-more" aria-controls="conversation-transcript">
-          {"Rodyti visą tekstą ↓"}
+  // A retry or speech confirmation can follow the question without starting a new turn.
+  const partnerLine = conv.phase === "you" ? conv.transcript.findLast((line) => line.who === "npc") : conv.transcript.at(-1);
+  let partnerFooter: PartnerFooter | undefined;
+  if (partnerLine?.who === "npc" && partnerLine.sentence) {
+    if (conv.phase === "you") {
+      partnerFooter = { more: (
+        <button type="button" className="transcript-more" aria-controls="conversation-transcript"
+          data-question-prefix={questionStart(partnerLine.sentence)}>
+          {moreTextLabel(0)}
         </button>
-        <div className="transcript-tail" hidden>
-          <Interlinear s={lastPartnerSentence(partnerLine.sentence)} lt={settings.lt} ipa={settings.ipa} nat={false} natTip
-            sourceSentence={partnerLine.sentence} source={{ situationId: sit.id, speakerId: partnerLine.npc }} />
+      ) };
+    } else {
+      partnerFooter = { preview: (
+        <div className="transcript-footer" hidden>
+          <button type="button" className="transcript-more" aria-controls="conversation-transcript">
+            {"Rodyti visą tekstą ↓"}
+          </button>
+          <div className="transcript-tail" hidden>
+            <Interlinear s={lastPartnerSentence(partnerLine.sentence)} lt={settings.lt} ipa={settings.ipa} nat={false} natTip
+              sourceSentence={partnerLine.sentence} source={{ situationId: sit.id, speakerId: partnerLine.npc }} />
+          </div>
         </div>
-      </div>
-    : undefined;
+      ) };
+    }
+  }
   return (
     <>
     <div ref={panelRef} className="convo" data-answer-panel-v2={ANSWER_PANEL_V2 || undefined} data-pad-scope="convo" data-pad-phase={conv.phase} data-phase={conv.phase} data-partner-turn={partnerFooter ? "" : undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={`Pokalbis: ${npc?.name ?? ""}`}>
@@ -522,7 +537,9 @@ function groupLines(lines: TranscriptLine[]): TranscriptLine[][] {
   return out;
 }
 
-function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal, footer }: { lines: TranscriptLine[]; speakingId: number | null; lt: boolean; ipa: boolean; nat: boolean; reveal: Record<number, boolean>; footer?: ReactNode }) {
+type PartnerFooter = { more?: ReactNode; preview?: ReactNode };
+
+function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal, footer }: { lines: TranscriptLine[]; speakingId: number | null; lt: boolean; ipa: boolean; nat: boolean; reveal: Record<number, boolean>; footer?: PartnerFooter }) {
   const situationId = useStore((s) => s.conv.sitId);
   const npc = NPCS[lines[0].npc!];
   const replay = (slow: boolean) => void replayNpc(lines, slow);
@@ -531,6 +548,7 @@ function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal, footer }: { lines: 
       <div className="meta">
         <span>{npc?.name}</span>
         <ReplayButtons replay={replay} />
+        {footer?.more}
       </div>
       <div className="bubble">
         <div className="bubble-content">
@@ -540,7 +558,7 @@ function NpcGroup({ lines, speakingId, lt, ipa, nat, reveal, footer }: { lines: 
             </div>
           ))}
         </div>
-        {footer}
+        {footer?.preview}
       </div>
     </div>
   );
@@ -867,7 +885,7 @@ function optionEntities(sit: SituationDef, options?: string | string[]): EntityD
   return sit.entities?.[options] ?? [];
 }
 
-function Line({ l, speaking, lt, ipa, nat, footer }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean; footer?: ReactNode }) {
+function Line({ l, speaking, lt, ipa, nat, footer }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean; footer?: PartnerFooter }) {
   const situationId = useStore((s) => s.conv.sitId);
   const sayLt = useStore((s) => s.settings.sayLt);
   const sayIpa = useStore((s) => s.settings.sayIpa);
@@ -879,6 +897,7 @@ function Line({ l, speaking, lt, ipa, nat, footer }: { l: TranscriptLine; speaki
         <div className="meta">
           <span>{npc?.name}</span>
           <ReplayButtons replay={replay} />
+          {footer?.more}
         </div>
         <div className="bubble">
           <div className="bubble-content">
@@ -886,7 +905,7 @@ function Line({ l, speaking, lt, ipa, nat, footer }: { l: TranscriptLine; speaki
               <Interlinear s={l.sentence} source={{ situationId, speakerId: l.npc }} lt={lt} ipa={ipa} nat={nat} natTip />
             </div>
           </div>
-          {footer}
+          {footer?.preview}
         </div>
       </div>
     );
