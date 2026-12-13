@@ -16,7 +16,7 @@ const BLOCKERS = [
   ".surf-top", ".surf-say", ".surf-choices", ".road-header", ".road-gate-card", ".road-karaoke",
   ".gym-header-bar", ".gym-bottom", ".bl-header", ".bl-panel",
   ".cenote-tour-card", ".pool-call", ".pool-top", ".pool-help-stack", ".loteria-caption-scroll", ".loteria-board",
-  ".barista-cue", ".barista-bottom", ".photo-sheet button", ".photo-clue", ".cinema-steer", ".toast",
+  ".barista-cue", ".barista-bottom", ".photo-sheet button", ".photo-clue", ".toast",
   ".gate-ink", ".road-gap", ".road-icon", ".photo-finder-hint", ".photo-talk-shortcut",
   ".road-choices", ".road-lift", ".word-ride-touch", ".ride-brake", ".taxi-cue-tool",
   ".arcade-bar", ".arcade-panel", ".pool-stick", ".karaoke-controls", ".karaoke-stage-head", ".karaoke-dock",

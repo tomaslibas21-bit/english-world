@@ -1,129 +1,79 @@
-import { GameExit } from "./kit/GameExit";
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef } from "react";
 import { game } from "../game/gameRef";
 import { CINEMA_TITLE } from "../game/cinema/program";
 import { useCinema } from "../game/cinema/state";
-import { InlineNpcCaption } from "./kit/InlineNpcCaption";
-import { poolCallCaption } from "../game/pool/caption";
-import { poolCalls } from "../game/pool/calls";
+import { useStore } from "../state/store";
+import { activityExitLabel, GameExit } from "./kit/GameExit";
+import { CaptionText } from "./kit/NpcCaption";
 import { HL, L, TL } from "./i18n";
-import { isPhoneDevice } from "../game/quality";
 import { Icon } from "./icons";
 import "./cinema.css";
 
-const targetNames = {
-  take: "Paimti sumuštinį",
-  catch: "Pagauti sumuštinį",
-  share: "Pasidalyti sumuštiniu",
-};
+function Cards({ time }: { time: number }) {
+  const phase = (start: number, end: number) => Math.min(1, Math.max(0, (time-start)/(end-start)));
+  if (time < 1 || time >= 80) {
+    const lights = time < 1 ? 1-phase(.25,1) : phase(80,80.8);
+    return <div className="cinema-house" aria-hidden="true" style={{ opacity:.28+.72*lights, transform:"scale("+(1+.52*(1-lights))+")" }}>
+      <div /><i/><i/><i/>
+    </div>;
+  }
+  if (time >= 79.5) return <div className="cinema-iris" style={{ width: (1-phase(79.5,80)) * 160+"%" }} />;
+  if (time >= 73) {
+    const fall = phase(74.85,75.5);
+    return <div className="cinema-fin" aria-label="Fin"><span aria-hidden="true">F<i>ı<b style={{
+      transform:"translateY("+fall*fall*4+"em) scale("+(1+phase(74.32,74.9)*.95)+")",
+    }} /></i>n</span></div>;
+  }
+  const exit = phase(4.81,5.47);
+  return <header className="cinema-card">
+    <div className="cinema-stub" style={{transform:"translateX("+(phase(1,1.21)-1)*160+"%) rotate(-5deg)"}} />
+    <div className="cinema-ticket" style={{transform:"translateX("+(1-phase(1.13,1.46))*145+"%) rotate(-2deg)"}}>
+      <svg viewBox="0 0 160 160" aria-hidden="true">
+        <circle cx="80" cy="80" r="77" fill="#ffbe30" />
+        <path d="M5 95Q37 70 86 100T155 95A77 77 0 0 1 5 95" fill="#029f9d"/>
+        <path d="M14 109Q40 93 76 112T146 108M24 128Q45 115 79 131T132 130" fill="none" stroke="#fff3cd" strokeWidth="5"/>
+        <g transform={`translate(${exit*610} ${-exit*192}) rotate(${-exit*26} 80 80)`}>
+          <path d="M43 112L66 74Q90 42 110 59Q101 88 71 87L37 125L51 103Z" fill="#085465"/>
+          <path d="M75 77Q35 65 29 22Q74 37 75 77" fill="#008776"/>
+          <path d="M74 75Q45 51 60 8Q88 37 74 75" fill="#50dcc0"/>
+          <circle cx="95" cy="54" r="19" fill="#007c74"/><path d="M111 51L152 42L111 58" fill="#152839"/>
+          <path d="M107 67Q91 86 77 81L90 67Z" fill="#ff6040"/>
+          <circle cx="100" cy="49" r="5" fill="#fff"/><circle cx="101" cy="49" r="3" fill="#162f43"/>
+        </g>
+      </svg>
+      <div><p>Puerto Colibrí presenta</p><h1>{CINEMA_TITLE.es}</h1>
+        <small lang={HL}>{L(CINEMA_TITLE.lt)}</small></div>
+    </div>
+  </header>;
+}
 
 export function Cinema() {
-  const { title, paused, playAlong, target, rect, fade } = useCinema();
+  const { paused, rect, caption, cardTime } = useCinema();
+  const { lt, ipa, ltNatural } = useStore(s => s.settings);
   const pause = useRef<HTMLButtonElement>(null);
-  const play = useRef<HTMLButtonElement>(null);
-  const sandwich = useRef<HTMLButtonElement>(null);
-  const drag = useRef<{ id: number; x: number; aim: number; moved: boolean } | null>(null);
-  const targetId = target?.id;
-  const receiving = target?.catch;
-  const call = receiving && poolCalls[receiving.side < 0 ? "left" : "right"];
   const ready = !!rect;
   useEffect(() => { if (ready) pause.current?.focus({ preventScroll: true }); }, [ready]);
-  useEffect(() => {
-    if (targetId && !paused && !isPhoneDevice()) sandwich.current?.focus({ preventScroll: true });
-  }, [targetId, paused]);
-
-  const release = (shortcut = false) => {
-    if (!targetId) return;
-    game?.modeAction("cinema", shortcut ? "tap-sandwich" : "sandwich", targetId);
-    if (useCinema.getState().target) return;
-    play.current?.focus({ preventScroll: true });
-  };
-  const steer = (e: PointerEvent<HTMLDivElement>) => {
-    const gesture = drag.current;
-    if (paused || !receiving || gesture?.id !== e.pointerId) return;
-    const dx = e.clientX - gesture.x;
-    if (!gesture.moved) {
-      if (Math.abs(dx) < 5) return;
-      gesture.moved = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-    game?.modeAction("cinema", "aim", String(gesture.aim + dx / receiving.travel));
-  };
-
   return <section className="cinema-view" role="dialog" aria-modal="true" aria-label={CINEMA_TITLE.es} lang={TL}
     data-pad-scope="info" onKeyDown={e => {
-      if (receiving && !paused && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-        e.preventDefault();
-        game?.modeAction("cinema", "aim", e.key === "ArrowLeft" ? "left" : "right");
-        sandwich.current?.focus({ preventScroll: true });
-        return;
-      }
       if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
       if (e.key !== "Tab") return;
-      const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
-      if (!buttons.length) return;
-      const index = buttons.findIndex(button => button === document.activeElement);
-      const next = index < 0 ? (e.shiftKey ? buttons.length - 1 : 0)
-        : (index + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+      const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
       e.preventDefault();
-      buttons[next].focus();
+      buttons.find(button => button !== document.activeElement)?.focus();
     }}>
     {rect && <>
-      <div className="cinema-picture" data-steering={receiving && !paused ? "true" : undefined}
-        style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
-        onPointerDown={e => {
-          if (!paused && receiving && e.isPrimary && e.button === 0) {
-            drag.current = { id: e.pointerId, x: e.clientX, aim: receiving.aim, moved: false };
-          }
-        }} onPointerMove={steer} onPointerUp={e => {
-          const gesture = drag.current;
-          if (gesture?.id !== e.pointerId) return;
-          // Capture sends the ensuing click to the picture. An ordinary sandwich tap still clicks the button.
-          if (gesture.moved && !paused && receiving) {
-            steer(e);
-            release();
-          }
-          drag.current = null;
-        }} onLostPointerCapture={e => {
-          if (drag.current?.id === e.pointerId) drag.current = null;
-        }} onPointerCancel={e => {
-          if (drag.current?.id === e.pointerId) drag.current = null;
-        }}>
-        {title && <header className="cinema-card">
-          <h1>{CINEMA_TITLE.es}</h1><small lang={HL}>{L(CINEMA_TITLE.lt)}</small>
-        </header>}
-        <div className="cinema-fade" style={{ opacity: fade }} aria-hidden="true" />
-        {call && receiving && <>
-          <div className="cinema-call" id="cinema-audience-call" role="status">
-            <InlineNpcCaption line={poolCallCaption(receiving.side < 0 ? "left" : "right")} />
-          </div>
-          <div className="cinema-steer" aria-hidden="true">
-            <span>←</span>
-            <div className="cinema-track"><i style={{ left: `${50 + receiving.aim * 46}%` }} /></div>
-            <span>→</span>{!isPhoneDevice() && <kbd>␣</kbd>}
-          </div>
-        </>}
-        {target && <button type="button" className="cinema-sandwich" ref={sandwich} lang={HL} disabled={paused}
-          aria-label={L(targetNames[target.id])} aria-describedby={receiving ? "cinema-audience-call" : undefined}
-          data-handoff={target.id} data-aligned={receiving?.ready}
-          style={{ left: target.x, top: target.y }} onClick={e => {
-            if (e.detail === 0 || !drag.current?.moved) release(true);
-            drag.current = null;
-          }} onKeyDown={e => {
-            if (e.key !== "Enter" && e.key !== " ") return;
-            e.preventDefault();
-            if (!e.repeat) release();
-          }} />}
+      <div className="cinema-picture" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
+        {cardTime !== null && <Cards time={cardTime}/>}
       </div>
-      <div className="cinema-controls" lang={HL} style={{ top: rect.top + rect.height + 10 }}>
-        <button type="button" ref={pause} data-pad-default onClick={() => game?.modeAction("cinema", "pause")}>
+      <div className="cinema-rail" style={{ top: rect.top + rect.height }} data-portrait={rect.aspect < 1.5}>
+        <div className="cinema-words" role="status" aria-atomic="true">
+          {caption && <CaptionText sentence={caption} translation={lt} ipa={ipa} natural={paused || ltNatural} separateTip />}
+        </div>
+        <button type="button" ref={pause} className="cinema-pause" lang={HL} data-pad-default onClick={() => game?.modeAction("cinema", "pause")}>
           <Icon name={paused ? "play" : "pause"} size={16} />{paused ? L("karaoke:Tęsti") : L("Pristabdyti")}
         </button>
-        <button type="button" ref={play} aria-pressed={playAlong} onClick={() => game?.modeAction("cinema", "play-along")}>
-          <span className="cinema-indicator" aria-hidden="true" />{L("Žaisti kartu")}
-        </button>
+        <GameExit label={activityExitLabel} lang={HL} onClick={() => game?.modeExit()} />
       </div>
     </>}
-    <GameExit corner label={L("cinema:Baigti")} lang={HL} onClick={() => game?.modeExit()} />
   </section>;
 }

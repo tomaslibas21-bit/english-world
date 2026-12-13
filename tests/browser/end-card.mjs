@@ -275,11 +275,12 @@ try {
       const expanded = task.locator('[aria-expanded="true"]');
       const titleOnly = page.locator(".objective-card.collapsed[data-title-only]");
       const promptIs = kind => page.waitForFunction(kind => window.__ew.store.getState().hud.prompt?.kind === kind, kind);
-      const cinema = page.getByRole("dialog", { name: "Almuerzo al vuelo" });
+      const cinema = page.getByRole("dialog", { name: "Una ola, por favor" });
       const leaveCinema = cinema.getByRole("button", { name: HL === "lt" ? "Baigti" : "Exit", exact: true });
       await press(card.locator(".cinema-cta"));
       await cinema.locator(".cinema-picture").waitFor();
-      assert.equal(await cinema.getByRole("button", { name: HL === "lt" ? "Žaisti kartu" : "Play along" }).getAttribute("aria-pressed"), "false");
+      assert.equal(await cinema.getByRole("button").count(), 2);
+      await cinema.getByRole("button", { name: HL === "lt" ? "Pristabdyti" : "Pause" }).waitFor();
       await press(leaveCinema);
       await cinema.waitFor({ state: "hidden" });
       await walk(-2, 5.4);

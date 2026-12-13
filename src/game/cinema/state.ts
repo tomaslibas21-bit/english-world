@@ -1,18 +1,15 @@
 import { create } from "zustand";
-import type { CatchSide, FilmRect, HandoffId } from "./program";
+import type { Sentence } from "../../convo/compose";
+import type { FilmRect } from "./program";
 
-export type SandwichTarget = { id: HandoffId; x: number; y: number; catch?: {
-  side: CatchSide; aim: number; ready: boolean; travel: number;
-} };
-export const cinemaOpening = { title: true, paused: false, playAlong: false, target: null, rect: null, fade: 0 };
+export const cinemaOpening = { paused: false, rect: null, caption: null, cardTime: 0 };
 
-// Only cuts that change the controls or the title card need a React render during the film.
+// Only the cards move in the DOM. During the picture update at subtitle
+// changes, including bringing back the last line when the viewer pauses.
 export const useCinema = create<{
-  title: boolean;
   paused: boolean;
-  playAlong: boolean;
-  target: SandwichTarget | null;
   rect: FilmRect | null;
-  fade: number;
+  caption: Sentence | null;
+  cardTime: number | null;
   justWatched: boolean;
 }>(() => ({ ...cinemaOpening, justWatched: false }));
