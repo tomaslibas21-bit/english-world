@@ -49,12 +49,20 @@ export function endsSentence(text: string) {
   return /[.!?]["'”’\])]*$/.test(word) && !/(?:\.{3}|…|\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Sra|Srta|St|Mt|vs|etc)\.)["'”’\])]*$/i.test(word);
 }
 
-/** Keep the sentence being answered available when the earlier part of a turn is folded. */
-export function lastPartnerSentence(sentence: Sentence): Sentence {
-  let start = 0;
-  for (let i = 0; i < sentence.units.length - 1; i++) {
-    if (endsSentence(sentence.units[i].en)) start = i + 1;
+/** Preserve a final question even if the speaker adds a courtesy like “Take your time.”
+ * A turn without a question mark ends on its last complete request. */
+export function questionStart(sentence: Sentence) {
+  let start = 0, question: number | undefined;
+  for (const [index, unit] of sentence.units.entries()) {
+    if (!endsSentence(unit.en)) continue;
+    if (unit.en.includes("?")) question = start;
+    if (index + 1 < sentence.units.length) start = index + 1;
   }
+  return question ?? start;
+}
+
+export function lastPartnerSentence(sentence: Sentence): Sentence {
+  const start = questionStart(sentence);
   if (!start) return sentence;
   const units = sentence.units.slice(start);
   const en = units.map((unit) => unit.en).join(" ");
@@ -170,13 +178,15 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     const footer = transcript?.querySelector<HTMLElement>(".transcript-footer");
     const bubble = footer?.parentElement;
     const body = bubble?.querySelector<HTMLElement>(".bubble-content");
-    const moreText = footer?.querySelector<HTMLButtonElement>(".transcript-more");
+    const question = transcript?.querySelector<HTMLButtonElement>("[data-question-prefix]");
+    const moreText = question ?? footer?.querySelector<HTMLButtonElement>(".transcript-more");
     const tail = footer?.querySelector<HTMLElement>(".transcript-tail");
     const moreReplies = panel?.querySelector<HTMLButtonElement>(".choices-more");
     const earlierReplies = panel?.querySelector<HTMLButtonElement>(".choices-earlier");
     if (!transcript || !panel || !conv.active || conv.introOpen) return;
     const portrait = window.matchMedia(PORTRAIT_PHONE);
     const sideways = window.matchMedia(SIDEWAYS_PHONE);
+    if (question && conv.typing && !expandedTurn.current?.typing) expandedTurn.current = undefined;
     panel.toggleAttribute("data-partner-expanded", expandedTurn.current?.key === turnKey);
     let frame: number | undefined;
     let replyWindow: ReturnType<typeof snapCompleteRows>;
@@ -199,7 +209,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     const update = () => {
       for (const word of hiddenWords) word.removeAttribute("data-after-preview");
       hiddenWords.clear();
-      const textRows = transcriptRows(transcript);
+      const textRows = question ? [] : transcriptRows(transcript);
       const browsing = panel.hasAttribute("data-choice-reading");
       const height = transcript.clientHeight;
       const expanded = expandedTurn.current?.key === turnKey && !browsing;
@@ -268,7 +278,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
           }
         }
       }
-      clip(transcript, textWindow);
+      if (!question) clip(transcript, textWindow);
 
       if (!ANSWER_PANEL_V2 && choices && moreReplies) {
         // A mic bar that grows (a second status line) must not push the end of the list out of view.
@@ -358,6 +368,13 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.dispatchEvent(new Event("conversation-reading-change"));
       update();
     };
+    const resumeAnswer = () => {
+      if (!expandedTurn.current) return;
+      expandedTurn.current = undefined;
+      panel.removeAttribute("data-partner-expanded");
+      transcript.dispatchEvent(new Event("conversation-reading-change"));
+    };
+    const answerBar = question ? panel.querySelector(".yt-bottom") : null;
     const reanchorPickedReply = (event: Event) => {
       if (!(event as CustomEvent<{ picked?: boolean }>).detail?.picked) return;
       choicesEnd.atEnd = false;
@@ -426,6 +443,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     transcript.addEventListener("conversation-reading-change", afterLayout);
     if (!ANSWER_PANEL_V2) transcript.addEventListener("conversation-show-choices", reanchorPickedReply);
     moreText?.addEventListener("click", revealText);
+    answerBar?.addEventListener("focusin", resumeAnswer);
     moreReplies?.addEventListener("click", revealReplies);
     earlierReplies?.addEventListener("click", revealEarlier);
     update();
@@ -442,6 +460,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.removeEventListener("conversation-reading-change", afterLayout);
       if (!ANSWER_PANEL_V2) transcript.removeEventListener("conversation-show-choices", reanchorPickedReply);
       moreText?.removeEventListener("click", revealText);
+      answerBar?.removeEventListener("focusin", resumeAnswer);
       moreReplies?.removeEventListener("click", revealReplies);
       earlierReplies?.removeEventListener("click", revealEarlier);
       for (const word of hiddenWords) word.removeAttribute("data-after-preview");
