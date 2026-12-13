@@ -41,7 +41,7 @@ export function exitFrame(edge: RoadEdge) {
 
 const frames = new Map(ROAD_EDGES.map((edge) => [edge.id, exitFrame(edge)]));
 export const frameFor = (edge: RoadEdge) => frames.get(edge.id)!;
-const { nx, nz, origin, toTown: exitToTown } = frameFor(primary);
+const { toTown: exitToTown } = frameFor(primary);
 export { exitToTown };
 export const townToExit = frameFor(primary).toLocal;
 
@@ -147,32 +147,46 @@ export function keepOnExit(point: { x: number; z: number }, radius: number, edge
   point.z += (side - x) * nx;
 }
 
-/** Squeeze the road-facing side of a hill onto the flank, keeping its far edge and peak where there is room. */
+/** Fit each hill beside the preview lanes, keeping its far flank and the town's seeded silhouette. */
 export function shapeExitHill(geometry: THREE.BufferGeometry, x: number, z: number, halfX: number, halfZ: number) {
-  const p = exitCoordinates(x, z);
-  const far = p.s + Math.abs(nx) * halfX + Math.abs(nz) * halfZ;
-  const half = Math.abs(nz) * halfX + Math.abs(nx) * halfZ;
-  const center = Math.abs(p.x);
-  const side = p.x < 0 ? -1 : 1;
-  const verge = side > 0 ? EXIT_MEADOW.coastVerge : EXIT_VERGE;
-  if (far < 0 || center - half >= verge) return;
-  const peak = Math.max(center, verge + half * 0.18);
-  const edge = Math.max(center + half, peak + half * 0.5);
-  const positions = geometry.getAttribute("position");
-  for (let i = 0; i < positions.count; i++) {
-    const vx = positions.getX(i), vz = positions.getZ(i);
-    const lateral = exitCoordinates(vx, vz).x;
-    const offset = (lateral * side - center) / half;
-    const flank = offset < 0 ? lerp(peak, verge, -offset) : lerp(peak, edge, offset);
-    const shift = side * flank - lateral;
-    positions.setX(i, vx - shift * nz);
-    positions.setZ(i, vz + shift * nx);
-  }
+  const pos = geometry.getAttribute("position");
+  const fit = (axis: "x" | "z", center: number, half: number) => {
+    let lo = center - half, hi = center + half;
+    for (const edge of ROAD_EDGES) {
+      const { nx, nz } = frameFor(edge);
+      if ((axis === "x") !== (edge.outward === 0)) continue;
+      const along = exitCoordinates(x, z, edge).s;
+      const reach = Math.abs(nx) * halfX + Math.abs(nz) * halfZ;
+      if (along + reach < 0 || along - reach > EXIT_PREVIEW_LENGTH) continue;
+      const road = edge[axis];
+      // The three westbound exits share a meadow. Keep its hills on the outside of the group.
+      const positive = center >= (edge.outward < 0 ? primary.z : road);
+      const bendsTowardHill = (axis === "x" ? -nz : nx) * (positive ? 1 : -1) > 0;
+      const clearance = ROAD_HALF + 3 + (bendsTowardHill ? 10 : 2);
+      if (positive) lo = Math.max(lo, road + clearance);
+      else hi = Math.min(hi, road - clearance);
+    }
+    if (lo === center - half && hi === center + half) return;
+    if (hi - lo < half * 0.6) {
+      if (lo > center - half) hi = lo + half * 0.6;
+      else lo = hi - half * 0.6;
+    }
+    const peak = THREE.MathUtils.clamp(center, lo + half * 0.25, hi - half * 0.25);
+    for (let i = 0; i < pos.count; i++) {
+      const offset = ((axis === "x" ? pos.getX(i) : pos.getZ(i)) - center) / half;
+      const value = lerp(peak, offset < 0 ? lo : hi, Math.abs(offset));
+      if (axis === "x") pos.setX(i, value);
+      else pos.setZ(i, value);
+    }
+  };
+  fit("x", x, halfX);
+  fit("z", z, halfZ);
   geometry.computeVertexNormals();
 }
 
 /** The low coastal ridge between the road and the beach, rising beside the crest and joining the west hills. */
 export function makeCoastalRidge() {
+  const harborWest = ROAD_EDGES.find(({ id }) => id === "harbor-west")!;
   // Distance along the road, lateral position of the ridge, and height above the meadow.
   const profile = [[-29, 29, 0], [-20, 27, 1.4], [-12, 25, 4.4], [-4, 24, 7.8], [9, 25, 11.3],
     [24, 27, 12.4], [39, 30, 12.1], [59, 37, 10.6], [81, 42, 9.3], [102, 44, 5.6], [126, 43, 0]];
@@ -180,12 +194,12 @@ export function makeCoastalRidge() {
     // Set the inner slope back through the opening chase, keeping the crest and the end rows.
     const setback = smoothstep(s, -29, -12) * (1 - smoothstep(s, 59, 102));
     const foot = roadCenter(s) + exitHalf(s) + lerp(3, 12, setback);
-    const points = [[foot, 0], [lerp(foot, ridge, 0.45), 0.55], [ridge, 1], [ridge + 9, 0.84], [ridge + 26, 0]];
-    return points.map(([x, fraction]) => {
-      // The parallel Harbor Road opening passes through this ridge's outer flank.
-      const harbor = smoothstep(Math.abs(x - 31), 7, 13);
-      return new THREE.Vector3(x, EXIT_MEADOW.y - CREST_HEIGHT - 0.08 + height * fraction * harbor, -s);
-    });
+    // Keep the entire parallel Harbor Road bend below the foot of the coastal slope.
+    const harbor = primary.z - harborWest.z + roadCenter(s);
+    const toe = harbor + ROAD_HALF + 3;
+    const top = Math.max(toe + 8, ridge + 9);
+    const points = [[foot, 0], [toe, 0], [top, 1], [top + 6, 0.84], [top + 15, 0]];
+    return points.map(([x, fraction]) => new THREE.Vector3(x, EXIT_MEADOW.y - CREST_HEIGHT - 0.08 + height * fraction, -s));
   });
   const vertices: THREE.Vector3[] = [], uv: number[] = [];
   for (let i = 1; i < rows.length; i++) for (let j = 1; j < rows[i].length; j++) {

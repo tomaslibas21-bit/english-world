@@ -176,8 +176,8 @@ export function buildTown(): Town {
     g.translate(hx, -s * 0.15, hz);
     const distance = MAPLE_BLOCKS ? Math.hypot(hx - 35, hz - 30) : 0;
     const band = distance < 235 ? 0 : distance <= 275 ? 1 : 2;
+    if (ROAD_EDITION.enabled) shapeExitHill(g, hx, hz, 1.6 * s, 1.2 * s);
     if (ROAD_EDITION.enabled && hx < WORLD.minX) {
-      shapeExitHill(g, hx, hz, 1.6 * s, 1.2 * s);
       westHills.push([g, hillColors[band]]);
     } else M.add("hills", hillMats[band], g, false, true);
   }

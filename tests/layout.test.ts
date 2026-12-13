@@ -7,9 +7,10 @@ import { FIRST_GATE } from "../src/game/road/run";
 import { point } from "../src/game/road/track";
 import { BUILDINGS, FOUNTAIN, PARKED_CARS, PARKING_LOTS, ROADS, SIDEWALK, SPROUTLY_LOT, TRAFFIC_CARS, TRAFFIC_LANES, SEA_Z, WORLD } from "../src/game/world/layout";
 import { carFootprint, carModelEntry } from "../src/game/world/carModels";
+import { ROAD_EDGES } from "../src/content/road";
 import { LOCATIONS } from "../src/content/locations";
 
-import { EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_SHARED_LENGTH, exitToTown } from "../src/game/world/roadExit";
+import { EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_SHARED_LENGTH, exitToTown, frameFor, roadCenter, roadHeight } from "../src/game/world/roadExit";
 import { backgroundHillPosition, buildTown, HILL_MARGIN } from "../src/game/world/town";
 import { Colliders, rand } from "../src/game/world/util";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
@@ -142,6 +143,19 @@ it("fits both fountain bowls around the photo target and keeps both jump landing
     const support = ledges.support(x + dx, z, height + 0.04, true);
     expect(support).toBeGreaterThanOrEqual(height - 1e-6);
     expect(support).toBeLessThan(height + 0.04);
+  }
+});
+
+it.each(ROAD_EDGES)("keeps the hills beside the $id lanes through the exit haze", (edge) => {
+  const scenery = town.group.children.filter((mesh) => mesh === town.exitHills || mesh.name.startsWith("town-solid-"));
+  const ray = new Raycaster();
+  for (let s = 0; s < EXIT_PREVIEW_LENGTH; s += 12) {
+    for (const side of [-5, 0, 5]) {
+      const eye = new Vector3(roadCenter(s) + side, 30, -s).applyMatrix4(frameFor(edge).toTown);
+      ray.set(eye, new Vector3(0, -1, 0));
+      ray.far = 30 - roadHeight(s);
+      expect(ray.intersectObjects(scenery, false).map((hit) => hit.object.name), `at ${s} m`).toEqual([]);
+    }
   }
 });
 
