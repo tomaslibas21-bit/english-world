@@ -1600,6 +1600,11 @@ export class Character {
     this.anim = a;
   }
 
+  /** Extra joints for a frame-by-frame performance without the idle animator. */
+  portraitRig() {
+    return { eyes: this.eyes, lids: this.lids, smile: this.smile, browY: this.browY, shadow: this.blob };
+  }
+
   naturalRig(): NaturalRig | undefined {
     if (this.disposed) return;
     return {
