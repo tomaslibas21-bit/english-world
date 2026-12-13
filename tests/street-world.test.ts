@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { Material, Mesh, MeshLambertMaterial, ShaderLib, Vector3, type WebGLRenderer } from "three";
+import { Material, Mesh, MeshLambertMaterial, Raycaster, ShaderLib, Vector3, type WebGLRenderer } from "three";
+import { ROAD_EDGES } from "../src/content/road";
 import { STREET_MOMENTS } from "../src/content/street";
 import { Ambient } from "../src/game/ambient";
 import { CameraRig } from "../src/game/camera";
@@ -8,9 +9,12 @@ import { boardBlocksView, CUT, withCutout } from "../src/game/cutout";
 import { NavGrid } from "../src/game/nav";
 import { BOARD } from "../src/game/noticeboard/prop";
 import { OcclusionField } from "../src/game/occlusion";
+import { Lift } from "../src/game/road/lift";
 import { selectScript } from "../src/game/street/schedule";
 import { STREET_PHONE_CARD_BOTTOM } from "../src/game/street/StreetLife";
 import { TownStreet } from "../src/game/street/world";
+import * as carModels from "../src/game/world/carModels";
+import { buildSlateCove } from "../src/game/world/slateCove";
 import { DROPOFF, OUTDOOR_NPCS, WORLD } from "../src/game/world/layout";
 import { buildTown } from "../src/game/world/town";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
@@ -127,6 +131,41 @@ it("injects one cutout per shader even when a material delegates to another patc
 });
 
 describe("street framing", () => {
+  it.each(ROAD_EDGES)("keeps the lift driver's face clear of scenery at $id", (exit) => {
+    const { id } = exit;
+    const cove = id === "harbor-west" ? buildSlateCove() : undefined;
+    const rig = new CameraRig(1), player = createCharacter(look);
+    const model = vi.spyOn(carModels, "loadCarModel").mockRejectedValueOnce(new Error("Use the procedural cab"));
+    const lift = new Lift({
+      rig, player: () => player, add: () => {}, roadSign: () => town.roadSigns.get(id),
+      place: (x, z) => player.root.position.set(x, 0, z),
+    }, { exit, x: exit.x, z: exit.z, inward: exit.outward + Math.PI });
+    try {
+      lift.arrive(1.35);
+      town.group.updateMatrixWorld(true);
+      if (cove) {
+        const feet = player.root.position.clone().setY(2);
+        expect(new Raycaster(feet, new Vector3(0, -1, 0)).intersectObject(cove)).toHaveLength(0);
+      }
+      const face = lift.driver.root.getWorldPosition(new Vector3());
+      face.y += lift.driver.height - 0.19;
+      for (const aspect of [390 / 844, 1440 / 900]) {
+        rig.cam.aspect = aspect;
+        lift.updateActors(0.05);
+        const eye = rig.stage!.pos;
+        const ray = new Raycaster(eye, face.clone().sub(eye).normalize(), 0, eye.distanceTo(face));
+        expect(ray.intersectObject(town.group).map((hit) => hit.object.name)).toEqual([]);
+        if (cove) expect(ray.intersectObject(cove)).toHaveLength(0);
+      }
+    } finally {
+      cove?.geometry.dispose();
+      cove?.material.dispose();
+      model.mockRestore();
+      lift.dispose();
+      player.dispose?.();
+    }
+  });
+
   it("keeps the noticeboard footprint and reading mark out of the square's main routes", () => {
     const { x, z, read } = BOARD;
     expect(Math.hypot(x - 30, z + 18)).toBeGreaterThan(5);
