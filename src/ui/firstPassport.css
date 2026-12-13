@@ -1,0 +1,10 @@
+.objective-card.first-passport {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  padding: 8px 10px; line-height: 1.25;
+}
+.passport-heading { display: grid; gap: 2px; }
+.passport-heading strong { font-weight: 900; }
+.passport-heading span { font-size: .88em; color: var(--ink-soft); }
+.passport-route { display: flex; flex: 1 0 auto; align-items: center; justify-content: space-between; gap: 8px; }
+.first-passport .btn.small { min-height: 44px; padding-inline: 10px; }
+.first-passport .arrow { width: 18px; height: 18px; }
