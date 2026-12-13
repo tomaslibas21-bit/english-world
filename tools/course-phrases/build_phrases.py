@@ -337,9 +337,9 @@ def build(course, set_id, out, mode=None):
             review.extend({"text": fid, "raw": it["_raw"], "f": it["f"], "praw": it["_praw"], "p": it["p"],
                            "whole": it["_whole"]} for it in items)
             items = [{k: v for k, v in it.items() if not k.startswith("_")} for it in items]
-            (od / f"{fid}.json").write_text(json.dumps({"id": fid, "section": section, "items": items},
+            (od / f"{fid}.json").write_text(json.dumps({"id": fid, "section": "books" if section == "knygos" else section, "items": items},
                                                        ensure_ascii=False, separators=(",", ":")))
-            index.append({"id": fid, "section": section, "group": group, "n": len(items)})
+            index.append({"id": fid, "section": "books" if section == "knygos" else section, "group": group, "n": len(items)})
     validate(od)
     uniq = {}
     for c in cuts:

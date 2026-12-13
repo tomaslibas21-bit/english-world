@@ -14,7 +14,7 @@ import { COURSE_KEY, readCourse } from "../../passport/course";
 import type { Phrase } from "./words";
 
 export type CourseText = { key: string; section: "stories" | "knygos"; id: string; at: number };
-export type IndexText = { id: string; section: "stories" | "knygos"; group: string; n: number };
+export type IndexText = { id: string; section: "stories" | "books" | "knygos"; group: string; n: number };
 type DeckItem = Omit<Phrase, "t"> & { t: readonly (readonly [number, number])[]; u?: readonly (readonly [string, string])[] };
 
 /** Texts finished this recently are the drive's "recent" ones. */
