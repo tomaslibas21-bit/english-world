@@ -150,14 +150,14 @@ export function exitSightline(x: number, z: number, halfX: number, halfZ: number
   return far > 32 && Math.abs(p.x) < Math.min(310, EXIT_VERGE + far) + Math.abs(nz) * halfX + Math.abs(nx) * halfZ;
 }
 
-/** Town ground and water must not show through the low parts of the desert dunes. */
+/** Cut out the ground and water under the dunes, but keep the backdrop beyond the preview. */
 export function exitBackdropCutout(position: string) {
   const vec = (x: number, z: number) => `vec2(${x.toFixed(6)}, ${z.toFixed(6)})`;
   return `
     vec2 exitDelta = ${position}.xz - ${vec(origin.x, origin.z)};
     float exitDistance = dot(exitDelta, ${vec(nx, nz)});
     float exitSide = dot(exitDelta, ${vec(-nz, nx)});
-    if (exitDistance >= 0.0 && abs(exitSide) < min(310.0, ${EXIT_VERGE}.0 + exitDistance)) discard;
+    if (exitDistance >= 0.0 && exitDistance < ${EXIT_PREVIEW_LENGTH}.0 && abs(exitSide) < ${EXIT_VERGE}.0 + exitDistance) discard;
   `;
 }
 
@@ -269,9 +269,12 @@ export function markTownSurface(geometry: THREE.BufferGeometry, edge: RoadEdge) 
 
 /** Sample the same world-space surface details as the town ground, fading into the desert asphalt. */
 export function blendTownSurface(material: Material, ground: Material) {
+  // Capture the surface and its key together, before the town patches both meshes for occlusion.
+  const groundHook = ground.onBeforeCompile;
+  const surfaceKey = "exit-surface:" + ground.customProgramCacheKey();
   const previewHook = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
-    ground.onBeforeCompile.call(ground, shader, renderer);
+    groundHook.call(ground, shader, renderer);
     previewHook.call(material, shader, renderer);
     shader.vertexShader = `attribute float townSurfaceWeight; varying float vTownSurface;
 ${shader.vertexShader}`
@@ -283,7 +286,7 @@ ${shader.fragmentShader}`
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\nvec3 exitLit = gl_FragColor.rgb;")
       .replace(/}\s*$/, "gl_FragColor.rgb = mix(exitLit, gl_FragColor.rgb, vTownSurface);\n}");
   };
-  material.customProgramCacheKey = () => "exit-surface:" + ground.customProgramCacheKey();
+  material.customProgramCacheKey = () => surfaceKey;
 }
 
 /** Place street furniture outside the swept bends while preserving the street's seeded layout. */

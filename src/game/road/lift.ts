@@ -121,7 +121,9 @@ export class Lift {
     // Dolly back on narrow screens and shift the actors up into the space above the cards.
     const distance = Math.max(6.25, 2.52 / (aspect * Math.tan(THREE.MathUtils.degToRad(fov / 2))));
     const look = turnoutPoint(-3, turnoutHeight(-3) + 1, -5.92, this.edge.exit);
-    const pos = turnoutPoint(-3 + 0.97 * distance, turnoutHeight(-3) + 2.12, -5.92 - 0.24 * distance, this.edge.exit);
+    // On the opposite shoulder the portrait dolly passes the neighbouring exit sign.
+    const side = portrait && this.edge.exit.mirrorTurnout ? 0.27 : 0.24;
+    const pos = turnoutPoint(-3 + 0.97 * distance, turnoutHeight(-3) + 2.12, -5.92 - side * distance, this.edge.exit);
     const shiftY = portrait ? THREE.MathUtils.clamp(0.62 * aspect - 0.18, 0.1, 0.2) : 0.2;
     rig.stage = { pos, look, rate: 12, shiftY };
     rig.mode = "stage";
