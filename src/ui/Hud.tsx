@@ -27,6 +27,7 @@ import { SitIcon } from "./SitIcon";
 import { sitProgress, stars } from "../state/progress";
 import { Icon, InlineIcon, Stars, splitLead, type IconName } from "./icons";
 import { isPhone } from "./objective";
+import { FirstPassport, firstPassport } from "./FirstPassport";
 import { ObjectiveArrow } from "./ObjectiveArrow";
 import { drawIslandMap, drawRideMarks, drawSurfMark } from "./mapMarks";
 import { switchPlayMode } from "./playMode";
@@ -106,6 +107,7 @@ export function Hud() {
   const ride = townRide(hud.ride);
   const riding = ride !== null;
   const questHud = inTown && !hud.ride && !hud.panel && !surfPicking;
+  const arrival = useStore((s) => firstPassport(s.hud, s.progress));
   const taskId = hud.objective?.followUp ? hud.objective.title : hud.objective?.sitId ?? null;
   const toast = useTownToast();
   const queuedToast = useStore((s) => {
@@ -174,7 +176,7 @@ export function Hud() {
   }
   const note = townNote(hud);
   const libraryArrival = hud.minimap.zone === "library" && note === "banner" ? hud.zoneBanner : null;
-  const banner = (!inCave || (!hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved)))
+  const banner = !arrival && (!inCave || (!hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved)))
     && hud.zoneBanner && note === "banner" && !libraryArrival && !(photoActive && photoHelp) ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub;
   const guideVisible = !photoActive && !hud.panel && note === "guide";
@@ -204,6 +206,7 @@ export function Hud() {
         <div className={"objective-notes" + (inCave ? " cave-notes task-folded" : "") + (collapsed && !photoActive ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")}>
           {inCave ? <Suspense><CaveHud phoneToast={phoneToast} /></Suspense>
             : photoActive ? <PhotoTargetCard />
+            : arrival ? <FirstPassport hud={hud} label={"Nuvesk mane"} onWalk={() => game?.autoWalkToObjective()} />
             : <Objective key={taskId ?? "complete"} collapsed={collapsed} fresh={task.fresh && !hud.panel && !libraryContext}
               titleOnly={!!hud.adReadingView || phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen}
               setCollapsed={hud.adReadingView ? undefined : task.setManual} />}
