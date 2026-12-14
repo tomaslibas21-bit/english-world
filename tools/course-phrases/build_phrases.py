@@ -17,7 +17,9 @@ Writes <out>/<set>/index.json, <out>/<set>/<file id>.json, <out>/<set>/cuts.json
 Tidying (owner, 14 Dec 2026): a piece cut from a longer sentence is shown as a phrase of its own: a leading
 dialogue dash, quotes around it and the punctuation at its end go, and its first letter is a capital
 ("y el otro diecinueve." -> "Y el otro diecinueve"). A question or exclamation keeps its marks only when the piece
-holds the whole of it; a piece with half a question is not used.
+holds the whole of it; a piece with half a question is not used. Nor is a piece with a speech tag in it
+("No —contestó Teodoro", "“Nothing happened,” he said") or broken-off speech ("Don Augusto... don..."): on a
+gate it reads as a fragment of a page, not as a phrase (owner, 14 Dec 2026, from the first look at the drives).
 """
 import argparse, collections, hashlib, json, re, sys
 from pathlib import Path
@@ -141,6 +143,19 @@ def standalone(raw, lang):
     return None
 
 
+def speech_inside(f, p):
+    """A tidied phrase that still holds a speech tag or broken-off speech: not for the gates."""
+    if re.search(r"[—–]", f):  # Spanish «—dijo él—», English interruptions («here—!»); Lithuanian helpers use – freely
+        return "speech tag or broken-off speech"
+    for s in (f, p):
+        if "…" in s or "..." in s:
+            return "speech tag or broken-off speech"
+        # a quotation inside is fine only at the end («La llamaban «lluvia de peces»»), not before a tag
+        if any(q in s for q in "«»“”„\"") and not re.search(r"[»”“\"]$", s):
+            return "speech tag or broken-off speech"
+    return None
+
+
 def key(*parts):
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:10]
 
@@ -190,6 +205,7 @@ def validate(od):
             m = LETTER.search(it["f"])
             assert m and not it["f"][m.start()].islower(), it
             assert not re.search(r"[,;:.…—–-]$", it["f"]), it
+            assert not speech_inside(it["f"], it["p"]), it
 
 
 def build(course, set_id, out, mode=None):
@@ -280,6 +296,12 @@ def build(course, set_id, out, mode=None):
                         rej["half a question or empty"] += 1
                         if len(examples["half a question or empty"]) < 25:
                             examples["half a question or empty"].append(raw)
+                        continue
+                    why = speech_inside(f, p)
+                    if why:
+                        rej[why] += 1
+                        if len(examples[why]) < 25:
+                            examples[why].append(raw)
                         continue
                     if len(f) > 40:  # the gates show up to 40 characters (tests/phrase-set-check.ts)
                         rej["over 40 characters"] += 1; continue
