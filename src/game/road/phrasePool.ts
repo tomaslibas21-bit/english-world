@@ -1,3 +1,4 @@
+import { loadCoursePhrases, mixPhrases } from "./coursePhrases";
 import { reviewedRidePhrase } from "./rideTranslations";
 import { loadPcPhraseDeck } from "../../editions/es/content/phrases/deck";
 import { allowedPhrase, normalized, phraseOptionRank, samePhraseMeaning } from "./selection";
@@ -57,6 +58,8 @@ export function gateRecording(spoken: string, words: readonly string[]) {
   return match && match.words.length === words.length && recordingKey(match.f) === recordingKey(words.join(" ")) ? match : undefined;
 }
 
+/** The phrase way's pool: what the learner finished lately in the course (coursePhrases.ts), then the starter deck. */
 export async function loadPhrasePool(): Promise<PromptPool> {
-  return { listen: [], gaps: [], phrases: await warmGateRecordings() };
+  const [starter, course] = await Promise.all([warmGateRecordings(), loadCoursePhrases().catch(() => [] as Phrase[])]);
+  return { listen: [], gaps: [], phrases: mixPhrases(starter, course.filter((phrase) => allowedPhrase(phrase)), Math.random) };
 }
