@@ -27,7 +27,7 @@ SETS = {
                   phrase_mp3="{id}.phrases.mp3"),
     "pc-en": dict(target="es", helper="lt", foreign="es", prompt="en", units="pairs", mode="lines", tempo=1.2),
     "mh": dict(target="en", helper="lt", foreign="en", prompt="lt", units="dicts", mode="phrases", tempo=1.2,
-               phrase_mp3="{id}.mp3"),  # English Master names a phrase recording after its text
+               phrase_mp3="{chapter}.mp3"),  # English Master: the chapter's name, also in the easier edition's folder
 }
 # A piece that opens with one of these words (in small letters) depends on the sentence it was cut from.
 DEPENDENT = {
@@ -245,7 +245,7 @@ def build(course, set_id, out, mode=None):
                 easy = ".easy" in fid
                 folders = acfg.get("easy", acfg) if easy and isinstance(acfg.get("easy"), dict) else acfg
                 base = folders.get("phraseBaseUrl") or acfg.get("phraseBaseUrl")
-                audio_file = cfg.get("phrase_mp3", "{id}.phrases.mp3").format(id=fid)
+                audio_file = cfg.get("phrase_mp3", "{id}.phrases.mp3").format(id=fid, chapter=re.sub(r"\.easy$", "", fid))
             else:
                 folders = acfg.get("easy", acfg) if ".easy" in fid and isinstance(acfg.get("easy"), dict) else acfg
                 base = folders.get("baseUrl")
