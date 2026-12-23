@@ -5,12 +5,12 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from human import *
 RACE = dict(caucasian=0.42, asian=0.36, african=0.22)
-SPEC = dict(old=0.6, muscle=0.55, weight=1.0, height=-0.1, race=RACE, detail={
+SPEC = dict(old=0.6, muscle=0.55, weight=0.86, height=-0.05, race=RACE, detail={
     "head/head-round": 0.55, "head/head-fat-incr": 0.8, "head/head-scale-horiz-incr": 0.3, "head/head-age-incr": 0.3, "head/head-square": 0.15,
     "nose/nose-scale-horiz-incr": 0.8, "nose/nose-width3-incr": 0.6, "nose/nose-width2-incr": 0.5, "nose/nose-volume-incr": 0.6, "nose/nose-point-width-incr": 0.6, "nose/nose-flaring-incr": 0.45, "nose/nose-scale-vert-decr": 0.15,
     "cheek/l-cheek-volume-incr": 0.6, "cheek/l-cheek-bones-incr": 0.4, "chin/chin-width-incr": 0.5, "chin/chin-jaw-drop-incr": 0.15, "neck/neck-double-incr": 0.8, "neck/neck-scale-horiz-incr": 0.55, "neck/neck-scale-depth-incr": 0.4,
     "ears/l-ear-scale-incr": 0.5, "eyes/l-eye-bag-incr": 0.6, "eyes/l-eye-eyefold-down": 0.15, "eyes/l-eye-scale-incr": 0.35, "eyes/l-eye-height2-incr": 0.55, "mouth/mouth-scale-horiz-incr": 0.5, "mouth/mouth-laugh-lines-out": 0.6,
-    "stomach/stomach-pregnant-incr": 1.0, "stomach/stomach-tone-decr": 0.5, "torso/torso-scale-horiz-incr": 0.8, "torso/torso-scale-depth-incr": 0.8, "torso/measure-waist-circ-incr": 1.0, "torso/measure-bust-circ-incr": 0.6, "torso/measure-underbust-circ-incr": 0.8, "torso/measure-hips-circ-incr": 0.45, "hip/hip-scale-horiz-incr": 0.4, "neck/neck-scale-vert-decr": 0.35, "arms/l-upperarm-fat-incr": 0.6, "arms/l-lowerarm-fat-incr": 0.45,
+    "stomach/stomach-pregnant-incr": 0.16, "stomach/stomach-tone-decr": 0.4, "torso/torso-scale-horiz-incr": 0.6, "torso/torso-scale-depth-incr": 0.35, "torso/measure-waist-circ-incr": 0.55, "torso/measure-bust-circ-incr": 0.6, "torso/measure-underbust-circ-incr": 0.8, "torso/measure-hips-circ-incr": 0.45, "hip/hip-scale-horiz-incr": 0.4, "neck/neck-scale-vert-decr": 0.35, "arms/l-upperarm-fat-incr": 0.6, "arms/l-lowerarm-fat-incr": 0.45,
 })
 V0 = compose(SPEC)
 FRIENDLY = {"mouth-corner-puller": 0.45, "eye-left-slit": 0.12, "eye-right-slit": 0.12, "eyebrows-left-up": 0.35, "eyebrows-right-up": 0.35, "eyebrows-left-inner-up": 0.2, "eyebrows-right-inner-up": 0.2}

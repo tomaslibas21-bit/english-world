@@ -49,7 +49,7 @@ export function normals(s: Surf, p: Float32Array): Float32Array {
   return o;
 }
 const top4 = (w: Float32Array, at: number, k: number, I: Uint16Array, W: Float32Array, to: number) => { let s = 0; for (let j = 0; j < 4; j++) { let b = -1, v = 0; for (let i = 0; i < k; i++) { let used = false; for (let q = 0; q < j; q++) if (I[to + q] === i && W[to + q] > 0) used = true; if (!used && w[at + i] > v) { v = w[at + i]; b = i; } } I[to + j] = Math.max(b, 0); W[to + j] = v; s += v; } if (s > 0) for (let j = 0; j < 4; j++) W[to + j] /= s; else W[to] = 1; };
-export interface Body { s: Surf; p: Float32Array; n: Float32Array; w: Float32Array; k: number; m: Float32Array[]; mn: Float32Array[] }
+export interface Body { s: Surf; p: Float32Array; n: Float32Array; w: Float32Array; k: number; m: Float32Array[]; mn: Float32Array[]; /** how much of the light from all round reaches each point (0 to 1) */ ao?: Float32Array }
 /** A drawable shape; `t` and `uv` are the same faces over the picture (its seams split the points). */
 export function geometry(b: Body, t?: Surf, uv?: Float32Array): THREE.BufferGeometry {
   const f = b.s.f, map = new Map<number, number>(), P: number[] = [], T: number[] = [], idx: number[] = [], id = new Uint32Array(f.length);
@@ -58,6 +58,7 @@ export function geometry(b: Body, t?: Surf, uv?: Float32Array): THREE.BufferGeom
   const n = P.length, g = new THREE.BufferGeometry(), pick = (a: Float32Array, k: number) => { const o = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let x = 0; x < k; x++) o[i * k + x] = a[P[i] * k + x]; return new THREE.BufferAttribute(o, k); };
   g.setAttribute("position", pick(b.p, 3)); g.setAttribute("normal", pick(b.n, 3)); if (uv) { const o = new Float32Array(n * 2); T.forEach((v, i) => { o[i * 2] = uv[v * 2]; o[i * 2 + 1] = uv[v * 2 + 1]; }); g.setAttribute("uv", new THREE.BufferAttribute(o, 2)); }
   const I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) top4(b.w, P[i] * b.k, b.k, I, W, i * 4); g.setAttribute("skinIndex", new THREE.BufferAttribute(I, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4));
+  if (b.ao) g.setAttribute("aO", pick(b.ao, 1));
   if (b.m.length) { g.morphAttributes.position = b.m.map((d) => pick(d, 3)); g.morphAttributes.normal = b.mn.map((d) => pick(d, 3)); g.morphTargetsRelative = true; }
   g.setIndex(idx); return g;
 }
@@ -113,17 +114,17 @@ export class OwnShadow {
 
 // ---- materials
 /** `clear`: shade thrown from nearer than this (m) is left to his own shadow; `field`: the light over the ground (stage.ts). */
-export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; field?: { map: THREE.Texture; at: THREE.Vector4 } }
+export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; ao?: boolean; field?: { map: THREE.Texture; at: THREE.Vector4 } }
 /** All a person's materials start here: his own shadow, the street's shadows from 0.9 m off, his resting shape in `vB`. */
 export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; move?: string; vertMain?: string; late?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5);
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px }, o.uniforms, F ? { uField: { value: F.map }, uFieldAt: { value: F.at } } : {});
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${o.vert ?? ""}`).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o.move ?? ""))
-      .replace("#include <project_vertex>", `#include <project_vertex>\nvB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${o.late ?? ""}`);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "attribute float aO; varying float vO;" : ""} ${o.vert ?? ""}`).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o.move ?? ""))
+      .replace("#include <project_vertex>", `#include <project_vertex>\nvB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${L.ao ? "vO = aO;" : ""} ${o.late ?? ""}`);
     const dir = THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gOwn;").replaceAll("directionalLightShadow.shadowBias", `directionalLightShadow.shadowBias - ${clear}`);
     let f = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", `#include <common>
-      varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
+      varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "varying float vO;" : ""} ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
       float ownShade(){ if (vOwn.x < 0. || vOwn.y < 0. || vOwn.x > 1. || vOwn.y > 1. || vOwn.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${taps}; i++) { float r = sqrt((float(i) + .5) / ${taps}.), a = float(i) * 2.39996; s += texture(ownMap, vec3(vOwn.xy + vec2(cos(a), sin(a)) * r * ownR, vOwn.z - .0004)); } return s / ${taps}.; }
       float ph(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ph(i), ph(i + vec2(1., 0.)), f.x), mix(ph(i + vec2(0., 1.)), ph(i + vec2(1., 1.)), f.x), f.y); }
@@ -135,10 +136,10 @@ export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParam
     if (o.rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + o.rough);
     if (o.normal) f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + o.normal);
     const field = F ? `{ vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec2 fu = clamp((vWp.xz - uFieldAt.xy) * uFieldAt.zw, 0., 1.); vec3 fa = texture2D(uField, vec2(fu.x, .008 + fu.y * .484)).rgb, fb = texture2D(uField, vec2(fu.x, .508 + fu.y * .484)).rgb; vec3 fl = mix(fb * fb, fa * fa, wn.y * .5 + .5) * 9.42; iblIrradiance = fl; radiance *= clamp(dot(fl, vec3(.36)), .06, 1.); }\n` : "";
-    if (o.ambient || field) f = f.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n" + field + (o.ambient ?? ""));
+    const ao = L.ao ? "{ float q = clamp(vO, 0., 1.); vec3 c = pow(vec3(q), vec3(.82, 1.05, 1.15)); iblIrradiance *= c; irradiance *= c; radiance *= q; }" : ""; if (o.ambient || field || ao) f = f.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n" + field + (o.ambient ?? "") + ao);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `person:${key}:${L.tier}:${clear}:${!!F}`; m.name = "person-" + key; return m;
+  m.customProgramCacheKey = () => `person:${key}:${L.tier}:${clear}:${!!F}:${!!L.ao}`; m.name = "person-" + key; return m;
 }
 const DIRECT = (body: string) => `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { vec3 L = directLight.direction; ${body} }`;
 

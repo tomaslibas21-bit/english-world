@@ -58,10 +58,32 @@ for k in ("shirt", "collar", "tank", "shorts", "top", "trousers"):
     if k in ("shirt", "collar"): L = [i for i, b in enumerate(BONES) if b.split("_")[0] in ("thigh", "calf", "foot", "ball")]; w[:, 0] += w[:, L].sum(1); w[:, L] = 0
     quant(k, v); put(k + "_f", dl(f), "uint16"); wts(k, w); put(k + "_s", np.round(np.clip(sl, 0, 1) * 255), "uint8"); cl[k] = len(v)
 if len(Z["guides"]): g = Z["guides"]; quant("hair", g[..., :3].reshape(-1, 3))
+# ---- how much light from all round reaches each point (creases, armpits, under the hair), worked out once at rest
+import bpy; from mathutils.bvhtree import BVHTree
+def soup():
+    vs, fs, n = [], [], 0
+    for v, f in [(V[used], mp[F])] + [(Z[k + "_v"], Z[k + "_f"]) for k in cl]: vs.append(v); fs += (np.asarray(f) + n).tolist(); n += len(v)
+    if len(Z["guides"]):
+        for g in Z["guides"][::2]: p = g[:, :3]; t = np.gradient(p, axis=0); s = np.cross(t, g[:, 3:6]); s /= np.linalg.norm(s, axis=1, keepdims=True) + 1e-9; q = np.concatenate([p - s * .013, p + s * .013]); m = len(p); vs.append(q); fs += [[n + i, n + i + 1, n + m + i + 1, n + m + i] for i in range(m - 1)]; n += 2 * m
+    return BVHTree.FromPolygons([tuple(x) for x in np.concatenate(vs)], [f[:3] if len(f) == 4 and f[2] == f[3] else f for f in fs])
+def nrm(v, f): f = np.asarray(f); n = np.zeros_like(v); c = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); [np.add.at(n, f[:, j], c) for j in range(4)]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
+TREE = soup(); K, FAR = 44, .55; ii = np.arange(K) + .5; ph = ii * 2.39996; rr = np.sqrt(ii / K); HEMI = np.stack([rr * np.cos(ph), rr * np.sin(ph), np.sqrt(1 - ii / K)], 1)
+def light(v, f, both=False):
+    if both: return np.maximum(light(v, f), light(v, np.asarray(f)[:, ::-1])) if not isinstance(both, int) or both else None
+    n = nrm(v, f); a = np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]); x = np.cross(a, n); x /= np.linalg.norm(x, axis=1, keepdims=True); y = np.cross(n, x); o = np.zeros(len(v)); P0 = v + n * .005
+    for i in range(len(v)):
+        D = HEMI @ np.stack([x[i], y[i], n[i]]); s = 0.
+        for d in D: h = TREE.ray_cast(tuple(P0[i]), tuple(d), FAR)[3]; s += 1. if h is None else min(1., (h / FAR) ** .7) * .75
+        o[i] = s / K
+    return np.round(np.clip(o * 1.06, 0, 1) * 255).astype(np.uint8)
+put("skin_ao", light(V[used], mp[F]), "uint8"); [put(k + "_ao", light(Z[k + "_v"], Z[k + "_f"], k == "collar"), "uint8") for k in cl]
 # ---- movement
 clips = {}
-for nm, f, n, lean in (("walk", "91_23" if MAN else "104_44", 26, .0 if MAN else .75), ("run", "35_17", 20, .3)):
-    q, m, sec, met, _ = mocap.clip(f"{sys.argv[2]}/{f}.bvh", J, n); Wd, X = mocap.forward(q, m, J)
+WALKS = os.environ.get("WALK", "07_01" if MAN else "02_01")
+BEAR = dict(walk=dict(pelvis=(2, 0, 0), hips=(.8, 1.15, 1.25), chest=(-2.5, 0, 0), chestmove=(.7, 1.35, .9), head=(1, 0, 0), headmove=(.4, .35, .4), shoulder=.7, arm=(3, 5), swing=(1.05, .7, .8), elbow=22, bend=.85) if MAN else dict(pelvis=(3, 0, 0), hips=(.8, 1.5, 2.1), chest=(-3, 0, 0), chestmove=(.7, 1.15, .7), head=(0, 0, 0), headmove=(.35, .3, .4), shoulder=.7, arm=(4, 6), swing=(1.15, .7, .7), elbow=25, bend=.8),
+    run=dict(pelvis=(6, 0, 0), hips=(1, 1, 1), chest=(5, 0, 0), chestmove=(.8, 1, .8), head=(-1, 0, 0), headmove=(.5, .4, .4), shoulder=.8, arm=(12, 6), swing=(1.15, .7, .7), elbow=-42, bend=.9))
+for nm, f, n, lean in (("walk", WALKS, 30, 0), ("run", "35_17", 20, 0)):
+    q, m, sec, met, _ = mocap.clip(f"{sys.argv[2]}/{f}.bvh", J, n); q = mocap.style(q, m, J, BEAR[nm]); print(nm, mocap.report(q, m, J)); Wd, X = mocap.forward(q, m, J)
     if lean:  # a recording that stoops is stood up again, a little in each part of the back
         zed = Wd["spine_03"].mean(0)[:, 1]; a = np.arctan2(zed[2], zed[1]) * lean / 3; R = mocap.axis("X", np.array([-a]))[0]; M = mocap.mat(q)
         for b in ("spine_01", "spine_02", "spine_03"): i = BONES.index(b); M[:, i] = R @ M[:, i]

@@ -5,10 +5,10 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from human import *
 WHO, OUT = sys.argv[1], sys.argv[2]; SHOW = sys.argv[3] if len(sys.argv) > 3 else None; MAN = WHO == "man"
-SPEC = dict(sex="male", old=0.10, muscle=0.80, weight=0.46, height=0.25, ideal=0.8, race=dict(caucasian=0.46, asian=0.22, african=0.32), detail={
+SPEC = dict(sex="male", old=0.10, muscle=0.64, weight=0.45, height=0.25, ideal=0.7, race=dict(caucasian=0.46, asian=0.22, african=0.32), detail={
     "head/head-square": 0.25, "head/head-rectangular": 0.25, "chin/chin-width-incr": 0.30, "chin/chin-jaw-drop-incr": 0.35, "chin/chin-prominent-incr": 0.35, "chin/chin-cleft-incr": 0.3, "cheek/l-cheek-bones-incr": 0.45, "cheek/l-cheek-volume-decr": 0.35, "cheek/l-cheek-inner-decr": 0.2,
     "nose/nose-scale-horiz-decr": 0.2, "nose/nose-hump-incr": 0.12, "mouth/mouth-scale-horiz-incr": 0.25, "mouth/mouth-lowerlip-volume-incr": 0.25, "eyebrows/eyebrows-trans-down": 0.3, "neck/neck-scale-horiz-incr": 0.35, "neck/neck-scale-depth-incr": 0.2,
-    "torso/torso-vshape-incr": 0.55, "torso/torso-muscle-dorsi-incr": 0.5, "torso/torso-muscle-pectoral-incr": 0.5, "arms/l-upperarm-muscle-incr": 0.55, "arms/l-upperarm-shoulder-muscle-incr": 0.2, "arms/l-lowerarm-muscle-incr": 0.5, "legs/l-lowerleg-muscle-incr": 0.35, "stomach/stomach-tone-incr": 0.6,
+    "torso/torso-vshape-incr": 0.15, "torso/measure-shoulder-dist-decr": 0.62, "torso/torso-scale-horiz-decr": 0.18, "torso/torso-muscle-pectoral-incr": 0.2, "arms/l-upperarm-muscle-incr": 0.2, "arms/l-upperarm-shoulder-muscle-decr": 0.25, "arms/l-lowerarm-muscle-incr": 0.3, "legs/l-lowerleg-muscle-incr": 0.35, "stomach/stomach-tone-incr": 0.6,
 }) if MAN else dict(sex="female", old=0.06, muscle=0.62, weight=0.42, height=0.20, ideal=1.0, race=dict(caucasian=0.44, asian=0.22, african=0.34), detail={
     "head/head-oval": 0.55, "cheek/l-cheek-bones-incr": 0.45, "cheek/l-cheek-volume-decr": 0.15, "chin/chin-width-decr": 0.15, "nose/nose-scale-horiz-decr": 0.25, "nose/nose-scale-vert-decr": 0.10, "nose/nose-volume-decr": 0.15,
     "mouth/mouth-upperlip-volume-incr": 0.45, "mouth/mouth-lowerlip-volume-incr": 0.5, "mouth/mouth-upperlip-height-incr": 0.3, "mouth/mouth-lowerlip-height-incr": 0.25, "eyes/l-eye-scale-incr": 0.35, "eyes/l-eye-corner2-up": 0.35, "eyebrows/eyebrows-angle-up": 0.25,
@@ -19,7 +19,7 @@ MORPHS = {"smile": {"mouth-corner-puller": 0.8, "mouth-part-later": 0.3}, "open"
 # ---- at rest: arms hanging, hands loose (every movement starts from here)
 J0 = joints(V0); turns = {}
 for s, k in (("l", 1), ("r", -1)):
-    turns[f"upperarm_{s}"] = rot([1, 0, 0], 2) @ rot([0, 0, 1], -k * (31 if MAN else 33)); turns[f"lowerarm_{s}"] = rot([0, 0, 1], -k * 12) @ rot([1, 0, 0], 2); turns[f"hand_{s}"] = rot([0, 0, 1], -k * 4) @ rot([1, 0, 0], 10); turns[f"clavicle_{s}"] = rot([0, 0, 1], -k * 4)
+    turns[f"upperarm_{s}"] = rot([1, 0, 0], 2) @ rot([0, 0, 1], -k * (27 if MAN else 31)); turns[f"lowerarm_{s}"] = rot([0, 0, 1], -k * 12) @ rot([1, 0, 0], 2); turns[f"hand_{s}"] = rot([0, 0, 1], -k * 4) @ rot([1, 0, 0], 10); turns[f"clavicle_{s}"] = rot([0, 0, 1], -k * (9 if MAN else 6))
     h, a, b, th = J0[f"hand_{s}"], J0[f"index_01_{s}"], J0[f"pinky_01_{s}"], J0[f"thumb_03_{s}"]; n = np.cross(a - h, b - h); n /= np.linalg.norm(n); n *= np.sign(np.dot(th - h, n)) or 1
     d, q = J0[f"thumb_02_{s}"] - J0[f"thumb_01_{s}"], a - h; turns[f"thumb_01_{s}"] = rot(np.cross(d, q), 13); turns[f"thumb_02_{s}"] = rot(np.cross(d, q), 6)
     for f, c in (("index", 13), ("middle", 20), ("ring", 27), ("pinky", 29)):
@@ -27,6 +27,17 @@ for s, k in (("l", 1), ("r", -1)):
 V, J, NAMES, W = pose(V0, turns); M = {k: expr(e, SPEC["race"]) for k, e in MORPHS.items()}
 P = V * 0.1; J = {k: v * 0.1 for k, v in J.items()}; gy = P[:13380, 1].min(); up = (1.80 if MAN else 1.69) / np.ptp(P[:13380, 1]); P = (P - [0, gy, 0]) * up; J = {k: (v - [0, gy, 0]) * up for k, v in J.items()}
 np.savez(OUT.replace(".npz", "-j.npz"), J=J)
+# (arms brought down push the shoulder's corner up and out: it is rounded off again, on the body and on the suit)
+def round_off(P, centre, r, times, share=.5):
+    w = np.zeros(len(P))
+    for c in centre: w = np.maximum(w, np.clip(1.35 - np.linalg.norm(P - c, axis=1) / r, 0, 1))
+    a, b = [], []
+    for f in BASE_F:
+        for i in range(len(f)): a.append(f[i]); b.append(f[(i + 1) % len(f)])
+    a, b = np.array(a + b), np.array(b + a); n = np.bincount(a, minlength=len(P)).astype(float); n[n == 0] = 1
+    for _ in range(times): m = np.stack([np.bincount(a, P[b, c], len(P)) for c in range(3)], 1) / n[:, None]; P = P + (m - P) * (w * share)[:, None] * (np.bincount(a, minlength=len(P)) > 0)[:, None]
+    return P
+P = round_off(P, [J["upperarm_l"] + [0, .01, 0], J["upperarm_r"] + [0, .01, 0]], .125 if MAN else .10, 9 if MAN else 6)
 print("height", P[:13380, 1].max().round(3), {b: J[b].round(3).tolist() for b in ("neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l", "pelvis", "thigh_l", "calf_l", "foot_l", "ball_l")})
 zup = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1); yup = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -76,6 +87,13 @@ HEM = PEL - 0.070 if MAN else PEL + 0.150; top = NECK[1] - 0.055; gap = lambda y
 back = lambda v: smooth(-0.02, -0.06, v[:, 2] - NECK[2]); neck_cut = lambda v, L: np.where(L[:, 0] < .4, np.minimum(Rn - axis_d(v), (Y(v) - (NECK[1] - 0.075 + 0.062 * back(v))) * 2), -1.0); open_cut = lambda v, L: np.where((fr(v) > 0) & (L[:, 0] < .5), gap(Y(v)) - np.abs(v[:, 0]), -1.0)
 sleeve_cut = lambda v, L: np.where(L[:, 0] > .5, (L[:, 1] - (0.80 if MAN else 0.66)) * .3, -1.0); hem_cut = lambda v, L: HEM - Y(v) - (0.018 * np.cos(2 * np.arctan2(v[:, 0], v[:, 2] - NECK[2])) if MAN else 0) * (L[:, 0] < .5)
 C["shirt"] = garment((P[:, 1] > HEM - 0.06) & ((arm < .5) | (armt < 1.02)) & (P[:, 1] < NECK[1] + 0.03), lambda p, a, t: np.where(a > .4, (0.0085 if MAN else 0.0075) + (0.031 if MAN else 0.026) * smooth(0.02, 0.85, t), 0.012 + (0.030 if MAN else 0.022) * smooth(SH[1] - 0.03, HEM, p[:, 1])), [hem_cut, sleeve_cut, neck_cut, open_cut])
+def hang(v, L, y0, share, slack):
+    """Cloth falls straight down from the chest and the shoulder blades: below them it keeps their distance from the middle."""
+    t = L[:, 0] < .4; c = np.array([0, NECK[2] - .02]); d = v[:, [0, 2]] - c; r = np.linalg.norm(d, axis=1); a = np.arctan2(d[:, 0], d[:, 1]); top = t & (v[:, 1] > y0 - .05) & (v[:, 1] < y0 + .07); K = 48; far = np.zeros(K)
+    for i in range(K): q = np.abs((a[top] - (i + .5) / K * 2 * np.pi + np.pi) % (2 * np.pi) - np.pi) < .2; far[i] = r[top][q].max() if q.any() else 0
+    far = np.where(far == 0, far[far > 0].mean(), far); far = np.array([far[np.arange(i - 1, i + 2) % K].mean() for i in range(K)]); x = (a / (2 * np.pi) * K - .5) % K; i = x.astype(int); f = far[i % K] * (1 - (x - i)) + far[(i + 1) % K] * (x - i)
+    low = smooth(y0, y0 - .10, v[:, 1]) * t; side = np.abs(np.sin(a)); want = f * (1 - .05 * side) + slack * smooth(y0 - .1, y0 - .4, v[:, 1]); n = np.maximum(r, r + (want - r) * share * low); v = v.copy(); v[:, [0, 2]] = c + d * (n / np.maximum(r, 1e-6))[:, None]; return v
+C["shirt"] = (hang(C["shirt"][0], C["shirt"][2], SH[1] - (.13 if MAN else .10), .9 if MAN else .6, .012 if MAN else .006), *C["shirt"][1:])
 def collar(shirt):
     v, q, L = shirt; T = BVHTree.FromPolygons([tuple(x) for x in v], [list(f) for f in q]); vs, fs = [], []
     def lay(x, off): c, n, _, _ = T.find_nearest(tuple(x)); c, n = np.array(c), np.array(n); return x + n * (off - (x - c) @ n), n
@@ -117,20 +135,21 @@ def roots(n):
     return o
 GUIDES = np.zeros((0, 1, 7))
 if not MAN:
-    tree = body_tree([C["shirt"], C["top"]]); PART = 0.018; N, ST = 420, 16; G = []; cand = [r for r in roots(1300) if hairline(r[0]) > 0.001]; np.random.shuffle(cand); fa = lambda r: abs(math.atan2(r[0][0] - HC[0], r[0][2] - HC[2])); edge = [r for r in roots(9000) if .0005 < hairline(r[0]) < .010 and fa(r) < 1.75]; np.random.shuffle(edge); cand = cand[:N - 110] + edge[:110]; np.random.shuffle(cand)
+    tree = body_tree([C["shirt"], C["top"]]); PART = 0.018; N, ST = 640, 16; G = []; cand = [r for r in roots(1900) if hairline(r[0]) > 0.001]; np.random.shuffle(cand); fa = lambda r: abs(math.atan2(r[0][0] - HC[0], r[0][2] - HC[2])); edge = [r for r in roots(9000) if .0005 < hairline(r[0]) < .010 and fa(r) < 1.75]; np.random.shuffle(edge); cand = cand[:N - 110] + edge[:110]; np.random.shuffle(cand)
     for k, (p0, n0) in enumerate(cand[:N]):
         layer = k / N; side = np.sign(p0[0] - PART) or 1.0; d0 = p0 - HC; f0 = abs(math.atan2(d0[0], d0[2])); frontal = smooth(1.45, .55, f0); crown = smooth(.02, .07, d0[1]); L = (0.47 + 0.10 * np.random.rand() + .05 * crown) * (0.84 + 0.16 * layer); step = L / (ST - 1)
-        dr = n0 * .12 + np.array([side * .45 * crown * (.4 + .6 * frontal), .05, -.75 * frontal - .35 * crown]); dr /= np.linalg.norm(dr); p = p0 + n0 * .001; path = [p.copy()]; front_lock = side > 0 and f0 < 1.0 and np.random.rand() < .45
+        dr = np.array([side * .85 * crown * (.12 + .88 * frontal) * (.55 + .45 * frontal), -.25 - .55 * (1 - crown), -.75 * frontal - .55 * crown]); dr = dr - n0 * (dr @ n0); dr = dr / np.linalg.norm(dr) + n0 * .10; dr /= np.linalg.norm(dr); p = p0 + n0 * .001; path = [p.copy()]; front_lock = f0 < 1.05 and np.random.rand() < (.50 if side > 0 else .30)
         for i in range(ST - 1):
             u = i / (ST - 1); high = p[1] > EY - .075; g = np.array([(side * .10 if high else -(p[0] - (np.clip(p0[0] * (.80 + .35 * layer) + side * .010, -.066 - .034 * layer, .066 + .034 * layer) if not front_lock else side * .098)) * 6.0), -1.0, (-.55 * frontal if high and not front_lock else (.25 if front_lock and not high else -(p[2] + .055) * 2.2))]); g /= np.linalg.norm(g); dr = dr * .62 + g * .38; dr /= np.linalg.norm(dr); q = p + dr * step
             for _ in range(2):
-                c, n, _, dist = tree.find_nearest(tuple(q)); c, n = np.array(c), np.array(n); s_ = (q - c) @ n; want = (.003 + .0115 * layer) * min(1, .45 + i * .2) + .007 * u
+                c, n, _, dist = tree.find_nearest(tuple(q)); c, n = np.array(c), np.array(n); s_ = (q - c) @ n; want = (.003 + .011 * layer) * min(1, .4 + i * .2) + .008 * u + .006 * smooth(.05, .25, u) * smooth(.9, .5, u)
                 if s_ < want: q = q + n * (want - s_)
+                elif i > 1 and s_ > want + .030 and s_ < .12: q = q - n * (s_ - want - .030) * .5
             t = q - p; q = p + t / max(1e-6, np.linalg.norm(t)) * step; dr = (q - p) / step; p = q; path.append(p.copy())
         path = np.array(path)
         for _ in range(3): path[1:-1] = (path[:-2] + 2 * path[1:-1] + path[2:]) / 4
-        o = []; ph = math.floor(p0[0] * 22 + 40) * 1.9 + math.floor(p0[2] * 18 + 40) * 2.7 + np.random.rand() * .9; kw = 36 + 6 * np.random.rand()
-        for i, p in enumerate(path): c, n, _, dist = tree.find_nearest(tuple(p)); n = np.array(n); t = path[min(ST - 1, i + 1)] - path[max(0, i - 1)]; t /= np.linalg.norm(t); n = n - t * (n @ t); n /= np.linalg.norm(n) + 1e-9; s_ = np.cross(t, n); u = i / (ST - 1); w = .0125 * smooth(.14, .7, u); o.append(np.concatenate([p + s_ * math.sin(ph + u * L * kw) * w + n * (math.cos(ph + u * L * kw) * w * .5 + w * .5), n, [layer]]))
+        o = []; ph = 15 * p0[0] + 10 * p0[2] + 1.6 * layer + (np.random.rand() - .5) * .7 + (2.4 if front_lock else 0); kw = 34 + 3 * np.random.rand()
+        for i, p in enumerate(path): c, n, _, dist = tree.find_nearest(tuple(p)); n = np.array(n); t = path[min(ST - 1, i + 1)] - path[max(0, i - 1)]; t /= np.linalg.norm(t); n = n - t * (n @ t); n /= np.linalg.norm(n) + 1e-9; s_ = np.cross(t, n); u = i / (ST - 1); w = .0155 * smooth(.16, .75, u); o.append(np.concatenate([p + s_ * math.sin(ph + u * L * kw) * w + n * (math.cos(ph + u * L * kw) * w * .5 + w * .5), n, [layer]]))
         G.append(o)
     GUIDES = np.array(G); print("locks", GUIDES.shape)
 np.savez(OUT, V=P, W=W, names=np.array(NAMES), J=np.array([J[b] for b in NAMES]), eye=EY, hc=HC, man=MAN, guides=GUIDES, **{f"{k}_{n}": x for k, c in C.items() for n, x in (("v", c[0]), ("f", quads(c[1])), ("l", c[2]))}, **{"m_" + k: d * 0.1 * up for k, d in M.items()})

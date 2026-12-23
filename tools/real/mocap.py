@@ -65,6 +65,30 @@ def forward(q, m, J):
     M = mat(q); W, X = {}, {}
     for i, k in enumerate(BONES): p = PARENT[k]; W[k] = M[:, i] if p is None else W[p] @ M[:, i]; X[k] = J[k] + m if p is None else X[p] + np.einsum("nij,j->ni", W[p], J[k] - J[p])
     return W, X
+def _log(R):
+    q = quat(R); w = np.clip(q[..., 3], -1, 1); a = 2 * np.arccos(w); s = np.sqrt(np.maximum(1 - w * w, 1e-12)); return q[..., :3] / s[..., None] * a[..., None]
+def _exp(v):
+    a = np.linalg.norm(v, axis=-1, keepdims=True); u = v / np.maximum(a, 1e-9); return mat(np.concatenate([u * np.sin(a / 2), np.cos(a / 2)], -1))
+def _mean(R): q = quat(R); q = q * np.sign((q * q[:1]).sum(-1, keepdims=True)); m = q.mean(0); return mat(m / np.linalg.norm(m))
+def _split(R, k): return _exp(_log(R) / k)
+eul = lambda x, y, z: axis("Y", np.array([np.radians(y)]))[0] @ axis("X", np.array([np.radians(x)]))[0] @ axis("Z", np.array([np.radians(z)]))[0]
+def style(q, m, J, s):
+    """The same steps with another bearing: how the back, the head and the arms are carried on average is set by `s`
+    (degrees), and how much each of them moves by a share of what was recorded. The legs keep their recorded way."""
+    M = mat(q); W, _ = forward(q, m, J); T = lambda R: np.swapaxes(R, -1, -2); I = BONES.index; dev = lambda R, g: _exp(_log(T(_mean(R)) @ R) * np.array(g)); out = M.copy()
+    P = eul(*s["pelvis"]) @ dev(W["pelvis"], s["hips"]); C = eul(*s["chest"]) @ dev(W["spine_03"], s["chestmove"]); H = eul(*s["head"]) @ dev(W["head"], s["headmove"]); out[:, 0] = P
+    for d in "lr": out[:, I(f"thigh_{d}")] = T(P) @ W[f"thigh_{d}"]
+    b = _split(T(P) @ C, 3); n = _split(T(C) @ H, 2)
+    for k in ("spine_01", "spine_02", "spine_03"): out[:, I(k)] = b
+    for k in ("neck_01", "head"): out[:, I(k)] = n
+    for d, e in (("l", 1), ("r", -1)):
+        out[:, I(f"clavicle_{d}")] = dev(M[:, I(f"clavicle_{d}")], [s["shoulder"]] * 3); x, z = s["arm"]; out[:, I(f"upperarm_{d}")] = eul(x, 0, e * z) @ dev(M[:, I(f"upperarm_{d}")], s["swing"])
+        fx = s["elbow"]; out[:, I(f"lowerarm_{d}")] = eul(fx, e * -3, e * 2) @ dev(M[:, I(f"lowerarm_{d}")], [s["bend"], .5, .5]); out[:, I(f"hand_{d}")] = eul(-4, 0, 0) @ dev(M[:, I(f"hand_{d}")], [.5] * 3)
+    return quat(out)
+def report(q, m, J):
+    W, X = forward(q, m, J); ang = lambda a, b: np.degrees(np.arctan2((b - a)[:, 2], (a - b)[:, 1])); o = []
+    for d in "lr": u = ang(X[f"upperarm_{d}"], X[f"lowerarm_{d}"]); f = ang(X[f"lowerarm_{d}"], X[f"hand_{d}"]) - u; o.append(f"arm {d} {u.min():.0f}..{u.max():.0f} elbow {f.min():.0f}..{f.max():.0f}")
+    t = X["neck_01"] - X["pelvis"]; o.append(f"lean {np.degrees(np.arctan2(t[:, 2], t[:, 1])).mean():.1f}"); return ", ".join(o)
 if __name__ == "__main__":
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     J = {k: np.array(v) for k, v in np.load(sys.argv[1], allow_pickle=True)["J"].item().items()}; fs = sys.argv[3:]; F, ax = plt.subplots(len(fs), 1, figsize=(20, 3.1 * len(fs)))

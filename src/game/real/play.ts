@@ -12,7 +12,7 @@ export interface Ground {
   /** how much of the way from `a` to `b` is free (0 to 1) */
   free(a: THREE.Vector3, b: THREE.Vector3): number;
 }
-export const WALK = 1.7, RUN = 4.4;
+export const WALK = 1.55, RUN = 4.4;
 export const turnTo = (from: number, to: number) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, ease = (a: number, b: number, dt: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k)), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
