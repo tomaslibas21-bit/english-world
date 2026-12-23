@@ -3,6 +3,8 @@
 //   toon      – "Animacija": bright cartoon universe, toon shading, rounded shapes, dark outlines.
 //   storybook – "Iliustracija": the illustrated scenes' semi-flat look (teal, warm orange, cream, wood).
 //   realistic – "Tikroviškas": a "realistic cartoon" (PBR materials, filmic light, reflections).
+//   cinematic – a sample (Dec 2026): the blocks town, but the taxi street and Don Rigo are drawn in the realistic look of
+//               real/ (real/cinematic.ts takes over the drawing there; no hook in this file is on for it).
 // The style is read once; the settings panel reloads the page when it changes.
 // Published builds show only "blocks" (owner's decision, 28 Sep 2026: keep the trial styles for later).
 // They stay here, switched on in `npm run dev` or in a build made with VITE_WORLD_STYLES=1.
@@ -12,7 +14,7 @@ import { STYLES_ENABLED } from "./worldStyles";
 
 export type { WorldStyle };
 export { STYLES_ENABLED };
-const STYLES: WorldStyle[] = ["blocks", "toon", "storybook", "realistic"];
+const STYLES: WorldStyle[] = ["blocks", "toon", "storybook", "realistic", "cinematic"];
 
 function readStyle(): WorldStyle {
   if (!STYLES_ENABLED) return "blocks";
@@ -28,8 +30,9 @@ function readStyle(): WorldStyle {
 
 /** The active world style (fixed for the lifetime of the page). */
 export const STYLE: WorldStyle = readStyle();
-/** True for the trial styles (everything except the original "blocks"). */
-export const STYLED = STYLE !== "blocks";
+/** True for the trial styles that change the town's own look (not the original "blocks", nor "cinematic" over it). */
+export const STYLED = STYLE !== "blocks" && STYLE !== "cinematic";
+export const IS_CINEMATIC = STYLE === "cinematic";
 export const IS_TOON = STYLE === "toon";
 export const IS_STORY = STYLE === "storybook";
 export const IS_REAL = STYLE === "realistic";

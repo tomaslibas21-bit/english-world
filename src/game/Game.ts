@@ -107,7 +107,8 @@ import { BETOS_STAND, LOTERIA_APPROACH } from "./loteria/location";
 import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, inHotelPool, POOL_CIRCLE, POOL_ENTRY, POOL_TALK, POOL_KIDS, POOL_SITUATION } from "./world/pool";
 import type { OcclusionField } from "./occlusion";
 import type { PropFader } from "./fade";
-import { STYLED } from "./style";
+import { IS_CINEMATIC, STYLED } from "./style";
+import type { Cinematic } from "./real/cinematic";
 import { townLedgeDynamics } from "./townCollision";
 import { initTownCollision, TOWN_COLLISION_METADATA_OFFSET } from "./townCollisionCache";
 import { DailyBoard } from "./noticeboard/posting";
@@ -1100,6 +1101,7 @@ export class Game implements GameApi {
     this.updateTags();
     this.bindInput();
     this.renderer.setAnimationLoop(this.loop);
+    if (IS_CINEMATIC) this.startCinematic();
     const ready = this.onReady;
     this.onReady = undefined;
     ready?.();
@@ -4038,6 +4040,16 @@ export class Game implements GameApi {
     this.sky.position.copy(this.rig.cam.position);
   }
 
+  /** The "cinematic" trial style: round the taxi stand it draws the frame instead (real/cinematic.ts); else absent. */
+  private cinematic?: Cinematic;
+  private startCinematic() {
+    void import("./real/cinematic").then((m) => m.cinematic({
+      renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
+      outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && !this.rides.riding && !this.modes.active,
+      rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
+    })).then((c) => { if (this.disposed) c.dispose(); else this.cinematic = c; }, (e) => console.warn("cinematic style", e));
+  }
+
   private drawTown() {
     this.rides.water?.cameraFloor(this.rig.cam.position, this.t);
     const board = this.town.noticeboard;
@@ -4051,7 +4063,7 @@ export class Game implements GameApi {
       ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
     const hidePlaque = plaque?.visible;
     if (hidePlaque) plaque.visible = false;
-    try { this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
+    try { if (this.quests.captureCamera || !this.cinematic?.draw()) this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
     finally { if (hidePlaque) plaque.visible = true; }
     if (!this.wasHidden) this.rides.water?.presented();
     this.presentWorld("town");
@@ -5758,6 +5770,7 @@ export class Game implements GameApi {
     this.rides?.disposeParkingKeys();
     useStore.getState().setHud({ coach: null });
     this.renderer.setAnimationLoop(null);
+    this.cinematic?.dispose();
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("pointerdown", this.onWalkPointer, true);
     window.removeEventListener("pointerdown", this.onInputPointer, true);

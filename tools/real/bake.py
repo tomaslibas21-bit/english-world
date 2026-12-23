@@ -1,0 +1,41 @@
+"""Works out the taxi street's light with Blender's path tracer (pip install bpy): the sky's light and everything that
+bounces, and for far pieces the sun as well. python3 bake.py <shapes dir> <clouds.f32> <out.npy> [size] [samples]
+Same sky and sun as src/game/real/light.ts."""
+import bpy, numpy as np, sys, time
+D, CL, OUT = sys.argv[1:4]; S = int(sys.argv[4]) if len(sys.argv) > 4 else 2048; SPP = int(sys.argv[5]) if len(sys.argv) > 5 else 128
+f = lambda n: np.fromfile(f"{D}/{n}.f32", np.float32)
+SUN = np.array([-0.66, 0.56, 0.5]); SUN /= np.linalg.norm(SUN); SC = np.array([4.55, 3.95, 3.1])
+ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); mix = lambda a, b, t: a + (b - a) * t
+def sky(d, clouds):
+    h = np.maximum(d[..., 1], 0)[..., None]; mu = (d @ SUN)[..., None]
+    c = mix(np.array([.2, .38, .66]), np.array([.075, .185, .44]), ss(.16, .85, h)); c = mix(np.array([.6, .7, .77]), c, 1 - np.exp(-h * 7.5)); c = c * (.82 + .3 * mu * mu); g = np.maximum(mu, 0); c = c + np.array([1, .8, .56]) * (g ** 7 * .3 + g ** 60 * .5)
+    H, W = clouds.shape[:2]; el = np.arcsin(np.clip(d[..., 1], 0, 1)) / 1.2217305; u = (np.arctan2(d[..., 2], d[..., 0]) / (2 * np.pi)) % 1; j = np.clip(el ** .625 * H, 0, H - 1).astype(int); k = clouds[j, (u * W).astype(int) % W]
+    a = np.where(el < 1, k[..., 0], 0)[..., None]; l = np.minimum(k[..., 1], 1.7)[..., None]; amb = mix(np.array([.36, .43, .53]), np.array([.62, .66, .7]), ss(.35, 0, h))
+    c = mix(c, l * np.array([1.18, 1.06, .9]) + amb * .82 + np.array([.3, .22, .12]) * g ** 6, a)
+    return np.where(d[..., 1:2] < 0, np.array([.16, .165, .15]), c)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = SPP; cy.max_bounces = 5; cy.diffuse_bounces = 5; cy.glossy_bounces = 0; cy.transmission_bounces = 0; cy.sample_clamp_indirect = 6; cy.use_adaptive_sampling = False; cy.use_denoising = False
+W, H = 1024, 512; clouds = np.fromfile(CL, np.float32); clouds = clouds.reshape(int((clouds.size / 8) ** .5), -1, 2)
+vv, uu = np.meshgrid((np.arange(H) + .5) / H, (np.arange(W) + .5) / W, indexing="ij"); phi = -(uu - .5) * 2 * np.pi; el = (vv - .5) * np.pi
+b = np.stack([np.cos(el) * np.cos(phi), np.cos(el) * np.sin(phi), np.sin(el)], -1); d = np.stack([b[..., 0], b[..., 2], -b[..., 1]], -1); px = sky(d, clouds); print("sky on the ground, over pi:", (px * np.maximum(np.sin(el), 0)[..., None] * np.cos(el)[..., None]).sum((0, 1)) * (2 * np.pi / W) * (np.pi / H) / np.pi)
+im = bpy.data.images.new("sky", W, H, float_buffer=True, is_data=True); im.pixels.foreach_set(np.concatenate([px, np.ones((H, W, 1))], -1).astype(np.float32).ravel())
+w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]; e = nt.nodes.new("ShaderNodeTexEnvironment"); e.image = im; nt.links.new(e.outputs[0], bg.inputs[0])
+l = bpy.data.lights.new("sun", "SUN"); l.energy = SC.max(); l.color = SC / SC.max(); l.angle = .0105; lo = bpy.data.objects.new("sun", l); sc.collection.objects.link(lo); import mathutils; lo.rotation_euler = mathutils.Vector((SUN[0], -SUN[2], SUN[1])).to_track_quat("Z", "Y").to_euler()
+zup = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1)
+target = bpy.data.images.new("light", S, S, float_buffer=True, is_data=True)
+def mesh(name, pos, col, uv=None):
+    n = len(pos) // 9; v = zup(pos.reshape(-1, 3)); me = bpy.data.meshes.new(name); me.vertices.add(n * 3); me.vertices.foreach_set("co", v.ravel()); me.loops.add(n * 3); me.loops.foreach_set("vertex_index", np.arange(n * 3)); me.polygons.add(n); me.polygons.foreach_set("loop_start", np.arange(n) * 3); me.update(calc_edges=True)
+    a = me.color_attributes.new("c", "FLOAT_COLOR", "CORNER"); a.data.foreach_set("color", np.concatenate([np.repeat(col.reshape(-1, 3), 3, 0), np.ones((n * 3, 1))], 1).astype(np.float32).ravel())
+    if uv is not None: me.uv_layers.new(name="u").data.foreach_set("uv", uv)
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new("ShaderNodeOutputMaterial"); df = t.nodes.new("ShaderNodeBsdfDiffuse"); c = t.nodes.new("ShaderNodeVertexColor"); c.layer_name = "c"; t.links.new(c.outputs[0], df.inputs[0]); t.links.new(df.outputs[0], o.inputs[0])
+    if uv is not None: i = t.nodes.new("ShaderNodeTexImage"); i.image = target; t.nodes.active = i
+    me.materials.append(m); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); return ob
+pos, uv, col, far = f("pos").reshape(-1, 9), f("uv").reshape(-1, 6), f("col").reshape(-1, 3), f("far") > .5
+near_o = mesh("near", pos[~far].ravel(), col[~far], uv[~far].ravel()); far_o = mesh("far", pos[far].ravel(), col[far], uv[far].ravel()); mesh("shade", f("op"), f("oc")); print("triangles", len(pos), len(f("oc")) // 3)
+bk = sc.render.bake; bk.margin = 3; bk.margin_type = "EXTEND"; bk.use_clear = False
+def bake(objs, sun, world, passes):
+    target.pixels.foreach_set(np.zeros(S * S * 4, np.float32)); lo.hide_render = not sun; bg.inputs[1].default_value = 1 if world else 0
+    for o in objs:
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; t = time.time(); bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, use_clear=False, margin=3); print("baked", o.name, passes, round(time.time() - t), "s", flush=True)
+    a = np.empty(S * S * 4, np.float32); target.pixels.foreach_get(a); return a.reshape(S, S, 4)[..., :3]
+out = bake([near_o, far_o], True, True, {"INDIRECT"}); out = out + bake([near_o, far_o], False, True, {"DIRECT"}); out = out + bake([far_o], True, False, {"DIRECT"})
+np.save(OUT, out.astype(np.float32)); print("range", np.percentile(out, [1, 25, 50, 75, 95, 99.5]))

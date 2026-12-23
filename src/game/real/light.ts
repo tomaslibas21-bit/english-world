@@ -1,0 +1,61 @@
+// The realistic look's light: a late Caribbean afternoon. One sky for everything (the dome, the reflections and the
+// path tracer that made the light map: tools/real/bake.py has the same formula), one sun, one film curve.
+import * as THREE from "three";
+
+/** Where the sun is (from the street towards it), and how bright it is; `SKY` below is in the same units. */
+export const SUN = new THREE.Vector3(-0.66, 0.56, 0.5).normalize();
+export const SUN_COLOR: [number, number, number] = [4.55, 3.95, 3.1];
+
+export const SKY_GLSL = `
+vec3 skyBase(vec3 d, vec3 s){ float h = max(d.y, 0.), mu = dot(d, s);
+  vec3 z = vec3(.075,.185,.44), m = vec3(.2,.38,.66), o = vec3(.6,.7,.77);
+  vec3 c = mix(m, z, smoothstep(.16, .85, h)); c = mix(o, c, 1. - exp(-h * 7.5)); c *= .82 + .3 * mu * mu;
+  float g = max(mu, 0.); c += vec3(1.,.8,.56) * (pow(g, 7.) * .3 + pow(g, 60.) * .5) ; return c; }
+vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){ vec3 c = skyBase(d, s); float el = asin(clamp(d.y, 0., 1.)) / 1.2217305; if (el > 1. || d.y <= 0.) return c;
+  float u = atan(d.z, d.x) * .15915494 + drift, v = pow(el, .625); vec2 du = dFdx(vec2(u, v)), dv = dFdy(vec2(u, v)); if (abs(du.x) > .5) du.x = 0.; if (abs(dv.x) > .5) dv.x = 0.;
+  float a = textureGrad(clouds, vec2(u, .502 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r, l = textureGrad(clouds, vec2(u, .002 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r; l = l * l * 1.7;
+  float mu = max(dot(d, s), 0.); vec3 amb = mix(vec3(.36,.43,.53), vec3(.62,.66,.7), smoothstep(.35, .0, d.y));
+  return mix(c, l * vec3(1.18,1.06,.9) + amb * .82 + vec3(.3,.22,.12) * pow(mu, 6.), a); }`;
+
+/** The film: neutral highlights that roll off softly (AgX), a little more contrast and colour than its flat start. */
+export const FILM_GLSL = `
+vec3 filmCurve(vec3 c){ c *= toneMappingExposure;
+  const mat3 I = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
+  const mat3 O = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116);
+  c = I * c; c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0., 1.);
+  vec3 x2 = c * c, x4 = x2 * x2; c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + .4298 * x2 + .1191 * c - .00232;
+  float l = dot(c, vec3(.2126,.7152,.0722)); c = pow(max(c, 0.), vec3(1.16)); l = dot(c, vec3(.2126,.7152,.0722)); c = l + (c - l) * 1.3; c *= vec3(1.03, 1., .965); c = O * c; return clamp(pow(max(c, 0.), vec3(2.2)), 0., 1.); }`;
+
+let filmOn = false;
+/** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
+export function installFilm() {
+  if (filmOn) return; filmOn = true;
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", FILM_GLSL + "\nvec3 CustomToneMapping( vec3 color ) { return filmCurve(color); }");
+}
+
+export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { clouds: { value: clouds }, s: { value: SUN }, drift: { value: 0 } },
+    vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
+    fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 s; uniform float drift; ${SKY_GLSL}
+      void main(){ vec3 d = normalize(vD); vec3 c = d.y > 0. ? skyFull(d, s, clouds, drift) : mix(skyBase(vec3(d.x, 0., d.z), s), vec3(.2,.21,.2), smoothstep(0., -.12, d.y)); float q = max(dot(d, s), 0.); c += vec3(9.,7.4,5.) * smoothstep(.99985, .99995, q);
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), m);
+  sky.frustumCulled = false; sky.renderOrder = 1000; sky.name = "real-sky";
+  return sky;
+}
+
+/** three.js's sun shadow with a steady pattern of `taps` samples instead of five that flicker from pixel to pixel. */
+export function steadyShadow(fragmentShader: string, taps: number) {
+  const C = THREE.ShaderChunk.shadowmap_pars_fragment, a = C.indexOf("float phi = interleavedGradientNoise"), b = C.indexOf("}", C.indexOf(") * 0.2;", a));
+  if (a < 0 || b < 0) return fragmentShader;
+  const T = Array.from({ length: taps }, (_, i) => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, ${taps}, phi ) * radius, shadowCoord.z ) )`).join(" + ");
+  const own = C.slice(0, a) + `float phi = ${taps > 8 ? "0.6" : "0.0"}; shadow = ( ${T} ) * ${(1 / taps).toFixed(6)};\n` + C.slice(b);
+  return fragmentShader.replace("#include <shadowmap_pars_fragment>", own);
+}
+
+/** Wind for leaves: sways the vertex by its `aSway` weight, more in gusts. */
+export const WIND_GLSL = `uniform float uTime;
+vec3 windAt(vec3 w, float k){ float g = .6 + .4 * sin(uTime * .37 + w.x * .05); vec3 o = vec3(sin(uTime * 1.3 + w.x * .5 + w.z * .3), .35 * sin(uTime * 1.7 + w.z * .6), cos(uTime * 1.1 + w.z * .45 + w.x * .2)); o += vec3(sin(uTime * 4.3 + w.x * 3. + w.y * 2.), sin(uTime * 5.1 + w.z * 3.3), cos(uTime * 4.7 + w.y * 3.)) * .16; return o * k * g; }`;

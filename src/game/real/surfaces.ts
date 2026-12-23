@@ -1,0 +1,104 @@
+// The realistic look's surfaces: asphalt, paving, plaster, wood, thatch… painted by the graphics card when the place
+// loads (a few lines of shader each, so nothing to download), each as two tiling textures: colour + roughness, and the
+// relief as a normal map with its hollows' shade. Colours are kept as square roots (more steps in the darks).
+import * as THREE from "three";
+
+const NOISE = `
+float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec2 h2(vec2 p){ float n = h1(p); return vec2(n, h1(p + n + 7.13)); }
+float vn(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
+  vec2 a = mod(i, per), b = mod(i + 1., per);
+  return mix(mix(h1(a), h1(vec2(b.x, a.y)), f.x), mix(h1(vec2(a.x, b.y)), h1(b), f.x), f.y); }
+float fbm(vec2 p, float per, int oct){ float s = 0., a = .5, t = 0.; for (int i = 0; i < 8; i++) { if (i >= oct) break; s += a * vn(p + float(i) * 17.3, per); t += a; a *= .5; p *= 2.; per *= 2.; } return s / t; }
+// nearest and second nearest cell: x = distance, y = the gap to the next cell, z = the cell's number
+vec3 cells(vec2 p, float per, float jit){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y); vec2 c = mod(i + g, per); vec2 r = g + mix(vec2(.5), h2(c), jit) - f; float d = dot(r, r);
+    if (d < a) { b = a; a = d; id = h1(c + 3.7); } else if (d < b) b = d; }
+  return vec3(sqrt(a), sqrt(b) - sqrt(a), id); }
+float vnx(vec2 p, vec2 per){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec2 a = mod(i, per), b = mod(i + 1., per);
+  return mix(mix(h1(a), h1(vec2(b.x, a.y)), f.x), mix(h1(vec2(a.x, b.y)), h1(b), f.x), f.y); }
+`;
+/** `s`: the metres one tile of the texture covers; `d`: how deep its relief is (metres); `glsl` sets col, h (0-1), r. */
+export interface Surface { s: number; d: number; glsl: string; big?: boolean }
+export const SURFACES: Record<string, Surface> = {
+  asphalt: { s: 3, d: 0.0045, big: true, glsl: `
+    vec3 c = cells(p * 150., 150., .9); float big = fbm(p * 4., 4., 5), mid = fbm(p * 24., 24., 4);
+    float stone = smoothstep(.02, .3, c.y); vec3 st = mix(vec3(.2,.195,.19), vec3(.42,.4,.375), c.z * c.z); st = mix(st, vec3(.34,.27,.21), step(.86, fract(c.z * 7.)) * .6);
+    col = mix(vec3(.12,.118,.116), st, stone * .8) * (.8 + big * .4) * (.9 + mid * .2);
+    float crack = 1. - smoothstep(.0, .006, abs(fbm(p * 3. + fbm(p * 9., 9., 3) * .35, 3., 4) - .47)); crack *= smoothstep(.5, .62, fbm(p * 2. + 5., 2., 2));
+    col *= 1. - crack * .55; h = stone * .55 + mid * .3 - crack * .8; r = .9 - c.z * .12;` },
+  concrete: { s: 3.2, d: 0.004, big: true, glsl: `
+    float big = fbm(p * 3., 3., 6), mid = fbm(p * 20., 20., 5), fine = fbm(p * 160., 160., 3); vec3 c = cells(p * 70., 70., 1.);
+    float pit = (1. - smoothstep(.05, .16, c.x)) * step(.72, c.z);
+    col = mix(vec3(.36,.345,.32), vec3(.56,.54,.5), big * .75 + mid * .3) * (.88 + fine * .24); col = mix(col, vec3(.3,.27,.23), smoothstep(.56, .75, fbm(p * 5. + 9., 5., 5)) * .45);
+    col *= 1. - pit * .4; h = mid * .4 + fine * .35 - pit * .7; r = .88;` },
+  pavers: { s: 2.4, d: 0.007, big: true, glsl: `
+    vec2 q = p * vec2(6., 12.); float row = floor(q.y); q.x += mod(row, 2.) * .5 + (h1(vec2(row, 3.)) - .5) * .12; vec2 id = vec2(mod(floor(q.x), 6.), mod(row, 12.)); vec2 f = fract(q);
+    vec2 m = vec2(.4, .2); vec2 e = min(f, 1. - f) * m; float wob = (fbm(p * 60., 60., 3) - .5) * .006; float edge = min(e.x, e.y) + wob; float in_ = smoothstep(.004, .0085, edge);
+    float n = h1(id + 1.7), fine = fbm(p * 130., 130., 4), mid = fbm(p * 22. + n * 9., 22., 4), big = fbm(p * 3., 3., 4);
+    vec3 b = mix(vec3(.5,.42,.32), vec3(.66,.58,.46), n); b = mix(b, vec3(.56,.4,.3), step(.8, fract(n * 9.3)) * .5); b *= .8 + mid * .3 + fine * .14; b = mix(b, vec3(.34,.3,.25), smoothstep(.55,.8,big) * .35);
+    col = mix(vec3(.25,.215,.17) * (.7 + fine * .6), b, in_); h = in_ * (.62 + smoothstep(.0085, .024, edge) * .2 + mid * .12 + (n - .5) * .12) + fine * .1; r = mix(.96, .8, in_);` },
+  stucco: { s: 2.6, d: 0.0045, big: true, glsl: `
+    float a = fbm(p * 7., 7., 5), b = fbm(p * 60., 60., 4), g = fbm(p * 220., 220., 2), big = fbm(p * 2., 2., 4);
+    col = vec3(.86) * (.9 + a * .1 + b * .05 + (g - .5) * .06); col *= mix(vec3(.93,.915,.89), vec3(1.), smoothstep(.3,.62,big));
+    float crack = (1. - smoothstep(0., .004, abs(fbm(p * 2.5 + fbm(p * 11., 11., 3) * .3 + 3., 2.5 * 2. , 4) - .5))) * smoothstep(.58, .7, fbm(p * 3. + 7., 3., 2)); col *= 1. - crack * .25;
+    h = a * .5 + b * .3 + g * .2 - crack * .3; r = .93;` },
+  wood: { s: 1.2, d: 0.0016, glsl: `
+    float w = fbm(p * vec2(1., 6.), 6., 3); float g = vnx(vec2(p.x * 4. + w * .8, p.y * 90. + w * 14.), vec2(4., 90.)), f = vnx(vec2(p.x * 24., p.y * 420.), vec2(24., 420.)), t = fbm(p * vec2(2., 14.), 14., 4);
+    col = mix(vec3(.62), vec3(1.), g * .55 + t * .45) * (.82 + f * .24); h = g * .5 + f * .5; r = .62 - g * .12;` },
+  paint: { s: .9, d: 0.0006, glsl: `
+    float a = fbm(p * 30., 30., 3), b = fbm(p * 4., 4., 4); vec3 c = cells(p * 14., 14., 1.); float chip = (1. - smoothstep(.04, .07, c.x + a * .03)) * step(.93, c.z);
+    col = mix(vec3(.94) * (.93 + b * .1), vec3(.3,.2,.13), chip); h = a * .6 - chip; r = mix(.42 + b * .16, .9, chip);` },
+  clay: { s: 1.1, d: 0.003, glsl: `
+    float a = fbm(p * 5., 5., 5), b = fbm(p * 40., 40., 4), g = fbm(p * 170., 170., 2); vec3 c = cells(p * 26., 26., 1.);
+    col = mix(vec3(.62,.6,.6), vec3(1.08,1.,.94), a * .8 + b * .3) * (.86 + g * .24); col = mix(col, vec3(1.25,1.3,1.25), smoothstep(.62,.8,fbm(p * 9. + 4., 9., 4)) * .28); col *= 1. - (1. - smoothstep(.03,.12,c.x)) * step(.85, c.z) * .3;
+    h = a * .3 + b * .4 + g * .3; r = .9;` },
+  thatch: { s: 1.4, d: 0.03, big: true, glsl: `
+    float lay = fract(p.y * 5.), l = floor(p.y * 5.); float x = p.x + h1(vec2(l, 2.)) * 3.; float bend = (fbm(vec2(p.x * 8., l + p.y * 3.), 8., 3) - .5) * .05;
+    float s = vnx(vec2((x + bend) * 150., p.y * 6. + l * 3.), vec2(150., 90.)), s2 = vnx(vec2((x + bend * 1.6) * 330., p.y * 10.), vec2(330., 90.)), pt = fbm(p * 5., 5., 4);
+    float v = s * .55 + s2 * .45; col = mix(vec3(.16,.115,.07), vec3(.62,.49,.31), v) * (.72 + pt * .5); col = mix(col, vec3(.4,.38,.34), smoothstep(.5,.8,pt) * .4); col *= mix(.42, 1.06, smoothstep(0., .3, lay));
+    h = v * .55 + lay * .45; r = .97;` },
+  grass: { s: 2.2, d: 0.03, big: true, glsl: `
+    float big = fbm(p * 3., 3., 5), mid = fbm(p * 18., 18., 4); vec2 w = vec2(fbm(p * 24., 24., 2), fbm(p * 24. + 5., 24., 2)) * .06;
+    float b1 = vnx((p + w) * vec2(260., 70.), vec2(260., 70.)), b2 = vnx((p + w.yx) * vec2(80., 280.), vec2(80., 280.)); float v = max(b1, b2) * .7 + b1 * b2 * .5;
+    col = mix(vec3(.045,.06,.018), vec3(.2,.26,.075), v); col = mix(col, vec3(.36,.31,.15) * (.6 + v * .6), smoothstep(.5,.78,big * .7 + mid * .35) * .75); h = v * .8 + mid * .2; r = .95;` },
+  soil: { s: 1.5, d: 0.02, glsl: `
+    vec3 c = cells(p * 34., 34., 1.), k = cells(p * 90., 90., 1.); float a = fbm(p * 6., 6., 5); float st = smoothstep(.05, .3, c.y);
+    col = mix(vec3(.13,.09,.06), mix(vec3(.3,.22,.15), vec3(.46,.38,.3), c.z), st * .75) * (.7 + a * .6) * (.85 + k.z * .3); h = st * .6 + a * .2 + k.y * .3; r = .95;` },
+  trunk: { s: 1.0, d: 0.012, glsl: `
+    float y = p.y * 11. + (fbm(p * vec2(6., 11.), 6., 3) - .5) * .5; float k = fract(y); float ring = smoothstep(0., .12, k) * (1. - smoothstep(.8, 1., k) * .5); float f = vnx(p * vec2(70., 22.), vec2(70., 22.)), a = fbm(p * 5., 5., 5);
+    col = mix(vec3(.17,.14,.11), vec3(.47,.42,.36), ring * .75 + f * .2) * (.75 + a * .5); h = ring * .7 + f * .3; r = .93;` },
+  bark: { s: 1.2, d: 0.02, glsl: `
+    vec2 q = p * vec2(9., 3.); q += (vec2(fbm(p * 8., 8., 3), fbm(p * 8. + 3., 8., 3)) - .5) * .8; vec3 c = cells(q * vec2(2., 1.), 18., .9); float pl = smoothstep(.02, .3, c.y), f = fbm(p * 60., 60., 3);
+    col = mix(vec3(.09,.07,.055), vec3(.36,.31,.26), pl * (.6 + c.z * .4)) * (.75 + f * .5); h = pl * .7 + f * .3; r = .94;` },
+  stone: { s: 2.4, d: 0.006, big: true, glsl: `
+    vec2 q = p * vec2(4., 8.); float row = floor(q.y); q.x += mod(row, 2.) * .5; vec2 id = vec2(mod(floor(q.x), 4.), mod(row, 8.)), f = fract(q); vec2 e = min(f, 1. - f) * vec2(.6, .3); float n = h1(id + 5.1);
+    float a = fbm(p * 24. + n * 11., 24., 5), g = fbm(p * 140., 140., 3), in_ = smoothstep(.003, .007, min(e.x, e.y) + (a - .5) * .004); vec3 c = cells(p * 44., 44., 1.); float pore = (1. - smoothstep(.06,.18,c.x)) * step(.6,c.z);
+    col = mix(vec3(.5,.44,.35), vec3(.72,.66,.55) * (.86 + n * .2) * (.84 + a * .24 + g * .1) * (1. - pore * .3), in_); h = in_ * .6 + a * .25 + g * .1 - pore * .4; r = .86;` },
+  plain: { s: 1, d: 0.0004, glsl: `float a = fbm(p * 12., 12., 4); col = vec3(.95 + a * .08); h = a; r = .55 + a * .1;` },
+};
+
+export interface SurfaceTextures { map: THREE.Texture; normal: THREE.Texture; s: number }
+
+/** Paints the surfaces asked for, `size` pixels square (half for the small ones). */
+export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names: string[]): Record<string, SurfaceTextures> {
+  const out: Record<string, SurfaceTextures> = {}, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
+  const keep = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
+  for (const n of names) {
+    const f = SURFACES[n]; if (!f) continue;
+    const S = f.big ? size : size / 2;
+    const rt = new THREE.WebGLRenderTarget(S, S, { count: 2, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
+      vertexShader: "in vec3 position; out vec2 vP; void main(){ vP = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader: `precision highp float; precision highp int; in vec2 vP; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
+        ${NOISE}
+        void tex(vec2 p, out vec3 col, out float h, out float r){ ${f.glsl} }
+        void main(){ vec3 c, t; float h, hx, hy, r, q; float e = 1. / ${S.toFixed(1)}; tex(vP, c, h, r); tex(vP + vec2(e, 0.), t, hx, q); tex(vP + vec2(0., e), t, hy, q);
+          vec3 n = normalize(vec3(-(hx - h), -(hy - h), e * ${(f.s / f.d).toFixed(2)})); o0 = vec4(sqrt(clamp(c, 0., 1.)), clamp(r, 0., 1.)); o1 = vec4(n * .5 + .5, clamp(h, 0., 1.)); }` });
+    quad.material = m; renderer.setRenderTarget(rt); renderer.render(scene, cam); m.dispose();
+    out[n] = { map: rt.textures[0], normal: rt.textures[1], s: f.s };
+  }
+  renderer.setRenderTarget(keep); renderer.toneMapping = tone; quad.geometry.dispose();
+  return out;
+}

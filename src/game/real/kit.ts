@@ -1,0 +1,196 @@
+// The realistic look's scenery kit (style "cinematic", see style.ts). Every static piece is a surface patch: a grid of
+// points or a flat polygon, with texture coordinates in metres and a rectangle of its own in one light map. The shapes
+// are code (nothing to download); only the light that Blender's path tracer worked out for them is a picture
+// (tools/real/bake.py), so soft shade, bounce light and contact shadows cost one texture lookup.
+import * as THREE from "three";
+
+export type V3 = [number, number, number];
+export type RGB = [number, number, number];
+export interface PieceOpts {
+  /** colour multiplied into the surface's texture (linear) */
+  tint?: RGB;
+  /** light map texels per metre */
+  lm?: number;
+  /** turn the texture a quarter */
+  rot?: boolean;
+  /** shift of the texture (metres), so neighbours differ */
+  off?: [number, number];
+  /** no shadow from this piece */
+  noCast?: boolean;
+  /** too far for the live sun's shadows: the light map holds its sunlight too */
+  far?: boolean;
+  /** seen from the other side (the rows run left) */
+  flip?: boolean;
+}
+interface Piece { mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
+
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+const norm = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+/** Random numbers that come out the same every time (the light map belongs to these exact shapes). */
+export function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+export class Kit {
+  pieces: Piece[] = [];
+  private m = new THREE.Matrix4();
+  private v = new THREE.Vector3();
+  opts: PieceOpts = {};
+  /** Everything `fn` adds is moved, turned (about y, radians) and scaled. */
+  at(x: number, y: number, z: number, rotY: number, fn: () => void, scale = 1) {
+    const keep = this.m.clone();
+    this.m.multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), new THREE.Vector3(scale, scale, scale)));
+    fn(); this.m.copy(keep);
+  }
+  with(o: PieceOpts, fn: () => void) { const k = this.opts; this.opts = { ...k, ...o }; fn(); this.opts = k; }
+  private tf(p: V3): V3 { this.v.set(p[0], p[1], p[2]).applyMatrix4(this.m); return [this.v.x, this.v.y, this.v.z]; }
+
+  /** A surface through rows of points: along a row = the texture's u, row to row = v; seen from the side where the rows
+   *  run right and the next row is above. */
+  grid(mat: string, rows: V3[][], o: PieceOpts = {}) {
+    o = { ...this.opts, ...o };
+    const P = rows.map((r) => r.map((p) => this.tf(p))), n = P[0].length, m = P.length;
+    const pos: number[] = [], nor: number[] = [], uv: number[] = [], st: number[] = [], idx: number[] = [];
+    const lu: number[] = new Array(n).fill(0), lv: number[] = new Array(m).fill(0);
+    for (let i = 1; i < n; i++) { let a = 0; for (let j = 0; j < m; j++) a = Math.max(a, len(sub(P[j][i], P[j][i - 1]))); lu[i] = lu[i - 1] + a; }
+    for (let j = 1; j < m; j++) { let a = 0; for (let i = 0; i < n; i++) a = Math.max(a, len(sub(P[j][i], P[j - 1][i]))); lv[j] = lv[j - 1] + a; }
+    const W = lu[n - 1] || 1e-3, H = lv[m - 1] || 1e-3, [ox, oy] = o.off ?? [0, 0];
+    const closed = len(sub(P[0][0], P[0][n - 1])) < 1e-4 && len(sub(P[m >> 1][0], P[m >> 1][n - 1])) < 1e-4 && n > 3;
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const a = P[j][i > 0 ? i - 1 : closed ? n - 2 : 0], b = P[j][i < n - 1 ? i + 1 : closed ? 1 : n - 1];
+      const c = P[j > 0 ? j - 1 : 0][i], d = P[j < m - 1 ? j + 1 : m - 1][i];
+      let N = cross(sub(b, a), sub(d, c));
+      if (len(N) < 1e-9) { const jj = j === 0 ? 1 : m - 2; N = cross(sub(P[jj][Math.min(n - 1, i + 1)], P[jj][Math.max(0, i - 1)]), sub(d, c)); }
+      N = norm(N); if (o.flip) N = [-N[0], -N[1], -N[2]];
+      pos.push(...P[j][i]); nor.push(...N);
+      if (o.rot) uv.push(lv[j] + ox, lu[i] + oy); else uv.push(lu[i] + ox, lv[j] + oy);
+      st.push(lu[i] / W, lv[j] / H);
+      if (i < n - 1 && j < m - 1) { const q = j * n + i; if (o.flip) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
+    }
+    this.pieces.push({ mat, pos, nor, uv, st, idx, w: W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
+  }
+  /** A flat rectangle from a corner along `u` (right) and `v` (up). */
+  rect(mat: string, p: V3, u: V3, v: V3, o: PieceOpts = {}) {
+    this.grid(mat, [[p, [p[0] + u[0], p[1] + u[1], p[2] + u[2]]], [[p[0] + v[0], p[1] + v[1], p[2] + v[2]], [p[0] + u[0] + v[0], p[1] + u[1] + v[1], p[2] + u[2] + v[2]]]], o);
+  }
+  /** A flat polygon in the plane of `u` and `v` through `p`, with holes (each a list of [u, v] in metres). */
+  poly(mat: string, p: V3, u: V3, v: V3, outline: [number, number][], holes: [number, number][][] = [], o: PieceOpts = {}) {
+    o = { ...this.opts, ...o };
+    const U = norm(u), Vv = norm(v), all = [...outline, ...holes.flat()];
+    const tri = THREE.ShapeUtils.triangulateShape(outline.map(([a, b]) => new THREE.Vector2(a, b)), holes.map((h) => h.map(([a, b]) => new THREE.Vector2(a, b))));
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const [a, b] of all) { a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+    const pts = all.map(([a, b]) => this.tf([p[0] + U[0] * a + Vv[0] * b, p[1] + U[1] * a + Vv[1] * b, p[2] + U[2] * a + Vv[2] * b]));
+    const c0 = this.tf(p), cu = this.tf([p[0] + U[0], p[1] + U[1], p[2] + U[2]]), cv = this.tf([p[0] + Vv[0], p[1] + Vv[1], p[2] + Vv[2]]);
+    const N = norm(cross(sub(cu, c0), sub(cv, c0))), [ox, oy] = o.off ?? [0, 0];
+    const pos: number[] = [], nor: number[] = [], uv: number[] = [], st: number[] = [], idx: number[] = [];
+    all.forEach(([a, b], i) => { pos.push(...pts[i]); nor.push(...N); if (o!.rot) uv.push(b + ox, a + oy); else uv.push(a + ox, b + oy); st.push((a - a0) / (a1 - a0 || 1), (b - b0) / (b1 - b0 || 1)); });
+    const area = (t: number[]) => { const [A, B, C] = t.map((i) => all[i]); return (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); };
+    for (const t of tri) idx.push(...(area(t) > 0 ? t : [t[0], t[2], t[1]]));
+    this.pieces.push({ mat, pos, nor, uv, st, idx, w: a1 - a0, h: b1 - b0, o, x: 0, y: 0, pw: 0, ph: 0 });
+  }
+  /** A box standing on y0, its edges cut (`bevel`) so they catch the light. `skip`: faces nobody sees (b, t, n, s, e, w). */
+  box(mat: string, cx: number, y0: number, cz: number, w: number, h: number, d: number, o: PieceOpts & { bevel?: number; skip?: string } = {}) {
+    const { bevel = 0, skip = "b", ...q } = o, b = Math.min(bevel, w / 2.01, h / 2.01, d / 2.01);
+    const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, y1 = y0 + h;
+    if (!b) {
+      if (!skip.includes("s")) this.rect(mat, [x0, y0, z1], [w, 0, 0], [0, h, 0], q);
+      if (!skip.includes("n")) this.rect(mat, [x1, y0, z0], [-w, 0, 0], [0, h, 0], q);
+      if (!skip.includes("e")) this.rect(mat, [x1, y0, z1], [0, 0, -d], [0, h, 0], q);
+      if (!skip.includes("w")) this.rect(mat, [x0, y0, z0], [0, 0, d], [0, h, 0], q);
+      if (!skip.includes("t")) this.rect(mat, [x0, y1, z1], [w, 0, 0], [0, 0, -d], q);
+      if (!skip.includes("b")) this.rect(mat, [x0, y0, z0], [w, 0, 0], [0, 0, d], q);
+      return;
+    }
+    // the sides with cut corners go round as one strip, then a sloped ring up to the top
+    const ring = (i: number, y: number): V3[] => {
+      const a = x0 + i, c = x1 - i, e = z0 + i, f = z1 - i, k = Math.max(0, b - i * 0.6);
+      return [[a + k, y, f], [c - k, y, f], [c, y, f - k], [c, y, e + k], [c - k, y, e], [a + k, y, e], [a, y, e + k], [a, y, f - k], [a + k, y, f]];
+    };
+    const flat = (r0: V3[], r1: V3[]) => { for (let i = 0; i < 8; i++) this.grid(mat, [[r0[i], r0[i + 1]], [r1[i], r1[i + 1]]], i % 2 ? { ...q, lm: (q.lm ?? this.opts.lm ?? 8) * 0.5 } : q); };
+    const low = skip.includes("b") ? y0 : y0 + b;
+    flat(ring(0, low), ring(0, y1 - b));
+    if (!skip.includes("t")) { flat(ring(0, y1 - b), ring(b, y1)); this.rect(mat, [x0 + b, y1, z1 - b], [w - 2 * b, 0, 0], [0, 0, -(d - 2 * b)], q); }
+    if (!skip.includes("b")) { flat(ring(b, y0), ring(0, low)); this.rect(mat, [x0 + b, y0, z0 + b], [w - 2 * b, 0, 0], [0, 0, d - 2 * b], q); }
+  }
+  /** A turned shape round the y axis: [radius, height] from the bottom up. */
+  lathe(mat: string, cx: number, y0: number, cz: number, prof: [number, number][], seg = 20, o: PieceOpts = {}) {
+    this.grid(mat, prof.map(([r, y]) => Array.from({ length: seg + 1 }, (_, i): V3 => { const a = -(i / seg) * Math.PI * 2; return [cx + Math.cos(a) * r, y0 + y, cz + Math.sin(a) * r]; })), o);
+  }
+  /** A pipe through points; `r` may change along it. */
+  tube(mat: string, path: V3[], r: number | ((t: number) => number), seg = 8, o: PieceOpts = {}) {
+    const R = typeof r === "number" ? () => r : r, n = path.length;
+    let up: V3 = [0, 1, 0];
+    const rows = path.map((p, i) => {
+      const T = norm(sub(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]));
+      if (i === 0 && Math.abs(T[1]) > 0.9) up = [1, 0, 0];
+      const S = norm(cross(T, up)), B = norm(cross(S, T)); up = B;
+      const q = R(i / (n - 1));
+      return Array.from({ length: seg + 1 }, (_, k): V3 => { const a = (k / seg) * Math.PI * 2, c = Math.cos(a) * q, s = Math.sin(a) * q; return [p[0] + S[0] * c + B[0] * s, p[1] + S[1] * c + B[1] * s, p[2] + S[2] * c + B[2] * s]; });
+    });
+    this.grid(mat, rows, { ...o, flip: !o.flip });
+  }
+  /** A moulding: a profile of [out, up] pairs drawn along a straight line from `a` to `b`, `out` pointing right of it. */
+  extrude(mat: string, a: V3, b: V3, prof: [number, number][], o: PieceOpts = {}) {
+    const T = norm(sub(b, a)), R: V3 = norm([-T[2], 0, T[0]]);
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [o0, u0] = prof[i], [o1, u1] = prof[i + 1];
+      const q = (p: V3, out: number, h: number): V3 => [p[0] + R[0] * out, p[1] + h, p[2] + R[2] * out];
+      this.grid(mat, [[q(a, o0, u0), q(b, o0, u0)], [q(a, o1, u1), q(b, o1, u1)]], o);
+    }
+  }
+
+  /** Marks what lies outside the live shadows' reach. */
+  markFar(out: (x: number, z: number) => boolean) { for (const p of this.pieces) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } if (out(x / n, z / n)) p.o = { ...p.o, far: true }; } }
+  /** Gives every piece its rectangle in the light map (S × S texels), scaling all of them down until they fit. */
+  pack(S = 2048) {
+    const pad = 2, order = this.pieces.map((_, i) => i);
+    for (let k = 1; ; k *= 0.95) {
+      for (const p of this.pieces) { const d = (p.o.lm ?? 8) * k; p.pw = Math.max(3, Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(3, Math.min(S - 8, Math.ceil(p.h * d) + 1)); }
+      order.sort((a, b) => this.pieces[b].ph - this.pieces[a].ph || this.pieces[b].pw - this.pieces[a].pw || a - b);
+      let x = pad, y = pad, row = 0, ok = true;
+      for (const i of order) {
+        const p = this.pieces[i];
+        if (x + p.pw + pad > S) { x = pad; y += row + pad; row = 0; }
+        if (y + p.ph + pad > S) { ok = false; break; }
+        p.x = x; p.y = y; x += p.pw + pad; row = Math.max(row, p.ph);
+      }
+      if (ok) return { scale: k, used: (y + row) / S };
+    }
+  }
+  /** One mesh a material (and one more for what casts no shadow). */
+  build(mats: (name: string) => THREE.Material, S = 2048): THREE.Group {
+    const g = new THREE.Group(), by = new Map<string, Piece[]>();
+    for (const p of this.pieces) { const k = p.mat + (p.o.noCast ? "~" : ""); (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
+    for (const [k, ps] of by) {
+      const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
+      const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      let v = 0, i = 0;
+      for (const p of ps) {
+        const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1];
+        for (let a = 0; a < n; a++) {
+          pos.set(p.pos.slice(a * 3, a * 3 + 3), (v + a) * 3);
+          for (let c = 0; c < 3; c++) nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127);
+          uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
+          // (texel centres: half a texel in from the rectangle's edge)
+          lm.set([(p.x + 0.5 + p.st[a * 2] * (p.pw - 1)) / S, (p.y + 0.5 + p.st[a * 2 + 1] * (p.ph - 1)) / S], (v + a) * 2);
+          col.set([t[0], t[1], t[2], p.o.far ? 0 : 1], (v + a) * 4);
+        }
+        for (const q of p.idx) idx[i++] = q + v;
+        v += n;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("uv1", new THREE.BufferAttribute(lm, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mesh = new THREE.Mesh(geo, mats(k.replace("~", "")));
+      mesh.name = "real-" + k; mesh.castShadow = !k.endsWith("~"); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+      g.add(mesh);
+    }
+    return g;
+  }
+}

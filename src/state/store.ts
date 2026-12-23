@@ -50,7 +50,7 @@ export interface Settings {
   play: PlayMode;
 }
 
-export type WorldStyle = "blocks" | "toon" | "storybook" | "realistic";
+export type WorldStyle = "blocks" | "toon" | "storybook" | "realistic" | "cinematic";
 export type PlayMode = "town" | "light";
 
 /** Phones (a touch screen and a narrow one) start in the light mode, other devices in the 3D town. */
