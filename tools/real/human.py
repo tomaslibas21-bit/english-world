@@ -23,14 +23,17 @@ def target(name):
 def pair(k): return [k] if "/l-" not in k else [k, k.replace("/l-", "/r-")]
 two = lambda v: (max(0, 1 - 2 * v), 1 - abs(2 * v - 1), max(0, 2 * v - 1))
 def compose(spec):
-    V = BASE_V.copy(); m = dict(zip(("minmuscle", "averagemuscle", "maxmuscle"), two(spec["muscle"]))); w = dict(zip(("minweight", "averageweight", "maxweight"), two(spec["weight"])))
+    """`spec`: old, muscle, weight, height (0 to 1; height -1 to 1), race (shares), detail (target: amount), sex, ideal (0 to 1)."""
+    V = BASE_V.copy(); sex = spec.get("sex", "male"); m = dict(zip(("minmuscle", "averagemuscle", "maxmuscle"), two(spec["muscle"]))); w = dict(zip(("minweight", "averageweight", "maxweight"), two(spec["weight"])))
     for a, aw in (("young", 1 - spec["old"]), ("old", spec["old"])):
-        for r, rw in spec["race"].items(): V += target(f"macrodetails/{r}-male-{a}") * aw * rw
+        for r, rw in spec["race"].items(): V += target(f"macrodetails/{r}-{sex}-{a}") * aw * rw
         for mk, mw in m.items():
             for wk, ww in w.items():
                 f = aw * mw * ww
                 if f < 1e-4: continue
-                V += target(f"macrodetails/universal-male-{a}-{mk}-{wk}") * f; h = f"macrodetails/height/male-{a}-{mk}-{wk}-{'min' if spec['height'] < 0 else 'max'}height"
+                V += target(f"macrodetails/universal-{sex}-{a}-{mk}-{wk}") * f; h = f"macrodetails/height/{sex}-{a}-{mk}-{wk}-{'min' if spec['height'] < 0 else 'max'}height"
+                pr = f"macrodetails/proportions/{sex}-{a}-{mk}-{wk}-idealproportions"
+                if spec.get("ideal") and os.path.exists(D + "targets/" + pr + ".target.gz"): V += target(pr) * f * spec["ideal"]
                 if spec["height"] and os.path.exists(D + "targets/" + h + ".target.gz"): V += target(h) * f * abs(spec["height"])
     for k, v in spec["detail"].items():
         for n in pair(k): V += target(n) * v

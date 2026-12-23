@@ -23,6 +23,16 @@ export const SURFACES_USED = [...new Set(Object.values(DEFS).map((d) => d.surf))
 /** A walk with the camera behind the learner: what stands between `a` and `b` is left out, `a.w` metres round the line. */
 export const SEE = { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector3(0, 1, 0) } };
 
+/** Whoever walks about throws a shadow of their own (person.ts OwnShadow) on everything that stands still. */
+const none = (() => { const t = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; return t; })(), noneIn = new THREE.WebGLRenderTarget(4, 4, { depthTexture: none });
+/** (its stand-in while nobody walks has to be a real depth picture too) */
+export const readyWalker = (r: THREE.WebGLRenderer) => { const t = r.getRenderTarget(); r.setRenderTarget(noneIn); r.clear(); r.setRenderTarget(t); WALKER.map.value = none; WALKER.on.value = 0; };
+export const WALKER: { map: { value: THREE.Texture }; m: { value: THREE.Matrix4 }; on: { value: number } } = { map: { value: none }, m: { value: new THREE.Matrix4() }, on: { value: 0 } };
+/** Clouds passing the sun: a slow, soft pattern drawn over the ground, and where it has got to. */
+export const CLOUDS = { at: { value: new THREE.Vector2() }, k: { value: 0 } };
+export const CLOUD_GLSL = `uniform vec2 uCloudAt; uniform float uCloudK; float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ch(i), ch(i + vec2(1., 0.)), f.x), mix(ch(i + vec2(0., 1.)), ch(i + vec2(1., 1.)), f.x), f.y); }
+  float cloudSun(vec2 p){ vec2 q = (p - uCloudAt) / 46.; float n = cn(q) * .62 + cn(q * 2.3 + 4.) * .28 + cn(q * 5.1) * .1; return 1. - uCloudK * smoothstep(.52, .70, n); }`;
+
 export function materials(L: Look): (name: string) => THREE.Material {
   const made = new Map<string, THREE.Material>();
   return (name) => {
@@ -33,11 +43,12 @@ export function materials(L: Look): (name: string) => THREE.Material {
     if (L.lightMap) { m.lightMap = L.lightMap; m.lightMapIntensity = Math.PI * L.lightScale; }
     const road = d.special === "road", wall = d.special === "wall", ground = d.special === "ground" || road || name === "grass";
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uSeeA = SEE.a; sh.uniforms.uSeeB = SEE.b; sh.uniforms.uPaint = { value: L.paint }; sh.uniforms.uPaintAt = { value: L.paintAt };
+      Object.assign(sh.uniforms, { uWalkMap: WALKER.map, uWalkM: WALKER.m, uWalkOn: WALKER.on, uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k }); sh.uniforms.uSeeA = SEE.a; sh.uniforms.uSeeB = SEE.b; sh.uniforms.uPaint = { value: L.paint }; sh.uniforms.uPaintAt = { value: L.paintAt };
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <project_vertex>", "#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;");
       sh.fragmentShader = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5)
         .replace("#include <common>", `#include <common>
-          varying vec3 vW; uniform vec4 uSeeA; uniform vec3 uSeeB; uniform sampler2D uPaint; uniform vec4 uPaintAt; vec4 gTx; float gH;
+          varying vec3 vW; ${CLOUD_GLSL} uniform sampler2DShadow uWalkMap; uniform mat4 uWalkM; uniform float uWalkOn; float walkSun(vec3 n){ if (uWalkOn < .5) return 1.; vec3 c = (uWalkM * vec4(vW + n * .012, 1.)).xyz; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${L.tier === "pc" ? 9 : 4}; i++) { float r = sqrt((float(i) + .5) / ${L.tier === "pc" ? 9 : 4}.), a = float(i) * 2.39996; s += texture(uWalkMap, vec3(c.xy + vec2(cos(a), sin(a)) * r * .0042, c.z - .002)); } return s / ${L.tier === "pc" ? 9 : 4}.; }
+          uniform vec4 uSeeA; uniform vec3 uSeeB; uniform sampler2D uPaint; uniform vec4 uPaintAt; vec4 gTx; float gH;
           float mh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
           float mn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mh(i), mh(i + vec2(1., 0.)), f.x), mix(mh(i + vec2(0., 1.)), mh(i + vec2(1., 1.)), f.x), f.y); }`)
         .replace("#include <map_fragment>", `${ground ? "" : "if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
@@ -49,7 +60,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
           ${road ? `vec2 pu = (vW.xz - uPaintAt.xy) * uPaintAt.zw; if (pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 pt = texture2D(uPaint, vec2(pu.x, 1. - pu.y)); float lum = max(pt.r, max(pt.g, pt.b)); float wear = lum > .3 * max(pt.a, .001) ? smoothstep(.2, .5, gH + mn(vW.xz * 2.3) * .45 - .12) : 1.; vec3 pc = pt.rgb / max(pt.a, .001); alb = mix(alb, pc * pc * (.82 + .3 * gH), pt.a * wear); }` : ""}
           diffuseColor.rgb *= alb;`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = min(1., roughness * gTx.a);")
-        .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nreflectedLight.directDiffuse *= vColor.a; reflectedLight.directSpecular *= vColor.a;")
+        .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nfloat ws = walkSun(inverseTransformDirection(geometryNormal, viewMatrix)) * cloudSun(vW.xz); reflectedLight.directDiffuse *= vColor.a * ws; reflectedLight.directSpecular *= vColor.a * ws;")
         .replace("#include <lights_fragment_maps>", L.lightMap ? `vec4 lt = texture2D(lightMap, vLightMapUv); vec3 li = lt.rgb * lt.rgb * lightMapIntensity * mix(.55, 1.08, smoothstep(.0, .75, gH)); irradiance += li;
           float so = clamp(dot(li, vec3(.33)) * .62, 0., 1.); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * so;`
           : `iblIrradiance += getIBLIrradiance(geometryNormal); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);`);

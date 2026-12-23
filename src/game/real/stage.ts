@@ -4,15 +4,17 @@
 import * as THREE from "three";
 import { Kit, type V3 } from "./kit";
 import { FILM_GLSL, SUN, SUN_COLOR, installFilm, makeSky } from "./light";
-import { SURFACES_USED, glassMaterial, looseMaterial, materials, type Look, type Tier } from "./materials";
+import { SURFACES_USED, glassMaterial, looseMaterial, materials, readyWalker, type Look, type Tier } from "./materials";
 import { buildPlants, buildTrunks } from "./plants";
 import { PAINT_AREA, buildStreet, drawPaint } from "./street";
 import { paintSurfaces } from "./surfaces";
 import { makeTaxis } from "./taxi";
 
 export const LIGHT_SCALE = 2.4;
-export interface StageAssets { clouds: string; light: string | null }
-export interface Stage { tier: Tier; group: THREE.Group; kit: Kit; sun: THREE.DirectionalLight; env: THREE.Texture | null; time: { value: number }; look: Look; update(dt: number): void; dispose(): void }
+export interface StageAssets { clouds: string; light: string | null; field?: string }
+/** The light over the ground, for whoever walks there (tools/real/bake.py ... field): x from, z from, 1 / width, 1 / depth. */
+export const FIELD_AT = new THREE.Vector4(98, -14, 1 / 36, 1 / 19);
+export interface Stage { tier: Tier; group: THREE.Group; kit: Kit; sun: THREE.DirectionalLight; env: THREE.Texture | null; field: { map: THREE.Texture; at: THREE.Vector4 } | undefined; time: { value: number }; look: Look; update(dt: number): void; dispose(): void }
 
 const FONT = "'Nunito', 'Helvetica Neue', Arial, sans-serif";
 /** The painted boards: drawn on one sheet, each at its place (centre, width, height, turn; `dy` text rows). */
@@ -28,7 +30,7 @@ function signs(tier: Tier): THREE.Mesh {
   const sitio = () => { board(1024, 340, "#15704c", "#f4f1e8", 14); x.fillStyle = "#fff"; x.font = `900 122px ${FONT}`; x.fillText("SITIO", 512, 104, 900); x.font = `900 150px ${FONT}`; x.fillText("DE TAXIS", 512, 236, 930); };
   put(0, 260, 1024, 340, [125.926, 2.64, 0.95], 1.66, 0.52, -Math.PI / 2, sitio); put(1024, 260, 1024, 340, [125.974, 2.64, 0.95], 1.66, 0.52, Math.PI / 2, sitio);
   put(0, 620, 1400, 620, [111.6, 2.25, -19.3], 3.9, 1.72, 0, () => { board(1400, 620, "#fbf3df", "#d6356f", 22); x.fillStyle = "#d6356f"; x.font = `800 118px ${FONT}`; x.fillText("¡Bienvenidos a", 700, 170, 1250); x.fillStyle = "#1f5257"; x.font = `900 168px ${FONT}`; x.fillText("Puerto Colibrí!", 700, 330, 1290); x.fillStyle = "#c96a1f"; x.font = `700 72px ${FONT}`; x.fillText("Caribe Mexicano", 700, 492, 1200); });
-  put(0, 1260, 1600, 150, [110.8, 4.02, 13.29], 11.6, 0.8, Math.PI, () => { x.fillStyle = "#15704c"; x.fillRect(0, 0, 1600, 150); x.fillStyle = "#fff"; x.font = `italic 800 104px Georgia, serif`; x.fillText("Gasolinera El Faro", 800, 80, 1500); });
+  put(0, 1260, 1600, 150, [110.8, 4.02, 13.22], 11.6, 0.8, Math.PI, () => { x.fillStyle = "#15704c"; x.fillRect(0, 0, 1600, 150); x.fillStyle = "#fff"; x.font = `italic 800 104px Georgia, serif`; x.fillText("Gasolinera El Faro", 800, 80, 1500); });
   put(0, 1420, 1024, 130, [94.1, 3.42, 0.39], 5.6, 0.62, Math.PI, () => { board(1024, 130, "#17424a", "#f6ead2", 8); x.fillStyle = "#fff"; x.font = `800 74px ${FONT}`; x.fillText("Renta de Autos Colibrí", 512, 68, 960); });
   put(1024, 1420, 1024, 130, [83.2, 3.42, 0.39], 4.8, 0.56, Math.PI, () => { board(1024, 130, "#a65a1e", "#fbf3e2", 8); x.fillStyle = "#fff"; x.font = `800 80px ${FONT}`; x.fillText("Abarrotes Doña Licha", 512, 68, 960); });
   // (a little weather on all of them)
@@ -52,9 +54,9 @@ export const TAXIS: [number, number, number][] = [[120.6, -4.35, Math.PI], [114.
 
 /** `scene` gets the lights and the surroundings' picture; everything to look at is in the stage's group. */
 export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, assets: StageAssets): Promise<Stage> {
-  installFilm();
+  installFilm(); readyWalker(renderer);
   const pc = tier === "pc", time = { value: 0 };
-  const [clouds, light] = await Promise.all([load(assets.clouds), assets.light ? load(assets.light) : Promise.resolve(null)]);
+  const [clouds, light, field] = await Promise.all([load(assets.clouds), assets.light ? load(assets.light) : Promise.resolve(null), assets.field ? load(assets.field) : Promise.resolve(null)]); if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   clouds.wrapS = THREE.RepeatWrapping; clouds.anisotropy = 4;
   if (light) { light.channel = 1; light.flipY = false; light.anisotropy = 4; light.needsUpdate = true; }
   const cv = document.createElement("canvas"); drawPaint(cv, pc ? 53 : 34); const paint = new THREE.CanvasTexture(cv); paint.anisotropy = 8; paint.premultiplyAlpha = true;
@@ -82,7 +84,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const taxis = group.children.find((o) => o.children.some((c) => c.name.startsWith("taxi-"))); if (taxis) taxis.visible = false;
   scene.add(eye); eye.update(renderer, scene); scene.remove(eye); if (taxis) taxis.visible = true; s.needsUpdate = true;
   const env = pmrem.fromCubemap(cube.texture); scene.environment = env.texture; cube.dispose(); first.dispose(); pmrem.dispose(); s2.geometry.dispose(); renderer.toneMapping = tone;
-  return { tier, group, kit, sun, env: env.texture, time, look, update(dt) { time.value += dt; (sky.material as THREE.ShaderMaterial).uniforms.drift.value += dt * 0.00012; }, dispose() { scene.fog = null; scene.remove(group, sun, sun.target); scene.environment = null; env.dispose(); } };
+  return { tier, group, kit, sun, env: env.texture, field: field ? { map: field, at: FIELD_AT } : undefined, time, look, update(dt) { time.value += dt; (sky.material as THREE.ShaderMaterial).uniforms.drift.value += dt * 0.00012; }, dispose() { scene.fog = null; scene.remove(group, sun, sun.target); scene.environment = null; env.dispose(); } };
 }
 
 /** The computer's film: the picture with its glow, its depth of field and its curve. `focus` = metres (0 = all sharp). */

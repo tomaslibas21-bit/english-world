@@ -32,6 +32,20 @@ def mesh(name, pos, col, uv=None):
 pos, uv, col, far = f("pos").reshape(-1, 9), f("uv").reshape(-1, 6), f("col").reshape(-1, 3), f("far") > .5
 near_o = mesh("near", pos[~far].ravel(), col[~far], uv[~far].ravel()); far_o = mesh("far", pos[far].ravel(), col[far], uv[far].ravel()); mesh("shade", f("op"), f("oc")); print("triangles", len(pos), len(f("oc")) // 3)
 bk = sc.render.bake; bk.margin = 3; bk.margin_type = "EXTEND"; bk.use_clear = False
+if len(sys.argv) > 6:  # python3 bake.py shapes clouds.f32 field.npy 2048 256 field
+    X0, X1, Z0, Z1, C = 98, 134, -14, 5, .5; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
+    for part, up in enumerate((True, False)):
+        a = np.array([[X0, 1.1, Z1], [X1, 1.1, Z1], [X1, 1.1, Z0], [X0, 1.1, Z1], [X1, 1.1, Z0], [X0, 1.1, Z0]], float); uv_ = np.array([[0, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 0]], float); a = a if up else a[[0, 2, 1, 3, 5, 4]]; uv_ = uv_ if up else uv_[[0, 2, 1, 3, 5, 4]]; uv_ = uv_ * [1, .5] + [0, .5 * part]; target = fld; q = mesh(f"field{part}", a.ravel(), np.ones((2, 3)) * .5, uv_.astype(np.float32).ravel())
+        for k in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow", "visible_volume_scatter"): setattr(q, k, False)
+        quads.append(q)
+    bk.margin = 0; res = 0
+    for sun, passes in ((True, {"INDIRECT"}), (False, {"DIRECT"})):
+        fld.pixels.foreach_set(np.zeros(NX * NZ * 8, np.float32)); lo.hide_render = not sun; bg.inputs[1].default_value = 1
+        for q in quads: bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, use_clear=False, margin=0)
+        a = np.empty(NX * NZ * 8, np.float32); fld.pixels.foreach_get(a); res = res + a.reshape(NZ * 2, NX, 4)[..., :3]
+    from PIL import Image; from scipy.ndimage import gaussian_filter
+    for h in (slice(0, NZ), slice(NZ, 2 * NZ)): res[h] = gaussian_filter(res[h], (1.1, 1.1, 0), mode="nearest")
+    print("field", NX, NZ, "up", res[:NZ].mean((0, 1)).round(3), res[:NZ].min().round(3), res[:NZ].max().round(3), "down", res[NZ:].mean((0, 1)).round(3)); im = Image.fromarray((np.clip(np.sqrt(np.clip(res / 2.4, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT, quality=95, method=6); sys.exit()
 def bake(objs, sun, world, passes):
     target.pixels.foreach_set(np.zeros(S * S * 4, np.float32)); lo.hide_render = not sun; bg.inputs[1].default_value = 1 if world else 0
     for o in objs:

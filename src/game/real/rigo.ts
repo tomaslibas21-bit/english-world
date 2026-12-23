@@ -109,7 +109,7 @@ const CAP = {
 };
 
 export interface RigoAssets { shape: string; skin: string; relief: string }
-export interface Rigo { root: THREE.Group; own: OwnShadow; tris: number; mouth: { open: number; wide: number; round: number; teeth: number; loud: number }; talk: number; fix: Record<string, number> | null; nudge: { yaw: number; pitch: number }; update(dt: number, cam: THREE.PerspectiveCamera, height: number): void; say(s: Speech | null, clock?: () => number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
+export interface Rigo { root: THREE.Group; own: OwnShadow; tris: number; mouth: { open: number; wide: number; round: number; teeth: number; loud: number }; talk: number; fix: Record<string, number> | null; nudge: { yaw: number; pitch: number }; /** whose eyes he meets (the camera, if nobody) */ look: THREE.Vector3 | null; update(dt: number, cam: THREE.PerspectiveCamera, height: number): void; say(s: Speech | null, clock?: () => number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
 const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
 
 export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: RigoAssets): Promise<Rigo> {
@@ -149,13 +149,13 @@ export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: Rig
   // ---- life: breath, sway, a look that follows you, blinks, speech and the hands that go with it
   let time = 0, blink = 1.7, speech: Speech | null = null, clock: (() => number) | null = null, talk = 0, hand = 0, brow = 0; const v = new THREE.Vector3(), look = { yaw: 0, pitch: 0 }, eye = { x: 0, y: 0 }, idx = Object.fromEntries(mo.names.map((nm, i) => [nm, i])), near = (a: number, b: number, dt: number, sp: number) => a + (b - a) * (1 - Math.exp(-dt * sp)), rnd = random(31);
   const self: Rigo = {
-    root, own, tris, mouth: { open: 0, wide: 0, round: 0, teeth: 0, loud: 0 }, talk: 0, fix: null, nudge: { yaw: 0, pitch: 0 },
+    root, own, tris, mouth: { open: 0, wide: 0, round: 0, teeth: 0, loud: 0 }, talk: 0, fix: null, nudge: { yaw: 0, pitch: 0 }, look: null,
     say(sp, ck) { speech = sp; clock = ck ?? null; },
     update(dt, cam, height) {
       time += dt; px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / height; const M = self.mouth, i = speech && clock ? Math.round((clock() + 0.035) * speech.rate) : -1, on = !!speech && i >= 0 && i < speech.n, g = (f: Float32Array) => (on ? f[i] : 0);
       M.open = near(M.open, g(speech?.open ?? new Float32Array()), dt, 32); M.wide = near(M.wide, on ? speech!.wide[i] : 0, dt, 24); M.round = near(M.round, on ? speech!.round[i] : 0, dt, 24); M.teeth = near(M.teeth, on ? speech!.teeth[i] : 0, dt, 30); M.loud = near(M.loud, on ? speech!.loud[i] : 0, dt, 9); talk = near(talk, on ? 1 : 0, dt, 5); self.talk = talk;
       // where you are, from his neck
-      root.updateMatrixWorld(); v.setFromMatrixPosition(cam.matrixWorld); root.worldToLocal(v); const dx = v.x, dz = v.z - 0.06, dy = v.y - 1.556, far = Math.hypot(dx, dz), ty = Math.atan2(dx, dz), lookY = Math.max(-0.95, Math.min(0.95, Math.abs(ty) > 1.9 ? 0 : ty)), lookP = Math.max(-0.35, Math.min(0.35, Math.atan2(dy, far)));
+      root.updateMatrixWorld(); if (self.look) v.copy(self.look); else v.setFromMatrixPosition(cam.matrixWorld); root.worldToLocal(v); const dx = v.x, dz = v.z - 0.06, dy = v.y - 1.556, far = Math.hypot(dx, dz), ty = Math.atan2(dx, dz), lookY = Math.max(-0.95, Math.min(0.95, Math.abs(ty) > 1.9 ? 0 : ty)), lookP = Math.max(-0.35, Math.min(0.35, Math.atan2(dy, far)));
       look.yaw = near(look.yaw, lookY * 0.82, dt, 4); look.pitch = near(look.pitch, lookP * 0.8, dt, 4); const wob = (a: number, b: number) => Math.sin(time * a + b) * 0.6 + Math.sin(time * a * 1.73 + b * 2.1) * 0.4, live = 0.35 + talk;
       const nod = (M.loud - 0.35 * talk) * 0.1 * talk, yaw = look.yaw + wob(0.55, 1) * 0.03 * live + self.nudge.yaw, pitch = -look.pitch + wob(0.8, 4) * 0.018 * live + nod + self.nudge.pitch, tilt = wob(0.43, 2) * 0.03 * live + look.yaw * 0.05;
       B.head.scale.setScalar(1.07); B.head.rotation.set(pitch * 0.65, yaw * 0.6, tilt * 0.7); B.neck_01.rotation.set(pitch * 0.35, yaw * 0.32, tilt * 0.3); const br = Math.sin(time * 1.45); B.spine_03.rotation.set(-0.008 * br, yaw * 0.1, wob(0.31, 3) * 0.008); B.spine_01.rotation.set(0.004 * br, wob(0.21, 1) * 0.014, wob(0.27, 5) * 0.008); B.pelvis.position.set(rest[0].x + wob(0.24, 2) * 0.004, rest[0].y, rest[0].z);

@@ -14,7 +14,7 @@ w = bpy.data.worlds.new("w"); sc.world = w; w.light_settings.distance = 0.12; bp
 # ---- where every texel is on him
 pos = np.zeros((S, S, 3), np.float32); hit = np.zeros((S, S), bool); extra = {}
 lipU, lipL = target("mouth/mouth-upperlip-volume-incr"), target("mouth/mouth-lowerlip-volume-incr"); lip = np.linalg.norm(lipU, axis=1) + np.linalg.norm(lipL, axis=1); lip = np.clip(lip / np.percentile(lip[lip > 0], 80), 0, 1); ear = np.clip(np.linalg.norm(target("ears/l-ear-scale-incr") + target("ears/r-ear-scale-incr"), axis=1) / 0.1, 0, 1); lid = np.clip(np.linalg.norm(target("expression/units/caucasian/eye-left-closure") + target("expression/units/caucasian/eye-right-closure"), axis=1) / 0.05, 0, 1); hand = (Z["W"][:, [i for i, n in enumerate(Z["names"]) if n.split("_")[0] in ("hand", "index", "middle", "ring", "pinky", "thumb")]]).sum(1); headw = Z["W"][:, list(Z["names"]).index("head")]
-ISL = np.array([1 if BASE_VT[t][:, 0].min() > .7 and BASE_VT[t][:, 1].max() < .16 else 2 if BASE_VT[t][:, 0].max() < .15 and .5 < BASE_VT[t][:, 1].mean() < .7 else 0 for t in FT]); M = np.zeros((S, S), np.uint8)
+ISL = np.array([1 if BASE_VT[t][:, 0].min() > .752 and BASE_VT[t][:, 1].max() < .16 else 2 if BASE_VT[t][:, 0].max() < .15 and .5 < BASE_VT[t][:, 1].mean() < .7 else 0 for t in FT]); M = np.zeros((S, S), np.uint8)
 att = np.stack([lip, ear, lid, hand, headw], 1); A = np.zeros((S, S, 5), np.float32); T = UV * S - 0.5; t0 = time.time()
 for q, t, lab in zip(F, FT, ISL):
     for tri in ((0, 1, 2), (0, 2, 3)):

@@ -16,7 +16,7 @@ export class Pack {
     const got = await fetch(url), r = url.endsWith(".json") ? new Response(Uint8Array.from(atob(((await got.json()) as { data: string }).data), (c) => c.charCodeAt(0))) : got, b = await new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), n = new DataView(b).getUint32(0, true);
     return new Pack(JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as Info, b, 4 + n);
   }
-  raw(name: string): Uint16Array | Uint8Array | Int8Array { const [o, n, t] = this.info.arrays[name] as [number, number, string]; return t === "uint16" ? new Uint16Array(this.b, this.at + o, n) : t === "uint8" ? new Uint8Array(this.b, this.at + o, n) : new Int8Array(this.b, this.at + o, n); }
+  raw(name: string): Uint16Array | Uint8Array | Int8Array { const [o, n, t] = this.info.arrays[name] as [number, number, string]; if (t === "int16") return new Uint8Array(this.b, this.at + o, n * 2); return t === "uint16" ? new Uint16Array(this.b, this.at + o, n) : t === "uint8" ? new Uint8Array(this.b, this.at + o, n) : new Int8Array(this.b, this.at + o, n); }
   points(name: string): Float32Array { const q = this.raw(name), n = q.length / 3, [lo, s] = this.info.arrays[name + "_q"] as [N3, N3], p = new Float32Array(n * 3); for (let c = 0; c < 3; c++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + q[c * n + i] - 32768) & 65535; p[i * 3 + c] = lo[c] + (a / 65535) * s[c]; } } return p; }
   list(name: string): Uint32Array { const q = this.raw(name), o = new Uint32Array(q.length); let a = 0; for (let i = 0; i < q.length; i++) { a = (a + q[i] - 32768) & 65535; o[i] = a; } return o; }
   uv(name: string): Float32Array { const q = this.raw(name), n = q.length / 2, o = new Float32Array(n * 2); for (let i = 0; i < n; i++) { o[i * 2] = q[i] / 65535; o[i * 2 + 1] = q[n + i] / 65535; } return o; }
@@ -63,7 +63,7 @@ export function geometry(b: Body, t?: Surf, uv?: Float32Array): THREE.BufferGeom
 }
 /** A sheet of `u` by `v` cells from a formula, with its true normals. */
 export function sheet(u: number, v: number, at: (a: number, b: number) => N3, flip = false, uv?: (a: number, b: number) => [number, number]): THREE.BufferGeometry {
-  const p: number[] = [], n: number[] = [], q: number[] = [], x: number[] = [], e = 1e-3; for (let j = 0; j <= v; j++) for (let i = 0; i <= u; i++) { const a = i / u, b = j / v, c = at(a, b), a0 = at(Math.max(0, a - e), b), a1 = at(Math.min(1, a + e), b); let b0 = at(a, Math.max(0, b - e)), b1 = at(a, Math.min(1, b + e)); const A = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]]; if (Math.hypot(b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]) < 1e-7) { b0 = at(a, Math.max(0, b - 0.02)); b1 = at(a, Math.min(1, b + 0.02)); } const B = [b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]]; let N = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; const l = (Math.hypot(...(N as N3)) || 1) * (flip ? -1 : 1); N = N.map((c2) => c2 / l); p.push(...c); n.push(...N); q.push(...(uv ? uv(a, b) : [a, b])); }
+  const p: number[] = [], n: number[] = [], q: number[] = [], x: number[] = [], e = 1e-3; for (let j = 0; j <= v; j++) for (let i = 0; i <= u; i++) { const a = i / u, b = j / v, c = at(a, b), a0 = at(Math.max(0, a - e), b), a1 = at(Math.min(1, a + e), b); let b0 = at(a, Math.max(0, b - e)), b1 = at(a, Math.min(1, b + e)); let A = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]]; if (Math.hypot(A[0], A[1], A[2]) < 1e-7) { const q = b < 0.5 ? b + 0.03 : b - 0.03, c0 = at(Math.max(0, a - e), q), c1 = at(Math.min(1, a + e), q); A = [c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]]; } if (Math.hypot(b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]) < 1e-7) { b0 = at(a, Math.max(0, b - 0.02)); b1 = at(a, Math.min(1, b + 0.02)); } const B = [b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]]; let N = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; const l = (Math.hypot(...(N as N3)) || 1) * (flip ? -1 : 1); N = N.map((c2) => c2 / l); p.push(...c); n.push(...N); q.push(...(uv ? uv(a, b) : [a, b])); }
   for (let j = 0; j < v; j++) for (let i = 0; i < u; i++) { const a = j * (u + 1) + i, b = a + 1, c = a + u + 2, d = a + u + 1; if (flip) x.push(a, c, b, a, d, c); else x.push(a, b, c, a, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(q, 2)); g.setIndex(x); return g;
 }
@@ -112,17 +112,18 @@ export class OwnShadow {
 }
 
 // ---- materials
-export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number } }
+/** `clear`: shade thrown from nearer than this (m) is left to his own shadow; `field`: the light over the ground (stage.ts). */
+export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; field?: { map: THREE.Texture; at: THREE.Vector4 } }
 /** All a person's materials start here: his own shadow, the street's shadows from 0.9 m off, his resting shape in `vB`. */
-export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; vertMain?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6;
+export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; move?: string; vertMain?: string; late?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5);
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px }, o.uniforms);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; ${o.vert ?? ""}`)
-      .replace("#include <project_vertex>", `#include <project_vertex>\nvB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz;`);
-    const dir = THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gOwn;").replaceAll("directionalLightShadow.shadowBias", "directionalLightShadow.shadowBias - .0069");
+    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px }, o.uniforms, F ? { uField: { value: F.map }, uFieldAt: { value: F.at } } : {});
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${o.vert ?? ""}`).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o.move ?? ""))
+      .replace("#include <project_vertex>", `#include <project_vertex>\nvB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${o.late ?? ""}`);
+    const dir = THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gOwn;").replaceAll("directionalLightShadow.shadowBias", `directionalLightShadow.shadowBias - ${clear}`);
     let f = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", `#include <common>
-      varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
+      varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
       float ownShade(){ if (vOwn.x < 0. || vOwn.y < 0. || vOwn.x > 1. || vOwn.y > 1. || vOwn.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${taps}; i++) { float r = sqrt((float(i) + .5) / ${taps}.), a = float(i) * 2.39996; s += texture(ownMap, vec3(vOwn.xy + vec2(cos(a), sin(a)) * r * ownR, vOwn.z - .0004)); } return s / ${taps}.; }
       float ph(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ph(i), ph(i + vec2(1., 0.)), f.x), mix(ph(i + vec2(0., 1.)), ph(i + vec2(1., 1.)), f.x), f.y); }
@@ -133,10 +134,11 @@ export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParam
     if (o.color) f = f.replace("#include <color_fragment>", "#include <color_fragment>\n" + o.color);
     if (o.rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + o.rough);
     if (o.normal) f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + o.normal);
-    if (o.ambient) f = f.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n" + o.ambient);
+    const field = F ? `{ vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec2 fu = clamp((vWp.xz - uFieldAt.xy) * uFieldAt.zw, 0., 1.); vec3 fa = texture2D(uField, vec2(fu.x, .008 + fu.y * .484)).rgb, fb = texture2D(uField, vec2(fu.x, .508 + fu.y * .484)).rgb; vec3 fl = mix(fb * fb, fa * fa, wn.y * .5 + .5) * 9.42; iblIrradiance = fl; radiance *= clamp(dot(fl, vec3(.36)), .06, 1.); }\n` : "";
+    if (o.ambient || field) f = f.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n" + field + (o.ambient ?? ""));
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `person:${key}:${L.tier}`; m.name = "person-" + key; return m;
+  m.customProgramCacheKey = () => `person:${key}:${L.tier}:${clear}:${!!F}`; m.name = "person-" + key; return m;
 }
 const DIRECT = (body: string) => `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { vec3 L = directLight.direction; ${body} }`;
 
@@ -152,15 +154,15 @@ export function skinMaterial(L: PersonLook, map: THREE.Texture, normal: THREE.Te
     ambient,
   });
 }
-export function hairMaterial(L: PersonLook) {
-  const m = personMaterial(L, { roughness: 0.6, envMapIntensity: 0.9, side: THREE.DoubleSide }, "hair", {
+export function hairMaterial(L: PersonLook, shine = 1, sky = 0.9) {
+  const m = personMaterial(L, { roughness: 0.6, envMapIntensity: sky, side: THREE.DoubleSide }, `hair${shine}`, {
     vert: "attribute vec4 aT; attribute vec4 aC; attribute vec2 aQ; varying vec3 vT; varying vec4 vC;",
     vertMain: "vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); { vec3 sd = normalize(cross(vT, mvPosition.xyz)); float w = abs(aT.w), one = -mvPosition.z * uPx * 1.05, keep = min(1., aQ.y / one * 1.15), W = max(w, one * mix(1., .55, aC.a)) * smoothstep(-.06, .06, keep - aQ.x * .999); mvPosition.xyz += sd * sign(aT.w) * W * .5; gl_Position = projectionMatrix * mvPosition; } vC = aC;",
     frag: "varying vec3 vT; varying vec4 vC; vec3 gT;",
     color: "diffuseColor.rgb = vC.rgb * mix(.45, 1.1, smoothstep(.0, .55, vC.a));",
     normal: "normal = normalize(vNormal); gT = normalize(vT);", ambient: "irradiance *= vec3(1.3, 1.24, 1.14); iblIrradiance *= vec3(1.3, 1.24, 1.14);",
     direct: DIRECT(`float tl = dot(gT, L), dn = dot(geometryNormal, L), k = clamp(dn * .65 + .35, 0., 1.); reflectedLight.directDiffuse += directLight.color * sqrt(max(0., 1. - tl * tl)) * k * BRDF_Lambert(material.diffuseContribution);
-      vec3 H = normalize(L + geometryViewDir); float a = dot(gT, H) - .06, b = dot(gT, H) + .1; reflectedLight.directSpecular += directLight.color * k * (pow(max(0., 1. - a * a), 60.) * .045 + pow(max(0., 1. - b * b), 14.) * .1 * material.diffuseContribution);`),
+      vec3 H = normalize(L + geometryViewDir); float a = dot(gT, H) - .06, b = dot(gT, H) + .1; reflectedLight.directSpecular += directLight.color * k * (pow(max(0., 1. - a * a), 60.) * ${(0.045 * shine).toFixed(4)} + pow(max(0., 1. - b * b), 14.) * .1 * material.diffuseContribution);`),
   });
   return m;
 }
