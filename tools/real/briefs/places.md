@@ -23,7 +23,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 | 00:55 | carpets flat; the ceiling a little less golden; the wall of plants dark |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.1 | 6 |  | the shorts stand off like a skirt; the café's light is cooler than on the photograph; the listener sits in the middle of the picture (behind the game's panel) |
-| room police | `room-police.jpg` | review-14 | 8.1 | 6 |  | the patch of sun in the middle larger than on the photograph; the people's hands and hair |
+| room police | `room-police.jpg` | review-14 | 8.1 | 6 | 00:58 | the patch of sun in the middle larger than on the photograph; the people's hands and hair |
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 |  | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
 | town Las Palmas, south |  | town-4 | 8.0 | 7 | 00:55 | washing on the balconies hangs like boards; the trees at the street's south end are round balls |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.1 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips; a fold in ragged pieces under his arm |
@@ -51,7 +51,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.3 | 6 |  | the bricks overhead larger than on the photograph; the stand's leaflets lie dark |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.3 | 6 |  | the shelf behind the counter less full; the table's top paler and with fewer marks |
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
-| room museum | `room-museum.jpg` | review-14 | 8.1 | 5 |  | the stela's carving is coarser than on the photograph, the floor mirrors less; visitors a little stiff; the last light has to arrive (made here at 1024, new shapes at 0:20) |
+| room museum | `room-museum.jpg` | review-14 | 8.1 | 5 | 00:58 | the stela's carving is coarser than on the photograph, the floor mirrors less; visitors a little stiff; the last light has to arrive (made here at 1024, new shapes at 0:20) |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 | 00:52 | paving wider and cleaner than theirs |
@@ -64,6 +64,6 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.2 | 5 |  | lobsters and fish smooth beside the photograph; the steel tray reads as grey wood; the last light has to arrive |
 | town church, from the air | `town-church.jpg` | town-4 | 8.0 | 4 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; the hills behind lower than on the photograph |
-| room market | `room-market.jpg` | review-14 | 8.1 | 4 |  | fruit smaller and calmer than in the photograph, walls cleaner, the pineapples stand in the shade |
+| room market | `room-market.jpg` | review-14 | 8.1 | 4 | 00:58 | fruit smaller and calmer than in the photograph, walls cleaner, the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.1 | 5 |  | the trees' leaves a little ragged; the woman on the bench has a shawl like a towel; phones held sideways draw 523,000 triangles here (was 549,000; the limit is 515,000) |
 | flight |  | cenote, first-minutes | 8.1 | 3 |  | on phones the yellow tree before Línea Clara and the red blossoms are few large flat pieces; the palm roof of El Muelle from above has rows as even as tiles |
