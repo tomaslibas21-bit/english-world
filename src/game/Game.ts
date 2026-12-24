@@ -4056,6 +4056,7 @@ export class Game implements GameApi {
     const done = () => { this.lookWaits = false; if (this.disposed) veil.dispose(); else veil.lift(); };
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
+      old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi")), drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null),
       flight: () => this.flight ? this.flight.t : null,
       place: () => this.room && !this.flight && !this.rides.riding && !this.modes.active ? this.zone.id : null,

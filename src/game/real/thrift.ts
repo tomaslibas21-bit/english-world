@@ -7,9 +7,17 @@ export const THRIFT = { on: false };
 const empty = new Map<unknown, unknown>(), nothing = (a: { constructor: unknown }) => { const C = a.constructor as new (n: number) => THREE.TypedArray; let e = empty.get(C); if (!e) empty.set(C, (e = new C(0))); return e as THREE.TypedArray; };
 function gone(this: THREE.BufferAttribute) { this.array = nothing(this.array); }
 /** Shapes that never change again: their numbers go once they are on the card, colours and places in the light map get short numbers.
+ *  `fresh`: nothing of it has been drawn yet, so its numbers can still be made shorter.
  *  (Not for shapes somebody still reads, moves or puts together with others. When the card loses everything, the town is built again anyway.) */
-export function slim(root: THREE.Object3D) {
-  if (!THRIFT.on) return root; const done = new Set<THREE.BufferGeometry>(); root.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (!g || done.has(g)) return; done.add(g); short(g); once(g); }); return root;
+export function slim(root: THREE.Object3D, fresh = false) {
+  if (!THRIFT.on) return root; each(root, (g) => { if (fresh) short(g); once(g); });
+  // (three.js asks somebody who bends how large they are, point by point, before it draws them: told now)
+  root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.boundingSphere) m.boundingSphere = m.geometry.boundingSphere!.clone(); }); return root;
+}
+/** Only the shorter numbers, for shapes that somebody still reads for a while (`slim` later). */
+export function brief(root: THREE.Object3D) { if (THRIFT.on) each(root, short); return root; }
+function each(root: THREE.Object3D, f: (g: THREE.BufferGeometry) => void) {
+  const done = new Set<THREE.BufferGeometry>(); root.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (!g || done.has(g)) return; done.add(g); f(g); });
 }
 /** Shorter numbers where nobody can tell: four times 16 bits for a colour, twice 16 bits for a place in a picture that is not repeated. */
 export function short(g: THREE.BufferGeometry) {
@@ -18,7 +26,25 @@ export function short(g: THREE.BufferGeometry) {
   if (u && u.array instanceof Float32Array) { const a = u.array; let ok = true; for (let i = 0; i < a.length && ok; i++) ok = a[i] >= 0 && a[i] <= 1; if (ok) { const h = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) h[i] = Math.round(a[i] * 65535); g.setAttribute("uv1", new THREE.BufferAttribute(h, 2, true)); } }
 }
 /** This shape's numbers leave the page's memory as soon as the card has them. */
-export function once(g: THREE.BufferGeometry) { if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) { const b = a as THREE.BufferAttribute | null; if (b?.isBufferAttribute && !(b as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && b.usage === THREE.StaticDrawUsage) b.onUpload(gone); } }
+export function once(g: THREE.BufferGeometry) {
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  // (what is there already is handed over once more, then it goes)
+  for (const a of [...Object.values(g.attributes), g.index]) { const b = a as THREE.BufferAttribute | null; if (b?.isBufferAttribute && !(b as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && b.usage === THREE.StaticDrawUsage && b.array.length) { b.onUpload(gone); b.needsUpdate = true; } }
+}
+/** The numbers of faces that change (`thinMorphs`): once drawn, the picture on the card has them all. */
+export function slimMorphs(root: THREE.Object3D) {
+  if (!THRIFT.on) return; root.traverse((o) => { const m = o as THREE.Mesh, A = m.geometry?.morphAttributes; if (!A?.position?.length) return; const was = m.onAfterRender; m.onAfterRender = function (...a) { was.apply(this, a); for (const l of Object.values(A)) for (const b of l ?? []) if (b.array.length) gone.call(b as THREE.BufferAttribute); m.onAfterRender = was; }; });
+}
+/** Faces that change (morphs): three.js keeps them as one large picture of long numbers, on the card and in the page. Half as long is plenty for a few millimetres, and the page's copy goes. */
+export function thinMorphs() {
+  const P = THREE.DataArrayTexture.prototype; if (Object.getOwnPropertyDescriptor(P, "needsUpdate")) return;
+  Object.defineProperty(P, "needsUpdate", { configurable: true, set(this: THREE.DataArrayTexture, v: boolean) {
+    if (v !== true) return; this.version++; this.source.needsUpdate = true; const im = this.image as { data: unknown }; let f = THRIFT.on && this.type === THREE.FloatType && !this.onUpdate && im.data instanceof Float32Array ? im.data : null; if (!f) return;
+    // (three.js fills the numbers in after this and hands them over later: so they are made short when they are asked for)
+    this.type = THREE.HalfFloatType; let h: Uint16Array | null = null; Object.defineProperty(im, "data", { configurable: true, enumerable: true, get() { if (!h && f) { h = new Uint16Array(f.length); const q = THREE.DataUtils.toHalfFloat; for (let i = 0; i < f.length; i++) if (f[i]) h[i] = q(f[i]); f = null; } return h; } });
+    this.onUpdate = () => { f = h = null; };
+  } });
+}
 /** A drawn sheet that is only looked at from now on: the page lets go of the canvas once the card has it. */
 export function sheetOnce<T extends THREE.Texture>(t: T): T { if (!THRIFT.on) return t; const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { c.width = c.height = 1; } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }
 /** A picture of depths alone: the colour that has to be there is one byte a point instead of four. */

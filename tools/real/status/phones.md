@@ -5,12 +5,12 @@ the page's own memory after a clean-up, the triangles of each picture. `--url=` 
 
 Memory of a phone, built version (MB: pictures + shapes + the page's own)
 
-| Place | before | 14:34 |
+| Place | before (14:00) | 15:06 |
 |---|---|---|
-| the game's old look, for comparison | 127 + 27 + 131 | the same |
-| start | 421 + 77 + 351 | 392 + 83 + 330 |
-| in the café | 688 + 101 + 465 | 476 + 84 + 400 |
-| back in the street | 693 + 102 + 475 | 412 + 74 + 374 |
+| the game's old look, for comparison | 127 + 27 + 131 = 285 | the same |
+| start | 421 + 77 + 351 = 849 | 403 + 74 + 259 = 736 |
+| in the café | 688 + 101 + 465 = 1254 | 467 + 74 + 295 = 836 |
+| back in the street | 693 + 102 + 475 = 1270 | 407 + 63 + 303 = 773 |
 
 Done
 - `thrift.ts`: shapes that never change leave the page's memory once they are on the card (`slim`), colours and light map places have short numbers, drawn sheets let go of their canvas
@@ -18,6 +18,8 @@ Done
 - The street and all rooms share painted surfaces (`paintSurfaces` knows what is painted already; `freeSurfaces`), the guests' shapes, skins and recordings (`Folk.load`). Each room visited had
   left its 24 MB of skins behind for good.
 - A room goes when one is 24 m from its door.
+- `cast.ts`: what a figure is worked out from is gone when it stands (`figure` makes it, `awake` moves it): the airport's six took 150 MB, now 25. Changing faces (morphs) have short numbers (`thinMorphs`).
+- From one room straight into another (map, tasks) the learner was not drawn: fixed (`inside.ts`).
 
 Rules for everybody
 - A new shadow picture: `depths(w, h, depthTexture)`. A sheet drawn once: `sheetOnce(texture)`, but not for sheets kept in a variable of the file for good (when the card loses everything they are needed again).
