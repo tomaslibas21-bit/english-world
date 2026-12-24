@@ -57,7 +57,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.0 | 4 |  | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 |  | the rock under the lighthouse is of smooth blocks; clouds alike |
-| cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 | 22:15 |  |
+| cenote | `cenote.jpg` | cenote, first-minutes | 7.8 | 3 | | near stones still a little soft; vines hang straight as strings, most of all on phones; no water-worn ledges before the pool |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 7.5 | 4 |  | the table's wood is redder than on the photograph; the new light has to arrive |
 | room hotel | `room-hotel.jpg` | review-14 | 7.7 | 4 |  | the plant stands freer than on the photograph; walls grey until the new light is there; few reflections in the stone |
 | room airport | `room-airport.jpg` | review-14 | 7.3 | 3 | 22:23 |  |
