@@ -58,7 +58,7 @@ sink in or go through each other, straight edges without a bevel, even colour wi
 everything the same size or perfectly straight, hands and hair. Fix the worst thing first, then look again.
 
 What went wrong before, so it need not again: a light map belongs to exactly its shapes (bake again after any change);
-`npm`-style rounded corners used at inward corners leave holes; people in the air or 20 cm in the ground; feet that slide;
+rounded corners used at inward corners leave holes; people in the air or 20 cm in the ground; feet that slide;
 trees and lamps in the road; two flat faces in one plane that flicker; phone and computer tiers that were not both opened.
 
 ## Notes
