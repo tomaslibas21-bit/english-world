@@ -12,6 +12,6 @@ display with its turn; notes on the glass; stain, wet floor sign, bucket. The do
 
 People: only those the room itself adds were moved (the game's guests stay); `folk/places.json` is measured again for both.
 
-Decided: the floor of the bank isn't 10 but some 45 % darker in its colour, because the eye opens again in white rooms; the queue doesn't begin 1.8 m behind the door but 3.8 m, since the rose of the winds lies between and one arrives on it.
+Decided: the bank has old terrazzo in squares again instead of pale porcelain tiles (darker, it shines, chips and joints give the large floor something to look at); the photographs in `briefs/targets` for both rooms show their old furnishing, so only light, shine and full shelves were taken from them; the queue doesn't begin 1.8 m behind the door but 3.8 m, since the rose of the winds lies between and one arrives on it.
 
 Open: the last light and `expose.mjs` for both come after this. From the door the bank's vault is still pale behind the glass.
