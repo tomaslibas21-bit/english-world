@@ -1,7 +1,7 @@
 # Jobs for the realistic look
 
 One line a job. Take the first free one: write `taken`, the date and the time, and push that before anything else. Done:
-write `done` and the time. The briefs are in this folder; the rules are in `../WORKING.md`.
+write `done` and the time. When none of the others is free: the last line, which always stays free. The briefs are in this folder; the rules are in `../WORKING.md`.
 
 | Job | Brief | State |
 |---|---|---|
@@ -75,3 +75,4 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town, fourth round 2: the avenue | `town-4.md` | free |
 | Town, fourth round 9: the look of cars | `town-4.md` | free |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | free |
+| Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `ROUNDS.md`) | `rounds.md` | free |

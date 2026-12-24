@@ -1,0 +1,69 @@
+# Rounds by the photographs
+
+How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, games at 17:50, scenes at 18:45); much has been done since, so look first and correct the mark. Targets: `targets/`.
+
+| Place | Target | Brief | Mark | Rounds | with | Largest difference left |
+|---|---|---|---|---|---|---|
+| game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 |  |  |
+| game workout in the gym | `gym-workout.jpg` | review-13, review-15 | 4.6 | 2 |  |  |
+| room gym |  | review-14 | 4.7 | 3 |  |  |
+| game surfing | `surf-turn.jpg` | review-13, review-15 | 4.7 | 2 |  |  |
+| room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 |  |  |
+| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
+| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
+| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
+| game hotel pool | `pool.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
+| room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 |  |  |
+| room apartments |  | review-14 | 5.2 | 3 |  |  |
+| room salon | `room-salon.jpg` | review-14 | 5.5 | 3 |  |  |
+| room town-hall | `room-town-hall.jpg` | review-14 | 5.5 | 3 |  |  |
+| room visitor-center | `room-visitor-center.jpg` | review-14 | 5.5 | 3 |  |  |
+| room pharmacy | `room-pharmacy.jpg` | review-14 | 5.6 | 3 |  |  |
+| room dans-house |  | review-14 | 5.7 | 3 |  |  |
+| room bank | `room-bank.jpg` | review-14 | 5.8 | 3 |  |  |
+| room sproutly |  | review-14 | 5.9 | 3 |  |  |
+| game karaoke | `karaoke.jpg` | review-13, review-15 | 5.9 | 2 |  |  |
+| room police | `room-police.jpg` | review-14 | 6.0 | 3 |  |  |
+| town station platform | `town-station.jpg` | town-4 | 6.0 | 3 |  |  |
+| town Las Palmas, south |  | town-4 | 6.0 | 3 |  |  |
+| town pharmacy, clinic, side streets |  | town-4 | 6.0 | 3 |  |  |
+| game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 6.0 | 2 |  |  |
+| game lotería |  | review-13, review-15 | 6.0 | 2 |  |  |
+| game cinema |  | review-13, review-15 | 6.0 | 2 |  |  |
+| game photo walk |  | review-13, review-15 | 6.0 | 2 |  |  |
+| game phone calls |  | review-13, review-15 | 6.0 | 2 |  |  |
+| game boat, open sea |  | review-13, review-15 | 6.0 | 2 |  |  |
+| room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 |  |  |
+| game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 |  |  |
+| room office |  | review-14 | 6.2 | 3 |  |  |
+| room threads | `room-threads.jpg` | review-14 | 6.4 | 3 |  |  |
+| room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
+| town taxi stand | `town-taxi.jpg` | town-4 | 6.5 | 3 |  |  |
+| town avenue | `town-avenue.jpg` | town-4 | 6.5 | 3 |  |  |
+| town street with the pink car | `town-car.jpg` | town-4 | 6.5 | 3 |  |  |
+| town gas station | `town-gas.jpg` | town-4 | 6.5 | 3 |  |  |
+| town police, by the square | `town-police.jpg` | town-4 | 6.5 | 3 |  |  |
+| town park | `town-park.jpg` | town-4 | 6.5 | 3 |  |  |
+| town Sofía's house | `town-sophie.jpg` | town-4 | 6.5 | 3 |  |  |
+| game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 |  |  |
+| ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
+| title page, loading |  | cenote, first-minutes | 6.5 | 2 |  |  |
+| room car-rental | `room-car-rental.jpg` | review-14 | 6.6 | 3 |  |  |
+| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 6.7 | 3 |  |  |
+| room station | `room-station.jpg` | review-14 | 6.8 | 3 |  |  |
+| room museum | `room-museum.jpg` | review-14 | 6.9 | 3 |  |  |
+| room library |  | review-14 | 7.0 | 3 |  |  |
+| town lotería tables | `town-loteria.jpg` | town-4 | 7.0 | 3 |  |  |
+| town letters, promenade | `town-letters.jpg` | town-4 | 7.0 | 3 |  |  |
+| town pier | `town-pier.jpg` | town-4 | 7.0 | 3 |  |  |
+| town lighthouse, beach |  | town-4 | 7.0 | 3 |  |  |
+| cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 |  |  |
+| room pool-hall | `room-pool-hall.jpg` | review-14 | 7.1 | 3 |  |  |
+| room hotel | `room-hotel.jpg` | review-14 | 7.2 | 3 |  |  |
+| room airport | `room-airport.jpg` | review-14 | 7.3 | 3 |  |  |
+| grotto | `grotto.jpg` | cenote, first-minutes | 7.3 | 2 |  |  |
+| room the-pier | `room-the-pier.jpg` | review-14 | 7.4 | 3 |  |  |
+| town church, from the air | `town-church.jpg` | town-4 | 7.5 | 3 |  |  |
+| room market | `room-market.jpg` | review-14 | 7.6 | 3 |  |  |
+| town square | `town-square.jpg` | town-4 | 7.6 | 3 |  |  |
+| flight |  | cenote, first-minutes | 7.8 | 2 |  |  |
