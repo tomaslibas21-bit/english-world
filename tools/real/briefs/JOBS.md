@@ -68,11 +68,11 @@ write `done` and the time. When none of the others is free: the last line, which
 | Wind, flags, sea from the air, birds | `review-15.md` H | taken, 24 Dec 19:50 |
 | Town, fourth round 3: the square | `town-4.md` | taken, 24 Dec 19:58 |
 | Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | done, 24 Dec 20:30 |
-| Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | taken, 24 Dec 20:11 |
+| Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | done, 24 Dec 20:39 |
 | Town, fourth round 7: trees, palms, hedges | `town-4.md` | taken, 24 Dec 20:17 |
 | Town, fourth round 8: materials one sees everywhere | `town-4.md` | taken, 24 Dec 20:20 |
 | Town, fourth round 1: taxi stand and airport front | `town-4.md` | taken, 24 Dec 20:29 |
 | Town, fourth round 2: the avenue | `town-4.md` | taken, 24 Dec 20:30 |
-| Town, fourth round 9: the look of cars | `town-4.md` | free |
+| Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | free |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
