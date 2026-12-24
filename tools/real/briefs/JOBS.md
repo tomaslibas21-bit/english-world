@@ -65,7 +65,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Cars with weight, and who is in them | `review-15.md` G, `cars.md` | taken, 24 Dec 19:20 |
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | taken, 24 Dec 19:29 |
 | Being there: what the two do when nobody steers them | `review-15.md` C | taken, 24 Dec 19:44 |
-| Wind, flags, sea from the air, birds | `review-15.md` H | free |
+| Wind, flags, sea from the air, birds | `review-15.md` H | taken, 24 Dec 19:50 |
 | Town, fourth round 3: the square | `town-4.md` | free |
 | Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | free |
 | Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | free |
