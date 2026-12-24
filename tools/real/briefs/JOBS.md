@@ -25,3 +25,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: small life | `town.md` | free |
 | Games B: lotería, karaoke, cinema | `games.md` | free |
 | Games D: gym, photo walk, phone, library | `games.md` | free |
+| What lies over the picture: talks, map, tasks, pages | `screens.md` | free |
+| The sound of the place | `sound.md` | free |
+| Phones, loading, slower computers | `phones.md` | free |
+| Play it through, from the first situation to the last | `playthrough.md` | free |
