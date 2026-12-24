@@ -12,7 +12,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.3 | 4 |  | Doña Lupe's braid and parting are pale grey bands; her tray stays level but she holds it far out |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 6.6 | 3 |  | the patterned tiles are redder and stronger than in the photograph; the learner bends over the corner instead of the middle |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 7.3 | 3 |  | shirt a little bright in the patch of sun, few folds at the shoulders |
-| game hotel pool | `pool.jpg` | review-13, review-15 | 7.0 | 3 |  | the lawn beside it is one flat green; the learner's arms in the throw |
+| game hotel pool | `pool.jpg` | review-13, review-15 | 7.0 | 3 | 22:02 | the lawn beside it is one flat green; the learner's arms in the throw |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 20:59 |  |
 | room apartments | `room-apartments.jpg` | review-14 | 7.1 | 5 |  | the floor shines less than on the photograph; grey smudges where walls meet; tiles on the kitchen's island where there are plain doors |
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | 21:13 |  |
@@ -46,7 +46,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town park | `town-park.jpg` | town-4 | 7.5 | 4 |  | yellow blossoms (tree and bush) are flat blobs without petals; no spots of shade on the paving in front |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
 | game taxi ride, desert road |  | review-13, review-15 | 8.1 | 3 |  | the car is small in the picture and plain from behind; 1.6 million triangles on computers since the new cars |
-| ruins |  | cenote, first-minutes | 8.0 | 3 | 22:02 | the stela's top edge still a little like a lid; grass blades near the camera even in height |
+| ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 | 21:44 |  |
 | game taxi ride, desert road |  | review-13, review-15 | 7.6 | 3 |  | the car is small in the picture; plain white boards; the taxi ride through the town was not looked at |
 | ruins |  | cenote, first-minutes | 6.5 | 2 | 21:43 |  |
@@ -62,7 +62,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.0 | 4 |  | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 |  | the rock under the lighthouse is of smooth blocks; clouds alike |
-| cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 | 22:02 |  |
+| cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 |  |  |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 7.1 | 3 | 21:56 |  |
 | room hotel | `room-hotel.jpg` | review-14 | 7.2 | 3 |  |  |
 | room airport | `room-airport.jpg` | review-14 | 7.3 | 3 |  |  |
