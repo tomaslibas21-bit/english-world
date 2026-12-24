@@ -8,3 +8,6 @@ Compared with `targets/town-station.jpg`. Mark 6.8 before, 7.9 now.
 - The panes mirror trees with leaves, the office and the street.
 
 Open: the coaches; a lamp with a globe under the roof's edge as on the photograph; the pane at the roof's end.
+
+Round 7 (25 Dec 1:56; 8.1 before, 8.4 now): the roof's tin from below with laps, nails and rust (`chapa`), posts and beams in old paint, chipped (`poste`; both in `materials.ts`, for any tin roof or painted iron), darker beams, benches in warm wood, whoever waits with a phone between the suitcases (on phones too).
+Open: the first pane mirrors a smeared street on phones; the coaches; a globe lamp under the roof's edge.

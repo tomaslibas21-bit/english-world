@@ -44,7 +44,7 @@ export function townsfolk(few: boolean, resolve: (p: THREE.Vector3, r: number) =
     // ---- benches and café tables
     // (dominoes across from the station, somebody waits on the bench)
     { who: "frank", x: 45.79, z: 26.07, rot: 2.09, y: Y, seat: 0.47, move: "sitTalk", t: 1, wear: { top: "#e9e2cf", bottom: "#4a4238" } }, { who: "beto", x: 47.41, z: 25.13, rot: -1.05, y: Y, seat: 0.47, move: "sitTalk", t: 3, wear: { top: "#7fae9a", bottom: "#c9b48a" } }, bench(50.7, 30.6, 0, 0.2, "pili", { t: 3, wear: { top: "#e0a0b0", bottom: "#3a4a63" } }),
-    bench(24.5, -17.4, P, -0.42, "frank", { wear: { top: "#f2ead8" } }), bench(24.5, -17.4, P, 0.40, "maggie", { t: 2 }), bench(37, -17.4, P, 0.35, "pili", { t: 1, wear: { top: "#f2d6c8", bottom: "#3a5a78" } }), bench(43.5, -25, -P / 2, 0.1, "luis", { t: 3, wear: { top: "#5b7f3f" } }), bench(0, -65.05, P, 0.42, "ana", { t: 2, wear: { top: "#4fa3a5" } }), bench(22, -65.05, P, -0.4, "rene", { t: 4 }), bench(-40, -65.05, P, 0.38, "maggie", { t: 1, wear: { top: "#d8856a" } }), bench(37.8, 47.65, P, 0.2, "luis", { t: 1, wear: { top: "#d9a24a", skin: SKIN[1] } }), bench(33.2, 47.65, P, -0.3, "pili", { t: 3 }), bench(52.2, 47.65, P, 0.3, "beto", { t: 5 }),
+    bench(24.5, -17.4, P, -0.42, "frank", { wear: { top: "#f2ead8" } }), bench(24.5, -17.4, P, 0.40, "maggie", { t: 2 }), bench(37, -17.4, P, 0.35, "pili", { t: 1, wear: { top: "#f2d6c8", bottom: "#3a5a78" } }), bench(43.5, -25, -P / 2, 0.1, "luis", { t: 3, wear: { top: "#5b7f3f" } }), bench(0, -65.05, P, 0.42, "ana", { t: 2, wear: { top: "#4fa3a5" } }), bench(22, -65.05, P, -0.4, "rene", { t: 4 }), bench(-40, -65.05, P, 0.38, "maggie", { t: 1, wear: { top: "#d8856a" } }), bench(37.8, 47.65, P, 0.2, "luis", { t: 1, wear: { top: "#d9a24a", skin: SKIN[1] } }), bench(33.2, 47.65, P, -0.3, "pili", { t: 3 }), bench(52.2, 47.65, P, 0.3, "beto", { t: 5, busy: { do: "phone" }, wear: { top: "#4fa79a", bottom: "#b9a27c" } }),
     // ---- El Muelle: guests on its terraces and at the bar, somebody who looks at the sea
     ...muelle(),
     // ---- the beach and the hotel's pool
@@ -76,5 +76,5 @@ export function townsfolk(few: boolean, resolve: (p: THREE.Vector3, r: number) =
   // the trio under the kiosk's roof
   const trio: Spot[] = [["chema", 30, -31.35, 0, "marimba", 2], ["nacho", 27.75, -30.7, 0.42, "guitar", 5], ["kiko", 32.35, -31.0, -0.35, "bass", 9]].map(([who, x, z, rot, play, t]) => ({ who, x, z, rot, play, t, move: "wait", y: 1.15 }) as Spot);
   const rigo: Spot = { who: "vinnie", x: 124.5, z: -1.4, rot: -P / 2, move: "hip", y: 0.142, t: 3, beyond: AFAR[few ? "phone" : "pc"] };
-  return bend(few ? L.filter((_, i) => i < 14 || i % 5 !== 4) /* (never those the game has something to say with) */ : L, resolve).concat(trio, rigo);
+  return bend(few ? L.filter((q, i) => i < 14 || i % 5 !== 4 || (q.seat && q.x > 51 && q.x < 53) /* (whoever waits for the bus) */) /* (never those the game has something to say with) */ : L, resolve).concat(trio, rigo);
 }
