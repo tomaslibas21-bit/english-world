@@ -85,4 +85,9 @@ write `done` and the time. When none of the others is free: the last line, which
 | Games, third round C: gym | `review-17.md` C | done, 24 Dec 21:20 |
 | Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | done, 24 Dec 20:49 |
+| Driving 1: the forces: springs, steering, the driver's body, hair in the wind | `review-18.md` A | free |
+| Driving 2: getting in over the door, nothing vanishes in sight, brake lamps, smoke | `review-18.md` B | free |
+| Movement 5: feet that stay where they stand, jump and landing, turning round | `review-19.md` A | free |
+| Movement 6: nothing before the learner, hands, hair, cloth, eyes | `review-19.md` B | free |
+| Driving 3: how a car is built, the taxi's inside and its shots | `review-18.md` C | free |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
