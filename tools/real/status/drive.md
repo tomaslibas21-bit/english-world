@@ -37,3 +37,13 @@ Open
 - Speed on a real phone; 500,000 triangles in the avenue: what is left is mostly the town's own.
 - The bus's doors do not open. No mirror picture while driving (left out on purpose: it would hide the road). Don Rigo gets in and out between two pictures, not in one.
 - For the words of the desert drive in a copy like this one: `git show HEAD:public/audio-es/manifest.json > public/audio-es/manifest.json` (a rebase takes it away again).
+
+Third round (review 18 A, 24 Dec 22:21): the forces
+- **Springs** (`stance.ts` `felt`): the game speeds up at 3 and brakes at 5 m/s2, so small pushes count for more now and hard ones for no more than a car can lean. Setting off: nose up 1.8 degrees, back down 3.6 to 5 cm; braking: nose down 2.6, then 2.2 degrees (5 to 7 cm in front), once
+  back and at rest half a second after the stop; a bend: 2.0 to 2.6 degrees outwards at 4.4 m/s2, more when harder. Numbers without a browser: `springs.ts go|stop|bend|bump`, `A=3.2` (how hard). Whoever gets in weighs something (`Stance.load`): the car sinks 1.5 cm on their side.
+- **Steering wheel** (`garage.ts`): 0.48 s from the middle to the stop, 0.65 s back, 2.25 radians (`TURNS`); front wheels go with it. Tyres' scuffs, letters and valve are easier to see (`paint.ts`).
+- **Driver** (`seat.ts`): hands at 9 and 3, elbows 107 to 130 degrees, shoulders 1 cm lower; a hand lets go before its arm has to stretch or both meet at the top (a fifth of 0.46 s to let go, a fifth to take hold). Setting off the chest goes 3 cm back, braking 7 cm forward (head); the head
+  comes 90 ms after the car over a bump; eyes go to where the car will go, before the hands.
+- **Her hair** in the open car: at 30 km/h tips 10 cm back, 3 to 4 cm to and fro, each part with its own slow sway and a finer flutter (before: 2 cm, hardly moving). `window.__hair.points` for measuring (building only).
+- Driven through in the game on the phone's size: in, setting off, tope, two bends, braking. The computer's size needs more memory than this machine has.
+- Open: hard to the right her left arm is straight for a moment (3 cm short of the rim); his open shirt collar in the wind.

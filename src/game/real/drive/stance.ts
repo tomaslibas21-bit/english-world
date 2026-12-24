@@ -39,24 +39,26 @@ export const rideOf = (model: string): Ride4 => RIDES[model] ?? SEDAN;
 const rough = (x: number, z: number) => 0.0034 * Math.sin(x * 0.83 + z * 0.61 + Math.sin(z * 0.37) * 1.7) + 0.0022 * Math.sin(x * 2.1 - z * 2.6 + 1.3) + 0.0012 * Math.sin(x * 5.3 + z * 4.1);
 const e = new THREE.Euler(0, 0, 0, "YXZ"), q = new THREE.Quaternion(), c = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 /** how far a spring gives (up into the arch) and lets go (m); towards the end it gets hard */
-const IN = 0.062, OUT = 0.075;
+const IN = 0.085, OUT = 0.085;
+/** What a push along (or across) does: the game speeds up and brakes gently in town (3 and 5 m/s²), so little pushes count for more here and hard ones for no more than a car can lean. */
+const felt = (a: number, a0: number, most: number) => most * Math.tanh(a / a0);
 export class Stance {
   /** each wheel over (or under) the car's plane: front left, front right, back left, back right */
   readonly wheel = [0, 0, 0, 0]; readonly at = new THREE.Vector3(); readonly turn = new THREE.Quaternion(); /** the body on its springs, against the wheels' plane */ readonly body = { y: 0, pitch: 0, roll: 0 };
-  /** how fast the body goes up or down (m/s): for whoever sits in it */ bump = 0; pitch = 0; roll = 0; y = 0; ride: Ride4 = SEDAN;
+  /** how fast the body goes up or down (m/s): for whoever sits in it */ bump = 0; /** somebody's weight on one side (0 to 1) and on which (1 left): as they get in the car sinks by 1.5 cm there */ load = 0; loadSide = 1; private sat = 0; pitch = 0; roll = 0; y = 0; ride: Ride4 = SEDAN;
   private s = { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }; private h = [0, 0, 0, 0]; private hv = [0, 0, 0, 0]; private g = [0, 0, 0, 0]; private fresh = true; private was = { x: 1e6, z: 0, h: 0 }; private push = { side: 0, ahead: 0 };
   snap() { this.fresh = true; }
   /** false: nothing has changed since the last time */
   place(dt: number, P: Place, W: Wheels): boolean {
     const jump = Math.hypot(P.x - this.was.x, P.z - this.was.z) > 3, still = !this.fresh && P.x === this.was.x && P.z === this.was.z && P.heading === this.was.h; this.was.x = P.x; this.was.z = P.z; this.was.h = P.heading;
-    const s = this.s, R = this.ride, h = this.h, hv = this.hv, g = this.g, fx = Math.sin(P.heading), fz = Math.cos(P.heading), side = c(P.side ?? 0, 10), ahead = c(P.ahead ?? 0, 11), F = this.push;
-    if (still && P.afloat == null && !P.up && !P.pitch && !P.roll && Math.abs(side) + Math.abs(ahead) + Math.abs(F.side) + Math.abs(F.ahead) < 0.02 && Math.abs(s.vy) + Math.abs(s.vp) + Math.abs(s.vr) < 2e-3 && Math.abs(this.body.y) + Math.abs(this.body.pitch) + Math.abs(this.body.roll) < 1e-3) return false;
+    const s = this.s, R = this.ride, h = this.h, hv = this.hv, g = this.g, fx = Math.sin(P.heading), fz = Math.cos(P.heading), side = felt(P.side ?? 0, 5.5, 7.4), ahead = (P.ahead ?? 0) > 0 ? felt(P.ahead!, 4.2, 6.9) : felt(P.ahead ?? 0, 6.5, 9.9), F = this.push, heavy = Math.abs(this.load - this.sat) > 1e-3;
+    if (still && !heavy && P.afloat == null && !P.up && !P.pitch && !P.roll && Math.abs(side) + Math.abs(ahead) + Math.abs(F.side) + Math.abs(F.ahead) < 0.02 && Math.abs(s.vy) + Math.abs(s.vp) + Math.abs(s.vr) < 2e-3 && Math.abs(this.body.y) + Math.abs(this.body.pitch) + Math.abs(this.body.roll) < 1e-3) return false;
     // ---- the four wheels: over whatever lies there at once, down again as fast as their springs push them
     const u = [W.front, W.front, W.back, W.back], v = [W.side, -W.side, W.side, -W.side], stop = this.fresh || jump; for (let i = 0; i < 4; i++) { const x = P.x + fx * u[i] + fz * v[i], z = P.z + fz * u[i] - fx * v[i]; let y = rolls(x, z, fx, fz, W.r) + (P.afloat == null ? rough(x, z) : 0); if (P.afloat != null && P.afloat > y) y = P.afloat; if (stop) { h[i] = y; hv[i] = 0; } g[i] = y; }
-    if (stop) { const f = (h[0] + h[1]) / 2, b = (h[2] + h[3]) / 2, L = W.front - W.back; s.y = b + ((f - b) * -W.back) / L; s.p = -Math.atan2(f - b, L); s.r = Math.atan2((h[0] + h[2] - h[1] - h[3]) / 2, 2 * W.side); s.vy = s.vp = s.vr = 0; F.side = side; F.ahead = ahead; this.fresh = false; }
+    if (stop) { const f = (h[0] + h[1]) / 2, b = (h[2] + h[3]) / 2, L = W.front - W.back; s.y = b + ((f - b) * -W.back) / L; s.p = -Math.atan2(f - b, L); s.r = Math.atan2((h[0] + h[2] - h[1] - h[3]) / 2, 2 * W.side); s.vy = s.vp = s.vr = 0; F.side = side; F.ahead = ahead; this.fresh = false; this.sat = this.load; s.y -= 0.008 * this.sat; s.r -= this.loadSide * 0.0095 * this.sat; }
     // ---- the body: a spring and a damper at each corner push it; how it leans and nods is its own weight, that does not stop when the car does
     const was = s.y, n = Math.max(1, Math.ceil(dt / 0.006)), from = h.slice(); if (dt > 0) for (let j = 0; j < n; j++) {
-      const d = dt / n, k = (j + 1) / n; F.side += (side - F.side) * (1 - Math.exp(-d * 9)); F.ahead += (ahead - F.ahead) * (1 - Math.exp(-d * 10)); let ay = 0, ap = 0, ar = 0;
+      const d = dt / n, k = (j + 1) / n; F.side += (side - F.side) * (1 - Math.exp(-d * 9)); F.ahead += (ahead - F.ahead) * (1 - Math.exp(-d * 10)); this.sat += (this.load - this.sat) * (1 - Math.exp(-d * 14)); const ws = (6.2832 * R.hz) ** 2 * this.sat; let ay = -0.008 * ws, ap = 0, ar = 0;
       for (let i = 0; i < 4; i++) {
         const to = from[i] + (g[i] - from[i]) * k, last = h[i]; if (to >= last) { h[i] = to; hv[i] = Math.min(2.2, (to - last) / d); } else { hv[i] = Math.max(Math.min(hv[i], 0.4) - 46 * d, (to - last) / d); h[i] = Math.max(to, last + hv[i] * d); }
         const w = 6.2832 * R.hz * (i > 1 ? 1.1 : 1), corner = s.y - s.p * u[i] + s.r * v[i], cv = s.vy - s.vp * u[i] + s.vr * v[i], x = h[i] - corner, hard = x > IN * 0.6 ? (x - IN * 0.6) * 160 + Math.max(0, x - IN) * 4200 : x < -OUT * 0.6 ? (x + OUT * 0.6) * 340 : 0;
@@ -64,7 +66,7 @@ export class Stance {
         const rel = c(hv[i], 1.1) - cv, a = w * w * x + hard + 2 * w * R.damp * (rel > 0 ? 0.35 : 2.2) * rel; ay += a / 4; ap -= (a / 4) * u[i]; ar += (a / 4) * v[i];
       }
       const kp = Math.max(0.8, -W.front * W.back * 0.92), kr = W.side * W.side * 0.86, wp = 6.2832 * R.hz * 1.05, a2 = (W.front * W.front + W.back * W.back) / 2 / kp, sw = 6.2832 * R.hz;
-      s.vy += ay * d; s.y += s.vy * d; s.vp += (ap / kp - F.ahead * R.nod * wp * wp * a2) * d; s.p += s.vp * d; s.vr += (ar / kr + F.side * R.lean * sw * sw / 0.86) * d; s.r += s.vr * d;
+      s.vy += ay * d; s.y += s.vy * d; s.vp += (ap / kp - F.ahead * R.nod * wp * wp * a2) * d; s.p += s.vp * d; s.vr += (ar / kr + F.side * R.lean * sw * sw / 0.86 - this.loadSide * 0.0095 * ws / 0.86) * d; s.r += s.vr * d;
     }
     // ---- the plane the wheels stand on, and what is left over for each of them
     const w = this.wheel, L = W.front - W.back, f = (h[0] + h[1]) / 2, b = (h[2] + h[3]) / 2, y = b + ((f - b) * -W.back) / L, pitch = -Math.atan2(f - b, L), roll = Math.atan2((h[0] + h[2] - h[1] - h[3]) / 2, 2 * W.side), left = (h[0] - h[1] - h[2] + h[3]) / 4; w[0] = w[3] = left; w[1] = w[2] = -left;

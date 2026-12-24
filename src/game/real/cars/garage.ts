@@ -52,6 +52,8 @@ export const modelLook = (S: CarShape, I: CarInfo = S.info): ModelLook => ({ uHa
 const hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); hidden.name = "car-shadow";
 /** a car's own number (0 to 1) that makes a taxi number 027: Don Rigo's */
 const RIGO = 24.5 / 180 / 57.31;
+/** how far the steering wheel goes round from the middle to the stop (radians) */
+export const TURNS = 2.25;
 /** how far the front wheels turn at the most */
 export const LOCK = 0.56;
 
@@ -70,13 +72,13 @@ function build(S: CarShape, model: string, shared: Shared, n: number, paint: THR
   const leaves = (I.leaves ?? []).map((l, i) => { const p = new THREE.Group(), d = L0[`leaf${i}`]; p.position.set(...l.at); p.name = "car-door"; body.add(p); near.push(p); for (const g of ["solid", "glass"] as const) mesh(d?.[g], g === "solid" ? solid : glass, p, "door-" + g)?.position.set(-l.at[0], -l.at[1], -l.at[2]); return p; });
   // each level's meshes; while one shape melts into the next, the old one wears materials of its own (the same programs, another uFade)
   const worn = levels.map((l, j) => { const a: THREE.Mesh[] = []; for (const o of [...l, ...(rims[j] ?? [])]) o?.traverse((q) => { if ((q as THREE.Mesh).isMesh && q.name.startsWith("car-")) a.push(q as THREE.Mesh); }); return a; }), old = new Map<THREE.Material, THREE.Material>(), leaving = (m: THREE.Material) => { let o = old.get(m); if (!o) { const L = { ...look, uFade: going }; o = m === solid ? solidMaterial(shared, L, M) : m === turning ? solidMaterial(shared, { ...L, uDents: { value: 0 } }, M, true) : glassMaterial(shared, L, M); old.set(m, o); old.set(o, m); } return o; };
-  let level = 0, was = -1, melt = 1, far = -99, then = 0, rolled = 0, bend = 0, clock = 0, before = 0; const swing = look.uSwing.value, sway = new THREE.Vector2(), lamp = look.uLamp.value, seen = (i: number, on: boolean) => { for (const o of levels[i]) o.visible = on; for (const o of rims[i] ?? []) if (o) o.visible = on; };
+  let level = 0, was = -1, melt = 1, far = -99, then = 0, rolled = 0, bend = 0, hand = 0, clock = 0, before = 0; const swing = look.uSwing.value, sway = new THREE.Vector2(), lamp = look.uLamp.value, seen = (i: number, on: boolean) => { for (const o of levels[i]) o.visible = on; for (const o of rims[i] ?? []) if (o) o.visible = on; };
   const settle = () => { if (was >= 0) { for (const o of worn[was]) o.material = leaving(o.material as THREE.Material); seen(was, false); was = -1; } melt = 1; look.uFade.value = 1; }, show = (i: number, at: number) => { const now = performance.now() / 1000, jump = Math.abs(at - far) > 5 || now - then > 1; far = at; if (i !== level) { settle(); if (jump) seen(level, false); else { was = level; melt = 0; for (const o of worn[was]) o.material = leaving(o.material as THREE.Material); } level = i; seen(i, true); } else if (was >= 0) melt += Math.min(0.1, now - then) / MELT; then = now; if (was >= 0) { if (melt >= 1) settle(); else { going.value = 1 - melt; look.uFade.value = melt - 1; } } };
   for (const o of rims[1]) if (o) o.visible = false;
   const car: RealCar = {
     model, root, body, wheel, wheels, stands: I.stands, shade, cockpit: { driver: I.driver, passenger: I.passenger, back: I.back, wheel: I.wheel, gas: I.gas, rest: I.rest, door: I.door, mirror: I.mirror }, size: I.size, roofed: !!I.roofed, tris: Object.entries(L0).reduce((a, [k, v]) => a + v!.tris * (k === "wheel" ? 4 : 1), 0),
     go(dt: number, g: Going) {
-      rolled = (rolled + (g.v * dt) / I.stands.r) % (Math.PI * 2); bend += (g.steer - bend) * (1 - Math.exp(-dt * 12)); wheel.rotation.z = bend * 1.9 * (Math.cos(column.rotation.x) < 0 ? 1 : -1);
+      rolled = (rolled + (g.v * dt) / I.stands.r) % (Math.PI * 2); /* (hands need time: from the middle to the stop about half a second, back to the middle a little more; the wheel begins and ends softly) */ { const d = g.steer - bend, most = Math.abs(g.steer) < Math.abs(bend) ? 1 / 0.65 : 1 / 0.48, to = Math.max(-most, Math.min(most, d * 9)); hand += (to - hand) * (1 - Math.exp(-dt * 22)); bend = Math.abs(d) < 1e-4 && Math.abs(hand) < 1e-3 ? g.steer : Math.max(-1, Math.min(1, bend + hand * dt)); } wheel.rotation.z = bend * TURNS * (Math.cos(column.rotation.x) < 0 ? 1 : -1);
       // (the wheel on the inside of a bend turns further)
       const a = bend * LOCK, base = I.stands.front - I.stands.back, t = I.stands.side; hubs.forEach((h, i) => { const s = i % 2 ? -1 : 1, w = i > 1 || Math.abs(a) < 1e-4 ? 0 : Math.atan(base / (base / Math.tan(a) - s * t)); h.rotation.y = w + (s < 0 ? Math.PI : 0); turn[i].rotation.x = rolled * s; });
       // (what hangs from the mirror: a pendulum as long as a hand, pushed about by the car)
