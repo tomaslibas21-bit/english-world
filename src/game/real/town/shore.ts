@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { still } from "../squeeze";
 import { rng, type RGB, type V3 } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
+import { hazeOf } from "../light";
 import { groundY } from "./ground";
 
 /** Colours of what passes far out. */
@@ -32,7 +33,22 @@ export function makeShore(tier: Tier, time: { value: number }): THREE.Group {
   for (let i = 0; i < (pc ? 130 : 60); i++) { const x = -108 + r() * 220, z = -69.9 - r(); if (!clear(x, z)) continue; put(3, x, z, 0.5 + r() * 0.35, 0.5 + r() * 0.35, r() * 6.283, [1, 1, 1], 0.007); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix);
   const m = new THREE.Mesh(g, looseMaterial({ tier }, { map: sheet(pc ? 256 : 128), vertexColors: true, roughness: 0.95, envMapIntensity: 0.9, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, undefined, "shore")); m.receiveShadow = true; m.renderOrder = 1; m.name = "real-tideline"; G.add(m);
-  G.add(offing(tier, time)); return G;
+  G.add(offing(tier, time), pelicans(tier, time)); return G;
+}
+/** Brown pelicans in a line, low over the water along the beach: a few beats, then a long glide on bent wings, one after the other. */
+function pelicans(tier: Tier, time: { value: number }): THREE.InstancedMesh {
+  const P: number[] = [], C: number[] = [], F: number[] = [], X: number[] = [], B: RGB = [0.10, 0.085, 0.07], D: RGB = [0.035, 0.032, 0.03], H: RGB = [0.62, 0.55, 0.40], K: RGB = [0.34, 0.25, 0.13];
+  // (a ring of the body: where along it, how wide, how high, its colour; then the bill; then each wing in three pieces, broad with fingers at its end)
+  const n = 8, body: [number, number, number, number, RGB][] = [[-0.62, 0, 0.02, 0.005, D], [-0.5, 0.02, 0.10, 0.03, D], [-0.25, 0.02, 0.15, 0.12, B], [0.05, 0.0, 0.16, 0.15, B], [0.28, 0.03, 0.10, 0.11, B], [0.36, 0.12, 0.055, 0.06, H], [0.42, 0.16, 0.06, 0.065, H], [0.52, 0.14, 0.03, 0.035, H], [0.62, 0.11, 0.022, 0.045, K], [0.92, 0.04, 0.012, 0.014, K]];
+  body.forEach(([z, y, w, h, c], j) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832; P.push(Math.cos(a) * w, y + Math.sin(a) * h, z); C.push(...c.map((v) => v * (Math.sin(a) < -0.3 ? 0.8 : 1.1))); F.push(0); if (j) { const e = (i + 1) % n, b = j * n; X.push(b - n + i, b - n + e, b + i, b + i, b - n + e, b + e); } } });
+  for (const s of [-1, 1]) { const b = P.length / 3, W: [number, number, number, number][] = [[0.08, 0.05, 0.2, -0.16], [0.42, 0.1, 0.27, -0.17], [0.8, 0.07, 0.22, -0.2], [1.12, 0.02, 0.06, -0.24]]; for (const [x, y, z0, z1] of W) for (const [z, c] of [[z0, B], [(z0 + z1) / 2, [0.2, 0.18, 0.15]], [z1, D]] as [number, RGB][]) { P.push(x * s, y, z); C.push(...c); F.push(x); } for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) { const q = b + j * 3 + i; X.push(q, q + 1, q + 3, q + 3, q + 1, q + 4); } }
+  const N = tier === "pc" ? 7 : 5, g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setAttribute("aWing", new THREE.Float32BufferAttribute(F, 1)); g.setIndex(X); g.setAttribute("aNo", new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: N }, (_, i) => i)), 1));
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: time }, vertexShader: `attribute vec3 color; attribute float aWing, aNo; uniform float t; varying vec3 vC; varying float vF; float way(float s){ return -100. - 5. * sin(s * .021) - 2.5 * sin(s * .05 + 1.); }
+    void main(){ float T = 460., u = mod(t * 8.6 + 90., T * 2.), far = step(T, u), s = (far > .5 ? T * 2. - u : u) - 230. - (1. - 2. * far) * aNo * 1.75, d = 1. - 2. * far; float k = t * .42 - aNo * .21, beat = smoothstep(.25, .5, sin(k)), a = beat * sin(t * 9.5 - aNo * .9) * .55 + (1. - beat) * .06; vec3 p = position * 1.15;
+      float r = aWing * 1.15; p.y += sin(a) * r + r * r * .04; p.x *= mix(1., cos(a), step(.01, aWing)); float z = way(s) - aNo * .55, dz = (way(s + 1.) - way(s)) * d; vec3 f = normalize(vec3(d, 0., dz)), rt = vec3(-f.z, 0., f.x); vec3 c = vec3(s, 1.5 + .7 * sin(s * .03 + 2.) + .12 * sin(t * 1.3 + aNo), z); vec3 w = c + rt * p.x + vec3(0., p.y, 0.) + f * p.z;
+      vC = color * (1.5 + .9 * step(.01, aWing)) * (.8 + .5 * clamp(position.y * 4. + .5, 0., 1.)); vec4 q = viewMatrix * vec4(w, 1.); vF = -q.z; gl_Position = projectionMatrix * q; }`,
+    fragmentShader: `varying vec3 vC; varying float vF; void main(){ gl_FragColor = vec4(mix(vC, vec3(.56, .688, .76), ${hazeOf("max(vF, 0.)")}), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+  const o = new THREE.InstancedMesh(g, m, N), I = new THREE.Matrix4(); o.frustumCulled = false; o.name = "real-pelicans"; for (let i = 0; i < N; i++) o.setMatrixAt(i, I); return o;
 }
 /** Far out: five sails, the ferry on its way to the island and back, a line of buoys. */
 function offing(tier: Tier, time: { value: number }): THREE.Group {
