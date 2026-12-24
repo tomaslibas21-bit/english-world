@@ -38,10 +38,10 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room office | `room-office.jpg` | review-14 | 6.2 | 3 |  |  |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 |  |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
-| town taxi stand | `town-taxi.jpg` | town-4 | 6.5 | 3 |  |  |
+| town taxi stand | `town-taxi.jpg` | town-4 | 6.5 | 3 | 20:46 |  |
 | town avenue | `town-avenue.jpg` | town-4 | 6.5 | 3 |  |  |
 | town street with the pink car | `town-car.jpg` | town-4 | 6.5 | 3 |  |  |
-| town gas station | `town-gas.jpg` | town-4 | 6.5 | 3 |  |  |
+| town gas station | `town-gas.jpg` | town-4 | 6.5 | 3 | 20:46 |  |
 | town police, by the square | `town-police.jpg` | town-4 | 6.5 | 3 |  |  |
 | town park | `town-park.jpg` | town-4 | 6.5 | 3 |  |  |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 6.5 | 3 |  |  |
