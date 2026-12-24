@@ -52,7 +52,7 @@ class Karaoke implements Scene<KaraokeView> {
     if (n.staged) {
       h.root.position.set(MARK.x + 0.012 * Math.sin(this.t * 1.7) * this.heart, MARK.y, MARK.z); h.root.rotation.y = MARK.rot + 0.10 * Math.sin(this.t * 0.52) * this.heart;
       // (eyes over the people's heads, now and then down to whoever looks on)
-      this.look.set(1.4 + 1.6 * Math.sin(this.t * 0.31), 1.42 + 0.12 * Math.sin(this.t * 0.47), 0.6 + 1.7 * Math.sin(this.t * 0.23 + 1)); h.look = n.ended ? null : this.look.lerp(cam.position, 0.45 + 0.35 * Math.sin(this.t * 0.4));
+      this.look.set(1.4 + 1.6 * Math.sin(this.t * 0.31), 1.42 + 0.12 * Math.sin(this.t * 0.47), 0.6 + 1.7 * Math.sin(this.t * 0.23 + 1)); h.look = n.ended ? this.look.copy(cam.position) : this.look.lerp(cam.position, 0.45 + 0.35 * Math.sin(this.t * 0.4));
       const o = n.singing ? Math.min(1, 0.16 + 0.80 * n.accent) : 0, q = 0.5 + 0.5 * Math.sin(this.t * 3.7 + 2 * Math.sin(this.t * 1.3)), L = this.live; L.open[0] = o * 0.92; L.loud[0] = o; L.round[0] = o * q * 0.75; L.wide[0] = o * (1 - q) * 0.6; L.teeth[0] = o * (1 - q) * 0.3; if (n.singing !== this.says) { this.says = n.singing; h.say(n.singing ? L : null, () => 0); }
     }
     h.update(dt, 0, 0, cam, size.y); if (n.staged) { frame(q0, this.dir, this.face); frame(q1, Y1, Z1); this.mic.quaternion.copy(q0).multiply(q1.invert()); this.mic.position.copy(this.at).addScaledVector(this.dir, -HOLD); }
