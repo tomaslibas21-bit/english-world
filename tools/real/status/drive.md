@@ -30,11 +30,13 @@ Second round (24 Dec, evening)
   the learner 38,000 and 16,000 for their own shade, plants and grass 42,000.
 
 Numbers (phone picture, avenida Juárez): 466 calls and 704,000 triangles in all, of that 35 calls and 49,000 triangles for cars and people in them.
+Also driven: into the sea until it stalls and is put back; into a parked car with the page's graphics lost and back on the way; the style off. The desert drive in the game as it is now has only boosts, no ramps or cones.
 Tests: rides, taxi, traffic, crash, car, road: 479 pass; the three `road.test.ts` need the sound lists (`public/audio-*/manifest.json`), which are not in this copy.
 
 Open
 - Computers' larger models: long drives there broke off, because this machine has too little memory for them.
 - Speed on a real phone; 500,000 triangles in the avenue: what is left is mostly the town's own.
+- Put back on the road after stalling in the sea (seen at x 33, z -63, upright phone): a beach umbrella's roof stands between the camera and the car and hides a quarter of the picture.
 - The bus's doors do not open. No mirror picture while driving (left out on purpose: it would hide the road). Don Rigo gets in and out between two pictures, not in one.
 - For the words of the desert drive in a copy like this one: `git show HEAD:public/audio-es/manifest.json > public/audio-es/manifest.json` (a rebase takes it away again).
 
