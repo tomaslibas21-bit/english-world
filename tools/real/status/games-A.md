@@ -85,6 +85,10 @@ For Tomas: At the billiard table the man no longer jumps into his pose. He walks
 - Those at the tables look up one after the other when somebody gets their order (`lookUp`).
 - `gamefilm.mjs --as=2`: a 960x540 film framed as 1920x1080 is (the game's panels are so many pixels high; without it the camera stands much too far off).
 
+## Fourth round, arcade: 25 Dec 0:00
+Reading the list (`near`) one looks from the learner's left at shoulder height, as on the photograph: glass, stick, both hands and his face. The eye goes by the glass (`stop: 0.56`), so shirt and wall in the sun are not white any more. On phones held upright as before.
+On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts`): it came through as a spot when both arms reach ahead.
+
 ## Rounds by the photographs, 24 Dec 23:45: billiards, the shot
 - **The shot has a camera of its own** (`front`, `ahead` in `games/billiards.ts`): with a cut, as soon as whoever plays lies over the cue and the shot is asked for: low, from beyond the far rail, the ball coming at us, their eyes behind it. It stays 1.45 s after the ball has gone, then a cut back to the high one.
   Whoever waits is put at the table's side for that picture (score in `ahead`: beside the line, not near the camera) and is back where they were after it. No aiming line, no rings meanwhile.

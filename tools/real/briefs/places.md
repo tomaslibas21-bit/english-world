@@ -34,7 +34,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game phone calls |  | review-13, review-15 | 7.8 | 3 |  | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.1 | 6 | 23:16 | (three rounds came in at 23:15 from the chat of 21:25: look first) the ceiling's sheets striped harder than on the photograph; the low shelf by the door busier than its red board |
-| game barista | `barista-serving.jpg` | review-13, review-15 | 7.8 | 4 | 23:45 | bowl and cup at the left cut by the picture's edge; the camera stands farther off than on the photograph; the counter's marble is pale |
+| game barista | `barista-serving.jpg` | review-13, review-15 | 7.8 | 4 |  | bowl and cup at the left cut by the picture's edge; the camera stands farther off than on the photograph; the counter's marble is pale |
 | room office | `room-office.jpg` | review-14 | 7.8 | 5 |  | pale oak without grain; carpet flat |
 | room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
@@ -51,7 +51,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.0 | 5 |  | the first patch of sun glares; the street behind the blind is blurred; the new light has to arrive |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.0 | 5 |  | table tops paler than on the photograph; the shelf behind the counter less full; view through the windows |
 | room station | `room-station.jpg` | review-14 | 8.0 | 5 |  | the woman with the newspaper is smoother than on the photograph; the green tiles show no single tiles from afar |
-| room museum | `room-museum.jpg` | review-14 | 7.7 | 4 |  | stone slabs larger and more even than on the photograph; the visitors stand a little stiffly; the new light has to arrive |
+| room museum | `room-museum.jpg` | review-14 | 7.7 | 4 | 23:47 | stone slabs larger and more even than on the photograph; the visitors stand a little stiffly; the new light has to arrive |
 | room library | `room-library.jpg` | review-14 | 7.9 | 4 |  | the walls a little grey until the new light is there; the view behind the round windows soft |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
