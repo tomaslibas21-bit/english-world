@@ -53,9 +53,9 @@ export const SURFACES: Record<string, Surface> = {
     float sp = vnx(vec2(p.x * 3. + w * .6, p.y * 56. + w * 5.), vec2(3., 56.)), sp2 = vnx(vec2(p.x * 7. + 5., p.y * 88. + w * 9.), vec2(7., 88.)); float split = smoothstep(.84, .95, sp) * .9 + .7 * smoothstep(.80, .95, sp2); split = min(1., split);
     vec3 grey = mix(vec3(.50,.475,.45), vec3(.92,.89,.85), g * .55 + f * .45), brown = mix(vec3(.40,.28,.18), vec3(.80,.62,.44), g * .6 + f * .4); col = mix(grey, brown, smoothstep(.46, .70, t * .7 + big * .35)); col *= .82 + big * .3; col = mix(col, vec3(.16,.105,.07), knot * .7); col *= 1. - split * .74; h = g * .32 + f * .22 + .3 - split * .75; r = .93 - g * .05;` },
   // (thick enamel, laid on with a brush, many coats)
-  enamel: { s: .9, d: 0.0016, glsl: `
+  enamel: { s: .9, d: 0.0009, glsl: `
     float a = vnx(p * vec2(160., 7.), vec2(160., 7.)), b = vnx(p * vec2(9., 130.) + 3., vec2(9., 130.)), w = smoothstep(.42, .58, fbm(p * 4., 4., 3)), s = mix(a, b, w), big = fbm(p * 3., 3., 5), g = fbm(p * 60., 60., 3); vec3 c = cells(p * 12., 12., 1.); float chip = (1. - smoothstep(.05, .09, c.x + g * .05)) * step(.965, c.z), run = smoothstep(.6, .85, fbm(p * vec2(14., 2.), 14., 4));
-    col = vec3(.97) * (.80 + s * .13 + big * .12) * (1. - run * .10); col = mix(col, vec3(.72,.70,.66), chip); h = s * .6 + g * .2 - chip; r = mix(.50 + big * .22, .95, chip);` },
+    col = vec3(.97) * (.86 + s * .055 + big * .12) * (1. - run * .10); col = mix(col, vec3(.72,.70,.66), chip); h = s * .6 + g * .2 - chip; r = mix(.50 + big * .22, .95, chip);` },
   paint: { s: .9, d: 0.0006, glsl: `
     float a = fbm(p * 30., 30., 3), b = fbm(p * 4., 4., 4); vec3 c = cells(p * 14., 14., 1.); float chip = (1. - smoothstep(.04, .07, c.x + a * .03)) * step(.93, c.z);
     col = mix(vec3(.94) * (.93 + b * .1), vec3(.3,.2,.13), chip); h = a * .6 - chip; r = mix(.42 + b * .16, .9, chip);` },
