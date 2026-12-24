@@ -38,7 +38,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | The sound of the place | `sound.md` | done, 24 Dec 17:25 |
 | Rooms, second round B: bank, pharmacy, clinic, post, police, town hall, visitors | `rooms-2.md` | done, 24 Dec 17:29 |
 | Rooms, second round E: Hilos, salon, Tienda El Faro, car rental | `rooms-2.md` | done, 24 Dec 17:34 |
-| Games D: gym, photo walk, phone, library | `games.md` | taken, 24 Dec 16:15 |
+| Games D: gym, photo walk, phone, library | `games.md` | done, 24 Dec 18:52 |
 | Town, third round V: the view through the windows | `town-3.md` | done, 24 Dec 18:10 |
 | Town, third round W: walls and what hangs on them | `town-3.md` | taken, 24 Dec 16:27 |
 | Town, third round G: the ground | `town-3.md` | done, 24 Dec 18:04 |
@@ -57,4 +57,4 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms, third round 2: post office, bank, town hall, police, visitor centre | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:34 |
 | Rooms, third round 3: clinic, pharmacy, hairdresser, clothes shop, gas station shop | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:45 |
 | Rooms, third round 4: café, Lucía, El Muelle, market, billiard bar | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:50 |
-| Rooms, third round 5: airport, bus station, hotel, museum, car rental, library | `review-14.md`, `rooms-2.md` | free |
+| Rooms, third round 5: airport, bus station, hotel, museum, car rental, library | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:52 |
