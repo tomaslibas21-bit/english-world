@@ -109,7 +109,7 @@ const CAP = {
 };
 
 export interface RigoAssets { shape: string; skin: string; relief: string }
-export interface Rigo { root: THREE.Group; own: OwnShadow; tris: number; mouth: { open: number; wide: number; round: number; teeth: number; loud: number }; talk: number; fix: Record<string, number> | null; nudge: { yaw: number; pitch: number }; /** whose eyes he meets (the camera, if nobody) */ look: THREE.Vector3 | null; update(dt: number, cam: THREE.PerspectiveCamera, height: number): void; say(s: Speech | null, clock?: () => number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
+export interface Rigo { /** somebody else has the last word on how he holds himself (cars/guest.ts: in the taxi's back seat) */ over: ((dt: number) => void) | null; root: THREE.Group; own: OwnShadow; tris: number; mouth: { open: number; wide: number; round: number; teeth: number; loud: number }; talk: number; fix: Record<string, number> | null; nudge: { yaw: number; pitch: number }; /** whose eyes he meets (the camera, if nobody) */ look: THREE.Vector3 | null; update(dt: number, cam: THREE.PerspectiveCamera, height: number): void; say(s: Speech | null, clock?: () => number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
 const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
 
 export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: RigoAssets): Promise<Rigo> {
@@ -149,7 +149,7 @@ export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: Rig
   // ---- life: breath, sway, a look that follows you, blinks, speech and the hands that go with it
   let time = 0, blink = 1.7, speech: Speech | null = null, clock: (() => number) | null = null, talk = 0, hand = 0, brow = 0; const v = new THREE.Vector3(), look = { yaw: 0, pitch: 0 }, eye = { x: 0, y: 0 }, idx = Object.fromEntries(mo.names.map((nm, i) => [nm, i])), near = (a: number, b: number, dt: number, sp: number) => a + (b - a) * (1 - Math.exp(-dt * sp)), rnd = random(31);
   const self: Rigo = {
-    root, own, tris, mouth: { open: 0, wide: 0, round: 0, teeth: 0, loud: 0 }, talk: 0, fix: null, nudge: { yaw: 0, pitch: 0 }, look: null,
+    over: null, root, own, tris, mouth: { open: 0, wide: 0, round: 0, teeth: 0, loud: 0 }, talk: 0, fix: null, nudge: { yaw: 0, pitch: 0 }, look: null,
     say(sp, ck) { speech = sp; clock = ck ?? null; },
     update(dt, cam, height) {
       time += dt; px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / height; const M = self.mouth, i = speech && clock ? Math.round((clock() + 0.035) * speech.rate) : -1, on = !!speech && i >= 0 && i < speech.n, g = (f: Float32Array) => (on ? f[i] : 0);
@@ -166,7 +166,7 @@ export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: Rig
       const set: Record<string, number> = { open: Math.min(0.62, Math.max(M.open * 0.46, 0.1 * (1 - talk))), wide: Math.max(M.wide * 0.55, 0.42 * (1 - talk)), round: M.round * 0.62 * (1 - M.wide), teeth: M.teeth * 0.3, smile: 1 - 0.28 * talk + 0.1 * M.wide - 0.35 * M.round, blink: cl - 0.24 * (1 - cl), brows: 0.4 + brow * 0.5 }, inf = [face.morphTargetInfluences!, hairs.morphTargetInfluences!]; if (self.fix) Object.assign(set, self.fix); for (const nm of mo.names) for (const f of inf) f[idx[nm]] = set[nm] ?? 0;
       for (const [o, d] of jaw) o.position.set(d[0] * set.open, d[1] * set.open - 0.011, d[2] * set.open - 0.003);
       // eyes: what the head hasn't turned, and small jumps
-      const jx = (noise(Math.floor(time * 1.3) * 3.7, 1) - 0.5) * 0.05, jy = (noise(Math.floor(time * 1.3) * 5.1, 7) - 0.5) * 0.03; eye.x = near(eye.x, Math.max(-0.42, Math.min(0.42, lookY - look.yaw * 1.02 + jx)), dt, 26); eye.y = near(eye.y, Math.max(-0.22, Math.min(0.22, lookP - look.pitch + jy)), dt, 26); eyes.forEach((e, z) => e.rotation.set(-eye.y - 0.01, eye.x + (z ? 0.018 : -0.018), 0));
+      const jx = (noise(Math.floor(time * 1.3) * 3.7, 1) - 0.5) * 0.05, jy = (noise(Math.floor(time * 1.3) * 5.1, 7) - 0.5) * 0.03; eye.x = near(eye.x, Math.max(-0.42, Math.min(0.42, lookY - look.yaw * 1.02 + jx)), dt, 26); eye.y = near(eye.y, Math.max(-0.22, Math.min(0.22, lookP - look.pitch + jy)), dt, 26); eyes.forEach((e, z) => e.rotation.set(-eye.y - 0.01, eye.x + (z ? 0.018 : -0.018), 0)); self.over?.(dt);
     },
     shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); hairs.visible = false; /* (three.js skips the bones once after a frame that drew the sun's shadows) */ own.draw(rr, root, v.set(0, 0.94, 0).applyMatrix4(root.matrixWorld)); hairs.visible = true; },
     dispose() { own.dispose(); skin.dispose(); rel.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
