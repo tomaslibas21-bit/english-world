@@ -62,7 +62,7 @@ def wheel(c, R, rim, w, style, at):
 def seat(c, s, w, back=.56, n=7, kind="seat", head=False, half=False, piece="body", base=.27, one=True, up=.03):
     """a seat for somebody who sits at s = (hip, lean): it gives way to them by some centimetres"""
     (x, y, z), lean = s["hip"], s["lean"]; q = c.q
-    q = c.q; P = (q.n(2) if n < 10 else 1) if q.small else 1; col = n * P; wv = lambda u, k: np.abs(np.sin(u * np.pi * n)) ** .5 * k
+    q = c.q; P = (q.n(2) if n < 10 else 1) if q.small else 1; col = n * P; wv = lambda u, k: np.abs(np.sin(u * np.pi * n)) ** .5 * k * (1.5 if n > 7 else 1.25)
     def cu(p): u = p[:, 0] / w + .5; o = p.copy(); t = p[:, 2] / .27; o[:, 1] += np.where(p[:, 1] > 0, wv(np.clip((u - .5) * 1.12 + .5, 0, 1), .008) * (np.abs(u - .5) < .446) * (np.abs(t) < .85) + .014 * (1 - (2 * u - 1) ** 2) - .024 * np.exp(-(((u - .5) * 2.4) ** 2 + (t + .25) ** 2) * 1.6), 0) + up * ss(-.3, 1, t) - .03 * ss(.6, 1.05, t) * (p[:, 1] < 0); o[:, 0] *= 1 - .05 * ss(.3, 1, t); return o
     def sewn(m, box, faces): # (between two tufts it is darker: a seam)
         p = (m.V - box[0]) / box[1]; e = np.abs(np.sin(np.clip(p[:, 0] * 1.12 + .5, 0, 1) * np.pi * n)); m.uv[:, 0] = np.where((np.abs(p[:, 0]) < .45) & (p[:, faces] > (.3 if faces == 1 else .1)), .62 * ss(.45, .05, e), 0) * (np.abs(p[:, 2 if faces == 1 else 1]) < .42); return m
@@ -75,7 +75,7 @@ def seat(c, s, w, back=.56, n=7, kind="seat", head=False, half=False, piece="bod
     if head: # (a slim cushion on two thin pins; `head`: how wide, how high, how high it is pulled out)
         hw, hh, hu = (.235, .140, .035) if head is True else head
         def puff(p): o = p.copy(); a, b_ = p[:, 0] / hw * 2, p[:, 1] / hh * 2; o[:, 2] = p[:, 2] * (1 - .30 * a ** 2 * (np.abs(a) > .5) - .25 * np.maximum(b_, 0) ** 2) + .012 * a * a; o[:, 0] *= 1 - .10 * np.maximum(b_, 0) ** 2 - .07 * np.minimum(b_, 0) ** 2; return o
-        P_ = lambda m: m.turn(rot([1, 0, 0], -lean)).move([x, y - .075, z - .118]); c.add(kind, P_(rbox((hw, hh, .078), .036, (3, 2, 1) if q.k > .8 else (2, 1, 1), q.n(3, 2), puff).move([0, back + hu + hh / 2, -.066])).dear(5.), piece, half); [c.add("chrome", P_(tube([(k, back - .03, -.066), (k, back + hu + .02, -.066)], .0042, q.n(6, 4), caps=False)), piece, half) for k in (-.048, .048)]; [c.add("black", P_(lathe([(-.012, .011), (.004, .010), (.006, .005)], q.n(10, 5), (k, back - .001, -.066), (0, 1, 0))), piece, half) for k in (-.048, .048) if q.k > .8]
+        P_ = lambda m: m.turn(rot([1, 0, 0], -lean)).move([x, y - .075, z - .118]); c.add(kind, P_(rbox((hw, hh, .078), .036, (3, 2, 1) if q.k > .8 else (2, 1, 1), q.n(3, 2), puff).move([0, back + hu + hh / 2, -.066])).dear(9.), piece, half); o_ = outline([(-hw / 2 + .010, -hh / 2 + .006), (hw / 2 - .010, -hh / 2 + .006), (hw / 2 - .012, hh / 2 - .008), (-hw / 2 + .012, hh / 2 - .008)], .040, 4 if q.k > .8 else 3); [c.add("plastic", P_(tube(np.c_[t_[:, 0] * 1.005, t_[:, 1] * 1.01 + back + hu + hh / 2, t_[:, 2] - .066], .0017, 4 if q.k > .8 else 3, closed=True, up=(0, 0, 1))).dear(3.), piece, half) for t_ in (puff(np.c_[o_, np.full(len(o_), z_)]) for z_ in ((.0335, -.0335) if q.small else ()))]; [c.add("chrome", P_(tube([(k, back - .03, -.066), (k, back + hu + .02, -.066)], .0042, q.n(6, 4), caps=False)), piece, half) for k in (-.048, .048)]; [c.add("black", P_(lathe([(-.012, .011), (.004, .010), (.006, .005)], q.n(10, 5), (k, back - .001, -.066), (0, 1, 0))), piece, half) for k in (-.048, .048) if q.k > .8]
     if one: c.add("dark", rbox((w - .08, max(.03, y - .115 - H - base), .40), .008, seg=1).move([x, (y - .115 - H + base) / 2 + .012, z + .10]), piece, half)
 def steering(c, C, kind="old"):
     """the steering wheel in its own frame (z towards the driver), the column behind it"""
@@ -104,7 +104,7 @@ def gauge(c, name, x, y, z, r, tip=.0, half=False):
     q = c.q; T = rot([1, 0, 0], tip) @ rot([0, 1, 0], np.pi); at = A([x, y, z]); c.add("chrome", lathe([(-.004, r + .009), (.006, r + .008), (.010, r + .003), (.008, r - .001), (0, r - .001)], q.n(28), axis=(0, 0, 1)).turn(T).move(at), "body", half); c.add("sheet", M(*disc(r, .001, name, q.n(24))).turn(T).move(at), "body", half)
 def headlamp(c, x, y, z, r, ringed=.02, kind="chrome", clear=.022):
     q = c.q; n = q.n(32, 12); Z = (0, 0, 1); p = (x, y, z)
-    if ringed: c.add(kind, lathe([(-.035, r + ringed + .002), (-.004, r + ringed), (.008, r + ringed * .75), (.012, r + ringed * .35), (.008, r), (-.006, r - .003)], n, p, Z, ang=.7).dear(4.))
+    if ringed: c.add(kind, lathe([(-.035, r + ringed + .002), (-.004, r + ringed), (.008, r + ringed * .75), (.012, r + ringed * .35), (.008, r), (-.006, r - .003)], n, p, Z, ang=.7).dear(16.))
     c.add("mirror", lathe([(-.008 - .075 * (1 - (t / r) ** 2), max(t, .0005)) for t in np.linspace(r * .99, 0, q.n(7, 3))], n, p, Z, ang=1.)); c.add("bulb", lathe([(-.062, .012), (-.035, .012), (-.026, .008), (-.024, .0005)], q.n(12, 5), p, Z)); c.add("lens", lathe([(-.004 + clear * (1 - (t / r) ** 2), max(t, .0005)) for t in np.linspace(r * .995, 0, q.n(6, 3))], n, p, Z, ang=1.))
 def lamp(c, kind, x, y, z, rx, ry, h=.018, dirz=1, bezel=.008, axis=None):
     """a round or oval lamp of coloured glass in a bright ring"""
@@ -241,8 +241,9 @@ def cabin(c, d, S, zf_, zr_, sides=()):
     z = c.info["mirror"][2] - .30; y = yy(np.zeros(1), np.array([z]))[0] - .036; c.add("plastic", rbox((.155, .022, .075), .009, (1, 1, 1), q.n(2, 1), at=(0, y - .009, z)), half=False); c.add("clear", rbox((.105, .014, .052), .006, seg=q.n(2, 1), at=(.012, y - .020, z)), half=False)
     for z, both_ in sides:
         x = S.side([(z, d.roof(z) - .085)])[0, 0] - .050; y = d.roof(z) - .092; p = smooth([(x, y, z + .085), (x - .024, y - .016, z + .072), (x - .034, y - .024, z + .03), (x - .034, y - .024, z - .03), (x - .024, y - .016, z - .072), (x, y, z - .085)], .024 if fine else .045); h = sweep(p, circle(.0095, q.n(8, 5), ry=.007), (0, 1, 0), ang=1.2); c.add("plastic", h if both_ else h.mirror(), half=both_)
-def visors(c, S, at, w=.36, h=.135, kind="visor", tilt=None, x=.32):
+def visors(c, S, at, w=.36, h=.135, kind="visor", tilt=None, x=.32, roll=0.):
     """two sun visors folded up under the roof: stuffed boards with a sewn edge, on their rods"""
     q = c.q; y, z, a = at
     def soft(p): o = p.copy(); u, v = np.abs(p[:, 0]) / w * 2, np.abs(p[:, 1]) / h * 2; o[:, 2] *= 1 - .45 * np.maximum(u ** 6, v ** 6); o[:, 0] *= 1 - .05 * v ** 4; return o
-    T = rot([1, 0, 0], a); b = rbox((w, h, .021), .010, (4, 2, 1) if q.k > .8 else (2, 1, 1), q.n(2, 1), soft, ang=.9); c.add(kind, b.turn(T).move([x, y, z]).dear(4.)); e = T @ A([0, h / 2 - .004, -.002]); c.add("chrome", tube([A([x - w / 2 - .028, y, z]) + e, A([x + w / 2 + .012, y, z]) + e], .0042, q.n(6, 4)))
+    T = rot([0, 0, 1], -roll) @ rot([1, 0, 0], a); b = rbox((w, h, .021), .010, (4, 2, 1) if q.k > .8 else (2, 1, 1), q.n(2, 1), soft, ang=.9); c.add(kind, b.turn(T).move([x, y, z]).dear(16.)); e = T @ A([0, h / 2 - .004, -.002]); r_ = T @ A([0, 0, 1.]); r_ = r_ if r_[1] > 0 else -r_; a_, b_ = [A([x, y, z]) + e + T @ A([s_ * (w / 2 + .010), 0, 0]) for s_ in (-1, 1)]; c.add("chrome", tube([a_ + [-.004, 0, 0], b_], .0042, q.n(6, 4))); [c.add(kind, rbox((.020, .034, .026), .006, seg=q.n(2, 1), at=p_ + r_ * .012).dear(6.)) for p_ in (a_ - [.004, 0, 0], b_ + [.004, 0, 0]) if roll]
+    if q.small: f_ = outline([(-w / 2 + .012, -h / 2 + .010), (w / 2 - .012, -h / 2 + .010), (w / 2 - .012, h / 2 - .014), (-w / 2 + .012, h / 2 - .014)], .012, 2); [c.add("plastic", tube(np.c_[soft(np.c_[f_, np.full(len(f_), .0103)])[:, :2], np.full(len(f_), sg_ * .0098)], .0011, 3, closed=True, up=(0, 0, 1)).turn(T).move([x, y, z])) for sg_ in (1, -1)] # (sewn all round)
