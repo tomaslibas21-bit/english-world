@@ -15,7 +15,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Surfing | `surf.md` | done, 24 Dec 14:15 |
 | Trees, bushes and flowers | `plants.md` | done, 24 Dec 12:00 |
 | The cenote, the grotto and the ruins | `cenote.md` | done, 24 Dec 22:59 |
-| Cars, taxi rides and the desert road | `cars.md` | taken, 24 Dec 9:52 |
+| Cars, taxi rides and the desert road | `cars.md` | done, 25 Dec 1:12 |
 | Rooms A: eating and drinking | `rooms.md` | done, 24 Dec 12:50 |
 | Rooms B: shops | `rooms.md` | done, 24 Dec 13:58 |
 | Rooms C: services | `rooms.md` | done, 24 Dec 13:26 |
