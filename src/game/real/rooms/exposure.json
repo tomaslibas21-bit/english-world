@@ -14,7 +14,11 @@
  "office": 0.61,
  "pharmacy": 0.653,
  "police": 0.9,
+<<<<<<< Updated upstream
  "pool-hall": 0.64,
+=======
+ "pool-hall": 0.95,
+>>>>>>> Stashed changes
  "post-office": 0.764,
  "salon": 0.517,
  "sproutly": 1.076,
