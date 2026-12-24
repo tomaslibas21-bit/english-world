@@ -1,0 +1,7 @@
+# Rooms, second round A: La Cocina de Lucía, El Muelle, the market, the billiard bar (taken 24 Dec 15:31)
+
+New: `rooms/house.ts`, what makes a house somebody's own: posts of old wood on stone feet with a carved head (`pillar`, `beam`), chipped paint (`chips`), old family photographs of invented people (`gallery`),
+orders on their rail over the pass (`tickets`), a radio, hooks with hat, apron and bag, today's dishes by hand on a slate (`today`, `chalk`).
+
+**La Cocina de Lucía: done** (5.5 in the review). An old warehouse now: four posts carry two beams under the joists, so the hall has places in it; one wall jade green, a dark green band all round that was painted many times and is chipped by the chairs;
+lamps hang 80 to 95 cm over the tables; a long family table by the window with a bench and chairs that don't match; Lucía's slate with today's dishes behind the door; the till, card reader, water bottle, crates of soda, radio, the family's photographs. `reach.mjs` ok.
