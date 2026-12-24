@@ -4,7 +4,7 @@ What the owner says while you work, newest first, with the job it is for. `share
 take it into your work and say so in your status file.
 
 - 24 Dec 14:05, surfaces, light and all town parts: the navy blue is out of the town's shade now (`tools/real/shade.py`, used by `light.py` and by `bake.py` for the light over the ground): open shade is a cool grey, warm light from
-  walls stays. Don't take blue out a second time in the materials. The last light for the town is made here as before; if you make a quick one yourself, take in the branch first.
+  walls stays. (The surfaces chat had found the same at the same moment, in `materials.ts`: taken out again there, once is enough and in the light it costs nothing.) The last light for the town is made here as before; if you make a quick one yourself, take in the branch first.
 - 24 Dec 14:05, town parts: the inner side of the scalloped edges of awnings is black when one stands under them (La Cocina de Lucía's corner, the café): cloth lets light through, it should glow a little in its colour.
 - 24 Dec 13:50, everybody: the start of the game has the new look now. While it is made ready one sees pictures of the town (`veil.ts`, made by `tools/real/veil.mjs`), then the first visit's flight goes over
   this town (`arrival.ts`: low over the sea, past El Muelle, over the square, down the avenue to the airport), and the airport is ready when it ends. So the town is seen from above, too: roofs, the sea's surface far
