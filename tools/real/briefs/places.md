@@ -7,7 +7,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 23:05 |  |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 7.8 | 5 |  | the two people themselves: her legs and hips are drawn smooth, Mónica's trousers sit high; the room's new light has to arrive |
 | room gym | `room-gym.jpg` | review-14 | 7.8 | 5 |  | one person on the ring's edge instead of two; the letters stand to the right of the photograph's (the workout's photograph has them there); the new light has to arrive |
-| game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
+| game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 | 23:22 | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 7.3 | 4 | 22:52 | people and goods still a little toy-like; signs and letters on the wall thin; the back window blurred |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.5 | 5 |  | the roots of drawn-back hair still begin in steps at the parting (cast/hair.ts); her tray stays level but she holds it far out |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 7.7 | 4 |  | the tiles' pattern half as large again as on the photograph; the room less dark in its corners; Don Memo's white hair flickers from above |
