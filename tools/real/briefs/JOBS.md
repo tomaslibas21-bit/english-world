@@ -75,6 +75,11 @@ write `done` and the time. When none of the others is free: the last line, which
 | Town, fourth round 2: the avenue | `town-4.md` | done, 24 Dec 20:39 |
 | Movement 3: start, stop, turn, take off, land | `review-16.md` A | done, 24 Dec 20:58 |
 | Movement 4: arms, hands, eyes, hair and cloth while they move | `review-16.md` B | taken, 24 Dec 20:49 |
+| Games, third round A: billiards | `review-17.md` A | free |
+| Games, third round B: barista | `review-17.md` B | free |
+| Games, third round E: surfing, fourth round | `review-17.md` E | free |
+| Games, third round C: gym | `review-17.md` C | free |
+| Games, third round D: karaoke and arcade | `review-17.md` D | free |
 | Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | done, 24 Dec 20:49 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
