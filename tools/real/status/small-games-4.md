@@ -7,4 +7,6 @@
 - **Workout** (`games/gym.ts`, `games/exercises.ts`): steps into and out of an exercise take 0.34 s each, one after the other, 4 cm lifted; planted feet move 1 mm (`feet_gym.mjs`). Jumping jacks: 7 cm high, a quarter of a second in the air,
   toes first, heels 70 ms after them, on knees that give.
 
-Open: a splash where the foot goes in; the ends of Mónica's hair don't swing in the jump (`cast/hair.ts` belongs to the owner's chat); push-ups: feet slide 2.7 cm as they jump back (as before). Not seen on a real phone.
+A little water flies up where each foot goes in; the arms balance low, no hand before the face (seen for both).
+
+Open: the ends of Mónica's hair don't swing in the jump (`cast/hair.ts` belongs to the owner's chat); push-ups: feet slide 2.7 cm as they jump back (as before). Not seen on a real phone.
