@@ -227,7 +227,7 @@ export function buildStreet(k: Kit) {
   k.at(76.4, 0.12, -16.6, 0, () => { for (const [a, b] of [[0, 21], [24.5, 49.6]]) { k.box("stucco", (a + b) / 2, 0, -0.12, b - a, 0.42, 0.24, { tint: C.white, lm: 5 }); k.box("stone", (a + b) / 2, 0.42, -0.12, b - a + 0.06, 0.07, 0.32, { lm: 5, bevel: 0.015, skip: "" }); } });
   for (const x of [109.6, 113.6]) k.box("wood", x, 0.1, -19.4, 0.16, 3.1, 0.16, { tint: C.darkwood, lm: 5 });
   // wires across the street between leaning wooden poles
-  const pole = (x: number, z: number, h: number) => { k.tube("wood", [[x, 0, z], [x + 0.05, h, z]], (t) => 0.13 - t * 0.04, 9, { tint: hex("#8d7355"), lm: 4 }); k.box("wood", x + 0.05, h - 0.9, z, 0.1, 0.12, 1.9, { tint: hex("#8d7355"), lm: 3, skip: "" }); };
+  const pole = (x: number, z: number, h: number) => { k.tube("drift", [[x, 0, z], [x + 0.05, h, z]], (t) => 0.13 - t * 0.04, 9, { tint: [0.62, 0.5, 0.39], lm: 4, rot: true, off: [x, z] }); k.box("drift", x + 0.05, h - 0.9, z, 0.1, 0.12, 1.9, { tint: [0.62, 0.5, 0.39], lm: 3, skip: "" }); };
   pole(100.6, -14.0, 8.6); pole(74.6, -14.0, 8.6); pole(48, -14, 8.6);
   for (const [x0, x1] of [[74.6, 100.6], [48, 74.6], [100.6, 126]]) for (const dz of [-0.85, -0.3, 0.3, 0.85]) { const p: V3[] = []; for (let i = 0; i <= 14; i++) { const t = i / 14; p.push([x0 + (x1 - x0) * t, 7.86 - Math.sin(t * Math.PI) * (0.5 + 0.12 * Math.abs(dz)) + (x1 > 120 ? t * 0.8 : 0), -14 + dz * (x1 > 120 ? 1 - t * 0.6 : 1) + (x1 > 120 ? t * -2 : 0)]); } k.tube("wire", p, 0.011, 3, { tint: [0.02, 0.02, 0.02], lm: 0.6 }); }
 }
