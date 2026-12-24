@@ -39,6 +39,11 @@ const DEFS: Record<string, Def> = {
   // (walls: `plaster` as on this coast, `cal` old lime plaster with mended patches, `pintura` plain new paint, `zellige` and `azulejo` glazed tiles, each with its own tone and tilt)
   cal: { surf: "cal", special: "in", env: 0.25 }, pintura: { surf: "pintura", special: "in", rough: 0.9, env: 0.4 },
   painted: { surf: "plain", special: "in", rough: 0.95, env: 0.55 }, // painted wood: panelling, not as shiny as lacquer
+  // (the kiosk on the square: red paint on sheet iron after twenty years, bleached on top, runs of rust from the laps, dirt towards the eaves; thick green paint on iron and wood, chipped where hands and feet reach it)
+  sheet: { surf: "paint", env: 0.7, rough: 1.15, more: { key: "sheet:", alb: `{ vec2 c = vW.xz - vec2(30., -30.); float a = atan(c.y, c.x), r = length(c), big = mn(vW.xz * 1.15 + 3.) * .6 + mn(vW.xz * 3.7) * .4, run = mn(vec2(a * 46., r * .75)) * .6 + mn(vec2(a * 120., r * 1.6 + 4.)) * .4;
+  alb *= .80 + .42 * big; alb = mix(alb, vec3(dot(alb, vec3(.33))) * vec3(1.5, 1.42, 1.36), .34 * smoothstep(.5, .85, big) + .16 * smoothstep(.62, .8, run)); alb *= 1. - .34 * smoothstep(.55, .8, run) * smoothstep(1.4, 4.6, r);
+  float lap = min(abs(r - 3.1), abs(r - 1.55)); alb *= 1. - .45 * smoothstep(.022, .006, lap); float ru = smoothstep(.62, .78, mn(vW.xz * 5.3 + 9.) * .55 + mn(vW.xz * 17.) * .25 + .28 * smoothstep(.4, 0., r - 3.1) * step(3.1, r) + .2 * smoothstep(4.3, 4.95, r)); alb = mix(alb, vec3(.21, .085, .04) * (.6 + .8 * mn(vW.xz * 31.)) / max(vColor.rgb, vec3(.03)), ru * .7); }` } },
+  enamel: { surf: "paint", env: 0.9, rough: 1, more: { key: "enamel:", alb: `{ float n = mn(vW.xz * 7.3 + vW.y * 5.1) * .5 + mn(vW.xz * 23. - vW.y * 19.) * .5, low = smoothstep(2.1, 1.2, vW.y) * .16; alb *= .84 + .3 * mn(vW.xz * 2.1 + vW.y * 1.7); float ch = smoothstep(.74, .79, n + low); alb = mix(alb, vec3(.24, .17, .11) / max(vColor.rgb, vec3(.03)), ch * .8); }` } },
   tejas: { surf: "tejas", env: 0.25 }, plain: { surf: "plain", env: 0.7 }, gloss: { surf: "plain", rough: 0.3, env: 1 }, rubber: { surf: "plain", rough: 1.45, env: 0.4 }, wire: { surf: "plain", rough: 1.45, env: 0.4 },
 };
 /** The painted surfaces the materials above need outdoors. */
@@ -81,7 +86,7 @@ export const CLOUD_GLSL = `uniform vec2 uCloudAt; uniform float uCloudK; float c
 /** Where the town is dirty, worn or sandy (town/wear.ts draws it): red dirt, green worn, blue sand; `at`: x from, z from, 1 / width, 1 / depth (0: nothing). */
 export const WEAR = { map: { value: new THREE.Texture() as THREE.Texture }, at: { value: new THREE.Vector4() } };
 /** Stones that repeat with their picture get a shade each, by their place in the town: rows of `n` by `m` in a picture, every other row half a stone on, `j`: how much the rows are shifted (as in surfaces.ts). */
-const STONES: Record<string, { n: number; m: number; half: boolean; j: string }> = { pavers: { n: 6, m: 12, half: true, j: "(mh(vec2(mod(row, 12.), 3.)) - .5) * .12" }, adoquin: { n: 12, m: 24, half: true, j: "(mh(vec2(mod(row, 24.), 5.)) - .5) * .08" }, plaza: { n: 8, m: 8, half: false, j: "0." } };
+const STONES: Record<string, { n: number; m: number; half: boolean; j: string }> = { pavers: { n: 6, m: 12, half: true, j: "(mh(vec2(mod(row, 12.), 3.)) - .5) * .12" }, adoquin: { n: 12, m: 24, half: true, j: "(mh(vec2(mod(row, 24.), 5.)) - .5) * .08" }, plaza: { n: 8, m: 10, half: true, j: "(mh(vec2(mod(row, 10.), 4.)) - .5) * .3" } };
 /** What the outdoor ground gets besides its painted surface: a shade for each stone, repairs and sealed cracks in the asphalt, then wear, dirt and sand. */
 const groundGlsl = (surf: string, road: boolean, pc: boolean) => { const s = STONES[surf], soft = surf === "sand" || surf === "grass" || surf === "soil" || surf === "deck"; return `
   { float tone = mn(mq * .041) * .55 + mn(mq * .137 + 3.) * .45; alb *= mix(vec3(.80, .785, .765), vec3(1.17, 1.165, 1.16), tone); }
@@ -100,6 +105,9 @@ const groundGlsl = (surf: string, road: boolean, pc: boolean) => { const s = STO
 const TILES: Record<string, { n: number; m: number; half?: boolean; tone: number; tilt?: number }> = { barro: { n: 8, m: 8, tone: 0.17 }, pasta: { n: 8, m: 8, tone: 0.07 }, pastaflor: { n: 8, m: 8, tone: 0.07 }, ajedrez: { n: 8, m: 8, tone: 0.09 }, granito: { n: 4, m: 4, tone: 0.05 }, ceramic: { n: 6, m: 6, tone: 0.06 }, losa: { n: 4, m: 6, half: true, tone: 0.15 }, porcelana: { n: 4, m: 4, tone: 0.035 }, alfombra: { n: 4, m: 4, tone: 0.09 }, mosaico: { n: 8, m: 8, tone: 0.1 }, zellige: { n: 24, m: 8, tone: 0.1, tilt: 0.05 }, azulejo: { n: 8, m: 8, tone: 0.06, tilt: 0.022 }, talavera: { n: 4, m: 4, tone: 0.05, tilt: 0.015 } };
 /** How round the edges of things are indoors (m), by their surface; what isn't here has none of its own (glass, leaves, cloth). */
 const RIMS: Record<string, number> = { grain: 0.0035, planks: 0.004, marble: 0.004, plain: 0.003, plaster: 0.01, cal: 0.012, pintura: 0.006, brushed: 0.0014, paint: 0.0018, clay: 0.004, stone: 0.006, leather: 0.005, concrete: 0.008, brick: 0.008 };
+/** Awnings and roofs of cloth in the open: sewn from strips, bleached unevenly, rings where water stood, dust and what falls from trees. */
+const CANVAS = `{ float on = smoothstep(.5, .8, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y)) * smoothstep(1.95, 2.15, vW.y); if (on > .01) { vec2 c = vW.xz; float st = mn(c * 1.1) * .55 + mn(c * 3.7 + 4.) * .45, ring = abs(mn(c * .8 + 7.) * .7 + mn(c * 2.6 + 1.) * .3 - .56), seam = (.5 - abs(fract(c.x / 1.3 + .15) - .5)) * 1.3, fw = max(fwidth(c.x), .003);
+  vec3 v = vec3(.80 + .32 * st); v *= mix(vec3(1.), vec3(.86, .82, .74), smoothstep(.03, .004, ring) * .8 + .35 * smoothstep(.55, .8, mn(c * .55 + 20.))); v *= 1. - .3 * smoothstep(.009 + fw, .004, seam) * min(1., .012 / fw); v *= 1. - .3 * smoothstep(.72, .86, mn(c * 13.) * .6 + mn(c * 1.7 + 9.) * .4); alb *= mix(vec3(1.), v, on); } }`;
 /** Bends the light on a flat face towards its rims, as if they were rounded: no more shapes needed. Far off an edge is thinner than a pixel: then a little of it stays. (`eR`: how much of an edge a point is.) */
 const rimGlsl = (r: number) => `
   if (vRim.z > 0.) { vec2 p = vRim.xy, s = vRim.zw, fw = fwidth(p), rr = min(max(vec2(${r}), fw * 1.3), s * .32), b = (clamp(1. - (s - p) / rr, 0., 1.) - clamp(1. - p / rr, 0., 1.)) * min(vec2(1.), ${(r * 2.4).toFixed(5)} / rr);
@@ -181,7 +189,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
           ${road ? `vec2 pu = (vW.xz - uPaintAt.xy) * uPaintAt.zw; if (pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 pt = texture2D(uPaint, vec2(pu.x, 1. - pu.y)); float lum = max(pt.r, max(pt.g, pt.b)); float wear = lum > .3 * max(pt.a, .001) ? smoothstep(.2, .5, gH + mn(vW.xz * 2.3) * .45 - .12) : 1.; vec3 pc = pt.rgb / max(pt.a, .001); alb = mix(alb, pc * pc * (.82 + .3 * gH), pt.a * wear); }` : ""}
           ${mark ? `float worn = mn(vW.xz * 1.9) * .55 + mn(vW.xz * 7.) * .3 + mn(vW.xz * 31.) * .28; diffuseColor.a = .94 * (1. - smoothstep(.66, .92, worn + (1. - gH) * .22)); alb = vec3(.92) * (.78 + .3 * mn(vW.xz * 3.1));` : ""}
           ${sand ? `float wet = smoothstep(-71.0 - .5 * sin(vW.x * .21) - .22 * sin(uTime * .5 + vW.x * .06), -72.0, vW.z); alb = mix(alb, alb * vec3(.46,.43,.40), wet);` : ""}
-          ${d.more?.alb ?? ""}
+          ${town && name === "cloth" ? CANVAS : ""}${d.more?.alb ?? ""}
           diffuseColor.rgb *= alb;`)
         .replace("#include <color_fragment>", dull ? `#include <color_fragment>
           { float up = max(0., inverseTransformDirection(normalize(vNormal), viewMatrix).y); diffuseColor.rgb = max(diffuseColor.rgb, vec3(.034, .034, .033)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .285, .23), (.035 + .2 * up) * (.5 + mn(mq * 2.3))); }` : town && ground && d.surf === "concrete" ? `
@@ -199,7 +207,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
       if (sways) blow(sh);
       d.more?.edit?.(sh, L);
     };
-    m.customProgramCacheKey = () => `${sways ? "sway:" : ""}real:${small ? (name === "cloth" ? "cloth:" : "small:") : ""}${town ? "town-" + (STONES[d.surf] || ["stucco", "paint", "wood", "plain", "sand", "grass", "soil", "deck", "asphalt", "concrete"].includes(d.surf) ? d.surf : "") + dull + ":" : ""}${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : PLASTERS.includes(d.surf) ? d.surf : ""}${box && (d.special === "floor" || TILES[d.surf]) ? "in-" + d.surf + name : ""}${box && !sheet && RIMS[d.surf] && !d.more && !ground ? "rim" + RIMS[d.surf] : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
+    m.customProgramCacheKey = () => `${sways ? "sway:" : ""}real:${small ? (name === "cloth" ? "cloth:" : "small:") : town && name === "cloth" ? "canvas:" : ""}${town ? "town-" + (STONES[d.surf] || ["stucco", "paint", "wood", "plain", "sand", "grass", "soil", "deck", "asphalt", "concrete"].includes(d.surf) ? d.surf : "") + dull + ":" : ""}${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : PLASTERS.includes(d.surf) ? d.surf : ""}${box && (d.special === "floor" || TILES[d.surf]) ? "in-" + d.surf + name : ""}${box && !sheet && RIMS[d.surf] && !d.more && !ground ? "rim" + RIMS[d.surf] : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
     if (sways) m.alphaToCoverage = true; if (name === "wire") thinLine(m, 0.011);
     m.name = "real-" + full; made.set(full, m);
     return m;
