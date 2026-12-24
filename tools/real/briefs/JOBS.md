@@ -32,7 +32,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Games B: lotería, karaoke, cinema | `games.md` | taken, 24 Dec 14:42 |
 | Rooms, second round S: what all share | `rooms-2.md` | taken, 24 Dec 14:50 |
 | Rooms, second round D: airport, museum, hotel, bus station | `rooms-2.md` | taken, 24 Dec 15:01 |
-| Town: small life | `town.md` | free |
+| Town: small life | `town.md` | taken, 24 Dec 15:20 |
 | Rooms, second round A: Lucía, El Muelle, market, billiard bar | `rooms-2.md` | free |
 | Rooms, second round C: flat, Dan's house, Línea Clara, Brotecito, gym | `rooms-2.md` | free |
 | The sound of the place | `sound.md` | free |
