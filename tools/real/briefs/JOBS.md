@@ -52,7 +52,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | taken, 24 Dec 18:02 |
 | Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | taken, 24 Dec 18:04 |
 | The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | taken, 24 Dec 18:11 |
-| Ordinary computers: half the memory, a steady pace, three steps of quality | `computers.md` | free |
+| Ordinary computers: half the memory, a steady pace, three steps of quality | `computers.md` | taken, 24 Dec 18:20 |
 | Rooms, third round 1: gym, flat to let, friend's house, start-up, office | `review-14.md`, `rooms-2.md` | free |
 | Rooms, third round 2: post office, bank, town hall, police, visitor centre | `review-14.md`, `rooms-2.md` | free |
 | Rooms, third round 3: clinic, pharmacy, hairdresser, clothes shop, gas station shop | `review-14.md`, `rooms-2.md` | free |
