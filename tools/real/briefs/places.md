@@ -59,7 +59,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town lighthouse, beach |  | town-4 | 7.8 | 4 |  | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 7.8 | 3 | 23:07 | near stones still a little soft; vines hang straight as strings, most of all on phones; no water-worn ledges before the pool |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.1 | 5 |  | the photographs' frames on the left are pale; the bottles stand less close; the ceiling a little plain |
-| room hotel | `room-hotel.jpg` | review-14 | 7.7 | 4 |  | the plant stands freer than on the photograph; walls grey until the new light is there; few reflections in the stone |
+| room hotel | `room-hotel.jpg` | review-14 | 7.7 | 4 | 23:38 | the plant stands freer than on the photograph; walls grey until the new light is there; few reflections in the stone |
 | room airport | `room-airport.jpg` | review-14 | 8.2 | 5 |  | the floor in the shade a little darker than on the photograph; people small and plain; the painted wall flatter; the new light has to arrive |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
 | room the-pier | `room-the-pier.jpg` | review-14 | 7.9 | 4 |  | the new light has to arrive; the view of the sea is pale beside the photograph; words on the back beam hard to read |
