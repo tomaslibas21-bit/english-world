@@ -4,6 +4,7 @@ import { COLORS as C, balcony, cornice, facade, greca, hex, mul, type Hole } fro
 import { buildBeach } from "./beach";
 import { zoneOf, type Kits } from "./ground";
 import { FLAGS, airs, at, awning, board, column, cooler, pickLamps, pipe, pot, shell, tank } from "./parts";
+import { lighthouse } from "./faro";
 import { LOTS, lot, type Lot } from "./plan";
 import { along, clinic, gas, pumps, rental, sproutly } from "./east";
 import { HOMES, apartments, between, gym, home, station, townHall } from "./south";
@@ -146,7 +147,7 @@ export const CLIMBERS: [number, number, number, number][] = [];
 function cantina(k: Kit, b: Lot) {
   const f = hex("#276365"), W = 11; shell(k, b, [{ x: 7, y: 0, w: 1.6, h: 2.6, kind: "arcade", surround: hex("#276365") }, { x: 3.0, y: 1.0, w: 2.2, h: 1.5, kind: "grille", frame: f, surround: hex("#276365"), mull: [3, 2] }, { x: 9.6, y: 1.1, w: 1.0, h: 1.3, kind: "grille", frame: f, surround: hex("#276365"), mull: [1, 2] }], { left: row(2, 11, (x) => ({ ...plain({ x, y: 1.45, h: 1.1, surround: f, sill: true }, f), kind: "grille" as const })), right: row(2, 11, (x) => ({ ...plain({ x, y: 1.45, h: 1.1, surround: f, sill: true }, f), kind: "grille" as const })), base: "#276365", foot: 1.25, lm: 13, top: 1 }); for (const s of [-1, 1]) { k.box("wood", 7 + s * 0.39, 0.55, -0.12, 0.72, 1.3, 0.05, { tint: hex("#7a3b22"), lm: 6, skip: "", bevel: 0.01 }); for (let i = 0; i < 9; i++) k.rect("wood", [7 + s * 0.39 - 0.28, 0.68 + i * 0.12, -0.09], [0.56, 0, 0], [0, 0.09, 0.02], { tint: hex("#8f4a2b"), lm: 1, fine: true, noCast: true }); } k.rect("plain", [6.2, 0, -0.5], [1.6, 0, 0], [0, 2.6, 0], { tint: [0.03, 0.022, 0.018], lm: 1, noCast: true }); k.rect("pavers", [6.2, -0.002, 0], [1.6, 0, 0], [0, 0, -0.5], { lm: 4, noCast: true }); board(k, 4.3, 3.2, 5.6, 0.95, { text: "Cantina La Buchaca", sub: "Billar · Botanas", bg: "#873f3b", fg: "#ffe2a6", edge: "#276365", font: "script" }); awning(k, 6.0, 8.0, 2.95, 1.1, 0.35, "#873f3b"); k.at(0, 5.25, 0, 0, () => tank(k, 8, 0, -7)); pickLamps(k, 4.3, 4.35, 4.6);
 }
-// ---------------------------------------------------------------------------------------------- church, kiosco, lighthouse
+// ---------------------------------------------------------------------------------------------- church, kiosco (the lighthouse: faro.ts)
 function church(k: Kit) {
   const O = hex("#e7b04a"), Wh = hex("#f7f2e6"), D = hex("#5b3318"); k.at(47, 0.152, -45.5, -Math.PI / 2, () => { // front to the west: local x from north... 9 wide
     facade(k, 9, 8.6, [{ x: 4.5, y: 0, w: 2.3, h: 4.1, arch: 1.15, kind: "door", frame: D, surround: Wh }, { x: 4.5, y: 5.5, w: 1.5, h: 1.5, arch: 0.75, frame: D, surround: Wh, mull: [2, 1] }, { x: 1.25, y: 1.6, w: 0.8, h: 2.2, arch: 0.4, frame: D, surround: Wh, mull: [1, 2] }, { x: 7.75, y: 1.6, w: 0.8, h: 2.2, arch: 0.4, frame: D, surround: Wh, mull: [1, 2] }], O, { lm: 14, plinth: [0.9, Wh], depth: 0.35 }); cornice(k, 9, 8.62, Wh, 1.2, 6);
@@ -177,10 +178,6 @@ function kiosco(k: Kit) {
   k.poly("wood", [x, 7.1, z], [1, 0, 0], [0, 0, 1], all.map((i): P => { const q = p(1.8, i, 0); return [q[0] - x, q[2] - z]; }), [], { tint: hex("#c79a63"), lm: 4 });
   k.lathe("steel", x, 8.05, z, [[0.05, 0], [0.14, 0.12], [0.05, 0.25], [0.02, 0.7], [0, 0.72]], 8, { tint: hex("#c9a24a"), lm: 2 }); cord(k, x, 5.44, 7.1, z); k.lathe("gloss", x, 5.0, z, [[0, 0], [0.2, 0.1], [0.24, 0.28], [0.1, 0.45], [0.012, 0.47]], 12, { tint: [1.3, 1.12, 0.8], lm: 2 });
 }
-function lighthouse(k: Kit) {
-  const x = 104, z = -88, r = rng(8); for (const [dx, dz, s, h] of [[-5, 1, 4.2, 1.5], [3.4, 4, 4.6, 1.7], [0, 0, 5.4, 2.2], [4, -4, 3.6, 1.2], [-3.4, -5, 3.8, 1.3]]) k.lathe("stone", x + dx, -1.2, z + dz, [[s, 0], [s * 0.95, h * 0.6], [s * 0.7, h + 0.8], [s * 0.35, h + 1.25], [0, h + 1.3]].map(([a, b]): [number, number] => [a * (0.9 + r() * 0.2), b]), 9, { lm: 2, tint: [0.55, 0.52, 0.48] }); const rad = (t: number) => 2.4 - t * 0.95; for (let i = 0; i < 7; i++) k.lathe("stucco", x, 1.8 + i * 1.95, z, [[rad(i / 7), 0], [rad((i + 1) / 7), 1.95]], 24, { tint: i % 2 ? hex("#c8352a") : WHITE, lm: 3 }); k.lathe("steel", x, 15.45, z, [[1.5, 0], [2.1, 0.1], [2.1, 0.25], [0, 0.26]], 20, { tint: C.iron, lm: 2 }); k.lathe("pane", x, 15.7, z, [[1.05, 0], [1.05, 1.7]], 12, { lm: 0.5 }); k.lathe("steel", x, 17.4, z, [[1.35, 0], [1.2, 0.3], [0.3, 1.1], [0.12, 1.5], [0, 1.6]], 16, { tint: hex("#c8352a"), lm: 2 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; k.tube("steel", [[x + Math.cos(a) * 2.0, 15.7, z + Math.sin(a) * 2.0], [x + Math.cos(a) * 2.0, 16.6, z + Math.sin(a) * 2.0]], 0.03, 4, { tint: C.iron, lm: 1 }); } k.tube("steel", Array.from({ length: 21 }, (_, i): V3 => [x + Math.cos((i / 20) * 6.2832) * 2.0, 16.6, z + Math.sin((i / 20) * 6.2832) * 2.0]), 0.035, 5, { tint: C.iron, lm: 1 });
-}
-
 export function buildBuildings(K: Kits) {
   const put = (id: string, fn: (k: Kit, b: Lot) => void) => { const b = lot(id), k = K[zoneOf(b.x, b.z)]; at(k, b, () => fn(k, b));
     // (paving round it, out to the pavement)

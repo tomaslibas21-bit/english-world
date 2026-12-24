@@ -28,14 +28,17 @@ vec3 filmCurve(vec3 c){ c *= toneMappingExposure;
   vec3 x2 = c * c, x4 = x2 * x2; c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + .4298 * x2 + .1191 * c - .00232;
   float l = dot(c, vec3(.2126,.7152,.0722)); c = pow(max(c, 0.), vec3(1.16)); l = dot(c, vec3(.2126,.7152,.0722)); c = l + (c - l) * (1.3 - .24 * smoothstep(.02, .22, c.g - .86 * c.r) * smoothstep(.03, .28, c.g - c.b)); /* (yellow greens calmer: leaves, lime walls) */ c *= vec3(1.03, 1., .965); c = O * c; return clamp(pow(max(c, 0.), vec3(2.2)), 0., 1.); }`;
 
+/** How much of the air one sees at `l` metres (GLSL): 4 % at 50 m, 13 % at 120, 40 % at 300, never more than 64. */
+export const hazeOf = (l: string) => `.64 * (1. - exp(-pow(${l} * .0033, 1.6)))`;
+
 let filmOn = false;
 /** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
 export function installFilm() {
   if (filmOn) return; filmOn = true;
-  // (the town's haze as the country beyond it has it, far/shade.ts: it stops growing far off, and there it has the colour of the low sky; else trees on the hills were lighter than their hills)
+  // (the town's haze, the same in the country beyond it, far/shade.ts: hardly any in one's own street, a sixth or so at the end of an avenue, and it stops growing far off, where it has the colour of the low sky)
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );", `vec3 hazeC = fogColor;
 	#ifdef FOG_EXP2
-		if ( fogDensity > 0.002 && fogDensity < 0.004 ) { fogFactor = min( fogFactor, 1.0 - exp( - pow( vFogDepth * 0.00225, 1.35 ) ) ); hazeC = mix( fogColor, vec3( 0.50, 0.60, 0.70 ), smoothstep( 180.0, 520.0, vFogDepth ) ); }
+		if ( fogDensity > 0.002 && fogDensity < 0.004 ) { fogFactor = ${hazeOf("vFogDepth")}; hazeC = mix( fogColor, vec3( 0.50, 0.60, 0.70 ), smoothstep( 180.0, 520.0, vFogDepth ) ); }
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeC, fogFactor );`);
   THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", FILM_GLSL + "\nvec3 CustomToneMapping( vec3 color ) { return filmCurve(color); }");

@@ -7,6 +7,7 @@ import { FINE, materials, type Look, type Tier, paneMaterial } from "../material
 import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, PEGS, buildBuildings } from "./buildings";
 import { buildCentre } from "./centre";
+import { buildEdge } from "./edge";
 import { buildWest } from "./west";
 import { ZONES, buildGround, type Kits, type Zone } from "./ground";
 import { AIRS, FLAGS, SIGNS, type Sign } from "./parts";
@@ -22,7 +23,7 @@ export const AIRPORT_SIGNS: Sign[] = [
 ];
 export function buildTown(more: (K: Kits) => void = () => {}): Kits {
   for (const l of [AIRS, FLAGS, PEGS, SIGNS, BLOOMS, CLIMBERS, BUCKETS, PAPEL, POND, POOL, TOWN_POTS]) l.length = 0; noPatina(); // (the page can build it twice)
-  const K = Object.fromEntries(ZONES.map((z) => { const k = new Kit(); k.edge = 0.3; return [z, k]; })) as Kits; buildGround(K); buildAirport(K.east); buildBuildings(K); buildProps(K); buildCentre(K.centre); buildWest(K.west); more(K); return K;
+  const K = Object.fromEntries(ZONES.map((z) => { const k = new Kit(); k.edge = 0.3; return [z, k]; })) as Kits; buildGround(K); buildAirport(K.east); buildBuildings(K); buildProps(K); buildCentre(K.centre); buildWest(K.west); buildEdge(K.south); more(K); return K;
 }
 /** West of the town's edge lies the way to the cenote and the ruins (west/), with ground of its own: the streets and the
  *  meadow that ran on there are cut off at the edge. (After `pack`: the light maps stay as they are.) */
