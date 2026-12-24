@@ -21,9 +21,11 @@ const SEEN = `
     vec3 s = vec3(C.xz + v / L * x, PW).xzy; way = sqrt((L - x) * (L - x) + d * d); vec3 e = normalize(s - C); return s + e * way * .82; }`;
 export const SEA_GLSL = `
   const vec3 EXT = vec3(.32, .053, .036);
-  float nets(vec2 q, float d){ float t = uPT, s = .34 - .05 * clamp(d - 1., 0., 2.); float a = texture2D(uRip, q * s + vec2(.021, .013) * t).b, b = texture2D(uRip, mat2(.86, .5, -.5, .86) * q * s * 1.13 + vec2(-.017, .019) * t + .37).b; return a * (.5 + b * 3.); }
+  float net1(vec2 q){ float t = uPT, a = texture2D(uRip, q + vec2(.021, .013) * t).b, b = texture2D(uRip, mat2(.86, .5, -.5, .86) * q * 1.13 + vec2(-.017, .019) * t + .37).b; return a * (1.0 + b * 1.8); }
+  // (small meshes where it is shallow, wide and soft ones deep down)
+  float nets(vec2 q, float d){ q -= vec2(${f(CEN.x)}, ${f(CEN.z)}); float k = smoothstep(.5, 2.4, d); return mix(k < .98 ? net1(q * .92) * 1.15 : 0., k > .02 ? net1(q * .33) : 0., k); }
   /** the sun under water at a point: nets of light, less red with every metre */
-  vec3 sunUnder(vec3 W, float d){ vec2 q = W.xz + vec2(${f(LEAN[0])}, ${f(LEAN[1])}) * d * .8; float k = nets(q, d); return mix(1., .26 + 4.6 * k, smoothstep(.0, .22, d)) * exp(-d * 1.28 * EXT); }
+  vec3 sunUnder(vec3 W, float d){ vec2 q = W.xz + vec2(${f(LEAN[0])}, ${f(LEAN[1])}) * d * .8; float k = nets(q, d); return mix(1., .16 + 4.9 * k, smoothstep(.0, .22, d)) * exp(-d * 1.28 * EXT); }
   /** the colour of something under water after its way to the eye */
   vec3 sea(vec3 c, vec3 W, float way){ float d = max(0., ${f(WY)} - W.y), far = smoothstep(1.5, -5.5, W.x - ${f(CEN.x)}); vec3 T = exp(-way * EXT), glow = mix(vec3(.007, .083, .078), vec3(.0015, .021, .031), clamp(smoothstep(1.0, 4.6, d) * .8 + far * .5, 0., 1.)) * mix(1., .6, far); glow += vec3(.0, .20, .185) * smoothstep(-4.6, -8.2, W.x - (${f(CEN.x)})) * smoothstep(3.4, 1., abs(W.z - (${f(CEN.z)}))); if (cameraPosition.y < ${f(WY)}) { c *= 1.25; glow = mix(glow, vec3(.010, .125, .165), .5); return mix(c * T + glow * uSeaL * (1. - exp(-way * .20)), glow * uSeaL * 1.05, 1. - exp(-way * way * .010)); } return c * T + glow * uSeaL * (1. - exp(-way * vec3(.15, .15, .15))); }`;
 /** Lets a material of materials.ts or looseMaterial lie under this water (`W`: the name of its point in the world). */

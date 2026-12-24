@@ -54,8 +54,13 @@ How to bake the ruins again (after any change of a piece's size or number): west
 - **Seen in the game** (24 Dec 22:15, phone size, `NOGROTTO=1` with `west-game.mjs`: this machine has no room for the grotto's shaders beside the cenote's): the path, the people at the
   hut, the deck, down the steps into the water, the change into swimwear, swimming to the cave. What the graphics card holds there (`weigh.mjs`): 405 to 425 MB of pictures and 160 to 175 MB of
   shapes, about as much as in town. A phone fetches the grotto only within 24 m of the water, and the hotel's pool not from out here.
+- **Round by the photograph** (25 Dec, 23:05 to 0:25; camera of the photograph: pos -129.3,1.5,1.0 at -138.4,0.5,-5.8, 58 degrees): `karst.ts` paints the stone eaten into holes of four sizes
+  (2048 on computers, 1024 on phones) and moss of short shoots; `rock.ts`: holes dark, large tone without relief (its relief looked like putty), the picture's side chosen from the face itself, too (no threads in the
+  creases), wet only in hollows on flat stone, hard spots of sun on the south-east way down (`da`, worked out, no tree needed; under water they are nets). `pool.ts` `nets`: small meshes in shallow water, wide ones deep down.
+  `wild.ts` `hang`: roots of every thickness that drift, cross, branch and sag; the curtain is twice as thick. `rock.c`: the way down is one worn sheet instead of slabs. `green.ts`: ceiba with half the leaf size, an almond tree
+  south of the pool. Phones 383,000 (from El Salto 463,000) triangles without the sun's own picture.
 - A film: `west-film.mjs` (scenes in a list, stepped by a clock).
 
 Open
-- Not tried on a real phone or with a real graphics card. In the game not seen: the dive, the ledge El Salto, Pepe's line, the way down into the grotto through the cave's mouth right after the cenote has come in.
+- Not tried on a real phone or with a real graphics card. In the game not seen (tried again 25 Dec: the machine runs out of memory with the town and the west together): the dive, the ledge El Salto, Pepe's line, the way down into the grotto through the cave's mouth right after the cenote has come in.
 - The drips' curtain over the cave is a little even.
