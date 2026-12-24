@@ -10,7 +10,8 @@ import { FRUIT, FRUIT2, GREENS, GREENS2, produce, type Produce } from "./produce
 import { kiosk } from "./square";
 import { LOTS, lot, type Lot } from "./plan";
 import { along, clinic, gas, pumps, rental, sproutly } from "./east";
-import { HOMES, apartments, between, gym, home, station, townHall } from "./south";
+import { HOMES, apartments, between, gym, home, sides, station, townHall } from "./south";
+import { spot } from "./patina";
 
 export const W1 = "#f6ead2", WHITE: RGB = hex("#f7f1e4"), DARK: RGB = hex("#5b3a22"), TEAL: RGB = hex("#1f7f7c"), GLASSY: RGB = [0.05, 0.055, 0.055];
 type W = Partial<Hole> & { x: number; y: number };
@@ -140,7 +141,9 @@ function post(k: Kit, b: Lot) {
 }
 function office(k: Kit, b: Lot) {
   // six floors of a tropical modern block: deep slabs with planters, wooden louvres, tall glass
-  const f = hex("#24544f"), H = 22, fl = 3.5, wall = hex(b.wall); shell(k, b, [{ x: 10, y: 0, w: 5.0, h: 3.1, kind: "shop", frame: f, mull: [4, 1] }, { x: 3.6, y: 0.4, w: 5.2, h: 2.7, kind: "shop", frame: f, mull: [4, 1] }, { x: 16.4, y: 0.4, w: 5.2, h: 2.7, kind: "shop", frame: f, mull: [4, 1] }, ...[1, 2, 3, 4, 5].flatMap((j): Hole[] => [{ x: 10, y: 0.35 + j * fl, w: 18.4, h: 2.75, kind: "shop", frame: f, mull: [12, 1] }])], { left: [1, 2, 3, 4, 5].flatMap((j) => row(3, 18, (x) => plain({ x, y: 1.0 + j * fl, w: 3.2, h: 1.7, mull: [3, 1], surround: WHITE, sill: true }, f))), right: [1, 2, 3, 4, 5].flatMap((j) => row(3, 18, (x) => plain({ x, y: 1.0 + j * fl, w: 3.2, h: 1.7, mull: [3, 1], surround: WHITE, sill: true }, f))), base: "#2a6f6b", foot: 0.4, lm: 8, top: 0.8 });
+  const f = hex("#24544f"), H = 22, fl = 3.5, wall = hex(b.wall); shell(k, b, [{ x: 10, y: 0, w: 5.0, h: 3.1, kind: "shop", frame: f, mull: [4, 1] }, { x: 3.6, y: 0.4, w: 5.2, h: 2.7, kind: "shop", frame: f, mull: [4, 1] }, { x: 16.4, y: 0.4, w: 5.2, h: 2.7, kind: "shop", frame: f, mull: [4, 1] }, ...[1, 2, 3, 4, 5].flatMap((j): Hole[] => [{ x: 10, y: 0.35 + j * fl, w: 18.4, h: 2.75, kind: "shop", frame: f, mull: [12, 1] }])], { left: [1, 2, 3, 4, 5].flatMap((j) => row(3, 18, (x) => plain({ x, y: 1.0 + j * fl, w: 3.2, h: 1.7, mull: [3, 1], surround: WHITE, sill: true }, f))), right: [1, 2, 3, 4, 5].flatMap((j) => row(3, 18, (x) => plain({ x, y: 1.0 + j * fl, w: 3.2, h: 1.7, mull: [3, 1], surround: WHITE, sill: true }, f))), back: [door(16.6, 1.3, 2.35, f), ...[0, 1, 2, 3, 4, 5].flatMap((j) => row(5, 20, (x, i) => (i === 2 ? plain({ x, y: 2.0 + j * fl, w: 0.8, h: 1.0, mull: [1, 1], sill: true }, f) : i === 4 && !j ? null : plain({ x, y: (j ? 1.0 : 1.3) + j * fl, w: 2.1, h: j ? 1.6 : 1.2, mull: [2, 1], surround: WHITE, sill: true }, f))))], base: "#2a6f6b", foot: 0.4, lm: 8, top: 0.8 });
+  // (behind: a floor's edge at each storey, coolers that have dripped for years, the rain's pipe)
+  sides(k, 20, 18).back(() => { for (let j = 1; j <= 5; j++) k.box("concrete", 10, j * fl - 0.12, 0.06, 20, 0.2, 0.12, { tint: WHITE, lm: 3, skip: "nb", bevel: 0.01 }); for (const [x, j] of [[4.0, 1], [8.0, 2], [12.0, 1], [15.9, 3], [4.0, 4], [12.0, 4], [8.0, 5]] as const) { cooler(k, x, j * fl + 0.35); spot(k, "rust", x + 0.2, j * fl - 1.6, 0.3, 1.9, { seed: x + j, k: 0.7, z: 0.009 }); } pipe(k, 19.6, H - 0.6); });
   for (let j = 1; j <= 6; j++) { const y = j * fl - 0.18; k.box("concrete", 10, y, 0.75, 20.4, 0.3, 1.5, { tint: WHITE, lm: 6, bevel: 0.02, skip: "n" }); if (j < 6) for (const x of j % 2 ? [3.4, 15.2] : [6.2, 17.2]) planter(k, x, y + 0.3, 3.2, 1.2); }
   for (let j = 1; j < 6; j++) for (let i = 0; i < 13; i++) { const x = 0.7 + i * 1.55; if ((i + j * 3) % 5 < 2) for (let q = 0; q < 3; q++) k.box("wood", x + q * 0.42, j * fl + 0.12, 1.28, 0.07, 3.2, 0.24, { tint: hex("#9c6b3c"), lm: 3, skip: "bt" }); }
   board(k, 10, 3.6, 5.6, 0.0 + 0.62, { text: "Línea Clara", bg: "#17424a", fg: "#eaf6f1", edge: "#2a6f6b" }, 1.55); k.box("concrete", 10, 3.2, 1.2, 7.5, 0.16, 2.4, { tint: WHITE, lm: 6, bevel: 0.02, skip: "n" }); k.at(0, H, 0, 0, () => { k.box("stucco", 5, 0, -9, 4, 2.6, 4, { tint: wall, lm: 3 }); tank(k, 12, 0, -10); tank(k, 13.6, 0, -10); });

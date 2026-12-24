@@ -69,12 +69,12 @@ export function dressWindows(g: THREE.Object3D, view: View) {
 const FIELD_ = "vec3 uField_(vec2 p){ vec2 q = clamp((p - uFieldAt.xy) * uFieldAt.zw, .002, .998); vec3 a = textureLod(uField, vec2(q.x, q.y * .5), 0.).rgb, b = textureLod(uField, vec2(q.x, .5 + q.y * .5), 0.).rgb; return (a * a + b * b) * 3.2; }";
 const pc_cars = (L: Pick<Look, "tier">) => (L.tier === "pc" ? N_CARS : 2);
 /** What a look mirrored in a pane meets: a house or a tree across, cars, people, the street, the sky. (`w`: from where, `r`: which way, `n`: the way out of the wall, `o`: the roof over the pavement) */
-const mirrorGlsl = (steps: number, L: Pick<Look, "tier" | "field">, car = false) => `${SKY_GLSL}
+const mirrorGlsl = (steps: number, L: Pick<Look, "tier" | "field">, car = false, fine = car || L.tier === "pc") => `${SKY_GLSL}
 uniform float uHurry; uniform sampler2D uTown, uTrees, uClouds; uniform vec3 uSun; uniform vec4 uFolk[${N_FOLK}], uCars[${N_CARS}], uCarC[${N_CARS}]; ${L.field && !car ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""}
 vec2 townUv(vec2 p){ return (p - vec2(${MAP.x}., ${MAP.z}.)) * vec2(${(1 / MAP.w).toFixed(8)}, ${(1 / MAP.d).toFixed(8)}); } float mn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i.x + i.y * 57.), gh(i.x + 1. + i.y * 57.), f.x), mix(gh(i.x + i.y * 57. + 57.), gh(i.x + i.y * 57. + 58.), f.x), f.y); }
 float houseUp(vec2 p){ ivec2 i = ivec2((p - vec2(${MAP.x}., ${MAP.z}.)) * ${(MAP.W / MAP.w).toFixed(4)}); return i.x < 0 || i.y < 0 || i.x >= ${MAP.W} || i.y >= ${MAP.H} ? 0. : texelFetch(uTown, i, 0).a * ${TALL}.; }
 // (above 0: in a house, a car or a tree's crown; tree: which)
-float solid(vec3 p, out float tree){ float h = houseUp(p.xz) - p.y; vec2 t = textureLod(uTrees, townUv(p.xz), 0.).rg * ${TALL}.; float c = min(t.x - p.y, p.y - t.y); if (c > -.7) c += .30 * sin(p.x * 5.9 + p.y * 4.7) * sin(p.z * 6.3 - p.y * 5.1) + .22${car ? " * clamp(1.5 - gFine * distance(p, gFrom) * 8., 0., 1.)" : ""} * sin(p.x * 23. + p.z * 13.) * sin(p.y * 21. + p.z * 11.) - .08; tree = step(h, c); return max(h, c); }
+float solid(vec3 p, out float tree){ float h = houseUp(p.xz) - p.y; vec2 t = textureLod(uTrees, townUv(p.xz), 0.).rg * ${TALL}.; float c = min(t.x - p.y, p.y - t.y); if (c > -.7) c += .30 * sin(p.x * 5.9 + p.y * 4.7) * sin(p.z * 6.3 - p.y * 5.1) + .22${fine ? " * clamp(1.5 - gFine * distance(p, gFrom) * 8., 0., 1.)" : ""} * sin(p.x * 23. + p.z * 13.) * sin(p.y * 21. + p.z * 11.) - .08; tree = step(h, c); return max(h, c); }
 vec3 leafy(vec2 p){ int k = int(texelFetch(uTrees, ivec2((p - vec2(${MAP.x}., ${MAP.z}.)) * ${(MAP.W / MAP.w).toFixed(4)}), 0).b * 8.5 + .5) - 1; return k == 0 ? vec3(.30, .085, .025) : k == 1 ? vec3(.085, .15, .028) : k == 2 ? vec3(.055, .11, .028) : k == 3 ? vec3(.36, .26, .035) : k == 4 || k == 6 ? vec3(.07, .13, .03) : vec3(.11, .17, .04); }
 vec3 mirror(vec3 w, vec3 r, vec3 n, vec2 o){
   if (o.x > w.y && r.y > .01) { float t = (o.x - w.y) / r.y, d = dot(r, n) * t; if (d < o.y) return vec3(.17, .145, .115) * (.35 + .65 * d / o.y) * (.9 + .1 * step(.5, fract(d * 2.2))); }
@@ -85,8 +85,8 @@ vec3 mirror(vec3 w, vec3 r, vec3 n, vec2 o){
   float cover = hit ? 1. : ground < 70. ? 0. : smoothstep(-1., -.05, miss); vec3 past = c; if (!hit) { t = mt; tree = mk; }
   if (cover > .01) { if (hit) for (int i = 0; i < 4; i++) { float m = (was + t) * .5, k; vec3 p = w + r * m; if (solid(p, k) > 0.) t = m; else was = m; }
     vec3 p = w + r * (t + .35); vec4 T = textureLod(uTown, townUv(p.xz), 0.); bool x = abs(houseUp(p.xz - vec2(h.x * 1.6, 0.)) - houseUp(p.xz)) > 1.; float sun = max(0., dot(uSun, x ? vec3(-sign(r.x), 0., 0.) : vec3(0., 0., -sign(r.z))));
-    if (tree > .5) { float up = textureLod(uTrees, townUv(p.xz), 0.).r * ${TALL}., l = mn1(vec2(p.x + p.z, p.y) * 2.6) * .6 + mn1(vec2(p.x - p.z, p.y) * 6.) * .4; vec3 lf = leafy(p.xz); if (lf.r > .25) lf = mix(vec3(.08, .135, .03), lf * vec3(1.35, .9, .8), smoothstep(.50, .62, mn1(vec2(p.x + p.z * .7, p.y * 1.3) * 3.4) * .6 + mn1(vec2(p.x - p.z, p.y) * 8.) * .4) * smoothstep(up * .45, up * .75, p.y)); /* (trees in flower are green under their flowers) */ c = lf * (.18 + .5 * sun * l + .75 * l * smoothstep(up * .6, up, p.y)); ${car ? " /* (polished paint shows the sky between the leaves) */ { float q = mn1(vec2(p.x * 1.3 + p.z, p.y + p.z * .5) * 6.) * .6 + mn1(vec2(p.x - p.z * .8, p.y * 1.2 - p.x * .4) * 15.) * .4; float f = clamp(1.4 - gFine * t * 9., 0., 1.); c = mix(c, sky, mix(.34, .9 * smoothstep(.52, .70, q), f)); }" : ""} }
-    else { c = T.rgb * T.rgb * (.30 + 1.25 * sun); float up = houseUp(p.xz); if (up > 3.5) { float a = x ? p.z : p.x, f = mod(p.y - .2, 3.4); c *= 1. - .72 * smoothstep(.62, .5, abs(fract(a / 2.9) - .5) * 2.9) * smoothstep(.75, .9, f) * smoothstep(2.65, 2.5, f); } ${car ? " { float a = x ? p.z : p.x, n = mix(mn1(vec2(a * .9, p.y * .7)) * .6 + mn1(vec2(a * 3.1, p.y * 2.3)) * .4, .5, clamp(gFine * t * 2.5 - .4, 0., 1.)); c *= (.78 + .4 * smoothstep(.3, .62, n)) * (p.y < .95 ? .5 : 1.); if (up > 3. && p.y > up - .34) c *= 1.2; if (up > 3. && p.y > up - .6 && p.y < up - .34) c *= .55; } /* (its foot, its cornice, trees' shade on it) */" : ""} } c = mix(past, mix(c, sky, 1. - exp(-t * .004)), cover); }
+    if (tree > .5) { float up = textureLod(uTrees, townUv(p.xz), 0.).r * ${TALL}., l = mn1(vec2(p.x + p.z, p.y) * 2.6) * .6 + mn1(vec2(p.x - p.z, p.y) * 6.) * .4; vec3 lf = leafy(p.xz); if (lf.r > .25) lf = mix(vec3(.08, .135, .03), lf * vec3(1.35, .9, .8), smoothstep(.50, .62, mn1(vec2(p.x + p.z * .7, p.y * 1.3) * 3.4) * .6 + mn1(vec2(p.x - p.z, p.y) * 8.) * .4) * smoothstep(up * .45, up * .75, p.y)); /* (trees in flower are green under their flowers) */ c = lf * (.18 + .5 * sun * l + .75 * l * smoothstep(up * .6, up, p.y)); ${fine ? " /* (polished paint shows the sky between the leaves) */ { float q = mn1(vec2(p.x * 1.3 + p.z, p.y + p.z * .5) * 6.) * .6 + mn1(vec2(p.x - p.z * .8, p.y * 1.2 - p.x * .4) * 15.) * .4; float f = clamp(1.4 - gFine * t * 9., 0., 1.); c = mix(c, sky, mix(.34, .9 * smoothstep(.52, .70, q), f)); }" : ""} }
+    else { c = T.rgb * T.rgb * (.30 + 1.25 * sun); float up = houseUp(p.xz); if (up > 3.5) { float a = x ? p.z : p.x, f = mod(p.y - .2, 3.4); c *= 1. - .72 * smoothstep(.62, .5, abs(fract(a / 2.9) - .5) * 2.9) * smoothstep(.75, .9, f) * smoothstep(2.65, 2.5, f); } ${fine ? " { float a = x ? p.z : p.x, n = mix(mn1(vec2(a * .9, p.y * .7)) * .6 + mn1(vec2(a * 3.1, p.y * 2.3)) * .4, .5, clamp(gFine * t * 2.5 - .4, 0., 1.)); c *= (.78 + .4 * smoothstep(.3, .62, n)) * (p.y < .95 ? .5 : 1.); if (up > 3. && p.y > up - .34) c *= 1.2; if (up > 3. && p.y > up - .6 && p.y < up - .34) c *= .55; } /* (its foot, its cornice, trees' shade on it) */" : ""} } c = mix(past, mix(c, sky, 1. - exp(-t * .004)), cover); }
   else if (ground < 70.) { vec3 p = w + r * ground; vec4 T = textureLod(uTown, townUv(p.xz), 0.); c = T.rgb * T.rgb * ${L.field ? "(uField_(p.xz))" : "1.6"}; ${car ? " c *= .3 + .7 * smoothstep(.2, 1.6, ground * length(r.xz));" : ""} }
   float seen = hit ? t : ground; vec3 lit = ${L.field ? "uField_(w.xz + n.xz * 2.5)" : "vec3(.6)"} * .8 + .08;
   // (cars: a low box and a cabin with dark glass on it)
@@ -111,7 +111,7 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
       uniform mediump sampler2DArray uPeek, uBare; uniform vec4 uPb[${PEEK_N}], uPc[${PEEK_N}]; varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof;
       float gh(float n){ return fract(sin(n * 91.7) * 43758.5453); } float gn(float x){ float i = floor(x), f = fract(x); return mix(gh(i), gh(i + 1.), f * f * (3. - 2. * f)); }
-      ${L.field ? "vec3 uField_(vec2 p); " : ""}${PEEK_GLSL} ${mirrorGlsl(pc ? 24 : 9, L)}
+      ${L.field ? "vec3 uField_(vec2 p); " : ""}float gFine = 0.; vec3 gFrom = vec3(0.); ${PEEK_GLSL} ${mirrorGlsl(pc ? 24 : 9, L)}
       ${L.field ? FIELD_ : ""}
       // (how far one sees there: evenly between the points, so that outlines are smooth; nearAt: the nearest of the four points round about, whose outline it is)
       float farAt(vec2 u, float k){ return textureLod(uPeek, vec3(u, k), 0.).a; } float nearAt(vec2 u, float k){ ivec2 z = textureSize(uPeek, 0).xy - 1, i = ivec2(u * vec2(z + 1) - .5); int l = int(k); return min(min(texelFetch(uPeek, ivec3(clamp(i, ivec2(0), z), l), 0).a, texelFetch(uPeek, ivec3(clamp(i + ivec2(1, 0), ivec2(0), z), l), 0).a), min(texelFetch(uPeek, ivec3(clamp(i + ivec2(0, 1), ivec2(0), z), l), 0).a, texelFetch(uPeek, ivec3(clamp(i + 1, ivec2(0), z), l), 0).a)); }
@@ -122,7 +122,7 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
             was = t; t += clamp(abs(free) * .55, .03 + t * .012, .13 + t * .035); if (t >= to) { t = to; bare = behind; break; } }
           A = peekAt(p + d * s - E, h, a); if (s == to && farAt(A.xy, k) < .93) bare = true; }` : "A = peekAt(p + d * s - E, h, a);"}
         uv = clamp(A.xy, .006, .994); q = p + d * s - E; float l = length(q), lod = log2(max(1., px * (distance(vW, cameraPosition) + s) / l * a / h.x * .5 * float(textureSize(uPeek, 0).x))); vec3 c = textureLod(uPeek, vec3(uv, k), lod).rgb; ${pc ? "if (bare) c = textureLod(uBare, vec3(uv, k), 0.).rgb;" : ""} float deep = h.z - (p + d * s).z;
-        return c * c * mix(.40, .19, smoothstep(1.2, 8., deep)); }
+        return c * c * mix(.29, .13, smoothstep(1.2, 8., deep)); }
       // (cloth in folds: how bright a fold is at x, seen from its side by turn)
       float fold(float x, float n, float turn){ float a = x * n + 1.7 * gn(x * 2.3 + n), s = sin(a * 6.2832); return .74 + .2 * s + .16 * turn * cos(a * 6.2832); }
       vec3 cloth(float n){ n = gh(n + 2.3) * 8.; return n < 2.6 ? vec3(.56, .52, .44) : n < 3.8 ? vec3(.52, .40, .24) : n < 4.8 ? vec3(.16, .30, .30) : n < 5.6 ? vec3(.44, .16, .10) : n < 6.6 ? vec3(.30, .34, .22) : vec3(.42, .47, .50); }
@@ -152,7 +152,7 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
         else F *= 1.3;
         // the mirror: each pane sits a little differently in its frame, and old glass is not quite flat
         float s = vBar.x * 50. + cell.x * 3.1 + cell.y * 7.7; vec3 m = normalize(n + tx * ((gh(s) - .5) * .022 + .004 * sin(W.y * 2.1 + s)) + vec3(0., 1., 0.) * ((gh(s + 5.) - .5) * .016 + .003 * sin(W.x * 2.6 + s)));
-        vec3 r = reflect(e, m); if (dot(r, n) < .01) r = normalize(r + n * (.01 - dot(r, n))); vec3 g = mirror(vW, r, n, vRoof); outgoingLight = mix(c, g, clamp(F, 0., 1.));
+        vec3 r = reflect(e, m); if (dot(r, n) < .01) r = normalize(r + n * (.01 - dot(r, n))); gFine = px; gFrom = vW; vec3 g = mirror(vW, r, n, vRoof); outgoingLight = mix(c, g, clamp(F, 0., 1.));
         // bars and frame: a black seal along them, and their shade on the glass
         if (vBar.y > .5) { float X = max(W.z - .09, .1) / vBar.y, x = abs(W.x - .045 - X * clamp(floor((W.x - .045) / X + .5), 0., vBar.y)), Y = vBar.z, y = abs(W.y - .035 - Y * clamp(floor((W.y - .035) / Y + .5), 0., floor(vBar.w * .5))); float d = min(x, y) - .035; outgoingLight *= mix(.06, 1., smoothstep(.006, .010, d)) * (.72 + .28 * smoothstep(.0, .07, d)); }
         if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b >= 0.)) outgoingLight = vec3(.02); // (never a point without a colour: one of them in the picture that everything shiny mirrors, and the whole town is black)
@@ -160,6 +160,6 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => "real:glass3" + L.tier + !!L.field; m.name = "real-glass";
+  m.customProgramCacheKey = () => "real:glass4" + L.tier + !!L.field; m.name = "real-glass";
   return m;
 }
