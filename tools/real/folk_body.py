@@ -49,8 +49,8 @@ class Figure:
     of the page's bones is turned and where it is in `sit`; `W`: the page's bones on every point; `seat`: how high the seat is under `sit`."""
     def __init__(s, S):
         s.S, s.man = S, S["sex"] == "male"; man = s.man; race = S["race"]; det = {"torso/measure-shoulder-dist-decr": .45, "arms/l-upperarm-shoulder-muscle-decr": .2} if man else {"breast/breast-volume-vert-up": .15, "hip/hip-scale-horiz-incr": .1}; det.update(S.get("d", {}))
-        V = compose(dict(sex=S["sex"], old=S["old"], muscle=S.get("muscle", .5), weight=S["weight"], height=S.get("height", 0), ideal=S.get("ideal", .6), race=race, detail=det)); f = S.get("face", {}); V = face_shape.shape(V, man, f.get("more", {}), **f.get("own", {}))
-        V = V + expr({"mouth-corner-puller": .22, "eyebrows-left-extern-up": .08, "eyebrows-right-extern-up": .08, **S.get("rest", {})}, race); J0 = joints(V); names, W = weights(); none = W.sum(1) == 0; W[none & (V[:, 1] > J0["neck_01"][1]), names.index("head")] = 1; W[none & (V[:, 1] <= J0["neck_01"][1]), names.index("pelvis")] = 1; s.names = names; T = {}
+        V = compose(dict(sex=S["sex"], old=S["old"], muscle=S.get("muscle", .5), weight=S["weight"], height=S.get("height", 0), ideal=S.get("ideal", .6), race=race, detail=det)); f = S.get("face", {}); V = V if S.get("plain") else face_shape.shape(V, man, f.get("more", {}), **f.get("own", {}))
+        V = V + expr({}, race) if S.get("plain") else V + expr({"mouth-corner-puller": .22, "eyebrows-left-extern-up": .08, "eyebrows-right-extern-up": .08, **S.get("rest", {})}, race); J0 = joints(V); names, W = weights(); none = W.sum(1) == 0; W[none & (V[:, 1] > J0["neck_01"][1]), names.index("head")] = 1; W[none & (V[:, 1] <= J0["neck_01"][1]), names.index("pelvis")] = 1; s.names = names; T = {}
         for sd, k in (("l", 1), ("r", -1)):
             T[f"upperarm_{sd}"] = rot([1, 0, 0], 2) @ rot([0, 0, 1], -k * (30 - 9 * S["weight"] - S.get("off", 0))); T[f"lowerarm_{sd}"] = rot([0, 0, 1], -k * 8) @ rot([1, 0, 0], 20); T[f"hand_{sd}"] = rot([0, 0, 1], -k * 4) @ rot([1, 0, 0], 10); T[f"clavicle_{sd}"] = rot([0, 0, 1], -k * 6)
             h, a, b, th = J0[f"hand_{sd}"], J0[f"index_01_{sd}"], J0[f"pinky_01_{sd}"], J0[f"thumb_03_{sd}"]; n = np.cross(a - h, b - h); n /= np.linalg.norm(n); n *= np.sign(np.dot(th - h, n)) or 1
@@ -88,6 +88,14 @@ class Figure:
         """What the face does at rest (after the clothes are on: they don't mind)."""
         d = expr(more, s.S["race"])[:len(s.up)] * s.scale; a = s._first_moves["head"][:3, :3]; b = s._then_moves["head"][:3, :3] @ a
         for v, m in ((s.raised, np.eye(3)), (s.up, a), (s.sit, b)): v += d @ m.T
+    def wears(s, H):
+        """A head after a portrait (folk_heads.py) in the place of their own, after the clothes are on: from the collar down everything stays as it was."""
+        d = np.zeros((len(s.up), 3)); d[H["i"].astype(int)] = H["d"] / 1e5; a = s._first_moves["head"][:3, :3]; b = s._then_moves["head"][:3, :3] @ a
+        for v, m in ((s.raised, np.eye(3)), (s.up, a), (s.sit, b)): v += d @ m.T
+        e = s.up[group("helper-l-eye")]; s.eye = (e.max(0) + e.min(0)) / 2; s.eye_r = np.ptp(e[:, 1]) / 2; ear = s.up[:N][touched("ears/l-ear-scale-incr", .03)[:N]]; J = s.J; J["lids"] = np.array([0, s.eye[1], s.eye[2]]); J["jaw"] = np.array([0, ear[:, 1].mean() - .004, ear[:, 2].max() + .006])
+        for x in ("lids", "jaw"): s.at[x] = (s._then_moves["head"] @ np.r_[J[x], 1])[:3]
+        s.joints = np.array([J[x] for x in BONES]); s.sat = np.array([s.at[x] for x in BONES]); s.head_ = H
+    head_ = None
     def _first(s, t):
         """The arms come down, `t` of the way."""
         M = chain({b: some(r, t) for b, r in s.T.items()}, s.J0); return mush(s.raised, bend(s.raised, s.W0, s.names, M), s.arms), M

@@ -102,7 +102,7 @@ def clear(z, how):
 r5 = lambda a: np.round(np.asarray(a, float), 5).tolist()
 def about(z, how, sat=False):
     """Where things are on somebody, for the page: joints as they hang, and how the bones are turned in the shape itself."""
-    d = dict(joints=r5(z["J"]), man=bool(z["man"]), bases=r5(z["bases"]), hands=r5(z["hands"]), tips=r5(z["tips"]), eye=round(float(z["eye"]), 5), eyes=r5(z["eyes"]), tall=round(float(z["tall"]), 4), lift=round(float(z["lift"]), 4), look=r5(z["look"]), **({"fur": r5(z["fur"])} if "fur" in z else {})); d.update(measures(z, sat)); return d
+    d = dict(joints=r5(z["J"]), man=bool(z["man"]), bases=r5(z["bases"]), hands=r5(z["hands"]), tips=r5(z["tips"]), eye=round(float(z["eye"]), 5), eyes=r5(z["eyes"]), tall=round(float(z["tall"]), 4), lift=round(float(z["lift"]), 4), look=r5(z["look"]), **({"fur": r5(z["fur"])} if "fur" in z else {})); d.update(measures(z, sat)); d.update(dict(head=str(z["head"]), tone=r5(z["tone"]), lids=[round(float(x), 3) for x in z["lids"]], mouth=r5(z["mouth"])) if "head" in z else {}); return d
 FNG = ("thumb", "index", "middle", "ring", "pinky")
 def measures(z, sat):
     """`paw`: for each hand how thick the palm is from the bones to the skin at the knuckles and at the wrist, and how thick a finger and the thumb are, and how far the pads at the root of the hand stand out; `mouth`: where the lips meet (up, ahead); `ear`: how far out an ear is, hair and all, how high and how far ahead."""

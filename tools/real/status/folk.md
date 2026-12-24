@@ -11,18 +11,22 @@ Taken 24 Dec 12:56, on it all day and evening (brief: `../briefs/folk.md`).
 ## Measured (24 moments each, everything against everything)
 | | before | now, deepest | on average |
 |---|---|---|---|
-| Café La Ceiba | 38.6 mm | 10.5 mm (skin in an armpit) | 2.4 mm |
-| El Muelle | | 13.0 mm (a lock on a chest) | 2.4 mm |
+| Café La Ceiba | 38.6 mm | 6.2 mm (a lock of Ana's on her chest) | 0.9 mm |
+| El Muelle | | 11.2 mm (the same lock) | 1.2 mm |
 
-(These numbers are stricter than those of the afternoon: skin that comes through cloth from inside is counted now, too.)
+Skin no longer comes through clothes in either room: what lies under a sleeve, in an armpit or under a hem isn't made at all, and the rest is kept under the cloth in 36 ways people hold their arms (`folk_arms.json`).
 From the café's door: 262,000 triangles on phones, 961,000 on computers (the first picture after the door opens draws the room's shadows once more: 421,000, 1,296,000).
+One person near by: 77 KB on phones (84 before), 177 KB on computers (202 before).
 
 ## Done
 - Café La Ceiba and El Muelle, all guests: list, hands, clothes, hair; seen from 2 m on both tiers.
+- Phones: skin without fans and flat elbows, clean sleeve ends, light pockets (`thin.mjs`: meshoptimizer instead of Blender's thinning).
+- Eyes with an iris that lies behind the cornea, lids that shade them, a wet edge; softer light on skin.
 - Market, Lucía, Brotecito, billiards: everybody busy, hands clear (Brotecito's football table: the grips are where the rods are).
-- `check_folk.ts`: the measuring, `--places`, and `--cams` (cameras for `room.mjs`, one for each guest).
+- `check_folk.ts`: the measuring, `--places`, `--near` (what stands round somebody) and `--cams` (cameras for `room.mjs`, one for each guest).
 
 ## Not done yet, in this order
-1. Phones: skin and sleeves are thinned out badly (fans on chests, elbows like cardboard, pockets too dark), thin curls.
-2. Skin in armpits when an arm goes forward; a lock of Ana's in her dress.
-3. Looking at the market, Lucía, Brotecito, billiards from 2 m, then the other rooms, then the town.
+1. Faces after photo-like portraits: a guest's head has the same points as those `head_fit.py` and `head_skin.py` work on, so a portrait's shape and its sheet of skin go straight onto it (tried with one, works on both tiers; `look.ts`: `uSheet`).
+2. Hair: light and dark out of the portraits, a closed surface under the strips, fewer strips.
+3. Looking at the market, Lucía, Brotecito, billiards from 2 m, then the other rooms.
+4. The town: feet of walkers go up to 3 cm into the ground when they push off, thighs come through skirts at long steps, hands of those in deck chairs are in their laps.

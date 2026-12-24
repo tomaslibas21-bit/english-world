@@ -83,23 +83,26 @@ def resample(X, m):
     return o
 class Locks:
     """Hair on narrow strips. A lock is a line with a width; near by it is a few strips side by side that follow the line, each a little its own way."""
-    def __init__(s, hd): s.h = hd; s.X, s.W, s.S, s.C, s.R, s.T, s.M = [], [], [], [], [], [], []
-    def add(s, X, wide, shade=1., roll=.35, seed=3, taper=(.55, .35), seen=0, strips=1):
-        """`X`: lines (head's room), `wide`: m, `taper`: how wide at the root and at the end, `seen`: 0 always, 1 only close by, `strips`: how many side by side."""
+    def __init__(s, hd): s.h = hd; s.X, s.W, s.S, s.C, s.R, s.T, s.M, s.K = [], [], [], [], [], [], [], []
+    def add(s, X, wide, shade=1., roll=.35, seed=3, taper=(.55, .35), seen=0, strips=1, plain=None):
+        """`X`: lines (head's room), `wide`: m, `taper`: how wide at the root and at the end, `seen`: 0 always, 1 only close by, `strips`: how many side by side.
+        `plain`: for curls, from a little further off: the same lines without their turns, how wide the turns are, from where to where each goes on the picture of painted curls."""
         rs = np.random.RandomState(seed)
-        for x, w, c, a0 in zip(X, np.broadcast_to(wide, len(X)), np.broadcast_to(shade, len(X)), np.broadcast_to(taper[0], len(X))): s.X.append(np.asarray(x)); s.W.append(w * (1.0 if strips > 1 else 1.22) * (.85 + .3 * rs.rand())); s.C.append(c * (.93 + .14 * rs.rand())); s.R.append((rs.rand() - .5) * 2 * roll); s.S.append(rs.randint(8)); s.T.append((float(a0), taper[1], seen)); s.M.append(strips)
+        for x, w, c, a0 in zip(X, np.broadcast_to(wide, len(X)), np.broadcast_to(shade, len(X)), np.broadcast_to(taper[0], len(X))): s.X.append(np.asarray(x)); s.W.append(w * (1.0 if strips > 1 else 1.22) * (.85 + .3 * rs.rand())); s.C.append(c * (.93 + .14 * rs.rand())); s.R.append((rs.rand() - .5) * 2 * roll); s.S.append(rs.randint(8)); s.T.append((float(a0), taper[1], seen)); s.M.append(strips); s.K.append(None)
+        if plain is not None: s.K[-len(X):] = [(np.asarray(x), w, *map(float, v)) for x, w, v in zip(plain[0], np.broadcast_to(plain[1], len(X)), plain[2])]
         return s
     def build(s, lod="fine"):
         """`fine`: all of them; `mid`, `far`: fewer, wider, with fewer bends, one strip each. Returns points (the figure's room), quads, uv (across, along), normals, shade."""
-        V, Fq, U, Nn, C, o = [], [], [], [], [], 0; hc = s.h.hc; n = len(s.X); fine = lod == "fine"; own = [i for i in range(n) if s.T[i][2] == 0]; rs = np.random.RandomState(31); thin_ = [i for i in own if s.M[i] == 1]; lock = [i for i in own if s.M[i] > 1]; many = sum(round(len(s.X[i]) * .62) for i in lock) > 1150; pick = range(n) if fine else thin_[::2] + (lock[::2] if many else lock) if lod == "mid" else own[::max(2, round(len(own) / 60))]
+        V, Fq, U, Nn, C, o = [], [], [], [], [], 0; hc = s.h.hc; n = len(s.X); fine = lod == "fine"; own = [i for i in range(n) if s.T[i][2] == 0]; rs = np.random.RandomState(31); thin_ = [i for i in own if s.M[i] == 1]; lock = [i for i in own if s.M[i] > 1]; many = sum(round(len(s.X[i]) * .62) for i in lock) > 1150; card = [i for i in own if s.K[i] is not None]; pick = range(n) if fine else thin_[::2] + (lock[::2] if many else lock) if lod == "mid" else own[::max(2, round(len(own) / 60))]
+        if card and not fine: pick = card[::max(1, round(len(card) / 125))] if lod == "mid" else card[::max(2, round(len(card) / 55))]
         for i in pick:
             wider = 1. if fine else (1.9 if s.M[i] == 1 else 1.55 if many else 1.12) if lod == "mid" else 1.35 * len(own) ** .5 / max(1, len(pick)) ** .5
-            x = s.X[i]; x = x if fine else resample([x], max(3, round(len(x) * (.62 if lod == "mid" else .36))))[0]; m = len(x); t = unit(np.gradient(x, axis=0)); high = smooth(-.06, .0, x[:, 1]); out = x - np.c_[np.zeros(m), np.where(x[:, 1] > hc[1] - .02, hc[1] - .02, x[:, 1]), np.full(m, hc[2])]; out = unit(out + 1e-6); far_out = out; out = unit(out - t * (out * t).sum(1, keepdims=True)); sd = np.cross(t, out); a = s.R[i]; nn = unit(out * np.cos(a) + sd * np.sin(a)); sd = np.cross(t, nn); a0, a1, _ = s.T[i]; nc = s.M[i] if fine else 1; W = s.W[i] * wider; long = np.r_[0, np.cumsum(np.linalg.norm(np.diff(x, axis=0), axis=1))]; r_ = rs.rand(nc, 8)
+            x = s.X[i]; flat = s.K[i] if card and not fine else None; x = resample([flat[0]], max(3, 1 + round(np.linalg.norm(np.diff(flat[0], axis=0), axis=1).sum() / (.024 if lod == "mid" else .05))))[0] if flat else x if fine else resample([x], max(3, round(len(x) * (.62 if lod == "mid" else .36))))[0]; m = len(x); t = unit(np.gradient(x, axis=0)); high = smooth(-.06, .0, x[:, 1]); out = x - np.c_[np.zeros(m), np.where(x[:, 1] > hc[1] - .02, hc[1] - .02, x[:, 1]), np.full(m, hc[2])]; out = unit(out + 1e-6); far_out = out; out = unit(out - t * (out * t).sum(1, keepdims=True)); sd = np.cross(t, out); a = s.R[i]; nn = unit(out * np.cos(a) + sd * np.sin(a)); sd = np.cross(t, nn); a0, a1, _ = s.T[i]; nc = s.M[i] if fine else 1; W = s.W[i] * wider if not flat else flat[1] * (1. if lod == "mid" else 1.5); long = np.r_[0, np.cumsum(np.linalg.norm(np.diff(x, axis=0), axis=1))]; r_ = rs.rand(nc, 8)
             for c in range(nc):
                 last = m if nc == 1 else max(4, int(round((m - 1) * (.84 + .20 * r_[c, 0])))) + 1; last = min(last, m); u = np.linspace(0, 1, last); l = long[:last]; y, w = x[:last], np.full(last, W / 2)
                 if nc > 1: f = (.0004 + .0007 * r_[c, 1]) * (3. if r_[c, 7] < .16 else 1.) * (.4 + 2.2 * u * u); k1 = 6.28 / (.03 + .03 * r_[c, 2]); of = (((c + .5) / nc) * 2 - 1) * W * .41 + (r_[c, 3] - .5) * W * .16; y = y + sd[:last] * (of * (.75 + .25 * smooth(0, .03, l)) * (1 - .35 * smooth(.7, 1, u)) + f * np.sin(l * k1 + 6.28 * r_[c, 4]))[:, None] + nn[:last] * (((r_[c, 5] - .5) * .0040) * smooth(0, .02, l) + f * np.cos(l * k1 * .83 + 6.28 * r_[c, 6]))[:, None]; w = np.full(last, W / nc * .92)
-                w = w * (a0 + (1 - a0) * smooth(0, .22, u)) * (1 - (1 - a1) * smooth(.62, 1, u)); k_ = (s.S[i] + c * 3) % 8
-                for e in (-1, 1): V.append(y + sd[:last] * (w * e)[:, None]); Nn.append(unit(far_out[:last] * .90 + nn[:last] * .12 + sd[:last] * .24 * e)); U.append(np.c_[np.full(last, (k_ + .015 + .485 * (e + 1)) / 8), u]); C.append(np.full(last, s.C[i] * (.94 + .12 * r_[c, 1])) * (.84 + .16 * smooth(0, .12, u)))
+                w = w * (a0 + (1 - a0) * smooth(0, .22, u)) * (1 - (1 - a1) * smooth(.62, 1, u)); k_ = (s.S[i] + c * 3) % 8 if not flat else 8 + s.S[i] % 4; v_ = u if not flat else flat[2] + (flat[3] - flat[2]) * u; w = w if not flat else np.full(last, W / 2) * (.62 + .38 * smooth(0, .3, u))
+                for e in (-1, 1): V.append(y + sd[:last] * (w * e)[:, None]); Nn.append(unit(far_out[:last] * .90 + nn[:last] * .12 + sd[:last] * .24 * e)); U.append(np.c_[np.full(last, (k_ + .015 + .485 * (e + 1)) / 12), v_]); C.append(np.full(last, s.C[i] * (.94 + .12 * r_[c, 1])) * (.84 + .16 * smooth(0, .12, u)))
                 q = np.arange(last - 1); Fq.append(np.stack([o + q, o + q + 1, o + last + q + 1, o + last + q], 1)); o += 2 * last
         V, Nn = np.concatenate(V), np.concatenate(Nn); return dict(v=s.h.to(V), f=np.concatenate(Fq), uv=np.concatenate(U), n=Nn @ s.h.turn.T, c=np.concatenate(C))
 def curl(X, a, wave, seed, start=.02):
@@ -108,6 +111,9 @@ def curl(X, a, wave, seed, start=.02):
     for x in X:
         L = np.linalg.norm(np.diff(x, axis=0), axis=1).sum(); wv = wave * (.8 + .4 * rs.rand()); m = max(5, int(L / wv * 5.2) + 1); y = resample([x], m)[0]; t = unit(np.gradient(y, axis=0)); u = np.linspace(0, L, m); e = unit(np.cross(t, [0, .3, 1.])); g = np.cross(t, e); ph = 14. * x[0, 1] + 9. * x[0, 2] + (rs.rand() - .5) * 1.1; h = 1 if x[0, 0] > 0 else -1; w = ph + h * 2 * np.pi * u / wv; am = a * (.75 + .5 * rs.rand()) * smooth(0, start * 2, u); o.append(y + e * (np.cos(w) * am)[:, None] + g * (np.sin(w) * am)[:, None])
     return o
+def turns_of(X, wave, short=False):
+    """The painted curls have five turns: a lock shows its last ones, a very short one some in the middle, where they are full."""
+    t = [min(1., np.linalg.norm(np.diff(x, axis=0), axis=1).sum() / (5 * wave)) for x in X]; return [(.24, .24 + max(.18, min(.52, q))) if short else (1 - max(.45, q), 1.) for q in t]
 def loose(hd, H, seed=5):
     """Hair that hangs: ropes rooted in the scalp, lying on shoulders and chest, keeping off each other."""
     k = hd.k; rs = np.random.RandomState(seed); part = H.get("part", .012); R, Rn, ins, az = hd.roots(H["locks"], seed, lambda x, i, a: np.where(i < .012, .70, 1.) * np.where((np.abs(x[:, 0] - part) < .02) & (x[:, 2] > hd.hc[2] - .03), .62, 1.)); NL = len(R); hc = hd.hc; front = smooth(1.45, .55, az); crown = smooth(.005, .075, R[:, 1] - hc[1]); behind = smooth(-.005, -.045, R[:, 2] - hc[2]); side = np.where(R[:, 0] > part * (1 - behind) + (rs.rand(NL) - .5) * .012, 1., -1.); wide = np.clip(np.abs(R[:, 0]) / .045, .12, 1); tuck = np.where(side > 0, *H.get("tuck", (0, 0))) * front * smooth(.10, .055, R[:, 1] - .02 * (1 - front)); lift = H.get("lift", .10)
@@ -134,7 +140,7 @@ def rope(way, rad, hd, turns=9, seg=34, sides=5):
     t = unit(np.gradient(y, axis=0)); out = unit(y - np.c_[np.zeros(seg), y[:, 1], np.full(seg, hd.hc[2] - .02)]); e = unit(np.cross(t, out)); g = np.cross(e, t); V, Fq, Nn, U, C = [], [], [], [], []; o = 0; u = np.linspace(0, 1, seg); R = np.array([rad(a) for a in u])
     for s in range(3):
         w = 2 * np.pi * (turns * u + s / 3); c = y + e * (np.sin(w) * R * .62)[:, None] + g * (np.sin(2 * w) * R * .30)[:, None]; tt = unit(np.gradient(c, axis=0)); a = unit(np.cross(tt, g)); b = np.cross(a, tt); r = R * .62
-        for i in range(sides): p = 2 * np.pi * i / sides; n = a * np.cos(p) + b * np.sin(p); V.append(c + n * r[:, None] * np.array([1.0])[None]); Nn.append(n); U.append(np.c_[np.full(seg, (s + .1 + .8 * abs(2 * i / sides - 1)) / 4), u * .8]); C.append(np.full(seg, .85 + .1 * s))
+        for i in range(sides): p = 2 * np.pi * i / sides; n = a * np.cos(p) + b * np.sin(p); V.append(c + n * r[:, None] * np.array([1.0])[None]); Nn.append(n); U.append(np.c_[np.full(seg, (s + .1 + .8 * abs(2 * i / sides - 1)) / 6), u * .8]); C.append(np.full(seg, .85 + .1 * s))
         j = np.arange(seg - 1)
         for i in range(sides): q = o + i * seg; z = o + ((i + 1) % sides) * seg; Fq.append(np.stack([q + j, z + j, z + j + 1, q + j + 1], 1))
         o += sides * seg
@@ -180,17 +186,17 @@ def grow(D, H):
     hd = Head(D, H); k = hd.k; st = H["cut"]; P = D.F.pose(D.how); ins, _ = hd.inside(hd.at(P[:N])); near_edge = .011; scalp = smooth(-.0015, near_edge, ins) ** 1.3 * (D.F.W0[:N, D.F.names.index("head")] > .5); L = Locks(hd); more = []; sg = np.sign(H.get("part", .02)) or 1.; hc = hd.hc; seed = H.get("seed", 5)
     c_ = H["colour"].lstrip("#"); S0 = 1 if sum(int(c_[i:i + 2], 16) for i in (0, 2, 4)) > 400 else None  # (grey and white hair: light and darker strips side by side)
     if st in ("long", "wavy", "bob", "curls", "mane"):
-        P_ = dict(long=dict(long=.42, locks=150, thick=(.0024, .0060)), wavy=dict(long=.36, locks=146, thick=(.0028, .0072), lift=.22), bob=dict(long=.215, locks=150, thick=(.0028, .0066), front=(1, 1), points=12, lift=.16), curls=dict(long=.30, locks=130, thick=(.0045, .0125), lift=.50, stiff=.015), mane=dict(long=.17, locks=150, thick=(.0028, .0068), points=10, lift=.20))[st]; q = {**P_, **H}; X, I = loose(hd, q, seed); wd = np.where(I["ins"] < .012, .0095, .0140) * k * q.get("wide", 1)
+        P_ = dict(long=dict(long=.42, locks=150, thick=(.0024, .0060)), wavy=dict(long=.36, locks=146, thick=(.0028, .0072), lift=.22), bob=dict(long=.215, locks=150, thick=(.0028, .0066), front=(1, 1), points=12, lift=.16), curls=dict(long=.30, locks=130, thick=(.0045, .0125), lift=.50, stiff=.015), mane=dict(long=.17, locks=150, thick=(.0028, .0068), points=10, lift=.20))[st]; q = {**P_, **H}; X, I = loose(hd, q, seed); wd = np.where(I["ins"] < .012, .0095, .0140) * k * q.get("wide", 1); X0 = [hd.at(hd.solid().off(hd.to(x), .0075)) for x in X] if st == "curls" else None  # (from further off curls are painted on plain strips)
         if st in ("wavy", "curls", "mane") or H.get("curl"): a, wv = H.get("curl", dict(wavy=(.0055, .110), curls=(.0085, .046), mane=(.0045, .085)).get(st, (.004, .1))); X = curl(X, a, wv, seed); X = [hd.at(hd.solid().off(hd.to(x), .0035)) for x in X]
         # (it falls before and behind the shoulder, not over it: there the arm moves)
-        nk = (D.F.J if D.how == "up" else D.F.at)["neck_01"]; X = [hd.at(hd.solid().off((lambda y: np.c_[np.sign(y[:, 0]) * np.where(np.abs(y[:, 0]) > .070 * k, np.abs(y[:, 0]) + (.070 * k + (np.abs(y[:, 0]) - .070 * k) * .22 - np.abs(y[:, 0])) * smooth(nk[1] + .045 * k, nk[1] - .025 * k, y[:, 1]), np.abs(y[:, 0])), y[:, 1:]])(hd.to(x)), .0035 + .0060 * smooth(nk[1] + .045 * k, nk[1] - .02 * k, hd.to(x)[:, 1]))) for x in X]  # (a little off the clothes: they move)
-        X = [over_edge(hd, x) for x in X]
+        nk = (D.F.J if D.how == "up" else D.F.at)["neck_01"]; fall = lambda X: [over_edge(hd, hd.at(hd.solid().off((lambda y: np.c_[np.sign(y[:, 0]) * np.where(np.abs(y[:, 0]) > .070 * k, np.abs(y[:, 0]) + (.070 * k + (np.abs(y[:, 0]) - .070 * k) * .22 - np.abs(y[:, 0])) * smooth(nk[1] + .045 * k, nk[1] - .025 * k, y[:, 1]), np.abs(y[:, 0])), y[:, 1:]])(hd.to(x)), .0035 + .0060 * smooth(nk[1] + .045 * k, nk[1] - .02 * k, hd.to(x)[:, 1])))) for x in X]; X = fall(X)  # (a little off the clothes: they move)
+        if X0: X0 = fall(X0)
         # (no lock crosses the throat, none stands off in a loop)
         w_ = np.array([hd.to(x) for x in X], object) if len({len(x) for x in X}) > 1 else [hd.to(x) for x in X]; ok = []
         for x, y in zip(X, w_):
             y = np.asarray(y, float); d = np.diff(y, axis=0); d = d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9); low = y[:, 1] < nk[1] + .035 * k; before = low & (y[:, 2] > nk[2] + .02); kink = (d[1:] * d[:-1]).sum(1).min() if st not in ("curls",) and len(d) > 1 else 1.; loop = (y[:, 1] > nk[1] - .015) & (y[:, 1] < nk[1] + .085 * k) & (np.abs(y[:, 0]) > (.125 if st == "curls" else .098) * k); ok.append(not (before & (np.abs(y[:, 0]) < .040 * k)).any() and not loop.any() and kink > (-.2 if st in ("wavy", "mane") else .1))
-        X, wd = [x for x, o in zip(X, ok) if o], wd[np.array(ok)]
-        L.add(X, wd, 1., seed=seed, roll=.4 if st == "curls" else .25, taper=(.5, .72), strips=2 if st == "curls" else 3); n0 = len(X); X2 = [x + np.array([0, .002, 0]) + (x - [0, x[len(x) // 2][1], hc[2]]) * .018 for x in list(X)[::2]]; L.add([x[: max(4, int(len(x) * .86))] for x in X2], wd[::2] * .8, 1.02, seed=seed + 9, roll=.25, seen=1, strips=2)
+        X, wd = [x for x, o in zip(X, ok) if o], wd[np.array(ok)]; X0 = [x for x, o in zip(X0, ok) if o] if X0 else None
+        L.add(X, wd, 1., seed=seed, roll=.4 if st == "curls" else .25, taper=(.5, .72), strips=2 if st == "curls" else 3, plain=(X0, a * 2.3 + wd * .5, turns_of(X0, wv)) if X0 else None); n0 = len(X); X2 = [x + np.array([0, .002, 0]) + (x - [0, x[len(x) // 2][1], hc[2]]) * .018 for x in list(X)[::2]]; L.add([x[: max(4, int(len(x) * .86))] for x in X2], wd[::2] * .8, 1.02, seed=seed + 9, roll=.25, seen=1, strips=2)
     elif st in ("short", "side", "crop", "curly", "fringe", "pixie", "buzz"):
         top_ = lambda x: smooth(.045, .085, x[:, 1]); fr = lambda x: smooth(hc[2] - .01, hc[2] + .06, x[:, 2])
         if st == "side": way = lambda x, n, az: np.c_[-sg * (.8 * top_(x) + .1), -.95 * (1 - top_(x)) - .05, -.35 * top_(x) - .10 - .5 * (1 - top_(x)) * smooth(1.0, 2.2, az)]; long = lambda x, i, a: k * (.015 + .036 * top_(x) + .010 * fr(x) * top_(x)); lift = lambda x, i, a: .003 + .010 * top_(x) + .006 * fr(x) * top_(x); rise = lambda x, i, a: .10 + .42 * top_(x)
@@ -202,8 +208,9 @@ def grow(D, H):
         if st == "fringe": bald = lambda x: (x[:, 1] > .052 * k) & True; only = lambda x, i, a: (x[:, 1] < .050 * k + .010 * np.sin(x[:, 2] * 90)) & (a > .95); q = hd.at(P[:N]); scalp = scalp * smooth(.060 * k, .046 * k, q[:, 1]) * smooth(.80, 1.0, np.abs(np.arctan2(q[:, 0], q[:, 2] - hc[2])))
         if st not in ("buzz", "crop"):
             n = dict(side=470, short=470, curly=330, fringe=360, pixie=460)[st]; X, I = combed(hd, n, way, long, seed, m=5, lift=lift, rise=rise, only=only, band=-.0015); wd = dict(side=.0030, short=.0030, curly=.0042, fringe=.0034, pixie=.0042)[st] * (1 + .35 * smooth(.03, .08, I["R"][:, 1])) * k
+            X0 = [np.asarray(x) for x in X] if st == "curly" else None
             if st == "curly": X = curl(X, .0045, .026, seed, .006); X = [hd.at(hd.solid().off(hd.to(x), .002)) for x in X]
-            e = smooth(.001, .014, I["ins"]); L.add(X, wd * (.70 + .30 * e), 1. if S0 is None else np.random.RandomState(seed + 7).choice([.72, 1., 1.18], len(X)), seed=seed, roll=.30, taper=(.50 + .30 * e, .45))
+            e = smooth(.001, .014, I["ins"]); L.add(X, wd * (.70 + .30 * e), 1. if S0 is None else np.random.RandomState(seed + 7).choice([.72, 1., 1.18], len(X)), seed=seed, roll=.30, taper=(.50 + .30 * e, .45), plain=(X0, .0150 * k, turns_of(X0, .026, True)) if X0 else None)
     if st in ("tail", "bun", "braid", "braids"):
         kn = hc + np.array(H.get("knot", dict(tail=(0, .022, -.104), bun=(0, .028, -.100), braid=(-.020, -.078, -.078), braids=(0, 0, 0))[st])) * k; knots = [kn] if st != "braids" else [hc + np.array([s_ * .066, -.078, -.040]) * k for s_ in (1, -1)]; R, Rn, ins2, az = hd.roots(230, seed, lambda x, i, a: np.where(i < .012, .62, 1.)); S = hd.solid(); m = 8; pr = H.get("part", 0.); K = np.array([min(knots, key=lambda q: 0 if len(knots) == 1 else (0 if q[0] * (x[0] - pr) > 0 else 1)) for x in R]); x, nn, X = R.copy(), Rn.copy(), [R]
         for j in range(1, m):  # (up and back from the forehead, then along the head to the knot)
@@ -223,12 +230,12 @@ def grow(D, H):
                 for i, dy in enumerate(np.linspace(0, end, 9)): x, y = s_ * (.090 - .014 * i / 8) * k, nk[1] - .040 - dy; h = T.ray_cast(Vector((x, y, nk[2] + .5)), Vector((0, 0, -1)))[0]; way.append([x, y, (h[2] if h is not None else nk[2]) + R0 * (1 - .35 * i / 8) * .95])
                 y = resample([np.array(way, float)], 30)[0]
                 for _ in range(5): y[1:-1] = (y[:-2] + 2 * y[1:-1] + y[2:]) / 4; y[2:] = S.off(y[2:], R0 * (1.02 - .36 * np.linspace(0, 1, 28)))
-                b = rope(hd.at(y), lambda u: R0 * (1 - .38 * u), hd, turns=end / .052 + 2); more.append(("braid", b)); more.append(("tie", hd.at(y)[-2], R0 * .62)); e = hd.at(y)[-1]; L.add([e + np.c_[np.linspace(0, .006 * j, 4), -np.linspace(0, .030, 4), np.linspace(0, .003 * j, 4)] for j in (-1, 0, 1)], .010 * k, 1., seed=2, roll=.8, strips=2)
+                b = {l: rope(hd.at(y), lambda u: R0 * (1 - .38 * u), hd, turns=end / .052 + 2, seg=g_, sides=n_) for l, g_, n_ in (("fine", 34, 5), ("mid", 24, 4), ("far", 9, 3))}; more.append(("braid", b)); more.append(("tie", hd.at(y)[-2], R0 * .62)); e = hd.at(y)[-1]; L.add([e + np.c_[np.linspace(0, .006 * j, 4), -np.linspace(0, .030, 4), np.linspace(0, .003 * j, 4)] for j in (-1, 0, 1)], .010 * k, 1., seed=2, roll=.8, strips=2)
     out = {}
     if L.X or more:
         S = hd.solid()
         for lod in ("fine", "mid", "far"):
-            ps = [L.build(lod)] if L.X else []; ps += [b for n_, b, *_ in more if n_ == "braid"]
+            ps = [L.build(lod)] if L.X else []; ps += [b[lod] for n_, b, *_ in more if n_ == "braid"]
             if not ps: continue
             for p in ps:
                 far = S.far(p["v"]); p["v"] = np.where((far < .0007)[:, None], S.off(p["v"], .0007), p["v"])
