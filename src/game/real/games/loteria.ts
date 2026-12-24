@@ -131,10 +131,11 @@ export class LoteriaTable {
   }
   /** His free hand: open towards the card while he speaks, beside his belt before that, so his arms don't fly about. */
   private offer(n: Npc, says: boolean) {
-    this.open = near(this.open, says && this.swap > 0.7 ? 1 : 0, this.dt, 3.2); const e = ss(0, 1, this.open); if (e < 0.01) { n.life.lead[1] = null; return; } const H = n.life.palms[1], t = this.t;
-    n.life.lead[1] = { to: V(-0.150 + 0.018 * Math.sin(t * 1.3), 1.085 + 0.022 * Math.sin(t * 2.1) + 0.012 * Math.sin(t * 4.7), 0.300 + 0.014 * Math.sin(t * 1.7)), turn: H.turn(V(0.60, 0.30 + 0.06 * Math.sin(t * 2.1), 0.74), V(0.10, 0.86, -0.42), this.openQ), grip: OFFER, share: e, pole: V(-0.55, -0.9, -0.2) };
+    this.open = near(this.open, says && this.swap > 0.7 ? 1 : 0, this.dt, 3.2); const e = ss(0, 1, this.open); if (e < 0.01) { n.life.lead[1] = null; return; } const H = n.life.palms[1], t = this.t, card = ss(0.25, 0.8, Math.sin(t * 1.15 + 0.6)), beat = 0.030 * Math.max(0, Math.sin(t * 5.3)) ** 2 * ss(-0.3, 0.4, Math.sin(t * 0.83)), mixV = (a: V3, b: V3) => a.lerp(b, card);
+    // (now an open hand to the players, now up towards the card; small beats with the words)
+    n.life.lead[1] = { to: mixV(V(-0.150 + 0.018 * Math.sin(t * 1.3), 1.085 + 0.022 * Math.sin(t * 2.1), 0.300 + 0.014 * Math.sin(t * 1.7)), V(0.015, 1.235, 0.355)).add(V(0, -beat, beat * 0.5)), turn: H.turn(mixV(V(0.60, 0.30 + 0.06 * Math.sin(t * 2.1), 0.74), V(0.80, 0.42, 0.42)).normalize(), mixV(V(0.10, 0.86, -0.42), V(-0.30, 0.80, -0.30)).normalize(), this.openQ), grip: OFFER, share: e, pole: V(-0.55, -0.9, -0.2) };
   }
-  /** (computers: how far away is sharp, and how soft the rest: the houses across the street, not the players) */ focus = 0; aperture = 0.0042;
+  /** (computers: how far away is sharp, and how soft the rest: the houses across the street, not the players) */ focus = 0; aperture = 0.0026;
   private open = 0; private openQ = new THREE.Quaternion();
   /** the old card onto the pile */
   private out() { const x = this.pileC.getContext("2d")!; x.clearRect(0, 0, 192, 290); x.drawImage(this.faceC, 0, 0, 192, 290); this.pileT.needsUpdate = true; }
