@@ -6,7 +6,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 |---|---|---|---|---|---|---|
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 20:41 |  |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 7.6 | 4 |  | the trees behind the windows wait for the finer pictures; dark blotches on the ring's apron (its light is coarse there); her shorts pale |
-| room gym | `room-gym.jpg` | review-14 | 7.2 | 4 |  | the blurred trees in the back windows (views.mjs again), standing guests without sports clothes, a plain ring apron |
+| room gym | `room-gym.jpg` | review-14 | 7.2 | 4 | 22:26 | the blurred trees in the back windows (views.mjs again), standing guests without sports clothes, a plain ring apron |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.3 | 4 |  | Doña Lupe's braid and parting are pale grey bands; her tray stays level but she holds it far out |
