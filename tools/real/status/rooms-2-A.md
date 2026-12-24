@@ -5,3 +5,6 @@ orders on their rail over the pass (`tickets`), a radio, hooks with hat, apron a
 
 **La Cocina de Lucía: done** (5.5 in the review). An old warehouse now: four posts carry two beams under the joists, so the hall has places in it; one wall jade green, a dark green band all round that was painted many times and is chipped by the chairs;
 lamps hang 80 to 95 cm over the tables; a long family table by the window with a bench and chairs that don't match; Lucía's slate with today's dishes behind the door; the till, card reader, water bottle, crates of soda, radio, the family's photographs. `reach.mjs` ok.
+
+**El Muelle: done** (7 in the review). The side to the sea is open to the floor now, with a rail of wood and rope; the sea fills the picture. Low basket lamps over the tables, green enamel lamps over the catch, which lies in crushed ice; the string of bulbs hardly lit by day;
+posts dark and salty at the foot; sauces, napkins and a QR menu on the tables, till, card reader, radio, an ice chest, crates, mooring rope, a lifebuoy, an oar. `reach.mjs` ok. (Ice everywhere is whiter: `eat.ts` `ice`.)
