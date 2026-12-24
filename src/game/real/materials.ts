@@ -17,7 +17,7 @@ export interface Look {
   field?: { map: THREE.Texture; at: THREE.Vector4 };
   /** a room's own (rooms/room.ts): its four colours for a surface that holds masks (three, and the ground), its sheet of
    *  pictures and signs and the sheet of goods, and the box its reflections are caught in (corner, corner, from where) */
-  palettes?: Record<string, RGB3[]>; sheets?: Record<string, THREE.Texture>; box?: { lo: THREE.Vector3; hi: THREE.Vector3; at: THREE.Vector3; /** how light a room is in the middle, and how much further apart its light and dark are drawn (rooms/room.ts `DEEP`) */ deep?: { value: THREE.Vector2 } };
+  palettes?: Record<string, RGB3[]>; sheets?: Record<string, THREE.Texture>; box?: { lo: THREE.Vector3; hi: THREE.Vector3; at: THREE.Vector3; /** how light a room is in the middle, and how much further apart its light and dark are drawn (rooms/room.ts `DEEP`) */ deep?: { value: THREE.Vector2 }; polish?: number };
   /** how a room's floor is used (rooms/wear.ts) */
   wear?: { map: THREE.Texture; at: THREE.Vector4 };
 }
@@ -177,7 +177,8 @@ export function materials(L: Look): (name: string) => THREE.Material {
     if (name === "glow") { const g = new THREE.MeshBasicMaterial({ vertexColors: true }); g.name = "real-glow"; made.set(name, g); return g; }
     if (name.endsWith("-lit")) { const g = new THREE.MeshBasicMaterial({ vertexColors: true, map: L.sheets?.[name.slice(0, -4)] ?? null, alphaTest: 0.4, alphaToCoverage: true }); g.name = "real-lit"; made.set(name, g); return g; }
     const sheet = L.sheets?.[name.replace(/-.*/, "")], d = sheet ? { surf: "plain", special: "in" as const, env: name.endsWith("-gloss") ? 1 : 0.45, rough: name.endsWith("-gloss") ? 0.4 : 1.25, bump: 0 } as Def : DEFS[name] ?? MORE[name] ?? DEFS.plain, t = L.surfaces[d.surf];
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 1, metalness: d.metal ?? 0, shadowSide: THREE.DoubleSide, envMapIntensity: d.env ?? 0.6, map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(d.bump ?? 1, d.bump ?? 1) });
+    const wax = d.special === "floor" ? L.box?.polish ?? 1 : 1; // (a room's floor can be polished more than others of its kind)
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: (d.rough ?? 1) * wax, metalness: d.metal ?? 0, shadowSide: THREE.DoubleSide, envMapIntensity: (d.env ?? 0.6) / Math.sqrt(wax), map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(d.bump ?? 1, d.bump ?? 1) });
     if (name === "thatch" || d.two) m.side = THREE.DoubleSide; // (the fringe of a palapa is seen from under it too)
     t.map.repeat.setScalar(1 / t.s); t.normal.repeat.setScalar(1 / t.s); if (sheet) { m.map = sheet; m.normalMap = null; }
     const pal = d.palette ? (L.palettes?.[name] ?? [[0.03, 0.08, 0.3], [0.75, 0.45, 0.06], [0.45, 0.12, 0.05], [0.82, 0.78, 0.68]]).map((c) => new THREE.Vector3(...c)) : null, box = L.box;

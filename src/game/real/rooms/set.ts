@@ -16,6 +16,8 @@ export interface RoomSpec {
   /** the light map's size on computers (half of it on phones): 1024, or 2048 for the halls */ size?: number;
   /** a room's own three colours and ground for `pasta`, `pastaflor`, `ajedrez` (first and last), `talavera` */ palettes?: Record<string, RGB[]>;
   /** how far the film's eye opens (4.2): higher = brighter */ exposure?: number; /** how bright the street is behind the windows (1.5; 1 = as when one stands in it) */ outside?: number;
+  /** how much further apart its light and dark are drawn (room.ts `DEEP`, 0.35); below 0: nearer to each other, as in a white, empty room full of daylight */ deep?: number;
+  /** how rough its floor is against others of its kind (1; 0.5: waxed, the windows show in it) */ polish?: number;
   /** how much stronger the sky's light comes in than outdoors (5: as a photographer's lamp outside the window would help it) */ day?: number;
   /** the walls' sides through which one sees out, and how far off the houses there are (m) */ views?: Partial<Record<Side, number>>;
   build(R: RoomSet): void; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];

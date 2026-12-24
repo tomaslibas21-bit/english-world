@@ -14,7 +14,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 5.0 | 2 | 21:07 |  |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.0 | 3 |  | the lawn beside it is one flat green; the learner's arms in the throw |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 20:59 |  |
-| room apartments | `room-apartments.jpg` | review-14 | 5.2 | 3 | 20:58 |  |
+| room apartments | `room-apartments.jpg` | review-14 | 6.4 | 4 |  | the painter's cloth and the sofa's lie too stiff; the view through the windows is flat |
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | |  |
 | room town-hall | `room-town-hall.jpg` | review-14 | 5.5 | 3 | 21:11 |  |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 5.5 | 3 |  |  |
