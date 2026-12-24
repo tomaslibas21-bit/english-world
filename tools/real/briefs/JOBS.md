@@ -15,7 +15,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms D: halls | `rooms.md` | taken, 24 Dec 12:00 |
 | Rooms E: living and working | `rooms.md` | taken, 24 Dec 12:21 |
 | Town: beach and sea | `town.md` | taken, 24 Dec 12:47 |
-| Town: beyond the last houses | `town.md` | free |
+| Town: beyond the last houses | `town.md` | taken, 24 Dec 12:50 |
 | Town: surfaces, light and sharpness | `town.md` | free |
 | Town: centre | `town.md` | free |
 | Town: east and south | `town.md` | free |
