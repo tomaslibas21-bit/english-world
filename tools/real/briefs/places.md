@@ -21,7 +21,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 |  | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 |  | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | seen with its last light at 23:55: people's hair and hands; the street behind the side window without trees |
-| room sproutly | `room-sproutly.jpg` | review-14 | 7.9 | 5 |  | the new light has to arrive; the window on the left looks onto open sea; carpets flat |
+| room sproutly | `room-sproutly.jpg` | review-14 | 7.9 | 5 | 23:56 | the new light has to arrive; the window on the left looks onto open sea; carpets flat |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.9 | 4 |  | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; the backdrop's palms are cut out hard |
 | room police | `room-police.jpg` | review-14 | 7.9 | 5 |  | seen with its last light at 23:55: the floor in the shade darker than on the photograph; walls flat where its lime has clouds; the people's hands and hair |
 | town station platform | `town-station.jpg` | town-4 | 7.9 | 6 |  | the new light has to arrive; the coach is a plain older one beside the photograph's; the first pane at the roof's end shows more of the hall than of the trees |
