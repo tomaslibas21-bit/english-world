@@ -9,7 +9,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gym | `room-gym.jpg` | review-14 | 7.2 | 4 |  | the blurred trees in the back windows (views.mjs again), standing guests without sports clothes, a plain ring apron |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
-| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 6.0 | 3 |  | light in the café flat and pale beside the photograph; the learner's back fills a third; Doña Lupe's parting shows grey |
+| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 6.0 | 3 | 21:40 | light in the café flat and pale beside the photograph; the learner's back fills a third; Doña Lupe's parting shows grey |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 6.6 | 3 |  | the patterned tiles are redder and stronger than in the photograph; the learner bends over the corner instead of the middle |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 7.3 | 3 |  | shirt a little bright in the patch of sun, few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.0 | 3 |  | the lawn beside it is one flat green; the learner's arms in the throw |
@@ -34,7 +34,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game phone calls |  | review-13, review-15 | 6.0 | 2 | 21:34 |  |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
-| game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 |  |  |
+| game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 | 21:40 |  |
 | room office | `room-office.jpg` | review-14 | 7.0 | 4 |  | windows look onto blurred houses instead of trees; carpet and rug are flat |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 7.3 | 4 |  | the wall on the left is green where the photograph's is white; guests' faces |
