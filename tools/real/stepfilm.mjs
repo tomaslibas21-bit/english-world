@@ -5,18 +5,19 @@
 //   setup: steps before it, in real time: ["at",[x,z,yaw,pitch?]] ["in","sunny-cup"] ["out"] ["talk",["mia","x"]] ["go","mia"] ["press","e"] ["down","w"] ["up","w"] ["wait",2] ["js","code"] ["click","text"]
 //   keys: the same steps at a moment of the film, [seconds, "down", "w"]; cam: places of a camera of our own in town, [x,y,z, lookx,looky,lookz, fov?] each, gone through softly
 //   track: the same, but seen from the learner: metres to their right, up, ahead of them (they look ahead), first where it stands, then where it looks; it goes along with them
+//   --phone: as a phone draws it (much less memory: the only way on a small machine)
 //   --sound: beside each film NAME.json, what one hears there (then: node tools/real/sound.mjs NAME.wav --log=NAME.json, and ffmpeg puts the two together)
 //   turn: how far the look goes round during the shot (rad); ui: with the words over the picture (slower: 30 pictures a second); rest: clock runs this long (s) before the first picture
 import fs from "node:fs"; import { spawn } from "node:child_process"; import { open } from "./browser.mjs";
 const [out, list, ...flags] = process.argv.slice(2), opt = (n, d) => flags.find((f) => f.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d, [w, h] = opt("size", "1920x1080").split("x").map(Number), FPS = +opt("fps", 60), only = opt("only", "")?.split(",").filter(Boolean); fs.mkdirSync(out, { recursive: true });
-const { page: p, close } = await open("about:blank", { width: w, height: h, ready: null });
+const PHONE = flags.includes("--phone"), { page: p, close } = await open("about:blank", { width: w, height: h, ready: null, mobile: PHONE });
 await p.addInitScript(() => {
   const real = performance.now.bind(performance), date = Date.now.bind(Date), raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window); let on = false, t = 0, shift = 0, q = [], id = 1e6; const now = () => (on ? t : real() + shift);
   performance.now = now; Date.now = () => Math.round(date() - real() + now()); window.requestAnimationFrame = (f) => (on ? (q.push([++id, f]), id) : raf(() => f(now()))); window.cancelAnimationFrame = (i) => (i >= 1e6 ? void (q = q.filter((x) => x[0] !== i)) : caf(i));
   window.__clock = { hold() { t = now(); on = true; }, go() { shift = t - real(); on = false; const l = q; q = []; for (const [, f] of l) raf(() => f(now())); }, tick(ms) { t += ms; const l = q; q = []; for (const [, f] of l) try { f(t); } catch (e) { console.error("tick", e); } } };
 });
 p.on("pageerror", (e) => console.log("ERROR", String(e).slice(0, 200))); await p.goto(`http://localhost:${process.env.GAME_PORT ?? 5403}/?style=cinematic`, { waitUntil: "commit" }); await p.waitForTimeout(2500);
-await p.locator("input").first().fill("Tomas"); await p.getByText(flags.includes("--woman") ? "Woman" : "Man", { exact: true }).first().click(); await p.locator("button.ts-go").click();
+await p.locator("input").first().fill("Tomas"); await p.getByText(flags.includes("--woman") ? "Woman" : "Man", { exact: true }).first().click(); if (PHONE) await p.getByText("3D town", { exact: true }).first().click({ timeout: 4000 }).catch(() => {}); await p.locator("button.ts-go").click();
 await p.waitForFunction(() => document.querySelector(".real-veil") && !document.documentElement.classList.contains("real-wait"), null, { timeout: 190000 }); await p.waitForTimeout(600);
 const g = (f, x) => p.evaluate(f, x).catch((e) => console.log(String(e).slice(0, 300)));
 if (!flags.includes("--flight")) { await p.keyboard.press("Escape"); await p.waitForFunction(() => window.__ew.game.zone.id === "airport", null, { timeout: 30000 }); await p.waitForTimeout(2000); await g(() => window.__ew.game.exitInterior()); await p.waitForTimeout(4000); await p.getByText("OK", { exact: true }).first().click({ timeout: 1500 }).catch(() => {}); }

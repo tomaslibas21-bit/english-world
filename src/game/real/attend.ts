@@ -11,14 +11,22 @@ const turn = (a: number, b: number) => { let d = (b - a) % (2 * Math.PI); if (d 
 const EYE = new THREE.Vector3(), TO = new THREE.Vector3();
 
 export class Attention {
-  /** what they look at now, for `hero.move.glance` */ now: { p: THREE.Vector3; kind: Kind } | null = null;
+  /** what they look at now, for `hero.move.glance` */ now: { p: THREE.Vector3; kind: Kind; quick?: boolean } | null = null;
   /** a nod for somebody who has just come close and whose eyes they met: 0, or how far it has got (hero.move.mood.greet) */ nod = 0;
   private s: Sight | null = null; private t = 0; private T = 0; private rest = 0.8; private time = 0; private seen = new Map<object, number>(); private seed = 7; private near = new Map<object, number>(); private look = 0;
   constructor() { if (import.meta.env?.DEV && typeof window !== "undefined") ((window as unknown as { __attend?: Attention[] }).__attend ??= []).push(this); }
   private r() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
+  /** At a run nothing holds them but whoever they will pass within arm's reach: half a look, then the way again. */
+  private pass(dt: number, p: THREE.Vector3, f: number, all: () => Iterable<Sight>) {
+    const S = Math.sin(f), C = Math.cos(f), at = (s: Sight) => { const x = s.o.x - p.x, z = s.o.z - p.z; return [x * S + z * C, Math.abs(x * C - z * S)]; }; this.rest = Math.max(this.rest, 0.7);
+    if (this.s && this.now?.quick) { this.t += dt; const [a] = at(this.s); if (this.t > this.T || a < 0.7) { this.seen.set(this.s.o, this.time); this.s = this.now = null; this.look = 0.5; } else { this.now.p.x = this.s.o.x; this.now.p.z = this.s.o.z; } return this.now; }
+    this.s = this.now = null; this.look -= dt; if (this.look > 0) return null; this.look = 0.12;
+    for (const s of all()) { if (s.kind !== "one") continue; const [a, b] = at(s); if (a < 1.6 || a > 5.5 || b > 1.25 || this.time - (this.seen.get(s.o) ?? -99) < 8) continue; this.s = s; this.t = 0; this.T = 0.38 + this.r() * 0.2; this.now = { p: new THREE.Vector3(s.o.x, s.y, s.o.z), kind: "one", quick: true }; break; }
+    return this.now;
+  }
   /** Each picture. `p`: where they stand, `f`: which way they face, `v`: how fast they go; `free`: nobody talks to them, their eyes are their own; `all`: what there is to see; `clear`: 1 if nothing stands between. */
   update(dt: number, p: THREE.Vector3, eye: number, f: number, v: number, free: boolean, all: () => Iterable<Sight>, clear: (a: THREE.Vector3, b: THREE.Vector3) => number) {
-    this.time += dt; if (this.nod > 0) { this.nod += dt / 0.85; if (this.nod > 1.7) this.nod = 0; } const goes = v > 0.35; if (!free || v > 2.4) { this.s = this.now = null; this.rest = Math.max(this.rest, 0.7); return null; }
+    this.time += dt; if (this.nod > 0) { this.nod += dt / 0.85; if (this.nod > 1.7) this.nod = 0; } const goes = v > 0.35; if (free && v > 2.4) return this.pass(dt, p, f, all); if (!free || this.now?.quick) { this.s = this.now = null; this.rest = Math.max(this.rest, 0.7); if (!free) return null; }
     if (this.s) { // (as long as it is worth it, and as long as one can still turn to it)
       this.t += dt; const s = this.s, x = s.o.x - p.x, z = s.o.z - p.z, a = Math.abs(turn(f, Math.atan2(x, z))), d = Math.hypot(x, z); if (this.t > (goes ? Math.min(this.T, 1.5) : this.T) || a > (goes ? 1.35 : 1.9) || d > s.r * 1.3 || d < 0.35) { this.seen.set(s.o, this.time); this.s = this.now = null; this.rest = (goes ? 1.6 : 1.0) + this.r() * (goes ? 3.4 : 2.6); }
       else { const w = this.now!.p, k = 1 - Math.exp(-dt * 9); w.x += (s.o.x - w.x) * k; w.z += (s.o.z - w.z) * k; w.y = s.y; } }
