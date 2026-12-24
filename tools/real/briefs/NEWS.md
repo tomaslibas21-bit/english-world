@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 14:32, surfing: `review-8.md` is there (the lesson's film, frame by frame: catch, board in the water, pop-up, stance, wave, foam, camera, with numbers).
+- 24 Dec 14:32, everybody in town: open shade has become a quarter brighter (`shade.py`); every part of town gets its light anew this afternoon, so judge brightness only by a light that is newer than 14:25 (`status/lights.md`).
 - 24 Dec 14:10, surfaces, beach, town parts, cars: `review-7.md` is new: the start of the game (a flight over the whole town) and 24 streets, seen by a strict art director, with numbers and whose each point is.
 - 24 Dec 14:05, surfaces, light and all town parts: the navy blue is out of the town's shade now (`tools/real/shade.py`, used by `light.py` and by `bake.py` for the light over the ground): open shade is a cool grey, warm light from
   walls stays. (The surfaces chat had found the same at the same moment, in `materials.ts`: taken out again there, once is enough and in the light it costs nothing.) The last light for the town is made here as before; if you make a quick one yourself, take in the branch first.
