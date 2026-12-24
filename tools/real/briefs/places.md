@@ -45,7 +45,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 7.5 | 4 |  | yellow blossoms (tree and bush) are flat blobs without petals; no spots of shade on the paving in front |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
-| game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 |  |  |
+| game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 | 21:56 |  |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 | 21:44 |  |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
