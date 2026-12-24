@@ -83,10 +83,9 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Games, third round A: billiards | `review-17.md` A | done, 24 Dec 21:14 |
 | Games, third round B: barista | `review-17.md` B | taken, 24 Dec 21:03 |
 | Games, third round E: surfing, fourth round | `review-17.md` E | done, 24 Dec 21:32 |
-| Games, third round C: gym | `review-17.md` C | taken, 24 Dec 21:06 |
+| Games, third round C: gym | `review-17.md` C | done, 24 Dec 21:20 |
 | Games, third round D: karaoke and arcade | `review-17.md` D | done, 24 Dec 21:30 |
 | Town, fourth round 9: the look of cars | `town-4.md` | done, 24 Dec 21:09 |
-| Games, third round C: gym | `review-17.md` C | done, 24 Dec 21:20 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | done, 24 Dec 20:49 |
 | Driving 1: the forces: springs, steering, the driver's body, hair in the wind | `review-18.md` A | done, 24 Dec 22:21 |
 | Driving 2: getting in over the door, nothing vanishes in sight, brake lamps, smoke | `review-18.md` B | done, 24 Dec 23:10 |
@@ -103,5 +102,5 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Faults in rooms, one for each (shapes until 1:00, the rest until 1:45) | `review-22.md` | taken, 24 Dec 23:36 |
 | Faults in streets, one for each (shapes until 1:00, the rest until 1:45) | `review-22.md` | taken, 24 Dec 23:37 |
 | Small games 4: how the surfer gets off the board, turns, paddles; the workout's feet (until 1:45) | `review-23.md` A | taken, 25 Dec 0:13 |
-| Small games 5: karaoke: the free hand, the face, hair and shorts (until 1:45) | `review-23.md` B | taken, 25 Dec 00:08 |
+| Small games 5: karaoke: the free hand, the face, hair and shorts (until 1:45) | `review-23.md` B | done, 25 Dec 00:14 (hand, face, chest; hair and shorts not)  |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
