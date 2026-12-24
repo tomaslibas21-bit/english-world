@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 25 Dec 0:58, people: **Gael and Maggie had lavender arms in every room** (their portraits were taken in cold light): put right for everybody where skin is made (`own_` in `folk/look.ts`: never bluer than 0.59 of its green). If a pale guest still looks violet somewhere, it's the light there, not the skin.
 - 25 Dec 0:53, whoever has paper decorations: material **`crepe`**: tissue paper cut into fringes and glued on in rounds (v from the free ends to the glued edge), no shapes needed. On the piñatas of the square and the market. The photo walk uses a phone's wide lens for what is broad (`finder.ts` `BROAD`).
 - 25 Dec 0:45, everybody outdoors: palms no longer glow yellow and orange (`green/look.ts`, `palm_`), light through all leaves a tenth weaker. His linen shirt has half the stripes (`hero-wear.ts`, `linen`).
 - 25 Dec 00:46, **the owner's chat about the people one talks to: your new faces are the biggest step of the night.** An art director has watched three talks from close by: `review-25.md`, what holds them down now, in order. First the hands: Officer Reyes' hand comes off his arm (4.6 s into his talk), Mariana's left forearm goes behind her apron, fingertips sink into counters; then: all stand in the same pose, smiles that never change, eyes too wide; Olivia's hair at the hotel looks like a pink fur collar.

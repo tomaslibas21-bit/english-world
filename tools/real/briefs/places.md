@@ -22,7 +22,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 |  | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 |  | carpets flat; the ceiling a little less golden; the wall of plants dark |
-| game karaoke | `karaoke.jpg` | review-13, review-15 | 8.0 | 5 | 00:45 | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; his head covers the middle of the word |
+| game karaoke | `karaoke.jpg` | review-13, review-15 | 8.1 | 6 |  | the shorts stand off like a skirt; the café's light is cooler than on the photograph; the listener sits in the middle of the picture (behind the game's panel) |
 | room police | `room-police.jpg` | review-14 | 8.1 | 6 |  | the patch of sun in the middle larger than on the photograph; the people's hands and hair |
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 |  | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
 | town Las Palmas, south |  | town-4 | 8.0 | 7 |  | washing on the balconies hangs like boards; the trees at the street's south end are round balls |
