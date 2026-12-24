@@ -19,7 +19,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 |  | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 7.3 | 5 |  | posters and the plan on the wall are flat drawings; the street behind the windows is dark and blurred; the sun on the model's table too bright |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 7.4 | 5 | | the high window shows only sky, no leaves; the counter's front and the glass case are plain; the last light has to arrive |
-| room dans-house | `room-dans-house.jpg` | review-14 | 7.0 | 4 |  | the garden behind the windows is blurred; no hard patches of sun by the hammock |
+| room dans-house | `room-dans-house.jpg` | review-14 | 7.0 | 4 | 22:16 | the garden behind the windows is blurred; no hard patches of sun by the hammock |
 | room bank | `room-bank.jpg` | review-14 | 6.9 | 4 | 22:05 | the front plant and the blue runner hide the shining floor; the glass before the tellers is grey |
 | room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 |  | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.6 | 3 |  | folds in the shorts, a listener or two nearer on wide screens |
@@ -35,7 +35,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 7.2 | 3 |  | the learner's shirt is soft and even; cups on the left are cut by the picture's edge |
-| room office | `room-office.jpg` | review-14 | 7.0 | 4 |  | windows look onto blurred houses instead of trees; carpet and rug are flat |
+| room office | `room-office.jpg` | review-14 | 7.0 | 4 | 22:16 | windows look onto blurred houses instead of trees; carpet and rug are flat |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 7.3 | 4 |  | the wall on the left is green where the photograph's is white; guests' faces |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |
@@ -59,7 +59,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town lighthouse, beach |  | town-4 | 7.8 | 4 |  | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 |  |  |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 7.5 | 4 |  | the table's wood is redder than on the photograph; the new light has to arrive |
-| room hotel | `room-hotel.jpg` | review-14 | 7.2 | 3 |  |  |
+| room hotel | `room-hotel.jpg` | review-14 | 7.2 | 3 | 22:16 |  |
 | room airport | `room-airport.jpg` | review-14 | 7.3 | 3 |  |  |
 | grotto | `grotto.jpg` | cenote, first-minutes | 7.3 | 2 |  |  |
 | room the-pier | `room-the-pier.jpg` | review-14 | 7.4 | 3 |  |  |
