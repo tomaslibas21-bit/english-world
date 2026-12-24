@@ -30,7 +30,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town pharmacy, clinic, side streets |  | town-4 | 6.9 | 4 |  | the pharmacy's shutters and cornice are still one flat green; nobody goes in or out |
 | game lotería |  | review-13, review-15 | 6.0 | 2 | 21:30 |  |
 | game cinema |  | review-13, review-15 | 7.2 | 4 |  | the front row's seats are nearly black during the film; the walls beside the screen are bare |
-| game photo walk |  | review-13, review-15 | 6.8 | 3 |  | on the way the town is bright now, the frame only a hint; the card at the top covers a third of a phone; nobody holds a camera |
+| game photo walk |  | review-13, review-15 | 6.8 | 3 | 22:00 | on the way the town is bright now, the frame only a hint; the card at the top covers a third of a phone; nobody holds a camera |
 | game phone calls |  | review-13, review-15 | 7.6 | 3 |  | outdoors no light from the side yet; nobody nods while the other one speaks |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
