@@ -85,3 +85,5 @@ export class ShadeOnly {
   off() { this.active = false; this.show(true); }
   end: () => void;
 }
+/** Never moves again: three.js goes through every single thing before each picture and works out where it is; these are left out of that. */
+export function rooted(...l: (THREE.Object3D | null | undefined)[]) { for (const o of l) if (o) { o.updateMatrixWorld(true); o.updateMatrixWorld = () => {}; } }

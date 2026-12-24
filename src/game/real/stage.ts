@@ -34,7 +34,7 @@ import { makeWear } from "./town/wear";
 import { makePatina } from "./town/patina";
 import { View } from "./view";
 import { glance } from "./glance";
-import { depths, sheetOnce, slim, thinShadow } from "./thrift";
+import { rooted, depths, sheetOnce, slim, thinShadow } from "./thrift";
 
 export const LIGHT_SCALE = 2.4;
 /** `light`: one picture for each part of town (null: none yet, the sky alone lights it). */
@@ -85,7 +85,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1); sun.castShadow = true; const s = sun.shadow; s.mapSize.set(pc ? 4096 : 2048, pc ? 3072 : 1536); Object.assign(s.camera, { left: -30, right: 30, top: 25, bottom: -17, near: 20, far: 150 }); s.bias = -0.0004; s.normalBias = 0.03; s.radius = pc ? 2.6 : 1.5; s.autoUpdate = false; thinShadow(s); scene.add(sun, sun.target);
   const at = new THREE.Vector3(1e6, 0, 0), sunAt = (x: number, z: number) => { at.set(x, 0, z); sun.position.copy(at).addScaledVector(SUN, 90); sun.target.position.copy(at); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); s.needsUpdate = true; plants.shade(x, z, true); cars.shade(x, z, true, driving); }; sunAt(118, -6);
   const detail = new Detail(tier, group); group.updateMatrixWorld(true); farShade(renderer, group, detail, plants, cars, pc ? 4096 : 2048); detail.all(false); plants.far(true); far.shade(renderer, group); plants.far(false); detail.all(true);
-  for (const o of [far.group, litter.group, plants.group, grass]) slim(o);
+  for (const o of [far.group, litter.group, plants.group, grass]) slim(o); rooted(town, litter.group, plants.group, grass); group.matrixAutoUpdate = scene.matrixAutoUpdate = false;
   // ---- what shines mirrors the street: first the sky alone, then a look round from the stand
   const pmrem = new THREE.PMREMGenerator(renderer), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   const only = new THREE.Scene(), s2 = makeSky(clouds!); only.add(s2); const first = pmrem.fromScene(only, 0, 0.1, 100, { size: pc ? 256 : 128 }); scene.environment = first.texture; group.add(makeWater(tier, time, first.texture), makeShore(tier, time));
