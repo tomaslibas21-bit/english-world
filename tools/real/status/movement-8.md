@@ -11,6 +11,7 @@ The piece's own clock runs as its way shrinks like the game's (`whenLeft`), its 
 | `stopC` | 143, take 42, 3.33 to 4.02 s | out of a jog: left, right, the left one beside it |
 | `stopD` | 16, take 08, 0.50 to 1.36 s | one long step onto the heel, the other foot beside it |
 | `round` | 143, take 42, 1.90 to 3.04 s | turning right round out of a run: he brakes with two quick steps, both feet turn, a small step of the inner foot, off it the new way (the only 180 degree turn at a run in the whole database) |
+| `leap` | 127, take 26, 0.50 to 1.64 s | off the right foot, the left knee high, both legs folded, both reach for the ground, knees and hips give |
 
 They stand calm where a recorded person of the same day stands calm (143: 143_42 at 4.1 to 4.4 s); from that the back's lean and flat feet are measured.
 
@@ -20,3 +21,7 @@ They stand calm where a recorded person of the same day stands calm (143: 143_42
 the way still ahead, after it by the way back (there it runs nearly at life's speed). The way they face is the recording's (it is up to 40 degrees ahead of the root's for a moment and meets it at the end), a smaller or larger turn than 180 is spread over it (`turnMore`). The foot on its way keeps as far from the
 standing one as recorded (`led`), and goes round it. After the first step on the new way the run goes on in the same foot. If it does not fit (or they are too slow), the older `goRound` takes over.
 Hips 10 to 11 cm down, chest leads the hips by 10 degrees and leans 25 degrees into the way out, on the new way 470 ms after the key; an ankle goes at most 29 cm in 1/60 s (before: 24, but with feet that swivelled together under her), soles at most 1.2 cm in the ground, sliding at most 1.5 cm.
+
+**3. The leap out of a run and its landing: done** (shared 25 Dec, 1:41). `recordedLeap`, `playLeap`, `leapLeg`: from the moment they leave the ground until they are down the recording has the whole body, as far on as their flight is (`share`). Once down the run has the legs again at once (at 6 to 7 m/s a foot stands for a tenth of a second,
+the recorded man, who was slower, stood four times as long), and the recording keeps the hips, the back and the arms for a third of a second. Front thigh level at the top, the rear leg stretched at the push, then folded under the seat; hips 14 cm under standing 100 ms after the touch, up again at 340 ms, back 21 degrees forward.
+Still drawn: the crouch before it (`BEATS.take`), the hop on the spot.
