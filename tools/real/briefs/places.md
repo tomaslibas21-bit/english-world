@@ -47,7 +47,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
-| title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
+| title page, loading |  | cenote, first-minutes | 8.0 | 3 | 00:32 | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.0 | 5 | 00:27 | the first patch of sun glares; the street behind the blind is blurred; the new light has to arrive |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.0 | 5 | 00:27 | table tops paler than on the photograph; the shelf behind the counter less full; view through the windows |
 | room station | `room-station.jpg` | review-14 | 8.0 | 5 | 00:27 | the woman with the newspaper is smoother than on the photograph; the green tiles show no single tiles from afar |
