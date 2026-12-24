@@ -29,7 +29,7 @@ const people: Spot[] = [
 ];
 
 export const clinic: RoomSpec = {
-  id: "clinic", face: "s", h: 4.1, views: { front: 22 }, people, day: 10, exposure: 6.8, polish: 0.42, deep: 0.05, outside: 1.6,
+  id: "clinic", face: "s", h: 4.1, views: { front: 22 }, people, day: 10, exposure: 6.8, polish: 0.42, deep: 0.05, outside: 1.6, /* (she stands between couch, trolley and desk: without this no way to her is found) */ stands: { carter: [1.5, -3.2] },
   build(R) {
     const { k, w, d } = R, /** where the place for examining begins */ ZX = -1.7, inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.6, mat: hex("#8fa38c") });
     // ---- the shell
