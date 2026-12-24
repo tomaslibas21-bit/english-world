@@ -19,12 +19,13 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
   };
   const low = o.plinth?.[0] ?? 0, up = holes.filter((h) => h.y + h.h > low + 0.01);
   // the plinth is its own strip, a little proud of the wall
+  // (it reaches past the house's corners by as much, so that two sides' strips meet; the light bake's sizes stay as if it did not)
   const cut = (from: number, to: number, mat: string, c: RGB, z: number) => {
-    const hs = holes.filter((h) => h.y < to - 0.01 && h.y + h.h > from + 0.01), out: [number, number][] = [[0, from]];
-    for (const h of [...hs].sort((a, b) => a.x - b.x)) if (h.y <= from + 0.01 && h.y + h.h >= to - 0.01) { k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [h.x - h.w / 2, from], [h.x - h.w / 2, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); out.push([h.x + h.w / 2, from]); }
-    k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [W, from], [W, to], [out[out.length - 1][0], to]], [], { tint: c, lm });
+    const size = (to: number) => { k.pieces[k.pieces.length - 1].w = to - Math.max(0, out[out.length - 1][0]); }, hs = holes.filter((h) => h.y < to - 0.01 && h.y + h.h > from + 0.01), out: [number, number][] = [[-z, from]];
+    for (const h of [...hs].sort((a, b) => a.x - b.x)) if (h.y <= from + 0.01 && h.y + h.h >= to - 0.01) { k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [h.x - h.w / 2, from], [h.x - h.w / 2, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); size(h.x - h.w / 2); out.push([h.x + h.w / 2, from]); }
+    k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [W + z, from], [W + z, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); size(W);
   };
-  if (o.plinth) { cut(0, low, o.mat ?? "stucco", o.plinth[1], 0.05); k.rect(o.mat ?? "stucco", [0, low, 0.05], [W, 0, 0], [0, 0, -0.05], { tint: o.plinth[1], lm: 3 }); }
+  if (o.plinth) { cut(0, low, o.mat ?? "stucco", o.plinth[1], 0.05); k.rect(o.mat ?? "stucco", [-0.05, low, 0.05], [W + 0.1, 0, 0], [0, 0, -0.05], { tint: o.plinth[1], lm: 3 }); k.pieces[k.pieces.length - 1].w = W; }
   // openings that reach the plinth's top are notches in the wall's foot, the others holes
   const notch = up.filter((h) => h.y <= low + 0.01).sort((a, b) => a.x - b.x), outline: [number, number][] = [[0, low]];
   for (const h of notch) { const r = ring(h); outline.push([r[0][0], low], ...r.slice(2).reverse().map(([a, b]): [number, number] => [a, b]), [r[1][0], low]); }

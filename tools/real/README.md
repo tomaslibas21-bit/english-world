@@ -26,11 +26,12 @@ command only (it breaks `bpy`).
 
 - `town/`: `plan.ts` (what stands where, taken from the game's own layout), `ground.ts`, `buildings.ts`, `props.ts`,
   `parts.ts`, `signs.ts`, `murals.ts`, `water.ts`, `traffic.ts`, `solid.ts` (walls, from `walls.json`: the game's own
-  colliders), `people.ts` (who is outdoors and where they stroll).
+  colliders), `people.ts` (who is outdoors and where they stroll), `litter.ts` (petals, leaves, paper, blown sand).
 - `kit.ts` (shapes and where their light lies), `materials.ts`, `surfaces.ts`, `light.ts` (sun, sky, film curve),
   `stage.ts` (puts it together; shadows), `plants.ts`, `foliage.ts` (leaves drawn on one sheet), `taxi.ts` (all cars).
 - `person.ts` (skin, hair, eyes, clothes), `rigo.ts`, `hero.ts`, `folk.ts` (townspeople), `play.ts` (walking, camera,
-  talk shots), `air.ts` (birds, sounds).
+  talk shots), `air.ts` (birds, sounds), `street-life.ts` (music, voices, cars going by), `band.ts` (the trio under the
+  kiosk: tune, instruments, hands; the tune is made up here).
 - `cinematic.ts`: the switch in the game. `sample/`: the page to try it on.
 
 ## Where things come from
@@ -40,6 +41,6 @@ command only (it breaks `bpy`).
 - Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
   any use, also in products that are sold; the recordings themselves may not be sold as they are. BVH files:
   github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion).
-- Everything else (town, cars, plants, surfaces, clouds, light, clothes, hair, skin, murals, signs) is made by the code
+- Everything else (town, cars, plants, surfaces, clouds, light, clothes, hair, skin, murals, signs, sounds, music) is made by the code
   here. Shop names, advertisements and murals are invented.
 - `voice/` is a stand-in for the sample page only, spoken by Kokoro-82M (Apache 2.0). The game uses the recorded voices.

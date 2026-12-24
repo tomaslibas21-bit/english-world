@@ -3,7 +3,7 @@ import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, balcony, cornice, facade, greca, hex, mul, type Hole } from "../street";
 import { zoneOf, type Kits } from "./ground";
 import { at, awning, board, column, cooler, pickLamps, pipe, pot, shell, table, tank } from "./parts";
-import { lot, type Lot } from "./plan";
+import { LOTS, lot, type Lot } from "./plan";
 
 const W1 = "#f6ead2", WHITE: RGB = hex("#f7f1e4"), DARK: RGB = hex("#5b3a22"), TEAL: RGB = hex("#1f7f7c"), GLASSY: RGB = [0.05, 0.055, 0.055];
 type W = Partial<Hole> & { x: number; y: number };
@@ -209,7 +209,7 @@ function lighthouse(k: Kit) {
 export function buildBuildings(K: Kits) {
   const put = (id: string, fn: (k: Kit, b: Lot) => void) => { const b = lot(id), k = K[zoneOf(b.x, b.z)]; at(k, b, () => fn(k, b));
     // (paving round it, out to the pavement)
-    const X0 = b.x - b.w / 2, X1 = b.x + b.w / 2, Z0 = b.z - b.d / 2, Z1 = b.z + b.d / 2, m = 0.95, f = (d: Lot["face"]) => (b.face === d ? 3.4 : m); const q = (x0: number, z0: number, x1: number, z1: number) => { if (x1 - x0 > 0.05 && z1 - z0 > 0.05) k.rect("concrete", [x0, 0.147, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { lm: 9, off: [x0, -z1], noCast: true }); }; if (["terminal", "gas"].includes(id)) return; q(X0 - f("w"), Z0 - f("n"), X1 + f("e"), Z0); q(X0 - f("w"), Z1, X1 + f("e"), Z1 + f("s")); q(X0 - f("w"), Z0, X0, Z1); q(X1, Z0, X1 + f("e"), Z1); };
+    const X0 = b.x - b.w / 2, X1 = b.x + b.w / 2, Z0 = b.z - b.d / 2, Z1 = b.z + b.d / 2, m = 0.95, near = (d: Lot["face"]) => { if (b.z < 40 || d === "n" || d === "s") return m; let g = 2 * m; for (const o of LOTS) if (o !== b && Math.abs(o.z - b.z) < (o.d + b.d) / 2 + 4) { const q = d === "e" ? o.x - o.w / 2 - X1 : X0 - o.x - o.w / 2; if (q > -0.01) g = Math.min(g, q); } return Math.min(m, g / 2); }, f = (d: Lot["face"]) => (b.face === d ? 3.4 : near(d)); const q = (x0: number, z0: number, x1: number, z1: number) => { if (x1 - x0 > 0.05 && z1 - z0 > 0.05) k.rect("concrete", [x0, 0.147, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { lm: 9, off: [x0, -z1], noCast: true }); }; if (["terminal", "gas"].includes(id)) return; q(X0 - f("w"), Z0 - f("n"), X1 + f("e"), Z0); q(X0 - f("w"), Z1, X1 + f("e"), Z1 + f("s")); q(X0 - f("w"), Z0, X0, Z1); q(X1, Z0, X1 + f("e"), Z1); };
   put("hotel", hotel); put("visitor", visitor); put("museum", museum); put("police", police); put("market", market);
   put("pharmacy", (k, b) => { shop(k, b, { f: hex("#2e5e3e"), base: "#2e5e3e", sign: { bg: "#2e5e3e", fg: "#ffffff", art: "cross" }, aw: "#2e5e3e", balc: "none", n: 4, seed: 2 }); k.box("steel", 0.55, 3.4, 0.55, 0.1, 0.08, 1.0, { tint: C.iron, lm: 1, skip: "" }); k.at(0.55, 2.6, 0.95, 0, () => { for (const [w, h] of [[0.28, 0.84], [0.84, 0.28]]) k.box("gloss", 0, 0.42 - h / 2, 0, w, h, 0.14, { tint: [0.02, 0.62, 0.22], lm: 3, skip: "", bevel: 0.015 }); }); });
   put("cafe", (k, b) => { shop(k, b, { f: hex("#6d2e46"), base: "#6d2e46", sign: { bg: "#2a7f76", fg: "#fff3d6", font: "script", art: "flower" }, aw: "#2a9d8f", balc: "each", win: "arch", seed: 7 }); bougain(k, 13.3, 0.15); });

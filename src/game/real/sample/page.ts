@@ -61,7 +61,7 @@ window.addEventListener("resize", size);
 /** Blossoms by the pavement for the hummingbird (plants.ts has the bushes). */
 const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25, 3.35], [126.1, 1.25, 4.75], [126.15, 2.5, 2.85], [126.35, 2.05, 5.0], [112.2, 1.0, -17.0], [115.8, 1.05, -16.95], [119.4, 1.0, -17.0], [122.9, 1.05, -16.95]];
 const ground = townGround(walls as Walls, () => (W ? [...W.stage.cars.list.map((c) => c).slice(0, W.stage.parked), ...W.stage.traffic.at] : []), () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...(W?.stage.people.at ?? []).map((p) => ({ x: p.x, z: p.z, r: 0.28 }))]);
-const follow = new Follow(), me = new Walk(ground, follow); me.put(112.4, -1.55, Math.PI / 2 - 0.04);
+const follow = new Follow(), me = new Walk(ground, follow); me.put(26, -17.2, 3.3);
 const keys = new Set<string>(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }, drag = { id: -1, x: 0, y: 0 }, mouse = { x: 0.5, in: false }, sounds = new Sounds(), life = new StreetLife(sounds, { x: 30, z: -30 }); let lastTap = 0, fast = false;
 window.addEventListener("keydown", (e) => { if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); sounds.start(); } if ((e.code === "KeyE" || e.code === "Enter") && !talk.on && document.body.dataset.near && document.activeElement?.tagName !== "BUTTON") begin(); }); window.addEventListener("keyup", (e) => keys.delete(e.code)); window.addEventListener("blur", () => keys.clear());
 function hands(c: HTMLCanvasElement) {
@@ -81,7 +81,7 @@ function walk(dt: number) {
 }
 
 // ---- places to go to at once
-const PLACES: [string, number, number, number][] = [["Taxi stand", 112.4, -1.55, 1.53], ["Main street", 71.5, -5.2, -1.62], ["The square", 26, -17.8, 3.3], ["Market", -52, -47.6, 0.2], ["Beach", -3.5, -64.6, -2.4], ["El Muelle", -30, -66.6, 3.14], ["Cafés", -34, -11.6, -1.0], ["Bus station", 20, 46, 1.35], ["South streets", -62, 46.2, 1.55], ["Park", 82, -44.5, 1.2]];
+const PLACES: [string, number, number, number][] = [["Taxi stand", 112.4, -1.55, 1.53], ["Main street", 71.5, -5.2, -1.62], ["The square", 26, -17.8, 3.3], ["Music in the kiosk", 30.6, -26.7, 3.2], ["Market", -52, -47.6, 0.2], ["Beach", -3.5, -64.6, -2.4], ["El Muelle", -30, -66.6, 3.14], ["Cafés", -34, -11.6, -1.0], ["Bus station", 20, 46, 1.35], ["South streets", -62, 46.2, 1.55], ["Park", 82, -44.5, 1.2]];
 const go = $<HTMLSelectElement>("go"); for (const [i, p] of PLACES.entries()) go.add(new Option(p[0], String(i))); go.addEventListener("change", () => { const p = PLACES[+go.value]; if (!p || talk.on) return; me.put(p[1], p[2], p[3]); go.selectedIndex = 0; go.blur(); });
 
 // ---- the talk: you walk up to him; the camera is on whoever speaks
