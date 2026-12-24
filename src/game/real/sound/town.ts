@@ -6,7 +6,9 @@ import { BAND } from "../band";
 import { PALMS, TREES } from "../plants";
 import { LOTS } from "../town/plan";
 import { BASIN } from "../town/basin";
+import { AIRS, FLAGS } from "../town/parts";
 import type { Desk } from "./desk";
+import { NOISY, type Noisy } from "./noisy";
 import { EIGHTH, TUNE } from "./tune";
 
 export interface Car { x: number; z: number; v: number; model: string }
@@ -17,14 +19,13 @@ interface XZ { x: number; z: number }
 /** Random moments: about every `mean` seconds, never sooner than a third of that. */
 class When { private next = -1; constructor(private mean: number, private first = mean * 0.4) {} due(t: number, k = 1): boolean { if (this.next < 0) this.next = t + this.first * (0.4 + Math.random() * 1.2); if (t < this.next) return false; this.next = t + (this.mean * (0.35 - Math.log(1 - Math.random() * 0.95) * 0.65)) / Math.max(0.2, k); return true; } }
 const R = Math.random, pick = <T>(l: readonly T[]): T => l[Math.floor(R() * l.length)], far = (a: XZ, b: XZ) => Math.hypot(a.x - b.x, a.z - b.z);
-const SHORE = -70, trees: XZ[] = TREES.map(([x, z]) => ({ x, z })), palms: XZ[] = PALMS.map(([x, z]) => ({ x, z })), MARKET = { x: -52, z: -46.5 }, SQUARE = { x: 29, z: -36 }, KIOSK = { x: 30, z: -30.5 }, CHURCH = { x: 52, z: -41 }, CANTINA = { x: -13, z: 29 }, STATION = { x: 45, z: 67 }, POOL = { x: (BASIN[0] + BASIN[2]) / 2, z: (BASIN[1] + BASIN[3]) / 2 }, GUARD = { x: 26, z: -70 };
-const FLAGS: XZ[] = [{ x: -87, z: -16 }, { x: 58, z: -18 }, GUARD];
+const SHORE = -70, trees: XZ[] = TREES.map(([x, z]) => ({ x, z })), palms: XZ[] = PALMS.map(([x, z]) => ({ x, z })), MARKET = { x: -52, z: -46.5 }, SQUARE = { x: 29, z: -36 }, KIOSK = { x: 30, z: -30.5 }, CHURCH = { x: 52, z: -41 }, CANTINA = { x: -13, z: 29 }, STATION = { x: 45, z: 67 }, POOL = { x: (BASIN[0] + BASIN[2]) / 2, z: (BASIN[1] + BASIN[3]) / 2 }, FOUNTAIN = { x: 106, z: -36 };
 const DIESEL = new Set(["van", "pickup", "bus", "truck"]);
 
 export class Town {
   private w = { grackle: new When(9, 3), kiskadee: new When(26, 9), dove: new When(21, 6), warbler: new When(11, 5), parrots: new When(170, 60), gull: new When(12, 4), dog: new When(48, 20), moped: new When(75, 30), horn: new When(95, 45), pipe: new When(150, 50), steam: new When(210, 120), cart: new When(110, 70), flag: new When(5, 2), brake: new When(55, 20), door: new When(70, 30), china: new When(6, 3) };
   private wave = -1; private gust = { k: 0.5, aim: 0.5, next: 0 }; private slots: (Car | null)[]; private tick = 0; private rang = ""; private reply: { t: number; name: string; at: XZ; loud: number }[] = []; private seen = new Map<string, number>(); private asked = false;
-  constructor(private desk: Desk, phone: boolean) { this.slots = Array.from({ length: phone ? 2 : 3 }, () => null); desk.hidden = (x, z) => this.behind(x, z); }
+  constructor(private desk: Desk, private phone: boolean) { this.slots = Array.from({ length: phone ? 2 : 3 }, () => null); desk.hidden = (x, z) => this.behind(x, z); }
   /** what the first minute needs, the most important first */
   want() { this.desk.store.want("air", "palms", "sea", "wave", "grackle", "leaves", "crowd", "warbler", "engine", "tyres", "dove", "few", "gull", "kiskadee", "diesel", "crickets", "brush", "push", "dog", "moped", "bell", "chime", "horn", "pipe", "steam", "cart", "flag", "water", "parrots", "brake", "china", "cutlery"); }
   /** How much of a house stands between the ears and a place: 0 to 1, soft at its corners. */
@@ -38,16 +39,19 @@ export class Town {
     // ---- what goes on all the time: looked after ten times a second
     if (t - this.tick > 0.1) {
       this.tick = t; const G = this.gust; if (t > G.next) { G.next = t + 2.5 + R() * 6; G.aim = R() < 0.3 ? 0.85 + R() * 0.3 : 0.25 + R() * 0.5; } G.k += (G.aim - G.k) * 0.045; const g = G.k * (0.8 + 0.35 * beach), dB = 20 * Math.log10(Math.max(0.2, g));
-      D.pair("air", "air", N.indoors ? null : -24 + dB * 0.7 + 3 * beach + (N.drive ? Math.min(12, N.drive.v * 0.9) : 0), S, 1);
+      D[this.phone ? "loop" : "pair"]("air", "air", N.indoors ? null : -24 + dB * 0.7 + 3 * beach + (N.drive ? Math.min(12, N.drive.v * 0.9) : 0), S, 1);
       const leafy = (from: readonly XZ[], reach: number) => { let k = 0, x = 0, z = 0; for (const p of from) { const d = far(p, e); if (d < reach) { const w = (1 - d / reach) ** 2; k += w; x += p.x * w; z += p.z * w; } } return k ? { k: Math.min(1.6, k), at: { x: x / k, z: z / k } } : null; }, P = leafy(palms, 26), L = leafy(trees, 24);
       D.pair("palms", "palms", P && !N.indoors ? -21 + 1.35 * dB + 6 * Math.log10(P.k + 0.05) : null, { ...S, at: P?.at, near: 14, far: 40 }, 1.2); D.loop("leaves", "leaves", L && !N.indoors ? -23 + dB + 6 * Math.log10(L.k + 0.05) : null, { ...S, at: L?.at, near: 14, far: 40 }, 1.2);
-      D.pair("sea", "sea", -17, { ...S, at: { x: e.x + (R() - 0.5), z: Math.min(e.z - 3, SHORE - 6) }, near: 9, far: 135 }, 0.8);
+      D[this.phone ? "loop" : "pair"]("sea", "sea", -17, { ...S, at: { x: e.x + (R() - 0.5), z: Math.min(e.z - 3, SHORE - 6) }, near: 9, far: 135 }, 0.8);
       const inPark = Math.max(0, PARK.x1 - e.x, e.x - PARK.x2, PARK.z1 - e.z, e.z - PARK.z2), south = Math.max(0, 1 - Math.max(0, 74 - e.z) / 22), west = Math.max(0, 1 - Math.max(0, e.x + 100) / 20), quiet = Math.max(Math.max(0, 1 - inPark / 26), south, west); D.loop("crickets", "crickets", quiet > 0.02 && !N.indoors ? -25 + 14 * Math.log10(quiet) : null, { ...S, dull: 6500 }, 1.5);
       D.pair("market", "crowd", -13, { ...S, at: MARKET, near: 6, far: 62 }, 0.8); D.loop("square", "crowd", -17, { ...S, at: SQUARE, near: 9, far: 58, rate: 1.04 }, 0.8);
       // (people who sit or stand together close by: a few voices, from where they are)
       { let k = 0, x = 0, z = 0; for (const p of N.people) { const d = far(p, e); if (d < 15 && d > 0.8) { const w = 1 / (1 + (d / 4) ** 2); k += w; x += p.x * w; z += p.z * w; } } D.loop("few", "few", k > 0.45 && !N.indoors ? -21 + 5 * Math.log10(Math.min(3, k)) : null, { ...S, at: k ? { x: x / k, z: z / k } : undefined, near: 5, far: 24, rate: 0.98 }, 1.2); }
-      D.loop("pool", "water", far(POOL, e) < 40 ? -24 : null, { ...S, at: POOL, near: 6, far: 40 });
+      D.loop("pool", "water", far(POOL, e) < 40 ? -24 : null, { ...S, at: POOL, near: 6, far: 40, take: 0 });
       D.loop("bus", "diesel", -21, { ...S, at: STATION, near: 7, far: 55, rate: 0.62, dull: 900 }, 0.8);
+      D.loop("fountain", "water", far(FOUNTAIN, e) < 32 ? -20 : null, { ...S, at: FOUNTAIN, near: 4, far: 32, take: 0, rate: 1.12 });
+      { let g: XZ | null = null; for (const a of AIRS) if (a.is === "grill" || a.is === "plate") { const q = { x: a.p[0], z: a.p[2] }; if (far(q, e) < Math.min(14, g ? far(g, e) : 99)) g = q; } if (g) D.store.want("fry"); D.loop("fry", "fry", g && !N.indoors ? -23 : null, { ...S, at: g ?? undefined, near: 2.5, far: 14 }, 0.6); }
+      this.noisy(N);
       this.trio(N); { const d = far(CANTINA, e); if (d < 40 && !N.indoors) D.store.want("radio"); D.loop("cantina", "radio", N.radio || N.indoors ? null : -21, { ...S, at: CANTINA, near: 3, far: 26, dull: 2200 }); }
       this.traffic(N);
     }
@@ -66,12 +70,20 @@ export class Town {
     if (W.dog.due(t)) { const at = away(35, 80), l = D.shot("dog", -12, { ...S, at, near: 14, far: 130, rate: 0.85 + R() * 0.35 }); if (l && R() < 0.35) this.reply.push({ t: t + l + 0.4 + R() * 1.5, name: "dog", at: away(50, 90), loud: -14 }); }
     if (W.moped.due(t)) D.shot("moped", -13, { ...S, at: away(40, 75), near: 14, far: 130, rank: 0.4 }); if (W.horn.due(t)) D.shot("horn", -17, { ...S, at: away(55, 95), near: 16, far: 140 });
     if (W.pipe.due(t)) D.shot("pipe", -17, { ...S, at: away(25, 60), near: 12, far: 100 }); if (W.steam.due(t)) D.shot("steam", -21, { ...S, at: away(35, 70), near: 12, far: 110 }); if (W.cart.due(t) && far(SQUARE, e) < 60) D.shot("cart", -22, { ...S, at: { x: SQUARE.x + (R() - 0.5) * 24, z: SQUARE.z + 12 }, near: 7, far: 60 });
-    if (W.flag.due(t)) { const f = this.perch(FLAGS, 24); if (f) D.shot("flag", -22 + 8 * (this.gust.k - 0.5), { ...S, at: f, near: 5, far: 24 }); } if (W.brake.due(t)) D.shot("brake", -15, { ...S, at: STATION, near: 9, far: 70 });
+    if (W.flag.due(t)) { const f = this.perch(FLAGS.map((q) => ({ x: q.foot[0], z: q.foot[2] })), 26); if (f) D.shot("flag", -22 + 8 * (this.gust.k - 0.5), { ...S, at: f, near: 5, far: 24 }); } if (W.brake.due(t)) D.shot("brake", -15, { ...S, at: STATION, near: 9, far: 70 });
     if (W.china.due(t)) { const p = N.people.filter((q) => far(q, e) < 14); if (p.length > 3) D.shot(R() < 0.6 ? "china" : "cutlery", -25, { ...S, at: pick(p), near: 3.5, far: 16 }); }
     if (W.door.due(t)) { const c = N.cars.filter((q) => q.v < 0.2 && far(q, e) < 40); D.store.want("carDoor"); if (c.length) D.shot("carDoor", -18, { ...S, at: pick(c), near: 6, far: 50 }); }
     // ---- the church: its hours by the learner's own clock, and one or two strokes at the quarters
     { const [h, m] = N.clock, id = `${h}:${m}`; if (id !== this.rang) { const first = !this.rang; this.rang = id; if (!first || m % 15 === 0) { const q = { ...S, at: CHURCH, near: 22, far: 260, rank: 0.9 }; if (m === 0) { const n = h % 12 || 12; for (let i = 0; i < n; i++) this.reply.push({ t: t + 2 + i * 2.3, name: "bell", at: CHURCH, loud: -9 }); } else if (m % 15 === 0) for (let i = 0; i < m / 15; i++) D.shot("chime", -13, { ...q, in: 1 + i * 1.5 }); } } }
   }
+  /** What others have put into the town (noisy.ts): the three nearest that go round, and whoever calls. */
+  private heard: (Noisy | null)[] = [null, null, null];
+  private noisy(N: Now) {
+    const D = this.desk, e = D.step, near = [...NOISY].filter((q) => q.loop && far(q, e) < 55).sort((a, b) => far(a, e) - far(b, e)).slice(0, N.indoors ? 1 : 3); this.heard.forEach((q, i) => { if (q && !near.includes(q)) this.heard[i] = null; }); for (const q of near) if (!this.heard.includes(q)) { const i = this.heard.indexOf(null); if (i >= 0) this.heard[i] = q; }
+    this.heard.forEach((q, i) => { if (q) D.store.want(q.loop!); D.loop(`noisy${i} ${q?.loop ?? this.names[i]}`, q?.loop ?? this.names[i], q ? q.loud ?? -20 : null, { way: "street", at: q ? { x: q.x, z: q.z } : undefined, near: 3.5, far: 55, rate: q?.rate }, 0.25); if (q) this.names[i] = q.loop!; });
+    for (const q of NOISY) if (q.call) { D.store.want(q.call); D.shot(q.call, q.callLoud ?? -17, { way: "street", at: { x: q.x, z: q.z }, near: 6, far: 70, rank: 0.6 }); q.call = null; }
+  }
+  private names = ["bike", "bike", "bike"];
   /** The trio: from where they stand, and exactly with their hands. */
   private trio(N: Now) {
     const D = this.desk, d = far(KIOSK, D.step); if (d < 95 && !this.asked) { this.asked = true; D.store.want("trio"); } else if (d > 125 && this.asked) { this.asked = false; D.store.drop("trio"); }

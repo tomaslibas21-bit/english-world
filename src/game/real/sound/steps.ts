@@ -17,11 +17,11 @@ export class Feet {
   update(dt: number, w: Walker, m: Moment) {
     const now = this.desk.ctx.currentTime, d = this.desk, loud = STEP + LOUD[m.ground];
     if (m.air !== null) { if (!this.flew && m.air > 0.5) d.shot("push", loud - 3, { rank: 1 }); this.flew = true; this.up += dt; this.fell = Math.min(0, m.air); this.was[0] = this.was[1] = true; return; }
-    if (this.flew) { this.flew = false; const hard = Math.min(1, this.up / 0.55); this.up = 0; this.last[0] = this.last[1] = now; this.was[0] = w.down(0); this.was[1] = w.down(1); if (!m.wet && (hard > 0.15 || this.fell < -1)) d.shot(`${m.ground}-${this.shoe}-land`, loud + 1 + 4 * hard, { rank: 1 }); this.count++; return; }
+    if (this.flew) { this.flew = false; const hard = Math.min(1, this.up / 0.55); this.up = 0; this.last[0] = this.last[1] = now + (m.speed > 0.6 ? 0 : 0.35); /* (whoever stands after it only settles) */ this.was[0] = w.down(0); this.was[1] = w.down(1); if (!m.wet && (hard > 0.15 || this.fell < -1)) d.shot(`${m.ground}-${this.shoe}-land`, loud + 1 + 4 * hard, { rank: 1 }); this.count++; return; }
     for (const s of [0, 1]) {
       const on = w.down(s); if (on && !this.was[s] && now - this.last[s] > 0.16 && !m.wet) {
-        // (a foot that is only set right while one stands is hardly heard; a sprint is heard a long way)
-        const run = m.speed > 2.7, k = run ? Math.min(6, 2 + (m.speed - 2.7) * 1.1) : m.speed > 0.5 ? Math.max(-4, (m.speed - 1.6) * 2.4) : -8; d.shot(`${m.ground}-${this.shoe}-${run ? "run" : "walk"}`, loud + k, { rank: 1, side: s ? 0.09 : -0.09, rate: 1 + Math.min(0.06, m.speed * 0.008) }); this.last[s] = now; this.count++;
+        // (a foot that is only set right while one stands is hardly heard; the town's usual pace is 4.4 m/s, a sprint 7.4)
+        const run = m.speed > 2.7, k = run ? Math.min(5, Math.max(-1, 0.5 + (m.speed - 4.4) * 1.2)) : m.speed > 0.5 ? Math.max(-4, (m.speed - 1.6) * 2.4) : -8; d.shot(`${m.ground}-${this.shoe}-${run ? "run" : "walk"}`, loud + k, { rank: 1, side: s ? 0.09 : -0.09, rate: 1 + Math.min(0.06, m.speed * 0.008) }); this.last[s] = now; this.count++;
       } this.was[s] = on;
     }
     // through a hedge: the faster, the more often

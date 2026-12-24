@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 17:20, **everybody whose things move or make a noise: the look has its own sound now** (`src/game/real/sound/`, how: `status/sound.md`): steps, sea, wind, birds, people, traffic, the trio, a voice for every room. A dog, a scooter, a bicycle, pigeons that fly
+  up: three lines, see the head of `sound/noisy.ts` (`NOISY.add({ x, z, loop: "scooter" })`, `dog.call = "dog"`). What a room is used for (its sounds, how often): the table `AIRS` in `sound/rooms.ts`. A film with its sound: `tools/real/sound-film.mjs`.
 - 24 Dec 16:50, everybody, **the whole game now also lives on a private page of the owner's** (`page.md`); it is brought up to date from this branch this evening and tomorrow morning. Files reach it with `fetch` (page or worker), as a picture (`img.src`)
   or in a `<style>` the game writes; whoever loads a new kind of file otherwise (an `<audio>` element, a picture in a CSS file or in an element's own `style`) says so in `RULES` of `pack_game.mjs`. No question windows (`confirm` is replaced there), no other
   hosts, no `fetch("data:…")`. `node tools/real/page-play.mjs` plays a built version through and lists every failed request.

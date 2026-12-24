@@ -9,7 +9,7 @@ import type { Store } from "./store";
 import { Town, type Car, type Now } from "./town";
 
 export interface Frame {
-  dt: number; where: "town" | "room" | "cave" | "air"; x: number; z: number; /** the way to the right of the picture */ rx: number; rz: number; /** the feet that stand (absent: nobody walks) */ down: [boolean, boolean] | null; speed: number; air: number | null; ground: GroundKind; wet: boolean; leaves: number; /** under the water */ under: boolean;
+  dt: number; where: "town" | "room" | "cave" | "air"; x: number; z: number; /** the way to the right of the picture */ rx: number; rz: number; /** how high over the town they fly (m) */ up?: number; /** the feet that stand (absent: nobody walks) */ down: [boolean, boolean] | null; speed: number; air: number | null; ground: GroundKind; wet: boolean; leaves: number; /** under the water */ under: boolean;
   sea: number; people: { x: number; z: number }[]; cars: Car[]; radio: boolean; clock: [number, number]; drive: Now["drive"]; room: { id: string; w: number; d: number; h: number; guests: number; counter: { x: number; z: number } | null; exit: number; /** its door in the street */ step: { x: number; z: number } } | null;
 }
 export class Ears {
@@ -20,7 +20,7 @@ export class Ears {
   /** nothing to be heard now (a talk, a page over the picture, another look): `null`. */
   hear(F: Frame | null, volume = 1) {
     const D = this.desk; if (!F) { if (!this.still) { this.still = true; D.hush(); this.town.rest(); } return; }
-    if (this.still) { this.still = false; this.volume = -1; } if (volume !== this.volume) { D.volume(volume, this.volume < 0 ? 0.9 : 0.3); this.volume = volume; }
+    if (this.still) { this.still = false; this.volume = -1; } if (F.up) volume *= 1 / (1 + F.up / 18); if (Math.abs(volume - this.volume) > 0.01) { D.volume(volume, this.volume < 0 ? 0.9 : 0.3); this.volume = volume; }
     const t = this.ctx.currentTime, room = F.where === "room" ? F.room : null; Object.assign(D.ear, { x: F.x, z: F.z, rx: F.rx, rz: F.rz }); if (room) Object.assign(D.step, room.step); else Object.assign(D.step, D.ear);
     if (this.seen.size < 1) { this.ready(F.ground); this.town.want(); }
     if (room?.id !== this.room?.id) { const was = this.room; if (was) { was.leave(); this.store.drop(...was.names.filter((n) => !TOWN.has(n))); } this.room = room ? new Room(D, room.id, room.w, room.d, room.h, room.guests) : null; if (was && !room) D.room(0, 0, 1); }

@@ -16,7 +16,7 @@ import { Store } from "./store";
 export type { Frame } from "./ears";
 /** What lies under the feet at a place in the town; `y`: how high they stand, `lawn`: where grass grows. */
 export function groundAt(x: number, z: number, y: number, lawn: { on(x: number, z: number, m?: number): boolean } | null): GroundKind {
-  if (z < -64.4) return y > groundY(x, z) + 0.14 ? "wood" : z < -66.4 ? "sand" : "paving"; if (lawn?.on(x, z)) return "grass"; const brick = ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); if (brick) return "paving";
+  if (z < -64.4) { const up = y > groundY(x, z) + 0.14; return up && x > -44 && x < -16 /* El Muelle's decks and its bridge */ ? "wood" : up || z > -66.4 ? "paving" : "sand"; } if (lawn?.on(x, z)) return "grass"; const brick = ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); if (brick) return "paving";
   return EW.some(([c, w, a, b]) => Math.abs(z - c) < w / 2 && x > a && x < b) || NS.some(([c, w, a, b]) => Math.abs(x - c) < w / 2 && z > a && z < b) || (z < -31 && x > 131) ? "asphalt" : "paving";
 }
 type Mine = "step" | "land" | "jump" | "whoosh" | "ambience" | "townSounds" | "motor" | "sfx";
@@ -26,7 +26,7 @@ export class Sound {
   private store: Store; private ears: Ears | null = null; private small: Desk | null = null; private ctx: BaseAudioContext | null = null; private live = false; private last = -1e9; private lent = 0; private revs = 0; private gone = false; private own = audio as unknown as Record<Mine, unknown>; private lawn: { on(x: number, z: number, m?: number): boolean } | null = null;
   constructor(private phone: boolean, private woman: boolean) { if (import.meta.env.DEV) Object.assign(window, { __sound: this }); this.store = new Store(phone); this.takeOver(); document.addEventListener("click", this.tap, true); }
   /** the look drew the last picture, not something else */
-  private get mine() { return performance.now() - this.last < 700; }
+  private get mine() { return performance.now() - this.last < 1500; }
   /** Where the game would play its own, ours is heard while the look draws. (Set on the one audio system itself and taken off again by `dispose`: its class stays as it is.) */
   private takeOver() {
     const A = audio, was = { step: A.step.bind(A), land: A.land.bind(A), jump: A.jump.bind(A), whoosh: A.whoosh.bind(A), ambience: A.ambience.bind(A), townSounds: A.townSounds.bind(A), motor: A.motor.bind(A), sfx: A.sfx.bind(A) };
@@ -39,20 +39,20 @@ export class Sound {
   private tap = (e: Event) => { if (!this.mine || !this.small || useStore.getState().conv.active || !(e.target as Element | null)?.closest?.(pages)) return; this.small.shot("tap", -25, { rank: 0.5 }); };
   /** After each picture: what there is to hear now, or null when the look didn't draw. */
   frame(f: (() => Frame | null) | null, lawn: Sound["lawn"] = null) {
-    if (this.gone) return; const P = audio.lookPlace(), now = performance.now(); if (f) this.last = now; this.lawn = lawn ?? this.lawn; if (!P) { this.ears?.hear(null); return; }
+    if (this.gone) return; const P = audio.lookPlace(), now = performance.now(); if (f) { this.last = now; if (!this.asked) { this.asked = true; this.store.want("tap", "door", "air", "palms", "carDoor", "swell"); } } this.lawn = lawn ?? this.lawn; if (!P) { this.ears?.hear(null); return; }
     if (P.ctx !== this.ctx) { this.ears?.dispose(); this.small?.dispose(); this.ctx = P.ctx; this.ears = new Ears(P.ctx, P.world, this.store, this.phone, this.woman ? "sandal" : "sneaker"); this.ears.under = (x, z) => groundAt(x, z, 0.15, this.lawn); this.small = new Desk(P.ctx, P.fx, this.store, 4); this.small.volume(1, 0.01); this.lent = 0; }
     if (this.lent !== P.level) { this.lent = P.level; this.small!.volume(P.level, 0.1); }
-    const F = f && this.live ? f() : null; if (F) { F.radio = P.radio || audio.playingBed !== null; if (F.drive) F.drive.revs = this.revs; if (import.meta.env.DEV) this.note(F, P.ctx.currentTime); } this.ears!.hear(F, P.level * (P.radio ? 0.5 : 1)); if (F && !this.asked) { this.asked = true; this.store.want("tap", "door", "swell", "carDoor"); }
+    const F = f && this.live ? f() : null; if (F) { F.radio = P.radio || audio.playingBed !== null; /* (a small game with a room and music of its own) */ if (F.drive) F.drive.revs = this.revs; if (import.meta.env.DEV) this.note(F); } this.ears!.hear(F, P.level * (audio.playingBed ? 0.3 : P.radio ? 0.5 : 1));
   }
-  private asked = false; private ids = new WeakMap<object, number>(); private id = 0;
+  private asked = false; private ids = new WeakMap<object, number>(); private id = 0; private clock = 0;
   /** (development only) a walk written down for tools/real/sound.mjs: set window.__heard = [] first */
-  private note(F: Frame, t: number) { const L = (window as unknown as { __heard?: unknown[] }).__heard; if (!L) return; const near = <T extends { x: number; z: number }>(l: readonly T[], reach: number) => l.filter((o) => Math.hypot(o.x - F.x, o.z - F.z) < reach).map((o) => { let id = this.ids.get(o); if (id === undefined) this.ids.set(o, (id = this.id++)); return { id, x: +o.x.toFixed(2), z: +o.z.toFixed(2) }; }); L.push({ ...F, t, people: near(F.people, 24), cars: near(F.cars, 80).map((q, i) => { const o = F.cars.filter((c) => Math.hypot(c.x - F.x, c.z - F.z) < 80)[i]; return { ...q, v: o.v, model: o.model }; }) }); }
+  private note(F: Frame) { const L = (window as unknown as { __heard?: unknown[] }).__heard; if (!L) return; const near = <T extends { x: number; z: number }>(l: readonly T[], reach: number) => l.filter((o) => Math.hypot(o.x - F.x, o.z - F.z) < reach).map((o) => { let id = this.ids.get(o); if (id === undefined) this.ids.set(o, (id = this.id++)); return { id, x: +o.x.toFixed(2), z: +o.z.toFixed(2) }; }); this.clock += F.dt; L.push({ ...F, t: this.clock, people: near(F.people, 24), cars: near(F.cars, 80).map((q, i) => { const o = F.cars.filter((c) => Math.hypot(c.x - F.x, c.z - F.z) < 80)[i]; return { ...q, v: o.v, model: o.model }; }) }); }
   /** for the checks: how many play at once, how much memory the sounds take */
   get state() { return { busy: this.ears?.desk.busy ?? 0, bytes: this.store.size, done: this.store.done, steps: this.ears?.feet.count ?? 0 }; }
   dispose() { this.gone = true; for (const k of ["step", "land", "jump", "whoosh", "ambience", "townSounds", "motor", "sfx"] as const) delete this.own[k]; document.removeEventListener("click", this.tap, true); this.ears?.dispose(); this.small?.dispose(); this.store.dispose(); }
 }
 /** The game's small effects that sound different here: which of ours, how loud, how high. */
-const EVENTS: Partial<Record<string, [string, number, number?]>> = { door: ["door", -15], car: ["carDoor", -14], cheer: ["swell", -11], tick: ["tap", -20, 1.1], pop: ["tap", -20, 1.35] };
+const EVENTS: Partial<Record<string, [string, number, number?]>> = { door: ["door", -15], car: ["carDoor", -14], cheer: ["swell", -9], tick: ["tap", -20, 1.1], pop: ["tap", -20, 1.35] };
 /** the way to the right of what a camera sees, on the ground */
 const e0 = new THREE.Vector3(); export const rightOf = (cam: THREE.Camera | null): [number, number] => { if (!cam) return [1, 0]; e0.setFromMatrixColumn(cam.matrixWorld, 0); const l = Math.hypot(e0.x, e0.z) || 1; return [e0.x / l, e0.z / l]; };
 /** whether they wade: the sea stands over their feet */
