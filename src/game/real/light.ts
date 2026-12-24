@@ -13,9 +13,13 @@ vec3 skyBase(vec3 d, vec3 s){ float h = max(d.y, 0.), mu = dot(d, s);
   vec3 z = vec3(.075,.185,.44), m = vec3(.2,.38,.66), o = vec3(.6,.7,.77);
   vec3 c = mix(m, z, smoothstep(.16, .85, h)); c = mix(o, c, 1. - exp(-h * 7.5)); c *= .82 + .3 * mu * mu;
   float g = max(mu, 0.); c += vec3(1.,.8,.56) * (pow(g, 7.) * .3 + pow(g, 60.) * .5) ; return c; }
+float cloudH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cloudN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(cloudH(i), cloudH(i + vec2(1., 0.)), f.x), mix(cloudH(i + vec2(0., 1.)), cloudH(i + vec2(1.)), f.x), f.y); }
 vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){ vec3 c = skyBase(d, s); float el = asin(clamp(d.y, 0., 1.)) / 1.2217305; if (el > 1. || d.y <= 0.) return c;
   float u = atan(d.z, d.x) * .15915494 + drift, v = pow(el, .625); vec2 du = dFdx(vec2(u, v)), dv = dFdy(vec2(u, v)); if (abs(du.x) > .5) du.x = 0.; if (abs(dv.x) > .5) dv.x = 0.;
   float a = textureGrad(clouds, vec2(u, .502 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r, l = textureGrad(clouds, vec2(u, .002 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r; l = l * l * 1.7;
+  // (the edges of the heaps finer than the picture is: small curls, seen only where cloud and air meet)
+  { vec2 q = vec2(u * 2300., el * 700.); float n = cloudN(q) * .6 + cloudN(q * 2.3 + 7.) * .4; a = clamp(a + (n - .5) * 3.4 * a * (1. - a), 0., 1.); l *= 1. + (n - .5) * .07 * a; }
   float mu = max(dot(d, s), 0.); vec3 amb = mix(vec3(.36,.43,.53), vec3(.62,.66,.7), smoothstep(.35, .0, d.y));
   return mix(c, l * vec3(1.18,1.06,.9) + amb * .82 + vec3(.3,.22,.12) * pow(mu, 6.), a); }`;
 
@@ -33,8 +37,8 @@ vec3 filmCurve(vec3 c){ float eyeK = floor(toneMappingExposure / 16.); c *= (ton
 /** A room's exposure `ev` with how far the eye has got used to the yellow of its light (`k`, 0 to 1): it travels above it in steps of 16, so that every material and the computers' film know it without another number (at least one step: that says "indoors"). */
 export const adapted = (ev: number, k: number) => ev + 16 * Math.max(1, Math.round(Math.min(1, k) * 15));
 
-/** How much of the air one sees at `l` metres (GLSL): 4 % at 50 m, 13 % at 120, 40 % at 300, never more than 64. */
-export const hazeOf = (l: string) => `.64 * (1. - exp(-pow(${l} * .0033, 1.6)))`;
+/** How much of the air one sees at `l` metres (GLSL): 2 % at 50 m, 6 % at 120, 20 % at 300, never more than 45 (on photographs of such a day the woods on the hills stay dark green). */
+export const hazeOf = (l: string) => `.45 * (1. - exp(-pow(${l} * .0024, 1.5)))`;
 
 let filmOn = false;
 /** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
@@ -50,11 +54,12 @@ export function installFilm() {
 }
 
 export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
+  if (clouds.format !== THREE.RedFormat) { clouds.format = THREE.RedFormat; clouds.needsUpdate = true; } // (one number a point: a quarter of the memory)
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { clouds: { value: clouds }, s: { value: SUN }, drift: { value: 0 } },
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
     fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 s; uniform float drift; ${SKY_GLSL}
       void main(){ vec3 d = normalize(vD); vec3 c = d.y > 0. ? skyFull(d, s, clouds, drift) : mix(vec3(.60, .725, .83), vec3(.34, .40, .43), smoothstep(-.12, -.5, d.y)); if (d.y > 0.) { float l = dot(c, vec3(.25, .6, .15)), blue = clamp((c.b - c.r) / (c.b + .001), 0., 1.); // (as one sees it: a deeper blue, whiter clouds; the light it gives stays as it was)
-          c = mix(c, max(vec3(0.), l + (c - l) * 1.35) * vec3(.92, 1.0, 1.05), blue * smoothstep(.02, .2, d.y)); c *= 1. + .34 * (1. - smoothstep(.15, .5, blue)) * smoothstep(.2, .85, l); c = mix(c, vec3(.62, .75, .86) * (.75 + .3 * l), .7 * smoothstep(.1, 0., d.y)); }
+          c = mix(c, max(vec3(0.), l + (c - l) * 1.35) * vec3(.82, .93, 1.03), blue * smoothstep(.02, .2, d.y)); c *= 1. + .34 * (1. - smoothstep(.15, .5, blue)) * smoothstep(.2, .85, l); c = mix(c, vec3(.62, .75, .86) * (.75 + .3 * l), .7 * smoothstep(.1, 0., d.y)); }
         float q = max(dot(d, s), 0.); c += vec3(9.,7.4,5.) * smoothstep(.99985, .99995, q);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
