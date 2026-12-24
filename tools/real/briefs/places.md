@@ -23,7 +23,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room bank | `room-bank.jpg` | review-14 | 6.9 | 4 |  | the front plant and the blue runner hide the shining floor; the glass before the tellers is grey |
 | room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 |  | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.6 | 3 |  | folds in the shorts, a listener or two nearer on wide screens |
-| room police | `room-police.jpg` | review-14 | 6.9 | 4 |  | the counter's glass is only a frame; the town's plan hangs where the photograph has a cork board full of papers |
+| room police | `room-police.jpg` | review-14 | 6.9 | 4 | 21:58 | the counter's glass is only a frame; the town's plan hangs where the photograph has a cork board full of papers |
 | town station platform | `town-station.jpg` | town-4 | 7.3 | 4 | 21:24 | no spots of sun on the floor (no tree before the bays); the coach is a plain white box |
 | town Las Palmas, south |  | town-4 | 7.4 | 4 |  | lawns across from the station are empty; walls beside the shop a little flat; new coach ends and hydrants wait for their light |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 7.9 | 3 |  | the machines are very clean, scratches at the edges |
