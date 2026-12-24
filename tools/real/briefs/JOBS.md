@@ -66,3 +66,12 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | taken, 24 Dec 19:29 |
 | Being there: what the two do when nobody steers them | `review-15.md` C | free |
 | Wind, flags, sea from the air, birds | `review-15.md` H | free |
+| Town, fourth round 3: the square | `town-4.md` | free |
+| Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | free |
+| Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | free |
+| Town, fourth round 7: trees, palms, hedges | `town-4.md` | free |
+| Town, fourth round 8: materials one sees everywhere | `town-4.md` | free |
+| Town, fourth round 1: taxi stand and airport front | `town-4.md` | free |
+| Town, fourth round 2: the avenue | `town-4.md` | free |
+| Town, fourth round 9: the look of cars | `town-4.md` | free |
+| Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | free |

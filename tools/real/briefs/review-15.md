@@ -39,7 +39,7 @@ Also here: the ring on the ground round the player (taxi stand, Lucía) must not
 
 ## D. Surfing, third round (4.7: wave 7.0, its behaviour 4.8, board 3.8, body 4.5, the three together 3.5)
 
-`surf.md`, `surf-2.md`, `status/surf-rider.md`.
+`surf.md`, `surf-2.md`, `status/surf-rider.md`. **How it should look: `targets/surf-turn.jpg`** (our own frame made into a photograph: the lip, the spray, water that runs up the face in threads, her stance and wet hair).
 - **Board**: takes its place from five points of water (nose, tail, middle, both rails): pitch, roll, height; the rail in the turn stays in the water (15 to 25° of roll first, then the turn over 300 to 500 ms), curved track, spray from the tail; never stands on its end (nose 10 to 15° less down); a small dip when feet land on it (2 to 4 cm, 3 to 6°).
 - **Start**: one or two strokes with the arms, tail rises, half a second of acceleration; hands stay till the feet have the weight; front foot under the chest, rear 60 to 80 ms later; low for 150 to 250 ms.
 - **Body**: chest 10 to 15° more forward and turned 20 to 30° to where she goes; hips 8 to 12 cm lower and OVER the feet: in both hard turns she sits on an invisible chair with both arms straight ahead. Head turns 150 to 250 ms before the board, one arm leads; arms 20 to 35 cm apart in height. Two real presses and stretches in the calm part. The second turn is another turn than the first.
