@@ -17,6 +17,7 @@ import { Cliffs, unpackRocks } from "./rocks";
 import { FarShade } from "./shade";
 import { Sky } from "./sky";
 import { PAINTED } from "./surfaces";
+import { Things } from "./things";
 
 export interface DesertFilm { readonly ready: boolean; draw(r: THREE.WebGLRenderer, gate?: Gate, passing?: Gate): boolean; advance(dt: number): void; look(o: { cam?: number[]; look?: number[]; fov?: number }): void; dispose(): void }
 
@@ -25,15 +26,15 @@ const data = async (url: string) => { const r = await fetch(url); if (!r.ok) thr
 const SUN_FAR = 170, AT = `${import.meta.env.BASE_URL}real/`;
 
 class Desert {
-  readonly world = new THREE.Scene(); readonly cam = new THREE.PerspectiveCamera(60, 1, 0.3, 9000); private sun = new THREE.DirectionalLight(0xffffff, 1); private film: Film | null; private time = { value: 0 }; private heat = { value: 1 }; private size = new THREE.Vector2(); private v = new THREE.Vector3(); car: RealCar | null = null; other: { cam?: number[]; look?: number[]; fov?: number } = {}; private far: FarShade; private lx = new THREE.Vector3(); private ly = new THREE.Vector3();
+  readonly world = new THREE.Scene(); readonly cam = new THREE.PerspectiveCamera(60, 1, 0.3, 9000); private sun = new THREE.DirectionalLight(0xffffff, 1); private film: Film | null; private time = { value: 0 }; private heat = { value: 1 }; private size: THREE.Vector2; private v = new THREE.Vector3(); car: RealCar | null = null; other: { cam?: number[]; look?: number[]; fov?: number } = {}; private far: FarShade; private lx = new THREE.Vector3(); private ly = new THREE.Vector3();
   private was = NaN; private dt = 0;
-  private constructor(readonly r: THREE.WebGLRenderer, readonly tier: Tier, private sky: Sky, private S: Record<string, SurfaceTextures>, private land: Land, private garage: Awaited<ReturnType<typeof carFor>>, private gates: Gates, private cliffs: Cliffs, private flora: Flora, mats: { heat: { value: number }; time: { value: number } }) {
-    const pc = tier === "pc"; this.far = new FarShade(r, pc ? 2048 : 1024); this.far.scene.add(flora.dark, cliffs.dark); this.film = pc ? new Film(r, 2, 2, 4) : null; this.heat = mats.heat; this.time = mats.time; this.world.add(sky.dome, land.group, cliffs.group, flora.group, gates.group, this.sun, this.sun.target);
+  private constructor(readonly r: THREE.WebGLRenderer, readonly tier: Tier, private sky: Sky, private S: Record<string, SurfaceTextures>, private land: Land, private garage: Awaited<ReturnType<typeof carFor>>, private gates: Gates, private cliffs: Cliffs, private flora: Flora, private things: Things, mats: { size: { value: THREE.Vector2 }; heat: { value: number }; time: { value: number } }) {
+    const pc = tier === "pc"; this.far = new FarShade(r, pc ? 2048 : 1024); this.far.scene.add(flora.dark, cliffs.dark, things.dark); this.size = mats.size.value; this.film = pc ? new Film(r, 2, 2, 4) : null; this.heat = mats.heat; this.time = mats.time; this.world.add(sky.dome, land.group, cliffs.group, flora.group, things.group, gates.group, this.sun, this.sun.target);
     const s = this.sun.shadow; this.sun.castShadow = true; s.mapSize.setScalar(pc ? 2048 : 1024); s.bias = -0.0006; s.normalBias = 0.035; s.radius = pc ? 2.4 : 1.4;
   }
   static async make(r: THREE.WebGLRenderer, tier: Tier) {
     installFilm(); readyWalker(r); const pc = tier === "pc", q = pc ? "" : "-s", [strips, rocks, garage] = await Promise.all([load(`${AT}desert-sky${q}.webp`), data(`${AT}desert${q}.bin`), carFor(tier)]), sky = new Sky(r, tier, strips); strips.dispose(); const S = paintSurfaces(r, pc ? 1024 : 512, PAINTED), time = { value: 0 }, heat = { value: 1 }, m = landMaterials(tier, S, time, heat), land = new Land(tier, m.land, m.road);
-    const gates = new Gates(tier, S), R = unpackRocks(rocks), cliffs = new Cliffs(tier, R, S), flora = new Flora(r, tier, S, R.boulders, time); sky.mirror(cliffs.mirror()); return new Desert(r, tier, sky, S, land, garage, gates, cliffs, flora, { heat, time });
+    const gates = new Gates(tier, S), R = unpackRocks(rocks), cliffs = new Cliffs(tier, R, S), flora = new Flora(r, tier, S, R.boulders, time); const size = { value: new THREE.Vector2(640, 360) }, things = new Things(tier, S, time, size); sky.mirror(cliffs.mirror()); return new Desert(r, tier, sky, S, land, garage, gates, cliffs, flora, things, { heat, time, size });
   }
   /** The car the game drives. */
   drive(view: RoadView) { const file = view.model.file.replace(/\.glb$/, "").replace("truck", "pickup"); this.car ??= this.garage.make(file, "#a4402c"); this.world.add(this.car.root); }
@@ -43,7 +44,7 @@ class Desert {
   }
   draw(view: RoadView, gate: Gate | undefined, passing: Gate | undefined): boolean {
     const r = this.r, { distance: s } = view.cameraMotion, day = THREE.MathUtils.clamp(view.day, 0, 1); this.drive(view); view.scene.updateMatrixWorld(); /* (the game reads its places from there: the words on the boards) */ r.getDrawingBufferSize(this.size);
-    const far = Math.abs(s - this.was) > 200 || Number.isNaN(this.was); this.was = s; this.land.update(s, far ? 99 : 2); this.cliffs.update(s, far ? 99 : 1); this.sky.set(day, 0); if (this.sky.surround()) this.world.environment = this.sky.env; this.heat.value = 1 - THREE.MathUtils.smoothstep(day, 0.35, 0.8);
+    const far = Math.abs(s - this.was) > 200 || Number.isNaN(this.was); this.was = s; this.land.update(s, far ? 99 : 2); this.cliffs.update(s, far ? 99 : 1); this.things.update(s, this.dt); this.sky.set(day, 0); if (this.sky.surround()) this.world.environment = this.sky.env; this.heat.value = 1 - THREE.MathUtils.smoothstep(day, 0.35, 0.8);
     const car = this.car!, g = view.car; car.root.position.copy(g.position); car.root.quaternion.copy(g.quaternion);
     this.gates.update(0, { gates: [gate, passing], day, eye: this.sky.eye, track: view.track, mark: view.scene.children.find((o) => o.name === "road-checkpoint" || o.name === "road-finish"), speed: view.cameraMotion.speed });
     const cam = this.cam; cam.copy(view.camera, false); cam.near = 0.3; cam.far = 9000; if (this.other.cam) { const [x, y, z] = this.other.cam, [a, b, c] = this.other.look ?? [0, 1, 8]; cam.clearViewOffset(); cam.fov = this.other.fov ?? 50; cam.position.set(g.position.x + x, g.position.y + y, g.position.z - z); cam.lookAt(g.position.x + a, g.position.y + b, g.position.z - c); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
@@ -56,7 +57,7 @@ class Desert {
     finally { r.toneMapping = keep.tone; r.toneMappingExposure = keep.ev; r.shadowMap.enabled = keep.on; r.shadowMap.type = keep.type; FAR.m.value = keep.far; FAR.map.value = keep.map; FAR_R.value = keep.fr; SEE.a.value.w = keep.see; WALKER.on.value = keep.walk; MOVES.on.value = keep.move; CLOUDS.k.value = keep.cloud; r.setRenderTarget(keep.target); }
     return true;
   }
-  dispose() { this.car?.dispose(); this.garage.dispose(); this.gates.dispose(); this.cliffs.dispose(); this.flora.dispose(); this.far.dispose(); this.land.dispose(); this.sky.dispose(); this.sun.dispose(); for (const t of Object.values(this.S)) { t.map.dispose(); t.normal.dispose(); } }
+  dispose() { this.car?.dispose(); this.garage.dispose(); this.gates.dispose(); this.cliffs.dispose(); this.flora.dispose(); this.things.dispose(); this.far.dispose(); this.land.dispose(); this.sky.dispose(); this.sun.dispose(); for (const t of Object.values(this.S)) { t.map.dispose(); t.normal.dispose(); } }
 }
 
 export function desertFilm(view: RoadView): DesertFilm {
