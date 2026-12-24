@@ -117,7 +117,7 @@ export class Shore {
   get light() { return { water: this.water.uniforms, spray: this.spray.uniforms, cube: this.cube }; }
 
   /** the learner stands or swims in the hotel's pool (pool/): `deep` m of its water, up to `surf`; 0: out of it */
-  bathe(dt: number, surf: number, deep: number) { if (deep > 0) { this.wet.dry(dt); this.wet.stand(surf - deep, surf, deep); } else this.wet.off(this.water); }
+  bathe(dt: number, surf: number, deep: number, veil?: number) { if (deep > 0) { this.wet.dry(dt); this.wet.stand(surf - deep, surf, deep, veil); } else this.wet.off(this.water); }
 
   /** After the camera has its place, before the picture: spray, and the world under water. */
   frame(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, diving: number) {

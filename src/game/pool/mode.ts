@@ -32,6 +32,9 @@ type Cue = { key: string; speaker: PoolKid; at: number; hold: number; slot: CueS
 type Voice = { sentence?: Sentence; count: boolean; expires: number; key: string; speaker: PoolKid; voice: string; speed: number; say: string; seconds: number; male: boolean };
 const handY: Record<PoolKid, number> = { vale: 0.58, diego: 0.70, santi: 0.64 };
 const paddlePhase: Record<Receiver, number> = { learner: 1.5, vale: 0, diego: 2.6, santi: 4.3 };
+/** Where another way of drawing the pool puts the camera (the realistic look, src/game/real/pool/); empty: as it is. */
+export const POOL_VIEW: { frame?: (stage: { pos: THREE.Vector3; look: THREE.Vector3 }, portrait: boolean) => void } = {};
+
 const moveKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"]);
 const catchReach = 0.54;
 const ballRadius = 0.25;
@@ -385,6 +388,7 @@ class PoolMode implements GameMode {
     const portrait = this.host.portrait();
     this.stage.pos.set(x + 2.8, portrait ? 5.4 : 4.9, z + (portrait ? 5.9 : 5.05));
     this.stage.look.set(x, portrait ? 0.40 : 0.60, z);
+    POOL_VIEW.frame?.(this.stage, portrait);
   }
 
   private placeBall(flight: Flight, seconds: number, from: THREE.Vector3) {
