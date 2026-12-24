@@ -9,3 +9,10 @@
 - **First step into town**: Don Rigo stands facing the airport's doors when one comes out (`GREETS` in `cinematic.ts`; he has turned round while nobody could see it, and stands as in the game again once one is 48 m away or talks to him). On a phone held upright he is outside the picture, to the left.
 - **While somebody writes their name** (`ui/ahead.ts`): the game's code, the town's light and the airport already come down, from the first key or touch on (or 1.5 s after the page is there for whoever has been here before), only if "3D town" is chosen and the browser doesn't ask to save data.
 - **The guide's beam** (`guide.ts`) lay across the whole picture when one came out of a door that is the next task's own: it is thin and faint within 10 m of the camera now and gone beside it.
+- **After a lost graphics card** (a phone that takes its memory back while the game waits in the background): the jungle mural by the pier came back black and the drawn sheets for brows, lashes and hair empty. Whoever keeps a drawn sheet in a variable now says how to forget it (`anew` in `thrift.ts`); tried by killing the browser's graphics process in the middle of the flight.
+- **Films** (25 Dec, 0:50, sent to Tomas): phone upright, as the woman, from the title page to Don Rigo; computer, as the man, from the title page to the airport.
+
+Done, 25 Dec 0:55. Open:
+- `veil.mjs` once more (all pictures) whenever sky, light or town have changed: the first of them has to look like the flight's first moment, or one sees a jump. Last taken 24 Dec 22:20.
+- Not tried on a real phone or on a computer with a graphics card; how long a slow line (20 Mbit/s) takes is worked out, not measured.
+- On a phone held upright Don Rigo stands left of the picture when one comes out of the airport.

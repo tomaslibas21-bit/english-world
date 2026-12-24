@@ -57,7 +57,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | done, 24 Dec 19:26 |
 | Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | done, 24 Dec 18:45 |
 | Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | done, 24 Dec 18:52 |
-| The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | taken, 24 Dec 18:11 |
+| The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | done, 25 Dec 0:55 |
 | Ordinary computers: half the memory, a steady pace, three steps of quality | `computers.md` | taken, 24 Dec 18:20 |
 | Rooms, third round 1: gym, flat to let, friend's house, start-up, office | `review-14.md`, `rooms-2.md` | done, 24 Dec 19:58 |
 | Rooms, third round 2: post office, bank, town hall, police, visitor centre | `review-14.md`, `rooms-2.md` | done, 24 Dec 21:03 |
