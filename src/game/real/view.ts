@@ -16,16 +16,16 @@ export function broad(p: Piece): boolean {
 export const thin = (p: Piece): boolean => !broad(p) && (CUT.has(p.mat) || (p.mat === "cloth" && Math.min(p.w, p.h) < 0.1) || (p.mat === "stucco" && !!post(p)));
 const CUT = new Set(["steel", "wood", "trunk", "bark", "stone", "rubber", "gloss"]);
 /** A post, a column or a trunk near where the camera flies: x, z, radius, how high it goes; or null. */
-function post(p: Piece): [number, number, number, number] | null {
+function post(p: Piece, least = 0.09): [number, number, number, number] | null {
   if (p.o.fine || p.mat === "rubber" || p.mat === "cloth") return null; let a = 1e9, b = -1e9, c = 1e9, d = -1e9, lo = 1e9, hi = -1e9; for (let i = 1; i < p.pos.length; i += 3) lo = Math.min(lo, p.pos[i]); if (lo > 1.6) return null;
-  for (let i = 0; i < p.pos.length; i += 3) { const y = p.pos[i + 1]; if (y > lo + 3.2) continue; a = Math.min(a, p.pos[i]); b = Math.max(b, p.pos[i]); c = Math.min(c, p.pos[i + 2]); d = Math.max(d, p.pos[i + 2]); hi = Math.max(hi, y); } for (let i = 1; i < p.pos.length; i += 3) hi = Math.max(hi, p.pos[i]); const w = Math.max(b - a, d - c); return w < 1.15 && Math.min(b - a, d - c) > 0.09 && hi - lo > 1.9 ? [(a + b) / 2, (c + d) / 2, w / 2, hi] : null;
+  for (let i = 0; i < p.pos.length; i += 3) { const y = p.pos[i + 1]; if (y > lo + 3.2) continue; a = Math.min(a, p.pos[i]); b = Math.max(b, p.pos[i]); c = Math.min(c, p.pos[i + 2]); d = Math.max(d, p.pos[i + 2]); hi = Math.max(hi, y); } for (let i = 1; i < p.pos.length; i += 3) hi = Math.max(hi, p.pos[i]); const w = Math.max(b - a, d - c); return w < 1.15 && Math.min(b - a, d - c) > least && hi - lo > 1.9 ? [(a + b) / 2, (c + d) / 2, w / 2, hi] : null;
 }
 export class View {
   /** posts, columns and trunks: x, z, radius, height */
-  readonly posts: [number, number, number, number][] = [];
+  readonly posts: [number, number, number, number][] = []; /** thinner ones, too: they matter only before a face in a talk */ private slim: [number, number, number, number][] = [];
   private t: Float32Array; private from: Int32Array; private list: Int32Array; private seen: Int32Array; private n = 0; private w: number; private h: number;
   constructor(kits: Iterable<Kit>, private x0 = -120, private z0 = -96, x1 = 190, z1 = 104) {
-    const w = (this.w = Math.ceil((x1 - x0) / G)), h = (this.h = Math.ceil((z1 - z0) / G)), P: Piece[] = []; let n = 0; for (const k of kits) for (const p of k.pieces) { if (p.o.gone) continue; if (broad(p)) { P.push(p); n += p.idx.length / 3; } const q = post(p); if (q && !this.posts.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.12)) this.posts.push(q); }
+    const w = (this.w = Math.ceil((x1 - x0) / G)), h = (this.h = Math.ceil((z1 - z0) / G)), P: Piece[] = []; let n = 0; for (const k of kits) for (const p of k.pieces) { if (p.o.gone) continue; if (broad(p)) { P.push(p); n += p.idx.length / 3; } const q = post(p); if (q && !this.posts.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.12)) this.posts.push(q); if (!q) { const s = post(p, 0.05); if (s) this.slim.push(s); } }
     this.posts.push(...trunks()); const t = (this.t = new Float32Array(n * 9)); let o = 0; for (const p of P) for (const i of p.idx) { t[o++] = p.pos[i * 3]; t[o++] = p.pos[i * 3 + 1]; t[o++] = p.pos[i * 3 + 2]; }
     const each = (f: (c: number, i: number) => void) => { for (let i = 0; i < n; i++) { const a = i * 9, [j0, j1, k0, k1] = this.span(Math.min(t[a], t[a + 3], t[a + 6]), Math.max(t[a], t[a + 3], t[a + 6]), Math.min(t[a + 2], t[a + 5], t[a + 8]), Math.max(t[a + 2], t[a + 5], t[a + 8])); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) f(k * w + j, i); } };
     const from = (this.from = new Int32Array(w * h + 1)); each((c) => from[c + 1]++); for (let c = 0; c < w * h; c++) from[c + 1] += from[c]; const at = from.slice(), list = (this.list = new Int32Array(from[w * h])); each((c, i) => { list[at[c]++] = i; }); this.seen = new Int32Array(n);
@@ -53,6 +53,10 @@ export class View {
       const l = (o - need) / t, q = (o + need) / t, d = Math.abs(l) + 0.7 * Math.abs(l - was) < Math.abs(q) + 0.7 * Math.abs(q - was) ? l : q; if (Math.abs(d) < 0.7 + r && Math.abs(d) > Math.abs(best)) best = d;
     }
     out.x = -uz * best; out.z = ux * best;
+  }
+  /** Whether a post or a trunk stands in the line from the camera `a` to a face `b`. */
+  between(a: Vector3, b: Vector3): boolean {
+    const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; for (const P of [this.posts, this.slim]) for (const [x, z, r, y] of P) { const px = x - a.x, pz = z - a.z, s = px * ux + pz * uz; if (s > 0.25 && s < L - 0.1 && Math.abs(pz * ux - px * uz) < r + 0.13 && y > a.y + ((b.y - a.y) * s) / L - 0.25) return true; } return false;
   }
   /** How much of the way from `a` (a head) to `b` (where the camera would like to be) is free, with a hand's breadth to spare all round. */
   free(a: Vector3, b: Vector3): number {

@@ -85,8 +85,8 @@ export class Follow {
 const A = new THREE.Vector3(), B = new THREE.Vector3(), M = new THREE.Vector3(), D = new THREE.Vector3(), R = new THREE.Vector3();
 
 /** Two people talking, filmed over a shoulder: on the one who speaks. Both shots keep to the same side of them. */
-export function talkShot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: THREE.Vector3, onMe: boolean, t: number, aspect: number) {
-  const tall = aspect < 0.9; D.subVectors(him, me).setY(0).normalize(); R.set(-D.z, 0, D.x); const from = onMe ? him : me, to = onMe ? me : him, s = onMe ? -1 : 1, slim = Math.max(0, Math.min(1, (1.7 - aspect) / 0.7)), back = tall ? 1.02 : 0.78 + 0.16 * slim, side = tall ? 0.45 : 0.48 - 0.04 * slim, slow = Math.min(1, t / 9);
+export function talkShot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: THREE.Vector3, onMe: boolean, t: number, aspect: number, /** over the other shoulder */ left = false) {
+  const tall = aspect < 0.9; D.subVectors(him, me).setY(0).normalize(); R.set(-D.z, 0, D.x).multiplyScalar(left ? -1 : 1); const from = onMe ? him : me, to = onMe ? me : him, s = onMe ? -1 : 1, slim = Math.max(0, Math.min(1, (1.7 - aspect) / 0.7)), back = tall ? 1.02 : 0.78 + 0.16 * slim, side = tall ? 0.45 : 0.48 - 0.04 * slim, slow = Math.min(1, t / 9);
   cam.position.copy(from).addScaledVector(D, -s * (back - 0.08 * slow)).addScaledVector(R, side + 0.02 * Math.sin(t * 0.35)); cam.position.y = Math.max(from.y, to.y - 0.06) + (tall ? 0.15 : 0.05) + 0.006 * Math.sin(t * 0.6);
   M.copy(to).addScaledVector(R, tall ? 0.05 : -0.03 - 0.03 * slim); cam.fov = (tall ? 41 : 25.5 + 2 * slim) - 1.2 * slow; cam.aspect = aspect;
   // (the eyes of whoever speaks lie a third of the way down the picture)
