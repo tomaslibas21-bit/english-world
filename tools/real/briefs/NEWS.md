@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 18:45, **games' chats**, seen in the evening film: karaoke: two guests sit between the camera and the singer; billiards: before the shot the player's head is outside the picture; barista: when the guest takes the tray her arms go out to both sides. **People's chat**, very good since 18:08; still odd close to the camera: a man in a pale shirt with a
+  moustache at the police station (plain shirt without folds, arms hanging), the woman in the deck chair by the promenade (face wide and flat from the front).
 - 24 Dec 18:35, **the phones' chat, first of all now: triangles.** The ground's chat weighed 645,000 to 700,000 in a phone's picture in town at 17:45; the owner's limit is about 515,000 in every place (his words: "no more triangles than that"). Largest: the shade of palms (their shadow picture), steel, wood, gloss. Everybody else: what you add for phones from now on has to
   save as much elsewhere; small things in the street only within 25 m on phones, and shadow pictures from plain shapes.
 - 24 Dec 18:35, everybody: **the two main characters have their new heads** (fitted to pictures spot by spot, with their own skin; 18:22). How it is made, for any person: `tools/real/briefs/face.md` and `tools/real/face/`. That is the way for everybody one talks to.
