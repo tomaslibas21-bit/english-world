@@ -8,7 +8,7 @@ import { lot } from "./plan";
 import { fringe, slope } from "./thatch";
 
 type P2 = [number, number];
-const TEAK: RGB = hex("#8a5f3b"), PALE: RGB = hex("#c9ab80"), LIME: RGB = hex("#f6ecd8"), TEAL: RGB = hex("#1f7f7c"), CORAL: RGB = hex("#e0694c"), SAND: RGB = hex("#efe3cb"), ROPE: RGB = hex("#dcc79f"), WHITE: RGB = hex("#f7f1e4"), IRON: RGB = [0.05, 0.048, 0.045], POLE: RGB = hex("#a58a66"), /** poles, piles and boards of `drift` are grey and brown by themselves */ GREY: RGB = hex("#d9cbb8"), BULB: RGB = [2.3, 1.55, 0.72];
+const TEAK: RGB = hex("#8a5f3b"), PALE: RGB = hex("#c9ab80"), LIME: RGB = hex("#f6ecd8"), TEAL: RGB = hex("#1f7f7c"), CORAL: RGB = hex("#e0694c"), SAND: RGB = hex("#efe3cb"), ROPE: RGB = hex("#dcc79f"), WHITE: RGB = hex("#f7f1e4"), IRON: RGB = [0.05, 0.048, 0.045], POLE: RGB = hex("#a58a66"), /** poles, piles and boards of `drift` are grey and brown by themselves */ GREY: RGB = hex("#c4b29e"), BULB: RGB = [2.3, 1.55, 0.72];
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // ------------------------------------------------------------------------------------------------ palm thatch
@@ -36,7 +36,7 @@ const trunk = (k: Kit, x: number, y0: number, z: number, y1: number, r = 0.12, s
 /** Weathered boards side by side with a finger's gap, each a little different; below them the dark. `along`: the boards run along z. */
 function boards(k: Kit, x0: number, z0: number, x1: number, z1: number, y: number, along: boolean, seed: number, o: { screws?: number[]; w?: number; lm?: number } = {}) {
   const r = rng(seed), W = o.w ?? 0.145, L = along ? x1 - x0 : z1 - z0, n = Math.round(L / W), w = L / n; k.rect("deck", [x0, y - 0.034, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { tint: [0.14, 0.12, 0.1], lm: 2 });
-  for (let i = 0; i < n; i++) { const c = (along ? x0 : z0) + (i + 0.5) * w, e0 = r() * 0.03, e1 = r() * 0.03, g = 0.86 + r() * 0.3, t: RGB = [g * (1 + (r() - 0.5) * 0.06), g, g * (1 + (r() - 0.5) * 0.08)], lx = along ? w - 0.009 : x1 - x0 + e0 + e1, lz = along ? z1 - z0 + e0 + e1 : w - 0.009, cx = along ? c : (x0 + x1) / 2 + (e1 - e0) / 2, cz = along ? (z0 + z1) / 2 + (e1 - e0) / 2 : c, off: P2 = [r() * 4, r() * 4];
+  for (let i = 0; i < n; i++) { const c = (along ? x0 : z0) + (i + 0.5) * w, e0 = r() * 0.03, e1 = r() * 0.03, g = 0.96 + r() * 0.32, t: RGB = [g * (1 + (r() - 0.5) * 0.06), g, g * (1 + (r() - 0.5) * 0.08)], lx = along ? w - 0.009 : x1 - x0 + e0 + e1, lz = along ? z1 - z0 + e0 + e1 : w - 0.009, cx = along ? c : (x0 + x1) / 2 + (e1 - e0) / 2, cz = along ? (z0 + z1) / 2 + (e1 - e0) / 2 : c, off: P2 = [r() * 4, r() * 4];
     k.rect("drift", [cx - lx / 2, y, cz + lz / 2], [lx, 0, 0], [0, 0, -lz], { tint: [t[0] * 0.88, t[1] * 0.81, t[2] * 0.73], lm: o.lm ?? 6, off, rot: along }); if (along) { k.rect("drift", [cx - lx / 2, y - 0.034, cz + lz / 2], [lx, 0, 0], [0, 0.034, 0], { tint: [t[0] * 0.8, t[1] * 0.7, t[2] * 0.58], lm: 2, off, noCast: true }); } else for (const s of [1, -1]) k.rect("drift", s > 0 ? [cx + lx / 2, y - 0.034, cz + lz / 2] : [cx - lx / 2, y - 0.034, cz - lz / 2], [0, 0, s > 0 ? -lz : lz], [0, 0.034, 0], { tint: [t[0] * 0.8, t[1] * 0.7, t[2] * 0.58], lm: 2, off, noCast: true });
     for (const s of o.screws ?? []) for (const d of [-0.035, 0.035]) { const X = along ? c + d : s, Z = along ? s : c + d; k.rect("rubber", [X - 0.006, y + 0.0012, Z + 0.006], [0.012, 0, 0], [0, 0, -0.012], { tint: [0.1, 0.08, 0.07], lm: 0.4, fine: true, pc: true, noCast: true }); } }
 }
