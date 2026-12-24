@@ -50,7 +50,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | title page, loading |  | cenote, first-minutes | 8.1 | 4 |  | pictures taken anew 24 Dec 22:20 (veil.mjs again when sky or town change); on a phone the words stand on a plain dark field |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.3 | 6 |  | the bricks overhead larger than on the photograph; the stand's leaflets lie dark |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.3 | 6 |  | the shelf behind the counter less full; the table's top paler and with fewer marks |
-| room station | `room-station.jpg` | review-14 | 8.0 | 5 |  | the woman with the newspaper is smoother than on the photograph; the green tiles show no single tiles from afar |
+| room station | `room-station.jpg` | review-14 | 8.0 | 5 | 00:56 | the woman with the newspaper is smoother than on the photograph; the green tiles show no single tiles from afar |
 | room museum | `room-museum.jpg` | review-14 | 8.1 | 5 |  | the stela's carving is coarser than on the photograph, the floor mirrors less; visitors a little stiff; the last light has to arrive (made here at 1024, new shapes at 0:20) |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
