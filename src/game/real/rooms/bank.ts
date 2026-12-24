@@ -35,13 +35,13 @@ const people: Spot[] = [
 ];
 
 export const bank: RoomSpec = {
-  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, people, day: 8, exposure: 4.4, outside: 1.6,
+  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, people, day: 8, exposure: 4.4, outside: 1.6, deep: -0.2, polish: 0.35,
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: BRONZE, leaf: BRONZE, h: 2.8, mat: hex("#2c4568") });
     // ---- the shell: tall arches to the plaza and to the side street
     const arch = (x: number) => ({ x: x - 0.9, y: 0.95, w: 1.8, h: 2.95, arch: 0.9 }), side = [1.6, 6.4, 8.8].map(arch), front = [2.0, 4.7, 11.3, 14.0].map(arch), bay = { x: 3.36, y: 0.06, w: 1.28, h: 3.1, arch: 0.64, blind: 0.2 }, L = { mat: "pintura", tint: PAINT, skirt: null, crown: null };
     wall(R, "back", [], L); wall(R, "left", [], L); wall(R, "right", [...side, bay], L); wall(R, "front", [inn, ...front], L); for (const q of side) windowIn(R, "right", q, { frame: BRONZE, panes: [2, 3], sill: 0.1, sillMat: "marble", sillTint: STONE }); for (const q of front) windowIn(R, "front", q, { frame: BRONZE, panes: [2, 3], sill: 0.1, sillMat: "marble", sillTint: STONE });
-    floor(R, "granito", { tint: [0.68, 0.685, 0.67] }); ceiling(R, { tint: hex("#e9e2d2"), lm: 8 }); coffers(R, 5, 4, { tint: hex("#e6dfd0") }); stain(k, 6.3, R.h, 1.4, 0.62, 0.5, hex("#e9e2d2"), 4); for (const x of [-4.8, 4.8]) { ironColumn(k, x, -1.72, 4.289, hex("#28443f"), [0.75, 0.56, 0.32], { stone: hex("#7f858a") }); R.solids.push([x - 0.21, -1.93, x + 0.21, -1.51]); }
+    floor(R, "granito", { tint: [0.80, 0.79, 0.76] }); ceiling(R, { tint: hex("#f6f3ec"), lm: 8 }); coffers(R, 5, 4, { tint: hex("#f3efe6") }); stain(k, 6.3, R.h, 1.4, 0.62, 0.5, hex("#e9e2d2"), 4); for (const x of [-4.8, 4.8]) { ironColumn(k, x, -1.72, 4.289, hex("#28443f"), [0.75, 0.56, 0.32], { stone: hex("#7f858a") }); R.solids.push([x - 0.21, -1.93, x + 0.21, -1.51]); }
     // (the new ceiling hangs over the tellers and stops where the hall begins: one sees the old one above its rim)
     const Q = 4.32; panels(R, -8, -6, 8, -1.55, Q, { edge: "s", up: 0.29, tint: [0.62, 0.62, 0.6], lit: (i, j) => j === 5 && i % 2 === 0 || j === 2 && i % 3 === 0 && i !== 9, air: (i, j) => j === 4 && (i === 3 || i === 9), power: 15 }); for (const [x, z, c] of [[-4.2, -2.0, "smoke"], [4.2, -2.0, "smoke"], [-1.4, -3.5, "water"], [5.4, -3.5, "water"]] as [number, number, "smoke" | "water"][]) sensor(k, x, Q, z, c); camera(k, -2.2, Q, -1.9); camera(k, 6.6, Q, -1.9);
     const foot = (a: number, b: number) => { const n = Math.max(1, Math.round((b - a) / 1.2)), w = (b - a) / n; for (let i = 0; i < n; i++) k.box("marble", a + w * (i + 0.5), 0.1, 0.012, w - 0.005, 0.86, 0.022, { tint: mul(SLAB, 0.96 + ((i * 7) % 5) * 0.02), lm: 8, skip: "bn", off: [i * 0.73, i * 0.41] }); k.box("brushed", (a + b) / 2, 0.96, 0.014, b - a, 0.012, 0.028, { tint: STEEL, lm: 4, skip: "n" }); k.box("lacquer", (a + b) / 2, 0, 0.009, b - a, 0.1, 0.018, { tint: hex("#3b4247"), lm: 6, skip: "bn" }); };

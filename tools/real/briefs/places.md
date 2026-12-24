@@ -17,13 +17,13 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room apartments | `room-apartments.jpg` | review-14 | 6.4 | 4 |  | the painter's cloth and the sofa's lie too stiff; the view through the windows is flat |
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | 21:13 |  |
 | room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 |  | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
-| room visitor-center | `room-visitor-center.jpg` | review-14 | 5.5 | 3 | 21:16 |  |
-| room pharmacy | `room-pharmacy.jpg` | review-14 | 5.6 | 3 | 21:16 |  |
+| room visitor-center | `room-visitor-center.jpg` | review-14 | 6.9 | 4 |  | the street behind the windows is dark and blurred; map and posters are flat colours |
+| room pharmacy | `room-pharmacy.jpg` | review-14 | 6.7 | 4 |  | shelves less full than on the photograph; the tin ceiling's pattern is strong |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.0 | 4 |  | the garden behind the windows is blurred; no hard patches of sun by the hammock |
-| room bank | `room-bank.jpg` | review-14 | 5.8 | 3 | 21:16 |  |
-| room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 |  | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
+| room bank | `room-bank.jpg` | review-14 | 6.9 | 4 |  | the front plant and the blue runner hide the shining floor; the glass before the tellers is grey |
+| room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 | 21:26 | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 5.9 | 2 | 21:07 |  |
-| room police | `room-police.jpg` | review-14 | 6.0 | 3 | 21:20 |  |
+| room police | `room-police.jpg` | review-14 | 6.0 | 3 | 21:26 |  |
 | town station platform | `town-station.jpg` | town-4 | 7.3 | 4 | 21:24 | no spots of sun on the floor (no tree before the bays); the coach is a plain white box |
 | town Las Palmas, south |  | town-4 | 6.0 | 3 | 21:21 |  |
 | town pharmacy, clinic, side streets |  | town-4 | 6.0 | 3 | 21:31 |  |
@@ -35,7 +35,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game boat, open sea |  | review-13, review-15 | 6.0 | 2 | 21:24 |  |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 |  |  |
-| room office | `room-office.jpg` | review-14 | 6.2 | 3 |  |  |
+| room office | `room-office.jpg` | review-14 | 6.2 | 3 | 21:26 |  |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |

@@ -1,7 +1,7 @@
 {
  "airport": 0.881,
  "apartments": 1.0,
- "bank": 0.572,
+ "bank": 0.82,
  "car-rental": 0.786,
  "clinic": 0.44,
  "dans-house": 0.92,
@@ -12,7 +12,7 @@
  "market": 0.768,
  "museum": 0.753,
  "office": 0.517,
- "pharmacy": 0.42,
+ "pharmacy": 0.7,
  "police": 0.714,
  "pool-hall": 0.874,
  "post-office": 0.606,
@@ -24,5 +24,5 @@
  "threads": 0.583,
  "town-hall": 0.68,
  "trattoria": 1.1,
- "visitor-center": 0.848
+ "visitor-center": 1.1
 }
