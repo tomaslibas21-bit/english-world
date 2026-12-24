@@ -1,0 +1,21 @@
+// While somebody fills in the title page's form, what the town needs first comes down already, quietly: the game's code, the light of the town, the
+// airport. So the wait after "Start" is shorter by as long as they took to write their name. Only for the 3D town, only once they have begun to use the page
+// (or have been here before), never where the browser says it should save data. Whatever isn't there at "Start" comes then, as before.
+import { useStore } from "../../../state/store";
+
+const idle = (f: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 400));
+export function ahead(at: string, coarse: boolean): () => void {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return () => {}; let begun = false, over = false; const st = () => useStore.getState(), s = coarse ? "-s" : "";
+  const begin = () => {
+    if (begun || over || st().settings.play !== "town") return; begun = true; stop();
+    idle(() => { void Promise.all([import("../../Game"), import("../cinematic")]).then(() => idle(files), () => {}); }); // (a failure is met again, and told, when one starts)
+  };
+  /** Three at a time, behind everything else the browser has to do. */
+  const files = async () => {
+    const left = [`clouds${s}.webp`, ...["east", "centre", "west", "south", "beach"].map((z) => `light-${z}${s}.webp`), "field.webp", `rooms/airport${s}.webp`, "rooms/airport-f.webp", "cast/cast.bin", `cast/skin${s}.webp`, `rooms/airport-front${s}.webp`, "rigo.bin", `skin${s}.webp`];
+    const one = async () => { for (let f = left.shift(); f && !over; f = left.shift()) await fetch(at + f, { priority: "low" } as RequestInit).then((r) => r.arrayBuffer()).catch(() => 0); }; await Promise.all([one(), one(), one()]);
+    const who = st().progress.profile?.gender; if (who && !over) for (const f of [`hero-${who === "f" ? "woman" : "man"}.bin`]) await fetch(at + f, { priority: "low" } as RequestInit).catch(() => 0);
+  };
+  const used = ["pointerdown", "keydown"] as const, off = useStore.subscribe((q, p) => { if (q.settings.play !== p.settings.play) begin(); }), stop = () => { for (const e of used) document.removeEventListener(e, begin); off(); }; for (const e of used) document.addEventListener(e, begin); if (st().progress.profile) setTimeout(begin, 1500);
+  return () => { over = true; stop(); };
+}

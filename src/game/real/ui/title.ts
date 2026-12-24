@@ -4,6 +4,7 @@
 import "./look.css";
 import "./title.css";
 import { useStore } from "../../../state/store";
+import { ahead } from "./ahead";
 import { letters } from "./letters";
 import { Pictures, pictureAt, title } from "./pictures";
 
@@ -11,10 +12,10 @@ export function dressTitle() {
   if (new URLSearchParams(location.search).get("ui") === "old") return; // (to compare)
   const root = document.documentElement, at = `${import.meta.env.BASE_URL}real/`, coarse = matchMedia("(pointer: coarse)").matches, woman = () => useStore.getState().progress.profile?.gender === "f"; letters(at); root.dataset.look = "film"; root.dataset.title = "";
   const rest = [pictureAt(at, "square"), () => pictureAt(at, "avenue", woman()), pictureAt(at, "cafe")], P = new Pictures([pictureAt(at, "sea"), ...(coarse ? [] : rest)]); title.pictures = P; document.body.prepend(P.el); // (a phone gets one picture until it starts, 65 KB)
-  const page = document.getElementById("root")!; let seen = false;
+  const page = document.getElementById("root")!, enough = ahead(at, coarse); let seen = false;
   const watch = new MutationObserver((all) => {
     const left = all.flatMap((m) => [...m.removedNodes]).find((n): n is HTMLElement => n instanceof HTMLElement && n.matches(".ts")), here = page.querySelector(".ts"); if (here) { seen = true; return; }
-    if (!left && seen) return; if (left) { left.inert = true; left.classList.add("leaving"); document.body.append(left); setTimeout(() => left.remove(), 700); } // (the page goes out softly over what comes)
+    if (!left && seen) return; if (left) { enough(); left.inert = true; left.classList.add("leaving"); document.body.append(left); setTimeout(() => left.remove(), 700); } // (the page goes out softly over what comes)
     if (useStore.getState().settings.play === "light") { off(); return; } /* (no town there: that mode has its own clothes) */ if (page.querySelector(".ew-loading, .stage")) { if (coarse) P.more(rest.slice(0, 1)); watch.disconnect(); }
   });
   const off = () => { watch.disconnect(); delete root.dataset.title; delete root.dataset.look; const p = title.pictures; title.pictures = null; p?.dispose(); };
