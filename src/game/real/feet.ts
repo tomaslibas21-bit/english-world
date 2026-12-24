@@ -1,0 +1,81 @@
+// The learner's feet in the game itself while the town is drawn in the realistic look: where this town's own shapes let
+// them go, how high the floor is under them, a pace for stairs, and a jump as in life. Game.ts asks for it each frame
+// (`Cinematic.feet`) and goes by its own walls, ledges and floors wherever the answer is no: in rooms and on rides, in the
+// deep sea and the hotel's pool, west of the town, and in every other style.
+import * as THREE from "three";
+import { Hop } from "../movement";
+import { floorY } from "../water";
+import type { NavGrid } from "../nav";
+import { PULL, STEP, WIDE, leap, level, onStairs, type Ground } from "./play";
+import { groundY } from "./town/ground";
+import { POOL } from "./town/props";
+import { townWays } from "./town/solid";
+import { NO } from "./town/ways";
+import { CELL } from "./walkable";
+
+type Car = { x: number; z: number; rot: number; model: string };
+/** The street's own height, as if nobody had built the bandstand on it: what the game takes for the ground. */
+export const street = (x: number, z: number) => (Math.abs(x - 30) < 5 && z > -35 && z < -23 ? 0.152 : groundY(x, z));
+/** level ground with nothing on it */
+const NOWHERE: Ground = { resolve() {}, height: (x, z) => street(x, z), free: () => 1 };
+const ease = (a: number, b: number, k: number) => a + (b - a) * (1 - Math.exp(-k));
+
+/** The game's jump, in this look as in life: half a metre high, gravity as on earth, a moment's crouch before it; no
+ *  somersaults. Where the look is not drawn it is the game's own again. */
+class LifeHop extends Hop {
+  private ready = 0; private again = 0;
+  constructor(private life: () => boolean, private leap: () => number) { super(); }
+  /** down for the jump, not off yet */
+  get crouch() { return this.ready > 0; }
+  override start() { if (!this.life()) return super.start(); if (this.air || this.ready > 0) return false; this.ready = 0.11; return true; }
+  override flip() { if (!this.life()) return super.flip(); this.again = 0.2; return false; } // (just before landing: on into the next)
+  override land(ground = 0) { super.land(ground); this.ready = this.again = 0; }
+  override clearance(dt: number) { if (!this.life()) return super.clearance(dt); if (!this.air || this.vy <= 0) return this.y; const t = Math.min(dt, this.vy / PULL); return this.y + t * (this.vy - 0.5 * PULL * t); }
+  override update(dt: number, ground = 0, continuous = false) {
+    if (!this.life()) { this.ready = this.again = 0; return super.update(dt, ground, continuous); }
+    const was = this.ground; let landed = 0; this.ground = ground; this.again = Math.max(0, this.again - dt); this.squash = 0; if (this.ready > 0 && (this.ready -= dt) <= 0) { this.ready = 0; this.air = true; this.vy = this.leap(); }
+    if (!this.air) { if (!continuous && ground < Math.min(this.y, was) - STEP - 0.02) { this.air = true; this.vy = 0; } else this.y = ground > this.y ? Math.min(ground, this.y + Math.max(0.6 * dt, (ground - this.y) * Math.min(1, dt * 18))) : Math.max(ground, this.y - Math.max(4 * dt, (this.y - ground) * Math.min(1, dt * 30))); }
+    if (this.air) { this.y += this.vy * dt - 0.5 * PULL * dt * dt; this.vy -= PULL * dt; if (this.y <= ground && this.vy < 0.4) { landed = Math.max(0.05, Math.min(1, -this.vy / 4.4)); this.y = ground; this.vy = 0; this.air = false; if (this.again > 0) { this.again = 0; this.ready = 0.07; } } }
+    return landed;
+  }
+}
+
+export class Feet {
+  readonly hop: LifeHop; /** the town's ground, once it is built; whether they are out in the town, whether this look draws where they are */ ground: Ground | null = null; out = false; life = false; /** what else is in the way there: cars that stand, cars that drive, people */ parked: () => Car[] = () => []; cars: () => Car[] = () => []; people: () => { x: number; z: number; r: number }[] = () => []; private p = new THREE.Vector3(); private y = 0; private from = 0; private dir = 0; private speed = 0;
+  constructor() { this.hop = new LifeHop(() => this.life, () => leap(this.out && this.ground ? this.ground : NOWHERE, this.p.x, this.p.z, street(this.p.x, this.p.z) + this.hop.y, this.dir, this.speed).up); }
+  /** whether this town's own ground counts here */
+  here(x: number, z: number) { return this.out && !!this.ground && x > -109.5 && x < 181 && (z > -80 || (z > -88 && x > -42 && x < -18)) && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 1.3 && x < c + 1.3 && z > b - 1.3 && z < d + 1.3); } // (as far as one can wade, and El Muelle's deck to its end)
+  /** Goes on from `a` to `p`, or as far as this town lets them: round what stands there, up and down its steps. `up`: how high their feet get in this frame. */
+  move(a: THREE.Vector3, p: THREE.Vector3, up: number, dt: number) {
+    const g = this.ground!, air = this.hop.air, q = this.p, s = street(a.x, a.z); let dx = p.x - a.x, dz = p.z - a.z; const d = Math.hypot(dx, dz), f = g.floor?.(a.x, a.z) ?? null; q.set(a.x, s + up, a.z);
+    // (put down by the game where something stands in this town: out of it, onto the nearest open ground)
+    if (!air) { if (f !== null && f > q.y && f < q.y + 0.6) q.y = f; if ((g.room?.(q.x, q.z, q.y) ?? 1) < 0.05) { g.near?.(q, WIDE); q.y = g.floor?.(q.x, q.z) ?? q.y; } }
+    if (d > 1e-5) this.dir = Math.atan2(dx, dz); this.speed = d / Math.max(dt, 1e-3);
+    if (!air && this.speed > 0.9) { const k = onStairs(g, q.x, q.z, q.y, this.dir), w = this.speed > 5 ? 2.4 : 1.8, m = 1 + (w / this.speed - 1) * k; if (m < 1) { dx *= m; dz *= m; } }
+    g.move?.(q, dx, dz, WIDE, air ? 0.12 : STEP, air ? 2.6 * dt : 9); p.x = q.x; p.z = q.z;
+  }
+  /** How high the floor is over the street there, for feet at `y`; or null: as the game has it. */
+  floor(x: number, z: number, y: number): number | null { const s = street(x, z), f = this.ground?.floor?.(x, z) ?? null; return f === null || f > s + Math.max(0, y) + STEP + 0.02 ? null : f - s >= 0.16 ? f - s : floorY(x, z) > 0 ? Math.max(0, f - s) : null; } // (the game's piers are higher than its streets; here the street's height already is the boards')
+  /** Where to draw them: their height in this town, gently over its steps; and what the figure has to know of a jump. */
+  stand(dt: number, x: number, z: number, dir: number, fresh: boolean): { y: number; floor: number; air: { up: number; vy: number } | null } {
+    const g = this.ground ?? NOWHERE, h = this.hop, s = street(x, z), at = s + Math.max(0, h.y), floor = g.height(x, z, at + 0.02); if (!h.air) this.y = fresh ? floor : ease(this.y, level(g, x, z, dir, floor), dt * 14); else this.y = fresh ? at : ease(this.y + (h.y - this.from), at, dt * 9); this.from = h.y; this.y = Math.max(this.y, floor - (h.air ? 0.02 : 0.35));
+    return { y: this.y, floor, air: h.air ? { up: Math.max(0, this.y - floor), vy: h.vy } : h.crouch ? { up: 0, vy: 0 } : null };
+  }
+  /** A car of this town's traffic in the way of somebody who goes towards (dx, dz): they wait for it (Game.ts, walking by itself). */
+  carInWay(x: number, z: number, dx: number, dz: number) { return this.cars().some((c) => { const a = c.x - x, b = c.z - z, on = a * dx + b * dz; return on > 0 && on < 4.2 && Math.abs(a * dz - b * dx) < 2.6; }); }
+  /** Whoever stands or sits there (who strolls by is gone before one gets there). By a door they would close the way: there one goes round them (town/solid.ts). */
+  private standing() { const now = performance.now(), l = this.people().map(({ x, z }) => ({ x, z })); if (now - this.when > 400) { this.when = now; this.were = this.are; this.are = l; } return l.filter((p, i) => { const q = this.were[i]; return !q || Math.hypot(p.x - q.x, p.z - q.z) < 0.06; }); }
+  private when = -1e9; private were: { x: number; z: number }[] = []; private are: { x: number; z: number }[] = [];
+  /** The way for the guide's trail and for walking by itself: over this town's open ground instead of the game's; round whoever stands about and what is parked. */
+  roads(nav: NavGrid, doors: { x: number; z: number }[] = []) {
+    const m = townWays().m, w = m.w, h = m.h, foot = new Uint8Array(w * h), room = (i: number) => (m.high[i] === NO ? 0 : Math.min(m.wall[i], m.low[i])), cell = (x: number, z: number) => Math.floor((z - m.z0) / CELL) * w + Math.floor((x - m.x0) / CELL), st = [cell(0, -8)];
+    // (all that is reached on foot from the main street)
+    foot[st[0]] = 1; while (st.length) { const i = st.pop()!, j = i % w; for (const d of [-1, 1, -w, w]) { const q = i + d; if (q < 0 || q >= w * h || foot[q] || (d === -1 && !j) || (d === 1 && j === w - 1) || room(q) < 31 || Math.abs(m.high[q] - m.high[i]) > 30) continue; foot[q] = 1; st.push(q); } }
+    const ours = (x: number, z: number) => x > -109 && x < 181 && z > -70 && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 2 && x < c + 2 && z > b - 2 && z < d + 2), B = nav.blocked, C = nav.cols; for (let i = 0; i < B.length; i++) { const [x, z] = nav.center(i); if (ours(x, z)) B[i] = foot[cell(x, z)] ? 0 : 1; }
+    // a fence between two open places: the one nearer to it is closed, or the way would lead through it
+    for (let i = 0; i < B.length; i++) for (const d of [1, C]) { const q = i + d; if (B[i] || q >= B.length || B[q] || (d === 1 && q % C === 0)) continue; const [x, z] = nav.center(i), [X, Z] = nav.center(q); if (!ours(x, z) || !ours(X, Z)) continue; for (let t = 1; t < 10; t++) if (!foot[cell(x + ((X - x) * t) / 10, z + ((Z - z) * t) / 10)]) { B[room(cell(x, z)) < room(cell(X, Z)) ? i : q] = 1; break; } }
+    // (not close along a house's front, past its door, unless one wants to go in: whoever walks up to a door goes in)
+    for (const d of doors) for (let i = 0; i < B.length; i++) { const [x, z] = nav.center(i); if (Math.abs(x - d.x) < 1.9 && Math.abs(z - d.z) < 1.9 && Math.hypot(x - d.x, z - d.z) < 1.9) nav.cost[i] = Math.max(nav.cost[i], 8); }
+    const own = nav.dynamicObstacles; nav.dynamicObstacles = () => [...(own?.() ?? []), ...(this.ground ? [...this.standing().filter((p) => !doors.some((d) => Math.hypot(p.x - d.x, p.z - d.z) < 3)).map((p) => ({ x: p.x, z: p.z, heading: 0, hl: 0, hw: 0 })), ...this.parked().map((c) => ({ x: c.x, z: c.z, heading: c.rot + Math.PI / 2, hl: 2.1, hw: 0.9 }))] : [])];
+  }
+}

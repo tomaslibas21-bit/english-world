@@ -31,16 +31,27 @@ Done
   back of something, nearly all from inside the thatch) say so from the shapes.
 - The light over the ground now reaches El Muelle (z -88) and leaves out houses' insides (`walkmap.ts --open`, `bake.py`).
 
+- In the game (`/?style=cinematic`, 24 Dec): one goes by this town's walls, steps and floors there too (`feet.ts`): up the bandstand and the
+  museum's steps, along the arcades, over benches and the promenade's wall; Space always jumps (E talks and goes in). All 45 doors
+  and people are reached by the game's own walking, the boats, the cars, El Muelle's deck to its end and the sea as before. The game keeps its own rules in the
+  hotel's pool, the deep sea, west of the town (x < -109.5), on rides, in the grotto and wherever the look does not draw; without the look nothing is different.
+- The camera (review 3): it turned hard at crossings and straight back because the game's old, invisible walls and cars pushed it aside. Now it
+  turns by itself (`Follow` in `play.ts`, page and game): after the way one has been going for a third of a second, starting, stopping and
+  changing sides softly (0.25 s, at most 92 degrees a second; a corner at a run: 68). The mouse has the say at once; the setting "camera follows" counts as before.
+
 For the others
 - Whoever stands in a jump: `root.userData.floor` is the height of the ground under them (folk.ts puts the soft patch there).
+- The game asks `Cinematic.feet(p)` each frame where the learner may go (`Feet`): `out` says that the town is drawn, `life` that a jump is as in life
+  (rooms too). A new place with a floor of its own only has to be in the walk map.
+- `Follow.by(rig, still)` and then `rig.yaw = follow.yaw` after `update` give a room or the grotto the same soft turning (they still take the game's).
 - `Ground` (play.ts) has new, optional parts: `floor`, `room`, `move`, `near`, `aside`. `height(x, z, y?)` is the floor under feet at `y`.
 - Trees are no pieces of the town any more: `green/trunks.ts` has their trunks for the map and the camera (tell it when a kind gets
   another trunk). Bushes are not on the map: one walks through them.
 - After moving anything in the town: `npx tsx tools/real/walkmap.ts`, and share `town/ways.json` with it.
 
 Open
-- The game itself (nearly there: walls, steps, floors and the jump of this town while the look is on, every door and person tried);
-  what is mine of `briefs/review-1.md`.
+- What is mine of `briefs/review-1.md` (supports, things in the way): next, all in one go because of the light.
+- The hotel's pool: the learner walks on its water in the look.
 
 Pictures: `/home/claude/wt/shots/walk/`: `stairs-up.jpg` (up the bandstand's stairs, 0.3 s apart), `map.jpg` (the map from above),
 `jumps.jpg` (standing, walking, running), `jump-up.jpg` (over the promenade's wall, up onto the bandstand), `arcade.jpg`, `bandstand.jpg`.

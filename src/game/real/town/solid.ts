@@ -25,18 +25,24 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
     for (const c of cars()) { const b = BODIES[c.model === "taxi" ? "sedan" : c.model]; if (!b || Math.abs(p.x - c.x) > 4 || Math.abs(p.z - c.z) > 4 || p.y > b.roof) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), dx = p.x - c.x, dz = p.z - c.z, u = dx * cs - dz * sn, v = dx * sn + dz * cs, au = b.A + r - 0.05, av = b.B + r - 0.02; if (Math.abs(u) < au && Math.abs(v) < av) { let U = u, V = v; if (au - Math.abs(u) < av - Math.abs(v)) U = Math.sign(u) * au; else V = Math.sign(v) * av; p.x = c.x + U * cs + V * sn; p.z = c.z - U * sn + V * cs; } }
     for (const c of people()) if (Math.abs(p.x - c.x) < 1 && Math.abs(p.z - c.z) < 1) round(p, c.x, c.z, c.r + r);
   };
+  /** goes on by (dx, dz) and slides along what is in the way: in short steps, so nobody gets through a rail however fast they run or however slow the device is */
+  const go = (p: THREE.Vector3, dx: number, dz: number, r: number, step: number, most: number) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06)); for (let i = 0; i < n; i++) {
+      const x = p.x, z = p.z, was = W.room(x, z, p.y, step); p.x += dx / n; p.z += dz / n; things(p, r); if (walls(p, r, step, most / n)) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02) continue;
+      // (no way out that way: along x or along z alone, else they stay where they were)
+      p.x = x + dx / n; p.z = z; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z + dz / n; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z;
+    }
+  };
   const G: Ground = {
     height(x, z, y = 0.3) { const f = W.floor(x, z); return f === null || f > y + 0.31 ? groundY(x, z) : f; },
     floor(x, z) { return W.floor(x, z); },
     resolve(p, r) { const y = p.y; p.y = Math.max(y, 0.16); walls(p, r, 0.3, 9); things(p, r); walls(p, r, 0.3, 9); p.y = y; },
     room(x, z, y, step = 0.3) { return W.room(x, z, y, step); },
     move(p, dx, dz, r, step, most) {
-      // (in short steps, so nobody gets through a rail however fast they run or however slow the device is)
-      const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06)); for (let i = 0; i < n; i++) {
-        const x = p.x, z = p.z, was = W.room(x, z, p.y, step); p.x += dx / n; p.z += dz / n; things(p, r); if (walls(p, r, step, most / n)) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02) continue;
-        // (no way out that way: along x or along z alone, else they stay where they were)
-        p.x = x + dx / n; p.z = z; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z + dz / n; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z;
-      }
+      const x0 = p.x, z0 = p.z, d = Math.hypot(dx, dz); go(p, dx, dz, r, step, most); if (d < 1e-5 || Math.hypot(p.x - x0, p.z - z0) > d * 0.4) return;
+      // (straight against something small, a post or somebody who stands there: round it, on the side where it goes on)
+      const X = dx / d, Z = dz / d, y = p.y, open = (s: number) => { for (const k of [0.25, 0.6, 0.95]) { low.set(x0 - Z * s + X * k, y, z0 + X * s + Z * k); const a = low.x, b = low.z; if (W.room(a, b, y, step) < r - 0.02) return false; things(low, r); if (Math.hypot(low.x - a, low.z - b) > 0.02) return false; } return true; };
+      W.room(x0, z0, y, step, out); const side = out.z * X - out.x * Z < 0 ? -1 : 1; for (const o of [0.5, 0.7]) for (const s of [side, -side]) if (open(s * o)) { go(p, -Z * s * d * 0.8, X * s * d * 0.8, r, step, most); return; }
     },
     near(p, r) { // the nearest open spot, for whoever is put down somewhere
       const free = (x: number, z: number) => { const f = W.floor(x, z); return f !== null && Math.abs(f - groundY(x, z)) < 0.35 && W.room(x, z, f, 0.3) >= r; }; /* (not up on a bench) */ if (free(p.x, p.z)) return; for (let s = 0.15; s < 6; s += 0.15) for (let i = 0, n = Math.ceil(s * 12); i < n; i++) { const a = (i / n) * 6.2832, x = p.x + Math.cos(a) * s, z = p.z + Math.sin(a) * s; if (free(x, z)) { p.x = x; p.z = z; return; } }

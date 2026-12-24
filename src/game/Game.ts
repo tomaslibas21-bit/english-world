@@ -1851,7 +1851,7 @@ export class Game implements GameApi {
     }
     if (k === " ") {
       if (!this.keys.has(" ")) {
-        if (this.nearest && !this.hop.air && !this.swimming) this.interact(e.repeat); else if (!e.repeat) this.jump();
+        if (this.nearest && !this.hop.air && !this.swimming && !this.cinematic?.eye()) this.interact(e.repeat); else if (!e.repeat) this.jump();
       }
       e.preventDefault(); return;
     }
@@ -4055,8 +4055,11 @@ export class Game implements GameApi {
       block: (id, boxes) => { const z = this.getZone(id), it = z?.interior; if (!z || !it) return; for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.5, it.colliders, 0.35); },
       follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
-      woman: !!this.playerLook.female, rig: () => this.rig, free: () => this.talkLayout, guide: () => this.guidance.group,
-    })).then((c) => { if (this.disposed) c.dispose(); else this.cinematic = c; }, (e) => console.warn("cinematic style", e));
+      woman: !!this.playerLook.female, rig: () => this.rig, still: () => this.pointer.down || !useStore.getState().settings.cameraFollow, free: () => this.talkLayout, guide: () => this.guidance.group,
+    })).then((c) => {
+      if (this.disposed) { c.dispose(); return; }
+      this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
+    }, (e) => console.warn("cinematic style", e));
   }
 
   private drawTown() {
@@ -4926,6 +4929,8 @@ export class Game implements GameApi {
     const interior = this.zone.interior;
     const indoor = !!interior, wild = interior?.wild, room = indoor && !wild;
     const ledges = interior ? interior.ledges : this.ledges;
+    // (the realistic look's town has walls, steps and floors of its own; the traffic and the passers-by there are its own too)
+    const look = indoor || this.swimming ? null : this.cinematic?.feet(p) ?? null;
     if (!room && steer.dir !== null && this.wading.depth < 0.3 && !this.swimming && !(this.jogT > 0.4 && this.lastSpeed < 2)) {
       if (this.jogDir === null || Math.abs(angleDiff(steer.dir, this.jogDir)) > 0.55) { this.jogDir = steer.dir; this.jogT = 0; }
       // (a long curve is still one way: the direction counted from follows slowly)
@@ -4982,7 +4987,7 @@ export class Game implements GameApi {
           if (nearNpc && (heldUp || (this.autoPath.length === 1 && d < 1.6 && !npc.approach))) {
             this.arrived();
             want.set(0, 0, 0);
-          } else if (!indoor && !this.swimming && check.wait < CAR_WAIT && this.ambient.carInWay(p.x, p.z, want.x, want.z, 0.38)) {
+          } else if (!indoor && !this.swimming && check.wait < CAR_WAIT && (look?.carInWay(p.x, p.z, want.x, want.z) ?? this.ambient.carInWay(p.x, p.z, want.x, want.z, 0.38))) {
             // a car of the traffic in the way (standing on the crosswalk, or going by): wait for it, then walk on
             check.wait += dt;
             check.time = 0;
@@ -5011,15 +5016,15 @@ export class Game implements GameApi {
       const sea = !indoor && p.z < SHORE.limit;
       p.x += sea ? bayHold(p.x, bayHold(p.x, this.vel.x * dt, BAY.x0, -1), BAY.x1, 1) : this.vel.x * dt;
       p.z += sea ? bayHold(p.z, this.vel.z * dt, BAY.z0, -1) : this.vel.z * dt;
-      if (!indoor && !blocked && !this.swimming && !this.hop.air && this.hop.y < 0.5) this.ambient.checkBump(before, p, dt);
+      if (!indoor && !look && !blocked && !this.swimming && !this.hop.air && this.hop.y < 0.5) this.ambient.checkBump(before, p, dt);
       // The player uses the prebuilt heights for low props. Outdoors the sea is also open to wading.
-      this.zone.colliders.resolve(p, 0.38, !wild);
-      ledges?.resolve(p, 0.38, feet, this.hop.air);
+      if (look) look.move(before, p, feet, dt);
+      else { this.zone.colliders.resolve(p, 0.38, !wild); ledges?.resolve(p, 0.38, feet, this.hop.air); }
       if (!indoor) {
-        this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
+        if (!look) { this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true); }
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
         this.rides.resolvePlayer(p, 0.38, this.swimming, feet);
-        this.zone.colliders.resolveOrientedBoxes(p, 0.38);
+        if (!look) this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
       }
     }
@@ -5083,8 +5088,8 @@ export class Game implements GameApi {
     // what is under their feet: a bench's seat or a planter's rim they jumped onto, else the ground, which by the sea
     // is the sand sloping down under the water (but for a pier's or a terrace's boards over it). A jump lands on it;
     // walking off an edge is a fall.
-    const surfacePiece = ledges?.supportPiece(p.x, p.z, feet, this.hop.air);
-    const floor = wild ? wild.floor(p.x, p.z) : indoor ? 0 : floorY(p.x, p.z);
+    const surfacePiece = look ? undefined : ledges?.supportPiece(p.x, p.z, feet, this.hop.air);
+    const floor = look?.floor(p.x, p.z, feet) ?? (wild ? wild.floor(p.x, p.z) : indoor ? 0 : floorY(p.x, p.z));
     const on = surfacePiece?.top ?? -Infinity;
     const ground = Math.max(floor, on);
     // the water here (the sea with its swell, a pool's), and how much of it is over what is underfoot

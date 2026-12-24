@@ -31,14 +31,18 @@ const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max
 
 /** A camera on an arm from the shoulder. `yaw`: the way it looks, as headings go (0 = +z); `pitch`: how far it looks down. */
 export class Follow {
-  yaw = 0; pitch = 0.12; near = 0; /** how long the arm is, against the street's (rooms: shorter) */ reach = 1; private since = 9; private arm = 3; private focus = new THREE.Vector3(); private ready = false; private t = 0; private fov = 50; private side = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private wide = 1;
-  look(dx: number, dy: number) { this.yaw -= dx; this.pitch = clamp(this.pitch + dy, -0.5, 0.95); this.since = 0; }
-  snap() { this.ready = false; this.since = 9; }
+  yaw = 0; pitch = 0.12; near = 0; /** how long the arm is, against the street's (rooms: shorter) */ reach = 1; private since = 9; private arm = 3; private focus = new THREE.Vector3(); private ready = false; private t = 0; private fov = 50; private side = { x: 0, z: 0 }; private drift = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private wide = 1; /** how fast it turns by itself (rad/s), the way they have been going lately, and to which side it comes round to them */ private spin = 0; private way = { x: 0, z: 0 }; private hand = 1; /** also comes round to whoever walks straight towards it */ round = false;
+  look(dx: number, dy: number) { this.yaw -= dx; this.pitch = clamp(this.pitch + dy, -0.5, 0.95); this.since = this.spin = 0; }
+  snap() { this.ready = false; this.since = 9; this.spin = this.way.x = this.way.z = 0; }
+  /** In the game: where a hand turns the game's camera (or the game has put it somewhere, or it is to keep `still`) this one is there at once. Else it turns by itself in `update`, and the game's camera gets the same yaw afterwards, for the keys go by what one sees. */
+  by(rig: { yaw: number; manualFollow?: boolean }, still: boolean) { if (still || rig.manualFollow || Math.abs(turnTo(this.yaw, rig.yaw)) > 0.25) { this.yaw = rig.yaw; this.spin = 0; this.since = 0.5; } }
   /** `at`: the feet, `v`: speed, `heading`: the way the character goes, `tall`: an upright phone */
   update(dt: number, cam: THREE.PerspectiveCamera, at: THREE.Vector3, height: number, heading: number, v: number, aspect: number, free: Ground["free"], step = 0, aside?: Ground["aside"]) {
-    this.t += dt; this.since += dt; const tall = aspect < 0.9, run = ss(2.2, 4, v), d = turnTo(this.yaw, heading), k = ss(0.6, 1.5, this.since) * ss(0.2, 1.3, v);
-    if (Math.abs(d) < 2.55) this.yaw += d * (1 - Math.exp(-dt * k * (0.95 + 0.9 * run) * (0.35 + 0.65 * ss(0, 0.5, Math.abs(d))))); this.pitch = ease(this.pitch, 0.12, dt, k * 0.55);
-    const y = at.y + height * 0.862; const snap = !this.ready; if (snap) { this.focus.set(at.x, y, at.z); this.ready = true; this.side.x = this.side.z = 0; } this.focus.x = ease(this.focus.x, at.x, dt, 11); this.focus.z = ease(this.focus.z, at.z, dt, 11); this.focus.y = ease(this.focus.y, y, dt, 7);
+    this.t += dt; this.since += dt; const tall = aspect < 0.9, run = ss(2.2, 4, v), go = ss(0.2, 1.3, v), k = ss(0.6, 1.5, this.since) * go;
+    // (behind them again after a moment: after the way they have been going for a third of a second, for round a post or a neighbour is no way of its own; and its turning starts, stops and changes sides softly, too)
+    this.way.x = ease(this.way.x, Math.sin(heading) * go, dt, 3); this.way.z = ease(this.way.z, Math.cos(heading) * go, dt, 3); let d = this.way.x || this.way.z ? turnTo(this.yaw, Math.atan2(this.way.x, this.way.z)) : 0; if (Math.abs(d) < 2.55) this.hand = Math.sign(d) || 1; else d = this.round ? Math.abs(d) * this.hand : 0;
+    this.spin = ease(this.spin, clamp(d * k * (0.95 + 0.35 * run) * (0.35 + 0.65 * ss(0, 0.5, Math.abs(d))), -1.6, 1.6), dt, 4); this.yaw += this.spin * dt; this.pitch = ease(this.pitch, 0.12, dt, k * 0.55);
+    const y = at.y + height * 0.862; const snap = !this.ready; if (snap) { this.focus.set(at.x, y, at.z); this.ready = true; this.side.x = this.side.z = this.drift.x = this.drift.z = 0; } this.focus.x = ease(this.focus.x, at.x, dt, 11); this.focus.z = ease(this.focus.z, at.z, dt, 11); this.focus.y = ease(this.focus.y, y, dt, 7);
     const S = Math.sin(this.yaw), C = Math.cos(this.yaw), side = (tall ? 0.22 : 0.52) * (1 - this.near), up = tall ? 0.06 : 0.02, cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), long = ((tall ? 4.5 : 3.85) + run * 0.6) * this.reach, bob = Math.sin(step * 4 * Math.PI) * 0.012 * run;
     // (the shoulder it looks over: closer in where a wall is beside them)
     A.set(this.focus.x - C * side, this.focus.y + up + bob, this.focus.z + S * side); const w = free(this.focus, A); this.wide = snap ? w : w < this.wide ? ease(this.wide, w, dt, 16) : ease(this.wide, w, dt, 3); A.lerpVectors(this.focus, A, Math.min(this.wide, w + 0.04));
@@ -46,7 +50,7 @@ export class Follow {
     // (a column or a trunk right before the lens: a step aside)
     if (aside) {
       aside(this.focus, M.lerpVectors(A, B, Math.min(1, this.arm / long)), this.side, this.want); if (this.want.x || this.want.z) { M.copy(B); M.x += this.want.x; M.z += this.want.z; if (free(A, M) < free(A, B) - 0.1) this.want.x = this.want.z = 0; /* (a wall there) */ }
-      const k = snap ? 99 : 6; this.side.x = ease(this.side.x, this.want.x, dt, k); this.side.z = ease(this.side.z, this.want.z, dt, k); B.x += this.side.x; B.z += this.side.z;
+      for (const c of ["x", "z"] as const) { const to = this.want[c], e = Math.exp(-dt * 9), o = this.side[c] - to, m = this.drift[c] + 9 * o; this.side[c] = snap ? to : to + (o + m * dt) * e; this.drift[c] = snap ? 0 : (this.drift[c] - 9 * m * dt) * e; } B.x += this.side.x; B.z += this.side.z; // (softly, too: there in a quarter of a second)
     }
     const f = clamp(free(A, B), 0.12, 1) * long; this.arm = snap ? f : f < this.arm ? ease(this.arm, f, dt, 18) : ease(this.arm, f, dt, 2.2); const q = Math.min(this.arm, f + 0.05) / long; this.near = ease(this.near, q < 0.42 ? 0.7 : 0, dt, 5);
     cam.position.lerpVectors(A, B, q); cam.position.y += Math.sin(this.t * 0.9) * 0.004; M.set(A.x + S * cp * 6, A.y - sp * 6, A.z + C * cp * 6); cam.lookAt(M); this.fov = ease(this.fov, (tall ? 62 : 50) + run * 6, dt, 3); cam.fov = this.fov; cam.aspect = aspect;
@@ -64,7 +68,21 @@ export function talkShot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: T
 }
 
 /** How a jump goes: gravity as in life; half a metre high standing, a little more from a run; up onto what is no higher than UP. */
-const PULL = 9.81, LEAP = 0.5, UP = 1.05, WIDE = 0.3, STEP = 0.3;
+export const PULL = 9.81, WIDE = 0.3, STEP = 0.3; const LEAP = 0.5, UP = 1.05;
+/** How fast one goes up (m/s) in a jump from x, z towards `dir`: harder if there is something ahead to land on; `push`: how fast one has to go on to get onto it. */
+export function leap(g: Ground, x: number, z: number, feet: number, dir: number, speed: number): { up: number; push: number } {
+  const X = Math.sin(dir), Z = Math.cos(dir); let up = Math.sqrt(2 * PULL * (LEAP + 0.12 * ss(2.2, 4, speed))), push = 0;
+  if (g.floor && g.room) for (let s = 0.2; s < 0.85 + speed * 0.3; s += 0.05) { const f = g.floor(x + X * s, z + Z * s); if (f === null) break; const h = f - feet; if (h <= STEP) continue; const a = x + X * (s + 0.22), b = z + Z * (s + 0.22), q = g.floor(a, b); if (h <= UP && q !== null && Math.abs(q - f) < 0.12 && g.room(a, b, f) > 0.16) { up = Math.max(up, Math.sqrt(2 * PULL * (h + 0.07))); push = 1.5 + h * 0.6; } break; }
+  return { up, push };
+}
+/** 1 on stairs and right before them, 0 on the flat (a kerb is no stairs), for feet at `y` that go towards `dir`: there one goes at a pace at which each foot finds its step. */
+export function onStairs(g: Ground, x: number, z: number, feet: number, dir: number): number {
+  const f = g.floor; if (!f) return 0; const X = Math.sin(dir), Z = Math.cos(dir); let most = 0;
+  for (const w of [1, -1]) { let y = feet; for (const s of w > 0 ? [0.3, 0.6, 0.9] : [0.3, 0.55]) { const q = f(x + X * s * w, z + Z * s * w); if (q === null || Math.abs(q - y) > STEP + 0.02) break; y = q; most = Math.max(most, Math.abs(y - feet)); } }
+  return ss(0.22, 0.34, most);
+}
+/** On stairs the body rises evenly, between the step behind and the step ahead (the feet find their own: hero.ts): how high it is over a floor at `h`. */
+export function level(g: Ground, x: number, z: number, dir: number, h: number): number { if (!g.floor) return h; let y = 0; for (const k of [-0.2, 0.2]) { const q = g.floor(x + Math.sin(dir) * k, z + Math.cos(dir) * k); y += q !== null && Math.abs(q - h) < 0.26 ? q : h; } return y / 2; }
 /** The learner on foot: keys or stick in, a character that walks, climbs steps, jumps and falls out of it. */
 export class Walk {
   readonly at = new THREE.Vector3(); heading = 0; speed = 0; turn = 0; go: { x: number; z: number; face: number; done?: () => void } | null = null; private steps = 0;
@@ -79,17 +97,13 @@ export class Walk {
   /** Space: a moment's crouch, then up; pressed just before landing it goes on into the next jump. */
   jump() { if (this.go) return; if (this.air || this.ready > 0) this.again = 0.2; else this.ready = 0.11; }
   /** off the ground: higher if there is something ahead to land on */
-  private leap(dir: number) {
-    const g = this.ground, run = ss(2.2, 4, this.speed), X = Math.sin(dir), Z = Math.cos(dir); let v = Math.sqrt(2 * PULL * (LEAP + 0.12 * run)); this.push = 0;
-    if (g.floor && g.room) for (let s = 0.2; s < 0.85 + this.speed * 0.3; s += 0.05) { const f = g.floor(this.at.x + X * s, this.at.z + Z * s); if (f === null) break; const up = f - this.feet; if (up <= STEP) continue; const x = this.at.x + X * (s + 0.22), z = this.at.z + Z * (s + 0.22), q = g.floor(x, z); if (up <= UP && q !== null && Math.abs(q - f) < 0.12 && g.room(x, z, f) > 0.16) { v = Math.max(v, Math.sqrt(2 * PULL * (up + 0.07))); this.push = 1.5 + up * 0.6; } break; }
-    this.air = true; this.rise = v; this.base = this.feet;
-  }
+  private leap(dir: number) { const l = leap(this.ground, this.at.x, this.at.z, this.feet, dir, this.speed); this.push = l.push; this.air = true; this.rise = l.up; this.base = this.feet; }
   /** `x`: right, `y`: forward (-1 to 1) */
   step(dt: number, x: number, y: number, run: boolean, still = false) {
     let want = 0, dir = this.heading; const m = Math.min(1, Math.hypot(x, y)), g = this.ground;
     if (this.go) { const dx = this.go.x - this.at.x, dz = this.go.z - this.at.z, d = Math.hypot(dx, dz); if (d < 0.12 || this.steps++ > 1200) { dir = this.go.face; if (Math.abs(turnTo(this.heading, dir)) < 0.12) { const f = this.go.done; this.go = null; this.steps = 0; f?.(); } } else { dir = Math.atan2(dx, dz); want = Math.min(d > 5 ? RUN : WALK, 0.35 + d * 1.7); } }
     else if (m > 0.08 && !still) { dir = this.follow.yaw - Math.atan2(x, y); want = run ? RUN : WALK * (0.45 + 0.55 * ss(0.1, 0.8, m)); }
-    if (want > 0.8 && !this.air) { const k = this.stairs(); if (k > 0) want += ((want > 2.5 ? 1.8 : Math.min(want, 0.9)) - want) * k; }
+    if (want > 0.8 && !this.air) { const k = onStairs(g, this.at.x, this.at.z, this.feet, this.heading); if (k > 0) want += ((want > 2.5 ? 1.8 : Math.min(want, 0.9)) - want) * k; }
     this.again = Math.max(0, this.again - dt); if (this.ready > 0) { this.ready -= dt; if (this.ready <= 0) this.leap(dir); } this.shock = Math.max(0, this.shock - dt * 3.2);
     // (in the air one goes on as one was; a turn or a stop comes with the next step)
     const d = turnTo(this.heading, dir), hold = this.air ? 0.3 : 1; this.turn = ease(this.turn, clamp(d * 8, -8, 8) * hold, dt, 16); this.heading += this.turn * dt; if (Math.abs(d) > 1.5) want *= 0.35;
@@ -102,17 +116,9 @@ export class Walk {
       if (this.feet <= floor && this.rise < 0.4) { this.shock = Math.max(this.shock, Math.min(1, -this.rise / 4.4)); if (want === 0) this.speed = Math.min(this.speed, 0.4); this.feet = floor; this.rise = this.push = 0; this.air = false; if (this.again > 0) { this.again = 0; this.ready = 0.07; } }
     } else this.feet = floor;
     // (what one sees goes over gently: up a step, down a kerb, onto a bench)
-    this.at.y = this.air ? this.feet + (this.at.y - was) * Math.exp(-dt * 12) : ease(this.at.y, this.level(floor), dt, 14);
+    this.at.y = this.air ? this.feet + (this.at.y - was) * Math.exp(-dt * 12) : ease(this.at.y, level(g, this.at.x, this.at.z, this.heading, floor), dt, 14);
     this.lift = Math.max(0, this.at.y - floor) * (this.air ? 1 : 0); if (dt > 0) this.speed = Math.min(this.speed, Math.hypot(this.at.x - x0, this.at.z - z0) / dt + 0.25);
   }
-  /** 1 on stairs and right before them, 0 on the flat (a kerb is no stairs): there one goes at a pace at which each foot finds its step. */
-  private stairs(): number {
-    const f = this.ground.floor; if (!f) return 0; const X = Math.sin(this.heading), Z = Math.cos(this.heading); let most = 0;
-    for (const w of [1, -1]) { let y = this.feet; for (const s of w > 0 ? [0.3, 0.6, 0.9] : [0.3, 0.55]) { const q = f(this.at.x + X * s * w, this.at.z + Z * s * w); if (q === null || Math.abs(q - y) > STEP + 0.02) break; y = q; most = Math.max(most, Math.abs(y - this.feet)); } }
-    return ss(0.22, 0.34, most);
-  }
-  /** On stairs the body rises evenly, between the step behind and the step ahead (the feet find their own: hero.ts). */
-  private level(h: number) { const f = this.ground.floor; if (!f) return h; let y = 0; for (const k of [-0.2, 0.2]) { const q = f(this.at.x + Math.sin(this.heading) * k, this.at.z + Math.cos(this.heading) * k); y += q !== null && Math.abs(q - h) < 0.26 ? q : h; } return y / 2; }
 }
 /** The character's own shadow, for the street to show. */
 export function castWalker(r: THREE.WebGLRenderer, h: Hero) { h.shadow(r); WALKER.map.value = h.own.uniforms.ownMap.value; WALKER.m.value.copy(h.own.uniforms.ownM.value); WALKER.on.value = 1; }
