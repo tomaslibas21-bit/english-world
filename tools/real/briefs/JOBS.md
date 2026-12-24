@@ -107,5 +107,5 @@ write `done` and the time. When none of the others is free: the last line, which
 | Movement 8: braking, turning round, landing: from recorded people (until the usage ends) | `review-24.md` A | taken, 25 Dec 00:58 (by a helper who has the recordings) |
 | Movement 9: weight in jog and run, shirt and hair that follow (until the usage ends) | `review-24.md` B | done, 25 Dec 00:53 (not: folds of the shorts) |
 | Driving 5: over the door, camera, kerbs, shade under the car, driver, lamps (until the usage ends) | `review-26.md` | taken, 25 Dec 00:56 |
-| Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | free |
+| Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | taken, 25 Dec 1:10 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
