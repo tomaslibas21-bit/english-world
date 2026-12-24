@@ -4,6 +4,7 @@
 // back window; the camera is then the chase's.
 import * as THREE from "three";
 import { audio } from "../../audio";
+import { useStore } from "../../../state/store";
 import { useTaxi } from "../../taxi/store";
 import { makeGuest, type Guest } from "../cars/guest";
 import type { Folk } from "../folk";
@@ -44,7 +45,7 @@ export class TaxiTalk {
     else { at(A, G2[0] + 0.34 + sway, G2[1] + 0.68, G2[2] - 0.06 + 0.04 * slow); at(B, D[0] - 0.10, D[1] + 0.60, D[2] + 0.05); fov = tall ? 56 : 38; focus = Math.hypot(D[2] - G2[2], D[0] - G2[0]) - 0.05; }
     cam.position.copy(A); C.set(0, 1, 0).applyQuaternion(l.stance.turn); cam.up.copy(C); cam.lookAt(B); cam.up.set(0, 1, 0); cam.near = 0.04; cam.far = 1200; const F = this.free, high = Math.max(0.3, F.y1 - F.y0), k = this.shot === "kerb" ? 1 : ss(0.35, 1, high); cam.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / (0.62 + 0.38 * k)) * 180) / Math.PI; cam.aspect = aspect;
     cam.setViewOffset(w, h, w * (0.5 - (F.x0 + F.x1) / 2), h * (0.5 - (F.y0 + F.y1) / 2), w, h); this.focus = focus; this.aperture = this.shot === "mirror" ? 0.009 : 0.008;
-    const G = this.glass, on = this.shot === "mirror" || this.shot === "back"; if (G.parent !== c.body) c.body.add(G); G.visible = on; if (on) { G.position.set(M[0], M[1], M[2] - 0.022); G.lookAt(at(A, D[0] - 0.12, D[1] + 0.7, D[2] - 0.2)); if (this.shot === "mirror") this.reflect(c.body.matrixWorld, G2, M); }
+    const G = this.glass, on = this.shot === "mirror"; if (G.parent !== c.body) c.body.add(G); G.visible = on; if (on) { G.position.set(M[0], M[1], M[2] - 0.022); G.lookAt(at(A, D[0] - 0.12, D[1] + 0.7, D[2] - 0.2)); if (this.shot === "mirror") this.reflect(c.body.matrixWorld, G2, M); }
     return true;
   }
   /** what the mirror shows: his eyes, from the mirror's own place */
@@ -52,6 +53,7 @@ export class TaxiTalk {
     const e = this.eye, r = this.r, t = r.getRenderTarget(), G = this.glass, tone = r.toneMapping; e.position.set(M[0] + 0.02, M[1] - 0.03, M[2] - 0.05).applyMatrix4(m); e.lookAt(B.set(seat[0] + 0.03, seat[1] + 0.665, seat[2] + 0.06).applyMatrix4(m)); e.updateMatrixWorld(true); G.visible = false; r.toneMapping = THREE.NoToneMapping; const sh = r.shadowMap.enabled; r.setRenderTarget(this.rt); r.clear(); r.render(this.world, e); r.setRenderTarget(t); r.shadowMap.enabled = sh; r.toneMapping = tone; G.visible = true;
   }
   /** the part of the picture the game's words and buttons leave free */
-  private measure() { const H = innerHeight, f = this.free, a = document.querySelector(".taxi-instruction")?.getBoundingClientRect(), b = document.querySelector(".taxi-choices")?.getBoundingClientRect(); f.x0 = 0; f.x1 = 1; f.y0 = 0; f.y1 = 1; const tall = innerWidth < innerHeight; if (a && a.height && (tall || a.width > innerWidth * 0.6)) f.y0 = Math.min(0.5, a.bottom / H); if (b && b.height) { if (b.width > innerWidth * 0.55) f.y1 = Math.max(f.y0 + 0.25, b.top / H); else if (b.left > innerWidth * 0.4) f.x1 = b.left / innerWidth; else f.x0 = b.right / innerWidth; } }
+  private measure() { const H = innerHeight, f = this.free, a = document.querySelector(".taxi-instruction")?.getBoundingClientRect(), b = document.querySelector(".taxi-choices")?.getBoundingClientRect(); f.x0 = 0; f.x1 = 1; f.y0 = 0; f.y1 = 1; const tall = innerWidth < innerHeight; if (a && a.height && (tall || a.width > innerWidth * 0.6)) f.y0 = Math.min(0.5, a.bottom / H); if (tall && useStore.getState().hud.showTouch) f.y1 = 0.8; // (the stick and the buttons)
+    if (b && b.height) { if (b.width > innerWidth * 0.55) f.y1 = Math.max(f.y0 + 0.25, b.top / H); else if (b.left > innerWidth * 0.4) f.x1 = b.left / innerWidth; else f.x0 = b.right / innerWidth; } }
   dispose() { this.rise(); this.glass.removeFromParent(); for (const o of this.glass.children as THREE.Mesh[]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } this.glass.geometry.dispose(); (this.glass.material as THREE.Material).dispose(); this.rt.dispose(); }
 }

@@ -15,14 +15,14 @@ import type { Car as Parked } from "../taxi";
 import { PARKED } from "../town/plan";
 import { onRoad } from "../town/ground";
 import type { DriveSource, Ride } from "./game";
-import { kin, stands, type Car } from "./garage";
+import { stands, type Car } from "./garage";
 import { Stance, type Wheels } from "./stance";
 
 /** The game's candy colours as car paint in this light. */
 const PAINT: Record<string, string> = { "#f0508f": "#dd4f7e", "#18b7ae": "#1d9a94", "#f6b21b": "#dfa21c", "#25cbb4": "#2f8f94", "#f0529e": "#a5355c", "#ffbc42": "#d99a24", "#4278eb": "#2c5cae", "#f2f2f2": "#efece2" };
 const near = (x: number, z: number) => PARKED.find((p) => Math.hypot(p[1] - x, p[2] - z) < 1.6), HOMES = PARKED_CARS.filter((c) => c !== TAXI);
 /** The town's parked cars as the game has them (its list, places and kinds; this town's paint). */
-export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }) => ({ model: kin(model), x, z, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, z) ? 0.02 : 0.152 }));
+export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }) => ({ model, x, z, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, z) ? 0.02 : 0.152 }));
 
 /** Something the game has just broken on a car: where in the world, which way it went in, how hard. */
 export interface Hit { car: Live; at: THREE.Vector3; dir: THREE.Vector3; k: number; scrape: number; side: string; mine: boolean }
@@ -35,7 +35,7 @@ export class Fleet {
     this.group.name = "real-fleet"; const add = (id: string, model: string, paint: string, ride: Ride | null, traffic: TrafficCar | null, inside?: string) => { this.live.push({ id, model, paint: PAINT[paint] ?? paint, inside, ride, traffic, car: null, stance: new Stance(), W: { front: 1.3, back: -1.3, side: 0.75, r: 0.32 }, going: { v: 0, steer: 0 }, side: 0, ahead: 0, shown: false, d: 1e6, casts: [], crew: [], was: { h: 0, v: 0, steer: 0, yaw: 0 }, seen: new WeakSet(), broken: false, blinkT: 0, still: false, rests: false, restT: 0, dark: null }); };
     for (const r of G.rides.list) if (r.kind === "car") add(r.id, "convertible", r.tint, r, null); if (G.taxi) add("taxi", "taxi", "#ffffff", G.taxi.car, null);
     HOMES.forEach((c, i) => { const r = G.rides.find(`parked-${i}`); if (r) add(r.id, c.model, near(c.x, c.z)?.[4] ?? c.color, r, null); });
-    for (const t of G.ambient.traffic) add(`traffic-${t.index}`, t.model ?? t.kind, t.color, null, t);
+    for (const t of G.ambient.traffic) add(`traffic-${t.index}`, t.model ?? t.kind, t.kind === "bus" ? "#2a8c88" : t.color, null, t); // (the game's bus is green by its model)
   }
   of(r: Ride | null): Live | null { return r ? this.live.find((l) => l.ride === r) ?? null : null; }
   /** makes a car (the first time it is wanted) */
