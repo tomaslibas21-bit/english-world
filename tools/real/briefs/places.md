@@ -21,7 +21,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.2 | 7 |  | the floor mirrors its lamps less; goods paler than theirs; the new light has to arrive |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 | 01:06 | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
-| room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 | 00:55 | carpets flat; the ceiling a little less golden; the wall of plants dark |
+| room sproutly | `room-sproutly.jpg` | review-14 | 8.4 | 7 |  | the last light has to arrive; the rugs without the photograph's thick pile; the living wall's leaves small; a small card hangs loose under the gallery (8.6, 1.4, -4.6) |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.1 | 6 |  | the shorts stand off like a skirt; the café's light is cooler than on the photograph; the listener sits in the middle of the picture (behind the game's panel) |
 | room police | `room-police.jpg` | review-14 | 8.3 | 7 |  | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 |  | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |

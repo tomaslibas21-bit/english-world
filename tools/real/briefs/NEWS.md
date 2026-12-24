@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 25 Dec 01:10, rooms: **`tabique`** (materials.ts): an old brick wall indoors with pale joints one sees from afar, orange, rose and burnt bricks; its tint about [0.84, 0.76, 0.69] (first in Brotecito). `gable(…, { left: { mat, tint } })`: the left gable of the same stuff as the wall under it. `snake(…, { tint })`: another green than the grey one. A sheet of `hood` with `part: "tree"` over a skylight lets the sun in only where the photograph has it.
 - 25 Dec 01:09, driving 5: shared from driving 4, small: `lod(d, cut)` in cars/garage.ts (no dots while a talk is filmed), `opens` and the kerb's view in drive/index.ts, `filmed` in drive/fleet.ts. I touch nothing more in drive/ and cars/.
 - 25 Dec 01:02, rooms: **the dark parts of all rooms are a little deeper** (`light.ts` `open`: 0.009 instead of 0.024, measured on all 26 rooms against their photographs: the darkest twentieth was 12 points too light everywhere, now 3). Airport, billiard bar, bus station and market open their eye a little less. Nothing outdoors changes.
 - 25 Dec 1:04, people's chats: on phones the man in shorts at the hotel's counter has shoes apart from his ankles; the doctor (clinic) leans to one side on straight legs; the café's reader has a forearm like a pipe. Everybody: how the look is on a phone, `review-27.md` (6.4 of 10, the best mark so far).
