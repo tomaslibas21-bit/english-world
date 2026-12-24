@@ -43,6 +43,9 @@ Done
   were pulled one by one (that had torn the lips' fine net), stretched to the pictures' corners and edges (`lips`). On top of that a few deliberate departures from the pictures, `"charm"` in the same
   file (slimmer nose with a lifted tip, corners of the mouth up and out, cheeks a little higher, jaw softer; nothing of it while a head is being fitted, `HERO_PLAIN=1`), and a kinder skin, `"soften"` under `"skin"`
   (less shade under the eyes, no patches, fewer freckles). Hair: dark brown with warm brown lights, loose waves, a thinner lock over the shoulder. `face/film.json` is measured under the film of 19:36.
+- His face has had the same repair (24 December, 22 h): eyeballs 9 mm further ahead, lids, brow and lips on a clean net, skin a little more even. **Speaking and smiling** (both): a smile made for these heads (corners
+  more out than up, cheeks that rise, a soft fold beside the mouth) instead of the base target's, which ended in a sharp crease; mouths that close all along; teeth where they belong, ivory, darker the further back they
+  stand; a dark inside; lids that unroll over the eyeball when they shut (his iris had shown through the lid in a blink). Her temple: strips of hair end at the hairline instead of running on as rows of dots.
 - Hairlines: hers 3 to 10 mm lower, thin bent baby hairs in all directions, roots as dark as the lengths, a thin line of skin at the parting; her left ear is free: hair runs over its top and falls
   behind it. His: a small peak, dips beside it, hairs that sweep outwards, a few long ones that hang into the forehead.
 - His shirt: folds from shoulders, armpits and over the belt (`FOLDS` in `hero-wear.ts`, the two sides differ), buttons with four holes.

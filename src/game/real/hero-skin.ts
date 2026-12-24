@@ -20,7 +20,7 @@ const PALETTE: Record<"man" | "woman", Record<Place, [string, number]>> = {
 };
 const linear = (hex: string): N3 => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, NAMES = Object.keys(PALETTE.man) as Place[];
 /** what the body's picture has to be multiplied by, so that neck, arms and face are one skin: the colour the face's sheets (tools/real/face) have at the side of the neck */
-export const TAN: Record<"man" | "woman", N3> = (() => { const o = { man: [0.592, 0.270, 0.158], woman: [0.596, 0.286, 0.174] }; return { man: o.man.map((x, i) => x / BODY.man[i]) as N3, woman: o.woman.map((x, i) => x / BODY.woman[i]) as N3 }; })();
+export const TAN: Record<"man" | "woman", N3> = (() => { const o = { man: [0.438, 0.221, 0.125], woman: [0.596, 0.286, 0.174] }; return { man: o.man.map((x, i) => x / BODY.man[i]) as N3, woman: o.woman.map((x, i) => x / BODY.woman[i]) as N3 }; })();
 /** the colour of their skin in the middle of the face */
 export const BASE: Record<"man" | "woman", N3> = { man: linear(PALETTE.man.all[0]), woman: linear(PALETTE.woman.all[0]) };
 export interface Sheets { colour: THREE.Texture; normal: THREE.Texture; dispose(): void }

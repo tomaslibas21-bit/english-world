@@ -16,7 +16,7 @@ JOB: {"head": "head.npz",        as for shape.py (V, F, mir)
       "tune": {"sheet": "sheet.npz", "ours": {"front": "ours-front.jpg", ...}, "share": .7},      (a second go) our head drawn with the first sheet, without hair, from the same cameras: where it still differs from the
                                  pictures in its large patches of colour, the sheet is corrected (what the head's own hollows and the film do to it falls out)
       "soften": {...},           what is meant to be kinder than in the pictures (0 to 1 each): "under" shade below and beside the eyes, "patches" uneven red and yellow, "spots" freckles and moles, "mouth" the tint round the
-                                 mouth, "low" the lower lip lighter (log), "brow" [[x, y, half its width], ...] and "thin": its rims are taken off, "front": lighter where it begins beside the nose
+                                 mouth, "low" the lower lip lighter (log), "lips" both less red, "brow" [[x, y, half its width], ...] and "thin": its rims are taken off, "front": lighter where it begins beside the nose
       "again": true,             (instead of "tune") takes the last correction again, out-more.npz: for a change of the finish only
       "out": "sheet.npz"}        rgb: square root of the skin's linear colour; w: how much of it was seen"""
 import json, os, sys, numpy as np, cv2
@@ -139,6 +139,7 @@ def finish(R, job, P, seen, EY, from_lid, pl, mm):
     if sf.get("patches"): m1, m2 = blur(c0, 5.), blur(c0, 30.); c0 = c0 - ((m1 - m2) * sf["patches"] + (c0 - m1) * .45 * sf["patches"]) * calm[..., None]
     if sf.get("spots"): d = l - G(l, 1.6 * mm); l = l + (np.clip(-d - .05, 0, 1.2) * sf["spots"] * open_).astype(np.float32)
     if sf.get("mouth") and ends: z = np.exp(-((x / 34) ** 2 + ((y - (ends[0][1] - EY) * 1000) / 20) ** 2) ** 2) * (1 - lips_) * seen; c0 = c0 + (blur(c0, 30.) - c0) * (z * sf["mouth"])[..., None]
+    if sf.get("lips") and ends: c0 = c0 + (blur(c0, 30.) - c0) * (lips_ * sf["lips"])[..., None]
     if sf.get("low") and ends: l = l + (sf["low"] * lips_ * step(.2, -2., y - (ends[0][1] - EY) * 1000)).astype(np.float32)
     c = c0; w = np.clip(add / .35, 0, 1)[..., None]; ok = ((add < .04) & seen & (from_lid > .2)).astype(np.float32); shape_ = l.shape
     small = lambda q: cv2.resize(q.astype(np.float32), None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); big = lambda q: cv2.resize(q, shape_[::-1], interpolation=cv2.INTER_LINEAR)

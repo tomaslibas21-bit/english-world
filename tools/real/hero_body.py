@@ -64,7 +64,7 @@ def body(who):
     # the finer shape of the face; shut eyes belong to it
     import hero_face; heads = np.zeros(len(W)); heads = W[:, names.index("head")]; mv, shut = hero_face.sculpt(out["rest"][0], who, heads)
     for key, (P, J) in list(out.items()): out[key] = (P + mv, J)
-    return dict(P=out["rest"][0], J=out["rest"][1], raised=out["raised"][0], raisedJ=out["raised"][1], half=out["half"][0], names=names, W=W, M={**{k: expr_(e, race) * .1 * up for k, e in MORPHS.items()}, "blink": shut}, up=up)
+    return dict(P=out["rest"][0], J=out["rest"][1], raised=out["raised"][0], raisedJ=out["raised"][1], half=out["half"][0], names=names, W=W, M=hero_face.lively(out["rest"][0], {**{k: expr_(e, race) * .1 * up for k, e in MORPHS.items()}, "blink": shut}), up=up)
 if __name__ == "__main__":
     who, dirn = sys.argv[1], sys.argv[2]; B = body(who); P, J = B["P"], B["J"]; np.savez(f"{dirn}/{who}-body.npz", P=P, W=B["W"], names=np.array(B["names"]), J=np.array([J[b] for b in B["names"]]), raised=B["raised"], raisedJ=np.array([B["raisedJ"][b] for b in B["names"]]), half=B["half"], up=B["up"], man=who == "man", **{"m_" + k: d for k, d in B["M"].items()})
     print(who, "tall", np.ptp(P[:13380, 1]).round(3), "shoulders", (J["upperarm_l"][0] * 2).round(3), "chest", np.ptp(P[:13380][(np.abs(P[:13380, 1] - J["upperarm_l"][1] + .08) < .01) & (np.abs(P[:13380, 0]) < J["upperarm_l"][0]), 2]).round(3))

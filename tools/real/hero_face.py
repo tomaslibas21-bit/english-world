@@ -126,6 +126,12 @@ def lips(P, F, B):
             for c, h in zip(cs, g): a = np.minimum(m(c), 1.02); b = np.clip(1 - m(c) ** 2, 0, 1); T[c, :, 0] = X[c] * half / hB; T[c, :, 1] = np.interp(a, ss, ln) + (Y[c] - line(np.minimum(a, xs.max()))) * h; T[c, :, 2] = Z[c] + ahead * b + full_[n] * np.sin(np.pi * np.clip(np.arange(K) / 5. * .9 + .02, 0, 1)) * b
         T[cor, :, 0] = X[cor] * half / hB; T[cor, :, 1] = np.interp(1, ss, ln) + (Y[cor] - Y[cor, 0]) * .8; T[cor, :, 2] = Z[cor]
     T[[8, 27], :, 0] = 0; q = np.clip((np.abs(T[:, 0, 0]) / np.abs(T[[0, 16], 0, 0]).mean() - .40) / .40, 0, 1); q = q * q * (3 - 2 * q); T[17:, :, 1] -= (.60 * q)[17:, None] * [0, 0, .1, .4, .8, 1, 1.]; T[1:16, :, 1] += (.25 * q)[1:16, None] * [0, 0, 0, 0, .3, 1, 1.]; T[1:16, :, 2] -= (.7 * q)[1:16, None] * [0, 0, 0, 0, .4, 1, 1.]  # (closed to the corners, the upper lip over the lower one)
+    # (without small steps across the lips, and closed all along: the upper lip's inner edge a trace below the line, the lower one's a trace above it, behind)
+    for _ in range(2): z = T[:, :, 2].copy(); m = (np.roll(z, 1, 0) + np.roll(z, -1, 0)) / 2; m[:, 1:-1] = m[:, 1:-1] * .5 + (z[:, 2:] + z[:, :-2]) * .25; T[:, 1:6, 2] += ((m - z) * (.55 * (1 - q))[:, None])[:, 1:6]
+    LN = {s: curve([[a * ((L["half"] + wide_) / L["half"]), b + up_ * (a / L["half"]) ** 2] for a, b in L["line"]], L["half"] + wide_, L["corner"] + up_, np.linspace(0, L["half"] + wide_, 200)) for s, L in ((s, F["lips"]["l" if s > 0 else "r"] if "l" in F["lips"] else F["lips"]) for s in (1, -1))}
+    for c in range(1, 38):
+        if c == 16: continue
+        s = 1 if T[c, 5, 0] >= 0 else -1; L = F["lips"]["l" if s > 0 else "r"] if "l" in F["lips"] else F["lips"]; g = T[c, 5, 1] - np.interp(abs(T[c, 5, 0]), np.linspace(0, L["half"] + wide_, 200), LN[s]); T[c, :, 1] += (min(0, -.15 - g) if c > 16 else max(0, .30 - g)) * np.array([0, 0, .15, .5, .85, 1, 1.])
     T += [st[0], st[1], o[2]]; held = {int(v): T[c, k] - B[v] for c in range(len(C)) for k, v in enumerate(C[c])}; ed = C[:, 6]
     for r in R[10:]:
         for v in r: w = np.exp(-(np.linalg.norm(B[ed] - B[v], axis=1) / 3.) ** 2) + 1e-9; held[v] = (np.array([held[int(i)] for i in ed]) * w[:, None]).sum(0) / w.sum()
@@ -318,12 +324,63 @@ def sculpt(P0, who, head):
             for v in g2: w_ = np.exp(-(np.linalg.norm(P[ed] - P[v], axis=1) / 2.2) ** 2) + 1e-9; Q[v] += (dv * w_[:, None]).sum(0) / w_.sum()
         # shut: the upper lid comes down over the ball
         fx2 = E.place(P, 1.0); fx2 = {v: P[v] + m - Q[v] for v, m in fx2.items()}; ids2, d2 = settle(Q, fx2, ar | set(fx2)); shut[ids2] += d2; q = Q[ids2] + d2 - E.c; l = np.linalg.norm(q, axis=1); near = (l < F["r"] + .9) & (q[:, 2] > 1); shut[ids2] += np.where(near[:, None], q / l[:, None] * (F["r"] + .9 - l)[:, None], 0)
+        # (the lid's skin unrolls: line by line evenly from the edge up to the fold, on the ball all the way, the cornea's bulge counted; stretched straight it would cut into the ball)
+        S = Q[:N_] + shut[:N_]; un = set(); out_r = lambda e: F["r"] + 1.3 + .75 * np.exp(-((e[:, 0] ** 2 + e[:, 1] ** 2) / 6.5 ** 2) ** 2)
+        for v in R_[0]:
+            e0 = E.loc(E.P0[[v]])[0]
+            if e0[1] <= E.base(np.clip(e0[0], E.x0, E.x1)): continue
+            q = [v]
+            for k in range(1, 9):
+                n = [j for j in NB[q[-1]] if j in S_[k]]
+                if len(n) != 1: break
+                q.append(n[0])
+            K = len(q) - 1
+            if K < 5: continue
+            a, b = S[q[3]] - E.c, Q[q[K]] - E.c
+            for k in range(4, K + 1): u = (k - 3) / (K - 3); S[q[k]] = E.c + a * (1 - u) + b * u; un.add(q[k]) if k < K else None
+        un = sorted(un); nb = [np.array(sorted(NB[v])) for v in un]
+        for z in range(9): m = np.array([S[n].mean(0) for n in nb]); S[un] += (m - S[un]) * (.5 if z else 0); e = S[un] - E.c; l = np.linalg.norm(e, axis=1); m = out_r(e); near = (l < m) & (e[:, 2] > 0); S[un] = np.where(near[:, None], E.c + e / l[:, None] * m[:, None], S[un])
+        ed_ = [v for r in E.R[1:4] for v in r]; e = S[ed_] - E.c; l = np.linalg.norm(e, axis=1); m = out_r(e) - .5; near = (l < m) & (e[:, 2] > 1); S[ed_] = np.where(near[:, None], E.c + e / l[:, None] * m[:, None], S[ed_]); shut[:N_] = S - Q[:N_]
         for nm in ("1", "2"):
             g2 = group(f"helper-{'l' if s > 0 else 'r'}-eyelashes-{nm}"); ed = np.array(E.R[0])
             for v in g2: w_ = np.exp(-(np.linalg.norm(Q[ed] - Q[v], axis=1) / 2.2) ** 2) + 1e-9; shut[v] += (shut[ed] * w_[:, None]).sum(0) / w_.sum()
         D_ += Q - P; P = Q; c[s] = E.c
     d = lips(P, {**F, "lips": {**F["lips"], "ahead": hand.get("ahead", 0)}, "charm": charm(who)}, before); D_ += d; P = P + d
+    # teeth: the edge of the upper ones some way below the upper lip's, so that they show as soon as it lifts (and not the gum); the lower ones close behind them; the tongue lies low (one sees it only when the jaw is down)
+    st = P[across()[1][[8, 27], 5]].mean(0); show = 3.4 if who == "woman" else 3.2
+    for nm, edge, back in (("helper-upper-teeth", -show, 6.0), ("helper-lower-teeth", 2.0 - show, 8.4)):
+        g = group(nm); q = P[g]; f = np.abs(q[:, 0]) < 8; y = q[f, 1].min() if "upper" in nm else q[f, 1].max(); m = np.array([0, st[1] + edge - y, st[2] - back - q[f, 2].max()]); P[g] += m; D_[g] += m
+    g = group("helper-tongue"); q = P[g]; m = np.array([0, st[1] - 7.0 - q[:, 1].max(), st[2] - 19 - q[:, 2].max()]); P[g] += m; D_[g] += m
     return D_ / 1000., shut / 1000.
+def lively(P, M):
+    """The mouth's movements on these heads (P: the finished body, M: name -> move, all in m). The base targets pull the skin beside the corners together within a centimetre, which showed as a sharp crease: there every
+    move is evened out over the cheek now. The smile is made anew: corners more outwards than up and back round the teeth, lips a little thinner, the cheeks rise and come forward, a soft fold from the nose to beside the mouth."""
+    P = P * 1000.; R, C = across(); M = dict(M); st = P[C[[8, 27], 5]].mean(0); Q = P[:N_] - st; e = P[group("helper-l-eye")]; e = (e.max(0) + e.min(0)) / 2; mouth_ = {v for r in R[3:] for v in r}; bag = list(R[11]); seen = {v for r in R for v in r}; deep_ = set(R[11])
+    while bag: bag = sorted({j for i in bag for j in NB[i]} - seen); seen |= set(bag); deep_ |= set(bag)
+    in_ = mouth_ | deep_; l = np.linalg.norm(Q * [.9, 1, .8], axis=1); w = np.clip((46 - l) / 20, 0, 1); w = w * w * (3 - 2 * w); ids = [int(v) for v in np.where((w > 0) & (Q[:, 2] > -46))[0] if int(v) not in in_ and NB[v]]; nb = [np.array(sorted(NB[v])) for v in ids]
+    for n in ("open", "wide", "round", "press"):
+        D = M[n] * 1000.
+        for _ in range(16): m = np.array([D[q].mean(0) for q in nb]); D[ids] += (m - D[ids]) * (.5 * w[ids])[:, None]
+        M[n] = D / 1000.
+    half = np.abs(P[C[[0, 16], 0], 0] - st[0]).mean(); D = np.zeros_like(P); held = {}
+    for c in range(38):
+        for k, v in enumerate(C[c]):
+            x = P[v, 0] - st[0]; t = min(abs(x) / half, 1.04); f = 1 - min(k, 5) / 5; b = max(0, 1 - t * t); held[int(v)] = np.array([np.sign(x) * 6.6 * t ** 1.15, 5.8 * t ** 2.2 - .4 * b + (-.9 if c >= 17 else 1.2 if c not in (0, 16) else 0) * b * f, -1.0 - 2.9 * t ** 1.6])
+    out = [v for v in range(N_) if v not in in_ and Q[v, 2] > -46 and NB[v]]; ring = [int(v) for v in C[:, 0]]  # (the skin next to the corners goes along with them, less and less, so that nothing folds there)
+    for v in out:
+        d = np.array([min(np.linalg.norm(P[v] - P[C[c, 0]]) for c in (0, 1, 2, 37, 36)), min(np.linalg.norm(P[v] - P[C[c, 0]]) for c in (15, 16, 17, 18, 14))]); c = 0 if d[0] < d[1] else 16
+        if d.min() < 13: held[v] = held[int(C[c, 0])] * np.exp(-(d.min() / 15.) ** 1.6)
+    ed = C[:, 6]
+    for v in deep_ | set(R[10]):
+        d = np.linalg.norm(P[ed] - P[v], axis=1); g = np.exp(-(d / 4.) ** 2) + 1e-9; held[int(v)] = (np.array([held[int(i)] for i in ed]) * g[:, None]).sum(0) / g.sum()
+    y, z, ax = P[:N_, 1] - e[1], P[:N_, 2], np.abs(P[:N_, 0]); front = np.where(z > e[2] - 45)[0]; lids_ = set()
+    for s in (1, -1): lids_ |= {int(v) for v in np.where((np.linalg.norm((P[:N_] - e * [s, 1, 1]) * [1, 1, .6], axis=1) < 19) & (y > -12))[0]}
+    for px, py, m in ((40, -31, (1.3, 3.6, 2.4)), (31, -26, (.7, 2.6, 1.7)), (49, -37, (1.4, 2.6, 1.2)), (29, -17, (0, 1.4, .6)), (42, -14, (.3, 1.3, .4)), (18, -37, (.8, .9, -.3)), (30, -92, (.6, .5, 0)), (12, -92, (0, .3, -.2)), (57, -72, (.9, .3, 0))):
+        for s in (1, -1): v = int(front[np.argmin((P[front, 0] - s * px) ** 2 + (y[front] - py) ** 2 + (z[front] < e[2] - 40) * 1e4)]); held.setdefault(v, np.array(m, float) * [s, 1, 1])
+    area = {int(v) for v in np.where((ax < 70) & (y < -5) & (y > -116) & (z > e[2] - 62) & ~((ax < 13) & (y > -50)))[0] if NB[v]} - lids_ | set(held); ids, m = sheet(P, D, held, area); D[ids] = m
+    # the fold: the cheek comes to lie over the upper lip's side
+    q = P[:N_, :2] - [0, e[1]]; a_, b_ = np.array([19., -36.]), np.array([st[0] + half + 9.5, st[1] - e[1] + 3.]); u = b_ - a_; L = np.linalg.norm(u); u = u / L; p2 = np.stack([ax, q[:, 1]], 1) - a_; al = np.clip(p2 @ u / L, -.3, 1.3); off = p2 @ np.array([-u[1], u[0]]) * np.sign(-u[1]); ends = np.clip((al + .12) / .3, 0, 1) * np.clip((.98 - al) / .45, 0, 1); f = ends * (1.7 * np.exp(-((off - 4.6) / 4.2) ** 2) - 1.1 * np.exp(-((off + 1.8) / 3.) ** 2)) * (z > e[2] - 45); f[list(in_)] = 0; D[:N_, 2] += f; M["smile"] = D / 1000.
+    return M
 def rim(P):
     """The lids' edges as they are drawn (P in m): for each side the upper and the lower one, points in order from the nose outwards."""
     out = {}; LID = LAY("eyelids_solid")
@@ -337,7 +394,7 @@ def rim(P):
     return out
 def lines(P, P0=None):
     """For the paint (mm): how far inside the lips' edge each point lies (less than 0: outside), and how far from the lids' inner edge
-    (on the skin round the eye; 25 where that is far away). And what lies inside the nostrils (0 to 1)
+    (on the skin round the eye; 25 where that is far away). And what lies inside the nostrils or the mouth (0 to 1)
     or belongs to an ear (0 to -1)."""
     P = P * 1000.; R = mouth_lines(); near = lambda pts, ring: np.linalg.norm(P[pts][:, None] - P[np.array(ring)][None], axis=2).min(1); lip = np.full(N_, -99.); inn = [v for r in R[4:] for v in r]; lip[R[3]] = 0; lip[inn] = near(inn, R[3]); out = np.where((np.linalg.norm(P[:N_] - P[R[3]].mean(0), axis=1) < 60))[0]; out = np.setdiff1d(out, inn + R[3]); lip[out] = -near(out, R[3]); lid = np.full(N_, 25.); LID = LAY("eyelids_solid")
     for s in (1, -1):
@@ -345,5 +402,9 @@ def lines(P, P0=None):
     nos = np.zeros(N_)
     for i, w in NOSTRIL.items(): nos[[i, MIR[i]]] = 1
     for j in {j for i in NOSTRIL for j in NB[i]} - set(NOSTRIL): nos[[j, MIR[j]]] = .30
+    # (the inside of the mouth is as dark as that of the nostrils)
+    bag = list(R[11]); seen = {v for r in R for v in r}
+    while bag: nos[bag] = .95; bag = sorted({j for i in bag for j in NB[i]} - seen); seen |= set(bag)
+    nos[R[10]] = .85; nos[R[9]] = .50; nos[R[8]] = np.maximum(nos[R[8]], .10)
     for sd in "lr": nos -= np.clip((np.linalg.norm(target(f"ears/{sd}-ear-wing-incr")[:N_], axis=1) * 100 - .6) / 2, 0, 1)
     return lip, lid, nos

@@ -40,6 +40,24 @@ mm; the side nobody sees is taken from the other one, without its moles.
   the colour the painted sheet has at the side of the neck, or neck and chest look like somebody else's.
 - Pores, relief and gloss are made from the same sheet when the game draws it (`hero-skin.ts`, `uPic`): nothing more to download.
 
+## 3. What the finder's points do to a mesh, and how it is made good (`tools/real/hero_face.py`)
+Points pulled one by one onto a picture bring the face's proportions, but they tear the fine net round eyes and mouth and leave a head a little lopsided. One sees it at once when the head is drawn
+in plain grey, and in colour as "something is odd": a tired eye, a sharp ridge on the nose, lips with steps. So:
+- `EVEN=1` for the fitting rounds (`even` in `face/hero.py`): nose and ears take the mean of both sides, the moves are smoothed from point to point.
+- Mouth: its form is that of the clean head from before the fit, stretched so that corners, edges and the line between the lips lie where the pictures have them (`lips`, line by line across the lips).
+- Eyes: **lay the eyeballs into the side and three-quarter pictures first.** Ours lay 6.5 and 9 mm too deep; no lid looks right over such a ball. `"eyes": {"ahead": mm}` in `<who>-points.json`. The skin from
+  the lids to brow, temple, cheek and nose is then spanned anew between the drawn lids and the first ring that is right (`"rows"`).
+- Shut lids: the upper one unrolls line by line on the ball, the cornea's bulge counted, otherwise the iris shows through it in every blink. Always draw `blink` at 0.5 and 1.
+- Teeth 3 mm below the upper lip's inner edge, the lower ones close behind them, the tongue low; the inside of the mouth marked as dark as the nostrils (`lines`), back teeth darker (`hero.ts`, `toothM`).
+- Movements of the mouth (`lively`): the base targets squeeze the skin beside the corners into a crease; every move is evened out over the cheek, the smile is made anew (corners more out than up, cheeks rise).
+
+## 4. A little other than the picture
+- `"charm"` in `<who>-points.json`: small deliberate departures of the shape (slimmer nose, corners of the mouth, cheek, jaw, brows; mm or shares). They are left out while a head is being fitted: **set `HERO_PLAIN=1`
+  for the rounds**, or the fit takes them back; then build without it and run `hero.py who 0` once, so that the sheet is tied to the changed head.
+- `"skin": {"soften": ...}`: kinder skin (shade under the eyes, patches, freckles, the brow's rim), described at the top of `face/skin.py`. `AGAIN=1` for `hero_sheet.py`: only the finish has changed, the last
+  colour correction holds.
+- Judge at the distance of a talk (0.9 m, 35 degrees) and at walking distance, in the sun and in a room, never from the close-up alone.
+
 ## Afterwards
 - Hair starts where the pictures have it: read the hairline off the sheet's hair mask (angle round the head, height over the pupils).
 - The sheet shows brows already: only a few fine hairs on top (`brows(..., painted)`), otherwise they lie there like a mat.
