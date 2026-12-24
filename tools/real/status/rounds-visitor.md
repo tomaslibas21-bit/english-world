@@ -1,6 +1,6 @@
 # Rounds: the visitor centre (24 Dec, evening)
 
-Against `targets/room-visitor-center.jpg`: 5.5 → 7.2.
+Against `targets/room-visitor-center.jpg`: 5.5 → 7.3 (with the clear light and the shining floor another chat gave it in the same hour).
 - New material **`listones`** (`materials.ts`): long narrow boards painted many times, for walls and ceilings alike; the tint is the paint. For every room with painted boards.
 - Floor of narrow warm boards (`duela`), beams of light wood, darker furniture, tiles at the counter that show their colours.
 - **The model of the town**: hip roofs with tiles, flat roofs with an edge, tank and hut, the church, palms along the sea, trees, stalls, cars. 177,000 triangles (phone 100,000) without people.
