@@ -60,7 +60,15 @@ export class Trainee {
   }
   /** Lays moment `u` (0 to 1) of exercise `m` over the way they stand. */
   lay(m: GyMoveId, u: number) {
-    const p = this.p, a = this.a; if (u <= 0 || u >= 1) { this.palms[0].k = this.palms[1].k = this.fists = 0; return; } for (let i = 0; i < p.n; i++) this.L0[i].copy(p.L[i]); this.hip0.copy(p.hip); this.read(a); const [k, on] = this.key(m, u); for (let i = 0; i < N; i++) if (i !== 5) k[i] = mix(a[i], k[i], on);
+    const p = this.p, a = this.a; if (u <= 0 || u >= 1) { this.palms[0].k = this.palms[1].k = this.fists = 0; return; } for (let i = 0; i < p.n; i++) this.L0[i].copy(p.L[i]); this.hip0.copy(p.hip); this.read(a); const [k, on] = this.key(m, u); this.put(k, on, m); }
+  /** Between two exercises: how somebody stands who will move at once. Feet as wide as the hips, one a little ahead, the weight on one leg and slowly over to the other, soft knees, the chest up.
+   *  `arms`: their own arms stay (0) or hang ready with bent elbows (1). */
+  ready(t: number, on: number, lead: 0 | 1, arms: number) {
+    const p = this.p, a = this.a; if (on <= 0) return; for (let i = 0; i < p.n; i++) this.L0[i].copy(p.L[i]); this.hip0.copy(p.hip); this.read(a); const k = this.base(), { bx, bz, H } = this, z0 = k[FEET + 2], over = Math.sin(t * 0.52 + lead * 2.4), side = clamp(over * 2.2, -1, 1), air = Math.sin(t * 1.55 + lead);
+    k[0] = 0.030 * side; k[1] = H - 0.020 - 0.004 * air; k[2] = z0 - bz + 0.035; k[3] = 0.035; k[4] = -0.055 - 0.018 * air; k[5] = 0; for (const [s, sd] of [[0, 1], [1, -1]] as const) { this.set(k, FEET + s * AF, sd * (bx + 0.042), 0, z0 + (s === lead ? 0.085 : -0.045), sd * (s === lead ? 0.10 : 0.30), 0); if (arms > 0) { const q = k.slice(); this.bent(q, s, 0.10 + 0.03 * Math.sin(t * 0.9 + s * 1.7), 0.42, 0.16); for (let i = A0 + s * AA; i < A0 + (s + 1) * AA; i++) k[i] = mix(a[i], q[i], arms); } else for (let i = A0 + s * AA; i < A0 + (s + 1) * AA; i++) k[i] = a[i]; }
+    this.toes = this.fists = 0; this.put(k, on, null); }
+  private put(k: Key, on: number, m: GyMoveId | null) {
+    const p = this.p, a = this.a; for (let i = 0; i < N; i++) if (i !== 5) k[i] = mix(a[i], k[i], on);
     // ---- the trunk
     for (const b of [S1, S2, S3, NECK, HEAD]) p.L[b].slerp(q0.identity(), on * 0.7); turn(k[3], 0, 0, q1); p.sit(v.set(k[0], k[1], k[2]), q1); const lean = k[4]; turn(lean * 0.4, 0, 0, p.L[S1]); turn(lean * 0.35, 0, 0, p.L[S2]); turn(lean * 0.25, 0, 0, p.L[S3]); p.L[NECK].premultiply(turn(k[5] * 0.45 * on, 0, 0, q0)); p.L[HEAD].premultiply(turn(k[5] * 0.55 * on, 0, 0, q0));
     for (const s of [0, 1] as const) { const sd = s ? -1 : 1, i = A0 + s * AA, up = ss(1.1, 3.0, k[i]); turn(0, 0, sd * 0.42 * up, q0); p.L[CLA + s * SIDE].slerp(q0, on); } p.fk();

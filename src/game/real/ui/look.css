@@ -295,6 +295,14 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .passport-mark { letter-spacing: -0.01em; }
 /* (white words on what is a light colour now) */
 [data-look="film"] :is(.surf-said, [data-repeat-queued] .gym-repeat, .gym-choices [data-key-accent] .gym-keys, .rv-badge) { color: var(--accent-ink); }
+/* (the workout's sheet names its light colours itself: here they are the dark page's, with words one can read) */
+[data-look="film"] .gym-overlay { --panel-solid: #141d20; --ink: #f8f1e3; --accent: #7fdccb; --accent-hi: #a5e9dc; --gold: #f6c86b; --good: #97e3a8; --gym-retry: #ffb27d; }
+[data-look="film"] .gym-overlay .gym-paper { background: rgba(14, 21, 23, 0.9); border-color: var(--glass-edge); }
+[data-look="film"] .gym-ready p { color: var(--ink); font-weight: 600; }
+[data-look="film"] :is(.gym-choices button, .gym-actions > button) { border-color: #4a6468; background: #1d3638; }
+[data-look="film"] .gym-choices button[data-hint="true"] { background: #382d18; border-color: var(--gold); }
+[data-look="film"] .gym-choices button[data-result="retry"] { background: #3b2519; }
+[data-look="film"] .gym-marks i { border-color: #b9c6c2; }
 [data-look="film"] .gym-choices button[data-result="right"] { background: var(--g-good-bg); }
 [data-look="film"] .gym-choices button[data-requested] { background: var(--accent-soft-2); }
 [data-look="film"] .overlay > .phone :focus-visible { outline-color: var(--focus); }
