@@ -23,7 +23,7 @@ Decided
 
 Numbers
 - To download: 236 to 242 KB (people only). Triangles in view without the town: computer 465,000, phone 135,000.
-- The water per pixel: phone about 13 texture reads on open water, 21 in white water. No real graphics card here: the
+- The water per pixel: phone 14 texture reads on open water, 19 in white water (counted in the code). No real graphics card here: the
   frame rate on a phone is NOT measured.
 
 Open
