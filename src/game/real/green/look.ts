@@ -43,8 +43,8 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
         wP = modelMatrix * wP; ambientAt(wP.xyz); vCloud = cloudSun(wP.xz); wP.xyz += plantWind(transformed, normal, foot) + brushed(wP.xyz, ${o.flat ? "position.y * .3" : "wP.y - foot.y"}); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D uRelief; uniform float uCloudK; ${SEE_U} varying vec4 vLeaf, vOwn; ${AMB_F} ${cloudF}`)
       .replace("#include <map_fragment>", `${fadeGlsl} if (dth > smoothstep(.3, 1.15, length(vViewPosition))) discard; ${o.flat ? "" : see("vFw")}
-        vec4 tx = texture2D(map, vMapUv), rl = texture2D(uRelief, vMapUv); float lvl = 0.; bool plain = vMapUv.x + vMapUv.y < .0006; if (plain) { tx = vec4(1.); rl = vec4(.5, .5, 1., 0.); }
-        { float cv = max(tx.a, .02); vec3 al = tx.rgb / cv; diffuseColor.rgb = al * al * vLeaf.rgb; rl = clamp(rl / cv, 0., 1.); vec2 q = vMapUv * vec2(textureSize(map, 0)), a = dFdx(q), b = dFdy(q); lvl = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); diffuseColor.a = plain ? 1. : min(1., tx.a * (1. + .2 * lvl)); }`)
+        vec4 tx = texture2D(map, vMapUv, -.8), rl = texture2D(uRelief, vMapUv, -.8); float lvl = 0.; /* (a little sharper than is smooth: single leaves, not a sheet of green) */ bool plain = vMapUv.x + vMapUv.y < .0006; if (plain) { tx = vec4(1.); rl = vec4(.5, .5, 1., 0.); }
+        { float cv = max(tx.a, .02); vec3 al = tx.rgb / cv; diffuseColor.rgb = al * al * vLeaf.rgb; rl = clamp(rl / cv, 0., 1.); vec2 q = vMapUv * vec2(textureSize(map, 0)), a = dFdx(q), b = dFdy(q); lvl = max(0., .5 * log2(max(dot(a, a), dot(b, b))) - .8); diffuseColor.a = plain ? 1. : min(1., tx.a * (1. + .2 * lvl)); }`)
       // (a palm's frond stays airy far off: there its cover is as thin as its picture, not cut out in one piece)
       .replace("#include <alphatest_fragment>", `float airy = step(${(4 / 8).toFixed(3)}, vMapUv.x) * step(vMapUv.x, ${(5 / 8).toFixed(3)}) * step(vMapUv.y, .25) * smoothstep(1., 2.6, lvl); float cut = smoothstep(alphaTest, alphaTest + max(fwidth(diffuseColor.a), 1e-4), diffuseColor.a); diffuseColor.a = mix(cut, min(1., tx.a * 1.25), airy); if (diffuseColor.a < .03) discard;`)
       // (a leaf is lit as part of its crown, whichever side is seen; its picture's relief bends that a little)
@@ -53,11 +53,11 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
       .replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
         float ao = .16 + .84 * vLeaf.a * (.35 + .65 * rl.z);
         #if NUM_DIR_LIGHTS > 0
-        { float sd = dot(leafN, directLight.direction), same = plain || ${o.flat ? "true" : "false"} ? 1. : smoothstep(-.1, .12, sd), gr = smoothstep(.9, 1.25, diffuseColor.g / max(diffuseColor.r, .001)); reflectedLight.directDiffuse *= mix(.18, 1.12, same); reflectedLight.directSpecular *= same * (.4 + .6 * ao);
-          reflectedLight.directDiffuse += directLight.color * (1. - same) * (.4 + .6 * abs(sd)) * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * rl.w * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud; }
+        { float sd = dot(leafN, directLight.direction), same = plain || ${o.flat ? "true" : "false"} ? 1. : smoothstep(-.1, .12, sd), gr = smoothstep(.9, 1.25, diffuseColor.g / max(diffuseColor.r, .001)); float deep = ${o.flat ? "1." : "plain ? 1. : mix(.22, 1.08, smoothstep(.12, .62, vLeaf.a * (.25 + .75 * rl.z)))"}; /* (leaves shade the leaves behind them) */ reflectedLight.directDiffuse *= mix(.18, 1.12, same) * deep; reflectedLight.directSpecular *= same * (.4 + .6 * ao);
+          reflectedLight.directDiffuse += directLight.color * (1. - same) * (.4 + .6 * abs(sd)) * deep * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * rl.w * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud; }
         #endif`)
       // (inside a crown it is dim and green)
-      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); radiance *= ao;`);
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= vec3(1.04, 1., .6); /* (among leaves the light is yellow-green, not the sky's blue) */ radiance *= ao;`);
   }, `leaf${o.key ?? ""}${!!o.flat}`);
 }
 
