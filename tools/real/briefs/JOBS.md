@@ -60,7 +60,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Rooms, third round 5: airport, bus station, hotel, museum, car rental, library | `review-14.md`, `rooms-2.md` | done, 24 Dec 19:44 |
 | Movement 1: walls, steps, jumps, landings | `review-15.md` A, `hero-moves.md` | done, 24 Dec 20:16 |
 | Movement 2: walk and run with weight | `review-15.md` B, `hero-moves.md` | done, 24 Dec 19:12 |
-| A calm picture: nothing appears, nothing crawls | `review-15.md` F | taken, 24 Dec 19:12 |
+| A calm picture: nothing appears, nothing crawls | `review-15.md` F | done, 24 Dec 21:00 |
 | Surfing, third round: board, body, wave | `review-15.md` D, `surf-2.md` | done, 24 Dec 20:09 |
 | Cars with weight, and who is in them | `review-15.md` G, `cars.md` | done, 24 Dec 20:41 |
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | done, 24 Dec 20:22 |

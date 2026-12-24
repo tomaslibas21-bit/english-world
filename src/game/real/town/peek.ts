@@ -15,7 +15,7 @@ async function pictures(url: string, n: number): Promise<THREE.Texture[]> {
 }
 /** Keeps the pictures of the houses near by behind their windows. */
 export class Peeks {
-  private size: [number, number, number]; private rt: THREE.WebGLArrayRenderTarget | null = null; /** (the bare walls, small) */ private bare: THREE.WebGLArrayRenderTarget | null = null; private held: number[] = []; private busy = false; private bad = new Set<number>(); private wait = 0; private m: THREE.ShaderMaterial; private sc = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private size: [number, number, number]; private rt: THREE.WebGLArrayRenderTarget | null = null; /** (the bare walls, small) */ private bare: THREE.WebGLArrayRenderTarget | null = null; private held: number[] = []; private busy = false; /** the house whose picture goes out softly to make room */ private leaves = -1; private bad = new Set<number>(); private wait = 0; private m: THREE.ShaderMaterial; private sc = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   constructor(private r: THREE.WebGLRenderer, private base: string, private tier: Tier) {
     this.size = tier === "pc" ? [2048, 768, 7] : [768, 288, 6]; for (const c of PEEK.c.value) c.w = 0; for (const b of PEEK.b.value) b.w = 0;
     this.m = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, z: { value: null }, two: { value: 0 } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 v; uniform sampler2D t, z; uniform float two; void main(){ gl_FragColor = vec4(texture2D(t, v).rgb, two > .5 ? texture2D(z, v).g : 1.); }", depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending });
@@ -24,10 +24,10 @@ export class Peeks {
   get loading() { return this.busy; }
   /** `dt` in seconds */
   update(dt: number, eye: THREE.Vector3) {
-    for (const i of this.held) if (i >= 0) { const c = PEEK.c.value[i]; if (c.w < 1) c.w = Math.min(1, c.w + dt * 1.4); }
+    for (const i of this.held) if (i >= 0) { const c = PEEK.c.value[i]; if (i === this.leaves) c.w = Math.max(0, c.w - dt * 2.5); else if (c.w < 1) c.w = Math.min(1, c.w + dt * 1.4); }
     if (this.busy || (this.wait -= dt) > 0) return; this.wait = 0.5; const far = (i: number) => { const b = HOUSES[i].b; return Math.hypot(Math.max(0, Math.abs(eye.x - b.x) - b.w / 2), Math.max(0, Math.abs(eye.z - b.z) - b.d / 2)); };
     let best = -1, near = 62; HOUSES.forEach((_, i) => { if (this.held.includes(i) || this.bad.has(i)) return; const f = far(i); if (f < near) { near = f; best = i; } }); if (best < 0) return;
-    const n = this.size[2]; let k = this.held.length; if (k >= n) { let most = near + 8; k = -1; this.held.forEach((i, j) => { const f = far(i); if (f > most) { most = f; k = j; } }); if (k < 0) return; } void this.fetch(best, k);
+    const n = this.size[2]; let k = this.held.length; if (k >= n) { let most = near + 8; k = -1; this.held.forEach((i, j) => { const f = far(i); if (f > most) { most = f; k = j; } }); if (k < 0) { this.leaves = -1; return; } if (PEEK.c.value[this.held[k]].w > 0) { this.leaves = this.held[k]; this.wait = 0.1; return; } } this.leaves = -1; void this.fetch(best, k);
   }
   private async fetch(i: number, k: number) {
     this.busy = true; const { b, room } = HOUSES[i], [w, h, n] = this.size, pc = this.tier === "pc", r = this.r; try {

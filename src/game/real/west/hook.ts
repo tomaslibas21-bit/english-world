@@ -6,38 +6,41 @@ import type { Tier } from "../materials";
 import { fieldOf, type Field } from "../person";
 import { breath, warm } from "../rooms/room";
 import type { Stage } from "../stage";
+import { Arrival } from "../arrive";
 import { FAR_CUT } from "../far/ground";
 import { CEN, WEST, base, floor, isWest, treads } from "./plan";
 import type { West } from "./west";
 
-/** How far east of the place it is fetched (x), and up to where it is drawn once it is there. */
-const CALL = -20, SHOW = 45, NONE = { free: () => 1 };
+/** How far east of the place it is fetched (x), and up to where it is drawn once it is there: it comes and goes in fine points, far off. (A computer keeps it.) */
+const CALL = { pc: 80, phone: -20 }, SHOW = { pc: Infinity, phone: 45 }, NONE = { free: () => 1 };
 interface Host { r: THREE.WebGLRenderer; tier: Tier; stage: Stage; world: THREE.Scene; cam: THREE.PerspectiveCamera; at: string }
 export class Out {
-  west: West | null = null; /** it could not be made: the game's own look is drawn out there */ failed = false; /** it is being made */ private going: Promise<void> | null = null; private gone = false; private lit = false; private summit = new RuinsSummitView(); private q = new THREE.Quaternion(); private m = new THREE.Matrix4(); private to = new THREE.Vector3(); /** how much the special camera on the castillo counts now (0 to 1) */ high = 0; /** the longest piece of work while it was made (ms), and all of it */ took = [0, 0];
+  west: West | null = null; /** it could not be made: the game's own look is drawn out there */ failed = false; /** it is being made */ private going: Promise<void> | null = null; private come: Arrival | null = null; private x = 0; private gone = false; private lit = false; private summit = new RuinsSummitView(); private q = new THREE.Quaternion(); private m = new THREE.Matrix4(); private to = new THREE.Vector3(); /** how much the special camera on the castillo counts now (0 to 1) */ high = 0; /** the longest piece of work while it was made (ms), and all of it */ took = [0, 0];
   constructor(private h: Host) { if (import.meta.env.DEV) Object.assign(window, { __west: this }); }
   /** Every frame: the learner is at `x`, `z` (or below, in the grotto: then it is made ready for when they come up). */
-  near(x: number, z: number) { if (x < CALL && z < 60) void this.call(); if (this.west) this.west.group.visible = x < SHOW; }
+  near(x: number, z: number) { this.x = x; const t = this.h.tier; if (x < CALL[t] && z < 60) void this.call(); this.come?.set(x < SHOW[t] + (this.come.there > 0 ? 8 : 0), x < WEST.x1 + 12); }
   /** Whether this look draws where they are; before it is there: null while it is on its way. */
   is(x: number, z: number): boolean | null { if (!isWest(x, z)) return false; if (this.west) return true; if (this.failed) return false; void this.call(); return null; }
   call(): Promise<void> { return (this.going ??= this.make().catch((e) => { this.failed = true; console.warn("the west", e); })); }
   private async make() {
     const { r, tier, stage, world, cam, at } = this.h, s = tier === "pc" ? "" : "-s", { createWest, slices } = await import("./west"); if (this.gone) return;
     const w = await createWest({ renderer: r, tier, at, look: stage.look, own: { sheet: stage.plants.sheet, barks: stage.plants.barks }, light: (p) => `${at}west-${p}${s}.webp`, field: `${at}west-field.webp`, sky: stage.env, sun: stage.sun }); if (this.gone) { w.dispose(); return; }
-    await warm(r, tier === "pc", w.group, world, cam); if (this.gone) { w.dispose(); return; }
+    const come = new Arrival(w.group); await warm(r, tier === "pc", w.group, world, cam); if (this.gone) { w.dispose(); return; }
     // onto the graphics card in steps: its pictures first, then its shapes a few at a time
     const seen = new Set<THREE.Texture>(); for (const t of Object.values(w.surfaces)) for (const q of [t.map, t.normal]) seen.add(q); const pics: THREE.Texture[] = []; w.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && !Array.isArray(m)) for (const t of [m.map, m.lightMap, m.normalMap]) if (t && !seen.has(t) && !(t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture && t.image) { seen.add(t); pics.push(t); } }); for (const t of pics) { try { r.initTexture(t); } catch { /* (then with the first picture) */ } await breath(); if (this.gone) { w.dispose(); return; } }
-    stage.group.add(w.group); stage.moving.add(w.shade); w.group.updateMatrixWorld(true); this.west = w; this.took = slices(); FAR_CUT.value.set(WEST.x0 + 1, WEST.z0, WEST.x1, WEST.z1 - 1);
-    await breath(); stage.wider(-178, (on) => { w.detail.all(!on); w.far(on); }); await breath(); stage.again();
+    stage.group.add(w.group); stage.moving.add(w.shade); w.group.updateMatrixWorld(true); this.west = w; this.took = slices(); w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < WEST.x1 + 12); this.cut();
+    await breath(); let was = true; stage.wider(-178, (on) => { if (on) { was = w.group.visible; w.group.visible = true; } else w.group.visible = was; w.detail.all(!on); w.far(on); }); await breath(); stage.again();
   }
   /** The learner's own field and ours are one set of numbers all people share: this place's when they are out here. */
   light(town: Field | undefined, x: number) { if (!this.west?.field || !town) return; const on = this.lit ? x < -111 : x < -112.5; if (on === this.lit) return; this.lit = on; const u = fieldOf(town), f = on ? this.west.field : town; u.uField.value = f.map; u.uFieldAt.value = f.at; }
-  update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3) { if (this.west?.group.visible) this.west.update(dt, cam, me); }
   /** How deep the cenote is at a place (m of water over its bed or its steps), or null: no water there. */
   depth(x: number, z: number): number | null { if (!this.west || Math.hypot(x - CEN.x, z - CEN.z) > 7.6) return null; const f = floor(x, z), d = f === null ? 0 : CEN.y - base(x, z) - f; return d > 0.02 ? d : null; }
   /** The learner in the cenote's water: true while they swim (then the figure is placed and posed there). */
   bathe(...a: Parameters<West["bathe"]>): boolean { return this.west?.bathe(...a) ?? false; }
   film(...a: Parameters<West["film"]>) { this.west?.film(...a); }
+  /** (what lies there from afar stays until all of it has come) */
+  private cut() { if (this.come?.there === 1) FAR_CUT.value.set(WEST.x0 + 1, WEST.z0, WEST.x1, WEST.z1 - 1); else FAR_CUT.value.set(0, 0, 0, 0); }
+  update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3) { if (this.come) { this.come.update(dt); this.cut(); } if (this.west?.group.visible) this.west.update(dt, cam, me); }
   /** How bright it is out here (for the eyes), or undefined in the town. */
   bright(x: number, z: number): number | undefined { return this.west?.field && isWest(x, z) ? this.west.bright(x, z) : undefined; }
   free(a: THREE.Vector3, b: THREE.Vector3): number { return this.west && Math.min(a.x, b.x) < WEST.x1 + 2 ? this.west.view.free(a, b) : 1; }

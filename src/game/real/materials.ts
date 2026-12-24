@@ -1,7 +1,7 @@
 // The realistic look's materials: each surface's painted texture (surfaces.ts) lit by the sun with its shadows, by the
 // light map (sky and bounce light, worked out beforehand) and, for the shine, by the surroundings caught in one picture.
 import * as THREE from "three";
-import { steadyShadow } from "./light";
+import { SUN_EDGE, steadyShadow } from "./light";
 import { blow } from "./sway";
 import { SEE } from "./see";
 import type { SurfaceTextures } from "./surfaces";
@@ -75,10 +75,10 @@ export const MOVES: { map: { value: THREE.Texture }; m: { value: THREE.Matrix4 }
 /** The whole town's shade, drawn once: it takes over where the fine shadows round the learner end. */
 export const FAR: { map: { value: THREE.Texture }; m: { value: THREE.Matrix4 } } = { map: { value: none }, m: { value: new THREE.Matrix4() } };
 /** `W`: a point in the town (GLSL), `N`: its normal there. */
-export const farGlsl = (n: number) => `uniform sampler2DShadow uFarMap; uniform mat4 uFarM; float farSun(vec3 W, vec3 N){
+export const farGlsl = (n: number) => `${SUN_EDGE} uniform sampler2DShadow uFarMap; uniform mat4 uFarM; float farSun(vec3 W, vec3 N){
   float e = 0.;
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-  vec3 nc = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; e = smoothstep(0., .05, min(min(nc.x, nc.y), min(1. - nc.x, 1. - nc.y))); if (e > .999) return 1.;
+  vec3 nc = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; e = sunEdge(nc.xy, directionalLightShadows[0].shadowIntensity); if (e > .999) return 1.;
   #endif
   vec3 c = (uFarM * vec4(W + N * .09, 1.)).xyz; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${n}; i++) { float r = sqrt((float(i) + .5) / ${n}.), a = float(i) * 2.39996; s += texture(uFarMap, vec3(c.xy + vec2(cos(a), sin(a)) * r * uFarR, c.z - .0004)); } return mix(s / ${n}., 1., e); }`;
 export const FAR_R = { value: 0.0006 };
@@ -226,11 +226,11 @@ export function materials(L: Look): (name: string) => THREE.Material {
       if ((mark || small) && L.field) { sh.uniforms.uField = { value: L.field.map }; sh.uniforms.uFieldAt = { value: L.field.at }; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uField; uniform vec4 uFieldAt;"); }
       if (box && !sheet && RIMS[d.surf] && !d.more && !ground) { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 rim; varying vec4 vRim;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRim = rim;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vRim; float eR = 0.;").replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>${rimGlsl(RIMS[d.surf])}`).replace("irradiance += li;", "li *= 1. + .3 * eR; irradiance += li;"); }
       if (box && TILES[d.surf]?.tilt) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4((vec3(mh(tId * .17 + 2.1), mh(tId * .23 + 5.3), mh(tId * .31 + 8.9)) - .5) * ${(TILES[d.surf].tilt! * 2).toFixed(3)} * tFar, 0.)).xyz);`);
-      if (town && STONES[d.surf]) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `vec3 evenN = normal;\n#include <normal_fragment_maps>\n{ float fq = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))) * ${STONES[d.surf].m}.; normal = normalize(mix(normal, evenN, .9 * smoothstep(.22, .9, fq))); }`);
+      if (town && (STONES[d.surf] || d.surf === "tejas")) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `vec3 evenN = normal;\n#include <normal_fragment_maps>\n{ float fq = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))) * ${STONES[d.surf]?.m ?? 12}.; normal = normalize(mix(normal, evenN, .9 * smoothstep(.22, .9, fq))); }`);
       if (sways) blow(sh);
       d.more?.edit?.(sh, L);
     };
-    m.customProgramCacheKey = () => `${sways ? "sway:" : ""}real:${small ? (name === "cloth" ? "cloth:" : "small:") : town && name === "cloth" ? "canvas:" : ""}${town ? "town-" + (STONES[d.surf] || ["stucco", "paint", "wood", "plain", "sand", "grass", "soil", "deck", "asphalt", "concrete"].includes(d.surf) ? d.surf : "") + dull + ":" : ""}${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : PLASTERS.includes(d.surf) ? d.surf : ""}${box && (d.special === "floor" || TILES[d.surf]) ? "in-" + d.surf + name : ""}${box && !sheet && RIMS[d.surf] && !d.more && !ground ? "rim" + RIMS[d.surf] : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
+    m.customProgramCacheKey = () => `${sways ? "sway:" : ""}real:${small ? (name === "cloth" ? "cloth:" : "small:") : town && name === "cloth" ? "canvas:" : ""}${town ? "town-" + (STONES[d.surf] || ["stucco", "paint", "wood", "plain", "sand", "grass", "soil", "deck", "asphalt", "concrete", "tejas"].includes(d.surf) ? d.surf : "") + dull + ":" : ""}${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : PLASTERS.includes(d.surf) ? d.surf : ""}${box && (d.special === "floor" || TILES[d.surf]) ? "in-" + d.surf + name : ""}${box && !sheet && RIMS[d.surf] && !d.more && !ground ? "rim" + RIMS[d.surf] : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
     if (sways) m.alphaToCoverage = true; if (name === "wire") thinLine(m, 0.011);
     m.name = "real-" + full; made.set(full, m);
     return m;

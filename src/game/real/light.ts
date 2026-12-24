@@ -70,6 +70,19 @@ export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry,
   return sky;
 }
 
+/** Where the fine shadows round the learner end and the whole town's picture takes over goes along with them step by step (`x`, `y`: how far they have
+ *  walked from the middle of the sun's picture, as shares of it): when the sun's picture is drawn anew, some metres further on, nobody sees it.
+ *  Only for the town's sun (its `intensity` says so: `SUN_OWN`); a room's shadows fill its picture to the edge. (Not a vector: three.js would copy it for each material.) */
+export const SUN_OFF = { value: { x: 0, y: 0 } }, SUN_OWN = 0.9995;
+for (const n of ["standard", "physical", "lambert", "phong"] as const) (THREE.ShaderLib[n].uniforms as Record<string, THREE.IUniform>).uSunOff = SUN_OFF;
+/** `sunEdge`: 1 = the fine picture alone, 0 = the town's alone, at a place in the fine picture. */
+export const SUN_EDGE = `
+#ifndef SUN_EDGE
+#define SUN_EDGE
+uniform vec2 uSunOff; float sunEdge(vec2 c, float own){ vec2 b = min(c, 1. - c); float e = smoothstep(0., .03, min(b.x, b.y)); if (own < .999 || own > .9999) return e; vec2 q = c - uSunOff; q = (min(q, 1. - q) - vec2(.12, .165)) * vec2(60., 42.); return min(e, smoothstep(0., 5., min(q.x, q.y))); }
+#endif
+`;
+
 /** three.js's sun shadow with a steady pattern of `taps` samples instead of five that flicker from pixel to pixel.
  *  `soft`: the edge grows with how far away the thing is that throws it (a chair's foot sharp, a roof's edge soft): a look round first at two depths. */
 export function steadyShadow(fragmentShader: string, taps: number, soft = false) {
@@ -77,8 +90,8 @@ export function steadyShadow(fragmentShader: string, taps: number, soft = false)
   if (a < 0 || b < 0) return fragmentShader;
   const T = Array.from({ length: taps }, (_, i) => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, ${taps}, phi ) * radius, shadowCoord.z ) )`).join(" + ");
   const look = (z: string) => [0, 1, 2, 3, 4].map((i) => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, 5, 1.1 ) * radius * 2.0, shadowCoord.z - ${z} ) )`).join(" + "), wide = `radius *= 0.5 + 0.5 * smoothstep( 0.0, 0.5, 1.0 - ( ${look("0.009")} ) * 0.2 ) + 0.8 * smoothstep( 0.0, 0.5, 1.0 - ( ${look("0.045")} ) * 0.2 );`;
-  const own = C.slice(0, a) + `float phi = ${taps > 8 ? "0.6" : "0.0"}; ${soft ? wide : ""} shadow = ( ${T} ) * ${(1 / taps).toFixed(6)};\n` + C.slice(b);
-  return fragmentShader.replace("#include <shadowmap_pars_fragment>", own);
+  const own = C.slice(0, a) + `float phi = ${taps > 8 ? "0.6" : "0.0"}; ${soft ? wide : ""} shadow = ( ${T} ) * ${(1 / taps).toFixed(6)}; if ( shadowIntensity < 0.9999 && shadowIntensity > 0.999 ) shadow = mix( 1.0, shadow, sunEdge( shadowCoord.xy, shadowIntensity ) );\n` + C.slice(b);
+  return fragmentShader.replace("#include <shadowmap_pars_fragment>", SUN_EDGE + own);
 }
 
 /** Wind for leaves: sways the vertex by its `aSway` weight, more in gusts. */
