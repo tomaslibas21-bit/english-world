@@ -46,7 +46,7 @@ function bandstandParts(size: Size, { roofY, radius, foot, footRadius, offset }:
   return [roof, ...parts, base];
 }
 const GAZEBO_PARTS = bandstandParts(SUBJECT_BOUNDS.gazebo!, { roofY: 0.8, radius: 2.7, foot: -2, footRadius: 3, offset: 0 });
-const KIOSCO_PARTS = bandstandParts(SUBJECT_BOUNDS.kiosco!, { roofY: 1.1, radius: 3.75, foot: -2.6, footRadius: 4.45, offset: Math.PI / 8 });
+export const KIOSCO_PARTS = bandstandParts(SUBJECT_BOUNDS.kiosco!, { roofY: 1.1, radius: 3.75, foot: -2.6, footRadius: 4.45, offset: Math.PI / 8 });
 
 function mailboxParts(): Point[][] {
   // The post-office mailbox's rounded body and two legs, relative to its 1.15 m photo anchor.
