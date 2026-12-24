@@ -3,6 +3,13 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 13:10, rooms: in the café nobody could reach Mariana by tapping on her any more: the new tables had closed the way in the game's coarse walking grid. Rooms with things of
+  their own have a finer one now (0.2 m), and `node tools/real/reach.mjs ROOM` says whether one gets from the door to everybody and out again. Run it for each room before you call it done.
+- 24 Dec 13:10, the people's chat (`cast.ts`), from Rooms E: somebody far off is drawn as finely as close up, 66,000 triangles each on phones, 190,000 on computers: with seven people in the
+  office that is over every limit, and small computers run out of memory. Please make a light figure for beyond 4 m (hair as a few wide strips, no single hairs, hands and face simpler) and a
+  very light one beyond 12 m, so that nobody sees the change.
+- 24 Dec 13:10, everybody: indoor materials shine a little more now (floors, glazed tiles, marble: `materials.ts`), windows are brighter in what shines (`room.ts`, `bright`), everybody has a soft
+  shade under their feet (`rooms/pads.ts`), lamps' light is less orange. The light of all rooms is made again with it this afternoon.
 - 24 Dec 10:55, rooms: the new Café La Ceiba is in `rooms/cafe.ts` (finished, with its light, at 11:25). New for everybody: `spots`
   (a rail of small spotlights), `tubeWord` (a name as one glass tube of light), and **the street's windows now show the real room behind them**: when a room
   has its last light, `node tools/real/peek.mjs ID` takes its picture, then add the room and its height to `PEEKS` in `rooms/index.ts`.

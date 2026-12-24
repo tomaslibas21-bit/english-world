@@ -16,6 +16,10 @@ limits, in his words: "no more triangles than that [about 515,000], under 0.5 MB
 3. **Loading.** Only what the first view needs before the game starts; the rest while one plays, without stutter: shaders made ready ahead (`compileAsync`), pictures handed to the graphics
    card one at a time, a room and its people begun when one comes within 12 m of its door. Entering and leaving a room: the black pause at most half a second in a built version
    (measure it built, not with the development server).
+   **Memory** counts as much as triangles: an iPhone closes a page that takes more than about 1 to 1.5 GB. Town and El Muelle together were about 3 GB of pictures and shapes on a computer. Measure it
+   (`renderer.info.memory`, sizes of all pictures and buffers, by place and tier) and bring phones under 700 MB: pictures compressed on the card (KTX2/ETC1S or UASTC, with a free encoder, made once
+   and stored) or smaller where nobody sees it, shapes as short numbers, shapes let go in the computer's own memory once they are on the card (`onUpload`), the town's pictures let go or made
+   small while one is in a room, a room's let go when one has left it.
 4. **Steady pace.** Film or log the time of each picture while walking through the whole town: name everything over 50 ms and take it away. Weaker computers (graphics built into the
    processor) get a middle setting by themselves when the pace stays under 40 pictures a second for five seconds: first fewer far things, then softer shadows, never blurry.
 5. **The live game must not notice:** with the style off nothing of all this is downloaded or run (check with the network list of a built version).
