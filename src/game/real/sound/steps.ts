@@ -25,7 +25,7 @@ export class Feet {
       } this.was[s] = on;
     }
     // through a hedge: the faster, the more often
-    this.leaf -= dt; if (m.leaves > 0.08 && this.leaf < 0) { d.shot("brush", -17 + 9 * Math.min(1, m.leaves), { rank: 0.8, rate: 0.9 + 0.25 * m.leaves }); this.leaf = 0.34 - 0.18 * m.leaves; }
+    this.leaf -= dt; if (m.leaves > 0.08 && this.leaf < 0) { d.shot("brush", -17 + 9 * Math.min(1, m.leaves), { rank: 0.8, rate: 0.9 + 0.25 * m.leaves }); this.leaf = (0.36 - 0.18 * m.leaves) * (0.6 + Math.random() * 0.8); }
   }
 }
 /** Whoever walks close by: at most two of them, each step where they are. */

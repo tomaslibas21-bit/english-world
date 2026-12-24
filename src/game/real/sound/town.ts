@@ -44,9 +44,9 @@ export class Town {
       D.pair("palms", "palms", P && !N.indoors ? -21 + 1.35 * dB + 6 * Math.log10(P.k + 0.05) : null, { ...S, at: P?.at, near: 14, far: 40 }, 1.2); D.loop("leaves", "leaves", L && !N.indoors ? -23 + dB + 6 * Math.log10(L.k + 0.05) : null, { ...S, at: L?.at, near: 14, far: 40 }, 1.2);
       D[this.phone ? "loop" : "pair"]("sea", "sea", -17, { ...S, at: { x: e.x + (R() - 0.5), z: Math.min(e.z - 3, SHORE - 6) }, near: 9, far: 135 }, 0.8);
       const inPark = Math.max(0, PARK.x1 - e.x, e.x - PARK.x2, PARK.z1 - e.z, e.z - PARK.z2), south = Math.max(0, 1 - Math.max(0, 74 - e.z) / 22), west = Math.max(0, 1 - Math.max(0, e.x + 100) / 20), quiet = Math.max(Math.max(0, 1 - inPark / 26), south, west); D.loop("crickets", "crickets", quiet > 0.02 && !N.indoors ? -25 + 14 * Math.log10(quiet) : null, { ...S, dull: 6500 }, 1.5);
-      D.pair("market", "crowd", -13, { ...S, at: MARKET, near: 6, far: 62 }, 0.8); D.loop("square", "crowd", -17, { ...S, at: SQUARE, near: 9, far: 58, rate: 1.04 }, 0.8);
+      D.pair("market", "crowd", -13, { ...S, at: MARKET, near: 6, far: 62 }, 0.8); D.loop("square", "crowd", -19, { ...S, at: SQUARE, near: 9, far: 58, rate: 1.04 }, 0.8);
       // (people who sit or stand together close by: a few voices, from where they are)
-      { let k = 0, x = 0, z = 0; for (const p of N.people) { const d = far(p, e); if (d < 15 && d > 0.8) { const w = 1 / (1 + (d / 4) ** 2); k += w; x += p.x * w; z += p.z * w; } } D.loop("few", "few", k > 0.45 && !N.indoors ? -21 + 5 * Math.log10(Math.min(3, k)) : null, { ...S, at: k ? { x: x / k, z: z / k } : undefined, near: 5, far: 24, rate: 0.98 }, 1.2); }
+      { let k = 0, n = 0, x = 0, z = 0; for (const p of N.people) { const d = far(p, e); if (d < 15 && d > 0.8) { n++; const w = 1 / (1 + (d / 4) ** 2); k += w; x += p.x * w; z += p.z * w; } } D.loop("few", "few", k > 0.45 && n > 2 && !N.indoors ? -21 + 5 * Math.log10(Math.min(3, k)) : null, { ...S, at: k ? { x: x / k, z: z / k } : undefined, near: 5, far: 24, rate: 0.98 }, 1.2); }
       D.loop("pool", "water", far(POOL, e) < 40 ? -24 : null, { ...S, at: POOL, near: 6, far: 40, take: 0 });
       D.loop("bus", "diesel", -21, { ...S, at: STATION, near: 7, far: 55, rate: 0.62, dull: 900 }, 0.8);
       D.loop("fountain", "water", far(FOUNTAIN, e) < 32 ? -20 : null, { ...S, at: FOUNTAIN, near: 4, far: 32, take: 0, rate: 1.12 });
@@ -61,9 +61,9 @@ export class Town {
     // ---- birds: in the trees round about, and one answers the other
     this.reply = this.reply.filter((q) => { if (t < q.t) return true; D.shot(q.name, q.loud, { ...S, at: q.at, near: 7, far: 80 }); return false; });
     const bird = (name: string, loud: number, from: readonly XZ[], reach: number, answers: number) => { const at = this.perch(from, reach); if (!at) return; D.shot(name, loud - R() * 4, { ...S, at, near: 7, far: 80, rate: 0.95 + R() * 0.1 }); if (R() < answers) { const b = this.perch(from, reach * 1.4); if (b) this.reply.push({ t: t + 1 + R() * 2.2, name, at: b, loud: loud - 3 - R() * 4 }); } };
-    if (W.grackle.due(t)) bird("grackle", -15, trees, 46, 0.55); if (W.kiskadee.due(t)) bird("kiskadee", -18, trees, 60, 0.3); if (W.warbler.due(t, 1 - 0.7 * beach)) bird("warbler", -20, trees, 34, 0.35);
-    if (W.dove.due(t, 1 - 0.8 * beach)) { const l = pick(LOTS.filter((q) => far(q, e) < 55).concat(LOTS[5])); D.shot("dove", -17, { ...S, at: { x: l.x, z: l.z + 7 }, near: 9, far: 75 }); }
-    if (W.gull.due(t, beach > 0.05 ? 0.5 + beach : 0.2) && beach > 0.05) D.shot("gull", -18 - R() * 5, { ...S, at: { x: e.x + (R() - 0.5) * 70, z: SHORE - 8 - R() * 25 }, near: 12, far: 110 });
+    if (W.grackle.due(t)) bird("grackle", -12, trees, 46, 0.55); if (W.kiskadee.due(t)) bird("kiskadee", -15, trees, 60, 0.3); if (W.warbler.due(t, 1 - 0.7 * beach)) bird("warbler", -17, trees, 34, 0.35);
+    if (W.dove.due(t, 1 - 0.8 * beach)) { const l = pick(LOTS.filter((q) => far(q, e) < 55).concat(LOTS[5])); D.shot("dove", -14, { ...S, at: { x: l.x, z: l.z + 7 }, near: 9, far: 75 }); }
+    if (W.gull.due(t, beach > 0.05 ? 0.5 + beach : 0.2) && beach > 0.05) D.shot("gull", -15 - R() * 5, { ...S, at: { x: e.x + (R() - 0.5) * 70, z: SHORE - 8 - R() * 25 }, near: 12, far: 110 });
     if (W.parrots.due(t)) { const x = e.x + (R() - 0.5) * 30, z = e.z + (R() - 0.5) * 30, l = D.shot("parrots", -19, { ...S, at: { x, z }, near: 12, far: 90 }); if (l) this.reply.push({ t: t + l * 0.9, name: "parrots", at: { x: x + 25, z: z - 20 }, loud: -21 }); }
     // ---- somewhere in the town
     const away = (a: number, b: number): XZ => { const q = R() * 6.28, d = a + R() * (b - a); return { x: Math.max(-105, Math.min(130, e.x + Math.cos(q) * d)), z: Math.max(-58, Math.min(90, e.z + Math.sin(q) * d)) }; };

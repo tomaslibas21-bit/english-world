@@ -13,3 +13,21 @@ Measure and listen: `REAL_PORT=5211 npx vite --config tools/real/sample.config.t
 and rooms as .wav files with their loudness. In the game (development): `window.__heard = []`, walk, save it, `node tools/real/sound.mjs OUT.wav --log=FILE.json`.
 
 A new thing that makes a noise (a dog, a scooter): add it to `Town.update` with its place, or give the frame another list.
+
+Numbers (24 Dec; voices in the game are about -20 LUFS)
+- Alone: walking and running -38, the beach -36, by the trio -35, the market's door -35, Juárez -43 (a car that passes -33), the park -42, rooms -36 (market) to -47 (a quiet flat), driving -35. Peaks
+  under -15 dB. So everything together stays 12 dB or more under the voices. No loop clicks; nothing comes back within two minutes that one would know again (`pair` in `desk.ts`), except the music.
+- At most 24 at once on phones, 40 on computers. Memory: phones about 13 to 18 MB in town, computers 24 to 31; the worker needs about 3 s of one core here, after the first picture.
+- In the game: a voice, the microphone, an open page: silent within 0.3 s (at once for the microphone), back after; with the look off, the game's own sounds are back, untouched.
+
+Decided
+- In a talk and under an open page the place is silent, as the game always had it: whoever learns by ear should hear the voice and nothing else, and the microphone never hears the town.
+- Steps sound when the drawn foot comes down (`Mover.down`), not by a clock; sneakers for him, leather sandals for her; paving, asphalt, sand, wood, grass, tiles, boards.
+- Waves come when the drawn sea's do. The trio's son is one piece with their hands: the sound's clock moves the hands (`BAND.at`).
+- The church strikes the hours of the learner's own clock and one, two or three strokes at the quarters.
+- Small games with a room or music of their own keep it (recordings the game had); the look's own goes down under them. The grotto keeps its own quiet, with our steps and a long echo.
+
+Still to do
+- Nobody has listened with ears yet: the balance is by numbers only. The places to change it: the dB numbers in `town.ts`, `rooms.ts`, `STEP` and `LOUD` in `steps.ts`.
+- Not tried on a real phone: whether 24 channels and the room's echo cost it anything, and how it sounds from a small loudspeaker.
+- Wading keeps the game's own splashes. The animals and wheels of the small life have no sound until they say so (`noisy.ts`).

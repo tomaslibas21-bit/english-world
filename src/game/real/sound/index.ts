@@ -36,7 +36,7 @@ export class Sound {
     A.sfx = (name, k = 1) => { const s = this.mine && this.small ? EVENTS[name] : undefined; if (!s || !this.small!.shot(s[0], s[1] + 20 * Math.log10(Math.max(0.1, k)), { rank: 1, rate: s[2] })) was.sfx(name, k); };
   }
   /** a fingertip on wood for whatever is pressed on the pages (never in a talk, where the microphone may listen) */
-  private tap = (e: Event) => { if (!this.mine || !this.small || useStore.getState().conv.active || !(e.target as Element | null)?.closest?.(pages)) return; this.small.shot("tap", -25, { rank: 0.5 }); };
+  private tap = (e: Event) => { if (!this.mine || !this.small || useStore.getState().conv.active || !(e.target as Element | null)?.closest?.(pages) || (e.target as Element).closest(".jump-btn, .act-btn, .talk-btn, .joy")) return; this.small.shot("tap", -25, { rank: 0.5 }); };
   /** After each picture: what there is to hear now, or null when the look didn't draw. */
   frame(f: (() => Frame | null) | null, lawn: Sound["lawn"] = null) {
     if (this.gone) return; const P = audio.lookPlace(), now = performance.now(); if (f) { this.last = now; if (!this.asked) { this.asked = true; this.store.want("tap", "door", "air", "palms", "carDoor", "swell"); } } this.lawn = lawn ?? this.lawn; if (!P) { this.ears?.hear(null); return; }
