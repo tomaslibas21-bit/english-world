@@ -24,7 +24,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.4 | 7 |  | the last light has to arrive; the rugs without the photograph's thick pile; the living wall's leaves small; a small card hangs loose under the gallery (8.6, 1.4, -4.6) |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.3 | 7 |  | the café is cooler in colour than on the photograph; the listener sits in the middle of the picture (behind the game panel) |
 | room police | `room-police.jpg` | review-14 | 8.3 | 7 |  | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
-| town station platform | `town-station.jpg` | town-4 | 8.1 | 6 | 01:48 | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
+| town station platform | `town-station.jpg` | town-4 | 8.4 | 7 | | the first pane mirrors a smeared street on phones; the bus an older one; the new light has to arrive |
 | town Las Palmas, south |  | town-4 | 8.3 | 9 |  | the blinds of reeds on two balconies are flat boards of straw; the trunk's rings are too even near by |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
 | town pharmacy, clinic, side streets |  | town-4 | 8.2 | 10 |  | nobody goes in or out at the doors; the light of the new slabs and the scooter beside the pharmacy has to arrive; on phones the panes are grey, goods behind them faint; lawns beside the clinic flat and even; still no photograph to compare with |
