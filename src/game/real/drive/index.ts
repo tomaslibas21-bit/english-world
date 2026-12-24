@@ -28,7 +28,7 @@ import { LiftFilm } from "./lift";
 import { ground } from "./stance";
 import { TaxiTalk } from "./talk";
 import { Marks } from "./marks";
-import { Walkers } from "./walkers";
+import { Walkers, type Danger } from "./walkers";
 
 export { parkedCars } from "./fleet";
 const v = new THREE.Vector3(), q0 = new THREE.Quaternion(), HOP = 0.55, SEA = -0.125, ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -63,7 +63,7 @@ export class Drive {
   begin(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, sea: { at(x: number, z: number): { y: number } } | null = null) {
     this.sea = sea; const lifted = this.lift.on; this.lift.begin(dt); if (this.lifted && !lifted) { this.talks = false; this.cut = true; } this.lifted = lifted;
     const F = this.fleet; this.ride = this.on ? ridden(this.G) : null; if (!F) return; F.update(dt, cam, me, this.ride, this.wet); this.casts.children = F.casts as THREE.Object3D[]; const L = this.car;
-    this.boxes = F.boxes(this.ride); if (this.walkers && this.f) { const cars = L && L.ride && L.ride.m.pace > 0.3 ? [{ x: L.stance.at.x, z: L.stance.at.z, h: L.was.h, hl: L.car!.size[0], hw: L.car!.size[1], v: L.going.v }] : []; this.walkers.yield(dt, cars); }
+    this.boxes = F.boxes(this.ride); if (this.walkers && this.f) { const cars: Danger[] = F.live.filter((l) => l.shown && l.car && l.d < 60 && Math.abs(l.going.v) > 0.3).map((l) => ({ x: l.stance.at.x, z: l.stance.at.z, h: l.was.h, hl: l.car!.size[0], hw: l.car!.size[1], v: l.going.v, room: l === L ? 0.85 : 0.5 })); this.walkers.yield(dt, cars); F.people = this.f.people; }
     if (this.talk) { if (this.talk.on && L) this.talk.sit(dt, L, cam, h); else this.talk.rise(); } if (this.lift.busy) this.lift.him(dt, cam, h);
     if (this.owners) { v.copy(this.hero.head); if (!Number.isFinite(v.x) || v.lengthSq() < 1) v.copy(me).setY(me.y + 1.6); this.owners.update(dt, F.live.filter((l) => l.ride?.owners.length && l.car).map((l) => ({ ride: l.ride!, car: l.car! })), v); } this.crowd?.update(dt);
     if (L) { const m = L.ride!.m, a = Math.min(12, 3 + m.pace * 0.9); this.mid.set(me.x + m.fx * a * Math.sign(m.speed + 0.01), 0, me.z + m.fz * a * Math.sign(m.speed + 0.01)); this.ahead = this.mid; } else this.ahead = undefined;
@@ -73,10 +73,21 @@ export class Drive {
   seat(dt: number, cam: THREE.PerspectiveCamera, h: number) {
     if (this.aboard) { this.inside = true; this.lift.sit(dt, cam, h); return; } const L = this.car!, r = L.ride!, R = this.G.rides, D = this.driver, w = { going: L.going, side: L.side, ahead: L.ahead, bump: L.stance.bump }; this.inside = true; this.hero.root.visible = true; this.hero.chat = false; this.hero.look = null;
     if (R.phase === "in" || R.phase === "out") { const out = R.phase === "out", wait = !out && r.owners.some((o) => o.state === "hop-out") ? 0.4 : 0, k = Math.min(1, Math.max(0, R["phaseT"] - wait) / HOP), a = out ? R["to"] : R["from"], x = a.x, z = a.z; D.hop(dt, L.car!, { out, k, at: v.set(x, ground(x, z), z), yaw: out ? Math.atan2(R["to"].x - R["from"].x, R["to"].z - R["from"].z) : R["fromRot"] }, cam, h); }
-    else { D.look = this.talk?.eyes(L) ?? null; D.drive(dt, L.car!, w, cam, h); } if (L.car!.roofed) L.car!.door?.(D.side, D.door);
+    else { D.look = this.talk?.eyes(L) ?? this.glance(dt, L); this.ease(dt, L); D.drive(dt, L.car!, w, cam, h); } if (L.car!.roofed) L.car!.door?.(D.side, D.door);
+  }
+  private seen: { o: { x: number; z: number } | null; t: number; wait: number } = { o: null, t: 0, wait: 2 }; private eye = new THREE.Vector3(); private calm = 0;
+  /** whom the driver looks at: whoever is close before the car, and now and then somebody at the side of the street */
+  private glance(dt: number, L: Live): THREE.Vector3 | null {
+    const S = L.stance.at, g = this.seen, s = Math.sin(L.was.h), k = Math.cos(L.was.h), v = L.going.v, place = (o: { x: number; z: number }) => { const dx = o.x - S.x, dz = o.z - S.z; return [dx * s + dz * k, dx * k - dz * s]; }; if (v < -0.2 || Math.abs(L.going.steer) > 0.45) { g.o = null; return null; } g.t -= dt; g.wait -= dt;
+    if (g.o) { const [u] = place(g.o); if (g.t <= 0 || u < 0.6) { g.o = null; g.wait = 2.4 + 3.6 * Math.abs(Math.sin(S.x * 3 + S.z)); } } if (!g.o && this.f) { let best = 1e9; for (const o of this.f.people) { const [u, w] = place(o), a = Math.abs(w); if (u < 1.8 || u > 15 || a > 7) continue; const before = a < 1.7 && u < 9; if (!before && (g.wait > 0 || a / u > 1.1)) continue; const d = u + a * 0.5 - (before ? 20 : 0); if (d < best) { best = d; g.o = o; g.t = before ? 0.9 : 0.6 + 0.5 * Math.abs(Math.sin(o.x)); } } }
+    return g.o ? this.eye.set(g.o.x, S.y + 1.45, g.o.z) : null;
+  }
+  /** rolling straight ahead in an open car the left arm goes onto the door; both hands are on the wheel for a bend, a stop or when it goes fast */
+  private ease(dt: number, L: Live) {
+    const A = this.driver.sitter.arms, g = L.going, v = Math.abs(g.v); this.calm = !L.car!.roofed && g.v > 1.5 && v < 11 && Math.abs(g.steer) < 0.1 && Math.abs(L.ahead) < 2.4 && Math.abs(L.stance.bump) < 0.22 ? this.calm + dt : this.calm > 2.2 && Math.abs(g.steer) < 0.22 && g.v > 0.8 && L.ahead > -2 ? this.calm : 0; const to = this.calm > 2.2 ? "door" : "wheel"; if (A[0].do !== to) A[0] = { do: to };
   }
   /** on their feet again */
-  stand() { if (!this.inside) return; this.inside = false; this.driver.leave(); }
+  stand() { if (!this.inside) return; this.inside = false; this.calm = 0; this.driver.sitter.arms[0] = { do: "wheel" }; this.driver.leave(); }
   shot(dt: number, cam: THREE.PerspectiveCamera, rig: { yaw: number; pitch: number }, size: THREE.Vector2, free: Ground["free"], fresh: boolean) {
     if (this.lift.on) { this.talks = true; this.lift.film(dt, cam, size.x, size.y); return; }
     const aspect = size.x / size.y, was = this.talks; this.talks = this.talk?.film(dt, this.car!, cam, size.x, size.y) ?? false; if (this.talks) return; if (was) { fresh = this.cut = true; this.behind = 1; }

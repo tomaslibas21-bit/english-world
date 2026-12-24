@@ -11,8 +11,8 @@ import type { Ambient } from "../../ambient";
 
 const MEN = ["luis", "rene", "mark", "beto", "gael"], WOMEN = ["ana", "sophie", "ines", "pili", "lucy"], wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 interface Led { w: Walker; o: One; x: number; z: number; /** how long ago something startled them (s) */ since: number }
-/** A car people keep clear of: middle, heading, half its length and width, how fast it goes. */
-export interface Danger { x: number; z: number; h: number; hl: number; hw: number; v: number }
+/** A car people keep clear of: middle, heading, half its length and width, how fast it goes; `room`: how far off its side they keep (m). */
+export interface Danger { x: number; z: number; h: number; hl: number; hw: number; v: number; room?: number }
 export class Walkers {
   private led: Led[] = []; private all: Led[] = []; private theirs = new Set<One>(); private off = new Map<One, { x: number; z: number; v: number }>();
   /** `known`: where the game's own people stand (a car stops for them, so they need not step aside) */
@@ -34,15 +34,22 @@ export class Walkers {
   }
   /** before the townspeople are drawn: those the game does not know step out of a moving car's way, and back when it has gone */
   yield(dt: number, cars: readonly Danger[]) {
-    if (dt <= 0) return; for (const l of this.all) { l.since = l.w.hop !== undefined ? 0 : l.since + dt; const to = l.since < 0.55 ? 1 : 0; l.o.start += (to - l.o.start) * (1 - Math.exp(-dt * (to ? 16 : 3.2))); }
+    if (dt <= 0) return; this.watch(dt, cars); for (const l of this.all) { l.since = l.w.hop !== undefined ? 0 : l.since + dt; const to = l.since < 0.55 ? 1 : 0; l.o.start += (to - l.o.start) * (1 - Math.exp(-dt * (to ? 16 : 3.2))); }
     for (const o of this.folk.people) {
       if (this.theirs.has(o) || o.s.act || o.s.lie || o.s.seat !== undefined || o.s.play || o.s.move === "ground") continue; let px = 0, pz = 0, q = this.off.get(o);
-      for (const c of cars) { const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; const s = Math.sin(c.h), k = Math.cos(c.h), u = dx * s + dz * k, w = dx * k - dz * s, ahead = Math.min(9, Math.abs(c.v) * 0.95), hw = c.hw + 0.75, a = c.v >= 0 ? -c.hl - 0.6 : -c.hl - 0.6 - ahead, b = c.v >= 0 ? c.hl + 0.6 + ahead : c.hl + 0.6; if (u < a || u > b || Math.abs(w) > hw) continue; const side = w >= 0 ? 1 : -1, need = hw - Math.abs(w); px += k * side * need; pz -= s * side * need; }
+      for (const c of cars) { const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; const s = Math.sin(c.h), k = Math.cos(c.h), u = dx * s + dz * k, w = dx * k - dz * s, ahead = Math.min(9, Math.abs(c.v) * 0.95), hw = c.hw + (c.room ?? 0.75), a = c.v >= 0 ? -c.hl - 0.6 : -c.hl - 0.6 - ahead, b = c.v >= 0 ? c.hl + 0.6 + ahead : c.hl + 0.6; if (u < a || u > b || Math.abs(w) > hw) continue; const side = w >= 0 ? 1 : -1, need = hw - Math.abs(w); px += k * side * need; pz -= s * side * need; }
       if (!px && !pz && !q) continue; if (!q) this.off.set(o, (q = { x: 0, z: 0, v: 0 })); const need = Math.hypot(px, pz), back = Math.hypot(q.x, q.z);
       if (need > 0.01) { q.v += (Math.min(4.2, 1.2 + need * 5) - q.v) * (1 - Math.exp(-dt * 12)); const st = Math.min(need, q.v * dt) / need; q.x += px * st; q.z += pz * st; o.x += px * st; o.z += pz * st; o.rot += wrap(Math.atan2(px, pz) - o.rot) * (1 - Math.exp(-dt * 10)); o.v = Math.max(o.v, q.v * 0.9); if (!o.s.way) this.walk(o, dt, q.v); }
       else if (!o.s.way) { if (back < 0.02) { this.off.delete(o); o.x = o.s.x; o.z = o.s.z; o.v = 0; o.rot += wrap(o.s.rot - o.rot) * (1 - Math.exp(-dt * 5)); if (Math.abs(wrap(o.s.rot - o.rot)) > 0.03) this.off.set(o, q); else o.rot = o.s.rot; continue; } const near = cars.some((c) => Math.hypot(o.s.x - c.x, o.s.z - c.z) < 6); q.v += ((near ? 0 : Math.min(1.2, 0.3 + back * 1.5)) - q.v) * (1 - Math.exp(-dt * 4)); const st = Math.min(back, q.v * dt) / back; o.x -= q.x * st; o.z -= q.z * st; if (q.v > 0.2) o.rot += wrap(Math.atan2(-q.x, -q.z) - o.rot) * (1 - Math.exp(-dt * 6)); q.x *= 1 - st; q.z *= 1 - st; this.walk(o, dt, q.v); }
       else { this.off.delete(o); }
     }
+  }
+  private eyed = new Map<One, { t: number; c: Danger }>(); private rest = new Map<One, number>(); private at = 0;
+  /** a car comes by within some metres: they turn their heads after it for a moment (not all of them, and not after every car) */
+  private watch(dt: number, cars: readonly Danger[]) {
+    for (const [o, e] of this.eyed) { e.t -= dt; const c = cars.find((q) => Math.hypot(q.x - e.c.x, q.z - e.c.z) < 1.5) ?? e.c; e.c = c; if (e.t <= 0 || Math.hypot(o.x - c.x, o.z - c.z) > 13) { o.passes = null; this.eyed.delete(o); this.rest.set(o, 5 + 9 * Math.abs(Math.sin(o.x * 7 + this.at))); } else (o.passes ??= { x: 0, z: 0 }, (o.passes.x = c.x), (o.passes.z = c.z)); }
+    for (const [o, t] of this.rest) if (t > dt) this.rest.set(o, t - dt); else this.rest.delete(o); this.at += dt; if (Math.floor(this.at * 5) === Math.floor((this.at - dt) * 5)) return;
+    for (const c of cars) { if (Math.abs(c.v) < 1.2) continue; const s = Math.sin(c.h) * Math.sign(c.v), k = Math.cos(c.h) * Math.sign(c.v); for (const o of this.folk.people) { const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 10 || Math.abs(dz) > 10 || o.s.play || o.s.lie || this.eyed.has(o) || this.rest.has(o)) continue; const u = dx * s + dz * k, w = Math.abs(dx * k - dz * s), near = w < c.hw + 1.6; if (u < 0.5 || u > (near ? 9.5 : 7) || w > 5.5) continue; if (!near && Math.sin(o.x * 91.7 + o.z * 47.3) < 0.1) { this.rest.set(o, 6); continue; } this.eyed.set(o, { t: near ? 2.6 : 1.1 + 0.8 * Math.abs(Math.sin(o.z * 13)), c }); } }
   }
   /** somebody who has a place of their own walks: the legs of the strollers for as long as it takes */
   private walk(o: One, dt: number, v: number) { void dt; o.v = v; }
