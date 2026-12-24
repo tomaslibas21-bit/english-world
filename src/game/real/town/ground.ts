@@ -1,4 +1,5 @@
 // The ground of the whole town: streets, kerbs, pavements, lawns, the square's paving, the sand; and how high it is.
+import { base, isWest } from "../west/plan";
 import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
 import { around } from "./basin";
@@ -137,6 +138,7 @@ export function onRoad(x: number, z: number): boolean {
 }
 /** The ground's height, for feet and camera. */
 export function groundY(x: number, z: number): number {
+  if (x < -112 && isWest(x, z)) return base(x, z); // (the meadow, the cenote, the ruins: west/)
   const kd = Math.hypot(x - 30, z + 30); if (kd < 4.3) return 1.15; if (Math.abs(x - 30) < 1.6 && z > -25.9 && z < -23.8) return 1.15 - (z + 25.9) * 0.475; // the kiosco and its steps
   if (z < WALL_Z) { if (x > -40.6 && x < -19.4 && z < -68.5) return z < -71.6 && (x < -31.6 || x > -28.4) && z > -74 ? 0.2 : 0.32; if (x > -31.5 && x < -28.5) return 0.3; return z > -68.5 ? 0.03 + (z - WALL_Z) * 0.014 : z > -70.6 ? (z + 68.5) * 0.024 : z > -72.4 ? -0.05 + (z + 70.6) * 0.072 : -0.18 + (z + 72.4) * 0.09; } if (x > -31.5 && x < -28.5 && z < -64) return 0.3;
   return onRoad(x, z) ? ROAD_Y : WALK_Y;

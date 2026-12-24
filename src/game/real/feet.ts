@@ -10,6 +10,7 @@ import { PULL, STEP, WIDE, leap, level, onStairs, shove, type Ground } from "./p
 import { groundY } from "./town/ground";
 import { UP } from "./town/basin";
 import { POOL } from "./town/props";
+import { isWest } from "./west/plan";
 import { townWays } from "./town/solid";
 import { NO } from "./town/ways";
 import { CELL } from "./walkable";
@@ -62,6 +63,7 @@ export class Feet {
   /** Where to draw them: their height in this town, gently over its steps; and what the figure has to know of a jump. */
   stand(dt: number, x: number, z: number, dir: number, fresh: boolean): { y: number; floor: number; air: { up: number; vy: number } | null } {
     if (this.pool(x, z)) { const y = this.hop.y + UP; this.y = fresh ? y : ease(this.y, y, dt * 10); this.from = this.hop.y; return { y: this.y, floor: Math.min(this.y, -0.6), air: this.hop.air ? { up: Math.max(0, this.y + 0.6), vy: this.hop.vy } : null }; }
+    if (isWest(x, z)) { /* (out there the floors are the game's own: stairs, deck, water) */ const h = this.hop, y = street(x, z) + h.y; this.y = fresh ? y : h.air ? this.y + (h.y - this.from) : ease(this.y, y, dt * 16); this.from = h.y; return { y: this.y, floor: this.y - (h.air ? Math.max(0, h.y) : 0), air: h.air ? { up: Math.max(0, h.y), vy: h.vy } : null }; }
     const g = this.ground ?? NOWHERE, h = this.hop, s = street(x, z), at = s + Math.max(0, h.y), floor = g.height(x, z, at + 0.02); if (!h.air) this.y = fresh ? floor : ease(this.y, level(g, x, z, dir, floor), dt * 14); else this.y = fresh ? at : ease(this.y + (h.y - this.from), at, dt * 9); this.from = h.y; this.y = Math.max(this.y, floor - (h.air ? 0.02 : 0.35));
     return { y: this.y, floor, air: h.air ? { up: Math.max(0, this.y - floor), vy: h.vy } : h.crouch ? { up: 0, vy: 0 } : null };
   }

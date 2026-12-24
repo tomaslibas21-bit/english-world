@@ -1,0 +1,53 @@
+// Puts the west together: the meadow, the cenote and the ruins as one place that comes in when somebody walks towards it,
+// with light of its own. The town's stage gives the sky, the sun and the shades (stage.ts); a small page of its own does
+// the same without the town (sample/west.ts).
+import * as THREE from "three";
+import { Kit } from "../kit";
+import { materials, surfacesFor, type Look, type Tier } from "../materials";
+import { fieldOf, type Field } from "../person";
+import { paintSurfaces, type SurfaceTextures } from "../surfaces";
+import type { Sheet } from "../green/leaves";
+import type { Plants } from "../green/herd";
+import { Detail } from "../town/town";
+import { View } from "../view";
+import { buildCenote, cenoteLife } from "./cenote";
+import { buildRuins, ruinsLife } from "./ruins";
+import { buildGround, groundMaterial, paint } from "./ground";
+import { buildGreen, makeBlades, sheets, type Beds } from "./green";
+import { WEST } from "./plan";
+import { WEST_SURFACES } from "./surfaces";
+
+export type Part = "cenote" | "ruins";
+export const PARTS: Part[] = ["cenote", "ruins"];
+/** The light over the ground here: x from, z from, 1 / width, 1 / depth (bake.py FIELD=-164,-108,-90,22). */
+export const WEST_FIELD = new THREE.Vector4(-164, -90, 1 / 56, 1 / 112);
+/** What a part adds that moves or is drawn its own way (water, vines, birds, signs…). */
+export interface Life { group: THREE.Group; update?(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3): void; /** plants of its own */ grow?(B: Beds, r: () => number): void; dispose?(): void }
+export interface WestHost { renderer: THREE.WebGLRenderer; tier: Tier; /** the town's look (surfaces, time) */ look: Look; own?: { sheet: Sheet; barks: Record<string, SurfaceTextures> }; light: ((p: Part) => string) | null; field: string | null; /** what mirrors in water and wet stone until a part looks round for itself */ sky: THREE.Texture | null; /** the sun's shadow camera needs a new picture */ sun: THREE.DirectionalLight }
+export interface West { group: THREE.Group; kits: Record<Part, Kit>; plants: Plants; detail: Detail; view: View; field: Field | null; bright(x: number, z: number): number; update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3): void; /** its painted surfaces, and which of them a material has (for the light's making) */ surfaces: Record<string, SurfaceTextures>; surfaceOf(mat: string): string; /** what stands for its plants in the whole town's shade (Stage.wider) */ far(on: boolean): void; dispose(): void }
+
+const load = (url: string) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
+/** Between two pieces of work: lets a picture through. */
+export const breathe = () => new Promise<void>((ok) => setTimeout(ok, 0));
+export async function createWest(h: WestHost): Promise<West> {
+  const { renderer: r, tier } = h, pc = tier === "pc", [field, ...lights] = await Promise.all([h.field ? load(h.field) : null, ...PARTS.map((p) => (h.light ? load(h.light(p)) : null))]); for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
+  const surfaces = { ...h.look.surfaces }; for (const n of WEST_SURFACES) { Object.assign(surfaces, paintSurfaces(r, pc ? 1024 : 512, [n])); await breathe(); }
+  const F: Field | null = field ? { map: field, at: WEST_FIELD } : null, look: Look = { ...h.look, surfaces, field: F ?? undefined }, cover = paint(); groundMaterial(cover); await breathe();
+  const kits: Record<Part, Kit> = { cenote: new Kit(), ruins: new Kit() }, group = new THREE.Group(); group.name = "real-west"; buildGround(kits); buildCenote(kits.cenote); await breathe(); buildRuins(kits.ruins); await breathe();
+  const view = new View(Object.values(kits), WEST.x0, WEST.z0, WEST.x1 + 2, WEST.z1); view.posts.length = Math.min(view.posts.length, 400);
+  for (const [i, p] of PARTS.entries()) { kits[p].pack(2048); const mats = materials({ ...look, lightMap: lights[i] }); group.add(...kits[p].build(mats, 2048, 32).children); await breathe(); }
+  const own = h.own ?? sheets(r, pc), L = { tier, time: h.look.time, field, at: WEST_FIELD }, lives = [await cenoteLife(h, look), await ruinsLife(h, look)]; for (const l of lives) group.add(l.group);
+  const plants = await buildGreen(r, L, own, (B, q) => { for (const l of lives) l.grow?.(B, q); }), blades = makeBlades(L, own.sheet, cover); group.add(plants.group, blades); group.updateMatrixWorld(true);
+  const detail = new Detail(tier, group), bright = field ? brightness(field) : () => 2.7; let shaded = false;
+  return { group, kits, plants, detail, view, field: F, bright, surfaces, surfaceOf: (m) => surfacesFor([m])[1] ?? "plain", far: (on) => plants.far(on), update(dt, cam, me) {
+    detail.update(cam.position); plants.update(cam, undefined, dt); for (const l of lives) l.update?.(dt, cam, me);
+    // (its plants stand ready for the sun's fine picture only when one is about to be taken)
+    const need = h.sun.shadow.needsUpdate; if (need) { plants.shade(me.x, me.z, true); shaded = true; } else if (shaded) { plants.shade(0, 0, false); shaded = false; }
+  }, dispose() { for (const l of lives) l.dispose?.(); cover.what.dispose(); cover.lie.dispose(); group.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); }); for (const t of [field, ...lights]) t?.dispose(); group.removeFromParent(); } };
+}
+/** People out here are lit by this place's own light: `W` instead of the town's `T` (one set of numbers all of them share). */
+export function lightPeople(T: Field | undefined, W: Field | null) { if (!T) return; const u = fieldOf(T), f = W ?? T; u.uField.value = f.map; u.uFieldAt.value = f.at; }
+function brightness(t: THREE.Texture): (x: number, z: number) => number {
+  const w = 56, d = 112, c = document.createElement("canvas"); c.width = w; c.height = d * 2; const g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(t.image as CanvasImageSource, 0, 0, w, d * 2); const p = g.getImageData(0, 0, w, d * 2).data, l = (v: number) => (v / 255) ** 2 * 9.42;
+  return (x, z) => { const i = Math.min(w - 1, Math.max(0, Math.floor((x - WEST_FIELD.x) * WEST_FIELD.z * w))), j = Math.min(d - 1, Math.max(0, Math.floor((z - WEST_FIELD.y) * WEST_FIELD.w * d))); let s = 0; for (const q of [j, j + d]) { const k = (q * w + i) * 4; s += l(p[k]) * 0.3 + l(p[k + 1]) * 0.5 + l(p[k + 2]) * 0.2; } return s; };
+}

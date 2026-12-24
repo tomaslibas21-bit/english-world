@@ -1,0 +1,55 @@
+// The west by itself (the meadow, the cenote, the ruins), without the town: opens in a few seconds, for building it.
+//   real-west.html?tier=phone&light=0&who=none     `walk`: to walk about (arrow keys or WASD, shift runs, drag looks)
+// `window.S` for the tools: shot(pos, at, fov, w, h, {film, hero: [x, z, turn, speed, seconds], t}), stand([x, z, turn], {…}) with the
+// game's own camera behind the learner, step(dt, keys) and pic(w, h) for films.
+import * as THREE from "three";
+import { makeHero, type Who } from "../hero";
+import { SUN, SUN_COLOR, installFilm, makeSky } from "../light";
+import { FAR, SURFACES_USED, WALKER, readyWalker, type Look, type Tier } from "../materials";
+import { Follow, castWalker, turnTo, windClouds } from "../play";
+import { fieldOf } from "../person";
+import { drawPaint } from "../street";
+import { paintSurfaces } from "../surfaces";
+import { Film, LIGHT_SCALE } from "../stage";
+import { makeWater } from "../town/water";
+import { createWest, lightPeople, type Part } from "../west/west";
+import { base, floor } from "../west/plan";
+import blocks from "../west/walls.json";
+
+const q = new URLSearchParams(location.search), tier: Tier = q.get("tier") === "phone" ? "phone" : "pc", pc = tier === "pc", s = pc ? "" : "-s", t0 = performance.now();
+const canvas = document.getElementById("c") as HTMLCanvasElement, r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.CustomToneMapping; r.info.autoReset = false; installFilm(); readyWalker(r);
+const load = (u: string) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(u, (t) => { t.colorSpace = THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
+const [clouds, townField] = await Promise.all([load(`/real/clouds${s}.webp`), load("/real/field.webp")]); clouds!.wrapS = THREE.RepeatWrapping; townField!.flipY = false; townField!.needsUpdate = true;
+const scene = new THREE.Scene(), time = { value: 0 }, sky = makeSky(clouds!); scene.add(sky); scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.688, 0.76), 0.0025);
+const pm = new THREE.PMREMGenerator(r), only = new THREE.Scene(), tone = r.toneMapping; only.add(makeSky(clouds!)); r.toneMapping = THREE.NoToneMapping; const env = pm.fromScene(only, 0, 0.1, 100, { size: pc ? 256 : 128 }); r.toneMapping = tone; scene.environment = env.texture;
+const cv = document.createElement("canvas"); drawPaint(cv, 8); const look: Look = { tier, surfaces: paintSurfaces(r, pc ? 1024 : 512, SURFACES_USED), lightMap: null, lightScale: LIGHT_SCALE * 1.25, time, paint: new THREE.CanvasTexture(cv), paintAt: new THREE.Vector4(0, 0, 1, 1) };
+const sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1); sun.castShadow = true; const h = sun.shadow; h.mapSize.set(pc ? 4096 : 2048, pc ? 3072 : 1536); Object.assign(h.camera, { left: -30, right: 30, top: 25, bottom: -17, near: 20, far: 150 }); h.bias = -0.0004; h.normalBias = 0.03; h.radius = pc ? 2.6 : 1.5; h.autoUpdate = false; scene.add(sun, sun.target);
+const at = new THREE.Vector3(1e6, 0, 0), sunAt = (x: number, z: number) => { at.set(x, 0, z); sun.position.copy(at).addScaledVector(SUN, 90); sun.target.position.copy(at); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); h.needsUpdate = true; };
+// (beyond the fine shadows everything is lit here: the town's stage has one more picture for that)
+FAR.m.value.makeTranslation(9, 9, 9); const west = await createWest({ renderer: r, tier, look, light: q.get("light") === "0" ? null : (p: Part) => `/real/west-${p}${s}.webp`, field: q.get("light") === "0" ? null : "/real/west-field.webp", sky: env.texture, sun }); scene.add(west.group);
+scene.add(makeWater(tier, time, env.texture)); { const far = new THREE.Mesh(new THREE.PlaneGeometry(900, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#5d6b3a", roughness: 1, envMapIntensity: 0.3 })); far.position.set(100, -0.2, 181); scene.add(far); const beach = new THREE.Mesh(new THREE.PlaneGeometry(700, 16).rotateX(-Math.PI / 2).translate(0, -0.2, -74.6), new THREE.MeshStandardMaterial({ color: "#c8b490", roughness: 1 })); scene.add(beach); }
+const who = (q.get("who") ?? "man") as Who, field = { map: townField!, at: new THREE.Vector4(-114, -88, 1 / 252, 1 / 176) }; fieldOf(field); if (west.field) lightPeople(field, west.field); const hero = q.get("who") === "none" ? null : await makeHero(r, tier, who, { shape: `/real/hero-${who}.bin`, skin: `/real/hero-${who}-skin.webp`, relief: `/real/hero-${who}-skin-h.webp` }, field); if (hero) scene.add(hero.root);
+const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.08, 1200), follow = new Follow(), me = new THREE.Vector3(-117, 0, -6.5), keys = new Set<string>(); let film: Film | null = null, face = -Math.PI / 2, speed = 0;
+/** Height of the feet: what is built there, or the ground. */
+const y = (x: number, z: number) => base(x, z) + (floor(x, z) ?? 0);
+const free = (a: THREE.Vector3, b: THREE.Vector3) => west.view.free(a, b);
+const walls = blocks as unknown as { boxes: number[][]; rounds: number[][] };
+/** out of what stands in the way: the game's own ground plan out here (tools/real/west-walls.mjs) */
+const resolve = (p: THREE.Vector3, R: number) => { for (let k = 0; k < 3; k++) { for (const b of walls.boxes) { if (p.y > (b[4] ?? 99) - 0.05) continue; const nx = Math.max(b[0], Math.min(p.x, b[2])), nz = Math.max(b[1], Math.min(p.z, b[3])), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz); if (d >= R) continue; if (d > 1e-4) { p.x = nx + (dx / d) * R; p.z = nz + (dz / d) * R; } else { const e = [p.x - b[0], b[2] - p.x, p.z - b[1], b[3] - p.z], m = Math.min(...e); if (m === e[0]) p.x = b[0] - R; else if (m === e[1]) p.x = b[2] + R; else if (m === e[2]) p.z = b[1] - R; else p.z = b[3] + R; } } for (const c of walls.rounds) { const dx = p.x - c[0], dz = p.z - c[1], d = Math.hypot(dx, dz), w = c[2] + R; if (d < w && d > 1e-4) { p.x = c[0] + (dx / d) * w; p.z = c[1] + (dz / d) * w; } } } };
+function draw(w: number, H: number, dt: number, o: { film?: boolean } = {}) {
+  if (Math.hypot(me.x - at.x, me.z - at.z) > 7) sunAt(me.x, me.z); r.setSize(w, H, false); cam.aspect = w / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); time.value += dt; windClouds(time.value, 0); r.toneMappingExposure = 1.2 * Math.min(1.85, Math.max(1, (1.9 / Math.max(0.05, west.bright(me.x, me.z))) ** 0.31)); west.update(dt, cam, me); if (hero) castWalker(r, hero); else WALKER.on.value = 0; r.info.reset();
+  if (o.film ?? pc) { film ??= new Film(r, w, H, 4); film.size(w, H); film.render(scene, cam); } else { r.setRenderTarget(null); r.render(scene, cam); } return { url: canvas.toDataURL("image/jpeg", 0.92), tris: r.info.render.triangles, calls: r.info.render.calls };
+}
+const settle = (x: number, z: number, turn: number, v: number, sec: number) => { me.set(x, y(x, z), z); face = turn; if (!hero) return; hero.root.visible = true; hero.root.position.copy(me); hero.root.rotation.y = turn; for (let i = 0; i < sec * 30; i++) hero.update(1 / 30, v, 0, cam, 720); };
+function step(dt: number, K: Iterable<string> = keys) {
+  const on = new Set(K), x = +(on.has("KeyD") || on.has("ArrowRight")) - +(on.has("KeyA") || on.has("ArrowLeft")), z = +(on.has("KeyW") || on.has("ArrowUp")) - +(on.has("KeyS") || on.has("ArrowDown")), want = x || z ? (on.has("ShiftLeft") ? 4.4 : 1.55) : 0, dir = x || z ? follow.yaw - Math.atan2(x, z) : face, d = turnTo(face, dir); face += Math.max(-7 * dt, Math.min(7 * dt, d)); speed += (want - speed) * (1 - Math.exp(-dt * 5)); if (speed < 0.02) speed = 0; me.x += Math.sin(face) * speed * dt; me.z += Math.cos(face) * speed * dt; resolve(me, 0.36); me.y += (y(me.x, me.z) - me.y) * (1 - Math.exp(-dt * 14)); if (hero) { hero.root.position.copy(me); hero.root.rotation.y = face; hero.update(dt, speed, 0, cam, 720); } follow.update(dt, cam, me, hero?.height ?? 1.75, face, speed, cam.aspect, free, hero?.phase ?? 0);
+}
+Object.assign(window, { S: { THREE, renderer: r, scene, west, kits: west.kits, look: { ...look, surfaces: { ...look.surfaces } }, plants: west.plants, cam, hero, follow, me, time, step, y, ms: performance.now() - t0,
+  shot(pos: number[], to: number[], fov: number, w: number, H: number, o: { film?: boolean; hero?: [number, number, number, number?, number?]; t?: number; dt?: number } = {}) { if (o.t !== undefined) time.value = o.t; if (o.hero) settle(o.hero[0], o.hero[1], o.hero[2], o.hero[3] ?? 0, o.hero[4] ?? 1.2); else { me.set(to[0], 0, to[2]); if (hero) hero.root.visible = false; } cam.fov = fov; cam.position.set(pos[0], pos[1], pos[2]); cam.lookAt(to[0], to[1], to[2]); return draw(w, H, o.dt ?? 0, o); },
+  /** as the game shows it: the camera behind the learner */
+  stand(p: [number, number, number], w: number, H: number, o: { pitch?: number; yaw?: number; v?: number; t?: number; film?: boolean } = {}) { if (o.t !== undefined) time.value = o.t; settle(p[0], p[1], p[2], o.v ?? 0, 1.2); follow.yaw = p[2] + (o.yaw ?? 0); follow.pitch = o.pitch ?? 0.12; follow.snap(); for (let i = 0; i < 40; i++) { follow.yaw = p[2] + (o.yaw ?? 0); follow.pitch = o.pitch ?? 0.12; follow.update(1 / 30, cam, me, hero?.height ?? 1.75, p[2], 0, w / H, free); } return draw(w, H, 0, o); },
+  pic: (w: number, H: number, dt = 0) => draw(w, H, dt) } });
+if (q.has("walk")) {
+  const go = q.get("at")?.split(",").map(Number); if (go) { me.set(go[0], y(go[0], go[1]), go[1]); follow.yaw = face = go[2] ?? face; } else { me.y = y(me.x, me.z); follow.yaw = face; } follow.snap(); window.addEventListener("keydown", (e) => { keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); }); window.addEventListener("keyup", (e) => keys.delete(e.code)); let px = 0, py = 0, down = false; canvas.addEventListener("pointerdown", (e) => { down = true; px = e.clientX; py = e.clientY; if (e.pointerType !== "mouse") keys.add("KeyW"); }); window.addEventListener("pointerup", () => { down = false; keys.delete("KeyW"); }); window.addEventListener("pointermove", (e) => { if (down) follow.look((e.clientX - px) * 0.005, (e.clientY - py) * 0.004); px = e.clientX; py = e.clientY; });
+  let was = performance.now(); const loop = () => { const now = performance.now(), dt = Math.min(0.05, (now - was) / 1000); was = now; step(dt); const w = Math.round(innerWidth * Math.min(devicePixelRatio, 1.5)), H = Math.round(innerHeight * Math.min(devicePixelRatio, 1.5)); if (Math.hypot(me.x - at.x, me.z - at.z) > 7) sunAt(me.x, me.z); r.setSize(w, H, false); cam.aspect = w / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); time.value += dt; windClouds(time.value); west.update(dt, cam, me); if (hero) castWalker(r, hero); r.toneMappingExposure = 1.2 * Math.min(1.85, Math.max(1, (1.9 / Math.max(0.05, west.bright(me.x, me.z))) ** 0.31)); if (pc) { film ??= new Film(r, w, H, 4); film.size(w, H); film.render(scene, cam); } else { r.setRenderTarget(null); r.render(scene, cam); } requestAnimationFrame(loop); }; loop();
+}
