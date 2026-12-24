@@ -2,7 +2,8 @@
 // map of its own; near things in full detail, far ones without their small parts.
 import * as THREE from "three";
 import { Kit } from "../kit";
-import { FINE, glassMaterial, materials, type Look, type Tier, paneMaterial } from "../materials";
+import { glassMaterial } from "./glass";
+import { FINE, materials, type Look, type Tier, paneMaterial } from "../materials";
 import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, PEGS, buildBuildings } from "./buildings";
 import { buildCentre } from "./centre";
@@ -46,10 +47,10 @@ function openFar(K: Kits) {
   }
 }
 /** One mesh a material, a part of town and a square of `cell` metres. */
-export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number): THREE.Group {
+export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number, clouds: THREE.Texture | null = null): THREE.Group {
   const g = new THREE.Group(); g.name = "real-town"; const stat: Record<string, unknown> = {};
   const packed = Object.fromEntries(ZONES.map((z) => [z, K[z].pack(2048)])) as Record<Zone, { scale: number; used: number }>; openWest(K); openFar(K);
-  for (const z of ZONES) { const p = packed[z], mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell, look.tier === "phone"); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
+  for (const z of ZONES) { const p = packed[z], mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look, clouds), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell, look.tier === "phone"); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
   g.userData.stat = stat; return g;
 }
 /** Small parts only near the eye (they go out softly before they are left out: materials.ts FINE). */

@@ -1,0 +1,141 @@
+// The town's window glass. By day a window is darker than the street: it mirrors the sky and what stands across (more, the flatter one
+// looks at it), and behind it one sees the first metres of a dim room.
+//   - Houses with a finished room: that room's own picture, taken from near its door, with how far away everything in it is (peek.ts,
+//     tools/real/peek.mjs). On computers the look is followed through the room step by step until it meets something, so tables, plants
+//     and counters shift against the walls as one walks by. Phones lay the picture on the walls of a box as large as the room.
+//   - Upper floors and houses without a room: worked out here, window by window: curtains, a blind, slats, shutters, a dim room with a fan.
+//   - The mirror: a small map of the town from above (what colour, how high) that the mirrored look runs over (`townMap`).
+import * as THREE from "three";
+import { BUILDINGS } from "../../world/layout";
+import { SKY_GLSL, SUN } from "../light";
+import { fineGlsl, type Look } from "../materials";
+import { PALMS, TREES } from "../plants";
+import { PEEKS } from "../rooms";
+import plans from "../rooms/plans.json";
+import { PANES } from "../street";
+import type { View } from "../view";
+import { ADOQUIN, EW, LOTS, NS, PARKED } from "./plan";
+
+/** The rooms' pictures: each taken from the street, straight through the front wall (the wall itself left out), so a point of the picture is a point on the
+ *  front wall's plane; from the middle, 1.65 m up and `back` metres before the wall. Colour: its root; alpha: how far the look gets from the front wall
+ *  before it meets something, as a share of the way to the walls, the floor or the ceiling.
+ *  a: the house's middle, the way to the right as one looks in; b: how much larger the room is than the house (across, in depth), where the door is, its layer + 1;
+ *  c: half its width, its height, half its depth, how far its picture has come up (0: not there yet). */
+export const PEEK_N = 26, back = (w: number) => Math.max(2, 0.22 * w);
+export const PEEK = { map: { value: null as THREE.Texture | null }, /** (computers) the rooms' walls without what stands before them */ bare: { value: null as THREE.Texture | null }, a: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, b: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, c: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) } };
+/** `q`: a point of the room, seen from where the picture was taken; `h`: half the room's width, its height, half its depth; `a`: `back`. Gives where in the picture it lies, its share of
+ *  the way (as in alpha), and how many metres the whole way is. */
+export const PEEK_GLSL = `vec4 peekAt(vec3 q, vec3 h, float a){ float t0 = a / -q.z, t1 = min(h.x / max(abs(q.x), 1e-5), min((q.y > 0. ? h.y - 1.65 : 1.65) / max(abs(q.y), 1e-5), (2. * h.z + a) / -q.z)), w = max(t1 - t0, 1e-4);
+  return vec4(q.x * t0 / h.x * .5 + .5, (q.y * t0 + 1.65) / h.y, (1. - t0) / w, w * length(q)); }`;
+
+/** The houses whose windows show a room: one place each in PEEK. */
+export const HOUSES = LOTS.map((b) => ({ b, room: BUILDINGS.find((q) => q.id === b.id)?.loc ?? "" })).filter((q) => (plans as Record<string, unknown>)[q.room] && q.room in PEEKS).slice(0, PEEK_N);
+/** Whoever walks past sees themselves: where the learner's feet are (w: 1 when they are there). */
+export const ME = { value: new THREE.Vector4() };
+
+// ---- the town from above, for the mirror
+const MAP = { x: -120, z: -94, w: 310, d: 194, W: 620, H: 388 }, TALL = 24;
+/** Colour (its root) and height (alpha: under a half houses and cars, from a half on trees, which one sees under) of what stands where. */
+function townMap(): THREE.DataTexture {
+  const make = () => { const c = document.createElement("canvas"); c.width = MAP.W; c.height = MAP.H; const g = c.getContext("2d", { willReadFrequently: true })!; g.scale(MAP.W / MAP.w, MAP.H / MAP.d); g.translate(-MAP.x, -MAP.z); return g; }, col = make(), up = make(), tall = (h: number, tree = false) => { const v = Math.round((tree ? 128 : 0) + (Math.min(h, TALL) / TALL) * 126); return `rgb(${v},${v},${v})`; };
+  col.fillStyle = "#7d8a55"; col.fillRect(MAP.x, MAP.z, MAP.w, MAP.d); up.fillStyle = "#000"; up.fillRect(MAP.x, MAP.z, MAP.w, MAP.d); col.fillStyle = "#e6d6b0"; col.fillRect(MAP.x, MAP.z, MAP.w, 27.6);
+  for (const [grow, c] of [[7, "#c3b29a"], [0, "#66655f"]] as const) { col.fillStyle = c; for (const [z, w, x0, x1] of EW) col.fillRect(x0, z - (w + grow) / 2, x1 - x0, w + grow); for (const [x, w, z0, z1] of NS) col.fillRect(x - (w + grow) / 2, z0, w + grow, z1 - z0); } col.fillStyle = "#ab927c"; for (const [x0, z0, x1, z1] of ADOQUIN) col.fillRect(x0, z0, x1 - x0, z1 - z0); col.fillStyle = "#c9b28f"; col.fillRect(10, -49, 56, 34);
+  for (const b of LOTS) { col.fillStyle = b.wall; col.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); up.fillStyle = tall(b.h); up.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); }
+  for (const [m, x, z, rot, c] of PARKED) for (const [g, f, h] of [[col, c, 0], [up, "", m === "van" ? 2.0 : m === "suv" || m === "pickup" ? 1.7 : 1.4]] as const) { g.save(); g.translate(x, z); g.rotate(-rot); g.fillStyle = f || tall(h); g.fillRect(-2.2, -0.9, 4.4, 1.8); g.restore(); }
+  const disc = (x: number, z: number, r: number, c: string, h: number) => { for (const [g, f] of [[col, c], [up, tall(h, true)]] as const) { g.fillStyle = f; g.beginPath(); g.arc(x, z, r, 0, 6.3); g.fill(); } };
+  TREES.forEach(([x, z, s, k], i) => { const c = ["#7a5a2c", "#4d6a2c", "#3f5b2b", "#a08a2e", "#46632c", "#587034", "#46632c", "#587034"][k] ?? "#4a662d"; disc(x, z, 2.9 * s, c, 5.2 * s); disc(x + Math.sin(i * 2.1) * s, z + Math.cos(i * 3.7) * s, 1.8 * s, c, 6.4 * s); }); PALMS.forEach(([x, z, h, a]) => { for (let i = 0; i < 7; i++) disc(x + Math.cos(a + i * 0.9) * 1.5, z + Math.sin(a + i * 0.9) * 1.5, 0.55, "#56703a", h + 0.6); });
+  const a = col.getImageData(0, 0, MAP.W, MAP.H).data, b = up.getImageData(0, 0, MAP.W, MAP.H).data, o = new Uint8Array(a.length); for (let i = 0; i < a.length; i += 4) { o[i] = a[i]; o[i + 1] = a[i + 1]; o[i + 2] = a[i + 2]; o[i + 3] = b[i]; } const t = new THREE.DataTexture(o, MAP.W, MAP.H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+let town: THREE.DataTexture | null = null;
+
+/** Tells every pane which house it belongs to (`lot`), where on it a point lies and how large it is (`win`: from its left, from its foot, width, height), and its own number, how many bars it has across and up, and whether it is a shop's (`bar`), and what roof, awning or balcony is over the pavement before it (`roof`: how high, how far out). */
+export function dressWindows(g: THREE.Object3D, view: View) {
+  g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m.material as THREE.Material).name !== "real-glass") return;
+    const p = m.geometry.getAttribute("position"), n = m.geometry.getAttribute("normal"), ix = m.geometry.index!, N = p.count, lot = new Float32Array(N), win = new Float32Array(N * 4), bar = new Float32Array(N * 4), roof = new Float32Array(N * 2), up = Int32Array.from({ length: N }, (_, i) => i), top = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    for (let i = 0; i < ix.count; i += 3) { const a = top(ix.getX(i)); up[top(ix.getX(i + 1))] = a; up[top(ix.getX(i + 2))] = a; } // (points that hang together are one pane)
+    const panes = new Map<number, number[]>(); for (let i = 0; i < N; i++) { const t = top(i); (panes.get(t) ?? panes.set(t, []).get(t)!).push(i); }
+    for (const is of panes.values()) { const nx = n.getX(is[0]), nz = n.getZ(is[0]), l = Math.hypot(nx, nz) || 1, tx = nz / l, tz = -nx / l, u = is.map((i) => p.getX(i) * tx + p.getZ(i) * tz), y = is.map((i) => p.getY(i)), u0 = Math.min(...u), y0 = Math.min(...y), W = Math.max(...u) - u0, H = Math.max(...y) - y0, mid = u0 + W / 2, off = p.getX(is[0]) * nx + p.getZ(is[0]) * nz, cx = tx * mid + (nx / l) * off, cz = tz * mid + (nz / l) * off;
+      const x = cx - (nx / l) * 0.4, z = cz - (nz / l) * 0.4, h = 1 + HOUSES.findIndex(({ b }) => Math.abs(x - b.x) < b.w / 2 + 0.05 && Math.abs(z - b.z) < b.d / 2 + 0.05), w = PANES.find((q) => Math.abs(q.p[0] - cx) < 0.08 && Math.abs(q.p[2] - cz) < 0.08 && Math.abs(q.p[1] - y0) < 0.08), id = Math.abs(Math.sin(cx * 12.99 + cz * 78.23 + y0 * 37.7) * 437.58) % 1;
+      const y1 = y0 + H * 0.6; let ry = 0, ro = 0; for (const o of [0.35, 0.8, 1.3, 2.0, 3.0, 4.4, 6, 8]) { const a = cx + (nx / l) * o, c = cz + (nz / l) * o, k = view.way([a, y1, c], [a, y1 + 9, c]); if (k > 0.999) { if (ry) break; continue; } if (!ry) { if (o > 2.5) break; ry = y1 + k * 9; } ro = o + 0.25; }
+      is.forEach((i, j) => { roof.set([ry, ro], i * 2); lot[i] = h; win.set([u[j] - u0, y[j] - y0, W, H], i * 4); bar.set([id, w?.mx ?? 0, w?.my ?? 0, w?.shop ? 1 : 0], i * 4); }); }
+    m.geometry.setAttribute("lot", new THREE.BufferAttribute(lot, 1)); m.geometry.setAttribute("win", new THREE.BufferAttribute(win, 4)); m.geometry.setAttribute("bar", new THREE.BufferAttribute(bar, 4)); m.geometry.setAttribute("roof", new THREE.BufferAttribute(roof, 2)); });
+}
+
+/** What a look mirrored in a pane meets: a house or a tree across, a parked car, the street, the sky. (`w`: from where, `r`: which way, `n`: the way out of the wall, `o`: the roof over the pavement) */
+const mirrorGlsl = (steps: number, L: Look) => `${SKY_GLSL}
+uniform sampler2D uTown, uClouds; uniform vec3 uSun; uniform vec4 uMe; ${L.field ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""}
+vec4 townAt(vec2 p){ return textureLod(uTown, (p - vec2(${MAP.x}., ${MAP.z}.)) * vec2(${(1 / MAP.w).toFixed(8)}, ${(1 / MAP.d).toFixed(8)}), 0.); }
+float townUp(vec2 p, out float tree){ ivec2 i = ivec2((p - vec2(${MAP.x}., ${MAP.z}.)) * ${(MAP.W / MAP.w).toFixed(4)}); if (i.x < 0 || i.y < 0 || i.x >= ${MAP.W} || i.y >= ${MAP.H}) { tree = 0.; return 0.; } float a = texelFetch(uTown, i, 0).a; tree = step(.5, a); return (a - .50196 * tree) * ${((TALL * 255) / 126).toFixed(4)}; }
+vec3 mirror(vec3 w, vec3 r, vec3 n, vec2 o){
+  if (o.x > w.y && r.y > .01) { float t = (o.x - w.y) / r.y, d = dot(r, n) * t; if (d < o.y) return vec3(.17, .145, .115) * (.35 + .65 * d / o.y) * (.9 + .1 * step(.5, fract(d * 2.2))); }
+  vec3 sky = skyBase(normalize(vec3(r.x, max(r.y, .02), r.z)), uSun); { float el = asin(clamp(r.y, 0., 1.)) / 1.2217305; if (el < 1.) { vec2 u = vec2(atan(r.z, r.x) * .15915494, pow(max(el, .001), .625)); float a = textureLod(uClouds, vec2(u.x, .502 + u.y * .496), 1.5).r, l = textureLod(uClouds, vec2(u.x, .002 + u.y * .496), 1.5).r; sky = mix(sky, l * l * 1.8 + vec3(.32, .35, .38), a); } }
+  vec3 h = normalize(vec3(r.x, 0., r.z)), c = sky; float ground = r.y < -.002 ? (w.y - .1) / -r.y : 1e4, far = min(70., ground), t = 1.2, dt = 1.1, tree, was = t; bool hit = false;
+  for (int i = 0; i < ${steps}; i++) { if (t > far) break; vec3 p = w + r * t; if (p.y > ${TALL}.) break; float up = townUp(p.xz, tree); if (p.y < up && (tree < .5 || p.y > up * .38)) { hit = true; break; } was = t; t += dt; dt *= ${steps > 16 ? "1.09" : "1.2"}; }
+  if (hit) { for (int i = 0; i < 4; i++) { float m = (was + t) * .5, k; vec3 p = w + r * m; if (p.y < townUp(p.xz, k)) t = m; else was = m; }
+    vec3 p = w + r * (t + .35); vec4 T = townAt(p.xz); bool x = abs(townUp(p.xz - vec2(h.x * 1.6, 0.), tree) - townUp(p.xz, tree)) > 1.; float sun = max(0., dot(uSun, x ? vec3(-sign(r.x), 0., 0.) : vec3(0., 0., -sign(r.z)))); c = T.rgb * T.rgb;
+    float up = townUp(p.xz, tree); if (tree > .5) c *= .30 + .45 * sun + .35 * smoothstep(up - 2.5, up, p.y); else { c *= .30 + 1.25 * sun; if (up > 3.5) { float a = x ? p.z : p.x, f = mod(p.y - .2, 3.4); c *= 1. - .72 * smoothstep(.62, .5, abs(fract(a / 2.9) - .5) * 2.9) * smoothstep(.75, .9, f) * smoothstep(2.65, 2.5, f); } } c = mix(c, sky, 1. - exp(-t * .004)); }
+  else if (ground < 70.) { vec3 p = w + r * ground; vec4 T = townAt(p.xz); c = T.rgb * T.rgb * ${L.field ? "(uField_(p.xz))" : "1.6"}; }
+  { vec2 q = uMe.xz - w.xz; float l = dot(r.xz, r.xz), s = dot(q, r.xz) / max(l, 1e-4); if (uMe.w > .5 && s > 0.) { vec2 m = q - r.xz * s; float d = length(m), y = w.y + r.y * s - uMe.y, a = y < .85 ? .155 : y < 1.42 ? .215 : y < 1.5 ? .07 : .105, in1 = smoothstep(a + .025, a - .025, d) * smoothstep(1.76, 1.72, y) * step(0., y); c = mix(c, y > 1.42 ? vec3(.22, .13, .08) : y > .85 ? vec3(.30, .27, .22) : vec3(.12, .13, .16), in1); } }
+  return c; }`;
+
+/** Window glass. */
+export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Material {
+  const pc = L.tier === "pc", m = new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true, shadowSide: THREE.DoubleSide }); town ??= townMap();
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uPeek: PEEK.map, uBare: PEEK.bare, uPa: PEEK.a, uPb: PEEK.b, uPc: PEEK.c, uTown: { value: town }, uClouds: { value: clouds }, uSun: { value: SUN }, uMe: ME, ...(L.field ? { uField: { value: L.field.map }, uFieldAt: { value: L.field.at } } : {}) });
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
+      varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof; attribute vec2 roof; attribute float lot; attribute vec4 win, bar; uniform vec4 uPa[${PEEK_N}], uPb[${PEEK_N}];`).replace("#include <project_vertex>", `#include <project_vertex>
+      vW = (modelMatrix * vec4(transformed, 1.)).xyz; vN2 = mat3(modelMatrix) * normal; vWin = win; vBar = bar; vRoof = roof;
+      vRp = vRd = vec3(0.); vL = 0.; int li = int(lot + .5); if (li > 0) { vec4 A = uPa[li - 1], B = uPb[li - 1]; vec2 q = vW.xz - A.xy, r = A.zw, f = vec2(-r.y, r.x); vec3 e = vW - cameraPosition; vRp = vec3((dot(q, r) - B.z) * B.x, vW.y - .16, dot(q, f) * B.y); vRd = vec3(dot(e.xz, r) * B.x, e.y, dot(e.xz, f) * B.y); vL = B.w > .5 ? lot : -lot; }`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      uniform mediump sampler2DArray uPeek, uBare; uniform vec4 uPb[${PEEK_N}], uPc[${PEEK_N}]; varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof;
+      float gh(float n){ return fract(sin(n * 91.7) * 43758.5453); } float gn(float x){ float i = floor(x), f = fract(x); return mix(gh(i), gh(i + 1.), f * f * (3. - 2. * f)); }
+      ${L.field ? "vec3 uField_(vec2 p); " : ""}${PEEK_GLSL} ${mirrorGlsl(pc ? 24 : 9, L)}
+      ${L.field ? "vec3 uField_(vec2 p){ vec2 q = clamp((p - uFieldAt.xy) * uFieldAt.zw, .002, .998); vec3 a = textureLod(uField, vec2(q.x, q.y * .5), 0.).rgb, b = textureLod(uField, vec2(q.x, .5 + q.y * .5), 0.).rgb; return (a * a + b * b) * 3.2; }" : ""}
+      float farAt(vec2 u, float k){ ivec2 z = textureSize(uPeek, 0).xy; return texelFetch(uPeek, ivec3(clamp(ivec2(u * vec2(z)), ivec2(0), z - 1), int(k)), 0).a; }
+      // (the room itself; px: how wide a pixel is, as an angle)
+      vec3 look(int i, float px){ vec4 K = uPc[i]; vec3 h = K.xyz; float a = max(2., .44 * h.x), k = uPb[i].w - 1.; vec3 E = vec3(0., 1.65, h.z + a), p = vec3(clamp(vRp.x, .03 - h.x, h.x - .03), clamp(vRp.y, .03, h.y - .03), min(vRp.z, h.z - .02)), d = normalize(p - mix(vRp - vRd, E, ${pc ? ".45" : ".6"}) + vec3(1e-5)) /* (as if seen from halfway to where the picture was taken from: less comes into view that the picture hasn't got) */, T = vec3((sign(d.x) * h.x - p.x) / d.x, ((d.y > 0. ? h.y : 0.) - p.y) / d.y, (sign(d.z) * h.z - p.z) / d.z), q; float to = min(T.x, min(T.y, T.z)), s = to; vec4 A; vec2 uv;
+        bool bare = false; ${pc ? `{ float t = .02, was = 0.; bool behind = false; for (int n = 0; n < 44; n++) { A = peekAt(p + d * t - E, h, a); float free = (farAt(A.xy, k) - A.z) * A.w;
+            if (free > -.012) behind = false; else if (!behind) { float f = free, t1 = t; for (int j = 0; j < 6; j++) { float m = (was + t1) * .5; vec4 B = peekAt(p + d * m - E, h, a); float g = (farAt(B.xy, k) - B.z) * B.w; if (g < -.012) { t1 = m; f = g; } else was = m; } if (f > -.34) { s = t1; break; } behind = true; } /* (it passes behind something, unless that is as deep as a chair) */
+            was = t; t += clamp(abs(free) * .55, .03 + t * .012, .13 + t * .035); if (t >= to) { t = to; bare = behind; break; } }
+          A = peekAt(p + d * s - E, h, a); if (s == to && farAt(A.xy, k) < .93) bare = true; }` : "A = peekAt(p + d * s - E, h, a);"}
+        uv = clamp(A.xy, .006, .994); q = p + d * s - E; float l = length(q), lod = log2(max(1., px * (distance(vW, cameraPosition) + s) / l * a / h.x * .5 * float(textureSize(uPeek, 0).x))); vec3 c = textureLod(uPeek, vec3(uv, k), lod).rgb; ${pc ? "if (bare) c = textureLod(uBare, vec3(uv, k), 0.).rgb;" : ""} float deep = h.z - (p + d * s).z;
+        return c * c * mix(.56, .30, smoothstep(1.2, 8., deep)); }
+      // (cloth in folds: how bright a fold is at x, seen from its side by turn)
+      float fold(float x, float n, float turn){ float a = x * n + 1.7 * gn(x * 2.3 + n), s = sin(a * 6.2832); return .74 + .2 * s + .16 * turn * cos(a * 6.2832); }
+      vec3 cloth(float n){ n = gh(n + 2.3) * 8.; return n < 2.6 ? vec3(.56, .52, .44) : n < 3.8 ? vec3(.52, .40, .24) : n < 4.8 ? vec3(.16, .30, .30) : n < 5.6 ? vec3(.44, .16, .10) : n < 6.6 ? vec3(.30, .34, .22) : vec3(.42, .47, .50); }
+      // (upper floors, homes: u, y on the pane, its size, the look inwards)
+      vec3 home(vec4 W, vec3 v, float id, float shop, float up){ float a = gh(id * 7.1), b = gh(id * 13.7 + 1.), kind = shop > .5 ? 9. : floor(a * 8.); vec3 day = vec3(.50, .56, .62), c;
+        // the room: 4.6 wide, 2.7 high, 3.8 deep, lit by its window only
+        vec3 R = vec3(max(4.6, W.z + 1.6), max(2.7, W.w + .5), shop > .5 ? 6.5 : 3.8), p = vec3(W.x + (R.x - W.z) * (.2 + .6 * b), W.y + min(.9, R.y - W.w - .2), 0.), s = (step(0., v) * R - p) / (v + sign(v) * 1e-4 + 1e-6); s.z = R.z / v.z; float q = min(s.x, min(s.y, s.z)); vec3 h = p + v * q, wall = mix(vec3(.50, .44, .34), cloth(id * 3.3), .4);
+        if (q == s.y) c = v.y > 0. ? vec3(.50, .47, .42) : mix(vec3(.30, .16, .10), vec3(.24, .13, .08), step(.5, fract(h.x * 1.6 + .5 * step(1., mod(h.z * 1.6, 2.)))));
+        else { c = wall; if (h.y < .1) c *= .5; if (q == s.z) { float x = h.x - R.x * (.25 + .5 * gh(id + 4.)); if (abs(x) < .45 && h.y < 2.05) c = abs(x) > .38 || h.y > 1.98 ? vec3(.36, .30, .22) : vec3(.035, .03, .028); else { x = abs(x) - 1.25; float y = h.y - 1.5; if (abs(x) < .32 && abs(y) < .24) c = max(abs(x) - .28, abs(y) - .2) > 0. ? vec3(.10, .06, .04) : mix(cloth(id + 9.), vec3(.40, .42, .40), step(.02 + .1 * sin(x * 9.), y)); } } }
+        float in1 = 1. / (1. + .55 * h.z * h.z); c *= day * (.10 + .95 * in1 * (q == s.y && v.y < 0. ? 1.5 : 1.)) * .8;
+        if (shop < .5 && b > .62) { float z = (R.y - .35 - p.y) / v.y; vec3 f = p + v * z; if (v.y > .02 && z > 0. && z < q) { vec2 o = f.xz - vec2(R.x * .5, 1.9); float l = length(o), g = abs(mod(atan(o.y, o.x) + id * 6., 1.5708) - .7854); if (l < .1 || (l < .62 && g * l < .075)) c = vec3(.055, .045, .035); } }
+        // what hangs behind the glass: 9 cm behind it, so it shifts against the frame
+        float z = .09 / v.z, x = W.x + v.x * z, y = W.y + v.y * z, hang = -1., thin = 0.; vec3 cl = cloth(id * 5.7), k = vec3(0.); float over = 1.;
+        if (kind < 3.) { float open = kind < 1. ? .20 + .10 * b : kind < 2. ? .30 + .12 * b : .16, d = min(x, W.z - x) / W.z, tie = 1. - .45 * step(kind, .5) * smoothstep(.75, .35, y / W.w) * smoothstep(-.1, .3, y / W.w); hang = open * tie - d + .012 * sin(y * 5. + id * 9.); k = cl * fold(x / max(tie, .4), 7. + 4. * a, v.x) * (.55 + .45 * smoothstep(0., .4, y / W.w)); if (kind > 1.5) { float t = fold(x, 9., v.x); c = mix(c, vec3(.62, .62, .58) * day * t * .62, .72); } }
+        else if (kind < 4.) { hang = 1.; k = vec3(.60, .58, .52) * fold(x, 6.5 + 3. * b, v.x); thin = .22; float g = smoothstep(.02, .0, abs(x - W.z * (.42 + .16 * b)) - .03 * (1. - y / W.w)); k = mix(k, k * .35, g); }
+        else if (kind < 5.) { float e = W.w * (.30 + .5 * b); hang = y - e; k = mix(vec3(.58, .53, .42), cl, step(.6, a * 8. - 4.)) * (.86 + .05 * gn(x * 20.)); if (y - e < .035) k *= .55; if (abs(x - W.z * .5) < .006 && y < e && y > e - .16) { c = vec3(.25); } }
+        else if (kind < 6.) { float n = 21., r = y * n, f = fract(r), tilt = .32 + .3 * b, low = W.w * .12 * step(.6, b); if (y > low) { over = smoothstep(tilt + .16, tilt + .1, f); hang = 1.; k = vec3(.60, .60, .57) * (.55 + .7 * f / tilt) * (.92 + .16 * gh(floor(r))); if (abs(fract(x / W.z * 2.) - .5) < .012 / W.z) { over = 1.; k = vec3(.4); } } }
+        else if (kind < 7.) { float d = min(x, W.z - x) / W.z, e = .5 * step(.5, b) + .24; hang = e - d; float f = fract(y * 14.); k = vec3(.26, .15, .08) * (.5 + .7 * f) * (abs(d - e + .03) < .025 || d < .03 ? 1.2 : 1.); }
+        if (hang > 0.) { vec3 lit = k * day * (.62 + .3 * smoothstep(0., W.w, y)); c = mix(c, lit, over * (1. - thin)); } else if (hang > -.05) c *= .55 + .45 * smoothstep(0., .05, -hang); // (its shade on what is behind)
+        return c; }`)
+      .replace("#include <map_fragment>", fineGlsl(L.tier)).replace("#include <opaque_fragment>", `{
+        vec3 e = normalize(vW - cameraPosition), n = normalize(vN2); float px = length(fwidth(e)) * .75; vec3 tx = abs(n.y) > .9 ? vec3(1., 0., 0.) : normalize(cross(vec3(0., 1., 0.), n)), v = vec3(dot(e, tx), e.y, max(-dot(e, n), .02)), c = vec3(.012, .015, .016);
+        float cs = clamp(-dot(e, n), 0., 1.), F = .075 + .925 * pow(1. - cs, 5.) + .10 * pow(1. - cs, 2.); int li = int(abs(vL) + .5) - 1; bool ground = li >= 0 && vRp.y < uPc[li].y - .2 && uPc[li].y > .1 || li >= 0 && vL < 0. && vW.y < 3.7; vec4 W = vWin; vec2 cell = floor(W.xy / W.zw * max(vBar.yz, 1.) * .9999);
+        if (vColor.r > .5) { float on = vL > .5 && ground ? uPc[li].w : 0.; if (on < 1.) c = home(W, v, vBar.x, ground || vBar.w > .5 ? 1. : 0., 0.); if (on > 0.) c = mix(c, look(li, px), on); c *= vec3(.86, .90, .88);
+          // (dust and wiped marks, low down and in the corners, in the light of the day)
+          float d = gn(W.x * 3.1 + vBar.x * 9.) * gn(W.y * 2.3 + W.x * .7 + 4.), low = smoothstep(.5, .0, W.y); c += vec3(.55, .56, .55) * (.012 + .02 * d + .03 * low * d); }
+        else F *= 1.3;
+        // the mirror: each pane sits a little differently in its frame, and old glass is not quite flat
+        float s = vBar.x * 50. + cell.x * 3.1 + cell.y * 7.7; vec3 m = normalize(n + tx * ((gh(s) - .5) * .022 + .004 * sin(W.y * 2.1 + s)) + vec3(0., 1., 0.) * ((gh(s + 5.) - .5) * .016 + .003 * sin(W.x * 2.6 + s)));
+        vec3 r = reflect(e, m); if (dot(r, n) < .01) r = normalize(r + n * (.01 - dot(r, n))); vec3 g = mirror(vW, r, n, vRoof); outgoingLight = mix(c, g, clamp(F, 0., 1.));
+        // bars and frame: a black seal along them, and their shade on the glass
+        if (vBar.y > .5) { float X = max(W.z - .09, .1) / vBar.y, x = abs(W.x - .045 - X * clamp(floor((W.x - .045) / X + .5), 0., vBar.y)), Y = max(W.w - .07, .1) / vBar.z, y = abs(W.y - .035 - Y * clamp(floor((W.y - .035) / Y + .5), 0., vBar.z)); float d = min(x, y) - .035; outgoingLight *= mix(.06, 1., smoothstep(.006, .010, d)) * (.72 + .28 * smoothstep(.0, .07, d)); }
+      }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => "real:glass3" + L.tier + !!L.field; m.name = "real-glass";
+  return m;
+}

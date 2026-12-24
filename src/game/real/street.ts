@@ -8,6 +8,8 @@ export const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 export const COLORS = { cream: hex("#f3e3c4"), red: hex("#b5482f"), teal: hex("#1f5257"), white: hex("#f4efe4"), iron: hex("#1c1f20"), green: hex("#1c7a55"), clay: hex("#c96a3f"), wood: hex("#a4703f"), darkwood: hex("#6b4526"), yellow: hex("#e8b62c") };
 
 export interface Hole { x: number; y: number; w: number; h: number; arch?: number; kind?: "glass" | "shop" | "door" | "open" | "shutter" | "arcade" | "grille"; frame?: RGB; sill?: boolean; surround?: RGB; balcony?: boolean; mull?: [number, number] }
+/** Every pane of glass (town/glass.ts): the middle of its lower edge, how many bars it has across and up, whether it is a shop's. */
+export const PANES: { p: V3; mx: number; my: number; shop: boolean }[] = [];
 /** A wall (its foot along the local x axis, facing +z) with openings set into it: reveals, frames, glass, shutters. */
 export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o: { lm?: number; depth?: number; mat?: string; plinth?: [number, RGB]; back?: number } = {}) {
   const lm = o.lm ?? 6, D = o.depth ?? 0.2, ring = (h: Hole): [number, number][] => {
@@ -48,7 +50,7 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     if (h.kind === "arcade" || h.kind === "open") continue;
     if (h.y < 0.05) k.box("stone", h.x, -0.02, (0.06 - dd) / 2, h.w - 0.004, 0.04, dd + 0.06, { lm: 5, skip: "bn", bevel: 0.008 }); // a threshold
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;
-    const pane = () => { if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5 }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5 }); };
+    const pane = () => { const [mx, my] = h.mull ?? (h.kind === "shop" ? [Math.max(1, Math.round(h.w / 1.5)), 2] : [2, 3]); PANES.push({ p: k.place([h.x, h.y, z]).p, mx, my, shop: h.kind === "shop" }); if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5 }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5 }); };
     if (h.kind === "shutter") { // louvred shutters folded back on the wall
       for (const s of [-1, 1]) { const cx = h.x + s * (h.w / 2 + h.w / 4 + 0.17); k.box("wood", cx, h.y, 0.075, h.w / 2 - 0.02, h.h, 0.05, { tint: f, lm: 5, bevel: 0.01, skip: "nb" }); for (let i = 0; i < Math.floor(h.h / 0.11) - 1; i++) k.rect("wood", [cx - h.w / 4 + 0.09, h.y + 0.1 + i * 0.11, 0.1], [h.w / 2 - 0.2, 0, 0], [0, 0.085, 0.022], { tint: mul(f, 0.85), lm: 1.5, noCast: true, fine: true }); }
       pane();

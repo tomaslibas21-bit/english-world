@@ -42,6 +42,8 @@ export class View {
     }
     return best;
   }
+  /** How far one gets from a towards b (0 to 1: nothing in between). */
+  way(a: [number, number, number], b: [number, number, number]) { return this.hit(...a, ...b); }
   /** How far, and which way, the camera at `p` should step aside so that no post, column or trunk stands right before the lens
    *  or hides the learner at `a`. `now`: where it has stepped to already: it stays on that side if it can. */
   aside(a: Vector3, p: Vector3, now: { x: number; z: number }, out: { x: number; z: number }) {
