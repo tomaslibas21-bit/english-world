@@ -37,6 +37,12 @@ Done
   lips, shade at the corners of eyes and mouth, the holes of her nose. Lips close (the lower one goes on behind the upper) and run out thin at the corners; which points belong to the upper lip is
   told by how they hang together, not by their height. Eyes: brown with a dark rim, whites 12 % darker and warmer, a pink corner, less of the sky in them. Lashes sweep outwards and bend under
   the lid's fold instead of running into it. She rests with a trace of a smile (0.15), and every smile reaches the eyes (`squint`).
+- Third round, her face (24 December, night). What had made both look tired and a little like dolls from three quarters was found by drawing the heads in plain grey and by laying our eyeballs into the
+  side pictures: her eyeballs lay 6.5 mm too deep, his 9. They stand where the pictures have them now (`"eyes": {"ahead"}` in `face/<who>-points.json`), and the skin from the lids to brow, temple, cheek and
+  nose is spanned anew, line by line (`sculpt` in `hero_face.py`): a lid, its fold, a slope up to the brow instead of a shelf. The mouth takes its form from the clean head, not from the one whose points
+  were pulled one by one (that had torn the lips' fine net), stretched to the pictures' corners and edges (`lips`). On top of that a few deliberate departures from the pictures, `"charm"` in the same
+  file (slimmer nose with a lifted tip, corners of the mouth up and out, cheeks a little higher, jaw softer; nothing of it while a head is being fitted, `HERO_PLAIN=1`), and a kinder skin, `"soften"` under `"skin"`
+  (less shade under the eyes, no patches, fewer freckles). Hair: dark brown with warm brown lights, loose waves, a thinner lock over the shoulder. `face/film.json` is measured under the film of 19:36.
 - Hairlines: hers 3 to 10 mm lower, thin bent baby hairs in all directions, roots as dark as the lengths, a thin line of skin at the parting; her left ear is free: hair runs over its top and falls
   behind it. His: a small peak, dips beside it, hairs that sweep outwards, a few long ones that hang into the forehead.
 - His shirt: folds from shoulders, armpits and over the belt (`FOLDS` in `hero-wear.ts`, the two sides differ), buttons with four holes.

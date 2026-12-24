@@ -15,6 +15,8 @@ JOB: {"head": "head.npz",        as for shape.py (V, F, mir)
       "holes": true,             the holes of the nose are taken off the skin (the head has its own, and one sees them)
       "tune": {"sheet": "sheet.npz", "ours": {"front": "ours-front.jpg", ...}, "share": .7},      (a second go) our head drawn with the first sheet, without hair, from the same cameras: where it still differs from the
                                  pictures in its large patches of colour, the sheet is corrected (what the head's own hollows and the film do to it falls out)
+      "soften": {...},           what is meant to be kinder than in the pictures (0 to 1 each): "under" shade below and beside the eyes, "patches" uneven red and yellow, "spots" freckles and moles, "mouth" the tint round the
+                                 mouth, "low" the lower lip lighter (log), "brow" [[x, y, half its width], ...] and "thin": its rims are taken off, "front": lighter where it begins beside the nose
       "again": true,             (instead of "tune") takes the last correction again, out-more.npz: for a change of the finish only
       "out": "sheet.npz"}        rgb: square root of the skin's linear colour; w: how much of it was seen"""
 import json, os, sys, numpy as np, cv2
@@ -126,6 +128,18 @@ def finish(R, job, P, seen, EY, from_lid, pl, mm):
         n, o = at(64), at(294)
         if n is not None and o is not None and job.get("holes", True):  # (the holes lie level with the wings' lower points)
             for t in (.27, .73): lift(bump([n[0] + (o[0] - n[0]) * t, (n[1] + o[1]) / 2 - .3], (8.5, 4.6)), 6.5, -.24, 7.)
+    sf = job.get("soften") or {}; quarter = lambda q: cv2.resize(q.astype(np.float32), None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); full = lambda q: cv2.resize(q, l.shape[::-1], interpolation=cv2.INTER_LINEAR); blur = lambda q, r: full(G(quarter(q), r * mm / 4)); lips_ = G(mouth.astype(np.float32), .6 * mm)
+    if sf.get("under") and job.get("lids"):
+        for pts in job["lids"].values():
+            p = np.array(pts); cx = np.abs(p[:, 0]).mean() * 1000; sg = np.sign(p[:, 0].mean()); u = sg * x - cx; z = np.maximum(np.exp(-((u / 20) ** 2 + ((y + 15) / 11) ** 2) ** 2), np.exp(-(((u - 19) / 9) ** 2 + ((y + 2) / 10) ** 2) ** 2)); z = np.maximum(z, .8 * np.exp(-(((u + 17) / 6) ** 2 + ((y + 4) / 9) ** 2) ** 2)) * step(1.2, 4., from_lid) * seen; lift((z * sf["under"]).astype(np.float32), .9, -.06, 13.)
+    if sf.get("brow"):
+        T = np.array(sf["brow"], float); ax = np.abs(x); mid = np.interp(ax, T[:, 0], T[:, 1]); half = np.interp(ax, T[:, 0], T[:, 2]); q = np.abs(y - mid) / np.maximum(half, .8); lift((sf.get("thin", 1.) * step(.62, .92, q) * step(2.6, 1.9, q) * (ax > T[0, 0] - 3) * (ax < T[-1, 0] + 4) * seen).astype(np.float32), 1.3, -.10, 7.)
+        if sf.get("front"): lift((sf["front"] * step(19, 12, ax) * step(9, 6, np.abs(y - mid)) * step(4, 7, ax) * seen).astype(np.float32), 1.6)
+    calm = (1 - lips_) * step(2., 6., from_lid) * seen; brow_zone = step(6, 9, y) * step(34, 29, y) * step(66, 62, np.abs(x)); open_ = calm * (1 - brow_zone)
+    if sf.get("patches"): m1, m2 = blur(c0, 5.), blur(c0, 30.); c0 = c0 - ((m1 - m2) * sf["patches"] + (c0 - m1) * .45 * sf["patches"]) * calm[..., None]
+    if sf.get("spots"): d = l - G(l, 1.6 * mm); l = l + (np.clip(-d - .05, 0, 1.2) * sf["spots"] * open_).astype(np.float32)
+    if sf.get("mouth") and ends: z = np.exp(-((x / 34) ** 2 + ((y - (ends[0][1] - EY) * 1000) / 20) ** 2) ** 2) * (1 - lips_) * seen; c0 = c0 + (blur(c0, 30.) - c0) * (z * sf["mouth"])[..., None]
+    if sf.get("low") and ends: l = l + (sf["low"] * lips_ * step(.2, -2., y - (ends[0][1] - EY) * 1000)).astype(np.float32)
     c = c0; w = np.clip(add / .35, 0, 1)[..., None]; ok = ((add < .04) & seen & (from_lid > .2)).astype(np.float32); shape_ = l.shape
     small = lambda q: cv2.resize(q.astype(np.float32), None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); big = lambda q: cv2.resize(q, shape_[::-1], interpolation=cv2.INTER_LINEAR)
     def tint_of(good):

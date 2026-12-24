@@ -12,6 +12,12 @@ job = dict(head=f"{work}/{who}-head.npz", places=f"{work}/{who}-move-places.npz"
 if os.environ.get("TUNE"): job["tune"] = dict(sheet=job["out"], ours={v: f"{os.environ['TUNE']}/{who}-{v}.jpg" for v in ("front", "3q", "side")}, share=float(os.environ.get("SHARE", .7)))
 job.update(json.load(open(f"{HERE}/{who}-points.json")).get("skin", {}) if os.path.exists(f"{HERE}/{who}-points.json") else {})
 if os.environ.get("AGAIN"): job["again"] = True
+PTS = json.load(open(f"{HERE}/{who}-points.json")) if os.path.exists(f"{HERE}/{who}-points.json") else {}
+if PTS.get("charm", {}).get("brow"):
+    pl = dict(np.load(job["places"])); up = np.array(PTS["charm"]["brow"], float)
+    for v in ("front", "3q", "side"):
+        if v + "_n" in pl: X = pl[v + "_X"].copy(); i = np.isin(pl[v + "_n"], [70, 63, 105, 66, 107, 46, 53, 52, 65, 55, 300, 293, 334, 296, 336, 276, 283, 282, 295, 285]); X[i, 1] += np.interp(np.abs(X[i, 0]) * 1000, up[:, 0], up[:, 1]) / 1000; pl[v + "_X"] = X
+    job["places"] = job["places"].replace("-places", "-places-sheet"); np.savez_compressed(job["places"], **pl)
 json.dump(job, open(f"{work}/{who}-skin-job.json", "w")); im, w, dbg = skin.make(job); a = (im[..., ::-1] * 255).clip(0, 255).round().astype(np.uint8); cv2.imwrite(f"{work}/{who}-sheet.png", a); [cv2.imwrite(f"{work}/{who}-sheet-{k}.jpg", (v[..., ::-1] * 255).astype(np.uint8)) for k, v in dbg.items() if not k.endswith("_")]
 small = cv2.resize(a, (1024, 768), interpolation=cv2.INTER_AREA)
 if wide != 2048: a = cv2.resize(a, (wide, wide * 3 // 4), interpolation=cv2.INTER_AREA)

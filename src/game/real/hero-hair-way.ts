@@ -79,14 +79,14 @@ export class Fall {
     { let k = 0; while (k < L.length && L[k] < O.a) k++; const q = clamp(k / L.length, 0, 1), to = mix(1.98, side < 0 ? 3.27 : 3.01, q), da = (to - O.a) * side * 0.85, S = O.S[m0 - 1]; for (let i = 0; i < m0; i++) { const p = O.P[i], w = da * ss(0, 1, S ? O.S[i] / S : 0), x = p.x - C.x, z = p.z - C.z; p.x = C.x + x * Math.cos(w) + z * Math.sin(w); p.z = C.z + z * Math.cos(w) - x * Math.sin(w); if (i) O.D[i] = this.lay(p, O.T[i], side, O.N[i]); W.p.push(p); W.n.push(O.N[i]); W.deep.push(O.D[i]); if (!W.off && p.y - EY < 0.004 && p.z < C.z - 0.024) W.off = O.S[i]; } }
     // from there down
     const sh = 0.022, b = W.p[m0 - 1], y0 = b.y - EY, s0 = O.S[m0 - 1], a0 = round(b.x, b.z - C.z + sh, side), a1 = side < 0 ? mix(2.12, 3.24, clamp((a0 - 2.06) / 1.18, 0, 1)) : mix(2.12, 3.03, clamp((a0 - 1.86) / 1.16, 0, 1)), t0 = O.lvl(s0), r0 = Math.hypot(b.x, b.z - C.z + sh) / (this.rim(y0, a0, side, sh) * mix(0.46, 1, t0)); W.front = side < 0 && a0 + over * 0.8 < 2.27 && t0 > 0.30;
-    const x1 = -mix(0.040, 0.142, clamp((a0 - 1.92) / 0.35 + over * 1.5, 0, 1)), thick = 0.004 + 0.030 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => mix(x, x1, ss(y0, -0.215, y)) - 0.020 * clamp(-x1 * 14 - 0.6, 0, 1.3) * Math.exp(-(((y + 0.10) / 0.055) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;
+    const x1 = -mix(0.040, 0.142, clamp((a0 - 1.92) / 0.35 + over * 1.5, 0, 1)), thick = 0.004 + 0.018 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => mix(x, x1, ss(y0, -0.215, y)) - 0.020 * clamp(-x1 * 14 - 0.6, 0, 1.3) * Math.exp(-(((y + 0.10) / 0.055) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;
     for (let i = 1; i < 60; i++) {
       const y = y0 - i * st * 0.97, t = O.lvl(s0 + i * st), k = ss(y0, -0.190, y); if (y < -end) break; const a = mix(a0, a1, k), r = this.rim(y, a, side, sh) * mix(0.46, 1, t) * mix(r0, 1, ss(0, 0.05, i * st)), p = V(side * Math.sin(a) * r, EY + y, C.z - sh + Math.cos(a) * r);
       // behind: it spreads over the back and lies on it
       if (!W.front) { const g = torso.rest(p, n), want = 0.004 + 0.026 * t; if (g < want && g > -0.08) p.addScaledVector(n, (want - g) * ss(0, -0.12, y)); p.y = EY + y; }
       // in front: forward over the shoulder, then down on the chest
       else { p.x = xAt(y, p.x); if (y > -0.160) zf = mix(b.z, zc, clamp((y0 - y) / (y0 + 0.160), 0, 1) ** 1.15); else zf = Math.max(zf - 0.0004, this.front(p.x, y, thick)); p.z = zf; }
-      n.set(p.x, 0, p.z - (C.z - 0.040)).normalize(); W.p.push(p); W.n.push(n.clone()); W.deep.push(W.front ? mix(r * (1 / mix(0.46, 1, t) - 1), 0.036 - thick, ss(y0, -0.17, y)) : r * (1 / mix(0.46, 1, t) - 1));
+      n.set(p.x, 0, p.z - (C.z - 0.040)).normalize(); W.p.push(p); W.n.push(n.clone()); W.deep.push(W.front ? mix(r * (1 / mix(0.46, 1, t) - 1), 0.024 - thick, ss(y0, -0.17, y)) : r * (1 / mix(0.46, 1, t) - 1));
     }
     // (even, without corners)
     const m = W.p.length; W.s = W.p.map(() => 0); for (let z = 0; z < 7; z++) { const q = W.p.map((v) => v.clone()), k = W.n.map((v) => v.clone()); for (let i = 1; i < m - 1; i++) { W.p[i].copy(q[i]).multiplyScalar(2).add(q[i - 1]).add(q[i + 1]).multiplyScalar(0.25); W.n[i].copy(k[i]).multiplyScalar(2).add(k[i - 1]).add(k[i + 1]).normalize(); } }
