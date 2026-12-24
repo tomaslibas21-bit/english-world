@@ -89,5 +89,5 @@ export async function makeWheels(K: LifeKit): Promise<Part> {
       under.count = u; under.instanceMatrix.needsUpdate = true; boat.update(N);
     },
     dispose() { group.removeFromParent(); shade.removeFromParent(); light.length = 0; boat.dispose(); for (const g of all) { g.m.dispose(); g.one.root.visible = g.one.shade.visible = false; } under.dispose(); for (const m of made) m.dispose(); },
-  }; return part;
+  }; if (import.meta.env.DEV) Object.assign(window, { __wheels: part }); /* (for tools/real/play.mjs) */ return part;
 }
