@@ -11,7 +11,7 @@ import { useStore } from "../../../state/store";
 import { installFilm } from "../light";
 import { CLOUDS, FAR, FAR_R, MOVES, SEE, WALKER, readyWalker, type Tier } from "../materials";
 import { paintSurfaces, type SurfaceTextures } from "../surfaces";
-import { carFor, ghostly, modelOf, paintOf, type Cars } from "./car";
+import { TAXI_WHITE, carFor, ghostly, modelOf, paintOf, type Cars } from "./car";
 import { Dust } from "./dust";
 import { DesertLens } from "./film";
 import { Flora } from "./flora";
@@ -45,7 +45,7 @@ class Desert {
     const q = tier === "pc" ? "" : "-s", [strips, rocks, cars] = await Promise.all([picture(`${AT}desert-sky${q}.webp`), data(`${AT}desert${q}.bin`), carFor(tier, model)]); installFilm(); readyWalker(r);
     const sky = new Sky(r, tier, strips); strips.dispose(); await breath(); const S = paintSurfaces(r, tier === "pc" ? 1024 : 512, PAINTED), time = { value: 0 }, heat = { value: 1 }, size = { value: new THREE.Vector2(640, 360) }; await breath();
     const m = landMaterials(tier, S, time, heat), land = new Land(tier, m.land, m.road), R = unpackRocks(rocks), cliffs = new Cliffs(tier, R, S); sky.mirror(cliffs.mirror()); await breath(); const flora = new Flora(r, tier, S, R.boulders, time); await breath(); const things = new Things(tier, S, time, size); await breath(); const gates = new Gates(tier, S); gates.ready(); await breath();
-    const d = new Desert(r, tier, { sky, S, land, ground: [m.land, m.road], cliffs, flora, things, gates, dust: new Dust(tier, flora.tumbleweed()), cars, time, heat, size }); await d.compile(model); void d.seat(); return d;
+    const d = new Desert(r, tier, { sky, S, land, ground: [m.land, m.road], cliffs, flora, things, gates, dust: new Dust(tier, flora.tumbleweed()), cars, time, heat, size }); await d.compile(model); void d.seat(); if (import.meta.env.DEV) Object.assign(window, { __desert: d }); return d;
   }
   /** Shaders are made ready beforehand, as they will be used. */
   private async compile(model: string) { this.P.sky.set(0); this.P.sky.surround(true); this.world.environment = this.P.sky.env; this.drive(model, "#a4402c"); const back = this.stage(); try { this.r.setRenderTarget(this.lens?.target ?? null); const p = this.r.compileAsync(this.world, this.cam); back(); await Promise.race([p, new Promise((ok) => setTimeout(ok, 6000))]); } finally { back(); } }
@@ -53,7 +53,7 @@ class Desert {
   private stage() { const r = this.r, k = { tone: r.toneMapping, ev: r.toneMappingExposure, target: r.getRenderTarget(), type: r.shadowMap.type, on: r.shadowMap.enabled, far: FAR.m.value, map: FAR.map.value, fr: FAR_R.value, see: SEE.a.value.w, walk: WALKER.on.value, move: MOVES.on.value, cloud: CLOUDS.k.value }; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = this.P.sky.eye; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; FAR.m.value = this.far.m; FAR.map.value = this.far.map; FAR_R.value = this.far.radius; SEE.a.value.w = WALKER.on.value = MOVES.on.value = CLOUDS.k.value = 0; let done = false;
     return () => { if (done) return; done = true; r.toneMapping = k.tone; r.toneMappingExposure = k.ev; r.shadowMap.enabled = k.on; r.shadowMap.type = k.type; FAR.m.value = k.far; FAR.map.value = k.map; FAR_R.value = k.fr; SEE.a.value.w = k.see; WALKER.on.value = k.walk; MOVES.on.value = k.move; CLOUDS.k.value = k.cloud; r.setRenderTarget(k.target); }; }
 
-  private drive(model: string, paint: THREE.ColorRepresentation) { this.paint = paint; if (!this.car || this.car.model !== model || this.P.cars.better(this.car)) { this.car?.root.removeFromParent(); this.car?.dispose(); this.ghost?.dispose(); this.ghost = null; this.car = this.P.cars.make(model, paint); this.world.add(this.car.root); } else this.car.paint(paint); }
+  private drive(model: string, paint: THREE.ColorRepresentation) { this.paint = paint; if (!this.car || this.car.model !== model || this.P.cars.better(this.car)) { this.car?.root.removeFromParent(); this.car?.dispose(); this.ghost?.dispose(); this.ghost = null; this.car = this.P.cars.make(model, paint); this.world.add(this.car.root); } else this.car.paint(model === "taxi" ? TAXI_WHITE : paint); }
   /** The learner at the wheel (a man or a woman, as in the game). */
   private me: Driver | null = null; private paint: THREE.ColorRepresentation = "#a4402c"; private v0 = 0; private yaw0 = 0; private side = 0; private push = 0; /** the body on its springs: height, nose, lean, and how fast each changes */ private weight = { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }; private over = false;
   private async seat() { try { const p = useStore.getState().progress.profile, who = p?.look?.female ?? p?.gender === "f" ? "woman" : "man", h = await makeHero(this.r, this.tier, who, heroFiles(AT, who)); if (this.over) return; this.me = makeDriver(h); this.world.add(h.root); } catch (e) { console.warn("nobody at the wheel", e); } }

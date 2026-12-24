@@ -11,13 +11,28 @@ import type { Tier } from "../materials";
 import { AIR_GLSL, AIR_U, airy } from "./sky";
 
 export interface Cars { make(model: string, paint: THREE.ColorRepresentation): RealCar; /** the real one has come in the meantime */ better(c: RealCar): boolean; dispose(): void }
+/** (its stripes are the car's own) */
+export const TAXI_WHITE = "#e2dfd6";
 /** `first`: the model that is waited for */
 export async function carFor(tier: Tier, first?: string): Promise<Cars> {
   const at = `${import.meta.env.BASE_URL}real/`, have = new Map<string, FullGarage>(), asked = new Map<string, Promise<void>>(); let gone = false;
   const want = (m: string) => { let p = asked.get(m); if (!p) { p = loadGarage(tier, at, { models: [m] }).then((g) => { if (gone) g.dispose(); else have.set(m, g); }, () => {}); asked.set(m, p); } return p; };
   if (first) await Promise.race([want(first), new Promise((ok) => setTimeout(ok, 12000))]);
   return { better: (c) => c.root.name === "desert-car" && have.has(c.model), dispose() { gone = true; for (const g of have.values()) g.dispose(); have.clear(); },
-    make(model, paint) { const g = have.get(model); if (!g) { void want(model); return standIn(tier, model, paint); } const c = g.make(model, model === "taxi" ? "#e2dfd6" : paint, "#e4d6b8"), seen = new Set<THREE.Material>(); c.wear?.(0.45, 0.8); c.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); airy(m); } }); return c; } };
+    make(model, paint) { const g = have.get(model); if (!g) { void want(model); return standIn(tier, model, paint); } const c = g.make(model, model === "taxi" ? TAXI_WHITE : paint, "#e4d6b8"), seen = new Set<THREE.Material>(); c.wear?.(0.45, 0.45); c.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); airy(m); cooler(m); } }); return c; } };
+}
+
+/** The red land all round throws so much of its colour on a car that a white one looked orange from behind: here it keeps more of its own. */
+function cooler(m: THREE.MeshStandardMaterial) {
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + ":cooler";
+  m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", `
+    #if defined( RE_IndirectDiffuse )
+    iblIrradiance = mix(vec3(dot(iblIrradiance, vec3(.3, .5, .2))), iblIrradiance, .35);
+    #endif
+    #if defined( RE_IndirectSpecular )
+    radiance = mix(vec3(dot(radiance, vec3(.3, .5, .2))), radiance, .5);
+    #endif
+    #include <lights_fragment_end>`); };
 }
 
 /** Which car the game drives: its models by their file, the convertible is a shape of its own. */
