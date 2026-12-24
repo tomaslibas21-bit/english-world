@@ -12,3 +12,12 @@ patches. The taxi booth is plastered cream with a green foot, petals lie under t
 
 Checked beside `town-taxi.jpg` and `town-gas.jpg` with the new light; four more places; phone 216000 to 392000 triangles (the loose straws are only on computers).
 Open: palms are a lighter, yellower green than on the photograph; the upper windows mirror an even blue sky; the side wall of the gas station is streaked too much.
+
+## Another round (25 Dec, 0:16 to 2:00)
+
+Beside `town-taxi.jpg`, by how much of the picture they covered: thatch smooth as a curtain, palms blue-green with broad leaflets, upper windows flat blue, trees with leaves like a maple's, bougainvillea of large flat pieces, pots, trunks without scars.
+- `town/thatch.ts` `locks`: an old edge is made of straws in locks, thin at the end, dark between them; loose straws stand off the roof (computers), two rough layers for phones.
+- `green/trees.ts`: leaflets narrower, tint olive; whole fronds far off get the tone of the near ones. `look.ts`: far twigs get leaf-wide spots of tone and cover; rings on palm trunks. A sago palm stands in the pot by the sign.
+- `town/glass.ts`: the blue in the airport's upper windows was the hall's own ceiling, not the sky; palms are drawn frond by frond in what is mirrored.
+Somebody else worked on the same place, trees, windows and bougainvillea at the same hour: their leaves, bougainvillea and dark high windows are kept, mine lie on top.
+Numbers (1280 x 720): phones 260,000 here, 468,000 from the airport's door along the whole avenue; computers 920,000 and 1.84 million (2.07 before).
