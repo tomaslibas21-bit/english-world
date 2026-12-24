@@ -28,7 +28,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town Las Palmas, south |  | town-4 | 8.2 | 8 |  | washing on the balconies hangs like boards; the trunk's rings are too even near by |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
-| game lotería |  | review-13, review-15 | 8.0 | 6 |  | the square behind is soft on computers, so the crowd is only colours; the caller's cloth is one even yellow; Don Beto's free hand holds the same gesture while he speaks |
+| game lotería |  | review-13, review-15 | 8.0 | 6 | 01:00 | the square behind is soft on computers, so the crowd is only colours; the caller's cloth is one even yellow; Don Beto's free hand holds the same gesture while he speaks |
 | game cinema |  | review-13, review-15 | 8.0 | 7 | 00:59 | hair in thick strands from near |
 | game photo walk |  | review-13, review-15 | 8.1 | 6 |  | the bench before the bandstand's steps stands in the picture; from near its roof does not fit whole on a phone; the game on a computer's size not seen |
 | game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
