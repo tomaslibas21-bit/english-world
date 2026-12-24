@@ -18,6 +18,8 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
    `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
    that wait for each other say so).
    Times only count with the page in front: in a tab behind another one timers run once a second, and the start takes two to five times as long (pictures taken of such a tab are grey meanwhile).
+   Once with `--window` too: only a browser with a real window has Chrome's watchdog, which ends the graphics process when it hangs for too long. After three times within a few minutes Chrome switches graphics
+   off until it is restarted (the page then says "The game could not load", `#check` shows "GL_RENDERER = Disabled"). That happened in the Mac's own Chrome on 24 December at 19:46, 19:47 and 19:49.
 3. Send only what has changed, all in one call if it fits: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`. (`list_files` gives the
    page's own files with their checksums: the first 16 signs of each are those in `o.json`.)
 4. Copy `o.json` to `tools/real/page-sent.json` and share it.
