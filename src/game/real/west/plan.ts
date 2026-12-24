@@ -64,6 +64,8 @@ export function floor(x: number, z: number): number | null {
   if (rz >= RU.landing.back && rz <= S.top && Math.abs(rx) <= RU.landing.half) return S.rise; if (rz >= S.top && rz <= S.foot && Math.abs(rx) <= S.half + 0.05) return Math.min(S.rise, Math.max(0, ((S.foot - rz) * S.rise) / (S.foot - S.top)));
   return null;
 }
+/** The top of the castillo's step at this place (over the ground there), or null: the body goes up a slope through the steps' middles, the feet come down on them. */
+export const treads = (x: number, z: number): number | null => { const S = RU.stairs, rz = z - RU.z; if (Math.abs(x - RU.x) > S.half + 0.05 || rz > S.foot || rz < S.top) return null; const i = Math.min(S.treads - 1, Math.floor(((S.foot - rz) * S.treads) / (S.foot - S.top))); return ((i + 0.5) * S.rise) / S.treads; };
 /** The pool's bed as the game has it (feet stand there when one wades). */
 export const bed = (x: number, z: number) => { const t = Math.min(1, Math.hypot(x - CEN.x, z - CEN.z) / (CEN.R - 0.1)), k = 1 - t * t; return CEN.y - 0.45 - 2.95 * k * (2 - k); };
 /** Whether this place is out here. */

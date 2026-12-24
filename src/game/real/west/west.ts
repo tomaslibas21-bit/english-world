@@ -28,9 +28,12 @@ export interface West { group: THREE.Group; kits: Record<Part, Kit>; plants: Pla
 
 const load = (url: string) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
 /** Between two pieces of work: lets a picture through. */
-export const breathe = () => new Promise<void>((ok) => setTimeout(ok, 0));
+export const breathe = () => { const now = performance.now(), t = now - began; most = Math.max(most, t); all += t; return new Promise<void>((ok) => setTimeout(() => { began = performance.now(); ok(); }, 0)); };
+let began = 0, most = 0, all = 0;
+/** The longest piece of work without a pause, and all of it (ms). */
+export const slices = () => [Math.round(most), Math.round(all)];
 export async function createWest(h: WestHost): Promise<West> {
-  const { renderer: r, tier } = h, pc = tier === "pc", [field, ...lights] = await Promise.all([h.field ? load(h.field) : null, ...PARTS.map((p) => (h.light ? load(h.light(p)) : null))]); for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
+  const { renderer: r, tier } = h, pc = tier === "pc", [field, ...lights] = await Promise.all([h.field ? load(h.field) : null, ...PARTS.map((p) => (h.light ? load(h.light(p)) : null))]); began = performance.now(); for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   const surfaces = { ...h.look.surfaces }; for (const n of WEST_SURFACES) { Object.assign(surfaces, paintSurfaces(r, pc ? 1024 : 512, [n])); await breathe(); }
   const F: Field | null = field ? { map: field, at: WEST_FIELD } : null, look: Look = { ...h.look, surfaces, field: F ?? undefined }, cover = paint(); groundMaterial(cover); await breathe();
   const kits: Record<Part, Kit> = { cenote: new Kit(), ruins: new Kit() }, group = new THREE.Group(); group.name = "real-west"; buildGround(kits); buildCenote(kits.cenote); await breathe(); buildRuins(kits.ruins); await breathe();

@@ -50,12 +50,14 @@ function shape(pc: boolean): THREE.BufferGeometry {
   { const o = P.length / 3; for (const x of [IN.x0, IN.x1]) for (const z of [-68, IN.z1]) { P.push(x, -0.14, z); N.push(0, 1, 0); } I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 }
+/** Where another place has its own ground (west/): x from, z from, x to, z to; nothing of this one's is drawn there. */
+export const FAR_CUT = { value: new THREE.Vector4() };
 const MACRO = "float mac(vec2 q){ return cn(q * .23) * .6 + cn(q * .9 + 7.) * .4; }";
 export function makeLand(L: Look, trees: Spot[]): THREE.Mesh {
-  const pc = L.tier === "pc", s = L.surfaces.grass, m = new THREE.ShaderMaterial({ name: "real-far-land", fog: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 24, uniforms: { ...LIT_U(), uLand: { value: paintLand(L.tier, trees) }, uGrass: { value: s.map }, uRel: { value: s.normal }, uLow: { value: LOW.map((q) => new THREE.Vector4(...q)) }, uSoil: { value: L.surfaces.soil.map }, uOut: { value: new THREE.Vector4(OUT.x0, OUT.z0, 1 / (OUT.x1 - OUT.x0), 1 / (OUT.z1 - OUT.z0)) } },
+  const pc = L.tier === "pc", s = L.surfaces.grass, m = new THREE.ShaderMaterial({ name: "real-far-land", fog: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 24, uniforms: { ...LIT_U(), uCut: FAR_CUT, uLand: { value: paintLand(L.tier, trees) }, uGrass: { value: s.map }, uRel: { value: s.normal }, uLow: { value: LOW.map((q) => new THREE.Vector4(...q)) }, uSoil: { value: L.surfaces.soil.map }, uOut: { value: new THREE.Vector4(OUT.x0, OUT.z0, 1 / (OUT.x1 - OUT.x0), 1 / (OUT.z1 - OUT.z0)) } },
     vertexShader: "varying vec3 vW, vN; void main(){ vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }",
-    fragmentShader: `uniform sampler2D uLand, uGrass, uRel, uSoil; uniform vec4 uOut, uLow[${LOW.length}]; varying vec3 vW, vN; ${LIT(L.tier)} ${MACRO}
-      void main(){ for (int i = 0; i < ${LOW.length}; i++) if (vW.x > uLow[i].x && vW.z > uLow[i].y && vW.x < uLow[i].z && vW.z < uLow[i].w) discard;
+    fragmentShader: `uniform sampler2D uLand, uGrass, uRel, uSoil; uniform vec4 uOut, uCut, uLow[${LOW.length}]; varying vec3 vW, vN; ${LIT(L.tier)} ${MACRO}
+      void main(){ if (vW.x > uCut.x && vW.z > uCut.y && vW.x < uCut.z && vW.z < uCut.w) discard; for (int i = 0; i < ${LOW.length}; i++) if (vW.x > uLow[i].x && vW.z > uLow[i].y && vW.x < uLow[i].z && vW.z < uLow[i].w) discard;
         vec4 l = texture2D(uLand, (vW.xz - uOut.xy) * uOut.zw); vec2 q = vec2(vW.x, -vW.z); float d = distance(vW, cameraPosition), near = 1. - smoothstep(30., 110., d);
         vec4 g = texture2D(uGrass, q / ${s.s.toFixed(2)}); vec3 gc = g.rgb * g.rgb, ga = texture2D(uGrass, q / ${(s.s * 9.7).toFixed(2)}).rgb; float h = texture2D(uRel, q / ${s.s.toFixed(2)}).a;
         // (the town's own meadow: the same grass, colours and patches, so there is no edge)
