@@ -41,6 +41,6 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Games D: gym, photo walk, phone, library | `games.md` | taken, 24 Dec 16:15 |
 | Town, third round V: the view through the windows | `town-3.md` | taken, 24 Dec 16:20 |
 | Town, third round W: walls and what hangs on them | `town-3.md` | taken, 24 Dec 16:27 |
-| Town, third round G: the ground | `town-3.md` | free |
+| Town, third round G: the ground | `town-3.md` | taken, 24 Dec 16:50 |
 | Town, third round P: palms, trees, beds | `town-3.md` | free |
 | Town, third round D: distance, sky, sea | `town-3.md` | free |
