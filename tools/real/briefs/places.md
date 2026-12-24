@@ -29,7 +29,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.1 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips; a fold in ragged pieces under his arm |
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.0 | 6 |  | the square behind is soft on computers, so the crowd is only colours; the caller's cloth is one even yellow; Don Beto's free hand holds the same gesture while he speaks |
-| game cinema |  | review-13, review-15 | 7.8 | 6 | 00:32 | hair in thick strands from near; the wall under the stage is plain |
+| game cinema |  | review-13, review-15 | 8.0 | 7 |  | hair in thick strands from near |
 | game photo walk |  | review-13, review-15 | 7.8 | 5 |  | the piñatas' paper has no cut fringe; the bandstand fits only in part on a phone; the game on a computer's size not seen |
 | game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
 | game boat, open sea |  | review-13, review-15 | 8.0 | 4 |  | the helm is empty of things; faraway cays a little flat; the run itself with its buoys not seen on this machine |
