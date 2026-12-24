@@ -67,4 +67,20 @@ For Tomas: At the billiard table the man no longer jumps into his pose. He walks
 - **Camera** from the learner's left (`EYES`, a place of its own `drive`): glass, whole wheel, both hands and the face in one picture; the list is still read nearly straight on.
 
 ## Fourth round, barista: 24 Dec 22:00
-Camera right behind the learner's left shoulder and over the counter (`COUNTER_VIEW.work`), as on the photograph: tray and hands in the middle, Mía, the guest and the café behind. Cup and face are both sharp (`lens`), board and tray in darker wood, a woven mat on the tray.
+(The camera has moved a little since: see below.) Camera right behind the learner's left shoulder and over the counter (`COUNTER_VIEW.work`), as on the photograph: tray and hands in the middle, Mía, the guest and the café behind. Cup and face are both sharp (`lens`), board and tray in darker wood, a woven mat on the tray.
+
+## Third round (review 17), barista: 24 Dec 22:40
+- **Camera** (`marks.ts`): 74 cm nearer, 24 cm higher; sharp from 40 cm before the cup to 40 cm behind it (`Lens`), the guest's face again once they have their order.
+  The cup stands on the right of the tray now, so that the learner's left arm does not hide it; an order's tray has saucer, spoon and a paper napkin from the start.
+- **Pouring** (`barista-pour.ts`: the stream; `pour` in `barista.ts`: one movement for reaching the cup, tipping and pouring, one for upright and back). First jug: the lip from 8.5 to 5.5 cm over the cup.
+  Second: from 12 to 3 cm, in small circles. The cup is left so empty that the milk lifts it by 2.7 cm (`brewed`), the leaf of foam grows from the middle (`Drink.turn`). `Step.own`: upright (0.23 s) and
+  back (0.35 s) take their time also when the player hurries; everything else goes up to 1.9 times as fast. Nothing is finished in one picture any more: whoever presses quickly sees all of it, and
+  the handing over waits for it (up to 3.5 s behind the game; a guest never leaves before they have their order).
+- **The tray's way** (`way` in `barista.ts`): lies, take, over, both, lift; then the next one is fetched from behind the learner's back (`fetch`, `bring`). To go: cup, lid from the pile, bag; the guest
+  takes both from the tray, the learner draws it back. Pastries come from a small board beside the till with the tongs.
+- **Hands**: `Handle.off` and `fat` (how much thicker palm and fingers are than their bones say), `by: "under"` (a tray from below, thumb on the rim) and `"touch"` (fingertips on the saucer).
+  `REAL_PORT=5211 node tools/real/barista-hold.mjs '{…}' [--woman] [--all]` measures the skin against the things over a whole round without drawing (a minute): farthest gap, deepest place, lean, jug, stream, tray.
+  To find a grip: `"try"` runs code of one's own in that page.
+- **Folds** where the learner bends: `BEND` in `hero-wear.ts`, switched on by a scene (`me.folds = true`); off, it costs nothing. The other games could use it.
+- Those at the tables look up one after the other when somebody gets their order (`lookUp`).
+- `gamefilm.mjs --as=2`: a 960x540 film framed as 1920x1080 is (the game's panels are so many pixels high; without it the camera stands much too far off).

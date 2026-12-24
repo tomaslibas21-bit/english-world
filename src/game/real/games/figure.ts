@@ -7,6 +7,7 @@ import { fingersOf } from "../cars/fingers";
 import { CLA, FOOT, HAND, LOW, Paw, Puppet, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, frame, mix, near, ss, turn, type Q, type V } from "../cars/puppet";
 import type { Hero } from "../hero";
 import type { Clip } from "../hero-move";
+import { BEND } from "../hero-wear";
 import type { Speech } from "../person";
 
 /** Fingers closed round a bar: `c` the bar's middle line where the hand has it and `d` its way (from the wrist, the hand at
@@ -25,14 +26,24 @@ export abstract class Figure {
   protected world = new THREE.Matrix4(); protected inv = new THREE.Matrix4(); abstract readonly root: THREE.Object3D;
   constructor(p: Puppet) { this.p = p; }
   paw(s: 0 | 1) { return this.p.hands[s]!; }
-  /** The fingers round a bar of radius `r`; `slant`: how much it runs across the palm towards the fingertips. `deep`: 0.93 at the finger roots, more: held in the fingers. */
-  grip(s: 0 | 1, r: number, o: { slant?: number; deep?: number; thumb?: "round" | "along" } = {}): Grip {
-    const key = `${s}:${r}:${o.slant ?? 0.1}:${o.deep ?? 0.93}:${o.thumb ?? ""}`; let g = this.grips.get(key); if (g) return g; const w = this.paw(s), sl = o.slant ?? 0.1, d = w.thumb.clone().multiplyScalar(Math.cos(sl)).addScaledVector(w.along, Math.sin(sl)), c = w.along.clone().multiplyScalar(w.deep * (o.deep ?? 0.93)).addScaledVector(w.palm, w.thick + r + 0.0005);
-    const th = o.thumb === "along" ? c.clone().addScaledVector(d, 0.062).addScaledVector(w.palm, -(r + w.round) * 0.2).addScaledVector(w.along, -(r + w.round) * 0.95) : c.clone().addScaledVector(d, 0.030).addScaledVector(w.palm.clone().multiplyScalar(0.72).addScaledVector(w.along, -0.69).normalize(), r + w.round * 1.1);
-    g = { deg: w.close(c, d, r, th), c, hold: frame(Q4(), d, w.palm).invert() }; this.grips.set(key, g); return g;
+  /** The fingers round a bar of radius `r`; `slant`: how much it runs across the palm towards the fingertips. `deep`: 0.93 at the finger roots, more: held in the fingers. `off`: so much further from the palm's bones, `fat`: so much thicker are the fingers than the hand's bones say (m; measured on the skin, tools/real/barista-hold.mjs). */
+  grip(s: 0 | 1, r: number, o: { slant?: number; deep?: number; thumb?: "round" | "along"; off?: number; fat?: number } = {}): Grip {
+    const fat = o.fat ?? 0, key = `${s}:${r}:${o.slant ?? 0.1}:${o.deep ?? 0.93}:${o.thumb ?? ""}:${o.off ?? 0}:${fat}`; let g = this.grips.get(key); if (g) return g; const w = this.paw(s), sl = o.slant ?? 0.1, d = w.thumb.clone().multiplyScalar(Math.cos(sl)).addScaledVector(w.along, Math.sin(sl)), c = w.along.clone().multiplyScalar(w.deep * (o.deep ?? 0.93)).addScaledVector(w.palm, w.thick + r + 0.0005 + (o.off ?? 0));
+    const th = o.thumb === "along" ? c.clone().addScaledVector(d, 0.062).addScaledVector(w.palm, -(r + fat + w.round) * 0.2).addScaledVector(w.along, -(r + fat + w.round) * 0.95) : c.clone().addScaledVector(d, 0.030).addScaledVector(w.palm.clone().multiplyScalar(0.72).addScaledVector(w.along, -0.69).normalize(), r + fat + w.round * 1.1);
+    g = { deg: w.close(c, d, r + fat, th), c, hold: frame(Q4(), d, w.palm).invert() }; this.grips.set(key, g); return g;
   }
   /** A flat hand: lying on something, pushing. */
   flat(s: 0 | 1): Grip { const key = "flat" + s; let g = this.grips.get(key); if (!g) { const w = this.paw(s); this.grips.set(key, (g = { deg: FLAT, c: w.along.clone().multiplyScalar(w.deep * 0.9).addScaledVector(w.palm, w.thick + 0.001), hold: frame(Q4(), w.thumb, w.palm).invert() })); } return g; }
+  /** (degrees found on the skin itself: fingers and thumb just meet board and rim; tools/real/barista-hold.mjs) */ static UNDER: number[][] = [[-5, 27, 0, 0], [-23, -7, -6], [-27, -7, -6], [-31, -7, -6], [-35, -7, -6]]; static TOUCH: number[][] = [[16, 6, 10, 6], [25, 20, 12], [24, 22, 10], [30, 26, 15], [36, 28, 16]];
+  /** A tray carried by its edge: the fingers' ends under it, the palm a little lower, the thumb on the rim. The edge runs towards the thumb, its lower corner lies where the fingers begin; `off`: how far under it the palm is. */
+  under(s: 0 | 1, off = 0.025): Grip {
+    const key = `under${s}:${off}`; let g = this.grips.get(key); if (!g) { const w = this.paw(s); this.grips.set(key, (g = { deg: Figure.UNDER, c: w.along.clone().multiplyScalar(w.deep * 1.05).addScaledVector(w.palm, w.thick + 0.0008 + off), hold: frame(Q4(), w.thumb, w.palm).invert() })); } return g;
+  }
+  /** The tips of the first two fingers laid on something, the hand arched over it: `c` is where their pads touch. */
+  touch(s: 0 | 1, off = 0): Grip {
+    const key = `touch${s}:${off}`; let g = this.grips.get(key); if (g) return g; const w = this.paw(s), deg = Figure.TOUCH, c = V3(); w.lay(deg); for (const i of [1, 2]) { const q = w.chain(i), n = q.length - 1, d = q[n].clone().sub(q[n - 1]).normalize(), out = w.palm.clone().addScaledVector(d, -w.palm.dot(d)).normalize(); c.addScaledVector(q[n - 1].clone().lerp(q[n], 0.62).addScaledVector(out, w.round * 0.92 + off), 0.5); }
+    g = { deg, c, hold: frame(Q4(), w.thumb, w.palm).invert() }; this.grips.set(key, g); return g;
+  }
   /** Lays what the hands do over the pose that `p` has now. */
   protected work() {
     const p = this.p; if (this.lean || this.side || this.twist) { for (const [b, k] of [[S1, 0.34], [S2, 0.36], [S3, 0.30]] as const) p.L[b].premultiply(turn(this.lean * k, this.twist * k, -this.side * k, q0)); p.L[4].premultiply(turn(-this.lean * 0.45, 0, this.side * 0.4, q0)); } p.fk(); this.root.updateWorldMatrix(true, false); this.world.copy(this.root.matrixWorld); this.inv.copy(this.world).invert();
@@ -53,9 +64,11 @@ export class Me extends Figure {
   readonly root: THREE.Object3D; private f: { paw: Paw; bones: THREE.Bone[][]; at: number[][] | null }[]; /** (a pose of the whole body laid over the standing one, before the hands) */ body: ((p: Puppet, dt: number) => void) | null = null;
   constructor(readonly hero: Hero) { const J = hero.move.J.map((j) => [j.x, j.y, j.z]), p = new Puppet(J.slice(0, 22), (hero.move.parents as number[]).slice(0, 22)), skin = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh; super(p); this.root = hero.root; this.f = [0, 1].map((s) => fingersOf(skin, J, HAND + s * SIDE)); p.hands = this.f.map((f) => f.paw); }
   on() {
-    this.hero.over = (dt, m) => { const p = this.p; for (let i = 0; i < p.n; i++) p.L[i].copy(m.L[i]); p.hip.copy(m.hip).add(p.J[0]); this.body?.(p, dt); this.work(); for (let i = 0; i < p.n; i++) m.L[i].copy(p.L[i]); m.hip.copy(p.hip).sub(p.J[0]); for (const s of [0, 1] as const) { if (!this.reach[s] || this.reach[s]!.k <= 0) continue; this.close(s, REST); const f = this.f[s]; f.paw.turns.forEach((q, i) => q.forEach((t, k) => { f.bones[i][k].quaternion.copy(t); if (f.at) m.L[f.at[i][k]].copy(t); })); } };
+    this.hero.over = (dt, m) => { const p = this.p; for (let i = 0; i < p.n; i++) p.L[i].copy(m.L[i]); p.hip.copy(m.hip).add(p.J[0]); this.body?.(p, dt); this.work(); if (this.folds) this.bend(); for (let i = 0; i < p.n; i++) m.L[i].copy(p.L[i]); m.hip.copy(p.hip).sub(p.J[0]); for (const s of [0, 1] as const) { if (!this.reach[s] || this.reach[s]!.k <= 0) continue; this.close(s, REST); const f = this.f[s]; f.paw.turns.forEach((q, i) => q.forEach((t, k) => { f.bones[i][k].quaternion.copy(t); if (f.at) m.L[f.at[i][k]].copy(t); })); } };
   }
-  off() { this.hero.over = null; this.reach[0] = this.reach[1] = null; this.lean = this.side = this.twist = 0; this.f.forEach((f) => f.bones.forEach((q) => q.forEach((b) => b.quaternion.identity()))); }
+  /** their shirt lies in folds where they bend (for games that show them from near) */ folds = false;
+  private bend() { const p = this.p; for (const s of [0, 1] as const) { const u = UP + s * SIDE, a = v0.subVectors(p.P[u + 1], p.P[u]).normalize(), b = v1.subVectors(p.P[u + 2], p.P[u + 1]).normalize(), up = a.y; BEND[s].set(p.J[u + 1].x, p.J[u + 1].y, p.J[u + 1].z, ss(0.25, 1.5, a.angleTo(b))); BEND[s + 2].set(p.J[u].x, p.J[u].y, p.J[u].z, 0.25 + 0.75 * ss(-0.98, -0.25, up)); } BEND[4].set(ss(0.02, 0.34, this.lean), ss(0.04, 0.3, Math.abs(this.twist)), 0, 1); }
+  off() { BEND[4].w = 0; this.hero.over = null; this.reach[0] = this.reach[1] = null; this.lean = this.side = this.twist = 0; this.f.forEach((f) => f.bones.forEach((q) => q.forEach((b) => b.quaternion.identity()))); }
 }
 
 /** One of the cast (cast.ts), who here also walks and takes things. Give them their place with `go`, then `update` each frame. */

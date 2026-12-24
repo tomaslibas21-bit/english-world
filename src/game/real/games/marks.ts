@@ -12,9 +12,9 @@ import type { Tier } from "../materials";
 import { KARAOKE_MARK, KARAOKE_VIEW } from "../../karaoke/stage";
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-/** The barista's counter: how high the work board lies on it, the tray's middle, the cup and the plate on the tray, the learner, how far the tray is pushed over, where the guest stands. */
-export const BAR = { top: 1.098, tray: V3(-1.60, 1.098, -3.44), cup: V3(0.095, 0.0125, 0.01), plate: V3(-0.105, 0.0125, 0), me: V3(-1.76, 0, -3.955), turn: 0.13, push: 0.22, seat: V3(-1.45, 0, -2.38) };
-const bar = { cup: BAR.tray.clone().add(BAR.cup), served: V3(BAR.seat.x + BAR.cup.x, BAR.top + 0.012, BAR.tray.z + BAR.push), seat: BAR.seat, aside: V3(-0.22, 0, -2.24), intro: V3(1.55, 0, -4.10) };
+/** The barista's counter: how high the work board lies on it, the tray's middle, the cup and the plate on the tray, the learner, how far the tray is handed over and where it is then (x), where the guest stands. */
+export const BAR = { top: 1.098, tray: V3(-1.60, 1.098, -3.44), cup: V3(-0.100, 0.0125, 0.005), plate: V3(0.105, 0.0125, 0), me: V3(-1.76, 0, -3.925), turn: 0.13, push: 0.265, over: -1.57, seat: V3(-1.45, 0, -2.46) };
+const bar = { cup: BAR.tray.clone().add(BAR.cup), served: V3(BAR.over + BAR.cup.x, BAR.top + 0.012, BAR.tray.z + BAR.push), seat: BAR.seat, aside: V3(-0.22, 0, -2.24), intro: V3(1.55, 0, -4.10) };
 /** The billiard table is where the game has it; only the camera stands lower, so that one sees the room and the players too (and the table is larger where the screen is low). */
 export const TABLE_EYE = { pos: V3(0.44, 3.66, 3.02), look: V3(0.30, 0.84, 0), fov: 48, rate: 8 };
 /** The camera's place during a match: the game goes by this very point, so the scene may move it (to the other side, when somebody leans over the table there). */
@@ -26,8 +26,8 @@ const on: Record<string, () => () => void> = {
   "sunny-cup": () => {
     const was = Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.clone()])), tray = { ...CEIBA_PASTRY_TRAY }; for (const k of Object.keys(bar) as (keyof typeof bar)[]) M[k].copy(bar[k]); Object.assign(CEIBA_PASTRY_TRAY, { x: -0.86, z: -3.0, width: 0.5, depth: 0.24 });
     // (right behind their left shoulder, over the counter, as on the photograph: cup and hands in the middle, the guest's face beyond them, they themselves at the edge)
-    COUNTER_VIEW.work = () => ({ pos: V3(-0.98, 1.62, -4.22), look: V3(-1.42, 1.16, -3.00) });
-    COUNTER_VIEW.edges = (close) => ({ face: V3(BAR.seat.x, 1.50, BAR.seat.z), across: close ? 0.30 : 0.42, faceAnchor: 0.3, edges: [...[-0.17, 0.17].flatMap((x) => [1.34, 1.70].map((y) => V3(BAR.seat.x + x, y, BAR.seat.z))), ...[-0.27, 0.12].map((x) => V3(BAR.tray.x + x, BAR.top, BAR.tray.z - 0.06))] });
+    COUNTER_VIEW.work = () => ({ pos: V3(-0.80, 1.74, -4.25), look: V3(-1.46, 1.20, -3.10) });
+    COUNTER_VIEW.edges = (close) => ({ face: V3(BAR.seat.x, 1.50, BAR.seat.z), across: close ? 0.30 : 0.36, faceAnchor: 0.3, edges: [...[-0.17, 0.17].flatMap((x) => [1.30, 1.70].map((y) => V3(BAR.seat.x + x, y, BAR.seat.z))), ...[-0.27, 0.12].map((x) => V3(BAR.tray.x + x, BAR.top, BAR.tray.z - 0.15))] });
     // (karaoke: between the tables, the stage before one; at the end from beside the singer, the café clapping)
     KARAOKE_VIEW.preview = () => ({ pos: V3(2.75, 1.62, 1.62), look: V3(6.05, 1.16, 2.72), fov: 48, rate: 18 });
     KARAOKE_VIEW.aim = (shot, aspect, finish, beside) => { const tall = aspect < 0.9; if (finish) { shot.pos.set(tall ? 6.62 : 6.60, 1.72, tall ? 3.52 : 3.62); shot.look.set(tall ? 4.45 : 3.7, 1.02, tall ? 1.62 : 1.55); shot.fov = tall ? 64 : 52; } else if (beside) { shot.pos.set(1.95, 1.50, 1.95); shot.look.set(KARAOKE_MARK.x, 1.00, KARAOKE_MARK.z); shot.fov = 31.5; /* (a long lens from between the tables: they fill the picture's height, the guests only its edge) */ } else { shot.pos.set(tall ? 1.35 : 0.30, 1.48, tall ? 2.05 : 1.75); shot.look.set(KARAOKE_MARK.x, tall ? 0.62 : 0.80, KARAOKE_MARK.z); shot.fov = tall ? 48 : 28; } };

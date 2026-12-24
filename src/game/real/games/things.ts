@@ -23,8 +23,8 @@ export class Things {
     const o: [number, number, number, number] = [(q.x + 0.5) / S, 1 - (q.y + H - 0.5) / S, (q.x + W - 0.5) / S, 1 - (q.y + 0.5) / S]; q.x += W + 4; q.h = Math.max(q.h, H); return o;
   }
   /** One thing, standing where the pieces are put (as a rule at 0, 0, 0). */
-  make(name: string, build: (k: Kit) => void, /** how much darker its foot is */ low = 0.45): THREE.Group {
-    const k = new Kit(); build(k); k.pack(256); const g = new THREE.Group(); g.name = name; g.add(...k.build(this.mats, 256, 0, !this.pc, !this.pc).children); g.traverse((o) => { o.matrixAutoUpdate = true; const q = (o as THREE.Mesh).geometry; if (!q) return;
+  make(name: string, build: (k: Kit) => void, /** how much darker its foot is */ low = 0.45, /** seen from near: on phones too as round as on a computer */ whole = false): THREE.Group {
+    const k = new Kit(); build(k); k.pack(256); const g = new THREE.Group(); g.name = name; g.add(...k.build(this.mats, 256, 0, !this.pc, !this.pc && !whole).children); g.traverse((o) => { o.matrixAutoUpdate = true; const q = (o as THREE.Mesh).geometry; if (!q) return;
       // (the light on each side of it, by where that side looks; near the table it is darker)
       const n = q.getAttribute("normal"), u = q.getAttribute("uv1"), p = q.getAttribute("position"), c = q.getAttribute("color"); for (let i = 0; i < n.count; i++) { u.setXY(i, (n.getX(i) * Math.sin(this.from) + n.getZ(i) * Math.cos(this.from)) * 0.47 + 0.5, n.getY(i) * 0.47 + 0.5); const s = low ? 1 - low * (1 - Math.max(0, n.getY(i))) * Math.max(0, 1 - p.getY(i) / 0.03) ** 2 : 1; if (s < 1) c.setXYZ(i, c.getX(i) * s, c.getY(i) * s, c.getZ(i) * s); } }); this.made.push(g); return g;
   }
