@@ -206,7 +206,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
       const T0 = S.time.value % 17; puffs.forEach((p, i) => p.update(f.cam, 0.35 + 0.65 * ss(0, 2, T0 - i * 4) * ss(11, 7, T0 - i * 4))); runs.forEach((m, i) => { const on = T0 - (i > 1 ? 4 : 0); m.visible = on > 0.5 && on < 8.5; });
       const cents = v.price; if (cents !== price) { price = cents; B.show.set(cents === null ? "$0" : priceText(cents)); }
       // (sharp is what is worked on, 40 cm before and behind it; and whoever one looks at once they have it)
-      const wide = v.step === "intro", at0 = order && !order.emptied ? order.cup.getWorldPosition(va) : null, to = wide ? 0 : at0 && (working || moves || build) ? f.cam.position.distanceTo(at0) + 0.06 : face ? f.cam.position.distanceTo(face) - 0.05 : 0; sharp = !sharp || !to ? to : near(sharp, to, dt, 5); soft = near(soft, at0 && (working || moves || build) ? 0.0036 : 0.0030, dt, 4); return { focus: sharp, aperture: sharp ? soft : 0 };
+      const wide = v.step === "intro", at0 = order && !order.emptied ? order.cup.getWorldPosition(va) : null, to = wide ? 0 : at0 && (working || moves || build) ? f.cam.position.distanceTo(at0) + 0.06 : face ? f.cam.position.distanceTo(face) - 0.05 : 0; sharp = !sharp || !to ? to : near(sharp, to, dt, 5); soft = near(soft, at0 && (working || moves || build) ? 0.0020 : 0.0019, dt, 4); return { focus: sharp, aperture: sharp ? soft : 0 };
     },
     feet: () => [...guests.values()].filter((g) => g.a?.root.visible && g.here).map((g) => [g.a!.root.position.x, g.a!.root.position.z, g.a!.root.rotation.y, false]),
     keep: (x, z) => x < -3.6 || z > 0.2,
