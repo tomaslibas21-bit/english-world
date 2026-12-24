@@ -53,7 +53,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
 | room museum | `room-museum.jpg` | review-14 | 8.1 | 5 | 00:58 | the stela's carving is coarser than on the photograph, the floor mirrors less; visitors a little stiff; the last light has to arrive (made here at 1024, new shapes at 0:20) |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
-| town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
+| town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 | 00:59 | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 | 00:52 | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.1 | 5 |  | clouds larger and lower than the photograph's small white ones; the wet sand beside the posts grey and flat; the chimney's white wall is missing under its two pots |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:53 | the rock under the lighthouse is of smooth blocks; clouds alike |
