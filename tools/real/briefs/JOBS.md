@@ -95,7 +95,7 @@ Whoever is in the middle of something then: share only what is finished and look
 | Movement 6: nothing before the learner, hands, hair, cloth, eyes | `review-19.md` B | taken, 24 Dec 22:01 |
 | Driving 3: how a car is built, the taxi's inside and its shots | `review-18.md` C | taken, 24 Dec 22:05 |
 | All pictures 1: calm ground and walls, large variation instead of grain | `review-20.md` A | done, 24 Dec 22:39 |
-| All pictures 2: plants in the light | `review-20.md` B | taken, 24 Dec 22:37 |
+| All pictures 2: plants in the light | `review-20.md` B | done, 24 Dec 22:46 |
 | All pictures 3: the interface steps back while one walks | `review-20.md` C | taken, 24 Dec 22:39 |
 | All pictures 4: nothing stays half dissolved, clean fine edges | `review-20.md` D | taken, 24 Dec 22:40 |
 | All pictures 5: glass and polish | `review-20.md` E | taken, 24 Dec 22:38 |
