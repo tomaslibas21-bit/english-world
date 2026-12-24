@@ -10,10 +10,10 @@ import type { Face } from "./people";
 export const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lin = (h: string): N3 => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, unit = (v: number[]): N3 => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, cross = (a: number[], b: number[]): N3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const vec = (c: N3) => new THREE.Vector3(...c);
 /** The painted skin's own tone (linear; skin_cast.py prints it): each person's takes its place. */
-const MEAN = [0.516, 0.251, 0.138];
+export const MEAN = [0.516, 0.251, 0.138];
 
 export interface Skins { colour: THREE.Texture; /** the men's (computers: one of their own; phones: the same) */ men: THREE.Texture; marks: THREE.Texture; relief: THREE.Texture; lines: THREE.Texture; dispose(): void }
-const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
+export const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
 const made = new WeakMap<THREE.WebGLRenderer, Promise<Skins>>();
 /** The pictures all skins are made of; one set for each renderer. */
 export function skins(r: THREE.WebGLRenderer, tier: Tier, at: string): Promise<Skins> {

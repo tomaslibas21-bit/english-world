@@ -7,7 +7,7 @@ import sys, json, gzip, os, numpy as np
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from human import *
 from cast_body import *
-import cast_moods, face_shape
+import cast_moods, ear, face_shape
 SW = [BONES.index(b.replace("_l", "_#").replace("_r", "_l").replace("_#", "_r")) for b in BONES]
 SUIT, TU, TL, TG = group("helper-tights"), group("helper-upper-teeth"), group("helper-lower-teeth"), group("helper-tongue")
 IDS = np.concatenate([np.arange(N), SUIT, TG]); B = BASE_V[IDS]
@@ -100,12 +100,24 @@ if not only or "shared" in only:
     for k in ("wait", "shift", "talkA", "talkB", "sit", "sitTalk"):
         mv[k] = {x: I["moves"][k][x] for x in ("n", "sec")}
         for q in ("mv_", "mm_"): o, c, _ = I["arrays"][q + k]; it.append((q + k, np.frombuffer(z, np.uint16, c, 4 + n + o), "uint16"))
+    # (ears of their own, ear.py: one net and one skin's places for everybody; how much light, which way each point looks beside what its faces say)
+    ER = ear.shape_(); it += [("ear_v", quant(ear.plain(ER), 65535)[0], "uint16"), ("ear_uv", np.round(ER["uv"] / [ear.W, ear.H] * 65535).T.astype(np.int64).clip(0, 65535), "uint16"), ("ear_f", dl(ER["f"]), "uint16"), ("ear_ao", np.round(np.clip(ER["ao"], 0, 1) * 255), "uint8"), ("ear_n", np.round(np.clip(ER["n"], -2, 2) * 63).T, "int8")]
     jaw = {n: r5(M["open"][g].mean(0)) for n, g in (("teethL", TL), ("tongue", TG))}
-    pack(f"{OUT}/cast.bin", dict(bones=BONES, parents=PAR, swap=SW, half=len(half), morphs=mo, moves=mv, jaw=jaw, lids=[loc(l).tolist() for l in face_shape.LIDS], tall=1.66, q={"p_q": tr}, **{"template": marks(T, TJ)}), it)
+    pack(f"{OUT}/cast.bin", dict(bones=BONES, parents=PAR, swap=SW, half=len(half), morphs=mo, moves=mv, jaw=jaw, lids=[loc(l).tolist() for l in face_shape.LIDS], tall=1.66, q={"p_q": tr, "ear_v_q": quant(ear.plain(ear.shape_()), 65535)[1]}, **{"template": marks(T, TJ)}), it)
     np.savez(f"{WORK}/template.npz", V=T, F=F, FT=FT, UV=UV, WB=WB, W=W, names=np.array(names), J=np.array([TJ[b] for b in names]), hc=np.array(head_of(T)), net=np.r_[IDS[half], IDS[mir[half]][np.abs(B[half][:, 0]) >= 1e-6]], **{"m_" + k: d for k, d in M.items()})
 for who, S in CAST.items():
     if only and who not in only: continue
     P, J, _, _, up, _ = make(S)
     # (kept as what differs from the shared one, in steps of a tenth of a millimetre, face finer: that packs to half the size)
     k = S["tall"] / 1.66; d = np.round((P[IDS[half]] - TQ * k) / STEP).astype(np.int64); d = (np.diff(d, axis=0, prepend=0) + 128); wide = np.where((d < 0) | (d > 254)); big = d[wide] - 128; low = d.copy(); low[wide] = 255
-    pack(f"{OUT}/{who}.bin", dict(man=S["sex"] == "male", tall=S["tall"], step=STEP, **marks(P, J)), [("d", low.T, "uint8"), ("e", (big[np.lexsort((wide[0], wide[1]))] + 32768), "uint16")])
+    info, more = dict(man=S["sex"] == "male", tall=S["tall"], step=STEP, **marks(P, J)), []
+    if has_head(S):  # a head after photos: both sides are not the same, the lids close in their own way
+        q = np.load(HEADS_ + S["head"] + ".npz"); mid = np.abs(B[half][:, 0]) < 1e-6; L_, R_ = IDS[half], IDS[mir[half]][~mid]; full = np.r_[L_, R_]; sym = np.r_[P[L_] * np.where(mid, 0, 1)[:, None] ** [1, 0, 0], P[L_][~mid] * [-1, 1, 1]]; shut = np.zeros_like(P); shut[q["i"]] = q["s"] / 1e5; o = q["o"] / 1000; info["lobe"] = r5((q["lobe"] + q["o"]) / 1000) if "lobe" in q and q["lobe"][0] else info["lobe"]; info["head"] = dict(o=r5(o[1:]), zc=round(float(q["zc"]) / 1000, 5), lids=np.round(q["lids"], 2).tolist())
+        for nm, d in (("a", P[full] - sym), ("b", shut[full])): i = np.where(np.linalg.norm(d, axis=1) > 3e-5)[0]; s = np.abs(d).max() / 127; more += [(nm + "_i", np.diff(i, prepend=0), "uint16"), (nm, np.round(d[i] / s).T, "int8")]; info["head"][nm] = float(s); print("  ", who, {"a": "uneven", "b": "lids"}[nm], len(i), "points, most", (np.abs(d).max(0) * 1000).round(2), "mm")
+        lk = f"{HEADS_}{S['head']}-locks.json"  # (the light in their hair, hair_photo.py: how a place goes to a dot of its sheet, view by view)
+        if os.path.exists(lk): lk = json.load(open(lk)); info["head"]["locks"] = dict(yaw=lk["yaw"], rows=lk["rows"])
+        if "ear" in q:  # (as what is left when the one net is stretched and tilted to theirs: y and z are the same on both sides)
+            ER = ear.shape_(); v = ear.plain(ER); A1 = np.c_[v, np.ones(len(v))]; e_ = q["ear"] / 1e5 + np.array([0, *o[1:]]); fit, left = [], []
+            for w_ in (e_[0, :, 1], e_[0, :, 2], e_[0, :, 0], -e_[1, :, 0]): c_, *_ = np.linalg.lstsq(A1, w_, rcond=None); fit.append([float(f"{x:.6g}") for x in c_]); left.append(np.round((w_ - A1 @ np.array(fit[-1])) / 4e-5).astype(np.int64))
+            info["ears"] = fit; more.append(("ears", ((np.diff(np.array(left), axis=1, prepend=0) + 32768) % 65536), "uint16")); i = np.sort(np.concatenate([np.where(full == g)[0] for g in q["gone"]])); more.append(("gone", np.diff(i, prepend=0), "uint16"))
+    pack(f"{OUT}/{who}.bin", info, [("d", low.T, "uint8"), ("e", (big[np.lexsort((wide[0], wide[1]))] + 32768), "uint16")] + more)

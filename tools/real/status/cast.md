@@ -64,3 +64,20 @@ Open
 `tools/real/face/cast_sheet.py OLD_SKIN.webp`: both bodies come from one mesh, so faces are followed neighbour by neighbour from a point on the cheek and each spot of the cast sheet looks up its colour on the main characters sheets (which come from generated pictures). Brows, hairlines and lids are left out; broad patches count 62 % and are evened to the old mean, so everybody keeps their tone. Computers: 32 + 36 KB instead of 34; phones 7.5 instead of 10.
 Hair drawn back (`hair.ts`): along the forehead 1.5 times as many, thinner bands. Grey: `tint` varies half as much from lock to lock.
 Open: scalp still shows in the parting of brown and grey braids from above.
+
+## 25 Dec, 0:50: people after photographs (the owner's message of 24 Dec, 15:47)
+
+The drawn portraits only say who somebody is. The way for each person (the orders, word for word, and the numbers read: `tools/real/heads/README.md`):
+1. ChatGPT makes an invented adult from the front, three quarters, side and back, then three flat-lit portraits.
+2. `head_fit.py` builds the head from them, `head_skin.py` lays the pictures themselves on it (colours, pores, moles, brows, lids), `cast.py`, `cast_wear.py` as before.
+3. ChatGPT makes a photograph out of the game's own picture of the talk. `moment.mjs` says what lies under each dot of that picture, `head_light.py` lays the
+   photograph over it and keeps what is left between the two as a small sheet the light is multiplied by (`ID-light.webp`, 20 KB): skin and clothes are lit as in the photograph.
+4. Loose hair is a picture too: ChatGPT makes the same pictures with nothing but the hair, on white; `hair_relief.py` lays them on shapes as deep as the hair is and leads their colours
+   back through the game's film (`film.py`); the page shows the view nearest to where one looks from (`cast/relief.ts`).
+
+- **Done: Mariana (mia)**, computers and phones. ChatGPT, shown the game's picture beside the target: 7.5 of 10 for "could be a real person", 9 for "the same person"
+  (7.3 and 8.6 before step 3; the photograph itself gets 9.3). What it still names: dense hair at the neck, eyes a little glassy, the collar, the ear.
+- Officer Ramírez (diaz): head and skin after photographs, hair still the drawn one.
+- Everybody else: as before. Nobody shows teeth any more unless they speak.
+- Sizes for Mariana: hair 756 KB (phones 206), face 134, clothes 191, the rest under 100. Triangles in her talk: 1.38 million (computer), 0.47 million (phone).
+- Other files changed for this: `stage.ts` (`FINE`: single hairs over the finished picture), `cast/lamp.ts`, `cast/life.ts` (hands without a table), `rooms/inside.ts` (`Meter` can be used from outside).

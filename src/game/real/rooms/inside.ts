@@ -34,7 +34,7 @@ export interface Actor { id: string; woman?: boolean; ch: Speaker["ch"] }
 export interface Rung { focus: number; aperture: number; side: number; /** what the learner looks at while they listen */ gaze?: THREE.Vector3 }
 export interface Talk { id: string; free: { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
 /** How light it is where somebody stands (the room's light for people, six ways: tools/real/room_bake.py): what a face gets that looks along x, z. */
-class Meter {
+export class Meter {
   private a: Uint8ClampedArray | Uint8Array | null = null; private n = 40; private m = 32;
   constructor(f: Field | null, private w: number, private d: number) { if (!(f?.map.image as { width?: number } | undefined)?.width) return; const q = pixels(f!.map); this.n = q.w; this.m = q.h / 6; this.a = q.d; }
   at(x: number, z: number, dx: number, dz: number) { if (!this.a) return 0; const i = Math.max(0, Math.min(this.n - 1, Math.floor((x / this.w + 0.5) * this.n))), j = Math.max(0, Math.min(this.m - 1, Math.floor((z / this.d + 0.5) * this.m))), l = (k: number) => { const q = ((k * this.m + j) * this.n + i) * 4, a = this.a!; return (0.2126 * a[q] ** 2 + 0.7152 * a[q + 1] ** 2 + 0.0722 * a[q + 2] ** 2) / 65025; }, r = Math.hypot(dx, dz) || 1; return (l(dx > 0 ? 0 : 1) * (dx / r) ** 2 + l(dz > 0 ? 4 : 5) * (dz / r) ** 2) * 0.75 + l(2) * 0.25; }

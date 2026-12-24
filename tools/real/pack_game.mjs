@@ -23,7 +23,7 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   [/^real\/rooms\/[^/]*-in(-s)?\.webp$/, (m) => `real/windows-${tier(m.input)}`, 1.5 * MB], [/^real\/rooms\/[^/]*-f\.webp$/, "real/rooms-air"],
   [/^real\/rooms\/(.+?)(-(front|back|left|right))?(-s)?\.webp$/, (m) => `rooms/${m[1]}-${tier(m.input)}`, 3 * MB],
   [/^real\/cars\//, (m) => `real/cars-${tier(m.input)}`, 4 * MB],
-  [/^real\/cast\/(\w+)-(wear|hair)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\/(\w+)\./, (m) => (FIRST.has(m[1]) ? "real/cast" : "real/people"), 2.5 * MB], [/^real\/folk\/([a-z_]+?)(-up|-sit)?(-s)?\.bin$/, (m) => `people/folk-${m[1]}-${tier(m.input)}`],
+  [/^real\/cast\/(hands|cloth)-[^/]*$/, "real/people", 2.5 * MB], [/^real\/cast\/(\w+)-locks(-s)?\.webp$/, (m) => `people/${m[1]}-locks-${tier(m.input)}`], [/^real\/cast\/(\w+)-(wear|hair|face|zone|ear|light)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\/(\w+)\./, (m) => (FIRST.has(m[1]) ? "real/cast" : "real/people"), 2.5 * MB], [/^real\/folk\/([a-z_]+?)(-up|-sit)?(-s)?\.bin$/, (m) => `people/folk-${m[1]}-${tier(m.input)}`],
   [/^real\/grotto-(light-)?(\d)(-s)?\.\w+$/, (m) => `real/grotto-${m[2]}-${tier(m.input)}`, 3 * MB], [/^real\/grotto/, "real/grotto"],
   [/^real\/west-(cenote|rock|ruins)(-s)?\./, (m) => `real/west-${tier(m.input)}`, 3 * MB],
   [/^real\/places\//, "real/places"], [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
