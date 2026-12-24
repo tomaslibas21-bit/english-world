@@ -17,6 +17,7 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
    `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
    that wait for each other say so).
+   Times only count with the page in front: in a tab behind another one timers run once a second, and the start takes two to five times as long (pictures taken of such a tab are grey meanwhile).
 3. Send only what has changed, all in one call if it fits: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`. (`list_files` gives the
    page's own files with their checksums: the first 16 signs of each are those in `o.json`.)
 4. Copy `o.json` to `tools/real/page-sent.json` and share it.
@@ -34,5 +35,6 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 
 ## For everybody whose files end up there
 
+Ask for every file by its usual name, `.bin` too: the page answers for it, no `.json` version is needed.
 `page-shim.js` answers for packed files when they are asked for with `fetch` (page or worker), as a picture (`img.src`) or by a `<style>` the game writes. A sound in an `<audio>` element, a picture in a
 style sheet file or in an element's own `style` doesn't pass through it: such files need the rule `""` (stay a file of their own) in `pack_game.mjs`.
