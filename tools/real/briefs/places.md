@@ -9,7 +9,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gym | `room-gym.jpg` | review-14 | 4.7 | 3 | 20:41 |  |
 | game surfing | `surf-turn.jpg` | review-13, review-15 | 4.7 | 2 | 21:00 |  |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
-| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
+| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 5.0 | 2 | 21:10 |  |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 5.0 | 2 | 21:07 |  |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.0 | 3 |  | the lawn beside it is one flat green; the learner's arms in the throw |
@@ -39,12 +39,12 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 |  |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
 | town taxi stand | `town-taxi.jpg` | town-4 | 6.5 | 3 | 20:46 |  |
-| town avenue | `town-avenue.jpg` | town-4 | 6.5 | 3 |  |  |
+| town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
 | town street with the pink car | `town-car.jpg` | town-4 | 6.5 | 3 |  |  |
 | town gas station | `town-gas.jpg` | town-4 | 6.5 | 3 | 20:46 |  |
-| town police, by the square | `town-police.jpg` | town-4 | 6.5 | 3 |  |  |
+| town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 6.5 | 3 |  |  |
-| town Sofía's house | `town-sophie.jpg` | town-4 | 6.5 | 3 |  |  |
+| town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 |  |  |
 | ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
 | title page, loading |  | cenote, first-minutes | 6.5 | 2 |  |  |
