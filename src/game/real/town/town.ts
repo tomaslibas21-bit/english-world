@@ -7,6 +7,7 @@ import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, buildBuildings } from "./buildings";
 import { ZONES, buildGround, type Kits, type Zone } from "./ground";
 import { SIGNS, type Sign } from "./parts";
+import { IN as FAR_IN } from "../far/plan";
 import { BUCKETS, PAPEL, POND, POOL, TOWN_POTS, buildProps } from "./props";
 
 const W2 = "#f6ecd6";
@@ -29,10 +30,22 @@ function openWest(K: Kits) {
     const k = (EDGE - x0) / (x1 - x0); for (let i = 0; i < 4; i++) if (p.pos[i * 3] < EDGE) { const j = i ^ 1, q = Math.abs(p.pos[j * 3 + 2] - p.pos[i * 3 + 2]) < 0.01 ? j : i ^ 2; p.pos[i * 3] = EDGE; for (const a of [p.uv, p.st]) for (const e of [0, 1]) a[i * 2 + e] += (a[q * 2 + e] - a[i * 2 + e]) * k; }
   }
 }
+/** The town's flat pieces that ran on east and south end where the country beyond begins (far/), with ground, roads and shore of its own. (After `pack`, too.) */
+/** (calle Hidalgo bends away from here on: far/plan.ts) */
+const WEST38 = -143;
+function openFar(K: Kits) {
+  for (const z of ZONES) for (const p of K[z].pieces) {
+    const n = p.pos.length / 3; if (n !== 4 && !(p.mat === "sand" && p.pos[0] > FAR_IN.x1 - 20) || p.o.gone || !/^(asphalt|grass|concrete|mark|sand)$/.test(p.mat)) continue; if (p.mat === "grass" && p.pos.every((v, i) => (i % 3 === 0 ? v > 125.9 : i % 3 === 2 ? v > 71.9 && v < 80.1 : true))) { p.o = { ...p.o, gone: true }; continue; } /* (here the southern street goes on) */ if (z === "west" && /asphalt|mark/.test(p.mat) && p.pos[2] > 33 && p.pos.every((v, i) => i % 3 !== 0 || v < -112)) { let hi = -1e9; for (let i = 0; i < n; i++) hi = Math.max(hi, p.pos[i * 3]); if (hi < WEST38) { p.o = { ...p.o, gone: true }; continue; } } for (const [c, e] of [[0, FAR_IN.x1], [2, FAR_IN.z1]] as const) {
+      let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { lo = Math.min(lo, p.pos[i * 3 + c]); hi = Math.max(hi, p.pos[i * 3 + c]); } if (hi < e + 0.01) continue; if (lo > e - 0.01) { p.o = { ...p.o, gone: true }; break; }
+      // (each point beyond the line goes back along the edge that leads there)
+      for (let i = 0; i < n; i++) { const q = p.pos[i * 3 + c]; if (q <= e) continue; let j = -1; for (const o of [i ^ 1, i ^ 2, i - 1, i + 1]) if (o >= 0 && o < n && p.pos[o * 3 + c] <= e && Math.abs(p.pos[o * 3 + 2 - c] - p.pos[i * 3 + 2 - c]) < 0.05) { j = o; break; } if (j < 0) { p.pos[i * 3 + c] = e; continue; } const k = (q - e) / (q - p.pos[j * 3 + c]); for (const [a, w] of [[p.pos, 3], [p.uv, 2], [p.st, 2]] as const) for (let d = 0; d < w; d++) a[i * w + d] += (a[j * w + d] - a[i * w + d]) * k; }
+    }
+  }
+}
 /** One mesh a material, a part of town and a square of `cell` metres. */
 export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number): THREE.Group {
   const g = new THREE.Group(); g.name = "real-town"; const stat: Record<string, unknown> = {};
-  const packed = Object.fromEntries(ZONES.map((z) => [z, K[z].pack(2048)])) as Record<Zone, { scale: number; used: number }>; openWest(K);
+  const packed = Object.fromEntries(ZONES.map((z) => [z, K[z].pack(2048)])) as Record<Zone, { scale: number; used: number }>; openWest(K); openFar(K);
   for (const z of ZONES) { const p = packed[z], mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
   g.userData.stat = stat; return g;
 }

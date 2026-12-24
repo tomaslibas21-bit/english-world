@@ -49,7 +49,7 @@ export class Fleet {
     const G = this.G, pc = this.stage.tier === "pc", far = pc ? 150 : 105, D = G.rides["crashEffects"]["damage"], now = G.rides["crashEffects"]["now"]; this.view.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.casts.length = 0; this.hits.length = 0; if (dt > 0) this.seed++;
     for (const l of this.live) {
       const r = l.ride, t = l.traffic, x = r ? r.m.x : t!.x, z = r ? r.m.z : t!.mesh.position.z; l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked ? Number(r.id.slice(7)) : -1;
-      let on = l.d < far || (r !== null && r === mine); if (t) on = on && t.hidden <= 0 && t.mesh.visible && x > -188 && x < 232;
+      let on = l.d < far || (r !== null && r === mine); if (t) on = on && t.hidden <= 0 && t.mesh.visible && x > -262 && x < 300;
       if (parked >= 0) { // (as long as nobody has touched it the town's own parked car stands there)
         const moved = r === mine || Math.abs(x - r!.home.x) + Math.abs(z - r!.home.z) + Math.abs(wrap(r!.m.heading - r!.home.rot)) > 0.01 || D.has(r!); if (moved !== l.still && (moved || l.d > 26 || !l.car)) { l.still = moved; this.stage.cars.hide(parked, moved); this.changed = true; } if (!l.still) { if (l.car) l.car.root.visible = false; l.shown = false; if (Math.hypot(x - me.x, z - me.z) < 7 && !l.car) this.ready(l); continue; } on = true; }
       if (!on) { if (l.shown) { l.shown = false; l.car!.root.visible = false; if (t) this.crew(l, false); } continue; }
