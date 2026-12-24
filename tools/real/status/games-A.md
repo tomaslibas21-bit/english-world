@@ -33,3 +33,12 @@ All three on the phone's size and the computer's, from the first word to the las
 scene is still on its way, the room stays as one saw it last (`seen` in `inside.ts`). A film of a game: `tools/real/gamesfilm.mjs`.
 Could still be better: the woman's long hair covers part of the barista's picture on wide screens when she leans; a guest's tray goes with
 them out of the door; whoever turns the aim slowly at billiards slides a little on their feet.
+
+## Second round (review 13), 24 Dec: billiards and arcade
+**Billiards, the shot.** Everything lies on one line that is worked out from the cue ball: tip 1.3 cm before it, the hand on the cloth 19 cm behind it (on the rail when the ball lies near: a flatter hand, `bridge(…, true)`), the cue 3 to 5 degrees steep
+(up to 10 over a rail), the back 10 degrees off level, the chin a hand over the cue, the back hand just where the forearm hangs straight down at the moment of contact (`plumb`), the back foot 4 cm off the line, legs nearly straight.
+After the shot they stay down for 0.85 s and follow the ball with their eyes (`eyes`, `gaze`), then stand up. The aiming line comes when they lie over the cue (at the latest after 2.6 s, or as soon as one turns it).
+Camera 56 degrees down (`TABLE_EYE`), the floor's pattern steps back while one aims (`calmFloor`). Pockets with curved jaws, round holes, leather all round (`rooms/billiards.ts`; its light has to be made anew).
+To measure a pose: `S.scene().who()[0]` on the page of the small games (tip, dir, line, fig.p.P).
+**A game waits for whom one plays with** (`late` in `inside.ts`): if Don Memo isn't made yet, the room stays as one saw it last for up to 15 s, no stand-in.
+**Arcade.** Over the learner's left shoulder, 15 degrees off straight on; the glass 86 % of the height while one reads the list, there in a third of a second; names dark on orange or cream on dark, no glow round them (`Tube.calm`).

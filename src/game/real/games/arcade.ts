@@ -9,23 +9,26 @@ import { SHINE } from "../person";
 import { breath, warm } from "../rooms/room";
 import type { RGB } from "../rooms/set";
 import { curve } from "../rooms/shapes";
-import { AXIS, DECK, IDS, LOOK, PLAY, RIM, STICK, TUBE, lay, makeMachine, makeNear, mirrored, place, type Machine, type Near } from "./arcade-things";
+import { AXIS, DECK, IDS, LOOK, PLAY, RIM, STICK, TUBE, deck, lay, makeMachine, makeNear, mirrored, place, type Machine, type Near } from "./arcade-things";
 import { Me, turnBy, type Figure, type Grip } from "./figure";
 import { HandAt, type Pose } from "./hands";
 import { contact } from "./small";
 import type { Frame, Lens, Scene, Stage } from "./types";
 
 /** How far from the machine's middle one stands to play, and how much one leans on it. */
-export const STAND: Record<Cabinet, { z: number; x: number; lean: number }> = { billiards: { z: 0.885, x: -0.01, lean: 0.085 }, road: { z: 0.915, x: 0, lean: 0.075 } }, GAIN = 1.0, UP = V3(0, 1, 0), X = V3(1, 0, 0), va = V3(), vb = V3(), vc = V3(), qa = Q4(), PRESS = 0.0042, /** how far the hand over the buttons dips ahead */ TILT = 0.16;
+export const STAND: Record<Cabinet, { z: number; x: number; lean: number }> = { billiards: { z: 0.885, x: 0.11, lean: 0.085 }, road: { z: 0.915, x: 0.055, lean: 0.075 } }, GAIN = 1.0, UP = V3(0, 1, 0), X = V3(1, 0, 0), va = V3(), vb = V3(), vc = V3(), qa = Q4(), PRESS = 0.0042, /** how far the hand over the buttons dips ahead */ TILT = 0.16;
 
 type Rect = { left: number; top: number; width: number; height: number };
 interface Shot { pos: V; q: THREE.Quaternion; tan: number; x: number; y: number }
-/** Where in the room each machine is filmed from (its own metres): from the learner's left and a little behind, so that one sees face, hands and picture; what has to be seen. */
+/** Where in the room each machine is filmed from (its own metres): over the learner's left shoulder, nearly straight on to the glass, for the picture is what one plays; what has to be seen:
+ *  the whole glass and the hands under it, or, to read the list, the glass alone. */
+const eye = (x: number, y: number, z: number, b: number): [V, V] => [V3(x, y, z), V3(0, b, 0.2)];
 const EYES: Record<Cabinet, { wide: [V, V]; near: [V, V]; tall: [V, V] }> = {
-  road: { wide: [V3(-1.30, 1.60, 1.38), V3(0, 1.36, 0.42)], near: [V3(-1.02, 1.62, 1.30), V3(0, 1.36, 0.36)], tall: [V3(-0.98, 1.70, 1.42), V3(0, 1.36, 0.40)] },
-  billiards: { wide: [V3(-1.30, 1.60, 1.36), V3(0, 1.36, 0.42)], near: [V3(-1.02, 1.62, 1.28), V3(0, 1.36, 0.36)], tall: [V3(-0.98, 1.70, 1.40), V3(0, 1.36, 0.40)] },
+  road: { wide: eye(-0.43, 1.93, 1.64, 1.40), near: eye(-0.40, 1.91, 1.55, 1.47), tall: eye(-0.42, 1.93, 1.58, 1.44) },
+  billiards: { wide: eye(-0.45, 1.93, 1.62, 1.40), near: eye(-0.41, 1.91, 1.53, 1.47), tall: eye(-0.42, 1.93, 1.56, 1.44) },
 };
-const SEEN = { wide: [V3(-0.38, 2.20, 0.30), V3(0.38, 2.20, 0.30), V3(-0.36, 0.86, 0.50), V3(0.36, 0.90, 0.50), V3(0, 1.84, 0.95), V3(0.05, 0.95, 1.08)], near: [V3(-0.33, 1.90, 0.10), V3(0.33, 1.90, 0.10), V3(-0.34, 0.98, 0.52), V3(0.30, 0.98, 0.52), V3(0, 1.80, 0.90)], tall: [V3(-0.30, 1.94, 0.10), V3(0.30, 1.94, 0.10), V3(-0.33, 0.98, 0.52), V3(0.30, 0.98, 0.52), V3(0, 1.91, 0.92), V3(0.10, 1.70, 1.05)] };
+const glass = (e: number, low: number): V[] => [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => TUBE.at.clone().add(V3(a * (TUBE.w + e), 0, 0)).addScaledVector(TUBE.up, b > 0 ? TUBE.h + e : -TUBE.h - low));
+const SEEN = { wide: [...glass(0.02, 0.05), V3(...deck(-0.27, 0.05)), V3(...deck(0.27, 0.05))], near: glass(0.02, 0.085), tall: [...glass(0.015, 0.05), V3(...deck(-0.2, 0.10)), V3(...deck(0.2, 0.10))] };
 
 /** Fingers that lie on three buttons, the palm raised a little over the deck. `down`: how far the first finger is pressed (m). */
 export function fingertips(f: Figure, s: 0 | 1): (down: number, tap?: number) => Grip {
@@ -112,8 +115,8 @@ export function arcadeScene(S: Stage): Scene<ArcadeView> {
       const t = S.time.value, down = p.press > 0 || Math.sin(t * 0.47) > 0.93; va.set(0.08 * Math.sin(t * 0.7), down ? -0.42 : 0.05 + 0.10 * Math.sin(t * 0.43), 0.03); vb.copy(TUBE.at).add(va).applyMatrix4(m.group.matrixWorld); if (look.lengthSq() < 0.01 || f.fresh) look.copy(vb); look.lerp(vb, 1 - Math.exp(-dt * 7)); hero.look = look; hero.update(dt, p.speed, turn, f.cam, h); shadeStick(m, close0[id]); p.caps(close0[id]);
       // ---- the camera goes from behind them round to their side; nearer when they read
       const cam = f.cam; eyes.copy(hero.head).setY(hero.head.y + 0.05); if (!cam.userData.fixed) {
-        const tall = w < h * 0.8, a0 = free(w, h), a = (shown = shown && !f.fresh ? { left: near(shown.left, a0.left, dt, 6), top: near(shown.top, a0.top, dt, 6), width: near(shown.width, a0.width, dt, 6), height: near(shown.height, a0.height, dt, 6) } : a0); close = clamp(close + (page && !v.starting ? dt : -dt) / 1.6, 0, 1); const E = EYES[id], go = (k: "wide" | "near" | "tall") => { const mm = place(id), [e, l] = E[k]; return fitted(e.clone().add(V3(0.018 * Math.sin(t * 0.23), 0.010 * Math.sin(t * 0.31), 0)).applyMatrix4(mm), l.clone().applyMatrix4(mm), SEEN[k].map((q) => q.clone().applyMatrix4(mm)), a, w, h); };
-        let s = tall ? go("tall") : close <= 0 ? go("wide") : close >= 1 ? go("near") : blend(go("wide"), go("near"), ss(0, 1, close)); if (move < 1 && from) { move = Math.min(1, move + dt / 1.15); s = blend(from, s, ss(0, 1, move)); }
+        const tall = w < h * 0.8, a0 = free(w, h), a = (shown = shown && !f.fresh ? { left: near(shown.left, a0.left, dt, 14), top: near(shown.top, a0.top, dt, 14), width: near(shown.width, a0.width, dt, 14), height: near(shown.height, a0.height, dt, 14) } : a0); close = clamp(close + (page && !v.starting ? dt : -dt) / 0.34, 0, 1); const E = EYES[id], go = (k: "wide" | "near" | "tall") => { const mm = place(id), [e, l] = E[k]; return fitted(e.clone().add(V3(0.018 * Math.sin(t * 0.23), 0.010 * Math.sin(t * 0.31), 0)).applyMatrix4(mm), l.clone().applyMatrix4(mm), SEEN[k].map((q) => q.clone().applyMatrix4(mm)), a, w, h); };
+        let s = tall ? go("tall") : close <= 0 ? go("wide") : close >= 1 ? go("near") : blend(go("wide"), go("near"), ss(0, 1, close)); if (move < 1 && from) { move = Math.min(1, move + dt / 0.55); s = blend(from, s, ss(0, 1, move)); }
         cam.position.copy(s.pos); cam.quaternion.copy(s.q); cam.zoom = 1; cam.fov = (Math.atan(s.tan) * 360) / Math.PI; cam.aspect = w / h; cam.setViewOffset(w, h, s.x, s.y, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
       va.set(-0.06, 1.12, 0.46).applyMatrix4(m.group.matrixWorld); return { focus: mix(cam.position.distanceTo(va), cam.position.distanceTo(eyes), 0.45), aperture: 0.0035 };
     },
