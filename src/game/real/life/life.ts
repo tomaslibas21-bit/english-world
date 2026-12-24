@@ -7,6 +7,7 @@ import type { LifeKit, Now, Part } from "./part";
 export interface Life { update(dt: number, cam: THREE.PerspectiveCamera | null, me: THREE.Vector3): void; readonly parts: Part[]; /** settles when all of it is there */ ready: Promise<void>; dispose(): void }
 const PARTS: [string, () => Promise<(K: LifeKit) => Promise<Part> | Part>][] = [
   ["airs", () => import("./airs").then((m) => m.makeAirs)],
+  ["wheels", () => import("./wheels").then((m) => m.makeWheels)],
 ];
 const breath = () => new Promise<void>((ok) => setTimeout(ok, 0));
 export function makeLife(K: LifeKit): Life {
