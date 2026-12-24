@@ -6,6 +6,7 @@ import { looseMaterial, type Look } from "../materials";
 import { makeSeabirds } from "../air";
 import { makeSigns } from "../town/signs";
 import { TIERS, buildCastillo, slope } from "./castillo";
+import { growCreep } from "./creep";
 import { buildEnds } from "./ends";
 import { SPRIG } from "../green/leaves";
 import { BUSHES } from "../green/shrubs";
@@ -31,7 +32,7 @@ export async function ruinsLife(h: WestHost, look: Look, k: Kit): Promise<Life> 
   const lie = lying(k); await breathe();
   const spots: Spot[] = LIE.map(([x, y, z, rot, size, roam, tint]) => { const X = RU.x + x, Z = RU.z + z, top = lie(X, Z, y0 + y + 0.35); return { x: X, z: Z, y: (top > y0 + y - 0.4 ? top : y0 + y) - 0.01, h: Math.atan2(Math.cos(rot), Math.sin(rot)), size, roam: roam || undefined, tint }; });
   const pets = await makeIguanas(`${h.at}life${pc ? "" : "-s"}.bin`, h.tier, look.field, spots).catch((e) => { console.warn("iguanas", e); return null; }); if (pets) group.add(pets.group);
-  return { group, grow: (B, r) => { greenery(B, r, lie); lie.done(); }, shade: pets?.shade, update(dt, cam, me) { if (Math.hypot(me.x - RU.x, me.z - RU.z) < 60) pets?.update(dt, cam, me); }, dispose() { pets?.dispose(); } };
+  return { group, grow: (B, r) => { greenery(B, r, lie); growCreep(B, r); lie.done(); }, shade: pets?.shade, update(dt, cam, me) { if (Math.hypot(me.x - RU.x, me.z - RU.z) < 60) pets?.update(dt, cam, me); }, dispose() { pets?.dispose(); } };
 }
 /** What grows between the stones: tufts in the joints and on the terraces, ferns where it is damp, agaves and aloes on the rock, sea grape towards the beach. */
 BUSHES.tuft ??= { w: 0.2, h: 0.3, leaf: [SPRIG.grass], size: 0.4, n: 15, up: 0.95, wide: 0.7 };
@@ -39,6 +40,10 @@ function greenery(B: Beds, r: () => number, lie: Lie) {
   const put = (k: string, x: number, z: number, s: number, most = 99, sink = 0.03, y?: number) => { if (k === "tuft" && s < 0.4) s *= 2.6; const X = RU.x + x, Z = RU.z + z, h = y ?? lie(X, Z, most); if (h < -0.05 || h < -50) return; plant(B, k, { p: [X, h - sink, Z], yaw: r() * 6.28, s: [s * (0.85 + r() * 0.3), s * (0.8 + r() * 0.4), s * (0.85 + r() * 0.3)], tint: [0.82 + r() * 0.3, (r() - 0.35) * 0.3], lean: [(r() - 0.5) * 0.2, (r() - 0.5) * 0.2] }); }, pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   // the terraces: along the foot of what stands on them, and out at their edges
   TIERS.forEach((t, i) => { const u = TIERS[i + 1] ?? { x: 3.1, z0: -6, z1: -1.86 }, n = 26 - i * 6; for (let q = 0; q < n; q++) { const s = r() < 0.5 ? -1 : 1, foot = r() < 0.65, z = t.z0 + 0.15 + r() * (t.z1 - t.z0 - 0.3), x = s * (foot ? u.x + 0.13 + r() * 0.12 : t.x - 0.1 - r() * 0.25); if (i === 2 && z > -1.7) continue; put(r() < 0.7 ? pick(["tuft", "tuft", "reed"]) : pick(["fern", "green", "lantana"]), x, z, 0.16 + r() * 0.2, t.y1 + 0.4); } for (let q = 0; q < n * 0.5; q++) { const x = (r() - 0.5) * 2 * (t.x - 0.2); if (Math.abs(x) > 2.45 && i < 2) put(r() < 0.8 ? pick(["tuft", "reed", "tuft"]) : "lantana", x, r() < 0.6 ? u.z1 + 0.14 : t.z1 - 0.14, 0.15 + r() * 0.17, t.y1 + 0.4); if (i < 2) put(pick(["tuft", "fern", "reed"]), x, u.z0 - 0.16, 0.18 + r() * 0.2, t.y1 + 0.4); } });
+  // larger things that have found earth behind the fallen corners: shrubs, a young fig, a palm
+  for (const [x, y, z, k, s] of [[-5.75, 3.1, 0.2, "green", 0.62], [-6.0, 3.1, -2.6, "dark", 0.7], [5.95, 3.1, -1.3, "dark", 0.66], [5.8, 3.1, 1.15, "fern", 0.62], [-4.45, 4.3, -0.6, "palmlet", 0.5], [4.45, 4.3, -2.4, "green", 0.55], [-5.6, 3.1, -5.6, "green", 0.8], [5.7, 3.1, -6.4, "dark", 0.75], [3.45, 5.3, -1.0, "fern", 0.42], [-2.4, 8.7, -4.6, "dark", 0.5], [2.3, 8.7, -5.2, "green", 0.45]] as [number, number, number, string, number][]) put(k, x, z, s, y + 0.4, 0.06); plant(B, "laurel0", { p: [RU.x - 6.0, base(RU.x, RU.z + 8) + 2.95, RU.z - 4.2], yaw: 2.3, s: [0.3, 0.32, 0.3], lean: [-0.12, 0.05], tint: [0.95, 0.05] });
+  // the lawn: weeds and broad leaves at what stands on it, where nobody treads
+  { const P = RU.platform, a = P.w / 2 + 0.1; for (let q = 0; q < 26; q++) { const s = Math.floor(r() * 4), t = (r() - 0.5) * 2 * a, x = s < 2 ? P.x + (s ? a : -a) : P.x + t, z = s < 2 ? P.z + t : P.z + (s === 2 ? a : -a); put(pick(["tuft", "tuft", "fern", "reed", "tuft", "lantana"]), x, z, 0.2 + r() * 0.2, 0.2); } for (let q = 0; q < 10; q++) put(pick(["tuft", "fern", "tuft"]), RU.stela.x + (r() < 0.5 ? -1 : 1) * (0.72 + r() * 0.1), RU.stela.z + (r() - 0.5) * 0.9, 0.2 + r() * 0.18, 0.2); }
   // the roof and the crest, the gateway's top, the shrine
   for (let q = 0; q < 13; q++) put(q % 4 === 3 ? "green" : q % 4 ? "tuft" : "reed", (r() - 0.5) * 5.8, -5.8 + r() * 3.8, 0.2 + r() * 0.24); for (let q = 0; q < 9; q++) put(q % 4 === 1 ? "lantana" : q % 4 ? "tuft" : "reed", 10.5 + (r() - 0.5) * 1.2, RU.gate + (r() - 0.5) * 3, 0.18 + r() * 0.24); for (let q = 0; q < 9; q++) { const a = r() * 6.28; put(pick(["reed", "reed", "aloe"]), -8.4 + Math.cos(a) * 2.2, -8 + Math.sin(a) * 2.2, 0.2 + r() * 0.2); }
   // the stairs: at both sides, a few in between; along the balustrades' feet
