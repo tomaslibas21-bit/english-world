@@ -22,7 +22,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: surfaces, light and sharpness | `town.md` | taken, 24 Dec 13:27 |
 | Town: centre | `town.md` | taken, 24 Dec 13:47 |
 | Town: east and south | `town.md` | taken, 24 Dec 13:50 |
-| Games A: barista, billiards, arcade | `games.md` | free |
+| Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
 | Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | free |
 | Town: west | `town.md` | free |
 | Town: small life | `town.md` | free |

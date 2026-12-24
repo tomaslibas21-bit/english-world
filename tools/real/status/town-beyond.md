@@ -17,7 +17,7 @@ and bushes), `town/town.ts` (`openFar`: the town's flat ground ends at x 182 and
 For others
 - The game's three streets that leave the town follow `trafficPose` (world/trafficRoad.ts) out there: move the roads in `ROADS` only together with it.
 - West of x -112, between z -88 and 33, only a plain green floor 14 cm down is mine: the ground there belongs to the cenote's job (`west/`).
-- If the town's light over the asphalt changes much, the joint at x 182 and z 98 is matched by one line in `ground.ts` (`al *= mix(vW.z < -20. ...`).
+- If the town's light over the asphalt changes much, the joint at x 182 and z 98 is matched by one line in `ground.ts` (`vec3(.95, .925, .90)`).
 
 Numbers: whole country computer 91,000 triangles built + 46,000 land, roads and jungle, phone 88,000 + 24,000; 2,745 trees (phone 1,290) in one drawing; about 40 drawings more in view. No downloads.
 Making it takes 1.5 s on this machine without a graphics card. Most pictures have fewer triangles than before (the wood in the east is gone): street to the east 3.0 -> 0.5 million, computer.
