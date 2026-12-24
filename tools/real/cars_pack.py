@@ -10,9 +10,11 @@ def bake(l, ground=True, samples=48, far=1.1, blind=("glass", "lens")):
     from scipy.spatial import cKDTree
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = samples; W = bpy.data.worlds.new("w"); sc.world = W; W.light_settings.distance = far; sc.cycles.use_denoising = False; own = [k not in blind and not m.thin for k, m in l]
     x = [m for (k, m), o in zip(l, own) if o]; V = np.concatenate([m.V for m in x]); N = np.concatenate([m.N for m in x]); n = np.cumsum([0] + [len(m.V) for m in x]); T = np.concatenate([m.T + a for m, a in zip(x, n)])
+    # (both halves become one: a point on an open edge would get no light from the missing side)
+    _, one, back_ = np.unique(np.c_[np.round(V, 5), np.round(N, 2)], axis=0, return_index=True, return_inverse=True); back_ = back_.ravel(); V0, V, N, T = V, V[one], N[one], back_[T]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; T = T[np.unique(np.sort(T, 1), axis=0, return_index=True)[1]]
     me = mesh("car", V, T); me.normals_split_custom_set_from_vertices(B(N).tolist()); o = bpy.data.objects.new("car", me); sc.collection.objects.link(o); m = bpy.data.materials.new("m"); m.use_nodes = True; me.materials.append(m); me.color_attributes.new("ao", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = me.color_attributes["ao"]
     if ground: bpy.ops.mesh.primitive_plane_add(size=30)
-    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.render.bake.target = "VERTEX_COLORS"; bpy.ops.object.bake(type="AO"); a = np.zeros(len(V) * 4, np.float32); me.color_attributes["ao"].data.foreach_get("color", a); a = a.reshape(-1, 4)[:, 0]; out, i = [], 0; tree = cKDTree(V)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.render.bake.target = "VERTEX_COLORS"; bpy.ops.object.bake(type="AO"); a = np.zeros(len(V) * 4, np.float32); me.color_attributes["ao"].data.foreach_get("color", a); a = a.reshape(-1, 4)[:, 0][back_]; V = V0; out, i = [], 0; tree = cKDTree(V)
     for (k, m), o in zip(l, own):
         if k in blind: out.append(np.ones(len(m.V)))
         elif not o: d, j = tree.query(m.V, 4); w = 1 / (d + .01); out.append((a[j] * w).sum(1) / w.sum(1))

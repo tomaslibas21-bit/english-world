@@ -220,7 +220,7 @@ def rim(m, r=.0025, depth=.014, n=1, flange=0., also=None, down=None):
     rows.append(rows[-1] + D * depth); nor.append(unit(o)); K = len(u); b = len(m.V); V, NN, T = [m.V, *rows], [m.N, *nor], [m.T]; pa, pb = pos[E[:, 0]], pos[E[:, 1]]; A0, B0 = E[:, 0], E[:, 1]
     for i in range(len(rows)): A1, B1 = b + i * K + pa, b + i * K + pb; T += [np.c_[A0, A1, B0], np.c_[B0, A1, B1]]; A0, B0 = A1, B1
     if flange: i = len(rows); V += [rows[-1], rows[-1] + unit(o) * flange]; NN += [N, N]; A0, B0, A1, B1 = b + i * K + pa, b + i * K + pb, b + (i + 1) * K + pa, b + (i + 1) * K + pb; T += [np.c_[A0, A1, B0], np.c_[B0, A1, B1]]
-    return M(np.concatenate(V), np.concatenate(NN), np.concatenate(T))
+    V = np.concatenate(V); uv = np.zeros((len(V), 2)); uv[:len(m.V)] = m.uv; uv[b + (len(rows) - 2) * K:b + (len(rows) - 1) * K, 0] = .62; uv[b + (len(rows) - 1) * K:, 0] = .93; return M(V, np.concatenate(NN), np.concatenate(T), uv)
 def thick(m, r=.0025, depth=.05, down=(-1, 0, 0), n=2):
     """a sheet with a back: (outside with its rolled edge, the back)"""
     D = unit(A(down, float)); u, o, _ = rims(m, border(m)); V = m.V + D * depth; V[u] = m.V[u] + o * r - m.N[u] * r + D * depth; return rim(m, r, depth, n, down=down), M(V, -m.N, m.T[:, ::-1])
