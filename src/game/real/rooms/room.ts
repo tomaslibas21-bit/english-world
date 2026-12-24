@@ -11,6 +11,7 @@ import { freeSurfaces, paintSurfaces } from "../surfaces";
 import type { Face } from "../town/plan";
 import { goodsSheet } from "./goods";
 import OPEN from "./exposure.json"; // (how much further the eye opens in each room than its own say: tools/real/expose.mjs measures it)
+import WHITE from "./white.json"; // (how far it gets used to the yellow of the light there: the same program)
 import plans from "./plans.json";
 import { RoomSet, type RoomSpec, type Side } from "./set";
 import { roomWear } from "./wear";
@@ -39,7 +40,7 @@ export const PLANS = plans as unknown as Record<string, Plan>;
 /** Where the pictures of a room are: its light, the light for people, and what one sees from its windows. */
 export interface RoomAssets { light: string | null; field: string | null; view: (s: Side) => string }
 export interface RoomStage {
-  id: string; spec: RoomSpec; plan: Plan; set: RoomSet; scene: THREE.Scene; group: THREE.Group; sun: THREE.Vector3; look: Look; field: Field | null; ground: Ground; exposure: number; /** how much narrower than the room's own say its eye is (exposure.json) */ open: number; size: number; tris: number;
+  id: string; spec: RoomSpec; plan: Plan; set: RoomSet; scene: THREE.Scene; group: THREE.Group; sun: THREE.Vector3; look: Look; field: Field | null; ground: Ground; exposure: number; /** how much narrower than the room's own say its eye is (exposure.json) */ open: number; /** how far the eye gets used to the yellow of its light, 0 to 1 (white.json; light.ts `adapted`) */ white: number; size: number; tris: number;
   /** nobody asks its shapes for anything any more: they stay on the card only */ settle(): void; /** the room takes over from the town (its sun, its light on people), and hands back */ enter(f?: Field): void; leave(f?: Field): void;
   /** whoever stands about: they are walked round */ people: { at: { x: number; z: number }[] }; update(dt: number): void; dispose(): void;
 }
@@ -115,7 +116,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera());
   const tone = renderer.toneMapping, sm = renderer.shadowMap.enabled, st = renderer.shadowMap.type; renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; const cube = new THREE.WebGLCubeRenderTarget(C, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.05, 60, cube); eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; if (pc) eye.update(renderer, scene); else glance(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view")); bright.value = 1; scene.remove(eye); const env = pm.fromCubemap(cube.texture); first.dispose(); scene.environment = env.texture; cube.dispose(); pm.dispose(); renderer.toneMapping = tone; renderer.shadowMap.enabled = sm; renderer.shadowMap.type = st; sh.needsUpdate = true;
   const people: { at: { x: number; z: number }[] } = { at: [] }, F: Field | null = field ? { map: field, at: new THREE.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) } : null, K = Math.PI * ROOM_LIGHT; if (F) { const u = fieldOf(F); u.uFieldK.value = K; u.uFieldSix.value = 1; } let keep: [THREE.Texture, THREE.Vector4, number, number] | null = null;
-  return { id: spec.id, spec, plan: P, set, scene, group, sun: dir, look, field: F, exposure: eye0, open: eye0 / (spec.exposure ?? EXPOSURE), size: pack.scale, tris, ground: roomGround(P, h, set.solids, set.tall, () => people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))), people,
+  return { id: spec.id, spec, plan: P, set, scene, group, sun: dir, look, field: F, exposure: eye0, open: eye0 / (spec.exposure ?? EXPOSURE), white: +(asked?.get("white") ?? (WHITE as Record<string, number>)[spec.id] ?? 0.4), size: pack.scale, tris, ground: roomGround(P, h, set.solids, set.tall, () => people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))), people,
     settle() { slim(group); }, enter(f) { SUN.copy(dir); if (f && F && !keep) { const u = fieldOf(f); keep = [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value]; u.uField.value = F.map; u.uFieldAt.value = F.at; u.uFieldK.value = K; u.uFieldSix.value = 1; } },
     leave(f) { SUN.copy(TOWN_SUN); if (f && keep) { const u = fieldOf(f); [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value] = keep; keep = null; } },
     update(dt) { for (const [i, b] of blades.entries()) b.rotation.y += (dt * (2.2 + i * 0.35)) / b.scale.x; },

@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { Folk, type Spot } from "../folk";
 import { heroFiles, makeHero, type Hero, type Who } from "../hero";
-import { installFilm } from "../light";
+import { adapted, installFilm } from "../light";
 import { PEEK_GLSL, back } from "../town/glass";
 import { MOVES, SEE, WALKER, CLOUDS, readyWalker } from "../materials";
 import { contactMaterial, contactShape } from "../person";
@@ -35,7 +35,7 @@ const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.06, 80), follow = new Foll
 /** (one of those who share a place) */
 const here = room.plan.npcs.filter((n, i, A) => A.findIndex((q) => q.x === n.x && q.z === n.z) === i).map((n) => { const o = new THREE.Object3D(); o.position.set(n.x, 0, n.z); o.rotation.y = n.rot; return { id: n.npc, ch: { root: o } }; });
 let hero: Hero | null = null, folk: Folk | null = null, talkers: Talkers | null = null; const at = new THREE.Vector3(room.plan.spawn.x, 0, room.plan.spawn.z); let rot = room.plan.spawn.rot;
-interface Shot { cam?: number[]; look?: number[]; fov?: number; w?: number; h?: number; at?: number[]; rot?: number; yaw?: number; pitch?: number; dist?: number; top?: boolean; film?: boolean; ev?: number; t?: number; v?: number; focus?: number; hero?: boolean; /** whom the learner talks with */ chat?: string; /** the game's own talking camera (play.ts) on whom they talk with, `t` seconds into the talk; `zoom`: so many times nearer, at the face */ talk?: boolean; zoom?: number }
+interface Shot { cam?: number[]; look?: number[]; fov?: number; w?: number; h?: number; at?: number[]; rot?: number; yaw?: number; pitch?: number; dist?: number; top?: boolean; film?: boolean; ev?: number; /** how far the eye is used to the light's yellow (0 to 1) */ white?: number; t?: number; v?: number; focus?: number; hero?: boolean; /** whom the learner talks with */ chat?: string; /** the game's own talking camera (play.ts) on whom they talk with, `t` seconds into the talk; `zoom`: so many times nearer, at the face */ talk?: boolean; zoom?: number }
 async function setHero(who: Who) { hero?.dispose(); if (hero) scene.remove(hero.root); hero = await makeHero(renderer, tier, who, heroFiles("/real/", who), room.field ?? undefined); scene.add(hero.root); return who; }
 async function guests() { const S = [...(spec.people ?? guestsOf(id, room.plan)), ...room.plan.npcs.filter((n) => !isCast(n.npc)).map((n) => { const q = standIn(n.npc); return { who: q.who, x: n.x, z: n.z, rot: n.rot, move: q.move ?? (n.sit ? "sit" : "wait"), wear: q.wear, print: q.print, t: 2, ...(n.sit ? { seat: (n.seat ?? 0.5) - 0.035 } : {}) } as Spot; })]; talkers ??= new Talkers(renderer, tier, room); await talkers.make(1e9); if (!S.length) return 0; folk = await Folk.load({ shapes: `/real/folk${sfx}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, S, room.field ?? undefined, () => 0); scene.add(folk.group); return S.length; }
 function shot(s: Shot = {}) {
@@ -44,7 +44,7 @@ function shot(s: Shot = {}) {
   const him = s.talk && s.chat ? talkers?.get(s.chat) : undefined, toTalk = () => { if (!him) return; SEE.a.value.w = 0; cam.near = 0.06; him.head.getWorldPosition(vb); vb.y += 0.075; talkShot(cam, va.copy(hero?.head ?? at).setY((hero?.head.y ?? 1.56) + 0.055), vb, false, s.t ?? 1, w / h); if (s.zoom) { vb.y -= 0.02; cam.lookAt(vb); cam.fov = (2 * Math.atan(Math.tan((cam.fov * Math.PI) / 360) / s.zoom) * 180) / Math.PI; } if (!s.focus) film.focus = cam.position.distanceTo(vb) - 0.06; };
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); renderer.setSize(w, h, false); for (let i = 0; i < n; i++) { time.value += dt; room.update(dt); if (hero) { hero.root.position.copy(at); hero.root.rotation.y = rot; hero.update(dt, v, 0, cam, h); } folk?.update(dt, cam, at, talkers?.roots); talkers?.update(dt, cam, h, vb.copy(at).setY(1.62), here, s.chat ?? null); } toTalk(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); if (hero) { hero.root.visible = s.hero !== false && !!(s.at || hero.root.visible); }
   let c = 0; if (hero?.root.visible) { ma.makeRotationY(rot).scale(vb.set(0.64, 1, 0.74)); under.setMatrixAt(c++, ma.setPosition(at.x, 0.012, at.z)); } under.count = c; under.instanceMatrix.needsUpdate = true; WALKER.on.value = 0; MOVES.on.value = 0; if (hero?.root.visible) castWalker(renderer, hero);
-  renderer.toneMappingExposure = s.ev ?? room.exposure; renderer.info.reset(); if (pc && s.film !== false) { film.size(w, h); film.focus = s.focus ?? (him ? film.focus : 0); film.aperture = 0.0105; film.render(scene, cam); } else { renderer.setRenderTarget(null); renderer.render(scene, cam); }
+  renderer.toneMappingExposure = adapted(s.ev ?? room.exposure, s.white ?? room.white); renderer.info.reset(); if (pc && s.film !== false) { film.size(w, h); film.focus = s.focus ?? (him ? film.focus : 0); film.aperture = 0.0105; film.render(scene, cam); } else { renderer.setRenderTarget(null); renderer.render(scene, cam); }
   const i = renderer.info.render; return { url: canvas.toDataURL("image/jpeg", 0.92), tris: i.triangles, calls: i.calls, ms: Math.round(performance.now() - t) };
 }
 /** the shapes for the baker: positions, colours (linear, with the surface's own mean), light map places, lamps, glass */

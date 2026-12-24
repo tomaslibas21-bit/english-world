@@ -21,12 +21,15 @@ vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){ vec3 c = skyBase(d,
 
 /** The film: neutral highlights that roll off softly (AgX), a little more contrast and colour than its flat start. */
 export const FILM_GLSL = `
-vec3 filmCurve(vec3 c){ c *= toneMappingExposure;
+vec3 filmCurve(vec3 c){ float eyeK = floor(toneMappingExposure / 16.); c *= (toneMappingExposure - 16. * eyeK) * vec3(1., 1., 1. + .04 * eyeK);
   const mat3 I = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
   const mat3 O = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116);
   c = I * c; c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0., 1.);
   vec3 x2 = c * c, x4 = x2 * x2; c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + .4298 * x2 + .1191 * c - .00232;
   float l = dot(c, vec3(.2126,.7152,.0722)); c = pow(max(c, 0.), vec3(1.16)); l = dot(c, vec3(.2126,.7152,.0722)); c = l + (c - l) * (1.3 - .24 * smoothstep(.02, .22, c.g - .86 * c.r) * smoothstep(.03, .28, c.g - c.b)); /* (yellow greens calmer: leaves, lime walls) */ c *= vec3(1.03, 1., .965); c = O * c; return clamp(pow(max(c, 0.), vec3(2.2)), 0., 1.); }`;
+
+/** The exposure `ev` with how far the eye has got used to the yellow of a room's light (`k`, 0 to 1): it travels above it in steps of 16, so that every material and the computers' film know it without another number. */
+export const adapted = (ev: number, k: number) => ev + 16 * Math.round(Math.min(1, Math.max(0, k)) * 15);
 
 /** How much of the air one sees at `l` metres (GLSL): 4 % at 50 m, 13 % at 120, 40 % at 300, never more than 64. */
 export const hazeOf = (l: string) => `.64 * (1. - exp(-pow(${l} * .0033, 1.6)))`;

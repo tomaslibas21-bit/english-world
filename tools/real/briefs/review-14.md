@@ -4,6 +4,10 @@ An art director of open-world games looked at one picture of each room (`rooms_s
 Lucía 6.5, clothes 6.4, office 6.2, gas station shop 6.1, police 6.0, start-up 5.9, bank 5.8, friend's house 5.7, pharmacy 5.6, hairdresser 5.5, flat to let 5.2, clinic 5.1, post office 4.8, gym 4.7 (town hall and visitor centre: their light wasn't there yet).
 "Practically every establishment looks as though it opened this morning, employed an interior designer, and instructed everyone inside to stand in position for a photograph." For this third round the measure is 8 for every room.
 
+**How they should look:** `targets/room-sunny-cup.jpg`, `room-trattoria.jpg`, `room-the-pier.jpg`, `room-market.jpg`, `room-pool-hall.jpg` (more follow): the very same pictures from the door, made into photographs by a picture generator (all invented). Put yours beside them after every step and work off the largest difference first.
+What they have in common, and ours don't yet: wood that is darker, uneven, with grain, cracks and worn edges; plaster with stains, patches and scratches down to the bricks; paint that is chipped where people kick and lean; tiles that differ and reflect the windows; light that falls through windows in hard patches with frames' shadows and leaves the corners dim; ceilings darker than walls; goods that are all different, piled and half used; white that is white.
+(White balance and crispness are done for all rooms at once: `white.json`, `stage.ts` `fine`.)
+
 ## What comes back in nearly all rooms
 
 1. **Too much empty floor** between the door and what goes on there (worst: flat, friend's house, hotel, pharmacy, hairdresser, start-up, Lucía). Something to look at within the first 2 to 4 m; the main thing 0.75 to 1.5 m nearer to the door where the game's places allow it, else
