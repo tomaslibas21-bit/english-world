@@ -11,7 +11,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room post-office | `room-post-office.jpg` | review-14 | 8.2 | 4 |  | the painted letters too pink; the tiles of the counter shine less; the new light has to arrive |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.1 | 7 |  | her white hair is combed too evenly; the counter reaches high on her: she stands behind it as if she were small |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 5 |  | seen with its last light at 0:37: hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side; the ground round the rug a little redder than on the photograph |
-| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 |  | the machines are very clean; few folds at the shoulders |
+| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 | 00:55 | the machines are very clean; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.1 | 5 |  | water a little more cyan than on the photograph; the players are small in the picture, the camera stands higher |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
