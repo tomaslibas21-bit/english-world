@@ -11,7 +11,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room post-office | `room-post-office.jpg` | review-14 | 8.2 | 4 |  | the painted letters too pink; the tiles of the counter shine less; the new light has to arrive |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.0 | 6 |  | the guest's elbow swings out while she draws the tray in; her white hair is combed too evenly; the bubble's place not seen in the game |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.0 | 5 |  | the last light has to arrive (new shapes at 0:04: a table with round corners); the bridge hand is hidden under his head from this side; Don Memo's shirt is open wider than on the photograph; hardly any sun on the floor at the left |
-| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 |  | the machines are very clean; few folds at the shoulders |
+| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 | 00:36 | the machines are very clean; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.1 | 5 |  | water a little more cyan than on the photograph; the players are small in the picture, the camera stands higher |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
