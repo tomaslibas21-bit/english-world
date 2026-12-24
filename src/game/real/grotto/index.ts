@@ -24,7 +24,8 @@ interface Cell { i: number; room: Record<string, THREE.IUniform>; group: THREE.G
 /** Between the halls: the four gates' planes (as cave.py cuts the rock). */
 const CUTS = GATES.filter((g) => g.id[0] === "g").map((g) => ({ x: g.x, z: g.z, dx: -Math.sin(g.rot), dz: -Math.cos(g.rot) }));
 export const cellAt = (x: number, z: number) => CUTS.reduce((n, c) => n + ((x - c.x) * c.dx + (z - c.z) * c.dz > 0 ? 1 : 0), 0);
-const EV = 6.6, OPEN_EYES = [1, 1, 1, 1, 1];
+/** how much stronger each hall's light is written down (tools/real/grotto/pack.py GAIN) */
+const GAIN = [1, 2.5, 3.2, 1.9, 1.45], EV = 6.6, OPEN_EYES = [1, 1, 1, 1, 1];
 /** Small warm lights of their own: the door of Kin's hut, a glow by Nikté's place on the bridge. */
 const EXTRA: { cell: number; p: [number, number, number, number]; c: [number, number, number]; k: number }[] = [{ cell: 0, p: [2.0, 0.55, -5.35, 5.5], c: [1, 0.62, 0.30], k: 0.11 }, { cell: 0, p: [0.4, 1.7, -3.1, 4.5], c: [1, 0.86, 0.66], k: 0.10 }, { cell: 2, p: [-5.9, 1.9, -99.4, 4.5], c: [1, 0.82, 0.58], k: 0.12 }];
 /** The light over the floor, for whoever walks there (field): x from, z from, 1 / width, 1 / depth. */
@@ -37,7 +38,7 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
   const sunLamp = new THREE.DirectionalLight(new THREE.Color(7.0, 6.1, 4.7), 0); scene.add(sunLamp, sunLamp.target);
   const make = (i: number, shape: CellShape, light: THREE.Texture, air: THREE.Data3DTexture): Cell => {
     light.minFilter = THREE.LinearMipmapLinearFilter; light.generateMipmaps = true; light.anisotropy = 4; light.needsUpdate = true;
-    const room = roomUniforms(air, shape.info.room), env: { value: THREE.Texture | null } = { value: null }, mat = rockMaterial(tier, S, books, light, room, env, i === 4 ? 4.5 : 1), group = new THREE.Group(), parts: Cell["parts"] = [], ix = shape.geo.index!, pos = shape.geo.attributes.position; group.name = "cell" + i;
+    const room = roomUniforms(air, shape.info.room), env: { value: THREE.Texture | null } = { value: null }, mat = rockMaterial(tier, S, books, light, room, env, i === 4 ? 4.5 : 1, [CUTS[i - 1], CUTS[i]].map((c) => (c ? new THREE.Vector4(c.x, c.z, c.dx, c.dz) : new THREE.Vector4(1e5, 1e5, 1, 0))), [GAIN[i - 1], GAIN[i + 1]].map((g) => (g ? Math.max(1, g / GAIN[i]) ** 1.25 : 1))), group = new THREE.Group(), parts: Cell["parts"] = [], ix = shape.geo.index!, pos = shape.geo.attributes.position; group.name = "cell" + i;
     for (const [from, n] of shape.info.parts) { const g = new THREE.BufferGeometry(); for (const k in shape.geo.attributes) g.setAttribute(k, shape.geo.attributes[k]); g.setIndex(ix); g.setDrawRange(from, n); const box = new THREE.Box3(), v = new THREE.Vector3(); for (let k = from; k < from + n; k++) box.expandByPoint(v.fromBufferAttribute(pos, ix.getX(k))); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.name = "rock"; group.add(m); parts.push({ mesh: m, box }); }
     const dress = shape.info.dress ? makeDress(tier, S, room, shape.info.dress as Rows, i) : null; if (dress) group.add(dress.group);
     const casters = new THREE.Scene(), all = new THREE.Mesh(shape.geo, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); all.frustumCulled = false; casters.add(all, ...(dress?.shade ?? []));

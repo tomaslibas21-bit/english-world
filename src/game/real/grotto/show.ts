@@ -36,6 +36,7 @@ const free = (a: THREE.Vector3, b: THREE.Vector3) => { for (let i = 1; i <= 16; 
 const POSTS = [...STONES.map((s) => ({ x: s.x, z: s.z, r: 0.75 }))];
 
 export class Show {
+  /** (for the tools: triangles drawn before the mirror, before the picture) */ count = 0; count2 = 0;
   readonly cam = new THREE.PerspectiveCamera(50, 1, 0.07, 220); inside = false; grotto: Grotto | null = null; private wait: Promise<void> | null = null; private reader: Reader | null = null; private aluxes: Record<string, Alux> = {}; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private walk: THREE.WebGLRenderTarget; private walkScene = new THREE.Scene(); private keep: { map: THREE.Texture; at: THREE.Vector4; k: number; six: number } | null = null; private env = new Map<THREE.Texture, THREE.Texture>(); private gone = false; private own: Film | null = null; private hdr: boolean;
   constructor(private r: THREE.WebGLRenderer, private tier: Tier, private base: string, private hero: Hero, private field: Field | undefined) {
     // (beams, sparks and glow add up as light does, so phones get a picture with room for bright things too, if they can)
@@ -70,7 +71,7 @@ export class Show {
     g.update(dt, cam, me, st, size.y); this.surroundings(g); this.light(true); SUN.copy(SUN_DIR); MOVES.on.value = 0; WALKER.on.value = 0; const sm = r.shadowMap.enabled; r.shadowMap.enabled = false;
     try {
       h.shadow(r); if (g.sunLamp.intensity > 0.05 && h.root.visible) { const at = S.uWalkAt.value.set(me.x + SUNLEAN[0] * (me.y + 0.9), me.z + SUNLEAN[1] * (me.y + 0.9), 1 / 2.2, 1 / 2.2), ys = S.uWalkY.value.set(me.y + 2.4, 1 / 3); this.walkScene.children = [h.root]; const t = r.getRenderTarget(); r.setRenderTarget(this.walk); r.clear(); r.render(this.walkScene, lying(at, ys)); r.setRenderTarget(t); this.walkScene.children = []; S.uWalkMap.value = this.walk.depthTexture!; } else S.uWalkAt.value.set(1e6, 1e6, 1, 1);
-      g.before(cam, size.x, size.y, []); r.toneMappingExposure = 1.2;
+      this.count = r.info.render.triangles; g.before(cam, size.x, size.y, []); this.count2 = r.info.render.triangles; r.toneMappingExposure = 1.2;
       const go = () => { if (film) { film.size(size.x, size.y); film.focus = focus; film.aperture = aperture; film.extra = guide; film.render(g.scene, cam, target); } else { r.setRenderTarget(target); r.render(g.scene, cam); if (guide) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }; if (guide) withGuide(guide, cam.position, me, go, 1.2, 0.3); else go();
     } finally { SUN.copy(was); this.light(false); r.shadowMap.enabled = sm; }
   }
