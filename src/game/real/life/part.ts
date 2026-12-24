@@ -1,0 +1,11 @@
+// What every piece of the town's small life (animals, wind and smoke, bicycles and boats) gets to work with, and what it gives back.
+import type * as THREE from "three";
+import type { Folk } from "../folk";
+import type { Tier } from "../materials";
+import type { Field } from "../person";
+import type { Stage } from "../stage";
+
+export interface LifeKit { renderer: THREE.WebGLRenderer; tier: Tier; stage: Stage; /** where the files lie (".../real/") */ at: string; field?: Field; /** the townspeople, once they are there */ folk(): Folk | null; /** how high the floor is */ ground(x: number, z: number): number }
+/** One moment: where one looks from, where the learner is and how fast they go (m/s). */
+export interface Now { dt: number; /** seconds since it began */ t: number; eye: THREE.Vector3; cam: THREE.PerspectiveCamera | null; me: THREE.Vector3; speed: number }
+export interface Part { /** what is seen */ group: THREE.Object3D; /** what throws a shade near the learner (drawn with one plain material for all, stage.ts `moving`; bones and instances work, own shaders don't) */ shade?: THREE.Object3D; update(n: Now): void; dispose(): void }
