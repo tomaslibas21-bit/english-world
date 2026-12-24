@@ -111,4 +111,5 @@ write `done` and the time. When none of the others is free: the last line, which
 | Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | taken, 25 Dec 1:10 |
 | Streets 5: what ends in the air or is unfinished (station, police, hotel, clinic, lighthouse) | `review-28.md` | taken, 25 Dec 01:28 |
 | Streets 6: where things meet the ground, and depth in windows | `review-28.md` | free from 1:45 |
+| Her hair: loose waves from the temple down (and his with the same shading) | `hair.md` | taken, 25 Dec 1:32 (by the helper who does the two faces) |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
