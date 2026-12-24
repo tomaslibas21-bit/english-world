@@ -26,7 +26,7 @@ const on: Record<string, () => () => void> = {
   "sunny-cup": () => {
     const was = Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.clone()])), tray = { ...CEIBA_PASTRY_TRAY }; for (const k of Object.keys(bar) as (keyof typeof bar)[]) M[k].copy(bar[k]); Object.assign(CEIBA_PASTRY_TRAY, { x: -0.86, z: -3.0, width: 0.5, depth: 0.24 });
     // (right behind their left shoulder, over the counter, as on the photograph: cup and hands in the middle, the guest's face beyond them, they themselves at the edge)
-    COUNTER_VIEW.work = () => ({ pos: V3(-0.80, 1.74, -4.25), look: V3(-1.46, 1.20, -3.10) });
+    COUNTER_VIEW.work = () => ({ pos: V3(-0.86, 1.57, -4.32), look: V3(-1.46, 1.20, -3.10) });
     COUNTER_VIEW.edges = (close) => ({ face: V3(BAR.seat.x, 1.50, BAR.seat.z), across: close ? 0.30 : 0.36, faceAnchor: 0.3, edges: [...[-0.17, 0.17].flatMap((x) => [1.30, 1.70].map((y) => V3(BAR.seat.x + x, y, BAR.seat.z))), ...[-0.27, 0.12].map((x) => V3(BAR.tray.x + x, BAR.top, BAR.tray.z - 0.15))] });
     // (karaoke: between the tables, the stage before one; at the end from beside the singer, the café clapping)
     KARAOKE_VIEW.preview = () => ({ pos: V3(2.75, 1.62, 1.62), look: V3(6.05, 1.16, 2.72), fov: 48, rate: 18 });
