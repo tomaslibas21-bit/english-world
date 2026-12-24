@@ -6,6 +6,7 @@
 //   ground(k, "sun", x, z, w, d, { y, seed, rot, k, n })   round spots of sun that come through leaves (or back from panes across the street) where the sun itself doesn't get to; n: how many (0 to 1), fewer towards the wall (1 and more: as many everywhere, and the sides run out sharply; 1.3)
 //   ground(k, "leaves", …)   the other way round: shade of leaves on paving that lies in the sun; n: how much light still gets through (spot(k, "leaves", …): the same on a wall)
 //   spot(k, "patch", x, y, w, h, { tint, seed, k })   one thing on a wall, from its lower left corner; ground(k, "oil", x, z, w, d, { y }) one on the floor
+import { leafSunAt } from "../leafsun";
 import { sheetOnce } from "../thrift";
 import * as THREE from "three";
 import { rng, type Kit, type RGB, type V3 } from "../kit";
@@ -25,6 +26,7 @@ const TINT: Record<Wear, RGB> = { wall: [1, 1, 1], streak: [0.5, 0.47, 0.42], ru
 /** One sheet from `o`, along `u` (w metres) and `v` (h metres); `at`: which part of the thing it shows (m), `full`: how large the thing is. */
 function sheet(k: Kit, kind: Wear, o: V3, u: V3, v: V3, w: number, h: number, at: [number, number], full: [number, number], c: WearOpts) {
   const t = c.tint ?? TINT[kind], n = KINDS.indexOf(kind), P = (a: number, b: number) => k.place([o[0] + u[0] * a * w + v[0] * b * h, o[1] + u[1] * a * w + v[1] * b * h, o[2] + u[2] * a * w + v[2] * b * h]).p;
+  if (kind === "sun") { /* (people who stand there get the same spots) */ const A = P(0, 0), B = P(1, 1); leafSunAt(Math.min(A[0], B[0]), Math.min(A[2], B[2]), Math.max(A[0], B[0]), Math.max(A[2], B[2]), ((c.seed ?? 1) * 7.31) % 97, c.n ?? 0); }
   for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { S.p.push(...P(a, b)); S.q.push(at[0] + a * w, at[1] + b * h); S.s.push(full[0], full[1]); S.k.push(n, ((c.seed ?? 1) * 7.31) % 97, c.k ?? 1, c.n ?? 0); S.t.push(...t); }
 }
 export const spot = (k: Kit, kind: Wear, x: number, y: number, w: number, h: number, o: WearOpts = {}) => sheet(k, kind, [x, y, o.z ?? 0.005], [1, 0, 0], [0, 1, 0], w, h, [0, 0], [w, h], o);
