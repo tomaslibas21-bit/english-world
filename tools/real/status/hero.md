@@ -46,6 +46,11 @@ Done
 - His face has had the same repair (24 December, 22 h): eyeballs 9 mm further ahead, lids, brow and lips on a clean net, skin a little more even. **Speaking and smiling** (both): a smile made for these heads (corners
   more out than up, cheeks that rise, a soft fold beside the mouth) instead of the base target's, which ended in a sharp crease; mouths that close all along; teeth where they belong, ivory, darker the further back they
   stand; a dark inside; lids that unroll over the eyeball when they shut (his iris had shown through the lid in a blink). Her temple: strips of hair end at the hairline instead of running on as rows of dots.
+- **Hair in the shade** (24 December, 22:40, `SKY` in `hero-hair.ts`): the side of a wave that looks up and hairs that run level there catch the light from around, between locks it is dark and warm; from some metres away those gaps go into the mean instead of
+  staying black. Measured on `targets/hero-woman-cafe.jpg`: middle [64, 44, 34], there [65, 41, 29]. Her waves are 10 cm long instead of 13, ends thin out. His hairline begins hair by hair and gets denser over 1.5 cm. His cheeks, nose and ears are redder,
+  the shaved beard cooler (`"blush"` in `face/skin.py`).
+- **Phones**: from further off fewer triangles (`less` in `hero.ts`: skin and clothes use their coarser lists, strips of hair half or a third of their steps, lashes, teeth and hairs nobody sees are left out): at 4 m 15,500 (him) and 19,000 (her) instead of 47,000 and
+  58,000, at 2.2 m 29,000 and 32,000, in a talk 38,000 and 45,000. On computers the same for single hairs: 309,000 and 433,000 at 4 m. No holes in his hair any more (the scalp is painted like hair), no angular single hairs round hers.
 - Hairlines: hers 3 to 10 mm lower, thin bent baby hairs in all directions, roots as dark as the lengths, a thin line of skin at the parting; her left ear is free: hair runs over its top and falls
   behind it. His: a small peak, dips beside it, hairs that sweep outwards, a few long ones that hang into the forehead.
 - His shirt: folds from shoulders, armpits and over the belt (`FOLDS` in `hero-wear.ts`, the two sides differ), buttons with four holes.

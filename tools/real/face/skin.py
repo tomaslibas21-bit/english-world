@@ -16,7 +16,7 @@ JOB: {"head": "head.npz",        as for shape.py (V, F, mir)
       "tune": {"sheet": "sheet.npz", "ours": {"front": "ours-front.jpg", ...}, "share": .7},      (a second go) our head drawn with the first sheet, without hair, from the same cameras: where it still differs from the
                                  pictures in its large patches of colour, the sheet is corrected (what the head's own hollows and the film do to it falls out)
       "soften": {...},           what is meant to be kinder than in the pictures (0 to 1 each): "under" shade below and beside the eyes, "patches" uneven red and yellow, "spots" freckles and moles, "mouth" the tint round the
-                                 mouth, "low" the lower lip lighter (log), "lips" both less red, "brow" [[x, y, half its width], ...] and "thin": its rims are taken off, "front": lighter where it begins beside the nose
+                                 mouth, "low" the lower lip lighter (log), "lips" both less red, "brow" [[x, y, half its width], ...] and "thin": its rims are taken off, "front": lighter where it begins beside the nose, "blush": {"cheeks", "nose", "ears": redder there, "beard": cooler where it is shaved}
       "again": true,             (instead of "tune") takes the last correction again, out-more.npz: for a change of the finish only
       "out": "sheet.npz"}        rgb: square root of the skin's linear colour; w: how much of it was seen"""
 import json, os, sys, numpy as np, cv2
@@ -137,6 +137,9 @@ def finish(R, job, P, seen, EY, from_lid, pl, mm):
         if sf.get("front"): lift((sf["front"] * step(19, 12, ax) * step(9, 6, np.abs(y - mid)) * step(4, 7, ax) * seen).astype(np.float32), 1.6)
     calm = (1 - lips_) * step(2., 6., from_lid) * seen; brow_zone = step(6, 9, y) * step(34, 29, y) * step(66, 62, np.abs(x)); open_ = calm * (1 - brow_zone)
     if sf.get("patches"): m1, m2 = blur(c0, 5.), blur(c0, 30.); c0 = c0 - ((m1 - m2) * sf["patches"] + (c0 - m1) * .45 * sf["patches"]) * calm[..., None]
+    if sf.get("blush") and ("tune" in job or job.get("again")):  # (blood shows where skin is thin or the sun has been: cheeks, nose, ears redder; under a shaved beard it is cooler. Only in the last pass, or the correction by our own drawing would take it back)
+        b_ = sf["blush"]; ax = np.abs(x); red = b_.get("cheeks", 0) * np.exp(-(((ax - 41) / 19) ** 2 + ((y + 33) / 16) ** 2) ** 1.5) + b_.get("nose", 0) * np.exp(-((x / 14) ** 2 + ((y + 44) / 13) ** 2) ** 1.5) + b_.get("ears", 0) * step(64, 70, ax) * step(-60, -50, y) * step(24, 14, y); red = (red * (1 - lips_) * step(1., 4., from_lid) * seen)[..., None]; cool = (b_.get("beard", 0) * np.maximum(step(-46, -56, y) * step(70, 60, ax), step(50, 60, ax) * step(66, 60, ax) * step(-8, -24, y)) * step(-128, -112, y) * (1 - lips_) * seen)[..., None]
+        c0 = c0 + (blur(red[..., 0], 2.)[..., None] * np.float32([.105, -.040, -.030]) + blur(cool[..., 0], 2.)[..., None] * np.float32([-.075, .010, .070])).astype(np.float32); l = l - (.03 * blur(red[..., 0], 2.) + .05 * blur(cool[..., 0], 2.)).astype(np.float32)
     if sf.get("spots"): d = l - G(l, 1.6 * mm); l = l + (np.clip(-d - .05, 0, 1.2) * sf["spots"] * open_).astype(np.float32)
     if sf.get("mouth") and ends: z = np.exp(-((x / 34) ** 2 + ((y - (ends[0][1] - EY) * 1000) / 20) ** 2) ** 2) * (1 - lips_) * seen; c0 = c0 + (blur(c0, 30.) - c0) * (z * sf["mouth"])[..., None]
     if sf.get("lips") and ends: c0 = c0 + (blur(c0, 30.) - c0) * (lips_ * sf["lips"])[..., None]
