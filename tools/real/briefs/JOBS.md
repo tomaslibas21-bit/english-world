@@ -34,7 +34,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms, second round D: airport, museum, hotel, bus station | `rooms-2.md` | done, 24 Dec 15:42 |
 | Town: small life | `town.md` | taken, 24 Dec 15:20 |
 | Rooms, second round A: Lucía, El Muelle, market, billiard bar | `rooms-2.md` | taken, 24 Dec 15:31 |
-| Rooms, second round C: flat, Dan's house, Línea Clara, Brotecito, gym | `rooms-2.md` | free |
+| Rooms, second round C: flat, Dan's house, Línea Clara, Brotecito, gym | `rooms-2.md` | taken, 24 Dec 15:43 |
 | The sound of the place | `sound.md` | free |
 | Rooms, second round B: bank, pharmacy, clinic, post, police, town hall, visitors | `rooms-2.md` | free |
 | Rooms, second round E: Hilos, salon, Tienda El Faro, car rental | `rooms-2.md` | free |
