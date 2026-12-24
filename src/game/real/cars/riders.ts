@@ -13,7 +13,7 @@
 // game's Motion has them as yaw * pace and surge), `cam`, `h`: as for hero.update. Shadows as ever: hero.shadow or castWalker.
 import * as THREE from "three";
 import type { Hero } from "../hero";
-import { growFingers } from "./fingers";
+import { fingersOf } from "./fingers";
 import { hop, keep, plan, type Kept, type Way } from "./hop";
 import { HAND, Puppet, Q4, SIDE, V3, clamp, near, ss, type V } from "./puppet";
 import { REST, Sitter, type Drive } from "./seat";
@@ -30,14 +30,14 @@ export interface Step { out: boolean; k: number; at: V; yaw: number }
 export const pace = (k: number) => 0.3 * k + 0.7 * k * k * (3 - 2 * k);
 export interface Driver { readonly hero: Hero; readonly sitter: Sitter; readonly puppet: Puppet; /** a place in the world they look at */ look: V | null; door: number; side: 1 | -1; drive(dt: number, car: RealCar, d: Drive, cam: THREE.PerspectiveCamera, h: number): void; hop(dt: number, car: RealCar, s: Step, cam: THREE.PerspectiveCamera, h: number): void; leave(): void }
 export function makeDriver(hero: Hero): Driver {
-  const move = hero.move, J = move.J.map((j) => [j.x, j.y, j.z]), p = new Puppet(J, move.parents as number[]), skin = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh, F = [0, 1].map((s) => growFingers(skin, J, HAND + s * SIDE)); p.hands = F.map((f) => f.paw); const sit = new Sitter(p, hero.who === "man", hero.who === "man" ? 1 : 2), wind = V3(), look = V3(), still: Drive = { going: { v: 0, steer: 0 }, side: 0, ahead: 0 };
+  const move = hero.move, J = move.J.map((j) => [j.x, j.y, j.z]), p = new Puppet(J.slice(0, 22), (move.parents as number[]).slice(0, 22)), skin = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh, F = [0, 1].map((s) => fingersOf(skin, J, HAND + s * SIDE)); p.hands = F.map((f) => f.paw); const sit = new Sitter(p, hero.who === "man", hero.who === "man" ? 1 : 2), wind = V3(), look = V3(), still: Drive = { going: { v: 0, steer: 0 }, side: 0, ahead: 0 };
   // `u`: 1 sitting, 0 standing, between the two on the way
   let car: RealCar | null = null, d: Drive = still, u = 1, A: Kept | null = null, B: Kept | null = null, W: Way | null = null, own = false; const at = V3(), place = { at: V3(), rot: 0 };
   const stand = () => { for (let i = 0; i < p.n; i++) p.L[i].copy(move.L[i]); p.hip.copy(move.hip).add(p.J[0]); mi.copy(car!.body.matrixWorld).invert(); const y = new THREE.Euler().setFromQuaternion(hero.root.quaternion, "YXZ").y - new THREE.Euler().setFromRotationMatrix(car!.body.matrixWorld, "YXZ").y; A = keep(p, at.copy(hero.root.position).applyMatrix4(mi), y, A ?? undefined); A.fingers = [REST, REST]; };
   const over = (dt: number) => {
     if (!car) return; sit.look = self.look ? look.copy(self.look).applyMatrix4(mi.copy(car.body.matrixWorld).invert()) : null; if (own) stand(); sit.update(dt, car.cockpit, "driver", d, wheelTurn(car)); place.at.copy(sit.o); place.rot = 0;
     if (u < 1 && A) { B = keep(p, sit.o, 0, B ?? undefined); B.fingers = sit.fingers; if (!W) W = plan(p, A, B, car.cockpit, car.roofed); self.side = W.side; hop(p, A, B, W, u, place); } self.door = car.roofed && W && u < 1 ? ss(0.02, 0.22, u) * ss(1, 0.8, u) : 0;
-    for (let i = 0; i < p.n; i++) move.L[i].copy(p.L[i]); move.hip.copy(p.hip).sub(p.J[0]); F.forEach((f) => f.paw.turns.forEach((q, i) => q.forEach((t, k) => f.bones[i][k].quaternion.copy(t)))); m4.makeRotationY(place.rot).setPosition(place.at).premultiply(car.body.matrixWorld).decompose(hero.root.position, hero.root.quaternion, one);
+    for (let i = 0; i < p.n; i++) move.L[i].copy(p.L[i]); move.hip.copy(p.hip).sub(p.J[0]); F.forEach((f) => f.paw.turns.forEach((q, i) => q.forEach((t, k) => { f.bones[i][k].quaternion.copy(t); if (f.at) move.L[f.at[i][k]].copy(t); }))); m4.makeRotationY(place.rot).setPosition(place.at).premultiply(car.body.matrixWorld).decompose(hero.root.position, hero.root.quaternion, one);
   };
   /** (the wind comes over the windscreen: less of it than there is outside) */
   const blow = (dt: number, v: number, side: number, roofed: boolean) => { wind.x = near(wind.x, -side * 0.35, dt, 3); wind.y = near(wind.y, Math.abs(v) * 0.16, dt, 3); wind.z = near(wind.z, roofed ? -v * 0.12 : -v * 0.62, dt, 3); hero.wind = wind; };

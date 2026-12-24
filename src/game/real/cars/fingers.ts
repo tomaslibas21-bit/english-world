@@ -3,7 +3,7 @@
 // outwards the skin runs into five ends, and where two of them meet is the web between two fingers. Each gets three bones,
 // at the places where a hand has them, and the skin round them follows.
 import * as THREE from "three";
-import { Paw, SIDE, HAND, V3, ss, type V } from "./puppet";
+import { Paw, V3, ss, type V } from "./puppet";
 
 /** Finds the fingers of the hand that follows bone `hand` in `skin`, adds their bones to `bones[hand]` and to the skeleton, and gives the skin's points to them. */
 export function growFingers(skin: THREE.SkinnedMesh, joints: readonly (readonly number[])[], hand: number): { paw: Paw; bones: THREE.Bone[][] } {
@@ -37,4 +37,10 @@ export function growFingers(skin: THREE.SkinnedMesh, joints: readonly (readonly 
   for (let i = 0; i < P.count; i++) { const v = id[i], q = v >= 0 ? give[v] : null; if (!q) continue; const h = of(i); let rest = -1, rw = 0; for (let j = 0; j < 4; j++) if (I.getComponent(i, j) !== hand && W.getComponent(i, j) > rw) { rw = W.getComponent(i, j); rest = I.getComponent(i, j); } if (h < 0.95 && rest >= 0 && q[1] < 0.02) continue; const b = base + q[0] * 3, S: [number, number][] = [[hand, q[1] * h], [b, q[2] * h], [b + 1, q[3] * h], [b + 2, q[4] * h]]; if (rest >= 0 && rw > 0.01) { S.sort((x, y) => x[1] - y[1]); S[0] = [rest, rw]; } const sum = S.reduce((a, x) => a + x[1], 0); for (let j = 0; j < 4; j++) { I.setComponent(i, j, S[j][0]); W.setComponent(i, j, S[j][1] / sum); } }
   I.needsUpdate = W.needsUpdate = true; return { paw, bones };
 }
-export const handOf = (s: number) => HAND + s * SIDE;
+const FINGERS = ["thumb", "index", "middle", "ring", "pinky"];
+/** The fingers of a hand: its own bones where the body came with them (named as thumb_01_l …), else grown. `at`: their places in the skeleton. */
+export function fingersOf(skin: THREE.SkinnedMesh, joints: readonly (readonly number[])[], hand: number): { paw: Paw; bones: THREE.Bone[][]; at: number[][] | null } {
+  const sk = skin.skeleton, sd = joints[hand][0] > 0 ? "l" : "r", at = FINGERS.map((f) => [1, 2, 3].map((k) => sk.bones.findIndex((b) => b.name === `${f}_0${k}_${sd}`))); if (at.some((f) => f.some((i) => i < 0))) return { ...growFingers(skin, joints, hand), at: null };
+  const P = skin.geometry.getAttribute("position"), I = skin.geometry.getAttribute("skinIndex"), W = skin.geometry.getAttribute("skinWeight"), v = (i: number) => V3(...(joints[i] as [number, number, number])), tips = at.map((f) => { const a = v(f[1]), b = v(f[2]), u = b.clone().sub(a).normalize(), t = b.clone(); let d = 0; for (let i = 0; i < P.count; i++) { if (I.getX(i) !== f[2] || W.getX(i) < 0.6) continue; const q = V3(P.getX(i), P.getY(i), P.getZ(i)), e = q.sub(b).dot(u); if (e > d) { d = e; t.copy(b).addScaledVector(u, e); } } return t; });
+  return { paw: new Paw(sd === "l" ? 1 : -1, v(hand), at.map((f) => f.map(v)), tips), bones: at.map((f) => f.map((i) => sk.bones[i])), at };
+}
