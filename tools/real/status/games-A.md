@@ -94,3 +94,9 @@ On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts
   Whoever waits is put at the table's side for that picture (score in `ahead`: beside the line, not near the camera) and is back where they were after it. No aiming line, no rings meanwhile.
 - The back lies turned over the table (`BB`: the right shoulder up): the elbow no longer sticks up beside the head.
 - The cloth is paler, warmer and shows its threads when one looks along it; from above it is as it was.
+
+## Billiards from above, fifth round: 25 Dec 0:05
+- **Table** (`rooms/billiards.ts`, `band`, `turn`): round corners (5.8 cm) and a round upper edge, lighter, warmer wood. Cement tiles of 13.5 cm (`uvs`), as on the photograph.
+- **Floor while one aims** (`calmFloor`): it only gets darker now, it no longer turns grey; the tiles round the rug more than the rug itself.
+- **Camera** (`TABLE_EYE`): nearer and closer to the middle of the table; the table is 7 % larger. Don Memo looks on from beside the middle of the table (on upright phones from the far end, where there is room for him).
+- **Grey and white hair** (`cast/hair.ts`, everybody one talks to): no longer violet and glittering: `gPale` (warmer, less shine), `gFar` (calmer where a hair is thinner than a pixel).
