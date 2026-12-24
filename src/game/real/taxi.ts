@@ -157,5 +157,7 @@ export class Cars {
   far(on: boolean) { for (const k of this.kinds) k.far.visible = on; }
   /** the shapes of cars `from` on, for the picture of what moves (stage.ts) */
   moving(from: number): THREE.Group { const g = new THREE.Group(); this.kinds.forEach((k) => { for (const i of k.at) if (i >= from) { const o = new THREE.Mesh(k.far.geometry); o.matrixAutoUpdate = false; o.matrix = this.m[i]; g.add(o); } }); return g; }
-  *all(): Generator<[THREE.BufferGeometry, THREE.Matrix4]> { for (const k of this.kinds) for (const i of k.at) yield [k.far.geometry, this.m[i]]; }
+  /** how many of them (the first ones) stand where they are for good: only these shade the ground in the light bake */
+  standing = Infinity;
+  *all(): Generator<[THREE.BufferGeometry, THREE.Matrix4]> { for (const k of this.kinds) for (const i of k.at) if (i < this.standing) yield [k.far.geometry, this.m[i]]; }
 }
