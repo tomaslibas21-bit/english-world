@@ -40,8 +40,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 |  | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |
 | town taxi stand | `town-taxi.jpg` | town-4 | 8.2 | 6 |  | seen on the phone's tier: the thatch lies in even rows; fewer spots of sun on the cars than on the photograph; no yellow box lines on the asphalt |
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 |  | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
-| town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
-| town gas station | `town-gas.jpg` | town-4 | 8.1 | 6 | | paving pinker than on the photograph; trunks smoother; the lawn's bare patch is large; the east part's light has to arrive |
+| town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 | 01:41 | trees at the park's corner with large leaves; the pink car itself only drives by |
+| town gas station | `town-gas.jpg` | town-4 | 8.1 | 6 | 01:41 | paving pinker than on the photograph; trunks smoother; the lawn's bare patch is large; the east part's light has to arrive |
 | town police, by the square | `town-police.jpg` | town-4 | 8.2 | 5 |  | the slabs are three times as large as the pavers beside them; window frames brighter red than the photograph's; nobody walks there close to |
 | town park | `town-park.jpg` | town-4 | 8.2 | 6 |  | no spots of shade on the paving (the sun comes from the crossing, no place for a tree); on phones the shrubs in front are finer and paler than the photograph's hibiscus |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
@@ -53,7 +53,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
 | room museum | `room-museum.jpg` | review-14 | 8.2 | 6 |  | the stela's carving is coarser than on the photograph; the case in front stands as a grey block; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
-| town lotería tables | `town-loteria.jpg` | town-4 | 8.1 | 5 |  | the canopy hangs nearer to the camera than on the photograph; few people at the first table; hair of the old man is one smooth piece |
+| town lotería tables | `town-loteria.jpg` | town-4 | 8.1 | 5 | 01:41 | the canopy hangs nearer to the camera than on the photograph; few people at the first table; hair of the old man is one smooth piece |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 | 00:52 | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.2 | 6 |  | the wet sand beside the posts grey and flat, on the photograph warm with a palm's shade; the chimney's white wall is missing under its two pots; ropes thinner |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:53 | the rock under the lighthouse is of smooth blocks; clouds alike |
