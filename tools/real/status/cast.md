@@ -7,7 +7,15 @@ Done
   (`cast.py`), one painted skin (`skin_cast.py`), clothes cut in the page from a smooth suit (`cast/cloth.ts`, `cast/wear.ts`), hair grown
   lock by lock (`cast/hair.ts`) and one way to move (`cast/life.ts`). What is different from person to person: the body in
   `tools/real/cast_people.py`, the looks in `src/game/real/cast/people.ts`.
-- Mariana (`mia`).
+- **43 people**, each after their portrait: Mariana; Lucía and Luis; everybody the game puts behind a counter, at a desk or standing in a
+  room (chloe okafor aaron gloria olivia chuck ben walter priya kevin nina jake tienda reyes marcus whitaker / brooks greg kate paul emily
+  sam emma / jessie harold denise diaz grant rita patel dan nora maria vanessa russo carter jordan tyler aduana memo). Memo has no
+  portrait: he is as `npcs.ts` says.
+- What the list can ask for: hair (curls, waves, straight, braids with ribbons, short, combed, bald, grey), moustaches and beards, glasses,
+  earrings; shirts, polos, guayaberas, blouses, jackets, white coats, waistcoats, ties, scarf, aprons, skirts, belts, uniforms with
+  badges, name tags, lanyards, stethoscope, headphones (`cast/extras.ts`, `cast/prints.ts`). Another person is about eight lines.
+- Numbers: computer 150,000 to 270,000 triangles each, phone 63,000 to 96,000; made in 1 to 5 s (computer) and 0.6 to 2.5 s (phone) on this
+  slow machine, in steps, so that the page goes on drawing. Downloads: 190 KB for all together, skin 170 KB (phone 40), 18 KB a person.
 - A page of its own: `real-cast.html`, pictures from the shell with `tools/real/cast.mjs` (its head says how). Opens in a second.
 - The trio under the kiosk's roof: guitar, marimba and double bass built anew (wood, strings, frets, pegs, a painted front with the
   band's name), three players of their own in white guayaberas (`chema`, `nacho`, `kiko` in `folk.py`), hands with fingers that bend
