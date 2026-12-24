@@ -33,3 +33,11 @@ Film again: `node tools/real/stepfilm.mjs OUT mv.json --woman --size=720x540 --f
 6. **From in front**: arms pump alike and stiff, fingers now and then spread like claws: shoulders turn 10 to 15° against each other, fingers bent 30 to 45°, wrists 50 ms late.
 7. **Hair one solid mass, shirt stiff** (most of all while turning): tips 100 to 180 ms late, 6 to 10 cm to the side; the shirt's hem 2 to 4 cm of its own.
 8. **Things before the camera along the promenade**: a bench, somebody who sits, the big letters cover her wholly: camera 60 to 80 cm higher there, or they fade to 10 % within 67 ms.
+
+### Tables from the same art director (23:32), for points 1, 2 and 4
+
+ms · what the foot does (cm before or behind the hips) · hips against standing (cm) · knee of the standing leg bent · chest forward
+
+- **Stop out of a run**: 0 left touches 25 ahead · −4 · 20° · 10° | 100 left takes the weight · −10 · 38° · 3° | 200 right plants 43 ahead · −12 · 28° · −7° | 300 right brakes · −16 · 48° · −9° | 433 left settles 12 behind · −9 · 30° · −3° | 600 both planted · −3 · 14° · 2° | 767 stands · 0 · 5° · 0°
+- **Turning round to the left**: 0 left brakes 30 ahead · −6 · 25° · 8° | 133 right plants 32 to the outside · −13 · 42° · 0° | 233 right loaded, hips turned by 45° · −18 · 55° · 9° | 333 left plants, turned by 120° · −15 · 43° · 13° | 433 right lets go, hips at 180° · −9 · 32° · 18° | 567 right lands 22 ahead · −5 · 23° · 14°
+- **Jump onto a wall of 45 cm** (hips against the ground they came from): 0 right, last step · −6 · 26° · 12° | 133 left plants beside the wall · −14 · 48° · 22° | 233 left toe leaves · +5 · 8° · 15° | 400 right knee drives up · +43 · 85° · 12° | 533 highest, both feet clear · +51 · 75° · 10° | 683 right lands on the wall's middle · +40 · 28° · 14° | 800 takes the weight · +30 · 55° · 23° | 933 pushes off · +43 · 16° · 15°
