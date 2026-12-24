@@ -104,4 +104,6 @@ write `done` and the time. When none of the others is free: the last line, which
 | Faults in streets, one for each (shapes until 1:00, the rest until 1:45) | `review-22.md` | done, 25 Dec 00:25 |
 | Small games 4: how the surfer gets off the board, turns, paddles; the workout's feet (until 1:45) | `review-23.md` A | done, 25 Dec 0:38 |
 | Small games 5: karaoke: the free hand, the face, hair and shorts (until 1:45) | `review-23.md` B | done, 25 Dec 00:14 (hand, face, chest; hair and shorts not)  |
+| Movement 8: braking, turning round, landing: from recorded people (until the usage ends) | `review-24.md` A | free |
+| Movement 9: weight in jog and run, shirt and hair that follow (until the usage ends) | `review-24.md` B | free |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
