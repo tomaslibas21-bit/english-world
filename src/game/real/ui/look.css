@@ -248,6 +248,13 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .hud > .photo-finder .photo-reticle { opacity: .5; }
 [data-look="film"] .hud > .photo-finder[data-ready="true"] { box-shadow: 0 0 0 150vmax #0b141a3d; }
 [data-look="film"] .hud > .photo-finder[data-ready="true"] :is(i, .photo-reticle) { opacity: 1; }
+/* (near the thing the learner holds the phone up: its dark edge lies round the picture, a small lens in it) */
+[data-look="film"] .hud > .photo-finder::before { content: ""; position: absolute; inset: -9px -24px; border: 9px solid #0b0e10; border-inline-width: 24px; border-radius: 27px; pointer-events: none; opacity: 0; transform: translateY(26px) scale(1.05); transition: opacity .3s ease, transform .42s cubic-bezier(.2, .8, .3, 1);
+  box-shadow: 0 0 0 1.5px #687277, 0 0 0 3px #1b2124, 0 22px 46px -10px #000b, inset 0 0 0 1px #0009; }
+[data-look="film"] .hud > .photo-finder::after { content: ""; position: absolute; left: -16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #46545c, #11171a 60%); pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"]::before { opacity: 1; transform: none; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"]::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { [data-look="film"] .hud > .photo-finder::before { transform: none; transition: none; } }
 
 /* ---------- the snorkel tour: a low pane of dark glass, the sea stays in sight round it ---------- */
 [data-look="film"] .cenote-tour-card { color: var(--ink); background: rgba(8, 20, 25, .66); backdrop-filter: blur(9px); border-radius: 18px; box-shadow: 0 0 0 1px var(--glass-edge), 0 14px 34px -14px #000a; }
