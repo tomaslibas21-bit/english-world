@@ -17,6 +17,7 @@ takes the `-s` ones, `rigo.bin`, `hero-man.bin` or `hero-woman.bin`).
 | The learner (man, woman) | `python3 hero_body.py man DIR` (body, face with `hero_face.py`: eyes, lids, lips; how the arms hang), `python3 hero_wear.py man DIR` (cuts, sews and drapes the clothes, 3 to 6 minutes; `ONLY=shirt` one piece, `PARTS=1` only collar, belt and such again), `python3 hero_pack.py man DIR MOCAP_DIR ../../public/real`, `python3 hero_skin.py man DIR ../../public/real 2048`; the same with `woman`. Look at them in `/real-studio.html` (`studio.mjs`) |
 | Nayeli's head for the surf lesson, after any new `hero-woman` | `python3 surf_head.py ../../public/real` (a second; needs nothing else) |
 | The townspeople | `HERO=dir python3 folk.py OUT_DIR [id …]` (`dir`: where `man-uv.npz` and `woman-uv.npz` are, from `hero.py`, `pack_hero.py` and `skin_hero.py`, which only the townspeople's bodies and skins still come from; `SHOW=dir` also takes pictures), `python3 pack_folk.py OUT_DIR MOCAP_DIR ../../public/real` |
+| What makes a room heavy on phones | `npx tsx tools/real/weigh_room.ts ROOM`: triangles by the function that made them, computer and phone |
 | Checks after building anything (no browser, seconds) | `npx tsx tools/real/check_hang.ts` (what touches nothing that stands on the ground: things without a support), `npx tsx tools/real/check_back.ts` (surfaces one sees from behind, so looks right through) |
 | Checks after moving anything | `python3 check_ground.py shapes` (bare ground), `node check_places.mjs` (people in the air or in the road, things in the roadway) |
 
