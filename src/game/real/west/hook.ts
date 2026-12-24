@@ -7,7 +7,7 @@ import { fieldOf, type Field } from "../person";
 import { breath, warm } from "../rooms/room";
 import type { Stage } from "../stage";
 import { FAR_CUT } from "../far/ground";
-import { WEST, base, floor, isWest, treads } from "./plan";
+import { CEN, WEST, base, floor, isWest, treads } from "./plan";
 import type { West } from "./west";
 
 /** How far east of the place it is fetched (x), and up to where it is drawn once it is there. */
@@ -33,6 +33,8 @@ export class Out {
   /** The learner's own field and ours are one set of numbers all people share: this place's when they are out here. */
   light(town: Field | undefined, x: number) { if (!this.west?.field || !town) return; const on = this.lit ? x < -111 : x < -112.5; if (on === this.lit) return; this.lit = on; const u = fieldOf(town), f = on ? this.west.field : town; u.uField.value = f.map; u.uFieldAt.value = f.at; }
   update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3) { if (this.west?.group.visible) this.west.update(dt, cam, me); }
+  /** How deep the cenote is at a place (m of water over its bed or its steps), or null: no water there. */
+  depth(x: number, z: number): number | null { if (!this.west || Math.hypot(x - CEN.x, z - CEN.z) > 7.6) return null; const f = floor(x, z), d = f === null ? 0 : CEN.y - base(x, z) - f; return d > 0.02 ? d : null; }
   /** The learner in the cenote's water: true while they swim (then the figure is placed and posed there). */
   bathe(...a: Parameters<West["bathe"]>): boolean { return this.west?.bathe(...a) ?? false; }
   film(...a: Parameters<West["film"]>) { this.west?.film(...a); }

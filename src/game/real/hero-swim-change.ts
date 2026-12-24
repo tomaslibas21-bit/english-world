@@ -41,7 +41,7 @@ export class Bather {
   private look: { kind: "in" | "out"; t: number; from: THREE.Vector3; at: THREE.Vector3 } | null = null; private was = { p: V(), q: new THREE.Quaternion(), fov: 50, held: false }; private a = V(); private b = V(); private down = [true, true];
   constructor(private T: BatherHost) { this.prints = new Prints(T.tier); this.drops = new Drops(T.tier, T.time, -99); T.group.add(this.prints.mesh, this.drops.mesh); if (import.meta.env.DEV) Object.assign(globalThis, { BATHER: this }); }
   /** near the water: get it ready */
-  call() { if (this.asked) return; this.asked = true; const T = this.T; void makeSwimmer(T.renderer, T.tier, T.hero, T.at, T.field).then(async (s) => { if (this.gone) return s.dispose(); await T.ready?.(s); if (this.gone) return s.dispose(); this.swimmer = s; }, (e) => { console.warn("swimwear", e); }); }
+  call() { if (this.asked) return; this.asked = true; const T = this.T; void makeSwimmer(T.renderer, T.tier, T.hero, T.at, T.field).then(async (s) => { if (this.gone) return s.dispose(); T.hero.root.userData.swimwear = s; /* (who draws them in a water of their own makes these ready, too: west/swim.ts) */ await T.ready?.(s); if (this.gone) return s.dispose(); this.swimmer = s; }, (e) => { console.warn("swimwear", e); }); }
   /** in swimwear, or about to be */
   get on() { return !!this.swimmer?.on; }
   /** they are out of sight: dry and dressed when they are seen again */
@@ -77,7 +77,7 @@ export class Bather {
   /** After the camera has its place: true, if it is down at their feet for now. */
   film(cam: THREE.PerspectiveCamera, aspect: number): boolean {
     this.drops.update(cam, this.T.renderer.domElement.height); this.swimmer?.near((2 * Math.tan((cam.fov * Math.PI) / 360)) / this.T.renderer.domElement.height * cam.position.distanceTo(this.T.hero.head)); const L = this.look; if (!L) return false;
-    this.was.p.copy(cam.position); this.was.q.copy(cam.quaternion); this.was.fov = cam.fov; this.was.held = true; const p = this.T.hero.root.position; const dx = p.x - L.at.x, dz = p.z - L.at.z; this.a.set(L.at.x + dx * 0.9, L.at.y, L.at.z + dz * 0.9); cam.position.copy(L.from); cam.position.x += dx * 0.55; cam.position.z += dz * 0.55; cam.lookAt(this.a); cam.fov = aspect < 0.9 ? 46 : 34; cam.near = 0.05; SEE.a.value.w = 0; return true;
+    this.was.p.copy(cam.position); this.was.q.copy(cam.quaternion); this.was.fov = cam.fov; this.was.held = true; const p = this.T.hero.root.position; const dx = p.x - L.at.x, dz = p.z - L.at.z; this.a.set(L.at.x + dx * 0.9, L.at.y, L.at.z + dz * 0.9); cam.position.copy(L.from); cam.position.x += dx * 0.78; cam.position.z += dz * 0.78; cam.lookAt(this.a); cam.fov = aspect < 0.9 ? 46 : 34; cam.near = 0.05; SEE.a.value.w = 0; return true;
   }
   /** drops from fingers, elbows, hems and hair; a gush where they come out */
   private drip2(dt: number) {
