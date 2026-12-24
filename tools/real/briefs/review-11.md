@@ -1,0 +1,23 @@
+# Review 11: the man one plays as, beside his target picture (24 Dec, 15:30)
+
+The same portrait sculptor compared `compare-man.jpg` (0.71 mm to a pixel) and `his-hair-sun.jpg`. Marks at talking distance: proportions 8, profile 8, middle forms 5, eyes 4.5, expression 5, skin 4, beard shade 2.5, hair outline 6, hair as hair 5.5; all together **5.5**.
+"His proportions are far closer to the target than one thinks. He reads as a groomed, slightly artificial man of 23." Wanted: about 30, elegant, masculine, calm.
+Keep: height of the head, height of the forehead in the middle (both hairlines begin at the same pixel), distance and width of the eyes, length and reach of the nose, nose to mouth, height of the chin, depth of the skull, direction of the hair, brown eyes, the small moles, width of the neck.
+
+## In this order (1 to 4 bring the most)
+
+1. **Eyes and lids: glass beads in shallow sockets.** Balls 1.5 to 2 mm deeper; upper lid 0.8 to 1 lower in the middle (covers more of the iris), fold of 2 to 3 mm one sees; lower lid 0.8 to 1.2 thick, a shallow trough 5 to 7 mm below; pink inner corners #A76558; white #D8CBC0, darker under the lid; iris #493020 with uneven rays, soft ring; catch light 40 % weaker, cornea .10 to .15 rough.
+   (The lids of review-10, point 1, and the eyes of its point 6 hold for him too.)
+2. **Skin: even, waxy.** Forehead #C68F72 .43, temples #B78063 .54, upper cheeks #C9896E .50, nose #CB896E .38, under the eyes #AC705D .56, jaw before the beard #B98165 .53, neck #B17A5D .55, ears #C47E65 .48. Uneven at 1 to 4 and 8 to 20 mm (4 to 7 of 255). Pores most beside the nose and on the inner cheeks. Less shine on the forehead.
+3. **Stubble: as good as missing**, and it is what makes him 30 and a man. Hairs #39271F, .68 rough, 0.3 to 0.6 mm, uneven direction and distance; darker by 12 to 16 % on the chin and under the lower lip, 10 to 13 moustache, 9 to 12 jawline, 4 to 7 lower cheeks, fading to the cheekbones and down the neck. A cool brown shade #796053 under single dots, never one grey mask.
+4. **Hairline: a cap with square corners.** Middle stays. Temple corners 4 to 6 mm back on the slant; edge uneven by 1 to 3 mm, sparse to full over 4 to 7 mm; 6 to 10 swept locks across the front, 8 to 18 mm wide; a few come 5 to 8 mm forward over the forehead; pointed sideburns 5 to 7 mm shorter with soft square ends; nape 6 to 8 mm lower in the middle,
+   the last 10 to 15 mm feathered (now it ends in a level line). Colours #251B17, second #423027, lights #594035, .40 to .50, shine along the hair.
+5. **Brows: thin and drawn.** 2 to 2.5 mm thicker, mostly downwards; inner two thirds 1 to 1.5 lower; ridge of the brow 1.5 to 2 forward; middle filled; no sharp peak; tails 2 to 3 mm shorter; hairs overlap, up first, then outward, no row of spikes; #33241D, .65.
+6. **Cheekbones and cheeks: one blown-up surface between eyes and jaw.** Outer cheekbones 2 to 3 mm forward and 1 to 2 out; hollow under them 1.5 to 2; 1 to 1.5 of flesh right under the lower lids; a dip of 0.6 to 1 where the wing of the nose meets the cheek; left and right differ by 0.5 to 0.8.
+7. **Jaw, chin, neck: tapers too much.** At the height of the mouth he is 155 pixels wide, the target 169: angles of the jaw 4 to 5 mm wider on each side, chin 2 to 3; underside of the chin a little flatter; groove under the lower lip 1 to 1.5 deeper; under the jaw 2 to 3 in, so that jaw and neck part; cords of the neck 1.5 to 2.
+8. **Mouth: a manufactured smile.** Corners 1.5 to 2 mm down, one stays 0.5 higher; mouth 2 to 3 narrower; upper lip 0.8 to 1 thicker; bulge of the lower lip 0.5 to 1 flatter; ridges of the groove 0.5 to 0.8. #99594D, #B96F62, line between #593128, .43 to .50, fine lines. Relaxed and sure, a trace of a smile.
+9. **Nose from the front runs into the cheeks.** Upper bridge 1 mm narrower on each side, side planes; wings 1 to 1.5 wider on each side and 1.5 to 2 forward; nostrils 1 to 1.5 higher, 2 to 3 deeper, inside #613B2D; tip in two soft halves with 0.4 between.
+10. **Ears vanish from the front**: 8 to 12 degrees out (5 to 7 mm more of them to see), hollow 2 to 3 deeper, inner ridge 1.5 to 2, rim 2.5 to 3.5 thick, warmer at rim and lobe #C67C62.
+
+**Shirt: moulded rubber, not washed linen.** Collar tips sharp, with a clear fold; cloth 0.5 to 0.8 mm, folded edges 1.5 to 2; the flap behind straight (its middle hangs 10 to 15 mm too low); collar 3 to 8 mm off the neck, uneven; 3 to 5 shallow slanting folds on the shoulders, 2 to 5 mm deep; the two sides of the opening differ by 5 to 10 mm; off-white buttons with four holes, 10 to 11 mm;
+washed powder blue #AEC4DB instead of grey green; .78 to .86 rough with a fine weave; double seams 3 to 5 mm from the edges, a little puckered.
