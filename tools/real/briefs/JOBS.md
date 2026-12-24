@@ -64,7 +64,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Surfing, third round: board, body, wave | `review-15.md` D, `surf-2.md` | done, 24 Dec 20:09 |
 | Cars with weight, and who is in them | `review-15.md` G, `cars.md` | taken, 24 Dec 19:20 |
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | taken, 24 Dec 19:29 |
-| Being there: what the two do when nobody steers them | `review-15.md` C | taken, 24 Dec 19:44 |
+| Being there: what the two do when nobody steers them | `review-15.md` C | done, 24 Dec 20:11 |
 | Wind, flags, sea from the air, birds | `review-15.md` H | taken, 24 Dec 19:50 |
 | Town, fourth round 3: the square | `town-4.md` | taken, 24 Dec 19:58 |
 | Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | taken, 24 Dec 20:09 |
