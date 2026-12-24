@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { LINE, fineMaterial } from "../hero-hair";
 import { brows, edgeAt, lashes } from "../hero-face";
 import { HeroPack } from "../hero-pack";
-import { BASE, faceSheets, heroEye, heroSkin, onSheets, type FaceMap } from "../hero-skin";
+import { BASE, TAN, faceSheets, heroEye, heroSkin, onSheets, type FaceMap } from "../hero-skin";
 import { heroFiles, type Who } from "../hero";
 import { Strands, geometry, normalFrom, normals, personMaterial, random, refine, type Body, type PersonLook, type Surf } from "../person";
 
@@ -19,7 +19,7 @@ export interface HeadHost {
 }
 /** skin under the hair, the skin's own colour, how the sun has coloured it, eyes, how dark the brows are */
 const LOOKS: Record<"man" | "woman" | "coach", { under: N3; base: N3; sun: N3; iris: [string, string, string]; brow: number }> = {
-  man: { under: [0.33, 0.29, 0.265], base: BASE.man, sun: [1, 1, 1], iris: ["#1f100a", "#46290f", "#7a4d24"], brow: 1 }, woman: { under: [0.19, 0.185, 0.20], base: BASE.woman, sun: [0.98, 0.935, 0.885], iris: ["#23170d", "#5e3f22", "#95622f"], brow: 1 },
+  man: { under: [0.33, 0.29, 0.265], base: BASE.man, sun: TAN.man, iris: ["#1f100a", "#46290f", "#7a4d24"], brow: 1 }, woman: { under: [0.19, 0.185, 0.20], base: BASE.woman, sun: TAN.woman, iris: ["#23170d", "#5e3f22", "#95622f"], brow: 1 },
   coach: { under: [0.20, 0.19, 0.19], base: [0.374, 0.166, 0.088], sun: [1, 1, 1], iris: ["#120a06", "#2c170b", "#4f2c14"], brow: 0.34 },
 };
 export interface Head { /** head and neck as a body of their own (for what grows on it) */ body: Body; EY: number; hc: N3; /** below 0: what belongs to an ear, by the body's points */ mark?: Float32Array; ear: { lo: N3; hi: N3 }; skin: THREE.MeshStandardMaterial; eyes: THREE.Object3D[]; meshes: THREE.SkinnedMesh[]; now: Record<string, number>; /** one movement of the face, 0 to 1: smile, open, wide, round, press, blink, brows, frown, worry, squint */ set(name: string, v: number): void; /** once a picture, when the eyes have been turned */ settle(): void; dispose(): void }

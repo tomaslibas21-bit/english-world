@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "../materials";
 import { OwnShadow, Pack, geometry, normalFrom, normals, personMaterial, random, refine, sheet, skinMaterial, type Body, type PersonLook, type Surf } from "../person";
+import { TAN } from "../hero-skin";
 import { shortHair } from "../hero-face";
 import { makeHead } from "./head";
 import { BRAID, TAIL, braided, drawnBack, hanging, pushedBack, strandPlace, type Growth } from "./wet-hair";
@@ -64,7 +65,7 @@ export async function makeBody(renderer: THREE.WebGLRenderer, tier: Tier, id: Su
   const wetten = (m: THREE.MeshStandardMaterial, frag: string, dry: string, flat: string) => { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.uniforms.uWet = wet; for (const q of [frag, dry, flat]) if (!sh.fragmentShader.includes(q)) console.warn("surf: the skin's shader has changed:", q); sh.fragmentShader = sh.fragmentShader.replace(frag, `${frag} float gBead, gFilm; ${WET}`)
     .replace(dry, `${dry} { vec3 an = abs(vBn); vec2 wq = an.z > an.x && an.z > an.y ? vB.xy : an.x > an.y ? vB.zy : vB.xz; float fw = max(fwidth(wq.x), fwidth(wq.y)); gFilm = uWet * smoothstep(.30, .62, pn(vec2(wq.x * 34., wq.y * 11.)) * .6 + pn(wq * 90.) * .4); gBead = uWet * (bd1(wq, 210.) + bd1(wq + .37, 118.)) * (1. - smoothstep(.0008, .0030, fw)) * step(vB.y, ${(I.eye.c[1] + 0.05).toFixed(3)}); roughnessFactor = mix(roughnessFactor, mix(.34, .19, gFilm), uWet); roughnessFactor = mix(roughnessFactor, .10, step(.00002, gBead)); diffuseColor.rgb *= 1. - .10 * uWet; }`)
     .replace(flat, `${flat} normal = bumped(normal, -vViewPosition, gBead * .55, 1.);`); }; const key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + ":wet"; return m; };
-  const rel = normalFrom(renderer, relief, pc ? 1024 : 512, 5); relief.dispose(); const sk = wetten(skinMaterial(L, skin, rel), "vec3 gFlat; float gOil;", "roughnessFactor = mix(.6, .46, gOil);", "gFlat = nonPerturbedNormal;");
+  const rel = normalFrom(renderer, relief, pc ? 1024 : 512, 5); relief.dispose(); const sk = wetten(skinMaterial(L, skin, rel), "vec3 gFlat; float gOil;", "roughnessFactor = mix(.6, .46, gOil);", "gFlat = nonPerturbedNormal;"); if (id !== "coach") { const [a, b, c] = TAN[id], w = id === "man" ? [1, 1, 1] : [0.98, 0.935, 0.885]; (sk as THREE.MeshStandardMaterial).color.setRGB(a / w[0], b / w[1], c / w[2]); }
   sk.color.setRGB(...({ man: [0.857, 0.94, 1.123], woman: [1.036, 1.175, 1.36], coach: [1, 1, 1] } as Record<SurferId, N3>)[id]); // (as light as the head's own skin)
   const face = pc ? skinned(geometry(body, t, uv), sk, "surfer-skin") : null, face2 = skinned(coarse, sk, "surfer-skin-low");
   // (the main character's own head, or Nayeli's, on this neck; what grows on it below)

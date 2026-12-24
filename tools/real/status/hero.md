@@ -107,8 +107,10 @@ Open
 After review 5 and the target pictures. Done: heads (`hero_face.py`: the outlines lie on the target's from the front, half from the side
 and from the side), brows, lids and eyes, lips, freckles, beard, shine by region (`hero-skin.ts`: the face's own colours are absolute now, each
 head has a colour of its own in `BASE`), her hair, his hair (`hero-crop.ts`: slender locks in groups, `EDGE` is where it begins, `LONG` how long
-it is, `at` which way it grows), ears (`ears()` in `hero_face.py`: measures in `SHAPE`), his collar behind. Next: `review-10.md`, points 1 to 5 for
-both (lids, skin, expression, nose, lower face), then 6 to 10, then hands and clothes.
+it is, `at` which way it grows), ears (`ears()` in `hero_face.py`: measures in `SHAPE`), his collar behind. Lids, eyes and skin
+after `review-10.md` and `review-11.md`: the skin's colours stand in `PALETTE` in `hero-skin.ts`, place by place with their roughness. Next: his
+stubble and hairline, brows, mouths, cheekbones, noses, then his shirt, then the rest of both reviews, hands and clothes.
+- Widths read off a picture taken from 1.5 m are smaller than in reality for what lies further back (an ear: 7 %): `fit` and `ears` count with that.
 - `hero-hair-way.ts`: `Fall.way()` gives a lock's whole way from its root. The table `SWEEP` says how much hair goes back while it goes down, by
   height and depth; `RIGHT`, `LEFT`, `BACK` say how far all of it reaches at each height. Change those numbers to change the haircut.
 - Loose hairs leave no depth, so they stay sharp on a blurred head: they fade out while `hero.chat` is on and one looks from behind.
