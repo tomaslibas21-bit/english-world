@@ -237,9 +237,9 @@ export function drawPaint(c: HTMLCanvasElement, px: number) {
   for (let i = 0; i < 26; i++) blob(97 + r() * 34, -12.6 + r() * 9.4, 0.3 + r() * 0.8, r() > 0.5 ? "120,110,96" : "36,35,34", 0.16);
   // paint
   const Y = "rgba(236,178,38,.95)", W = "rgba(238,235,226,.93)";
-  x.fillStyle = Y; for (let i = 114.6; i < 131; i += 4.6) { x.fillRect(i, -8.2, 2.7, 0.11); x.fillRect(i, -7.97, 2.7, 0.11); }
-  x.fillStyle = W; x.fillRect(116.6, -12.62, 14.4, 0.1);
+  x.fillStyle = Y; for (let i = 110; i < 121; i += 4.6) { x.fillRect(i, -8.2, 2.7, 0.11); x.fillRect(i, -7.97, 2.7, 0.11); }
+  x.fillStyle = W; x.fillRect(110.6, -12.62, 12.6, 0.1);
   // the taxis' bay
   x.strokeStyle = W; x.lineWidth = 0.1; x.strokeRect(110.4, -5.72, 13.4, 2.52); x.beginPath(); x.moveTo(117.1, -5.7); x.lineTo(117.1, -3.2); x.stroke();
-  x.save(); x.translate(127.0, -5.0); x.scale(1, 1); x.fillStyle = W; x.font = "900 1.35px Arial, sans-serif"; x.textAlign = "center"; x.fillText("TAXI", 0, 0.5); x.restore();
+  x.save(); x.translate(107.4, -5.0); x.scale(1, 1); x.fillStyle = W; x.font = "900 1.35px Arial, sans-serif"; x.textAlign = "center"; x.fillText("TAXI", 0, 0.5); x.restore();
 }

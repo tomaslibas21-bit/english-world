@@ -63,6 +63,9 @@ export function roller(k: Kit, x: number, w: number, h: number, o: { z?: number;
 /** A spout that lets the roof's water out over the wall, with the dark streak it leaves below. */
 export const spout = (k: Kit, x: number, y: number, len = 2.4, seed = 1) => { k.tube("clay", [[x, y, -0.02], [x, y - 0.03, 0.34]], 0.05, 8, { tint: C.clay, lm: 2 }); k.tube("clay", [[x, y - 0.03, 0.341], [x, y - 0.031, 0.33]], (t) => 0.049 - t * 0.02, 8, { tint: [0.02, 0.02, 0.02], lm: 1, fine: true, noCast: true }); spot(k, "streak", x - 0.28, y - len, 0.56, len, { seed: seed + 3, k: 0.95, z: 0.009 }); };
 
+/** Render laid round a house's four corners, a hand wide and with a soft edge (a wall's corner is never a knife). */
+export function corners(k: Kit, W: number, D: number, y0: number, y1: number, c: RGB, o: { w?: number; out?: number; lm?: number } = {}) { const w = o.w ?? 0.34, e = o.out ?? 0.03; for (const [x, z] of [[w / 2 - e, e - w / 2], [W - w / 2 + e, e - w / 2], [w / 2 - e, -D + w / 2 - e], [W - w / 2 + e, -D + w / 2 - e]]) k.box("stucco", x, y0, z, w, y1 - y0, w, { tint: c, lm: o.lm ?? 5, bevel: 0.022, skip: "tb" }); }
+
 // ------------------------------------------------------------------------------------------ beside the door
 /** Gas bottles by a wall with their hose. */
 export function gas(k: Kit, x: number, z: number, n = 2) {
