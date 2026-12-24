@@ -1,6 +1,6 @@
 # The main characters' movement (brief: `briefs/hero-moves.md`)
 
-Taken 24 December, 13:20; done 15:00.
+Taken 24 December, 13:20; done 14:41.
 
 Done
 - **Running** (`src/game/real/hero-run.ts`): jog, run and sprint are three gaits worked out when somebody is loaded, straight from the
