@@ -5,3 +5,4 @@
 [data-look="film"] .cinema-rail::before { content: ""; position: absolute; inset: 0 14% -14px; z-index: -1; background: radial-gradient(ellipse at 50% 45%, rgba(6, 7, 14, .74) 0, rgba(6, 7, 14, .52) 45%, transparent 72%); }
 [data-look="film"] .cinema-rail[data-portrait="true"]::before { inset: 0 -12px -14px; }
 [data-look="film"] .cinema-rail :is(.cinema-pause, button.game-exit) { background: rgba(12, 14, 24, .78); border-color: rgba(248, 226, 190, .34); border-radius: 999px; color: #fbeed6; }
+[data-look="film"] .cinema-rail:has(.cinema-words:empty)::before { display: none; }
