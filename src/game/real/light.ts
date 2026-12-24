@@ -5,6 +5,8 @@ import * as THREE from "three";
 /** Where the sun is (from the street towards it), and how bright it is; `SKY` below is in the same units. */
 export const SUN = new THREE.Vector3(-0.66, 0.56, 0.5).normalize();
 export const SUN_COLOR: [number, number, number] = [4.55, 3.95, 3.1];
+/** (in a room the sun stands where it does for that house: rooms/room.ts turns `SUN` while one is inside, and back) */
+export const TOWN_SUN = SUN.clone();
 
 export const SKY_GLSL = `
 vec3 skyBase(vec3 d, vec3 s){ float h = max(d.y, 0.), mu = dot(d, s);

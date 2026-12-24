@@ -26,6 +26,10 @@ export interface PieceOpts {
   flip?: boolean;
   /** not drawn (it keeps its place in the light map, so nobody has to bake again) */
   gone?: boolean;
+  /** a part of a picture sheet laid over the whole piece instead of the surface: from u, v to u, v (v up) */
+  pic?: [number, number, number, number];
+  /** a small thing left out on phones (it keeps its place in the light map) */
+  pc?: boolean;
 }
 interface Piece { mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
 
@@ -45,6 +49,7 @@ export class Kit {
   private m = new THREE.Matrix4();
   private v = new THREE.Vector3();
   opts: PieceOpts = {};
+  private uvOf(o: PieceOpts, uv: number[], st: number[]) { if (!o.pic) return uv; const [a, b, c, d] = o.pic, q: number[] = []; for (let i = 0; i < st.length; i += 2) { const u = o.rot ? st[i + 1] : st[i], v = o.rot ? 1 - st[i] : st[i + 1]; q.push(a + (c - a) * u, b + (d - b) * v); } return q; }
   /** Everything `fn` adds is moved, turned (about y, radians) and scaled. */
   at(x: number, y: number, z: number, rotY: number, fn: () => void, scale = 1) {
     const keep = this.m.clone();
@@ -78,7 +83,7 @@ export class Kit {
       st.push(lu[i] / W, lv[j] / H);
       if (i < n - 1 && j < m - 1) { const q = j * n + i; if (o.flip) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
     }
-    this.pieces.push({ mat, pos, nor, uv, st, idx, w: W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
+    this.pieces.push({ mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
   }
   /** A flat rectangle from a corner along `u` (right) and `v` (up). */
   rect(mat: string, p: V3, u: V3, v: V3, o: PieceOpts = {}) {
@@ -93,12 +98,12 @@ export class Kit {
     for (const [a, b] of all) { a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
     const pts = all.map(([a, b]) => this.tf([p[0] + U[0] * a + Vv[0] * b, p[1] + U[1] * a + Vv[1] * b, p[2] + U[2] * a + Vv[2] * b]));
     const c0 = this.tf(p), cu = this.tf([p[0] + U[0], p[1] + U[1], p[2] + U[2]]), cv = this.tf([p[0] + Vv[0], p[1] + Vv[1], p[2] + Vv[2]]);
-    const N = norm(cross(sub(cu, c0), sub(cv, c0))), [ox, oy] = o.off ?? [0, 0];
+    let N = norm(cross(sub(cu, c0), sub(cv, c0))); if (o.flip) N = [-N[0], -N[1], -N[2]]; const [ox, oy] = o.off ?? [0, 0];
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], st: number[] = [], idx: number[] = [];
     all.forEach(([a, b], i) => { pos.push(...pts[i]); nor.push(...N); if (o!.rot) uv.push(b + ox, a + oy); else uv.push(a + ox, b + oy); st.push((a - a0) / (a1 - a0 || 1), (b - b0) / (b1 - b0 || 1)); });
     const area = (t: number[]) => { const [A, B, C] = t.map((i) => all[i]); return (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); };
-    for (const t of tri) idx.push(...(area(t) > 0 ? t : [t[0], t[2], t[1]]));
-    this.pieces.push({ mat, pos, nor, uv, st, idx, w: a1 - a0, h: b1 - b0, o, x: 0, y: 0, pw: 0, ph: 0 });
+    for (const t of tri) idx.push(...(area(t) > 0 !== !!o.flip ? t : [t[0], t[2], t[1]]));
+    this.pieces.push({ mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: a1 - a0, h: b1 - b0, o, x: 0, y: 0, pw: 0, ph: 0 });
   }
   /** A box standing on y0, its edges cut (`bevel`) so they catch the light. `skip`: faces nobody sees (b, t, n, s, e, w). */
   box(mat: string, cx: number, y0: number, cz: number, w: number, h: number, d: number, o: PieceOpts & { bevel?: number; skip?: string } = {}) {
@@ -169,10 +174,10 @@ export class Kit {
       if (ok) return { scale: k, used: (y + row) / S };
     }
   }
-  /** One mesh a material (and one more for what casts no shadow). */
-  build(mats: (name: string) => THREE.Material, S = 2048, cell = 0): THREE.Group {
+  /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`. */
+  build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
-    for (const p of this.pieces) { if (p.o.gone) continue; let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
+    for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, ps] of by) {
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);

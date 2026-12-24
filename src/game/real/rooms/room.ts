@@ -1,0 +1,81 @@
+// Draws a room of the realistic look: its shapes with their light map, the sun through its windows, the street behind them,
+// reflections, lamps, turning fans, and the light for whoever walks about in it. What is in a room is in its own file
+// (cafe.ts …); index.ts knows them all. Loaded when the learner comes near the door.
+import * as THREE from "three";
+import { SUN_COLOR, TOWN_SUN, SUN } from "../light";
+import { looseMaterial, materials, paneMaterial, surfacesFor, type Look, type Tier } from "../materials";
+import { fieldOf, type Field } from "../person";
+import type { Ground } from "../play";
+import { paintSurfaces } from "../surfaces";
+import type { Face } from "../town/plan";
+import { goodsSheet } from "./goods";
+import plans from "./plans.json";
+import { RoomSet, type RoomSpec, type Side } from "./set";
+
+/** The room's light map holds the square root of light / this; its field too. */
+export const ROOM_LIGHT = 0.8;
+/** How far the film's eye opens indoors (1.2 in the street). */
+export const EXPOSURE = 4.2;
+/** Where a house's front looks, as headings go (0 = +z). */
+export const TURN: Record<Face, number> = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 };
+/** The sun as this room's walls see it. */
+export const sunIn = (face: Face) => TOWN_SUN.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -TURN[face]);
+export interface Plan { w: number; d: number; spawn: { x: number; z: number; rot: number }; exit: { x: number; z: number }; boxes: (number | string)[][]; rounds: number[][]; npcs: { npc: string; x: number; z: number; rot: number; ax?: number; az?: number; sit?: boolean; seat?: number; name?: string }[]; people: { x: number; z: number; rot: number; sit?: number; carry?: string; phone?: boolean; busy?: string; run?: number; chat?: number }[] }
+export const PLANS = plans as unknown as Record<string, Plan>;
+/** Where the pictures of a room are: its light, the light for people, and what one sees from its windows. */
+export interface RoomAssets { light: string | null; field: string | null; view: (s: Side) => string }
+export interface RoomStage {
+  id: string; spec: RoomSpec; plan: Plan; set: RoomSet; scene: THREE.Scene; group: THREE.Group; sun: THREE.Vector3; look: Look; field: Field | null; ground: Ground; exposure: number; size: number; tris: number;
+  /** the room takes over from the town (its sun, its light on people), and hands back */ enter(f?: Field): void; leave(f?: Field): void;
+  /** whoever stands about: they are walked round */ people: { at: { x: number; z: number }[] }; update(dt: number): void; dispose(): void;
+}
+const load = (url: string, srgb = false) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
+
+const AXES: Record<Side, { n: [number, number, number]; r: [number, number, number] }> = { front: { n: [0, 0, 1], r: [-1, 0, 0] }, back: { n: [0, 0, -1], r: [1, 0, 0] }, left: { n: [-1, 0, 0], r: [0, 0, -1] }, right: { n: [1, 0, 0], r: [0, 0, 1] } };
+/** Where the pictures of the street were taken from (tools/real/views.mjs): `OFF` metres before the wall, at eye height. */
+export const VIEW = { OFF: 1.2, Y: 1.75, LO: -Math.PI * 0.4, HI: Math.PI / 3, SCALE: 4 };
+export const viewAt = (s: Side, w: number, d: number): [number, number, number] => { const { n } = AXES[s], h = (n[0] ? w : d) / 2 + VIEW.OFF; return [n[0] * h, VIEW.Y, n[2] * h]; };
+/** The glass of a window: the street behind it as it was photographed there, shifted as one moves (the ground is flat, the
+ *  houses stand `far` metres off), and the room mirrored in it a little. */
+function viewMaterial(tex: THREE.Texture | null, s: Side, w: number, d: number, far: number, gain: number, box: NonNullable<Look["box"]>): THREE.Material {
+  const { n, r } = AXES[s], m = new THREE.MeshStandardMaterial({ color: "#000000", roughness: 0.05, metalness: 0, envMapIntensity: 1 }); if (tex) { tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; }
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uView: { value: tex }, uAt: { value: new THREE.Vector3(...viewAt(s, w, d)) }, uN: { value: new THREE.Vector3(...n) }, uR: { value: new THREE.Vector3(...r) }, uFar: { value: far }, uGain: { value: tex ? gain * VIEW.SCALE : 0 } }); void box;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <project_vertex>", "#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; uniform sampler2D uView; uniform vec3 uAt, uN, uR; uniform float uFar, uGain;")
+      .replace("#include <emissivemap_fragment>", `{ vec3 d = normalize(vW - cameraPosition), o = cameraPosition - uAt; float tg = d.y < -1e-3 ? -(cameraPosition.y + .12) / d.y : 1e5, a = max(1e-4, dot(d.xz, d.xz)), b = dot(o.xz, d.xz), c = dot(o.xz, o.xz) - uFar * uFar, tc = (-b + sqrt(max(b * b - a * c, 0.))) / a; vec3 q = normalize(o + d * min(tg, tc)); float az = atan(dot(q, uR), max(dot(q, uN), 1e-4)), el = asin(clamp(q.y, -1., 1.));
+        float vu = az / ${Math.PI.toFixed(6)} + .5, vv = (el - (${VIEW.LO.toFixed(5)})) / ${(VIEW.HI - VIEW.LO).toFixed(5)}; vec3 v = texture2D(uView, vec2(vu, vv)).rgb; float un = smoothstep(.07, .02, vv); if (un > 0.) v = mix(v, (texture2D(uView, vec2(.3, .05)).rgb + texture2D(uView, vec2(.43, .05)).rgb + texture2D(uView, vec2(.57, .05)).rgb + texture2D(uView, vec2(.7, .05)).rgb) * .25, un); totalEmissiveRadiance += v * v * uGain * vec3(.95, 1., .985); }`); };
+  m.customProgramCacheKey = () => "room-view"; m.name = "real-view-" + s; return m;
+}
+
+/** Walls, furniture and people in a room, for whoever walks there and for the camera behind them. */
+export function roomGround(P: Plan, h: number, more: number[][], tall: number[][], people: () => { x: number; z: number; r: number }[] = () => []): Ground {
+  const boxes = [...P.boxes.map((b) => b.slice(0, 4) as number[]), ...more], out = (p: THREE.Vector3, x: number, z: number, q: number) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < q && d > 1e-4) { p.x = x + (dx / d) * q; p.z = z + (dz / d) * q; } }, M = 0.22, solid = [[-P.w / 2 + M, P.w / 2 - M, -P.d / 2 + M, P.d / 2 - M]];
+  return { height: () => 0,
+    resolve(p, r) { for (let n = 0; n < 3; n++) { for (const b of boxes) { const nx = Math.max(b[0], Math.min(p.x, b[2])), nz = Math.max(b[1], Math.min(p.z, b[3])), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-4) { p.x = nx + (dx / d) * r; p.z = nz + (dz / d) * r; } else { const e = [p.x - b[0], b[2] - p.x, p.z - b[1], b[3] - p.z], m = Math.min(...e); if (m === e[0]) p.x = b[0] - r; else if (m === e[1]) p.x = b[2] + r; else if (m === e[2]) p.z = b[1] - r; else p.z = b[3] + r; } } for (const c of P.rounds) out(p, c[0], c[1], c[2] + r); for (const c of people()) out(p, c.x, c.z, c.r + r); } },
+    free(a, b) { // (the camera stays inside the four walls, under the ceiling, and on this side of the walls within)
+      let t = 1; const D = [b.x - a.x, b.y - a.y, b.z - a.z]; const [x0, x1, z0, z1] = solid[0], lim = (o: number, d: number, lo: number, hi: number) => { if (d > 1e-6) t = Math.min(t, Math.max(0, (hi - o) / d)); else if (d < -1e-6) t = Math.min(t, Math.max(0, (lo - o) / d)); }; lim(a.x, D[0], x0, x1); lim(a.z, D[2], z0, z1); lim(a.y, D[1], 0.15, h - 0.25);
+      for (const q of tall) { let t0 = 0, t1 = 1, hit = true; for (const [o, d, lo, hi] of [[a.x, D[0], q[0] - 0.12, q[2] + 0.12], [a.z, D[2], q[1] - 0.12, q[3] + 0.12], [a.y, D[1], -1, (q[4] ?? h) + 0.1]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { hit = false; break; } continue; } let u = (lo - o) / d, v = (hi - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (hit && t0 <= t1 && t0 > 0 && t0 < t) t = t0; } return t; } };
+}
+
+/** The shapes alone, as they are baked (tools/real/room_bake.py) and drawn. */
+export function buildRoom(spec: RoomSpec): RoomSet { const P = PLANS[spec.id], R = new RoomSet(spec, P.w, P.d); spec.build(R); return R; }
+export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec: RoomSpec, A: RoomAssets, time: { value: number }): Promise<RoomStage> {
+  const pc = tier === "pc", P = PLANS[spec.id], set = buildRoom(spec), S = spec.size ?? 1024, { k, h, w, d } = set, sides = (Object.keys(spec.views ?? { front: 14 }) as Side[]), pack = k.pack(S), names = new Set(k.pieces.map((p) => p.mat));
+  const [light, field, ...views] = await Promise.all([A.light ? load(A.light) : null, A.field ? load(A.field) : null, ...sides.map((s) => load(A.view(s)))]); if (light) { light.channel = 1; light.flipY = false; light.anisotropy = 4; light.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
+  const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; if (set.pics.length) { const { canvas, k: q } = set.sheet(pc ? 4096 : 2048), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
+  const none = document.createElement("canvas"); none.width = none.height = 4; const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, surfacesFor(names)), lightMap: light, lightScale: ROOM_LIGHT, time, paint: new THREE.CanvasTexture(none), paintAt: new THREE.Vector4(0, 0, 0, 0), palettes: spec.palettes, sheets, box };
+  const mats = materials(look), pane = paneMaterial(look), view = new Map(sides.map((s, i) => [`view-${s}`, viewMaterial(views[i], s, w, d, spec.views?.[s] ?? 14, ((spec.outside ?? 1.5) * 1.2) / (spec.exposure ?? EXPOSURE), box)])), group = new THREE.Group(), scene = new THREE.Scene(); group.name = "real-room-" + spec.id; const hood = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }); hood.name = "real-hood"; const G = k.build((n) => view.get(n) ?? (n === "pane" ? pane : n === "hood" ? hood : mats(n)), S, 0, !pc); group.add(...G.children); let tris = 0; group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) tris += m.geometry.index!.count / 3; });
+  // ---- fans
+  const blades = set.fans.map((f) => { const g = new THREE.Group(), q = new THREE.BoxGeometry(0.62, 0.008, 0.13).translate(0.44, 0, 0).rotateX(0), m = looseMaterial(look, { color: new THREE.Color(...f.tint), roughness: 0.5, envMapIntensity: 0.6 }, undefined, "fan"); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(q, m); b.rotation.set(0.16, (i * Math.PI) / 2, 0, "YXZ"); b.receiveShadow = true; g.add(b); } g.position.set(f.x, f.y - 0.02, f.z); group.add(g); return g; });
+  scene.add(group); group.updateMatrixWorld(true);
+  // ---- the sun, if it reaches in: its shadows are drawn once, since nothing here moves but people (they have their own)
+  const dir = sunIn(spec.face), sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1), sh = sun.shadow, R = Math.hypot(w, d, h) / 2 + 0.6; sun.position.copy(dir).multiplyScalar(R + 4).add(new THREE.Vector3(0, h / 2, 0)); sun.target.position.set(0, h / 2, 0); sun.castShadow = true; sh.mapSize.setScalar(pc ? 4096 : 2048); Object.assign(sh.camera, { left: -R * 1.12, right: R * 1.12, top: R * 1.12, bottom: -R * 1.12, near: 0.5, far: 2 * R + 8 }); sh.bias = -0.0005; sh.normalBias = 0.02; sh.radius = pc ? 3 : 1.6; sh.autoUpdate = false; sh.needsUpdate = true; scene.add(sun, sun.target);
+  // ---- what shines mirrors the room itself
+  const tone = renderer.toneMapping, sm = renderer.shadowMap.enabled; renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.05, 60, cube); const pm = new THREE.PMREMGenerator(renderer), dim = new THREE.Scene(); eye.position.copy(box.at); dim.background = new THREE.Color(0.32, 0.27, 0.21); const first = pm.fromScene(dim); scene.environment = first.texture; scene.add(eye); eye.update(renderer, scene); scene.remove(eye); const env = pm.fromCubemap(cube.texture); first.dispose(); scene.environment = env.texture; cube.dispose(); pm.dispose(); renderer.toneMapping = tone; renderer.shadowMap.enabled = sm; sh.needsUpdate = true;
+  const people: { at: { x: number; z: number }[] } = { at: [] }, F: Field | null = field ? { map: field, at: new THREE.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) } : null, K = Math.PI * ROOM_LIGHT; if (F) { const u = fieldOf(F); u.uFieldK.value = K; u.uFieldSix.value = 1; } let keep: [THREE.Texture, THREE.Vector4, number, number] | null = null;
+  return { id: spec.id, spec, plan: P, set, scene, group, sun: dir, look, field: F, exposure: spec.exposure ?? EXPOSURE, size: pack.scale, tris, ground: roomGround(P, h, set.solids, set.tall, () => people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))), people,
+    enter(f) { SUN.copy(dir); if (f && F && !keep) { const u = fieldOf(f); keep = [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value]; u.uField.value = F.map; u.uFieldAt.value = F.at; u.uFieldK.value = K; u.uFieldSix.value = 1; } },
+    leave(f) { SUN.copy(TOWN_SUN); if (f && keep) { const u = fieldOf(f); [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value] = keep; keep = null; } },
+    update(dt) { for (const [i, b] of blades.entries()) b.rotation.y += dt * (2.2 + i * 0.35); },
+    dispose() { scene.remove(sun); sun.dispose(); env.dispose(); light?.dispose(); field?.dispose(); views.forEach((t) => t?.dispose()); for (const t of Object.values(sheets)) t.dispose(); for (const t of Object.values(look.surfaces)) { t.map.dispose(); t.normal.dispose(); } group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
+}

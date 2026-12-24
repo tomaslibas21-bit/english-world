@@ -31,7 +31,7 @@ const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max
 
 /** A camera on an arm from the shoulder. `yaw`: the way it looks, as headings go (0 = +z); `pitch`: how far it looks down. */
 export class Follow {
-  yaw = 0; pitch = 0.12; near = 0; private since = 9; private arm = 3; private focus = new THREE.Vector3(); private ready = false; private t = 0; private fov = 50; private side = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private wide = 1;
+  yaw = 0; pitch = 0.12; near = 0; /** how long the arm is, against the street's (rooms: shorter) */ reach = 1; private since = 9; private arm = 3; private focus = new THREE.Vector3(); private ready = false; private t = 0; private fov = 50; private side = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private wide = 1;
   look(dx: number, dy: number) { this.yaw -= dx; this.pitch = clamp(this.pitch + dy, -0.5, 0.95); this.since = 0; }
   snap() { this.ready = false; this.since = 9; }
   /** `at`: the feet, `v`: speed, `heading`: the way the character goes, `tall`: an upright phone */
@@ -39,7 +39,7 @@ export class Follow {
     this.t += dt; this.since += dt; const tall = aspect < 0.9, run = ss(2.2, 4, v), d = turnTo(this.yaw, heading), k = ss(0.6, 1.5, this.since) * ss(0.2, 1.3, v);
     if (Math.abs(d) < 2.55) this.yaw += d * (1 - Math.exp(-dt * k * (0.95 + 0.9 * run) * (0.35 + 0.65 * ss(0, 0.5, Math.abs(d))))); this.pitch = ease(this.pitch, 0.12, dt, k * 0.55);
     const y = at.y + height * 0.862; const snap = !this.ready; if (snap) { this.focus.set(at.x, y, at.z); this.ready = true; this.side.x = this.side.z = 0; } this.focus.x = ease(this.focus.x, at.x, dt, 11); this.focus.z = ease(this.focus.z, at.z, dt, 11); this.focus.y = ease(this.focus.y, y, dt, 7);
-    const S = Math.sin(this.yaw), C = Math.cos(this.yaw), side = (tall ? 0.22 : 0.52) * (1 - this.near), up = tall ? 0.06 : 0.02, cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), long = (tall ? 4.5 : 3.85) + run * 0.6, bob = Math.sin(step * 4 * Math.PI) * 0.012 * run;
+    const S = Math.sin(this.yaw), C = Math.cos(this.yaw), side = (tall ? 0.22 : 0.52) * (1 - this.near), up = tall ? 0.06 : 0.02, cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), long = ((tall ? 4.5 : 3.85) + run * 0.6) * this.reach, bob = Math.sin(step * 4 * Math.PI) * 0.012 * run;
     // (the shoulder it looks over: closer in where a wall is beside them)
     A.set(this.focus.x - C * side, this.focus.y + up + bob, this.focus.z + S * side); const w = free(this.focus, A); this.wide = snap ? w : w < this.wide ? ease(this.wide, w, dt, 16) : ease(this.wide, w, dt, 3); A.lerpVectors(this.focus, A, Math.min(this.wide, w + 0.04));
     B.set(A.x - S * cp * long, Math.max(at.y + 0.22, A.y + sp * long), A.z - C * cp * long);

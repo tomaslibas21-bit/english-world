@@ -1,0 +1,62 @@
+# Rooms of the realistic look
+
+`src/game/real/rooms/cafe.ts` (Café La Ceiba) is the finished pattern: read it first, with its pictures (below, "Look"). A room is one
+file that only gives the game's room its looks. Where walls, counters, tables and people are is the game's own (`rooms/plans.json`,
+made from the game by `old_rooms.mjs`) and must stay to the centimetre: people walk by those numbers.
+
+## What a room is made of
+
+    export const pharmacy: RoomSpec = { id: "pharmacy", face: "n", h: 4.2, views: { front: 15 }, build(R) { … } };
+
+- `id`: the game's name (`plans.json`). `face`: which way its house looks (`town/plan.ts` LOTS); it decides where the sun comes from.
+  `views`: the sides with windows, and how far off the houses there are (m). `size`: 1024; 2048 for the airport, station and museum.
+  `palettes`: four colours (three, and the ground) for `pasta`, `pastaflor`, `talavera`. Then add the room to `rooms/index.ts`.
+- **Places**: the floor's middle is 0, 0; back wall at z = -d/2, the door in the front wall at +d/2; x to the right as one looks at the
+  back wall. `R.wall("left", (k, len) => …)` goes to a wall: x along it from its left end as seen from inside, y up, z out into the room.
+- **Shell** (`parts.ts`): `entrance` (always; the door is where `exit` in the plan is), `wall` with its openings, `windowIn`, `floor`, `ceiling`,
+  `door`, `curtain`, `pendant`, `fan`. Walls, floor and ceiling have to close; `wall` and `ceiling` add the outside that keeps light out.
+- **Things** (`furniture.ts`, `machines.ts`, `food.ts`, `goods.ts`, `greens.ts`, `shapes.ts`, `shapes2.ts`): take what is there, colour it, and add what
+  is missing to the file it belongs to if another room may want it too (several people do that at once: add at the end, change nothing
+  others use, share often).
+- **Materials** (`materials.ts`): plaster, barro, pasta, pastaflor, granito, ceramic, planks, speckle (floors); azulejo, talavera, marble, oak (grain),
+  boards (joints), lacquer (painted), gloss (glazed), clay, weave, linen, leather, tule, petate, wool, acoustic, steel, brushed, brass, chrome, leafy,
+  mirror, pane (glass), glow (shines by itself; its tint is its light), pic / pic-gloss (from the room's own sheet of pictures), goods / goods-gloss.
+- **Words and pictures** (`letters.ts`, `art.ts`): `R.pic(w, h, draw, pixels a metre)` puts a drawing on the room's sheet. Signs and boards
+  take the game's own words (`sign("…")`, `boardText("…")`: see `src/editions/es/game/world/theme.ts`), in correct Spanish; pictures are made up.
+- **Light**: `R.lamp(place, power, colour)` for every lamp one sees (a pendant brings its own); daylight comes through the openings by
+  itself. Aim: bright and friendly by day, sun on the floor where the sun can reach, warm lamps as accents, dark only where it is dark.
+- **What stands in the way** besides the plan: `R.solids.push([x0, z0, x1, z1])`; inner walls that keep the camera out: `R.tall`.
+- **Guests**: `people` (like `town/people.ts`), else the game's own guests get townspeople by themselves. Those one talks to: `guests.ts` STAND, until
+  `cast.ts` has them.
+
+## Steps for a room
+
+1. See the old one: `VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite --port 5201`, then `node tools/real/old_rooms.mjs OUT_DIR ID` (from the door, from above,
+   from inside, back out). Read what the game puts there: `src/game/world/interiors.ts` (search the id) and what the learner does there
+   (`src/editions/es/content/scenarios`, search the location). Everything the learner is sent to, reads or talks about has to be there and readable.
+2. Decide its character in two sentences (who runs it, what they are proud of, which three colours) and build the shell; look at it
+   with `--raw` (no light yet, 20 seconds).
+3. `node tools/real/views.mjs ID BUILDING front,right` for the street behind the windows (needs the look's server).
+4. Furniture and things, from large to small. Look again from the door, from where one talks, from behind the counter, close up.
+5. Quick light: `node tools/real/room.mjs /tmp/rooms ID --shapes`, then `tools/real/heavy.sh python3 -W ignore tools/real/room_bake.py /tmp/rooms ID 512 24`.
+6. Fix what is wrong, the worst first; again 4 and 5. Then the last light: `… ID 1024 96` (10 to 20 minutes). A light belongs to exactly its shapes: every
+   change after it needs a new one.
+7. In the game: `play.mjs` (its head says how): walk in through the door, round everything, talk to somebody, walk out; computer and phone.
+8. Share: the room's file, `index.ts`, what you added elsewhere, `public/real/rooms/ID*`; a line in your status file with the numbers.
+
+## Look
+
+    REAL_PORT=5202 node tools/real/room.mjs OUT_DIR ID [--raw] [--phone] [--hero=woman] [--guests] '{"name":"door","cam":[0,1.75,5.4],"look":[-0.9,1.5,-4],"fov":62}' '{"name":"walk","at":[0,3],"yaw":3.14}'
+
+`cam`/`look`: from any place; `at`/`yaw`: the learner stands there and the walking camera looks that way (yaw 3.14 = to the back wall).
+
+## What makes the difference
+
+- Rooms with a story: worn edges, things in use (a half-full cup, a jacket over a chair, a note on the till), groups of things of different
+  height, a few leaning; nothing in perfect rows except where a shop does it. Big plain walls get life: pictures, shelves, plants, a mural, light.
+- Mexican Caribbean, today, not a museum of it: painted wood, cement tiles, rattan and palm, terrazzo, linen, good lamps, plants; the state and the
+  chains have plain modern rooms (bank, clinic, airport) with one warm accent.
+- Edges have a bevel, thin things have a thickness, everything stands on something or hangs from something. No two faces in one plane.
+- Measures of life: seats 0.45 to 0.5, tables 0.74 to 0.78, counters 0.95 to 1.1, doors 2.1, switches 1.2, pictures at eye height.
+- Limits: 250,000 triangles a room on computers and 120,000 on phones without people (mark small things `pc: true`); 600 KB of
+  pictures a room on computers and 250 KB on phones (`public/real/rooms/ID*`).

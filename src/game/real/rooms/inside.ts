@@ -1,0 +1,61 @@
+// The rooms while one plays (cinematic.ts): gets a room ready while its door is near and behind the door's fade, draws it with the
+// learner, the guests and whoever one talks to, with the camera behind the learner and over the shoulder in a talk, and hands
+// back to the town. What a room is made of: room.ts and the rooms' own files.
+import * as THREE from "three";
+import { BUILDINGS } from "../../world/layout";
+import { Folk, type Spot } from "../folk";
+import type { Hero } from "../hero";
+import { MOVES, SEE, type Tier } from "../materials";
+import type { Field } from "../person";
+import { withGuide } from "../guide";
+import { Follow, castWalker, talkShot, turnTo } from "../play";
+import type { Film } from "../stage";
+import { LOTS } from "../town/plan";
+import { guestsOf, standIn } from "./guests";
+import { ROOMS, hasRoom } from "./index";
+import { letters } from "./letters";
+import { PLANS, createRoom, type RoomStage } from "./room";
+import type { RoomSpec, Side } from "./set";
+
+/** Somebody the game has in the room: their figure there tells where they stand, which way they look and whether they speak. */
+export interface Actor { id: string; woman?: boolean; ch: { root: THREE.Object3D; talking?: number; mouthOpen?: number } }
+export interface Talk { id: string; free: { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
+/** Where one stands in the street before each room's door. */
+const DOORS = LOTS.flatMap((b) => { const loc = BUILDINGS.find((q) => q.id === b.id)?.loc; if (!loc || !hasRoom(loc)) return []; const n = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.face], r = [-n[1], n[0]], ns = Math.abs(n[1]) > 0.5, o = b.door - (ns ? b.w : b.d) / 2, d = (ns ? b.d : b.w) / 2 + 0.8; return [{ id: loc, x: b.x + n[0] * d - r[0] * o, z: b.z + n[1] * d - r[1] * o }]; });
+const v = new THREE.Vector3(), eyes = new THREE.Vector3(), his = new THREE.Vector3(), mix = new THREE.Vector3(), q0 = new THREE.Quaternion();
+
+export class Inside {
+  room: RoomStage | null = null; private folk: Folk | null = null; private stand = new Map<string, Spot>(); private making = new Map<string, Promise<RoomStage | null>>(); private asked = new Set<string>(); private inn = false; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private gone = false;
+  constructor(private r: THREE.WebGLRenderer, private tier: Tier, private at: string, private hero: Hero, private field: Field | undefined, private time: { value: number }) { this.follow.reach = 0.76; }
+  has(id: string | null): id is string { return !!id && hasRoom(id); }
+  private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
+  /** Near a door: the room's pictures come down already, so that the door opens quickly. */
+  hint(x: number, z: number) { for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); }).catch(() => 0); } }
+  /** Has the room ready to be drawn (behind the door's fade). */
+  async prepare(id: string): Promise<boolean> {
+    if (!this.has(id) || this.gone) return false; if (this.room?.id === id) return true;
+    let p = this.making.get(id); if (!p) { p = this.make(id).catch((e) => { console.warn("room", id, e); return null; }); this.making.set(id, p); } const m = await p; this.making.delete(id); if (!m) return false; if (this.gone) { m.dispose(); return false; }
+    if (this.room !== m) { this.drop(); this.room = m; const P = m.plan, wear = (id2: string) => standIn(id2), spots: Spot[] = m.spec.people ?? guestsOf(id, P); this.stand.clear(); for (const n of P.npcs) { const s = wear(n.npc), sp: Spot = { who: s.who, x: n.x, z: n.z, rot: n.rot, move: s.move ?? (n.sit ? "sit" : "wait"), wear: s.wear as Spot["wear"], print: s.print, t: n.x * 3, ...(n.sit ? { seat: (n.seat ?? 0.5) - 0.035 } : {}) }; this.stand.set(n.npc, sp); spots.push(sp); } const s = this.tier === "pc" ? "" : "-s"; this.folk = await Folk.load({ shapes: `${this.at}folk${s}.bin`, man: `${this.at}man-skin.webp`, woman: `${this.at}woman-skin.webp` }, this.tier, spots, m.field ?? undefined, () => 0); m.scene.add(this.folk.group); m.people.at = this.folk.at; }
+    return true;
+  }
+  private async make(id: string) { await letters(this.at); const spec: RoomSpec = await ROOMS[id](), u = this.urls(id); return createRoom(this.r, this.tier, spec, u, this.time); }
+  private drop() { this.folk?.dispose(); this.folk = null; this.room?.dispose(); this.room = null; }
+  /** The camera the picture was taken with, for name tags and clicks. */
+  readonly cam = new THREE.PerspectiveCamera(50, 1, 0.06, 90);
+  /** Draws the room; false: it isn't ready, the game draws its own. */
+  draw(id: string, me: THREE.Object3D, rig: { yaw: number; pitch: number; mode: string }, actors: Actor[], chat: Talk | null, guide: THREE.Object3D, film: Film | null, target: THREE.WebGLRenderTarget | null, size: THREE.Vector2, dt: number, fresh: boolean, lean: number): boolean {
+    const R = this.room, h = this.hero, r = this.r, cam = this.cam; if (!R || R.id !== id) return false; if (!this.inn) { this.inn = true; R.scene.add(h.root); R.enter(this.field); h.ground = () => 0; this.follow.snap(); }
+    me.getWorldPosition(v); const go = fresh || v.distanceTo(this.was) > 2 ? 0 : Math.hypot(v.x - this.was.x, v.z - this.was.z) / Math.max(dt, 1e-3); this.was.copy(v); this.speed += (go - this.speed) * (1 - Math.exp(-dt * 14)); if (this.speed < 0.02) this.speed = 0; const f = me.rotation.y, aspect = size.x / size.y, up = Math.max(0, v.y); this.turn += (turnTo(this.face, f) / Math.max(dt, 1e-3) - this.turn) * (1 - Math.exp(-dt * 12)); this.face = f; h.air = up > 0.012 ? { up, vy: 0 } : null; h.root.position.copy(v); h.root.rotation.y = f; h.root.visible = me.visible;
+    const who = chat ? actors.find((a) => a.id === chat.id) : undefined; for (const a of actors) { const s = this.stand.get(a.id), one = s && this.folk?.people.find((p) => p.s === s); if (!one || !s) continue; one.x = a.ch.root.position.x; one.z = a.ch.root.position.z; one.rot = a.ch.root.rotation.y; const speaks = (a.ch.talking ?? 0) > 0; if (s.seat === undefined) s.move = speaks ? "talkA" : (standIn(a.id).move ?? "wait"); }
+    if (who) { const s = this.stand.get(who.id); his.copy(who.ch.root.position).setY((s?.seat !== undefined ? 1.18 : 1.6)); } h.look = who ? his : null; h.update(dt, this.speed, this.turn, cam, size.y); eyes.copy(h.head).setY(h.head.y + 0.055); this.talk += ((who ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 3)); if (who) this.t += dt; else this.t = 0;
+    this.follow.yaw = rig.yaw; this.follow.pitch = Math.max(-0.3, Math.min(0.7, 0.1 + (rig.pitch - lean) * 0.8)); this.follow.update(dt, cam, v, h.height, f, 0, aspect, R.ground.free, h.phase); const k = this.talk;
+    if (k > 0.01) { mix.copy(cam.position); q0.copy(cam.quaternion); const fov = cam.fov, L = chat?.free, w = L?.width ?? size.x, H = L?.height ?? size.y, b = L?.picture ?? { x0: 0, x1: w, y0: 0, y1: H }, tall = (b.y1 - b.y0) / H; talkShot(cam, eyes, his, false, this.t, (b.x1 - b.x0) / (b.y1 - b.y0)); cam.fov = (2 * Math.atan((Math.tan((cam.fov * Math.PI) / 360) * (tall < 0.5 ? 0.8 : 1)) / tall) * 180) / Math.PI; cam.position.lerp(mix, 1 - k); cam.quaternion.slerp(q0, 1 - k); cam.fov += (fov - cam.fov) * (1 - k); this.off[0] += (w / 2 - (b.x0 + b.x1) / 2 - this.off[0]) * (1 - Math.exp(-dt * 6)); this.off[1] += (H / 2 - (b.y0 + b.y1) / 2 - this.off[1]) * (1 - Math.exp(-dt * 6)); cam.setViewOffset(w, H, this.off[0] * k, this.off[1] * k, w, H); if (k > 0.5) SEE.a.value.w = 0; } else { this.off[0] = this.off[1] = 0; if (cam.view) cam.clearViewOffset(); }
+    cam.aspect = aspect; cam.near = 0.06; cam.far = 90; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.update(dt); this.folk?.update(dt, cam, v, [h.root]); MOVES.on.value = 0; castWalker(r, h); r.toneMappingExposure = R.exposure;
+    withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = k > 0.05 && who ? cam.position.distanceTo(his) - 0.06 : 0; film.aperture = 0.0105 * k; film.extra = who ? null : guide; film.render(R.scene, cam, target); } else { r.setRenderTarget(target); r.render(R.scene, cam); if (!who) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }); return true;
+  }
+  /** Back in the street. */
+  leave() { if (!this.inn) return; this.inn = false; this.room?.leave(this.field); this.talk = 0; SEE.a.value.w = 0; }
+  get inside() { return this.inn; }
+  dispose() { this.gone = true; this.leave(); this.drop(); }
+}
+export { PLANS };

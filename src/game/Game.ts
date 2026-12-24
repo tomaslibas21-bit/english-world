@@ -1461,6 +1461,7 @@ export class Game implements GameApi {
       }, arrivalHold === undefined ? 320 : 0, arrivalHold);
     } else if (arrivalHold !== undefined) this.fadeThen(enter, 0, arrivalHold);
     else if (instant) enter();
+    else if (this.cinematic?.room(id)) this.fadeThen(async () => { await Promise.race([this.cinematic?.prepare(id), new Promise((ok) => setTimeout(ok, 9000))]); if (!this.disposed) enter(); });
     else this.fadeThen(enter);
   }
 
@@ -1680,11 +1681,11 @@ export class Game implements GameApi {
         if (!this.player?.root.visible || this.flight) return;
         const q = this.tmpV.copy(this.player.root.position);
         const width = window.innerWidth, height = window.innerHeight;
-        q.project(this.rig.cam);
+        q.project(this.eyeCam);
         const foot = (1 - q.y) * height / 2;
         q.copy(this.player.root.position);
         q.y += this.player.height;
-        q.project(this.rig.cam);
+        q.project(this.eyeCam);
         if (q.z < -1 || q.z > 1) return;
         const x = (1 + q.x) * width / 2, head = (1 - q.y) * height / 2;
         const half = Math.max(16, Math.abs(foot - head) * 0.4);
@@ -2415,7 +2416,7 @@ export class Game implements GameApi {
     else if (st.hud.panel) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
-    this.raycaster.setFromCamera(ndc, this.rig.cam);
+    this.raycaster.setFromCamera(ndc, this.eyeCam);
     const r = this.rides.riding;
     if (!r && !this.modes.engaged && !this.swimming && this.ads?.click(this.raycaster, this.player.root.position, this.adSight)) return;
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), r?.kind === "boat" ? -SEA_LEVEL : 0);
@@ -3149,7 +3150,7 @@ export class Game implements GameApi {
     return this.reactions.debug(kind, this.ambient, this.rides, x, z, force);
   }
   reactState() { return this.reactions.schedule.state(); }
-  reactPosition(id: number) { return this.reactions.position(id, this.rig.cam, this.container.clientWidth, this.container.clientHeight); }
+  reactPosition(id: number) { return this.reactions.position(id, this.eyeCam, this.container.clientWidth, this.container.clientHeight); }
   dismissReaction(id: number) { this.reactions.dismiss(id); }
 
   placeForReaction(kind: "honk" | "bump", excludeCar?: number) {
@@ -4040,12 +4041,17 @@ export class Game implements GameApi {
     this.sky.position.copy(this.rig.cam.position);
   }
 
-  /** The "cinematic" trial style: outdoors it draws the frame instead (real/cinematic.ts); else absent. */
+  /** The "cinematic" trial style: in the town and in its rooms it draws the frame instead (real/cinematic.ts); else absent. */
   private cinematic?: Cinematic;
+  /** The camera of the picture on the screen (name tags, clicks). */
+  private get eyeCam() { return this.cinematic?.eye() ?? this.rig.cam; }
   private startCinematic() {
     void import("./real/cinematic").then((m) => m.cinematic({
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("surf")), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null),
+      place: () => this.room && !this.flight && !this.rides.riding && !this.modes.active ? this.zone.id : null,
+      people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
+      follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
       woman: !!this.playerLook.female, rig: () => this.rig, free: () => this.talkLayout, guide: () => this.guidance.group,
     })).then((c) => { if (this.disposed) c.dispose(); else this.cinematic = c; }, (e) => console.warn("cinematic style", e));
@@ -5345,7 +5351,7 @@ export class Game implements GameApi {
     const overlay = useStore.getState().hud;
     const anchor = overlay.prompt?.anchor;
     if (anchor && !overlay.modeScreen && !overlay.panel) {
-      v.set(anchor.x, anchor.y, anchor.z).project(this.rig.cam);
+      v.set(anchor.x, anchor.y, anchor.z).project(this.eyeCam);
       const x = Math.round((1 + v.x) * w / 2), y = Math.round((1 - v.y) * h / 2);
       if (x !== this.cabinetPin.x || y !== this.cabinetPin.y) {
         this.cabinetPin.set(x, y);
@@ -5372,8 +5378,8 @@ export class Game implements GameApi {
       const p = n.ch.root.position;
       const floor = HOTEL_POOL_ENABLED && n.id === "vale" ? p.y : 0;
       v.set(p.x, floor + n.ch.height + (n.sit ? -0.1 : 0.45) + (n.alux ? n.ch.lift ?? 0 : 0), p.z);
-      const dist = v.distanceTo(this.rig.cam.position);
-      v.project(this.rig.cam);
+      const dist = v.distanceTo(this.eyeCam.position);
+      v.project(this.eyeCam);
       // only for people in the picture (a tag kept inside it never points at someone out of sight)
       // (nor for someone who is away from their spot: the surf instructor during a lesson)
       const visible = !talking && !this.flight && !modeMenu && n.ch.root.visible && v.z < 1 && dist < 34 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
@@ -5390,7 +5396,7 @@ export class Game implements GameApi {
     // the task card, the little map and the buttons, which would cover it. Always inside the picture.
     shown.sort((a, b) => a.dist - b.dist);
     const hud = this.hudBoxes(), m = 6, staticHudCount = hud.length;
-    if (shown.length) this.ads?.tagObstacles(this.rig.cam, w, h, hud);
+    if (shown.length) this.ads?.tagObstacles(this.eyeCam, w, h, hud);
     const placed = this.placedNametags;
     placed.length = 0;
     const layout = this.nametagLayout;
