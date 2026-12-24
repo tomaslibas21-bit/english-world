@@ -5,34 +5,13 @@ import { COLORS as C, hex, mul } from "../street";
 import { groundY } from "./ground";
 import { FLAGS, SIGNS, airs, at, board, type Sign } from "./parts";
 import { lot } from "./plan";
+import { fringe, slope } from "./thatch";
 
 type P2 = [number, number];
 const TEAK: RGB = hex("#8a5f3b"), PALE: RGB = hex("#c9ab80"), LIME: RGB = hex("#f6ecd8"), TEAL: RGB = hex("#1f7f7c"), CORAL: RGB = hex("#e0694c"), SAND: RGB = hex("#efe3cb"), ROPE: RGB = hex("#dcc79f"), WHITE: RGB = hex("#f7f1e4"), IRON: RGB = [0.05, 0.048, 0.045], POLE: RGB = hex("#a58a66"), /** poles, piles and boards of `drift` are grey and brown by themselves */ GREY: RGB = hex("#d9cbb8"), BULB: RGB = [2.3, 1.55, 0.72];
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // ------------------------------------------------------------------------------------------------ palm thatch
-/** One slope of thatch from its eave p-q up to u-v, in courses that lie over one another, each with a ragged edge that stands off a little. */
-function slope(k: Kit, p: V3, q: V3, u: V3, v: V3, m: number, r: () => number, o: { step?: number; th?: number; lm?: number; tint?: RGB } = {}) {
-  const w = Math.hypot(q[0] - p[0], q[2] - p[2]), rise = Math.hypot(...([0, 1, 2].map((i) => (u[i] + v[i] - p[i] - q[i]) / 2) as V3)), th = o.th ?? 0.26, step = o.step ?? 0.17, S = (s: number, t: number) => mix(mix(p, q, s), mix(u, v, s), t);
-  for (let j = 0; j < m; j++) {
-    const t0 = j / m, t1 = Math.min(1, (j + 1.3) / m), wide = w * (1 - t0) + Math.hypot(v[0] - u[0], v[2] - u[2]) * t0, n = Math.max(4, Math.round(wide / step)), low: V3[] = [], lip: V3[] = [], mid: V3[] = [], top: V3[] = [], sh: number[] = []; let g = r();
-    for (let i = 0; i <= n; i++) { const s = i / n; g = g * 0.55 + r() * 0.45; const jag = ((i % 3 === 0 ? 0.35 : 0) + r() * 0.65) * 0.15 / rise, a = S(s, Math.max(-0.02, t0 - jag * (i === 0 || i === n ? 0.3 : 1))), b = S(s, (t0 + t1) / 2), c = S(s, t1), up = 0.045 + g * 0.05; low.push([a[0], a[1] + th * 0.55 + up * 0.2, a[2]]); lip.push([a[0], a[1] + th + up, a[2]]); mid.push([b[0], b[1] + th + 0.035 + g * 0.03, b[2]]); top.push([c[0], c[1] + th - 0.035, c[2]]); sh.push(0.78 + g * 0.34 + (r() - 0.5) * 0.12); }
-    const age = 0.98 - 0.14 * (j / m) + (r() - 0.5) * 0.08, tint = mul(o.tint ?? [1, 0.97, 0.92], age); k.grid("thatch", [low, lip], { tint: mul(tint, 0.62), lm: (o.lm ?? 4) * 0.5, noCast: true, shade: sh }); k.grid("thatch", [lip, mid, top], { tint, lm: o.lm ?? 4, off: [r() * 3, r() * 2], shade: sh });
-    straws(k, wide, (s, l) => { const a = S(s, t0 - (l * 0.8) / rise); return [a[0], a[1] + th + 0.07 - l * 0.32, a[2]]; }, r, 0.05, tint);
-  }
-}
-/** Single straws that stand out over an edge `w` metres long, each a thin triangle (computers): `at(s, l)`: the point `l` metres out at `s` (0 to 1) along it. */
-function straws(k: Kit, w: number, at: (s: number, l: number) => V3, r: () => number, step: number, tint: RGB, long = 0.17) {
-  const n = Math.max(8, Math.round(w / step)), a: V3[] = [], b: V3[] = [], sh: number[] = []; let g = r(); for (let i = 0; i <= n; i++) { g = g * 0.6 + r() * 0.4; const s = i / n, lean = ((r() - 0.5) * 1.3 * step) / w; b.push(at(s, -0.03)); a.push(i % 2 && i < n ? at(Math.min(1, Math.max(0, s + lean)), long * (0.35 + g * 0.6 + r() * r() * 0.8)) : at(s, -0.02)); sh.push(0.62 + r() * 0.6); }
-  k.grid("thatch", [a, b], { tint, lm: 0.7, noCast: true, shade: sh, pc: true });
-}
-/** The loose leaves that hang from an eave: uneven, seen from both sides. */
-function fringe(k: Kit, p: V3, q: V3, r: () => number, l = 0.24, th = 0.26) {
-  const w = Math.hypot(q[0] - p[0], q[2] - p[2]), n = Math.max(6, Math.round(w / 0.085)), a: V3[] = [], b: V3[] = [], sh: number[] = [], N: P2 = [-(q[2] - p[2]) / w, (q[0] - p[0]) / w]; let g = r();
-  for (let i = 0; i <= n; i++) { const s = mix(p, q, i / n); g = g * 0.7 + r() * 0.3; const h = l * (0.5 + g * 0.7) * (i % 2 ? 1 : 0.55 + r() * 0.3), o = 0.02 + r() * 0.03; a.push([s[0] - N[0] * o * -1, s[1] + th * 0.5 - h, s[2] - N[1] * o * -1]); b.push([s[0], s[1] + th * 0.9, s[2]]); sh.push(0.75 + r() * 0.4); }
-  k.grid("thatch", [a, b], { tint: [0.95, 0.9, 0.82], lm: 3, noCast: true, shade: sh }); k.grid("thatch", [a, b], { tint: [0.66, 0.6, 0.5], lm: 1.5, noCast: true, flip: true, shade: sh });
-  for (const [o, y] of [[0.03, 0.8], [0.012, 0.45]]) straws(k, w, (t, d) => { const s = mix(p, q, t); return [s[0] + N[0] * (o + d * 0.12), s[1] + th * y - d, s[2] + N[1] * (o + d * 0.12)]; }, r, 0.032, [0.97, 0.93, 0.87], l * 1.3);
-}
 /** A hipped roof of palm leaves on round rafters over x0..x1, z0..z1 (eaves at y), with the bound ridge the region has: rolls of leaves held down by crossed sticks. */
 export function palmRoof(k: Kit, x0: number, z0: number, x1: number, z1: number, y: number, h: number, o: { hip?: number; seed?: number; courses?: number; rafters?: number; under?: RGB; lm?: number; step?: number; th?: number } = {}) {
   const r = rng(o.seed ?? 3), hip = o.hip ?? Math.min(x1 - x0, z1 - z0) / 2, zc = (z0 + z1) / 2, th = o.th ?? 0.26, R0: V3 = [x0 + hip, y + h, zc], R1: V3 = [x1 - hip, y + h, zc], A: V3 = [x0, y, z1], B: V3 = [x1, y, z1], D: V3 = [x1, y, z0], E: V3 = [x0, y, z0], m = o.courses ?? Math.max(4, Math.round(Math.hypot(h, (z1 - z0) / 2) / 0.78)), F: [V3, V3, V3, V3][] = [[A, B, R0, R1], [B, D, R1, R1], [D, E, R1, R0], [E, A, R0, R0]];

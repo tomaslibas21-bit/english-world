@@ -3,6 +3,8 @@
 // and people are in their own files.
 import { Kit, rng, type RGB, type V3 } from "./kit";
 import { bars, dripNose, shutterLeaf, shutterTurns } from "./town/fittings";
+import { wall as yearsOn } from "./town/patina";
+import { shag, slope } from "./town/thatch";
 
 export const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16), f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
 export const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -101,7 +103,7 @@ export function tiles(k: Kit, a: V3, len: number, run: number, rise: number, o: 
 /** A Maya step-fret band (greca), in relief. */
 export function greca(k: Kit, W: number, y: number, h: number, c: RGB, lm = 5) {
   const u = h / 4, n = Math.floor(W / (u * 7)), x0 = (W - n * u * 7) / 2;
-  for (let i = 0; i < n; i++) { const x = x0 + i * u * 7; const B = (a: number, b: number, w: number, t: number) => k.box("stucco", x + (a + w / 2) * u, y + b * u, 0.02, w * u, t * u, 0.06, { tint: c, lm, skip: "nb" }); B(0, 0, 1, 1); B(1, 0, 1, 2); B(2, 0, 1, 3); B(3, 0, 1, 4); B(4, 3, 2, 1); B(5, 1, 1, 2); B(4.6, 1, 0.4, 0.9); }
+  for (let i = 0; i < n; i++) { const x = x0 + i * u * 7, q = Math.sin(i * 12.9898 + W) * 43758.5, f = q - Math.floor(q), sun = 0.82 + f * 0.26, pale = 0.05 * ((f * 7.3) % 1), t2: RGB = [c[0] * sun + pale, c[1] * sun + pale * 0.8, c[2] * sun + pale * 0.7]; /* (some were painted again, some have bleached) */ const B = (a: number, b: number, w: number, t: number) => k.box("stucco", x + (a + w / 2) * u, y + b * u, 0.02, w * u, t * u, 0.06, { tint: t2, lm, skip: "nb" }); B(0, 0, 1, 1); B(1, 0, 1, 2); B(2, 0, 1, 3); B(3, 0, 1, 4); B(4, 3, 2, 1); B(5, 1, 1, 2); B(4.6, 1, 0.4, 0.9); }
 }
 
 /** The airport's front with its thatched drop-off, the taxi stand, pots, bollards and the lamps round them. */
@@ -116,7 +118,7 @@ export function buildAirport(k: Kit) {
     holes.push({ x: 22, y: 0.0, w: 4.6, h: 3.5, kind: "shop", frame: fr, mull: [4, 1] });
     for (const x of [15.4, 18.7, 25.3, 28.6]) holes.push({ x, y: 6.35, w: 1.9, h: 1.35, frame: fr, surround: C.white, mull: [2, 1] });
     for (const x of [3.6, 7.6, 11.6, 34.6, 38.4, 42]) holes.push({ x, y: 5.75, w: 1.8, h: 1.45, frame: fr, surround: C.white, mull: [2, 1] });
-    facade(k, W, H, holes, C.cream, { lm: 16, plinth: [0.55, C.red], depth: 0.24, round: 0.028 });
+    facade(k, W, H, holes, C.cream, { lm: 16, plinth: [0.55, C.red], depth: 0.24, round: 0.028 }); yearsOn(k, W, H, holes, { low: 0.55, inset: 0.03, seed: 11.3, k: 1.35 });
     k.with({ lm: 4 }, () => { cornice(k, W, H + 0.02, C.red, 1.15, 4, true); k.extrude("stucco", [0, 7.95, 0], [W, 7.95, 0], [[0, -0.1], [0.05, -0.08], [0.05, 0.02], [0, 0.06]], { tint: C.red }); });
     k.at(0, 8.12, 0, 0, () => greca(k, W, 0, 0.92, C.red, 4));
     for (const [q, r2] of [[W, Math.PI / 2], [0, -Math.PI / 2]] as const) k.at(q, 0, q ? 0 : -36, r2, () => { facade(k, 36, H, Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 1.2, w: 2.2, h: 2.6, kind: "shop", frame: fr, mull: [2, 2] })).concat(Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 5.75, w: 1.8, h: 1.45, frame: fr, mull: [2, 1], sill: false }))), C.cream, { lm: 4, plinth: [0.55, C.red], round: 0.028 }); cornice(k, 36, H + 0.02, C.red, 1.15, 2, true); }); k.at(W, 0, -36, Math.PI, () => { facade(k, W, H, Array.from({ length: 9 }, (_, i): Hole => ({ x: 3.2 + i * 4.7, y: 0.5, w: 3.4, h: 3.6, kind: "shop", frame: fr, mull: [3, 2] })), C.cream, { lm: 3, plinth: [0.55, C.red], round: 0.028 }); cornice(k, W, H + 0.02, C.red, 1.15, 2, true); }); k.rect("concrete", [0, H, -0.2], [W, 0, 0], [0, 0, -35.8], { lm: 0.6, tint: [0.95, 0.52, 0.38] });
@@ -128,12 +130,14 @@ export function buildAirport(k: Kit) {
     const xW = 125.9, xE = 134.05, zN = -17, zS = 0.95, yE = 3.72, yR = 6.1, hip = 3.4, th = 0.34;
     const A: V3 = [xW, yE, zN], B: V3 = [xW, yE, zS], R0: V3 = [xE, yR, zN + hip], R1: V3 = [xE, yR, zS - hip], CN: V3 = [xE, yE, zN], CS: V3 = [xE, yE, zS];
     const L = (p: V3, q: V3, t: number): V3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-    const rag = (p: V3, i: number, j: number): V3 => j === 0 ? [p[0], p[1] - r() * 0.1, p[2]] : [p[0], p[1] + Math.sin(i * 1.7 + j) * 0.018 + r() * 0.02, p[2]];
-    const slope = (lo0: V3, lo1: V3, hi0: V3, hi1: V3, n: number, m: number, up: boolean) => { const rows: V3[][] = []; for (let j = 0; j <= m; j++) { const row: V3[] = []; for (let i = 0; i <= n; i++) { const p = L(L(lo0, lo1, i / n), L(hi0, hi1, i / n), j / m); row.push(up ? rag([p[0], p[1] + th * (0.9 + 0.1 * Math.sin((j / m) * Math.PI)), p[2]], i, j) : [p[0], p[1], p[2]]); } rows.push(row); } k.grid("thatch", rows, { lm: up ? 5 : 9, flip: !up, off: [up ? 0 : 0.7, 0] }); };
-    slope(A, B, R0, R1, 60, 8, true); slope(CN, A, CN, R0, 24, 6, true); slope(B, CS, R1, CS, 24, 6, true);
-    slope(A, B, R0, R1, 12, 3, false); slope(CN, A, CN, R0, 6, 2, false); slope(B, CS, R1, CS, 6, 2, false);
-    const edge = (p: V3, q: V3, n: number) => { const a: V3[] = [], b: V3[] = []; for (let i = 0; i <= n; i++) { const e = L(p, q, i / n); a.push([e[0], e[1] - 0.05 - r() * 0.12, e[2]]); b.push([e[0], e[1] + th * 0.92, e[2]]); } k.grid("thatch", [a, b], { lm: 5, tint: [0.92, 0.88, 0.82] }); };
-    edge(A, B, 90); edge([xE, yE, zN], A, 40); edge(B, CS, 40);
+    // (courses of old palm leaves, grey-brown on top, golden where the edge was cut anew: the same thatch as on the promenade, years older)
+    const OLD: RGB = [0.47, 0.42, 0.365], CUT: RGB = [0.60, 0.50, 0.385];
+    for (const [p, q, u, v, m] of [[A, B, R0, R1, 9], [CN, A, R0, R0, 9], [B, CS, R1, R1, 9]] as [V3, V3, V3, V3, number][]) {
+      slope(k, p, q, u, v, m, r, { lm: 5, th, step: 0.15, tint: OLD }); shag(k, p, q, r, 0.34, th, CUT);
+      k.grid("thatch", [0, 0.5, 1].map((t) => [0, 0.25, 0.5, 0.75, 1].map((s) => L(L(p, q, s), L(u, v, s), t))), { lm: 7, flip: true, tint: [0.95, 0.76, 0.56], noCast: true });
+    }
+    // (where it meets the house: a strip of lead, tarred over)
+    k.box("steel", xE - 0.06, yR + th - 0.06, (zN + zS) / 2, 0.1, 0.16, zS - zN - hip * 2 + 0.3, { tint: [0.09, 0.085, 0.08], lm: 2, bevel: 0.01, skip: "e" });
     // rafters, the ring beam and the columns
     k.with({ tint: C.darkwood, lm: 6 }, () => {
       for (let z = zN + 0.9; z < zS - 0.4; z += 1.05) { const t = Math.min(1, Math.min(z - zN, zS - z) / hip); k.tube("wood", [[xW + 0.12, yE - 0.02, z], [xW + 0.12 + (xE - xW - 0.1) * Math.max(0.12, t), yE - 0.04 + (yR - yE) * Math.max(0.12, t), z]], 0.055, 7); }
@@ -152,7 +156,7 @@ export function buildAirport(k: Kit) {
     for (const x of [-w / 2 + 0.15, 0, w / 2 - 0.15]) for (const z of [-d / 2 + 0.12, d / 2 - 0.12]) { k.box("steel", x, 0, z, 0.13, z < 0 ? 2.34 : 2.78, 0.13, s); k.box("steel", x, 0, z, 0.24, 0.02, 0.24, { tint: C.teal, lm: 8 }); }
     k.box("steel", 0, 2.34, -d / 2 + 0.12, w + 0.3, 0.18, 0.13, { ...s, skip: "" }); k.box("steel", 0, 2.78, d / 2 - 0.12, w + 0.3, 0.18, 0.13, { ...s, skip: "" });
     for (let i = 0; i < 7; i++) { const x = -w / 2 + 0.1 + (i * (w - 0.2)) / 6; k.grid("wood", [[[x - 0.04, 2.5, -d / 2 - 0.3], [x - 0.04, 3.02, d / 2 + 0.25]], [[x - 0.04, 2.6, -d / 2 - 0.3], [x - 0.04, 3.12, d / 2 + 0.25]]], { tint: C.wood, lm: 6 }); k.grid("wood", [[[x + 0.04, 3.02, d / 2 + 0.25], [x + 0.04, 2.5, -d / 2 - 0.3]], [[x + 0.04, 3.12, d / 2 + 0.25], [x + 0.04, 2.6, -d / 2 - 0.3]]], { tint: C.wood, lm: 6 }); k.rect("wood", [x - 0.04, 2.5, -d / 2 - 0.3], [0, 0.52, d + 0.55], [0.08, 0, 0], { tint: C.wood, lm: 4 }); }
-    k.rect("wood", [w / 2 + 0.2, 2.6, -d / 2 - 0.34], [-w - 0.4, 0, 0], [0, 0.55, d + 0.62], { tint: mul(C.wood, 1.5), lm: 8, flip: true });
+    /* (boards under the tiles, grey from the damp) */ for (let i = 0; i < 9; i++) k.rect("drift", [w / 2 + 0.2, 2.6 + (i * 0.55) / 9, -d / 2 - 0.34 + (i * (d + 0.62)) / 9], [-w - 0.4, 0, 0], [0, 0.55 / 9 - 0.0015, (d + 0.62) / 9 - 0.008], { tint: mul([0.86, 0.72, 0.56], 0.82 + ((i * 7) % 5) * 0.07), lm: 8, flip: true, off: [i * 0.83, i * 0.37] });
     k.at(0, 0, 0, Math.PI, () => tiles(k, [-w / 2 - 0.28, 2.66, d / 2 + 0.42], w + 0.56, d + 0.75, 0.56, { lm: 6 }));
     // the bench: planks on iron legs
     k.at(-0.5, 0, 0.55, 0, () => { for (let i = 0; i < 4; i++) k.box("wood", 0, 0.43, -0.2 + i * 0.13, 2.3, 0.04, 0.11, { tint: C.wood, lm: 16, bevel: 0.008, skip: "" , off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 3; i++) for (const back of [0, 0.022]) k.grid("wood", [[[-1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back], [1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back]], [[-1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back], [1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back]]].map((q) => q.map(([a, b, c]): V3 => [back ? a : -a, b, c])), { tint: C.wood, lm: 14, off: [i, i * 0.4] }); for (const x of [-0.95, 0.95]) { k.box("steel", x, 0, -0.16, 0.06, 0.43, 0.06, s); k.tube("steel", [[x, 0, 0.26], [x, 0.44, 0.24], [x, 1.02, 0.4]], 0.028, 6, { tint: C.teal, lm: 6 }); k.box("steel", x, 0.38, 0.02, 0.05, 0.05, 0.5, s); } });

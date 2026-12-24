@@ -120,7 +120,7 @@ export function buildGround(K: Kits) {
   { const k = K.east; k.rect("pavers", [125.6, 0.151, 14.4], [8.4, 0, 0], [0, 0, -14.2], { lm: 22, off: [125.6, -14.4], noCast: true });
     patch(k, "grass", [[126, -16.2], [126, -27.6], ...edge(B0, -6.6).filter(([x, z]) => z < -16.4 && z > -27.6 && x < 126).reverse(), [118.4, -16.2]], WALK_Y - 0.01, 9); patch(k, "pavers", [[126, -16.2], [134, -16.2], [134, -32.4], ...edge(B0, -6.6).filter(([x, z]) => z < -27.6 && x < 134 && x > 125.5).reverse(), [126, -27.6]], 0.146, 9);
     // the filling station's ground
-    k.rect("concrete", [103, 0.143, 12.6], [22.6, 0, 0], [0, 0, -12.4], { lm: 9, noCast: true, tint: [0.7, 0.69, 0.67], off: [3, 5] }); }
+    k.rect("concrete", [103, 0.143, 12.6], [22.6, 0, 0], [0, 0, -12.4], { lm: 9, noCast: true, tint: [0.55, 0.54, 0.515], off: [3, 5] }); }
   // round the town: meadow up to the trees
   const M: RGB = [0.95, 0.98, 0.9]; flat(K, "grass", FARX0, -50.5, -112, -13, 0.1, 0.6, M, 40); flat(K, "grass", FARX0, -3, -112, 33.5, 0.1, 0.6, M, 40); flat(K, "grass", FARX0, 42.5, -112, 72, 0.1, 0.6, M, 40); flat(K, "grass", FARX0, 80, -4.5, 130, 0.1, 0.6, M, 50); flat(K, "grass", 4.5, 80, FARX1, 130, 0.1, 0.6, M, 50); flat(K, "grass", FARX0, -59.5, -112, -50.5, 0.0, 0.5, M, 40); flat(K, "grass", FARX0, WALL_Z - 0.3, -112, -59.5, 0.035, 0.5, M, 40);
   // ---- the malecón, the sand and the shore
