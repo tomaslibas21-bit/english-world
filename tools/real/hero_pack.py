@@ -106,7 +106,7 @@ def pack_body():
     return used, f, morphs
 used, fb, morphs = pack_body()
 # ---- the clothes
-tg = group("helper-tights"); T, TW, ta = V[tg], WB[tg], arm[tg]; tl = armt[tg]; LEGB = [i for i, b in enumerate(BONES) if b.split("_")[0] in ("thigh", "calf", "foot", "ball")]; HANDB = [IB["hand_l"], IB["hand_r"]] + FING; cl, SOUP = {}, [(V[used], fb)]
+tg = group("helper-tights"); T, TW, ta = V[tg], WB[tg], arm[tg]; tl = armt[tg]; LEGB = [i for i, b in enumerate(BONES) if b.split("_")[0] in ("thigh", "calf", "foot", "ball")]; HANDB = [IB["hand_l"], IB["hand_r"]] + FING; cl = {}; ARMS_ = [i for i, b in enumerate(BONES) if b.split("_")[0] in ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")]; arms_of = lambda w: w[:, ARMS_].sum(1); SOUP = [(V[used], fb, arms_of(WB[used]))]
 def pieces(k, v, own, uv, piece):
     """What each pattern piece is (a number the fabrics know, hero-wear.ts), and its place: from the middle seam at the waist or the neck."""
     code = np.zeros(len(piece), int); uv = uv.copy()
@@ -144,24 +144,28 @@ def cloth(k):
     if k == "cuffs":
         w[:] = 0; side = v[:, 0] > 0; w[side, IB["lowerarm_l"]] = 1; w[~side, IB["lowerarm_r"]] = 1
     if k in ("shirt",): x = w[:, HANDB].sum(1); w[:, IB["lowerarm_l"]] += x * (v[:, 0] > 0); w[:, IB["lowerarm_r"]] += x * (v[:, 0] <= 0); w[:, HANDB] = 0
-    quant(k, v, 14); cf = back(f2); planes(k + "_f", cf); planes(k + "_t", zig(back(mt[t2]) - cf)); quant(k + "_uv", uv[to], 12); put(k + "_p", piece[to], "uint8"); wts(k, w); put(k + "_d", np.clip(np.round(d / st), -127, 127), "int8"); cl[k] = dict(n=n2, d=float(st)); SOUP.append((v, f2)); return v, f2
+    quant(k, v, 14); cf = back(f2); planes(k + "_f", cf); planes(k + "_t", zig(back(mt[t2]) - cf)); quant(k + "_uv", uv[to], 12); put(k + "_p", piece[to], "uint8"); wts(k, w); put(k + "_d", np.clip(np.round(d / st), -127, 127), "int8"); cl[k] = dict(n=n2, d=float(st)); aw = arms_of(w); SOUP.append((v, f2, aw)); return v, f2, aw
 PARTS = ("trousers", "belt", "shirt", "collar", "placket", "cuffs") if MAN else ("top", "shorts", "belt", "shirt", "collar"); MESH = {k: cloth(k) for k in PARTS}
 # ---- how much light from all round reaches each point, worked out once at rest
 import bpy
 from mathutils.bvhtree import BVHTree
-def soup():
+def soup(on):
+    """Everything but the arms (`on` False), or the arms alone (`on` True)."""
     vs, fs, n = [], [], 0
-    for v, f in SOUP: vs.append(v); fs += (np.asarray(f) + n).tolist(); n += len(v)
+    for v, f, a in SOUP: vs.append(v); g = np.asarray(f); m = a[g].mean(1); g = g[m > .45 if on else m < .75]; fs += (g + n).tolist(); n += len(v)
     return BVHTree.FromPolygons([tuple(x) for x in np.concatenate(vs)], [f[:3] if f[2] == f[3] else f for f in fs])
-TREE = soup(); K_, FAR = 40, .5; ii = np.arange(K_) + .5; ph = ii * 2.39996; rr = np.sqrt(ii / K_); HEMI = np.stack([rr * np.cos(ph), rr * np.sin(ph), np.sqrt(1 - ii / K_)], 1)
-def light(v, f):
+TREE = {on: soup(on) for on in (False, True)}; K_, FAR = 40, .5; ii = np.arange(K_) + .5; ph = ii * 2.39996; rr = np.sqrt(ii / K_); HEMI = np.stack([rr * np.cos(ph), rr * np.sin(ph), np.sqrt(1 - ii / K_)], 1)
+def light(v, f, arms):
     n = nrm(v, f); a = np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]); x = np.cross(a, n); x /= np.linalg.norm(x, axis=1, keepdims=True); yy = np.cross(n, x); o = np.zeros(len(v)); P0 = v + n * .0045
     for i in range(len(v)):
-        s = 0.
-        for d in HEMI @ np.stack([x[i], yy[i], n[i]]): h = TREE.ray_cast(tuple(P0[i]), tuple(d), FAR)[3]; s += 1. if h is None else min(1., (h / FAR) ** .7) * .75
-        o[i] = s / K_
+        t = np.clip((arms[i] - .35) / .5, 0, 1); D_ = HEMI @ np.stack([x[i], yy[i], n[i]])
+        for on, share in ((False, 1 - t), (True, t)):
+            if share <= 0: continue
+            s = 0.
+            for d in D_: h = TREE[on].ray_cast(tuple(P0[i]), tuple(d), FAR)[3]; s += 1. if h is None else min(1., (h / FAR) ** .7) * .75
+            o[i] += share * s / K_
     return np.round(np.clip(o * 1.06, 0, 1) * 255).astype(np.uint8)
-t0 = time.time(); put("skin_ao", light(V[used], fb), "uint8"); [put(k + "_ao", light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
+t0 = time.time(); put("skin_ao", light(V[used], fb, arms_of(WB[used])), "uint8"); [put(k + "_ao", light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
 # ---- mouth: teeth and tongue
 def loose(g, nm):
     fs = np.array([q for q, h in zip(BASE_F, BASE_G) if h == g]); u = np.unique(fs); m = -np.ones(len(V), int); m[u] = np.arange(len(u)); quant(nm, V[u]); planes(nm + "_f", zig(np.diff(m[fs].ravel(), prepend=0))); return u
