@@ -1,13 +1,11 @@
 // Puts the realistic town together: ground, buildings and what stands in the streets, each part of town with a light
 // map of its own; near things in full detail, far ones without their small parts.
 import * as THREE from "three";
-import { Kit } from "../kit";
 import { glassMaterial } from "./glass";
-import { FINE, materials, type Look, type Tier, paneMaterial } from "../materials";
 import { Kit, SKETCH } from "../kit";
 import { drawList } from "../cast/coarse";
 import { THRIFT } from "../thrift";
-import { FINE, glassMaterial, materials, type Look, type Tier, paneMaterial } from "../materials";
+import { FINE, materials, type Look, type Tier, paneMaterial } from "../materials";
 import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, PEGS, buildBuildings } from "./buildings";
 import { buildCentre } from "./centre";
