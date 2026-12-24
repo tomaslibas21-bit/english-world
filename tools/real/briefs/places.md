@@ -27,7 +27,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 | 01:48 | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
 | town Las Palmas, south |  | town-4 | 8.2 | 8 |  | washing on the balconies hangs like boards; the trunk's rings are too even near by |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
-| town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 | 01:15 | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
+| town pharmacy, clinic, side streets |  | town-4 | 8.2 | 10 |  | nobody goes in or out at the doors; the light of the new slabs and the scooter beside the pharmacy has to arrive; on phones the panes are grey, goods behind them faint; lawns beside the clinic flat and even; still no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.2 | 7 |  | the caller's cloth is one even yellow; the players far behind sit quite still |
 | game cinema |  | review-13, review-15 | 8.4 | 8 | | grey hair still lies in locks from near; the wall above the stage is plain on phones |
 | game photo walk |  | review-13, review-15 | 8.3 | 7 | | on phones the word on the piñata stall's sign is blurred from near; new stars and donkeys of cut paper come with the next version (after 1:45) |
