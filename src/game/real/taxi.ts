@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { Kit, type RGB, type V3 } from "./kit";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { looseMaterial, type Tier } from "./materials";
+import { FleetCars, type Fleet } from "./cars/fleet";
+import type { Going } from "./cars/types";
 
 export interface Body { A: number; B: number; N: number; wx: readonly [number, number]; wr: number; sh: [number, number][]; cb: { cx: number; a: number; b: number }; cr: { cx: number; a: number; b: number }; roof: number; /** pillars: front, middle, back; the rear door's end */ px: [number, number, number]; bed?: number }
 export const BODIES: Record<string, Body> = {
@@ -122,10 +124,15 @@ function carShapes(body: Body, taxi: boolean, pc: boolean, far = false): Set3 {
   const one = (l: THREE.BufferGeometry[]) => { if (!l.length) return new THREE.BufferGeometry(); const m = mergeGeometries(l.map((g) => { const q = g.clone(); const ix = q.getIndex()!; q.setIndex(new THREE.BufferAttribute(new Uint32Array(ix.array), 1)); return q; }), false)!; m.computeBoundingSphere(); return m; };
   return { paint: one(by.paint), glass: one(by.glass), parts: one(by.parts), sheet: one(by.sheet) };
 }
+/** How large the real cars (cars/) are: half their length, half their width, how high. */
+export const SIZES: Record<string, { A: number; B: number; roof: number }> = { convertible: { A: 2.24, B: 0.9, roof: 1.4 }, sedan: { A: 2.14, B: 0.845, roof: 1.43 }, taxi: { A: 2.14, B: 0.845, roof: 1.6 }, police: { A: 2.14, B: 0.845, roof: 1.5 }, hatchback: { A: 1.94, B: 0.84, roof: 1.49 }, suv: { A: 2.24, B: 0.94, roof: 1.76 }, pickup: { A: 2.28, B: 0.9, roof: 1.62 }, van: { A: 2.25, B: 0.925, roof: 1.85 }, colectivo: { A: 2.61, B: 0.925, roof: 2.0 }, beetle: { A: 2.03, B: 0.78, roof: 1.5 }, bus: { A: 4.7, B: 1.2, roof: 2.95 }, delivery: { A: 2.36, B: 1.0, roof: 2.35 }, ambulance: { A: 2.25, B: 0.925, roof: 2.05 }, firetruck: { A: 2.36, B: 1.0, roof: 2.35 }, garbage: { A: 2.36, B: 1.0, roof: 2.35 } };
 /** All the cars that stand or drive about: near ones finely, far ones lightly made; the shade under them drawn on the ground. */
 export class Cars {
   readonly group = new THREE.Group(); private kinds: { at: number[]; lod: THREE.InstancedMesh[][]; shade: THREE.InstancedMesh; far: THREE.InstancedMesh }[] = []; private m: THREE.Matrix4[] = []; private c: THREE.Vector3[] = []; private under: THREE.InstancedMesh; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private s = new THREE.Sphere();
-  constructor(tier: Tier, readonly list: Car[]) {
+  private real: FleetCars | null = null;
+  /** `fleet`: the real cars' shapes (cars/fleet.ts); without them plain ones made here */
+  constructor(tier: Tier, readonly list: Car[], fleet?: Fleet | null) {
+    if (fleet) { this.group.name = "real-cars"; this.under = null!; this.real = new FleetCars(tier, list, fleet, this.group); return; }
     const pc = tier === "pc", hid = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.group.name = "real-cars";
     const dust = (sh: THREE.WebGLProgramParametersWithUniforms) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vL;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = position;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vL; float dh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float dn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(dh(i), dh(i + vec2(1.,0.)), f.x), mix(dh(i + vec2(0.,1.)), dh(i + vec2(1.,1.)), f.x), f.y); }")
       .replace("#include <color_fragment>", "#include <color_fragment>\nfloat du = smoothstep(.62, .2, vL.y + (dn(vL.xy * 9. + vL.z) - .5) * .22) * .55 + dn(vL.xz * 14. + vL.y * 9.) * .05; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.27,.19), du); diffuseColor.rgb *= smoothstep(-.12, .3, vL.y) * .55 + .45;")
@@ -146,19 +153,21 @@ export class Cars {
   }
   private shadeUnder(i: number) { const c = this.list[i], b = BODIES[c.model === "taxi" ? "sedan" : c.model]; const no = this.off.has(i) ? 0 : 1; this.under.setMatrixAt(i, new THREE.Matrix4().makeScale(b.A * 2.3 * no, 1, b.B * 2.75 * no).premultiply(this.m[i]).premultiply(new THREE.Matrix4().makeTranslation(0, -0.006, 0))); this.under.instanceMatrix.needsUpdate = true; }
   /** car `i` is not drawn here (drive/ draws it while it moves) */
-  hide(i: number, on: boolean) { if (on === this.off.has(i)) return; if (on) this.off.add(i); else this.off.delete(i); this.shadeUnder(i); }
-  away(i: number) { return this.off.has(i); }
+  hide(i: number, on: boolean) { if (this.real) return this.real.hide(i, on); if (on === this.off.has(i)) return; if (on) this.off.add(i); else this.off.delete(i); this.shadeUnder(i); }
+  away(i: number) { if (this.real) return this.real.away(i); return this.off.has(i); }
   private off = new Set<number>();
   /** car `i` just so, in the world (its front = +x, wheels on y 0) */
-  pose(i: number, m: THREE.Matrix4) { this.m[i].copy(m); this.c[i].setFromMatrixPosition(m); this.shadeUnder(i); }
+  pose(i: number, m: THREE.Matrix4) { if (this.real) return this.real.pose(i, m); this.m[i].copy(m); this.c[i].setFromMatrixPosition(m); this.shadeUnder(i); }
+  /** car `i` drives (its wheels, its lamps) */
+  drive(i: number, dt: number, g: Going) { this.real?.drive(i, dt, g); }
   /** puts car `i` somewhere (rot: the way it points, 0 = +x) */
-  set(i: number, x: number, z: number, rot: number, y = 0.028) { this.m[i].compose(this.c[i].set(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1)); if (this.under) this.shadeUnder(i); }
-  update(cam: THREE.Camera | null, eye?: THREE.Vector3) { if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position; for (const k of this.kinds) { const n = k.lod.map(() => 0); for (const i of k.at) { if (this.off.has(i)) continue; this.s.set(this.c[i], 3.2); if (cam && !this.fr.intersectsSphere(this.s)) continue; const d = e.distanceTo(this.c[i]), l = k.lod.length > 2 ? (d < 20 ? 0 : d < 48 ? 1 : 2) : d < 22 ? 0 : 1; for (const o of k.lod[l]) { o.setMatrixAt(n[l], this.m[i]); if (o === k.lod[l][0]) o.instanceColor!.setXYZ(n[l], ...this.list[i].color); } n[l]++; } k.lod.forEach((q, l) => q.forEach((o) => { o.count = n[l]; o.visible = n[l] > 0; o.instanceMatrix.needsUpdate = true; o.instanceColor!.needsUpdate = true; })); } }
-  shade(x: number, z: number, on: boolean, moving?: Set<number>) { for (const k of this.kinds) { let n = 0; if (on) for (const i of k.at) if (!moving?.has(i) && !this.off.has(i) && Math.hypot(this.c[i].x - x, this.c[i].z - z) < 46) k.shade.setMatrixAt(n++, this.m[i]); k.shade.count = n; k.shade.visible = n > 0; k.shade.instanceMatrix.needsUpdate = true; } }
-  far(on: boolean) { for (const k of this.kinds) k.far.visible = on; }
+  set(i: number, x: number, z: number, rot: number, y = 0.028) { if (this.real) return this.real.set(i, x, z, rot, y); this.m[i].compose(this.c[i].set(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1)); if (this.under) this.shadeUnder(i); }
+  update(cam: THREE.Camera | null, eye?: THREE.Vector3) { if (this.real) return this.real.update(cam, eye); if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position; for (const k of this.kinds) { const n = k.lod.map(() => 0); for (const i of k.at) { if (this.off.has(i)) continue; this.s.set(this.c[i], 3.2); if (cam && !this.fr.intersectsSphere(this.s)) continue; const d = e.distanceTo(this.c[i]), l = k.lod.length > 2 ? (d < 20 ? 0 : d < 48 ? 1 : 2) : d < 22 ? 0 : 1; for (const o of k.lod[l]) { o.setMatrixAt(n[l], this.m[i]); if (o === k.lod[l][0]) o.instanceColor!.setXYZ(n[l], ...this.list[i].color); } n[l]++; } k.lod.forEach((q, l) => q.forEach((o) => { o.count = n[l]; o.visible = n[l] > 0; o.instanceMatrix.needsUpdate = true; o.instanceColor!.needsUpdate = true; })); } }
+  shade(x: number, z: number, on: boolean, moving?: Set<number>) { if (this.real) return this.real.shade(x, z, on, moving); for (const k of this.kinds) { let n = 0; if (on) for (const i of k.at) if (!moving?.has(i) && !this.off.has(i) && Math.hypot(this.c[i].x - x, this.c[i].z - z) < 46) k.shade.setMatrixAt(n++, this.m[i]); k.shade.count = n; k.shade.visible = n > 0; k.shade.instanceMatrix.needsUpdate = true; } }
+  far(on: boolean) { if (this.real) return this.real.far(on); for (const k of this.kinds) k.far.visible = on; }
   /** the shapes of cars `from` on, for the picture of what moves (stage.ts) */
-  moving(from: number): THREE.Group { const g = new THREE.Group(); this.kinds.forEach((k) => { for (const i of k.at) if (i >= from) { const o = new THREE.Mesh(k.far.geometry); o.matrixAutoUpdate = false; o.matrix = this.m[i]; g.add(o); } }); return g; }
+  moving(from: number): THREE.Group { if (this.real) return this.real.moving(from); const g = new THREE.Group(); this.kinds.forEach((k) => { for (const i of k.at) if (i >= from) { const o = new THREE.Mesh(k.far.geometry); o.matrixAutoUpdate = false; o.matrix = this.m[i]; g.add(o); } }); return g; }
   /** how many of them (the first ones) stand where they are for good: only these shade the ground in the light bake */
   standing = Infinity;
-  *all(): Generator<[THREE.BufferGeometry, THREE.Matrix4]> { for (const k of this.kinds) for (const i of k.at) if (i < this.standing) yield [k.far.geometry, this.m[i]]; }
+  *all(): Generator<[THREE.BufferGeometry, THREE.Matrix4]> { if (this.real) { yield* this.real.all(this.standing); return; } for (const k of this.kinds) for (const i of k.at) if (i < this.standing) yield [k.far.geometry, this.m[i]]; }
 }

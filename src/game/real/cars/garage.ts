@@ -16,7 +16,7 @@ import { onePlate, plates, sheet } from "./pictures";
 import type { Garage, Going, RealCar } from "./types";
 
 /** The models there are files of. */
-export const MODELS = ["convertible", "sedan", "taxi", "police", "hatchback", "suv", "pickup", "van", "colectivo"];
+export const MODELS = ["convertible", "sedan", "taxi", "police", "hatchback", "suv", "pickup", "van", "colectivo", "beetle", "delivery", "bus"];
 /** The game's names (and others) for them; what is not there yet takes the nearest that is. */
 const AS: Record<string, string[]> = { taxi: ["taxi", "sedan"], police: ["police", "sedan"], ambulance: ["ambulance", "van"], firetruck: ["delivery", "van"], garbage: ["delivery", "van"], colectivo: ["colectivo", "van"], delivery: ["delivery", "van"], bus: ["bus", "colectivo", "van"], beetle: ["beetle", "hatchback"] };
 export const nearest = (model: string, have: (n: string) => boolean): string => [model, ...(AS[model] ?? []), "sedan", "hatchback", "convertible"].find(have) ?? model;
@@ -25,15 +25,17 @@ export interface GarageOptions { models?: string[]; field?: Field | null }
 export interface FullGarage extends Garage { shapes: Map<string, CarShape>; shared: Shared; /** the shape a model is drawn with */ shape(model: string): CarShape }
 
 /** the stripe's colour of those that have one */
-export const SECOND: Record<string, string> = { taxi: "#1b7c5a", police: "#1d3f73", colectivo: "#f0a63c", bus: "#f0a63c" };
+export const SECOND: Record<string, string> = { taxi: "#1b7c5a", police: "#1d3f73", colectivo: "#f0a63c", bus: "#f1e8d2", delivery: "#eeeade" };
 const files = new Map<string, Promise<CarShape>>();
-export const carFile = (tier: Tier, at: string, name: string) => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
+export const carFile = (tier: Tier, at: string, name: string): Promise<CarShape> => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES, (n) => carFile(tier, at, n)); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
 export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}): Promise<FullGarage> {
-  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await ready(); if (!got.length) throw new Error("no cars at " + at);
+  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await writing(); if (!got.length) throw new Error("no cars at " + at);
   const shared: Shared = { tier, sheet: sheet(k), plates: plates(k), field: { value: o.field ?? null } }, made = new Set<RealCar>(), shape = (m: string) => shapes.get(nearest(m, (n) => shapes.has(n))) ?? got[0]; let n = 0;
   return { shapes, shared, shape, make(model, paint, inside) { const c = build(shape(model), model, shared, 400 + n++, paint, inside, () => made.delete(c)); made.add(c); return c; }, dispose() { for (const c of [...made]) c.dispose(); shared.sheet.dispose(); shared.plates.dispose(); } };
 }
 /** the script the badges are written in */
+let ink: Promise<void> | null = null;
+export const writing = () => (ink ??= ready());
 async function ready() { try { const f = new FontFace("Pacifico", `url(${import.meta.env.BASE_URL}real/fonts/script.woff2)`); document.fonts.add(await f.load()); } catch { /* (another one then) */ } }
 
 let soft: THREE.Texture | null = null;
@@ -41,12 +43,13 @@ let soft: THREE.Texture | null = null;
 export function underShade(): THREE.Texture {
   if (soft) return soft; const c = document.createElement("canvas"); c.width = 128; c.height = 64; const x = c.getContext("2d")!, im = x.createImageData(128, 64), f = (v: number, e: number) => { const t = Math.min(1, Math.max(0, (1 - v) / e)); return t * t * (3 - 2 * t); }; for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) { const a = Math.abs(i / 63.5 - 1), b = Math.abs(j / 31.5 - 1); im.data[(j * 128 + i) * 4 + 3] = 232 * f(a, 0.24) * f(b, 0.4); } x.putImageData(im, 0, 0); return (soft = new THREE.CanvasTexture(c));
 }
+export const modelLook = (I: CarInfo): ModelLook => ({ uAxle: { value: new THREE.Vector4(I.stands.front, I.stands.back, I.size[1], I.stands.r) }, uBand: { value: new THREE.Vector4(...(I.band ?? [9, 9, 0, 0])) } });
 const hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); hidden.name = "car-shadow";
 /** how far the front wheels turn at the most */
 export const LOCK = 0.56;
 
 function build(S: CarShape, model: string, shared: Shared, n: number, paint: THREE.ColorRepresentation, inside: THREE.ColorRepresentation | undefined, gone: () => void): RealCar {
-  const I: CarInfo = S.info, look = newLook(), M: ModelLook = { uAxle: { value: new THREE.Vector4(I.stands.front, I.stands.back, I.size[1], I.stands.r) } }, solid = solidMaterial(shared, look, M), turning = solidMaterial(shared, { ...look, uDents: { value: 0 } }, M, true), glass = glassMaterial(shared, look, M), root = new THREE.Group(), body = new THREE.Group(), plate = onePlate(n, shared.tier === "pc" ? 1 : 0.5); look.uPlate.value = plate; look.uCar.value.set((n * 0.6180339) % 1, 0.32, 0.2, 0); root.name = "car-" + model; body.name = "car-body"; root.add(body);
+  const I: CarInfo = S.info, look = newLook(), M = modelLook(I), solid = solidMaterial(shared, look, M), turning = solidMaterial(shared, { ...look, uDents: { value: 0 } }, M, true), glass = glassMaterial(shared, look, M), root = new THREE.Group(), body = new THREE.Group(), plate = onePlate(n, shared.tier === "pc" ? 1 : 0.5); look.uPlate.value = plate; look.uCar.value.set((n * 0.6180339) % 1, 0.32, 0.2, 0); root.name = "car-" + model; body.name = "car-body"; root.add(body);
   const mesh = (g: THREE.BufferGeometry | undefined, m: THREE.Material, to: THREE.Object3D, name: string) => { if (!g) return null; const o = new THREE.Mesh(g, m); o.name = "car-" + name; o.receiveShadow = m !== glass; if (m === glass) o.renderOrder = 5; to.add(o); return o; };
   // ---- the levels: near one with doors, wheels and steering wheel that move, then ever simpler
   const near: THREE.Object3D[] = [], levels: THREE.Object3D[][] = [near], L0 = S.levels[0]; for (const g of ["solid", "glass"] as const) { const o = mesh(L0.body?.[g], g === "solid" ? solid : glass, body, g); if (o) near.push(o); }

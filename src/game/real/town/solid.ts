@@ -2,7 +2,7 @@
 // walls are the town's own shapes (ways.ts); cars and people move, so they are asked for each time.
 import * as THREE from "three";
 import type { Ground } from "../play";
-import { BODIES } from "../taxi";
+import { SIZES } from "../taxi";
 import type { View } from "../view";
 import { groundY } from "./ground";
 import { Ways } from "./ways";
@@ -22,7 +22,7 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
   };
   const round = (p: THREE.Vector3, cx: number, cz: number, q: number) => { const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d < q && d > 1e-4) { p.x = cx + (dx / d) * q; p.z = cz + (dz / d) * q; } };
   const things = (p: THREE.Vector3, r: number) => {
-    for (const c of cars()) { const b = BODIES[c.model === "taxi" ? "sedan" : c.model]; if (!b || Math.abs(p.x - c.x) > 4 || Math.abs(p.z - c.z) > 4 || p.y > b.roof) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), dx = p.x - c.x, dz = p.z - c.z, u = dx * cs - dz * sn, v = dx * sn + dz * cs, au = b.A + r - 0.05, av = b.B + r - 0.02; if (Math.abs(u) < au && Math.abs(v) < av) { let U = u, V = v; if (au - Math.abs(u) < av - Math.abs(v)) U = Math.sign(u) * au; else V = Math.sign(v) * av; p.x = c.x + U * cs + V * sn; p.z = c.z - U * sn + V * cs; } }
+    for (const c of cars()) { const b = SIZES[c.model]; if (!b || Math.abs(p.x - c.x) > b.A + 2 || Math.abs(p.z - c.z) > b.A + 2 || p.y > b.roof) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), dx = p.x - c.x, dz = p.z - c.z, u = dx * cs - dz * sn, v = dx * sn + dz * cs, au = b.A + r - 0.05, av = b.B + r - 0.02; if (Math.abs(u) < au && Math.abs(v) < av) { let U = u, V = v; if (au - Math.abs(u) < av - Math.abs(v)) U = Math.sign(u) * au; else V = Math.sign(v) * av; p.x = c.x + U * cs + V * sn; p.z = c.z - U * sn + V * cs; } }
     for (const c of people()) if (Math.abs(p.x - c.x) < 1 && Math.abs(p.z - c.z) < 1) round(p, c.x, c.z, c.r + r);
   };
   /** goes on by (dx, dz) and slides along what is in the way: in short steps, so nobody gets through a rail however fast they run or however slow the device is */
@@ -51,7 +51,7 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
     free(a, b) {
       let t = view()?.free(a, b) ?? 1;
       // (cars: a box as high as their roof; and never into the ground)
-      for (const c of cars()) { const q = BODIES[c.model === "taxi" ? "sedan" : c.model]; if (!q || Math.abs(a.x - c.x) > 9 || Math.abs(a.z - c.z) > 9) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), to = (p: THREE.Vector3) => { const dx = p.x - c.x, dz = p.z - c.z; return [dx * cs - dz * sn, p.y, dx * sn + dz * cs]; }, A = to(a), B = to(b); let t0 = 0, t1 = 1; for (const [i, lo, hi] of [[0, -q.A - 0.15, q.A + 0.15], [1, -1, q.roof + 0.15], [2, -q.B - 0.15, q.B + 0.15]]) { const o = A[i], d = B[i] - o; if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; } let u = (lo - o) / d, v = (hi - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (t0 <= t1 && t0 > 0 && t0 < t) t = t0; }
+      for (const c of cars()) { const q = SIZES[c.model]; if (!q || Math.abs(a.x - c.x) > q.A + 7 || Math.abs(a.z - c.z) > q.A + 7) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), to = (p: THREE.Vector3) => { const dx = p.x - c.x, dz = p.z - c.z; return [dx * cs - dz * sn, p.y, dx * sn + dz * cs]; }, A = to(a), B = to(b); let t0 = 0, t1 = 1; for (const [i, lo, hi] of [[0, -q.A - 0.15, q.A + 0.15], [1, -1, q.roof + 0.15], [2, -q.B - 0.15, q.B + 0.15]]) { const o = A[i], d = B[i] - o; if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; } let u = (lo - o) / d, v = (hi - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (t0 <= t1 && t0 > 0 && t0 < t) t = t0; }
       for (let s = 1; s <= 8; s++) { const k = s / 8; if (k > t) break; low.lerpVectors(a, b, k); if (low.y < (W.floor(low.x, low.z) ?? 0.15) + 0.16) { t = Math.max(0, k - 0.125); break; } } return Math.max(0, t);
     },
   };

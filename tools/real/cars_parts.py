@@ -6,7 +6,7 @@ class Q:
     """how fine: L the longest edge on a panel, tol how far a face may be off the surface, k the number of corners of round things"""
     def __init__(s, L=.075, tol=.002, turn=.36, k=1., small=True, bend=.045): s.L, s.tol, s.turn, s.k, s.small, s.bend = L, tol, turn, k, small, bend
     def n(s, n, least=3): return max(least, int(round(n * s.k)))
-FINE = Q(); PHONE = Q(.11, .004, .55, .6, True, .10); DEBUG = os.environ.get("DEBUG")
+FINE = Q(); PHONE = Q(.12, .0045, .6, .5, True, .13); DEBUG = os.environ.get("DEBUG")
 class Car:
     def __init__(s, name, q=FINE): s.name, s.q, s.parts, s.info = name, q, [], {}
     def add(s, kind, m, piece="body", half=True):
@@ -86,7 +86,7 @@ def disc(r, z, name, n=24, at=(0, 0, 0)):
 def board(name, w, h, at, right=(1, 0, 0), up=(0, 1, 0), n=(1, 1), bend=None):
     """a flat picture w x h round `at`"""
     u = uvs(name); a, b = np.meshgrid(np.linspace(0, 1, n[0] + 1), np.linspace(0, 1, n[1] + 1), indexing="ij"); r, t = unit(A(right, float)), unit(A(up, float)); P = A(at) + (a[..., None] - .5) * w * r + (b[..., None] - .5) * h * t; P = P if bend is None else bend(P); return grid(P, np.stack([lerp(u[0], u[2], a), lerp(u[1], u[3], b)], -1))
-UV |= {"routeside": (512, 864, 512, 96), "police": (0, 864, 512, 96), "taxi": (0, 512, 1024, 192), "sign": (0, 704, 512, 160), "route": (512, 704, 512, 160), "blank": (1000, 100, 8, 8), "emblem": (0, 0, 128, 128), "speedo": (128, 0, 192, 192), "gauge1": (320, 0, 128, 128), "gauge2": (448, 0, 128, 128), "radio": (576, 0, 256, 96), "plate": (0, 256, 512, 256), "script": (512, 256, 512, 160), "tyre": (0, 960, 1024, 64), "cluster": (576, 96, 448, 160), "script2": (512, 416, 512, 96)}
+UV |= {"busside": (512, 416, 512, 96), "boxside": (0, 256, 512, 192), "routeside": (512, 864, 512, 96), "police": (0, 864, 512, 96), "taxi": (0, 512, 1024, 192), "sign": (0, 704, 512, 160), "route": (512, 704, 512, 160), "blank": (1000, 100, 8, 8), "emblem": (0, 0, 128, 128), "speedo": (128, 0, 192, 192), "gauge1": (320, 0, 128, 128), "gauge2": (448, 0, 128, 128), "radio": (576, 0, 256, 96), "plate": (0, 256, 512, 256), "script": (512, 256, 512, 160), "tyre": (0, 960, 1024, 64), "cluster": (576, 96, 448, 160), "script2": (512, 416, 512, 96)}
 def gauge(c, name, x, y, z, r, tip=.0, half=False):
     q = c.q; T = rot([1, 0, 0], tip) @ rot([0, 1, 0], np.pi); at = A([x, y, z]); c.add("chrome", lathe([(-.004, r + .009), (.006, r + .008), (.010, r + .003), (.008, r - .001), (0, r - .001)], q.n(28), axis=(0, 0, 1)).turn(T).move(at), "body", half); c.add("sheet", M(*disc(r, .001, name, q.n(24))).turn(T).move(at), "body", half)
 def headlamp(c, x, y, z, r, ringed=.02, kind="chrome", clear=.022):
