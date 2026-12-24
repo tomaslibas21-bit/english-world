@@ -109,7 +109,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Driving 5: over the door, camera, kerbs, shade under the car, driver, lamps (until the usage ends) | `review-26.md` | done, 25 Dec 01:45 (not: reflections on the bonnet on phones, light in the taxi; notes: `status/driving-5.md`) |
 | Phones 3: every picture under 515,000 triangles, upright and sideways, rooms too | `phones.md` | taken, 25 Dec 1:22 |
 | Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | taken, 25 Dec 1:10 |
-| Streets 5: what ends in the air or is unfinished (station, police, hotel, clinic, lighthouse) | `review-28.md` | taken, 25 Dec 01:28 (made already by the chat that has Streets 6, comes in at 1:45: points 2, 3, 4, the pipe of 5, the wooden poles of 9; please leave these) |
+| Streets 5: what ends in the air or is unfinished (station, police, hotel, clinic, lighthouse) | `review-28.md` | done, 25 Dec 1:49 (the glass that shows grey on a slow line, point 1, is as it was) |
 | Streets 6: where things meet the ground, and depth in windows | `review-28.md` | taken, 25 Dec 01:40 |
 | Her hair: loose waves from the temple down (and his with the same shading) | `hair.md` | taken, 25 Dec 1:32 (by the helper who does the two faces) |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
