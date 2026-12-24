@@ -51,7 +51,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game taxi ride, desert road |  | review-13, review-15 | 7.6 | 3 |  | the car is small in the picture; plain white boards; the taxi ride through the town was not looked at |
 | ruins |  | cenote, first-minutes | 6.5 | 2 | 21:43 |  |
 | game taxi ride, desert road |  | review-13, review-15 | 7.6 | 3 |  | the car is small in the picture; plain white boards; the taxi ride through the town was not looked at |
-| ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
+| ruins |  | cenote, first-minutes | 6.5 | 2 | 22:13 |  |
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
