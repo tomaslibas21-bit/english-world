@@ -19,3 +19,6 @@ the trolley with the patients' folders, towels, notes; card reader and folders a
 
 **Post office: done.** A state building of the fifties: lime walls with mended patches, a dado in oil paint, chipped, cement tiles with a border round the hall, white beams, fans. Later came the pink counter (glazed tiles now), the stamp machine, cables and a fuse box. New: bags for the post on frames with wheels, the postman's
 bicycle with its leather bags, till, card reader, notes, water, bins. 82,000 triangles (computer), 48,000 (phone).
+
+**Police: done.** The municipal house of 1930: old lime over dark panelling, cement tiles from wall to wall (no carpet of tiles any more, the town's shield hangs on the wall). Later things on it: a screen with four of the town's cameras, radios in their charger, cables in ducts, fuse box, wall fan, cones, keys on hooks, the pad for
+fingerprints, notes. 67,000 triangles (computer).
