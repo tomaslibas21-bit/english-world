@@ -116,7 +116,7 @@ const EVEN = `varying vec2 v; uniform sampler2D t; uniform vec2 e; float lu(vec3
     for (int i = 0; i < 9; i++) { float st = i < 4 ? 1. : i < 6 ? 2. : 4.; if (on1) { d1 += st; q1 = at(p + along * d1) - mid; on1 = abs(q1) < over; } if (on2) { d2 += st; q2 = at(p - along * d2) - mid; on2 = abs(q2) < over; } if (!on1 && !on2) break; }
     float q = d1 < d2 ? q1 : q2, k = (q < 0.) != (m - mid < 0.) ? .5 - min(d1, d2) / (d1 + d2) : 0.; gl_FragColor = vec4(texture2D(t, v + across * max(k, sub)).rgb, c.a); }`;
 /** What the computer's film adds, in the open and in rooms: how crisp fine edges are, how much things stand out from what is round them, how much of the shade between things that come close is seen (0: none, and nothing worked out), how much darker the picture's corners are. Rooms need less of all of it: their light was made for them, with its own shade in every corner (measured on photographs of the same places, tools/real/briefs/targets; while developing: `?fine=0.5,0.24,0.6,0.42`). */
-const OPEN = [0.5, 0.24, 0.6, 0.42], INDOORS = [0.34, 0.08, 0.34, 0.22];
+const OPEN = [0.5, 0.24, 0.6, 0.42], INDOORS = [0.34, 0.08, 0.48, 0.22];
 /** The computer's film: the picture with its glow, its depth of field and its curve. `focus` = metres (0 = all sharp). */
 export class Film {
   private near: Near; private tried: number[] | null = null;
