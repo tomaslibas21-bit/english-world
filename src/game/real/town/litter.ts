@@ -5,8 +5,8 @@ import { rng } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
 import { TREES } from "../plants";
 import { hex } from "../street";
-import { groundY } from "./ground";
-import { STEPS } from "./plan";
+import { groundY, kerbLines } from "./ground";
+import { LOTS, STEPS } from "./plan";
 
 const CELL = 24, PETAL = ["#c8321a", "#d8481f", "#b5241a", "#e0642a"], LEAF = ["#8a6a34", "#6e5a2c", "#a07a3a", "#7f7434", "#5e4a2a"], PAPER = ["#e4007c", "#f6a000", "#1f7fd1", "#2aa56c", "#f2e24a", "#7a3fb0", "#f4f0e6"];
 interface Plot { p: number[]; n: number[]; c: number[]; x: number; z: number }
@@ -27,6 +27,9 @@ export function makeLitter(tier: Tier): { group: THREE.Group; update(x: number, 
   const pick = (a: string[]) => a[Math.floor(r() * a.length)], few = pc ? 1 : 0.45;
   for (const [x, z, s, kind] of TREES) { if (z < -66) continue; const flame = kind === 0 || kind === 3, n = Math.round((flame ? 330 : 60) * s * few); for (let i = 0; i < n; i++) { const px = x + g2() * 4.4 * s, pz = z + g2() * 4.4 * s; if (flame && r() < 0.86) lay(px, pz, 0.045 + r() * 0.035, 0.036 + r() * 0.022, 0.35 + r() * 0.5, kind === 3 ? pick(["#e8a21a", "#f0b838", "#d98a14"]) : pick(PETAL)); else lay(px, pz, 0.07 + r() * 0.06, 0.03 + r() * 0.03, 0.3 + r() * 0.6, pick(LEAF)); } }
   for (let i = 0; i < 900 * few; i++) { const a = r() * 6.283, d = 4.8 + Math.abs(g2()) * 10; lay(30 + Math.cos(a) * d * 1.15, -30 + Math.sin(a) * d * 0.9, 0.03 + r() * 0.022, 0.026 + r() * 0.018, r() * 0.5, pick(PAPER)); }
+  // (what the wind leaves: leaves and paper in the gutters, thicker here and there; more of it in the corners between the houses)
+  for (const L of kerbLines()) { let heap = 0; for (let i = 1; i < L.length; i++) { const [a, b] = [L[i - 1], L[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let t = 0; t < l; t += 0.5) { heap += (r() - heap) * 0.2; const m = Math.max(0, heap - 0.46) * 24 * few, n = Math.floor(m + r()); for (let j = 0; j < n; j++) { const o = 0.03 + Math.abs(g2()) * 0.16, u = t + r() * 0.5, x = a[0] + ux * u - uz * o, z = a[1] + uz * u + ux * o; if (x < -108 || x > 126 || z > 74) continue; if (r() < 0.93) lay(x, z, 0.05 + r() * 0.06, 0.025 + r() * 0.03, 0.3 + r() * 0.6, pick(LEAF)); else lay(x, z, 0.04 + r() * 0.05, 0.03 + r() * 0.04, r() * 0.7, pick(["#e9e4d6", "#d8d2c0", "#c9a36a"])); } } } }
+  for (const q of LOTS) { if (q.id === "terminal" || q.id === "pier") continue; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const cx = q.x + sx * (q.w / 2 + 0.12), cz = q.z + sz * (q.d / 2 + 0.12); for (let i = 0; i < 26 * few; i++) { const e = Math.abs(g2()) * 0.7, along = r() < 0.5; lay(cx + (along ? -sx * e : sx * Math.abs(g2()) * 0.12), cz + (along ? sz * Math.abs(g2()) * 0.12 : -sz * e), 0.05 + r() * 0.06, 0.026 + r() * 0.03, 0.3 + r() * 0.6, pick(LEAF)); } } }
   const mat = looseMaterial({ tier }, { vertexColors: true, roughness: 0.85, envMapIntensity: 0.62, side: THREE.DoubleSide }, (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\n{ float d = length(vViewPosition), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (n < smoothstep(${(reach * 0.55).toFixed(1)}, ${reach.toFixed(1)}, d)) discard; }`); }, "litter"), list = [...plots.values()].map((q) => { const e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(q.p, 3)); e.setAttribute("normal", new THREE.Float32BufferAttribute(q.n, 3)); e.setAttribute("color", new THREE.Float32BufferAttribute(q.c, 3)); const o = new THREE.Mesh(e, mat); o.receiveShadow = true; o.name = "real-litter"; group.add(o); return { o, x: q.x, z: q.z }; });
   group.add(sand(tier));
   return { group, update(x, z) { for (const q of list) q.o.visible = Math.hypot(Math.max(0, Math.abs(x - q.x) - CELL / 2), Math.max(0, Math.abs(z - q.z) - CELL / 2)) < reach; } };
