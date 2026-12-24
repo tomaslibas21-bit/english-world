@@ -31,5 +31,5 @@ export interface Garage { make(model: string, paint: THREE.ColorRepresentation, 
 export const CONVERTIBLE: Cockpit = {
   driver: { hip: [0.4, 0.56, -0.28], lean: 0.36, floor: 0.27 }, passenger: { hip: [-0.4, 0.56, -0.28], lean: 0.36, floor: 0.27 },
   back: [{ hip: [0.36, 0.58, -1.0], lean: 0.3, floor: 0.29 }, { hip: [-0.36, 0.58, -1.0], lean: 0.3, floor: 0.29 }],
-  wheel: { at: [0.4, 0.945, 0.2], r: 0.2, tilt: 0.52, rim: 0.013 }, gas: [0.29, 0.4, 0.62], rest: [-0.4, 0.38, 0.6], door: [0.82, 0.93, -0.2], mirror: [0, 1.27, 0.44],
+  wheel: { at: [0.4, 0.955, 0.14], r: 0.2, tilt: 0.52, rim: 0.013 }, gas: [0.29, 0.4, 0.62], rest: [-0.4, 0.38, 0.6], door: [0.82, 0.93, -0.2], mirror: [0, 1.27, 0.44],
 };
