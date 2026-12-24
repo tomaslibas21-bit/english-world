@@ -4,6 +4,7 @@ import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
 import { pickAt } from "./fittings";
 import { SIGNS } from "./parts";
+import { spot } from "./patina";
 
 const IR = C.iron, DARK: RGB = [0.022, 0.022, 0.024], GREY: RGB = [0.5, 0.51, 0.5], WHITE: RGB = hex("#f4efe4");
 type P = [number, number];
@@ -82,8 +83,9 @@ export const spout = (k: Kit, x: number, y: number, c: RGB = C.clay) => { const 
 export const rods = (k: Kit, x: number, y: number, z: number, seed: number) => { const r = rng(seed); k.box("concrete", x, y, z, 0.28, 0.42, 0.28, { lm: 2 }); for (const [a, b] of [[-0.09, -0.09], [0.09, -0.09], [0.09, 0.09], [-0.09, 0.09]]) { const h = 0.95 + r() * 0.35, dx = (r() - 0.5) * 0.16, dz = (r() - 0.5) * 0.16; k.tube("steel", [[x + a, y + 0.4, z + b], [x + a + dx, y + h, z + b + dz]], 0.009, 4, { tint: hex("#7a4630"), lm: 0.5, fine: true }); } };
 /** A television aerial on a mast, or a dish. */
 export function aerial(k: Kit, x: number, y: number, z: number, rot = 0, dish = false) { k.at(x, y, z, rot, () => { k.tube("steel", [[0, 0, 0], [0, dish ? 0.7 : 2.3, 0]], 0.018, 5, { tint: GREY, lm: 1 }); if (!dish) { k.tube("chrome", [[-0.55, 2.2, 0], [0.75, 2.24, 0]], 0.01, 4, { tint: GREY, lm: 0.5 }); for (let i = 0; i < 8; i++) { const X = -0.5 + i * 0.16, h = 0.42 - i * 0.03; k.tube("chrome", [[X, 2.2, -h], [X, 2.2, h]], 0.0055, 3, { tint: GREY, lm: 0.3 }); } return; } const ring = (r: number, d: number): V3[] => Array.from({ length: 15 }, (_, i): V3 => { const g = (i / 14) * 6.2832, u = Math.cos(g) * r, v = Math.sin(g) * r; return [u, 0.9 + v * 0.82 - d * 0.57, v * 0.57 + d * 0.82]; }); const s = [[0.4, 0.09], [0.3, 0.045], [0.15, 0.012], [0.001, 0]].map(([r, d]) => ring(r, d)); k.grid("gloss", s, { tint: [0.62, 0.62, 0.6], lm: 2 }); k.grid("gloss", s, { tint: [0.45, 0.45, 0.44], lm: 2, flip: true }); k.tube("steel", [[0, 0.62, 0.3], [0, 1.0, 0.52]], 0.01, 4, { tint: GREY, lm: 0.5 }); k.box("gloss", 0, 1.0, 0.5, 0.06, 0.08, 0.1, { tint: [0.7, 0.7, 0.68], lm: 0.5, skip: "" }); }); }
-/** Plaster that was put right and never painted: a patch with an uneven edge, just proud of the wall. */
-export const mend = (k: Kit, x: number, y: number, w: number, h: number, seed: number, c: RGB = [0.62, 0.6, 0.56]) => { const r = rng(seed), n = 13, p: P[] = Array.from({ length: n }, (_, i): P => { const g = (i / n) * 6.2832, q = 0.72 + r() * 0.42; return [(Math.cos(g) * w * q) / 2, (Math.sin(g) * h * q) / 2]; }); k.poly("concrete", [x, y, 0.004], [1, 0, 0], [0, 1, 0], p, [], { tint: c, lm: 3, noCast: true }); };
+/** Plaster that was put right: a patch in a paint that never quite met the old one, lighter or darker, with an uneven edge. (Only the wall's own colour made lighter
+ *  or darker, so it needs no light of its own: grey plates of plaster lay on the walls like holes.) `c`: the wall's colour, not needed any more. */
+export const mend = (k: Kit, x: number, y: number, w: number, h: number, seed: number, _c?: RGB) => { const r = rng(seed), q = r() < 0.68 ? 1.07 + r() * 0.13 : 0.86 + r() * 0.06; spot(k, "patch", x - w / 2, y - h / 2, w, h, { tint: [q + 0.03, q, q - 0.03], seed, z: 0.007 }); };
 /** A sheet of paper on a wall, or a card with a price: `z` out of the wall. */
 export const paper = (k: Kit, x: number, y: number, w: number, h: number, text: string, sub: string | undefined, bg: string, fg: string, z = 0.008, font?: "sans" | "script" | "serif") => { const q = k.place([x, y, z]); SIGNS.push({ p: q.p, rot: q.rot, w, h, text, sub, bg, fg, edge: bg, font }); };
 /** A price on a stick, as it stands in the fruit. */
