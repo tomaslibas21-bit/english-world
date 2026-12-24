@@ -6,3 +6,7 @@ They only darken, so they need no light of their own and don't wait for a new on
 
 **Library: done.** An old school house now, not the fifth room with beams and patterned tiles: floor boards, a ceiling of painted panels with a hurricane's stain, round glass lamps, clay red boards round the foot of the walls, mended lime walls with
 cracks. New: a yellow trolley with what came back ("por acomodar"), the children's corner by the front window (round table, stools, crayons, drawings), a cork board with notices of several years.
+
+**Car rental: done.** Darker sage tiles with joints one sees, oil and tyre marks, chipped green paint, water with lime and rings on the table, the house's first car as a toy on the counter.
+**Bus station: done.** The luggage on and by the benches had not been there since the second round (its line had slipped behind a comment): it is back, with a market bag (`halls.ts` `marketBag`), a backpack and a cloth case in the first metres. Darker, worn benches, a little out of line; calmer tiles;
+ways and wheels worn into the floor, runs under the half moons.
