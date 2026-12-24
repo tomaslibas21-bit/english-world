@@ -41,7 +41,7 @@ const sara: Draw = (g, w, h) => { const q = g.createLinearGradient(0, 0, w, h); 
 const slide: Draw = (g, w, h) => { g.fillStyle = "#f7f3ea"; g.fillRect(0, 0, w, h); g.fillStyle = INK; g.fillRect(0, 0, w * 0.018, h); g.textAlign = "left"; g.textBaseline = "middle"; fit(g, "Plan de primavera", w * 0.07, h * 0.15, w * 0.6, h * 0.11, SERIF, "700"); g.strokeStyle = "rgba(35,60,56,.18)"; g.lineWidth = h * 0.004; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(w * 0.07, h * (0.34 + i * 0.12)); g.lineTo(w * 0.62, h * (0.34 + i * 0.12)); g.stroke(); } g.strokeStyle = "#c9704c"; g.lineWidth = h * 0.015; g.lineJoin = "round"; g.beginPath(); [0.76, 0.7, 0.72, 0.6, 0.56, 0.44, 0.4].forEach((y, i) => g.lineTo(w * (0.09 + i * 0.085), h * y)); g.stroke(); ["Marzo", "Abril", "Mayo"].forEach((t, i) => { g.fillStyle = ["#2f7f76", "#c9704c", "#d9a441"][i]; g.fillRect(w * 0.7, h * (0.34 + i * 0.17), w * 0.035, w * 0.035); g.fillStyle = "#33403e"; g.textAlign = "left"; fit(g, t, w * 0.755, h * (0.375 + i * 0.17), w * 0.2, h * 0.075, "Nunito, Arial, sans-serif", "700"); }); };
 
 export const office: RoomSpec = {
-  id: "office", face: "n", h: 4.0, views: { front: 34, left: 22, back: 38 }, people, day: 9, exposure: 5.0, size: 1536, outside: 1.6,
+  id: "office", face: "n", h: 4.0, views: { front: 34, left: 22, back: 38 }, people, stands: { brooks: [-7.15, -3.9] }, day: 9, exposure: 5.0, size: 1536, outside: 1.6,
   palettes: { pastaflor: [hex("#3f7f74"), hex("#d9bd8c"), hex("#9fb8a8"), hex("#f0e8d8")] },
   build(R) {
     const { k, w, d, h } = R, lamp = (p: V3, q: number) => R.lamp(p, q), IN = [-w / 2, -d / 2, w / 2, d / 2], FIN = 0.17, U = h - FIN;
