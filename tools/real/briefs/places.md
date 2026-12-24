@@ -38,7 +38,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room office | `room-office.jpg` | review-14 | 7.8 | 5 | 23:54 | pale oak without grain; carpet flat |
 | room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
-| town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |
+| town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 | 00:15 | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
 | town gas station | `town-gas.jpg` | town-4 | 7.9 | 5 |  | paving pinker than on the photograph; the canopy's green front reads dark against the light; trunks smoother |
@@ -56,7 +56,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.0 | 4 |  | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
-| town lighthouse, beach |  | town-4 | 7.8 | 4 |  | the rock under the lighthouse is of smooth blocks; clouds alike |
+| town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:15 | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 7.8 | 3 | 23:07 | near stones still a little soft; vines hang straight as strings, most of all on phones; no water-worn ledges before the pool |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.1 | 5 |  | the photographs' frames on the left are pale; the bottles stand less close; the ceiling a little plain |
 | room hotel | `room-hotel.jpg` | review-14 | 8.2 | 5 |  | the last light has to arrive; the table with hat and glasses stands further off than on the photograph; walls smoother there |
