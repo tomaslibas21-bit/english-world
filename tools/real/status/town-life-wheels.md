@@ -21,3 +21,4 @@ Checked: 15 minutes with the sample's eight cars: nobody stuck, longest wait at 
 Open
 - The game's own cars don't know them: they pass on the left (1.3 m between them); a car the learner drives can go through them (they stop, but nothing happens to them).
 - No sound yet (bell, freewheel, scooter's engine): `Goer.at` says where they are, for the sound job.
+
