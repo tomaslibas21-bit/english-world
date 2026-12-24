@@ -4,5 +4,5 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { open } from "./browser.mjs";
 const [id, out = "public/real/rooms"] = process.argv.slice(2), { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-room.html?room=${id}`, { width: 960, height: 540 });
-console.log("lit", await page.evaluate(() => S.lit), "guests", await page.evaluate(() => S.guests())); const url = await page.evaluate(() => S.pano()), png = `/tmp/peek-${id}.png`; fs.writeFileSync(png, Buffer.from(url.split(",")[1], "base64")); await close();
-execFileSync(process.env.PYTHON ?? "python3", ["tools/real/peek_pack.py", png, `${out}/${id}-in`], { stdio: "inherit", env: { ...process.env, PYTHONPATH: process.env.PYLIB ?? "" } });
+console.log("lit", await page.evaluate(() => S.lit), "guests", await page.evaluate(() => S.guests())); const url = await page.evaluate(() => S.pano()), size = await page.evaluate(() => [S.room.set.w, S.room.set.h, S.room.set.d]), png = `/tmp/peek-${id}.png`; fs.writeFileSync(png, Buffer.from(url.split(",")[1], "base64")); await close();
+execFileSync(process.env.PYTHON ?? "python3", ["tools/real/peek_pack.py", png, `${out}/${id}-in`, String(size)], { stdio: "inherit", env: { ...process.env, PYTHONPATH: process.env.PYLIB ?? "" } });

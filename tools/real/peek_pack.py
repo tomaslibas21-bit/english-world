@@ -1,4 +1,4 @@
-# Makes a room's picture for the street's windows out of what sample/room.ts `pano` saw (called by peek.mjs):   peek_pack.py SEEN.png OUT
+# Makes a room's picture for the street's windows out of what sample/room.ts `pano` saw (called by peek.mjs):   peek_pack.py SEEN.png OUT WIDTH,HEIGHT,DEPTH (of the room)
 # OUT.webp (computers): three pictures in one file, one right behind the other (town/peek.ts takes them apart):
 #   1. the colours;  2. without loss: how far one sees, as a share of the way to the room's walls, without hairs and thin legs (too thin to be followed);
 #   3. small: the room's walls and floor as they would be without the things before them, for what comes into view when one looks past something.
@@ -11,7 +11,16 @@ def squeeze(a, ky, kx, f):  # the largest (or smallest) in a window
     from scipy.ndimage import maximum_filter, minimum_filter
     return (maximum_filter if f == "max" else minimum_filter)(a, size=(ky, kx), mode="nearest")
 from scipy.ndimage import median_filter
-f = median_filter(far, size=(3, 5), mode="nearest"); f = squeeze(squeeze(f, 3, 9, "max"), 3, 9, "min"); f = median_filter(f, size=(7, 13), mode="nearest") # (smooth outlines: looked at from the side every little step in them grows long)
+f = median_filter(far, size=(3, 5), mode="nearest")
+# What stands on the floor becomes one piece down to the floor, legs and what is between them included: else tables and chairs fall to bits when one looks from the side.
+RW, RH, RD = map(float, sys.argv[3].split(",")); A0 = max(2, .22 * RW); fh, fw = f.shape; X = ((np.arange(fw) + .5) / fw * 2 - 1) * RW / 2; Y = RH * (1 - (np.arange(fh) + .5) / fh) - 1.65
+t1 = np.minimum(np.minimum(RW / 2 / np.maximum(abs(X), 1e-4)[None], (np.where(Y > 0, RH - 1.65, 1.65) / np.maximum(abs(Y), 1e-4))[:, None]), (RD + A0) / A0); T = 1 + f / 255 * (t1 - 1); up = Y[:, None] * T + 1.65 # (T: how far, 1 at the front wall; up: how high)
+stands = (up < 1.42) & (up > .07) & (f < 244); ground = np.where(Y < 0, 1.65 / np.maximum(-Y, 1e-4), 1e9); m = np.full(fw, 1e9)
+for y in range(fh):
+    m[ground[y] <= m] = 1e9 # (here the thing above has come down to the floor)
+    m = np.where(stands[y], np.minimum(m, T[y]), m); T[y] = np.minimum(T[y], m)
+f = np.clip((T - 1) / np.maximum(t1 - 1, 1e-4) * 255, 0, 255).round().astype(np.uint8)
+f = squeeze(squeeze(f, 3, 9, "max"), 3, 9, "min"); f = median_filter(f, size=(7, 13), mode="nearest") # (smooth outlines: looked at from the side every little step in them grows long)
 # the walls behind: where something stands before them, filled from round about, coarse first (a pyramid that only knows what is seen)
 W, H = 512, 192; a = np.array(col.resize((W, H), Image.BOX), float); m = np.array(Image.fromarray(squeeze(far, 3, 5, "min")).resize((W, H), Image.BOX), float) > 243
 def fill(a, m):

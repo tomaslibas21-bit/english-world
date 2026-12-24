@@ -9,7 +9,7 @@ export const COLORS = { cream: hex("#f3e3c4"), red: hex("#b5482f"), teal: hex("#
 
 export interface Hole { x: number; y: number; w: number; h: number; arch?: number; kind?: "glass" | "shop" | "door" | "open" | "shutter" | "arcade" | "grille"; frame?: RGB; sill?: boolean; surround?: RGB; balcony?: boolean; mull?: [number, number] }
 /** Every pane of glass (town/glass.ts, town/decals.ts): the middle of its lower edge, which way it faces, its size, how many bars it has across and up, whether it is a shop's. */
-export const PANES: { p: V3; rot: number; w: number; h: number; mx: number; my: number; shop: boolean }[] = [];
+export const PANES: { p: V3; rot: number; w: number; h: number; mx: number; my: number; /** how far up the bars go (an arch has none in its bow) */ top: number; shop: boolean }[] = [];
 /** A wall (its foot along the local x axis, facing +z) with openings set into it: reveals, frames, glass, shutters. */
 export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o: { lm?: number; depth?: number; mat?: string; plinth?: [number, RGB]; back?: number } = {}) {
   const lm = o.lm ?? 6, D = o.depth ?? 0.2, ring = (h: Hole): [number, number][] => {
@@ -50,7 +50,7 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     if (h.kind === "arcade" || h.kind === "open") continue;
     if (h.y < 0.05) k.box("stone", h.x, -0.02, (0.06 - dd) / 2, h.w - 0.004, 0.04, dd + 0.06, { lm: 5, skip: "bn", bevel: 0.008 }); // a threshold
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;
-    const pane = () => { const [mx, my] = h.mull ?? (h.kind === "shop" ? [Math.max(1, Math.round(h.w / 1.5)), 2] : [2, 3]); PANES.push({ ...k.place([h.x, h.y, z]), w: h.w, h: h.h, mx, my, shop: h.kind === "shop" }); if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5 }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5 }); };
+    const pane = () => { const [mx, my] = h.mull ?? (h.kind === "shop" ? [Math.max(1, Math.round(h.w / 1.5)), 2] : [2, 3]); PANES.push({ ...k.place([h.x, h.y, z]), w: h.w, h: h.h, mx, my, top: h.h - (h.arch ?? 0), shop: h.kind === "shop" }); if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5 }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5 }); };
     if (h.kind === "shutter") { // louvred shutters folded back on the wall
       for (const s of [-1, 1]) { const cx = h.x + s * (h.w / 2 + h.w / 4 + 0.17); k.box("wood", cx, h.y, 0.075, h.w / 2 - 0.02, h.h, 0.05, { tint: f, lm: 5, bevel: 0.01, skip: "nb" }); for (let i = 0; i < Math.floor(h.h / 0.11) - 1; i++) k.rect("wood", [cx - h.w / 4 + 0.09, h.y + 0.1 + i * 0.11, 0.1], [h.w / 2 - 0.2, 0, 0], [0, 0.085, 0.022], { tint: mul(f, 0.85), lm: 1.5, noCast: true, fine: true }); }
       pane();
