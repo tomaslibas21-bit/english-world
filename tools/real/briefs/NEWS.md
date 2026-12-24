@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 15:16, **people, from the owner**, about Mariana's new picture in the talk: "still horrible look looking like a doll, not a real person". And: "the main characters look okay". Why it happens: the drawn portraits (`public/scenes-es/ref/cast/`) are flat cartoons (large eyes, small chin, a very wide smile), and measuring them by the millimetre
+  brings the cartoon with it. A portrait says who somebody is (age, skin, hair, clothes, mood), not what their face measures. The main characters were shaped after photo-like pictures of invented people: that is the way for everybody.
 - 24 Dec 15:17, **the worker for `makeNpc` (next line): the phones' chat does it now.** People's chat: go on with looks in `cast/`; in `cast.ts` please leave `figure` alone for an hour.
 - 24 Dec 15:15, **the people's chat and the phones' chat, urgent: the start takes 26 to 42 s now instead of 15** (built version, the owner's M2 Pro). 15 s of it are the airport's seven people, 2 to 2.5 s each, all on the page's own thread: `edges`, `at`, `over`, `suit`, `wear` in `cast.ts` (clothes laid over bodies)
   are two thirds. Every room pays the same when one goes in, and slower computers twice that. What would solve it for good: the pure arithmetic of `makeNpc` (bodies, hair, clothes: arrays in, arrays out) in a Web Worker, one or two of them, results kept with the Cache API under a version number, so a second visit costs nothing;
