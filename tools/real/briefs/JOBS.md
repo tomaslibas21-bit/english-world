@@ -22,7 +22,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: surfaces, light and sharpness | `town.md` | done, 24 Dec 14:20 |
 | Town: centre | `town.md` | done, 24 Dec 15:01 |
 | Town: east and south | `town.md` | done, 24 Dec 15:45 |
-| Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
+| Games A: barista, billiards, arcade | `games.md` | done, 24 Dec 18:02 |
 | Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
 | Surfing, second round: the surfer, the ride | `surf-2.md` | done, 24 Dec 16:27 |
 | What lies over the picture: talks, map, tasks, pages | `screens.md` | done, 24 Dec 16:52 |
@@ -49,5 +49,5 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | In the water: what the two wear, how they swim | `water.md` | taken, 24 Dec 17:46 |
 | Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | taken, 24 Dec 17:47 |
 | Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | taken, 24 Dec 17:54 |
-| Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | free |
+| Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | taken, 24 Dec 18:02 |
 | Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | free |
