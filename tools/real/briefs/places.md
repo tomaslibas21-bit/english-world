@@ -65,5 +65,5 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
 | town church, from the air | `town-church.jpg` | town-4 | 8.3 | 5 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; on phones some single trees far out are too bright |
 | room market | `room-market.jpg` | review-14 | 8.4 | 6 |  | jars, sacks and higher heaps of fruit since 1:46 (its light has to arrive); the pineapples stand in the shade |
-| town square | `town-square.jpg` | town-4 | 8.1 | 5 | 01:20 | the trees' leaves a little ragged; the woman on the bench has a shawl like a towel; phones held sideways draw 523,000 triangles here (was 549,000; the limit is 515,000) |
+| town square | `town-square.jpg` | town-4 | 8.5 | 6 |  | piñatas are balls with spikes, theirs flat stars; the tree before the police paler than theirs; the awning's front edge grey where theirs is white |
 | flight |  | cenote, first-minutes | 8.5 | 4 |  | the mirror under El Muelle ends in straight sides; the ceiling of clouds is alike in every picture |
