@@ -52,11 +52,11 @@ const label = (t: string): Draw => (g, w, h) => { g.fillStyle = "#1d5f5c"; g.fil
 const flat = (k: RoomSet["k"], i: number, x: number, y: number, z: number, rot: number, w: number, d: number, h: number) => k.at(x, y, z, rot, () => { const L = labels("cover").concat(labels("book")), c = labelTint(L[i % L.length]); for (const Y of [0, h - 0.0035]) k.box("lacquer", 0, Y, 0, w, 0.0035, d, { tint: c, lm: 8, skip: Y ? "" : "b" }); k.box("lacquer", 0, 0, d / 2 - 0.002, w, h, 0.004, { tint: c, lm: 5, skip: "tb" }); k.box("plaster", 0, 0.0035, -0.003, w - 0.012, h - 0.007, d - 0.012, { tint: [0.86, 0.81, 0.69], lm: 5, skip: "tb" }); });
 
 export const library: RoomSpec = {
-  id: "library", face: "n", h: 4.2, views: { front: 32, back: 18 }, people, day: 13, exposure: 4.9, outside: 1.9, 
+  id: "library", face: "n", h: 4.2, views: { front: 32, back: 18 }, people, day: 13, exposure: 4.9, outside: 1.9, polish: 0.55, 
   build(R) {
     const { k, w, d, h } = R, lamp = (p: V3, q: number) => R.lamp(p, q, DAY), IN = [-w / 2, -d / 2, w / 2, d / 2], covers = labels("cover").concat(labels("book"));
     // ---- the shell: tall arched windows to the garden, two to the street
-    const inn = entrance(R, { frame: CEDAR, leaf: LAGOON, h: 2.55, mat: hex("#7a4a32") }), L = { tint: LIME, mat: "cal", dado: { h: 0.92, tint: hex("#99513c"), mat: "boards", rail: mul(hex("#99513c"), 0.8) }, skirt: { h: 0.16, tint: mul(CEDAR, 0.8), mat: "oak" } }, back = [{ x: 0.95, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }, { x: 2.75, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }, { x: 4.55, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }], front = [{ x: 1.0, y: 0.95, w: 2.4, h: 2.0 }, { x: 8.6, y: 0.95, w: 2.4, h: 2.0 }];
+    const inn = entrance(R, { frame: CEDAR, leaf: LAGOON, h: 2.55, mat: hex("#7a4a32") }), L = { tint: LIME, mat: "plaster", dado: { h: 0.92, tint: hex("#99513c"), mat: "boards", rail: mul(hex("#99513c"), 0.8) }, skirt: { h: 0.16, tint: mul(CEDAR, 0.8), mat: "oak" } }, back = [{ x: 0.95, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }, { x: 2.75, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }, { x: 4.55, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }], front = [{ x: 1.0, y: 0.95, w: 2.4, h: 2.0 }, { x: 8.6, y: 0.95, w: 2.4, h: 2.0 }];
     wall(R, "back", back, L); wall(R, "left", [], L); wall(R, "right", [], { ...L, tint: hex("#e6e6d6") }); wall(R, "front", [inn, ...front], L); const win = { frame: CEDAR, sillTint: OAK, sill: 0.2 }; for (const q of back) windowIn(R, "back", q, { ...win, panes: [2, 4] }); for (const q of front) windowIn(R, "front", q, { ...win, panes: [4, 3] });
     floor(R, "planks", { lm: 22, tint: hex("#c08a5a") }); panels(R);
     shelves(R); newBooks(R, covers, lamp); reading(R, lamp); homework(R); desk(R, lamp);
@@ -73,7 +73,7 @@ export const library: RoomSpec = {
   },
 };
 /** The ceiling: panels of painted boards between flat battens, as in a school of the thirties. */
-function panels(R: RoomSet) { const { k, w, d, h } = R, G = hex("#c3d0bd"), C = hex("#f1ead8"), nx = 8, nz = 7; ceiling(R, { tint: G, mat: "boards", lm: 8 }); for (let i = 0; i <= nx; i++) k.box("lacquer", Math.max(-w / 2 + 0.06, Math.min(w / 2 - 0.06, -w / 2 + (w * i) / nx)), h - 0.035, 0, 0.12, 0.035, d, { tint: C, lm: 6, skip: "tns", rot: true }); for (let j = 0; j <= nz; j++) k.box("lacquer", 0, h - 0.03, Math.max(-d / 2 + 0.06, Math.min(d / 2 - 0.06, -d / 2 + (d * j) / nz)), w, 0.03, 0.12, { tint: C, lm: 6, skip: "tew" }); }
+function panels(R: RoomSet) { const { k, w, d, h } = R, G = hex("#efe8d8"), C = hex("#fbf5e8"), nx = 8, nz = 7; ceiling(R, { tint: G, mat: "boards", lm: 8 }); for (let i = 0; i <= nx; i++) k.box("lacquer", Math.max(-w / 2 + 0.06, Math.min(w / 2 - 0.06, -w / 2 + (w * i) / nx)), h - 0.035, 0, 0.12, 0.035, d, { tint: C, lm: 6, skip: "tns", rot: true }); for (let j = 0; j <= nz; j++) k.box("lacquer", 0, h - 0.03, Math.max(-d / 2 + 0.06, Math.min(d / 2 - 0.06, -d / 2 + (d * j) / nz)), w, 0.03, 0.12, { tint: C, lm: 6, skip: "tew" }); }
 /** What came back this morning, on a trolley: three slanting boards, castors, a card with what is to be done. */
 function returned(R: RoomSet) {
   const k = R.k, X = 1.95, Z = 2.5, A = -0.38, T = hex("#c79a3a"), W = 0.92; k.at(X, 0, Z, A, () => {
@@ -104,8 +104,8 @@ function board(R: RoomSet) {
 }
 /** What the years did: the hurricane's stain on the ceiling, a crack from a window's arch, hands by the door and the switch, a mended place, runs under the sills. */
 function years(R: RoomSet) {
-  const { k, h } = R; overhead(k, "stain", 1.25, h, -3.6, 1.5, 1.2, 1); overhead(k, "stain", 0.6, h, -4.3, 0.8, 0.8, 0.8); overhead(k, "cracks", -4.6, h, 3.5, 1.1, 1.1, 0.7);
-  R.wall("back", () => { onWall(k, "crack", 6.45, 3.3, 1.0, 0.42, 0.75); onWall(k, "runs", 0.52, 3.3, 0.5, 1.4, 0.55); }); R.wall("right", () => { onWall(k, "hands", 7.2, 1.15, 0.6, 0.6, 0.5); onWall(k, "crack", 2.6, 3.4, 1.3, 0.5, 0.6); onWall(k, "scuffs", 5.2, 0.5, 1.6, 0.5, 0.5); });
+  const { k, h } = R; overhead(k, "stain", 1.25, h, -3.6, 1.5, 1.2, 0.35); overhead(k, "cracks", -4.6, h, 3.5, 1.1, 1.1, 0.4);
+  R.wall("back", () => { onWall(k, "crack", 6.45, 3.3, 1.0, 0.42, 0.35); onWall(k, "runs", 0.52, 3.3, 0.5, 1.4, 0.3); }); R.wall("right", () => { onWall(k, "hands", 7.2, 1.15, 0.6, 0.6, 0.5); onWall(k, "crack", 2.6, 3.4, 1.3, 0.5, 0.25); onWall(k, "scuffs", 5.2, 0.5, 1.6, 0.5, 0.5); });
   R.wall("front", (_, len) => { for (const s of [-1, 1]) onWall(k, "hands", len / 2 + s * 1.36, 1.12, 0.34, 0.7, 0.7); onWall(k, "runs", 2.2, 0.72, 2.1, 0.4, 0.45); });
   onFloor(k, "scuffs", TABLE.x - 0.5, TABLE.z + 0.85, 1.2, 0.9, 0.3, 0.6); onFloor(k, "scuffs", TABLE.x + 0.6, TABLE.z - 0.85, 1.2, 0.9, 1.3, 0.6); onFloor(k, "scuffs", DESK.x, DESK.z + 0.55, 1.1, 0.8, 0.8, 0.6); onFloor(k, "path", 0, 3.9, 3.0, 1.7, P / 2, 0.8); onFloor(k, "path", -4.75, -1.0, 6.4, 0.9, P / 2, 0.7); onFloor(k, "wheels", -4.55, -0.6, 5.6, 0.8, P / 2, 0.8);
   onTop(k, "ring", TABLE.x - 0.2, 0.7605, TABLE.z - 0.3, 0.34, 0.34, 0.8, 0.8); onTop(k, "hands", TABLE.x, 0.7603, TABLE.z, 2.3, 0.9, 0, 0.5); onTop(k, "ring", DESK.x - 0.35, 0.8003, DESK.z + 0.02, 0.26, 0.26, 2, 0.7); shade(k, TABLE.x + 0.12, 0.7604, TABLE.z + 0.16, 0.18, 0.25, 0.5, 0.7, 0.03); shade(k, TABLE.x - 0.95, 0.7604, TABLE.z - 0.2, 0.17, 0.24, -0.3, 0.6, 0.03);

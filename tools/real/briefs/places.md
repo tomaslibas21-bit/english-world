@@ -52,7 +52,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
 | room station | `room-station.jpg` | review-14 | 7.6 | 4 | 21:56 | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
 | room museum | `room-museum.jpg` | review-14 | 7.7 | 4 | 21:56 | stone slabs larger and more even than on the photograph; the visitors stand a little stiffly; the new light has to arrive |
-| room library | `room-library.jpg` | review-14 | 7.0 | 3 | 21:56 |  |
+| room library | `room-library.jpg` | review-14 | 7.9 | 4 |  | the walls a little grey until the new light is there; the view behind the round windows soft |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.0 | 4 |  | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
