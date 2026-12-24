@@ -31,7 +31,7 @@ export interface PieceOpts {
   /** a small thing left out on phones (it keeps its place in the light map) */
   pc?: boolean;
 }
-interface Piece { /** points a row (grids) */ wide?: number; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
+interface Piece { /** points a row (grids) */ wide?: number; /** its rows close to a ring */ ring?: boolean; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -160,7 +160,7 @@ export class Kit {
   markFar(out: (x: number, z: number) => boolean) { for (const p of this.pieces) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } if (out(x / n, z / n)) p.o = { ...p.o, far: true }; } }
   /** Gives every piece its rectangle in the light map (S × S texels), scaling all of them down until they fit. */
   /** How far (in texels) a piece's edges lie in from the middles of its outermost texels: those then take their neighbours' light instead
-   *  of the darkness exactly in a corner. 0 in the town (its light is made that way), 0.3 in rooms. */
+   *  of the darkness exactly in a corner (0.3 in rooms and in the town). */
   edge = 0;
   pack(S = 2048) {
     const pad = 2, few = (l: number) => (this.edge && l > 0.5 ? 4 : 3), order = this.pieces.map((_, i) => i);
@@ -177,6 +177,11 @@ export class Kit {
       if (ok) return { scale: k, used: (y + row) / S };
     }
   }
+  /** Where point `a` of a piece lies in the light map (for the pictures and for whoever works out the light). */
+  lightUv(p: Piece, a: number, S: number): [number, number] {
+    const e = this.edge, w = (p.wide ?? 0) * 3; p.ring ??= w > 18 && Math.hypot(p.pos[0] - p.pos[w - 3], p.pos[1] - p.pos[w - 2], p.pos[2] - p.pos[w - 1]) < 1e-4; const eu = p.ring ? 0 : e; // (round things: both ends of the ring are the same place)
+    return [(p.x + 0.5 + eu + p.st[a * 2] * (p.pw - 1 - 2 * eu)) / S, (p.y + 0.5 + e + p.st[a * 2 + 1] * (p.ph - 1 - 2 * e)) / S];
+  }
   /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`. */
   build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
@@ -186,14 +191,13 @@ export class Kit {
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       let v = 0, i = 0;
       for (const p of ps) {
-        const round = this.edge && p.wide && p.wide > 6 && Math.hypot(p.pos[0] - p.pos[p.wide! * 3 - 3], p.pos[1] - p.pos[p.wide! * 3 - 2], p.pos[2] - p.pos[p.wide! * 3 - 1]) < 1e-4, e = this.edge, eu = round ? 0 : e; // (round things: both ends of the ring are the same place)
         const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1], a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat === "pane" || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
         for (let a = 0; a < n; a++) {
           pos.set(p.pos.slice(a * 3, a * 3 + 3), (v + a) * 3);
           for (let c = 0; c < 3; c++) nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127);
           uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
           // (texel centres: half a texel in from the rectangle's edge)
-          lm.set([(p.x + 0.5 + eu + p.st[a * 2] * (p.pw - 1 - 2 * eu)) / S, (p.y + 0.5 + e + p.st[a * 2 + 1] * (p.ph - 1 - 2 * e)) / S], (v + a) * 2);
+          lm.set(this.lightUv(p, a, S), (v + a) * 2);
           col.set([t[0], t[1], t[2], a4], (v + a) * 4);
         }
         for (const q of p.idx) idx[i++] = q + v;

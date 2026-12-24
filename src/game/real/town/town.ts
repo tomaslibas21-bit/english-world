@@ -17,7 +17,7 @@ export const AIRPORT_SIGNS: Sign[] = [
 ];
 export function buildTown(more: (K: Kits) => void = () => {}): Kits {
   for (const l of [SIGNS, BLOOMS, CLIMBERS, BUCKETS, PAPEL, POND, POOL, TOWN_POTS]) l.length = 0; // (the page can build it twice)
-  const K = Object.fromEntries(ZONES.map((z) => [z, new Kit()])) as Kits; buildGround(K); buildAirport(K.east); buildBuildings(K); buildProps(K); more(K); return K;
+  const K = Object.fromEntries(ZONES.map((z) => { const k = new Kit(); k.edge = 0.3; return [z, k]; })) as Kits; buildGround(K); buildAirport(K.east); buildBuildings(K); buildProps(K); more(K); return K;
 }
 /** West of the town's edge lies the way to the cenote and the ruins (west/), with ground of its own: the streets and the
  *  meadow that ran on there are cut off at the edge. (After `pack`: the light maps stay as they are.) */
