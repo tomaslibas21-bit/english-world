@@ -25,7 +25,11 @@ Done
   most 7 mm (the guitar's lower edge on the shirt), soles within 3 mm of the floor.
   Pictures: `/home/claude/wt/shots/cast/trio-town.jpg`, `trio-town-phone.jpg`, `trio-over-time.jpg`.
 
-For whoever builds the rooms
+- **In the game**: `rooms/talkers.ts` puts them into every room of the new look by itself (Mariana stands in Café La Ceiba): the nearest is made
+  behind the door's fade, the others while one looks round (until then a townsperson stands there). They find the counter or table before them,
+  work, look up when one comes near, nod while one speaks, and their lips follow the voice, as Don Rigo's. The talk camera looks at their eyes.
+
+For whoever builds the rooms: nothing to do. `node tools/real/room.mjs … --guests '{…, "chat": "mia"}'` shows them. By hand:
 - `const n = await makeNpc(renderer, tier, "mia", field)`; put `n.root` into the scene at their place, `n.root.rotation.y` as in the game.
 - `n.place = { pose: "stand" | "counter" | "sit", desk: { y, z }, seat }`: `desk` is how high the counter or table is and how far in front of
   their middle its edge begins (m); their hands lie on it. `n.work = "wipe" | "type" | null`: what they do until somebody comes.
@@ -34,4 +38,8 @@ For whoever builds the rooms
 - `field`: the room's light as in `person.ts` (`uFieldSix` = 1 for six sides).
 
 Open
-- The other people one talks to; then the townspeople's looks and movements, and the trio with the new people.
+- Not looked at yet in rooms of their own (only the café is built): how high the hands lie at each counter, six people at once at the airport.
+- Hair is the most of it on computers (up to 140,000 triangles): could be less from 3 m on.
+- Small things: a jacket's lapel is soft rather than cut; the white coat's skirt has a seam at the hip; Fátima's headscarf could be fuller.
+- Those one talks to outdoors or on the phone (linda claire kyle brenda harris sara mr_grant dot sophie): need a headset, a cap, a flower.
+- Then the townspeople's looks and movements, and the trio with the new people.

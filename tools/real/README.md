@@ -33,6 +33,8 @@ command only (it breaks `bpy`).
   is small enough to do it when it opens), `view.ts` (what the camera must not go through).
 - `kit.ts` (shapes and where their light lies), `materials.ts`, `surfaces.ts`, `light.ts` (sun, sky, film curve),
   `stage.ts` (puts it together; shadows), `plants.ts`, `foliage.ts` (leaves drawn on one sheet), `taxi.ts` (all cars).
+- `cast.ts` and `cast/` (those one talks to indoors: one method, and what is different from person to person in `cast/people.ts` and
+  `tools/real/cast_people.py`; how to look at them: the head of `sample/cast.ts`), `rooms/talkers.ts` (puts them into the rooms).
 - `person.ts` (skin, hair, eyes, clothes), `rigo.ts`, `hero.ts`, `folk.ts` (townspeople), `play.ts` (walking, camera,
   talk shots), `air.ts` (birds, sounds), `street-life.ts` (music, voices, cars going by), `band.ts` (the trio under the
   kiosk: tune, instruments, hands; the tune is made up here).
