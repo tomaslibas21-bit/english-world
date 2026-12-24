@@ -22,7 +22,7 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   [/^real\/rooms\/[^/]*-in(-s)?\.webp$/, (m) => `real/windows-${tier(m.input)}`, 1.5 * MB], [/^real\/rooms\/[^/]*-f\.webp$/, "real/rooms-air"],
   [/^real\/rooms\/(.+?)(-(front|back|left|right))?(-s)?\.webp$/, (m) => `rooms/${m[1]}-${tier(m.input)}`, 3 * MB],
   [/^real\/cars\//, (m) => `real/cars-${tier(m.input)}`, 4 * MB],
-  [/^real\/cast\/(\w+)-(wear|hair)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\//, "real/people", 2.5 * MB],
+  [/^real\/cast\/(\w+)-(wear|hair)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\//, "real/people", 2.5 * MB], [/^real\/folk\/([a-z_]+?)(-up|-sit)?(-s)?\.bin$/, (m) => `people/folk-${m[1]}-${tier(m.input)}`],
   [/^real\/grotto-(light-)?(\d)(-s)?\.\w+$/, (m) => `real/grotto-${m[2]}-${tier(m.input)}`, 3 * MB], [/^real\/grotto/, "real/grotto"],
   [/^real\/places\//, "real/places"], [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
   [/^real\/hero-(man|woman)/, (m) => `real/hero-${m[1]}`], [/^real\/([^/]+)\.bin$/, (m) => `real/${m[1]}`], [/^real\/[^/]+\.webp$/, ""],
@@ -38,9 +38,9 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
 const START = {
   code: "Game cinematic veil seat riders shore characters world ads-pc rooms-1 cast carModelLoader GLTFLoader talks-s65".split(" "), // (and whatever these import)
   both: ["assets/pc-fleet.bin",
-    "real/rigo.bin", "real/hero-man.bin", "real/cast/cast.bin", "real/rooms/airport-f.webp", "real/field.webp", "real/man-skin.webp", "real/woman-skin.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
-  pc: ["real/veil/sea.webp", "real/cars/bus.bin", "real/folk.bin", "real/rooms/airport.webp", "real/cast/skin.webp", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp"],
-  phone: ["real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/folk-s.bin", "real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp"],
+    "real/rigo.bin", "real/folk.bin", "real/hero-man.bin", "real/cast/cast.bin", "real/rooms/airport-f.webp", "real/field.webp", "real/man-skin.webp", "real/woman-skin.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
+  pc: ["real/veil/sea.webp", "real/cars/bus.bin", "real/folk-skin.webp", "real/folk-marks.webp", "real/rooms/airport.webp", "real/cast/skin.webp", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp"],
+  phone: ["real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/folk-skin-s.webp", "real/folk-marks-s.webp", "real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp"],
 };
 
 const all = []; (function walk(d) { for (const e of fs.readdirSync(path.join(BUILT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else if (!e.name.startsWith(".")) all.push(p); } })(""); all.sort();

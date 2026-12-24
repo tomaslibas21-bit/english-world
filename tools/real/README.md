@@ -16,7 +16,8 @@ takes the `-s` ones, `rigo.bin`, `hero-man.bin` or `hero-woman.bin`).
 | Don Rigo | `python3 rigo.py rigo.npz .`, `python3 pack_rigo.py rigo.npz - ../../public/real`, `python3 skin_rigo.py rigo.npz ../../public/real 2048` |
 | The learner (man, woman) | `python3 hero_body.py man DIR` (body, face with `hero_face.py`: eyes, lids, lips; how the arms hang), `python3 hero_wear.py man DIR` (cuts, sews and drapes the clothes, 3 to 6 minutes; `ONLY=shirt` one piece, `PARTS=1` only collar, belt and such again), `python3 hero_pack.py man DIR MOCAP_DIR ../../public/real`, `python3 hero_skin.py man DIR ../../public/real 2048`; the same with `woman`. Look at them in `/real-studio.html` (`studio.mjs`) |
 | Nayeli's head for the surf lesson, after any new `hero-woman` | `python3 surf_head.py ../../public/real` (a second; needs nothing else) |
-| The townspeople | `HERO=dir python3 folk.py OUT_DIR [id …]` (`dir`: where `man-uv.npz` and `woman-uv.npz` are, from `hero.py`, `pack_hero.py` and `skin_hero.py`, which only the townspeople's bodies and skins still come from; `SHOW=dir` also takes pictures), `python3 pack_folk.py OUT_DIR MOCAP_DIR ../../public/real` |
+| The townspeople | `python3 cast.py X WORK shared` (once: `WORK/template.npz`), `python3 folk_skin.py WORK ../../public/real/cast ../../public/real` (their skin, once), `python3 folk.py WORK OUT [NAME[:up|:sit] …]` (standing and sitting; who they are: `folk_people.py`; 5 s each, one or two minutes when clothes have to be draped anew: the draped ones stay in `WORK/keep`), `python3 pack_folk.py OUT ../../public/real` (all of them, 2 minutes). Hair, head, hands and shoes always come from the standing one |
+| People in a room, after ANY change to its furniture or to where its guests are | in the repository's folder `npx tsx tools/real/check_folk.ts all --places` (12 s: measures seat, table, cups and chair arms round everybody into `src/game/real/folk/places.json`), then `npx tsx tools/real/check_folk.ts ROOM --moments=24` (no browser: how many millimetres anything of them goes into anything) |
 | What makes a room heavy on phones | `npx tsx tools/real/weigh_room.ts ROOM`: triangles by the function that made them, computer and phone |
 | Checks after building anything (no browser, seconds) | `npx tsx tools/real/check_hang.ts` (what touches nothing that stands on the ground: things without a support), `npx tsx tools/real/check_back.ts` (surfaces one sees from behind, so looks right through) |
 | Checks after moving anything | `python3 check_ground.py shapes` (bare ground), `node check_places.mjs` (people in the air or in the road, things in the roadway) |
@@ -40,7 +41,8 @@ command only (it breaks `bpy`).
   `tools/real/cast_people.py`; how to look at them: the head of `sample/cast.ts`), `rooms/talkers.ts` (puts them into the rooms).
   Their tools: `cast.py` (bodies; faces by measures: `face_shape.py`; what a smile is: `cast_moods.py`), `skin_cast.py`, `cast_pose.mjs` (how they stand
   in their room), `cast_wear.py` (clothes draped over them in that stance), `cast_hair.py` (long hair hung over the clothes), `cast_body.py` (shared).
-- `person.ts` (skin, hair, eyes, clothes), `rigo.ts`, `hero.ts`, `folk.ts` (townspeople), `play.ts` (walking, camera,
+- `person.ts` (skin, hair, eyes, clothes), `rigo.ts`, `hero.ts`, `folk.ts` and `folk/` (townspeople: `shape.ts` unpacks them, `look.ts` is their surface, `doing.ts` what their hands
+  do, `deeds.ts` who does what where nothing is said, `things.ts` what they hold, `places.json` what stands round them), `play.ts` (walking, camera,
   talk shots), `air.ts` (birds, sounds), `street-life.ts` (music, voices, cars going by), `band.ts` (the trio under the
   kiosk: tune, instruments, hands; the tune is made up here).
 - `cinematic.ts`: the switch in the game. `sample/`: the page to try it on.
