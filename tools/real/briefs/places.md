@@ -41,7 +41,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 | 00:18 | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 |  | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
-| town gas station | `town-gas.jpg` | town-4 | 7.9 | 5 | 00:30 | paving pinker than on the photograph; the canopy's green front reads dark against the light; trunks smoother |
+| town gas station | `town-gas.jpg` | town-4 | 8.1 | 6 | | paving pinker than on the photograph; trunks smoother; the lawn's bare patch is large; the east part's light has to arrive |
 | town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 8.0 | 5 | 00:44 | on phones the blossoms in the trees are large flat pieces; no spots of shade on the paving (the sun comes from the crossing, no place for a tree) |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
