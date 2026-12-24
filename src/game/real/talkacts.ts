@@ -20,7 +20,7 @@ export class Acts {
   update(dt: number, h: Hero, cam: TalkCam, eyes: THREE.Vector3, his: THREE.Vector3, him: Partner | null, top: (x: number, z: number) => number | null) {
     const C = cam.cues, M = h.move; this.t += dt; if (C.t < dt * 1.5) { this.stop(h); this.greet = 0; }
     // ---- their voice: nobody hears it but the microphone, but the mouth goes with it
-    if (C.me !== this.speaks) { this.speaks = C.me; h.say(C.me ? this.live : null, () => 0); } if (C.me) { const t = this.t, L = this.live, o = Math.max(0, Math.sin(t * 13.1) * 0.55 + Math.sin(t * 8.3 + 1) * 0.35 + 0.18) * (0.72 + 0.28 * Math.sin(t * 2.1)), r = 0.5 + 0.5 * Math.sin(t * 5.7 + 2 * Math.sin(t * 1.9)); L.open[0] = o * 0.9; L.loud[0] = Math.min(1, o * 1.1); L.round[0] = o * r * 0.7; L.wide[0] = o * (1 - r) * 0.6; L.teeth[0] = 0.25 * (1 - r) * o; }
+    if (C.me !== this.speaks) { this.speaks = C.me; h.say(C.me ? this.live : null, () => 0); } if (C.me) { const t = this.t, L = this.live, o = Math.abs(Math.sin(t * 13.4 + Math.sin(t * 3.1))) ** 1.2 * (0.78 + 0.22 * Math.sin(t * 2.3 + 1)) /* (four syllables a second) */, r = 0.5 + 0.5 * Math.sin(t * 5.7 + 2 * Math.sin(t * 1.9)); L.open[0] = o * 0.9; L.loud[0] = Math.min(1, o * 1.1); L.round[0] = o * r * 0.7; L.wide[0] = o * (1 - r) * 0.6; L.teeth[0] = 0.25 * (1 - r) * o; }
     // ---- greeting, puzzled, glad
     if (C.turns > 0 && this.greet < 2) this.greet += dt; const G = M.mood; G.greet = Math.max(0, this.greet - 0.35); G.puzzled = ss(0, 0.35, C.puzzled) * ss(3.2, 2.4, C.puzzled); G.glad = C.over ? 1 : 0.7 * ss(0, 0.3, C.glad) * ss(2, 1.2, C.glad); M.shy = cam.kind === "mine" || cam.kind === "mineClose" || cam.kind === "both";
     // ---- from hand to hand

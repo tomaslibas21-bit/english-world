@@ -37,7 +37,7 @@ const D = new THREE.Vector3(), R = new THREE.Vector3(), p = new THREE.Vector3(),
 const ss = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), deg = 180 / Math.PI;
 
 export class TalkCam {
-  readonly cues = new Cues(); kind: Kind | "old" = "first"; /** which shoulder: 1 the learner's right, -1 the left */ hand: 1 | -1 = 1; /** the face the picture is about */ readonly sharp = new THREE.Vector3(); /** how much of the lens is open: less where two are to be seen */ open = 1;
+  readonly cues = new Cues(); /** the other one is made to be seen from near (passers-by are not) */ near = true; kind: Kind | "old" = "first"; /** which shoulder: 1 the learner's right, -1 the left */ hand: 1 | -1 = 1; /** the face the picture is about */ readonly sharp = new THREE.Vector3(); /** how much of the lens is open: less where two are to be seen */ open = 1;
   private whom = new THREE.Vector3(); private held = 0; private t = 0; private on = false; private from: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; t: number; T: number } | null = null; private last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 30 }; private nodded = 0; private nod = false; private line = -1; private base: Kind = "over"; private bad = 0; private check = 0; private free: Partial<Record<Kind, boolean>> = {}; private push = 0;
   /** a cut, in this picture */ cut = false;
   /** Where it was last (the talk is over, the walking camera takes over). */
@@ -67,7 +67,7 @@ export class TalkCam {
   private or(k: Kind): Kind | "old" { const f = this.free, L: Kind[] = k === "over" ? ["over", "close"] : k === "close" ? ["close", "over"] : k === "mine" ? ["mine", "mineClose"] : k === "mineClose" ? ["mineClose", "mine"] : k === "both" ? ["both", "first", "over", "close"] : [k, "over", "close"]; return L.find((q) => f[q]) ?? (k === "mine" || k === "mineClose" ? this.or(this.base) : "old"); }
   /** What this moment asks for. */
   private wish(): Kind {
-    const C = this.cues, there = this.kind === "mine" || this.kind === "mineClose"; if (this.line !== C.turns) { this.line = C.turns; this.nod = false; /* (nearer: when they ask back, now and then after the first words) */ this.base = C.turns > 1 && (C.puzzled < 6 || C.turns % 3 === 0 || (C.asks && C.turns % 4 === 2)) ? "close" : "over"; }
+    const C = this.cues, there = this.kind === "mine" || this.kind === "mineClose"; if (this.line !== C.turns) { this.line = C.turns; this.nod = false; /* (nearer: when they ask back, now and then after the first words) */ this.base = this.near && C.turns > 1 && (C.puzzled < 6 || C.turns % 3 === 0 || (C.asks && C.turns % 4 === 2)) ? "close" : "over"; }
     if (this.t < 1.5) return "first"; if (C.hand && C.handT > 0.1 && C.handT < 3) return "both"; if (C.over) return this.base === "close" ? "over" : this.base;
     if (C.me) return this.free.mine && C.turns % 2 ? "mine" : "mineClose";
     if (C.him) {
