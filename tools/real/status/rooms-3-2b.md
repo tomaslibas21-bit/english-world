@@ -16,5 +16,5 @@ an open drawer; a bicycle that was found; a bench with somebody waiting and a su
 **Visitor centre: done.** Slate smaller and 55 cm to the right, canoe 22 cm higher (more doesn't fit under the beams). The model has houses with windows and flags with names (Café, Museo, Aeropuerto …). Lobster traps with the free maps between door and counter, a wind rose painted on the planks, a net, a life ring. 155,000 / 90,000.
 
 Not in these rooms on purpose: another lower wall in the town hall (its green belongs to the flag and the seal).
-Checked: `check_room.ts` (nothing hangs in the air), `reach.ts` (everybody reached), `check_folk.ts`, type check, pictures on both tiers with quick light.
-Open: police: the floor's pattern is still lively from the door; Ana's hair goes 27 mm into her clothes at the counter (as before). Visitor centre: the two bookcases are alike; the shells on the traps are simple. Look once more when the last light is there.
+Not checked: in the game itself (it crashed for lack of memory on this machine): somebody walk in once. Checked: `check_room.ts` (nothing hangs in the air), `reach.ts` (everybody reached), `check_folk.ts`, type check, pictures on both tiers with quick light.
+Open: police: the dog in its box is hardly seen (dark in there); the floor's pattern is still lively from the door; Ana's hair goes 27 mm into her clothes at the counter (as before). Visitor centre: the two bookcases are alike; the shells on the traps are simple. Look once more when the last light is there.
