@@ -3,13 +3,13 @@
 import * as THREE from "three";
 import type { Hero } from "../hero";
 import { Gait } from "../../movement";
-import { Follow, Walk } from "../play";
+import { Follow, Swing, Walk } from "../play";
 
 /** The game's own way of walking (Game.ts, cinematic.ts): 4.4 m/s, with Shift 7.4, off and to a stop within a third of a second. */
 export class Street extends Walk {
-  private gait = Object.assign(new Gait(), { soft: 1 }); private was = 0; /** for the figure: they brake to a stop, how quickly (Mover.stop) */ stop = 0;
+  private gait = Object.assign(new Gait(), { soft: 1 }); private swing = new Swing(); private was = 0; /** for the figure: they brake to a stop, how quickly (Mover.stop) */ stop = 0;
   put(x: number, z: number, heading: number) { super.put(x, z, heading); this.gait?.sync(heading, 0); this.was = heading; }
-  step(dt: number, x: number, y: number, run: boolean) { const m = Math.hypot(x, y), v = this.gait.step(dt, m > 0.08 ? this.follow.yaw - Math.atan2(x, y) : null, m > 0.08 ? (run ? 7.4 : 4.4 * Math.max(1, m)) : 0); this.at.x += v.vx * dt; this.at.z += v.vz * dt; this.at.y = this.ground.height(this.at.x, this.at.z); this.heading = this.gait.facing; this.speed = Math.hypot(v.vx, v.vz); this.stop = this.gait.braking; let d = this.heading - this.was; d -= Math.round(d / 6.283185) * 6.283185; this.was = this.heading; this.turn += (d / dt - this.turn) * (1 - Math.exp(-dt * 12)); }
+  step(dt: number, x: number, y: number, run: boolean) { this.swing.set(this.gait, dt); const m = Math.hypot(x, y), v = this.gait.step(dt, m > 0.08 ? this.follow.yaw - Math.atan2(x, y) : null, m > 0.08 ? (run ? 7.4 : 4.4 * Math.max(1, m)) : 0); this.at.x += v.vx * dt; this.at.z += v.vz * dt; this.at.y = this.ground.height(this.at.x, this.at.z); this.heading = this.gait.facing; this.speed = Math.hypot(v.vx, v.vz); this.stop = this.gait.braking; let d = this.heading - this.was; d -= Math.round(d / 6.283185) * 6.283185; this.was = this.heading; this.turn += (d / dt - this.turn) * (1 - Math.exp(-dt * 12)); }
 }
 
 /** [seconds, right, forward, run, jump] one after the other */

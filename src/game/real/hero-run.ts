@@ -21,26 +21,26 @@ export interface Gait {
   /** the shoulder blade's way forward */ blade: number; /** between the two lines the feet run on */ apart: number; /** how far the hips go over to the leg that stands (to each side) */ sway: number;
 }
 const MAN: Gait[] = [
-  { v: 4.4, steps: 188, stand: 0.168, lean: 8.5, waist: 3, hips: 5.5, drop: 4, chest: 9, knee: 15, ahead: 0.205, sole: 9, off: 47, sway: 0.021,
+  { v: 4.4, steps: 180, stand: 0.160, lean: 8.5, waist: 3, hips: 5.5, drop: 4, chest: 9, knee: 15, ahead: 0.170, sole: 9, off: 49, sway: 0.030,
     thigh: [[0.20, -14], [0.42, 14], [0.64, 37], [0.80, 41], [0.92, 34]], bend: [[0.18, 60], [0.42, 106], [0.58, 95], [0.78, 40], [0.92, 14]], foot: [[0.16, -24], [0.45, -10], [0.75, 2], [0.93, 2]],
-    fore: 25, back: 31, elbow: [80, 104], out: [16, 14], turn: [20, 16], late: 0.034, blade: 5, apart: 0.165 },
-  { v: 6.0, steps: 210, stand: 0.134, lean: 11.5, waist: 3.5, hips: 7, drop: 3.5, chest: 11, knee: 17, ahead: 0.222, sole: 4, off: 53, sway: 0.018,
+    fore: 25, back: 31, elbow: [80, 104], out: [16, 14], turn: [20, 16], late: 0.034, blade: 5, apart: 0.185 },
+  { v: 6.0, steps: 199, stand: 0.127, lean: 11.5, waist: 3.5, hips: 7, drop: 3.5, chest: 11, knee: 17, ahead: 0.183, sole: 4, off: 55, sway: 0.027,
     thigh: [[0.18, -15], [0.40, 20], [0.62, 48], [0.76, 53], [0.90, 42]], bend: [[0.17, 73], [0.40, 118], [0.56, 107], [0.77, 48], [0.92, 16]], foot: [[0.16, -26], [0.45, -10], [0.75, 1], [0.93, -2]],
-    fore: 36, back: 44, elbow: [75, 107], out: [16, 14], turn: [21, 16], late: 0.034, blade: 7, apart: 0.150 },
-  { v: 7.4, steps: 228, stand: 0.114, lean: 14.5, waist: 4, hips: 8.5, drop: 3, chest: 12.5, knee: 19, ahead: 0.245, sole: -3, off: 57, sway: 0.015,
-    thigh: [[0.16, -14], [0.38, 28], [0.58, 61], [0.72, 66], [0.88, 50]], bend: [[0.16, 86], [0.38, 137], [0.54, 129], [0.76, 57], [0.92, 18]], foot: [[0.15, -26], [0.45, -8], [0.75, 0], [0.93, -8]],
-    fore: 48, back: 59, elbow: [70, 107], out: [15, 13], turn: [21, 18], late: 0.034, blade: 9, apart: 0.130 },
+    fore: 36, back: 44, elbow: [75, 107], out: [16, 14], turn: [21, 16], late: 0.034, blade: 7, apart: 0.178 },
+  { v: 7.4, steps: 215, stand: 0.107, lean: 14.5, waist: 4, hips: 8.5, drop: 3, chest: 12.5, knee: 19, ahead: 0.198, sole: -2, off: 59, sway: 0.024,
+    thigh: [[0.16, -14], [0.38, 28], [0.58, 61], [0.72, 66], [0.88, 50]], bend: [[0.18, 76], [0.40, 126], [0.56, 120], [0.77, 58], [0.92, 20]], foot: [[0.15, -26], [0.45, -8], [0.75, 0], [0.93, -8]],
+    fore: 48, back: 59, elbow: [70, 107], out: [15, 13], turn: [21, 18], late: 0.034, blade: 9, apart: 0.165 },
 ];
 const WOMAN: Gait[] = [
-  { v: 4.4, steps: 198, stand: 0.150, lean: 9, waist: 2.5, hips: 6, drop: 4.5, chest: 8.5, knee: 15, ahead: 0.195, sole: 7, off: 48, sway: 0.019,
+  { v: 4.4, steps: 184, stand: 0.145, lean: 9, waist: 2.5, hips: 6, drop: 4.5, chest: 8.5, knee: 15, ahead: 0.162, sole: 7, off: 50, sway: 0.028,
     thigh: [[0.20, -14], [0.42, 12], [0.64, 35], [0.80, 39], [0.92, 32]], bend: [[0.18, 58], [0.43, 100], [0.60, 89], [0.79, 38], [0.92, 14]], foot: [[0.16, -24], [0.45, -13], [0.75, 0], [0.93, 1]],
-    fore: 21, back: 28, elbow: [78, 100], out: [13, 12], turn: [18, 14], late: 0.032, blade: 4, apart: 0.140 },
-  { v: 6.0, steps: 222, stand: 0.123, lean: 11, waist: 3, hips: 7.5, drop: 4, chest: 10.5, knee: 17, ahead: 0.215, sole: 3, off: 54, sway: 0.016,
+    fore: 21, back: 28, elbow: [78, 100], out: [13, 12], turn: [18, 14], late: 0.032, blade: 4, apart: 0.160 },
+  { v: 6.0, steps: 205, stand: 0.117, lean: 11, waist: 3, hips: 7.5, drop: 4, chest: 10.5, knee: 17, ahead: 0.175, sole: 3, off: 56, sway: 0.025,
     thigh: [[0.18, -15], [0.40, 18], [0.62, 46], [0.77, 51], [0.90, 41]], bend: [[0.17, 72], [0.41, 116], [0.58, 105], [0.78, 47], [0.92, 16]], foot: [[0.16, -26], [0.45, -13], [0.75, -1], [0.93, -3]],
-    fore: 32, back: 41, elbow: [73, 104], out: [13, 12], turn: [18, 14], late: 0.032, blade: 6, apart: 0.128 },
-  { v: 7.4, steps: 242, stand: 0.105, lean: 13.5, waist: 3.5, hips: 9.5, drop: 3.5, chest: 12, knee: 19, ahead: 0.240, sole: -4, off: 58, sway: 0.013,
-    thigh: [[0.16, -15], [0.38, 26], [0.58, 58], [0.73, 63], [0.88, 48]], bend: [[0.16, 86], [0.39, 134], [0.56, 126], [0.77, 55], [0.92, 17]], foot: [[0.15, -28], [0.45, -12], [0.75, -2], [0.93, -9]],
-    fore: 43, back: 55, elbow: [71, 105], out: [13, 12], turn: [18, 16], late: 0.032, blade: 8, apart: 0.112 },
+    fore: 32, back: 41, elbow: [73, 104], out: [13, 12], turn: [18, 14], late: 0.032, blade: 6, apart: 0.156 },
+  { v: 7.4, steps: 222, stand: 0.099, lean: 13.5, waist: 3.5, hips: 9.5, drop: 3.5, chest: 12, knee: 19, ahead: 0.190, sole: -3, off: 60, sway: 0.022,
+    thigh: [[0.16, -15], [0.38, 26], [0.58, 58], [0.73, 63], [0.88, 48]], bend: [[0.18, 76], [0.41, 124], [0.57, 118], [0.78, 56], [0.92, 19]], foot: [[0.15, -28], [0.45, -12], [0.75, -2], [0.93, -9]],
+    fore: 43, back: 55, elbow: [71, 105], out: [13, 12], turn: [18, 16], late: 0.032, blade: 8, apart: 0.146 },
 ];
 export const gaits = (man: boolean) => (man ? MAN : WOMAN);
 

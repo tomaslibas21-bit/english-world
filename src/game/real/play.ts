@@ -178,6 +178,13 @@ export class Walk {
     this.lift = Math.max(0, this.at.y - floor) * (this.air ? 1 : 0); if (dt > 0) this.speed = Math.min(this.speed, Math.hypot(this.at.x - x0, this.at.z - z0) / dt + 0.25);
   }
 }
+/** Round a corner at a run: the game's own steering turns as hard as it can at once. A body first plants a foot, so the turning gets faster over a sixth of a second (`rush`: how fast it may get
+ * faster, rad/s²); walking it stays as quick as it was. For the game's `Gait` (movement.ts): only its limit is set, before each step; `free` gives it back. */
+export class Swing {
+  private top = 0; constructor(private readonly most = 13, private readonly rush = 44) {}
+  set(g: { speed: number; turnVel: number; maxTurn: number }, dt: number) { this.top = Math.max(g.speed, this.top - 9 * dt); const k = ss(2.2, 4.2, this.top); g.maxTurn = Math.min(this.most, this.most + (Math.max(1.3, Math.abs(g.turnVel)) + this.rush * dt - this.most) * k); }
+  free(g: { maxTurn: number }) { g.maxTurn = this.most; }
+}
 /** How fast the learner goes, for the figure: as the game steers them, at once, or as far as something in the way lets them; else measured from where they are. */
 export class Pace {
   speed = 0; private free = 1; private slow = 0;
