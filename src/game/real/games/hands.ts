@@ -15,6 +15,8 @@ export const pose = (p: Pose): Pose => ({ at: p.at.clone(), up: p.up.clone(), pa
 export class HandAt {
   now: Pose | null = null; private from: Pose | null = null; private way: (() => Pose) | null = null; private t = 1; private d = 0.4; private lift = 0; private steps: Step[] = []; private step: Step | null = null; /** where it rests between two tasks */ idle: (() => Pose) | null = null; /** 1: as planned; more: in a hurry */ speed = 1; /** what it holds */ held: { o: THREE.Object3D; h: Handle } | null = null; k = 0;
   constructor(readonly fig: Figure, readonly s: 0 | 1) {}
+  /** how long the way to its resting place takes (s), how high it goes */ pace: [number, number] = [0.42, 0.03];
+  /** it has arrived there */ get there() { return !this.step && !!this.idle && this.way === this.idle && this.t >= 1 && this.k >= 1; }
   get busy() { return !!this.step || this.steps.length > 0; }
   get waiting() { return this.steps.length; }
   do(...s: Step[]) { this.steps.push(...s); }
@@ -28,7 +30,7 @@ export class HandAt {
   private go(way: () => Pose, d: number, lift: number) { this.way = way; this.from = this.now ? pose(this.now) : null; this.t = 0; this.d = Math.max(0.02, d); this.lift = lift; }
   update(dt: number) {
     if (this.step && this.t >= 1) { const s = this.step; this.step = null; s.done?.(); }
-    if (!this.step && this.steps.length) { const s = (this.step = this.steps.shift()!); s.start?.(); this.go(s.to, s.d, s.lift ?? 0); } else if (!this.step && this.idle && this.way !== this.idle) this.go(this.idle, 0.42, 0.03); else if (!this.step && !this.idle) this.way = null;
+    if (!this.step && this.steps.length) { const s = (this.step = this.steps.shift()!); s.start?.(); this.go(s.to, s.d, s.lift ?? 0); } else if (!this.step && this.idle && this.way !== this.idle) this.go(this.idle, this.pace[0], this.pace[1]); else if (!this.step && !this.idle) this.way = null;
     const on = this.way ? 1 : 0; this.k = this.way && !this.now ? this.k : this.k; if (!this.way) { this.k = Math.max(0, this.k - dt / 0.35); const r = this.fig.reach[this.s]; if (this.k <= 0) { this.fig.reach[this.s] = null; this.now = null; } else if (r) r.k = this.k; return; } void on;
     this.k = Math.min(1, this.k + (dt * this.speed) / 0.3); this.t = Math.min(1, this.t + (dt * this.speed) / this.d); const to = this.way(), f = this.from ?? to, u = ss(0, 1, this.t), at = f.at.clone().lerp(to.at, u); at.y += this.lift * Math.sin(Math.PI * u); const q = frame(qa, f.up, f.palm).slerp(frame(qb, to.up, to.palm), u);
     const g: Grip = u >= 1 || f.grip === to.grip ? to.grip : { deg: f.grip.deg.map((x, i) => x.map((y, j) => mix(y, to.grip.deg[i][j] ?? 0, ss(0.45, 1, u)))), c: f.grip.c.clone().lerp(to.grip.c, u), hold: f.grip.hold.clone().slerp(to.grip.hold, u), spread: mix(f.grip.spread ?? 0, to.grip.spread ?? 0, u) };

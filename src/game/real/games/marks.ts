@@ -13,7 +13,7 @@ import { KARAOKE_MARK, KARAOKE_VIEW } from "../../karaoke/stage";
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The barista's counter: how high the work board lies on it, the tray's middle, the cup and the plate on the tray, the learner, how far the tray is pushed over, where the guest stands. */
-export const BAR = { top: 1.098, tray: V3(-1.615, 1.098, -3.42), cup: V3(-0.085, 0.0125, 0.01), plate: V3(0.105, 0.0125, 0), me: V3(-1.61, 0, -3.965), push: 0.30, seat: V3(-1.45, 0, -2.40) };
+export const BAR = { top: 1.098, tray: V3(-1.60, 1.098, -3.44), cup: V3(0.095, 0.0125, 0.01), plate: V3(-0.105, 0.0125, 0), me: V3(-1.76, 0, -3.955), turn: 0.13, push: 0.38, seat: V3(-1.45, 0, -2.38) };
 const bar = { cup: BAR.tray.clone().add(BAR.cup), served: V3(BAR.seat.x + BAR.cup.x, BAR.top + 0.012, BAR.tray.z + BAR.push), seat: BAR.seat, aside: V3(-0.22, 0, -2.24), intro: V3(1.55, 0, -4.10) };
 /** The billiard table is where the game has it; only the camera stands lower, so that one sees the room and the players too (and the table is larger where the screen is low). */
 export const TABLE_EYE = { pos: V3(0.95, 3.46, 3.06), look: V3(0, 0.84, 0), fov: 48, rate: 8 };
@@ -25,12 +25,12 @@ let undo: (() => void) | null = null;
 const on: Record<string, () => () => void> = {
   "sunny-cup": () => {
     const was = Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.clone()])), tray = { ...CEIBA_PASTRY_TRAY }; for (const k of Object.keys(bar) as (keyof typeof bar)[]) M[k].copy(bar[k]); Object.assign(CEIBA_PASTRY_TRAY, { x: -0.86, z: -3.0, width: 0.5, depth: 0.24 });
-    // (over the learner's left shoulder: the cup and their hands before one, the guest behind it)
-    COUNTER_VIEW.work = () => ({ pos: V3(-1.04, 1.53, -3.95), look: V3(-1.56, 1.20, -3.02) });
-    COUNTER_VIEW.edges = (close) => ({ face: V3(BAR.seat.x, 1.44, BAR.seat.z), faceAnchor: 0.26, faceAcross: 0.40, edges: [...[-0.17, close ? 0.3 : 0.17].flatMap((x) => [1.30, 1.72].map((y) => V3(BAR.seat.x + x, y, BAR.seat.z))), ...[-0.24, 0.12].map((x) => V3(BAR.tray.x + x, BAR.top, BAR.tray.z - 0.05))] });
+    // (from behind them, past their left shoulder, with a long lens: cup and hands in the middle, the guest's face beyond them, they themselves at the edge)
+    COUNTER_VIEW.work = () => ({ pos: V3(-0.66, 1.50, -4.98), look: V3(-1.46, 1.24, -3.30) });
+    COUNTER_VIEW.edges = (close) => ({ face: V3(BAR.seat.x, 1.50, BAR.seat.z), across: close ? 0.30 : 0.42, faceAnchor: 0.3, edges: [...[-0.17, 0.17].flatMap((x) => [1.30, 1.74].map((y) => V3(BAR.seat.x + x, y, BAR.seat.z))), ...[-0.27, 0.12].map((x) => V3(BAR.tray.x + x, BAR.top, BAR.tray.z - 0.10))] });
     // (karaoke: between the tables, the stage before one; at the end from beside the singer, the café clapping)
     KARAOKE_VIEW.preview = () => ({ pos: V3(2.75, 1.62, 1.62), look: V3(6.05, 1.16, 2.72), fov: 48, rate: 18 });
-    KARAOKE_VIEW.aim = (shot, aspect, finish, beside) => { const tall = aspect < 0.9; if (finish) { shot.pos.set(tall ? 6.62 : 6.60, 1.72, tall ? 3.52 : 3.62); shot.look.set(tall ? 4.45 : 3.7, 1.02, tall ? 1.62 : 1.55); shot.fov = tall ? 64 : 52; } else if (beside) { shot.pos.set(2.30, 1.46, 1.92); shot.look.set(KARAOKE_MARK.x, 1.0, KARAOKE_MARK.z); shot.fov = 41; } else { shot.pos.set(tall ? 1.35 : 2.0, 1.48, tall ? 2.05 : 1.95); shot.look.set(KARAOKE_MARK.x, tall ? 0.62 : 0.78, KARAOKE_MARK.z); shot.fov = tall ? 48 : 43; } };
+    KARAOKE_VIEW.aim = (shot, aspect, finish, beside) => { const tall = aspect < 0.9; if (finish) { shot.pos.set(tall ? 6.62 : 6.60, 1.72, tall ? 3.52 : 3.62); shot.look.set(tall ? 4.45 : 3.7, 1.02, tall ? 1.62 : 1.55); shot.fov = tall ? 64 : 52; } else if (beside) { shot.pos.set(0.30, 1.50, 1.75); shot.look.set(KARAOKE_MARK.x, 0.98, KARAOKE_MARK.z); shot.fov = 26; /* (a long lens from between the tables: they fill the picture's height, the guests only its edge) */ } else { shot.pos.set(tall ? 1.35 : 0.30, 1.48, tall ? 2.05 : 1.75); shot.look.set(KARAOKE_MARK.x, tall ? 0.62 : 0.80, KARAOKE_MARK.z); shot.fov = tall ? 48 : 28; } };
     return () => { delete KARAOKE_VIEW.preview; delete KARAOKE_VIEW.aim; for (const k of Object.keys(was) as (keyof typeof bar)[]) M[k].copy(was[k]); Object.assign(CEIBA_PASTRY_TRAY, tray); delete COUNTER_VIEW.work; delete COUNTER_VIEW.edges; };
   },
   gym: () => { const was = structuredClone(GYM_STAGE); Object.assign(GYM_STAGE, structuredClone(MAT)); GYM_DRAWN.on = true; return () => { Object.assign(GYM_STAGE, was); GYM_DRAWN.on = false; delete GYM_DRAWN.hit; }; },

@@ -25,7 +25,7 @@ export function counterShot(player: Vector3, playerHeight: number): Shot {
   return { pos, look };
 }
 
-interface CounterFrame { face: Vector3; edges: Vector3[]; faceAnchor?: number; faceAcross?: number }
+interface CounterFrame { face: Vector3; edges: Vector3[]; faceAnchor?: number; faceAcross?: number; /** where the face is to be, from the left (another counter's own shot) */ across?: number }
 export interface CounterLens { zoom: number; offsetX: number; offsetY: number }
 
 function headEdges(at: Vector3, height: number) {
@@ -109,7 +109,7 @@ export function fitCounterView(camera: PerspectiveCamera, width: number, height:
   const floor = Math.max(header + 2, freeBottom - 12);
   const margin = MathUtils.lerp(18, 10, trayCrop);
   const centeredGroup = margin + (width - 2 * margin) * left / (left + right);
-  const preferredX = details.faceAcross && width > height && height <= 520 ? width * details.faceAcross
+  const preferredX = details.across ? width * details.across : details.faceAcross && width > height && height <= 520 ? width * details.faceAcross
     : MathUtils.lerp(width * (width <= 600 ? 0.59 : 0.48), centeredGroup, trayCrop);
   const preferredY = header + (floor - header) * (details.faceAnchor ?? 0.42);
   const zoom = Math.min(1.85, (width - margin * 2) / (left + right), (floor - header) / (top + bottom));
