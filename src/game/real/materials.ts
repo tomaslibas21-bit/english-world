@@ -168,7 +168,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
  *  laid on the walls of a box as large as the room. Filled by town/peek.ts. a: the house's middle, the way to the right as one looks in;
  *  b: how much larger the room is than the house (across, in depth), where the door is, its layer + 1; c: half its width, its height, half its depth, how far it has
  *  come up (0: still the made-up shop). The picture: 280 degrees round, from 53.33 down to 40 up. */
-export const PEEK_N = 26;
+export const PEEK_N = 26; /** where a room's picture for the street is taken from: this far from its middle towards the door (1: at the front wall), about where one looks in from */ export const PEEK_EYE = 0.72;
 export const PEEK = { map: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) as THREE.DataArrayTexture }, a: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, b: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, c: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) } };
 
 /** Window glass: the street mirrored in it, and behind it a dim room worked out from the way you look in. */
@@ -180,7 +180,7 @@ export function glassMaterial(L: Look): THREE.Material {
     sh.fragmentShader = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", `#include <common>
       uniform mediump sampler2DArray uPeek; uniform vec4 uPb[${PEEK_N}], uPc[${PEEK_N}]; varying vec3 vRp, vRd; varying float vL;
       // (the room itself: where the look through this pane meets the room's walls, and what its picture shows there)
-      vec3 peek(int i){ vec4 K = uPc[i]; vec3 h = K.xyz, p = vec3(clamp(vRp.x, .03 - h.x, h.x - .03), clamp(vRp.y, .03, h.y - .03), clamp(vRp.z, .03 - h.z, h.z - .03)), d = vRd + vec3(1e-5), t = vec3((sign(d.x) * h.x - p.x) / d.x, ((d.y > 0. ? h.y : 0.) - p.y) / d.y, (sign(d.z) * h.z - p.z) / d.z), q = normalize(p + d * min(t.x, min(t.y, t.z)) - vec3(0., 1.65, 0.));
+      vec3 peek(int i){ vec4 K = uPc[i]; vec3 h = K.xyz, p = vec3(clamp(vRp.x, .03 - h.x, h.x - .03), clamp(vRp.y, .03, h.y - .03), clamp(vRp.z, .03 - h.z, h.z - .03)), d = vRd + vec3(1e-5), t = vec3((sign(d.x) * h.x - p.x) / d.x, ((d.y > 0. ? h.y : 0.) - p.y) / d.y, (sign(d.z) * h.z - p.z) / d.z), q = normalize(p + d * min(t.x, min(t.y, t.z)) - vec3(0., 1.65, h.z * ${PEEK_EYE}));
         float l = log2(max(1., max(length(dFdx(q)), length(dFdy(q))) * float(textureSize(uPeek, 0).x) * .2046)); vec3 c = textureLod(uPeek, vec3(clamp(atan(q.x, -q.z) * .2046278 + .5, .001, .999), clamp((asin(clamp(q.y, -1., 1.)) + .9308) * .6138834, .002, .998), uPb[i].w - 1.), l).rgb; return c * c * 1.9; }
       varying vec3 vW; varying vec3 vN2; float gh(float n){ return fract(sin(n * 91.7) * 43758.5453); }
       vec3 hue(float n){ n = gh(n) * 9.; return n < 1. ? vec3(.62, .53, .38) : n < 2. ? vec3(.40, .27, .16) : n < 3. ? vec3(.10, .22, .13) : n < 4. ? vec3(.12, .30, .30) : n < 5. ? vec3(.50, .20, .10) : n < 6. ? vec3(.58, .38, .10) : n < 7. ? vec3(.33, .07, .08) : n < 8. ? vec3(.68, .66, .60) : vec3(.09, .14, .25); }
