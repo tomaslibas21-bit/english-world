@@ -34,6 +34,10 @@ export interface PieceOpts {
   pc?: boolean;
   /** how dark each point of a row is (grids; 1: as the tint): the valleys between slats are too narrow for the light map */
   shade?: number[];
+  /** a colour of its own for each point (three numbers, multiplied into the tint; grids): joints between stones, each stone its own tone (west/stone.ts) */
+  cols?: number[];
+  /** where each point lies in the surface's picture (m, two numbers; grids), instead of along the rows */
+  uvs?: number[];
   /** on phones, where the ones beside it are left out (`pc`), this leaf is so many times wider (grids of three points a row) */
   wider?: number;
   /** its rims are edges of something: in rooms the material rounds them off by a few millimetres, so that they catch the light (boxes and boards without a cut edge of their own) */
@@ -63,7 +67,7 @@ export function rng(seed: number) {
  *  turn). Its light and its pictures stay where they are. */
 export function thinner(p: Piece, again: unknown = 0): Piece {
   if (p.o.wider && p.wide === 3 && again !== true) { const s = p.o.wider, pos = p.pos.slice(); for (let j = 0; j < pos.length; j += 9) for (let c = 0; c < 3; c++) { const m = pos[j + 3 + c]; pos[j + c] = m + (pos[j + c] - m) * s; pos[j + 6 + c] = m + (pos[j + 6 + c] - m) * s; } p = { ...p, pos, o: { ...p.o, wider: undefined } }; }
-  const n = p.wide, m = n ? p.pos.length / 3 / n : 0; if (!n || p.o.flat || (n < 8 && m < 5)) return p; p.ring ??= n > 6 && Math.hypot(p.pos[0] - p.pos[n * 3 - 3], p.pos[1] - p.pos[n * 3 - 2], p.pos[2] - p.pos[n * 3 - 1]) < 1e-4; const at = (i: number) => [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]] as V3, tol = p.mat === "leafy2" ? 0.035 * Math.max(p.w, p.h) : Math.max(0.0028, Math.min(0.007, 0.011 * Math.max(p.w, p.h)));
+  const n = p.wide, m = n ? p.pos.length / 3 / n : 0; if (!n || p.o.cols || p.o.flat || (n < 8 && m < 5)) return p; p.ring ??= n > 6 && Math.hypot(p.pos[0] - p.pos[n * 3 - 3], p.pos[1] - p.pos[n * 3 - 2], p.pos[2] - p.pos[n * 3 - 1]) < 1e-4; const at = (i: number) => [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]] as V3, tol = p.mat === "leafy2" ? 0.035 * Math.max(p.w, p.h) : Math.max(0.0028, Math.min(0.007, 0.011 * Math.max(p.w, p.h)));
   // (a point may go where the shape hardly bends there; slats keep theirs: two at each corner)
   const flat = (a: number, b: number, c: number) => { const A = at(a), B = at(b), C = at(c), d = sub(C, A), l = len(d); return l < 1e-6 ? len(sub(B, A)) : len(cross(sub(B, A), d)) / l; }, keepU = (i: number) => { let q = 0; for (let j = 0; j < m; j++) q = Math.max(q, flat(j * n + i - 1, j * n + i, j * n + i + 1)); return q > tol; }, keepV = (j: number) => { let q = 0; for (let i = 0; i < n; i++) q = Math.max(q, flat((j - 1) * n + i, j * n + i, (j + 1) * n + i)); return q > tol; };
   const U: number[] = [], V: number[] = [], cu = n >= (again === true ? 13 : 8), cv = m >= 5; for (let i = 0; i < n; i++) if (!cu || i % 2 === 0 || i === n - 1 || keepU(i)) U.push(i); for (let j = 0; j < m; j++) if (!cv || j % 2 === 0 || j === m - 1 || keepV(j)) V.push(j); if (U.length === n && V.length === m) return p;
@@ -122,13 +126,13 @@ export class Kit {
       const c = P[j > 0 ? j - 1 : 0][i], d = P[j < m - 1 ? j + 1 : m - 1][i];
       let N = cross(sub(b, a), sub(d, c));
       if (len(N) < 1e-9) { const jj = j === 0 ? 1 : m - 2; N = cross(sub(P[jj][Math.min(n - 1, i + 1)], P[jj][Math.max(0, i - 1)]), sub(d, c)); }
-      N = norm(N); if (o.flip) N = [-N[0], -N[1], -N[2]];
+      if (len(N) < 1e-12) N = [0, 1, 0]; /* (a point where nothing is left of the surface: never without a direction) */ N = norm(N); if (o.flip) N = [-N[0], -N[1], -N[2]];
       pos.push(...P[j][i]); nor.push(...N);
       if (o.rot) uv.push(lv[j] + ox, lu[i] + oy); else uv.push(lu[i] + ox, lv[j] + oy);
       st.push(o.flat ? o.flat.at[i] : lu[i] / W, lv[j] / H);
       if (i < n - 1 && j < m - 1) { const q = j * n + i; if (o.flip) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
     }
-    this.pieces.push({ wide: n, mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: o.flat?.w ?? W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
+    this.pieces.push({ wide: n, mat, pos, nor, uv: o.uvs ?? this.uvOf(o, uv, st), st, idx, w: o.flat?.w ?? W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
   }
   /** A flat rectangle from a corner along `u` (right) and `v` (up). */
   rect(mat: string, p: V3, u: V3, v: V3, o: PieceOpts = {}) {
@@ -208,9 +212,9 @@ export class Kit {
   /** How far (in texels) a piece's edges lie in from the middles of its outermost texels: those then take their neighbours' light instead
    *  of the darkness exactly in a corner (0.3 in rooms and in the town). */
   edge = 0;
-  pack(S = 2048) {
+  pack(S = 2048, /** the scale to begin with (one of 1.7, 1.7 × 0.96, …), where it is known already: many pieces take long to try */ from = 1.7) {
     const pad = 2, few = (l: number) => (this.edge && l > 0.5 ? 4 : 3), order = this.pieces.map((_, i) => i);
-    for (let k = 1.7; ; k *= 0.96) {
+    for (let k = from; ; k *= 0.96) {
       for (const p of this.pieces) { const d = (p.o.lm ?? 8) * k; p.pw = Math.max(few(p.h), Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(few(p.w), Math.min(S - 8, Math.ceil(p.h * d) + 1)); }
       order.sort((a, b) => this.pieces[b].ph - this.pieces[a].ph || this.pieces[b].pw - this.pieces[a].pw || a - b);
       let x = pad, y = pad, row = 0, ok = true;
@@ -246,7 +250,7 @@ export class Kit {
           // (texel centres: half a texel in from the rectangle's edge)
           lm.set(this.lightUv(p, a, S), (v + a) * 2);
           if (rim && p.o.rims) rim.set([half(p.st[a * 2] * p.w), half(p.st[a * 2 + 1] * p.h), half(p.w), half(p.h)], (v + a) * 4);
-          const s = p.o.shade ? p.o.shade[a % p.o.shade.length] : 1; col.set([t[0] * s, t[1] * s, t[2] * s, a4], (v + a) * 4);
+          const s = p.o.shade ? p.o.shade[a % p.o.shade.length] : 1, c = p.o.cols; col.set(c ? [t[0] * c[a * 3], t[1] * c[a * 3 + 1], t[2] * c[a * 3 + 2], a4] : [t[0] * s, t[1] * s, t[2] * s, a4], (v + a) * 4);
         }
         if (p.sw) for (let a = 0; a < n; a++) { for (let c = 0; c < 4; c++) { sd![(v + a) * 4 + c] = Math.round(p.sw.d[a * 4 + c] * 127); sc![(v + a) * 4 + c] = Math.round(p.sw.c[a * 4 + c] * 255); } for (const [c, f] of [[0, 255], [1, 64], [2, 255]] as const) sk![(v + a) * 4 + c] = Math.min(255, Math.round(p.sw.k[a * 3 + c] * f)); }
         for (const q of p.idx) idx[i++] = q + v;

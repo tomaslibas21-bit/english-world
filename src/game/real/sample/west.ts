@@ -5,7 +5,8 @@
 import * as THREE from "three";
 import { makeHero, type Who } from "../hero";
 import { SUN, SUN_COLOR, installFilm, makeSky } from "../light";
-import { FAR, SURFACES_USED, WALKER, readyWalker, type Look, type Tier } from "../materials";
+import { Kit } from "../kit";
+import { FAR, SURFACES_USED, materials, WALKER, readyWalker, type Look, type Tier } from "../materials";
 import { Follow, castWalker, turnTo, windClouds } from "../play";
 import { fieldOf } from "../person";
 import { drawPaint } from "../street";
@@ -26,8 +27,8 @@ const cv = document.createElement("canvas"); drawPaint(cv, 8); const look: Look 
 const sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1); sun.castShadow = true; const h = sun.shadow; h.mapSize.set(pc ? 4096 : 2048, pc ? 3072 : 1536); Object.assign(h.camera, { left: -30, right: 30, top: 25, bottom: -17, near: 20, far: 150 }); h.bias = -0.0004; h.normalBias = 0.03; h.radius = pc ? 2.6 : 1.5; h.autoUpdate = false; scene.add(sun, sun.target);
 const at = new THREE.Vector3(1e6, 0, 0), sunAt = (x: number, z: number) => { at.set(x, 0, z); sun.position.copy(at).addScaledVector(SUN, 90); sun.target.position.copy(at); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); h.needsUpdate = true; };
 // (beyond the fine shadows everything is lit here: the town's stage has one more picture for that)
-FAR.m.value.makeTranslation(9, 9, 9); const west = await createWest({ renderer: r, tier, look, light: q.get("light") === "0" ? null : (p: Part) => `/real/west-${p}${s}.webp`, field: q.get("light") === "0" ? null : "/real/west-field.webp", sky: env.texture, sun }); scene.add(west.group);
-scene.add(makeWater(tier, time, env.texture)); { const far = new THREE.Mesh(new THREE.PlaneGeometry(900, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#5d6b3a", roughness: 1, envMapIntensity: 0.3 })); far.position.set(100, -0.2, 181); scene.add(far); const beach = new THREE.Mesh(new THREE.PlaneGeometry(700, 16).rotateX(-Math.PI / 2).translate(0, -0.2, -74.6), new THREE.MeshStandardMaterial({ color: "#c8b490", roughness: 1 })); scene.add(beach); }
+FAR.m.value.makeTranslation(9, 9, 9); const west = await createWest({ renderer: r, tier, at: "/real/", look, light: q.get("light") === "0" ? null : (p: Part) => `/real/west-${p}${s}.webp`, field: q.get("light") === "0" ? null : "/real/west-field.webp", sky: env.texture, sun }); scene.add(west.group);
+scene.add(makeWater(tier, time, env.texture)); { const far = new THREE.Mesh(new THREE.PlaneGeometry(900, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#5d6b3a", roughness: 1, envMapIntensity: 0.3 })); far.position.set(100, -0.2, 181); scene.add(far); const beach = new Kit(); for (let x = -190; x < 60; x += 18) beach.grid("sand", ([[-66.3, 0.03], [-68.5, 0], [-70.6, -0.05], [-72.4, -0.18], [-75, -0.42], [-80, -0.95]] as const).map(([z, y]) => [[x, y, z], [x + 18, y, z]] as [number, number, number][]), { off: [x, 64], noCast: true }); beach.pack(256); scene.add(beach.build(materials(look), 256)); /* (as the town has it: town/ground.ts) */ }
 const who = (q.get("who") ?? "man") as Who, field = { map: townField!, at: new THREE.Vector4(-114, -88, 1 / 252, 1 / 176) }; fieldOf(field); if (west.field) lightPeople(field, west.field); const hero = q.get("who") === "none" ? null : await makeHero(r, tier, who, { shape: `/real/hero-${who}.bin`, skin: `/real/hero-${who}-skin.webp`, relief: `/real/hero-${who}-skin-h.webp` }, field); if (hero) scene.add(hero.root);
 const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.08, 1200), follow = new Follow(), me = new THREE.Vector3(-117, 0, -6.5), keys = new Set<string>(); let film: Film | null = null, face = -Math.PI / 2, speed = 0;
 /** Height of the feet: what is built there, or the ground. */

@@ -23,11 +23,11 @@ export class Out {
   call(): Promise<void> { return (this.going ??= this.make().catch((e) => { this.failed = true; console.warn("the west", e); })); }
   private async make() {
     const { r, tier, stage, world, cam, at } = this.h, s = tier === "pc" ? "" : "-s", { createWest, slices } = await import("./west"); if (this.gone) return;
-    const w = await createWest({ renderer: r, tier, look: stage.look, own: { sheet: stage.plants.sheet, barks: stage.plants.barks }, light: (p) => `${at}west-${p}${s}.webp`, field: `${at}west-field.webp`, sky: stage.env, sun: stage.sun }); if (this.gone) { w.dispose(); return; }
+    const w = await createWest({ renderer: r, tier, at, look: stage.look, own: { sheet: stage.plants.sheet, barks: stage.plants.barks }, light: (p) => `${at}west-${p}${s}.webp`, field: `${at}west-field.webp`, sky: stage.env, sun: stage.sun }); if (this.gone) { w.dispose(); return; }
     await warm(r, tier === "pc", w.group, world, cam); if (this.gone) { w.dispose(); return; }
     // onto the graphics card in steps: its pictures first, then its shapes a few at a time
     const seen = new Set<THREE.Texture>(); for (const t of Object.values(w.surfaces)) for (const q of [t.map, t.normal]) seen.add(q); const pics: THREE.Texture[] = []; w.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && !Array.isArray(m)) for (const t of [m.map, m.lightMap, m.normalMap]) if (t && !seen.has(t) && !(t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture && t.image) { seen.add(t); pics.push(t); } }); for (const t of pics) { try { r.initTexture(t); } catch { /* (then with the first picture) */ } await breath(); if (this.gone) { w.dispose(); return; } }
-    stage.group.add(w.group); w.group.updateMatrixWorld(true); this.west = w; this.took = slices(); FAR_CUT.value.set(WEST.x0 + 1, WEST.z0, WEST.x1, WEST.z1 - 1);
+    stage.group.add(w.group); stage.moving.add(w.shade); w.group.updateMatrixWorld(true); this.west = w; this.took = slices(); FAR_CUT.value.set(WEST.x0 + 1, WEST.z0, WEST.x1, WEST.z1 - 1);
     await breath(); stage.wider(-178, (on) => { w.detail.all(!on); w.far(on); }); await breath(); stage.again();
   }
   /** The learner's own field and ours are one set of numbers all people share: this place's when they are out here. */

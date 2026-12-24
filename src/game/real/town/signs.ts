@@ -17,8 +17,9 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
   // sun and rain have been at it
   for (let i = 0; i < w * h / 260; i++) { x.fillStyle = r() < 0.5 ? `rgba(255,250,235,${r() * 0.05})` : `rgba(80,60,35,${r() * 0.07})`; x.fillRect(r() * w, r() * h, 1 + r() * 3, 2 + r() * h * 0.3); }
 }
-export function makeSigns(tier: Tier, more: Sign[] = []): THREE.Mesh {
-  const all = [...SIGNS, ...more], S = tier === "pc" ? 4096 : 2048, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(17), order = all.map((_, i) => i).sort((a, b) => all[b].h - all[a].h), at: [number, number, number, number][] = [];
+/** `alone`: only `more`, on a sheet of this size (another place's boards). */
+export function makeSigns(tier: Tier, more: Sign[] = [], alone = 0): THREE.Mesh {
+  const all = alone ? more : [...SIGNS, ...more], S = alone || (tier === "pc" ? 4096 : 2048), c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(17), order = all.map((_, i) => i).sort((a, b) => all[b].h - all[a].h), at: [number, number, number, number][] = [];
   for (let k = tier === "pc" ? 300 : 150; ; k *= 0.94) { let X = 4, Y = 4, row = 0, ok = true; for (const i of order) { const s = all[i], q = s.w > 6 ? 0.72 : 1, w = Math.min(S - 8, Math.max(24, Math.round(s.w * k * q))), h = Math.max(20, Math.round(s.h * k * q)); if (X + w + 4 > S) { X = 4; Y += row + 4; row = 0; } if (Y + h + 4 > S) { ok = false; break; } at[i] = [X, Y, w, h]; X += w + 4; row = Math.max(row, h); } if (ok) break; }
   const pos: number[] = [], uv: number[] = [], nor: number[] = [], idx: number[] = [];
   all.forEach((s, i) => { const [X, Y, w, h] = at[i]; x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.translate(X, Y); draw(x, s, w, h, r); x.restore(); const b = pos.length / 3, C = Math.cos(s.rot), Sn = Math.sin(s.rot); for (const [a, d] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { pos.push(s.p[0] + a * s.w * C, s.p[1] + d * s.h, s.p[2] - a * s.w * Sn); nor.push(Sn, 0, C); uv.push((X + (a + 0.5) * w) / S, 1 - (Y + (0.5 - d) * h) / S); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); });

@@ -3,7 +3,7 @@
 // (surfaces.ts there says how); added to the common list, so only who comes here has them made.
 import { SURFACES } from "../surfaces";
 
-export const WEST_SURFACES = ["limestone", "ashlar", "litter", "sascab"] as const;
+export const WEST_SURFACES = ["limestone", "hewn", "karst", "litter", "sascab"] as const;
 Object.assign(SURFACES, {
   // pitted grey rock: beds that run level, holes the water has eaten, sharp little ridges, pale where it broke
   limestone: { s: 4.2, d: 0.05, big: true, glsl: `
@@ -12,6 +12,16 @@ Object.assign(SURFACES, {
     float crack = 1. - smoothstep(0., .012, abs(fbm(w * 4. + 7., 4., 5) - .5)); crack *= smoothstep(.42, .6, fbm(p * 3. + 2., 3., 3));
     vec3 b = mix(vec3(.36,.335,.29), vec3(.66,.62,.53), big * .5 + bedd * .35 + mid * .25); b = mix(b, vec3(.78,.72,.60), smoothstep(.60,.78, fbm(p * 5. + 11., 5., 5)) * .6); b = mix(b, vec3(.27,.26,.24), smoothstep(.52,.74, fbm(p * 7. + 5., 7., 5)) * .55); b = mix(b, vec3(.62,.50,.36), smoothstep(.62,.8, fbm(p * 4. + 17., 4., 4)) * .4);
     col = b * (.84 + fine * .3) * (1. - hole * .5) * (1. - pit * .32) * (1. - crack * .55) * (.86 + ridge * .22); h = clamp(.42 + (bedd - .5) * .5 + (mid - .5) * .42 + ridge * .16 + (fine - .5) * .16 - hole * .42 - pit * .2 - crack * .4, 0., 1.); r = .93;` },
+  // the ruins' stones: cut long ago, soft and full of small holes, bits of shell in it, here and there still the marks of the tool
+  hewn: { s: 2.4, d: 0.02, big: true, glsl: `
+    vec2 w = p + (vec2(fbm(p * 9., 9., 3), fbm(p * 9. + 4., 9., 3)) - .5) * .03; float big = fbm(p * 3., 3., 4), mid = fbm(w * 12., 12., 5), low = fbm(p * 6. + 9., 6., 3), fine = fbm(p * 150., 150., 3); vec3 c = cells(w * 70., 70., 1.), k = cells(w * 24., 24., 1.), e = cells(p * 110., 110., 1.);
+    float pit = (1. - smoothstep(.10, .32, c.x)) * step(.66, c.z) * smoothstep(.35, .6, low + .1), deep = (1. - smoothstep(.10, .30, k.x + (fine - .5) * .3)) * step(.84, k.z), bit = smoothstep(.22, .12, e.x) * step(.90, e.z), tool = smoothstep(.5, .75, fbm(p * 5. + 21., 5., 3)) * (fbm(vec2(p.x * 60. + p.y * 60., p.y * 60.) , 60., 2) - .5);
+    col = mix(vec3(.52,.485,.40), vec3(.73,.68,.565), big * .45 + mid * .55) * (.86 + fine * .28); col = mix(col, vec3(.80,.77,.69), bit * .6); col *= (1. - pit * .34) * (1. - deep * .5); h = clamp(.55 + (mid - .5) * .55 + (low - .5) * .3 + (fine - .5) * .22 + tool * .22 - pit * .26 - deep * .5 + bit * .08, 0., 1.); r = .95;` },
+  // the rock the spray has eaten: hollow beside hollow, sharp crests between them, grey and black where it is old, pale where it broke
+  karst: { s: 3.0, d: 0.11, big: true, glsl: `
+    vec2 w = p + (vec2(fbm(p * 8., 8., 4), fbm(p * 8. + 5., 8., 4)) - .5) * .11; float big = fbm(p * 3., 3., 4), mid = fbm(w * 18., 18., 4), fine = fbm(p * 140., 140., 3); vec3 a = cells(w * 8., 8., 1.), b = cells(w * 19. + 3., 19., 1.), c = cells(w * 47. + 7., 47., 1.);
+    float ha = smoothstep(.04, .62, a.x), hb = smoothstep(.05, .60, b.x), hc = smoothstep(.06, .58, c.x); h = clamp(ha * mix(.42, .16, a.z) + hb * mix(.30, .16, b.z) + hc * .16 + (mid - .5) * .24 + (big - .5) * .22 + (fine - .5) * .05 + .02, 0., 1.);
+    vec3 k = mix(vec3(.30,.295,.27), vec3(.52,.50,.44), mid * .6 + big * .4); k = mix(k, vec3(.17,.17,.165), smoothstep(.42, .7, fbm(p * 5. + 2., 5., 5)) * .6); k = mix(k, vec3(.64,.60,.50), smoothstep(.62, .8, fbm(p * 7. + 13., 7., 4)) * .6); col = k * (.44 + .85 * smoothstep(.08, .75, h)) * (.88 + fine * .24); r = .94;` },
   // blocks laid dry by hand long ago: courses of uneven height, small stones between, edges worn round
   ashlar: { s: 3.6, d: 0.035, big: true, glsl: `
     vec2 q = p * vec2(7., 12.); float row = floor(q.y); q.x = q.x * (.86 + .0) / .86 + h1(vec2(mod(row, 12.), 3.)) * 5.; float cx = floor(q.x); vec2 id = vec2(mod(cx, 7.), mod(row, 12.)), f = fract(q); float n = h1(id + 2.7), split = step(.72, h1(id + 9.1)); if (split > .5) { f.x = fract(f.x * 2.); n = fract(n * 7.3 + floor(fract(q.x) * 2.) * .37); }
