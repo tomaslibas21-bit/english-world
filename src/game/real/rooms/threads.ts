@@ -17,7 +17,7 @@ import { chips } from "./house";
 import { glassIn, mirrors } from "./mirrors";
 import { fig, monstera, palm, within } from "./greens";
 import { carton, ladder } from "./home";
-import { SERIF, plaque, sign } from "./letters";
+import { SERIF, menu, plaque, sign } from "./letters";
 import { gooseneck } from "./machines";
 import { ceiling, curtain, curtainRod, door, entrance, fan, pendant, wall, windowIn } from "./parts";
 import { hex, mul, type RGB, type RoomSpec, type V3 } from "./set";
