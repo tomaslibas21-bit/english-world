@@ -1,6 +1,12 @@
 /* The lotería's board and panel in the realistic look: a painted board with printed paper cards; the panels are the look's dark ones.
    Order, words, sizes and touch areas are the game's own (ui/loteria.css). */
-html[data-look="film"] :is(.loteria-play, .loteria-score) { --lot-cream: #141d20; --lot-ink: #f8f1e3; --lot-red: #a3222b; --lot-gold: #f6c86b; }
+html[data-look="film"] :is(.loteria-play, .loteria-score) {
+  --ink: #f8f1e3; --ink-soft: #dbd3c2; --ink-faint: #b3ac9c; --ink-muted: #dbd3c2; --panel: #141d20; --panel-solid: #141d20; --line: #34434a; --line-soft: #27343a; --control-edge: #7f8d8e;
+  --accent: #7fdccb; --accent-strong: #a5e9dc; --accent-hi: #a5e9dc; --accent-ink: #06211e; --accent-soft: #1d3638; --accent-soft-2: #234648; --warm: #ff9f6e; --gold: #f6c86b; --gold-soft: #382d18; --good: #97e3a8; --bad: #ff9d8e;
+  --lt: #dbd3c2; --dash: #b3ac9c; --ipa: #cdc6f5; --focus: #ffb27d; --g-page: #101719; --g-card: #1a2529; --g-well: #1a2529; --g-raise: #1f2c31; --g-cream: #1a2529; --g-strip: #172024; --g-head: #141d20; --g-chip: #1f2c31;
+  --g-edge: var(--line); --g-frame: var(--line); --g-seg: #1f2c31; --g-track: #3a4a50; --g-switch: #56666c; --g-hover: #27383d; --g-hover-edge: var(--accent); --g-on-accent: var(--accent-ink); --g-gold-bg: #382d18; --g-gold-fg: #f6c86b;
+  --g-good-bg: #1a3626; --g-good-fg: #97e3a8; --g-warn-bg: #3b2519; --g-warn-fg: #ff9f6e; --g-bad-bg: #40201d; --g-bad-fg: #ff9d8e; color-scheme: dark;
+  --lot-cream: #141d20; --lot-ink: #f8f1e3; --lot-red: #a3222b; --lot-gold: #f6c86b; }
 [data-look="film"] :is(.loteria-draw, .loteria-board-panel) { border-color: rgba(248, 241, 227, 0.14); box-shadow: 0 10px 30px -12px #000b; }
 [data-look="film"] .loteria-board-heading span { color: var(--ink-soft); }
 [data-look="film"] .loteria-board-heading strong { color: var(--gold); }

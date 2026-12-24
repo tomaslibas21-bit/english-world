@@ -39,6 +39,15 @@ function parkActor(actor: GameCharacter) {
   };
 }
 
+/** What goes on at the microphone, for whoever draws it (real/games/karaoke.ts). */
+export interface KaraokeView {
+  /** the songs are being looked through; somebody sings */ staged: boolean;
+  /** how far the microphone is up (0 to 1), and what else the singer does just now (`poseKaraokeSinger`) */
+  hand: number; lift: number; breath: number; listening: number; bow: number; accent: number; lead: number; pickup: number; mark: number; clap: number;
+  /** words are being sung; the song is over */ singing: boolean; ended: boolean; /** how strongly the lamps glow */ glow: number;
+  /** somebody in the room claps, nods */ applause: boolean; nods: number;
+}
+
 export class KaraokeMode implements GameMode {
   readonly id = "karaoke";
   // (the song itself plays on the radio)
@@ -85,6 +94,12 @@ export class KaraokeMode implements GameMode {
   get active() { return this.opened; }
   get modal() { return this.opened; }
   get performing() { return this.staged; }
+  private shown: Omit<KaraokeView, "staged" | "glow" | "nods"> | null = null;
+  view(): KaraokeView | null {
+    if (!this.opened) return null;
+    const rest = { hand: 0.24, lift: 0, breath: 0, listening: 0, bow: 0, accent: 0, lead: 0, pickup: 0, mark: 0, clap: 0, singing: false, ended: false, applause: false };
+    return { ...rest, ...(this.staged ? this.shown : null), staged: this.staged, glow: this.lampStrength, nods: this.reactedSections.size };
+  }
   get camera() { return this.opened ? "stage" as const : undefined; }
   available() { return this.radio.store.getState().musicAvailable; }
 
@@ -280,11 +295,13 @@ export class KaraokeMode implements GameMode {
     if (!cues) this.lampUntil = 0;
     const clap = this.lampUntil > now ? 1 : 0;
     const mark = cues?.mark ?? 0;
-    if (this.mic) poseKaraokeSinger(player, this.mic, {
+    const pose = {
       clap, lead: this.lead, pickup: clap || reduced ? 0 : cues?.pickup ?? 0, mark: reduced ? 0 : mark,
       hand: this.hand, listening: this.listening, bow,
       lift: reduced ? 0 : voice.lift, breath: reduced ? 0 : voice.breath, accent: reduced ? 0 : voice.accent,
-    });
+    };
+    if (this.mic) poseKaraokeSinger(player, this.mic, pose);
+    this.shown = { ...pose, singing: !!phrase && !echo, ended, applause: ended && state.status === "ended" };
     this.openingAccents = cues?.dots === 2;
     const accent = cues?.openingAccent;
     const glow = clap || (accent ? 0.65 : mark > 0 ? reduced ? 0.55 : 0.55 * mark : 0);

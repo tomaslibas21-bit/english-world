@@ -12,6 +12,7 @@ import { GAMES } from "../games";
 import type { Play, PlayId } from "../games/types";
 import { baristaDriver } from "./games-barista";
 import { billiardsDriver } from "./games-billiards";
+import { karaokeDriver } from "./games-karaoke";
 
 const q = new URLSearchParams(location.search), id = (q.get("game") ?? "barista") as PlayId, tier = q.get("tier") === "phone" ? "phone" : "pc", pc = tier === "pc", who = (q.get("who") ?? "man") as Who, t0 = performance.now();
 const canvas = document.getElementById("c") as HTMLCanvasElement, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
@@ -19,7 +20,7 @@ renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap
 const light = await new THREE.TextureLoader().loadAsync("/real/field.webp"), field = { map: light, at: FIELD_AT }, time = { value: 0 }, hero = await makeHero(renderer, tier, who, heroFiles("/real/", who), field), rooms = new Inside(renderer, tier, "/real/", hero, field, time), film = pc ? new Film(renderer, 1280, 720, 4) : null, size = new THREE.Vector2(1280, 720), guide = new THREE.Group();
 /** What stands in for the game: `act` does what a player does, `step` lets time pass, `play` is what the drawing gets. */
 export interface Driver { act(name: string, ...a: string[]): void; step(dt: number): void; play(): Play; camera(w: number, h: number): THREE.PerspectiveCamera; actors: Actor[] }
-await rooms.prepare(GAMES[id].room, true); rooms.call(id); const D: Driver = ({ barista: baristaDriver, billiards: billiardsDriver } as Record<string, (rooms: Inside, hero: { height: number }) => Driver>)[id](rooms, hero); void guide;
+await rooms.prepare(GAMES[id].room, true); rooms.call(id); const D: Driver = ({ barista: baristaDriver, billiards: billiardsDriver, karaoke: karaokeDriver } as Record<string, (rooms: Inside, hero: { height: number }) => Driver>)[id](rooms, hero); void guide;
 const scene = () => (rooms as unknown as { scene: { s: unknown } | null }).scene?.s; for (let i = 0; i < 600 && !scene(); i++) await new Promise((ok) => setTimeout(ok, 100));
 let eye: { cam: number[]; look: number[]; fov?: number } | null = null; const mine = new THREE.PerspectiveCamera(45, 1, 0.06, 90); mine.userData.fixed = true; // (a scene with cameras of its own leaves this one alone)
 function draw(dt: number, show = true) { renderer.info.reset(); time.value += dt; let c = D.camera(size.x, size.y); if (eye) { mine.position.set(...(eye.cam as [number, number, number])); mine.lookAt(...(eye.look as [number, number, number])); mine.fov = eye.fov ?? 40; mine.aspect = size.x / size.y; mine.updateProjectionMatrix(); mine.updateMatrixWorld(true); c = mine; } const real = renderer.render.bind(renderer); if (!show) renderer.render = () => {}; try { return rooms.play(D.play(), c, D.actors, show ? film : null, null, size, dt, false); } finally { renderer.render = real; } }

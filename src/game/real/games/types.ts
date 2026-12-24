@@ -1,6 +1,7 @@
 // The small games one plays in a room (barista, billiards, arcade), as far as their picture goes. The rules, words, scores
 // and controls stay the game's own: it hands over what is going on (`Play`), a scene here draws it with the room.
 import type * as THREE from "three";
+import type { Folk } from "../folk";
 import type { Hero } from "../hero";
 import type { Tier } from "../materials";
 import type { Actor } from "../rooms/inside";
@@ -8,12 +9,13 @@ import type { RoomStage } from "../rooms/room";
 import type { Talkers } from "../rooms/talkers";
 import type { BaristaView } from "../../barista/mode";
 import type { BilliardsView } from "../../billiards/mode";
+import type { KaraokeView } from "../../karaoke/mode";
 
 /** What is being played: `now` is what that game tells (null: it is only offered, or about to begin). */
-export type Play = { id: "barista"; now: BaristaView | null } | { id: "billiards"; now: BilliardsView | null };
+export type Play = { id: "barista"; now: BaristaView | null } | { id: "billiards"; now: BilliardsView | null } | { id: "karaoke"; now: KaraokeView | null };
 export type PlayId = Play["id"];
 /** What a scene has to work with. */
-export interface Stage { r: THREE.WebGLRenderer; tier: Tier; at: string; room: RoomStage; hero: Hero; /** those one talks to in this room */ cast: Talkers; time: { value: number } }
+export interface Stage { r: THREE.WebGLRenderer; tier: Tier; at: string; room: RoomStage; hero: Hero; /** those one talks to in this room */ cast: Talkers; time: { value: number }; /** the guests */ folk?: Folk | null }
 export interface Frame<N> { dt: number; /** the first picture after something else */ fresh: boolean; now: N; /** the game's own camera; a scene may take another */ cam: THREE.PerspectiveCamera; size: THREE.Vector2; actors: Actor[] }
 /** How the film looks at it: what is sharp (m from the eye, 0: all), how strongly the rest is not. */
 export interface Lens { focus?: number; aperture?: number }

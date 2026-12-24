@@ -161,8 +161,11 @@ export function addKaraokeBooth(room: THREE.Group, colliders: Colliders) {
 }
 
 type StageShot = NonNullable<CameraRig["stage"]>;
+/** Another way to look at the stage, where the room is another (real/games/marks.ts). */
+export const KARAOKE_VIEW: { preview?: () => StageShot; aim?: (shot: StageShot, aspect: number, finish: boolean, readerBeside: boolean) => void } = {};
 
 export function karaokePreviewShot(): StageShot {
+  if (KARAOKE_VIEW.preview) return KARAOKE_VIEW.preview();
   return { pos: new THREE.Vector3(2.9, 1.86, 4.72), look: new THREE.Vector3(5.82, 1.12, 2.6), fov: 54, rate: 18 };
 }
 
@@ -173,6 +176,7 @@ export function karaokeShot(aspect: number, audience = false, readerBeside = fal
 }
 
 export function aimKaraokeShot(shot: StageShot, aspect: number, audience: boolean, finish?: GameCharacter, readerBeside = false) {
+  if (KARAOKE_VIEW.aim) { KARAOKE_VIEW.aim(shot, aspect, !!finish, readerBeside); return; }
   const portrait = aspect < 0.9;
   if (readerBeside) {
     shot.pos.set(2.14, 1.57, 3.04);
