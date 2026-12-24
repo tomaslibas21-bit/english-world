@@ -13,7 +13,7 @@ import { KARAOKE_MARK, KARAOKE_VIEW } from "../../karaoke/stage";
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The barista's counter: how high the work board lies on it, the tray's middle, the cup and the plate on the tray, the learner, how far the tray is pushed over, where the guest stands. */
-export const BAR = { top: 1.098, tray: V3(-1.60, 1.098, -3.44), cup: V3(0.095, 0.0125, 0.01), plate: V3(-0.105, 0.0125, 0), me: V3(-1.76, 0, -3.955), turn: 0.13, push: 0.38, seat: V3(-1.45, 0, -2.38) };
+export const BAR = { top: 1.098, tray: V3(-1.60, 1.098, -3.44), cup: V3(0.095, 0.0125, 0.01), plate: V3(-0.105, 0.0125, 0), me: V3(-1.76, 0, -3.955), turn: 0.13, push: 0.22, seat: V3(-1.45, 0, -2.38) };
 const bar = { cup: BAR.tray.clone().add(BAR.cup), served: V3(BAR.seat.x + BAR.cup.x, BAR.top + 0.012, BAR.tray.z + BAR.push), seat: BAR.seat, aside: V3(-0.22, 0, -2.24), intro: V3(1.55, 0, -4.10) };
 /** The billiard table is where the game has it; only the camera stands lower, so that one sees the room and the players too (and the table is larger where the screen is low). */
 export const TABLE_EYE = { pos: V3(0.80, 4.12, 2.18), look: V3(0, 0.84, 0), fov: 48, rate: 8 };

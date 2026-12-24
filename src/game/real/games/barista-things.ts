@@ -123,6 +123,6 @@ export function baristaThings(T: Things, words: { milk: Record<string, string> }
 type V3T = ReturnType<typeof V3>;
 export type BaristaThings = ReturnType<typeof baristaThings>;
 /** How whoever stands opposite takes the tray: by its handles, the fingers under them. */
-export const trayGrip = (s: 0 | 1): Handle => ({ p: V3((s ? 1 : -1) * 0.259, 0.0575, 0), up: V3(0, 0, -1), palm: V3((s ? -1 : 1) * 0.55, 0.84, 0).normalize(), r: 0.0062, slant: 0.02, thumb: "along" });
+export const trayGrip = (s: 0 | 1, held = false): Handle => (!held ? { p: V3((s ? 1 : -1) * 0.259, 0.0575, 0), up: V3(0, 0, -1), palm: V3((s ? -1 : 1) * 0.55, 0.84, 0).normalize(), r: 0.0062, slant: 0.02, thumb: "along" } : { p: V3((s ? 1 : -1) * 0.259, 0.0575, 0), up: V3(0, 0.56, -0.83), palm: V3((s ? -1 : 1) * 0.94, 0.28, 0.19).normalize(), /* (as one carries a tray: thumbs ahead, the forearm comes from behind and below, not from the side) */ r: 0.0062, slant: 0.02, thumb: "along" });
 /** … and how whoever works here pushes it: flat hands on its near rim. */
 export const trayPush = (s: 0 | 1): Handle => ({ p: V3((s ? -1 : 1) * 0.150, 0.030, -0.172), up: V3(s ? 0.96 : -0.96, 0, 0.28).normalize(), palm: V3(0, -1, 0.10).normalize(), r: 0 });
