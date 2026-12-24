@@ -84,3 +84,7 @@ For Tomas: At the billiard table the man no longer jumps into his pose. He walks
 - **Folds** where the learner bends: `BEND` in `hero-wear.ts`, switched on by a scene (`me.folds = true`); off, it costs nothing. The other games could use it.
 - Those at the tables look up one after the other when somebody gets their order (`lookUp`).
 - `gamefilm.mjs --as=2`: a 960x540 film framed as 1920x1080 is (the game's panels are so many pixels high; without it the camera stands much too far off).
+
+## Fourth round, arcade: 25 Dec 0:00
+Reading the list (`near`) one looks from the learner's left at shoulder height, as on the photograph: glass, stick, both hands and his face. The eye goes by the glass (`stop: 0.56`), so shirt and wall in the sun are not white any more. On phones held upright as before.
+Open: a spot of skin shows through the shirt at the front of the right shoulder (phones).

@@ -25,11 +25,11 @@ interface Shot { pos: V; q: THREE.Quaternion; tan: number; x: number; y: number 
  *  the whole glass and the hands under it, or, to read the list, the glass alone. */
 const eye = (x: number, y: number, z: number, b: number): [V, V] => [V3(x, y, z), V3(0, b, 0.2)];
 const EYES: Record<Cabinet, { wide: [V, V]; near: [V, V]; tall: [V, V]; drive: [V, V] }> = {
-  road: { wide: eye(-0.80, 1.90, 1.46, 1.34), near: eye(-0.60, 1.91, 1.52, 1.45), tall: eye(-0.72, 1.93, 1.50, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
-  billiards: { wide: eye(-0.78, 1.90, 1.46, 1.34), near: eye(-0.58, 1.91, 1.50, 1.45), tall: eye(-0.70, 1.93, 1.48, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
+  road: { wide: eye(-0.80, 1.90, 1.46, 1.34), near: eye(-0.86, 1.70, 1.36, 1.28), tall: eye(-0.72, 1.93, 1.50, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
+  billiards: { wide: eye(-0.78, 1.90, 1.46, 1.34), near: eye(-0.86, 1.70, 1.36, 1.28), tall: eye(-0.70, 1.93, 1.48, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
 };
 const glass = (e: number, low: number): V[] => [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => TUBE.at.clone().add(V3(a * (TUBE.w + e), 0, 0)).addScaledVector(TUBE.up, b > 0 ? TUBE.h + e : -TUBE.h - low));
-const SEEN = { wide: [...glass(0.02, 0.05), V3(...deck(-0.27, 0.05)), V3(...deck(0.27, 0.05))], near: glass(0.02, 0.085), tall: [...glass(0.015, 0.05), V3(...deck(-0.2, 0.10)), V3(...deck(0.2, 0.10))], /* (at the wheel: glass, wheel, both hands and their face) */ drive: [...glass(0.03, 0.05), V3(...deck(-0.30, 0.02)), V3(0.16, 1.86, 0.98), V3(0.30, 1.10, 1.0)] };
+const SEEN = { wide: [...glass(0.02, 0.05), V3(...deck(-0.27, 0.05)), V3(...deck(0.27, 0.05))], near: [...glass(0.02, 0.05), V3(...deck(-0.24, 0.02)), V3(...deck(0.2, 0.02))], tall: [...glass(0.015, 0.05), V3(...deck(-0.2, 0.10)), V3(...deck(0.2, 0.10))], /* (at the wheel: glass, wheel, both hands and their face) */ drive: [...glass(0.03, 0.05), V3(...deck(-0.30, 0.02)), V3(0.16, 1.86, 0.98), V3(0.30, 1.10, 1.0)] };
 
 /** Fingers that lie on three buttons, the palm raised a little over the deck. `down`: how far the first finger is pressed (m). */
 export function fingertips(f: Figure, s: 0 | 1): (down: number, tap?: number) => Grip {
@@ -120,7 +120,7 @@ export function arcadeScene(S: Stage): Scene<ArcadeView> {
         const tall = w < h * 0.8, a0 = free(w, h), a = (shown = shown && !f.fresh ? { left: near(shown.left, a0.left, dt, 14), top: near(shown.top, a0.top, dt, 14), width: near(shown.width, a0.width, dt, 14), height: near(shown.height, a0.height, dt, 14) } : a0); close = clamp(close + (page && !v.starting ? dt : -dt) / 0.34, 0, 1); const E = EYES[id], go = (k: "wide" | "near" | "tall" | "drive") => { const mm = place(id), [e, l] = E[k]; return fitted(e.clone().add(V3(0.018 * Math.sin(t * 0.23), 0.010 * Math.sin(t * 0.31), 0)).applyMatrix4(mm), l.clone().applyMatrix4(mm), SEEN[k].map((q) => q.clone().applyMatrix4(mm)), a, w, h); };
         drove = clamp(drove + (v.starting ? dt : -dt) / 0.6, 0, 1); let s = tall ? go("tall") : close <= 0 ? go("wide") : close >= 1 ? go("near") : blend(go("wide"), go("near"), ss(0, 1, close)); if (drove > 0) s = blend(s, go("drive"), ss(0, 1, drove)); if (move < 1 && from) { move = Math.min(1, move + dt / 0.55); s = blend(from, s, ss(0, 1, move)); }
         cam.position.copy(s.pos); cam.quaternion.copy(s.q); cam.zoom = 1; cam.fov = (Math.atan(s.tan) * 360) / Math.PI; cam.aspect = w / h; cam.setViewOffset(w, h, s.x, s.y, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
-      va.set(-0.06, 1.12, 0.46).applyMatrix4(m.group.matrixWorld); return { focus: mix(cam.position.distanceTo(va), cam.position.distanceTo(eyes), 0.45), aperture: 0.0035 };
+      va.set(-0.06, 1.12, 0.46).applyMatrix4(m.group.matrixWorld); return { focus: mix(cam.position.distanceTo(va), cam.position.distanceTo(eyes), 0.45), aperture: 0.0035, stop: 0.56 }; /* (the sun lies on their back and on the wall behind: the eye goes by the glass) */
     },
     dispose() { gone = true; this.leave(); old(true); root.removeFromParent(); for (const id of IDS) M[id]?.dispose(); },
   };
