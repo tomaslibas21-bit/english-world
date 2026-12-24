@@ -2,6 +2,7 @@
 // (world/layout.ts: x = east, z = south, metres). What stands still is built here from kit.ts's patches; plants, taxis
 // and people are in their own files.
 import { Kit, rng, type RGB, type V3 } from "./kit";
+import { bars, dripNose, shutterLeaf, shutterTurns } from "./town/fittings";
 
 export const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16), f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
 export const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -11,48 +12,52 @@ export interface Hole { x: number; y: number; w: number; h: number; arch?: numbe
 /** Every pane of glass (town/glass.ts, town/decals.ts): the middle of its lower edge, which way it faces, its size, how many bars it has across and up, whether it is a shop's. */
 export const PANES: { p: V3; rot: number; w: number; h: number; mx: number; my: number; /** how far up the bars go (an arch has none in its bow) */ top: number; shop: boolean }[] = [];
 /** A wall (its foot along the local x axis, facing +z) with openings set into it: reveals, frames, glass, shutters. */
-export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o: { lm?: number; depth?: number; mat?: string; plinth?: [number, RGB]; back?: number } = {}) {
-  const lm = o.lm ?? 6, D = o.depth ?? 0.2, ring = (h: Hole): [number, number][] => {
+export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o: { lm?: number; depth?: number; mat?: string; plinth?: [number, RGB]; back?: number; /** the house goes on round the corner at both ends: its edges are rounded by so much */ round?: number } = {}) {
+  const lm = o.lm ?? 6, D = o.depth ?? 0.2, R = o.round ?? 0, E = 0.013, ring = (h: Hole): [number, number][] => {
     const a = h.x - h.w / 2, b = h.x + h.w / 2, t = h.y + h.h;
     if (!h.arch) return [[a, h.y], [b, h.y], [b, t], [a, t]];
     const n = 10, s = t - h.arch, p: [number, number][] = [[a, h.y], [b, h.y]];
     for (let i = 0; i <= n; i++) { const q = (i / n) * Math.PI; p.push([h.x + Math.cos(q) * h.w / 2, s + Math.sin(q) * h.arch]); }
     return p;
   };
+  // (no edge of plaster is a knife: an opening without a moulding is cut a little larger at the wall's face, and a narrow slope leads into it; a house's corner is a quarter round)
+  const big = (h: Hole): Hole => (h.surround ? h : { ...h, y: h.y > 0.05 ? h.y - E : h.y, w: h.w + 2 * E, h: h.h + E * (h.y > 0.05 ? 2 : 1), arch: h.arch ? h.arch + E : h.arch });
+  const corner = (from: number, to: number, mat: string, c: RGB, z: number) => { if (!R) return; const at = (y: number): V3[] => [0, 1, 2, 3, 4].map((i): V3 => { const a = (i / 4) * (Math.PI / 2); return [W + z - R + Math.sin(a) * R, y, z - R + Math.cos(a) * R]; }); k.grid(mat, [at(from), at(to)], { tint: c, lm: 3, off: [W, from] }); };
   const low = o.plinth?.[0] ?? 0, up = holes.filter((h) => h.y + h.h > low + 0.01);
   // the plinth is its own strip, a little proud of the wall
   // (it reaches past the house's corners by as much, so that two sides' strips meet; the light bake's sizes stay as if it did not)
   const cut = (from: number, to: number, mat: string, c: RGB, z: number) => {
-    const size = (to: number) => { k.pieces[k.pieces.length - 1].w = to - Math.max(0, out[out.length - 1][0]); }, hs = holes.filter((h) => h.y < to - 0.01 && h.y + h.h > from + 0.01), out: [number, number][] = [[-z, from]];
+    const size = (to: number) => { k.pieces[k.pieces.length - 1].w = to - Math.max(0, out[out.length - 1][0]); }, hs = holes.filter((h) => h.y < to - 0.01 && h.y + h.h > from + 0.01), out: [number, number][] = [[R - z, from]];
     for (const h of [...hs].sort((a, b) => a.x - b.x)) if (h.y <= from + 0.01 && h.y + h.h >= to - 0.01) { k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [h.x - h.w / 2, from], [h.x - h.w / 2, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); size(h.x - h.w / 2); out.push([h.x + h.w / 2, from]); }
-    k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [W + z, from], [W + z, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); size(W);
+    k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [W + z - R, from], [W + z - R, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); size(W); corner(from, to, mat, c, z);
   };
   // the plinth's top edge, left out where a door or an arch goes through it, or where a window's sill lies on it (one piece, so its place in the light map stays)
   const cap = (mat: string, c: RGB) => { const gap: number[][] = []; for (const [a, b] of holes.filter((h) => h.y < low + 0.012 && h.y + h.h > low + 0.01 && (h.y < low - 0.01 || (h.surround && h.sill !== false))).map((h) => { const s = h.y < low - 0.01 ? 0 : 0.25; return [h.x - h.w / 2 - s, h.x + h.w / 2 + s]; }).sort((a, b) => a[0] - b[0])) { const g = gap[gap.length - 1]; if (g && a <= g[1]) g[1] = Math.max(g[1], b); else gap.push([a, b]); } const xs = [-0.05, ...gap.flat(), W + 0.05], row = (z: number) => xs.map((x): V3 => [x, low, z]); k.grid(mat, [row(0.05), row(0)], { tint: c, lm: 3 }); const p = k.pieces[k.pieces.length - 1]; p.w = W; p.idx = p.idx.filter((_, i) => Math.floor(i / 6) % 2 === 0); };
   if (o.plinth) { cut(0, low, o.mat ?? "stucco", o.plinth[1], 0.05); cap(o.mat ?? "stucco", o.plinth[1]); }
   // openings that reach the plinth's top are notches in the wall's foot, the others holes
-  const notch = up.filter((h) => h.y <= low + 0.01).sort((a, b) => a.x - b.x), outline: [number, number][] = [[0, low]];
-  for (const h of notch) { const r = ring(h); outline.push([r[0][0], low], ...r.slice(2).reverse().map(([a, b]): [number, number] => [a, b]), [r[1][0], low]); }
-  outline.push([W, low], [W, H], [0, H]);
-  k.poly(o.mat ?? "stucco", [0, 0, 0], [1, 0, 0], [0, 1, 0], outline, up.filter((h) => !notch.includes(h)).map(ring), { tint, lm });
+  const notch = up.filter((h) => h.y <= low + 0.01).sort((a, b) => a.x - b.x), outline: [number, number][] = [[R, low]];
+  for (const h of notch) { const r = ring(big(h)); outline.push([r[0][0], low], ...r.slice(2).reverse().map(([a, b]): [number, number] => [a, b]), [r[1][0], low]); }
+  outline.push([W - R, low], [W - R, H], [R, H]); corner(low, H, o.mat ?? "stucco", tint, 0);
+  k.poly(o.mat ?? "stucco", [0, 0, 0], [1, 0, 0], [0, 1, 0], outline, up.filter((h) => !notch.includes(h)).map((h) => ring(big(h))), { tint, lm });
   for (const h of holes) {
     const r = ring(h), dd = h.kind === "arcade" ? 0.5 : D, closed = [...r.slice(1), r[0]];
     if (h.y > 0.05) closed.push(r[1]);
-    k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, 0])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true });
-    if (h.surround) { // a raised moulding round the opening
-      const s = 0.14, c = (x: number, y: number): [number, number] => { const cx = h.x, sy = h.arch ? h.y + h.h - h.arch : h.y + h.h; const dx = x - cx, top = y >= sy - 1e-3; return [x + Math.sign(dx) * s * (top && h.arch ? Math.abs(dx) / (h.w / 2) : 1), y + (top ? s * (h.arch ? Math.max(0.2, (y - sy) / h.arch) : 1) : 0)]; };
-      const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), inn = path.map(([a, b]): V3 => [a, b, 0.045]), out = path.map(([a, b]): V3 => { const q = c(a, b); return [q[0], q[1], 0.045]; });
-      k.grid("stucco", [inn, out], { tint: h.surround, lm, flip: true }); k.grid("stucco", [out, out.map(([a, b]): V3 => [a, b, 0])], { tint: h.surround, lm: 3, flip: true });
-      if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" });
+    { const face = h.surround ? 0.045 : 0, big2 = ring(big(h)), wide2 = [...big2.slice(1), big2[0]]; if (h.y > 0.05) wide2.push(big2[1]); k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, face - (h.surround ? 0.01 : E)])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true }); if (!h.surround) k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -E]), wide2.map(([a, b]): V3 => [a, b, 0])], { tint, lm: 3, flip: true, noCast: true }); }
+    if (h.surround) { // a raised moulding round the opening, its two edges broken
+      const S = 0.14, e = 0.01, c = (x: number, y: number, s: number): [number, number] => { const cx = h.x, sy = h.arch ? h.y + h.h - h.arch : h.y + h.h; const dx = x - cx, top = y >= sy - 1e-3; return [x + Math.sign(dx) * s * (top && h.arch ? Math.abs(dx) / (h.w / 2) : 1), y + (top ? s * (h.arch ? Math.max(0.2, (y - sy) / h.arch) : 1) : 0)]; };
+      const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), row = (s: number, z: number) => path.map(([a, b]): V3 => { const q = c(a, b, s); return [q[0], q[1], z]; });
+      k.grid("stucco", [row(e, 0.045), row(S - e, 0.045)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
+      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.045)], [row(S - e, 0.045), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true });
+      if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" }), dripNose(k, h.x, h.y - 0.122, h.w + 0.44, 0.128, h.surround);
     }
     // (where the plinth stops at an opening its end is closed: one saw into the house there)
-    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2, 0, q < 0 ? 0.05 : 0], [0, 0, q < 0 ? -0.05 : 0.05], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true });
+    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2, 0, q < 0 ? 0.05 : -E], [0, 0, (q < 0 ? -1 : 1) * (0.05 + E)], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true });
     if (h.kind === "arcade" || h.kind === "open") continue;
     if (h.y < 0.05) k.box("stone", h.x, -0.02, (0.06 - dd) / 2, h.w - 0.004, 0.04, dd + 0.06, { lm: 5, skip: "bn", bevel: 0.008 }); // a threshold
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;
     const pane = () => { const [mx, my] = h.mull ?? (h.kind === "shop" ? [Math.max(1, Math.round(h.w / 1.5)), 2] : [2, 3]); PANES.push({ ...k.place([h.x, h.y, z]), w: h.w, h: h.h, mx, my, top: h.h - (h.arch ?? 0), shop: h.kind === "shop" }); if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5 }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5 }); };
-    if (h.kind === "shutter") { // louvred shutters folded back on the wall
-      for (const s of [-1, 1]) { const cx = h.x + s * (h.w / 2 + h.w / 4 + 0.17); k.box("wood", cx, h.y, 0.075, h.w / 2 - 0.02, h.h, 0.05, { tint: f, lm: 5, bevel: 0.01, skip: "nb" }); for (let i = 0; i < Math.floor(h.h / 0.11) - 1; i++) k.rect("wood", [cx - h.w / 4 + 0.09, h.y + 0.1 + i * 0.11, 0.1], [h.w / 2 - 0.2, 0, 0], [0, 0.085, 0.022], { tint: mul(f, 0.85), lm: 1.5, noCast: true, fine: true }); }
+    if (h.kind === "shutter") { // louvred shutters, open as far as somebody pushed them this morning
+      const t2 = shutterTurns(k, h.x, h.y, !!h.balcony); ([-1, 1] as const).forEach((s, i) => shutterLeaf(k, h.x + s * (h.w / 2 + 0.004), h.y + 0.004, 0.066, h.w / 2 - 0.002, h.h - 0.008, s, t2[i], f));
       pane();
     } else if (h.kind === "door") {
       k.rect("plain", [h.x - h.w / 2, h.y, z - 0.01], [h.w, 0, 0], [0, h.h, 0], { tint: [0.02, 0.016, 0.012], lm: 0.5, noCast: true }); // (dark, not daylight, between the two leaves)
@@ -63,7 +68,7 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     const [mx, my] = h.mull ?? (h.kind === "shop" ? [Math.max(1, Math.round(h.w / 1.5)), 2] : [2, 3]), bar = h.kind === "shop" ? "steel" : "wood", top = h.arch ? h.h - h.arch : h.h;
     for (let i = 0; i <= mx; i++) { const x = h.x - wide / 2 + t / 2 + (i * (wide - t)) / mx; k.box(bar, x, h.y, z + 0.03, t * (i % mx ? 0.7 : 1), i % mx && h.arch ? h.h - 0.05 : top, 0.06, { tint: f, lm: 4, skip: "nb" }); }
     for (let j = 0; j <= my; j++) { const y = h.y + (j * (top - t)) / my; k.box(bar, h.x, y, z + 0.032, wide, t * (j % my ? 0.7 : 1), 0.06, { tint: f, lm: 4, skip: "n" }); }
-    if (h.kind === "grille") { const n = Math.round(h.w / 0.14); k.with({ fine: true, tint: COLORS.iron, lm: 1 }, () => { for (let i = 0; i <= n; i++) k.tube("steel", [[h.x - h.w / 2 + 0.03 + (i * (h.w - 0.06)) / n, h.y - 0.04, 0.05], [h.x - h.w / 2 + 0.03 + (i * (h.w - 0.06)) / n, h.y + h.h + 0.04, 0.05]], 0.0085, 4); for (const t of [0.04, 0.5, 0.96]) k.tube("steel", [[h.x - h.w / 2 - 0.04, h.y + h.h * t, 0.05], [h.x + h.w / 2 + 0.04, h.y + h.h * t, 0.05]], 0.011, 4); }); }
+    if (h.kind === "grille") bars(k, h, (Math.floor(tint[0] * 97 + tint[1] * 57 + tint[2] * 31) % 3) as 0 | 1 | 2, COLORS.iron); // (each house has its own smith)
     if (h.balcony) balcony(k, h.x, h.y - 0.05, h.w + 1.1, 0.62);
   }
 }
@@ -75,8 +80,10 @@ export function balcony(k: Kit, x: number, y: number, w: number, d: number) {
   for (let i = 0; i <= n; i++) k.tube("steel", [[x - w / 2 + 0.03 + (i * (w - 0.06)) / n, y + 0.08, d - 0.03], [x - w / 2 + 0.03 + (i * (w - 0.06)) / n, y + 0.95, d - 0.03]], 0.008, 4, { tint: COLORS.iron, lm: 1, fine: true });
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.tube("steel", [[x + s * (w / 2 - 0.03), y + 0.08, 0.05 + i * 0.12], [x + s * (w / 2 - 0.03), y + 0.95, 0.05 + i * 0.12]], 0.008, 4, { tint: COLORS.iron, lm: 1, fine: true });
 }
-/** A cornice along the top of a wall: stepped mouldings that throw a shadow line. */
-export function cornice(k: Kit, W: number, y: number, c: RGB, s = 1, lm = 4) { k.extrude("stucco", [0, y, 0], [W, y, 0], [[0, -0.42 * s], [0.06 * s, -0.4 * s], [0.06 * s, -0.27 * s], [0.12 * s, -0.22 * s], [0.2 * s, -0.12 * s], [0.24 * s, -0.1 * s], [0.24 * s, 0], [-0.22, 0.02]], { tint: c, lm }); }
+/** A moulding along a wall of `W` whose neighbours round both corners carry the same one: its ends are cut slanting, so that the two meet. */
+export function moulding(k: Kit, W: number, y: number, prof: [number, number][], c: RGB, lm: number) { for (let i = 0; i < prof.length - 1; i++) k.grid("stucco", [0, 1].map((q) => { const [o, u] = prof[i + q]; return [[-o, y + u, o], [W + o, y + u, o]] as V3[]; }), { tint: c, lm }); }
+/** A cornice along the top of a wall: stepped mouldings that throw a shadow line. (`round`: it goes on round the corners.) */
+export function cornice(k: Kit, W: number, y: number, c: RGB, s = 1, lm = 4, round = false) { const p: [number, number][] = [[0, -0.42 * s], [0.06 * s, -0.4 * s], [0.06 * s, -0.27 * s], [0.12 * s, -0.22 * s], [0.2 * s, -0.12 * s], [0.24 * s, -0.1 * s], [0.24 * s, 0], [-0.22, 0.02]]; if (round) moulding(k, W, y, p, c, lm); else k.extrude("stucco", [0, y, 0], [W, y, 0], p, { tint: c, lm }); }
 
 /** The barrel tiles of a roof slope: from its low edge (`a` to `b`) up by `rise` over `run` metres, away from the viewer. */
 export function tiles(k: Kit, a: V3, len: number, run: number, rise: number, o: { lm?: number; per?: number } = {}) {
@@ -109,10 +116,10 @@ export function buildAirport(k: Kit) {
     holes.push({ x: 22, y: 0.0, w: 4.6, h: 3.5, kind: "shop", frame: fr, mull: [4, 1] });
     for (const x of [15.4, 18.7, 25.3, 28.6]) holes.push({ x, y: 6.35, w: 1.9, h: 1.35, frame: fr, surround: C.white, mull: [2, 1] });
     for (const x of [3.6, 7.6, 11.6, 34.6, 38.4, 42]) holes.push({ x, y: 5.75, w: 1.8, h: 1.45, frame: fr, surround: C.white, mull: [2, 1] });
-    facade(k, W, H, holes, C.cream, { lm: 16, plinth: [0.55, C.red], depth: 0.24 });
-    k.with({ lm: 4 }, () => { cornice(k, W, H + 0.02, C.red, 1.15); k.extrude("stucco", [0, 7.95, 0], [W, 7.95, 0], [[0, -0.1], [0.05, -0.08], [0.05, 0.02], [0, 0.06]], { tint: C.red }); });
+    facade(k, W, H, holes, C.cream, { lm: 16, plinth: [0.55, C.red], depth: 0.24, round: 0.028 });
+    k.with({ lm: 4 }, () => { cornice(k, W, H + 0.02, C.red, 1.15, 4, true); k.extrude("stucco", [0, 7.95, 0], [W, 7.95, 0], [[0, -0.1], [0.05, -0.08], [0.05, 0.02], [0, 0.06]], { tint: C.red }); });
     k.at(0, 8.12, 0, 0, () => greca(k, W, 0, 0.92, C.red, 4));
-    for (const [q, r2] of [[W, Math.PI / 2], [0, -Math.PI / 2]] as const) k.at(q, 0, q ? 0 : -36, r2, () => { facade(k, 36, H, Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 1.2, w: 2.2, h: 2.6, kind: "shop", frame: fr, mull: [2, 2] })).concat(Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 5.75, w: 1.8, h: 1.45, frame: fr, mull: [2, 1], sill: false }))), C.cream, { lm: 4, plinth: [0.55, C.red] }); cornice(k, 36, H + 0.02, C.red, 1.15, 2); }); k.at(W, 0, -36, Math.PI, () => { facade(k, W, H, Array.from({ length: 9 }, (_, i): Hole => ({ x: 3.2 + i * 4.7, y: 0.5, w: 3.4, h: 3.6, kind: "shop", frame: fr, mull: [3, 2] })), C.cream, { lm: 3, plinth: [0.5, C.red] }); cornice(k, W, H + 0.02, C.red, 1.15, 2); }); k.rect("concrete", [0, H, -0.2], [W, 0, 0], [0, 0, -35.8], { lm: 0.6, tint: [0.95, 0.52, 0.38] });
+    for (const [q, r2] of [[W, Math.PI / 2], [0, -Math.PI / 2]] as const) k.at(q, 0, q ? 0 : -36, r2, () => { facade(k, 36, H, Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 1.2, w: 2.2, h: 2.6, kind: "shop", frame: fr, mull: [2, 2] })).concat(Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 5.75, w: 1.8, h: 1.45, frame: fr, mull: [2, 1], sill: false }))), C.cream, { lm: 4, plinth: [0.55, C.red], round: 0.028 }); cornice(k, 36, H + 0.02, C.red, 1.15, 2, true); }); k.at(W, 0, -36, Math.PI, () => { facade(k, W, H, Array.from({ length: 9 }, (_, i): Hole => ({ x: 3.2 + i * 4.7, y: 0.5, w: 3.4, h: 3.6, kind: "shop", frame: fr, mull: [3, 2] })), C.cream, { lm: 3, plinth: [0.55, C.red], round: 0.028 }); cornice(k, W, H + 0.02, C.red, 1.15, 2, true); }); k.rect("concrete", [0, H, -0.2], [W, 0, 0], [0, 0, -35.8], { lm: 0.6, tint: [0.95, 0.52, 0.38] });
     // uplights and the name board's frame
     k.box("wood", 22, 6.25, 0.06, 0.02, 0.02, 0.02, { lm: 1 });
   });

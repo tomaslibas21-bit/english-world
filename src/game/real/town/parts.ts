@@ -1,11 +1,14 @@
 // What the town's buildings share: walls all round, awnings, painted signs, columns, water tanks, coolers, benches, lamps.
 import { Kit, rng, type RGB, type V3 } from "../kit";
-import { COLORS as C, cornice, facade, hex, mul, type Hole } from "../street";
+import { COLORS as C, cornice, facade, hex, moulding, mul, type Hole } from "../street";
 import type { Lot } from "./plan";
+import { acUnit, pickAt, rainPipe } from "./fittings";
 import { wall as yearsOn } from "./patina";
 
-export interface Sign { p: V3; rot: number; w: number; h: number; text: string; sub?: string; bg: string; fg: string; edge: string; font?: "sans" | "script" | "serif"; art?: "flower" | "cross" | "none" }
+export interface Sign { p: V3; rot: number; w: number; h: number; text: string; sub?: string; bg: string; fg: string; edge: string; font?: "sans" | "script" | "serif"; art?: "flower" | "cross" | "none" | "mask" | "canoe"; /** printed on cloth that hangs in folds: how deep they are (m) */ soft?: number }
 export const SIGNS: Sign[] = [];
+/** How far cloth that hangs between two rods stands out at u (0 to 1 across) and v (0 to 1 up). */
+export const foldAt = (u: number, v: number, a: number) => a * (Math.sin(u * 9.4 + v * 1.3) * 0.62 + Math.sin(u * 17 + 2 - v * 2.1) * 0.3) * (0.45 + 0.55 * Math.sin(v * Math.PI));
 /** A painted board on a wall: its frame is built, its face is drawn with all the others on one sheet (signs.ts). */
 export function board(k: Kit, x: number, y: number, w: number, h: number, s: Omit<Sign, "p" | "rot" | "w" | "h">, z = 0.1) {
   const e = hex(s.edge); k.box("wood", x, y, z - 0.03, w + 0.12, h + 0.12, 0.08, { tint: e, lm: 7, bevel: 0.018, skip: "n" }); const q = k.place([x, y + 0.06 + h / 2, z + 0.022]); SIGNS.push({ ...s, p: q.p, rot: q.rot, w, h });
@@ -16,7 +19,7 @@ export function pickLamps(k: Kit, x: number, y: number, w: number) { k.with({ fi
 /** The four walls of a building, its foot and its cornice; the front's openings are given, the sides' too if wanted. */
 export function shell(k: Kit, b: Lot, front: Hole[], o: { left?: Hole[]; right?: Hole[]; back?: Hole[]; base?: string; foot?: number; mat?: string; lm?: number; noBand?: "left" | "right"; top?: number | false; band?: number[]; roof?: boolean; wall?: RGB; /** what the years did to its walls (patina.ts): a number of its own for each house, `worn` how much (1) */ wear?: number; worn?: number } = {}) {
   const wall = o.wall ?? hex(b.wall), trim = hex(b.trim), foot: [number, RGB] = [o.foot ?? 0.62, o.base ? hex(o.base) : mul(trim, 0.85)], lm = o.lm ?? 14, W = b.face === "n" || b.face === "s" ? b.w : b.d, D = b.face === "n" || b.face === "s" ? b.d : b.w, H = b.h, mat = o.mat;
-  const side = (hs: Hole[] | undefined, w: number, q: number, bands = true) => { facade(k, w, H, hs ?? [], wall, { lm: q, plinth: foot, mat }); if (o.wear) yearsOn(k, w, H, hs ?? [], { low: foot[0], seed: o.wear + w * 0.7 + q, k: o.worn ?? 1 }); if (o.top !== false) cornice(k, w, H + 0.02, trim, o.top ?? 1, q * 0.5); for (const y of bands ? o.band ?? [] : []) k.extrude("stucco", [0, y, 0], [w, y, 0], [[0, -0.12], [0.07, -0.09], [0.07, 0.05], [0, 0.09]], { tint: trim, lm: q * 0.4 }); };
+  const side = (hs: Hole[] | undefined, w: number, q: number, bands = true) => { facade(k, w, H, hs ?? [], wall, { lm: q, plinth: foot, mat, round: 0.028 }); yearsOn(k, w, H, hs ?? [], { low: foot[0], seed: (o.wear ?? 30 + pickAt(k, 0, 0) * 50) + w * 0.7 + q, k: o.worn ?? (o.wear ? 1 : 0.62), inset: 0.028 }); if (o.top !== false) cornice(k, w, H + 0.02, trim, o.top ?? 1, q * 0.5, true); for (const y of bands ? o.band ?? [] : []) moulding(k, w, y, [[0, -0.12], [0.07, -0.09], [0.07, 0.05], [0, 0.09]], trim, q * 0.4); };
   side(front, W, lm); k.at(W, 0, 0, Math.PI / 2, () => side(o.right, D, lm * 0.6, o.noBand !== "right")); k.at(0, 0, -D, -Math.PI / 2, () => side(o.left, D, lm * 0.6, o.noBand !== "left")); k.at(W, 0, -D, Math.PI, () => side(o.back, W, lm * 0.35));
   if (o.roof !== false) k.rect("concrete", [0, H - 0.004, 0], [W, 0, 0], [0, 0, -D], { tint: [0.95, 0.52, 0.38], lm: 1 }); // (the red sealing coat of the region's flat roofs)
   return { W, D, H, wall, trim };
@@ -32,7 +35,7 @@ export const AIRS: { is: "chimney" | "grill" | "pot" | "plate" | "flue" | "fan" 
 export const airs = (k: Kit, is: (typeof AIRS)[number]["is"], p: V3, s = 1) => { AIRS.push({ is, ...k.place(p), s }); };
 /** A striped awning of cloth with a scalloped edge, on thin iron arms. */
 export function awning(k: Kit, x0: number, x1: number, y: number, out: number, drop: number, a: string, b = "#f6f0e2") {
-  const n = Math.max(3, Math.round((x1 - x0) / 0.34)), w = (x1 - x0) / n, A = hex(a), B = hex(b); for (let i = 0; i < n; i++) { const p = x0 + i * w, q = p + w, t = i % 2 ? B : A, sag = (f: number) => y - drop * f - 0.05 * Math.sin(f * Math.PI), row = (f: number): V3[] => [[p, sag(f), 0.03 + (out - 0.03) * f], [q, sag(f), 0.03 + (out - 0.03) * f]], rows = [1, 0.66, 0.33, 0].map(row); k.grid("cloth", rows, { tint: t, lm: 5 }); k.grid("cloth", [...rows].reverse().map((r) => r.map(([X, Y, Z]): V3 => [X, Y - 0.012, Z])), { tint: mul(t, 1.0), lm: 4, noCast: true }); const m = (p + q) / 2, e = y - drop; for (const s of [1, -1]) k.grid("cloth", [[[p, e - 0.13, out], [m, e - 0.22, out], [q, e - 0.13, out]], [[p, e, out], [m, e, out], [q, e, out]]], { tint: mul(t, s > 0 ? 1.0 : 0.9), lm: 3, flip: s < 0, noCast: true, sway: { amp: 0.06, seed: 0.3 } }); }
+  const n = Math.max(3, Math.round((x1 - x0) / 0.34)), w = (x1 - x0) / n, A = hex(a), B = hex(b); for (let i = 0; i < n; i++) { const p = x0 + i * w, q = p + w, t = i % 2 ? B : A, sag = (f: number) => y - drop * f - 0.05 * Math.sin(f * Math.PI), row = (f: number): V3[] => [[p, sag(f), 0.03 + (out - 0.03) * f], [q, sag(f), 0.03 + (out - 0.03) * f]], rows = [1, 0.66, 0.33, 0].map(row); k.grid("cloth", rows, { tint: t, lm: 5 }); k.grid("cloth", [...rows].reverse().map((r) => r.map(([X, Y, Z]): V3 => [X, Y - 0.012, Z])), { tint: mul(t, 1.0), lm: 4, noCast: true }); const e = y - drop; for (const s of [1, -1]) k.grid("cloth", [[0, 1, 2, 3, 4].map((g): V3 => [p + (w * g) / 4, e - 0.12 - 0.085 * Math.sin((g / 4) * Math.PI), out]), [0, 1, 2, 3, 4].map((g): V3 => [p + (w * g) / 4, e, out])], { tint: mul(t, s > 0 ? 1.0 : 0.9), lm: 3, flip: s < 0, noCast: true, sway: { amp: 0.06, seed: 0.3 } }); }
   for (const x of [x0, x1]) k.tube("steel", [[x, y - drop - 0.55, 0.03], [x, y - drop, out - 0.02]], 0.012, 5, { tint: C.iron, lm: 2, fine: true });
 }
 /** A round column with a base and a head. */
@@ -40,9 +43,9 @@ export function column(k: Kit, x: number, y: number, z: number, h: number, r: nu
 /** A black water tank on its stand, as on every roof of the coast. */
 export function tank(k: Kit, x: number, y: number, z: number) { k.box("concrete", x, y, z, 1.2, 0.3, 1.2, { lm: 2 }); k.lathe("plain", x, y + 0.3, z, [[0.52, 0], [0.55, 0.05], [0.54, 0.3], [0.56, 0.34], [0.54, 0.38], [0.54, 0.7], [0.56, 0.74], [0.54, 0.78], [0.52, 1.05], [0.38, 1.24], [0.2, 1.3], [0.2, 1.38], [0, 1.4]], 18, { tint: [0.03, 0.03, 0.032], lm: 2 }); }
 /** An air conditioner's outside unit with its pipe, on a side wall. */
-export function cooler(k: Kit, x: number, y: number) { k.with({ lm: 4, fine: true }, () => { k.box("steel", x, y, 0.24, 0.82, 0.56, 0.3, { tint: [0.8, 0.79, 0.75], bevel: 0.02, skip: "" }); k.lathe("steel", x - 0.12, y + 0.28, 0.4, [[0.22, 0], [0, 0.004]], 18, { tint: [0.12, 0.12, 0.12] }); for (const s of [-0.3, 0.3]) k.tube("steel", [[x + s, y - 0.25, 0.02], [x + s, y - 0.01, 0.36]], 0.014, 4, { tint: C.iron }); k.tube("rubber", [[x + 0.41, y + 0.12, 0.2], [x + 0.55, y + 0.05, 0.05], [x + 0.55, y + 0.9, 0.04]], 0.02, 5, { tint: [0.7, 0.68, 0.62] }); }); }
+export const cooler = (k: Kit, x: number, y: number) => acUnit(k, x, y); // (three kinds, by its place: fittings.ts)
 /** A rain pipe down a wall: a funnel at its top, clips, a foot that lets the water out. */
-export const pipe = (k: Kit, x: number, h: number, c: RGB = [0.75, 0.72, 0.66]) => { k.with({ tint: c, lm: 2, fine: true }, () => { k.tube("steel", [[x, 0.06, 0.2], [x, 0.12, 0.09], [x, 0.26, 0.06], [x, h, 0.06]], 0.045, 7); k.lathe("steel", x, h - 0.02, 0.075, [[0.045, 0], [0.09, 0.09], [0.09, 0.2], [0.07, 0.2], [0, 0.12]], 8); for (const y of [1.1, h * 0.55, h - 0.5]) k.box("steel", x, y, 0.045, 0.13, 0.03, 0.1, { skip: "n" }); }); };
+export const pipe = (k: Kit, x: number, h: number, c?: RGB) => rainPipe(k, x, h, c);
 /** An iron bench with wooden planks; looks to +z. */
 export function bench(k: Kit, x: number, z: number, rot: number, y = 0.152, iron: RGB = C.green) {
   k.at(x, y, z, rot, () => { for (let i = 0; i < 4; i++) k.box("wood", 0, 0.42, -0.18 + i * 0.13, 1.7, 0.035, 0.11, { tint: C.wood, lm: 8, bevel: 0.007, skip: "", off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 4; i++) k.at(0, 0.56 + i * 0.115, -0.25 - i * 0.032, 0, () => k.box("wood", 0, 0, 0, 1.7, 0.095, 0.03, { tint: C.wood, lm: 7, bevel: 0.006, skip: "", off: [i * 0.4, i * 0.21] })); for (const s of [-0.72, 0.72]) k.with({ tint: iron, lm: 3 }, () => { k.tube("steel", [[s, 0, 0.24], [s, 0.4, 0.2], [s, 0.42, -0.2], [s, 0.98, -0.38]], 0.026, 6); k.tube("steel", [[s, 0, -0.3], [s, 0.4, -0.2]], 0.024, 6); k.tube("steel", [[s, 0.42, 0.22], [s, 0.64, 0.24], [s, 0.66, 0], [s, 0.64, -0.27]], 0.018, 6); }); });
