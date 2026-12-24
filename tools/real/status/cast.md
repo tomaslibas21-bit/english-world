@@ -77,7 +77,9 @@ The drawn portraits only say who somebody is. The way for each person (the order
 
 - **Done: Mariana (mia)**, computers and phones. ChatGPT, shown the game's picture beside the target: 7.5 of 10 for "could be a real person", 9 for "the same person"
   (7.3 and 8.6 before step 3; the photograph itself gets 9.3). What it still names: dense hair at the neck, eyes a little glassy, the collar, the ear.
-- Officer Ramírez (diaz): head and skin after photographs, hair still the drawn one.
+- **Done: Officer Ramírez (diaz) and Fernanda at the hotel (olivia)**, 1:15, the same way; their hair needs no laid-out locks (`HAIR[ID]["bulk"]`: how thick it lies on the head and where it hangs).
+  Fernanda's blazer and blouse are still the ones cut from the smooth suit (no lapels): next `cast_wear.py olivia`.
+- Next: Lucía (marco_host) and Luis (marco): their targets are made (ChatGPT chats "6b2d6007" and "6b2d61a8"), the numbers for `heads.py` are not read yet.
 - Everybody else: as before. Nobody shows teeth any more unless they speak.
 - Sizes for Mariana: hair 756 KB (phones 206), face 134, clothes 191, the rest under 100. Triangles in her talk: 1.38 million (computer), 0.47 million (phone).
 - Other files changed for this: `stage.ts` (`FINE`: single hairs over the finished picture), `cast/lamp.ts`, `cast/life.ts` (hands without a table), `rooms/inside.ts` (`Meter` can be used from outside).

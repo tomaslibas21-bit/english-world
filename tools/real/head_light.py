@@ -47,10 +47,10 @@ def main():
         t = (kind == 2) & (which == i_); k_ = okc * (which == i_)
         if not t.any(): continue
         left = np.ones((h, w), np.float32); o = np.zeros((h, w, 3), np.float32)
-        if k_.sum() > 300:
+        if k_.sum() > 300 and np.linalg.norm(np.median(lb[k_ > 0], 0)[1:] - np.median(la[t], 0)[1:]) < 16 and np.median(lb[k_ > 0], 0)[0] > .62 * np.median(la[t], 0)[0]:  # (else the photograph shows something else there)
             for s_ in (4.5, 9, 20, 45): v_, b_ = soft(d, k_, s_); q_ = np.clip(b_ * 3, 0, 1) * left; o += v_ * q_[..., None]; left = left - q_
             m_ = np.median(d[k_ > 0], 0)
-        else: m_ = np.median(d[okc > 0], 0) if okc.any() else np.zeros(3)
+        else: m_ = np.full(3, np.median(d[ok > 0])) if ok.any() else np.zeros(3)
         Rc[t] = np.clip(o + left[..., None] * m_, m_ - .8, m_ + .16)[t]  # (what lies in a fold of ours stays in its shade, though the photograph has a light collar there)
     print("  cloth seen in both:", int(okc.sum()), "dots, light", np.round(2 ** np.median(d[okc > 0], 0), 2) if okc.any() else "")
     # on the sheet: above the head (by its own sheet's places), then neck and chest, then clothes, as seen from in front
