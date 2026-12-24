@@ -20,3 +20,4 @@ For everybody: `oak` with a dark tint has streaks and blotches (`VARNISHED`, `ma
 | game workout in the gym | `rooms/sport.ts` `matting`: a mat of brushed sheet, deep petrol instead of bright blue; warmer walls and floor, a little less light (`gimnasio.ts`, `exposure.json`), letters on the wall no longer in crumbs |
 | room gym | `gimnasio.ts`: larger waves of pale zinc instead of brown ones, black iron below, clear waved sheets without a grid, boards of pale ash instead of orange ones |
 | room trattoria | `trattoria.ts`: joists, beams and posts dark brown, all walls warm cream (the green one was the odd one out), floor browner, a little darker; woven lampshades for all rooms |
+| town park | `green/shrubs.ts` `cica`: sago palms before the hibiscus at the west edge (`put("cica", …)` for every bed), red hibiscus instead of yellow domes; leaves as in all-pictures-2 |
