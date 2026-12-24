@@ -50,4 +50,5 @@ command only (it breaks `bpy`).
   github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion).
 - Everything else (town, cars, plants, surfaces, clouds, light, clothes, hair, skin, murals, signs, sounds, music) is made by the code
   here. Shop names, advertisements and murals are invented.
+- The land on the world map in the post office: Natural Earth (naturalearthdata.com), public domain.
 - `voice/` is a stand-in for the sample page only, spoken by Kokoro-82M (Apache 2.0). The game uses the recorded voices.
