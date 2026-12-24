@@ -14,4 +14,5 @@ The interface in the "Cinematic" style: `src/game/real/ui/`. One attribute (`<ht
 - **Tasks, picker, end of a talk**: small pictures of the real places (`public/real/places`). After changes in rooms or town: `REAL_PORT=… node tools/real/places.mjs [place,place]`.
 - **Things made of paper and wood** (passport, notices, lotería, barista, arcade, karaoke, books, photo album) keep their own colours: at the end of `look.css` they get the old names back. If a game gets a new look of its own, take it off that list.
 - Pictures of every screen, new or old: `GAME_PORT=… node tools/real/ui.mjs OUT 1280x720,430x932 [screens] [--old]`; Lithuanian help: start the game's server with `VITE_EDITION=es VITE_LEARNER=lt`.
-- Checked: contrast of all words on pages and over the picture (4.5 and more; what is learnt 9 and more).
+- Contrast: measured in the game for the pages, the notebook and what lies over the town (nothing under 4.5). For talks only worked out, not measured: with pure white behind the veil the Spanish has about 11 to 1, the help under it about 8 to 1.
+- Seen with the state set by hand, not with a real microphone: listening (orange, breathing). Seen for real: the box after a wrong answer, the radio. Not seen: a real phone with its keyboard open (only the style for it is there), notices, gym, taxi, and texts on the phone.

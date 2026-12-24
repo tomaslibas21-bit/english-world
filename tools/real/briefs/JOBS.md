@@ -25,7 +25,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
 | Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
 | Surfing, second round: the surfer, the ride | `surf-2.md` | done, 24 Dec 16:27 |
-| What lies over the picture: talks, map, tasks, pages | `screens.md` | taken, 24 Dec 14:09 |
+| What lies over the picture: talks, map, tasks, pages | `screens.md` | done, 24 Dec 16:52 |
 | Play it through, from the first situation to the last | `playthrough.md` | taken, 24 Dec 14:10 |
 | Town: west | `town.md` | done, 24 Dec 14:42 |
 | Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | done, 24 Dec 15:31 |
@@ -42,5 +42,5 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town, third round V: the view through the windows | `town-3.md` | taken, 24 Dec 16:20 |
 | Town, third round W: walls and what hangs on them | `town-3.md` | taken, 24 Dec 16:27 |
 | Town, third round G: the ground | `town-3.md` | taken, 24 Dec 16:50 |
-| Town, third round P: palms, trees, beds | `town-3.md` | free |
+| Town, third round P: palms, trees, beds | `town-3.md` | taken, 24 Dec 16:52 |
 | Town, third round D: distance, sky, sea | `town-3.md` | free |
