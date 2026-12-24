@@ -22,8 +22,8 @@ float vnx(vec2 p, vec2 per){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
 /** `s`: the metres one tile of the texture covers; `d`: how deep its relief is (metres); `glsl` sets col, h (0-1), r. */
 export interface Surface { s: number; d: number; glsl: string; big?: boolean }
 export const SURFACES: Record<string, Surface> = {
-  asphalt: { s: 3, d: 0.0045, big: true, glsl: `
-    vec3 c = cells(p * 150., 150., .9); float big = fbm(p * 4., 4., 5), mid = fbm(p * 24., 24., 4);
+  asphalt: { s: 3, d: 0.0032, big: true, glsl: `
+    vec3 c = cells(p * 236., 236., .95); float big = fbm(p * 4., 4., 5), mid = fbm(p * 24., 24., 4);
     float stone = smoothstep(.02, .3, c.y); vec3 st = mix(vec3(.2,.195,.19), vec3(.42,.4,.375), c.z * c.z); st = mix(st, vec3(.34,.27,.21), step(.86, fract(c.z * 7.)) * .6);
     col = mix(vec3(.12,.118,.116), st, stone * .8) * (.8 + big * .4) * (.9 + mid * .2);
     float crack = 1. - smoothstep(.0, .006, abs(fbm(p * 3. + fbm(p * 9., 9., 3) * .35, 3., 4) - .47)); crack *= smoothstep(.5, .62, fbm(p * 2. + 5., 2., 2));
