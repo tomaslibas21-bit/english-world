@@ -32,3 +32,7 @@ machine without a graphics card; the computer pictures come from the pages below
 ## To look at them
 - Karaoke: `REAL_PORT=5211 node tools/real/games.mjs OUT karaoke '{"name":"a","do":[["sing"]],"t":3}'` (`sing wait listen lead clap end pick`).
 - In the game, with its clock turned by hand: `tools/real/steps.mjs … --stay` (new: `{"film": seconds, "fps": 12, "pic": name}` takes the whole screen).
+**Third round, karaoke** (review 17, 24 Dec 21:30; beside `karaoke.jpg`). Camera 1.7 m nearer (`KARAOKE_VIEW.aim`): the singer fills 80 % of the height. The microphone 5 cm before the lips and below them, so that one sees the mouth; a vowel for each syllable
+(`VOWELS`: open, wide, round, teeth; a tenth of a second from one to the next). The weight goes from leg to leg (hips 8 cm), the free heel keeps time: legs have places of their own in `body()` (added to what the last picture left they ran away). Light from the
+window side with the lamp of the talks, real shade on boards and painted board (`fall.ts`; a second one stands upright). Guests turn to the stage one after the other (0.85 s, then up to 1.5 s later), whoever has it behind them turns on the chair; hands stay on what they hold.
+Whoever moves a guest's bones after `pose`: call `o.root.updateMatrixWorld(true)`, or nobody sees it.
