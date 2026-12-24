@@ -5,6 +5,9 @@ Done
   the rim (finger bones grown from the hand's own shape, `fingers.ts`), feet on the pedals, sways, looks into the bend.
 - Getting in and out over the door (`me.hop`): a hand on the door's top, the front leg up and over, hips, the other leg, down into the seat;
   out again the other way round, landing on both feet. From either side, from before and behind; closed cars: a step in, head down.
+- The owners (`owners.ts`, `makeOwners(folk)`): Valeria, Don Rafa, Marisol and Beto, townspeople's figures in clothes of their own with
+  sunglasses. An arm on the door, a nod to the music, the pair talks, they look up and wave when you come; out over the door, a wave,
+  standing by, back on foot, in again: wherever the game has them. 8,500 to 9,500 triangles each near, 1,400 far, 2,200 on phones.
 - Hair and clothes in the wind of driving (`hero.wind`).
 - A page of its own: `real-riders.html`, pictures from the shell with `tools/real/riders.mjs` (a stand-in car of boxes, `stand-in.ts`).
 
