@@ -6,20 +6,28 @@ import { THROUGH_LANES, trafficPose } from "../../world/trafficRoad";
 import { materials, type Look } from "../materials";
 import type { Lawn } from "../green/grass";
 import { groundY, onRoad } from "../town/ground";
+import { ROAD_EDGES } from "../../../content/road";
+import { WEST, base } from "../west/plan";
 
 const END = -186, EDGE = -112, R8 = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
 interface Way { x: number[]; z: number[]; half: number }
 /** the middle of a street, from its two lanes */
 const way = (a: number, half: number, from: number): Way => { const x: number[] = [], z: number[] = []; for (let q = from; q >= END; q -= 0.8) { x.push(q); z.push((trafficPose(THROUGH_LANES[a], q).z + trafficPose(THROUGH_LANES[a + 1], q).z) / 2); } return { x, z, half }; };
 let ways: Way[] | null = null; const all = () => (ways ??= [way(0, 4.7, -93), way(4, 4.3, -98)]);
-const most = (x: number, z: number) => { let y = groundY(x, z); for (const [a, b] of R8) y = Math.max(y, groundY(x + a * 1.2, z + b * 1.2)); return y; };
-const height = (x: number, z: number) => { let y = most(x, z); for (const [a, b] of R8) y += most(x + a * 1.1, z + b * 1.1); y = y / 9 + 0.014; const k = Math.min(1, Math.max(0, (EDGE + 1 - x) / 7)); return y + (0.035 - y) * k * k * (3 - 2 * k); };
+/** (west of the town the meadow has a ground of its own, higher than the town's there) */
+export const land = (x: number, z: number) => (x < WEST.x1 && x > WEST.x0 && z < WEST.z1 ? Math.max(groundY(x, z), base(x, z) + 0.012) : groundY(x, z));
+const most = (x: number, z: number) => { let y = land(x, z); for (const [a, b] of R8) y = Math.max(y, land(x + a * 1.2, z + b * 1.2)); return y; };
+const height = (x: number, z: number) => { let y = most(x, z); for (const [a, b] of R8) y += most(x + a * 1.1, z + b * 1.1); y = y / 9 + 0.014; const k = Math.min(1, Math.max(0, (EDGE + 1 - x) / 7)); const e = x < -168 ? Math.min(1, (-168 - x) / 8) : 0; return y + (0.035 + Math.max(0, most(x, z) + 0.02 - 0.035) * (1 - e) - y) * k * k * (3 - 2 * k); };
 /** how high one of these streets is at a place, or null: none there */
 export function exitY(x: number, z: number): number | null {
   if (x > -91 || x < END || z < -66 || z > 36) return null; for (const w of all()) { let d = 1e9; for (let i = 0; i < w.x.length; i++) { const q = (x - w.x[i]) ** 2 + (z - w.z[i]) ** 2; if (q < d) d = q; } if (d < (w.half - 0.1) ** 2) return height(x, z); } return null;
 }
 /** whether a place lies on one of them or within `by` metres: no tree may stand there */
 export const outWest = (x: number, z: number, by: number) => x < -91 && x > END - 20 && all().some((w) => { const i = Math.min(w.x.length - 1, Math.max(0, Math.round((w.x[0] - x) / 0.8))); return [-6, -3, 0, 3, 6].some((k) => { const j = Math.min(w.x.length - 1, Math.max(0, i + k)); return Math.hypot(x - w.x[j], z - w.z[j]) < w.half + by; }); });
+/** Where Don Rigo's taxi stops at each way out of town (lift.ts): so far past the last house's line (m), so far right of the street's middle. */
+export const STOPS: Record<string, [number, number]> = { "center-south": [0.6, 4.5], "main-west": [4.4, 3.95], "harbor-west": [4, 4.6], "oak-west": [4.6, 4.5], "main-east": [3.2, 4.8], "harbor-east": [1.4, 4.4], "oak-east": [3.4, 3.75] };
+/** whether a place lies on such a turnout or within `by` metres: nothing may stand or grow there either */
+export const turnout = (x: number, z: number, by: number) => ROAD_EDGES.some((e) => { const s = STOPS[e.id]; if (!s) return false; const X = Math.sin(e.outward), Z = Math.cos(e.outward), dx = x - e.x, dz = z - e.z, u = dx * X + dz * Z - s[0], w = dz * X - dx * Z; return Math.abs(u) < 7.5 + by && w > 0 && w < s[1] + 2.6 + by; });
 export function buildExits(look: Look, lawn: Lawn): THREE.Group {
   const g = new THREE.Group(), mat = materials({ ...look, lightMap: null }); g.name = "real-exits"; lawn.dig(all().flatMap((w) => w.x.filter((_, i) => i % 3 === 0).map((x): [number, number, number, number, number] => [x, w.z[w.x.indexOf(x)], (w.half + 0.9) / 0.86, (w.half + 0.9) / 0.86, 0])));
   const strip = (name: string, rows: [number, number, number][][], tint: [number, number, number], y: number) => { const p: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], n = rows[0].length; rows.forEach((r, j) => r.forEach(([a, b, h], i) => { p.push(a, h + y, b); u.push(a, -b); c.push(...tint, 1); if (i && j) { const q = j * n + i; ix.push(q - n - 1, q - 1, q - n, q - n, q - 1, q); } })); const e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); e.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); e.setAttribute("color", new THREE.Float32BufferAttribute(c, 4)); e.setIndex(ix); e.computeVertexNormals(); const N = e.getAttribute("normal"); if (N.getY(0) < 0) { const I = e.index!; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, a); } e.computeVertexNormals(); } const m = new THREE.Mesh(e, mat(name)); m.receiveShadow = true; m.name = "real-exit-" + name; g.add(m); return m; };

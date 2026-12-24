@@ -24,12 +24,17 @@ export class TaxiTalk {
   get talking(): boolean { const p = this.G.taxi?.padPhase; return this.on && (p === "opening" || p === "closing"); }
   /** seats him, once the car stands and before anything is drawn */
   sit(dt: number, l: Live, cam: THREE.PerspectiveCamera, h: number) {
-    if (!this.guest) this.guest = makeGuest(this.rigo, this.folk); if (this.folk && !this.stood) { const o = this.folk.people.find((q) => q.s.who === "vinnie" && q.s.beyond); if (o) { this.stood = { x: o.x, z: o.z }; o.x = 1e4; } } this.wasOn = true;
+    this.hide(); this.wasOn = true; const guest = this.seat(); guest.where = "backR";
     const { line } = useTaxi.getState(), his = !!line?.source?.speakerId && this.G.taxi!["dialogue"].speaking, lv = his ? audio.level() : null; this.clock += dt; this.voice.talking = his ? 1 : 0; this.voice.mouthOpen = !his ? 0 : lv === null || lv < 0 ? 0.25 + 0.3 * Math.abs(Math.sin(this.clock * 11.3)) * (0.5 + 0.5 * Math.sin(this.clock * 3.1)) : lv;
-    this.guest.ride(dt, l.car!, { going: l.going, side: l.side, ahead: l.ahead, bump: l.stance.bump }, cam, h, null);
+    guest.ride(dt, l.car!, { going: l.going, side: l.side, ahead: l.ahead, bump: l.stance.bump }, cam, h, null);
   }
   /** he has got out: back to his stand */
-  rise() { if (!this.wasOn) return; this.wasOn = false; this.guest?.leave(); this.shot = null; this.focus = 0; this.glass.visible = false; const o = this.stood && this.folk?.people.find((q) => q.s.who === "vinnie" && q.s.beyond); if (o) { o.x = this.stood!.x; o.z = this.stood!.z; } this.stood = null; }
+  rise() { if (!this.wasOn) return; this.wasOn = false; this.guest?.leave(); this.shot = null; this.focus = 0; this.glass.visible = false; this.show(); }
+  /** his figure for sitting in cars */
+  seat(): Guest { return (this.guest ??= makeGuest(this.rigo, this.folk)); }
+  /** nobody stands at his stand (the light figure one sees there from afar), and he again */
+  hide() { if (this.folk && !this.stood) { const o = this.folk.people.find((q) => q.s.who === "vinnie" && q.s.beyond); if (o) { this.stood = { x: o.x, z: o.z }; o.x = 1e4; } } }
+  show() { const o = this.stood && this.folk?.people.find((q) => q.s.who === "vinnie" && q.s.beyond); if (o) { o.x = this.stood!.x; o.z = this.stood!.z; } this.stood = null; }
   /** where the driver looks while they talk: into the mirror, or half round to him */
   eyes(l: Live): THREE.Vector3 | null { if (!this.talking) return null; const M = l.car!.cockpit.mirror; return this.look > 0 ? A.set(M[0], M[1], M[2]).applyMatrix4(l.car!.body.matrixWorld) : null; }
   /** the talk's camera; false: the car's own camera goes on */

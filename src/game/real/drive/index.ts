@@ -24,6 +24,7 @@ import { Effects } from "./effects";
 import { buildExits } from "./exits";
 import { Fleet, type Live } from "./fleet";
 import { ridden, type DriveSource, type Ride } from "./game";
+import { LiftFilm } from "./lift";
 import { ground } from "./stance";
 import { TaxiTalk } from "./talk";
 import { Marks } from "./marks";
@@ -35,40 +36,47 @@ const v = new THREE.Vector3(), q0 = new THREE.Quaternion(), HOP = 0.55, SEA = -0
 export function seaY(x: number, z: number, t: number): number { const f = ss(-71, -84, z), w = Math.sin(z * 0.62 + t * 0.95 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2); return SEA + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.075 * w * ss(-70.5, -76, z) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) * f; }
 
 export class Drive {
-  fleet: Fleet | null = null; effects: Effects | null = null; readonly chase = new Chase(); talk: TaxiTalk | null = null; readonly marks: Marks; /** where the fine shadows are wanted: ahead of the car */ ahead: THREE.Vector3 | undefined; private driver: Driver; private walkers: Walkers | null = null; private owners: Owners | null = null; private crowd: Crowd | null = null; private f: Folk | null = null; private gone = false; private inside = false; private ride: Ride | null = null; private casts = new THREE.Group(); private mid = new THREE.Vector3();
+  fleet: Fleet | null = null; effects: Effects | null = null; /** Don Rigo's lift at the edge of town */ readonly lift: LiftFilm; readonly chase = new Chase(); talk: TaxiTalk | null = null; readonly marks: Marks; /** where the fine shadows are wanted: ahead of the car */ ahead: THREE.Vector3 | undefined; private driver: Driver; private walkers: Walkers | null = null; private owners: Owners | null = null; private crowd: Crowd | null = null; private f: Folk | null = null; private gone = false; private inside = false; private ride: Ride | null = null; private casts = new THREE.Group(); private mid = new THREE.Vector3();
   /** where the wheels turn the sea to foam just now (sea/shore.ts) */ readonly churn: { x: number; z: number; r: number; k: number }[] = []; private sea: { at(x: number, z: number): { y: number } } | null = null;
   /** a place to look from and to, for a script's pictures */ from: number[] | null = null;
   private last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 50, on: false, me: new THREE.Vector3(), k: 0, from: new THREE.Vector3(), fq: new THREE.Quaternion(), ff: 50 }; private hit: unknown = null; private shake = false; /** a talk in the car is filmed just now */ talks = false; private cut = false;
   constructor(private renderer: THREE.WebGLRenderer, private world: THREE.Scene, readonly stage: Stage, readonly hero: Hero, readonly rigo: Rigo, readonly at: string, readonly G: DriveSource) {
     if (import.meta.env.DEV) Object.assign(window, { __drive: this }); // (for tools/real/drive.mjs)
-    this.marks = new Marks(G); this.driver = makeDriver(hero); stage.moving.add(this.casts); stage.group.add(buildExits(stage.look, stage.lawn)); void loadGarage(stage.tier, at, { field: stage.field }).then((g) => { if (this.gone) { g.dispose(); return; } this.fleet = new Fleet(g, G, stage); this.fleet.crowd = this.crowd; this.effects = new Effects(stage, this.fleet); stage.group.add(this.fleet.group, this.effects.group); }, (e) => console.warn("cars", e));
+    this.marks = new Marks(G); this.driver = makeDriver(hero); this.lift = new LiftFilm(() => this.talk, () => this.fleet, () => this.effects, hero, rigo, this.driver, () => G.road?.["mode"], stage); stage.moving.add(this.casts); stage.group.add(buildExits(stage.look, stage.lawn)); void loadGarage(stage.tier, at, { field: stage.field }).then((g) => { if (this.gone) { g.dispose(); return; } this.fleet = new Fleet(g, G, stage); this.fleet.crowd = this.crowd; this.effects = new Effects(stage, this.fleet); stage.group.add(this.fleet.group, this.effects.group); }, (e) => console.warn("cars", e));
   }
   /** the townspeople are there: the game's passers-by, the owners and whoever drives about are made of them */
   folk(f: Folk) { this.f = f; this.talk = new TaxiTalk(this.renderer, this.world, this.rigo, f, this.G, this.stage.tier === "pc"); this.walkers = new Walkers(f, this.G.ambient, this.G.rides.host.people()); this.owners = makeOwners(f); this.crowd = makeCrowd(f, this.stage.field); this.stage.group.add(this.crowd.group); if (this.fleet) this.fleet.crowd = this.crowd; }
   /** the learner sits in a car, gets into one or out of it (not: brought ashore on foot while the car is still in the water) */
   get on(): boolean { const r = ridden(this.G); return !!this.fleet && !!r && !(this.G.rides.water?.returning && this.G.rides.water.assistedOnFoot); }
+  /** the learner sits in a car that is not theirs to drive in town: Don Rigo's, about to leave for the desert */
+  get aboard(): boolean { return this.lift.aboard && !!this.fleet; }
+  /** whose voice Don Rigo's mouth goes with, while he is with one of his cars; null: he is at his stand */
+  get voice(): { talking?: number; mouthOpen?: number; vowel?: (() => number | null) | null } | null { return this.talk?.on ? this.talk.voice : this.lift.busy ? (this.lift.voice as { talking?: number } | undefined) ?? { talking: 0, mouthOpen: 0 } : null; }
+  get focus(): number { return this.lift.on ? this.lift.focus : this.talk?.focus ?? 0; }
+  get aperture(): number { return this.lift.on ? this.lift.aperture : this.talk?.aperture ?? 0; }
   get car(): Live | null { return this.fleet?.of(this.ride) ?? null; }
   /** how high the car stands in the water, or null on land: as deep as the game has it, against this sea */
   private wet = (r: Ride): number | null => { const w = this.G.rides.water; if (!w || !(w.owns(r) || w.draining(r))) return null; const s = this.surface(r); if (s === null) return null; const live = waterY(r.m.x, r.m.z, this.G.time()); return live === null ? null : s - Math.max(0.5, live - r.mesh.position.y); }; // (never less than up to the sills: this sea has less swell than the game's)
   private surface(r: Ride): number | null { const { x, z } = r.m; if (poolAt(x, z)) return 0.18; const s = this.sea?.at(x, z).y ?? seaY(x, z, this.stage.time.value); return z < -69.5 && s > ground(x, z) - 0.02 ? s : null; }
   begin(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, sea: { at(x: number, z: number): { y: number } } | null = null) {
-    this.sea = sea;
+    this.sea = sea; const lifted = this.lift.on; this.lift.begin(dt); if (this.lifted && !lifted) { this.talks = false; this.cut = true; } this.lifted = lifted;
     const F = this.fleet; this.ride = this.on ? ridden(this.G) : null; if (!F) return; F.update(dt, cam, me, this.ride, this.wet); this.casts.children = F.casts as THREE.Object3D[]; const L = this.car;
     this.boxes = F.boxes(this.ride); if (this.walkers && this.f) { const cars = L && L.ride && L.ride.m.pace > 0.3 ? [{ x: L.stance.at.x, z: L.stance.at.z, h: L.was.h, hl: L.car!.size[0], hw: L.car!.size[1], v: L.going.v }] : []; this.walkers.yield(dt, cars); }
-    if (this.talk) { if (this.talk.on && L) this.talk.sit(dt, L, cam, h); else this.talk.rise(); }
+    if (this.talk) { if (this.talk.on && L) this.talk.sit(dt, L, cam, h); else this.talk.rise(); } if (this.lift.busy) this.lift.him(dt, cam, h);
     if (this.owners) { v.copy(this.hero.head); if (!Number.isFinite(v.x) || v.lengthSq() < 1) v.copy(me).setY(me.y + 1.6); this.owners.update(dt, F.live.filter((l) => l.ride?.owners.length && l.car).map((l) => ({ ride: l.ride!, car: l.car! })), v); } this.crowd?.update(dt);
     if (L) { const m = L.ride!.m, a = Math.min(12, 3 + m.pace * 0.9); this.mid.set(me.x + m.fx * a * Math.sign(m.speed + 0.01), 0, me.z + m.fz * a * Math.sign(m.speed + 0.01)); this.ahead = this.mid; } else this.ahead = undefined;
     this.churn.length = 0; if (L && L.ride!.m.z < -69.5) { const m = L.ride!.m, k = Math.min(0.16, m.pace * 0.045); if (k > 0.02) for (const [a, b] of [[0.7, 1.4], [-0.7, 1.4], [0.75, -1.4], [-0.75, -1.4], [0, 2.1]]) { const x = m.x + m.fx * b + m.fz * a, z = m.z + m.fz * b - m.fx * a; if (ground(x, z) < (this.surface(L.ride!) ?? -9)) this.churn.push({ x, z, r: 0.3, k }); } }
   }
   /** the learner in the car, as cars/riders.ts has it */
   seat(dt: number, cam: THREE.PerspectiveCamera, h: number) {
-    const L = this.car!, r = L.ride!, R = this.G.rides, D = this.driver, w = { going: L.going, side: L.side, ahead: L.ahead, bump: L.stance.bump }; this.inside = true; this.hero.root.visible = true; this.hero.chat = false; this.hero.look = null;
+    if (this.aboard) { this.inside = true; this.lift.sit(dt, cam, h); return; } const L = this.car!, r = L.ride!, R = this.G.rides, D = this.driver, w = { going: L.going, side: L.side, ahead: L.ahead, bump: L.stance.bump }; this.inside = true; this.hero.root.visible = true; this.hero.chat = false; this.hero.look = null;
     if (R.phase === "in" || R.phase === "out") { const out = R.phase === "out", wait = !out && r.owners.some((o) => o.state === "hop-out") ? 0.4 : 0, k = Math.min(1, Math.max(0, R["phaseT"] - wait) / HOP), a = out ? R["to"] : R["from"], x = a.x, z = a.z; D.hop(dt, L.car!, { out, k, at: v.set(x, ground(x, z), z), yaw: out ? Math.atan2(R["to"].x - R["from"].x, R["to"].z - R["from"].z) : R["fromRot"] }, cam, h); }
     else { D.look = this.talk?.eyes(L) ?? null; D.drive(dt, L.car!, w, cam, h); } if (L.car!.roofed) L.car!.door?.(D.side, D.door);
   }
   /** on their feet again */
   stand() { if (!this.inside) return; this.inside = false; this.driver.leave(); }
   shot(dt: number, cam: THREE.PerspectiveCamera, rig: { yaw: number; pitch: number }, size: THREE.Vector2, free: Ground["free"], fresh: boolean) {
+    if (this.lift.on) { this.talks = true; this.lift.film(dt, cam, size.x, size.y); return; }
     const aspect = size.x / size.y, was = this.talks; this.talks = this.talk?.film(dt, this.car!, cam, size.x, size.y) ?? false; if (this.talks) return; if (was) { fresh = this.cut = true; this.behind = 1; }
     // (after a talk the game's camera still stands where it was until the car moves; this one is behind the car at once and goes over to the game's when that has come round)
     const L = this.car!; if (this.behind > 0) { const m = L.ride!.m, d = Math.atan2(Math.sin(m.heading - rig.yaw), Math.cos(m.heading - rig.yaw)); if (Math.abs(d) < 0.2 || (m.pace < 0.5 && Math.abs(rig.yaw - this.wasYaw) > 1e-4 && dt > 0 && !was)) this.behind = Math.max(0, this.behind - dt * 1.4); const k = this.behind; rig = { yaw: rig.yaw + d * k * k * (3 - 2 * k), pitch: rig.pitch }; this.wasYaw = rig.yaw - d * k * k * (3 - 2 * k); }
@@ -79,7 +87,7 @@ export class Drive {
   }
   /** how much of the way from a to b is free of cars (0 to 1), for the walker's camera */
   clear(a: THREE.Vector3, b: THREE.Vector3): number { return this.fleet ? clearOf(a, b, this.boxes) : 1; }
-  private boxes: Box[] = []; private behind = 0; private wasYaw = 0;
+  private boxes: Box[] = []; private behind = 0; private wasYaw = 0; private lifted = false;
   /** from the walker's camera to the car's and back in one movement; then what depends on the picture's place */
   end(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, fresh: boolean) {
     if (this.talks || this.cut) { this.cut = false; fresh = true; }

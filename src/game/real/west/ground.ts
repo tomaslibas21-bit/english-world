@@ -1,5 +1,6 @@
 // The ground west of the town: the meadow's grass, the white path, the jungle's floor under its leaves, trodden earth. One
 // surface; what lies where is a small picture worked out here (`paint`), and the edges between two follow their relief.
+import { outWest, turnout } from "../drive/exits";
 import * as THREE from "three";
 import type { Kit, V3 } from "../kit";
 import { MORE, type Look } from "../materials";
@@ -19,7 +20,7 @@ export function paint(): Cover {
     leaf *= 1 - path; soil *= (1 - path) * (1 - leaf * 0.6); a[o] = path * 255; a[o + 1] = leaf * 255; a[o + 2] = soil * 255; a[o + 3] = 255 * Math.min(1, n * 0.6 + m * 0.4);
   }
   for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) { const x = WEST.x0 + (i + 0.5) / k, z = WEST.z0 + (j + 0.5) / k, o = (Math.min(H - 1, Math.floor(((j + 0.5) / k) * K)) * W + Math.min(W - 1, Math.floor(((i + 0.5) / k) * K))) * 4, g = Math.max(0, 1 - (a[o] + a[o + 1] * 1.1 + a[o + 2] * 0.9) / 255), rx = x - RU.x, rz = z - RU.z, yard = rx > RU.w - 1.6 && rx < RU.e + 1.6 && rz > 4 && rz < RU.s + 1.6, c = Math.hypot(x - CEN.x, z - CEN.z), q = (j * w2 + i) * 4;
-    b[q] = z < -68.6 || c < 7.6 ? 0 : g; b[q + 1] = base(x, z); b[q + 2] = yard ? 0.12 : ss(2.2, 7, segment(x, z, SACBE)) * (0.35 + 0.65 * noise(x * 0.21, z * 0.21)) * ss(-113, -118, x); }
+    b[q] = z < -68.6 || c < 7.6 || z > 33.2 || outWest(x, z, 0.5) || turnout(x, z, 0) ? 0 : g; b[q + 1] = base(x, z); b[q + 2] = yard ? 0.12 : ss(2.2, 7, segment(x, z, SACBE)) * (0.35 + 0.65 * noise(x * 0.21, z * 0.21)) * ss(-113, -118, x); }
   const tex = (d: Uint8Array | Float32Array, w: number, h: number, type: THREE.TextureDataType) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, type); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }, half = new Uint16Array(b.length); for (let i = 0; i < b.length; i++) half[i] = THREE.DataUtils.toHalfFloat(b[i]);
   return { what: tex(a, W, H, THREE.UnsignedByteType), lie: tex(half as unknown as Uint8Array, w2, h2, THREE.HalfFloatType), at, grass: (x, z) => { const i = Math.floor((x - WEST.x0) * k), j = Math.floor((z - WEST.z0) * k); return i < 0 || j < 0 || i >= w2 || j >= h2 ? 0 : b[(j * w2 + i) * 4]; } };
 }
