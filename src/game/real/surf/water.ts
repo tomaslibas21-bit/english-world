@@ -76,7 +76,7 @@ const FRAG = (pc: boolean) => `
     vec3 Tx = normalize(vec3(1., 0., 0.) - Ng * Ng.x), Tz = cross(Tx, Ng); vec3 Nw = normalize(Ng - Tx * s.x + Tz * s.y * -1.);
     /* ---- foam: what has been left, what falls, what boils */
     vec2 left = texture2D(tLeft, O / ${N(SHEET)}).rg * inWin; vec4 f1 = texture2D(tFoam, O * .163), f2 = texture2D(tFoam, O.yx * .47 + .31);
-    vec4 fs = texture2D(tFoam, vec2(O.x * .27 + f2.r * .03, (O.y + uHero.w) * .045)); float pat = mix(f1.r * .5 + f2.r * .5, fs.a * .62 + f1.r * .38, face * .75), d = left.x * mix(1., .8, face); d += (.05 + .20 * face) * smoothstep(.5, .85, texture2D(tRip, O * .037).a);
+    float gust = texture2D(tRip, O * .031).a; vec4 fs = texture2D(tFoam, vec2(O.x * .43 + f2.r * .025, (O.y + uHero.w) * .10)); float pat = mix(f1.r * .5 + f2.r * .5, fs.r * .52 + fs.a * .26 + f2.r * .22, face * .85), d = left.x * mix(1., .9, face); d += (.035 + .15 * face) * smoothstep(.55, .85, gust) * smoothstep(60., 14., -72. - vW.z);
     float foam = cover(d * .93, pat, mix(.05, .16, d)) * smoothstep(0., .5, d + .12); float thick = smoothstep(.45, 1., d) * foam;
     /* the lip: glass, then streaks, then torn white */
     vec2 lu = vec2(P.x + uO.x * .5, vF.x); vec4 fl = texture2D(tFoam, vec2(lu.x * .33, lu.y * .16 + uT * .55)); float fall = sst(.0, .55, ph) * wave; float tear = sst(.12, .5, ph) * smoothstep(.1, 1., tip) ;
@@ -96,9 +96,9 @@ const FRAG = (pc: boolean) => `
     /* inside the water: how far one sees into it, what it gives back */
     float cosV = max(dot(Nw, V), .03); float deep = max(0., vP.z), through = min(vF.w, 6.) * 1.02, look = wave > .5 && q > -6. ? mix(through, deep / max(.35, sqrt(1. - (1. - V.y * V.y) * .56)), smoothstep(2.2, 4.5, abs(q))) : deep / max(.35, sqrt(1. - (1. - V.y * V.y) * .56));
     float off = -vW.z - 72.; vec3 turq = vec3(.014, .29, .32), blue = vec3(.007, .13, .235), navy = vec3(.005, .055, .125); float gr = smoothstep(.44, .60, texture2D(tRip, vW.xz * .0061 + .2).a) * smoothstep(26., 50., off); vec3 body = mix(turq, blue, smoothstep(40., 120., off + gr * 26.)); body = mix(body, navy, smoothstep(110., 300., off)) * (1. - gr * .38);
-    vec3 E = (uSunC * sunV * (.18 + .62 * clamp(dot(Ng, uSun) * .8 + .2, 0., 1.)) + skyA * 1.1 * ao) * .3183;
+    vec3 Ns = normalize(Ng + (Nw - Ng) * (1.6 + 1.4 * face)); vec3 E = (uSunC * sunV * (.14 + .70 * clamp(dot(Ns, uSun) * .85 + .12, 0., 1.)) + skyA * 1.1 * ao * (.75 + .5 * Ns.y)) * .3183 * (1. + face * (fs.a - .5) * .34);
     vec3 ext = vec3(.95, .115, .10); vec3 Tr = exp(-ext * look); float mist = 1. - exp(-look * .85);
-    vec3 bodyW = mix(mix(vec3(.006, .112, .150), vec3(.055, .46, .40), exp(-look * .62)), body * .72, 1. - wave * smoothstep(6., 3., abs(q))); vec3 inner = bodyW * mist * E * 1.12;
+    vec3 bodyW = mix(mix(vec3(.006, .112, .150), vec3(.055, .46, .40), exp(-look * .55)), body * .72, 1. - wave * smoothstep(6., 3., abs(q))); vec3 inner = bodyW * mist * E * 1.12;
     /* thin water at the top of the wave: the sky and the sun come through it from behind */
     float thin = wave * (1. - back) * smoothstep(3.2, 1.2, q); float gs = pow(clamp(dot(-V, uSun) * .5 + .5, 0., 1.), 3.);
     vec3 behind = mix(vec3(0.), (vec3(.50, .66, .74) + uSunC * .34 * gs) * mix(.45, 1., ao), thin); inner += behind * exp(-vec3(1.5, .24, .27) * look) * .62;
@@ -122,7 +122,7 @@ const FRAG = (pc: boolean) => `
     #include <colorspace_fragment>
   }`;
 
-export interface SurfWater { mesh: THREE.Mesh; tris: number; profile: Profile; /** shared with the spray, which rides the same wave */ uniforms: Record<string, THREE.IUniform>; head: string; table: string; swells: Swell[]; hero: Swell | null; /** the water that streams by, seen from the wave (m/s) */ stream: THREE.Vector2; splats: Splat[]; lane: number; rider: number; wide: number; gate: { x: number; half: number; k: number } | null; gone: { x: number; half: number; k: number } | null; ownStream: number; at(x: number, z: number): { y: number; dx: number; dz: number }; phase(x: number): number; crest(x: number): number; /** the ridden wave's height there */ high(x: number): number; update(dt: number, r: { x: number; z: number }): void; reset(): void; shade(u: Record<string, THREE.IUniform> | null): void; dispose(): void }
+export interface SurfWater { mesh: THREE.Mesh; tris: number; profile: Profile; /** shared with the spray, which rides the same wave */ uniforms: Record<string, THREE.IUniform>; head: string; table: string; swells: Swell[]; hero: Swell | null; /** the water that streams by, seen from the wave (m/s) */ stream: THREE.Vector2; splats: Splat[]; lane: number; rider: number; wide: number; gate: { x: number; half: number; k: number } | null; gone: { x: number; half: number; k: number } | null; ownStream: number; at(x: number, z: number): { y: number; dx: number; dz: number }; phase(x: number): number; crest(x: number): number; /** where foam left at (x, z) belongs on the sheet that remembers it: along the surface, not the map */ along(x: number, z: number): number; /** the ridden wave's height there */ high(x: number): number; update(dt: number, r: { x: number; z: number }): void; reset(): void; shade(u: Record<string, THREE.IUniform> | null): void; dispose(): void }
 
 export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: THREE.Texture | null }, fog: THREE.FogExp2): SurfWater {
   const pc = tier === "pc", T = makeProfile(pc ? 60 : 36, pc ? 18 : 10, pc ? 34 : 20), tex = (d: Float32Array) => { const t = new THREE.DataTexture(d, T.cols, ROWS, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }, rip = ripples(r, pc ? 512 : 256), fo = foams(r, pc ? 1024 : 512), tA = tex(T.a), tB = tex(T.b);
@@ -147,6 +147,7 @@ export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: 
     mesh, tris: ix.length / 3, profile: T, uniforms: W, head: HEAD, table: VERT.slice(VERT.indexOf("vec4 tab("), VERT.indexOf("vec3 flat3(")), swells: [], hero: null, stream: new THREE.Vector2(), splats: [], lane: -60, rider: -60, wide: 48, gate: null, gone: null, ownStream: 0, ownFlow: 0,
     crest(x) { const h = self.hero, q = (x - self.rider) / 7; return h ? h.z - 0.36 * (x - self.rider) / Math.sqrt(1 + q * q) * h.bend : -900; },
     high(x) { const h = self.hero; if (!h) return 0; const q = (x - h.curl - 1) / 5; return h.h * (1 - sst(0.2, 0.5, Math.abs(x - self.lane) / self.wide)) * (1 + (h.peak ?? 0) * Math.exp(-q * q)); },
+    along(x, z) { const h = self.hero; if (!h || h.h < 0.05) return z; const k = U.uHero.value.z, q = (z - self.crest(x)) / k; return q > 6 || q < 0 ? z : self.crest(x) + faceAt(T, self.phase(x), q).flow * k; },
     phase(x) { return self.hero ? phaseAt(x, self.hero.curl, self.hero.cap) : -1; },
     at(x, z) {
       const t = U.uT.value, edge = (a: number) => 1 - sst(0.2, 0.5, Math.abs(a - self.lane) / self.wide), y = (a: number, b: number) => { let v = LEVEL + swellAt(a, b, t); for (const w of self.swells) { if (w === self.hero || w.h < 0.01) continue; const q0 = (a - self.rider) / 7, q = b - w.z + 0.36 * (a - self.rider) / Math.sqrt(1 + q0 * q0) * w.bend; if (Math.abs(q) < 9) v += w.h * edge(a) * humpAt(q, phaseAt(a, w.curl, w.cap)); } if (self.hero) { const k = U.uHero.value.z; v += self.high(a) * faceAt(T, phaseAt(a, self.hero.curl, self.hero.cap), (b - self.crest(a)) / k).y; } return v; };
@@ -156,7 +157,7 @@ export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: 
       U.uT.value += dt; const h = self.hero, O = U.uO.value as THREE.Vector2; O.x -= self.stream.x * dt; O.y -= self.stream.y * dt; self.ownFlow -= self.ownStream * dt; (U.uWin.value as THREE.Vector2).set(self.lane, Math.max(-104, Math.min(-82, me.z - 4)));
       (U.uHero.value as THREE.Vector4).set(h ? h.z : me.z - 30, h ? h.h : 0, h ? Math.min(1.16, Math.max(0.6, Math.sqrt((h.h * (1 + (h.peak ?? 0))) / DRAWN))) : 1, self.ownFlow); (U.uCurl.value as THREE.Vector4).set(h ? h.curl : 0, h ? h.cap : -1, h ? h.bend : 0, h?.peak ?? 0); (U.uLane.value as THREE.Vector3).set(self.lane, self.rider, self.wide);
       const more = self.swells.filter((w) => w !== h); for (let i = 0; i < MAX; i++) { const w = more[i]; (U.uMore.value as THREE.Vector4[])[i].set(w?.z ?? 0, w?.h ?? 0, w?.curl ?? 0, w?.cap ?? -1); (U.uMoreB.value as THREE.Vector2[])[i].set(w?.bend ?? 0, 0); }
-      for (let i = 0; i < 6; i++) { const s = self.splats[i]; (U.uSplat.value as THREE.Vector4[])[i].set(s?.x ?? 0, s?.z ?? 0, s?.r ?? 1, s?.k ?? 0); }
+      for (let i = 0; i < 6; i++) { const s = self.splats[i]; (U.uSplat.value as THREE.Vector4[])[i].set(s?.x ?? 0, s ? self.along(s.x, s.z) : 0, s?.r ?? 1, s?.k ?? 0); }
       (W.uGate.value as THREE.Vector4).set(self.gate?.x ?? 0, self.gate?.half ?? 0, self.gate?.k ?? 0, 0); (W.uGone.value as THREE.Vector4).set(self.gone?.x ?? 0, self.gone?.half ?? 0, self.gone?.k ?? 0, 0); (W.uMesh.value as THREE.Vector4).x = Math.round(me.x / near) * near; if (dt > 0) sheet.step(dt);
     },
     reset() { sheet.step(0, true); }, shade(u) { mat.defines = u ? { RIDER: 1 } : {}; if (u) Object.assign(W, u); mat.needsUpdate = true; },

@@ -84,11 +84,11 @@ export function makeProfile(front: number, lip: number, back: number): Profile {
 const unit = (v: P2): P2 => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
 
 /** Height (1 = the wave's) and slope (per metre shoreward) of the face `q` m in front of the crest: where a board lies. */
-export function faceAt(T: Profile, ph: number, q: number): { y: number; slope: number } {
+export function faceAt(T: Profile, ph: number, q: number): { y: number; slope: number; /** the way along the surface there, as in the table */ flow: number } {
   const x = Math.min(ROWS - 1.001, Math.max(0, ((ph - P0) / (P1 - P0)) * (ROWS - 1))), r = Math.floor(x), f = x - r, at = (i: number, c: number) => T.a[(r * T.cols + i) * 4 + c] * (1 - f) + T.a[((r + 1) * T.cols + i) * 4 + c] * f;
   // from the flat water up the face to where it starts to hang over, else down the back
-  let lo = 0; if (q >= at(0, 0)) return { y: 0, slope: 0 };
-  if (q > 0.45) { for (let i = 1; i <= T.tip; i++) { const b = at(i, 0); if (b <= q) { const a = at(i - 1, 0), k = (a - q) / (a - b || 1), ya = at(i - 1, 1), yb = at(i, 1); return { y: ya + (yb - ya) * k, slope: (yb - ya) / (b - a || -1) }; } lo = i; } }
-  for (let i = T.crest; i < T.cols; i++) { const b = at(i, 0); if (b <= q) { const a = at(i - 1, 0), k = Math.min(1, Math.max(0, (a - q) / (a - b || 1))), ya = at(i - 1, 1), yb = at(i, 1); return { y: ya + (yb - ya) * k, slope: (yb - ya) / (b - a || -1) }; } }
-  void lo; return { y: 0, slope: 0 };
+  let lo = 0; if (q >= at(0, 0)) return { y: 0, slope: 0, flow: q };
+  if (q > 0.45) { for (let i = 1; i <= T.tip; i++) { const b = at(i, 0); if (b <= q) { const a = at(i - 1, 0), k = (a - q) / (a - b || 1), ya = at(i - 1, 1), yb = at(i, 1); return { y: ya + (yb - ya) * k, slope: (yb - ya) / (b - a || -1), flow: at(i - 1, 2) + (at(i, 2) - at(i - 1, 2)) * k }; } lo = i; } }
+  for (let i = T.crest; i < T.cols; i++) { const b = at(i, 0); if (b <= q) { const a = at(i - 1, 0), k = Math.min(1, Math.max(0, (a - q) / (a - b || 1))), ya = at(i - 1, 1), yb = at(i, 1); return { y: ya + (yb - ya) * k, slope: (yb - ya) / (b - a || -1), flow: at(i - 1, 2) + (at(i, 2) - at(i - 1, 2)) * k }; } }
+  void lo; return { y: 0, slope: 0, flow: q };
 }
