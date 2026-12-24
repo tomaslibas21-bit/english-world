@@ -3,6 +3,7 @@
 Made by `lights.mjs` on a computer with a graphics card, a few minutes after new shapes come to the branch. "No light on": pieces that get none:
 hidden backs are fine, anything else is inside out, stuck through a wall or buried.
 
+- **airport**: 12-24 14:04, 268052 triangles, light 0.    0.022 0.086 0.166 0.447 1.051; no light on: plaster 26 x 4.7 m, 1 times, first at (-22, 2.35, 0); oak 0.1 x 44 m, 16 times, first at (0, 5.29, -12.86); lacquer 0.1 x 4.1 m, 24 times, first at (22.22, 2.31, -12.25); lacquer 3.3 x 0.1 m, 21 times, first at (-20, 0.24, -13.24); lacquer 0.1 x 3.9 m, 16 times, first at (17.7, 2.42, 13.22); lacquer 3.4 x 0.1 m, 18 times, first at (0, 2.98, 13.22); gloss 0.2 x 0.5 m, 47 times, first at (-2.83, 4.4, 8.94); lacquer 0.9 x 2.5 m, 2 times, first at (11.6, 0.72, -0.7); lacquer 5.6 x 0.1 m, 8 times, first at (22.22, 0.24, -9.45)
 - **bank**: 12-24 12:39, 90701 triangles, light 0.    0.033 0.124 0.297 0.551 1.46 ; no light on: marble 3.4 x 3.0 m, 1 times, first at (3.47, 1.49, -6); oak 0.7 x 0.6 m, 7 times, first at (-4.63, 0.41, -5.55); lacquer 0.1 x 2.0 m, 14 times, first at (8.22, 1.98, -5.3); lacquer 0.1 x 2.8 m, 9 times, first at (1.1, 1.4, 6.1); lacquer 0.8 x 0.7 m, 4 times, first at (1.75, 0.6, 5.89); oak 1.0 x 0.9 m, 2 times, first at (4.97, 0.56, -3.83); oak 6.8 x 0.1 m, 2 times, first at (4.61, 0.06, 6); lacquer 1.8 x 0.1 m, 7 times, first at (8.22, 0.95, -4.4); oak 12.0 x 0.1 m, 1 times, first at (-8, 0.06, 0)
 - **beach**: 12-24 13:35
 - **centre**: 12-24 13:27
