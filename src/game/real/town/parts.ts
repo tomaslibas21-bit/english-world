@@ -17,7 +17,7 @@ export function shell(k: Kit, b: Lot, front: Hole[], o: { left?: Hole[]; right?:
   const wall = o.wall ?? hex(b.wall), trim = hex(b.trim), foot: [number, RGB] = [o.foot ?? 0.62, o.base ? hex(o.base) : mul(trim, 0.85)], lm = o.lm ?? 14, W = b.face === "n" || b.face === "s" ? b.w : b.d, D = b.face === "n" || b.face === "s" ? b.d : b.w, H = b.h, mat = o.mat;
   const side = (hs: Hole[] | undefined, w: number, q: number, bands = true) => { facade(k, w, H, hs ?? [], wall, { lm: q, plinth: foot, mat }); if (o.top !== false) cornice(k, w, H + 0.02, trim, o.top ?? 1, q * 0.5); for (const y of bands ? o.band ?? [] : []) k.extrude("stucco", [0, y, 0], [w, y, 0], [[0, -0.12], [0.07, -0.09], [0.07, 0.05], [0, 0.09]], { tint: trim, lm: q * 0.4 }); };
   side(front, W, lm); k.at(W, 0, 0, Math.PI / 2, () => side(o.right, D, lm * 0.6, o.noBand !== "right")); k.at(0, 0, -D, -Math.PI / 2, () => side(o.left, D, lm * 0.6, o.noBand !== "left")); k.at(W, 0, -D, Math.PI, () => side(o.back, W, lm * 0.35));
-  if (o.roof !== false) k.rect("concrete", [0, H - 0.25, 0], [W, 0, 0], [0, 0, -D], { tint: [0.95, 0.52, 0.38], lm: 1 }); // (the red sealing coat of the region's flat roofs)
+  if (o.roof !== false) k.rect("concrete", [0, H - 0.004, 0], [W, 0, 0], [0, 0, -D], { tint: [0.95, 0.52, 0.38], lm: 1 }); // (the red sealing coat of the region's flat roofs)
   return { W, D, H, wall, trim };
 }
 /** Moves the kit to a building's front: x along it from its left end (seen from the street), z out of it. */

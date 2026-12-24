@@ -20,6 +20,17 @@ Done
 - On stairs one goes at a pace at which each foot finds its step (0.9 m/s, running 1.8).
 - The camera also steps aside when a post, column or trunk hides the learner, not only when it stands before the lens.
 
+- Shapes (24 Dec 11:30, the light has to be worked out again for all five parts and the ground: the coordinator does it):
+  the bandstand anew (stairs whose steps lie in nothing else, so no dark gap; one floor; the little drum on its roof; rafters; the lamp
+  on a cord), the same stairs at the church, the museum and the bank; the hotel's, the market's and the town hall's arcades have
+  their front walls from inside; El Muelle's hall has walls, posts and beams that carry the thatch, and lamps; the promenade's wall is
+  closed at its ends and its steps begin right at the pavement; the bell gable has thickness, Brotecito's roof and the filling
+  station's lamps can be seen from below; washing lines have posts, lamps cords, hats and bananas strings, the bunting is tied to the
+  drum on the kiosk; the old trunks (`green/ghosts.ts`) are gone; big faces that lay in one plane are apart.
+- `check_hang.ts` (nothing hangs in the air any more, of 64,756 pieces) and `check_back.ts` (0.13 % of 400,000 looks end on the
+  back of something, nearly all from inside the thatch) say so from the shapes.
+- The light over the ground now reaches El Muelle (z -88) and leaves out houses' insides (`walkmap.ts --open`, `bake.py`).
+
 For the others
 - Whoever stands in a jump: `root.userData.floor` is the height of the ground under them (folk.ts puts the soft patch there).
 - `Ground` (play.ts) has new, optional parts: `floor`, `room`, `move`, `near`, `aside`. `height(x, z, y?)` is the floor under feet at `y`.
@@ -28,7 +39,8 @@ For the others
 - After moving anything in the town: `npx tsx tools/real/walkmap.ts`, and share `town/ways.json` with it.
 
 Open
-- Shapes and light of the stairs, the insides of the arcades, lamps without a cord, the game itself.
+- The game itself (nearly there: walls, steps, floors and the jump of this town while the look is on, every door and person tried);
+  what is mine of `briefs/review-1.md`.
 
 Pictures: `/home/claude/wt/shots/walk/`: `stairs-up.jpg` (up the bandstand's stairs, 0.3 s apart), `map.jpg` (the map from above),
 `jumps.jpg` (standing, walking, running), `jump-up.jpg` (over the promenade's wall, up onto the bandstand), `arcade.jpg`, `bandstand.jpg`.

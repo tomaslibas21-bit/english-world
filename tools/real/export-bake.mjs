@@ -1,10 +1,12 @@
 // Takes the town's shapes out of the sample page (`npx vite --config tools/real/sample.config.ts` running, a Chrome with
 // --remote-debugging-port=9333) for bake.py: node tools/real/export-bake.mjs OUT_DIR
+// (REAL_PORT=5213 in front of it: from your own server, with a browser of its own that is closed afterwards)
 import { chromium } from "playwright-core";
 import fs from "node:fs";
+import { open } from "./browser.mjs";
 const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
-const b = await chromium.connectOverCDP("http://localhost:9333"), p = await b.contexts()[0].newPage(); p.setDefaultTimeout(280000); p.on("pageerror", (e) => console.log("ERR", String(e).slice(0, 300)));
-await p.goto("http://localhost:5202/real-sample.html?tier=phone&light=0&w=64&h=64&who=none"); await p.waitForFunction(() => window.S, null, { timeout: 250000 });
+const PORT = process.env.REAL_PORT, mine = PORT ? await open("about:blank", { ready: "" }) : null, p = mine ? mine.page : await (await chromium.connectOverCDP("http://localhost:9333")).contexts()[0].newPage(); p.setDefaultTimeout(280000); p.on("pageerror", (e) => console.log("ERR", String(e).slice(0, 300)));
+await p.goto(`http://localhost:${PORT ?? 5202}/real-sample.html?tier=phone&light=0&w=64&h=64&who=none`); await p.waitForFunction(() => window.S, null, { timeout: 250000 });
 const mean = await p.evaluate(() => {
   const { stage, THREE, renderer } = window.S, mean = {}; window.enc = (a) => { const u = new Uint8Array(new Float32Array(a).buffer); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
   // each surface's average colour (the textures hold square roots)
@@ -18,4 +20,4 @@ for (const z of ["east", "centre", "west", "south", "beach"]) save(z, await p.ev
 // what else throws shade: plants and cars
 const n = await p.evaluate(() => { const { stage, THREE } = window.S, op = [], oc = [], v = new THREE.Vector3(); for (const [src, c] of [[stage.plants, [0.1, 0.16, 0.045]], [stage.cars, [0.45, 0.42, 0.4]]]) for (const [g, m] of src.all()) { const ix = g.index.array, a = g.attributes.position; for (const i of ix) { v.fromBufferAttribute(a, i).applyMatrix4(m); op.push(v.x, v.y, v.z); } for (let i = 0; i < ix.length / 3; i++) oc.push(...c); } window.OP = new Float32Array(op); window.OC = new Float32Array(oc); return [window.OP.length, window.OC.length]; });
 for (const [k, len] of [["OP", n[0]], ["OC", n[1]]]) { const f = fs.openSync(`${out}/loose.${k === "OP" ? "pos" : "col"}.f32`, "w"); for (let i = 0; i < len; i += 3e6) fs.writeSync(f, Buffer.from(await p.evaluate(([k, i]) => window.enc(window[k].subarray(i, i + 3e6)), [k, i]), "base64")); fs.closeSync(f); }
-console.log("plants and cars", n[0] / 9, "triangles"); await p.close(); process.exit(0);
+console.log("plants and cars", n[0] / 9, "triangles"); await (mine ? mine.close() : p.close()); process.exit(0);

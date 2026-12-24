@@ -26,7 +26,7 @@ export const LIGHT_SCALE = 2.4;
 /** `light`: one picture for each part of town (null: none yet, the sky alone lights it). */
 export interface StageAssets { clouds: string; light: ((z: Zone) => string) | null; field?: string }
 /** The light over the ground, for whoever walks there (tools/real/bake.py ... field): x from, z from, 1 / width, 1 / depth. */
-export const FIELD_AT = new THREE.Vector4(-114, -76, 1 / 252, 1 / 164);
+export const FIELD_AT = new THREE.Vector4(-114, -88, 1 / 252, 1 / 176);
 export interface Stage { tier: Tier; group: THREE.Group; /** the shapes before they were put together, for the light bake (development only: they are large) */ kits: Kits | null; /** what the camera must not go through */ view: View; plants: Plants; /** the learner in the leaves */ brush: Brush; cars: Cars; traffic: Traffic; /** how many cars at the head of the list are parked */ parked: number; /** draws the shadows again (something still has changed) */ again(): void; /** the far shade again, as far west as `x0` (a place beyond the town has come in; `ready`: shows and hides what stands for its plants) */ wider(x0: number, ready: (on: boolean) => void): void; moving: THREE.Scene; sun: THREE.DirectionalLight; env: THREE.Texture | null; field: Field | undefined; time: { value: number }; look: Look; /** how much wider the eyes open where they stand: 1 in the sun, up to 1.42 in deep shade */ adapt(dt: number, x: number, z: number): number; update(dt: number, eye?: THREE.PerspectiveCamera, me?: THREE.Vector3): void; people: { at: { x: number; z: number }[] }; dispose(): void }
 
 /** The green edge of the land all round but for the sea: a painted band far off. */
@@ -57,7 +57,7 @@ function farShade(r: THREE.WebGLRenderer, group: THREE.Group, detail: Detail, pl
 
 /** How bright it is where somebody stands (about 2.7 on the open square, 0.9 in the shade of a house), from the light over the ground. */
 function brightness(t: THREE.Texture): (x: number, z: number) => number {
-  const w = 126, h = 164, c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(t.image as CanvasImageSource, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, q = (i: number, j: number) => { const k = (Math.min(h - 1, Math.max(0, j)) * w + Math.min(w - 1, Math.max(0, i))) * 4, l = (v: number) => (v / 255) ** 2 * 9.42; return l(d[k]) * 0.3 + l(d[k + 1]) * 0.5 + l(d[k + 2]) * 0.2; };
+  const w = Math.round(0.5 / FIELD_AT.z), h = Math.round(1 / FIELD_AT.w), c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(t.image as CanvasImageSource, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, q = (i: number, j: number) => { const k = (Math.min(h - 1, Math.max(0, j)) * w + Math.min(w - 1, Math.max(0, i))) * 4, l = (v: number) => (v / 255) ** 2 * 9.42; return l(d[k]) * 0.3 + l(d[k + 1]) * 0.5 + l(d[k + 2]) * 0.2; };
   return (x, z) => { const u = (x - FIELD_AT.x) * FIELD_AT.z * w, v = (z - FIELD_AT.y) * FIELD_AT.w * (h / 2), i = Math.floor(u), j = Math.min(h / 2 - 1, Math.max(0, Math.floor(v))); return q(i, j) + q(i, j + h / 2); };
 }
 

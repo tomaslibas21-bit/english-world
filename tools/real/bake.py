@@ -41,7 +41,7 @@ for z in others: mesh("shade-" + z, f(f"{z}.pos"), f(f"{z}.col").reshape(-1, 3))
 mesh("loose", f("loose.pos"), f("loose.col").reshape(-1, 3)); print("triangles", sum(len(o.data.polygons) for o in sc.collection.objects if o.type == "MESH"), flush=True)
 bk = sc.render.bake; bk.margin = 3; bk.margin_type = "EXTEND"; bk.use_clear = False
 if FIELD:
-    X0, X1, Z0, Z1 = [float(v) for v in os.environ.get("FIELD", "-114,138,-76,88").split(",")]; C = .5; HY = np.fromfile(f"{D}/field.y.f32", np.float32).reshape(-1, int((X1 - X0) / C)) if os.path.exists(f"{D}/field.y.f32") else None; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
+    X0, X1, Z0, Z1 = [float(v) for v in os.environ.get("FIELD", "-114,138,-88,88").split(",")]; C = .5; HY = np.fromfile(f"{D}/field.y.f32", np.float32).reshape(-1, int((X1 - X0) / C)) if os.path.exists(f"{D}/field.y.f32") else None; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
     for part, up in enumerate((True, False)):
         # (a metre over the ground; over the kiosk's floor for the square it stands on)
         kx0, kx1, kz0, kz1 = 25.5, 34.5, -34.5, -25.5; A, U = [], []
@@ -57,7 +57,13 @@ if FIELD:
         for q in quads: bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, use_clear=False, margin=0)
         a = np.empty(NX * NZ * 8, np.float32); fld.pixels.foreach_get(a); res = res + a.reshape(NZ * 2, NX, 4)[..., :3]
     from PIL import Image; from scipy.ndimage import gaussian_filter
-    for h in (slice(0, NZ), slice(NZ, 2 * NZ)): res[h] = gaussian_filter(res[h], (1.1, 1.1, 0), mode="nearest")
+    # (only light from open ground counts: field.open.f32, made by walkmap.ts --open, says where; or whoever stands by a wall gets the dark inside of the house)
+    ok = np.fromfile(f"{D}/field.open.f32", np.float32).reshape(NZ, NX)[..., None] if os.path.exists(f"{D}/field.open.f32") else None
+    for h in (slice(0, NZ), slice(NZ, 2 * NZ)):
+        if ok is None: res[h] = gaussian_filter(res[h], (1.1, 1.1, 0), mode="nearest"); continue
+        r = res[h] * 0; got = np.zeros((NZ, NX, 1))
+        for q in (1.1, 2.5, 7.0): w = gaussian_filter(ok, (q, q, 0), mode="nearest"); r = np.where((got == 0) & (w > .04), gaussian_filter(res[h] * ok, (q, q, 0), mode="nearest") / np.maximum(w, 1e-4), r); got = np.maximum(got, w > .04)
+        res[h] = r
     print("field", NX, NZ, "up", res[:NZ].mean((0, 1)).round(3), res[:NZ].min().round(3), res[:NZ].max().round(3), "down", res[NZ:].mean((0, 1)).round(3)); im = Image.fromarray((np.clip(np.sqrt(np.clip(res / 2.4, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT, quality=95, method=6); sys.exit()
 def bake(objs, sun, world, passes):
     target.pixels.foreach_set(np.zeros(S * S * 4, np.float32)); lo.hide_render = not sun; bg.inputs[1].default_value = 1 if world else 0
