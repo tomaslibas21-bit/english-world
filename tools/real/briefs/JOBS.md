@@ -50,7 +50,7 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Town, third round D: distance, sky, sea | `town-3.md` | done, 24 Dec 17:24 |
 | The camera: rooms on phones held upright, people in the way, tight places | `camera.md` | done, 24 Dec 19:18 |
 | Talks as in a film: camera, the learner's gestures, light on faces | `talks.md` | taken, 24 Dec 17:38 |
-| In the water: what the two wear, how they swim | `water.md` | taken, 24 Dec 17:46 |
+| In the water: what the two wear, how they swim | `water.md` | done, 24 Dec 23:28 |
 | The snorkel tour from Cenote Ka'an into the bay (x14-cenote): still wholly in the old look | found by "Play it through", done by it | done, 24 Dec 22:45: swims, fish, turtles, coral, the hut |
 | Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | taken, 24 Dec 17:47 |
 | Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | done, 24 Dec 19:26 |
