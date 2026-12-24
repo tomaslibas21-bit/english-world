@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 15:00, everybody who draws faces (main characters, the people one talks to, guests, surfers): `review-10.md` is new: the woman one plays as, compared with her target picture by the millimetre. Lids, the lid's shade on the eye, skin by region (colours, roughness), expression and blinking hold for every face.
 - 24 Dec 14:46, everybody who draws in rooms (people, games, screens): all rooms have a calmer light now (`room_level.py`): the sun on the floor is several times brighter than what lies beside it, corners are dark. Faces stand in less light than this morning: look at yours in three rooms
   again (café, museum, billiard bar) before you change skin or lamps.
 - 24 Dec 14:46, rooms: `review-9.md` is new (sixteen rooms, 6.2 of 10, what to do in each); the second round of the rooms is on the list (`rooms-2.md`), first what all share: plants, details, floors, edges.
