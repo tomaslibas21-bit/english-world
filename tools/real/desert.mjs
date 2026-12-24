@@ -1,5 +1,5 @@
 // Pictures of the desert road (src/game/real/sample/desert.ts says what each can ask for):
-//   VITE_EDITION=es REAL_PORT=5221 npx vite --config tools/real/sample.config.ts
+//   REAL_PORT=5221 npx vite --config tools/real/sample.config.ts
 //   REAL_PORT=5221 node tools/real/desert.mjs OUT_DIR '{"name":"noon","s":400,"day":0.1,"gate":45}' '{"name":"right","s":900,"gate":12,"answer":true,"after":0.3}'
 // LOOK=plain: as the game always was. TIER=phone SIZE=390x844. `js`: code to run first (D is the page's handle); `cam`,
 // `look`: another camera (metres from the car: right, up, ahead).
