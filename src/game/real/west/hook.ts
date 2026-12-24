@@ -33,6 +33,9 @@ export class Out {
   /** The learner's own field and ours are one set of numbers all people share: this place's when they are out here. */
   light(town: Field | undefined, x: number) { if (!this.west?.field || !town) return; const on = this.lit ? x < -111 : x < -112.5; if (on === this.lit) return; this.lit = on; const u = fieldOf(town), f = on ? this.west.field : town; u.uField.value = f.map; u.uFieldAt.value = f.at; }
   update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3) { if (this.west?.group.visible) this.west.update(dt, cam, me); }
+  /** The learner in the cenote's water: true while they swim (then the figure is placed and posed there). */
+  bathe(...a: Parameters<West["bathe"]>): boolean { return this.west?.bathe(...a) ?? false; }
+  film(...a: Parameters<West["film"]>) { this.west?.film(...a); }
   /** How bright it is out here (for the eyes), or undefined in the town. */
   bright(x: number, z: number): number | undefined { return this.west?.field && isWest(x, z) ? this.west.bright(x, z) : undefined; }
   free(a: THREE.Vector3, b: THREE.Vector3): number { return this.west && Math.min(a.x, b.x) < WEST.x1 + 2 ? this.west.view.free(a, b) : 1; }

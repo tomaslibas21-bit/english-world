@@ -1,5 +1,6 @@
 // Takes the west's shapes out of its page for bake.py:  REAL_PORT=5211 node tools/real/west-export.mjs OUT_DIR
-// Then:  ZONES=cenote,ruins python3 bake.py OUT_DIR clouds.f32 cenote.npy cenote 2048 40 ; python3 light.py cenote.npy OUT_DIR ../../public/real/west-cenote.webp 86
+// (three parts: `rock` is the cenote's stone, tools/real/cenote/; put ZONES=cenote,ruins,rock in front of all three)
+// Then:  ZONES=cenote,ruins,rock python3 bake.py OUT_DIR clouds.f32 cenote.npy cenote 2048 40 ; python3 light.py cenote.npy OUT_DIR ../../public/real/west-cenote.webp 86
 //        (the same for ruins), and the light over the ground:  ZONES=cenote,ruins FIELD=-164,-108,-90,22 python3 bake.py OUT_DIR clouds.f32 ../../public/real/west-field.webp field 0 96
 // clouds.f32: python3 clouds.py (README).
 import fs from "node:fs";
@@ -11,7 +12,7 @@ const mean = await p.evaluate(() => {
   for (const [n, t] of Object.entries({ ...look.surfaces, ...window.S.west.surfaces })) { const rt = new THREE.WebGLRenderTarget(32, 32), sc = new THREE.Scene(), m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: t.map } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 v; uniform sampler2D t; void main(){ vec3 c = textureLod(t, v, 4.).rgb; gl_FragColor = vec4(c * c, 1.); }", toneMapped: false })); sc.add(m); renderer.setRenderTarget(rt); renderer.render(sc, new THREE.Camera()); const d = new Uint8Array(32 * 32 * 4); renderer.readRenderTargetPixels(rt, 0, 0, 32, 32, d); renderer.setRenderTarget(null); const s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) s[c] += d[i + c] / 255 / 1024; mean[n] = s; }
   return mean; });
 const save = (n, r) => { for (const k in r) if (k !== "info") fs.writeFileSync(`${out}/${n}.${k}.f32`, Buffer.from(r[k], "base64")); console.log(n, JSON.stringify(r.info)); };
-for (const z of ["cenote", "ruins"]) save(z, await p.evaluate(([z, mean]) => {
+for (const z of ["cenote", "ruins", "rock"]) save(z, await p.evaluate(([z, mean]) => {
   const { kits, west } = window.S, kit = kits[z], S = 2048, pos = [], uv = [], col = [], of = west.surfaceOf;
   for (const q of kit.pieces) { if (q.mat === "mark" || q.mat === "pane") continue; const m = q.mat === "w-ground" ? [0.17, 0.16, 0.08] : mean[of(q.mat)] ?? [0.7, 0.66, 0.58], t = q.o.tint ?? [1, 1, 1]; for (const i of q.idx) { pos.push(q.pos[i * 3], q.pos[i * 3 + 1], q.pos[i * 3 + 2]); uv.push((q.x + 0.5 + q.st[i * 2] * (q.pw - 1)) / S, (q.y + 0.5 + q.st[i * 2 + 1] * (q.ph - 1)) / S); } const w = q.o.cols; for (let i = 0; i < q.idx.length / 3; i++) col.push(...m.map((c, k) => Math.min(0.85, c * t[k] * (w ? (w[q.idx[i * 3] * 3 + k] + w[q.idx[i * 3 + 1] * 3 + k] + w[q.idx[i * 3 + 2] * 3 + k]) / 3 : 1)))); }
   return { pos: window.enc(pos), uv: window.enc(uv), col: window.enc(col), info: { pieces: kit.pieces.length, tris: pos.length / 9, pack: kit.pack(S) } }; }, [z, mean]));
