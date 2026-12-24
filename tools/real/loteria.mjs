@@ -1,0 +1,7 @@
+// The lotería on the square, a round of it, without the game: REAL_PORT=5212 node tools/real/loteria.mjs OUT_DIR [--phone] [--woman] '{"name":"card","t":2,"s":{"card":"gallo","n":1,"calls":3},"w":1280,"h":720,"area":[0,42,700,600]}' …
+// Each picture goes on from the one before; `s.from: { cam, look, fov }` looks from somewhere else. (sample/dev.ts, `S.table`)
+import fs from "node:fs"; import { open, save } from "./browser.mjs";
+const [out, ...rest] = process.argv.slice(2), phone = rest.includes("--phone"), shots = rest.filter((a) => a.startsWith("{")).map((a) => JSON.parse(a)); fs.mkdirSync(out, { recursive: true });
+const D = phone ? [428, 926] : [1280, 720], { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?loteria=1&life=0&thrift=1${process.env.NEAR ? "&near=" + process.env.NEAR : ""}${phone ? "&tier=phone" : ""}${rest.includes("--woman") ? "&who=woman" : ""}`, { width: D[0], height: D[1], wait: 500000, ready: "window.S && window.S.table" });
+for (const s of shots) { await page.setViewportSize({ width: s.w ?? D[0], height: s.h ?? D[1] }); const t = Date.now(), r = await page.evaluate((x) => S.table(x.t ?? 1, x.s ?? {}, x.w, x.h, x.area ?? null), { w: D[0], h: D[1], ...s }); save(`${out}/${s.name}.jpg`, r.url); console.log(s.name, Math.round(r.tris / 1000) + "k triangles", r.calls, "calls", Date.now() - t, "ms"); }
+await close();

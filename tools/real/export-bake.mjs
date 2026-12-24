@@ -11,7 +11,7 @@ const mean = await p.evaluate(() => {
   return mean; });
 const save = (n, r) => { for (const k in r) if (k !== "info") fs.writeFileSync(`${out}/${n}.${k}.f32`, Buffer.from(r[k], "base64")); console.log(n, JSON.stringify(r.info)); };
 for (const z of ["east", "centre", "west", "south", "beach"]) save(z, await p.evaluate(([z, mean]) => {
-  const { stage } = window.S, kit = stage.kits[z], S = 2048, surf = { steel: "paint", sheet: "paint", oldpaint: "paint", chrome: "plain", gloss: "plain", rubber: "plain", cloth: "plain", mark: "concrete", mural0: "stucco", mural1: "stucco", mural2: "stucco" }, pos = [], uv = [], col = [];
+  const { stage } = window.S, kit = stage.kits[z], S = 2048, surf = { steel: "paint", sheet: "paint", oldpaint: "paint", chrome: "plain", gloss: "plain", rubber: "plain", cloth: "plain", mantel: "plain", mark: "concrete", mural0: "stucco", mural1: "stucco", mural2: "stucco" }, pos = [], uv = [], col = [];
   for (const q of kit.pieces) { if (q.mat === "mark" || q.mat === "pane") continue; const m = q.mat === "glass" ? [0.03, 0.035, 0.035] : mean[surf[q.mat] ?? q.mat] ?? [0.8, 0.8, 0.8], t = q.o.tint ?? [1, 1, 1]; for (const i of q.idx) { pos.push(q.pos[i * 3], q.pos[i * 3 + 1], q.pos[i * 3 + 2]); uv.push(...kit.lightUv(q, i, S)); } const lamp = q.mat === "gloss" && Math.max(...t) > 1.06 ? 10 + Math.min(45, 1.3 / (q.w * q.h)) : 0; for (let i = 0; i < q.idx.length / 3; i++) col.push(...(lamp ? [lamp, lamp * 0.86, lamp * 0.62] : m.map((c, k) => Math.min(0.85, c * (q.mat === "glass" ? 1 : t[k]))))); }
   return { pos: window.enc(pos), uv: window.enc(uv), col: window.enc(col), info: { pieces: kit.pieces.length, tris: pos.length / 9, pack: kit.pack(S) } }; }, [z, mean]));
 // what else throws shade: plants and cars

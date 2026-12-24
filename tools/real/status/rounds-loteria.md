@@ -6,3 +6,11 @@ Played in the game on the phone's tier (640x400 to 1500x844); the computer's who
 - The lamp on the two faces is less orange. Bowls with beans, glasses, the box for the coins on the tables (only during the game, so no new light).
 Not seen: a card held up and the end of a round. The recorded voices are not on this machine and "Next card" stayed locked after the greeting for the 60 s I waited: whoever has the voices looks at that once.
 Open: Doña Toña's hair on phones is a white shape with a grey, stepped parting (the same as Doña Lupe's); two guests at the back table fade in and out in points; the tables' cloth is even.
+
+## 24 Dec, 22:18 to 22:45: 6.7 → 7.4 (beside `town-loteria.jpg`)
+
+**To look at a round without the game**: `REAL_PORT=5212 node tools/real/loteria.mjs OUT --phone '{"name":"card","w":1280,"h":720,"t":2,"s":{"card":"gallo","n":1,"calls":4,"says":true},"area":[18,56,656,408]}'` (20 seconds; `area`: the part of the screen the panels leave free).
+- **The tables' cloths** are thick cotton now (new material `mantel`, in `clothTable`, so on the market's stalls, too): threads, long folds in what hangs, a cross where it lay folded, a few old spots; no more dark crack along the tables' edges.
+- **Don Beto**: his free hand opens towards the card while he speaks instead of flying out sideways; he looks at the card and into the picture (before, at players behind his back: his eyes rolled away). Moustache and hair greyer, no white beads.
+- **Doña Toña** has short grey curls instead of white strips. The deck is a pile of cards. The bulbs glare less by day. On computers the houses across the street are a little soft (`focus`, `aperture`; not seen here, the computer's town does not fit into this machine).
+Open: faces under the canopy a little flat; two empty chairs in front; the phone's upright picture has 570,000 triangles on this page (577,000 before), most of them the town's.
