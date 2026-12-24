@@ -116,7 +116,7 @@ export const SURFACES: Record<string, Surface> = {
     float g = fbm(p * 330., 330., 2), mid = fbm(p * 40. + n * 7., 40., 5), blot = fbm(p * 13. + n2 * 11., 13., 4), big = fbm(p * 3., 3., 4); vec3 c = cells(p * 230., 230., 1.), c2 = cells(p * 96., 96., 1.);
     vec3 b = mix(vec3(.395,.298,.25), vec3(.445,.37,.312), n); b = mix(b, vec3(.33,.295,.262), step(.70, n2) * .75); b = mix(b, vec3(.22,.198,.18), step(.93, fract(n2 * 7.7)) * .8); b *= .52 + mid * .5 + blot * .46;
     b *= .74 + g * .52; b = mix(b, vec3(.62,.565,.50), step(.86, c.z) * smoothstep(.45, .2, c.x) * .45); b = mix(b, b * .42, step(c.z, .13) * smoothstep(.45, .2, c.x) * .7 + step(.95, c2.z) * smoothstep(.08 + .3 * fract(c2.z * 91.), .04, c2.x + (g - .5) * .2) * .5);
-    b *= mix(.70, 1.03, rim); b = mix(b, vec3(.25,.22,.19), smoothstep(.55,.82,big) * .3); vec3 jo = mix(vec3(.12,.10,.083), vec3(.28,.235,.185), smoothstep(.55, .75, fbm(p * 7. + 4., 7., 4))) * (.6 + g * .8);
+    b *= mix(.70, 1.03, rim); b = mix(b, vec3(.25,.22,.19), smoothstep(.55,.82,big) * .3); vec3 jo = mix(vec3(.155,.13,.108), vec3(.29,.245,.195), smoothstep(.55, .75, fbm(p * 7. + 4., 7., 4))) * (.6 + g * .8);
     col = mix(jo, b, in_); h = in_ * .34 + rim * .30 + mid * .16 + (n - .5) * .12 + g * .18; r = mix(.98, .93 - rim * .05, in_);` },
   // the square: sawn limestone slabs, eight by ten in a picture (60 by 48 cm), laid in courses; grey and buff, worn round at their edges, chipped corners, dark earth in the joints, stains that go on from slab to slab
   plaza: { s: 4.8, d: 0.007, big: true, glsl: `

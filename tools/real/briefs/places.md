@@ -40,7 +40,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 | 21:32 |  |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
-| town street with the pink car | `town-car.jpg` | town-4 | 6.5 | 3 | 21:34 |  |
+| town street with the pink car | `town-car.jpg` | town-4 | 7.7 | 4 |  | the office's even shade lies on the road instead of leaves' spots; the pink car itself only drives by |
 | town gas station | `town-gas.jpg` | town-4 | 7.6 | 4 |  | side wall streaked too much; no spots of sun between the palms' shade on the paving; trunks without rings |
 | town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 7.5 | 4 |  | yellow blossoms (tree and bush) are flat blobs without petals; no spots of shade on the paving in front |
