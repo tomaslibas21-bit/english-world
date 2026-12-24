@@ -103,3 +103,9 @@ On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts
 - **Floor while one aims** (`calmFloor`): it only gets darker now, it no longer turns grey; the tiles round the rug more than the rug itself.
 - **Camera** (`TABLE_EYE`): nearer and closer to the middle of the table; the table is 7 % larger. Don Memo looks on from beside the middle of the table (on upright phones from the far end, where there is room for him).
 - **Grey and white hair** (`cast/hair.ts`, everybody one talks to): no longer violet and glittering: `gPale` (warmer, less shine), `gFar` (calmer where a hair is thinner than a pixel).
+
+## Handing over has a camera of its own: 25 Dec 00:12 (7.5 before, 8.0 now)
+- From "give" to the guest's thanks nothing lies over the picture, so the camera glides (0.9 s) from the work place to the photograph's view: Mía at the left, the guest and the tray in the middle, the learner's shoulder and arm at the right
+  (`handView` in `games/barista.ts`; phones held upright: nearer to the guest). It goes only when the tray really moves (whoever presses quickly still sees the pouring), and back for the next order.
+- The game puts the guest's bubble and the green tick by its own camera: `follow` gives the right places to `ui/look.css` (`data-hand`, `--hand-x` …). Not seen with a bubble in it yet: a test without recordings runs past it.
+- `play_at.mjs --light`: the phone's pictures at a computer's size (the computer's own don't fit into 8 GB).

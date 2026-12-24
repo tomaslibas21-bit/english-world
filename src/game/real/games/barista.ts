@@ -60,6 +60,18 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
   for (const t of Object.values(B.tools)) { put(t.o, ...t.at); darks.push([t.o, dark(t.at[0], t.at[1], 0.115, 0.115)]); } put(B.bucket, -2.46, -3.62); dark(-2.46, -3.62, 0.13, 0.13); put(B.board, -0.86, -3.0); dark(-0.86, -3.0, 0.52, 0.24, false, 0.045); put(B.slab, -1.62, -3.215, 0, 1.08); put(B.stacks, 0, 0); for (const [x, z] of [[-0.42, -3.42], [-0.30, -3.40], [-0.36, -3.56], [-0.50, -3.56]]) dark(x, z, 0.075, 0.075); put(B.till, -2.42, -3.02, 0.35); { const c = below(0.15, 0.075, 0.035, false); c.position.set(-2.42, TOP + 0.0012, -3.02); c.rotation.y = 0.35; root.add(c); } B.scoop.visible = B.tongs.visible = false; root.add(B.scoop, B.tongs); const SCOOP = V3(-2.46, TOP + 0.128, -3.62), TONGS = V3(-1.90, TOP + 0.024, -3.17); B.scoop.position.copy(SCOOP); B.scoop.visible = true; B.scoop.rotation.set(0.35, 0.5, 0); B.tongs.position.copy(TONGS); B.tongs.visible = true; B.tongs.rotation.set(0, 0.12, 0); put(B.side, -2.08, -3.055); dark(-2.08, -3.055, 0.30, 0.25, false, 0.045);
   const homes = new Map<THREE.Object3D, { p: V; q: THREE.Quaternion }>(); for (const o of [...Object.values(B.tools).map((t) => t.o), B.scoop, B.tongs]) homes.set(o, { p: o.position.clone(), q: o.quaternion.clone() });
   const LIDS = V3(-2.095, TOP, -3.275); put(B.pile, LIDS.x, LIDS.z); dark(LIDS.x, LIDS.z, 0.085, 0.085);
+  /** the camera of the handing over: how far it has come (0 to 1) */ let near2 = 0; const hand = new THREE.PerspectiveCamera(), eyeAt = V3(), eyeTo = V3();
+  const handView = (cam: THREE.PerspectiveCamera, size: THREE.Vector2, k: number) => {
+    const tall = size.x < size.y, H = tall ? [-1.12, 1.66, -4.55, -1.42, 1.22, -2.6, 46] : [-1.00, 1.53, -4.35, -1.36, 1.17, -2.4, 41];
+    eyeAt.set(H[0], H[1], H[2]); eyeTo.set(H[3], H[4], H[5]); hand.position.copy(eyeAt); hand.up.set(0, 1, 0); hand.lookAt(eyeTo);
+    // (from one lens into the other: what the game's camera shows as zoom and shift goes over in the picture itself)
+    const P = cam.projectionMatrix.clone(); hand.fov = H[6]; hand.aspect = size.x / size.y; hand.near = cam.near; hand.far = cam.far; hand.updateProjectionMatrix(); cam.position.lerp(hand.position, k); cam.quaternion.slerp(hand.quaternion, k); const E = P.elements, F = hand.projectionMatrix.elements; for (let i = 0; i < 16; i++) E[i] += (F[i] - E[i]) * k; cam.projectionMatrix.copy(P); cam.projectionMatrixInverse.copy(P).invert(); cam.updateMatrixWorld(true);
+  };
+  // (what the guest says and the green tick go along: the game puts them where its own camera sees face and cup; ui/look.css takes these instead)
+  const spot = V3(), page = document.documentElement; let led = false; const follow = (cam: THREE.PerspectiveCamera | null, at: V | null, cup: THREE.Object3D | null) => {
+    if (!cam) { if (led) { led = false; delete page.dataset.hand; } return; } if (!led) { led = true; page.dataset.hand = ""; } const set = (k: string, x: number, y: number) => { page.style.setProperty(`--${k}-x`, `${((1 + x) * 50).toFixed(1)}%`); page.style.setProperty(`--${k}-y`, `${((1 - y) * 50).toFixed(1)}%`); };
+    if (at) { spot.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(0.27).add(at).project(cam); set("hand", spot.x, spot.y); } if (cup) { cup.getWorldPosition(spot).y += 0.16; spot.project(cam); set("cup", spot.x, spot.y); }
+  };
   // ---- the stream: from a spout into the cup
   const stream = new Stream(new THREE.MeshPhysicalMaterial({ roughness: 0.12, envMapIntensity: 1.1 })); root.add(stream.mesh); let gives: { key: string; on: boolean; k: number } | null = null; const lip = V3(), pool = V3(), wander = V3();
   // ---- the machine at the end of the counter runs: coffee into two cups, steam
@@ -183,7 +195,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
   const scene: Scene<BaristaView> & { who(): object } = {
     ready, own, /** (for measuring: tools/real/barista-hold.mjs) */ who: () => ({ L, R, me, way, order, guests: [...guests.values()], stream, tools: B.tools, moving }),
     enter() { root.visible = true; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = false; }); me.on(); me.folds = true; hero.things = false; if (hero.who === "woman") hero.wind = V3(0, 0, -2.6); /* (her hair stays behind her shoulders while she bends over the counter) */ index = -1; was = ""; sharp = 0; },
-    leave() { root.visible = false; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = true; }); me.off(); hero.things = true; hero.wind = null; hero.look = null; hero.chat = false; clear(); for (const h of heads.splice(0)) h.p.passes = null; for (const g of guests.values()) { if (g.a) g.a.body = null; g.L?.forget(); g.R?.forget(); if (g.order) drop(g.order); if (g.id !== MIA && g.a) g.a.root.visible = false; } guests.clear(); order?.dispose(); order = null; },
+    leave() { root.visible = false; follow(null, null, null); near2 = 0; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = true; }); me.off(); hero.things = true; hero.wind = null; hero.look = null; hero.chat = false; clear(); for (const h of heads.splice(0)) h.p.passes = null; for (const g of guests.values()) { if (g.a) g.a.body = null; g.L?.forget(); g.R?.forget(); if (g.order) drop(g.order); if (g.id !== MIA && g.a) g.a.root.visible = false; } guests.clear(); order?.dispose(); order = null; },
     update(f): Lens {
       const v = f.now, dt = f.dt, over = v.step === "closing" || v.step === "score"; let cut = index < 0; if (v.step === "intro" && was !== "intro") { for (const g of guests.values()) { g.here = false; if (g.order) drop(g.order); g.order = null; g.L?.forget(); g.R?.forget(); if (g.a && g.id !== MIA) g.a.root.visible = false; } index = -1; cut = true; want(0); want(1); } was = v.step;
       // (whoever has not got theirs yet gets it first, however quick the game goes on)
@@ -205,12 +217,14 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
       people(f, offers); glances(dt); order?.tick(dt, f.cam); for (const g of guests.values()) g.order?.tick(dt, f.cam);
       const T0 = S.time.value % 17; puffs.forEach((p, i) => p.update(f.cam, 0.35 + 0.65 * ss(0, 2, T0 - i * 4) * ss(11, 7, T0 - i * 4))); runs.forEach((m, i) => { const on = T0 - (i > 1 ? 4 : 0); m.visible = on > 0.5 && on < 8.5; });
       const cents = v.price; if (cents !== price) { price = cents; B.show.set(cents === null ? "$0" : priceText(cents)); }
+      // (while the order is handed over and paid nothing lies over the picture: from close behind the learner's shoulder, Mía, the guest and the tray in it, as on the photograph; to the work place again for the next order)
+      { const on = (v.step === "handover" || v.step === "price" || v.step === "thanks" || v.step === "reply") && (way.does === "over" || way.does === "both" || !!guests.get(v.customer)?.order || near2 > 0); /* (whoever presses quickly still sees all of the work: only when the tray really goes) */ near2 = f.fresh ? (on ? 1 : 0) : clamp(near2 + (on ? dt / 0.9 : -dt / 0.8), 0, 1); if (near2 > 0) handView(f.cam, f.size, near2 * near2 * (3 - 2 * near2)); follow(near2 > 0 ? f.cam : null, face, (guests.get(v.customer)?.order ?? order)?.cup ?? null); }
       // (sharp is what is worked on, 40 cm before and behind it; and whoever one looks at once they have it)
       const wide = v.step === "intro", at0 = order && !order.emptied ? order.cup.getWorldPosition(va) : null, to = wide ? 0 : at0 && (working || moves || build) ? f.cam.position.distanceTo(at0) + 0.06 : face ? f.cam.position.distanceTo(face) - 0.05 : 0; sharp = !sharp || !to ? to : near(sharp, to, dt, 5); soft = near(soft, at0 && (working || moves || build) ? 0.0020 : 0.0019, dt, 4); return { focus: sharp, aperture: sharp ? soft : 0 };
     },
     feet: () => [...guests.values()].filter((g) => g.a?.root.visible && g.here).map((g) => [g.a!.root.position.x, g.a!.root.position.z, g.a!.root.rotation.y, false]),
     keep: (x, z) => x < -3.6 || z > 0.2,
-    dispose() { gone = true; this.leave(); for (const a of made.values()) a.dispose(); root.removeFromParent(); for (const p of puffs) p.dispose(); for (const m of runs) (m.material as THREE.Material).dispose(); drip.dispose(); T.dispose(); B.show.dispose(); stream.dispose(); },
+    dispose() { gone = true; follow(null, null, null); this.leave(); for (const a of made.values()) a.dispose(); root.removeFromParent(); for (const p of puffs) p.dispose(); for (const m of runs) (m.material as THREE.Material).dispose(); drip.dispose(); T.dispose(); B.show.dispose(); stream.dispose(); },
   };
   return scene;
 }

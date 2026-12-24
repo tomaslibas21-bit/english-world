@@ -382,3 +382,7 @@ html[data-look="film"] body { font-weight: 500; }
 }
 /* on a phone the buttons are a fifth paler while the thumb is on the stick */
 html[data-look="film"][data-thumb] .hud :is(.toolbar .icon-btn, .jump-btn, .minimap) { opacity: 0.8; transition: opacity 200ms ease; }
+
+/* ---------- the barista's handing over has a camera of its own (games/barista.ts): the guest's words and the tick follow it ---------- */
+html[data-look="film"][data-hand] .barista-cue { --inset: clamp(10px, var(--hand-x), calc(100% - 142px)); --top: max(calc(55px + env(safe-area-inset-top)), calc(var(--hand-y) - 17px)); }
+html[data-look="film"][data-hand] .barista-landing { left: var(--cup-x) !important; top: var(--cup-y) !important; }
