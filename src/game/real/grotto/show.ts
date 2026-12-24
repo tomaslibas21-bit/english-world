@@ -41,7 +41,7 @@ const free = (a: THREE.Vector3, b: THREE.Vector3) => { for (let i = 1; i <= 16; 
 const POSTS = [...STONES.map((s) => ({ x: s.x, z: s.z, r: 0.75 }))];
 
 /** a face by the guardian's fire */
-const FIRE = new THREE.Vector3(0.95, 0.60, 0.32);
+const FIRE = new THREE.Vector3(4.2, 2.7, 1.45);
 const open = (a: THREE.Vector3, b: THREE.Vector3) => free(a, b) > 0.99;
 
 export class Show {
