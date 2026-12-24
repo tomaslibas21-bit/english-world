@@ -4071,6 +4071,14 @@ export class Game implements GameApi {
       follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
       woman: !!this.playerLook.female, gait: () => (this.gaitOn ? this.gait : null), rig: () => this.rig, still: () => this.pointer.down || !useStore.getState().settings.cameraFollow, free: () => this.talkLayout, guide: () => this.guidance.group,
+      // (a lost graphics context, on phones whenever one has been in another app for a while: pictures of the town until it is all there again)
+      away: (until) => {
+        if (this.disposed) return;
+        this.lookWaits = true;
+        const v = new Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, false), c = this.cinematic; v.step(0.3);
+        const whole = until.then(async () => { v.step(0.8); if (c && this.zone.interior && c.room(this.zone.id)) await c.prepare(this.zone.id, true); });
+        void Promise.race([whole, new Promise((ok) => setTimeout(ok, 60000))]).catch(() => undefined).then(() => { this.lookWaits = false; if (this.disposed) v.dispose(); else v.lift(); });
+      },
     }))).then(async (c) => {
       if (this.disposed) { c.dispose(); return; }
       this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
