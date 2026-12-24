@@ -10,8 +10,8 @@ import type { Now } from "./part";
 /** `n`: puffs, `life`: seconds, `up`: how fast they rise (m/s), `from`, `to`: how large (m), `a`: how thick, `wide`: from how wide a place, `c`: colour, `far`: seen from how far (m) */
 interface Kind { n: number; life: number; up: number; from: number; to: number; a: number; wide: number; c: [number, number, number]; far: number }
 const KINDS: Record<string, Kind> = {
-  chimney: { n: 26, life: 9, up: 1.15, from: 0.22, to: 2.3, a: 0.34, wide: 0.08, c: [0.62, 0.62, 0.64], far: 170 }, grill: { n: 16, life: 5, up: 0.75, from: 0.14, to: 1.05, a: 0.22, wide: 0.25, c: [0.6, 0.61, 0.64], far: 60 },
-  pot: { n: 16, life: 2.8, up: 0.55, from: 0.10, to: 0.6, a: 0.36, wide: 0.13, c: [0.95, 0.96, 0.98], far: 30 }, plate: { n: 10, life: 2.0, up: 0.5, from: 0.09, to: 0.45, a: 0.20, wide: 0.16, c: [0.9, 0.91, 0.94], far: 26 }, flue: { n: 9, life: 4.5, up: 0.8, from: 0.16, to: 0.95, a: 0.17, wide: 0.05, c: [0.85, 0.86, 0.88], far: 60 },
+  chimney: { n: 26, life: 9, up: 1.15, from: 0.22, to: 2.3, a: 0.42, wide: 0.08, c: [0.62, 0.62, 0.64], far: 170 }, grill: { n: 16, life: 5, up: 0.75, from: 0.14, to: 1.15, a: 0.5, wide: 0.25, c: [0.6, 0.61, 0.64], far: 60 },
+  pot: { n: 16, life: 2.8, up: 0.55, from: 0.10, to: 0.62, a: 0.6, wide: 0.13, c: [0.95, 0.96, 0.98], far: 30 }, plate: { n: 10, life: 2.0, up: 0.5, from: 0.09, to: 0.48, a: 0.42, wide: 0.16, c: [0.9, 0.91, 0.94], far: 26 }, flue: { n: 9, life: 4.5, up: 0.8, from: 0.16, to: 0.95, a: 0.26, wide: 0.05, c: [0.85, 0.86, 0.88], far: 60 },
 };
 export function makeSmoke(tier: Tier, time: { value: number }, field?: { map: THREE.Texture; at: THREE.Vector4 }) {
   const L = AIRS.filter((a) => KINDS[a.is]), thin = tier === "pc" ? 1 : 0.7, at: number[] = [], how: number[] = [], size: number[] = [], tint: number[] = []; let total = 0;
