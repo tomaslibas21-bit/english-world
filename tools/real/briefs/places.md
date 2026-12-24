@@ -37,7 +37,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.1 | 5 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood; the picture has less depth of colour |
 | room office | `room-office.jpg` | review-14 | 8.2 | 6 |  | the last light has to arrive; the rucksack under the high table is plain; the floor mirrors less than in the photograph; the name's letters a little ragged from far off |
 | room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
-| room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
+| room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 | 00:47 | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 | 00:18 | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 |  | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
