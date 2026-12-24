@@ -82,7 +82,6 @@ write `done` and the time. When none of the others is free: the last line, which
 | Games, third round D: karaoke and arcade | `review-17.md` D | taken, 24 Dec 21:07 |
 | Town, fourth round 9: the look of cars | `town-4.md` | done, 24 Dec 21:09 |
 | Games, third round C: gym | `review-17.md` C | done, 24 Dec 21:20 |
-| Games, third round D: karaoke and arcade | `review-17.md` D | taken, 24 Dec 21:32 |
 | Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | done, 24 Dec 20:49 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
