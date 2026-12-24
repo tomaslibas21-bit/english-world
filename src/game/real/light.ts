@@ -49,12 +49,14 @@ export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry,
   return sky;
 }
 
-/** three.js's sun shadow with a steady pattern of `taps` samples instead of five that flicker from pixel to pixel. */
-export function steadyShadow(fragmentShader: string, taps: number) {
+/** three.js's sun shadow with a steady pattern of `taps` samples instead of five that flicker from pixel to pixel.
+ *  `soft`: the edge grows with how far away the thing is that throws it (a chair's foot sharp, a roof's edge soft): a look round first at two depths. */
+export function steadyShadow(fragmentShader: string, taps: number, soft = false) {
   const C = THREE.ShaderChunk.shadowmap_pars_fragment, a = C.indexOf("float phi = interleavedGradientNoise"), b = C.indexOf("}", C.indexOf(") * 0.2;", a));
   if (a < 0 || b < 0) return fragmentShader;
   const T = Array.from({ length: taps }, (_, i) => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, ${taps}, phi ) * radius, shadowCoord.z ) )`).join(" + ");
-  const own = C.slice(0, a) + `float phi = ${taps > 8 ? "0.6" : "0.0"}; shadow = ( ${T} ) * ${(1 / taps).toFixed(6)};\n` + C.slice(b);
+  const look = (z: string) => [0, 1, 2, 3, 4].map((i) => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, 5, 1.1 ) * radius * 2.0, shadowCoord.z - ${z} ) )`).join(" + "), wide = `radius *= 0.5 + 0.5 * smoothstep( 0.0, 0.5, 1.0 - ( ${look("0.009")} ) * 0.2 ) + 0.8 * smoothstep( 0.0, 0.5, 1.0 - ( ${look("0.045")} ) * 0.2 );`;
+  const own = C.slice(0, a) + `float phi = ${taps > 8 ? "0.6" : "0.0"}; ${soft ? wide : ""} shadow = ( ${T} ) * ${(1 / taps).toFixed(6)};\n` + C.slice(b);
   return fragmentShader.replace("#include <shadowmap_pars_fragment>", own);
 }
 

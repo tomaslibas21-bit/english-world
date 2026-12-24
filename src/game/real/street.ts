@@ -216,7 +216,7 @@ export function buildStreet(k: Kit) {
   // wires across the street between leaning wooden poles
   const pole = (x: number, z: number, h: number) => { k.tube("wood", [[x, 0, z], [x + 0.05, h, z]], (t) => 0.13 - t * 0.04, 9, { tint: hex("#8d7355"), lm: 4 }); k.box("wood", x + 0.05, h - 0.9, z, 0.1, 0.12, 1.9, { tint: hex("#8d7355"), lm: 3, skip: "" }); };
   pole(100.6, -14.0, 8.6); pole(74.6, -14.0, 8.6); pole(48, -14, 8.6);
-  for (const [x0, x1] of [[74.6, 100.6], [48, 74.6], [100.6, 126]]) for (const dz of [-0.85, -0.3, 0.3, 0.85]) { const p: V3[] = []; for (let i = 0; i <= 14; i++) { const t = i / 14; p.push([x0 + (x1 - x0) * t, 7.86 - Math.sin(t * Math.PI) * (0.5 + 0.12 * Math.abs(dz)) + (x1 > 120 ? t * 0.8 : 0), -14 + dz * (x1 > 120 ? 1 - t * 0.6 : 1) + (x1 > 120 ? t * -2 : 0)]); } k.tube("rubber", p, 0.011, 3, { tint: [0.02, 0.02, 0.02], lm: 0.6 }); }
+  for (const [x0, x1] of [[74.6, 100.6], [48, 74.6], [100.6, 126]]) for (const dz of [-0.85, -0.3, 0.3, 0.85]) { const p: V3[] = []; for (let i = 0; i <= 14; i++) { const t = i / 14; p.push([x0 + (x1 - x0) * t, 7.86 - Math.sin(t * Math.PI) * (0.5 + 0.12 * Math.abs(dz)) + (x1 > 120 ? t * 0.8 : 0), -14 + dz * (x1 > 120 ? 1 - t * 0.6 : 1) + (x1 > 120 ? t * -2 : 0)]); } k.tube("wire", p, 0.011, 3, { tint: [0.02, 0.02, 0.02], lm: 0.6 }); }
 }
 /** The clay pots: x, z, size. */
 export const POTS: [number, number, number][] = [[126.15, 2.35, 1.05], [132.35, 2.0, 1.15], [132.9, -1.9, 1.25], [132.9, -14.3, 1.25], [126.3, 5.35, 0.85], [132.9, -4.9, 0.95], [132.9, -11.2, 0.95]];
