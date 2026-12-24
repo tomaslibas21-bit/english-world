@@ -77,6 +77,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
     const hit = made.get(name); if (hit) return hit;
     // what shines by itself (a lamp's glass, a screen): its tint is its light
     if (name === "glow") { const g = new THREE.MeshBasicMaterial({ vertexColors: true }); g.name = "real-glow"; made.set(name, g); return g; }
+    if (name.endsWith("-lit")) { const g = new THREE.MeshBasicMaterial({ vertexColors: true, map: L.sheets?.[name.slice(0, -4)] ?? null, alphaTest: 0.4 }); g.name = "real-lit"; made.set(name, g); return g; }
     const sheet = L.sheets?.[name.replace(/-.*/, "")], d = sheet ? { surf: "plain", special: "in" as const, env: name.endsWith("-gloss") ? 1 : 0.45, rough: name.endsWith("-gloss") ? 0.4 : 1.25, bump: 0 } as Def : DEFS[name] ?? MORE[name] ?? DEFS.plain, t = L.surfaces[d.surf];
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 1, metalness: d.metal ?? 0, shadowSide: THREE.DoubleSide, envMapIntensity: d.env ?? 0.6, map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(d.bump ?? 1, d.bump ?? 1) });
     if (name === "thatch" || d.two) m.side = THREE.DoubleSide; // (the fringe of a palapa is seen from under it too)

@@ -10,7 +10,7 @@ export type Side = "back" | "front" | "left" | "right";
 /** A lamp: where its light comes from, its colour and how strong it is (a 60 W bulb's light is about 9). */
 export interface Lamp { p: V3; power: number; color?: RGB; r?: number }
 /** An opening in a wall. `x`: its left edge from the wall's left end, seen from inside; `y`: its lower edge. */
-export interface Hole { x: number; y: number; w: number; h: number; /** how high the round top is */ arch?: number }
+export interface Hole { x: number; y: number; w: number; h: number; /** how high the round top is */ arch?: number; /** an alcove instead: so deep, with a back of its own */ blind?: number }
 export interface RoomSpec {
   id: string; /** which way the building looks in the town (plan.ts) */ face: Face; /** the ceiling's height */ h: number;
   /** the light map's size on computers (half of it on phones): 1024, or 2048 for the halls */ size?: number;
@@ -41,6 +41,6 @@ export class RoomSet {
   sheet(size: number): { canvas: HTMLCanvasElement; k: number } { const canvas = document.createElement("canvas"), q = size / SHEET, used = Math.min(SHEET, Math.ceil((this.row.y + this.row.h + 4) / 16) * 16); canvas.width = size; canvas.height = Math.max(4, Math.round(used * q)); const g = canvas.getContext("2d")!; for (const p of this.pics) { g.save(); g.setTransform(q, 0, 0, q, p.x * q, p.y * q); g.beginPath(); g.rect(-2, -2, p.w + 4, p.h + 4); g.clip(); p.draw(g, p.w, p.h); g.restore(); } return { canvas, k: SHEET / used }; }
   /** Goes to a wall: x along it from its left end as one looks at it from inside, y up, z out of it into the room. */
   wall(side: Side, fn: (k: Kit, len: number) => void) { const { w, d } = this, [x, z, r, l] = ({ back: [-w / 2, -d / 2, 0, w], right: [w / 2, -d / 2, -Math.PI / 2, d], left: [-w / 2, d / 2, Math.PI / 2, d], front: [w / 2, d / 2, Math.PI, w] } as Record<Side, number[]>)[side]; this.k.at(x, 0, z, r, () => fn(this.k, l)); }
-  lamp(p: V3, power: number, color: RGB = [1, 0.7, 0.42], r = 0.05) { this.lamps.push({ p: this.k.place(p).p, power, color, r }); }
+  lamp(p: V3, power: number, color: RGB = [1, 0.76, 0.52], r = 0.05) { this.lamps.push({ p: this.k.place(p).p, power, color, r }); }
 }
 export { hex, mul, type PieceOpts, type RGB, type V3 };
