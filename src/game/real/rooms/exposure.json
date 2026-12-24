@@ -2,7 +2,7 @@
  "airport": 0.881,
  "apartments": 1,
  "bank": 0.82,
- "car-rental": 0.786,
+ "car-rental": 0.84,
  "clinic": 0.44,
  "dans-house": 0.92,
  "gas-station": 0.42,
@@ -19,10 +19,10 @@
  "salon": 0.506,
  "sproutly": 0.917,
  "station": 0.949,
- "sunny-cup": 0.591,
+ "sunny-cup": 0.72,
  "the-pier": 1.1,
  "threads": 0.583,
  "town-hall": 0.68,
- "trattoria": 1.1,
+ "trattoria": 1.05,
  "visitor-center": 1.1
 }
