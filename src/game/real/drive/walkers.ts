@@ -6,14 +6,15 @@ import * as THREE from "three";
 import type { Walker } from "../../ambient";
 import { rng } from "../kit";
 import type { Folk, One, Spot } from "../folk";
+import type { Leash } from "../life/part";
 import type { Ambient } from "../../ambient";
 
 const MEN = ["luis", "rene", "mark", "beto", "gael"], WOMEN = ["ana", "sophie", "ines", "pili", "lucy"], wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
-interface Led { w: Walker; o: One; x: number; z: number }
+interface Led { w: Walker; o: One; x: number; z: number; /** how long ago something startled them (s) */ since: number }
 /** A car people keep clear of: middle, heading, half its length and width, how fast it goes. */
 export interface Danger { x: number; z: number; h: number; hl: number; hw: number; v: number }
 export class Walkers {
-  private led: Led[] = []; private theirs = new Set<One>(); private off = new Map<One, { x: number; z: number; v: number }>();
+  private led: Led[] = []; private all: Led[] = []; private theirs = new Set<One>(); private off = new Map<One, { x: number; z: number; v: number }>();
   /** `known`: where the game's own people stand (a car stops for them, so they need not step aside) */
   constructor(readonly folk: Folk, ambient: Ambient, known: readonly { x: number; z: number }[]) {
     const W = ambient["walkers"], r = rng(311), spots = folk.people.slice(), here = known.map((k) => spots.find((o) => !o.s.way && Math.hypot(o.x - k.x, o.z - k.z) < 1.2)), pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
@@ -21,7 +22,7 @@ export class Walkers {
     for (const w of W) {
       const p = w.ch.root.position, L = w.look, man = !w.female; if (w.kind !== "walk") { const q = spots.find((o) => !o.s.way && !o.s.act && Math.hypot(o.x - p.x, o.z - p.z) < 1.5 && !this.theirs.has(o)); if (q) { this.theirs.add(q); continue; } if (w.kind === "sit") continue; }
       const who = pick(man ? MEN : WOMEN), move = w.kind === "walk" ? (man ? "walkA" : pick(["walkB", "walkC"])) : pick(["talkA", "talkB", "shift", "hip"]), s: Spot = { who, x: p.x, z: p.z, rot: w.heading, move, t: r() * 9, size: 0.96 + r() * 0.07, wear: { skin: L?.skin, hair: L?.hair.color, top: L?.top, bottom: L?.bottom }, print: [pick([0, 0, 1, 2, 3, 5]), who === "ana" || who === "ines" ? 2 : 0, pick(["#fff1da", "#20303c", "#c23b6e", "#1f7f7c", "#f0b63c"])] };
-      if (w.kind === "walk") { s.way = [[p.x, p.z], [p.x + 1, p.z]]; s.led = (o, dt) => this.follow(l, o, dt); } const o = folk.add(s); if (!o) continue; this.theirs.add(o); const l: Led = { w, o, x: p.x, z: p.z }; o.x = p.x; o.z = p.z; o.rot = w.heading; if (w.kind === "walk") this.led.push(l);
+      if (w.kind === "walk") { s.way = [[p.x, p.z], [p.x + 1, p.z]]; s.led = (o, dt) => this.follow(l, o, dt); } const o = folk.add(s); if (!o) continue; this.theirs.add(o); const l: Led = { w, o, x: p.x, z: p.z, since: 9 }; o.x = p.x; o.z = p.z; o.rot = w.heading; this.all.push(l); if (w.kind === "walk") { this.led.push(l); this.leash(l); }
     }
   }
   /** the game moves them by its own steps: the figure goes there, looks where it goes, and its legs keep the pace */
@@ -33,7 +34,8 @@ export class Walkers {
   }
   /** before the townspeople are drawn: those the game does not know step out of a moving car's way, and back when it has gone */
   yield(dt: number, cars: readonly Danger[]) {
-    if (dt <= 0) return; for (const o of this.folk.people) {
+    if (dt <= 0) return; for (const l of this.all) { l.since = l.w.hop !== undefined ? 0 : l.since + dt; const to = l.since < 0.55 ? 1 : 0; l.o.start += (to - l.o.start) * (1 - Math.exp(-dt * (to ? 16 : 3.2))); }
+    for (const o of this.folk.people) {
       if (this.theirs.has(o) || o.s.act || o.s.lie || o.s.seat !== undefined || o.s.play || o.s.move === "ground") continue; let px = 0, pz = 0, q = this.off.get(o);
       for (const c of cars) { const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; const s = Math.sin(c.h), k = Math.cos(c.h), u = dx * s + dz * k, w = dx * k - dz * s, ahead = Math.min(9, Math.abs(c.v) * 0.95), hw = c.hw + 0.75, a = c.v >= 0 ? -c.hl - 0.6 : -c.hl - 0.6 - ahead, b = c.v >= 0 ? c.hl + 0.6 + ahead : c.hl + 0.6; if (u < a || u > b || Math.abs(w) > hw) continue; const side = w >= 0 ? 1 : -1, need = hw - Math.abs(w); px += k * side * need; pz -= s * side * need; }
       if (!px && !pz && !q) continue; if (!q) this.off.set(o, (q = { x: 0, z: 0, v: 0 })); const need = Math.hypot(px, pz), back = Math.hypot(q.x, q.z);
@@ -44,6 +46,9 @@ export class Walkers {
   }
   /** somebody who has a place of their own walks: the legs of the strollers for as long as it takes */
   private walk(o: One, dt: number, v: number) { void dt; o.v = v; }
+  /** the dogs some of them lead (life/pets.ts draws them) */
+  readonly dogs: Leash[] = [];
+  private leash(l: Led) { const d = l.w.dog; if (d) this.dogs.push({ o: l.o, at: d.root.position, get heading() { return d.heading; }, get sit() { return d["sitting"]; }, get sniff() { return d["sniff"] > 0; }, size: 0.8 + d.root.scale.x * 0.12, coat: this.dogs.length * 2 + 1 }); }
   /** the figure that stands for one of the game's passers-by */
   of(w: Walker): One | null { return this.led.find((l) => l.w === w)?.o ?? null; }
 }

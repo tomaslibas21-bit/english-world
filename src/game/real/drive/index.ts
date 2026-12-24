@@ -52,6 +52,8 @@ export class Drive {
   get aboard(): boolean { return this.lift.aboard && !!this.fleet; }
   /** whose voice Don Rigo's mouth goes with, while he is with one of his cars; null: he is at his stand */
   get voice(): { talking?: number; mouthOpen?: number; vowel?: (() => number | null) | null } | null { return this.talk?.on ? this.talk.voice : this.lift.busy ? (this.lift.voice as { talking?: number } | undefined) ?? { talking: 0, mouthOpen: 0 } : null; }
+  /** the dogs the game's passers-by lead */
+  get leads() { return this.walkers?.dogs ?? []; }
   get focus(): number { return this.lift.on ? this.lift.focus : this.talk?.focus ?? 0; }
   get aperture(): number { return this.lift.on ? this.lift.aperture : this.talk?.aperture ?? 0; }
   get car(): Live | null { return this.fleet?.of(this.ride) ?? null; }
