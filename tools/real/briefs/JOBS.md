@@ -47,4 +47,4 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | The camera: rooms on phones held upright, people in the way, tight places | `camera.md` | taken, 24 Dec 17:12 |
 | Talks as in a film: camera, the learner's gestures, light on faces | `talks.md` | taken, 24 Dec 17:38 |
 | In the water: what the two wear, how they swim | `water.md` | taken, 24 Dec 17:46 |
-| Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | free |
+| Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | taken, 24 Dec 17:47 |
