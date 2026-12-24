@@ -10,3 +10,4 @@ cracks. New: a yellow trolley with what came back ("por acomodar"), the children
 **Car rental: done.** Darker sage tiles with joints one sees, oil and tyre marks, chipped green paint, water with lime and rings on the table, the house's first car as a toy on the counter.
 **Bus station: done.** The luggage on and by the benches had not been there since the second round (its line had slipped behind a comment): it is back, with a market bag (`halls.ts` `marketBag`), a backpack and a cloth case in the first metres. Darker, worn benches, a little out of line; calmer tiles;
 ways and wheels worn into the floor, runs under the half moons.
+**Museum: done.** Slabs of stone on the floor instead of plain tiles, the far wall a stronger red; the great stele cut twice as deep, its edges broken, turned to whoever comes in; a glass case in the first metres (painted bowl, two blades of obsidian); stains, cracks, worn ways.
