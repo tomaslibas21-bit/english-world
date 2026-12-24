@@ -2,7 +2,7 @@
 // lens dissolve as a whole, in fine points (person.ts); their shade stays. Nothing of it while two people talk (`a.w` = 0).
 import * as THREE from "three";
 /** A walk with the camera behind the learner: what stands between `a` and `b` is left out, `a.w` metres round the line. `me`: the learner's feet (x, z) and how much of them is seen (1 = all: only where the camera can't get away from them it is less). */
-export const SEE = { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector3(0, 1, 0) }, me: { value: new THREE.Vector3(1e6, 1e6, 1) } };
+export const SEE = { a: { value: new THREE.Vector4(0, 0, 0, 0) }, b: { value: new THREE.Vector3(0, 1, 0) }, me: { value: new THREE.Vector3(1e6, 1e6, 1) } };
 const ON = 0.4, OFF = 0.66, NEAR = 0.85, FAR = 1.4;
 /** (a person is where their feet are: everything they wear goes with them) */
 export const GONE_V = `uniform vec4 uSeeA; uniform vec3 uSeeB, uSeeMe; varying float vGone;
