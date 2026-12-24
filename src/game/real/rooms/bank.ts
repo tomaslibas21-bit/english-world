@@ -24,7 +24,7 @@ const PAINT = hex("#ebe7dc"), SLAB = hex("#b4b3ab"), ROCK = hex("#4a5560"), LIME
 const P = Math.PI;
 const people: Spot[] = [
   // (the game's two guests, where it has them)
-  { who: "mark", x: 1.7, z: -1.9, rot: P, move: "shift", hold: "phone", t: 3, wear: { top: "#e4ded0", bottom: "#46566a" } }, { who: "lucy", x: -6, z: 3.3, rot: P, move: "wait", t: 1, wear: { top: "#c9785a", bottom: "#efe6d6" } },
+  { who: "mark", x: -3.0, z: 1.42, rot: P - 0.35, move: "shift", hold: "phone", t: 3, wear: { top: "#e4ded0", bottom: "#46566a" } }, { who: "lucy", x: -6, z: 3.3, rot: P, move: "wait", t: 1, wear: { top: "#c9785a", bottom: "#efe6d6" } },
   // the tellers beside Ricardo and whom they serve
   { who: "pili", x: -3.3, z: -4.8, rot: 0, move: "talkA", t: 2, wear: { top: "#f1efe9", bottom: "#1d2f4c", hair: "#2b1d16" } }, { who: "luis", x: 3.3, z: -4.8, rot: 0, move: "talkB", t: 5, wear: { top: "#dfe7f0", bottom: "#1d2f4c" } }, { who: "maggie", x: -3.2, z: -2.72, rot: P, move: "talkB", t: 1, wear: { top: "#7e8f86", bottom: "#e9dfcb" } }, { who: "rene", x: 3.4, z: -2.7, rot: P + 0.1, move: "wait", t: 4, wear: { top: "#e8cfa2", bottom: "#4d4a44" } },
   // whoever opens an account, at the desk
