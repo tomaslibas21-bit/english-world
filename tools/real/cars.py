@@ -24,13 +24,13 @@ def convertible(q=FINE):
     fwd, aft, high = lambda p: 1.9 - p[:, 2], lambda p: 1.9 + p[:, 2], lambda p: .7 - p[:, 1]
     for w, r in ((zf, .378), (zr, .372)): m = cut(m, inside(arch(w, R + .004, r, .985), "side"), S)
     pit = inside(outline([(-1, .645), (.60, .645), (.735, .53), (.748, .1), (.745, -.9), (.70, -1.28), (.5, -1.33), (-1, -1.35)], .07), "top"); m = cut(m, pit, S, high)
-    m = cut(m, inside(ring(.672, .662, .0935), "front"), S, fwd); m = cut(m, inside(ring(.715, .775, .058, .073), "front"), S, aft)
+    if not FAR[0]: m = cut(m, inside(ring(.672, .662, .0935), "front"), S, fwd); m = cut(m, inside(ring(.715, .775, .058, .073), "front"), S, aft)
     GR = outline([(-1, .515), (.40, .515, .02), (.515, .60, .035), (.485, .69, .04), (-1, .705)], .03); m = cut(m, inside(GR, "front"), S, fwd)
     H, m = part(m, inside(outline([(-1, .80), (.655, .775, .03), (.625, 1.4), (.575, 2.085, .05), (-1, 2.115)], .02), "top"), S, also=high)
     m = refine(m, S, lambda p: np.where(np.linalg.norm(p - [.56, .58, -2.13], axis=1) < .07, .022, 9.))
     boot = inside(outline([(-1, -1.575), (.60, -1.56, .06), (.575, -3, 0), (-1, -3)], .02), "top"); T, m = part(m, lambda p: smax(boot(p), .565 - p[:, 1], .05), S)
     front = [(.612, 2), (.625, .80), (.60, .45), (.55, .30, .06)]; D, m = part(m, inside(outline([*front, (-.50, .30, .06), (-.535, .45), (-.55, .80), (-.56, 2)], .3), "side"), S)
-    wing, m = part(m, along([*[p[:2] for p in front[:3]], (.57, .33), (.555, .1)], "side"), S)
+    wing, m = part(m, along([*[p[:2] for p in front[:3]], (.57, .33), (.555, .1)], "side"), S) if not FAR[0] else (join([]), m)
     lip = lambda p: (np.abs(pit(p)) < .012) & (p[:, 1] > .8)
     for n, p in dict(hood=H, boot=T, door=D, wing=wing, rest=m).items():
         o = rim(calm(p, q.tol * .25), .0025, .014, 1, .010 * (n == 'rest'), also=lambda x: ~lip(x)); o = rim(o, .012, .05, 3, 0, also=lambda x: lip(x) & (x[:, 1] > .85), down=(0, -1, 0)) if n in ("door", "rest", "wing") else o; c.add("paint" if n == "rest" else n, o, "door" if n == "door" else "body")
@@ -113,7 +113,7 @@ def coach(c, d):
     fk, bk = along(d.fbump, "side"), along(d.bbump, "side"); N, m = part(m, lambda p: -fk(p), S, also=FRONT(zf + .1)); E, m = part(m, bk, S, also=BACK(zr - .1))
     zw = fd[1][0]; wing, m = part(m, lambda p: zw - p[:, 2], S, also=UNDER(d.yb(zw) + .028)); cowl, m = split(m, both(inside(d.cowl, "top"), OVER(bl - .03), UNDER(d.ws[1] + .11)), S); c.add("black", cowl.lies())
     # lamps, grille, air intake: out of the front and the back
-    fl = inside(d.flamp, "front"); wing = fit(wing, fl, S); L1, wing = split(wing, both(fl, FRONT(d.zn - .34)), S)
+    fl = inside(d.flamp, "front"); wing = fit(wing, fl, S); L1, wing = split(wing, both(fl, FRONT(d.zn - .34)), S) if not (FAR[0] and "bare" in d) else (join([]), wing)
     if "amber" in d: amb, L1 = split(L1, lambda p: d.amber - p[:, 0], S); c.add("amber", M(amb.V - amb.N * .002, amb.N, amb.T).lies())
     if "bare" not in d: lampbox(c, L1, S, d.get("lampdeep", .06))
     [bowl(c, x, y, S.front([(x, y)])[0, 2] - dz, r) for x, y, r, dz in d.bowls]
@@ -320,7 +320,7 @@ def colectivo(q=FINE): return van(q, "colectivo")
 def ambulance(q=FINE): return van(q, "ambulance")
 # ---- a small round car of the sixties, of our own drawing: an egg between four loose wings
 def beetle(q=FINE):
-    q = Q(q.L * 1.2, q.tol * 1.6, q.turn * 1.2, q.k, q.small, q.bend * 1.7); c = Car("beetle", q); C = c.info = places(.31, .52, -.14, back=(.29, .56, -.83, .30), door=.66, belt=.905, mirror=(0, 1.305, .36), lean=.30, r=.195, tilt=.62)
+    q = Q(q.L * 1.2, q.tol * 1.6, q.turn * 1.2, q.k, q.small, q.bend and q.bend * 1.7); c = Car("beetle", q); C = c.info = places(.31, .52, -.14, back=(.29, .56, -.83, .30), door=.66, belt=.905, mirror=(0, 1.305, .36), lean=.30, r=.195, tilt=.62)
     R, zf, zr = .318, 1.22, -1.16
     def wings(f):
         # (each wing is a drop laid over a wheel, softly grown together with the body)
@@ -392,15 +392,16 @@ def garbage(q=FINE): return lorry(q, "garbage")
 
 # ---- the bus along the coast: nine metres, some thirty seats, the town's colours
 def bus(q=FINE):
-    c = Car("bus", q); R, zf, zr = .47, 2.62, -2.35; fl = .84; ze = 4.64; W = 1.20; q0 = Q(max(q.L * 1.9, .14), q.tol * 1.5, q.turn, q.k, q.small, q.bend * 1.6)
+    c = Car("bus", q); R, zf, zr = .47, 2.62, -2.35; fl = .84; ze = 4.64; W = 1.20; q0 = Q(max(q.L * 1.9, .14), q.tol * 1.5, q.turn, q.k, q.small, q.bend and q.bend * 1.6)
     seats = [(x, z) for z in np.arange(2.05, -3.6, -.80) for x in (.86, .42, -.42, -.86) if not (x < 0 and -.75 < z < .75)] + [(x, -4.05) for x in (.90, .45, 0, -.45, -.90)]
     C = c.info = places(.70, fl + .62, 3.42, lean=.12, floor=.50, tilt=1.02, r=.235, door=1.13, belt=1.45, mirror=(0, 2.22, 4.10), dz=.44, dy=.27); C["gas"] = [.60, fl + .17, 4.12]; C["rest"] = [.80, fl + .15, 4.12]; C["passenger"] = dict(hip=[-.42, fl + .46, 2.05], lean=.12, floor=fl); C["back"] = [dict(hip=[x, fl + .46, z], lean=.12, floor=fl) for x, z in seats]; C["roofed"] = True; C["band"] = [1.235, 9, -9, 9]
     d = c.d = Spec(belt=1.30, lo=lambda z: .36 + 0 * z, inw=1.10); low = line((.3, .035), (.45, .010), (.7, 0), (1.2, .004), (1.7, .022), (2.3, .070), (2.8, .13)); fn = line((.3, -.06), (.5, -.01), (.8, .005), (1.2, -.010), (1.7, -.075), (2.3, -.175), (2.7, -.26))
     def f(x, y, z):
         side = x - (W - low(y) + sum(.012 * np.exp(-((np.hypot(z - w, y - R) - .60) / .05) ** 2) for w in (zf, zr))); fr = z - (ze - .16 * np.abs(x / W) ** 2.6 + fn(y)); bk = -z - (ze - .09 * np.abs(x / W) ** 2.6 - .05 * np.maximum(y - 1.2, 0)); return smax(smax(smax(smax(side, fr, .17), bk, .13), y - (2.945 - .075 * (x / W) ** 2 - .05 * ss(3.0, 4.6, z)), .17), .36 - y, .05)
-    S = Surf(f); c.S = S; c.seam = lambda p: np.zeros(len(p), bool); m = shell(S, (.9, -4.2), (.90, 2.45, 4.1), np.r_[np.linspace(0, .9, 7), 1.0, 1.1, 1.2, 1.3], np.r_[.30, .42, .55, .7, .9, 1.1, 1.3, 1.6, 1.95, 2.3, 2.5, 2.65, 2.8, 2.92, 3.05], np.r_[-4.8, -4.65, -4.5, -4.35, np.linspace(-4.2, 4.1, 48), 4.3, 4.45, 4.6, 4.75]); m = refine(m, S, q0.L, q0.tol, q0.turn, bend=q0.bend)
+    S = Surf(f); c.S = S; c.seam = lambda p: np.zeros(len(p), bool); wz = [3.30, 3.92, 3.96, -4.40] + [e for lo_, hi_, n in ((3.25, -4.32, 6), (3.02, .70, 2), (-.70, -4.32, 3)) for i in range(n) for e in (lo_ - (lo_ - hi_) * (i + 1) / n + .045, lo_ - (lo_ - hi_) * i / n - .045)] + [3.13, -.6, .6, zf - .6, zf, zf + .6, zr - .6, zr, zr + .6]
+    m = (shell(S, (.9, -4.2), (.90, 2.45, 4.1), np.r_[np.linspace(0, .9, 7), 1.0, 1.1, 1.2, 1.3], np.r_[.30, .42, .55, .7, .9, 1.1, 1.3, 1.6, 1.95, 2.3, 2.5, 2.65, 2.8, 2.92, 3.05], np.r_[-4.8, -4.65, -4.5, -4.35, np.linspace(-4.2, 4.1, 48), 4.3, 4.45, 4.6, 4.75]) if not FAR[0] else shell(S, (.9, -4.2), (.90, 2.45, 4.1), [0, .031, .5, .985, 1.1, 1.3], [.30, .5, .94, 1.235, 1.36, 1.8, 2.32, 2.46, 2.67, 2.85, 3.05], np.unique(np.round(np.r_[-4.8, -4.6, wz, 4.2, 4.45, 4.75], 3)), as_is=True)); m = refine(m, S, q0.L, q0.tol, q0.turn, bend=q0.bend)
     for w in (zf, zr): m = cut(m, inside(arch(w, R + .004, .555, 1.), "side"), S)
-    far = lambda p: .8 - p[:, 0]; box = lambda a, b, y0, y1, r=.07: outline([(a, y0, r), (a, y1, r), (b, y1, r), (b, y0, r)])
+    far = lambda p: .8 - p[:, 0]; box = lambda a, b, y0, y1, r=.07: outline([(a, y0, r * (not FAR[0])), (a, y1, r * (not FAR[0])), (b, y1, r * (not FAR[0])), (b, y0, r * (not FAR[0]))])
     # glass in front and at the back, the route's window
     for o, sg in ((outline([(.030, 1.36, .05), (1.02, 1.36, .16), (.985, 2.33, .14), (.030, 2.36, .05)]), 1), (outline([(-1, 2.455), (.74, 2.45, .05), (.73, 2.665, .05), (-1, 2.675)]), 1), (outline([(-1, 1.62), (.90, 1.62, .12), (.86, 2.32, .12), (-1, 2.34)]), -1)):
         D = inside(o, "front"); m = fit(m, D, S); g, m = split(m, both(D, FRONT(3.) if sg > 0 else BACK(-3.)), S); c.add("glass", M(g.V - g.N * .005, g.N, g.T)); e = even(o, .08 / q.k, True) if o[:, 0].min() > 0 else even([(0, o[0, 1]), *o[o[:, 0] > 0], (0, o[-1, 1])], .08 / q.k); e[np.abs(e[:, 0]) < 1e-6, 0] = 0; c.add("rubber", strip(S, S.front(e, sg), .040, .008, 4, closed=o[:, 0].min() > 0))
@@ -488,13 +489,18 @@ def pack(name, out):
         # further off: body in one piece without what one can't see any more; then the wheels in it too
         put_ = lambda k, m, p: m if p != "steer" else m.turn(rot([1, 0, 0], np.pi + c.info["wheel"]["tilt"])).move(c.info["wheel"]["at"]); hb, wb = [[(k, put_(k, m, p), a) for (p, h), x in parts.items() if p != "wheel" and h == g for k, m, a in x if k not in ("wood", "bulb", "seat2")] for g in (True, False)]; wh = [x for (p, h), v in parts.items() if p == "wheel" for x in v]
         def both_(n, l, r): t = 2 * n3(l) + n3(r); return {k: v for k, v in ((("body", True), rough(l, n * n3(l) / t, True) if l else []), (("body", False), rough(r, n * n3(r) / t) if r else [])) if v}
-        level(both_(mid * .8 * share, hb, wb) | ({("wheel", True): rough(wh, mid * .05)} if wh else {})); wh = [(k, m.move([x0, R, z]), a) for x0, z, R in c.info["wheels"] for k, m, a in wh]; hb, wb = [[e for e in x if e[0] not in ("carpet", "mirror", "sheet", "plate")] for x in (hb, wb)]
-        for n in (2800, 700): o = both_(n * .8 * share, hb, wb); o[("body", True)] = o.get(("body", True), []) + (rough(wh, n * .1) if wh else []); level(o)
+        level(both_(mid * .8 * share, hb, wb) | ({("wheel", True): rough(wh, mid * .05)} if wh else {}))
+        for f, k_ in ((2, .34), (3, .2)): # laid anew on the master surfaces with ever fewer lines
+            FAR[0] = f; q_ = Q(9., 9., 9., k_, False, None); o = CARS[name](q_); FAR[0] = 0; al = bake([(k, m) for k, m, _ in o.whole(True)], samples=64); own = {}; [own.setdefault(i, []).append(a) for (_, _, i), a in zip(o.whole(True), al)]; got = {}; first = getattr(o, "base", (None, 0))[1]
+            for i, (k, m, p, h) in enumerate(o.parts):
+                if i < first: continue
+                a = np.mean(own[i], 0); l = [(k, m.move([x0, R, z]), a) for x0, z, R in o.info["wheels"]] if p == "wheel" else [(k, m, a)]; got.setdefault(("body", h), []).extend(l)
+            level(got)
         info = json.dumps(dict(name=name, base=base, step=.0008 if sfx else .0005, bits=9 if sfx else 10, info=c.info, kinds=KINDS, lods=lods, at=box.at), default=lambda v: v.tolist() if hasattr(v, "tolist") else float(v)).encode(); info += b" " * (-(len(info) + 4) % 4); os.makedirs(out, exist_ok=True); b = gzip.compress(len(info).to_bytes(4, "little") + info + b"".join(box.b), 9); open(f"{out}/{name}{sfx}.bin", "wb").write(b); print(name + sfx, len(b) // 1024, "KB")
         if DEBUG: z = {}; [z.__setitem__(k[-1], z.get(k[-1], 0) + len(gzip.compress(box.b[i], 9))) for i, k in enumerate(box.at)]; print(z)
 if __name__ == "__main__":
     if sys.argv[1] == "show":
-        from cars_show import show; q = dict(fine=FINE, phone=PHONE)[os.environ.get("LOD", "fine")]; c = CARS[sys.argv[2]](q); k = {}; [k.__setitem__(a, k.get(a, 0) + len(m.T)) for a, m in c.whole()]; print(c.tris(), "triangles", sorted(k.items(), key=lambda x: -x[1])); show([(a, m.V, m.N, m.T) for a, m in c.whole()], sys.argv[3], sys.argv[4], sys.argv[5:], colours=LOOK)
+        from cars_show import show; lod = os.environ.get("LOD", "fine"); FAR[0] = dict(far=2, farther=3).get(lod, 0); q = dict(fine=FINE, phone=PHONE, far=Q(9., 9., 9., .34, False, None), farther=Q(9., 9., 9., .2, False, None))[lod]; c = CARS[sys.argv[2]](q); k = {}; [k.__setitem__(a, k.get(a, 0) + len(m.T)) for a, m in c.whole()]; print(c.tris(), "triangles", sorted(k.items(), key=lambda x: -x[1])); show([(a, m.V, m.N, m.T) for a, m in c.whole()], sys.argv[3], sys.argv[4], sys.argv[5:], colours=LOOK)
     elif sys.argv[1] == "pack":
         import json, gzip; import bpy
         for n in sys.argv[3:] or CARS: pack(n, sys.argv[2])

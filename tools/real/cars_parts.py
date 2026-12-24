@@ -7,10 +7,13 @@ class Q:
     def __init__(s, L=.075, tol=.002, turn=.36, k=1., small=True, bend=.045): s.L, s.tol, s.turn, s.k, s.small, s.bend = L, tol, turn, k, small, bend
     def n(s, n, least=3): return max(least, int(round(n * s.k)))
 FINE = Q(); PHONE = Q(.12, .0045, .6, .5, True, .13); DEBUG = os.environ.get("DEBUG")
+UNSEEN = ("carpet", "mirror", "sheet", "plate", "lining", "rubber", "wheelrim", "dash", "strap", "brass", "fruit1", "fruit2", "wood", "rubberfloor", "seat2", "bulb", "rail", "lens", "bedfloor") # (from forty metres on)
 class Car:
     def __init__(s, name, q=FINE): s.name, s.q, s.parts, s.info = name, q, [], {}
     def add(s, kind, m, piece="body", half=True):
         """half: made for the left side only and mirrored later"""
+        if FAR[0]: # (from far off: no small things, no inside but a dark one)
+            big = len(m.V) and np.linalg.norm(m.V.max(0) - m.V.min(0)); m = m if (big > (.16 if FAR[0] < 3 else .4) or kind in ("tail", "amber", "clear", "chrome") and len(m.T) < 30) and kind not in UNSEEN else join([]); kind = "black" if kind in ("cloth", "seat", "busseat", "plastic") else kind
         if len(m.T): s.parts.append((kind, m, piece, half))
         return m
     def whole(s, of=False):
@@ -31,6 +34,7 @@ def arch(w, y, r, k=1.): return np.r_[[(w + np.cos(a) * r, y + np.sin(a) * r * k
 def wheel(c, R, rim, w, style, at):
     """a wheel round x, its outer side towards +x; at: [(x, z)] of the left side"""
     q = c.q; n = q.n(40, 12); s = R - rim; h = w / 2; c.info["wheels"] = [(x, z, R) for x, z in at]; add = lambda k, m: c.add(k, m, "wheel"); b = h * 1.02
+    if FAR[0]: n = 12 if FAR[0] < 3 else 8; add("tyre", lathe([(b, rim), (b, R - .03), (h * .8, R), (-h * .8, R), (-b, rim)][::-1], n, ang=.9)); add("white" if style == "white" else "alloy", lathe([(b, rim), (b * .7, rim * .7), (b * .5, .001)], n, ang=.9)); return
     wall = [(b * .86, rim + .004), (b * .985, rim + s * .16), (b * 1.0, rim + s * .28), (b * 1.0, rim + s * .60), (b * .985, rim + s * .66), (b * .93, rim + s * .86), (h * .80, R - .004), (h * .74, R)]
     tread = [(h * .74, R), (0, R + .001), (-h * .74, R)]; inn = [(-b * .93, rim + s * .86), (-b, rim + s * .5), (-b * .86, rim + .004)]
     if style == "white": add("tyre", lathe(wall[:3][::-1], n)); add("white", lathe(wall[2:4][::-1], n)); add("tyre", lathe(wall[3:][::-1], n))
@@ -55,7 +59,9 @@ def wheel(c, R, rim, w, style, at):
     add("dark", lathe([(-b * .75, rim - .004), (-b * .1, rim * .93), (-b * .05, .05)], n)); add("steel", lathe([(-b * .1, rim * .74), (-b * .8, rim * .72), (-b * .95, rim * .5), (-b * .95, .001)], q.n(28))) 
 def seat(c, s, w, back=.56, n=7, kind="seat", head=False, half=False, piece="body", base=.27, one=True, up=.03):
     """a seat for somebody who sits at s = (hip, lean): it gives way to them by some centimetres"""
-    (x, y, z), lean = s["hip"], s["lean"]; q = c.q; P = (q.n(2) if n < 10 else 1) if q.small else 1; col = n * P; wv = lambda u, k: np.abs(np.sin(u * np.pi * n)) ** .5 * k
+    (x, y, z), lean = s["hip"], s["lean"]; q = c.q
+    if FAR[0]: FAR[0] < 3 and c.add("black", slab((w, back, .13), (0, back / 2, -.065)).turn(rot([1, 0, 0], -lean)).move([x, y - .075, z - .118]), piece, half); return
+    q = c.q; P = (q.n(2) if n < 10 else 1) if q.small else 1; col = n * P; wv = lambda u, k: np.abs(np.sin(u * np.pi * n)) ** .5 * k
     def cu(p): u = p[:, 0] / w + .5; o = p.copy(); t = p[:, 2] / .27; o[:, 1] += np.where(p[:, 1] > 0, wv(np.clip((u - .5) * 1.12 + .5, 0, 1), .008) * (np.abs(u - .5) < .446) * (np.abs(t) < .85) + .014 * (1 - (2 * u - 1) ** 2) - .024 * np.exp(-(((u - .5) * 2.4) ** 2 + (t + .25) ** 2) * 1.6), 0) + up * ss(-.3, 1, t) - .03 * ss(.6, 1.05, t) * (p[:, 1] < 0); o[:, 0] *= 1 - .05 * ss(.3, 1, t); return o
     D, H = .54, .15; m = rbox((w, H, D), .045, (col, 1, q.n(5)), q.n(2, 1), cu, ang=.9).turn(rot([1, 0, 0], -.03)).move([x, y - .115 - H / 2 + .012, z + .125]); c.add(kind, m, piece, half); T = .115
     def bk(p): u = p[:, 0] / w + .5; t = p[:, 1] / back + .5; o = p.copy(); o[:, 2] += np.where(p[:, 2] > 0, wv(np.clip((u - .5) * 1.14 + .5, 0, 1), .008) * (np.abs(u - .5) < .44) * (t > .1) * (t < .88) - .020 * np.exp(-(((u - .5) * 2.1) ** 2 + ((t - .55) * 2) ** 2) * 1.4) + .014 * np.exp(-((t - .28) / .16) ** 2), 0) - .025 * t * t; o[:, 0] *= 1 - .13 * ss(.45, 1.05, t); o[:, 1] -= .035 * np.abs(2 * u - 1) ** 3 * ss(.7, 1, t); return o
@@ -67,6 +73,7 @@ def seat(c, s, w, back=.56, n=7, kind="seat", head=False, half=False, piece="bod
     if one: c.add("dark", rbox((w - .08, max(.03, y - .115 - H - base), .40), .008, seg=1).move([x, (y - .115 - H + base) / 2 + .012, z + .10]), piece, half)
 def steering(c, C, kind="old"):
     """the steering wheel in its own frame (z towards the driver), the column behind it"""
+    if FAR[0]: return
     q = c.q; w = C["wheel"]; r, th = w["r"], w["rim"]; n = q.n(48, 14); rk = "wheelrim" if kind == "old" else "plastic"; add = lambda k, m: c.add(k, m, "steer", False); a = np.linspace(0, 2 * np.pi, n, endpoint=False)
     add(rk, sweep(np.c_[np.cos(a) * r, np.sin(a) * r, a * 0], circle(th, q.n(9, 5), ry=th * .92), (0, 0, 1), True, ang=1.3)); hub = -.045
     if kind == "old":
@@ -91,6 +98,7 @@ UV |= {"ambulance": (0, 448, 512, 64), "bomberos": (0, 960, 512, 64), "limpia": 
 def gauge(c, name, x, y, z, r, tip=.0, half=False):
     q = c.q; T = rot([1, 0, 0], tip) @ rot([0, 1, 0], np.pi); at = A([x, y, z]); c.add("chrome", lathe([(-.004, r + .009), (.006, r + .008), (.010, r + .003), (.008, r - .001), (0, r - .001)], q.n(28), axis=(0, 0, 1)).turn(T).move(at), "body", half); c.add("sheet", M(*disc(r, .001, name, q.n(24))).turn(T).move(at), "body", half)
 def headlamp(c, x, y, z, r, ringed=.02, kind="chrome", clear=.022):
+    if FAR[0]: c.add(kind, lathe([(.022, .001), (.006, r + ringed), (-.03, r + ringed)][::-1], 8, (x, y, z), (0, 0, 1), ang=.4)); return
     q = c.q; n = q.n(32, 12); Z = (0, 0, 1); p = (x, y, z)
     if ringed: c.add(kind, lathe([(-.035, r + ringed + .002), (-.004, r + ringed), (.008, r + ringed * .75), (.012, r + ringed * .35), (.008, r), (-.006, r - .003)], n, p, Z, ang=.7))
     c.add("mirror", lathe([(-.008 - .075 * (1 - (t / r) ** 2), max(t, .0005)) for t in np.linspace(r * .99, 0, q.n(7, 3))], n, p, Z, ang=1.)); c.add("bulb", lathe([(-.062, .012), (-.035, .012), (-.026, .008), (-.024, .0005)], q.n(12, 5), p, Z)); c.add("lens", lathe([(-.004 + clear * (1 - (t / r) ** 2), max(t, .0005)) for t in np.linspace(r * .995, 0, q.n(6, 3))], n, p, Z, ang=1.))
@@ -102,29 +110,27 @@ def lamp(c, kind, x, y, z, rx, ry, h=.018, dirz=1, bezel=.008, axis=None):
 def well(c, S, zw, y, r, x0, end=.16):
     """the dark tub over a wheel; its edge lies just behind the wing's skin"""
     q = c.q; a = np.linspace(-end, np.pi + end, q.n(20, 7)); zy = np.c_[zw + np.cos(a) * r, y + np.sin(a) * r]; low = c.d.lo if hasattr(c, "d") else (lambda z: .27); x1 = S.side(np.c_[zy[:, 0], np.maximum(zy[:, 1], low(zy[:, 0]) + .06)])[:, 0] - .016; P = lambda x, k=1.: np.c_[np.broadcast_to(x, len(a)), y + np.sin(a) * r * k, zw + np.cos(a) * r * k]; c.add("under", grid(np.stack([P(x1), P((x1 + x0) / 2), P(x0)]))); c.add("under", grid(np.stack([P(x0), P(x0, .5), P(x0, .02)])))
-def slab(size, at):
-    """a plain box"""
-    s = A(size, float) / 2; V, N, T = [], [], []
-    for k in range(3):
-        for g in (1, -1): i, j = (k + 1) % 3, (k + 2) % 3; n = np.zeros(3); n[k] = g; b = len(V); V += [A(at) + A([{k: g, i: u, j: v}[e] * s[e] for e in range(3)]) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; N += [n] * 4; T += [(b, b + 1, b + 2), (b, b + 2, b + 3)] if g > 0 else [(b, b + 2, b + 1), (b, b + 3, b + 2)]
-    return M(V, N, T)
 def number(c, at, right, up, w=.30, h=.15, frame="chrome"):
     r, u = unit(A(right, float)), unit(A(up, float)); n = np.cross(r, u); at = A(at, float); c.add(frame, plate(outline([(-w / 2 - .006, -h / 2 - .006), (w / 2 + .006, -h / 2 - .006), (w / 2 + .006, h / 2 + .006), (-w / 2 - .006, h / 2 + .006)], .012, 2), .005, at, r, u, .002, backside=True), half=False); c.add("plate", board("plate", w, h, at + n * .0062, r, u), half=False)
     if c.q.small: [c.add("steel", lathe([(0, .0055), (.0022, .005), (.0032, .0005)], 8, at + n * .0062 + r * s * w * .36 + u * h * .40, n), half=False) for s in (-1, 1)]
 def rosary(c, x, y, z, l=.13):
     """beads and a cross on the mirror's stem"""
+    if FAR[0]: return
     a = np.linspace(0, 1, 15)[1:-1]; L = lambda s: np.c_[x + s * .012 * np.sin(a * np.pi), y - a * l, np.full(len(a), z)]
     if c.q.small: [c.add("wood", lathe([(-.0035, .0005), (0, .0036), (.0035, .0005)], 5, p, (0, 1, 0), ang=2)) for s in (1,) for p in L(s)]
     c.add("wood", tube([(x, y, z), (x + .012, y - l / 2, z), (x, y - l, z)], .0009, 4)); c.add("wood", rbox((.006, .045, .004), .001, seg=1, at=(x, y - l - .022, z)), half=False); c.add("wood", rbox((.026, .006, .004), .001, seg=1, at=(x, y - l - .014, z)), half=False)
 def pedals(c, C, old=True):
+    if FAR[0]: return
     x, y, z = C["gas"]; q = c.q
     for px, w, h, dy, dz in ((x, .05, .12, 0, .022), (x + .105, .075, .062, .01, .002)) + (((x + .205, .068, .062, .01, .002),) if old else ()): c.add("rubber", rbox((w, h, .014), .005, seg=1).turn(rot([1, 0, 0], .75)).move([px, y + dy, z + dz]), half=False); c.add("dark", tube([(px, y + dy + .004, z + dz + .008), (px, y + .10, z + .09), (px, y + .26, z + .07)], .007, 6), half=False)
 def crank(c, x, y, z, a=.7):
     """the window's handle on the door card (looks towards -x)"""
+    if FAR[0]: return
     q = c.q; X = (-1, 0, 0); d = A([0, np.sin(a), np.cos(a)]); p = A([x, y, z]); c.add("chrome", lathe([(0, .024), (.008, .022), (.014, .014), (.016, .0005)], q.n(18), p, X), "door"); c.add("chrome", sweep([p + [-.012, 0, 0], p + d * .05 + [-.018, 0, 0], p + d * .095 + [-.018, 0, 0]], circle(.0085, 8, ry=.004), (-1, 0, 0), ang=1.2), "door"); c.add("black", lathe([(.014, .009), (.032, .012), (.040, .009), (.042, .0005)], q.n(12), p + d * .09, X), "door")
 
 def under(c, zf, zr, x0, x1, R, y=.205, ends=(2.10, -2.11), exhaust=-.4, up=.115):
     """what one sees under a car: floor, beams, axles, engine sump, exhaust"""
+    if FAR[0]: c.add("under", grid(A([[(x, y, z) for x in (0, x1 - .04)] for z in (ends[1] + .1, zr - .45)]), flip=True)); c.add("under", grid(A([[(x, y, z) for x in (0, x1 - .04)] for z in (zr + .45, zf - .45)]), flip=True)); c.add("under", grid(A([[(x, y, z) for x in (0, x1 - .04)] for z in (zf + .45, ends[0] - .1)]), flip=True)); c.add("under", grid(A([[(x, y + .02, z) for x in (0, x0)] for z in (ends[1] + .1, ends[0] - .1)]), flip=True)); return
     q = c.q; yy = lambda z: y + up * max(0, (abs(z) - 1.0) / 1.1) ** 1.3; z = np.r_[ends[1], zr - .42, zr + .42, zf - .42, zf + .42, ends[0]]; sheet = lambda xs, zs: c.add("under", grid(A([[(x, yy(b), b) for x in xs] for b in zs]), flip=True))
     sheet((0, x0), z); sheet((x0, x1), np.linspace(zr + .40, zf - .40, 3)); sheet((x0, x1 - .03), (zf + .40, ends[0] - .06)); sheet((x0, x1 - .03), (ends[1] + .06, zr - .40))
     c.add("steel", tube([(0, R - .02, zr), (.62, R - .02, zr)], .035, q.n(10, 5))); c.add("steel", tube([(0, R - .10, zf), (.62, R - .06, zf)], .025, q.n(10, 5))); c.add("steel", lathe([(-.10, .02), (-.07, .10), (.07, .10), (.10, .02)], q.n(16), (0, R - .02, zr), (0, 0, 1)), half=False); c.add("steel", rbox((.34, .16, .55), .03, seg=1, at=(0, y + .02, zf - .05)), half=False)
@@ -164,6 +170,8 @@ def frames(c, S, pts, view, piece="body", w=.016, h=.004, kind="rubber", sign=1,
     p = even(pts, step / max(c.q.k, .5), True); p = p[p[:, 0] > -.02] if view != "side" else p; P = S.side(p) if view == "side" else S.front(p, sign); c.add(kind, strip(S, P, w, h, 4 if c.q.small else 3, closed=view == "side"), piece)
 def modern(c, d, seats, kind="cloth", box=None, dash="plastic"):
     """the inside of a plain car of the nineties: dashboard, console, seats, belts, headlining comes with the roof"""
+    if FAR[0]: # (a dark inside up to the windows)
+        z0, z1 = d.rearz - .1, d.ws[0] - .15; c.add("black", grid(A([[(x, d.belt - .10, z) for z in (z0, z1)] for x in (0, d.inw)]), flip=True)); [seat(c, *s[0], **s[1]) for s in seats]; return
     q = c.q; C = c.info; x0, wy, wz = C["wheel"]["at"]; W = d.inw; F = C["driver"]["floor"]; zd = wz + .30; top = d.dashy; zw = d.ws[0] + .02; X = np.r_[np.linspace(0, W - .05, q.n(9, 4)), W]
     hood = lambda x: .038 * np.exp(-((np.abs(x) - x0) / .17) ** 4); sec = [(zw, top - .01), (zd + .22, top), (zd + .08, top - .002), (zd + .015, top - .014), (zd - .008, top - .034), (zd, top - .055), (zd + .035, top - .075), (zd + .045, top - .15), (zd + .03, top - .20), (zd + .05, top - .25), (zd + .10, top - .32), (zd + .22, top - .34)]
     def D(sgn): return grid(A([[(x * sgn, y + (hood(x) if sgn > 0 and i in (2, 3, 4, 5) else 0) - .03 * (x / W) ** 2 * (i < 5), z - (hood(x) * .9 if sgn > 0 and i in (3, 4, 5) else 0) - (.05 * (x / W) ** 2 if i < 11 else 0)) for x in X] for i, (z, y) in enumerate(sec)]), flip=sgn > 0)
@@ -180,13 +188,16 @@ def modern(c, d, seats, kind="cloth", box=None, dash="plastic"):
     steering(c, C, d.get("wheelkind", "new3")); pedals(c, C, True)
 def trim(c, d, z0, z1, piece, X=None, y0=None, y1=None, crankz=None, kind="cloth"):
     """a door's inside: plastic with a cloth middle, armrest, handle, window crank; X: how far out"""
+    if FAR[0]: return
     q = c.q; X = d.inw if X is None else X; F = c.info["driver"]["floor"]; z0, z1 = min(z0, z1), max(z0, z1); y0, y1 = y0 or F + .015, y1 or d.belt - .012; zz = np.linspace(z0, z1, q.n(6, 3)); h = y1 - y0; prof = [(0, 0), (.03, -.006), (.30, -.008), (.31, -.030), (.40, -.052), (.46, -.056), (.49, -.050), (.50, -.018), (.54, -.012), (.88, -.010), (.97, -.004), (1, .030)]; x = lambda t, z: X + 0. ; G = lambda a, b: grid(A([[(x(t, z) + o, y0 + t * h, z) for z in zz] for t, o in prof[a:b]]), flip=True); c.add("plastic", G(0, 8), piece); c.add(kind, G(7, 10), piece); c.add("plastic", G(9, 12), piece)
     if q.small and crankz is not None: crank(c, X - .010, y0 + h * .26, crankz, 2.4); p = A([X - .012, y0 + h * .68, z1 - .20]); c.add("black", rbox((.012, .045, .10), .005, seg=1, at=p), piece); c.add("chrome", rbox((.010, .016, .065), .004, seg=1, at=p + [-.008, .002, 0]), piece)
 def lampbox(c, m, S, d=.055, wall="black", back_="mirror", down=(0, 0, -1)):
     """the clear cover of a lamp unit and the bright box behind it"""
+    if FAR[0]: c.add("chrome", m); return
     c.add("lens", M(m.V - m.N * .002, m.N, m.T)); D = unit(A(down, float)); i = M(m.V + D * d - m.N * .004, m.N, m.T); c.add(back_, i); e = rim(M(m.V - m.N * .004, m.N, m.T), .001, d, 1, down=down); n = len(m.T); w = e.use(np.arange(len(e.T)) >= n); c.add(wall, M(w.V, -w.N, w.T[:, ::-1]))
 def bowl(c, x, y, z, r, tip=0.):
     """a round reflector with its bulb, in a lamp unit"""
+    if FAR[0]: return
     q = c.q; n = q.n(28, 10); Z = (0, 0, 1); c.add("chrome", lathe([(-.03, r + .004), (.002, r + .004), (.004, r + .001), (.002, r - .002)], n, (x, y, z), Z)); c.add("mirror", lathe([(-.055 * (1 - (t / r) ** 2), max(t, .0005)) for t in np.linspace(r, 0, q.n(6, 3))], n, (x, y, z), Z, ang=1.)); c.add("bulb", lathe([(-.05, .010), (-.022, .010), (-.014, .006), (-.012, .0005)], q.n(12, 5), (x, y, z), Z))
 def mirror_(c, at, w=.19, h=.115, kind="paint", foot=(-.055, -.03, .03)):
     """an outside mirror in its shell"""
