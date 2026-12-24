@@ -21,6 +21,7 @@ export interface RoomSpec {
   /** how much stronger the sky's light comes in than outdoors (5: as a photographer's lamp outside the window would help it) */ day?: number;
   /** the walls' sides through which one sees out, and how far off the houses there are (m) */ views?: Partial<Record<Side, number>>;
   build(R: RoomSet): void; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];
+  /** the chair the learner sits down on to talk to somebody who sits (x, z, the way it looks, how high) */ chairs?: Record<string, [number, number, number, number]>;
   /** where one stops to talk to somebody, when the game sends one behind their desk (x, z) */ stands?: Record<string, [number, number]>;
 }
 export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
