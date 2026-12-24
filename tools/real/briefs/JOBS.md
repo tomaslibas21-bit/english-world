@@ -70,7 +70,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | done, 24 Dec 20:30 |
 | Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | done, 24 Dec 20:39 |
 | Town, fourth round 7: trees, palms, hedges | `town-4.md` | done, 24 Dec 20:53 |
-| Town, fourth round 8: materials one sees everywhere | `town-4.md` | taken, 24 Dec 20:20 |
+| Town, fourth round 8: materials one sees everywhere | `town-4.md` | done, 24 Dec 21:10 |
 | Town, fourth round 1: taxi stand and airport front | `town-4.md` | taken, 24 Dec 20:29 |
 | Town, fourth round 2: the avenue | `town-4.md` | done, 24 Dec 20:39 |
 | Movement 3: start, stop, turn, take off, land | `review-16.md` A | done, 24 Dec 20:58 |
