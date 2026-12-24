@@ -66,7 +66,7 @@ class Figure:
         # ---- sitting: the hips tipped back a little, the back bent softly, knees apart
         apart = S.get("apart", 9 if man else 3); R = {"pelvis": rot([1, 0, 0], -11), "spine_01": rot([1, 0, 0], 7), "spine_02": rot([1, 0, 0], 5), "spine_03": rot([1, 0, 0], 3), "neck_01": rot([1, 0, 0], -1), "head": rot([1, 0, 0], -3)}
         for sd, k in (("l", 1), ("r", -1)): R[f"thigh_{sd}"] = rot([0, 1, 0], k * apart) @ rot([1, 0, 0], -77); R[f"calf_{sd}"] = rot([1, 0, 0], 86); R[f"foot_{sd}"] = rot([1, 0, 0], 2); R[f"upperarm_{sd}"] = rot([0, 0, 1], k * 5) @ rot([1, 0, 0], -30); R[f"lowerarm_{sd}"] = rot([1, 0, 0], -44)
-        s.R = R; q, M2 = s._then(1.); g = {b: M2[b][:3, :3] for b in names}; at = {b: (M2[b] @ np.r_[J[b], 1])[:3] for b in names}
+        s.R = R; q, M2 = s._then(1.); s._then_moves = M2; g = {b: M2[b][:3, :3] for b in names}; at = {b: (M2[b] @ np.r_[J[b], 1])[:3] for b in names}
         # (flat on the seat: what would sink into it spreads)
         under = (s.ARM < .3) & (np.arange(len(V)) < N) & (np.abs(q[:, 2] - at["pelvis"][2]) < .30); low = np.percentile(q[under][:, 1], 1.0); seat = low + (.022 + .012 * S["weight"]); shin = sum(W[:, names.index(b)] for b in names if b.split("_")[0] in ("calf", "foot", "ball")); t = (s.ARM < .3) & (shin < .5) & (s.HEAD < .1); sink = np.where(t, np.maximum(0, seat + .006 - q[:, 1]), 0); side = np.where(t, smooth(seat + .10, seat, q[:, 1]) * .012, 0); hx = np.where(q[:, 0] > 0, at["thigh_l"][0], at["thigh_r"][0]); q[:, 1] += np.where(sink > 0, sink - .004 * np.tanh(sink / .02), 0); q[:, 0] += np.sign(q[:, 0] - hx) * side * smooth(.02, .08, np.abs(q[:, 0] - hx)); s.sit, s.seat = q, seat; s.J = J
         # ---- the page's bones
@@ -84,6 +84,10 @@ class Figure:
         s.G, s.at = g, at; s.joints = np.array([J[b] for b in BONES]); s.turned = np.array([g[b] for b in BONES]); s.sat = np.array([at[b] for b in BONES]); s.k = S["tall"] / 1.66
         s.PEL, s.NECK, s.SH, s.KNEE, s.ANK = J0["pelvis"][1], J0["neck_01"], J0["upperarm_l"], J0["calf_l"][1], J0["foot_l"][1]
         s.tips = np.array([[(lambda q: q[np.argsort(-((q - J[f"{f}_02_{x}"]) ** 2).sum(1))[:6]].mean(0))(s.up[:N][WB[:N, BONES.index(f"{f}_02_{x}")] > .9]) for f in FINGERS] for x in "lr"]); s.palms = np.array([s.up[:N][WB[:N, [i for i, b in enumerate(BONES) if (b.split("_")[0] in ("hand", *FINGERS)) and b.endswith("_" + x)]].sum(1) > .9].mean(0) for x in "lr"])
+    def rest(s, more):
+        """What the face does at rest (after the clothes are on: they don't mind)."""
+        d = expr(more, s.S["race"])[:len(s.up)] * s.scale; a = s._first_moves["head"][:3, :3]; b = s._then_moves["head"][:3, :3] @ a
+        for v, m in ((s.raised, np.eye(3)), (s.up, a), (s.sit, b)): v += d @ m.T
     def _first(s, t):
         """The arms come down, `t` of the way."""
         M = chain({b: some(r, t) for b, r in s.T.items()}, s.J0); return mush(s.raised, bend(s.raised, s.W0, s.names, M), s.arms), M

@@ -8,7 +8,7 @@ import numpy as np, sys, json, gzip, glob, os
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import mocap
 SRC, OUT = sys.argv[1:3]; CLIPS = sys.argv[3] if len(sys.argv) > 3 else OUT + "/folk.bin"; B22 = mocap.BONES; S = 22
-KINDS = ["skin", "eye", "hair", "cloth", "trim", "straw", "smooth", "dark", "gold", "lash"]; PAGE = dict(skin=0, hair=2, cloth=3, trim=4, straw=5, eye=6, dark=7, gold=8, smooth=9, lash=10)  # (the numbers the page and the cars' passengers know)
+KINDS = ["skin", "eye", "hair", "cloth", "trim", "straw", "smooth", "dark", "gold", "lash", "fur"]; PAGE = dict(skin=0, hair=2, cloth=3, trim=4, straw=5, eye=6, dark=7, gold=8, smooth=9, lash=10, fur=11)  # (the numbers the page and the cars' passengers know)
 FING = [f"{f}_0{i}_{s}" for s in "lr" for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2)]; ALL = B22 + FING + ["lids", "jaw"]; up_ = lambda b: "head" if b in ("lids", "jaw") else (b.replace("_02_", "_01_") if "_02_" in b else "hand_" + b[-1]) if b not in mocap.PARENT else mocap.PARENT[b]
 MEAN = [.5163, .2512, .1380]
 def openbin(path): raw = gzip.decompress(open(path, "rb").read()); n = int.from_bytes(raw[:4], "little"); I = json.loads(raw[4:4 + n]); return I, lambda k: (lambda o, c, t: np.frombuffer(raw, t, c, 4 + n + o))(*I["arrays"][k])
@@ -73,7 +73,7 @@ def parts(z, l):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     idx = z[f"{l}_idx"].reshape(-1, 3).astype(int); n = len(z[f"{l}_pos"]); c = connected_components(coo_matrix((np.ones(len(idx) * 2), (np.r_[idx[:, 0], idx[:, 1]], np.r_[idx[:, 1], idx[:, 2]])), (n, n)), False)[1]; w = z[f"{l}_w"]; col = lambda *b: w[:, [i for i, x in enumerate(ALL) if any(x.startswith(q) for q in b)]].sum(1); m = lambda x: np.bincount(c, x) / np.maximum(np.bincount(c), 1)
     head, hand, foot, shin = m(col("head", "neck", "lids", "jaw")), m(col("hand", *("thumb", "index", "middle", "ring", "pinky"))), m(col("foot", "ball")), m(col("calf", "foot", "ball")); k = np.array([KINDS.index("skin")]); kind, slot = z[f"{l}_kind"], z[f"{l}_slot"]; first = np.zeros(c.max() + 1, int); first[c] = np.arange(n); K, S_ = kind[first], slot[first]; name = np.array(KINDS)[K]
-    same = np.isin(name, ("hair", "lash", "eye", "dark", "gold", "straw")) | ((name == "smooth") & (S_ == 1)) | ((name == "skin") & ((head > .5) | (hand > .5))) | (~np.isin(name, ("skin", "hair")) & (S_ == 4) & ((head > .5) | (foot > .5) | (shin > .9))); return idx, same[c[idx[:, 0]]]
+    same = np.isin(name, ("hair", "fur", "lash", "eye", "dark", "gold", "straw")) | ((name == "smooth") & (S_ == 1)) | ((name == "skin") & ((head > .5) | (hand > .5))) | (~np.isin(name, ("skin", "hair")) & (S_ == 4) & ((head > .5) | (foot > .5) | (shin > .9))); return idx, same[c[idx[:, 0]]]
 def shape(P, nm, z, l, step, tri):
     """Some of one person's triangles in one fineness, piece after piece (each piece: one kind of surface in one of the person's colours)."""
     kind, slot = np.array([PAGE[KINDS[k]] for k in z[f"{l}_kind"]]), z[f"{l}_slot"].astype(int); part = kind * 8 + slot; O, R, A, back, runs = [], [], [], [], []; P.big = []
@@ -87,12 +87,13 @@ def shape(P, nm, z, l, step, tri):
     col = z[f"{l}_col"][back]; g = np.where((k == 0)[:, None], col * 255, np.where((s < 4)[:, None], col * 100, col / .5 * 100)); g = np.round(np.clip(g, 0, 255)).astype(np.int64); grey = (g[:, 0] == g[:, 1]) & (g[:, 1] == g[:, 2]); mid(g[:, :1], "c"); mid(np.where(grey[:, None], 0, g[:, 1:] - g[:, :1]), "d")
     w = z[f"{l}_w"][back]
     if l == "far": w = w.copy(); w[:, 5] += w[:, 42] + w[:, 43]; w[:, 42:] = 0
+    w4 = np.maximum(0, w - np.sort(w, 1)[:, -4][:, None]); w = np.where(w4.sum(1, keepdims=True) > .02, w4, w)  # (three bones a point: the fourth fades out, so that neighbours never jump from one three to another: a seam in the cloth would tear)
     wi = np.argsort(-w, 1, kind="stable")[:, :3]; x = np.take_along_axis(w, wi, 1); x /= x.sum(1, keepdims=True); fw = 7 if afar else 1; x = np.round(x * 63 / fw) * fw; x[:, 0] = np.maximum(0, 63 - x[:, 1] - x[:, 2]); x[:, 1] = 63 - x[:, 0] - x[:, 2]; wi[x == 0] = 63; own = np.sort(wi, 1); od = np.argsort(wi, 1); x = np.take_along_axis(x, od, 1).astype(np.int64)
     same = (own == own[a]).all(1); same[0] = False; P.put(nm + "b", ~same, "uint8"); P.put(nm + "i", own[~same].ravel(), "uint8"); g = np.where(same[:, None], x[a], 0); small(P, nm + "w", (x - g)[:, 1:].T)
     P.put(nm + "e", np.concatenate(P.big) if P.big else [], "int16"); return dict(n=int(n), t=len(tri), runs=runs, lo=[round(float(v), 5) for v in lo], st=step)
 def clear(z, how):
     """How far the body with its clothes reaches, for hands that must not go through it: round the trunk by height (from 0.30 m, every 2.5 cm) and direction (24, from ahead to the left), in cm / 4 from the pelvis' upright; sitting, too, how high the lap is, by place."""
-    v, w, k = z["fine_pos"], z["fine_w"], z["fine_kind"]; arm = w[:, [i for i, b in enumerate(ALL) if b.split("_")[0] in ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")]].sum(1); head = w[:, [i for i, b in enumerate(ALL) if b in ("head", "lids", "jaw")]].sum(1); leg = w[:, [i for i, b in enumerate(ALL) if b.split("_")[0] in ("calf", "foot", "ball")]].sum(1); t = z["fine_idx"].reshape(-1, 3); ok = (arm[t].max(1) < .55) & (head[t].max(1) < .5) & (k[t[:, 0]] != KINDS.index("hair")); q = t[ok]; r = np.random.RandomState(1); u = r.rand(len(q), 6, 2); u = np.where(u.sum(-1, keepdims=True) > 1, 1 - u, u); P_ = np.concatenate([v[q[:, 0]][:, None] * (1 - u.sum(-1, keepdims=True)) + v[q[:, 1]][:, None] * u[..., :1] + v[q[:, 2]][:, None] * u[..., 1:], v[q]], 1).reshape(-1, 3); c = (z["at"] if how == "sit" else z["J"])[0]
+    v, w, k = z["fine_pos"], z["fine_w"], z["fine_kind"]; arm = w[:, [i for i, b in enumerate(ALL) if b.split("_")[0] in ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")]].sum(1); head = w[:, [i for i, b in enumerate(ALL) if b in ("head", "lids", "jaw")]].sum(1); leg = w[:, [i for i, b in enumerate(ALL) if b.split("_")[0] in ("calf", "foot", "ball")]].sum(1); t = z["fine_idx"].reshape(-1, 3); ok = (arm[t].max(1) < .55) & (head[t].max(1) < .5) & ~np.isin(k[t[:, 0]], (KINDS.index("hair"), KINDS.index("fur"))); q = t[ok]; r = np.random.RandomState(1); u = r.rand(len(q), 6, 2); u = np.where(u.sum(-1, keepdims=True) > 1, 1 - u, u); P_ = np.concatenate([v[q[:, 0]][:, None] * (1 - u.sum(-1, keepdims=True)) + v[q[:, 1]][:, None] * u[..., :1] + v[q[:, 2]][:, None] * u[..., 1:], v[q]], 1).reshape(-1, 3); c = (z["at"] if how == "sit" else z["J"])[0]
     if how == "sit": hip = z["at"][0]; T = P_[(P_[:, 1] > hip[1] - .02) | (P_[:, 2] < hip[2] + .10)]
     else: T = P_
     R = np.zeros((50, 24)); y = np.floor((T[:, 1] - .30) / .025).astype(int); a = np.arctan2(T[:, 0], T[:, 2] - c[2]) % (2 * np.pi); j = np.round(a / (2 * np.pi) * 24).astype(int) % 24; m = (y >= 0) & (y < 50); np.maximum.at(R, (y[m], j[m]), np.hypot(T[m, 0], T[m, 2] - c[2])); R = np.maximum(R, np.maximum(np.roll(R, 1, 1), np.roll(R, -1, 1)) * .97) * (R.max(1, keepdims=True) > 0); out = [np.clip(np.ceil(R * 400), 0, 255)]
@@ -101,7 +102,7 @@ def clear(z, how):
 r5 = lambda a: np.round(np.asarray(a, float), 5).tolist()
 def about(z, how, sat=False):
     """Where things are on somebody, for the page: joints as they hang, and how the bones are turned in the shape itself."""
-    d = dict(joints=r5(z["J"]), man=bool(z["man"]), bases=r5(z["bases"]), hands=r5(z["hands"]), tips=r5(z["tips"]), eye=round(float(z["eye"]), 5), eyes=r5(z["eyes"]), tall=round(float(z["tall"]), 4), lift=round(float(z["lift"]), 4), look=r5(z["look"])); d.update(measures(z, sat)); return d
+    d = dict(joints=r5(z["J"]), man=bool(z["man"]), bases=r5(z["bases"]), hands=r5(z["hands"]), tips=r5(z["tips"]), eye=round(float(z["eye"]), 5), eyes=r5(z["eyes"]), tall=round(float(z["tall"]), 4), lift=round(float(z["lift"]), 4), look=r5(z["look"]), **({"fur": r5(z["fur"])} if "fur" in z else {})); d.update(measures(z, sat)); return d
 FNG = ("thumb", "index", "middle", "ring", "pinky")
 def measures(z, sat):
     """`paw`: for each hand how thick the palm is from the bones to the skin at the knuckles and at the wrist, and how thick a finger and the thumb are, and how far the pads at the root of the hand stand out; `mouth`: where the lips meet (up, ahead); `ear`: how far out an ear is, hair and all, how high and how far ahead."""
@@ -119,7 +120,7 @@ def measures(z, sat):
             d = c - a; l = np.linalg.norm(d); d /= l; nf = n - d * (n @ d); nf /= np.linalg.norm(nf); x = vf - a; u, q, sd = x @ d / l, x @ nf, np.abs(x @ np.cross(d, nf)); got = [np.percentile(q[(np.abs(u - t) < .10) & (sd < .006)], 97) if ((np.abs(u - t) < .10) & (sd < .006)).sum() > 5 else np.nan for t in us]; ok = ~np.isnan(got); row += list(np.interp(us, np.array(us)[ok], np.array(got)[ok])) if ok.any() else [.009] * len(us)
         pads.append([int(np.clip(round(x * 1e4), 30, 170)) for x in row])
     im = np.asarray(Image.open(OUT + "/folk-marks.webp").convert("RGB")) if os.path.exists(OUT + "/folk-marks.webp") else np.asarray(Image.open(__file__.rsplit("/", 1)[0] + "/../../public/real/folk-marks.webp").convert("RGB")); H, W_ = im.shape[:2]; uv = z["fine_uv"]; r = im[np.clip(((.5 - .5 * uv[:, 1]) * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W_).astype(int), 0, W_ - 1), 0]; q = v[sk & hd & (r > 120)]; e = float(z["eye"]); q = q[(np.abs(q[:, 0]) < .012) & (q[:, 1] < e - .03)] if len(q) else q; mouth = [float(q[:, 1].mean()), float(np.percentile(q[:, 2], 80))] if len(q) else [e - .07, float(z["eyes"][2]) + .02]
-    side = v[(sk | (k == KINDS.index("hair"))) & (np.abs(v[:, 1] - e + .012) < .03)]; er = v[sk & hd & (np.abs(v[:, 1] - e + .012) < .03)]; i = np.argmax(er[:, 0]); g = side[np.abs(side[:, 2] - er[i, 2]) < .03]; return dict(paw=r5(paw), pads=pads, mouth=r5(mouth), ear=r5([np.percentile(np.abs(g[:, 0]), 97), er[i, 1], er[i, 2]]))
+    side = v[(sk | (k == KINDS.index("hair")) | (k == KINDS.index("fur"))) & (np.abs(v[:, 1] - e + .012) < .03)]; er = v[sk & hd & (np.abs(v[:, 1] - e + .012) < .03)]; i = np.argmax(er[:, 0]); g = side[np.abs(side[:, 2] - er[i, 2]) < .03]; return dict(paw=r5(paw), pads=pads, mouth=r5(mouth), ear=r5([np.percentile(np.abs(g[:, 0]), 97), er[i, 1], er[i, 2]]))
 def bind(z): return dict(q=r5(mocap.quat(z["G"])), at=r5(z["at"]), seat=round(float(z["seat"]), 5))
 os.makedirs(OUT + "/folk", exist_ok=True); every = {}; near = {"": [], "-s": []}
 far_ = Pack(dict(folk={})); main = {s: Pack(dict(bones=ALL, parents=[ALL.index(up_(b)) if up_(b) else -1 for b in ALL], mean=dict(man=MEAN, woman=MEAN), rest=1, folk={}, moves={})) for s in ("",)}
@@ -132,7 +133,7 @@ def moved(z, l, tri, Zs):
 def shell(z, i):
     """From afar hair is one solid shape round its locks: single locks are too fine there, and the people in the traffic's cars, who have few triangles, would wear shreds."""
     import bpy; from scipy.ndimage import gaussian_filter, binary_closing, binary_fill_holes; from scipy.spatial import cKDTree; from skimage.measure import marching_cubes, label
-    K = lambda l: (z[f"{l}_kind"] == KINDS.index("hair")) & (z[f"{l}_slot"] == 1); on = K("fine"); t = z["fine_idx"].reshape(-1, 3).astype(int); v = z["fine_pos"]; t = t[on[t].all(1)]
+    K = lambda l: np.isin(z[f"{l}_kind"], (KINDS.index("hair"), KINDS.index("fur"))) & (z[f"{l}_slot"] == 1); on = K("fine"); t = z["fine_idx"].reshape(-1, 3).astype(int); v = z["fine_pos"]; t = t[on[t].all(1)]
     if len(t) < 60: return
     m = np.array([(a, b, 4 - a - b) for a in range(5) for b in range(5 - a)]) / 4; P = np.einsum("ma,taj->tmj", m, v[t]).reshape(-1, 3); sk = (z["fine_kind"] == KINDS.index("skin")) & (z["fine_w"][:, [ALL.index(b) for b in ("head", "neck_01", "lids", "jaw")]].sum(1) > .6); h = .0065; lo = P.min(0) - .035; dim = np.ceil((P.max(0) + .035 - lo) / h).astype(int); D = np.zeros(dim)
     np.add.at(D, tuple(((P - lo) / h).astype(int).T), 1); G = gaussian_filter(np.minimum(D, 4.), 1.15); M = binary_closing(G > .30, iterations=2); M = np.stack([binary_fill_holes(s) for s in M.transpose(1, 0, 2)], 1); L, k = label(M, return_num=True); c = np.bincount(L.ravel()); c[0] = 0; M = np.isin(L, np.where(c > .04 * c.max())[0]) if k else M
@@ -145,7 +146,7 @@ def shell(z, i):
 def clear_hair(Zu, Zs, i):
     """The hair is the same shape sitting and standing, whichever way the head looks; the clothes are not: it is laid so that it goes through them in none of these."""
     from folk_hair import Solid
-    b = ALL.index; HD, NK, CH = b("head"), b("neck_01"), b("spine_03"); J = Zu["J"]; skip = [KINDS.index(x) for x in ("hair", "lash", "eye", "gold", "dark")]; H = KINDS.index("hair"); worst = 0
+    b = ALL.index; HD, NK, CH = b("head"), b("neck_01"), b("spine_03"); J = Zu["J"]; skip = [KINDS.index(x) for x in ("hair", "fur", "lash", "eye", "gold", "dark")]; H = KINDS.index("hair"); worst = 0
     if not (Zu["fine_kind"] == H).any(): return
     hang = float(Zu["fine_pos"][Zu["fine_kind"] == H][:, 1].min()) < J[NK][1] - .02; Zu["look"] = np.r_[Zu["look"][:3], float(hang)]; Zs["look"] = np.r_[Zs["look"][:3], float(hang)]
     def rot(yaw, pitch): c, s_, d, e = np.cos(yaw), np.sin(yaw), np.cos(-pitch), np.sin(-pitch); return np.array([[c, 0, s_], [0, 1, 0], [-s_, 0, c]]) @ np.array([[1, 0, 0], [0, d, -e], [0, e, d]])
@@ -183,7 +184,10 @@ for i in ids:
     if "sit" in Z:  # (what they sit on is flat: nothing hangs lower than the seat)
         z = Z["sit"]; c, y0 = z["at"][0], float(z["seat"])
         for l in ("fine", "mid", "far"): v, w = z[f"{l}_pos"].copy(), z[f"{l}_w"]; on = (w[:, [ALL.index(b) for b in ("calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r")]].sum(1) < .35) & (np.abs(v[:, 0]) < .30) & (v[:, 2] < c[2] + .27) & (v[:, 2] > c[2] - .30); v[on, 1] = np.maximum(v[on, 1], y0 + .0003 * np.arange(on.sum()) / max(1, on.sum())); z[f"{l}_pos"] = v
-    if len(Z) == 2: clear_hair(Z["up"], Z["sit"], i)
+    if len(Z) == 2:  # (5 s each: kept beside the shapes until one of them, or how it is done, changes)
+        import hashlib, inspect; h = hashlib.sha1(inspect.getsource(clear_hair).encode()); [h.update(Z[q][k].tobytes()) for q in ("up", "sit") for k in ("fine_pos", "fine_kind", "fine_w", "mid_pos", "far_pos", "G", "at", "J") if k in Z[q]]; kept = f"{SRC}/laid/{i}-{h.hexdigest()[:16]}.npz"; pick = ("fine_pos", "mid_pos", "far_pos", "look")
+        if os.path.exists(kept): c = np.load(kept); [Z["up"].__setitem__(k, c[k]) for k in pick]; Z["sit"]["look"] = c["look"]
+        else: clear_hair(Z["up"], Z["sit"], i); os.makedirs(f"{SRC}/laid", exist_ok=True); [os.remove(f"{SRC}/laid/{f}") for f in os.listdir(f"{SRC}/laid") if f.rsplit("-", 1)[0] == i]; np.savez(kept, **{k: Z["up"][k] for k in pick})
     first = "up" if "up" in Z else "sit"; shell(Z[first], i); a = about(Z[first], first, first == "sit")
     for h, z in Z.items():
         for P in main.values(): P.put(f"{i}_{h}_R", clear(z, h), "uint8")

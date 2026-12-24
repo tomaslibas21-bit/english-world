@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { KIND, type N3 } from "./shape";
 
-export type Thing = "cup" | "glass" | "coconut" | "phone" | "fork" | "pen" | "book" | "menu" | "pad" | "paper" | "tray" | "bag" | "basket" | "flowers" | "parcel" | "cloth" | "broom" | "ladle" | "knife" | "cue" | "case" | "letter" | "taco" | "camera" | "wallet" | "plate" | "food" | "fruit" | "jar" | "pack";
+export type Thing = "cup" | "glass" | "coconut" | "phone" | "fork" | "pen" | "book" | "menu" | "pad" | "paper" | "tray" | "bag" | "basket" | "flowers" | "parcel" | "cloth" | "broom" | "ladle" | "knife" | "cue" | "case" | "letter" | "taco" | "camera" | "wallet" | "plate" | "food" | "fruit" | "jar" | "pack" | "board" | "paddle" | "ball";
 const lin = (h: string): N3 => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, WHITE = lin("#f1ece1"), DARK = lin("#15120f"), STEEL = lin("#d6d6d8"), WOOD = lin("#a8743f"), TAU = Math.PI * 2;
 /** Collects surfaces: points with their normal, colour and kind. */
 class Form {
@@ -65,6 +65,11 @@ const MAKE: Record<Thing, (t?: string) => Form> = {
   camera: () => new Form().box(0.126, 0.080, 0.042, S, DARK, 0.006).put(0, 0, 0.034, Math.PI / 2).lathe([[0, -0.02], [0.030, -0.02], [0.031, 0.018], [0.027, 0.020], [0.024, 0.012], [0, 0.010]], G, DARK, 16).put(-0.040, 0.044, 0).box(0.026, 0.010, 0.022, S, STEEL, 0.002),
   plate: (t) => food(new Form().lathe([[0, 0], [0.062, 0], [0.070, 0.002], [0.108, 0.0145], [0.1105, 0.0165], [0.108, 0.0170], [0.072, 0.0055], [0, 0.0045]], G, t ? lin(t) : WHITE, 26)),
   food: () => food(new Form()),
+  /** for table tennis: held where the blade begins */
+  paddle: (t) => new Form().tube([[0, -0.118, 0], [0, 0.012, 0]], [0.0128, 0.0112], S, lin("#c99a5c"), 8).put(0, 0.088, -0.0052, Math.PI / 2).lathe([[0, 0], [0.074, 0], [0.0768, 0.002], [0.0768, 0.0084], [0.074, 0.0104], [0, 0.0104]], S, (b) => (b < 0.45 ? lin("#17171a") : lin(t ?? "#b8322a")), 22),
+  ball: () => new Form().ball(0.020, S, lin("#f3efe2"), 1, 12, 8),
+  /** a chopping board, a cucumber half cut (its slices towards +x), a tomato and herbs */
+  board: () => { const f = new Form().put(0, 0.009, 0).box(0.34, 0.018, 0.22, S, lin("#c08a55"), 0.004), g = lin("#4f7f3a"), h = lin("#cfe0a4"); f.put(0, 0.0315, 0).tube([[-0.135, 0, 0.004], [-0.05, 0, 0], [0.060, 0, 0]], 0.0135, S, g, 9).put(0.0605, 0.0315, 0, 0, 0, -Math.PI / 2).disc(0.0125, 0, S, h, 10); for (let i = 0; i < 6; i++) f.put(0.086 + i * 0.011, 0.0195 + 0.0035 * (i % 3), 0.012 * Math.sin(i * 2.3), 0.2 * Math.sin(i * 5), 0, 0.35 + 0.1 * (i % 2)).lathe([[0, 0], [0.0128, 0], [0.0132, 0.0035], [0.0118, 0.0040], [0, 0.0040]], S, (b) => (b > 0.5 ? h : g), 12); f.put(-0.085, 0.041, -0.068).ball(0.026, S, lin("#c23b2a"), 0.86, 12, 8); for (let i = 0; i < 9; i++) f.put(0.05 + (i % 3) * 0.022, 0.0195, -0.075 + 0.016 * Math.floor(i / 3), 0, i * 1.3, 0.1).ball(0.010, S, lin(i % 2 ? "#3f7a3a" : "#5f9a46"), 0.35, 6, 4); return f; },
   fruit: (t) => new Form().ball(0.0365, S, lin(t ?? "#e8862a"), 0.94, 14, 9).put(0, 0.034, 0).ball(0.0035, S, lin("#4a3a20"), 0.7, 6, 4),
   jar: (t) => new Form().lathe([[0, 0], [0.031, 0], [0.0335, 0.004], [0.0335, 0.098], [0.029, 0.108], [0.0295, 0.110], [0.0295, 0.124], [0, 0.125]], G, (b) => (b > 0.7 ? lin("#d9b24a") : lin(t ?? "#a8452e")), 16).lathe([[0.0338, 0.030], [0.0340, 0.032], [0.0340, 0.080], [0.0338, 0.082]], C, WHITE, 16),
   pack: (t) => new Form().box(0.064, 0.112, 0.032, S, lin(t ?? "#f1ece1"), 0.0012).put(0, 0.018, 0.0163).sheet(1, 1, (a, b) => [(a - 0.5) * 0.054, (b - 0.5) * 0.040, 0], S, lin("#2f7f86")).put(0, -0.026, 0.0163).sheet(1, 1, (a, b) => [(a - 0.5) * 0.050, (b - 0.5) * 0.006, 0], S, [0.2, 0.2, 0.24]),

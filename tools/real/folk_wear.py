@@ -28,6 +28,22 @@ def trim(v, f, n):
     mv = w - v; X, Yy = np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]]
     for _ in range(3): mv = np.where(d[:, None] > 0, mv, near_mean(mv, X, Yy, len(v)) * .8)
     return v + mv
+def press(v, f, trees, which=lambda p: True, deep=.050, n=18, once=0):
+    """Hems are sewn double and pressed: they run on smoothly, and what is near them lies flat. `trees`: what is under the cloth, with how far it stays off; `which`: the open edges it is about (their points)."""
+    R = [r for r in rings(f) if which(v[r])]
+    if not R: return v
+    E, _ = edges_of(f); X, Yy = np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]]; v = v.copy(); every = np.concatenate(R); d = cKDTree(v[every]).query(v)[0]; w = smooth(deep, .010, d)[:, None] * .62; rim = np.zeros(len(v), bool); rim[np.concatenate(rings(f))] = True; w[rim] = 0
+    for i in range(n):
+        for r in R:
+            p = v[r]
+            if i < 14:
+                for c in (.5, -.53, .5): p = p + ((np.roll(p, 1, 0) + np.roll(p, -1, 0)) / 2 - p) * c
+            v[r] = p
+        v = v + (near_mean(v, X, Yy, len(v)) - v) * w
+        if i % 5 == 4 or i == n - 1:
+            on = np.where(d < deep * 1.4)[0]
+            for T, gap in trees: v[on] = clear(v[on], T, gap)
+    return v
 def unstretch(v, f, rest, most=1.30, n=80):
     """No thread gets longer than cloth can be: a point that flew off comes back to its neighbours."""
     E, _ = edges_of(f); a, b = E[:, 0], E[:, 1]; l0 = np.linalg.norm(rest[a] - rest[b], axis=1) * most + 1e-4; v = v.copy()
@@ -45,7 +61,7 @@ def clear(v, T, gap=.0022, deep=.035):
         h, n = np.array(h), np.array(n); q = (x - h) @ n
         if q < gap: r[i] = x + n * (gap - q)
     return r
-def rings(f):
+def rings(f, least=5):
     """The open edges as rings of points in order, each with its cloth on the left."""
     f = np.asarray(f); go = {}; seen = set()
     for i in range(4):
@@ -57,9 +73,18 @@ def rings(f):
     while left:
         a = left.pop(); r = [a]; b = go.get(a)
         while b is not None and b != r[0] and b in left: left.discard(b); r.append(b); b = go.get(b)
-        if len(r) > 5: out.append(np.array(r))
+        if len(r) > least: out.append(np.array(r))
     return out
 
+def shut(g, most=.075):
+    """Tiny holes, left where two cuts meet, are closed."""
+    v, f, ft = g["v"], np.asarray(g["f"]), np.asarray(g["ft"]); place = {}
+    for i, a in enumerate(g["own"].tolist()): place.setdefault(a, i)
+    more, mt = [], []
+    for r in rings(f, 2):
+        if np.linalg.norm(v[r] - np.roll(v[r], 1, 0), axis=1).sum() > most: continue
+        for i in range(1, len(r) - 1): q = [r[0], r[i + 1], r[i], r[i]]; more.append(q); mt.append([place[int(a)] for a in q])
+    return dict(g, f=np.concatenate([f, more]), ft=np.concatenate([ft, mt])) if more else g
 KEEP = [None]  # (a folder: finished drapings are kept there, so that hair, collars or hems can be changed without waiting for the cloth again)
 def kept(make, *what, **more):
     """What `make()` gives, from the folder if the same was draped before."""
@@ -239,7 +264,14 @@ class Tailor:
         """Cuts, sews and drapes one garment."""
         sm = g.get("seams", []); v, f, L = s.cut(g["keep"], g["out"], g["cuts"], [c for c, _ in sm], g.get("soft", 3), g.get("shape")); uv, own, ft = s.unroll(v, f, s.seams_of(v, f, L, sm)); lo = g.get("loose"); r, steps = s.drape(name, v, f, g["pin"](v, L), loose=lo(v, L) if lo else None, over=[o for o in g.get("over", []) if o in s.made], lead=g.get("lead") and (lambda K: g["lead"](v, L, K)), **{k: g[k] for k in ("bend", "stiff", "mass", "gap", "own", "rest", "quality") if k in g}); hung = r
         if s.how == "sit": r = s.settle(name, v, r, f, L, g.get("pin_sit", g["pin"])(v, L), loose=lo(v, L) if lo else None, over=[o for o in g.get("over", []) if o in s.made], held=g.get("held") and (lambda x: g["held"](v, L, x)), lap=g.get("lap", True), **{k: g[k] for k in ("bend", "stiff", "mass", "gap", "own") if k in g})
-        sat = s.how == "sit"; r = trim(calm(unstretch(r, f, v), f, g.get("calm", 1) + sat, .4), f, 26 if sat else 22); r = clear(r, tree(s.F.pose(s.how)[:N], s.col)); s.put(name, dict(v=r, f=f, L=L, uv=uv, own=own, ft=ft, steps=steps, cut=v, up=hung)); return s.made[name]
+        sat = s.how == "sit"; r = trim(calm(unstretch(r, f, v), f, g.get("calm", 1) + sat, .4), f, 26 if sat else 22); r = clear(r, tree(s.F.pose(s.how)[:N], s.col))
+        if name == "top": r = s.pressed(name, r, f, L)
+        s.put(name, dict(v=r, f=f, L=L, uv=uv, own=own, ft=ft, steps=steps, cut=v, up=hung)); return s.made[name]
+    def pressed(s, name, r, f, L):
+        """Sleeves and the lower edge (not the neck: a band or a collar goes there)."""
+        T = [(tree(s.F.pose(s.how)[:N], s.col), .0030)] + [(tree(s.made[n]["v"], s.made[n]["f"]), .0048) for n in ("bottom",) if name == "top" and n in s.made]; top = max((r[q][:, 1].mean() for q in rings(f)), default=0); ar = {tuple(np.round(r[q].mean(0), 5)): float(np.median(L[q][:, 0])) for q in rings(f)}
+        low = lambda p: name != "top" or p[:, 1].mean() < top - .02 or ar.get(tuple(np.round(p.mean(0), 5)), 0) > .3
+        return press(press(r, f, T, low), f, T, lambda p: not low(p), .028, 5)
     def put(s, name, g): s.made[name] = g; s.order.append(name)
     def under(s):
         """What lies under a collar, a band or a strap gives way a little, so that nothing shows through."""
@@ -351,6 +383,10 @@ def follow(D, x, names, k=6, arms=False):
     A, B, fa = [], [], []; o = 0; body = np.where((D.F.HAND[:N] < .3) & (arms | (D.ARM[:N] < .3)))[0]; Fa, Fb = D.F.skin_frames; A.append(D.F.up[body]); B.append(D.F.sit[body]); RA, RB = [Fa[body]], [Fb[body]]
     for n in names: g = D.made[n]; A.append(g["up"]); B.append(g["v"]); RA.append(cloth_frames(g["up"], g["f"])); RB.append(cloth_frames(g["v"], g["f"]))
     A, B, RA, RB = map(np.concatenate, (A, B, RA, RB)); d, i = cKDTree(A).query(x, k); w = 1 / (d ** 2 + 4e-6); w /= w.sum(1, keepdims=True); q = np.einsum("nkji,nkj->nki", RA[i], x[:, None] - A[i]); return ((B[i] + np.einsum("nkij,nkj->nki", RB[i], q)) * w[..., None]).sum(1)
+def walk(v, f, at, start):
+    """How far each point is from some of them (`at`, which begin with `start`), along the surface."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
+    E, _ = edges_of(f); m = len(v); d = np.linalg.norm(v[E[:, 0]] - v[E[:, 1]], axis=1) + 1e-6; return dijkstra(coo_matrix((np.r_[d, start + 1e-6], (np.r_[E[:, 0], np.full(len(at), m)], np.r_[E[:, 1], at])), (m + 1, m + 1)).tocsr(), False, m)[:m]
 def cloth_frames(v, f):
     f = np.asarray(f); n = np.zeros_like(v); c = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); [np.add.at(n, f[:, i], c) for i in range(4)]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; E, _ = edges_of(f); nb = np.zeros(len(v), int); nb[E[:, 0]] = E[:, 1]; nb[E[:, 1]] = np.where(nb[E[:, 1]] == 0, E[:, 0], nb[E[:, 1]]); t = v[nb] - v; t -= n * (t * n).sum(1, keepdims=True); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12; return np.stack([t, np.cross(n, t), n], -1)
 def lay(D, name, g, on, arms=False, **more):
@@ -365,19 +401,22 @@ def lay(D, name, g, on, arms=False, **more):
                 q0 = (up[i] - np.array(h[0])) @ np.array(h[1]); q = (x[i] - np.array(g_[0])) @ np.array(g_[1]); want = min(q0, .0030)
                 if q0 > 0 and q < want: x[i] = x[i] + np.array(g_[1]) * (want - q)
     D.put(name, dict(g, up=up, v=x, L=np.tile([0., 0, 0], (len(up), 1)), made=True, on=on, **more)); return D.made[name]
-def neckline(D, name="top"):
-    """The neck's edge as a ring of points (standing), the way off the cloth there, and the cloth's own normal."""
-    g = D.made[name]; r = max(rings(g["f"]), key=lambda r: g["up"][r][:, 1].mean()); v = g["up"]; p = v[r]
+def neckline(D, name="top", key="up"):
+    """The neck's edge as a ring of points (standing, or with `key="v"` as they are now), the way off the cloth there, and the cloth's own normal."""
+    g = D.made[name]; r = max(rings(g["f"]), key=lambda r: g["up"][r][:, 1].mean()); v = g[key]; p = v[r]
     for _ in range(4): p = (np.roll(p, 1, 0) + 2 * p + np.roll(p, -1, 0)) / 4
-    t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.linalg.norm(t, axis=1, keepdims=True); n = cloth_frames(v, g["f"])[r][:, :, 2]; n = (np.roll(n, 1, 0) + n + np.roll(n, -1, 0)); n /= np.linalg.norm(n, axis=1, keepdims=True); o = np.cross(t, n); m = g["up"][np.unique(np.asarray(g["f"]))].mean(0); o *= np.sign((o * (p - m)).sum(1).mean()); return r, p, t, n, o
+    t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.linalg.norm(t, axis=1, keepdims=True); n = cloth_frames(v, g["f"])[r][:, :, 2]; n = (np.roll(n, 1, 0) + n + np.roll(n, -1, 0)); n /= np.linalg.norm(n, axis=1, keepdims=True); o = np.cross(t, n); m = v[np.unique(np.asarray(g["f"]))].mean(0); o *= np.sign((o * (p - m)).sum(1).mean()); return r, p, t, n, o
 def band(D, h=.017, thick=.0016, name="neck", over="top"):
     """A knitted band round a neckline: it goes on up the neck a little, with its own thickness."""
-    k = D.k; r, p, t, n, o = neckline(D, over); T = tree(D.F.up[:N], BODY); S = Sheets(); m = len(p); C_ = tree(D.made[over]["up"], D.made[over]["f"]); prof = [(-.0085, .0002), (-.0075, .0022), (0., .0026), (h * .5, thick * 1.2), (h, 0.), (h * .85, -thick * .6), (h * .2, -thick * .9)]
-    def at(u, w):
-        i = u * m; i0 = int(i) % m; a = i - int(i); i1 = (i0 + 1) % m; P, O, N_ = (x[i0] * (1 - a) + x[i1] * a for x in (p, o, n)); z, hh = prof[int(round(w * 6))]; x = P + O * z * k
-        if z <= 0: return lay_on(C_, x, hh)[0]
-        c, nn, _, _ = T.find_nearest(tuple(x)); c, nn = np.array(c), np.array(nn); q = (x - c) @ nn; x = x + nn * max(0, .0032 + hh - q) + nn * min(0, .0062 + hh - q) * smooth(0, h, z); return x + N_ * hh * .4
-    S.add(at, min(72, m), 6, 0, closed=True); return lay(D, name, S.done(), [over])
+    k = D.k; prof = [(-.0085, .0002), (-.0075, .0022), (0., .0026), (h * .5, thick * 1.2), (h, 0.), (h * .85, -thick * .6), (h * .2, -thick * .9)]; made = {}
+    for key, body in (("up", D.F.up), ("v", D.F.pose(D.how)))[:1 if D.how == "up" else 2]:  # (sitting, it is laid on again: it always lies close)
+        r, p, t, n, o = neckline(D, over, key); T = tree(body[:N], BODY); m = len(p); C_ = tree(D.made[over][key], D.made[over]["f"])
+        def at(u, w):
+            i = u * m; i0 = int(i) % m; a = i - int(i); i1 = (i0 + 1) % m; P, O, N_ = (x[i0] * (1 - a) + x[i1] * a for x in (p, o, n)); z, hh = prof[int(round(w * 6))]; x = P + O * z * k
+            if z <= 0: return lay_on(C_, x, hh)[0]
+            c, nn, _, _ = T.find_nearest(tuple(x)); c, nn = np.array(c), np.array(nn); q = (x - c) @ nn; x = x + nn * max(0, .0034 + hh - q) + nn * min(0, .0060 + hh - q) * smooth(0, h, z); return x + N_ * hh * .4
+        made[key] = Sheets().add(at, min(72, m), 6, 0, closed=True).done()
+    g = made["up"]; D.put(name, dict(g, up=g["v"], v=made.get("v", g)["v"].copy(), L=np.zeros((len(g["v"]), 3)), made=True, on=[over], edge=np.arange(4, 5)[:, None] * min(72, m) + np.arange(min(72, m)))); return D.made[name]
 def collar(D, wide=.054, tip=.24, stand=.012, name="collar", over="top"):
     """An open collar: up from the neck's edge, folded over, lying on the shoulders; its points in front."""
     k = D.k; NK = D.F.J["neck_01"]; v, f = standing(D, D.order); T = tree(v, f); g = D.made[over]; r, p, t, n, o = neckline(D, over); ph = np.arctan2(p[:, 0], p[:, 2] - NK[2]); yl = p[:, 1]; low = yl.max() - (.052 if D.VEE else .075) * k; f0 = np.abs(ph[(yl > low) & (p[:, 2] > NK[2])]).min() if ((yl > low) & (p[:, 2] > NK[2])).any() else .35; f0 = float(np.clip(f0, .24, .8)); top = p[yl > low - .02 * k]; pt = np.arctan2(top[:, 0], top[:, 2] - NK[2])
@@ -386,24 +425,24 @@ def collar(D, wide=.054, tip=.24, stand=.012, name="collar", over="top"):
     def leaf(a, b):
         fi = f0 + a * (2 * np.pi - 2 * f0); q = rim(fi); e = min(a, 1 - a); bk = smooth(.05, .35, e); d = np.array([np.sin(fi), 0, np.cos(fi)]) + np.array([0, -.30, .50]) * (1 - smooth(0, .22, e)); d /= np.linalg.norm(d); w = wide * k * (1 + tip * (1 - smooth(0, .15, e))) * (1 - .22 * bk); st = (stand + .012 * bk + .010 * smooth(.14, .47, e)) * k; x = q + d * w * b + np.array([0, -.026 * k * b * (1 - smooth(0, .12, e)), 0]); y, _ = lay_on(T, x, .0030 * min(1, b * 4) + .0036 * np.sin(np.pi * b) + .0018 * smooth(.45, 1, b)); return y + np.array([0, st * (1 - b) ** 1.8, 0]) - d * .005 * (1 - b) ** 3
     S.add(leaf, 44, 6, 2)
-    def under(a, b): x = leaf(a, 1 - b * .30); fi = f0 + a * (2 * np.pi - 2 * f0); return x - np.array([0, .0026, 0]) * min(1, b * 3 + .55) - np.array([np.sin(fi), 0, np.cos(fi)]) * .0012  # (only the edge has an underside: the rest nobody sees)
-    S.add(under, 44, 2, 1)
+    def edge(a, b): x = leaf(a, 1.); c, nn, _, _ = T.find_nearest(tuple(x)); return x if b == 0 else np.array(c) - np.array(nn) * .0016 - (x - leaf(a, .9)) * .12  # (its edge is as thick as it stands off what it lies on)
+    S.add(edge, 44, 1, 0)
     def inside(a, b): fi = f0 + a * (2 * np.pi - 2 * f0); d = np.array([np.sin(fi), 0, np.cos(fi)]); x = (leaf(a, 0) - d * .0014) * (1 - b) + (rim(fi) - d * .0030 - np.array([0, .004, 0])) * b; c, nn, _, _ = D_skin(D).find_nearest(tuple(x)); c, nn = np.array(c), np.array(nn); return x + nn * max(0, .003 - (x - c) @ nn)
-    S.add(lambda a, b: inside(1 - a, b), 44, 2, 0); return lay(D, name, S.done(), [over])
+    S.add(lambda a, b: inside(1 - a, b), 44, 2, 0); return lay(D, name, S.done(), [over], edge=np.arange(45))
 def D_skin(D):
     if not hasattr(D, "_skin"): D._skin = tree(D.F.up[:N], BODY)
     return D._skin
-def strip(D, way, wide, thick=.0016, off=.0008, n=16, name="strip", over=("top",), sides=True, **more):
+def strip(D, way, wide, thick=.0018, off=.0018, n=16, name="strip", over=("top",), sides=True, **more):
     """A flat strip laid along `way` (points in front of the figure) on what is worn; `wide` may change along it."""
     from scipy.interpolate import CubicSpline
     v, f = standing(D, list(over)); T = tree(v, f); P = np.array([lay_on(T, np.array(p, float), off)[0] for p in way]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; C = CubicSpline(s, P); W = wide if callable(wide) else lambda a: wide; prof = [(-1, -.0006), (-1, thick * .6), (-.86, thick), (0, thick * 1.05), (.86, thick), (1, thick * .6), (1, -.0006)]
     def at(a, b): p, d = C(a * s[-1]), C(a * s[-1], 1); d /= np.linalg.norm(d); _, nn = lay_on(T, p, 0); x = np.cross(d, nn); x /= np.linalg.norm(x); u, h = prof[int(round(b * 6))]; return lay_on(T, p + x * u * W(a) / 2, off + h)[0]
     return lay(D, name, Sheets().add(at, n, 6).done(), list(over), **more)
-def button(D, at, r=.0058, name="button", over=("top",), seg=10, **more):
+def button(D, at, r=.0058, name="button", over=("top",), seg=9, **more):
     v, f = standing(D, list(over)); T = tree(v, f); S = Sheets()
     for p in at:
-        c, n = lay_on(T, np.array(p, float), .0012); e = np.cross(n, [0, 1, 0]); e /= np.linalg.norm(e); g = np.cross(n, e); prof = [(r, -.001), (r, .0012), (r * .8, .0020), (r * .3, .0014), (0, .0014)]
-        S.add(lambda a, b, c=c, n=n, e=e, g=g: c + (e * np.cos(a * 2 * np.pi) - g * np.sin(a * 2 * np.pi)) * prof[int(round(b * 4))][0] + n * prof[int(round(b * 4))][1], seg, 4, 0, closed=True)
+        c, n = lay_on(T, np.array(p, float), .0042); e = np.cross(n, [0, 1, 0]); e /= np.linalg.norm(e); g = np.cross(n, e); prof = [(r, -.0036), (r, .0014), (r * .74, .0021), (r * .02, .0014)]
+        S.add(lambda a, b, c=c, n=n, e=e, g=g: c + (e * np.cos(a * 2 * np.pi) - g * np.sin(a * 2 * np.pi)) * prof[int(round(b * 3))][0] + n * prof[int(round(b * 3))][1], seg, 3, 0, closed=True)
     return lay(D, name, S.done(), list(over), **more)
 def in_front(D, x, y, over=("top",)):
     """The place on what is worn at (x, y), seen from ahead (standing)."""
