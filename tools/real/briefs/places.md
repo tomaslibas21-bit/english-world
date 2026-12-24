@@ -21,7 +21,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 5.6 | 3 | 21:16 |  |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.0 | 4 |  | the garden behind the windows is blurred; no hard patches of sun by the hammock |
 | room bank | `room-bank.jpg` | review-14 | 5.8 | 3 | 21:16 |  |
-| room sproutly | `room-sproutly.jpg` | review-14 | 5.9 | 3 |  |  |
+| room sproutly | `room-sproutly.jpg` | review-14 | 5.9 | 3 | 21:20 |  |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 5.9 | 2 | 21:07 |  |
 | room police | `room-police.jpg` | review-14 | 6.0 | 3 |  |  |
 | town station platform | `town-station.jpg` | town-4 | 7.3 | 4 |  | no spots of sun on the floor (no tree before the bays); the coach is a plain white box |
