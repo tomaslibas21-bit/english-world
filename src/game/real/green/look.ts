@@ -1,8 +1,9 @@
 // How plants are lit and drawn: leaves from their pictures (the sun on them, through them, and what little light gets
 // inside a crown), bark, and the soft change from one version of a plant to the next.
 import * as THREE from "three";
+import { SUN } from "../light";
 import type { Sheet } from "./leaves";
-import { CLOUDS, CLOUD_GLSL, SEE, looseMaterial, type Tier } from "../materials";
+import { BRUSH, CLOUDS, CLOUD_GLSL, SEE, looseMaterial, type Tier } from "../materials";
 import type { SurfaceTextures } from "../surfaces";
 import { WIND } from "./shape";
 
@@ -12,13 +13,17 @@ export interface Light { tier: Tier; time: { value: number }; /** the light over
 export const OWN = "attribute vec4 aI;";
 /** 1: all of it. 0 to 1: coming (that share of the points of a fine pattern), 0 to -1: going (the other points), so the two versions of a plant never cover the same point. */
 export const fadeGlsl = "float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vOwn.x > 0. ? dth >= vOwn.x : dth < -vOwn.x) discard;";
+/** (the whole town's shade is coarse: a plant asks a little nearer the sun, or it would lie in the shade of itself) */
+export const NEARER = `vec3(${SUN.toArray().map((v) => (v * 0.3).toFixed(3)).join()})`;
 /** Light that reaches a point from the sky and the ground: near the ground it comes from the picture worked out for the town, so a bush in a house's shade is as dim as the wall beside it. */
 export const AMB_V = `uniform sampler2D uField; uniform vec4 uFieldAt; uniform float uFieldOn; varying vec4 vUp; varying vec4 vDn;
   void ambientAt(vec3 w){ vec2 u = (w.xz - uFieldAt.xy) * uFieldAt.zw; float on = uFieldOn * step(0., min(min(u.x, u.y), min(1. - u.x, 1. - u.y))) * (1. - smoothstep(2.2, 6.5, w.y)); u = clamp(u, 0., 1.); vec3 a = texture2D(uField, vec2(u.x, .008 + u.y * .484)).rgb, b = texture2D(uField, vec2(u.x, .508 + u.y * .484)).rgb; vUp = vec4(pow(a * a * 9.42, vec3(.88)), on); vDn = vec4(pow(b * b * 9.42, vec3(.88)), 1. - uCloudK * .0); }`;
 export const AMB_F = "varying vec4 vUp; varying vec4 vDn;";
 /** (`n`: the point's normal in the town) */
 export const ambient = (n: string, ao: string) => `{ vec3 wn = ${n}; iblIrradiance = mix(iblIrradiance, mix(vDn.rgb, vUp.rgb, clamp(wn.y * .5 + .5, 0., 1.)), vUp.a); radiance *= mix(1., clamp(dot(vUp.rgb, vec3(.36)), .06, 1.), vUp.a) * ${ao}; iblIrradiance *= ${ao}; irradiance *= ${ao}; }`;
-export const uniformsOf = (L: Light) => ({ uTime: L.time, uField: { value: L.field }, uFieldAt: { value: L.at }, uFieldOn: { value: L.field ? 1 : 0 }, uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k, uSeeA: SEE.a, uSeeB: SEE.b });
+export const uniformsOf = (L: Light) => ({ uTime: L.time, uField: { value: L.field }, uFieldAt: { value: L.at }, uFieldOn: { value: L.field ? 1 : 0 }, uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k, uSeeA: SEE.a, uSeeB: SEE.b, uBrush: BRUSH.at, uBrushOn: BRUSH.on });
+/** Leaves make way for whoever goes through them: aside and down, the higher on their stalk (`h`, m above the root) the more, as far as an arm reaches. */
+const BRUSHED = `uniform vec4 uBrush[6]; uniform float uBrushOn; vec3 brushed(vec3 w, float h){ if (uBrushOn < .5 || distance(w.xz, uBrush[0].xz) > 3.6) return vec3(0.); vec3 o = vec3(0.); float b = smoothstep(.0, .55, h); for (int i = 0; i < 6; i++) { vec4 q = uBrush[i]; vec2 d = w.xz - q.xz; float l = length(d), up = 1. - smoothstep(1.3, 2.1, w.y - q.y); float f = q.w * up * b * (1. - smoothstep(.18, .78, l)); d /= max(l, .05); o += vec3(d.x, -.62, d.y) * f * .42; } float m = length(o); return m > .55 ? o * .55 / m : o; }`;
 /** (what stands between the camera and the learner is left out, as with the town's own things: materials.ts SEE) */
 const SEE_U = "uniform vec4 uSeeA; uniform vec3 uSeeB;", see = (w: string) => `if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(${w} - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(${w}, uSeeA.xyz + sl * st) < uSeeA.w * (.72 + .3 * dth)) discard; }`;
 const cloudV = "varying float vCloud;", cloudF = "varying float vCloud;";
@@ -27,7 +32,7 @@ const cloudV = "varying float vCloud;", cloudF = "varying float vCloud;";
 export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?: string; place?: string; own?: string; key?: string; uniforms?: Record<string, THREE.IUniform>; flat?: boolean } = {}): THREE.Material {
   return looseMaterial(L, { side: THREE.DoubleSide, roughness: o.rough ?? 0.5, envMapIntensity: 0.8, map: sheet.map, alphaTest: 0.42, alphaToCoverage: true }, (sh) => {
     Object.assign(sh.uniforms, uniformsOf(L), { uRelief: { value: sheet.relief } }, o.uniforms);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${CLOUD_GLSL} ${WIND} ${o.own ?? OWN} attribute vec4 aCol; varying vec4 vLeaf, vOwn; ${AMB_V} ${cloudV} ${o.head ?? ""}`)
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${CLOUD_GLSL} ${WIND} ${BRUSHED} ${o.own ?? OWN} attribute vec4 aCol; varying vec4 vLeaf, vOwn; ${AMB_V} ${cloudV} ${o.head ?? ""}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${o.place ?? ""}`)
       .replace("#include <project_vertex>", `vOwn = aI; vLeaf = vec4(aCol.rgb * aCol.rgb * 2. * vec3(1. + aI.w, 1., 1. - aI.w * .5) * aI.z, aCol.a); vec4 wP = vec4(transformed, 1.); vec3 foot = vec3(0.);
         #ifdef USE_INSTANCING
@@ -35,14 +40,14 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
         #else
         foot = wP.xyz;
         #endif
-        wP = modelMatrix * wP; ambientAt(wP.xyz); vCloud = cloudSun(wP.xz); wP.xyz += plantWind(transformed, normal, foot); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
+        wP = modelMatrix * wP; ambientAt(wP.xyz); vCloud = cloudSun(wP.xz); wP.xyz += plantWind(transformed, normal, foot) + brushed(wP.xyz, ${o.flat ? "position.y * .3" : "wP.y - foot.y"}); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D uRelief; uniform float uCloudK; ${SEE_U} varying vec4 vLeaf, vOwn; ${AMB_F} ${cloudF}`)
       .replace("#include <map_fragment>", `${fadeGlsl} if (dth > smoothstep(.3, 1.15, length(vViewPosition))) discard; ${o.flat ? "" : see("vFw")}
         vec4 tx = texture2D(map, vMapUv), rl = texture2D(uRelief, vMapUv); bool plain = vMapUv.x + vMapUv.y < .0006; if (plain) { tx = vec4(1.); rl = vec4(.5, .5, 1., 0.); }
         { float cv = max(tx.a, .02); vec3 al = tx.rgb / cv; diffuseColor.rgb = al * al * vLeaf.rgb; rl = clamp(rl / cv, 0., 1.); vec2 q = vMapUv * vec2(textureSize(map, 0)), a = dFdx(q), b = dFdy(q); diffuseColor.a = plain ? 1. : min(1., tx.a * (1. + .2 * max(0., .5 * log2(max(dot(a, a), dot(b, b)))))); }`)
       // (a leaf is lit as part of its crown, whichever side is seen; its picture's relief bends that a little)
       .replace("#include <normal_fragment_begin>", `float faceDirection = 1.; vec3 normal = normalize(vNormal), nonPerturbedNormal = normal, qx = dFdx(-vViewPosition), qy = dFdy(-vViewPosition), leafN = normalize(cross(qx, qy));
-        ${o.flat ? "" : "if (!plain) { vec2 sx = dFdx(vMapUv), sy = dFdy(vMapUv); float dt = sx.x * sy.y - sx.y * sy.x; vec3 T = (qx * sy.y - qy * sx.y) * sign(dt), B = (qy * sx.x - qx * sy.x) * sign(dt); T /= max(length(T), 1e-9); B /= max(length(B), 1e-9); normal = normalize(normal + (T * (rl.x * 2. - 1.) + B * (rl.y * 2. - 1.)) * 1.35); }"}`).replace("#include <normal_fragment_maps>", "")
+        ${o.flat ? "" : "if (!plain) { vec2 sx = dFdx(vMapUv), sy = dFdy(vMapUv); float dt = sx.x * sy.y - sx.y * sy.x; vec3 T = (qx * sy.y - qy * sx.y) * sign(dt), B = (qy * sx.x - qx * sy.x) * sign(dt); T /= max(length(T), 1e-9); B /= max(length(B), 1e-9); normal = normalize(normal + (T * (rl.x * 2. - 1.) + B * (rl.y * 2. - 1.)) * 1.35); }"}`).replace("#include <normal_fragment_maps>", "").replace("farSun(vFw, vec3(0.))", `farSun(vFw + ${NEARER}, vec3(0.))`)
       .replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
         float ao = .16 + .84 * vLeaf.a * (.35 + .65 * rl.z);
         #if NUM_DIR_LIGHTS > 0

@@ -36,6 +36,9 @@ export const surfacesFor = (names: Iterable<string>) => [...new Set(["plain", ..
 /** A walk with the camera behind the learner: what stands between `a` and `b` is left out, `a.w` metres round the line. */
 export const SEE = { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector3(0, 1, 0) } };
 
+/** The learner in the leaves (green/brush.ts sets it): where they are and have just been (x, y of the feet, z), and how hard they push (0 to 1; below 0: swinging back). */
+export const BRUSH = { at: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, on: { value: 0 } };
+
 /** Whoever walks about throws a shadow of their own (person.ts OwnShadow) on everything that stands still. */
 const none = (() => { const t = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; return t; })(), noneIn = new THREE.WebGLRenderTarget(4, 4, { depthTexture: none });
 /** (its stand-in while nobody walks has to be a real depth picture too) */
