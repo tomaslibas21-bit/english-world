@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 15:43, everybody who films: `tools/real/stepfilm.mjs` films the game picture by picture with its own clock, so films run smoothly however busy the computer is; with keys at given moments, a camera of your own through town, or one that goes along with the learner (front, side). Needs a graphics card and ffmpeg.
 - 24 Dec 15:32, everybody who works on people: a second review by the millimetre, now of the man one plays as: `tools/real/briefs/review-11.md` (eyes and lids, skin, stubble, hairline, brows, cheekbones, jaw, mouth, nose, ears, shirt). The hero helper does him and her; what it says about eyes, skin, stubble and cloth holds for every man in town.
 - 24 Dec 15:32, streets: windows now show the rooms from near their door (`PEEK_EYE`, pictures retaken by `tools/real/peek.mjs ROOM`, which the light service does by itself), all equally bright; the market has its hall behind the stalls.
 - 24 Dec 15:16, **people, from the owner**, about Mariana's new picture in the talk: "still horrible look looking like a doll, not a real person". And: "the main characters look okay". Why it happens: the drawn portraits (`public/scenes-es/ref/cast/`) are flat cartoons (large eyes, small chin, a very wide smile), and measuring them by the millimetre
