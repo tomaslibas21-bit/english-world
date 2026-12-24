@@ -14,7 +14,7 @@ export function broad(p: Piece): boolean {
 }
 /** What may be cut open where it stands between the camera and the learner: posts, rails, ropes, twigs. */
 export const thin = (p: Piece): boolean => !broad(p) && (CUT.has(p.mat) || (p.mat === "cloth" && Math.min(p.w, p.h) < 0.1) || (p.mat === "stucco" && !!post(p)));
-const CUT = new Set(["steel", "wood", "trunk", "bark", "stone", "rubber", "gloss"]);
+const CUT = new Set(["steel", "wood", "drift", "trunk", "bark", "stone", "rubber", "gloss"]);
 /** A post, a column or a trunk near where the camera flies: x, z, radius, how high it goes; or null. */
 function post(p: Piece, least = 0.09): [number, number, number, number] | null {
   if (p.o.fine || p.mat === "rubber" || p.mat === "cloth") return null; let a = 1e9, b = -1e9, c = 1e9, d = -1e9, lo = 1e9, hi = -1e9; for (let i = 1; i < p.pos.length; i += 3) lo = Math.min(lo, p.pos[i]); if (lo > 1.6) return null;
