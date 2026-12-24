@@ -25,3 +25,8 @@ How the small games are drawn: see `games-A.md`. Pictures without the game: `REA
 - On a call the learner now holds the phone to the ear; on a video call before them (`cinematic.ts`, `T.call()`).
 - Andrea (`lizzie`), the friend who waits in the street after her call, is in the cast now; `town/friend.ts` draws her there.
 - The photo walk's book, quiz and photos are drawn in the new look (`Game.ts` `outside`, `place`, `captureCamera`); the finder goes by the new camera.
+- Photo walk, tried in the game on a phone's size: near the thing one is after and once one stands still, one looks with the learner's own eyes (`finder.ts`),
+  so nobody's back is in the picture; the first look goes to the thing, into the middle of the frame, afterwards a hand turns it as always. Where this look has
+  a thing elsewhere: `PLACES` there. **New in town: the hammock between the two palms on the beach** (`town/beach.ts`): it was missing. The letter box is pink now,
+  as the clue says ("el buzón rosa"). The temple still has the old look, for the ruins aren't in this look yet (`cenote.md`); the finder will follow by itself.
+- **To try something in the game quickly: `tools/real/play_at.mjs`** (as `play.mjs`, but begins at a place, without the flight: 40 s instead of ten minutes here).

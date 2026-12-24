@@ -1,0 +1,31 @@
+// The photo walk's camera (src/game/photowalk/): near what they are to take a picture of, and once they stand still, one looks with the learner's own
+// eyes instead of over their back, so that nobody stands in the picture. The first look goes to the thing by itself, into the middle of the
+// finder's frame; from there a hand turns it as always. With the first step one is behind them again.
+import * as THREE from "three";
+import type { PhotoSpot } from "../../content/townQuests";
+import { MAILBOX_PARTS, box } from "../photowalk/subjects";
+import { turnTo } from "./play";
+
+/** What the game's finder is after: where it is, and the middle of the frame on the screen (parts of the picture, from above left). */
+export interface Aim { id: string; x: number; y: number; z: number; cx: number; cy: number }
+/** Where this look has the things to photograph, if not where the game has them (the letter box stands by the wall, the piñatas hang below their sign). */
+const PLACES: Record<string, Partial<Record<"x" | "y" | "z", number>>> = { mailbox: { x: 33.9, y: 0.95, z: -0.25 }, pinata: { y: 1.62 } };
+export function photoThings(spots: PhotoSpot[]) {
+  for (const s of spots) { const p = PLACES[s.id]; if (p) for (const [k, v] of Object.entries(p)) Object.defineProperty(s, k, { value: v, writable: true, configurable: true }); }
+  // (its outline in the finder: a square pillar with a round cap)
+  MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.35 }), box({ x: 0.20, z: 0.20, bottom: 0.35, top: 0.50 }));
+}
+const q = new THREE.Quaternion(), to = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, "YXZ");
+
+export class Finder {
+  private k = 0; private still = 0; private off = { yaw: 0, pitch: 0 }; private id = "";
+  /** Whether one looks with the learner's eyes now (their figure is left out then). */
+  get in() { return this.k > 0.62; }
+  /** After the walking camera has been placed. `head`: their eyes, `rig`: which way it looks (its pitch as given to it), `v`: how fast they go. */
+  update(dt: number, cam: THREE.PerspectiveCamera, head: THREE.Vector3, rig: { yaw: number; pitch: number }, v: number, aim: Aim | null, fresh: boolean) {
+    this.still = v > 0.12 || !aim ? 0 : this.still + dt; const on = this.still > 0.3; if (fresh) this.k = 0; const was = this.k; this.k = Math.max(0, Math.min(1, this.k + (on ? dt / 0.55 : -dt / 0.4))); if (this.k <= 0) return;
+    const tan = Math.tan((cam.fov * Math.PI) / 360); if (aim && on && (was <= 0 || aim.id !== this.id)) { // (where the thing is, seen from here, if they look roughly that way)
+      this.id = aim.id; const dx = aim.x - head.x, dy = aim.y - head.y, dz = aim.z - head.z, yaw = turnTo(rig.yaw, Math.atan2(dx, dz)), up = Math.atan2(dy, Math.hypot(dx, dz)), near = Math.abs(yaw) < 0.9; this.off = near ? { yaw: yaw + Math.atan((aim.cx - 0.5) * 2 * tan * cam.aspect), pitch: Math.max(-0.5, Math.min(0.75, up)) + rig.pitch + Math.atan((aim.cy - 0.5) * 2 * tan) } : { yaw: 0, pitch: 0.1 }; }
+    const s = this.k * this.k * (3 - 2 * this.k), yaw = rig.yaw + this.off.yaw, pitch = Math.max(-1.1, Math.min(1.1, this.off.pitch - rig.pitch)); to.copy(head); to.x += Math.sin(yaw) * 0.09; to.z += Math.cos(yaw) * 0.09; q.setFromEuler(e.set(pitch, yaw + Math.PI, 0)); cam.position.lerp(to, s); cam.quaternion.slerp(q, s);
+  }
+}

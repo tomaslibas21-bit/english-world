@@ -170,6 +170,8 @@ export class TownQuests implements GameMode {
       const camera = this.viewCamera;
       if (!camera || !frame) return false;
       const spot = this.subject(this.currentPin());
+      const { width, height } = this.frameSize;
+      if (spot?.id === "mailbox" && width <= height && this.see(camera, frame, spot) !== "ready") fitPhoneMailbox(camera, frame, spot, width, height);
       if (!spot || this.see(camera, frame, spot) !== "ready") {
         ui({ feedback: { kind: "empty", crop: frame, at: performance.now() } });
         this.host.left(this.id);
@@ -352,6 +354,18 @@ export class TownQuests implements GameMode {
       || state.pinned !== pinned || state.bearing !== bearing || state.canGuide !== canGuide || state.composition !== composition) {
       ui({ camera: cameraOn, near, frame, hint, pinned, bearing, canGuide, composition });
     }
+  }
+
+  /** The things to photograph, for a look that has them a little elsewhere. */
+  get spots() { return this.world.spots; }
+
+  /** What the finder is after while it is within reach, for a look with a camera of its own (src/game/real/finder.ts). */
+  aim() {
+    const { frame, hint, camera } = useTownQuests.getState();
+    if (!camera || !frame || walk().status !== "on" || hint === "far") return null;
+    const id = this.currentPin(), spot = this.subject(id);
+    if (!id || !spot || this.distance(spot) > things.get(id)!.near) return null;
+    return { id, x: spot.x, y: spot.y, z: spot.z, cx: frame.x + frame.width / 2, cy: frame.y + frame.height / 2 };
   }
 
   get captureCamera() { return this.shutter?.camera; }

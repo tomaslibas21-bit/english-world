@@ -26,7 +26,7 @@ const SUBJECT_BOUNDS: Partial<Record<PhotoThingId, Size>> = {
   maple: { x: 2.4, z: 2.4, bottom: -3.2, top: 2.4 },
 };
 
-function box(size: Size, x = 0, z = 0): Point[] {
+export function box(size: Size, x = 0, z = 0): Point[] {
   return [-size.x, size.x].flatMap((dx) =>
     [size.bottom, size.top].flatMap((y) => [-size.z, size.z].map((dz): Point => [x + dx, y, z + dz])));
 }
@@ -60,7 +60,7 @@ function mailboxParts(): Point[][] {
   }
   return [body, ...[-0.29, 0.29].map((x) => box({ x: 0.065, z: 0.34, bottom: -1.15, top: -0.88 }, x))];
 }
-const MAILBOX_PARTS = EDITION.id === "es" ? [
+export const MAILBOX_PARTS = EDITION.id === "es" ? [
   box({ x: 0.31, z: 0.25, bottom: -0.40, top: 0.35 }),
   box({ x: 0.30, z: 0.24, bottom: 0.35, top: 0.49 }),
   box({ x: 0.10, z: 0.10, bottom: -1.15, top: -0.40 }),
