@@ -7,7 +7,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 20:41 |  |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 6.8 | 3 |  | her denim shorts and legs still a little pale; the view behind the windows is painted; the room's new light has to arrive |
 | room gym | `room-gym.jpg` | review-14 | 7.2 | 4 |  | the blurred trees in the back windows (views.mjs again), standing guests without sports clothes, a plain ring apron |
-| game surfing | `surf-turn.jpg` | review-13, review-15 | 6.9 | 3 |  | skin paler than on the photograph; the board without wear; glitter in dotted lines |
+| game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 6.0 | 3 |  | light in the café flat and pale beside the photograph; the learner's back fills a third; Doña Lupe's parting shows grey |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 6.6 | 3 |  | the patterned tiles are redder and stronger than in the photograph; the learner bends over the corner instead of the middle |
@@ -31,7 +31,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game lotería |  | review-13, review-15 | 6.0 | 2 | 21:30 |  |
 | game cinema |  | review-13, review-15 | 7.2 | 3 |  | looked at in the game at a phone's size: hall, curtain, people and light are good; the cartoon's own outlines are jagged, nobody laughs |
 | game photo walk |  | review-13, review-15 | 6.8 | 3 |  | on the way the town is bright now, the frame only a hint; the card at the top covers a third of a phone; nobody holds a camera |
-| game phone calls |  | review-13, review-15 | 6.0 | 2 | 21:32 |  |
+| game phone calls |  | review-13, review-15 | 6.0 | 2 | 21:34 |  |
 | game boat, open sea |  | review-13, review-15 | 6.0 | 2 | 21:24 |  |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 |  |  |
