@@ -17,3 +17,4 @@ For everybody: `oak` with a dark tint has streaks and blotches (`VARNISHED`, `ma
 | Place | What is new |
 |---|---|
 | game workout in the gym | `rooms/sport.ts` `matting`: a mat of brushed sheet, deep petrol instead of bright blue; warmer walls and floor, a little less light (`gimnasio.ts`, `exposure.json`), letters on the wall no longer in crumbs |
+| room gym | `gimnasio.ts`: larger waves of pale zinc instead of brown ones, black iron below, clear waved sheets without a grid, boards of pale ash instead of orange ones |
