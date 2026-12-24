@@ -1,6 +1,7 @@
 // What a face is known by: eyes with their whites and wet corners, brows and lashes, and teeth one by one. Brows and lashes are
 // drawn on narrow strips that lie on the skin and move with it: from far a soft dark line, from near hair by hair.
 import * as THREE from "three";
+import { still } from "../squeeze";
 import { personMaterial, random, type PersonLook } from "../person";
 import { castEye, lin, mix, ss, unit } from "./face";
 import type { F32, N3, Net, Part, Person } from "./net";
@@ -26,7 +27,7 @@ function hairs() {
   for (let i = 0; i < 46; i++) { const u = (i + 0.5) / 46, n = 3 + (r() < 0.4 ? 1 : 0), tx = (r() - 0.5) * 16; for (let j = 0; j < n; j++) { const sx = 14 + u * 996 + (j - (n - 1) / 2) * 7.5 + (r() - 0.5) * 3, l = 318 * (0.80 + 0.22 * r()) * (j === 0 || j === n - 1 ? 0.92 : 1), P: [number, number][] = []; for (let q = 0; q <= 7; q++) { const t = q / 7; P.push([sx + (14 + u * 996 + tx - sx) * t * t * 0.75, 762 - l * t]); } hair(P, 6.2, 0.95); } } { const g = x.createLinearGradient(0, 770, 0, 706); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,.80)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 706, W, 62); }
   // the lower ones: roots along 1000, tips towards 860
   for (let i = 0; i < 38; i++) { const u = (i + 0.5) / 38, sx = 14 + u * 996 + (r() - 0.5) * 10, l = 122 * (0.55 + 0.5 * r()), P: [number, number][] = []; for (let q = 0; q <= 4; q++) { const t = q / 4; P.push([sx + (r() - 0.5) * 3 * t, 1004 - l * t]); } hair(P, 4.4, 0.60); }
-  sheet = new THREE.CanvasTexture(c); sheet.anisotropy = 8; sheet.flipY = false; sheet.colorSpace = THREE.NoColorSpace; return sheet;
+  sheet = new THREE.CanvasTexture(c); sheet.anisotropy = 8; sheet.flipY = false; sheet.colorSpace = THREE.NoColorSpace; return still(sheet);
 }
 export function stripMaterial(L: PersonLook) {
   return personMaterial({ ...L, ao: false }, { map: hairs(), roughness: 0.75, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, "caststrips", { vert: "attribute vec4 aC; varying vec4 vC;", vertMain: "vC = aC;", frag: "varying vec4 vC;", color: "{ float a = texture2D(map, vMapUv).a; diffuseColor = vec4(vC.rgb, clamp(a * vC.a * 1.25, 0., 1.)); }", ambient: "radiance *= .25;" });

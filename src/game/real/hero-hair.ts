@@ -2,6 +2,7 @@
 // in loose waves that all run the same way. Some forty-five strands of nine points each really hang and swing (gravity, air, the
 // head's movement, the shoulders and the back in their way); every lock and every single hair goes with the two nearest of them.
 import * as THREE from "three";
+import { still } from "./squeeze";
 import { Fall, parting, type Way } from "./hero-hair-way";
 import { Shell } from "./hero-move";
 import { personMaterial, random, type Body, type PersonLook } from "./person";
@@ -189,5 +190,5 @@ export function lockMaterial(L: PersonLook, shine = 0.8, many = 96, short = fals
 function locks(many: number): THREE.Texture {
   const c = document.createElement("canvas"); c.width = 512; c.height = 1024; const x = c.getContext("2d")!, r = random(5); x.fillStyle = "rgb(150,0,0)"; x.fillRect(0, 0, 512, 1024); x.lineCap = "round";
   for (let k = 0; k < 4; k++) for (let i = 0; i < many; i++) { const e = (i / many) * 1.0, a = 6 + r() * 116, b = 64 + (a - 64) * (0.55 + r() * 0.42) + (r() - 0.5) * 16, end = 1024 * (0.74 + 0.27 * r()), l = 62 + r() * 150 + (r() < 0.12 ? 43 : 0); void e; x.strokeStyle = `rgb(${Math.min(255, l) | 0},255,0)`; for (let s = 0; s < 14; s++) { const t0 = s / 14, t1 = (s + 1.05) / 14, at = (t: number) => k * 128 + a + (b - a) * t * t + Math.sin(t * 7 + i) * 1.6 * t; x.lineWidth = (2.6 - 1.7 * t0) * (i < many * 0.35 ? 1.5 : 1) * Math.sqrt(96 / many) * (many < 90 ? 0.92 : 1); x.beginPath(); x.moveTo(at(t0), t0 * end); x.lineTo(at(t1), t1 * end); x.stroke(); } }
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; return still(t);
 }

@@ -1,6 +1,7 @@
 // The skin and the face of the cast: one painted skin for everybody (tools/real/skin_cast.py), to which each person gives
 // their own tone, lips, stubble, spots and lines; wet eyes, teeth one by one, lashes and brows hair by hair.
 import * as THREE from "three";
+import { still } from "../squeeze";
 import type { Tier } from "../materials";
 import { DIRECT, normalFrom, normals, personMaterial, random, type PersonLook, type Root } from "../person";
 import { shapeOf, type F32, type N3, type Net, type Part, type Person } from "./net";
@@ -12,7 +13,7 @@ const vec = (c: N3) => new THREE.Vector3(...c);
 const MEAN = [0.516, 0.251, 0.138];
 
 export interface Skins { colour: THREE.Texture; marks: THREE.Texture; relief: THREE.Texture; lines: THREE.Texture; dispose(): void }
-const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
+const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
 const made = new WeakMap<THREE.WebGLRenderer, Promise<Skins>>();
 /** The pictures all skins are made of; one set for each renderer. */
 export function skins(r: THREE.WebGLRenderer, tier: Tier, at: string): Promise<Skins> {

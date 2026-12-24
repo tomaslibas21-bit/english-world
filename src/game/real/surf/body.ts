@@ -1,6 +1,7 @@
 // The bodies of the surf lesson's people (tools/real/surfers.py packs them): half a body that is mirrored here, rounded
 // off, dressed in a rash vest and board shorts cut from a smooth suit over it, with skin, clothes and hair that are wet.
 import * as THREE from "three";
+import { still } from "../squeeze";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "../materials";
 import { OwnShadow, Pack, geometry, normalFrom, normals, personMaterial, random, refine, sheet, skinMaterial, type Body, type PersonLook, type Surf } from "../person";
 import { TAN } from "../hero-skin";
@@ -30,7 +31,7 @@ const DRESS: Record<SurferId, Dress> = {
 };
 export interface Figure { root: THREE.Group; bones: THREE.Bone[]; at(name: string): number; J: Record<string, N3>; info: Own; own: OwnShadow; px: { value: number }; uT: { value: number }; wet: { value: number }; /** 1: the leash's cuff is on the ankle */ cuff: { value: number }; /** how fast the air goes by, 0 to 1: the clothes flap */ wind: { value: number }; tris: number; morph(name: string, v: number): void; /** every fold and finger (near), or fewer triangles (from some way off; phones always) */ fine(on: boolean): void; skeleton: THREE.Skeleton; /** once a picture, when the eyes have been turned */ settle(): void; eyes: THREE.Object3D[]; /** the hair that hangs free: put along these points (root's own axes) */ tail: Tail | null; dispose(): void }
 
-const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
+const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
 const shared = new Map<string, Promise<Pack>>(), basis = (url: string) => { let p = shared.get(url); if (!p) shared.set(url, (p = Pack.load(url))); return p; };
 
 export async function makeBody(renderer: THREE.WebGLRenderer, tier: Tier, id: SurferId, A: Assets, field?: PersonLook["field"]): Promise<Figure> {

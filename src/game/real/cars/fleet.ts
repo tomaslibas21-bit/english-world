@@ -3,6 +3,7 @@
 // shapes are there; it keeps the town's way of counting: a car's front is +x there, here (as in the game's rooms) it is +z.
 import * as THREE from "three";
 import type { Tier } from "../materials";
+import { THRIFT, once } from "../thrift";
 import type { Field } from "../person";
 import type { Car } from "../taxi";
 import { LOCK, MODELS, SECOND, carFile, modelLook, nearest, underShade, writing } from "./garage";
@@ -32,7 +33,7 @@ function standing(S: CarShape, l: Level): { solid?: THREE.BufferGeometry; glass?
 function merged(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const n = l.reduce((a, g) => a + g.getAttribute("position").count, 0), f = l.reduce((a, g) => a + g.index!.count, 0), P = new Float32Array(n * 3), N = new Int16Array(n * 3), U = new Uint16Array(n * 2), C = new Uint8Array(n * 4), F = n < 65536 ? new Uint16Array(f) : new Uint32Array(f); let v = 0, i = 0;
   for (const g of l) { const q = g.getAttribute("position").count, x = g.index!; P.set(g.getAttribute("position").array, v * 3); N.set(g.getAttribute("normal").array, v * 3); U.set(g.getAttribute("uv").array, v * 2); C.set(g.getAttribute("aCar").array, v * 4); for (let k = 0; k < x.count; k++) F[i + k] = x.getX(k) + v; v += q; i += x.count; }
-  const o = new THREE.BufferGeometry(); o.setAttribute("position", new THREE.BufferAttribute(P, 3)); o.setAttribute("normal", new THREE.BufferAttribute(N, 3, true)); o.setAttribute("uv", new THREE.BufferAttribute(U, 2, true)); o.setAttribute("aCar", new THREE.BufferAttribute(C, 4)); o.setIndex(new THREE.BufferAttribute(F, 1)); return o;
+  const o = new THREE.BufferGeometry(); o.setAttribute("position", new THREE.BufferAttribute(P, 3)); o.setAttribute("normal", new THREE.BufferAttribute(N, 3, true)); o.setAttribute("uv", new THREE.BufferAttribute(U, 2, true)); o.setAttribute("aCar", new THREE.BufferAttribute(C, 4)); o.setIndex(new THREE.BufferAttribute(F, 1)); if (THRIFT.on) once(o); return o;
 }
 const TURN = new THREE.Matrix4().makeRotationY(Math.PI / 2), rnd = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 

@@ -2,6 +2,7 @@
 // reflections, lamps, turning fans, and the light for whoever walks about in it. What is in a room is in its own file
 // (cafe.ts …); index.ts knows them all. Loaded when the learner comes near the door.
 import * as THREE from "three";
+import { loose, still } from "../squeeze";
 import { SUN_COLOR, TOWN_SUN, SUN } from "../light";
 import { looseMaterial, materials, paneMaterial, surfacesFor, type Look, type Tier } from "../materials";
 import { fieldOf, type Field } from "../person";
@@ -32,7 +33,7 @@ export interface RoomStage {
   /** nobody asks its shapes for anything any more: they stay on the card only */ settle(): void; /** the room takes over from the town (its sun, its light on people), and hands back */ enter(f?: Field): void; leave(f?: Field): void;
   /** whoever stands about: they are walked round */ people: { at: { x: number; z: number }[] }; update(dt: number): void; dispose(): void;
 }
-const load = (url: string, srgb = false) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
+const load = (url: string, srgb = false) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (srgb) still(t); else loose(2, t); ok(t); }, undefined, () => ok(null)));
 
 const AXES: Record<Side, { n: [number, number, number]; r: [number, number, number] }> = { front: { n: [0, 0, 1], r: [-1, 0, 0] }, back: { n: [0, 0, -1], r: [1, 0, 0] }, left: { n: [-1, 0, 0], r: [0, 0, -1] }, right: { n: [1, 0, 0], r: [0, 0, 1] } };
 /** Where the pictures of the street were taken from (tools/real/views.mjs): `OFF` metres before the wall, at eye height. */

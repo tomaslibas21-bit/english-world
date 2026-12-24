@@ -8,6 +8,7 @@ import { makeColibri, makeSeabirds } from "./air";
 import { AFAR, Folk, type Spot } from "./folk";
 import { THRIFT, asleep, slimMorphs, thinMorphs } from "./thrift";
 import { withGuide } from "./guide";
+import { Squeezer } from "./squeeze";
 import { heroFiles, makeHero } from "./hero";
 import { SEE, WALKER } from "./materials";
 import type { Speech } from "./person";
@@ -49,7 +50,7 @@ const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25
 export async function cinematic(T: TownView): Promise<Cinematic> {
   // (what the graphics chip has drawn for itself goes with its context: when that is lost the old look fills in, and the
   // town is built again once it is back)
-  THRIFT.on = true; thinMorphs(); if (!import.meta.env.DEV) T.renderer.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false; live = await build(T, feet); const c = T.renderer.domElement, lost = () => { live?.dispose(); live = null; feet.ground = null; }, back = () => { void build(T, feet).then((b) => { if (gone || live) b.dispose(); else live = b; }, (e) => console.warn("cinematic style", e)); };
+  THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); if (!import.meta.env.DEV) T.renderer.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false; live = await build(T, feet); const c = T.renderer.domElement, lost = () => { live?.dispose(); live = null; feet.ground = null; }, back = () => { void build(T, feet).then((b) => { if (gone || live) b.dispose(); else live = b; }, (e) => console.warn("cinematic style", e)); };
   c.addEventListener("webglcontextlost", lost); c.addEventListener("webglcontextrestored", back);
   return { arrival: ARRIVAL_SECONDS - 0.4, draw: () => { const ok = live?.draw() ?? false; if (ok) solidPicture(T.renderer); return ok; }, room: (id) => live?.room(id) ?? false, prepare: async (id, all) => (await live?.prepare(id, all)) ?? false, rehearse: async (step) => { await live?.rehearse(step); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, roads: (nav, doors) => feet.roads(nav, doors), dispose() { gone = true; undress(); c.removeEventListener("webglcontextlost", lost); c.removeEventListener("webglcontextrestored", back); lost(); } };
 }
@@ -152,6 +153,6 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
       drew = cam; return true;
     },
     dispose() { gone = true; heard.dispose(); if (mine) mine.soft = 0; rooms.dispose(); grotto?.dispose(); surf?.dispose(); lot?.dispose(); pool?.dispose(); shore?.dispose(); fleet.boats.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
-  }; const drawIt = own.draw, heard = hearing({ T, stage, hero, drive, rooms, feet, phone: !pc, grotto: () => !!grotto?.inside, away: () => !!surf?.on, under: () => !!shore?.below, eye: () => drew ?? cam }); own.draw = () => { const ok = count(drawIt()); heard.after(ok); return ok; };
+  }; const drawIt = own.draw, heard = hearing({ T, stage, hero, drive, rooms, feet, phone: !pc, grotto: () => !!grotto?.inside, away: () => !!surf?.on, under: () => !!shore?.below, eye: () => drew ?? cam }); /* (between two pictures a finished picture is made smaller, a phone has little room) */ const tight = pc ? null : new Squeezer(r); let before = 0; own.draw = () => { const ok = count(drawIt()); heard.after(ok); if (ok && tight) { const now = performance.now(), slow = now - before > 200; before = now; if (tight.tick() && slow) for (let i = 1; i < 16; i++) setTimeout(() => { if (!gone) tight.tick(); }, i * 9); /* (where a picture takes long, several steps between two) */ } return ok; };
   return own;
 }

@@ -1,6 +1,7 @@
 // Don Rigo, the taxi driver, in the realistic look: the same man as in the game's pictures (olive cap, grey hair at the
 // sides, dark brows, big grey moustache, yellow camp shirt, teal trousers), with a real face to talk to.
 import * as THREE from "three";
+import { still } from "./squeeze";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Tier } from "./materials";
 import { OwnShadow, Pack, Strands, eyeMaterial, follow, geometry, hairMaterial, normalFrom, normals, personMaterial, random, refine, roots, sheet, skinMaterial, type Body, type PersonLook, type Speech, type Surf } from "./person";
@@ -110,7 +111,7 @@ const CAP = {
 
 export interface RigoAssets { shape: string; skin: string; relief: string }
 export interface Rigo { /** somebody else has the last word on how he holds himself (cars/guest.ts: in the taxi's back seat) */ over: ((dt: number) => void) | null; root: THREE.Group; own: OwnShadow; tris: number; mouth: { open: number; wide: number; round: number; teeth: number; loud: number }; talk: number; fix: Record<string, number> | null; nudge: { yaw: number; pitch: number }; /** whose eyes he meets (the camera, if nobody) */ look: THREE.Vector3 | null; update(dt: number, cam: THREE.PerspectiveCamera, height: number): void; say(s: Speech | null, clock?: () => number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
-const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
+const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
 
 export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: RigoAssets): Promise<Rigo> {
   const pc = tier === "pc", [pack, skin, relief] = await Promise.all([Pack.load(a.shape), pic(a.skin, true), pic(a.relief, false)]), I = pack.info, k = I.bones.length, root = new THREE.Group(); root.name = "rigo";

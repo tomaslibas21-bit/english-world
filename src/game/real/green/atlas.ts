@@ -1,6 +1,7 @@
 // A sheet of pictures taken at the start (leaves, plants seen from far): each strip is drawn with smooth edges into a
 // small buffer of its own and copied to its place, so only the finished sheet stays in the graphics card's memory.
 import * as THREE from "three";
+import { loose } from "../squeeze";
 
 export class Atlas {
   readonly rt: THREE.WebGLRenderTarget; private ms: THREE.WebGLRenderTarget; private quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial>; private sc = new THREE.Scene(); private cam = new THREE.Camera(); private was: () => void;
@@ -15,5 +16,5 @@ export class Atlas {
   /** draws into a part of the strip */
   draw(sc: THREE.Scene, cam: THREE.Camera, x: number, y: number, w: number, h: number) { const m = this.ms; m.viewport.set(x, y, w, h); m.scissor.copy(m.viewport); this.r.setRenderTarget(m); this.r.render(sc, cam); }
   /** puts the strip in its place; with the `last` one the smaller copies are made */
-  end(x: number, y: number, last: boolean) { for (const t of this.rt.textures) t.generateMipmaps = last; this.rt.viewport.set(x, y, this.sw, this.sh); this.rt.scissor.copy(this.rt.viewport); this.rt.scissorTest = true; this.r.setRenderTarget(this.rt); this.r.render(this.sc, this.cam); if (last) { this.was(); this.ms.dispose(); this.quad.geometry.dispose(); this.quad.material.dispose(); } }
+  end(x: number, y: number, last: boolean) { for (const t of this.rt.textures) t.generateMipmaps = last; this.rt.viewport.set(x, y, this.sw, this.sh); this.rt.scissor.copy(this.rt.viewport); this.rt.scissorTest = true; this.r.setRenderTarget(this.rt); this.r.render(this.sc, this.cam); if (last) { this.was(); this.ms.dispose(); this.quad.geometry.dispose(); this.quad.material.dispose(); loose(10, ...this.rt.textures); } }
 }

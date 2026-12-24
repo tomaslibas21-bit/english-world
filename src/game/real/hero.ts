@@ -2,6 +2,7 @@
 // a linen shirt, sleeves rolled, and light chinos; she a flowered shirt over a ribbed top and denim shorts (hero-wear.ts). They
 // move by recorded steps on the real ground (hero-move.ts); her hair is hung on strands that swing (hero-hair.ts).
 import * as THREE from "three";
+import { still } from "./squeeze";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "./materials";
 import { Mover, type Air, type Clip, type Height, type Pose } from "./hero-move";
@@ -32,7 +33,7 @@ function print(size: number): THREE.Texture {
   for (let i = 0; i < 26; i++) { const a = r() * 6.28, l = 190 + r() * 130, sp = r() < 0.62; put(r() * 1024, r() * 1024, () => { x.rotate(a); leafOf(x, l, P.leaf, P.ground, sp); }); }
   for (let i = 0; i < 9; i++) { const a = r() * 6.28, l = 150 + r() * 90; put(((i % 3) + 0.2 + r() * 0.6) * 341, (Math.floor(i / 3) + 0.2 + r() * 0.6) * 341, () => { x.rotate(a); leafOf(x, l, P.c, P.ground, i % 2 === 0); }); }
   const spots: [number, number][] = [[190, 210], [610, 120], [880, 430], [420, 560], [130, 700], [700, 800], [930, 930]]; spots.forEach(([a, b], i) => { const q = 62 + (i % 3) * 16, ro = r() * 6; put(a, b, () => { x.rotate(ro); flower(x, q, i % 3 === 1 ? P.b : P.a, P.d, P.b); }); }); put(330, 860, () => { x.rotate(-0.25); bird(x, 0.8, P.b, P.c, P.a, P.b); }); put(800, 620, () => { x.scale(-1, 1); x.rotate(-0.1); bird(x, 0.66, P.b, P.c, P.a, P.b); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return still(t);
 }
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -48,7 +49,7 @@ function shades(his: boolean, e: { c: N3; r: number }, er: { lo: N3; hi: N3 }, p
 export interface HeroAssets { shape: string; skin: string; relief: string }
 /** `ground`: the ground's height at any place in the world (without it: flat, where the root stands); `air`: off the ground, see hero-move.ts. */
 export interface Hero { /** somebody else has a say in how they move (cars/riders.ts): called when a moment's pose is ready, before it goes to the bones */ over: ((dt: number, m: Mover) => void) | null; /** the wind of driving in their own room (m/s), for hair and clothes */ wind: THREE.Vector3 | null; ground: Height | null; air: Air | null; /** in a conversation (they listen while they don't speak) */ chat: boolean; /** see hero-move.ts: sit, stool, cup, phone, call, wave, give, cross, pocket, hip, hair, watch */ pose: Pose | null; /** the seat's height for sit and stool (m) */ seat: number; /** the inside of the right hand: x out of the palm, y up along whatever it closes round, z along the fingers; for things of your own (then set `things` to false) */ grip: THREE.Group; /** a cup, a phone, a banknote come with their poses */ things: boolean; move: Mover; root: THREE.Group; who: Who; own: OwnShadow; tris: number; height: number; speed: number; head: THREE.Vector3; step: number; look: THREE.Vector3 | null; phase: number; say(s: Speech | null, clock?: () => number): void; /** `v`: how fast over the ground (m/s), `turn`: rad/s, `heading` as the root's */ update(dt: number, v: number, turn: number, cam: THREE.PerspectiveCamera, h: number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
-const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
+const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
 /** where the packed files are: `at` is their folder, `ext` "bin", or "json" in a page of its own */
 export const heroFiles = (at: string, who: Who, ext = "bin"): HeroAssets => ({ shape: `${at}hero-${who}.${ext}`, skin: `${at}hero-${who}-skin.webp`, relief: `${at}hero-${who}-skin-h.webp` });
 

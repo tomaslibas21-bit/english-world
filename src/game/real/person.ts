@@ -2,6 +2,7 @@
 // subdivision, gets its bones and expressions, skin that light sinks into, hair strand by strand, wet eyes, and a sharp
 // shadow of its own (a cap's brim over the eyes). What is one person's own (clothes, hair, colours) is in his file.
 import * as THREE from "three";
+import { still } from "./squeeze";
 import { SUN, steadyShadow } from "./light";
 import type { Tier } from "./materials";
 import { depths } from "./thrift";
@@ -203,7 +204,7 @@ export function eyeMaterial(L: PersonLook, iris: [N3, N3]) {
 export function normalFrom(r: THREE.WebGLRenderer, t: THREE.Texture, size: number, k: number): THREE.Texture {
   const rt = new THREE.WebGLRenderTarget(size, size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, anisotropy: 8 });
   const m = new THREE.ShaderMaterial({ uniforms: { t: { value: t } }, depthTest: false, depthWrite: false, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: `varying vec2 v; uniform sampler2D t; float h(float x, float y){ return texture2D(t, v + vec2(x, y) / ${size}.).r; } void main(){ float x = (h(1., 1.) + 2. * h(1., 0.) + h(1., -1.) - h(-1., 1.) - 2. * h(-1., 0.) - h(-1., -1.)) / 8., y = (h(1., 1.) + 2. * h(0., 1.) + h(-1., 1.) - h(1., -1.) - 2. * h(0., -1.) - h(-1., -1.)) / 8.; gl_FragColor = vec4(normalize(vec3(-x * ${k.toFixed(2)}, -y * ${k.toFixed(2)}, 1.)) * .5 + .5, 1.); }` });
-  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); q.frustumCulled = false; s.add(q); const a = r.getRenderTarget(); r.setRenderTarget(rt); r.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); r.setRenderTarget(a); m.dispose(); q.geometry.dispose(); return rt.texture;
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); q.frustumCulled = false; s.add(q); const a = r.getRenderTarget(); r.setRenderTarget(rt); r.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); r.setRenderTarget(a); m.dispose(); q.geometry.dispose(); return still(rt.texture);
 }
 
 // ---- speech: how open, wide, round and closed a mouth is, a hundred times a second, from the recording itself

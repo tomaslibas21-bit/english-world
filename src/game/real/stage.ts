@@ -6,6 +6,7 @@ import { makeLitter } from "./town/litter";
 import { makeFar, type Far } from "./far/far";
 import { STANDING, rise } from "./far/plan";
 import * as THREE from "three";
+import { loose } from "./squeeze";
 import type { Field } from "./person";
 import { FILM_GLSL, SUN, SUN_COLOR, installFilm, makeSky } from "./light";
 import { BRUSH, FAR, FAR_R, MOVES, SURFACES_USED, readyWalker, type Look, type Tier } from "./materials";
@@ -40,7 +41,7 @@ export const FIELD_AT = new THREE.Vector4(-114, -88, 1 / 252, 1 / 176);
 export interface Stage { tier: Tier; group: THREE.Group; /** the shapes before they were put together, for the light bake (development only: they are large) */ kits: Kits | null; /** what the camera must not go through */ view: View; plants: Plants; /** the country beyond the town */ far: Far; /** the learner in the leaves */ brush: Brush; /** where grass grows */ lawn: Lawn; cars: Cars; traffic: Traffic; /** how many cars at the head of the list are parked */ parked: number; /** the small life, once it has come in (life/life.ts) */ life: { update(dt: number, cam: THREE.PerspectiveCamera | null, me: THREE.Vector3): void; dispose(): void } | null; /** draws the shadows again (something still has changed) */ again(): void; /** the far shade again, as far west as `x0` (a place beyond the town has come in; `ready`: shows and hides what stands for its plants) */ wider(x0: number, ready: (on: boolean) => void): void; moving: THREE.Scene; sun: THREE.DirectionalLight; env: THREE.Texture | null; field: Field | undefined; time: { value: number }; look: Look; /** how much wider the eyes open where they stand: 1 in the sun, up to 1.42 in deep shade */ adapt(dt: number, x: number, z: number): number; /** `ahead`: the middle of the fine shadows, for whoever is quicker than on foot (else the learner) */ update(dt: number, eye?: THREE.PerspectiveCamera, me?: THREE.Vector3, ahead?: THREE.Vector3): void; people: { at: { x: number; z: number }[] }; dispose(): void }
 
 
-const load = (url: string, linear = true) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace; ok(t); }, undefined, no));
+const load = (url: string, linear = true) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace; loose(2, t); ok(t); }, undefined, no));
 export const TAXIS: [number, number, number][] = [[120.6, -4.35, Math.PI], [114.0, -4.4, Math.PI]];
 
 interface Mover { rt: THREE.WebGLRenderTarget; cam: THREE.OrthographicCamera }

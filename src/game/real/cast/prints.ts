@@ -1,6 +1,7 @@
 // Everything drawn on the cast's clothes: names on tags and cards, embroidery, badges, printed cloth. All of it is made up
 // here; one picture for each person, and one small tile where a cloth repeats.
 import * as THREE from "three";
+import { still } from "../squeeze";
 import { random } from "../person";
 
 type X = CanvasRenderingContext2D;
@@ -10,7 +11,7 @@ const FONT = "'Nunito', 'Helvetica Neue', Arial, sans-serif";
 export class Sheet {
   private c = document.createElement("canvas"); private x: X; private at = [4, 4, 0]; used = false; constructor(private n = 1024) { this.c.width = this.c.height = n; this.x = this.c.getContext("2d")!; }
   add(w: number, h: number, draw: (x: X) => void): Rect { const k = this.n / 1024; if (this.at[0] + w > 1020) { this.at = [4, this.at[1] + this.at[2] + 6, 0]; } const [a, b] = this.at; this.x.save(); this.x.scale(k, k); this.x.translate(a, b); this.x.beginPath(); this.x.rect(0, 0, w, h); this.x.clip(); draw(this.x); this.x.restore(); this.at[0] += w + 6; this.at[2] = Math.max(this.at[2], h); this.used = true; return [a / 1024, b / 1024, w / 1024, h / 1024]; }
-  texture(): THREE.CanvasTexture { const t = new THREE.CanvasTexture(this.c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; }
+  texture(): THREE.CanvasTexture { const t = new THREE.CanvasTexture(this.c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return still(t); }
 }
 const fit = (x: X, s: string, w: number, px: number, weight = 800) => { let p = px; do { x.font = `${weight} ${p}px ${FONT}`; p -= 1; } while (x.measureText(s).width > w && p > 8); };
 /** A name on a small plate. */
@@ -42,5 +43,5 @@ export function cloth(kind: "flowers" | "plaid" | "stripe", c: string[]): { t: T
   if (kind === "flowers") { for (const [a, b, s, ro] of [[90, 100, 54, 0.2], [340, 60, 48, 0.8], [230, 250, 56, 0.4], [450, 300, 50, 1.1], [100, 400, 50, 0.6], [330, 440, 54, 0.1]]) { put(a + 74, b + 46, () => { x.rotate(ro + 0.6); x.strokeStyle = c[2]; x.lineWidth = 5; x.beginPath(); x.moveTo(-26, 34); x.quadraticCurveTo(0, 10, 10, -40); x.stroke(); for (const [p, q, t] of [[-8, 14, -0.9], [6, -8, 0.9], [10, -40, 0.1]]) { x.save(); x.translate(p, q); x.rotate(t); x.fillStyle = c[2]; x.beginPath(); x.ellipse(0, -16, 9, 21, 0, 0, 7); x.fill(); x.restore(); } }); put(a, b, () => { x.rotate(ro); for (let i = 0; i < 5; i++) { x.save(); x.rotate(i * 1.2566); x.fillStyle = c[1]; x.beginPath(); x.ellipse(0, -s * 0.55, s * 0.33, s * 0.44, 0, 0, 7); x.fill(); x.restore(); } x.fillStyle = c[3]; x.beginPath(); x.arc(0, 0, s * 0.2, 0, 7); x.fill(); }); } void r; }
   else if (kind === "plaid") { x.globalAlpha = 0.42; for (const [a, w, k] of [[40, 60, 2], [170, 14, 1], [215, 14, 1], [300, 60, 2], [420, 14, 1], [465, 14, 1]]) { x.fillStyle = c[k]; x.fillRect(a, 0, w, n); x.fillRect(0, a, n, w); } x.globalAlpha = 0.85; x.fillStyle = c[3]; for (const a of [104, 384]) { x.fillRect(a, 0, 5, n); x.fillRect(0, a, n, 5); } }
   else for (let i = 0; i < 8; i++) { x.fillStyle = c[1]; x.fillRect(i * 64, 0, 26, n); }
-  const t = new THREE.CanvasTexture(v); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return { t, m: kind === "flowers" ? 0.24 : kind === "plaid" ? 0.13 : 0.08 };
+  const t = new THREE.CanvasTexture(v); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; still(t); return { t, m: kind === "flowers" ? 0.24 : kind === "plaid" ? 0.13 : 0.08 };
 }

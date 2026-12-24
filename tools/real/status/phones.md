@@ -5,12 +5,12 @@ the page's own memory after a clean-up, the triangles of each picture. `--url=` 
 
 Memory of a phone, built version (MB: pictures + shapes + the page's own)
 
-| Place | before (14:00) | 15:06 |
-|---|---|---|
-| the game's old look, for comparison | 127 + 27 + 131 = 285 | the same |
-| start | 421 + 77 + 351 = 849 | 403 + 74 + 259 = 736 |
-| in the café | 688 + 101 + 465 = 1254 | 467 + 74 + 295 = 836 |
-| back in the street | 693 + 102 + 475 = 1270 | 407 + 63 + 303 = 773 |
+| Place | before (14:00) | 15:06 | 16:45 |
+|---|---|---|---|
+| the game's old look, for comparison | 127 + 27 + 131 = 285 | the same | the same |
+| start | 421 + 77 + 351 = 849 | 403 + 74 + 259 = 736 | (starts as before, shrinks in the first seconds) |
+| in the café | 688 + 101 + 465 = 1254 | 467 + 74 + 295 = 836 | 275 + 97 + 293 = 665 |
+| back in the street | 693 + 102 + 475 = 1270 | 407 + 63 + 303 = 773 | 272 + 98 + 319 = 689 |
 
 Done
 - `thrift.ts`: shapes that never change leave the page's memory once they are on the card (`slim`), colours and light map places have short numbers, drawn sheets let go of their canvas
@@ -25,8 +25,13 @@ Done
   drawing for all (`glance.ts`: 72 in town, 20 in each room; the finished pictures differ by half a percent of brightness). The painted surfaces' brushes are made side by side.
 - **Triangles in town on phones: 100,000 fewer in every picture.** Kerbs, tree frames, the far roads and the jungle lay all over town in one piece each and were drawn whole, wherever one looked: they are cut into squares now (`cells` in `thrift.ts`).
   `node tools/real/heavy_places.mjs [place,…]` names the heaviest kinds. Without the learner (60,000 to 90,000): the avenue in the east 430,000 (before 530,000), the side street 360,000, Don Rigo's stand 400,000 and every third picture 128,000 for his own shade, all others 60,000 to 340,000.
+- **Finished pictures are made four times smaller on the card itself** (`squeeze.ts`): while one plays, a band of a picture at a time, the largest first; about 90 pictures, 200 MB less in the first ten seconds or so.
+  Nothing to download, nothing stored. The form is ASTC (every iPhone since 2014, nearly every Android phone); each small picture is compared with the large one on the phone itself and only takes its place when it is as good. Its bits were checked with another
+  program's reader (`texture2ddecoder`), the pictures of the game by eye, four times as large: no difference.
+- The sun's depths have 16 bits on phones (2 mm over the street) instead of 24 or 32: 30 MB.
 
 Rules for everybody
+- A picture that is finished and never drawn on again: `still(texture)`; leaves and rough ground: `loose(10, texture)` (how far a point may be off on average, of 255). `sheetOnce` does it by itself.
 - Something that lies all over town in one shape: `cells(mesh, 24)`, so that only what one looks at is drawn.
 - A new shadow picture: `depths(w, h, depthTexture)`. A sheet drawn once: `sheetOnce(texture)`, but not for sheets kept in a variable of the file for good (when the card loses everything they are needed again).
 - Painted surfaces: only through `paintSurfaces`, given back with `freeSurfaces`.

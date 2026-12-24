@@ -1,9 +1,10 @@
 // Saves memory without anybody seeing it. A phone closes a page that takes too much: so whatever is on the graphics card isn't kept a second time in the
 // page's own memory, numbers are only as long as they have to be, and pictures nobody looks at (the colour behind a shadow) are as small as they can be.
 import * as THREE from "three";
+import { still } from "./squeeze";
 
 /** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
-export const THRIFT = { on: false };
+export const THRIFT = { on: false, /** a phone: depths for shade have 65,000 steps instead of 16 million (2 mm over the street) */ phone: false };
 const empty = new Map<unknown, unknown>(), nothing = (a: { constructor: unknown }) => { const C = a.constructor as new (n: number) => THREE.TypedArray; let e = empty.get(C); if (!e) empty.set(C, (e = new C(0))); return e as THREE.TypedArray; };
 function gone(this: THREE.BufferAttribute) { this.array = nothing(this.array); }
 /** Shapes that never change again: their numbers go once they are on the card, colours and places in the light map get short numbers.
@@ -46,11 +47,11 @@ export function thinMorphs() {
   } });
 }
 /** A drawn sheet that is only looked at from now on: the page lets go of the canvas once the card has it. */
-export function sheetOnce<T extends THREE.Texture>(t: T): T { if (!THRIFT.on) return t; const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { c.width = c.height = 1; } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }
+export function sheetOnce<T extends THREE.Texture>(t: T): T { if (!THRIFT.on) return t; const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { Object.assign(t.userData, { w: c.width, h: c.height }); c.width = c.height = 1; still(t); } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }
 /** A picture of depths alone: the colour that has to be there is one byte a point instead of four. */
-export function depths(w: number, h: number, depth: THREE.DepthTexture) { return new THREE.WebGLRenderTarget(w, h, { depthTexture: depth, format: THREE.RedFormat, generateMipmaps: false }); }
+export function depths(w: number, h: number, depth: THREE.DepthTexture) { if (THRIFT.phone) depth.type = THREE.UnsignedShortType; return new THREE.WebGLRenderTarget(w, h, { depthTexture: depth, format: THREE.RedFormat, generateMipmaps: false }); }
 /** The same for the sun's own shadow picture, which three.js makes itself. */
-export function thinShadow(s: THREE.LightShadow) { let m = s.map; Object.defineProperty(s, "map", { configurable: true, enumerable: true, get: () => m, set(v: THREE.WebGLRenderTarget | null) { if (v && v.texture.format === THREE.RGBAFormat && v.texture.type === THREE.UnsignedByteType) v.texture.format = THREE.RedFormat; m = v; } }); }
+export function thinShadow(s: THREE.LightShadow) { let m = s.map; Object.defineProperty(s, "map", { configurable: true, enumerable: true, get: () => { const d = THRIFT.phone ? m?.depthTexture : null; if (d && d.version === 0) d.type = THREE.UnsignedShortType; return m; }, set(v: THREE.WebGLRenderTarget | null) { if (v && v.texture.format === THREE.RGBAFormat && v.texture.type === THREE.UnsignedByteType) v.texture.format = THREE.RedFormat; m = v; } }); }
 /** What the game's own drawn town has on the card, while this look draws instead of it: it comes back by itself as soon as it is drawn again. */
 export function asleep(root: THREE.Object3D) {
   const seen = new Set<unknown>(); root.traverse((o) => { const m = o as THREE.Mesh & { shadow?: THREE.LightShadow }; if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); } if (m.shadow?.map) { m.shadow.map.depthTexture?.dispose(); m.shadow.map.dispose(); m.shadow.map = null; m.shadow.needsUpdate = true; }
