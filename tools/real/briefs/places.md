@@ -11,7 +11,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room post-office | `room-post-office.jpg` | review-14 | 8.2 | 4 |  | the painted letters too pink; the tiles of the counter shine less; the new light has to arrive |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.1 | 7 |  | her white hair is combed too evenly; the counter reaches high on her: she stands behind it as if she were small |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 5 |  | seen with its last light at 0:37: hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side; the ground round the rug a little redder than on the photograph |
-| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 | 00:55 | the machines are very clean; few folds at the shoulders |
+| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.3 | 6 |  | the shirt is bluer and smoother than on the photograph; the machines' edges are without chips |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.1 | 5 |  | water a little more cyan than on the photograph; the players are small in the picture, the camera stands higher |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
@@ -26,7 +26,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room police | `room-police.jpg` | review-14 | 8.1 | 6 | 00:58 | the patch of sun in the middle larger than on the photograph; the people's hands and hair |
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 |  | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
 | town Las Palmas, south |  | town-4 | 8.0 | 7 | 00:55 | washing on the balconies hangs like boards; the trees at the street's south end are round balls |
-| game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.1 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips; a fold in ragged pieces under his arm |
+| game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.0 | 6 |  | the square behind is soft on computers, so the crowd is only colours; the caller's cloth is one even yellow; Don Beto's free hand holds the same gesture while he speaks |
 | game cinema |  | review-13, review-15 | 8.0 | 7 |  | hair in thick strands from near |
