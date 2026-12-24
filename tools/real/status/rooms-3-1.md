@@ -13,4 +13,4 @@ Nothing the game owns (tables, sofas, counters, beds, where people stand) has mo
 
 A stain or a worn place made of several layers: let them lie beside each other (holes in `poly`), not on top of each other. Covered plaster gets no light, and its edges turn black.
 
-Still open: the last light (the light service makes it), then `expose.mjs` once per room; a real phone.
+The last light is in, the exposure is measured (20:55). Still open: a real phone.
