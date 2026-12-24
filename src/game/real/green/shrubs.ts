@@ -8,7 +8,7 @@ import { card, shape, strip, tube, type Card, type Shape, type Sway } from "./sh
 type R = () => number; const vary = (r: R, m: number, warm = 0.12): RGB => { const b = m * (0.78 + r() * 0.48), w = (r() - 0.35) * warm * 2; return [b * (1 + w), b, b * (1 - w * 0.6)]; };
 export interface Bush { /** half its width and its height (m) */ w: number; h: number; leaf: number[]; size: number; wide?: number; /** twigs */ n: number; warm?: number; dark?: number; flower?: { pic: number; c: RGB; size: number; n: number; low?: number; wide?: number }; /** how far down the leaves come, 0 = to the ground */ bare?: number; /** 1 = clipped into a hedge */ clip?: number; up?: number }
 export const BUSHES: Record<string, Bush> = {
-  hibiscusRed: { w: 0.72, h: 1.5, leaf: [SPRIG.hibiscus], size: 0.42, n: 170, flower: { pic: SPRIG.hibiscusFlower, c: [0.86, 0.035, 0.03], size: 0.19, n: 17, wide: 0.95 }, bare: 0.12 },
+  hibiscusRed: { w: 0.72, h: 1.5, leaf: [SPRIG.hibiscus], size: 0.42, n: 170, flower: { pic: SPRIG.hibiscusFlower, c: [0.92, 0.06, 0.04], size: 0.19, n: 17, wide: 0.95 }, bare: 0.12 },
   hibiscusPink: { w: 0.75, h: 1.4, leaf: [SPRIG.hibiscus], size: 0.42, n: 165, flower: { pic: SPRIG.hibiscusFlower, c: [0.95, 0.27, 0.36], size: 0.19, n: 16, wide: 0.95 }, bare: 0.12 },
   hibiscusGold: { w: 0.7, h: 1.35, leaf: [SPRIG.hibiscus], size: 0.42, n: 160, flower: { pic: SPRIG.hibiscusFlower, c: [0.98, 0.52, 0.045], size: 0.18, n: 16, wide: 0.95 }, bare: 0.12 },
   ixora: { w: 0.62, h: 0.92, leaf: [SPRIG.small, SPRIG.laurel], size: 0.33, n: 180, flower: { pic: SPRIG.ixora, c: [0.95, 0.13, 0.045], size: 0.2, n: 34 }, clip: 0.55 },
