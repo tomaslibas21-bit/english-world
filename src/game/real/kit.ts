@@ -32,6 +32,8 @@ export interface PieceOpts {
   pc?: boolean;
   /** how dark each point of a row is (grids; 1: as the tint): the valleys between slats are too narrow for the light map */
   shade?: number[];
+  /** on phones, where the ones beside it are left out (`pc`), this leaf is so many times wider (grids of three points a row) */
+  wider?: number;
   /** where each point of a row lies in the light map (grids; 0 to 1), and how wide the piece counts there (m): so narrow valleys take the light of what stands beside them */
   flat?: { at: number[]; w: number };
 }
@@ -51,7 +53,8 @@ export function rng(seed: number) {
 /** For phones: a curved piece with every other of its points, where nobody sees the difference (short edges, still enough of them round a
  *  turn). Its light and its pictures stay where they are. */
 export function thinner(p: Piece, again: unknown = 0): Piece {
-  const n = p.wide, m = n ? p.pos.length / 3 / n : 0; if (!n || p.o.flat || (n < 8 && m < 5)) return p; p.ring ??= n > 6 && Math.hypot(p.pos[0] - p.pos[n * 3 - 3], p.pos[1] - p.pos[n * 3 - 2], p.pos[2] - p.pos[n * 3 - 1]) < 1e-4; const at = (i: number) => [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]] as V3, tol = Math.min(0.007, 0.011 * Math.max(p.w, p.h));
+  if (p.o.wider && p.wide === 3 && again !== true) { const s = p.o.wider, pos = p.pos.slice(); for (let j = 0; j < pos.length; j += 9) for (let c = 0; c < 3; c++) { const m = pos[j + 3 + c]; pos[j + c] = m + (pos[j + c] - m) * s; pos[j + 6 + c] = m + (pos[j + 6 + c] - m) * s; } p = { ...p, pos, o: { ...p.o, wider: undefined } }; }
+  const n = p.wide, m = n ? p.pos.length / 3 / n : 0; if (!n || p.o.flat || (n < 8 && m < 5)) return p; p.ring ??= n > 6 && Math.hypot(p.pos[0] - p.pos[n * 3 - 3], p.pos[1] - p.pos[n * 3 - 2], p.pos[2] - p.pos[n * 3 - 1]) < 1e-4; const at = (i: number) => [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]] as V3, tol = p.mat === "leafy2" ? 0.035 * Math.max(p.w, p.h) : Math.min(0.007, 0.011 * Math.max(p.w, p.h));
   // (a point may go where the shape hardly bends there; slats keep theirs: two at each corner)
   const flat = (a: number, b: number, c: number) => { const A = at(a), B = at(b), C = at(c), d = sub(C, A), l = len(d); return l < 1e-6 ? len(sub(B, A)) : len(cross(sub(B, A), d)) / l; }, keepU = (i: number) => { let q = 0; for (let j = 0; j < m; j++) q = Math.max(q, flat(j * n + i - 1, j * n + i, j * n + i + 1)); return q > tol; }, keepV = (j: number) => { let q = 0; for (let i = 0; i < n; i++) q = Math.max(q, flat((j - 1) * n + i, j * n + i, (j + 1) * n + i)); return q > tol; };
   const U: number[] = [], V: number[] = [], cu = n >= (again === true ? 13 : 8), cv = m >= 5; for (let i = 0; i < n; i++) if (!cu || i % 2 === 0 || i === n - 1 || keepU(i)) U.push(i); for (let j = 0; j < m; j++) if (!cv || j % 2 === 0 || j === m - 1 || keepV(j)) V.push(j); if (U.length === n && V.length === m) return p;
