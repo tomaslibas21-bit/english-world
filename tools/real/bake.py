@@ -71,5 +71,6 @@ def bake(objs, sun, world, passes):
         bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; t = time.time(); bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, use_clear=False, margin=3); print("baked", o.name, passes, round(time.time() - t), "s", flush=True)
     a = np.empty(S * S * 4, np.float32); target.pixels.foreach_get(a); return a.reshape(S, S, 4)[..., :3]
 out = bake([near_o], True, True, {"INDIRECT"}); out = out + bake([near_o], False, True, {"DIRECT"})
-sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0]))); from buried import buried; out[buried(near_o, target, S, S, out)] = 0  # (light.py fills these from beside)
+sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0]))); from buried import buried, near; out[buried(near_o, target, S, S, out)] = 0  # (light.py fills these from beside)
+out = out * (near(near_o, target, S, S, 1.0, max(16, SPP // 4)) ** float(os.environ.get("NEAR", .6)))[..., None]  # (a little more shade where things stand on their ground)
 np.save(OUT, out.astype(np.float32)); print("range", np.percentile(out, [1, 25, 50, 75, 95, 99.5]))
