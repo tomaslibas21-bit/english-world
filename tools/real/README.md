@@ -62,7 +62,8 @@ command only (it breaks `bpy`).
   it only runs when a head is made, nothing of it is in the game.
 - Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
   any use, also in products that are sold; the recordings themselves may not be sold as they are. BVH files:
-  github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion).
+  github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion). Taken from it for single moments of the two main characters
+  (`tools/real/takes.py` cuts them, `hero-takes.ts` holds them): braking 127_17, 143_02, 143_42, 16_08.
 - Everything else (town, cars, plants, surfaces, clouds, light, clothes, hair, skin, murals, signs, sounds, music) is made by the code
   here. Shop names, advertisements and murals are invented.
 - The land on the world map in the post office: Natural Earth (naturalearthdata.com), public domain.
