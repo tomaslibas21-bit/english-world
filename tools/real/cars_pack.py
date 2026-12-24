@@ -5,7 +5,7 @@ import bpy
 from cars_kit import A, M, join, unit
 B = lambda p: np.c_[p[:, 0], -p[:, 2], p[:, 1]]
 def mesh(name, V, T, me=None): me = bpy.data.meshes.new(name); me.from_pydata(B(V).tolist(), [], T.tolist()); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); return me
-def bake(l, ground=True, samples=48, far=1.1, blind=("glass", "lens")):
+def bake(l, ground=True, samples=48, far=1.1, blind=("glass", "lens", "cover")):
     """light on each point of each sheet (0 to 1); l: (kind, sheet); glass lets it through, what lies on something has the light of what it lies on"""
     from scipy.spatial import cKDTree
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = samples; W = bpy.data.worlds.new("w"); sc.world = W; W.light_settings.distance = far; sc.cycles.use_denoising = False; own = [k not in blind and not m.thin for k, m in l]
@@ -42,6 +42,11 @@ def order(T, nv):
         while f < 0 and dead: v = dead.pop(); f = v if live[v] > 0 else -1
         while f < 0 and cur < nv: f = cur if live[cur] > 0 else -1; cur += 1
     return T[out]
+def even(m, a, n=3):
+    """light without the grain of few rays: each point a little like its neighbours that look the same way"""
+    E = np.unique(np.sort(np.stack([m.T, np.roll(m.T, -1, 1)], -1).reshape(-1, 2), 1), axis=0); E = E[(m.N[E[:, 0]] * m.N[E[:, 1]]).sum(1) > .9]; a = np.asarray(a, float)
+    for _ in range(n): s, k = a.copy(), np.ones(len(a)); np.add.at(s, E[:, 0], a[E[:, 1]]); np.add.at(s, E[:, 1], a[E[:, 0]]); np.add.at(k, E[:, 0], 1); np.add.at(k, E[:, 1], 1); a = s / k
+    return a
 zig = lambda v: np.where(v < 0, -2 * v - 1, 2 * v)
 class Box:
     """numbers for one file; each list low bytes first, then the high ones"""
@@ -66,25 +71,7 @@ def put(box, key, l, kinds, bits=10, step=STEP):
                 else: g[n] = (-1, -1, -1)
                 n += 1
         for e in range(3): far[t[(e + 1) % 3], t[e]] = t[(e + 2) % 3]
-    a, b, c = g.T; pre = np.where(c[:, None] >= 0, u[a] + u[b] - u[c], (u[a] + u[b]) >> 1); pre[:, 3:] = (u[a][:, 3:] + u[b][:, 3:]) >> 1; pre[0] = 0; d = u - pre
+    # (a normal as the step from what the faces round the point say: small nearly everywhere)
+    F = f.reshape(-1, 3); W = u[:, :3].astype(float); fn = np.cross(W[F[:, 1]] - W[F[:, 0]], W[F[:, 2]] - W[F[:, 0]]); vn = np.zeros_like(W); [np.add.at(vn, F[:, e], fn) for e in range(3)]; told = np.round(oct(vn) * (2 ** bits / 2 - 1)).astype(int)
+    a, b, c = g.T; pre = np.where(c[:, None] >= 0, u[a] + u[b] - u[c], (u[a] + u[b]) >> 1); pre[:, 3:] = (u[a][:, 3:] + u[b][:, 3:]) >> 1; pre[0] = 0; pre[:, 3:5] = told; d = u - pre
     box.planes(key + "f", hw + 1 - f); box.planes(key + "p", zig(d[:, :3]).T.ravel()); box.planes(key + "n", zig(d[:, 3:5]).T.ravel()); box.planes(key + "u", zig(d[:, 5:7]).T.ravel()); box.put(key + "k", u[:, 7].astype(np.uint8)); box.put(key + "o", (d[:, 8] & 255).astype(np.uint8)); return len(f) // 3
-def rough(l, faces, half=False):
-    """fewer faces, about so many: [(kind, sheet, light)] for a car that is far off, or for small things that need less; `half`: the middle of the car stays where it is"""
-    from scipy.spatial import cKDTree
-    by = {}
-    for k, m, a in l: by.setdefault(k, []).append((m, a))
-    l = [(k, join([m for m, _ in v]), np.concatenate([a for m, a in v if len(m.T)])) for k, v in by.items()]; m = join([x[1] for x in l]); K = np.concatenate([np.full(len(x[1].V), i) for i, x in enumerate(l)]); O = np.concatenate([x[2] for x in l]); FK = np.concatenate([np.full(len(x[1].T), i) for i, x in enumerate(l)])
-    bpy.ops.wm.read_factory_settings(use_empty=True); u, inv = np.unique(np.c_[np.round(m.V, 4), K], axis=0, return_inverse=True); inv = inv.ravel(); u = u[:, :3]
-    T = inv[m.T]; ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T, FK = T[ok], FK[ok]; me = mesh("c", u, T); [me.materials.append(bpy.data.materials.new(str(i))) for i in range(len(l))]; me.polygons.foreach_set("material_index", FK); o = bpy.data.objects.new("c", me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; d = o.modifiers.new("d", "DECIMATE"); d.ratio = min(1, faces / len(T)); d.use_collapse_triangulate = True
-    if half: g = o.vertex_groups.new(name="g"); g.add(np.nonzero(u[:, 0] > 1e-4)[0].tolist(), 1., "REPLACE"); d.vertex_group = "g"; d.vertex_group_factor = 1000.
-    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); n = len(e.vertices); V = np.zeros(n * 3, np.float32); e.vertices.foreach_get("co", V); V = V.reshape(-1, 3); V = np.c_[V[:, 0], V[:, 2], -V[:, 1]].astype(float); T = np.zeros(len(e.polygons) * 3, np.int32); e.polygons.foreach_get("vertices", T); T = T.reshape(-1, 3); mi = np.zeros(len(T), np.int32); e.polygons.foreach_get("material_index", mi); out = []; fn = unit(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]))
-    for i, x in enumerate(l): # (normals, light and pictures from the nearest place of the fine one that looks the same way)
-        t = T[mi == i]
-        if not len(t): continue
-        s = K == i; tree = cKDTree(np.c_[m.V[s], m.N[s] * .03]); c = t.ravel(); _, j = tree.query(np.c_[V[c], np.repeat(fn[mi == i], 3, 0) * .03]); v = V[c].copy(); v[np.abs(v[:, 0]) < 1e-4, 0] = 0; N, a, uv = m.N[s][j], O[s][j], m.uv[s][j]; of = {}; to = np.zeros(len(c), int); G = []
-        for q in range(len(c)): # (corners at one place that look nearly the same way are one point)
-            for h in of.setdefault(c[q], []):
-                if G[h][0][0] @ N[q] > .88 and np.abs(uv[G[h][1][0]] - uv[q]).max() < .002: G[h][0].append(N[q]); G[h][1].append(q); to[q] = h; break
-            else: of[c[q]].append(len(G)); to[q] = len(G); G.append(([N[q]], [q]))
-        r = [g[1][0] for g in G]; out.append((x[0], M(v[r], unit(A([np.sum(g[0], 0) for g in G])), to.reshape(-1, 3), uv[r]), A([a[g[1]].mean() for g in G])))
-    return out

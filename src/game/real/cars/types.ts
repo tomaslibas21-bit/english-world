@@ -27,7 +27,7 @@ export interface RealCar {
   // (what the real ones can do besides; the stand-ins can't)
   /** front left, front right, back left, back right: free to be moved up and down (`position.y`); what turns is inside */ wheels?: THREE.Object3D[];
   /** where it stands: the axles' z, half the track, the wheels' radius */ stands?: { front: number; back: number; side: number; r: number };
-  /** a front door, 1 the left one, open 0 to 1 */ door?(side: 1 | -1, open: number): void;
+  /** a front door, 1 the left one, open 0 to 1 (a bus: -1, the two for the passengers) */ door?(side: 1 | -1, open: number): void;
   /** pushed in at `at` (the car's own room) along `dir`, `k` 0 to 1 how hard, `scrape`: how much paint goes; lamps there break */ dent?(at: V3, dir: V3, k: number, scrape?: number): void; heal?(): void;
   /** how far the camera is: further off it is drawn with less */ lod?(d: number): void;
   /** a light closed shape of it, for shadows (it already throws one) */ shade?: THREE.BufferGeometry;

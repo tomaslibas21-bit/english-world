@@ -29,7 +29,7 @@ interface One { m: THREE.Matrix4; front: THREE.Matrix4; c: THREE.Vector3; look: 
 /** The near shape in one piece: body, doors, steering wheel. */
 function standing(S: CarShape, l: Level): { solid?: THREE.BufferGeometry; glass?: THREE.BufferGeometry } {
   const o: { solid?: THREE.BufferGeometry; glass?: THREE.BufferGeometry } = {}, w = S.info.wheel, turn = new THREE.Matrix4().makeRotationX(w.tilt + Math.PI).setPosition(...w.at);
-  for (const g of ["solid", "glass"] as const) { const a = (["body", "door", "door-"] as const).flatMap((k) => (l[k]?.[g] ? [l[k]![g]!] : [])); if (g === "solid" && l.steer?.solid) a.push(l.steer.solid.clone().applyMatrix4(turn)); if (a.length) o[g] = a.length > 1 ? merged(a) : a[0]; } return o;
+  for (const g of ["solid", "glass"] as const) { const a = (Object.keys(l) as (keyof Level)[]).filter((k) => k !== "wheel" && k !== "steer").flatMap((k) => (l[k]![g] ? [l[k]![g]!] : [])); if (g === "solid" && l.steer?.solid) a.push(l.steer.solid.clone().applyMatrix4(turn)); if (a.length) o[g] = a.length > 1 ? merged(a) : a[0]; } return o;
 }
 function merged(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const n = l.reduce((a, g) => a + g.getAttribute("position").count, 0), f = l.reduce((a, g) => a + g.index!.count, 0), P = new Float32Array(n * 3), N = new Int16Array(n * 3), U = new Uint16Array(n * 2), C = new Uint8Array(n * 4), F = n < 65536 ? new Uint16Array(f) : new Uint32Array(f); let v = 0, i = 0;

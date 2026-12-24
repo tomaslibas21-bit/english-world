@@ -10,13 +10,19 @@ garbage, ambulance, bus. Each has wheels that turn and steer, front doors that o
 numbers of their own, places for people (`cockpit`; the bus and the colectivo with all their seats in `cockpit.back`). The town's `Cars` (`taxi.ts`) draws them all at once
 (`cars/fleet.ts`); near and far shapes melt into each other. How large they are, for walls and paths: `SIZES` in `taxi.ts`.
 
-Levels: 0 near (to 13 m, phones 7.5 m), 1 thinned from it (to 38 / 24 m), 2 and 3 laid anew on the master surfaces with fewer lines and without gaps (`FAR` in `cars_kit.py`).
-Look at all of them after a change: `cars.mjs` with `lod` 0, 20, 60, 200. `ONLY=pc` or `ONLY=-s` packs one of the two tiers.
-A panel in a wrong, flat colour means a spoiled normal in the file (each is told as a step from the one before); the packer now stops at one that is no number.
-The coloured patches that the paint shows on `real-cars.html` are the simple houses which only that page mirrors.
+Second round (24 Dec, evening). What is new, and where to turn it:
 
-Numbers: triangles near 53,000 to 86,000 (phones 24,000 to 36,000), then 11,000 (phones 6,000), 3,500 to 6,000, 2,200 to 4,300. Files 195 to 306 KB (taxi, police: the saloon
-with a few things more, 8 KB; ambulance: the van; delivery, firetruck, garbage: the file `lorry`, 1 to 15 KB more), phones 121 to 186 KB; only the models one needs are fetched.
-The whole fleet: 2.6 MB, phones 1.6 MB: more than planned (1.5 and 0.5), most of it the near level.
+- **Pressed sides, faces, stance** (`cars.py`): a body's section is `sec` (from the shoulder's edge down: how far in, how soft: `crisp`), its lines are told to the mesh by `seams`/`score`, so creases run clean; round the wheels `arched` (swelling and lip).
+  The bonnet's front edge is one line drawn from ahead (`bonnet`: sides, back, front, corner), fog lamps or blanks (`fogs`), tow-eye cover (`eye`), black lip (`spoiler`), black post between the doors (`pillar`), mouldings `mould` (even, cut at the gaps), `cabin` and `visors` (what hangs under the roof).
+- **Gaps** are 4 mm, their sides keep the paint and are marked in `uv.x`; the shader makes them dark (`gGap` in `paint.ts`) and lets them fade with the size of a pixel. Chrome, clear coat (F0 .062), flakes that darken away from the eye, splashes behind the wheels, wiped fields on the windscreen (`wipe`), lit dials (with the lamps on), felt roof with seams and holes: all `paint.ts`.
+- **Fewer triangles** (`cars_less.py`, needs `numba`): over the whole car at once always the edge goes that one would miss least (place, normal, light and gap together; `DEAR`: what counts how much; `BUDGET`: triangles of each level). Level 1 to 3 come from the same car built without gaps (`WHOLE`).
+- **File**: a normal is told as the step from what its faces say (`cars_pack.py`, `pack.ts`): files and code belong together, all cars have to be packed again after a change there. 16 files: about 20 minutes.
+- **Single cars melt** from level to level too (`garage.ts`, `uFade`). **The bus's doors** fold in with `car.door(-1, open)` (pieces `leaf0` to `leaf3`); nobody calls it yet (the traffic's bus is drawn by `fleet.ts`, which has them shut).
 
-Open: the bus's doors don't move; the far shapes' windows are simple; not measured on a real phone.
+To look: `cars.mjs` (page), `QUICK=1` before `cars.py pack` for a first look in 20 s (near level, rough light; pack in full afterwards), `cars_street.mjs`: the parked cars where they stand in town (needs some 4 GB; `--phone` less).
+
+Levels: 0 near (to 13 m, phones 7.5 m), 1 (to 38 / 24 m), 2, 3. Look at all of them after a change: `cars.mjs` with `lod` 0, 20, 60, 200. `ONLY=pc` or `ONLY=-s` packs one of the two tiers.
+Triangles: 56,000 / 11,000 / 2,450 / 880, phones 19,400 / 4,800 / 1,900 / 640 (before: 53,000 to 86,000 / 11,000 / 6,000 / 4,300, phones 24,000 to 36,000).
+Files (KB, computer / phone): ambulance 10 / 8, beetle 191 / 88, bus 222 / 111, colectivo 224 / 101, convertible 190 / 87, delivery 1 / 1, firetruck 13 / 9, garbage 13 / 9, hatchback 197 / 89, lorry 170 / 79, pickup 205 / 100, police 12 / 10, sedan 203 / 90, suv 206 / 95, taxi 7 / 6, van 194 / 89. The whole fleet: 2.0 MB, phones 0.95 MB (before: 2.6 and 1.6).
+
+Open: the bus's doors at its stops; not measured on a real phone.

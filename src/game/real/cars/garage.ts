@@ -23,7 +23,7 @@ export const MODELS = ["convertible", "sedan", "taxi", "police", "hatchback", "s
 /** The game's names (and others) for them; what is not there yet takes the nearest that is. */
 const AS: Record<string, string[]> = { taxi: ["taxi", "sedan"], police: ["police", "sedan"], ambulance: ["ambulance", "van"], firetruck: ["delivery", "van"], garbage: ["delivery", "van"], colectivo: ["colectivo", "van"], delivery: ["delivery", "van"], bus: ["bus", "colectivo", "van"], beetle: ["beetle", "hatchback"] };
 export const nearest = (model: string, have: (n: string) => boolean): string => [model, ...(AS[model] ?? []), "sedan", "hatchback", "convertible"].find(have) ?? model;
-const SWITCH: Record<Tier, number[]> = { pc: [17, 42, 95], phone: [9, 30, 70] };
+const SWITCH: Record<Tier, number[]> = { pc: [17, 42, 95], phone: [9, 30, 70] }, MELT = 0.3;
 export interface GarageOptions { models?: string[]; field?: Field | null }
 export interface FullGarage extends Garage { shapes: Map<string, CarShape>; shared: Shared; /** the shape a model is drawn with */ shape(model: string): CarShape }
 
@@ -48,7 +48,7 @@ export function underShade(): THREE.Texture {
 }
 /** where the tyre begins and what kind of wheel it is, from its shape */
 const rimOf = (S: CarShape): THREE.Vector2 => { const g = S.levels[0].wheel?.solid; if (!g) return new THREE.Vector2(0.18, 0); const p = g.getAttribute("position"), k = g.getAttribute("aCar"), of = (n: string) => KIND_NAMES.indexOf(n), tyre = of("tyre"), white = of("white"), cast = of("alloy"); let r = 9, w = 0, a = 0, far = 0; for (let i = 0; i < p.count; i++) { const q = Math.hypot(p.getY(i), p.getZ(i)), c = k.getX(i); if (c === tyre) r = Math.min(r, q); if (c === white) w = 1; if (c === cast) { a++; far = Math.max(far, q); } } r -= 0.004; return new THREE.Vector2(r, w ? 1 : a && far > r * 0.985 ? 2 : 0); };
-export const modelLook = (S: CarShape, I: CarInfo = S.info): ModelLook => ({ uHang: { value: new THREE.Vector3(I.mirror[0], I.mirror[1] - 0.03, I.mirror[2] - 0.02) }, uRim: { value: rimOf(S) }, uAxle: { value: new THREE.Vector4(I.stands.front, I.stands.back, I.size[1], I.stands.r) }, uBand: { value: new THREE.Vector4(...(I.band ?? [9, 9, 0, 0])) } });
+export const modelLook = (S: CarShape, I: CarInfo = S.info): ModelLook => ({ uHang: { value: new THREE.Vector3(I.mirror[0], I.mirror[1] - 0.03, I.mirror[2] - 0.02) }, uRim: { value: rimOf(S) }, uAxle: { value: new THREE.Vector4(I.stands.front, I.stands.back, I.size[1], I.stands.r) }, uBand: { value: new THREE.Vector4(...(I.band ?? [9, 9, 0, 0])) }, uWipe: { value: new THREE.Vector4(...(I.wipe ?? [99, 0, 0, 1])) } });
 const hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); hidden.name = "car-shadow";
 /** a car's own number (0 to 1) that makes a taxi number 027: Don Rigo's */
 const RIGO = 24.5 / 180 / 57.31;
@@ -56,7 +56,7 @@ const RIGO = 24.5 / 180 / 57.31;
 export const LOCK = 0.56;
 
 function build(S: CarShape, model: string, shared: Shared, n: number, paint: THREE.ColorRepresentation, inside: THREE.ColorRepresentation | undefined, gone: () => void): RealCar {
-  const I: CarInfo = S.info, look = newLook(), M = modelLook(S), solid = solidMaterial(shared, look, M), turning = solidMaterial(shared, { ...look, uDents: { value: 0 } }, M, true), glass = glassMaterial(shared, look, M), root = new THREE.Group(), body = new THREE.Group(), plate = onePlate(n, shared.tier === "pc" ? 1 : 0.5); look.uPlate.value = plate; look.uCar.value.set(model === "taxi" ? RIGO : (n * 0.6180339) % 1, 0.32, 0.2, 0); root.name = "car-" + model; body.name = "car-body"; root.add(body);
+  const I: CarInfo = S.info, look = newLook(), M = modelLook(S), solid = solidMaterial(shared, look, M), turning = solidMaterial(shared, { ...look, uDents: { value: 0 } }, M, true), glass = glassMaterial(shared, look, M), going = { value: 1 }, root = new THREE.Group(), body = new THREE.Group(), plate = onePlate(n, shared.tier === "pc" ? 1 : 0.5); look.uPlate.value = plate; look.uCar.value.set(model === "taxi" ? RIGO : (n * 0.6180339) % 1, 0.32, 0.2, 0); root.name = "car-" + model; body.name = "car-body"; root.add(body);
   const mesh = (g: THREE.BufferGeometry | undefined, m: THREE.Material, to: THREE.Object3D, name: string) => { if (!g) return null; const o = new THREE.Mesh(g, m); o.name = "car-" + name; o.receiveShadow = m !== glass; if (m === glass) o.renderOrder = 5; to.add(o); return o; };
   // ---- the levels: near one with doors, wheels and steering wheel that move, then ever simpler
   const near: THREE.Object3D[] = [], levels: THREE.Object3D[][] = [near], L0 = S.levels[0]; for (const g of ["solid", "glass"] as const) { const o = mesh(L0.body?.[g], g === "solid" ? solid : glass, body, g); if (o) near.push(o); }
@@ -66,9 +66,15 @@ function build(S: CarShape, model: string, shared: Shared, n: number, paint: THR
   for (let i = 1; i < S.levels.length; i++) { const l: Level = S.levels[i], a: THREE.Object3D[] = []; for (const g of ["solid", "glass"] as const) { const o = mesh(l.body?.[g], g === "solid" ? solid : glass, body, g + i); if (o) { o.visible = false; a.push(o); } } levels.push(a); }
   const shade = S.levels[Math.min(2, S.levels.length - 1)].body!.solid!, dark = new THREE.Mesh(shade, hidden); dark.name = "car-shade"; dark.castShadow = true; body.add(dark);
   const under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: underShade(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 })); under.name = "car-under"; under.scale.set(I.size[1] * 2.7, 1, I.size[0] * 2.24); under.position.y = 0.012; under.renderOrder = 1; root.add(under);
-  let level = 0, rolled = 0, bend = 0, clock = 0, before = 0; const swing = look.uSwing.value, sway = new THREE.Vector2(); const lamp = look.uLamp.value, show = (i: number) => { if (i === level) return; level = i; levels.forEach((l, j) => { for (const o of l) o.visible = j === i; }); rims.forEach((l, j) => { for (const o of l) if (o) o.visible = j === i; }); }; for (const o of rims[1]) if (o) o.visible = false;
+  // a bus: its two doors fold in, each leaf on its own side
+  const leaves = (I.leaves ?? []).map((l, i) => { const p = new THREE.Group(), d = L0[`leaf${i}`]; p.position.set(...l.at); p.name = "car-door"; body.add(p); near.push(p); for (const g of ["solid", "glass"] as const) mesh(d?.[g], g === "solid" ? solid : glass, p, "door-" + g)?.position.set(-l.at[0], -l.at[1], -l.at[2]); return p; });
+  // each level's meshes; while one shape melts into the next, the old one wears materials of its own (the same programs, another uFade)
+  const worn = levels.map((l, j) => { const a: THREE.Mesh[] = []; for (const o of [...l, ...(rims[j] ?? [])]) o?.traverse((q) => { if ((q as THREE.Mesh).isMesh && q.name.startsWith("car-")) a.push(q as THREE.Mesh); }); return a; }), old = new Map<THREE.Material, THREE.Material>(), leaving = (m: THREE.Material) => { let o = old.get(m); if (!o) { const L = { ...look, uFade: going }; o = m === solid ? solidMaterial(shared, L, M) : m === turning ? solidMaterial(shared, { ...L, uDents: { value: 0 } }, M, true) : glassMaterial(shared, L, M); old.set(m, o); old.set(o, m); } return o; };
+  let level = 0, was = -1, melt = 1, far = -99, then = 0, rolled = 0, bend = 0, clock = 0, before = 0; const swing = look.uSwing.value, sway = new THREE.Vector2(), lamp = look.uLamp.value, seen = (i: number, on: boolean) => { for (const o of levels[i]) o.visible = on; for (const o of rims[i] ?? []) if (o) o.visible = on; };
+  const settle = () => { if (was >= 0) { for (const o of worn[was]) o.material = leaving(o.material as THREE.Material); seen(was, false); was = -1; } melt = 1; look.uFade.value = 1; }, show = (i: number, at: number) => { const now = performance.now() / 1000, jump = Math.abs(at - far) > 5 || now - then > 1; far = at; if (i !== level) { settle(); if (jump) seen(level, false); else { was = level; melt = 0; for (const o of worn[was]) o.material = leaving(o.material as THREE.Material); } level = i; seen(i, true); } else if (was >= 0) melt += Math.min(0.1, now - then) / MELT; then = now; if (was >= 0) { if (melt >= 1) settle(); else { going.value = 1 - melt; look.uFade.value = melt - 1; } } };
+  for (const o of rims[1]) if (o) o.visible = false;
   const car: RealCar = {
-    model, root, body, wheel, wheels, stands: I.stands, shade, cockpit: { driver: I.driver, passenger: I.passenger, back: I.back, wheel: I.wheel, gas: I.gas, rest: I.rest, door: I.door, mirror: I.mirror }, size: I.size, roofed: !!I.roofed, tris: Object.entries(L0).reduce((a, [k, v]) => a + v.tris * (k === "wheel" ? 4 : 1), 0),
+    model, root, body, wheel, wheels, stands: I.stands, shade, cockpit: { driver: I.driver, passenger: I.passenger, back: I.back, wheel: I.wheel, gas: I.gas, rest: I.rest, door: I.door, mirror: I.mirror }, size: I.size, roofed: !!I.roofed, tris: Object.entries(L0).reduce((a, [k, v]) => a + v!.tris * (k === "wheel" ? 4 : 1), 0),
     go(dt: number, g: Going) {
       rolled = (rolled + (g.v * dt) / I.stands.r) % (Math.PI * 2); bend += (g.steer - bend) * (1 - Math.exp(-dt * 12)); wheel.rotation.z = bend * 1.9 * (Math.cos(column.rotation.x) < 0 ? 1 : -1);
       // (the wheel on the inside of a bend turns further)
@@ -78,14 +84,14 @@ function build(S: CarShape, model: string, shared: Shared, n: number, paint: THR
       look.uSpin.value = Math.min(1.6, Math.abs(g.v) / I.stands.r / 90); clock += dt; const on = g.blink && clock % 0.72 < 0.36 ? 1 : 0; lamp.set(g.lights ?? 0, g.brake ? 1 : 0, on && g.blink! > 0 ? 1 : 0, on && g.blink !== 1 ? 1 : 0);
     },
     paint(c) { look.uPaint.value.set(c); look.uTrim.value.set(c).multiplyScalar(0.8); }, own(k, d, a) { look.uCar.value.set(k, d, a, 0); const p = onePlate(400 + n, shared.tier === "pc" ? 1 : 0.5, Math.floor(k * 31.99) + 101); (look.uPlate.value as THREE.Texture).dispose(); look.uPlate.value = p; }, wear(age, dust) { look.uCar.value.z = age; look.uCar.value.y = dust; },
-    door(s, open) { doors[s > 0 ? 0 : 1].rotation.y = -s * open * 1.12; },
+    door(s, open) { if (leaves.length) { if (s < 0) leaves.forEach((p, i) => { p.rotation.y = I.leaves![i].turn * open; }); return; } doors[s > 0 ? 0 : 1].rotation.y = -s * open * 1.12; },
     dent(at: V3, dir: V3, k: number, scrape = 0.5) {
       const i = Math.min(look.uDents.value, DENTS - 1); if (look.uDents.value === DENTS) for (let j = 0; j < DENTS - 1; j++) { look.uDentA.value[j].copy(look.uDentA.value[j + 1]); look.uDentB.value[j].copy(look.uDentB.value[j + 1]); } const l = Math.hypot(...dir) || 1, r = 0.26 + 0.34 * k, B = look.uBroken.value, z = [I.stands.front, I.stands.back]; void scrape;
       look.uDentA.value[i].set(at[0], at[1], at[2], r); look.uDentB.value[i].set(dir[0] / l, dir[1] / l, dir[2] / l, 0.03 + 0.15 * k); look.uDents.value = i + 1; const end = at[2] > z[0] + 0.3 ? 0 : at[2] < z[1] - 0.3 ? 2 : -1; if (end >= 0 && k > 0.25) { const c = [B.x, B.y, B.z, B.w], half = I.size[1] * 0.75; for (const s of [0, 1]) if (Math.abs(at[0] - (s ? -half : half)) < r + 0.12) c[end + s] = 1; B.set(c[0], c[1], c[2], c[3]); }
     },
     heal() { look.uDents.value = 0; look.uBroken.value.set(0, 0, 0, 0); },
-    lod(d) { const W = SWITCH[shared.tier]; let i = 0; while (i < levels.length - 1 && d > W[i] * (i >= level ? 1.06 : 0.94)) i++; show(i); },
-    dispose() { root.removeFromParent(); for (const m of [solid, turning, glass]) m.dispose(); look.uPlate.value?.dispose(); (under.material as THREE.Material).dispose(); under.geometry.dispose(); gone(); },
+    lod(d) { const W = SWITCH[shared.tier]; let i = 0; while (i < levels.length - 1 && d > W[i] * (i >= level ? 1.06 : 0.94)) i++; show(i, d); },
+    dispose() { root.removeFromParent(); for (const m of new Set([solid, turning, glass, ...old.keys()])) m.dispose(); look.uPlate.value?.dispose(); (under.material as THREE.Material).dispose(); under.geometry.dispose(); gone(); },
   };
   const second = SECOND[model]; if (second) look.uPaint2.value.set(second); car.paint(paint); if (inside !== undefined) look.uInside.value.set(inside); return car;
 }

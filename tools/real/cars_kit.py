@@ -5,10 +5,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 
 A = np.array
-FAR = [0] # how rough the sheets are laid: 0 for the near car; 2, 3 ...: every second, third line, no gaps, no rolled edges, nothing thin (what one sees from forty metres on)
-def few(v):
-    """every so many-th line of a net, with the first and the last"""
-    v = A(v, float); return v if not FAR[0] else np.unique(np.r_[v[0], v[1:-1][FAR[0] // 2::FAR[0]], v[-1]])
+WHOLE = [0] # 1: panels without gaps and rolled edges, each edge exactly on its neighbour's: for the shapes further off, where a gap is thinner than a point of the picture
 def lerp(a, b, t): return a + (b - a) * t
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def unit(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
@@ -18,17 +15,21 @@ def hinge(x, w):
 def line(*pts):
     """a smooth curve through points (t, value); straight on beyond its ends"""
     p = A(sorted(pts), float); f = CubicSpline(p[:, 0], p[:, 1], bc_type="natural"); a, b = p[0, 0], p[-1, 0]; da, db = f(a, 1), f(b, 1)
-    return lambda t: f(np.clip(t, a, b)) + np.minimum(t - a, 0) * da + np.maximum(t - b, 0) * db
+    x = np.linspace(a, b, 3001); y = f(x) # (read from a table: a tenth of the time)
+    return lambda t: np.interp(t, x, y) + np.minimum(t - a, 0) * da + np.maximum(t - b, 0) * db
 def smax(a, b, r, p=2.4):
     """the larger of two, with a round corner of about r whose curve begins softly (no kink in the mirrored lines)"""
     u, v = np.maximum(a + r, 0), np.maximum(b + r, 0); return np.where((u > 0) & (v > 0), (u ** p + v ** p + 1e-30) ** (1 / p) - r, np.maximum(a, b))
 def smin(a, b, r, p=2.4): return -smax(-a, -b, r, p)
+def crisp(*pts):
+    """straight pieces through points (t, value, w) with the corners rounded over about w: how a pressed panel runs"""
+    p = A(pts, float); s = np.diff(p[:, 1]) / np.diff(p[:, 0]); return lambda t: p[0, 1] + s[0] * (t - p[0, 0]) + sum((s[i] - s[i - 1]) * hinge(t - p[i, 0], p[i, 2]) for i in range(1, len(s)))
 
 class Surf:
     """a closed surface: f(x, y, z) is below 0 inside, about the distance near the surface; x comes in as |x|"""
     def __init__(s, f): s.fn = f
     def f(s, P): return s.fn(np.abs(P[..., 0]), P[..., 1], P[..., 2])
-    def grad(s, P, e=1e-4): return np.stack([(s.f(P + d) - s.f(P - d)) / (2 * e) for d in np.eye(3) * e], -1)
+    def grad(s, P, e=1e-4): d = np.eye(3).reshape((3,) + (1,) * (P.ndim - 1) + (3,)) * e; F = s.f(np.concatenate([P[None] + d, P[None] - d])); return np.moveaxis((F[:3] - F[3:]) / (2 * e), 0, -1)
     def normal(s, P): return unit(s.grad(P, 4e-4))
     def settle(s, P, n=4):
         for _ in range(n): g = s.grad(P); P = P - g * (s.f(P) / np.maximum((g * g).sum(-1), 1e-9))[..., None]
@@ -40,7 +41,7 @@ class Surf:
         return C + D * hi[..., None]
     def hit(s, O, D, T=3.0, n=240):
         """from outside inwards: the first place met"""
-        D = np.broadcast_to(unit(A(D, float)), O.shape); t = np.linspace(0, T, n); F = np.stack([s.f(O + D * q) for q in t]); i = np.maximum(np.argmax(F < 0, 0), 1); lo, hi = t[i - 1], t[i]
+        D = np.broadcast_to(unit(A(D, float)), O.shape); t = np.linspace(0, T, n); F = s.f(O[None] + D[None] * t.reshape((-1,) + (1,) * O.ndim)); i = np.maximum(np.argmax(F < 0, 0), 1); lo, hi = t[i - 1], t[i]
         for _ in range(30): m = (lo + hi) / 2; o = s.f(O + D * m[..., None]) > 0; lo = np.where(o, m, lo); hi = np.where(o, hi, m)
         return O + D * hi[..., None]
     def off(s, d): return Surf(lambda x, y, z: s.fn(x, y, z) - d)
@@ -51,7 +52,7 @@ class Surf:
 
 class M:
     """a sheet of triangles: points, normals, faces, places on the sheet of pictures"""
-    def __init__(s, V, N, T, uv=None): s.V, s.N, s.T = A(V, float).reshape(-1, 3), A(N, float).reshape(-1, 3), A(T, int).reshape(-1, 3); s.uv = np.zeros((len(s.V), 2)) if uv is None else A(uv, float).reshape(-1, 2); s.thin = False # (thin: lies on something, throws no shade on it)
+    def __init__(s, V, N, T, uv=None): s.V, s.N, s.T = A(V, float).reshape(-1, 3), A(N, float).reshape(-1, 3), A(T, int).reshape(-1, 3); s.uv = np.zeros((len(s.V), 2)) if uv is None else A(uv, float).reshape(-1, 2); s.thin = False; s.keep = 1. # (thin: lies on something, throws no shade on it; keep: how much more it counts than its like when triangles go)
     def copy(s): return M(s.V.copy(), s.N.copy(), s.T.copy(), s.uv.copy())
     def __add__(s, o): return join([s, o])
     def move(s, d): return M(s.V + A(d, float), s.N, s.T, s.uv)
@@ -59,6 +60,7 @@ class M:
     def scale(s, k): k = np.broadcast_to(A(k, float), 3); return M(s.V * k, unit(s.N / k), s.T if np.prod(k) > 0 else s.T[:, ::-1], s.uv)
     def mirror(s): m = s.scale([-1, 1, 1]); m.thin = s.thin; return m
     def lies(s): s.thin = True; return s
+    def dear(s, k): s.keep = k; return s
     def flip(s): return M(s.V, -s.N, s.T[:, ::-1], s.uv)
     def use(s, keep):
         """only these faces, and only the points they need"""
@@ -78,9 +80,9 @@ def quads(idx, P):
     """a net of points as triangles, each square cut along its shorter way"""
     a, b, c, d = idx[:-1, :-1].ravel(), idx[1:, :-1].ravel(), idx[1:, 1:].ravel(), idx[:-1, 1:].ravel(); s = np.linalg.norm(P[a] - P[c], axis=1) <= np.linalg.norm(P[b] - P[d], axis=1)
     T = np.r_[np.where(s[:, None], np.c_[a, b, c], np.c_[a, b, d]), np.where(s[:, None], np.c_[a, c, d], np.c_[b, c, d])]; ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); return T[ok]
-def shell(S, lo, hi, xs, ys, zs, faces="stfb", as_is=False):
+def shell(S, lo, hi, xs, ys, zs, faces="stfb"):
     """the surface as a net: points on a box round it, drawn in towards a smaller box inside it (lo (y, z), hi (x, y, z); x from 0)"""
-    lo, hi = A([0, *lo], float), A(hi, float); xs, ys, zs = (xs, ys, zs) if as_is else (few(xs), few(ys), few(zs)); Q, I = [], []; k = 0
+    lo, hi = A([0, *lo], float), A(hi, float); Q, I = [], []; k = 0
     y, z = np.meshgrid(ys, zs, indexing="ij"); x1, z1 = np.meshgrid(xs, zs, indexing="ij"); x2, y2 = np.meshgrid(xs, ys, indexing="ij"); full = np.full_like
     for f, P, fl in (("s", (full(y, xs[-1]), y, z), 0), ("t", (x1, full(x1, ys[-1]), z1), 1), ("f", (x2, y2, full(x2, zs[-1])), 0), ("b", (x2, y2, full(x2, zs[0])), 1)):
         if f not in faces: continue
@@ -96,7 +98,7 @@ def cutfaces(T, n, V):
     return np.concatenate(out)
 def refine(m, S, L=None, tol=None, turn=None, most=6, bend=None):
     """cuts long edges in two: longer than L (a number, or a function of places), further than `tol` from the surface, turning more than `turn`, or whose middle looks another way (`bend`) than its ends say"""
-    for _ in range(0 if FAR[0] else most):
+    for _ in range(most):
         E, F, c = edges(m.T); a, b = m.V[E[:, 0]], m.V[E[:, 1]]; mid = (a + b) / 2; far = np.linalg.norm(a - b, axis=1); on = np.zeros(len(E), bool)
         if L is not None: on |= far > (L(mid) if callable(L) else L)
         if tol is not None: on |= (np.linalg.norm(S.settle(mid, 2) - mid, axis=1) > tol) & (far > .006)
@@ -128,9 +130,15 @@ def split(m, g, S, snap=.32):
         q = (k == 1) & (n[:, j] >= 0); out += [np.c_[T[q, j], n[q, j], T[q, (j + 2) % 3]], np.c_[n[q, j], T[q, (j + 1) % 3], T[q, (j + 2) % 3]]]
         q = (k == 2) & (n[:, j] < 0); a, b, d, p, r = T[q, j], T[q, (j + 1) % 3], T[q, (j + 2) % 3], n[q, (j + 1) % 3], n[q, (j + 2) % 3]; w = np.linalg.norm(V[a] - V[p], axis=1) < np.linalg.norm(V[b] - V[r], axis=1); out += [np.c_[p, d, r], np.where(w[:, None], np.c_[a, b, p], np.c_[a, b, r]), np.where(w[:, None], np.c_[a, p, r], np.c_[b, p, r])]
     T = np.concatenate(out); o = M(V, N, T); v = s[T]; ins = np.where(np.abs(v).max(1) == 0, g(V[T].mean(1)) < 0, v.min(1) < 0); return o.use(ins), o.use(~ins)
+def weld(m):
+    """points at one place become one"""
+    _, a, i = np.unique(np.round(m.V, 6), axis=0, return_index=True, return_inverse=True); T = i.ravel()[m.T]; return M(m.V[a], m.N[a], T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])], m.uv[a])
+def score(m, S, *lines):
+    """edges along lines (functions of places that are 0 there), so that a pressed crease runs clean and not in steps"""
+    for g in lines: m = weld(join(split(m, g, S)))
+    return m
 def fit(m, d, S, k=1.7, least=.009):
     """smaller faces where a cut's line turns a corner (d.p: its points)"""
-    if FAR[0]: return m
     p = d.p; l = np.linalg.norm(np.roll(p, -1, 0) - p, axis=1); l = np.minimum(l, np.roll(l, 1)); ok = l < .06
     if not ok.any(): return m
     p, l = p[ok], np.maximum(l[ok], least)
@@ -139,12 +147,19 @@ def fit(m, d, S, k=1.7, least=.009):
 def cut(m, d, S, also=None):
     """takes out what lies inside a line (`also`: only where this is below 0)"""
     m = fit(m, d, S); return split(m, d if also is None else lambda P: np.maximum(d(P), also(P)), S)[1]
-def part(m, d, S, h=.0045, also=None):
-    """along the curve d = 0 into two panels with a gap: h is half of it, with the rounding of an edge"""
+def true(d, S):
+    """a line drawn in a view as a distance on the surface itself: where that runs away from the eye the gap would be too wide"""
+    def g(P):
+        v = d(P).astype(float); n = np.abs(v) < .02
+        if n.any(): Q = P[n]; e = 5e-4; E = np.eye(3)[:, None] * e; F = d(np.concatenate([Q[None] + E, Q[None] - E]).reshape(-1, 3)).reshape(6, -1); G = ((F[:3] - F[3:]) / (2 * e)).T; N = S.normal(Q); G = G - N * (G * N).sum(1, keepdims=True); v[n] /= np.clip(np.linalg.norm(G, axis=1), .1, 1.)
+        return v
+    return g
+def part(m, d, S, h=.0038, also=None):
+    """along the curve d = 0 into two panels with a gap: h is half of it, with the rounding of an edge (`rim` takes its r off again: 4 mm stay)"""
     if hasattr(d, "p"): m = fit(m, d, S)
     if also is not None: d0 = d; d = lambda P: np.maximum(d0(P), also(P))
-    if FAR[0]: return split(m, d, S, .45)
-    a, b = split(m, lambda P: d(P) + h, S); _, r = split(b, lambda P: d(P) - h, S); return a, r
+    if WHOLE[0]: return split(m, d, S)
+    d = true(d, S); a, b = split(m, lambda P: d(P) + h, S); _, r = split(b, lambda P: d(P) - h, S); return a, r
 # ---- curves in a view, as distances
 def outline(pts, r=0., n=4):
     """a closed line through corners, each rounded by r (or by its own third number)"""
@@ -181,7 +196,7 @@ def border(m, also=None):
     T = m.T; E = np.stack([T, np.roll(T, -1, 1)], -1).reshape(-1, 2); _, i, c = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True); E = E[c[i.ravel()] == 1]; E = E[~((m.V[E[:, 0], 0] < 1e-6) & (m.V[E[:, 1], 0] < 1e-6))]; return E if also is None else E[also(m.V[E].mean(1))]
 def calm(m, tol=.0005, far=.13, keep=None):
     """fewer points along the open edges where these run straight (`keep`: places to leave alone)"""
-    if FAR[0]: return m
+    if WHOLE[0]: return m
     V, T = m.V, m.T.copy(); of = [set() for _ in V]; live = np.ones(len(T), bool); [of[v].add(i) for i, t in enumerate(T.tolist()) for v in t]; E = np.stack([T, np.roll(T, -1, 1)], -1).reshape(-1, 2); _, i, c = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True); E = E[c[i.ravel()] == 1]; nxt, pre = {}, {}; bad = set()
     for a, b in E.tolist():
         if a in nxt: bad.add(a)
@@ -218,16 +233,16 @@ def rims(m, E):
     pos = np.full(len(V), -1); pos[u] = np.arange(len(u)); k = np.full(len(u), 1.)
     for j in (0, 1): np.minimum.at(k, pos[E[:, j]], (o * a[pos[E[:, j]]]).sum(1))
     return u, a / np.clip(k, .6, 1)[:, None], pos
-def rim(m, r=.0025, depth=.014, n=1, flange=0., also=None, down=None):
+def rim(m, r=.0018, depth=.014, n=1, flange=0., also=None, down=None):
     """rolls a sheet's open edges inwards and closes the gap's side; `flange`: a ledge under the neighbour; `down`: which way in"""
     E = border(m, also)
-    if not len(E) or FAR[0]: return m
+    if not len(E) or WHOLE[0]: return m
     u, o, pos = rims(m, E); P, N = m.V[u], m.N[u]; D = -N if down is None else np.broadcast_to(unit(A(down, float)), N.shape); rows, nor = [], []
     for a in np.linspace(0, np.pi / 2, n + 1)[1:]: rows.append(P + o * r * np.sin(a) - N * r * (1 - np.cos(a))); nor.append(unit(N * np.cos(a) + unit(o) * np.sin(a)))
     rows.append(rows[-1] + D * depth); nor.append(unit(o)); K = len(u); b = len(m.V); V, NN, T = [m.V, *rows], [m.N, *nor], [m.T]; pa, pb = pos[E[:, 0]], pos[E[:, 1]]; A0, B0 = E[:, 0], E[:, 1]
     for i in range(len(rows)): A1, B1 = b + i * K + pa, b + i * K + pb; T += [np.c_[A0, A1, B0], np.c_[B0, A1, B1]]; A0, B0 = A1, B1
     if flange: i = len(rows); V += [rows[-1], rows[-1] + unit(o) * flange]; NN += [N, N]; A0, B0, A1, B1 = b + i * K + pa, b + i * K + pb, b + (i + 1) * K + pa, b + (i + 1) * K + pb; T += [np.c_[A0, A1, B0], np.c_[B0, A1, B1]]
-    V = np.concatenate(V); uv = np.zeros((len(V), 2)); uv[:len(m.V)] = m.uv; uv[b + (len(rows) - 2) * K:b + (len(rows) - 1) * K, 0] = .62; uv[b + (len(rows) - 1) * K:, 0] = .93; return M(V, np.concatenate(NN), np.concatenate(T), uv)
+    V = np.concatenate(V); uv = np.zeros((len(V), 2)); uv[:len(m.V)] = m.uv; uv[b + (len(rows) - 2) * K:b + (len(rows) - 1) * K, 0] = .22; uv[b + (len(rows) - 1) * K:, 0] = .9; return M(V, np.concatenate(NN), np.concatenate(T), uv)
 def thick(m, r=.0025, depth=.05, down=(-1, 0, 0), n=2):
     """a sheet with a back: (outside with its rolled edge, the back)"""
     D = unit(A(down, float)); u, o, _ = rims(m, border(m)); V = m.V + D * depth; V[u] = m.V[u] + o * r - m.N[u] * r + D * depth; return rim(m, r, depth, n, down=down), M(V, -m.N, m.T[:, ::-1])
@@ -265,8 +280,6 @@ def corners(sec, ring, ang):
 def sweep(path, sec, up=(0, 1, 0), closed=False, ring=True, caps=True, size=None, ang=.6):
     """a section (its own right, its own up; anticlockwise as one looks back along the path) drawn along a path; `ring`: it is closed"""
     P, sec = A(path, float), A(sec, float)
-    if FAR[0]:
-        thin = lambda v, k: np.unique(np.r_[np.arange(0, len(v), k), len(v) - 1]); i = thin(P, 2 * FAR[0] if not closed else 3); size = None if size is None else np.broadcast_to(A(size, float).reshape(len(P), -1), (len(P), 2))[i]; up = up if np.ndim(up) == 1 else A(up)[i]; P = P[i]; sec = sec[np.arange(0, len(sec), 2 if len(sec) > 5 else 1)] if ring else sec[thin(sec, 3)]; ang = 1.2
     n = len(P); t = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0) if closed else np.gradient(P, axis=0)); U = np.broadcast_to(A(up, float), P.shape); U = unit(U - t * (U * t).sum(1, keepdims=True)); W = np.cross(U, t); s = np.ones((n, 2)) if size is None else np.broadcast_to(A(size, float).reshape(n, -1), (n, 2))
     Q, M_, f0, f1 = corners(sec, ring, ang); k = len(Q); V = P[:, None] + W[:, None] * (Q[None, :, :1] * s[:, None, :1]) + U[:, None] * (Q[None, :, 1:] * s[:, None, 1:]); N = W[:, None] * (M_[None, :, :1] / s[:, None, :1]) + U[:, None] * (M_[None, :, 1:] / s[:, None, 1:]); e = unit(np.roll(V, -1, 0) - np.roll(V, 1, 0) if closed else np.gradient(V, axis=0)); N = unit(unit(N) - e * (unit(N) * e).sum(-1, keepdims=True))
     a = np.arange(n if closed else n - 1); b = (a + 1) % n; I = lambda r, c: (r[:, None] * k + c[None]).ravel(); p, q, r, u = I(a, f0), I(a, f1), I(b, f1), I(b, f0); V = V.reshape(-1, 3); N = N.reshape(-1, 3); T = np.r_[np.c_[p, q, r], np.c_[p, r, u]]; m = M(V, N, T)
@@ -282,7 +295,6 @@ def tube(path, r, n=8, closed=False, caps=True, up=(0, 1, 0)):
     return sweep(p, circle(r, n), up, closed, True, caps, ang=1.2 if n > 5 else .5)
 def lathe(prof, n=32, at=(0, 0, 0), axis=(1, 0, 0), ang=.5, part=None):
     """a profile (how far along the axis, how far from it) turned round the axis; it shows the side on the left of its way"""
-    n = n if not FAR[0] else min(n, 12 if FAR[0] < 3 else 7)
     ax = unit(A(axis, float)); e = unit(np.cross(ax, [0, 1, 0.]) if abs(ax[1]) < .9 else np.cross(ax, [1, 0, 0.])); g = np.cross(ax, e); Q, N, f0, f1 = corners(A(prof, float), False, ang); a = np.linspace(0, 2 * np.pi, n, endpoint=False) if part is None else np.linspace(part[0], part[1], n); d = np.cos(a)[:, None] * e + np.sin(a)[:, None] * g; k = len(Q)
     V = A(at, float) + (Q[None, :, :1] * ax + Q[None, :, 1:] * d[:, None]); N = -(N[None, :, :1] * ax + N[None, :, 1:] * d[:, None]); r0 = np.arange(n if part is None else n - 1); r1 = (r0 + 1) % n; I = lambda r, c: (r[:, None] * k + c[None]).ravel(); p, q, r, u = I(r0, f0), I(r0, f1), I(r1, f1), I(r1, f0); T = np.r_[np.c_[p, r, q], np.c_[p, u, r]]; V = V.reshape(-1, 3); ar = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); return M(V, unit(N).reshape(-1, 3), T[ar > 1e-9])
 def slab(size, at):
@@ -293,8 +305,6 @@ def slab(size, at):
     return M(V, N, T)
 def rbox(size, r=.01, n=(1, 1, 1), seg=2, warp=None, at=(0, 0, 0), ang=.6):
     """a box with round edges, n: how often each side is parted, warp: bends its points"""
-    if FAR[0]: seg, n = 1, tuple(max(1, i // FAR[0]) for i in n)
-    if FAR[0] and (warp is None or max(size) < .3): return slab(size, at)
     s = A(size, float) / 2; r = min(r, *(s * .999)); lines = []
     for k in range(3): c = s[k] - r; o = c + r * np.tan(np.linspace(0, np.pi / 4, seg + 1)[1:]); lines.append(np.r_[-o[::-1], np.linspace(-c, c, n[k] + 1), o])
     Q, I, b = [], [], 0
@@ -316,13 +326,14 @@ def plate(pts, h, at, right, up, bevel=.002, backside=False, uv=None):
     return join(T)
 def strip(S, pts, w, h, n=5, closed=False, sink=.001, taper=0.):
     """a bright strip lying on a surface along points on it: a flat arch w wide and h high; `taper`: over how many points it runs out at its ends"""
-    if FAR[0]: return join([])
     P = A(pts, float); a = np.linspace(0, np.pi, n); sec = np.c_[np.cos(a) * w / 2, np.sin(a) ** .7 * h - sink]; size = None
     if taper: s = np.arange(len(P)); k = np.clip(np.minimum(s, len(P) - 1 - s) / taper, .04, 1) ** .5; size = np.c_[k, k]
     return sweep(P, sec, S.normal(P), closed, ring=False, size=size, ang=1.0 if n > 4 else .5).lies()
+def mould(S, pts, w, h, sink=.003, ends=True):
+    """a moulding along points on a surface: even in height, with round edges and cut ends"""
+    P = A(pts, float); return sweep(P, [(w / 2, -sink), (w / 2, h * .45), (w * .42, h * .85), (w * .30, h), (-w * .30, h), (-w * .42, h * .85), (-w / 2, h * .45), (-w / 2, -sink)], S.normal(P), ang=.75, caps=ends).lies()
 def patch(S, view, box, n=(2, 2), off=.0015, uv=(0, 0, 1, 1), sign=1, turn=0.):
     """a picture laid on a surface: box = (from, from, to, to) in the view, uv = the same corners on the sheet of pictures"""
-    if FAR[0]: return join([])
     a, b = np.meshgrid(np.linspace(box[0], box[2], n[0] + 1), np.linspace(box[1], box[3], n[1] + 1), indexing="ij"); q = np.c_[a.ravel(), b.ravel()]
     if turn: c = A([box[0] + box[2], box[1] + box[3]]) / 2; k = np.cos(turn), np.sin(turn); q = (q - c) @ A([[k[0], k[1]], [-k[1], k[0]]]) + c
     P = S.side(q, sign) if view == "side" else S.front(q, sign) if view == "front" else S.top(q); N = S.normal(P); U, W = np.meshgrid(np.linspace(uv[0], uv[2], n[0] + 1), np.linspace(uv[1], uv[3], n[1] + 1), indexing="ij"); P = P + N * off; T = quads(np.arange(len(P)).reshape(n[0] + 1, n[1] + 1), P); f = np.cross(P[T[0, 1]] - P[T[0, 0]], P[T[0, 2]] - P[T[0, 0]]) @ N[T[0, 0]]; return M(P, N, T if f > 0 else T[:, ::-1], np.c_[U.ravel(), W.ravel()]).lies()
