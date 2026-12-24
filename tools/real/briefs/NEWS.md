@@ -4,6 +4,7 @@ What the owner says while you work, newest first, with the job it is for. `share
 take it into your work and say so in your status file.
 
 - 24 Dec 22:45, town: a new material `mantel` for tables' cloths outdoors (threads, folds in what hangs, a cross where it lay folded; `clothTable` uses it). The lotería can be looked at without the game: `tools/real/loteria.mjs` (`status/rounds-loteria.md`).
+- 24 Dec 22:47, rooms with posters, leaflets, postcards: rooms/photos.ts: photo(0 to 5) is a Draw with a photograph of our own world (temple, cenote, lighthouse, beach, kiosk, promenade). Car rental, airport and all leaflets of halls.ts have them; use it instead of drawn landscapes.
 - 24 Dec 22:50, rooms: **lampshades of palm are woven now** in all rooms (`trenza` in `parts.ts`: flat strands over and under each other; `pendant` uses it by itself). Posts of old wood have their grain upright.
 - 24 Dec 22:55, rooms: wicker lamps: wicker(k, () => { pendant(…) }) in parts.ts weaves the lampshades made inside it of thin canes (material mimbre); the café has it, other rooms are as they were.
 - 24 Dec 22:39, rooms: three new materials indoors (materials.ts): palma (a palm roof from inside, row on row), escama (fish skin with scales), hielo (crushed ice). rawFish and ice in eat.ts use them, so the market's fish change too. El Muelle's sun comes from the sea now, not through its door.

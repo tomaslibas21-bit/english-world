@@ -48,7 +48,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game taxi ride, desert road |  | review-13, review-15 | 8.1 | 3 |  | the car is small in the picture and plain from behind; 1.6 million triangles on computers since the new cars |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
-| room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 | 22:39 | posters and leaflets are flat pictures; the street behind the blind |
+| room car-rental | `room-car-rental.jpg` | review-14 | 8.0 | 5 |  | the first patch of sun glares; the street behind the blind is blurred; the new light has to arrive |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.0 | 5 |  | table tops paler than on the photograph; the shelf behind the counter less full; view through the windows |
 | room station | `room-station.jpg` | review-14 | 7.6 | 4 |  | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
 | room museum | `room-museum.jpg` | review-14 | 7.7 | 4 |  | stone slabs larger and more even than on the photograph; the visitors stand a little stiffly; the new light has to arrive |

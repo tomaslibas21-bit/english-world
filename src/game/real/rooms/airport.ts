@@ -8,6 +8,7 @@ import { leafShape, bloom, hummer, brush, restroom } from "./art";
 import { concha, cuernito, mantecada, vitrolero } from "./food";
 import { BRASS, WHITE, basket, cafeTable, caneChair, cup, drumTable, floorLamp, framed, jar, napkins, plate, posy, pot, rattanChair, shelf, socket, sofa, till } from "./furniture";
 import { bottle, labels } from "./goods";
+import { photo } from "./photos";
 import { aloe, banana, fern, kentia, monstera, palm, snake, within } from "./greens";
 import { bin, exitSign, powerStrip } from "./details";
 import { cardReader, leaflets, papers } from "./halls";
@@ -378,5 +379,5 @@ const townMap: Draw = (g, w, h) => {
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#173b3a"; fit(g, "Puerto Colibrí", x(0.52), y(0.075), w * 0.5, h * 0.11, SCRIPT); const T: [string, number, number, number][] = [["Av. Juárez", 0.6, 0.55, 0.14], ["Zócalo", 0.44, 0.685, 0.09], ["Playa", 0.1, 0.44, 0.09], ["Mercado", 0.28, 0.42, 0.09], ["Museo", 0.44, 0.4, 0.09], ["Aeropuerto", 0.92, 0.73, 0.13], ["Terminal", 0.7, 0.885, 0.1]]; for (const [t, a, b, c] of T) { g.fillStyle = "#1d2a2a"; fit(g, t, x(a), y(b), w * c, h * 0.042, SANS, "800"); }
 };
 /** A poster of the reef. */
-const poster: Draw = (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "#f0d9a8"); q.addColorStop(0.3, "#f3e6c8"); q.addColorStop(0.31, "#4fa39b"); q.addColorStop(1, "#123f4a"); g.fillStyle = q; g.fillRect(0, 0, w, h); const r = rng(8); g.fillStyle = "#e09a63"; g.beginPath(); g.arc(w * 0.72, h * 0.27, h * 0.14, P, 0); g.fill(); for (let i = 0; i < 26; i++) { const x = r() * w, s = h * (0.05 + r() * 0.13); g.fillStyle = ["#d8694a", "#e8a33d", "#e6b8a6", "#7fb2a8"][i % 4]; for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + (j - 2.5) * s * 0.22, h - s * (0.4 + (j % 3) * 0.2), s * 0.09, s * (0.5 + (j % 2) * 0.3), (j - 2.5) * 0.18, 0, 7); g.fill(); } } for (let i = 0; i < 16; i++) { const x = r() * w, y = h * (0.42 + r() * 0.34), s = h * (0.02 + r() * 0.025); g.fillStyle = i % 3 ? "#f6cf86" : "#fbf6ea"; g.beginPath(); g.ellipse(x, y, s * 1.6, s * 0.7, 0, 0, 7); g.moveTo(x - s * 1.3, y); g.lineTo(x - s * 2.3, y - s * 0.7); g.lineTo(x - s * 2.3, y + s * 0.7); g.fill(); } g.fillStyle = "#173b3a"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Arrecife de Puerto Colibrí", w / 2, h * 0.12, w * 0.8, h * 0.13, SERIF, "700"); };
+const REEF = photo(3, { up: 0.75 }), poster: Draw = (g, w, h) => { REEF(g, w, h); g.fillStyle = "#0c3a30"; g.fillRect(0, h * 0.86, w, h * 0.14); g.fillStyle = "#fbf6ea"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(10,40,60,.5)"; g.shadowBlur = h * 0.015; fit(g, "Caribe Mexicano", w * 0.5, h * 0.17, w * 0.8, h * 0.17, SCRIPT); g.shadowBlur = 0; fit(g, "PLAYAS · CENOTES · RUINAS", w / 2, h * 0.932, w * 0.8, h * 0.06, SANS, "800"); };
 void round; void pendant;
