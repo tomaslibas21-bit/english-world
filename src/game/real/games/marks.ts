@@ -20,7 +20,7 @@ export const TABLE_EYE = { pos: V3(0.80, 4.12, 2.18), look: V3(0, 0.84, 0), fov:
 /** The camera's place during a match: the game goes by this very point, so the scene may move it (to the other side, when somebody leans over the table there). */
 export const TABLE_NOW: { eye: THREE.Vector3; x: number } = { eye: V3(0.80, 4.12, 2.18), x: 0.80 };
 /** The workout: the two stand side by side on the mat and look towards the windows at the avenue, from where one sees them (behind them the painted wall and the ring); floor work they do half turned, so that one sees the line of the body. */
-const MAT: typeof GYM_STAGE = { player: { x: -7.32, z: 2.25, heading: 0 }, trainer: { x: -5.48, z: 2.25, heading: 0 }, portraitMarks: { player: { x: -7.14, z: 2.25, heading: 0 }, trainer: { x: -5.66, z: 2.25, heading: 0 } }, look: { x: -6.4, y: 0.86, z: 2.3 }, portrait: { x: -6.4, y: 1.3, z: 6.45, fov: 62 }, desktop: { x: -6.4, y: 1.3, z: 6.45, fov: 44 }, shiftY: 0, turn: { toes: 0.95, squats: 0.8, lunges: 0.8, pushups: 0.85 } };
+const MAT: typeof GYM_STAGE = { player: { x: -7.32, z: 2.25, heading: 0 }, trainer: { x: -5.48, z: 2.25, heading: 0 }, portraitMarks: { player: { x: -7.14, z: 2.25, heading: 0 }, trainer: { x: -5.66, z: 2.25, heading: 0 } }, look: { x: -6.4, y: 0.86, z: 2.3 }, portrait: { x: -6.4, y: 1.3, z: 6.62, fov: 66 }, desktop: { x: -6.4, y: 1.3, z: 6.45, fov: 44 }, shiftY: 0, turn: { toes: 0.95, squats: 0.8, lunges: 0.8, pushups: 0.85 } };
 let undo: (() => void) | null = null;
 const on: Record<string, () => () => void> = {
   "sunny-cup": () => {

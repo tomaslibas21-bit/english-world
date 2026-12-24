@@ -114,6 +114,9 @@ export class OwnShadow {
     this.cam.position.copy(middle).addScaledVector(SUN, 2.5); this.cam.lookAt(middle); this.cam.updateMatrixWorld(true); this.sc.children = [who]; const t = r.getRenderTarget(), a = r.autoClear, s = r.shadowMap.enabled; r.shadowMap.enabled = false; r.autoClear = true; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(t); r.autoClear = a; r.shadowMap.enabled = s; this.sc.children = [];
     this.uniforms.ownM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(this.cam.projectionMatrix).multiply(this.cam.matrixWorldInverse);
   }
+  /** How much of the world round them it sees (m): more for somebody who lies down or throws up their arms (they were cut off). */
+  box(w: number, h: number) { const c = this.cam, R = this.uniforms.ownR.value; R.x *= this.w / w; R.y *= this.h / h; this.w = w; this.h = h; c.left = -w / 2; c.right = w / 2; c.top = h / 2; c.bottom = -h / 2; c.updateProjectionMatrix(); }
+  get size(): [number, number] { return [this.w, this.h]; }
   dispose() { this.rt.dispose(); }
 }
 

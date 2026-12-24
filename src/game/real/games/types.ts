@@ -29,6 +29,7 @@ export interface Scene<N = unknown> {
   /** people of the room the scene moves by itself */ readonly own?: ReadonlySet<string>;
   /** whose feet touch the floor where: x, z, turn, sitting (for the soft shade under them) */ feet?(): [number, number, number, boolean][];
   /** true while the scene draws the shade under the learner's feet by itself */ readonly mine?: boolean;
+  /** once everybody's own shade is drawn, right before the picture */ shades?(): void;
   /** the camera and the learner go back to the walk softly */ readonly soft?: boolean;
   /** before each picture in which this game is not played: what goes on by itself */ idle?(): void;
   /** which of the room's guests may stay where they are */ keep?(x: number, z: number): boolean;
