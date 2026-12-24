@@ -42,12 +42,12 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
   for (const h of holes) {
     const r = ring(h), dd = h.kind === "arcade" ? 0.5 : D, closed = [...r.slice(1), r[0]];
     if (h.y > 0.05) closed.push(r[1]);
-    { const face = h.surround ? 0.045 : 0, big2 = ring(big(h)), wide2 = [...big2.slice(1), big2[0]]; if (h.y > 0.05) wide2.push(big2[1]); k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, face - (h.surround ? 0.01 : E)])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true }); if (!h.surround) k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -E]), wide2.map(([a, b]): V3 => [a, b, 0])], { tint, lm: 3, flip: true, noCast: true }); }
+    { const face = h.surround ? 0.045 : 0, big2 = ring(big(h)), wide2 = [...big2.slice(1), big2[0]]; if (h.y > 0.05) wide2.push(big2[1]); k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, face - (h.surround ? 0.01 : E)])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true }); if (!h.surround) k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -E]), wide2.map(([a, b]): V3 => [a, b, 0])], { tint, lm: 3, flip: true, noCast: true, fine: true }); }
     if (h.surround) { // a raised moulding round the opening, its two edges broken
       const S = 0.14, e = 0.01, c = (x: number, y: number, s: number): [number, number] => { const cx = h.x, sy = h.arch ? h.y + h.h - h.arch : h.y + h.h; const dx = x - cx, top = y >= sy - 1e-3; return [x + Math.sign(dx) * s * (top && h.arch ? Math.abs(dx) / (h.w / 2) : 1), y + (top ? s * (h.arch ? Math.max(0.2, (y - sy) / h.arch) : 1) : 0)]; };
       const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), row = (s: number, z: number) => path.map(([a, b]): V3 => { const q = c(a, b, s); return [q[0], q[1], z]; });
       k.grid("stucco", [row(e, 0.045), row(S - e, 0.045)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
-      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.045)], [row(S - e, 0.045), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true });
+      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.045)], [row(S - e, 0.045), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
       if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" }), dripNose(k, h.x, h.y - 0.122, h.w + 0.44, 0.128, h.surround);
     }
     // (where the plinth stops at an opening its end is closed: one saw into the house there)
