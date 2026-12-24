@@ -8,6 +8,7 @@ import { ground } from "./patina";
 import { lot, type Lot } from "./plan";
 import { TOWN_POTS } from "./props";
 import { aerial, bike, carton, chest, crate, disc, gas, jug, lantern, mend, meter, paper, price, rods, scooter, spout, stool, trike } from "./things";
+import { openSack } from "./lived";
 
 const Y = 0.152, IR = C.iron, WHITE: RGB = hex("#f7f1e4"), GREY: RGB = [0.5, 0.51, 0.5], STEEL: RGB = [0.6, 0.6, 0.6];
 /** One of a house's walls: x along it from its left end as one looks at it, z out of it. Seen from the street "right" is on the right. */
@@ -129,7 +130,7 @@ function market(k: Kit) {
   const O = hex("#dba24a"), T = hex("#2a9d8f");
   wall(k, "market", "front", () => { const r = rng(91); // goods before the pillars, a porter's barrow, the bread man's tricycle, prices in the fruit
     for (const [x, z, t, s] of [[1.6, 0.98, "Mango", "el kilo"], [2.8, 0.98, "Piña", "la pieza"], [16.2, 0.98, "Papaya", "el kilo"], [17.4, 0.98, "Limón", "el kilo"]] as [number, number, string, string][]) price(k, x, 0.56, z, t, s);
-    k.at(6.55, 0, 0.55, 0, () => { for (let i = 0; i < 3; i++) k.box("cloth", (i - 1) * 0.42, 0, i === 1 ? 0.12 : 0, 0.4, 0.52, 0.34, { tint: hex(["#d9c79a", "#c9b382", "#d9c79a"][i]), lm: 4, bevel: 0.08, skip: "t" }); for (let i = 0; i < 3; i++) { k.lathe("cloth", (i - 1) * 0.42, 0.44, i === 1 ? 0.12 : 0, [[0.17, 0], [0.19, 0.06], [0.16, 0.09], [0.13, 0.06]], 12, { tint: hex("#d9c79a"), lm: 2 }); k.lathe("plain", (i - 1) * 0.42, 0.46, i === 1 ? 0.12 : 0, [[0.16, 0], [0.09, 0.05], [0, 0.065]], 12, { tint: hex(["#7a2a1a", "#3a2418", "#c8a25a"][i]), lm: 2 }); } });
+    k.at(6.55, 0, 0.55, 0, () => { for (let i = 0; i < 3; i++) openSack(k, (i - 1) * 0.43, i === 1 ? 0.12 : 0, 40 + i, hex(["#d2bf92", "#bfa877", "#cdb98c"][i]), hex(["#7a2a1a", "#3a2418", "#c8a25a"][i]));  });
     k.at(12.4, 0, 0.62, -0.3, () => { k.tube("steel", [[-0.2, 0.12, 0], [-0.24, 1.25, -0.22]], 0.018, 6, { tint: hex("#a3281f"), lm: 1 }); k.tube("steel", [[0.2, 0.12, 0], [0.24, 1.25, -0.22]], 0.018, 6, { tint: hex("#a3281f"), lm: 1 }); for (const h of [0.4, 0.7, 1.0]) k.tube("steel", [[-0.215, h, -0.05 - h * 0.13], [0.215, h, -0.05 - h * 0.13]], 0.012, 5, { tint: hex("#a3281f"), lm: 0.6 }); k.box("steel", 0, 0.03, 0.14, 0.44, 0.012, 0.3, { tint: STEEL, lm: 1, skip: "" }); for (const s of [-0.27, 0.27]) k.tube("rubber", [[s - 0.025, 0.13, -0.04], [s + 0.025, 0.13, -0.04]], 0.13, 14, { tint: [0.03, 0.03, 0.03], lm: 1 }); for (let i = 0; i < 3; i++) { k.box("wood", 0, 0.045 + i * 0.27, 0.15, 0.42, 0.24, 0.3, { tint: hex("#b98a54"), lm: 3, skip: "t" }); if (i === 2) for (let q = 0; q < 9; q++) k.lathe("gloss", -0.13 + (q % 3) * 0.13, 0.78, 0.05 + Math.floor(q / 3) * 0.1, [[0, 0], [0.05, 0.03], [0.055, 0.055], [0.03, 0.095], [0, 0.1]], 7, { tint: hex(r() < 0.5 ? "#c8321f" : "#d8502f"), lm: 0.6, fine: true }); } });
     line(k, 0.5, 18.5, 5.3, 11); for (const x of [6.45, 12.55]) wallLamp(k, x, 2.7, T); });
   wall(k, "market", "right", () => { paper(k, 7.0, 1.72, 5.6, 1.35, "Fruta de la región", "fresca todas las mañanas", "#c8501f", "#fff0c8", 0.054, "script"); pipe(k, 0.4, 6.3, O); pipe(k, 13.6, 6.3, O); cooler(k, 3.5, 4.4); spout(k, 5.2, 6.2); spout(k, 9, 6.2); line(k, 0.8, 13.4, 4.25, 8); vent(k, 12.4, 1.4); });
