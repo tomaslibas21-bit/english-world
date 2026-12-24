@@ -6,7 +6,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 |---|---|---|---|---|---|---|
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 7.9 | 3 |  | Don Memo's white hair flickers and his free hand hangs open in the air; behind the break one sees the street instead of the bar (the table's own direction); on phones the street in the door is blurred |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 7.8 | 5 |  | the two people themselves: her legs and hips are drawn smooth, Mónica's trousers sit high; the room's new light has to arrive |
-| room gym | `room-gym.jpg` | review-14 | 7.8 | 5 | 00:12 | one person on the ring's edge instead of two; the letters stand to the right of the photograph's (the workout's photograph has them there); the new light has to arrive |
+| room gym | `room-gym.jpg` | review-14 | 8.3 | 6 |  | the word on the back wall stands further right than theirs; zinc sheets less even in their waves; the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.1 | 5 |  | clouds large and white against the photograph's small ones; hair tied smooth, no loose wet strands; no reflection of the board in the water |
 | room post-office | `room-post-office.jpg` | review-14 | 8.2 | 4 |  | the painted letters too pink; the tiles of the counter shine less; the new light has to arrive |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.0 | 6 |  | the guest's elbow swings out while she draws the tray in; her white hair is combed too evenly; the bubble's place not seen in the game |
