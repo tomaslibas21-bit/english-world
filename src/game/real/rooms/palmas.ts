@@ -31,7 +31,7 @@ const tile = (t: string): Draw => (g, w, h) => { g.fillStyle = "#f6f1e4"; g.fill
 const marker = (t: string): Draw => (g, w, h) => { g.fillStyle = "#c79a6a"; g.fillRect(0, 0, w, h); g.fillStyle = "#2a2622"; g.textAlign = "center"; g.textBaseline = "middle"; g.save(); g.translate(w / 2, h / 2); g.rotate(-0.03); g.font = `${h * 0.72}px 'Colibri Hand', cursive`; g.fillText(t, 0, 0, w * 0.92); g.restore(); };
 
 export const apartments: RoomSpec = {
-  id: "apartments", face: "n", h: 3.6, views: { front: 30, left: 24, back: 45, right: 45 }, people, day: 13, exposure: 5.9, outside: 2.5, deep: -0.35, polish: 0.24,
+  id: "apartments", face: "n", h: 3.6, views: { front: 30, left: 24, back: 45, right: 45 }, park: { back: 7, left: 7, right: 12 }, people, day: 13, exposure: 5.9, outside: 2.5, deep: -0.35, polish: 0.24,
   palettes: { pasta: [hex("#75897c"), hex("#b8765a"), hex("#c2b08f"), hex("#ccc3b1")], pastaflor: [hex("#3d6455"), hex("#c9a873"), hex("#8aa58f"), hex("#ede4d0")] },
   build(R) {
     const { k, w, d, h } = R, lamp = (p: V3, q: number) => R.lamp(p, q * 1.3, DAY), IN = [-w / 2, -d / 2, w / 2, d / 2];

@@ -14,14 +14,14 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 |  | the machines are very clean; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 |  | the lawn beside it is one even green without shade or blades |
 | room clinic | `room-clinic.jpg` | review-14 | 7.8 | 5 | 23:59 | the last light has to arrive (new shapes at 23:20: open to its back wall, mint tiles, long lamps, lighter terrazzo); the floor mirrors less than in the photograph; the curtains' folds are a little hard |
-| room apartments | `room-apartments.jpg` | review-14 | 7.9 | 6 | 23:56 | the garden behind the left window is a turquoise house where the photograph has trees; the sheet over the sofa falls in stiff pleats; pale smudges until the new light is there |
+| room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 7.8 | 4 |  | the client at the nail table has a stiff arm and the lamp there is brass and thin; plaster smoother than theirs; the new light has to arrive |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.0 | 5 |  | the last light has to arrive; a glow in the alcove; people at the tables a little stiff, the counter without cut mouldings |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.1 | 7 |  | the model's houses are blocks beside the photograph's; the town's plan is plainer; narrow boards on the walls with dark joints; the new light has to arrive |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 |  | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 |  | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | seen with its last light at 23:55: people's hair and hands; the street behind the side window without trees |
-| room sproutly | `room-sproutly.jpg` | review-14 | 7.9 | 5 | 23:56 | the new light has to arrive; the window on the left looks onto open sea; carpets flat |
+| room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 |  | carpets flat; the ceiling a little less golden; the wall of plants dark |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.9 | 4 |  | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; the backdrop's palms are cut out hard |
 | room police | `room-police.jpg` | review-14 | 7.9 | 5 |  | seen with its last light at 23:55: the floor in the shade darker than on the photograph; walls flat where its lime has clouds; the people's hands and hair |
 | town station platform | `town-station.jpg` | town-4 | 7.9 | 6 |  | the new light has to arrive; the coach is a plain older one beside the photograph's; the first pane at the roof's end shows more of the hall than of the trees |
