@@ -1,39 +1,13 @@
-// The lighthouse on its rocks: blocks of limestone that have broken off and lie one against the other, dark and green where the sea wets them; the
-// tower with its door, small windows, gallery and lens; a landing with a ladder. And the town's name in letters as tall as a person.
+// The lighthouse on its rocks (rocks.ts): the tower with its door, small windows, gallery and lens; a landing with a ladder. And the town's name in letters as tall as a person.
 import { rng, type Kit, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
 import { spot } from "./patina";
+import { FARO, SEA, rocks } from "./rocks";
 
 type P = [number, number];
 const WHITE: RGB = hex("#f7f1e4");
-/** The middle of the tower, and the blocks round it: where, how large, how high above the water, seed. The sea's foam knows the outer ones (water.ts). */
-export const FARO: P = [104, -88];
-export const BLOCKS: [number, number, number, number, number][] = [
-  // (what the tower stands on, then the outer ones, largest towards the open sea)
-  [0, 0, 4.3, 2.05, 1], [-3.3, 1.7, 2.9, 1.72, 2], [3.0, 2.3, 2.8, 1.62, 3], [2.9, -2.6, 2.9, 1.85, 4], [-2.6, -3.0, 3.0, 1.95, 5],
-  [-6.0, 3.0, 1.9, 1.05, 6], [-5.9, -0.6, 2.1, 1.3, 7], [-5.4, -4.6, 2.0, 1.5, 8], [-1.3, 5.2, 2.0, 0.95, 9], [2.1, 5.7, 1.5, 0.7, 10], [5.2, 4.2, 2.0, 1.1, 11], [6.3, 0.6, 2.0, 1.25, 12], [5.9, -3.7, 2.1, 1.35, 13], [1.3, -6.0, 2.2, 1.55, 14], [-1.9, -6.6, 1.5, 0.9, 15],
-  [-8.0, 1.2, 1.0, 0.5, 16], [7.9, 2.7, 0.95, 0.42, 17], [8.2, -1.8, 1.0, 0.6, 18], [3.9, -7.3, 1.0, 0.55, 19], [-7.6, -3.1, 0.9, 0.42, 20], [-3.9, 6.2, 0.9, 0.4, 21], [0.2, 7.3, 0.7, 0.3, 22],
-];
-const SEA = -0.125;
-/** A block of stone as it broke: seven or eight sides, each bent and split once more, ledges where softer layers have washed out, a slanting top with a
- *  broken edge; below the tide's line dark and green, above it a band the spray keeps damp. */
-function block(k: Kit, x: number, z: number, s: number, h: number, seed: number) {
-  const r = rng(seed * 97 + 5), small = s < 0.75, n0 = small ? 6 : 7 + Math.floor(r() * 2), n = small ? n0 : n0 * 2, a0 = r() * 6.28, C0 = Array.from({ length: n0 }, (_, i) => a0 + ((i + (r() - 0.5) * 0.7) / n0) * 6.2832), R0 = C0.map(() => s * (0.78 + r() * 0.42)), tx = (r() - 0.5) * (small ? 0.7 : 0.26), tz = (r() - 0.5) * (small ? 0.7 : 0.26), top = SEA + h, dry: RGB = mul([1.0, 0.92, 0.78], 0.8 + r() * 0.26), wet: RGB = [0.2, 0.195, 0.125], damp: RGB = mul(dry, 0.46), pale: RGB = mul(dry, 1.1);
-  // (between two corners a point that lies a little in or out of the straight line)
-  const P0: P[] = C0.map((a, i) => [Math.cos(a) * R0[i], Math.sin(a) * R0[i]]), Q: P[] = small ? P0 : P0.flatMap((a, i) => { const b = P0[(i + 1) % n0], t = 0.35 + r() * 0.3, w = 0.95 + r() * 0.17; return [a, [(a[0] + (b[0] - a[0]) * t) * w, (a[1] + (b[1] - a[1]) * t) * w]]; });
-  const rough = Array.from({ length: 9 * n }, () => r() - 0.5), jut = small ? 0.16 : 0.07, up = Math.min(0.2, 0.09 * s ** 0.5 + 0.03);
-  // (rings from under the water to the top: how high, how wide, its colour, how uneven it runs)
-  const L = ([[-1.3, 1.12, mul(wet, 0.7), 0], [SEA + 0.02, 1.05, wet, 0.4], [SEA + 0.32, 1.0, mul(wet, 0.85), 1], [SEA + 0.48, 1.035, damp, 1], [SEA + 0.46 + (h - 0.62) * 0.42, 0.93, dry, 1], [SEA + 0.46 + (h - 0.62) * 0.56, 1.0, mul(dry, 0.93), 1], [top - 0.13 * s ** 0.5, 0.95, dry, 1], [top, 0.77, pale, 0.8], [top + 0.05, 0.4, mul(pale, 0.96), 0.7]] as [number, number, RGB, number][]).filter(([y], i) => i < 2 || i > 6 || (y < top - 0.1 && (i < 4 || (i < 6 ? h > 1.15 : y > SEA + 0.5))));
-  const at = (i: number, [y, q, , u]: [number, number, RGB, number], j: number): V3 => { const e = i % n, w = q * (1 + (j > 1 ? jut * 2 * rough[(j * n + e) % rough.length] : 0)), X = Q[e][0] * w, Z = Q[e][1] * w; return [x + X, y + u * up * 2 * rough[(j * n * 2 + e * 5 + 3) % rough.length] + (j >= L.length - 3 ? X * tx + Z * tz : 0), z + Z]; };
-  for (let j = 1; j < L.length; j++) for (let i = 0; i < n; i++) k.grid("concrete", [[at(i, L[j - 1], j - 1), at(i + 1, L[j - 1], j - 1)], [at(i, L[j], j), at(i + 1, L[j], j)]], { tint: mul(h < 0.45 && j > 2 ? damp : L[j][2], 0.82 + r() * 0.3), lm: 3, flip: true, off: [r() * 3, r() * 3] });
-  const m = L.length - 1, c: V3 = [x + (r() - 0.5) * s * 0.3, top + 0.05 + r() * 0.08, z + (r() - 0.5) * s * 0.3]; for (let i = 0; i < n; i++) k.grid("concrete", [[at(i, L[m], m), at(i + 1, L[m], m)], [c, c]], { tint: mul(h < 0.45 ? damp : pale, 0.86 + r() * 0.24), lm: 3, flip: true, off: [r() * 3, r() * 3] });
-  // (a crack or two down its sides, where a piece will come off next)
-  for (let i = 0; i < (s > 1.8 ? 2 : 0); i++) { const e = Math.floor(r() * n), t = 0.25 + r() * 0.5, p = (j: number, o: number): V3 => { const a = at(e, L[j], j), b = at(e + 1, L[j], j), u = t + o; return [a[0] + (b[0] - a[0]) * u + (a[0] + b[0] - 2 * x) * 0.004, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + (a[2] + b[2] - 2 * z) * 0.004]; }, w = 0.012 + r() * 0.012; k.grid("rubber", [[p(3, -w), p(3, w)], [p(Math.min(4, m - 1), 0.05 - w * 0.6), p(Math.min(4, m - 1), 0.05 + w * 0.6)]], { tint: [0.1, 0.09, 0.075], lm: 0.5, flip: true, noCast: true }); }
-}
 export function lighthouse(k: Kit) {
-  const [x, z] = FARO, IR: RGB = C.iron; for (const [dx, dz, s, h, q] of BLOCKS) block(k, x + dx, z + dz, s, h, q);
-  // what has broken off them: stones of 40 to 120 cm in the gaps and along the water, free of the landing and its ladder
-  { const r = rng(811); for (let i = 0; i < 46; i++) { const a = (i / 46) * 6.2832 + (r() - 0.5) * 0.16, d = 6.7 + r() * 2.5, dx = Math.cos(a) * d, dz = Math.sin(a) * d, s = 0.2 + r() * r() * 0.42; if (Math.abs(dx + 0.7) < 1.9 + s && dz > 5) continue; block(k, x + dx, z + dz, s, 0.1 + s * (0.5 + r() * 0.8), 40 + i); } }
+  const [x, z] = FARO, IR: RGB = C.iron; rocks(k);
   // a round foot of concrete with two steps, and the way down to the landing on the side of the town
   k.lathe("concrete", x, 1.7, z, [[3.05, 0], [3.05, 0.34], [2.98, 0.42], [2.5, 0.44]], 36, { tint: [0.95, 0.92, 0.86], lm: 5 }); const B = 2.12, H = 13.65, rad = (t: number) => 2.4 - t * 0.95; k.lathe("stucco", x, B - 0.02, z, [[2.52, 0], [2.52, 0.5], [2.44, 0.58]], 36, { tint: hex("#c8352a"), lm: 4 });
   for (let i = 0; i < 7; i++) k.lathe("stucco", x, B + (i * H) / 7, z, [[rad(i / 7), 0], [rad((i + 1) / 7), H / 7]], 36, { tint: i % 2 ? hex("#c8352a") : WHITE, lm: 4 });
@@ -47,7 +21,9 @@ export function lighthouse(k: Kit) {
   k.lathe("chrome", x, T + 0.7, z, [[0.16, 0], [0.2, 0.2], [0.24, 0.3]], 14, { tint: [0.7, 0.58, 0.32], lm: 1 }); k.lathe("gloss", x, T + 1.0, z, [[0.1, 0], [0.3, 0.1], [0.36, 0.2], [0.33, 0.24], [0.43, 0.38], [0.39, 0.42], [0.45, 0.52], [0.39, 0.62], [0.43, 0.66], [0.33, 0.8], [0.36, 0.84], [0.3, 0.94], [0, 1.04]], 20, { tint: [0.72, 0.86, 0.8], lm: 2 });
   k.lathe("steel", x, T + 2.1, z, [[1.0, -0.02], [1.38, 0], [1.38, 0.09], [1.2, 0.3], [0.78, 0.72], [0.34, 0.98], [0.3, 1.2], [0.2, 1.3], [0.24, 1.42], [0.16, 1.55], [0, 1.6]], 28, { tint: hex("#c8352a"), lm: 3 }); k.tube("steel", [[x, T + 3.65, z], [x, T + 4.75, z]], 0.018, 5, { tint: IR, lm: 1 });
   // the landing: a slab between the blocks towards the town, an iron ladder into the water, a post for a rope, a lifebelt
-  k.box("concrete", x - 0.7, SEA - 0.9, z + 8.6, 2.5, 1.42, 2.2, { tint: [0.9, 0.86, 0.78], lm: 5, bevel: 0.03 }); for (let i = 0; i < 6; i++) k.box("concrete", x - 0.62 - i * 0.03, SEA + 0.35 + i * 0.26, z + 7.35 - i * 0.52, 1.3, 0.3, 0.62, { tint: [0.92, 0.88, 0.81], lm: 4, bevel: 0.015 }); for (const s of [-0.22, 0.22]) k.tube("steel", [[x - 0.7 + s, SEA - 0.8, z + 9.76], [x - 0.7 + s, SEA + 1.15, z + 9.76], [x - 0.7 + s, SEA + 1.15, z + 9.4]], 0.022, 6, { tint: hex("#d9a514"), lm: 1 }); for (let i = 0; i < 5; i++) k.tube("steel", [[x - 0.92, SEA - 0.5 + i * 0.27, z + 9.76], [x - 0.48, SEA - 0.5 + i * 0.27, z + 9.76]], 0.015, 5, { tint: hex("#d9a514"), lm: 0.6 });
+  k.box("concrete", x - 0.7, SEA - 0.9, z + 8.6, 2.5, 1.42, 2.2, { tint: [0.9, 0.86, 0.78], lm: 5, bevel: 0.03 }); for (let i = 0; i < 6; i++) k.box("concrete", x - 0.62 - i * 0.03, SEA - 0.5, z + 7.35 - i * 0.52, 1.3, 1.15 + i * 0.26, 0.62, { tint: [0.92, 0.88, 0.81], lm: 4, bevel: 0.015 }); for (const s of [-0.22, 0.22]) k.tube("steel", [[x - 0.7 + s, SEA - 0.8, z + 9.76], [x - 0.7 + s, SEA + 1.15, z + 9.76], [x - 0.7 + s, SEA + 1.15, z + 9.4]], 0.022, 6, { tint: hex("#d9a514"), lm: 1 }); for (let i = 0; i < 5; i++) k.tube("steel", [[x - 0.92, SEA - 0.5 + i * 0.27, z + 9.76], [x - 0.48, SEA - 0.5 + i * 0.27, z + 9.76]], 0.015, 5, { tint: hex("#d9a514"), lm: 0.6 });
+  // (weed and wet on its sides, as high as the swell comes)
+  { const r = rng(77), X = [x - 1.95, x + 0.55], Z = [z + 7.5, z + 9.7], side = (a: P, b: P) => { const n = 44, at = (i: number, y: number): V3 => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t]; }; k.grid("roca", [Array.from({ length: n + 1 }, (_, i) => at(i, SEA - 0.9)), Array.from({ length: n + 1 }, (_, i) => at(i, SEA + 0.05)), Array.from({ length: n + 1 }, (_, i) => at(i, SEA + 0.17 + r() * 0.035 + 0.03 * Math.sin(i * 0.7) + 0.02 * Math.sin(i * 1.9 + 1)))], { lm: 3, noCast: true }); }; side([X[0] - 0.004, Z[1] + 0.004], [X[1] + 0.004, Z[1] + 0.004]); side([X[1] + 0.004, Z[1] + 0.004], [X[1] + 0.004, Z[0]]); side([X[0] - 0.004, Z[0]], [X[0] - 0.004, Z[1] + 0.004]); }
   k.lathe("steel", x + 0.25, SEA + 0.52, z + 9.3, [[0.13, 0], [0.13, 0.05], [0.075, 0.08], [0.075, 0.3], [0.14, 0.36], [0.12, 0.42], [0, 0.44]], 14, { tint: hex("#2a2f30"), lm: 2 }); for (let i = 0; i < 6; i++) { const X = x + 0.12 - (i > 2 ? 0.06 : 0) + i * 0.0, zz = z + 6.6 - i * 0.62; k.tube("steel", [[X, SEA + 0.62 + i * 0.27, zz], [X, SEA + 1.55 + i * 0.27, zz]], 0.018, 5, { tint: IR, lm: 1 }); } k.tube("steel", [[x + 0.12, SEA + 1.55, z + 6.6], [x + 0.06, SEA + 2.9, z + 3.5]], 0.02, 6, { tint: IR, lm: 1 });
 }
 
