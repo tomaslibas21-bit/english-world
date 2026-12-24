@@ -64,6 +64,6 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
 | room the-pier | `room-the-pier.jpg` | review-14 | 7.9 | 4 | 22:48 | the new light has to arrive; the view of the sea is pale beside the photograph; words on the back beam hard to read |
 | town church, from the air | `town-church.jpg` | town-4 | 7.5 | 3 |  |  |
-| room market | `room-market.jpg` | review-14 | 7.6 | 3 |  |  |
+| room market | `room-market.jpg` | review-14 | 7.6 | 3 | 22:50 |  |
 | town square | `town-square.jpg` | town-4 | 7.6 | 3 |  |  |
 | flight |  | cenote, first-minutes | 7.8 | 2 |  |  |
