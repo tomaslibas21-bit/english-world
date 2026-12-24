@@ -69,6 +69,21 @@ export class Feet {
   /** Whoever stands or sits there (who strolls by is gone before one gets there). By a door they would close the way: there one goes round them (town/solid.ts). */
   private standing() { const now = performance.now(), l = this.people().map(({ x, z }) => ({ x, z })); if (now - this.when > 400) { this.when = now; this.were = this.are; this.are = l; } return l.filter((p, i) => { const q = this.were[i]; return !q || Math.hypot(p.x - q.x, p.z - q.z) < 0.06; }); }
   private when = -1e9; private were: { x: number; z: number }[] = []; private are: { x: number; z: number }[] = [];
+  /** The same way with fewer corners, as somebody would go who sees where they are going: straight on wherever a body has room (this town's map is finer than the game's), unless the way there is dearer (along the roadway, close past doors) or somebody stands in it. */
+  private straight(L: [number, number][], nav: NavGrid): [number, number][] {
+    const W = townWays(), cost = (x: number, z: number) => { const i = nav.idx(x, z); return i < 0 ? 9 : nav.cost[i]; }, others = [...(nav.dynamicObstacles?.() ?? [])].map((o) => ({ ...o, s: Math.sin(o.heading), c: Math.cos(o.heading) }));
+    const clear = (a: [number, number], b: [number, number], most: number) => {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 0.12)); if (d > 45) return 1e9; let y = W.floor(...a), sum = 0; if (y === null) return 1e9;
+      for (let i = 1; i < n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n, f = W.floor(x, z), end = Math.min(i, n - i) * 0.12 < 0.6; if (f === null || Math.abs(f - y) > 0.3 || (sum += (cost(x, z) * d) / n) > most || (!end && W.room(x, z, f, 0.3) < 0.42)) return 1e9; y = f; if (!end) for (const o of others) { const X = x - o.x, Z = z - o.z; if (Math.abs(X) < 4 && Math.abs(Z) < 4 && Math.max(Math.abs(X * o.s + Z * o.c) - o.hl, Math.abs(X * o.c - Z * o.s) - o.hw) < 0.55) return 1e9; } }
+      return sum;
+    };
+    // (what each piece costs as it is; then from each corner to the furthest one that can be had straight for no more)
+    const bill = L.map(() => 0); for (let i = 1; i < L.length; i++) { const [a, b] = [L[i - 1], L[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 0.25)); let s = 0; for (let q = 0; q < n; q++) s += (cost(a[0] + ((b[0] - a[0]) * (q + 0.5)) / n, a[1] + ((b[1] - a[1]) * (q + 0.5)) / n) * d) / n; bill[i] = bill[i - 1] + s; }
+    const out = [L[0]]; for (let i = 0; i < L.length - 1; ) { let j = L.length - 1; while (j > i + 1 && clear(L[i], L[j], bill[j] - bill[i] + 0.2) > 1e8) j--; out.push(L[j]); i = j; }
+    // (where somebody stands on a corner of it: past them, on the side the corner is)
+    for (let i = 1; i < out.length - 1; i++) for (const q of this.people()) { const [x, z] = out[i], [a, b] = [out[i + 1][0] - out[i - 1][0], out[i + 1][1] - out[i - 1][1]], l = Math.hypot(a, b) || 1; if (Math.hypot(x - q.x, z - q.z) > 0.75) continue; const side = (z - q.z) * a - (x - q.x) * b < 0 ? -1 : 1; for (const s of [side, -side]) { const X = q.x - (b / l) * 0.8 * s, Z = q.z + (a / l) * 0.8 * s, f = W.floor(X, Z); if (f !== null && W.room(X, Z, f, 0.3) > 0.36) { out[i] = [X, Z]; break; } } }
+    return out;
+  }
   /** The way for the guide's trail and for walking by itself: over this town's open ground instead of the game's; round whoever stands about and what is parked. */
   roads(nav: NavGrid, doors: { x: number; z: number }[] = []) {
     const m = townWays().m, w = m.w, h = m.h, foot = new Uint8Array(w * h), room = (i: number) => (m.high[i] === NO ? 0 : Math.min(m.wall[i], m.low[i])), cell = (x: number, z: number) => Math.floor((z - m.z0) / CELL) * w + Math.floor((x - m.x0) / CELL), st = [cell(0, -8)];
@@ -79,6 +94,7 @@ export class Feet {
     for (let i = 0; i < B.length; i++) for (const d of [1, C]) { const q = i + d; if (B[i] || q >= B.length || B[q] || (d === 1 && q % C === 0)) continue; const [x, z] = nav.center(i), [X, Z] = nav.center(q); if (!ours(x, z) || !ours(X, Z)) continue; for (let t = 1; t < 10; t++) if (!foot[cell(x + ((X - x) * t) / 10, z + ((Z - z) * t) / 10)]) { B[room(cell(x, z)) < room(cell(X, Z)) ? i : q] = 1; break; } }
     // (not close along a house's front, past its door, unless one wants to go in: whoever walks up to a door goes in)
     for (const d of doors) for (let i = 0; i < B.length; i++) { const [x, z] = nav.center(i); if (Math.abs(x - d.x) < 1.9 && Math.abs(z - d.z) < 1.9 && Math.hypot(x - d.x, z - d.z) < 1.9) nav.cost[i] = Math.max(nav.cost[i], 8); }
+    const path = nav.path.bind(nav); nav.path = (...a) => { const L = path(...a); return L && this.ground ? this.straight(L, nav) : L; };
     const own = nav.dynamicObstacles; nav.dynamicObstacles = () => [...(own?.() ?? []), ...(this.ground ? [...this.standing().filter((p) => !doors.some((d) => Math.hypot(p.x - d.x, p.z - d.z) < 3)).map((p) => ({ x: p.x, z: p.z, heading: 0, hl: 0, hw: 0 })), ...this.parked().map((c) => ({ x: c.x, z: c.z, heading: c.rot + Math.PI / 2, hl: 2.1, hw: 0.9 }))] : [])];
   }
 }
