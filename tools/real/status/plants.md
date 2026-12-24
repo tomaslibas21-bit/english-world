@@ -1,0 +1,23 @@
+# Trees, bushes and flowers
+
+Done
+- Everything that grows is made anew in `src/game/real/green/` (what stands where is still `plants.ts`):
+  `leaves.ts` 32 twigs, blossoms and big leaves, modelled leaf by leaf and photographed once at the start (colour and relief);
+  `trees.ts` trees that grow towards points of light, so every one has its own branches: flamboyán, almendro, laurel, guayacán,
+  mango, ceiba, sea grape, frangipani, coconut palms with fruit and dry fronds; `shrubs.ts` hibiscus, ixora, croton, lantana,
+  heliconia, plantain, monstera, ferns, agave, aloe, snake plant, grasses, sprays of bougainvillea and geraniums;
+  `grass.ts` lawns with blades round the camera, mulch in the beds, kerbs round beds in the paving.
+- Nothing appears or vanishes: near = leaves, farther = fewer and bigger twigs, then to the end of the view a picture of the plant
+  from its nearest side (`pictures.ts`), lit where it stands. The change takes half a second through a fine pattern (`herd.ts`).
+  Small parts of buildings go out point by point (`materials.ts` FINE: 46 to 62 m, phones 23 to 33), petals and leaves on the ground too.
+- Trees have light of their own (the light over the ground near it, the sky above, the sun with its shade): nobody has to bake for a tree.
+- Beds, groups and grass ask the ground itself where the lawn is (`findLawns`), so nothing grows in a path or a wall.
+
+For others
+- A place of your own: `grow("mango", 1)`, `leaves(...)`, `wood(...)`, `bush(BUSHES.ixora, ...)`, `clump("fern", ...)`, then
+  `new Plants(light, sheet, barks).kind(name, { lods, reach, places, picture })` and `photograph(...)`: see `plants.ts`. The first
+  shapes (`GROW`, `leafMaterial`, `foliage.ts`) still work.
+
+Open
+- The old trunks keep their places in the light maps (`green/ghosts.ts`, not drawn). When the town is baked next, take
+  that file out first.

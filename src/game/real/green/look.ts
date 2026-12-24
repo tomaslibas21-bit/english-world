@@ -1,0 +1,79 @@
+// How plants are lit and drawn: leaves from their pictures (the sun on them, through them, and what little light gets
+// inside a crown), bark, and the soft change from one version of a plant to the next.
+import * as THREE from "three";
+import type { Sheet } from "./leaves";
+import { CLOUDS, CLOUD_GLSL, SEE, looseMaterial, type Tier } from "../materials";
+import type { SurfaceTextures } from "../surfaces";
+import { WIND } from "./shape";
+
+export interface Light { tier: Tier; time: { value: number }; /** the light over the ground (stage.ts), and where it lies */ field: THREE.Texture | null; at: THREE.Vector4 }
+/** Every plant in the town carries four numbers: how much of it is drawn (`aI.x`, see `fadeGlsl`), how high its trunk is
+ *  whitewashed (m), and its own shade of colour (brightness, warmth). */
+export const OWN = "attribute vec4 aI;";
+/** 1: all of it. 0 to 1: coming (that share of the points of a fine pattern), 0 to -1: going (the other points), so the two versions of a plant never cover the same point. */
+export const fadeGlsl = "float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vOwn.x > 0. ? dth >= vOwn.x : dth < -vOwn.x) discard;";
+/** Light that reaches a point from the sky and the ground: near the ground it comes from the picture worked out for the town, so a bush in a house's shade is as dim as the wall beside it. */
+export const AMB_V = `uniform sampler2D uField; uniform vec4 uFieldAt; uniform float uFieldOn; varying vec4 vUp; varying vec4 vDn;
+  void ambientAt(vec3 w){ vec2 u = (w.xz - uFieldAt.xy) * uFieldAt.zw; float on = uFieldOn * step(0., min(min(u.x, u.y), min(1. - u.x, 1. - u.y))) * (1. - smoothstep(2.2, 6.5, w.y)); u = clamp(u, 0., 1.); vec3 a = texture2D(uField, vec2(u.x, .008 + u.y * .484)).rgb, b = texture2D(uField, vec2(u.x, .508 + u.y * .484)).rgb; vUp = vec4(pow(a * a * 9.42, vec3(.88)), on); vDn = vec4(pow(b * b * 9.42, vec3(.88)), 1. - uCloudK * .0); }`;
+export const AMB_F = "varying vec4 vUp; varying vec4 vDn;";
+/** (`n`: the point's normal in the town) */
+export const ambient = (n: string, ao: string) => `{ vec3 wn = ${n}; iblIrradiance = mix(iblIrradiance, mix(vDn.rgb, vUp.rgb, clamp(wn.y * .5 + .5, 0., 1.)), vUp.a); radiance *= mix(1., clamp(dot(vUp.rgb, vec3(.36)), .06, 1.), vUp.a) * ${ao}; iblIrradiance *= ${ao}; irradiance *= ${ao}; }`;
+export const uniformsOf = (L: Light) => ({ uTime: L.time, uField: { value: L.field }, uFieldAt: { value: L.at }, uFieldOn: { value: L.field ? 1 : 0 }, uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k, uSeeA: SEE.a, uSeeB: SEE.b });
+/** (what stands between the camera and the learner is left out, as with the town's own things: materials.ts SEE) */
+const SEE_U = "uniform vec4 uSeeA; uniform vec3 uSeeB;", see = (w: string) => `if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(${w} - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(${w}, uSeeA.xyz + sl * st) < uSeeA.w * (.72 + .3 * dth)) discard; }`;
+const cloudV = "varying float vCloud;", cloudF = "varying float vCloud;";
+
+/** `place`: GLSL that puts `transformed` somewhere else first (the lawns, grass.ts). */
+export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?: string; place?: string; own?: string; key?: string; uniforms?: Record<string, THREE.IUniform>; flat?: boolean } = {}): THREE.Material {
+  return looseMaterial(L, { side: THREE.DoubleSide, roughness: o.rough ?? 0.5, envMapIntensity: 0.8, map: sheet.map, alphaTest: 0.42, alphaToCoverage: true }, (sh) => {
+    Object.assign(sh.uniforms, uniformsOf(L), { uRelief: { value: sheet.relief } }, o.uniforms);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${CLOUD_GLSL} ${WIND} ${o.own ?? OWN} attribute vec4 aCol; varying vec4 vLeaf, vOwn; ${AMB_V} ${cloudV} ${o.head ?? ""}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${o.place ?? ""}`)
+      .replace("#include <project_vertex>", `vOwn = aI; vLeaf = vec4(aCol.rgb * aCol.rgb * 2. * vec3(1. + aI.w, 1., 1. - aI.w * .5) * aI.z, aCol.a); vec4 wP = vec4(transformed, 1.); vec3 foot = vec3(0.);
+        #ifdef USE_INSTANCING
+        wP = instanceMatrix * wP; foot = (modelMatrix * instanceMatrix[3]).xyz;
+        #else
+        foot = wP.xyz;
+        #endif
+        wP = modelMatrix * wP; ambientAt(wP.xyz); vCloud = cloudSun(wP.xz); wP.xyz += plantWind(transformed, normal, foot); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D uRelief; uniform float uCloudK; ${SEE_U} varying vec4 vLeaf, vOwn; ${AMB_F} ${cloudF}`)
+      .replace("#include <map_fragment>", `${fadeGlsl} if (dth > smoothstep(.3, 1.15, length(vViewPosition))) discard; ${o.flat ? "" : see("vFw")}
+        vec4 tx = texture2D(map, vMapUv), rl = texture2D(uRelief, vMapUv); bool plain = vMapUv.x + vMapUv.y < .0006; if (plain) { tx = vec4(1.); rl = vec4(.5, .5, 1., 0.); }
+        { float cv = max(tx.a, .02); vec3 al = tx.rgb / cv; diffuseColor.rgb = al * al * vLeaf.rgb; rl = clamp(rl / cv, 0., 1.); vec2 q = vMapUv * vec2(textureSize(map, 0)), a = dFdx(q), b = dFdy(q); diffuseColor.a = plain ? 1. : min(1., tx.a * (1. + .2 * max(0., .5 * log2(max(dot(a, a), dot(b, b)))))); }`)
+      // (a leaf is lit as part of its crown, whichever side is seen; its picture's relief bends that a little)
+      .replace("#include <normal_fragment_begin>", `float faceDirection = 1.; vec3 normal = normalize(vNormal), nonPerturbedNormal = normal, qx = dFdx(-vViewPosition), qy = dFdy(-vViewPosition), leafN = normalize(cross(qx, qy));
+        ${o.flat ? "" : "if (!plain) { vec2 sx = dFdx(vMapUv), sy = dFdy(vMapUv); float dt = sx.x * sy.y - sx.y * sy.x; vec3 T = (qx * sy.y - qy * sx.y) * sign(dt), B = (qy * sx.x - qx * sy.x) * sign(dt); T /= max(length(T), 1e-9); B /= max(length(B), 1e-9); normal = normalize(normal + (T * (rl.x * 2. - 1.) + B * (rl.y * 2. - 1.)) * 1.35); }"}`).replace("#include <normal_fragment_maps>", "")
+      .replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
+        float ao = .16 + .84 * vLeaf.a * (.35 + .65 * rl.z);
+        #if NUM_DIR_LIGHTS > 0
+        { float sd = dot(leafN, directLight.direction), same = plain || ${o.flat ? "true" : "false"} ? 1. : smoothstep(-.1, .12, sd), gr = smoothstep(.9, 1.25, diffuseColor.g / max(diffuseColor.r, .001)); reflectedLight.directDiffuse *= mix(.18, 1.12, same); reflectedLight.directSpecular *= same * (.4 + .6 * ao);
+          reflectedLight.directDiffuse += directLight.color * (1. - same) * (.4 + .6 * abs(sd)) * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * rl.w * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud; }
+        #endif`)
+      // (inside a crown it is dim and green)
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); radiance *= ao;`);
+  }, `leaf${o.key ?? ""}${!!o.flat}`);
+}
+
+export function barkMaterial(L: Light, t: SurfaceTextures, kind: string): THREE.Material {
+  return looseMaterial(L, { roughness: 1, envMapIntensity: 0.8, map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(1.1, 1.1) }, (sh) => {
+    Object.assign(sh.uniforms, uniformsOf(L)); sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${CLOUD_GLSL} ${WIND} ${OWN} attribute vec4 aCol; varying vec4 vLeaf, vOwn; varying vec3 vAt; ${AMB_V} ${cloudV}`).replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv = vNormalMapUv = uv * vec2(16., 100.);")
+      .replace("#include <project_vertex>", `vOwn = aI; vLeaf = vec4(aCol.rgb * aCol.rgb * 2. * aI.z, aCol.a); vec4 wP = instanceMatrix * vec4(transformed, 1.); wP = modelMatrix * wP; vec3 foot = (modelMatrix * instanceMatrix[3]).xyz; vAt = vec3(wP.xz, aI.y - transformed.y * length(instanceMatrix[1].xyz)); ambientAt(wP.xyz); vCloud = cloudSun(wP.xz); wP.xyz += plantWind(transformed, normal, foot); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform float uCloudK; ${SEE_U} varying vec4 vLeaf, vOwn; varying vec3 vAt; ${AMB_F} ${cloudF} float bh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float bn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(bh(i), bh(i + vec2(1., 0.)), f.x), mix(bh(i + vec2(0., 1.)), bh(i + 1.), f.x), f.y); }`)
+      .replace("#include <map_fragment>", `${fadeGlsl} ${see("vFw")}
+        vec4 tx = texture2D(map, vMapUv); vec3 alb = tx.rgb * tx.rgb * vLeaf.rgb; float gH = texture2D(normalMap, vNormalMapUv).a; vec2 lp = vec2(vMapUv.x * 1.7, vMapUv.y * 1.3) + vAt.xy * .13; float li = bn(lp * 2.1) * .6 + bn(lp * 7.3) * .4;
+        alb *= .8 + .4 * bn(lp * .9 + 3.); ${kind === "smooth" ? "alb = mix(alb, vec3(.36, .39, .31), smoothstep(.6, .68, li) * .55); alb = mix(alb, vec3(.12, .1, .075), smoothstep(.62, .75, bn(lp * 3.3 + 9.)) * .4);" : "alb = mix(alb, vec3(.27, .3, .22), smoothstep(.62, .76, li) * .4);"}
+        if (vOwn.y > 0.) { float edge = vAt.z + (bn(vMapUv * vec2(5., 9.)) - .5) * .05, worn = bn(vMapUv * vec2(6., 5.)) * .55 + bn(vMapUv * vec2(21., 17.)) * .35 + gH * .25; float w = smoothstep(0., .012, edge) * smoothstep(.36, .5, worn); alb = mix(alb, vec3(.74, .72, .66) * (.78 + .22 * gH) * (.75 + .25 * smoothstep(0., .5, vOwn.y - vAt.z)), w); }
+        diffuseColor.rgb = alb;`).replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(tx.a, .4, 1.);")
+      .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nfloat ao = (.2 + .8 * vLeaf.a) * (.66 + .34 * smoothstep(.1, .6, gH)); reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud * .6;")
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}`);
+  }, "bark" + kind);
+}
+
+/** Lights a plain material as the plants are lit: by the light over the ground, with the clouds' shade. */
+const lit = (L: Light, more?: (sh: THREE.WebGLProgramParametersWithUniforms) => void, up = false) => (sh: THREE.WebGLProgramParametersWithUniforms) => {
+  Object.assign(sh.uniforms, uniformsOf(L)); sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${CLOUD_GLSL} ${AMB_V} ${cloudV} varying vec3 vAw;`).replace("#include <project_vertex>", "#include <project_vertex>\n{ vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; vAw = w; ambientAt(w); vCloud = cloudSun(w.xz); }");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\n${AMB_F} ${cloudF} varying vec3 vAw;`).replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nreflectedLight.directDiffuse *= vCloud;").replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient(up ? "vec3(0., 1., 0.)" : "inverseTransformDirection(normal, viewMatrix)", "1.")}`); more?.(sh);
+};
+/** Earth in a bed: soft-edged patches that lie on the ground, only where there is lawn (`map`: grass.ts). */
+export const patchMaterial = (L: Light, t: THREE.Texture, map: THREE.Texture | null, at: { x: number; z: number; w: number; d: number }): THREE.Material => looseMaterial(L, { map: t, roughness: 1, envMapIntensity: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }, lit(L, (sh) => { if (!map) return; sh.uniforms.uLawn = { value: map }; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uLawn;").replace("#include <map_fragment>", `#include <map_fragment>\n{ vec2 u = (vAw.xz - vec2(${at.x.toFixed(1)}, ${at.z.toFixed(1)})) / vec2(${at.w.toFixed(1)}, ${at.d.toFixed(1)}); diffuseColor.a *= smoothstep(.35, .65, texture2D(uLawn, vec2(u.x, 1. - u.y)).r); }`); }, true), "patch" + !!map);
+export const solidMaterial = (L: Light, color: string): THREE.Material => looseMaterial(L, { color, roughness: 0.9, envMapIntensity: 0.8 }, lit(L), "solid");

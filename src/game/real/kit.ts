@@ -184,7 +184,7 @@ export class Kit {
           uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
           // (texel centres: half a texel in from the rectangle's edge)
           lm.set([(p.x + 0.5 + p.st[a * 2] * (p.pw - 1)) / S, (p.y + 0.5 + p.st[a * 2 + 1] * (p.ph - 1)) / S], (v + a) * 2);
-          col.set([t[0], t[1], t[2], p.o.far ? 0 : 1], (v + a) * 4);
+          col.set([t[0], t[1], t[2], p.o.far ? 0 : p.o.fine ? 0.5 : 1], (v + a) * 4);
         }
         for (const q of p.idx) idx[i++] = q + v;
         v += n;

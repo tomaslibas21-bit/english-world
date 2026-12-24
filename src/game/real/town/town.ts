@@ -2,7 +2,7 @@
 // map of its own; near things in full detail, far ones without their small parts.
 import * as THREE from "three";
 import { Kit } from "../kit";
-import { glassMaterial, materials, type Look, type Tier, paneMaterial, looseMaterial } from "../materials";
+import { FINE, glassMaterial, materials, type Look, type Tier, paneMaterial, looseMaterial } from "../materials";
 import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, buildBuildings } from "./buildings";
 import { ZONES, buildGround, type Kits, type Zone } from "./ground";
@@ -38,10 +38,10 @@ export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THR
   const wood = looseMaterial(look, { color: "#8a6444", roughness: 0.9, envMapIntensity: 0.42, side: THREE.DoubleSide }, undefined, "lid"), lid = new THREE.Mesh(new THREE.CircleGeometry(1.76, 8).rotateX(Math.PI / 2), wood), drum = new THREE.Mesh(new THREE.CylinderGeometry(1.235, 1.235, 0.64, 8, 1, true).rotateY(Math.PI / 2), wood); lid.position.set(30, 7.105, -30); drum.position.set(30, 6.79, -30); const rim = new THREE.Mesh(new THREE.RingGeometry(1.08, 1.34, 8, 1, Math.PI / 8).rotateX(Math.PI / 2), wood); rim.position.set(30, 6.555, -30); lid.name = drum.name = rim.name = "real-lid"; g.add(lid, drum, rim);
   g.userData.stat = stat; return g;
 }
-/** Small parts only near the eye. */
+/** Small parts only near the eye (they go out softly before they are left out: materials.ts FINE). */
 export class Detail {
   private list: { o: THREE.Object3D; c: THREE.Vector3; r: number; from: number; to: number }[] = [];
-  constructor(tier: Tier, g: THREE.Object3D) { const R = tier === "pc" ? 58 : 30; g.traverse((o) => { const m = o as THREE.Mesh, u = o.userData as { fine?: boolean; near?: number; far?: number }; if (!m.isMesh || !(u.fine || u.near !== undefined || u.far !== undefined)) return; const s = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).boundingSphere! : (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!)); this.list.push({ o, c: s.center.clone().applyMatrix4(o.matrixWorld), r: s.radius, from: u.far ?? 0, to: u.fine ? R : (u.near ?? Infinity) }); }); }
+  constructor(tier: Tier, g: THREE.Object3D) { const R = FINE[tier][1]; g.traverse((o) => { const m = o as THREE.Mesh, u = o.userData as { fine?: boolean; near?: number; far?: number }; if (!m.isMesh || !(u.fine || u.near !== undefined || u.far !== undefined)) return; const s = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).boundingSphere! : (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!)); this.list.push({ o, c: s.center.clone().applyMatrix4(o.matrixWorld), r: s.radius, from: u.far ?? 0, to: u.fine ? R : (u.near ?? Infinity) }); }); }
   /** `u.near`: shown when nearer than that; `u.far`: shown when farther (measured to the middle of the group) */
   update(eye: THREE.Vector3) { for (const q of this.list) { const d = Math.hypot(eye.x - q.c.x, eye.z - q.c.z), near = Math.max(0, d - q.r); q.o.visible = q.from ? d >= q.from && d < q.to : q.to === Infinity || (q.o.userData.fine ? near < q.to : d < q.to); } }
   all(on: boolean) { for (const q of this.list) q.o.visible = on; }

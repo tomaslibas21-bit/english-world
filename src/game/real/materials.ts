@@ -17,7 +17,7 @@ export const MORE: Record<string, Def> = {};
 const DEFS: Record<string, Def> = {
   asphalt: { surf: "asphalt", special: "road", env: 0.7, bump: 0.9 }, pavers: { surf: "pavers", special: "ground", env: 0.6 }, concrete: { surf: "concrete", special: "ground", env: 0.5 },
   stucco: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8 }, stone: { surf: "stone", special: "wall", env: 0.4 }, mural0: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 0 }, mural1: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 1 }, mural2: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 2 }, wood: { surf: "wood", env: 0.7 }, steel: { surf: "paint", env: 1, rough: 0.9 },
-  chrome: { surf: "plain", metal: 1, rough: 0.35, env: 1.1 }, clay: { surf: "clay", env: 0.4 }, thatch: { surf: "thatch", env: 0.15, bump: 1.1 }, grass: { surf: "grass", env: 0.12, bump: 0.8 }, soil: { surf: "soil", env: 0.15 },
+  chrome: { surf: "plain", metal: 1, rough: 0.35, env: 1.1 }, clay: { surf: "clay", env: 0.4 }, thatch: { surf: "thatch", env: 0.15, bump: 1.1 }, grass: { surf: "grass", env: 0.12, bump: 0.4 }, soil: { surf: "soil", env: 0.15 },
   trunk: { surf: "trunk", env: 0.25 }, bark: { surf: "bark", env: 0.25 }, adoquin: { surf: "adoquin", special: "ground", env: 0.5 }, plaza: { surf: "plaza", special: "ground", env: 0.5 }, sand: { surf: "sand", special: "sand", env: 0.12 }, brick: { surf: "brick", special: "wall", env: 0.35 }, deck: { surf: "deck", special: "ground", env: 0.4 }, cloth: { surf: "plain", rough: 1.7, env: 0.2 }, mark: { surf: "concrete", special: "mark", env: 0.5, bump: 0.4 },
   tejas: { surf: "tejas", env: 0.25 }, plain: { surf: "plain", env: 0.7 }, gloss: { surf: "plain", rough: 0.3, env: 1 }, rubber: { surf: "plain", rough: 1.45, env: 0.4 },
 };
@@ -44,6 +44,9 @@ export const farGlsl = (n: number) => `uniform sampler2DShadow uFarMap; uniform 
   #endif
   vec3 c = (uFarM * vec4(W + N * .09, 1.)).xyz; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${n}; i++) { float r = sqrt((float(i) + .5) / ${n}.), a = float(i) * 2.39996; s += texture(uFarMap, vec3(c.xy + vec2(cos(a), sin(a)) * r * uFarR, c.z - .0004)); } return mix(s / ${n}., 1., e); }`;
 export const FAR_R = { value: 0.0006 };
+/** Small parts of buildings (kit.ts `fine`, marked in their colour's fourth number) go out point by point over the last metres of their reach: from, to (m). */
+export const FINE: Record<Tier, [number, number]> = { pc: [46, 62], phone: [23, 33] };
+const fineGlsl = (t: Tier) => `if (vColor.a > .25 && vColor.a < .75 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < smoothstep(${FINE[t][0]}., ${FINE[t][1]}., distance(vW, cameraPosition))) discard;`;
 /** Clouds passing the sun: a slow, soft pattern drawn over the ground, and where it has got to. */
 export const CLOUDS = { at: { value: new THREE.Vector2() }, k: { value: 0 } };
 export const CLOUD_GLSL = `uniform vec2 uCloudAt; uniform float uCloudK; float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ch(i), ch(i + vec2(1., 0.)), f.x), mix(ch(i + vec2(0., 1.)), ch(i + vec2(1., 1.)), f.x), f.y); }
@@ -71,7 +74,8 @@ export function materials(L: Look): (name: string) => THREE.Material {
           float mh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
           float mn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mh(i), mh(i + vec2(1., 0.)), f.x), mix(mh(i + vec2(0., 1.)), mh(i + vec2(1., 1.)), f.x), f.y); }${d.more?.head ?? ""}`)
         .replace("#include <lights_pars_begin>", `#include <lights_pars_begin>`).replace("void main() {", `uniform float uFarR; ${farGlsl(L.tier === "pc" ? 9 : 4)}\nvoid main() {`)
-        .replace("#include <map_fragment>", `${ground ? "" : "if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
+        .replace("#include <map_fragment>", `${fineGlsl(L.tier)}
+          ${ground ? "" : "if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
           gTx = texture2D(map, vMapUv); vec3 alb = gTx.rgb * gTx.rgb; gH = texture2D(normalMap, vNormalMapUv).a;
           ${ground ? "vec2 mq = vW.xz;" : "vec2 mq = vec2(vW.x + vW.z, vW.y);"}
           float mac = mn(mq * .23) * .6 + mn(mq * .9 + 7.) * .4; alb *= .84 + mac * .32;
@@ -84,7 +88,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
           ${d.more?.alb ?? ""}
           diffuseColor.rgb *= alb;`)
         .replace("#include <roughnessmap_fragment>", `float roughnessFactor = min(1., roughness * gTx.a);${sand ? " roughnessFactor = mix(roughnessFactor, .16, wet * .9);" : ""}${d.more?.rough ?? ""}`)
-        .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nvec3 wNn = inverseTransformDirection(geometryNormal, viewMatrix); float ws = walkSun(wNn) * moveSun(wNn) * cloudSun(vW.xz) * farSun(vW, inverseTransformDirection(geometryNormal, viewMatrix)); reflectedLight.directDiffuse *= vColor.a * ws; reflectedLight.directSpecular *= vColor.a * ws;")
+        .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nvec3 wNn = inverseTransformDirection(geometryNormal, viewMatrix); float ws = walkSun(wNn) * moveSun(wNn) * cloudSun(vW.xz) * farSun(vW, inverseTransformDirection(geometryNormal, viewMatrix)); ws *= step(.25, vColor.a); reflectedLight.directDiffuse *= ws; reflectedLight.directSpecular *= ws;")
         .replace("#include <lights_fragment_maps>", L.lightMap ? `vec4 lt = texture2D(lightMap, vLightMapUv); vec3 li = lt.rgb * lt.rgb * lightMapIntensity * mix(.55, 1.08, smoothstep(.0, .75, gH)); irradiance += li;
           float so = clamp(dot(li, vec3(.33)) * .62, 0., 1.); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * so;`
           : `iblIrradiance += getIBLIrradiance(geometryNormal); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);`);
@@ -116,7 +120,7 @@ export function glassMaterial(L: Look): THREE.Material {
         float z = 3.1 / v.z; vec3 m = p + v * z; if (shop > .5 && z < q) { float x = m.x - 1.1 - 3.4 * gh(id + 11.), sw = clamp((1.46 - m.y) * 1.3, 0., 1.), bd = max(abs(x) - .19 * sqrt(sw), m.y - 1.46), hd = length(vec2(x * 1.12, (m.y - 1.6) * .84)) - .092; vec3 l = vec3(.10, .11, .12) + lamps(m) * .62; c = mix(c, mix(vec3(.07, .10, .16), vec3(.34, .27, .19), gh(id + 5.)) * l, smoothstep(.012, -.012, bd)); c = mix(c, (m.y > 1.625 || abs(x) > .068 ? vec3(.035, .026, .02) : vec3(.30, .17, .105)) * l, smoothstep(.01, -.01, hd)); if (b > .3 && m.y < 1.04 && abs(m.x - 2.7) < 2.2) c = (m.y > .98 ? vec3(.55, .42, .3) : vec3(.34, .2, .11) * (.8 + .2 * step(.06, fract(m.x * 2.2)))) * l; }
         z = 2.1 / v.z; if (on > .5 && z < q) { m = p + v * z; float x = m.x < 2.8 ? m.x - 1.55 : m.x - 4.05, r = length(vec2(x, m.y - 2.35)); if (m.y > 2.45 && abs(x) < .007) c *= .2; c += vec3(1., .66, .34) * .012 / (r * r + .02); c = mix(c, vec3(5., 3.7, 2.1), smoothstep(.125, .1, r)); }
         return c; }`)
-      .replace("#include <emissivemap_fragment>", "if (vColor.r > .5) totalEmissiveRadiance += room(vW, normalize(vN2), normalize(vW - cameraPosition)) * .55;")
+      .replace("#include <map_fragment>", fineGlsl(L.tier)).replace("#include <emissivemap_fragment>", "if (vColor.r > .5) totalEmissiveRadiance += room(vW, normalize(vN2), normalize(vW - cameraPosition)) * .55;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = vec3(.15); material.specularColorBlended = vec3(.15); material.specularF90 = .62;");
   };
   m.customProgramCacheKey = () => "real:glass" + L.tier; m.name = "real-glass";
