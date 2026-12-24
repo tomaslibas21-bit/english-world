@@ -2,9 +2,11 @@
 (the sun itself is drawn live). One picture for each part of town:
   python3 bake.py SHAPES_DIR clouds.f32 OUT.npy ZONE [size] [samples]
 and the light over the ground, for whoever walks there:   python3 bake.py SHAPES_DIR clouds.f32 OUT.webp field 0 256
-Same sky and sun as src/game/real/light.ts."""
-import bpy, numpy as np, sys, time
-D, CL, OUT, Z = sys.argv[1:5]; S = int(sys.argv[5]) if len(sys.argv) > 5 else 2048; SPP = int(sys.argv[6]) if len(sys.argv) > 6 else 64; ZONES = ["east", "centre", "west", "south", "beach"]; FIELD = Z == "field"; S = S or 8
+Same sky and sun as src/game/real/light.ts.
+Another place than the town (west of it, say): ZONES=cenote,ruins in front of the command, and for its light over the
+ground FIELD=x0,x1,z0,z1 (with SHAPES_DIR/field.y.f32, the height to look from in every half metre, if it is not level)."""
+import bpy, numpy as np, sys, time, os
+D, CL, OUT, Z = sys.argv[1:5]; S = int(sys.argv[5]) if len(sys.argv) > 5 else 2048; SPP = int(sys.argv[6]) if len(sys.argv) > 6 else 64; ZONES = os.environ.get("ZONES", "east,centre,west,south,beach").split(","); FIELD = Z == "field"; S = S or 8
 f = lambda n: np.fromfile(f"{D}/{n}.f32", np.float32)
 SUN = np.array([-0.66, 0.56, 0.5]); SUN /= np.linalg.norm(SUN); SC = np.array([4.55, 3.95, 3.1])
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); mix = lambda a, b, t: a + (b - a) * t
@@ -39,11 +41,11 @@ for z in others: mesh("shade-" + z, f(f"{z}.pos"), f(f"{z}.col").reshape(-1, 3))
 mesh("loose", f("loose.pos"), f("loose.col").reshape(-1, 3)); print("triangles", sum(len(o.data.polygons) for o in sc.collection.objects if o.type == "MESH"), flush=True)
 bk = sc.render.bake; bk.margin = 3; bk.margin_type = "EXTEND"; bk.use_clear = False
 if FIELD:
-    X0, X1, Z0, Z1, C = -114, 138, -76, 88, .5; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
+    X0, X1, Z0, Z1 = [float(v) for v in os.environ.get("FIELD", "-114,138,-76,88").split(",")]; C = .5; HY = np.fromfile(f"{D}/field.y.f32", np.float32).reshape(-1, int((X1 - X0) / C)) if os.path.exists(f"{D}/field.y.f32") else None; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
     for part, up in enumerate((True, False)):
         # (a metre over the ground; over the kiosk's floor for the square it stands on)
         kx0, kx1, kz0, kz1 = 25.5, 34.5, -34.5, -25.5; A, U = [], []
-        for x0, x1, z0, z1, y in ((X0, X1, Z0, kz0, 1.1), (X0, X1, kz1, Z1, 1.1), (X0, kx0, kz0, kz1, 1.1), (kx1, X1, kz0, kz1, 1.1), (kx0, kx1, kz0, kz1, 2.25)):
+        for x0, x1, z0, z1, y in ((X0 + i * C, X0 + i * C + C, Z0 + j * C, Z0 + j * C + C, HY[j, i]) for j in range(NZ) for i in range(NX)) if HY is not None else ((X0, X1, Z0, kz0, 1.1), (X0, X1, kz1, Z1, 1.1), (X0, kx0, kz0, kz1, 1.1), (kx1, X1, kz0, kz1, 1.1), (kx0, kx1, kz0, kz1, 2.25)):
             c = [(x0, z1), (x1, z1), (x1, z0), (x0, z1), (x1, z0), (x0, z0)]; c = c if up else [c[i] for i in (0, 2, 1, 3, 5, 4)]
             A += [(x, y, z) for x, z in c]; U += [((x - X0) / (X1 - X0), ((z - Z0) / (Z1 - Z0) + part) * .5) for x, z in c]
         a = np.array(A, float); uv_ = np.array(U, float); target = fld; q = mesh(f"field{part}", a.ravel(), np.ones((len(a) // 3, 3)) * .5, uv_.astype(np.float32).ravel())

@@ -19,10 +19,21 @@ export function buildTown(more: (K: Kits) => void = () => {}): Kits {
   for (const l of [SIGNS, BLOOMS, CLIMBERS, BUCKETS, PAPEL, POND, POOL, TOWN_POTS]) l.length = 0; // (the page can build it twice)
   const K = Object.fromEntries(ZONES.map((z) => [z, new Kit()])) as Kits; buildGround(K); buildAirport(K.east); buildBuildings(K); buildProps(K); more(K); return K;
 }
+/** West of the town's edge lies the way to the cenote and the ruins (west/), with ground of its own: the streets and the
+ *  meadow that ran on there are cut off at the edge. (After `pack`: the light maps stay as they are.) */
+const EDGE = -112;
+function openWest(K: Kits) {
+  for (const z of ["west", "beach"] as const) for (const p of K[z].pieces) {
+    const n = p.pos.length / 3; if (n !== 4 || !/^(asphalt|grass|concrete|mark)$/.test(p.mat)) continue; let x0 = 1e9, x1 = -1e9, c = 0; for (let i = 0; i < 4; i++) { x0 = Math.min(x0, p.pos[i * 3]); x1 = Math.max(x1, p.pos[i * 3]); c += p.pos[i * 3 + 2] / 4; }
+    if (x0 > EDGE - 0.01 || c < -88 || c > 33) continue; if (x1 < EDGE + 0.01) { p.o = { ...p.o, gone: true }; continue; }
+    const k = (EDGE - x0) / (x1 - x0); for (let i = 0; i < 4; i++) if (p.pos[i * 3] < EDGE) { const j = i ^ 1, q = Math.abs(p.pos[j * 3 + 2] - p.pos[i * 3 + 2]) < 0.01 ? j : i ^ 2; p.pos[i * 3] = EDGE; for (const a of [p.uv, p.st]) for (const e of [0, 1]) a[i * 2 + e] += (a[q * 2 + e] - a[i * 2 + e]) * k; }
+  }
+}
 /** One mesh a material, a part of town and a square of `cell` metres. */
 export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number): THREE.Group {
   const g = new THREE.Group(); g.name = "real-town"; const stat: Record<string, unknown> = {};
-  for (const z of ZONES) { const p = K[z].pack(2048), mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
+  const packed = Object.fromEntries(ZONES.map((z) => [z, K[z].pack(2048)])) as Record<Zone, { scale: number; used: number }>; openWest(K);
+  for (const z of ZONES) { const p = packed[z], mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
   // (the kiosk's little top roof from below, and its drum from inside: they have no light of their own in the maps)
   const wood = looseMaterial(look, { color: "#8a6444", roughness: 0.9, envMapIntensity: 0.42, side: THREE.DoubleSide }, undefined, "lid"), lid = new THREE.Mesh(new THREE.CircleGeometry(1.76, 8).rotateX(Math.PI / 2), wood), drum = new THREE.Mesh(new THREE.CylinderGeometry(1.235, 1.235, 0.64, 8, 1, true).rotateY(Math.PI / 2), wood); lid.position.set(30, 7.105, -30); drum.position.set(30, 6.79, -30); const rim = new THREE.Mesh(new THREE.RingGeometry(1.08, 1.34, 8, 1, Math.PI / 8).rotateX(Math.PI / 2), wood); rim.position.set(30, 6.555, -30); lid.name = drum.name = rim.name = "real-lid"; g.add(lid, drum, rim);
   g.userData.stat = stat; return g;

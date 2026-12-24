@@ -11,7 +11,9 @@ export interface Look {
   /** road paint, stains and cracks: a picture laid over the ground, and where (x, z, 1 / width, 1 / depth) */
   paint: THREE.Texture; paintAt: THREE.Vector4; time: { value: number };
 }
-interface Def { surf: string; k?: number; metal?: number; rough?: number; env?: number; bump?: number; special?: "road" | "wall" | "ground" | "mark" | "sand"; mural?: number }
+export interface Def { surf: string; k?: number; metal?: number; rough?: number; env?: number; bump?: number; special?: "road" | "wall" | "ground" | "mark" | "sand"; mural?: number; /** seen from both sides */ two?: boolean; /** what a place of its own adds to the shader (west/, grotto/): `alb` changes the colour \`alb\`, `rough` the roughness \`roughnessFactor\` (GLSL; \`vW\`: the point in the world, \`gH\`: the relief), `edit` anything else */ more?: { key: string; head?: string; alb?: string; rough?: string; edit?: (sh: THREE.WebGLProgramParametersWithUniforms, L: Look) => void } }
+/** Materials of places outside the town (each place adds its own; the town never paints their surfaces). */
+export const MORE: Record<string, Def> = {};
 const DEFS: Record<string, Def> = {
   asphalt: { surf: "asphalt", special: "road", env: 0.7, bump: 0.9 }, pavers: { surf: "pavers", special: "ground", env: 0.6 }, concrete: { surf: "concrete", special: "ground", env: 0.5 },
   stucco: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8 }, stone: { surf: "stone", special: "wall", env: 0.4 }, mural0: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 0 }, mural1: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 1 }, mural2: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 2 }, wood: { surf: "wood", env: 0.7 }, steel: { surf: "paint", env: 1, rough: 0.9 },
@@ -52,9 +54,9 @@ export function materials(L: Look): (name: string) => THREE.Material {
   const made = new Map<string, THREE.Material>();
   return (name) => {
     const hit = made.get(name); if (hit) return hit;
-    const d = DEFS[name] ?? DEFS.plain, t = L.surfaces[d.surf];
+    const d = DEFS[name] ?? MORE[name] ?? DEFS.plain, t = L.surfaces[d.surf];
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 1, metalness: d.metal ?? 0, shadowSide: THREE.DoubleSide, envMapIntensity: d.env ?? 0.6, map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(d.bump ?? 1, d.bump ?? 1) });
-    if (name === "thatch") m.side = THREE.DoubleSide; // (the fringe of a palapa is seen from under it too)
+    if (name === "thatch" || d.two) m.side = THREE.DoubleSide; // (the fringe of a palapa is seen from under it too)
     t.map.repeat.setScalar(1 / t.s); t.normal.repeat.setScalar(1 / t.s);
     if (L.lightMap) { m.lightMap = L.lightMap; m.lightMapIntensity = Math.PI * L.lightScale; }
     const road = d.special === "road", wall = d.special === "wall", mark = d.special === "mark", sand = d.special === "sand", ground = d.special === "ground" || road || mark || sand || name === "grass" || name === "soil"; if (mark) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -3; }
@@ -67,7 +69,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
           uniform sampler2DShadow uMoveMap; uniform mat4 uMoveM; uniform float uMoveOn; float moveSun(vec3 n){ if (uMoveOn < .5) return 1.; vec3 c = (uMoveM * vec4(vW + n * .02, 1.)).xyz; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${L.tier === "pc" ? 7 : 4}; i++) { float r = sqrt((float(i) + .5) / ${L.tier === "pc" ? 7 : 4}.), a = float(i) * 2.39996; s += texture(uMoveMap, vec3(c.xy + vec2(cos(a), sin(a)) * r * .0011, c.z - .0008)); } return s / ${L.tier === "pc" ? 7 : 4}.; }
           uniform vec4 uSeeA; uniform vec3 uSeeB; uniform sampler2D uPaint; uniform vec4 uPaintAt; vec4 gTx; float gH;
           float mh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-          float mn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mh(i), mh(i + vec2(1., 0.)), f.x), mix(mh(i + vec2(0., 1.)), mh(i + vec2(1., 1.)), f.x), f.y); }`)
+          float mn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mh(i), mh(i + vec2(1., 0.)), f.x), mix(mh(i + vec2(0., 1.)), mh(i + vec2(1., 1.)), f.x), f.y); }${d.more?.head ?? ""}`)
         .replace("#include <lights_pars_begin>", `#include <lights_pars_begin>`).replace("void main() {", `uniform float uFarR; ${farGlsl(L.tier === "pc" ? 9 : 4)}\nvoid main() {`)
         .replace("#include <map_fragment>", `${ground ? "" : "if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
           gTx = texture2D(map, vMapUv); vec3 alb = gTx.rgb * gTx.rgb; gH = texture2D(normalMap, vNormalMapUv).a;
@@ -79,14 +81,16 @@ export function materials(L: Look): (name: string) => THREE.Material {
           ${road ? `vec2 pu = (vW.xz - uPaintAt.xy) * uPaintAt.zw; if (pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 pt = texture2D(uPaint, vec2(pu.x, 1. - pu.y)); float lum = max(pt.r, max(pt.g, pt.b)); float wear = lum > .3 * max(pt.a, .001) ? smoothstep(.2, .5, gH + mn(vW.xz * 2.3) * .45 - .12) : 1.; vec3 pc = pt.rgb / max(pt.a, .001); alb = mix(alb, pc * pc * (.82 + .3 * gH), pt.a * wear); }` : ""}
           ${mark ? `float worn = mn(vW.xz * 1.9) * .55 + mn(vW.xz * 7.) * .3 + mn(vW.xz * 31.) * .28; diffuseColor.a = .94 * (1. - smoothstep(.66, .92, worn + (1. - gH) * .22)); alb = vec3(.92) * (.78 + .3 * mn(vW.xz * 3.1));` : ""}
           ${sand ? `float wet = smoothstep(-71.0 - .5 * sin(vW.x * .21) - .22 * sin(uTime * .5 + vW.x * .06), -72.0, vW.z); alb = mix(alb, alb * vec3(.46,.43,.40), wet);` : ""}
+          ${d.more?.alb ?? ""}
           diffuseColor.rgb *= alb;`)
-        .replace("#include <roughnessmap_fragment>", `float roughnessFactor = min(1., roughness * gTx.a);${sand ? " roughnessFactor = mix(roughnessFactor, .16, wet * .9);" : ""}`)
+        .replace("#include <roughnessmap_fragment>", `float roughnessFactor = min(1., roughness * gTx.a);${sand ? " roughnessFactor = mix(roughnessFactor, .16, wet * .9);" : ""}${d.more?.rough ?? ""}`)
         .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nvec3 wNn = inverseTransformDirection(geometryNormal, viewMatrix); float ws = walkSun(wNn) * moveSun(wNn) * cloudSun(vW.xz) * farSun(vW, inverseTransformDirection(geometryNormal, viewMatrix)); reflectedLight.directDiffuse *= vColor.a * ws; reflectedLight.directSpecular *= vColor.a * ws;")
         .replace("#include <lights_fragment_maps>", L.lightMap ? `vec4 lt = texture2D(lightMap, vLightMapUv); vec3 li = lt.rgb * lt.rgb * lightMapIntensity * mix(.55, 1.08, smoothstep(.0, .75, gH)); irradiance += li;
           float so = clamp(dot(li, vec3(.33)) * .62, 0., 1.); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * so;`
           : `iblIrradiance += getIBLIrradiance(geometryNormal); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);`);
+      d.more?.edit?.(sh, L);
     };
-    m.customProgramCacheKey = () => `real:${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
+    m.customProgramCacheKey = () => `real:${d.more?.key ?? ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
     m.name = "real-" + name; made.set(name, m);
     return m;
   };

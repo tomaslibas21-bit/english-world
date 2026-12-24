@@ -23,6 +23,8 @@ export interface PieceOpts {
   fine?: boolean;
   /** seen from the other side (the rows run left) */
   flip?: boolean;
+  /** not drawn (it keeps its place in the light map, so nobody has to bake again) */
+  gone?: boolean;
 }
 interface Piece { mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
 
@@ -169,7 +171,7 @@ export class Kit {
   /** One mesh a material (and one more for what casts no shadow). */
   build(mats: (name: string) => THREE.Material, S = 2048, cell = 0): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
-    for (const p of this.pieces) { let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
+    for (const p of this.pieces) { if (p.o.gone) continue; let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, ps] of by) {
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);

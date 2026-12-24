@@ -176,9 +176,9 @@ export class Plants {
   *all(): Generator<[THREE.BufferGeometry, THREE.Matrix4]> { for (const k of this.kinds) if (k.cast) for (const q of k.at) yield [k.solid, q.m]; }
 }
 
-export function buildPlants(tier: Tier, time: { value: number }): Plants {
-  const pc = tier === "pc", sheet = sprigs(pc ? 512 : 256), P = new Plants(pc, sheet), r = rng(77);
-  const mat = (trans: RGB, rough: number, amb: RGB = [1, 1, 1], glow = 0) => looseMaterial({ tier }, { side: THREE.DoubleSide, roughness: rough, envMapIntensity: 0.62, map: sheet, alphaTest: 0.45, alphaToCoverage: true }, (sh) => {
+/** What every leaf is made of: it lets the sun through (`trans`), moves in the wind; `sheet`: the sprigs (foliage.ts). */
+export function leafMaterial(tier: Tier, time: { value: number }, sheet: THREE.Texture, trans: RGB, rough: number, amb: RGB = [1, 1, 1], glow = 0): THREE.Material {
+  return looseMaterial({ tier }, { side: THREE.DoubleSide, roughness: rough, envMapIntensity: 0.62, map: sheet, alphaTest: 0.45, alphaToCoverage: true }, (sh) => {
     sh.uniforms.uTime = time; sh.uniforms.uTrans = { value: new THREE.Vector3(...trans) }; sh.uniforms.uAmb = { value: new THREE.Vector4(...amb, glow) };
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nattribute vec4 aSway; attribute vec4 aCol; varying vec3 vLeaf; ${WIND_GLSL}`)
       .replace("#include <project_vertex>", "vLeaf = aCol.rgb * aCol.rgb * 1.6; vec4 wP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwP = instanceMatrix * wP;\n#endif\nwP = modelMatrix * wP; wP.xyz += windAt(wP.xyz, aSway.x * 1.275 * .075); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;");
@@ -191,6 +191,10 @@ export function buildPlants(tier: Tier, time: { value: number }): Plants {
       // (light that has already gone through other leaves is green, and little of the sky mirrors under a crown)
       .replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\niblIrradiance = iblIrradiance * uAmb.rgb + vec3(1., .92, .7) * uAmb.a; radiance *= mix(1., .5, step(.001, uAmb.a));");
   }, "leaf");
+}
+export function buildPlants(tier: Tier, time: { value: number }): Plants {
+  const pc = tier === "pc", sheet = sprigs(pc ? 512 : 256), P = new Plants(pc, sheet), r = rng(77);
+  const mat = (trans: RGB, rough: number, amb: RGB = [1, 1, 1], glow = 0) => leafMaterial(tier, time, sheet, trans, rough, amb, glow);
   const green = mat([1.5, 1.55, 0.5], 0.52, [1.05, 1.06, 0.72], 0.55), petal = mat([1.0, 0.75, 0.85], 0.7), stiff = mat([0.25, 0.3, 0.15], 0.5), near = pc ? 34 : 16, mid = pc ? 80 : 42;
   // palms, trees
   for (let v = 0; v < 3; v++) { const at = PALMS.filter((_, i) => i % 3 === v).map(([x, z, h, a], i) => { const c = crownOf(x, z, h, a); return { p: c, yaw: i * 1.7 + v, s: h / 8.6, c: L([1, 1, 1], 0.9 + r() * 0.2, r() * 0.15) }; }); P.kind("palm" + v, [palm(v, pc ? 21 : 17, pc ? 40 : 20), palm(v, 18, pc ? 20 : 11), palm(v, 14, 8)], [near, mid], green, at); }
@@ -243,3 +247,6 @@ export function makeForest(renderer: THREE.WebGLRenderer, sun: { dir: THREE.Vect
     }` });
   const o = new THREE.Mesh(g, mat); o.frustumCulled = false; o.name = "real-forest"; o.userData.dispose = () => rt.dispose(); return o;
 }
+/** The plants' shapes for places outside the town (west/ uses them: keep the names if you make them better). */
+export type Growth = Shape;
+export const GROW = { shape, add, quat, frond, leaf, twigs, cloud, limbs, leafy, crown, palm, potPalm, bigLeaves, agave, bush, shrub };
