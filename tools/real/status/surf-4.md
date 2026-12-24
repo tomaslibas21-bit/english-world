@@ -19,3 +19,8 @@ Phone 187,000 triangles, computer 601,000 to 634,000: as before. No new download
 ## Open
 - Not seen on a real phone; the two who look over were not filmed in the full game.
 - Falling was not looked at.
+
+## Fifth round (25 December, 1:37; beside `surf-turn.jpg`: 8.1 before, 8.4 now)
+- **Light as on the photograph** (measured: ours was a fifth too bright everywhere): out on the sea the exposure goes down by 23 % (`cinematic.ts`, `drawLesson`): deep blue sky, clouds with shade in them, green water. On the test page the same (`ev` 0.77).
+- **The board and who stands on it are mirrored in the water before them** (`surf/water.ts`), broken up by the ripples; no second picture is drawn for it.
+- White on the wave's face is threads now, not painted patches (`lace`).
