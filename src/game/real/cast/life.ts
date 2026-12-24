@@ -68,7 +68,7 @@ export class Life {
     if (sit) this.sitting(this.place.seat ?? 0.48); else this.standing();
     // ---- arms: the recording's, unless a counter or some work has them
     const free = talk * (0.55 + 0.45 * Math.sin(t * 0.55 + 2 * wob(0.21, 3))) * this.lively, work = this.work && !this.listen && talk < 0.5 ? 1 : 0; this.busy = near(this.busy, work, dt, 2.6); this.desk = this.new ? (desk ? 1 : 0) : near(this.desk, desk ? 1 : 0, dt, 3); this.new = false; this.up = near(this.up, Math.max(0, Math.min(1, free * 1.5)), dt, 2.2);
-    let gl: Grip = mixGrip(GRIPS.rest, GRIPS.open, 0.25 + 0.5 * talk * (0.5 + 0.5 * wob(0.9, 2))), gr: Grip = mixGrip(GRIPS.rest, GRIPS.open, 0.25 + 0.6 * talk * (0.5 + 0.5 * wob(1.1, 5)));
+    let gl: Grip = mixGrip(GRIPS.hang, GRIPS.open, 0.7 * talk * (0.5 + 0.5 * wob(0.9, 2))), gr: Grip = mixGrip(GRIPS.hang, GRIPS.open, 0.8 * talk * (0.5 + 0.5 * wob(1.1, 5)));
     const flat = (sd: 1 | -1, yaw: number, palm = -1) => this.hands[sd > 0 ? 0 : 1].turn(va.set(Math.sin(yaw), -0.10, Math.cos(yaw)), vb.set(0, palm, 0), Q());
     this.touch.begin(); if (this.mug) this.mug.visible = !!desk && pose === "counter";
     if (desk) { const H = this.resting(desk.y, desk.z, sit), y = desk.y + 0.034, T = this.touch; if (this.mug) { this.mug.position.copy(H.mug); T.put(H.mug.x, desk.y, H.mug.z, 0.118, 0.118, 0, 1.3); T.put(H.mug.x + 0.010, desk.y, H.mug.z, 0.22, 0.20, 0, 0.7); }
