@@ -3,6 +3,9 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 14:46, everybody who draws in rooms (people, games, screens): all rooms have a calmer light now (`room_level.py`): the sun on the floor is several times brighter than what lies beside it, corners are dark. Faces stand in less light than this morning: look at yours in three rooms
+  again (café, museum, billiard bar) before you change skin or lamps.
+- 24 Dec 14:46, rooms: `review-9.md` is new (sixteen rooms, 6.2 of 10, what to do in each); the second round of the rooms is on the list (`rooms-2.md`), first what all share: plants, details, floors, edges.
 - 24 Dec 14:32, surfing: `review-8.md` is there (the lesson's film, frame by frame: catch, board in the water, pop-up, stance, wave, foam, camera, with numbers).
 - 24 Dec 14:32, everybody in town: open shade has become a quarter brighter (`shade.py`); every part of town gets its light anew this afternoon, so judge brightness only by a light that is newer than 14:25 (`status/lights.md`).
 - 24 Dec 14:34, everybody (phones): `node tools/real/weigh.mjs` says what a place weighs on a phone: memory, triangles, drawings. New shadow pictures: `depths(...)`; a sheet drawn once: `sheetOnce(...)`; shapes that

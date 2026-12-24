@@ -30,6 +30,12 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: west | `town.md` | done, 24 Dec 14:42 |
 | Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | taken, 24 Dec 14:42 |
 | Games B: lotería, karaoke, cinema | `games.md` | taken, 24 Dec 14:42 |
+| Rooms, second round S: what all share | `rooms-2.md` | free |
+| Rooms, second round D: airport, museum, hotel, bus station | `rooms-2.md` | free |
 | Town: small life | `town.md` | free |
+| Rooms, second round A: Lucía, El Muelle, market, billiard bar | `rooms-2.md` | free |
+| Rooms, second round C: flat, Dan's house, Línea Clara, Brotecito, gym | `rooms-2.md` | free |
 | The sound of the place | `sound.md` | free |
+| Rooms, second round B: bank, pharmacy, clinic, post, police, town hall, visitors | `rooms-2.md` | free |
+| Rooms, second round E: Hilos, salon, Tienda El Faro, car rental | `rooms-2.md` | free |
 | Games D: gym, photo walk, phone, library | `games.md` | free |
