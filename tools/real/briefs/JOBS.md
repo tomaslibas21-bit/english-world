@@ -106,7 +106,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Small games 5: karaoke: the free hand, the face, hair and shorts (until 1:45) | `review-23.md` B | done, 25 Dec 00:14 (hand, face, chest; hair and shorts not)  |
 | Movement 8: braking, turning round, landing: from recorded people (until the usage ends) | `review-24.md` A | taken, 25 Dec 00:58 (by a helper who has the recordings) |
 | Movement 9: weight in jog and run, shirt and hair that follow (until the usage ends) | `review-24.md` B | done, 25 Dec 00:53 (not: folds of the shorts) |
-| Driving 5: over the door, camera, kerbs, shade under the car, driver, lamps (until the usage ends) | `review-26.md` | taken, 25 Dec 00:56 |
+| Driving 5: over the door, camera, kerbs, shade under the car, driver, lamps (until the usage ends) | `review-26.md` | done, 25 Dec 01:45 (not: reflections on the bonnet on phones, light in the taxi; notes: `status/driving-5.md`) |
 | Phones 3: every picture under 515,000 triangles, upright and sideways, rooms too | `phones.md` | taken, 25 Dec 1:22 |
 | Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | taken, 25 Dec 1:10 |
 | Streets 5: what ends in the air or is unfinished (station, police, hotel, clinic, lighthouse) | `review-28.md` | taken, 25 Dec 01:28 (made already by the chat that has Streets 6, comes in at 1:45: points 2, 3, 4, the pipe of 5, the wooden poles of 9; please leave these) |
