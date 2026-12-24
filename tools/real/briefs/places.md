@@ -34,7 +34,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game phone calls |  | review-13, review-15 | 7.8 | 3 |  | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.1 | 6 | 23:16 | (three rounds came in at 23:15 from the chat of 21:25: look first) the ceiling's sheets striped harder than on the photograph; the low shelf by the door busier than its red board |
-| game barista | `barista-serving.jpg` | review-13, review-15 | 7.2 | 3 |  | the learner's shirt is soft and even; cups on the left are cut by the picture's edge |
+| game barista | `barista-serving.jpg` | review-13, review-15 | 7.2 | 3 | 23:28 | the learner's shirt is soft and even; cups on the left are cut by the picture's edge |
 | room office | `room-office.jpg` | review-14 | 7.8 | 5 |  | pale oak without grain; carpet flat |
 | room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
