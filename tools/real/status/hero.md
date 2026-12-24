@@ -31,6 +31,15 @@ Done
   lids by hand-read points, ears by 31 marks (they stood 12 mm too far back), lips straight from the pictures; her mouth is half the calm close-up, half the older picture.
   The skin is the pictures' own: pores, moles, stubble, brows, lines of the lips, laid on one sheet per person (`hero-*-face.webp`, phones `-s`), their light taken out, their
   colours tuned against our own drawing. `hero-skin.ts` makes relief and gloss from it. On top grow only a few fine brow hairs and the lashes, which stand on the drawn edge of the lid.
+- Second round on the faces (24 December, night): after every fitting round the heads are evened out (`EVEN=1`, `even` in `face/hero.py`): nose and ears take the mean of both sides, the shift
+  is smooth from point to point (the finder's points pull one by one: that had given her nose a ridge beside its middle and put her left ear 13 mm further out than the right). Still 0.5 to 0.7 mm
+  from the pictures from in front and three quarters, 1.1 from the side. What the head has itself is taken off its skin (`finish` in `face/skin.py`): lashes round the lids, the line between the
+  lips, shade at the corners of eyes and mouth, the holes of her nose. Lips close (the lower one goes on behind the upper) and run out thin at the corners; which points belong to the upper lip is
+  told by how they hang together, not by their height. Eyes: brown with a dark rim, whites 12 % darker and warmer, a pink corner, less of the sky in them. Lashes sweep outwards and bend under
+  the lid's fold instead of running into it. She rests with a trace of a smile (0.15), and every smile reaches the eyes (`squint`).
+- Hairlines: hers 3 to 10 mm lower, thin bent baby hairs in all directions, roots as dark as the lengths, a thin line of skin at the parting; her left ear is free: hair runs over its top and falls
+  behind it. His: a small peak, dips beside it, hairs that sweep outwards, a few long ones that hang into the forehead.
+- His shirt: folds from shoulders, armpits and over the belt (`FOLDS` in `hero-wear.ts`, the two sides differ), buttons with four holes.
 - His hairline, temples and sideburns are the pictures' too (`EDGE` in `hero-crop.ts`). Her hair: dark at the roots, gold from the ears down, the parting shows only in front and
   hair runs back over it behind (no more notch at the crown), more air at the temples.
 - His hair falls into strands on top and fades out in the neck; hers lies closer, behind one shoulder and in front of the other.
