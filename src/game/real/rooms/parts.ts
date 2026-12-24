@@ -93,7 +93,7 @@ export const curtainRod = (R: RoomSet, side: Side, x0: number, x1: number, y: nu
 const WARM: RGB = [6.5, 4.4, 2.3];
 /** Shades of wicker as on photographs: honey brown, not white. */
 /** Lamps (or anything) of `tule` made in `fn` are woven of thin canes instead (`mimbre`): outside as dark as `out`, inside `inn`. */
-export function wicker(k: Kit, fn: () => void, out: RGB = [1.05, 0.98, 0.9], inn: RGB = [1.35, 1.12, 0.84]) { const n = k.pieces.length; fn(); let i = 0; for (const p of k.pieces.slice(n)) if (p.mat === "tule") { p.mat = "mimbre"; p.o = { ...p.o, tint: i++ % 2 ? inn : out }; } }
+export function wicker(k: Kit, fn: () => void, out: RGB = [1.05, 0.98, 0.9], inn: RGB = [1.35, 1.12, 0.84]) { const n = k.pieces.length; fn(); let i = 0; for (const p of k.pieces.slice(n)) if (p.mat === "tule" || p.mat === "trenza") { p.mat = "mimbre"; p.o = { ...p.o, tint: i++ % 2 ? inn : out }; } }
 const WICKER: RGB = [0.80, 0.58, 0.35];
 /** What the woven lamps are made of: flat strands of palm over and under each other, each its own tone, dark where one goes under, light between them near the bulb. */
 MORE.trenza = { surf: "tule", special: "in", rough: 1.1, env: 0.3, more: { key: "trenza:", alb: `{ vec2 q = vMapUv * .5 / vec2(.015, .010); vec2 id = floor(q), f = fract(q) - .5; float over = mod(id.x + id.y, 2.), a = mh(vec2(over > .5 ? id.y : id.x, over) * .37 + 3.1), l = over > .5 ? cos(f.y * 3.1416) * (.74 + .26 * cos(f.x * 3.1416)) : cos(f.x * 3.1416) * (.74 + .26 * cos(f.y * 3.1416)), far = smoothstep(1.1, .35, max(fwidth(q.x), fwidth(q.y))); alb = mix(vec3(dot(alb, vec3(.33))) * vec3(1.22, 1.02, .78), alb, .5); alb *= mix(.80, (.24 + .90 * l) * (.72 + .56 * a), far); }` } };
