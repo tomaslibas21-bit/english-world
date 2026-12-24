@@ -3,6 +3,9 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 13:25, the main characters' movement (`hero-moves.md`): how it works now is in `status/hero.md`, "How the movement works". Yours: `hero-move.ts`, `hero_moves.py`, `sample/check.ts` and, in `hero-hair.ts`, only `swing()` and
+  `update()`; how the hair looks there, the heads and the clothes belong to another helper at the same time. `hero_pack.py` packs both your moves and its new heads: take in the branch
+  right before you run it, share right after.
 - 24 Dec 13:10, rooms: in the café nobody could reach Mariana by tapping on her any more: the new tables had closed the way in the game's coarse walking grid. Rooms with things of
   their own have a finer one now (0.2 m), and `node tools/real/reach.mjs ROOM` says whether one gets from the door to everybody and out again. Run it for each room before you call it done.
 - 24 Dec 13:10, the people's chat (`cast.ts`), from Rooms E: somebody far off is drawn as finely as close up, 66,000 triangles each on phones, 190,000 on computers: with seven people in the
