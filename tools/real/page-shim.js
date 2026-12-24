@@ -98,6 +98,7 @@
 
   // ---- voices. The recorded ones aren't on this page, so the device's own voice reads the lines (the game does that by itself). The natural
   // voices come first in its list, and a line the device keeps silent about ends after the time it takes to read it: a talk always goes on.
+  let voice = ""; // (the one that spoke last)
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
     const S = Object.getPrototypeOf(speechSynthesis), list = S.getVoices, speak = S.speak, odd = (v) => /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/.test(v.name);
     S.getVoices = function () { const all = [...list.call(this)]; return [...all.filter((v) => !odd(v)), ...all.filter(odd)]; };
@@ -106,7 +107,7 @@
       const end = () => { if (!over) { over = true; u.dispatchEvent(new Event("end")); } }, within = (ms) => { clearTimeout(timer); timer = setTimeout(end, ms); }, silent = () => within(Math.min(2200 + long * 62, 1350 + u.text.length * 118)); // (a little before the game itself would stop and ask for a tap)
       u.addEventListener("start", () => { on = true; within(3000 + long * 140); /* (some voices never say that they are done) */ }); u.addEventListener("end", () => { over = true; clearTimeout(timer); });
       if (failed) u.onerror = (e) => { if (!on && !/canceled|interrupted/.test(e.error)) silent(); else failed.call(u, e); };
-      silent(); speak.call(this, u);
+      silent(); if (u.voice) voice = u.voice.name; speak.call(this, u);
     };
     // (phones let a page speak only after it has spoken once from a tap)
     addEventListener("pointerup", () => { try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speak.call(speechSynthesis, u); } catch { /* (then it stays silent) */ } }, { once: true, capture: true });
@@ -157,7 +158,7 @@
     for (const k of ["error", "warn"]) { const old = console[k]; console[k] = (...a) => { say(`${k} ${a.map(String).join(" ").slice(0, 260)}`); old.apply(console, a); }; }
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.responseStatus >= 400) say(`${e.responseStatus} ${e.name.slice(here.length)}`); }).observe({ type: "resource", buffered: true });
     const frame = (t) => { n++; if (last) long = Math.max(long, t - last); last = t; requestAnimationFrame(frame); }; requestAnimationFrame(frame);
-    setInterval(() => { head = `${phone ? "phone" : "computer"} ${innerWidth}x${innerHeight}@${devicePixelRatio.toFixed(2)}, ${n / 2} pictures a second, longest ${Math.round(long)} ms${performance.memory ? `, ${Math.round(performance.memory.usedJSHeapSize / 1e6)} MB` : ""}, ${used.size} packs open, microphone ${!Speech ? "none" : Speech.off ? "off" : "on"}, sound ${window.__ew?.audio?.ctx?.state ?? "not yet"}, voice ${window.speechSynthesis?.getVoices().find((v) => /^es/i.test(v.lang))?.name ?? "none for Spanish"}`; n = 0; long = 0; draw(); }, 2000);
+    setInterval(() => { head = `${phone ? "phone" : "computer"} ${innerWidth}x${innerHeight}@${devicePixelRatio.toFixed(2)}, ${n / 2} pictures a second, longest ${Math.round(long)} ms${performance.memory ? `, ${Math.round(performance.memory.usedJSHeapSize / 1e6)} MB` : ""}, ${used.size} packs open, microphone ${!Speech ? "none" : Speech.off ? "off" : "on"}, sound ${window.__ew?.audio?.ctx?.state ?? "not yet"}, voice ${voice || (window.speechSynthesis?.getVoices().some((v) => /^es/i.test(v.lang)) ? "ready" : "none for Spanish")}`; n = 0; long = 0; draw(); }, 2000);
     setInterval(() => { const q = (s) => document.querySelector(s), now = q("button.ts-go") ? "title page" : q(".real-veil:not(.gone)") ? "pictures of the town" : q(".flight") ? "flight" : q(".ew-loading") ? "logo" : "in the game"; if (now !== was) say(`== ${(was = now)}`); }, 60);
     addEventListener("DOMContentLoaded", () => document.body.append(box, dot)); addEventListener("click", (e) => { if (e.target.closest?.("button.ts-go")) say("== Start pressed"); }, true);
   }

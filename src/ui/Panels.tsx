@@ -595,6 +595,8 @@ function Settings({ close }: { close: () => void }) {
               Object.assign(p, emptyProgress());
             });
             clearPhotos();
+            // (the town runs on until the new page is there: it would write down its place once more, and whoever starts next would stand there, without the flight)
+            useStore.setState({ updateProgress: () => {} });
             location.reload();
           }}>{L("Ištrinti")}</button>
         </div>
