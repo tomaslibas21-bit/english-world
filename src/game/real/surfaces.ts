@@ -217,6 +217,15 @@ export const SURFACES: Record<string, Surface> = {
   pintura: { s: 1.6, d: 0.0002, glsl: `
     float a = fbm(p * 60., 60., 2), b = fbm(p * 3., 3., 3); col = vec3(.96) * (.99 + b * .012); h = .5 + (a - .5) * .12; r = .62 + b * .08;` },
   plain: { s: 1, d: 0.0004, glsl: `float a = fbm(p * 12., 12., 4); col = vec3(.95 + a * .08); h = a; r = .55 + a * .1;` },
+  // (a sports hall's floor of narrow oiled strips, 67 mm wide, each from another tree; the varnish has gone in patches and dirt sits in the joints)
+  duela: { s: 2.4, d: 0.0011, big: true, glsl: `
+    float y = p.y * 36., row = floor(y), f = fract(y); float n0 = h1(vec2(mod(row, 36.), 5.)); float X = p.x * 3. + n0 * 7.; float bx = floor(X), fx = fract(X); vec2 id = vec2(mod(bx, 3.) + mod(row, 36.) * 5., n0); float n = h1(id + 2.7), n2 = h1(id + 9.1); float e = min(min(f, 1. - f) * .0667, min(fx, 1. - fx) * .8), in_ = smoothstep(.0002, .0013, e);
+    float w = vnx(vec2(p.x * 3. + floor(n * 9.), p.y * 20.), vec2(3., 20.)), gr = vnx(vec2(p.x * 9. + floor(n * 40.) + w * 1.2, p.y * 260. + w * 22.), vec2(9., 260.)), po = vnx(vec2(p.x * 90. + floor(n * 70.), p.y * 900.), vec2(90., 900.)), wv = .5 + .5 * sin((f - .5 + (n2 - .5) * .8) * (9. + n * 16.) + sin((p.x + n) * 6.2832 * 2.) * 1.6 * n2 + w * 5.);
+    col = mix(vec3(.30,.165,.075), vec3(.70,.455,.245), clamp(gr * .5 + wv * .28 + (n - .5) * .75 + .22, 0., 1.)); col = mix(col, col * vec3(1.12,.86,.72), step(.7, n2) * .8); col *= .82 + .26 * po; vec2 kn = vec2((fx - .3 - .4 * n) * .8, (f - .5) * .0667); col = mix(col, col * vec3(.34,.24,.18), step(.86, n) * exp(-dot(kn, kn) * 6000.));
+    float bare = smoothstep(.52, .7, fbm(p * 3. + 2., 3., 5)); col = mix(col, vec3(dot(col, vec3(.33))) * vec3(1.32,1.16,.98), bare * .5); float hs = smoothstep(.70, .76, vnx(vec2(p.x * 14., p.y * 60.), vec2(14., 60.))) * .16; col *= 1. - hs; col *= in_ * .86 + .14; h = in_ * .84 + gr * .1 + po * .05; r = mix(.95, .38 + bare * .34 + gr * .08, in_);` },
+  // (rubber for weights, pressed from old tyres: grain by grain, here and there a coloured one; chalk and dust rubbed into it, soles have polished it)
+  caucho: { s: 1.0, d: 0.0007, big: true, glsl: `
+    vec3 a = cells(p * 260., 260., 1.), b = cells(p * 130., 130., 1.); float big = fbm(p * 4., 4., 5), mid = fbm(p * 18., 18., 3); col = vec3(.040,.041,.043) * (.72 + .6 * h1(vec2(a.z, 3.))); col = mix(col, b.z < .06 ? vec3(.10,.15,.19) : vec3(.17,.17,.165), step(.955, fract(b.z * 7.3 + a.z * .02)) * smoothstep(.42, .25, b.x) * .8); col += vec3(.030,.028,.024) * smoothstep(.42, .75, big) + vec3(.02) * smoothstep(.6, .8, mid) * big; h = .35 + a.x * .5 + mid * .15; r = .93 - .22 * smoothstep(.5, .3, big);` },
 };
 
 export interface SurfaceTextures { map: THREE.Texture; normal: THREE.Texture; s: number }
