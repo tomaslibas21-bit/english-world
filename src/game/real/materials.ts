@@ -1,5 +1,6 @@
 // The realistic look's materials: each surface's painted texture (surfaces.ts) lit by the sun with its shadows, by the
 // light map (sky and bounce light, worked out beforehand) and, for the shine, by the surroundings caught in one picture.
+import { still } from "./squeeze";
 import * as THREE from "three";
 import { SUN_EDGE, steadyShadow } from "./light";
 import { blow } from "./sway";
@@ -179,7 +180,7 @@ function thinLine(m: THREE.MeshStandardMaterial, r: number) {
   const key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + ":wire";
 }
 
-const pics = new Map<string, THREE.Texture>(), mural = (i: number, k: number) => { const n = i + ":" + k; let t = pics.get(n); if (!t) { t = new THREE.CanvasTexture(paintMural(MURALS[i], k)); t.anisotropy = 8; pics.set(n, t); } return t; };
+const pics = new Map<string, THREE.Texture>(), mural = (i: number, k: number) => { const n = i + ":" + k; let t = pics.get(n); if (!t) { t = still(new THREE.CanvasTexture(paintMural(MURALS[i], k))); t.anisotropy = 8; pics.set(n, t); } return t; };
 export function materials(L: Look): (name: string) => THREE.Material {
   const made = new Map<string, THREE.Material>();
   return (name) => {

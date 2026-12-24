@@ -4,6 +4,7 @@
 // times 0 to 2), worked out in the shader: no light map, nothing to download, one drawing. So they can be added without working out any light again.
 //   wall(k, W, H, holes)   a whole wall (its foot along the local x, facing +z), left free where its openings are; shell(…, { wear: 1 }) does it for all four
 //   spot(k, "patch", x, y, w, h, { tint, seed, k })   one thing on a wall, from its lower left corner; ground(k, "oil", x, z, w, d, { y }) one on the floor
+import { sheetOnce } from "../thrift";
 import * as THREE from "three";
 import { rng, type Kit, type RGB, type V3 } from "../kit";
 import type { Hole } from "../street";
@@ -68,6 +69,6 @@ export function makePatina(tier: Tier): THREE.Mesh {
   const n = S.p.length / 3, idx: number[] = []; for (let i = 0; i < n; i += 4) idx.push(i, i + 1, i + 2, i, i + 2, i + 3); const g = new THREE.BufferGeometry(), put = (name: string, a: number[], c: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, c)); put("position", S.p, 3); put("aq", S.q, 2); put("as", S.s, 2); put("ak", S.k, 4); put("at", S.t, 3); g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); noPatina();
   const pc = tier === "pc", c = document.createElement("canvas"); c.width = pc ? 1024 : 512; c.height = c.width * 0.75; const x = c.getContext("2d")!; x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height); x.scale(c.width / 1024, c.width / 1024); x.textAlign = "center"; x.textBaseline = "middle";
   INKS.forEach(([a, b], i) => { const X = (i % 2) * 512, Y = Math.floor(i / 2) * 256; x.save(); x.beginPath(); x.rect(X + 4, Y + 4, 504, 248); x.clip(); x.strokeStyle = "#8a8a8a"; x.lineWidth = 7; x.strokeRect(X + 14, Y + 14, 484, 228); const line = (t: string, y: number, q: number, f: string) => { do { x.font = f.replace("#", String(q)); q *= 0.95; } while (x.measureText(t).width > 440); x.fillText(t, X + 256, Y + y); }; x.fillStyle = "#fff"; line(a, 112, 104, i % 3 === 0 ? "400 #px 'Colibri Script', 'Brush Script MT', cursive" : "900 #px 'Nunito', 'Helvetica Neue', Arial, sans-serif"); line(b, 194, 40, "700 #px 'Nunito', Arial, sans-serif"); x.restore(); });
-  const ink = new THREE.CanvasTexture(c); ink.anisotropy = 4;
+  const ink = sheetOnce(new THREE.CanvasTexture(c)); ink.anisotropy = 4;
   const m = new THREE.ShaderMaterial({ uniforms: { ink: { value: ink } }, vertexShader: "attribute vec2 aq, as; attribute vec4 ak; attribute vec3 at; varying vec2 q, s; varying vec4 k; varying vec3 t, w; void main(){ q = aq; s = as; k = ak; t = at; w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }", fragmentShader: GLSL, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), o = new THREE.Mesh(g, m); m.name = o.name = "real-patina"; o.frustumCulled = false; o.renderOrder = -1; o.castShadow = o.receiveShadow = false; return o;
 }

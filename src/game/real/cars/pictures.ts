@@ -1,5 +1,6 @@
 // The cars' own pictures, drawn when they are needed: number plates (every car another number), gauges, the radio, the badge of
 // the marque (Garza, a heron: made up here), scripts, the taxi's and the colectivo's lettering. The places: UV in tools/real/cars.py.
+import { sheetOnce } from "../thrift";
 import * as THREE from "three";
 import { rng } from "../kit";
 
@@ -52,3 +53,7 @@ function plate(x: G, w: number, h: number, text: string) {
 export function onePlate(n: number, k = 1, as = n): THREE.Texture { const [c, x] = canvas(512 * k, 256 * k); plate(x, 512 * k, 256 * k, plateText(as)); return texture(c); }
 /** 32 plates on one sheet, for many cars at once */
 export function plates(k = 1): THREE.Texture { const [c, x] = canvas(1024 * k, 1024 * k); for (let i = 0; i < 32; i++) { x.save(); x.translate((i % 4) * 256 * k, (7 - (i >> 2)) * 128 * k); plate(x, 256 * k, 128 * k, plateText(i + 101)); x.restore(); } return texture(c); }
+
+/** Both, as every car on the road and every one that is driven shares them: drawn once for a town (`fresh`: a new one is being built). */
+let kept: { k: number; sheet: THREE.Texture; plates: THREE.Texture } | null = null;
+export const pictures = (k: number, fresh = false) => (!fresh && kept?.k === k ? kept : (kept = { k, sheet: sheetOnce(sheet(k)), plates: sheetOnce(plates(k)) }));

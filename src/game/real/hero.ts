@@ -2,6 +2,8 @@
 // a linen shirt, sleeves rolled, and light chinos; she a flowered shirt over a ribbed top and denim shorts (hero-wear.ts). They
 // move by recorded steps on the real ground (hero-move.ts); her hair is hung on strands that swing (hero-hair.ts).
 import * as THREE from "three";
+import { PACE } from "./pace";
+import { pictureOnce, sheetOnce } from "./thrift";
 import { lighter } from "./cast/ahead";
 import { still } from "./squeeze";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -35,7 +37,7 @@ function print(size: number): THREE.Texture {
   for (let i = 0; i < 26; i++) { const a = r() * 6.28, l = 190 + r() * 130, sp = r() < 0.62; put(r() * 1024, r() * 1024, () => { x.rotate(a); leafOf(x, l, P.leaf, P.ground, sp); }); }
   for (let i = 0; i < 9; i++) { const a = r() * 6.28, l = 150 + r() * 90; put(((i % 3) + 0.2 + r() * 0.6) * 341, (Math.floor(i / 3) + 0.2 + r() * 0.6) * 341, () => { x.rotate(a); leafOf(x, l, P.c, P.ground, i % 2 === 0); }); }
   const spots: [number, number][] = [[190, 210], [610, 120], [880, 430], [420, 560], [130, 700], [700, 800], [930, 930]]; spots.forEach(([a, b], i) => { const q = 62 + (i % 3) * 16, ro = r() * 6; put(a, b, () => { x.rotate(ro); flower(x, q, i % 3 === 1 ? P.b : P.a, P.d, P.b); }); }); put(330, 860, () => { x.rotate(-0.25); bird(x, 0.8, P.b, P.c, P.a, P.b); }); put(800, 620, () => { x.scale(-1, 1); x.rotate(-0.1); bird(x, 0.66, P.b, P.c, P.a, P.b); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return still(t);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return sheetOnce(t);
 }
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -53,7 +55,7 @@ export interface HeroAssets { shape: string; skin: string; relief: string; /** t
 export const facePic = (A: HeroAssets, pc: boolean) => (A.face ?? A.skin.replace("-skin.", "-face.")).replace(/\.webp$/, pc ? ".webp" : "-s.webp");
 /** `ground`: the ground's height at any place in the world (without it: flat, where the root stands); `air`: off the ground, see hero-move.ts. */
 export interface Hero { /** somebody else has a say in how they move (cars/riders.ts): called when a moment's pose is ready, before it goes to the bones */ over: ((dt: number, m: Mover) => void) | null; /** the wind of driving in their own room (m/s), for hair and clothes */ wind: THREE.Vector3 | null; ground: Height | null; air: Air | null; /** in a conversation (they listen while they don't speak) */ chat: boolean; /** see hero-move.ts: sit, stool, cup, phone, call, wave, give, cross, pocket, hip, hair, watch */ pose: Pose | null; /** the seat's height for sit and stool (m) */ seat: number; /** the inside of the right hand: x out of the palm, y up along whatever it closes round, z along the fingers; for things of your own (then set `things` to false) */ grip: THREE.Group; /** what comes with each pose (a cup, a passport ...), to be shown elsewhere as well (talkacts.ts) */ held: Partial<Record<Pose, THREE.Object3D>>; /** a cup, a phone, a banknote come with their poses */ things: boolean; /** what the pose holds has just been handed over */ empty: boolean; move: Mover; /** a soft lamp on them while they are filmed (cast/lamp.ts); off: `fill` 1 */ lamp: Lamp; root: THREE.Group; who: Who; own: OwnShadow; tris: number; height: number; speed: number; head: THREE.Vector3; step: number; look: THREE.Vector3 | null; phase: number; say(s: Speech | null, clock?: () => number): void; /** `v`: how fast over the ground (m/s), `turn`: rad/s, `heading` as the root's */ update(dt: number, v: number, turn: number, cam: THREE.PerspectiveCamera, h: number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
-const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
+const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(pictureOnce(still(t))); }, undefined, no));
 /** where the packed files are: `at` is their folder, `ext` "bin", or "json" in a page of its own */
 export const heroFiles = (at: string, who: Who, ext = "bin"): HeroAssets => ({ shape: `${at}hero-${who}.${ext}`, skin: `${at}hero-${who}-skin.webp`, relief: `${at}hero-${who}-skin-h.webp` });
 
@@ -146,6 +148,7 @@ export async function makeHero(renderer: THREE.WebGLRenderer, tier: Tier, who: W
   let time = r() * 9, sp0 = 0, bl = 2, loose: { value: number }[] | null = null; const v3 = new THREE.Vector3(), vf = new THREE.Vector3(), vel = new THREE.Vector3(), near = (a: number, b: number, dt: number, sp2: number) => a + (b - a) * (1 - Math.exp(-dt * sp2)); let speech: Speech | null = null, clock: (() => number) | null = null, talk = 0; const mouth = { open: 0, wide: 0, round: 0, teeth: 0, loud: 0 };
   // (a phone draws their shade with a fifth of the triangles: cast/coarse.ts)
   const lists = pc ? null : lighter(tier, root, 0.0008, 0.002), shade = (f: () => void) => (lists ? lists.shade(f) : f());
+  let single: THREE.BufferGeometry | null | undefined; const hairs = () => (single ??= (root.children.find((o) => o.name === "hero-hairs") as THREE.Mesh | undefined)?.geometry ?? null);
   const self: Hero = {
     root, who, own, tris, move, lamp: K, over: null, wind: null, ground: null, air: null, chat: false, pose: null, seat: 0.46, grip, held, things: true, empty: false, height: man ? 1.82 : 1.70, speed: 0, head: new THREE.Vector3(), step: 0, look: null, phase: 0, say(s1, c1) { speech = s1; clock = c1 ?? null; },
     update(dt, v, turn, cam, h) {
@@ -158,8 +161,9 @@ export async function makeHero(renderer: THREE.WebGLRenderer, tier: Tier, who: W
       loose ??= root.children.flatMap((o) => { const u = ((o as THREE.Mesh).material as THREE.Material | undefined)?.userData?.loose as { value: number } | undefined; return u ? [u] : []; }); { const back = self.chat && cam.getWorldPosition(v3).sub(self.head).dot(vf.setFromMatrixColumn(root.matrixWorld, 2)) < 0; for (const u of loose) u.value = near(u.value, back ? 0 : 1, dt, 6); }
       root.updateMatrixWorld(true); self.head.setFromMatrixPosition(head.matrixWorld); long?.update(dt, self.wind ? { room: root.matrixWorld, wind: self.wind } : null); long?.far(px.value * cam.getWorldPosition(v3).distanceTo(self.head));
     },
-    shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); const off = root.children.filter((o) => o.name === "hero-brows" || o.name === "hero-fine" || ((man || !pc) && o.name === "hero-hairs")); off.forEach((o) => (o.visible = false)); shade(() => own.draw(rr, root, v3.set(0, 1.0, 0).applyMatrix4(root.matrixWorld))); off.forEach((o) => (o.visible = true)); },
+    shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); const off = root.children.filter((o) => o.name === "hero-brows" || o.name === "hero-fine" || ((man || !pc) && o.name === "hero-hairs")); off.forEach((o) => (o.visible = false)); const few = PACE.hairs < 1 ? hairs() : null, all = few?.drawRange.count ?? 0; if (few) few.setDrawRange(0, Math.floor((all * PACE.hairs) / 180) * 180); shade(() => own.draw(rr, root, v3.set(0, 1.0, 0).applyMatrix4(root.matrixWorld))); few?.setDrawRange(0, all); off.forEach((o) => (o.visible = true)); },
     dispose() { long?.dispose(); own.dispose(); tile?.dispose(); skin.dispose(); rel.dispose(); sheets.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
   };
+  /* (how the face moves is in its shape now: the lists it was worked out from go) */ for (const l of [body.m, body.mn, mo.d]) l.length = 0;
   return self;
 }

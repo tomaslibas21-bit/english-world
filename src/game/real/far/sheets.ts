@@ -2,6 +2,7 @@
 // layer of a pile of pictures drawn when the place loads (nothing to download). One pile for everything, so a whole quarter
 // is one drawing. All names are invented.
 import * as THREE from "three";
+import { loose } from "../squeeze";
 import { rng } from "../kit";
 import type { Tier } from "../materials";
 
@@ -69,5 +70,5 @@ export const WINDOWS = ["win0", "win1", "win2", "win3", "win4", "win5"].map((n) 
 export function paintSheets(tier: Tier, aniso: number): THREE.DataArrayTexture {
   const S = tier === "pc" ? 512 : 256, n = LAYERS.length, d = new Uint8Array(S * S * 4 * n), c = document.createElement("canvas"), o = document.createElement("canvas"); c.width = c.height = N; o.width = o.height = S; const x = c.getContext("2d", { willReadFrequently: S === N })!, y = o.getContext("2d", { willReadFrequently: true })!;
   LAYERS.forEach(([, , f], i) => { x.save(); f(x); x.restore(); const from = S === N ? x : y; if (S !== N) { y.clearRect(0, 0, S, S); y.drawImage(c, 0, 0, S, S); } const p = from.getImageData(0, 0, S, S).data; for (let j = 0; j < S; j++) d.set(p.subarray(j * S * 4, (j + 1) * S * 4), (i * S + (S - 1 - j)) * S * 4); }); // (v goes up)
-  const t = new THREE.DataArrayTexture(d, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as unknown as Uint8Array; t.onUpdate = null; }; return t;
+  const t = new THREE.DataArrayTexture(d, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as unknown as Uint8Array; t.onUpdate = null; }; return loose(9, t), t;
 }

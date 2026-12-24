@@ -3,6 +3,7 @@
 // relief as a normal map with its hollows' shade. Colours are kept as square roots (more steps in the darks).
 import * as THREE from "three";
 import { loose, still } from "./squeeze";
+import { THRIFT } from "./thrift";
 
 export const NOISE = `
 float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -256,7 +257,7 @@ export interface SurfaceTextures { map: THREE.Texture; normal: THREE.Texture; s:
 /** What is painted already, and how many use it (the town, a room): the same surface is never on the card twice. */
 const painted = new WeakMap<THREE.WebGLRenderer, Map<string, { t: SurfaceTextures; rt: THREE.WebGLRenderTarget; n: number }>>(), owner = new WeakMap<SurfaceTextures, () => void>();
 /** (how far a relief may be off, squeeze.ts) */
-const LOOSE = 20;
+const LOOSE = 20, LOOSE_PC = 12;
 /** Whoever asked for them needs them no more. */
 export const freeSurfaces = (s: Record<string, SurfaceTextures>) => { for (const [k, t] of Object.entries(s)) { owner.get(t)?.(); delete s[k]; } };
 
@@ -282,7 +283,7 @@ export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names
     quad.material = m; renderer.setRenderTarget(rt); renderer.compile(scene, cam); todo.push({ m, rt });
     const e = { t: (out[n] = { map: rt.textures[0], normal: rt.textures[1], s: f.s }), rt, n: 1 }; have.set(key, e); owner.set(e.t, () => { if (--e.n > 0) return; e.rt.dispose(); if (have.get(key) === e) have.delete(key); });
   }
-  for (const { m, rt } of todo) { quad.material = m; renderer.setRenderTarget(rt); renderer.render(scene, cam); m.dispose(); still(rt.textures[0]); loose(LOOSE, rt.textures[1]); }
+  for (const { m, rt } of todo) { quad.material = m; renderer.setRenderTarget(rt); renderer.render(scene, cam); m.dispose(); still(rt.textures[0]); loose(THRIFT.phone ? LOOSE : LOOSE_PC, rt.textures[1]); }
   renderer.setRenderTarget(keep); renderer.toneMapping = tone; quad.geometry.dispose();
   return out;
 }

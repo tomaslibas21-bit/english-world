@@ -2,7 +2,7 @@
 // (drawn once), and the haze: the town's own (light.ts), which stops growing far out, so hills still show as pale outlines a kilometre away.
 import * as THREE from "three";
 import { SKY_GLSL, SUN, SUN_COLOR, hazeOf } from "../light";
-import { depths } from "../thrift";
+import { bare, depths } from "../thrift";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "../materials";
 
 /** (all light until the picture is drawn) */
@@ -24,6 +24,6 @@ export const OUT = `
 export function drawShade(r: THREE.WebGLRenderer, group: THREE.Object3D, S: number, lo: THREE.Vector3, hi: THREE.Vector3) {
   const cam = new THREE.OrthographicCamera(), c = lo.clone().add(hi).multiplyScalar(0.5), v = new THREE.Vector3(), b = new THREE.Box3(); cam.position.copy(c).addScaledVector(SUN, 900); cam.lookAt(c); cam.updateMatrixWorld(true); for (const x of [lo.x, hi.x]) for (const y of [lo.y, hi.y]) for (const z of [lo.z, hi.z]) b.expandByPoint(v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse)); Object.assign(cam, { left: b.min.x, right: b.max.x, bottom: b.min.y, top: b.max.y, near: -b.max.z - 40, far: -b.min.z + 40 }); cam.updateProjectionMatrix();
   const h = Math.round((S * (b.max.y - b.min.y)) / (b.max.x - b.min.x)), d = new THREE.DepthTexture(S, h, THREE.FloatType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; const rt = depths(S, h, d), sc = new THREE.Scene(), up = group.parent, hid: THREE.Object3D[] = [];
-  group.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.visible && !o.castShadow) { o.visible = false; hid.push(o); } }); sc.add(group); sc.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); const t = r.getRenderTarget(), en = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(rt); r.clear(); r.render(sc, cam); r.setRenderTarget(t); r.shadowMap.enabled = en; for (const o of hid) o.visible = true; sc.overrideMaterial.dispose(); sc.remove(group); up?.add(group);
+  group.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.visible && !o.castShadow) { o.visible = false; hid.push(o); } }); sc.add(group); sc.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); const t = r.getRenderTarget(), en = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(rt); r.clear(); r.render(sc, cam); r.setRenderTarget(t); bare(r, rt); r.shadowMap.enabled = en; for (const o of hid) o.visible = true; sc.overrideMaterial.dispose(); sc.remove(group); up?.add(group);
   SHADE.map.value = d; SHADE.r.value = 1.3 / S; SHADE.m.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse); return rt;
 }

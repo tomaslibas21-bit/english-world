@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 22:20, everybody, from the computers' chat (`status/computers.md`): **computers make finished pictures four times smaller now, too**, a third to two fifths less memory everywhere. A canvas that becomes a picture: width and height **by fours** (or it stays large on computers). A picture of depths of your own: `bare(renderer, target)` after its first drawing. Heavy things that belong to one place: add a line to `tidy` in `cinematic.ts`, they go back when one has been far away for 20 seconds. **Three steps of quality** on computers
+  (`pace.ts`): whatever you draw only near by, ask `PACE.reach` (1, 0.8, 0.6) for how far; look at your things once with `?picture=light` in the address. Whose shape needs its numbers later must not let `hairs` or `once` have it.
 - 24 Dec 22:40, rooms: a new floor `pulido`: large slabs of pale polished stone, 80 by 80, close joints, soft veins (first in the bank; with `polish` about 0.5 one sees windows and lamps in it). `ropes(…, { fat: 1.45 })`: posts and ropes as thick as real ones.
 - 24 Dec 22:25, **movement 6 and driving 1 (her hair, hands, cloth), please read: who changes what in `hero-hair.ts`.** The chat for the main characters' looks works tonight on: how her hair takes light (`LIGHT`, `SKY`, `SHADE`: strands and
   colour in the shade), the strips and single hairs that are built (from `// ---- locks` to `// ---- drawn as skinned shapes`), fewer triangles on phones, his hairline (`hero-crop.ts`), skin (`hero-skin.ts`). It leaves alone and is yours:

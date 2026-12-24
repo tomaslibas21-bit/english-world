@@ -1,10 +1,10 @@
-// Makes finished pictures four times smaller on a phone's graphics card, while one plays and without anybody seeing it: painted surfaces, leaves, signs, skins.
+// Makes finished pictures four times smaller on the graphics card, while one plays and without anybody seeing it: painted surfaces, leaves, signs, skins.
 // The card does the work itself, a band of a picture at a time (each 4 x 4 points become two colours and how near each point is to one of them), in the form phones read directly
-// (ASTC; a computer's BC7 is there for the checks). Then the small picture is laid beside the large one and compared: only when nobody could tell them apart does it take its place.
+// (ASTC; computers read BC7, the finest of the three, and very old ones BC3). Then the small picture is laid beside the large one and compared: only when nobody could tell them apart does it take its place.
 import * as THREE from "three";
 import { THRIFT } from "./thrift";
 
-type Kind = "astc" | "bc7";
+type Kind = "astc" | "bc7" | "bc3";
 type GL = WebGL2RenderingContext;
 /** How much a point may be off, on average (0-255): below what one sees even four times as large. Leaves and rough ground may be off a little more (`loose`). */
 const FINE = 6;
@@ -14,15 +14,22 @@ export function still<T extends THREE.Texture>(...l: T[]) { if (THRIFT.on) for (
 /** The same for leaves and rough ground, where nobody finds a point again. */
 export function loose(off: number, ...l: THREE.Texture[]) { for (const t of l) t.userData.loose = off; still(...l); }
 /** What has been done, for `tools/real/squeeze.mjs`. */
-export const SQUEEZED: { size: string; off: number; ok: boolean; name: string; mb: number }[] = [];
+export const SQUEEZED: { size: string; off: number; most: number; ok: boolean; name: string; mb: number }[] = [];
 
 // how near a point is to the second colour: 12 steps (three colours) or 6 (with a fourth channel), the numbers ASTC has for them, in their order
 const steps = (bits: number, C: number, B: (m: number) => number) => { const l: [number, number][] = []; for (let v = 0; v < 3 << bits; v++) { const m = v & ((1 << bits) - 1), a = m & 1 ? 127 : 0; let t = ((v >> bits) * C + B(m)) ^ a; t = (a & 32) | (t >> 2); l.push([v, t > 32 ? t + 1 : t]); } return l.sort((p, q) => p[1] - q[1]); };
 const S12 = steps(2, 23, (m) => (m & 2 ? 69 : 0)), S6 = steps(1, 50, () => 0), list = (n: string, l: number[], t = "int") => `const ${t} ${n}[${l.length}] = ${t}[${l.length}](${l.map((x) => (t === "float" ? (x / 64).toFixed(6) : x)).join(",")});\n`;
 const HEAD = `precision highp float; precision highp int; precision highp sampler2D;
-uniform sampler2D map; uniform int lod, row; uniform bool curve;
+#ifdef PILE
+precision highp sampler2DArray; uniform sampler2DArray map; uniform int layer;
+#define GET(p, l) texelFetch(map, ivec3(p, layer), l)
+#else
+uniform sampler2D map;
+#define GET(p, l) texelFetch(map, p, l)
+#endif
+uniform int lod, row; uniform bool curve;
 vec4 P[16];
-vec4 at(ivec2 p){ vec4 c = texelFetch(map, min(p, textureSize(map, lod) - 1), lod); if (curve) c.rgb = mix(c.rgb * 12.92, 1.055 * pow(max(c.rgb, vec3(1e-6)), vec3(1. / 2.4)) - .055, step(.0031308, c.rgb)); return c * 255.; }
+vec4 at(ivec2 p){ vec4 c = GET(min(p, textureSize(map, lod).xy - 1), lod); if (curve) c.rgb = mix(c.rgb * 12.92, 1.055 * pow(max(c.rgb, vec3(1e-6)), vec3(1. / 2.4)) - .055, step(.0031308, c.rgb)); return c * 255.; }
 uvec4 B; int at_ = 0;
 void put(int v, int n){ uint u = uint(v) & ((1u << uint(n)) - 1u); int w = at_ >> 5, s = at_ & 31; B[w] |= u << uint(s); if (s + n > 32) B[w + 1] |= u >> uint(32 - s); at_ += n; }
 // the line through the 16 points along which they differ most, and where its two ends are
@@ -38,11 +45,17 @@ void fit(inout vec4 a, inout vec4 b, float n){ for (int z = 0; z < 2; z++) { vec
 layout(location = 0) out uvec4 o0;
 `;
 const READ = `ivec2 q = ivec2(gl_FragCoord.xy) * 4 + ivec2(0, row * 4); bool full = true; for (int i = 0; i < 16; i++) { P[i] = at(q + ivec2(i & 3, i >> 2)); if (P[i].a < 254.4) full = false; }
+  if (curve && !full) { /* (where nothing is to be seen the colour of what is beside it stands: black there would darken its edge) */ vec4 k = vec4(0.); for (int i = 0; i < 16; i++) k += vec4(P[i].rgb, 1.) * P[i].a; if (k.a > 40.) for (int i = 0; i < 16; i++) if (P[i].a < 24.) P[i].rgb = k.rgb / k.a; }
   B = uvec4(0u); vec4 a, b; `;
 const BC7 = HEAD + `void ends(vec4 v, out ivec4 q, out int p){ ivec4 q0 = ivec4(clamp(floor(v / 2. + .5), 0., 127.)), q1 = ivec4(clamp(floor((v - 1.) / 2. + .5), 0., 127.)); vec4 e0 = vec4(q0 * 2) - v, e1 = vec4(q1 * 2 + 1) - v; if (dot(e0, e0) < dot(e1, e1)) { q = q0; p = 0; } else { q = q1; p = 1; } }
 void main(){ ${READ} line(a, b); fit(a, b, 15.); ivec4 qa, qb; int pa, pb; ends(a, qa, pa); ends(b, qb, pb); vec4 A = vec4(qa * 2 + pa), F = vec4(qb * 2 + pb), d = F - A; float n = max(dot(d, d), 1e-6); int w[16];
   for (int i = 0; i < 16; i++) w[i] = int(clamp(dot(P[i] - A, d) / n, 0., 1.) * 15. + .5); if (w[0] > 7) { ivec4 t = qa; qa = qb; qb = t; int s = pa; pa = pb; pb = s; for (int i = 0; i < 16; i++) w[i] = 15 - w[i]; }
   put(64, 7); for (int c = 0; c < 4; c++) { put(qa[c], 7); put(qb[c], 7); } put(pa, 1); put(pb, 1); put(w[0], 3); for (int i = 1; i < 16; i++) put(w[i], 4); o0 = B; }`;
+// (very old computers: colours in 65,000 steps with two between, the fourth channel by itself with six between)
+const BC3 = HEAD + `void main(){ ${READ} float f[16]; float lo = 255., hi = 0.; for (int i = 0; i < 16; i++) { f[i] = P[i].a; lo = min(lo, f[i]); hi = max(hi, f[i]); P[i].a = 0.; } int h = int(hi + .5), l = int(lo + .5); put(h, 8); put(l, 8);
+  for (int i = 0; i < 16; i++) { int k = h == l ? 0 : int((float(h) - f[i]) / float(h - l) * 7. + .5); put(k == 0 ? 0 : k == 7 ? 1 : k + 1, 3); }
+  line(a, b); fit(a, b, 3.); vec3 S = vec3(31., 63., 31.); ivec3 qa = ivec3(a.rgb / 255. * S + .5), qb = ivec3(b.rgb / 255. * S + .5); int ca = qa.r << 11 | qa.g << 5 | qa.b, cb = qb.r << 11 | qb.g << 5 | qb.b; if (ca < cb) { ivec3 t = qa; qa = qb; qb = t; int u = ca; ca = cb; cb = u; }
+  put(ca, 16); put(cb, 16); vec3 A = vec3(qa) / S * 255., d = vec3(qb) / S * 255. - A; float n = max(dot(d, d), 1e-6); for (int i = 0; i < 16; i++) { int k = int(clamp(dot(P[i].rgb - A, d) / n, 0., 1.) * 3. + .5); put(k == 0 ? 0 : k == 3 ? 1 : k + 1, 2); } o0 = B; }`;
 const ASTC = HEAD + list("V12", S12.map((x) => x[0])) + list("V6", S6.map((x) => x[0])) + list("W12", S12.map((x) => x[1]), "float") + list("W6", S6.map((x) => x[1]), "float") + `uvec4 R; int rt = 0;
 void out_(int v, int n){ for (int i = 0; i < n; i++) { if (((v >> i) & 1) == 1) { int b = 127 - rt; R[b >> 5] |= 1u << uint(b & 31); } rt++; } }
 // five three-way numbers in eight bits
@@ -55,17 +68,30 @@ void main(){ ${READ} if (full) for (int i = 0; i < 16; i++) P[i].a = 255.; line(
     out_(v[k] & M, bits); out_(T, 2); if (g == 3) break; out_(v[k + 1] & M, bits); out_(T >> 2, 2); out_(v[k + 2] & M, bits); out_(T >> 4, 1); out_(v[k + 3] & M, bits); out_(T >> 5, 2); out_(v[k + 4] & M, bits); out_(T >> 7, 1); }
   o0 = B | R; }`;
 // how far the small picture is from the large one: 16 x 16 fields, the picture itself and the worst of its next two sizes
-const LIKE = `precision highp float; precision highp int; precision highp sampler2D; uniform sampler2D map, small; uniform int levels; uniform bool curve; layout(location = 0) out vec4 o0;
+const LIKE = `precision highp float; precision highp int; precision highp sampler2D; 
+#ifdef PILE
+precision highp sampler2DArray; uniform sampler2DArray map, small;
+#define GET(t, p, l) texelFetch(t, ivec3(p, (i * 7 + int(gl_FragCoord.x)) % textureSize(t, 0).z), l)
+#else
+uniform sampler2D map, small;
+#define GET(t, p, l) texelFetch(t, p, l)
+#endif
+uniform int levels; uniform bool curve, alpha; layout(location = 0) out vec4 o0;
 vec4 g(vec4 c){ if (curve) c.rgb = mix(c.rgb * 12.92, 1.055 * pow(max(c.rgb, vec3(1e-6)), vec3(1. / 2.4)) - .055, step(.0031308, c.rgb)); return c * 255.; }
-void main(){ float worst = 0., own = 0.; for (int l = 0; l < min(levels, 3); l++) { ivec2 s = textureSize(map, l), f = ivec2(gl_FragCoord.xy); vec4 e = vec4(0.); for (int i = 0; i < 400; i++) { vec2 r = fract(vec2(float(i) * .7548777, float(i) * .5698403) + .13); ivec2 p = min(ivec2((vec2(f) + r) / 16. * vec2(s)), s - 1); vec4 d = g(texelFetch(map, p, l)) - g(texelFetch(small, p, l)); e += d * d; } e /= 400.; float m = max(max(e.r, e.g), max(e.b, e.a)); if (l == 0) own = m; else worst = max(worst, m); } o0 = vec4(min(1., sqrt(own) / 64.), min(1., sqrt(worst) / 64.), 0., 1.); }`;
-const program = (gl: GL, frag: string) => { const p = gl.createProgram()!; for (const [t, s] of [[gl.VERTEX_SHADER, "void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }"], [gl.FRAGMENT_SHADER, frag]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, "#version 300 es\n" + s); gl.compileShader(h); gl.attachShader(p, h); gl.deleteShader(h); } gl.linkProgram(p); return p; };
+void main(){ float worst = 0., own = 0.; for (int l = 0; l < min(levels, 3); l++) { ivec2 s = textureSize(map, l).xy, f = ivec2(gl_FragCoord.xy); vec4 e = vec4(0.); for (int i = 0; i < 400; i++) { vec2 r = fract(vec2(float(i) * .7548777, float(i) * .5698403) + .13); ivec2 p = min(ivec2((vec2(f) + r) / 16. * vec2(s)), s - 1); vec4 q = GET(map, p, l), d = g(q) - g(GET(small, p, l)); if (alpha) d.rgb *= smoothstep(0., .4, q.a); e += d * d; } e /= 400.; float m = max(max(e.r, e.g), max(e.b, e.a)); if (l == 0) own = m; else worst = max(worst, m); } o0 = vec4(min(1., sqrt(own) / 64.), min(1., sqrt(worst) / 64.), 0., 1.); }`;
+const program = (gl: GL, frag: string, pile: boolean) => { const p = gl.createProgram()!; for (const [t, s] of [[gl.VERTEX_SHADER, "void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }"], [gl.FRAGMENT_SHADER, frag]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, "#version 300 es\n" + (pile ? "#define PILE\n" : "") + s); gl.compileShader(h); gl.attachShader(p, h); gl.deleteShader(h); } gl.linkProgram(p); return p; };
 
-interface Job { t: THREE.Texture; old: WebGLTexture; w: number; h: number; levels: number; srgb: boolean; lod: number; row: number; buf: WebGLBuffer; at: number[]; bytes: number; fence: WebGLSync | null; small: WebGLTexture | null; step: 0 | 1 | 2 | 3; view?: WebGLBuffer }
+interface Job { /** (a pile of pictures of one size, or 0) */ pile: number; layer: number; t: THREE.Texture; old: WebGLTexture; w: number; h: number; levels: number; srgb: boolean; lod: number; row: number; buf: WebGLBuffer; at: number[]; bytes: number; fence: WebGLSync | null; small: WebGLTexture | null; step: 0 | 1 | 2 | 3; view?: WebGLBuffer }
 export class Squeezer {
   /** Blocks (4 x 4 points) worked out in one go. */
-  pace = 24576; private job: Job | null = null; private enc?: WebGLProgram; private like?: WebGLProgram; private grid: WebGLTexture | null = null; private fb: WebGLFramebuffer | null = null; private eye: WebGLTexture | null = null; private vao: WebGLVertexArrayObject | null = null; private idle = 0;
+  pace = 24576; private job: Job | null = null; private enc: (WebGLProgram | undefined)[] = []; private like: (WebGLProgram | undefined)[] = []; private grid: WebGLTexture | null = null; private fb: WebGLFramebuffer | null = null; private eye: WebGLTexture | null = null; private vao: WebGLVertexArrayObject | null = null; private idle = 0;
   private kind: Kind | null; private gl: GL;
-  constructor(private r: THREE.WebGLRenderer, want?: Kind) { const gl = (this.gl = r.getContext() as GL), a = !!gl.getExtension("WEBGL_compressed_texture_astc"), b = !!gl.getExtension("EXT_texture_compression_bptc"); this.kind = want ? want : a ? "astc" : b ? "bc7" : null; }
+  /** `large`: how many points wide a picture may be (a computer has some of 4096). */
+  constructor(private r: THREE.WebGLRenderer, private large = 2048, want?: Kind) { const gl = (this.gl = r.getContext() as GL), a = !!gl.getExtension("WEBGL_compressed_texture_astc"), b = !!gl.getExtension("EXT_texture_compression_bptc"), c = !!gl.getExtension("WEBGL_compressed_texture_s3tc") && !!gl.getExtension("WEBGL_compressed_texture_s3tc_srgb"); this.kind = want ? want : a && large < 4096 ? "astc" : b ? "bc7" : a ? "astc" : c ? "bc3" : null; }
+  /** A picture is being worked on. */
+  get busy() { return !!this.job; }
+  /** What has been done so far (tools/real/machine.mjs). */
+  log() { return SQUEEZED; }
   /** One small step, between two pictures of the game. Says whether there is anything left to do. */
   tick(): boolean {
     if (!this.kind) { waiting.clear(); return false; } const J = this.job ?? this.next(); if (!J) { if (this.fb && ++this.idle > 120) this.rest(); return waiting.size > 0; }
@@ -80,10 +106,10 @@ export class Squeezer {
     for (const t of l) {
       const old = P.get(t).__webglTexture!; waiting.delete(t);
       const im = t.image as { width: number; height: number }, srgb = t.colorSpace === THREE.SRGBColorSpace; // (a drawn sheet's canvas is gone by now: the card is asked how large the picture is)
-      const s = this.size(t, im); if (!s || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || s.w * s.h < 16384 || s.w > 2048 || s.h > 2048 || (this.kind === "bc7" && (s.w % 4 || s.h % 4))) { this.clean(); continue; }
-      const at: number[] = []; let bytes = 0; for (let l = 0; l < s.levels; l++) { at.push(bytes); bytes += Math.ceil(Math.max(1, s.w >> l) / 4) * Math.ceil(Math.max(1, s.h >> l) / 4) * 16; }
+      const s = this.size(t, im); if (!s || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || s.w * s.h < 16384 || s.w > this.large || s.h > this.large || (this.kind !== "astc" && (s.w % 4 || s.h % 4))) { this.clean(); continue; }
+      const pile = (t as THREE.DataArrayTexture).isDataArrayTexture ? (im as unknown as { depth: number }).depth : 0, at: number[] = []; let bytes = 0; for (let l = 0; l < s.levels; l++) { at.push(bytes); bytes += Math.ceil(Math.max(1, s.w >> l) / 4) * Math.ceil(Math.max(1, s.h >> l) / 4) * 16 * Math.max(1, pile); }
       const buf = gl.createBuffer()!; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.clean();
-      return (this.job = { t, old, w: s.w, h: s.h, levels: s.levels, srgb, lod: 0, row: 0, buf, at, bytes, fence: null, small: null, step: 0 });
+      return (this.job = { pile, layer: 0, t, old, w: s.w, h: s.h, levels: s.levels, srgb, lod: 0, row: 0, buf, at, bytes, fence: null, small: null, step: 0 });
     }
     return null;
   }
@@ -91,44 +117,49 @@ export class Squeezer {
     const w = (t.userData.w as number) ?? im?.width, h = (t.userData.h as number) ?? im?.height; if (!w || !h || w < 4 || h < 4 || t.mipmaps?.length) return null;
     const mips = t.generateMipmaps || (t.minFilter !== THREE.LinearFilter && t.minFilter !== THREE.NearestFilter); return { w, h, levels: mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1 };
   }
-  private bind(u: number, x: WebGLTexture | null) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, x); }
+  private bind(u: number, x: WebGLTexture | null, pile = 0) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(pile ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, x); }
   /** A plain drawing over the whole target, nothing else switched on. */
   private plain(p: WebGLProgram, target: WebGLTexture, w: number, h: number) {
     const gl = this.gl; this.fb ??= gl.createFramebuffer(); this.vao ??= gl.createVertexArray(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
     for (const c of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.POLYGON_OFFSET_FILL]) gl.disable(c); gl.colorMask(true, true, true, true); gl.viewport(0, 0, w, h); gl.bindVertexArray(this.vao); gl.useProgram(p); return (n: string) => gl.getUniformLocation(p, n);
   }
   private encode(J: Job) {
-    const gl = this.gl; this.enc ??= program(gl, this.kind === "astc" ? ASTC : BC7); if (!this.grid) { this.grid = gl.createTexture(); this.bind(1, this.grid); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, 512, 512); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); this.bind(1, null); }
+    const gl = this.gl, p = (this.enc[J.pile ? 1 : 0] ??= program(gl, this.kind === "astc" ? ASTC : this.kind === "bc3" ? BC3 : BC7, !!J.pile)); if (!this.grid) { this.grid = gl.createTexture(); this.bind(1, this.grid); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, this.large / 4, 512); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); this.bind(1, null); }
     let left = this.pace; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, J.buf);
-    while (left > 0 && J.lod < J.levels) { const bw = Math.ceil(Math.max(1, J.w >> J.lod) / 4), bh = Math.ceil(Math.max(1, J.h >> J.lod) / 4), n = Math.min(bh - J.row, Math.max(1, Math.floor(left / bw))), u = this.plain(this.enc, this.grid, bw, n); this.bind(0, J.old);
+    while (left > 0 && J.lod < J.levels) { const bw = Math.ceil(Math.max(1, J.w >> J.lod) / 4), bh = Math.ceil(Math.max(1, J.h >> J.lod) / 4), n = Math.min(bh - J.row, 512, Math.max(1, Math.floor(left / bw))), u = this.plain(p, this.grid, bw, n); this.bind(0, J.old, J.pile); if (J.pile) gl.uniform1i(u("layer"), J.layer);
       gl.uniform1i(u("map"), 0); gl.uniform1i(u("lod"), J.lod); gl.uniform1i(u("row"), J.row); gl.uniform1i(u("curve"), J.srgb ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.readPixels(0, 0, bw, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, J.at[J.lod] + J.row * bw * 16); left -= bw * n; J.row += n; if (J.row >= bh) { J.row = 0; J.lod++; } }
+      gl.readPixels(0, 0, bw, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, J.at[J.lod] + (J.layer * bh + J.row) * bw * 16); left -= bw * n; J.row += n; if (J.row >= bh) { J.row = 0; if (++J.layer >= J.pile) { J.layer = 0; J.lod++; } } }
     if (J.lod >= J.levels) { J.step = 1; this.wait(J); }
   }
   private wait(J: Job) { const gl = this.gl; J.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
   /** The small picture, looked at in the same way as the large one. */
   private lay(J: Job) {
-    const gl = this.gl, f = this.kind === "astc" ? (J.srgb ? 0x93d0 : 0x93b0) : J.srgb ? 0x8e8d : 0x8e8c, x = gl.createTexture()!, aniso = gl.getExtension("EXT_texture_filter_anisotropic"), keep = [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER, gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T], T = gl.TEXTURE_2D; this.bind(0, J.old);
-    const was = keep.map((k) => gl.getTexParameter(T, k) as number), an = aniso ? (gl.getTexParameter(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT) as number) : 1; while (gl.getError() !== gl.NO_ERROR); this.bind(0, x); gl.texStorage2D(T, J.levels, f, J.w, J.h); keep.forEach((k, i) => gl.texParameteri(T, k, was[i])); if (aniso && an > 1) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, an);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, J.buf); for (let l = 0; l < J.levels; l++) { const w = Math.max(1, J.w >> l), h = Math.max(1, J.h >> l); gl.compressedTexSubImage2D(T, l, 0, 0, w, h, f, Math.ceil(w / 4) * Math.ceil(h / 4) * 16, J.at[l]); }
+    const gl = this.gl, f = this.kind === "astc" ? (J.srgb ? 0x93d0 : 0x93b0) : this.kind === "bc3" ? (J.srgb ? 0x8c4f : 0x83f3) : J.srgb ? 0x8e8d : 0x8e8c, x = gl.createTexture()!, aniso = gl.getExtension("EXT_texture_filter_anisotropic"), keep = [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER, gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T], T = J.pile ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; this.bind(0, J.old, J.pile);
+    const was = keep.map((k) => gl.getTexParameter(T, k) as number), an = aniso ? (gl.getTexParameter(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT) as number) : 1; while (gl.getError() !== gl.NO_ERROR); this.bind(0, x, J.pile); if (J.pile) gl.texStorage3D(T, J.levels, f, J.w, J.h, J.pile); else gl.texStorage2D(T, J.levels, f, J.w, J.h); keep.forEach((k, i) => gl.texParameteri(T, k, was[i])); if (aniso && an > 1) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, an);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, J.buf); for (let l = 0; l < J.levels; l++) { const w = Math.max(1, J.w >> l), h = Math.max(1, J.h >> l); const n = Math.ceil(w / 4) * Math.ceil(h / 4) * 16; if (J.pile) gl.compressedTexSubImage3D(T, l, 0, 0, 0, w, h, J.pile, f, n * J.pile, J.at[l]); else gl.compressedTexSubImage2D(T, l, 0, 0, w, h, f, n, J.at[l]); }
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); J.small = x; if (gl.getError() !== gl.NO_ERROR) { this.end(false, 98); return; } J.step = 2; this.wait(J);
   }
   private compare(J: Job) {
-    const gl = this.gl; this.like ??= program(gl, LIKE); if (!this.eye) { this.eye = gl.createTexture(); this.bind(2, this.eye); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 16, 16); this.bind(2, null); }
-    const u = this.plain(this.like, this.eye, 16, 16); this.bind(0, J.old); this.bind(1, J.small); gl.uniform1i(u("map"), 0); gl.uniform1i(u("small"), 1); gl.uniform1i(u("levels"), J.levels); gl.uniform1i(u("curve"), J.srgb ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const gl = this.gl, p = (this.like[J.pile ? 1 : 0] ??= program(gl, LIKE, !!J.pile)); if (!this.eye) { this.eye = gl.createTexture(); this.bind(2, this.eye); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 16, 16); this.bind(2, null); }
+    const u = this.plain(p, this.eye, 16, 16); this.bind(0, J.old, J.pile); this.bind(1, J.small, J.pile); gl.uniform1i(u("map"), 0); gl.uniform1i(u("small"), 1); gl.uniform1i(u("levels"), J.levels); gl.uniform1i(u("curve"), J.srgb ? 1 : 0); gl.uniform1i(u("alpha"), J.srgb ? 1 : 0); /* (a colour nobody sees through counts less) */ gl.drawArrays(gl.TRIANGLES, 0, 3);
     J.view = gl.createBuffer()!; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, J.view); gl.bufferData(gl.PIXEL_PACK_BUFFER, 1024, gl.STREAM_READ); gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, 0); J.step = 3; this.wait(J);
   }
   private judge(J: Job) {
     const gl = this.gl, b = new Uint8Array(1024); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, J.view!); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, b); let a = 0, c = 0; for (let i = 0; i < 1024; i += 4) { a += (b[i] / 4) ** 2; c += (b[i + 1] / 4) ** 2; }
-    const off = Math.sqrt(a / 256), most = (J.t.userData.loose as number) ?? FINE; this.end(b[3] === 255 && off < most && Math.sqrt(c / 256) < most * 2.5, off);
+    const off = Math.sqrt(a / 256), most = (J.t.userData.loose as number) ?? FINE; this.end(b[3] === 255 && off < most && Math.sqrt(c / 256) < most * 2.5, off, Math.sqrt(c / 256));
   }
-  private end(ok: boolean, off: number) {
+  private end(ok: boolean, off: number, most = off) {
     const J = this.job!, gl = this.gl, R = this.r, P = R.properties as unknown as { has(o: object): boolean; get(o: object): { __webglTexture?: WebGLTexture } }; this.job = null; gl.deleteBuffer(J.buf); if (J.view) gl.deleteBuffer(J.view);
     // (it may have been let go of or drawn anew in the meantime)
-    const p = P.has(J.t) ? P.get(J.t) : null; if (ok && p?.__webglTexture === J.old) { p.__webglTexture = J.small!; gl.deleteTexture(J.old); done.add(J.t); const free = J.t.userData.free as (() => void) | undefined; free?.(); } else if (J.small) gl.deleteTexture(J.small);
-    if (SQUEEZED.length < 400) SQUEEZED.push({ size: `${J.w}x${J.h}${J.srgb ? " colour" : ""}`, off: +off.toFixed(2), ok, name: J.t.name || (J.t.userData.of as string) || "", mb: +((J.w * J.h * 4 * (J.levels > 1 ? 4 / 3 : 1)) / 1048576).toFixed(1) });
+    const p = P.has(J.t) ? P.get(J.t) : null; if (ok && p?.__webglTexture === J.old) { p.__webglTexture = J.small!; this.loosen(J.t, J.old); gl.deleteTexture(J.old); done.add(J.t); const free = J.t.userData.free as (() => void) | undefined; free?.(); } else if (J.small) gl.deleteTexture(J.small);
+    if (SQUEEZED.length < 400) SQUEEZED.push({ size: `${J.w}x${J.h}${J.pile ? `x${J.pile}` : ""}${J.srgb ? " colour" : ""}`, off: +off.toFixed(2), most: +most.toFixed(2), ok, name: J.t.name || (J.t.userData.of as string) || "", mb: +((J.w * J.h * 4 * (J.levels > 1 ? 4 / 3 : 1) * Math.max(1, J.pile)) / 1048576).toFixed(1) });
   }
-  private clean() { const gl = this.gl, target = this.r.getRenderTarget(); for (const u of [2, 1, 0]) this.bind(u, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const r = this.r, c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.resetState(); r.setClearColor(c, a); r.setRenderTarget(target); }
+  /** A picture that was painted on the card hangs in the frame it was painted in, and stays on the card as long as it hangs there, thrown away or not: taken down first. */
+  private loosen(t: THREE.Texture, old: WebGLTexture) {
+    const gl = this.gl, rt = (t as THREE.Texture & { renderTarget?: THREE.WebGLRenderTarget | null }).renderTarget, f = rt && (this.r.properties as unknown as { get(o: object): { __webglFramebuffer?: WebGLFramebuffer | WebGLFramebuffer[] } }).get(rt).__webglFramebuffer; if (!f || Array.isArray(f)) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); for (let i = 0; i < rt.textures.length; i++) if (gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) === old) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  private clean() { const gl = this.gl, target = this.r.getRenderTarget(); for (const u of [2, 1, 0]) { this.bind(u, null, 1); this.bind(u, null); } gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const r = this.r, c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.resetState(); r.setClearColor(c, a); r.setRenderTarget(target); }
   /** Nothing to do for a while: what the work needs goes too. */
   private rest() { const gl = this.gl; for (const x of [this.grid, this.eye]) if (x) gl.deleteTexture(x); if (this.fb) gl.deleteFramebuffer(this.fb); if (this.vao) gl.deleteVertexArray(this.vao); this.grid = this.eye = this.fb = this.vao = null; }
 }

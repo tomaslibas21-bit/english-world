@@ -238,8 +238,8 @@ export const POTS: [number, number, number][] = [[126.15, 2.35, 1.05], [132.35, 
 /** Paint, stains, patches and cracks on the road, drawn from above: x 96-134, z -16.4-3.4. */
 export const PAINT_AREA = { x: 96, z: -16.4, w: 38, d: 19.8 };
 export function drawPaint(c: HTMLCanvasElement, px: number) {
-  c.width = Math.round(PAINT_AREA.w * px); c.height = Math.round(PAINT_AREA.d * px);
-  const x = c.getContext("2d")!, r = rng(11); x.scale(px, px); x.translate(-PAINT_AREA.x, -PAINT_AREA.z);
+  c.width = Math.round((PAINT_AREA.w * px) / 4) * 4; c.height = Math.round((PAINT_AREA.d * px) / 4) * 4; // (by fours: squeeze.ts)
+  const x = c.getContext("2d")!, r = rng(11); x.scale(c.width / PAINT_AREA.w, c.height / PAINT_AREA.d); x.translate(-PAINT_AREA.x, -PAINT_AREA.z);
   const blob = (cx: number, cy: number, rad: number, col: string, a: number) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.55, `rgba(${col},${a * 0.6})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rad, rad * (0.5 + r() * 0.5), r() * 3, 0, 7); x.fill(); };
   // repairs in fresher asphalt, sealed cracks
   x.fillStyle = "rgba(62,61,61,.62)"; x.fillRect(107.4, -11.6, 4.6, 1.5); x.fillRect(113.2, -7.2, 1.3, 4.1); x.fillStyle = "rgba(70,68,67,.5)"; x.fillRect(126.4, -11.2, 2.4, 2.0);

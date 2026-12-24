@@ -2,7 +2,7 @@
 // in loose waves that all run the same way. Some forty-five strands of nine points each really hang and swing (gravity, air, the
 // head's movement, the shoulders and the back in their way); every lock and every single hair goes with the two nearest of them.
 import * as THREE from "three";
-import { still } from "./squeeze";
+import { hairs, sheetOnce } from "./thrift";
 import { Fall, LINE, parting, type Way } from "./hero-hair-way";
 import { Shell } from "./hero-move";
 import { personMaterial, random, type Body, type PersonLook } from "./person";
@@ -115,6 +115,8 @@ export class LongHair {
     { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(K.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(K.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(K.T, 4)); g.setAttribute("uv", new THREE.Float32BufferAttribute(K.U, 2)); g.setAttribute("aC", new THREE.Float32BufferAttribute(K.C, 4)); mesh(g, lockMaterial(B1, 0.55), "hero-hair", K.I, K.W, K.X); }
     { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(S.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(S.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(S.T, 4)); g.setAttribute("aC", new THREE.Float32BufferAttribute(S.C, 4)); g.setAttribute("aQ", new THREE.Float32BufferAttribute(S.Q, 3)); const one = (pc ? 30 : 16) * 6, m = S.X.length / one, O = Array.from({ length: m }, (_, i) => i).sort((a, b) => S.Q[S.X[a * one] * 3] - S.Q[S.X[b * one] * 3]), X: number[] = []; for (const i of O) for (let j = 0; j < one; j++) X.push(S.X[i * one + j]); this.singles = { g, one, n: m, wide: pc ? 0.00050 : 0.00098 }; mesh(g, singleMaterial(B1, 0.62), "hero-hairs", S.I, S.W, X); }
     { const g = new THREE.BufferGeometry(), S = S2; g.setAttribute("position", new THREE.Float32BufferAttribute(S.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(S.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(S.T, 4)); g.setAttribute("aC", new THREE.Float32BufferAttribute(S.C, 4)); g.setAttribute("aQ", new THREE.Float32BufferAttribute(S.Q, 3)); mesh(g, fineMaterial(B1, 0.5), "hero-fine", S.I, S.W, S.X); }
+    // (the lists they were made from go, 120 MB of them, and their numbers once the card has them)
+    for (const q of [S, S2, K] as Record<string, number[]>[]) for (const k of Object.keys(q)) q[k] = []; for (const m of this.meshes) hairs(m);
     // how firmly each point keeps its place on the head (first) and on the back (below), a second
     this.rate = Array.from({ length: N }, (_, j) => [[0, 46, 13, 4.5, 1.6, 0.5, 0.2, 0.1, 0.05][j], [0, 0, 0, 0.1, 0.35, 0.8, 1.1, 1.2, 1.2][j]]);
   }
@@ -200,5 +202,5 @@ export function lockMaterial(L: PersonLook, shine = 0.8, many = 96, short = fals
 function locks(many: number): THREE.Texture {
   const c = document.createElement("canvas"); c.width = 512; c.height = 1024; const x = c.getContext("2d")!, r = random(5); x.fillStyle = "rgb(150,0,0)"; x.fillRect(0, 0, 512, 1024); x.lineCap = "round";
   for (let k = 0; k < 4; k++) for (let i = 0; i < many; i++) { const e = (i / many) * 1.0, a = 6 + r() * 116, b = 64 + (a - 64) * (0.55 + r() * 0.42) + (r() - 0.5) * 16, end = 1024 * (0.74 + 0.27 * r()), l = 62 + r() * 150 + (r() < 0.12 ? 43 : 0); void e; x.strokeStyle = `rgb(${Math.min(255, l) | 0},255,0)`; for (let s = 0; s < 14; s++) { const t0 = s / 14, t1 = (s + 1.05) / 14, at = (t: number) => k * 128 + a + (b - a) * t * t + Math.sin(t * 7 + i) * 1.6 * t; x.lineWidth = (2.6 - 1.7 * t0) * (i < many * 0.35 ? 1.5 : 1) * Math.sqrt(96 / many) * (many < 90 ? 0.92 : 1); x.beginPath(); x.moveTo(at(t0), t0 * end); x.lineTo(at(t1), t1 * end); x.stroke(); } }
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; return still(t);
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; return sheetOnce(t);
 }

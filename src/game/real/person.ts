@@ -6,7 +6,7 @@ import { still } from "./squeeze";
 import { SUN, steadyShadow } from "./light";
 import type { Tier } from "./materials";
 import { GONE_F, GONE_V, SEE } from "./see";
-import { depths } from "./thrift";
+import { bare, depths } from "./thrift";
 
 type N3 = [number, number, number];
 interface Info {
@@ -99,7 +99,7 @@ export class Strands {
     const g = new THREE.BufferGeometry(), n = this.P.length / 3, mix = (a: Float32Array, k: number) => { const o = new Float32Array(n * k); let v = 0; for (const { r, n: c } of this.R) { const m = new Float32Array(k); for (let q = 0; q < 3; q++) for (let x = 0; x < k; x++) m[x] += a[r.i[q] * k + x] * r.b[q]; for (let j = 0; j < c; j++) o.set(m, v++ * k); } return o; };
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(this.T, 4)); g.setAttribute("aC", new THREE.Float32BufferAttribute(this.C, 4)); g.setAttribute("aQ", new THREE.Float32BufferAttribute(this.Q, 2)); g.setIndex(this.X);
     const w = mix(b.w, b.k), I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) top4(w, i * b.k, b.k, I, W, i * 4); g.setAttribute("skinIndex", new THREE.BufferAttribute(I, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4));
-    if (b.m.length) { g.morphAttributes.position = b.m.map((d) => new THREE.BufferAttribute(mix(d, 3), 3)); g.morphTargetsRelative = true; } return g;
+    if (b.m.length) { g.morphAttributes.position = b.m.map((d) => new THREE.BufferAttribute(mix(d, 3), 3)); g.morphTargetsRelative = true; } /* (what it was made from goes: some 25 MB) */ for (const k of ["P", "T", "N", "C", "X", "Q", "R"] as const) (this as unknown as Record<string, unknown[]>)[k] = []; return g;
   }
 }
 
@@ -111,7 +111,7 @@ export class OwnShadow {
     this.rt = depths(W, size, z); this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 5); this.sc.overrideMaterial = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide }); this.uniforms = { ownMap: { value: z }, ownM: { value: new THREE.Matrix4() }, ownR: { value: new THREE.Vector2(0.0024 / w, 0.0024 / h) } };
   }
   draw(r: THREE.WebGLRenderer, who: THREE.Object3D, middle: THREE.Vector3) {
-    this.cam.position.copy(middle).addScaledVector(SUN, 2.5); this.cam.lookAt(middle); this.cam.updateMatrixWorld(true); this.sc.children = [who]; const t = r.getRenderTarget(), a = r.autoClear, s = r.shadowMap.enabled; r.shadowMap.enabled = false; r.autoClear = true; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(t); r.autoClear = a; r.shadowMap.enabled = s; this.sc.children = [];
+    this.cam.position.copy(middle).addScaledVector(SUN, 2.5); this.cam.lookAt(middle); this.cam.updateMatrixWorld(true); this.sc.children = [who]; const t = r.getRenderTarget(), a = r.autoClear, s = r.shadowMap.enabled; r.shadowMap.enabled = false; r.autoClear = true; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(t); bare(r, this.rt); r.autoClear = a; r.shadowMap.enabled = s; this.sc.children = [];
     this.uniforms.ownM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(this.cam.projectionMatrix).multiply(this.cam.matrixWorldInverse);
   }
   /** How much of the world round them it sees (m): more for somebody who lies down or throws up their arms (they were cut off). */

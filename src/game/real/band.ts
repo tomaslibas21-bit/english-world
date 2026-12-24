@@ -1,7 +1,7 @@
 // The trio that plays under the kiosk's roof: their tune (an own one) and its clock, their instruments, and where their
 // hands go, so that what is heard (street-life.ts) and what is seen (folk.ts) are the same music.
 import * as THREE from "three";
-import { still } from "./squeeze";
+import { sheetOnce } from "./thrift";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mixGrip, type Grip } from "./hands";
 import { looseMaterial, type Tier } from "./materials";
@@ -75,7 +75,7 @@ function painted(size: number): THREE.Texture {
     const petal = (cx: number, cy: number, R: number, c1: string, c2: string, n: number) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; x.fillStyle = i % 2 ? c1 : c2; x.beginPath(); x.ellipse(cx + Math.cos(a) * R * 0.5 * 0.62, cy + Math.sin(a) * R * 0.62, R * 0.36, R * 0.30, a, 0, 7); x.fill(); } x.fillStyle = "#f2c14e"; x.beginPath(); x.ellipse(cx, cy, R * 0.2, R * 0.28, 0, 0, 7); x.fill(); }, leaf = (cx: number, cy: number, a: number, L: number) => { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = "#1f6f4a"; x.beginPath(); x.ellipse(L / 2, 0, L / 2, L * 0.16, 0, 0, 7); x.fill(); x.restore(); };
     for (const s of [0, 1]) for (let i = 0; i < 4; i++) { const cx = s ? l + w - 52 - i * 74 : l + 52 + i * 74, cy = t + h / 2 + (i % 2 ? 9 : -7); for (const a of [0.5, 2.6, -0.5, -2.6]) leaf(cx, cy, a, 34); petal(cx, cy, i % 2 ? 31 : 38, i % 2 ? "#c23b6e" : "#c8352a", i % 2 ? "#e07aa0" : "#e4572e", 8); }
     x.textAlign = "center"; x.textBaseline = "middle"; x.font = "italic 900 66px Georgia, 'Times New Roman', serif"; x.fillStyle = "#4a1410"; x.save(); x.translate(l + w / 2 + 2, t + h / 2 + 5); x.scale(0.60, 1); x.fillText("Marimba Colibrí", 0, 0); x.fillStyle = "#f7ead0"; x.fillText("Marimba Colibrí", -4, -3); x.restore(); x.restore(); }
-  paint = new THREE.CanvasTexture(c); paint.colorSpace = THREE.SRGBColorSpace; paint.anisotropy = 8; return still(paint);
+  paint = new THREE.CanvasTexture(c); paint.colorSpace = THREE.SRGBColorSpace; paint.anisotropy = 8; return sheetOnce(paint, () => { paint = null; mat = null; });
 }
 type Piece = keyof typeof SHEET;
 /** Any shape, coloured, its picture taken from one piece of the sheet (`turn`: the grain across). */

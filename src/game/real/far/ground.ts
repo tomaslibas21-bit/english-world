@@ -1,6 +1,7 @@
 // The land beyond the town: the meadow that begins where the town's ground ends (same grass, same light), yards and paths of
 // earth, fields, the airfield, beaches and the lagoon's mud, painted into one picture seen from above; and the roads that go
 // on over it, with kerbs, pavements and lines.
+import { loose } from "../squeeze";
 import * as THREE from "three";
 import { rng } from "../kit";
 import type { Look, Tier } from "../materials";
@@ -35,7 +36,7 @@ function paintLand(tier: Tier, trees: Spot[]): THREE.DataTexture {
   A.globalCompositeOperation = "multiply"; for (const m of [2.6, 1.2]) { A.fillStyle = "rgb(176,173,176)"; for (const p of PLOTS()) if (p.kind !== "site") rect(A, p.x, p.z, p.rot, p.w + m, p.d + m); for (const q of HOTELS) rect(A, q.x, q.z, q.rot, q.w + m * 2, q.d + m * 2); }
   for (const [x, z, s] of trees) { const g = A.createRadialGradient(x, z, 0, x, z, s); g.addColorStop(0, "rgba(58,60,62,.85)"); g.addColorStop(0.6, "rgba(84,86,88,.6)"); g.addColorStop(1, "rgba(255,255,255,0)"); A.fillStyle = g; A.fillRect(x - s, z - s, s * 2, s * 2); }
   const a = A.getImageData(0, 0, W, h).data, b = B.getImageData(0, 0, W, h).data, d = new Uint8Array(W * h * 4), w4 = W * 4; for (let j = 1; j < h - 1; j++) for (let i = j * w4 + 4, e = (j + 1) * w4 - 4; i < e; i += 4) { for (let c = 0; c < 3; c++) d[i + c] = (a[i + c] * 4 + (a[i + c - 4] + a[i + c + 4] + a[i + c - w4] + a[i + c + w4]) * 2 + a[i + c - w4 - 4] + a[i + c - w4 + 4] + a[i + c + w4 - 4] + a[i + c + w4 + 4]) >> 4; d[i + 3] = (b[i] * 2 + b[i - 4] + b[i + 4] + b[i - w4] + b[i + w4] + 1) / 6; }
-  const t = new THREE.DataTexture(d, W, h); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = tier === "pc" ? 8 : 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as unknown as Uint8Array; }; return t;
+  A.canvas.width = B.canvas.width = 1; /* (22 MB that nobody looks at again) */ const t = new THREE.DataTexture(d, W, h); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = tier === "pc" ? 8 : 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as unknown as Uint8Array; }; loose(4, t); return t;
 }
 
 const span = (a: number, b: number, step: number) => { const n = Math.max(1, Math.round((b - a) / step)); return Array.from({ length: n }, (_, i) => a + ((b - a) * i) / n); };

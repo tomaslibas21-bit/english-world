@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { still } from "./squeeze";
 
 /** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
-export const THRIFT = { on: false, /** a phone: depths for shade have 65,000 steps instead of 16 million (2 mm over the street) */ phone: false };
+export const THRIFT = { on: false, /** a phone */ phone: false };
 const empty = new Map<unknown, unknown>(), nothing = (a: { constructor: unknown }) => { const C = a.constructor as new (n: number) => THREE.TypedArray; let e = empty.get(C); if (!e) empty.set(C, (e = new C(0))); return e as THREE.TypedArray; };
 function gone(this: THREE.BufferAttribute) { this.array = nothing(this.array); }
 /** Shapes that never change again: their numbers go once they are on the card, colours and places in the light map get short numbers.
@@ -35,6 +35,11 @@ export function once(g: THREE.BufferGeometry) {
   // (what is there already is handed over once more, then it goes)
   for (const a of [...Object.values(g.attributes), g.index]) { const b = a as THREE.BufferAttribute | null; if (b?.isBufferAttribute && !(b as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && b.usage === THREE.StaticDrawUsage && b.array.length) { b.onUpload(gone); b.needsUpdate = true; } }
 }
+/** Hair: its directions, colours and which points it follows in short numbers, and gone from the page once the card has them (nobody asks a hair where it is). */
+export function hairs(m: THREE.Mesh) {
+  const g = m.geometry; for (const k of ["aT", "aC"]) { const a = g.getAttribute(k) as THREE.BufferAttribute | undefined; if (a?.itemSize === 4 && a.array instanceof Float32Array) { const h = new Uint16Array(a.array.length), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < h.length; i++) h[i] = f(a.array[i]); g.setAttribute(k, new THREE.Float16BufferAttribute(h, 4)); } }
+  const w = g.getAttribute("skinWeight") as THREE.BufferAttribute | undefined; if (w?.array instanceof Float32Array) { const h = new Uint16Array(w.array.length); for (let i = 0; i < h.length; i++) h[i] = Math.round(w.array[i] * 65535); g.setAttribute("skinWeight", new THREE.BufferAttribute(h, 4, true)); } if (THRIFT.on) once(g);
+}
 /** The numbers of faces that change (`thinMorphs`): once drawn, the picture on the card has them all. */
 export function slimMorphs(root: THREE.Object3D) {
   if (!THRIFT.on) return; root.traverse((o) => { const m = o as THREE.Mesh, A = m.geometry?.morphAttributes; if (!A?.position?.length) return; const was = m.onAfterRender; m.onAfterRender = function (...a) { was.apply(this, a); for (const l of Object.values(A)) for (const b of l ?? []) if (b.array.length) gone.call(b as THREE.BufferAttribute); m.onAfterRender = was; }; });
@@ -49,12 +54,23 @@ export function thinMorphs() {
     this.onUpdate = () => { f = h = null; };
   } });
 }
-/** A drawn sheet that is only looked at from now on: the page lets go of the canvas once the card has it. */
-export function sheetOnce<T extends THREE.Texture>(t: T): T { if (!THRIFT.on) return t; const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { Object.assign(t.userData, { w: c.width, h: c.height }); c.width = c.height = 1; still(t); } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }
+/** Sheets that a file keeps for good, how to forget them: when the card has lost everything they are drawn anew. */
+const kept = new Set<() => void>();
+export const forgetSheets = () => { for (const f of kept) f(); kept.clear(); };
+/** A drawn sheet that is only looked at from now on: the page lets go of the canvas once the card has it. `forget`: for one that a variable of the file keeps for good (and that nobody disposes of): empties the variable. */
+export function sheetOnce<T extends THREE.Texture>(t: T, forget?: () => void): T { if (!THRIFT.on) return t; if (forget) kept.add(forget); const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { Object.assign(t.userData, { w: c.width, h: c.height }); c.width = c.height = 1; still(t); } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }
+/** A downloaded picture that nobody reads again: once the card has it, the page lets go of it (its points, unpacked, are as large as on the card). */
+export function pictureOnce<T extends THREE.Texture>(t: T): T { if (!THRIFT.on) return t; const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLImageElement) t.source.data = { width: c.naturalWidth, height: c.naturalHeight }; t.onUpdate = was; }; return t; }
+/** A picture of depths alone, once it has been drawn: three.js wants a colour beside it that nobody looks at (one byte a point: a quarter of its size). It is taken off again. */
+export function bare(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget | null) {
+  if (!THRIFT.on || !rt) return; const P = r.properties as unknown as { get(o: object): { __webglFramebuffer?: WebGLFramebuffer; __webglTexture?: WebGLTexture } }, f = P.get(rt).__webglFramebuffer, c = P.get(rt.texture).__webglTexture, gl = r.getContext() as WebGL2RenderingContext; if (!f || !c || rt.userData_bare === c) return;
+  const was = r.getRenderTarget(); r.setRenderTarget(rt); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) gl.deleteTexture(c); else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); rt.userData_bare = c; r.setRenderTarget(was);
+}
+declare module "three" { interface WebGLRenderTarget { userData_bare?: WebGLTexture } }
 /** A picture of depths alone: the colour that has to be there is one byte a point instead of four. */
-export function depths(w: number, h: number, depth: THREE.DepthTexture) { if (THRIFT.phone) depth.type = THREE.UnsignedShortType; return new THREE.WebGLRenderTarget(w, h, { depthTexture: depth, format: THREE.RedFormat, generateMipmaps: false }); }
+export function depths(w: number, h: number, depth: THREE.DepthTexture) { if (THRIFT.on) depth.type = THREE.UnsignedShortType; /* (65,000 steps instead of 16 million: 2 mm over the street, 5 over the whole town) */ return new THREE.WebGLRenderTarget(w, h, { depthTexture: depth, format: THREE.RedFormat, generateMipmaps: false }); }
 /** The same for the sun's own shadow picture, which three.js makes itself. */
-export function thinShadow(s: THREE.LightShadow) { let m = s.map; Object.defineProperty(s, "map", { configurable: true, enumerable: true, get: () => { const d = THRIFT.phone ? m?.depthTexture : null; if (d && d.version === 0) d.type = THREE.UnsignedShortType; return m; }, set(v: THREE.WebGLRenderTarget | null) { if (v && v.texture.format === THREE.RGBAFormat && v.texture.type === THREE.UnsignedByteType) v.texture.format = THREE.RedFormat; m = v; } }); }
+export function thinShadow(s: THREE.LightShadow) { let m = s.map; Object.defineProperty(s, "map", { configurable: true, enumerable: true, get: () => { const d = THRIFT.on ? m?.depthTexture : null; if (d && d.version === 0) d.type = THREE.UnsignedShortType; return m; }, set(v: THREE.WebGLRenderTarget | null) { if (v && v.texture.format === THREE.RGBAFormat && v.texture.type === THREE.UnsignedByteType) v.texture.format = THREE.RedFormat; m = v; } }); }
 /** What the game's own drawn town has on the card, while this look draws instead of it: it comes back by itself as soon as it is drawn again. */
 export function asleep(root: THREE.Object3D) {
   const seen = new Set<unknown>(); root.traverse((o) => { const m = o as THREE.Mesh & { shadow?: THREE.LightShadow }; if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); } if (m.shadow?.map) { m.shadow.map.depthTexture?.dispose(); m.shadow.map.dispose(); m.shadow.map = null; m.shadow.needsUpdate = true; }

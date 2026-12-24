@@ -3996,6 +3996,8 @@ export class Game implements GameApi {
    *  step, and 6 s of easy frames raise it again, between 1 and the quality's top. */
   private perf = { last: 0, acc: 0, n: 0, easy: 0 };
   private adaptResolution(now: number) {
+    const own = this.cinematic?.ratio(); // (the realistic look goes by its own steps: real/pace.ts)
+    if (own) { if (Math.abs(this.renderer.getPixelRatio() - own) > 0.01) this.renderer.setPixelRatio(own); return; }
     const p = this.perf;
     if (p.last) { p.acc += Math.min(now - p.last, 100); p.n++; }
     p.last = now;

@@ -3,6 +3,7 @@
 // from one version to the next, the new one comes in through a fine pattern of points while the old one goes out through
 // the others, in about half a second, and whatever is out of the picture changes at once.
 import * as THREE from "three";
+import { PACE } from "../pace";
 import type { Sheet } from "./leaves";
 import type { V3 } from "../kit";
 import type { SurfaceTextures } from "../surfaces";
@@ -42,7 +43,7 @@ export class Plants {
     for (const k of this.kinds) { const herd = k.pic >= 0 ? this.herds[k.big ? 0 : 1] : null, top = herd ? k.lod.length : k.lod.length - 1;
       const put = (q: One, i: number, f: number) => { if (i >= k.lod.length) { herd!.add(q.m, q.own, f, k.pic); return; } const l = k.lod[i], n = l.n++; q.m.toArray(l.M.array as Float32Array, n * 16); l.I.setXYZW(n, f, q.own[1], q.own[2], q.own[3]); };
       for (const q of k.at) {
-        const d = Math.max(0, e.distanceTo(q.p) - q.r * 0.5), R = k.reach; let i = 0; while (i < top && d > R[i] * q.near * (q.now > i ? 0.96 : 1.02)) i++; this.s.set(q.p, q.r * 1.1); const seen = !cam || this.fr.intersectsSphere(this.s);
+        const d = Math.max(0, e.distanceTo(q.p) - q.r * 0.5), R = k.reach; let i = 0; while (i < top && d > R[i] * PACE.reach * q.near * (q.now > i ? 0.96 : 1.02)) i++; this.s.set(q.p, q.r * 1.1); const seen = !cam || this.fr.intersectsSphere(this.s);
         if (snap || !seen || q.now < 0) { q.now = i; q.k = 1; } else if (q.k < 1) q.k = Math.min(1, q.k + step); else if (i !== q.now) { q.was = q.now; q.now = i; q.k = Math.min(1, step); }
         if (!seen) continue; put(q, q.now, q.k); if (q.k < 1) put(q, q.was, -q.k); }
       for (const l of k.lod) { for (const m of l.mesh) { m.count = l.n; m.visible = l.n > 0; } if (l.n) { l.M.clearUpdateRanges(); l.M.addUpdateRange(0, l.n * 16); l.M.needsUpdate = true; l.I.clearUpdateRanges(); l.I.addUpdateRange(0, l.n * 4); l.I.needsUpdate = true; } l.n = 0; } }

@@ -10,6 +10,7 @@ import { rests, softer, unpack, whole, type Figure, type N3, type Lod, type Stan
 import { dress } from "./cars/puppet";
 import { Hand, twist, type Grip } from "./hands";
 import * as THREE from "three";
+import { PACE } from "./pace";
 import { type Tier } from "./materials";
 import { still } from "./squeeze";
 import { contactMaterial, contactShape, Pack, type PersonLook } from "./person";
@@ -204,7 +205,7 @@ export class Folk {
   private abroad: One[] = [];
   /** `others`: the learner and Don Rigo, who get their soft shade here too (not whose `userData.shaded` is set: a game does it for them) */
   update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3 | null, others: (THREE.Object3D | null | undefined)[] = []) {
-    const pc = this.tier === "pc", N = pc ? 13 : 7.5, F = pc ? 85 : 46; this.n++; this.clock += dt; if (this.paired !== this.people.length) this.seats(); if (!BAND.heard) BAND.at += dt / EIGHTH; va.setFromMatrixPosition(cam.matrixWorld); const jumped = va.distanceTo(this.cam) > 8; this.cam.copy(va); this.view.setFromProjectionMatrix(ma.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.tris = 0; this.soles.begin(); let feet = 0, made = 0; const all = this.people; let next: One | null = null, best = 1e9;
+    const pc = this.tier === "pc", N = pc ? 13 * PACE.reach : 7.5, F = pc ? 85 : 46; this.n++; this.clock += dt; if (this.paired !== this.people.length) this.seats(); if (!BAND.heard) BAND.at += dt / EIGHTH; va.setFromMatrixPosition(cam.matrixWorld); const jumped = va.distanceTo(this.cam) > 8; this.cam.copy(va); this.view.setFromProjectionMatrix(ma.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.tris = 0; this.soles.begin(); let feet = 0, made = 0; const all = this.people; let next: One | null = null, best = 1e9;
     for (let i = 0; i < all.length; i++) { const o = all[i], d = Math.hypot(o.x - this.cam.x, o.z - this.cam.z); if (o.s.led) { if (dt > 0) o.s.led(o, dt); } else if (o.s.way && dt > 0) o.stroll(dt, d < 40 ? all : [], me); this.ball.center.set(o.x, o.root.position.y + 0.9, o.z); const sight = this.view.intersectsSphere(this.ball), old = o.here > 0 && o.seenAt === this.n - 1, inReach = d < F * (old ? 1.03 : 1) && d >= (o.s.beyond ?? 0) * (old ? 0.97 : 1), inView = sight && (inReach || (old && dt > 0)), cast = me && d >= (o.s.beyond ?? 0) ? Math.hypot(o.x - me.x, o.z - me.z) < 21 : false; let seen = inView;
       // (what somebody is at is worked out for one of them at a time; nobody shows before)
       if ((seen || cast) && o.busy && !o.life) { if (made && dt > 0) { o.wait0 = true; o.root.visible = o.shade.visible = false; seen = false; continue; } made++; o.pose(me, 0); }
