@@ -66,3 +66,6 @@ further to the left, so that hair no longer fills half the picture. On a call th
 - Through the finder nobody turns into dots any more (`SEE` off while `finder.in`), and one goes on looking at the thing while one is asked what it is (`finder.ts` `last`, `lost`). The guide leads to the corn cart's front.
 - New: the letter box (`buildings.ts` `letterBox`), what the corn cart sells (`props.ts` `corn`), piñatas in bands of colour. Between two houses 2 m apart there was a black slit in the path: closed.
 - Pictures: the game itself on a phone's size (letter box, piñata, corn, bandstand, the question); on a computer only the things themselves.
+
+**Gym, sixth round** (25 Dec 0:45; 7.8 before, 8.2 now, beside `gym-jump.jpg`): hands open when the arms go up (`open` in `games/gym.ts`: any hand higher than its shoulder, all exercises); Mónica's top hangs over her waistband (`hem`), her training trousers have deeper folds at hip, knee and ankle (`cast/wear.ts`, `gym`);
+mat twice as light, boards a little lighter and warmer (`gimnasio.ts`).
