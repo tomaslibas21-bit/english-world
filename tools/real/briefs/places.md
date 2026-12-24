@@ -18,7 +18,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | 21:13 |  |
 | room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 |  | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 7.3 | 5 |  | posters and the plan on the wall are flat drawings; the street behind the windows is dark and blurred; the sun on the model's table too bright |
-| room pharmacy | `room-pharmacy.jpg` | review-14 | 6.7 | 4 | 21:46 | shelves less full than on the photograph; the tin ceiling's pattern is strong |
+| room pharmacy | `room-pharmacy.jpg` | review-14 | 7.4 | 5 | | the high window shows only sky, no leaves; the counter's front and the glass case are plain; the last light has to arrive |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.0 | 4 |  | the garden behind the windows is blurred; no hard patches of sun by the hammock |
 | room bank | `room-bank.jpg` | review-14 | 6.9 | 4 | 22:05 | the front plant and the blue runner hide the shining floor; the glass before the tellers is grey |
 | room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 |  | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
