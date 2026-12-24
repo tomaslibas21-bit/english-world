@@ -6,6 +6,9 @@ arcade wheel 5, arcade menu 4.5, pool 3. "Stop adding detail to these places. Pu
 Must stay: tiles, terracotta, painted cabinets, floral clothes, handmade signs, warm colours; intimate cafés, small stages and cantinas; different ages, hair and bodies; the real machines, trays, microphones, pool things; sun through blinds;
 Spanish inside the world and the help in English.
 
+**How each should look:** `targets/barista-serving.jpg`, `barista-handover.jpg`, `billiards-aim.jpg`, `billiards-shot.jpg`, `karaoke.jpg`, `arcade-wheel.jpg`, `arcade-menu.jpg`, `pool.jpg` (made by a picture generator from our own pictures: go by their camera, poses,
+hands, where things stand; not by their number of balls). Lay your picture beside the target before you call a game done.
+
 ## What comes back in all of them
 
 1. **Hands** (pictures 1 to 7): what is held is held: fingers round it, the grip within 2 to 3 mm of the hand, wrists bent at most 15°, idle fingertips 5 to 8 mm over a button; when something goes from one to the other, the giver lets go 0.12 to 0.2 s after both hands of the taker have it.
