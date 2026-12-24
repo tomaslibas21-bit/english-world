@@ -27,7 +27,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 |  | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
 | town Las Palmas, south |  | town-4 | 8.2 | 8 |  | washing on the balconies hangs like boards; the trunk's rings are too even near by |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
-| town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
+| town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 | 01:15 | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.2 | 7 |  | the caller's cloth is one even yellow; the players far behind sit quite still |
 | game cinema |  | review-13, review-15 | 8.1 | 7 |  | hair in thick strands from near |
 | game photo walk |  | review-13, review-15 | 8.1 | 6 |  | the bench before the bandstand's steps stands in the picture; from near its roof does not fit whole on a phone; the game on a computer's size not seen |
@@ -46,7 +46,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town park | `town-park.jpg` | town-4 | 8.2 | 6 |  | no spots of shade on the paving (the sun comes from the crossing, no place for a tree); on phones the shrubs in front are finer and paler than the photograph's hibiscus |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
-| ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
+| ruins |  | cenote, first-minutes | 8.0 | 3 | 01:15 | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | title page, loading |  | cenote, first-minutes | 8.2 | 5 |  | her figure in the avenue's picture stands with feet together |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
