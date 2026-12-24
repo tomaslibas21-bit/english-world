@@ -12,6 +12,8 @@ const table = (X: number[], Y: number[], x: number) => { let i = 1; while (i < X
 
 /** where she parts it: that much to her left, `z` in front of the middle of her head (at the forehead it begins nearly in the middle) */
 export const parting = (z: number) => mix(0.005, 0.016, ss(0.088, 0.048, z));
+/** where her hair begins, above or below the eyes (m), going round from the forehead (0) to the nape (3.14) */
+export const LINE = (f: number) => { const X = [0, 0.25, 0.45, 0.72, 0.90, 1.02, 1.10, 1.17, 1.28, 1.48, 1.70, 1.88, 2.12, 2.6, 3.15], Y = [0.0648, 0.0642, 0.0612, 0.0512, 0.0402, 0.0296, 0.0180, 0.0050, 0.0036, 0.0100, 0.0040, -0.0240, -0.0650, -0.092, -0.096]; let i = 1; while (i < X.length - 1 && f > X[i]) i++; return mix(Y[i - 1], Y[i], clamp((f - X[i - 1]) / (X[i] - X[i - 1]), 0, 1)) + 0.0014 * Math.sin(f * 19 + 1) + 0.0009 * Math.sin(f * 43); };
 // how far her hair reaches at each height (mm): to her right, to her left, and back from the middle of the head
 const HIGH = [110, 90, 70, 50, 35, 10, -10, -30, -50, -70, -90, -110, -130, -150, -170, -190, -210, -300, -420];
 const RIGHT = [44, 65, 77, 88, 97, 106, 108, 114, 128, 138, 142, 139, 138, 141, 144, 146, 147, 134, 116];
@@ -38,7 +40,8 @@ export class Fall {
   /** the way hair runs at a place on the head (`n`: out) */
   dir(p: V3, side: number, n: V3, o: V3): V3 {
     const y = (p.y - this.EY) * 1000, z = p.z - this.C.z, zz = z * 1000; let i = 1, j = 1; while (i < 9 && y < ROWS[i]) i++; while (j < 10 && zz < DEEP[j]) j++;
-    const u = clamp((y - ROWS[i - 1]) / (ROWS[i] - ROWS[i - 1]), 0, 1), v = clamp((zz - DEEP[j - 1]) / (DEEP[j] - DEEP[j - 1]), 0, 1), w = (mix(mix(mix(SWEEP[i - 1][j - 1], SWEEP[i - 1][j], v), mix(SWEEP[i][j - 1], SWEEP[i][j], v), u), 76, this.over_(p)) * Math.PI) / 180 - (side < 0 ? 0.36 : 0.12) * ss(64, 34, y) * ss(-6, 26, zz); // (at her temples it falls more than it is swept back, most on the side that comes over the shoulder)
+    const u = clamp((y - ROWS[i - 1]) / (ROWS[i] - ROWS[i - 1]), 0, 1), v = clamp((zz - DEEP[j - 1]) / (DEEP[j] - DEEP[j - 1]), 0, 1), w0 = (mix(mix(mix(SWEEP[i - 1][j - 1], SWEEP[i - 1][j], v), mix(SWEEP[i][j - 1], SWEEP[i][j], v), u), 76, this.over_(p)) * Math.PI) / 180 - (side < 0 ? 0.36 : 0.12) * ss(64, 34, y) * ss(-6, 26, zz); // (at her temples it falls more than it is swept back, most on the side that comes over the shoulder)
+    const w = side > 0 ? mix(w0, 1.66, ss(48, 32, y) * ss(38, 24, zz) * ss(-32, -22, zz)) : w0; // (her left ear is free: there it runs straight back over the ear's top and falls behind it)
     // front and sides: outwards and down, swept back
     const l = Math.hypot(n.x, n.y) || 1e-6, x = (n.y / l) * side, yy = (-n.x / l) * side; c_.set(-n.x * -n.z, -n.y * -n.z, -1 + n.z * n.z).normalize(); o.set(x, yy, 0).multiplyScalar(Math.cos(w)).addScaledVector(c_, Math.sin(w));
     // behind: away from the crown, then down, still a little further round to the middle of the back
@@ -53,7 +56,7 @@ export class Fall {
   private lay(p: V3, top: number, side: number, n: V3): number {
     const { C, EY, dome } = this, y = p.y - EY, sh = 0.022 * ss(0.030, -0.040, y), q = a_.set(0, Math.min(p.y, C.y), C.z - sh), d = b_.subVectors(p, q), r = d.length() || 1e-6; d.divideScalar(r); const a = Math.abs(Math.atan2(d.x, d.z)), el = Math.asin(clamp(d.y, -1, 1));
     const g = dome.out(p, n), skin = r - g, eq = Math.max(0.007, this.rim(C.y - EY, Math.max(a, 1.571), side, 0) - dome.at(Math.sin(a), 0, Math.cos(a))), part = ss(0.030, 0.0, Math.abs(p.x - parting(p.z - C.z))) * ss(0.052, 0.078, p.z - C.z);
-    const cap = skin + mix(mix(0.0135, eq, ss(0.60, 1.65, a)), 0.0185, ss(0.1, 1.15, el)) * (1 - 0.30 * part) * mix(0.30, 1, ss(0.004, 0.090, p.distanceTo(this.whorl))), low = this.rim(y, Math.max(a, 1.45), side, sh), w = ss(0.034, 0.000, y), rim = mix(cap, Math.max(low, skin + 0.006), w * ss(0.95, 2.05, a)), in_ = mix(skin + 0.0010, Math.max(rim * 0.46, y > -0.045 ? skin + 0.001 : 0), ss(0.004, -0.060, y));
+    const cap = skin + mix(mix(0.0135, eq, ss(0.60, 1.65, a)), 0.0185, ss(0.1, 1.15, el)) * (1 - 0.30 * part) * mix(0.30, 1, ss(0.004, 0.090, p.distanceTo(this.whorl))) * mix(0.42, 1, Math.max(ss(-0.004, 0.030, y - LINE(a)), ss(1.05, 1.45, a))), low = this.rim(y, Math.max(a, 1.45), side, sh), w = ss(0.034, 0.000, y), rim = mix(cap, Math.max(low, skin + 0.006), w * ss(0.95, 2.05, a)), in_ = mix(skin + 0.0010, Math.max(rim * 0.46, y > -0.045 ? skin + 0.001 : 0), ss(0.004, -0.060, y));
     const R = Math.max(in_, mix(in_, rim, top)); p.copy(q).addScaledVector(d, R); if (y < -0.02) { n.lerp(d, ss(-0.02, -0.06, y)).normalize(); } return Math.max(0, rim - R);
   }
   /** over the head, as far as the ears' height: points with how far on top they lie */

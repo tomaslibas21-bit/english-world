@@ -9,10 +9,15 @@ JOB: {"head": "head.npz",        as for shape.py (V, F, mir)
       "film": "film.json",       [[skin colour (linear r, g, b)], [what the picture shows of it (0 to 255)]], ...: how the game's light and film bring colours out, so that they can be worked back
       "crisp": 1.1,              how much stronger the fine things are drawn than the pictures have them (the sheet's own softness takes some away)
       "keep": .5,                how much of the pictures' own large patches of colour stays
+      "dark": [-.6, .62],        dark hair on the skin: what is darker than the first number (log, against the skin) keeps this share of what goes beyond (the head has hairs of its own there)
+      "flat": .26,               from which angle on a picture counts (the cosine: below it everything is drawn out long)
+      "beard": 0,                (1: stubble a little stronger)
+      "holes": true,             the holes of the nose are taken off the skin (the head has its own, and one sees them)
       "tune": {"sheet": "sheet.npz", "ours": {"front": "ours-front.jpg", ...}, "share": .7},      (a second go) our head drawn with the first sheet, without hair, from the same cameras: where it still differs from the
                                  pictures in its large patches of colour, the sheet is corrected (what the head's own hollows and the film do to it falls out)
+      "again": true,             (instead of "tune") takes the last correction again, out-more.npz: for a change of the finish only
       "out": "sheet.npz"}        rgb: square root of the skin's linear colour; w: how much of it was seen"""
-import json, sys, numpy as np, cv2
+import json, os, sys, numpy as np, cv2
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from lib import *
 G = lambda a, s: cv2.GaussianBlur(a, (0, 0), s, borderType=cv2.BORDER_REPLICATE)
@@ -58,7 +63,7 @@ def make(job):
     if job.get("lids"):  # (from the side her own lashes stand before the root of the nose, and the lips are one picture's alone: what is not seen from in front there comes from the three-quarter view at most, and only beside the nose)
         x_, y_ = np.abs(P[..., 0]) * 1000, (P[..., 1] - EY) * 1000; eye_ = step(54, 46, x_) * step(-15, -11, y_) * step(13, 9, y_); m_ = pl["front_X"][np.isin(pl["front_n"], [13, 14])].mean(0) if "front_n" in pl else None; lips_ = step(47, 39, x_) * step(16, 11, np.abs(P[..., 1] - m_[1]) * 1000) if m_ is not None else 0; b_ = pl["front_X"][pl["front_n"] == 2]; nose_ = step(20, 15, x_) * step(-4, -1, (P[..., 1] - b_[0][1]) * 1000) * step(14, 10, (P[..., 1] - b_[0][1]) * 1000) if len(b_) else 0; both = np.maximum(lips_, nose_); near_eyes = {"side": np.maximum(eye_, both).astype(np.float32), "other": np.maximum(eye_ * step(7, 11, x_), both).astype(np.float32)}
     for v in job["views"]:
-        c = cams[v["name"]]; im = cv2.imread(v["target"])[:, :, 2::-1]; h, w = im.shape[:2]; cam = look(c["cam"], c["look"], c["fov"], w, h, c["up"]); p = project(cam, V); z = (V - cam["eye"]) @ cam["rot"][2]; J, _, Z = raster(p, T[(z[T] < -.1).all(1)], w, h, z); uv = bend(P, pl[v["name"] + "_X"], pl[v["name"] + "_t"], cam, w, h, pl[v["name"] + "_n"]).astype(np.float32); pr = project(cam, P).astype(np.float32); zt = (P - cam["eye"]) @ cam["rot"][2]; zb = cv2.remap(Z, pr[..., 0] - .5, pr[..., 1] - .5, cv2.INTER_NEAREST, borderValue=-1e9); D = cam["eye"] - P; D /= np.linalg.norm(D, axis=2)[..., None]; cs = (Nn * D).sum(2); deep = .0016 + .0040 * at_eye; vis = seen_ & (zt > zb - deep) & (cs > .12 - .5 * at_eye) & (uv[..., 0] > 6) & (uv[..., 0] < w - 6) & (uv[..., 1] > 6) & (uv[..., 1] < h - 6)
+        c = cams[v["name"]]; im = cv2.imread(v["target"])[:, :, 2::-1]; h, w = im.shape[:2]; cam = look(c["cam"], c["look"], c["fov"], w, h, c["up"]); p = project(cam, V); z = (V - cam["eye"]) @ cam["rot"][2]; J, _, Z = raster(p, T[(z[T] < -.1).all(1)], w, h, z); uv = bend(P, pl[v["name"] + "_X"], pl[v["name"] + "_t"], cam, w, h, pl[v["name"] + "_n"]).astype(np.float32); pr = project(cam, P).astype(np.float32); zt = (P - cam["eye"]) @ cam["rot"][2]; zb = cv2.remap(Z, pr[..., 0] - .5, pr[..., 1] - .5, cv2.INTER_NEAREST, borderValue=-1e9); D = cam["eye"] - P; D /= np.linalg.norm(D, axis=2)[..., None]; cs = (Nn * D).sum(2); deep = .0016 + .0040 * at_eye; vis = seen_ & (zt > zb - deep) & (cs > job.get("flat", .26) - .6 * at_eye) & (uv[..., 0] > 6) & (uv[..., 0] < w - 6) & (uv[..., 1] > 6) & (uv[..., 1] < h - 6)
         lin = linear(cv2.remap(im.astype(np.float32), uv[..., 0], uv[..., 1], cv2.INTER_CUBIC).clip(0, 255)); lum = lin @ [.3, .55, .15]
         g = im.astype(np.float32); bg = np.median(np.r_[g[:8].reshape(-1, 3), g[:, :8].reshape(-1, 3), g[:, -8:].reshape(-1, 3)][np.ptp(np.r_[g[:8].reshape(-1, 3), g[:, :8].reshape(-1, 3), g[:, -8:].reshape(-1, 3)], 1) < 12], 0); flat = ((np.abs(G(g, 1.) - bg).max(2) < 26) & (np.ptp(G(g, 1.), 2) < 16)).astype(np.uint8); nl, lab, st, _ = cv2.connectedComponentsWithStats(flat); gnd = np.isin(lab, [i for i in range(1, nl) if st[i, 4] > 3000]).astype(np.uint8); gnd = cv2.dilate(gnd, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(1.6 * cam["f"] / 1500) | 1,) * 2)); gnd = cv2.remap(gnd, uv[..., 0], uv[..., 1], cv2.INTER_NEAREST) > 0
         ii = np.where(pl[v["name"] + "_n"] == 13)[0]; my = pl[v["name"] + "_X"][ii[0]] if len(ii) else my; cn = [(pl["front_X"][np.where(pl["front_n"] == i)[0][0]], s_) for i, s_ in ((61, -1), (291, 1)) if (pl["front_n"] == i).any()] if "front_n" in pl else None  # (the shade beside the corners of the mouth: the head has its own)
@@ -76,7 +81,7 @@ def make(job):
             f3 = lambda c, r, v_: v_ - 8 * (1 - np.exp(-(np.maximum(0, np.abs((P[..., 0] - c[0]) / r[0]) - .7) * 3) ** 2 - (np.maximum(0, np.abs((P[..., 1] - c[1]) / r[1]) - .7) * 3) ** 2)); fl = np.maximum(fl, f3(my, (.034, .009), -.40)); b3 = pl[v["name"] + "_X"][pl[v["name"] + "_n"] == 2]
             if len(b3): fl = np.maximum(fl, f3(b3[0] + [0, .004, 0], (.024, .010), -.75))
         lo_ = soft(lr.astype(np.float32), seen_ & ~eyes, .75 * mm); lr = np.where(lo_ < fl + .25, lr - lo_ + fl + .25 * np.exp(np.minimum(0, lo_ - fl - .25) / .25), lr)
-        low = -1.75; lr = np.where(lr < low + .3, low + .3 * np.exp(np.minimum(0, lr - low - .3) / .3), lr)  # (nothing blacker than hair)
+        t_, k_ = job.get("dark", [-.6, .62]); lr = np.where(lr < t_, t_ + (lr - t_) * k_, lr); low = -1.85; lr = np.where(lr < low + .3, low + .3 * np.exp(np.minimum(0, lr - low - .3) / .3), lr)  # (nothing blacker than hair)
         la = (np.log(base) + (BR * np.where(lr < -.7, -.7 + (lr + .7) * 1.25, np.where(lr > .08, .08 + (lr - .08) * .55, lr)))[..., None] + (TI * (1 - .75 * step(-.45, -1.1, lr)))[..., None] * np.clip(Al - lr[..., None], -.5, .5)).astype(np.float32); la = hold(np.maximum(la, np.log(2.5e-3))); al = np.exp(la); print(f"{v['name']}: sees {ok.mean() * 100:.0f} % of the sheet; light: side {np.exp(harmonics(np.array([-.8, 0, .6])) @ k) / Sh0:.2f} {np.exp(harmonics(np.array([.8, 0, .6])) @ k) / Sh0:.2f}, below {np.exp(harmonics(np.array([0, -.8, .6])) @ k) / Sh0:.2f} of the front")
         dbg[v["name"] + "_"] = (cam, uv, pr, ok & (cs > .3), (lin / np.median(lin[mid], 0)).astype(np.float32), hair)
         edge = cv2.distanceTransform(ok.astype(np.uint8), cv2.DIST_L2, 5) / mm; e = step(0, 4, edge) * ok * v.get("trust", 1.) * (1 if v["name"].startswith("front") or isinstance(near_eyes, np.ndarray) else 1 - near_eyes.get(v["name"], near_eyes["other"])); L_.append(np.where(ok[..., None], la, 0)); W1.append((e * np.clip(cs, 0, 1) ** 4).astype(np.float32)); W2.append((e * np.clip(cs, 0, 1) ** 12).astype(np.float32)); dbg[v["name"]] = np.where(ok[..., None], np.sqrt(al), 0)
@@ -88,8 +93,49 @@ def make(job):
     M, wm = R[:, ::-1].copy(), (w * (w > .5))[:, ::-1]; M = no_marks(M, wm, mm); need = np.clip(1 - sum(W1) / .22, 0, 1); front = sum(W1); w3 = (wm * need * .3).astype(np.float32);  # (what one picture sees at a very flat angle only, the other side shows better)
     R, w = lay([R, M], [np.minimum(front, .2) * (w > 0) + 0, w3], [np.minimum(front, .2) * (w > 0), w3 * 1.], 1.)
     R = pull((R * w[..., None]).astype(np.float32), w.astype(np.float32)).astype(np.float32); big = G(R, 9 * mm); mean = np.median(R[(w > .5) & seen_], 0); R = R - (big - mean) * (1 - job.get("keep", .5)); more = np.zeros((H, W, 3), np.float32)
-    if "tune" in job: old = np.load(job["tune"]["sheet"]); more = tune(job, S, (H, W), P, seen_, cams, pl, want, L_, W1, mm, [BR, TI], dbg) + (old["more"].astype(np.float32) if "more" in old else 0)
-    R = hold(R + more); out = np.sqrt(np.clip(np.exp(R), 0, 1)); np.savez_compressed(job["out"], rgb=out.astype(np.float16), w=w.astype(np.float16), more=more.astype(np.float16)); return out, w, dbg
+    kept = job["out"].replace(".npz", "-more.npz")
+    if "tune" in job: old = np.load(job["tune"]["sheet"]); more = tune(job, S, (H, W), P, seen_, cams, pl, want, L_, W1, mm, [BR, TI], dbg) + (old["more"].astype(np.float32) if "more" in old else 0); np.savez_compressed(kept, more=more.astype(np.float16))
+    elif job.get("again") and os.path.exists(kept): more = np.load(kept)["more"].astype(np.float32)  # (the same head and pictures: the last correction still holds)
+    R = finish(hold(R + more), job, P, seen_, EY, from_lid, pl, mm); out = np.sqrt(np.clip(np.exp(R), 0, 1)); np.savez_compressed(job["out"], rgb=out.astype(np.float16), w=w.astype(np.float16), more=more.astype(np.float16)); return out, w, dbg
+def finish(R, job, P, seen, EY, from_lid, pl, mm):
+    """What the head has itself is taken off its skin: lashes round the lids, the shade at the corners of eyes and mouth, the line between the lips, the holes of the nose."""
+    lum = np.array([.3, .55, .15], np.float32); l = (R @ lum).astype(np.float32); x, y = P[..., 0] * 1000, (P[..., 1] - EY) * 1000; disc = lambda d: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(round(d * mm)) | 1,) * 2); bump = lambda c, r: np.exp(-(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2) ** 2) * seen; add = np.zeros_like(l)
+    mouth = np.zeros(l.shape, np.uint8); S = job["sheet"]; ends = []
+    if "front_n" in pl:
+        ring = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146]; q = [pl["front_X"][np.where(pl["front_n"] == i)[0][0]] for i in ring if (pl["front_n"] == i).any()]
+        if len(q) > 12: q = np.array(q); aa = np.arctan2(q[:, 0] - S["hc"][0], q[:, 2] - S["hc"][2]); cv2.fillPoly(mouth, [np.int32(np.stack([(.5 + aa / (2 * S["A"])) * l.shape[1], (1 - (q[:, 1] - S["eye"] + S["LOW"]) / (S["LOW"] + S["HIGH"])) * l.shape[0]], 1) * 16)], 1, cv2.LINE_8, 4); ends = [q[np.argmin(q[:, 0])], q[np.argmax(q[:, 0])]]
+    for e in ends: mouth[(np.hypot(x - e[0] * 1000, (y - (e[1] - EY) * 1000) * 1.3) < 3.2) & (mouth > 0)] = 0  # (at the corners there is skin)
+    c0 = R - l[..., None]
+    def fill(z, good, r=(1.0, 2.5, 6.)):  # takes brightness and tint from what lies on both sides
+        nonlocal l, c0; z = z.astype(np.float32); good = good.astype(np.float32); left = np.ones_like(l); a, b = np.zeros_like(l), np.zeros_like(R)
+        for t in r: g = G(good, t * mm); k = left * np.clip(g / .1, 0, 1); a += G(l * good, t * mm) / np.maximum(g, 1e-4) * k; b += G((c0 * good[..., None]).astype(np.float32), t * mm) / np.maximum(g, 1e-4)[..., None] * k[..., None]; left = left - k
+        n = np.maximum(1 - left, 1e-3); l = l * (1 - z) + a / n * z; c0 = c0 * (1 - z[..., None]) + b / n[..., None] * z[..., None]
+    def lift(z, d, least=None, wide=7.):  # thin dark things (narrower than d mm) go; broad ones are no darker than `least` (log) below the skin round about
+        nonlocal l; q = G(cv2.morphologyEx(l, cv2.MORPH_CLOSE, disc(d)), .25 * mm); up = np.maximum(0, q - l)
+        if least is not None: lo = G(l + up, .8 * mm); far = soft(l + up, (z < .15) & seen, wide * mm); up = up + np.maximum(0, far + least - lo)
+        k = (up * z).astype(np.float32); add[:] = add + k; l = l + k
+    if job.get("lids"):
+        for pts in job["lids"].values():
+            p = np.array(pts); q = np.stack([p[:, 0] * 1000, (p[:, 1] - EY) * 1000], 1); o = q[np.argmax(np.abs(q[:, 0]))]; i = q[np.argmin(np.abs(q[:, 0]))]; s_ = np.sign(o[0]); here = np.abs(x - q[:, 0].mean()) < 34
+            ring = step(4.6, 2.6, from_lid) * here; tail = bump([o[0] + 4. * s_, o[1] - .5], (7.5, 5.)) ; lift(np.maximum(ring, tail * .9), 1.5, -.34, 6.); lift(np.exp(-(((x - o[0] - 8. * s_) / 9.) ** 2 + ((y - o[1] + .5) / 7.) ** 2)) * step(1., 3., from_lid) * .8, 1.2, -.22, 9.); lift(bump([i[0] - 2.5 * s_, i[1] + 3.], (6., 7.)) * step(.5, 2., from_lid), 1.0, -.30, 9.)
+    if "front_n" in pl:
+        at = lambda n: (pl["front_X"][np.where(pl["front_n"] == n)[0][0]] - [0, EY, 0]) * 1000 if (pl["front_n"] == n).any() else None; a, b, m = at(61), at(291), at(13)
+        if a is not None and b is not None and m is not None:
+            for c in (a, b): lift(bump(c, (6., 5.)), 2.6, -.20, 7.)
+            t = np.clip((x - a[0]) / (b[0] - a[0]), 0, 1); line = a[1] + (b[1] - a[1]) * t + (m[1] - (a[1] + b[1]) / 2) * 4 * t * (1 - t); z = np.exp(-((y - line) / 1.5) ** 4) * step(1.5, 4.5, np.minimum(x - a[0], b[0] - x)) * seen; fill(z, (z < .12) & (mouth > 0)); l = l - (.16 * z * step(-.4, .6, y - line)).astype(np.float32)
+        n, o = at(64), at(294)
+        if n is not None and o is not None and job.get("holes", True):  # (the holes lie level with the wings' lower points)
+            for t in (.27, .73): lift(bump([n[0] + (o[0] - n[0]) * t, (n[1] + o[1]) / 2 - .3], (8.5, 4.6)), 6.5, -.24, 7.)
+    c = c0; w = np.clip(add / .35, 0, 1)[..., None]; ok = ((add < .04) & seen & (from_lid > .2)).astype(np.float32); shape_ = l.shape
+    small = lambda q: cv2.resize(q.astype(np.float32), None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); big = lambda q: cv2.resize(q, shape_[::-1], interpolation=cv2.INTER_LINEAR)
+    def tint_of(good):
+        tint = np.zeros_like(R); left = np.ones_like(l); cs, gs = small(c * good[..., None]), small(good)
+        for r in (1.2, 3., 8., 20.): g, q = (G(good, r * mm), G((c * good[..., None]).astype(np.float32), r * mm)) if r < 2 else (big(G(gs, r * mm / 4)), big(G(cs, r * mm / 4))); k = left * np.clip(g / .12, 0, 1); tint += q / np.maximum(g, 1e-4)[..., None] * k[..., None]; left = left - k
+        return tint / np.maximum(1 - left, 1e-3)[..., None]
+    m = G(mouth.astype(np.float32), .5 * mm)[..., None]; c = c * (1 - w) + (tint_of(ok * (mouth < 1)) * (1 - m) + (tint_of(ok * (mouth > 0)) * m if mouth.any() else 0)) * w  # (what was dark takes the tint of the clean skin, or lip, next to it)
+    wide = big(G(small(c), 20 * mm / 4)); near = np.exp(-(from_lid / 9) ** 2)[..., None] * (1 - m); c = c + (wide - c) * .48 * near  # (shade round the eyes is no colour)
+    beard = job.get("beard", 0.) * np.maximum(step(-45, -54, y), step(52, 60, np.abs(x)) * step(-5, -20, y)) * seen; thin = np.clip((G(l, .28 * mm) - l) / .28, 0, 1)[..., None] * (1 - m); c = c * (1 - .60 * thin * np.maximum(beard, y > 14)[..., None]); l = l - np.clip(G(l, .40 * mm) - l, 0, .6) * .35 * beard  # (a hair is grey, and darker than the sheet's size lets it be)
+    return (l[..., None] + c).astype(np.float32)
 def tune(job, S, size, P, seen, cams, pl, want, L_, W1, mm, steep, dbg):
     """What the head drawn with the sheet still lacks of the pictures' colours, large patches only."""
     T = job["tune"]; add, sw = np.zeros(size + (3,), np.float32), np.zeros(size, np.float32); lum = np.array([.3, .55, .15])

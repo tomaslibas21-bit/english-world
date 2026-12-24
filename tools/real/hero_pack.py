@@ -166,7 +166,8 @@ def light(v, f, arms):
             for d in D_: h = TREE[on].ray_cast(tuple(P0[i]), tuple(d), FAR)[3]; s += 1. if h is None else min(1., (h / FAR) ** .7) * .75
             o[i] += share * s / K_
     return np.round(np.clip(o * 1.06, 0, 1) * 255).astype(np.uint8)
-t0 = time.time(); put("skin_ao", light(V[used], fb, arms_of(WB[used])), "uint8"); [put(k + "_ao", light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
+# (where the lips meet it is dark in a fine line only: the points are millimetres apart, their full shade would lie on the lips as a smudge)
+t0 = time.time(); lit = light(V[used], fb, arms_of(WB[used])); at_ = {int(v): i for i, v in enumerate(used)}; [lit.__setitem__(at_[v], max(lit[at_[v]], least)) for k, least in ((6, 228), (7, 205), (8, 150)) for v in hero_face.mouth_lines()[k] if v in at_]; put("skin_ao", lit, "uint8"); [put(k + "_ao", light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
 # ---- mouth: teeth and tongue
 def loose(g, nm):
     fs = np.array([q for q, h in zip(BASE_F, BASE_G) if h == g]); u = np.unique(fs); m = -np.ones(len(V), int); m[u] = np.arange(len(u)); quant(nm, V[u]); planes(nm + "_f", zig(np.diff(m[fs].ravel(), prepend=0))); return u

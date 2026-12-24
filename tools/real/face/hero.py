@@ -1,5 +1,6 @@
 """The two main characters' heads after their target pictures, round by round: draws them from the pictures' own cameras (ours.mjs), asks shape.py
 how the head has to move, adds that to tools/real/face/<who>.npz (which hero_face.py takes up) and builds the body again.
+   EVEN=1: evens the head out after every round (see even); with 0 ROUNDS: only that, and measures it once more
    python3 hero.py man|woman ROUNDS WORK_DIR BODY_DIR MOCAP_DIR TARGET_DIRS          (the first of them, with : between, that has <who>-front.png, <who>-3q.png; REAL_PORT: where the page runs)"""
 import sys, os, json, subprocess, gzip, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/.."]
@@ -104,7 +105,20 @@ def lip_places(V):
 def _lid(p, x, up):
     """The lids' curves as hero_face.py has them (Eye.lids): height at a place across."""
     from hero_face import bow; t = np.clip((x - p[0]) / (p[2] - p[0]), 0, 1); b = p[1] + (p[3] - p[1]) * t; mid = (p[1] + p[3]) / 2; q = p[4:7] if up else p[7:10]; return float(b + (q[0] - mid) * bow(t, q[1], q[2]))
+def even(d, V, w):
+    """The finder's points pull one by one: that leaves a head a little lopsided and rough between them. Nose and ears take the mean of both sides, the rest goes part of the way; then the
+    shift is made smooth from point to point (lips and lids have their own lines in hero_face.py and stay). d: the shift in mm, V: the head's points."""
+    I = info(); q = V * 1000 - np.array([0, I["eye"]["l"]["c"][1], 0]) * 1000; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; front = z[w > .5].max(); ear = np.maximum(*[np.linalg.norm(push_(f"ears/{k}-ear-wing-incr")[:N_], axis=1) * 100 for k in "lr"]); ear = smooth(.1, .8, ear)
+    nose = smooth(25, 18, x) * smooth(-58, -51, y) * smooth(12, 4, y) * smooth(front - 48, front - 36, z); line = lambda P, y0, y1, a, b: smooth(y0 - 9, y0, y) * smooth(y1 + 7, y1, y) * smooth(b, a, x) * smooth(front - 48, front - 36, z)
+    J = json.load(open(f"{HERE}/{who}.json")) if os.path.exists(f"{HERE}/{who}.json") else {}; ym = -74 if who == "man" else -66; mouth = line(0, ym - 13, ym + 10, 26, 42) * (1 - .8 * nose); eyes = smooth(7, 13, x) * smooth(63, 45, x) * smooth(-24, -9, y) * smooth(27, 10, y) * (1 - nose);  # (wide, soft borders: a narrow one shows as a crease)
+    keep = np.clip(1 - mouth - eyes, 0, 1)
+    k = np.maximum(np.maximum(.9 * nose, ear), .55) * keep; m = np.stack([-d[MIR, 0], d[MIR, 1], d[MIR, 2]], 1); d = d * (1 - k[:, None] / 2) + m * k[:, None] / 2
+    nb = [np.array(sorted(NB[i]), int) if i in NB or not isinstance(NB, dict) else np.zeros(0, int) for i in range(N_)]; n = np.array([len(a) for a in nb]); at = np.repeat(np.arange(N_), n); to = np.concatenate(nb); lam = np.clip(np.maximum(np.maximum(nose, .8 * ear), .45), 0, 1) * keep * .55
+    ok = n > 0
+    for _ in range(9): g = np.zeros_like(d); np.add.at(g, at, d[to]); d = np.where(ok[:, None], d + lam[:, None] * (g / np.maximum(n, 1)[:, None] - d), d)
+    return d
 if __name__ == "__main__":
+    if sys.argv[2] == "0" and os.environ.get("EVEN"): V, w, *_ = head(); p = f"{HERE}/{who}.npz"; np.savez_compressed(p, d=even(np.load(p)["d"].astype(float), V, w).astype(np.float16)); build()
     cams = views(); f = f"{work}/{who}-views-now.json"
     if os.path.exists(f): cams = json.load(open(f))
     for k in range(rounds + 1):
@@ -118,4 +132,4 @@ if __name__ == "__main__":
         print("round", k); D, new, places = shape.solve(dict(head=f"{work}/{who}-head.npz", views=vs, out=f"{work}/{who}-move.npz", keep=[])); vs = [next(v for v in vs if v["name"] == n["name"]) for n in new]; J = features(I, vs, places); cams = [dict(name=n["name"], cam=n["cam"], look=n["look"], up=n["up"], fov=n["fov"], w=n["w"], h=n["h"]) for n in new]; json.dump(cams, open(f, "w"))
         lip_places(V)
         if k == rounds: break
-        p = f"{HERE}/{who}.npz"; old = np.load(p)["d"].astype(float) if os.path.exists(p) else 0; np.savez_compressed(p, d=((old + D * 1000)).astype(np.float16)); json.dump(J, open(f"{HERE}/{who}.json", "w")); build()
+        p = f"{HERE}/{who}.npz"; old = np.load(p)["d"].astype(float) if os.path.exists(p) else 0; new_ = old + D * 1000; np.savez_compressed(p, d=(even(new_, V, w) if os.environ.get("EVEN") else new_).astype(np.float16)); json.dump(J, open(f"{HERE}/{who}.json", "w")); build()
