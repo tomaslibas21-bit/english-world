@@ -112,7 +112,7 @@ function roof(R: RoomSet) {
 }
 /** The floor where things fall: squares of rubber as they were bought over the years, laid by hand, dust in the joints. */
 function squares(R: RoomSet) {
-  const k = R.k, q = rng(41), D: RGB = [0.33, 0.31, 0.28]; for (const [x0, z0, x1, z1] of [[-9.97, -6.97, 9.97, -3.45], [0.45, -3.45, 9.97, 2.95]]) k.rect("rubber", [x0, 0.0022, z1], [x1 - x0, 0, 0], [0, 0, -(z1 - z0)], { lm: 7, noCast: true, tint: D });
+  const k = R.k, q = rng(41), D: RGB = [0.075, 0.07, 0.064]; for (const [x0, z0, x1, z1] of [[-9.97, -6.97, 9.97, -3.45], [0.45, -3.45, 9.97, 2.95]]) k.rect("rubber", [x0, 0.0022, z1], [x1 - x0, 0, 0], [0, 0, -(z1 - z0)], { lm: 7, noCast: true, tint: D });
   for (let z = -6.97; z < 2.9; z += 0.99) for (let x = z < -3.6 ? -9.97 : 0.45; x < 9.8; x += 0.996) { const wide = Math.min(0.984, 9.965 - x), deep = Math.min(0.978, 2.945 - z), old = q(), t = old > 0.9 ? 1.4 : old < 0.12 ? 0.7 : 0.88 + q() * 0.26, warm = 1 + (q() - 0.5) * 0.05, a = (q() - 0.5) * 0.007; if (wide < 0.2 || deep < 0.2) continue; k.at(x + wide / 2, 0.0045 + (q() > 0.9 ? 0.0025 : 0), z + deep / 2, a, () => k.rect("caucho", [-wide / 2, 0, deep / 2], [wide, 0, 0], [0, 0, -deep], { lm: 15, noCast: true, off: [Math.floor(q() * 9) * 0.37, q()], tint: [0.98 * t * warm, 0.98 * t, 0.97 * t] })); }
 }
 /** Letters that were painted on the wall when the gym opened: sun and wet rags have taken half of them. */
