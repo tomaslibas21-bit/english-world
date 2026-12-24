@@ -29,8 +29,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 | 01:15 | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.2 | 7 |  | the caller's cloth is one even yellow; the players far behind sit quite still |
-| game cinema |  | review-13, review-15 | 8.1 | 7 |  | hair in thick strands from near |
-| game photo walk |  | review-13, review-15 | 8.1 | 6 |  | the bench before the bandstand's steps stands in the picture; from near its roof does not fit whole on a phone; the game on a computer's size not seen |
+| game cinema |  | review-13, review-15 | 8.1 | 7 | 01:13 | hair in thick strands from near |
+| game photo walk |  | review-13, review-15 | 8.3 | 7 | | on phones the word on the piñata stall's sign is blurred from near; new stars and donkeys of cut paper come with the next version (after 1:45) |
 | game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
 | game boat, open sea |  | review-13, review-15 | 8.2 | 5 |  | seen in the game itself at 1:05, on the phone's tier, with its buoys: good as it is; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
