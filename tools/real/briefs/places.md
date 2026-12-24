@@ -31,7 +31,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game lotería |  | review-13, review-15 | 7.7 | 5 | 00:05 | one empty chair in front; Don Beto's shirt opens too wide at the neck |
 | game cinema |  | review-13, review-15 | 7.8 | 6 |  | hair in thick strands from near; the wall under the stage is plain |
 | game photo walk |  | review-13, review-15 | 7.8 | 5 |  | the piñatas' paper has no cut fringe; the bandstand fits only in part on a phone; the game on a computer's size not seen |
-| game phone calls |  | review-13, review-15 | 7.8 | 3 | 00:07 | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
+| game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 7.8 | 4 | | bowl and cup at the left cut by the picture's edge; the camera stands farther off than on the photograph; the counter's marble is pale |

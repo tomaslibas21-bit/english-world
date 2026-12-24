@@ -9,7 +9,7 @@ import { useTaxi } from "../../taxi/store";
 import { makeGuest, type Guest } from "../cars/guest";
 import type { Folk } from "../folk";
 import type { Hero } from "../hero";
-import type { Speech } from "../person";
+import { words } from "../ownvoice";
 import type { Rigo } from "../rigo";
 import { CABIN, inCabin } from "./cabin";
 import type { Live } from "./fleet";
@@ -21,8 +21,6 @@ const HAZE = new THREE.Color(0.20, 0.205, 0.18);
 /** the mirror's outline: long, with round corners */
 const oval = (w: number, h: number, r: number) => { const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5); s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2); s.closePath(); return s; };
 const rounded = (w: number, h: number, r: number) => { const g = new THREE.ShapeGeometry(oval(w, h, r), 10), p = g.getAttribute("position"), u = g.getAttribute("uv"); for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return g; };
-/** The learner's few words, seen from the side: lips that go through syllables, some wide, some round, and shut between them. */
-const words = (seconds: number): Speech => { const rate = 50, n = Math.ceil(seconds * rate), S: Speech = { rate, n, open: new Float32Array(n), wide: new Float32Array(n), round: new Float32Array(n), teeth: new Float32Array(n), loud: new Float32Array(n) }; for (let i = 0; i < n; i++) { const t = i / rate, k = Math.floor(t * 5.2), u = t * 5.2 - k, a = Math.abs(Math.sin(k * 12.99 + 4) * 43758.5) % 1, pause = k % 7 === 6 ? 0.1 : 1, end = Math.min(1, t * 9, (seconds - t) * 7), v = Math.sin(Math.PI * u) ** 0.8 * pause * Math.max(0, end); S.open[i] = v * (0.35 + 0.5 * a); S.wide[i] = v * (a > 0.55 ? 0.55 : 0.1); S.round[i] = v * (a < 0.3 ? 0.6 : 0); S.teeth[i] = v * (a > 0.75 ? 0.4 : 0.1); S.loud[i] = v * 0.6; } return S; };
 export class TaxiTalk {
   guest: Guest | null = null; /** what the camera is sharp on (m), 0: everything */ focus = 0; aperture = 0; /** his voice, for his mouth */ readonly voice = { talking: 0, mouthOpen: 0, vowel: () => audio.vowel() }; private glass: THREE.Mesh; private rt: THREE.WebGLRenderTarget; private eye = new THREE.PerspectiveCamera(12, 3.3, 0.12, 60); private shot: Shot | null = null; private t = 0; private n = 0; private said = ""; private clock = 0; private fine = true; private skip = false; private shown: Shot | null = null; private haze = new THREE.Color(); private usual: number | null = null; private spoke = ""; private free = { x0: 0, x1: 1, y0: 0, y1: 1 }; private look = 0; private stood: { x: number; z: number } | null = null; private wasOn = false; private saying = 0; private long = 0; private turned = 0;
   constructor(private r: THREE.WebGLRenderer, private world: THREE.Scene, private rigo: Rigo, private folk: Folk | null, private G: DriveSource, pc: boolean, private hero: Hero | null = null) {
