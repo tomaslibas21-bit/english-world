@@ -12,3 +12,8 @@ Done
 - The town's painted signs in script use our own lettering now (as in the rooms).
 
 The boats, and the water near the beach (from z -36 on), are the surf and sea chats' (`sea/`, `surf/water.ts`); `town/water.ts` is what one sees from farther away.
+
+The sea (`town/water.ts`): colours by depth (pale over the sand, turquoise, blue), bright sand patches, five trains of waves in the light, foam that breaks up, rings round El Muelle's
+piles, a shade on the water that stays clear, and no wave mirrors what lies under the horizon. Looked at from the first flight (`arrival.ts` KEYS) and from the beach.
+
+Open: the last light for the beach's new shapes comes by itself; look at it once then (chairs, bar, thatch from below).
