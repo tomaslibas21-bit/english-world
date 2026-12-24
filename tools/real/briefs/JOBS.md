@@ -12,7 +12,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms A: eating and drinking | `rooms.md` | taken, 24 Dec 10:50 |
 | Rooms B: shops | `rooms.md` | taken, 24 Dec 11:20 |
 | Rooms C: services | `rooms.md` | taken, 24 Dec 11:50 |
-| Rooms D: halls | `rooms.md` | free |
+| Rooms D: halls | `rooms.md` | taken, 24 Dec 12:00 |
 | Rooms E: living and working | `rooms.md` | free |
 | Town: beach and sea | `town.md` | free |
 | Town: beyond the last houses | `town.md` | free |
