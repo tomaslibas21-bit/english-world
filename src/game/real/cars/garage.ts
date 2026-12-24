@@ -16,7 +16,7 @@ import { onePlate, plates, sheet } from "./pictures";
 import type { Garage, Going, RealCar } from "./types";
 
 /** The models there are files of. */
-export const MODELS = ["convertible", "sedan", "taxi", "police"];
+export const MODELS = ["convertible", "sedan", "taxi", "police", "hatchback", "suv", "pickup", "van", "colectivo"];
 /** The game's names (and others) for them; what is not there yet takes the nearest that is. */
 const AS: Record<string, string[]> = { taxi: ["taxi", "sedan"], police: ["police", "sedan"], ambulance: ["ambulance", "van"], firetruck: ["delivery", "van"], garbage: ["delivery", "van"], colectivo: ["colectivo", "van"], delivery: ["delivery", "van"], bus: ["bus", "colectivo", "van"], beetle: ["beetle", "hatchback"] };
 export const nearest = (model: string, have: (n: string) => boolean): string => [model, ...(AS[model] ?? []), "sedan", "hatchback", "convertible"].find(have) ?? model;
@@ -24,6 +24,8 @@ const SWITCH: Record<Tier, number[]> = { pc: [17, 42, 95], phone: [9, 30, 70] };
 export interface GarageOptions { models?: string[]; field?: Field | null }
 export interface FullGarage extends Garage { shapes: Map<string, CarShape>; shared: Shared; /** the shape a model is drawn with */ shape(model: string): CarShape }
 
+/** the stripe's colour of those that have one */
+export const SECOND: Record<string, string> = { taxi: "#1b7c5a", police: "#1d3f73", colectivo: "#f0a63c", bus: "#f0a63c" };
 const files = new Map<string, Promise<CarShape>>();
 export const carFile = (tier: Tier, at: string, name: string) => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
 export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}): Promise<FullGarage> {
@@ -73,5 +75,5 @@ function build(S: CarShape, model: string, shared: Shared, n: number, paint: THR
     lod(d) { const W = SWITCH[shared.tier]; let i = 0; while (i < levels.length - 1 && d > W[i] * (i >= level ? 1.06 : 0.94)) i++; show(i); },
     dispose() { root.removeFromParent(); for (const m of [solid, turning, glass]) m.dispose(); plate.dispose(); (under.material as THREE.Material).dispose(); under.geometry.dispose(); gone(); },
   };
-  if (model === "taxi") look.uPaint2.value.setRGB(0.012, 0.2, 0.105); car.paint(paint); if (inside !== undefined) look.uInside.value.set(inside); return car;
+  const second = SECOND[model]; if (second) look.uPaint2.value.set(second); car.paint(paint); if (inside !== undefined) look.uInside.value.set(inside); return car;
 }

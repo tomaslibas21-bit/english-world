@@ -86,7 +86,7 @@ def disc(r, z, name, n=24, at=(0, 0, 0)):
 def board(name, w, h, at, right=(1, 0, 0), up=(0, 1, 0), n=(1, 1), bend=None):
     """a flat picture w x h round `at`"""
     u = uvs(name); a, b = np.meshgrid(np.linspace(0, 1, n[0] + 1), np.linspace(0, 1, n[1] + 1), indexing="ij"); r, t = unit(A(right, float)), unit(A(up, float)); P = A(at) + (a[..., None] - .5) * w * r + (b[..., None] - .5) * h * t; P = P if bend is None else bend(P); return grid(P, np.stack([lerp(u[0], u[2], a), lerp(u[1], u[3], b)], -1))
-UV |= {"police": (0, 864, 512, 96), "taxi": (0, 512, 1024, 192), "sign": (0, 704, 512, 160), "route": (512, 704, 512, 160), "blank": (1000, 100, 8, 8), "emblem": (0, 0, 128, 128), "speedo": (128, 0, 192, 192), "gauge1": (320, 0, 128, 128), "gauge2": (448, 0, 128, 128), "radio": (576, 0, 256, 96), "plate": (0, 256, 512, 256), "script": (512, 256, 512, 160), "tyre": (0, 960, 1024, 64), "cluster": (576, 96, 448, 160), "script2": (512, 416, 512, 96)}
+UV |= {"routeside": (512, 864, 512, 96), "police": (0, 864, 512, 96), "taxi": (0, 512, 1024, 192), "sign": (0, 704, 512, 160), "route": (512, 704, 512, 160), "blank": (1000, 100, 8, 8), "emblem": (0, 0, 128, 128), "speedo": (128, 0, 192, 192), "gauge1": (320, 0, 128, 128), "gauge2": (448, 0, 128, 128), "radio": (576, 0, 256, 96), "plate": (0, 256, 512, 256), "script": (512, 256, 512, 160), "tyre": (0, 960, 1024, 64), "cluster": (576, 96, 448, 160), "script2": (512, 416, 512, 96)}
 def gauge(c, name, x, y, z, r, tip=.0, half=False):
     q = c.q; T = rot([1, 0, 0], tip) @ rot([0, 1, 0], np.pi); at = A([x, y, z]); c.add("chrome", lathe([(-.004, r + .009), (.006, r + .008), (.010, r + .003), (.008, r - .001), (0, r - .001)], q.n(28), axis=(0, 0, 1)).turn(T).move(at), "body", half); c.add("sheet", M(*disc(r, .001, name, q.n(24))).turn(T).move(at), "body", half)
 def headlamp(c, x, y, z, r, ringed=.02, kind="chrome", clear=.022):
@@ -100,7 +100,7 @@ def lamp(c, kind, x, y, z, rx, ry, h=.018, dirz=1, bezel=.008, axis=None):
     c.add(kind, lathe([(h * (1 - (t / rx) ** 2.6), max(t, .0005)) for t in np.linspace(rx * .995, 0, q.n(7, 3))], n, axis=(0, 0, 1), ang=1.).scale([1, k, 1]).turn(T).move([x, y, z]))
 def well(c, S, zw, y, r, x0, end=.16):
     """the dark tub over a wheel; its edge lies just behind the wing's skin"""
-    q = c.q; a = np.linspace(-end, np.pi + end, q.n(20, 7)); zy = np.c_[zw + np.cos(a) * r, y + np.sin(a) * r]; x1 = S.side(zy)[:, 0] - .016; P = lambda x, k=1.: np.c_[np.broadcast_to(x, len(a)), y + np.sin(a) * r * k, zw + np.cos(a) * r * k]; c.add("under", grid(np.stack([P(x1), P((x1 + x0) / 2), P(x0)]))); c.add("under", grid(np.stack([P(x0), P(x0, .5), P(x0, .02)])))
+    q = c.q; a = np.linspace(-end, np.pi + end, q.n(20, 7)); zy = np.c_[zw + np.cos(a) * r, y + np.sin(a) * r]; low = c.d.lo if hasattr(c, "d") else (lambda z: .27); x1 = S.side(np.c_[zy[:, 0], np.maximum(zy[:, 1], low(zy[:, 0]) + .06)])[:, 0] - .016; P = lambda x, k=1.: np.c_[np.broadcast_to(x, len(a)), y + np.sin(a) * r * k, zw + np.cos(a) * r * k]; c.add("under", grid(np.stack([P(x1), P((x1 + x0) / 2), P(x0)]))); c.add("under", grid(np.stack([P(x0), P(x0, .5), P(x0, .02)])))
 def slab(size, at):
     """a plain box"""
     s = A(size, float) / 2; V, N, T = [], [], []
@@ -144,7 +144,7 @@ def upper(d):
     """the glasshouse: side windows, windscreen, back window and roof as four bent sheets"""
     (zw, yw, sw, kw, bw), (zb, yB, sb, kb, bb) = d.ws, d.bl; nw, nb = np.hypot(1, sw), np.hypot(1, sb); rs, rf, rr = d.get("gr", (.06, .07, .07)); foot = d.yb(0.) - .13
     def g(x, y, z):
-        h = y - .9; side = x - (d.gw(z) - d.t1 * h - d.t2 * h * np.abs(h)); fr = (z - (zw - sw * (y - yw) - kw * (x / .7) ** 2 + bw * (1 - np.clip((y - yw) / .25 - 1, -1.6, 1.6) ** 2))) / nw; bk = (-z - (zb - sb * (y - yB) - kb * (x / .7) ** 2 + bb * (1 - np.clip((y - yB) / .25 - 1, -1.6, 1.6) ** 2))) / nb
+        h = y - .9; side = x - (d.gw(z) - d.t1 * h - d.t2 * h * np.abs(h)); fr = (z - (zw - sw * (y - yw) - kw * (x / .7) ** 2 + bw * (1 - np.clip((y - yw) / .25 - 1, -1.6, 1.6) ** 2))) / nw; bk = (-z - (zb - sb * (hinge(y - yB, .05) - .025 - .1 * hinge(yB - y, .05)) - kb * (x / .7) ** 2 + bb * (1 - np.clip((y - yB) / .25 - 1, -1.6, 1.6) ** 2))) / nb
         return np.maximum(smax(smax(smax(side, fr, rs), bk, rs), y - (d.roof(z) - d.rc_ * (x / .6) ** 2), rf), foot - y)
     return g
 def body(c, d):
@@ -154,7 +154,7 @@ def body(c, d):
     lo, hi = d.zr_; top = d.roof(-.3); G = Surf(lambda x, y, z: smax(g(x, y, z), h - .16 - y, .03)); n = shell(G, (h, lo), (.42, top - .22, hi), np.r_[np.linspace(0, .42, 6), .5, .58, .66, w], np.r_[h - .25, h - .15, h - .02, np.linspace(h + .06, top - .1, 5), top - .02, top + .08], np.r_[lo - .6, lo - .4, lo - .2, np.linspace(lo, hi, 16), hi + .2, hi + .45, hi + .7]); _, n = split(n, lambda p: p[:, 1] - (h - .11), G); n = refine(n, U, q.L * 1.5, q.tol, q.turn, bend=q.bend)
     _, m = split(m, lambda p: U.f(p), L); _, n = split(n, lambda p: L.f(p), U)
     for o in (m, n): o.V = S.settle(o.V, 5); o.V[np.abs(o.V[:, 0]) < 1e-6, 0] = 0; o.N = S.normal(o.V)
-    c.seam = lambda p: np.abs(L.f(p) - U.f(p)) < .0035; return S, m, n
+    c.seam = lambda p: np.abs(L.f(p) - U.f(p)) < .0014; return S, m, n
 def sheets(c, d, name, m, piece="body", r=.0025, depth=.014, flange=0., skip=None, kind=None):
     """a panel with rolled edges (not where it runs on into the next: the joint of both sheets)"""
     also = lambda x: ~c.seam(x) & (True if skip is None else ~skip(x)); hi = lambda x: x[:, 1] > d.belt + .02; o = rim(calm(m, c.q.tol * .25, keep=lambda x: c.seam(x) | (False if skip is None else skip(x))), r, depth, 1, flange, also=lambda x: also(x) & ~hi(x)); o = rim(o, r, .019, 1, 0, also=lambda x: also(x) & hi(x)); c.add(kind or name, o, piece); return o
