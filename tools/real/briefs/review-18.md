@@ -46,5 +46,17 @@ Three jobs side by side; each says in NEWS which files it holds.
 - **On the road**: under the whole car one black patch now: four dark spots where the tyres stand (21 × 13 cm), soft shade round each wheel, a light one in the middle; tyres flat below by 7 to 12 mm and round to the side.
 - **The taxi as a film** (`drive/talk.ts`): eyes at 35 to 42 % from the top beside the words, not at half height; no shot longer than 2.5 s without something that moves; the mirror whole in the picture, Don Rigo's face in two thirds of
   it; whoever speaks is sharp, the other soft but readable; the learner answers with a look and a word; the beads swing 1 to 3°, 5 to 9° in bends; the street outside goes by while the car drives (blur 3 to 5 points at 540, not a fog).
-  Don Rigo stays recognisable (face, clothes, colours); soft light from the windows on his eyes under the cap (one stop more), skin with a little red at nose, ears and cheeks, his smile lets go between sentences, blinks of 110 to 170 ms
-  every 2.5 to 5.5 s, eyes 80 to 140 ms before the head; his gesturing hand beside the headrest, not behind it.
+  Soft light from the windows under the brim of his cap (one stop more under the eyes, no hard line across both cheeks), his gesturing hand beside the headrest, not behind it. Don Rigo himself (face, skin, hair, how he speaks) belongs to
+  the owner's own chat about the townspeople: here only light, camera, seats and what goes by.
+
+## What the photographs say, in numbers (same moments, `targets/drive-*.jpg`; colours as they are on the screen)
+
+- **Paint**: door (123,38,83) → (160,55,92); boot (128,47,84) → (178,59,102), its top (152,125,173) → (209,141,197); bonnet (140,111,149) → (186,96,119): less blue sky in it, more pink, with trees and houses in it (light and dark between 107 and
+  162, now 112 to 138); seen from the side (147,52,78) → (187,58,89), the back deck not white (224,176,185) → (228,112,152) but with palm leaves mirrored in it. Metal 0.25, roughness 0.28, lacquer 1.0 with 0.09.
+- **Seats**: (113,110,113) → (195,190,184), in the shade (67,45,40) → (142,118,102): cream leather, not grey; cushions 12 to 16 cm wide, piping 0.5 cm, roughness 0.45 to 0.55. **Folded roof** (98,90,93) → (175,154,138), folds 3 to 6 cm deep, two straps.
+- **Lamps**: front 16 to 18 cm across, the bowl 6 to 8 cm deep, ribbed, with bulb and chrome ring, a quarter lighter; back (95,34,48) → (112,6,8). **Grille** (17,26,46) → (26,26,30), bars 0.8 to 1.2 cm. **Bumper** lights 150 to 162 → 197 to 203, two upright guards of 4 to 5 cm.
+- **Windscreen**: no blue-grey veil: lets 92 % through; a mirror of 20 × 6 cm in the middle; the driver's cheek behind it (113,98,108) → (156,98,79).
+- **Her**: skin at the knee (148,97,82) → (183,131,102); hair in 20 to 30 locks, tips 10 to 22 cm back while driving, 3 to 5 cm off the cheeks; hands at half past nine and half past two, in the bend one at one o'clock and one at seven, wheel 37 to 39 cm, rim 3 cm;
+  sitting on the door: the palm 5 cm further out round its edge, fingers bent 35 to 55°, hips 3 to 5 cm lower, chest 8° forward.
+- **Under the car** (19,19,20) → (11,11,11), its darkest spot (6,4,4), soft over 10 to 20 cm; tyres 1.2 to 1.6 cm flat; from behind 5 to 7 cm more of the back tyres below the bumper; whitewalls a quarter to a third lighter, black outside them; hubcaps 2 to 3 cm deep.
+- **Street**: paving in the shade darker (107,100,107) → (72,72,83), in the sun lighter (133,119,115) → (163,141,133), stones ±8 % apart; crossing's paint (134,127,132) → (170,169,180); the orange house (127,75,61) → (184,97,67); the sea (126,160,191) → (55,133,175).
