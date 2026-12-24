@@ -11,16 +11,17 @@ import { FoamSheet, SHEET, foams, ripples } from "./textures";
 /** The real town's sea at rest (the game's own lies at -0.25). */
 export const LEVEL = -0.125;
 /** One wave as the water draws it. */
-export interface Swell { /** its crest over the lane (world z) and how high (m) */ z: number; h: number; /** where the curl is (world x; the white water is on the smaller side) */ curl: number; /** how far it may have broken: -1 a soft swell, 0 steep, 2 all white */ cap: number; /** its own bend round the rider: 0 straight, 1 as the game bends it */ bend: number }
+export interface Swell { /** its crest over the lane (world z) and how high (m) */ z: number; h: number; /** where the curl is (world x; the white water is on the smaller side) */ curl: number; /** how far it may have broken: -1 a soft swell, 0 steep, 2 all white */ cap: number; /** its own bend round the rider: 0 straight, 1 as the game bends it */ bend: number; /** how much higher it stands by the curl (0.3 = by a third) */ peak?: number }
 export interface Splat { x: number; z: number; r: number; k: number }
 const MAX = 3, N = (x: number) => x.toFixed(4);
 
 // ---- the wave's rules once in the shader's language and once in ours
 const HEAD = `
   uniform float uT; uniform vec2 uO, uWin; uniform vec4 uHero, uCurl; uniform vec3 uLane; uniform vec4 uMore[${MAX}]; uniform vec2 uMoreB[${MAX}];
-  /* uHero: crest z, height, lengthwise scale, wave's own stream; uCurl: curl x, cap, bend, -; uLane: lane x, rider x, half width */
+  /* uHero: crest z, height, lengthwise scale, wave's own stream; uCurl: curl x, cap, bend, how much higher it stands by the curl; uLane: lane x, rider x, half width */
   float sst(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
   float edgeOf(float x){ return 1. - smoothstep(.2, .5, abs(x - uLane.x) / uLane.z); }
+  float highOf(float x){ float q = (x - uCurl.x - 1.) / 5.; return uHero.y * edgeOf(x) * (1. + uCurl.w * exp(-q * q)); }
   float bendOf(float x, float k){ float q = (x - uLane.y) / 7.; return -.36 * (x - uLane.y) * inversesqrt(1. + q * q) * k; }
   float phaseOf(float x, float curl, float cap){ float d = curl - x, w = .20 * sin(x * 1.31 + uT * 1.9) + .13 * sin(x * 2.9 - uT * 3.1) + .08 * sin(x * 6.1 + uT * 4.3); d += w * smoothstep(-.6, .8, d); float p = d < 0. ? d / 7.5 : d < 3.22 ? d / 4.6 : .7 + (d - 3.22) / 9.; return cap - log(1. + exp((cap - p) * 7.)) / 7.; }
   float sandAt(float z){ return z > -68.5 ? .03 : z > -70.6 ? (z + 68.5) * .024 : z > -72.4 ? -.05 + (z + 70.6) * .072 : z > -75. ? -.18 + (z + 72.4) * .0923 : z > -80. ? -.42 + (z + 75.) * .106 : max(-.95 + (z + 80.) * .05, -9.); }
@@ -38,7 +39,7 @@ const VERT = `
   ${HEAD}
   vec4 tab(sampler2D t, int c, float p){ float r = clamp((p - ${N(P0)}) / ${N(P1 - P0)}, 0., 1.) * ${N(ROWS - 1)}; int i = int(min(floor(r), ${N(ROWS - 2)})); return mix(texelFetch(t, ivec2(c, i), 0), texelFetch(t, ivec2(c, i + 1), 0), r - float(i)); }
   float low(float y, float z){ return max(y, sandAt(z) + .006); }
-  vec3 onWave(float x, int c){ vec4 a = tab(tA, c, phaseOf(x, uCurl.x, uCurl.y)); float z = uHero.x + bendOf(x, uCurl.z) + a.x * uHero.z, h = uHero.y * edgeOf(x); vec2 p = vec2(x, z); return vec3(x, a.y * h, z); }
+  vec3 onWave(float x, int c){ vec4 a = tab(tA, c, phaseOf(x, uCurl.x, uCurl.y)); float z = uHero.x + bendOf(x, uCurl.z) + a.x * uHero.z, h = highOf(x); vec2 p = vec2(x, z); return vec3(x, a.y * h, z); }
   vec3 flat3(float x, float f, float front){ float z; if (front > 0.) { float t = uHero.x + bendOf(x, uCurl.z) + 6. * uHero.z; t = min(t, -68.45); z = mix(t, -68.4, pow(f, 1.25)); } else { float t = uHero.x + bendOf(x, uCurl.z) - 6.5 * uHero.z; z = t - (f < .72 ? 34. * f / .72 * (.55 + .45 * f / .72) : 34. + 860. * pow((f - .72) / .28, 3.2)); } return vec3(x, 0., z); }
   vec3 whole(vec3 p){ p.y += ${N(LEVEL)} + swellAt(p.xz) + moreAt(p.xz); return p; }
   void main(){
@@ -46,7 +47,7 @@ const VERT = `
     if (aAt.y > -.5) { int c = int(aAt.y + .5), n = int(uMesh.w) - 1; ph = phaseOf(x, uCurl.x, uCurl.y); a = tab(tA, c, ph); b = tab(tB, c, ph); p = whole(onWave(x, c)); dx = whole(onWave(x + e, c)) - p; dz = whole(onWave(x, max(c - 1, 0))) - whole(onWave(x, min(c + 1, n)));
       vF = vec4(uHero.x + bendOf(x, uCurl.z) + a.z * uHero.z, ph, a.x, a.w * uHero.z); }
     else { float fr = aAt.y > -1.5 ? 1. : -1.; vec3 q = flat3(x, aAt.z, fr); p = whole(q); dx = whole(q + vec3(.1, 0., 0.)) - p; dz = whole(q + vec3(0., 0., .1)) - whole(q - vec3(0., 0., .1)); vF = vec4(p.z, ph, fr * 9., 6.); }
-    vec3 n = normalize(cross(dz, dx)); float hk = uHero.y * edgeOf(x);
+    vec3 n = normalize(cross(dz, dx)); float hk = highOf(x);
     /* white water is heaped up */
     float wht = sst(.5, .78, ph) * step(-.5, aAt.y) * smoothstep(3.9, 3.0, a.x) * smoothstep(-4.5, -1.2, a.x) + .6 * b.z * sst(.1, .4, ph) * step(-.5, aAt.y);
     if (wht > .01) { vec2 u = vec2(x + uO.x * .6, p.z - p.y * 1.1); float hp = texture2DLodEXT_(tFoam, u * .21 + vec2(uT * .05, -uT * .42)) * .6 + texture2DLodEXT_(tFoam, u * .47 + vec2(-uT * .09, -uT * .75)) * .4; p += n * (hp - .42) * .52 * wht * min(1., hk); }
@@ -121,7 +122,7 @@ const FRAG = (pc: boolean) => `
     #include <colorspace_fragment>
   }`;
 
-export interface SurfWater { mesh: THREE.Mesh; tris: number; profile: Profile; /** shared with the spray, which rides the same wave */ uniforms: Record<string, THREE.IUniform>; head: string; table: string; swells: Swell[]; hero: Swell | null; /** the water that streams by, seen from the wave (m/s) */ stream: THREE.Vector2; splats: Splat[]; lane: number; rider: number; wide: number; gate: { x: number; half: number; k: number } | null; gone: { x: number; half: number; k: number } | null; ownStream: number; at(x: number, z: number): { y: number; dx: number; dz: number }; phase(x: number): number; crest(x: number): number; update(dt: number, r: { x: number; z: number }): void; reset(): void; shade(u: Record<string, THREE.IUniform> | null): void; dispose(): void }
+export interface SurfWater { mesh: THREE.Mesh; tris: number; profile: Profile; /** shared with the spray, which rides the same wave */ uniforms: Record<string, THREE.IUniform>; head: string; table: string; swells: Swell[]; hero: Swell | null; /** the water that streams by, seen from the wave (m/s) */ stream: THREE.Vector2; splats: Splat[]; lane: number; rider: number; wide: number; gate: { x: number; half: number; k: number } | null; gone: { x: number; half: number; k: number } | null; ownStream: number; at(x: number, z: number): { y: number; dx: number; dz: number }; phase(x: number): number; crest(x: number): number; /** the ridden wave's height there */ high(x: number): number; update(dt: number, r: { x: number; z: number }): void; reset(): void; shade(u: Record<string, THREE.IUniform> | null): void; dispose(): void }
 
 export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: THREE.Texture | null }, fog: THREE.FogExp2): SurfWater {
   const pc = tier === "pc", T = makeProfile(pc ? 60 : 36, pc ? 18 : 10, pc ? 34 : 20), tex = (d: Float32Array) => { const t = new THREE.DataTexture(d, T.cols, ROWS, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }, rip = ripples(r, pc ? 512 : 256), fo = foams(r, pc ? 1024 : 512), tA = tex(T.a), tB = tex(T.b);
@@ -145,14 +146,15 @@ export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: 
   const self: SurfWater & { ownFlow: number } = {
     mesh, tris: ix.length / 3, profile: T, uniforms: W, head: HEAD, table: VERT.slice(VERT.indexOf("vec4 tab("), VERT.indexOf("vec3 flat3(")), swells: [], hero: null, stream: new THREE.Vector2(), splats: [], lane: -60, rider: -60, wide: 48, gate: null, gone: null, ownStream: 0, ownFlow: 0,
     crest(x) { const h = self.hero, q = (x - self.rider) / 7; return h ? h.z - 0.36 * (x - self.rider) / Math.sqrt(1 + q * q) * h.bend : -900; },
+    high(x) { const h = self.hero; if (!h) return 0; const q = (x - h.curl - 1) / 5; return h.h * (1 - sst(0.2, 0.5, Math.abs(x - self.lane) / self.wide)) * (1 + (h.peak ?? 0) * Math.exp(-q * q)); },
     phase(x) { return self.hero ? phaseAt(x, self.hero.curl, self.hero.cap) : -1; },
     at(x, z) {
-      const t = U.uT.value, edge = (a: number) => 1 - sst(0.2, 0.5, Math.abs(a - self.lane) / self.wide), y = (a: number, b: number) => { let v = LEVEL + swellAt(a, b, t); for (const w of self.swells) { if (w === self.hero || w.h < 0.01) continue; const q0 = (a - self.rider) / 7, q = b - w.z + 0.36 * (a - self.rider) / Math.sqrt(1 + q0 * q0) * w.bend; if (Math.abs(q) < 9) v += w.h * edge(a) * humpAt(q, phaseAt(a, w.curl, w.cap)); } if (self.hero) { const k = U.uHero.value.z; v += self.hero.h * edge(a) * faceAt(T, phaseAt(a, self.hero.curl, self.hero.cap), (b - self.crest(a)) / k).y; } return v; };
+      const t = U.uT.value, edge = (a: number) => 1 - sst(0.2, 0.5, Math.abs(a - self.lane) / self.wide), y = (a: number, b: number) => { let v = LEVEL + swellAt(a, b, t); for (const w of self.swells) { if (w === self.hero || w.h < 0.01) continue; const q0 = (a - self.rider) / 7, q = b - w.z + 0.36 * (a - self.rider) / Math.sqrt(1 + q0 * q0) * w.bend; if (Math.abs(q) < 9) v += w.h * edge(a) * humpAt(q, phaseAt(a, w.curl, w.cap)); } if (self.hero) { const k = U.uHero.value.z; v += self.high(a) * faceAt(T, phaseAt(a, self.hero.curl, self.hero.cap), (b - self.crest(a)) / k).y; } return v; };
       const e = 0.12, c = y(x, z); return { y: c, dx: (y(x + e, z) - y(x - e, z)) / (2 * e), dz: (y(x, z + e) - y(x, z - e)) / (2 * e) };
     },
     update(dt, me) {
       U.uT.value += dt; const h = self.hero, O = U.uO.value as THREE.Vector2; O.x -= self.stream.x * dt; O.y -= self.stream.y * dt; self.ownFlow -= self.ownStream * dt; (U.uWin.value as THREE.Vector2).set(self.lane, Math.max(-104, Math.min(-82, me.z - 4)));
-      (U.uHero.value as THREE.Vector4).set(h ? h.z : me.z - 30, h ? h.h : 0, h ? Math.min(1.05, Math.max(0.6, Math.sqrt(h.h / DRAWN))) : 1, self.ownFlow); (U.uCurl.value as THREE.Vector4).set(h ? h.curl : 0, h ? h.cap : -1, h ? h.bend : 0, 0); (U.uLane.value as THREE.Vector3).set(self.lane, self.rider, self.wide);
+      (U.uHero.value as THREE.Vector4).set(h ? h.z : me.z - 30, h ? h.h : 0, h ? Math.min(1.16, Math.max(0.6, Math.sqrt((h.h * (1 + (h.peak ?? 0))) / DRAWN))) : 1, self.ownFlow); (U.uCurl.value as THREE.Vector4).set(h ? h.curl : 0, h ? h.cap : -1, h ? h.bend : 0, h?.peak ?? 0); (U.uLane.value as THREE.Vector3).set(self.lane, self.rider, self.wide);
       const more = self.swells.filter((w) => w !== h); for (let i = 0; i < MAX; i++) { const w = more[i]; (U.uMore.value as THREE.Vector4[])[i].set(w?.z ?? 0, w?.h ?? 0, w?.curl ?? 0, w?.cap ?? -1); (U.uMoreB.value as THREE.Vector2[])[i].set(w?.bend ?? 0, 0); }
       for (let i = 0; i < 6; i++) { const s = self.splats[i]; (U.uSplat.value as THREE.Vector4[])[i].set(s?.x ?? 0, s?.z ?? 0, s?.r ?? 1, s?.k ?? 0); }
       (W.uGate.value as THREE.Vector4).set(self.gate?.x ?? 0, self.gate?.half ?? 0, self.gate?.k ?? 0, 0); (W.uGone.value as THREE.Vector4).set(self.gone?.x ?? 0, self.gone?.half ?? 0, self.gone?.k ?? 0, 0); (W.uMesh.value as THREE.Vector4).x = Math.round(me.x / near) * near; if (dt > 0) sheet.step(dt);

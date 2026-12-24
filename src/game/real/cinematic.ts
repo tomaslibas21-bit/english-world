@@ -8,6 +8,9 @@ import { AFAR, Folk } from "./folk";
 import { makeHero } from "./hero";
 import { SEE, WALKER } from "./materials";
 import type { Speech } from "./person";
+import type { Surf } from "../surf/Surf";
+import type { SurfScene } from "./surf/scene";
+import { SURF_SPOT } from "../world/surf";
 import { Follow, castWalker, talkShot, turnTo, windClouds } from "./play";
 import { makeRigo } from "./rigo";
 import { Film, createStage } from "./stage";
@@ -16,7 +19,7 @@ import { townsfolk } from "./town/people";
 import { townGround } from "./town/solid";
 
 /** What the drawing needs to know of the game. */
-export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** the camera's turn and lean, and what it is doing */ rig(): { yaw: number; pitch: number; mode: string }; /** the game's guide lights: the way to the next task and the beam over it */ guide(): THREE.Object3D; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
+export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; /** the surf lesson's scene while one is on */ surf(): Surf | null; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** the camera's turn and lean, and what it is doing */ rig(): { yaw: number; pitch: number; mode: string }; /** the game's guide lights: the way to the next task and the beam over it */ guide(): THREE.Object3D; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
 export interface Cinematic { draw(): boolean; dispose(): void }
 /** The town as built (x from, x to, z from, z to), and where Don Rigo stands. */
 const AREA = [-112, 182, -86, 95], HOME = new THREE.Vector3(124.5, 0.142, -1.4), LEAN = 0.62;
@@ -37,8 +40,23 @@ async function build(T: TownView): Promise<Cinematic> {
   const solid = townGround(() => [], () => [], () => stage.view), follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), film = pc ? new Film(r, 2, 2, 4) : null, size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), off = [0, 0], live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
   hero.ground = (x, z) => solid.height(x, z, v.y); let high = 0, folk: Folk | null = null, gone = false, last = 0, speed = 0, face = 0, turn = 0, talk = 0, t = 0, n = 0;
   void Folk.load({ shapes: `${at}folk${s}.bin`, man: `${at}man-skin.webp`, woman: `${at}woman-skin.webp` }, tier, townsfolk(!pc, solid.resolve), stage.field, (x, z) => solid.height(x, z)).then((f) => { if (gone) { f.dispose(); return; } folk = f; stage.group.add(f.group); stage.moving.add(f.shade); stage.people.at = f.at; }, (e) => console.warn("townspeople", e));
+  // the surf lesson: its people and its sea come in once one is near the school's boards (or a lesson starts)
+  let surf: SurfScene | null = null, asked = false; const sea = stage.group.getObjectByName("real-sea"), callSurf = () => { if (asked) return; asked = true; void import("./surf/scene").then((m) => m.makeSurfScene({ renderer: r, tier, group: stage.group, scene: world, field: stage.field, at, woman: T.woman, ground: groundY })).then((s) => { if (gone) s.dispose(); else surf = s; }, (e) => console.warn("surf lesson", e)); };
+  /** A frame of the lesson: true when it was drawn. */
+  const drawLesson = (L: Surf) => {
+    callSurf(); if (!surf) return false; const now = performance.now(), fresh = !last || !surf.on, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; r.getDrawingBufferSize(size); surf.show(true); hero.root.visible = false; if (sea) sea.visible = false; if (cam.view) cam.clearViewOffset(); SEE.a.value.w = 0;
+    const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    try {
+      surf.update(dt, L, cam, size.x / size.y, size.y); const g = T.camera().view; if (g?.enabled) cam.setViewOffset(g.fullWidth, g.fullHeight, g.offsetX, g.offsetY, g.width, g.height); else cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2 * stage.adapt(dt, surf.me.x, Math.max(-70, surf.me.z));
+      windClouds(stage.time.value); eyes.copy(surf.me).setY(1.6); folk?.update(dt, cam, surf.me, []); stage.update(dt, cam, surf.me); rigo.root.visible = false; bird.update(dt, eyes); surf.shadows(); WALKER.on.value = 0;
+      if (film) { film.size(size.x, size.y); film.focus = 0; film.aperture = 0; film.extra = null; film.render(world, cam, target); } else { r.setRenderTarget(target); r.render(world, cam); }
+    } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
+    was.set(1e6, 0, 0); return true;
+  };
   return {
     draw() {
+      const lesson = T.outside() ? T.surf() : null; if (lesson?.active) return drawLesson(lesson); if (surf?.on) { surf.show(false); if (sea) sea.visible = true; last = 0; }
+      if (!asked && SURF_SPOT && T.outside()) { T.player().getWorldPosition(v); if (Math.hypot(v.x - SURF_SPOT.start.x, v.z - SURF_SPOT.start.z) < 45) callSurf(); }
       if (!T.outside()) { last = 0; return false; } const me = T.player(); me.getWorldPosition(v); if (v.x < AREA[0] || v.x > AREA[1] || v.z < AREA[2] || v.z > AREA[3]) { last = 0; return false; }
       const now = performance.now(), fresh = !last || v.distanceTo(was) > 4, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; const rig = T.rig(); r.getDrawingBufferSize(size); const aspect = size.x / size.y, up = Math.max(0, v.y); n++;
       // the learner: as the game moves them, in the new figure
@@ -59,6 +77,6 @@ async function build(T: TownView): Promise<Cinematic> {
       } finally { guide.position.y = low; r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
       return true;
     },
-    dispose() { gone = true; SEE.a.value.w = 0; WALKER.on.value = 0; folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
+    dispose() { gone = true; surf?.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
   };
 }
