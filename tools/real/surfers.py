@@ -20,7 +20,7 @@ extra = np.concatenate([group("helper-tights"), group("helper-upper-teeth")]); I
 half = np.where(B[:, 0] >= -1e-6)[0]; pos = -np.ones(len(B), int); pos[half] = np.arange(len(half)); back = -np.ones(len(BASE_V), int); back[IDS] = np.arange(len(IDS)); print("half", len(half), "of", len(B))
 people = {}
 for who, S in (("man", MANS), ("woman", WOMAN), ("coach", COACH)):
-    man = who == "man"; V0 = compose(S) + expr({"mouth-corner-puller": .22 if who != "coach" else .5, "eyebrows-left-extern-up": .25, "eyebrows-right-extern-up": .25}, S["race"]); J0 = joints(V0)
+    man = who == "man"; V0 = compose(S) + expr({"mouth-corner-puller": .22 if who != "coach" else .5, "eyebrows-left-extern-up": .25, "eyebrows-right-extern-up": .25, "eye-left-opened-up": .45 if man else .15, "eye-right-opened-up": .45 if man else .15}, S["race"]); J0 = joints(V0)
     def hand(c0, spread=0):
         t = {}
         for s in "lr":
@@ -31,7 +31,7 @@ for who, S in (("man", MANS), ("woman", WOMAN), ("coach", COACH)):
         return t
     V, J, names, W = pose(V0, hand(1)); flat, curl = pose(V0, hand(-.12))[0] - V, pose(V0, hand(3))[0] - V; k = .1; gy = V[:N, 1].min(); up = {"man": 1.80, "woman": 1.69, "coach": 1.66}[who] / np.ptp(V[:N, 1]); fit = lambda v: (v - [0, gy, 0]) * up; P = fit(V); J = {b: fit(v) for b, v in J.items()}
     hd = W[:N, names.index("head")] > .95; EY = P[group("helper-l-eye")].mean(0)[1]; hz = P[:N][hd][:, 2]; HC = np.array([0, EY + .035, (hz.min() + np.percentile(hz, 97)) / 2 - .012])
-    M = {n: expr(e, S["race"]) * up for n, e in {"smile": {"mouth-corner-puller": .8, "mouth-part-later": .3}, "grin": {"mouth-corner-puller": 1.25, "mouth-part-later": .75, "mouth-open": .05, "mouth-upward-retraction": .35}, "open": {"mouth-open": .6}, "blink": {"eye-left-closure": 1., "eye-right-closure": 1.}}.items()}; M.update(flat=flat * up, curl=curl * up)
+    M = {n: expr(e, S["race"]) * up for n, e in {"smile": {"mouth-corner-puller": 1.0}, "grin": {"mouth-corner-puller": .9, "mouth-part-later": .55, "mouth-upward-retraction": .5}, "open": {"mouth-open": .6}, "blink": {"eye-left-closure": 1., "eye-right-closure": 1.}}.items()}; M.update(flat=flat * up, curl=curl * up)
     people[who] = dict(P=P, J=J, M=M, HC=HC, EY=EY, man=man); print(who, "eye", EY.round(3), {b: J[b].round(3).tolist() for b in ("pelvis", "thigh_l", "calf_l", "foot_l", "ball_l", "upperarm_l", "lowerarm_l", "hand_l", "middle_01_l")})
 WB = np.zeros((len(BASE_V), len(BONES)))
 for i, b in enumerate(names): WB[:, owner(b)] += W[:, i]
@@ -91,5 +91,5 @@ for who, p in people.items():
     P, J, M = p["P"], p["J"], p["M"]; h = P[IDS[half]]; lo, hi = h.min(0), h.max(0); q = np.round((h - lo) / (hi - lo) * 16383).astype(np.int64); it = [("p", ((np.diff(q, axis=0, prepend=0) + 32768) % 65536).T, "uint16")]; mo = {}
     for k, d in M.items(): d = d[IDS[half]]; i = np.where(np.linalg.norm(d, axis=1) > 1.2e-4)[0]; s = np.abs(d).max(); it += [(f"m_{k}_i", np.diff(i, prepend=0), "uint16"), (f"m_{k}", np.round(d[i] / s * 127).T, "int8")]; mo[k] = float(s) / 127
     eye = P[group("helper-l-eye")]; ear = P[:N][np.linalg.norm(target("ears/l-ear-scale-incr")[:N], axis=1) > .05]; hj, m1, i1, p1 = J["hand_l"], J["middle_01_l"], J["index_01_l"], J["pinky_01_l"]; fd = m1 - hj; fd /= np.linalg.norm(fd); pn = np.cross(i1 - hj, p1 - hj); pn /= np.linalg.norm(pn); th = J["thumb_03_l"] - hj; pn *= np.sign(pn @ th) or 1
-    r3 = lambda v: [round(float(x), 5) for x in v]; pack(f"{OUT}/surf-{who}.bin", dict(q={"p_q": [r3(lo), r3(hi - lo)]}, joints=[r3(J[b]) for b in BONES], morphs=mo, hc=r3(p["HC"]), eye=dict(c=r3(eye.mean(0)), r=float(np.ptp(eye[:, 1]) / 2)), ear=dict(lo=r3(ear.min(0)), hi=r3(ear.max(0))), palm=dict(f=r3(fd), n=r3(pn), i=r3(i1), m=r3(m1), p=r3(p1)), toe=r3(J["ball_l"]), top=float(P[:N, 1].max())), it)
+    r3 = lambda v: [round(float(x), 5) for x in v]; pack(f"{OUT}/surf-{who}.bin", dict(q={"p_q": [r3(lo), r3(hi - lo)]}, joints=[r3(J[b]) for b in BONES], morphs=mo, hc=r3(p["HC"]), eye=dict(c=r3(eye.mean(0)), r=float(np.ptp(eye[:, 1]) / 2)), lobe=r3(ear[np.argsort(ear[:, 1])[:6]].mean(0)), ear=dict(lo=r3(ear.min(0)), hi=r3(ear.max(0))), palm=dict(f=r3(fd), n=r3(pn), i=r3(i1), m=r3(m1), p=r3(p1)), toe=r3(J["ball_l"]), top=float(P[:N, 1].max())), it)
     np.savez(f"{WORK}/{who}.npz", V=P, W=W, names=np.array(names), J=np.array([J[b] for b in names]), eye=p["EY"], hc=p["HC"], man=p["man"], guides=np.zeros((0, 16, 6)), **{"m_" + k: d for k, d in M.items()}); np.savez(f"{WORK}/{who}-uv.npz", F=F, FT=FT, UV=UV, WB=WB)
