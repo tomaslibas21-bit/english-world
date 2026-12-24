@@ -2,7 +2,7 @@
 //   GAME=http://localhost:5351/ EXIT=center-south ANSWER=yes PHONE=1 node tools/real/lift.mjs OUT_DIR
 // EXIT: one or several of the seven ways out (or "all"); ANSWER: yes, no, none (stays with the offer) or empty ("talk with people first": WAY has to be left out, too);
 // WAY=words: goes on into the desert after yes; AT="0,8,20,...": which steps (of 1/30 s, from the moment one has walked out) to keep; UI=0: without the
-// buttons; TOP=20: a plan of the place from that high instead (north is up); SIZE, DPR, WHO=woman, LOOK=plain as in drive.mjs. CAM="x,y,z,x,y,z,fov": looks from there to there. The server: VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite --port 5351
+// buttons; END="code": run in the page at the end; TOP=20: a plan of the place from that high instead (north is up); SIZE, DPR, WHO=woman, LOOK=plain as in drive.mjs. CAM="x,y,z,x,y,z,fov": looks from there to there. The server: VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite --port 5351
 import fs from "node:fs";
 import { open } from "./browser.mjs";
 const dir = process.argv[2] ?? "out", E = process.env, [w, h] = (E.SIZE ?? (E.PHONE ? "390x844" : "960x540")).split("x").map(Number), url = new URL(E.GAME ?? "http://localhost:5351/"), HZ = 30; fs.mkdirSync(dir, { recursive: true });
@@ -23,6 +23,6 @@ for (const id of ids) {
   if (E.ANSWER === "yes" || E.ANSWER === "no") { for (let i = 0; i < 200 && !(await st()).choices?.length; i++) { await page.evaluate(() => window.QUICK(4)); await page.waitForTimeout(40); } await keep("-choice"); await page.evaluate((k) => window.__ew.game.road.action("choose", k), "rd_a_" + E.ANSWER); await page.waitForTimeout(100);
     const from = n; for (const k of (E.AFTER ?? (E.ANSWER === "no" ? "2,8,16,24,32,40,50" : "2,20,40,60,90,130")).split(",").map(Number)) { await go(from + k); await keep("-" + E.ANSWER); }
     if (E.WAY) { for (let i = 0; i < 200 && (await st()).phase !== "briefing"; i++) { await page.evaluate(() => window.QUICK(4)); await page.waitForTimeout(40); } await keep("-brief"); await page.evaluate((way) => window.__ew.game.road.startWay(way), E.WAY); for (let i = 0; i < 400 && (await st()).phase !== "drive"; i++) { if (i < 40 && i % 10 === 0) await keep("-load"); else await page.evaluate(() => window.STEP(1)); await page.waitForTimeout(60); } for (let i = 0; i < 4; i++) { await keep("-drive"); await go(n + 10); } } }
-  await page.evaluate(() => { window.__ew.game.modeExit(); window.QUICK(3); }); await keep("-back"); await go(n + 20); await keep("-later");
+  await page.evaluate(() => { window.__ew.game.modeExit(); window.QUICK(3); }); await keep("-back"); await go(n + 20); await keep("-later"); if (E.END) say("end", JSON.stringify(await page.evaluate(E.END)));
 }
 await close(); process.exit(0);
