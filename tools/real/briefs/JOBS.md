@@ -87,7 +87,7 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Games, third round D: karaoke and arcade | `review-17.md` D | done, 24 Dec 21:30 |
 | Town, fourth round 9: the look of cars | `town-4.md` | done, 24 Dec 21:09 |
 | Games, third round C: gym | `review-17.md` C | done, 24 Dec 21:20 |
-| Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
+| Town, fourth round 9: the look of cars | `town-4.md` | done, 24 Dec 21:09 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | done, 24 Dec 20:49 |
 | Driving 1: the forces: springs, steering, the driver's body, hair in the wind | `review-18.md` A | done, 24 Dec 22:21 |
 | Driving 2: getting in over the door, nothing vanishes in sight, brake lamps, smoke | `review-18.md` B | done, 24 Dec 23:10 |
