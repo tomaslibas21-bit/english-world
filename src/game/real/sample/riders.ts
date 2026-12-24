@@ -12,9 +12,10 @@
 //   await S.traffic(4)   four of the traffic's people in the car (more: in rows without it)
 //   await S.taxi("man")   you at the wheel and Don Rigo in the back; talk: true or false; see: whose eyes he meets
 //   await S.take({ id: "west", who: "man", n: 18, every: 0.1, view })   the learner takes the car from its owners
-//   ?tier=phone: the phone's
+//   ?tier=phone: the phone's; ?boxes: in a car of plain boxes
 import * as THREE from "three";
 import { standIn } from "../cars/stand-in";
+import { loadGarage } from "../cars/garage";
 import { makeDriver, type Drive, type Driver } from "../cars/riders";
 import { makeGuest, type Guest } from "../cars/guest";
 import { makeRigo, type Rigo } from "../rigo";
@@ -51,8 +52,8 @@ const only = new THREE.Scene(); only.add(makeSky(clouds)); { const r = (i: numbe
 // ---- the car and whoever is in it
 interface Shot { view?: string; cam?: number[]; look?: number[]; fov?: number; w?: number; h?: number; t?: number; v?: number; steer?: number; brake?: boolean; ahead?: number; side?: number; bump?: number; film?: boolean; focus?: number; n?: number; every?: number; keys?: [number, Partial<Shot>][]; see?: number[] | null; talk?: boolean; meet?: boolean; ev?: number }
 const VIEWS: Record<string, [number[], number[], number]> = { chase: [[0, 2.3, -6.2], [0, 0.95, 1], 50], kerb: [[3.6, 1.5, 0.9], [0.3, 0.85, -0.1], 34], far: [[-3.6, 1.6, 1.3], [0.2, 0.85, -0.1], 34], front: [[0.9, 1.6, 2.6], [0.35, 0.95, -0.2], 34], face: [[0.95, 1.35, 0.95], [0.4, 1.2, -0.4], 34], hands: [[0.62, 1.42, -0.45], [0.38, 0.92, 0.2], 46], side: [[2.6, 1.05, -0.15], [0.4, 0.8, -0.05], 34], over: [[0.1, 2.4, -0.9], [0.38, 0.6, 0.05], 40], feet: [[0.75, 1.0, 0.1], [0.38, 0.35, 0.55], 48], rim: [[0.75, 1.12, 0.0], [0.55, 0.95, 0.18], 40], rimr: [[0.05, 1.12, 0.0], [0.23, 0.95, 0.18], 40], back: [[0.75, 1.55, -1.5], [0.38, 0.95, -0.2], 40] };
-/** the car they sit in: boxes for now; the real ones: `const garage = await loadGarage(tier, "/real/")` and garage.make(roof ? "taxi" : "convertible", paint) */
-const newCar = (paint?: string, roof = false): RealCar => standIn(undefined, paint, roof);
+/** the car they sit in: the real ones (cars/garage.ts; ?boxes: a stand-in of plain boxes, for measuring) */
+const garage = q.has("boxes") ? null : await loadGarage(tier, "/real/", { field, models: ["convertible", "taxi"] }), newCar = (paint = "#e58aa4", roof = false): RealCar => (garage ? garage.make(roof ? "taxi" : "convertible", paint, "#e9dcc2") : standIn(undefined, paint, roof));
 let car: RealCar | null = null, me: Driver | null = null, film: Film | null = null, going: Shot = {}, clock = 0, turned = 0, fresh = true, drive: Drive = { going: { v: 0, steer: 0 }, side: 0, ahead: 0 }; const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 400), heroes: Record<string, Driver> = {}, seen = new THREE.Vector3(); let H = 720;
 async function put(p: { who?: string; paint?: string; hide?: string[]; roof?: boolean }) {
   owners?.dispose(); folk?.dispose(); folk = owners = ride = null; taxiing = false; guest?.leave(); if (rigo) rigo.root.visible = false; crowd?.dispose(); crowd = null;   car?.dispose(); car = newCar(p.paint, p.roof); scene.add(car.root); if (p.hide) for (const c of car.body.children) if (!(c as THREE.Group).isGroup) c.visible = false; for (const m of Object.values(heroes)) m.hero.root.visible = false; const who = (p.who ?? "man") as Who; me = heroes[who] ??= makeDriver(await makeHero(renderer, tier, who, heroFiles("/real/", who), field)); me.hero.root.visible = true; scene.add(me.hero.root); fresh = true; going = {}; return me.hero.tris;

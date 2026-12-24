@@ -16,7 +16,7 @@ export interface Cockpit {
   door: V3; mirror: V3;
 }
 /** How it is driven just now. `v`: metres a second ahead (less than 0: back); `steer`: -1 (right) to 1 (left); `brake`: the lamps at the back; `lights`: 0 to 1. */
-export interface Going { v: number; steer: number; brake?: boolean; lights?: number }
+export interface Going { v: number; steer: number; brake?: boolean; lights?: number; /** -1 the right side blinks, 1 the left, 2 both */ blink?: number }
 export interface RealCar {
   model: string; /** the whole car; put it where the game's car is, turned as that is */ root: THREE.Group;
   /** what sways on the springs (body, seats, whoever sits in it: add them here); the wheels stay on the road */ body: THREE.Group;
@@ -24,6 +24,14 @@ export interface RealCar {
   cockpit: Cockpit; /** half its length, half its width, how high it is */ size: V3; roofed: boolean; tris: number;
   /** turns the wheels and the steering wheel, lights the lamps */ go(dt: number, g: Going): void;
   paint(c: THREE.ColorRepresentation): void; dispose(): void;
+  // (what the real ones can do besides; the stand-ins can't)
+  /** front left, front right, back left, back right: free to be moved up and down (`position.y`); what turns is inside */ wheels?: THREE.Object3D[];
+  /** where it stands: the axles' z, half the track, the wheels' radius */ stands?: { front: number; back: number; side: number; r: number };
+  /** a front door, 1 the left one, open 0 to 1 */ door?(side: 1 | -1, open: number): void;
+  /** pushed in at `at` (the car's own room) along `dir`, `k` 0 to 1 how hard, `scrape`: how much paint goes; lamps there break */ dent?(at: V3, dir: V3, k: number, scrape?: number): void; heal?(): void;
+  /** how far the camera is: further off it is drawn with less */ lod?(d: number): void;
+  /** a light closed shape of it, for shadows (it already throws one) */ shade?: THREE.BufferGeometry;
+  /** how old and dusty, 0 to 1 */ wear?(age: number, dust: number): void;
 }
 /** `convertible` and the game's own names: sedan, taxi, hatchback, suv, pickup, van, delivery ... */
 export interface Garage { make(model: string, paint: THREE.ColorRepresentation, inside?: THREE.ColorRepresentation): RealCar; dispose(): void }

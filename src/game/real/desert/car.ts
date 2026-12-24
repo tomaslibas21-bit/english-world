@@ -1,5 +1,5 @@
-// The learner's car on the desert road, and the ghost of the best run. Until the garage (../cars/garage.ts) has the real
-// ones, the town's cars stand in for them behind the same handle (../cars/types.ts); `carFor` is the one line that chooses.
+// The learner's car on the desert road, and the ghost of the best run: the real cars (../cars/garage.ts), each fetched when it
+// is first asked for; until it is there, or where there is none, the town's lighter ones stand in behind the same handle.
 // Whoever sits in it: riders.ts puts them on `cockpit.driver` and `cockpit.passenger`, as children of `body`; from the
 // game's camera one sees them from behind, through the rear window or over an open car's seats.
 import * as THREE from "three";
