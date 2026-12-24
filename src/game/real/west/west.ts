@@ -48,7 +48,7 @@ export async function createWest(h: WestHost): Promise<West> {
   const plants = await buildGreen(r, L, own, (B, q) => { for (const l of lives) l.grow?.(B, q); }), blades = makeBlades(L, own.sheet, cover); group.add(plants.group, blades); group.updateMatrixWorld(true);
   const detail = new Detail(tier, group), bright = field ? brightness(field) : () => 2.7; let shaded = false;
   if (!import.meta.env.DEV) for (const k of Object.values(kits)) k.pieces = []; /* (they are on the graphics card now; only the light's making asks for them) */
-  return { group, shade, kits, plants, detail, view, field: F, bright, surfaces, surfaceOf: (m) => surfacesFor([m])[1] ?? "plain", far: (on) => plants.far(on), update(dt, cam, me) {
+  return { group, shade, kits, plants, detail, view, field: F, bright, surfaces, surfaceOf: (m) => surfacesFor([m])[1] ?? "plain", film: (...a) => { for (const l of lives) l.film?.(...a); }, bathe: (...a) => { let y = false; for (const l of lives) y = l.bathe?.(...a) || y; return y; }, far: (on) => plants.far(on), update(dt, cam, me) {
     detail.update(cam.position); plants.update(cam, undefined, dt); for (const l of lives) l.update?.(dt, cam, me);
     // (its plants stand ready for the sun's fine picture only when one is about to be taken)
     const need = h.sun.shadow.needsUpdate; if (need) { plants.shade(me.x, me.z, true); shaded = true; } else if (shaded) { plants.shade(0, 0, false); shaded = false; }
