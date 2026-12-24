@@ -35,7 +35,9 @@ mm; the side nobody sees is taken from the other one, without its moles.
   drawing each), or everything comes out too pale or too orange.
 - `colour` is what the skin shall look like on average in even white light.
 - `tune`: draw the head once with the first sheet, bare, from the pictures' own places, and give those drawings back. The tool compares patch by patch and corrects
-  the sheet. This is what makes the skin right: before, ours was 15 to 22 (of 255) off in green and blue, afterwards it is level.
+  the sheet. This is what makes the skin right: before, ours was 15 to 22 (of 255) off in green and blue.
+  By eye the two are the same afterwards; a second run prints how much is left. The body's colour (`TAN` in `hero-skin.ts`) then has to follow: give it
+  the colour the painted sheet has at the side of the neck, or neck and chest look like somebody else's.
 - Pores, relief and gloss are made from the same sheet when the game draws it (`hero-skin.ts`, `uPic`): nothing more to download.
 
 ## Afterwards
