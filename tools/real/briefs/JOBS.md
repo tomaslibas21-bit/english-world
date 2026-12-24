@@ -55,7 +55,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Ordinary computers: half the memory, a steady pace, three steps of quality | `computers.md` | taken, 24 Dec 18:20 |
 | Rooms, third round 1: gym, flat to let, friend's house, start-up, office | `review-14.md`, `rooms-2.md` | done, 24 Dec 19:58 |
 | Rooms, third round 2: post office, bank, town hall, police, visitor centre | `review-14.md`, `rooms-2.md` | done, 24 Dec 21:03 |
-| Rooms, third round 3: clinic, pharmacy, hairdresser, clothes shop, gas station shop | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:45 |
+| Rooms, third round 3: clinic, pharmacy, hairdresser, clothes shop, gas station shop | `review-14.md`, `rooms-2.md` | done, 24 Dec 21:13 |
 | Rooms, third round 4: café, Lucía, El Muelle, market, billiard bar | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:50 |
 | Rooms, third round 5: airport, bus station, hotel, museum, car rental, library | `review-14.md`, `rooms-2.md` | done, 24 Dec 19:44 |
 | Movement 1: walls, steps, jumps, landings | `review-15.md` A, `hero-moves.md` | done, 24 Dec 20:16 |
