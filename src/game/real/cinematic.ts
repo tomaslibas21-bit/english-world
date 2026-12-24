@@ -17,7 +17,7 @@ import { townGround, type Walls } from "./town/solid";
 import walls from "./town/walls.json";
 
 /** What the drawing needs to know of the game. */
-export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** the camera's turn and lean, and what it is doing */ rig(): { yaw: number; pitch: number; mode: string }; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
+export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** the camera's turn and lean, and what it is doing */ rig(): { yaw: number; pitch: number; mode: string }; /** the game's guide lights: the way to the next task and the beam over it */ guide(): THREE.Object3D; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
 export interface Cinematic { draw(): boolean; dispose(): void }
 /** The town as built (x from, x to, z from, z to), and where Don Rigo stands. */
 const AREA = [-112, 182, -86, 95], HOME = new THREE.Vector3(124.5, 0.142, -1.4), LEAN = 0.62;
@@ -53,10 +53,11 @@ async function build(T: TownView): Promise<Cinematic> {
       // his voice: the same loudness and vowels that move the old figure's mouth
       const him = T.rigo() as { talking?: number; mouthOpen?: number; vowel?: (() => number | null) | null; root?: THREE.Object3D } | undefined, says = (him?.talking ?? 0) > 0, o = him?.mouthOpen ?? 0, q = him?.vowel?.() ?? 0.4; live.open[0] = o * 0.95; live.loud[0] = o; live.round[0] = o * q * 0.8; live.wide[0] = o * (1 - q) * 0.7; rigo.say(says ? live : null, () => 0); if (him?.root) rigo.root.rotation.y = him.root.rotation.y; rigo.look = eyes;
       const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2 * stage.adapt(dt, v.x, v.z); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+      const guide = T.guide(), low = guide.position.y; guide.position.y = low + 0.16; // (over this town's pavements, which are higher)
       try {
         windClouds(stage.time.value); folk?.update(dt, cam, v, [hero.root, rigo.root]); stage.update(dt, cam, v); bird.update(dt, eyes); rigo.root.visible = !folk || Math.hypot(HOME.x - cam.position.x, HOME.z - cam.position.z) < AFAR[tier]; if (rigo.root.visible) { rigo.update(dt, cam, size.y); if (near < (pc ? 14 : 7) && (pc || n % 3 === 0)) rigo.shadow(r); } castWalker(r, hero);
-        if (film) { film.size(size.x, size.y); film.focus = talk > 0.05 && near < 6 ? cam.position.distanceTo(his) - 0.06 : 0; film.aperture = 0.0105 * talk; film.render(world, cam, target); } else { r.setRenderTarget(target); r.render(world, cam); }
-      } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
+        if (film) { film.size(size.x, size.y); film.focus = talk > 0.05 && near < 6 ? cam.position.distanceTo(his) - 0.06 : 0; film.aperture = 0.0105 * talk; film.extra = chat ? null : guide; film.render(world, cam, target); } else { r.setRenderTarget(target); r.render(world, cam); if (!chat) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } }
+      } finally { guide.position.y = low; r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
       return true;
     },
     dispose() { gone = true; SEE.a.value.w = 0; WALKER.on.value = 0; folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },

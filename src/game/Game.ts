@@ -4047,7 +4047,7 @@ export class Game implements GameApi {
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && !this.rides.riding && !this.modes.active,
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
-      woman: !!this.playerLook.female, rig: () => this.rig, free: () => this.talkLayout,
+      woman: !!this.playerLook.female, rig: () => this.rig, free: () => this.talkLayout, guide: () => this.guidance.group,
     })).then((c) => { if (this.disposed) c.dispose(); else this.cinematic = c; }, (e) => console.warn("cinematic style", e));
   }
 

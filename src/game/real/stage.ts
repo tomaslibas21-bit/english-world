@@ -88,7 +88,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
 
 /** The computer's film: the picture with its glow, its depth of field and its curve. `focus` = metres (0 = all sharp). */
 export class Film {
-  focus = 0; aperture = 0.022; private rt: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private blur: THREE.WebGLRenderTarget; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private sc = new THREE.Scene(); private m: Record<"down" | "dof" | "out", THREE.ShaderMaterial>;
+  focus = 0; aperture = 0.022; /** something of the game's own to draw into the picture (its guide lights) */ extra: THREE.Object3D | null = null; private rt: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private blur: THREE.WebGLRenderTarget; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private sc = new THREE.Scene(); private m: Record<"down" | "dof" | "out", THREE.ShaderMaterial>;
   constructor(private r: THREE.WebGLRenderer, w: number, h: number, samples = 4) {
     const o = { type: THREE.HalfFloatType, depthBuffer: false } as const; this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples }); this.rt.depthTexture = new THREE.DepthTexture(w, h);
     for (let i = 0; i < 5; i++) this.down.push(new THREE.WebGLRenderTarget(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)), o)); this.blur = new THREE.WebGLRenderTarget(w >> 1, h >> 1, o); this.quad.frustumCulled = false; this.sc.add(this.quad);
@@ -107,7 +107,7 @@ export class Film {
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, to: THREE.WebGLRenderTarget | null = null) {
-    const r = this.r, tone = r.toneMapping, ac = r.autoClear, { down, dof, out } = this.m; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam);
+    const r = this.r, tone = r.toneMapping, ac = r.autoClear, { down, dof, out } = this.m; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); if (this.extra) { r.autoClear = false; r.render(this.extra, cam); r.autoClear = ac; }
     let src: THREE.Texture = this.rt.texture, w = this.rt.width, h = this.rt.height; this.down.forEach((t, i) => { down.uniforms.t.value = src; down.uniforms.e.value.set(1 / w, 1 / h); down.uniforms.k.value = i ? 0 : 1; this.pass(down, t); src = t.texture; w = t.width; h = t.height; });
     const q = out.uniforms.q.value as THREE.Vector4; q.set(cam.near, cam.far, this.focus || 1, this.aperture); dof.uniforms.q.value.copy(q); dof.uniforms.a.value = this.rt.width / this.rt.height;
     if (this.focus) { dof.uniforms.t.value = this.rt.texture; this.pass(dof, this.blur); }
