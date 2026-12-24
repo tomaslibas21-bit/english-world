@@ -8,6 +8,7 @@ import { floorY } from "../water";
 import type { NavGrid } from "../nav";
 import { PULL, STEP, WIDE, leap, level, onStairs, shove, type Ground } from "./play";
 import { groundY } from "./town/ground";
+import { UP } from "./town/basin";
 import { POOL } from "./town/props";
 import { townWays } from "./town/solid";
 import { NO } from "./town/ways";
@@ -56,11 +57,11 @@ export class Feet {
   }
   /** How high the floor is over the street there, for feet at `y`; or null: as the game has it. */
   floor(x: number, z: number, y: number): number | null { const s = street(x, z), f = this.ground?.floor?.(x, z) ?? null; return f === null || f > s + Math.max(0, y) + STEP + 0.02 ? null : f - s >= 0.16 ? f - s : floorY(x, z) > 0 ? Math.max(0, f - s) : null; } // (the game's piers are higher than its streets; here the street's height already is the boards')
-  /** whether they are in the hotel's pool (the game knows how deep it is; its water lies 29 cm higher here) */
+  /** whether they are in the hotel's pool (the game knows how deep it is; it lies as much higher here as the pavements) */
   pool(x: number, z: number) { return this.out && POOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); }
   /** Where to draw them: their height in this town, gently over its steps; and what the figure has to know of a jump. */
   stand(dt: number, x: number, z: number, dir: number, fresh: boolean): { y: number; floor: number; air: { up: number; vy: number } | null } {
-    if (this.pool(x, z)) { const y = this.hop.y + 0.29; this.y = fresh ? y : ease(this.y, y, dt * 10); this.from = this.hop.y; return { y: this.y, floor: Math.min(this.y, -0.6), air: this.hop.air ? { up: Math.max(0, this.y + 0.6), vy: this.hop.vy } : null }; }
+    if (this.pool(x, z)) { const y = this.hop.y + UP; this.y = fresh ? y : ease(this.y, y, dt * 10); this.from = this.hop.y; return { y: this.y, floor: Math.min(this.y, -0.6), air: this.hop.air ? { up: Math.max(0, this.y + 0.6), vy: this.hop.vy } : null }; }
     const g = this.ground ?? NOWHERE, h = this.hop, s = street(x, z), at = s + Math.max(0, h.y), floor = g.height(x, z, at + 0.02); if (!h.air) this.y = fresh ? floor : ease(this.y, level(g, x, z, dir, floor), dt * 14); else this.y = fresh ? at : ease(this.y + (h.y - this.from), at, dt * 9); this.from = h.y; this.y = Math.max(this.y, floor - (h.air ? 0.02 : 0.35));
     return { y: this.y, floor, air: h.air ? { up: Math.max(0, this.y - floor), vy: h.vy } : h.crouch ? { up: 0, vy: 0 } : null };
   }

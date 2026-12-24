@@ -23,9 +23,11 @@ def target(name):
 def pair(k): return [k] if "/l-" not in k else [k, k.replace("/l-", "/r-")]
 two = lambda v: (max(0, 1 - 2 * v), 1 - abs(2 * v - 1), max(0, 2 * v - 1))
 def compose(spec):
-    """`spec`: old, muscle, weight, height (0 to 1; height -1 to 1), race (shares), detail (target: amount), sex, ideal (0 to 1)."""
+    """`spec`: old (or kid, baby), muscle, weight, height (0 to 1; height -1 to 1), race (shares), detail (target: amount), sex, ideal (0 to 1)."""
     V = BASE_V.copy(); sex = spec.get("sex", "male"); m = dict(zip(("minmuscle", "averagemuscle", "maxmuscle"), two(spec["muscle"]))); w = dict(zip(("minweight", "averageweight", "maxweight"), two(spec["weight"])))
-    for a, aw in (("young", 1 - spec["old"]), ("old", spec["old"])):
+    kid, baby = spec.get("kid", 0), spec.get("baby", 0)  # (children: 1 is about eleven; `baby`: how much of a small child is in it)
+    for a, aw in (("young", (1 - spec["old"]) * (1 - kid)), ("old", spec["old"] * (1 - kid)), ("child", kid * (1 - baby)), ("baby", kid * baby)):
+        if aw <= 0: continue
         for r, rw in spec["race"].items(): V += target(f"macrodetails/{r}-{sex}-{a}") * aw * rw
         for mk, mw in m.items():
             for wk, ww in w.items():

@@ -46,7 +46,7 @@ export const ROADS: Road[] = [
 /** How high a road lies: where the town's street ends as low as that, a hand over the land further on. (cedro runs on over the town's meadow first, level with it.) */
 export const rise = (x: number, z: number) => (x > 120 && x < IN.x1 && z > 70 ? 0.02 + 0.08 * Math.min(1, (x - 126) / 7) : H(x, z) - 0.06 + (x >= IN.x1 && z > 70 && z < 82 && x < 200 ? 0.08 : 0) + 0.16 * Math.min(1, Math.max(0, (z > 24 && z < 60 ? -143.6 : IN.x0) - x, x - IN.x1, z - IN.z1) / 14) ** 0.7);
 /** Where the land is left out, for a road that begins as low as the town's streets lies there (x0, z0, x1, z1). */
-export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-190.5, -21, -180, -11], [-190.5, -67.4, -180, -58], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82]];
+export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-190.5, -21, -180, -11], [-190.5, -67.4, -180, -58], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82], /* the hotel's pool */ [-109, -37, -103, -27]];
 /** Cars that stand along the first streets out there: model, colour, x, z, the way they point. */
 export const STANDING: [string, string, number, number, number][] = [["pickup", "#8f9aa3", 3.4, 112, -Math.PI / 2], ["hatchback", "#c9442f", -3.4, 126, Math.PI / 2], ["sedan", "#2f4f7f", 3.4, 148, -Math.PI / 2], ["van", "#efece2", 203, 41.4, 0], ["hatchback", "#e0a526", 222, 41.8, 0], ["pickup", "#5f8f3a", 196, 78.8, 0], ["sedan", "#7a2f2a", 236, 73.2, Math.PI], ["suv", "#d9d4c6", 218, 58, -Math.PI / 2]];
 /** The airfield: apron and runway (x0, z0, x1, z1). */

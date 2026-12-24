@@ -1,6 +1,7 @@
 // The ground of the whole town: streets, kerbs, pavements, lawns, the square's paving, the sand; and how high it is.
 import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
+import { around } from "./basin";
 import { ADOQUIN, BENDS, EW, NS, STEPS, WALL_Z } from "./plan";
 
 export type P2 = [number, number];
@@ -93,7 +94,7 @@ export function buildGround(K: Kits) {
     // inside
     if (b.id === "zocalo") { patch(K.centre, "plaza", box(7.7, -47.3, 49.4, -16.2), WALK_Y, 10); flat(K, "pavers", 49.4, -47.3, 62.8, -16.2, WALK_Y, 9); continue; }
     if (b.id === "airport" || b.id === "park" || b.id === "cedar") continue;
-    const X0 = Math.min(...inn.map((q) => q[0])), X1 = Math.max(...inn.map((q) => q[0])), Z0 = Math.min(...inn.map((q) => q[1])), Z1 = Math.max(...inn.map((q) => q[1])); flat(K, "grass", X0, Z0, X1, Z1, WALK_Y - 0.012, 3.5, undefined, 20);
+    const X0 = Math.min(...inn.map((q) => q[0])), X1 = Math.max(...inn.map((q) => q[0])), Z0 = Math.min(...inn.map((q) => q[1])), Z1 = Math.max(...inn.map((q) => q[1])); for (const [a, c, d, e] of b.id === "hotel" ? around(X0, Z0, X1, Z1) : [[X0, Z0, X1, Z1]]) flat(K, "grass", a, c, d, e, WALK_Y - 0.012, 3.5, undefined, 20);
   }
   // the park and the lawns out east
   patch(K.east, "grass", parkLawn(), WALK_Y - 0.012, 4);

@@ -32,9 +32,9 @@ export interface Over {
   color: string; cloth?: Fabric; sleeves?: number; roll?: number; hem?: number; open?: [number, number, number]; round?: number; neck?: Top["neck"]; loose?: number; creases?: number; waist?: number; lapel?: number; collar?: "shirt"; band?: number;
   buttons?: [number[], string, number?]; pockets?: { x: number; y: number; w?: number; h?: number; flat?: boolean; flap?: boolean; puff?: number; one?: 1 | -1 }[]; /** over the apron too */ last?: boolean;
 }
-export interface Bottom { style: "trousers" | "skirt"; color: string; cloth?: Fabric; top?: number; leg?: number; long?: number; flare?: number; deep?: number; wrap?: boolean; sash?: string; belt?: string; buckle?: string }
+export interface Bottom { style: "trousers" | "skirt"; color: string; cloth?: Fabric; top?: number; leg?: number; /** shorts: how high they end */ knee?: number; long?: number; flare?: number; deep?: number; wrap?: boolean; sash?: string; belt?: string; buckle?: string }
 export interface Apron { color: string; cloth?: Fabric; /** the bib's width above and below, and how high */ bib?: [number, number, number]; waist?: number; long?: number; round?: number; /** where it is tied: metres to their left */ knot?: number; bow?: boolean }
-export interface Wear { /** top and apron were hung beforehand (cast_wear.py): `<id>-wear.bin` */ draped?: boolean; top?: Top; bottom?: Bottom; over?: Over; apron?: Apron; shoes?: string; with?: Extra[] }
+export interface Wear { /** top and apron were hung beforehand (cast_wear.py): `<id>-wear.bin` */ draped?: boolean; top?: Top; bottom?: Bottom; over?: Over; apron?: Apron; /** "": barefoot */ shoes?: string; with?: Extra[] }
 export interface Look { face: Face; hair: Hair; wear: Wear; /** how much they smile, how much their hands speak (0 to 1) */ nature?: { warm?: number; lively?: number; /** how much of the smile shows the teeth */ beam?: number }; /** what they do until you come */ work?: "wipe" | "type" | null; /** a mug of their own on the counter, their hand round it: its colour, its rim's */ holds?: [string, string] }
 
 // ---- what several people share, so that each one's own list stays short
@@ -198,4 +198,12 @@ export const PEOPLE: Record<string, Look> = {
   // Don Memo, the cantina (he has no portrait: as npcs.ts says)
   memo: { face: { skin: "#99653f", age: 0.55, blush: 0.3, brow: man("#5e5751", { thick: 1.2 }), beard: [{ style: "moustache", color: "#8f8982", grey: 0.5, long: 0.013, full: 1.15 }] }, hair: { style: "short", color: "#8a847d", grey: 0.45, white: "#bdb8b1", long: 0.032, fade: 0.40, volume: 0.5, back: 0.004 },
     wear: { top: guayabera("#e6d8ba"), bottom: trousers("#363330"), shoes: "#3a2a20" }, nature: { warm: 0.75, lively: 0.6 }, work: null },
+
+  // ================================================================ in the hotel's pool: three children with a ball (swim shirts, long shorts, no shoes)
+  vale: { face: { skin: "#c08a63", blush: 0.38, lash: 0.7, brow: { color: "#4a3428", thick: 0.62 }, eyes: ["#241510", "#6a4326"], pores: 0.2 }, hair: { style: "tail", color: "#2f2019", long: 0.24, shine: 1.4 },
+    wear: { top: { color: "#ee5c77", cloth: "knit", sleeves: 0.62, loose: 0.45, creases: 0.5, rib: 0.014, neck: { scoop: [0.058, 1.350] }, hem: 0.90 }, bottom: trousers("#d9405e", undefined, { knee: 0.56, leg: 0.8, cloth: "knit" }), shoes: "" }, nature: { warm: 1, lively: 0.9 }, work: null },
+  diego: { face: { skin: "#a06a45", blush: 0.25, lash: 0.55, brow: { color: "#2c211b", thick: 0.75 }, pores: 0.2 }, hair: { style: "short", color: "#17120f", long: 0.034, volume: 0.35, fade: 0.55, shine: 1.5 },
+    wear: { top: { color: "#27b5aa", cloth: "knit", sleeves: 0.66, loose: 0.45, creases: 0.5, rib: 0.014, neck: { scoop: [0.058, 1.350] }, hem: 0.89 }, bottom: trousers("#2a6389", undefined, { knee: 0.52, leg: 1.6, cloth: "cotton" }), shoes: "" }, nature: { warm: 0.85, lively: 0.9 }, work: null },
+  santi: { face: { skin: "#c08a63", blush: 0.42, lash: 0.65, brow: { color: "#4a3428", thick: 0.58 }, eyes: ["#241510", "#6a4326"], pores: 0.1 }, hair: { style: "curly", color: "#2b1d16", long: 0.052, curl: 0.0085, wide: 0.0120, turns: 0.9, fade: 0.7, volume: 0.42, shine: 1.3 },
+    wear: { top: { color: "#f5bb43", cloth: "knit", sleeves: 0.66, loose: 0.5, creases: 0.5, rib: 0.014, neck: { scoop: [0.058, 1.350] }, hem: 0.90 }, bottom: trousers("#ec7752", undefined, { knee: 0.54, leg: 1.6, cloth: "cotton" }), shoes: "" }, nature: { warm: 1, lively: 0.9 }, work: null },
 };

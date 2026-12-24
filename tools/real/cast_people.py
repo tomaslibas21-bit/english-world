@@ -149,6 +149,10 @@ CAST = {
     "tyler": who(M, .10, .42, .54, 1.80, "mx", "long face .3, narrow head .25, strong chin .2, cheekbones .35, narrow nose .2, long nose .15, wide mouth .4, big eyes .4, trained .1, lean face .25"),
     "aduana": who(F, .14, .46, .56, 1.67, "mix", "oval .4, cheekbones .35, narrow chin .15, narrow nose .3, lips .2, wide mouth .2, big eyes .5, eyes up .2"),
     "memo": who(M, .52, .62, .50, 1.69, "maya", "round .35, aged .35, cheeks .25, broad nose .3, round tip .25, wide wings .15, wide mouth .2, big ears .3, belly .25, double chin .15, neck .2, full face .25"),
+    # ---- the three who play ball in the hotel's pool: nine, eleven and six years old, in swim shirts and long shorts
+    "vale": who(F, 0, .46, .5, 1.34, "mx", "round .35, cheeks .25, tip up .2, short nose .15, wide mouth .2, big eyes .35", kid=.95, baby=.06, ideal=0),
+    "diego": who(M, 0, .40, .5, 1.45, "maya", "oval .3, cheekbones .1, short nose .1, wide mouth .25, big eyes .25, big ears .2", kid=.9, ideal=0),
+    "santi": who(M, 0, .55, .5, 1.17, "mx", "round .5, cheeks .45, tip up .25, short nose .25, big eyes .45, big ears .15", kid=1, baby=.34, ideal=0),
 }
 # ---- long loose hair (cast_hair.py): how many locks, how long hanging down, how thick (at the root, further down; m), how far it stands
 # up at the root (`lift`), where the parting is (m to their left), how many of the front ones come over the shoulders (their left, their right),

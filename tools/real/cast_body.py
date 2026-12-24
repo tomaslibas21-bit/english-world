@@ -15,9 +15,10 @@ def owner(b):
     return BONES.index(b)
 # ---- a person: the body, arms hanging, fingers loose, as tall as they are
 def spec_of(S):
-    man = S["sex"] == "male"; det = {"torso/measure-shoulder-dist-decr": .45, "arms/l-upperarm-shoulder-muscle-decr": .2} if man else {"breast/breast-volume-vert-up": .15, "hip/hip-scale-horiz-incr": .1}
-    det.update(S.get("d", {})); return dict(sex=S["sex"], old=S["old"], muscle=S.get("muscle", .5), weight=S["weight"], height=S.get("height", 0), ideal=S.get("ideal", .6), race=RACE[S.get("race", "mx")], detail=det)
-def shaped(S): F = S.get("face", {}); return face_shape.shape(compose(spec_of(S)), S["sex"] == "male", F.get("more", {}), **F.get("own", {}))
+    man = S["sex"] == "male"; det = {} if S.get("kid") else {"torso/measure-shoulder-dist-decr": .45, "arms/l-upperarm-shoulder-muscle-decr": .2} if man else {"breast/breast-volume-vert-up": .15, "hip/hip-scale-horiz-incr": .1}
+    det.update(S.get("d", {})); return dict(sex=S["sex"], old=S["old"], muscle=S.get("muscle", .5), weight=S["weight"], height=S.get("height", 0), ideal=S.get("ideal", .6), race=RACE[S.get("race", "mx")], detail=det, kid=S.get("kid", 0), baby=S.get("baby", 0))
+# (children keep the free body's own child's face: the measures are grown-ups')
+def shaped(S): F = S.get("face", {}); return compose(spec_of(S)) if S.get("kid") else face_shape.shape(compose(spec_of(S)), S["sex"] == "male", F.get("more", {}), **F.get("own", {}))
 def make(S, arms=1.0):
     """`arms`: 1 hanging, 0 as the free body holds them, up to the sides (for clothes to be put on)."""
     man = S["sex"] == "male"; race = RACE[S.get("race", "mx")]

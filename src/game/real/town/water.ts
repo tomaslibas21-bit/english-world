@@ -1,11 +1,12 @@
 // The Caribbean along the town's beach: clear over the sand, turquoise, then deep blue; small waves that run up the
-// shore and leave foam; and the still water of the pond and the hotel's pool. Then the cut-paper bunting, which moves.
+// shore and leave foam; the still water of the pond, and the hotel's pool (basin.ts). Then the cut-paper bunting, which moves.
 import * as THREE from "three";
 import type { V3 } from "../kit";
 import { rng } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
 import { WIND_GLSL } from "../light";
-import { PAPEL, POND, POOL } from "./props";
+import { makeBasin } from "./basin";
+import { PAPEL, POND } from "./props";
 
 /** A wave's far side never mirrors what lies under the horizon: that light has hit the next wave and come from the sky after all. */
 const UPWARD = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/reflectVec = (\w+)\( reflectVec, viewMatrix \);/, "reflectVec = $1( reflectVec, viewMatrix ); reflectVec.y = abs(reflectVec.y) * .93 + .07; reflectVec = normalize(reflectVec);");
@@ -52,7 +53,7 @@ export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Textur
   { const f = new THREE.BufferGeometry(), v: number[] = [], w: number[] = [], k: number[] = []; ([[-79.9, -0.94], [-85, -1.2], [-91, -1.5], [-97, -1.59]] as const).forEach(([z, y], j) => { for (const x of [-420, 420]) { v.push(x, y, z); w.push(0, 1, 0); } if (j) k.push(j * 2 - 2, j * 2 - 1, j * 2, j * 2 - 1, j * 2 + 1, j * 2); }); f.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); f.setAttribute("normal", new THREE.Float32BufferAttribute(w, 3)); f.setIndex(k);
     const m = new THREE.Mesh(f, looseMaterial({ tier }, { color: new THREE.Color(0.291, 0.235, 0.168), roughness: 0.9, envMapIntensity: 0.12 }, undefined, "seafloor")); m.name = "real-seafloor"; m.receiveShadow = true; g.add(m); }
   const still = (pts: V3[], c: string, y: number, bottom: number) => { if (!pts.length) return; const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.05, envMapIntensity: 1 }); common(m, false); const sh = new THREE.Shape(pts.map(([x, , z]) => new THREE.Vector2(x, -z))), o = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), m); o.position.y = y; o.receiveShadow = true; o.name = "real-still-water"; g.add(o); void bottom; };
-  still(POND, "#1d3a2b", 0.19, 0); for (const [x0, z0, x1, z1] of POOL) still([[x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0]], "#2fb3c4", 0.17, 0);
+  still(POND, "#1d3a2b", 0.19, 0); g.add(makeBasin(tier, time, sky, rip));
   return g;
 }
 

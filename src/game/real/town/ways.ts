@@ -16,7 +16,7 @@ class Read implements Bits {
 /** What the map holds. Heights are in centimetres; `NO`: no floor. `sub`: the 16 parts of an uneven cell, `at`: which one (0: even). */
 export interface Cells { w: number; h: number; x0: number; z0: number; high: Int16Array; at: Uint16Array; sub: Int16Array; /** how many uneven ones */ n: number; wall: Uint8Array; low: Uint8Array; top: Int16Array }
 export const NO = -999;
-export const empty = (w: number, h: number, x0: number, z0: number): Cells => ({ w, h, x0, z0, high: new Int16Array(w * h).fill(NO), at: new Uint16Array(w * h), sub: new Int16Array(16 * 40000), n: 1, wall: new Uint8Array(w * h), low: new Uint8Array(w * h).fill(FAR), top: new Int16Array(w * h) });
+export const empty = (w: number, h: number, x0: number, z0: number): Cells => ({ w, h, x0, z0, high: new Int16Array(w * h).fill(NO), at: new Uint16Array(w * h), sub: new Int16Array(16 * 60000), n: 1, wall: new Uint8Array(w * h), low: new Uint8Array(w * h).fill(FAR), top: new Int16Array(w * h) });
 
 /** Goes over the whole map in blocks of 8 x 8 cells, writing (`put`) or reading it: both by the same steps, or it would come out as nonsense. */
 export function pass(b: Bits, m: Cells, put: boolean) {
