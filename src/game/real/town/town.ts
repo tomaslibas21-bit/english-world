@@ -2,7 +2,7 @@
 // map of its own; near things in full detail, far ones without their small parts.
 import * as THREE from "three";
 import { Kit } from "../kit";
-import { glassMaterial, materials, type Look, type Tier, paneMaterial } from "../materials";
+import { glassMaterial, materials, type Look, type Tier, paneMaterial, looseMaterial } from "../materials";
 import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, buildBuildings } from "./buildings";
 import { ZONES, buildGround, type Kits, type Zone } from "./ground";
@@ -23,6 +23,8 @@ export function buildTown(more: (K: Kits) => void = () => {}): Kits {
 export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number): THREE.Group {
   const g = new THREE.Group(); g.name = "real-town"; const stat: Record<string, unknown> = {};
   for (const z of ZONES) { const p = K[z].pack(2048), mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
+  // (the kiosk's little top roof from below, and its drum from inside: they have no light of their own in the maps)
+  const wood = looseMaterial(look, { color: "#8a6444", roughness: 0.9, envMapIntensity: 0.42, side: THREE.DoubleSide }, undefined, "lid"), lid = new THREE.Mesh(new THREE.CircleGeometry(1.76, 8).rotateX(Math.PI / 2), wood), drum = new THREE.Mesh(new THREE.CylinderGeometry(1.235, 1.235, 0.64, 8, 1, true).rotateY(Math.PI / 2), wood); lid.position.set(30, 7.105, -30); drum.position.set(30, 6.79, -30); const rim = new THREE.Mesh(new THREE.RingGeometry(1.08, 1.34, 8, 1, Math.PI / 8).rotateX(Math.PI / 2), wood); rim.position.set(30, 6.555, -30); lid.name = drum.name = rim.name = "real-lid"; g.add(lid, drum, rim);
   g.userData.stat = stat; return g;
 }
 /** Small parts only near the eye. */
