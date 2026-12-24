@@ -10,7 +10,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 | 23:22 | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 7.3 | 4 | 22:52 | people and goods still a little toy-like; signs and letters on the wall thin; the back window blurred |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.5 | 5 | 23:45 | the roots of drawn-back hair still begin in steps at the parting (cast/hair.ts); her tray stays level but she holds it far out |
-| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 7.7 | 4 |  | the tiles' pattern half as large again as on the photograph; the room less dark in its corners; Don Memo's white hair flickers from above |
+| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 7.7 | 4 | 23:50 | the tiles' pattern half as large again as on the photograph; the room less dark in its corners; Don Memo's white hair flickers from above |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 |  | the machines are very clean; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 |  | the lawn beside it is one even green without shade or blades |
 | room clinic | `room-clinic.jpg` | review-14 | 7.8 | 5 |  | the last light has to arrive (new shapes at 23:20: open to its back wall, mint tiles, long lamps, lighter terrazzo); the floor mirrors less than in the photograph; the curtains' folds are a little hard |
