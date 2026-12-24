@@ -48,8 +48,13 @@ export class Inside {
   has(id: string | null): id is string { return !!id && hasRoom(id); }
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
   /** Near a door: the room's pictures come down already, so that the door opens quickly. */
-  hint(x: number, z: number) { this.tidy(x, z); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
-  private expected = new Set<string>();
+  hint(x: number, z: number) { this.tidy(x, z); this.toward(x, z); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  private expected = new Set<string>(); private step = new THREE.Vector2(1e6, 0);
+  /** Whoever walks up to a door finds its room ready: begun some metres before it, one at a time. */
+  private toward(x: number, z: number) {
+    const dx = x - this.step.x, dz = z - this.step.y, l = Math.hypot(dx, dz); this.step.set(x, z); if (l < 0.12 || l > 8 || this.inn || this.opening.size) return;
+    for (const d of DOORS) { const a = d.x - x, b = d.z - z, q = Math.hypot(a, b); if (q > 12 || this.room?.id === d.id || this.failed.has(d.id)) continue; if ((a * dx + b * dz) / (q * l || 1) > (q < 5 ? 0.6 : 0.8)) { void this.prepare(d.id); return; } }
+  }
   /** The room one has left goes once its door is well behind (its pictures and shapes are half of what a phone can hold). */
   private tidy(x: number, z: number) { if (!this.room || this.inn || this.opening.size) return; const d = DOORS.find((q) => q.id === this.room!.id); if (d ? Math.hypot(d.x - x, d.z - z) > 24 : true) this.drop(); }
   /** Has the room ready to be drawn (behind the door's fade); `all`: with everybody in it, however long that takes. */
