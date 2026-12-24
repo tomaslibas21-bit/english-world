@@ -96,6 +96,7 @@ export class Squeezer {
   tick(): boolean {
     if (!this.kind) { waiting.clear(); return false; } const J = this.job ?? this.next(); if (!J) { if (this.fb && ++this.idle > 120) this.rest(); return waiting.size > 0; }
     this.idle = 0; const gl = this.gl; if (gl.isContextLost()) { this.job = null; return false; }
+    { /* (thrown away in the meantime, with the room it hung in: nothing to do any more) */ const P = this.r.properties as unknown as { has(o: object): boolean; get(o: object): { __webglTexture?: WebGLTexture } }; if ((P.has(J.t) ? P.get(J.t).__webglTexture : null) !== J.old) { if (J.fence) { gl.deleteSync(J.fence); J.fence = null; } this.end(false, 97); return true; } }
     if (J.fence) { const s = gl.clientWaitSync(J.fence, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return true; gl.deleteSync(J.fence); J.fence = null; if (s === gl.WAIT_FAILED) { this.end(false, 99); return true; } }
     try { if (J.step === 0) this.encode(J); else if (J.step === 2) this.compare(J); else this.judge(J); } finally { this.clean(); } return true;
   }
