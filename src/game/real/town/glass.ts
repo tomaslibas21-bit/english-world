@@ -114,7 +114,7 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
             was = t; t += clamp(abs(free) * .55, .03 + t * .012, .13 + t * .035); if (t >= to) { t = to; bare = behind; break; } }
           A = peekAt(p + d * s - E, h, a); if (s == to && farAt(A.xy, k) < .93) bare = true; }` : "A = peekAt(p + d * s - E, h, a);"}
         uv = clamp(A.xy, .006, .994); q = p + d * s - E; float l = length(q), lod = log2(max(1., px * (distance(vW, cameraPosition) + s) / l * a / h.x * .5 * float(textureSize(uPeek, 0).x))); vec3 c = textureLod(uPeek, vec3(uv, k), lod).rgb; ${pc ? "if (bare) c = textureLod(uBare, vec3(uv, k), 0.).rgb;" : ""} float deep = h.z - (p + d * s).z;
-        return c * c * mix(.50, .27, smoothstep(1.2, 8., deep)); }
+        return c * c * mix(.40, .19, smoothstep(1.2, 8., deep)); }
       // (cloth in folds: how bright a fold is at x, seen from its side by turn)
       float fold(float x, float n, float turn){ float a = x * n + 1.7 * gn(x * 2.3 + n), s = sin(a * 6.2832); return .74 + .2 * s + .16 * turn * cos(a * 6.2832); }
       vec3 cloth(float n){ n = gh(n + 2.3) * 8.; return n < 2.6 ? vec3(.56, .52, .44) : n < 3.8 ? vec3(.52, .40, .24) : n < 4.8 ? vec3(.16, .30, .30) : n < 5.6 ? vec3(.44, .16, .10) : n < 6.6 ? vec3(.30, .34, .22) : vec3(.42, .47, .50); }
