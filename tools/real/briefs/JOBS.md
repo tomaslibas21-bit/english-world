@@ -62,7 +62,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Movement 2: walk and run with weight | `review-15.md` B, `hero-moves.md` | done, 24 Dec 19:12 |
 | A calm picture: nothing appears, nothing crawls | `review-15.md` F | taken, 24 Dec 19:12 |
 | Surfing, third round: board, body, wave | `review-15.md` D, `surf-2.md` | done, 24 Dec 20:09 |
-| Cars with weight, and who is in them | `review-15.md` G, `cars.md` | taken, 24 Dec 19:20 |
+| Cars with weight, and who is in them | `review-15.md` G, `cars.md` | done, 24 Dec 20:41 |
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | done, 24 Dec 20:22 |
 | Being there: what the two do when nobody steers them | `review-15.md` C | done, 24 Dec 20:11 |
 | Wind, flags, sea from the air, birds | `review-15.md` H | taken, 24 Dec 19:50 |
