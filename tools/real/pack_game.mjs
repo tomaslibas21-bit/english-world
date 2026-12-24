@@ -25,6 +25,7 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   [/^real\/cars\//, (m) => `real/cars-${tier(m.input)}`, 4 * MB],
   [/^real\/cast\/(\w+)-(wear|hair)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\/(\w+)\./, (m) => (FIRST.has(m[1]) ? "real/cast" : "real/people"), 2.5 * MB], [/^real\/folk\/([a-z_]+?)(-up|-sit)?(-s)?\.bin$/, (m) => `people/folk-${m[1]}-${tier(m.input)}`],
   [/^real\/grotto-(light-)?(\d)(-s)?\.\w+$/, (m) => `real/grotto-${m[2]}-${tier(m.input)}`, 3 * MB], [/^real\/grotto/, "real/grotto"],
+  [/^real\/west-(cenote|rock|ruins)(-s)?\./, (m) => `real/west-${tier(m.input)}`, 3 * MB],
   [/^real\/places\//, "real/places"], [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
   [/^real\/folk(-(far|skin|marks))?(-s)?\.\w+$/, "real/folk"] /* (what all townspeople share) */, [/^real\/swim-/, "real/swim"], [/^real\/hero-(man|woman)/, (m) => `real/hero-${m[1]}`], [/^real\/([^/]+)\.bin$/, (m) => `real/${m[1]}`], [/^real\/[^/]+\.webp$/, ""],
   // sounds: the long ones by themselves, the short ones with those of the same place
@@ -37,7 +38,7 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
 ];
 // What one needs between the title page and the first talk (from a list of requests): it comes down while the title page is still being filled in.
 const START = {
-  code: "Game cinematic veil seat riders shore characters world ads-pc rooms-1 cast carModelLoader GLTFLoader talks-s65".split(" "), // (and whatever these import)
+  code: "Game cinematic veil seat shore characters world ads-pc rooms-1 cast carModelLoader GLTFLoader talks-s65".split(" "), // (and whatever these import)
   both: ["assets/pc-fleet.bin",
     "real/rigo.bin", "real/folk.bin", "real/hero-man.bin", "real/cast/cast.bin", "real/rooms/airport-f.webp", "real/field.webp", "real/man-skin.webp", "real/woman-skin.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
   pc: ["real/veil/sea.webp", "real/cars/bus.bin", "real/folk-skin.webp", "real/folk-marks.webp", "real/rooms/airport.webp", "real/cast/skin.webp", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp"],
