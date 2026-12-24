@@ -1,0 +1,33 @@
+// What lies about in the streets: petals under the flame trees, dry leaves, paper bits from the bunting on the square,
+// and sand blown over the promenade. Small flat pieces, put together by plots of the town and only drawn near you.
+import * as THREE from "three";
+import { rng } from "../kit";
+import { looseMaterial, type Tier } from "../materials";
+import { TREES } from "../plants";
+import { hex } from "../street";
+import { groundY } from "./ground";
+import { STEPS } from "./plan";
+
+const CELL = 24, PETAL = ["#c8321a", "#d8481f", "#b5241a", "#e0642a"], LEAF = ["#8a6a34", "#6e5a2c", "#a07a3a", "#7f7434", "#5e4a2a"], PAPER = ["#e4007c", "#f6a000", "#1f7fd1", "#2aa56c", "#f2e24a", "#7a3fb0", "#f4f0e6"];
+interface Plot { p: number[]; n: number[]; c: number[]; x: number; z: number }
+
+/** where the wind has carried sand to: soft-edged patches */
+function sand(tier: Tier): THREE.Mesh {
+  const S = 128, cv = document.createElement("canvas"); cv.width = cv.height = S; const g = cv.getContext("2d")!, im = g.createImageData(S, S), r = rng(17), N = Array.from({ length: 18 * 18 }, () => r()), f = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), q = (m: number, n: number) => N[(((n % 16) + 16) % 16) * 18 + (((m % 16) + 16) % 16)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / (S - 1) * 2 - 1, v = y / (S - 1) * 2 - 1, d = Math.hypot(u, v), n = f(x / 16, y / 16) * 0.55 + f(x / 7 + 3, y / 7) * 0.3 + f(x / 3, y / 3) * 0.15, k = Math.min(1, Math.max(0, (1 - d) * 1.5 + (n - 0.5) * 1.5)), i = (y * S + x) * 4, w = 214 + (n - 0.5) * 60; im.data[i] = w; im.data[i + 1] = w; im.data[i + 2] = w; im.data[i + 3] = 205 * k * k * (3 - 2 * k) * Math.min(1, (1 - d) * 6 > 0 ? (1 - d) * 6 : 0); }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const p: number[] = [], n: number[] = [], uv: number[] = [], ix: number[] = [], q = rng(5), put = (x: number, z: number, w: number, d: number, a: number) => { const y = groundY(x, z) + 0.007, i = p.length / 3, c = Math.cos(a), s = Math.sin(a); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x + (u * w * c + v * d * s) / 2, y, z + (-u * w * s + v * d * c) / 2); n.push(0, 1, 0); uv.push(u / 2 + 0.5, v / 2 + 0.5); } ix.push(i, i + 2, i + 1, i, i + 3, i + 2); };
+  for (const [a, b] of STEPS) { const m = (a + b) / 2; for (let i = 0; i < 4; i++) put(m + (q() - 0.5) * 3.4, -65.15 + i * 0.62 + q() * 0.4, 3.2 - i * 0.45 + q(), 1.5 - i * 0.16, (q() - 0.5) * 0.5); } for (let x = -100; x < 108; x += 3.1) if (q() < 0.62) put(x + q() * 2, -65.72 + q() * 0.2, 2.2 + q() * 2.4, 0.62 + q() * 0.5, (q() - 0.5) * 0.12); for (let i = 0; i < 26; i++) put(-100 + q() * 205, -64 + q() * 2.6, 1 + q() * 1.5, 0.5 + q() * 0.6, (q() - 0.5) * 0.9);
+  const e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); e.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); e.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); e.setIndex(ix); const o = new THREE.Mesh(e, looseMaterial({ tier }, { map: t, color: "#ffe3b8", roughness: 1, envMapIntensity: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }, undefined, "sand")); o.receiveShadow = true; o.renderOrder = 1; o.name = "real-sand"; return o;
+}
+
+export function makeLitter(tier: Tier): { group: THREE.Group; update(x: number, z: number): void } {
+  const pc = tier === "pc", r = rng(404), plots = new Map<string, Plot>(), group = new THREE.Group(), g2 = () => { let s = 0; for (let i = 0; i < 4; i++) s += r(); return (s - 2) * 0.86; }; group.name = "real-litter";
+  /** a small sheet lying down: `l` long, `w` wide, a little bent along its middle */
+  const lay = (x: number, z: number, l: number, w: number, bend: number, c: string) => { const key = Math.floor(x / CELL) + "," + Math.floor(z / CELL); let q = plots.get(key); if (!q) plots.set(key, (q = { p: [], n: [], c: [], x: (Math.floor(x / CELL) + 0.5) * CELL, z: (Math.floor(z / CELL) + 0.5) * CELL })); const y = groundY(x, z) + 0.009 + r() * 0.006, a = r() * 6.283, tip = (r() - 0.5) * 0.3, dx = Math.cos(a), dz = Math.sin(a), k = new THREE.Color(...(hex(c).map((v) => v * (0.7 + r() * 0.5)) as [number, number, number])), at = (u: number, v: number): [number, number, number] => [x + dx * u * l - dz * v * w, y + Math.abs(v) * bend * w + (u + 0.5) * Math.abs(tip) * l, z + dz * u * l + dx * v * w], A = at(-0.5, 0), B = at(0.5, 0), L = at(0.05, -0.5), R = at(0.05, 0.5); for (const [t, s] of [[[A, B, L], -1], [[A, R, B], 1]] as [[number, number, number][], number][]) for (const v of t) { q.p.push(...v); const nx = -dz * -s * bend, nz = dx * -s * bend, m = 1 / Math.hypot(nx, 1, nz); q.n.push(nx * m, m, nz * m); q.c.push(k.r, k.g, k.b); } };
+  const pick = (a: string[]) => a[Math.floor(r() * a.length)], few = pc ? 1 : 0.45;
+  for (const [x, z, s, kind] of TREES) { if (z < -66) continue; const flame = kind === 0 || kind === 3, n = Math.round((flame ? 330 : 60) * s * few); for (let i = 0; i < n; i++) { const px = x + g2() * 4.4 * s, pz = z + g2() * 4.4 * s; if (flame && r() < 0.86) lay(px, pz, 0.045 + r() * 0.035, 0.036 + r() * 0.022, 0.35 + r() * 0.5, kind === 3 ? pick(["#e8a21a", "#f0b838", "#d98a14"]) : pick(PETAL)); else lay(px, pz, 0.07 + r() * 0.06, 0.03 + r() * 0.03, 0.3 + r() * 0.6, pick(LEAF)); } }
+  for (let i = 0; i < 900 * few; i++) { const a = r() * 6.283, d = 4.8 + Math.abs(g2()) * 10; lay(30 + Math.cos(a) * d * 1.15, -30 + Math.sin(a) * d * 0.9, 0.03 + r() * 0.022, 0.026 + r() * 0.018, r() * 0.5, pick(PAPER)); }
+  const mat = looseMaterial({ tier }, { vertexColors: true, roughness: 0.85, envMapIntensity: 0.62, side: THREE.DoubleSide }, undefined, "litter"), list = [...plots.values()].map((q) => { const e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(q.p, 3)); e.setAttribute("normal", new THREE.Float32BufferAttribute(q.n, 3)); e.setAttribute("color", new THREE.Float32BufferAttribute(q.c, 3)); const o = new THREE.Mesh(e, mat); o.receiveShadow = true; o.name = "real-litter"; group.add(o); return { o, x: q.x, z: q.z }; });
+  group.add(sand(tier)); const reach = pc ? 24 : 13;
+  return { group, update(x, z) { for (const q of list) q.o.visible = Math.hypot(Math.max(0, Math.abs(x - q.x) - CELL / 2), Math.max(0, Math.abs(z - q.z) - CELL / 2)) < reach; } };
+}

@@ -41,7 +41,12 @@ bk = sc.render.bake; bk.margin = 3; bk.margin_type = "EXTEND"; bk.use_clear = Fa
 if FIELD:
     X0, X1, Z0, Z1, C = -114, 138, -76, 88, .5; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
     for part, up in enumerate((True, False)):
-        a = np.array([[X0, 1.1, Z1], [X1, 1.1, Z1], [X1, 1.1, Z0], [X0, 1.1, Z1], [X1, 1.1, Z0], [X0, 1.1, Z0]], float); uv_ = np.array([[0, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 0]], float); a = a if up else a[[0, 2, 1, 3, 5, 4]]; uv_ = uv_ if up else uv_[[0, 2, 1, 3, 5, 4]]; uv_ = uv_ * [1, .5] + [0, .5 * part]; target = fld; q = mesh(f"field{part}", a.ravel(), np.ones((2, 3)) * .5, uv_.astype(np.float32).ravel())
+        # (a metre over the ground; over the kiosk's floor for the square it stands on)
+        kx0, kx1, kz0, kz1 = 25.5, 34.5, -34.5, -25.5; A, U = [], []
+        for x0, x1, z0, z1, y in ((X0, X1, Z0, kz0, 1.1), (X0, X1, kz1, Z1, 1.1), (X0, kx0, kz0, kz1, 1.1), (kx1, X1, kz0, kz1, 1.1), (kx0, kx1, kz0, kz1, 2.25)):
+            c = [(x0, z1), (x1, z1), (x1, z0), (x0, z1), (x1, z0), (x0, z0)]; c = c if up else [c[i] for i in (0, 2, 1, 3, 5, 4)]
+            A += [(x, y, z) for x, z in c]; U += [((x - X0) / (X1 - X0), ((z - Z0) / (Z1 - Z0) + part) * .5) for x, z in c]
+        a = np.array(A, float); uv_ = np.array(U, float); target = fld; q = mesh(f"field{part}", a.ravel(), np.ones((len(a) // 3, 3)) * .5, uv_.astype(np.float32).ravel())
         for k in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow", "visible_volume_scatter"): setattr(q, k, False)
         quads.append(q)
     bk.margin = 0; res = 0

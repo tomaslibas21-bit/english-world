@@ -1,6 +1,7 @@
 // Puts the realistic taxi street together: surfaces, scenery with its light map, plants, taxis, sky, sun and its
 // shadows, reflections, and (computers) the camera's film: glow, depth of field, a touch of grain. Used by the game's
 // "cinematic" world style and by the sample page (sample/).
+import { makeLitter } from "./town/litter";
 import * as THREE from "three";
 import { FILM_GLSL, SUN, SUN_COLOR, installFilm, makeSky } from "./light";
 import { FAR, FAR_R, MOVES, SURFACES_USED, readyWalker, type Look, type Tier } from "./materials";
@@ -21,7 +22,7 @@ export const LIGHT_SCALE = 2.4;
 export interface StageAssets { clouds: string; light: ((z: Zone) => string) | null; field?: string }
 /** The light over the ground, for whoever walks there (tools/real/bake.py ... field): x from, z from, 1 / width, 1 / depth. */
 export const FIELD_AT = new THREE.Vector4(-114, -76, 1 / 252, 1 / 164);
-export interface Stage { tier: Tier; group: THREE.Group; kits: Kits; plants: Plants; cars: Cars; traffic: Traffic; /** how many cars at the head of the list are parked */ parked: number; /** draws the shadows again (something still has changed) */ again(): void; moving: THREE.Scene; sun: THREE.DirectionalLight; env: THREE.Texture | null; field: { map: THREE.Texture; at: THREE.Vector4 } | undefined; time: { value: number }; look: Look; update(dt: number, eye?: THREE.PerspectiveCamera, me?: THREE.Vector3): void; people: { at: { x: number; z: number }[] }; dispose(): void }
+export interface Stage { tier: Tier; group: THREE.Group; kits: Kits; plants: Plants; cars: Cars; traffic: Traffic; /** how many cars at the head of the list are parked */ parked: number; /** draws the shadows again (something still has changed) */ again(): void; moving: THREE.Scene; sun: THREE.DirectionalLight; env: THREE.Texture | null; field: { map: THREE.Texture; at: THREE.Vector4 } | undefined; time: { value: number }; look: Look; /** how much wider the eyes open where they stand: 1 in the sun, up to 1.42 in deep shade */ adapt(dt: number, x: number, z: number): number; update(dt: number, eye?: THREE.PerspectiveCamera, me?: THREE.Vector3): void; people: { at: { x: number; z: number }[] }; dispose(): void }
 
 /** The green edge of the land all round but for the sea: a painted band far off. */
 function treeline(tier: Tier): THREE.Mesh {
@@ -48,6 +49,12 @@ function farShade(r: THREE.WebGLRenderer, group: THREE.Group, detail: Detail, pl
   FAR.map.value = depth; FAR.m.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse); FAR_R.value = 1.7 / S;
 }
 
+/** How bright it is where somebody stands (about 2.7 on the open square, 0.9 in the shade of a house), from the light over the ground. */
+function brightness(t: THREE.Texture): (x: number, z: number) => number {
+  const w = 126, h = 164, c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(t.image as CanvasImageSource, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, q = (i: number, j: number) => { const k = (Math.min(h - 1, Math.max(0, j)) * w + Math.min(w - 1, Math.max(0, i))) * 4, l = (v: number) => (v / 255) ** 2 * 9.42; return l(d[k]) * 0.3 + l(d[k + 1]) * 0.5 + l(d[k + 2]) * 0.2; };
+  return (x, z) => { const u = (x - FIELD_AT.x) * FIELD_AT.z * w, v = (z - FIELD_AT.y) * FIELD_AT.w * (h / 2), i = Math.floor(u), j = Math.min(h / 2 - 1, Math.max(0, Math.floor(v))); return q(i, j) + q(i, j + h / 2); };
+}
+
 /** `scene` gets the lights and the surroundings' picture; everything to look at is in the stage's group. */
 export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, assets: StageAssets): Promise<Stage> {
   installFilm(); readyWalker(renderer);
@@ -59,9 +66,9 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const kits = buildTown(buildTrunks), group = new THREE.Group(); group.name = "real-stage"; group.add(townMeshes(kits, look, Object.fromEntries(ZONES.map((z, i) => [z, lights[i]])), 48));
   const plants = buildPlants(tier, time), cars = new Cars(tier, [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c) })), ...drivers(tier)]), own = TAXIS.length + PARKED.length, traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); group.add(plants.group, cars.group, makeSigns(tier, AIRPORT_SIGNS), makePapel(tier, time));
   const sky = makeSky(clouds!); group.add(sky);
-  scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.66, 0.74), 0.0021);
+  scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.66, 0.74), 0.0031);
   const land = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#5d6b3a", roughness: 1, envMapIntensity: 0.3 })); land.position.set(35, -0.12, 281.4); group.add(land);
-  group.add(treeline(tier));
+  group.add(treeline(tier)); const litter = makeLitter(tier); group.add(litter.group);
   scene.add(group);
   // ---- the sun: fine shadows round the learner, drawn again when they have walked on; one picture of the whole town's behind them
   const sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1); sun.castShadow = true; const s = sun.shadow; s.mapSize.set(pc ? 4096 : 2048, pc ? 3072 : 1536); Object.assign(s.camera, { left: -30, right: 30, top: 25, bottom: -17, near: 20, far: 150 }); s.bias = -0.0004; s.normalBias = 0.03; s.radius = pc ? 2.6 : 1.5; s.autoUpdate = false; scene.add(sun, sun.target);
@@ -75,7 +82,8 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   scene.add(eye); plants.update(null, eye.position); cars.update(null, eye.position); eye.update(renderer, scene); scene.remove(eye); cars.group.visible = true; s.needsUpdate = true;
   const env = pmrem.fromCubemap(cube.texture); scene.environment = env.texture; cube.dispose(); pmrem.dispose(); s2.geometry.dispose(); renderer.toneMapping = tone;
   const mS = pc ? 2048 : 1024, md = new THREE.DepthTexture(mS, mS, THREE.UnsignedIntType); md.compareFunction = THREE.LessEqualCompare; md.minFilter = md.magFilter = THREE.LinearFilter; const mv: Mover = { rt: new THREE.WebGLRenderTarget(mS, mS, { depthTexture: md }), cam: new THREE.OrthographicCamera(-22, 22, 22, -22, 1, 120) }, people: { at: { x: number; z: number }[] } = { at: [] };
-  let drawn = true; detail.update(eye.position); return { tier, group, kits, plants, cars, traffic, parked: own, again() { sunAt(at.x, at.z); drawn = true; }, moving, sun, env: env.texture, field: field ? { map: field, at: FIELD_AT } : undefined, time, look, update(dt, eye, me) { time.value += dt; if (drawn && !s.needsUpdate) { plants.shade(0, 0, false); cars.shade(0, 0, false); drawn = false; } if (me) { if (dt) traffic.update(dt, [me, ...people.at]); moveShade(renderer, moving, me, mv); } if (eye) { detail.update(eye.position); plants.update(eye); cars.update(eye); } if (me && Math.hypot(me.x - at.x, me.z - at.z) > 7) sunAt(me.x, me.z); if (s.needsUpdate) drawn = true; (sky.material as THREE.ShaderMaterial).uniforms.drift.value += dt * 0.00012; }, people, dispose() { MOVES.on.value = 0; mv.rt.dispose(); scene.fog = null; scene.remove(group, sun, sun.target); scene.environment = null; env.dispose(); first.dispose(); } };
+  const bright = field ? brightness(field) : () => 2.7; let eyes = 0;
+  let drawn = true; detail.update(eye.position); return { tier, adapt(dt, x, z) { const want = Math.min(1.42, Math.max(1, (1.9 / Math.max(0.05, bright(x, z))) ** 0.28)); eyes = eyes && dt ? eyes + (want - eyes) * (1 - Math.exp(-dt * 1.1)) : want; return eyes; }, group, kits, plants, cars, traffic, parked: own, again() { sunAt(at.x, at.z); drawn = true; }, moving, sun, env: env.texture, field: field ? { map: field, at: FIELD_AT } : undefined, time, look, update(dt, eye, me) { time.value += dt; if (drawn && !s.needsUpdate) { plants.shade(0, 0, false); cars.shade(0, 0, false); drawn = false; } if (me) { if (dt) traffic.update(dt, [me, ...people.at]); moveShade(renderer, moving, me, mv); } if (eye) { detail.update(eye.position); litter.update(eye.position.x, eye.position.z); plants.update(eye); cars.update(eye); } if (me && Math.hypot(me.x - at.x, me.z - at.z) > 7) sunAt(me.x, me.z); if (s.needsUpdate) drawn = true; (sky.material as THREE.ShaderMaterial).uniforms.drift.value += dt * 0.00012; }, people, dispose() { MOVES.on.value = 0; mv.rt.dispose(); scene.fog = null; scene.remove(group, sun, sun.target); scene.environment = null; env.dispose(); first.dispose(); } };
 }
 
 /** The computer's film: the picture with its glow, its depth of field and its curve. `focus` = metres (0 = all sharp). */

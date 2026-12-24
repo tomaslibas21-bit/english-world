@@ -93,22 +93,33 @@ export function materials(L: Look): (name: string) => THREE.Material {
 
 /** Window glass: the street mirrored in it, and behind it a dim room worked out from the way you look in. */
 export function glassMaterial(L: Look): THREE.Material {
-  const m = new THREE.MeshStandardMaterial({ color: "#050708", roughness: 0.05, metalness: 0, envMapIntensity: 1, shadowSide: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ color: "#050708", vertexColors: true, roughness: 0.05, metalness: 0, envMapIntensity: 1, shadowSide: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; varying vec3 vN2;").replace("#include <project_vertex>", "#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz; vN2 = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", `#include <common>
       varying vec3 vW; varying vec3 vN2; float gh(float n){ return fract(sin(n * 91.7) * 43758.5453); }
-      vec3 room(vec3 w, vec3 n, vec3 d){ vec3 t = normalize(cross(vec3(0., 1., 0.), n)); vec3 p = vec3(dot(w, t), w.y - .15, 0.), v = vec3(dot(d, t), d.y, -dot(d, n)); float up = floor(p.y / 3.6); p.y -= up * 3.6; const vec3 R = vec3(5.6, 3.55, 5.); float id = floor(p.x / R.x) + up * 31.; p.x = mod(p.x, R.x);
-        vec3 s = (step(0., v) * R - p) / (v + sign(v) * 1e-4 + 1e-6); s.z = R.z / max(v.z, 1e-3); float q = min(s.x, min(s.y, s.z)); vec3 h = p + v * q; float lit = .35 + .5 * gh(id + 3.); vec3 wall = mix(vec3(.5,.43,.33), vec3(.33,.42,.42), gh(id)); vec3 c;
-        if (q == s.y) { if (v.y > 0.) { vec2 g = fract(h.xz / vec2(1.4, 1.65)); float L = step(.3, g.x) * step(g.x, .7) * step(.42, g.y) * step(g.y, .58); c = vec3(.5) * .5 + L * vec3(4.5, 4.1, 3.4); } else c = vec3(.3,.25,.2) * (.7 + .3 * exp(-h.z)); }
-        else { c = wall * (.45 + .4 * h.y / R.y); float sh2 = step(.0, sin(h.x * 2.2 + h.z * 2.2 + id)) * step(h.y, 1.0 + gh(id + 9.) * .9); c = mix(c, vec3(.1,.075,.05) + .12 * gh(floor(h.x * 1.3 + h.z * 1.3) + id), sh2 * .8); }
-        return c * lit * exp(-h.z * .16); }`)
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += room(vW, normalize(vN2), normalize(vW - cameraPosition)) * .3;")
+      vec3 ware(float i, float k, float id){ return mix(.5 + .5 * cos(6.283 * (gh(i * 1.7 + k * 13.1 + id * 7.3) * 1.9 + vec3(0., .33, .67))), vec3(.62, .42, .24), .5) * .62; }
+      vec3 lamps(vec3 h){ vec3 a = h - vec3(1.55, 2.35, 2.1), b = h - vec3(4.05, 2.35, 2.1); return vec3(1., .72, .42) * (1.2 / (.7 + dot(a, a)) + 1.2 / (.7 + dot(b, b))); }
+      // (a room behind every pane, worked out from where you look: walls, shelves with goods, a counter with somebody at it, two lamps)
+      vec3 room(vec3 w, vec3 n, vec3 d){ vec3 t = normalize(cross(vec3(0., 1., 0.), n)), p = vec3(dot(w, t), w.y - .15, 0.), v = vec3(dot(d, t), d.y, max(-dot(d, n), 1e-3)); float up = floor(p.y / 3.6); p.y -= up * 3.6; const vec3 R = vec3(5.6, 3.4, 5.); float id = floor(p.x / R.x) + up * 31. + floor(abs(n.x) * 3. + .5) * 7.; p.x = mod(p.x, R.x);
+        vec3 s = (step(0., v) * R - p) / (v + sign(v) * 1e-4 + 1e-6); s.z = R.z / v.z; float q = min(s.x, min(s.y, s.z)), a = gh(id), b = gh(id + 3.7), shop = step(up, .5), on = max(shop, step(.6, b)); vec3 h = p + v * q, wall = a < .4 ? vec3(.66, .52, .33) : a < .7 ? vec3(.34, .5, .47) : vec3(.62, .34, .25), c;
+        if (q == s.y) c = v.y > 0. ? vec3(.5, .4, .28) * (.62 + .38 * step(.14, fract(h.x * 1.5))) : mix(vec3(.46, .36, .26), vec3(.24, .17, .13), abs(mod(floor(h.x * 1.55) + floor(h.z * 1.55), 2.)));
+        else { float u = q == s.z ? h.x : h.z + 11., y = (h.y - .42) / .44, k = floor(y), f = fract(y); c = mix(wall * .5, wall, step(1.02, h.y));
+          if (shop > .5 && k >= 0. && k < 4. && (q == s.z ? b > .25 : a > .5)) { float o = u * 5.2 + gh(k + id) * 3., i = floor(o), g = fract(o); c = f < .08 ? vec3(.33, .2, .1) : f < .3 + .5 * gh(i * 2.3 + k * 5.1 + id) && g > .08 ? ware(i, k, id) : c * .5; }
+          else if (abs(h.y - 1.8) < .45) { float g = abs(fract(u / 2.4) - .5); if (g < .21) c = g < .185 && abs(h.y - 1.8) < .38 ? ware(floor(u / 2.4), 2., id) * .8 : vec3(.12, .07, .04); } }
+        c *= vec3(.42, .47, .52) * exp(-h.z * .42) + lamps(h) * on;
+        float z = 3.1 / v.z; vec3 m = p + v * z; if (shop > .5 && z < q) { float x = m.x - 1.1 - 3.4 * gh(id + 11.), sw = clamp((1.46 - m.y) * 1.3, 0., 1.), bd = max(abs(x) - .19 * sqrt(sw), m.y - 1.46), hd = length(vec2(x * 1.12, (m.y - 1.6) * .84)) - .092; vec3 l = vec3(.10, .11, .12) + lamps(m) * .62; c = mix(c, mix(vec3(.07, .10, .16), vec3(.34, .27, .19), gh(id + 5.)) * l, smoothstep(.012, -.012, bd)); c = mix(c, (m.y > 1.625 || abs(x) > .068 ? vec3(.035, .026, .02) : vec3(.30, .17, .105)) * l, smoothstep(.01, -.01, hd)); if (b > .3 && m.y < 1.04 && abs(m.x - 2.7) < 2.2) c = (m.y > .98 ? vec3(.55, .42, .3) : vec3(.34, .2, .11) * (.8 + .2 * step(.06, fract(m.x * 2.2)))) * l; }
+        z = 2.1 / v.z; if (on > .5 && z < q) { m = p + v * z; float x = m.x < 2.8 ? m.x - 1.55 : m.x - 4.05, r = length(vec2(x, m.y - 2.35)); if (m.y > 2.45 && abs(x) < .007) c *= .2; c += vec3(1., .66, .34) * .012 / (r * r + .02); c = mix(c, vec3(5., 3.7, 2.1), smoothstep(.125, .1, r)); }
+        return c; }`)
+      .replace("#include <emissivemap_fragment>", "if (vColor.r > .5) totalEmissiveRadiance += room(vW, normalize(vN2), normalize(vW - cameraPosition)) * .55;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = vec3(.15); material.specularColorBlended = vec3(.15); material.specularF90 = .62;");
   };
   m.customProgramCacheKey = () => "real:glass" + L.tier; m.name = "real-glass";
   return m;
 }
+
+/** Glass one sees through: a bus shelter's back, the lighthouse's lantern. */
+export const paneMaterial = (L: Look): THREE.Material => looseMaterial(L, { color: "#e6f0ec", roughness: 0.04, transparent: true, opacity: 0.17, depthWrite: false, envMapIntensity: 1.3, side: THREE.DoubleSide }, undefined, "pane");
 
 /** Things that move or are drawn many times (leaves, the taxis, people): lit by the surroundings' picture. */
 export function looseMaterial(L: Pick<Look, "tier">, p: THREE.MeshPhysicalMaterialParameters & { physical?: boolean }, edit?: (sh: THREE.WebGLProgramParametersWithUniforms) => void, key = "") {

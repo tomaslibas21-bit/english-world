@@ -41,6 +41,7 @@ def write(path, lods):
     for i in ids:
         z = Z[i]; f = dict(joints=np.round(z["J"], 5).tolist(), man=bool(z["man"]), bases=np.round(z["bases"], 5).tolist(), hands=np.round(z["hands"], 5).tolist(), eye=float(z["eye"]), tall=float(z["tall"]), lod={})
         for l in lods:
+            if i == "vinnie" and l == "near": continue  # (close up he is Don Rigo himself)
             idx = z[f"{l}_idx"].reshape(-1, 3); kind = np.array([KINDS.index(k) for k in z[f"{l}_kind"]]); slot = z[f"{l}_slot"].astype(int); n = len(kind); part = kind * 8 + slot; order = -np.ones(n, int); c = 0; seq = np.argsort(part[idx[:, 0]], kind="stable"); idx = idx[seq]
             for v in idx.ravel():
                 if order[v] < 0: order[v] = c; c += 1

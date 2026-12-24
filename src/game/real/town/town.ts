@@ -2,7 +2,7 @@
 // map of its own; near things in full detail, far ones without their small parts.
 import * as THREE from "three";
 import { Kit } from "../kit";
-import { glassMaterial, materials, type Look, type Tier } from "../materials";
+import { glassMaterial, materials, type Look, type Tier, paneMaterial } from "../materials";
 import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, buildBuildings } from "./buildings";
 import { ZONES, buildGround, type Kits, type Zone } from "./ground";
@@ -22,7 +22,7 @@ export function buildTown(more: (K: Kits) => void = () => {}): Kits {
 /** One mesh a material, a part of town and a square of `cell` metres. */
 export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number): THREE.Group {
   const g = new THREE.Group(); g.name = "real-town"; const stat: Record<string, unknown> = {};
-  for (const z of ZONES) { const p = K[z].pack(2048), mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : mats(n)), 2048, cell); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
+  for (const z of ZONES) { const p = K[z].pack(2048), mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
   g.userData.stat = stat; return g;
 }
 /** Small parts only near the eye. */

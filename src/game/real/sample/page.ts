@@ -7,7 +7,7 @@ import { makeHero, type Hero, type Who } from "../hero";
 import { Follow, Walk, castWalker, talkShot, windClouds } from "../play";
 import { makeRigo, type Rigo } from "../rigo";
 import { StreetLife } from "../street-life";
-import { Folk } from "../folk";
+import { AFAR, Folk } from "../folk";
 import { Film, createStage, type Stage } from "../stage";
 import { groundY } from "../town/ground";
 import { townsfolk } from "../town/people";
@@ -39,7 +39,7 @@ async function open(tier: Tier) {
   if (busy) return; busy = true; $("load").hidden = false; document.body.dataset.q = tier; for (const b of document.querySelectorAll<HTMLButtonElement>("[data-tier]")) b.setAttribute("aria-pressed", String(b.dataset.tier === tier));
   if (W) { W.folk?.dispose(); W.rigo.dispose(); W.hero?.dispose(); W.stage.dispose(); W.r.dispose(); W.r.forceContextLoss(); W.canvas.remove(); W = null; }
   try {
-    bar(0.08, "Loading the street"); const pc = tier === "pc", canvas = document.createElement("canvas"); $("view").append(canvas);
+    bar(0.08, "Loading the street"); const pc = tier === "pc", canvas = document.createElement("canvas"); $("view").append(canvas); canvas.addEventListener("webglcontextrestored", () => { if (W?.canvas === canvas) void open(W.tier); });
     const r = new THREE.WebGLRenderer({ canvas, antialias: !pc, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2; r.info.autoReset = false;
     await Promise.race([Promise.all([document.fonts.load("800 60px Nunito"), document.fonts.load("900 60px Nunito")]).catch(() => 0), new Promise((ok) => setTimeout(ok, 2500))]);
     const scene = new THREE.Scene(), sfx = pc ? "" : "-s", stage = await createStage(r, scene, tier, { clouds: `./real/clouds${sfx}.webp`, light: (z) => `./real/light-${z}${sfx}.webp`, field: "./real/field.webp" }); bar(0.5, "Waking up Don Rigo"); await new Promise((ok) => setTimeout(ok, 30));
@@ -117,7 +117,7 @@ export function frame(dt: number, still = false) {
   // (the speaker fills the part of the picture that the words leave free)
   if (talk.k > 0) cam.setViewOffset(W.w, W.h, 0, W.h * (tall ? 0.14 : 0.07) * talk.k, W.w, W.h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   if ((window as unknown as { SKIP?: boolean }).SKIP) return; // (filming: time passes, nothing is drawn)
-  windClouds(time); W.folk?.update(dt, cam, me.at); W.stage.update(dt, cam, me.at); W.bird.update(dt, eyes); sounds.update(dt, clampf(1 - (me.at.z + 68) / 62, 0.06, 1), W.bird.at.distanceTo(cam.position)); life.update(dt, cam, me.at, W.stage.people.at, W.stage.traffic.at); r.info.reset(); W.rigo.look = eyes; W.rigo.update(dt, cam, W.h * r.getPixelRatio()); if ((near < 14 || talk.k > 0) && (W.tier === "pc" || info.n % (talk.k > 0 ? 2 : 4) === 0)) W.rigo.shadow(r); /* (phones: his own shadow every few pictures) */ if (h) castWalker(r, h); else WALKER.on.value = 0;
+  windClouds(time); r.toneMappingExposure = 1.2 * W.stage.adapt(dt, me.at.x, me.at.z); W.folk?.update(dt, cam, me.at, [h?.root, W.rigo.root]); W.stage.update(dt, cam, me.at); W.bird.update(dt, eyes); sounds.update(dt, clampf(1 - (me.at.z + 68) / 62, 0.06, 1), W.bird.at.distanceTo(cam.position)); life.update(dt, cam, me.at, W.stage.people.at, W.stage.traffic.at); r.info.reset(); W.rigo.root.visible = !W.folk || Math.hypot(HOME.x - cam.position.x, HOME.z - cam.position.z) < AFAR[W.tier]; if (W.rigo.root.visible) { W.rigo.look = eyes; W.rigo.update(dt, cam, W.h * r.getPixelRatio()); } if ((near < (W.tier === "pc" ? 14 : 7) || talk.k > 0) && (W.tier === "pc" || info.n % (talk.k > 0 ? 2 : 4) === 0)) W.rigo.shadow(r); /* (phones: his own shadow every few pictures) */ if (h) castWalker(r, h); else WALKER.on.value = 0;
   if (W.film) { const d = cam.position.distanceTo(talk.onMe ? eyes : his); W.film.focus = talk.k > 0.02 ? d - 0.06 : 0; W.film.aperture = 0.0105 * talk.k; W.film.render(W.scene, cam); } else { r.setRenderTarget(null); r.render(W.scene, cam); }
   const close = near < 4.2 && !talk.on; if (close !== !!document.body.dataset.near) { if (close) document.body.dataset.near = "1"; else delete document.body.dataset.near; } $("talk").hidden = talk.on || near > 9; $("how").hidden = talk.on || moved > 14; moved += me.speed * dt; info.t += dt; info.n++; info.tris = r.info.render.triangles; info.calls = r.info.render.calls; if (info.t > 0.7 && !still) { $("fps").textContent = `${Math.round(info.n / info.t)} frames a second`; info.t = info.n = 0; }
 }

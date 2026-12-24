@@ -114,6 +114,14 @@ export class OwnShadow {
 
 // ---- materials
 /** `clear`: shade thrown from nearer than this (m) is left to his own shadow; `field`: the light over the ground (stage.ts). */
+/** The soft dark patch where somebody stands: what the light from all round loses between their feet. */
+let soft: THREE.DataTexture | null = null;
+export function contactMaterial(): THREE.MeshBasicMaterial {
+  if (!soft) { const n = 32, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.min(1, Math.hypot(x - 15.5, y - 15.5) / 15.5), k = 1 - r; d[(y * n + x) * 4 + 3] = 255 * k * k * (3 - 2 * k); } soft = new THREE.DataTexture(d, n, n); soft.magFilter = soft.minFilter = THREE.LinearFilter; soft.needsUpdate = true; }
+  return new THREE.MeshBasicMaterial({ map: soft, color: "#04060a", opacity: 0.62, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
+}
+export const contactShape = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
 export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; ao?: boolean; field?: { map: THREE.Texture; at: THREE.Vector4 } }
 /** All a person's materials start here: his own shadow, the street's shadows from 0.9 m off, his resting shape in `vB`. */
 export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; move?: string; vertMain?: string; late?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
@@ -135,7 +143,7 @@ export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParam
     if (o.color) f = f.replace("#include <color_fragment>", "#include <color_fragment>\n" + o.color);
     if (o.rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + o.rough);
     if (o.normal) f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + o.normal);
-    const field = F ? `{ vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec2 fu = clamp((vWp.xz - uFieldAt.xy) * uFieldAt.zw, 0., 1.); vec3 fa = texture2D(uField, vec2(fu.x, .008 + fu.y * .484)).rgb, fb = texture2D(uField, vec2(fu.x, .508 + fu.y * .484)).rgb; vec3 fl = mix(fb * fb, fa * fa, wn.y * .5 + .5) * 9.42; iblIrradiance = fl; radiance *= clamp(dot(fl, vec3(.36)), .06, 1.); }\n` : "";
+    const field = F ? `{ vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec2 fu = clamp((vWp.xz - uFieldAt.xy) * uFieldAt.zw, 0., 1.); vec3 fa = texture2D(uField, vec2(fu.x, .008 + fu.y * .484)).rgb, fb = texture2D(uField, vec2(fu.x, .508 + fu.y * .484)).rgb; vec3 fl = mix(fb * fb, fa * fa, wn.y * .5 + .5) * 9.42; fl = pow(fl, vec3(.88)); iblIrradiance = fl; radiance *= clamp(dot(fl, vec3(.36)), .06, 1.); }\n` : "";
     const ao = L.ao ? "{ float q = clamp(vO, 0., 1.); vec3 c = pow(vec3(q), vec3(.82, 1.05, 1.15)); iblIrradiance *= c; irradiance *= c; radiance *= q; }" : ""; if (o.ambient || field || ao) f = f.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n" + field + (o.ambient ?? "") + ao);
     sh.fragmentShader = f;
   };
