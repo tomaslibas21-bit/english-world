@@ -75,4 +75,4 @@ write `done` and the time. When none of the others is free: the last line, which
 | Town, fourth round 2: the avenue | `town-4.md` | free |
 | Town, fourth round 9: the look of cars | `town-4.md` | free |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | free |
-| Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `ROUNDS.md`) | `rounds.md` | free |
+| Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |

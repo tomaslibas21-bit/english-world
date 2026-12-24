@@ -1,8 +1,8 @@
 # Rounds by the photographs: the worst place first
 
-This job never ends and stays `free` in JOBS.md: leave that line as it is and write yourself into the table in `ROUNDS.md` instead. Several chats can do it side by side. Rules: `../WORKING.md`, `../README.md`. Until Friday 25 December, 7:00 Kaunas time.
+This job never ends and stays `free` in JOBS.md: leave that line as it is and write yourself into the table in `places.md` instead. Several chats can do it side by side. Rules: `../WORKING.md`, `../README.md`. Until Friday 25 December, 7:00 Kaunas time.
 
-1. **Take a place**: in `ROUNDS.md` the one with the lowest mark that nobody has (`with` is empty; at the same mark the one that is seen first in the game: airport, taxi stand, avenue, café, square, beach). Write the time into `with`, push that at once.
+1. **Take a place**: in `places.md` the one with the lowest mark that nobody has (`with` is empty; at the same mark the one that is seen first in the game: airport, taxi stand, avenue, café, square, beach). Write the time into `with`, push that at once.
 2. **Look**: take its picture exactly as the target shows it (the brief named in the table has the cameras; rooms: `node tools/real/rooms_shots.mjs`, the view from the door; town: `town_shots.mjs --list`). Put it beside the target (`targets/…`), half and half. No target: judge against a frame of the best open-world game you know, and say in the note what you compared with.
 3. **Say what is wrong before you touch anything**: the ten largest differences, by how much of the picture they cover. Then a mark, honestly: 5 = one sees at once that it's a game of ten years ago; 7 = good game, one knows it's drawn; 8 = one looks twice; 9 = a photograph at first sight.
 4. **Work off the list from the top**, largest first. Half of what is wrong is usually one of: surfaces too even or too new, wood and cloth without grain, leaves too large and too few, no hard patches of sun, floors that don't mirror, everything the same, people who stand like dolls, things that don't touch what they stand on.
