@@ -12,7 +12,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
-| game hotel pool | `pool.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
+| game hotel pool | `pool.jpg` | review-13, review-15 | 5.0 | 2 | 20:53 |  |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 |  |  |
 | room apartments | `room-apartments.jpg` | review-14 | 5.2 | 3 |  |  |
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 |  |  |
