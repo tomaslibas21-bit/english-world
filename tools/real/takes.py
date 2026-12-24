@@ -1,7 +1,7 @@
 """Single moments of the two main characters, cut from recorded people (CMU's database, see README.md): braking out of a run, turning right round, a leap.
 python3 takes.py BVH_DIR ../../src/game/real/hero-takes.ts      (the takes as SSS_TT.bvh, https://github.com/una-dinosauria/cmu-mocap)
 What comes out fits any body: turns of the bones in the world (the way at the beginning is ahead), lengths as a share of the leg of whoever was recorded. hero-take.ts plays it.
-Every number is a short one, 30 pictures a second; per picture: the hips' place (3), 14 turns (x, y, z), each foot's ankle from its own hip joint (3) and its turn (3)."""
+Every number is a short one, 30 pictures a second; per picture: the hips' place (3), 16 turns (x, y, z), each foot's ankle from its own hip joint (3) and its turn (3)."""
 import sys, os, base64, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mocap
@@ -46,6 +46,8 @@ PIECES = {
     "stopC": ("143_42", 3.33, 4.02, ("143_42", 4.10, 4.40), dict(l=[(3.522, 3.580), (3.785, 9)], r=[(3.352, 3.420), (3.655, 9)]), dict(way=(3.33, 3.55), face=-20)),
     # one long step onto the heel, the other foot beside it
     "stopD": ("16_08", .50, 1.36, ("16_08", 1.35, 1.60), dict(l=[(.592, .885), (1.225, 9)], r=[(.888, 9)]), dict(way=(.50, .80), face=1)),
+    # turning right round to the left out of a run, the only one of its kind in the database: right foot, left, right to brake, both turn, a small step of the left one, off it the new way
+    "round": ("143_42", 1.90, 3.04, ("143_42", 4.10, 4.40), dict(l=[(1.918, 1.975), (2.170, 2.500), (2.655, 2.845)], r=[(2.085, 2.145), (2.262, 2.655), (2.932, 3.035)]), dict(way=(1.80, 2.10), face=0)),
 }
 if __name__ == "__main__":
     folder, out = sys.argv[1:3]; only = sys.argv[3].split(",") if len(sys.argv) > 3 else None; J = mocap.load(f"{folder}/143_42.bvh"); _, P0 = mocap.world(J[0], J[1][:1]); rest = {}

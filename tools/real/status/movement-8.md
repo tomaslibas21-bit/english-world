@@ -10,7 +10,13 @@ The piece's own clock runs as its way shrinks like the game's (`whenLeft`), its 
 | `stopB` | 143, take 02, 0.36 to 1.02 s | right, then both close together |
 | `stopC` | 143, take 42, 3.33 to 4.02 s | out of a jog: left, right, the left one beside it |
 | `stopD` | 16, take 08, 0.50 to 1.36 s | one long step onto the heel, the other foot beside it |
+| `round` | 143, take 42, 1.90 to 3.04 s | turning right round out of a run: he brakes with two quick steps, both feet turn, a small step of the inner foot, off it the new way (the only 180 degree turn at a run in the whole database) |
 
 They stand calm where a recorded person of the same day stands calm (143: 143_42 at 4.1 to 4.4 s); from that the back's lean and flat feet are measured.
 
-**1. Stopping: done** (shared 25 Dec, 1:22). Hips 4 to 11 cm down (her, him) at 80 to 170 ms, back 5 degrees behind upright, two steps, then the second foot beside the first; a standing foot slides at most 1.7 cm (its heel lifting), as the run itself does; an ankle goes at most 27 cm (once 30) against the hips in 1/60 s.
+**1. Stopping: done** (shared 25 Dec, 1:19). Hips 4 to 11 cm down (her, him) at 80 to 170 ms, back 5 degrees behind upright, two steps, then the second foot beside the first; a standing foot slides at most 1.7 cm (its heel lifting), as the run itself does; an ankle goes at most 27 cm (once 30) against the hips in 1/60 s.
+
+**2. Turning right round (more than 129 degrees, faster than 2.4 m/s): done** (shared 25 Dec, 1:36). `recordedRound`, `roundClock`: the game's own steering is run ahead for a second (`Gait` with `Swing`'s limit), so how far on they will come and when is known at the first picture; before the turning point the clock goes by
+the way still ahead, after it by the way back (there it runs nearly at life's speed). The way they face is the recording's (it is up to 40 degrees ahead of the root's for a moment and meets it at the end), a smaller or larger turn than 180 is spread over it (`turnMore`). The foot on its way keeps as far from the
+standing one as recorded (`led`), and goes round it. After the first step on the new way the run goes on in the same foot. If it does not fit (or they are too slow), the older `goRound` takes over.
+Hips 10 to 11 cm down, chest leads the hips by 10 degrees and leans 25 degrees into the way out, on the new way 470 ms after the key; an ankle goes at most 29 cm in 1/60 s (before: 24, but with feet that swivelled together under her), soles at most 1.2 cm in the ground, sliding at most 1.5 cm.
