@@ -15,10 +15,10 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.0 | 3 |  | the lawn beside it is one flat green; the learner's arms in the throw |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 20:59 |  |
 | room apartments | `room-apartments.jpg` | review-14 | 6.4 | 4 |  | the painter's cloth and the sofa's lie too stiff; the view through the windows is flat |
-| room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | |  |
+| room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | 21:13 |  |
 | room town-hall | `room-town-hall.jpg` | review-14 | 5.5 | 3 | 21:11 |  |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 5.5 | 3 |  |  |
-| room pharmacy | `room-pharmacy.jpg` | review-14 | 5.6 | 3 |  |  |
+| room pharmacy | `room-pharmacy.jpg` | review-14 | 5.6 | 3 | 21:13 |  |
 | room dans-house | `room-dans-house.jpg` | review-14 | 5.7 | 3 | 21:12 |  |
 | room bank | `room-bank.jpg` | review-14 | 5.8 | 3 |  |  |
 | room sproutly | `room-sproutly.jpg` | review-14 | 5.9 | 3 |  |  |
@@ -33,10 +33,10 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game photo walk |  | review-13, review-15 | 6.0 | 2 |  |  |
 | game phone calls |  | review-13, review-15 | 6.0 | 2 |  |  |
 | game boat, open sea |  | review-13, review-15 | 6.0 | 2 |  |  |
-| room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 |  |  |
+| room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 |  |  |
 | room office | `room-office.jpg` | review-14 | 6.2 | 3 |  |  |
-| room threads | `room-threads.jpg` | review-14 | 6.4 | 3 |  |  |
+| room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
 | town taxi stand | `town-taxi.jpg` | town-4 | 6.5 | 3 | 20:46 |  |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
