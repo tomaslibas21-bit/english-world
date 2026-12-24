@@ -38,10 +38,10 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room office | `room-office.jpg` | review-14 | 6.2 | 3 |  |  |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
-| town taxi stand | `town-taxi.jpg` | town-4 | 6.5 | 3 | 20:46 |  |
+| town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
 | town street with the pink car | `town-car.jpg` | town-4 | 6.5 | 3 |  |  |
-| town gas station | `town-gas.jpg` | town-4 | 6.5 | 3 | 20:46 |  |
+| town gas station | `town-gas.jpg` | town-4 | 7.6 | 4 |  | side wall streaked too much; no spots of sun between the palms' shade on the paving; trunks without rings |
 | town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 6.5 | 3 |  |  |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
