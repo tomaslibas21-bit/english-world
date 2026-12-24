@@ -32,6 +32,12 @@ let filmOn = false;
 /** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
 export function installFilm() {
   if (filmOn) return; filmOn = true;
+  // (the town's haze as the country beyond it has it, far/shade.ts: it stops growing far off, and there it has the colour of the low sky; else trees on the hills were lighter than their hills)
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );", `vec3 hazeC = fogColor;
+	#ifdef FOG_EXP2
+		if ( fogDensity > 0.002 && fogDensity < 0.004 ) { fogFactor = min( fogFactor, 1.0 - exp( - pow( vFogDepth * 0.00225, 1.35 ) ) ); hazeC = mix( fogColor, vec3( 0.50, 0.60, 0.70 ), smoothstep( 180.0, 520.0, vFogDepth ) ); }
+	#endif
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeC, fogFactor );`);
   THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", FILM_GLSL + "\nvec3 CustomToneMapping( vec3 color ) { return filmCurve(color); }");
 }
 
@@ -40,7 +46,7 @@ export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry,
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
     fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 s; uniform float drift; ${SKY_GLSL}
       void main(){ vec3 d = normalize(vD); vec3 c = d.y > 0. ? skyFull(d, s, clouds, drift) : mix(vec3(.60, .725, .83), vec3(.34, .40, .43), smoothstep(-.12, -.5, d.y)); if (d.y > 0.) { float l = dot(c, vec3(.25, .6, .15)), blue = clamp((c.b - c.r) / (c.b + .001), 0., 1.); // (as one sees it: a deeper blue, whiter clouds; the light it gives stays as it was)
-          c = mix(c, max(vec3(0.), l + (c - l) * 1.35) * vec3(.92, 1.0, 1.05), blue * smoothstep(.02, .2, d.y)); c *= 1. + .34 * (1. - smoothstep(.15, .5, blue)) * smoothstep(.45, 1., l); c = mix(c, vec3(.62, .75, .86) * (.75 + .3 * l), .7 * smoothstep(.1, 0., d.y)); }
+          c = mix(c, max(vec3(0.), l + (c - l) * 1.35) * vec3(.92, 1.0, 1.05), blue * smoothstep(.02, .2, d.y)); c *= 1. + .34 * (1. - smoothstep(.15, .5, blue)) * smoothstep(.2, .85, l); c = mix(c, vec3(.62, .75, .86) * (.75 + .3 * l), .7 * smoothstep(.1, 0., d.y)); }
         float q = max(dot(d, s), 0.); c += vec3(9.,7.4,5.) * smoothstep(.99985, .99995, q);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
@@ -65,3 +71,9 @@ export function steadyShadow(fragmentShader: string, taps: number, soft = false)
 /** Wind for leaves: sways the vertex by its `aSway` weight, more in gusts. */
 export const WIND_GLSL = `uniform float uTime;
 vec3 windAt(vec3 w, float k){ float g = .6 + .4 * sin(uTime * .37 + w.x * .05); vec3 o = vec3(sin(uTime * 1.3 + w.x * .5 + w.z * .3), .35 * sin(uTime * 1.7 + w.z * .6), cos(uTime * 1.1 + w.z * .45 + w.x * .2)); o += vec3(sin(uTime * 4.3 + w.x * 3. + w.y * 2.), sin(uTime * 5.1 + w.z * 3.3), cos(uTime * 4.7 + w.y * 3.)) * .16; return o * k * g; }`;
+
+/** After a picture drawn straight onto the page (phones): every point of it solid. The page's own canvas can be seen through, and the soft edges of leaves and hair (their cover
+ *  is written as how solid they are) would let the white page shine through as light specks. */
+export function solidPicture(r: THREE.WebGLRenderer) {
+  if (r.getRenderTarget()) return; const g = r.getContext(), c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(); r.state.buffers.color.setClear(0, 0, 0, 1, false); g.colorMask(false, false, false, true); g.clear(g.COLOR_BUFFER_BIT); g.colorMask(true, true, true, true); r.setClearColor(c, a);
+}

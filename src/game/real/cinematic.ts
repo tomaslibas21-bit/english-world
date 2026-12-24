@@ -26,6 +26,7 @@ import { Inside, type Actor } from "./rooms/inside";
 import type { CaveSource, Show } from "./grotto/show";
 import { townGround } from "./town/solid";
 import { Drive, parkedCars } from "./drive";
+import { solidPicture } from "./light";
 import { ARRIVAL_SECONDS, arrivalAt } from "./arrival";
 import { breath, warm } from "./rooms/room";
 import type { DriveSource } from "./drive/game";
@@ -42,7 +43,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
   // town is built again once it is back)
   const feet = new Feet(); let live: Drawing | null = null, gone = false; live = await build(T, feet); const c = T.renderer.domElement, lost = () => { live?.dispose(); live = null; feet.ground = null; }, back = () => { void build(T, feet).then((b) => { if (gone || live) b.dispose(); else live = b; }, (e) => console.warn("cinematic style", e)); };
   c.addEventListener("webglcontextlost", lost); c.addEventListener("webglcontextrestored", back);
-  return { arrival: ARRIVAL_SECONDS - 0.4, draw: () => live?.draw() ?? false, room: (id) => live?.room(id) ?? false, prepare: async (id, all) => (await live?.prepare(id, all)) ?? false, rehearse: async (step) => { await live?.rehearse(step); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, roads: (nav, doors) => feet.roads(nav, doors), dispose() { gone = true; c.removeEventListener("webglcontextlost", lost); c.removeEventListener("webglcontextrestored", back); lost(); } };
+  return { arrival: ARRIVAL_SECONDS - 0.4, draw: () => { const ok = live?.draw() ?? false; if (ok) solidPicture(T.renderer); return ok; }, room: (id) => live?.room(id) ?? false, prepare: async (id, all) => (await live?.prepare(id, all)) ?? false, rehearse: async (step) => { await live?.rehearse(step); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, roads: (nav, doors) => feet.roads(nav, doors), dispose() { gone = true; c.removeEventListener("webglcontextlost", lost); c.removeEventListener("webglcontextrestored", back); lost(); } };
 }
 
 type Drawing = Omit<Cinematic, "arrival" | "feet" | "hop" | "roads">;

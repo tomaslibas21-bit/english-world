@@ -12,3 +12,6 @@ Taken 24 Dec 13:27. No shapes changed, no downloads added.
 - Cables: material `wire`, never thinner than a pixel, fainter instead of dotted. Use it for every cable (`k.tube("wire", …, 0.011, 3)`).
 - Sky (`light.ts`, `makeSky`): a deeper blue, whiter clouds, haze that is blue instead of grey and thinner; the light it gives is unchanged. Shade is a cool grey, no longer navy (`materials.ts`, `irradiance`).
 - Cost (software drawing, 960 by 540): computers the same as before, phones 0 to 9 % more.
+- Phones: the page's canvas can be seen through, so soft edges of leaves and hair let the white page shine through as light specks: `solidPicture` (`light.ts`) makes every point solid after each picture
+  (called in `cinematic.ts`). Whoever draws straight onto the page elsewhere (not through `cinematic.ts`) has to call it, too.
+- The town's haze ends as the far country's does (`installFilm` changes three.js's `fog_fragment` for densities 0.002 to 0.004).
