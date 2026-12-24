@@ -1,0 +1,35 @@
+// The two streets that leave town in the west, as the game drives them: avenida Juárez bends away to the south round the
+// pharmacy and goes out between the meadows, avenida del Puerto shifts a little inland. The town's own plan ends them at the
+// meadow; here they are laid over it, up over the kerb like a drive. And the third tope, across avenida del Puerto.
+import * as THREE from "three";
+import { THROUGH_LANES, trafficPose } from "../../world/trafficRoad";
+import { materials, type Look } from "../materials";
+import type { Lawn } from "../green/grass";
+import { groundY, onRoad } from "../town/ground";
+
+const END = -186, EDGE = -112, R8 = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
+interface Way { x: number[]; z: number[]; half: number }
+/** the middle of a street, from its two lanes */
+const way = (a: number, half: number, from: number): Way => { const x: number[] = [], z: number[] = []; for (let q = from; q >= END; q -= 0.8) { x.push(q); z.push((trafficPose(THROUGH_LANES[a], q).z + trafficPose(THROUGH_LANES[a + 1], q).z) / 2); } return { x, z, half }; };
+let ways: Way[] | null = null; const all = () => (ways ??= [way(0, 4.7, -93), way(4, 4.3, -98)]);
+const most = (x: number, z: number) => { let y = groundY(x, z); for (const [a, b] of R8) y = Math.max(y, groundY(x + a * 1.2, z + b * 1.2)); return y; };
+const height = (x: number, z: number) => { let y = most(x, z); for (const [a, b] of R8) y += most(x + a * 1.1, z + b * 1.1); y = y / 9 + 0.014; const k = Math.min(1, Math.max(0, (EDGE + 1 - x) / 7)); return y + (0.035 - y) * k * k * (3 - 2 * k); };
+/** how high one of these streets is at a place, or null: none there */
+export function exitY(x: number, z: number): number | null {
+  if (x > -91 || x < END || z < -66 || z > 36) return null; for (const w of all()) { let d = 1e9; for (let i = 0; i < w.x.length; i++) { const q = (x - w.x[i]) ** 2 + (z - w.z[i]) ** 2; if (q < d) d = q; } if (d < (w.half - 0.1) ** 2) return height(x, z); } return null;
+}
+/** whether a place lies on one of them or within `by` metres: no tree may stand there */
+export const outWest = (x: number, z: number, by: number) => x < -91 && x > END - 20 && all().some((w) => { const i = Math.min(w.x.length - 1, Math.max(0, Math.round((w.x[0] - x) / 0.8))); return [-6, -3, 0, 3, 6].some((k) => { const j = Math.min(w.x.length - 1, Math.max(0, i + k)); return Math.hypot(x - w.x[j], z - w.z[j]) < w.half + by; }); });
+export function buildExits(look: Look, lawn: Lawn): THREE.Group {
+  const g = new THREE.Group(), mat = materials({ ...look, lightMap: null }); g.name = "real-exits"; lawn.dig(all().flatMap((w) => w.x.filter((_, i) => i % 3 === 0).map((x): [number, number, number, number, number] => [x, w.z[w.x.indexOf(x)], (w.half + 0.9) / 0.86, (w.half + 0.9) / 0.86, 0])));
+  const strip = (name: string, rows: [number, number, number][][], tint: [number, number, number], y: number) => { const p: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], n = rows[0].length; rows.forEach((r, j) => r.forEach(([a, b, h], i) => { p.push(a, h + y, b); u.push(a, -b); c.push(...tint, 1); if (i && j) { const q = j * n + i; ix.push(q - n - 1, q - 1, q - n, q - n, q - 1, q); } })); const e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); e.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); e.setAttribute("color", new THREE.Float32BufferAttribute(c, 4)); e.setIndex(ix); e.computeVertexNormals(); const N = e.getAttribute("normal"); if (N.getY(0) < 0) { const I = e.index!; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, a); } e.computeVertexNormals(); } const m = new THREE.Mesh(e, mat(name)); m.receiveShadow = true; m.name = "real-exit-" + name; g.add(m); return m; };
+  for (const w of all()) {
+    const side = w.x.map((x, i) => { const a = Math.max(0, i - 1), b = Math.min(w.x.length - 1, i + 1), dx = w.x[b] - w.x[a], dz = w.z[b] - w.z[a], l = Math.hypot(dx, dz); return [-dz / l, dx / l]; }), at = (i: number, o: number): [number, number, number] => { const x = w.x[i] + side[i][0] * o, z = w.z[i] + side[i][1] * o; return [x, z, height(x, z)]; }, rag = (i: number, s: number) => 0.22 * Math.sin(i * 1.7 + s) + 0.16 * Math.sin(i * 0.61 + s * 3);
+    strip("asphalt", w.x.map((_, i) => Array.from({ length: 9 }, (_, j) => { const o = (j / 4 - 1) * w.half; return at(i, o + (j === 0 ? -rag(i, 1) * 0.4 : j === 8 ? rag(i, 2) * 0.4 : 0)); })), [0.98, 0.97, 0.96], 0.004);
+    for (const s of [-1, 1]) strip("soil", w.x.map((_, i) => [0, 1, 2].map((j) => { const q = at(i, s * (w.half - 0.25 + j * 0.55 + (j ? rag(i, s) * j * 0.6 : 0))); return [q[0], q[1], q[2] - (onRoad(q[0], q[1]) || groundY(q[0], q[1]) > 0.1 ? 0.5 : j === 2 ? 0.03 : 0)] as [number, number, number]; })), [1.5, 1.35, 1.1], 0);
+    for (let i = 20, k = 0; i < w.x.length - 8; i += 7, k++) if (k % 2) strip("mark", [0, 1, 2, 3].map((j) => [-0.07, 0.07].map((o) => at(i + j, o))), [0.78, 0.5, 0.09], 0.009);
+  }
+  // the tope at x 28, as the two on Juárez are (town/props.ts)
+  { const x = 28, z0 = -59.1, z1 = -50.9, hump = (a: number, b: number, up: number, tint: [number, number, number]) => strip("concrete", [[-0.55, 0.021], [-0.3, 0.075], [0, 0.095], [0.3, 0.075], [0.55, 0.021]].map(([d, y]) => [[x + d, a, y + up], [x + d, b, y + up]] as [number, number, number][]), tint, 0); hump(z0, z1, 0, [0.8, 0.8, 0.78]); for (let i = 0; i < 9; i += 2) hump(z0 + (i * (z1 - z0)) / 9, z0 + ((i + 1) * (z1 - z0)) / 9, 0.005, [1.2, 0.8, 0.12]); }
+  return g;
+}

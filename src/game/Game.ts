@@ -4048,7 +4048,7 @@ export class Game implements GameApi {
   private startCinematic() {
     void import("./real/cinematic").then((m) => m.cinematic({
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
-      outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.rides.riding || this.rides.riding.kind === "boat") && (!this.modes.active || this.modes.owns("surf")), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null),
+      outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi")), drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null),
       place: () => this.room && !this.flight && !this.rides.riding && !this.modes.active ? this.zone.id : null,
       cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,

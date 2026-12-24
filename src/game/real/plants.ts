@@ -12,6 +12,7 @@ import { BUSHES, bush, clump, spray, type Clump } from "./green/shrubs";
 import { SPRIG, sprigs } from "./green/leaves";
 import { grow, leaves, palm, wood, TREE_KINDS, type Tree } from "./green/trees";
 import { shape, tube, type Shape } from "./green/shape";
+import { outWest } from "./drive/exits";
 import { rng, type RGB, type V3 } from "./kit";
 import type { Tier } from "./materials";
 import { POTS } from "./street";
@@ -36,7 +37,7 @@ const T: [number, number, number, number][] = [
   [-94.8, 29.3, 1.14, 4], [-76.5, 29.4, 1.07, 0], [-61.6, 25.2, 1.16, 4], [-50.5, 28, 0.84, 4], [-41.8, 29.3, 0.91, 0], [-21.8, 22.5, 0.98, 4], [-21.8, 30.4, 0.8, 4], [3.8 + 4, 26, 0.84, 4], [13.4, 25.5, 1.02, 0], [32.1, 28.7, 0.81, 4], [39.5, 27.7, 1.16, 4], [58, 22.8, 0.84, 3], [-96, -48, 1.3, 4], [-7.6, -46, 1.08, 0], [68 - 6, -46, 0.9, 4], [-62, 70, 1.15, 0], [-16, 70, 1.13, 4], [78, 68, 1.05, 4], [100, 68, 1.22, 0], [128, 24, 1.07, 4], [-100, 28, 1.06, 0], [126, -46, 1.01, 0], [9, -18, 0.8, 4], [9, -46, 0.8, 0], [47, -46.5, 0.8, 4],
   [-39.7, 44.8, 0.9, 1], [-5.4 - 3, 46.6, 0.7, 1], [114.6, 45, 0.9, 1], [106.8, -28.6, 1.05, 1], [98, -17.9, 1.0, 1], [124.9, -22.9, 1.05, 1], [89.9, -45, 1.25, 1], [88.9, -30.8, 1.13, 1], [121.6, -18.0, 0.95, 1], [-85.4, 29.3, 0.91, 1], [-57.1, 28.7, 0.8, 1], [-31.2, 24.1, 1.12, 1], [-4.9 - 3, 28.3 + 3, 0.8, 1], [21.5, 28.2, 0.92, 1], [48.8, 28.7, 1.06, 1], [-78, -46, 1.21, 1], [-100, 70, 1.02, 1], [8 + 3, 68, 1.23, 1], [120, 27, 1.05, 1], [47, -18, 0.8, 1],
   [13.5, -25.5, 1.5, 2], [44.5, -21.5, 1.5, 2], [15.5, -31.5, 1.5, 2], [45.5, -28.5, 1.5, 2], [88, -22, 2.0, 2], [-109.5, -17, 1.8, 2],
-  [-101.5, -36, 1.1, 0], [-45, -26, 1.0, 4], [-7, -28, 0.95, 1], [-98 - 6, 8, 1.2, 4], [-101.5, 56, 1.1, 1], [-40, 66, 1.0, 4], [70 + 8, 57, 1.0, 1], [120, 58, 1.2, 0], [140, 26, 1.3, 4], [152, 30, 1.2, 1], [165, 24, 1.3, 4], [128 + 40, -50, 1.3, 4], [160, -52, 1.1, 0],
+  [-101.5, -36, 1.1, 0], [-45, -26, 1.0, 4], [-7, -28, 0.95, 1], [-111, 13.5, 1.1, 4], [-101.5, 56, 1.1, 1], [-40, 66, 1.0, 4], [70 + 8, 57, 1.0, 1], [120, 58, 1.2, 0], [140, 26, 1.3, 4], [152, 30, 1.2, 1], [165, 24, 1.3, 4], [128 + 40, -50, 1.3, 4], [160, -52, 1.1, 0],
 ];
 /** (4 becomes a ceiba, 5, by the café that is named after it and in the park, a frangipani, 7, where there is little room, else a mango) */
 export const TREES = T.map(([x, z, s, k]): [number, number, number, number] => (k !== 4 ? [x, z, s, k] : (x === -61.6 && z === 25.2) || (x === 97.3 && z === -26.1) ? [x, z, s * 0.95, 5] : s < 0.85 || (x === -94.9 && z === 44.9) ? [x, z, s * 1.2, 7] : [x, z, s, 4]));
@@ -109,7 +110,7 @@ export function buildPlants(renderer: THREE.WebGLRenderer, tier: Tier, light: Om
 
 /** The forest round the town: thicker further out; what one can come near is made of real trees, the rest never more than their pictures. */
 function scatter(tier: Tier, sorts: number, out: { near: Place[][]; far: [number, number, number, number, number, number][] }) {
-  const pc = tier === "pc", r = rng(515), free = (x: number, z: number) => Math.abs(z - 38) > 11 && Math.abs(z + 39) > 11 && Math.abs(z + 67) > 9 && (x > 0 || (Math.abs(z + 8) > 12 && Math.abs(z + 55) > 10)) && (Math.abs(x) > 11 || z < 90); for (let i = 0; i < sorts; i++) out.near.push([]); let i = 0;
+  const pc = tier === "pc", r = rng(515), free = (x: number, z: number) => !outWest(x, z, 3.5) && Math.abs(z - 38) > 11 && Math.abs(z + 39) > 11 && Math.abs(z + 67) > 9 && (x > 0 || (Math.abs(z + 8) > 12 && Math.abs(z + 55) > 10)) && (Math.abs(x) > 11 || z < 90); for (let i = 0; i < sorts; i++) out.near.push([]); let i = 0;
   const add = (x: number, z: number, s: number) => { const k = i++ % sorts, d = Math.max(-112 - x, x - 182, -86 - z, z - 95), yaw = r() * 6.28, y = -0.12 - (s < 0.6 ? 1.5 * s : 0.5 * r()); if (d < (pc ? 46 : 26)) out.near[k].push({ p: [x, y, z], yaw, s: [s * (0.9 + r() * 0.2), s, s * (0.9 + r() * 0.2)], tint: [0.75 + r() * 0.3, (r() - 0.5) * 0.2], near: pc ? 0.62 : 0.6 }); else out.far.push([x, y, z, s, yaw, k]); };
   for (let n = 0; n < (pc ? 1500 : 800); n++) { const side = n % 3, d = Math.pow(r(), 1.7) * 75, s = 0.95 + r() * 0.75; if (side === 0) { const x = -126 - d, z = -60 + r() * 220; if (free(x, z) && !(z > -28 && z < 12 && x > -158)) add(x, z, s); } else if (side === 1) { const x = 194 + d, z = -60 + r() * 220; if (free(x, z)) add(x, z, s); } else { const x = -200 + r() * 470, z = 100 + d; if (free(x, z)) add(x, z, s); } }
   // (what grows at their feet, so one doesn't look through under them)

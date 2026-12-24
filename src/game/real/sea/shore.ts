@@ -62,6 +62,8 @@ export class Shore {
     else { if (was) { this.who.leave(); } this.busy = false; this.aboard = 0; this.wet.off(this.water); this.wet.foot(floor); hero.root.position.set(v.x, floor, v.z); if (deep > 0.03) this.wade(dt, deep, surf, speed, v); else this.who.wade(0); }
     this.busy = !!ride || B.swim > 0.001; this.wasSwim = B.swim; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); return this.busy;
   }
+  /** somebody drives a car along the beach or into the sea (drive/): the sea goes on by itself; `churn`: where the wheels turn it to foam */
+  pass(dt: number, v: THREE.Vector3, churn: readonly { x: number; z: number; r: number; k: number }[]) { if (this.busy) this.rest(); this.wet.dry(dt); if (this.on ? v.z > OFF : v.z < ON) this.show(!this.on); if (!this.on) return; const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.splats.push(...churn); W.boards.length = 0; W.hull = null; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); }
   /** after the hero has been posed on foot: feet and shins in the water leave rings and throw drops */
   private wade(dt: number, deep: number, surf: number, speed: number, v: THREE.Vector3) {
     this.who.wade(deep); this.wet.stand(floorOf(surf, deep), surf, deep); const hero = this.T.hero, W = this.water, go = ss(0.2, 1.6, speed), f = [Math.sin(hero.root.rotation.y), Math.cos(hero.root.rotation.y)]; W.splats.push({ x: v.x - f[0] * 0.12, z: v.z - f[1] * 0.12, r: 0.26 + 0.06 * go, k: 0.10 + 0.26 * go });

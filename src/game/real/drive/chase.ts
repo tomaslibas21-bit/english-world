@@ -1,0 +1,43 @@
+// The camera behind a car. It looks where the game's own camera looks (so the wheel and a drag mean the same), but nearer
+// and lower, with some weight: it falls back when the car pulls away, closes in and dips when it brakes, comes round a
+// little late, opens up with speed, takes bumps and knocks, and stays out of walls, roofs and the cars behind.
+import * as THREE from "three";
+import { SEE } from "../materials";
+import type { Ground } from "../play";
+import type { View } from "../view";
+import type { Live } from "./fleet";
+
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), L = new THREE.Vector3(), D = new THREE.Vector3(), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, ease = (a: number, b: number, dt: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k));
+export interface Box { x: number; z: number; h: number; hl: number; hw: number; top: number }
+/** how far from a to b before one is inside one of the cars */
+export function clearOf(a: THREE.Vector3, b: THREE.Vector3, boxes: readonly Box[], room = 0.35): number {
+  let t = 1; for (const c of boxes) { if (Math.abs(a.x - c.x) > 16 || Math.abs(a.z - c.z) > 16) continue; const s = Math.sin(c.h), k = Math.cos(c.h), to = (p: THREE.Vector3) => { const dx = p.x - c.x, dz = p.z - c.z; return [dx * s + dz * k, p.y, dx * k - dz * s]; }, P = to(a), Q = to(b); let t0 = 0, t1 = 1; for (const [i, lo, hi] of [[0, -c.hl - room, c.hl + room], [1, -1, c.top + room], [2, -c.hw - room, c.hw + room]]) { const d = Q[i] - P[i]; if (Math.abs(d) < 1e-6) { if (P[i] < lo || P[i] > hi) { t0 = 2; break; } continue; } let u = (lo - P[i]) / d, v = (hi - P[i]) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (t0 <= t1 && t0 > 0 && t0 < t) t = t0; } return t;
+}
+
+export class Chase {
+  private ready = false; private back = 0; private lift = 0; private arm = 6; private fov = 52; private bank = 0; private jolt = 0; private joltT = 9; private t = 0; private y = 0; private dip = 0; private bob = 0; private bobV = 0; private side = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private lag = new THREE.Vector2(); private raise = 0;
+  snap() { this.ready = false; }
+  /** a knock, 0 to 1 */
+  knock(k: number) { this.jolt = Math.max(this.jolt * (this.joltT < 0.4 ? 1 : 0), clamp(k, 0.15, 1)); this.joltT = 0; }
+  /** `rig`: the game's camera (its turn, its lean); `calm`: somebody asked for less motion */
+  update(dt: number, cam: THREE.PerspectiveCamera, car: Live, rig: { yaw: number; pitch: number }, aspect: number, free: Ground["free"], view: View | null, boxes: readonly Box[], calm = false) {
+    const snap = !this.ready; this.ready = true; this.t += dt; const S = car.stance, size = car.car!.size, v = car.going.v, pace = Math.abs(v), tall = aspect < 0.9, wide = aspect > 1.95, open = !car.car!.roofed, fast = ss(5, 15, pace), K = snap ? 99 : 1;
+    // the car's middle, softly in height (kerbs and topes shake the body, not the horizon)
+    this.y = snap ? S.at.y : ease(this.y, S.at.y, dt, 5); this.back = ease(this.back, clamp(car.ahead * 0.085, -0.75, 0.6), dt, 2.6 * K); this.dip = ease(this.dip, clamp(-car.ahead * 0.012, -0.05, 0.12), dt, 4 * K); this.bank = ease(this.bank, clamp(car.side * 0.0022, -0.02, 0.02), dt, 3 * K);
+    const yaw = rig.yaw, sx = Math.sin(yaw), sz = Math.cos(yaw), lean = clamp((rig.pitch - 0.47) * 0.9, -0.28, 0.8), long = (tall ? 6.9 : wide ? 5.7 : 5.9) + (size[0] - 2.1) * 1.5 + this.back + fast * (calm ? 0.2 : 0.85), high = (open ? 1.98 : 2.12) + (size[2] - 1.42) * 0.8 + (tall ? 0.55 : 0) - this.dip - fast * 0.12;
+    // (in a bend the car swings out of the middle for a moment, the camera comes after it)
+    this.lag.x = ease(this.lag.x, clamp(car.side * 0.05, -0.42, 0.42), dt, 2.4 * K); A.set(S.at.x, this.y + Math.max(1.18, size[2] * 0.86), S.at.z); B.set(S.at.x - sx * long * Math.cos(lean) - sz * this.lag.x, this.y + high + Math.sin(lean) * long, S.at.z - sz * long * Math.cos(lean) + sx * this.lag.x);
+    // ---- what stands behind: up over it if that is freer, else closer
+    let f = Math.min(free(A, B), clearOf(A, B, boxes)); if (f < 0.72) { let best = f, up = 0; for (const u of [0.8, 1.7]) { C.copy(B); C.y += u; const g = Math.min(free(A, C), clearOf(A, C, boxes)); if (g > best + 0.08) { best = g; up = u; } } this.raise = ease(this.raise, up, dt, 5 * K); } else this.raise = ease(this.raise, 0, dt, 1.4 * K);
+    if (this.raise > 0.01) { B.y += this.raise; f = Math.min(free(A, B), clearOf(A, B, boxes)); }
+    if (view) { view.aside(A, B, this.side, this.want); const k = snap ? 99 : 5; this.side.x = ease(this.side.x, this.want.x, dt, k); this.side.z = ease(this.side.z, this.want.z, dt, k); C.copy(B); C.x += this.side.x; C.z += this.side.z; if (this.side.x || this.side.z) { const g = Math.min(free(A, C), clearOf(A, C, boxes)); if (g > f - 0.12) { B.copy(C); f = g; } } }
+    const full = A.distanceTo(B), to = clamp(f, 0.2, 1) * full; this.arm = snap ? to : to < this.arm ? ease(this.arm, to, dt, 14) : ease(this.arm, to, dt, 1.8); const q = Math.min(this.arm, to + 0.08) / full; cam.position.lerpVectors(A, B, q);
+    // ---- shakes: the road, the springs, a crash
+    this.bobV += (S.bump * 0.32 - this.bob * 160 - this.bobV * 13) * Math.min(dt, 0.033); this.bob += this.bobV * Math.min(dt, 0.033); const amp = calm ? 0 : 1, rough = amp * fast * 0.006; cam.position.y += clamp(this.bob, -0.05, 0.05) * amp + Math.sin(this.t * 23.1) * rough * 0.5 + Math.sin(this.t * 13.7) * rough * 0.6;
+    // it looks over the car at the road ahead of it; close behind a wall more down on the car
+    const near = 1 - ss(0.45, 0.8, q), ahead = (tall ? 3.4 : 4.6) + fast * 2.2; L.set(S.at.x + sx * ahead * (1 - near * 0.6), this.y + (tall ? 0.62 : wide ? 0.92 : 0.98) - this.dip * 1.6 - near * 0.25 - Math.max(0, lean) * 0.6, S.at.z + sz * ahead * (1 - near * 0.6)); D.set(Math.sin(car.was.h), 0, Math.cos(car.was.h)); if (v > 1) L.addScaledVector(D, 0.9); cam.up.set(0, 1, 0); cam.lookAt(L);
+    this.joltT += dt; const j = amp * this.jolt * Math.exp(-this.joltT * 7); if (j > 0.003) { cam.position.y += Math.cos(this.joltT * 47) * 0.09 * j; cam.position.x += Math.sin(this.joltT * 53) * 0.05 * j; cam.rotateZ(Math.sin(this.joltT * 56) * 0.026 * j); cam.rotateX(Math.sin(this.joltT * 44) * 0.014 * j); } cam.rotateZ(-this.bank * amp);
+    this.fov = ease(this.fov, (tall ? 60 : wide ? 44 : 50) + fast * (calm ? 1.5 : tall ? 6 : 9) + ss(0.2, 6, car.ahead) * 0.8, dt, 2.4 * K); cam.fov = this.fov; cam.aspect = aspect; cam.near = 0.12; cam.far = 1200;
+    SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, 0.42); SEE.b.value.set(S.at.x, this.y + 1, S.at.z);
+  }
+}

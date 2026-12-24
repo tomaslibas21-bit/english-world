@@ -1,0 +1,73 @@
+// Every car that can move, drawn where the game has it: the three convertibles, the taxi at the stand, whatever of the
+// parked cars somebody has taken (the others stay with the town's, taxi.ts), and the traffic, which is the game's own: what
+// one sees is what one bumps into. Each stands on this town's ground (stance.ts), its wheels turn and steer, its lamps say
+// what it does, dents come where the game has them, somebody sits at the wheel (cars/crowd.ts).
+import * as THREE from "three";
+import type { TrafficCar } from "../../ambient";
+import { PARKED_CARS, TAXI } from "../../world/layout";
+import { lockAt } from "../../rides/drive";
+import type { Crowd } from "../cars/crowd";
+import type { Garage, Going } from "../cars/types";
+import type { RGB, V3 } from "../kit";
+import type { Stage } from "../stage";
+import { hex } from "../street";
+import type { Car as Parked } from "../taxi";
+import { PARKED } from "../town/plan";
+import { onRoad } from "../town/ground";
+import type { DriveSource, Ride } from "./game";
+import { kin, stands, type Car } from "./garage";
+import { Stance, type Wheels } from "./stance";
+
+/** The game's candy colours as car paint in this light. */
+const PAINT: Record<string, string> = { "#f0508f": "#dd4f7e", "#18b7ae": "#1d9a94", "#f6b21b": "#dfa21c", "#25cbb4": "#2f8f94", "#f0529e": "#a5355c", "#ffbc42": "#d99a24", "#4278eb": "#2c5cae", "#f2f2f2": "#efece2" };
+const near = (x: number, z: number) => PARKED.find((p) => Math.hypot(p[1] - x, p[2] - z) < 1.6), HOMES = PARKED_CARS.filter((c) => c !== TAXI);
+/** The town's parked cars as the game has them (its list, places and kinds; this town's paint). */
+export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }) => ({ model: kin(model), x, z, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, z) ? 0.02 : 0.152 }));
+
+/** Something the game has just broken on a car: where in the world, which way it went in, how hard. */
+export interface Hit { car: Live; at: THREE.Vector3; dir: THREE.Vector3; k: number; scrape: number; side: string; mine: boolean }
+export interface Live { id: string; model: string; paint: string; inside?: string; ride: Ride | null; traffic: TrafficCar | null; car: Car | null; stance: Stance; W: Wheels; going: Going; /** to the left (m/s²), ahead (m/s²) */ side: number; ahead: number; shown: boolean; d: number; casts: THREE.Mesh[]; crew: number[]; was: { h: number; v: number; steer: number; yaw: number }; seen: WeakSet<object>; broken: boolean; blinkT: number; still: boolean; /** its shadow stands in the town's own picture of them (it does not move), and since when */ rests: boolean; restT: number; dark: THREE.Mesh | null }
+const v1 = new THREE.Vector3(), m4 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), ease = (a: number, b: number, dt: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k));
+
+export class Fleet {
+  readonly group = new THREE.Group(); readonly live: Live[] = []; readonly hits: Hit[] = []; crowd: Crowd | null = null; /** what of them throws a shadow just now */ readonly casts: THREE.Object3D[] = []; private view = new THREE.Frustum(); private ball = new THREE.Sphere(); private seed = 7; private changed = false;
+  constructor(readonly garage: Garage, readonly G: DriveSource, readonly stage: Stage) {
+    this.group.name = "real-fleet"; const add = (id: string, model: string, paint: string, ride: Ride | null, traffic: TrafficCar | null, inside?: string) => { this.live.push({ id, model, paint: PAINT[paint] ?? paint, inside, ride, traffic, car: null, stance: new Stance(), W: { front: 1.3, back: -1.3, side: 0.75, r: 0.32 }, going: { v: 0, steer: 0 }, side: 0, ahead: 0, shown: false, d: 1e6, casts: [], crew: [], was: { h: 0, v: 0, steer: 0, yaw: 0 }, seen: new WeakSet(), broken: false, blinkT: 0, still: false, rests: false, restT: 0, dark: null }); };
+    for (const r of G.rides.list) if (r.kind === "car") add(r.id, "convertible", r.tint, r, null); if (G.taxi) add("taxi", "taxi", "#ffffff", G.taxi.car, null);
+    HOMES.forEach((c, i) => { const r = G.rides.find(`parked-${i}`); if (r) add(r.id, c.model, near(c.x, c.z)?.[4] ?? c.color, r, null); });
+    for (const t of G.ambient.traffic) add(`traffic-${t.index}`, t.model ?? t.kind, t.color, null, t);
+  }
+  of(r: Ride | null): Live | null { return r ? this.live.find((l) => l.ride === r) ?? null : null; }
+  /** makes a car (the first time it is wanted) */
+  ready(l: Live): Car { if (l.car) return l.car; const c = (l.car = this.garage.make(l.model, l.paint, l.inside)); l.W = stands(c); l.dark = c.root.getObjectByName("car-shade") as THREE.Mesh ?? null; if (l.dark) l.dark.castShadow = false; this.group.add(c.root); c.root.visible = false; if (c.shade) { const m = new THREE.Mesh(c.shade); m.matrixAutoUpdate = false; m.matrix = c.body.matrixWorld; l.casts.push(m); } else c.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.visible && !(m.material as THREE.Material).transparent) l.casts.push(m); }); return c; }
+  private crew(l: Live, on: boolean) {
+    const C = this.crowd, c = l.car; if (!C || !c) return; if (!on) { for (const id of l.crew) C.leave(id); l.crew.length = 0; return; } if (l.crew.length) return; const s = (l.traffic!.index + 1) * 17, put = (seat: typeof c.cockpit.driver, wheel?: typeof c.cockpit.wheel) => { const id = C.board(s + l.crew.length * 5, seat, wheel); if (id >= 0) l.crew.push(id); };
+    put(c.cockpit.driver, c.cockpit.wheel); const many = c.cockpit.back.length; if (many > 3) c.cockpit.back.forEach((q, i) => { if (Math.sin((i + 1) * 78.2 + s) > -0.25) put(q); }); else if (l.traffic!.kind === "taxi") { if (s % 2) put(c.cockpit.back[1] ?? c.cockpit.passenger); } else if (s % 3 === 1) put(c.cockpit.passenger);
+  }
+  /** `me`: the learner's place; `mine`: the car they are in */
+  update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, mine: Ride | null, wet: (r: Ride) => number | null) {
+    const G = this.G, pc = this.stage.tier === "pc", far = pc ? 150 : 105, D = G.rides["crashEffects"]["damage"], now = G.rides["crashEffects"]["now"]; this.view.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.casts.length = 0; this.hits.length = 0; if (dt > 0) this.seed++;
+    for (const l of this.live) {
+      const r = l.ride, t = l.traffic, x = r ? r.m.x : t!.x, z = r ? r.m.z : t!.mesh.position.z; l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked ? Number(r.id.slice(7)) : -1;
+      let on = l.d < far || (r !== null && r === mine); if (t) on = on && t.hidden <= 0 && t.mesh.visible && x > -188 && x < 232;
+      if (parked >= 0) { // (as long as nobody has touched it the town's own parked car stands there)
+        const moved = r === mine || Math.abs(x - r!.home.x) + Math.abs(z - r!.home.z) + Math.abs(wrap(r!.m.heading - r!.home.rot)) > 0.01 || D.has(r!); if (moved !== l.still && (moved || l.d > 26 || !l.car)) { l.still = moved; this.stage.cars.hide(parked, moved); this.changed = true; } if (!l.still) { if (l.car) l.car.root.visible = false; l.shown = false; if (Math.hypot(x - me.x, z - me.z) < 7 && !l.car) this.ready(l); continue; } on = true; }
+      if (!on) { if (l.shown) { l.shown = false; l.car!.root.visible = false; if (t) this.crew(l, false); } continue; }
+      const c = this.ready(l), fresh = !l.shown; if (fresh) { l.shown = true; c.root.visible = true; l.stance.snap(); l.was.h = r ? r.m.heading : t!.mesh.rotation.y; l.was.v = t?.speed ?? 0; }
+      // ---- how it goes
+      const g = l.going, own = r !== null && r === mine, h = r ? r.m.heading : t!.mesh.rotation.y; let up = 0, pitch = 0, roll = 0, afloat: number | null = null;
+      if (r) { const m = r.m; g.v = own ? m.speed : 0; l.side = own ? -m.yaw * m.pace : 0; l.ahead = own ? m.surge : 0; g.steer = own ? clamp((-m.steer * lockAt(m.speed)) / 0.78 - (Math.abs(m.slip) > 0.8 ? m.drifted * 0.6 : 0), -1, 1) : ease(g.steer, g.steer, dt, 1); g.brake = own && (m.surge < -2.2 && m.speed > 0.1 || m.speed < 0.25 && m.speed > -0.05); const s = r.sus; up = s.y * 0.6; pitch = s.p * 0.55 + (own ? clamp(-m.surge * 0.0042, -0.045, 0.06) : 0) + m.bump * 0.02; roll = own ? -clamp(m.yaw * m.pace * 0.0075, -0.085, 0.085) : 0; afloat = wet(r); if (afloat !== null) { pitch += r.mesh.rotation.x * 0.8; roll += Math.sin(now * 1.7) * 0.012; } }
+      else { const v = t!.speed, yaw = dt > 0 ? wrap(h - l.was.h) / dt : 0; l.was.yaw = ease(l.was.yaw, clamp(yaw, -1.2, 1.2), dt, 6); g.v = v; if (dt > 0) l.ahead = ease(l.ahead, clamp((v - l.was.v) / dt, -9, 4), dt, 7); l.side = l.was.yaw * v; g.steer = ease(g.steer, clamp(Math.atan2(l.was.yaw * 2.6, Math.max(2.5, v)) / 0.6, -1, 1), dt, 5); if (l.ahead < -0.9) l.blinkT = 0.35; else l.blinkT -= dt; g.brake = l.blinkT > 0 || v < 0.15; pitch = clamp(-l.ahead * 0.0042, -0.03, 0.045); roll = -clamp(-l.side * 0.0075, -0.05, 0.05); g.lights = t!.index % 3 === 1 ? 1 : 0; }
+      l.was.h = h; l.was.v = t?.speed ?? 0; const dam = D.get((r ?? t)!) as { dents: { x: number; y: number; z: number; nx: number; nz: number; side: string; k: number; scrape?: number }[]; hazardUntil: number } | undefined; g.blink = dam && dam.hazardUntil > now ? 2 : t && Math.abs(l.was.yaw) > 0.06 ? (l.was.yaw > 0 ? 1 : -1) : 0;
+      const moved = l.stance.place(dt, { x, z, heading: h, up, pitch, roll, afloat }, l.W); l.stance.to(c.root, c.body); if (c.wheels) c.wheels.forEach((w, i) => { w.position.y = ease(w.position.y, l.stance.wheel[i], fresh ? 9 : dt, 30); }); c.lod?.(l.d); c.go(dt, g); c.root.updateMatrixWorld(true);
+      // ---- what the game has broken on it
+      if (dam) { l.broken = true; for (const q of dam.dents) { if (l.seen.has(q)) continue; l.seen.add(q); const S = c.size, bx = r ? r.m.spec.wide : t!.half.z, bz = r ? r.m.spec.half : t!.half.x, at: V3 = [(q.x / bx) * S[1], q.y, (q.z / bz) * S[0]]; c.dent?.(at, [q.nx, 0, q.nz], q.k, q.scrape ?? 0); this.hits.push({ car: l, at: v1.set(...at).applyMatrix4(c.body.matrixWorld).clone(), dir: v1.set(q.nx, 0, q.nz).transformDirection(c.root.matrixWorld).clone(), k: q.k, scrape: q.scrape ?? 0, side: q.side, mine: own }); } } else if (l.broken) { l.broken = false; c.heal?.(); }
+      this.ball.center.copy(l.stance.at); this.ball.radius = c.size[0] + 1; c.root.visible = this.view.intersectsSphere(this.ball) || l.d < 26; if (t) { this.crew(l, l.d < (pc ? 70 : 40)); for (const id of l.crew) this.crowd!.place(id, c.body.matrixWorld, g.steer, l.side); }
+      const at = l.stance; l.restT = !own && r && Math.abs(at.bump) < 0.01 && l.was.v === 0 && !moved ? l.restT + dt : 0; if (l.rests !== l.restT > 0.4) { l.rests = !l.rests; if (l.dark) l.dark.castShadow = l.rests; this.changed = true; } if (!l.rests && Math.hypot(x - me.x, z - me.z) < 34) this.casts.push(...l.casts);
+    }
+    if (this.changed) { this.changed = false; this.stage.again(); }
+  }
+  /** what a camera or somebody on foot has to keep out of */
+  boxes(but: Ride | null = null): { x: number; z: number; h: number; hl: number; hw: number; top: number; v: number }[] { return this.live.filter((l) => l.shown && l.car && l.ride !== but).map((l) => ({ x: l.stance.at.x, z: l.stance.at.z, h: l.was.h, hl: l.car!.size[0], hw: l.car!.size[1], top: l.car!.size[2] + l.stance.at.y, v: l.going.v })); }
+  dispose() { this.group.removeFromParent(); for (const l of this.live) l.car?.dispose(); this.garage.dispose(); }
+}
