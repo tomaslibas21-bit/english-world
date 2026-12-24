@@ -37,5 +37,18 @@ Numbers
 
 How to bake the ruins again (after any change of a piece's size or number): west-export.mjs's head; 2048 with 24 samples takes about 15 minutes.
 
+- **The cenote outdoors** (24 Dec): its stone from one formula (cliff, cave mouth, El Salto, La Grieta, El Ojo, rim, the two ways down, the bed), the water,
+  the deck, ticket hut and sign, glyph stones, the trail's stones, vines and ferns on the stone, tubes, buoys, fish, swallows, dragonflies, drips, beams, fireflies.
+  - Stone: `tools/real/cenote/rock.c` (formula), `cen.py` (what lies and hangs), `python3 tools/real/cenote/shape.py .045 200000` makes `west-rock.bin` and
+    `west-rock-s.bin` (phones: fewer faces between the same points). It has a light map of its own (part `rock`), so changing hut or deck never spoils it.
+  - `rock.ts` its material (three sides; streaks, moss, wet line, algae) · `karst.ts` surfaces · `pool.ts` water · `alive.ts` what moves · `wild.ts` what grows ·
+    `hut.ts` what people built · `swim.ts` the swimmer. All in `src/game/real/west/`.
+  - Water: every point under it is moved in the vertex shader to where the bent ray comes from, its colour goes with the way through the water (`under()`, for any
+    material: call it for whatever is put into this pool). The sheet on top only mirrors: one picture taken from the pool's middle (six sides, one a frame, from
+    55 m and once more from 15 m), looked up where the mirrored ray meets rock or trees. No mirror pass: not worth it here.
+  - The stone's material uses all 16 pictures a shader may have (`units.mjs`): put nothing more into it.
+  - Decided: the cliff is lower in the south-west (3.8 m) and the southern ceiba smaller, so that the sun comes onto the north-east half of the water.
+  - Numbers: download phones 0.82 MB, computers 1.72 MB (stone and light). Stone 84,000 / 198,000 triangles.
+
 Open
-- The cenote itself, its light; the light over the ground (`west-field.webp`).
+- The cenote: tried on no real phone or graphics card yet; under water it is dim and foggy but plain; the game itself runs out of memory there on this machine.
