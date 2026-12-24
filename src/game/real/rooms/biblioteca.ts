@@ -17,7 +17,6 @@ import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } f
 import { rod, round, soft } from "./shapes";
 import { backpack, rug } from "./stay";
 import { notice } from "./office";
-import { mend } from "./house";
 import { onFloor, onTop, onWall, overhead, roundShade, shade } from "./years";
 
 const LIME = hex("#f7f1e3"), LAGOON = hex("#1d5f5c"), CEDAR: RGB = [0.40, 0.215, 0.115], OAK: RGB = [0.62, 0.40, 0.22], CORAL = hex("#cf6b52"), CREAM = hex("#efe5cf"), VELVET = hex("#2b7470"), CLAY = hex("#b5623f"), SAND = hex("#d9c09a"), BRASS = hex("#c39550"), IRON: RGB = [0.03, 0.03, 0.033], DAY: RGB = [1, 0.89, 0.74];
@@ -106,7 +105,7 @@ function board(R: RoomSet) {
 /** What the years did: the hurricane's stain on the ceiling, a crack from a window's arch, hands by the door and the switch, a mended place, runs under the sills. */
 function years(R: RoomSet) {
   const { k, h } = R; overhead(k, "stain", 1.25, h, -3.6, 1.5, 1.2, 1); overhead(k, "stain", 0.6, h, -4.3, 0.8, 0.8, 0.8); overhead(k, "cracks", -4.6, h, 3.5, 1.1, 1.1, 0.7);
-  R.wall("back", () => { onWall(k, "crack", 6.45, 3.3, 1.0, 0.42, 0.75); mend(k, 11.3, 2.7, 0.5, 0.34, mul(LIME, 1.03), 3); onWall(k, "runs", 0.52, 3.3, 0.5, 1.4, 0.55); }); R.wall("right", () => { onWall(k, "hands", 7.2, 1.15, 0.6, 0.6, 0.5); onWall(k, "crack", 2.6, 3.4, 1.3, 0.5, 0.6); mend(k, 3.1, 1.5, 0.36, 0.3, mul(LIME, 1.02), 7); onWall(k, "scuffs", 5.2, 0.5, 1.6, 0.5, 0.5); });
+  R.wall("back", () => { onWall(k, "crack", 6.45, 3.3, 1.0, 0.42, 0.75); onWall(k, "runs", 0.52, 3.3, 0.5, 1.4, 0.55); }); R.wall("right", () => { onWall(k, "hands", 7.2, 1.15, 0.6, 0.6, 0.5); onWall(k, "crack", 2.6, 3.4, 1.3, 0.5, 0.6); onWall(k, "scuffs", 5.2, 0.5, 1.6, 0.5, 0.5); });
   R.wall("front", (_, len) => { for (const s of [-1, 1]) onWall(k, "hands", len / 2 + s * 1.36, 1.12, 0.34, 0.7, 0.7); onWall(k, "runs", 2.2, 0.72, 2.1, 0.4, 0.45); });
   onFloor(k, "scuffs", TABLE.x - 0.5, TABLE.z + 0.85, 1.2, 0.9, 0.3, 0.6); onFloor(k, "scuffs", TABLE.x + 0.6, TABLE.z - 0.85, 1.2, 0.9, 1.3, 0.6); onFloor(k, "scuffs", DESK.x, DESK.z + 0.55, 1.1, 0.8, 0.8, 0.6); onFloor(k, "path", 0, 3.9, 3.0, 1.7, P / 2, 0.8); onFloor(k, "path", -4.75, -1.0, 6.4, 0.9, P / 2, 0.7); onFloor(k, "wheels", -4.55, -0.6, 5.6, 0.8, P / 2, 0.8);
   onTop(k, "ring", TABLE.x - 0.2, 0.7605, TABLE.z - 0.3, 0.34, 0.34, 0.8, 0.8); onTop(k, "hands", TABLE.x, 0.7603, TABLE.z, 2.3, 0.9, 0, 0.5); onTop(k, "ring", DESK.x - 0.35, 0.8003, DESK.z + 0.02, 0.26, 0.26, 2, 0.7); shade(k, TABLE.x + 0.12, 0.7604, TABLE.z + 0.16, 0.18, 0.25, 0.5, 0.7, 0.03); shade(k, TABLE.x - 0.95, 0.7604, TABLE.z - 0.2, 0.17, 0.24, -0.3, 0.6, 0.03);
