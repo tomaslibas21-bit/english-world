@@ -4079,7 +4079,7 @@ export class Game implements GameApi {
       away: (until) => {
         if (this.disposed) return;
         this.lookWaits = true;
-        const v = new Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, false), c = this.cinematic; v.step(0.3);
+        const v = new Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, !!this.flight), c = this.cinematic; v.step(0.3);
         const whole = until.then(async () => { v.step(0.8); if (c && this.zone.interior && c.room(this.zone.id)) await c.prepare(this.zone.id, true); });
         void Promise.race([whole, new Promise((ok) => setTimeout(ok, 60000))]).catch(() => undefined).then(() => { this.lookWaits = false; if (this.disposed) v.dispose(); else v.lift(); });
       },
