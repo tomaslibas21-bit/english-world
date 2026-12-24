@@ -24,8 +24,8 @@ export function exitY(x: number, z: number): number | null {
 }
 /** whether a place lies on one of them or within `by` metres: no tree may stand there */
 export const outWest = (x: number, z: number, by: number) => x < -91 && x > END - 20 && all().some((w) => { const i = Math.min(w.x.length - 1, Math.max(0, Math.round((w.x[0] - x) / 0.8))); return [-6, -3, 0, 3, 6].some((k) => { const j = Math.min(w.x.length - 1, Math.max(0, i + k)); return Math.hypot(x - w.x[j], z - w.z[j]) < w.half + by; }); });
-/** Where Don Rigo's taxi stops at each way out of town (lift.ts): so far past the last house's line (m), so far right of the street's middle. */
-export const STOPS: Record<string, [number, number]> = { "center-south": [0.6, 4.5], "main-west": [4.4, 3.95], "harbor-west": [4, 4.6], "oak-west": [4.6, 4.5], "main-east": [3.2, 4.8], "harbor-east": [1.4, 4.4], "oak-east": [3.4, 3.75] };
+/** Where Don Rigo's taxi stops at each way out of town (lift.ts): so far past the last house's line (m), so far right of the street's middle (avenida del Puerto in the west: by its kerb, the ruins' wall stands close beside it). */
+export const STOPS: Record<string, [number, number]> = { "center-south": [0.6, 4.5], "main-west": [4.4, 3.95], "harbor-west": [4, 2.7], "oak-west": [4.6, 4.5], "main-east": [3.2, 4.8], "harbor-east": [1.4, 4.4], "oak-east": [3.4, 3.75] };
 /** whether a place lies on such a turnout or within `by` metres: nothing may stand or grow there either */
 export const turnout = (x: number, z: number, by: number) => ROAD_EDGES.some((e) => { const s = STOPS[e.id]; if (!s) return false; const X = Math.sin(e.outward), Z = Math.cos(e.outward), dx = x - e.x, dz = z - e.z, u = dx * X + dz * Z - s[0], w = dz * X - dx * Z; return Math.abs(u) < 7.5 + by && w > 0 && w < s[1] + 2.6 + by; });
 export function buildExits(look: Look, lawn: Lawn): THREE.Group {

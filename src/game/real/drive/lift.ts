@@ -22,7 +22,7 @@ import { ground } from "./stance";
 import type { TaxiTalk } from "./talk";
 
 /** Where a pavement goes along, so no gravel; where the signs stand if not beside the end of the turnout (ahead of the stop, right of the middle). */
-const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2] };
+const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2], "harbor-west": [-4.2, 6.9] }, /** how deep the gravel goes, if not 4.1 m */ DEEP: Record<string, number> = { "harbor-west": 1.4 };
 /** The taxi's way in and out: from so far back, in so many seconds; how fast it pulls away. */
 const FROM = 8.2, TIME = 1.9, PULL = 3, CRUISE = 11, OUT = TIME + 0.75;
 /** Where the learner and he stand, from the taxi's middle: ahead, to the right. */
@@ -99,7 +99,7 @@ function turnouts(stage: Stage): THREE.Group {
   for (const e of ROAD_EDGES) {
     const [a, r] = STOPS[e.id] ?? [3, 4.6], n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }, at = (u: number, w: number) => v.set(e.x + n.x * (a + u) - n.z * w, 0, e.z + n.z * (a + u) + n.x * w), half = e.width / 2;
     if (!PAVED.has(e.id)) {
-      const NU = 34, NW = 9, from = pos.length / 3; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NW; j++) { const u = -8.5 + (i / NU) * 17, w = half - 0.75 + (j / NW) * 4.1; at(u, w); pos.push(v.x, ground(v.x, v.z) + 0.012, v.z); uv.push(v.x, -v.z); const k = Math.min(ss(8.5, 4.5, Math.abs(u)), ss(half - 0.7, half + 0.1, w), ss(half + 3.35, half + 1.7, w)); col.push(1.5, 1.36, 1.12, k); }
+      const NU = 34, NW = 9, from = pos.length / 3; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NW; j++) { const u = -8.5 + (i / NU) * 17, D = DEEP[e.id] ?? 4.1, w = half - 0.75 + (j / NW) * D; at(u, w); pos.push(v.x, ground(v.x, v.z) + 0.012, v.z); uv.push(v.x, -v.z); const k = Math.min(ss(8.5, 4.5, Math.abs(u)), ss(half - 0.7, half + 0.1, w), ss(half + D - 0.75, half + D - 2.4, w)); col.push(1.5, 1.36, 1.12, k); }
       for (let i = 0; i < NU; i++) for (let j = 0; j < NW; j++) { const q = from + i * (NW + 1) + j; ix.push(q, q + NW + 1, q + 1, q + 1, q + NW + 1, q + NW + 2); } at(0, half + 1.1); beds.push([v.x, v.z, Math.abs(n.x) * 6.4 + Math.abs(n.z) * 1.9, Math.abs(n.z) * 6.4 + Math.abs(n.x) * 1.9, 0]);
     }
     // the sign: a green board on two posts, as they stand at the edge of any town here
