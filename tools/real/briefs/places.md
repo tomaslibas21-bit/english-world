@@ -42,7 +42,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 |  | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
 | town gas station | `town-gas.jpg` | town-4 | 8.1 | 6 | | paving pinker than on the photograph; trunks smoother; the lawn's bare patch is large; the east part's light has to arrive |
-| town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
+| town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 | 00:54 | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 8.2 | 6 |  | no spots of shade on the paving (the sun comes from the crossing, no place for a tree); on phones the shrubs in front are finer and paler than the photograph's hibiscus |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
