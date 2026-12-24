@@ -2,6 +2,7 @@
 // room (src/game/real/rooms/room.ts, viewMaterial). Half round from left to right, from 72 degrees down to 60 up.
 //   REAL_PORT=5202 node tools/real/views.mjs ROOM BUILDING SIDES [OUT_DIR]     e.g.  sunny-cup cafe front,right,back
 // HIDE=cloth+: without the washing on the lines, where some hangs right before a window.
+// (OUT=6: taken from so many metres further out, past washing that hangs before the window)
 // (BUILDING may be left out, or `-`: the house this room is in; SIDES too: all it has already.)
 // (BUILDING: its name in src/game/real/town/plan.ts; SIDES as one sees them from inside, looking at the back wall.)
 import fs from "node:fs";
@@ -14,7 +15,7 @@ for (const side of sides.split(",")) {
     const { THREE, renderer, scene, stage, cam, rigo } = S, { LOTS } = await import("/src/game/real/town/plan.ts"), { BUILDINGS } = await import("/src/game/world/layout.ts"), name = building === "-" ? BUILDINGS.find((q) => q.loc === id)?.id : building, b = LOTS.find((l) => l.id === name); if (!b) throw new Error("no building " + building);
     // the room's own directions in the town: `front` is where the house looks
     const f = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.face], n = { front: f, back: [-f[0], -f[1]], right: [f[1], -f[0]], left: [-f[1], f[0]] }[side], r = [-n[1], n[0]]; void w; void d; // (r: to the right as one looks out)
-    const cx = b.x, cz = b.z, dist = (Math.abs(n[0]) > 0.5 ? b.w : b.d) / 2 + 1.2, at = new THREE.Vector3(cx + n[0] * dist, 1.9, cz + n[1] * dist); if (side === "front") { const W = Math.abs(n[1]) > 0.5 ? b.w : b.d, o = b.door - W / 2; at.x -= r[0] * o; at.z -= r[1] * o; } // (the door is measured from the left as one stands before the house)
+    const cx = b.x, cz = b.z, dist = (Math.abs(n[0]) > 0.5 ? b.w : b.d) / 2 + 1.2 + more, at = new THREE.Vector3(cx + n[0] * dist, 1.9, cz + n[1] * dist); if (side === "front") { const W = Math.abs(n[1]) > 0.5 ? b.w : b.d, o = b.door - W / 2; at.x -= r[0] * o; at.z -= r[1] * o; } // (the door is measured from the left as one stands before the house)
     rigo.root.visible = false; cam.fov = 90; cam.aspect = 1; cam.position.copy(at); cam.lookAt(at.x + n[0] * 9, at.y, at.z + n[1] * 9); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); stage.update(0, cam, new THREE.Vector3(at.x + n[0] * 7, 0, at.z + n[1] * 7));
     const tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const cube = new THREE.WebGLCubeRenderTarget(1536, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.1, 1200, cube); eye.position.copy(at); const off = []; if (hide) scene.traverse((o) => { if (o.isMesh && o.visible && o.name.startsWith("real-" + hide)) { o.visible = false; off.push(o); } }); scene.add(eye); eye.update(renderer, scene); scene.remove(eye); for (const o of off) o.visible = true;
     const W = 2048, H = 1280, sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: cube.texture }, n: { value: new THREE.Vector3(n[0], 0, n[1]) }, r: { value: new THREE.Vector3(r[0], 0, r[1]) } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }",
