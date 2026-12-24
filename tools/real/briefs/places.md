@@ -19,7 +19,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.0 | 5 |  | the last light has to arrive; a glow in the alcove; people at the tables a little stiff, the counter without cut mouldings |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.1 | 7 |  | the model's houses are blocks beside the photograph's; the town's plan is plainer; narrow boards on the walls with dark joints; the new light has to arrive |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 | 00:20 | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
-| room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 | 00:20 | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
+| room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 | 00:19 | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | seen with its last light at 23:55: people's hair and hands; the street behind the side window without trees |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 |  | carpets flat; the ceiling a little less golden; the wall of plants dark |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.9 | 4 |  | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; the backdrop's palms are cut out hard |
