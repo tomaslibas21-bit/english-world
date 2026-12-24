@@ -30,7 +30,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town pharmacy, clinic, side streets |  | town-4 | 7.9 | 8 | 23:34 | the pharmacy's panes mirror only sky; nobody goes in or out; no photograph to compare with |
 | game lotería |  | review-13, review-15 | 7.7 | 5 |  | one empty chair in front; Don Beto's shirt opens too wide at the neck |
 | game cinema |  | review-13, review-15 | 7.8 | 6 |  | hair in thick strands from near; the wall under the stage is plain |
-| game photo walk |  | review-13, review-15 | 7.6 | 5 | 22:54 | the first card covers a third of a phone until one taps it away |
+| game photo walk |  | review-13, review-15 | 7.8 | 5 |  | the piñatas' paper has no cut fringe; the bandstand fits only in part on a phone; the game on a computer's size not seen |
 | game phone calls |  | review-13, review-15 | 7.8 | 3 |  | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.1 | 6 | 23:16 | (three rounds came in at 23:15 from the chat of 21:25: look first) the ceiling's sheets striped harder than on the photograph; the low shelf by the door busier than its red board |
