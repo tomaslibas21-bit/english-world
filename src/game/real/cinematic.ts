@@ -26,6 +26,7 @@ import { groundY } from "./town/ground";
 import { townsfolk } from "./town/people";
 import { Inside, type Actor } from "./rooms/inside";
 import type { PoolBody, PoolScene } from "./pool/scene";
+import { expectTalkers } from "./rooms/talkers";
 import type { CaveSource, Show } from "./grotto/show";
 import { townGround } from "./town/solid";
 import { Drive, parkedCars } from "./drive";
@@ -53,6 +54,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
 type Drawing = Omit<Cinematic, "arrival" | "feet" | "hop" | "roads">;
 async function build(T: TownView, feet: Feet): Promise<Drawing> {
   const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, who = T.woman ? "woman" : "man", world = new THREE.Scene();
+  const first = T.flight() !== null ? "airport" : T.place(); if (first) expectTalkers(tier, first); /* (the first room's people take longest: begun beside the page while the town is built) */
   const stage = await createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars() }), rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
   rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; const hero = await makeHero(r, tier, who, heroFiles(at, who), stage.field), birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(rigo.root, hero.root, birds, bird.root); slimMorphs(rigo.root); slimMorphs(hero.root); rigo.root.updateMatrixWorld(true); const drive = new Drive(r, world, stage, hero, rigo, at, T.drive());
   const solid = townGround(() => [...feet.parked(), ...feet.cars()], () => feet.people(), () => stage.view), follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), film = pc ? new Film(r, 2, 2, 4) : null, size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), off = [0, 0], live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };

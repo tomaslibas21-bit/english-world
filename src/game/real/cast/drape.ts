@@ -13,12 +13,14 @@ const FABRIC: Record<string, number> = { linen: F.linen, twill: F.chino, leather
 export interface Draped { geo: THREE.BufferGeometry; mat: THREE.Material; /** is this point of the skin (of `P`) under cloth for certain? */ under(P: Part): Uint8Array }
 export const fetchDraped = (url: string) => HeroPack.load(url);
 /** `breathe`: lets the page draw between two pieces. */
-export async function draped(p: HeroPack, L: PersonLook, breathe: () => Promise<void>): Promise<Draped> {
-  const I = p.info as unknown as { cloth: Record<string, { d: number }>; looks: Record<string, Piece>; pose: number[][] }, pc = L.tier === "pc", all: THREE.BufferGeometry[] = [];
+export async function drapedShape(p: HeroPack, pc: boolean, breathe: () => Promise<void>): Promise<Omit<Draped, "mat">> {
+  const I = p.info as unknown as { cloth: Record<string, { d: number }>; looks: Record<string, Piece>; pose: number[][] }, all: THREE.BufferGeometry[] = [];
   for (const n of Object.keys(I.cloth)) { all.push(await sewn(p, n, I.cloth[n].d, I.looks[n], pc && !I.looks[n].fine, I.pose, breathe)); await breathe(); }
-  const geo = mergeGeometries(all)!, mat = inside(wearMaterial(L, true, null, { uDrag: { value: new THREE.Vector4() }, uT: { value: 0 } })), bits = p.bytes("hid"), hid = (i: number) => (bits[i >> 3] >> (7 - (i & 7))) & 1;
-  return { geo, mat, under(P) { const o = new Uint8Array(P.surf.n); for (let i = 0; i < o.length; i++) { let y = 1; for (let j = P.at[i]; j < P.at[i + 1]; j++) if (!hid(P.from[j])) { y = 0; break; } o[i] = y; } return o; } };
+  const geo = mergeGeometries(all)!, bits = p.bytes("hid"), hid = (i: number) => (bits[i >> 3] >> (7 - (i & 7))) & 1;
+  return { geo, under(P) { const o = new Uint8Array(P.surf.n); for (let i = 0; i < o.length; i++) { let y = 1; for (let j = P.at[i]; j < P.at[i + 1]; j++) if (!hid(P.from[j])) { y = 0; break; } o[i] = y; } return o; } };
 }
+/** What those clothes are made of. */
+export const drapedCloth = (L: PersonLook) => inside(wearMaterial(L, true, null, { uDrag: { value: new THREE.Vector4() }, uT: { value: 0 } }));
 /** The inside of a collar or a hem is the same cloth in a warm half-shade; long seams are plain ones, without rows of stitches beside them. */
 function inside(m: THREE.MeshStandardMaterial) { const f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("if (!gl_FrontFacing) diffuseColor.rgb *= .78;", "if (!gl_FrontFacing) diffuseColor.rgb *= vec3(1.02, .95, .86);").replaceAll("float lip = smoothstep(.0075, .0065, sm); gRel += lip * .0005 * mid - ridge(sm, .0006) * .0007 * 1.0; diffuseColor.rgb *= 1. - ridge(sm, .0007) * .34 * mid; sew = max(sew, row(sm, .0018, as, fw)); sew = max(sew, row(sm, .0060, as, fw) * .8);", "gRel -= ridge(sm, .0011) * .0009 * mid; diffuseColor.rgb *= 1. - ridge(sm, .0008) * .22 * mid;"); }; m.customProgramCacheKey = () => key.call(m) + ":inside"; return m; }
 

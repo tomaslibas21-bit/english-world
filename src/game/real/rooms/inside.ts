@@ -12,7 +12,7 @@ import { Pace, Follow, castWalker, talkShot, turnTo } from "../play";
 import type { Film } from "../stage";
 import { LOTS } from "../town/plan";
 import { guestsOf, standIn } from "./guests";
-import { Talkers, fetchTalkers, type Speaker } from "./talkers";
+import { Talkers, expectTalkers, fetchTalkers, type Speaker } from "./talkers";
 import { ROOMS, hasRoom } from "./index";
 import { letters } from "./letters";
 import { Pads } from "./pads";
@@ -41,7 +41,8 @@ export class Inside {
   has(id: string | null): id is string { return !!id && hasRoom(id); }
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
   /** Near a door: the room's pictures come down already, so that the door opens quickly. */
-  hint(x: number, z: number) { this.tidy(x, z); for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  hint(x: number, z: number) { this.tidy(x, z); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  private expected = new Set<string>();
   /** The room one has left goes once its door is well behind (its pictures and shapes are half of what a phone can hold). */
   private tidy(x: number, z: number) { if (!this.room || this.inn || this.opening.size) return; const d = DOORS.find((q) => q.id === this.room!.id); if (d ? Math.hypot(d.x - x, d.z - z) > 24 : true) this.drop(); }
   /** Has the room ready to be drawn (behind the door's fade); `all`: with everybody in it, however long that takes. */
@@ -50,7 +51,7 @@ export class Inside {
   }
   private opening = new Map<string, Promise<boolean>>(); /** rooms that wouldn't open (tried again when one comes back from the street): there the game draws its own */ readonly failed = new Set<string>();
   private async open(id: string, all: boolean): Promise<boolean> {
-    const m = await this.make(id).catch((e) => { console.warn("room", id, e); return null; }); if (!m) return false; if (this.gone) { m.dispose(); return false; }
+    expectTalkers(this.tier, id); this.expected.delete(id); const m = await this.make(id).catch((e) => { console.warn("room", id, e); return null; }); if (!m) return false; if (this.gone) { m.dispose(); return false; }
     { if (!this.blocked.has(id)) { this.blocked.add(id); /* (one walks round those who stand there, too) */ const B = [...m.set.solids, ...(m.spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]; if (B.length) this.block(id, B); } const P = m.plan, wear = (id2: string) => standIn(id2), spots: Spot[] = m.spec.people ?? guestsOf(id, P); this.stand.clear(); for (const n of P.npcs) { const s = wear(n.npc), sp: Spot = { who: s.who, x: n.x, z: n.z, rot: n.rot, move: s.move ?? (n.sit ? "sit" : "wait"), wear: s.wear as Spot["wear"], print: s.print, t: n.x * 3, ...(n.sit ? { seat: (n.seat ?? 0.5) - 0.035 } : {}) }; this.stand.set(n.npc, sp); spots.push(sp); } const s = this.tier === "pc" ? "" : "-s", folk = await Folk.load({ shapes: `${this.at}folk${s}.bin`, man: `${this.at}man-skin.webp`, woman: `${this.at}woman-skin.webp` }, this.tier, spots, m.field ?? undefined, () => 0); m.scene.add(folk.group); m.people.at = folk.at; const cast = new Talkers(this.r, this.tier, m); m.settle(); await cast.make(all ? Infinity : undefined).catch((e) => console.warn("cast", e));
       const pads = new Pads(spots.length + P.npcs.length + 8); m.scene.add(pads.mesh);
       // (every shader made before the first picture: the room's with its people, and the learner's in this room's light)
