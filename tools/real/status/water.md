@@ -20,6 +20,11 @@ Rules
 - Wet for about 23 s, what is higher dries first; footprints on stone and wood for up to a minute, none on sand and grass.
 - Under feet in bright water the soft shade is only a quarter as dark (`userData.shade`, `soles.ts`).
 
+- On phones the main characters' skin has several lists of triangles in one index, chosen by distance (`cast/coarse.ts`). In swimwear `undress` in
+  `hero-swim.ts` cuts them (always the full one). Whoever changes how that skin is drawn: look at both once in the water with `PHONE=1`, from near
+  (on 24 Dec from 22:41 to midnight they had neither head nor hands there).
+- Cloth lies 13 mm (computers 5 mm) nearer to the eye in depth only, so that no skin comes through a strap when an arm goes far back.
+
 Looked at in the game (24 Dec): sea, on foot, swimming, diving, out again; hotel pool; its ball game; off a boat and on again; the cenote by its
 steps and from the ledge; the surf lesson. Man and woman, computer and phone. No shader errors. Both figures together stay under 50 000 triangles on a phone.
 
