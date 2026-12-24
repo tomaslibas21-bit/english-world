@@ -99,4 +99,6 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | All pictures 3: the interface steps back while one walks | `review-20.md` C | done, 24 Dec 22:50 |
 | All pictures 4: nothing stays half dissolved, clean fine edges | `review-20.md` D | done, 24 Dec 22:46 |
 | All pictures 5: glass and polish | `review-20.md` E | done, 24 Dec 22:58 |
+| Driving 4: camera, getting in, kerbs, the taxi's first seconds (until 1:45) | `review-21.md` A | free |
+| Movement 7: stopping, turning, the jump, hair and shirt (until 1:45) | `review-21.md` B | free |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |

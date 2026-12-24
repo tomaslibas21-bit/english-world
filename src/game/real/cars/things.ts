@@ -13,8 +13,14 @@ type Tri = [V3, V3, V3];
 function felt(g: THREE.BufferGeometry | undefined, lo: V3, hi: V3): Tri[] {
   if (!g) return []; const p = g.getAttribute("position"), x = g.index!, o: Tri[] = [], at = (i: number): V3 => [p.getX(i), p.getY(i), p.getZ(i)]; for (let i = 0; i < x.count; i += 3) { const t: Tri = [at(x.getX(i)), at(x.getX(i + 1)), at(x.getX(i + 2))]; if ([0, 1, 2].every((k) => Math.max(t[0][k], t[1][k], t[2][k]) > lo[k] && Math.min(t[0][k], t[1][k], t[2][k]) < hi[k])) o.push(t); } return o;
 }
+/** (which triangles lie over each square of 5 cm: a car's inside has some ten thousand, and it is asked a hundred thousand times while the game starts) */
+const CELL = 0.05, squares = new WeakMap<Tri[], Map<number, Tri[]>>(), square = (i: number, j: number) => (i + 4096) * 8192 + j + 4096, NONE: Tri[] = [];
+function under(T: Tri[], x: number, z: number): Tri[] {
+  let M = squares.get(T); if (!M) { squares.set(T, (M = new Map())); for (const t of T) { const [a, b, c] = t, i0 = Math.floor((Math.min(a[0], b[0], c[0]) - 1e-3) / CELL), i1 = Math.floor((Math.max(a[0], b[0], c[0]) + 1e-3) / CELL), j0 = Math.floor((Math.min(a[2], b[2], c[2]) - 1e-3) / CELL), j1 = Math.floor((Math.max(a[2], b[2], c[2]) + 1e-3) / CELL); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = square(i, j), l = M.get(k); if (l) l.push(t); else M.set(k, [t]); } } }
+  return M.get(square(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE;
+}
 function over(T: Tri[], x: number, z: number, most: number): { hi: number; lo: number } {
-  let hi = -9, lo = 9; for (const [a, b, c] of T) { const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) continue; const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue; const y = u * a[1] + v * b[1] + (1 - u - v) * c[1]; if (y > most) continue; hi = Math.max(hi, y); lo = Math.min(lo, y); } return { hi, lo };
+  let hi = -9, lo = 9; for (const [a, b, c] of under(T, x, z)) { const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) continue; const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue; const y = u * a[1] + v * b[1] + (1 - u - v) * c[1]; if (y > most) continue; hi = Math.max(hi, y); lo = Math.min(lo, y); } return { hi, lo };
 }
 
 /** Puts them into the near shape, once. `kind`: how paint.ts counts a material. */
