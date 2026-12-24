@@ -49,7 +49,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | ruins |  | cenote, first-minutes | 6.5 | 2 | 21:43 |  |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 | 21:44 |  |
 | ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
-| title page, loading |  | cenote, first-minutes | 6.5 | 2 |  |  |
+| title page, loading |  | cenote, first-minutes | 6.5 | 2 | 21:47 |  |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
 | room station | `room-station.jpg` | review-14 | 7.6 | 4 |  | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
