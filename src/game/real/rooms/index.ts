@@ -10,6 +10,7 @@ export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
   sproutly: () => import("./sproutly").then((m) => m.sproutly),
   airport: () => import("./airport").then((m) => m.airport),
   station: () => import("./station").then((m) => m.station),
+  museum: () => import("./museum").then((m) => m.museum),
   "the-pier": () => import("./pier").then((m) => m.pier),
   // living and working
   hotel: () => import("./hotel").then((m) => m.hotel),
