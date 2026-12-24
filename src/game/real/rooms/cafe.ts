@@ -33,7 +33,7 @@ const people: Spot[] = [
   // at the bar along the windows
   at("lucy", 4.3, 5.24, 0, "sit", 0.799, { top: "#3f5a5c", bottom: "#d8cbb2" }, { busy: { do: "type" } }), at("teo", -3.2, 5.24, 0, "sit", 0.799, { top: "#6f7a56", bottom: "#3a4048" }, { busy: { do: "paper" } }), at("itzel", -5.4, 5.24, 0, "sit", 0.799, { top: "#e8c9a0", bottom: "#6b5a4a" }, { busy: { do: "round", with: [-6.2, 12, 1.4] } }),
   // in the lounge, and on the bench under the painted tree
-  at("vera", 4.46, -4.81, 0.62, "sit", 0.421, { top: "#c98263", bottom: "#efe4d2" }, { busy: { do: "drink" } }), at("beto", 6.82, -4.61, -0.72, "sit", 0.421, { top: "#e6dcc8", bottom: "#4f5a4a" }, { busy: { do: "talk" } }), at("dot", -7.42, 3.95, P / 2, "sit", 0.459, { top: "#8fa39a", bottom: "#3f4a52" }, { busy: { do: "talk" } }), at("rene", -5.92, 3.95, -P / 2, "sit", 0.537, { top: "#f0e8d8", bottom: "#4a4a44", skin: "#8a5a3c" }, { busy: { do: "listen" } }),
+  at("vera", 4.46, -4.81, 0.62, "sit", 0.421, { top: "#c98263", bottom: "#efe4d2" }, { busy: { do: "drink" } }), at("beto", 6.82, -4.61, -0.72, "sit", 0.421, { top: "#e6dcc8", bottom: "#4f5a4a" }, { busy: { do: "talk" } }), at("dot", -7.42, 3.95, P / 2, "sit", 0.459, { top: "#8fa39a", bottom: "#3f4a52" }, { busy: { do: "talk" } }), at("vinnie", -5.92, 3.95, -P / 2, "sit", 0.537, { top: "#f0e8d8", bottom: "#4a4a44" }, { busy: { do: "listen" } }),
 ];
 export const cafe: RoomSpec = {
   id: "sunny-cup", face: "n", h: 4.6, views: { front: 15, right: 13, back: 9 }, people, day: 8, exposure: 4.2, outside: 1.6,
