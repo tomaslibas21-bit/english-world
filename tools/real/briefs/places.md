@@ -61,7 +61,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 7 |  | colours checked at 1:16; the table's wood more orange than on the photograph; the light on the floor lies in the middle, theirs at the left |
 | room hotel | `room-hotel.jpg` | review-14 | 8.4 | 7 |  | colours checked at 1:16; the floor mirrors the windows less; the hat and the tray with glasses are missing on the round table |
 | room airport | `room-airport.jpg` | review-14 | 8.3 | 6 |  | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
-| grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
+| grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 | 01:46 | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
 | town church, from the air | `town-church.jpg` | town-4 | 8.3 | 5 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; on phones some single trees far out are too bright |
 | room market | `room-market.jpg` | review-14 | 8.4 | 6 |  | jars, sacks and higher heaps of fruit since 1:46 (its light has to arrive); the pineapples stand in the shade |
