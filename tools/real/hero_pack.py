@@ -4,7 +4,7 @@ sheet the skin is painted on (hero_skin.py needs it); `moves`: only the movement
 import numpy as np, sys, json, gzip, glob, os, time
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from human import *
-import mocap, moves
+import mocap, moves, hero_face
 from scipy.spatial import cKDTree
 WHO, DIR, MOC, OUT = sys.argv[1:5]; MODE = sys.argv[5] if len(sys.argv) > 5 else ""; MAN = WHO == "man"; Z = np.load(f"{DIR}/{WHO}-body.npz"); LIFT = np.array([0, .018 if MAN else .013, 0]); V, W, names = Z["P"] + LIFT, Z["W"], list(Z["names"]); J = {b: Z["J"][i] + LIFT for i, b in enumerate(names)}  # (they stand on the soles of their shoes)
 BONES = mocap.BONES + [f"{f}_0{i}_{s}" for s in "lr" for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2, 3)]; NB = len(BONES); IB = {b: i for i, b in enumerate(BONES)}
@@ -100,7 +100,7 @@ def pack_body():
     order, vo, m = tidy(F, len(V)); f = m[F[order]]; _, to, mt = tidy(FT[order], len(UV)); used = vo
     # (the sheet's faces keep the body's order)
     ft = FT[order]; u = ft.ravel(); _, i0 = np.unique(u, return_index=True); to = u[np.sort(i0)]; mt = -np.ones(len(UV), int); mt[to] = np.arange(len(to))
-    quant("skin", V[used], 16); cf = back(f); planes("skin_f", cf); planes("skin_t", zig(back(mt[ft]) - cf)); quant("skin_uv", UV[to], 13); wts("skin", WB[used]); morphs = {}
+    quant("skin", V[used], 16); cf = back(f); planes("skin_f", cf); planes("skin_t", zig(back(mt[ft]) - cf)); quant("skin_uv", UV[to], 13); wts("skin", WB[used]); lip, lid = hero_face.lines(V); enc = lambda a: np.clip(np.round(np.where(np.arange(len(V)) < len(a), np.pad(a, (0, len(V) - len(a))), 99.)[used] * 5), -127, 127); put("skin_lip", np.where(np.abs(enc(lip)) >= 127, -127, enc(lip)), "int8"); put("skin_lid", enc(lid), "int8"); morphs = {}
     for k in Z.files:
         if k.startswith("m_"): d = Z[k][used]; i = np.where(np.linalg.norm(d, axis=1) > 1.4e-4)[0]; s = np.abs(d).max(); planes(k + "_i", np.diff(i, prepend=0)); put(k, np.round(d[i] / s * 127).T, "int8"); morphs[k[2:]] = float(s) / 127
     return used, f, morphs
@@ -177,6 +177,8 @@ clips = hero_moves.make(WHO, J, MOC)
 for k, c in clips.items(): q = np.round(c["q"] * 8191).astype(int); planes(k + "_q", zig(np.diff(q, axis=0, prepend=0)).transpose(1, 2, 0)); planes(k + "_m", zig(np.diff(np.round(c["m"] * 1e4).astype(int), axis=0, prepend=0)).T)
 hc = None; eye = {s: V[group(f"helper-{s}-eye")] for s in "lr"}; ear = {s: V[:13380][touched(f"ears/{s}-ear-scale-incr", .03)[:13380]] for s in "lr"}; hv = V[:13380][WB[:13380, IB["head"]] > .95]; EY = eye["l"].mean(0)[1]; HC = [0, float(EY + .035), float((hv[:, 2].min() + np.percentile(hv[:, 2], 97)) / 2 - .012)]
 info = dict(bones=BONES, parents=PAR, joints=[J[b].tolist() for b in BONES], morphs=morphs, parts=dict(jaw=jaw.tolist()), lift=float(LIFT[1]), cloth=cl, clips={k: {a: b for a, b in c.items() if a not in ("q", "m")} for k, c in clips.items()}, man=MAN, hc=HC, eye={s: dict(c=((e.max(0) + e.min(0)) / 2).tolist(), r=float((e.max(0) - e.min(0)).mean() / 2)) for s, e in eye.items()}, ears={s: dict(lo=e.min(0).tolist(), hi=e.max(0).tolist()) for s, e in ear.items()}, head=dict(lo=hv.min(0).tolist(), hi=hv.max(0).tolist()), belt=float(PEL + .05), vpt=float(SH), neck=NK.tolist())
+_r8 = [v for v in hero_face.mouth_lines()[8] if abs(V[v, 0]) < .0008]; _nz = np.where((np.arange(len(V)) < 13380) & (np.abs(V[:, 0]) < .012) & (V[:, 1] < EY - .02) & (V[:, 1] > EY - .06))[0]; _nz = V[_nz[V[_nz, 2].argmax()]]; _FA = hero_face.FACE[WHO]
+info["face"] = dict(mouth=dict(y=float(V[_r8, 1].mean()), z=float(V[_r8, 2].mean()), half=_FA["lips"]["half"] / 1000), nose=_nz.tolist(), chin=float(V[:13380][(np.abs(V[:13380, 0]) < .006) & (V[:13380, 2] > EY * 0 + eye["l"].mean(0)[2]) & (V[:13380, 1] < EY - .085) & (V[:13380, 1] > EY - .14), 1].min()), lids=dict(inner=_FA["inner"], outer=_FA["outer"], top=_FA["top"], low=_FA["low"], crease=_FA["crease"]))
 if MAN: info["buttons"] = (np.load(f"{DIR}/man-shirt-cloth.npz")["buttons"] + np.r_[LIFT, 0, 0, 0]).round(4).tolist()
 out = b""; ar = {}
 for k, (r, n, t) in arrays.items(): ar[k] = [len(out), n, t]; out += r

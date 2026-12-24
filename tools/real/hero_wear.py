@@ -186,7 +186,8 @@ else:
     G["shorts"] = dict(keep=(P0[:, 1] < PEL + .150) & (P0[:, 1] > LO - .07) & (ARM < .3), out=lambda p, a, t: .0035 + .003 * smooth(PEL + .10, PEL, p[:, 1]) + .013 * smooth(PEL - .06, LO, p[:, 1]), cuts=[lambda v, L: Y(v) - LO - .012 * smooth(.02, .16, np.abs(v[:, 0])), lambda v, L: PEL + .118 - Y(v)], seams=[outseam, middle], soft=4, pin=lambda v, L: smooth(Y(v).max() - .06, Y(v).max() - .02, Y(v)), bend=4, stiff=45, snug=.0034)
     TOPH = PEL + .190; line = lambda v: SH[1] - .062 + 2.2 * v[:, 0] ** 2; strap = lambda v: .0125 - np.abs(np.abs(v[:, 0]) - .082 + (Y(v) - SH[1]) * .25); scoop = lambda v, L: -np.minimum(np.where(fr(v) > -.03, Y(v) - line(v), Y(v) - (SH[1] - .10)), -strap(v))
     G["top"] = dict(keep=(P0[:, 1] > TOPH - .05) & (P0[:, 1] < NECK[1] - .02) & (ARM < .4), out=lambda p, a, t: p[:, 1] * 0 + .004, cuts=[scoop, lambda v, L: Y(v) - TOPH], seams=[lambda v, L: v[:, 2] - (NECK[2] - .010)], soft=3, tight=True)
-neck_cut = lambda v, L: -np.where(L[:, 0] < .4, np.minimum(Rn - axis_d(v), (Y(v) - (NECK[1] - .075 + .062 * back(v))) * 2), -1.0); open_cut = vee if MAN else lambda v, L: -np.where((fr(v) > 0) & (L[:, 0] < .5), gap_(Y(v)) - np.abs(v[:, 0]), -1.0)
+Rn_ = (lambda v: Rn - .0125 * smooth(.35, .95, back(v))) if MAN else (lambda v: Rn)
+neck_cut = lambda v, L: -np.where(L[:, 0] < .4, np.minimum(Rn_(v) - axis_d(v), (Y(v) - (NECK[1] - .075 + .062 * back(v))) * 2), -1.0); open_cut = vee if MAN else lambda v, L: -np.where((fr(v) > 0) & (L[:, 0] < .5), gap_(Y(v)) - np.abs(v[:, 0]), -1.0)
 G["shirt"] = dict(keep=keep, out=out, cuts=[hem, sleeve, neck_cut, open_cut], seams=[side_seam, armhole], soft=3, shape=shape, pin=lambda v, L: np.maximum(np.where(L[:, 0] < .4, smooth(Rn + .035, Rn + .004, axis_d(v)) * (Y(v) > NECK[1] - .13), 0), tuck(v, L) if MAN else 0), bend=.55 if MAN else .4, stiff=22, over=["trousers"] if MAN else ["top"], loose=(lambda v, L: np.where(L[:, 0] > .5, .024 + .038 * smooth(.55, 1.05, L[:, 1]), .012 + .026 * np.exp(-((Y(v) - PEL - .13) / .09) ** 2) * (1 + back(v)) + .01 * smooth(SH[1] - .1, PEL, Y(v)))) if MAN else (lambda v, L: np.where(L[:, 0] > .5, .02, .015)))
 def calm(v, f, n, k=.35, hold=None):
     """Takes the fine tremble out of draped cloth, its edges along themselves."""
@@ -207,7 +208,22 @@ def dress(nm):
     if g.get("snug"):  # (the waistband hugs the waist)
         T = BVHTree.FromPolygons([tuple(x) for x in P[:13380]], [list(q) for q in body_f]); top_ = r[:, 1].max(); w = smooth(top_ - .070, top_ - .026, r[:, 1])
         for k in np.where(w > .01)[0]: c, n, _, _ = T.find_nearest(tuple(r[k])); c, n = np.array(c), np.array(n); r[k] += n * ((g["snug"] - (r[k] - c) @ n) * w[k])
+    if MAN and nm == "shirt": r = bridged(r, f1, L1)
     r = trim(r, f1, 10 if nm == "shirt" else 4); return dict(v=r, f=f, f1=f1, L=L1, n=len(v), uv=uv, ft=ft, piece=piece, own=own)
+def bridged(v, f, L):
+    """Behind and below the waist the cloth spans from one side of the seat to the other."""
+    v = v.copy(); t = (L[:, 0] < .4) & (v[:, 2] < NECK[2] - .01); add = np.zeros(len(v)); Y0 = np.arange(v[t, 1].min() - .01, PEL + .16, .008)
+    for y in Y0:
+        q = t & (np.abs(v[:, 1] - y) < .010); m = t & (np.abs(v[:, 1] - y) <= .004)
+        if q.sum() < 12 or not m.any(): continue
+        p = v[q][:, [0, 2]]; p = p[np.argsort(p[:, 0])]; H = []
+        for a in p:  # (the outer line of the slice: the lower hull, since behind is less than 0)
+            while len(H) > 1 and (H[-1][0] - H[-2][0]) * (a[1] - H[-2][1]) - (H[-1][1] - H[-2][1]) * (a[0] - H[-2][0]) <= 0: H.pop()
+            H.append(a)
+        H = np.array(H); add[m] = np.minimum(0, np.interp(v[m, 0], H[:, 0], H[:, 1]) - v[m, 2])
+    k = smooth(PEL + .15, PEL + .02, v[:, 1]) * .88; mv = np.zeros_like(v); mv[:, 2] = add * k * smooth(.155, .115, np.abs(v[:, 0])); f = np.asarray(f); a = np.concatenate([f[:, 0], f[:, 1], f[:, 2], f[:, 3]]); b = np.concatenate([f[:, 1], f[:, 2], f[:, 3], f[:, 0]]); d = np.maximum(np.bincount(a, minlength=len(v)), 1)
+    for _ in range(4): mv = .4 * mv + .6 * np.stack([np.bincount(a, mv[b, j], len(v)) for j in range(3)], 1) / d[:, None]
+    print("  spanned behind, most", round(float(-mv.min()) * 1000, 1), "mm"); return v + mv
 def trim(v, f, n):
     """Open edges run on smoothly; what lies next to them goes along."""
     f = np.asarray(f); a = np.concatenate([f[:, 0], f[:, 1], f[:, 2], f[:, 3]]); b = np.concatenate([f[:, 1], f[:, 2], f[:, 3], f[:, 0]]); ok = a != b; E, c = np.unique(np.sort(np.c_[a[ok], b[ok]], 1), axis=0, return_counts=True); R = E[c == 1]; x, y = np.concatenate([R[:, 0], R[:, 1]]), np.concatenate([R[:, 1], R[:, 0]]); d = np.bincount(x, minlength=len(v)); on = d == 2; w = v.copy()
@@ -240,11 +256,22 @@ def lay_on(T, x, off): c, n, _, _ = T.find_nearest(tuple(x)); c, n = np.array(c)
 SKIN = BVHTree.FromPolygons([tuple(x) for x in P[:13380]], [list(q) for q in body_f])
 def clear_skin(x, d): c, n, _, _ = SKIN.find_nearest(tuple(x)); c, n = np.array(c), np.array(n); s = (x - c) @ n; return x + n * max(0, d - s)
 def collar(shirt):
-    T = tree(shirt); C_ = Lay(); NK = J["neck_01"]; ad = lambda v: np.hypot(v[:, 0], (v[:, 2] - NK[2] + .004) * .95); V_, L_ = shirt["v"], shirt["L"]; near = V_[(ad(V_) < Rn + .022) & (V_[:, 1] > NK[1] - .11) & (L_[:, 0] < .4)]; ph = np.arctan2(near[:, 0], near[:, 2] - NK[2]); crn = np.abs(ph[near[:, 2] > NK[2]]); f0 = max(.30, float(np.percentile(crn, 1)) + .012); print("  collar from", round(f0, 2)); ww = .054 if MAN else .050; tip = .40 if MAN else .22; edge = V_[(L_[:, 0] < .4) & (V_[:, 2] > NK[2] + .02)]
-    def rim(f): d = np.abs((ph - f + np.pi) % (2 * np.pi) - np.pi); k = np.exp(-(d / .16) ** 2) * np.exp(-np.maximum(0, ad(near) - Rn) / .006); return (near * k[:, None]).sum(0) / k.sum()
+    T = tree(shirt); C_ = Lay(); NK = J["neck_01"]; ad = lambda v: np.hypot(v[:, 0], (v[:, 2] - NK[2] + .004) * .95); V_, L_ = shirt["v"], shirt["L"]; near = V_[(ad(V_) < Rn + .030) & (V_[:, 1] > NK[1] - .11) & (L_[:, 0] < .4)]; ph = np.arctan2(near[:, 0], near[:, 2] - NK[2]); crn = np.abs(ph[near[:, 2] > NK[2]]); f0 = max(.30, float(np.percentile(crn, 1)) + .012); print("  collar from", round(f0, 2)); ww = .054 if MAN else .050; tip = .40 if MAN else .22; edge = V_[(L_[:, 0] < .4) & (V_[:, 2] > NK[2] + .02)]
+    def rim(f): d = np.abs((ph - f + np.pi) % (2 * np.pi) - np.pi); ok = np.exp(-(d / .16) ** 2); lo = ad(near)[d < .20].min() if (d < .20).any() else Rn; k = ok * np.exp(-np.maximum(0, ad(near) - lo - .001) / .006); return (near * k[:, None]).sum(0) / k.sum()
     def leaf(a, b):
         f = f0 + a * (2 * np.pi - 2 * f0); p = rim(f); e = min(a, 1 - a); bk = smooth(.05, .35, e); D = np.array([np.sin(f), 0, np.cos(f)]); D = D + np.array([0, -.35, .55 if not MAN else .30]) * (1 - smooth(0, .22, e)); D /= np.linalg.norm(D); w = ww * (1 + tip * (1 - smooth(0, .16, e))) * (1 - .14 * bk); x = p + D * w * b + np.array([0, -.030 * b * (1 - smooth(0, .12, e)), 0]); y, n = lay_on(T, x, .0050 * min(1, b * 4) + .0032 * np.sin(np.pi * b)); return y + np.array([0, ((.020 if MAN else .012) + (.012 if MAN else .014) * bk + (.027 if MAN else .014) * smooth(.14, .47, e)) * (1 - b) ** 1.7, 0]) - D * .006 * (1 - b) ** 3
-    C_.sheet(leaf, 56, 6, 3)
+    if MAN:
+        # his: a stand of 3 cm close to the neck, and the leaf folded down over it, just past the seam behind and to its points in front
+        def round_neck(f, y):
+            O = np.array([np.sin(f), 0, np.cos(f)]); r = 0
+            for dy in (-.006, 0, .006): h = SKIN.ray_cast((0, y + dy, NK[2] + .002), tuple(O), .12); r = max(r, h[3] or 0)
+            return r or .06
+        side = max(rim(f)[1] for f in np.arange(1.1, 2.1, .1)); print("  seam: front %.3f side %.3f back %.3f" % (rim(f0)[1], side, rim(np.pi)[1]))
+        def fold(a):
+            f = f0 + a * (2 * np.pi - 2 * f0); p = rim(f); e = min(a, 1 - a); O = np.array([np.sin(f), 0, np.cos(f)]); y = max(p[1] + .009 + .006 * smooth(.02, .3, e), (side + .010 + .006 * smooth(.25, .5, e)) * smooth(.10, .30, e) + (p[1] + .009) * (1 - smooth(.10, .30, e))); r0 = np.hypot(p[0], p[2] - NK[2] - .002); r1 = round_neck(f, y) + .0075; r = r0 - .003 + (min(r1, r0 + .004) - r0 + .003) * smooth(.06, .34, e); return np.array([O[0] * r, y, NK[2] + .002 + O[2] * r]), p, O, e
+        def leaf(a, b):
+            f = f0 + a * (2 * np.pi - 2 * f0); F_, p, O, e = fold(a); D = O + np.array([0, -.35, .30]) * (1 - smooth(0, .22, e)); D /= np.linalg.norm(D); bk = smooth(.05, .40, e); w = (ww * (1 + tip * (1 - smooth(0, .16, e)))) * (1 - bk) + .012 * bk; end = p + D * w + np.array([0, -.030 * (1 - smooth(0, .12, e)), 0]); end, _ = lay_on(T, end, .0042); mid = F_ + O * (.0065 + .006 * bk) + (end - F_) * (.12 + .22 * (1 - bk)) + np.array([0, .0035, 0]); x = F_ * (1 - b) ** 2 + mid * 2 * b * (1 - b) + end * b * b; c, n, _, _ = T.find_nearest(tuple(x)); c, n = np.array(c), np.array(n); d = (x - c) @ n; low = .0036 + .0022 * np.sin(np.pi * b); return x + n * max(0, low - d) * min(1, b * 5)
+    C_.sheet(leaf, 56, 8 if MAN else 6, 2 if MAN else 3)
     def stand(a, b): f = f0 + a * (2 * np.pi - 2 * f0); O = np.array([np.sin(f), 0, np.cos(f)]); t = leaf(a, 0) - O * .0022 - np.array([0, .0012, 0]); q = rim(f) - O * .0030 + np.array([0, -.004, 0]); x = t * (1 - b) + q * b - O * .0020 * np.sin(np.pi * b); return clear_skin(x, .0030)
     C_.sheet(stand, 56, 3, 1); y0, y1 = rim(f0)[1] - .001, (VEE + .012 if MAN else NK[1] - .20)
     for k in (1, -1):

@@ -16,7 +16,7 @@ SPEC = dict(
         "torso/measure-waist-circ-decr": 0.35, "hip/hip-scale-horiz-incr": 0.12, "buttocks/buttocks-volume-incr": 0.26, "stomach/stomach-tone-incr": 0.6, "neck/neck-scale-vert-decr": 0.40, "breast/breast-volume-vert-up": 0.2, "legs/l-lowerleg-muscle-incr": 0.15, "legs/l-upperleg-fat-decr": 0.12}))
 TALL = dict(man=1.82, woman=1.69); SOLE = dict(man=0.0, woman=0.0)
 FACE = dict(man={"mouth-corner-puller": 0.12, "mouth-compression": 0.15, "eyebrows-left-extern-up": 0.1, "eyebrows-right-extern-up": 0.1}, woman={"mouth-corner-puller": 0.2, "eyebrows-left-extern-up": 0.2, "eyebrows-right-extern-up": 0.2})
-MORPHS = {"smile": {"mouth-corner-puller": 1.0, "mouth-part-later": 0.25, "eye-left-slit": 0.22, "eye-right-slit": 0.22}, "open": {"mouth-open": 0.75}, "wide": {"mouth-retraction": 0.7, "mouth-part-later": 0.35}, "round": {"mouth-pursing": 0.62, "mouth-protusion": 0.25}, "press": {"mouth-compression": 0.8}, "blink": {"eye-left-closure": 1.0, "eye-right-closure": 1.0},
+MORPHS = {"smile": {"mouth-corner-puller": 1.0, "eye-left-slit": 0.18, "eye-right-slit": 0.18}, "open": {"mouth-open": 0.75}, "wide": {"mouth-retraction": 0.7, "mouth-part-later": 0.35}, "round": {"mouth-pursing": 0.62, "mouth-protusion": 0.25}, "press": {"mouth-compression": 0.8}, "blink": {"eye-left-closure": 1.0, "eye-right-closure": 1.0},
           "brows": {"eyebrows-left-up": 0.8, "eyebrows-right-up": 0.8}, "frown": {"eyebrows-left-down": 0.7, "eyebrows-right-down": 0.7}, "worry": {"eyebrows-left-inner-up": 0.8, "eyebrows-right-inner-up": 0.8}, "squint": {"eye-left-slit": 0.6, "eye-right-slit": 0.6}}
 CURL = dict(index=(-2, 8, 7), middle=(-2, 15, 10), ring=(3, 18, 12), pinky=(5, 19, 13))
 def expr_(names, race): return sum(target(f"expression/units/{r}/{n}") * rw * k for n, k in names.items() for r, rw in race.items())
@@ -61,7 +61,10 @@ def body(who):
         out[key] = (P, J)
     gy, up = out["rest"][0][:13380, 1].min(), TALL[who] / np.ptp(out["rest"][0][:13380, 1])
     for key, (P, J) in list(out.items()): out[key] = ((P - [0, gy, 0]) * up, {k: (v - [0, gy, 0]) * up for k, v in J.items()})
-    return dict(P=out["rest"][0], J=out["rest"][1], raised=out["raised"][0], raisedJ=out["raised"][1], half=out["half"][0], names=names, W=W, M={k: expr_(e, race) * .1 * up for k, e in MORPHS.items()}, up=up)
+    # the finer shape of the face; shut eyes belong to it
+    import hero_face; heads = np.zeros(len(W)); heads = W[:, names.index("head")]; mv, shut = hero_face.sculpt(out["rest"][0], who, heads)
+    for key, (P, J) in list(out.items()): out[key] = (P + mv, J)
+    return dict(P=out["rest"][0], J=out["rest"][1], raised=out["raised"][0], raisedJ=out["raised"][1], half=out["half"][0], names=names, W=W, M={**{k: expr_(e, race) * .1 * up for k, e in MORPHS.items()}, "blink": shut}, up=up)
 if __name__ == "__main__":
     who, dirn = sys.argv[1], sys.argv[2]; B = body(who); P, J = B["P"], B["J"]; np.savez(f"{dirn}/{who}-body.npz", P=P, W=B["W"], names=np.array(B["names"]), J=np.array([J[b] for b in B["names"]]), raised=B["raised"], raisedJ=np.array([B["raisedJ"][b] for b in B["names"]]), half=B["half"], up=B["up"], man=who == "man", **{"m_" + k: d for k, d in B["M"].items()})
     print(who, "tall", np.ptp(P[:13380, 1]).round(3), "shoulders", (J["upperarm_l"][0] * 2).round(3), "chest", np.ptp(P[:13380][(np.abs(P[:13380, 1] - J["upperarm_l"][1] + .08) < .01) & (np.abs(P[:13380, 0]) < J["upperarm_l"][0]), 2]).round(3))

@@ -18,6 +18,14 @@ Done
   when turning, a crouch, push, leap and landing for a jump; arms that swing past their own clothes. Measured with `S.check`
   (`sample/check.ts`): hands and forearms stay 1 cm and more clear of the body, a standing foot slides under 1 cm, soles are at
   most 0.5 cm in the ground.
+- Faces (24 December, noon): lids of a real person's size that lie on the eyeball, eyes with a brown iris behind clear water, a
+  dark lash line and shade under the lids, lips with an edge of their own that close at rest, brows, lashes and hairlines of
+  hairs as thin as real ones (drawn see-through, `fineMaterial` in `hero-hair.ts`), pores, stubble or freckles, dull and oily
+  places drawn when they are made (`hero-skin.ts`: nothing to download), hairlines lower, his ridge of the brow over the eyes.
+  The shape comes from `tools/real/hero_face.py`: all measures are in one table there. Both are true to life in the sun and in
+  the shade, on phones too.
+- His hair falls into strands on top and fades out in the neck; hers lies closer, behind one shoulder and in front of the other.
+  His collar is folded down round the neck, his shirt spans the seat behind, his sunglasses rest on the shirt.
 - Standing: weight on one leg (hips to that side, the other knee soft), feet turned out 10 to 12 degrees, knees over the feet:
   thigh and calf share one hinge that follows the foot (before, the knee bent 13 degrees inwards of where the leg pointed). A foot
   that points the wrong way after a turn takes a small step. Measured still, just stopped and turned on the spot.
@@ -43,4 +51,5 @@ For whoever moves the learner (`play.ts`, `cinematic.ts`)
 
 Pictures: `/home/claude/wt/shots/hero/`
 
-Next: fewer triangles for phones, things to hold (cup, phone), talking close up, every layer checked for flicker.
+Next (review 3): running (steps and knees), stopping and starting, the jump, hips against chest, standing alive, fingertips in
+the shade, hair and hem that follow late, a look at the taxi. Then the rest of review 2, phones, things to hold, talking close up.
