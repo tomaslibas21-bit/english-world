@@ -16,7 +16,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 20:59 |  |
 | room apartments | `room-apartments.jpg` | review-14 | 6.4 | 4 |  | the painter's cloth and the sofa's lie too stiff; the view through the windows is flat |
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | 21:13 |  |
-| room town-hall | `room-town-hall.jpg` | review-14 | 5.5 | 3 | 21:11 |  |
+| room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 |  | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 5.5 | 3 | 21:16 |  |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 5.6 | 3 | 21:16 |  |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.0 | 4 |  | the garden behind the windows is blurred; no hard patches of sun by the hammock |
