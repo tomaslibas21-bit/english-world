@@ -32,7 +32,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game cinema |  | review-13, review-15 | 7.8 | 6 |  | hair in thick strands from near; the wall under the stage is plain |
 | game photo walk |  | review-13, review-15 | 7.8 | 5 | 00:21 | the piñatas' paper has no cut fringe; the bandstand fits only in part on a phone; the game on a computer's size not seen |
 | game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
-| game boat, open sea |  | review-13, review-15 | 7.8 | 3 | 00:12 | the wake's end is short; the helm is empty of things; faraway cays a little flat |
+| game boat, open sea |  | review-13, review-15 | 8.0 | 4 |  | the helm is empty of things; faraway cays a little flat; the run itself with its buoys not seen on this machine |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.1 | 5 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood; the picture has less depth of colour |
 | room office | `room-office.jpg` | review-14 | 8.2 | 6 |  | the last light has to arrive; the rucksack under the high table is plain; the floor mirrors less than in the photograph; the name's letters a little ragged from far off |

@@ -113,6 +113,7 @@ export class Boats {
         diffuseColor.rgb *= .86 + .2 * w3 + .07 * w1; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .69, .6), smoothstep(.62, .82, w2) * .35 * smoothstep(.5, .1, abs(up - .1)));
         float edge = smoothstep(.09, .0, up + (w1 - .5) * .07) * smoothstep(-.16, -.02, up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .115, .06), edge * .55); float wetK = smoothstep(.22, .03, up + (w1 - .5) * .16); diffuseColor.rgb *= 1. - .22 * wetK;`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(vR.x + (w1 - .5) * .22 + .12 * w2, .06, 1.) * (1. - .55 * wetK);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vR.y;"); }, "boat");
+    this.mat.shadowSide = THREE.BackSide; /* (both sides in the shadow's picture threw a weave of fine dots on her white walls) */
     this.maskM.name = "boat-mask";
   }
   /** One boat; the group's place is the game's mesh's. */
