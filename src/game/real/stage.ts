@@ -3,6 +3,7 @@
 // "cinematic" world style and by the sample page (sample/).
 import { makeLitter } from "./town/litter";
 import * as THREE from "three";
+import type { Field } from "./person";
 import { FILM_GLSL, SUN, SUN_COLOR, installFilm, makeSky } from "./light";
 import { FAR, FAR_R, MOVES, SURFACES_USED, readyWalker, type Look, type Tier } from "./materials";
 import { buildPlants, buildTrunks, makeForest, type Plants } from "./plants";
@@ -22,7 +23,7 @@ export const LIGHT_SCALE = 2.4;
 export interface StageAssets { clouds: string; light: ((z: Zone) => string) | null; field?: string }
 /** The light over the ground, for whoever walks there (tools/real/bake.py ... field): x from, z from, 1 / width, 1 / depth. */
 export const FIELD_AT = new THREE.Vector4(-114, -76, 1 / 252, 1 / 164);
-export interface Stage { tier: Tier; group: THREE.Group; /** the shapes before they were put together, for the light bake (development only: they are large) */ kits: Kits | null; plants: Plants; cars: Cars; traffic: Traffic; /** how many cars at the head of the list are parked */ parked: number; /** draws the shadows again (something still has changed) */ again(): void; moving: THREE.Scene; sun: THREE.DirectionalLight; env: THREE.Texture | null; field: { map: THREE.Texture; at: THREE.Vector4 } | undefined; time: { value: number }; look: Look; /** how much wider the eyes open where they stand: 1 in the sun, up to 1.42 in deep shade */ adapt(dt: number, x: number, z: number): number; update(dt: number, eye?: THREE.PerspectiveCamera, me?: THREE.Vector3): void; people: { at: { x: number; z: number }[] }; dispose(): void }
+export interface Stage { tier: Tier; group: THREE.Group; /** the shapes before they were put together, for the light bake (development only: they are large) */ kits: Kits | null; plants: Plants; cars: Cars; traffic: Traffic; /** how many cars at the head of the list are parked */ parked: number; /** draws the shadows again (something still has changed) */ again(): void; moving: THREE.Scene; sun: THREE.DirectionalLight; env: THREE.Texture | null; field: Field | undefined; time: { value: number }; look: Look; /** how much wider the eyes open where they stand: 1 in the sun, up to 1.42 in deep shade */ adapt(dt: number, x: number, z: number): number; update(dt: number, eye?: THREE.PerspectiveCamera, me?: THREE.Vector3): void; people: { at: { x: number; z: number }[] }; dispose(): void }
 
 /** The green edge of the land all round but for the sea: a painted band far off. */
 function treeline(tier: Tier): THREE.Mesh {

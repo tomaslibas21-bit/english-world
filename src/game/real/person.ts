@@ -122,17 +122,22 @@ export function contactMaterial(): THREE.MeshBasicMaterial {
 }
 export const contactShape = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
-export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; ao?: boolean; field?: { map: THREE.Texture; at: THREE.Vector4 } }
+/** The light where people walk: `map` over the ground of the place, `at`: x from, z from, 1 / width, 1 / depth. What the
+ *  materials read is in `u`, shared by everybody made with this field: indoors the room's own light is put there
+ *  (rooms/room.ts), from six sides instead of two (from +x, -x, above, below, +z, -z, one tile over the other). */
+export interface Field { map: THREE.Texture; at: THREE.Vector4; u?: { uField: { value: THREE.Texture }; uFieldAt: { value: THREE.Vector4 }; uFieldK: { value: number }; uFieldSix: { value: number } } }
+export const fieldOf = (F: Field) => (F.u ??= { uField: { value: F.map }, uFieldAt: { value: F.at }, uFieldK: { value: 9.42 }, uFieldSix: { value: 0 } });
+export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; ao?: boolean; field?: Field }
 /** All a person's materials start here: his own shadow, the street's shadows from 0.9 m off, his resting shape in `vB`. */
 export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; move?: string; vertMain?: string; late?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5);
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px }, o.uniforms, F ? { uField: { value: F.map }, uFieldAt: { value: F.at } } : {});
+    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px }, o.uniforms, F ? fieldOf(F) : {});
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "attribute float aO; varying float vO;" : ""} ${o.vert ?? ""}`).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o.move ?? ""))
       .replace("#include <project_vertex>", `#include <project_vertex>\nvB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${L.ao ? "vO = aO;" : ""} ${o.late ?? ""}`);
     const dir = THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gOwn;").replaceAll("directionalLightShadow.shadowBias", `directionalLightShadow.shadowBias - ${clear}`);
     let f = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", `#include <common>
-      varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "varying float vO;" : ""} ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
+      varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "varying float vO;" : ""} ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt; uniform float uFieldK, uFieldSix; vec3 tile6(vec2 u, float i){ vec3 c = texture2D(uField, vec2(u.x, (i + .02 + u.y * .96) / 6.)).rgb; return c * c; }" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
       float ownShade(){ if (vOwn.x < 0. || vOwn.y < 0. || vOwn.x > 1. || vOwn.y > 1. || vOwn.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${taps}; i++) { float r = sqrt((float(i) + .5) / ${taps}.), a = float(i) * 2.39996; s += texture(ownMap, vec3(vOwn.xy + vec2(cos(a), sin(a)) * r * ownR, vOwn.z - .0004)); } return s / ${taps}.; }
       float ph(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ph(i), ph(i + vec2(1., 0.)), f.x), mix(ph(i + vec2(0., 1.)), ph(i + vec2(1., 1.)), f.x), f.y); }
@@ -143,7 +148,7 @@ export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParam
     if (o.color) f = f.replace("#include <color_fragment>", "#include <color_fragment>\n" + o.color);
     if (o.rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + o.rough);
     if (o.normal) f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + o.normal);
-    const field = F ? `{ vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec2 fu = clamp((vWp.xz - uFieldAt.xy) * uFieldAt.zw, 0., 1.); vec3 fa = texture2D(uField, vec2(fu.x, .008 + fu.y * .484)).rgb, fb = texture2D(uField, vec2(fu.x, .508 + fu.y * .484)).rgb; vec3 fl = mix(fb * fb, fa * fa, wn.y * .5 + .5) * 9.42; fl = pow(fl, vec3(.88)); iblIrradiance = fl; radiance *= clamp(dot(fl, vec3(.36)), .06, 1.); }\n` : "";
+    const field = F ? `{ vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix); vec2 fu = clamp((vWp.xz - uFieldAt.xy) * uFieldAt.zw, 0., 1.); vec3 fl; if (uFieldSix > .5) { vec3 q = wn * wn; fl = q.x * tile6(fu, wn.x > 0. ? 0. : 1.) + q.y * tile6(fu, wn.y > 0. ? 2. : 3.) + q.z * tile6(fu, wn.z > 0. ? 4. : 5.); } else { vec3 fa = texture2D(uField, vec2(fu.x, .008 + fu.y * .484)).rgb, fb = texture2D(uField, vec2(fu.x, .508 + fu.y * .484)).rgb; fl = mix(fb * fb, fa * fa, wn.y * .5 + .5); } fl = pow(fl * uFieldK, vec3(.88)); iblIrradiance = fl; radiance *= uFieldSix > .5 ? 1. : clamp(dot(fl, vec3(.36)), .06, 1.); }\n` : "";
     const ao = L.ao ? "{ float q = clamp(vO, 0., 1.); vec3 c = pow(vec3(q), vec3(.82, 1.05, 1.15)); iblIrradiance *= c; irradiance *= c; radiance *= q; }" : ""; if (o.ambient || field || ao) f = f.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n" + field + (o.ambient ?? "") + ao);
     sh.fragmentShader = f;
   };
