@@ -42,7 +42,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 |  | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
 | town gas station | `town-gas.jpg` | town-4 | 8.1 | 6 | | paving pinker than on the photograph; trunks smoother; the lawn's bare patch is large; the east part's light has to arrive |
-| town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 | 00:54 | slabs and pavement meet in a hard line; leaves of the tree in front |
+| town police, by the square | `town-police.jpg` | town-4 | 8.2 | 5 |  | the slabs are three times as large as the pavers beside them; window frames brighter red than the photograph's; nobody walks there close to |
 | town park | `town-park.jpg` | town-4 | 8.2 | 6 |  | no spots of shade on the paving (the sun comes from the crossing, no place for a tree); on phones the shrubs in front are finer and paler than the photograph's hibiscus |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
@@ -53,7 +53,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
 | room museum | `room-museum.jpg` | review-14 | 8.1 | 5 | 00:58 | the stela's carving is coarser than on the photograph, the floor mirrors less; visitors a little stiff; the last light has to arrive (made here at 1024, new shapes at 0:20) |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
-| town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 | 00:59 | the canopy without its seams; slabs less stained than theirs |
+| town lotería tables | `town-loteria.jpg` | town-4 | 8.1 | 5 |  | the canopy hangs nearer to the camera than on the photograph; few people at the first table; hair of the old man is one smooth piece |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 | 00:52 | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.1 | 5 |  | clouds larger and lower than the photograph's small white ones; the wet sand beside the posts grey and flat; the chimney's white wall is missing under its two pots |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:53 | the rock under the lighthouse is of smooth blocks; clouds alike |
