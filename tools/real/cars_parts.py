@@ -104,7 +104,7 @@ def gauge(c, name, x, y, z, r, tip=.0, half=False):
     q = c.q; T = rot([1, 0, 0], tip) @ rot([0, 1, 0], np.pi); at = A([x, y, z]); c.add("chrome", lathe([(-.004, r + .009), (.006, r + .008), (.010, r + .003), (.008, r - .001), (0, r - .001)], q.n(28), axis=(0, 0, 1)).turn(T).move(at), "body", half); c.add("sheet", M(*disc(r, .001, name, q.n(24))).turn(T).move(at), "body", half)
 def headlamp(c, x, y, z, r, ringed=.02, kind="chrome", clear=.022):
     q = c.q; n = q.n(32, 12); Z = (0, 0, 1); p = (x, y, z)
-    if ringed: c.add(kind, lathe([(-.035, r + ringed + .002), (-.004, r + ringed), (.008, r + ringed * .75), (.012, r + ringed * .35), (.008, r), (-.006, r - .003)], n, p, Z, ang=.7))
+    if ringed: c.add(kind, lathe([(-.035, r + ringed + .002), (-.004, r + ringed), (.008, r + ringed * .75), (.012, r + ringed * .35), (.008, r), (-.006, r - .003)], n, p, Z, ang=.7).dear(4.))
     c.add("mirror", lathe([(-.008 - .075 * (1 - (t / r) ** 2), max(t, .0005)) for t in np.linspace(r * .99, 0, q.n(7, 3))], n, p, Z, ang=1.)); c.add("bulb", lathe([(-.062, .012), (-.035, .012), (-.026, .008), (-.024, .0005)], q.n(12, 5), p, Z)); c.add("lens", lathe([(-.004 + clear * (1 - (t / r) ** 2), max(t, .0005)) for t in np.linspace(r * .995, 0, q.n(6, 3))], n, p, Z, ang=1.))
 def lamp(c, kind, x, y, z, rx, ry, h=.018, dirz=1, bezel=.008, axis=None):
     """a round or oval lamp of coloured glass in a bright ring"""
@@ -228,7 +228,7 @@ def mirror_(c, at, w=.19, h=.115, kind="paint", foot=(-.055, -.03, .03)):
     """an outside mirror in its shell"""
     q = c.q; p = A(at, float)
     def wp(v): o = v.copy(); t = v[:, 2] / .045; o[:, 0] *= 1 - .10 * np.maximum(t, 0); o[:, 1] *= 1 - .14 * np.maximum(t, 0); o[:, 2] += .02 * (1 - (v[:, 0] / (w / 2)) ** 2) * (t > 0); return o
-    c.add(kind, rbox((w, h, .09), .034, (3, 2, 1), q.n(3, 1), wp, p, .9), "door"); a = outline([(-w / 2 + .012, -h / 2 + .012), (w / 2 - .012, -h / 2 + .012), (w / 2 - .012, h / 2 - .012), (-w / 2 + .012, h / 2 - .012)], .028, 4); v, f = flat(a); c.add("mirror", M(np.c_[-v[:, 0], v[:, 1], v[:, 0] * 0 - .0462] + p, np.broadcast_to([0, 0, -1.], (len(v), 3)), f), "door"); c.add("black", rbox((.07, .045, .05), .014, seg=q.n(2, 1), at=p + [-w / 2 - .012, foot[1], .01]), "door")
+    c.add(kind, rbox((w, h, .09), .034, (3, 2, 1), q.n(3, 1), wp, p, .9).dear(2.), "door"); a = outline([(-w / 2 + .012, -h / 2 + .012), (w / 2 - .012, -h / 2 + .012), (w / 2 - .012, h / 2 - .012), (-w / 2 + .012, h / 2 - .012)], .028, 4); v, f = flat(a); c.add("mirror", M(np.c_[-v[:, 0], v[:, 1], v[:, 0] * 0 - .0462] + p, np.broadcast_to([0, 0, -1.], (len(v), 3)), f).dear(5.), "door"); c.add("black", rbox((.07, .045, .05), .014, seg=q.n(2, 1), at=p + [-w / 2 - .012, foot[1], .01]), "door")
 def handle(c, S, z, y, piece, w=.15, kind="paint", bright=False):
     """a door handle: a black dish with round ends, a bar over it, the lock's button"""
     q = c.q; e = S.side([(z - w / 2, y), (z, y), (z + w / 2, y)]); n = S.normal(e); p = e[1] + n[1] * .0004; t = unit(e[0] - e[2]); u = np.cross(n[1], t); u = u if u[1] > 0 else -u; r = np.cross(u, n[1]); o = outline([(-w / 2, -.019), (w / 2, -.019), (w / 2, .019), (-w / 2, .019)], .017, 4 if q.k > .8 else 2)

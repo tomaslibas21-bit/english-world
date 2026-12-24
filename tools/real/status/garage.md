@@ -22,7 +22,7 @@ Second round (24 Dec, evening). What is new, and where to turn it:
 To look: `cars.mjs` (page), `QUICK=1` before `cars.py pack` for a first look in 20 s (near level, rough light; pack in full afterwards), `cars_street.mjs`: the parked cars where they stand in town (needs some 4 GB; `--phone` less).
 
 Levels: 0 near (to 13 m, phones 7.5 m), 1 (to 38 / 24 m), 2, 3. Look at all of them after a change: `cars.mjs` with `lod` 0, 20, 60, 200. `ONLY=pc` or `ONLY=-s` packs one of the two tiers.
-Triangles: 56,000 / 11,000 / 2,450 / 880, phones 19,400 / 4,800 / 1,900 / 640 (before: 53,000 to 86,000 / 11,000 / 6,000 / 4,300, phones 24,000 to 36,000).
-Files (KB, computer / phone): ambulance 10 / 8, beetle 191 / 88, bus 222 / 111, colectivo 224 / 101, convertible 190 / 87, delivery 1 / 1, firetruck 13 / 9, garbage 13 / 9, hatchback 197 / 89, lorry 170 / 79, pickup 205 / 100, police 12 / 10, sedan 203 / 90, suv 206 / 95, taxi 7 / 6, van 194 / 89. The whole fleet: 2.0 MB, phones 0.95 MB (before: 2.6 and 1.6).
+Triangles: 56,000 / 11,000 / 2,450 / 880, phones 19,400 / 4,800 / 1,900 / 640 ; SUV, pickup, colectivo and bus 7 to 18 % less (`SHARE`) (before: 53,000 to 86,000 / 11,000 / 6,000 / 4,300, phones 24,000 to 36,000).
+Files (KB, computer / phone): ambulance 10 / 8, beetle 189 / 86, bus 191 / 93, colectivo 197 / 90, convertible 189 / 86, delivery 1 / 1, firetruck 13 / 9, garbage 13 / 10, hatchback 194 / 88, lorry 169 / 78, pickup 187 / 90, police 12 / 10, sedan 200 / 89, suv 194 / 89, taxi 8 / 6, van 191 / 89. The whole fleet: 1.91 MB, phones 0.90 MB (before: 2.6 and 1.6).
 
-Open: the bus's doors at its stops; not measured on a real phone.
+Open: the bus's doors at its stops; not measured on a real phone; the levels 1 to 3 seen close up show torn mouldings and lamps (made for 7.5 m and more); a thin gap of daylight over the side windows of some cars seen from inside; the lettering of the colectivo on phones.
