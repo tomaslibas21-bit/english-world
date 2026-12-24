@@ -12,7 +12,7 @@ const st = (f) => `(() => { const S = window.__ew.store, s = S.getState(); ${f} 
 export const SCREENS = {
   walk: [[hud("{panel:null}"), 1.2]],
   prompt: [["__at(-46.6,-1.2,0.4)", 3]],
-  tasks: [[hud("{panel:'scenarios'}"), 1.6]], map: [[hud("{panel:'map'}"), 5]], diary: [[hud("{panel:'journal'}"), 1.6]], phone: [[hud("{panel:'phone'}"), 1.6]], settings: [[hud("{panel:'settings'}"), 1.6]],
+  tasks: [[hud("{panel:'scenarios'}"), 1.6]], map: [[hud("{panel:'map'}"), 11]], diary: [[hud("{panel:'journal'}"), 1.6]], phone: [[hud("{panel:'phone'}"), 1.6]], settings: [[hud("{panel:'settings'}"), 1.6]],
   notebook: [[async (p) => { await p.evaluate(async () => { const m = await import("/src/state/cards.ts"), one = (en, lt, all) => ({ en, lt, sentence: { en: all, lt, units: [] }, situationId: "s72-cafe" }); m.useCards.getState().addMany([one("¿Me da un café de olla, por favor?", "Man duodate kavos iš puodo, prašau?", "¿Me da un café de olla, por favor?"), one("la cuenta", "sąskaita", "¿Me trae la cuenta?"), one("Quisiera un latte", "Norėčiau latės", "Quisiera un latte, por favor.")]); }); }, 0.5], [hud("{panel:'phrasebook'}"), 2]],
   passport: [[hud("{panel:'passport'}"), 6]],
   back: [[hud("{panel:null}"), 0.6]],

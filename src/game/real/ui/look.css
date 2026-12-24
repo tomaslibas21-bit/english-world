@@ -33,7 +33,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .objective-card .objective-summary .dist { color: var(--accent); font-weight: 700; }
 [data-look="film"] .objective-card .kicker { font-weight: 700; letter-spacing: 0.04em; }
 [data-look="film"] .objective-card.collapsed:not(:hover, :focus-within) { animation: film-in var(--quick) var(--ease), step-back 900ms ease 7s forwards; }
-@keyframes step-back { to { opacity: 0.66; } }
+@keyframes step-back { to { opacity: 0.82; } }
 @keyframes film-in { from { opacity: 0; } }
 
 [data-look="film"] .minimap { border-color: rgba(12, 19, 21, 0.62); box-shadow: 0 0 0 1px var(--glass-edge), 0 6px 22px -8px #0009; --mm-edge: 4px; }
@@ -196,7 +196,13 @@ html[data-look="film"] body { font-weight: 500; }
 }
 @media (max-width: 900px) and (orientation: portrait) {
   [data-look="film"] .convo { left: 0; right: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgba(var(--veil), 0), rgba(var(--veil), 0.8) 58px, rgba(var(--veil), 0.95) 130px); }
+  [data-look="film"] .convo[data-keyboard] { background: rgba(var(--veil), 0.95); }
   [data-look="film"] .convo .msg.npc .bubble { padding: 0 4px; }
+}
+@media (max-width: 900px), (max-height: 520px) {
+  [data-look="film"] .mm-card { width: 112px; }
+  [data-look="film"] .mm-card small { font-size: 11px; letter-spacing: 0.04em; }
+  [data-look="film"] .mm-card b { font-size: 13px; }
 }
 /* A phone held sideways: the picture keeps the left, the words stand on a veil that grows out of it. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -267,3 +273,19 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] :is(.notebook .rv-progress, .rv-progress) { background: var(--g-track); box-shadow: none; } [data-look="film"] .notebook .rv-progress i { background: var(--accent); }
 [data-look="film"] .cd-pips i:not(.on) { background: var(--g-track); } [data-look="film"] .cd-when.now { color: var(--gold); } [data-look="film"] .cd-btn.del:hover { background: var(--g-bad-bg); } [data-look="film"] :is(.cd-btn:hover, .cd-btn.del.sure) { color: var(--accent-ink); }
 [data-look="film"] .passport-mark { letter-spacing: -0.01em; }
+/* (white words on what is a light colour now) */
+[data-look="film"] :is(.surf-said, [data-repeat-queued] .gym-repeat, .gym-choices [data-key-accent] .gym-keys, .rv-badge) { color: var(--accent-ink); }
+[data-look="film"] .gym-choices button[data-result="right"] { background: var(--g-good-bg); }
+[data-look="film"] .gym-choices button[data-requested] { background: var(--accent-soft-2); }
+[data-look="film"] .overlay > .phone :focus-visible { outline-color: var(--focus); }
+[data-look="film"] .text-thread-head { border-color: var(--line); }
+[data-look="film"] :is(.text-bubble, .text-typing) { background: var(--g-raise); }
+
+/* ---------- a task's card: the place it happens at, its sign in the corner ---------- */
+[data-look="film"] :is(.sit-card, .scn-card) .ico { position: relative; width: 84px; height: 58px; border-radius: 9px; background-color: var(--g-raise); background-size: cover; background-position: center; color: var(--ink); }
+[data-look="film"] :is(.sit-card, .scn-card) .ico > .ui-icon { position: absolute; left: 4px; bottom: 4px; width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: rgba(12, 19, 21, 0.82); color: var(--accent); }
+[data-look="film"] .scn-card { grid-template-columns: 84px minmax(0, 1fr); }
+[data-look="film"] .ended-destination .place-ico { position: relative; width: 58px !important; height: 42px !important; border-radius: 8px; background-color: var(--g-raise); background-size: cover; background-position: center; }
+[data-look="film"] .ended-destination .place-ico > .ui-icon { position: absolute; left: 3px; bottom: 3px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: rgba(12, 19, 21, 0.82); color: var(--accent); }
+@media (hover: hover) { [data-look="film"] .scn-card:hover .ico { background-color: var(--g-raise); color: var(--ink); } }
+@media (max-width: 480px) { [data-look="film"] :is(.sit-card, .scn-card) .ico { width: 72px; height: 52px; } [data-look="film"] .scn-card { grid-template-columns: 72px minmax(0, 1fr); } }
