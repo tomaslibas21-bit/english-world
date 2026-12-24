@@ -13,7 +13,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 7.7 | 4 |  | the tiles' pattern half as large again as on the photograph; the room less dark in its corners; Don Memo's white hair flickers from above |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 4 |  | a spot of skin through the shirt at the shoulder on phones; the machines very clean |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 |  | the lawn beside it is one even green without shade or blades |
-| room clinic | `room-clinic.jpg` | review-14 | 6.9 | 4 | 23:15 | grey, even light under the ceiling; the terrazzo flickers grainy far off and hardly mirrors; faces of who waits |
+| room clinic | `room-clinic.jpg` | review-14 | 7.8 | 5 |  | the last light has to arrive (new shapes at 23:20: open to its back wall, mint tiles, long lamps, lighter terrazzo); the floor mirrors less than in the photograph; the curtains' folds are a little hard |
 | room apartments | `room-apartments.jpg` | review-14 | 7.9 | 6 |  | the garden behind the left window is a turquoise house where the photograph has trees; the sheet over the sofa falls in stiff pleats; pale smudges until the new light is there |
 | room salon | `room-salon.jpg` | review-14 | 7.8 | 4 |  | the client at the nail table has a stiff arm and the lamp there is brass and thin; plaster smoother than theirs; the new light has to arrive |
 | room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 | 23:20 | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
