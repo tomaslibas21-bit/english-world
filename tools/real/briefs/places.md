@@ -52,8 +52,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | title page, loading |  | cenote, first-minutes | 6.5 | 2 |  |  |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
-| room station | `room-station.jpg` | review-14 | 6.8 | 3 | 21:38 |  |
-| room museum | `room-museum.jpg` | review-14 | 6.9 | 3 | 21:38 |  |
+| room station | `room-station.jpg` | review-14 | 7.6 | 4 |  | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
+| room museum | `room-museum.jpg` | review-14 | 7.7 | 4 |  | stone slabs larger and more even than on the photograph; the visitors stand a little stiffly; the new light has to arrive |
 | room library | `room-library.jpg` | review-14 | 7.0 | 3 |  |  |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
