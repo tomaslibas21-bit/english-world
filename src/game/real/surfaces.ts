@@ -168,6 +168,31 @@ export const SURFACES: Record<string, Surface> = {
     vec2 q = p * vec2(24., 8.), id = mod(floor(q), vec2(24., 8.)), f = fract(q); float n = h1(id + 1.7), n2 = h1(id + 6.3), wob = (fbm(p * 60., 60., 3) - .5) * .0024; vec2 e = min(f, 1. - f) * vec2(.05, .15); float ed = min(e.x, e.y) + wob, in_ = smoothstep(.0012, .003, ed), pool = fbm(p * vec2(22., 22.) + n * 7., 22., 4), sp = fbm(p * 150., 150., 2);
     vec3 b = vec3(.93) * (.62 + n * .34 + (pool - .5) * .3); b *= mix(vec3(1.05,.97,.9), vec3(.95,1.02,1.05), n2); b = mix(b, vec3(1.), smoothstep(.012, .0035, ed) * .16) * (.97 + sp * .06); col = mix(vec3(.60,.56,.5), b, in_); h = in_ * (.55 + smoothstep(.003, .012, ed) * .2 + (n2 - .5) * .22) + pool * .16; r = mix(.92, .13 + pool * .1, in_);` },
   brushed: { s: 0.8, d: 0.0003, glsl: `float a = vnx(vec2(p.x * 3., p.y * 420.), vec2(3., 420.)), b = vnx(vec2(p.x * 9. + 3., p.y * 900.), vec2(9., 900.)), g = fbm(p * 5., 5., 4); col = vec3(.80,.80,.79) * (.86 + a * .14 + b * .08) * (.94 + g * .1); h = a * .6 + b * .4; r = .3 + a * .16 + g * .12;` },
+  // (floors and walls of the second round)
+  losa: { s: 3.6, d: 0.0035, big: true, glsl: `
+    vec2 q = p * vec2(4., 6.); float row = floor(q.y); q.x += mod(row, 2.) * .5; vec2 id = vec2(mod(floor(q.x), 4.), mod(row, 6.)), f = fract(q); float n = h1(id + 4.7), wob = (fbm(p * 40., 40., 3) - .5) * .003; vec2 e = min(f, 1. - f) * vec2(.9, .6); float ed = min(e.x, e.y) + wob, in_ = smoothstep(.002, .0045, ed), v = fbm(p * vec2(6., 14.) + n * 9., 14., 5), a = fbm(p * 20. + n * 5., 20., 5), g = fbm(p * 200., 200., 2); vec3 c = cells(p * 90., 90., 1.), c2 = cells(p * 30., 30., 1.); float pore = (1. - smoothstep(.05, .16, c.x)) * step(.74, c.z), shell = (1. - smoothstep(.10, .2, abs(c2.x - .22))) * step(.9, c2.z);
+    vec3 b = mix(vec3(.60,.53,.42), vec3(.78,.72,.61), v * .7 + n * .35) * (.86 + a * .2 + g * .08); b = mix(b, vec3(.84,.8,.72), shell * .4); b *= 1. - pore * .35; col = mix(vec3(.45,.40,.32) * (.8 + g * .3), b, in_); h = in_ * (.6 + smoothstep(.0045, .02, ed) * .15 + (n - .5) * .08) + a * .14 + g * .05 - pore * .3; r = mix(.95, .5 + a * .22 + pore * .3, in_);` },
+  porcelana: { s: 2.4, d: 0.0007, big: true, glsl: `
+    vec2 q = p * 4., id = mod(floor(q), 4.), f = fract(q); float n = h1(id + 3.2); vec2 e = min(f, 1. - f) * .6; float in_ = smoothstep(.0008, .002, min(e.x, e.y)), a = fbm(p * 6. + n * 13., 6., 5), v = fbm(p * vec2(9., 5.) + n * 7., 9., 5), g = fbm(p * 210., 210., 2);
+    col = vec3(.90,.895,.88) * (.93 + a * .07 + (v - .5) * .05 + (g - .5) * .03); col = mix(vec3(.55,.54,.51), col, in_); h = in_ * .85 + a * .1; r = mix(.9, .34 + a * .12, in_);` },
+  terrazo: { s: 2.4, d: 0.0004, big: true, glsl: `
+    vec3 a = cells(p * 46., 46., 1.), b = cells(p * 120. + .37, 120., 1.), c = cells(p * 24. + .7, 24., 1.); float n = fbm(p * 7., 7., 4), g = fbm(p * 170., 170., 2);
+    col = mix(vec3(.72,.69,.62), vec3(.79,.765,.71), n); vec3 ch = a.z < .28 ? vec3(.52,.44,.36) : a.z < .5 ? vec3(.36,.35,.34) : a.z < .76 ? vec3(.87,.85,.8) : vec3(.62,.5,.4); col = mix(col, ch, step(.42, fract(a.z * 7.3)) * smoothstep(.03, .12, a.y) * smoothstep(.52, .34, a.x)); ch = b.z < .4 ? vec3(.44,.4,.36) : b.z < .7 ? vec3(.88,.86,.82) : vec3(.6,.5,.4); col = mix(col, ch, step(.55, fract(b.z * 5.1)) * smoothstep(.05, .16, b.y) * .75); col = mix(col, vec3(.84,.82,.77), step(.8, c.z) * smoothstep(.03, .1, c.y) * smoothstep(.45, .36, c.x)); col *= .97 + g * .06; h = .5; r = .22 + n * .1;` },
+  concreto: { s: 3.6, d: 0.0008, big: true, glsl: `
+    float big = fbm(p * 3., 3., 6), mid = fbm(p * 11. + big, 11., 5), fine = fbm(p * 150., 150., 3), sw = fbm(p * vec2(5., 26.) + fbm(p * 4., 4., 3) * 2., 26., 3); vec3 c = cells(p * 60., 60., 1.); float pit = (1. - smoothstep(.03, .1, c.x)) * step(.86, c.z);
+    col = mix(vec3(.40,.39,.37), vec3(.62,.605,.575), big * .6 + mid * .45) * (.93 + fine * .12); col = mix(col, col * vec3(1.08,1.02,.92), smoothstep(.5,.8,sw) * .5); col *= 1. - pit * .45; h = .5 + mid * .12 + fine * .1 - pit * .5; r = .42 + mid * .26 + pit * .3;` },
+  alfombra: { s: 2.0, d: 0.003, big: true, glsl: `
+    vec2 q = p * 4., id = mod(floor(q), 4.), f = fract(q); float odd = mod(id.x + id.y, 2.), n = h1(id + 6.4); vec2 w = odd > .5 ? p.yx : p; vec2 k = w * vec2(260., 110.); float ro = floor(k.y); vec2 l = vec2(fract(k.x + mod(ro, 2.) * .5), fract(k.y)) - .5; float t = h1(vec2(mod(floor(k.x + mod(ro, 2.) * .5), 260.), mod(ro, 110.))), lo = 1. - smoothstep(.1, .62, length(l * vec2(1.1, .95))), st = vnx(w * vec2(3., 110.) + n * 5., vec2(3., 110.)); vec2 e = min(f, 1. - f) * .5; float se = smoothstep(.0006, .0026, min(e.x, e.y));
+    col = vec3(1.25) * (.42 + lo * .6) * (.8 + t * .3) * (.86 + st * .26); col *= .82 + .18 * se; h = (lo * .7 + t * .2) * (.6 + .4 * se); r = .98;` },
+  mosaico: { s: 1.6, d: 0.0012, big: true, glsl: `
+    vec2 q = p * 8., id = mod(floor(q), 8.), f = fract(q); float n = h1(id + 7.9); vec2 e = min(f, 1. - f) * .2; float in_ = smoothstep(.0006, .002, min(e.x, e.y) + (fbm(p * 60., 60., 2) - .5) * .0012), a = fbm(p * 12. + n * 9., 12., 5), cl = fbm(p * 5. + n * 3., 5., 4), g = fbm(p * 180., 180., 2);
+    col = vec3(.88) * (.82 + a * .18 + cl * .12 + (g - .5) * .05); col = mix(vec3(.5,.47,.42), col, in_); h = in_ * .8 + a * .15; r = mix(.92, .42 + a * .2, in_);` },
+  cal: { s: 3.6, d: 0.003, big: true, glsl: `
+    float a = fbm(p * 5., 5., 5), b = fbm(p * 60., 60., 3), g = fbm(p * 230., 230., 2), tr = fbm(p * vec2(7., 15.) + a * 1.4, 15., 4);
+    col = vec3(.93) * (.86 + a * .14 + tr * .05 + (g - .5) * .03);
+    float crack = (1. - smoothstep(0., .0026, abs(fbm(p * 3. + fbm(p * 9., 9., 3) * .35 + 1., 3., 4) - .5))) * smoothstep(.5, .64, fbm(p * 2. + 9., 2., 2)); col *= 1. - crack * .38; h = .45 + a * .2 + tr * .22 + b * .1 + g * .05 - crack * .4; r = .92;` },
+  pintura: { s: 1.6, d: 0.0006, glsl: `
+    float a = fbm(p * 90., 90., 3), b = fbm(p * 3., 3., 4), g = fbm(p * 200., 200., 2); col = vec3(.96) * (.975 + b * .03 + (a - .5) * .02); h = a * .7 + g * .3; r = .62 + b * .1;` },
   plain: { s: 1, d: 0.0004, glsl: `float a = fbm(p * 12., 12., 4); col = vec3(.95 + a * .08); h = a; r = .55 + a * .1;` },
 };
 

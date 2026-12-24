@@ -36,6 +36,8 @@ export interface PieceOpts {
   shade?: number[];
   /** on phones, where the ones beside it are left out (`pc`), this leaf is so many times wider (grids of three points a row) */
   wider?: number;
+  /** its rims are edges of something: in rooms the material rounds them off by a few millimetres, so that they catch the light (boxes and boards without a cut edge of their own) */
+  rims?: boolean;
   /** where each point of a row lies in the light map (grids; 0 to 1), and how wide the piece counts there (m): so narrow valleys take the light of what stands beside them */
   flat?: { at: number[]; w: number };
 }
@@ -68,6 +70,8 @@ export class Kit {
   private m = new THREE.Matrix4();
   private v = new THREE.Vector3();
   opts: PieceOpts = {};
+  /** gives its shapes what the materials need for soft edges (`rims`): rooms */
+  rims = false;
   private uvOf(o: PieceOpts, uv: number[], st: number[]) { if (!o.pic) return uv; const [a, b, c, d] = o.pic, q: number[] = []; for (let i = 0; i < st.length; i += 2) { const u = o.rot ? st[i + 1] : st[i], v = o.rot ? 1 - st[i] : st[i + 1]; q.push(a + (c - a) * u, b + (d - b) * v); } return q; }
   /** Everything `fn` adds is moved, turned (about y, radians) and scaled. */
   at(x: number, y: number, z: number, rotY: number, fn: () => void, scale = 1) {
@@ -129,6 +133,7 @@ export class Kit {
     const { bevel = 0, skip = "b", ...q } = o, b = Math.min(bevel, w / 2.01, h / 2.01, d / 2.01);
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, y1 = y0 + h;
     if (!b) {
+      q.rims ??= true;
       if (!skip.includes("s")) this.rect(mat, [x0, y0, z1], [w, 0, 0], [0, h, 0], q);
       if (!skip.includes("n")) this.rect(mat, [x1, y0, z0], [-w, 0, 0], [0, h, 0], q);
       if (!skip.includes("e")) this.rect(mat, [x1, y0, z1], [0, 0, -d], [0, h, 0], q);
@@ -208,6 +213,7 @@ export class Kit {
     for (const [k, all] of by) { const ps = lean ? all.map((p) => thinner(p)) : all;
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      const rim = this.rims && ps.some((p) => p.o.rims) ? new Uint16Array(nv * 4) : null, half = THREE.DataUtils.toHalfFloat;
       let v = 0, i = 0;
       for (const p of ps) {
         const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1], a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat === "pane" || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
@@ -217,6 +223,7 @@ export class Kit {
           uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
           // (texel centres: half a texel in from the rectangle's edge)
           lm.set(this.lightUv(p, a, S), (v + a) * 2);
+          if (rim && p.o.rims) rim.set([half(p.st[a * 2] * p.w), half(p.st[a * 2 + 1] * p.h), half(p.w), half(p.h)], (v + a) * 4);
           const s = p.o.shade ? p.o.shade[a % p.o.shade.length] : 1; col.set([t[0] * s, t[1] * s, t[2] * s, a4], (v + a) * 4);
         }
         for (const q of p.idx) idx[i++] = q + v;
@@ -225,6 +232,7 @@ export class Kit {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true));
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("uv1", new THREE.BufferAttribute(lm, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
+      if (rim) geo.setAttribute("rim", new THREE.Float16BufferAttribute(rim, 4));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       const head = k.split("@")[0].split("#")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
       mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;

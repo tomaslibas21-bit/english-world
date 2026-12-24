@@ -15,3 +15,7 @@
    - On a counter: `cardReader`, `register`, `receipts`, `codeStand`, `deskThings` (pens, stapler, tape, stamp, keys), `cloth`, `spray`, `tipJar`, `handCard`, `clipboard`.
    - On the floor: `counter` (whole, with plinth and fields), `plinth`, `basePlate`, `bolts`, `floorDrain`, `bin` (pedal, basket, swing, sorted), `mopBucket`, `wetSign`, `powerStrip`, `cable`, `crates`, `rubberMat`, `sandMat`.
    - They cost little: 1,000 to 3,000 triangles a room for what comes by itself.
+3. **Floors and walls** (`materials.ts` `insideGlsl`, `surfaces.ts`, `rooms/wear.ts`), shared 24 Dec: each tile its own tone by its place; a picture of the room's own wear, drawn while it opens (the shortest ways from the door
+   to everybody one talks to and to the seats, where they stand, dirt at walls, counters and under stools, scuffs); it changes colour and roughness, waxed floors get smoother where one walks, polished stone duller. The foot of walls is dirty and scuffed the same way.
+   New floors `losa`, `porcelana`, `terrazo`, `concreto`, `alfombra`, `mosaico`; new walls `cal`, `pintura`; glazed tiles lean a little, each its own way. No download, 2 to 4 more shaders a room.
+4. **Edges** (`kit.ts` `rims`, `materials.ts` `rimGlsl`), shared 24 Dec: every box and board without a cut edge is rounded off by 1.5 to 10 mm by its material (wood 3.5, stone 4, metal 1.4, plaster 10): the light catches it, no triangles, phones too.

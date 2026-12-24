@@ -14,7 +14,7 @@ export function soft(k: Kit, mat: string, cx: number, y0: number, cz: number, w:
 /** A board bent along a line: `w` wide in the direction `side`, `t` thick; its ends closed. */
 export function board(k: Kit, mat: string, path: V3[], side: V3, w: number | ((t: number) => number), t: number, o: PieceOpts = {}) {
   const S = unit(side), n = path.length, W = typeof w === "number" ? () => w : w, C = path.map((p, i) => { const T = unit(add(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)], -1)), N = unit(cross(T, S)), a = W(i / (n - 1)) / 2; return [add(add(p, S, -a), N, -t / 2), add(add(p, S, a), N, -t / 2), add(add(p, S, a), N, t / 2), add(add(p, S, -a), N, t / 2)]; });
-  for (let f = 0; f < 4; f++) k.grid(mat, C.map((c) => [c[f], c[(f + 1) % 4]]), f % 2 ? { ...o, lm: (o.lm ?? k.opts.lm ?? 8) * 0.5 } : o);
+  for (let f = 0; f < 4; f++) k.grid(mat, C.map((c) => [c[f], c[(f + 1) % 4]]), f % 2 ? { rims: true, ...o, lm: (o.lm ?? k.opts.lm ?? 8) * 0.5 } : { rims: true, ...o });
   const a = C[0], b = C[n - 1]; k.grid(mat, [[a[3], a[2]], [a[0], a[1]]], o); k.grid(mat, [[b[0], b[1]], [b[3], b[2]]], o);
 }
 /** A turned leg or post from `a` to `b` (they may lean): [radius, share of the length] along it. */
