@@ -50,7 +50,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.0 | 5 |  | the first patch of sun glares; the street behind the blind is blurred; the new light has to arrive |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.0 | 5 |  | table tops paler than on the photograph; the shelf behind the counter less full; view through the windows |
-| room station | `room-station.jpg` | review-14 | 7.6 | 4 |  | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
+| room station | `room-station.jpg` | review-14 | 7.6 | 4 | 23:12 | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
 | room museum | `room-museum.jpg` | review-14 | 7.7 | 4 |  | stone slabs larger and more even than on the photograph; the visitors stand a little stiffly; the new light has to arrive |
 | room library | `room-library.jpg` | review-14 | 7.9 | 4 |  | the walls a little grey until the new light is there; the view behind the round windows soft |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
