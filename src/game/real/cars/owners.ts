@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import type { Folk, One, Spot } from "../folk";
 import { hop, keep, plan, type Kept, type Way } from "./hop";
-import { HAND, HEAD, NECK, Paw, PEL, Puppet, Q4, S3, SIDE, UP, V3, clamp, drift, near, ss, turn, type V } from "./puppet";
+import { HEAD, NECK, PEL, Puppet, dress, puppetOf, Q4, S3, SIDE, UP, V3, clamp, drift, near, ss, turn, type V } from "./puppet";
 import { OPEN, REST, Sitter, type Drive } from "./seat";
 import { tuck } from "./tuck";
 import type { RealCar } from "./types";
@@ -44,7 +44,7 @@ class Person {
   private glass?: THREE.Mesh; readonly one: One; readonly p: Puppet; readonly sit: Sitter; car: RealCar | null = null; o: OwnerOf | null = null; /** 1 sitting, 0 on their feet */ u = 1; private was = ""; private A: Kept | null = null; private B: Kept | null = null; private W: Way | null = null; private place = { at: V3(), rot: 0 }; /** where they stand (the world) and which way they look */ readonly at = V3(); rot = 0; v = 0; private T = 0; private wave = 0; private met = false; private hail = 0; look: V | null = null; private gaze = { y: 0, p: 0 }; /** in a talk: 1 speaking, -1 listening */ talk = 0; readonly where: "driver" | "passenger"; private go = 0; private beat = 0; private held = 0; private way = V3();
   constructor(readonly folk: Folk, readonly id: string, readonly L: Look, seat: number, n: number) {
     this.where = seat > 0 ? "driver" : "passenger"; const spot: Spot = { who: L.who, x: 0, z: 0, rot: 0, move: "wait", wear: L.wear, print: L.print, arms: L.arms, act: (o, dt) => this.act(o, dt), bare: true, t: n * 2.3, quiet: true }; this.one = folk.add(spot)!; const f = this.one.f;
-    this.p = new Puppet(f.joints.slice(0, 22), folk.parents); this.p.hands = [0, 1].map((s) => { const j = f.joints.slice(22 + s * 10, 32 + s * 10); return new Paw(s ? -1 : 1, V3(...f.joints[HAND + s * SIDE]), [0, 1, 2, 3, 4].map((i) => [V3(...j[i * 2]), V3(...j[i * 2 + 1])]), f.tips[s].map((t) => V3(...t))); }); this.sit = new Sitter(this.p, f.man, n + 3); this.sit.ease = true; { const w = this.one; if (w.near) w.near.geometry = tuck(w.near.geometry); w.far.geometry = w.shade.geometry = tuck(w.far.geometry, 0.028); } this.glass = shades(this.one); this.one.bones[HEAD].add(this.glass); this.T = n * 3.7;
+    this.p = puppetOf(f, folk.parents); this.sit = new Sitter(this.p, f.man, n + 3); this.sit.ease = true; { const w = this.one; if (w.near) w.near.geometry = tuck(w.near.geometry); w.far.geometry = w.shade.geometry = tuck(w.far.geometry, 0.028); } this.glass = shades(this.one); this.one.bones[HEAD].add(this.glass); this.T = n * 3.7;
   }
   /** follows the game: where they are, what they do */
   step(dt: number, o: OwnerOf, car: RealCar, me: V | null) {
@@ -82,7 +82,7 @@ class Person {
     if (this.glass) this.glass.visible = !!this.L.shades || !w.near?.visible; const p = this.p, car = this.car; if (!car || !this.o) { w.root.visible = w.shade.visible = false; w.x = 1e4; return true; } mi.copy(car.body.matrixWorld).invert(); const heading = eu.setFromRotationMatrix(car.body.matrixWorld, "YXZ").y, own = this.u <= 0;
     if (this.u < 1) { this.stand(dt); if (!own) { this.A = keep(p, this.way.copy(this.at).applyMatrix4(mi), this.rot - heading, this.A ?? undefined); this.A.fingers = [REST, REST]; } }
     if (this.u > 0) { this.seated(dt); this.place.at.copy(this.sit.o); this.place.rot = 0; if (this.u < 1) { this.B = keep(p, this.sit.o, 0, this.B ?? undefined); this.B.fingers = this.sit.fingers; this.W ??= plan(p, this.A!, this.B, car.cockpit, car.roofed); hop(p, this.A!, this.B, this.W, this.u, this.place); } m4.makeRotationY(this.place.rot).setPosition(this.place.at).premultiply(car.body.matrixWorld).decompose(w.root.position, w.root.quaternion, one); } else { w.root.position.copy(this.at); w.root.quaternion.setFromAxisAngle(v1.set(0, 1, 0), this.rot); this.W = null; }
-    w.bones[0].position.copy(p.hip); for (let i = 0; i < p.n; i++) w.bones[i].quaternion.copy(p.L[i]); p.hands.forEach((h, s) => h!.turns.forEach((q, i) => q.forEach((t, k) => w.bones[22 + s * 10 + i * 2 + k].quaternion.copy(t)))); w.root.updateMatrixWorld(true); return true;
+    dress(p, w.bones); w.root.updateMatrixWorld(true); return true;
   }
 }
 

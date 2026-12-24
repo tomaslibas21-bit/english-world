@@ -67,3 +67,7 @@ export class Puppet {
   /** Straight to a mixture with another pose (`k`: how much of the other). */
   blend(L: readonly Q[], hip: V, k: number) { if (k <= 0) return; for (let i = 0; i < Math.min(this.n, L.length); i++) this.L[i].slerp(L[i], k); this.hip.lerp(hip, k); this.fk(); }
 }
+/** One of the townspeople (folk.ts) as a puppet: their figure's joints, twenty-two of the body and then two for each finger, left hand first. */
+export function puppetOf(f: { joints: N3[]; tips: N3[][] }, parents: number[]): Puppet { const v = (a: N3) => V3(a[0], a[1], a[2]), p = new Puppet(f.joints.slice(0, 22), parents); p.hands = [0, 1].map((s) => { const j = f.joints.slice(22 + s * 10, 32 + s * 10); return new Paw(s ? -1 : 1, v(f.joints[HAND + s * SIDE]), [0, 1, 2, 3, 4].map((i) => [v(j[i * 2]), v(j[i * 2 + 1])]), f.tips[s].map(v)); }); return p; }
+/** hands a townsperson's bones their turns */
+export function dress(p: Puppet, bones: THREE.Bone[]) { bones[0].position.copy(p.hip); for (let i = 0; i < p.n; i++) bones[i].quaternion.copy(p.L[i]); p.hands.forEach((h, s) => h?.turns.forEach((q, i) => q.forEach((t, k) => bones[22 + s * 10 + i * 2 + k].quaternion.copy(t)))); }

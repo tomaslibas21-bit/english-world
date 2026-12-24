@@ -14,7 +14,7 @@ import type { Folk } from "../folk";
 import { CLOUDS, CLOUD_GLSL, FAR, FAR_R, MOVES, farGlsl } from "../materials";
 import { DIRECT, personMaterial, type PersonLook } from "../person";
 import { pack, simplify } from "./simplify";
-import { CALF, HAND, HEAD, LOW, NECK, Paw, Puppet, SIDE, V3, drift, near } from "./puppet";
+import { CALF, HAND, HEAD, LOW, NECK, SIDE, puppetOf, V3, drift, near } from "./puppet";
 import { Sitter, type Drive } from "./seat";
 import { tuck } from "./tuck";
 import { CONVERTIBLE, type Cockpit, type Seat } from "./types";
@@ -26,7 +26,7 @@ const STILL: Drive = { going: { v: 0, steer: 0 }, side: 0, ahead: 0 };
 
 /** A figure in its seat: the points as a driver has them, and how far they are from there as a passenger. */
 function seated(folk: Folk, who: string, tris: number) {
-  const { g: g0, f, map, mean } = folk.figure(who)!, g = tuck(g0, 0.024), p = new Puppet(f.joints.slice(0, 22), folk.parents), C: Cockpit = { ...CONVERTIBLE, passenger: CONVERTIBLE.driver }, n = g.getAttribute("position").count; p.hands = [0, 1].map((s) => { const j = f.joints.slice(22 + s * 10, 32 + s * 10); return new Paw(s ? -1 : 1, V3(...f.joints[HAND + s * SIDE]), [0, 1, 2, 3, 4].map((i) => [V3(...j[i * 2]), V3(...j[i * 2 + 1])]), f.tips[s].map((t) => V3(...t))); });
+  const { g: g0, f, map, mean } = folk.figure(who)!, g = tuck(g0, 0.024), p = puppetOf(f, folk.parents), C: Cockpit = { ...CONVERTIBLE, passenger: CONVERTIBLE.driver }, n = g.getAttribute("position").count;
   const P0 = g.getAttribute("position"), N0 = g.getAttribute("normal"), I = g.getAttribute("skinIndex"), W = g.getAttribute("skinWeight"), rest = f.joints.map((j) => V3(...j)), v = V3(), sum = V3(), q = V3(), bone = (i: number) => { let b = 0, w = -1; for (let k = 0; k < 4; k++) if (W.getComponent(i, k) > w) { w = W.getComponent(i, k); b = I.getComponent(i, k); } return b; };
   /** the shape as the bones lie now */
   const shape = () => { const G = p.G.slice(), at = p.P.slice(); p.hands.forEach((h, s) => { h!.turns.forEach((T, i) => { let gq = p.G[HAND + s * SIDE].clone(), o = p.P[HAND + s * SIDE].clone(), from = rest[HAND + s * SIDE]; T.forEach((t, k) => { const j = 22 + s * 10 + i * 2 + k; o = rest[j].clone().sub(from).applyQuaternion(gq).add(o); gq = gq.clone().multiply(t); G[j] = gq; at[j] = o; from = rest[j]; }); }); }); const P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { sum.set(0, 0, 0); q.set(0, 0, 0); for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k), b = I.getComponent(i, k); if (!w) continue; sum.addScaledVector(v.fromBufferAttribute(P0, i).sub(rest[b]).applyQuaternion(G[b]).add(at[b]), w); q.addScaledVector(v.fromBufferAttribute(N0, i).applyQuaternion(G[b]), w); } q.normalize(); P.set([sum.x, sum.y, sum.z], i * 3); N.set([q.x, q.y, q.z], i * 3); } return { P, N }; };
