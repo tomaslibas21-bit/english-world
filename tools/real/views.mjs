@@ -11,7 +11,7 @@ import { open } from "./browser.mjs";
 const [id, building = "-", sides = ["front", "back", "left", "right"].filter((s) => fs.existsSync(`public/real/rooms/${process.argv[2]}-${s}.webp`)).join(","), out = "public/real/rooms"] = process.argv.slice(2), plans = JSON.parse(fs.readFileSync("src/game/real/rooms/plans.json", "utf8")), P = plans[id]; if (!P) throw new Error("no room " + id); fs.mkdirSync(out, { recursive: true });
 const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?who=none&folk=0`, { width: 960, height: 540, wait: 400000 });
 for (const side of sides.split(",")) {
-  const url = await page.evaluate(async ({ id, building, side, w, d, hide }) => {
+  const url = await page.evaluate(async ({ id, building, side, w, d, hide, more }) => {
     const { THREE, renderer, scene, stage, cam, rigo } = S, { LOTS } = await import("/src/game/real/town/plan.ts"), { BUILDINGS } = await import("/src/game/world/layout.ts"), name = building === "-" ? BUILDINGS.find((q) => q.loc === id)?.id : building, b = LOTS.find((l) => l.id === name); if (!b) throw new Error("no building " + building);
     // the room's own directions in the town: `front` is where the house looks
     const f = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.face], n = { front: f, back: [-f[0], -f[1]], right: [f[1], -f[0]], left: [-f[1], f[0]] }[side], r = [-n[1], n[0]]; void w; void d; // (r: to the right as one looks out)
@@ -21,7 +21,7 @@ for (const side of sides.split(",")) {
     const W = 2048, H = 1280, sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: cube.texture }, n: { value: new THREE.Vector3(n[0], 0, n[1]) }, r: { value: new THREE.Vector3(r[0], 0, r[1]) } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: "varying vec2 v; uniform samplerCube t; uniform vec3 n, r; void main(){ float az = (v.x - .5) * 3.14159265, el = -1.25663706 + v.y * 2.30383461; vec3 d = n * cos(el) * cos(az) + r * cos(el) * sin(az) + vec3(0., sin(el), 0.); vec3 c = textureCube(t, d).rgb; gl_FragColor = vec4(sqrt(clamp(c / 4., 0., 1.)), 1.); }", depthTest: false, toneMapped: false })); q.frustumCulled = false; sc.add(q);
     renderer.setSize(W, H, false); renderer.setRenderTarget(null); renderer.render(sc, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.toneMapping = tone; const u = document.getElementById("c").toDataURL("image/png"); cube.dispose(); return u;
-  }, { id, building, side, w: P.w, d: P.d, hide: process.env.HIDE });
+  }, { id, building, side, w: P.w, d: P.d, hide: process.env.HIDE, more: +(process.env.OUT ?? 0) });
   const png = `/tmp/view-${id}-${side}.png`; fs.writeFileSync(png, Buffer.from(url.split(",")[1], "base64")); execFileSync("python3", ["-c", `from PIL import Image, ImageFilter; import sys, os
 im = Image.open(sys.argv[1]).convert("RGB"); im.filter(ImageFilter.UnsharpMask(1.1, 70, 1)).save(sys.argv[2] + ".webp", quality=72, method=6); im.resize((768, 512), Image.LANCZOS).save(sys.argv[2] + "-s.webp", quality=62, method=6); print(sys.argv[2], os.path.getsize(sys.argv[2] + ".webp") // 1024, "kB")`, png, `${out}/${id}-${side}`], { stdio: "inherit" });
 }
