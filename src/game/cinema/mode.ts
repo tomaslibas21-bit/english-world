@@ -86,7 +86,7 @@ export class CinemaMode implements GameMode {
     const reading = ipa || ltNatural;
     const size = [width,height,renderer.getPixelRatio(),reading,reduced].join("/");
     const resized = size !== this.lastSize;
-    const rect = !resized && state.rect ? state.rect : filmRect(width,height,reading);
+    const rect = !resized && state.rect ? state.rect : (HALL.rect ?? filmRect)(width,height,reading);
     const cardTime = time < 5.5 || (time >= 73 && time < 75.5) || time >= 79.5 ? time : null;
     const caption = this.speech.caption(this.elapsed, state.paused);
     if (state.cardTime !== cardTime || state.rect !== rect || state.caption !== caption) {
