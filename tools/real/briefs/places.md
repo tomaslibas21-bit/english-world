@@ -16,7 +16,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room clinic | `room-clinic.jpg` | review-14 | 7.8 | 5 |  | the last light has to arrive (new shapes at 23:20: open to its back wall, mint tiles, long lamps, lighter terrazzo); the floor mirrors less than in the photograph; the curtains' folds are a little hard |
 | room apartments | `room-apartments.jpg` | review-14 | 7.9 | 6 |  | the garden behind the left window is a turquoise house where the photograph has trees; the sheet over the sofa falls in stiff pleats; pale smudges until the new light is there |
 | room salon | `room-salon.jpg` | review-14 | 7.8 | 4 |  | the client at the nail table has a stiff arm and the lamp there is brass and thin; plaster smoother than theirs; the new light has to arrive |
-| room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 | 23:20 | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
+| room town-hall | `room-town-hall.jpg` | review-14 | 8.0 | 5 |  | the last light has to arrive; a glow in the alcove; people at the tables a little stiff, the counter without cut mouldings |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 7.9 | 6 | 23:26 | the model of the town is simple beside the photograph; the right window's view is dark and blurred; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 |  | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.7 | 5 |  | white walls a little pink; his and her clothes smoother than on the photograph |

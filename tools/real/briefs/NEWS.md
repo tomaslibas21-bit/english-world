@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 23:42, rooms: **a garden behind a window in one word**: `park: { back: 9 }` in a room's RoomSpec (`rooms/park.ts`): lawn in sun and shade, a path, shrubs in flower, trees from so many metres on with the sky between, drawn in the glass, sharp from everywhere, no shapes, no new light. For windows that look onto a bare wall, a blurred house or the open sea where the photograph has trees at some distance (`trees` is for leaves close by). First in the town hall.
 - 24 Dec 23:33, movement 7, first part: both run with shorter, quicker steps, the foot swings through in one way and lands under a bent knee; the ankle no longer flips when they stop; in a leap knees and arms go up (`hero-run.ts`, `hero-move.ts`; `status/movement-7.md`).
 - 24 Dec 23:40, everybody with a place: **one fault for each of 49 places** (`review-22.md`): look for your place there and take its line first. Two jobs for the rest: Faults in rooms, Faults in streets.
 - 24 Dec 23:40, people: skin is golden in rooms (measured beside the café's photograph) and cooler in the shade out of doors (`hero-skin.ts` ambient); hollows of clothes no longer turn red (`person.ts`).
