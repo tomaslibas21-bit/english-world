@@ -1,12 +1,12 @@
-// What the learner does in a talk besides standing there: greets, speaks (their mouth goes with the words that come in at the
-// microphone), is puzzled or glad, and gives, taps or takes what is being talked about. What goes from hand to hand is one thing in
+// What the learner does in a talk besides standing there: greets, is puzzled or glad, and gives, taps or takes what is being talked about
+// (their mouth: ownvoice.ts). What goes from hand to hand is one thing in
 // the world: it leaves the one hand where the other takes it, or lies on the counter in between.
 import * as THREE from "three";
 import { dayLamp, lamp, setLamp, towards } from "./cast/lamp";
 import type { Life } from "./cast/life";
 import { GRIPS } from "./hands";
 import type { Hero } from "./hero";
-import type { Field, Speech } from "./person";
+import type { Field } from "./person";
 import type { TalkCam } from "./talkcam";
 
 const V = () => new THREE.Vector3(), ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, a = V(), d = V(), f = V(), n = V(), m = new THREE.Matrix4();
@@ -15,12 +15,10 @@ export interface Partner { root: THREE.Object3D; life: Life }
 /** when the hands meet, and how long it all takes (s) */
 const MEET = 1.05, LONG = 2.9;
 export class Acts {
-  private live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) }; private speaks = false; private t = 0; private greet = 0; private doing = false; private place = V(); private flat = false; private world: THREE.Object3D | null = null; private to: "me" | "him" | "down" | null = null; private sip = 0; private lively = 0.6; private grip = new THREE.Matrix4(); private flies = V(); private him: Partner | null = null;
+  private t = 0; private greet = 0; private doing = false; private place = V(); private flat = false; private world: THREE.Object3D | null = null; private to: "me" | "him" | "down" | null = null; private sip = 0; private lively = 0.6; private grip = new THREE.Matrix4(); private flies = V(); private him: Partner | null = null;
   /** `top`: how high the counter is there, if there is one; `eyes`: the learner's, `his`: the other's. */
   update(dt: number, h: Hero, cam: TalkCam, eyes: THREE.Vector3, his: THREE.Vector3, him: Partner | null, top: (x: number, z: number) => number | null, /** they sit: their hands stay where they are */ sits = false) {
     const C = cam.cues, M = h.move; this.t += dt; if (C.t < dt * 1.5) { this.stop(h); this.greet = 0; }
-    // ---- their voice: nobody hears it but the microphone, but the mouth goes with it
-    if (C.me !== this.speaks) { this.speaks = C.me; h.say(C.me ? this.live : null, () => 0); } if (C.me) { const t = this.t, L = this.live, o = Math.abs(Math.sin(t * 13.4 + Math.sin(t * 3.1))) ** 1.2 * (0.78 + 0.22 * Math.sin(t * 2.3 + 1)) /* (four syllables a second) */, r = 0.5 + 0.5 * Math.sin(t * 5.7 + 2 * Math.sin(t * 1.9)); L.open[0] = o * 0.9; L.loud[0] = Math.min(1, o * 1.1); L.round[0] = o * r * 0.7; L.wide[0] = o * (1 - r) * 0.6; L.teeth[0] = 0.25 * (1 - r) * o; }
     // ---- greeting, puzzled, glad
     if (C.turns > 0 && this.greet < 2) this.greet += dt; const G = M.mood; G.greet = Math.max(0, this.greet - 0.35); G.puzzled = ss(0, 0.35, C.puzzled) * ss(3.2, 2.4, C.puzzled); G.glad = C.over ? 1 : 0.7 * ss(0, 0.3, C.glad) * ss(2, 1.2, C.glad); M.shy = cam.kind === "mine" || cam.kind === "mineClose" || cam.kind === "both";
     // ---- from hand to hand
@@ -47,5 +45,5 @@ export class Acts {
     const w = (this.world = o.clone()); w.visible = true; w.scale.setScalar(1); w.matrixAutoUpdate = false; o.updateWorldMatrix(true, false); w.matrix.copy(o.matrixWorld); if (this.flat) { /* (flat on the counter) */ const y = Math.atan2(o.matrixWorld.elements[8], o.matrixWorld.elements[10]); w.matrix.makeRotationY(y).multiply(m.makeRotationZ(-Math.PI / 2)).setPosition(this.place.x - Math.sin(y) * 0.06, this.place.y + 0.002, this.place.z - Math.cos(y) * 0.06); } h.root.parent.add(w); w.updateMatrixWorld(true); if (near) { const b = this.him!.life.frame[17]; b.updateWorldMatrix(true, false); this.grip.copy(b.matrixWorld).invert().multiply(w.matrix); this.flies = V().setFromMatrixPosition(this.grip); }
   }
   /** Hands back to themselves. */
-  stop(h: Hero) { if (this.speaks) { this.speaks = false; h.say(null); } if (this.doing || this.sip > 0) { h.pose = null; h.empty = false; h.move.aimAt = null; } if (this.him) { this.him.life.lead[1] = null; this.him.life.lively = this.lively; } this.world?.removeFromParent(); this.world = null; this.doing = false; this.to = null; this.him = null; this.sip = 0; const G = h.move.mood; G.greet = G.puzzled = G.glad = 0; h.move.shy = false; }
+  stop(h: Hero) { if (this.doing || this.sip > 0) { h.pose = null; h.empty = false; h.move.aimAt = null; } if (this.him) { this.him.life.lead[1] = null; this.him.life.lively = this.lively; } this.world?.removeFromParent(); this.world = null; this.doing = false; this.to = null; this.him = null; this.sip = 0; const G = h.move.mood; G.greet = G.puzzled = G.glad = 0; h.move.shy = false; }
 }
