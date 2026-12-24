@@ -20,7 +20,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 7.3 | 5 |  | posters and the plan on the wall are flat drawings; the street behind the windows is dark and blurred; the sun on the model's table too bright |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 7.4 | 5 | | the high window shows only sky, no leaves; the counter's front and the glass case are plain; the last light has to arrive |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.0 | 4 | 22:16 | the garden behind the windows is blurred; no hard patches of sun by the hammock |
-| room bank | `room-bank.jpg` | review-14 | 6.9 | 4 | 22:05 | the front plant and the blue runner hide the shining floor; the glass before the tellers is grey |
+| room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | people's hair and hands; the street behind the side window without trees; the last light has to arrive |
 | room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 |  | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.6 | 3 |  | folds in the shorts, a listener or two nearer on wide screens |
 | room police | `room-police.jpg` | review-14 | 7.9 | 5 |  | clean flat walls where the photograph's lime has clouds; the people's hands and hair; the last light has to arrive |

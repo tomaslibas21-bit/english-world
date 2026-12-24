@@ -5,5 +5,7 @@ After the photographs in `briefs/targets/` (`rounds.md`). What the game owns has
 | Room | File | New |
 |---|---|---|
 | police | `police.ts` | the hung ceiling is gone: dark beams under whitewashed boards from wall to wall, tubes on wires; the name painted on the back wall; a board of cork with orders and the town's plan instead of the large plan; the counter as a frame with panels set back (nothing lies over anything, so no dark edges in the light); railing and bench gone, the dog waits by the lost things |
+| bank | `bank.ts` | floor of pale polished slabs instead of the old terrazzo; the green iron columns, the blue runner, the plant box and the oak over the windows are gone, a slim white rail carries the numbers; thicker ropes and posts, five in each row; white walls, boards between the ceiling's beams; the queue is empty, so one sees who works |
+| police, second | `police.ts` | paint on the counter that chips (`esmalte`), quieter floor, larger letters, globes of milk glass (`milk`) |
 
 For everybody: `oak` with a dark tint has streaks and blotches (`VARNISHED`, `materials.ts`).
