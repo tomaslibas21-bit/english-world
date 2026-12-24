@@ -102,4 +102,6 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Movement 7: stopping, turning, the jump, hair and shirt (until 1:45) | `review-21.md` B | done, 24 Dec 23:39 |
 | Faults in rooms, one for each (shapes until 1:00, the rest until 1:45) | `review-22.md` | taken, 24 Dec 23:36 |
 | Faults in streets, one for each (shapes until 1:00, the rest until 1:45) | `review-22.md` | taken, 24 Dec 23:37 |
+| Small games 4: how the surfer gets off the board, turns, paddles; the workout's feet (until 1:45) | `review-23.md` A | free |
+| Small games 5: karaoke: the free hand, the face, hair and shorts (until 1:45) | `review-23.md` B | taken, 25 Dec 00:08 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
