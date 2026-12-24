@@ -21,7 +21,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 7.4 | 5 | | the high window shows only sky, no leaves; the counter's front and the glass case are plain; the last light has to arrive |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.7 | 5 |  | white walls a little pink; his and her clothes smoother than on the photograph |
 | room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | people's hair and hands; the street behind the side window without trees; the last light has to arrive |
-| room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 |  | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
+| room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 | 22:48 | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.6 | 3 |  | folds in the shorts, a listener or two nearer on wide screens |
 | room police | `room-police.jpg` | review-14 | 7.9 | 5 |  | clean flat walls where the photograph's lime has clouds; the people's hands and hair; the last light has to arrive |
 | town station platform | `town-station.jpg` | town-4 | 6.8 | 5 | 22:20 | no sun reaches the platform (the house stands before it): the photograph's spots of light can't be there; pale walls and sky in the panes |
