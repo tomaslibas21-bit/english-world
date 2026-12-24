@@ -83,13 +83,13 @@ export function asleep(root: THREE.Object3D) {
 /** One large shape cut into squares of `cell` metres, each drawn only where one looks: for things that lie all over town in one piece. `near`: seen up to this far (m), smaller things less.
  *  What the shape was kept for (name, shade, order, material) stays. */
 export function cells(o: THREE.Mesh, cell: number, near?: number): THREE.Mesh[] {
-  const g = o.geometry, X = g.index, p = g.getAttribute("position"), n = (X ? X.count : p.count) / 3, by = new Map<string, number[]>(), at = (i: number) => (X ? X.getX(i) : i);
-  for (let t = 0; t < n; t++) { const a = at(t * 3), b = at(t * 3 + 1), c = at(t * 3 + 2), k = `${Math.floor((p.getX(a) + p.getX(b) + p.getX(c)) / 3 / cell)},${Math.floor((p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3 / cell)}`; (by.get(k) ?? by.set(k, []).get(k)!).push(a, b, c); }
+  const g = o.geometry, X = g.index, p = g.getAttribute("position"), n = (X ? X.count : p.count) / 3, by = new Map<string, number[][]>(), L = (g.userData.lists as [number, number][] | undefined) ?? [[0, n * 3]] /* (the full list and the sketches behind it, kit.ts: each cell gets its part of all of them) */, at = (i: number) => (X ? X.getX(i) : i);
+  L.forEach(([from, many], l) => { for (let t = from / 3; t < (from + many) / 3; t++) { const a = at(t * 3), b = at(t * 3 + 1), c = at(t * 3 + 2), k = `${Math.floor((p.getX(a) + p.getX(b) + p.getX(c)) / 3 / cell)},${Math.floor((p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3 / cell)}`; (by.get(k) ?? by.set(k, L.map(() => [])).get(k)!)[l].push(a, b, c); } });
   if (by.size < 2 && near === undefined) return [o]; const out: THREE.Mesh[] = [];
-  for (const [k, ids] of by) {
+  for (const [k, lists] of by) { const ids = lists.flat();
     const map = new Map<number, number>(), old: number[] = [], idx = ids.map((i) => { let v = map.get(i); if (v === undefined) { v = old.length; map.set(i, v); old.push(i); } return v; }), q = new THREE.BufferGeometry();
     for (const [nm, a] of Object.entries(g.attributes)) { const s = a.itemSize, A = a.array, B = new (A.constructor as new (n: number) => THREE.TypedArray)(old.length * s); old.forEach((i, v) => { for (let e = 0; e < s; e++) B[v * s + e] = A[i * s + e]; }); const b = (a as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? new THREE.Float16BufferAttribute(B as Uint16Array, s, a.normalized) : new THREE.BufferAttribute(B, s, a.normalized); q.setAttribute(nm, b); }
-    q.setIndex(new THREE.BufferAttribute(old.length > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx), 1)); q.computeBoundingSphere();
+    q.setIndex(new THREE.BufferAttribute(old.length > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx), 1)); q.computeBoundingSphere(); if (L.length > 1) { let at0 = 0; q.userData.lists = lists.map((l): [number, number] => { at0 += l.length; return [at0 - l.length, l.length]; }); q.setDrawRange(0, lists[0].length); }
     const m = new THREE.Mesh(q, o.material); m.name = `${o.name}@${k}`; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.matrixAutoUpdate = o.matrixAutoUpdate; m.matrix.copy(o.matrix); Object.assign(m.userData, o.userData); if (near !== undefined) m.userData.near = near; out.push(m);
   }
   g.dispose(); return out;

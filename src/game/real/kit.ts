@@ -91,6 +91,8 @@ function sketched(p: Piece, small: number, off: number): number[] {
 }
 /** From where on the sketches are drawn (m from the nearest corner of a cell), what is left out there and how far off a curve may be: about one point of a phone's screen. */
 export const SKETCH = [[22, 0.018, 0.012], [58, 0.045, 0.035]] as const;
+/** The same for fruit, handles and other small things: they go out at 30 m anyway, so theirs begins nearer. */
+export const SKETCH_FINE = [[9, 0.013, 0.0105]] as const;
 
 /** A piece of cloth cut into smaller fields (flat between its old points, so its light stays right), each point with the way it moves: which way and how freely (`d`), how far,
  *  how long the cloth is and its beat (`k`), read by materials.ts `SWAY`. */
@@ -281,7 +283,7 @@ export class Kit {
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("uv1", new THREE.BufferAttribute(lm, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
       if (rim) geo.setAttribute("rim", new THREE.Float16BufferAttribute(rim, 4));
       if (sd && sk) { geo.setAttribute("aSway", new THREE.BufferAttribute(sd, 4, true)); geo.setAttribute("aSwing", new THREE.BufferAttribute(sk, 4, true)); geo.setAttribute("aCut", new THREE.BufferAttribute(sc!, 4, true)); }
-      let all3 = idx; if (far && ni > 900 && !k.includes("^")) { const L: [number, number][] = [[0, ni]], more: number[] = []; for (const [, small, off] of SKETCH) { const at = more.length; let w = 0; for (const p of ps) { for (const q of sketched(p, small, off)) more.push(q + w); w += p.pos.length / 3; } if (more.length - at > L[L.length - 1][1] * 0.85) { more.length = at; L.push(L[L.length - 1]); } else L.push([ni + at, more.length - at]); } if (more.length) { all3 = new (idx.constructor as Uint32ArrayConstructor)(ni + more.length); all3.set(idx); all3.set(more, ni); geo.userData.lists = L; geo.setDrawRange(0, ni); } }
+      let all3 = idx; if (far && ni > 900) { const L: [number, number][] = [[0, ni]], more: number[] = []; for (const [, small, off] of k.includes("^") ? SKETCH_FINE : SKETCH) { const at = more.length; let w = 0; for (const p of ps) { for (const q of sketched(p, small, off)) more.push(q + w); w += p.pos.length / 3; } if (more.length - at > L[L.length - 1][1] * 0.85) { more.length = at; L.push(L[L.length - 1]); } else L.push([ni + at, more.length - at]); } if (more.length) { all3 = new (idx.constructor as Uint32ArrayConstructor)(ni + more.length); all3.set(idx); all3.set(more, ni); geo.userData.lists = L; geo.setDrawRange(0, ni); } }
       geo.setIndex(new THREE.BufferAttribute(all3, 1));
       const head = k.split("@")[0].split("#")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
       mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
