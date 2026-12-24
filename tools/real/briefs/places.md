@@ -37,7 +37,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 |  |  |
 | room office | `room-office.jpg` | review-14 | 7.0 | 4 |  | windows look onto blurred houses instead of trees; carpet and rug are flat |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
-| room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
+| room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 | 21:32 |  |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
 | town street with the pink car | `town-car.jpg` | town-4 | 6.5 | 3 |  |  |
@@ -48,8 +48,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 |  |  |
 | ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
 | title page, loading |  | cenote, first-minutes | 6.5 | 2 |  |  |
-| room car-rental | `room-car-rental.jpg` | review-14 | 6.6 | 3 |  |  |
-| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 6.7 | 3 |  |  |
+| room car-rental | `room-car-rental.jpg` | review-14 | 6.6 | 3 | 21:32 |  |
+| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 6.7 | 3 | 21:32 |  |
 | room station | `room-station.jpg` | review-14 | 6.8 | 3 |  |  |
 | room museum | `room-museum.jpg` | review-14 | 6.9 | 3 |  |  |
 | room library | `room-library.jpg` | review-14 | 7.0 | 3 |  |  |
