@@ -33,6 +33,7 @@ import { Drive, parkedCars } from "./drive";
 import { solidPicture } from "./light";
 import { ARRIVAL_SECONDS, arrivalAt } from "./arrival";
 import { breath, warm } from "./rooms/room";
+import { pace as surfPace } from "./surf/pace";
 import type { DriveSource } from "./drive/game";
 import type { LoteriaTable, LoteriaView } from "./games/loteria";
 import type { Play } from "./games/types";
@@ -67,7 +68,7 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
   let surf: SurfScene | null = null, asked = false; const sea = stage.group.getObjectByName("real-sea"), callSurf = () => { if (asked) return; asked = true; void import("./surf/scene").then((m) => m.makeSurfScene({ renderer: r, tier, group: stage.group, scene: world, field: stage.field, at, woman: T.woman, ground: groundY })).then((s) => { if (gone) s.dispose(); else surf = s; }, (e) => console.warn("surf lesson", e)); };
   /** A frame of the lesson: true when it was drawn. */
   const drawLesson = (L: Surf) => {
-    callSurf(); if (!surf) return false; if (shore?.on) { shore.rest(); shore.show(false); } const now = performance.now(), fresh = !last || !surf.on, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; r.getDrawingBufferSize(size); surf.show(true); hero.root.visible = false; if (sea) sea.visible = false; if (cam.view) cam.clearViewOffset(); SEE.a.value.w = 0;
+    callSurf(); surfPace.hurry = !surf; if (!surf) return false; if (shore?.on) { shore.rest(); shore.show(false); } const now = performance.now(), fresh = !last || !surf.on, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; r.getDrawingBufferSize(size); surf.show(true); hero.root.visible = false; if (sea) sea.visible = false; if (cam.view) cam.clearViewOffset(); SEE.a.value.w = 0;
     const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     try {
       surf.update(dt, L, cam, size.x / size.y, size.y); const g = T.camera().view; if (g?.enabled) cam.setViewOffset(g.fullWidth, g.fullHeight, g.offsetX, g.offsetY, g.width, g.height); else cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2 * stage.adapt(dt, surf.me.x, Math.max(-70, surf.me.z));
