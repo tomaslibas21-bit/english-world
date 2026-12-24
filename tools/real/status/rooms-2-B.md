@@ -26,3 +26,8 @@ fingerprints, notes. 67,000 triangles (computer).
 **Town hall (passport office): done.** The oldest house on the plaza: mended lime, terracotta; a woven rug with the bird instead of the tiled rectangle; the corner where one's picture is taken (cloth, stool, camera, ring of light), the ladder at the registers, old photographs, a book for visitors, a green lamp on the desk. 55,000 triangles.
 
 In all of these rooms: what hangs on the front wall now keeps clear of the open door's leaves (they stand against the wall from 1.1 to 2.2 m beside the middle; what hung there was seen through their panes).
+
+**Visitor centre: done.** The fishermen's old boathouse: walls and roof of painted boards, sea green to the shoulder, driftwood beams, wide planks; the old canoe hangs under the roof with its paddles, green glass floats, vests, masks and fins on their pegs, a barometer, a slate with what the sea does today. Lamps of enamel instead of woven discs.
+140,000 triangles (computer), 80,000 (phone).
+
+Everybody in the seven rooms can be reached (`reach.ts`). `clock(…, { face })` may have a face of its own now. Curtains: thin cloth against a window gets little light in the baked picture; a tint of 1.8 times the cloth's colour looks right.
