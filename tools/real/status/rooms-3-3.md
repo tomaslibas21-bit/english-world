@@ -9,7 +9,7 @@
   words fewer, the letters a quarter smaller. Hair under three chairs, a cape and a towel thrown over two, this morning's cartons, a coat stand, brown runs under the split.
 - 192,000 triangles on computers, 106,000 on phones, without people. For others: `tinCeiling`, `doubleStand`, `coneLamp`, `watered` (a wall's drawing with water stains), `thrown` (cloth over a chair's back), `otherTile`.
 
-**Rounds by the photograph** (24 Dec, 21:15 to 22:30, `targets/room-salon.jpg`). From the door 5.8 before, 8.0 now (three rounds).
+**Rounds by the photograph** (24 Dec, 21:15 to 22:30, `targets/room-salon.jpg`). (Another chat did the same room at the same time and came nearer to the photograph: its room is the one in the tree. From this one only the prints on the packs and the cheaper mirrors were kept.) From the door 5.8 before, 8.0 now (three rounds).
 - White painted walls over a foot of hand-glazed mint tiles (own material `menta`), the pressed tin of the ceiling painted white: a relief now (`prensada`), in one piece, so its light has no more patches; the painted hair on white with the brush's strokes (`muralOn`), letters painted on the wall, not lit.
 - Floor darker and dustier, `polish: 0.5`; `deep: -0.3`, `day: 12`; its line in `exposure.json` (1.3) and `white.json` (0) is set by the photograph: `expose.mjs` would make it too dark again.
 - `dapple(R, side, holes, n, seed)` (`coiffeur.ts`): leaves nobody sees outside a window (material `hood`), so the sun lies on the floor in patches, as under a street tree. For any room with a line in `sun.json`.
@@ -80,7 +80,7 @@ Don Héctor's grandfather's house of 1912, `rooms/pharmacy-things.ts`:
 Drawn from the door with everybody in the room, on computers (before / now): salon 712,000 / 1,343,000 (both mirrors new in one frame, as after a jump of the camera; about 900,000 as one goes on looking), Hilos 722,000 / 1,043,000 (the tall mirror), Tienda 622,000 / 673,000.
 That is over the 420,000 of the brief, and was before: a townsperson near is 22,000, Paty alone 270,000 (half of it hair). Not tried in the game itself: only on the rooms' own page, with the learner and the walking camera. If the mirrors cost too much there: leave `mirrors(R)` out of `salon.ts` and `threads.ts`, nothing else depends on it.
 
-**Rounds by the photograph** (24 Dec, 21:30 to 23:20, `targets/room-pharmacy.jpg`). From the door 5.8 before, 7.9 now (two rounds with light, one with colours only).
+**Rounds by the photograph** (24 Dec, 21:30 to 23:20, `targets/room-pharmacy.jpg`). (Another chat did the same room at the same time and came nearer to the photograph: its room is the one in the tree. From this one only the prints on the packs and the cheaper mirrors were kept.) From the door 5.8 before, 7.9 now (two rounds with light, one with colours only).
 - White walls with one thin green line (the painted lower part is gone); the pressed tin white, a relief in one piece (`hojalata`, another pattern than the salon's); floor of polished tiles 60 by 60 with brown joints, each its own tone (`baldosa`); `polish: 0.45`, `deep: -0.3`, `day: 11`.
   Its lines in `exposure.json` (1.32) and `white.json` (0) are set by the photograph, not by `expose.mjs`. Leaves outside the front (`dapple`) break the sun into patches.
 - Packs: six ways to lay out a print, small pictures, small print, seals (`farmacia.ts` `print`, sharper: the clinic's fridge shows them too, its shapes are the same). Shelves nearly full (`gone: 0.05`), the round stand has 60 to 70 packs instead of 30.
