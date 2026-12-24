@@ -23,7 +23,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Town: centre | `town.md` | done, 24 Dec 15:01 |
 | Town: east and south | `town.md` | done, 24 Dec 15:45 |
 | Games A: barista, billiards, arcade | `games.md` | done, 24 Dec 18:02 |
-| Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
+| Phones, loading, slower computers | `phones.md` | done, 24 Dec 21:05 |
 | Surfing, second round: the surfer, the ride | `surf-2.md` | done, 24 Dec 16:27 |
 | What lies over the picture: talks, map, tasks, pages | `screens.md` | done, 24 Dec 16:52 |
 | Play it through, from the first situation to the last | `playthrough.md` | taken, 24 Dec 14:10 |

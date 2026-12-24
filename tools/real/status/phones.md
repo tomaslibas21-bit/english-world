@@ -5,12 +5,13 @@ the page's own memory after a clean-up, the triangles of each picture. `--url=` 
 
 Memory of a phone, built version (MB: pictures + shapes + the page's own)
 
-| Place | before (14:00) | 15:06 | 16:45 |
-|---|---|---|---|
-| the game's old look, for comparison | 127 + 27 + 131 = 285 | the same | the same |
-| start | 421 + 77 + 351 = 849 | 403 + 74 + 259 = 736 | (starts as before, shrinks in the first seconds) |
-| in the café | 688 + 101 + 465 = 1254 | 467 + 74 + 295 = 836 | 275 + 97 + 293 = 665 |
-| back in the street | 693 + 102 + 475 = 1270 | 407 + 63 + 303 = 773 | 272 + 98 + 319 = 689 |
+| Place | before (14:00) | 15:06 | 16:45 | 20:40, with all that others added |
+|---|---|---|---|---|
+| the game's old look, for comparison | 127 + 27 + 131 = 285 | the same | the same | the same |
+| start | 421 + 77 + 351 = 849 | 403 + 74 + 259 = 736 | (starts as before, shrinks in the first seconds) | 425, shrinking, + 123 + 340 |
+| in the café | 688 + 101 + 465 = 1254 | 467 + 74 + 295 = 836 | 275 + 97 + 293 = 665 | 282 + 110 + 340 = 732 |
+| back in the street | 693 + 102 + 475 = 1270 | 407 + 63 + 303 = 773 | 272 + 98 + 319 = 689 | 284 + 110 + 354 = 748 |
+| in El Muelle, with four people | | | | 315, shrinking, + 129 + 424 |
 
 Done
 - `thrift.ts`: shapes that never change leave the page's memory once they are on the card (`slim`), colours and light map places have short numbers, drawn sheets let go of their canvas
@@ -29,8 +30,25 @@ Done
   Nothing to download, nothing stored. The form is ASTC (every iPhone since 2014, nearly every Android phone); each small picture is compared with the large one on the phone itself and only takes its place when it is as good. Its bits were checked with another
   program's reader (`texture2ddecoder`), the pictures of the game by eye, four times as large: no difference.
 - The sun's depths have 16 bits on phones (2 mm over the street) instead of 24 or 32: 30 MB.
+- **People some metres off** (`cast/coarse.ts`): each of the cast has two more lists of triangles, worked out beside the page: from 4 m off a third to half of theirs, from 8 m a quarter; the same points, so bones and
+  faces go on. The learner's and Don Rigo's own shade is always drawn with the short list (41,000 to 27,000 triangles in every picture).
+- **The town far away** (`kit.ts` `SKETCH`): behind each square's full list lie two shorter ones: from 45 m and from 110 m off, without what is thinner than a point of the screen, curves with fewer lines. The flight over the
+  sea: 650,000 triangles, now 396,000; at the pier 565,000, now 413,000; the avenue in the east 432,000, now 328,000. Pictures before and after differ by 0.1 of 255 on average.
+- **Rooms, with everybody in them** (`tools/real/heavy_rooms.mjs`): 230,000 to 390,000 triangles as one comes in, 50,000 for shades.
+- **A room is begun when one walks up to its door** (`inside.ts` `toward`: within 12 m, one at a time), in small steps, with its people. Behind the door nothing is left to build and no shader to make (counted: 0 of 422): the dark is the
+  game's own fade, about half a second. Tables before people are found in one go (20 ms instead of up to 450), the game's own old room is only built behind the door.
+- **What stands still is left out** of what three.js works out before each picture (6,300 things, now some 700): a sixth of the page's own work per picture.
+- `tools/real/pace.mjs` walks through the town and names every piece of the page's own work over 50 ms. Left there: things that are built when one comes near them (the bay 130 ms, the surf school's people 130 ms each, the ruins in the
+  west 120 to 300 ms on this slow machine; a phone takes a third to a half of that).
+- With the style off (built version): 62 files asked for, none of them of the new look.
+
+Still open
+- Memory is 730 to 750 MB in most places, more in El Muelle for the first seconds; it was 665 to 690 before the west, the sounds and the new walls came in. The game's own page needs 130 MB of that with the old look too.
+- Files at the start are 4.9 MB now (3.6 at 16:00): others have added pictures and sounds.
+- Not tried on a real phone: ASTC, the steps while walking, the half second behind the door are worked out and checked here on a machine without a graphics card.
 
 Rules for everybody
+- What never moves: `rooted(group)`. Coarser lists for a shape made in the worker: `lists(g, 0.0008, 0.002)`; for one on the page: `lighter(tier, root, …)`.
 - A picture that is finished and never drawn on again: `still(texture)`; leaves and rough ground: `loose(10, texture)` (how far a point may be off on average, of 255). `sheetOnce` does it by itself.
 - Something that lies all over town in one shape: `cells(mesh, 24)`, so that only what one looks at is drawn.
 - A new shadow picture: `depths(w, h, depthTexture)`. A sheet drawn once: `sheetOnce(texture)`, but not for sheets kept in a variable of the file for good (when the card loses everything they are needed again).
