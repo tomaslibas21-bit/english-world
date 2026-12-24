@@ -34,3 +34,14 @@ change freely. Heavy ones under `heavy.sh`: the light bake takes about 4 GB.
 - More openings in the roof than the plan has (small ones in halls 2 to 5): a real shaft of light each, where the game has its thin painted ones.
 - The heart's lake is ankle-deep everywhere, because one wades all over it; its colour makes it look deeper.
 - The darker halls' light is written down stronger (`GAIN` in pack.py), as one's eyes would get used to it.
+
+## Numbers (24 December, evening)
+- Downloads: phone 3.7 MB for the whole grotto (0.7 MB a hall, 0.34 MB the two guardians; the first hall with everything 1.1 MB), computer 7.5 MB (1.5 MB a hall).
+- Triangles: phone 180,000 to 340,000 in view and 80,000 to 200,000 more for what the water and the wet floor mirror (together at most 550,000); computer 350,000 to
+  1.3 million in view, 0.2 to 0.9 million for the mirror. A hall's rock is 185,000 (phone 72,000).
+- Opens in about 6 s with the first hall on this machine without a graphics card. In the game: ready about 30 s after the look itself, here.
+- Checked: both tiers, upright phone, in the game (way in, walking, stones waiting and lit, the talk with Kin). Tried on no real phone yet.
+
+## Open
+- Speed on a real phone; a short hitch may show when the next hall is made ready (from 26 m before its gate). If it is too heavy: the mirror every other picture.
+- Nikté's skirt and the hut's clay wall are the plainest things; no bats, no splashes at the feet; the learner's figure casts no shadow from the lamps.

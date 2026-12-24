@@ -27,7 +27,7 @@ export const cellAt = (x: number, z: number) => CUTS.reduce((n, c) => n + ((x - 
 /** how much stronger each hall's light is written down (tools/real/grotto/pack.py GAIN) */
 const GAIN = [1, 2.5, 3.2, 1.9, 1.45], EV = 6.6, OPEN_EYES = [1, 1, 1, 1, 1];
 /** Small warm lights of their own: the door of Kin's hut, a glow by Nikté's place on the bridge. */
-const EXTRA: { cell: number; p: [number, number, number, number]; c: [number, number, number]; k: number }[] = [{ cell: 0, p: [2.0, 0.55, -5.35, 5.5], c: [1, 0.62, 0.30], k: 0.11 }, { cell: 0, p: [0.4, 1.7, -3.1, 4.5], c: [1, 0.86, 0.66], k: 0.10 }, { cell: 2, p: [-5.9, 1.9, -99.4, 4.5], c: [1, 0.82, 0.58], k: 0.12 }];
+const EXTRA: { cell: number; p: [number, number, number, number]; c: [number, number, number]; k: number }[] = [{ cell: 0, p: [2.0, 0.55, -5.35, 5.5], c: [1, 0.62, 0.30], k: 0.11 }, { cell: 0, p: [0.7, 1.35, -2.9, 4.2], c: [1, 0.84, 0.62], k: 0.17 }, { cell: 2, p: [-5.9, 1.9, -99.4, 4.5], c: [1, 0.82, 0.58], k: 0.12 }];
 /** The light over the floor, for whoever walks there (field): x from, z from, 1 / width, 1 / depth. */
 export const FIELD_AT = new THREE.Vector4(-34, -198, 1 / 68, 1 / 214);
 

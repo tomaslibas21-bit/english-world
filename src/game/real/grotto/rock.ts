@@ -13,7 +13,7 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
     uniforms: { ...S, ...room, uCol: { value: B.col }, uRel: { value: B.rel }, uLight: { value: light }, uEnv: env, uDeep: { value: deep }, uSeam: { value: [0, 1].map((i) => seams[i] ?? new THREE.Vector4(1e5, 1e5, 1, 0)) }, uJump: { value: new THREE.Vector2(jump[0] ?? 1, jump[1] ?? 1) } } as Record<string, THREE.IUniform>,
     vertexShader: `attribute vec4 aA, aB; varying vec3 vW, vN; varying vec2 vL; varying vec4 vA, vB; void main(){ vW = position; vN = normal; vL = uv / 8192.; vA = aA; vB = aB; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: `precision highp sampler2DArray; varying vec3 vW, vN; varying vec2 vL; varying vec4 vA, vB; uniform sampler2DArray uCol, uRel; uniform sampler2D uLight; uniform samplerCube uEnv; uniform vec4 uPlay[2], uSeam[2]; uniform vec2 uJump; uniform float uEV, uDeep, uMirrorOn; uniform sampler2D uMirror; uniform mat4 uMirrorM;
-      ${NOISE3} ${lightGlsl(pc ? 10 : 5)}
+      ${NOISE3} ${lightGlsl(pc ? 16 : 8)}
       vec3 gW, gX, gY, gw;
       // one kind of surface from three sides: colour (its square root is stored), roughness, how the relief turns the light, height
       void leaf(float i, float s, inout vec4 c, inout vec3 n, inout float h, float k){ vec3 p = gW * s, dx = gX * s, dy = gY * s; vec4 a = vec4(0.); vec3 b = vec3(0.); float g = 0.; vec3 sg = sign(vN);
@@ -48,7 +48,7 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
         vec3 li = lit3(texture2D(uLight, vL).rgb), q = roomAt(W + N0 * .7); vec3 fx = face(q, N0.x > 0. ? 0. : 1.), fy = face(q, N0.y > 0. ? 2. : 3.), fz = face(q, N0.z > 0. ? 4. : 5.); vec3 g0 = N0 * N0, g1 = N * N * step(0., N * N0); vec3 a0 = g0.x * fx + g0.y * fy + g0.z * fz, a1 = g1.x * fx + g1.y * fy + g1.z * fz; li *= clamp((a1 + .004) / (a0 + .004), vec3(.25), vec3(2.4)); li *= hol;
         // (from hall to hall one's eyes get used to another darkness: here that change is spread over the way between them)
         for (int i = 0; i < 2; i++) { vec2 d = W.xz - uSeam[i].xy; if (dot(d, d) < 120.) li *= pow(i == 0 ? uJump.x : uJump.y, 1. - smoothstep(0., 7.5, abs(dot(d, uSeam[i].zw)))); }
-        float k = feet(W, N0), nl = max(dot(N, SUND), 0.); li *= k; vec3 sun = vec3(0.); float sh = 0.; if (dot(N0, SUND) > -.1 && uSunOn > .5) { sh = sunAt(W + N0 * .04); sun = SUNL * nl * sh * smoothstep(-.1, .12, dot(N0, SUND)); }
+        float k = feet(W, N0), nl = max(dot(N, SUND), 0.); li *= k; vec3 sun = vec3(0.); float sh = 0.; if (dot(N0, SUND) > -.1 && uSunOn > .5) { sh = sunAt(W + N0 * .09); sun = SUNL * nl * sh * smoothstep(-.1, .12, dot(N0, SUND)); }
         vec3 spec = vec3(0.), gl = lamps(W, N, V, film * .5 + .03, spec); li += gl * hol;
         // the sun on the water plays on the walls and the roof round it
         for (int i = 0; i < 2; i++) { vec3 d = W - vec3(uPlay[i].x, ${WATER.toFixed(3)}, uPlay[i].y); float r = length(d); if (uPlay[i].w > 0. && d.y > .0 && r < uPlay[i].z) { d /= r; float f = 1. - r / uPlay[i].z; li += vec3(.75, 1., .92) * uPlay[i].w * f * f * max(dot(N, -d) , 0.) * caus(d.xz / (d.y + .35) * 5.5, uTime * .8) * smoothstep(.02, .25, d.y); } }
