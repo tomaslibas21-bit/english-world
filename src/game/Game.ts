@@ -4045,7 +4045,7 @@ export class Game implements GameApi {
   /** The "cinematic" trial style: in the town and in its rooms it draws the frame instead (real/cinematic.ts); else absent. */
   private cinematic?: Cinematic;
   /** It is still being made ready: pictures of the town cover it (real/veil.ts), nothing is drawn, no key counts. */
-  private lookWaits = false;
+  private lookWaits = IS_CINEMATIC;
   /** The camera of the picture on the screen (name tags, clicks). */
   private get eyeCam() { return this.cinematic?.eye() ?? this.rig.cam; }
   private async startCinematic() {
@@ -4136,7 +4136,7 @@ export class Game implements GameApi {
       lighting.add(this.hemi.clone(), this.sun.clone());
       const compile = () => {
         if (this.disposed || this.transitioning || this.zone.id !== "town") return;
-        void this.renderer.compileAsync(zone.group, this.rig.cam, lighting).catch(() => {});
+        if (!this.cinematic?.room(id)) void this.renderer.compileAsync(zone.group, this.rig.cam, lighting).catch(() => {});
       };
       window.requestIdleCallback?.(compile);
     });
@@ -4490,8 +4490,8 @@ export class Game implements GameApi {
         this.crashShaderProbes = undefined;
         this.crashShadersReady = true;
       } else this.sampleFps(false);
-      if (this.crashShadersReady) this.warmRideMode();
-      if (!this.crashShadersScheduled && this.canWarmCrashShaders()) {
+      if (this.crashShadersReady || IS_CINEMATIC) this.warmRideMode();
+      if (!IS_CINEMATIC && !this.crashShadersScheduled && this.canWarmCrashShaders()) {
         this.crashShadersScheduled = true;
         const warm = () => {
           if (this.disposed) return;

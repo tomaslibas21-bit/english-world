@@ -21,6 +21,8 @@ Done
 - `cast.ts`: what a figure is worked out from is gone when it stands (`figure` makes it, `awake` moves it): the airport's six took 150 MB, now 25. Changing faces (morphs) have short numbers (`thinMorphs`).
 - From one room straight into another (map, tasks) the learner was not drawn: fixed (`inside.ts`).
 - **People are made beside the page** (`cast/shapes.ts` in a worker, `cast/ahead.ts`): bodies, clothes, hair, 1 to 2.5 s a person that stopped the page. What is left on the page: some 100 ms a person (materials, eyes).
+- **Shaders at the start on a phone: 398, now 254.** The game's own look isn't drawn any more before this one is ready (70), and the picture that shiny things mirror is taken with one plain
+  drawing for all (`glance.ts`: 72 in town, 20 in each room; the finished pictures differ by half a percent of brightness). The painted surfaces' brushes are made side by side.
 
 Rules for everybody
 - A new shadow picture: `depths(w, h, depthTexture)`. A sheet drawn once: `sheetOnce(texture)`, but not for sheets kept in a variable of the file for good (when the card loses everything they are needed again).

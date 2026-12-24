@@ -29,6 +29,7 @@ import { makePapel, makeWater } from "./town/water";
 import { makeWear } from "./town/wear";
 import { makePatina } from "./town/patina";
 import { View } from "./view";
+import { glance } from "./glance";
 import { depths, sheetOnce, slim, thinShadow } from "./thrift";
 
 export const LIGHT_SCALE = 2.4;
@@ -86,7 +87,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const only = new THREE.Scene(), s2 = makeSky(clouds!); only.add(s2); const first = pmrem.fromScene(only, 0, 0.1, 100, { size: pc ? 256 : 128 }); scene.environment = first.texture; group.add(makeWater(tier, time, first.texture), makeShore(tier, time));
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.3, 400, cube); eye.position.set(121.6, 1.35, -1.9);
   cars.group.visible = false;
-  scene.add(eye); plants.update(null, eye.position); cars.update(null, eye.position); eye.update(renderer, scene); scene.remove(eye); cars.group.visible = true; s.needsUpdate = true;
+  scene.add(eye); plants.update(null, eye.position); cars.update(null, eye.position); if (pc) eye.update(renderer, scene); else glance(renderer, scene, eye, (o) => o.name === "real-sky", 1); scene.remove(eye); cars.group.visible = true; s.needsUpdate = true;
   const env = pmrem.fromCubemap(cube.texture); scene.environment = env.texture; cube.dispose(); pmrem.dispose(); s2.geometry.dispose(); renderer.toneMapping = tone;
   const mS = pc ? 2048 : 1024, md = new THREE.DepthTexture(mS, mS, THREE.UnsignedIntType); md.compareFunction = THREE.LessEqualCompare; md.minFilter = md.magFilter = THREE.LinearFilter; const mv: Mover = { rt: depths(mS, mS, md), cam: new THREE.OrthographicCamera(-22, 22, 22, -22, 1, 120) }, people: { at: { x: number; z: number }[] } = { at: [] };
   const bright = field ? brightness(field) : () => 2.7; let eyes = 0;
