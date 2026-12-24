@@ -1,4 +1,5 @@
 // A bare page for building the realistic look: no controls, a handle for the tools (tools/real/*).
+import { THRIFT } from "../thrift";
 import * as THREE from "three";
 import { heroFiles, makeHero, type Who } from "../hero";
 import { WALKER } from "../materials";
@@ -9,7 +10,7 @@ import { groundY } from "../town/ground";
 import { townsfolk } from "../town/people";
 import { townGround } from "../town/solid";
 import { makeLife } from "../life/life";
-const q = new URLSearchParams(location.search), tier = q.get("tier") === "phone" ? "phone" : "pc";
+const q = new URLSearchParams(location.search), tier = q.get("tier") === "phone" ? "phone" : "pc"; /* (as the game itself saves: see thrift.ts) */ THRIFT.on = q.has("thrift");
 const canvas = document.getElementById("c") as HTMLCanvasElement, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(1); renderer.setSize(+(q.get("w") ?? 960), +(q.get("h") ?? 540), false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.CustomToneMapping; 
 const scene = new THREE.Scene(), t0 = performance.now(), light = q.get("light");

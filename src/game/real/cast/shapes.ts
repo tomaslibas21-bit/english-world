@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { Tier } from "../materials";
 import { normals } from "../person";
 import { where } from "./cloth";
+import { lists } from "./coarse";
 import { fetchDraped, drapedShape } from "./drape";
 import { Strips, browsAndLashes } from "./eyes";
 import { Tufts, beards } from "./face";
@@ -35,5 +36,7 @@ export async function shapesOf(tier: Tier, id: string, at: string, breathe: () =
   const loose = look.hair.hung ? await looseShapes(`${at}${id}-hair.bin`, who, look.hair, tier, { head: HD, chest: net.bone("spine_03"), neckY: J[net.bone("neck_01")][1] }) : null; if (loose && made) made.points.push(...loose.points);
   if (made?.points.length) { const over = new Near(0.055).add(made.points, made.points); for (const g of [head, ...skin, worn.geo, ...(hung ? [hung.geo] : [])]) shadeUnder(over, g.getAttribute("position").array, g.getAttribute("normal").array, g.getAttribute("aO") as THREE.BufferAttribute, 0.055, pc ? 0.24 : 0.5); } await breathe();
   worn.glass?.translate(-hj[0], -hj[1], -hj[2]); const T = new Strips(); browsAndLashes(T, net, P, p, n, look.face, who.man, pc); let beard: THREE.BufferGeometry | null = null; if (look.face.beard) { const B = new Tufts(); beards(B, P, p, n, look.face, pc); beard = B.build(M, HD); }
+  // (some metres away a phone draws them with a tenth of the triangles)
+  if (!pc) { await breathe(); for (const g of [head, ...skin, worn.geo]) lists(g, 0.0008, 0.002); lists(hung?.geo, 0.0014, 0.003); await breathe(); lists(made?.geo, 0.0016, 0.0022); lists(loose?.shapes?.[0], 0.003, 0.005); }
   return { who, head, skin, clothes: worn.geo, draped: hung?.geo ?? null, hair: made?.geo.index?.count ? made.geo : null, loose: loose?.shapes ?? null, band: made?.band ?? null, glass: worn.glass ?? null, brows: T.build(M, HD), beard, hips: worn.hips, pictures: worn.pictures };
 }

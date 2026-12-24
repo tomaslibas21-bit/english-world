@@ -2,6 +2,7 @@
 // a linen shirt, sleeves rolled, and light chinos; she a flowered shirt over a ribbed top and denim shorts (hero-wear.ts). They
 // move by recorded steps on the real ground (hero-move.ts); her hair is hung on strands that swing (hero-hair.ts).
 import * as THREE from "three";
+import { lighter } from "./cast/ahead";
 import { still } from "./squeeze";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "./materials";
@@ -128,6 +129,8 @@ export async function makeHero(renderer: THREE.WebGLRenderer, tier: Tier, who: W
     const slab = (x: number, y: number, z: number, at: N3) => new THREE.BoxGeometry(x, y, z, 1, 1, 1).translate(...at); held.phone = held.call = make([slab(0.0078, 0.071, 0.146, [0.0085, 0, 0.028]), { color: "#15171b", roughness: 0.35 }], [slab(0.0006, 0.066, 0.138, [0.0127, 0, 0.028]), { color: "#0b0d12", roughness: 0.06, envMapIntensity: 1.2 }]);
     held.give = make([new THREE.PlaneGeometry(0.128, 0.064, 6, 1).rotateY(Math.PI / 2).translate(0.006, 0, 0.082), { color: "#7fae8a", roughness: 0.85, side: THREE.DoubleSide }], [new THREE.PlaneGeometry(0.034, 0.044).rotateY(Math.PI / 2).translate(0.0064, 0, 0.112), { color: "#d8c79a", roughness: 0.85, side: THREE.DoubleSide }]); }
   let time = r() * 9, bl = 2, loose: { value: number }[] | null = null; const v3 = new THREE.Vector3(), vf = new THREE.Vector3(), vel = new THREE.Vector3(), near = (a: number, b: number, dt: number, sp2: number) => a + (b - a) * (1 - Math.exp(-dt * sp2)); let speech: Speech | null = null, clock: (() => number) | null = null, talk = 0; const mouth = { open: 0, wide: 0, round: 0, teeth: 0, loud: 0 };
+  // (a phone draws their shade with a fifth of the triangles: cast/coarse.ts)
+  const lists = pc ? null : lighter(tier, root, 0.0008, 0.002), shade = (f: () => void) => (lists ? lists.shade(f) : f());
   const self: Hero = {
     root, who, own, tris, move, over: null, wind: null, ground: null, air: null, chat: false, pose: null, seat: 0.46, grip, things: true, height: man ? 1.82 : 1.70, speed: 0, head: new THREE.Vector3(), step: 0, look: null, phase: 0, say(s1, c1) { speech = s1; clock = c1 ?? null; },
     update(dt, v, turn, cam, h) {
@@ -140,7 +143,7 @@ export async function makeHero(renderer: THREE.WebGLRenderer, tier: Tier, who: W
       loose ??= root.children.flatMap((o) => { const u = ((o as THREE.Mesh).material as THREE.Material | undefined)?.userData?.loose as { value: number } | undefined; return u ? [u] : []; }); { const back = self.chat && cam.getWorldPosition(v3).sub(self.head).dot(vf.setFromMatrixColumn(root.matrixWorld, 2)) < 0; for (const u of loose) u.value = near(u.value, back ? 0 : 1, dt, 6); }
       root.updateMatrixWorld(true); self.head.setFromMatrixPosition(head.matrixWorld); long?.update(dt, self.wind ? { room: root.matrixWorld, wind: self.wind } : null); long?.far(px.value * cam.getWorldPosition(v3).distanceTo(self.head));
     },
-    shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); const off = root.children.filter((o) => o.name === "hero-brows" || o.name === "hero-fine" || (man && o.name === "hero-hairs")); off.forEach((o) => (o.visible = false)); own.draw(rr, root, v3.set(0, 1.0, 0).applyMatrix4(root.matrixWorld)); off.forEach((o) => (o.visible = true)); },
+    shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); const off = root.children.filter((o) => o.name === "hero-brows" || o.name === "hero-fine" || ((man || !pc) && o.name === "hero-hairs")); off.forEach((o) => (o.visible = false)); shade(() => own.draw(rr, root, v3.set(0, 1.0, 0).applyMatrix4(root.matrixWorld))); off.forEach((o) => (o.visible = true)); },
     dispose() { long?.dispose(); own.dispose(); tile?.dispose(); skin.dispose(); rel.dispose(); sheets.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
   };
   return self;

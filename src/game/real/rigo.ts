@@ -1,6 +1,7 @@
 // Don Rigo, the taxi driver, in the realistic look: the same man as in the game's pictures (olive cap, grey hair at the
 // sides, dark brows, big grey moustache, yellow camp shirt, teal trousers), with a real face to talk to.
 import * as THREE from "three";
+import { lighter } from "./cast/ahead";
 import { still } from "./squeeze";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Tier } from "./materials";
@@ -149,10 +150,12 @@ export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: Rig
   let tris = 0; root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) tris += (m.geometry.index?.count ?? 0) / 3; });
   // ---- life: breath, sway, a look that follows you, blinks, speech and the hands that go with it
   let time = 0, blink = 1.7, speech: Speech | null = null, clock: (() => number) | null = null, talk = 0, hand = 0, brow = 0; const v = new THREE.Vector3(), look = { yaw: 0, pitch: 0 }, eye = { x: 0, y: 0 }, idx = Object.fromEntries(mo.names.map((nm, i) => [nm, i])), near = (a: number, b: number, dt: number, sp: number) => a + (b - a) * (1 - Math.exp(-dt * sp)), rnd = random(31);
+  // (a phone draws their shade with a fifth of the triangles, and him too from some metres off: cast/coarse.ts)
+  const lists = pc ? null : lighter(tier, root, 0.0008, 0.002), inShade = (f: () => void) => (lists ? lists.shade(f) : f());
   const self: Rigo = {
     over: null, root, own, tris, mouth: { open: 0, wide: 0, round: 0, teeth: 0, loud: 0 }, talk: 0, fix: null, nudge: { yaw: 0, pitch: 0 }, look: null,
     say(sp, ck) { speech = sp; clock = ck ?? null; },
-    update(dt, cam, height) {
+    update(dt, cam, height) { if (lists) { const c = cam.matrixWorld.elements, q = root.matrixWorld.elements; lists.far(Math.hypot(c[12] - q[12], c[14] - q[14])); }
       time += dt; px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / height; const M = self.mouth, i = speech && clock ? Math.round((clock() + 0.035) * speech.rate) : -1, on = !!speech && i >= 0 && i < speech.n, g = (f: Float32Array) => (on ? f[i] : 0);
       M.open = near(M.open, g(speech?.open ?? new Float32Array()), dt, 32); M.wide = near(M.wide, on ? speech!.wide[i] : 0, dt, 24); M.round = near(M.round, on ? speech!.round[i] : 0, dt, 24); M.teeth = near(M.teeth, on ? speech!.teeth[i] : 0, dt, 30); M.loud = near(M.loud, on ? speech!.loud[i] : 0, dt, 9); talk = near(talk, on ? 1 : 0, dt, 5); self.talk = talk;
       // where you are, from his neck
@@ -169,7 +172,7 @@ export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: Rig
       // eyes: what the head hasn't turned, and small jumps
       const jx = (noise(Math.floor(time * 1.3) * 3.7, 1) - 0.5) * 0.05, jy = (noise(Math.floor(time * 1.3) * 5.1, 7) - 0.5) * 0.03; eye.x = near(eye.x, Math.max(-0.42, Math.min(0.42, lookY - look.yaw * 1.02 + jx)), dt, 26); eye.y = near(eye.y, Math.max(-0.22, Math.min(0.22, lookP - look.pitch + jy)), dt, 26); eyes.forEach((e, z) => e.rotation.set(-eye.y - 0.01, eye.x + (z ? 0.018 : -0.018), 0)); self.over?.(dt);
     },
-    shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); hairs.visible = false; /* (three.js skips the bones once after a frame that drew the sun's shadows) */ own.draw(rr, root, v.set(0, 0.94, 0).applyMatrix4(root.matrixWorld)); hairs.visible = true; },
+    shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); hairs.visible = false; /* (three.js skips the bones once after a frame that drew the sun's shadows) */ inShade(() => own.draw(rr, root, v.set(0, 0.94, 0).applyMatrix4(root.matrixWorld))); hairs.visible = true; },
     dispose() { own.dispose(); skin.dispose(); rel.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
   };
   void hat; void cloth; return self;

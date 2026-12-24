@@ -74,6 +74,19 @@ export function thinner(p: Piece, again: unknown = 0): Piece {
   const pick = (a: number[], w: number) => { const o: number[] = []; for (const j of V) for (const i of U) for (let c = 0; c < w; c++) o.push(a[(j * n + i) * w + c]); return o; }, idx: number[] = [], N = U.length; for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < N - 1; i++) { const q = j * N + i; if (p.o.flip) idx.push(q, q + N, q + 1, q + 1, q + N, q + N + 1); else idx.push(q, q + 1, q + N, q + 1, q + N + 1, q + N); } const r: Piece = { ...p, wide: N, pos: pick(p.pos, 3), nor: pick(p.nor, 3), uv: pick(p.uv, 2), st: pick(p.st, 2), idx }; return again === true ? r : thinner(r, true);
 }
 
+/** The same piece as far as one sees it from far away, on the points it has: nothing of it if it is thinner than `small` metres, and of curved ones only the lines without which it would look
+ *  more than `off` metres different. */
+function sketched(p: Piece, small: number, off: number): number[] {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let a = 0; a < p.pos.length; a++) { const c = a % 3; lo[c] = Math.min(lo[c], p.pos[a]); hi[c] = Math.max(hi[c], p.pos[a]); } if ([0, 1, 2].map((c) => hi[c] - lo[c]).sort((a, b) => b - a)[1] < small) return [];
+  const n = p.wide, m = n ? p.pos.length / 3 / n : 0; if (!n || p.o.flat || (n < 4 && m < 4) || p.idx.length !== (n - 1) * (m - 1) * 6) return p.idx; const P = p.pos;
+  /** which lines stay: `a` how many there are, `b` how many points each has, `at` where point j of line i is */
+  const keep = (a: number, b: number, at: (i: number, j: number) => number) => { const o = [0]; let i = 0; while (i < a - 1) { let k = i + 1; for (; k < a - 1 && k - i < 12; k++) { let bad = false; for (let j = 0; j < b && !bad; j++) { const u = at(i, j) * 3, v = at(k + 1, j) * 3, dx = P[v] - P[u], dy = P[v + 1] - P[u + 1], dz = P[v + 2] - P[u + 2], l = dx * dx + dy * dy + dz * dz; for (let q = i + 1; q <= k; q++) { const w = at(q, j) * 3, x = P[w] - P[u], y = P[w + 1] - P[u + 1], z = P[w + 2] - P[u + 2], t = l > 1e-10 ? Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / l)) : 0; if ((x - dx * t) ** 2 + (y - dy * t) ** 2 + (z - dz * t) ** 2 > off * off) { bad = true; break; } } } if (bad) break; } o.push(k); i = k; } return o; };
+  let U = keep(n, m, (i, j) => j * n + i); const V = keep(m, n, (j, i) => j * n + i); if (n > 4 && U.length < 4 && Math.hypot(P[0] - P[n * 3 - 3], P[1] - P[n * 3 - 2], P[2] - P[n * 3 - 1]) < 1e-4) U = [0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1]; /* (round things stay round about) */
+  if (U.length === n && V.length === m) return p.idx; const o: number[] = []; for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < U.length - 1; i++) { const a = V[j] * n + U[i], b = V[j] * n + U[i + 1], c = V[j + 1] * n + U[i], d = V[j + 1] * n + U[i + 1]; if (p.o.flip) o.push(a, c, b, b, c, d); else o.push(a, b, c, b, d, c); } return o;
+}
+/** From where on the sketches are drawn (m from the nearest corner of a cell), what is left out there and how far off a curve may be: about one point of a phone's screen. */
+export const SKETCH = [[45, 0.018, 0.012], [110, 0.045, 0.035]] as const;
+
 /** A piece of cloth cut into smaller fields (flat between its old points, so its light stays right), each point with the way it moves: which way and how freely (`d`), how far,
  *  how long the cloth is and its beat (`k`), read by materials.ts `SWAY`. */
 const HOW = { hem: (_u: number, v: number) => 1 - v, belly: (_u: number, v: number) => Math.sin(v * Math.PI), lift: (u: number, v: number) => Math.sin(u * Math.PI) * Math.sin(v * Math.PI) };
@@ -232,8 +245,9 @@ export class Kit {
     const e = this.edge, w = (p.wide ?? 0) * 3; p.ring ??= w > 18 && Math.hypot(p.pos[0] - p.pos[w - 3], p.pos[1] - p.pos[w - 2], p.pos[2] - p.pos[w - 1]) < 1e-4; const eu = p.ring ? 0 : e; // (round things: both ends of the ring are the same place)
     return [(p.x + 0.5 + eu + p.st[a * 2] * (p.pw - 1 - 2 * eu)) / S, (p.y + 0.5 + e + p.st[a * 2 + 1] * (p.ph - 1 - 2 * e)) / S];
   }
-  /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`; `lean`: curved ones with fewer points. */
-  build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false): THREE.Group {
+  /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`; `lean`: curved ones with fewer points; `far`: with
+   *  sketches for far away behind the full list of triangles (`SKETCH`; userData.lists says where, cast/coarse.ts `drawList`). */
+  build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false, far = false): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
     for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.sway && p.wide ? "+" : "") + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, all] of by) { const soft = k.split(/[~^@#]/)[0].endsWith("+"), ps = (lean ? all.map((p) => thinner(p)) : all).map((p) => (soft ? swaying(p, phone || lean ? 0.2 : 0.1) : p));
@@ -261,7 +275,8 @@ export class Kit {
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("uv1", new THREE.BufferAttribute(lm, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
       if (rim) geo.setAttribute("rim", new THREE.Float16BufferAttribute(rim, 4));
       if (sd && sk) { geo.setAttribute("aSway", new THREE.BufferAttribute(sd, 4, true)); geo.setAttribute("aSwing", new THREE.BufferAttribute(sk, 4, true)); geo.setAttribute("aCut", new THREE.BufferAttribute(sc!, 4, true)); }
-      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      let all3 = idx; if (far && ni > 900 && !k.includes("^")) { const L: [number, number][] = [[0, ni]], more: number[] = []; for (const [, small, off] of SKETCH) { const at = more.length; let w = 0; for (const p of ps) { for (const q of sketched(p, small, off)) more.push(q + w); w += p.pos.length / 3; } if (more.length - at > L[L.length - 1][1] * 0.85) { more.length = at; L.push(L[L.length - 1]); } else L.push([ni + at, more.length - at]); } if (more.length) { all3 = new (idx.constructor as Uint32ArrayConstructor)(ni + more.length); all3.set(idx); all3.set(more, ni); geo.userData.lists = L; geo.setDrawRange(0, ni); } }
+      geo.setIndex(new THREE.BufferAttribute(all3, 1));
       const head = k.split("@")[0].split("#")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
       mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
       g.add(mesh);
