@@ -42,6 +42,8 @@ export function together(g: THREE.BufferGeometry, all: Uint32Array[]) {
 }
 /** Which of them is drawn: 0 the full one. */
 export function drawList(g: THREE.BufferGeometry, k: number) { const l = g.userData.lists as [number, number][] | undefined; if (l) g.setDrawRange(...l[Math.min(k, l.length - 1)]); }
+/** In the sun's own shadow picture (three.js draws it itself) this mesh is always its coarsest list: a point there is 3 cm wide. */
+export function lightShade(m: THREE.Mesh) { const was = { start: 0, count: Infinity }; m.onBeforeShadow = () => { const r = m.geometry.drawRange, l = m.geometry.userData.lists as unknown[] | undefined; was.start = r.start; was.count = r.count; if (l) drawList(m.geometry, l.length - 1); }; m.onAfterShadow = () => { m.geometry.setDrawRange(was.start, was.count); }; }
 /** Somebody whose shapes have such lists: how far off they are, and their own shade, which never needs the full one. */
 export class Lists {
   private k = 0; constructor(private l: THREE.BufferGeometry[]) {}

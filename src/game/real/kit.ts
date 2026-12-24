@@ -3,6 +3,7 @@
 // are code (nothing to download); only the light that Blender's path tracer worked out for them is a picture
 // (tools/real/bake.py), so soft shade, bounce light and contact shadows cost one texture lookup.
 import * as THREE from "three";
+import { SIDE, squared, type Squares } from "./squares";
 import { thin } from "./view";
 
 export type V3 = [number, number, number];
@@ -90,9 +91,11 @@ function sketched(p: Piece, small: number, off: number): number[] {
   if (U.length === n && V.length === m) return p.idx; const o: number[] = []; for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < U.length - 1; i++) { const a = V[j] * n + U[i], b = V[j] * n + U[i + 1], c = V[j + 1] * n + U[i], d = V[j + 1] * n + U[i + 1]; if (p.o.flip) o.push(a, c, b, b, c, d); else o.push(a, b, c, b, d, c); } return o;
 }
 /** From where on the sketches are drawn (m from the nearest corner of a cell), what is left out there and how far off a curve may be: about one point of a phone's screen. */
-export const SKETCH = [[22, 0.018, 0.012], [58, 0.045, 0.035]] as const;
+export const SKETCH = [[24, 0.012, 0.01], [60, 0.036, 0.03]] as const;
 /** The same for fruit, handles and other small things: they go out at 30 m anyway, so theirs begins nearer. */
 export const SKETCH_FINE = [[9, 0.013, 0.0105]] as const;
+/** The same for small things on phones (their full list is without what is less than half a centimetre off already). */
+const FINER = [[16, 0.01, 0.0075], [24, 0.014, 0.011]] as const;
 
 /** A piece of cloth cut into smaller fields (flat between its old points, so its light stays right), each point with the way it moves: which way and how freely (`d`), how far,
  *  how long the cloth is and its beat (`k`), read by materials.ts `SWAY`. */
@@ -259,6 +262,8 @@ export class Kit {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
     for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.sway && p.wide ? "+" : "") + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, all] of by) { const soft = k.split(/[~^@#]/)[0].endsWith("+"), ps = (lean ? all.map((p) => thinner(p)) : all).map((p) => (soft ? swaying(p, phone || lean ? 0.2 : 0.1) : p)).map((p) => (far && p.o.fine ? { ...p, idx: sketched(p, 0.008, 0.0055) } : p)); /* (phones: fruit, rivets, handles: what is less than half a centimetre off is left out) */
+      // (phones: a large piece is laid out by its squares of 12 metres, so that of each only what is seen is drawn, and as finely as it is near: squares.ts)
+      const order: string[] | null = phone && far && cell && ps.reduce((a, p) => a + p.idx.length, 0) > 900 ? [] : null, mine: number[] = []; if (order) { const of = ps.map((p) => { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } const side = k.includes("^") ? SIDE / 2 : SIDE, q = `${Math.floor(x / n / side)},${Math.floor(z / n / side)}`; let i = order.indexOf(q); if (i < 0) i = order.push(q) - 1; return i; }), was = ps.slice(), by2 = ps.map((_, i) => i).sort((a, b) => of[a] - of[b] || a - b); by2.forEach((i, j) => { ps[j] = was[i]; mine.push(of[i]); }); }
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       const rim = this.rims && ps.some((p) => p.o.rims) ? new Uint16Array(nv * 4) : null, half = THREE.DataUtils.toHalfFloat;
@@ -283,10 +288,14 @@ export class Kit {
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("uv1", new THREE.BufferAttribute(lm, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
       if (rim) geo.setAttribute("rim", new THREE.Float16BufferAttribute(rim, 4));
       if (sd && sk) { geo.setAttribute("aSway", new THREE.BufferAttribute(sd, 4, true)); geo.setAttribute("aSwing", new THREE.BufferAttribute(sk, 4, true)); geo.setAttribute("aCut", new THREE.BufferAttribute(sc!, 4, true)); }
-      let all3 = idx; if (far && ni > 900) { const L: [number, number][] = [[0, ni]], more: number[] = []; for (const [, small, off] of k.includes("^") ? SKETCH_FINE : SKETCH) { const at = more.length; let w = 0; for (const p of ps) { for (const q of sketched(p, small, off)) more.push(q + w); w += p.pos.length / 3; } if (more.length - at > L[L.length - 1][1] * 0.85) { more.length = at; L.push(L[L.length - 1]); } else L.push([ni + at, more.length - at]); } if (more.length) { all3 = new (idx.constructor as Uint32ArrayConstructor)(ni + more.length); all3.set(idx); all3.set(more, ni); geo.userData.lists = L; geo.setDrawRange(0, ni); } }
+      let all3 = idx, squares: Squares | null = null; if (order) { const m = order.length, box = new Float32Array(m * 6), at = new Uint32Array(m * 6), more: number[] = [], small = k.includes("^"), S3 = small ? FINER : SKETCH, steps = S3.map((q) => q[0]); order.forEach((_, q) => { for (let c = 0; c < 3; c++) { box[q * 6 + c] = 1e9; box[q * 6 + 3 + c] = -1e9; } });
+        let f = 0; ps.forEach((p, j) => { const q = mine[j], l = p.sw ? 0.6 : 0.05; for (let a = 0; a < p.pos.length; a++) { const c = a % 3; box[q * 6 + c] = Math.min(box[q * 6 + c], p.pos[a] - l); box[q * 6 + 3 + c] = Math.max(box[q * 6 + 3 + c], p.pos[a] + l); } if (!at[q * 2 + 1]) at[q * 2] = f; at[q * 2 + 1] += p.idx.length; f += p.idx.length; });
+        steps.forEach((_, s) => { const [, least, off] = S3[s]; let w = 0, j = 0; for (let q = 0; q < m; q++) { const from = more.length, b = (s * m + q) * 2; for (; j < ps.length && mine[j] === q; j++) { for (const i of sketched(ps[j], least, off)) more.push(i + w); w += ps[j].pos.length / 3; } if (more.length - from > at[b + 1] * 0.85) { more.length = from; at[b + m * 2] = at[b]; at[b + m * 2 + 1] = at[b + 1]; } else { at[b + m * 2] = ni + from; at[b + m * 2 + 1] = more.length - from; } } });
+        if (more.length) { all3 = new (idx.constructor as Uint32ArrayConstructor)(ni + more.length); all3.set(idx); all3.set(more, ni); } squares = { box, at, steps, end: small ? 31 : Infinity, k: new Uint8Array(m) }; }
+      else if (far && ni > 900) { const L: [number, number][] = [[0, ni]], more: number[] = []; for (const [, small, off] of k.includes("^") ? SKETCH_FINE : SKETCH) { const at = more.length; let w = 0; for (const p of ps) { for (const q of sketched(p, small, off)) more.push(q + w); w += p.pos.length / 3; } if (more.length - at > L[L.length - 1][1] * 0.85) { more.length = at; L.push(L[L.length - 1]); } else L.push([ni + at, more.length - at]); } if (more.length) { all3 = new (idx.constructor as Uint32ArrayConstructor)(ni + more.length); all3.set(idx); all3.set(more, ni); geo.userData.lists = L; geo.setDrawRange(0, ni); } }
       geo.setIndex(new THREE.BufferAttribute(all3, 1));
       const head = k.split("@")[0].split("#")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
-      mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+      mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; if (squares) { mesh.userData.squares = squares.box.length / 6; squared(mesh, squares); }
       g.add(mesh);
     }
     return g;

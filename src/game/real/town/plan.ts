@@ -34,6 +34,8 @@ export const LOTS: Lot[] = [
   { id: "pool-hall", x: -14, z: 23, w: 11, d: 11, h: 5.25, face: "s", wall: "#df9266", trim: "#276365", awning: "#873f3b", name: "Cantina La Buchaca", sub: "Billar", door: 7 },
 ];
 export const lot = (id: string) => LOTS.find((l) => l.id === id)!;
+/** The closed bodies of the houses, a good deal smaller than they are (nobody looks through one from any side): least x, y, z, most x, y, z. */
+export const bodies = (): number[] => LOTS.filter((l) => !/^(pier|market|gas)$/.test(l.id)).flatMap((l) => { const m = l.id === "apartments" ? 5 : /^(hotel|museum|station|terminal|police|house4)$/.test(l.id) ? 3.5 : 1.6; return [l.x - l.w / 2 + m, 0, l.z - l.d / 2 + m, l.x + l.w / 2 - m, l.h - 1.2, l.z + l.d / 2 - m]; });
 /** The streets: their middle lines and widths. */
 export const EW: [number, number, number, number][] = [[-55, 9, -112, 126], [-8, 10, -112, 132], [38, 9, -112, 182], [76, 8, -104, 126]]; // z, width, x from, x to
 export const NS: [number, number, number, number][] = [[-70, 8, -50.5, 72], [0, 9, -50.5, 98], [70, 8, -50.5, 72]]; // x, width, z from, z to

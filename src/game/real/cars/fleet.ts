@@ -2,6 +2,7 @@
 // of detail, every car with its own colour, plate, dust and age. taxi.ts (`Cars`) hands everything over to this as soon as the
 // shapes are there; it keeps the town's way of counting: a car's front is +x there, here (as in the game's rooms) it is +z.
 import * as THREE from "three";
+import { inSun } from "../squares";
 import type { Tier } from "../materials";
 import { THRIFT, once } from "../thrift";
 import type { Field } from "../person";
@@ -78,7 +79,7 @@ export class FleetCars {
     }
   }
   private fill(x: Drawn, j: number, i: number, k: Kind, fade: number) { const c = this.list[i].color, o = this.o[i], t = this.list[i].model === "taxi"; if (t) x.paint.setXYZ(j, 0.84, 0.84, 0.82); else x.paint.setXYZ(j, c[0], c[1], c[2]); x.more.setXYZ(j, k.stripe, 0, fade); x.car.setXYZW(j, ...o.look); x.lamp.setXYZW(j, ...o.lamp); }
-  shade(x: number, z: number, on: boolean, moving?: Set<number>) { for (const k of this.kinds) { let n = 0; if (on) for (const i of k.at) { const c = this.o[i].c; if (!moving?.has(i) && !this.off.has(i) && Math.hypot(c.x - x, c.z - z) < 46) k.shade.setMatrixAt(n++, this.o[i].m); } k.shade.count = n; k.shade.visible = n > 0; k.shade.instanceMatrix.needsUpdate = true; } }
+  shade(x: number, z: number, on: boolean, moving?: Set<number>) { for (const k of this.kinds) { let n = 0; if (on) for (const i of k.at) { const c = this.o[i].c; if (!moving?.has(i) && !this.off.has(i) && Math.hypot(c.x - x, c.z - z) < 46 && inSun(c.x, 1, c.z, 4)) k.shade.setMatrixAt(n++, this.o[i].m); } k.shade.count = n; k.shade.visible = n > 0; k.shade.instanceMatrix.needsUpdate = true; } }
   far(on: boolean) { for (const k of this.kinds) k.far.visible = on; }
   moving(from: number): THREE.Group { const g = new THREE.Group(); this.kinds.forEach((k) => { for (const i of k.at) if (i >= from) { const o = new THREE.Mesh(k.plain); o.matrixAutoUpdate = false; o.matrix = this.o[i].m; g.add(o); } }); return g; }
   *all(standing: number): Generator<[THREE.BufferGeometry, THREE.Matrix4]> { for (const k of this.kinds) for (const i of k.at) if (i < standing) yield [k.plain, this.o[i].m]; }
