@@ -40,7 +40,7 @@ export class TaxiTalk {
     // (`hip`s and the mirror say where heads and eyes are in any car)
     const D = K.driver.hip, R = K.back[1] ?? K.passenger.hip, G2 = (K.back[1] ?? K.passenger).hip, M = K.mirror, slow = Math.min(1, this.t / 9); void R; let fov = 30, focus = 1; const sway = Math.sin(this.clock * 0.7) * 0.004;
     if (this.shot === "kerb") { at(A, 3.4, 1.35, 4.6 - slow * 0.5); at(B, 0, 0.95, 0.1); fov = tall ? 50 : 34; focus = 0; }
-    else if (this.shot === "dash") { if (tall) at(A, 0.01 + sway, G2[1] + 0.70, D[2] - 0.05 * slow); else at(A, M[0] + 0.115 + sway, M[1] - 0.03, M[2] - 0.02 - 0.05 * slow); // (upright: between the front seats, only him)
+    else if (this.shot === "dash") { if (tall) at(A, 0.10 + sway, G2[1] + 0.72, D[2] + 0.03 - 0.04 * slow); else at(A, M[0] + 0.115 + sway, M[1] - 0.03, M[2] - 0.02 - 0.05 * slow); // (upright: past the front seat's headrest, only him)
       at(B, tall ? G2[0] : (D[0] + G2[0] * 2.4) / 3.4, G2[1] + 0.60, G2[2]); fov = tall ? 58 : 40; focus = Math.hypot(G2[2] - (tall ? D[2] : M[2]), G2[0] - M[0]) - 0.1; }
     else if (this.shot === "mirror") { at(A, D[0] - 0.24 + sway, D[1] + 0.74, D[2] - 0.40 + 0.04 * slow); at(B, M[0] + 0.03, M[1] - 0.03, M[2]); fov = tall ? 28 : 17; focus = M[2] - D[2] + 0.36; }
     else { at(A, G2[0] + 0.34 + sway, G2[1] + 0.68, G2[2] - 0.06 + 0.04 * slow); at(B, D[0] - 0.10, D[1] + 0.60, D[2] + 0.05); fov = tall ? 56 : 38; focus = Math.hypot(D[2] - G2[2], D[0] - G2[0]) - 0.05; }
