@@ -63,7 +63,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room airport | `room-airport.jpg` | review-14 | 8.3 | 6 |  | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
-| town church, from the air | `town-church.jpg` | town-4 | 8.0 | 4 | 01:03 | the dome shows only its top from this side; the palm before the stalls hides one of them; the hills behind lower than on the photograph |
+| town church, from the air | `town-church.jpg` | town-4 | 8.3 | 5 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; on phones some single trees far out are too bright |
 | room market | `room-market.jpg` | review-14 | 8.3 | 5 |  | the shelves at the back hold only boxes in rows, no jars, sacks and baskets; fruit smaller than in the photograph; the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.1 | 5 |  | the trees' leaves a little ragged; the woman on the bench has a shawl like a towel; phones held sideways draw 523,000 triangles here (was 549,000; the limit is 515,000) |
 | flight |  | cenote, first-minutes | 8.1 | 3 | 01:06 | on phones the yellow tree before Línea Clara and the red blossoms are few large flat pieces; the palm roof of El Muelle from above has rows as even as tiles |
