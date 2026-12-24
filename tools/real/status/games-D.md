@@ -69,3 +69,9 @@ further to the left, so that hair no longer fills half the picture. On a call th
 
 **Gym, sixth round** (25 Dec 0:45; 7.8 before, 8.2 now, beside `gym-jump.jpg`): hands open when the arms go up (`open` in `games/gym.ts`: any hand higher than its shoulder, all exercises); Mónica's top hangs over her waistband (`hem`), her training trousers have deeper folds at hip, knee and ankle (`cast/wear.ts`, `gym`);
 mat twice as light, boards a little lighter and warmer (`gimnasio.ts`).
+
+**Photo walk, sixth round** (25 Dec 0:53; 7.8 before, 8.1 now; judged against a photograph as one knows it of a market stall)
+- Piñatas: paper fringes (`crepe` in `materials.ts`, also in the market hall), all five of the front row hang below the sign, those behind in the gaps (`props.ts`).
+- Phones held upright: near the bandstand, the temple, a palapa, the minibus and the hammock the finder goes to the wide lens (`BROAD` in `finder.ts`, at most 94 degrees). Seen in the game on a phone's size: bandstand, piñata.
+- To begin the walk at any thing in a test: `quests.event("photowalk")`, then `useTownQuests.setState({ pinned: "kiosco", camera: true })`.
+- Open: the bench before the bandstand's steps stands in the picture; from 11 m its roof still does not fit whole; the stall's cloth is plain red.

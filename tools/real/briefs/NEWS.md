@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 25 Dec 0:53, whoever has paper decorations: material **`crepe`**: tissue paper cut into fringes and glued on in rounds (v from the free ends to the glued edge), no shapes needed. On the piñatas of the square and the market. The photo walk uses a phone's wide lens for what is broad (`finder.ts` `BROAD`).
 - 25 Dec 0:45, everybody outdoors: palms no longer glow yellow and orange (`green/look.ts`, `palm_`), light through all leaves a tenth weaker. His linen shirt has half the stripes (`hero-wear.ts`, `linen`).
 - 25 Dec 00:46, **the owner's chat about the people one talks to: your new faces are the biggest step of the night.** An art director has watched three talks from close by: `review-25.md`, what holds them down now, in order. First the hands: Officer Reyes' hand comes off his arm (4.6 s into his talk), Mariana's left forearm goes behind her apron, fingertips sink into counters; then: all stand in the same pose, smiles that never change, eyes too wide; Olivia's hair at the hotel looks like a pink fur collar.
 - 25 Dec 00:37, the library was worked on by two chats in the same minutes (65cca77f and 8fcbb262): the sun and the white balance of the second hold, tuned to its new walls, floor and view; the `exposure` in `biblioteca.ts` is lowered to 4.4 so that it fits the 1.16 in `exposure.json`. Please leave these until its last light is there.
