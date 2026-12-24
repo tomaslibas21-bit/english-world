@@ -10,7 +10,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.3 | 4 |  | Doña Lupe's braid and parting are pale grey bands; her tray stays level but she holds it far out |
-| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 6.6 | 3 |  | the patterned tiles are redder and stronger than in the photograph; the learner bends over the corner instead of the middle |
+| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 6.6 | 3 | 22:13 | the patterned tiles are redder and stronger than in the photograph; the learner bends over the corner instead of the middle |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 7.3 | 3 |  | shirt a little bright in the patch of sun, few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 |  | the lawn beside it is one even green without shade or blades |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 20:59 |  |
@@ -47,11 +47,6 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
 | game taxi ride, desert road |  | review-13, review-15 | 8.1 | 3 |  | the car is small in the picture and plain from behind; 1.6 million triangles on computers since the new cars |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
-| game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 | 21:44 |  |
-| game taxi ride, desert road |  | review-13, review-15 | 7.6 | 3 |  | the car is small in the picture; plain white boards; the taxi ride through the town was not looked at |
-| ruins |  | cenote, first-minutes | 6.5 | 2 | 21:43 |  |
-| game taxi ride, desert road |  | review-13, review-15 | 7.6 | 3 |  | the car is small in the picture; plain white boards; the taxi ride through the town was not looked at |
-| ruins |  | cenote, first-minutes | 6.5 | 2 | 22:13 |  |
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
