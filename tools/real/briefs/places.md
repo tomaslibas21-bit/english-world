@@ -17,7 +17,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room apartments | `room-apartments.jpg` | review-14 | 7.9 | 6 |  | the garden behind the left window is a turquoise house where the photograph has trees; the sheet over the sofa falls in stiff pleats; pale smudges until the new light is there |
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | 21:13 |  |
 | room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 |  | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
-| room visitor-center | `room-visitor-center.jpg` | review-14 | 7.3 | 5 | 22:36 | posters and the plan on the wall are flat drawings; the street behind the windows is dark and blurred; the sun on the model's table too bright |
+| room visitor-center | `room-visitor-center.jpg` | review-14 | 7.9 | 6 |  | the model of the town is simple beside the photograph; the right window's view is dark and blurred; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 7.4 | 5 | | the high window shows only sky, no leaves; the counter's front and the glass case are plain; the last light has to arrive |
 | room dans-house | `room-dans-house.jpg` | review-14 | 7.7 | 5 |  | white walls a little pink; his and her clothes smoother than on the photograph |
 | room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | people's hair and hands; the street behind the side window without trees; the last light has to arrive |
