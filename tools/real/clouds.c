@@ -23,8 +23,8 @@ static const f G1 = 2300, G2 = 860;
 static Cloud big[N1][N1], few[N2][N2];
 static void plant(int seed) {
   for (int i = 0; i < N1; i++) for (int j = 0; j < N1; j++) { f e = hash3(i, j, seed + 1), x = (i - N1 / 2 + 0.12f + 0.76f * hash3(i, j, seed + 2)) * G1, z = (j - N1 / 2 + 0.12f + 0.76f * hash3(i, j, seed + 3)) * G1, d = sqrtf(x * x + z * z), p = 0.50f - 0.27f * step2(5000, 15000, d), s = powf(hash3(i, j, seed + 4), 2.1f);
-    f area = vn(x * 0.00011f + 7, seed * 0.37f, z * 0.00011f + 3); p *= 0.30f + 1.55f * step2(0.34f, 0.60f, area); Cloud c = { x, z, 0, 0, hash3(i, j, seed + 6), hash3(i, j, seed + 7) * 6.283f }; if (e < p) { c.r = 360 + 1250 * s; if (d < 2.6f * c.r + 1500) c.r = 0; c.h = c.r * (0.42f + 0.55f * hash3(i, j, seed + 5) * (0.5f + s)); if (c.h > T - B - 150) c.h = T - B - 150; } big[i][j] = c; }
-  for (int i = 0; i < N2; i++) for (int j = 0; j < N2; j++) { f e = hash3(i, j, seed + 11), x = (i - N2 / 2 + hash3(i, j, seed + 12)) * G2, z = (j - N2 / 2 + hash3(i, j, seed + 13)) * G2, d = sqrtf(x * x + z * z), p = (0.22f - 0.13f * step2(4000, 12000, d)) * (0.5f + step2(0.35f, 0.6f, vn(x * 0.0002f, 5, z * 0.0002f))); Cloud c = { x, z, 0, 0, hash3(i, j, seed + 16), hash3(i, j, seed + 17) * 6.283f }; if (e < p && d > 900) { c.r = 70 + 230 * powf(hash3(i, j, seed + 14), 1.7f); c.h = c.r * (0.45f + 0.5f * hash3(i, j, seed + 15)); } few[i][j] = c; }
+    f area = vn(x * 0.00011f + 7, seed * 0.37f, z * 0.00011f + 3); p *= 0.30f + 1.55f * step2(0.34f, 0.60f, area); Cloud c = { x, z, 0, 0, hash3(i, j, seed + 6), hash3(i, j, seed + 7) * 6.283f }; if (e < p) { c.r = 360 + 1000 * s; if (d < 2.6f * c.r + 1500) c.r = 0; c.h = c.r * (0.42f + 0.55f * hash3(i, j, seed + 5) * (0.5f + s)); if (c.h > T - B - 150) c.h = T - B - 150; } big[i][j] = c; }
+  for (int i = 0; i < N2; i++) for (int j = 0; j < N2; j++) { f e = hash3(i, j, seed + 11), x = (i - N2 / 2 + hash3(i, j, seed + 12)) * G2, z = (j - N2 / 2 + hash3(i, j, seed + 13)) * G2, d = sqrtf(x * x + z * z), p = (0.36f - 0.26f * step2(4000, 12000, d)) * (0.5f + step2(0.35f, 0.6f, vn(x * 0.0002f, 5, z * 0.0002f))); Cloud c = { x, z, 0, 0, hash3(i, j, seed + 16), hash3(i, j, seed + 17) * 6.283f }; if (e < p && d > 900) { c.r = 70 + 230 * powf(hash3(i, j, seed + 14), 1.7f); c.h = c.r * (0.45f + 0.5f * hash3(i, j, seed + 15)); } few[i][j] = c; }
 }
 // how far inside the nearest cloud's plain body (1 in its middle, 0 at its edge, less outside), and that cloud's size
 static inline f body(const Cloud* c, f x, f y, f z) { if (c->r <= 0) return -9; f dx = x - c->x, dz = z - c->z, ca = cosf(c->a), sa = sinf(c->a), u = (dx * ca + dz * sa), v = (-dx * sa + dz * ca) * (1.15f + 0.5f * c->q), r = sqrtf(u * u + v * v) / c->r, h = (y - B) / c->h; if (h < 0 || h > 1.25f || r > 1.6f) return -9; /* (widest a little over its foot, leaning) */ f w = sqrtf(fmaxf(0, 1 - powf(h, 1.7f))) * (0.86f + 0.14f * step2(0, 0.18f, h)); return w - r - 0.25f * fmaxf(0, h - 0.8f); }
@@ -38,7 +38,7 @@ static f density(f x, f y, f z, int fine) {
   s += (vn(x * k * 0.95f + 20, y * k * 1.2f, z * k * 0.95f) - 0.5f) * 0.80f; /* (no two of the same outline) */
   f e = heaps(x * k * 1.9f + 3, y * k * 2.1f, z * k * 1.9f) * 0.62f + heaps(x * k * 4.6f, y * k * 4.8f + 9, z * k * 4.6f) * 0.34f; s += (e - 0.50f) * 1.05f; if (s < -0.2f) return 0;
   f g = heaps(x * 0.0085f + 7, y * 0.0085f, z * 0.0085f) * 0.24f + (fine ? heaps(x * 0.021f, y * 0.021f, z * 0.021f + 5) * 0.12f + (fine > 1 ? (heaps(x * 0.052f, y * 0.052f + 2, z * 0.052f) - 0.4f) * 0.06f : 0) : 0.05f); s += (g - 0.19f) * (big1 ? 0.95f : 1.25f);
-  s *= step2(0, 70, y - B + (vn(x * 0.006f, 3, z * 0.006f) - 0.5f) * 60); s += (vn(x * 0.0031f, y * 0.0062f + 40, z * 0.0031f) - 0.62f) * 0.16f; return s > 0 ? fminf(1, s * s * 26 + s * (big1 ? 3.2f : 1.6f)) : 0;
+  s *= step2(0, 70, y - B + (vn(x * 0.006f, 3, z * 0.006f) - 0.5f) * 60); s += (vn(x * 0.0031f, y * 0.0062f + 40, z * 0.0031f) - 0.60f) * 0.26f; return s > 0 ? fminf(1, s * s * 22 + s * (big1 ? 1.5f : 0.9f)) : 0;
 }
 int main(int c, char** v) {
   int W = atoi(v[1]), H = atoi(v[2]); f* out = malloc(sizeof(f) * W * H * 2); plant(c > 4 ? atoi(v[4]) : 1);
@@ -54,7 +54,7 @@ int main(int c, char** v) {
       f y = t * sinel, x = d[0] * t, z = d[2] * t, R = 1, s = shape(x, y, z, &R); if (s < -0.95f) { t += fmaxf(70, t * 0.009f); continue; }
       f dt = fmaxf(16, t * 0.0026f), D = density(x, y, z, t < 9000 ? 2 : 1); if (D > 0) { if (near1 == 0) near1 = t;
         f od = 0; for (int q = 0; q < 6; q++) { f l = 34 * powf(1.9f, q), w = l * 0.62f; od += density(x + S[0] * l, y + S[1] * l, z + S[2] * l, q < 2) * w; }
-        f k = 0.021f, up = (y - B) / 900, lit = (expf(-od * k) * 0.70f + expf(-od * k * 0.24f) * 0.22f + expf(-od * k * 0.05f) * 0.08f) * (1 - expf(-D * 4.0f) * 0.30f) * (0.86f + 0.14f * fminf(1, up)), a = 1 - expf(-D * k * dt); L += tr * a * lit * ph; tr *= 1 - a; }
+        f k = 0.026f, up = (y - B) / 900, lit = (expf(-od * k) * 0.76f + expf(-od * k * 0.24f) * 0.18f + expf(-od * k * 0.05f) * 0.06f) * (1 - expf(-D * 4.0f) * 0.30f) * (0.66f + 0.34f * fminf(1, up * 1.6f)), a = 1 - expf(-D * k * dt); L += tr * a * lit * ph; tr *= 1 - a; }
       t += dt; }
     f far = expf(-(near1 > 0 ? near1 : t0) / 34000); // (haze takes the far ones)
     out[(j * W + i) * 2] = (1 - tr) * far * fminf(1, (j + 0.5f) / H * 16); out[(j * W + i) * 2 + 1] = L / fmaxf(1e-3f, 1 - tr);
