@@ -23,7 +23,10 @@ Numbers (triangles without people)
 
 Added for everybody
 - `travel.ts`: suitcases of five kinds, seats in rows, belts between posts, hanging signs with small pictures (`way`), boards of flights, screens, keyboards.
+- Everybody in the three halls can be reached (`reach.mjs`).
 - `espresso` with `cups: []` has no cups on top (they are 12,000 triangles). Leaves inside `k.with({ pc: true }, …)` stay out on phones now.
 
 Open
 - The apron and the plane stand only outside the airport's own back glass (`outside` in `airport.ts`); in the town there is still a lawn behind the terminal.
+- airport is over the limits for phones (151,000 triangles, 120,000 wanted): mostly plants, birds and signs.
+- The guests are the ones every room has; job "The background people" is making them better.
