@@ -5,29 +5,29 @@ Fixed shapes only until 1:00, everything else until 1:45. Look first whether it 
 
 ## Rooms (job "Faults in rooms")
 
-- library, sproutly's table football 4.3: players' hands grip empty space: rods with handles, both hands on them
-- car-rental 4.5: the customer who sits looks as small as a child against the counter: her chair or the counter's height there (76 cm for whoever sits)
-- station 4.6: a roof beam cuts into the departures board: the board 25 cm lower
-- gym 4.7: the speed bag is too large, angular and hangs too high: 16 cm wide, 32 sides, its middle at 1.55 m
-- salon 4.8: mirrors leave out the people beside them: at least those who sit before them
-- threads 4.9: a hat lies on the floor in the way: onto the table
-- market 5.0: hanging chillies overlap the lamp: 35 cm apart, both seen to hang from wood
-- post-office 5.0: the phone of the woman in front sticks to her forearm: hand closed round it
-- dans-house 5.1: Natalia's hair is a solid curtain over her face: free cheek, ear and jaw
-- police 5.1: the hanging information sign covers the blue one on the wall: 35 cm apart
-- pharmacy 5.2: the round rack stands before the consulting room's door: 1.20 m free
-- clinic 5.2: the newspaper in front is a stiff grey slab: a fold in the middle, bent by 3 cm, printed pages
-- pool-hall 5.3: feet hang in the air at the barrel table: footrests 30 cm up, soles on them
-- airport 5.4: signs overlap and hide where customs is: 45 cm apart as one walks towards them
+- library, sproutly's table football 4.3: players' hands grip empty space: rods with handles, both hands on them — done (the hands did hold them: longer rods, handles one sees)
+- car-rental 4.5: the customer who sits looks as small as a child against the counter: her chair or the counter's height there (76 cm for whoever sits) — done
+- station 4.6: a roof beam cuts into the departures board: the board 25 cm lower — done
+- gym 4.7: the speed bag is too large, angular and hangs too high: 16 cm wide, 32 sides, its middle at 1.55 m — done
+- salon 4.8: mirrors leave out the people beside them: at least those who sit before them — not so (the mirrors show the guests)
+- threads 4.9: a hat lies on the floor in the way: onto the table — not so (it lies on the front table)
+- market 5.0: hanging chillies overlap the lamp: 35 cm apart, both seen to hang from wood — done
+- post-office 5.0: the phone of the woman in front sticks to her forearm: hand closed round it — done
+- dans-house 5.1: Natalia's hair is a solid curtain over her face: free cheek, ear and jaw — done
+- police 5.1: the hanging information sign covers the blue one on the wall: 35 cm apart — done
+- pharmacy 5.2: the round rack stands before the consulting room's door: 1.20 m free — not so (5 m from that door)
+- clinic 5.2: the newspaper in front is a stiff grey slab: a fold in the middle, bent by 3 cm, printed pages — done
+- pool-hall 5.3: feet hang in the air at the barrel table: footrests 30 cm up, soles on them — done (soles on the stool's ring, everywhere there are high stools)
+- airport 5.4: signs overlap and hide where customs is: 45 cm apart as one walks towards them — done
 - town-hall 5.4: the learner covers the clerk at the desk: camera 45 cm to the side there
-- gas-station 5.5: water jugs are solid blue blocks: clear walls, a grip, ribs, a water line
-- trattoria 5.5: the guest on the right stretches both arms stiffly over the table: elbows on it, one shoulder lower
-- apartments 5.6: Don Ernesto's fingers are spread: bent, more from the first to the little one (15 to 45°)
-- bank 5.7: two customers crowd the third window, the middle one is empty: one each
-- sunny-cup 5.8: the reader's fingers are spread over the book: tips on the page, one hand round its edge
-- museum 5.9: the stone in front hides its own label: 60 cm to the left, turned by 20° to whoever comes
-- the-pier 6.0: bottles look opaque and all alike: shoulders, glass, how full they are, labels
-- office 6.1: the shoes of the one on the right hang above the carpet: chair lower
+- gas-station 5.5: water jugs are solid blue blocks: clear walls, a grip, ribs, a water line — done
+- trattoria 5.5: the guest on the right stretches both arms stiffly over the table: elbows on it, one shoulder lower — done (chairs nearer to the tables)
+- apartments 5.6: Don Ernesto's fingers are spread: bent, more from the first to the little one (15 to 45°) — done
+- bank 5.7: two customers crowd the third window, the middle one is empty: one each — done
+- sunny-cup 5.8: the reader's fingers are spread over the book: tips on the page, one hand round its edge — done
+- museum 5.9: the stone in front hides its own label: 60 cm to the left, turned by 20° to whoever comes — done
+- the-pier 6.0: bottles look opaque and all alike: shoulders, glass, how full they are, labels — done
+- office 6.1: the shoes of the one on the right hang above the carpet: chair lower — done
 - hotel 6.3, visitor-center 5.0: feet cut off below while walking in a narrow room, little shade under them: 6 % of air under the feet
 
 ## Streets (job "Faults in streets")
