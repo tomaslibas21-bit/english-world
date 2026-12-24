@@ -63,6 +63,6 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | A calm picture: nothing appears, nothing crawls | `review-15.md` F | taken, 24 Dec 19:12 |
 | Surfing, third round: board, body, wave | `review-15.md` D, `surf-2.md` | taken, 24 Dec 19:18 |
 | Cars with weight, and who is in them | `review-15.md` G, `cars.md` | taken, 24 Dec 19:20 |
-| What touches the ground, and the sea round posts and boats | `review-15.md` E | free |
+| What touches the ground, and the sea round posts and boats | `review-15.md` E | taken, 24 Dec 19:29 |
 | Being there: what the two do when nobody steers them | `review-15.md` C | free |
 | Wind, flags, sea from the air, birds | `review-15.md` H | free |
