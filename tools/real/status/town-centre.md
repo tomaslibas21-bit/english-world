@@ -10,3 +10,5 @@ Done
   the bank's cash machine, lanterns and ramp, the post office's hours and the postman's bicycle, the police's board, the tower's painted advertisement and stand for bicycles; on the square a
   rack of bicycles, a stand with papers and magazines, the ice man's tricycle, prices, scales and boxes at the stalls, lamps and baskets of flowers round the kiosk, the church's door in paper flowers.
 - `buildings.ts`: the side windows of bank, post, tower and police have frames, sills and some of them bars or shutters. `props.ts`: the atrium wall and the cross that stood inside the church are gone.
+- Roofs (the first flight goes over them): `flatRoof` in `things.ts` gives any flat roof a low wall with a coping, seams, mended places, a drain with its stain; with it `hut` (stairs), `run`
+  (pipes on blocks), `heater`, `turbine`, `garden` (chair). The police's roof has a table under a tarpaulin, washing, tanks; bank, post office and tower have theirs. The church has a dome of glazed tiles.
