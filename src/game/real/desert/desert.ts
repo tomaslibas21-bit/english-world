@@ -5,6 +5,9 @@ import * as THREE from "three";
 import type { Gate } from "../../road/gates";
 import type { RoadView } from "../../road/view";
 import type { RealCar } from "../cars/types";
+import { makeDriver, type Driver } from "../cars/riders";
+import { heroFiles, makeHero } from "../hero";
+import { useStore } from "../../../state/store";
 import { installFilm } from "../light";
 import { CLOUDS, FAR, FAR_R, MOVES, SEE, WALKER, readyWalker, type Tier } from "../materials";
 import { paintSurfaces, type SurfaceTextures } from "../surfaces";
@@ -38,26 +41,30 @@ class Desert {
     const pc = tier === "pc", s = this.sun.shadow; this.lens = pc ? new DesertLens(r, 4) : null; this.far = new FarShade(r, pc ? 2048 : 1024); this.far.scene.add(P.flora.dark, P.cliffs.dark, P.things.dark);
     this.sun.castShadow = true; s.mapSize.setScalar(pc ? 2048 : 1024); s.bias = -0.0006; s.normalBias = 0.035; s.radius = pc ? 2.4 : 1.4; this.world.add(P.sky.dome, P.land.group, P.cliffs.group, P.flora.group, P.things.group, P.gates.group, P.dust.group, this.sun, this.sun.target);
   }
-  static async make(r: THREE.WebGLRenderer, tier: Tier): Promise<Desert> {
-    const q = tier === "pc" ? "" : "-s", [strips, rocks, cars] = await Promise.all([picture(`${AT}desert-sky${q}.webp`), data(`${AT}desert${q}.bin`), carFor(tier)]); installFilm(); readyWalker(r);
+  static async make(r: THREE.WebGLRenderer, tier: Tier, model: string): Promise<Desert> {
+    const q = tier === "pc" ? "" : "-s", [strips, rocks, cars] = await Promise.all([picture(`${AT}desert-sky${q}.webp`), data(`${AT}desert${q}.bin`), carFor(tier, model)]); installFilm(); readyWalker(r);
     const sky = new Sky(r, tier, strips); strips.dispose(); await breath(); const S = paintSurfaces(r, tier === "pc" ? 1024 : 512, PAINTED), time = { value: 0 }, heat = { value: 1 }, size = { value: new THREE.Vector2(640, 360) }; await breath();
     const m = landMaterials(tier, S, time, heat), land = new Land(tier, m.land, m.road), R = unpackRocks(rocks), cliffs = new Cliffs(tier, R, S); sky.mirror(cliffs.mirror()); await breath(); const flora = new Flora(r, tier, S, R.boulders, time); await breath(); const things = new Things(tier, S, time, size); await breath(); const gates = new Gates(tier, S); gates.ready(); await breath();
-    const d = new Desert(r, tier, { sky, S, land, ground: [m.land, m.road], cliffs, flora, things, gates, dust: new Dust(tier, flora.tumbleweed()), cars, time, heat, size }); await d.compile(); return d;
+    const d = new Desert(r, tier, { sky, S, land, ground: [m.land, m.road], cliffs, flora, things, gates, dust: new Dust(tier, flora.tumbleweed()), cars, time, heat, size }); await d.compile(model); void d.seat(); return d;
   }
   /** Shaders are made ready beforehand, as they will be used. */
-  private async compile() { this.P.sky.set(0); this.P.sky.surround(true); this.world.environment = this.P.sky.env; this.drive("sedan", "#a4402c"); const back = this.stage(); try { this.r.setRenderTarget(this.lens?.target ?? null); const p = this.r.compileAsync(this.world, this.cam); back(); await Promise.race([p, new Promise((ok) => setTimeout(ok, 6000))]); } finally { back(); } }
+  private async compile(model: string) { this.P.sky.set(0); this.P.sky.surround(true); this.world.environment = this.P.sky.env; this.drive(model, "#a4402c"); const back = this.stage(); try { this.r.setRenderTarget(this.lens?.target ?? null); const p = this.r.compileAsync(this.world, this.cam); back(); await Promise.race([p, new Promise((ok) => setTimeout(ok, 6000))]); } finally { back(); } }
   /** The town and the desert share a few things (shade pictures, the film curve): lent for the time of a picture, then given back. */
   private stage() { const r = this.r, k = { tone: r.toneMapping, ev: r.toneMappingExposure, target: r.getRenderTarget(), type: r.shadowMap.type, on: r.shadowMap.enabled, far: FAR.m.value, map: FAR.map.value, fr: FAR_R.value, see: SEE.a.value.w, walk: WALKER.on.value, move: MOVES.on.value, cloud: CLOUDS.k.value }; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = this.P.sky.eye; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; FAR.m.value = this.far.m; FAR.map.value = this.far.map; FAR_R.value = this.far.radius; SEE.a.value.w = WALKER.on.value = MOVES.on.value = CLOUDS.k.value = 0; let done = false;
     return () => { if (done) return; done = true; r.toneMapping = k.tone; r.toneMappingExposure = k.ev; r.shadowMap.enabled = k.on; r.shadowMap.type = k.type; FAR.m.value = k.far; FAR.map.value = k.map; FAR_R.value = k.fr; SEE.a.value.w = k.see; WALKER.on.value = k.walk; MOVES.on.value = k.move; CLOUDS.k.value = k.cloud; r.setRenderTarget(k.target); }; }
 
-  private drive(model: string, paint: THREE.ColorRepresentation) { if (this.car?.model !== model) { this.car?.root.removeFromParent(); this.car?.dispose(); this.ghost?.dispose(); this.ghost = null; this.car = this.P.cars.make(model, paint); this.world.add(this.car.root); } else this.car.paint(paint); }
+  private drive(model: string, paint: THREE.ColorRepresentation) { this.paint = paint; if (!this.car || this.car.model !== model || this.P.cars.better(this.car)) { this.car?.root.removeFromParent(); this.car?.dispose(); this.ghost?.dispose(); this.ghost = null; this.car = this.P.cars.make(model, paint); this.world.add(this.car.root); } else this.car.paint(paint); }
+  /** The learner at the wheel (a man or a woman, as in the game). */
+  private me: Driver | null = null; private paint: THREE.ColorRepresentation = "#a4402c"; private v0 = 0; private yaw0 = 0; private side = 0; private push = 0; private over = false;
+  private async seat() { try { const p = useStore.getState().progress.profile, who = p?.look?.female ?? p?.gender === "f" ? "woman" : "man", h = await makeHero(this.r, this.tier, who, heroFiles(AT, who)); if (this.over) return; this.me = makeDriver(h); this.world.add(h.root); } catch (e) { console.warn("nobody at the wheel", e); } }
   /** Another run begins (or the first). */
   private begin(view: RoadView) { this.of = view; this.was = NaN; this.clock = -1; this.joy = undefined; this.boosted = 0; this.drive(modelOf(view), paintOf(view)); }
   private place(view: RoadView) { const c = this.car!, g = view.car; c.root.position.copy(g.position); c.root.quaternion.copy(g.quaternion); c.body.position.y = -0.5 * view.squash; c.root.updateMatrixWorld(true); }
   /** Time passes, by the game's own clock. */
   step(view: RoadView, dt: number) {
-    if (dt <= 0) return; if (this.of !== view) this.begin(view); const { P } = this, w = view.wheel, joy = view.joy, car = this.car; P.time.value += dt; this.dt += dt; if (!w || !car) return; this.place(view); const boost = view.chaseMotion.boost, dusk = smoothstep(view.day, 0.62, 0.86);
-    car.go(dt, { v: w.speed, steer: clamp(w.yaw * 6, -1, 1), brake: w.braking, lights: dusk });
+    if (dt <= 0) return; if (this.of !== view) this.begin(view); if (this.car && this.P.cars.better(this.car)) this.drive(this.car.model, this.paint); const { P } = this, w = view.wheel, joy = view.joy, car = this.car; P.time.value += dt; this.dt += dt; if (!w || !car) return; this.place(view); const boost = view.chaseMotion.boost, dusk = smoothstep(view.day, 0.62, 0.86);
+    const going = { v: w.speed, steer: clamp(w.yaw * 6, -1, 1), brake: w.braking, lights: dusk }, k = 1 - Math.exp(-dt * 6); car.go(dt, going); this.side += (clamp(((w.yaw - this.yaw0) / dt) * w.speed, -9, 9) - this.side) * k; this.push += (clamp((w.speed - this.v0) / dt, -9, 9) - this.push) * k; this.v0 = w.speed; this.yaw0 = w.yaw;
+    if (this.me) { car.root.updateMatrixWorld(true); this.me.drive(dt, car, { going, side: this.side, ahead: this.push }, view.camera, this.P.size.value.y); }
     P.dust.step(dt, { car: car.root, s: w.s, x: w.x, speed: w.speed, lift: w.height, landed: w.landed, hit: w.hit, drifting: w.drifting, braking: w.braking, boost, ignition: boost > 0.05 && this.boosted <= 0.05, half: car.size[1], rear: car.size[0] }, view.camera.position); this.boosted = boost;
     if (joy !== this.joy) { this.joy = joy; if (joy) { P.dust.cheer(joy.s, joy.lane, w.speed, joy.paint, joy.finish); if (joy.finish) P.sky.flash(); } }
   }
@@ -78,7 +85,7 @@ class Desert {
     const sun = P.sky.sun, l = this.sun, c = l.shadow.camera, e = sun.y, h = Math.hypot(sun.x, sun.z), W = this.tier === "pc" ? 21 : 17; v.set(g.position.x, g.position.y, g.position.z - 13); l.target.position.copy(v); l.position.copy(v).addScaledVector(sun, SUN_FAR); Object.assign(c, { left: -W, right: W, top: 27 * e + 7 * h, bottom: -27 * e - 1.5 * h, near: 1, far: SUN_FAR + 60 }); c.updateProjectionMatrix(); l.color.copy(P.sky.sunColor); l.updateMatrixWorld(); l.target.updateMatrixWorld();
     c.position.copy(l.position); c.lookAt(v); c.updateMatrixWorld(true); P.flora.shade(true, v, this.X.setFromMatrixColumn(c.matrixWorld, 0), this.Y.setFromMatrixColumn(c.matrixWorld, 1), c.right, c.bottom, c.top);
     if (this.far.due(s, g.position.x, sun, SHADE_EVERY)) { const f = this.far; P.flora.shade(false, f.mid, f.X, f.Y, f.box.w, f.box.y0, f.box.y1); f.draw(); }
-    const target = r.getRenderTarget(), back = this.stage();
+    this.me?.hero.shadow(r); const target = r.getRenderTarget(), back = this.stage();
     try { if (this.lens) { this.lens.size(P.size.value.x, P.size.value.y); this.lens.render(this.world, cam, target, { sun, time: P.time.value, heat: calm ? 0 : P.heat.value, rush: calm ? 0 : Math.max(view.chaseMotion.boost, (view.chaseMotion.hurry ?? 0) * 1.2), dusk: smoothstep(day, 0.45, 1) }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { back(); }
     return true;
   }
@@ -86,24 +93,24 @@ class Desert {
   private solid() { const { state } = this.r, c = state.buffers.color, gl = this.r.getContext(); c.setMask(false); gl.colorMask(false, false, false, true); c.setClear(0, 0, 0, 1, false); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); c.setMask(true); }
   /** The run is over; the desert stays ready for the next one. */
   leave(view: RoadView) { if (this.of === view) this.of = null; }
-  dispose() { const P = this.P; this.car?.dispose(); this.ghost?.dispose(); for (const p of [P.cars, P.gates, P.cliffs, P.flora, P.things, P.dust, P.land, P.sky, this.far]) p.dispose(); this.lens?.dispose(); this.sun.dispose(); for (const m of P.ground) m.dispose(); for (const t of Object.values(P.S)) t.map.renderTarget?.dispose(); this.world.clear(); }
+  dispose() { const P = this.P; this.over = true; this.me?.leave(); this.me?.hero.dispose(); this.car?.dispose(); this.ghost?.dispose(); for (const p of [P.cars, P.gates, P.cliffs, P.flora, P.things, P.dust, P.land, P.sky, this.far]) p.dispose(); this.lens?.dispose(); this.sun.dispose(); for (const m of P.ground) m.dispose(); for (const t of Object.values(P.S)) t.map.renderTarget?.dispose(); this.world.clear(); }
 }
 
 // ---- one desert for all runs: it is kept a little while after a run, in case another follows
 interface Home { r: THREE.WebGLRenderer; at: Promise<Desert>; live: Desert | null; failed: boolean; users: number; timer: ReturnType<typeof setTimeout> | 0; end(): void }
 let home: Home | null = null; const KEEP = 15000;
-function open(r: THREE.WebGLRenderer): Home {
+function open(r: THREE.WebGLRenderer, model: string): Home {
   if (home?.r === r) { clearTimeout(home.timer); home.timer = 0; return home; } home?.end();
   const q = new URLSearchParams(location.search), pc = import.meta.env.DEV && q.get("tier") ? q.get("tier") !== "phone" : !matchMedia("(pointer: coarse)").matches, canvas = r.domElement; let gone = false;
   // (what the graphics chip has drawn for itself goes with its context: the old scene fills in, and the desert is made again)
-  const h: Home = { r, at: Desert.make(r, pc ? "pc" : "phone"), live: null, failed: false, users: 0, timer: 0, end() { if (gone) return; gone = true; clearTimeout(h.timer); canvas.removeEventListener("webglcontextlost", h.end); if (home === h) home = null; const d = h.live; h.live = null; d?.dispose(); } };
+  const h: Home = { r, at: Desert.make(r, pc ? "pc" : "phone", model), live: null, failed: false, users: 0, timer: 0, end() { if (gone) return; gone = true; clearTimeout(h.timer); canvas.removeEventListener("webglcontextlost", h.end); if (home === h) home = null; const d = h.live; h.live = null; d?.dispose(); } };
   canvas.addEventListener("webglcontextlost", h.end); h.at.then((d) => { if (gone) d.dispose(); else h.live = d; }, (e) => { h.failed = true; console.warn("cinematic road", e); }); return (home = h);
 }
 export function desertFilm(view: RoadView): DesertFilm {
   let h: Home | null = null, gone = false, since = 0; const live = () => h?.live ?? null, leave = () => { if (!h) return; h.live?.leave(view); const o = h; h = null; if (--o.users <= 0 && home === o) o.timer = setTimeout(o.end, KEEP); };
   return {
     get ready() { return !!live(); }, get settled() { return !!live() || !!h?.failed || (since > 0 && performance.now() - since > 15000); },
-    draw(r, gate, passing) { if (gone || r.getContext().isContextLost()) return false; since ||= performance.now(); if (!h || (h !== home && !h.live)) { if (h?.failed) return false; h = open(r); h.users++; } return live()?.draw(view, gate, passing) ?? false; },
+    draw(r, gate, passing) { if (gone || r.getContext().isContextLost()) return false; since ||= performance.now(); if (!h || (h !== home && !h.live)) { if (h?.failed) return false; h = open(r, modelOf(view)); h.users++; } return live()?.draw(view, gate, passing) ?? false; },
     advance(dt) { live()?.ahead(view, dt); }, look(o) { const d = live(); if (d) d.other = o; }, dispose() { gone = true; leave(); },
   };
 }

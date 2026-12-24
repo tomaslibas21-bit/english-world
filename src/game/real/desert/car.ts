@@ -5,12 +5,20 @@
 import * as THREE from "three";
 import type { RoadView } from "../../road/view";
 import { CONVERTIBLE, type RealCar } from "../cars/types";
+import { loadGarage, type FullGarage } from "../cars/garage";
 import { Cars as TownCars } from "../taxi";
 import type { Tier } from "../materials";
 import { AIR_GLSL, AIR_U, airy } from "./sky";
 
-export interface Cars { make(model: string, paint: THREE.ColorRepresentation): RealCar; dispose(): void }
-export const carFor = async (tier: Tier): Promise<Cars> => ({ make: (model, paint) => standIn(tier, model, paint), dispose() {} });
+export interface Cars { make(model: string, paint: THREE.ColorRepresentation): RealCar; /** the real one has come in the meantime */ better(c: RealCar): boolean; dispose(): void }
+/** `first`: the model that is waited for */
+export async function carFor(tier: Tier, first?: string): Promise<Cars> {
+  const at = `${import.meta.env.BASE_URL}real/`, have = new Map<string, FullGarage>(), asked = new Map<string, Promise<void>>(); let gone = false;
+  const want = (m: string) => { let p = asked.get(m); if (!p) { p = loadGarage(tier, at, { models: [m] }).then((g) => { if (gone) g.dispose(); else have.set(m, g); }, () => {}); asked.set(m, p); } return p; };
+  if (first) await Promise.race([want(first), new Promise((ok) => setTimeout(ok, 12000))]);
+  return { better: (c) => c.root.name === "desert-car" && have.has(c.model), dispose() { gone = true; for (const g of have.values()) g.dispose(); have.clear(); },
+    make(model, paint) { const g = have.get(model); if (!g) { void want(model); return standIn(tier, model, paint); } const c = g.make(model, model === "taxi" ? "#e2dfd6" : paint, "#e4d6b8"), seen = new Set<THREE.Material>(); c.wear?.(0.45, 0.8); c.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); airy(m); } }); return c; } };
+}
 
 /** Which car the game drives: its models by their file, the convertible is a shape of its own. */
 export const modelOf = (view: RoadView): string => ((view.car as THREE.Mesh).isMesh ? "convertible" : view.model.file.replace(/\.glb$/, "").replace(/^truck$/, "pickup"));

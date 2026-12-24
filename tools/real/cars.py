@@ -446,6 +446,7 @@ def pack(name, out):
     from cars_pack import Box, bake, put, rough
     n3 = lambda x: sum(len(m.T) for _, m, _ in x)
     for sfx, q, near, mid in (("", FINE, 1., 11000), ("-s", PHONE, .75, 6000)):
+        if os.environ.get("ONLY", sfx or "pc") != (sfx or "pc"): continue # (ONLY=-s: the phone's, ONLY=pc)
         box, lods = Box(), []; c = CARS[name](q); light = bake([(k, m) for k, m, _ in c.whole(True)], samples=128); own = {}; [own.setdefault(i, []).append(a) for (_, _, i), a in zip(c.whole(True), light)]; parts = {}; base, first = getattr(c, "base", (None, 0)); share = 1.
         for i, (k, m, p, h) in enumerate(c.parts):
             if i >= first: parts.setdefault((p, h), []).append((k, m, np.mean(own[i], 0)))
@@ -460,8 +461,8 @@ def pack(name, out):
             lods.append(o); print(name + sfx, len(lods) - 1, tr, "triangles")
         def fewer(p, h, x):
             r = []
-            for f in sorted({1., *LESS.values(), .8}): y = [e for e in x if (1. if (e[0] in PLAIN) or (not sfx and (e[0] in PANELS or p == "wheel")) else .85 if e[0] in PANELS else LESS.get(e[0], .8)) == f]; r += [] if not y else y if f == 1. else rough(y, n3(y) * f * near, h and p != "wheel")
-            return r
+            for f in sorted({1., *LESS.values(), .8, .85}): y = [e for e in x if (1. if (e[0] in PLAIN) or (not sfx and (e[0] in PANELS or p == "wheel")) else .85 if e[0] in PANELS else LESS.get(e[0], .8)) == f]; r += [] if not y else y if f == 1. else rough(y, n3(y) * f * near, h and p != "wheel")
+            got = {e[0] for e in r}; return r + [e for e in x if e[0] not in got] # (what would be gone altogether stays as it is)
         level({k: fewer(*k, x) for k, x in parts.items()})
         # further off: body in one piece without what one can't see any more; then the wheels in it too
         put_ = lambda k, m, p: m if p != "steer" else m.turn(rot([1, 0, 0], np.pi + c.info["wheel"]["tilt"])).move(c.info["wheel"]["at"]); hb, wb = [[(k, put_(k, m, p), a) for (p, h), x in parts.items() if p != "wheel" and h == g for k, m, a in x if k not in ("wood", "bulb", "seat2")] for g in (True, False)]; wh = [x for (p, h), v in parts.items() if p == "wheel" for x in v]
