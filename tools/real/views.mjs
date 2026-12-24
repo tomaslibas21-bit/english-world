@@ -12,7 +12,7 @@ const [id, building = "-", sides = ["front", "back", "left", "right"].filter((s)
 const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?who=none&folk=0`, { width: 960, height: 540, wait: 400000 });
 for (const side of sides.split(",")) {
   const url = await page.evaluate(async ({ id, building, side, w, d, hide, more }) => {
-    const { THREE, renderer, scene, stage, cam, rigo } = S, { LOTS } = await import("/src/game/real/town/plan.ts"), { BUILDINGS } = await import("/src/game/world/layout.ts"), name = building === "-" ? BUILDINGS.find((q) => q.loc === id)?.id : building, b = LOTS.find((l) => l.id === name); if (!b) throw new Error("no building " + building);
+    const { THREE, renderer, scene, stage, cam, rigo } = S, { LOTS } = await import("/src/game/real/town/plan.ts"), { BUILDINGS } = await import("/src/game/world/layout.ts"), name = building === "-" ? BUILDINGS.find((q) => q.loc === id)?.id ?? (id === "library" ? "house3" : "") : building, b = LOTS.find((l) => l.id === name); if (!b) throw new Error("no building " + building);
     // the room's own directions in the town: `front` is where the house looks
     const f = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.face], n = { front: f, back: [-f[0], -f[1]], right: [f[1], -f[0]], left: [-f[1], f[0]] }[side], r = [-n[1], n[0]]; void w; void d; // (r: to the right as one looks out)
     const cx = b.x, cz = b.z, dist = (Math.abs(n[0]) > 0.5 ? b.w : b.d) / 2 + 1.2 + more, at = new THREE.Vector3(cx + n[0] * dist, 1.9, cz + n[1] * dist); if (side === "front") { const W = Math.abs(n[1]) > 0.5 ? b.w : b.d, o = b.door - W / 2; at.x -= r[0] * o; at.z -= r[1] * o; } // (the door is measured from the left as one stands before the house)
