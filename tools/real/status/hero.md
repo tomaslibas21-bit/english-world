@@ -18,6 +18,9 @@ Done
   when turning, a crouch, push, leap and landing for a jump; arms that swing past their own clothes. Measured with `S.check`
   (`sample/check.ts`): hands and forearms stay 1 cm and more clear of the body, a standing foot slides under 1 cm, soles are at
   most 0.5 cm in the ground.
+- Standing: weight on one leg (hips to that side, the other knee soft), feet turned out 10 to 12 degrees, knees over the feet:
+  thigh and calf share one hinge that follows the foot (before, the knee bent 13 degrees inwards of where the leg pointed). A foot
+  that points the wrong way after a turn takes a small step. Measured still, just stopped and turned on the spot.
 - The flicker at the back of his sneakers (and the spark at her toe in the owner's picture): not two layers, but the one point
   in which the shoe's upper ended at heel and toe. It had no direction, so its light was no number: a black pixel that the
   film's glow turned into a dot with a white ring, now there, now gone. `sheet` in `person.ts` gives such points their
