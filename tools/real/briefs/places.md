@@ -9,7 +9,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gym | `room-gym.jpg` | review-14 | 8.3 | 6 |  | the word on the back wall stands further right than theirs; zinc sheets less even in their waves; the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.4 | 6 | | clouds larger than the photograph's; no loose wet strands of hair; the broken wave at the left has few single drops above it |
 | room post-office | `room-post-office.jpg` | review-14 | 8.3 | 5 |  | the tiles of the counter shine less than on the photograph; the wall of trees behind the window greener than theirs |
-| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.1 | 7 |  | her white hair is combed too evenly; the counter reaches high on her: she stands behind it as if she were small |
+| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.3 | 8 |  | she holds the tray before her chest instead of on the counter; her white hair is combed too evenly |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 6 |  | hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.3 | 6 |  | the shirt is bluer and smoother than on the photograph; the machines' edges are without chips |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.3 | 6 | | seen on the phone's tier only tonight; the players are small in the picture, the camera stands higher; the lawn behind is blotchy |
@@ -34,7 +34,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
 | game boat, open sea |  | review-13, review-15 | 8.2 | 5 |  | seen in the game itself at 1:05, on the phone's tier, with its buoys: good as it is; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
-| game barista | `barista-serving.jpg` | review-13, review-15 | 8.1 | 5 | 01:33 | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood; the picture has less depth of colour |
+| game barista | `barista-serving.jpg` | review-13, review-15 | 8.2 | 6 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood |
 | room office | `room-office.jpg` | review-14 | 8.3 | 7 |  | its light has to arrive (new shapes since 0:33: the plan on the high table is dark until then); the floor mirrors less than in the photograph |
 | room threads | `room-threads.jpg` | review-14 | 8.2 | 5 |  | colours checked beside the photograph at 1:08, all within a few steps; women's dresses are skirts and tops, folded guayaberas have no collars |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 |  | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |

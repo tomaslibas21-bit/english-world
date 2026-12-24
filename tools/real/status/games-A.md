@@ -111,3 +111,5 @@ On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts
 - `play_at.mjs --light`: the phone's pictures at a computer's size (the computer's own don't fit into 8 GB).
 - 1:37: the room itself got a darker eye at 1:05 (`exposure.json`); from above and at the shot it opens a little for it (`stop` in `billiards.ts`: 0.64 and 0.74), the pictures are as light as before. At the shot whoever looks on stands a little behind the ball (`ahead`), the free arm hangs beside the thigh (`atSide`).
 - Seen in the game itself (phone's tier, 844 x 390): room, table and Don Memo's question "¿Lisas o rayadas?" are right. The match after that was only seen on the page of the small games.
+
+**Barista, 25 Dec 1:45:** the counter is 1.10 m high and reached short guests (Doña Lupe) to the chin: whoever is short stands up to 14 cm higher there (`g.up` in `games/barista.ts`, the footrail nobody sees from behind the bar). Lines of age have a soft shade of their own now (`cast/face.ts`: under the eyes, beside the mouth, in the forehead's lines) and none runs through the lips.
