@@ -21,7 +21,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | The main characters' movement: run, sprint, stop, set off, jump, stand | `hero-moves.md` | done, 24 Dec 14:41 |
 | Town: surfaces, light and sharpness | `town.md` | done, 24 Dec 14:20 |
 | Town: centre | `town.md` | done, 24 Dec 15:01 |
-| Town: east and south | `town.md` | taken, 24 Dec 13:50 |
+| Town: east and south | `town.md` | done, 24 Dec 15:45 |
 | Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
 | Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
 | Surfing, second round: the surfer, the ride | `surf-2.md` | taken, 24 Dec 14:20 |
