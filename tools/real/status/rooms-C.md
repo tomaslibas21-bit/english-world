@@ -15,8 +15,11 @@ piece each), `raised` (letters that stand out of a wall), `sheetSign` (a plate t
 | clinic | done 24 Dec, in the game on computer, phone pictures | 103,000 / 57,000 |
 | police | done 24 Dec, in the game on computer, phone pictures | 56,000 / 34,000 |
 | visitor-center | done 24 Dec, in the game on computer, phone pictures | 120,000 / 84,000 |
+| town-hall | done 24 Dec, in the game on computer, phone pictures | 40,000 / 27,000 |
 
 Also changed for everybody: whoever stands in a room or in town (`folk.ts`, `planted`) now keeps both feet where they are and stands upright (the recordings step about by up to half
 a metre, the shade stayed behind); those who stand in a room are walked round in the game, too (`inside.ts`). In `office.ts` since then: `parcel`, `cubbies`, `letterPile`, `trolley`,
 `flagMx`, `paperPlane`, `beamSeats`, `drape`, `drapeRail`, `files`, `standFan`, `coatStand`. The land on the post office's map: Natural Earth (public domain).
 `prints.ts`: postcards of the coast and the plan of the town as it is (`townPlan`), for any wall.
+
+New material `painted` (matt painted wood). Slats and panelling (`flat` pieces) keep all their points on phones: with fewer they looked striped.

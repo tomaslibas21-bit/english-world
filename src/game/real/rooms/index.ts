@@ -26,6 +26,7 @@ export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
   clinic: () => import("./clinic").then((m) => m.clinic),
   police: () => import("./police").then((m) => m.police),
   "visitor-center": () => import("./visitor").then((m) => m.visitor),
+  "town-hall": () => import("./townhall").then((m) => m.townhall),
 };
 export const hasRoom = (id: string) => id in ROOMS;
 /** The rooms one sees from the street through their windows, and how high they are: written by tools/real/lights.mjs once a room has its last light. */
