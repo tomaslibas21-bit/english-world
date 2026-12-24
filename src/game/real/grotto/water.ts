@@ -7,8 +7,8 @@ import { NOISE3, OUT_GLSL, SUN_DIR, WATER, lightGlsl, type Shared } from "./shad
 export interface PoolAt { x: number; z: number; rx: number; rz: number; calm?: number }
 export class Water {
   readonly group = new THREE.Group(); private rt: THREE.WebGLRenderTarget; private cam = new THREE.PerspectiveCamera(); private M = { value: new THREE.Matrix4() }; private frustum = new THREE.Frustum(); private pools: { ball: THREE.Sphere }[] = [];
-  constructor(private tier: Tier, S: Shared, pools: PoolAt[], box: { x0: number; x1: number; z0: number; z1: number }, room: Record<string, THREE.IUniform>) {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier === "pc" ? 2 : 0 }); this.rt.texture.generateMipmaps = false;
+  constructor(private tier: Tier, private S: Shared, pools: PoolAt[], box: { x0: number; x1: number; z0: number; z1: number }, room: Record<string, THREE.IUniform>) {
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier === "pc" ? 2 : 0 }); this.rt.texture.generateMipmaps = true; this.rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
     // (one sheet under the whole cell: wherever the floor dips below it there is water, the pools as well as the puddles)
     for (const p of pools) this.pools.push({ ball: new THREE.Sphere(new THREE.Vector3(p.x, WATER, p.z), Math.max(p.rx, p.rz) * 1.1) }); const { x0, x1, z0, z1 } = box, pos = [x0, WATER, z1, x1, WATER, z1, x1, WATER, z0, x0, WATER, z0], idx = [0, 1, 2, 0, 2, 3];
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const pc = tier === "pc";
@@ -29,11 +29,11 @@ export class Water {
   }
   /** Draws what the water mirrors (nothing if none of it is in sight). `hide`: small things left out of it. */
   mirror(r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, w: number, h: number, hide: THREE.Object3D[]) {
-    this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const see = cam.position.y > WATER && this.pools.some((p) => this.frustum.intersectsSphere(p.ball)); this.group.visible = see; if (!see) return;
+    this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const see = cam.position.y > WATER; void this.pools; this.group.visible = see; if (!see) { this.S.uMirrorOn.value = 0; return; }
     const k = this.tier === "pc" ? 0.6 : 0.42, W = Math.max(8, Math.round(w * k)), H = Math.max(8, Math.round(h * k)); if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H);
     const c = this.cam, d = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); cam.getWorldDirection(d); c.position.set(cam.position.x, 2 * WATER - cam.position.y, cam.position.z); c.up.set(-up.x, up.y, -up.z); d.y = -d.y; c.up.set(up.x, -up.y, up.z).negate(); c.lookAt(c.position.clone().add(d)); c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c.updateMatrixWorld(true);
     this.M.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-    const was = hide.map((o) => o.visible); hide.forEach((o) => (o.visible = false)); this.group.visible = false; const t = r.getRenderTarget(), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.clear(); r.render(scene, c); r.setRenderTarget(t); r.toneMapping = tone; hide.forEach((o, i) => (o.visible = was[i])); this.group.visible = true;
+    const was = hide.map((o) => o.visible); hide.forEach((o) => (o.visible = false)); this.group.visible = false; const t = r.getRenderTarget(), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; this.S.uMirrorOn.value = 0; this.S.uMirror.value = null; r.setRenderTarget(this.rt); r.clear(); r.render(scene, c); r.setRenderTarget(t); r.toneMapping = tone; hide.forEach((o, i) => (o.visible = was[i])); this.group.visible = true; this.S.uMirror.value = this.rt.texture; this.S.uMirrorM.value.copy(this.M.value); this.S.uMirrorOn.value = 1;
   }
   dispose() { this.rt.dispose(); this.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material)?.dispose?.(); }); }
 }

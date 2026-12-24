@@ -12,7 +12,7 @@ SUN = (0.25, 0.10)
 EYES = [(P["eye"]["x"], P["eye"]["z"], 4.1), (P["eye2"]["x"], P["eye2"]["z"], 1.75), (-17, -62, .95), (-10.2, -69.5, .75), (-22.2, -58.6, .65), (-13, -99, 1.0), (2, -105, 1.15), (-2, -96, .7), (15, -139, .6), (6.4, -179, 2.2), (8, -172, .8), (3, -184.6, .8), (11, -183, .7)]
 EYES = [(x, z, r, 0.) for x, z, r in EYES]; TALL = 5.6
 # low ways out: the cave's mouth behind the water one came through, the cleft
-TUN = [(0, 11, 0, 19.5, 2.1, -2.7, .75, 0), (8.6, -2.05, 13.6, -3.3, .42, -.1, 3.3, 0)]
+TUN = [(0, 11, 0, 19.5, 2.1, -2.7, 1.05, 0), (8.6, -2.05, 13.6, -3.3, .42, -.1, 3.3, 0)]
 GD = []
 for g in [g for g in P["gates"] if g["id"][0] == "g"]:
     q = min(P["passages"], key=lambda p: math.hypot((p["ax"] + p["bx"]) / 2 - g["x"], (p["az"] + p["bz"]) / 2 - g["z"])); l = math.hypot(q["bx"] - q["ax"], q["bz"] - q["az"]); GD.append((g["x"], g["z"], (q["bx"] - q["ax"]) / l, (q["bz"] - q["az"]) / l))

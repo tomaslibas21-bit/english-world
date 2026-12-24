@@ -12,7 +12,7 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
   return new THREE.ShaderMaterial({
     uniforms: { ...S, ...room, uCol: { value: B.col }, uRel: { value: B.rel }, uLight: { value: light }, uEnv: env, uDeep: { value: deep } } as Record<string, THREE.IUniform>,
     vertexShader: `attribute vec4 aA, aB; varying vec3 vW, vN; varying vec2 vL; varying vec4 vA, vB; void main(){ vW = position; vN = normal; vL = uv / 8192.; vA = aA; vB = aB; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `precision highp sampler2DArray; varying vec3 vW, vN; varying vec2 vL; varying vec4 vA, vB; uniform sampler2DArray uCol, uRel; uniform sampler2D uLight; uniform samplerCube uEnv; uniform vec4 uPlay[2]; uniform float uEV, uDeep;
+    fragmentShader: `precision highp sampler2DArray; varying vec3 vW, vN; varying vec2 vL; varying vec4 vA, vB; uniform sampler2DArray uCol, uRel; uniform sampler2D uLight; uniform samplerCube uEnv; uniform vec4 uPlay[2]; uniform float uEV, uDeep, uMirrorOn; uniform sampler2D uMirror; uniform mat4 uMirrorM;
       ${NOISE3} ${lightGlsl(pc ? 10 : 5)}
       vec3 gW, gX, gY, gw;
       // one kind of surface from three sides: colour (its square root is stored), roughness, how the relief turns the light, height
@@ -24,7 +24,7 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
       float caus(vec2 p, float t){ vec2 q = p; float c = 0.; for (int i = 0; i < 3; i++) { float f = float(i); q += vec2(sin(q.y * 1.7 + t * (1.1 + f * .2) + f), cos(q.x * 1.5 - t * (.9 + f * .3) + f * 2.)) * .42; c += 1. / (.12 + abs(sin(q.x * 1.6 + q.y * .7 + f) + cos(q.y * 1.9 - q.x * .5))); } return smoothstep(.9, 4.2, c * .52); }
       void main(){
         vec3 W = vW, N0 = normalize(vN), V = normalize(cameraPosition - W); float under = smoothstep(${(WATER + 0.02).toFixed(3)}, ${(WATER - 0.02).toFixed(3)}, W.y) * step(${WATER.toFixed(3)}, cameraPosition.y);
-        gW = W; if (under > .5) { float d = ${WATER.toFixed(3)} - W.y; gW.xz += vec2(sin(W.x * 2.3 + uTime * 1.3 + W.z), cos(W.z * 2.1 - uTime * 1.1 + W.x * .7)) * min(d, 1.) * .035; } gX = dFdx(gW); gY = dFdy(gW); gw = pow(abs(N0), vec3(5.)); gw /= gw.x + gw.y + gw.z; gw = max(gw - .05, 0.); gw /= gw.x + gw.y + gw.z;
+        gW = W; if (under > .5) { float d = ${WATER.toFixed(3)} - W.y; gW.xz += vec2(sin(W.x * 2.3 + uTime * 1.3 + W.z), cos(W.z * 2.1 - uTime * 1.1 + W.x * .7)) * min(d, 1.) * .035; } gX = dFdx(gW); gY = dFdy(gW); gw = pow(abs(N0), vec3(5.)); gw /= gw.x + gw.y + gw.z; gw = max(gw - ${pc ? ".05" : ".17"}, 0.); gw /= gw.x + gw.y + gw.z;
         float wet = vA.x, cal = vA.y, moss = vA.z, bark = vA.w, road = vB.x, silt = vB.y, stain = vB.z; vec4 c = vec4(0.); vec3 n = vec3(0.); float h = .5, big = gn(W.xz * .31 + W.y * .27) * .6 + gn(W.xy * 1.1 + W.z) * .4;
         float ks = smoothstep(.25, .75, silt + (big - .5) * .5), kb = smoothstep(.3, .7, bark), kr = smoothstep(.35, .65, road), kc = smoothstep(.30, .70, cal + (big - .5) * .6) * (1. - kb);
         if (max(max(ks * (1. - kr), kb), kr) < .985 || road > .3) leaf(0., ${L[0]}, c, n, h, 1.);
@@ -42,7 +42,7 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
         vec3 alb = c.rgb; float rough = c.a; alb *= .62 + .68 * big; alb *= mix(1., .74, ks * (1. - kr)); alb *= mix(1., 1.38, kr); alb = mix(alb, alb * vec3(.42, .43, .42), stain * .75 * (1. - km));
         // (a tide mark of pale lime where the water stands, dark damp just over it)
         float tide = W.y - ${WATER.toFixed(3)} + (gn(W.xz * 5.) - .5) * .03; alb = mix(alb, vec3(.62, .60, .52) * (.7 + .5 * h), smoothstep(.10, .05, tide) * smoothstep(-.02, .015, tide) * .3 * (1. - kb) * step(-.5, W.y)); wet = max(wet, smoothstep(.16, .03, tide) * step(-.02, tide));
-        wet = max(wet, max(ks, kr) * (.30 + .5 * smoothstep(.45, .7, gn(W.xz * .33 + 5.)))); float film = clamp(wet * 1.25 - (h - .45) * .8 + (gn(W.xz * 1.7 + W.y) - .5) * .5, 0., 1.) * (1. - km * .8); alb *= mix(1., .52, film); rough = mix(rough, .13, film * .92);
+        wet = max(wet, max(ks, kr) * (.30 + .5 * smoothstep(.45, .7, gn(W.xz * .33 + 5.)))); float film = clamp(wet * 1.25 - (h - .45) * .8 + (gn(W.xz * 1.7 + W.y) - .5) * .5, 0., 1.) * (1. - km * .8); alb *= mix(1., .52, film); rough = mix(rough, N0.y > .7 ? .20 : .13, film * .92);
         vec3 N = normalize(N0 + n * mix(1.5, .7, film)); float hol = mix(.52, 1.12, smoothstep(.12, .62, h));
         // ---- light: the map's, turned a little by the relief with the help of what the air knows
         vec3 li = lit3(texture2D(uLight, vL).rgb), q = roomAt(W + N0 * .7); vec3 fx = face(q, N0.x > 0. ? 0. : 1.), fy = face(q, N0.y > 0. ? 2. : 3.), fz = face(q, N0.z > 0. ? 4. : 5.); vec3 g0 = N0 * N0, g1 = N * N * step(0., N * N0); vec3 a0 = g0.x * fx + g0.y * fy + g0.z * fz, a1 = g1.x * fx + g1.y * fy + g1.z * fz; li *= clamp((a1 + .004) / (a0 + .004), vec3(.25), vec3(2.4)); li *= hol;
@@ -54,11 +54,13 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
         vec3 col = alb * (li + sun);
         // ---- what is wet mirrors the hall
         float nv = max(dot(N, V), 0.), F = .022 + .978 * pow(1. - mix(nv, max(dot(N0, V), 0.), .5), 5.) * (1. - rough * .85) * (N0.y > .7 ? 1. : .35); vec3 R = reflect(-V, N); vec3 env = textureLod(uEnv, vec3(R.x, R.y, R.z), rough * 6.5).rgb, here = airMean(W + R * 1.5); float occ = dot(li, vec3(.33)) / (dot(here, vec3(.33)) + .02); env = mix(env, air6(W + R, R), .35 + rough * .6);
+        // (the wet floor mirrors the hall as the puddles do, only softer: the shaft of light, the lit stones, the way ahead)
+        if (uMirrorOn > .5 && N0.y > .7 && W.y < .4 && under < .5) { vec4 s = uMirrorM * vec4(W.x, ${WATER.toFixed(3)}, W.z, 1.); vec2 mu = s.xy / s.w + (N.xz - N0.xz * .6) * .07; vec3 mi = textureLod(uMirror, mu, 1. + rough * 5.5).rgb / uEV; float mk = smoothstep(.7, .93, N0.y) * smoothstep(.4, .15, W.y) * smoothstep(0., .04, min(min(mu.x, mu.y), min(1. - mu.x, 1. - mu.y))); env = mix(env, mi, mk); occ = mix(occ, 1., mk); F = mix(F, (.03 + .97 * pow(1. - nv, 4.)) * (1. - rough * .9), mk); }
         col += env * F * clamp(occ * 1.2 - .05, .03, 1.) * hol * (1. + film); { vec3 H = normalize(V + SUND); float a = max(rough * rough, .004), nh = max(dot(N, H), 0.), t = nh * nh * (a * a - 1.) + 1.; col += SUNL * nl * sh * min(a * a / (t * t) * .25, 12.) * (.02 + .5 * pow(1. - max(dot(V, H), 0.), 5.)); } col += spec * .5;
         // ---- under water: the way through it takes the red, and the water has a light of its own
-        if (under > .5) { float d = (${WATER.toFixed(3)} - W.y) * uDeep, way = d / max(.35, sqrt(1. - (1. - V.y * V.y) * .56)); vec3 T = exp(-way * vec3(1.05, .20, .19)), up = air6(vec3(W.x, .3, W.z), vec3(0., 1., 0.)); col = col * T + (vec3(.008, .088, .125) * (.40 + .45 * d) * min(1., 7. / uEV) + up * vec3(.04, .30, .32) + SUNL * sh * vec3(.02, .10, .10)) * (1. - T) ; }
+        if (under > .5) { float d = (${WATER.toFixed(3)} - W.y) * uDeep, way = d / max(.35, sqrt(1. - (1. - V.y * V.y) * .56)); vec3 T = exp(-way * vec3(1.05, .20, .19)), up = air6(vec3(W.x, .3, W.z), vec3(0., 1., 0.)); col = col * T + (vec3(.008, .088, .125) * (.30 + .24 * d) * (.8 + .4 * caus(W.xz * .7, uTime * .4)) * min(1., 7. / uEV) + up * vec3(.04, .30, .32) + SUNL * sh * vec3(.02, .10, .10)) * (1. - T) ; }
         // (the cenote's own water shines in at the cave's mouth)
-        { float m = clamp((W.z - 13.5) / 5., 0., 1.); col += vec3(.10, .52, .62) * m * m * step(W.y, 1.6) * (.7 + .5 * caus(W.xz * .9 + W.y, uTime * .5)); }
+        { float m = clamp((W.z - 13.5) / 5., 0., 1.); col += vec3(.07, .36, .42) * m * m * smoothstep(2.4, .5, W.y) * (.7 + .5 * caus(W.xz * .9 + W.y, uTime * .5)); }
         gl_FragColor = vec4(hazed(col, W) * uEV, 1.);
         ${OUT_GLSL} }`,
   });
