@@ -12,7 +12,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.0 | 6 |  | the guest's elbow swings out while she draws the tray in; her white hair is combed too evenly; the bubble's place not seen in the game |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.0 | 5 |  | the last light has to arrive (new shapes at 0:04: a table with round corners); the bridge hand is hidden under his head from this side; Don Memo's shirt is open wider than on the photograph; hardly any sun on the floor at the left |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 |  | the machines are very clean; few folds at the shoulders |
-| game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 | 00:23 | the lawn beside it is one even green without shade or blades |
+| game hotel pool | `pool.jpg` | review-13, review-15 | 8.1 | 5 |  | water a little more cyan than on the photograph; the players are small in the picture, the camera stands higher |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 7.9 | 6 | 23:56 | the garden behind the left window is a turquoise house where the photograph has trees; the sheet over the sofa falls in stiff pleats; pale smudges until the new light is there |
 | room salon | `room-salon.jpg` | review-14 | 8.1 | 5 |  | the last light has to arrive (new shapes at 0:20); the bulbs at the mirrors read as white dots, on the photograph they glow warm; sun falls on the bottles in front too brightly |
