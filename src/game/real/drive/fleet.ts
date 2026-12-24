@@ -46,7 +46,7 @@ export class Fleet {
   }
   /** `me`: the learner's place; `mine`: the car they are in */
   update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, mine: Ride | null, wet: (r: Ride) => number | null) {
-    const G = this.G, pc = this.stage.tier === "pc", far = pc ? 150 : 105, D = G.rides["crashEffects"]["damage"], now = G.rides["crashEffects"]["now"]; this.view.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.casts.length = 0; this.hits.length = 0; if (dt > 0) this.seed++;
+    const G = this.G, pc = this.stage.tier === "pc", far = pc ? 270 : 190, D = G.rides["crashEffects"]["damage"], now = G.rides["crashEffects"]["now"]; this.view.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.casts.length = 0; this.hits.length = 0; if (dt > 0) this.seed++;
     for (const l of this.live) {
       const r = l.ride, t = l.traffic, x = r ? r.m.x : t!.x, z = r ? r.m.z : t!.mesh.position.z; l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked ? Number(r.id.slice(7)) : -1;
       let on = l.d < far || (r !== null && r === mine); if (t) on = on && t.hidden <= 0 && t.mesh.visible && x > -262 && x < 300;

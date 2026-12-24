@@ -14,9 +14,10 @@ export class Marks {
   begin(dt: number, exposure: number, more: THREE.Object3D | null): THREE.Object3D | null {
     const T = this.G.taxi, list: THREE.Object3D[] = more ? [more] : [], put = (o: THREE.Object3D, y: number) => { const was = o.position.y; o.position.y = y; this.back.push(() => { o.position.y = was; }); list.push(o); }, dress = (m: THREE.Mesh, q: THREE.ShaderMaterial, k: number) => { const was = m.material as THREE.MeshBasicMaterial; q.uniforms.uC.value.copy(was.color); q.uniforms.uA.value = Math.min(1, (was.transparent ? was.opacity : 0.92) * k); m.material = q; this.back.push(() => { m.material = was; }); };
     this.t += dt; for (const q of [this.arrow, this.bay]) { q.uniforms.uE.value = 1.35 / exposure; q.uniforms.uT.value = this.t; }
+    const K = this.G.rides["parkingKeys"]; if (K.visible && K.count) { const c = (K.material as THREE.MeshBasicMaterial).color, was = c.clone(); c.multiplyScalar(1.1 / exposure); this.back.push(() => c.copy(was)); list.push(K); }
     if (T) {
       const M = T["marker"], H = T["highlight"], S = T["stopBay"]?.root; if (M.visible) { put(M, ground(M.position.x, M.position.z) + 0.03); for (const o of [T["ring"], T["halo"]]) { const c = o.material.color, was = c.clone(); c.multiplyScalar(1.3 / exposure); this.back.push(() => c.copy(was)); } }
-      if (H.visible) { put(H, ground(H.position.x, H.position.z) + 0.03); dress(H, this.arrow, 1.25); }
+      if (H.visible) { put(H, ground(H.position.x, H.position.z) + 0.03); dress(H, this.arrow, 1.7); }
       if (S?.visible) { put(S, ground(S.position.x, S.position.z) + 0.03); S.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.visible) { if (!(m.material as THREE.MeshBasicMaterial).transparent) dress(m, this.bay, 0.95); else { const c = (m.material as THREE.MeshBasicMaterial).color, was = c.clone(); c.multiplyScalar(1.2 / exposure); this.back.push(() => c.copy(was)); } } }); }
     }
     this.group.children = list; return list.length ? this.group : null;
