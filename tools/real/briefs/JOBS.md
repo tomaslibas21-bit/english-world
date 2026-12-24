@@ -6,7 +6,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Job | Brief | State |
 |---|---|---|
 | Surfing | `surf.md` | taken, 24 Dec 8:50 |
-| Trees, bushes and flowers | `plants.md` | free |
+| Trees, bushes and flowers | `plants.md` | taken, 24 Dec 8:52 |
 | The cenote, the grotto and the ruins | `cenote.md` | free |
 | Cars, taxi rides and the desert road | `cars.md` | free |
 | Rooms, first group | `rooms.md` | not ready yet |
