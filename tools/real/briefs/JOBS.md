@@ -61,7 +61,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Movement 1: walls, steps, jumps, landings | `review-15.md` A, `hero-moves.md` | taken, 24 Dec 18:56 |
 | Movement 2: walk and run with weight | `review-15.md` B, `hero-moves.md` | done, 24 Dec 19:12 |
 | A calm picture: nothing appears, nothing crawls | `review-15.md` F | taken, 24 Dec 19:12 |
-| Surfing, third round: board, body, wave | `review-15.md` D, `surf-2.md` | free |
+| Surfing, third round: board, body, wave | `review-15.md` D, `surf-2.md` | taken, 24 Dec 19:18 |
 | Cars with weight, and who is in them | `review-15.md` G, `cars.md` | free |
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | free |
 | Being there: what the two do when nobody steers them | `review-15.md` C | free |
