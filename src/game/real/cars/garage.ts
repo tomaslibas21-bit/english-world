@@ -16,7 +16,7 @@ import { onePlate, plates, sheet } from "./pictures";
 import type { Garage, Going, RealCar } from "./types";
 
 /** The models there are files of. */
-export const MODELS = ["convertible"];
+export const MODELS = ["convertible", "sedan", "taxi", "police"];
 /** The game's names (and others) for them; what is not there yet takes the nearest that is. */
 const AS: Record<string, string[]> = { taxi: ["taxi", "sedan"], police: ["police", "sedan"], ambulance: ["ambulance", "van"], firetruck: ["delivery", "van"], garbage: ["delivery", "van"], colectivo: ["colectivo", "van"], delivery: ["delivery", "van"], bus: ["bus", "colectivo", "van"], beetle: ["beetle", "hatchback"] };
 export const nearest = (model: string, have: (n: string) => boolean): string => [model, ...(AS[model] ?? []), "sedan", "hatchback", "convertible"].find(have) ?? model;
@@ -27,8 +27,8 @@ export interface FullGarage extends Garage { shapes: Map<string, CarShape>; shar
 const files = new Map<string, Promise<CarShape>>();
 export const carFile = (tier: Tier, at: string, name: string) => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
 export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}): Promise<FullGarage> {
-  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], got = await Promise.all(names.map((n) => carFile(tier, at, n))), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await ready();
-  const shared: Shared = { tier, sheet: sheet(k), plates: plates(k), field: { value: o.field ?? null } }, made = new Set<RealCar>(), shape = (m: string) => shapes.get(nearest(m, (n) => shapes.has(n)))!; let n = 0;
+  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await ready(); if (!got.length) throw new Error("no cars at " + at);
+  const shared: Shared = { tier, sheet: sheet(k), plates: plates(k), field: { value: o.field ?? null } }, made = new Set<RealCar>(), shape = (m: string) => shapes.get(nearest(m, (n) => shapes.has(n))) ?? got[0]; let n = 0;
   return { shapes, shared, shape, make(model, paint, inside) { const c = build(shape(model), model, shared, 400 + n++, paint, inside, () => made.delete(c)); made.add(c); return c; }, dispose() { for (const c of [...made]) c.dispose(); shared.sheet.dispose(); shared.plates.dispose(); } };
 }
 /** the script the badges are written in */
@@ -73,5 +73,5 @@ function build(S: CarShape, model: string, shared: Shared, n: number, paint: THR
     lod(d) { const W = SWITCH[shared.tier]; let i = 0; while (i < levels.length - 1 && d > W[i] * (i >= level ? 1.06 : 0.94)) i++; show(i); },
     dispose() { root.removeFromParent(); for (const m of [solid, turning, glass]) m.dispose(); plate.dispose(); (under.material as THREE.Material).dispose(); under.geometry.dispose(); gone(); },
   };
-  car.paint(paint); if (inside !== undefined) look.uInside.value.set(inside); return car;
+  if (model === "taxi") look.uPaint2.value.setRGB(0.012, 0.2, 0.105); car.paint(paint); if (inside !== undefined) look.uInside.value.set(inside); return car;
 }

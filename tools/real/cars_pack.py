@@ -6,15 +6,17 @@ from cars_kit import A, M, join, unit
 B = lambda p: np.c_[p[:, 0], -p[:, 2], p[:, 1]]
 def mesh(name, V, T, me=None): me = bpy.data.meshes.new(name); me.from_pydata(B(V).tolist(), [], T.tolist()); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); return me
 def bake(l, ground=True, samples=48, far=1.1, blind=("glass", "lens")):
-    """light on each point of each sheet (0 to 1); l: (kind, sheet); glass lets it through"""
-    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = samples; W = bpy.data.worlds.new("w"); sc.world = W; W.light_settings.distance = far; sc.cycles.use_denoising = False
-    V = np.concatenate([m.V for k, m in l if k not in blind]); N = np.concatenate([m.N for k, m in l if k not in blind]); n = np.cumsum([0] + [len(m.V) for k, m in l if k not in blind]); T = np.concatenate([m.T + a for (k, m), a in zip([x for x in l if x[0] not in blind], n)])
+    """light on each point of each sheet (0 to 1); l: (kind, sheet); glass lets it through, what lies on something has the light of what it lies on"""
+    from scipy.spatial import cKDTree
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = samples; W = bpy.data.worlds.new("w"); sc.world = W; W.light_settings.distance = far; sc.cycles.use_denoising = False; own = [k not in blind and not m.thin for k, m in l]
+    x = [m for (k, m), o in zip(l, own) if o]; V = np.concatenate([m.V for m in x]); N = np.concatenate([m.N for m in x]); n = np.cumsum([0] + [len(m.V) for m in x]); T = np.concatenate([m.T + a for m, a in zip(x, n)])
     me = mesh("car", V, T); me.normals_split_custom_set_from_vertices(B(N).tolist()); o = bpy.data.objects.new("car", me); sc.collection.objects.link(o); m = bpy.data.materials.new("m"); m.use_nodes = True; me.materials.append(m); me.color_attributes.new("ao", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = me.color_attributes["ao"]
     if ground: bpy.ops.mesh.primitive_plane_add(size=30)
-    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.render.bake.target = "VERTEX_COLORS"; bpy.ops.object.bake(type="AO"); a = np.zeros(len(V) * 4, np.float32); me.color_attributes["ao"].data.foreach_get("color", a); a = a.reshape(-1, 4)[:, 0]; out, i = [], 0
-    for k, m in l:
-        if k in blind: out.append(np.ones(len(m.V))); continue
-        out.append(a[n[i]:n[i + 1]]); i += 1
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.render.bake.target = "VERTEX_COLORS"; bpy.ops.object.bake(type="AO"); a = np.zeros(len(V) * 4, np.float32); me.color_attributes["ao"].data.foreach_get("color", a); a = a.reshape(-1, 4)[:, 0]; out, i = [], 0; tree = cKDTree(V)
+    for (k, m), o in zip(l, own):
+        if k in blind: out.append(np.ones(len(m.V)))
+        elif not o: d, j = tree.query(m.V, 4); w = 1 / (d + .01); out.append((a[j] * w).sum(1) / w.sum(1))
+        else: out.append(a[n[i]:n[i + 1]]); i += 1
     return out
 def order(T, nv):
     """faces so that neighbours follow each other (the graphics card and gzip both like that)"""

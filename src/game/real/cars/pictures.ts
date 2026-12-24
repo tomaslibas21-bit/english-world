@@ -5,7 +5,7 @@ import { rng } from "../kit";
 
 const FONT = "'Nunito', 'Helvetica Neue', Arial, sans-serif", SCRIPT = "'Pacifico', 'Snell Roundhand', 'Brush Script MT', cursive";
 type G = CanvasRenderingContext2D;
-export const PLACES: Record<string, [number, number, number, number]> = { emblem: [0, 0, 128, 128], speedo: [128, 0, 192, 192], gauge1: [320, 0, 128, 128], gauge2: [448, 0, 128, 128], radio: [576, 0, 256, 96], blank: [1000, 100, 8, 8], cluster: [576, 96, 424, 160], script: [512, 256, 512, 160], script2: [512, 416, 512, 96], tyre: [0, 960, 1024, 64] };
+export const PLACES: Record<string, [number, number, number, number]> = { emblem: [0, 0, 128, 128], speedo: [128, 0, 192, 192], gauge1: [320, 0, 128, 128], gauge2: [448, 0, 128, 128], radio: [576, 0, 256, 96], blank: [1000, 100, 8, 8], cluster: [576, 96, 424, 160], script: [512, 256, 512, 160], script2: [512, 416, 512, 96], tyre: [0, 960, 1024, 64], taxi: [0, 512, 1024, 192], sign: [0, 704, 512, 160], route: [512, 704, 512, 160], police: [0, 864, 512, 96] };
 const canvas = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")!] as const; };
 const texture = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /** the heron's wing, for the badge */
@@ -26,6 +26,10 @@ export function sheet(k = 1): THREE.Texture {
   put("cluster", (w, h) => { x.fillStyle = "#101214"; x.fillRect(0, 0, w, h); x.save(); x.translate(150, 82); dial(x, 70, 2.4, 7.02, 9, 2, (i) => String(i * 20), 0, "km/h"); x.restore(); x.save(); x.translate(296, 82); dial(x, 62, 2.6, 6.8, 7, 2, (i) => String(i), 0, "x1000"); x.restore(); x.save(); x.translate(46, 100); dial(x, 36, 3.6, 5.8, 2, 2, (i) => ["C", "", "H"][i], 0.45, ""); x.restore(); x.save(); x.translate(388, 100); dial(x, 32, 3.6, 5.8, 2, 2, (i) => ["V", "", "LL"][i], 0.6, ""); x.restore(); });
   put("script", (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#d6d9da"; x.font = `400 104px ${SCRIPT}`; x.textAlign = "center"; x.fillText("Caleta", w / 2, 112); });
   put("script2", (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#d6d9da"; x.font = `800 58px ${FONT}`; x.textAlign = "center"; x.fillText("G A R Z A", w / 2, 66); });
+  put("taxi", (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#0f6a48"; x.textAlign = "center"; x.font = `900 118px ${FONT}`; x.fillText("TAXI  027", w / 2, 112, 900); x.font = `700 42px ${FONT}`; x.fillText("SITIO AEROPUERTO · PUERTO COLIBRÍ", w / 2, 168, 940); });
+  put("police", (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#f4f2ea"; x.textAlign = "center"; x.font = `900 66px ${FONT}`; x.fillText("POLICÍA MUNICIPAL", w / 2, 66, w - 16); });
+  put("sign", (w, h) => { x.fillStyle = "#f3f1ea"; x.fillRect(0, 0, w, h); x.fillStyle = "#14704c"; x.beginPath(); x.roundRect(8, 8, w - 16, h - 16, 20); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `900 112px ${FONT}`; x.fillText("TAXI", w / 2, 121); });
+  put("route", (w, h) => { x.fillStyle = "#15181a"; x.fillRect(0, 0, w, h); x.fillStyle = "#ffc24a"; x.textAlign = "center"; x.font = `800 72px ${FONT}`; x.fillText("CENTRO · PLAYA", w / 2, 76, w - 40); x.font = `700 44px ${FONT}`; x.fillText("RUTA 5  MUELLE", w / 2, 134, w - 40); });
   put("tyre", (w, h) => { x.fillStyle = "#26272a"; x.fillRect(0, 0, w, h); x.fillStyle = "#3b3c40"; x.font = `800 30px ${FONT}`; for (let i = 0; i < 2; i++) { x.fillText("LLANTERA DEL GOLFO", 40 + i * 512, 42); x.fillText("165 R 15", 390 + i * 512, 42, 90); } });
   return texture(c);
 }

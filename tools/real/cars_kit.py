@@ -47,13 +47,14 @@ class Surf:
 
 class M:
     """a sheet of triangles: points, normals, faces, places on the sheet of pictures"""
-    def __init__(s, V, N, T, uv=None): s.V, s.N, s.T = A(V, float).reshape(-1, 3), A(N, float).reshape(-1, 3), A(T, int).reshape(-1, 3); s.uv = np.zeros((len(s.V), 2)) if uv is None else A(uv, float).reshape(-1, 2)
+    def __init__(s, V, N, T, uv=None): s.V, s.N, s.T = A(V, float).reshape(-1, 3), A(N, float).reshape(-1, 3), A(T, int).reshape(-1, 3); s.uv = np.zeros((len(s.V), 2)) if uv is None else A(uv, float).reshape(-1, 2); s.thin = False # (thin: lies on something, throws no shade on it)
     def copy(s): return M(s.V.copy(), s.N.copy(), s.T.copy(), s.uv.copy())
     def __add__(s, o): return join([s, o])
     def move(s, d): return M(s.V + A(d, float), s.N, s.T, s.uv)
     def turn(s, R, at=(0, 0, 0)): at = A(at, float); return M((s.V - at) @ R.T + at, s.N @ R.T, s.T if np.linalg.det(R) > 0 else s.T[:, ::-1], s.uv)
     def scale(s, k): k = np.broadcast_to(A(k, float), 3); return M(s.V * k, unit(s.N / k), s.T if np.prod(k) > 0 else s.T[:, ::-1], s.uv)
-    def mirror(s): return s.scale([-1, 1, 1])
+    def mirror(s): m = s.scale([-1, 1, 1]); m.thin = s.thin; return m
+    def lies(s): s.thin = True; return s
     def flip(s): return M(s.V, -s.N, s.T[:, ::-1], s.uv)
     def use(s, keep):
         """only these faces, and only the points they need"""
@@ -172,13 +173,45 @@ def smooth(pts, step=.02):
 def border(m, also=None):
     """the open edges (not the middle of the car): from, to"""
     T = m.T; E = np.stack([T, np.roll(T, -1, 1)], -1).reshape(-1, 2); _, i, c = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True); E = E[c[i.ravel()] == 1]; E = E[~((m.V[E[:, 0], 0] < 1e-6) & (m.V[E[:, 1], 0] < 1e-6))]; return E if also is None else E[also(m.V[E].mean(1))]
+def calm(m, tol=.0005, far=.13, keep=None):
+    """fewer points along the open edges where these run straight (`keep`: places to leave alone)"""
+    V, T = m.V, m.T.copy(); of = [set() for _ in V]; live = np.ones(len(T), bool); [of[v].add(i) for i, t in enumerate(T.tolist()) for v in t]; E = np.stack([T, np.roll(T, -1, 1)], -1).reshape(-1, 2); _, i, c = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True); E = E[c[i.ravel()] == 1]; nxt, pre = {}, {}; bad = set()
+    for a, b in E.tolist():
+        if a in nxt: bad.add(a)
+        if b in pre: bad.add(b)
+        nxt[a] = b; pre[b] = a
+    hold = set() if keep is None else set(np.nonzero(keep(V))[0].tolist()); fn = lambda t: np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]])
+    for lim in (.02, .05, far):
+        for v in list(nxt):
+            if v not in nxt or v not in pre or v in bad or v in hold: continue
+            p, n = pre[v], nxt[v]
+            if p in bad or n in bad or p == n or nxt.get(n) == p or (V[v, 0] < 1e-6) != (V[p, 0] < 1e-6 and V[n, 0] < 1e-6): continue
+            d = V[n] - V[p]; l = np.linalg.norm(d)
+            if l > lim or l < 1e-9 or np.linalg.norm(V[v] - V[p] - d * np.clip((V[v] - V[p]) @ d / (l * l), 0, 1)) > tol: continue
+            for to in ((p, n) if np.linalg.norm(V[v] - V[p]) < np.linalg.norm(V[v] - V[n]) else (n, p)):
+                ts = [t for t in of[v]]; ok = True; new = []
+                for t in ts:
+                    a = T[t].copy()
+                    if to in a: continue
+                    f0 = fn(a); a[a == v] = to; f1 = fn(a); w = max(np.linalg.norm(V[a[i]] - V[a[i - 1]]) for i in range(3))
+                    if np.linalg.norm(f1) < .12 * w * w * .5 or f0 @ f1 < .8 * np.linalg.norm(f0) * np.linalg.norm(f1): ok = False; break
+                    new.append((t, a))
+                if not ok: continue
+                # (the two may not touch one another anywhere else)
+                ring = lambda q: {x for t in of[q] for x in T[t].tolist()} - {q}
+                if len(ring(v) & ring(to)) != 1: continue
+                for t in ts:
+                    if to in T[t]: live[t] = False; [of[x].discard(t) for x in T[t].tolist()]
+                for t, a in new: T[t] = a; of[to].add(t)
+                of[v] = set(); nxt[p] = n; pre[n] = p; del nxt[v], pre[v]; break
+    return M(V, m.N, T[live], m.uv).use(np.ones(int(live.sum()), bool))
 def rims(m, E):
     """the points on open edges: which, the way out of the sheet there (longer round a corner), where each stands in the list"""
     V, N = m.V, m.N; o = unit(np.cross(unit(V[E[:, 1]] - V[E[:, 0]]), N[E].mean(1))); acc = np.zeros_like(V); np.add.at(acc, E[:, 0], o); np.add.at(acc, E[:, 1], o); u = np.unique(E); n = N[u]; a = acc[u]; a = a - n * (a * n).sum(1, keepdims=True); a[V[u, 0] < 1e-6, 0] = 0; a = unit(a)
     pos = np.full(len(V), -1); pos[u] = np.arange(len(u)); k = np.full(len(u), 1.)
     for j in (0, 1): np.minimum.at(k, pos[E[:, j]], (o * a[pos[E[:, j]]]).sum(1))
     return u, a / np.clip(k, .6, 1)[:, None], pos
-def rim(m, r=.0025, depth=.014, n=2, flange=0., also=None, down=None):
+def rim(m, r=.0025, depth=.014, n=1, flange=0., also=None, down=None):
     """rolls a sheet's open edges inwards and closes the gap's side; `flange`: a ledge under the neighbour; `down`: which way in"""
     E = border(m, also)
     if not len(E): return m
@@ -266,9 +299,9 @@ def strip(S, pts, w, h, n=5, closed=False, sink=.001, taper=0.):
     """a bright strip lying on a surface along points on it: a flat arch w wide and h high; `taper`: over how many points it runs out at its ends"""
     P = A(pts, float); a = np.linspace(0, np.pi, n); sec = np.c_[np.cos(a) * w / 2, np.sin(a) ** .7 * h - sink]; size = None
     if taper: s = np.arange(len(P)); k = np.clip(np.minimum(s, len(P) - 1 - s) / taper, .04, 1) ** .5; size = np.c_[k, k]
-    return sweep(P, sec, S.normal(P), closed, ring=False, size=size, ang=1.0 if n > 4 else .5)
+    return sweep(P, sec, S.normal(P), closed, ring=False, size=size, ang=1.0 if n > 4 else .5).lies()
 def patch(S, view, box, n=(2, 2), off=.0015, uv=(0, 0, 1, 1), sign=1, turn=0.):
     """a picture laid on a surface: box = (from, from, to, to) in the view, uv = the same corners on the sheet of pictures"""
     a, b = np.meshgrid(np.linspace(box[0], box[2], n[0] + 1), np.linspace(box[1], box[3], n[1] + 1), indexing="ij"); q = np.c_[a.ravel(), b.ravel()]
     if turn: c = A([box[0] + box[2], box[1] + box[3]]) / 2; k = np.cos(turn), np.sin(turn); q = (q - c) @ A([[k[0], k[1]], [-k[1], k[0]]]) + c
-    P = S.side(q, sign) if view == "side" else S.front(q, sign) if view == "front" else S.top(q); N = S.normal(P); U, W = np.meshgrid(np.linspace(uv[0], uv[2], n[0] + 1), np.linspace(uv[1], uv[3], n[1] + 1), indexing="ij"); P = P + N * off; T = quads(np.arange(len(P)).reshape(n[0] + 1, n[1] + 1), P); f = np.cross(P[T[0, 1]] - P[T[0, 0]], P[T[0, 2]] - P[T[0, 0]]) @ N[T[0, 0]]; return M(P, N, T if f > 0 else T[:, ::-1], np.c_[U.ravel(), W.ravel()])
+    P = S.side(q, sign) if view == "side" else S.front(q, sign) if view == "front" else S.top(q); N = S.normal(P); U, W = np.meshgrid(np.linspace(uv[0], uv[2], n[0] + 1), np.linspace(uv[1], uv[3], n[1] + 1), indexing="ij"); P = P + N * off; T = quads(np.arange(len(P)).reshape(n[0] + 1, n[1] + 1), P); f = np.cross(P[T[0, 1]] - P[T[0, 0]], P[T[0, 2]] - P[T[0, 0]]) @ N[T[0, 0]]; return M(P, N, T if f > 0 else T[:, ::-1], np.c_[U.ravel(), W.ravel()]).lies()
