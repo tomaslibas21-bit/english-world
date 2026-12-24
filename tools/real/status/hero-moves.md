@@ -18,5 +18,12 @@ Done
 - **Setting off** (`burst`): in the second picture hips down 4 to 6 cm, the run's arms and lean at once, 20 degrees of lean, a short first step.
 - The figure gets the game's own speed at once now (before: smoothed, 70 ms late).
 - Measured with `studio.mjs '{"check":true,"game":true}'`, all movements: soles at most 0.35 cm in the ground, floating at most 0.9, sliding at most 0.8.
+- **Standing**: arms hang with soft elbows, breathing follows the effort (0.7 a second after a run, back to 0.25 in some ten seconds:
+  `puff`, `breath`), he and she never in time.
+- **Jumping**: on the spot a quick crouch with the arms back, stretched toes, arms up unequally, one knee higher, legs down for the landing,
+  10 cm of give (`flyLeg`, `share`, `arms`). From a run the steps before it are timed so that one foot is just leaving (`ready`), then a leap in
+  the sprint's stride (`aloft`) and on into the run on the other foot.
+- **Hair**: every strand a little different in the air, a third of the up and down goes with the head, pushed aside instead of thrown by shoulders
+  and arms. Hems lift when one comes down.
 
-Next: standing, jumping, turning, hair and clothes, stairs, other picture rates, in the game itself.
+Next: in the game itself.
