@@ -15,7 +15,7 @@ import { fruit } from "./produce";
 import { hex, mul, type Draw, type Hole, type RGB, type RoomSet, type RoomSpec } from "./set";
 import { curve, round, soft, turned } from "./shapes";
 
-const LIME = hex("#f1ebdd"), BLACK = hex("#23272a"), MOSS = hex("#4d6b45"), LEAF = hex("#3f7a45"), CORAL = hex("#c9382c"), CLAY = hex("#b9714a"), LINEN = hex("#e8dfce"), OCHRE = hex("#d9a441"), OAK = hex("#b98d5e"), SAGE = hex("#93a58a");
+const LIME = hex("#f1ebdd"), BLACK = hex("#23272a"), MOSS = hex("#4d6b45"), CORAL = hex("#c9382c"), CLAY = hex("#b9714a"), LINEN = hex("#e8dfce"), OCHRE = hex("#d9a441"), OAK = hex("#b98d5e"), SAGE = hex("#93a58a");
 const EAVE = 4.7, RIDGE = 6.4;
 /** The app on the big screen: a plant that says what it needs, how the week went, who was watered. */
 const app: Draw = (g, w, h) => { const u = h / 100, box = (x: number, y: number, a: number, b: number, r: number, c: string) => { g.fillStyle = c; g.beginPath(); g.roundRect(x * u, y * u, a * u, b * u, r * u); g.fill(); }, t = (s: string, x: number, y: number, px: number, c: string, f = "'Nunito', 'Segoe UI', sans-serif", wt = "700", al: CanvasTextAlign = "left") => { g.font = `${wt} ${px * u}px ${f}`; g.fillStyle = c; g.textAlign = al; g.textBaseline = "middle"; g.fillText(s, x * u, y * u); }; g.fillStyle = "#12291f"; g.fillRect(0, 0, w, h); const W = w / u;
