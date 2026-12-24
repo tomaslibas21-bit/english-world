@@ -7,7 +7,7 @@
   const START = /*START*/{};  // what the game needs right after the title page: { both: [...], pc: [...], phone: [...] }
   const TYPES = { webp: "image/webp", png: "image/png", mp3: "audio/mpeg", bin: "application/octet-stream", glb: "model/gltf-binary" };
   const here = new URL("./", document.baseURI).href, phone = matchMedia("(pointer: coarse)").matches; // (the game tells phones apart the same way)
-  const packOf = new Map(), files = new Map(), pictures = new Map(), opening = new Map(), used = new Map();
+  const packOf = new Map(), files = new Map(), pictures = new Map(), opening = new Map(), used = new Map(), held = new Set();
   for (const [pack, folders] of Object.entries(PACKS)) for (const [folder, names] of Object.entries(folders)) for (const n of names.split(" ")) packOf.set(folder + n, pack);
 
   /** The game's own path of an address if that file is in a pack, else null. */
@@ -43,7 +43,7 @@
   /** What is open stays at hand, up to so many bytes; the pack unused the longest goes first (it comes again if it is needed). */
   function tidy(keep) {
     let all = 0; for (const n of used.values()) all += n;
-    for (const [pack, n] of used) { if (all < (phone ? 40e6 : 120e6)) return; if (pack === keep) continue; all -= n; used.delete(pack); opening.delete(pack); for (const [folder, names] of Object.entries(PACKS[pack])) for (const f of names.split(" ")) { files.delete(folder + f); const u = pictures.get(folder + f); if (u) { URL.revokeObjectURL(u); pictures.delete(folder + f); } } }
+    for (const [pack, n] of used) { if (all < (phone ? 40e6 : 120e6)) return; if (pack === keep || held.has(pack)) continue; all -= n; used.delete(pack); opening.delete(pack); for (const [folder, names] of Object.entries(PACKS[pack])) for (const f of names.split(" ")) { files.delete(folder + f); const u = pictures.get(folder + f); if (u) { URL.revokeObjectURL(u); pictures.delete(folder + f); } } }
   }
   async function file(path) {
     const pack = packOf.get(path); await open(pack); const n = used.get(pack); if (n !== undefined) { used.delete(pack); used.set(pack, n); } // (now the last one used)
@@ -72,9 +72,29 @@
   P.removeAttribute = function (name) { if (/^src$/i.test(name)) waits.delete(this); Element.prototype.removeAttribute.call(this, name); };
   P.decode = function () { const w = waits.get(this); return w ? w.done.then(() => decode.call(this)) : decode.call(this); };
 
-  // ---- a worker can't come through here: the address of a packed file in a message to it becomes one it can read
-  const post = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (m, ...rest) { const path = m && typeof m === "object" && typeof m.url === "string" ? packed(m.url) : null; if (!path) return post.call(this, m, ...rest); address(path).then((url) => post.call(this, { ...m, url }, ...rest), () => post.call(this, m, ...rest)); };
+  // ---- pictures inside a style sheet the game writes (<style>): left out until their pack is open, then put in; that pack stays for good
+  const text = Object.getOwnPropertyDescriptor(Node.prototype, "textContent"), URLS = /url\((["']?)([^"')]+)\1\)/g;
+  Object.defineProperty(HTMLStyleElement.prototype, "textContent", { ...text, set(v) {
+    const css = String(v), found = new Set([...css.matchAll(URLS)].map((m) => m[2]).filter(packed)); if (!found.size) return text.set.call(this, css);
+    const first = css.replace(URLS, (all, q, u) => (found.has(u) ? "none" : all)); text.set.call(this, first);
+    Promise.all([...found].map(async (u) => { const path = packed(u); held.add(packOf.get(path)); return [u, await address(path)]; })).then((list) => { if (text.get.call(this) !== first) return; const at = new Map(list); text.set.call(this, css.replace(URLS, (all, q, u) => (at.has(u) ? `url("${at.get(u)}")` : all))); }, () => 0);
+  } });
+
+  // ---- workers have a fetch of their own: each of the game's gets a few lines before its own code that ask this page for a packed file
+  if (window.Worker && window.BroadcastChannel) {
+    const line = `packs ${Math.random()}`, page = new BroadcastChannel(line), Real = window.Worker;
+    page.onmessage = ({ data: { ask, url } }) => { if (!ask) return; const path = packed(url), say = (blob) => page.postMessage({ got: ask, blob }); if (path) file(path).then(say, () => say(null)); else say(null); };
+    const first = (line, here) => {
+      const page = new BroadcastChannel(line), waits = new Map(), real = self.fetch.bind(self), me = Math.random(); let n = 0;
+      page.onmessage = ({ data: { got, blob } }) => { waits.get(got)?.(blob); waits.delete(got); };
+      self.fetch = async (what, how) => {
+        const url = new URL(typeof what === "string" ? what : what.href ?? what.url, here).href, blob = url.startsWith(here) && await new Promise((ok) => { const ask = `${me} ${++n}`; waits.set(ask, ok); page.postMessage({ ask, url }); });
+        if (how?.signal?.aborted) throw how.signal.reason; return blob ? new Response(blob, { headers: { "content-type": blob.type, "content-length": String(blob.size) } }) : real(url, how);
+      };
+    };
+    const script = (text) => URL.createObjectURL(new Blob([text], { type: "text/javascript" })), before = script(`(${first})(${JSON.stringify(line)}, ${JSON.stringify(here)});`);
+    window.Worker = class extends Real { constructor(url, how) { const u = new URL(url, document.baseURI).href, ours = u.startsWith(here) && how?.type === "module"; super(ours ? script(`import ${JSON.stringify(before)}; import ${JSON.stringify(u)};`) : url, how); } };
+  }
 
   // ---- voices. The recorded ones aren't on this page, so the device's own voice reads the lines (the game does that by itself). The natural
   // voices come first in its list, and a line the device keeps silent about ends after the time it takes to read it: a talk always goes on.
@@ -90,6 +110,14 @@
     // (phones let a page speak only after it has spoken once from a tap)
     addEventListener("pointerup", () => { try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speak.call(speechSynthesis, u); } catch { /* (then it stays silent) */ } }, { once: true, capture: true });
   }
+
+  // ---- the microphone. A page like this one may listen only where its host hands that on (the `speech` capability: in a browser, not inside the Claude
+  // apps). Where it may not, the game is told so and offers to type; the first tap then lets the host ask. Whoever says yes gets the page anew, with the microphone.
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Speech) navigator.permissions?.query({ name: "microphone" }).then((p) => {
+    const tell = () => { Speech.off = p.state === "denied"; }; tell(); p.onchange = tell;
+    if (Speech.off) addEventListener("pointerup", () => { try { const r = new Speech(); r.onstart = () => r.abort(); r.onerror = () => 0; r.start(); } catch { /* (typing works everywhere) */ } }, { once: true, capture: true });
+  }).catch(() => 0);
 
   // ---- a page may not open a question window ("Delete my progress?"): a line on the page asks, and a second tap within 6 seconds means yes
   let question = "", since = 0;
@@ -109,4 +137,21 @@
     }
   }, 400));
   window.__packs = { packOf, files, used }; // (to look inside)
+
+  // ---- with #check at the end of the page's address a box in the corner says how far the start is, how smooth it runs and what goes wrong (for testing, and for
+  // a phone one can't look into); a tap on it makes it small
+  if (location.hash === "#check") {
+    const box = document.createElement("pre"), lines = []; let head = "", n = 0, long = 0, last = 0, was = "";
+    const draw = () => { box.textContent = [head, ...lines.slice(-16)].join("\n"); }, say = (t) => { lines.push(`${(performance.now() / 1000).toFixed(1)} ${t}`); draw(); };
+    box.style.cssText = "position:fixed;z-index:2147483647;left:6px;bottom:6px;max-width:min(640px,92vw);max-height:44vh;overflow:hidden;margin:0;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.74);color:#dfe;font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere";
+    box.onclick = () => { box.style.maxHeight = box.style.maxHeight === "1.4em" ? "44vh" : "1.4em"; };
+    addEventListener("error", (e) => say(e.message ? `error ${e.message} ${(e.filename || "").split("/").pop()}:${e.lineno}` : `not loaded ${e.target?.src || e.target?.href}`), true);
+    addEventListener("unhandledrejection", (e) => say(`refused ${e.reason?.message ?? e.reason}`)); document.addEventListener("securitypolicyviolation", (e) => say(`policy ${e.violatedDirective} ${e.blockedURI}`));
+    for (const k of ["error", "warn"]) { const old = console[k]; console[k] = (...a) => { say(`${k} ${a.map(String).join(" ").slice(0, 260)}`); old.apply(console, a); }; }
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.responseStatus >= 400) say(`${e.responseStatus} ${e.name.slice(here.length)}`); }).observe({ type: "resource", buffered: true });
+    const frame = (t) => { n++; if (last) long = Math.max(long, t - last); last = t; requestAnimationFrame(frame); }; requestAnimationFrame(frame);
+    setInterval(() => { head = `${phone ? "phone" : "computer"} ${innerWidth}x${innerHeight}@${devicePixelRatio.toFixed(2)}, ${n / 2} pictures a second, longest ${Math.round(long)} ms${performance.memory ? `, ${Math.round(performance.memory.usedJSHeapSize / 1e6)} MB` : ""}, ${used.size} packs open, microphone ${!Speech ? "none" : Speech.off ? "off" : "on"}`; n = 0; long = 0; draw(); }, 2000);
+    setInterval(() => { const q = (s) => document.querySelector(s), now = q("button.ts-go") ? "title page" : q(".real-veil:not(.gone)") ? "pictures of the town" : q(".flight") ? "flight" : q(".ew-loading") ? "logo" : "in the game"; if (now !== was) say(`== ${(was = now)}`); }, 60);
+    addEventListener("DOMContentLoaded", () => document.body.append(box));
+  }
 })();

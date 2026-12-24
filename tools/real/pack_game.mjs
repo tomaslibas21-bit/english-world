@@ -9,9 +9,9 @@ if (!BUILT || !OUT) { console.log("node tools/real/pack_game.mjs BUILT OUT [--se
 
 // Where each file goes. The first rule that fits counts: null: left out; "": stays a file of its own; else the pack's name.
 // A pack over its size is split (name-2, name-3 ...). Only what is needed at the same time belongs into one.
-const tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
-  // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here, the other town's title pictures, the list of the recorded voices
-  [/\.(ts|map|txt|woff)$|^(brand|title)\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|^audio-es\/phrase-clip-index\.json$/, null],
+const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
+  // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), the other town's title pictures, the phrases for Lithuanians, the list of the recorded voices
+  [/\.(ts|map|txt|woff)$|^(brand|title)\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|(garamond|nunito)-(greek|vietnamese)-.*\.woff2$|^assets\/phrase-game\.pc-lt\.js$|^audio-es\/phrase-clip-index\.json$/, null],
   // what a style sheet, the title page or the first minute asks for, and what the host serves as it is
   [/^scenes-es\/s63-party\/welcome\.webp$|^loteria\/back\.webp$|^scenes\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
   [/^assets\/pc-.*\.bin$/, "town"],
@@ -24,17 +24,19 @@ const tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
   [/^real\/cars\//, (m) => `real/cars-${tier(m.input)}`, 4 * MB],
   [/^real\/cast\/(\w+)-(wear|hair)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\//, "real/people", 2.5 * MB],
   [/^real\/grotto-(light-)?(\d)(-s)?\.\w+$/, (m) => `real/grotto-${m[2]}-${tier(m.input)}`, 3 * MB], [/^real\/grotto/, "real/grotto"],
-  [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
+  [/^real\/places\//, "real/places"], [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
   [/^real\/hero-(man|woman)/, (m) => `real/hero-${m[1]}`], [/^real\/([^/]+)\.bin$/, (m) => `real/${m[1]}`], [/^real\/[^/]+\.webp$/, ""],
   // sounds: the long ones by themselves, the short ones with those of the same place
   [/^sfx\/(road|sea)\//, (m) => `sounds/${m[1]}`], [/^audio-es\/bundled\//, "sounds/songs"],
   [/^sfx\/(pool|cue|chalk)/, "sounds/pool"], [/^sfx\/(card|loteria|bean|shutter|photo|paper|book)/, "sounds/cards"], [/^sfx\/(espresso|milk|cup|lid|pastry|steam|register|glass|bloop)/, "sounds/cafe"], [/^sfx\/(mat|effort|crowd|karaoke|cinema|applause)/, "sounds/gym"],
   [/^sfx\/(surf|wave|buoy|boat|bow|ball|underwater|water|wade|gull|seagull)/, "sounds/sea"], [/^sfx\/(arcade|gag|right|wrong|win|score|pair|sparkle|glyph|stone|gate)/, "sounds/games"], [/^sfx\//, "sounds/town"],
   [/^loteria\//, "loteria", 1.5 * MB], [/^photowalk\//, "photowalk"], [/^models\//, "models"], [/^ads\//, "ads", 1.2 * MB],
+  // what is new since these rules were written: one pack for each folder and kind of device (look whether that suits it: is it asked for with fetch or as a picture? all of it at once?)
+  [/^(.*?)\/?[^/]+$/, (m) => { fresh.add(m[1] || "."); return `new/${(m[1] || "top").replace(/\//g, "-")}-${tier(m.input)}`; }, 1.5 * MB],
 ];
 // What one needs between the title page and the first talk (from a list of requests): it comes down while the title page is still being filled in.
 const START = {
-  both: ["assets/pc-fleet.bin", ..."Game cinematic veil seat riders shore characters util phraseEntries openSea world ads-pc airport cast parts food machines travel carModelLoader GLTFLoader style water logic".split(" ").map((n) => `assets/${n}.js`),
+  both: ["assets/pc-fleet.bin", ..."Game cinematic veil seat riders shore characters util phraseEntries openSea world ads-pc rooms-1 cast parts food machines carModelLoader GLTFLoader style water logic talks-s65".split(" ").map((n) => `assets/${n}.js`),
     "real/rigo.bin", "real/hero-man.bin", "real/cast/cast.bin", "real/rooms/airport-f.webp", "real/field.webp", "real/man-skin.webp", "real/woman-skin.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
   pc: ["real/veil/sea.webp", "real/cars/bus.bin", "real/folk.bin", "real/rooms/airport.webp", "real/cast/skin.webp", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp"],
   phone: ["real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/folk-s.bin", "real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp"],
@@ -45,7 +47,7 @@ fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive:
 const put = (p, data) => { fs.mkdirSync(path.dirname(path.join(OUT, p)), { recursive: true }); fs.writeFileSync(path.join(OUT, p), data); }, read = (p) => fs.readFileSync(path.join(BUILT, p));
 const packs = new Map(), left = []; let single = 0;
 for (const p of all) {
-  const rule = RULES.find(([re]) => re.test(p)); if (!rule) throw new Error(`no rule for ${p}`);
+  const rule = RULES.find(([re]) => re.test(p));
   let to = rule[1]; if (typeof to === "function") to = to(rule[0].exec(p)); const size = fs.statSync(path.join(BUILT, p)).size;
   if (to === null) { left.push(p); continue; }
   if (to && /\.mp3$/.test(p) && size > 60e3) to = ""; // (long sounds: the host serves them as they are)
@@ -71,12 +73,13 @@ put("index.html", html);
 // the list, and what has changed since the last time
 const files = {}; let bytes = 0; (function walk(d) { for (const e of fs.readdirSync(path.join(OUT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else { const b = fs.readFileSync(path.join(OUT, p)); bytes += b.length; files[p] = [b.length, crypto.createHash("sha256").update(b).digest("hex").slice(0, 16)]; } } })("");
 fs.writeFileSync(`${OUT.replace(/\/$/, "")}.json`, "{\n" + Object.keys(files).sort().map((p) => `${JSON.stringify(p)}: ${JSON.stringify(files[p])}`).join(",\n") + "\n}\n");
-const n = Object.keys(files).length, big = Object.entries(files).sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([p, [s]]) => `${p} ${(s / MB).toFixed(1)}`).join(", ");
+const n = Object.keys(files).length; if (n > 500) console.log(`CAREFUL: ${n} files; a version of a page may hold 512`); const big = Object.entries(files).sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([p, [s]]) => `${p} ${(s / MB).toFixed(1)}`).join(", ");
 console.log(`${all.length} files of the game: ${packs.size} packs with ${[...packs.values()].reduce((a, q) => a + q.files.length, 0)}, ${single} as they are, ${left.length} left out. The page: ${n} files, ${(bytes / MB).toFixed(1)} MB; the biggest: ${big} MB`);
+if (fresh.size) console.log("new folders without a rule of their own:", [...fresh].join(", "));
 const sent = flags.find((f) => f.startsWith("--sent="))?.slice(7);
 if (sent) {
   const old = fs.existsSync(sent) ? JSON.parse(fs.readFileSync(sent, "utf8")) : {}, send = Object.keys(files).filter((p) => old[p]?.[1] !== files[p][1]), gone = Object.keys(old).filter((p) => !files[p]);
-  // (one call takes 256 files and 64 MB; the page itself goes first, with all code, so that nothing new meets something old)
+  // (one call takes 256 files, those to be removed included, and 64 MB, and a version of the page may never hold more than 512; the page itself and all code go first)
   const calls = [[]]; let size = 0; for (const p of send.sort((a, b) => (/^(index\.html|assets\/)/.test(b) ? 1 : 0) - (/^(index\.html|assets\/)/.test(a) ? 1 : 0) || a.localeCompare(b))) { if (calls.at(-1).length === 250 || size + files[p][0] > 60 * MB) { calls.push([]); size = 0; } calls.at(-1).push(p); size += files[p][0]; }
   console.log(`to send: ${send.length} files, ${(send.reduce((a, p) => a + files[p][0], 0) / MB).toFixed(1)} MB in ${calls.length} call(s); to remove: ${gone.length}`); fs.writeFileSync(`${OUT.replace(/\/$/, "")}.send.json`, JSON.stringify({ calls, gone }, null, 1));
 }
