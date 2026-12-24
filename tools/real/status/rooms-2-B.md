@@ -16,3 +16,6 @@ For everybody: `pintura` (plain new paint) is smooth now; it looked like rough c
 
 **Clinic: done.** A practice in a house of the seventies: old terrazzo and the tiled wall, a new ceiling of panels over the examining place, long cool lamps. Lines on the floor lead there, green to consulting room 1, blue to 2. New: light with two X-rays, stand for a drip, vaccines in their fridge, bin for what is infectious, model of the lungs, diplomas,
 the trolley with the patients' folders, towels, notes; card reader and folders at the reception. The curtains are light now, the paper on the couch white (both were lit from the wrong side). 140,000 triangles (computer), 76,000 (phone).
+
+**Post office: done.** A state building of the fifties: lime walls with mended patches, a dado in oil paint, chipped, cement tiles with a border round the hall, white beams, fans. Later came the pink counter (glazed tiles now), the stamp machine, cables and a fuse box. New: bags for the post on frames with wheels, the postman's
+bicycle with its leather bags, till, card reader, notes, water, bins. 82,000 triangles (computer), 48,000 (phone).
