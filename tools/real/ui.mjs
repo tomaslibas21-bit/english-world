@@ -1,6 +1,6 @@
 // The interface over the picture, screen by screen, in the old clothes and the new ones:
 //   GAME_PORT=5201 node tools/real/ui.mjs OUT_DIR 1440x900,1280x720,430x932,932x430,360x740 [screens] [--old] [--lt]
-// Screens: walk, prompt, the pages, then a talk from its scene to its end (see SCREENS). Phones' pictures are used
+// Screens: walk, prompt, awake, calm, hint, the pages, then a talk from its scene to its end (see SCREENS). Phones' pictures are used
 // for the town at every size, or the machine runs out of memory; the interface is the computer's or the phone's own.
 import fs from "node:fs";
 import { open } from "./browser.mjs";
@@ -9,9 +9,13 @@ const [out, sizes = "1280x720", names] = process.argv.slice(2).filter((a) => !a.
 const hit = (p, re) => p.evaluate((re) => { const b = [...document.querySelectorAll(".convo button")].find((b) => new RegExp(re).test(b.textContent.trim())); b?.click(); return !!b; }, re);
 const st = (f) => `(() => { const S = window.__ew.store, s = S.getState(); ${f} })()`, hud = (o) => st(`s.setHud(${o})`);
 /** name: [what to do (code in the page, or a function of the page), seconds to wait] */
+const innerH = (p) => p.viewportSize().height;
 export const SCREENS = {
   walk: [[hud("{panel:null}"), 1.2]],
   prompt: [["__at(-46.6,-1.2,0.4)", 3]],
+  // the interface while one walks (look.ts): buttons after a movement of the mouse, gone some seconds later, there again at a key; a hint, and the same hint folded
+  awake: [[async (p) => { const b = await p.locator('.toolbar .icon-btn').first().boundingBox(); await p.mouse.move(b.x + 9, b.y + 9); await p.mouse.move(b.x + 20, b.y + 20); }, 0.6]] /* (the mouse stays on a button: a picture takes seconds here) */, calm: [[(p) => p.mouse.move(500, 400), 6]],
+  hint: [[hud("{panel:null,coach:{step:'run',ok:false}}"), 1.5]], small: [[async () => {}, 10]], open: [[(p) => p.mouse.move(40, innerH(p) - 34), 1]], nohint: [[hud("{coach:null}"), 0.4]],
   tasks: [[hud("{panel:'scenarios'}"), 1.6]], map: [[hud("{panel:'map'}"), 11]], diary: [[hud("{panel:'journal'}"), 1.6]], phone: [[hud("{panel:'phone'}"), 1.6]], settings: [[hud("{panel:'settings'}"), 1.6]],
   notebook: [[async (p) => { await p.evaluate(async () => { const m = await import("/src/state/cards.ts"), one = (en, lt, all) => ({ en, lt, sentence: { en: all, lt, units: [] }, situationId: "s72-cafe" }); m.useCards.getState().addMany([one("¿Me da un café de olla, por favor?", "Man duodate kavos iš puodo, prašau?", "¿Me da un café de olla, por favor?"), one("la cuenta", "sąskaita", "¿Me trae la cuenta?"), one("Quisiera un latte", "Norėčiau latės", "Quisiera un latte, por favor.")]); }); }, 0.5], [hud("{panel:'phrasebook'}"), 2]],
   passport: [[hud("{panel:'passport'}"), 6]],

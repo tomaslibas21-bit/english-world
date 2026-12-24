@@ -16,3 +16,11 @@ The interface in the "Cinematic" style: `src/game/real/ui/`. One attribute (`<ht
 - Pictures of every screen, new or old: `GAME_PORT=… node tools/real/ui.mjs OUT 1280x720,430x932 [screens] [--old]`; Lithuanian help: start the game's server with `VITE_EDITION=es VITE_LEARNER=lt`.
 - Contrast: measured in the game for the pages, the notebook and what lies over the town (nothing under 4.5). For talks only worked out, not measured: with pure white behind the veil the Spanish has about 11 to 1, the help under it about 8 to 1.
 - Seen with the state set by hand, not with a real microphone: listening (orange, breathing). Seen for real: the box after a wrong answer, the radio. Not seen: a real phone with its keyboard open (only the style for it is there), notices, gym, taxi, and texts on the phone.
+
+**The interface steps back** (review 20 C, 24 Dec 22:50; computers with a mouse, window from 901 × 521 on; `look.ts` `stirs`, `rest`, `hint`, `names`, end of `look.css`)
+- Round buttons fade out 2 s after the last movement of the mouse or key that is not for walking (400 ms), come back in 150 ms at a movement, a key, the keyboard's focus, or when a number behind one changes; the number stays as a dot. Turning the view by dragging doesn't wake them. While the mouse rests on a button they stay.
+- Map 128 points at a height of 720 (170 from 950 on); the task's pill 45 % black with a shade behind its words.
+- Hint: lower left, 320 wide, its words for 6 s or as long as one needs to read them, then only its title; with the mouse on it or Tab in it, all of it. (290 × 64 was asked for: its two sentences and two buttons don't fit in there with letters people over 40 can read, so it is larger while it is open and much smaller afterwards.)
+- Over people only the name of the one in front (within 9 m, by the middle of the picture), and whoever has to do with the task.
+- Phones: buttons a fifth paler while the thumb is on the stick. Not looked at on a phone; a hint on a phone held sideways still stands low in the middle.
+- Pictures: `ui.mjs OUT 1280x720 awake,calm,hint,small,open`.

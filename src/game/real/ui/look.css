@@ -335,3 +335,27 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .ended-destination .place-ico > .ui-icon { position: absolute; left: 3px; bottom: 3px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: rgba(12, 19, 21, 0.82); color: var(--accent); }
 @media (hover: hover) { [data-look="film"] .scn-card:hover .ico { background-color: var(--g-raise); color: var(--ink); } }
 @media (max-width: 480px) { [data-look="film"] :is(.sit-card, .scn-card) .ico { width: 72px; height: 52px; } [data-look="film"] .scn-card { grid-template-columns: 72px minmax(0, 1fr); } }
+
+/* ---------- walking on a computer: the interface steps back (look.ts: rest, hint, names) ---------- */
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) and (min-height: 521px) {
+  [data-look="film"] .hud { --film-map: clamp(126px, 17.8vh, 170px); }
+  [data-look="film"] .hud .minimap { --mm: var(--film-map); --mm-edge: 3px; }
+  [data-look="film"] .hud:not(.mode-hud) .toolbar:not(.folds) { top: calc(var(--film-map) + 30px); }
+  [data-look="film"] .toolbar :is(.icon-btn, .icon-btn > *) { transition: opacity 150ms ease, background-color 150ms ease, box-shadow 150ms ease, color var(--quick); }
+  html[data-look="film"][data-calm] .toolbar .icon-btn { background: transparent; box-shadow: none; backdrop-filter: none; transition-duration: 400ms; }
+  html[data-look="film"][data-calm] .toolbar .icon-btn > :not(.due-badge) { opacity: 0; transition-duration: 400ms; }
+  html[data-look="film"][data-calm] .toolbar .icon-btn > .due-badge { font-size: 0; min-width: 0; min-height: 0; width: 10px; height: 10px; padding: 0; border-radius: 50%; }
+  [data-look="film"] .objective-card.collapsed:not(:hover, :focus-within) { background: rgba(12, 19, 21, 0.45); text-shadow: 0 1px 3px #000d, 0 0 8px #0009; }
+  [data-look="film"] .coach { left: 14px; right: auto; bottom: 14px; transform: none; width: 320px; padding: 9px 12px; gap: 0 10px; border: 0; box-shadow: inset 3px 0 var(--g-gold-fg); animation: film-in 200ms ease; }
+  [data-look="film"] .coach.ok { box-shadow: inset 3px 0 var(--g-good-fg); }
+  [data-look="film"] .hud:has(.ride-strip) .coach { bottom: 92px; }
+  [data-look="film"] .coach .coach-icon { width: 28px; height: 28px; background: none; }
+  [data-look="film"] .coach .coach-text p { font-size: 0.9em; line-height: 1.3; }
+  [data-look="film"] .coach .coach-row { margin-top: 0; }
+  [data-look="film"] .coach[data-small]:not(:hover, :focus-within) { width: fit-content; max-width: 320px; padding: 6px 14px 6px 8px; border-radius: 999px; background: rgba(12, 19, 21, 0.55); box-shadow: none; align-items: center; }
+  [data-look="film"] .coach[data-small]:not(:hover, :focus-within) .coach-text p { display: none; }
+  /* (out of sight but not out of the keyboard's way: Tab still finds its buttons, and the hint opens) */
+  [data-look="film"] .coach[data-small]:not(:hover, :focus-within) .coach-row { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* on a phone the buttons are a fifth paler while the thumb is on the stick */
+html[data-look="film"][data-thumb] .hud :is(.toolbar .icon-btn, .jump-btn, .minimap) { opacity: 0.8; transition: opacity 200ms ease; }
