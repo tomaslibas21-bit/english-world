@@ -10,6 +10,8 @@ export type RGB = [number, number, number];
 export interface PieceOpts {
   /** colour multiplied into the surface's texture (linear) */
   tint?: RGB;
+  /** how much fuller its colour is drawn than the light program takes it to be: for what always lies in deep shade, where the eye (and a photograph) opens up */
+  lift?: RGB;
   /** light map texels per metre */
   lm?: number;
   /** turn the texture a quarter */
@@ -260,7 +262,7 @@ export class Kit {
       const rim = this.rims && ps.some((p) => p.o.rims) ? new Uint16Array(nv * 4) : null, half = THREE.DataUtils.toHalfFloat;
       const sc = soft ? new Uint8Array(nv * 4) : null, sd = soft ? new Int8Array(nv * 4) : null, sk = soft ? new Uint8Array(nv * 4) : null; let v = 0, i = 0;
       for (const p of ps) {
-        const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1], a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat.startsWith("pane") || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
+        const n = p.pos.length / 3, t0 = p.o.tint ?? [1, 1, 1], up = p.o.lift, t = up ? [t0[0] * up[0], t0[1] * up[1], t0[2] * up[2]] : t0, a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat.startsWith("pane") || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
         for (let a = 0; a < n; a++) {
           pos.set(p.pos.slice(a * 3, a * 3 + 3), (v + a) * 3);
           for (let c = 0; c < 3; c++) nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127);
