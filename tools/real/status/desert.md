@@ -1,9 +1,26 @@
 # The desert road (the game's drive, `src/game/road/`)
 
-`src/game/real/desert/`: drawn instead of the old scene when the "Cinematic" style is on. Own page: `real-desert.html`, pictures with
-`tools/real/desert.mjs` (its head says how). Hook in the game: `RoadView.film` in `road/view.ts`.
+`src/game/real/desert/`: drawn instead of the old scene when the "Cinematic" style is on. Rules, speeds, words and camera stay the game's.
+Own page: `real-desert.html`. Pictures: `tools/real/desert.mjs`; picture after picture, for flicker and films: `tools/real/desert-motion.mjs`; a
+script that plays it in the game: `tools/real/desert-game.mjs` (the head of each says how).
 
-Done (first version): the sky and the light by the time of the run, the road, the land with ditches and dry streams, the canyon's
-place, the gates (steel gantry, ranch gate, painted arch, neon), arrows, boosts, cones, ramps, checkpoint and finish.
+Done
+- Sky and light by the time of the run (late afternoon to the sun on the hills), clouds, haze, hot air over the road, sun rays, film look.
+- The road (cracks, patches, tar, worn paint, blown sand), the land, dry streams, a canyon in two parts, mesas, mountains, 20 kinds of plants.
+- Gates: steel gantry, ranch gate, painted arch, neon; right, wrong, arrows, boosts, cones, ramps, checkpoint, finish, the ghost, confetti, dust.
+- Poles and wires, fences, signs, rails, culverts, a motel, taco stand, wind pump, chapel, wreck, house, cart, birds, rolling bushes.
+- In the game: words and phrases, right and wrong, finish, a second run, back to town, a lost graphics context, computer and phone size.
+  After the drive the desert is kept 15 s for another run, then nothing of it is left in memory.
 
-Open: ranges and mesas, cliffs, plants, poles and fences, dust, the real car (stand-in: `desert/car.ts`), heat haze, phones.
+Hook in the game: `RoadView.film` in `road/view.ts` (constructor, `render`, `dispose`), one word in `mode.ts` (the loading card waits for it).
+
+Open
+- **The real car.** `desert/car.ts` uses the town's car until there is a garage. The line to change is `carFor`:
+  `export const carFor = (tier: Tier) => loadGarage(tier, …);` then put `airy()` (sky.ts) on its materials for the haze.
+- **The people in it.** `Desert.car` is a `RealCar`: seat them after `car.go(…)` in `Desert.step`. Only useful with the real car's seats.
+- Not measured on a real phone or graphics chip (only drawn by software here). If a phone is slow: `sorts(tier)` in `plants.ts` first.
+- All mesas are drawn even behind the camera; birds are very small; plants near the road do not give way to the car.
+
+Numbers
+- Triangles with all shadows: 395,000 to 650,000 on computers (175 to 220 drawings), 210,000 to 300,000 on phones (140 to 190).
+- Download: 770 KB on computers, 265 KB on phones, only when the drive starts in this style.
