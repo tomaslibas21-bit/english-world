@@ -39,6 +39,7 @@ export class RoadLandmark {
       }
     }
     this.mesh = new THREE.Mesh(colourMerge(parts), material);
+    this.mesh.name = `road-${kind}`;
     point(distance, 0, 0, this.mesh.position);
   }
 
