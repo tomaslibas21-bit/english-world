@@ -107,5 +107,5 @@ On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts
 ## Handing over has a camera of its own: 25 Dec 00:12 (7.5 before, 8.0 now)
 - From "give" to the guest's thanks nothing lies over the picture, so the camera glides (0.9 s) from the work place to the photograph's view: Mía at the left, the guest and the tray in the middle, the learner's shoulder and arm at the right
   (`handView` in `games/barista.ts`; phones held upright: nearer to the guest). It goes only when the tray really moves (whoever presses quickly still sees the pouring), and back for the next order.
-- The game puts the guest's bubble and the green tick by its own camera: `follow` gives the right places to `ui/look.css` (`data-hand`, `--hand-x` …). Not seen with a bubble in it yet: a test without recordings runs past it.
+- The game puts the guest's bubble and the green tick by its own camera: `follow` gives the right places to `ui/look.css` (`data-hand`, `--hand-x` …). Seen in the game with a bubble put in by hand (960 × 540): beside her face, the price free. The guest's elbows come down while she draws the tray in (`elbowOf`): one stuck out sideways for a second and a half.
 - `play_at.mjs --light`: the phone's pictures at a computer's size (the computer's own don't fit into 8 GB).

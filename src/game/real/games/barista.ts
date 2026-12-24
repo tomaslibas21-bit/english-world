@@ -184,7 +184,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
     }
   };
   const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), pA = V3(), pB = V3(), sA = V3(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion();
-  /** Where a guest's elbows go: whoever is small lifts them, so that no forearm goes through the counter; later, away from it, they hang. */ const elbowOf = (g: Guest, s: 0 | 1): V => { const a = g.a!, low = ss(1.38, 1.22, a.p.J[UP].y) * (1 - 0.7 * ss(0.2, 1, g.lift)) * (1 - ss(0.25, 0.6, Math.hypot(a.root.position.x - SEAT.x, a.root.position.z - SEAT.z))); return V3((s ? -1 : 1) * mix(0.40, 1, low), mix(-0.95, 0.16, low), -0.25).transformDirection(a.root.matrixWorld); };
+  /** Where a guest's elbows go: whoever is small lifts them, so that no forearm goes through the counter; later, away from it, they hang. */ const elbowOf = (g: Guest, s: 0 | 1): V => { const a = g.a!, low = ss(1.38, 1.22, a.p.J[UP].y) * (1 - 0.94 * ss(0.15, 0.9, g.lift)) * (1 - ss(0.25, 0.6, Math.hypot(a.root.position.x - SEAT.x, a.root.position.z - SEAT.z))); return V3((s ? -1 : 1) * mix(0.40, 1, low), mix(-0.95, 0.16, low), -0.25).transformDirection(a.root.matrixWorld); };
   /** both hands have what they came for */ const has = (g: Guest) => g.L!.there && (g.R!.there || !g.R!.idle), drop = (o: Order) => { o.cup.removeFromParent(); o.bag.removeFromParent(); o.dispose(); };
   /** What a guest carries goes with them. */
   const hold = (g: Guest, o: Order) => { g.lift = 0; o.root.updateMatrixWorld(true); const things = g.to ? [o.cup, o.bag] : [o.root]; for (const x of things) { if (g.to) room.scene.attach(x); x.updateMatrixWorld(true); x.userData.from = x.matrixWorld.clone(); } };
