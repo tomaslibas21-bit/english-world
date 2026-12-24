@@ -16,7 +16,7 @@ export class Extras {
   /** `skip`: those somebody else draws just now. */
   update(dt: number, folk: Folk, actors: Actor[], x: number, z: number, skip: (id: string) => boolean) {
     if ((this.t += dt) > 0.4) {
-      this.t = 0; for (const [id, e] of this.own) if (!actors.includes(e.a)) { e.o.x = 1e4; this.own.delete(id); this.idle.set(id, e.o); }
+      this.t = 0; for (const [id, e] of this.own) if (!actors.includes(e.a) || folk.people.some((o) => !o.s.way && !this.mine.has(o) && o.x < 9e3 && Math.hypot(o.s.x - e.a.ch.root.position.x, o.s.z - e.a.ch.root.position.z) < 1.1) /* (back where the town has them already: never twice) */) { e.o.x = 1e4; this.own.delete(id); this.idle.set(id, e.o); }
       for (const a of actors) { const p = a.ch.root.position; if (this.own.has(a.id) || skip(a.id) || !a.ch.root.visible || Math.hypot(p.x - x, p.z - z) > 90) continue; if (folk.people.some((o) => !o.s.way && !this.mine.has(o) && Math.hypot(o.s.x - p.x, o.s.z - p.z) < 1.1)) continue; const o = this.idle.get(a.id) ?? this.make(folk, a); if (o) { this.idle.delete(a.id); this.own.set(a.id, { a, o }); } }
     }
     for (const [id, { a, o }] of this.own) { const r = a.ch.root, gone = skip(id) || !r.visible; o.x = gone ? 1e4 : r.position.x; o.z = r.position.z; o.rot = r.rotation.y; }

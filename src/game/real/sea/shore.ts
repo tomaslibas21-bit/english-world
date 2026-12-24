@@ -3,6 +3,7 @@
 // swims, dives and sits at the tiller (crew.ts); the boats go where the game's go (boats.ts). It only reads the game:
 // cinematic.ts asks it every frame whether it has a say in how the learner and the camera are.
 import * as THREE from "three";
+import { SEA_LEVEL } from "../../water";
 import type { Hero } from "../hero";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
@@ -44,17 +45,17 @@ export interface Sailing { ride: BayRide; x: number; z: number; rotation: THREE.
 export interface ShoreHost { renderer: THREE.WebGLRenderer; scene: THREE.Scene; tier: Tier; group: THREE.Group; hero: Hero; fleet: Fleet; sea: THREE.Object3D | null; /** the light round people */ field?: Field; ground(x: number, z: number): number }
 export class Shore {
   readonly water: SurfWater; private spray: Spray; private who: Seafarer; private under: Under; private cube: THREE.WebGLCubeRenderTarget; private looked = false; on = false; /** the camera is under the water now */ below = false; /** they are in or on the water: the learner and the camera are this one's */ busy = false;
-  private fog: THREE.FogExp2; private air: { color: THREE.Color; density: number }; private was = new V3(1e6, 0, 0); private lastV = 0; private lastH = 0; private lastY = 0; private side = 0; private ahead = 0; private bend = 0; private aboard = 0; private a = new V3(); private b = new V3(); private c = new V3(); private at = new V3(); private look = new V3(); private camP = new V3(); private ready = false; private acc = 0; private breath = 1; private step = 0; private wasSwim = 0; private dive = 0; private down = 0; private wasFoot = -1; private wasMouth = 0; private since = 0; private hidden: THREE.Object3D[] = []; private bob = 0; private fov = 52;
+  private fog: THREE.FogExp2; private air: { color: THREE.Color; density: number }; private was = new V3(1e6, 0, 0); private lastV = 0; private lastH = 0; private lastY = 0; private side = 0; private ahead = 0; private bend = 0; private aboard = 0; private a = new V3(); private b = new V3(); private c = new V3(); private at = new V3(); private look = new V3(); private camP = new V3(); private ready = false; private acc = 0; private breath = 1; private step = 0; private wasSwim = 0; private dive = 0; private down = 0; private wasFoot = -1; private wasMouth = 0; private since = 0; private hidden: THREE.Object3D[] = []; private afar: THREE.Object3D[] = []; private bob = 0; private fov = 52;
   private wet: Wet; private helm = { frame: new THREE.Object3D(), seat: new V3(), floor: 0, grip: new V3(), along: new V3(), rail: new V3(), steer: 0, side: 0, ahead: 0, bump: 0, speed: 0 };
   constructor(readonly T: ShoreHost) {
     HERE.shore = this;
     const pc = T.tier === "pc"; this.fog = T.scene.fog as THREE.FogExp2; this.air = { color: this.fog.color.clone(), density: this.fog.density }; this.cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    this.water = makeSurfWater(T.renderer, T.tier, { value: this.cube.texture }, this.fog); this.water.free = true; this.spray = makeSpray(T.tier, this.water); this.who = makeSeafarer(T.hero); T.group.traverse((o) => { if (o.name === "real-seafloor" || o.name === "real-deep") this.hidden.push(o); }); this.wet = new Wet(T.hero.root, this.hidden, this.water.uniforms.uSunC.value as THREE.Vector3); this.under = new Under(T.tier, this.water.uniforms.tFoam as { value: THREE.Texture }, this.water.uniforms.uT as { value: number }); this.water.shade(T.hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
+    this.water = makeSurfWater(T.renderer, T.tier, { value: this.cube.texture }, this.fog); this.water.free = true; this.spray = makeSpray(T.tier, this.water); this.who = makeSeafarer(T.hero); T.group.traverse((o) => { if (o.name === "real-seafloor" || o.name === "real-deep") this.hidden.push(o); if (o.name === "real-offing" || o.name === "real-far") this.afar.push(o); /* (sails, the ferry, the far coast: they would shine through the water) */ }); this.wet = new Wet(T.hero.root, this.hidden, this.water.uniforms.uSunC.value as THREE.Vector3); this.under = new Under(T.tier, this.water.uniforms.tFoam as { value: THREE.Texture }, this.water.uniforms.uT as { value: number }); this.water.shade(T.hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
     this.water.mesh.visible = this.spray.group.visible = false; T.group.add(this.water.mesh, this.spray.group, this.under.group); 
   }
   private see() { this.looked = true; const { renderer: r, scene } = this.T, c = new THREE.CubeCamera(0.3, 700, this.cube), tone = r.toneMapping, t = r.getRenderTarget(), hid = [this.water.mesh, this.spray.group, this.T.hero.root, ...(this.T.sea ? [this.T.sea] : [])].map((o) => [o, o.visible] as const); c.position.set(3, 1.4, -86); r.toneMapping = THREE.NoToneMapping; for (const [o] of hid) o.visible = false; scene.add(c); c.update(r, scene); scene.remove(c); for (const [o, v] of hid) o.visible = v; r.toneMapping = tone; r.setRenderTarget(t); }
   show(on: boolean) { if (on && !this.looked) this.see(); this.on = on; this.water.mesh.visible = this.spray.group.visible = on; this.wet.deep(on); if (this.T.sea) this.T.sea.visible = !on; if (!on) this.surface(); }
-  private surface() { if (!this.below) return; this.below = false; this.under.group.visible = false; for (const o of this.hidden) o.visible = true; this.fog.color.copy(this.air.color); this.fog.density = this.air.density; this.water.uniforms.fogDensity.value = this.air.density; }
+  private surface() { if (!this.below) return; this.below = false; this.under.group.visible = false; for (const o of [...this.hidden, ...this.afar]) o.visible = true; this.fog.color.copy(this.air.color); this.fog.density = this.air.density; this.water.uniforms.fogDensity.value = this.air.density; }
   /** the learner goes elsewhere: nothing of theirs stays with this one */
   rest() { if (this.busy) this.who.leave(); this.busy = false; this.wasSwim = 0; this.aboard = 0; this.ready = false; this.surface(); }
 
@@ -69,6 +70,10 @@ export class Shore {
     else { if (was) { this.who.leave(); } this.busy = false; this.aboard = 0; this.wet.off(this.water); this.wet.foot(floor); hero.root.position.set(v.x, floor, v.z); if (deep > 0.03) this.wade(dt, deep, surf, speed, v); else this.who.wade(0); }
     this.busy = !!ride || B.swim > 0.001; this.wasSwim = B.swim; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); return this.busy;
   }
+  /** the snorkel tour (tour.ts): nobody of ours is in the water, only the camera; `v`: where it is */
+  drift(dt: number, v: THREE.Vector3) { if (this.busy) this.rest(); this.wet.off(this.water); if (!this.on) this.show(true); const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); }
+  /** how much higher this sea lies than the game's own */ readonly higher = LEVEL - SEA_LEVEL;
+  /** the world under the water */ get bed() { return this.under; }
   /** somebody drives a car along the beach or into the sea (drive/): the sea goes on by itself; `churn`: where the wheels turn it to foam */
   pass(dt: number, v: THREE.Vector3, churn: readonly { x: number; z: number; r: number; k: number }[]) { if (this.busy) this.rest(); this.wet.dry(dt); if (this.on ? v.z > OFF : v.z < ON) this.show(!this.on); if (!this.on) return; const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.splats.push(...churn); W.boards.length = 0; W.hull = null; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); }
   /** after the hero has been posed on foot: feet and shins in the water leave rings and throw drops */
@@ -134,7 +139,7 @@ export class Shore {
   /** After the camera has its place, before the picture: spray, and the world under water. */
   frame(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, diving: number) {
     if (!this.on) return; this.spray.update(dt, cam, h, 0); const y = this.water.at(cam.position.x, cam.position.z).y, low = diving > 0.05 && cam.position.y < y - 0.02; if (!low) { this.surface(); return; }
-    if (!this.below) { this.below = true; this.under.group.visible = true; for (const o of this.hidden) o.visible = false; this.fog.color.copy(DEEP); this.fog.density = MURK; this.water.uniforms.fogDensity.value = MURK; } this.under.update(dt, this.a.set(me.x, 0, me.z), cam.position, h / (2 * Math.tan((cam.fov * Math.PI) / 360)));
+    if (!this.below) { this.below = true; this.under.group.visible = true; for (const o of [...this.hidden, ...this.afar]) o.visible = false; this.fog.color.copy(DEEP); this.fog.density = MURK; this.water.uniforms.fogDensity.value = MURK; } this.under.update(dt, this.a.set(me.x, 0, me.z), cam.position, h / (2 * Math.tan((cam.fov * Math.PI) / 360)));
   }
   dispose() { if (this.sent) void import("./run").then((m) => m.endRun(this)); if (HERE.shore === this) HERE.shore = null; this.home = null; this.surface(); this.who.leave(); this.wet.dispose(); this.water.dispose(); this.spray.dispose(); this.under.dispose(); this.cube.dispose(); this.water.mesh.removeFromParent(); this.spray.group.removeFromParent(); }
 }

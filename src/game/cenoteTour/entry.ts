@@ -38,6 +38,7 @@ export class CenoteTourEntry implements GameMode {
   constructor(private host: CenoteTourHost, private situation: string, private load: Load = loadTour) {}
 
   get active() { return this.loading || !!this.mode?.active; }
+  get view() { return this.mode?.active ? this.mode.view : null; }
   get surface() { return this.mode?.surface ?? null; }
   controlsNpc(id: string) { return this.mode?.controlsNpc(id) ?? false; }
   chat(sitId: string) { return this.situation === sitId; }

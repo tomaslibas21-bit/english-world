@@ -249,8 +249,19 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .hud > .photo-finder[data-ready="true"] { box-shadow: 0 0 0 150vmax #0b141a3d; }
 [data-look="film"] .hud > .photo-finder[data-ready="true"] :is(i, .photo-reticle) { opacity: 1; }
 
+/* ---------- the snorkel tour: a low pane of dark glass, the sea stays in sight round it ---------- */
+[data-look="film"] .cenote-tour-card { color: var(--ink); background: rgba(8, 20, 25, .66); backdrop-filter: blur(9px); border-radius: 18px; box-shadow: 0 0 0 1px var(--glass-edge), 0 14px 34px -14px #000a; }
+[data-look="film"] .cenote-tour-card button { color: var(--ink); border-color: var(--glass-edge); background: rgba(255, 255, 255, .05); }
+[data-look="film"] .cenote-tour-heading button { color: var(--accent); border-radius: 50%; }
+[data-look="film"] .cenote-tour-heading button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+[data-look="film"] .cenote-tour-choices button[data-action="choose"]:hover { background: rgba(255, 255, 255, .13); }
+[data-look="film"] .cenote-tour-card :is(.nat, .kit-gloss-compact small) { color: var(--ink-soft); }
+[data-look="film"] .cenote-tour-answer { border-color: var(--accent); }
+[data-look="film"] .cenote-tour-card > [role="status"] { background: rgba(255, 255, 255, .08); }
+[data-look="film"] .cenote-tour-look-hint { background: var(--glass); color: var(--ink); }
+
 /* ---------- things made of paper, wood and glass (games, books, the passport, notices): each has colours of its own and keeps the game's names for the rest ---------- */
-[data-look="film"] :is(.barista-overlay, .arcade, .karaoke-picker, .karaoke-performance, .cinema-view, .loteria-play, .cenote-tour-card, .passport, .posting-paper, .photo-sheet, .photo-page, .glyph-card, .surf-pick-card) {
+[data-look="film"] :is(.barista-overlay, .arcade, .karaoke-picker, .karaoke-performance, .cinema-view, .loteria-play, .passport, .posting-paper, .photo-sheet, .photo-page, .glyph-card, .surf-pick-card) {
   --ink: #252d30; --ink-soft: #554f44; --ink-faint: #665e50; --ink-muted: #554f44; --panel: #fff7e7; --panel-solid: #fff7e7; --line: #cfc2a6; --line-soft: #e1d7c2; --control-edge: #665e50;
   --accent: #164e50; --accent-strong: #103e42; --accent-hi: #1d6563; --accent-ink: #fff9e9; --accent-soft: #f1e3ca; --accent-soft-2: #fae6c2; --warm: #a14135; --gold: #805c24; --gold-soft: #f7edd8;
   --good: #285940; --bad: #983d34; --lt: #554f44; --dash: #706758; --ipa: #514d69; --focus: #895022;

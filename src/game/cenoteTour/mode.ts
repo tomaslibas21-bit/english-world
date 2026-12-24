@@ -83,6 +83,9 @@ export class CenoteTourMode {
     this.route = CENOTE_ROUTE;
   }
 
+  /** For a look that draws the tour itself (src/game/real/sea/tour.ts), read only: whether they are in the bay, the animals and their clock. */
+  get view() { return { bay: this.inBay, wild: this.fauna?.group ?? null, time: this.wildlifeTime }; }
+
   start() {
     const guide = this.host.guide();
     if (!guide) throw new Error("Cenote guide unavailable");
