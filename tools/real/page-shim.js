@@ -116,17 +116,23 @@
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (Speech) navigator.permissions?.query({ name: "microphone" }).then((p) => {
     const tell = () => { Speech.off = p.state === "denied"; }; tell(); p.onchange = tell;
-    if (Speech.off) addEventListener("pointerup", () => { try { const r = new Speech(); r.onstart = () => r.abort(); r.onerror = () => 0; r.start(); } catch { /* (typing works everywhere) */ } }, { once: true, capture: true });
+    if (Speech.off && location.hash !== "#check") addEventListener("pointerup", () => { try { const r = new Speech(); r.onstart = () => r.abort(); r.onerror = () => 0; r.start(); } catch { /* (typing works everywhere) */ } }, { once: true, capture: true });
   }).catch(() => 0);
 
-  // ---- a page may not open a question window ("Delete my progress?"): a line on the page asks, and a second tap within 6 seconds means yes
+  // ---- a line on the page, where a window or another site would come up in the course
+  function tell(text, ms) {
+    const e = document.createElement("div"); e.setAttribute("role", "alert"); e.textContent = text;
+    e.style.cssText = "position:fixed;z-index:2147483647;left:50%;top:calc(24px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;width:max-content;max-width:min(560px,88vw);padding:14px 20px;border-radius:14px;background:#10272b;color:#fff;font:600 17px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)";
+    document.body.append(e); setTimeout(() => e.remove(), ms);
+  }
+  // a page may not open a question window ("Delete my progress?"): the line asks, and a second tap within 6 seconds means yes
   let question = "", since = 0;
   window.confirm = (text) => {
     if (question === text && Date.now() - since < 6000) { question = ""; return true; }
-    question = text; since = Date.now(); const e = document.createElement("div"); e.setAttribute("role", "alert"); e.textContent = `${text} Tap once more to confirm.`;
-    e.style.cssText = "position:fixed;z-index:2147483647;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(560px,88vw);padding:14px 20px;border-radius:14px;background:#10272b;color:#fff;font:600 17px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)";
-    document.body.append(e); setTimeout(() => e.remove(), 6000); return false;
+    question = text; since = Date.now(); tell(`${text} Tap once more to confirm.`, 6000); return false;
   };
+  // the game's links into the course (its songs, books, guide) lead nowhere from here
+  addEventListener("click", (e) => { const a = e.target.closest?.("a[href]"); if (a && a.origin === location.origin && !a.href.startsWith(here)) { e.preventDefault(); tell("This link leads into the course; it doesn't work from this page.", 4000); } }, true);
 
   // ---- while one fills in the title page, what comes next is already on its way
   addEventListener("load", () => setTimeout(() => {
@@ -139,7 +145,7 @@
   window.__packs = { packOf, files, used }; // (to look inside)
 
   // ---- with #check at the end of the page's address a box in the corner says how far the start is, how smooth it runs and what goes wrong (for testing, and for
-  // a phone one can't look into); a tap on it makes it small
+  // a phone one can't look into); a tap on it makes it small. The microphone isn't asked for then.
   if (location.hash === "#check") {
     const box = document.createElement("pre"), lines = []; let head = "", n = 0, long = 0, last = 0, was = "";
     const draw = () => { box.textContent = [head, ...lines.slice(-16)].join("\n"); }, say = (t) => { lines.push(`${(performance.now() / 1000).toFixed(1)} ${t}`); draw(); };
@@ -152,6 +158,6 @@
     const frame = (t) => { n++; if (last) long = Math.max(long, t - last); last = t; requestAnimationFrame(frame); }; requestAnimationFrame(frame);
     setInterval(() => { head = `${phone ? "phone" : "computer"} ${innerWidth}x${innerHeight}@${devicePixelRatio.toFixed(2)}, ${n / 2} pictures a second, longest ${Math.round(long)} ms${performance.memory ? `, ${Math.round(performance.memory.usedJSHeapSize / 1e6)} MB` : ""}, ${used.size} packs open, microphone ${!Speech ? "none" : Speech.off ? "off" : "on"}`; n = 0; long = 0; draw(); }, 2000);
     setInterval(() => { const q = (s) => document.querySelector(s), now = q("button.ts-go") ? "title page" : q(".real-veil:not(.gone)") ? "pictures of the town" : q(".flight") ? "flight" : q(".ew-loading") ? "logo" : "in the game"; if (now !== was) say(`== ${(was = now)}`); }, 60);
-    addEventListener("DOMContentLoaded", () => document.body.append(box));
+    addEventListener("DOMContentLoaded", () => document.body.append(box)); addEventListener("click", (e) => { if (e.target.closest?.("button.ts-go")) say("== Start pressed"); }, true);
   }
 })();

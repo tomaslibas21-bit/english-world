@@ -1,0 +1,35 @@
+# The private page: the whole game in the new look, for the owner's phone and computers
+
+Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
+see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
+it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
+
+## Bringing it up to date
+
+1. The newest state of the branch in a working copy of its own (on the Mac: `~/claude-work/_light/pagewt`, all of it at once: `~/claude-work/_light/pgw/new.sh`). The sparse checkout there needs
+   `public/audio-es`, `public/scenes-es`, `public/scenes` and `public/ads`.
+
+       npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built --emptyOutDir
+       node tools/real/pack_game.mjs ../pgw/built ../pgw/o --sent=tools/real/page-sent.json
+
+   The second one writes the page (`o/`), its list (`o.json`) and says which files have to be sent and which removed. "new folders without a rule of their own" and "START names a file
+   that isn't there" want a look into `RULES` and `START` in `pack_game.mjs`.
+2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
+   `--phone`. ERRORS must be 0 and every talk go on by itself.
+3. Send only what has changed: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`; index.html and the code in the first call.
+4. Copy `o.json` to `tools/real/page-sent.json` and share it.
+
+## What the host allows (measured 24 December)
+
+- A version holds at most 512 files, one call 256 (removed ones count), 64 MiB, 32 MiB a file. Hence the packs (`x/*.json`) and the bundles of conversations and rooms (`page.config.mjs`).
+- Served as they are: html js css json webp png svg mp3 wav woff2 ttf. Not: bin, glb. Base64 in json costs its full third on the way (the host's gzip doesn't shrink it), so what the first minute needs
+  stays webp, mp3 or woff2 where it can.
+- Every version has an address of its own: nothing old stays in a browser's store, and names need no hash.
+- Refused: other hosts, `fetch("data:…")`, `?name=value` in the address, question windows, downloads. The microphone: only with the `speech` capability (declared): the host asks once,
+  on yes the page loads anew; never inside the Claude apps. Without it the game offers to type.
+- The recorded voices can't come along: the device's own voice reads; where there is none, a line stays as long as it takes to read.
+
+## For everybody whose files end up there
+
+`page-shim.js` answers for packed files when they are asked for with `fetch` (page or worker), as a picture (`img.src`) or by a `<style>` the game writes. A sound in an `<audio>` element, a picture in a
+style sheet file or in an element's own `style` doesn't pass through it: such files need the rule `""` (stay a file of their own) in `pack_game.mjs`.

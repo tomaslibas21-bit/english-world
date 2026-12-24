@@ -2,7 +2,7 @@
 //     node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]
 // BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json), what the start needs
 // and the host serves by itself stays as it is, what the game never asks for is left out. OUT.json lists every file with its
-// size and hash; with --sent (the list of what the page has now) it says which files have to be sent and which to be removed.
+// size and hash; with --sent (the list of what the page has now: page-sent.json) it says which files have to be sent and which to be removed.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const [BUILT, OUT, ...flags] = process.argv.slice(2), here = path.dirname(new URL(import.meta.url).pathname), MB = 1e6;
 if (!BUILT || !OUT) { console.log("node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]"); process.exit(1); }
@@ -78,8 +78,8 @@ console.log(`${all.length} files of the game: ${packs.size} packs with ${[...pac
 if (fresh.size) console.log("new folders without a rule of their own:", [...fresh].join(", "));
 const sent = flags.find((f) => f.startsWith("--sent="))?.slice(7);
 if (sent) {
-  const old = fs.existsSync(sent) ? JSON.parse(fs.readFileSync(sent, "utf8")) : {}, send = Object.keys(files).filter((p) => old[p]?.[1] !== files[p][1]), gone = Object.keys(old).filter((p) => !files[p]);
-  // (one call takes 256 files, those to be removed included, and 64 MB, and a version of the page may never hold more than 512; the page itself and all code go first)
-  const calls = [[]]; let size = 0; for (const p of send.sort((a, b) => (/^(index\.html|assets\/)/.test(b) ? 1 : 0) - (/^(index\.html|assets\/)/.test(a) ? 1 : 0) || a.localeCompare(b))) { if (calls.at(-1).length === 250 || size + files[p][0] > 60 * MB) { calls.push([]); size = 0; } calls.at(-1).push(p); size += files[p][0]; }
-  console.log(`to send: ${send.length} files, ${(send.reduce((a, p) => a + files[p][0], 0) / MB).toFixed(1)} MB in ${calls.length} call(s); to remove: ${gone.length}`); fs.writeFileSync(`${OUT.replace(/\/$/, "")}.send.json`, JSON.stringify({ calls, gone }, null, 1));
+  // (one call of publish_files takes 256 files, those to be removed included, and 64 MiB; a version of the page never holds more than 512. The page itself and all code go first.)
+  const old = fs.existsSync(sent) ? JSON.parse(fs.readFileSync(sent, "utf8")) : {}, gone = Object.keys(old).filter((p) => !files[p]).sort(), rank = (p) => (p === "index.html" ? 0 : p.startsWith("assets/") ? 1 : 2), send = Object.keys(files).filter((p) => old[p]?.[1] !== files[p][1]).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
+  const calls = [[]]; let size = 0; for (const p of send) { if (calls.at(-1).length + (calls.length === 1 ? gone.length : 0) >= 256 || size + files[p][0] > 66.4 * MB) { calls.push([]); size = 0; } calls.at(-1).push(p); size += files[p][0]; }
+  console.log(`to send: ${send.length} files, ${(send.reduce((a, p) => a + files[p][0], 0) / MB).toFixed(1)} MB in ${calls.length} call(s); to remove: ${gone.length ? gone.join(" ") : "none"}`); calls.forEach((c, i) => console.log(`call ${i + 1}: ${c.join(" ")}`));
 }
