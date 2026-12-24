@@ -6,6 +6,7 @@ export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
   "sunny-cup": () => import("./cafe").then((m) => m.cafe),
   trattoria: () => import("./trattoria").then((m) => m.trattoria),
   market: () => import("./market").then((m) => m.market),
+  sproutly: () => import("./sproutly").then((m) => m.sproutly),
   "the-pier": () => import("./pier").then((m) => m.pier),
   // services
   bank: () => import("./bank").then((m) => m.bank),
