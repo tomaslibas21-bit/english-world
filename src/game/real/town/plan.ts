@@ -8,7 +8,7 @@ export const LOTS: Lot[] = [
   { id: "visitor", x: -56, z: -22, w: 13, d: 12, h: 6, face: "s", wall: "#7fc8a9", trim: "#2f6b4f", awning: "#2f6b4f", name: "Información Turística", door: 6.5 },
   { id: "museum", x: -26, z: -31, w: 30, d: 24, h: 11, face: "s", wall: "#f3dfc1", trim: "#a0522d", name: "Museo de la Costa Maya", door: 15 },
   { id: "police", x: 58, z: -27, w: 16, d: 16, h: 8, face: "s", wall: "#f4ead5", trim: "#8a1c2b", awning: "#8a1c2b", name: "Policía Municipal", door: 8 },
-  { id: "pharmacy", x: -88, z: 7.5, w: 16, d: 14, h: 7, face: "n", wall: "#b8c4a0", trim: "#577a69", awning: "#2e5e3e", name: "Farmacia del Puerto", door: 8 },
+  { id: "pharmacy", x: -88, z: 7.5, w: 16, d: 14, h: 7, face: "n", wall: "#b9c3a5", trim: "#577a69", awning: "#2e5e3e", name: "Farmacia del Puerto", door: 8 },
   { id: "cafe", x: -58, z: 7.5, w: 14, d: 14, h: 7, face: "n", wall: "#ffb4a2", trim: "#6d2e46", awning: "#2a9d8f", name: "Café La Ceiba", door: 7 },
   { id: "trattoria", x: -41, z: 7.5, w: 16, d: 14, h: 7.5, face: "n", wall: "#f7d08a", trim: "#8a1f2a", awning: "#8a1c2b", name: "La Cocina de Lucía", door: 8 },
   { id: "threads", x: -24, z: 7.5, w: 14, d: 14, h: 7, face: "n", wall: "#9ad1d4", trim: "#1f4e5f", awning: "#1f4e5f", name: "Boutique Hilos", door: 7 },

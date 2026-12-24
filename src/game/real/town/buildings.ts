@@ -190,6 +190,9 @@ function shades(K: Kits) {
   // the street between the pharmacy and the café: trees behind one's back throw their shade over road, pavements and the café's long wall
   { const k = K.west; ground(k, "leaves", -70, 14.4, 8, 14.6, { y: ROAD_Y + 0.009, seed: 21, n: 0.40 }); ground(k, "leaves", -70, 26.5, 8, 9.5, { y: ROAD_Y + 0.009, seed: 23, n: 0.55 }); ground(k, "leaves", -64.95, 13, 1.7, 14, { seed: 21, n: 0.45 }); ground(k, "leaves", -75.8, 16.2, 3.4, 8, { seed: 22, n: 0.5 });
     const c = lot("cafe"); k.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(k, "leaves", 4.2, 0.9, 9.8, 4.6, { seed: 21, n: 0.42, z: 0.012, k: 0.9 }); spot(k, "leaves", 5.0, 0, 9.0, 0.92, { seed: 21, n: 0.42, z: 0.06, k: 0.9 }); }); }
+  // the other side streets, each where trees stand close by: road, the pavement on their side, the bank's long yellow wall
+  for (const [K1, x, z, w, d, n, seed, road] of [[K.centre, 0, 22.5, 9, 15, 0.44, 51, 1], [K.centre, 0, 53, 9, 11, 0.64, 52, 1], [K.centre, 6.1, 21, 3.0, 13, 0.46, 51, 0], [K.centre, 70, 24, 8, 12, 0.48, 53, 1], [K.centre, 70, 56, 8, 14, 0.66, 54, 1], [K.west, -70, 57, 8, 15, 0.66, 55, 1], [K.centre, 64.4, 24, 3.0, 11, 0.5, 53, 0]] as [Kit, number, number, number, number, number, number, number][]) ground(K1, "leaves", x, z, w, d, { y: road ? ROAD_Y + 0.009 : undefined, seed, n });
+  { const c = lot("bank"); K.centre.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(K.centre, "leaves", 4.6, 0.95, 9.2, 5.2, { seed: 51, n: 0.44, z: 0.012, k: 0.85 }); spot(K.centre, "leaves", 5.2, 0, 8.6, 0.95, { seed: 51, n: 0.44, z: 0.06, k: 0.85 }); }); }
   // the pharmacy's front lies in its own shade: what panes and leaves across the avenue send back
   ground(K.west, "sun", -88, -1.35, 17, 3.1, { seed: 5, n: 1.14 });
   // the meadow behind the pool's fence: high trees out of sight throw broken shade on it, in broad masses, and over a corner of the deck
