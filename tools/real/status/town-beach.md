@@ -31,4 +31,4 @@ like drums of concrete; sand without relief or a damp edge; foam like cut paper;
 - **Sky**: I had made another one (fewer, larger clouds beside small ones, ice in curls); the hills' chat shared theirs three minutes earlier, with clouds of many sizes and blue between them: theirs stays.
 - **Black dots on the horizon**: none in 42 pictures from three places (points darker than all round them, counted); the two guards of the wind's chat hold.
 
-Open: from under a palapa thin black wedges between its courses; from 3 m the rock is a little smooth.
+Open: from under a palapa thin dark wedges between its courses; from 3 m the rock is a little smooth; the beach's new light had not come yet at 1:50 (look at the rock's joints then). Pictures here ran out of memory more than once: `letters` and `beach` were not seen again on a computer's size after the last merge.
