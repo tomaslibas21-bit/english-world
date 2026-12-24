@@ -65,3 +65,6 @@ For Tomas: At the billiard table the man no longer jumps into his pose. He walks
 - **While they drive** (`starting`) the machine shows the drive itself (`Tube.drive`): the road bends by `course(t)`, the wheel follows it (up to 32 degrees each way, with small touches back), the car on the glass answers in two or three pictures; metres and
   speed above, others on the road. The body leans 0.13 s after the wheel. The machine next door is 40 % darker meanwhile.
 - **Camera** from the learner's left (`EYES`, a place of its own `drive`): glass, whole wheel, both hands and the face in one picture; the list is still read nearly straight on.
+
+## Fourth round, barista: 24 Dec 22:00
+Camera right behind the learner's left shoulder and over the counter (`COUNTER_VIEW.work`), as on the photograph: tray and hands in the middle, Mía, the guest and the café behind. Cup and face are both sharp (`lens`), board and tray in darker wood, a woven mat on the tray.
