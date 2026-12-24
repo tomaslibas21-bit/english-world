@@ -12,7 +12,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | The cenote, the grotto and the ruins | `cenote.md` | taken, 24 Dec 8:52 |
 | Cars, taxi rides and the desert road | `cars.md` | taken, 24 Dec 9:52 |
 | Rooms A: eating and drinking | `rooms.md` | done, 24 Dec 12:50 |
-| Rooms B: shops | `rooms.md` | taken, 24 Dec 11:20 |
+| Rooms B: shops | `rooms.md` | done, 24 Dec 14:25 |
 | Rooms C: services | `rooms.md` | done, 24 Dec 13:26 |
 | Rooms D: halls | `rooms.md` | done, 24 Dec 13:47 |
 | Rooms E: living and working | `rooms.md` | taken, 24 Dec 12:21 |
@@ -23,7 +23,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: centre | `town.md` | taken, 24 Dec 13:47 |
 | Town: east and south | `town.md` | taken, 24 Dec 13:50 |
 | Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
-| Phones, loading, slower computers | `phones.md` | free |
+| Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
 | What lies over the picture: talks, map, tasks, pages | `screens.md` | free |
 | Play it through, from the first situation to the last | `playthrough.md` | free |
 | Town: west | `town.md` | free |
