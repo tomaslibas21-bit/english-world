@@ -84,7 +84,7 @@ export class Fleet {
    *  up to 26 degrees after the game's, and it is straight again some metres on. Backwards, sliding on purpose or standing it is as the game has it. Gives back the heading one sees. */
   private trail(l: Live, x: number, z: number, h: number, v: number, slides: number, dt: number, fresh: boolean): number {
     const b = Math.max(1, -l.W.back), q = l.tail ?? (l.tail = { x: 0, z: 0, off: 0 }); if (fresh || Math.hypot(x - q.x, z - q.z) > 3 + b) { q.off = 0; q.x = x - Math.sin(h) * b; q.z = z - Math.cos(h) * b; return h; } if (dt <= 0) return h + q.off;
-    let off = wrap(Math.atan2(x - q.x, z - q.z) - h); if (v < 0.3) off = q.off * Math.exp(-dt * (Math.abs(v) < 0.05 ? 0.8 : 4)); off = clamp(off, -0.45, 0.45) * (1 - clamp(slides, 0, 1)); q.off += clamp(off - q.off, -dt * 3.2, dt * 3.2); const a = h + q.off; q.x = x - Math.sin(a) * b; q.z = z - Math.cos(a) * b; return a;
+    let off = wrap(Math.atan2(x - q.x, z - q.z) - h); if (v < 0.3) off = q.off * Math.exp(-dt * (Math.abs(v) < 0.05 ? 0.8 : 4)); off = clamp(off, -0.45, 0.45) * (1 - clamp((Math.abs(slides) - 0.12) * 3, 0, 1)); q.off += clamp(off - q.off, -dt * 3.2, dt * 3.2); const a = h + q.off; q.x = x - Math.sin(a) * b; q.z = z - Math.cos(a) * b; return a;
   }
   /** what a driver of the traffic looks at: whoever is in the way (and lifts a hand from the wheel for the learner they have stopped for), or somebody at the kerb now and then */
   private mind(l: Live, dt: number, me: THREE.Vector3, riding: boolean) {
