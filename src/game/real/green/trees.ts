@@ -8,7 +8,7 @@ import { ball, card, shape, strip, tube, type Card, type Shape, type Sway } from
 export const TREE_KINDS = ["flame", "almond", "laurel", "guayacan", "mango", "ceiba", "grape", "plumeria"] as const;
 export type Bark = "smooth" | "ridged" | "palm";
 type R = () => number;
-interface Kind {
+export interface Kind {
   /** points in the crown's outline (metres, for a tree of size 1) */
   crown: (r: R, i: number, n: number) => V3; n: number; /** where the trunk ends and the crown's middle is */ fork: number; mid: V3; rad: V3; trunk: number; stems?: number; step: number;
   /** pulls the growth up (+) or flat (-) */ up: number; wander: number; bark: Bark; wood: RGB; /** how far from a branch's end leaves still grow */ reach: number; per: number; size: number; wide: number; hang?: number;
@@ -38,9 +38,9 @@ const KINDS: Record<(typeof TREE_KINDS)[number], Kind> = {
 interface Node { p: V3; up: number; kids: number[]; /** how much hangs on it */ r: number; /** metres to the farthest end and from the trunk */ end: number; from: number; limb: number }
 export interface Tree { cards: Card[]; nodes: Node[]; kind: Kind; high: number; lianas: V3[][] }
 const hyp = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-/** `seed`: another tree of the same kind */
-export function grow(name: (typeof TREE_KINDS)[number], seed: number): Tree {
-  const K = KINDS[name], r = rng(seed * 977 + TREE_KINDS.indexOf(name) * 131 + 11), N: Node[] = [], D = K.step, add = (p: V3, up: number, limb: number) => { N.push({ p, up, kids: [], r: 0, end: 0, from: 0, limb }); if (up >= 0) N[up].kids.push(N.length - 1); return N.length - 1; };
+/** `seed`: another tree of the same kind; `own`: a kind that is not on the list (the desert's trees) */
+export function grow(name: (typeof TREE_KINDS)[number], seed: number, own?: Kind): Tree {
+  const K = own ?? KINDS[name], r = rng(seed * 977 + TREE_KINDS.indexOf(name) * 131 + 11), N: Node[] = [], D = K.step, add = (p: V3, up: number, limb: number) => { N.push({ p, up, kids: [], r: 0, end: 0, from: 0, limb }); if (up >= 0) N[up].kids.push(N.length - 1); return N.length - 1; };
   for (let s = 0; s < (K.stems ?? 1); s++) { const a = s * 2.4 + r(), lean = K.stems ? 0.45 : 0.05 + r() * 0.05, w = r() * 6, m = Math.round(K.fork / D) + 1; let at = add([Math.cos(a) * (K.stems ? 0.12 : 0), -0.12, Math.sin(a) * (K.stems ? 0.12 : 0)], -1, s); for (let i = 1; i <= m; i++) { const y = (i / m) * K.fork, q = y / K.fork; at = add([N[0].p[0] * 0 + Math.cos(a) * (K.stems ? 0.12 + lean * y : lean * y) + Math.sin(q * 3.1 + w) * 0.05 * K.fork * 0.4, y, Math.sin(a) * (K.stems ? 0.12 + lean * y : lean * y) + (Math.cos(q * 2.7 + w) - Math.cos(w)) * 0.04 * K.fork * 0.4], at, s); } }
   // points of light, and which node is nearest to each
   const L = Array.from({ length: K.n }, (_, i) => K.crown(r, i, K.n)), near = L.map(() => [-1, 1e9] as [number, number]); let seen = 0, limbs = 10; const base = N.length;

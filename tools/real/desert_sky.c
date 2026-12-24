@@ -22,7 +22,7 @@ static f density(f x, f y, f z, int fine) {
   f h = (y - B) / (T - B); if (h < 0 || h > 1) return 0;
   f cov = vn(x * 0.000085f + 71, 5, z * 0.000085f + 43) * 0.55f + vn(x * 0.00031f + 3, 9, z * 0.00031f) * 0.45f;
   f big = worley(x * 0.00052f, y * 0.0006f + 3, z * 0.00052f) * 0.72f + vn(x * 0.0012f, y * 0.0012f, z * 0.0012f) * 0.28f;
-  f shape = big + (cov - 0.5f) * 1.9f - 0.70f - h * h * (1.2f - cov * 0.75f) * 0.62f;
+  f shape = big + (cov - 0.5f) * 1.9f - 0.80f - h * h * (1.2f - cov * 0.75f) * 0.62f;
   shape *= fminf(1, h * 16);
   if (shape <= -0.12f) return 0;
   f e = worley(x * 0.0026f, y * 0.0028f, z * 0.0026f) * 0.55f + worley(x * 0.0063f + 7, y * 0.0064f, z * 0.0063f) * 0.3f;

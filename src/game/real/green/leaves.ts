@@ -14,13 +14,13 @@ export interface Sheet { /** colour (its square root, times cover) and cover */ 
 type Prof = (v: number) => number;
 /** how wide a leaf is along its length (1 at its widest): `a` small = blunt base, `b` small = blunt tip */
 const prof = (a: number, b: number): Prof => { const m = a / (a + b), k = 1 / (Math.pow(m, a) * Math.pow(1 - m, b)); return (v) => Math.pow(Math.max(0, v), a) * Math.pow(Math.max(0, 1 - v), b) * k; };
-const LANCE = prof(0.7, 0.95), OVAL = prof(0.55, 0.7), OBOVATE = prof(1.15, 0.42), ROUND = prof(0.42, 0.42), DRIP = prof(0.55, 1.25), STRAP: Prof = (v) => Math.min(1, v * 9 + 0.35) * Math.pow(Math.max(0, 1 - v), 0.42), PETAL = prof(0.95, 0.3);
+export const LANCE = prof(0.7, 0.95), OVAL = prof(0.55, 0.7), OBOVATE = prof(1.15, 0.42), ROUND = prof(0.42, 0.42), DRIP = prof(0.55, 1.25), STRAP: Prof = (v) => Math.min(1, v * 9 + 0.35) * Math.pow(Math.max(0, 1 - v), 0.42), PETAL = prof(0.95, 0.3);
 /** what the shader paints on a piece: a leaf with side veins, a stalk, a petal, long parallel veins, a gaudy croton, a leaf with holes, a torn banana leaf, a banded sword */
-const LEAF = 0, STEM = 1, PET = 2, LONG = 3, CROTON = 4, HOLES = 5, TORN = 6, SWORD = 7;
+export const LEAF = 0, STEM = 1, PET = 2, LONG = 3, CROTON = 4, HOLES = 5, TORN = 6, SWORD = 7;
 interface Bl { L: number; W: number; f: Prof; c: RGB; /** veins, or a petal's heart */ c2: RGB; k?: number; arch?: number; fold?: number; wave?: number; rows?: number; cols?: number; bend?: number }
 
 /** One twig being modelled: x across (-0.5 to 0.5), y up (0 to 1), z towards you. */
-class Twig {
+export class Twig {
   p: number[] = []; n: number[] = []; l: number[] = []; a: number[] = []; b: number[] = []; i: number[] = [];
   constructor(readonly r: () => number) {}
   /** `at`: where it starts; `turn`: its way in the picture (0 up, clockwise); `lift`: how far it leans towards you; `roll`: about its own length */
@@ -38,17 +38,17 @@ class Twig {
     for (let j = 0; j < m - 1; j++) for (let i = 0; i < 2; i++) { const q = o0 + j * 3 + i; this.i.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); }
   }
 }
-const k = (c: RGB, m: number, warm = 0): RGB => [c[0] * m * (1 + warm), c[1] * m, c[2] * m * (1 - warm * 0.4)], mixc = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const k = (c: RGB, m: number, warm = 0): RGB => [c[0] * m * (1 + warm), c[1] * m, c[2] * m * (1 - warm * 0.4)], mixc = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const WOOD: RGB = [0.12, 0.09, 0.055], GREENWOOD: RGB = [0.1, 0.13, 0.04];
-type Draw = (t: Twig) => void;
+export type Draw = (t: Twig) => void;
 /** a stem that wanders a little; gives back where it is at 0 to 1 */
-const line = (t: Twig, h: number, w: number, c: RGB, lean = 0, x0 = 0, y0 = 0, z = 0) => { const a = (t.r() - 0.5) * 0.1, at = (v: number): V3 => [x0 + lean * v * h + Math.sin(v * 2.6 + a * 20) * a * 0.35, y0 + v * h * Math.sqrt(Math.max(0.05, 1 - lean * lean * 0.5)), z]; t.stem(Array.from({ length: 9 }, (_, i) => at(i / 8)), w, w * 0.45, c); return at; };
+export const line = (t: Twig, h: number, w: number, c: RGB, lean = 0, x0 = 0, y0 = 0, z = 0) => { const a = (t.r() - 0.5) * 0.1, at = (v: number): V3 => [x0 + lean * v * h + Math.sin(v * 2.6 + a * 20) * a * 0.35, y0 + v * h * Math.sqrt(Math.max(0.05, 1 - lean * lean * 0.5)), z]; t.stem(Array.from({ length: 9 }, (_, i) => at(i / 8)), w, w * 0.45, c); return at; };
 /** leaves set alternately round a stem, the lower ones behind */
 function round(t: Twig, at: (v: number) => V3, n: number, from: number, o: (v: number, i: number) => Bl, spread: number, up = 0.8) { for (let i = 0; i < n; i++) { const v = from + ((1 - from) * i) / Math.max(1, n - 1), p = at(v), d = i % 2 ? 1 : -1, near = i % 3 === 2 ? 0.5 : i % 3 === 1 ? 0 : -0.3; t.leaf([p[0], p[1], p[2] + near * 0.02 + v * 0.03], d * spread * (1.2 - v * up) + (t.r() - 0.5) * 0.4, near + (t.r() - 0.5) * 0.35, (t.r() - 0.5) * 0.9, o(v, i)); } }
 /** the last leaves at a shoot's end */
 const tuft = (t: Twig, p: V3, n: number, o: () => Bl, spread: number, lift = 0.35) => { for (let i = 0; i < n; i++) t.leaf([p[0], p[1], p[2] + 0.02 * (i / n)], (i / Math.max(1, n - 1) - 0.5) * 2 * spread + (t.r() - 0.5) * 0.25, (t.r() - 0.35) * lift * 2, (t.r() - 0.5) * 0.7, o()); };
 /** an open blossom seen from the front: `n` petals round a heart */
-function flower(t: Twig, p: V3, R: number, n: number, W: number, c: RGB, heart: RGB, tip = 0.35, f: Prof = PETAL, odd?: RGB) { const s = t.r() * 6.28, tx = (t.r() - 0.5) * 0.7, ty = (t.r() - 0.5) * 0.7; for (let i = 0; i < n; i++) { const a = s + (i / n) * 6.283 + (t.r() - 0.5) * 0.12; t.leaf(p, a, tip + Math.sin(a) * tx * 0.5 + Math.cos(a) * ty * 0.5, (t.r() - 0.5) * 0.3, { L: R, W: R * W, f, c: odd && i === 0 ? odd : k(c, 0.88 + t.r() * 0.24), c2: heart, k: PET, arch: 0.3, fold: 0.12, wave: 0.1, rows: 6, cols: 4 }); } }
+export function flower(t: Twig, p: V3, R: number, n: number, W: number, c: RGB, heart: RGB, tip = 0.35, f: Prof = PETAL, odd?: RGB) { const s = t.r() * 6.28, tx = (t.r() - 0.5) * 0.7, ty = (t.r() - 0.5) * 0.7; for (let i = 0; i < n; i++) { const a = s + (i / n) * 6.283 + (t.r() - 0.5) * 0.12; t.leaf(p, a, tip + Math.sin(a) * tx * 0.5 + Math.cos(a) * ty * 0.5, (t.r() - 0.5) * 0.3, { L: R, W: R * W, f, c: odd && i === 0 ? odd : k(c, 0.88 + t.r() * 0.24), c2: heart, k: PET, arch: 0.3, fold: 0.12, wave: 0.1, rows: 6, cols: 4 }); } }
 
 const FE: RGB = [0.085, 0.17, 0.035], AL: RGB = [0.075, 0.145, 0.028], LA: RGB = [0.036, 0.082, 0.02], GU: RGB = [0.075, 0.15, 0.04], MA: RGB = [0.04, 0.095, 0.022], CE: RGB = [0.075, 0.15, 0.035], GR: RGB = [0.085, 0.145, 0.05], PL: RGB = [0.06, 0.13, 0.035], HI: RGB = [0.038, 0.1, 0.02], VI: RGB = [0.05, 0.115, 0.03];
 /** a feather leaf of the flame tree: a rib, side ribs, hundreds of tiny leaflets */
@@ -56,7 +56,7 @@ const feather = (n: number, wide: number): Draw => (t) => { const at = line(t, 0
 /** big leaves in a whorl (almond): paddle-shaped, one or two gone red */
 const almond = (old: number): Draw => (t) => { const at = line(t, 0.42, 0.012, WOOD); for (let i = 0; i < 9; i++) { const a = ((i * 0.618) % 1) * 2 - 1, b = i / 9, red = i < old, p = at(0.55 + b * 0.45); t.leaf([p[0], p[1], -0.05 + b * 0.1], a * (1.95 - b * 0.75), -0.45 + b * 0.95 + (t.r() - 0.5) * 0.2, (t.r() - 0.5) * 0.8, { L: 0.43 + t.r() * 0.1, W: 0.086 + t.r() * 0.016, f: prof(1.7, 0.42), c: red ? [0.34, 0.075, 0.02] : k(AL, 0.5 + t.r() * 1.1, t.r() * 0.35), c2: red ? [0.55, 0.3, 0.05] : [0.24, 0.3, 0.08], arch: 0.22, fold: 0.22, wave: 0.1, rows: 9, cols: 6 }); } };
 /** many small leaves on a forked twig */
-const leafy = (o: { arms: [number, number][]; n: number; L: number; W: number; f: Prof; c: RGB; vein: RGB; spread: number; wood?: RGB; fresh?: RGB; arch?: number; lift?: number }): Draw => (t) => { for (const [lean, h] of o.arms) { const at = line(t, h, 0.008, o.wood ?? WOOD, lean, 0, 0, lean * 0.02); round(t, at, o.n, 0.12, (v) => ({ L: o.L * (0.8 + t.r() * 0.35) * (0.8 + 0.3 * Math.sin(v * 2.6)), W: o.W * (0.85 + t.r() * 0.3), f: o.f, c: o.fresh && v > 0.86 ? o.fresh : k(o.c, 0.55 + t.r() * 0.95, t.r() * 0.3), c2: o.vein, arch: o.arch ?? 0.16, fold: 0.3, rows: 7, cols: 4 }), o.spread); tuft(t, at(1), 3, () => ({ L: o.L * 0.85, W: o.W * 0.9, f: o.f, c: o.fresh ?? k(o.c, 1.35, 0.25), c2: o.vein, arch: 0.1, fold: 0.35 }), 0.6); } };
+export const leafy = (o: { arms: [number, number][]; n: number; L: number; W: number; f: Prof; c: RGB; vein: RGB; spread: number; wood?: RGB; fresh?: RGB; arch?: number; lift?: number }): Draw => (t) => { for (const [lean, h] of o.arms) { const at = line(t, h, 0.008, o.wood ?? WOOD, lean, 0, 0, lean * 0.02); round(t, at, o.n, 0.12, (v) => ({ L: o.L * (0.8 + t.r() * 0.35) * (0.8 + 0.3 * Math.sin(v * 2.6)), W: o.W * (0.85 + t.r() * 0.3), f: o.f, c: o.fresh && v > 0.86 ? o.fresh : k(o.c, 0.55 + t.r() * 0.95, t.r() * 0.3), c2: o.vein, arch: o.arch ?? 0.16, fold: 0.3, rows: 7, cols: 4 }), o.spread); tuft(t, at(1), 3, () => ({ L: o.L * 0.85, W: o.W * 0.9, f: o.f, c: o.fresh ?? k(o.c, 1.35, 0.25), c2: o.vein, arch: 0.1, fold: 0.35 }), 0.6); } };
 /** leaves like a hand: leaflets from the end of a long stalk */
 const hands = (n: number, at: [number, number, number][], R: number, W: number, c: RGB, f: Prof): Draw => (t) => { for (const [x, y, z] of at) { t.stem([[0, 0, -0.05], [x * 0.45, y * 0.62, z * 0.5], [x, y, z]], 0.006, 0.0035, [0.13, 0.15, 0.05]); const tilt = (t.r() - 0.5) * 0.7, s = Math.atan2(x, 0.6) * 0.8, b = 0.8 + t.r() * 0.45; for (let i = 0; i < n; i++) { const a = s + (i / (n - 1) - 0.5) * (n > 5 ? 4.6 : 3.7), L = R * (1 - Math.abs(i / (n - 1) - 0.5) * 0.75) * (0.92 + t.r() * 0.16); t.leaf([x, y, z], a, -0.15 + tilt * Math.cos(a) - 0.25 * t.r(), (t.r() - 0.5) * 0.6, { L, W: L * W, f, c: k(c, b * (0.88 + t.r() * 0.25), t.r() * 0.25), c2: k(c, 2.3, 0.2), arch: 0.24, fold: 0.3, rows: 8, cols: 4 }); } } };
 
@@ -103,8 +103,8 @@ const D: Record<keyof typeof SPRIG, Draw> = {
   blade(t) { t.leaf([0, 0, 0], 0, 0, 0, { L: 1, W: 0.5, f: () => 1, c: [0.075, 0.14, 0.034], c2: [0.24, 0.28, 0.09], k: LONG, arch: 0, fold: 0, rows: 12, cols: 8 }); },
 };
 
-/** Models the twigs and takes their pictures, `cell` pixels each. */
-export function sprigs(r: THREE.WebGLRenderer, cell: number): Sheet {
+/** Models the twigs and takes their pictures, `cell` pixels each. `own`: other twigs in some places of the sheet (the desert's). */
+export function sprigs(r: THREE.WebGLRenderer, cell: number, own: Partial<Record<keyof typeof SPRIG, Draw>> = {}): Sheet {
   const [NX, NY] = SHEET, sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.5, 0.5, 1, 0, 0.1, 6); cam.position.z = 3;
   const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { uEdge: { value: 1 } }, vertexShader: "precision highp float; uniform mat4 projectionMatrix, modelViewMatrix; in vec3 position, normal, aA, aB; in vec4 aL; out vec3 vN, vA, vB, vP; out vec4 vL; void main(){ vN = normal; vA = aA; vB = aB; vL = aL; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `precision highp float; in vec3 vN, vA, vB, vP; in vec4 vL; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
@@ -129,7 +129,7 @@ export function sprigs(r: THREE.WebGLRenderer, cell: number): Sheet {
         n = normalize(n + vec3(rel, 0., 0.) * (k == 1 ? 0. : 1.)); float open = clamp(.6 + vP.z * 3.6, .22, 1.); if (k == 0 || k == 4 || k == 2) open *= 1. - .3 * smoothstep(.72, 1., a); if (k != 1 && k != 7 && k != 6 && k != 5) open *= .72 + .28 * smoothstep(0., .3, v);
         if (k == 5 || k == 6 || (k == 3 && vL.y >= 0. && vA.g > .155)) open = max(open, .9);
         o0 = vec4(sqrt(clamp(c, 0., 1.)), 1.); o1 = vec4(n.xy * .5 + .5, open, thin); }` });
-  const all = { p: [] as number[], n: [] as number[], l: [] as number[], a: [] as number[], b: [] as number[], i: [] as number[] }; for (const [name, id] of Object.entries(SPRIG) as [keyof typeof SPRIG, number][]) { const t = new Twig(rng(id * 71 + 5)); D[name](t); const o = all.p.length / 3, cx = (id % NX) + 0.5, cy = NY - 1 - Math.floor(id / NX), e = 0.004; for (let j = 0; j < t.p.length; j += 3) all.p.push(cx + Math.max(-0.5 + e, Math.min(0.5 - e, t.p[j])), cy + Math.max(e, Math.min(1 - e, t.p[j + 1])), t.p[j + 2]); for (const v of t.n) all.n.push(v); for (const v of t.l) all.l.push(v); for (const v of t.a) all.a.push(v); for (const v of t.b) all.b.push(v); for (const v of t.i) all.i.push(v + o); }
+  const all = { p: [] as number[], n: [] as number[], l: [] as number[], a: [] as number[], b: [] as number[], i: [] as number[] }; for (const [name, id] of Object.entries(SPRIG) as [keyof typeof SPRIG, number][]) { const t = new Twig(rng(id * 71 + 5)); (own[name] ?? D[name])(t); const o = all.p.length / 3, cx = (id % NX) + 0.5, cy = NY - 1 - Math.floor(id / NX), e = 0.004; for (let j = 0; j < t.p.length; j += 3) all.p.push(cx + Math.max(-0.5 + e, Math.min(0.5 - e, t.p[j])), cy + Math.max(e, Math.min(1 - e, t.p[j + 1])), t.p[j + 2]); for (const v of t.n) all.n.push(v); for (const v of t.l) all.l.push(v); for (const v of t.a) all.a.push(v); for (const v of t.b) all.b.push(v); for (const v of t.i) all.i.push(v + o); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(all.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(all.n, 3)); g.setAttribute("aL", new THREE.Float32BufferAttribute(all.l, 4)); g.setAttribute("aA", new THREE.Float32BufferAttribute(all.a, 3)); g.setAttribute("aB", new THREE.Float32BufferAttribute(all.b, 3)); g.setIndex(all.i); const o = new THREE.Mesh(g, m); o.frustumCulled = false; sc.add(o);
   // (a row of the sheet at a time)
   const A = new Atlas(r, cell * NX, cell * NY, cell * NX, cell, 4); cam.left = 0; cam.right = NX; for (let y = 0; y < NY; y++) { cam.bottom = y; cam.top = y + 1; cam.updateProjectionMatrix(); A.begin(); A.draw(sc, cam, 0, 0, cell * NX, cell); A.end(0, y * cell, y === NY - 1); } g.dispose(); m.dispose();

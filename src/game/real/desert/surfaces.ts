@@ -23,14 +23,25 @@ Object.assign(SURFACES, {
   dSand: { s: 4.4, d: 0.035, big: true, glsl: `
     float w = fbm(p * 3., 3., 5), rp = .5 + .5 * sin((p.y * 24. + w * 3.2 + fbm(p * 8., 8., 3) * 1.1) * 6.2832), g = fbm(p * 230., 230., 2), m = fbm(p * 14., 14., 4); vec3 k = cells(p * 40., 40., 1.); float peb = (1. - smoothstep(.12, .24, k.x)) * step(.93, k.z);
     col = mix(vec3(.52,.36,.24), vec3(.70,.53,.38), w * .5 + rp * .18 + m * .25) * (.9 + g * .2); col = mix(col, vec3(.34,.24,.19), peb); h = rp * .3 * smoothstep(.3, .6, w) + m * .3 + peb * .4 + g * .05; r = .97;` },
-  // cliffs: beds of different hardness lie one on the other, joints cut down through them, dark varnish runs from the ledges
-  dRock: { s: 14, d: 0.55, big: true, glsl: `
-    float wob = (fbm(p * vec2(3., 5.), 3., 4) - .5) * .045, y = p.y + wob; float bed = y * 9., id = floor(bed), f = fract(bed), n = h1(vec2(mod(id, 9.), 4.)), n2 = h1(vec2(mod(id, 9.), 9.)); float lam = vnx(vec2(p.x * 3., y * 95.), vec2(3., 95.)), lam2 = vnx(vec2(p.x * 9., y * 260.), vec2(9., 260.));
-    vec2 q = vec2(p.x * 7. + n * 5. + (fbm(p * 9., 9., 4) - .5) * .8, y * 3.); vec3 j = cells(q, 7., .95); vec3 j2 = cells(vec2(p.x * 26., y * 18.) + (fbm(p * 20., 20., 3) - .5), 26., 1.);
-    float joint = smoothstep(.0, .09, j.y), chip = smoothstep(.0, .14, j2.y), led = smoothstep(.0, .06, f) * (1. - smoothstep(.93, 1., f)), gr = fbm(p * 120., 120., 3), mid = fbm(p * 14., 14., 5);
-    vec3 b = mix(vec3(.47,.215,.12), vec3(.60,.33,.19), n); b = mix(b, vec3(.68,.50,.35), step(.72, n2) * .75); b = mix(b, vec3(.36,.145,.095), step(n2, .2) * .7); b *= .8 + lam * .22 + lam2 * .1 + mid * .2;
-    float run = smoothstep(.55, .8, vnx(vec2(p.x * 40., y * 2.), vec2(40., 2.))) * smoothstep(.35, .7, mid); b = mix(b, vec3(.17,.09,.07), run * .5); b *= .72 + .28 * joint; b *= .86 + .14 * chip; b *= .7 + .3 * led; col = b * (.86 + gr * .28);
-    h = (.34 + n * .2) * led + .22 * joint * (.6 + .4 * fract(j.z * 7.)) + chip * .07 + lam * .05 + mid * .12 + gr * .03; r = .93 - run * .15;` },
+  // cliffs of sandstone: beds of different hardness one on the other, slanting layers in some, joints cut straight down
+  // through several, blocks gone from between them, dark varnish run down from the ledges
+  dRock: { s: 14, d: 0.6, big: true, glsl: `
+    float wob = (vnx(vec2(p.x * 4., 1.), vec2(4., 1.)) - .5) * .02 + (vnx(vec2(p.x * 17., 2.), vec2(17., 3.)) - .5) * .006, y = p.y + wob; float bed = y * 8. + .8 * (h1(vec2(mod(floor(y * 8.), 8.), 6.)) - .5) * smoothstep(0., .1, fract(y * 8.)) * smoothstep(1., .9, fract(y * 8.)), id = mod(floor(y * 8.), 8.), f = fract(y * 8.), n = h1(vec2(id, 4.)), n2 = h1(vec2(id, 9.)), sup = floor(id / 3.);
+    float gr = fbm(p * 140., 140., 3), mid = fbm(p * 16., 16., 5), big = fbm(p * 3., 3., 4);
+    float slant = n2 > .45 ? 1. : 0., lam = vnx(vec2(p.x * 6. * slant + p.y * 90. + p.x * 24. * slant * (n - .5) * 2., id), vec2(180., 8.)), lam2 = vnx(vec2(p.x * 2., y * 210.), vec2(2., 210.));
+    // joints: long ones through a set of beds, short ones within a bed
+    float jx = p.x * 7. + h1(vec2(sup, 2.)) * 7. + (vn(vec2(p.x * 7., y * 34.), 238.) - .5) * .10, jc = mod(floor(jx), 7.), jd = abs(fract(jx) - (.2 + .6 * h1(vec2(jc, sup + 20.)))) / 7., j1 = smoothstep(.0012, .0052, jd + (gr - .5) * .001); float kx = p.x * 18. + n * 18. + (vn(vec2(p.x * 18., y * 60.), 420.) - .5) * .12, kc = mod(floor(kx), 18.), kd = abs(fract(kx) - (.25 + .5 * h1(vec2(kc, id + 40.)))) / 18., j2 = mix(1., smoothstep(.0007, .0026, kd), step(.35, h1(vec2(kc, id + 60.))));
+    float blk = h1(vec2(floor(jx + .5 - .5 * step(jd, 0.)) * 1. + mod(id, 8.) * 7., 3.)) , chunk = h1(vec2(kc + step(.25 + .5 * h1(vec2(kc, id + 40.)), fract(kx)), id + 80.)), led = smoothstep(.0, .035, f) * smoothstep(1., .95, f), spall = smoothstep(.56, .62, fbm(p * vec2(9., 14.) + 3., 14., 3));
+    vec3 b = mix(vec3(.48,.225,.125), vec3(.60,.345,.20), n); b = mix(b, vec3(.70,.54,.39), step(.74, n2) * .8); b = mix(b, vec3(.37,.155,.10), step(n2, .18) * .7); b *= .80 + lam * .16 + lam2 * .10 + mid * .22; b *= .88 + chunk * .2;
+    float run = smoothstep(.52, .8, vnx(vec2(p.x * 46., y * 2.), vec2(46., 2.))) * smoothstep(.35, .7, big + mid * .3 - .1) * smoothstep(1., .3, f * .4 + (1. - big)); b = mix(b, vec3(.155,.085,.07), run * .62); b = mix(b, b * vec3(1.18,1.08,1.0), spall * .5); b *= .50 + .5 * j1; b *= .74 + .26 * j2; b *= .62 + .38 * led; col = b * (.86 + gr * .28);
+    h = (.30 + n * .26) * led + .20 * j1 + .09 * j2 + chunk * .12 * led + lam * .035 + lam2 * .02 + mid * .07 - spall * .05 + gr * .035; r = .94 - run * .18;` },
+});
+Object.assign(SURFACES, {
+  // four ribs of a column cactus, a metre high: on every rib a row of woolly points, each with its star of spines
+  dCactus: { s: 1, d: 0.012, big: true, glsl: `
+    float f = fract(p.x * 4. + .5) - .5, id = mod(floor(p.x * 4. + .5), 4.), y = p.y * 27. + h1(vec2(id, 3.)) , g = fract(y) - .5, k = mod(floor(y), 27.), n = fbm(p * vec2(12., 9.), 9., 4), fine = fbm(p * 80., 80., 3), old = fbm(p * vec2(4., 3.) + 7., 3., 4); vec2 q = vec2(f * .115, g / 27.); float d = length(q), a = atan(q.y, q.x) + h1(vec2(k, id)) * 6.;
+    float ar = 1. - smoothstep(.0055, .0085, d), sp = smoothstep(.55, .95, cos(a * 9.)) * (1. - smoothstep(.022, .040, d)) * smoothstep(.003, .008, d); float rib = 1. - smoothstep(.0, .5, abs(f));
+    col = mix(vec3(.52,.60,.40), vec3(1.0,1.04,.80), rib) * (.78 + n * .34 + fine * .1); col = mix(col, vec3(.95,.80,.55), smoothstep(.55, .75, old) * .32); col = mix(col, vec3(.30,.24,.18), smoothstep(.72, .85, n) * .4); col = mix(col, vec3(1.,.92,.74), ar * .85); col = mix(col, vec3(1.,.93,.80), sp * .8); h = rib * .35 + ar * .4 + sp * .3 + fine * .08; r = .72 + ar * .2;` },
 });
 /** What the desert paints; the first ones from the town's list. */
-export const PAINTED = ["asphalt", "concrete", "wood", "paint", "plain", "stucco", "dGrain", "dEarth", "dGravel", "dSand", "dRock"];
+export const PAINTED = ["asphalt", "concrete", "wood", "paint", "plain", "stucco", "dGrain", "dEarth", "dGravel", "dSand", "dRock", "dCactus", "clay", "barkRidged", "barkSmooth"];

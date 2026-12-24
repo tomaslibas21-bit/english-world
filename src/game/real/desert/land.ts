@@ -15,7 +15,9 @@ export const CANYON: [number, number][] = [[1255, 1850], [2010, 2640]];
 export const cut = (s: number) => { let e = 0; for (const [a, b] of CANYON) e = Math.max(e, ss(a, a + 46, s) * (1 - ss(b - 46, b, s))); return e; };
 /** How far from the road's middle the wall's foot stands, and how high its top is. */
 export const wallAt = (s: number, side: number) => 14.6 + 5.5 * vn(s / 83 + side * 9, 3.3) + 2.6 * vn(s / 21 + side * 4, 8.1);
-export const wallTop = (s: number, side: number) => (12 + 13 * vn(s / 170 + side * 31, 1.7) + 4 * vn(s / 47 + side * 7, 5.2)) * cut(s);
+/** The canyon's tableland at its ends: 0 below, 1 on top, up over three beds of cliff with ledges between; its edge wanders. */
+export function rise(s: number, x: number): number { let e = 0; for (const [a, b] of CANYON) { const w = (fbm(x / 58 + a, a * 0.01, 3) - 0.5) * 62 + (vn(x / 11, a) - 0.5) * 7, t = Math.min(s - a - w, b - s + w) / 30; if (t > 0) e = Math.max(e, 0.40 * ss(0.03, 0.16, t) + 0.05 * ss(0.16, 0.42, t) + 0.20 * ss(0.42, 0.50, t) + 0.05 * ss(0.5, 0.78, t) + 0.30 * ss(0.78, 0.88, t)); } return e; }
+export const wallTop = (s: number, side: number) => (12 + 13 * vn(s / 170 + side * 31, 1.7) + 4 * vn(s / 47 + side * 7, 5.2)) * rise(s, side * 19);
 export const half = (s: number) => (s < 0 ? exitHalf(s) : ROAD_HALF);
 /** The dry streams: where the k-th crosses under the road, and its way through the land. */
 export const WASH = 340;
@@ -33,8 +35,8 @@ export function ground(s: number, x: number): number {
   y += (vn(s / 6.3, wx / 5.1) - 0.5) * 0.24 * ss(2.4, 7, o) + (vn(s / 2.3, wx / 2.1) - 0.5) * 0.07 * ss(3, 6, o);
   y += (fbm(s / 74 + 5, wx / 61, 3) - 0.46) * 5.2 * ss(6, 90, o) + (fbm(s / 310, wx / 260 + 8, 2) - 0.45) * 13 * ss(60, 340, o);
   y += Math.max(0, o - 170) * 0.03 + ridge(s / 420 + side * 3, wx / 330, 3) * 62 * ss(330, 1250, o);
-  const w = wash(s, x); if (w > 0) y -= w * (1.55 + 0.5 * vn(s / 9, wx / 9)) * ss(0.9, 4.2, o) * (0.75 + 0.25 * ss(4, 30, o));
-  if (c > 0) { const W = wallAt(s, side), H = wallTop(s, side); y = mix(y, y0 * 0.5 - 0.1 + ss(W - 6, W, a) * (0.7 + 1.5 * vn(s / 7, side * 3)), c * ss(7, 11, a)); y += H * ss(W + 3.5, W + 9, a) * (0.93 + 0.07 * vn(s / 11, wx / 9)) + c * ss(W + 9, W + 60, a) * (vn(s / 33, wx / 29) - 0.4) * 5; }
+  const w = wash(s, x), z = rise(s, x); if (w > 0) y -= w * (1.55 + 0.5 * vn(s / 9, wx / 9)) * ss(0.9, 4.2, o) * (0.75 + 0.25 * ss(4, 30, o));
+  if (c > 0 || z > 0) { const W = wallAt(s, side), H = (12 + 13 * vn(s / 170 + side * 31, 1.7) + 4 * vn(s / 47 + side * 7, 5.2)) * z; y = mix(y, y0 * 0.5 - 0.1 + ss(W - 6, W, a) * (0.7 + 1.5 * vn(s / 7, side * 3)) * (1 - ss(W + 9, W + 60, a)), c * ss(7, 11, a) * (1 - ss(W + 40, W + 160, a))); y += H * ss(W + 3.5, W + 9, a) * (0.93 + 0.07 * vn(s / 11, wx / 9)) + z * ss(W + 9, W + 60, a) * (vn(s / 33, wx / 29) - 0.4) * 5; }
   return y;
 }
 /** The same as a place in the world. */
@@ -66,14 +68,17 @@ class Stretch {
 
 export class Land {
   readonly group = new THREE.Group(); private near: Stretch[]; private far: Stretch[]; private todo: [Stretch, number][] = []; private from = NaN;
-  constructor(readonly tier: Tier, land: THREE.Material, road: THREE.Material) { this.group.name = "desert-land"; this.near = Array.from({ length: NEAR + 6 }, () => new Stretch(LODS[0], land, road)); this.far = Array.from({ length: Math.ceil(AHEAD / 256) + 2 }, () => new Stretch(LODS[1], land, road)); for (const q of [...this.near, ...this.far]) this.group.add(q.land, q.road); }
+  constructor(readonly tier: Tier, land: THREE.Material, road: THREE.Material) { this.group.name = "desert-land"; this.near = Array.from({ length: NEAR + 6 }, () => new Stretch(LODS[0], land, road)); this.far = Array.from({ length: Math.ceil(AHEAD / 256) + 2 }, () => new Stretch(LODS[1], land, road)); for (const q of [...this.near, ...this.far]) this.group.add(q.land, q.road);
+    // (the plain beyond, out to the mountains)
+    const g = new THREE.RingGeometry(1500, 8000, 48, 3).rotateX(-Math.PI / 2), n = g.attributes.position.count; g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * 2).fill(1000), 2)); g.setAttribute("aBed", new THREE.BufferAttribute(new Uint8Array(n * 4), 4, true)); this.plain = new THREE.Mesh(g, land); this.plain.position.y = -9; this.plain.frustumCulled = false; this.plain.name = "desert-plain"; this.group.add(this.plain); }
+  private plain: THREE.Mesh;
   /** What has to lie there when the car is at `s`; lays at most `n` stretches now, the nearest first. */
   update(s: number, n = 1) {
-    const c = Math.floor(s / 64); if (c !== this.from) { this.from = c; const a = Math.max(-2, c - 1), split = Math.ceil((c + NEAR) / 4), want = (list: Stretch[], from: number, to: number) => { const free = list.filter((q) => q.at < from || q.at > to || Number.isNaN(q.at)), has = new Set(list.map((q) => q.at)); for (let i = from; i <= to; i++) if (!has.has(i)) { const q = free.pop(); if (q) this.todo.push([q, i]); } };
+    this.plain.position.z = -s; const c = Math.floor(s / 64); if (c !== this.from) { this.from = c; const a = Math.max(-2, c - 1), split = Math.ceil((c + NEAR) / 4), want = (list: Stretch[], from: number, to: number) => { const free = list.filter((q) => q.at < from || q.at > to || Number.isNaN(q.at)), has = new Set(list.map((q) => q.at)); for (let i = from; i <= to; i++) if (!has.has(i)) { const q = free.pop(); if (q) this.todo.push([q, i]); } };
       this.todo = []; want(this.near, a, split * 4 - 1); want(this.far, split, split + Math.ceil(AHEAD / 256)); for (const q of this.far) { const on = q.at >= split; q.land.visible = q.road.visible = on; } for (const q of this.near) if (q.at < a) q.land.visible = q.road.visible = false; this.todo.sort((p, q) => p[1] * p[0].L.len - q[1] * q[0].L.len); }
     for (; n > 0 && this.todo.length; n--) { const [q, i] = this.todo.shift()!; q.lay(i); }
   }
-  dispose() { for (const q of [...this.near, ...this.far]) { q.land.geometry.dispose(); q.road.geometry.dispose(); } }
+  dispose() { this.plain.geometry.dispose(); for (const q of [...this.near, ...this.far]) { q.land.geometry.dispose(); q.road.geometry.dispose(); } }
 }
 
 const TILES = "vec4 tl(sampler2D t, vec2 p){ return texture2D(t, p); }";
@@ -97,8 +102,8 @@ export function landMaterials(tier: Tier, S: Record<string, SurfaceTextures>, ti
         { vec2 c = vec2(lane, floor(s / 23.)); float a = h2(c + 3.1), b = h2(c + 7.7), e = h2(c + 13.3); if (a > .52) { vec2 m = vec2((b - .5) * 1.1, (.5 + (e - .5) * .5) * 23.), z = vec2(.62 + .95 * fract(a * 17.), 1.1 + 5.5 * fract(b * 13.)); vec2 q = vec2(lx, s - c.y * 23.) - m; q += (g2.rg - .5) * .09; float d = max(abs(q.x) - z.x, abs(q.y) - z.y), w = fwidth(d) + .008, in_ = smoothstep(w, -w, d), rim = smoothstep(.055 + w, .02, abs(d));
           float dk = mix(.50, .78, fract(e * 9.)); alb = mix(alb, vec3(.052, .050, .047) * (.7 + g3.g * .7) + alb * dk * .55, in_ * .92); gFlat = max(gFlat, in_ * .35); alb = mix(alb, vec3(.016), rim * .85); gRough = mix(gRough, .55, rim * .8); gFlat = max(gFlat, rim * .8); } }
         // cracks: across every few metres, along the wheel tracks, a fine net where it has given way; some sealed with tar
-        { float n = s / 13.7 + (g2.r - .5) * .16 + (g3.r - .5) * .035, k = floor(n + .5), t = (n - k) * 13.7, on = step(.42, h2(vec2(k, 5.))) * smoothstep(-1.5, .5, (h2(vec2(k, 8.)) - .3) * 9. + (h2(vec2(k, 2.)) > .5 ? x : -x)), w = max(fwidth(t), .004), cr = on * smoothstep(w * 1.4 + .012, .004, abs(t)), seal = on * step(.55, h2(vec2(k, 11.))) * smoothstep(w + .075, .045, abs(t + (g2.g - .5) * .05));
-          float al = x + (g1.r - .5) * 1.3 + (g2.g - .5) * .35 + (g3.g - .5) * .06, a2 = min(abs(al - 2.9), abs(al + 1.35)), wa = max(fwidth(al), .004), ca = smoothstep(wa * 1.4 + .012, .003, a2) * smoothstep(.42, .62, g1.g), sa = smoothstep(wa + .07, .04, a2 + (g3.r - .5) * .03) * smoothstep(.55, .72, g1.g);
+        { float n = s / 13.7 + (g1.g - .5) * .10 + (g2.r - .5) * .05 + (g3.r - .5) * .012, k = floor(n + .5), t = (n - k) * 13.7, on = step(.42, h2(vec2(k, 5.))) * smoothstep(-1.5, .5, (h2(vec2(k, 8.)) - .3) * 9. + (h2(vec2(k, 2.)) > .5 ? x : -x)), w = max(fwidth(t), .004), cr = on * smoothstep(w * 1.4 + .012, .004, abs(t)), seal = on * step(.6, h2(vec2(k, 11.))) * smoothstep(w + .055, .03, abs(t + (g3.g - .5) * .03));
+          float al = x + (g1.r - .5) * 1.1 + (g2.g - .5) * .16 + (g3.g - .5) * .03, a2 = min(abs(al - 2.9), abs(al + 1.35)), wa = max(fwidth(al), .004), ca = smoothstep(wa * 1.4 + .012, .003, a2) * smoothstep(.42, .62, g1.g), sa = smoothstep(wa + .05, .028, a2 + (g3.r - .5) * .02) * smoothstep(.55, .72, g1.g);
           float net = (1. - g3.b) * smoothstep(.60, .78, g1.r * .6 + g2.r * .5) * exp(-ddx2(vR) * 3.); float dark = max(max(cr, ca), net * .8); alb *= 1. - dark * .72; float tar = max(seal, sa); alb = mix(alb, vec3(.017, .016, .015), tar * .9); gRough = mix(gRough, .42 + g3.a * .25, tar); gFlat = max(gFlat, tar * .85); }
         // paint, worn by twenty years of tyres and sand
         { float w = .075, ln = bar(ax - (hw - .23), w), dl = LANEAT(s), on = s < 64. ? step(mod(s + 14., 8.), 3.) * step(-14., s) : step(mod(s, 9.), 3.), dv = bar(ax - dl, .068) * on; if (s < -12.) dv = bar(x, .09) * step(mod(s + 28.7, 4.5), 2.5);
