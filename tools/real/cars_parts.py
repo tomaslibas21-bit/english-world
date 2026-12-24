@@ -110,8 +110,8 @@ def headlamp(c, x, y, z, r, ringed=.02, kind="chrome", clear=.022):
 def lamp(c, kind, x, y, z, rx, ry, h=.018, dirz=1, bezel=.008, axis=None):
     """a round or oval lamp of coloured glass in a bright ring"""
     q = c.q; n = q.n(32, 10); T = np.eye(3) if dirz > 0 else rot([0, 1, 0], np.pi); T = T if axis is None else axis; k = ry / rx
-    if bezel: c.add("chrome", lathe([(-.03, rx + bezel), (.004, rx + bezel * .9), (.008, rx + bezel * .45), (.004, rx), (-.004, rx - .001)], n, axis=(0, 0, 1), ang=.7).scale([1, k, 1]).turn(T).move([x, y, z]))
-    c.add(kind, lathe([(h * (1 - (t / rx) ** 2.6), max(t, .0005)) for t in np.linspace(rx * .995, 0, q.n(7, 3))], n, axis=(0, 0, 1), ang=1.).scale([1, k, 1]).turn(T).move([x, y, z]))
+    if bezel: c.add("chrome", lathe([(-.03, rx + bezel), (.004, rx + bezel * .9), (.008, rx + bezel * .45), (.004, rx), (-.004, rx - .001)], n, axis=(0, 0, 1), ang=.7).scale([1, k, 1]).turn(T).move([x, y, z]).dear(5. if rx < .04 else 1.))
+    c.add(kind, lathe([(h * (1 - (t / rx) ** 2.6), max(t, .0005)) for t in np.linspace(rx * .995, 0, q.n(7, 3))], n, axis=(0, 0, 1), ang=1.).scale([1, k, 1]).turn(T).move([x, y, z]).dear(5. if rx < .04 else 1.))
 def well(c, S, zw, y, r, x0, end=.16):
     """the dark tub over a wheel; its edge lies just behind the wing's skin"""
     q = c.q; a = np.linspace(-end, np.pi + end, q.n(20, 7)); zy = np.c_[zw + np.cos(a) * r, y + np.sin(a) * r]; low = c.d.lo if hasattr(c, "d") else (lambda z: .27); x1 = S.side(np.c_[zy[:, 0], np.maximum(zy[:, 1], low(zy[:, 0]) + .06)])[:, 0] - .016; P = lambda x, k=1.: np.c_[np.broadcast_to(x, len(a)), y + np.sin(a) * r * k, zw + np.cos(a) * r * k]; c.add("under", grid(np.stack([P(x1), P((x1 + x0) / 2), P(x0)]))); c.add("under", grid(np.stack([P(x0), P(x0, .5), P(x0, .02)])))

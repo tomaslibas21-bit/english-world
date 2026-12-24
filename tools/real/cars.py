@@ -520,7 +520,7 @@ def pieces(m, least, area=0.):
     """the faces of those pieces of a sheet that are larger than `least` and `area`"""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     _, i = np.unique(np.round(m.V, 5), axis=0, return_inverse=True); t = i.ravel()[m.T]; n = i.max() + 1; _, q = connected_components(coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), (n, n)), False); q = q[i.ravel()]; lo = np.full((q.max() + 1, 3), 9.); hi = -lo; np.minimum.at(lo, q, m.V); np.maximum.at(hi, q, m.V); return (np.linalg.norm(hi - lo, axis=1) > least)[q[m.T[:, 0]]] & (np.bincount(q[m.T[:, 0]], np.linalg.norm(np.cross(m.V[m.T[:, 1]] - m.V[m.T[:, 0]], m.V[m.T[:, 2]] - m.V[m.T[:, 0]]), axis=1) / 2, q.max() + 1) >= area)[q[m.T[:, 0]]]
-BUDGET = {"": (56000, 11000, 2450, 880), "-s": (19400, 4800, 1900, 640)} # (triangles of the whole car at each level)
+BUDGET = {"": (54400, 11000, 2450, 880), "-s": (18750, 4800, 1900, 640)} # (triangles of the whole car at each level)
 SHARE = dict(suv=.93, pickup=.88, colectivo=.86, bus=.82) # (those with the most in them get a little less of it, for the files' sake)
 def pack(name, out):
     """the car as made with its light, then ever fewer triangles (cars_less.py); the phone begins with a third. What is made from another car keeps only what it has besides"""
