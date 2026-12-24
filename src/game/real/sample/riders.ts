@@ -9,11 +9,13 @@
 //   S.hop({ view, out, at: [x, z], yaw, n: 10 })   getting in from (x, z) or out to it, `n` pictures over the half second and the moment after
 //   await S.own("west")   the owners of a convertible in it (park, east, west); S.shot, S.row as before; S.go({ do: "out" | "back", view, n, every })
 //     the game's own states: they hop out and stand by, or walk back and get in; `me`: [x, z] where the learner stands
+//   await S.traffic(4)   four of the traffic's people in the car (more: in rows without it)
 //   ?tier=phone: the phone's
 import * as THREE from "three";
 import { standIn } from "../cars/stand-in";
 import { makeDriver, type Drive, type Driver } from "../cars/riders";
 import { makeOwners, type OwnerOf, type Owners } from "../cars/owners";
+import { makeCrowd, type Crowd } from "../cars/crowd";
 import { Folk } from "../folk";
 import type { RealCar } from "../cars/types";
 import { makeHero, type Who } from "../hero";
@@ -46,18 +48,18 @@ interface Shot { view?: string; cam?: number[]; look?: number[]; fov?: number; w
 const VIEWS: Record<string, [number[], number[], number]> = { chase: [[0, 2.3, -6.2], [0, 0.95, 1], 50], kerb: [[3.6, 1.5, 0.9], [0.3, 0.85, -0.1], 34], far: [[-3.6, 1.6, 1.3], [0.2, 0.85, -0.1], 34], front: [[0.9, 1.6, 2.6], [0.35, 0.95, -0.2], 34], face: [[0.95, 1.35, 0.95], [0.4, 1.2, -0.4], 34], hands: [[0.62, 1.42, -0.45], [0.38, 0.92, 0.2], 46], side: [[2.6, 1.05, -0.15], [0.4, 0.8, -0.05], 34], over: [[0.1, 2.4, -0.9], [0.38, 0.6, 0.05], 40], feet: [[0.75, 1.0, 0.1], [0.38, 0.35, 0.55], 48], rim: [[0.75, 1.12, 0.0], [0.55, 0.95, 0.18], 40], rimr: [[0.05, 1.12, 0.0], [0.23, 0.95, 0.18], 40], back: [[0.75, 1.55, -1.5], [0.38, 0.95, -0.2], 40] };
 let car: RealCar | null = null, me: Driver | null = null, film: Film | null = null, going: Shot = {}, clock = 0, turned = 0, fresh = true, drive: Drive = { going: { v: 0, steer: 0 }, side: 0, ahead: 0 }; const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 400), heroes: Record<string, Driver> = {}, seen = new THREE.Vector3(); let H = 720;
 async function put(p: { who?: string; paint?: string; hide?: string[] }) {
-  owners?.dispose(); folk?.dispose(); folk = owners = ride = null;   car?.dispose(); car = standIn(undefined, p.paint); scene.add(car.root); if (p.hide) for (const c of car.body.children) if (!(c as THREE.Group).isGroup) c.visible = false; for (const m of Object.values(heroes)) m.hero.root.visible = false; const who = (p.who ?? "man") as Who; me = heroes[who] ??= makeDriver(await makeHero(renderer, tier, who, { shape: `/real/${who}.bin`, skin: `/real/${who}-skin.webp`, relief: `/real/${who}-skin-h.webp` }, field)); me.hero.root.visible = true; scene.add(me.hero.root); fresh = true; going = {}; return me.hero.tris;
+  owners?.dispose(); folk?.dispose(); folk = owners = ride = null; crowd?.dispose(); crowd = null;   car?.dispose(); car = standIn(undefined, p.paint); scene.add(car.root); if (p.hide) for (const c of car.body.children) if (!(c as THREE.Group).isGroup) c.visible = false; for (const m of Object.values(heroes)) m.hero.root.visible = false; const who = (p.who ?? "man") as Who; me = heroes[who] ??= makeDriver(await makeHero(renderer, tier, who, { shape: `/real/${who}.bin`, skin: `/real/${who}-skin.webp`, relief: `/real/${who}-skin-h.webp` }, field)); me.hero.root.visible = true; scene.add(me.hero.root); fresh = true; going = {}; return me.hero.tris;
 }
 function tick(dt: number) {
   clock += dt; look.time.value = clock; const g = going, v = g.v ?? 0, s = g.steer ?? 0; turned += (s - turned) * (1 - Math.exp(-dt * 5.5)); const side = g.side ?? Math.max(-8, Math.min(8, (turned * v * v * 0.35) / 2.6)), ahead = g.ahead ?? 0; drive = { going: { v, steer: turned, brake: g.brake }, side, ahead, bump: g.bump };
   if (car) { car.body.rotation.set(-ahead * 0.0038, 0, side * 0.0085, "YXZ"); car.go(dt, drive.going); car.root.updateMatrixWorld(true); if (me) { me.look = g.see ? seen.set(...(g.see as [number, number, number])) : null; me.drive(dt, car, drive, cam, H); } }
-  game(dt);
+  game(dt); seats(dt);
 }
 // ---- the owners, moved as the game moves them (rides/Rides.ts)
 let folk: Folk | null = null, owners: Owners | null = null, ride: { id: string; owners: OwnerOf[] } | null = null, learner: THREE.Vector3 | null = null; moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); const mv = { rt: new THREE.WebGLRenderTarget(1024, 1024, { depthTexture: (() => { const d = new THREE.DepthTexture(1024, 1024, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return d; })() }), cam: new THREE.OrthographicCamera(-8, 8, 8, -8, 1, 120) };
 const PAINTS: Record<string, string> = { park: "#e58aa4", east: "#4fb7b3", west: "#e9bf45" };
 async function own(id: string, at?: number[]) {
-  owners?.dispose(); folk?.dispose(); moving.clear(); car?.dispose(); if (me) me.hero.root.visible = false; me = null; car = standIn(undefined, PAINTS[id]); scene.add(car.root); folk = await Folk.load({ shapes: `/real/folk${sfx}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, [], field, () => 0); scene.add(folk.group); moving.add(folk.shade); owners = makeOwners(folk); going = {}; fresh = true; learner = at ? new THREE.Vector3(at[0], 1.6, at[1]) : null;
+  crowd?.dispose(); crowd = null;   owners?.dispose(); folk?.dispose(); moving.clear(); car?.dispose(); if (me) me.hero.root.visible = false; me = null; car = standIn(undefined, PAINTS[id]); scene.add(car.root); folk = await Folk.load({ shapes: `/real/folk${sfx}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, [], field, () => 0); scene.add(folk.group); moving.add(folk.shade); owners = makeOwners(folk); going = {}; fresh = true; learner = at ? new THREE.Vector3(at[0], 1.6, at[1]) : null;
   const ids = id === "west" ? ["west1", "west2"] : [id]; ride = { id, owners: ids.map((who, k) => ({ who: { id: who }, seat: k ? [-0.43, -0.34] : [0.43, 0.02], state: "in", t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), ch: { root: new THREE.Object3D(), anim: "sit", talking: 0 } })) }; return ids;
 }
 const ease = (k: number) => k * k * (3 - 2 * k), arc = (o: OwnerOf, k: number) => { const e = ease(k); o.ch.root.position.lerpVectors(o.from, o.to, e); o.ch.root.position.y += Math.sin(Math.PI * k) * 0.85; };
@@ -66,6 +68,13 @@ function game(dt: number) {
   owners.update(dt, [{ ride, car }], learner); folk.update(dt, cam, learner ?? v0);
 }
 const v0 = new THREE.Vector3();
+/** the traffic's people: `n` of them in rows on nothing but seats, or (`n` 4) in the car */
+let crowd: Crowd | null = null, ids: number[] = [], spots: THREE.Matrix4[] = [];
+async function traffic(n = 4, seed = 1) {
+  owners?.dispose(); folk?.dispose(); moving.clear(); car?.dispose(); crowd?.dispose(); if (me) me.hero.root.visible = false; me = null; ride = null; owners = null; car = standIn(undefined, "#cfd6d8", n === 4); scene.add(car.root); folk = await Folk.load({ shapes: `/real/folk${sfx}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, [], field, () => 0); const t = performance.now(); crowd = makeCrowd(folk, field); const ms = Math.round(performance.now() - t); scene.add(crowd.group); going = {}; fresh = true; const C = car.cockpit, S = [C.driver, C.passenger, ...C.back]; if (n > 4) car.root.visible = false;
+  ids = []; spots = []; for (let i = 0; i < n; i++) { ids.push(crowd.board(seed + i, S[n > 4 ? i % 2 : i % 4], (n > 4 ? i % 2 : i % 4) === 0 ? C.wheel : undefined)); spots.push(n > 4 ? new THREE.Matrix4().makeTranslation((Math.floor(i / 2) % 5 - 2) * 1.5, 0, -Math.floor(i / 10) * 1.6) : new THREE.Matrix4()); } return { tris: crowd.tris, ms };
+}
+const seats = (dt: number) => { if (!crowd || !car) return; ids.forEach((id, i) => crowd!.place(id, spots[i].clone().multiply(car!.body.matrixWorld), drive.going.steer, drive.side)); crowd.update(dt); };
 function begin(what: string, far = 3) { ride!.owners.forEach((o, i) => { if (what === "out") { o.from.copy(o.ch.root.position); o.to.set(-1.85, 0, i ? -0.75 : 0.75); o.state = "hop-out"; o.t = -i * 0.14; } else { if (far && o.state === "in") o.ch.root.position.set(-far, 0, i ? -1.6 : 1.2); o.state = "walk"; } }); }
 function go(s: Shot & { do?: string; far?: number } = {}) { drives(s); if (s.do) begin(s.do, s.far); return row(s); }
 const run = (s: number) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); };
@@ -86,4 +95,4 @@ async function hop(s: Shot & { out?: boolean; at?: number[]; yaw?: number; after
   let f = 0; const N = Math.round(total * 60); for (let i = 0; i < n; i++) { const to = Math.round((i / (n - 1)) * N); for (; f < to; f++) { const k = (f + 1) / 33; car!.go(1 / 60, { v: 0, steer: 0 }); car!.root.updateMatrixWorld(true); if (k <= 1) m.hop(1 / 60, car!, { out: !!s.out, k, at, yaw }, cam, h); else if (!s.out) m.drive(1 / 60, car!, { going: { v: 0, steer: 0 }, side: 0, ahead: 0 }, cam, h); else { m.leave(); m.hero.root.position.copy(at); m.hero.update(1 / 60, 0, 0, cam, h); } } draw(s, w, h); x.drawImage(canvas, (i % per) * w, Math.floor(i / per) * h); }
   const i = renderer.info.render; return { url: c.toDataURL("image/jpeg", 0.9), tris: i.triangles, calls: i.calls, ms: Math.round(performance.now() - t) };
 }
-Object.assign(window, { S: { hop, own, go, get folk() { return folk; }, get owners() { return owners; },  THREE, renderer, scene, cam, put, shot, row, run, get me() { return me; }, get car() { return car; } } });
+Object.assign(window, { S: { hop, own, traffic, go, get folk() { return folk; }, get owners() { return owners; },  THREE, renderer, scene, cam, put, shot, row, run, get me() { return me; }, get car() { return car; } } });

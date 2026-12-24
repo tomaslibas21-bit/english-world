@@ -8,6 +8,8 @@ Done
 - The owners (`owners.ts`, `makeOwners(folk)`): Valeria, Don Rafa, Marisol and Beto, townspeople's figures in clothes of their own with
   sunglasses. An arm on the door, a nod to the music, the pair talks, they look up and wave when you come; out over the door, a wave,
   standing by, back on foot, in again: wherever the game has them. 8,500 to 9,500 triangles each near, 1,400 far, 2,200 on phones.
+- The traffic's people (`crowd.ts`, `makeCrowd(folk, field)`): six figures, seated once and for all, one drawing each, up to 16 of each;
+  960 triangles a person on computers, 640 on phones, made in 0.1 to 0.3 s when they are first needed (nothing more to download).
 - Hair and clothes in the wind of driving (`hero.wind`).
 - A page of its own: `real-riders.html`, pictures from the shell with `tools/real/riders.mjs` (a stand-in car of boxes, `stand-in.ts`).
 
