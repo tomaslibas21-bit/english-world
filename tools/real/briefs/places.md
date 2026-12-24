@@ -38,7 +38,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room office | `room-office.jpg` | review-14 | 7.8 | 5 | 23:54 | pale oak without grain; carpet flat |
 | room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
-| town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 | 00:15 | palms lighter and yellower than on the photograph; upper windows an even blue |
+| town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 | 00:18 | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
 | town gas station | `town-gas.jpg` | town-4 | 7.9 | 5 |  | paving pinker than on the photograph; the canopy's green front reads dark against the light; trunks smoother |
