@@ -37,7 +37,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista | `barista-serving.jpg` | review-13, review-15 | 7.2 | 3 |  | the learner's shirt is soft and even; cups on the left are cut by the picture's edge |
 | room office | `room-office.jpg` | review-14 | 7.8 | 5 |  | pale oak without grain; carpet flat |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
-| room trattoria | `room-trattoria.jpg` | review-14 | 7.9 | 5 | 22:40 | chairs' backs without open cane; the table tops paler than on the photograph; the new light has to arrive |
+| room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
 | town street with the pink car | `town-car.jpg` | town-4 | 7.7 | 4 |  | the office's even shade lies on the road instead of leaves' spots; the pink car itself only drives by |
