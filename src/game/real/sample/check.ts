@@ -2,7 +2,15 @@
 // that come too near to the body and its clothes. It steers them as the game does, at any picture rate.
 import * as THREE from "three";
 import type { Hero } from "../hero";
+import { Gait } from "../../movement";
 import { Follow, Walk } from "../play";
+
+/** The game's own way of walking (Game.ts, cinematic.ts): 4.4 m/s, with Shift 7.4, off and to a stop within a third of a second. */
+export class Street extends Walk {
+  private gait = new Gait(); private was = 0;
+  put(x: number, z: number, heading: number) { super.put(x, z, heading); this.gait?.sync(heading, 0); this.was = heading; }
+  step(dt: number, x: number, y: number, run: boolean) { const m = Math.hypot(x, y), v = this.gait.step(dt, m > 0.08 ? this.follow.yaw - Math.atan2(x, y) : null, m > 0.08 ? (run ? 7.4 : 4.4 * Math.max(1, m)) : 0); this.at.x += v.vx * dt; this.at.z += v.vz * dt; this.at.y = this.ground.height(this.at.x, this.at.z); this.heading = this.gait.facing; this.speed += (Math.hypot(v.vx, v.vz) - this.speed) * (1 - Math.exp(-dt * 14)); if (this.speed < 0.02) this.speed = 0; let d = this.heading - this.was; d -= Math.round(d / 6.283185) * 6.283185; this.was = this.heading; this.turn += (d / dt - this.turn) * (1 - Math.exp(-dt * 12)); }
+}
 
 /** [seconds, right, forward, run, jump] one after the other */
 export type Keys = [number, number, number, boolean?, boolean?][];
@@ -25,14 +33,14 @@ const top = (m: THREE.SkinnedMesh, v: number) => { const I = m.geometry.getAttri
 const thin = (m: THREE.SkinnedMesh, ids: number[], cell: number) => { const P = m.geometry.getAttribute("position"), seen = new Set<string>(); return ids.filter((v) => { const k = [P.getX(v), P.getY(v), P.getZ(v)].map((x) => Math.floor(x / cell)).join(); return seen.has(k) ? false : (seen.add(k), true); }); };
 
 export interface Told { move: string; fps: number; /** deepest any sole went into the ground, and how far a standing foot floated (cm) */ sink: number; float: number; /** the longest way a standing foot slid, by the point of its sole that moved least: turning on the ball is not sliding (cm) */ slide: number; /** nearest the left and the right hand or forearm came to body and clothes (cm; less than 0: inside) */ hands: [number, number]; at: string; /** biggest jump of the hips' height between two pictures (cm) */ bob: number; /** when each of these was at its worst */ when: { sink: string; float: string; slide: string } }
-export function check(h: Hero, ground: (x: number, z: number) => number, cam: THREE.PerspectiveCamera, moves: string[] = Object.keys(MOVES), rates = [60], start: [number, number, number] = [0, 0, 0], keys?: Keys): Told[] {
+export function check(h: Hero, ground: (x: number, z: number) => number, cam: THREE.PerspectiveCamera, moves: string[] = Object.keys(MOVES), rates = [60], start: [number, number, number] = [0, 0, 0], keys?: Keys, street = false): Told[] {
   const find = (n: string) => { let m: THREE.SkinnedMesh | null = null; h.root.traverse((o) => { if (o.name === n) m = o as THREE.SkinnedMesh; }); return m!; }, skin = find("hero-skin"), wear = find("hero-clothes"), bones = skin.skeleton.bones, inv = skin.skeleton.boneInverses, name = bones.map((b) => b.name), all = (m: THREE.SkinnedMesh) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i);
   // the soles: the lowest points of whatever is on the feet; the hands; the body with its clothes
   const soles = (["l", "r"] as const).map((s) => [skin, wear].map((m) => { const P = m.geometry.getAttribute("position"), v = all(m).filter((i) => P.getY(i) < 0.03 && [`foot_${s}`, `ball_${s}`].includes(name[top(m, i)])), low = v.reduce((a, i) => Math.min(a, P.getY(i)), 9); return { m, v, low }; }).filter((x) => x.v.length)).map((L) => { const low = Math.min(...L.map((x) => x.low)); return L.map((x) => new Skin(x.m, x.v.filter((i) => x.m.geometry.getAttribute("position").getY(i) < low + 0.006))); });
   const arm = (s: string) => [`hand_${s}`, `lowerarm_${s}`], finger = (n: string, s: string) => /^(thumb|index|middle|ring|pinky)_/.test(n) && n.endsWith("_" + s), hands = (["l", "r"] as const).map((s) => [skin, wear].map((m) => new Skin(m, thin(m, all(m).filter((i) => { const n = name[top(m, i)]; return arm(s).includes(n) || finger(n, s); }), 0.008))).filter((x) => x.ids.length));
   const trunk = [skin, wear].map((m) => new Skin(m, thin(m, all(m).filter((i) => /^(pelvis|spine|thigh|calf|clavicle)/.test(name[top(m, i)])), 0.01))), mats = bones.map(() => new THREE.Matrix4()), out: Told[] = [], F = new Follow();
   for (const mv of moves) for (const fps of rates) {
-    const K = keys ?? MOVES[mv], w = new Walk({ resolve: () => {}, height: ground, free: () => 1 }, F), dt = 1 / fps; w.put(...start); h.ground = ground; h.air = null; h.root.position.set(1e4, 0, 1e4); h.update(1 / 60, 0, 0, cam, 700); h.root.position.copy(w.at); h.root.rotation.y = w.heading; for (let i = 0; i < 40; i++) h.update(1 / 60, 0, 0, cam, 700);
+    const K = keys ?? MOVES[mv], w = new (street ? Street : Walk)({ resolve: () => {}, height: ground, free: () => 1 }, F), dt = 1 / fps; w.put(...start); h.ground = ground; h.air = null; h.root.position.set(1e4, 0, 1e4); h.update(1 / 60, 0, 0, cam, 700); h.root.position.copy(w.at); h.root.rotation.y = w.heading; for (let i = 0; i < 40; i++) h.update(1 / 60, 0, 0, cam, 700);
     const told: Told = { move: mv, fps, sink: 0, float: 0, slide: 0, hands: [99, 99], at: "", bob: 0, when: { sink: "", float: "", slide: "" } }, was = [null, null] as ({ x: number; z: number; i: number; k: number; p: Float32Array[] } | null)[], way = [0, 0]; let air: { up: number; vy: number } | null = null, wait = 0, t = 0, y0 = NaN;
     for (const [sec, x, y, run, jump] of K) for (let q = 0, n = Math.max(1, Math.round(sec * fps)); q < n; q++) {
       t += dt; if (jump && !air && !q) { air = { up: 0, vy: 0 }; wait = 0.1; } if (air) { if (wait > 0) { wait -= dt; if (wait <= 0) air.vy = 3.05; } else { air.up += air.vy * dt; air.vy -= 9.81 * dt; if (air.up <= 0) air = null; } }

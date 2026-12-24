@@ -52,5 +52,9 @@ For whoever moves the learner (`play.ts`, `cinematic.ts`)
 
 Pictures: `/home/claude/wt/shots/hero/`
 
-Next (review 3): stopping and starting, the jump, hips against chest, standing alive, fingertips in
+- Stopping: whoever slows down hard is about to stop: the foot in the air comes down ahead, heel first, where it will stand, the
+  hips sink 6 cm and lean back, the other foot follows, the arms swing out. Setting off: 5 to 9 degrees of leaning, short quick steps.
+- `tools/real/film-people.mjs` films anybody in the studio at real speed from any side (its head says how).
+
+Next (review 3): the last of stopping, the jump, hips against chest, standing alive, fingertips in
 the shade, hair and hem that follow late, a look at the taxi. Then the rest of review 2, phones, things to hold, talking close up.
