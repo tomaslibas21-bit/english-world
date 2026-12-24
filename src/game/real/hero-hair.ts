@@ -126,19 +126,19 @@ const LIGHT = (k: string) => `void RE_Direct_Own(const in IncidentLight directLi
   float back = pow(max(0., -dot(L, geometryViewDir)), 5.) * sl; reflectedLight.directDiffuse += sun * back * sqrt(al) * .34; }`;
 const SHADE = `gOwn = 0.; for (int z = 0; z < 4; z++) { float e = z == 0 ? .0009 : z == 1 ? .0030 : z == 2 ? .0068 : .013; float s = 0.; for (int i = 0; i < TAPS; i++) { float r = sqrt((float(i) + .5) / float(TAPS)), a = float(i) * 2.39996 + float(z); s += texture(ownMap, vec3(vOwn.xy + vec2(cos(a), sin(a)) * r * ownR * 1.8, vOwn.z - e)); } gOwn += s / float(TAPS) * (z == 0 ? .34 : z == 1 ? .28 : z == 2 ? .22 : .16); }`;
 const soft = (m: THREE.MeshStandardMaterial, taps: number) => { const f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("gOwn = ownShade();", SHADE.replaceAll("TAPS", String(taps)) + "gOwn = gOwn * ownShade0();").replace("float ph(vec2 p)", "float ownShade0(){ return 1.; }\nfloat ph(vec2 p)"); }; m.customProgramCacheKey = () => key.call(m) + ":soft"; return m; };
-/** single hairs: ribbons that turn to the camera and never get thinner than what one can see */
-export function singleMaterial(L: PersonLook) {
-  return soft(personMaterial(L, { roughness: 0.6, envMapIntensity: 0.55, side: THREE.DoubleSide }, "long-hair", {
+/** single hairs: ribbons that turn to the camera and never get thinner than what one can see; `far`: how many of them are left out from some metres away */
+export function singleMaterial(L: PersonLook, shine = 1, far = 0) {
+  return soft(personMaterial(L, { roughness: 0.6, envMapIntensity: 0.55 * shine, side: THREE.DoubleSide }, `long-hair-${shine}-${far}`, {
     vert: "attribute vec4 aT; attribute vec4 aC; attribute vec3 aQ; varying vec3 vT; varying vec4 vC; varying vec2 vJ;",
-    vertMain: "vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); { vec3 sd = normalize(cross(vT, mvPosition.xyz)); float w = abs(aT.w), one = -mvPosition.z * uPx * 1.0, keep = min(1., aQ.y / one * 1.9), W = max(w, one * mix(.82, .48, aC.a)) * smoothstep(-.06, .06, keep - aQ.x * .999); mvPosition.xyz += sd * sign(aT.w) * W * .5; gl_Position = projectionMatrix * mvPosition; } vC = aC; vJ = vec2(aQ.x, aQ.z);",
-    frag: "varying vec3 vT; varying vec4 vC; varying vec2 vJ; vec3 gT; float gJit;", color: "diffuseColor.rgb = vC.rgb; gJit = vJ.x;", normal: "normal = normalize(vNormal); gT = normalize(vT);", ambient: "irradiance *= vJ.y * 1.42; iblIrradiance *= vJ.y * 1.42; radiance *= vJ.y;", direct: LIGHT("1."),
+    vertMain: `vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); { vec3 sd = normalize(cross(vT, mvPosition.xyz)); float w = abs(aT.w), one = -mvPosition.z * uPx * 1.0, keep = min(1., aQ.y / one * 1.9), W = max(w, one * mix(.82, .48, aC.a)) * smoothstep(-.06, .06, keep * (1. - ${far.toFixed(2)} * smoothstep(.0011, .0028, one)) - aQ.x * .999); mvPosition.xyz += sd * sign(aT.w) * W * .5; gl_Position = projectionMatrix * mvPosition; } vC = aC; vJ = vec2(aQ.x, aQ.z);`,
+    frag: "varying vec3 vT; varying vec4 vC; varying vec2 vJ; vec3 gT; float gJit;", color: "diffuseColor.rgb = vC.rgb; gJit = vJ.x;", normal: "normal = normalize(vNormal); gT = normalize(vT);", ambient: "irradiance *= vJ.y * 1.42; iblIrradiance *= vJ.y * 1.42; radiance *= vJ.y;", direct: LIGHT(shine.toFixed(2)),
   }), L.tier === "pc" ? 5 : 2);
 }
 /** flat locks with many hairs drawn on them, for the body of the hair */
-export function lockMaterial(L: PersonLook) {
-  const m = personMaterial(L, { map: locks(), roughness: 0.6, envMapIntensity: 0.5, side: THREE.DoubleSide, alphaToCoverage: true }, "long-locks", {
+export function lockMaterial(L: PersonLook, shine = 0.8) {
+  const m = personMaterial(L, { map: locks(), roughness: 0.6, envMapIntensity: 0.62 * shine, side: THREE.DoubleSide, alphaToCoverage: true }, `long-locks-${shine}`, {
     vert: "attribute vec4 aT; attribute vec4 aC; varying vec3 vT; varying vec4 vC;", late: "vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); vC = aC;",
-    frag: "varying vec3 vT; varying vec4 vC; vec3 gT; float gJit;", color: "{ vec4 h = texture2D(map, vMapUv); gJit = h.r; float a = h.g * 1.25; a = clamp((a - .45) / max(fwidth(a), .12) + .5, 0., 1.); diffuseColor.rgb = vC.rgb * (.50 + 1.25 * h.r); diffuseColor.a = a; if (a < .06) discard; }", normal: "normal = normalize(vNormal) * (dot(vNormal, vViewPosition) < 0. ? -1. : 1.); gT = normalize(vT);", ambient: "irradiance *= vC.a * 1.42; iblIrradiance *= vC.a * 1.42; radiance *= vC.a;", direct: LIGHT(".8"),
+    frag: "varying vec3 vT; varying vec4 vC; vec3 gT; float gJit;", color: "{ vec4 h = texture2D(map, vMapUv); gJit = h.r; float a = h.g * 1.25; a = clamp((a - .45) / max(fwidth(a), .12) + .5, 0., 1.); diffuseColor.rgb = vC.rgb * (.50 + 1.25 * h.r); diffuseColor.a = a; if (a < .06) discard; }", normal: "normal = normalize(vNormal) * (dot(vNormal, vViewPosition) < 0. ? -1. : 1.); gT = normalize(vT);", ambient: "irradiance *= vC.a * 1.42; iblIrradiance *= vC.a * 1.42; radiance *= vC.a;", direct: LIGHT(shine.toFixed(2)),
   }); m.map!.channel = 0; return soft(m, L.tier === "pc" ? 5 : 2);
 }
 /** Four locks side by side: red how light each hair is, green where there is hair; the hairs thin out towards the tips. */
