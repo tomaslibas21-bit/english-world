@@ -20,7 +20,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.1 | 7 |  | the model's houses are blocks beside the photograph's; the town's plan is plainer; narrow boards on the walls with dark joints; the new light has to arrive |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 | 00:20 | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 |  | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
-| room bank | `room-bank.jpg` | review-14 | 8.0 | 5 | 00:27 | seen with its last light at 23:55: people's hair and hands; the street behind the side window without trees |
+| room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 |  | carpets flat; the ceiling a little less golden; the wall of plants dark |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.9 | 4 | 00:29 | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; the backdrop's palms are cut out hard |
 | room police | `room-police.jpg` | review-14 | 8.1 | 6 |  | the patch of sun in the middle larger than on the photograph; the people's hands and hair |
@@ -48,9 +48,9 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 | 00:32 | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
-| room car-rental | `room-car-rental.jpg` | review-14 | 8.0 | 5 | 00:27 | the first patch of sun glares; the street behind the blind is blurred; the new light has to arrive |
-| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.0 | 5 | 00:27 | table tops paler than on the photograph; the shelf behind the counter less full; view through the windows |
-| room station | `room-station.jpg` | review-14 | 8.0 | 5 | 00:27 | the woman with the newspaper is smoother than on the photograph; the green tiles show no single tiles from afar |
+| room car-rental | `room-car-rental.jpg` | review-14 | 8.3 | 6 |  | the bricks overhead larger than on the photograph; the stand's leaflets lie dark |
+| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.3 | 6 |  | the shelf behind the counter less full; the table's top paler and with fewer marks |
+| room station | `room-station.jpg` | review-14 | 8.0 | 5 |  | the woman with the newspaper is smoother than on the photograph; the green tiles show no single tiles from afar |
 | room museum | `room-museum.jpg` | review-14 | 8.1 | 5 |  | the stela's carving is coarser than on the photograph, the floor mirrors less; visitors a little stiff; the last light has to arrive (made here at 1024, new shapes at 0:20) |
 | room library | `room-library.jpg` | review-14 | 8.3 | 5 | 00:24 | plaster of the right wall greyer than on the photograph; trees where it has coloured houses between them |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |

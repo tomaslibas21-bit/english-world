@@ -46,7 +46,7 @@ const map: Draw = (g, w, h) => { g.fillStyle = "#e6ddc6"; g.fillRect(0, 0, w, h)
 /** The travel poster: the temple on its cliff over the turquoise sea. */
 const RUINS = photo(0, { up: 0.35, aged: 0.6 }), riviera: Draw = (g, w, h) => { RUINS(g, w, h); g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(20,50,70,.45)"; g.shadowBlur = h * 0.012; g.fillStyle = "#fdf3d8"; fit(g, "Riviera Maya", w / 2, h * 0.115, w * 0.86, h * 0.13, SCRIPT); g.shadowBlur = 0; g.fillStyle = "#1f5a4c"; g.fillRect(0, h * 0.93, w, h * 0.07); g.fillStyle = "#f6ead0"; fit(g, "SOL · SELVA · MAR", w / 2, h * 0.966, w * 0.7, h * 0.034, SANS, "800"); };
 export const rental: RoomSpec = {
-  id: "car-rental", face: "n", h: 4.2, views: { front: 16, back: 13, left: 14 }, people, day: 8, exposure: 4.5, outside: 1.6, deep: 0.4, polish: 0.75,
+  id: "car-rental", face: "n", h: 4.2, views: { front: 16, back: 13, left: 14 }, park: { back: 8 }, people, day: 8, exposure: 4.5, outside: 1.6, deep: 0.4, polish: 0.75,
   build(R) {
     const { k, w, d } = R, IN = [-w / 2, -d / 2, w / 2, d / 2], lamp = (p: V3, q: number) => R.lamp(p, q);
     const under = (x: number, y: number, z: number, kind: "enamel", o: Parameters<typeof pendant>[5]) => pendant(Object.create(R, { h: { value: vaultAt(R, 10, x) } }), x, y, z, kind, o);

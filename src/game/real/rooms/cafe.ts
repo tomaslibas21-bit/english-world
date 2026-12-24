@@ -36,7 +36,7 @@ const people: Spot[] = [
   at("vera", 4.46, -4.81, 0.62, "sit", 0.421, { top: "#c98263", bottom: "#efe4d2" }, { busy: { do: "drink" } }), at("beto", 6.82, -4.61, -0.72, "sit", 0.421, { top: "#e6dcc8", bottom: "#4f5a4a" }, { busy: { do: "talk" } }), at("dot", -7.42, 3.95, P / 2, "sit", 0.459, { top: "#8fa39a", bottom: "#3f4a52" }, { busy: { do: "talk" } }), at("vinnie", -5.92, 3.95, -P / 2, "sit", 0.537, { top: "#f0e8d8", bottom: "#4a4a44" }, { busy: { do: "listen" } }),
 ];
 export const cafe: RoomSpec = {
-  id: "sunny-cup", face: "n", h: 4.6, views: { front: 15, right: 13, back: 9 }, people, day: 8, exposure: 4.2, outside: 1.6, deep: 0.45, polish: 0.6,
+  id: "sunny-cup", face: "n", h: 4.6, views: { front: 15, right: 13, back: 9 }, park: { back: 8 }, people, day: 8, exposure: 4.2, outside: 1.6, deep: 0.3, polish: 0.6,
   palettes: { pastaflor: [hex("#8f8676"), hex("#c9a071"), hex("#b85538"), hex("#e6d8c0")], pasta: [hex("#b9694a"), hex("#b9694a"), hex("#b9694a"), hex("#b9694a")] },
   build(R) {
     const { k, w, d } = R;
