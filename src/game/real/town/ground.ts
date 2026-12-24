@@ -52,6 +52,8 @@ const flat = (K: Kits, mat: string, x0: number, z0: number, x1: number, z1: numb
   const nx = Math.max(1, Math.round((x1 - x0) / step)), nz = Math.max(1, Math.round((z1 - z0) / step)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + ((x1 - x0) * i) / nx, b = x0 + ((x1 - x0) * (i + 1)) / nx, c = z0 + ((z1 - z0) * j) / nz, d = z0 + ((z1 - z0) * (j + 1)) / nz; K[zoneOf((a + b) / 2, (c + d) / 2)].rect(mat, [a, y, d], [b - a, 0, 0], [0, 0, c - d], { lm, off: [a, -d], noCast: true, tint }); }
 };
 /** a flat patch with any outline */
+/** The slabs by the taxi stand and the petrol station: greyer and older than those in the centre (after their photograph). */
+const EAST: RGB = [0.79, 0.83, 0.89];
 export const patch = (k: Kit, mat: string, p: P2[], y: number, lm: number, tint?: RGB, holes: P2[][] = []) => { const x0 = p[0][0], z0 = p[0][1]; k.poly(mat, [x0, y, z0], [1, 0, 0], [0, 0, -1], p.map(([x, z]): P2 => [x - x0, z0 - z]), holes.map((h) => h.map(([x, z]): P2 => [x - x0, z0 - z])), { lm, off: [x0, -z0], noCast: true, tint }); };
 const KERB: [number, number][] = [[0.0, 0], [0.012, 0.125], [-0.018, 0.15], [-0.16, 0.152]];
 export const YEL: RGB = mul(C.yellow, 1.25), PALE: RGB = [1.02, 1, 0.96];
@@ -92,7 +94,7 @@ export function buildGround(K: Kits) {
     // (where a bend meets a straight side at a sharp corner, the pavement there is one piece)
     const off = (i: number, j: number): P2 => { const l = left(b.p[i], b.p[i + 1]); return [b.p[j][0] + l[0] * 0.16, b.p[j][1] + l[1] * 0.16]; };
     if (b.id === "park") { patch(K.east, b.pave, [off(0, 1), own[2], own[3], own[4], off(5, 5), inn[5], [102.75, -16.1], inn[1]], WALK_Y, 9); patch(K.east, b.pave, [inn[n - 1], inn[n - 2], [116.4, -47.28], [77.2, -47.28]], WALK_Y, 7); }
-    if (b.id === "airport") { const [c, d] = [inn[12], inn[13]], t = (-16.2 - d[1]) / (c[1] - d[1]); patch(K.east, b.pave, [off(12, 13), own[14], own[15], inn[15], [d[0] + (c[0] - d[0]) * t, -16.2], d], WALK_Y, 24); }
+    if (b.id === "airport") { const [c, d] = [inn[12], inn[13]], t = (-16.2 - d[1]) / (c[1] - d[1]); patch(K.east, b.pave, [off(12, 13), own[14], own[15], inn[15], [d[0] + (c[0] - d[0]) * t, -16.2], d], WALK_Y, 24, EAST); }
     for (let i = 0; i < n; i++) {
       const p = b.p[i], q = b.p[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!w[i]) continue; const d: P2 = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], l = left(p, q), s0 = cut[i], s1 = L - cut[(i + 1) % n], m = Math.max(1, Math.round((s1 - s0) / 12)), at = (s: number, o = 0): P2 => [p[0] + d[0] * s + l[0] * o, p[1] + d[1] * s + l[1] * o];
       for (let j = 0; j < m; j++) {
@@ -100,12 +102,12 @@ export function buildGround(K: Kits) {
         const E = j === m - 1 && into((i + 1) % n) ? at(L + 0.16) : D; k.extrude("concrete", [A[0], 0, A[1]], [E[0], 0, E[1]], KERB, { tint: near || forecourt ? YEL : PALE, lm: 6 }); if (b.bare?.(i)) continue;
         // the pavement: mitred where the outline turns
         const ends = (s: number, first: boolean): P2 => { if (first && j === 0) return inn[i]; if (!first && j === m - 1) return inn[(i + 1) % n]; return at(s, w[i]); };
-        const I0 = ends(a, true), I1 = ends(c, false), O0 = j === 0 && into(i) ? own[i] : at(a, 0.16), O1 = j === m - 1 && into((i + 1) % n) ? own[(i + 1) % n] : at(c, 0.16), stand = A[0] > 103 && A[0] < 134 && A[1] > -13.5 && A[1] < 0; patch(k, b.pave, [O0, O1, I1, I0], WALK_Y, stand ? 26 : A[0] > 180 ? 1 : 9);
+        const I0 = ends(a, true), I1 = ends(c, false), O0 = j === 0 && into(i) ? own[i] : at(a, 0.16), O1 = j === m - 1 && into((i + 1) % n) ? own[(i + 1) % n] : at(c, 0.16), stand = A[0] > 103 && A[0] < 134 && A[1] > -13.5 && A[1] < 0; patch(k, b.pave, [O0, O1, I1, I0], WALK_Y, stand ? 26 : A[0] > 180 ? 1 : 9, b.id === "airport" ? EAST : undefined);
       }
       // the rounded corner at this side's end
       const r = cut[(i + 1) % n]; if (r) { const e = b.p[(i + 2) % n], c0 = at(s1), dd = left(q, e), ctr: P2 = [c0[0] + l[0] * r, c0[1] + l[1] * r], a0 = Math.atan2(c0[1] - ctr[1], c0[0] - ctr[0]), arc = (rad: number) => Array.from({ length: 7 }, (_, j): P2 => { const t = a0 - (j / 6) * Math.PI / 2; return [ctr[0] + Math.cos(t) * rad, ctr[1] + Math.sin(t) * rad]; }), K0 = arc(r), k = K[zoneOf(ctr[0], ctr[1])]; const ramp = !STAY.some(([x, z]) => Math.abs(x - ctr[0]) < 1.5 && Math.abs(z - ctr[1]) < 1.5), dip = (j: number) => (ramp && j > 0 && j < 6 ? -RAMP.low : 0); if (ramp) RAMPS.push({ x: ctr[0], z: ctr[1], a: [-l[0], -l[1]], b: [-dd[0], -dd[1]] }); for (let j = 0; j < 6; j++) k.extrude("concrete", [K0[j][0], dip(j), K0[j][1]], [K0[j + 1][0], dip(j + 1), K0[j + 1][1]], KERB, { tint: YEL, lm: 6 }); const I = inn[(i + 1) % n], O = arc(r - 0.16);
         // (the corner comes down to the road: whoever pushes a pram or sits in a wheelchair gets over the crossing)
-        if (ramp) { const In = arc(RAMP.r); k.grid("concrete", [O.map((q, j): V3 => [q[0], WALK_Y + dip(j), q[1]]), In.map((q): V3 => [q[0], WALK_Y, q[1]])], { lm: 9, noCast: true, tint: [0.97, 0.93, 0.86] }); patch(k, b.pave, [O[0], ...In, O[6], I], WALK_Y, 9); } else patch(k, b.pave, [...O, I], WALK_Y, 9); const V = b.p[(i + 1) % n], end = arc(r)[6], both = brick(c0[0] - l[0] * 0.5, c0[1] - l[1] * 0.5) && brick(end[0] - dd[0] * 0.5, end[1] - dd[1] * 0.5); patch(k, both ? "adoquin" : "asphalt", [c0, V, ...[...K0].reverse().slice(0, 6)], ROAD_Y - 0.002, 7); }
+        if (ramp) { const In = arc(RAMP.r); k.grid("concrete", [O.map((q, j): V3 => [q[0], WALK_Y + dip(j), q[1]]), In.map((q): V3 => [q[0], WALK_Y, q[1]])], { lm: 9, noCast: true, tint: [0.97, 0.93, 0.86] }); patch(k, b.pave, [O[0], ...In, O[6], I], WALK_Y, 9, b.id === "airport" ? EAST : undefined); } else patch(k, b.pave, [...O, I], WALK_Y, 9, b.id === "airport" ? EAST : undefined); const V = b.p[(i + 1) % n], end = arc(r)[6], both = brick(c0[0] - l[0] * 0.5, c0[1] - l[1] * 0.5) && brick(end[0] - dd[0] * 0.5, end[1] - dd[1] * 0.5); patch(k, both ? "adoquin" : "asphalt", [c0, V, ...[...K0].reverse().slice(0, 6)], ROAD_Y - 0.002, 7); }
     }
     // inside
     if (b.id === "zocalo") { patch(K.centre, "plaza", box(7.7, -47.3, 49.4, -16.2), WALK_Y, 10); flat(K, "pavers", 49.4, -47.3, 62.8, -16.2, WALK_Y, 9); continue; }

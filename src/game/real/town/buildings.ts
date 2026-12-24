@@ -171,7 +171,7 @@ function cantina(k: Kit, b: Lot) {
 }
 /** What the photographs of these places have and the shapes can't give: full colours on walls that look away from the sun, broken shade on the paving (patina.ts). */
 function shades(K: Kits) {
-  for (const [id, how] of [["sophie", [1.35, 1.75, 1.85]], ["dan", [1.55, 1.4, 1.2]], ["house3", [1.5, 1.45, 1.4]], ["gas", [1.25, 1.35, 1.45]]] as [string, RGB][]) inShade(id === "gas" ? K.east : K.south, lot(id), how);
+  for (const [id, how] of [["sophie", [1.35, 1.75, 1.85]], ["dan", [1.55, 1.4, 1.2]], ["house3", [1.5, 1.45, 1.4]], ["gas", [1.55, 1.66, 1.82]]] as [string, RGB][]) inShade(id === "gas" ? K.east : K.south, lot(id), how);
   // the pavement before the families' houses lies in their own shade
   ground(K.south, "sun", -42, 44.35, 44, 3.5, { seed: 7, n: 1.12 }); ground(K.south, "sun", 22, 44.35, 13, 3.5, { seed: 7, n: 1.12 });
   // the avenue in the shade of the tall office: only as far as that shade reaches (it leans to the east), in strips
