@@ -793,6 +793,9 @@ export class Rides {
     o.ch.recline = 0;
   }
 
+  /** How far getting in, driving or getting out has come, for a look that draws the rides itself (src/game/real/): read only. */
+  get step() { return { phase: this.phase as string, t: this.phaseT }; }
+
   /** The player gets out (braking first if it still rolls). False if there is nowhere to stand. */
   leave(): boolean {
     const r = this.riding;
