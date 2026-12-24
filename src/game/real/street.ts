@@ -3,6 +3,7 @@
 // and people are in their own files.
 import { Kit, rng, type RGB, type V3 } from "./kit";
 import { bars, dripNose, shutterLeaf, shutterTurns } from "./town/fittings";
+import { ironPost } from "./town/parts";
 import { wall as yearsOn } from "./town/patina";
 import { shag, slope } from "./town/thatch";
 
@@ -168,7 +169,7 @@ export function buildAirport(k: Kit) {
   for (const z of [-15.4, -14.4, -1.2, 1.6]) k.lathe("steel", 131.0 + (z > -5 && z < 1 ? 0 : 0), 0.15, z, [[0.085, 0], [0.085, 0.8], [0.075, 0.86], [0.045, 0.9], [0, 0.91]], 14, { tint: hex("#4c5a5e"), lm: 8 });
   for (const z of [0.18, 1.72]) k.tube("steel", [[125.95, 0.15, z], [125.95, 3.02, z]], 0.028, 10, { tint: hex("#8c979a"), lm: 6 }); k.box("steel", 125.95, 2.36, 0.95, 0.04, 0.56, 1.5, { tint: C.green, lm: 8, bevel: 0.006, skip: "" });
   for (const [x, z] of [[118.2, 0.2], [103.5, 0.05], [134.6, -33.3], [107.6, -19.9], [90, 0], [90, -15.7]]) {
-    k.lathe("steel", x, 0.15, z, [[0.17, 0], [0.17, 0.1], [0.12, 0.18], [0.09, 0.5], [0.065, 0.6], [0.05, 0.75], [0.042, 3.3], [0.07, 3.36], [0.05, 3.42], [0.09, 3.5]], 12, { tint: C.iron, lm: 5 });
+    ironPost(k, x, z, 0.15);
     k.lathe("gloss", x, 3.62, z, [[0.09, 0], [0.17, 0.08], [0.21, 0.22], [0.17, 0.37], [0.08, 0.45], [0, 0.46]], 16, { tint: [0.95, 0.9, 0.8], lm: 4 });
   }
 }
