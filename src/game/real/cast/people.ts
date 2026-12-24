@@ -199,7 +199,7 @@ export const PEOPLE: Record<string, Look> = {
   aduana: { face: { skin: "#c08b62", lips: ["#a5564a", 0.2], blush: 0.45, brow: lady("#3a2417") }, hair: braid("#4a2f1f", { long: 0.40, over: 1, tie: "#26365a", bow: true, tips: "#6b472d", lights: 0.3 }),
     wear: { top: short("#33486a", { band: undefined, pockets: two, buttons: "#26365a" }), bottom: trousers("#2a3a56", "#1d1f26", { buckle: "#a4aab2" }), shoes: "#17161a", with: [{ kind: "patch", color: "#4a5a7c" }, { kind: "boards", color: "#8a93a4", stripe: "#26365a" }, { kind: "shield", x: 0.094, y: 1.248 }, { kind: "tag", name: "Medina", x: -0.094, y: 1.245, back: "#c4c8ce", edge: "#8f959e" }, studs] }, nature: { warm: 0.4, lively: 0.45 }, work: null },
   // Don Memo, the cantina (he has no portrait: as npcs.ts says)
-  memo: { face: { skin: "#99653f", age: 0.55, blush: 0.3, brow: man("#5e5751", { thick: 1.2 }), beard: [{ style: "moustache", color: "#8f8982", grey: 0.5, long: 0.013, full: 1.15 }] }, hair: { style: "short", color: "#8a847d", grey: 0.45, white: "#bdb8b1", long: 0.032, fade: 0.40, volume: 0.5, back: 0.004 },
+  memo: { face: { skin: "#99653f", age: 0.55, blush: 0.3, brow: man("#5e5751", { thick: 1.2 }), beard: [{ style: "moustache", color: "#857f6e", grey: 0.35, long: 0.013, full: 1.15 }] }, hair: { style: "short", color: "#8a847d", grey: 0.45, white: "#bdb8b1", long: 0.032, fade: 0.40, volume: 0.5, back: 0.004 },
     wear: { top: guayabera("#e6d8ba"), bottom: trousers("#363330"), shoes: "#3a2a20" }, nature: { warm: 0.75, lively: 0.6 }, work: null },
 
   // Sara, a colleague one sees on the video call: long black hair, gold hoops, a raspberry sweater

@@ -16,7 +16,7 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const BAR = { top: 1.098, tray: V3(-1.60, 1.098, -3.44), cup: V3(-0.100, 0.0125, 0.005), plate: V3(0.105, 0.0125, 0), me: V3(-1.76, 0, -3.925), turn: 0.13, push: 0.265, over: -1.57, seat: V3(-1.45, 0, -2.46) };
 const bar = { cup: BAR.tray.clone().add(BAR.cup), served: V3(BAR.over + BAR.cup.x, BAR.top + 0.012, BAR.tray.z + BAR.push), seat: BAR.seat, aside: V3(-0.22, 0, -2.24), intro: V3(1.55, 0, -4.10) };
 /** The billiard table is where the game has it; only the camera stands lower, so that one sees the room and the players too (and the table is larger where the screen is low). */
-export const TABLE_EYE = { pos: V3(0.44, 3.66, 3.02), look: V3(0.30, 0.84, 0), fov: 48, rate: 8 };
+export const TABLE_EYE = { pos: V3(0.24, 3.42, 2.52), look: V3(0.14, 0.84, 0), fov: 48, rate: 8 };
 /** The camera's place during a match: the game goes by this very point, so the scene may move it (to the other side, when somebody leans over the table there). */
 export const TABLE_NOW: { eye: THREE.Vector3; x: number } = { eye: V3(0.46, 3.66, 2.86), x: 0.46 };
 /** The workout: the two stand side by side on the mat and look towards the windows at the avenue, from where one sees them (behind them the painted wall and the ring); floor work they do half turned, so that one sees the line of the body. */
@@ -34,7 +34,7 @@ const on: Record<string, () => () => void> = {
     return () => { delete KARAOKE_VIEW.preview; delete KARAOKE_VIEW.aim; for (const k of Object.keys(was) as (keyof typeof bar)[]) M[k].copy(was[k]); Object.assign(CEIBA_PASTRY_TRAY, tray); delete COUNTER_VIEW.work; delete COUNTER_VIEW.edges; };
   },
   gym: () => { const was = structuredClone(GYM_STAGE); Object.assign(GYM_STAGE, structuredClone(MAT)); GYM_DRAWN.on = true; return () => { Object.assign(GYM_STAGE, was); GYM_DRAWN.on = false; delete GYM_DRAWN.hit; }; },
-  "pool-hall": () => { TABLE_SHOT.stage = () => { const p = TABLE_NOW.eye.copy(TABLE_EYE.pos); const l = TABLE_EYE.look.clone(); if (innerWidth < innerHeight) { p.set(0.24, 4.45, 2.05); l.x = 0; } TABLE_NOW.x = p.x; return { ...TABLE_EYE, pos: p, look: l }; }; TABLE_SHOT.above = (w, h) => (w > 480 ? h * 0.19 : 0); TABLE_SHOT.below = (w, h) => (w > 480 ? h * 0.10 : 0); CABINET_LOOK.stepUp = true; return () => { delete TABLE_SHOT.stage; delete TABLE_SHOT.above; delete TABLE_SHOT.below; delete CABINET_LOOK.stepUp; }; },
+  "pool-hall": () => { TABLE_SHOT.stage = () => { const p = TABLE_NOW.eye.copy(TABLE_EYE.pos); const l = TABLE_EYE.look.clone(); if (innerWidth < innerHeight) { p.set(0.24, 4.45, 2.05); l.x = 0; } TABLE_NOW.x = p.x; return { ...TABLE_EYE, pos: p, look: l }; }; TABLE_SHOT.above = (w, h) => (w > 480 ? h * 0.135 : 0); TABLE_SHOT.below = (w, h) => (w > 480 ? h * 0.10 : 0); CABINET_LOOK.stepUp = true; return () => { delete TABLE_SHOT.stage; delete TABLE_SHOT.above; delete TABLE_SHOT.below; delete CABINET_LOOK.stepUp; }; },
 };
 /** The room `id` is drawn by us now (null: none). */
 export function marks(id: string | null, o?: { tier: Tier; at: string }) {
