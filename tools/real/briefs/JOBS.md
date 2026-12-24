@@ -89,5 +89,5 @@ write `done` and the time. When none of the others is free: the last line, which
 | Driving 2: getting in over the door, nothing vanishes in sight, brake lamps, smoke | `review-18.md` B | taken, 24 Dec 21:59 |
 | Movement 5: feet that stay where they stand, jump and landing, turning round | `review-19.md` A | taken, 24 Dec 22:00 |
 | Movement 6: nothing before the learner, hands, hair, cloth, eyes | `review-19.md` B | taken, 24 Dec 22:01 |
-| Driving 3: how a car is built, the taxi's inside and its shots | `review-18.md` C | free |
+| Driving 3: how a car is built, the taxi's inside and its shots | `review-18.md` C | taken, 24 Dec 22:05 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
