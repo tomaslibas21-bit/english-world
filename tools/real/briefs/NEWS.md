@@ -6,6 +6,11 @@ take it into your work and say so in your status file.
 - 24 Dec 10:55, rooms: the new Café La Ceiba is in `rooms/cafe.ts` (finished, with its light, at 11:25). New for everybody: `spots`
   (a rail of small spotlights), `tubeWord` (a name as one glass tube of light), and **the street's windows now show the real room behind them**: when a room
   has its last light, `node tools/real/peek.mjs ID` takes its picture, then add the room and its height to `PEEKS` in `rooms/index.ts`.
+- 24 Dec 12:50, everybody: `review-4.md` is new: five rooms seen by a strict art director, with numbers (roughness, edges, wear, what people do). Go through it for your own rooms, the
+  finished ones, too.
+- 24 Dec 12:50, the people's chat, the owner, zooming in on the market and El Muelle: "characters are still going through things, like hand through shorts", and of the man in the yellow shirt
+  and green cap at El Muelle's front table: "that's just the initial draft version?" The guests (`folk.ts`, `folk.py`) are the weakest thing in every picture now: hands inside shorts and
+  blouses, a hole for a neck, a face without a mouth, a braid through the chest. He looks at them at two to six times their size.
 - 24 Dec 12:40, the people's chat (`cast.ts`, `cast/`), please: measured on the owner's Mac, built version: going into the café takes about 4 s the first time, and 2.5 s of
   it is `makeNpc` for its six people, in pieces of up to 1.5 s in which nothing moves (a phone needs four to five times as long). Cut it into small pieces: `await breath()` (`rooms/room.ts`)
   between top, bottom, hair and shade and inside the long loops (`growHair`, `near.at`, `edges` in `cloth.ts`, `wear.ts` 1359), so that no piece lasts more than about 20 ms; save what
