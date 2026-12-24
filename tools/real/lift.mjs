@@ -22,7 +22,7 @@ for (const id of ids) {
   for (const k of at) { await go(k); await keep(""); }
   if (E.ANSWER === "yes" || E.ANSWER === "no") { for (let i = 0; i < 200 && !(await st()).choices?.length; i++) { await page.evaluate(() => window.QUICK(4)); await page.waitForTimeout(40); } await keep("-choice"); await page.evaluate((k) => window.__ew.game.road.action("choose", k), "rd_a_" + E.ANSWER); await page.waitForTimeout(100);
     const from = n; for (const k of (E.AFTER ?? (E.ANSWER === "no" ? "2,8,16,24,32,40,50" : "2,20,40,60,90,130")).split(",").map(Number)) { await go(from + k); await keep("-" + E.ANSWER); }
-    if (E.WAY) { for (let i = 0; i < 200 && (await st()).phase !== "briefing"; i++) { await page.evaluate(() => window.QUICK(4)); await page.waitForTimeout(40); } await keep("-brief"); await page.evaluate((way) => window.__ew.game.road.startWay(way), E.WAY); for (let i = 0; i < 400 && (await st()).phase !== "drive"; i++) { if (i < 40 && i % 5 === 0) await keep("-load"); else await page.evaluate(() => window.STEP(1)); await page.waitForTimeout(60); } for (let i = 0; i < 4; i++) { await keep("-drive"); await go(n + 10); } } }
-  await page.evaluate(() => { window.__ew.game.modeExit(); window.QUICK(3); }); await keep("-back");
+    if (E.WAY) { for (let i = 0; i < 200 && (await st()).phase !== "briefing"; i++) { await page.evaluate(() => window.QUICK(4)); await page.waitForTimeout(40); } await keep("-brief"); await page.evaluate((way) => window.__ew.game.road.startWay(way), E.WAY); for (let i = 0; i < 400 && (await st()).phase !== "drive"; i++) { if (i < 40 && i % 10 === 0) await keep("-load"); else await page.evaluate(() => window.STEP(1)); await page.waitForTimeout(60); } for (let i = 0; i < 4; i++) { await keep("-drive"); await go(n + 10); } } }
+  await page.evaluate(() => { window.__ew.game.modeExit(); window.QUICK(3); }); await keep("-back"); await go(n + 20); await keep("-later");
 }
 await close(); process.exit(0);

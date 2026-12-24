@@ -36,11 +36,12 @@ const v1 = new THREE.Vector3(), m4 = new THREE.Matrix4(), ONE = new THREE.Vector
 export class Fleet {
   readonly group = new THREE.Group(); readonly live: Live[] = []; readonly hits: Hit[] = []; crowd: Crowd | null = null; led: Led | null = null; private doors = false; /** what of them throws a shadow just now */ readonly casts: THREE.Object3D[] = []; private view = new THREE.Frustum(); private ball = new THREE.Sphere(); private seed = 7; private changed = false;
   constructor(readonly garage: Garage, readonly G: DriveSource, readonly stage: Stage) {
-    this.group.name = "real-fleet"; const add = (id: string, model: string, paint: string, ride: Ride | null, traffic: TrafficCar | null, inside?: string) => { this.live.push({ id, model, paint: PAINT[paint] ?? paint, inside, ride, traffic, car: null, stance: new Stance(), W: { front: 1.3, back: -1.3, side: 0.75, r: 0.32 }, going: { v: 0, steer: 0 }, side: 0, ahead: 0, shown: false, d: 1e6, casts: [], crew: [], was: { h: 0, v: 0, steer: 0, yaw: 0 }, seen: new WeakSet(), broken: false, blinkT: 0, still: false, rests: false, restT: 0, dark: null }); };
+    this.group.name = "real-fleet"; const add = this.add;
     for (const r of G.rides.list) if (r.kind === "car") add(r.id, "convertible", r.tint, r, null); if (G.taxi) add("taxi", "taxi", "#ffffff", G.taxi.car, null);
     HOMES.forEach((c, i) => { const r = G.rides.find(`parked-${i}`); if (r) add(r.id, kind(c.model, i), near(c.x, c.z)?.[4] ?? c.color, r, null); });
     for (const t of G.ambient.traffic) add(`traffic-${t.index}`, kind(t.model ?? t.kind, t.index), t.kind === "bus" ? "#2a8c88" : t.color, null, t); // (the game's bus is green by its model)
   }
+  private add = (id: string, model: string, paint: string, ride: Ride | null, traffic: TrafficCar | null, inside?: string) => { this.live.push({ id, model, paint: PAINT[paint] ?? paint, inside, ride, traffic, car: null, stance: new Stance(), W: { front: 1.3, back: -1.3, side: 0.75, r: 0.32 }, going: { v: 0, steer: 0 }, side: 0, ahead: 0, shown: false, d: 1e6, casts: [], crew: [], was: { h: 0, v: 0, steer: 0, yaw: 0 }, seen: new WeakSet(), broken: false, blinkT: 0, still: false, rests: false, restT: 0, dark: null }); };
   of(r: Ride | null): Live | null { return r ? this.live.find((l) => l.ride === r) ?? null : null; }
   /** makes a car (the first time it is wanted) */
   ready(l: Live): Car { if (l.car) return l.car; const c = (l.car = this.garage.make(l.model, l.paint, l.inside)); l.W = stands(c); l.dark = c.root.getObjectByName("car-shade") as THREE.Mesh ?? null; if (l.dark) l.dark.castShadow = false; this.group.add(c.root); c.root.visible = false; if (c.shade) { const m = new THREE.Mesh(c.shade); m.matrixAutoUpdate = false; m.matrix = c.body.matrixWorld; l.casts.push(m); } else c.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.visible && !(m.material as THREE.Material).transparent) l.casts.push(m); }); return c; }
@@ -51,11 +52,14 @@ export class Fleet {
   /** `me`: the learner's place; `mine`: the car they are in */
   update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, mine: Ride | null, wet: (r: Ride) => number | null) {
     const G = this.G, pc = this.stage.tier === "pc", far = pc ? 270 : 190, D = G.rides["crashEffects"]["damage"], now = G.rides["crashEffects"]["now"]; this.view.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.casts.length = 0; this.hits.length = 0; if (dt > 0) this.seed++;
+    // (a car the game has put there since: the taxi one comes back in from the desert)
+    const extra = G.rides["modeCars"]; for (const r of extra.keys()) if (!this.of(r)) this.add(r.id, r.model ?? "sedan", r.model === "taxi" ? "#ffffff" : r.tint, r, null);
     for (const l of this.live) {
       const r = l.ride, t = l.traffic, P = l.id === "taxi" ? this.led : null, x = P ? P.x : r ? r.m.x : t!.x, z = P ? P.z : r ? r.m.z : t!.mesh.position.z; l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked ? Number(r.id.slice(7)) : -1;
       let on = l.d < far || (r !== null && r === mine) || P !== null; if (t) on = on && t.hidden <= 0 && t.mesh.visible && x > -262 && x < 300;
       if (parked >= 0) { // (as long as nobody has touched it the town's own parked car stands there)
         const moved = r === mine || Math.abs(x - r!.home.x) + Math.abs(z - r!.home.z) + Math.abs(wrap(r!.m.heading - r!.home.rot)) > 0.01 || D.has(r!); if (moved !== l.still && (moved || l.d > 26 || !l.car)) { l.still = moved; this.stage.cars.hide(parked, moved); this.changed = true; } if (!l.still) { if (l.car) l.car.root.visible = false; l.shown = false; if (Math.hypot(x - me.x, z - me.z) < 7 && !l.car) this.ready(l); continue; } on = true; }
+      if (r && r.model && parked < 0 && l.id !== "taxi" && !extra.has(r)) on = false;
       if (!on) { if (l.shown) { l.shown = false; l.car!.root.visible = false; if (t) this.crew(l, false); } continue; }
       const c = this.ready(l), fresh = !l.shown; if (fresh) { l.shown = true; c.root.visible = true; l.stance.snap(); l.was.h = r ? r.m.heading : t!.mesh.rotation.y; l.was.v = t?.speed ?? 0; }
       // ---- how it goes

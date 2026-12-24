@@ -707,7 +707,8 @@ export class RoadView {
     gate?.present(this.camera, this.cameraMotion.speed);
     passing?.present(this.camera, this.cameraMotion.speed);
     this.sky.mesh.position.copy(this.camera.position);
-    if (!this.film?.draw(renderer as THREE.WebGLRenderer, gate, passing)) renderer.render(this.scene, this.camera);
+    // (while the other way of drawing gets ready the last picture of the town stays on)
+    if (!this.film?.draw(renderer as THREE.WebGLRenderer, gate, passing) && !this.preparing) renderer.render(this.scene, this.camera);
     const points = roadPointsAnchor.node;
     if (points && this.joy) {
       const at = this.pointsProjection.copy(this.chaseCenter);
