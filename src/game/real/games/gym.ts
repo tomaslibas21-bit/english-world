@@ -21,7 +21,7 @@ const WIDE = [[12, -16, -8, 0], [-7, 0, 0], [-6, 1, 0], [-6, 1, 0], [-7, 1, 0]];
 /** how high the mat's leather lies */ const MAT = 0.0292, qa = Q4(),  va = V3(), vb = V3(), vc = V3();
 
 /** Seconds: until the exercise itself begins (the feet are on their way already), what it takes to stand as before, one step. */
-const INTO = 0.14, OUT = 0.24, STEP = 0.23;
+const INTO = 0.22, OUT = 0.36, STEP = 0.34;
 /** One of the two: their exercise with its clock, and the shade under them. */
 class Athlete {
   readonly body: Trainee; private move: GyMoveId | null = null; private next: GyMoveId | null = null; private t = 0; private turned = 0; private from = 0; private joined = false; private leaving = false; private hits = 0; private rot = 0; private rest = 0; private clock = Math.random() * 6; /** hands on the hips (0 to 1), as a trainer waits */ akimbo = 0; private hips = 0;
@@ -48,7 +48,7 @@ class Athlete {
   /** On their way back to where they wait (not if the next call has come already). */
   private get out() { return !!this.move && this.leaving; }
   /** Where the body and each foot are between waiting and the exercise: the feet go one after the other. */
-  private when() { const t = this.t, e = t - INTO - this.long, a = this.lead ? 0 : 1, foot = (x: number) => clamp(x / STEP, 0, 1), two = (x: number, y: number): [number, number] => (a ? [y, x] : [x, y]); return this.out ? { on: 1 - ss(-0.14, OUT, e), steps: two(foot(e + 0.18), foot(e - OUT + STEP)), out: true, turned: this.turned, goal: this.goal } : { on: this.joined ? 1 : ss(0, 0.28, t), steps: two(foot(t), foot(t - 0.13)), out: false, turned: this.turned, goal: this.goal }; }
+  private when() { const t = this.t, e = t - INTO - this.long, a = this.lead ? 0 : 1, foot = (x: number) => clamp(x / STEP, 0, 1), two = (x: number, y: number): [number, number] => (a ? [y, x] : [x, y]); return this.out ? { on: 1 - ss(-0.14, OUT, e), steps: two(foot(e + 0.20), foot(e - OUT + STEP)), out: true, turned: this.turned, goal: this.goal } : { on: this.joined ? 1 : ss(0, 0.36, t), steps: two(foot(t), foot(t - 0.22)), out: false, turned: this.turned, goal: this.goal }; }
   private spot(c: string): V { const P = this.fig.p.P, M = this.fig.root.matrixWorld, o = c === "right" ? SIDE : 0; if (c === "palm") va.copy(P[HAND]).add(P[HAND + SIDE]).multiplyScalar(0.5); else if (c === "jack") va.copy(P[BALL]).add(P[BALL + SIDE]).multiplyScalar(0.5); else va.copy(P[BALL + o]); return va.setY(0).applyMatrix4(M).setY(MAT).clone(); }
   private pose() {
     const m = this.move && this.t >= 0 ? this.move : null; this.body.palms[0].k = this.body.palms[1].k = this.body.fists = 0; if (!m) this.body.ready(this.clock, this.rest, this.lead ? 1 : 0, 0.75 * this.rest); else { this.body.stand(this.clock, this.rest, this.lead ? 1 : 0, 0.75 * this.rest); this.body.lay(m, this.u, this.when()); } const M = this.fig.root; M.updateWorldMatrix(true, false);
