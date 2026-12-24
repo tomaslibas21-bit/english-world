@@ -29,7 +29,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Play it through, from the first situation to the last | `playthrough.md` | taken, 24 Dec 14:10 |
 | Town: west | `town.md` | done, 24 Dec 14:42 |
 | Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | taken, 24 Dec 14:42 |
-| Games B: lotería, karaoke, cinema | `games.md` | free |
+| Games B: lotería, karaoke, cinema | `games.md` | taken, 24 Dec 14:42 |
 | Town: small life | `town.md` | free |
 | The sound of the place | `sound.md` | free |
 | Games D: gym, photo walk, phone, library | `games.md` | free |
