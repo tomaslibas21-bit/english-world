@@ -87,4 +87,4 @@ For Tomas: At the billiard table the man no longer jumps into his pose. He walks
 
 ## Fourth round, arcade: 25 Dec 0:00
 Reading the list (`near`) one looks from the learner's left at shoulder height, as on the photograph: glass, stick, both hands and his face. The eye goes by the glass (`stop: 0.56`), so shirt and wall in the sun are not white any more. On phones held upright as before.
-Open: a spot of skin shows through the shirt at the front of the right shoulder (phones).
+On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts`): it came through as a spot when both arms reach ahead.
