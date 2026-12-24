@@ -2,6 +2,7 @@
 // church on its hill, fields, the lagoon, jungle and hills. Seen from every street, roof, boat and beach, never walked on. It has no light
 // maps: one picture of its shade, drawn once, and the sky's light as numbers (shade.ts). What stands where: plan.ts.
 import * as THREE from "three";
+import { cells } from "../thrift";
 import type { Look } from "../materials";
 import { rng, type RGB } from "../kit";
 import { Build, builtMaterial } from "./build";
@@ -48,7 +49,7 @@ export function makeFar(renderer: THREE.WebGLRenderer, look: Look): Far {
   // maize: rows of cut-out plants
   for (const [x, z, w, d, a] of MILPAS) { const C = Math.cos(a), S = Math.sin(a), n = Math.round(d / (pc ? 2.4 : 4)); for (let i = 0; i <= n; i++) { const e = -d / 2 + (i * d) / n, p = (u: number): [number, number, number] => { const X = x + C * u + S * e, Z = z - S * u + C * e; return [X, H(X, Z) - 0.05, Z]; }; for (let u = -w / 2; u < w / 2 - 1; u += 8) { const A = p(u), B = p(Math.min(w / 2, u + 8)); cut.quad(A, B, [B[0], B[1] + 2.1, B[2]], [A[0], A[1] + 2.1, A[2]], "maize", [1, 1, 1], [0.35, 1], [i * 0.7, 0, i * 0.7 + 8, 3]); } } }
   const M = builtMaterial(look.tier, sheets), MC = builtMaterial(look.tier, sheets, { cut: true }), solid = b.meshes(M, 150, "built"), holes = cut.meshes(MC, 0, "cut"); for (const o of holes) o.castShadow = false; group.add(...solid, ...holes, wires(W, look));
-  const trees = farTrees(look.tier), t2 = performance.now(), land = makeLand(look, trees.map(([x, , z, s, , k]) => [x, z, (k.startsWith("palm") ? 2.6 : 4.4) * s])), roads = makeRoads(look), jungle = makeJungle(look.tier), cars = new Cars(look, sheets), life = new Life(look, sheets); group.add(life.group, land, roads.mesh, jungle, makeShallows(look.tier, look.time), cars.o);
+  const trees = farTrees(look.tier), t2 = performance.now(), land = makeLand(look, trees.map(([x, , z, s, , k]) => [x, z, (k.startsWith("palm") ? 2.6 : 4.4) * s])), roads = makeRoads(look), jungle = makeJungle(look.tier), cars = new Cars(look, sheets), life = new Life(look, sheets); group.add(life.group, land, ...(pc ? [roads.mesh, jungle] : [...cells(roads.mesh, 130), ...cells(jungle, 130)]), makeShallows(look.tier, look.time), cars.o);
   const tri = (o: THREE.Mesh) => o.geometry.index!.count / 3; let rt: THREE.WebGLRenderTarget | null = null; group.updateMatrixWorld(true);
   return { group, update: (dt) => { cars.update(dt); life.update(dt); }, shade(r, all) { rt?.dispose(); rt = drawShade(r, all, pc ? 4096 : 2048, new THREE.Vector3(-300, -1, -130), new THREE.Vector3(420, 34, 345)); }, stat: { built: b.tris, cut: cut.tris, wires: W.length, land: tri(land), roads: roads.tris, jungle: tri(jungle), trees: trees.length, sheets: Math.round(t1 - t0), houses: Math.round(t2 - t1), ground: Math.round(performance.now() - t2) }, dispose() { rt?.dispose(); noShade(); } };
 }

@@ -23,7 +23,10 @@ Done
 - **People are made beside the page** (`cast/shapes.ts` in a worker, `cast/ahead.ts`): bodies, clothes, hair, 1 to 2.5 s a person that stopped the page. What is left on the page: some 100 ms a person (materials, eyes).
 - **Shaders at the start on a phone: 398, now 254.** The game's own look isn't drawn any more before this one is ready (70), and the picture that shiny things mirror is taken with one plain
   drawing for all (`glance.ts`: 72 in town, 20 in each room; the finished pictures differ by half a percent of brightness). The painted surfaces' brushes are made side by side.
+- **Triangles in town on phones: 100,000 fewer in every picture.** Kerbs, tree frames, the far roads and the jungle lay all over town in one piece each and were drawn whole, wherever one looked: they are cut into squares now (`cells` in `thrift.ts`).
+  `node tools/real/heavy_places.mjs [place,…]` names the heaviest kinds. Without the learner (60,000 to 90,000): the avenue in the east 430,000 (before 530,000), the side street 360,000, Don Rigo's stand 400,000 and every third picture 128,000 for his own shade, all others 60,000 to 340,000.
 
 Rules for everybody
+- Something that lies all over town in one shape: `cells(mesh, 24)`, so that only what one looks at is drawn.
 - A new shadow picture: `depths(w, h, depthTexture)`. A sheet drawn once: `sheetOnce(texture)`, but not for sheets kept in a variable of the file for good (when the card loses everything they are needed again).
 - Painted surfaces: only through `paintSurfaces`, given back with `freeSurfaces`.
