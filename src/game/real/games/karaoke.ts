@@ -22,7 +22,7 @@ const q0 = Q4(), q1 = Q4(), va = V3(), vb = V3(), Y1 = V3(0, 1, 0), Z1 = V3(0, 0
 /** How the mouth stands on each vowel: open, wide, round, teeth. */
 const VOWELS = [[1, 0.25, 0.05, 0.2], [0.62, 0.62, 0, 0.35], [0.80, 0, 0.85, 0], [1.05, 0.2, 0.1, 0.2], [0.36, 0.85, 0, 0.5], [0.72, 0, 0.75, 0], [0.42, 0, 1, 0], [0.70, 0.5, 0, 0.3]];
 /** The light on whoever sings: from the café's windows before them, high and from the side, and the sign's warm glow from behind. */
-const light = (K: Lamp) => { K.fill.value = 0.66; K.dir.value.set(-0.60, 0.60, 0.53).normalize(); K.col.value.set(1.95, 1.65, 1.3); K.back.value.set(0.80, 0.42, -0.42).normalize(); K.backC.value.set(0.95, 0.46, 0.24); };
+const light = (K: Lamp) => { K.fill.value = 0.66; K.dir.value.set(-0.60, 0.60, 0.53).normalize(); K.col.value.set(1.75, 1.58, 1.36); K.back.value.set(0.80, 0.42, -0.42).normalize(); K.backC.value.set(0.50, 0.27, 0.17); };
 
 export const karaokeScene = (S: Stage): Scene<KaraokeView> => new Karaoke(S);
 
