@@ -8,7 +8,7 @@ ids = [os.path.basename(p)[:-4] for p in sorted(glob.glob(SRC + "/*.npz"))]; Z =
 # ---- movements: (recording, from s, to s, pictures a second) for people who stay where they are; walks are one cycle
 STILL = dict(wait=("40_10", .3, 6.3, 8, .8), shift=("40_10", 19, 27, 8, 1.2), hip=("40_11", 29.8, 36.6, 8, 1.), talkA=("18_08", 6.2, 16.6, 10), talkB=("19_08", 6.2, 16.6, 10), sit=("18_12", 4.0, 9.4, 8), sitTalk=("19_12", 5.3, 10.0, 10, .5), drink=("13_09", .5, 8.6, 10), phone=("80_25", 2.9, 6.6, 8), ground=("82_05", .6, 9.0, 8))
 WALKS = dict(walkA=("07_02", 26), walkB=("39_01", 26), walkC=("35_01", 26), stroll=("91_31", 26))
-J = {b: Z["luis"]["J"][i] for i, b in enumerate(BONES)}
+J = {b: Z["luis"]["J"][i] for i, b in enumerate(BONES)}  # (the fingers come after these: folk.py)
 def still(path, a, b, fps, w=1.3):
     """A stretch of a recording for someone who stays put: turned to face +z, looped where start and end are most alike."""
     B, D, ft = mocap.load(path); st = max(1, int(round(1 / ft / 30))); T = np.concatenate([D[:1], D[1:][::st]]); ft *= st; G, Q = mocap.world(B, T); h = Q["Hips"]; n0, n1 = int(a / ft) + 1, min(len(T) - 1, int(b / ft) + 1); w = int(w / ft)
@@ -36,10 +36,11 @@ MEAN = dict(man=mean("man"), woman=mean("woman")); print("skin", MEAN)
 def write(path, lods):
     arrays, head = [], {}
     def put(name, a, dtype): a = np.asarray(a).astype(dtype); off = sum(len(b) for b in arrays); raw = a.tobytes(); raw += b"\0" * (-len(raw) % 4); arrays.append(raw); head[name] = [off, int(a.size), dtype]
-    info = dict(bones=BONES, parents=[BONES.index(mocap.PARENT[b]) if mocap.PARENT[b] else -1 for b in BONES], kinds=KINDS, mean=MEAN, folk={}, moves={}, arrays=head)
+    ALL = BONES + [f"{f}_0{i}_{s}" for s in "lr" for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2)]; up = lambda b: (b.replace("_02_", "_01_") if "_02_" in b else "hand_" + b[-1]) if b not in mocap.PARENT else mocap.PARENT[b]
+    info = dict(bones=ALL, parents=[ALL.index(up(b)) if up(b) else -1 for b in ALL], kinds=KINDS, mean=MEAN, folk={}, moves={}, arrays=head)
     for k, (q, m, sec, met) in moves.items(): x = np.round(q * 32767).astype(np.int64); put("mv_" + k, (np.diff(x, axis=0, prepend=0) + 32768 + 65536) % 65536 if False else ((np.diff(x.transpose(1, 2, 0).reshape(-1), prepend=0) + 32768) % 65536), "uint16"); put("mm_" + k, np.round(m.T * 10000) + 32768, "uint16"); info["moves"][k] = dict(n=len(q), sec=round(float(sec), 4), metres=round(float(met), 4))
     for i in ids:
-        z = Z[i]; f = dict(joints=np.round(z["J"], 5).tolist(), man=bool(z["man"]), bases=np.round(z["bases"], 5).tolist(), hands=np.round(z["hands"], 5).tolist(), eye=float(z["eye"]), tall=float(z["tall"]), lod={})
+        z = Z[i]; f = dict(joints=np.round(z["J"], 5).tolist(), man=bool(z["man"]), bases=np.round(z["bases"], 5).tolist(), hands=np.round(z["hands"], 5).tolist(), tips=np.round(z["tips"], 5).tolist(), eye=float(z["eye"]), tall=float(z["tall"]), lod={})
         for l in lods:
             if i == "vinnie" and l == "near": continue  # (close up he is Don Rigo himself)
             idx = z[f"{l}_idx"].reshape(-1, 3); kind = np.array([KINDS.index(k) for k in z[f"{l}_kind"]]); slot = z[f"{l}_slot"].astype(int); n = len(kind); part = kind * 8 + slot; order = -np.ones(n, int); c = 0; seq = np.argsort(part[idx[:, 0]], kind="stable"); idx = idx[seq]

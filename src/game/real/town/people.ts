@@ -55,7 +55,7 @@ export function townsfolk(few: boolean, resolve: (p: THREE.Vector3, r: number) =
   ];
   let n = 0; for (const [way, k] of W) for (let i = 0; i < k; i++) { const man = n % 2 === 0, who = pick(man ? M : F), len = way.reduce((s, p, j) => { const q = way[(j + 1) % way.length]; return s + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0), slow = r() < 0.35; L.push({ who, x: way[0][0], z: way[0][1], rot: 0, move: slow ? "stroll" : man ? "walkA" : pick(["walkB", "walkC"]), way, v: (slow ? 0.98 : 1.28) + r() * 0.14, from: (len * (i + 0.15 + r() * 0.5)) / k, t: r() * 9, size: 0.96 + r() * 0.07, wear: { skin: pick(SKIN), hair: pick(HAIR), top: pick(TOPS), bottom: pick(LOWS) }, print: [pick([0, 0, 1, 2, 3, 5]), who === "ana" || who === "ines" ? 2 : 0, pick(["#fff1da", "#20303c", "#c23b6e", "#1f7f7c", "#f0b63c"])] }); n++; }
   // the trio under the kiosk's roof
-  const trio: Spot[] = [["beto", 30, -31.35, 0, "marimba", "#f4f0e6", "#26282c", 2], ["frank", 27.75, -30.7, 0.42, "guitar", "#f6f2ea", "#2b2a2e", 5], ["luis", 32.35, -31.0, -0.35, "bass", "#f4f0e6", "#26282c", 9]].map(([who, x, z, rot, play, top, bottom, t]) => ({ who, x, z, rot, play, t, move: "wait", y: 1.15, wear: { top, bottom } }) as Spot);
+  const trio: Spot[] = [["chema", 30, -31.35, 0, "marimba", 2], ["nacho", 27.75, -30.7, 0.42, "guitar", 5], ["kiko", 32.35, -31.0, -0.35, "bass", 9]].map(([who, x, z, rot, play, t]) => ({ who, x, z, rot, play, t, move: "wait", y: 1.15 }) as Spot);
   const rigo: Spot = { who: "vinnie", x: 124.5, z: -1.4, rot: -P / 2, move: "hip", y: 0.142, t: 3, beyond: AFAR[few ? "phone" : "pc"] };
   return bend(few ? L.filter((_, i) => i % 5 !== 4) : L, resolve).concat(trio, rigo);
 }
