@@ -27,3 +27,9 @@ room, after billiards, and stays (`Inside.fetch`: one scene for each game of a r
 - Going there and coming back is one movement (`soft`, `Frame.from`).
 - Page: `… games.mjs OUT arcade '{"name":"a","do":[["at","billiards"],["wait",2],["select","1"]],"t":1}'`; `&ui` in the address: with the game's own panel.
 - Size: about 26,000 triangles on a computer, 8,500 on a phone, both machines together.
+
+## Played through in the game, 24 Dec 17:45
+All three on the phone's size and the computer's, from the first word to the last, without a moment of the old look. While a game's
+scene is still on its way, the room stays as one saw it last (`seen` in `inside.ts`). A film of a game: `tools/real/gamesfilm.mjs`.
+Could still be better: the woman's long hair covers part of the barista's picture on wide screens when she leans; a guest's tray goes with
+them out of the door; whoever turns the aim slowly at billiards slides a little on their feet.
