@@ -65,7 +65,7 @@ Files: `src/game/real/hero-move.ts` (everything that moves the bones, class `Mov
 - **The character's own room**: x their left, y up, z ahead, the root's place is 0. At rest all bones have no turn at all. Bones: `PEL S1 S2 S3
   NECK HEAD`, then for the left `CLA UP LOW HAND THIGH CALF FOOT BALL`, for the right the same + `SIDE`, then 15 finger bones a hand.
 - **The cycles** (`Clip`: 30 poses, `sec`, `metres`, `on`: when each foot is down; it begins with the left foot coming down). The walk is a
-  recording. The run's back and arms are a recording, its legs come from the table `RUN` in `hero_moves.py`: thigh, knee and foot in degrees
+  recording. (Since 24 Dec, afternoon, the run is no longer this one: see `hero-run.ts` and `status/hero-moves.md`.) The run's back and arms were a recording, its legs come from the table `RUN` in `hero_moves.py`: thigh, knee and foot in degrees
   over the cycle; `runner()` turns that into feet that stand still, the hips' height from the bent knee, a throw through the air between.
   Change the table, then `python3 hero_pack.py man DIR MOCAP_DIR ../../public/real` (6 seconds; `DIR` is `/home/claude/wt/work-hero/body-try`).
   `/home/claude/wt/work-hero/runs.py man` prints every joint of the cycle. How they hold back, arms, elbows: `mocap.style(...)` in `make`.
