@@ -16,7 +16,7 @@ export const disc = (k: Kit, mat: string, x: number, y: number, z: number, r: nu
 function wheel(k: Kit, x: number, y: number, R: number, t: number, m: (p: V3) => V3, spokes: number, n = 20) {
   const ring = (r: number): V3[] => Array.from({ length: n + 1 }, (_, i) => m([x + Math.cos((i / n) * 6.2832) * r, y + Math.sin((i / n) * 6.2832) * r, 0]));
   k.tube("rubber", ring(R - t), t, 6, { tint: DARK, lm: 1 }); k.tube("chrome", ring(R - t * 2.1), t * 0.5, 4, { tint: [0.6, 0.6, 0.6], lm: 0.6, fine: true }); k.tube("chrome", [m([x, y, -0.045]), m([x, y, 0.045])], t * 1.2, 6, { tint: [0.4, 0.4, 0.4], lm: 0.5, fine: true });
-  for (let i = 0; i < spokes; i++) { const a = (i / spokes) * 6.2832, r = R - t * 2; k.tube("steel", [m([x, y, i % 2 ? 0.02 : -0.02]), m([x + Math.cos(a) * r, y + Math.sin(a) * r, 0])], 0.0026, 3, { tint: [0.55, 0.55, 0.55], lm: 0.3, fine: true, noCast: true, pc: true }); }
+  for (let i = 0; i < spokes; i++) { const a = (i / spokes) * 6.2832, r = R - t * 2; k.tube("spoke", [m([x, y, i % 2 ? 0.02 : -0.02]), m([x + Math.cos(a) * r, y + Math.sin(a) * r, 0])], 0.0026, 3, { tint: [0.55, 0.55, 0.55], lm: 0.3, fine: true, noCast: true, pc: true }); }
 }
 /** A bicycle that points to +x, its wheels on y; `lean`: how far its saddle leans to +z (0.1: on its stand); `with`: what it carries. */
 export function bike(k: Kit, x: number, y: number, z: number, rot: number, c: string, o: { lean?: number; load?: "basket" | "bags" | "crate" | "none"; bag?: string } = {}) {

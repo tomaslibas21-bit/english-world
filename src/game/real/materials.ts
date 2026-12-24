@@ -73,7 +73,7 @@ const DEFS: Record<string, Def> = {
   alb *= .80 + .42 * big; alb = mix(alb, vec3(dot(alb, vec3(.33))) * vec3(1.5, 1.42, 1.36), .34 * smoothstep(.5, .85, big) + .16 * smoothstep(.62, .8, run)); alb *= 1. - .34 * smoothstep(.55, .8, run) * smoothstep(1.4, 4.6, r);
   float lap = min(abs(r - 3.1), abs(r - 1.55)); alb *= 1. - .45 * smoothstep(.022, .006, lap); float ru = smoothstep(.62, .78, mn(vW.xz * 5.3 + 9.) * .55 + mn(vW.xz * 17.) * .25 + .28 * smoothstep(.4, 0., r - 3.1) * step(3.1, r) + .2 * smoothstep(4.3, 4.95, r)); alb = mix(alb, vec3(.21, .085, .04) * (.6 + .8 * mn(vW.xz * 31.)) / max(vColor.rgb, vec3(.03)), ru * .7); }` } },
   oldpaint: { surf: "paint", env: 0.9, rough: 1, more: { key: "oldpaint:", alb: `{ float n = mn(vW.xz * 7.3 + vW.y * 5.1) * .5 + mn(vW.xz * 23. - vW.y * 19.) * .5, low = smoothstep(2.1, 1.2, vW.y) * .16; alb *= .84 + .3 * mn(vW.xz * 2.1 + vW.y * 1.7); float ch = smoothstep(.74, .79, n + low); alb = mix(alb, vec3(.24, .17, .11) / max(vColor.rgb, vec3(.03)), ch * .8); }` } },
-  tejas: { surf: "tejas", env: 0.25 }, plain: { surf: "plain", env: 0.7 }, gloss: { surf: "plain", rough: 0.3, env: 1 }, rubber: { surf: "plain", rough: 1.45, env: 0.4 }, wire: { surf: "plain", rough: 1.45, env: 0.4 },
+  tejas: { surf: "tejas", env: 0.25 }, plain: { surf: "plain", env: 0.7 }, gloss: { surf: "plain", rough: 0.3, env: 1 }, rubber: { surf: "plain", rough: 1.45, env: 0.4 }, wire: { surf: "plain", rough: 1.45, env: 0.4 }, /* (a wheel's spokes: thin as they are, never thinner than a point) */ spoke: { surf: "plain", rough: 0.6, env: 0.8 },
 };
 /** The painted surfaces the materials above need outdoors. */
 export const SURFACES_USED = [...new Set(Object.values(DEFS).filter((d) => d.special !== "in" && d.special !== "floor").map((d) => d.surf))];
@@ -103,7 +103,7 @@ export const farGlsl = (n: number) => `${SUN_EDGE} uniform sampler2DShadow uFarM
   vec3 c = (uFarM * vec4(W + N * .09, 1.)).xyz; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${n}; i++) { float r = sqrt((float(i) + .5) / ${n}.), a = float(i) * 2.39996; s += texture(uFarMap, vec3(c.xy + vec2(cos(a), sin(a)) * r * uFarR, c.z - .0004)); } return mix(s / ${n}., 1., e); }`;
 export const FAR_R = { value: 0.0006 };
 /** Small parts of buildings (kit.ts `fine`, marked in their colour's fourth number) go out point by point over the last metres of their reach: from, to (m). */
-export const FINE: Record<Tier, [number, number]> = { pc: [46, 62], phone: [23, 33] };
+export const FINE: Record<Tier, [number, number]> = { pc: [56, 60], phone: [28, 31] };
 /** Going by fast (stage.ts `hurry`) small parts go out nearer by: their distance counts this much. */
 export const HURRY = { value: 1 };
 export const fineGlsl = (t: Tier) => `if (vColor.a > .25 && vColor.a < .75 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < smoothstep(${FINE[t][0]}., ${FINE[t][1]}., distance(vW, cameraPosition) * uHurry)) discard;`;
@@ -277,7 +277,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
       d.more?.edit?.(sh, L);
     };
     m.customProgramCacheKey = () => `${sways ? "sway:" : ""}real:${small ? (fabric ? "cloth:" : "small:") : town && name === "cloth" ? "canvas:" : ""}${town ? "town-" + (STONES[d.surf] || ["stucco", "paint", "wood", "plain", "sand", "grass", "soil", "deck", "asphalt", "concrete", "tejas"].includes(d.surf) ? d.surf : "") + dull + ":" : ""}${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : PLASTERS.includes(d.surf) ? d.surf : ""}${box && (d.special === "floor" || TILES[d.surf]) ? "in-" + d.surf + name : ""}${box && !sheet && RIMS[d.surf] && !d.more && !ground ? "rim" + RIMS[d.surf] : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
-    if (sways) m.alphaToCoverage = true; if (name === "wire") thinLine(m, 0.011);
+    if (sways) m.alphaToCoverage = true; if (name === "wire") thinLine(m, 0.011); if (name === "spoke") thinLine(m, 0.0026);
     m.name = "real-" + full; made.set(full, m);
     return m;
   };

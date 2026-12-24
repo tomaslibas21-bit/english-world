@@ -43,7 +43,7 @@ export function setLamp(K: Lamp, F: Field | undefined, x: number, z: number, rot
   K.fill.value = 0.64; K.dir.value.set(Math.sin(a) * 0.78, 0.63, Math.cos(a) * 0.78).normalize(); K.col.value.copy(tint).multiplyScalar(all * 1.15);
 }
 
-const VERT = { vert: "attribute vec2 aK; attribute vec2 aFu; attribute vec3 aT; uniform vec2 uAt; varying vec2 vK; varying vec2 vFu; varying vec3 vHd; varying vec3 vT;", late: "vGone = goneAt(uAt); vK = aK; vFu = aFu; vHd = position; vT = vec3(0.);\n#ifdef USE_SKINNING\nif (aK.x > 1.5) vT = (modelViewMatrix * vec4((skinMatrix * vec4(aT, 0.)).xyz, 0.)).xyz;\n#endif\n" }; // (what they hold has no bones)
+const VERT = { vert: "attribute vec2 aK; attribute vec2 aFu; attribute vec3 aT; uniform vec2 uAt; varying vec2 vK; varying vec2 vFu; varying vec3 vHd; varying vec3 vT;", late: "vK = aK; vFu = aFu; vHd = position; vT = vec3(0.);\n#ifdef USE_SKINNING\nif (aK.x > 1.5) vT = (modelViewMatrix * vec4((skinMatrix * vec4(aT, 0.)).xyz, 0.)).xyz;\n#endif\n" }; // (what they hold has no bones)
 const FRAG = `varying vec2 vK; varying vec2 vFu; varying vec3 vHd; varying vec3 vT; uniform vec3 uC[5]; uniform sampler2D uFace, uMarks, uHair; uniform vec4 uHead; uniform vec3 uPrint; uniform vec3 uInk; uniform vec4 uSkin; uniform vec4 uLip; uniform vec4 uGaze; uniform vec4 uFurC, uFurP; uniform vec3 uFurX; uniform sampler2D uSheet; uniform vec3 uTone; uniform vec4 uLidA; uniform vec3 uLidT, uLidB; uniform mat3 uHeadR; float gRel, gHr, gLid, gRo, gIris, gWet; bool gSheet; vec3 gT;
     /** a lid's edge from corner to corner: k where it is highest, f how full it is */
     float bow(float t, float k, float f){ float x = clamp(t, 0., 1.); x = x < k ? x / k : (1. - x) / (1. - k); return pow(clamp(sin(x * 1.5708), 0., 1.), 2. * f); }

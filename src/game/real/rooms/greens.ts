@@ -20,8 +20,8 @@ MORE.leafy2 = { surf: "plain", special: "in", rough: 1, env: 0.85, bump: 0, two:
     float lH = 0., lT = 0., lR = .5; uniform vec3 uLeafSun;
     float lln(float x, float w, float d){ return (1. - smoothstep(w, w + max(d, w * .7), abs(x))) * min(1., w * 2.2 / max(d, 1e-5)); }`,
   alb: `
-    { float dc = distance(vW, cameraPosition), dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (dth > smoothstep(.3, .66, dc)) discard;
-      if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.7 + .5 * dth)) discard; }
+    { float dc = distance(vW, cameraPosition), dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (dth > smoothstep(.43, .55, dc)) discard;
+      if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.88 + .16 * dth)) discard; }
       int k = int(floor(vMapUv.x) + .5); float u = (fract(vMapUv.x) - .5) / .48, v = clamp((fract(vMapUv.y) - .02) / .96, 0., 1.), a = abs(u), id = mh(vec2(floor(vMapUv.y) * .371 + .13, float(k) + 2.7)), fu = fwidth(vMapUv.x) / .48, fv = fwidth(vMapUv.y) / .96; vec3 T = max(vColor.rgb, vec3(.012));
       float n1 = mn(vec2(u * 2.3 + id * 40., v * 5. + id * 17.)), n2 = mn(vW.xy * 90. + vW.z * 70.), old = 0.; alb = vec3(.84 + .3 * n1 + .1 * n2); lR = .46;
       if (k == 9 || k == 12) { lR = .55; if (k == 12) { float y = v * (14. + floor(id * 5.)), f = abs(fract(y) - .5) * 2., d = fv * 14.; alb *= .86 + .3 * n1; alb = mix(alb, vec3(.42, .36, .26) / T * .55, lln(1. - f, .1, d * 2.) * .75); alb *= 1. - .3 * smoothstep(.6, 1., f) * step(.5, fract(y)); lH = lln(1. - f, .16, d) * .0008; } }

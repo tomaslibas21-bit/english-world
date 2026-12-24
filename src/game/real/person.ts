@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { still } from "./squeeze";
 import { SUN, steadyShadow } from "./light";
 import type { Tier } from "./materials";
-import { GONE_F, GONE_V, SEE } from "./see";
+import { GONE_F, GONE_V, gone } from "./see";
 import { bare, depths } from "./thrift";
 
 type N3 = [number, number, number];
@@ -143,12 +143,13 @@ export const fieldOf = (F: Field) => (F.u ??= { uField: { value: F.map }, uField
 export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; ao?: boolean; field?: Field }
 /** All a person's materials start here: his own shadow, the street's shadows from 0.9 m off, his resting shape in `vB`. */
 export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; move?: string; /** once the bones have moved it */ posed?: string; vertMain?: string; late?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5);
+  const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5), out = { value: 0 }, at = o.uniforms?.uAt as { value: THREE.Vector2 } | undefined;
+  (m as { onBeforeRender: (...a: unknown[]) => void }).onBeforeRender = (_r, _s, _c, _g, q) => { const e = (q as THREE.Object3D).matrixWorld.elements; out.value = at ? gone(at.value.x, at.value.y) : gone(e[12], e[14]); };
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px, uSeeA: SEE.a, uSeeB: SEE.b, uSeeMe: SEE.me }, o.uniforms, F ? { ...fieldOf(F), uShine: SHINE.a, uShineC: SHINE.c, uShineN: SHINE.n } : {});
+    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px, uGone: out }, o.uniforms, F ? { ...fieldOf(F), uShine: SHINE.a, uShineC: SHINE.c, uShineN: SHINE.n } : {});
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${GONE_V} ${L.ao ? "attribute float aO; varying float vO;" : ""} ${o.vert ?? ""}`).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o.move ?? ""))
       .replace("#include <skinning_vertex>", "#include <skinning_vertex>\n" + (o.posed ?? ""))
-      .replace("#include <project_vertex>", `#include <project_vertex>\nvGone = goneAt(modelMatrix[3].xz); vB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${L.ao ? "vO = aO;" : ""} ${o.late ?? ""}`);
+      .replace("#include <project_vertex>", `#include <project_vertex>\nvGone = uGone; vB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${L.ao ? "vO = aO;" : ""} ${o.late ?? ""}`);
     const dir = THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gOwn;").replaceAll("directionalLightShadow.shadowBias", `directionalLightShadow.shadowBias - ${clear}`);
     let f = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", `#include <common>
       varying float vGone; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "varying float vO;" : ""} ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt; uniform float uFieldK, uFieldSix; uniform vec4 uShine; uniform vec3 uShineC, uShineN; vec3 tile6(vec2 u, float i){ vec3 c = texture2D(uField, vec2(u.x, (i + .02 + u.y * .96) / 6.)).rgb; return c * c; }" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;

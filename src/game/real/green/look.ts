@@ -25,7 +25,7 @@ export const uniformsOf = (L: Light) => ({ uTime: L.time, uField: { value: L.fie
 /** Leaves make way for whoever goes through them: aside and down, the higher on their stalk (`h`, m above the root) the more, as far as an arm reaches. */
 const BRUSHED = `uniform vec4 uBrush[6]; uniform float uBrushOn; vec3 brushed(vec3 w, float h){ if (uBrushOn < .5 || distance(w.xz, uBrush[0].xz) > 3.6) return vec3(0.); vec3 o = vec3(0.); float b = smoothstep(.0, .55, h); for (int i = 0; i < 6; i++) { vec4 q = uBrush[i]; vec2 d = w.xz - q.xz; float l = length(d), up = 1. - smoothstep(1.3, 2.1, w.y - q.y); float f = q.w * up * b * (1. - smoothstep(.18, .78, l)); d /= max(l, .05); o += vec3(d.x, -.62, d.y) * f * .42; } float m = length(o); return m > .55 ? o * .55 / m : o; }`;
 /** (what stands between the camera and the learner is left out, as with the town's own things: materials.ts SEE) */
-const SEE_U = "uniform vec4 uSeeA; uniform vec3 uSeeB;", see = (w: string) => `if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(${w} - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(${w}, uSeeA.xyz + sl * st) < uSeeA.w * (.72 + .3 * dth)) discard; }`;
+const SEE_U = "uniform vec4 uSeeA; uniform vec3 uSeeB;", see = (w: string) => `if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(${w} - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(${w}, uSeeA.xyz + sl * st) < uSeeA.w * (.84 + .1 * dth)) discard; }`;
 const cloudV = "varying float vCloud;", cloudF = "varying float vCloud;";
 
 /** `place`: GLSL that puts `transformed` somewhere else first (the lawns, grass.ts). */
@@ -42,7 +42,7 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
         #endif
         wP = modelMatrix * wP; ambientAt(wP.xyz); vCloud = cloudSun(wP.xz); wP.xyz += plantWind(transformed, normal, foot) + brushed(wP.xyz, ${o.flat ? "position.y * .3" : "wP.y - foot.y"}); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D uRelief; uniform float uCloudK; ${SEE_U} varying vec4 vLeaf, vOwn; ${AMB_F} ${cloudF}`)
-      .replace("#include <map_fragment>", `${fadeGlsl} if (dth > smoothstep(.3, 1.15, length(vViewPosition))) discard; ${o.flat ? "" : see("vFw")}
+      .replace("#include <map_fragment>", `${fadeGlsl} if (dth > smoothstep(.62, .82, length(vViewPosition))) discard; ${o.flat ? "" : see("vFw")}
         float vd = length(vViewPosition), melt = smoothstep(7., 30., vd), bs = mix(-.55, .65, melt); vec4 tx = texture2D(map, vMapUv, bs), rl = texture2D(uRelief, vMapUv, bs); float lvl = 0.; /* (near by a little sharper than is smooth, single leaves and not a sheet of green; from 7 to 30 m they melt into groups) */ bool plain = vMapUv.x + vMapUv.y < .0006; if (plain) { tx = vec4(1.); rl = vec4(.5, .5, 1., 0.); }
         { float cv = max(tx.a, .02); vec3 al = tx.rgb / cv; al = al * al * vLeaf.rgb; diffuseColor.rgb = max(vec3(0.), mix(vec3(dot(al, vec3(.3, .6, .1))), al, 1.17)); /* (as strong a green as on the photographs) */ rl = clamp(rl / cv, 0., 1.); vec2 q = vMapUv * vec2(textureSize(map, 0)), a = dFdx(q), b = dFdy(q); lvl = max(0., .5 * log2(max(dot(a, a), dot(b, b))) + bs); diffuseColor.a = plain ? 1. : min(1., tx.a * (1. + .2 * lvl)); }`)
       // (a palm's frond stays airy far off: there its cover is as thin as its picture, not cut out in one piece)
