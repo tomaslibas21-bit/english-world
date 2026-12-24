@@ -21,7 +21,7 @@ export type PlayId = Play["id"];
 export interface Stage { r: THREE.WebGLRenderer; tier: Tier; at: string; room: RoomStage; hero: Hero; /** those one talks to in this room */ cast: Talkers; time: { value: number }; /** the guests */ folk?: Folk | null }
 export interface Frame<N> { dt: number; /** the first picture after something else */ fresh: boolean; now: N; /** the game's own camera; a scene may take another */ cam: THREE.PerspectiveCamera; size: THREE.Vector2; actors: Actor[]; /** with the first picture: the camera of the one before it */ from?: THREE.PerspectiveCamera }
 /** How the film looks at it: what is sharp (m from the eye, 0: all), how strongly the rest is not. */
-export interface Lens { focus?: number; aperture?: number }
+export interface Lens { focus?: number; aperture?: number; /** how far the eye closes (1: as the room has it): from high above, where a lamp lights all one sees */ stop?: number }
 export interface Scene<N = unknown> {
   /** done when the first picture can be drawn; more may follow meanwhile */ ready: Promise<void>;
   /** the game begins, and is over */ enter(): void; leave(): void;
