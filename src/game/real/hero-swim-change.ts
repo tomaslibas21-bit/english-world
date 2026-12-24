@@ -45,7 +45,7 @@ export class Bather {
   /** in swimwear, or about to be */
   get on() { return !!this.swimmer?.on; }
   /** they are out of sight: dry and dressed when they are seen again */
-  dressed() { this.look = null; this.was.held = false; if (this.swimmer?.on) this.swimmer.wear(false); this.high = this.fresh = this.out = 0; }
+  dressed() { this.look = null; this.was.held = false; if (this.swimmer?.on) { this.swimmer.wear(false); this.T.hero.root.userData.shade = 1; } this.high = this.fresh = this.out = 0; }
   private clock = 0;
   /** they are somewhere else, seen by another camera (the grotto): what is wet dries all the same, and they stay as they are */
   idle() { this.look = null; this.was.held = false; const now = performance.now(), dt = Math.min(0.1, (now - this.clock) / 1000); this.clock = now; const S = this.swimmer; if (!S?.on) return; this.out += dt; this.fresh = Math.max(0, this.fresh - dt / 11); S.soak.value.x = Math.max(0, 1 - ss(5, DRY + 3, this.out) * 0.92); S.soak.value.y = 99; S.soak.value.z = this.fresh; S.flow.value = 0; }
@@ -59,6 +59,7 @@ export class Bather {
     if (!S.on) { if (w.swim > 0 || w.depth > DEEP) { S.wear(true); this.high = this.fresh = this.out = 0; if (!M.fresh && !M.busy) this.glance("in", M, cam.aspect < 0.9, true, plunge); } else return; }
     // ---- how wet: up to where the water has been; what is higher runs off first
     const u = S.soak.value, y0 = hero.root.position.y; if (wet) { this.out = 0; this.high = Math.max(w.swim > 0.4 ? 2.3 : 0, this.high, w.depth + 0.06); this.fresh = 1; u.x = near(u.x, 1, dt, 9); } else { this.out += dt; this.fresh = Math.max(0, this.fresh - dt / 11); if (this.out > 2.5) this.high = Math.max(0.3, this.high - dt * 0.05); u.x = Math.max(0, 1 - ss(5, DRY + 3, this.out) * 0.92); } u.y = w.swim > 0.4 ? 99 : y0 + this.high; u.z = wet ? 0.5 : this.fresh; S.water = wet ? w.surf : -1e3; S.flow.value = near(S.flow.value, wet ? ss(0.75, 1.0, w.depth) : 0, dt, 5);
+    hero.root.userData.shade = 1 - 0.78 * ss(0.05, 0.6, w.depth);
     if (!wet && this.out > 0.05) this.drip2(dt);
     if (!wet && this.out > DRY && !this.look) { if (M.fresh || M.riding) { S.wear(false); this.high = 0; } else if (!M.busy && (this.tries -= dt) < 0) { if (this.glance("out", M, cam.aspect < 0.9, this.out > DRY + 25)) { S.wear(false); this.high = 0; } else this.tries = 0.4; /* (something stands in the way: a few steps further on) */ } }
   }
