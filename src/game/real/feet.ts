@@ -76,7 +76,7 @@ export class Feet {
     return { y: this.y, floor, air: h.air ? { up: Math.max(0, this.y - floor), vy: h.vy } : h.crouch ? { up: 0, vy: 0 } : null };
   }
   /** The wall, rail or bench right beside them: how far off, and which way leads away from it (feet and hands keep out of it: hero-move.ts). */
-  beside(x: number, z: number, y: number): { d: number; x: number; z: number } | null { const g = this.ground; if (!g?.room || !this.here(x, z)) return null; if (this.face) return this.face; const d = g.room(x, z, y, STEP, this.o), l = Math.hypot(this.o.x, this.o.z); return d > 0.485 || l < 0.4 ? null : { d, x: this.o.x / l, z: this.o.z / l }; }
+  beside(x: number, z: number, y: number): { d: number; x: number; z: number } | null { const g = this.ground; if (!g?.room || !this.here(x, z)) return null; const d = g.room(x, z, y, STEP, this.o), f = this.face; if (f) return d < 0.485 ? { d: Math.min(d, f.d), x: f.x, z: f.z } : f; const l = Math.hypot(this.o.x, this.o.z); return d > 0.485 || l < 0.4 ? null : { d, x: this.o.x / l, z: this.o.z / l }; }
   /** A car of this town's traffic in the way of somebody who goes towards (dx, dz): they wait for it (Game.ts, walking by itself). */
   carInWay(x: number, z: number, dx: number, dz: number) { return this.cars().some((c) => { const a = c.x - x, b = c.z - z, on = a * dx + b * dz; return on > 0 && on < 4.2 && Math.abs(a * dz - b * dx) < 2.6; }); }
   /** Whoever stands or sits there (who strolls by is gone before one gets there). By a door they would close the way: there one goes round them (town/solid.ts). */

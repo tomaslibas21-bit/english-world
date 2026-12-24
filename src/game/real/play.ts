@@ -150,7 +150,7 @@ export class Walk {
   jump() { if (this.go || this.rise1) return; if (this.air || this.ready > 0) this.again = 0.2; else if ((this.rise1 = planRise(this.ground, this.at.x, this.at.z, this.feet, this.heading, this.speed))) this.push = 0; else this.ready = 0.14; }
   /** right before a wall that is in the way */ stopped = false; private face: { d: number; x: number; z: number } | null = null;
   /** the wall, rail or bench right beside them (Mover.wall) */
-  beside(): { d: number; x: number; z: number } | null { const g = this.ground; if (!g.room || this.rise1 || this.air) return null; if (this.face) return this.face; const d = g.room(this.at.x, this.at.z, this.feet, STEP, OFF), l = Math.hypot(OFF.x, OFF.z); return d > 0.485 || l < 0.4 ? null : { d, x: OFF.x / l, z: OFF.z / l }; }
+  beside(): { d: number; x: number; z: number } | null { const g = this.ground; if (!g.room || this.rise1 || this.air) return null; const d = g.room(this.at.x, this.at.z, this.feet, STEP, OFF), f = this.face; if (f) return d < 0.485 ? { d: Math.min(d, f.d), x: f.x, z: f.z } : f; const l = Math.hypot(OFF.x, OFF.z); return d > 0.485 || l < 0.4 ? null : { d, x: OFF.x / l, z: OFF.z / l }; }
   /** on the way up or down: the keys wait till they stand on it */
   private mount(dt: number) { const r = this.rise1!; r.t += dt; const q = rising(r); this.at.x = r.x + r.X * q.s; this.at.z = r.z + r.Z * q.s; this.feet = this.at.y = r.y + q.y; this.speed = q.v; this.turn = 0; this.heading += turnTo(this.heading, r.dir) * (1 - Math.exp(-dt * 12)); this.lift = 0; if (r.t >= r.T) { this.rise1 = null; this.shock = r.kind ? 0 : 0.25; } }
   /** off the ground: higher if there is something ahead to land on */
