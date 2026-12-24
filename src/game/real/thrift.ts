@@ -26,9 +26,12 @@ export function short(g: THREE.BufferGeometry) {
   if (c && c.array instanceof Float32Array && !(c as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute && c.itemSize === 4) { const a = c.array, h = new Uint16Array(a.length), f = THREE.DataUtils.toHalfFloat, was = new Map<number, number>(); for (let i = 0; i < a.length; i++) { let q = was.get(a[i]); if (q === undefined) { q = f(a[i]); if (was.size < 5000) was.set(a[i], q); } h[i] = q; } g.setAttribute("color", new THREE.Float16BufferAttribute(h, 4)); }
   if (u && u.array instanceof Float32Array) { const a = u.array; let ok = true; for (let i = 0; i < a.length && ok; i++) ok = a[i] >= 0 && a[i] <= 1; if (ok) { const h = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) h[i] = Math.round(a[i] * 65535); g.setAttribute("uv1", new THREE.BufferAttribute(h, 2, true)); } }
 }
+/** How large a shape was before its numbers went: another shape made of the same places asks for it later (three.js would find no number and always draw it). */
+const spheres = new WeakMap<object, THREE.Sphere>();
+{ const P = THREE.BufferGeometry.prototype, was = P.computeBoundingSphere; P.computeBoundingSphere = function (this: THREE.BufferGeometry) { const p = this.attributes.position as THREE.BufferAttribute | undefined, s = p?.array && !p.array.length ? spheres.get(p) : undefined; if (s) (this.boundingSphere ??= new THREE.Sphere()).copy(s); else was.call(this); }; }
 /** This shape's numbers leave the page's memory as soon as the card has them. */
 export function once(g: THREE.BufferGeometry) {
-  if (!g.boundingSphere) g.computeBoundingSphere();
+  if (!g.boundingSphere) g.computeBoundingSphere(); if (g.attributes.position && g.boundingSphere) spheres.set(g.attributes.position, g.boundingSphere.clone());
   // (what is there already is handed over once more, then it goes)
   for (const a of [...Object.values(g.attributes), g.index]) { const b = a as THREE.BufferAttribute | null; if (b?.isBufferAttribute && !(b as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && b.usage === THREE.StaticDrawUsage && b.array.length) { b.onUpload(gone); b.needsUpdate = true; } }
 }
