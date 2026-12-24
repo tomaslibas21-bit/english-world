@@ -132,9 +132,9 @@ export function buildAirport(k: Kit) {
     const A: V3 = [xW, yE, zN], B: V3 = [xW, yE, zS], R0: V3 = [xE, yR, zN + hip], R1: V3 = [xE, yR, zS - hip], CN: V3 = [xE, yE, zN], CS: V3 = [xE, yE, zS];
     const L = (p: V3, q: V3, t: number): V3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
     // (courses of old palm leaves, grey-brown on top, golden where the edge was cut anew: the same thatch as on the promenade, years older)
-    const OLD: RGB = [0.46, 0.425, 0.385], CUT: RGB = [0.50, 0.43, 0.35];
+    const OLD: RGB = [0.46, 0.43, 0.395], CUT: RGB = [0.56, 0.51, 0.47];
     for (const [p, q, u, v, m] of [[A, B, R0, R1, 9], [CN, A, R0, R0, 9], [B, CS, R1, R1, 9]] as [V3, V3, V3, V3, number][]) {
-      slope(k, p, q, u, v, m, r, { lm: 5, th, step: 0.15, tint: OLD, old: true }); shag(k, p, q, r, 0.34, th, CUT);
+      slope(k, p, q, u, v, m, r, { lm: 5, th, step: 0.12, tint: OLD, old: true }); shag(k, p, q, r, 0.34, th, CUT);
       k.grid("thatch", [0, 0.5, 1].map((t) => [0, 0.25, 0.5, 0.75, 1].map((s) => L(L(p, q, s), L(u, v, s), t))), { lm: 7, flip: true, tint: [0.95, 0.76, 0.56], noCast: true });
     }
     // (where it meets the house: a strip of lead, tarred over)
