@@ -3,9 +3,6 @@ import peeks from "./peeks.json";
 import type { RoomSpec } from "./set";
 
 export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
-  zoo: () => import("./zoo").then((m) => m.zoo),
-  zoo3: () => import("./zoo3").then((m) => m.zoo3),
-  zoo2: () => import("./zoo2").then((m) => m.zoo2),
   "sunny-cup": () => import("./cafe").then((m) => m.cafe),
   trattoria: () => import("./trattoria").then((m) => m.trattoria),
   market: () => import("./market").then((m) => m.market),
