@@ -6,6 +6,8 @@ import { COUNTER_VIEW } from "../../barista/framing";
 import { BARISTA_MARKS as M } from "../../barista/mode";
 import { CEIBA_PASTRY_TRAY } from "../../barista/props";
 import { TABLE_SHOT } from "../../billiards/mode";
+import { GYM_DRAWN } from "../../gym/drawn";
+import { GYM_STAGE } from "../../world/gym";
 import type { Tier } from "../materials";
 import { KARAOKE_MARK, KARAOKE_VIEW } from "../../karaoke/stage";
 
@@ -17,6 +19,8 @@ const bar = { cup: BAR.tray.clone().add(BAR.cup), served: V3(BAR.seat.x + BAR.cu
 export const TABLE_EYE = { pos: V3(0.95, 3.46, 3.06), look: V3(0, 0.84, 0), fov: 48, rate: 8 };
 /** The camera's place during a match: the game goes by this very point, so the scene may move it (to the other side, when somebody leans over the table there). */
 export const TABLE_NOW: { eye: THREE.Vector3; x: number } = { eye: V3(0.95, 3.46, 3.06), x: 0.95 };
+/** The workout: the two stand side by side on the mat and look towards the windows at the avenue, from where one sees them (behind them the painted wall and the ring); floor work they do half turned, so that one sees the line of the body. */
+const MAT: typeof GYM_STAGE = { player: { x: -7.32, z: 2.25, heading: 0 }, trainer: { x: -5.48, z: 2.25, heading: 0 }, portraitMarks: { player: { x: -7.14, z: 2.25, heading: 0 }, trainer: { x: -5.66, z: 2.25, heading: 0 } }, look: { x: -6.4, y: 0.86, z: 2.3 }, portrait: { x: -6.4, y: 1.3, z: 6.45, fov: 62 }, desktop: { x: -6.4, y: 1.3, z: 6.45, fov: 44 }, shiftY: 0, turn: { toes: 0.95, squats: 0.8, lunges: 0.8, pushups: 0.85 } };
 let undo: (() => void) | null = null;
 const on: Record<string, () => () => void> = {
   "sunny-cup": () => {
@@ -29,6 +33,7 @@ const on: Record<string, () => () => void> = {
     KARAOKE_VIEW.aim = (shot, aspect, finish, beside) => { const tall = aspect < 0.9; if (finish) { shot.pos.set(tall ? 6.62 : 6.60, 1.72, tall ? 3.52 : 3.62); shot.look.set(tall ? 4.45 : 3.7, 1.02, tall ? 1.62 : 1.55); shot.fov = tall ? 64 : 52; } else if (beside) { shot.pos.set(2.30, 1.46, 1.92); shot.look.set(KARAOKE_MARK.x, 1.0, KARAOKE_MARK.z); shot.fov = 41; } else { shot.pos.set(tall ? 1.35 : 2.0, 1.48, tall ? 2.05 : 1.95); shot.look.set(KARAOKE_MARK.x, tall ? 0.62 : 0.78, KARAOKE_MARK.z); shot.fov = tall ? 48 : 43; } };
     return () => { delete KARAOKE_VIEW.preview; delete KARAOKE_VIEW.aim; for (const k of Object.keys(was) as (keyof typeof bar)[]) M[k].copy(was[k]); Object.assign(CEIBA_PASTRY_TRAY, tray); delete COUNTER_VIEW.work; delete COUNTER_VIEW.edges; };
   },
+  gym: () => { const was = structuredClone(GYM_STAGE); Object.assign(GYM_STAGE, structuredClone(MAT)); GYM_DRAWN.on = true; return () => { Object.assign(GYM_STAGE, was); GYM_DRAWN.on = false; delete GYM_DRAWN.hit; }; },
   "pool-hall": () => { TABLE_SHOT.stage = () => { const p = TABLE_NOW.eye.copy(TABLE_EYE.pos); if (innerWidth < innerHeight) p.set(0.28, 3.80, 3.0); TABLE_NOW.x = p.x; return { ...TABLE_EYE, pos: p, look: TABLE_EYE.look.clone() }; }; TABLE_SHOT.above = (w, h) => (w > 480 ? h * 0.15 : 0); CABINET_LOOK.stepUp = true; return () => { delete TABLE_SHOT.stage; delete TABLE_SHOT.above; delete CABINET_LOOK.stepUp; }; },
 };
 /** The room `id` is drawn by us now (null: none). */

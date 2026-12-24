@@ -30,6 +30,7 @@ export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
   clinic: () => import("./clinic").then((m) => m.clinic),
   police: () => import("./police").then((m) => m.police),
   "visitor-center": () => import("./visitor").then((m) => m.visitor),
+  library: () => import("./biblioteca").then((m) => m.library),
   "town-hall": () => import("./townhall").then((m) => m.townhall),
 };
 export const hasRoom = (id: string) => id in ROOMS;

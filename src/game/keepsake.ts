@@ -59,7 +59,7 @@ export function makeKeepsake(kind: KeepsakeKind, materials = new Map<number, THR
 }
 
 export class KeepsakeInHand {
-  private current: { kind: KeepsakeKind; group: THREE.Group; scale: number; shrinkAt: number } | null = null;
+  private current: { kind: KeepsakeKind; group: THREE.Group; scale: number; shrinkAt: number; since: number; straw: boolean; large: boolean } | null = null;
   private materials = new Map<number, THREE.MeshStandardMaterial>();
   private readonly handRotation = new THREE.Quaternion();
   private readonly levelRotation = new THREE.Quaternion();
@@ -81,8 +81,15 @@ export class KeepsakeInHand {
       if (coconut.large) group.scale.multiplyScalar(1.18);
     }
     hand.add(group);
-    this.current = { kind, group, scale: group.scale.x, shrinkAt: performance.now() + (kind === "cold_coconut" ? 150_000 : HOLD_MS) };
+    this.current = { kind, group, scale: group.scale.x, shrinkAt: performance.now() + (kind === "cold_coconut" ? 150_000 : HOLD_MS),
+      since: performance.now(), straw: coconut?.straw ?? true, large: !!coconut?.large };
     this.levelCoconut();
+  }
+
+  /** What is held, for a look that draws it by itself (src/game/real/gifts.ts). */
+  view() {
+    const c = this.current;
+    return c && { kind: c.kind, since: c.since, k: Math.max(0, 1 - Math.max(0, performance.now() - c.shrinkAt) / SHRINK_MS), straw: c.straw, large: c.large };
   }
 
   tick() {

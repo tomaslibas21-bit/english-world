@@ -93,6 +93,7 @@ class GymEntry implements GameMode {
     }
   }
 
+  view() { return this.mode?.view() ?? null; }
   update(frame: ModeFrame) { this.mode?.update(frame); }
   controlsNpc(id: string) { return this.mode?.controlsNpc(id) ?? false; }
   frameStage(width: number, height: number) { this.mode?.frameStage(width, height); }

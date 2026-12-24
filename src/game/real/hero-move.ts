@@ -269,7 +269,7 @@ export class Mover {
     if (this.shells.length) for (const f of this.feet) { const o = f.s * SIDE, W = this.push[f.s], sum = V(); const room = mix(0.004, CLEAR + 0.4 * Math.max(0, this.dip), clamp(free[f.s], 0, 1)); /* (a hand laid on the body may touch it) */ for (let i = 0; i < 9; i++) { const d = this.gap(f.s, va, vb); if (!i) this.gaps[f.s] = d; if (d > room) break; const r = va.sub(this.P[UP + o]), w = r.cross(vb), l = w.lengthSq(); if (l < 1e-4) break; w.multiplyScalar(Math.min(0.025, room + 0.001 - d) / l); sum.add(w); this.swing(f.s, w); }
       // (it goes out at once and comes back slowly)
       const l = sum.length(); if (l < W.length() - 1e-4) { W.lerp(sum, 1 - Math.exp(-this.dt * 9)); this.swing(f.s, vc.copy(W).sub(sum)); } else W.copy(sum); this.gaps[f.s + 2] = this.gap(f.s); }
-    this.fingers(dt); this.fk(BODY);
+    if (this.carry) this.shape[1] = this.carry; this.fingers(dt); this.fk(BODY);
   }
   /** One gesture, `t` seconds old, `w` (0 to 1) of the way there. `free`: which arms are left to themselves. */
   private gesture(p: Pose, t: number, w0: number, free: number[]) {
@@ -289,7 +289,7 @@ export class Mover {
     if (p === "give") { this.lead(1, V(-0.10, J[S1].y + 0.13, 0.46).add(vd.set(this.P[S3].x, this.P[S3].y - J[S3].y, this.P[S3].z)), V(0.14, 0.06, 1), V(0.20, 0.96, 0), V(-0.8, -0.7, -0.3), w); take(1, "open"); this.holding = w; }
     if (p === "sit" || p === "stool") for (const s of both) { const g = s ? -1 : 1, hp = this.P[THIGH + s * SIDE], kn = this.P[CALF + s * SIDE], a = hp.clone().lerp(kn, M ? 0.74 : 0.60); a.y += (M ? 0.108 : 0.092); a.x += g * (M ? 0.004 : -0.030); a.z -= 0.055; this.lead(s, a, V(-g * (M ? 0.28 : 0.55), -0.10, 0.92), V(-g * 0.10, -1, 0.05), V(g * 0.9, -0.2, -0.75), w * this.sat); free[s] = Math.min(free[s], 1 - w * this.sat); this.shape[s] = "soft"; }
   }
-  private tip = 0; private nodTo = 0;
+  private tip = 0; private nodTo = 0; /** how the right hand's fingers lie while it carries something (gifts.ts) */ carry: string | null = null;
   /** half the body's width with its clothes at this height, and how far it reaches forward from its middle (at rest) */
   private wide(s: number, y: number) { const c = this.shells[0]; return c ? c.reachAt(y, s ? 0.75 : 0.25) : 0.17; }
   private deep(y: number) { let z = -9; for (const c of this.shells) if (c.bone === S2 || c.bone === PEL) { const t = c.share(y); if (t > -0.04 && t < 1.04) z = Math.max(z, c.from.z + Math.max(c.reachAt(y, 0), c.reachAt(y, 0.06) * 0.93, c.reachAt(y, -0.06) * 0.93)); } return z > -9 ? z : 0.12; }

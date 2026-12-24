@@ -369,6 +369,7 @@ export class Game implements GameApi {
   private transitioning = false;
   private arcade?: ArcadeMode;
   private billiards!: BilliardsMode;
+  private gym!: ReturnType<typeof createGymMode>;
   private barista: ReturnType<typeof createBaristaMode> | null = null;
   private karaoke: KaraokeMode | null = null;
   private taxi: ReturnType<typeof createTaxiMode> = null;
@@ -950,7 +951,7 @@ export class Game implements GameApi {
       }, () => this.zone.id === "museum");
       this.modes.register(this.cinema);
     }
-    this.modes.register(createGymMode(indoorStageHost, {
+    this.modes.register(this.gym = createGymMode(indoorStageHost, {
       room: () => this.zone.id === GYM_ENTRY.location ? this.zone.group : null,
       trainer: () => this.npcs.find(isGymTrainer)?.ch,
       heading: () => this.heading,
@@ -4057,10 +4058,10 @@ export class Game implements GameApi {
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
-      outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("pool") || this.modes.owns("loteria")), pool: () => (this.modes.owns("pool") ? this.player.poolPose ?? null : null), drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => (this.modes.owns("loteria") ? (this.modes.get("loteria") as LoteriaMode).view : null),
+      outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("pool") || this.modes.owns("loteria") || this.modes.owns("photowalk") || this.modes.owns("friend-meeting")), pool: () => (this.modes.owns("pool") ? this.player.poolPose ?? null : null), drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => (this.modes.owns("loteria") ? (this.modes.get("loteria") as LoteriaMode).view : null),
       flight: () => this.flight ? this.flight.t : null,
-      place: () => this.room && !this.flight && !this.rides.riding && (!this.modes.active || (this.modes.owns("barista") && !this.barista?.active)) ? this.zone.id : null,
-      game: () => this.modes.owns("karaoke") ? { id: "karaoke", now: this.karaoke?.view() ?? null } : this.modes.owns("barista") ? { id: "barista", now: this.barista?.view() ?? null } : this.modes.owns("arcade") || (this.modes.owns("road") && useArcade.getState().playing === "road") ? { id: "arcade", now: this.arcade?.view() ?? null } : this.billiards.active || (!this.modes.active && this.room && this.zone.id === BILLIARDS_PLACE) ? { id: "billiards", now: this.billiards.view() } : null,
+      place: () => this.room && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("photowalk") || (this.modes.owns("barista") && !this.barista?.active) || (this.modes.owns("gym") && !this.gym.view()) || (this.modes.owns(READING_SEAT) && this.libraryChair === null)) ? this.zone.id : null,
+      game: () => this.modes.owns("karaoke") ? { id: "karaoke", now: this.karaoke?.view() ?? null } : this.modes.owns("barista") ? { id: "barista", now: this.barista?.view() ?? null } : this.modes.owns("gym") || (!this.modes.active && this.room && this.zone.id === "gym") ? { id: "gym", now: this.gym.view() } : this.modes.owns(READING_SEAT) || (!this.modes.active && this.room && this.zone.id === "library") ? { id: "reading", now: this.libraryChair === null ? null : { chair: this.libraryChair } } : this.modes.owns("arcade") || (this.modes.owns("road") && useArcade.getState().playing === "road") ? { id: "arcade", now: this.arcade?.view() ?? null } : this.billiards.active || (!this.modes.active && this.room && this.zone.id === BILLIARDS_PLACE) ? { id: "billiards", now: this.billiards.view() } : null,
       cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
       block: (id, boxes, stands) => { const z = this.getZone(id), it = z?.interior; if (!z || !it) return; for (const n of it.npcs) if (stands?.[n.npc]) { [n.ax, n.az] = stands[n.npc]; const a = this.npcs.find((q) => q.id === n.npc && q.home.x === n.x && q.home.z === n.z); if (a) a.approach = new THREE.Vector3(n.ax, 0, n.az); } for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); /* (finer than the game's own: more furniture, narrower ways between it) */ z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.2, it.colliders, 0.34); },
@@ -4092,7 +4093,7 @@ export class Game implements GameApi {
       ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
     const hidePlaque = plaque?.visible;
     if (hidePlaque) plaque.visible = false;
-    try { if (!this.lookWaits && (this.quests.captureCamera || !this.cinematic?.draw())) this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
+    try { if (!this.lookWaits && ((this.quests.captureCamera && !this.cinematic?.eye()) || !this.cinematic?.draw())) this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
     finally { if (hidePlaque) plaque.visible = true; }
     if (!this.wasHidden) this.rides.water?.presented();
     this.presentWorld("town");
@@ -4433,7 +4434,7 @@ export class Game implements GameApi {
     CUT.b.value.copy(this.chest);
     CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
     this.applySeaReturnView(dt, w, h);
-    this.quests.observe(this.rig.cam, w, h);
+    this.quests.observe(this.eyeCam, w, h);
     // Street subjects use the camera and lens that will draw this frame.
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     if (this.ads) {

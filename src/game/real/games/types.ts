@@ -11,9 +11,11 @@ import type { ArcadeView } from "../../arcade/mode";
 import type { BaristaView } from "../../barista/mode";
 import type { BilliardsView } from "../../billiards/mode";
 import type { KaraokeView } from "../../karaoke/mode";
+import type { GymScene } from "../../gym/drawn";
+import type { ReadingView } from "./reading";
 
 /** What is being played: `now` is what that game tells (null: it is only offered, or about to begin). */
-export type Play = { id: "barista"; now: BaristaView | null } | { id: "billiards"; now: BilliardsView | null } | { id: "arcade"; now: ArcadeView | null } | { id: "karaoke"; now: KaraokeView | null };
+export type Play = { id: "barista"; now: BaristaView | null } | { id: "billiards"; now: BilliardsView | null } | { id: "arcade"; now: ArcadeView | null } | { id: "karaoke"; now: KaraokeView | null } | { id: "gym"; now: GymScene | null } | { id: "reading"; now: ReadingView | null };
 export type PlayId = Play["id"];
 /** What a scene has to work with. */
 export interface Stage { r: THREE.WebGLRenderer; tier: Tier; at: string; room: RoomStage; hero: Hero; /** those one talks to in this room */ cast: Talkers; time: { value: number }; /** the guests */ folk?: Folk | null }
