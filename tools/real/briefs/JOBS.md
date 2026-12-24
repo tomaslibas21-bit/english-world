@@ -15,7 +15,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms B: shops | `rooms.md` | done, 24 Dec 13:58 |
 | Rooms C: services | `rooms.md` | done, 24 Dec 13:26 |
 | Rooms D: halls | `rooms.md` | done, 24 Dec 13:47 |
-| Rooms E: living and working | `rooms.md` | taken, 24 Dec 12:21 |
+| Rooms E: living and working | `rooms.md` | done, 24 Dec 14:10 |
 | Town: beach and sea | `town.md` | done, 24 Dec 14:09 |
 | Town: beyond the last houses | `town.md` | done, 24 Dec 13:46 |
 | The main characters' movement: run, sprint, stop, set off, jump, stand | `hero-moves.md` | taken, 24 Dec 13:20 |
