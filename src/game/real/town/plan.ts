@@ -19,7 +19,7 @@ export const LOTS: Lot[] = [
   { id: "rental", x: 84, z: 6.5, w: 16, d: 12, h: 6.5, face: "n", wall: "#f4a259", trim: "#1f4e5f", awning: "#1f4e5f", name: "Renta de Autos Colibrí", door: 8 },
   { id: "gas", x: 112, z: 17, w: 14, d: 10, h: 5.5, face: "n", wall: "#f7f3e8", trim: "#2e5e3e", awning: "#2e5e3e", name: "Gasolinera El Faro", door: 7 },
   { id: "apartments", x: -86, z: 55, w: 22, d: 18, h: 16, face: "n", wall: "#e76f51", trim: "#fff3e0", name: "Departamentos Las Palmas", door: 11 },
-  { id: "sophie", x: -54, z: 53, w: 13, d: 11, h: 7, face: "n", wall: "#5fbfb0", trim: "#fff3e0", name: "12", door: 6.5 },
+  { id: "sophie", x: -54, z: 53, w: 13, d: 11, h: 7, face: "n", wall: "#40c2b0", trim: "#fff3e0", name: "12", door: 6.5 },
   { id: "dan", x: -30, z: 53, w: 13, d: 11, h: 7, face: "n", wall: "#f6bd60", trim: "#fff3e0", name: "24", door: 6.5 },
   { id: "house3", x: 22, z: 54, w: 12, d: 10, h: 7, face: "n", wall: "#e5989b", trim: "#fff3e0", name: "31", door: 6 },
   { id: "station", x: 45, z: 57, w: 34, d: 16, h: 10, face: "n", wall: "#f1c27d", trim: "#7a2e2e", name: "Terminal de Autobuses", door: 17 },
