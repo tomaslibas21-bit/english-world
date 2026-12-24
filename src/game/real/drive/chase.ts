@@ -22,6 +22,14 @@ export function overCars(p: THREE.Vector3, boxes: readonly Box[], room = 0.4): n
 export class Chase {
   private ready = false; private back = 0; private lift = 0; private arm = 6; private fov = 52; private bank = 0; private jolt = 0; private joltT = 9; private t = 0; private y = 0; private dip = 0; private bob = 0; private bobV = 0; private side = { x: 0, z: 0 }; private sideK = 0; private lead = 0; private want = { x: 0, z: 0 }; private lag = new THREE.Vector2(); private raise = 0; private over = 0;
   snap() { this.ready = false; }
+  /** how far round the car it stands (radians), because a trunk or a post would hide more than a quarter of it from right behind; where to, how long that has been so */ private round = 0; private roundTo = 0; private hidT = 0; private tick = 0;
+  private look(dt: number, car: Live, yaw: number, size: readonly number[], aspect: number, view: View | null, snap: boolean) {
+    this.tick -= dt; if (view && (snap || this.tick <= 0)) { this.tick = 0.1; const S = car.stance.at, s = Math.sin(car.was.h), k = Math.cos(car.was.h), far = (aspect < 0.9 ? 6.9 : 5.9) + (size[0] - 2.1) * 1.5; let all = 0;
+      const hidden = (d: number) => { let n = 0; all = 0; A.set(S.x - Math.sin(yaw + d) * far, S.y + 2.1, S.z - Math.cos(yaw + d) * far); for (const a of [-0.85, 0, 0.85]) for (const b of [-0.8, 0, 0.8]) { all++; B.set(S.x + s * a * size[0] + k * b * size[1], S.y + 0.8, S.z + k * a * size[0] - s * b * size[1]); if (view.between(A, B)) n++; } return n / all; };
+      if (hidden(this.roundTo) > 0.25) { this.hidT += 0.1; if (snap || this.hidT > 0.15) { this.hidT = 0; let best = 9, to = this.roundTo; for (const d of [0, 0.21, -0.21, 0.42, -0.42, 0.63, -0.63]) { const c = hidden(d) + Math.abs(d - this.round) * 0.12 + Math.abs(d) * 0.1; if (c < best - 0.01) { best = c; to = d; } } this.roundTo = to; } }
+      else if (this.roundTo && hidden(0) <= 0.12) { this.hidT += 0.1; if (this.hidT > 0.7) { this.hidT = 0; this.roundTo = 0; } } else this.hidT = 0; }
+    this.round = snap ? this.roundTo : ease(this.round, this.roundTo, dt, 5.5);
+  }
   /** a knock, 0 to 1 */
   knock(k: number) { this.jolt = Math.max(this.jolt * (this.joltT < 0.4 ? 1 : 0), clamp(k, 0.15, 1)); this.joltT = 0; }
   /** `rig`: the game's camera (its turn, its lean); `calm`: somebody asked for less motion */
@@ -29,7 +37,7 @@ export class Chase {
     const snap = !this.ready; this.ready = true; this.t += dt; const S = car.stance, size = car.car!.size, v = car.going.v, pace = Math.abs(v), tall = aspect < 0.9, wide = aspect > 1.95, open = !car.car!.roofed, fast = ss(5, 15, pace), K = snap ? 99 : 1;
     // the car's middle, softly in height (kerbs and topes shake the body, not the horizon)
     this.y = snap ? S.at.y : ease(this.y, S.at.y, dt, 5); this.back = ease(this.back, clamp(car.ahead * 0.085, -0.75, 0.6), dt, 2.6 * K); this.dip = ease(this.dip, clamp(-car.ahead * 0.012, -0.05, 0.12), dt, 4 * K); this.bank = ease(this.bank, clamp(car.side * 0.0022, -0.02, 0.02), dt, 3 * K);
-    const yaw = rig.yaw, sx = Math.sin(yaw), sz = Math.cos(yaw), lean = clamp((rig.pitch - 0.47) * 0.9, -0.28, 0.8), long = (tall ? 6.9 : wide ? 5.7 : 5.9) + (size[0] - 2.1) * 1.5 + this.back + fast * (calm ? 0.2 : 0.85), high = (open ? 1.98 : 2.12) + (size[2] - 1.42) * 0.8 + (tall ? 0.55 : 0) - this.dip - fast * 0.12;
+    if (dt > 0 || snap) this.look(dt, car, rig.yaw, size, aspect, view, snap); const yaw = rig.yaw + this.round, sx = Math.sin(yaw), sz = Math.cos(yaw), lean = clamp((rig.pitch - 0.47) * 0.9, -0.28, 0.8), long = (tall ? 6.9 : wide ? 5.7 : 5.9) + (size[0] - 2.1) * 1.5 + this.back + fast * (calm ? 0.2 : 0.85), high = (open ? 1.98 : 2.12) + (size[2] - 1.42) * 0.8 + (tall ? 0.55 : 0) - this.dip - fast * 0.12;
     // (in a bend the car swings out of the middle for a moment, the camera comes after it)
     this.lag.x = ease(this.lag.x, clamp(car.side * 0.05, -0.42, 0.42), dt, 2.4 * K); A.set(S.at.x, this.y + Math.max(1.18, size[2] * 0.86), S.at.z); B.set(S.at.x - sx * long * Math.cos(lean) - sz * this.lag.x, this.y + high + Math.sin(lean) * long, S.at.z - sz * long * Math.cos(lean) + sx * this.lag.x);
     // ---- what stands behind: up over it if that is freer, else closer

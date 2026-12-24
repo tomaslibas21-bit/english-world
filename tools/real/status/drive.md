@@ -49,3 +49,12 @@ Third round (review 18 A, 24 Dec 22:21): the forces
 - **Her hair** in the open car: at 30 km/h tips 10 cm back, 3 to 4 cm to and fro, each part with its own slow sway and a finer flutter (before: 2 cm, hardly moving). `window.__hair.points` for measuring (building only).
 - Driven through in the game on the phone's size: in, setting off, tope, two bends, braking. The computer's size needs more memory than this machine has.
 - Open: hard to the right her left arm is straight for a moment (3 cm short of the rim); his open shirt collar in the wind.
+
+Driving 2 (24 Dec, 22:00 to 23:30, `review-18.md` B)
+- **Over the door** (`cars/hop.ts`, `Way.step`): 1.5 s (`OVER` in `riders.ts`; the game waits: `HOPS` in `rides/Rides.ts`, set in `drive/index.ts`, 0.55 s as ever without this look). A step up to the door while turning along the
+  car, both hands on it, the inner leg behind the standing one up and over, hips onto the door's top while the outer foot still stands on its toes, that leg over, down into the seat; out: the same back. Into closed cars (1.15 s) by the
+  same way over the sill, under the roof, the door opens and shuts. Owners 1.3 to 1.5 s, the pair one after the other; the learner waits 0.8 s for them. `S.check()` (riders page): limbs up to 2 cm into the door, she 5 to 10 cm of a thigh's round.
+- **People who turned into dots**: see NEWS 22:50 (`ownValue`, `sendAgain` in `see.ts`; measured: two meshes of one material were drawn with 51 and 51, now 51 and 204). Riders and machines go out of the way together (`folk.ts`).
+- **Camera** (`chase.ts`): `overCars`: never through a car, also on its way from the walker's place; `look`: a trunk or a post before more than a quarter of the car: 12, 24 or 36 degrees round, back when it is free again.
+- **Brake lamps**: on in 75 ms, out in 115, at least 160 ms, no flashing; deep red with a bright heart. **Smoke**: only from tyres that have slid for 0.12 s, flat rags close to the ground (`tyre` in `spray.ts`).
+- Looked at in the game (phone's pictures at 640x360): getting in, setting off, bend, braking, a kerb, a trunk right behind the car. Not looked at: a long slide with its smoke, the way out of the car in the game, computers' pictures while driving (too little memory here).

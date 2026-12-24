@@ -90,7 +90,7 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | done, 24 Dec 20:49 |
 | Driving 1: the forces: springs, steering, the driver's body, hair in the wind | `review-18.md` A | done, 24 Dec 22:21 |
-| Driving 2: getting in over the door, nothing vanishes in sight, brake lamps, smoke | `review-18.md` B | taken, 24 Dec 21:59 |
+| Driving 2: getting in over the door, nothing vanishes in sight, brake lamps, smoke | `review-18.md` B | done, 24 Dec 23:10 |
 | Movement 5: feet that stay where they stand, jump and landing, turning round | `review-19.md` A | done, 24 Dec 22:12 |
 | Movement 6: nothing before the learner, hands, hair, cloth, eyes | `review-19.md` B | taken, 24 Dec 22:01 |
 | Driving 3: how a car is built, the taxi's inside and its shots | `review-18.md` C | taken, 24 Dec 22:05 |

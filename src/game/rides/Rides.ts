@@ -226,6 +226,8 @@ export class Rides {
   riding: Ride | null = null;
   phase: "in" | "launch" | "on" | "out" = "on";
   private phaseT = 0;
+  /** how long the player still lets the car's people out (s) */
+  private hopWait = 0;
   private from = new THREE.Vector3();
   private to = new THREE.Vector3();
   private fromRot = 0;
@@ -759,7 +761,7 @@ export class Rides {
     r.parked?.();
     if (count && (!this.modeCars.has(r) || r.parked)) countPlay("rides", r.kind);
     this.phase = "in";
-    this.phaseT = 0;
+    this.phaseT = this.hopWait = 0;
     this.wantOut = false;
     this.stuckT = 0; this.stuckTold = false; this.yieldT = 0; this.yieldTold = false; this.pushT = 0;
     this.from.copy(p);
@@ -1006,7 +1008,8 @@ export class Rides {
     if (this.phase !== "launch") this.phaseT += dt;
     if (this.phase === "in") {
       // (the people in it leave first; then the player's hop into the seat)
-      const wait = r.owners.some((o) => o.state === "hop-out") ? HOPS.wait : 0, k = Math.min(1, Math.max(0, this.phaseT - wait) / this.hopTime(r));
+      if (r.owners.some((o) => o.state === "hop-out")) this.hopWait = HOPS.wait; else if (HOPS.wait <= 0.4) this.hopWait = 0;
+      const k = Math.min(1, Math.max(0, this.phaseT - this.hopWait) / this.hopTime(r));
       const roofed = this.roofed(r);
       // (into a closed car: a step to its door, and out of sight in it; over a convertible's door to the wheel)
       if (roofed) this.door(r, this.from.x, this.from.z, this.to);
