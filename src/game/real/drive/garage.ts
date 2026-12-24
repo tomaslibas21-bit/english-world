@@ -9,7 +9,8 @@ import type { Wheels } from "./stance";
 
 export type Car = RealCar;
 export async function garageFor(tier: Tier, at: string, field: Field | undefined): Promise<Garage> {
-  const g = await loadGarage(tier, at, { field }); return { make: (model, paint, inside) => (model !== "convertible" && nearest(model, (n) => MODELS.includes(n)) === "convertible" ? plain(tier, model, model === "bus" || model === "colectivo" ? "van" : kin(model), paint) : g.make(model, paint, inside)), dispose: () => g.dispose() }; // (what it has not yet: plain.ts)
+  const g = await loadGarage(tier, at, { field }), has = (model: string) => MODELS.includes(model) || !["sedan", "convertible"].includes(nearest(model, (n) => MODELS.includes(n)));
+  return { make: (model, paint, inside) => (has(model) ? g.make(model, paint, inside) : plain(tier, model, model === "bus" || model === "colectivo" ? "van" : kin(model), paint)), dispose: () => g.dispose() }; // (what it has not yet: plain.ts)
 }
 /** What the town's own parked cars (taxi.ts) call the game's models. */
 const KIN: Record<string, string> = { police: "suv", ambulance: "van", delivery: "van", garbage: "pickup", firetruck: "van" };
