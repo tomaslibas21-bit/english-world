@@ -43,13 +43,17 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
       k.grid("stucco", [inn, out], { tint: h.surround, lm, flip: true }); k.grid("stucco", [out, out.map(([a, b]): V3 => [a, b, 0])], { tint: h.surround, lm: 3, flip: true });
       if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" });
     }
+    // (where the plinth stops at an opening its end is closed: one saw into the house there)
+    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2, 0, q < 0 ? 0.05 : 0], [0, 0, q < 0 ? -0.05 : 0.05], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true });
     if (h.kind === "arcade" || h.kind === "open") continue;
+    if (h.y < 0.05) k.box("stone", h.x, -0.02, (0.06 - dd) / 2, h.w - 0.004, 0.04, dd + 0.06, { lm: 5, skip: "bn", bevel: 0.008 }); // a threshold
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;
     const pane = () => { if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5 }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5 }); };
     if (h.kind === "shutter") { // louvred shutters folded back on the wall
       for (const s of [-1, 1]) { const cx = h.x + s * (h.w / 2 + h.w / 4 + 0.17); k.box("wood", cx, h.y, 0.075, h.w / 2 - 0.02, h.h, 0.05, { tint: f, lm: 5, bevel: 0.01, skip: "nb" }); for (let i = 0; i < Math.floor(h.h / 0.11) - 1; i++) k.rect("wood", [cx - h.w / 4 + 0.09, h.y + 0.1 + i * 0.11, 0.1], [h.w / 2 - 0.2, 0, 0], [0, 0.085, 0.022], { tint: mul(f, 0.85), lm: 1.5, noCast: true, fine: true }); }
       pane();
     } else if (h.kind === "door") {
+      k.rect("plain", [h.x - h.w / 2, h.y, z - 0.01], [h.w, 0, 0], [0, h.h, 0], { tint: [0.02, 0.016, 0.012], lm: 0.5, noCast: true }); // (dark, not daylight, between the two leaves)
       for (const s of [-1, 1]) { const cx = h.x + s * h.w / 4; k.box("wood", cx, h.y, z + 0.02, h.w / 2 - 0.015, hi, 0.06, { tint: f, lm: 8, bevel: 0.012, skip: "nb" }); for (const [py, ph] of [[0.25, 0.7], [1.1, 1.0]] as const) k.box("wood", cx, h.y + py, z + 0.06, h.w / 2 - 0.28, ph, 0.04, { tint: mul(f, 1.12), lm: 6, bevel: 0.03, skip: "n" }); }
       continue;
     } else pane();

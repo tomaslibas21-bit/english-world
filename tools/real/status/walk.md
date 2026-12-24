@@ -27,7 +27,16 @@ Done
   closed at its ends and its steps begin right at the pavement; the bell gable has thickness, Brotecito's roof and the filling
   station's lamps can be seen from below; washing lines have posts, lamps cords, hats and bananas strings, the bunting is tied to the
   drum on the kiosk; the old trunks (`green/ghosts.ts`) are gone; big faces that lay in one plane are apart.
-- `check_hang.ts` (nothing hangs in the air any more, of 64,756 pieces) and `check_back.ts` (0.13 % of 400,000 looks end on the
+- Shapes, second lot (24 Dec 14:00; the light service has to do all five parts and the ground again): what `briefs/review-1.md` says about supports.
+  El Muelle: the sign in front of the thatch on two arms, 35 piles in rows with a bearer on each, boards down to the sand under the terraces, one rope rail
+  that ends in eyes on the wall. Square: the stalls' ropes are tied to buckets of concrete, the lotería's sign hangs from a pole, the big pots stand beside each
+  other, what hangs under a tarpaulin ends at it. Cables: an iron bar with insulators at every house, two masts on the tourist office's roof (they ended in the sky),
+  away from the shutters. Calle Hidalgo: the lamps hang on arms on the wooden poles (they stood inside them). Six lamps stood in houses, one in a balcony: moved.
+  Flower boxes, the museum's banners and rain pipes have brackets, funnels and feet; the flats' railings are closed at the sides; the bus station's inner posts reach
+  its roofs. Doors: a stone threshold (one saw grass there), dark between the leaves, the plinth closed beside them. The strip round the houses ends under the pavement
+  (it stuck out over the rounded kerbs). The café's awnings keep clear of the parasols. Five trees and palms stood in a roof, two walls and the sea: moved.
+- `check_ends.ts` (new) lists every rope, wire, rod and post that ends in the air. What it still names is meant so (antenna, flag poles) or ends inside something thick.
+- `check_hang.ts` (nothing hangs in the air any more, of 66,788 pieces) and `check_back.ts` (0.11 % of 400,000 looks end on the
   back of something, nearly all from inside the thatch) say so from the shapes.
 - The light over the ground now reaches El Muelle (z -88) and leaves out houses' insides (`walkmap.ts --open`, `bake.py`).
 
@@ -48,10 +57,11 @@ For the others
 - Trees are no pieces of the town any more: `green/trunks.ts` has their trunks for the map and the camera (tell it when a kind gets
   another trunk). Bushes are not on the map: one walks through them.
 - After moving anything in the town: `npx tsx tools/real/walkmap.ts`, and share `town/ways.json` with it.
+- After moving or adding anything that hangs, leans or carries: `npx tsx tools/real/check_ends.ts` and `check_hang.ts`.
 
 Open
-- What is mine of `briefs/review-1.md` (supports, things in the way): next, all in one go because of the light.
-- The hotel's pool: the learner walks on its water in the look.
+- The hotel's pool: one stands and walks in it as deep as the game has it; swimming there, clear water and the children in it are for Games C and the people's chat.
+- One look at stairs, arcades and the new things with their last light.
 
 Pictures: `/home/claude/wt/shots/walk/`: `stairs-up.jpg` (up the bandstand's stairs, 0.3 s apart), `map.jpg` (the map from above),
 `jumps.jpg` (standing, walking, running), `jump-up.jpg` (over the promenade's wall, up onto the bandstand), `arcade.jpg`, `bandstand.jpg`.
