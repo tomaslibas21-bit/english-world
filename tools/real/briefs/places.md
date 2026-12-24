@@ -55,8 +55,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room library | `room-library.jpg` | review-14 | 7.0 | 3 |  |  |
 | town lotería tables | `town-loteria.jpg` | town-4 | 7.0 | 3 |  |  |
 | town letters, promenade | `town-letters.jpg` | town-4 | 7.0 | 3 |  |  |
-| town pier | `town-pier.jpg` | town-4 | 7.0 | 3 |  |  |
-| town lighthouse, beach |  | town-4 | 7.0 | 3 |  |  |
+| town pier | `town-pier.jpg` | town-4 | 7.0 | 3 | 21:38 |  |
+| town lighthouse, beach |  | town-4 | 7.0 | 3 | 21:38 |  |
 | cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 |  |  |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 7.1 | 3 |  |  |
 | room hotel | `room-hotel.jpg` | review-14 | 7.2 | 3 |  |  |
