@@ -1,4 +1,4 @@
-# Town, fourth round 9: the look of cars (24 Dec, 20:39 to 21:40)
+# Town, fourth round 9: the look of cars (24 Dec, 20:39 to 21:09)
 
 Beside `town-taxi`, `town-car`, `town-gas`, `town-police`. What was different: every car mirrored the taxi stand wherever it stood, glass was pale and milky, coloured paint chalky, tyres brown, sills clean, headlamps flat grey.
 
