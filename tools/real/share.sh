@@ -3,6 +3,7 @@
 # common branch (realistic-sample). Run it from your own copy of the repository. Nothing else ever gets pushed.
 set -e; title="$1"; shift; [ $# -gt 0 ] || { echo "name the files"; exit 1; }
 exec 9>/tmp/share.lock; flock 9; cd "$(git rev-parse --show-toplevel)"
+for f in "$@"; do [ -f "$f" ] && grep -IqE "^(<<<<<<<|>>>>>>>) " "$f" && { echo "NOT SHARED: $f still has both sides of a conflict in it"; exit 1; }; done
 git add -A -- "$@"; git diff --cached --quiet && echo "nothing new in those files" || git commit -q -m "$title"
 # (nothing goes out that would stop the game for everybody: a data file that can't be read, marks of a merge left in a file)
 broken() { local f; for f in $(git diff --name-only --diff-filter=AM origin/realistic-sample HEAD); do case "$f" in *.json) python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$f" 2>/dev/null || { echo "BROKEN: $f can't be read as JSON"; return 0; };; esac
