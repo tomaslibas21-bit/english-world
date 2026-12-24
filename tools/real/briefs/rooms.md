@@ -9,6 +9,9 @@ rooms too, and he notices everything that is less good than its neighbours ("cou
 and detailed the buildings are"), things that float, and objects that go through each other. The camera is behind the learner's shoulder
 (1.6 to 2 m high, about 2.5 m behind), and in a talk half a metre behind it, looking at the person across the counter.
 
+And about the first café, today at 10:14: "I assume the cafe will have more tables and people, right? and maybe it could look more chic." That goes for
+your rooms too: `ROOMS.md`, "Chic and full of life", says what it means. The new Café La Ceiba (since about 11:00 on 24 December) is the measure.
+
 Your group (JOBS.md says which letter is yours): finish one room completely before the next, in this order.
 
 - **A, eating and drinking:** `trattoria` (La Cocina de Lucía, a Yucatecan kitchen; building trattoria), `the-pier` (El Muelle, seafood over the water;

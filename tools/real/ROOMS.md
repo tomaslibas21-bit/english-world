@@ -29,6 +29,26 @@ made from the game by `old_rooms.mjs`) and must stay to the centimetre: people w
 - **Guests**: `people` (like `town/people.ts`), else the game's own guests get townspeople by themselves. Those one talks to: `guests.ts` STAND, until
   `cast.ts` has them.
 
+## Chic and full of life
+
+The owner about the first café: "I assume the cafe will have more tables and people, right? and maybe it could look more chic." So, for every room:
+
+- **Chic** is the look of a good small hotel in Tulum or Mérida, not of a souvenir shop. Walls of lime plaster in warm white or sand, one
+  strong idea a room (a painted wall, a green tiled counter, an arch with light in it), three calm colours (clay, sage, sand; or the
+  room's own) and one accent. Real materials that show themselves: oiled wood, cane, rattan, linen, stone with a fine edge of brass, glazed tiles.
+  Slim dark or brass frames, thin letters with room around them, lamps of woven palm, big and few. Paper flags, bunting, flower-painted
+  chairs and bright borders belong to the market and the cantina only, and there too in good order.
+- **What helps**: `caneChair`, `rattanChair`, `banquette`, `drumTable`, `floorLamp`, `sconce`, `laptop` (furniture.ts); `pendant` "bell", "disc", "drum" (parts.ts);
+  an alcove: an opening for `wall` with `blind: 0.24` (with `arch` for a round top) and a thin `glow` under its boards; `menu`, `neon` (letters.ts; the
+  material `pic-lit` shines by itself); `grove`, `print(n, { calm: true })` (art.ts); curtains of linen from ceiling to floor.
+- **Services** (bank, post office, clinic, police, town hall) are plain and modern, but designed: wood slats, terrazzo, a plant, a good lamp, one
+  colour of their own. A place one would like to be in, still at once what it is.
+- **Full of life**: more places to sit than the game has and more people than the game has, 8 to 16 in the large rooms, 3 to 6 in the small ones,
+  in different clothes and doing different things (`people` in your RoomSpec: walking up, queueing, reading, talking in pairs; the café shows how).
+  What you add goes into `R.solids`: the learner and the camera then keep out of it by themselves. Leave the way from the door to
+  everybody one talks to at least 1 m wide, and nothing within 0.6 m of where the learner stands to talk.
+- **Bright**: a sunny day in the Caribbean. If a picture looks dim, more lamps and lighter walls, not only more exposure.
+
 ## Steps for a room
 
 1. See the old one: `VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite --port 5201`, then `node tools/real/old_rooms.mjs OUT_DIR ID` (from the door, from above,
@@ -52,9 +72,9 @@ made from the game by `old_rooms.mjs`) and must stay to the centimetre: people w
 
 ## What makes the difference
 
-- Rooms with a story: worn edges, things in use (a half-full cup, a jacket over a chair, a note on the till), groups of things of different
+- Rooms with a story: slightly worn edges, things in use (a half-full cup, a jacket over a chair, a note on the till), groups of things of different
   height, a few leaning; nothing in perfect rows except where a shop does it. Big plain walls get life: pictures, shelves, plants, a mural, light.
-- Mexican Caribbean, today, not a museum of it: painted wood, cement tiles, rattan and palm, terrazzo, linen, good lamps, plants; the state and the
+- Mexican Caribbean, today, not a museum of it: natural wood, cement tiles, rattan and palm, terrazzo, linen, good lamps, plants; the state and the
   chains have plain modern rooms (bank, clinic, airport) with one warm accent.
 - Edges have a bevel, thin things have a thickness, everything stands on something or hangs from something. No two faces in one plane.
 - Measures of life: seats 0.45 to 0.5, tables 0.74 to 0.78, counters 0.95 to 1.1, doors 2.1, switches 1.2, pictures at eye height.
