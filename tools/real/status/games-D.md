@@ -21,12 +21,20 @@ How the small games are drawn: see `games-A.md`. Pictures without the game: `REA
   print, keys, coffee, coconut with straw, bottle, shopping bag, balloon, flower, shell, pebble, leaf …). They look at it for four seconds, then carry it;
   cups and the coconut they drink from; bag and balloon hang and float by themselves.
 
-## Phone, photo walk: being tested in the game
-- On a call the learner now holds the phone to the ear; on a video call before them (`cinematic.ts`, `T.call()`).
-- Andrea (`lizzie`), the friend who waits in the street after her call, is in the cast now; `town/friend.ts` draws her there.
-- The photo walk's book, quiz and photos are drawn in the new look (`Game.ts` `outside`, `place`, `captureCamera`); the finder goes by the new camera.
-- Photo walk, tried in the game on a phone's size: near the thing one is after and once one stands still, one looks with the learner's own eyes (`finder.ts`),
-  so nobody's back is in the picture; the first look goes to the thing, into the middle of the frame, afterwards a hand turns it as always. Where this look has
-  a thing elsewhere: `PLACES` there. **New in town: the hammock between the two palms on the beach** (`town/beach.ts`): it was missing. The letter box is pink now,
-  as the clue says ("el buzón rosa"). The temple still has the old look, for the ruins aren't in this look yet (`cenote.md`); the finder will follow by itself.
+## Phone: works
+- `phone.ts` (`Phone`): while a call is on (`Game.ts` → `T.call()`: which kind, who is on it, who speaks) the learner's own camera: at the ear, the face from
+  ahead, on the side where there is room; for the video meeting (s89) over the shoulder at the phone in the open hand. On its screen Sofía, Pablo and Sara
+  are really there, each in a room of their own (a small scene of its own, the speaker drawn every second picture, the listeners every ninth), and whoever
+  speaks moves the mouth. The camera keeps to the part of the picture that the game's panel leaves free. The same in the street and in rooms (`inside.ts`
+  `ring`). A phone's own shade must be drawn once before somebody is seen in a new scene (`n.shadow(r)`), else the graphics card complains.
+- Andrea (`lizzie`), the friend who waits in the street after her call: `town/friend.ts`. Tried in the game: she waits, one talks, she walks off.
+
+## Photo walk: works
+- Near the thing one is after, once one stands still, one looks with the learner's own eyes (`finder.ts`), so nobody's back is in the picture; the first look
+  goes to the thing, afterwards a hand turns it as always. Where this look has a thing elsewhere: `PLACES` there; from where it is seen badly: `spot.from`.
+- New in town: the hammock between the two palms on the beach (`town/beach.ts`). The letter box is pink, as the clue says ("el buzón rosa").
+- Tried on a phone's size: the letter box (photo, name, album), lighthouse, piñata, kiosk, minibus, palapa, corn cart, boat, palm, bunting, temple.
 - **To try something in the game quickly: `tools/real/play_at.mjs`** (as `play.mjs`, but begins at a place, without the flight: 40 s instead of ten minutes here).
+
+## Not tried
+- The game itself at a computer's size: this machine has too little memory for it (only the games' own test page was looked at in that size).
