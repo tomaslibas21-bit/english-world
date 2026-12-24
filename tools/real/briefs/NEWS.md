@@ -1,0 +1,13 @@
+# News for whoever is working on the realistic look
+
+What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
+take it into your work and say so in your status file.
+
+- 24 Dec 9:35, trees and bushes: "when you're running through bushes it should look more natural, when working on bushes make sure that is put in
+  place." So: leaves and twigs near whoever walks or runs give way (bent aside and down by where the learner is and how fast, within about 0.6 m),
+  spring back a moment later, a few leaves or petals fall, a soft rustle; one brushes along the woody middle of a big shrub instead of walking
+  through it. A place and speed for the shader: `BRUSH` in `materials.ts` if you need one (add it; `cinematic.ts` and `sample/page.ts` set it each
+  frame from the learner's place). Other walkers and cars may use it later.
+- 24 Dec 9:35, everybody: things that hang in the air. The washing lines on the roof terraces had nothing that held them. When you see a line,
+  a sign, a lamp or a string without a post, a hook or a wall behind it, give it one (or write it here if it isn't yours).
+- 24 Dec 8:42, everybody: SPACE jumps, everywhere one can walk.
