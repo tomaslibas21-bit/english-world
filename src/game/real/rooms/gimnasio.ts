@@ -23,7 +23,7 @@ const people: Spot[] = [
   // two on the treadmills, looking out at the trees
   at("luis", -1.55, -4.75, P, "walkA", undefined, { top: "#e6e2d6", bottom: "#2b2f34" }, { mill: 1.35, y: 0.2, quiet: true }), at("sophie", -7.6, -4.75, P, "walkB", undefined, { top: "#c6503c", bottom: "#23363c", hair: "#2b1d16" }, { mill: 1.2, y: 0.2, quiet: true }),
   // two who catch their breath on the edge of the ring, one before the mirror, one at the water, one at the bags
-  at("luis", -0.03, 0.55, P / 2 + 0.06, "sitTalk", 0.4, { top: "#1f6f7a", bottom: "#2b2f34", hair: "#3b2618" }), at("lucy", -0.05, -0.25, P / 2 - 0.16, "sitTalk", 0.4, { top: "#b9452f", bottom: "#23282c", hair: "#1f1a17" }), at("mark", 7.75, -1.4, P / 2, "hip", undefined, { top: "#8f9a96", bottom: "#23282c" }, { calm: 0.5 }), at("rene", 5.55, -5.95, P - 0.2, "drink", undefined, { top: "#e2d2a8", bottom: "#3a4048" }, { hold: "cup", calm: 0.6 }), at("beto", 1.85, -1.25, P + 0.15, "talkB", undefined, { top: "#f1ead8", bottom: "#33383c" }, { calm: 0.4 }),
+  at("luis", -0.03, 0.55, P / 2 + 0.06, "sitTalk", 0.4, { top: "#1f6f7a", bottom: "#2b2f34", hair: "#3b2618" }), at("lucy", -0.05, -0.25, P / 2 - 0.16, "sitTalk", 0.4, { top: "#b9452f", bottom: "#23282c", hair: "#1f1a17" }), at("mark", 7.75, -1.4, P / 2, "hip", undefined, { top: "#8f9a96", bottom: "#23282c" }, { calm: 0.5 }), at("rene", 5.55, -5.95, P - 0.2, "drink", undefined, { top: "#e2d2a8", bottom: "#3a4048" }, { hold: "cup", calm: 0.6 }), at("mark", 1.85, -1.25, P + 0.15, "talkB", undefined, { top: "#e4e0d4", bottom: "#1f6f7a", hair: "#1f1a17", skin: "#8a5a3c" }, { calm: 0.4 }),
   // the front desk
   at("pili", 6.35, 3.3, 0, "wait", undefined, { top: "#1f6f7a", bottom: "#23282c", hair: "#2b1d16" }, { calm: 0.7 }),
 ];
