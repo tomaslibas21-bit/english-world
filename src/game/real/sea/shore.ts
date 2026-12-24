@@ -9,6 +9,7 @@ import type { Field } from "../person";
 import type { Follow } from "../play";
 import { LEVEL, makeSurfWater, type SurfWater } from "../surf/water";
 import { makeSpray, type Spray } from "../surf/spray";
+import { Afloat } from "./afloat";
 import { Boats, SEATS, type Boat } from "./boats";
 import { makeSeafarer, type Seafarer } from "./crew";
 import { bedY, DEEP, MURK, Under } from "./under";
@@ -23,11 +24,11 @@ const ON = -36, OFF = -28;
 
 /** The bay's boats, there from the start: they lie in view of the whole beach. */
 export class Fleet {
-  readonly boats: Boats; private by = new Map<string, Boat>();
+  readonly boats: Boats; private by = new Map<string, Boat>(); private rides = new Map<string, Afloat>();
   constructor(tier: Tier, private ground: (x: number, z: number) => number) { this.boats = new Boats(tier); }
   of(r: BayRide): Boat { let b = this.by.get(r.id); if (!b) this.by.set(r.id, (b = this.boats.add(r.townBoat ? "lancha" : "motor", r.townBoat?.tint ?? (r.id === "muelle" ? "#e39a1c" : "#c2246c")))); return b; }
   /** every boat where the game has it, on this sea */
-  update(rides: readonly BayRide[], eye: THREE.Vector3, water: SurfWater | null) { for (const r of rides) { if (r.kind !== "boat") continue; const b = this.of(r), p = r.mesh.position, g = b.group; let y: number; if (r.beach || (r.townBoat?.beached && p.z > -72.5)) y = this.ground(p.x, p.z) + 0.31; else { y = LEVEL - b.line; if (water && (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < 3000) { const f = Math.sin(r.mesh.rotation.y), c = Math.cos(r.mesh.rotation.y); y = (water.at(p.x + f * 1.5, p.z + c * 1.5).y + water.at(p.x - f * 1.5, p.z - c * 1.5).y) / 2 - b.line; } } g.position.set(p.x, y, p.z); g.rotation.copy(r.mesh.rotation as THREE.Euler); b.motor.rotation.y = r.m.steer * 0.5; } this.boats.update(eye); }
+  update(rides: readonly BayRide[], eye: THREE.Vector3, water: SurfWater | null) { for (const r of rides) { if (r.kind !== "boat") continue; const b = this.of(r), p = r.mesh.position, g = b.group; let y: number; if (r.beach || (r.townBoat?.beached && p.z > -72.5)) y = this.ground(p.x, p.z) + 0.31; else { let q = this.rides.get(r.id); if (!q) this.rides.set(r.id, (q = new Afloat(this.rides.size * 2.4 + 0.7, b.model === "lancha"))); const o = r.mesh.rotation; q.step(performance.now() / 1000, p.x, p.z, o.y, r.m.speed, b.half, b.wide, LEVEL, water && (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < 3000 ? water : null, o); g.position.set(p.x, q.y - b.line, p.z); g.rotation.set(q.pitch, o.y, q.roll, "YXZ"); b.motor.rotation.y = r.m.steer * 0.5; continue; } g.position.set(p.x, y, p.z); g.rotation.copy(r.mesh.rotation as THREE.Euler); b.motor.rotation.y = r.m.steer * 0.5; } this.boats.update(eye); }
 }
 
 /** The shore that is there now, for the run out on the open sea (run.ts). */
