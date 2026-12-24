@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { CLOUDS, CLOUD_GLSL, FAR, FAR_R, MOVES, farGlsl, type Tier } from "../materials";
 import { Pack, contactMaterial, contactShape, personMaterial, type Field, type PersonLook } from "../person";
+import { gone } from "../see";
 
 export type N3 = [number, number, number];
 interface Raw { bones: string[]; parents: number[]; joints: N3[]; lod: { n: number; t: number; lo: N3; st: number }[] }
@@ -68,7 +69,7 @@ export class Herd {
     const mk = (shell: boolean) => {
       const m = personMaterial(L, { vertexColors: true, envMapIntensity: 0.6, side: THREE.DoubleSide, ...(shell ? { alphaToCoverage: true } : {}) }, "beast-" + K.name + (shell ? "-fur" : ""), {
         vert: BONES + (shell ? "uniform float uFur;" : ""), move: `transformed = (beast * vec4(transformed, 1.)).xyz;${shell ? ` { float l = aK.y / 85. * uFur, h = iRow.y; vec3 d = normalize(mat3(beast) * aD.xyz); transformed += normalize(objectNormal) * l * h * (.55 - .2 * h) + (d * .9 - vec3(0., .2, 0.)) * l * h * h * .9; }` : ""}`,
-        late: `vGone = 0.; { vec4 ip = instanceMatrix * vec4(transformed, 1.); vOwn = (ownM * modelMatrix * (ip + vec4(normalize(mat3(instanceMatrix) * objectNormal) * .004, 0.))).xyz; vWp = (modelMatrix * ip).xyz; } vK = vec4(aK.x, aK.y / 85., iRow.y, 0.); vKi = aK.x; vFu = aFu; vC1 = tint(iTint.x); vC2 = tint(iTint.y); vC3 = tint(iTint.z); vSeed = iTint.w; vD = aD.xyz;`,
+        late: `vGone = fract(iRow.x) * 2.5; { vec4 ip = instanceMatrix * vec4(transformed, 1.); vOwn = (ownM * modelMatrix * (ip + vec4(normalize(mat3(instanceMatrix) * objectNormal) * .004, 0.))).xyz; vWp = (modelMatrix * ip).xyz; } vK = vec4(aK.x, aK.y / 85., iRow.y, 0.); vKi = aK.x; vFu = aFu; vC1 = tint(iTint.x); vC2 = tint(iTint.y); vC3 = tint(iTint.z); vSeed = iTint.w; vD = aD.xyz;`,
         frag: `varying vec2 vFu; varying vec4 vK; flat varying float vKi; varying vec3 vC1, vC2, vC3, vD; varying float vSeed; uniform vec3 uEye, uBare, uHorn, uPink; uniform float uHairs; float gRel; float gGloss;
           float h3(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); } float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1., 0., 0.)), f.x), mix(h3(i + vec3(0., 1., 0.)), h3(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(h3(i + vec3(0., 0., 1.)), h3(i + vec3(1., 0., 1.)), f.x), mix(h3(i + vec3(0., 1., 1.)), h3(i + vec3(1., 1., 1.)), f.x), f.y), f.z); }`,
         color: `gRel = 0.; gGloss = 0.; float kd = vKi, wide = max(length(dFdx(vB)), length(dFdy(vB))); { vec3 mk = vColor.rgb * 1.2; ${look.coat ?? ""} vec3 c = mix(mix(vC1, vC2, min(1., mk.r)), vC3, min(1., mk.g)) * mk.b;
@@ -95,8 +96,8 @@ export class Herd {
   }
   /** hands the poses over (after Beast.done) */
   draw() {
-    const C = this.lods.map(() => 0); let row = 0, near = 0; const hair: Beast[] = [], F = this.fur; for (const b of this.all) { if (b.lod < 0 || row >= this.most) continue; this.data.set(b.M, row * this.wide * 4); const L = this.lods[b.lod], i = C[b.lod]++; this.place(b); L.mesh.setMatrixAt(i, this.m4); L.row.setXY(i, row, 0); L.tint.setXYZW(i, b.tint[0], b.tint[1], b.tint[2], b.tint[3]);
-      if (F && b.lod === 0 && b.far < 4 && hair.length < 2) { hair.push(b); const n = b.far < 2.2 ? SHELLS : SHELLS - 5; for (let s = 1; s <= n; s++) { F.mesh.setMatrixAt(near, this.m4); F.row.setXY(near, row, s / n); F.tint.setXYZW(near, b.tint[0], b.tint[1], b.tint[2], b.tint[3]); near++; } } row++; }
+    const C = this.lods.map(() => 0); let row = 0, near = 0; const hair: Beast[] = [], F = this.fur; for (const b of this.all) { if (b.lod < 0 || row >= this.most) continue; this.data.set(b.M, row * this.wide * 4); const L = this.lods[b.lod], i = C[b.lod]++; this.place(b); L.mesh.setMatrixAt(i, this.m4); const at = row + 0.4 * gone(b.x, b.z); /* (a row, and behind the point how far it has gone out of the camera's way: see.ts) */ L.row.setXY(i, at, 0); L.tint.setXYZW(i, b.tint[0], b.tint[1], b.tint[2], b.tint[3]);
+      if (F && b.lod === 0 && b.far < 4 && hair.length < 2) { hair.push(b); const n = b.far < 2.2 ? SHELLS : SHELLS - 5; for (let s = 1; s <= n; s++) { F.mesh.setMatrixAt(near, this.m4); F.row.setXY(near, at, s / n); F.tint.setXYZW(near, b.tint[0], b.tint[1], b.tint[2], b.tint[3]); near++; } } row++; }
     if (row) this.tex.needsUpdate = true; for (const [L, n] of [...this.lods.map((L, i) => [L, C[i]] as const), ...(F ? [[F, near] as const] : [])]) { L.mesh.count = n; L.mesh.visible = n > 0; if (n) { L.mesh.instanceMatrix.needsUpdate = L.row.needsUpdate = L.tint.needsUpdate = true; } }
   }
   private place(b: Beast) { const c = Math.cos(b.h) * b.size, s = Math.sin(b.h) * b.size; this.m4.set(c, 0, s, b.x, 0, b.size, 0, b.y, -s, 0, c, b.z, 0, 0, 0, 1); }
