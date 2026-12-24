@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import bold from "@fontsource/nunito/files/nunito-latin-800-normal.woff2?url";
 import type { Tier } from "../materials";
-import { Lists, together } from "./coarse";
+import { Lists, bends, together } from "./coarse";
 import { shapesOf, type Shapes } from "./shapes";
 import { unpack, type Packed } from "./pass";
 
@@ -37,5 +37,5 @@ export function shapesFor(tier: Tier, id: string): Promise<Shapes> { ahead(tier,
 export function forget(tier: Tier, ids: string[]) { for (const id of ids) made.delete(key(tier, id)); }
 /** Gives these shapes coarser lists of triangles (coarse.ts) for their shade and for further off, when there is time for it. `most`: as in `lists`. */
 export function lighter(tier: Tier, root: THREE.Object3D, ...most: number[]): Lists {
-  const l: THREE.BufferGeometry[] = [], hair = new Set<THREE.BufferGeometry>(); root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || l.includes(m.geometry)) return; l.push(m.geometry); if (/hair/.test(m.name)) hair.add(m.geometry); }); const L = new Lists(l); for (const g of l) if (g.index && g.index.count >= 900) { const p = Float32Array.from(g.getAttribute("position").array), full = g.index.array as Uint32Array /* (the shape may have let go of it when the answer comes) */, x = Uint32Array.from(full); void ask<Uint32Array[]>(tier, { lists: { p, x, most: hair.has(g) ? most.map((e) => e * 3) : most } }).then((r) => { if (r) { together(g, [full, ...r]); L.fresh(); } }, () => 0); } return L;
+  const l: THREE.BufferGeometry[] = [], hair = new Set<THREE.BufferGeometry>(); root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || l.includes(m.geometry)) return; l.push(m.geometry); if (/hair/.test(m.name)) hair.add(m.geometry); }); const L = new Lists(l); for (const g of l) if (g.index && g.index.count >= 900) { const p = Float32Array.from(g.getAttribute("position").array), full = g.index.array as Uint32Array /* (the shape may have let go of it when the answer comes) */, x = Uint32Array.from(full); void ask<Uint32Array[]>(tier, { lists: { p, x, most: hair.has(g) ? most.map((e) => e * 3) : most, stiff: hair.has(g) ? undefined : bends(g) } }).then((r) => { if (r) { together(g, [full, ...r]); L.fresh(); } }, () => 0); } return L;
 }

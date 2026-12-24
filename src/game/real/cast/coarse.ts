@@ -3,8 +3,8 @@
 // are: so bones, expressions and pictures go on as before, and both lists lie in one (geometry.drawRange says which is drawn, `lists` in its userData where each lies).
 import * as THREE from "three";
 
-/** `p`: the points, `x`: the triangles. */
-export function coarse(p: ArrayLike<number>, x: ArrayLike<number>, most: number): Uint32Array {
+/** `p`: the points, `x`: the triangles, `stiff`: 0 to 1, where it bends (see `bends`). */
+export function coarse(p: ArrayLike<number>, x: ArrayLike<number>, most: number, stiff?: ArrayLike<number>): Uint32Array {
   const n = p.length / 3, T = Uint32Array.from(x), Q = new Float64Array(n * 10), W = new Float64Array(n), kind = new Uint8Array(n), same = new Map<string, number>();
   // (0: free, 1: at an edge, it may only move along that, 2: stays: another point lies there, with another place on the picture)
   for (let i = 0; i < n; i++) { const k = `${p[i * 3]},${p[i * 3 + 1]},${p[i * 3 + 2]}`, j = same.get(k); if (j === undefined) same.set(k, i); else kind[i] = kind[j] = 2; }
@@ -15,7 +15,7 @@ export function coarse(p: ArrayLike<number>, x: ArrayLike<number>, most: number)
     const a = T[t], b = T[t + 1], c = T[t + 2], N = cross(a, b, c), l = Math.hypot(...N); if (l < 1e-14) continue; const [nx, ny, nz] = [N[0] / l, N[1] / l, N[2] / l], d = -(nx * p[a * 3] + ny * p[a * 3 + 1] + nz * p[a * 3 + 2]); for (const i of [a, b, c]) add(i, nx, ny, nz, d, l);
     for (let j = 0; j < 3; j++) { const u = T[t + j], v = T[t + ((j + 1) % 3)]; if (edges.has(key(v, u))) continue; if (!kind[u]) kind[u] = 1; if (!kind[v]) kind[v] = 1; const ex = p[v * 3] - p[u * 3], ey = p[v * 3 + 1] - p[u * 3 + 1], ez = p[v * 3 + 2] - p[u * 3 + 2], mx = ey * nz - ez * ny, my = ez * nx - ex * nz, mz = ex * ny - ey * nx, k = Math.hypot(mx, my, mz) || 1, w = k * k * 2; for (const i of [u, v]) add(i, mx / k, my / k, mz / k, -(mx * p[u * 3] + my * p[u * 3 + 1] + mz * p[u * 3 + 2]) / k, w); }
   }
-  const cost = (a: number, b: number) => { const X = p[b * 3], Y = p[b * 3 + 1], Z = p[b * 3 + 2]; let s = 0; for (const i of [a, b]) { const o = i * 10; s += Q[o] * X * X + 2 * Q[o + 1] * X * Y + 2 * Q[o + 2] * X * Z + 2 * Q[o + 3] * X + Q[o + 4] * Y * Y + 2 * Q[o + 5] * Y * Z + 2 * Q[o + 6] * Y + Q[o + 7] * Z * Z + 2 * Q[o + 8] * Z + Q[o + 9]; } return Math.max(0, s) / (W[a] + W[b] + 1e-30); }, limit = most * most, to = new Uint32Array(n);
+  const cost = (a: number, b: number) => { const X = p[b * 3], Y = p[b * 3 + 1], Z = p[b * 3 + 2]; let s = 0; for (const i of [a, b]) { const o = i * 10; s += Q[o] * X * X + 2 * Q[o + 1] * X * Y + 2 * Q[o + 2] * X * Z + 2 * Q[o + 3] * X + Q[o + 4] * Y * Y + 2 * Q[o + 5] * Y * Z + 2 * Q[o + 6] * Y + Q[o + 7] * Z * Z + 2 * Q[o + 8] * Z + Q[o + 9]; } const c = Math.max(0, s) / (W[a] + W[b] + 1e-30), k = stiff ? Math.max(stiff[a], stiff[b]) : 0; return k > 0 ? c * (1 + 8 * k) + k * 0.0016 * ((X - p[a * 3]) ** 2 + (Y - p[a * 3 + 1]) ** 2 + (Z - p[a * 3 + 2]) ** 2) : c; }, limit = most * most, to = new Uint32Array(n);
   for (let pass = 0; pass < 24; pass++) {
     // whose triangles are whose
     const at = new Uint32Array(n + 1); for (let i = 0; i < m; i++) at[T[i] + 1]++; for (let i = 0; i < n; i++) at[i + 1] += at[i]; const fill = at.slice(), of = new Uint32Array(m); for (let i = 0; i < m; i++) of[fill[T[i]]++] = (i / 3) | 0;
@@ -29,9 +29,12 @@ export function coarse(p: ArrayLike<number>, x: ArrayLike<number>, most: number)
   return T.slice(0, m);
 }
 /** The coarser lists of a shape, each no longer than the one before it. */
-export function coarser(p: ArrayLike<number>, x: ArrayLike<number>, most: number[]) { let last = x; return most.map((e) => { const c = coarse(p, x, e); return (last = c.length > last.length * 0.8 ? last : c) as Uint32Array; }); }
+export function coarser(p: ArrayLike<number>, x: ArrayLike<number>, most: number[], stiff?: ArrayLike<number>) { let last = x; return most.map((e) => { const c = coarse(p, x, e, stiff); return (last = c.length > last.length * 0.8 ? last : c) as Uint32Array; }); }
+/** Where a body bends: points that several bones pull at (knees, elbows, hips), 0 to 1. A leg at rest is a smooth tube, a few long triangles would do for it; bent, these stand out as sharp folds
+ *  with a dark slit beside each. So there edges stay short (2 cm in the first list, 5 in the second). */
+export function bends(g: THREE.BufferGeometry): Float32Array | undefined { const w = g.getAttribute("skinWeight") as THREE.BufferAttribute | undefined; if (!w?.array.length) return undefined; const o = new Float32Array(w.count); for (let i = 0; i < w.count; i++) { let m = 0; for (let j = 0; j < w.itemSize; j++) m = Math.max(m, w.getComponent(i, j)); o[i] = Math.min(1, Math.max(0, (0.97 - m) / 0.12)); } return o; }
 /** Puts coarser lists behind the full one. `most`: how far the surface may move in each (m). */
-export function lists(g: THREE.BufferGeometry | null | undefined, ...most: number[]) { if (g?.index && g.index.count >= 900) together(g, [g.index.array as Uint32Array, ...coarser(g.getAttribute("position").array, g.index.array, most)]); }
+export function lists(g: THREE.BufferGeometry | null | undefined, ...most: number[]) { if (g?.index && g.index.count >= 900) together(g, [g.index.array as Uint32Array, ...coarser(g.getAttribute("position").array, g.index.array, most, bends(g))]); }
 /** (`all`: the full list first) */
 export function together(g: THREE.BufferGeometry, all: Uint32Array[]) {
   const own = [...new Set(all)]; if (own.length < 2) return; const at = new Map<ArrayLike<number>, number>(); let n = 0; for (const a of own) { at.set(a, n); n += a.length; } const both = new (all[0].constructor as Uint32ArrayConstructor)(n); for (const a of own) both.set(a, at.get(a)!); g.setIndex(new THREE.BufferAttribute(both, 1)); g.userData.lists = all.map((a) => [at.get(a)!, a.length]); drawList(g, 0);
