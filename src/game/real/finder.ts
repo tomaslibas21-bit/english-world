@@ -22,9 +22,11 @@ export class Finder {
   private k = 0; private t = 0; private still = 0; private off = { yaw: 0, pitch: 0 }; private id = "";
   /** Whether one looks with the learner's eyes now (their figure is left out then). */
   get in() { return this.k > 0.62; }
+  /** What their hands do: the phone in the hand on the way to the thing, up before the face once they stand (null: nothing). */
+  hands(aim: Aim | null): "phone" | "snap" | null { return !aim ? null : this.still > 0.08 || this.k > 0 ? "snap" : "phone"; }
   /** After the walking camera has been placed. `head`: their eyes, `rig`: which way it looks (its pitch as given to it), `v`: how fast they go. */
   update(dt: number, cam: THREE.PerspectiveCamera, head: THREE.Vector3, rig: { yaw: number; pitch: number }, v: number, aim: Aim | null, fresh: boolean) {
-    this.still = v > 0.12 || !aim ? 0 : this.still + dt; const on = this.still > 0.3; if (fresh) this.k = 0; const was = this.k; this.k = Math.max(0, Math.min(1, this.k + (on ? dt / 0.55 : -dt / 0.4))); if (this.k <= 0) return;
+    this.still = v > 0.12 || !aim ? 0 : this.still + dt; const on = this.still > 0.42; if (fresh) this.k = 0; const was = this.k; this.k = Math.max(0, Math.min(1, this.k + (on ? dt / 0.7 : -dt / 0.4))); if (this.k <= 0) return;
     const tan = Math.tan((cam.fov * Math.PI) / 360); if (aim && on && (was <= 0 || aim.id !== this.id)) { // (where the thing is, seen from here, if they look roughly that way)
       this.id = aim.id; const dx = aim.x - head.x, dy = aim.y - head.y, dz = aim.z - head.z, yaw = turnTo(rig.yaw, Math.atan2(dx, dz)), up = Math.atan2(dy, Math.hypot(dx, dz)), near = Math.abs(yaw) < 0.9; this.off = near ? { yaw: yaw + Math.atan((aim.cx - 0.5) * 2 * tan * cam.aspect), pitch: Math.max(-0.5, Math.min(0.75, up)) + rig.pitch + Math.atan((aim.cy - 0.5) * 2 * tan) } : { yaw: 0, pitch: 0.1 }; }
     this.t += dt; const s = this.k * this.k * (3 - 2 * this.k), hold = CALM ? 0 : 0.0022, /* (a phone held up in two hands is never quite still) */ yaw = rig.yaw + this.off.yaw + hold * (Math.sin(this.t * 1.1) + 0.6 * Math.sin(this.t * 2.7 + 1)), pitch = Math.max(-1.1, Math.min(1.1, this.off.pitch - rig.pitch + hold * (0.8 * Math.sin(this.t * 1.5 + 2) + 0.5 * Math.sin(this.t * 3.1)))); to.copy(head); to.x += Math.sin(yaw) * 0.09; to.z += Math.cos(yaw) * 0.09; q.setFromEuler(e.set(pitch, yaw + Math.PI, 0)); cam.position.lerp(to, s); cam.quaternion.slerp(q, s);
