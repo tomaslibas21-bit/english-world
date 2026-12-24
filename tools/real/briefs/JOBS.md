@@ -68,7 +68,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Wind, flags, sea from the air, birds | `review-15.md` H | taken, 24 Dec 19:50 |
 | Town, fourth round 3: the square | `town-4.md` | taken, 24 Dec 19:58 |
 | Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | taken, 24 Dec 20:09 |
-| Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | free |
+| Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | taken, 24 Dec 20:11 |
 | Town, fourth round 7: trees, palms, hedges | `town-4.md` | free |
 | Town, fourth round 8: materials one sees everywhere | `town-4.md` | free |
 | Town, fourth round 1: taxi stand and airport front | `town-4.md` | free |
