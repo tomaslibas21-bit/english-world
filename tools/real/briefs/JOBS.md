@@ -51,5 +51,5 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | taken, 24 Dec 17:54 |
 | Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | taken, 24 Dec 18:02 |
 | Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | taken, 24 Dec 18:04 |
-| The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | free |
+| The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | taken, 24 Dec 18:11 |
 | Ordinary computers: half the memory, a steady pace, three steps of quality | `computers.md` | free |

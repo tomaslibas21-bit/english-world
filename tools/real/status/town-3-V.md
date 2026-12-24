@@ -8,7 +8,7 @@ Done, 24 Dec 18:15. Code: `town/glass.ts` (the glass), `town/peek.ts` (loads the
 - **Upstairs and homes.** Window by window: drapes, net curtains, a blind, slats, a shutter, a dim room with a door, a picture, sometimes a fan. No shelves, no lamps.
 - **On the glass.** Painted words, "Abierto" on its string, "Rebajas", "Jale", bands and dots on glass doors, dust low down, a black seal along bars and frames. Words are in `DECALS`, one line each; nothing goes over a bar.
 
-Numbers: one drawing and about 250 triangles more; getting the panes ready takes 90 ms in Node here. Files: phones 425 kB for all 25 rooms (before 420), computers 3.1 MB (before 1.2), each room only when one comes within 62 m. On the card: phones 7 MB, computers about 60 MB (before 33).
+Numbers: one drawing and about 250 triangles more; getting the panes ready takes 90 ms in Node here. Files: phones 400 kB for all 25 rooms (as before), computers 3.1 MB (before 1.2), each room only when one comes within 62 m. On the card: phones 7 MB, computers about 60 MB (before 33).
 Not measured: how fast it is on a real graphics card (none here). If an old computer is slow in front of a shop: `44` (steps in `look`) and `24` (steps of the mirror) in `glass.ts`.
 
 Watch out: never a point without a colour in this shader (0 / 0, `pow` of something below 0): one of them gets into the picture that everything shiny mirrors, and the whole town turns black. The last lines catch it.
