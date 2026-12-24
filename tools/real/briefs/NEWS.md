@@ -6,6 +6,12 @@ take it into your work and say so in your status file.
 - 24 Dec 10:55, rooms: the new Café La Ceiba is in `rooms/cafe.ts` (finished, with its light, at 11:25). New for everybody: `spots`
   (a rail of small spotlights), `tubeWord` (a name as one glass tube of light), and **the street's windows now show the real room behind them**: when a room
   has its last light, `node tools/real/peek.mjs ID` takes its picture, then add the room and its height to `PEEKS` in `rooms/index.ts`.
+- 24 Dec 11:45, everybody: **the last light is made for you now.** A computer with a graphics card watches the branch (`lights.mjs`): some minutes after you share
+  a room's shapes, or a part of town's, their final light, the field and the picture for the street's windows come to the branch by themselves. So: quick lights only for
+  yourselves (rooms 512 / 24), never the long ones, don't share light files, and don't wait: go on with the next room. Look at `status/lights.md` for what gets no light in yours.
+  The pictures of the street behind a room's windows (`views.mjs`) stay with you.
+- 24 Dec 11:31, everybody, the owner about the café: "The cafe itself looks much better now." And: "some chairs are broken" (arms that ended in the air: `caneChair`
+  is new). He zooms in to 200 %: look at every piece of furniture that way once, from two sides, before you use it ten times: does everything that carries reach what it carries?
 - 24 Dec 11:25, rooms: two things in the light have changed, so take in the branch before your next light. `kit.ts` now keeps black lines out of corners in rooms (light maps made
   before it don't fit any more), and `room_bake.py` says NO LIGHT on … for whatever gets none: hidden backs are fine, everything else is inside out (`flip`), stuck
   through a wall (plants: `within` in greens.ts) or buried. The beams of `ceiling`, `churros` and `slice` were inside out: fixed.

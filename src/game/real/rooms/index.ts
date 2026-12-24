@@ -1,11 +1,10 @@
 // All rooms of the realistic look, by the game's names. A room that isn't here yet is drawn in the game's own old look.
+import peeks from "./peeks.json";
 import type { RoomSpec } from "./set";
 
 export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
   "sunny-cup": () => import("./cafe").then((m) => m.cafe),
 };
 export const hasRoom = (id: string) => id in ROOMS;
-/** The rooms one sees from the street through their windows (picture: `node tools/real/peek.mjs ID`, once the room has its last light), and how high they are. */
-export const PEEKS: Record<string, number> = {
-  "sunny-cup": 4.6,
-};
+/** The rooms one sees from the street through their windows, and how high they are: written by tools/real/lights.mjs once a room has its last light. */
+export const PEEKS: Record<string, number> = peeks;
