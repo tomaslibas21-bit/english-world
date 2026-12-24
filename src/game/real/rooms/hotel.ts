@@ -2,6 +2,7 @@
 // the desk, arches to the pool on the west side, and behind reception the sea itself in hand-glazed tiles, from foam to deep blue. Colours:
 // lime white, honey wood, that blue. Fernanda is at the desk; keys 207 and 305 hang behind her, the lifts are on the right, as she says.
 import type { Spot } from "../folk";
+import { leafShade } from "./boughs";
 import { vitrolero } from "./food";
 import { BRASS, WHITE, basket, cafeTable, caneChair, cup, drumTable, floorLamp, framed, glass, laptop, posy, pot, rattanChair, sconce, socket, spots, table, till } from "./furniture";
 import { book, books, labels } from "./goods";
@@ -88,7 +89,7 @@ export const hotel: RoomSpec = {
     // ---- the shell: arches to the street, to the pool and to the sea
     const inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.8, mat: null }), arch = (x: number, ww = 1.7, hh = 3.35) => ({ x: x - ww / 2, y: 0.1, w: ww, h: hh, arch: ww / 2 }), C = [4.9, 7.1, 9.3], sea = [...C.map((c) => arch(11 - c)), ...C.map((c) => arch(11 + c))], street = sea.map((q) => ({ ...q, y: 0.5, h: q.h - 0.4 })), pool = [2.4, 5.0, 7.6, 10.2].map((x) => arch(x, 1.9)), L = { tint: LIME, skirt: { h: 0.09, tint: mul(LIME, 0.74), mat: "plaster" } };
     wall(R, "back", sea, L); wall(R, "front", [inn, ...street], L); wall(R, "left", pool, L); wall(R, "right", [], L);
-    const win = { frame: BRONZE, panes: [2, 3] as [number, number] }; for (const q of sea) windowIn(R, "back", q, win); for (const q of pool) windowIn(R, "left", q, win); for (const q of street) windowIn(R, "front", q, { ...win, sill: 0.1, sillTint: OAK });
+    const win = { frame: BRONZE, panes: [2, 3] as [number, number] }; for (const q of sea) windowIn(R, "back", q, win); for (const q of pool) windowIn(R, "left", q, win); for (const [i, q] of [...street, inn].entries()) leafShade(R, "front", q, { seed: 71 + i, open: 0.42, gaps: 0.85, out: 1.2 }); /* (the palms and almonds before the house break the sun on the floor) */ for (const q of street) windowIn(R, "front", q, { ...win, sill: 0.1, sillTint: OAK });
     for (const x0 of [-9.3 - 1.25, 4.9 - 1.25]) { const a = x0 + 11, b = a + 6.9, y = 3.95; curtainRod(R, "back", a - 0.15, b + 0.15, y, 0.14, BRONZE); for (const x of [a, b - 0.55]) curtain(R, "back", x, x + 0.55, 0.03, y - 0.02, LINEN, { out: 0.14, folds: 6 }); }
     curtainRod(R, "left", 1.0, 11.4, 3.95, 0.14, BRONZE); for (const x of [1.05, 3.5, 6.1, 8.7]) curtain(R, "left", x, x + 0.4, 0.03, 3.93, LINEN, { out: 0.14, folds: 5 });
     floor(R, "losa", { tint: [0.66, 0.625, 0.585], rot: true }); for (const [x, z, a, b] of [[-10.4, 7.4, 20.8, 0.3], [-10.4, -7.1, 20.8, 0.3], [-10.4, 7.1, 0.3, 14.2], [10.1, 7.1, 0.3, 14.2]]) k.rect("marble", [x, 0.0035, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8a9ea2") }); k.rect("pastaflor", [-1.6, 0.004, 5.6], [3.2, 0, 0], [0, 0, -8.8], { lm: 20, noCast: true }); for (const [x, z, a, b] of [[-1.72, 5.72, 3.44, 0.12], [-1.72, -3.2, 3.44, 0.12], [-1.72, 5.6, 0.12, 8.8], [1.6, 5.6, 0.12, 8.8]]) k.rect("marble", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 14, noCast: true, tint: hex("#7fa3b0") });

@@ -2,6 +2,7 @@
 // round it the chemist's of today: steel shelves, porcelain tiles, a fridge for medicines, trays with prescriptions. Under the old ceiling hangs one of white
 // tiles with panels of light, the walls are painted white, new tiles lie where old ones broke. Shelves, counter, scales, chairs and the door to the doctor stand where the game has them (plans.json).
 import type { Spot } from "../folk";
+import { leafShade } from "./boughs";
 import { rng } from "../kit";
 import { print } from "./art";
 import { BRASS, WHITE, framed, minisplit, pot, socket, spots } from "./furniture";
@@ -35,7 +36,7 @@ export const pharmacy: RoomSpec = {
     const { k, w, d } = R, IN = [-w / 2, -d / 2, w / 2, d / 2], lamp = (p: V3, q: number) => R.lamp(p, q);
     // ---- the shell: a band of light over the shelves on the sunny side, a tall window to the palms, shop windows
     const inn = entrance(R, { frame: [0.62, 0.64, 0.65], leaf: [0.7, 0.72, 0.73], h: 2.7, mat: hex("#4c5a55") }), shop = [{ x: 1.5, y: 0.9, w: 3.1, h: 2.35 }, { x: 9.4, y: 0.9, w: 3.7, h: 2.35 }], palms = { x: 3.95, y: 0.7, w: 2.0, h: 2.85, arch: 0.6 }, sun = { x: 3.4, y: 2.62, w: 5.4, h: 0.95 }, L = { mat: "pintura", tint: PAINT, skirt: { h: 0.12, tint: hex("#5d756c"), mat: "lacquer" } };
-    wall(R, "back", [], L); wall(R, "left", [palms], L); wall(R, "right", [sun], L); wall(R, "front", [inn, ...shop], L); const win = { frame: [0.6, 0.62, 0.63] as RGB, sillTint: hex("#dfe2e0"), sillMat: "marble" }; for (const q of shop) windowIn(R, "front", q, { ...win, panes: [3, 2], sill: 0.12 }); windowIn(R, "left", palms, { ...win, panes: [2, 3], sill: 0.16 }); windowIn(R, "right", sun, { ...win, panes: [5, 1], sill: 0.1 });
+    wall(R, "back", [], L); wall(R, "left", [palms], L); wall(R, "right", [sun], L); wall(R, "front", [inn, ...shop], L); const win = { frame: [0.6, 0.62, 0.63] as RGB, sillTint: hex("#dfe2e0"), sillMat: "marble" }; for (const [i, q] of [...shop, inn].entries()) leafShade(R, "front", q, { seed: 61 + i, open: 0.4, gaps: 0.75, out: 1.1 }); /* (trees in the street break the sun on the floor) */ for (const q of shop) windowIn(R, "front", q, { ...win, panes: [3, 2], sill: 0.12 }); windowIn(R, "left", palms, { ...win, panes: [2, 3], sill: 0.16 }); windowIn(R, "right", sun, { ...win, panes: [5, 1], sill: 0.1 });
     { const N: [number, number, RGB][] = [[9, 4, [0.87, 0.84, 0.78]], [15, 9, [0.75, 0.715, 0.64]], [7, 13, [0.87, 0.835, 0.76]]], q = (i: number, j: number): [number, number][] => [[i * 0.6, j * 0.6], [i * 0.6 + 0.6, j * 0.6], [i * 0.6 + 0.6, j * 0.6 + 0.6], [i * 0.6, j * 0.6 + 0.6]], F = { lm: 24, noCast: true }; k.poly("porcelana", [-7, 0, 6], [1, 0, 0], [0, 0, -1], [[0, 0], [14, 0], [14, 12], [0, 12]], N.map(([i, j]) => q(i, j)), { ...F, tint: [0.86, 0.82, 0.735] }); for (const [i, j, t] of N) k.poly("porcelana", [-7, 0, 6], [1, 0, 0], [0, 0, -1], q(i, j), [], { ...F, tint: t }); }
     const Q = 4.28; mineral(R, -7, -6, 7, 6, Q, { up: 0, power: 15, lit: [2, 6, 10, 14, 18].flatMap((j) => [2, 8, 14, 20].map((i) => [i, j])), air: [[5, 8], [18, 8], [5, 16], [18, 16]], fresh: [[11, 4]] }); for (const [x, z, q] of [[-2.9, 2.6, "smoke"], [2.9, -2.1, "smoke"]] as [number, number, "smoke" | "water"][]) sensor(k, x, Q, z, q); camera(k, -1.8, Q, -2.4); camera(k, 4.6, Q, 4.7);
     // (a band of green tiles set into the floor before the counter: here one waits)
