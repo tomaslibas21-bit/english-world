@@ -1,6 +1,7 @@
 // Long loose hair. How every lock hangs was worked out beforehand (tools/real/cast_hair.py: soft ropes that lie on shoulders and
 // chest and keep off each other); here curls are wound round those lines, and each lock is drawn as a few flat plies of many
 // hairs with single hairs in and round them, so that its outline is soft and light goes through it.
+import { anew } from "../thrift";
 import * as THREE from "three";
 import { still } from "../squeeze";
 import type { Tier } from "../materials";
@@ -17,7 +18,7 @@ let sheet: THREE.CanvasTexture | null = null;
 function plies() {
   if (sheet) return sheet; const c = document.createElement("canvas"); c.width = 1024; c.height = 1024; const x = c.getContext("2d")!, r = random(11); x.fillStyle = "rgb(96,0,0)"; x.fillRect(0, 0, 1024, 1024); x.lineCap = "round";
   for (let k = 0; k < 4; k++) for (let i = 0; i < 170; i++) { const g = (r() + r() + r()) / 3, a = 14 + g * 228, b = 128 + (a - 128) * (0.70 + r() * 0.36) + (r() - 0.5) * 20, end = 1024 * (0.80 + 0.21 * r()), lobe = 0.5 + 0.5 * Math.sin(a * 0.12 + k * 1.9), l = 46 + 190 * (0.45 * r() + 0.55 * lobe * (0.5 + 0.5 * r())), thin = i > 46, from = r() * 0.02, w = 6 + 9 * r(), f = 2 + 3 * r(), at = (t: number) => k * 256 + a + (b - a) * t * t + Math.sin(t * f * 3 + i) * w * t; for (let s = 0; s < 20; s++) { const t0 = from + ((1 - from) * s) / 20, t1 = from + ((1 - from) * (s + 1.05)) / 20; x.strokeStyle = `rgb(${l | 0},${(255 * (1 - 0.25 * t0)) | 0},0)`; x.lineWidth = (thin ? 1.7 : 6.0) * (1 - 0.45 * t0); x.beginPath(); x.moveTo(at(t0), t0 * end); x.lineTo(at(t1), t1 * end); x.stroke(); } }
-  sheet = new THREE.CanvasTexture(c); sheet.flipY = false; sheet.anisotropy = 8; return still(sheet);
+  sheet = new THREE.CanvasTexture(c); sheet.flipY = false; sheet.anisotropy = 8; anew(() => (sheet = null)); return still(sheet);
 }
 const SWAY = { vert: "attribute vec4 aT; attribute vec2 aF; varying vec3 vT; uniform vec3 uSwing; uniform float uT;", move: "transformed += uSwing * aF.x + vec3(sin(uT * 1.3 + position.x * 22.), 0., cos(uT * 1.1 + position.y * 16.)) * .0016 * aF.x;" };
 /** Light in curls: two sheens along the hairs, a clear one and a warm one, light that goes round and through them; what lies deep gets little. */

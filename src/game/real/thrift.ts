@@ -56,6 +56,8 @@ export function thinMorphs() {
 }
 /** Sheets that a file keeps for good, how to forget them: when the card has lost everything they are drawn anew. */
 const kept = new Set<() => void>();
+/** A drawn sheet that a variable keeps for good: `forget` empties the variable once the card has lost everything (the drawn sheets are lost with it as a rule, and would come back black). */
+export const anew = (forget: () => void) => void kept.add(forget);
 export const forgetSheets = () => { for (const f of kept) f(); kept.clear(); };
 /** A drawn sheet that is only looked at from now on: the page lets go of the canvas once the card has it. `forget`: for one that a variable of the file keeps for good (and that nobody disposes of): empties the variable. */
 export function sheetOnce<T extends THREE.Texture>(t: T, forget?: () => void): T { if (!THRIFT.on) return t; if (forget) kept.add(forget); const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { Object.assign(t.userData, { w: c.width, h: c.height }); c.width = c.height = 1; still(t); } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }

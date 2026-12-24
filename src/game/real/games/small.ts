@@ -1,10 +1,11 @@
 // Small helpers for the games' scenes: the soft dark under a thing that stands on a table, and steam.
+import { anew } from "../thrift";
 import * as THREE from "three";
 
 let spot: THREE.CanvasTexture | null = null, plane: THREE.PlaneGeometry | null = null; const mats = new Map<number, THREE.MeshBasicMaterial>();
 /** The shade under a thing `w` by `d` metres; `k`: how dark. Lay it a millimetre over the table. */
 export function contact(w: number, d: number, k = 0.5): THREE.Mesh {
-  if (!spot) { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d")!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.5, "rgba(0,0,0,.72)"); g.addColorStop(0.78, "rgba(0,0,0,.22)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); spot = new THREE.CanvasTexture(c); plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
+  if (!spot) { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d")!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.5, "rgba(0,0,0,.72)"); g.addColorStop(0.78, "rgba(0,0,0,.22)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); spot = new THREE.CanvasTexture(c); anew(() => { spot = null; mats.clear(); }); plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
   let m = mats.get(k); if (!m) { m = new THREE.MeshBasicMaterial({ color: 0, map: spot, transparent: true, opacity: k, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.name = "real-contact"; mats.set(k, m); } const o = new THREE.Mesh(plane!, m); o.scale.set(w, 1, d); o.renderOrder = -1; o.name = "real-contact"; return o;
 }
 let puff: THREE.PlaneGeometry | null = null;

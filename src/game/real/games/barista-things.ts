@@ -1,5 +1,6 @@
 // What stands on the counter of Café La Ceiba during a shift: the tray with its handles, cups of five kinds, what is poured
 // into them and from what, ice, pastries, a paper bag, the little screen of the till. The words on them are the game's own.
+import { anew } from "../thrift";
 import * as THREE from "three";
 import { hex, mul, type RGB } from "../rooms/set";
 import { looseMaterial, type Tier } from "../materials";
@@ -50,7 +51,7 @@ export const brewed = (kind: Kind) => { const C = CUPS[kind]; return 1 - (kind =
 export const drinkColor = (drink: string, milk: string | undefined) => new THREE.Color(milk && milk !== "none" ? WITH[drink] : BREW[drink] ?? BREW.latte);
 
 /** Milk and coffee that have not mixed yet, as one sees it through a glass: light below, darker above, a few veils. */
-let veil: THREE.CanvasTexture | null = null; const layers = () => { if (veil) return veil; const c = document.createElement("canvas"); c.width = 128; c.height = 128; const x = c.getContext("2d")!, g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#8f8078"); g.addColorStop(0.35, "#bfb4ac"); g.addColorStop(0.75, "#f4eee8"); g.addColorStop(1, "#ffffff"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const R = random(9); for (let i = 0; i < 34; i++) { x.strokeStyle = i % 2 ? "rgba(255,250,242,.16)" : "rgba(70,40,24,.13)"; x.lineWidth = 2 + R() * 7; x.beginPath(); const a = R() * 128, y = 20 + R() * 70; x.moveTo(a, y); x.bezierCurveTo(a + 10 - R() * 20, y + 14, a + 20 - R() * 40, y + 26, a + 8 - R() * 16, y + 44); x.stroke(); } veil = new THREE.CanvasTexture(c); veil.colorSpace = THREE.SRGBColorSpace; veil.wrapS = THREE.RepeatWrapping; return veil; };
+let veil: THREE.CanvasTexture | null = null; const layers = () => { if (veil) return veil; const c = document.createElement("canvas"); c.width = 128; c.height = 128; const x = c.getContext("2d")!, g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#8f8078"); g.addColorStop(0.35, "#bfb4ac"); g.addColorStop(0.75, "#f4eee8"); g.addColorStop(1, "#ffffff"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const R = random(9); for (let i = 0; i < 34; i++) { x.strokeStyle = i % 2 ? "rgba(255,250,242,.16)" : "rgba(70,40,24,.13)"; x.lineWidth = 2 + R() * 7; x.beginPath(); const a = R() * 128, y = 20 + R() * 70; x.moveTo(a, y); x.bezierCurveTo(a + 10 - R() * 20, y + 14, a + 20 - R() * 40, y + 26, a + 8 - R() * 16, y + 44); x.stroke(); } veil = new THREE.CanvasTexture(c); veil.colorSpace = THREE.SRGBColorSpace; veil.wrapS = THREE.RepeatWrapping; anew(() => (veil = null)); return veil; };
 
 /** What is in a cup: a surface that rises, and, where one sees through the side, the drink itself. */
 export class Drink {

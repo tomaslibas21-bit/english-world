@@ -1,5 +1,6 @@
 // What the townspeople's surfaces look like: one material for a whole person, so that somebody is one drawing. Which surface a point
 // belongs to (skin, eye, hair, cloth, …) and whose colour it takes comes with the point (shape.ts, `aK`).
+import { anew } from "../thrift";
 import { still } from "../squeeze";
 import * as THREE from "three";
 import { CLOUDS, CLOUD_GLSL, FAR, FAR_R, MOVES, farGlsl, type Tier } from "../materials";
@@ -28,7 +29,7 @@ function strands(tier: Tier): THREE.CanvasTexture {
     for (const front of [false, true]) for (const h of L) { const E = h.R.end * h.end, N = 84, at = (y: number) => { const s = Math.min(1, 0.45 + y * 5), q = y * h.R.n * 6.283 + h.R.p + h.p; return { x: (k + 0.5 + h.R.c * s + h.R.a * h.a * s * Math.sin(q) + h.own * (0.55 + 0.45 * Math.abs(Math.sin(q)))) * one, d: Math.cos(q) }; }; for (let i = 0; i < N; i++) { const y0 = (E * i) / N, y1 = (E * (i + 1.1)) / N, a = at(y0), b = at(y1); if (a.d > 0 !== front) continue; const thin = 1 - 0.7 * Math.max(0, (y0 - E + 0.16) / 0.16); x.strokeStyle = `rgb(${(255 * h.l * (a.d > 0 ? 0.42 + 0.58 * a.d ** 1.6 : 0.34 + 0.10 * a.d)) | 0},255,0)`; x.lineWidth = Math.max(0.8, 2 * h.w * one * thin); x.beginPath(); x.moveTo(a.x, y0 * H); x.lineTo(b.x, y1 * H); x.stroke(); } }
     x.restore();
   }
-  locks = new THREE.CanvasTexture(c); locks.flipY = false; locks.anisotropy = 4; locks.colorSpace = THREE.NoColorSpace; return still(locks);
+  locks = new THREE.CanvasTexture(c); locks.flipY = false; locks.anisotropy = 4; locks.colorSpace = THREE.NoColorSpace; anew(() => (locks = null)); return still(locks);
 }
 /** Indoors light comes from everywhere at once, and a face lit like that is flat. Part of it is gathered into one soft lamp, on the side the room is
  *  brighter on, in that side's colour (as cast/lamp.ts does for those one talks to). `dir`, `col`: the lamp, `fill`: how much stays all round. */

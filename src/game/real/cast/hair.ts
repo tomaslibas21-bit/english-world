@@ -1,6 +1,7 @@
 // Hair for the cast, lock by lock: every lock is led from its root over head, neck and shoulders, lies on what is under
 // it, and is drawn as a band of strands (with single hairs over it on computers). One way for long hair (straight, wavy, curls, a
 // braid), one for short; what differs is in the list (people.ts).
+import { anew } from "../thrift";
 import * as THREE from "three";
 import { still } from "../squeeze";
 import type { Tier } from "../materials";
@@ -36,7 +37,7 @@ let strands: THREE.Texture | null = null;
 function strandPicture(): THREE.Texture {
   if (strands) return strands; const c = document.createElement("canvas"); c.width = 512; c.height = 1024; const x = c.getContext("2d")!, r = random(5); x.fillStyle = "rgb(110,0,0)"; x.fillRect(0, 0, 512, 1024); x.lineCap = "round";
   for (let k = 0; k < 4; k++) for (let i = 0; i < 150; i++) { const a = 5 + ((r() + r() + r()) / 3) * 118, b = 64 + (a - 64) * (0.62 + r() * 0.4) + (r() - 0.5) * 14, lobe = 0.5 + 0.5 * Math.sin(a * 0.21 + k * 1.7), end = 1024 * (0.88 + r() * 0.13), l = 38 + 200 * (0.34 * r() + 0.66 * lobe * (0.55 + 0.45 * r())), thin = i > 60, from = r() * 0.018; x.strokeStyle = `rgb(${l | 0},255,0)`; const at = (t: number) => k * 128 + a + (b - a) * t * t + Math.sin(t * 7 + i) * 2.6 * t; for (let s = 0; s < 16; s++) { const t0 = from + (1 - from) * s / 16, t1 = from + (1 - from) * (s + 1.05) / 16; x.lineWidth = (thin ? 1.3 : 4.4) * (1 - 0.38 * t0); x.beginPath(); x.moveTo(at(t0), t0 * end); x.lineTo(at(t1), t1 * end); x.stroke(); } }
-  strands = new THREE.CanvasTexture(c); strands.flipY = false; strands.anisotropy = 8; return still(strands);
+  strands = new THREE.CanvasTexture(c); strands.flipY = false; strands.anisotropy = 8; anew(() => (strands = null)); return still(strands);
 }
 export interface HairMotion { swing: { value: THREE.Vector3 }; time: { value: number } }
 /** Hair in the light: two sheens along the strands, light that goes round it, darker underneath. */

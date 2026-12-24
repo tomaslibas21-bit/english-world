@@ -6,6 +6,7 @@
 //   car.door?.(1, 0.8);  car.dent?.([0.6, 0.6, 2.1], [0, 0, -1], 0.7);  car.heal?.();
 //
 // People sit in `car.body` (riders.ts). It throws its shadow by a lighter shape of its own.
+import { anew } from "../thrift";
 import * as THREE from "three";
 import type { V3 } from "../kit";
 import type { Tier } from "../materials";
@@ -51,7 +52,7 @@ export function underShade(z = 0.62, x = 0.83): THREE.Texture {
   // (in metres of a car 4.3 m long and 1.8 m wide)
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = Math.abs((i + 0.5) / (W / 2) - 1) * 1.12 * 2.15, b = Math.abs((j + 0.5) / (H / 2) - 1) * 1.35 * 0.9, da = a - 2.02, db = b - 0.82, out = Math.hypot(Math.max(0, da), Math.max(0, db)) + Math.min(0, Math.max(da, db)), end = ss(1.2, 2.1, a), floor = (0.9 - 0.12 * Math.exp(-((a / 0.8) ** 2) - (b / 0.45) ** 2)) * (1 - ss(-0.1 - 0.16 * end, 0.24, out)), wa = a - z * 2.15, wb = b - x * 0.9, wheel = 0.5 * Math.exp(-((wa / 0.34) ** 2) - (wb / 0.2) ** 2), foot = 0.93 * (1 - ss(0.75, 1.7, Math.hypot(wa / 0.12, wb / 0.085)));
     im.data[(j * W + i) * 4 + 3] = 250 * (1 - (1 - floor) * (1 - wheel) * (1 - foot)); }
-  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); soft.set(key, t); return t;
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); soft.set(key, t); anew(() => soft.clear()); return t;
 }
 /** where the tyre begins and what kind of wheel it is, from its shape */
 const rimOf = (S: CarShape): THREE.Vector2 => { const g = S.levels[0].wheel?.solid; if (!g) return new THREE.Vector2(0.18, 0); const p = g.getAttribute("position"), k = g.getAttribute("aCar"), of = (n: string) => KIND_NAMES.indexOf(n), tyre = of("tyre"), white = of("white"), cast = of("alloy"); let r = 9, w = 0, a = 0, far = 0; for (let i = 0; i < p.count; i++) { const q = Math.hypot(p.getY(i), p.getZ(i)), c = k.getX(i); if (c === tyre) r = Math.min(r, q); if (c === white) w = 1; if (c === cast) { a++; far = Math.max(far, q); } } r -= 0.004; return new THREE.Vector2(r, w ? 1 : a && far > r * 0.985 ? 2 : 0); };

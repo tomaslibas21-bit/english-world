@@ -2,6 +2,7 @@
 // bands of stone where brick meets asphalt, trenches somebody has filled again, slabs before the doors, painted bays, puddles. Flat things laid on the
 // ground, drawn by one material in one mesh for each square of town: no light map (they take the light over the ground), nothing to download.
 //   strip / plate(KIND, x, z, width, depth, { rot, y, seed, tint, n })      a new thing: a kind here and its lines in GLSL below
+import { anew } from "../thrift";
 import * as THREE from "three";
 import { rng, type RGB } from "../kit";
 import { MORE, WEAR, materials, type Look, type Tier } from "../materials";
@@ -61,7 +62,7 @@ function inkSheet(tier: Tier): THREE.Texture {
 }
 
 MORE.street = { surf: "concrete", special: "mark", env: 0.9, bump: 0.55, more: { key: "street:", head: HEAD, alb: ALB,
-  edit: (sh, L) => { words ??= inkSheet(L.tier); sh.uniforms.uInk = { value: words }; sh.uniforms.uWear = WEAR.map; sh.uniforms.uWearAt = WEAR.at;
+  edit: (sh, L) => { if (!words) { words = inkSheet(L.tier); anew(() => (words = null)); } sh.uniforms.uInk = { value: words }; sh.uniforms.uWear = WEAR.map; sh.uniforms.uWearAt = WEAR.at;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aQ, aK; varying vec4 vQ, vK;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvQ = aQ; vK = aK;");
     // (its relief: covers, joints, the gutter's hollow; water lies flat)
     sh.fragmentShader = sh.fragmentShader.replace("material.roughness) * so;", "material.roughness) * mix(so, .35 + .9 * so, sWet);").replace("#include <normal_fragment_maps>", `vec3 flatN = normal;\n#include <normal_fragment_maps>\n${L.tier === "pc" ? "{ vec3 X = dFdx(-vViewPosition), Y = dFdy(-vViewPosition), R1 = cross(Y, normal), R2 = cross(normal, X); float dt = dot(X, R1), hx = clamp(dFdx(sH), -.006, .006), hy = clamp(dFdy(sH), -.006, .006); vec3 g = sign(dt) * (hx * R1 + hy * R2); vec3 nn2 = abs(dt) * normal - g; if (dot(nn2, nn2) > 0.) normal = normalize(nn2); }" : ""} normal = normalize(mix(normal, flatN, sWet));`); } } };
