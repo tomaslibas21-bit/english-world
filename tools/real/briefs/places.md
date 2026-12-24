@@ -66,4 +66,4 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town church, from the air | `town-church.jpg` | town-4 | 8.0 | 4 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; the hills behind lower than on the photograph |
 | room market | `room-market.jpg` | review-14 | 8.1 | 4 |  | fruit smaller and calmer than in the photograph, walls cleaner, the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.1 | 4 |  | the trees' leaves a little ragged; the woman on the bench has a shawl like a towel; phones held sideways draw 580,000 triangles here (upright 400,000) |
-| flight |  | cenote, first-minutes | 8.1 | 3 |  | on phones the yellow tree before Línea Clara and the red blossoms are few large flat pieces; the palm roof of El Muelle from above has rows as even as tiles |
+| flight |  | cenote, first-minutes | 8.1 | 3 | 00:46 | on phones the yellow tree before Línea Clara and the red blossoms are few large flat pieces; the palm roof of El Muelle from above has rows as even as tiles |
