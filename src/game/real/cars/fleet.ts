@@ -39,7 +39,7 @@ function merged(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
 const TURN = new THREE.Matrix4().makeRotationY(Math.PI / 2), rnd = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** What the car at place `i` of the town's list has of its own: its number, dust, age, flakes in the paint. */
-export const lookOf = (i: number, model: string): [number, number, number, number] => { const r = (k: number) => rnd(i + 1, k), taxi = model === "taxi" || model === "police" || model === "colectivo" || model === "bus"; return [r(1), 0.22 + r(2) * 0.38, taxi ? 0.25 + r(3) * 0.2 : 0.1 + r(3) * 0.75, !taxi && r(4) > 0.55 ? 0.5 + r(5) * 0.5 : 0]; };
+export const lookOf = (i: number, model: string): [number, number, number, number] => { const r = (k: number) => rnd(i + 1, k), taxi = model === "taxi" || model === "police" || model === "colectivo" || model === "bus"; return [r(1), taxi ? 0.5 + r(2) * 0.25 : 0.25 + r(2) * 0.45, taxi ? 0.25 + r(3) * 0.2 : 0.1 + r(3) * 0.75, !taxi && r(4) > 0.55 ? 0.5 + r(5) * 0.5 : 0]; };
 
 export class FleetCars {
   private kinds: Kind[] = []; private o: One[] = []; private off = new Set<number>(); private under: THREE.InstancedMesh; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private s = new THREE.Sphere(); private last = 0; private a = new THREE.Matrix4(); private b = new THREE.Matrix4();
@@ -77,7 +77,7 @@ export class FleetCars {
       const done = (d: Drawn, c: number) => { d.mesh.count = c; d.mesh.visible = c > 0; if (!c) return; for (const a of [d.mesh.instanceMatrix, d.paint, d.more, d.car, d.lamp]) a.needsUpdate = true; }; k.lod.forEach((q, l) => { for (const d of q) done(d, n[l]); }); k.wheels.forEach((d, l) => d && done(d, w[l]));
     }
   }
-  private fill(x: Drawn, j: number, i: number, k: Kind, fade: number) { const c = this.list[i].color, o = this.o[i], t = this.list[i].model === "taxi"; if (t) x.paint.setXYZ(j, 0.78, 0.77, 0.73); else x.paint.setXYZ(j, c[0], c[1], c[2]); x.more.setXYZ(j, k.stripe, 0, fade); x.car.setXYZW(j, ...o.look); x.lamp.setXYZW(j, ...o.lamp); }
+  private fill(x: Drawn, j: number, i: number, k: Kind, fade: number) { const c = this.list[i].color, o = this.o[i], t = this.list[i].model === "taxi"; if (t) x.paint.setXYZ(j, 0.84, 0.84, 0.82); else x.paint.setXYZ(j, c[0], c[1], c[2]); x.more.setXYZ(j, k.stripe, 0, fade); x.car.setXYZW(j, ...o.look); x.lamp.setXYZW(j, ...o.lamp); }
   shade(x: number, z: number, on: boolean, moving?: Set<number>) { for (const k of this.kinds) { let n = 0; if (on) for (const i of k.at) { const c = this.o[i].c; if (!moving?.has(i) && !this.off.has(i) && Math.hypot(c.x - x, c.z - z) < 46) k.shade.setMatrixAt(n++, this.o[i].m); } k.shade.count = n; k.shade.visible = n > 0; k.shade.instanceMatrix.needsUpdate = true; } }
   far(on: boolean) { for (const k of this.kinds) k.far.visible = on; }
   moving(from: number): THREE.Group { const g = new THREE.Group(); this.kinds.forEach((k) => { for (const i of k.at) if (i >= from) { const o = new THREE.Mesh(k.plain); o.matrixAutoUpdate = false; o.matrix = this.o[i].m; g.add(o); } }); return g; }
