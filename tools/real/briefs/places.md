@@ -8,7 +8,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 8.2 | 6 |  | her knees and thighs are drawn smooth, faces have few folds when they smile; the boards are narrower than on the photograph; the room's last light has to arrive |
 | room gym | `room-gym.jpg` | review-14 | 8.3 | 6 |  | the word on the back wall stands further right than theirs; zinc sheets less even in their waves; the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.1 | 5 | 01:26 | clouds large and white against the photograph's small ones; hair tied smooth, no loose wet strands; no reflection of the board in the water |
-| room post-office | `room-post-office.jpg` | review-14 | 8.3 | 5 |  | colours checked at 1:15; the tiles of the counter shine less; the letters of CORREOS thinner |
+| room post-office | `room-post-office.jpg` | review-14 | 8.3 | 5 |  | the tiles of the counter shine less than on the photograph; the wall of trees behind the window greener than theirs |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.1 | 7 |  | her white hair is combed too evenly; the counter reaches high on her: she stands behind it as if she were small |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 5 |  | seen with its last light at 0:37: hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side; the ground round the rug a little redder than on the photograph |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.3 | 6 |  | the shirt is bluer and smoother than on the photograph; the machines' edges are without chips |
