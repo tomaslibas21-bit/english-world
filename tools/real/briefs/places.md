@@ -55,7 +55,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 | 00:52 | paving wider and cleaner than theirs |
-| town pier | `town-pier.jpg` | town-4 | 8.0 | 4 | 00:48 | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
+| town pier | `town-pier.jpg` | town-4 | 8.1 | 5 |  | clouds larger and lower than the photograph's small white ones; the wet sand beside the posts grey and flat; the chimney's white wall is missing under its two pots |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:53 | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 6 |  | the floor redder than on the photograph, the table's wood paler |
