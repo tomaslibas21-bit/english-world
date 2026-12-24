@@ -53,3 +53,11 @@ Rules for everybody
 - Something that lies all over town in one shape: `cells(mesh, 24)`, so that only what one looks at is drawn.
 - A new shadow picture: `depths(w, h, depthTexture)`. A sheet drawn once: `sheetOnce(texture)`, but not for sheets kept in a variable of the file for good (when the card loses everything they are needed again).
 - Painted surfaces: only through `paintSurfaces`, given back with `freeSurfaces`.
+
+## Looked at again, 25 December, 1:20 (built game, phone 430 x 932)
+- Every room opened once from the street, no error on the page: 73,000 to 301,000 triangles, the café 265 MB of pictures and 116 MB of shapes on the card, 126 MB on the page (at 16:45: 1254 MB in all).
+- Town: square 282,000 to 335,000, sideways 437,000; avenida Juarez from (-12, -6) sideways 568,000 (the heaviest one found, 841 drawings).
+- Sideways a point of the picture is 1.7 times as large: `Detail.update(…, dot)` gives far cells their simpler lists sooner (`stage.ts`).
+- Without the new look: 70 files at the start, none of them its own.
+- Desert road: 419,000 to 440,000 on phones; computers 1,950,000 before, 780,000 now.
+- Open: nobody has held a real phone in the hand.
