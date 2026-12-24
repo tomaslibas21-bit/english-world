@@ -77,7 +77,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Movement 4: arms, hands, eyes, hair and cloth while they move | `review-16.md` B | done, 24 Dec 21:04 |
 | Games, third round A: billiards | `review-17.md` A | taken, 24 Dec 21:04 |
 | Games, third round B: barista | `review-17.md` B | taken, 24 Dec 21:03 |
-| Games, third round E: surfing, fourth round | `review-17.md` E | free |
+| Games, third round E: surfing, fourth round | `review-17.md` E | taken, 24 Dec 21:04 |
 | Games, third round C: gym | `review-17.md` C | free |
 | Games, third round D: karaoke and arcade | `review-17.md` D | free |
 | Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
