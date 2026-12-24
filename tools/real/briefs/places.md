@@ -23,7 +23,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | seen with its last light at 23:55: people's hair and hands; the street behind the side window without trees |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 |  | carpets flat; the ceiling a little less golden; the wall of plants dark |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.9 | 4 |  | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; the backdrop's palms are cut out hard |
-| room police | `room-police.jpg` | review-14 | 7.9 | 5 |  | seen with its last light at 23:55: the floor in the shade darker than on the photograph; walls flat where its lime has clouds; the people's hands and hair |
+| room police | `room-police.jpg` | review-14 | 7.9 | 5 | 00:20 | seen with its last light at 23:55: the floor in the shade darker than on the photograph; walls flat where its lime has clouds; the people's hands and hair |
 | town station platform | `town-station.jpg` | town-4 | 7.9 | 6 |  | the new light has to arrive; the coach is a plain older one beside the photograph's; the first pane at the roof's end shows more of the hall than of the trees |
 | town Las Palmas, south |  | town-4 | 7.8 | 6 | | lawns across from the station are empty; the paint's flakes on the big house are all of one size |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 7.9 | 3 |  | the machines are very clean, scratches at the edges |
