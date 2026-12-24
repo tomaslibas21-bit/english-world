@@ -9,7 +9,7 @@ import { CEN } from "./plan";
 
 export const WY = CEN.y;
 /** What all things in and on this water share. */
-export const POOL = { uPT: { value: 0 }, uRip: { value: null as THREE.Texture | null }, uRing: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uSeaL: { value: 1 } };
+export const POOL = { uPT: { value: 0 }, uRip: { value: null as THREE.Texture | null }, uRing: { value: Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uSeaL: { value: 1 } };
 const f = (n: number, k = 4) => n.toFixed(k), S2 = Math.hypot(SUN.x, SUN.z), LEAN = [SUN.x / S2, SUN.z / S2];
 /** where the eye sees a point under the water: `seen(P, way)` gives the place to draw it at and how far the light has come through water */
 const SEEN = `
@@ -59,7 +59,7 @@ export class Water {
     this.U = { ...POOL, uCube: { value: this.rt.texture }, uHas: { value: 0 }, uSun: { value: new THREE.Color(4.55, 3.95, 3.1) } };
     const m = new THREE.ShaderMaterial({ transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, side: THREE.DoubleSide, uniforms: this.U,
       vertexShader: "varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }",
-      fragmentShader: `varying vec3 vW; uniform samplerCube uCube; uniform sampler2D uRip; uniform float uPT, uHas, uSeaL; uniform vec3 uSun; uniform vec4 uRing[10]; const vec3 SD = vec3(${f(SUN.x)}, ${f(SUN.y)}, ${f(SUN.z)}); const vec3 MID = vec3(${f(CEN.x)}, .75, ${f(CEN.z)});
+      fragmentShader: `varying vec3 vW; uniform samplerCube uCube; uniform sampler2D uRip; uniform float uPT, uHas, uSeaL; uniform vec3 uSun; uniform vec4 uRing[14]; const vec3 SD = vec3(${f(SUN.x)}, ${f(SUN.y)}, ${f(SUN.z)}); const vec3 MID = vec3(${f(CEN.x)}, .75, ${f(CEN.z)});
         float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         vec2 ring(vec2 d, float t, float life, float sp){ float r = length(d), q = r - t * sp, a = exp(-q * q * 46.) * exp(-t * 2.2 / life) * smoothstep(0., .06, t) * smoothstep(3.4, .2, r); return d / max(r, .02) * cos(q * 30.) * a; }
         vec3 round_(vec3 R){ vec2 o = vW.xz - MID.xz; float A = max(dot(R.xz, R.xz), 1e-5), B = dot(o, R.xz); float rr = max(6.35, length(o) + .3), t = (-B + sqrt(max(B * B - A * (dot(o, o) - rr * rr), 0.))) / A; vec3 p = vW + R * t; float w = smoothstep(.12, -.28, (p.x - MID.x) / rr), top = mix(.85, 5.0, w), over = smoothstep(top - .35, top + .5, p.y); rr = 19.; float t2 = (-B + sqrt(max(B * B - A * (dot(o, o) - rr * rr), 0.))) / A; return mix(normalize(p - MID), normalize(vW + R * t2 - MID), over); }
@@ -67,7 +67,7 @@ export class Water {
           vec2 n = (texture2D(uRip, p * .21 + vec2(.011, .007) * t).rg - .5) * 1.0 + (texture2D(uRip, mat2(.8, .6, -.6, .8) * p * .47 - vec2(.016, .012) * t).rg - .5) * .8 + (texture2D(uRip, mat2(.6, -.8, .8, .6) * p * 1.31 + vec2(.03, -.024) * t).rg - .5) * .45; n *= .085 * (.55 + .9 * smoothstep(.3, .7, texture2D(uRip, p * .045 + t * .003).r));
           // drips from the brow, whoever swims, what floats
           for (int i = 0; i < 2; i++) { vec2 q = p / 1.9 + float(i) * 7.37, c0 = floor(q); float h = h1(c0 + float(i) * 3.1), per = 3.0 + h * 5., c = t / per + h * 9., id = floor(c); vec2 o = .3 + .4 * vec2(h1(c0 + id * 1.7), h1(c0 - id * 2.3)); float edge = smoothstep(3.9, 4.7, length((c0 + o - float(i) * 7.37) * 1.9 - MID.xz)) * step(vW.x, MID.x + 1.); n += ring((q - c0 - o) * 1.9, fract(c) * per, 1.2, .5) * .15 * edge * smoothstep(.5, .3, abs(q.x - c0.x - .5)) * smoothstep(.5, .3, abs(q.y - c0.y - .5)); }
-          for (int i = 0; i < 10; i++) { vec4 q = uRing[i]; if (q.w > 0. && t - q.z < 5.) n += ring(p - q.xy, t - q.z, 1.8, .75) * q.w; }
+          for (int i = 0; i < 14; i++) { vec4 q = uRing[i]; if (q.w > 0. && t - q.z < 5.) n += ring(p - q.xy, t - q.z, 1.8, .75) * q.w; }
           vec3 N = normalize(vec3(-n.x, 1., -n.y));
           if (below) { N = -N; float c = dot(N, -V) ; vec3 I = -V, R = refract(I, -N * -1., 1.333); /* (from below: the day through a round window, round it the water's own dark mirrored) */ float k = 1.333 * 1.333 * (1. - dot(I, vec3(0., 1., 0.)) * dot(I, vec3(0., 1., 0.))); vec3 up = vec3(I.x * 1.333 + n.x * .8, sqrt(max(1. - k, 0.)), I.z * 1.333 + n.y * .8); float win = smoothstep(1.03, .93, k + (n.x + n.y) * .6); vec3 day = uHas > .5 ? textureLod(uCube, round_(normalize(up)), 1.5).rgb : vec3(.5, .7, .8), dim = vec3(.01, .11, .13) * uSeaL; vec3 T = exp(-dist * vec3(.32, .053, .036)); gl_FragColor = vec4(mix(dim, day * .9, win) * T + dim * (1. - T), 1.); }
           else { float nv = clamp(dot(N, V), 0., 1.), F = .02 + .98 * pow(1. - nv, 5.); vec3 R = reflect(-V, N); R.y = abs(R.y) + .004; R = normalize(R); vec3 c = uHas > .5 ? textureLod(uCube, round_(R), clamp(dist * .02, 0., 1.4)).rgb : vec3(.09, .12, .11); c = min(c, vec3(9.)) * F;
@@ -85,6 +85,6 @@ export class Water {
     this.rt.texture.generateMipmaps = mip; r.setRenderTarget(t); r.toneMapping = tone; hide.forEach((o, i) => (o.visible = was[i])); this.mesh.visible = vis; if (this.face > 5) { this.face = -1; this.shots++; this.U.uHas.value = 1; }
   }
   /** A ring runs out from here. */
-  ring(x: number, z: number, k = 0.12) { POOL.uRing.value[this.next].set(x, z, POOL.uPT.value, k); this.next = (this.next + 1) % 10; }
+  ring(x: number, z: number, k = 0.12) { POOL.uRing.value[this.next].set(x, z, POOL.uPT.value, k); this.next = (this.next + 1) % 14; }
   dispose() { this.rt.dispose(); this.rip.dispose(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

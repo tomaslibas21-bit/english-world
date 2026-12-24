@@ -65,7 +65,11 @@ export function floor(x: number, z: number): number | null {
   return null;
 }
 /** The top of the castillo's step at this place (over the ground there), or null: the body goes up a slope through the steps' middles, the feet come down on them. */
-export const treads = (x: number, z: number): number | null => { const S = RU.stairs, rz = z - RU.z; if (Math.abs(x - RU.x) > S.half + 0.05 || rz > S.foot || rz < S.top) return null; const i = Math.min(S.treads - 1, Math.floor(((S.foot - rz) * S.treads) / (S.foot - S.top))); return ((i + 0.5) * S.rise) / S.treads; };
+export const treads = (x: number, z: number): number | null => { const c = steps(x, z); if (c !== null) return c; const S = RU.stairs, rz = z - RU.z; if (Math.abs(x - RU.x) > S.half + 0.05 || rz > S.foot || rz < S.top) return null; const i = Math.min(S.treads - 1, Math.floor(((S.foot - rz) * S.treads) / (S.foot - S.top))); return ((i + 0.5) * S.rise) / S.treads; };
+/** The same at the cenote: the deck's steps, up from the path and down into the water, El Salto's twenty steps, the sand and the slabs at the two ways down (they lie a little over the ground). */
+const steps = (x: number, z: number): number | null => {
+  const X = x - CEN.x, Z = z - CEN.z, dx = x - DECK.x, d = Math.hypot(X, Z); if (d > 14) return null; if (Math.abs(Z) < 1.2 && dx > 1.6 && dx < 3.05) return DECK.top - 0.215 * (Math.floor((dx - 1.6) / 0.483) + 1) + 0.03; if (Math.abs(Z) < 1.1 && dx < -1.6 && dx > -4.6) return DECK.top - (DECK.top + 0.75) * ((Math.floor((-1.6 - dx) / 0.3) + 0.5) / 10) + 0.012;
+  if (Math.abs(Z) < SALTO.half && X > -SALTO.foot && X < -SALTO.top1) return 0.23 * (Math.floor((X + SALTO.foot) / 0.26) + 0.5); if (d > 6.62 && d < 7.9 && Math.abs(Z) > 1.3 && inGap(Math.atan2(Z, X), -0.06)) return 0.045; return null; };
 /** The pool's bed as the game has it (feet stand there when one wades). */
 export const bed = (x: number, z: number) => { const t = Math.min(1, Math.hypot(x - CEN.x, z - CEN.z) / (CEN.R - 0.1)), k = 1 - t * t; return CEN.y - 0.45 - 2.95 * k * (2 - k); };
 /** Whether this place is out here. */
