@@ -22,6 +22,10 @@ Open
 - Driving over a ramp, a boost or a cone, and the ghost, were only looked at on the own page, not played in the game.
 - All mesas are drawn even behind the camera; birds are very small; plants near the road do not give way to the car.
 
+Rounds, 24 Dec, 21:44: the driver's hair threw black dots over the picture (root of a colour below zero, hero-hair.ts); the canyon's rock has
+thick and thin beds and joints that come and go (surfaces.ts `dRock`), fallen blocks and grass at its foot; fewer mended places in the road.
+On computers the driver is the phone's figure (one sees him through the rear window) and stones throw a rough shape's shade: 1,950,000 -> 780,000 triangles.
+
 Numbers
-- Triangles with all shadows: 395,000 to 650,000 on computers (175 to 220 drawings), 210,000 to 300,000 on phones (140 to 190).
+- Triangles with all shadows: 570,000 to 780,000 on computers (175 to 220 drawings), 320,000 to 420,000 on phones (140 to 190).
 - Download: 770 KB on computers, 265 KB on phones, only when the drive starts in this style.
