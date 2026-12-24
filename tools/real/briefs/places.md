@@ -29,7 +29,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town pharmacy, clinic, side streets |  | town-4 | 6.0 | 3 | 21:31 |  |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 6.0 | 2 | 21:07 |  |
 | game lotería |  | review-13, review-15 | 6.0 | 2 | 21:30 |  |
-| game cinema |  | review-13, review-15 | 6.0 | 2 |  |  |
+| game cinema |  | review-13, review-15 | 6.0 | 2 | 21:30 |  |
 | game photo walk |  | review-13, review-15 | 6.0 | 2 | 21:25 |  |
 | game phone calls |  | review-13, review-15 | 6.0 | 2 |  |  |
 | game boat, open sea |  | review-13, review-15 | 6.0 | 2 | 21:24 |  |
