@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 22:50, rooms: **lampshades of palm are woven now** in all rooms (`trenza` in `parts.ts`: flat strands over and under each other; `pendant` uses it by itself). Posts of old wood have their grain upright.
 - 24 Dec 22:55, rooms: wicker lamps: wicker(k, () => { pendant(…) }) in parts.ts weaves the lampshades made inside it of thin canes (material mimbre); the café has it, other rooms are as they were.
 - 24 Dec 22:40: **what all pictures have in common**, measured: `review-20.md`, five new jobs. Light on people in rooms and streets (probes, so that whoever stands at a window has a light and a dark side) is being made now by the chat that keeps the list: please leave `light.ts`, `rooms/room.ts` (people's light) and `folk`'s light alone for two hours.
 - 24 Dec 22:35: **the last hours**: fixed shapes only until Friday 6:15, everything else until 7:15 (why: top of `JOBS.md`). Shared files that change all rooms at once (`kit.ts`, `rooms/furniture.ts`, `parts.ts`, the windows' views): as seldom as possible, each time the light of 26 rooms is out of date for an hour.

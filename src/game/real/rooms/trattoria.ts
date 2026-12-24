@@ -17,7 +17,7 @@ import { calendar, cardReader, clipboard, codeStand, cloth, crates as sodas, ext
 import { garrafon, table } from "./furniture";
 import { rod, round, soft, turned } from "./shapes";
 
-const SAND = hex("#f4ead8"), CREAM = hex("#f5ead6"), OX = hex("#74352b"), CLAY = hex("#b0623e"), TERRA = hex("#c4764c"), LINEN = hex("#e6d8bf"), SAGE = hex("#8b9a76"), OCHRE = hex("#cf9440"), DARK = hex("#2a211c");
+const SAND = hex("#f3e6cf"), CREAM = hex("#f2e4c8"), OX = hex("#74352b"), CLAY = hex("#b0623e"), TERRA = hex("#c4764c"), LINEN = hex("#e6d8bf"), SAGE = hex("#8b9a76"), OCHRE = hex("#cf9440"), DARK = hex("#2a211c");
 /** the lower band that was painted over many times, and what shows where it has come off */
 const DADO = hex("#557264"), UNDER = hex("#d2c4a4");
 const JAMAICA = hex("#8f1029"), HORCHATA = hex("#ece2cf"), CHAYA = hex("#6f9a34"), LAGER = hex("#c98a2a");
@@ -32,14 +32,14 @@ export const trattoria: RoomSpec = {
   build(R) {
     const { k, w, d, h } = R;
     // ---- the shell. The pass to the kitchen: x 3.3 to 10.4 on the back wall
-    const inn = entrance(R, { frame: WOODS.parota, leaf: OX, h: 2.6, mat: hex("#6e4a34") }), PX = 3.3, PW = 7.1, P = { x: PX, y: 1.02, w: PW, h: 1.62 }, patio = { x: 14.55, y: 1.25, w: 2.9, h: 2.5, arch: 0.6 }, street = [1.35, 4.1, 11.75, 14.5].map((x) => ({ x, y: 0.62, w: 2.15, h: 2.75, arch: 0.7 })), niche = { x: 2.45, y: 0.95, w: 2.7, h: 2.35, arch: 1.35, blind: 0.3 }, L = { tint: SAND, skirt: { h: 0.12, tint: mul(CLAY, 0.72), mat: "clay" }, crown: null, dado: { h: 1.1, tint: DADO } }, JADE = { ...L, tint: hex("#b4c4a8") };
-    wall(R, "back", [P, patio], L); wall(R, "left", [niche], JADE); wall(R, "right", [], L); wall(R, "front", [inn, ...street], L);
+    const inn = entrance(R, { frame: WOODS.parota, leaf: OX, h: 2.6, mat: hex("#6e4a34") }), PX = 3.3, PW = 7.1, P = { x: PX, y: 1.02, w: PW, h: 1.62 }, patio = { x: 14.55, y: 1.25, w: 2.9, h: 2.5, arch: 0.6 }, street = [1.35, 4.1, 11.75, 14.5].map((x) => ({ x, y: 0.62, w: 2.15, h: 2.75, arch: 0.7 })), niche = { x: 2.45, y: 0.95, w: 2.7, h: 2.35, arch: 1.35, blind: 0.3 }, L = { tint: SAND, skirt: { h: 0.12, tint: mul(CLAY, 0.72), mat: "clay" }, crown: null, dado: { h: 1.1, tint: DADO } }, PALE = { ...L, tint: hex("#f1e4cc") };
+    wall(R, "back", [P, patio], L); wall(R, "left", [niche], PALE); wall(R, "right", [], L); wall(R, "front", [inn, ...street], L);
     windowIn(R, "back", patio, { frame: DARK, mat: "steel", panes: [3, 3], sill: 0.05, sillTint: WOODS.parota }); for (const q of street) windowIn(R, "front", q, { frame: DARK, mat: "steel", panes: [2, 3], sill: 0.12, sillTint: WOODS.parota });
-    floor(R, "barro", { tint: [0.60, 0.58, 0.58] }); k.rect("pasta", [-6.4, 0.004, -4.75], [9.0, 0, 0], [0, 0, -1.65], { lm: 24, noCast: true }); for (const [x, z, a, b] of [[-6.52, -4.63, 9.24, 0.12], [-6.52, -6.4, 9.24, 0.12], [-6.52, -4.75, 0.12, 1.65], [2.6, -4.75, 0.12, 1.65]]) k.rect("granito", [x, 0.0045, z], [a, 0, 0], [0, 0, -b], { lm: 18, noCast: true, tint: mul(OX, 1.1) });
-    ceiling(R, { tint: CREAM, mat: "plaster" }); for (let i = 0; i < 15; i++) { const z = -d / 2 + 0.5 + (i * (d - 1)) / 14; k.tube("oak", [-w / 2, -w / 4, 0, w / 4, w / 2].map((x, j) => [x, h - 0.085 + Math.sin(i * 2.7 + j * 1.9) * 0.012, z + Math.sin(i * 1.3 + j) * 0.02]), 0.078 + (i % 3) * 0.006, 10, { tint: mul(WOODS.parota, 0.66 + (i % 4) * 0.09), lm: 8, off: [i * 1.7, i * 0.3], rot: true }); }
+    floor(R, "barro", { tint: [0.485, 0.53, 0.50] }); k.rect("pasta", [-6.4, 0.004, -4.75], [9.0, 0, 0], [0, 0, -1.65], { lm: 24, noCast: true }); for (const [x, z, a, b] of [[-6.52, -4.63, 9.24, 0.12], [-6.52, -6.4, 9.24, 0.12], [-6.52, -4.75, 0.12, 1.65], [2.6, -4.75, 0.12, 1.65]]) k.rect("granito", [x, 0.0045, z], [a, 0, 0], [0, 0, -b], { lm: 18, noCast: true, tint: mul(OX, 1.1) });
+    ceiling(R, { tint: CREAM, mat: "plaster" }); for (let i = 0; i < 15; i++) { const z = -d / 2 + 0.5 + (i * (d - 1)) / 14; k.tube("oak", [-w / 2, -w / 4, 0, w / 4, w / 2].map((x, j) => [x, h - 0.085 + Math.sin(i * 2.7 + j * 1.9) * 0.012, z + Math.sin(i * 1.3 + j) * 0.02]), 0.078 + (i % 3) * 0.006, 10, { tint: mul([0.17, 0.079, 0.037], 0.8 + (i % 4) * 0.12), lm: 8, off: [i * 1.7, i * 0.3], rot: true }); }
     kitchen(R, PX, PW, P.y, P.h);
     // ---- four posts of old wood carry two beams under the joists: the house was a warehouse once
-    for (const x of [-5.62, 5.66]) { for (const [a, b] of [[-7, -2.4], [-2.4, 1.2], [1.2, 7]]) beam(k, [x, h - 0.39, a], [x, h - 0.39, b], 0.24); for (const z of x < 0 ? [-2.0, 1.05] : [-2.55, 1.25]) { pillar(k, x, z, h - 0.39, { along: "z" }); R.solids.push([x - 0.18, z - 0.18, x + 0.18, z + 0.18]); } }
+    for (const x of [-5.62, 5.66]) { for (const [a, b] of [[-7, -2.4], [-2.4, 1.2], [1.2, 7]]) beam(k, [x, h - 0.39, a], [x, h - 0.39, b], 0.24, [0.16, 0.073, 0.034]); for (const z of x < 0 ? [-2.0, 1.05] : [-2.55, 1.25]) { pillar(k, x, z, h - 0.39, { along: "z", wood: [0.17, 0.078, 0.036] }); R.solids.push([x - 0.18, z - 0.18, x + 0.18, z + 0.18]); } }
     // ---- the back wall round the pass: tiles under it, a beam over it, the name, the menu, the way in for the waiters
     R.wall("back", () => {
       k.rect("zellige", [PX - 0.35, 0.12, 0.012], [PW + 0.7, 0, 0], [0, P.y - 0.12, 0], { tint: OX, lm: 18 }); for (const x of [PX - 0.35, PX + PW]) k.rect("zellige", [x, P.y, 0.012], [0.35, 0, 0], [0, P.h, 0], { tint: OX, lm: 14 }); for (const x of [PX - 0.36, PX + PW + 0.36]) k.box("brass", x, 0.12, 0.012, 0.014, P.y + P.h - 0.12, 0.024, { tint: BRASS, lm: 3, skip: "bn" });
