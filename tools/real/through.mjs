@@ -2,7 +2,7 @@
 // errors, pauses, and every moment in which the old look was seen. Between its pictures it draws nothing, so a slow machine gets on, too.
 //   VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --outDir /tmp/game; serve that folder on a port (any small server), then
 //   GAME_PORT=5301 node tools/real/through.mjs OUT_FOLDER TURNS.json "s65a-passport,s72-cafe" [--phone] [--woman] [--walk] [--old] [--size=960x540]
-// TURNS.json: what the learner says ({ id: { m: { seed, sim, turns: [[moment, words], …] }, f: … } }), from the situations' own `sims`.
+// TURNS.json: what the learner says ({ id: { m: { seed, sim, turns: [[moment, words], …] }, f: … } }), from the situations' own `sims` (turns.ts makes it).
 import fs from "node:fs"; import { open } from "./browser.mjs";
 const [out, turnsFile, ids, ...flags] = process.argv.slice(2), has = (f) => flags.includes("--" + f), phone = has("phone"), walk = has("walk"), g = has("woman") ? "f" : "m";
 const [w, h] = (flags.find((f) => f.startsWith("--size="))?.slice(7) ?? (phone ? "428x926" : "960x540")).split("x").map(Number), TURNS = JSON.parse(fs.readFileSync(turnsFile, "utf8"));
