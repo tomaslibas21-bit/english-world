@@ -245,7 +245,7 @@ export function glassMaterial(L: Look): THREE.Material {
 }
 
 /** Glass one sees through: a bus shelter's back, the lighthouse's lantern. */
-export const paneMaterial = (L: Look): THREE.Material => looseMaterial(L, { color: "#e6f0ec", roughness: 0.04, transparent: true, opacity: 0.17, depthWrite: false, envMapIntensity: 1.3, side: THREE.DoubleSide }, undefined, "pane");
+export const paneMaterial = (L: Look, clean = false): THREE.Material => looseMaterial(L, { color: "#e6f0ec", roughness: 0.04, transparent: true, opacity: clean ? 0.07 : 0.17, depthWrite: false, envMapIntensity: 1.3, side: THREE.DoubleSide }, undefined, clean ? "pane-clean" : "pane");
 
 /** Things that move or are drawn many times (leaves, the taxis, people): lit by the surroundings' picture. */
 export function looseMaterial(L: Pick<Look, "tier">, p: THREE.MeshPhysicalMaterialParameters & { physical?: boolean }, edit?: (sh: THREE.WebGLProgramParametersWithUniforms) => void, key = "") {
