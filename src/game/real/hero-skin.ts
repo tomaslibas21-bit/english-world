@@ -103,7 +103,7 @@ export function faceSheets(r: THREE.WebGLRenderer, F: FaceIn, pc: boolean): Shee
           { float tt = (e.x - uIn.x) / (uIn.z - uIn.x), wd = mix(.34, .58, S(.08, .7, t)); C = mix(C, C * vec3(1.05, .74, .72), near_ * S(.95, .4, lid) * .7); C = mix(C, C * vec3(.17, .135, .125), near_ * upper * g1(lid - mix(.85, 1.05, S(.1, .7, t)), wd) * S(.02, .18, t) * S(1.07, .97, tt) * mix(.46, .42, uMan)); C *= mix(vec3(1.), vec3(.70, .59, .55), near_ * upper * g1(lid - 1.8, .9) * S(.05, .3, t) * S(1.08, .9, tt) * .5); C *= mix(vec3(1.), vec3(.68, .56, .53), near_ * (1. - upper) * g1(lid - 1.25, .5) * S(.08, .35, t) * .42); }
           { /* measured beside a photograph (targets/hero-woman-face): lips are rosier than the sheet's, brows lighter, most of all where they begin, cheeks and nose have a little blood */
             C = mix(C, C * mix(vec3(1.08, 1.12, 1.22), vec3(1.0, 1.04, 1.08), uMan), lips * .9);
-            float bw = max(br, hair * front * S(6., 2., abs(q.y - E.y - by) - bh)); C = mix(C, vec3(1.), bw * mix(.24, .40, S(uBrow[0].x + 10., uBrow[0].x + 1., ax)));
+            float bw = max(br, hair * front * S(6., 2., abs(q.y - E.y - by) - bh)); C = mix(C, vec3(1.), bw * mix(.24, .40, S(uBrow[0].x + 10., uBrow[0].x + 1., ax)) * mix(.82, .28, uMan)); /* (his go with his dark hair) */
             C = mix(C, vec3(.584, .188, .136) / uBase, mix(.085, .03, uMan) * clamp(ga(aw, vec3(33., E.y - 34., E.z + 6.), vec3(15., 12., 30.)) + tip, 0., 1.) * (.7 + .6 * mid) * (1. - lips)); }
           ro = clamp(ro - .30 * d1 - .16 * d2, .24, .80); ro = mix(ro, .82, hair); ro = mix(ro, .85, nos); }
         gl_FragColor = vec4(sqrt(clamp(C * uBase, 0., 1.)), clamp(ro, 0., 1.)); }` });
