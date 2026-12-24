@@ -172,7 +172,11 @@ export class One {
   private down() {
     const B = this.bones, R = this.f.joints, c = this.K.clips.ground, low = (c.low ??= Array.from({ length: c.n }, (_, i) => c.m[i * 3 + 1]).reduce((a, b) => a + b, 0) / c.n); B[0].position.y = 0.098 + this.m[1] - low;
     for (const [a, sd] of [[10, 1], [18, -1]]) { const f = this.place(a + 2, new THREE.Vector3()), kn = this.place(a + 1, new THREE.Vector3()), hp = this.place(a, new THREE.Vector3()), e = this.whole(a + 2, new THREE.Quaternion()); f.y = R[a + 2][1] + 0.005; this.reach(a, f, kn.sub(hp).add(vc.set(sd * 0.05, 0.3, 0)), new THREE.Vector3(0, 0, 1), e.slerp(new THREE.Quaternion().setFromAxisAngle(Y, sd * 0.25), 0.8)); B[a + 3].quaternion.identity(); }
-    for (const a of [7, 15]) { const h = this.place(a + 2, new THREE.Vector3()); if (h.y > 0.22) continue; const el = this.place(a + 1, new THREE.Vector3()), sh = this.place(a, new THREE.Vector3()), e = this.whole(a + 2, new THREE.Quaternion()); h.y = Math.max(0.045, h.y * 0.4); this.reach(a, h, el.sub(sh).add(vc.set(0, 0, -0.2)), new THREE.Vector3(0, 0, -1), e); }
+    // (the hands lie on the knees; the recording has them somewhere in the shins)
+    for (const [a, sd] of [[7, 1], [15, -1]] as const) {
+      const i = sd > 0 ? 0 : 1, leg = sd > 0 ? 10 : 18, w = this.hands[i], kn = this.place(leg + 1, new THREE.Vector3()), hp = this.place(leg, new THREE.Vector3()), up = kn.clone().sub(hp).normalize(), F = new THREE.Vector3(-sd * 0.20, -0.55, 0.80).normalize(), N = new THREE.Vector3(0, -0.82, -0.57); this.grip(i as 0 | 1, GRIPS.open);
+      this.reach(a, kn.addScaledVector(up, 0.066).add(vc.set(sd * 0.012, 0.022, 0)).addScaledVector(F, -0.066).addScaledVector(N, -(this.f as unknown as { paw: number[][] }).paw[i][0]), new THREE.Vector3(sd * 0.9, -0.6, -0.2), new THREE.Vector3(0, 0, -1), w.turn(F, N, new THREE.Quaternion()));
+    }
   }
   /** back on a lounger: legs out, one knee a little up, a hand behind the head or on the belly */
   private round: Girth | null = null;
@@ -182,7 +186,7 @@ export class One {
     for (const [a, sd] of [[7, 1], [15, -1]]) { const h = this.place(5, new THREE.Vector3()), p = this.place(0, new THREE.Vector3()); if ((a === 7) === !!odd) this.reach(a, h.add(vc.set(sd * 0.07, 0.03, -0.10)), new THREE.Vector3(sd, 0.45, 0.1), new THREE.Vector3(0, 0, -1), new THREE.Quaternion().setFromAxisAngle(vc.set(0, 0, 1), sd * 2.0)); else {
         // (flat on the belly, over whatever they wear there)
         const R = this.f.joints, G = (this.round ??= new Girth(this.K.girth(this.s.who, "up"), R[0])), i = sd > 0 ? 0 : 1, w = this.hands[i], y = R[0][1] + 0.15, z = R[0][2] + Math.max(...[-0.4, -0.2, 0, 0.2, 0.4].map((e) => G.reach(y, e) * Math.cos(e))), q = this.whole(2, new THREE.Quaternion()), F = new THREE.Vector3(-sd * 0.93, 0.36, 0).applyQuaternion(q), N = new THREE.Vector3(0, 0, -1).applyQuaternion(q), at = new THREE.Vector3(sd * 0.03 - R[2][0], y - R[2][1], z - R[2][2]).applyQuaternion(q).add(this.place(2, new THREE.Vector3()));
-        this.grip(i as 0 | 1, GRIPS.open); this.reach(a, at.addScaledVector(F, -0.075).addScaledVector(N, -(this.f as unknown as { paw: number[][] }).paw[i][0] - 0.006), new THREE.Vector3(sd, -0.35, -0.25), new THREE.Vector3(0, 0, -1), w.turn(F, N, new THREE.Quaternion()));
+        this.grip(i as 0 | 1, GRIPS.open); this.reach(a, at.addScaledVector(F, -0.075).addScaledVector(N, -(this.f as unknown as { paw: number[][] }).paw[i][0] - 0.016), new THREE.Vector3(sd, -0.35, -0.25), new THREE.Vector3(0, 0, -1), w.turn(F, N, new THREE.Quaternion()));
       } }
   }
   /** along their way round; they slow down behind others and step aside for you */

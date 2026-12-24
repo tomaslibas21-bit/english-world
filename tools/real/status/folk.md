@@ -8,8 +8,8 @@ Taken 24 Dec 12:56, on it all day and evening (brief: `../briefs/folk.md`).
 - `pack_folk.py`: `folk.bin` (movements, measures), `folk-far.bin` (everybody from afar, only for the town), `folk/NAME….bin` (one's finer shape, comes when one gets near or before a room opens). It also lays the hair clear of the clothes for every way the head looks.
 - On the page: `src/game/real/folk/doing.ts` moves them. Every hand has something to do: a cup, a fork, keys, a book, a phone, a menu, a bag, the table. Fingers close until they touch, elbows look for a way clear of clothes, table and chair and keep the wrist easy; what an arm can't reach comes to the hand. What stands round somebody is measured, not guessed: `folk/places.json`. On computers `folk/shape.ts` rounds their hair once it is there (nothing more to download).
 
-## Faces (25 Dec, 0:10)
-Ten portraits of invented people (front, three quarters, profile), ordered by the main chat. `folk_heads.py` puts them on the townspeople's own bodies: a head has the same points as those `head_fit.py` and `head_skin.py` work on. Ten wear one as it is, the others a mix of two, laid over each other place by place, so nobody has a twin (`FACES` in `folk_people.py`). What was read by eye from the pictures: `folk_heads/marks.json`. On the page a head has one sheet of skin (512 dots, about 22 KB; phones 256, 5 KB) and eyes with an iris of depth (`folk/look.ts`: `uSheet`). Hair in a sheet takes the colour of their own hair, the neck goes over into the body's skin before the seam.
+## Faces (25 Dec, 0:40)
+Ten portraits of invented people (front, three quarters, profile), ordered by the main chat. `folk_heads.py` puts them on the townspeople's own bodies: a head has the same points as those `head_fit.py` and `head_skin.py` work on. Nine wear one as it is (Dot with another tone), the others a mix of two, laid over each other place by place, so nobody has a twin (`FACES` in `folk_people.py`). What was read by eye from the pictures: `folk_heads/marks.json`. On the page a head has one sheet of skin (512 dots, about 22 KB; phones 256, 5 KB) and eyes with an iris of depth (`folk/look.ts`: `uSheet`). Hair in a sheet takes the colour of their own hair; down the neck shape and skin go over into the body's, so there is no ledge above the collarbones; moustaches come out of a portrait, in their own colour (`lip`). Where hair begins, single roots are drawn on the skin (`roots` in `look.ts`) and each hair of a strip begins somewhere else.
 See all of them: `REAL_PORT=… node tools/real/faces.mjs OUT.jpg [--phone]`.
 
 ## Measured (everything against everything)
@@ -29,6 +29,6 @@ From the café's door: 262,000 triangles on phones, 961,000 on computers. The ca
 - `check_folk.ts`: `--places`, `--near` (what stands round somebody), `--cams`, `--seam` (neck), `--feet`.
 
 ## Not done yet, in this order
-1. **Hair**: still strips. The main chat makes hair as a relief with a photo-like picture of the hair alone on it; the townspeople get the same.
-2. Hat bands on phones, thin strings.
-3. Two who sit on the ground at the beach: a forearm lies in a knee.
+1. **Hair**: still strips; long black hair is the weakest thing in the picture. The main chat makes hair as a relief with photo-like pictures of the hair alone on it (three to five ordered pictures and a fit for each person); the townspeople could get the same.
+2. A thin apron string on phones goes into the collar (St. Polo, Mrs. Lee).
+3. The surfer's plait touches her leg when she sits on the sand.
