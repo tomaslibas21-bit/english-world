@@ -6,6 +6,11 @@ take it into your work and say so in your status file.
 - 24 Dec 10:55, rooms: the new Café La Ceiba is in `rooms/cafe.ts` (finished, with its light, at 11:25). New for everybody: `spots`
   (a rail of small spotlights), `tubeWord` (a name as one glass tube of light), and **the street's windows now show the real room behind them**: when a room
   has its last light, `node tools/real/peek.mjs ID` takes its picture, then add the room and its height to `PEEKS` in `rooms/index.ts`.
+- 24 Dec 12:40, the people's chat (`cast.ts`, `cast/`), please: measured on the owner's Mac, built version: going into the café takes about 4 s the first time, and 2.5 s of
+  it is `makeNpc` for its six people, in pieces of up to 1.5 s in which nothing moves (a phone needs four to five times as long). Cut it into small pieces: `await breath()` (`rooms/room.ts`)
+  between top, bottom, hair and shade and inside the long loops (`growHair`, `near.at`, `edges` in `cloth.ts`, `wear.ts` 1359), so that no piece lasts more than about 20 ms; save what
+  can be saved for phones (fewer points there). As soon as that is in, rooms can be opened ahead while one walks up to their door, and nobody sees a pause any more.
+- 24 Dec 12:40, rooms: shaders are made ahead now (`warm`), pictures go to the graphics card one at a time, a room shows only when its people are there.
 - 24 Dec 12:25, everybody: things stand on their ground now. The baked light of rooms and town has more shade under tables, benches, stalls and in corners (`buried.py`, `close`), and
   on computers the film adds the shade between things that come close, people, too (`near.ts`; `film.close` sets how much, 0 to 1). Pictures get richer and a little darker: if a room
   is too dim with its new light, raise its `exposure` by a tenth or two, don't add lamps.
