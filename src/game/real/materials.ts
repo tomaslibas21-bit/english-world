@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { steadyShadow } from "./light";
 import { blow } from "./sway";
+import { SEE } from "./see";
 import type { SurfaceTextures } from "./surfaces";
 import { MURALS, paintMural } from "./town/murals";
 
@@ -44,8 +45,7 @@ export const SURFACES_USED = [...new Set(Object.values(DEFS).filter((d) => d.spe
 /** The painted surfaces these materials need (a room paints only its own). */
 export const surfacesFor = (names: Iterable<string>) => [...new Set(["plain", ...[...names].map((n) => (DEFS[n] ?? MORE[n])?.surf ?? "plain")])];
 
-/** A walk with the camera behind the learner: what stands between `a` and `b` is left out, `a.w` metres round the line. */
-export const SEE = { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector3(0, 1, 0) } };
+export { SEE };
 
 /** The learner in the leaves (green/brush.ts sets it): where they are and have just been (x, y of the feet, z), and how hard they push (0 to 1; below 0: swinging back). */
 export const BRUSH = { at: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, on: { value: 0 } };

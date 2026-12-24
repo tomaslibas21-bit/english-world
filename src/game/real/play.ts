@@ -23,6 +23,12 @@ export interface Ground {
   /** to the nearest open spot */
   near?(p: THREE.Vector3, r: number): void;
   /** how the camera at `p` should step aside from a post or a trunk between it and the learner at `a` (`now`: where it has stepped already) */
+  /** a room: as `free`, but the camera may stand behind one of the room's four walls (that wall is left out: `cut`) as long as it sees nothing but the room through it; `w`, `h`: half the picture's width and height a metre away */
+  past?(a: THREE.Vector3, b: THREE.Vector3, yaw: number, pitch: number, w: number, h: number): number;
+  /** how near the lens the picture has to begin so that the wall before it is left out (0: no wall) */
+  cut?(p: THREE.Vector3, yaw: number, pitch: number, w: number, h: number): number;
+  /** the same for the walls within, between the lens and the learner */
+  hide?(p: THREE.Vector3, a: THREE.Vector3, yaw: number): number;
   aside?(a: THREE.Vector3, p: THREE.Vector3, now: { x: number; z: number }, out: { x: number; z: number }): void;
 }
 export const WALK = 1.55, RUN = 4.4;
@@ -31,9 +37,9 @@ const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max
 
 /** A camera on an arm from the shoulder. `yaw`: the way it looks, as headings go (0 = +z); `pitch`: how far it looks down. */
 export class Follow {
-  yaw = 0; pitch = 0.12; near = 0; /** how long the arm is, against the street's (rooms: shorter) */ reach = 1; private since = 9; private arm = 3; private focus = new THREE.Vector3(); private ready = false; private t = 0; private fov = 50; private side = { x: 0, z: 0 }; private drift = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private wide = 1; /** how fast it turns by itself (rad/s), the way they have been going lately, and to which side it comes round to them */ private spin = 0; private way = { x: 0, z: 0 }; private hand = 1; /** also comes round to whoever walks straight towards it */ round = false;
+  yaw = 0; pitch = 0.12; near = 0; /** how long the arm is, against the street's (rooms: shorter) */ reach = 1; private since = 9; private arm = 3; private focus = new THREE.Vector3(); private ready = false; private t = 0; private fov = 50; private side = { x: 0, z: 0 }; private drift = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private wide = 1; /** how fast it turns by itself (rad/s), the way they have been going lately, and to which side it comes round to them */ private spin = 0; private way = { x: 0, z: 0 }; private hand = 1; /** also comes round to whoever walks straight towards it */ round = false; /** in a room: its walls (Ground.past, cut); the picture begins `clip` metres from the lens */ inside: Pick<Ground, "past" | "cut" | "hide"> | null = null; clip = 0; private lift = 0; private glass = 1;
   look(dx: number, dy: number) { this.yaw -= dx; this.pitch = clamp(this.pitch + dy, -0.5, 0.95); this.since = this.spin = 0; }
-  snap() { this.ready = false; this.since = 9; this.spin = this.way.x = this.way.z = 0; }
+  snap() { this.ready = false; this.since = 9; this.spin = this.way.x = this.way.z = this.lift = 0; this.glass = 1; }
   /** In the game: where a hand turns the game's camera (or the game has put it somewhere, or it is to keep `still`) this one is there at once. Else it turns by itself in `update`, and the game's camera gets the same yaw afterwards, for the keys go by what one sees. */
   by(rig: { yaw: number; manualFollow?: boolean }, still: boolean) { if (still || rig.manualFollow || Math.abs(turnTo(this.yaw, rig.yaw)) > 0.25) { this.yaw = rig.yaw; this.spin = 0; this.since = 0.5; } }
   /** `at`: the feet, `v`: speed, `heading`: the way the character goes, `tall`: an upright phone */
@@ -43,18 +49,28 @@ export class Follow {
     this.way.x = ease(this.way.x, Math.sin(heading) * go, dt, 3); this.way.z = ease(this.way.z, Math.cos(heading) * go, dt, 3); let d = this.way.x || this.way.z ? turnTo(this.yaw, Math.atan2(this.way.x, this.way.z)) : 0; if (Math.abs(d) < 2.55) this.hand = Math.sign(d) || 1; else d = this.round ? Math.abs(d) * this.hand : 0;
     this.spin = ease(this.spin, clamp(d * k * (0.95 + 0.35 * run) * (0.35 + 0.65 * ss(0, 0.5, Math.abs(d))), -1.6, 1.6), dt, 4); this.yaw += this.spin * dt; this.pitch = ease(this.pitch, 0.12, dt, k * 0.55);
     const y = at.y + height * 0.862; const snap = !this.ready; if (snap) { this.focus.set(at.x, y, at.z); this.ready = true; this.side.x = this.side.z = this.drift.x = this.drift.z = 0; } this.focus.x = ease(this.focus.x, at.x, dt, 11); this.focus.z = ease(this.focus.z, at.z, dt, 11); this.focus.y = ease(this.focus.y, y, dt, 7);
-    const S = Math.sin(this.yaw), C = Math.cos(this.yaw), side = (tall ? 0.22 : 0.52) * (1 - this.near), up = tall ? 0.06 : 0.02, cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), long = ((tall ? 4.5 : 3.85) + run * 0.6) * this.reach, bob = Math.sin(step * 4 * Math.PI) * 0.012 * run;
+    // (in a room on an upright phone: higher up, looking down past her into the room, she to one side)
+    const In = this.inside, high = tall && !!In, fv = (tall ? 62 : 50) + run * 6, th = Math.tan((fv * Math.PI) / 360), tw = th * aspect, least = tall ? 1.8 : 1.5, P = this.pitch + (high ? 0.05 : 0);
+    const S = Math.sin(this.yaw), C = Math.cos(this.yaw), side = (high ? 0.4 : tall ? 0.22 : 0.52) * (1 - this.near), up = high ? 0.3 : tall ? 0.06 : 0.02, long = ((tall ? 4.5 : 3.85) + run * 0.6) * this.reach * (high ? 1.06 : 1), bob = Math.sin(step * 4 * Math.PI) * 0.012 * run;
     // (the shoulder it looks over: closer in where a wall is beside them)
-    A.set(this.focus.x - C * side, this.focus.y + up + bob, this.focus.z + S * side); const w = free(this.focus, A); this.wide = snap ? w : w < this.wide ? ease(this.wide, w, dt, 16) : ease(this.wide, w, dt, 3); A.lerpVectors(this.focus, A, Math.min(this.wide, w + 0.04));
-    B.set(A.x - S * cp * long, Math.max(at.y + 0.22, A.y + sp * long), A.z - C * cp * long);
+    A.set(this.focus.x - C * side, this.focus.y + bob, this.focus.z + S * side); const w = free(this.focus, A); this.wide = snap ? w : w < this.wide ? ease(this.wide, w, dt, 16) : ease(this.wide, w, dt, 3); A.lerpVectors(this.focus, A, Math.min(this.wide, w + 0.04)); A.y += up;
+    const back = (p: number, o: THREE.Vector3, yaw = this.yaw) => o.set(A.x - Math.sin(yaw) * Math.cos(p) * long, Math.max(at.y + 0.22, A.y + Math.sin(p) * long), A.z - Math.cos(yaw) * Math.cos(p) * long), way = (p: number, o: THREE.Vector3) => (In?.past ? In.past(A, o, this.yaw, p, tw, th) : free(A, o));
+    // (no room behind them: it goes up and looks down on them, as far as it has to; the way it looks stays theirs)
+    let rise = 0; { let best = way(P, back(P, B)) * long; if (best < least) for (let d = 0.12; d < 1; d += 0.12) { const p = Math.min(1.02, P + d), f = way(p, back(p, B)) * long; if (f > best + 0.08) { best = f; rise = p - P; } if (f >= least || p >= 1.02) break; }
+      // (nor above: it turns by itself to the freer side, unless somebody has just turned it)
+      if (best < least && !In && this.since > 1.2) { let to = 0, m = best + 0.25; for (const d of [0.35, -0.35, 0.7, -0.7]) { const f = free(A, back(P, B, this.yaw + d)) * long; if (f > m) { m = f; to = d; } } this.yaw += clamp(to, -0.9, 0.9) * dt; } }
+    this.lift = snap ? rise : ease(this.lift, rise, dt, rise > this.lift ? 7 : 2.5); const p = P + this.lift, cp = Math.cos(p), sp = Math.sin(p); back(p, B);
     // (a column or a trunk right before the lens: a step aside)
     if (aside) {
       aside(this.focus, M.lerpVectors(A, B, Math.min(1, this.arm / long)), this.side, this.want); if (this.want.x || this.want.z) { M.copy(B); M.x += this.want.x; M.z += this.want.z; if (free(A, M) < free(A, B) - 0.1) this.want.x = this.want.z = 0; /* (a wall there) */ }
       for (const c of ["x", "z"] as const) { const to = this.want[c], e = Math.exp(-dt * 9), o = this.side[c] - to, m = this.drift[c] + 9 * o; this.side[c] = snap ? to : to + (o + m * dt) * e; this.drift[c] = snap ? 0 : (this.drift[c] - 9 * m * dt) * e; } B.x += this.side.x; B.z += this.side.z; // (softly, too: there in a quarter of a second)
     }
-    const f = clamp(free(A, B), 0.12, 1) * long; this.arm = snap ? f : f < this.arm ? ease(this.arm, f, dt, 18) : ease(this.arm, f, dt, 2.2); const q = Math.min(this.arm, f + 0.05) / long; this.near = ease(this.near, q < 0.42 ? 0.7 : 0, dt, 5);
-    cam.position.lerpVectors(A, B, q); cam.position.y += Math.sin(this.t * 0.9) * 0.004; M.set(A.x + S * cp * 6, A.y - sp * 6, A.z + C * cp * 6); cam.lookAt(M); this.fov = ease(this.fov, (tall ? 62 : 50) + run * 6, dt, 3); cam.fov = this.fov; cam.aspect = aspect;
-    // (whatever thin thing still stands between is left out of the picture)
+    const f = clamp(way(p, B), 0.12, 1) * long; if (snap) this.arm = f; else { this.arm = f < this.arm ? ease(this.arm, f, dt, 15) : ease(this.arm, f, dt, 2.2); /* (behind a room's wall never further than its picture stays in the room) */ if (In?.cut && this.arm > f && In.cut(M.lerpVectors(A, B, this.arm / long), this.yaw, p, tw, th) < 0) this.arm = f; } const q = this.arm / long; this.near = ease(this.near, q < 0.42 ? 0.7 : 0, dt, 5);
+    cam.position.lerpVectors(A, B, q); cam.position.y += Math.sin(this.t * 0.9) * 0.004; M.set(A.x + S * cp * 6, A.y - sp * 6, A.z + C * cp * 6); cam.lookAt(M); this.fov = snap ? fv : ease(this.fov, fv, dt, 3); cam.fov = this.fov; cam.aspect = aspect; this.clip = Math.max(0, Math.min(this.arm - 0.5, Math.max(In?.cut?.(cam.position, this.yaw, p, tw, th) ?? 0, In?.hide?.(cam.position, A, this.yaw) ?? 0)));
+    // (something has come between: the lens glides past it in a tenth of a second, and what it passes through is left out)
+    if (!In && this.arm > f + 0.04) this.clip = Math.max(this.clip, Math.min(this.arm - f + 0.14, this.arm - 0.5));
+    // (whatever thin thing still stands between is left out of the picture; so near that hair would fill it, the learner themselves turn to fine points)
+    this.glass = ease(this.glass, 0.12 + 0.88 * ss(0.6, 1.1, q * long), snap ? 1 : dt, 8); SEE.me.value.set(at.x, at.z, this.glass);
     SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, 0.34); SEE.b.value.set(this.focus.x, this.focus.y - 0.25, this.focus.z);
   }
 }

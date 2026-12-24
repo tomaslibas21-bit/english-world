@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { still } from "./squeeze";
 import { SUN, steadyShadow } from "./light";
 import type { Tier } from "./materials";
+import { GONE_F, GONE_V, SEE } from "./see";
 import { depths } from "./thrift";
 
 type N3 = [number, number, number];
@@ -141,12 +142,12 @@ export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number };
 export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; move?: string; vertMain?: string; late?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5);
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px }, o.uniforms, F ? { ...fieldOf(F), uShine: SHINE.a, uShineC: SHINE.c, uShineN: SHINE.n } : {});
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "attribute float aO; varying float vO;" : ""} ${o.vert ?? ""}`).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o.move ?? ""))
-      .replace("#include <project_vertex>", `#include <project_vertex>\nvB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${L.ao ? "vO = aO;" : ""} ${o.late ?? ""}`);
+    Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px, uSeeA: SEE.a, uSeeB: SEE.b, uSeeMe: SEE.me }, o.uniforms, F ? { ...fieldOf(F), uShine: SHINE.a, uShineC: SHINE.c, uShineN: SHINE.n } : {});
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform mat4 ownM; uniform float uPx; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${GONE_V} ${L.ao ? "attribute float aO; varying float vO;" : ""} ${o.vert ?? ""}`).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (o.move ?? ""))
+      .replace("#include <project_vertex>", `#include <project_vertex>\nvGone = goneAt(modelMatrix[3].xz); vB = position; vBn = normal; ${o.vertMain ?? ""} vOwn = (ownM * modelMatrix * vec4(transformed + normalize(objectNormal) * .0022, 1.)).xyz; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; ${L.ao ? "vO = aO;" : ""} ${o.late ?? ""}`);
     const dir = THREE.ShaderChunk.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gOwn;").replaceAll("directionalLightShadow.shadowBias", `directionalLightShadow.shadowBias - ${clear}`);
     let f = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", `#include <common>
-      varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "varying float vO;" : ""} ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt; uniform float uFieldK, uFieldSix; uniform vec4 uShine; uniform vec3 uShineC, uShineN; vec3 tile6(vec2 u, float i){ vec3 c = texture2D(uField, vec2(u.x, (i + .02 + u.y * .96) / 6.)).rgb; return c * c; }" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
+      varying float vGone; varying vec3 vOwn; varying vec3 vB; varying vec3 vBn; varying vec3 vWp; ${L.ao ? "varying float vO;" : ""} ${F ? "uniform sampler2D uField; uniform vec4 uFieldAt; uniform float uFieldK, uFieldSix; uniform vec4 uShine; uniform vec3 uShineC, uShineN; vec3 tile6(vec2 u, float i){ vec3 c = texture2D(uField, vec2(u.x, (i + .02 + u.y * .96) / 6.)).rgb; return c * c; }" : ""} uniform sampler2DShadow ownMap; uniform vec2 ownR; float gOwn;
       float ownShade(){ if (vOwn.x < 0. || vOwn.y < 0. || vOwn.x > 1. || vOwn.y > 1. || vOwn.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${taps}; i++) { float r = sqrt((float(i) + .5) / ${taps}.), a = float(i) * 2.39996; s += texture(ownMap, vec3(vOwn.xy + vec2(cos(a), sin(a)) * r * ownR, vOwn.z - .0004)); } return s / ${taps}.; }
       float ph(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ph(i), ph(i + vec2(1., 0.)), f.x), mix(ph(i + vec2(0., 1.)), ph(i + vec2(1., 1.)), f.x), f.y); }
@@ -154,6 +155,7 @@ export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParam
       ${o.frag ?? ""}`)
       .replace("#include <lights_physical_pars_fragment>", `#include <lights_physical_pars_fragment>\n${o.direct ? `${o.direct}\n#undef RE_Direct\n#define RE_Direct RE_Direct_Own` : ""}`)
       .replace("#include <lights_fragment_begin>", "gOwn = ownShade();\n" + dir);
+    f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${GONE_F}`);
     if (o.color) f = f.replace("#include <color_fragment>", "#include <color_fragment>\n" + o.color);
     if (o.rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + o.rough);
     f = f.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nif (!(dot(normal, normal) > .25)) { normal = normalize(vViewPosition); nonPerturbedNormal = normal; }");
