@@ -40,7 +40,8 @@ export class TaxiTalk {
     // (`hip`s and the mirror say where heads and eyes are in any car)
     const D = K.driver.hip, R = K.back[1] ?? K.passenger.hip, G2 = (K.back[1] ?? K.passenger).hip, M = K.mirror, slow = Math.min(1, this.t / 9); void R; let fov = 30, focus = 1; const sway = Math.sin(this.clock * 0.7) * 0.004;
     if (this.shot === "kerb") { at(A, 3.4, 1.35, 4.6 - slow * 0.5); at(B, 0, 0.95, 0.1); fov = tall ? 50 : 34; focus = 0; }
-    else if (this.shot === "dash") { at(A, M[0] + 0.115 + sway, M[1] - 0.03, M[2] - 0.02 - 0.05 * slow); at(B, tall ? G2[0] * 0.8 : (D[0] + G2[0] * 2.4) / 3.4, G2[1] + 0.60, G2[2]); fov = tall ? 58 : 40; focus = Math.hypot(G2[2] - M[2], G2[0] - M[0]) - 0.1; }
+    else if (this.shot === "dash") { if (tall) at(A, 0.01 + sway, G2[1] + 0.70, D[2] - 0.05 * slow); else at(A, M[0] + 0.115 + sway, M[1] - 0.03, M[2] - 0.02 - 0.05 * slow); // (upright: between the front seats, only him)
+      at(B, tall ? G2[0] : (D[0] + G2[0] * 2.4) / 3.4, G2[1] + 0.60, G2[2]); fov = tall ? 58 : 40; focus = Math.hypot(G2[2] - (tall ? D[2] : M[2]), G2[0] - M[0]) - 0.1; }
     else if (this.shot === "mirror") { at(A, D[0] - 0.24 + sway, D[1] + 0.74, D[2] - 0.40 + 0.04 * slow); at(B, M[0] + 0.03, M[1] - 0.03, M[2]); fov = tall ? 28 : 17; focus = M[2] - D[2] + 0.36; }
     else { at(A, G2[0] + 0.34 + sway, G2[1] + 0.68, G2[2] - 0.06 + 0.04 * slow); at(B, D[0] - 0.10, D[1] + 0.60, D[2] + 0.05); fov = tall ? 56 : 38; focus = Math.hypot(D[2] - G2[2], D[0] - G2[0]) - 0.05; }
     cam.position.copy(A); C.set(0, 1, 0).applyQuaternion(l.stance.turn); cam.up.copy(C); cam.lookAt(B); cam.up.set(0, 1, 0); cam.near = 0.04; cam.far = 1200; const F = this.free, high = Math.max(0.3, F.y1 - F.y0), k = this.shot === "kerb" ? 1 : ss(0.35, 1, high); cam.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / (0.62 + 0.38 * k)) * 180) / Math.PI; cam.aspect = aspect;

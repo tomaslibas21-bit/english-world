@@ -72,7 +72,10 @@ export class Drive {
     const aspect = size.x / size.y, was = this.talks; this.talks = this.talk?.film(dt, this.car!, cam, size.x, size.y) ?? false; if (this.talks) return; if (was) { fresh = this.cut = true; this.behind = 1; }
     // (after a talk the game's camera still stands where it was until the car moves; this one is behind the car at once and goes over to the game's when that has come round)
     const L = this.car!; if (this.behind > 0) { const m = L.ride!.m, d = Math.atan2(Math.sin(m.heading - rig.yaw), Math.cos(m.heading - rig.yaw)); if (Math.abs(d) < 0.2 || (m.pace < 0.5 && Math.abs(rig.yaw - this.wasYaw) > 1e-4 && dt > 0 && !was)) this.behind = Math.max(0, this.behind - dt * 1.4); const k = this.behind; rig = { yaw: rig.yaw + d * k * k * (3 - 2 * k), pitch: rig.pitch }; this.wasYaw = rig.yaw - d * k * k * (3 - 2 * k); }
-    const c = this.G.rides.crashes.last(); if (fresh) this.chase.snap(); if (c !== this.hit) { this.hit = c; if (c && this.shake) this.chase.knock(c.k); } this.shake = true; this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, this.boxes, reducedMotion());
+    const c = this.G.rides.crashes.last(); if (fresh) this.chase.snap(); if (c !== this.hit) { this.hit = c; if (c && this.shake) this.chase.knock(c.k); } this.shake = true; 
+    // (standing or slow, people gather round the car: the camera looks over whoever comes between)
+    const S = L.stance.at, folk: Box[] = L.ride!.m.pace < 4 && this.f ? this.f.people.filter((o) => Math.abs(o.x - S.x) < 7 && Math.abs(o.z - S.z) < 7).map((o) => ({ x: o.x, z: o.z, h: 0, hl: 0.1, hw: 0.1, top: 1.6 })) : [];
+    this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, folk.length ? this.boxes.concat(folk) : this.boxes, reducedMotion());
   }
   /** how much of the way from a to b is free of cars (0 to 1), for the walker's camera */
   clear(a: THREE.Vector3, b: THREE.Vector3): number { return this.fleet ? clearOf(a, b, this.boxes) : 1; }
