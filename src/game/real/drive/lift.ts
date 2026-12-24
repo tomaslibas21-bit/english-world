@@ -15,6 +15,7 @@ import { talkShot } from "../play";
 import type { Rigo } from "../rigo";
 import type { Stage } from "../stage";
 import type { Effects } from "./effects";
+import { cells } from "../thrift";
 import { STOPS } from "./exits";
 import type { Fleet, Led } from "./fleet";
 import { ground } from "./stance";
@@ -109,5 +110,5 @@ function turnouts(stage: Stage): THREE.Group {
   const bed = new THREE.Mesh(N, gravelOf(stage)); bed.receiveShadow = true; bed.name = "real-turnout"; stage.lawn.dig(beds);
   const c = document.createElement("canvas"), pc = stage.tier === "pc", W = pc ? 1024 : 512, H = (W * 3) / 8, x = c.getContext("2d")!; c.width = W; c.height = H; const h = H * 0.875; x.fillStyle = "#8b8f90"; x.fillRect(0, 0, W, H); x.fillStyle = "#0d5a3c"; x.fillRect(0, 0, W, h); x.strokeStyle = "#e9efe8"; x.lineWidth = h * 0.035; x.beginPath(); x.roundRect(h * 0.06, h * 0.06, W - h * 0.12, h * 0.88, h * 0.1); x.stroke(); x.fillStyle = "#eef3ec"; x.textBaseline = "middle"; const words = ROAD_EDGES[0].label.split(" "), first = words.slice(0, -2).join(" "), rest = words.slice(-2).join(" "), line = (t: string, y: number, q: number) => { let s = q; do { x.font = `800 ${s}px Nunito, Arial, sans-serif`; s *= 0.96; } while (x.measureText(t).width > W * 0.66); x.fillText(t, W * 0.09, y); }; line(first || rest, h * 0.34, h * 0.34); if (first) line(rest, h * 0.7, h * 0.34);
   { const X = W * 0.87, Y = h * 0.5, s = h * 0.2; x.beginPath(); x.moveTo(X, Y - s * 1.5); x.lineTo(X + s, Y - s * 0.35); x.lineTo(X + s * 0.38, Y - s * 0.35); x.lineTo(X + s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y - s * 0.35); x.lineTo(X - s, Y - s * 0.35); x.fill(); } for (let i = 0; i < 900; i++) { x.fillStyle = i % 3 ? "rgba(70,55,35,.05)" : "rgba(255,250,235,.05)"; const q = Math.sin(i * 12.9) * 43758.5, p = q - Math.floor(q), z = Math.sin(i * 78.2) * 43758.5; x.fillRect(p * W, (z - Math.floor(z)) * H, 1 + p * 3, 3 + p * H * 0.22); }
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const signs = new THREE.Mesh(mergeGeometries(boards)!, looseMaterial(stage.look, { map, roughness: 0.45, metalness: 0.1, envMapIntensity: 0.8 }, undefined, "exit-sign")); signs.castShadow = signs.receiveShadow = true; signs.name = "real-exit-signs"; g.add(bed, signs); return g;
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const signs = new THREE.Mesh(mergeGeometries(boards)!, looseMaterial(stage.look, { map, roughness: 0.45, metalness: 0.1, envMapIntensity: 0.8 }, undefined, "exit-sign")); signs.castShadow = signs.receiveShadow = true; signs.name = "real-exit-signs"; g.add(...cells(bed, 40), signs); return g;
 }

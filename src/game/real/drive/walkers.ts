@@ -15,6 +15,7 @@ interface Led { w: Walker; o: One; x: number; z: number; /** how long ago someth
 export interface Danger { x: number; z: number; h: number; hl: number; hw: number; v: number; room?: number }
 export class Walkers {
   private led: Led[] = []; private all: Led[] = []; private theirs = new Set<One>(); private off = new Map<One, { x: number; z: number; v: number }>();
+  /** every car that is about: nobody stands in one */ cars: readonly Danger[] = [];
   /** `known`: where the game's own people stand (a car stops for them, so they need not step aside) */
   constructor(readonly folk: Folk, ambient: Ambient, known: readonly { x: number; z: number }[]) {
     const W = ambient["walkers"], r = rng(311), spots = folk.people.slice(), here = known.map((k) => spots.find((o) => !o.s.way && Math.hypot(o.x - k.x, o.z - k.z) < 1.2)), pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
@@ -30,6 +31,8 @@ export class Walkers {
     const p = l.w.ch.root.position, dx = p.x - l.x, dz = p.z - l.z, far = Math.hypot(dx, dz); l.x = p.x; l.z = p.z; if (far > 2) { o.x = p.x; o.z = p.z; o.v = 0; o.rot = l.w.heading; return; }
     // (a hand's breadth late, so that a step aside or a shove by the game is a step here too)
     const k = 1 - Math.exp(-dt * 11), mx = (p.x - o.x) * k, mz = (p.z - o.z) * k, m = Math.hypot(mx, mz), v = m / dt; o.x += mx; o.z += mz; const hop = l.w.hop !== undefined; o.v += (Math.min(3.2, v) - o.v) * (1 - Math.exp(-dt * (hop ? 20 : 9))); if (o.v < 0.03) o.v = 0;
+    // (the cars of this look are a little longer than the game's: whoever waits before one or walks round it keeps a hand's breadth from its bodywork)
+    for (const c of this.cars) { const cx = o.x - c.x, cz = o.z - c.z; if (Math.abs(cx) > 4 || Math.abs(cz) > 4) continue; const s = Math.sin(c.h), q = Math.cos(c.h), a = cx * s + cz * q, b = cx * q - cz * s, da = c.hl + 0.3 - Math.abs(a), db = c.hw + 0.3 - Math.abs(b); if (da <= 0 || db <= 0) continue; if (da < db) { const e = Math.sign(a) * da; o.x += s * e; o.z += q * e; } else { const e = Math.sign(b) * db; o.x += q * e; o.z -= s * e; } }
     const want = v > 0.5 && hop ? Math.atan2(mx, mz) : l.w.heading; o.rot += clamp(wrap(want - o.rot) * (1 - Math.exp(-dt * (hop ? 13 : 7))), -9 * dt, 9 * dt);
   }
   /** before the townspeople are drawn: those the game does not know step out of a moving car's way, and back when it has gone */

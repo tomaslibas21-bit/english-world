@@ -8,14 +8,14 @@ import type { View } from "../view";
 import type { Live } from "./fleet";
 
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), L = new THREE.Vector3(), D = new THREE.Vector3(), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, ease = (a: number, b: number, dt: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k));
-export interface Box { x: number; z: number; h: number; hl: number; hw: number; top: number }
+export interface Box { x: number; z: number; h: number; hl: number; hw: number; top: number; /** how fast it goes just now (m/s) */ v?: number }
 /** how far from a to b before one is inside one of the cars */
 export function clearOf(a: THREE.Vector3, b: THREE.Vector3, boxes: readonly Box[], room = 0.35): number {
   let t = 1; for (const c of boxes) { if (Math.abs(a.x - c.x) > 16 || Math.abs(a.z - c.z) > 16) continue; const s = Math.sin(c.h), k = Math.cos(c.h), to = (p: THREE.Vector3) => { const dx = p.x - c.x, dz = p.z - c.z; return [dx * s + dz * k, p.y, dx * k - dz * s]; }, P = to(a), Q = to(b); let t0 = 0, t1 = 1; for (const [i, lo, hi] of [[0, -c.hl - room, c.hl + room], [1, -1, c.top + room], [2, -c.hw - room, c.hw + room]]) { const d = Q[i] - P[i]; if (Math.abs(d) < 1e-6) { if (P[i] < lo || P[i] > hi) { t0 = 2; break; } continue; } let u = (lo - P[i]) / d, v = (hi - P[i]) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (t0 <= t1 && t0 > 0 && t0 < t) t = t0; } return t;
 }
 
 export class Chase {
-  private ready = false; private back = 0; private lift = 0; private arm = 6; private fov = 52; private bank = 0; private jolt = 0; private joltT = 9; private t = 0; private y = 0; private dip = 0; private bob = 0; private bobV = 0; private side = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private lag = new THREE.Vector2(); private raise = 0;
+  private ready = false; private back = 0; private lift = 0; private arm = 6; private fov = 52; private bank = 0; private jolt = 0; private joltT = 9; private t = 0; private y = 0; private dip = 0; private bob = 0; private bobV = 0; private side = { x: 0, z: 0 }; private want = { x: 0, z: 0 }; private lag = new THREE.Vector2(); private raise = 0; private over = 0;
   snap() { this.ready = false; }
   /** a knock, 0 to 1 */
   knock(k: number) { this.jolt = Math.max(this.jolt * (this.joltT < 0.4 ? 1 : 0), clamp(k, 0.15, 1)); this.joltT = 0; }
@@ -28,6 +28,8 @@ export class Chase {
     // (in a bend the car swings out of the middle for a moment, the camera comes after it)
     this.lag.x = ease(this.lag.x, clamp(car.side * 0.05, -0.42, 0.42), dt, 2.4 * K); A.set(S.at.x, this.y + Math.max(1.18, size[2] * 0.86), S.at.z); B.set(S.at.x - sx * long * Math.cos(lean) - sz * this.lag.x, this.y + high + Math.sin(lean) * long, S.at.z - sz * long * Math.cos(lean) + sx * this.lag.x);
     // ---- what stands behind: up over it if that is freer, else closer
+    // (traffic that goes by behind is gone in a moment: the camera sees it coming and rises over it, it does not come up to the car for it)
+    const all = boxes, goes = all.filter((c) => Math.abs(c.v ?? 0) > 0.7); if (goes.length) { boxes = all.filter((c) => !goes.includes(c)); let up = 0; const soon = goes.flatMap((c) => [0, 0.35, 0.7, 1.05].map((t) => ({ ...c, x: c.x + Math.sin(c.h) * c.v! * t, z: c.z + Math.cos(c.h) * c.v! * t }))); if (clearOf(A, B, soon) < 1) for (const u of [0.6, 1.2, 1.9, 2.6]) { up = u; C.copy(B); C.y += u; if (clearOf(A, C, soon) >= 1) break; } this.over = ease(this.over, up, dt, (up > this.over ? 4.5 : 1.3) * K); } else this.over = ease(this.over, 0, dt, 1.3 * K); B.y += this.over;
     let f = Math.min(free(A, B), clearOf(A, B, boxes)); if (f < 0.94) { let best = f, up = 0; for (const u of [0.8, 1.7]) { C.copy(B); C.y += u; const g = Math.min(free(A, C), clearOf(A, C, boxes)); if (g > best + 0.08) { best = g; up = u; } } this.raise = ease(this.raise, up, dt, 5 * K); } else this.raise = ease(this.raise, 0, dt, 1.4 * K);
     if (this.raise > 0.01) { B.y += this.raise; f = Math.min(free(A, B), clearOf(A, B, boxes)); }
     if (view) { view.aside(A, B, this.side, this.want); const k = snap ? 99 : 5; this.side.x = ease(this.side.x, this.want.x, dt, k); this.side.z = ease(this.side.z, this.want.z, dt, k); C.copy(B); C.x += this.side.x; C.z += this.side.z; if (this.side.x || this.side.z) { const g = Math.min(free(A, C), clearOf(A, C, boxes)); if (g > f - 0.12) { B.copy(C); f = g; } } }

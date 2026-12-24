@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { BUILDINGS } from "../../world/layout";
 import { SKY_GLSL, SUN } from "../light";
-import { fineGlsl, type Look } from "../materials";
+import { HURRY, fineGlsl, type Look } from "../materials";
 import { PALMS, TREES } from "../plants";
 import { PEEKS } from "../rooms";
 import plans from "../rooms/plans.json";
@@ -69,7 +69,7 @@ export function dressWindows(g: THREE.Object3D, view: View) {
 const pc_cars = (L: Look) => (L.tier === "pc" ? N_CARS : 2);
 /** What a look mirrored in a pane meets: a house or a tree across, cars, people, the street, the sky. (`w`: from where, `r`: which way, `n`: the way out of the wall, `o`: the roof over the pavement) */
 const mirrorGlsl = (steps: number, L: Look) => `${SKY_GLSL}
-uniform sampler2D uTown, uTrees, uClouds; uniform vec3 uSun; uniform vec4 uFolk[${N_FOLK}], uCars[${N_CARS}], uCarC[${N_CARS}]; ${L.field ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""}
+uniform float uHurry; uniform sampler2D uTown, uTrees, uClouds; uniform vec3 uSun; uniform vec4 uFolk[${N_FOLK}], uCars[${N_CARS}], uCarC[${N_CARS}]; ${L.field ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""}
 vec2 townUv(vec2 p){ return (p - vec2(${MAP.x}., ${MAP.z}.)) * vec2(${(1 / MAP.w).toFixed(8)}, ${(1 / MAP.d).toFixed(8)}); } float mn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i.x + i.y * 57.), gh(i.x + 1. + i.y * 57.), f.x), mix(gh(i.x + i.y * 57. + 57.), gh(i.x + i.y * 57. + 58.), f.x), f.y); }
 float houseUp(vec2 p){ ivec2 i = ivec2((p - vec2(${MAP.x}., ${MAP.z}.)) * ${(MAP.W / MAP.w).toFixed(4)}); return i.x < 0 || i.y < 0 || i.x >= ${MAP.W} || i.y >= ${MAP.H} ? 0. : texelFetch(uTown, i, 0).a * ${TALL}.; }
 // (above 0: in a house, a car or a tree's crown; tree: which)
@@ -95,7 +95,7 @@ vec3 mirror(vec3 w, vec3 r, vec3 n, vec2 o){
 export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Material {
   const pc = L.tier === "pc", m = new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true, shadowSide: THREE.DoubleSide }); town ??= townMap();
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uPeek: PEEK.map, uBare: PEEK.bare, uPa: PEEK.a, uPb: PEEK.b, uPc: PEEK.c, uTown: { value: town!.town }, uTrees: { value: town!.trees }, uClouds: { value: clouds }, uSun: { value: SUN }, uFolk: FOLK, uCars: CARS, uCarC: CAR_C, ...(L.field ? { uField: { value: L.field.map }, uFieldAt: { value: L.field.at } } : {}) });
+    Object.assign(sh.uniforms, { uHurry: HURRY, uPeek: PEEK.map, uBare: PEEK.bare, uPa: PEEK.a, uPb: PEEK.b, uPc: PEEK.c, uTown: { value: town!.town }, uTrees: { value: town!.trees }, uClouds: { value: clouds }, uSun: { value: SUN }, uFolk: FOLK, uCars: CARS, uCarC: CAR_C, ...(L.field ? { uField: { value: L.field.map }, uFieldAt: { value: L.field.at } } : {}) });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
       varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof; attribute vec2 roof; attribute float lot; attribute vec4 win, bar; uniform vec4 uPa[${PEEK_N}], uPb[${PEEK_N}];`).replace("#include <project_vertex>", `#include <project_vertex>
       vW = (modelMatrix * vec4(transformed, 1.)).xyz; vN2 = mat3(modelMatrix) * normal; vWin = win; vBar = bar; vRoof = roof;

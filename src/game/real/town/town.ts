@@ -4,8 +4,8 @@ import * as THREE from "three";
 import { glassMaterial } from "./glass";
 import { Kit, SKETCH } from "../kit";
 import { drawList } from "../cast/coarse";
-import { THRIFT } from "../thrift";
-import { FINE, materials, type Look, type Tier, paneMaterial } from "../materials";
+import { THRIFT, cells } from "../thrift";
+import { FINE, HURRY, materials, type Look, type Tier, paneMaterial } from "../materials";
 import { buildAirport } from "../street";
 import { BLOOMS, CLIMBERS, PEGS, buildBuildings } from "./buildings";
 import { buildCentre } from "./centre";
@@ -53,7 +53,7 @@ function openFar(K: Kits) {
 export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number, clouds: THREE.Texture | null = null): THREE.Group {
   const g = new THREE.Group(); g.name = "real-town"; const stat: Record<string, unknown> = {};
   const packed = Object.fromEntries(ZONES.map((z) => [z, K[z].pack(2048)])) as Record<Zone, { scale: number; used: number }>; openWest(K); openFar(K);
-  for (const z of ZONES) { const p = packed[z], mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look, clouds), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell, look.tier === "phone", false, THRIFT.on); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
+  for (const z of ZONES) { const p = packed[z], mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look, clouds), pane = paneMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : n === "pane" ? pane : mats(n)), 2048, cell, look.tier === "phone", false, THRIFT.on); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children.flatMap((o) => (look.tier === "phone" && o.userData.fine && (o as THREE.Mesh).geometry.index!.count > 21000 ? cells(o as THREE.Mesh, 22) : [o]))); } // (phones: the heaviest of the small things in smaller squares, so that only those near by and in the picture are drawn)
   g.userData.stat = stat; return g;
 }
 /** Small parts only near the eye (they go out softly before they are left out: materials.ts FINE). */
@@ -62,6 +62,6 @@ export class Detail {
   /** whether what is far away is drawn with fewer triangles (kit.ts SKETCH) */ sketch: boolean;
   constructor(tier: Tier, g: THREE.Object3D) { this.sketch = tier === "phone"; const R = FINE[tier][1]; g.traverse((o) => { const G = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (G?.userData.lists) { if (!G.boundingSphere) G.computeBoundingSphere(); this.far.push({ g: G, c: G.boundingSphere!.center.clone().applyMatrix4(o.matrixWorld), r: G.boundingSphere!.radius, k: 0 }); } const m = o as THREE.Mesh, u = o.userData as { fine?: boolean; near?: number; far?: number }; if (!m.isMesh || !(u.fine || u.near !== undefined || u.far !== undefined)) return; const s = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).boundingSphere! : (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!)); this.list.push({ o, c: s.center.clone().applyMatrix4(o.matrixWorld), r: s.radius, from: u.far ?? 0, to: u.fine ? R : (u.near ?? Infinity) }); }); }
   /** `u.near`: shown when nearer than that; `u.far`: shown when farther (measured to the middle of the group) */
-  update(eye: THREE.Vector3) { for (const q of this.far) { const d = Math.hypot(eye.x - q.c.x, eye.y - q.c.y, eye.z - q.c.z) - q.r; let k = 0; if (this.sketch) while (k < SKETCH.length && d > SKETCH[k][0] * (k < q.k ? 0.95 : 1)) k++; if (k !== q.k) drawList(q.g, (q.k = k)); } for (const q of this.list) { const d = Math.hypot(eye.x - q.c.x, eye.z - q.c.z), near = Math.max(0, d - q.r); q.o.visible = q.from ? d >= q.from && d < q.to : q.to === Infinity || (q.o.userData.fine ? near < q.to : d < q.to); } }
+  update(eye: THREE.Vector3, /** how fast one goes by (0 to 1, by car): then what is far off may be simpler sooner */ hurry = 0) { for (const q of this.far) { const d = (Math.hypot(eye.x - q.c.x, eye.y - q.c.y, eye.z - q.c.z) - q.r) * (1 + 0.9 * hurry); let k = 0; if (this.sketch) while (k < SKETCH.length && d > SKETCH[k][0] * (k < q.k ? 0.95 : 1)) k++; if (k !== q.k) drawList(q.g, (q.k = k)); } for (const q of this.list) { const d = Math.hypot(eye.x - q.c.x, eye.z - q.c.z), near = Math.max(0, d - q.r); q.o.visible = q.from ? d >= q.from && d < q.to : q.to === Infinity || (q.o.userData.fine ? near * (1 + 0.7 * hurry) < q.to : d < q.to); } HURRY.value = 1 + 0.7 * hurry; }
   all(on: boolean) { for (const q of this.list) q.o.visible = on; for (const q of this.far) if (q.k) drawList(q.g, (q.k = 0)); }
 }

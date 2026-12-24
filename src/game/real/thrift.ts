@@ -74,3 +74,14 @@ export function cells(o: THREE.Mesh, cell: number, near?: number): THREE.Mesh[] 
   }
   g.dispose(); return out;
 }
+
+/** Shapes that are only there to throw a shade (they write neither colour nor depth) would be worked through for the picture itself, too: here they count for the shadows alone.
+ *  `on` before a picture is drawn, `off` after it. */
+export class ShadeOnly {
+  private mats = new Set<THREE.Material>(); private n = 0; private active = false;
+  constructor(r: THREE.WebGLRenderer, private root: THREE.Object3D) { const m = r.shadowMap as unknown as { render(l: unknown, s: unknown, c: unknown): void }, draw = m.render; m.render = (l, s, c) => { this.show(true); draw.call(m, l, s, c); this.show(!this.active); }; this.end = () => { m.render = draw; this.show(true); }; }
+  private show(v: boolean) { for (const m of this.mats) m.visible = v; }
+  on() { if (this.n++ % 90 === 0) this.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m) && !m.colorWrite && !m.depthWrite && o.castShadow) this.mats.add(m); }); this.active = true; this.show(false); }
+  off() { this.active = false; this.show(true); }
+  end: () => void;
+}
