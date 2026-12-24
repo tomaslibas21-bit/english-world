@@ -7,6 +7,9 @@ import { looseMaterial, type Tier } from "../materials";
 import { WIND_GLSL } from "../light";
 import { PAPEL, POND, POOL } from "./props";
 
+/** A wave's far side never mirrors what lies under the horizon: that light has hit the next wave and come from the sky after all. */
+const UPWARD = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/reflectVec = (\w+)\( reflectVec, viewMatrix \);/, "reflectVec = $1( reflectVec, viewMatrix ); reflectVec.y = abs(reflectVec.y) * .93 + .07; reflectVec = normalize(reflectVec);");
+
 /** Ripples as a picture that tiles: the slope of many small waves (r, g) and their height (b). */
 function ripples(N: number): THREE.DataTexture {
   const r = rng(23), W = Array.from({ length: 46 }, () => { const k = 1.5 + Math.pow(r(), 1.6) * 22, a = -0.5 + (r() + r() - 1) * 1.5, x = Math.round(Math.sin(a) * k), z = Math.round(Math.cos(a) * k) || 1; return [x, z, r() * 6.283, 1 / Math.pow(Math.hypot(x, z), 1.05)]; }), d = new Uint8Array(N * N * 4), sx = Array.from({ length: N }, (_, i) => (i / N) * 6.2832);
@@ -27,6 +30,7 @@ export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Textur
           float foam = clamp(edge * smoothstep(.05, .26, l + edge * .07) + crest * smoothstep(.05, .2, l + crest * .12) * 1.1 + wash * (1. - smoothstep(.02, .10, l)) * .7, 0., 1.); diffuseColor.rgb = mix(wc, vec3(.93,.95,.93), foam * .92); diffuseColor.a = max(foam * .95 * smoothstep(.0, .014, deep), smoothstep(.0, .16, deep) * max(.42 + .56 * smoothstep(.1, .95, deep), 1. - exp(-deep * .85 / max(.06, normalize(cameraPosition - vW).y)))); diffuseColor.a = max(diffuseColor.a, smoothstep(4.2, 7.7, off)); // (the sand's own shape ends 8 m out)`
           : "#include <color_fragment>\nfloat foam = 0.; diffuseColor.rgb *= .85 + .6 * (texture2D(uRip, vW.xz * .11 + uTime * .01).b - .3); { float ca = lace(vW.xz * 1.6, uTime * 1.3); diffuseColor.rgb += vec3(.5,.6,.5) * (1. - smoothstep(.0, .05, ca)) * .16; }")
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .85, foam);")
+        .replace("#include <envmap_physical_pars_fragment>", UPWARD)
         .replace("#include <normal_fragment_maps>", `{ vec2 s = slope(vW.xz, uTime) * ${sea ? "(.34 + .4 * smoothstep(0., 30., -vW.z - 72.)) * (1. / (1. + length(vW - cameraPosition) * .012))" : ".10"}; vec3 wn = normalize(vec3(-s.x, 1., -s.y)); normal = normalize((viewMatrix * vec4(wn, 0.)).xyz); }`); };
     m.customProgramCacheKey = () => "real-water" + sea + tier; };
   const sea = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.09, envMap: sky, envMapIntensity: 0.95, transparent: true, depthWrite: false }); common(sea, true);
