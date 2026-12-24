@@ -2,12 +2,12 @@
  "airport": "10f33f33992fb5622a-6",
  "apartments": "1f788aac2339f7023a-6",
  "bank": "8f58e5afc7ca84e0e2-6",
- "beach": "6eae2fd92e4a-1",
+ "beach": "7b73217fd5e5-1",
  "car-rental": "fa092cacf2b6e75366-6",
- "centre": "08838a5f2cac-1",
+ "centre": "576cfc92d497-1",
  "clinic": "87e5f5a7f7cb4f7808-6",
  "dans-house": "70d5ef9f475dde57b8-6",
- "east": "062201b5c190-1",
+ "east": "61a77abef8a3-1",
  "gas-station": "03ef62cad301677063-6",
  "gym": "ee9933faac28f25d7e-6",
  "hotel": "ed3706499dd8a6100a-6",
@@ -20,7 +20,7 @@
  "pool-hall": "df9977320c3436d5f6-6",
  "post-office": "f1d058473b645e88f5-6",
  "salon": "78ab16e1d484a70cf0-6",
- "south": "7cdd91e3fea0-1",
+ "south": "97ba7858cf42-1",
  "sproutly": "d3ecb1b278cd8e1925-6",
  "station": "bf7e23926e1cf7945c-6",
  "sunny-cup": "b3bf98bf5c39329cc7-6",
@@ -29,5 +29,5 @@
  "town-hall": "325d9ffec2284e8f0d-6",
  "trattoria": "784dde655c93118826-6",
  "visitor-center": "3f0213b7fd353ce7e3-6",
- "west": "284bc2139f80-1"
+ "west": "7fea387a6df4-1"
 }
