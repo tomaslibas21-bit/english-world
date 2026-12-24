@@ -34,6 +34,6 @@ From the café's door: 262,000 triangles on phones, 961,000 on computers. The ca
 
 ## Not done yet, in this order
 1. **Hair**: still strips; long black hair is the weakest thing in the picture. The main chat makes hair as a relief with photo-like pictures of the hair alone on it (three to five ordered pictures and a fit for each person); the townspeople could get the same.
-2. Small things at 1.5 m: a few dots of the shirt through Vinnie's collar; Rosa's shawl on a phone has a small rough patch; a narrow slit in Ines' armpit when her arm goes forward; a hand with a phone or a camera is still bent far (83 and 99 degrees). `check_folk.ts` now also tells what is drawn out when somebody moves.
+2. Small things at 1.5 m: Vinnie's shirt comes through the tip of his collar when both arms go forward (market, table football; on a phone it looks like a small hole; neither more distance nor a softer collar helped: the tip has to be laid anew); Rosa's shawl on a phone has a small rough patch; a narrow slit in Ines' armpit when her arm goes forward; a hand with a phone or a camera is still bent far (83 and 99 degrees). `check_folk.ts` now also tells what is drawn out when somebody moves.
 3. Not looked at from 2 m with the new heads: El Muelle, the hairdresser's, the bank, the office, the clinic, the town.
 4. The surfer's plait touches her leg when she sits on the sand.
