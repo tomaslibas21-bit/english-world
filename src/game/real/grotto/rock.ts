@@ -54,7 +54,7 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
         // ---- under water: the way through it takes the red, and the water has a light of its own
         if (under > .5) { float d = ${WATER.toFixed(3)} - W.y, way = d / max(.35, sqrt(1. - (1. - V.y * V.y) * .56)); vec3 T = exp(-way * vec3(1.05, .20, .19)), up = air6(vec3(W.x, .3, W.z), vec3(0., 1., 0.)); col = col * T + (vec3(.008, .088, .125) * (.55 + .5 * d) + up * vec3(.05, .42, .42) + SUNL * sh * vec3(.02, .10, .10)) * (1. - T) ; }
         // (the cenote's own water shines in at the cave's mouth)
-        col += vec3(.12, .9, .95) * 1.3 * clamp((W.z - 14.) / 3., 0., 1.) * step(W.y, 1.6);
+        { float m = clamp((W.z - 13.5) / 5., 0., 1.); col += vec3(.10, .52, .62) * m * m * step(W.y, 1.6) * (.7 + .5 * caus(W.xz * .9 + W.y, uTime * .5)); }
         gl_FragColor = vec4(hazed(col, W) * uEV, 1.);
         ${OUT_GLSL} }`,
   });

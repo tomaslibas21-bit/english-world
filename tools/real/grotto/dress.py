@@ -73,7 +73,7 @@ for p, n, m in zip(Q, NN, MM):
         a, rr = u(0, 6.28), .06 + .5 * u(0, 1) ** 1.6; t = np.cross(n, (0, 0, 1.)); t /= np.linalg.norm(t) + 1e-6; b = np.cross(n, t); q = p + t * math.cos(a) * rr + b * math.sin(a) * rr
         for _ in range(6): f = G.field([q])[0]; g = np.array([G.field([q + e])[0] - G.field([q - e])[0] for e in np.eye(3) * .02]) / .04; q = q - g * f / max(.3, float(g @ g))
         g /= np.linalg.norm(g) + 1e-6; s = u(.35, 1.25) * (1 - rr * .7); out["mush"].append(r3(*q, *g, s, c, u(0, 6.28)))
-    glow.append([*r3(*(p + n * .16)), .16, .07, list(COL[c]), round(k * .16, 2)])
+    glow.append([*r3(*(p + n * .16)), .16, .07, list(COL[c]), round(k * (.16 if i == 0 else .55), 2)])
 # ---- lilies on the still water
 for p in P["pools"]:
     if p.get("deck") or G.cell_of(p["x"], p["z"]) != i or p["rx"] < 2.5: continue
@@ -89,7 +89,7 @@ if i == 3:
         t = np.cross(n, (.3, .1, 1.)); t /= np.linalg.norm(t); b = np.cross(n, t)
         for j in range(k):
             a, big = u(0, 6.28), j < 3; ln = u(.12, .55) if big else u(.4, 1.1); d = n + (t * math.cos(a) + b * math.sin(a)) * ln; d /= np.linalg.norm(d); r = u(.0, .16) if big else u(.1, .42); h = s * (u(.9, 1.7) if big else u(.22, .7)); q = np.array([x, y, z]) + (t * math.cos(a) + b * math.sin(a)) * r * min(s, 1) - n * .1; out["crystal"].append(r3(*q, *d, h, h * u(.085, .13) + .02, c, u(0, 6.28)))
-        glow.append([*r3(*(np.array([x, y, z]) + n * s * .55)), .2 * s, .45 * s, list(CRY[c]), 1.5])
+        glow.append([*r3(*(np.array([x, y, z]) + n * s * .55)), .2 * s, .45 * s, list(CRY[c]), 3.2])
     for c in P["circles"]:
         if c["r"] == .5: nest(c["x"], 0, c["z"], np.array([0, 1., 0]), u(.75, 1.35), int(R.integers(4)), 16)
     Q, NN, MM = spots(9000); q0 = []
@@ -100,13 +100,13 @@ if i == 3:
     for p, n, m in zip(Q, NN, MM):
         if n[1] < -.3 and p[1] > 4.2 and len(out["dot"]) < 900: out["dot"].append(r3(*(p + n * .03), u(.4, 1.3)))
         if n[1] < -.75 and p[1] > 5.5 and R.random() < .10 and len(out["worm"]) < 260: L = min(p[1] - 3.2, u(.5, 1.6) * (2.4 if R.random() < .15 else 1)); out["worm"].append(r3(*p, L, u(0, 99)))
-    for q in out["dot"][::14]: glow.append([q[0], q[1] - .1, q[2], .16, .1, [.35, .85, 1.0], .9])
+    for q in out["dot"][::14]: glow.append([q[0], q[1] - .1, q[2], .16, .1, [.35, .85, 1.0], 4.0])
 # ---- the Yaxche's flowers: strands of them hang from its boughs over the lake
 if i == 4:
     t = P["trees"][1]
     for j in range(74):
         a, dd = u(0, 6.28), 2.4 + u(0, 1) ** .8 * 6.4; x, z = t["x"] + math.cos(a) * dd, t["z"] + math.sin(a) * dd; out["bloom"].append(r3(x, 6.6 + u(0, 2.6), z, u(1.6, 4.6), u(0, 99)))
-    for j in range(14): a = j / 14 * 6.28; glow.append([*r3(t["x"] + math.cos(a) * 5.2, 6.2, t["z"] + math.sin(a) * 5.2), .3, .5, [1.0, .74, .80], .35])
+    for j in range(14): a = j / 14 * 6.28; glow.append([*r3(t["x"] + math.cos(a) * 5.2, 6.2, t["z"] + math.sin(a) * 5.2), .3, .5, [1.0, .74, .80], .8])
 # ---- leaves: the crowns of the two great trees
 for c, f, q in G.BOUGHS:
     if c != i: continue

@@ -26,7 +26,7 @@ def obj(name, V, F, col=None, emit=None, uv=None):
     if uv is not None: me.uv_layers.new(name="u").data.foreach_set("uv", np.asarray(uv, np.float32)[np.asarray(F).ravel()].ravel())
     me.materials.append(m); ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); return ob
 def rock(V, F, shade=False, name="rock"):
-    d, m = G.field(V, True); c = albedo(m); depth = np.clip(-V[:, 1] - .05, 0, 2.6); g = (m[:, 7] * (.35 + .3 * depth))[:, None] * np.array([.008, .085, .125]) * .75
+    d, m = G.field(V, True); c = albedo(m); depth = np.clip(-V[:, 1] - .05, 0, 2.6); g = (m[:, 7] * (.35 + .3 * depth))[:, None] * np.array([.008, .085, .125]) * .75 * np.where(V[:, 2] < -46, 2.6, 1.)[:, None]
     mouth = np.clip((V[:, 2] - 14) / 3, 0, 1)[:, None]; g = g + mouth * np.array([.12, .9, .95]) * 1.3  # (the cenote's own water beyond the cave's mouth)
     return obj(name, V, F, c, g)
 def lights():

@@ -4050,6 +4050,7 @@ export class Game implements GameApi {
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("surf")), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null),
       place: () => this.room && !this.flight && !this.rides.riding && !this.modes.active ? this.zone.id : null,
+      cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
       block: (id, boxes) => { const z = this.getZone(id), it = z?.interior; if (!z || !it) return; for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.5, it.colliders, 0.35); },
       follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },

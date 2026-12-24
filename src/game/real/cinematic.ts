@@ -19,10 +19,11 @@ import { Film, createStage } from "./stage";
 import { groundY } from "./town/ground";
 import { townsfolk } from "./town/people";
 import { Inside, type Actor } from "./rooms/inside";
+import type { CaveSource, Show } from "./grotto/show";
 import { townGround } from "./town/solid";
 
 /** What the drawing needs to know of the game. */
-export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; /** the room the learner walks about in, if any */ place(): string | null; /** who else is there, and who of them the learner is talking to */ people(): Actor[]; speaker(): string | null; /** a room of ours is drawn now: the camera follows there too */ follow(): void; /** a room of ours has more furniture than the game's: it stands in the way there too (once a room) */ block(id: string, boxes: number[][]): void; /** the surf lesson's scene while one is on */ surf(): Surf | null; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** the camera's turn and lean, and what it is doing */ rig(): { yaw: number; pitch: number; mode: string }; /** the game's guide lights: the way to the next task and the beam over it */ guide(): THREE.Object3D; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
+export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; /** the room the learner walks about in, if any */ place(): string | null; /** who else is there, and who of them the learner is talking to */ people(): Actor[]; speaker(): string | null; /** a room of ours is drawn now: the camera follows there too */ follow(): void; /** a room of ours has more furniture than the game's: it stands in the way there too (once a room) */ block(id: string, boxes: number[][]): void; /** the surf lesson's scene while one is on */ surf(): Surf | null; /** the grotto, while the learner is down there */ cave(): CaveSource | null; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** the camera's turn and lean, and what it is doing */ rig(): { yaw: number; pitch: number; mode: string }; /** the game's guide lights: the way to the next task and the beam over it */ guide(): THREE.Object3D; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
 export interface Cinematic { draw(): boolean; dispose(): void; /** whether this room has the realistic look */ room(id: string): boolean; /** gets it ready, behind the door's fade */ prepare(id: string): Promise<boolean>; /** the camera of the picture on the screen, if this drew it (name tags, clicks) */ eye(): THREE.PerspectiveCamera | null }
 /** The town as built (x from, x to, z from, z to), and where Don Rigo stands. */
 const AREA = [-112, 182, -86, 95], HOME = new THREE.Vector3(124.5, 0.142, -1.4), LEAN = 0.62;
@@ -57,6 +58,12 @@ async function build(T: TownView): Promise<Cinematic> {
     was.set(1e6, 0, 0); return true;
   };
   const rooms = new Inside(r, tier, at, hero, stage.field, stage.time, (id, boxes) => T.block(id, boxes)), street = hero.ground; let drew: THREE.PerspectiveCamera | null = null;
+  // the grotto under the cenote (grotto/): fetched when one comes near the cenote, drawn while one is down there
+  let grotto: Show | null = null, askedGrotto = false; const callGrotto = () => { if (askedGrotto) return; askedGrotto = true; void import("./grotto/show").then(async (m) => { const s = new m.Show(r, tier, at, hero, stage.field); await s.prepare(0, 2); if (gone) s.dispose(); else grotto = s; }, (e) => { askedGrotto = false; console.warn("grotto", e); }); };
+  const below = (src: CaveSource): boolean => {
+    callGrotto(); if (!grotto) return false; const now = performance.now(), fresh = !last || !grotto.inside, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; r.getDrawingBufferSize(size); n++; stage.time.value += dt; const who = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(); r.toneMapping = THREE.CustomToneMapping;
+    try { return grotto.draw(src, T.player(), T.rig(), T.camera(), T.people(), who ? { id: who, free: T.free() } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.setRenderTarget(target); }
+  };
   /** a frame in a room of ours */
   const indoors = (id: string): boolean => {
     if (!rooms.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return false; } const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; T.follow(); r.getDrawingBufferSize(size); n++; stage.time.value += dt;
@@ -66,10 +73,11 @@ async function build(T: TownView): Promise<Cinematic> {
   return {
     room: (id) => rooms.has(id), prepare: (id) => rooms.prepare(id), eye: () => drew,
     draw() {
-      drew = null; const place = T.place(); if (place) { const ok = indoors(place); if (ok) drew = rooms.cam; else last = 0; return ok; } if (rooms.inside) { rooms.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
+      drew = null; const cave = T.cave(); if (cave) { const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
+      const place = T.place(); if (place) { const ok = indoors(place); if (ok) drew = rooms.cam; else last = 0; return ok; } if (rooms.inside) { rooms.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const lesson = T.outside() ? T.surf() : null; if (lesson?.active) { const ok = drawLesson(lesson); if (ok) drew = cam; return ok; } if (surf?.on) { surf.show(false); if (sea) sea.visible = true; last = 0; }
       if (!asked && SURF_SPOT && T.outside()) { T.player().getWorldPosition(v); if (Math.hypot(v.x - SURF_SPOT.start.x, v.z - SURF_SPOT.start.z) < 45) callSurf(); }
-      if (!T.outside()) { last = 0; return false; } const me = T.player(); me.getWorldPosition(v); if (v.x < AREA[0] || v.x > AREA[1] || v.z < AREA[2] || v.z > AREA[3]) { last = 0; return false; }
+      if (!T.outside()) { last = 0; return false; } const me = T.player(); me.getWorldPosition(v); if (!askedGrotto && Math.hypot(v.x + 136, v.z + 6) < 60) callGrotto(); if (v.x < AREA[0] || v.x > AREA[1] || v.z < AREA[2] || v.z > AREA[3]) { last = 0; return false; }
       const now = performance.now(), fresh = !last || v.distanceTo(was) > 4, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; if (n % 20 === 0) rooms.hint(v.x, v.z); const rig = T.rig(); r.getDrawingBufferSize(size); const aspect = size.x / size.y, up = Math.max(0, v.y); n++;
       // the learner: as the game moves them, in the new figure
       const go = fresh ? 0 : Math.hypot(v.x - was.x, v.z - was.z) / Math.max(dt, 1e-3); was.copy(v); speed += (go - speed) * (1 - Math.exp(-dt * 14)); if (speed < 0.02) speed = 0; const f = me.rotation.y; turn += (turnTo(face, f) / Math.max(dt, 1e-3) - turn) * (1 - Math.exp(-dt * 12)); face = f; v.y = groundY(v.x, v.z) + up; hero.air = up > 0.012 ? { up, vy: fresh ? 0 : (up - high) / Math.max(dt, 1e-3) } : null; high = up; stage.brush.aside(v, dt); hero.root.position.copy(v); hero.root.rotation.y = f; hero.root.visible = me.visible;
@@ -89,6 +97,6 @@ async function build(T: TownView): Promise<Cinematic> {
       } finally { guide.position.y = low; r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
       drew = cam; return true;
     },
-    dispose() { gone = true; rooms.dispose(); surf?.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
+    dispose() { gone = true; rooms.dispose(); grotto?.dispose(); surf?.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
   };
 }

@@ -2,7 +2,7 @@
 // near; the sun through the roof; water that mirrors it all; and whoever walks there, lit by the hall's own light. The
 // game's plan (src/game/cave/plan.ts) and its state decide everything: this only draws.
 import * as THREE from "three";
-import { CHAMBERS, GATES, POOLS } from "../../cave/plan";
+import { GATES, POOLS } from "../../cave/plan";
 import { installFilm } from "../light";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
@@ -19,11 +19,14 @@ import { Water } from "./water";
 /** What the game says of the grotto just now (read from its own view of it, never written). */
 export interface CaveState { gates: Record<string, number>; stones: Record<string, boolean>; calling: string | null; heart: number }
 export const QUIET: CaveState = { gates: {}, stones: {}, calling: null, heart: 0 };
-interface Cell { i: number; group: THREE.Group; parts: { mesh: THREE.Mesh; box: THREE.Box3 }[]; sun: Sunlight | null; relics: Relics; water: Water; small: THREE.Object3D[]; env: { value: THREE.Texture | null }; envRt: THREE.WebGLCubeRenderTarget; tris: number; dispose(): void }
+interface Cell { i: number; room: Record<string, THREE.IUniform>; group: THREE.Group; parts: { mesh: THREE.Mesh; box: THREE.Box3 }[]; sun: Sunlight | null; relics: Relics; water: Water; small: THREE.Object3D[]; env: { value: THREE.Texture | null }; envRt: THREE.WebGLCubeRenderTarget; tris: number; dispose(): void }
 
 /** Between the halls: the four gates' planes (as cave.py cuts the rock). */
 const CUTS = GATES.filter((g) => g.id[0] === "g").map((g) => ({ x: g.x, z: g.z, dx: -Math.sin(g.rot), dz: -Math.cos(g.rot) }));
 export const cellAt = (x: number, z: number) => CUTS.reduce((n, c) => n + ((x - c.x) * c.dx + (z - c.z) * c.dz > 0 ? 1 : 0), 0);
+const EV = 6.6, OPEN_EYES = [1, 1.7, 1.5, 1.7, 1.25];
+/** Small warm lights of their own: the door of Kin's hut, a glow by Nikté's place on the bridge. */
+const EXTRA: { cell: number; p: [number, number, number, number]; c: [number, number, number]; k: number }[] = [{ cell: 0, p: [2.0, 0.55, -5.35, 5.5], c: [1, 0.62, 0.28], k: 0.20 }, { cell: 0, p: [0.4, 1.7, -3.1, 4.5], c: [1, 0.86, 0.66], k: 0.10 }, { cell: 2, p: [-5.9, 1.9, -99.4, 4.5], c: [1, 0.82, 0.58], k: 0.12 }];
 /** The light over the floor, for whoever walks there (field): x from, z from, 1 / width, 1 / depth. */
 export const FIELD_AT = new THREE.Vector4(-34, -198, 1 / 68, 1 / 214);
 
@@ -40,28 +43,32 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
     const casters = new THREE.Scene(), all = new THREE.Mesh(shape.geo, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); all.frustumCulled = false; casters.add(all, ...(dress?.shade ?? []));
     const eyes = shape.info.eyes.map(([x, z, q, y]) => ({ x, z, r: q, y })), sun = eyes.length ? new Sunlight(r, tier, S, eyes, casters) : null; (all.material as THREE.Material).dispose(); if (sun) group.add(sun.group);
     const relics = new Relics(tier, S, room, i, cellAt); group.add(relics.group);
-    const water = new Water(tier, S, [...POOLS.filter((p) => cellAt(p.x, p.z) === i), /* (puddles on the floor) */ { x: CHAMBERS[i].x, z: CHAMBERS[i].z, rx: CHAMBERS[i].rx, rz: CHAMBERS[i].rz, calm: 1 }], room); group.add(water.group);
+    const water = new Water(tier, S, POOLS.filter((p) => cellAt(p.x, p.z) === i), { x0: shape.info.lo[0], x1: shape.info.lo[0] + shape.info.size[0], z0: shape.info.lo[2], z1: shape.info.lo[2] + shape.info.size[2] }, room); group.add(water.group);
     const envRt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); env.value = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }).texture;
-    return { i, group, parts, sun, relics, water, small: [...(dress?.small ?? []), ...relics.small], env, envRt, tris: ix.count / 3 + (dress?.tris ?? 0), dispose() { shape.geo.dispose(); mat.dispose(); light.dispose(); air.dispose(); envRt.dispose(); sun?.dispose(); water.dispose(); relics.dispose(); } };
+    return { i, room, group, parts, sun, relics, water, small: [...(dress?.small ?? []), ...relics.small], env, envRt, tris: ix.count / 3 + (dress?.tris ?? 0), dispose() { shape.geo.dispose(); mat.dispose(); light.dispose(); air.dispose(); envRt.dispose(); sun?.dispose(); water.dispose(); relics.dispose(); } };
   };
   const useSun = (c: Cell) => { const q = c.sun; S.uSunOn.value = q ? 1 : 0; if (q) { S.uSunMap.value = q.map.depthTexture!; S.uSunAt.value.copy(q.at); S.uSunY.value.copy(q.ys); } };
   /** a look round from the middle of the hall, for what is wet and shines */
-  const lookRound = (c: Cell) => { const spots = [[4.5, 3.4, -17], [-15, 2.6, -64], [-6, 2.8, -97], [13, 2.8, -136], [6, 3.2, -169]][c.i], e = new THREE.CubeCamera(0.1, 120, c.envRt), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; e.position.set(spots[0], spots[1], spots[2]); const vis = cells.map((q) => q?.group.visible); cells.forEach((q) => q && (q.group.visible = q === c)); c.group.visible = true; const w = c.water.group.visible; c.water.group.visible = false; useSun(c); if (c.sun) c.sun.group.visible = false; scene.add(e); e.update(r, scene); scene.remove(e); if (c.sun) c.sun.group.visible = true; c.water.group.visible = w; cells.forEach((q, i) => q && (q.group.visible = vis[i] ?? true)); r.toneMapping = tone; c.env.value = c.envRt.texture; };
+  const lookRound = (c: Cell) => { const spots = [[4.5, 3.4, -17], [-15, 2.6, -64], [-6, 2.8, -97], [13, 2.8, -136], [6, 3.2, -169]][c.i], e = new THREE.CubeCamera(0.1, 120, c.envRt), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; e.position.set(spots[0], spots[1], spots[2]); const vis = cells.map((q) => q?.group.visible), ev = S.uEV.value; S.uEV.value = 1; cells.forEach((q) => q && (q.group.visible = q === c)); c.group.visible = true; const w = c.water.group.visible; c.water.group.visible = false; useSun(c); if (c.sun) c.sun.group.visible = false; scene.add(e); e.update(r, scene); scene.remove(e); if (c.sun) c.sun.group.visible = true; c.water.group.visible = w; cells.forEach((q, i) => q && (q.group.visible = vis[i] ?? true)); r.toneMapping = tone; S.uEV.value = ev; c.env.value = c.envRt.texture; };
   const need = (i: number): Promise<void> => (wait[i] ??= (async () => { const shape = await loadShape(`${base}grotto-${i}.bin`), [light, air] = await Promise.all([picture(`${base}grotto-light-${i}${s}.webp`), loadRoom(`${base}grotto-room-${i}.webp`, shape.info.room)]); if (gone) return; const c = make(i, shape, light, air); cells[i] = c; scene.add(c.group); lookRound(c); })().catch((e) => { wait[i] = null; console.warn("grotto", i, e); }));
-  let here = -1;
+  const eyes = { ev: 0 };
+  let here = -1, around: THREE.Texture | null = null;
   return {
-    scene, field, shared: S, cells, need, sunLamp, dust: null,
+    scene, field, books, shared: S, cells, need, sunLamp, dust: null,
     /** how far the first hall one needs is there */ ready: (x: number, z: number) => !!cells[cellAt(x, z)],
     async near(x: number, z: number) { const i = cellAt(x, z); await need(i); },
     /** `me`: where the learner stands */
     update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, state: CaveState, h: number) {
       S.uTime.value += dt; const i = cellAt(me.x, me.z), ci = cellAt(cam.position.x, cam.position.z); void need(i); for (const c of CUTS) { const k = CUTS.indexOf(c), d = Math.hypot(me.x - c.x, me.z - c.z); if (d < 26) { void need(k); void need(k + 1); } }
       const main = cells[ci] ?? cells[i]; if (main) { if (here !== main.i) here = main.i; useSun(main); }
+      // (the deeper halls are darker: one's eyes get used to it, over a few seconds)
+      const want0 = EV * OPEN_EYES[ci]; eyes.ev = !eyes.ev || !dt ? want0 : eyes.ev + (want0 - eyes.ev) * (1 - Math.exp(-dt * 0.9)); S.uEV.value = eyes.ev; if (field) fieldOf(field).uFieldK.value = 9.42 * eyes.ev ** (1 / 0.88);
       for (const c of cells) if (c) { const near = c.i === ci || c.i === i || CUTS.some((q, k) => (k === Math.min(c.i, ci) && Math.abs(c.i - ci) === 1) && Math.hypot(cam.position.x - q.x, cam.position.z - q.z) < 34); c.group.visible = near; if (near) { c.sun?.update(cam, h); if (c.sun) c.sun.group.visible = c === main; } }
       // the lamps that count most from here: what the stones and the gates give off
-      const want: Parameters<Relics["update"]>[2] = []; for (const c of cells) if (c?.group.visible) { c.relics.px.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360)); c.relics.update(state, S.uTime.value, want); } want.sort((a, b) => cam.position.distanceToSquared(a.p as unknown as THREE.Vector3) - cam.position.distanceToSquared(b.p as unknown as THREE.Vector3)); for (let k = 0; k < LAMPS; k++) { const w = want[k]; if (w) { S.uLamp.value[k].copy(w.p); S.uLampC.value[k].set(w.c[0] * w.k, w.c[1] * w.k, w.c[2] * w.k); } else S.uLamp.value[k].w = 0; }
-      S.uFeet.value[0].set(me.x, me.y, me.z, 0.3); const sun = main?.sun?.sun(new THREE.Vector3(me.x, me.y + 1.2, me.z)) ?? 0; sunLamp.intensity = sun * S.uEV.value; sunLamp.position.set(me.x - 2.5, 10, me.z - 1); sunLamp.target.position.copy(me); sunLamp.updateMatrixWorld(); sunLamp.target.updateMatrixWorld(); scene.environment = null;
+      const want: Parameters<Relics["update"]>[2] = []; for (const c of cells) if (c?.group.visible) { c.relics.px.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360)); c.relics.update(state, S.uTime.value, want); } for (const l of EXTRA) if (cells[l.cell]?.group.visible) want.push({ p: new THREE.Vector4(...l.p), c: l.c, k: l.k * (0.94 + 0.06 * Math.sin(S.uTime.value * 7.1 + l.p[0])) }); want.sort((a, b) => cam.position.distanceToSquared(a.p as unknown as THREE.Vector3) - cam.position.distanceToSquared(b.p as unknown as THREE.Vector3)); for (let k = 0; k < LAMPS; k++) { const w = want[k]; if (w) { S.uLamp.value[k].copy(w.p); S.uLampC.value[k].set(w.c[0] * w.k, w.c[1] * w.k, w.c[2] * w.k); } else S.uLamp.value[k].w = 0; }
+      S.uFeet.value[0].set(me.x, me.y, me.z, 0.3); const sun = main?.sun?.sun(new THREE.Vector3(me.x, me.y + 1.2, me.z)) ?? 0; sunLamp.intensity = sun * S.uEV.value; sunLamp.position.set(me.x - 2.5, 10, me.z - 1); sunLamp.target.position.copy(me); sunLamp.updateMatrixWorld(); sunLamp.target.updateMatrixWorld(); around = main?.envRt.texture ?? null;
     },
+    /** what the hall looks like all round (for what shines on whoever is there) */ around: () => around,
     /** before the picture itself: what the water mirrors */
     before(cam: THREE.PerspectiveCamera, w: number, h: number, hide: THREE.Object3D[]) { for (const c of cells) if (c?.group.visible) c.water.mirror(r, scene, cam, w, h, [...(c.sun ? [c.sun.group] : []), ...c.small, ...hide]); },
     dispose() { gone = true; for (const c of cells) c?.dispose(); books.dispose(); fieldPic?.dispose(); },

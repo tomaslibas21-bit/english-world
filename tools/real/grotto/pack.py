@@ -4,7 +4,7 @@ import gzip, json, numpy as np, os, struct, sys
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 import cave as G
-OUT = sys.argv[1]
+OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 def octa(n): n = n / np.abs(n).sum(1, keepdims=True); f = n[:, 1:2] < 0; xz = n[:, [0, 2]]; s = np.where(xz >= 0, 1, -1); return np.clip(np.round(np.where(f, (1 - np.abs(xz[:, ::-1])) * s, xz) * 63), -63, 63).astype(np.int8)
 def write(name, info, arrays):
     at, blob = 0, []; info["arrays"] = {}
