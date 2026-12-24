@@ -30,8 +30,8 @@ export interface Place { x: number; z: number; heading: number; side?: number; a
 export interface Wheels { /** front and back axle (z), half the track, radius */ front: number; back: number; side: number; r: number }
 /** What a car is like on its springs: how quick they are (Hz, in front; the back ones a tenth quicker, so that both ends come to rest together), how well damped, how far it leans in a bend and nods when it brakes (radians for each m/s²). */
 export interface Ride4 { hz: number; damp: number; lean: number; nod: number }
-const SEDAN: Ride4 = { hz: 1.38, damp: 0.34, lean: 0.0088, nod: 0.0058 }, RIDES: Record<string, Ride4> = {
-  convertible: { hz: 1.3, damp: 0.31, lean: 0.0098, nod: 0.0066 }, beetle: { hz: 1.55, damp: 0.36, lean: 0.0092, nod: 0.0062 }, hatchback: { hz: 1.5, damp: 0.38, lean: 0.0082, nod: 0.0058 }, suv: { hz: 1.32, damp: 0.36, lean: 0.0105, nod: 0.0062 }, pickup: { hz: 1.48, damp: 0.32, lean: 0.0094, nod: 0.006 }, van: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 }, colectivo: { hz: 1.25, damp: 0.35, lean: 0.0112, nod: 0.0055 }, ambulance: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 },
+const SEDAN: Ride4 = { hz: 1.38, damp: 0.4, lean: 0.0088, nod: 0.0058 }, RIDES: Record<string, Ride4> = {
+  convertible: { hz: 1.36, damp: 0.42, lean: 0.0098, nod: 0.0066 }, beetle: { hz: 1.55, damp: 0.36, lean: 0.0092, nod: 0.0062 }, hatchback: { hz: 1.5, damp: 0.38, lean: 0.0082, nod: 0.0058 }, suv: { hz: 1.32, damp: 0.36, lean: 0.0105, nod: 0.0062 }, pickup: { hz: 1.48, damp: 0.32, lean: 0.0094, nod: 0.006 }, van: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 }, colectivo: { hz: 1.25, damp: 0.35, lean: 0.0112, nod: 0.0055 }, ambulance: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 },
   delivery: { hz: 1.22, damp: 0.38, lean: 0.0104, nod: 0.0046 }, firetruck: { hz: 1.2, damp: 0.4, lean: 0.0092, nod: 0.004 }, garbage: { hz: 1.2, damp: 0.4, lean: 0.0096, nod: 0.004 }, bus: { hz: 1.02, damp: 0.36, lean: 0.0105, nod: 0.0036 },
 };
 export const rideOf = (model: string): Ride4 => RIDES[model] ?? SEDAN;

@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- Driving 4 (holds drive/fleet.ts, drive/index.ts, cars/hop.ts, drive/chase.ts): the car's back axle runs behind its middle (`trail`), she leans over the door as she gets in, in the taxi both sit there in the first picture, the bicycles at Línea Clara stand along the wall. drive.mjs with PHONE=1 runs on 8 GB of memory; without it the page falls over.
 - 24 Dec 23:55, everybody outdoors: **shade of leaves on walls, too**: `spot(k, "leaves", x, y, w, h, { n: 0.42, z: 0.012 })` (`town/patina.ts`; the café's long wall in `buildings.ts` `shades`): no shapes, no new light. Sealed cracks in the asphalt are short and jagged now, no more long smooth loops.
 - 24 Dec 23:52, rooms by the sea: **`sea: { back: 15 }`** in a RoomSpec, like `park` (`rooms/park.ts`): sand, the water's edge so many metres off, turquoise shallows, breakers, clouds, a parasol, palms, drawn in the glass: no picture, no new light, waves move. First in the hotel. `monstera(…, { leaf: 1.5, n: 16 })`: larger, fuller.
 - 24 Dec 23:48, leaves: the large almond twigs stuck out over their field on the leaf sheet and were cut off straight, as with scissors: they fit now, with more and smaller leaves (`thick` has `out` for that); round leaves have round ends; bougainvillea has soft oval bracts, and cards seen from their edge near by no longer draw streaks (`green/look.ts`).
