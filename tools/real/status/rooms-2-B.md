@@ -22,3 +22,7 @@ bicycle with its leather bags, till, card reader, notes, water, bins. 82,000 tri
 
 **Police: done.** The municipal house of 1930: old lime over dark panelling, cement tiles from wall to wall (no carpet of tiles any more, the town's shield hangs on the wall). Later things on it: a screen with four of the town's cameras, radios in their charger, cables in ducts, fuse box, wall fan, cones, keys on hooks, the pad for
 fingerprints, notes. 67,000 triangles (computer).
+
+**Town hall (passport office): done.** The oldest house on the plaza: mended lime, terracotta; a woven rug with the bird instead of the tiled rectangle; the corner where one's picture is taken (cloth, stool, camera, ring of light), the ladder at the registers, old photographs, a book for visitors, a green lamp on the desk. 55,000 triangles.
+
+In all of these rooms: what hangs on the front wall now keeps clear of the open door's leaves (they stand against the wall from 1.1 to 2.2 m beside the middle; what hung there was seen through their panes).
