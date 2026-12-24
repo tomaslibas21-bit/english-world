@@ -24,7 +24,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room sproutly | `room-sproutly.jpg` | review-14 | 7.4 | 4 |  | the hanging plants are thin; the tall window on the left looks onto open sea and not into trees; the floor waits for its new light |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.6 | 3 |  | folds in the shorts, a listener or two nearer on wide screens |
 | room police | `room-police.jpg` | review-14 | 7.9 | 5 |  | clean flat walls where the photograph's lime has clouds; the people's hands and hair; the last light has to arrive |
-| town station platform | `town-station.jpg` | town-4 | 6.8 | 5 |  | no sun reaches the platform (the house stands before it): the photograph's spots of light can't be there; pale walls and sky in the panes |
+| town station platform | `town-station.jpg` | town-4 | 6.8 | 5 | 22:20 | no sun reaches the platform (the house stands before it): the photograph's spots of light can't be there; pale walls and sky in the panes |
 | town Las Palmas, south |  | town-4 | 7.4 | 4 |  | lawns across from the station are empty; walls beside the shop a little flat; new coach ends and hydrants wait for their light |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 7.9 | 3 |  | the machines are very clean, scratches at the edges |
 | town pharmacy, clinic, side streets |  | town-4 | 6.9 | 4 |  | the pharmacy's shutters and cornice are still one flat green; nobody goes in or out |
