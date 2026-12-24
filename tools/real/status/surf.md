@@ -26,5 +26,10 @@ Numbers
 - The water per pixel: phone 14 texture reads on open water, 19 in white water (counted in the code). No real graphics card here: the
   frame rate on a phone is NOT measured.
 
+- The rest of the sea (wading, swimming, boats, the word game on the open sea): see `sea.md`. The game has no ride for a
+  kayak or a paddle board, so there is nothing to draw there.
+
 Open
-- Try it on a real iPhone.
+- Try it on a real iPhone: nothing here could measure how fast it runs there.
+- The first time a lesson starts before its people are loaded, the old look shows until they are.
+- At the very end of a ride the board slides a little way over dry sand.

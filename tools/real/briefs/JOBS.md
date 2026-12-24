@@ -7,7 +7,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 |---|---|---|
 | The people one talks to | the owner's own chat | going on, 24 Dec |
 | The background people: guests and passers-by | `folk.md` | taken, 24 Dec 13:05 |
-| Surfing | `surf.md` | taken, 24 Dec 8:50 |
+| Surfing | `surf.md` | done, 24 Dec 14:15 |
 | Trees, bushes and flowers | `plants.md` | done, 24 Dec 12:00 |
 | The cenote, the grotto and the ruins | `cenote.md` | taken, 24 Dec 8:52 |
 | Cars, taxi rides and the desert road | `cars.md` | taken, 24 Dec 9:52 |
