@@ -7,7 +7,7 @@ import type { Deck } from "./boards";
 
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), near = (a: number, b: number, dt: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k)), bell = (a: number, b: number, c: number, x: number) => ss(a, b, x) * ss(c, b, x);
 /** A thing on a spring that never swings over. */
-class Eased { v = 0; constructor(public x = 0) {} to(t: number, w: number, dt: number) { const e = Math.exp(-w * dt), d = this.x - t, k = (this.v + w * d) * dt; this.v = (this.v - w * k) * e; this.x = t + (d + k) * e; return this.x; } set(x: number) { this.x = x; this.v = 0; } }
+export class Eased { v = 0; constructor(public x = 0) {} to(t: number, w: number, dt: number) { const e = Math.exp(-w * dt), d = this.x - t, k = (this.v + w * d) * dt; this.v = (this.v - w * k) * e; this.x = t + (d + k) * e; return this.x; } set(x: number) { this.x = x; this.v = 0; } }
 export interface Under { y: number; dx: number; dz: number }
 export interface RideIn { /** the rules' place, and where the board is while one lies or sits on it */ x: number; z: number; /** seconds on the feet (below 0: not up) */ t: number; lean: number; crouch: number; pitch: number; boost: number; skid: number; rail: number; wobble: number; /** 0 on the wave, 1 on flat water by the sand */ flat: number; /** and how it lies there */ yaw: number; /** 0 to 1: the wave is broken and spends itself: straight in before the white water */ spent: number; deck: Deck; at(x: number, z: number): Under; time: number }
 

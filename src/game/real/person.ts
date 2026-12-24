@@ -147,7 +147,7 @@ export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParam
       float ownShade(){ if (vOwn.x < 0. || vOwn.y < 0. || vOwn.x > 1. || vOwn.y > 1. || vOwn.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${taps}; i++) { float r = sqrt((float(i) + .5) / ${taps}.), a = float(i) * 2.39996; s += texture(ownMap, vec3(vOwn.xy + vec2(cos(a), sin(a)) * r * ownR, vOwn.z - .0004)); } return s / ${taps}.; }
       float ph(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ph(i), ph(i + vec2(1., 0.)), f.x), mix(ph(i + vec2(0., 1.)), ph(i + vec2(1., 1.)), f.x), f.y); }
-      vec3 bumped(vec3 n, vec3 vp, float h, float k){ vec3 sx = dFdx(vp), sy = dFdy(vp), r1 = cross(sy, n), r2 = cross(n, sx); float d = dot(sx, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(d) * n - g * k); }
+      vec3 bumped(vec3 n, vec3 vp, float h, float k){ vec3 sx = dFdx(vp), sy = dFdy(vp), r1 = cross(sy, n), r2 = cross(n, sx); float d = dot(sx, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); vec3 q = abs(d) * n - g * k; return dot(q, q) > 1e-30 ? normalize(q) : n; /* (seen edge on there is nothing to divide by: that was a black point) */ }
       ${o.frag ?? ""}`)
       .replace("#include <lights_physical_pars_fragment>", `#include <lights_physical_pars_fragment>\n${o.direct ? `${o.direct}\n#undef RE_Direct\n#define RE_Direct RE_Direct_Own` : ""}`)
       .replace("#include <lights_fragment_begin>", "gOwn = ownShade();\n" + dir);
