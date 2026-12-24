@@ -2,6 +2,7 @@
 // download). Red: dirt (gutters, the foot of walls, under trees, oil). Green: worn smooth (wheels, the ways people take). Blue: sand and dust.
 // materials.ts mixes it into streets, pavements, kerbs and the lowest part of the walls.
 import * as THREE from "three";
+import { sheetOnce } from "../thrift";
 import { rng } from "../kit";
 import { WEAR, type Tier } from "../materials";
 import { TREES } from "../plants";
@@ -52,5 +53,5 @@ export function makeWear(tier: Tier): THREE.Texture {
   for (let i = 0; i < (tier === "pc" ? 1500 : 900); i++) { const t = r() ** 1.9, z = -65.6 + t * 26, q = 0.8 + r() * 2.6; put(SAND, -112 + r() * 236, z, q * 1.7, q * 0.6, 0.3 * (1 - t) * (0.3 + r())); } for (const [a, b] of STEPS) for (let i = 0; i < 26; i++) put(SAND, (a + b) / 2 + (r() - 0.5) * 6, -65.2 + r() * r() * 8, 1.6, 1, 0.3);
   cloudy(DIRT, AREA[0], -60, AREA[0] + AREA[2], 82, 1100, 2.2, 0.12); cloudy(DIRT, AREA[0], -60, AREA[0] + AREA[2], 82, 260, 5.5, 0.1); cloudy(SAND, AREA[0], -60, AREA[0] + AREA[2], 82, 420, 3, 0.12);
 
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; t.name = "real-wear"; WEAR.map.value = t; WEAR.at.value.set(AREA[0], AREA[1], 1 / AREA[2], 1 / AREA[3]); return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; t.name = "real-wear"; sheetOnce(t); WEAR.map.value = t; WEAR.at.value.set(AREA[0], AREA[1], 1 / AREA[2], 1 / AREA[3]); return t;
 }

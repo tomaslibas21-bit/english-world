@@ -172,15 +172,20 @@ export const SURFACES: Record<string, Surface> = {
 };
 
 export interface SurfaceTextures { map: THREE.Texture; normal: THREE.Texture; s: number }
+/** What is painted already, and how many use it (the town, a room): the same surface is never on the card twice. */
+const painted = new WeakMap<THREE.WebGLRenderer, Map<string, { t: SurfaceTextures; rt: THREE.WebGLRenderTarget; n: number }>>(), owner = new WeakMap<SurfaceTextures, () => void>();
+/** Whoever asked for them needs them no more. */
+export const freeSurfaces = (s: Record<string, SurfaceTextures>) => { for (const [k, t] of Object.entries(s)) { owner.get(t)?.(); delete s[k]; } };
 
 /** Paints the surfaces asked for, `size` pixels square (half for the small ones). */
 export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names: string[]): Record<string, SurfaceTextures> {
+  let known = painted.get(renderer); if (!known) { painted.set(renderer, (known = new Map())); renderer.domElement.addEventListener("webglcontextlost", () => painted.get(renderer)?.clear()); } const have = known;
   const out: Record<string, SurfaceTextures> = {}, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
   const keep = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   for (const n of names) {
     const f = SURFACES[n]; if (!f) continue;
-    const S = f.big ? size : size / 2;
+    const S = f.big ? size : size / 2, key = `${n} ${S}`, old = have.get(key); if (old) { old.n++; out[n] = old.t; continue; }
     const rt = new THREE.WebGLRenderTarget(S, S, { count: 2, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
     const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
       vertexShader: "in vec3 position; out vec2 vP; void main(){ vP = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }",
@@ -190,7 +195,7 @@ export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names
         void main(){ vec3 c, t; float h, hx, hy, r, q; float e = 1. / ${S.toFixed(1)}; tex(vP, c, h, r); tex(vP + vec2(e, 0.), t, hx, q); tex(vP + vec2(0., e), t, hy, q);
           vec3 n = normalize(vec3(-(hx - h), -(hy - h), e * ${(f.s / f.d).toFixed(2)})); o0 = vec4(sqrt(clamp(c, 0., 1.)), clamp(r, 0., 1.)); o1 = vec4(n * .5 + .5, clamp(h, 0., 1.)); }` });
     quad.material = m; renderer.setRenderTarget(rt); renderer.render(scene, cam); m.dispose();
-    out[n] = { map: rt.textures[0], normal: rt.textures[1], s: f.s };
+    const e = { t: (out[n] = { map: rt.textures[0], normal: rt.textures[1], s: f.s }), rt, n: 1 }; have.set(key, e); owner.set(e.t, () => { if (--e.n > 0) return; e.rt.dispose(); if (have.get(key) === e) have.delete(key); });
   }
   renderer.setRenderTarget(keep); renderer.toneMapping = tone; quad.geometry.dispose();
   return out;

@@ -6,11 +6,12 @@ import { SUN_COLOR, TOWN_SUN, SUN } from "../light";
 import { looseMaterial, materials, paneMaterial, surfacesFor, type Look, type Tier } from "../materials";
 import { fieldOf, type Field } from "../person";
 import type { Ground } from "../play";
-import { paintSurfaces } from "../surfaces";
+import { freeSurfaces, paintSurfaces } from "../surfaces";
 import type { Face } from "../town/plan";
 import { goodsSheet } from "./goods";
 import plans from "./plans.json";
 import { RoomSet, type RoomSpec, type Side } from "./set";
+import { THRIFT, sheetOnce, slim, thinShadow } from "../thrift";
 
 /** The room's light map holds the square root of light / this; its field too. */
 export const ROOM_LIGHT = 0.8;
@@ -72,14 +73,15 @@ export function buildRoom(spec: RoomSpec): RoomSet { const P = PLANS[spec.id], R
 export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec: RoomSpec, A: RoomAssets, time: { value: number }): Promise<RoomStage> {
   const pc = tier === "pc", P = PLANS[spec.id], set = buildRoom(spec), S = spec.size ?? 1024, { k, h, w, d } = set, sides = (Object.keys(spec.views ?? { front: 14 }) as Side[]), pack = k.pack(S), names = new Set(k.pieces.map((p) => p.mat));
   const [light, field, ...views] = await Promise.all([A.light ? load(A.light) : null, A.field ? load(A.field) : null, ...sides.map((s) => load(A.view(s)))]); if (light) { light.channel = 1; light.flipY = false; light.anisotropy = 4; light.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
-  const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; if (set.pics.length) { const { canvas, k: q } = set.sheet(pc ? 4096 : 2048), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
+  const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sheetOnce(t); }; if (set.pics.length) { const { canvas, k: q } = set.sheet(pc ? 4096 : 2048), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
   const none = document.createElement("canvas"); none.width = none.height = 4; const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, surfacesFor(names)), lightMap: light, lightScale: ROOM_LIGHT, time, paint: new THREE.CanvasTexture(none), paintAt: new THREE.Vector4(0, 0, 0, 0), palettes: spec.palettes, sheets, box };
   const bright = { value: 1 }, mats = materials(look), pane = paneMaterial(look), view = new Map(sides.map((s, i) => [`view-${s}`, viewMaterial(views[i], s, w, d, spec.views?.[s] ?? 14, ((spec.outside ?? 1.5) * 1.2) / (spec.exposure ?? EXPOSURE), bright, box)])), group = new THREE.Group(), scene = new THREE.Scene(); group.name = "real-room-" + spec.id; const hood = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }); hood.name = "real-hood"; const G = k.build((n) => view.get(n) ?? (n === "pane" ? pane : n === "hood" ? hood : mats(n)), S, 0, !pc, !pc); group.add(...G.children); let tris = 0; group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) tris += m.geometry.index!.count / 3; });
+  slim(group); if (THRIFT.on) k.pieces.length = 0;
   // ---- fans
   const blades = set.fans.map((f) => { const g = new THREE.Group(), q = new THREE.BoxGeometry(0.62, 0.008, 0.13).translate(0.44, 0, 0).rotateX(0), m = looseMaterial(look, { color: new THREE.Color(...f.tint), roughness: 0.5, envMapIntensity: 0.6 }, undefined, "fan"); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(q, m); b.rotation.set(0.16, (i * Math.PI) / 2, 0, "YXZ"); b.receiveShadow = true; g.add(b); } g.position.set(f.x, f.y - 0.02, f.z); group.add(g); return g; });
   scene.add(group); group.updateMatrixWorld(true);
   // ---- the sun, if it reaches in: its shadows are drawn once, since nothing here moves but people (they have their own)
-  const dir = sunIn(spec.face), sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1), sh = sun.shadow, R = Math.hypot(w, d, h) / 2 + 0.6; sun.position.copy(dir).multiplyScalar(R + 4).add(new THREE.Vector3(0, h / 2, 0)); sun.target.position.set(0, h / 2, 0); sun.castShadow = true; sh.mapSize.setScalar(pc ? 4096 : 2048); Object.assign(sh.camera, { left: -R * 1.12, right: R * 1.12, top: R * 1.12, bottom: -R * 1.12, near: 0.5, far: 2 * R + 8 }); sh.bias = -0.0005; sh.normalBias = 0.02; sh.radius = pc ? 3 : 1.6; sh.autoUpdate = false; sh.needsUpdate = true; scene.add(sun, sun.target);
+  const dir = sunIn(spec.face), sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1), sh = sun.shadow, R = Math.hypot(w, d, h) / 2 + 0.6; sun.position.copy(dir).multiplyScalar(R + 4).add(new THREE.Vector3(0, h / 2, 0)); sun.target.position.set(0, h / 2, 0); sun.castShadow = true; sh.mapSize.setScalar(pc ? 4096 : 2048); Object.assign(sh.camera, { left: -R * 1.12, right: R * 1.12, top: R * 1.12, bottom: -R * 1.12, near: 0.5, far: 2 * R + 8 }); sh.bias = -0.0005; sh.normalBias = 0.02; sh.radius = pc ? 3 : 1.6; sh.autoUpdate = false; sh.needsUpdate = true; thinShadow(sh); scene.add(sun, sun.target);
   // ---- its pictures go to the graphics card one at a time, its shaders are made meanwhile
   for (const t of [light, ...views, ...Object.values(sheets)]) if (t) { renderer.initTexture(t); await breath(); }
   // ---- what shines mirrors the room itself
@@ -91,5 +93,5 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
     enter(f) { SUN.copy(dir); if (f && F && !keep) { const u = fieldOf(f); keep = [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value]; u.uField.value = F.map; u.uFieldAt.value = F.at; u.uFieldK.value = K; u.uFieldSix.value = 1; } },
     leave(f) { SUN.copy(TOWN_SUN); if (f && keep) { const u = fieldOf(f); [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value] = keep; keep = null; } },
     update(dt) { for (const [i, b] of blades.entries()) b.rotation.y += dt * (2.2 + i * 0.35); },
-    dispose() { scene.remove(sun); sun.dispose(); env.dispose(); light?.dispose(); field?.dispose(); views.forEach((t) => t?.dispose()); for (const t of Object.values(sheets)) t.dispose(); for (const t of Object.values(look.surfaces)) { t.map.dispose(); t.normal.dispose(); } group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
+    dispose() { scene.remove(sun); sun.dispose(); env.dispose(); light?.dispose(); field?.dispose(); views.forEach((t) => t?.dispose()); for (const t of Object.values(sheets)) t.dispose(); freeSurfaces(look.surfaces); group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
 }

@@ -32,7 +32,9 @@ export class Inside {
   has(id: string | null): id is string { return !!id && hasRoom(id); }
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
   /** Near a door: the room's pictures come down already, so that the door opens quickly. */
-  hint(x: number, z: number) { for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  hint(x: number, z: number) { this.tidy(x, z); for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  /** The room one has left goes once its door is well behind (its pictures and shapes are half of what a phone can hold). */
+  private tidy(x: number, z: number) { if (!this.room || this.inn || this.opening.size) return; const d = DOORS.find((q) => q.id === this.room!.id); if (d ? Math.hypot(d.x - x, d.z - z) > 24 : true) this.drop(); }
   /** Has the room ready to be drawn (behind the door's fade); `all`: with everybody in it, however long that takes. */
   prepare(id: string, all = false): Promise<boolean> {
     if (!this.has(id) || this.gone || this.failed.has(id)) return Promise.resolve(false); if (this.room?.id === id) return Promise.resolve(true); let p = this.opening.get(id); if (!p) { p = this.open(id, all).catch((e) => { console.warn("room", id, e); return false; }).then((ok) => { this.opening.delete(id); if (!ok) this.failed.add(id); return ok; }); this.opening.set(id, p); } return p;

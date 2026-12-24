@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { SUN, steadyShadow } from "./light";
 import type { Tier } from "./materials";
+import { depths } from "./thrift";
 
 type N3 = [number, number, number];
 interface Info {
@@ -105,7 +106,7 @@ export class OwnShadow {
   readonly uniforms: { ownMap: { value: THREE.Texture }; ownM: { value: THREE.Matrix4 }; ownR: { value: THREE.Vector2 } }; private rt: THREE.WebGLRenderTarget; private cam: THREE.OrthographicCamera; private sc = new THREE.Scene();
   constructor(size: number, private w = 0.96, private h = 1.6) {
     const W = Math.round((size * w) / h), z = new THREE.DepthTexture(W, size, THREE.UnsignedIntType); z.compareFunction = THREE.LessEqualCompare; z.minFilter = z.magFilter = THREE.LinearFilter;
-    this.rt = new THREE.WebGLRenderTarget(W, size, { depthTexture: z }); this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 5); this.sc.overrideMaterial = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide }); this.uniforms = { ownMap: { value: z }, ownM: { value: new THREE.Matrix4() }, ownR: { value: new THREE.Vector2(0.0024 / w, 0.0024 / h) } };
+    this.rt = depths(W, size, z); this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 5); this.sc.overrideMaterial = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide }); this.uniforms = { ownMap: { value: z }, ownM: { value: new THREE.Matrix4() }, ownR: { value: new THREE.Vector2(0.0024 / w, 0.0024 / h) } };
   }
   draw(r: THREE.WebGLRenderer, who: THREE.Object3D, middle: THREE.Vector3) {
     this.cam.position.copy(middle).addScaledVector(SUN, 2.5); this.cam.lookAt(middle); this.cam.updateMatrixWorld(true); this.sc.children = [who]; const t = r.getRenderTarget(), a = r.autoClear, s = r.shadowMap.enabled; r.shadowMap.enabled = false; r.autoClear = true; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(t); r.autoClear = a; r.shadowMap.enabled = s; this.sc.children = [];

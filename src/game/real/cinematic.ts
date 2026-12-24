@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { makeColibri, makeSeabirds } from "./air";
 import { AFAR, Folk } from "./folk";
+import { THRIFT, asleep } from "./thrift";
 import { withGuide } from "./guide";
 import { heroFiles, makeHero } from "./hero";
 import { SEE, WALKER } from "./materials";
@@ -41,7 +42,7 @@ const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25
 export async function cinematic(T: TownView): Promise<Cinematic> {
   // (what the graphics chip has drawn for itself goes with its context: when that is lost the old look fills in, and the
   // town is built again once it is back)
-  const feet = new Feet(); let live: Drawing | null = null, gone = false; live = await build(T, feet); const c = T.renderer.domElement, lost = () => { live?.dispose(); live = null; feet.ground = null; }, back = () => { void build(T, feet).then((b) => { if (gone || live) b.dispose(); else live = b; }, (e) => console.warn("cinematic style", e)); };
+  THRIFT.on = true; const feet = new Feet(); let live: Drawing | null = null, gone = false; live = await build(T, feet); const c = T.renderer.domElement, lost = () => { live?.dispose(); live = null; feet.ground = null; }, back = () => { void build(T, feet).then((b) => { if (gone || live) b.dispose(); else live = b; }, (e) => console.warn("cinematic style", e)); };
   c.addEventListener("webglcontextlost", lost); c.addEventListener("webglcontextrestored", back);
   return { arrival: ARRIVAL_SECONDS - 0.4, draw: () => { const ok = live?.draw() ?? false; if (ok) solidPicture(T.renderer); return ok; }, room: (id) => live?.room(id) ?? false, prepare: async (id, all) => (await live?.prepare(id, all)) ?? false, rehearse: async (step) => { await live?.rehearse(step); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, roads: (nav, doors) => feet.roads(nav, doors), dispose() { gone = true; c.removeEventListener("webglcontextlost", lost); c.removeEventListener("webglcontextrestored", back); lost(); } };
 }
@@ -92,6 +93,8 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
     const who = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     try { return rooms.draw(id, T.player(), T.rig(), T.people(), who ? { id: who, free: T.free() } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
   };
+  // (the game's own town leaves the graphics card once this look has drawn for a while: it comes back by itself where it is still needed)
+  let since = 0, slept = false; const count = (ok: boolean) => { const now = performance.now(); if (!ok) { since = 0; slept = false; return ok; } since ||= now; if (!slept && now - since > 4000) { slept = true; let o = T.player(); while (o.parent) o = o.parent; asleep(o); } return ok; };
   const own: Drawing = {
     room: (id) => rooms.has(id), prepare: (id, all) => rooms.prepare(id, all), eye: () => drew,
     async rehearse(step) {
@@ -125,6 +128,6 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
       drew = cam; return true;
     },
     dispose() { gone = true; if (mine) mine.soft = 0; rooms.dispose(); grotto?.dispose(); surf?.dispose(); shore?.dispose(); fleet.boats.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
-  };
+  }; const drawIt = own.draw; own.draw = () => count(drawIt());
   return own;
 }

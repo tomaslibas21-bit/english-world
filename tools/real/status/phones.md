@@ -1,0 +1,24 @@
+# Phones, loading, slower computers (taken 24 Dec 13:58)
+
+How to measure: `GAME_PORT=5311 node tools/real/weigh.mjs '[["at",[-46,-3,1.5],12],["in","sunny-cup",40],["out","",12]]' --top=30` counts everything handed to the graphics card (pictures, shapes),
+the page's own memory after a clean-up, the triangles of each picture. `--url=` for a built version, `--old` for the game's own look, `--pc` for a computer.
+
+Memory of a phone, built version (MB: pictures + shapes + the page's own)
+
+| Place | before | 14:34 |
+|---|---|---|
+| the game's old look, for comparison | 127 + 27 + 131 | the same |
+| start | 421 + 77 + 351 | 392 + 83 + 330 |
+| in the café | 688 + 101 + 465 | 476 + 84 + 400 |
+| back in the street | 693 + 102 + 475 | 412 + 74 + 374 |
+
+Done
+- `thrift.ts`: shapes that never change leave the page's memory once they are on the card (`slim`), colours and light map places have short numbers, drawn sheets let go of their canvas
+  (`sheetOnce`), shadow pictures have one byte of colour instead of four (`depths`, `thinShadow`), the game's own town leaves the card while this look draws (`asleep`).
+- The street and all rooms share painted surfaces (`paintSurfaces` knows what is painted already; `freeSurfaces`), the guests' shapes, skins and recordings (`Folk.load`). Each room visited had
+  left its 24 MB of skins behind for good.
+- A room goes when one is 24 m from its door.
+
+Rules for everybody
+- A new shadow picture: `depths(w, h, depthTexture)`. A sheet drawn once: `sheetOnce(texture)`, but not for sheets kept in a variable of the file for good (when the card loses everything they are needed again).
+- Painted surfaces: only through `paintSurfaces`, given back with `freeSurfaces`.
