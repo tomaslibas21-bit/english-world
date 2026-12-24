@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import { open } from "./browser.mjs";
 const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
-const { page: p, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-west.html?tier=phone&light=0&who=none`, { ready: "window.S" });
+const { page: p, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-west.html?tier=phone&bake=1&light=0&who=none`, { ready: "window.S" });
 const mean = await p.evaluate(() => {
   const { look, THREE, renderer } = window.S, mean = {}; window.enc = (a) => { const u = new Uint8Array(new Float32Array(a).buffer); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
   for (const [n, t] of Object.entries({ ...look.surfaces, ...window.S.west.surfaces })) { const rt = new THREE.WebGLRenderTarget(32, 32), sc = new THREE.Scene(), m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: t.map } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 v; uniform sampler2D t; void main(){ vec3 c = textureLod(t, v, 4.).rgb; gl_FragColor = vec4(c * c, 1.); }", toneMapped: false })); sc.add(m); renderer.setRenderTarget(rt); renderer.render(sc, new THREE.Camera()); const d = new Uint8Array(32 * 32 * 4); renderer.readRenderTargetPixels(rt, 0, 0, 32, 32, d); renderer.setRenderTarget(null); const s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) s[c] += d[i + c] / 255 / 1024; mean[n] = s; }

@@ -13,7 +13,7 @@ import { growWild } from "./wild";
 
 let rock: Rock | null = null, piece: Kit["pieces"][number] | null = null, kit: Kit | null = null;
 /** Fetches what the cenote's shapes need (before `buildCenote`). */
-export async function readyCenote(at: string) { rock ??= await loadRock(at + "west-rock.bin").catch((e) => { console.warn("cenote rock", e); return null; }); }
+export async function readyCenote(at: string, pc: boolean) { rock ??= await loadRock(`${at}west-rock${pc || /[?&]bake/.test(location.search) ? "" : "-s"}.bin`).catch((e) => { console.warn("cenote rock", e); return null; }); }
 /** Everything that stands still (it has a place in the light map). */
 export function buildCenote(k: Kit, stone: Kit) {
   kit = stone; if (rock) piece = putRock(stone, rock, 255);

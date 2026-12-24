@@ -89,9 +89,9 @@ def furnish():
     for a0, k, r0 in ((.50, 3, .10), (.60, 2, .07), (.745, 4, .13), (.835, 2, .08), (1.155, 3, .10), (1.25, 4, .14), (1.36, 2, .07), (1.455, 3, .11)):
         for j in range(k):
             a = a0 * PI + (j - k / 2) * .055 + u(-.02, .02); r1 = r0 * (1 if j == 0 else u(.35, .7)); P = []; w = u(0, 6); hi = None; free = R.random() < .45
-            for d in (8.0, 7.3, 6.7):
-                x, z = pol(a + .05 * math.sin(d * 2 + w), d); y = first((x, 9, z), (0, -1, 0), 9)
-                if y: P.append((x, 9 - y + r1 * .3, z)); hi = 9 - y
+            top = []
+            for d in (8.0, 7.3, 6.7): x, z = pol(a + .05 * math.sin(d * 2 + w), d); q = first((x, 9, z), (0, -1, 0), 9); top.append((x, 9 - (q or 9), z))
+            most = max(t[1] for t in top); top = [t for i, t in enumerate(top) if t[1] > most - .8 and all(u[1] > most - .8 for u in top[i:])]; P = [(x, y + r1 * .3, z) for x, y, z in top]; hi = top[-1][1] if top else None  # (only over its top, not up its back)
             if not hi or hi < 2.4: continue
             y = hi - .2; last = 9.
             while y > -.5:

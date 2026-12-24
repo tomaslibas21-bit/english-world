@@ -1,11 +1,11 @@
 """Makes the cenote's stone (rock.c, cen.py) into the game's file, with its skin laid out flat for the light map:
-  python3 tools/real/cenote/shape.py [step 0.045] [triangles 130000]   ->  public/real/west-rock.bin
+  python3 tools/real/cenote/shape.py [step 0.045] [triangles 200000]   ->  public/real/west-rock.bin, west-rock-s.bin (phones: 84,000)
 After any change of rock.c or cen.py run it again, then bake the light again (tools/real/west-export.mjs says how). `fine` as a third word keeps the
-fine shape of the last run. Needs numpy, scipy, scikit-image and pyfqmr (PYFQMR=folder it was installed in)."""
+fine shape of the last run. Needs numpy, scipy, scikit-image, meshoptimizer and pyfqmr (PYFQMR=folder it was installed in)."""
 import ctypes as C, gzip, json, struct, sys, time, numpy as np
 import cen as G
 import pyfqmr
-step = float(sys.argv[1]) if len(sys.argv) > 1 else .045; N = int(sys.argv[2]) if len(sys.argv) > 2 else 130000; t = time.time(); say = lambda *a: print(*a, round(time.time() - t), "s", flush=True)
+step = float(sys.argv[1]) if len(sys.argv) > 1 else .045; N = int(sys.argv[2]) if len(sys.argv) > 2 else 200000; PH = 84000; t = time.time(); say = lambda *a: print(*a, round(time.time() - t), "s", flush=True)
 prims = G.furnish()
 if "fine" in sys.argv: d = np.load(f"{G.TMP}/fine.npz"); V, F = d["V"].astype(float), d["F"]
 else:
@@ -15,7 +15,7 @@ else:
 say("fine", len(V), len(F))
 # finest where one stands before it, simpler under water, at the back and where it is dark
 c = V[F].mean(1); r = np.hypot(c[:, 0], c[:, 2]); ro = np.hypot(c[:, 0] - G.OJO[0], c[:, 2] - G.OJO[1]); y = c[:, 1]; stair = (c[:, 0] < -5) & (np.abs(c[:, 2]) < 1.8) & (y > .02)
-kind = np.where(stair, 3, np.where((ro < 3.1) & (y > -.8), 1, np.where((y < -1.1) | ((c[:, 0] < -7) & (np.abs(c[:, 2]) < 2.6) & (y < 2.2)) | (ro < 3.1), 0, np.where((r < 7.0) | (c[:, 0] > 0), 2, 1)))); share = {0: .20, 1: .17, 2: .56, 3: .07}; VV, FF, nv = [], [], 0
+kind = np.where(stair & (y > 9), 3, np.where((ro < 3.1) & (y > -.8), 1, np.where((y < -1.1) | ((c[:, 0] < -7) & (np.abs(c[:, 2]) < 2.6) & (y < 2.2)) | (ro < 3.1), 0, np.where((r < 7.0) | (c[:, 0] > 0), 2, 1)))); share = {0: .19, 1: .17, 2: .63, 3: .01}; VV, FF, nv = [], [], 0
 for k in range(4):
     v, f = G.clean(V, F[kind == k]); s = pyfqmr.Simplify(); s.setMesh(v.astype(np.float64), f.astype(np.int32)); s.simplify_mesh(target_count=int(N * share[k]), aggressiveness=4.4, max_iterations=220, preserve_border=True, verbose=False); v, f, _ = s.getMesh(); print("part", k, (kind == k).sum(), "->", len(f), flush=True); VV.append(np.asarray(v)); FF.append(np.asarray(f) + nv); nv += len(v)
 v, f = np.concatenate(VV), np.concatenate(FF); key = np.round(v * 2048).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); v, f = v[first], inv.reshape(-1)[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; v, f = G.clean(v, f); say("simple", len(v), len(f))
@@ -50,13 +50,20 @@ def walk(F):
             for a, b in ((0, 1), (1, 2), (2, 0)): st += [j for j in adj[(min(t[a], t[b]), max(t[a], t[b]))] if not done[j]]
     return np.array(out)
 if (np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * n[f[:, 0]]).sum() < 0: f = f[:, ::-1]
-ct = v[f].mean(1); ro = np.hypot(ct[:, 0] - G.OJO[0], ct[:, 2] - G.OJO[1]); part = np.where(ro < 3.2, 3, np.where(ct[:, 1] < -.05, 0, np.where(ct[:, 0] > -.5, 1, 2))); ff, cut = [], [0]
-for k in range(4): w = walk(f[part == k]); ff.append(w); cut.append(cut[-1] + len(w))
-f = np.concatenate(ff); i = f.ravel(); _, first = np.unique(i, return_index=True); order = i[np.sort(first)]; mm = np.full(len(v), -1); mm[order] = np.arange(len(order)); f = mm[f]; v, n, m, out = v[order], n[order], m[order], out[order]
-lo, hi = v.min(0), v.max(0); Q = np.round((v - lo) / (hi - lo) * 16383).astype(np.int32); T = np.clip(np.round(out / S * 8192), 0, 8191).astype(np.int32); idx = f.ravel(); high = np.maximum.accumulate(np.concatenate([[-1], idx]))[:-1] + 1; back = (high - idx).astype(np.int32)
-delta = lambda a: np.diff(a.astype(np.int32), axis=0, prepend=a[:1] * 0).astype(np.int32)
-def split(a): u = (np.where(a >= 0, a * 2, -a * 2 - 1)).astype(np.uint16); return np.concatenate([(u & 255).astype(np.uint8), (u >> 8).astype(np.uint8)])
-arrays = {"p": np.concatenate([split(delta(Q[:, k])) for k in range(3)]), "uv": np.concatenate([split(delta(T[:, k])) for k in range(2)]), "n": (delta(octa(n)) & 255).astype(np.uint8).T.ravel(), "m": (delta(np.round(m * 15)) & 255).astype(np.uint8).T.ravel(), "i": np.concatenate([(back >> b & 255).astype(np.uint8) for b in (0, 8, 16)])}
-info = {"n": len(v), "t": len(f), "lo": lo.round(4).tolist(), "size": (hi - lo).round(4).tolist(), "parts": [int(x) * 3 for x in cut], "arrays": {}}; at, blob = 0, []
-for k, a in arrays.items(): b = a.tobytes(); info["arrays"][k] = [at, len(b)]; blob.append(b); at += len(b)
-j = json.dumps(info, separators=(",", ":")).encode(); z = gzip.compress(struct.pack("<I", len(j)) + j + b"".join(blob), 9); o = f"{G.HERE}/../../../public/real/west-rock.bin"; open(o, "wb").write(z); say("file", len(z) // 1024, "KB; parts", info["parts"])
+def save(v, n, m, out, f, x):
+    ct = v[f].mean(1); ro = np.hypot(ct[:, 0] - G.OJO[0], ct[:, 2] - G.OJO[1]); part = np.where(ro < 3.2, 3, np.where(ct[:, 1] < -.05, 0, np.where(ct[:, 0] > -.5, 1, 2))); ff, cut = [], [0]
+    for k in range(4): w = walk(f[part == k]); ff.append(w); cut.append(cut[-1] + len(w))
+    f = np.concatenate(ff); i = f.ravel(); _, first = np.unique(i, return_index=True); order = i[np.sort(first)]; mm = np.full(len(v), -1); mm[order] = np.arange(len(order)); f = mm[f]; v, n, m, out = v[order], n[order], m[order], out[order]
+    lo, hi = v.min(0), v.max(0); Q = np.round((v - lo) / (hi - lo) * 16383).astype(np.int32); T = np.clip(np.round(out / S * 8192), 0, 8191).astype(np.int32); idx = f.ravel(); high = np.maximum.accumulate(np.concatenate([[-1], idx]))[:-1] + 1; back = (high - idx).astype(np.int32)
+    delta = lambda a: np.diff(a.astype(np.int32), axis=0, prepend=a[:1] * 0).astype(np.int32)
+    def split(a): u = (np.where(a >= 0, a * 2, -a * 2 - 1)).astype(np.uint16); return np.concatenate([(u & 255).astype(np.uint8), (u >> 8).astype(np.uint8)])
+    arrays = {"p": np.concatenate([split(delta(Q[:, k])) for k in range(3)]), "uv": np.concatenate([split(delta(T[:, k])) for k in range(2)]), "n": (delta(octa(n)) & 255).astype(np.uint8).T.ravel(), "m": (delta(np.round(m * 15)) & 255).astype(np.uint8).T.ravel(), "i": np.concatenate([(back >> b & 255).astype(np.uint8) for b in (0, 8, 16)])}
+    info = {"n": len(v), "t": len(f), "lo": lo.round(4).tolist(), "size": (hi - lo).round(4).tolist(), "parts": [int(x) * 3 for x in cut], "arrays": {}}; at, blob = 0, []
+    for k, a in arrays.items(): b = a.tobytes(); info["arrays"][k] = [at, len(b)]; blob.append(b); at += len(b)
+    j = json.dumps(info, separators=(",", ":")).encode(); z = gzip.compress(struct.pack("<I", len(j)) + j + b"".join(blob), 9); o = f"{G.HERE}/../../../public/real/west-rock{x}.bin"; open(o, "wb").write(z); say("file", len(z) // 1024, "KB; parts", info["parts"])
+save(v, n, m, out, f, "")
+# for phones fewer faces between the same points: the light map stays right for both
+import meshoptimizer as mo, meshoptimizer.simplifier as ms
+ms.lib.meshopt_simplifyWithAttributes.argtypes = [C.c_void_p, C.c_void_p, C.c_size_t, C.c_void_p, C.c_size_t, C.c_size_t, C.c_void_p, C.c_size_t, C.c_void_p, C.c_size_t, C.c_void_p, C.c_size_t, C.c_float, C.c_uint, C.c_void_p]; ms.lib.meshopt_simplifyWithAttributes.restype = C.c_size_t
+F = np.zeros(f.size, np.uint32); at = np.ascontiguousarray(np.concatenate([n * .5, m[:, [2, 3, 4, 5]] * .3], 1), np.float32); k = mo.simplify_with_attributes(F, np.ascontiguousarray(f.ravel(), np.uint32), np.ascontiguousarray(v, np.float32), at, np.ones(at.shape[1], np.float32) * .12, target_index_count=PH * 3, target_error=1.); g = F[:k].reshape(-1, 3).astype(np.int64)
+use = np.unique(g); mm = np.full(len(v), -1); mm[use] = np.arange(len(use)); save(v[use], n[use], m[use], out[use], mm[g], "-s")
