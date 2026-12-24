@@ -23,7 +23,7 @@ const PAINT = hex("#f3efe6"), LIME = hex("#f4efe2"), OAK: RGB = [0.76, 0.54, 0.3
 const P = Math.PI, at = (who: string, x: number, z: number, rot: number, move: string, wear: Spot["wear"], more: Partial<Spot> = {}): Spot => ({ who, x, z, rot, move, calm: 0.8, t: (x * 7 + z * 3 + 50) % 9, wear, ...more });
 const people: Spot[] = [
   at("frank", 6.3, 4.1, -P / 2, "sit", { top: "#a7b596", bottom: "#6a5a48" }, { seat: 0.445 }), at("maggie", 6.3, 3.4, -P / 2, "sitTalk", { top: "#c98263", bottom: "#efe4d0" }, { seat: 0.445 }), at("pili", -4.5, 0.55, P, "hip", { top: "#d9a04a", bottom: "#4a5a50" }), at("luis", -3.7, 3.85, P - 0.1, "shift", { top: "#f2ead8", bottom: "#5f6a56" }),
-  at("beto", -5.8, 4.9, -P / 2, "sit", { top: "#7f93a0", bottom: "#4a4038" }, { seat: 0.445 }), at("lucy", 3.05, -2.2, P + 0.1, "shift", { top: "#2b5c45", bottom: "#efe4d2" }, { hold: "phone" }), at("ana", 4.2, 0.5, -0.45, "shift", { top: "#ecc3b4", bottom: "#ecc3b4" }),
+  at("beto", -5.8, 4.9, -P / 2, "sit", { top: "#7f93a0", bottom: "#4a4038" }, { seat: 0.445, busy: { do: "listen", with: [-6.64, 4.9, 1.07] } }), at("lucy", 3.05, -2.2, P + 0.1, "shift", { top: "#2b5c45", bottom: "#efe4d2" }, { hold: "phone" }), at("ana", 4.2, 0.5, -0.45, "shift", { top: "#ecc3b4", bottom: "#ecc3b4" }),
 ];
 const { dolor, panza, piel, higiene, bebe, vida, cura } = PACKS;
 /** The word over a shelf, beside it what one finds there; the paint has come off its lower edge here and there. */

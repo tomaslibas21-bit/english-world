@@ -90,8 +90,9 @@ class Figure:
         for v, m in ((s.raised, np.eye(3)), (s.up, a), (s.sit, b)): v += d @ m.T
     def wears(s, H):
         """A head after a portrait (folk_heads.py) in the place of their own, after the clothes are on: from the collar down everything stays as it was."""
-        d = np.zeros((len(s.up), 3)); d[H["i"].astype(int)] = H["d"] / 1e5; a = s._first_moves["head"][:3, :3]; b = s._then_moves["head"][:3, :3] @ a
-        for v, m in ((s.raised, np.eye(3)), (s.up, a), (s.sit, b)): v += d @ m.T
+        i = H["i"].astype(int); d = H["d"] / 1e5; W = s.W0[i] / np.maximum(s.W0[i].sum(1, keepdims=True), 1e-9); A = np.array([s._first_moves[b][:3, :3] for b in s.names]); B = np.array([s._then_moves[b][:3, :3] for b in s.names]) @ A
+        s.raised[i] += d
+        for v, M in ((s.up, A), (s.sit, B)): v[i] += np.einsum("nb,bij,nj->ni", W, M, d)  # (each point as its own bones turn it: standing and sitting the neck goes over into the chest at the same place)
         e = s.up[group("helper-l-eye")]; s.eye = (e.max(0) + e.min(0)) / 2; s.eye_r = np.ptp(e[:, 1]) / 2; ear = s.up[:N][touched("ears/l-ear-scale-incr", .03)[:N]]; J = s.J; J["lids"] = np.array([0, s.eye[1], s.eye[2]]); J["jaw"] = np.array([0, ear[:, 1].mean() - .004, ear[:, 2].max() + .006])
         for x in ("lids", "jaw"): s.at[x] = (s._then_moves["head"] @ np.r_[J[x], 1])[:3]
         s.joints = np.array([J[x] for x in BONES]); s.sat = np.array([s.at[x] for x in BONES]); s.head_ = H

@@ -26,7 +26,7 @@ const LIME = hex("#f3eadb"), TILE = hex("#a8c0a9"), OAK: RGB = [0.74, 0.5, 0.29]
 const P = Math.PI, at = (who: string, x: number, z: number, rot: number, move: string, wear: Spot["wear"], more: Partial<Spot> = {}): Spot => ({ who, x, z, rot, move, calm: 0.8, t: (x * 7 + z * 3 + 50) % 9, wear, ...more });
 const people: Spot[] = [
   at("ana", -3, -2.56, P, "sit", { top: "#f0e2d2", bottom: "#7a4334" }, { seat: 0.52 }), at("lucy", 1, -2.56, P, "sitTalk", { top: "#8f9f7f", bottom: "#efe4d2", hair: "#5e4a3a" }, { seat: 0.52, busy: { do: "phone" } }), at("mark", 1.27, -1.99, P + 0.4, "talkB", { top: "#20242a", bottom: "#d8c7a4" }, { busy: { do: "wipe", desk: [1.21, 0.36], tint: "#f4ecdc" } }),
-  at("maggie", -5.22, -0.6, P / 2, "sit", { top: "#d9a04a", bottom: "#efe4d0" }, { seat: 0.44 }), at("sophie", 4.28, 3.0, P, "sit", { top: "#efe6d8", bottom: "#b9694a" }, { seat: 0.44, hold: undefined }), at("ines", -3.3, 1.97, P, "sitTalk", { top: "#d59a86", bottom: "#4a5560" }, { seat: 0.455 }), at("pili", -3.3, 0.43, 0, "sitTalk", { top: "#2f3a3a", bottom: "#2f3a3a" }, { seat: 0.455 }),
+  at("vera", -5.22, -0.6, P / 2, "sit", { top: "#d9a04a", bottom: "#efe4d0" }, { seat: 0.44, busy: { do: "phone", lean: -0.22 } }), at("sophie", 4.28, 3.0, P, "sit", { top: "#efe6d8", bottom: "#b9694a" }, { seat: 0.44, hold: undefined }), at("ines", -3.3, 1.97, P, "sitTalk", { top: "#d59a86", bottom: "#4a5560" }, { seat: 0.455 }), at("pili", -3.3, 0.43, 0, "sitTalk", { top: "#2f3a3a", bottom: "#2f3a3a" }, { seat: 0.455 }),
 ];
 const HAIR = [hex("#a8433f"), hex("#d98b7c"), hex("#8f2f45"), hex("#e9c7b4"), hex("#c2613c"), hex("#7a4334"), hex("#d9a04a"), hex("#b98fa0"), hex("#8f9f7f"), hex("#f0dcc8")];
 export const salon: RoomSpec = {

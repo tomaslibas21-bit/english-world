@@ -6,9 +6,9 @@ import { BAND, EIGHTH, STICK, gaze, hand, instrument, mallet, placed, type Plays
 import { pick } from "./folk/deeds";
 import { Life, type Busy, type Place } from "./folk/doing";
 import { MEAN, lin, looks, setLamp, type Looks, type Pictures } from "./folk/look";
-import { rests, softer, unpack, whole, type Figure, type N3, type Lod, type Stance } from "./folk/shape";
+import { Girth, rests, softer, unpack, whole, type Figure, type N3, type Lod, type Stance } from "./folk/shape";
 import { dress } from "./cars/puppet";
-import { Hand, twist, type Grip } from "./hands";
+import { GRIPS, Hand, twist, type Grip } from "./hands";
 import * as THREE from "three";
 import { PACE } from "./pace";
 import { type Tier } from "./materials";
@@ -93,7 +93,7 @@ export class One {
       if (walk) { const V = s.mill ?? this.v, w = ss(0.12, 0.75, V); if (w < 1) this.sample(s.way || s.mill ? C.wait : C[s.move], this.t * 0.9, 1); if (w > 0) { this.go += (V * dt) / (walk.metres * this.size); this.sample(walk, this.go * walk.sec, w); } } else this.sample(C[s.move] ?? C.wait, this.t, 1);
       for (let b = 0; b < S; b++) B[b].quaternion.set(this.Q[b * 4], this.Q[b * 4 + 1], this.Q[b * 4 + 2], this.Q[b * 4 + 3]); B[0].position.set(this.rest[0].x + this.m[0], this.rest[0].y + this.m[1], this.rest[0].z + this.m[2]);
       if (this.calm && !walk) { const id = qa.identity(), c = this.calm; for (const b of [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 18, 19, 20, 21]) B[b].quaternion.slerp(id, b === 4 || b === 5 ? c * 0.5 : c); B[0].position.set(this.rest[0].x + this.m[0] * (1 - c), this.rest[0].y + this.m[1] * (1 - c), this.rest[0].z + this.m[2] * (1 - c)); }
-      if (s.lie) this.lying(); else if (s.play) this.playing(s.play, dt); else if (s.move === "ground") this.down(); else if (!walk) this.planted();
+      if (s.lie) this.lying(); else if (s.play) this.playing(s.play, dt); else if (s.move === "ground") this.down(); else if (!walk) this.planted(); else this.stepped();
     }
     if (L) {
       const c = Math.cos(this.rot), n = Math.sin(this.rot), own = (x: number, y: number, z: number, o: THREE.Vector3) => { const dx = x - this.x, dz = z - this.z; return o.set((dx * c - dz * n) / this.size, y / this.size, (dx * n + dz * c) / this.size); }, y0 = this.root.position.y; if (!this.settled) { /* (they are at it already when one first sees them: nobody has to bend forward yet) */ this.settled = true; for (let i = 0; i < 12; i++) { this.talk(L, 0.16, own, y0); L.update(0.16, B, null); } } this.talk(L, dt, own, y0); if (this.passes && !this.heed) L.look = own(this.passes.x, 0.95, this.passes.z, this.eyeTo); L.heed = this.heed && me ? own(me.x, me.y - y0 + 1.62, me.z, this.heedAt) : null; L.update(dt, B, me && !s.quiet ? own(me.x, me.y - y0 + 1.6, me.z, this.meAt) : null); dress(L.p, B); B[42].quaternion.setFromAxisAngle(X, L.lid); B[43].quaternion.setFromAxisAngle(X, L.jaw); this.L.gaze.set(Math.sin(L.eyes.x), Math.sin(L.eyes.y), 0.44 - L.lid * 1.15, 0);
@@ -144,6 +144,20 @@ export class One {
     H.forEach((h, i) => { const q = this.hands[i], F = h.F.transformDirection(M), N = h.N.transformDirection(M), e = q.turn(F, N, new THREE.Quaternion()), to = h.at.applyMatrix4(M); this.grip(i as 0 | 1, h.grip); if (h.tip >= 0) q.tip(h.tip, va); else va.copy(q.along).multiplyScalar(0.080).addScaledVector(q.palm, 0.030).addScaledVector(q.thumb, 0.006).addScaledVector(this.stick(q, vb), STICK - 0.09); this.reach(i ? 15 : 7, to.sub(va.applyQuaternion(e)), h.pole, new THREE.Vector3(0, 0, -1), e); });
   }
   /** standing: both feet stay where they are (the recorded people step about by up to half a metre), the hips go a little from one to the other */
+  private stepped() {
+    // (walking: no shoe goes into the ground, one of the two always carries, and the toes lie flat while the heel comes up)
+    const B = this.bones, R = this.f.joints, LEG = [10, 18].map((a) => { const J = R[a + 2], T = R[a + 3], f = this.place(a + 2, new THREE.Vector3()), e = this.whole(a + 2, new THREE.Quaternion()), high = Math.asin(Math.max(-1, Math.min(1, vb.set(0, 0, 1).applyQuaternion(e).y))) - 0.42, d = vb.set(0, 0, 1).applyQuaternion(high > 0 ? e.multiply(qa.setFromAxisAngle(X, high)) : e) /* (toes up when the heel comes down, but not like a soldier) */, up = qb.setFromEuler(new THREE.Euler(-Math.asin(Math.max(-1, Math.min(1, d.y))), Math.atan2(d.x, d.z), 0, "YXZ")), level = e.slerp(up, 0.9 * ss(0.10, 0.03, f.y - J[1])) /* (near the ground a foot doesn't tip over sideways) */, y = (x: number, z: number) => va.set(x, -J[1], z).applyQuaternion(level).y + f.y; return { a, J, T, f, e, low: Math.min(y(0, -0.072), va.set(T[0] - J[0], T[1] - J[1], T[2] - J[2]).applyQuaternion(e).y + f.y - T[1]) }; }), down = Math.max(0, Math.min(LEG[0].low, LEG[1].low)); if (down) B[0].position.y -= down;
+    for (const { a, J, T, f, e, low } of LEG) {
+      const up = Math.max(0, down - low), kn = this.place(a + 1, new THREE.Vector3()), hp = this.place(a, new THREE.Vector3()); if (up <= 0.0005) B[a + 2].quaternion.copy(this.whole(a + 1, qc).invert().multiply(e)); if (up > 0.0005) { f.y += up - down; this.reach(a, f, kn.sub(hp.add(f).multiplyScalar(0.5)).add(vb.set(0, 0, 0.12)), new THREE.Vector3(0, 0, 1), e); }
+      // (the tip of the shoe, as the toes are bent now, and lying flat)
+      const at = va.set(T[0] - J[0], T[1] - J[1], T[2] - J[2]).applyQuaternion(e).y + f.y - (up > 0.0005 ? 0 : down), q = qa.copy(e).multiply(B[a + 3].quaternion), tip = vb.set(0, -T[1], 0.100).applyQuaternion(q).y + at; if (tip > 0) continue; vb.set(0, 0, 1).applyQuaternion(e); const flat = qb.setFromAxisAngle(Y, Math.atan2(vb.x, vb.z)); B[a + 3].quaternion.copy(qc.copy(e).invert().multiply(flat));
+    }
+    // (a hand that swings along turns its palm to the thigh and passes beside it, not through it)
+    const L = this.life; if (L) for (const s of [0, 1] as const) {
+      if (!L["free"][s]) continue; const a = s ? 15 : 7, sd = s ? -1 : 1, paw = L["paw"][s], w = this.place(a + 2, new THREE.Vector3()), e = this.whole(a + 2, new THREE.Quaternion()), along = paw.along.clone().applyQuaternion(e).normalize(), palm = paw.palm.clone().applyQuaternion(e), to = new THREE.Vector3(-sd, 0, -0.35).addScaledVector(along, sd * along.x + 0.35 * along.z).normalize(); palm.addScaledVector(along, -palm.dot(along)).normalize();
+      e.premultiply(qa.setFromAxisAngle(along, Math.atan2(va.crossVectors(palm, to).dot(along), palm.dot(to)) * 0.9)); const tip = along.multiplyScalar(0.16).add(w), need = Math.abs(L["aside"](s, Math.min(tip.y, w.y), Math.max(tip.y, w.y), 0.044)) + sd * B[0].position.x, off = Math.max(0, need - Math.min(sd * tip.x, sd * w.x)), el = this.place(a + 1, new THREE.Vector3()), sh = this.place(a, new THREE.Vector3()); w.x += sd * off; this.reach(a, w, el.sub(sh.add(w).multiplyScalar(0.5)).add(vb.set(sd * 0.03, 0, -0.03)), new THREE.Vector3(0, 0, -1), e);
+    }
+  }
   private planted() {
     const B = this.bones, R = this.f.joints, m = this.m, odd = Math.floor(Math.abs(this.x * 7 + this.z * 3)) % 2 ? 1 : -1; B[0].position.set(this.rest[0].x + Math.max(-0.05, Math.min(0.05, m[0] * 0.3)), this.rest[0].y - 0.012 + Math.max(-0.02, Math.min(0.004, m[1] * 0.3)), this.rest[0].z + Math.max(-0.04, Math.min(0.04, m[2] * 0.3)));
     // (and they hold themselves nearly upright: with still feet the recorded swaying would look like falling over)
@@ -157,10 +171,15 @@ export class One {
     for (const a of [7, 15]) { const h = this.place(a + 2, new THREE.Vector3()); if (h.y > 0.22) continue; const el = this.place(a + 1, new THREE.Vector3()), sh = this.place(a, new THREE.Vector3()), e = this.whole(a + 2, new THREE.Quaternion()); h.y = Math.max(0.045, h.y * 0.4); this.reach(a, h, el.sub(sh).add(vc.set(0, 0, -0.2)), new THREE.Vector3(0, 0, -1), e); }
   }
   /** back on a lounger: legs out, one knee a little up, a hand behind the head or on the belly */
+  private round: Girth | null = null;
   private lying() {
     const B = this.bones, k = 1 / this.size, len = this.rest[11].length() + this.rest[12].length(), br = Math.sin(this.t * 1.1) * 0.012; for (let i = 0; i < S; i++) B[i].quaternion.identity(); B[0].position.set(0, this.s.seat! * k + 0.105, 0); B[0].quaternion.setFromAxisAngle(X, -0.92); B[1].quaternion.setFromAxisAngle(X, 0.06 + br); B[3].quaternion.setFromAxisAngle(X, 0.05); B[4].quaternion.setFromAxisAngle(X, 0.22); B[5].quaternion.setFromAxisAngle(X, 0.16).multiply(qa.setFromAxisAngle(Y, 0.25 * Math.sin(this.t * 0.13 + this.x)));
     const odd = Math.floor(Math.abs(this.x) * 7) % 2; for (const [a, sd] of [[10, 1], [18, -1]]) { const j = this.place(a, new THREE.Vector3()), bent = (a === 10) === !odd; this.reach(a, new THREE.Vector3(j.x + sd * 0.02, this.s.seat! * k + 0.065, j.z + len * (bent ? 0.80 : 0.985)), new THREE.Vector3(sd * 0.15, 1, 0.1), new THREE.Vector3(0, 0, 1), new THREE.Quaternion().setFromAxisAngle(X, -0.75).premultiply(new THREE.Quaternion().setFromAxisAngle(Y, sd * 0.25))); }
-    for (const [a, sd] of [[7, 1], [15, -1]]) { const h = this.place(5, new THREE.Vector3()), p = this.place(0, new THREE.Vector3()); if ((a === 7) === !!odd) this.reach(a, h.add(vc.set(sd * 0.07, 0.03, -0.10)), new THREE.Vector3(sd, 0.45, 0.1), new THREE.Vector3(0, 0, -1), new THREE.Quaternion().setFromAxisAngle(vc.set(0, 0, 1), sd * 2.0)); else this.reach(a, p.add(vc.set(sd * 0.06, 0.17, -0.06)), new THREE.Vector3(sd, -0.1, -0.35), new THREE.Vector3(0, 0, -1), new THREE.Quaternion().setFromRotationMatrix(ma.makeBasis(new THREE.Vector3(0, sd, 0), new THREE.Vector3(sd * 0.8, 0, -0.6), new THREE.Vector3(-0.6, 0, -sd * 0.8 * sd)))); }
+    for (const [a, sd] of [[7, 1], [15, -1]]) { const h = this.place(5, new THREE.Vector3()), p = this.place(0, new THREE.Vector3()); if ((a === 7) === !!odd) this.reach(a, h.add(vc.set(sd * 0.07, 0.03, -0.10)), new THREE.Vector3(sd, 0.45, 0.1), new THREE.Vector3(0, 0, -1), new THREE.Quaternion().setFromAxisAngle(vc.set(0, 0, 1), sd * 2.0)); else {
+        // (flat on the belly, over whatever they wear there)
+        const R = this.f.joints, G = (this.round ??= new Girth(this.K.girth(this.s.who, "up"), R[0])), i = sd > 0 ? 0 : 1, w = this.hands[i], y = R[0][1] + 0.15, z = R[0][2] + Math.max(...[-0.4, -0.2, 0, 0.2, 0.4].map((e) => G.reach(y, e) * Math.cos(e))), q = this.whole(2, new THREE.Quaternion()), F = new THREE.Vector3(-sd * 0.93, 0.36, 0).applyQuaternion(q), N = new THREE.Vector3(0, 0, -1).applyQuaternion(q), at = new THREE.Vector3(sd * 0.03 - R[2][0], y - R[2][1], z - R[2][2]).applyQuaternion(q).add(this.place(2, new THREE.Vector3()));
+        this.grip(i as 0 | 1, GRIPS.open); this.reach(a, at.addScaledVector(F, -0.075).addScaledVector(N, -(this.f as unknown as { paw: number[][] }).paw[i][0] - 0.006), new THREE.Vector3(sd, -0.35, -0.25), new THREE.Vector3(0, 0, -1), w.turn(F, N, new THREE.Quaternion()));
+      } }
   }
   /** along their way round; they slow down behind others and step aside for you */
   stroll(dt: number, all: { x: number; z: number }[], me: THREE.Vector3 | null) {

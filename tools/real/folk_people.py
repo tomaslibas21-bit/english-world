@@ -102,3 +102,18 @@ FOLK = {
     "nacho": who(M, .85, .46, 1.67, "mx", "#a8734c", "long face .3, hooked .3, big ears .4, lean face .4, aged .4", H("fringe"), "#ddd8d0", ("shirt", "#f6f2e8", dict(vee=.08, ease=.8)), ("trousers", "#26282c", dict(wide=1.0)), ("loafer", "#3a2618"), [("hat", "#e9dcb8"), ("moustache", "#e2ddd5")], muscle=.44, age=.9),
     "kiko": who(M, .20, .50, 1.77, "dark", "#6f4731", "broad nose .4, lips .4, long face .2", H("crop"), "#15110f", ("shirt", "#f6f2e8", dict(vee=.08, ease=.8)), ("trousers", "#26282c", dict(wide=.95)), ("loafer", "#2a1c14"), [("hat", "#e2cf9e")], muscle=.62, beard=.8),
 }
+# Whose face after which photo-like portrait (folk_heads.py; `guest0` … `guest9` are invented people): one of them, or a second one laid over it (`mix`: how much of it is in the skin,
+# `shape`: in the bones, else as much). `tone`: the skin's colour, else the portrait's own; `calm`: how much of what is redder than the rest goes; `bald`: no hair on the forehead's
+# upper part; `eyes`: the iris.
+FACES = dict(
+    sophie=dict(of="guest0"), ines=dict(of="guest2"), rosa=dict(of="guest1"), luis=dict(of="guest5"), gael=dict(of="guest7", calm=.5, eyes="#434f55"), rene=dict(of="guest8"), beto=dict(of="guest6"),
+    ana=dict(of="guest0", mix=("guest2", .40), tone="#b07a52"), pili=dict(of="guest4", mix=("guest3", .35), tone="#c68e63"), itzel=dict(of="guest0", mix=("guest4", .35), shape=.50, tone="#a8714a"),
+    lucy=dict(of="guest3", mix=("guest0", .50), tone="#d9ac88", eyes="#4a4930"), surf=dict(of="guest2", mix=("guest0", .50), tone="#a06a42"), vera=dict(of="guest2", mix=("guest3", .45), tone="#8c5a3a"),
+    dot=dict(of="guest4", tone="#aa754c"), maggie=dict(of="guest3", mix=("guest1", .42), eyes="#404b50"), mrs_lee=dict(of="guest1", mix=("guest4", .40), tone="#a2724a"), tona=dict(of="guest1", mix=("guest2", .32), tone="#9c6a4e"),
+    teo=dict(of="guest5", mix=("guest8", .35), tone="#a4704a"), mark=dict(of="guest5", mix=("guest7", .45), tone="#bd855a"), kiko=dict(of="guest8", mix=("guest5", .40), tone="#6f4731"),
+    st_polo=dict(of="guest5", mix=("guest6", .14), shape=.55, tone="#a06b45"), chema=dict(of="guest6", mix=("guest8", .38), tone="#9c6844"), vinnie=dict(of="guest9", mix=("guest1", .42), tone="#b9805a"), nacho=dict(of="guest9"), frank=dict(of="guest9", mix=("guest3", .36), tone="#d3a07c", bald=1, eyes="#404b50"),
+)
+for k_, v_ in FACES.items():
+    FOLK[k_]["head"] = v_
+    if v_["of"] == "guest6": FOLK[k_]["extra"] = [e for e in FOLK[k_]["extra"] if (e[0] if isinstance(e, tuple) else e) != "moustache"]  # (he has his own)
+    if "eyes" in v_: FOLK[k_]["eyes"] = v_["eyes"]
