@@ -27,7 +27,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town station platform | `town-station.jpg` | town-4 | 6.8 | 5 | 22:20 | no sun reaches the platform (the house stands before it): the photograph's spots of light can't be there; pale walls and sky in the panes |
 | town Las Palmas, south |  | town-4 | 7.4 | 4 |  | lawns across from the station are empty; walls beside the shop a little flat; new coach ends and hydrants wait for their light |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 7.9 | 3 |  | the machines are very clean, scratches at the edges |
-| town pharmacy, clinic, side streets |  | town-4 | 7.2 | 5 | 22:42 | their walls are plain between the windows; no broken shade of leaves on the pharmacy's pavement; the jeep in the side street is heavy on phones |
+| town pharmacy, clinic, side streets |  | town-4 | 7.6 | 6 |  | the pharmacy's pavement lies in its own shade (no leaves' spots can fall there); the jeep in the side street is heavy on phones |
 | game lotería |  | review-13, review-15 | 7.4 | 4 |  | faces under the canopy a little flat, two empty chairs in front; the computer's picture not seen (does not fit into this machine) |
 | game cinema |  | review-13, review-15 | 7.5 | 5 | | nobody laughs or turns to a neighbour; the walls beside the screen are bare |
 | game photo walk |  | review-13, review-15 | 7.1 | 4 |  | the first card covers a third of a phone; the picture itself shows no edge of the phone held up |
