@@ -25,7 +25,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 5.9 | 2 | 21:07 |  |
 | room police | `room-police.jpg` | review-14 | 6.0 | 3 | 21:20 |  |
 | town station platform | `town-station.jpg` | town-4 | 7.3 | 4 |  | no spots of sun on the floor (no tree before the bays); the coach is a plain white box |
-| town Las Palmas, south |  | town-4 | 6.0 | 3 |  |  |
+| town Las Palmas, south |  | town-4 | 6.0 | 3 | 21:21 |  |
 | town pharmacy, clinic, side streets |  | town-4 | 6.0 | 3 |  |  |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 6.0 | 2 | 21:07 |  |
 | game lotería |  | review-13, review-15 | 6.0 | 2 |  |  |
