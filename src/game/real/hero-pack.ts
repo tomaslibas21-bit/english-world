@@ -3,7 +3,7 @@
 import type { FaceMap } from "./hero-skin";
 type N3 = [number, number, number];
 export interface HeroInfo {
-  /** what is where on the face (hero-skin.ts) */ face: FaceMap; bones: string[]; parents: number[]; joints: N3[]; morphs: Record<string, number>; parts: { jaw: N3 }; man: boolean; /** how high they stand on their soles (m) */ lift: number; hc: N3; belt: number; vpt: number; neck: N3; buttons?: number[][];
+  /** what is where on the face (hero-skin.ts) */ face: FaceMap; bones: string[]; parents: number[]; joints: N3[]; morphs: Record<string, number>; parts: { jaw: N3 }; man: boolean; /** how high they stand on their soles (m) */ lift: number; hc: N3; belt: number; vpt: number; neck: N3; buttons?: number[][]; /** the lids' edges: points of the skin from the nose outwards */ rim?: Record<"l" | "r", { up: number[]; low: number[] }>;
   cloth: Record<string, { n: number; d: number }>; clips: Record<string, { n: number; sec: number; metres: number; on: { l: [number, number]; r: [number, number] } }>;
   eye: Record<"l" | "r", { c: N3; r: number }>; ears: Record<"l" | "r", { lo: N3; hi: N3 }>; head: { lo: N3; hi: N3 }; arrays: Record<string, unknown>;
 }

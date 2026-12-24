@@ -1,0 +1,45 @@
+# A head that is the person in the pictures
+
+Three pictures of a made-up person, one head of the MakeHuman mesh, and the head becomes that person: first its shape, then its skin.
+Used for the two main characters (`tools/real/face/hero.py`, `hero_sheet.py`); `shape.py` and `skin.py` take any head and any pictures.
+**Only people made by the picture generator, never a photograph of somebody real.**
+
+## The pictures
+- `<who>-front.png`, `<who>-3q.png` (turned about 30 degrees to one side), `<who>-side.png` (looking to the right, seen from its right). About 1100 x 1400
+  points, the face filling them (6 to 7 points a mm), plain light grey behind, soft light without shadows, the same moles in all three, hair combed back,
+  ears free, no jewellery. Ask for "the same person" each time; small differences between them do no harm.
+- What the generator calls a side view is seen from 75 to 80 degrees, not 90: the tools find that out by themselves.
+
+## Once
+`bash tools/real/face/setup.sh DIR` gets the finder of 468 face points (MediaPipe, Apache 2.0); then `export FACE=DIR`.
+
+## 1. Shape: `shape.py JOB.json`
+The job is described at the top of the file: the head's points, faces and how freely each point may move, and per view the picture, our own drawing from the same
+place, and that place. It finds the points in both, works out where each picture was taken from, and gives the smoothest set of moves that brings our points onto
+the picture's. What the finder gets wrong it gets wrong in both, so it falls out. Draw our head **at rest, without a smile, without glasses**. Two or three rounds
+(move, build, draw, again) bring the middle difference under 0.5 mm. It stays there; more rounds change nothing.
+
+Read by hand, once per person (pictures with a grid of pixels help), because the finder does not see them well:
+- the ears: up to 31 marks, `EAR` in `lib.py` says which point of the mesh each one is; in every view that shows the ear. They matter: MakeHuman's ears sit
+  12 mm too far back, and then the cheek looks long and empty from three quarters. From the front edge of the ear to under the nose it is about 128 mm for men, 120 for women.
+- the lids: a few points along each edge, in mm from the middle of the iris (`man-points.json` shows how);
+- in the side view the eye's outer corner, the corner of the mouth, the back of the nostril's wing. The outline of nose, lips and chin is read by itself.
+
+How far away a picture was taken cannot be told from its points: everything is taken as 1.5 m, or the numbers run off from round to round.
+
+## 2. Skin: `skin.py JOB.json`
+Every spot of the head's sheet looks up where the pictures show it. Pictures are bent a little so that all points lie on the head's own (lips, lids and nostrils
+too: tie them, or white of the eye lands on a lid). Their light is taken out, the views are laid over each other, large patches softly and fine things within a few
+mm; the side nobody sees is taken from the other one, without its moles.
+- `film.json` says what the game's light and film make of a skin colour. Another film or another skin material: measure it again (plain colours on the head, one
+  drawing each), or everything comes out too pale or too orange.
+- `colour` is what the skin shall look like on average in even white light.
+- `tune`: draw the head once with the first sheet, bare, from the pictures' own places, and give those drawings back. The tool compares patch by patch and corrects
+  the sheet. This is what makes the skin right: before, ours was 15 to 22 (of 255) off in green and blue, afterwards it is level.
+- Pores, relief and gloss are made from the same sheet when the game draws it (`hero-skin.ts`, `uPic`): nothing more to download.
+
+## Afterwards
+- Hair starts where the pictures have it: read the hairline off the sheet's hair mask (angle round the head, height over the pupils).
+- The sheet shows brows already: only a few fine hairs on top (`brows(..., painted)`), otherwise they lie there like a mat.
+- Lashes grow from the drawn edge of the lid, each eye by itself (`lidLashes`).
+- Inside the nostrils the mesh needs its own darkness (ambient shade), or skin colour shows in there.

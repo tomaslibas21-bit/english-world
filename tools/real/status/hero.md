@@ -26,6 +26,13 @@ Done
   places drawn when they are made (`hero-skin.ts`: nothing to download), hairlines lower, his ridge of the brow over the eyes.
   The shape comes from `tools/real/hero_face.py`: all measures are in one table there. Both are true to life in the sun and in
   the shade, on phones too.
+- Faces and skin from the pictures of two made-up people (24 December, evening; how to: `briefs/face.md`, tools: `face/`). The heads are moved
+  spot by spot until the finder's 468 points lie on the pictures' from in front, three quarters and the side (middle difference 0.4 to 0.6 mm; before: 2 to 3),
+  lids by hand-read points, ears by 31 marks (they stood 12 mm too far back), lips straight from the pictures; her mouth is half the calm close-up, half the older picture.
+  The skin is the pictures' own: pores, moles, stubble, brows, lines of the lips, laid on one sheet per person (`hero-*-face.webp`, phones `-s`), their light taken out, their
+  colours tuned against our own drawing. `hero-skin.ts` makes relief and gloss from it. On top grow only a few fine brow hairs and the lashes, which stand on the drawn edge of the lid.
+- His hairline, temples and sideburns are the pictures' too (`EDGE` in `hero-crop.ts`). Her hair: dark at the roots, gold from the ears down, the parting shows only in front and
+  hair runs back over it behind (no more notch at the crown), more air at the temples.
 - His hair falls into strands on top and fades out in the neck; hers lies closer, behind one shoulder and in front of the other.
   His collar is folded down round the neck, his shirt spans the seat behind, his sunglasses rest on the shirt.
 - Standing: weight on one leg (hips to that side, the other knee soft), feet turned out 10 to 12 degrees, knees over the feet:

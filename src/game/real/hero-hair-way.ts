@@ -33,10 +33,12 @@ const round = (x: number, z: number, side: number) => { const a = Math.atan2(x *
 export class Fall {
   private whorl: V3; /** where hair from all over each side of the head gets to at the ears' height, in order (round from the front) */ private at0: [number[], number[]] = [[], []];
   constructor(private C: V3, private EY: number, private dome: Dome, private torso: Shell) { const e = V(0.011, 0.080, -0.026).normalize(); this.whorl = e.multiplyScalar(dome.at(e.x, e.y, e.z)).add(C); }
+  /** the parting shows only in front; from there on hair runs back along the top of the head and lies over it (0 to 1) */
+  private over_(p: V3) { const z = p.z - this.C.z; return ss(0.030, 0.007, Math.abs(p.x - parting(z))) * ss(0.074, 0.050, z) * ss(0.060, 0.080, p.y - this.EY); }
   /** the way hair runs at a place on the head (`n`: out) */
   dir(p: V3, side: number, n: V3, o: V3): V3 {
     const y = (p.y - this.EY) * 1000, z = p.z - this.C.z, zz = z * 1000; let i = 1, j = 1; while (i < 9 && y < ROWS[i]) i++; while (j < 10 && zz < DEEP[j]) j++;
-    const u = clamp((y - ROWS[i - 1]) / (ROWS[i] - ROWS[i - 1]), 0, 1), v = clamp((zz - DEEP[j - 1]) / (DEEP[j] - DEEP[j - 1]), 0, 1), w = (mix(mix(SWEEP[i - 1][j - 1], SWEEP[i - 1][j], v), mix(SWEEP[i][j - 1], SWEEP[i][j], v), u) * Math.PI) / 180;
+    const u = clamp((y - ROWS[i - 1]) / (ROWS[i] - ROWS[i - 1]), 0, 1), v = clamp((zz - DEEP[j - 1]) / (DEEP[j] - DEEP[j - 1]), 0, 1), w = (mix(mix(mix(SWEEP[i - 1][j - 1], SWEEP[i - 1][j], v), mix(SWEEP[i][j - 1], SWEEP[i][j], v), u), 76, this.over_(p)) * Math.PI) / 180 - (side < 0 ? 0.36 : 0.12) * ss(64, 34, y) * ss(-6, 26, zz); // (at her temples it falls more than it is swept back, most on the side that comes over the shoulder)
     // front and sides: outwards and down, swept back
     const l = Math.hypot(n.x, n.y) || 1e-6, x = (n.y / l) * side, yy = (-n.x / l) * side; c_.set(-n.x * -n.z, -n.y * -n.z, -1 + n.z * n.z).normalize(); o.set(x, yy, 0).multiplyScalar(Math.cos(w)).addScaledVector(c_, Math.sin(w));
     // behind: away from the crown, then down, still a little further round to the middle of the back
@@ -50,14 +52,14 @@ export class Fall {
   /** puts a point at its layer; `n`: out */
   private lay(p: V3, top: number, side: number, n: V3): number {
     const { C, EY, dome } = this, y = p.y - EY, sh = 0.022 * ss(0.030, -0.040, y), q = a_.set(0, Math.min(p.y, C.y), C.z - sh), d = b_.subVectors(p, q), r = d.length() || 1e-6; d.divideScalar(r); const a = Math.abs(Math.atan2(d.x, d.z)), el = Math.asin(clamp(d.y, -1, 1));
-    const g = dome.out(p, n), skin = r - g, eq = Math.max(0.007, this.rim(C.y - EY, Math.max(a, 1.571), side, 0) - dome.at(Math.sin(a), 0, Math.cos(a))), part = ss(0.030, 0.0, Math.abs(p.x - parting(p.z - C.z))) * ss(-0.03, 0.0, p.z - C.z);
-    const cap = skin + mix(mix(0.0100, eq, ss(0.85, 2.0, a)), 0.0185, ss(0.1, 1.15, el)) * (1 - 0.30 * part) * mix(0.30, 1, ss(0.004, 0.090, p.distanceTo(this.whorl))), low = this.rim(y, Math.max(a, 1.45), side, sh), w = ss(0.034, 0.000, y), rim = mix(cap, Math.max(low, skin + 0.006), w * ss(0.95, 2.05, a)), in_ = mix(skin + 0.0010, Math.max(rim * 0.46, y > -0.045 ? skin + 0.001 : 0), ss(0.004, -0.060, y));
+    const g = dome.out(p, n), skin = r - g, eq = Math.max(0.007, this.rim(C.y - EY, Math.max(a, 1.571), side, 0) - dome.at(Math.sin(a), 0, Math.cos(a))), part = ss(0.030, 0.0, Math.abs(p.x - parting(p.z - C.z))) * ss(0.052, 0.078, p.z - C.z);
+    const cap = skin + mix(mix(0.0135, eq, ss(0.60, 1.65, a)), 0.0185, ss(0.1, 1.15, el)) * (1 - 0.30 * part) * mix(0.30, 1, ss(0.004, 0.090, p.distanceTo(this.whorl))), low = this.rim(y, Math.max(a, 1.45), side, sh), w = ss(0.034, 0.000, y), rim = mix(cap, Math.max(low, skin + 0.006), w * ss(0.95, 2.05, a)), in_ = mix(skin + 0.0010, Math.max(rim * 0.46, y > -0.045 ? skin + 0.001 : 0), ss(0.004, -0.060, y));
     const R = Math.max(in_, mix(in_, rim, top)); p.copy(q).addScaledVector(d, R); if (y < -0.02) { n.lerp(d, ss(-0.02, -0.06, y)).normalize(); } return Math.max(0, rim - R);
   }
   /** over the head, as far as the ears' height: points with how far on top they lie */
   private over(root: V3, side: number, over: number, st: number) {
     const p = root.clone(), up = this.above(root, side), P = [p.clone()], N = [V()], S = [0], T: number[] = [], D = [0.004], d = V(), n = V(), prev = p.clone(), lvl = (s: number) => clamp(((s + 0.004) / (s + 0.004 + up)) ** 0.62 + over, 0.02, 1.08); let s = 0; this.dome.out(p, N[0]); T.push(0);
-    for (let i = 1; i < 60 && p.y - this.EY > -0.022; i++) { const k = lvl(s) * (1 - Math.exp(-s / 0.011)); this.dir(p, side, N[i - 1], d); p.addScaledVector(d, st); D.push(this.lay(p, k, side, n)); s += p.distanceTo(prev); prev.copy(p); P.push(p.clone()); N.push(n.clone()); S.push(s); T.push(k); }
+    for (let i = 1; i < 60 && p.y - this.EY > -0.022; i++) { const k = lvl(s) * (1 - Math.exp(-s / 0.0085)); this.dir(p, side, N[i - 1], d); p.addScaledVector(d, st); D.push(this.lay(p, k, side, n)); s += p.distanceTo(prev); prev.copy(p); P.push(p.clone()); N.push(n.clone()); S.push(s); T.push(k); }
     return { P, N, S, T, D, up, lvl, a: round(p.x - this.C.x, p.z - this.C.z, side) };
   }
   /** what is needed before the first way: `roots` from all over the scalp */
@@ -71,7 +73,7 @@ export class Fall {
   way(root: V3, side: number, over: number, end: number, st = 0.0085): Way {
     const { C, EY, torso } = this, O = this.over(root, side, over, st), W: Way = { p: [], n: [], s: [], deep: [], off: 0, len: 0, side, front: false }, n = V(), L = this.at0[side < 0 ? 0 : 1], m0 = O.P.length;
     // hair spreads evenly behind the ear instead of running together there: every way turns a little, more and more until the ear
-    { let k = 0; while (k < L.length && L[k] < O.a) k++; const q = clamp(k / L.length, 0, 1), to = mix(2.10, side < 0 ? 3.27 : 3.01, q), da = (to - O.a) * side * 0.85, S = O.S[m0 - 1]; for (let i = 0; i < m0; i++) { const p = O.P[i], w = da * ss(0, 1, S ? O.S[i] / S : 0), x = p.x - C.x, z = p.z - C.z; p.x = C.x + x * Math.cos(w) + z * Math.sin(w); p.z = C.z + z * Math.cos(w) - x * Math.sin(w); if (i) O.D[i] = this.lay(p, O.T[i], side, O.N[i]); W.p.push(p); W.n.push(O.N[i]); W.deep.push(O.D[i]); if (!W.off && p.y - EY < 0.004 && p.z < C.z - 0.024) W.off = O.S[i]; } }
+    { let k = 0; while (k < L.length && L[k] < O.a) k++; const q = clamp(k / L.length, 0, 1), to = mix(1.98, side < 0 ? 3.27 : 3.01, q), da = (to - O.a) * side * 0.85, S = O.S[m0 - 1]; for (let i = 0; i < m0; i++) { const p = O.P[i], w = da * ss(0, 1, S ? O.S[i] / S : 0), x = p.x - C.x, z = p.z - C.z; p.x = C.x + x * Math.cos(w) + z * Math.sin(w); p.z = C.z + z * Math.cos(w) - x * Math.sin(w); if (i) O.D[i] = this.lay(p, O.T[i], side, O.N[i]); W.p.push(p); W.n.push(O.N[i]); W.deep.push(O.D[i]); if (!W.off && p.y - EY < 0.004 && p.z < C.z - 0.024) W.off = O.S[i]; } }
     // from there down
     const sh = 0.022, b = W.p[m0 - 1], y0 = b.y - EY, s0 = O.S[m0 - 1], a0 = round(b.x, b.z - C.z + sh, side), a1 = side < 0 ? mix(2.12, 3.24, clamp((a0 - 2.06) / 1.18, 0, 1)) : mix(2.12, 3.03, clamp((a0 - 1.86) / 1.16, 0, 1)), t0 = O.lvl(s0), r0 = Math.hypot(b.x, b.z - C.z + sh) / (this.rim(y0, a0, side, sh) * mix(0.46, 1, t0)); W.front = side < 0 && a0 + over * 0.8 < 2.27 && t0 > 0.30;
     const x1 = -mix(0.040, 0.142, clamp((a0 - 1.92) / 0.35 + over * 1.5, 0, 1)), thick = 0.004 + 0.030 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => mix(x, x1, ss(y0, -0.215, y)) - 0.020 * clamp(-x1 * 14 - 0.6, 0, 1.3) * Math.exp(-(((y + 0.10) / 0.055) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;

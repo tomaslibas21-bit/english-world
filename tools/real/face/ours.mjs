@@ -1,0 +1,8 @@
+// Pictures of a main character's head at rest in soft light, from given cameras (lib.py `for_page`), for shape.py and for comparisons:
+//   REAL_PORT=5211 node tools/real/face/ours.mjs OUT_DIR man views.json [clay] [nohair]      views.json: [{"name":"front","cam":[x,y,z],"look":[..],"up":[..],"fov":25,"w":678,"h":674}, ...]
+import fs from "node:fs"; import { open, save } from "../browser.mjs";
+const [dir, who, file, ...fl] = process.argv.slice(2), V = JSON.parse(fs.readFileSync(file, "utf8")), on = (f) => fl.includes(f); fs.mkdirSync(dir, { recursive: true });
+const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5211}/real-studio.html?light=even`, { ready: "window.S" });
+await page.evaluate(async ({ who, clay, nohair, bare }) => { const S = window.S; await S.put(who); S.here[0].hero.root.traverse((o) => { if (/^hero-(frame|lens)$/.test(o.name) || ((nohair || clay) && /^hero-(hair|hairs|strands|fine)$/.test(o.name))) o.visible = false; if (bare && o.isMesh && !/^hero-(skin|eye)$/.test(o.name)) o.visible = false; }); for (const o of S.scene.children) if (o.type === "Group" && !o.getObjectByName("hero-man") && !o.getObjectByName("hero-woman")) o.visible = false; }, { who, clay: on("clay"), nohair: on("nohair"), bare: on("bare") });
+for (const [i, v] of V.entries()) { const r = await page.evaluate(({ v, i, ev }) => { const S = window.S; S.cam.up.set(...(v.up ?? [0, 1, 0])); const r = S.shot({ cam: v.cam, look: v.look, fov: v.fov, w: v.w, h: v.h, still: true, back: "#c4cedc", ev, t: i ? 0.02 : 1.4 }); S.cam.up.set(0, 1, 0); return r; }, { v, i, ev: v.ev ?? 2.05 }); save(`${dir}/${who}-${v.name}.jpg`, r.url); }
+await close(); process.exit(0);

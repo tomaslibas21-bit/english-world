@@ -96,11 +96,12 @@ import importlib.util
 def wear_tools():
     src = open(__file__.rsplit("/", 1)[0] + "/hero_wear.py").read(); a = src.index("def refine("); b = src.index("# ---- cutting out"); ns = {"np": np}; exec(src[a:b], ns); return ns["refine"], ns["nrm"]
 refine, nrm = wear_tools()
+RIM = {}
 def pack_body():
     order, vo, m = tidy(F, len(V)); f = m[F[order]]; _, to, mt = tidy(FT[order], len(UV)); used = vo
     # (the sheet's faces keep the body's order)
     ft = FT[order]; u = ft.ravel(); _, i0 = np.unique(u, return_index=True); to = u[np.sort(i0)]; mt = -np.ones(len(UV), int); mt[to] = np.arange(len(to))
-    quant("skin", V[used], 16); cf = back(f); planes("skin_f", cf); planes("skin_t", zig(back(mt[ft]) - cf)); quant("skin_uv", UV[to], 13); wts("skin", WB[used]); lip, lid, nos = hero_face.lines(V); put("skin_nos", np.round(np.pad(nos, (0, len(V) - len(nos)))[used] * 127), "int8"); enc = lambda a: np.clip(np.round(np.where(np.arange(len(V)) < len(a), np.pad(a, (0, len(V) - len(a))), 99.)[used] * 5), -127, 127); put("skin_lip", np.where(np.abs(enc(lip)) >= 127, -127, enc(lip)), "int8"); put("skin_lid", enc(lid), "int8"); morphs = {}
+    quant("skin", V[used], 16); cf = back(f); planes("skin_f", cf); planes("skin_t", zig(back(mt[ft]) - cf)); quant("skin_uv", UV[to], 13); wts("skin", WB[used]); lip, lid, nos = hero_face.lines(V); RIM.update({k: {e: [int(m[v]) for v in q] for e, q in d.items()} for k, d in hero_face.rim(V).items()}); put("skin_nos", np.round(np.pad(nos, (0, len(V) - len(nos)))[used] * 127), "int8"); enc = lambda a: np.clip(np.round(np.where(np.arange(len(V)) < len(a), np.pad(a, (0, len(V) - len(a))), 99.)[used] * 5), -127, 127); put("skin_lip", np.where(np.abs(enc(lip)) >= 127, -127, enc(lip)), "int8"); put("skin_lid", enc(lid), "int8"); morphs = {}
     for k in Z.files:
         if k.startswith("m_"): d = Z[k][used]; i = np.where(np.linalg.norm(d, axis=1) > 1.4e-4)[0]; s = np.abs(d).max(); planes(k + "_i", np.diff(i, prepend=0)); put(k, np.round(d[i] / s * 127).T, "int8"); morphs[k[2:]] = float(s) / 127
     return used, f, morphs
@@ -177,12 +178,13 @@ clips = hero_moves.make(WHO, J, MOC)
 for k, c in clips.items(): q = np.round(c["q"] * 8191).astype(int); planes(k + "_q", zig(np.diff(q, axis=0, prepend=0)).transpose(1, 2, 0)); planes(k + "_m", zig(np.diff(np.round(c["m"] * 1e4).astype(int), axis=0, prepend=0)).T)
 hc = None; eye = {s: V[group(f"helper-{s}-eye")] for s in "lr"}; ear = {s: V[:13380][touched(f"ears/{s}-ear-scale-incr", .03)[:13380]] for s in "lr"}; hv = V[:13380][WB[:13380, IB["head"]] > .95]; EY = eye["l"].mean(0)[1]; HC = [0, float(EY + .035), float((hv[:, 2].min() + np.percentile(hv[:, 2], 97)) / 2 - .012)]
 info = dict(bones=BONES, parents=PAR, joints=[J[b].tolist() for b in BONES], morphs=morphs, parts=dict(jaw=jaw.tolist()), lift=float(LIFT[1]), cloth=cl, clips={k: {a: b for a, b in c.items() if a not in ("q", "m")} for k, c in clips.items()}, man=MAN, hc=HC, eye={s: dict(c=((e.max(0) + e.min(0)) / 2).tolist(), r=float((e.max(0) - e.min(0)).mean() / 2)) for s, e in eye.items()}, ears={s: dict(lo=e.min(0).tolist(), hi=e.max(0).tolist()) for s, e in ear.items()}, head=dict(lo=hv.min(0).tolist(), hi=hv.max(0).tolist()), belt=float(PEL + .05), vpt=float(SH), neck=NK.tolist())
-_r8 = [v for v in hero_face.mouth_lines()[8] if abs(V[v, 0]) < .0008]; _nz = np.where((np.arange(len(V)) < 13380) & (np.abs(V[:, 0]) < .012) & (V[:, 1] < EY - .02) & (V[:, 1] > EY - .06))[0]; _nz = V[_nz[V[_nz, 2].argmax()]]; _FA = hero_face.FACE[WHO]
+_r8 = [v for v in hero_face.mouth_lines()[8] if abs(hero_face.BASE_V[v, 0]) < 1e-3]; _nz = np.where((np.arange(len(V)) < 13380) & (np.abs(V[:, 0]) < .012) & (V[:, 1] < EY - .02) & (V[:, 1] > EY - .06))[0]; _nz = V[_nz[V[_nz, 2].argmax()]]; _FA = hero_face.face(WHO); _FA["lips"] = _FA["lips"] if "half" in _FA["lips"] else {k: (_FA["lips"]["l"][k] + _FA["lips"]["r"][k]) / 2 for k in ("half", "corner")}
+for _k in ("inner", "outer", "top", "low", "crease"): _FA[_k] = (np.array(_FA.get("left", {}).get(_k, _FA[_k]), float) / 2 + np.array(_FA.get("right", {}).get(_k, _FA[_k]), float) / 2).tolist()  # (the paint takes the mean of both sides)
 info["face"] = dict(mouth=dict(y=float(V[_r8, 1].mean()), z=float(V[_r8, 2].mean()), half=_FA["lips"]["half"] / 1000, corner=_FA["lips"]["corner"] / 1000), nose=_nz.tolist(), chin=float(V[:13380][(np.abs(V[:13380, 0]) < .006) & (V[:13380, 2] > EY * 0 + eye["l"].mean(0)[2]) & (V[:13380, 1] < EY - .085) & (V[:13380, 1] > EY - .14), 1].min()), lids=dict(inner=_FA["inner"], outer=_FA["outer"], top=_FA["top"], low=_FA["low"], crease=_FA["crease"]))
 if MAN: info["buttons"] = (np.load(f"{DIR}/man-shirt-cloth.npz")["buttons"] + np.r_[LIFT, 0, 0, 0]).round(4).tolist()
 out = b""; ar = {}
 for k, (r, n, t) in arrays.items(): ar[k] = [len(out), n, t]; out += r
-info["arrays"] = {**ar, **head}; h = json.dumps(info).encode(); h += b" " * (-(len(h) + 4) % 4); raw = len(h).to_bytes(4, "little") + h + out; z = gzip.compress(raw, 9); open(f"{OUT}/hero-{WHO}.bin", "wb").write(z)
+info["rim"] = RIM; info["arrays"] = {**ar, **head}; h = json.dumps(info).encode(); h += b" " * (-(len(h) + 4) % 4); raw = len(h).to_bytes(4, "little") + h + out; z = gzip.compress(raw, 9); open(f"{OUT}/hero-{WHO}.bin", "wb").write(z)
 grp = {}
 for k, (r, n, t) in arrays.items(): g = k.split("_")[0]; grp[g] = grp.get(g, 0) + len(gzip.compress(r, 9))
 print("skin", len(used), "points", len(fb), "faces;", {k: c["n"] for k, c in cl.items()}, "file", len(raw), "->", len(z)); print({k: round(v / 1024, 1) for k, v in sorted(grp.items(), key=lambda x: -x[1])})

@@ -1,0 +1,113 @@
+"""A head's skin out of pictures of it: every spot of the head's sheet looks up where the pictures show it, the pictures' light is taken out, and the views are laid over each other.
+   python3 skin.py JOB.json
+JOB: {"head": "head.npz",        as for shape.py (V, F, mir)
+      "places": "move-places.npz", "cameras": "move-cameras.json",        what shape.py's last round wrote: the head must be the one it saw
+      "views": [{"name": "front", "target": "front.png", "trust": 1}, ...],
+      "sheet": {"eye": y, "hc": [x, y, z], "A": 1.95, "LOW": .17, "HIGH": .098, "W": 2048, "H": 1536},      the sheet: laid round the upright line through hc (A radians to each side, LOW below and HIGH above the pupils)
+      "lids": {"left": [[x, y], ...], "right": [...]},                    the opening of each eye in the head's room (m): nothing of the eyeball is taken
+      "colour": [r, g, b],       what the skin shall look like on average in even white light (0 to 255, as in a picture)
+      "film": "film.json",       [[skin colour (linear r, g, b)], [what the picture shows of it (0 to 255)]], ...: how the game's light and film bring colours out, so that they can be worked back
+      "crisp": 1.1,              how much stronger the fine things are drawn than the pictures have them (the sheet's own softness takes some away)
+      "keep": .5,                how much of the pictures' own large patches of colour stays
+      "tune": {"sheet": "sheet.npz", "ours": {"front": "ours-front.jpg", ...}, "share": .7},      (a second go) our head drawn with the first sheet, without hair, from the same cameras: where it still differs from the
+                                 pictures in its large patches of colour, the sheet is corrected (what the head's own hollows and the film do to it falls out)
+      "out": "sheet.npz"}        rgb: square root of the skin's linear colour; w: how much of it was seen"""
+import json, sys, numpy as np, cv2
+sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from lib import *
+G = lambda a, s: cv2.GaussianBlur(a, (0, 0), s, borderType=cv2.BORDER_REPLICATE)
+def soft(a, m, s): m = m.astype(np.float32); w = G(m, s); w = w[..., None] if a.ndim == 3 and w.ndim == 2 else w; return G(a * (m[..., None] if a.ndim == 3 else m), s) / np.maximum(w, 1e-5)
+def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def raster(q, T, W, H, z):
+    """Which triangle covers each pixel, the one with the greatest z: its number (-1: none) and the shares of its corners."""
+    I, B, Z = np.full((H, W), -1, np.int32), np.zeros((H, W, 3), np.float32), np.full((H, W), -1e9, np.float32); q = q.astype(float)
+    for k, (a, b, c) in enumerate(T):
+        A, C, D = q[a], q[b], q[c]; x0, x1 = int(max(0, np.ceil(min(A[0], C[0], D[0]) - .5))), int(min(W - 1, np.floor(max(A[0], C[0], D[0]) - .5))); y0, y1 = int(max(0, np.ceil(min(A[1], C[1], D[1]) - .5))), int(min(H - 1, np.floor(max(A[1], C[1], D[1]) - .5)))
+        if x1 < x0 or y1 < y0: continue
+        d = (C[1] - D[1]) * (A[0] - D[0]) + (D[0] - C[0]) * (A[1] - D[1])
+        if abs(d) < 1e-12: continue
+        x, y = np.arange(x0, x1 + 1) + .5, (np.arange(y0, y1 + 1) + .5)[:, None]; u = ((C[1] - D[1]) * (x - D[0]) + (D[0] - C[0]) * (y - D[1])) / d; v = ((D[1] - A[1]) * (x - D[0]) + (A[0] - D[0]) * (y - D[1])) / d; w = 1 - u - v; zz = u * z[a] + v * z[b] + w * z[c]; s = (slice(y0, y1 + 1), slice(x0, x1 + 1)); m = (u >= -1e-6) & (v >= -1e-6) & (w >= -1e-6) & (zz > Z[s])
+        if m.any(): Z[s][m] = zz[m]; I[s][m] = k; B[s][m] = np.stack([u, v, w], -1)[m]
+    return I, B, Z
+def on(I, B, T, X): r = np.zeros(I.shape + (X.shape[1],), np.float32); m = I >= 0; r[m] = (X[T[I[m]]] * B[m][..., None]).sum(1); return r
+def bend(P, X, t, cam, W, H, n=None):
+    """How far the picture has to be bent (pixels) at each place P of the head so that its points lie on the head's."""
+    p = project(cam, X); d = t - p; far = np.linalg.norm(d, axis=1); ok = far < 4 * np.median(far) + 1e-9; ok |= (n < 0) | np.isin(n, LIPS) if n is not None else False; p, d = p[ok], d[ok];  # (the finder's stray points are left out; what was tied by hand, and the lips, always count)
+    _, one = np.unique(np.round(p / 3), axis=0, return_index=True); p, d = p[one], d[one]; n = len(p); s = 100.; q = p / s; M = np.zeros((n + 3, n + 3)); M[:n, :n] = -np.linalg.norm(q[:, None] - q[None], axis=2) + np.eye(n) * .05; M[:n, n] = M[n, :n] = 1; M[:n, n + 1:] = q; M[n + 1:, :n] = q.T; k = np.linalg.solve(M, np.r_[d, np.zeros((3, 2))])
+    gx, gy = np.meshgrid(np.arange(0, W + 16, 8.), np.arange(0, H + 16, 8.)); g = np.stack([gx, gy], -1).reshape(-1, 2) / s; f = np.concatenate([-np.linalg.norm(g[i:i + 4000, None] - q[None], axis=2) @ k[:n] + k[n] + g[i:i + 4000] @ k[n + 1:] for i in range(0, len(g), 4000)]).reshape(gx.shape + (2,)); f = np.clip(f, -30, 30).astype(np.float32); pr = project(cam, P); m = (pr / 8).astype(np.float32); return pr + np.stack([cv2.remap(f[..., i], m[..., 0], m[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for i in (0, 1)], -1)
+def harmonics(N): x, y, z = N[..., 0], N[..., 1], N[..., 2]; return np.stack([np.ones_like(x), x, y, z, x * y, y * z, x * z, x * x - y * y, 3 * z * z - 1], -1)
+def pull(a, w):
+    """Fills what nobody saw from what lies round it, ever wider."""
+    if min(a.shape[:2]) <= 2: return np.where(w[..., None] > 0, a / np.maximum(w, 1e-6)[..., None], a.sum((0, 1)) / max(w.sum(), 1e-6))
+    h, v = a.shape[:2]; s = (max(1, v // 2), max(1, h // 2)); b = pull(cv2.resize(a, s, interpolation=cv2.INTER_AREA).reshape(s[1], s[0], -1), cv2.resize(w, s, interpolation=cv2.INTER_AREA)); u = cv2.resize(b.astype(np.float32), (v, h), interpolation=cv2.INTER_LINEAR).reshape(h, v, -1); c = np.clip(w, 0, 1)[..., None]; return a / np.maximum(w, 1e-6)[..., None] * c + u * (1 - c)
+def linear(a): a = a / 255.; return np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+def shown(a): a = np.clip(a, 0, 1); return np.where(a <= .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055) * 255
+def make(job):
+    H_ = np.load(job["head"]); V, T, S = H_["V"].astype(float), triangles(H_["F"]), job["sheet"]; W, H, A, LOW, HIGH, hc, EY = S.get("W", 2048), S.get("H", 1536), S["A"], S["LOW"], S["HIGH"], np.array(S["hc"], float), S["eye"]; mm = W / (2 * A * 82)  # (pixels a mm of the sheet, about)
+    N = np.zeros_like(V); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); [np.add.at(N, T[:, j], f) for j in range(3)]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-15
+    a = np.arctan2(V[:, 0] - hc[0], V[:, 2] - hc[2]); y = V[:, 1] - EY; use = (y > -LOW - .02) & (y < HIGH + .03) & (np.abs(a) < A + .3) & (np.abs(V[:, 0]) < .13); q = np.stack([(.5 + a / (2 * A)) * W, (1 - (y + LOW) / (LOW + HIGH)) * H], 1); t = T[use[T].all(1)]; I, B, _ = raster(q, t, W, H, np.linalg.norm((V - hc)[:, [0, 2]], axis=1)); P, Nn, seen_ = on(I, B, t, V), on(I, B, t, N), I >= 0; Nn /= np.linalg.norm(Nn, axis=2)[..., None] + 1e-9
+    cams, pl = {c["name"]: c for c in json.load(open(job["cameras"]))}, np.load(job["places"]); F = json.load(open(job["film"])); fc, fs = np.array([x[0] for x in F]), np.array([x[1] for x in F]); want = linear(np.array(job["colour"], float)); base = np.array([np.interp(job["colour"][i], fs[:, i], fc[:, i]) for i in range(3)]); BR, TI = job.get("steeper", [1.5, 1.25]); L_, W1, W2 = [], [], []; col = None
+    eyes = np.zeros((H, W), bool)
+    for sd, pts in job.get("lids", {}).items():
+        p = np.array(pts, float); aa = np.arctan2(p[:, 0] - hc[0], p[:, 2] - hc[2]); cv2.fillPoly(z := np.zeros((H, W), np.uint8), [np.int32(np.stack([(.5 + aa / (2 * A)) * W, (1 - (p[:, 1] - EY + LOW) / (LOW + HIGH)) * H], 1) * 16)], 1, cv2.LINE_8, 4); eyes |= z > 0
+    dbg = {}; my = None
+    from_lid = cv2.distanceTransform((~eyes).astype(np.uint8), cv2.DIST_L2, 5) / mm
+    near_eyes = np.zeros((H, W), np.float32)
+    at_eye = np.zeros((H, W), np.float32)
+    for pts in job.get("lids", {}).values(): m = np.array(pts).mean(0); at_eye = np.maximum(at_eye, step(.026, .022, np.linalg.norm((P - m) * [1, 1.4, .3], axis=2)))  # (a lid's fold hangs a little over the lid: what lies under it takes what the picture shows there)
+    if job.get("lids"):  # (from the side her own lashes stand before the root of the nose, and the lips are one picture's alone: what is not seen from in front there comes from the three-quarter view at most, and only beside the nose)
+        x_, y_ = np.abs(P[..., 0]) * 1000, (P[..., 1] - EY) * 1000; eye_ = step(54, 46, x_) * step(-15, -11, y_) * step(13, 9, y_); m_ = pl["front_X"][np.isin(pl["front_n"], [13, 14])].mean(0) if "front_n" in pl else None; lips_ = step(47, 39, x_) * step(16, 11, np.abs(P[..., 1] - m_[1]) * 1000) if m_ is not None else 0; b_ = pl["front_X"][pl["front_n"] == 2]; nose_ = step(20, 15, x_) * step(-4, -1, (P[..., 1] - b_[0][1]) * 1000) * step(14, 10, (P[..., 1] - b_[0][1]) * 1000) if len(b_) else 0; both = np.maximum(lips_, nose_); near_eyes = {"side": np.maximum(eye_, both).astype(np.float32), "other": np.maximum(eye_ * step(7, 11, x_), both).astype(np.float32)}
+    for v in job["views"]:
+        c = cams[v["name"]]; im = cv2.imread(v["target"])[:, :, 2::-1]; h, w = im.shape[:2]; cam = look(c["cam"], c["look"], c["fov"], w, h, c["up"]); p = project(cam, V); z = (V - cam["eye"]) @ cam["rot"][2]; J, _, Z = raster(p, T[(z[T] < -.1).all(1)], w, h, z); uv = bend(P, pl[v["name"] + "_X"], pl[v["name"] + "_t"], cam, w, h, pl[v["name"] + "_n"]).astype(np.float32); pr = project(cam, P).astype(np.float32); zt = (P - cam["eye"]) @ cam["rot"][2]; zb = cv2.remap(Z, pr[..., 0] - .5, pr[..., 1] - .5, cv2.INTER_NEAREST, borderValue=-1e9); D = cam["eye"] - P; D /= np.linalg.norm(D, axis=2)[..., None]; cs = (Nn * D).sum(2); deep = .0016 + .0040 * at_eye; vis = seen_ & (zt > zb - deep) & (cs > .12 - .5 * at_eye) & (uv[..., 0] > 6) & (uv[..., 0] < w - 6) & (uv[..., 1] > 6) & (uv[..., 1] < h - 6)
+        lin = linear(cv2.remap(im.astype(np.float32), uv[..., 0], uv[..., 1], cv2.INTER_CUBIC).clip(0, 255)); lum = lin @ [.3, .55, .15]
+        g = im.astype(np.float32); bg = np.median(np.r_[g[:8].reshape(-1, 3), g[:, :8].reshape(-1, 3), g[:, -8:].reshape(-1, 3)][np.ptp(np.r_[g[:8].reshape(-1, 3), g[:, :8].reshape(-1, 3), g[:, -8:].reshape(-1, 3)], 1) < 12], 0); flat = ((np.abs(G(g, 1.) - bg).max(2) < 26) & (np.ptp(G(g, 1.), 2) < 16)).astype(np.uint8); nl, lab, st, _ = cv2.connectedComponentsWithStats(flat); gnd = np.isin(lab, [i for i in range(1, nl) if st[i, 4] > 3000]).astype(np.uint8); gnd = cv2.dilate(gnd, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(1.6 * cam["f"] / 1500) | 1,) * 2)); gnd = cv2.remap(gnd, uv[..., 0], uv[..., 1], cv2.INTER_NEAREST) > 0
+        ii = np.where(pl[v["name"] + "_n"] == 13)[0]; my = pl[v["name"] + "_X"][ii[0]] if len(ii) else my; cn = [(pl["front_X"][np.where(pl["front_n"] == i)[0][0]], s_) for i, s_ in ((61, -1), (291, 1)) if (pl["front_n"] == i).any()] if "front_n" in pl else None  # (the shade beside the corners of the mouth: the head has its own)
+        # hair: far darker than skin over more than a mm
+        md = np.median(lum[vis & (cs > .7)]); wide = soft(lum.astype(np.float32), vis, 1.1 * mm); hair = (wide < .36 * md) & free_of(P, EY, V, pl, v["name"]); bad = gnd | (cv2.dilate((hair & vis).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(5 * mm) | 1,) * 2)) > 0); ok = vis & ~bad & ~eyes
+        # the light: what a soft light from everywhere does to a shape of one colour (nine numbers), fitted to the skin, dark things left out step by step
+        Nc = np.stack([(Nn * cam["rot"][k]).sum(2) for k in range(3)], -1); idx = np.where((ok & (cs > .25)).ravel())[0]; idx = idx[:: max(1, len(idx) // 60000)]; X = harmonics(Nc.reshape(-1, 3)[idx]); Y = np.log(np.maximum(wide.ravel()[idx], 1e-4)); wt = np.ones(len(idx))
+        for _ in range(8): k = np.linalg.solve((X * wt[:, None]).T @ X + np.eye(9) * len(idx) * 2e-3, (X * wt[:, None]).T @ Y); r = Y - X @ k; wt = np.where(r < 0, np.exp(-(r / .12) ** 2), np.exp(-(r / .25) ** 2))
+        Sh = np.exp(harmonics(Nc) @ k); Sh0 = float(np.exp(harmonics(np.array([0, 0, 1.])) @ k)); Al = lin / np.clip(Sh, .15 * Sh0, 3 * Sh0)[..., None]; mid = ok & (cs > .6); Al = np.log(np.maximum(Al * (want / np.median(Al[mid], 0)) / want, 1e-4))
+        # (brightness and tint by themselves: the game's film flattens both, so they are steepened as much; no channel runs out to nothing in dark places)
+        lr = Al @ [.3, .55, .15]
+        # broad shade in the corners of the eyes, round the nostrils and between the lips is no colour: the head casts its own there. Lashes, hairs and lines (narrower than a mm) stay as they are
+        fl = np.full((H, W), -9., np.float32); fl = np.where(at_eye > 0, np.maximum(fl, -.42 - .75 * step(1.9, .8, from_lid) - 8 * (1 - at_eye) - 8 * step(9, 11, (P[..., 1] - EY) * 1000)), fl)
+        if my is not None:
+            f3 = lambda c, r, v_: v_ - 8 * (1 - np.exp(-(np.maximum(0, np.abs((P[..., 0] - c[0]) / r[0]) - .7) * 3) ** 2 - (np.maximum(0, np.abs((P[..., 1] - c[1]) / r[1]) - .7) * 3) ** 2)); fl = np.maximum(fl, f3(my, (.034, .009), -.40)); b3 = pl[v["name"] + "_X"][pl[v["name"] + "_n"] == 2]
+            if len(b3): fl = np.maximum(fl, f3(b3[0] + [0, .004, 0], (.024, .010), -.75))
+        lo_ = soft(lr.astype(np.float32), seen_ & ~eyes, .75 * mm); lr = np.where(lo_ < fl + .25, lr - lo_ + fl + .25 * np.exp(np.minimum(0, lo_ - fl - .25) / .25), lr)
+        low = -1.75; lr = np.where(lr < low + .3, low + .3 * np.exp(np.minimum(0, lr - low - .3) / .3), lr)  # (nothing blacker than hair)
+        la = (np.log(base) + (BR * np.where(lr < -.7, -.7 + (lr + .7) * 1.25, np.where(lr > .08, .08 + (lr - .08) * .55, lr)))[..., None] + (TI * (1 - .75 * step(-.45, -1.1, lr)))[..., None] * np.clip(Al - lr[..., None], -.5, .5)).astype(np.float32); la = hold(np.maximum(la, np.log(2.5e-3))); al = np.exp(la); print(f"{v['name']}: sees {ok.mean() * 100:.0f} % of the sheet; light: side {np.exp(harmonics(np.array([-.8, 0, .6])) @ k) / Sh0:.2f} {np.exp(harmonics(np.array([.8, 0, .6])) @ k) / Sh0:.2f}, below {np.exp(harmonics(np.array([0, -.8, .6])) @ k) / Sh0:.2f} of the front")
+        dbg[v["name"] + "_"] = (cam, uv, pr, ok & (cs > .3), (lin / np.median(lin[mid], 0)).astype(np.float32), hair)
+        edge = cv2.distanceTransform(ok.astype(np.uint8), cv2.DIST_L2, 5) / mm; e = step(0, 4, edge) * ok * v.get("trust", 1.) * (1 if v["name"].startswith("front") or isinstance(near_eyes, np.ndarray) else 1 - near_eyes.get(v["name"], near_eyes["other"])); L_.append(np.where(ok[..., None], la, 0)); W1.append((e * np.clip(cs, 0, 1) ** 4).astype(np.float32)); W2.append((e * np.clip(cs, 0, 1) ** 12).astype(np.float32)); dbg[v["name"]] = np.where(ok[..., None], np.sqrt(al), 0)
+    # two bands: the large patches of colour go over softly, the fine things from one picture to the next within a few mm
+    def lay(L_, W1, W2, crisp=job.get("crisp", 1.1)):
+        lo = [soft(l, w > 0, 2.2 * mm) for l, w in zip(L_, W1)]; s1, s2 = sum(W1) + 1e-9, sum(W2) + 1e-9; return sum(l * w[..., None] for l, w in zip(lo, W1)) / s1[..., None] + crisp * sum((l - o) * w[..., None] for l, o, w in zip(L_, lo, W2)) / s2[..., None], np.minimum(1, s1 / .02)
+    R, w = lay(L_, W1, W2)
+    # what no picture shows is taken from the other side, without its marks (a mole is there once)
+    M, wm = R[:, ::-1].copy(), (w * (w > .5))[:, ::-1]; M = no_marks(M, wm, mm); need = np.clip(1 - sum(W1) / .22, 0, 1); front = sum(W1); w3 = (wm * need * .3).astype(np.float32);  # (what one picture sees at a very flat angle only, the other side shows better)
+    R, w = lay([R, M], [np.minimum(front, .2) * (w > 0) + 0, w3], [np.minimum(front, .2) * (w > 0), w3 * 1.], 1.)
+    R = pull((R * w[..., None]).astype(np.float32), w.astype(np.float32)).astype(np.float32); big = G(R, 9 * mm); mean = np.median(R[(w > .5) & seen_], 0); R = R - (big - mean) * (1 - job.get("keep", .5)); more = np.zeros((H, W, 3), np.float32)
+    if "tune" in job: old = np.load(job["tune"]["sheet"]); more = tune(job, S, (H, W), P, seen_, cams, pl, want, L_, W1, mm, [BR, TI], dbg) + (old["more"].astype(np.float32) if "more" in old else 0)
+    R = hold(R + more); out = np.sqrt(np.clip(np.exp(R), 0, 1)); np.savez_compressed(job["out"], rgb=out.astype(np.float16), w=w.astype(np.float16), more=more.astype(np.float16)); return out, w, dbg
+def tune(job, S, size, P, seen, cams, pl, want, L_, W1, mm, steep, dbg):
+    """What the head drawn with the sheet still lacks of the pictures' colours, large patches only."""
+    T = job["tune"]; add, sw = np.zeros(size + (3,), np.float32), np.zeros(size, np.float32); lum = np.array([.3, .55, .15])
+    for v, w in zip(job["views"], W1):
+        n = v["name"]; cam, uv, pr, ok, lin, hair = dbg[n + "_"]; o = cv2.imread(T["ours"][n])[:, :, 2::-1].astype(np.float32); k = o.shape[1] / cam["w"]; m = (pr * k).astype(np.float32); mine = linear(cv2.remap(cv2.GaussianBlur(o, (0, 0), .8), m[..., 0], m[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); q = ok & (w > 0); a = np.log(np.maximum(lin * want, 2e-3)).astype(np.float32); b = np.log(np.maximum(mine, 2e-3)).astype(np.float32); d = np.clip(a - b, -.9, .9)
+        print(f"  {n}: the picture shows {shown(np.exp(np.median(a[q], 0))).round(0)}, ours {shown(np.exp(np.median(b[q], 0))).round(0)}, apart by {np.abs(soft(d, q, 5 * mm)[q]).mean() * 100:.0f} %"); f = soft(d, q, T.get("size", 5.) * mm); l = f @ lum; f = (steep[0] * l)[..., None] + steep[1] * (f - l[..., None]); ww = np.minimum(w, G(q.astype(np.float32), 3 * mm)) * q; add += (f * ww[..., None]).astype(np.float32); sw += ww
+    f = pull((add / np.maximum(sw, 1e-6)[..., None] * np.minimum(1, sw / .05)[..., None]).astype(np.float32), np.minimum(1, sw / .05).astype(np.float32)); return G(f.astype(np.float32), 1.5 * mm) * T.get("share", .7)
+def hold(la, top=.88):
+    """Nothing brighter than skin can be: the whole colour goes down together, so that its hue stays."""
+    m = la.max(-1); t = np.log(top); return (la - np.where(m > t - .2, np.maximum(0, m - (t - .2 + .2 * np.tanh((m - t + .2) / .2))), 0)[..., None]).astype(np.float32)
+def a_of(P, hc): return np.arctan2(P[..., 0] - hc[0], P[..., 2] - hc[2])
+def free_of(P, EY, V, pl, name):
+    """Where hair may hang into the face: not at the brows, eyes, nose, mouth and beard."""
+    x, y = np.abs(P[..., 0]) * 1000, (P[..., 1] - EY) * 1000; return ~((x < 62) & (y < 27 + .0 * x) & (y > -8)) & ~((x < 48) & (y <= -8)) & (y > -52)
+def no_marks(M, w, mm):
+    """Takes moles away: small spots much darker than the skin round them."""
+    l = M.mean(2); b = soft(l, w > 0, 2.5 * mm); d = G(l, .45 * mm) - b; spot = ((d < -.28) & (w > 0)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(spot, connectivity=8); k = np.zeros_like(spot)
+    for i in range(1, n):
+        if st[i, 4] > .5 * mm * mm and max(st[i, 2], st[i, 3]) < 5 * mm and st[i, 4] > .35 * st[i, 2] * st[i, 3]: k[lab == i] = 1
+    k = cv2.dilate(k, np.ones((int(1.2 * mm) | 1,) * 2, np.uint8)); kk = G(k.astype(np.float32), .4 * mm)[..., None]; f = soft(M, (w > 0) & (k == 0), 1.6 * mm); return M * (1 - kk) + f * kk
+if __name__ == "__main__": make(json.load(open(sys.argv[1])))

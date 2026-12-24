@@ -52,6 +52,9 @@ command only (it breaks `bpy`).
 - The interface's letters are Atkinson Hyperlegible Next, its digits Figtree (`public/real/fonts/next*.woff2`): SIL Open Font License, free in products that are sold; the licences lie beside them.
 - Bodies, face shapes, expressions and bones start from the MakeHuman / MPFB base mesh and its shape targets: CC0 (free
   for any use, no credit needed).
+- The two main characters' faces (`public/real/hero-*-face*.webp`, and the shape of their heads) are worked out by `tools/real/face/` from pictures that
+  a picture generator made for this game: two people who do not exist. The finder of face points used for it is MediaPipe's face mesh (Apache 2.0);
+  it only runs when a head is made, nothing of it is in the game.
 - Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
   any use, also in products that are sold; the recordings themselves may not be sold as they are. BVH files:
   github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion).

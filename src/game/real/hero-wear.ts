@@ -12,7 +12,7 @@ const lin = (hex: string): N3 => { const c = new THREE.Color(hex); return [c.r, 
 /** the fabrics, as the shader knows them */
 export const F = { print: 1, rib: 2, denim: 3, linen: 4, chino: 5, leather: 6, metal: 7, shoe: 8, sole: 9, plain: 10, lace: 11, face: 12, frame: 13, lens: 14 };
 export const COLORS = {
-  man: { shirt: "#b9cfd6", trousers: "#cfbd9b", belt: "#7a4a2a", metal: "#c9b27c", shoe: "#efece5", sole: "#f1ede4", tab: "#a9764a", button: "#efe9dc" },
+  man: { shirt: "#9dbce4", trousers: "#cfbd9b", belt: "#7a4a2a", metal: "#c9b27c", shoe: "#efece5", sole: "#f1ede4", tab: "#a9764a", button: "#efe9dc" },
   woman: { shirt: "#ffffff", top: "#f4efe4", shorts: "#9fbdd3", belt: "#9a6238", metal: "#d9b56a", strap: "#a56b3e", sole: "#b98a5a", button: "#d9b56a" },
 };
 // ---------------------------------------------------------------- one garment
@@ -94,7 +94,9 @@ const KIT = `gRel = 0.; gRough = .88; gMetal = 0.; gBack = vec3(0.); float kd = 
   vec2 gs = slope(sm, qx, qy), gh = slope(hem, qx, qy); float as = abs(gs.x) > abs(gs.y) ? q.y : q.x, ah = abs(gh.x) > abs(gh.y) ? q.y : q.x;`;
 const FABRIC = {
   // linen: threads that swell and thin out, soft creases that cross each other
-  linen: `if (kd > 3.5 && kd < 4.5) { float a = mix(.5, pn(q * vec2(34., 1150.)), fine) * .6 + pn(q * vec2(21., 330.)) * .4, b = mix(.5, pn(q * vec2(1150., 34.)), fine) * .6 + pn(q * vec2(330., 21.)) * .4, g = pn(q * 7.); float wv = sin(q.x * 6900.) * sin(q.y * 6900.); diffuseColor.rgb *= mix(.985, .90 + .10 * (a + b), mid) * (.965 + .06 * g); gRel += (a + b) * .00010 * fine + wv * .00004 * fine;
+  linen: `if (kd > 3.5 && kd < 4.5) { float a = mix(.5, pn(q * vec2(34., 1150.)), fine) * .6 + pn(q * vec2(21., 330.)) * .4, b = mix(.5, pn(q * vec2(1150., 34.)), fine) * .6 + pn(q * vec2(330., 21.)) * .4, g = pn(q * 7.); float wv = sin(q.x * 6900.) * sin(q.y * 6900.); diffuseColor.rgb *= mix(.985, .84 + .16 * (a + b), mid) * (.955 + .08 * g);
+      { /* yarn that swells: some threads lighter, some deeper blue, for a hand's breadth each */ float s1 = pn(q * vec2(16., 560.) + 3.), s2 = pn(q * vec2(560., 16.) + 9.), far_ = mix(.30, 1., mid); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .92), (smoothstep(.60, .85, s1) * .6 + smoothstep(.64, .88, s2) * .5) * .32 * far_); diffuseColor.rgb *= 1. - vec3(.20, .15, .08) * (smoothstep(.42, .16, s1) + smoothstep(.40, .14, s2)) * .7 * far_; }
+      gRel += (a + b) * .00010 * fine + wv * .00004 * fine;
       float cr = crease(q * vec2(17., 24.) + g * 1.7) * .0011 + crease(q * vec2(39., 31.) + 7.3 + g * 2.) * .00055 + crease(vec2(q.x + q.y, q.x - q.y) * 13. + 3.1) * .0009; gRel += cr * (1. - smoothstep(.003, .012, fw)); thread = c0 * .93; gRough = .93; gBack = c0 * .16;
       SEAMS }`,
   chino: `if (kd > 4.5 && kd < 5.5) { float tw = sin((q.x * .9 + q.y) * 7800.), g = pn(q * 9.), n = pn(q * 420.); diffuseColor.rgb *= .965 + .05 * g + .035 * (n - .5) * (1. - smoothstep(.0007, .0016, fw)); gRel += tw * .00003 * fine + crease(q * vec2(15., 10.) + g) * .0006 * mid; gRough = .9; thread = c0 * .86; SEAMS }`,
