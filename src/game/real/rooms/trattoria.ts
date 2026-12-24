@@ -29,7 +29,7 @@ const pyramid: Draw = (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h
   for (let r = 0; r < 3; r++) for (let i = 0; i < 26; i++) { const x = (w * (i + (r % 2) * 0.5)) / 25; for (let j = -2; j <= 2; j++) leafShape(g, x, h * (1.03 + r * 0.02), h * (0.17 - r * 0.03 + 0.03 * Math.sin(i * 2.3)), -Math.PI / 2 + j * 0.38, 0.17, ["#5f6f4d", "#46593f", "#33463a"][r]); } g.strokeStyle = "#5b3a28"; g.lineWidth = h * 0.006; for (const [x, y, q] of [[0.2, 0.2, 1], [0.27, 0.26, 0.7], [0.82, 0.16, 0.8]]) { g.beginPath(); g.arc(w * x - h * 0.022 * q, h * y, h * 0.022 * q, Math.PI, 0); g.arc(w * x + h * 0.022 * q, h * y, h * 0.022 * q, Math.PI, 0); g.stroke(); } };
 
 export const trattoria: RoomSpec = {
-  id: "trattoria", face: "n", h: 4.5, views: { front: 15, back: 9 }, day: 8, polish: 0.7,
+  id: "trattoria", face: "n", h: 4.5, views: { front: 15, back: 9 }, day: 8, polish: 1,
   palettes: { pasta: [hex("#8a3a2c"), hex("#d8a25c"), hex("#c9835a"), hex("#ecdcc0")] },
   build(R) {
     const { k, w, d, h } = R;
@@ -164,8 +164,8 @@ function sideboard(R: RoomSet, x: number) { const k = R.k, w = 1.35, T = 0.86; k
 function folk(): Spot[] {
   const S = 0.45, g = (who: string, x: number, z: number, rot: number, o: Partial<Spot> = {}): Spot => ({ who, x, z, rot, move: "sit", t: Math.abs(x * 3.1 + z * 1.7), ...o });
   return [
-    g("ana", -4, -2.14, Math.PI, { busy: { do: "talk" }, seat: S, move: "sitTalk", wear: { top: "#efe6d4", bottom: "#7a3b2a", hair: "#2b1d16" } }), g("rene", -4, -3.86, 0, { busy: { do: "eat" }, seat: S, move: "sit", wear: { top: "#3f6f73", bottom: "#d8c8a8" } }),
-    g("beto", 4, 1.86, Math.PI, { busy: { do: "drink", thing: "glass" }, seat: S, move: "sit", wear: { top: "#e9e2cf", bottom: "#35506e" } }), g("pili", 4, 0.14, 0, { busy: { do: "talk" }, seat: S, move: "sitTalk", wear: { top: "#c8553d", bottom: "#efe4d2" } }), g("frank", 0, -2.14, Math.PI, { busy: { do: "eat" }, seat: S, move: "sit", wear: { top: "#d9d2bd", bottom: "#4a3a30" } }),
+    g("ana", -4, -2.14, Math.PI, { busy: { do: "talk" }, seat: S, move: "sitTalk", wear: { top: "#efe6d4", bottom: "#7a3b2a", hair: "#2b1d16", skin: "#a8714b" } }), g("rene", -4, -3.86, 0, { busy: { do: "eat" }, seat: S, move: "sit", wear: { top: "#3f6f73", bottom: "#d8c8a8" } }),
+    g("chema", 4, 1.86, Math.PI, { busy: { do: "drink", thing: "glass" }, seat: S, move: "sit", wear: { top: "#f3ede0", bottom: "#35506e" } }), g("pili", 4, 0.14, 0, { busy: { do: "talk" }, seat: S, move: "sitTalk", wear: { top: "#d2553f", bottom: "#efe4d2", skin: "#a36c47" } }), g("nacho", 0, -2.14, Math.PI, { busy: { do: "eat" }, seat: S, move: "sit", wear: { top: "#d9d2bd", bottom: "#4a3a30" } }),
     // on the bench and at the small tables
     g("sophie", -8.48, -0.35, Math.PI / 2, { busy: { do: "menu" }, seat: 0.44, move: "sit", wear: { top: "#8b9a76", hair: "#1f1a17" } }), g("luis", -7.02, -0.33, -Math.PI / 2, { busy: { do: "talk" }, seat: 0.42, move: "sitTalk", wear: { top: "#d9a24e", bottom: "#2f4656" } }), g("maggie", -8.48, -4.45, Math.PI / 2, { busy: { do: "drink", thing: "glass", tint: "#b8324a" }, seat: 0.44, move: "sit", wear: { top: "#e8ddc8", bottom: "#5f6f5a" } }), g("rosa", 8.48, 3.95, -Math.PI / 2, { busy: { do: "eat" }, seat: 0.44, move: "sit", wear: { top: "#e6b89a" } }),
     // the family at the big table
