@@ -40,8 +40,13 @@ export interface PieceOpts {
   rims?: boolean;
   /** where each point of a row lies in the light map (grids; 0 to 1), and how wide the piece counts there (m): so narrow valleys take the light of what stands beside them */
   flat?: { at: number[]; w: number };
+  /** cloth that moves in the wind (it is only drawn so: the piece and its place in the light map stay as they are). `amp`: how far its free end goes (m);
+   *  `how`: "hem" (hangs from its last row, the first row is free), "belly" (held at both ends), "lift" (a roof of cloth, a little up and down); `seed`: its own
+   *  beat, 0 to 1 (pieces that belong together share one; without it each has another); `cut`: what
+   *  hangs on a washing line: 1 shirt, 2 trousers, 3 dress, 4 towel, 5 sheet (the rest of the piece isn't drawn) */
+  sway?: { amp: number; how?: "hem" | "belly" | "lift"; seed?: number; cut?: number; /** which way it swings (in the current frame), for strips side by side that are bent differently; else across itself */ dir?: V3 };
 }
-interface Piece { /** points a row (grids) */ wide?: number; /** its rows close to a ring */ ring?: boolean; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
+interface Piece { /** how each point moves in the wind (swaying) */ sw?: { d: number[]; k: number[]; c: number[] }; /** points a row (grids) */ wide?: number; /** its rows close to a ring */ ring?: boolean; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -63,6 +68,22 @@ export function thinner(p: Piece, again: unknown = 0): Piece {
   const flat = (a: number, b: number, c: number) => { const A = at(a), B = at(b), C = at(c), d = sub(C, A), l = len(d); return l < 1e-6 ? len(sub(B, A)) : len(cross(sub(B, A), d)) / l; }, keepU = (i: number) => { let q = 0; for (let j = 0; j < m; j++) q = Math.max(q, flat(j * n + i - 1, j * n + i, j * n + i + 1)); return q > tol; }, keepV = (j: number) => { let q = 0; for (let i = 0; i < n; i++) q = Math.max(q, flat((j - 1) * n + i, j * n + i, (j + 1) * n + i)); return q > tol; };
   const U: number[] = [], V: number[] = [], cu = n >= (again === true ? 13 : 8), cv = m >= 5; for (let i = 0; i < n; i++) if (!cu || i % 2 === 0 || i === n - 1 || keepU(i)) U.push(i); for (let j = 0; j < m; j++) if (!cv || j % 2 === 0 || j === m - 1 || keepV(j)) V.push(j); if (U.length === n && V.length === m) return p;
   const pick = (a: number[], w: number) => { const o: number[] = []; for (const j of V) for (const i of U) for (let c = 0; c < w; c++) o.push(a[(j * n + i) * w + c]); return o; }, idx: number[] = [], N = U.length; for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < N - 1; i++) { const q = j * N + i; if (p.o.flip) idx.push(q, q + N, q + 1, q + 1, q + N, q + N + 1); else idx.push(q, q + 1, q + N, q + 1, q + N + 1, q + N); } const r: Piece = { ...p, wide: N, pos: pick(p.pos, 3), nor: pick(p.nor, 3), uv: pick(p.uv, 2), st: pick(p.st, 2), idx }; return again === true ? r : thinner(r, true);
+}
+
+/** A piece of cloth cut into smaller fields (flat between its old points, so its light stays right), each point with the way it moves: which way and how freely (`d`), how far,
+ *  how long the cloth is and its beat (`k`), read by materials.ts `SWAY`. */
+const HOW = { hem: (_u: number, v: number) => 1 - v, belly: (_u: number, v: number) => Math.sin(v * Math.PI), lift: (u: number, v: number) => Math.sin(u * Math.PI) * Math.sin(v * Math.PI) };
+function swaying(p: Piece, cell: number): Piece {
+  const S = p.o.sway!, n = p.wide!, m = p.pos.length / 3 / n, how = S.how ?? "hem", U: [number, number][] = [], V: [number, number][] = [], far = (a: number, b: number) => Math.hypot(p.pos[a * 3] - p.pos[b * 3], p.pos[a * 3 + 1] - p.pos[b * 3 + 1], p.pos[a * 3 + 2] - p.pos[b * 3 + 2]);
+  for (let i = 0; i < n - 1; i++) { let l = 0; for (let j = 0; j < m; j++) l = Math.max(l, far(j * n + i, j * n + i + 1)); const c = Math.max(1, Math.round(l / cell)); for (let q = 0; q < c; q++) U.push([i, q / c]); } U.push([n - 2, 1]);
+  for (let j = 0; j < m - 1; j++) { let l = 0; for (let i = 0; i < n; i++) l = Math.max(l, far(j * n + i, (j + 1) * n + i)); const c = Math.max(1, Math.round(l / cell)); for (let q = 0; q < c; q++) V.push([j, q / c]); } V.push([m - 2, 1]);
+  const at = (a: number[], w: number, sum?: number[]) => { const o: number[] = []; for (const [j, v] of V) for (const [i, u] of U) for (let c = 0; c < w; c++) { const f = (y: number, x: number) => a[(y * n + x) * w + c]; const r = (f(j, i) * (1 - u) + f(j, i + 1) * u) * (1 - v) + (f(j + 1, i) * (1 - u) + f(j + 1, i + 1) * u) * v; o.push(r); if (sum) sum[c] = (sum[c] ?? 0) + r; } return o; };
+  const N: number[] = [], C: number[] = [], pos = at(p.pos, 3, C), nor = at(p.nor, 3, N), uv = at(p.uv, 2), st = at(p.st, 2), W = U.length, M = V.length, idx: number[] = [], all = W * M;
+  for (let j = 0; j < M - 1; j++) for (let i = 0; i < W - 1; i++) { const q = j * W + i; if (p.o.flip) idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1); else idx.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); }
+  // (which way: across the cloth, on the side the wind blows to, so that front and back go together)
+  let D: V3 = how === "lift" ? [0, 1, 0] : (S.dir ?? norm([N[0], 0, N[2]])); if (how !== "lift" && (Math.abs(D[0] * 0.75 + D[2] * 0.5) > 0.02 ? D[0] * 0.75 + D[2] * 0.5 : D[0]) < 0) D = [-D[0], 0, -D[2]];
+  const x = Math.round(C[0] / all * 8) / 8, z = Math.round(C[2] / all * 8) / 8, c: number[] = [], beat = S.seed ?? ((x * 0.377 + z * 0.619) % 1 + 1) % 1, d: number[] = [], k: number[] = []; for (let i = 0; i < all; i++) { d.push(...D, HOW[how](st[i * 2], st[i * 2 + 1])); k.push(S.amp, how === "hem" ? p.h : 0, beat); c.push(st[i * 2], 1 - st[i * 2 + 1], (S.cut ?? 0) / 10, Math.min(1, p.w / 2)); }
+  return { ...p, wide: W, pos, nor, uv, st, idx, sw: { d, k, c } };
 }
 
 export class Kit {
@@ -88,6 +109,7 @@ export class Kit {
    *  run right and the next row is above. */
   grid(mat: string, rows: V3[][], o: PieceOpts = {}) {
     o = { ...this.opts, ...o };
+    if (o.sway?.dir) { const a = this.tf([0, 0, 0]), b = this.tf(o.sway.dir); o.sway = { ...o.sway, dir: norm(sub(b, a)) }; }
     const P = rows.map((r) => r.map((p) => this.tf(p))), n = P[0].length, m = P.length;
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], st: number[] = [], idx: number[] = [];
     const lu: number[] = new Array(n).fill(0), lv: number[] = new Array(m).fill(0);
@@ -209,12 +231,12 @@ export class Kit {
   /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`; `lean`: curved ones with fewer points. */
   build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
-    for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
-    for (const [k, all] of by) { const ps = lean ? all.map((p) => thinner(p)) : all;
+    for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.sway && p.wide ? "+" : "") + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
+    for (const [k, all] of by) { const soft = k.split(/[~^@#]/)[0].endsWith("+"), ps = (lean ? all.map((p) => thinner(p)) : all).map((p) => (soft ? swaying(p, phone || lean ? 0.2 : 0.1) : p));
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       const rim = this.rims && ps.some((p) => p.o.rims) ? new Uint16Array(nv * 4) : null, half = THREE.DataUtils.toHalfFloat;
-      let v = 0, i = 0;
+      const sc = soft ? new Uint8Array(nv * 4) : null, sd = soft ? new Int8Array(nv * 4) : null, sk = soft ? new Uint8Array(nv * 4) : null; let v = 0, i = 0;
       for (const p of ps) {
         const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1], a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat === "pane" || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
         for (let a = 0; a < n; a++) {
@@ -226,6 +248,7 @@ export class Kit {
           if (rim && p.o.rims) rim.set([half(p.st[a * 2] * p.w), half(p.st[a * 2 + 1] * p.h), half(p.w), half(p.h)], (v + a) * 4);
           const s = p.o.shade ? p.o.shade[a % p.o.shade.length] : 1; col.set([t[0] * s, t[1] * s, t[2] * s, a4], (v + a) * 4);
         }
+        if (p.sw) for (let a = 0; a < n; a++) { for (let c = 0; c < 4; c++) { sd![(v + a) * 4 + c] = Math.round(p.sw.d[a * 4 + c] * 127); sc![(v + a) * 4 + c] = Math.round(p.sw.c[a * 4 + c] * 255); } for (const [c, f] of [[0, 255], [1, 64], [2, 255]] as const) sk![(v + a) * 4 + c] = Math.min(255, Math.round(p.sw.k[a * 3 + c] * f)); }
         for (const q of p.idx) idx[i++] = q + v;
         v += n;
       }
@@ -233,6 +256,7 @@ export class Kit {
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true));
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("uv1", new THREE.BufferAttribute(lm, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
       if (rim) geo.setAttribute("rim", new THREE.Float16BufferAttribute(rim, 4));
+      if (sd && sk) { geo.setAttribute("aSway", new THREE.BufferAttribute(sd, 4, true)); geo.setAttribute("aSwing", new THREE.BufferAttribute(sk, 4, true)); geo.setAttribute("aCut", new THREE.BufferAttribute(sc!, 4, true)); }
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       const head = k.split("@")[0].split("#")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
       mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;

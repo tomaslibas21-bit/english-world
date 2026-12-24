@@ -2,6 +2,7 @@
 // light map (sky and bounce light, worked out beforehand) and, for the shine, by the surroundings caught in one picture.
 import * as THREE from "three";
 import { steadyShadow } from "./light";
+import { blow } from "./sway";
 import type { SurfaceTextures } from "./surfaces";
 import { MURALS, paintMural } from "./town/murals";
 
@@ -135,7 +136,7 @@ const pics = new Map<string, THREE.Texture>(), mural = (i: number, k: number) =>
 export function materials(L: Look): (name: string) => THREE.Material {
   const made = new Map<string, THREE.Material>();
   return (name) => {
-    const hit = made.get(name); if (hit) return hit;
+    const hit = made.get(name); if (hit) return hit; const full = name, sways = name.endsWith("+"); if (sways) name = name.slice(0, -1); // ("cloth+": the same, moving in the wind)
     // what shines by itself (a lamp's glass, a screen): its tint is its light
     if (name === "glow") { const g = new THREE.MeshBasicMaterial({ vertexColors: true }); g.name = "real-glow"; made.set(name, g); return g; }
     if (name.endsWith("-lit")) { const g = new THREE.MeshBasicMaterial({ vertexColors: true, map: L.sheets?.[name.slice(0, -4)] ?? null, alphaTest: 0.4, alphaToCoverage: true }); g.name = "real-lit"; made.set(name, g); return g; }
@@ -188,11 +189,12 @@ export function materials(L: Look): (name: string) => THREE.Material {
       if ((mark || small) && L.field) { sh.uniforms.uField = { value: L.field.map }; sh.uniforms.uFieldAt = { value: L.field.at }; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uField; uniform vec4 uFieldAt;"); }
       if (box && !sheet && RIMS[d.surf] && !d.more && !ground) { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 rim; varying vec4 vRim;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRim = rim;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vRim; float eR = 0.;").replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>${rimGlsl(RIMS[d.surf])}`).replace("irradiance += li;", "li *= 1. + .3 * eR; irradiance += li;"); }
       if (box && TILES[d.surf]?.tilt) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4((vec3(mh(tId * .17 + 2.1), mh(tId * .23 + 5.3), mh(tId * .31 + 8.9)) - .5) * ${(TILES[d.surf].tilt! * 2).toFixed(3)} * tFar, 0.)).xyz);`);
+      if (sways) blow(sh);
       d.more?.edit?.(sh, L);
     };
-    m.customProgramCacheKey = () => `real:${small ? (name === "cloth" ? "cloth:" : "small:") : ""}${town ? "town-" + (STONES[d.surf] || ["stucco", "paint", "wood", "plain", "sand", "grass", "soil", "deck", "asphalt", "concrete"].includes(d.surf) ? d.surf : "") + dull + ":" : ""}${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : PLASTERS.includes(d.surf) ? d.surf : ""}${box && (d.special === "floor" || TILES[d.surf]) ? "in-" + d.surf + name : ""}${box && !sheet && RIMS[d.surf] && !d.more && !ground ? "rim" + RIMS[d.surf] : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
-    if (name === "wire") thinLine(m, 0.011);
-    m.name = "real-" + name; made.set(name, m);
+    m.customProgramCacheKey = () => `${sways ? "sway:" : ""}real:${small ? (name === "cloth" ? "cloth:" : "small:") : ""}${town ? "town-" + (STONES[d.surf] || ["stucco", "paint", "wood", "plain", "sand", "grass", "soil", "deck", "asphalt", "concrete"].includes(d.surf) ? d.surf : "") + dull + ":" : ""}${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : PLASTERS.includes(d.surf) ? d.surf : ""}${box && (d.special === "floor" || TILES[d.surf]) ? "in-" + d.surf + name : ""}${box && !sheet && RIMS[d.surf] && !d.more && !ground ? "rim" + RIMS[d.surf] : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
+    if (sways) m.alphaToCoverage = true; if (name === "wire") thinLine(m, 0.011);
+    m.name = "real-" + full; made.set(full, m);
     return m;
   };
 }
