@@ -12,8 +12,8 @@ export function westfolk(few: boolean): Spot[] {
     { who: "rosa", x: -135.7, z: -64.8, rot: P / 2, move: "wait", t: 6, size: 1.0, busy: { do: "basket" }, wear: { skin: "#a8734b", hair: "#e6e0d8", top: "#f9f3ee", bottom: "#f6f0ea" }, print: [2, 0, "#c8352a"] },
     { who: "surf", x: -122.4, z: -1.4, rot: P / 2, move: "hip", t: 1, busy: { do: "order" }, wear: { skin: "#a9704e", hair: "#372820", top: "#287e79", bottom: "#bf965f" } },
     // visitors
-    { who: "mark", ...at(2.2, 9.6), rot: P + 0.22, move: "shift", t: 4, busy: { do: "photo", thing: "camera" }, wear: { top: "#e9e2cf", bottom: "#5a6b52" } },
-    { who: "lucy", ...at(3.1, 9.9), rot: P + 0.5, move: "wait", t: 1, busy: { do: "menu", tint: "#a8452e" }, wear: { top: "#d9a24a", bottom: "#ece4d2" } },
+    { who: "mark", ...at(-1.3, 12.1), rot: P + 0.08, move: "shift", t: 4, busy: { do: "photo", thing: "camera" }, wear: { top: "#e9e2cf", bottom: "#5a6b52" } },
+    { who: "lucy", ...at(-0.35, 12.5), rot: P + 0.45, move: "wait", t: 1, busy: { do: "menu", tint: "#a8452e" }, wear: { top: "#d9a24a", bottom: "#ece4d2" } },
   ];
   if (!few) L.push({ who: "gael", ...at(RU.stela.x + 0.1, RU.stela.z - 1.75), rot: 0.05, move: "hip", t: 5, busy: { do: "phone" }, wear: { top: "#2f6b6a", bottom: "#c4b08a" } }, { who: "ana", ...at(RU.platform.x - 0.4, RU.platform.z - RU.platform.w / 2 - 0.02), rot: P, seat: 0.5, move: "sit", t: 3, busy: { do: "drink", thing: "coconut" }, wear: { top: "#f4ead2" }, print: [2, 2, "#3f7f83"] });
   return L;

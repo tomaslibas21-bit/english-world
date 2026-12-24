@@ -14,13 +14,15 @@ import { makeIguanas, type Spot } from "./iguana";
 import { lying, type Lie } from "./lie";
 import { RU, base } from "./plan";
 import { buildPoint, washes } from "./point";
-import { BOARDS, FIG, buildSite } from "./site";
+import { BOARDS, FIG, buildSite, guard } from "./site";
 import { breathe, type Life, type WestHost } from "./west";
 /** Everything that stands still (it has a place in the light map), in steps. */
 export function* buildRuins(k: Kit): Generator<void> {
   // (each step in the ruins' own frame: another place may build its own between two)
   BOARDS.length = 0; for (const part of [buildCastillo(k), buildPoint(k), buildSite(k)]) for (let more = true; more; ) { k.at(RU.x, base(RU.x, RU.z + 8), RU.z, 0, () => { more = !part.next().done; }); yield; } buildEnds(k);
 }
+/** Walls for the camera only. */
+export const guards = (k: Kit) => k.at(RU.x, base(RU.x, RU.z + 8), RU.z, 0, () => guard(k));
 /** Where the iguanas lie, in the ruins' own metres: Pepe on his stone, one on the kerb, one on the platform (as the game has them), one high on the first terrace, one on the old wall by the sea. (`rot`: 0 looks to +x) */
 const LIE: [number, number, number, number, number, number, number][] = [[RU.rock.x + 0.05, 0.6, RU.rock.z, 0.5, 1.45, 0, 0], [5.4, 0.41, RU.n - 0.3, Math.PI, 1.05, 1.2, 1], [RU.platform.x - 1.6, RU.platform.h, RU.platform.z - 1.7, 2.2, 0.95, 0, 2], [4.3, 3.1, 1.1, 0.1, 1.1, 1.0, 0], [-4.6, 1.2, 3.0, 2.4, 1.0, 0, 1]];
 /** Iguanas, boards, the painter's canvas, foam: what moves or is drawn its own way. */
@@ -46,7 +48,7 @@ function greenery(B: Beds, r: () => number, lie: Lie) {
   // the rock behind the kerb and by the sea; sea grape at the beach's side
   for (let q = 0; q < 74; q++) { const s = r() < 0.5 ? -1 : 1, x = s * (2.7 + r() * 9), z = 1.9 + r() * 2.6; put(pick(["reed", "tuft", "tuft", "aloe", "agave", "lantana", "green", "fern"]), x, z, 0.3 + r() * 0.38, 2.4, 0.05); } for (let q = 0; q < 40; q++) { const x = (r() - 0.5) * 24, z = -13 + r() * 13; if (Math.abs(x) < 6.7 && z > -8.3) continue; if (lie(RU.x + x, RU.z + z, 2) < 0.55) continue; put(pick(["tuft", "aloe", "reed", "tuft", "agave"]), x, z, 0.22 + r() * 0.28, 2.2, 0.05); }
   plant(B, "laurel0", { p: [RU.x + FIG.x, base(RU.x, RU.z + 8) + FIG.y - 0.1, RU.z + FIG.z], yaw: 1.1, s: [0.46, 0.42, 0.46], lean: [0.1, -0.04], tint: [0.95, 0.02] });
-  for (const [x, z, s] of [[12.5, 4.0, 0.85], [13.2, 5.0, 0.62], [12.7, 15.0, 0.95], [13.6, 16.3, 0.8], [12.6, 17.4, 1.0], [12.4, 2.4, 0.7], [-13.4, 3.6, 0.9], [-12.0, 3.4, 0.7]]) put("grape", x, z, s, 1.8, 0.05, Math.max(base(RU.x + x, RU.z + z), lie(RU.x + x, RU.z + z, 1.8)));
+  for (const [x, z, s] of [[12.5, 4.0, 0.85], [12.7, 15.0, 0.95], [12.6, 17.4, 1.0], [12.4, 2.4, 0.7], [-13.4, 3.6, 0.9], [-12.0, 3.4, 0.7]]) put("grape", x, z, s, 1.8, 0.05, Math.max(base(RU.x + x, RU.z + z), lie(RU.x + x, RU.z + z, 1.8)));
 }
 /** What visitors have written into the custodian's book: names, a line or two, a date, each in another hand. */
 function book(pc: boolean): THREE.Mesh {

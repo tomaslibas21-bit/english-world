@@ -89,6 +89,8 @@ function things(k: Kit) {
   k.at(N.x, 0.425, N.z + 0.5, 0, () => { const w = (r: number, i: number) => r * (1 + 0.016 * Math.cos(i * Math.PI)); k.lathe("thatch", 0, 0, 0, Array.from({ length: 10 }, (_, i): [number, number] => [w(0.15 + 0.05 * (i / 9), i), i * 0.021]), 26, m([0.95, 0.8, 0.55], 16)); k.lathe("thatch", 0, 0.185, 0, [[0.195, 0], [0.212, 0.012], [0.205, 0.028], [0.188, 0.02], [0.18, -0.03], [0, -0.06]], 26, m([0.62, 0.44, 0.3], 14)); for (const [x, z, c, r] of [[-0.09, 0.04, [0.68, 0.09, 0.05], 0.085], [0.075, 0.065, [0.8, 0.46, 0.05], 0.08], [0.016, -0.09, [0.03, 0.27, 0.24], 0.085]] as [number, number, RGB, number][]) k.lathe("cloth", x, 0.15, z, Array.from({ length: 9 }, (_, i): [number, number] => { const a = -1.571 + (i / 8) * Math.PI; return [Math.cos(a) * r * (1 + (i % 2) * 0.05), r + Math.sin(a) * r]; }), 14, m(c, 12)); });
 }
 
+/** What the camera keeps out of besides what is there: over the walls round the lawn it would look through between their broken stones. */
+export function guard(k: Kit) { const R = RU, box = (x0: number, z0: number, x1: number, z1: number, h: number) => k.box("w-stone", (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, h, z1 - z0); box(R.e - 0.22, R.gate + 1.7, R.e + 1.3, R.s + 1.3, 2.6); box(R.w - 1.3, R.s - 0.22, R.e + 1.3, R.s + 1.3, 2.6); box(R.w - 1.3, R.n - 0.5, R.w + 0.22, R.s + 1.3, 2.6); }
 /** A fig has seeded itself on the west wall: its roots have run over the stones down to the ground (the tree itself: ruins.ts). */
 export const FIG = { x: RU.w - 0.62, z: 12.1, y: 1.75 };
 function roots(k: Kit) {

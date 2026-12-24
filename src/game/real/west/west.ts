@@ -11,7 +11,7 @@ import type { Plants } from "../green/herd";
 import { Detail } from "../town/town";
 import { View } from "../view";
 import { buildCenote, cenoteLife, hideRock, readyCenote } from "./cenote";
-import { buildRuins, ruinsLife } from "./ruins";
+import { buildRuins, guards, ruinsLife } from "./ruins";
 import { buildGround, groundMaterial, paint } from "./ground";
 import { buildGreen, makeBlades, sheets, type Beds } from "./green";
 import { WEST } from "./plan";
@@ -41,7 +41,7 @@ export async function createWest(h: WestHost): Promise<West> {
   const surfaces = { ...h.look.surfaces }; for (const n of [...WEST_SURFACES, ...KARST]) { Object.assign(surfaces, paintSurfaces(r, pc ? 1024 : 512, [n])); await breathe(); }
   const F: Field | null = field ? { map: field, at: WEST_FIELD } : null, look: Look = { ...h.look, surfaces, field: F ?? undefined }, cover = await paint(breathe); groundMaterial(cover); await breathe();
   const kits: Record<Part, Kit> = { cenote: new Kit(), ruins: new Kit(), rock: new Kit() }, group = new THREE.Group(); group.name = "real-west"; await readyCenote(h.at); buildGround(kits); buildCenote(kits.cenote, kits.rock); await breathe(); for (const _ of buildRuins(kits.ruins)) await breathe();
-  const view = new View(Object.values(kits), WEST.x0, WEST.z0, WEST.x1 + 2, WEST.z1); view.posts.length = Math.min(view.posts.length, 400); hideRock();
+  const unseen = new Kit(); guards(unseen); const view = new View([...Object.values(kits), unseen], WEST.x0, WEST.z0, WEST.x1 + 2, WEST.z1); view.posts.length = Math.min(view.posts.length, 400); hideRock();
   // (into meshes: one for each material in each field of 32 m, a few at a time)
   for (const [i, p] of PARTS.entries()) { kits[p].pack(2048); await breathe(); const mats = materials({ ...look, lightMap: lights[i] }), by = new Map<string, Kit["pieces"]>(); for (const q of kits[p].pieces) { let x = 0, z = 0; const n = q.pos.length / 3; for (let j = 0; j < q.pos.length; j += 3) { x += q.pos[j]; z += q.pos[j + 2]; } const at = `${q.mat}@${Math.floor(x / n / 32)},${Math.floor(z / n / 32)}`; (by.get(at) ?? by.set(at, []).get(at)!).push(q); } for (const L of by.values()) { const part = new Kit(); part.pieces = L; const o = part.build(mats, 2048, 32).children; if (o.length) group.add(...o); if (Date.now() - began > 25) await breathe(); } await breathe(); }
   const own = h.own ?? sheets(r, pc), L = { tier, time: h.look.time, field, at: WEST_FIELD }, lives = [await cenoteLife(h, { ...look, lightMap: lights[2] }), await ruinsLife(h, look, kits.ruins)]; const shade = new THREE.Group(); for (const l of lives) { group.add(l.group); if (l.shade) shade.add(l.shade); }

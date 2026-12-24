@@ -12,7 +12,7 @@ const ridged = (x: number, z: number) => { const a = 1 - Math.abs(noise(x, z) * 
 export function rock(x: number, z: number): number {
   const w1 = (noise(x * 0.31 + 3, z * 0.31) - 0.5) * 3.4, w2 = (noise(x * 0.9 + 9, z * 0.9) - 0.5) * 1.1, X = x + w1 * 0.6 + w2, Z = z + w1 + w2 * 0.7;
   // (out to the sea it goes down in ledges; to the land it ends at the kerb; to the sides in the sand)
-  const sea = ss(-17.4, -9.4, Z), land = ss(5.0, 2.3, z + w2 * 0.35), east = ss(14.6, 9.6, X), west = ss(-15.6, -11.2, X); let h = -1.25 + 2.55 * Math.min(sea, 1) * Math.min(east, west) + 0.12; h = h * land + (1 - land) * -0.35;
+  const sea = ss(-17.4, -9.4, Z), land = ss(5.0, 2.3, z + w2 * 0.35), east = ss(14.6, 9.6, X), west = ss(-15.6, -11.2, X); let h = -1.25 + 2.55 * Math.min(sea, 1) * Math.min(east, west) + 0.12; h = h * land + (1 - land) * (-0.35 + 0.33 * ss(9.7, 8.9, x) * ss(-13.4, -12.6, x)); // (under the kerb it comes up to the lawn)
   const T = 0.5, q = h / T, f = q - Math.floor(q); h = h * 0.25 + 0.75 * T * (Math.floor(q) + ss(0.62, 0.9, f)); // ledges
   // (sharp crests between hollows, as the rain and the spray leave this stone)
   const c1 = ridged(x * 0.52 + 4 + w2 * 0.4, z * 0.52), c2 = ridged(x * 1.25 + w1 * 0.3, z * 1.25 + 8), c3 = ridged(x * 2.3, z * 2.3 + 30), on = ss(-0.7, 0.35, h); h += (c1 * c1 - 0.3) * 0.26 * on + (c2 - 0.35) * 0.2 * on + (c3 - 0.35) * 0.2 * on + (ridged(x * 4.1, z * 4.1) - 0.35) * 0.1 * on; const pit = noise(x * 1.6 + 20, z * 1.6); h -= ss(0.66, 0.8, pit) * 0.42 * ss(0, 0.5, h);
@@ -56,5 +56,5 @@ export function washes(tier: "pc" | "phone", time: { value: number }, sky: THREE
       #include <colorspace_fragment>
       #include <fog_fragment>
     }` }); const f = new THREE.Mesh(g, m); f.renderOrder = 3; f.name = "real-w-foam"; f.position.set(RU.x, 0, RU.z); G.add(f);
-  const w = new THREE.MeshStandardMaterial({ color: "#2f4a44", roughness: 0.04, envMap: sky, envMapIntensity: 1, transparent: true, opacity: 0.72, depthWrite: false }); for (const [x, z, r, y] of POOLS) { const o = new THREE.Mesh(new THREE.CircleGeometry(r * 1.5, 22).rotateX(-Math.PI / 2), w); o.position.set(RU.x + x, y + 0.1 - 0.05, RU.z + z); o.renderOrder = 2; o.name = "real-w-pool"; G.add(o); } return G;
+  const w = new THREE.MeshStandardMaterial({ color: "#2f4a44", roughness: 0.04, envMap: sky, envMapIntensity: 1, transparent: true, opacity: 0.72, depthWrite: false }); for (const [x, z, r, y] of POOLS) { const o = new THREE.Mesh(new THREE.CircleGeometry(r * 1.02, 22).rotateX(-Math.PI / 2), w); o.position.set(RU.x + x, y + 0.1 - 0.05, RU.z + z); o.renderOrder = 2; o.name = "real-w-pool"; G.add(o); } return G;
 }
