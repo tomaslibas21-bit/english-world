@@ -40,6 +40,7 @@ const DEFS: Record<string, Def> = {
   cal: { surf: "cal", special: "in", env: 0.25 }, pintura: { surf: "pintura", special: "in", rough: 0.9, env: 0.4 },
   // (a sports hall: strips of wood, rubber, and waved zinc sheets over iron beams: every sheet of another age, rust that has run from laps and nails)
   duela: { surf: "duela", special: "floor", rough: 0.62, env: 1.2 }, caucho: { surf: "caucho", special: "floor", rough: 1, env: 0.45 },
+  granillo: { surf: "granillo", special: "floor", rough: 0.9, env: 1.35, seams: { m: 4, of: "brass" } }, canto: { surf: "granillo", special: "in", rough: 1.3, env: 1.1 },
   loseta: { surf: "mosaico", special: "floor", rough: 0.4, env: 1.35 }, azulejito: { surf: "azulejito", special: "in", rough: 0.75, env: 1.25 },
   // (whitewash on rough old beams: brushed on, thick, the grain and cracks still show)
   encalado: { surf: "plain", special: "in", rough: 1.5, env: 0.25, more: { key: "encalado:", alb: `{ float g = mn(vec2(vW.x * 70. + vW.y * 90., vW.z * 2.2)) * .55 + mn(vec2(vW.x * 160. - vW.y * 140., vW.z * 6.)) * .45, b = mn(vec2(vW.x * 9. + vW.y * 7., vW.z * 1.1)); alb *= .86 + .17 * g; alb *= 1. - .5 * smoothstep(.80, .87, g) * smoothstep(.45, .7, b); alb = mix(alb, alb * vec3(.80, .72, .60), .5 * smoothstep(.62, .85, b)); }` } },
