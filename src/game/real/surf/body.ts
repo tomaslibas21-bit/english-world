@@ -70,7 +70,7 @@ export async function makeBody(renderer: THREE.WebGLRenderer, tier: Tier, id: Su
   sk.color.setRGB(...({ man: [0.857, 0.94, 1.123], woman: [1.036, 1.175, 1.36], coach: [1, 1, 1] } as Record<SurferId, N3>)[id]); // (as light as the head's own skin)
   const face = pc ? skinned(geometry(body, t, uv), sk, "surfer-skin") : null, face2 = skinned(coarse, sk, "surfer-skin-low");
   // (the main character's own head, or Nayeli's, on this neck; what grows on it below)
-  await breath(); const HD = await makeHead(renderer, { L, who: id, at: A.at, J, bones, k, skinned, vest: vestAt }); wetten(HD.skin, "float gUnder; vec3 gFlat;", "roughnessFactor = mix(.74, .30, gFace.a);", "normal = normalize(fr * q); } }");
+  await breath(); const HD = await makeHead(renderer, { L, who: id, at: A.at, J, bones, k, skinned, vest: vestAt }); wetten(HD.skin, "float gUnder; vec3 gFlat;", "roughnessFactor = gFace.a;", "normal = normalize(fr * q); } }");
   // ---- clothes: cut from the suit
   const suit = both(base.list("suit_f")), cut = (inside: (i: number) => number, off: (x: number, y: number, z: number, d: number) => number, fold: (x: number, y: number, z: number, d: number) => number, kind: number, times: number): THREE.BufferGeometry => {
     const F: number[] = []; for (let i = 0; i < suit.length; i += 4) { let m = -9; for (let j = 0; j < 4; j++) m = Math.max(m, inside(suit[i + j])); if (m > 0) for (let j = 0; j < 4; j++) F.push(suit[i + j]); }
