@@ -34,7 +34,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 | 00:12 | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
-| game barista | `barista-serving.jpg` | review-13, review-15 | 7.8 | 4 | | bowl and cup at the left cut by the picture's edge; the camera stands farther off than on the photograph; the counter's marble is pale |
+| game barista | `barista-serving.jpg` | review-13, review-15 | 7.8 | 4 | 00:19 | bowl and cup at the left cut by the picture's edge; the camera stands farther off than on the photograph; the counter's marble is pale |
 | room office | `room-office.jpg` | review-14 | 7.8 | 5 | 23:54 | pale oak without grain; carpet flat |
 | room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
