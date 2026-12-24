@@ -46,10 +46,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town park | `town-park.jpg` | town-4 | 7.5 | 4 |  | yellow blossoms (tree and bush) are flat blobs without petals; no spots of shade on the paving in front |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 |  |  |
-| ruins |  | cenote, first-minutes | 6.5 | 2 | 21:43 |  |
+| ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 | 21:44 |  |
-| ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
-| title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
 | room station | `room-station.jpg` | review-14 | 7.6 | 4 |  | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
