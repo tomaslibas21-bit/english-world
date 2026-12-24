@@ -6,6 +6,7 @@
 //   cinematic – a sample (Dec 2026): the blocks town, but the taxi street and Don Rigo are drawn in the realistic look of
 //               real/ (real/cinematic.ts takes over the drawing there; no hook in this file is on for it).
 // The style is read once; the settings panel reloads the page when it changes.
+// (Whoever has chosen none gets "blocks", or VITE_DEFAULT_STYLE where a build sets it: DEFAULT_STYLE in state/store.ts.)
 // Published builds show only "blocks" (owner's decision, 28 Sep 2026: keep the trial styles for later).
 // They stay here, switched on in `npm run dev` or in a build made with VITE_WORLD_STYLES=1.
 import * as THREE from "three";

@@ -23,7 +23,7 @@ export function townCollisionAsset(edition: string, learner: string): Plugin {
         bundle: true,
         format: "cjs",
         platform: "node",
-        define: { "import.meta.env": JSON.stringify({ ...config.env, DEV: false, PROD: true, VITE_EDITION: edition, VITE_LEARNER: learner }) },
+        define: { "import.meta.env": JSON.stringify({ ...config.env, VITE_DEFAULT_STYLE: undefined /* (the town's walls are the same in every look a build may start in) */, DEV: false, PROD: true, VITE_EDITION: edition, VITE_LEARNER: learner }) },
         metafile: true,
         write: false,
         plugins: [{ name: "town-collision-edition-overlay", setup(builder) {
