@@ -13,3 +13,7 @@ For everybody: `oak` with a dark tint has streaks and blotches (`VARNISHED`, `ma
 | game | File | New |
 |---|---|---|
 | billiards, aiming | `games/marks.ts`, `rooms/billiards.ts` | one looks along the table, and there is room under it for whoever bends over it (`TABLE_SHOT.below`, new in `billiards/mode.ts`, nothing without this look): head, arm and cue are in the picture; cloth of its own (`felt`: nap, tracks, chalk); browner wood, dark leather in the pockets, greyer tiles |
+
+| Place | What is new |
+|---|---|
+| game workout in the gym | `rooms/sport.ts` `matting`: a mat of brushed sheet, deep petrol instead of bright blue; warmer walls and floor, a little less light (`gimnasio.ts`, `exposure.json`), letters on the wall no longer in crumbs |

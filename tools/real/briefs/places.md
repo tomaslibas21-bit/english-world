@@ -5,7 +5,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | Place | Target | Brief | Mark | Rounds | with | Largest difference left |
 |---|---|---|---|---|---|---|
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 20:41 |  |
-| game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 6.8 | 3 | 22:21 | her denim shorts and legs still a little pale; the view behind the windows is painted; the room's new light has to arrive |
+| game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 7.6 | 4 |  | the trees behind the windows wait for the finer pictures; dark blotches on the ring's apron (its light is coarse there); her shorts pale |
 | room gym | `room-gym.jpg` | review-14 | 7.2 | 4 |  | the blurred trees in the back windows (views.mjs again), standing guests without sports clothes, a plain ring apron |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
