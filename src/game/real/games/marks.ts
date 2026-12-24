@@ -5,6 +5,7 @@ import { COUNTER_VIEW } from "../../barista/framing";
 import { BARISTA_MARKS as M } from "../../barista/mode";
 import { CEIBA_PASTRY_TRAY } from "../../barista/props";
 import { TABLE_SHOT } from "../../billiards/mode";
+import type { Tier } from "../materials";
 import { KARAOKE_MARK, KARAOKE_VIEW } from "../../karaoke/stage";
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -30,4 +31,8 @@ const on: Record<string, () => () => void> = {
   "pool-hall": () => { TABLE_SHOT.stage = () => { const p = TABLE_NOW.eye.copy(TABLE_EYE.pos); if (innerWidth < innerHeight) p.set(0.28, 3.80, 3.0); TABLE_NOW.x = p.x; return { ...TABLE_EYE, pos: p, look: TABLE_EYE.look.clone() }; }; TABLE_SHOT.above = (w, h) => (w > 480 ? h * 0.15 : 0); return () => { delete TABLE_SHOT.stage; delete TABLE_SHOT.above; }; },
 };
 /** The room `id` is drawn by us now (null: none). */
-export function marks(id: string | null) { undo?.(); undo = id ? on[id]?.() ?? null : null; }
+export function marks(id: string | null, o?: { tier: Tier; at: string }) {
+  undo?.(); undo = id ? on[id]?.() ?? null : null;
+  // (the museum's little cinema: its hall is ready while one is there)
+  if (id === "museum" && o) { let close: (() => void) | null = null, gone = false; void import("./cinema").then((m) => { if (!gone) close = m.openHall(o.tier, o.at); }, (e) => console.warn("the cinema's hall", e)); undo = () => { gone = true; close?.(); }; }
+}

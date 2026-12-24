@@ -7,6 +7,7 @@ import { MODE_SAMPLES } from "../soundscape";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeInput } from "../kit/modes";
 import { WaveFilm } from "./film";
+import { HALL } from "./hall";
 import { reducedMotion } from "../quality";
 import { CINEMA_SEAT, CINEMA_SEAT_PROMPT, CINEMA_TICKETS, FILM_SECONDS, exposure, filmRect } from "./program";
 import { Dialogue, type Delivery } from "./speech";
@@ -97,7 +98,9 @@ export class CinemaMode implements GameMode {
     if (time !== this.lastExposure || overrun !== this.lastOverrun || resized) {
       this.lastOverrun = overrun;
       this.film.pose(time, rect.aspect, reduced ? undefined : this.delivery);
-      this.film.draw(renderer, width, height, rect);
+      const film = this.film;
+      if (HALL.draw) HALL.draw({ renderer, width, height, rect, time: this.elapsed, still: reduced, film: (r, alone) => film.draw(renderer, width, height, r, alone) });
+      else film.draw(renderer, width, height, rect);
       this.lastSize = size;
       this.lastExposure = time;
     }

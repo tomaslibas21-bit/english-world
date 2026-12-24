@@ -75,7 +75,7 @@ export class WaveFilm {
     this.cast.mesh.visible = b.size>0 || drop>0;
     if (this.cast.mesh.visible) this.cast.update();
   }
-  draw(renderer: THREE.WebGLRenderer, w: number, h: number, rect = filmRect(w, h)) {
+  draw(renderer: THREE.WebGLRenderer, w: number, h: number, rect = filmRect(w, h), alone = false) {
     const { width, height, left: x, bottom: y } = rect;
     renderer.getClearColor(this.clear);
     const alpha = renderer.getClearAlpha();
@@ -84,7 +84,7 @@ export class WaveFilm {
     const scissorTest = renderer.getScissorTest();
     renderer.setClearColor(0x141525, 1);
     renderer.setScissorTest(false);
-    renderer.clear();
+    if (!alone) renderer.clear();
     renderer.setViewport(x, y, width, height);
     renderer.setScissor(x, y, width, height); renderer.setScissorTest(true);
     try { renderer.render(this.scene, this.camera); }
