@@ -31,14 +31,26 @@ function town() {
   for (const z of old) { const t = Date.now(), K = `${L}/raw/${z}.key`, sh = key(z).slice(0, 12), have = !due && fs.existsSync(K) && fs.readFileSync(K, "utf8") === sh, b = have ? { ok: true } : blender("tools/real/bake.py", S, process.env.CLOUDS, `${L}/raw/${z}.npy`, z, "2048", String(process.env.TSPP ?? 200)); if (b.ok) fs.writeFileSync(K, sh); /* (only the colours have changed, or it could not be shared: the bake is still there) */ if (!b.ok) { log(z, "no light:", b.out.slice(-500)); again("town"); return; } const l = run(process.env.PYTHON, ["tools/real/light.py", `${L}/raw/${z}.npy`, S, `public/real/light-${z}.webp`, "84"], { PYTHONPATH: process.env.PYLIB }); if (!l.ok) { log(z, l.out.slice(-400)); return; } files.push(`public/real/light-${z}.webp`, `public/real/light-${z}-s.webp`); const H2 = read(HASHES, {}); H2[z] = key(z); if (due && z === old[old.length - 1]) { H2.leaves = leaves; save(`${L}/leaves.json`, { at: Date.now() }); } save(HASHES, H2); say(z, `${now()}`); log(z, "light in", Math.round((Date.now() - t) / 1000), "s"); }
   run("npx", ["tsx", "tools/real/walkmap.ts", "--open", S]); const f = blender("tools/real/bake.py", S, process.env.CLOUDS, "public/real/field.webp", "field", "0", "300"); if (f.ok) files.push("public/real/field.webp"); else log("field", f.out.slice(-400)); run("node", ["tools/real/check_light.mjs", "--save", ...old]); if (share(`Realistic look: the town's light (${old.join(", ")})`, [...files, HASHES, NOTES, "tools/real/light.json"]) === false) again("town");
 }
+/** The country west of the town, the cenote and the ruins (src/game/real/west): shapes of its own, light of its own. */
+function meadow() {
+  const M = `${L}/meadow`; fs.mkdirSync(M, { recursive: true }); const x = run("node", ["tools/real/west-export.mjs", M]); if (!x.ok) { log("the west does not open:", x.out.slice(-300)); again("meadow"); return; }
+  const H = read(HASHES, {}), key = (z) => md5(`${M}/${z}.pos.f32`, `${M}/${z}.uv.f32`, `${M}/${z}.col.f32`) + W, old = ["cenote", "ruins"].filter((z) => H[`west-${z}`] !== key(z) || !fs.existsSync(`public/real/west-${z}.webp`)), files = []; if (!old.length) return; log("the west:", old.join(", ")); process.env.ZONES = "cenote,ruins";
+  try {
+    for (const z of old) { const t = Date.now(), b = blender("tools/real/bake.py", M, process.env.CLOUDS, `${L}/raw/west-${z}.npy`, z, "2048", String(process.env.TSPP ?? 200)); if (!b.ok) { log(z, "no light:", b.out.slice(-500)); again("meadow"); return; }
+      const l = run(process.env.PYTHON, ["tools/real/light.py", `${L}/raw/west-${z}.npy`, M, `public/real/west-${z}.webp`, "86"], { PYTHONPATH: process.env.PYLIB }); if (!l.ok) { log(z, l.out.slice(-400)); return; } files.push(`public/real/west-${z}.webp`, `public/real/west-${z}-s.webp`); H[`west-${z}`] = key(z); say(`west-${z}`, now()); log("west", z, "light in", Math.round((Date.now() - t) / 1000), "s"); }
+    process.env.FIELD = "-164,-108,-90,22"; const f = blender("tools/real/bake.py", M, process.env.CLOUDS, "public/real/west-field.webp", "field", "0", "300"); if (f.ok) files.push("public/real/west-field.webp"); else log("the west's field", f.out.slice(-400));
+  } finally { delete process.env.ZONES; delete process.env.FIELD; }
+  const H2 = read(HASHES, {}); for (const z of old) H2[`west-${z}`] = H[`west-${z}`]; save(HASHES, H2); if (share(`Realistic look: the west's light (${old.join(", ")})`, [...files, HASHES, NOTES]) === false) again("meadow");
+}
 for (let seen = null; ; ) {
   if (!process.env.KEEP) { git("fetch", "-q", "origin", "realistic-sample"); if (!git("rebase", "-q", "--autostash", "origin/realistic-sample").ok) { git("rebase", "--abort"); git("reset", "-q", "--hard", "origin/realistic-sample"); } }
   if (later && Date.now() > later) { later = 0; todo.add("town"); }
-  for (const id of [...todo]) { todo.delete(id); if (id === "town") town(); else room(id); }
+  for (const id of [...todo]) { todo.delete(id); if (id === "town") town(); else if (id === "meadow") meadow(); else room(id); }
   const head = git("rev-parse", "HEAD").out.trim(); if (head !== seen) {
     const F = seen ? git("diff", "--name-only", seen, head).out.split("\n").filter(Boolean) : null, all = [...fs.readFileSync("src/game/real/rooms/index.ts", "utf8").matchAll(/^\s*"?([\w-]+)"?: \(\) => import\("\.\/([\w-]+)"\)/gm)].map((m) => ({ id: m[1], file: `src/game/real/rooms/${m[2]}.ts` })), shared = !F || F.some((f) => /^src\/game\/real\/(kit|surfaces|materials|sample\/room)\.ts$|^src\/game\/real\/rooms\/|^tools\/real\/room_(bake|level)\.py$/.test(f) && !all.some((r) => r.file === f) && !/peeks\.json$/.test(f)); seen = head;
     for (const r of all) if ((!only || only.includes(r.id)) && (shared || F.includes(r.file) || F.some((f) => f.startsWith(`public/real/rooms/${r.id}-`)))) { tries[r.id] = 0; room(r.id); }
     if (!F || F.some((f) => /^src\/game\/real\/(kit|surfaces|street|plants|taxi)\.ts$|^src\/game\/real\/(town|green)\/|^tools\/real\/(bake|light|shade)\.py$/.test(f))) { tries.town = 0; town(); }
+    if (!only && (!F || F.some((f) => /^src\/game\/real\/(west\/|kit\.ts|surfaces\.ts)|^tools\/real\/(west-export\.mjs|bake\.py|light\.py)$/.test(f)))) { tries.meadow = 0; meadow(); }
   }
   if (once) break; await new Promise((ok) => setTimeout(ok, 60000));
 }
