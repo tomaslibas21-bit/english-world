@@ -2,6 +2,7 @@
 // their light was made, takes the room's picture for the street's windows, and shares it all. For a computer with a graphics card (a room
 // takes about two minutes, a part of town three); everybody else can leave the last light to it and only needs quick ones for themselves.
 //   L=work-folder REAL_PORT=5412 BLENDER=… PYLIB=… CLOUDS=clouds.f32 node tools/real/lights.mjs [--once] [--only=bank,centre]
+// KEEP=1 with --once: for a version that stays as it is (another copy of the branch): makes the lights that don't fit its shapes and commits them there, takes nothing in and shares nothing.
 // What it has done, and what in a room gets no light at all (inside out, buried): tools/real/status/lights.md. Hashes: tools/real/lights.json.
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -14,7 +15,7 @@ const run = (cmd, args, env = {}) => { const r = spawnSync(cmd, args, { encoding
 const held = () => { const f = `${L}/pause`; while (fs.existsSync(f) && Date.now() - fs.statSync(f).mtimeMs < 600000) spawnSync("sleep", ["3"]); };
 const blender = (...a) => held() ?? run(process.env.BLENDER, ["-b", "--factory-startup", "--python-exit-code", "1", "--python", "tools/real/blender_gpu.py", "--", ...a]), md5 = (...f) => { const h = crypto.createHash("md5"); for (const x of f) h.update(fs.readFileSync(x)); return h.digest("hex").slice(0, 12); };
 const say = (o, line) => { const n = read(`${L}/notes.json`, {}); n[o] = line; save(`${L}/notes.json`, n); fs.writeFileSync(NOTES, `# The last light of every room and part of town\n\nMade by \`lights.mjs\` on a computer with a graphics card, a few minutes after new shapes come to the branch. "No light on": pieces that get none:\nhidden backs are fine, anything else is inside out, stuck through a wall or buried.\n\n${Object.keys(n).sort().map((k) => `- **${k}**: ${n[k]}`).join("\n")}\n`); };
-function share(title, files) { git("add", "-A", "--", ...files); if (git("diff", "--cached", "--quiet").ok) return; git("commit", "-q", "-m", title); for (let i = 0; i < 5; i++) { git("fetch", "-q", "origin", "realistic-sample"); const r = git("rebase", "-q", "--autostash", "origin/realistic-sample"); if (!r.ok) { git("rebase", "--abort"); log("CONFLICT, left for the next round:", title); git("reset", "-q", "--hard", "origin/realistic-sample"); return false; } if (git("push", "-q", "origin", "HEAD:realistic-sample").ok) { log("shared:", title); return true; } } log("could not push", title); return false; }
+function share(title, files) { git("add", "-A", "--", ...files); if (git("diff", "--cached", "--quiet").ok) return; git("commit", "-q", "-m", title); if (process.env.KEEP) { log("kept:", title); return true; } for (let i = 0; i < 5; i++) { git("fetch", "-q", "origin", "realistic-sample"); const r = git("rebase", "-q", "--autostash", "origin/realistic-sample"); if (!r.ok) { git("rebase", "--abort"); log("CONFLICT, left for the next round:", title); git("reset", "-q", "--hard", "origin/realistic-sample"); return false; } if (git("push", "-q", "origin", "HEAD:realistic-sample").ok) { log("shared:", title); return true; } } log("could not push", title); return false; }
 const tries = {}, todo = new Set(), again = (id) => { if ((tries[id] = (tries[id] ?? 0) + 1) < 4) todo.add(id); else log(id, "given up until it changes"); }; // (what failed is tried again in the next rounds)
 function room(id) {
   const D = `${L}/rooms`, x = run("node", ["tools/real/room.mjs", D, id, "--shapes"]); if (!x.ok || !fs.existsSync(`${D}/${id}.json`)) { log(id, "does not open:", x.out.slice(-300)); again(id); return; } const I = read(`${D}/${id}.json`), h = md5(`${D}/${id}.pos.f32`, `${D}/${id}.uv.f32`, `${D}/${id}.col.f32`) + crypto.createHash("md5").update(JSON.stringify([I.lamps, I.glass, I.far, I.day, I.size, I.scale])).digest("hex").slice(0, 6) + V, H = read(HASHES, {}); if (H[id] === h && fs.existsSync(`public/real/rooms/${id}.webp`)) return;
@@ -30,7 +31,7 @@ function town() {
   run("npx", ["tsx", "tools/real/walkmap.ts", "--open", S]); const f = blender("tools/real/bake.py", S, process.env.CLOUDS, "public/real/field.webp", "field", "0", "300"); if (f.ok) files.push("public/real/field.webp"); else log("field", f.out.slice(-400)); run("node", ["tools/real/check_light.mjs", "--save", ...old]); if (share(`Realistic look: the town's light (${old.join(", ")})`, [...files, HASHES, NOTES, "tools/real/light.json"]) === false) again("town");
 }
 for (let seen = null; ; ) {
-  git("fetch", "-q", "origin", "realistic-sample"); if (!git("rebase", "-q", "--autostash", "origin/realistic-sample").ok) { git("rebase", "--abort"); git("reset", "-q", "--hard", "origin/realistic-sample"); }
+  if (!process.env.KEEP) { git("fetch", "-q", "origin", "realistic-sample"); if (!git("rebase", "-q", "--autostash", "origin/realistic-sample").ok) { git("rebase", "--abort"); git("reset", "-q", "--hard", "origin/realistic-sample"); } }
   if (later && Date.now() > later) { later = 0; todo.add("town"); }
   for (const id of [...todo]) { todo.delete(id); if (id === "town") town(); else room(id); }
   const head = git("rev-parse", "HEAD").out.trim(); if (head !== seen) {
