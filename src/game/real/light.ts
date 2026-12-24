@@ -37,8 +37,8 @@ vec3 filmCurve(vec3 c){ float eyeK = floor(toneMappingExposure / 16.); c *= (ton
 /** A room's exposure `ev` with how far the eye has got used to the yellow of its light (`k`, 0 to 1): it travels above it in steps of 16, so that every material and the computers' film know it without another number (at least one step: that says "indoors"). */
 export const adapted = (ev: number, k: number) => ev + 16 * Math.max(1, Math.round(Math.min(1, k) * 15));
 
-/** How much of the air one sees at `l` metres (GLSL): 2 % at 50 m, 6 % at 120, 20 % at 300, never more than 38 (on photographs of such a day the woods on the hills stay dark green). */
-export const hazeOf = (l: string) => `.38 * (1. - exp(-pow(${l} * .0024, 1.5)))`;
+/** How much of the air one sees at `l` metres (GLSL): nothing up to 80 m, 2 % at 120, 15 % at 300, never more than 38 (on photographs of such a day the trees at the end of an avenue are as dark as those beside one, and the woods on the hills stay dark green). */
+export const hazeOf = (l: string) => `.38 * (1. - exp(-pow(max(${l}, 0.) * .0025, 2.3)))`;
 
 let filmOn = false;
 /** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
