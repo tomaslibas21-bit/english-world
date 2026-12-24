@@ -10,7 +10,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game surfing | `surf-turn.jpg` | review-13, review-15 | 4.7 | 2 | 21:00 |  |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
-| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
+| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 5.0 | 2 | 21:20 |  |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 5.0 | 2 | 21:07 |  |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.0 | 3 |  | the lawn beside it is one flat green; the learner's arms in the throw |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 20:59 |  |
