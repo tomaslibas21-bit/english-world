@@ -51,6 +51,14 @@ Done
   the shaved beard cooler (`"blush"` in `face/skin.py`).
 - **Phones**: from further off fewer triangles (`less` in `hero.ts`: skin and clothes use their coarser lists, strips of hair half or a third of their steps, lashes, teeth and hairs nobody sees are left out): at 4 m 15,500 (him) and 19,000 (her) instead of 47,000 and
   58,000, at 2.2 m 29,000 and 32,000, in a talk 38,000 and 45,000. On computers the same for single hairs: 309,000 and 433,000 at 4 m. No holes in his hair any more (the scalp is painted like hair), no angular single hairs round hers.
+- **Phones, second round** (25 December, 0:00): her strips of hair have their steps where a wave bends (`rows` in `hero-hair.ts`, three lists), six thin round tufts are painted on each (`tufted`), and they turn to and fro with their wave: no more
+  zigzag ribbons from behind, where every talk films her. His strips begin and end raggedly on a scalp of the same colour: no more scales in his neck. From further off the rims of lips and lids and the hairline keep their points (`userData.keep`,
+  `cast/coarse.ts`): from 3 m her mouth had been torn open. Painted hairs finer than a picture point go into their mean: they had been a row of dots on the forehead. Drawn now, him / her: 0.9 m 42,100 / 51,500, 2.2 m 36,900 / 43,800,
+  4 m 21,900 / 26,600 (skin and cloth have more than at 22:40 since movement 6 keeps the bent knees fine).
+- **In the sun** (25 December, 0:15): light goes through ears and fingers (`THROUGH` in `hero-skin.ts`: red 13 mm, green 5, blue 3; computers), the edge of the sun's shade on skin is red, skin's own shade is felt further off where it turns away from the sun (it had
+  been a comb). Hair against the sun glows at its outline only and lets brown light through (`LIGHT`, `gLet`): no black mass, no grey dust on the crown. Roughness: denim .84, her shirt .66, skin of the body .48.
+- **Her clothes** (`HERS` in `hero-wear.ts`): long folds in the open shirt, a top that hangs from the bust, creases at the crotch and under the seat, each with a darker valley, because in the shade light comes from everywhere and shows no slope; the shorts are cut off,
+  not hemmed (`FRAYED`). `closeShade`: a third less light from round about within 3 to 4.5 cm of a sleeve, a hem, the waist, hair that lies on them; worked out once when they are made.
 - Hairlines: hers 3 to 10 mm lower, thin bent baby hairs in all directions, roots as dark as the lengths, a thin line of skin at the parting; her left ear is free: hair runs over its top and falls
   behind it. His: a small peak, dips beside it, hairs that sweep outwards, a few long ones that hang into the forehead.
 - His shirt: folds from shoulders, armpits and over the belt (`FOLDS` in `hero-wear.ts`, the two sides differ), buttons with four holes.
@@ -125,7 +133,12 @@ How it is tested
 - `tools/real/film-people.mjs`: films at real speed from any side.
 Last numbers at 60 pictures a second: soles at most 0.5 cm in the ground, floating at most 1.6 (at push off), sliding at most 0.8, hands 0 to 2 cm clear.
 
-Open
+Open, looks
+- His shirt's collar: the flap behind is straight, its tips are sharp, both sides of the opening differ by 5 to 10 mm. Neck cords and collarbones are weak. Fingers are a tenth too thick.
+- Making a character takes 2 to 5 s on a slow computer and stops the page for that long.
+- Phones: from the side a dark bundle of strips ends over her ear.
+
+Open, movement
 - Hands: 0.7 to 0.9 cm in his thighs for a moment while he brakes (his thighs come up as the arms come down); her hands 1 cm in the waistband
   in the pose `hold`. Arms swing out after a stop, but smaller than asked for.
 - Not yet done from review 3: jump (crouch 0.12 to 0.18 s, legs different in the air, landing), hips against chest when walking, standing alive,
