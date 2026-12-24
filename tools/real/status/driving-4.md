@@ -7,6 +7,8 @@
 6. **Kerbs** (`drive/stance.ts`): the wheels were right (each on what lies under it); the body rocks less afterwards: within 1 cm after 0.25 s, no second swing.
 7. **Turning** (`drive/fleet.ts`, `trail`): the back axle is pulled along behind the car's middle, so it runs after the front and no longer slides sideways; the nose comes round up to 26 degrees after the game's. Backwards, in a
    slide with the brake and standing it is as the game has it; places and rules are the game's own.
-8. **Taxi** (`drive/index.ts`, `put`): both sit there in the first picture of the talk. The mirror fills half of the picture's width since driving 3. In films with `drive.mjs` it is grey on phones: the steps between two pictures wipe it; in the game it isn't.
+8. **Taxi** (`drive/index.ts` `put`, `opens`): both sit there in the first picture of the talk. Looked at once more at 1:05, picture by picture, and two faults of the first try put right: the seats stood in dots for a third of a second
+   (the car's simple shape changed over: `lod(d, cut)` now changes at once while a talk is filmed), and when the taxi is started before the townspeople have loaded the camera no longer flies through the parked taxis but waits at the kerb.
+   The mirror shows Don Rigo whole. In films with `drive.mjs` that leave pictures out it is grey: the steps between wipe it (measured: in every single step of the game it is full).
 
 Not seen: a real phone; the way out of the car with the new lean (it is the same way, backwards).
