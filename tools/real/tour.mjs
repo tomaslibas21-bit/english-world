@@ -1,5 +1,5 @@
 // A walk through the whole game as a player sees it: every place in town and every room, the learner in the picture, a few steps walked, with all that is drawn over it.
-//   GAME_PORT=5403 node tools/real/tour.mjs OUT_DIR [name,name] [--man] [--size=1280x720] [--still]     (the game's development server; a graphics card)
+//   GAME_PORT=5403 node tools/real/tour.mjs OUT_DIR [name,name] [--man] [--size=1280x720] [--still] [--wait=2600]    (the game's development server; a graphics card)
 // Errors of the browser and of the shaders are printed with the place they came up in. For contact sheets: tools/real/sheet.py
 import fs from "node:fs"; import { open } from "./browser.mjs"; import { PLACES } from "./town_shots.mjs";
 const [out, names] = process.argv.slice(2).filter((a) => !a.startsWith("--")), opt = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), only = names?.split(","), [w, h] = (opt("size") ?? "1280x720").split("x").map(Number), man = process.argv.includes("--man"), still = process.argv.includes("--still"); fs.mkdirSync(out, { recursive: true });
@@ -11,5 +11,5 @@ for (const id of Object.keys(plans)) { if (only && !only.includes(id)) continue;
   await p.evaluate((r) => { const g = window.__ew.game; if (g.zone.id !== r) g.enterZone(r, undefined, false, "in"); }, id); const ok = await p.waitForFunction((r) => window.__ew.game.zone.id === r, id, { timeout: 40000 }).then(() => true, () => false); if (!ok) { console.log("ERR", id, "can't be entered"); continue; } await p.waitForTimeout(3200); await shot(`room-${id}`); if (Date.now() - t > 15000) console.log(id, "took", Date.now() - t, "ms"); }
 if (!only || only.some((n) => PLACES[n])) { await p.evaluate(() => { const g = window.__ew.game; if (g.zone.id !== "town") g.exitInterior(); }); await p.waitForTimeout(4500); }
 for (const [n, [at, to]] of Object.entries(PLACES)) { if (only && !only.includes(n)) continue;
-  await p.evaluate(([at, to]) => { const q = window.__ew.game, d = Math.atan2(to[0] - at[0], to[2] - at[2]); q.player.root.position.set(at[0], q.player.root.position.y, at[2]); q.heading = q.player.root.rotation.y = q.rig.yaw = d; }, [at, to]); await p.waitForTimeout(2600); await shot(`town-${n}`); }
+  await p.evaluate(([at, to]) => { const q = window.__ew.game, d = Math.atan2(to[0] - at[0], to[2] - at[2]); q.player.root.position.set(at[0], q.player.root.position.y, at[2]); q.heading = q.player.root.rotation.y = q.rig.yaw = d; }, [at, to]); await p.waitForTimeout(+(opt("wait") ?? 2600)); /* (it jumps: rooms behind windows and the west come a little later; on a busy machine --wait=8000) */ await shot(`town-${n}`); }
 await close(); process.exit(0);

@@ -5,7 +5,7 @@
 **From 1:45 on (fixed shapes). Share each point by itself; look at the place before and after.**
 
 ## Job "Streets 5: what ends in the air or is unfinished"
-1. * **market**, left: behind the arches stand large even grey plates, the largest unfinished surface in the town. Instead: the hall behind them (dark, with stalls, a lamp, crates, fruit, somebody's back), or a rolled-down metal shutter with its ribs, box and rust, half up at one of them.
+1. (**market**, the grey plates behind the arches: not a fault. The hall comes up behind them once its picture is there; the test had only just jumped to the place. `tour.mjs … --wait=8000` waits for it.) On a slow line one does see the grey: until the picture is there a dim warm hall instead (`town/glass.ts`, a dark brown ground, two or three lamps, a line of stalls), here and in every shop window.
 2. * **market**, upper left: the awning's iron arm runs through the lamp on the wall and ends in front of the pillar without a plate.
 3. * **station**, top centre: a slanting brace under the platform roof ends short of the beam it should carry; right: the black street lamp goes up through the shelter's roof; the sign Andén 1 is half behind a post.
 4. * **police**, left: the shoe-shiner's (?) stand seen from behind is a black box on a red box under a red board: boards, a frame, a shelf with tins, a folded cloth, a step.
@@ -24,4 +24,4 @@
 5. Roots at the foot of old trees (3 to 6 of 40 to 120 cm); cycads and yellow flowers in the park repeat: size 0.75 to 1.3, turned, 7 % lighter or darker.
 6. Poles and palms 60 to 100 cm away from the line of sight to a sign (café, hotel, gas).
 
-Not a fault: trees like a sieve in the café's view. That was the west coming in (`arrive.ts`), once, while the test jumped across the town.
+Not a fault either: trees like a sieve in the café's view. That was the west coming in (`arrive.ts`), once, while the test jumped across the town.
