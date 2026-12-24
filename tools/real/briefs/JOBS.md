@@ -109,6 +109,6 @@ write `done` and the time. When none of the others is free: the last line, which
 | Driving 5: over the door, camera, kerbs, shade under the car, driver, lamps (until the usage ends) | `review-26.md` | taken, 25 Dec 00:56 |
 | Phones 3: every picture under 515,000 triangles, upright and sideways, rooms too | `phones.md` | taken, 25 Dec 1:22 |
 | Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | taken, 25 Dec 1:10 |
-| Streets 5: what ends in the air or is unfinished (station, police, hotel, clinic, lighthouse) | `review-28.md` | free from 1:45 |
+| Streets 5: what ends in the air or is unfinished (station, police, hotel, clinic, lighthouse) | `review-28.md` | taken, 25 Dec 01:28 |
 | Streets 6: where things meet the ground, and depth in windows | `review-28.md` | free from 1:45 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
