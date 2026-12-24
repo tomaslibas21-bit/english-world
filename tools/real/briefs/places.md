@@ -63,7 +63,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room airport | `room-airport.jpg` | review-14 | 7.9 | 4 | 23:00 | the new light has to arrive; the flock's birds look flat; no screens lit at the gate |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
 | room the-pier | `room-the-pier.jpg` | review-14 | 7.9 | 4 |  | the new light has to arrive; the view of the sea is pale beside the photograph; words on the back beam hard to read |
-| town church, from the air | `town-church.jpg` | town-4 | 7.5 | 3 | 22:55 |  |
+| town church, from the air | `town-church.jpg` | town-4 | 8.0 | 4 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; the hills behind lower than on the photograph |
 | room market | `room-market.jpg` | review-14 | 8.1 | 4 |  | fruit smaller and calmer than in the photograph, walls cleaner, the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 7.6 | 3 |  |  |
 | flight |  | cenote, first-minutes | 7.8 | 2 |  |  |
