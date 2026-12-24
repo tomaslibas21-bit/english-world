@@ -21,7 +21,7 @@ const id = Q4(), X = V3(1, 0, 0), a1 = V3(), a2 = V3(), q1 = Q4();
 export class Sitter {
   /** the middle of the figure's room in the car: under the hips, on the ground */
   readonly o = V3(); time: number; private roll: Spring = { x: 0, v: 0 }; private lean: Spring = { x: 0, v: 0 }; private up: Spring = { x: 0, v: 0 }; private neck: Spring = { x: 0, v: 0 }; private yaw = 0; private pitch = 0; private tilt = 0; private twist = 0; private back = 0; private foot = 0; private press = 0; private glance = { t: 6, on: 0, to: 0 };
-  private grab: Grab[]; private was = 0; private closed: { grip: number[][]; c: V; d: V; hold: Q }[] = []; private rim = 0; /** how the arms are held (left, right) when they are not on the wheel */ arms: [Arm, Arm] = [{ do: "wheel" }, { do: "wheel" }]; private armK = [1, 1]; private last: ({ p: V; q: Q } | null)[] = [null, null]; /** a place in the car's room they look at */ look: V | null = null; /** -1 to 1: a nod to the music, a turn of the head on top of all */ nod = 0; aside = 0; eyes = { x: 0, y: 0 }; short = 0; /** at ease in a parked car: further back in the seat, looking about */ ease = false; /** how high a hand lies over the thigh's bone */ thigh = 0.098; /** how far they lean forward out of the seat (radians) */ forward = 0;
+  private grab: Grab[]; private was = 0; private closed: { grip: number[][]; c: V; d: V; hold: Q }[] = []; private rim = 0; private far = 0; /** how the arms are held (left, right) when they are not on the wheel */ arms: [Arm, Arm] = [{ do: "wheel" }, { do: "wheel" }]; private armK = [1, 1]; private last: ({ p: V; q: Q } | null)[] = [null, null]; /** a place in the car's room they look at */ look: V | null = null; /** -1 to 1: a nod to the music, a turn of the head on top of all */ nod = 0; aside = 0; eyes = { x: 0, y: 0 }; /** how far hands and feet are from where they should be, for the checks */ short = 0; private lack = 0; /** at ease in a parked car: further back in the seat, looking about */ ease = false; /** how high a hand lies over the thigh's bone */ thigh = 0.098; /** how far they lean forward out of the seat (radians) */ forward = 0;
   constructor(readonly p: Puppet, readonly man: boolean, seed = 0) { this.time = seed * 7.3; this.grab = [HOME[0], HOME[1]].map((h) => ({ at: h, from: h, t: 1, wait: 0 })); }
   /** the hand's grip round a bar `r` thick: found once */
   private fit(s: number, r: number) { if (this.rim !== r) { this.closed = []; this.rim = r; } let k = this.closed[s]; if (!k) { const w = this.p.hands[s]!, d = w.thumb.clone().multiplyScalar(0.988).addScaledVector(w.along, 0.155), c = w.along.clone().multiplyScalar(w.deep * 0.93).addScaledVector(w.palm, w.thick + r + 0.0005), th = c.clone().addScaledVector(d, 0.056).addScaledVector(w.palm.clone().multiplyScalar(0.15).addScaledVector(w.along, -0.99).normalize(), r + w.round * 1.1); k = this.closed[s] = { grip: w.close(c, d, r, th), c, d, hold: frame(Q4(), d, w.palm).invert() }; } return k; }
@@ -38,15 +38,17 @@ export class Sitter {
     if (this.look) { a1.copy(this.look).sub(o).sub(p.P[HEAD]); a1.y -= 0.06; yw = clamp(Math.atan2(a1.x, a1.z), -1.5, 1.5); pt = clamp(Math.atan2(a1.y, Math.hypot(a1.x, a1.z)), -0.5, 0.45); }
     yw = mix(yw + this.aside, -2.15, bk); pt = mix(pt, 0.02, bk); this.yaw = near(this.yaw, yw, dt, bk > 0.02 ? 5 : 6.5); this.pitch = near(this.pitch, pt, dt, 6); this.eyes.x = clamp(yw - this.yaw, -0.5, 0.5); this.eyes.y = clamp(pt - this.pitch, -0.3, 0.3);
     this.twist = near(this.twist, clamp(this.yaw * 0.10 + wheel * 0.035, -0.2, 0.2) * (1 - bk) - 0.62 * bk, dt, 7); this.tilt = near(this.tilt, clamp(-d.side * 0.011, -0.12, 0.12), dt, 4);
+    // (an arm that does not get there takes the shoulders along)
+    this.far = near(this.far, clamp(this.far * 0.9 + this.lack * 3.2, 0, 0.34), dt, 14);
     // ---- the back: against the seat, the hips deep in it, the chest a little rounder than that
     const L = p.L, slide = clamp((0.905 - p.legLen) * 0.55, -0.02, 0.06) * (where === "driver" ? 1 : 0.4), fwd = Math.max(0, push), le = S.lean + (this.ease ? 0.07 : 0) - this.forward, sway = 0.012 * drift(T * 0.5, 4), h = V3(S.hip[0] + roll * -0.05 + 0.004 * drift(T * 0.4, 6), S.hip[1] + up, S.hip[2] + slide + (this.ease ? 0.045 : 0)).sub(o); turn(-(le + 0.10) + fwd * 0.25, this.twist * 0.18 , roll * 0.30, q1); p.sit(h, q1);
-    turn(0.03 + fwd * 0.3, this.twist * 0.2, roll * 0.26 + sway, L[S1]); turn(0.06 + fwd * 0.35 + 0.004 * br, this.twist * 0.27, roll * 0.24, L[S2]); turn(0.075 + fwd * 0.3 + push * 0.2 - 0.008 * br, this.twist * 0.35, roll * 0.20 - sway, L[S3]); p.fk(PEL, S3);
+    turn(0.03 + fwd * 0.3, this.twist * 0.2, roll * 0.26 + sway, L[S1]); turn(0.06 + this.far * 0.5 + fwd * 0.35 + 0.004 * br, this.twist * 0.27, roll * 0.24, L[S2]); turn(0.075 + this.far * 0.6 + fwd * 0.3 + push * 0.2 - 0.008 * br, this.twist * 0.35, roll * 0.20 - sway, L[S3]); p.fk(PEL, S3);
     // ---- the head stays level, on a neck that comes forward from the seat
     { const G = turn(-this.pitch + nk * 0.8 + 0.13 * this.nod + 0.03, this.yaw, this.tilt - roll * 0.35 + 0.02 * drift(T * 0.5, 8)); if (bk > 0) G.setFromEuler(new THREE.Euler(-this.pitch * (1 - bk), this.yaw, 0.10 * bk, "YXZ")); const N = Q4().copy(p.G[S3]).slerp(G, 0.42); L[NECK].copy(p.G[S3]).invert().multiply(N); p.fk(NECK, NECK); p.face(HEAD, G); p.P[HEAD].copy(p.rest[HEAD]).applyQuaternion(p.G[NECK]).add(p.P[NECK]); }
     // ---- legs: thighs on the cushion, heels on the floor, the right foot from one pedal to the other
     if (p.legs) this.legs(dt, C, S, drives, d, o, roll);
     // ---- arms
-    const now = wheel; if (drives) this.steer(dt, now, bk > 0.4); this.short = 0;
+    const now = wheel; if (drives) this.steer(dt, now, bk > 0.4); this.short = this.lack = 0;
     for (const s of [0, 1]) this.arm(s, dt, C, S, where, now, bk, br);
   }
 
@@ -65,7 +67,7 @@ export class Sitter {
   /** Which place of the rim each hand holds: with the wheel as far as an arm goes, then one lets go and takes it further on. */
   private steer(dt: number, w: number, backing: boolean) {
     const rate = dt > 0 ? (w - this.was) / dt : 0; this.was = w; const G = this.grab;
-    G.forEach((g, s) => { const home = backing && !s ? 1.62 : HOME[s], held = g.at - w, off = held - home, m = s ? -1 : 1, lo = m > 0 ? -1.25 : -1.7, hi = m > 0 ? 1.7 : 1.25, other = G[1 - s].t >= 1; g.wait = Math.abs(off) > 0.3 && Math.abs(rate) < 0.5 ? g.wait + dt : 0;
+    G.forEach((g, s) => { const home = backing && !s ? 1.62 : HOME[s], held = g.at - w, off = held - home, m = s ? -1 : 1, lo = m > 0 ? -1.25 : -1.62, hi = m > 0 ? 1.62 : 1.25, other = G[1 - s].t >= 1; g.wait = Math.abs(off) > 0.3 && Math.abs(rate) < 0.5 ? g.wait + dt : 0;
       if (g.t < 1) { g.t = Math.min(1, g.t + dt / 0.34); return; }
       if (!other) return; let to: number | null = null; if (off < lo || off > hi) to = home + clamp(-off, -0.7, 0.7) * (Math.abs(rate) > 0.4 ? 1 : 0); else if (g.wait > 0.7) to = home; if (to !== null) { g.from = held; g.at = to + w; g.t = 0; g.wait = 0; } });
   }
@@ -86,7 +88,7 @@ export class Sitter {
     const was = this.last[s]; if (A.do !== this.did[s] || what !== this.does[s]) { this.did[s] = A.do; this.does[s] = what; this.from[s] = was ? { p: was.p.clone(), q: was.q.clone(), g: this.laid[s] } : null; this.armK[s] = was ? 0 : 1; } if (this.armK[s] < 1) { this.armK[s] = Math.min(1, this.armK[s] + dt / 0.55); const k = ss(0, 1, this.armK[s]), f = this.from[s]!; P.lerpVectors(f.p, P, k); P.y += 0.07 * Math.sin(Math.PI * k); G.copy(f.q.clone().slerp(G, k)); grip = f.g.map((x, i) => x.map((y, j) => mix(y, grip[i][j] ?? 0, k))); } this.last[s] = { p: P.clone(), q: G.clone() }; this.laid[s] = grip;
     // the shoulder goes along with an arm that reaches up or ahead
     const cl = CLA + s * SIDE; p.fk(cl, cl); p.P[b].copy(p.rest[b]).applyQuaternion(p.G[cl]).add(p.P[cl]); a1.copy(P).sub(p.P[b]); const far = clamp(a1.length() / p.armLen, 0, 1.12); a1.normalize().applyQuaternion(q1.copy(p.G[S3]).invert()); turn(0, -sd * clamp(a1.z * 0.42, -0.25, 0.34) * ss(0.62, 1.0, far), sd * clamp((a1.y + 0.35) * 0.3, -0.08, 0.32), p.L[cl], "ZYX"); p.fk(cl, cl); p.P[b].copy(p.rest[b]).applyQuaternion(p.G[cl]).add(p.P[cl]);
-    this.short = Math.max(this.short, p.limb(b, P, pole, G)); if (paw) paw.lay(grip, OPEN, open * 0.8);
+    { const e = p.limb(b, P, pole, G); this.short = Math.max(this.short, e); if (this.armK[s] >= 1) this.lack = Math.max(this.lack, e); } if (paw) paw.lay(grip, OPEN, open * 0.8);
   }
   private did: string[] = ["", ""]; private does: string[] = ["", ""]; private from: ({ p: V; q: Q; g: number[][] } | null)[] = [null, null]; private laid: number[][][] = [LOOSE, LOOSE];
   /** how the fingers lie just now */
