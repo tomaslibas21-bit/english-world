@@ -5,8 +5,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | Place | Target | Brief | Mark | Rounds | with | Largest difference left |
 |---|---|---|---|---|---|---|
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 20:41 |  |
-| game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 7.3 | 4 | 22:44 | floor paler and greyer than the photograph's brown boards; through the windows a garden wall with a pink bougainvillea instead of sunlit green leaves close by; denim and legs flat |
-| room gym | `room-gym.jpg` | review-14 | 7.7 | 5 |  | behind the back windows a yard and houses where the photograph has only trees; one person on the ring's edge instead of two; the new light has to arrive |
+| game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 7.8 | 5 |  | the two people themselves: her legs and hips are drawn smooth, Mónica's trousers sit high; the room's new light has to arrive |
+| room gym | `room-gym.jpg` | review-14 | 7.4 | 5 |  | standing guests without sports clothes, a plain ring apron; the letters stand to the right of the photograph's (the workout's has them there) |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 22:52 |  |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.3 | 4 |  | Doña Lupe's braid and parting are pale grey bands; her tray stays level but she holds it far out |

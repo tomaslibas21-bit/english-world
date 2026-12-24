@@ -13,7 +13,7 @@ const lin = (hex: string): N3 => { const c = new THREE.Color(hex); return [c.r, 
 export const F = { print: 1, rib: 2, denim: 3, linen: 4, chino: 5, leather: 6, metal: 7, shoe: 8, sole: 9, plain: 10, lace: 11, face: 12, frame: 13, lens: 14 };
 export const COLORS = {
   man: { shirt: "#9dbce4", trousers: "#cfbd9b", belt: "#7a4a2a", metal: "#c9b27c", shoe: "#efece5", sole: "#f1ede4", tab: "#a9764a", button: "#efe9dc" },
-  woman: { shirt: "#ffffff", top: "#f4efe4", shorts: "#9fbdd3", belt: "#9a6238", metal: "#d9b56a", strap: "#a56b3e", sole: "#b98a5a", button: "#d9b56a" },
+  woman: { shirt: "#ffffff", top: "#f4efe4", shorts: "#7391ab", belt: "#9a6238", metal: "#d9b56a", strap: "#a56b3e", sole: "#b98a5a", button: "#d9b56a" },
 };
 // ---------------------------------------------------------------- one garment
 interface Piece { g: THREE.BufferGeometry; edge: Float32Array }

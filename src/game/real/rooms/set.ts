@@ -19,7 +19,7 @@ export interface RoomSpec {
   /** how much further apart its light and dark are drawn (room.ts `DEEP`, 0.35); below 0: nearer to each other, as in a white, empty room full of daylight */ deep?: number;
   /** how rough its floor is against others of its kind (1; 0.5: waxed, the windows show in it) */ polish?: number;
   /** how much stronger the sky's light comes in than outdoors (5: as a photographer's lamp outside the window would help it) */ day?: number;
-  /** the walls' sides through which one sees out, and how far off the houses there are (m) */ views?: Partial<Record<Side, number>>;
+  /** the walls' sides through which one sees out, and how far off the houses there are (m) */ views?: Partial<Record<Side, number>>; /** a tree in leaf stands so many metres outside that side's windows (2.5 to 5): sunlit leaves before the street, drawn in the glass itself, no shapes, no new light */ trees?: Partial<Record<Side, number>>;
   build(R: RoomSet): void; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];
   /** the chair the learner sits down on to talk to somebody who sits (x, z, the way it looks, how high) */ chairs?: Record<string, [number, number, number, number]>;
   /** where one stops to talk to somebody, when the game sends one behind their desk (x, z) */ stands?: Record<string, [number, number]>;
