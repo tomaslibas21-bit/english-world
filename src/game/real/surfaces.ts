@@ -122,7 +122,7 @@ export const SURFACES: Record<string, Surface> = {
     col = mix(vec3(.50,.42,.33), vec3(.80,.69,.54), g * .4 + t * .5) * (.8 + n * .3); col *= in_ * .8 + .2; h = in_ * .7 + g * .3; r = .84;` },
   tejas: { s: 2.52, d: 0.05, big: true, glsl: `
     vec2 q = p * vec2(12., 7.); float cx = floor(q.x), n0 = h1(vec2(mod(cx, 12.), 2.)); q.y += (n0 - .5) * .16; vec2 id = vec2(mod(cx, 12.), mod(floor(q.y), 7.)), f = fract(q); float n = h1(id + 6.1), x = f.x * 2. - 1., cover = sqrt(max(0., 1. - x * x / .56)), chan = step(.748, abs(x)), up = 1. - f.y;
-    float a = fbm(p * 18. + n * 9., 18., 5), g = fbm(p * 150., 150., 2), moss = smoothstep(.5,.78,fbm(p * 4., 4., 5)); vec3 b = mix(vec3(.60,.58,.58), vec3(1.16,1.06,.98), n * .65 + a * .4) * (.86 + g * .2); b = mix(b, vec3(.42,.40,.36), moss * .4); b = mix(b, vec3(1.3,1.32,1.24), smoothstep(.62,.8,fbm(p * 11. + 3., 11., 4)) * .3);
+    float a = fbm(p * 18. + n * 9., 18., 5), g = fbm(p * 150., 150., 2), moss = smoothstep(.5,.78,fbm(p * 4., 4., 5)); vec3 b = mix(vec3(.46,.44,.44), vec3(1.12,1.03,.95), n * .65 + a * .4) * (.84 + g * .22); b = mix(b, vec3(.40,.36,.33), step(.84, fract(n * 7.9)) * .55); b = mix(b, vec3(.33,.32,.285), moss * .6); b = mix(b, vec3(1.3,1.32,1.24), smoothstep(.62,.8,fbm(p * 11. + 3., 11., 4)) * .3);
     float lip = smoothstep(0., .045, f.y); col = b * mix(1., .34, chan) * mix(.42, 1., lip); h = mix(cover * .72, .02, chan) + up * .2 + a * .05; r = .9;` },
   // ---- indoors. (`pasta*` and `talavera*` hold masks, not colours: red, green and blue say where a room's own three colours
   // go, black its ground: materials.ts `palette`)
