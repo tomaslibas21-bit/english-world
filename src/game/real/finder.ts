@@ -3,6 +3,7 @@
 // finder's frame; from there a hand turns it as always. With the first step one is behind them again.
 import * as THREE from "three";
 import type { PhotoSpot } from "../../content/townQuests";
+import { useTownQuests } from "../photowalk/store";
 import { MAILBOX_PARTS, box } from "../photowalk/subjects";
 import { turnTo } from "./play";
 
@@ -13,19 +14,21 @@ const PLACES: Record<string, Partial<Record<"x" | "y" | "z", number>>> = { mailb
 export function photoThings(spots: PhotoSpot[]) {
   for (const s of spots) { const p = PLACES[s.id]; if (p) for (const [k, v] of Object.entries(p)) Object.defineProperty(s, k, { value: v, writable: true, configurable: true }); }
   for (const s of spots) if (s.id === "hammock") s.from = (p) => Math.abs(p.z - s.z) > Math.abs(p.x - s.x); // (from its side: at its ends a palm stands before it)
+  for (const s of spots) if (s.id === "elotes") s.from = (p) => p.z > s.z + 1; // (from where one buys: from the other side the seller stands before his own cart)
   // (its outline in the finder: a square pillar with a round cap)
-  MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.35 }), box({ x: 0.20, z: 0.20, bottom: 0.35, top: 0.50 }));
+  MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.34 }), box({ x: 0.25, z: 0.13, bottom: 0.34, top: 0.50 }));
 }
 const CALM = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches, q = new THREE.Quaternion(), to = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, "YXZ");
 
 export class Finder {
-  private k = 0; private t = 0; private still = 0; private off = { yaw: 0, pitch: 0 }; private id = "";
+  private k = 0; private t = 0; private still = 0; private off = { yaw: 0, pitch: 0 }; private id = ""; private last: Aim | null = null; private lost = 0;
   /** Whether one looks with the learner's eyes now (their figure is left out then). */
   get in() { return this.k > 0.62; }
   /** What their hands do: the phone in the hand on the way to the thing, up before the face once they stand (null: nothing). */
   hands(aim: Aim | null): "phone" | "snap" | null { return !aim ? null : this.still > 0.08 || this.k > 0 ? "snap" : "phone"; }
   /** After the walking camera has been placed. `head`: their eyes, `rig`: which way it looks (its pitch as given to it), `v`: how fast they go. */
   update(dt: number, cam: THREE.PerspectiveCamera, head: THREE.Vector3, rig: { yaw: number; pitch: number }, v: number, aim: Aim | null, fresh: boolean) {
+    if (aim) { this.last = aim; this.lost = 0; } else { this.lost += dt; if (this.k > 0 && this.last && v < 0.12 && (this.lost < 1 || useTownQuests.getState().screen === "quiz")) aim = this.last; } /* (from the shutter on, and while they are asked what is in the picture, they go on looking at it) */
     this.still = v > 0.12 || !aim ? 0 : this.still + dt; const on = this.still > 0.42; if (fresh) this.k = 0; const was = this.k; this.k = Math.max(0, Math.min(1, this.k + (on ? dt / 0.7 : -dt / 0.4))); if (this.k <= 0) return;
     const tan = Math.tan((cam.fov * Math.PI) / 360); if (aim && on && (was <= 0 || aim.id !== this.id)) { // (where the thing is, seen from here, if they look roughly that way)
       this.id = aim.id; const dx = aim.x - head.x, dy = aim.y - head.y, dz = aim.z - head.z, yaw = turnTo(rig.yaw, Math.atan2(dx, dz)), up = Math.atan2(dy, Math.hypot(dx, dz)), near = Math.abs(yaw) < 0.9; this.off = near ? { yaw: yaw + Math.atan((aim.cx - 0.5) * 2 * tan * cam.aspect), pitch: Math.max(-0.5, Math.min(0.75, up)) + rig.pitch + Math.atan((aim.cy - 0.5) * 2 * tan) } : { yaw: 0, pitch: 0.1 }; }

@@ -60,3 +60,9 @@ further to the left, so that hair no longer fills half the picture. On a call th
 - **Hands in pockets everywhere** (`hero-move.ts` "pocket"): the fingers really go in; before, the hand hung before the thigh.
 - **Video meeting**: near whoever speaks where the words leave little room (computer: words low in the picture; phone: upright), the whole phone else. Behind the three are our own office, kitchen and living room (`public/real/call-rooms.webp`, 13 KB, pictures of our own rooms).
 - Open: the learner's own mouth does not move in a call; the first 0.6 s of a video call are seen from ahead.
+
+**Photo walk, fourth round** (24 Dec 23:45; 7.1 before, 7.8 now; judged against a good open-world game's photo mode)
+- What to do stands below the phone, not over the thing in it; the card is a quarter lower (name and meaning on one line; the reading tools ES/EN/IPA come with "?"); the shutter has a white ring (`ui/look.css`).
+- Through the finder nobody turns into dots any more (`SEE` off while `finder.in`), and one goes on looking at the thing while one is asked what it is (`finder.ts` `last`, `lost`). The guide leads to the corn cart's front.
+- New: the letter box (`buildings.ts` `letterBox`), what the corn cart sells (`props.ts` `corn`), piñatas in bands of colour. Between two houses 2 m apart there was a black slit in the path: closed.
+- Pictures: the game itself on a phone's size (letter box, piñata, corn, bandstand, the question); on a computer only the things themselves.
