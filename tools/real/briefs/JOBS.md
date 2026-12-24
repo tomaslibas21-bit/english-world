@@ -53,7 +53,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | done, 24 Dec 18:52 |
 | The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | taken, 24 Dec 18:11 |
 | Ordinary computers: half the memory, a steady pace, three steps of quality | `computers.md` | taken, 24 Dec 18:20 |
-| Rooms, third round 1: gym, flat to let, friend's house, start-up, office | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:28 |
+| Rooms, third round 1: gym, flat to let, friend's house, start-up, office | `review-14.md`, `rooms-2.md` | done, 24 Dec 19:58 |
 | Rooms, third round 2: post office, bank, town hall, police, visitor centre | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:34 |
 | Rooms, third round 3: clinic, pharmacy, hairdresser, clothes shop, gas station shop | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:45 |
 | Rooms, third round 4: café, Lucía, El Muelle, market, billiard bar | `review-14.md`, `rooms-2.md` | taken, 24 Dec 18:50 |
@@ -66,7 +66,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | taken, 24 Dec 19:29 |
 | Being there: what the two do when nobody steers them | `review-15.md` C | taken, 24 Dec 19:44 |
 | Wind, flags, sea from the air, birds | `review-15.md` H | taken, 24 Dec 19:50 |
-| Town, fourth round 3: the square | `town-4.md` | free |
+| Town, fourth round 3: the square | `town-4.md` | taken, 24 Dec 19:58 |
 | Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | free |
 | Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | free |
 | Town, fourth round 7: trees, palms, hedges | `town-4.md` | free |
