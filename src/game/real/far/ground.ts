@@ -61,8 +61,8 @@ export function makeLand(L: Look, trees: Spot[]): THREE.Mesh {
         // (the town's own meadow: the same grass, colours and patches, so there is no edge)
         gc *= vec3(.95, .98, .9) * (.84 + mac(vW.xz) * .32); gc *= mix(.62 + 1.6 * dot(ga * ga, vec3(.4)) / .13 * .4, 1., near); vec3 gain = l.rgb * 1.992; gain *= gain;
         vec4 so = texture2D(uSoil, q / ${L.surfaces.soil.s.toFixed(2)}); float sg = dot(so.rgb * so.rgb, vec3(.33)), e = l.a, wob = cn(vW.xz * .9) * .5 + cn(vW.xz * 3.1) * .3 + g.g * .5; e = smoothstep(.35, .65, e + (wob - .62) * .7 * step(.02, e) * step(e, .985));
-        vec3 a = mix(gc * gain, l.rgb * l.rgb * (.72 + sg * 1.5 * near + .16 * (1. - near)) * (.86 + .28 * mac(vW.xz * 1.7)), e); float wet = smoothstep(.28, -.02, vW.y) * smoothstep(-60., -74., vW.z + 0.) * step(.5, l.a); a *= 1. - .42 * wet;
-        float under = smoothstep(-.05, -.9, vW.y); a = mix(a, a * vec3(.5, .8, .74), under);
+        vec3 a = mix(gc * gain, l.rgb * l.rgb * (.72 + sg * 1.5 * near + .16 * (1. - near)) * (.86 + .28 * mac(vW.xz * 1.7)), e); a *= mix(vec3(1.), vec3(.44, .43, .40), smoothstep(.04, -.15, vW.y) * step(.5, l.a));
+        float under = smoothstep(-.14, -.75, vW.y); a = mix(a, a * vec3(.28, .95, .95) + vec3(0., .02, .02), under);
         gl_FragColor = vec4(hazed(lit(a, normalize(vN), mix(.55, 1.08, smoothstep(0., .75, mix(h, .55, e))) , vW), vW), 1.); ${LAST} }` });
   const o = new THREE.Mesh(shape(pc), m); o.name = "real-far-land"; o.castShadow = false; o.matrixAutoUpdate = false; return o;
 }
@@ -85,7 +85,7 @@ export function makeRoads(L: Look): { mesh: THREE.Mesh; tris: number } {
   const m = new THREE.ShaderMaterial({ name: "real-far-road", fog: true, uniforms: { ...LIT_U(), uA: { value: a.map }, uAr: { value: a.normal }, uB: { value: c.map }, uBr: { value: c.normal } }, vertexShader: "attribute vec3 aC; attribute float aK; varying vec3 vW, vN, vC; varying float vK; void main(){ vW = position; vN = normal; vC = aC; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }",
     fragmentShader: `uniform sampler2D uA, uAr, uB, uBr; varying vec3 vW, vN, vC; varying float vK; ${LIT(L.tier)} ${MACRO}
       void main(){ vec2 q = abs(vN.y) > .5 ? vec2(vW.x, -vW.z) : vec2(vW.x + vW.z, vW.y); bool con = vK > .5 && vK < 1.5; vec4 t = con ? texture2D(uB, q / ${c.s.toFixed(2)}) : texture2D(uA, q / ${a.s.toFixed(2)}), n = con ? texture2D(uBr, q / ${c.s.toFixed(2)}) : texture2D(uAr, q / ${a.s.toFixed(2)}); vec3 al = t.rgb * t.rgb;
-        vec3 nn = normalize(vN + vec3(n.x - .5, 0., .5 - n.y) * step(.5, abs(vN.y)) * 1.1); float mc = mac(vW.xz); al *= .84 + mc * .32;
+        vec3 nn = normalize(vN + vec3(n.x - .5, 0., .5 - n.y) * step(.5, abs(vN.y)) * 1.1); float mc = mac(vW.xz); al *= .84 + mc * .32; if (!con) al *= mix(vW.z < -20. ? vec3(.84, .77, .68) : vec3(.92, .88, .84), vec3(1.), smoothstep(0., 16., max(max(vW.x - ${IN.x1.toFixed(1)}, vW.z - ${IN.z1.toFixed(1)}), -143. - vW.x)));
         if (vK > 1.5) { float worn = cn(vW.xz * 1.9) * .55 + cn(vW.xz * 7.) * .3 + cn(vW.xz * 31.) * .28; al = mix(vC * .92 * (.78 + .3 * cn(vW.xz * 3.1)), al, smoothstep(.62, .9, worn + (1. - n.a) * .22)); } else { al *= vC; if (con && distance(vW, cameraPosition) < 90.) al *= 1. - .4 * (1. - smoothstep(.006, .02, abs(fract((abs(vN.y) > .5 ? vW.x + vW.z * .003 : q.x) / 2.4) - .5) * 2.4)); else if (!con) { al *= 1. - .22 * smoothstep(.55, .8, cn(vW.xz * .11 + 3.)); al = mix(al, al * 1.35 + .012, smoothstep(.6, .8, cn(vW.xz * vec2(.05, .4) + 11.)) * .4); } }
         gl_FragColor = vec4(hazed(lit(al, nn, mix(.55, 1.08, smoothstep(0., .75, n.a)), vW), vW), 1.); ${LAST} }` });
   const o = new THREE.Mesh(g, m); o.name = "real-far-roads"; o.matrixAutoUpdate = false; void FIELD; void LAWN; return { mesh: o, tris: I.length / 3 };

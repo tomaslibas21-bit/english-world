@@ -31,7 +31,7 @@ export function house(b: Build, cut: Build, p: Plot) {
   b.at(p.x, 0, p.z, p.rot, () => cut.at(p.x, 0, p.z, p.rot, () => { if (p.kind === "nah") nah(b, base, p, r); else if (p.kind === "shed") shed(b, base, p, r); else if (p.kind === "site") site(b, base, y, p, r); else block(); }));
   void top;
   function block() {
-    const shop = p.kind === "shop", n = shop ? (r() < 0.5 ? 2 : 1) : r() < 0.42 ? 1 : r() < 0.86 ? 2 : 3, F = 2.75 + r() * 0.35, paint = pick(PAINT), side = r(), sl = side < 0.42 ? "plaster" : side < 0.86 ? "block" : "brick", sc: RGB = sl === "plaster" ? (r() < 0.6 ? mul(paint, 0.94) : GREY) : NONE, foot = r() < 0.6 ? pick(DARK) : null, trim = r() < 0.55 ? WHITE : pick(DARK), wood = pick([...DARK, WHITE, WHITE]), roof = r(), eave = r() < 0.5 && n > 1 ? 0.5 + r() * 0.5 : 0, win = pick(WIN), y0 = base;
+    const shop = p.kind === "shop", n = shop ? (r() < 0.5 ? 2 : 1) : r() < 0.42 ? 1 : r() < 0.86 ? 2 : 3, F = 2.75 + r() * 0.35, paint = pick(PAINT), side = r(), sl = side < (q > 1 ? 0.66 : 0.46) ? "plaster" : side < 0.88 ? "block" : "brick", sc: RGB = sl === "plaster" ? (r() < 0.8 ? mul(paint, 0.94) : [0.74, 0.71, 0.66]) : NONE, foot = r() < 0.6 ? pick(DARK) : null, trim = r() < 0.55 ? WHITE : pick(DARK), wood = pick([...DARK, WHITE, WHITE]), roof = r(), eave = r() < 0.5 && n > 1 ? 0.5 + r() * 0.5 : 0, win = pick(WIN), y0 = base;
     if (y < base - 0.02) b.box(0, y - 0.4, 0, w - 0.04, base - y + 0.41, d - 0.04, "block", NONE, { skip: "tb", open: [0.5, 0.75] });
     // the front, floor by floor
     const X = w - 0.7, bays = Math.max(2, Math.round(X / 2.7)), step = X / bays, doorAt = Math.floor(r() * bays), gate = !shop && w > 9 && r() < 0.42 ? (doorAt + 1) % bays : -1, holes: Hole[][] = [];

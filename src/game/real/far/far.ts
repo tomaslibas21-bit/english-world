@@ -8,6 +8,7 @@ import { Build, builtMaterial } from "./build";
 import { makeLand, makeRoads } from "./ground";
 import { farTrees, makeJungle, makeShallows } from "./green";
 import { house } from "./houses";
+import { Life } from "./life";
 import { H, MILPAS, PLOTS, ROADS, along, away, rise, type P2 } from "./plan";
 import { LIT, LIT_U, OUT, drawShade, noShade } from "./shade";
 import { paintSheets } from "./sheets";
@@ -43,11 +44,11 @@ class Cars {
 export interface Far { group: THREE.Group; update(dt: number): void; /** draws its shade (once the trees stand) */ shade(renderer: THREE.WebGLRenderer, all: THREE.Object3D): void; stat: Record<string, number>; dispose(): void }
 export function makeFar(renderer: THREE.WebGLRenderer, look: Look): Far {
   noShade(renderer); const t0 = performance.now(), pc = look.tier === "pc", group = new THREE.Group(); group.name = "real-far"; const b = new Build(), cut = new Build(), W: Wire[] = [], sheets = paintSheets(look.tier, Math.min(pc ? 8 : 4, renderer.capabilities.getMaxAnisotropy())), t1 = performance.now();
-  for (const p of PLOTS()) house(b, cut, pc || p.q < 2 ? p : p); yards(b, cut); poles(b, W, pc); landmarks(b, cut, W, pc);
+  for (const p of PLOTS()) house(b, cut, p); yards(b, cut); poles(b, W, pc); landmarks(b, cut, W, pc);
   // maize: rows of cut-out plants
   for (const [x, z, w, d, a] of MILPAS) { const C = Math.cos(a), S = Math.sin(a), n = Math.round(d / (pc ? 2.4 : 4)); for (let i = 0; i <= n; i++) { const e = -d / 2 + (i * d) / n, p = (u: number): [number, number, number] => { const X = x + C * u + S * e, Z = z - S * u + C * e; return [X, H(X, Z) - 0.05, Z]; }; for (let u = -w / 2; u < w / 2 - 1; u += 8) { const A = p(u), B = p(Math.min(w / 2, u + 8)); cut.quad(A, B, [B[0], B[1] + 2.1, B[2]], [A[0], A[1] + 2.1, A[2]], "maize", [1, 1, 1], [0.35, 1], [i * 0.7, 0, i * 0.7 + 8, 3]); } } }
   const M = builtMaterial(look.tier, sheets), MC = builtMaterial(look.tier, sheets, { cut: true }), solid = b.meshes(M, 150, "built"), holes = cut.meshes(MC, 0, "cut"); for (const o of holes) o.castShadow = false; group.add(...solid, ...holes, wires(W, look));
-  const trees = farTrees(look.tier), t2 = performance.now(), land = makeLand(look, trees.map(([x, , z, s, , k]) => [x, z, (k.startsWith("palm") ? 2.6 : 4.4) * s])), roads = makeRoads(look), jungle = makeJungle(look.tier), cars = new Cars(look, sheets); group.add(land, roads.mesh, jungle, makeShallows(look.tier, look.time), cars.o);
+  const trees = farTrees(look.tier), t2 = performance.now(), land = makeLand(look, trees.map(([x, , z, s, , k]) => [x, z, (k.startsWith("palm") ? 2.6 : 4.4) * s])), roads = makeRoads(look), jungle = makeJungle(look.tier), cars = new Cars(look, sheets), life = new Life(look, sheets); group.add(life.group, land, roads.mesh, jungle, makeShallows(look.tier, look.time), cars.o);
   const tri = (o: THREE.Mesh) => o.geometry.index!.count / 3; let rt: THREE.WebGLRenderTarget | null = null; group.updateMatrixWorld(true);
-  return { group, update: (dt) => cars.update(dt), shade(r, all) { rt?.dispose(); rt = drawShade(r, all, pc ? 4096 : 2048, new THREE.Vector3(-300, -1, -130), new THREE.Vector3(420, 34, 345)); }, stat: { built: b.tris, cut: cut.tris, wires: W.length, land: tri(land), roads: roads.tris, jungle: tri(jungle), trees: trees.length, sheets: Math.round(t1 - t0), houses: Math.round(t2 - t1), ground: Math.round(performance.now() - t2) }, dispose() { rt?.dispose(); noShade(); } };
+  return { group, update: (dt) => { cars.update(dt); life.update(dt); }, shade(r, all) { rt?.dispose(); rt = drawShade(r, all, pc ? 4096 : 2048, new THREE.Vector3(-300, -1, -130), new THREE.Vector3(420, 34, 345)); }, stat: { built: b.tris, cut: cut.tris, wires: W.length, land: tri(land), roads: roads.tris, jungle: tri(jungle), trees: trees.length, sheets: Math.round(t1 - t0), houses: Math.round(t2 - t1), ground: Math.round(performance.now() - t2) }, dispose() { rt?.dispose(); noShade(); } };
 }

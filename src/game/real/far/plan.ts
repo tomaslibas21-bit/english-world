@@ -10,7 +10,7 @@ export const IN = { x0: -190, x1: 182, z0: -72.6, z1: 98 }, OUT = { x0: -760, x1
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, hill = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, h: number) => h * Math.exp(-(((x - cx) / rx) ** 2) - ((z - cz) / rz) ** 2);
 const line = (p: P2[], x: number) => { let i = 1; while (i < p.length - 1 && p[i][0] < x) i++; const [a, b] = [p[i - 1], p[i]], t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))), k = t * t * (3 - 2 * t); return a[1] + (b[1] - a[1]) * (t * 0.5 + k * 0.5); };
 /** Where the water begins: the bay closes in on both sides. */
-const COAST: P2[] = [[-760, -268], [-660, -262], [-560, -214], [-440, -132], [-350, -84], [-270, -70], [-190, -72.4], [236, -72.6], [262, -78], [300, -98], [360, -124], [440, -160], [540, -212], [640, -262], [720, -300], [800, -318]];
+const COAST: P2[] = [[-760, -268], [-660, -262], [-560, -214], [-440, -132], [-350, -84], [-270, -70], [-190, -72.4], [170, -72.6], [182, -74.2], [236, -74.4], [262, -79], [300, -98], [360, -124], [440, -160], [540, -212], [640, -262], [720, -300], [800, -318]];
 export const shoreAt = (x: number) => line(COAST, x);
 /** The lagoon behind the western beach. */
 export const LAGOON = { x: -402, z: -10, rx: 88, rz: 44 };
@@ -21,7 +21,7 @@ export function H(x: number, z: number): number {
   y += hill(x, z, 8, 322, 105, 78, 23) * ss(168, 214, z) + hill(x, z, -190, 430, 170, 110, 22) * ss(200, 300, z) + hill(x, z, 270, 420, 190, 120, 17) * ss(230, 320, z) + hill(x, z, 640, 260, 220, 150, 20) * ss(420, 520, x) + hill(x, z, -640, 180, 190, 160, 24) * ss(-430, -520, x) + hill(x, z, -640, -190, 130, 60, 13) * ss(-520, -590, x) + hill(x, z, 700, -190, 120, 60, 9) * ss(560, 640, x);
   const far = Math.max(IN.x0 - x, x - IN.x1, z - IN.z1, 0); y += ss(60, 260, far) * (0.7 * Math.sin(x * 0.021 + z * 0.008) + 0.6 * Math.sin(z * 0.026 - x * 0.011)) * (z > -30 || x < 0 ? 1 : 0.3) * flatness(x, z);
   const l = lagoon(x, z); if (l < 1.25) y = Math.min(y, -0.9 + ss(0.8, 1.22, l) * 1.6);
-  if (up < 34 && (x > 240 || x < -190)) { const b = up < 0 ? up * 0.09 : ss(0, 26, up) * 1.1 + up * 0.012; y = up < 0 ? b - 0.12 : Math.min(y + 0.9, b - 0.12) + ss(20, 34, up) * Math.max(0, y - b + 0.12); }
+  if (up < 34 && (x > 181 || x < -190)) { /* (at first the coast road runs right by the water, then a beach begins) */ const k = x < 0 ? 1 : ss(236, 300, x), b = up < 0 ? up * 0.09 : (ss(0, 26, up) * 1.1 + up * 0.012) * k + ss(0, 2.4, up) * 0.2 * (1 - k); y = up < 0 ? b - 0.12 : Math.min(y + 0.9 * k, b - 0.12) + ss(20, 34, up) * Math.max(0, y - b + 0.12); }
   return y;
 }
 /** 0 on the airfield, 1 elsewhere. */
