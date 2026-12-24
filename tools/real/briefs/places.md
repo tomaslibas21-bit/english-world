@@ -49,15 +49,15 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town park | `town-park.jpg` | town-4 | 7.5 | 4 |  | yellow blossoms (tree and bush) are flat blobs without petals; no spots of shade on the paving in front |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 |  |  |
-| ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
+| ruins |  | cenote, first-minutes | 6.5 | 2 | 21:43 |  |
 | title page, loading |  | cenote, first-minutes | 6.5 | 2 |  |  |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
 | room station | `room-station.jpg` | review-14 | 6.8 | 3 | 21:38 |  |
 | room museum | `room-museum.jpg` | review-14 | 6.9 | 3 | 21:38 |  |
 | room library | `room-library.jpg` | review-14 | 7.0 | 3 |  |  |
-| town lotería tables | `town-loteria.jpg` | town-4 | 7.0 | 3 |  |  |
-| town letters, promenade | `town-letters.jpg` | town-4 | 7.0 | 3 |  |  |
+| town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
+| town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.0 | 4 |  | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 |  | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 |  |  |
