@@ -34,6 +34,7 @@ scene is still on its way, the room stays as one saw it last (`seen` in `inside.
 Could still be better: the woman's long hair covers part of the barista's picture on wide screens when she leans; a guest's tray goes with
 them out of the door; whoever turns the aim slowly at billiards slides a little on their feet.
 
+<<<<<<< Updated upstream
 ## Second round (review 13), 24 Dec: billiards and arcade
 **Billiards, the shot.** Everything lies on one line that is worked out from the cue ball: tip 1.3 cm before it, the hand on the cloth 19 cm behind it (on the rail when the ball lies near: a flatter hand, `bridge(…, true)`), the cue 3 to 5 degrees steep
 (up to 10 over a rail), the back 10 degrees off level, the chin a hand over the cue, the back hand just where the forearm hangs straight down at the moment of contact (`plumb`), the back foot 4 cm off the line, legs nearly straight.
@@ -42,3 +43,13 @@ Camera 56 degrees down (`TABLE_EYE`), the floor's pattern steps back while one a
 To measure a pose: `S.scene().who()[0]` on the page of the small games (tip, dir, line, fig.p.P).
 **A game waits for whom one plays with** (`late` in `inside.ts`): if Don Memo isn't made yet, the room stays as one saw it last for up to 15 s, no stand-in.
 **Arcade.** Over the learner's left shoulder, 15 degrees off straight on; the glass 86 % of the height while one reads the list, there in a third of a second; names dark on orange or cream on dark, no glow round them (`Tube.calm`).
+=======
+## Second round (review 13), barista: 24 Dec 20:00
+- **Camera** (`marks.ts`, `COUNTER_VIEW`): from behind the learner's left shoulder with a long lens; cup and hands in the middle, the guest's face
+  left of them, the learner in the outer quarter. `CounterFrame.across` says where the guest's face goes (share of the width).
+- **Tray**: short brass handles, 10 cm wide, 5 cm over the board. The learner pushes it with flat hands on its near edge; the guest goes with the
+  fingers under both handles, and only when both hands are there (`HandAt.there`) is it lifted; 0.15 s later the learner lets go.
+- Whoever takes something looks at it and smiles a third less. The learner's other hand rests on the counter while pouring.
+- Karaoke: the microphone 7 cm before the lips and 3 cm under them; seen with a long lens from between the tables (computers).
+- Lotería: until Don Beto himself is made, his stand-in looks at the players.
+>>>>>>> Stashed changes
