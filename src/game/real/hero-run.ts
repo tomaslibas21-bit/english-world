@@ -23,13 +23,13 @@ export interface Gait {
 const MAN: Gait[] = [
   { v: 4.4, steps: 180, stand: 0.160, lean: 8.5, waist: 3, hips: 5.5, drop: 4, chest: 9, knee: 15, ahead: 0.170, sole: 9, off: 49, sway: 0.030,
     thigh: [[0.20, -14], [0.42, 14], [0.64, 37], [0.80, 41], [0.92, 34]], bend: [[0.18, 60], [0.42, 106], [0.58, 95], [0.78, 40], [0.92, 14]], foot: [[0.16, -24], [0.45, -10], [0.75, 2], [0.93, 2]],
-    fore: 20, back: 31, elbow: [94, 111], out: [11, 14], turn: [16, 14], late: 0.034, blade: 5, apart: 0.185 },
+    fore: 20, back: 31, elbow: [94, 111], out: [12, 16], turn: [16, 14], late: 0.034, blade: 5, apart: 0.185 },
   { v: 6.0, steps: 199, stand: 0.127, lean: 11.5, waist: 3.5, hips: 7, drop: 3.5, chest: 11, knee: 17, ahead: 0.183, sole: 4, off: 55, sway: 0.027,
     thigh: [[0.18, -15], [0.40, 20], [0.62, 48], [0.76, 53], [0.90, 42]], bend: [[0.17, 73], [0.40, 118], [0.56, 107], [0.77, 48], [0.92, 16]], foot: [[0.16, -26], [0.45, -10], [0.75, 1], [0.93, -2]],
-    fore: 30, back: 43, elbow: [91, 110], out: [11, 14], turn: [17, 14], late: 0.034, blade: 7, apart: 0.178 },
+    fore: 30, back: 43, elbow: [91, 110], out: [12, 16], turn: [17, 14], late: 0.034, blade: 7, apart: 0.178 },
   { v: 7.4, steps: 215, stand: 0.107, lean: 14.5, waist: 4, hips: 8.5, drop: 3, chest: 12.5, knee: 19, ahead: 0.198, sole: -2, off: 59, sway: 0.024,
     thigh: [[0.16, -14], [0.38, 28], [0.58, 61], [0.72, 66], [0.88, 50]], bend: [[0.18, 76], [0.40, 126], [0.56, 120], [0.77, 58], [0.92, 20]], foot: [[0.15, -26], [0.45, -8], [0.75, 0], [0.93, -8]],
-    fore: 41, back: 56, elbow: [86, 107], out: [11, 13], turn: [18, 16], late: 0.034, blade: 9, apart: 0.165 },
+    fore: 41, back: 56, elbow: [86, 107], out: [12, 15], turn: [18, 16], late: 0.034, blade: 9, apart: 0.165 },
 ];
 const WOMAN: Gait[] = [
   { v: 4.4, steps: 184, stand: 0.145, lean: 9, waist: 2.5, hips: 6, drop: 4.5, chest: 8.5, knee: 15, ahead: 0.162, sole: 7, off: 50, sway: 0.028,

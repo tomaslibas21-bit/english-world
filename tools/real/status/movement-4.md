@@ -12,8 +12,8 @@ What changed
 - `hero-hair.ts`: every group of strands has its own delay.
 
 Checked
-- `gait.ts both` for the angles; `studio.mjs` with `check` for all eleven movements of both: soles at most 0.8 cm in the ground, sliding at most 0.7 cm (his curves 1.3, as before).
+- `gait.ts both` for the angles; `studio.mjs` with `check` for all eleven movements of both: soles at most 0.8 cm in the ground, sliding at most 0.7 cm (his curves 1.2 to 1.8 with the new legs of Movement 3).
 - Pictures of him from the front and both sides while walking, running, stopping: no belt and no trousers through the shirt. The phone's version too.
 
 Not done
-- Not seen on a real phone. In a tight curve his planted foot still slides 1.3 cm (path and feet belong to Movement 3).
+- Not seen on a real phone. In a tight curve his planted foot still slides up to 1.8 cm (path and feet belong to Movement 3).
