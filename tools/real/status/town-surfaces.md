@@ -10,4 +10,5 @@ Taken 24 Dec 13:27. No shapes changed, no downloads added.
 - Walls: no more grey clouds; faint streaks, bleached above, splashes low down. Cloth, painted wood and iron: no grey clouds, a little dust on top; black iron is no longer pitch black.
 - Shadows (computers): sharp where a thing touches the ground, softer the farther it is away (`steadyShadow`, `soft`).
 - Cables: material `wire`, never thinner than a pixel, fainter instead of dotted. Use it for every cable (`k.tube("wire", …, 0.011, 3)`).
+- Sky (`light.ts`, `makeSky`): a deeper blue, whiter clouds, haze that is blue instead of grey and thinner; the light it gives is unchanged. Shade is a cool grey, no longer navy (`materials.ts`, `irradiance`).
 - Cost (software drawing, 960 by 540): computers the same as before, phones 0 to 9 % more.

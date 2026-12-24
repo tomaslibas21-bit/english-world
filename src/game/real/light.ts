@@ -39,7 +39,9 @@ export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry,
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { clouds: { value: clouds }, s: { value: SUN }, drift: { value: 0 } },
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
     fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 s; uniform float drift; ${SKY_GLSL}
-      void main(){ vec3 d = normalize(vD); vec3 c = d.y > 0. ? skyFull(d, s, clouds, drift) : mix(skyBase(vec3(d.x, 0., d.z), s), vec3(.2,.21,.2), smoothstep(0., -.12, d.y)); float q = max(dot(d, s), 0.); c += vec3(9.,7.4,5.) * smoothstep(.99985, .99995, q);
+      void main(){ vec3 d = normalize(vD); vec3 c = d.y > 0. ? skyFull(d, s, clouds, drift) : mix(vec3(.60, .725, .83), vec3(.34, .40, .43), smoothstep(-.12, -.5, d.y)); if (d.y > 0.) { float l = dot(c, vec3(.25, .6, .15)), blue = clamp((c.b - c.r) / (c.b + .001), 0., 1.); // (as one sees it: a deeper blue, whiter clouds; the light it gives stays as it was)
+          c = mix(c, max(vec3(0.), l + (c - l) * 1.35) * vec3(.92, 1.0, 1.05), blue * smoothstep(.02, .2, d.y)); c *= 1. + .34 * (1. - smoothstep(.15, .5, blue)) * smoothstep(.45, 1., l); c = mix(c, vec3(.62, .75, .86) * (.75 + .3 * l), .7 * smoothstep(.1, 0., d.y)); }
+        float q = max(dot(d, s), 0.); c += vec3(9.,7.4,5.) * smoothstep(.99985, .99995, q);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
