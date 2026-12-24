@@ -11,7 +11,7 @@ For every part of town
   water, iron rods with a bottle, machines), garden walls, iron fences, sacks, heaps, suitcases, cones. `south.ts`: `tarp`, `sides` (the other three walls of a house, each as one stands before it).
 - Bulbs on strings and screens: material `glow` (its tint is its light, over 1: it blooms); what should light its surroundings in the baked light stays `gloss` with a tint over 1.06.
 
-Done (24 Dec 15:55): all houses of the part with sills, bars, pipes, meters, rounded corners, used roofs; the shop of Las Palmas; the station's platforms; the filling station; the airport's paved arrival, lamps and signs, the taxi
+Done (24 Dec 15:45): all houses of the part with sills, bars, pipes, meters, rounded corners, used roofs; the shop of Las Palmas; the station's platforms; the filling station; the airport's paved arrival, lamps and signs, the taxi
 office; the juice trailer before the mural; the taquería by the town hall; the playground by number 31; the house being built and the pitch east of number 53; painted walls along calle Uxmal. No downloads added but the light pictures.
 Checked: nothing without support, 300 of 300 places can be reached, the real game on the phone's size at five places.
 Open
