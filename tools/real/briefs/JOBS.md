@@ -39,7 +39,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms, second round B: bank, pharmacy, clinic, post, police, town hall, visitors | `rooms-2.md` | taken, 24 Dec 15:50 |
 | Rooms, second round E: Hilos, salon, Tienda El Faro, car rental | `rooms-2.md` | taken, 24 Dec 16:10 |
 | Games D: gym, photo walk, phone, library | `games.md` | taken, 24 Dec 16:15 |
-| Town, third round V: the view through the windows | `town-3.md` | free |
+| Town, third round V: the view through the windows | `town-3.md` | taken, 24 Dec 16:20 |
 | Town, third round W: walls and what hangs on them | `town-3.md` | free |
 | Town, third round G: the ground | `town-3.md` | free |
 | Town, third round P: palms, trees, beds | `town-3.md` | free |
