@@ -12,9 +12,11 @@ numbers of their own, places for people (`cockpit`; the bus and the colectivo wi
 
 Levels: 0 near (to 13 m, phones 7.5 m), 1 thinned from it (to 38 / 24 m), 2 and 3 laid anew on the master surfaces with fewer lines and without gaps (`FAR` in `cars_kit.py`).
 Look at all of them after a change: `cars.mjs` with `lod` 0, 20, 60, 200. `ONLY=pc` or `ONLY=-s` packs one of the two tiers.
+A panel in a wrong, flat colour means a spoiled normal in the file (each is told as a step from the one before); the packer now stops at one that is no number.
+The coloured patches that the paint shows on `real-cars.html` are the simple houses which only that page mirrors.
 
 Numbers: triangles near 53,000 to 86,000 (phones 24,000 to 36,000), then 11,000 (phones 6,000), 3,500 to 6,000, 2,200 to 4,300. Files 195 to 306 KB (taxi, police: the saloon
 with a few things more, 8 KB; ambulance: the van; delivery, firetruck, garbage: the file `lorry`, 1 to 15 KB more), phones 121 to 186 KB; only the models one needs are fetched.
-The whole fleet: 2.5 MB, phones 1.5 MB: more than planned (1.5 and 0.5), most of it the near level.
+The whole fleet: 2.6 MB, phones 1.6 MB: more than planned (1.5 and 0.5), most of it the near level.
 
 Open: the bus's doors don't move; the far shapes' windows are simple; not measured on a real phone.

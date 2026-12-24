@@ -50,7 +50,7 @@ class Box:
     def planes(s, name, a): a = a.astype(np.uint32); s.put(name, np.r_[(a & 255).astype(np.uint8), (a >> 8).astype(np.uint8)]); s.at[name][1] = len(a)
 STEP = .0004
 def oct(N):
-    n = N / np.abs(N).sum(1, keepdims=True); p = n[:, :2].copy(); f = n[:, 2] < 0; p[f] = (1 - np.abs(n[f][:, [1, 0]])) * np.where(n[f, :2] >= 0, 1, -1); return p
+    l = np.abs(N).sum(1, keepdims=True); N = np.where(l > 1e-6, N, [[0, 1, 0]]); n = N / np.abs(N).sum(1, keepdims=True); assert np.isfinite(n).all(), "a normal that is no number (it would spoil all that come after it)"; p = n[:, :2].copy(); f = n[:, 2] < 0; p[f] = (1 - np.abs(n[f][:, [1, 0]])) * np.where(n[f, :2] >= 0, 1, -1); return p
 def put(box, key, l, kinds, bits=10, step=STEP):
     """one sheet of all of l: (kind, sheet, light)"""
     m = join([x[1] for x in l]); K = np.concatenate([np.full(len(x[1].V), kinds.index(x[0])) for x in l]); O = np.concatenate([np.clip(x[2], 0, 1) for x in l]); P = np.round(m.V / step).astype(int); N = np.round(oct(m.N) * (2 ** bits / 2 - 1)).astype(int); U = np.round(np.clip(m.uv, 0, 1) * 4095).astype(int); O = np.round(O * 31).astype(int)

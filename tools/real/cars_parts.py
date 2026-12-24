@@ -14,6 +14,7 @@ class Car:
         """half: made for the left side only and mirrored later"""
         if FAR[0]: # (from far off: no small things, no inside but a dark one)
             big = len(m.V) and np.linalg.norm(m.V.max(0) - m.V.min(0)); m = m if (big > (.16 if FAR[0] < 3 else .4) or kind in ("tail", "amber", "clear", "chrome") and len(m.T) < 30) and kind not in UNSEEN else join([]); kind = "black" if kind in ("cloth", "seat", "busseat", "plastic") else kind
+        if len(m.T) and half and piece not in ("wheel", "steer"): i = (np.abs(m.V[:, 0]) < 1e-5) & (np.abs(m.N[:, 0]) < .6); m.N[i, 0] = 0; m.N[i] = unit(m.N[i]) # (both halves look the same way where they meet)
         if len(m.T): s.parts.append((kind, m, piece, half))
         return m
     def whole(s, of=False):
