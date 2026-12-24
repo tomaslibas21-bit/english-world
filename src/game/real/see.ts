@@ -16,12 +16,11 @@ export function gone(x: number, z: number): number {
   const want = Math.max((1 - st3(ON, OFF, Math.hypot(x - A.x - lx * st, z - A.z - lz * st))) * (1 - st3(0.7, 0.9, st)), 1 - st3(NEAR, FAR, Math.hypot(x - A.x, z - A.z))), now = performance.now(); let e: (typeof who)[number] | null = null, d = 0.3; for (const q of who) { const l = Math.hypot(q.x - x, q.z - z); if (l < d) { d = l; e = q; } }
   if (!e || now - e.t > 400) { if (want < IN && !e) return 0; if (!e) who.push((e = { x, z, k: 0, out: false, t: now })); else { e.out = want > IN; e.k = e.out ? 1 : 0; } } const dt = Math.min(0.1, (now - e.t) / 1000); e.x = x; e.z = z; e.t = now; e.out = e.out ? want > OUT : want > IN; e.k = Math.min(1, Math.max(0, e.k + (e.out ? dt : -dt) / TAKES)); if (!e.out && !e.k) who.splice(who.indexOf(e), 1); return e.k;
 }
-type Asked = THREE.Material & { uniformsNeedUpdate?: boolean; isShaderMaterial?: boolean };
 /** (from `onBeforeRender`: this material's values have changed since the mesh before; see `ownValue`) */
-export const sendAgain = (m: THREE.Material) => { (m as Asked).uniformsNeedUpdate = (m as Asked).isShaderMaterial = true; };
+export const sendAgain = (r: THREE.WebGLRenderer) => { r.state.useProgram(null as never); };
 /** Gives a mesh a value of its own in a material it shares with others: `set` puts it in place right before the mesh is drawn and says whether that changed anything. three.js sends a material's
- *  values only once for all meshes that follow each other; only for shaders written by hand it asks again (`uniformsNeedUpdate`), so for this one moment the material says it is one. (Without that, of two
- *  shapes of one person that change over into each other both were drawn with the same points: they turned into dots and vanished for half a second whenever the camera came near.) */
-export function ownValue(o: THREE.Object3D, m: THREE.Material, set: () => boolean) {
-  const M = m as Asked; o.onBeforeRender = () => { if (set()) sendAgain(m); }; o.onAfterRender = () => { if (M.uniformsNeedUpdate !== undefined) { delete M.uniformsNeedUpdate; delete M.isShaderMaterial; } };
+ *  values only once for all meshes that follow each other, unless the program has changed in between: so none is in use for a moment. (To say that the material is one written by hand
+ *  sends everything twice, pictures too: more of them than a card has places for. And without any of it, of two shapes of one person that change over into each other both were drawn with the same points: they turned into dots and vanished for half a second whenever the camera came near.) */
+export function ownValue(o: THREE.Object3D, _m: THREE.Material, set: () => boolean) {
+  o.onBeforeRender = (r) => { if (set()) sendAgain(r as THREE.WebGLRenderer); };
 }
