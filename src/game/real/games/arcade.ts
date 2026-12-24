@@ -6,6 +6,7 @@ import { pixels } from "../six";
 import { CABINETS, cabinetPose, TOWN_GAMES, type Cabinet } from "../../arcade/cabinets";
 import type { ArcadeView } from "../../arcade/mode";
 import { CALF, HAND, LOW, PEL, Q4, S3, SIDE, THIGH, V3, clamp, frame, mix, near, ss, type V } from "../cars/puppet";
+import { lamp, towards, type Lamp } from "../cast/lamp";
 import { SHINE } from "../person";
 import { breath, warm } from "../rooms/room";
 import type { RGB } from "../rooms/set";
@@ -82,8 +83,10 @@ function skyOf(S: Stage): (x: number, z: number) => RGB[] {
   return (x, z) => { const u = clamp((x / P.w + 0.5) * W - 0.5, 0, W - 1.001), v = clamp((z / P.d + 0.5) * H - 0.5, 0, H - 1.001), a = Math.floor(u), b = Math.floor(v), s = u - a, t = v - b; return [0, 1, 2, 3, 4, 5].map((k): RGB => { const q = (I: number, J: number, e: number) => (A[((k * H + J) * W + I) * 4 + e] / 255) ** 2 * 0.8; return [0, 1, 2].map((e) => mix(mix(q(a, b, e), q(a + 1, b, e), s), mix(q(a, b + 1, e), q(a + 1, b + 1, e), s), t)) as RGB; }); };
 }
 
+/** The light on whoever plays: warm from the sunlit wall at their right, the room's own a little back, so that the shirt has a round back and folds (as on the photograph). */
+const glowOf = (K: Lamp, rot: number) => { const c = Math.cos(rot), s = Math.sin(rot), at = (x: number, y: number, z: number, o: V) => o.set(x * c + z * s, y, -x * s + z * c).normalize(); K.fill.value = 0.56; at(-0.80, 0.52, -0.30, K.dir.value); K.col.value.set(1.02, 0.80, 0.52); at(0.55, 0.35, 0.75, K.back.value); K.backC.value.set(0.16, 0.11, 0.09); K.own.value = 0; };
 export function arcadeScene(S: Stage): Scene<ArcadeView> {
-  const { r, tier, room, hero } = S, pc = tier === "pc", root = new THREE.Group(); root.name = "real-arcade"; const M = {} as Record<Cabinet, Machine>, close0 = {} as Record<Cabinet, Near>, sky = skyOf(S); let me: Player | null = null, on = false, now: ArcadeView | null = null, gone = false;
+  const { r, tier, room, hero } = S, dark = lamp(), pc = tier === "pc", root = new THREE.Group(); root.name = "real-arcade"; const M = {} as Record<Cabinet, Machine>, close0 = {} as Record<Cabinet, Near>, sky = skyOf(S); let me: Player | null = null, on = false, now: ArcadeView | null = null, gone = false;
   const shadeStick = (m: Machine, N: Near) => { if (!m.stick) return; va.set(0, 0.002, 0).applyMatrix4(m.stick.matrixWorld); vb.set(0, 0.10, 0).applyMatrix4(m.stick.matrixWorld); N.a.value[0].set(va.x, va.y, va.z, 0.006); N.b.value[0].set(vb.x, vb.y, vb.z, 0.0155); };
   const old = (show: boolean) => room.group.traverse((o) => { if (o.name.includes("#arcade")) o.visible = show; });
   const ready = (async () => {
@@ -104,8 +107,8 @@ export function arcadeScene(S: Stage): Scene<ArcadeView> {
   const stand = (id: Cabinet) => V3(STAND[id].x, -0.012, STAND[id].z).applyMatrix4(place(id));
   const scene: Scene<ArcadeView> & { me(): Player | null; machines: Record<Cabinet, Machine> } = {
     ready, soft: true, me: () => me, machines: M, idle: tick,
-    enter() { on = true; me ??= new Player(new Me(hero)); me.fig.on(); hero.things = false; hero.chat = false; was = ""; count = -1; asked = 0; shown = null; },
-    leave() { if (!on) return; on = false; now = null; me?.forget(); me?.fig.off(); for (const id of IDS) if (close0[id]) for (const q of close0[id].a.value.slice(1)) q.w = 0; hero.things = true; hero.look = null; SHINE.a.value.w = 0; },
+    enter() { on = true; me ??= new Player(new Me(hero)); me.fig.on(); me.fig.folds = true; hero.things = false; hero.chat = false; was = ""; count = -1; asked = 0; shown = null; },
+    leave() { if (!on) return; on = false; now = null; if (me) me.fig.folds = false; towards(hero.lamp, dark, 1); me?.forget(); me?.fig.off(); for (const id of IDS) if (close0[id]) for (const q of close0[id].a.value.slice(1)) q.w = 0; hero.things = true; hero.look = null; SHINE.a.value.w = 0; },
     update(f: Frame<ArcadeView>): Lens {
       const v = (now = f.now), dt = f.dt, id = v.cabinet, m = M[id], p = me!, P = stand(id), rot = cabinetPose(id).rot, w = f.size.x, h = f.size.y; hero.ground = () => 0;
       if (was !== id) { const d = Math.hypot(p.root.position.x - P.x, p.root.position.z - P.z), far = d > 1.7; p.forget(); if (far) p.put(P, rot); from = !far && f.from ? { pos: f.from.position.clone(), q: f.from.quaternion.clone(), tan: Math.tan((f.from.fov * Math.PI) / 360), x: f.from.view?.enabled ? f.from.view.offsetX : 0, y: f.from.view?.enabled ? f.from.view.offsetY : 0 } : null; move = from ? 0 : 1; close = v.page === "featured" ? 0 : 1; drove = v.starting ? 1 : 0; was = id; count = v.count; chosen = -1; }
@@ -114,7 +117,7 @@ export function arcadeScene(S: Stage): Scene<ArcadeView> {
       const turn = p.walk(dt, P, rot), there = Math.hypot(p.root.position.x - P.x, p.root.position.z - P.z) < 0.16 && Math.abs(turnBy(p.root.rotation.y, rot)) < 0.5, lean = near(p.fig.lean, there ? STAND[id].lean : 0, dt, 5); p.fig.lean = lean; p.root.updateMatrixWorld(true); p.update(dt, m, there, v.starting);
       tick(); const glow = LOOK[id].glow, page = v.page === "featured" ? 0 : 1, pulse = 1 + 0.05 * Math.sin(S.time.value * 7.1) + 0.04 * Math.sin(S.time.value * 13.7), c = TUBE.at.clone().applyMatrix4(m.group.matrixWorld), n = TUBE.n.clone().transformDirection(m.group.matrixWorld); SHINE.a.value.set(c.x, c.y, c.z, 1); SHINE.n.value.copy(n); SHINE.c.value.setRGB(glow[0], glow[1], glow[2]).multiplyScalar((id === "road" ? 1.35 : 0.85) * pulse * (1 - 0.18 * page));
       // (their eyes go over the picture, now and then down to their hands)
-      const t = S.time.value, down = p.press > 0 || Math.sin(t * 0.47) > 0.93; va.set(0.08 * Math.sin(t * 0.7), down ? -0.42 : 0.05 + 0.10 * Math.sin(t * 0.43), 0.03); vb.copy(TUBE.at).add(va).applyMatrix4(m.group.matrixWorld); if (look.lengthSq() < 0.01 || f.fresh) look.copy(vb); look.lerp(vb, 1 - Math.exp(-dt * 7)); hero.look = look; hero.update(dt, p.speed, turn, f.cam, h); shadeStick(m, close0[id]); p.caps(close0[id]);
+      const t = S.time.value, down = p.press > 0 || Math.sin(t * 0.47) > 0.93; va.set(0.08 * Math.sin(t * 0.7), down ? -0.42 : 0.05 + 0.10 * Math.sin(t * 0.43), 0.03); vb.copy(TUBE.at).add(va).applyMatrix4(m.group.matrixWorld); if (look.lengthSq() < 0.01 || f.fresh) look.copy(vb); look.lerp(vb, 1 - Math.exp(-dt * 7)); hero.look = look; hero.update(dt, p.speed, turn, f.cam, h); glowOf(hero.lamp, p.root.rotation.y); shadeStick(m, close0[id]); p.caps(close0[id]);
       // ---- the camera goes from behind them round to their side; nearer when they read
       const cam = f.cam; eyes.copy(hero.head).setY(hero.head.y + 0.05); if (!cam.userData.fixed) {
         const tall = w < h * 0.8, a0 = free(w, h), a = (shown = shown && !f.fresh ? { left: near(shown.left, a0.left, dt, 14), top: near(shown.top, a0.top, dt, 14), width: near(shown.width, a0.width, dt, 14), height: near(shown.height, a0.height, dt, 14) } : a0); close = clamp(close + (page && !v.starting ? dt : -dt) / 0.34, 0, 1); const E = EYES[id], go = (k: "wide" | "near" | "tall" | "drive") => { const mm = place(id), [e, l] = E[k]; return fitted(e.clone().add(V3(0.018 * Math.sin(t * 0.23), 0.010 * Math.sin(t * 0.31), 0)).applyMatrix4(mm), l.clone().applyMatrix4(mm), SEEN[k].map((q) => q.clone().applyMatrix4(mm)), a, w, h); };
