@@ -63,7 +63,7 @@ export class Follow {
     // (the shoulder it looks over: closer in where a wall is beside them)
     const over = (k: number) => { A.set(this.focus.x - C * side * k, this.focus.y + bob, this.focus.z + S * side * k); const w = free(this.focus, A); return w; }, back = (p: number, o: THREE.Vector3, yaw = this.yaw) => o.set(A.x - Math.sin(yaw) * Math.cos(p) * long, Math.max(at.y + 0.22, A.y + Math.sin(p) * long), A.z - Math.cos(yaw) * Math.cos(p) * long);
     // (higher up it looks down on them, but less than it has gone up: one still sees where one goes)
-    const low = In && !high ? 0.058 : tall && !In ? 0.035 : 0 /* (in a room it looks a little lower: their feet, and some floor under them, are in the picture) */, see = (p: number) => P + (p - P) * 0.72 + low, way = (p: number, o: THREE.Vector3) => (In?.past ? In.past(A, o, this.yaw, see(p), tw, th) : free(A, o));
+    const low = high ? 0.115 : In ? 0.058 : tall ? 0.035 : 0 /* (in a room it looks a little lower: their feet, and some floor under them, are in the picture) */, see = (p: number) => P + (p - P) * 0.72 + low, way = (p: number, o: THREE.Vector3) => (In?.past ? In.past(A, o, this.yaw, see(p), tw, th) : free(A, o));
     // (in a corner of a room: right behind them, where there is more room than behind their shoulder)
     if (In) { over(1); A.y += up; const f0 = way(P, back(P, B)) * long; let to = 0; if (f0 < least) { over(0.12); A.y += up; to = clamp((way(P, back(P, B)) * long - f0) / 0.5, 0, 1) * ss(least, least - 0.4, f0); } this.mid = snap ? to : ease(this.mid, to, dt, 5); }
     const w = over(1 - 0.88 * this.mid); this.wide = snap ? w : w < this.wide ? ease(this.wide, w, dt, 16) : ease(this.wide, w, dt, 3); A.lerpVectors(this.focus, A, Math.min(this.wide, w + 0.04)); A.y += up;
