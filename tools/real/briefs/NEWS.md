@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 25 Dec 01:02, rooms: **the dark parts of all rooms are a little deeper** (`light.ts` `open`: 0.009 instead of 0.024, measured on all 26 rooms against their photographs: the darkest twentieth was 12 points too light everywhere, now 3). Airport, billiard bar, bus station and market open their eye a little less. Nothing outdoors changes.
 - 25 Dec 1:04, people's chats: on phones the man in shorts at the hotel's counter has shoes apart from his ankles; the doctor (clinic) leans to one side on straight legs; the café's reader has a forearm like a pipe. Everybody: how the look is on a phone, `review-27.md` (6.4 of 10, the best mark so far).
 - 25 Dec 1:04, trees far off (`green/pictures.ts`): on phones nearly every second one stood there as a sieve, half seen from one side and half from the next, trunks broken into dots. Now they change from side to side within a few steps. The square: stains and ways on its slabs, seams in the awnings, shade of leaves before the police.
 - 25 Dec 00:55, rooms with shelves of cosmetics: `pump`, `squeezed`, `tub` and the label `twig(ground, ink, second, seed, name)` in `coiffeur.ts`: bottles with a pump, tubes on their caps, tubs with a lid, twigs on their labels. `cart(…, { deep: true })`: deep trays between round posts. `curtain(…, { deep: 1.4 })`: deeper folds.

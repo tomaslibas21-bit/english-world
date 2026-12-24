@@ -25,7 +25,7 @@ vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){ vec3 c = skyBase(d,
   return mix(c, l * vec3(1.18,1.06,.9) + amb * .82 + vec3(.3,.22,.12) * pow(mu, 6.), a); }`;
 
 /** How the film is developed: contrast, colour, tint, light in, light of the print, how far the shade in rooms opens, how much more the sun shines in the open (measured on photographs of the same places, tools/real/briefs/targets; while developing: `?film=1.2,1.38,1.02,1,1.03,1.06,1.2,.024,.2`). */
-const F = ((q) => { const v = [1.2, 1.38, 1.02, 1, 1.03, 1.06, 1.2, .024, .2].map((d, i) => q?.[i] || d), n = (x: number) => x.toFixed(4); return { pow: n(v[0]), sat: n(v[1]), tint: v.slice(2, 5).map(n).join(", "), gain: n(v[5]), print: n(v[6]), open: n(v[7]), sun: n(v[8]) }; })(import.meta.env?.DEV && typeof location !== "undefined" ? new URLSearchParams(location.search).get("film")?.split(",").map(Number) : undefined);
+const F = ((q) => { const v = [1.2, 1.38, 1.02, 1, 1.03, 1.06, 1.2, .009, .2].map((d, i) => q?.[i] || d), n = (x: number) => x.toFixed(4); return { pow: n(v[0]), sat: n(v[1]), tint: v.slice(2, 5).map(n).join(", "), gain: n(v[5]), print: n(v[6]), open: n(v[7]), sun: n(v[8]) }; })(import.meta.env?.DEV && typeof location !== "undefined" ? new URLSearchParams(location.search).get("film")?.split(",").map(Number) : undefined);
 /** The film: neutral highlights that roll off softly (AgX), a little more contrast and colour than its flat start. */
 export const FILM_GLSL = `
 vec3 filmCurve(vec3 c){ float eyeK = floor(toneMappingExposure / 16.); c *= (toneMappingExposure - 16. * eyeK) * vec3(1., 1., 1. + .04 * eyeK) * ${F.gain}; float some = min(1., dot(max(c, 0.), vec3(20.)));
