@@ -9,7 +9,7 @@ how long a room took, and every moment in which the old look was drawn. Between 
 
 ## What came out
 - All 66 situations can be played to their end (x03 and x04 only from the list of situations, see below). Every answer was understood, nobody was twice at the end, no moment of the old look was left.
-- **Second round** (as the woman, with the branch of 25 December 0:00 to 1:30): airport, Hilos, coconuts, bus stop, filling station, lotería, interview, Doña Queta, Paola and whatever stands in `Second round` below: all to their end, no moment of the old look, no errors.
+- **Second round** (as the woman, with the branch of 25 December 0:00 to 1:30): airport, Hilos, coconuts, bus stop, filling station, lotería, interview, Doña Queta, Paola, taxi stand, surf school, the dentist's call: all to their end, no moment of the old look, no errors.
 - With the style off nothing has changed: every change outside `src/game/real/` was read against the live branch (`spanish-edition`). One thing was not guarded (the photo walk
   helped with the letter box on upright phones in the old look, too): mended.
 - The panels (map, tasks, notebook, situations, phone, settings, help, passport) are all in the new clothes.
@@ -30,8 +30,7 @@ how long a room took, and every moment in which the old look was drawn. Between 
 | The ruins, the square, the avenue | 2.2 to 3.0 million triangles drawn on computers with all shades (`renderer.info`, the largest single drawing): over the limit of 1.5 | computers, town |
 | Going west (x -104, z -50; x -95, z -14) | a stop of 1 to 2 s of plain arithmetic while the meadow is made (`createWest`), and the picture is dark until it is ready if one gets there quickly | the west, computers |
 | Whoever starts a situation in the street from the list | for a moment nobody stands there while the scene's card is open (their figure is still being made; walking up to them they are there) | the background people |
-| The picture outdoors in a talk | one drawing takes this machine's processor 10 s now (it was about half in the afternoon): all in the drawing of the town itself, 1.3 million triangles at 960 x 540, four samples a point. A graphics card hardly notices; old laptops without one will | computers |
-| Calls in a low, wide window | the call's label lies over the learner's hair and forehead | phone calls |
+| The picture outdoors in a talk | one drawing takes this machine (no graphics card) 10 s now, measured at the bus stop; the same situation took twice as long as in the afternoon: all in the drawing of the town itself, 1.3 million triangles at 960 x 540, four samples a point. A graphics card hardly notices; old laptops without one will | computers |
 | Square, corner of Juárez | the tree with the large cut leaves: near by its leaves look like torn paper | trees |
 | x03, x04 from the list of situations | they open in the town with nobody to be seen (the same in the old look) | the game's own, left as it is |
 
@@ -55,16 +54,16 @@ how long a room took, and every moment in which the old look was drawn. Between 
 | s75-pharmacy | pharmacy | good |  |
 | s74-clothes | threads | good | mended: the room would not open for an hour (a missing word in the code) |
 | s77-salon | salon | good |  |
-| s76-dentist-call | phone | small faults | in a low, wide window the call's label lies over the learner's hair |
-| s80-support-call | phone | small faults | in a low, wide window the call's label lies over the learner's hair |
+| s76-dentist-call | phone | good | in the first round the call's label lay over the face; clear now |
+| s80-support-call | phone | good | in the first round the call's label lay over the face; clear now |
 | s35-gym | gym | good |  |
 | s87-interview | office | good | mended: one sat behind her chair (in the old look too); now across the desk |
 | s88-first-day | office | good |  |
-| s89-video-call | phone | small faults | in a low, wide window the call's label lies over the learner's hair |
-| s90-running-late | phone | small faults | in a low, wide window the call's label lies over the learner's hair |
+| s89-video-call | phone | good | in the first round the call's label lay over the face; clear now |
+| s90-running-late | phone | good | in the first round the call's label lay over the face; clear now |
 | s34-meeting | office | good |  |
 | s63-party | sophies-house | good |  |
-| s83-invite-call | phone | small faults | in a low, wide window the call's label lies over the learner's hair |
+| s83-invite-call | phone | good | in the first round the call's label lay over the face; clear now |
 | s86-old-friend | town-square | small faults | when one starts it from the list she comes a moment late |
 | s85-dinner | dans-house | good |  |
 | s84-date | the-pier | good |  |
@@ -82,7 +81,7 @@ how long a room took, and every moment in which the old look was drawn. Between 
 | s91b-police | police | good |  |
 | s31-doctor | clinic | good |  |
 | p25-used-car | cedar-lane | good |  |
-| p26-complaint | phone | small faults | in a low, wide window the call's label lies over the learner's hair |
+| p26-complaint | phone | good | in the first round the call's label lay over the face; clear now |
 | p27-meeting | office | good |  |
 | p28-kitchen | the-pier | good |  |
 | p28b-review | office | good |  |
@@ -90,7 +89,7 @@ how long a room took, and every moment in which the old look was drawn. Between 
 | p30-start-over | dans-house | good |  |
 | p18-startup | sproutly | good |  |
 | x02-alux-kin | gruta | good |  |
-| p24-flood | phone | small faults | in a low, wide window the call's label lies over the learner's hair |
+| p24-flood | phone | good | in the first round the call's label lay over the face; clear now |
 | x03-alux-nikte | gruta | small faults | from the list of situations it opens in the town without Nikté (the game's own way: she is deep in the grotto); played in the grotto it is the cenote chat's |
 | x04-yaxche | gruta | small faults | as x03 |
 | x06-custodio | ruinas | good |  |
