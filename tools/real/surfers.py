@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 OUT, WORK = sys.argv[1], sys.argv[2]; src = open(__file__.rsplit("/", 1)[0] + "/hero.py").read(); src = src[src.index("SPEC = dict("):src.index("V0 = compose(SPEC)")]
 def spec(man): g = dict(MAN=man); exec(src, g); return g["SPEC"]
 MANS, WOMAN = spec(True), spec(False); N = 13380
-COACH = dict(WOMAN, muscle=.70, weight=.44, height=.12, race=dict(caucasian=.30, asian=.36, african=.34), detail={**WOMAN["detail"], "head/head-oval": .25, "head/head-round": .25, "cheek/l-cheek-bones-incr": .6, "cheek/l-cheek-volume-decr": .05, "nose/nose-scale-horiz-decr": .05, "nose/nose-volume-decr": .05, "mouth/mouth-scale-horiz-incr": .35, "eyes/l-eye-scale-incr": .4, "arms/l-upperarm-muscle-incr": .15, "legs/l-upperleg-muscle-incr": .15, "breast/breast-volume-vert-up": .1})
+COACH = dict(WOMAN, muscle=.70, weight=.44, height=.12, race=dict(caucasian=.30, asian=.36, african=.34), detail={**WOMAN["detail"], "head/head-oval": .25, "head/head-round": .25, "cheek/l-cheek-bones-incr": .6, "cheek/l-cheek-volume-decr": .05, "nose/nose-scale-horiz-decr": .05, "nose/nose-volume-decr": .05, "mouth/mouth-scale-horiz-incr": .35, "eyes/l-eye-scale-incr": .2, "arms/l-upperarm-muscle-incr": .15, "legs/l-upperleg-muscle-incr": .15, "breast/breast-volume-vert-up": .1})
 BONES, PAR = mocap.BONES, [mocap.BONES.index(mocap.PARENT[b]) if mocap.PARENT[b] else -1 for b in mocap.BONES]
 def owner(b):
     while b not in BONES: b = RIG[b]["parent"] or "pelvis"
@@ -20,7 +20,7 @@ extra = np.concatenate([group("helper-tights"), group("helper-upper-teeth")]); I
 half = np.where(B[:, 0] >= -1e-6)[0]; pos = -np.ones(len(B), int); pos[half] = np.arange(len(half)); back = -np.ones(len(BASE_V), int); back[IDS] = np.arange(len(IDS)); print("half", len(half), "of", len(B))
 people = {}
 for who, S in (("man", MANS), ("woman", WOMAN), ("coach", COACH)):
-    man = who == "man"; V0 = compose(S) + expr({"mouth-corner-puller": .22 if who != "coach" else .5, "eyebrows-left-extern-up": .25, "eyebrows-right-extern-up": .25, "eye-left-opened-up": .45 if man else .15, "eye-right-opened-up": .45 if man else .15}, S["race"]); J0 = joints(V0)
+    man = who == "man"; V0 = compose(S) + expr({"mouth-corner-puller": .22 if who != "coach" else .5, "eyebrows-left-extern-up": .25, "eyebrows-right-extern-up": .25, "eye-left-opened-up": .4 if man else .1 if who == "woman" else -.06, "eye-right-opened-up": .4 if man else .1 if who == "woman" else -.06}, S["race"]); J0 = joints(V0)
     def hand(c0, spread=0):
         t = {}
         for s in "lr":
