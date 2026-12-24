@@ -25,7 +25,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
 | Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
 | What lies over the picture: talks, map, tasks, pages | `screens.md` | taken, 24 Dec 14:09 |
-| Play it through, from the first situation to the last | `playthrough.md` | free |
+| Play it through, from the first situation to the last | `playthrough.md` | taken, 24 Dec 14:10 |
 | Town: west | `town.md` | free |
 | Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | free |
 | Games B: lotería, karaoke, cinema | `games.md` | free |
