@@ -3,15 +3,15 @@ import { Kit, rng, type PieceOpts, type RGB, type V3 } from "../kit";
 import { COLORS as C, balcony, cornice, facade, greca, hex, mul, type Hole } from "../street";
 import { buildBeach } from "./beach";
 import { quoins } from "./fittings";
-import { zoneOf, type Kits } from "./ground";
-import { FLAGS, SIGNS, airs, at, awning, board, column, cooler, foldAt, pickLamps, pipe, pot, shell, tank } from "./parts";
+import { groundY, zoneOf, type Kits } from "./ground";
+import { FLAGS, SIGNS, airs, at, awning, board, column, cooler, foldAt, inShade, pickLamps, pipe, pot, shell, tank } from "./parts";
 import { lighthouse } from "./faro";
 import { FRUIT, FRUIT2, GREENS, GREENS2, produce, type Produce } from "./produce";
 import { kiosk } from "./square";
 import { LOTS, lot, type Lot } from "./plan";
 import { along, clinic, gas, pumps, rental, sproutly } from "./east";
 import { HOMES, apartments, between, gym, home, sides, station, townHall } from "./south";
-import { spot } from "./patina";
+import { ground, spot } from "./patina";
 
 export const W1 = "#f6ead2", WHITE: RGB = hex("#f7f1e4"), DARK: RGB = hex("#5b3a22"), TEAL: RGB = hex("#1f7f7c"), GLASSY: RGB = [0.05, 0.055, 0.055];
 type W = Partial<Hole> & { x: number; y: number };
@@ -156,6 +156,19 @@ export const CLIMBERS: [number, number, number, number][] = [];
 function cantina(k: Kit, b: Lot) {
   const f = hex("#276365"), W = 11; shell(k, b, [{ x: 7, y: 0, w: 1.6, h: 2.6, kind: "arcade", surround: hex("#276365") }, { x: 3.0, y: 1.0, w: 2.2, h: 1.5, kind: "grille", frame: f, surround: hex("#276365"), mull: [3, 2] }, { x: 9.6, y: 1.1, w: 1.0, h: 1.3, kind: "grille", frame: f, surround: hex("#276365"), mull: [1, 2] }], { left: row(2, 11, (x) => ({ ...plain({ x, y: 1.45, h: 1.1, surround: f, sill: true }, f), kind: "grille" as const })), right: row(2, 11, (x) => ({ ...plain({ x, y: 1.45, h: 1.1, surround: f, sill: true }, f), kind: "grille" as const })), base: "#276365", foot: 1.25, lm: 13, top: 1 }); for (const s of [-1, 1]) { k.box("wood", 7 + s * 0.39, 0.55, -0.12, 0.72, 1.3, 0.05, { tint: hex("#7a3b22"), lm: 6, skip: "", bevel: 0.01 }); for (let i = 0; i < 9; i++) k.rect("wood", [7 + s * 0.39 - 0.28, 0.68 + i * 0.12, -0.09], [0.56, 0, 0], [0, 0.09, 0.02], { tint: hex("#8f4a2b"), lm: 1, fine: true, noCast: true }); } k.rect("plain", [6.2, 0, -0.5], [1.6, 0, 0], [0, 2.6, 0], { tint: [0.03, 0.022, 0.018], lm: 1, noCast: true }); k.rect("pavers", [6.2, -0.002, 0], [1.6, 0, 0], [0, 0, -0.5], { lm: 4, noCast: true }); board(k, 4.3, 3.2, 5.6, 0.95, { text: "Cantina La Buchaca", sub: "Billar · Botanas", bg: "#873f3b", fg: "#ffe2a6", edge: "#276365", font: "script" }); awning(k, 6.0, 8.0, 2.95, 1.1, 0.35, "#873f3b"); k.at(0, 5.25, 0, 0, () => tank(k, 8, 0, -7)); pickLamps(k, 4.3, 4.35, 4.6);
 }
+/** What the photographs of these places have and the shapes can't give: full colours on walls that look away from the sun, broken shade on the paving (patina.ts). */
+function shades(K: Kits) {
+  for (const [id, how] of [["sophie", [1.35, 1.75, 1.85]], ["dan", [1.55, 1.4, 1.2]], ["house3", [1.5, 1.45, 1.4]], ["gas", [1.25, 1.35, 1.45]]] as [string, RGB][]) inShade(id === "gas" ? K.east : K.south, lot(id), how);
+  // the pavement before the families' houses lies in their own shade
+  ground(K.south, "sun", -42, 44.35, 44, 3.5, { seed: 7, n: 1.12 }); ground(K.south, "sun", 22, 44.35, 13, 3.5, { seed: 7, n: 1.12 });
+  // the avenue in the shade of the tall office: only as far as that shade reaches (it leans to the east), in strips
+  for (const [z0, z1, n] of [[-14.8, -13.1, 1], [-12.9, -3.1, 8], [-2.9, -0.7, 2]]) for (let i = 0; i < n; i++) { const d = (z1 - z0) / n, z = z0 + d * i, x0 = 43.4 + (1 - z) * 1.33, x1 = 86; for (let x = x0; x < x1; x += 14) ground(K.centre, "sun", Math.min(x + 7, (x + x1) / 2), z + d / 2, Math.min(14, x1 - x), d, { y: Math.max(groundY(x + 5, z + 0.02), groundY(x + 5, z + d - 0.02)) + 0.009, seed: 9, n: 1.3 }); }
+  ground(K.centre, "leaves", 49, -14.4, 18, 2.9, { seed: 6, n: 0.35 }); // (the pavement before the police station, west of that shade)
+  // the garden walls beside that pavement
+  for (const p of K.south.pieces) { const i = p.idx[0] * 3; if (p.mat === "stucco" && !p.o.lift && Math.abs(p.pos[i + 2] - 46.15) < 0.35 && p.pos[i] > -48.5 && p.pos[i] < 8 && p.pos[i + 1] < 1.4) p.o = { ...p.o, lift: [2.1, 2.1, 2.5] }; }
+  // the taxi stand's paving in the sun, under the palms
+  ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.42 });
+}
 // ---------------------------------------------------------------------------------------------- church (the lighthouse: faro.ts, the kiosk: square.ts)
 function church(k: Kit) {
   const O = hex("#efb135"), Wh = hex("#f7f2e6"), D = hex("#5b3318"); k.at(47, 0.152, -45.5, -Math.PI / 2, () => { // front to the west: local x from north... 9 wide
@@ -180,5 +193,5 @@ export function buildBuildings(K: Kits) {
   put("salon", (k, b) => { shop(k, b, { f: hex("#fff3e0"), base: "#7a1f4b", sign: { bg: "#7a1f4b", fg: "#ffd9e6", font: "script", art: "flower" }, aw: "#7a1f4b", balc: "none", n: 2, seed: 14, bare: true, low: { right: [9.6] } }); planter(k, 2.5, 3.85, 1.3); planter(k, 7.5, 3.85, 1.3); k.at(0, 0, -14, -Math.PI / 2, () => k.rect("mural1", [0.7, 0.6, 0.012], [12.6, 0, 0], [0, 5.2, 0], { lm: 9 })); });
   put("bank", bank); put("post", post); put("office", office); put("rental", rental); put("gas", gas); pumps(K.east); put("clinic", clinic);
   put("apartments", apartments); put("sophie", (k, b) => home(k, b, HOMES.sophie)); put("dan", (k, b) => home(k, b, HOMES.dan)); put("house3", (k, b) => home(k, b, HOMES.house3)); put("house5", (k, b) => home(k, b, HOMES.house5)); put("house4", townHall); put("station", station); put("gym", gym); put("sproutly", sproutly); put("pool-hall", cantina);
-  buildBeach(K.beach); church(K.centre); kiosk(K.centre, stairs, cord); lighthouse(K.beach); between(K); along(K); void W1;
+  buildBeach(K.beach); church(K.centre); kiosk(K.centre, stairs, cord); lighthouse(K.beach); between(K); along(K); shades(K); void W1;
 }

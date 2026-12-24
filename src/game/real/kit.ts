@@ -90,7 +90,7 @@ function sketched(p: Piece, small: number, off: number): number[] {
   if (U.length === n && V.length === m) return p.idx; const o: number[] = []; for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < U.length - 1; i++) { const a = V[j] * n + U[i], b = V[j] * n + U[i + 1], c = V[j + 1] * n + U[i], d = V[j + 1] * n + U[i + 1]; if (p.o.flip) o.push(a, c, b, b, c, d); else o.push(a, b, c, b, d, c); } return o;
 }
 /** From where on the sketches are drawn (m from the nearest corner of a cell), what is left out there and how far off a curve may be: about one point of a phone's screen. */
-export const SKETCH = [[45, 0.018, 0.012], [110, 0.045, 0.035]] as const;
+export const SKETCH = [[22, 0.018, 0.012], [58, 0.045, 0.035]] as const;
 
 /** A piece of cloth cut into smaller fields (flat between its old points, so its light stays right), each point with the way it moves: which way and how freely (`d`), how far,
  *  how long the cloth is and its beat (`k`), read by materials.ts `SWAY`. */

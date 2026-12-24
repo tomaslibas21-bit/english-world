@@ -40,11 +40,11 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 |  | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 |  | its shade is a house's, not a palm's; the wall in the shade a little darker |
-| town street with the pink car | `town-car.jpg` | town-4 | 7.7 | 4 | 23:05 | the office's even shade lies on the road instead of leaves' spots; the pink car itself only drives by |
-| town gas station | `town-gas.jpg` | town-4 | 7.6 | 4 | 23:05 | side wall streaked too much; no spots of sun between the palms' shade on the paving; trunks without rings |
+| town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
+| town gas station | `town-gas.jpg` | town-4 | 7.9 | 5 |  | paving pinker than on the photograph; the canopy's green front reads dark against the light; trunks smoother |
 | town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 8.0 | 5 |  | on phones the blossoms in the trees are large flat pieces; no spots of shade on the paving (the sun comes from the crossing, no place for a tree) |
-| town Sofía's house | `town-sophie.jpg` | town-4 | 7.6 | 5 | 23:05 | the house's own shade lies on the pavement, so no spots of sun; leaves over the street large and few |
+| town Sofía's house | `town-sophie.jpg` | town-4 | 8.0 | 6 |  | the leaves over the street large, cut like paper; the bougainvillea in front ragged close up |
 | game taxi ride, desert road |  | review-13, review-15 | 8.1 | 3 |  | the car is small in the picture and plain from behind; 1.6 million triangles on computers since the new cars |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
@@ -65,5 +65,6 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room the-pier | `room-the-pier.jpg` | review-14 | 7.9 | 4 |  | the new light has to arrive; the view of the sea is pale beside the photograph; words on the back beam hard to read |
 | town church, from the air | `town-church.jpg` | town-4 | 8.0 | 4 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; the hills behind lower than on the photograph |
 | room market | `room-market.jpg` | review-14 | 8.1 | 4 |  | fruit smaller and calmer than in the photograph, walls cleaner, the pineapples stand in the shade |
+| town square | `town-square.jpg` | town-4 | 7.6 | 3 | 23:16 |  |
 | town square | `town-square.jpg` | town-4 | 8.0 | 4 |  | clouds smaller than on the photograph, the shade of the leaves softer; the lotería's sign has no ornament |
 | flight |  | cenote, first-minutes | 7.8 | 2 |  |  |
