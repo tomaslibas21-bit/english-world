@@ -100,7 +100,7 @@ def pack_body():
     order, vo, m = tidy(F, len(V)); f = m[F[order]]; _, to, mt = tidy(FT[order], len(UV)); used = vo
     # (the sheet's faces keep the body's order)
     ft = FT[order]; u = ft.ravel(); _, i0 = np.unique(u, return_index=True); to = u[np.sort(i0)]; mt = -np.ones(len(UV), int); mt[to] = np.arange(len(to))
-    quant("skin", V[used], 16); cf = back(f); planes("skin_f", cf); planes("skin_t", zig(back(mt[ft]) - cf)); quant("skin_uv", UV[to], 13); wts("skin", WB[used]); lip, lid, nos = hero_face.lines(V); put("skin_nos", np.round(np.pad(nos, (0, len(V) - len(nos)))[used] * 255), "uint8"); enc = lambda a: np.clip(np.round(np.where(np.arange(len(V)) < len(a), np.pad(a, (0, len(V) - len(a))), 99.)[used] * 5), -127, 127); put("skin_lip", np.where(np.abs(enc(lip)) >= 127, -127, enc(lip)), "int8"); put("skin_lid", enc(lid), "int8"); morphs = {}
+    quant("skin", V[used], 16); cf = back(f); planes("skin_f", cf); planes("skin_t", zig(back(mt[ft]) - cf)); quant("skin_uv", UV[to], 13); wts("skin", WB[used]); lip, lid, nos = hero_face.lines(V); put("skin_nos", np.round(np.pad(nos, (0, len(V) - len(nos)))[used] * 127), "int8"); enc = lambda a: np.clip(np.round(np.where(np.arange(len(V)) < len(a), np.pad(a, (0, len(V) - len(a))), 99.)[used] * 5), -127, 127); put("skin_lip", np.where(np.abs(enc(lip)) >= 127, -127, enc(lip)), "int8"); put("skin_lid", enc(lid), "int8"); morphs = {}
     for k in Z.files:
         if k.startswith("m_"): d = Z[k][used]; i = np.where(np.linalg.norm(d, axis=1) > 1.4e-4)[0]; s = np.abs(d).max(); planes(k + "_i", np.diff(i, prepend=0)); put(k, np.round(d[i] / s * 127).T, "int8"); morphs[k[2:]] = float(s) / 127
     return used, f, morphs

@@ -10,7 +10,7 @@ type N3 = [number, number, number]; type V3 = THREE.Vector3;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
 interface Pt { p: V3; n: V3; u: number }
 export interface Growth { g: THREE.BufferGeometry; m: THREE.Material; name: string }
-export interface HairOf { body: Body; L: PersonLook; hc: N3; EY: number; head: number; r: () => number; dark: N3; light: N3 }
+export interface HairOf { body: Body; L: PersonLook; hc: N3; EY: number; head: number; r: () => number; dark: N3; light: N3; /** below 0: what belongs to an ear (head.ts) */ mark?: Float32Array }
 
 /** The two kinds of shapes hair is drawn with: flat locks, and ribbons one hair wide. */
 class Growing {
@@ -30,9 +30,9 @@ class Growing {
     const g1 = make(K.P, K.N, K.T, K.C, K.X), g2 = make(S.P, S.N, S.T, S.C, S.X.flat()); g1.setAttribute("uv", f(K.U, 2)); g2.setAttribute("aQ", f(S.Q, 3)); return [{ g: g1, m: lockMaterial(L, shine, many), name: "surfer-hair" }, { g: g2, m: fineMaterial(L, shine), name: "surfer-hairs" }];
   }
 }
-const domeOf = (H: HairOf) => { const { body: b, hc, EY, head } = H, P = b.p; return new Dome(V(...hc), P, (i) => b.w[i * b.k + head] > 0.9 && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - 0.075, b.s.f); };
+const domeOf = (H: HairOf) => { const { body: b, hc, EY, head } = H, P = b.p; return new Dome(V(...hc), P, (i) => b.w[i * b.k + head] > 0.9 && !(H.mark && H.mark[i] < -0.15) && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - 0.075, b.s.f); };
 /** the ear and the bare skin round it; `free`: behind it hair may begin this far (m) from its back edge */
-const earOf = (H: HairOf, free = -0.005) => { const { body: b, head } = H, P = b.p; let top = -9, a = 9, z = -9; for (let i = 0; i < b.s.n; i++) if (P[i * 3] > 0.0765 && b.w[i * b.k + head] > 0.9) { top = Math.max(top, P[i * 3 + 1]); a = Math.min(a, P[i * 3 + 2]); z = Math.max(z, P[i * 3 + 2]); } return (p: V3) => Math.abs(p.x) > 0.055 && p.y < top + 0.006 - 9 * Math.max(0, p.z - (a + z) / 2) ** 1.5 && p.z > a + free && p.z < z + 0.001; };
+const earOf = (H: HairOf, free = -0.005) => { const { body: b, head } = H, P = b.p; let top = -9, a = 9, z = -9; for (let i = 0; i < b.s.n; i++) if (P[i * 3] > (H.mark ? 0 : 0.0765) && (!H.mark || H.mark[i] < -0.8) && b.w[i * b.k + head] > 0.9) { top = Math.max(top, P[i * 3 + 1]); a = Math.min(a, P[i * 3 + 2]); z = Math.max(z, P[i * 3 + 2]); } return (p: V3) => Math.abs(p.x) > 0.055 && p.y < top + 0.006 - 9 * Math.max(0, p.z - (a + z) / 2) ** 1.5 && p.z > a + free && p.z < z + 0.001; };
 /** a place on the scalp for which `ok` */
 const seat = (C: V3, dome: Dome, r: () => number, ok: (p: V3) => boolean) => { for (let g = 0; g < 500; g++) { const a = r() * 6.283, y = 1 - r() * 1.75, q = Math.sqrt(Math.max(0, 1 - y * y)), d = V(Math.sin(a) * q, y, Math.cos(a) * q), p = d.multiplyScalar(dome.at(d.x, d.y, d.z)).add(C); if (ok(p)) return p; } return V(C.x, C.y + 0.1, C.z); };
 /** well spread places: each the farthest of a few from those there are already */

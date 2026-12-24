@@ -269,8 +269,16 @@ def collar(shirt):
         side = max(rim(f)[1] for f in np.arange(1.1, 2.1, .1)); print("  seam: front %.3f side %.3f back %.3f" % (rim(f0)[1], side, rim(np.pi)[1]))
         def fold(a):
             f = f0 + a * (2 * np.pi - 2 * f0); p = rim(f); e = min(a, 1 - a); O = np.array([np.sin(f), 0, np.cos(f)]); y = max(p[1] + .009 + .006 * smooth(.02, .3, e), (side + .010 + .006 * smooth(.25, .5, e)) * smooth(.10, .30, e) + (p[1] + .009) * (1 - smooth(.10, .30, e))); r0 = np.hypot(p[0], p[2] - NK[2] - .002); r1 = round_neck(f, y) + .0075; r = r0 - .003 + (min(r1, r0 + .004) - r0 + .003) * smooth(.06, .34, e); return np.array([O[0] * r, y, NK[2] + .002 + O[2] * r]), p, O, e
+        # (behind, the leaf's edge runs level from shoulder blade to shoulder blade, however low the neck hole is in the middle)
+        _p = rim(np.pi); level = min(lay_on(T, _p + np.array([0, 0, -.007]), .0042)[0][1], fold(.5)[0][1] - .036); print("  leaf behind: fold %.3f edge %.3f" % (fold(.5)[0][1], level))
+        def reach(p, D, w, a):
+            f = f0 + a * (2 * np.pi - 2 * f0); k = 1 - smooth(.95, 1.75, abs(f - np.pi)); at = lambda q: lay_on(T, p + D * q, .0042)[0][1]
+            if k <= 0: return w
+            lo, hi = .002, .034 + .006 * smooth(.6, 1.1, abs(f - np.pi))
+            for _ in range(18): m = (lo + hi) / 2; lo, hi = (m, hi) if at(m) > level else (lo, m)
+            return w * (1 - k) + (lo + hi) / 2 * k
         def leaf(a, b):
-            f = f0 + a * (2 * np.pi - 2 * f0); F_, p, O, e = fold(a); D = O + np.array([0, -.35, .30]) * (1 - smooth(0, .22, e)); D /= np.linalg.norm(D); bk = smooth(.05, .40, e); w = (ww * (1 + tip * (1 - smooth(0, .16, e)))) * (1 - bk) + .012 * bk; end = p + D * w + np.array([0, -.030 * (1 - smooth(0, .12, e)), 0]); end, _ = lay_on(T, end, .0042); mid = F_ + O * (.0065 + .006 * bk) + (end - F_) * (.12 + .22 * (1 - bk)) + np.array([0, .0035, 0]); x = F_ * (1 - b) ** 2 + mid * 2 * b * (1 - b) + end * b * b; c, n, _, _ = T.find_nearest(tuple(x)); c, n = np.array(c), np.array(n); d = (x - c) @ n; low = .0036 + .0022 * np.sin(np.pi * b); return x + n * max(0, low - d) * min(1, b * 5)
+            f = f0 + a * (2 * np.pi - 2 * f0); F_, p, O, e = fold(a); D = O + np.array([0, -.35, .30]) * (1 - smooth(0, .22, e)); D /= np.linalg.norm(D); bk = smooth(.05, .40, e); w = (ww * (1 + tip * (1 - smooth(0, .16, e)))) * (1 - bk) + .020 * bk; w = reach(p, D, w, a); end = p + D * w + np.array([0, -.030 * (1 - smooth(0, .12, e)), 0]); end, _ = lay_on(T, end, .0042); mid = F_ + O * (.0065 + .006 * bk) + (end - F_) * (.12 + .22 * (1 - bk)) + np.array([0, .0035, 0]); x = F_ * (1 - b) ** 2 + mid * 2 * b * (1 - b) + end * b * b; c, n, _, _ = T.find_nearest(tuple(x)); c, n = np.array(c), np.array(n); d = (x - c) @ n; low = .0036 + .0022 * np.sin(np.pi * b); return x + n * max(0, low - d) * min(1, b * 5)
     C_.sheet(leaf, 56, 8 if MAN else 6, 2 if MAN else 3)
     def stand(a, b): f = f0 + a * (2 * np.pi - 2 * f0); O = np.array([np.sin(f), 0, np.cos(f)]); t = leaf(a, 0) - O * .0022 - np.array([0, .0012, 0]); q = rim(f) - O * .0030 + np.array([0, -.004, 0]); x = t * (1 - b) + q * b - O * .0020 * np.sin(np.pi * b); return clear_skin(x, .0030)
     C_.sheet(stand, 56, 3, 1); y0, y1 = rim(f0)[1] - .001, (VEE + .012 if MAN else NK[1] - .20)

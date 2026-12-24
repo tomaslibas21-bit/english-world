@@ -112,8 +112,8 @@ export async function makeBody(renderer: THREE.WebGLRenderer, tier: Tier, id: Su
   let tail: Tail | null = null;
   // his and hers: dry on the sand before the first wave, wet ever after
   const kept: { o: THREE.SkinnedMesh; wet: boolean }[] = [], grow = (L2: Growth[], isWet: boolean) => { for (const { g, m, name } of L2) kept.push({ o: skinned(g, m, name), wet: isWet }); };
-  const coach = id === "coach", hair = { body: HD.body, L: B1, hc: HD.hc, EY: HD.EY, head: B("head"), r }, TIE: N3 = [0, HD.EY - 0.004, HD.hc[2] - 0.110], COACH_TIE: N3 = [0.050, NK[1] + 0.056, HD.hc[2] - 0.066];
-  if (man) { grow(shortHair(HD.body, B1, HD.hc, HD.EY, B("head"), r).map((q) => ({ ...q, name: q.name.replace("hero", "surfer") })), false); grow(pushedBack({ ...hair, dark: [0.0075, 0.0046, 0.0030], light: [0.021, 0.0125, 0.0078] }), true); }
+  const coach = id === "coach", hair = { body: HD.body, L: B1, hc: HD.hc, EY: HD.EY, head: B("head"), r, mark: HD.mark }, TIE: N3 = [0, HD.EY - 0.004, HD.hc[2] - 0.110], COACH_TIE: N3 = [0.050, NK[1] + 0.056, HD.hc[2] - 0.066];
+  if (man) { grow(shortHair(HD.body, B1, HD.hc, HD.EY, B("head"), r, HD.mark).map((q) => ({ ...q, name: q.name.replace("hero", "surfer") })), false); grow(pushedBack({ ...hair, dark: [0.0075, 0.0046, 0.0030], light: [0.021, 0.0125, 0.0078] }), true); }
   else if (coach) { grow(drawnBack({ ...hair, dark: [0.026, 0.0135, 0.0075], light: [0.060, 0.031, 0.0165] }, COACH_TIE, 1, 0.015), false); grow(drawnBack({ ...hair, dark: [0.0135, 0.0072, 0.0042], light: [0.030, 0.016, 0.009] }, COACH_TIE, 0.35, 0.013), true); }
   else { grow(drawnBack({ ...hair, dark: [0.060, 0.0345, 0.0205], light: [0.13, 0.076, 0.042] }, TIE, 0.6), false); grow(drawnBack({ ...hair, dark: [0.021, 0.0122, 0.0076], light: [0.046, 0.027, 0.0155] }, TIE, 0), true); }
   if (!man) {

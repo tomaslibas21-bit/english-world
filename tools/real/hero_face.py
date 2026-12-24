@@ -104,12 +104,14 @@ SHAPE = dict(
              marks=[(0, 0), (237, 24), (132, 3.2), (294, -40), (343, -52.2), (455, -68.2), (474, -74.6)],
              low=[(-74.6, 18.9), (-80.5, 22.4), (-85.3, 20), (-93.3, 14.4), (-100.2, 16.6), (-106.6, 17.6), (-113.5, 15.5), (-118.4, 10.5), (-120.5, 1.6), (-120, -12), (-119, -28), (-121.5, -35), (-129.5, -38), (-140, -41)],
              out=[(-20.5, 66.4), (-36, 65.6), (-46.2, 64.7), (-56.4, 63.5), (-66.7, 62.0), (-71.8, 61.3), (-76.9, 60), (-82, 58.1), (-87.2, 55.6), (-92.3, 51), (-98.5, 44.6), (-104, 37.2), (-112.8, 26.7), (-118, 16.4), (-120, 0)],
-             at={358: (20.8, -42.5, 9.5), 291: (28.0, -72.4, 5.0)}),
+             at={358: (20.8, -42.5, 9.5), 291: (28.0, -72.4, 5.0)},
+             ear=dict(top=15.5, low=-47.4, back=-123.4, out=82.2, lobe=(-42, 72.0), front=-85)),
     woman=dict(line=[(66.7, -2.4), (60.5, .9), (55.3, 3.8), (50.2, 5.8), (45, 7.6), (39.8, 8.9), (34.7, 10.5), (29.5, 12), (24.3, 12.6), (19.1, 12.3), (14, 10.5), (7.8, 8.9), (3.6, 9.2), (-1.6, 10.9), (-6.7, 14), (-11.9, 17.6), (-17.1, 21.1), (-22.2, 25), (-28, 29.4), (-33.6, 32), (-38.6, 30.1), (-43, 25), (-46, 19.4), (-49.5, 17.8), (-54.5, 18.3), (-60.5, 20.9), (-65, 18.8), (-68, 15.4)],
                marks=[(0, 0), (237, 24.3), (132, 6.2), (297, -33.6), (343, -46), (455, -60.5), (474, -68)],
                low=[(-68, 15.4), (-74.6, 19), (-79.7, 15.8), (-85.4, 11.3), (-94, 12.6), (-99.8, 10.6), (-105, 5.8), (-108.6, -1.4), (-108, -16), (-106.6, -26.5), (-105.5, -37), (-110.5, -46.6), (-120.5, -52), (-128, -55)],
                out=[(-14, 67.0), (-23.9, 66.7), (-39, 62.9), (-49.2, 60.7), (-54.3, 59.3), (-59.4, 58), (-64.5, 56.2), (-69.5, 54.1), (-74.6, 51.4), (-79.7, 48.2), (-84.8, 43.9), (-89.8, 38.6), (-94.9, 32.7), (-100, 25.9), (-105, 16.2), (-108.6, 0)],
-               at={358: (19.6, -38.5, 8.0), 291: (26.2, -64.0, 1.6)}))
+               at={358: (19.6, -38.5, 8.0), 291: (26.2, -64.0, 1.6)},
+               ear=dict(top=7.0, low=-48.0, back=-123.6, out=77.5, lobe=(-40, 70.0), front=-93)))
 _FP = np.load(__file__.rsplit("/", 1)[0] + "/face_points.npz"); FP_I, FP_B = _FP["I"].astype(int), _FP["B"].astype(float)
 def middle(P, o):
     """The points on the middle line from the forehead to the upper lip, and from the lower lip down to the neck."""
@@ -157,6 +159,25 @@ def fit(P, who, head, o, share=1.0):
         for a in range(0, len(near), 2000): g = G[a:a + 2000]; D[a:a + 2000] = -np.linalg.norm(g[:, None] - A[None], axis=2) @ w[:n] + w[n] + g / 100 @ w[n + 1:]
         part = np.clip(head[near] / .30, 0, 1); part = part * part * (3 - 2 * part); V[near] += D * part[:, None] * (share if turn == 0 else share * .9)
     return V
+def ears(V, who, o):
+    """Turns, scales and moves the ears as a whole to where SHAPE has them (highest and lowest point, back edge, how far they stand off,
+    lobe, front edge); the skin round them goes along softly. Rim and hollows get a little deeper."""
+    T = SHAPE[who]["ear"]
+    for s, sd in ((1, "l"), (-1, "r")):
+        w = np.linalg.norm(target(f"ears/{sd}-ear-trans-backward")[:N_], axis=1); w = np.clip(w / np.percentile(w[w > 0], 97), 0, 1); w = w * w * (3 - 2 * w); Q = (V - o) * [s, 1, 1]; hard = np.linalg.norm(target(f"ears/{sd}-ear-wing-incr")[:N_], axis=1) * 100
+        E = np.where(hard > .8)[0]; w = np.maximum(w, np.clip(hard / 3, 0, 1)); c = np.array([np.percentile(Q[E, 0], 8), Q[E, 1].mean(), Q[E, 2].max()])  # (it turns about where it is joined to the head in front)
+        soft = lambda a, k=1.5: np.log(np.exp((a - a.max()) * k).sum()) / k + a.max()
+        def move(x, q):
+            a, b, sy, sz, ty, tz = x[0], x[1], 1 + x[2], 1 + x[3], x[4] * 10, x[5] * 10; p = (q - c) * [1, sy, sz]; ca, sa = np.cos(a), np.sin(a); p = np.stack([p[:, 0] * ca + p[:, 2] * sa, p[:, 1], -p[:, 0] * sa + p[:, 2] * ca], 1); cb, sb = np.cos(b), np.sin(b); return np.stack([p[:, 0], p[:, 1] * cb - p[:, 2] * sb, p[:, 1] * sb + p[:, 2] * cb], 1) + c + [0, ty, tz]
+        def away(x): q = move(x, Q[E]); lob = q[np.abs(q[:, 1] - T["lobe"][0]) < 6]; return np.r_[soft(q[:, 1]) - T["top"], -soft(-q[:, 1]) - T["low"], -soft(-q[:, 2]) - T["back"], soft(q[:, 0]) - T["out"], ((lob[:, 0].max() if len(lob) else T["lobe"][1]) - T["lobe"][1]) * .6, (soft(q[:, 2]) - T["front"]) * .4, x[:4] * 2]
+        x = _LS(away, np.zeros(6), diff_step=1e-3, bounds=([-.1, -.2, -.1, -.12, -1.3, -1.8], [.45, .2, .2, .25, 1.3, 1.8])).x; D = (move(x, Q) - Q) * w[:, None]
+        # deeper relief: every point of the ear goes on from the mean of its neighbours
+        q = Q + D; e = [int(i) for i in np.where(hard > 1.5)[0]]; m = {i: q[i] for i in e}
+        for _ in range(3): m = {i: (m[i] + np.mean([m.get(j, q[j]) for j in NB[i]], 0)) / 2 for i in e}
+        for i in e: D[i] += np.clip((q[i] - m[i]) * .55, -1.1, 1.1) * w[i]
+        V = V + D * [s, 1, 1]; print("  ear", sd, "turn", np.degrees(x[0]).round(1), "tilt", np.degrees(x[1]).round(1), "size", (1 + x[2]).round(3), (1 + x[3]).round(3), "move", (x[4:] * 10).round(1), "was", (away(np.zeros(6))[:4] + [T["top"], T["low"], T["back"], T["out"]]).round(1), "off by", away(x)[:6].round(1)) if s > 0 else 0
+    return V
+from scipy.optimize import least_squares as _LS
 NOSTRIL = {**{i: 1.0 for i in (7153, 7154, 7155, 7156, 7157, 7158)}, **{i: .55 for i in (7141, 7142, 7143, 7144, 7145, 7146, 7147, 7148, 7149, 7150, 7151, 7152)}}
 def rims_of_lids(P, s):
     LID = LAY("eyelids_solid"); L = [x for x in rims(LID) if P[x, 0].mean() * s > 0]; L.sort(key=lambda x: np.ptp(P[x, 0])); on = {i for k in LID for i in BASE_F[k]}; return [v for r in rings(L[0], on, 2) for v in r]
@@ -165,7 +186,11 @@ MIR = _T(BASE_V[:N_]).query(BASE_V[:N_] * [-1, 1, 1])[1]
 def sculpt(P0, who, head):
     """P0: the body at rest (m), `head`: how much each point belongs to the head. Returns moves (m) and the shut eyes' moves (m)."""
     F = FACE[who]; P = P0 * 1000.; D_ = np.zeros_like(P); el = {s: group(f"helper-{n}-eye") for s, n in ((1, "l"), (-1, "r"))}; c = {s: (P[g].max(0) + P[g].min(0)) / 2 for s, g in el.items()}; r0 = np.ptp(P[el[1]][:, 1]) / 2; EYE = c[1]
-    o = np.array([0, EYE[1], EYE[2] + r0 + .5]); V = fit(P, who, head, o); D_[:N_] = V - P[:N_]; seam = [i for i in (474, FP_I[14][FP_B[14].argmax()])]; go = D_[seam].mean(0) * [0, 1, 1]
+    o = np.array([0, EYE[1], EYE[2] + r0 + .5]); V = fit(P, who, head, o)
+    V = ears(V, who, o)
+    # his skull was too deep: under hair of a real thickness its back has to lie 9 mm further in
+    if who == "man": z, y = V[:, 2] - o[2], V[:, 1] - o[1]; t = np.clip((y + 66) / 44, 0, 1); V[:, 2] += np.minimum(0, z + 125) * -.135 * t * t * (3 - 2 * t) * head[:N_]
+    D_[:N_] = V - P[:N_]; seam = [i for i in (474, FP_I[14][FP_B[14].argmax()])]; go = D_[seam].mean(0) * [0, 1, 1]
     for nm in ("helper-upper-teeth", "helper-lower-teeth", "helper-tongue"): D_[group(nm)] += go
     P = P + D_; shut = np.zeros_like(P)
     # the nostrils: the net has only two dents there
@@ -191,10 +216,12 @@ def sculpt(P0, who, head):
     d = lips(P, F); D_ += d; return D_ / 1000., shut / 1000.
 def lines(P, P0=None):
     """For the paint (mm): how far inside the lips' edge each point lies (less than 0: outside), and how far from the lids' inner edge
-    (on the skin round the eye; 25 where that is far away). And what lies inside the nostrils (0 to 1)."""
+    (on the skin round the eye; 25 where that is far away). And what lies inside the nostrils (0 to 1)
+    or belongs to an ear (0 to -1)."""
     P = P * 1000.; R = mouth_lines(); near = lambda pts, ring: np.linalg.norm(P[pts][:, None] - P[np.array(ring)][None], axis=2).min(1); lip = np.full(N_, -99.); inn = [v for r in R[4:] for v in r]; lip[R[3]] = 0; lip[inn] = near(inn, R[3]); out = np.where((np.linalg.norm(P[:N_] - P[R[3]].mean(0), axis=1) < 60))[0]; out = np.setdiff1d(out, inn + R[3]); lip[out] = -near(out, R[3]); lid = np.full(N_, 25.); LID = LAY("eyelids_solid")
     for s in (1, -1):
         L = [x for x in rims(LID) if P[x, 0].mean() * s > 0]; L.sort(key=lambda x: np.ptp(P[x, 0])); r = L[0]; ids = np.where((P[:N_, 0] * s > 0) & (np.linalg.norm(P[:N_] - P[r].mean(0), axis=1) < 45))[0]; lid[ids] = np.minimum(near(ids, r), 25)
     nos = np.zeros(N_)
     for i, w in NOSTRIL.items(): nos[[i, MIR[i]]] = 1 if w == 1 else .8
+    for sd in "lr": nos -= np.clip((np.linalg.norm(target(f"ears/{sd}-ear-wing-incr")[:N_], axis=1) * 100 - .6) / 2, 0, 1)
     return lip, lid, nos
