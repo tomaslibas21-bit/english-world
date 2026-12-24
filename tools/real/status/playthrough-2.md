@@ -23,6 +23,8 @@ this machine, not the game: a phone's own pictures and shapes stay at 350 to 420
 - The learner lifted a hand to her hair in the middle of a talk, right before the camera: not in talks any more.
 - The director's white hair (Línea Clara) was one white patch: its strands are seen again.
 - Jumping from the list of situations to a place in the west (ruins, cenote) was a dark picture until it had come: pictures of the town now, as after a lost card (`cinematic.ts`, `westward`).
+- Don Rigo showed his back to whoever came from the airport and talked to him from the street side.
+- The onions in the market's front row were grey plates: warmer, each with a light and a dark side (the market's light has to be made anew).
 - The flat blue square before the hotel is a carpet with an edge now.
 
 ## Open (worst first)
@@ -31,13 +33,13 @@ this machine, not the game: a phone's own pictures and shapes stay at 350 to 420
 | Her hair in the light shapes of phones runs in zigzags with bright edges, right before the camera in every talk | all talks (`p25`, `p27`) | movement 6 (hair) |
 | Brown and black hair of others gets a grey or mauve sheen beside a window | Fernanda (hotel), Sofía, Elena, the bus driver, the baggage desk | people |
 | White beards and moustaches are single white dots from some metres | Don Efraín, the pharmacist, the landlord | people |
-| Onions in the market look like grey plates, each with patches of light of its own | s32, first box (`rooms/produce.ts`) | rooms: market |
+| Behind the broken tops of the walls one sees black wedges (the walls' inside) from the talks at the ruins | x06 to x08 (`ruins.ts`, `stone.ts`) | ruins |
 | Who stands with the bright sea or street behind has a very dark face | s91a (florist), s33 | talks |
 | The first picture of a talk by day is a little dark and gets lighter in half a second | s64a | talks |
 
 ## All situations (second round)
-**Good**: s65a s65b s66 s68 s69 s62 s70 s72 s73 s35 s74 s75 s76 s77 s78 s79 s80 s81 s82 s34 s87 s88 s89 s90 s33 s63 s83 s84 s85 s86 s64a s64b s64c s67a s67b s71a s71b s91b s31 p18 p24 p25 p26 p27 p28 p28b p29 p30 x01 x05 x06 x07 x08 x09 x10 x11 x12 x13 x14 x15 x16, and in the grotto x02 x03
-**Small faults**: s32 (the onions), s91a (a dark face), and the hair named above.
+**Good**: s65a s65b s66 s68 s69 s62 s70 s72 s73 s35 s74 s75 s76 s77 s78 s79 s80 s81 s82 s34 s87 s88 s89 s90 s32 s33 s63 s83 s84 s85 s86 s64a s64b s64c s67a s67b s71a s71b s91b s31 p18 p24 p25 p26 p27 p28 p28b p29 p30 x01 x05 x06 x07 x08 x09 x10 x11 x12 x13 x14 x15 x16, and in the grotto x02 x03
+**Small faults**: s91a (a dark face), and the hair named above.
 **Broken**: none.
 **Not played**: x04 (the tree at the grotto's end, behind all gates).
 **Style off** (s72, s66 on the phone, as the woman): as before, no errors.
