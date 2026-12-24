@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 16:18, streets: shade under roofs and awnings is lighter and no longer brown (`shade.py`), and the camera opens further in deep shade (`stage.ts` `adapt`, up to 1.85). Don't brighten dark corners with paler paint or extra lamps before you have looked at them with this. Street pictures out of the game itself, with traffic and people: `tools/real/game_shots.mjs`.
 - 24 Dec 15:56, **everybody who makes faces: a finder of 468 face points** (`tools/real/face/setup.sh DIR`, then `landmarks.py`): works on photo-like target pictures and on our own renders alike, the same number is the same spot. So a head can be fitted to its target spot by spot (render ours from the same place, compare the points, move the mesh, two or three rounds)
   and the target's own skin can be laid on it (bend the picture onto our render by the points, sample per texel, take the light out). That is what makes a face look like a person instead of a doll: real pores, freckles, brows, lips, stubble, and a shape that isn't measured by hand. The hero helper builds both steps for any head (`tools/real/face/`, how-to in `briefs/face.md` when it stands).
   Target pictures: made up by the picture generator, never a real person; ask for even, shadowless light "as for a 3D scan", close up, from the front, three-quarter and side.
