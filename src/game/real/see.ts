@@ -3,7 +3,7 @@
 import * as THREE from "three";
 /** A walk with the camera behind the learner: what stands between `a` and `b` is left out, `a.w` metres round the line. `me`: the learner's feet (x, z) and how much of them is seen (1 = all: only where the camera can't get away from them it is less). */
 export const SEE = { a: { value: new THREE.Vector4(0, 0, 0, 0) }, b: { value: new THREE.Vector3(0, 1, 0) }, me: { value: new THREE.Vector3(1e6, 1e6, 1) } };
-const ON = 0.4, OFF = 0.66, NEAR = 0.85, FAR = 1.4;
+const ON = 0.48, OFF = 0.62, NEAR = 1.08, FAR = 1.32; // (a narrow edge: nobody stands there half gone for long)
 /** (a person is where their feet are: everything they wear goes with them) */
 export const GONE_V = `uniform vec4 uSeeA; uniform vec3 uSeeB, uSeeMe; varying float vGone;
   float goneAt(vec2 p){ if (uSeeA.w <= 0.) return 0.; if (distance(p, uSeeMe.xy) < .36) return 1. - uSeeMe.z; vec2 c = uSeeA.xz, l = uSeeMe.xy - c; float st = clamp(dot(p - c, l) / max(dot(l, l), 1e-4), 0., 1.);
