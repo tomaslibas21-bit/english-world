@@ -29,7 +29,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Play it through, from the first situation to the last | `playthrough.md` | taken, 24 Dec 14:10 |
 | Town: west | `town.md` | done, 24 Dec 14:42 |
 | Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | done, 24 Dec 15:31 |
-| Games B: lotería, karaoke, cinema | `games.md` | taken, 24 Dec 14:42 |
+| Games B: lotería, karaoke, cinema | `games.md` | done, 24 Dec 17:46 |
 | Rooms, second round S: what all share | `rooms-2.md` | done, 24 Dec 16:09 |
 | Rooms, second round D: airport, museum, hotel, bus station | `rooms-2.md` | done, 24 Dec 15:42 |
 | Town: small life | `town.md` | taken, 24 Dec 15:20 |
