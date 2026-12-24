@@ -6,6 +6,7 @@
 //                                                      // `at`, `yaw`: where they stood (Rides.from) and which way they looked; then me.drive (it settles by itself)
 //   me.hop(dt, car, { out: true, k, at, yaw }, cam, h);    // getting out, phase "out": `at`: where they will stand (Rides.to), `yaw`: away from the car
 //   me.leave();                                        // back on their feet (hero.update goes on from there)
+//   (while they are in the car: no soft shade for hero.root from the townspeople, folk.update(…, others) without it)
 //   me.door                                            // 0 to 1: how far the car's door is open just now, for closed cars (which: me.side, 1 left, -1 right)
 //
 // `car`: a RealCar (types.ts), `going` as given to car.go, `side`: how hard it goes to the left and `ahead`: how hard it speeds up (m/s²; the
@@ -45,7 +46,7 @@ export function makeDriver(hero: Hero): Driver {
     hop(dt, c, s, cam, h) {
       if (car !== c || (!own && s.out)) { if (car !== c) { car = c; sit.still(); } W = null; if (s.out) (move as unknown as { was: V }).was.x = 1e6; } own = true; d = still; u = s.out ? 1 - pace(clamp(s.k, 0, 1)) : 0.88 * pace(clamp(s.k, 0, 1)); hero.over = over; hero.air = null; c.body.updateWorldMatrix(true, false); blow(dt, 0, 0, c.roofed);
       // (they stand where the game has them: the figure's own way of standing there is one end of the way)
-      hero.root.position.copy(s.at); hero.root.rotation.set(0, s.yaw, 0); hero.update(dt, 0, 0, cam, h); },
+      hero.root.position.copy(s.at); if (hero.ground) hero.root.position.y = hero.ground(s.at.x, s.at.z); hero.root.rotation.set(0, s.yaw, 0); hero.update(dt, 0, 0, cam, h); },
     leave() { car = null; W = null; own = false; self.door = 0; hero.over = null; hero.wind = null; hero.root.rotation.set(0, new THREE.Euler().setFromQuaternion(hero.root.quaternion, "YXZ").y, 0); F.forEach((f) => f.bones.forEach((q) => q.forEach((b) => b.quaternion.identity()))); },
   }; return self;
 }

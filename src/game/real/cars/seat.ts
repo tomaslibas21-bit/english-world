@@ -69,7 +69,7 @@ export class Sitter {
     const rate = dt > 0 ? (w - this.was) / dt : 0; this.was = w; const G = this.grab;
     G.forEach((g, s) => { const home = backing && !s ? 1.62 : HOME[s], held = g.at - w, off = held - home, m = s ? -1 : 1, lo = m > 0 ? -1.25 : -1.62, hi = m > 0 ? 1.62 : 1.25, other = G[1 - s].t >= 1; g.wait = Math.abs(off) > 0.3 && Math.abs(rate) < 0.5 ? g.wait + dt : 0;
       if (g.t < 1) { g.t = Math.min(1, g.t + dt / 0.34); return; }
-      if (!other) return; let to: number | null = null; if (off < lo || off > hi) to = home + clamp(-off, -0.7, 0.7) * (Math.abs(rate) > 0.4 ? 1 : 0); else if (g.wait > 0.7) to = home; if (to !== null) { g.from = held; g.at = to + w; g.t = 0; g.wait = 0; } });
+      if (!other) return; let to: number | null = null; if (off < lo || off > hi || (this.lack > 0.012 && Math.abs(off) > 1)) to = home + clamp(-off, -0.7, 0.7) * (Math.abs(rate) > 0.4 ? 1 : 0); else if (g.wait > 0.7) to = home; if (to !== null) { g.from = held; g.at = to + w; g.t = 0; g.wait = 0; } });
   }
 
   private hold(s: number, a: number, C: Cockpit, off: number, P: V, G: Q) {
