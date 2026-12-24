@@ -10,7 +10,7 @@ import { heroFiles, makeHero } from "../hero";
 import { useStore } from "../../../state/store";
 import { installFilm } from "../light";
 import { CLOUDS, FAR, FAR_R, MOVES, SEE, WALKER, readyWalker, type Tier } from "../materials";
-import { paintSurfaces, type SurfaceTextures } from "../surfaces";
+import { freeSurfaces, paintSurfaces, type SurfaceTextures } from "../surfaces";
 import { TAXI_WHITE, carFor, ghostly, modelOf, paintOf, type Cars } from "./car";
 import { Dust } from "./dust";
 import { DesertLens } from "./film";
@@ -95,7 +95,7 @@ class Desert {
   private solid() { const { state } = this.r, c = state.buffers.color, gl = this.r.getContext(); c.setMask(false); gl.colorMask(false, false, false, true); c.setClear(0, 0, 0, 1, false); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); c.setMask(true); }
   /** The run is over; the desert stays ready for the next one. */
   leave(view: RoadView) { if (this.of === view) this.of = null; }
-  dispose() { const P = this.P; this.over = true; this.me?.leave(); this.me?.hero.dispose(); this.car?.dispose(); this.ghost?.dispose(); for (const p of [P.cars, P.gates, P.cliffs, P.flora, P.things, P.dust, P.land, P.sky, this.far]) p.dispose(); this.lens?.dispose(); this.sun.dispose(); for (const m of P.ground) m.dispose(); for (const t of Object.values(P.S)) t.map.renderTarget?.dispose(); this.world.clear(); }
+  dispose() { const P = this.P; this.over = true; this.me?.leave(); this.me?.hero.dispose(); this.car?.dispose(); this.ghost?.dispose(); for (const p of [P.cars, P.gates, P.cliffs, P.flora, P.things, P.dust, P.land, P.sky, this.far]) p.dispose(); this.lens?.dispose(); this.sun.dispose(); for (const m of P.ground) m.dispose(); freeSurfaces(P.S); /* (the town uses some of them, too) */ this.world.clear(); }
 }
 
 // ---- one desert for all runs: it is kept a little while after a run, in case another follows

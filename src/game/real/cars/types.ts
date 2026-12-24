@@ -34,6 +34,9 @@ export interface RealCar {
   /** what makes it this one car (0 to 1: its scratches, its plate, a taxi's number, what lies in it), how dusty, how old: as the town's parked ones have them (fleet.ts `lookOf`) */ own?(seed: number, dust: number, age: number): void;
   /** how old and dusty, 0 to 1 */ wear?(age: number, dust: number): void;
 }
+/** Which of our models stands for one of the game's cars (its mesh there) and how it is painted: the town's cars say it (drive/fleet.ts), the desert road asks. */
+export interface Worn { model: string; paint: string }
+export const wornBy = (mesh: THREE.Object3D): Worn | undefined => mesh.userData.worn as Worn | undefined;
 /** `convertible` and the game's own names: sedan, taxi, hatchback, suv, pickup, van, delivery ... */
 export interface Garage { make(model: string, paint: THREE.ColorRepresentation, inside?: THREE.ColorRepresentation): RealCar; dispose(): void }
 /** The convertible's places (the game's CAR_SEATS and steering wheel, rides/shapes.ts, in this look's sizes). */

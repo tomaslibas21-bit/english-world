@@ -4,7 +4,7 @@
 // game's camera one sees them from behind, through the rear window or over an open car's seats.
 import * as THREE from "three";
 import type { RoadView } from "../../road/view";
-import { CONVERTIBLE, type RealCar } from "../cars/types";
+import { CONVERTIBLE, wornBy, type RealCar } from "../cars/types";
 import { loadGarage, type FullGarage } from "../cars/garage";
 import { Cars as TownCars } from "../taxi";
 import type { Tier } from "../materials";
@@ -36,9 +36,10 @@ function cooler(m: THREE.MeshStandardMaterial) {
 }
 
 /** Which car the game drives: its models by their file, the convertible is a shape of its own. */
-export const modelOf = (view: RoadView): string => ((view.car as THREE.Mesh).isMesh ? "convertible" : view.model.file.replace(/\.glb$/, "").replace(/^truck$/, "pickup"));
+export const modelOf = (view: RoadView): string => wornBy(view.car)?.model ?? ((view.car as THREE.Mesh).isMesh ? "convertible" : view.model.file.replace(/\.glb$/, "").replace(/^truck$/, "pickup"));
 /** What colour it has: the one most of its body wears. */
 export function paintOf(view: RoadView): THREE.Color {
+  const worn = wornBy(view.car); if (worn) return new THREE.Color(worn.paint);
   const n = new Map<string, number>(), c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 }; let best = "", most = 0;
   view.car.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined, a = g?.getAttribute("color"); if (!a || o.name.startsWith("wheel")) return; for (let i = 0; i < a.count; i += 3) { c.setRGB(a.getX(i), a.getY(i), a.getZ(i)).getHSL(hsl); const k = c.getHexString(), w = (n.get(k) ?? 0) + 0.25 + hsl.s; n.set(k, w); if (w > most) { most = w; best = k; } } });
   return new THREE.Color(best ? "#" + best : "#a4402c");
