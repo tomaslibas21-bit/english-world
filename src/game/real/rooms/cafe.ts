@@ -11,7 +11,7 @@ import { aloe, arc, blade, cactus, fern, fig, monstera, palm, snake, trailing, w
 import { karaokeCorner } from "./karaoke";
 import { SERIF, boardText, menu, plaque, sign, stamp } from "./letters";
 import { blender, coldcase, espresso, gooseneck, grinder, kettle, olla, oven, sink } from "./machines";
-import { ceiling, curtain, curtainRod, door, entrance, fan, floor, pendant, wall, windowIn } from "./parts";
+import { ceiling, curtain, curtainRod, door, entrance, fan, floor, pendant, wall, wicker, windowIn } from "./parts";
 import { dish } from "./shapes2";
 import { hex, mul, type RGB, type RoomSpec } from "./set";
 import { rod, soft } from "./shapes";
@@ -36,8 +36,8 @@ const people: Spot[] = [
   at("vera", 4.46, -4.81, 0.62, "sit", 0.421, { top: "#c98263", bottom: "#efe4d2" }, { busy: { do: "drink" } }), at("beto", 6.82, -4.61, -0.72, "sit", 0.421, { top: "#e6dcc8", bottom: "#4f5a4a" }, { busy: { do: "talk" } }), at("dot", -7.42, 3.95, P / 2, "sit", 0.459, { top: "#8fa39a", bottom: "#3f4a52" }, { busy: { do: "talk" } }), at("vinnie", -5.92, 3.95, -P / 2, "sit", 0.537, { top: "#f0e8d8", bottom: "#4a4a44" }, { busy: { do: "listen" } }),
 ];
 export const cafe: RoomSpec = {
-  id: "sunny-cup", face: "n", h: 4.6, views: { front: 15, right: 13, back: 9 }, people, day: 8, exposure: 4.2, outside: 1.6, deep: 0.2, polish: 0.7,
-  palettes: { pastaflor: [hex("#9aa588"), hex("#d2ab74"), hex("#c07a58"), hex("#eee2cc")], pasta: [hex("#b9694a"), hex("#b9694a"), hex("#b9694a"), hex("#b9694a")] },
+  id: "sunny-cup", face: "n", h: 4.6, views: { front: 15, right: 13, back: 9 }, people, day: 8, exposure: 4.2, outside: 1.6, deep: 0.45, polish: 0.6,
+  palettes: { pastaflor: [hex("#8f8676"), hex("#c9a071"), hex("#b85538"), hex("#e6d8c0")], pasta: [hex("#b9694a"), hex("#b9694a"), hex("#b9694a"), hex("#b9694a")] },
   build(R) {
     const { k, w, d } = R;
     // ---- the shell
@@ -46,7 +46,7 @@ export const cafe: RoomSpec = {
     const win = { frame: BRONZE, sillTint: OAK }; for (const q of west) windowIn(R, "right", q, { ...win, panes: [2, 3], sill: 0.14 }); windowIn(R, "back", yard, { ...win, panes: [4, 2], sill: 0.12 }); for (const q of street) windowIn(R, "front", q, { ...win, panes: [3, 2] });
     for (const q of west) { curtainRod(R, "right", q.x - 0.42, q.x + q.w + 0.42, 3.78, 0.13, BRONZE); curtain(R, "right", q.x - 0.38, q.x + 0.08, 0.05, 3.76, LINEN, { out: 0.13 }); curtain(R, "right", q.x + q.w - 0.08, q.x + q.w + 0.38, 0.05, 3.76, LINEN, { out: 0.13 }); } curtainRod(R, "back", yard.x - 0.42, yard.x + yard.w + 0.3, 3.6, 0.13, BRONZE); curtain(R, "back", yard.x - 0.38, yard.x + 0.12, 0.05, 3.58, LINEN, { out: 0.13 }); curtain(R, "back", yard.x + yard.w - 0.1, yard.x + yard.w + 0.26, 0.05, 3.58, LINEN, { out: 0.13 });
     floor(R, "terrazo", { tint: [1.02, 0.96, 0.87] }); k.rect("pastaflor", [-4.1, 0.004, 4.5], [8.2, 0, 0], [0, 0, -5.2], { lm: 24, noCast: true }); for (const [x, z, a, b] of [[-4.22, 4.62, 8.44, 0.12], [-4.22, -0.7, 8.44, 0.12], [-4.22, 4.5, 0.12, 5.2], [4.1, 4.5, 0.12, 5.2]]) k.rect("brass", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 16, noCast: true, tint: [0.75, 0.56, 0.32] });
-    ceiling(R, { tint: hex("#d9cdb8"), mat: "petate", lm: 8, beams: { gap: 1.32, w: 0.2, h: 0.24, tint: mul(OAK, 0.92) } });
+    ceiling(R, { tint: [0.60, 0.51, 0.42], mat: "boards", lm: 8, beams: { gap: 1.32, w: 0.2, h: 0.24, tint: [0.66, 0.37, 0.165] } });
     // ---- the wall behind the counter: soft tiles, a long shelf with light under it, the menu, the back bar
     R.wall("back", () => {
       k.rect("azulejo", [2.35, 0.9, 0.008], [8.0, 0, 0], [0, 1.1, 0], { tint: hex("#dfe3d2"), lm: 18 }); k.box("brass", 6.35, 2.0, 0.012, 8.04, 0.014, 0.02, { tint: BRASS, lm: 6, skip: "n" });
@@ -108,7 +108,7 @@ export const cafe: RoomSpec = {
     R.wall("front", () => { exitSign(R, 8, 2.96, { w: 0.4 }); sconce(k, 6.28, 2.05, (p, q) => R.lamp(p, q), { tint: STONE }); sconce(k, 9.72, 2.05, (p, q) => R.lamp(p, q), { tint: STONE }); socket(k, 9.6, 1.25, "switch"); for (const [i, [x, y, r, t]] of ([[8.0, 3.55, 0.34, [1, 0.92, 0.76]], [7.4, 3.42, 0.22, [0.88, 0.62, 0.4]], [8.58, 3.4, 0.24, [0.96, 0.8, 0.58]]] as [number, number, number, RGB][]).entries()) dish(k, "tule", x, y, 0.004 + i * 0.002, [[0, 0.01], [r * 0.55, 0.014], [r * 0.9, 0.045], [r, 0.075], [r * 1.02, 0.07], [r * 0.95, 0.03]], 30, { tint: t, lm: 14, rot: true }); });
     // ---- lamps, fans, big plants
     const IN = [-w / 2, -d / 2, w / 2, d / 2];
-    pendant(R, 0.4, 2.66, 2.9, "disc", { size: 1.7, power: 9 }); pendant(R, -1.1, 3.42, 0.3, "disc", { size: 2.2, power: 10 }); for (const [x, z, y] of [[3, 0.5, 2.42], [5.8, -1.8, 2.4], [5.8, 2.6, 2.4], [-5.6, 1.5, 2.42], [3.1, 3.25, 2.5], [LONG.x, 1.55, 2.32], [LONG.x, 2.95, 2.32]]) pendant(R, x, y, z, "bell", { size: 1.05, power: 6 }); fan(R, 1.0, -0.9, { blades: OAK }); fan(R, -4.6, -0.4, { blades: OAK });
+    wicker(k, () => { pendant(R, 0.4, 2.66, 2.9, "disc", { size: 1.7, power: 9 }); pendant(R, -1.1, 3.42, 0.3, "disc", { size: 2.2, power: 10 }); for (const [x, z, y] of [[3, 0.5, 2.42], [5.8, -1.8, 2.4], [5.8, 2.6, 2.4], [-5.6, 1.5, 2.42], [3.1, 3.25, 2.5], [LONG.x, 1.55, 2.32], [LONG.x, 2.95, 2.32]]) pendant(R, x, y, z, "bell", { size: 1.05, power: 6 }); }); fan(R, 1.0, -0.9, { blades: OAK }); fan(R, -4.6, -0.4, { blades: OAK });
     pot(k, 7.2, 5, 0.3, 0.5, STONE); within(k, IN, () => palm(k, 7.2, 0.45, 5, 2.15, 2)); pot(k, -7.25, -0.9, 0.26, 0.42, CLAY); within(k, IN, () => fig(k, -7.25, 0.37, -0.9, 1.9, 3, { leaf: 0.27 })); pot(k, -7.45, 5.5, 0.27, 0.46, STONE); within(k, IN, () => monstera(k, -7.45, 0.4, 5.5, 1.5, 5)); R.solids.push([-7.75, 5.2, -7.15, 5.8]);
     for (const [x, y, z, s] of [[7.25, 2.75, 0.4, 7], [7.3, 2.95, 4.35, 11], [-7.1, 3.0, -4.6, 15]]) { k.lathe("clay", x, y, z, [[0.0, 0], [0.09, 0.01], [0.14, 0.09], [0.13, 0.17]], 18, { tint: s === 11 ? CLAY : STONE, lm: 9 }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; k.tube("linen", [[x + Math.cos(a) * 0.13, y + 0.16, z + Math.sin(a) * 0.13], [x, y + 0.75, z], [x, R.h - 0.02, z]], 0.0035, 5, { tint: SAND, lm: 1 }); } trailing(k, x, y + 0.15, z, 0.85, s, { out: 0, vines: 9 }); trailing(k, x, y + 0.15, z, 0.7, s + 1, { out: P, vines: 7 }); }
   },

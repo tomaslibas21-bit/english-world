@@ -91,6 +91,8 @@ export const curtainRod = (R: RoomSet, side: Side, x0: number, x1: number, y: nu
 // ---------------------------------------------------------------------------------------------- lamps and fans
 const WARM: RGB = [6.5, 4.4, 2.3];
 /** Shades of wicker as on photographs: honey brown, not white. */
+/** Lamps (or anything) of `tule` made in `fn` are woven of thin canes instead (`mimbre`): outside as dark as `out`, inside `inn`. */
+export function wicker(k: Kit, fn: () => void, out: RGB = [1.05, 0.98, 0.9], inn: RGB = [1.35, 1.12, 0.84]) { const n = k.pieces.length; fn(); let i = 0; for (const p of k.pieces.slice(n)) if (p.mat === "tule") { p.mat = "mimbre"; p.o = { ...p.o, tint: i++ % 2 ? inn : out }; } }
 const WICKER: RGB = [0.80, 0.58, 0.35];
 /** A lamp on a cord: `kind` woven palm, enamel, glass globe or clay; its light goes to the room (power as set.ts Lamp). */
 export function pendant(R: RoomSet, x: number, y: number, z: number, kind: "woven" | "enamel" | "globe" | "clay" | "bell" | "disc" | "drum" = "woven", o: { size?: number; tint?: RGB; power?: number; color?: RGB; /** switched off: it hangs there by day and gives no light */ off?: boolean; /** how bright a globe's glass is itself: by day about [0.4, 0.36, 0.3], a white ball instead of a glare */ glow?: RGB } = {}) {
