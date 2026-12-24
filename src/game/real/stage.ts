@@ -18,6 +18,7 @@ import { Traffic, drivers } from "./town/traffic";
 import { ZONES, groundY, onRoad, type Kits, type Zone } from "./town/ground";
 import { makeSigns } from "./town/signs";
 import { AIRPORT_SIGNS, Detail, buildTown, townMeshes } from "./town/town";
+import { dressWindows, loadPeeks } from "./town/peek";
 import { makePapel, makeWater } from "./town/water";
 import { View } from "./view";
 
@@ -68,7 +69,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   clouds!.wrapS = THREE.RepeatWrapping; clouds!.anisotropy = 4; for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; }
   const cv = document.createElement("canvas"); drawPaint(cv, pc ? 53 : 34); const paint = new THREE.CanvasTexture(cv); paint.anisotropy = 8; paint.premultiplyAlpha = true;
   const look: Look = { tier, field: field ? { map: field, at: FIELD_AT } : undefined, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, SURFACES_USED), lightMap: null, lightScale: LIGHT_SCALE * 1.25, time, paint, paintAt: new THREE.Vector4(PAINT_AREA.x, PAINT_AREA.z, 1 / PAINT_AREA.w, 1 / PAINT_AREA.d) };
-  const kits = buildTown(buildTrunks), view = new View(Object.values(kits)), group = new THREE.Group(); group.name = "real-stage"; const town = townMeshes(kits, look, Object.fromEntries(ZONES.map((z, i) => [z, lights[i]])), 48); group.add(town);
+  const kits = buildTown(buildTrunks), view = new View(Object.values(kits)), group = new THREE.Group(); group.name = "real-stage"; const town = townMeshes(kits, look, Object.fromEntries(ZONES.map((z, i) => [z, lights[i]])), 48); group.add(town); dressWindows(town);
   const lit = { time, field: field ?? null, at: FIELD_AT }, lawn = findLawns(renderer, town, pc), { plants, beds, leafy } = buildPlants(renderer, tier, lit, lawn), cars = new Cars(tier, [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c), y: onRoad(x, z) ? undefined : 0.146 })), ...drivers(tier)]), own = TAXIS.length + PARKED.length, traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); group.add(plants.group, cars.group, makeSigns(tier, AIRPORT_SIGNS), makePapel(tier, time));
   const sky = makeSky(clouds!); group.add(sky);
   scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.66, 0.74), 0.0031);
@@ -88,6 +89,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const env = pmrem.fromCubemap(cube.texture); scene.environment = env.texture; cube.dispose(); pmrem.dispose(); s2.geometry.dispose(); renderer.toneMapping = tone;
   const mS = pc ? 2048 : 1024, md = new THREE.DepthTexture(mS, mS, THREE.UnsignedIntType); md.compareFunction = THREE.LessEqualCompare; md.minFilter = md.magFilter = THREE.LinearFilter; const mv: Mover = { rt: new THREE.WebGLRenderTarget(mS, mS, { depthTexture: md }), cam: new THREE.OrthographicCamera(-22, 22, 22, -22, 1, 120) }, people: { at: { x: number; z: number }[] } = { at: [] };
   const bright = field ? brightness(field) : () => 2.7; let eyes = 0;
+  void loadPeeks(renderer, assets.clouds.replace(/[^/]*$/, ""), tier);
   let drawn = true; detail.update(eye.position); return { tier, adapt(dt, x, z) { const want = Math.min(1.42, Math.max(1, (1.9 / Math.max(0.05, bright(x, z))) ** 0.28)); eyes = eyes && dt ? eyes + (want - eyes) * (1 - Math.exp(-dt * 1.1)) : want; return eyes; }, group, kits: import.meta.env.DEV ? kits : null, view, plants, cars, traffic, parked: own, brush, again() { sunAt(at.x, at.z); drawn = true; }, wider(x0, ready) { ready(true); farShade(renderer, group, detail, plants, cars, pc ? 4096 : 2048, x0); ready(false); }, moving, sun, env: env.texture, field: field ? { map: field, at: FIELD_AT } : undefined, time, look, update(dt, eye, me) { time.value += dt; if (drawn && !s.needsUpdate) { plants.shade(0, 0, false); cars.shade(0, 0, false); drawn = false; } if (me) { if (dt) traffic.update(dt, [me, ...people.at]); moveShade(renderer, moving, me, mv); brush.update(dt, me); } if (eye) { detail.update(eye.position); litter.update(eye.position.x, eye.position.z); plants.update(eye, undefined, dt); cars.update(eye); } if (me && Math.hypot(me.x - at.x, me.z - at.z) > 7) sunAt(me.x, me.z); if (s.needsUpdate) drawn = true; (sky.material as THREE.ShaderMaterial).uniforms.drift.value += dt * 0.00012; }, people, dispose() { MOVES.on.value = 0; BRUSH.on.value = 0; mv.rt.dispose(); scene.fog = null; scene.remove(group, sun, sun.target); scene.environment = null; env.dispose(); first.dispose(); } };
 }
 

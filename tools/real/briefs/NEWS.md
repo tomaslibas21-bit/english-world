@@ -3,6 +3,11 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 10:55, rooms: the new Café La Ceiba is in `rooms/cafe.ts` (look at it with `--raw --guests`; its light follows at about 11:20). New for everybody: `spots`
+  (a rail of small spotlights), `tubeWord` (a name as one glass tube of light), and **the street's windows now show the real room behind them**: when a room
+  has its last light, `node tools/real/peek.mjs ID` takes its picture, then add the room and its height to `PEEKS` in `rooms/index.ts`.
+- 24 Dec 10:35, everybody: "astra can watch video / play the game too e.g. to notice flickering, comment on movement etc. whenever needed." So every
+  finished thing gets looked at by a second pair of eyes; what it finds comes here or in `review-N.md` (the first: `review-1.md`, about the town).
 - 24 Dec 10:14, rooms: "I assume the cafe will have more tables and people, right? and maybe it could look more chic." It gets both today,
   and it holds for every room: chic, not folkloric, and full of life. What that means is in `../ROOMS.md` ("Chic and full of life"). Café La
   Ceiba is being done again that way right now: take the new one as the pattern (`src/game/real/rooms/cafe.ts`), not the first one with

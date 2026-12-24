@@ -62,7 +62,8 @@ The owner about the first café: "I assume the cafe will have more tables and pe
 6. Fix what is wrong, the worst first; again 4 and 5. Then the last light: `… ID 1024 96` (10 to 20 minutes). A light belongs to exactly its shapes: every
    change after it needs a new one.
 7. In the game: `play.mjs` (its head says how): walk in through the door, round everything, talk to somebody, walk out; computer and phone.
-8. Share: the room's file, `index.ts`, what you added elsewhere, `public/real/rooms/ID*`; a line in your status file with the numbers.
+8. Its picture for the street's windows: `node tools/real/peek.mjs ID`, then its line in `PEEKS` (`rooms/index.ts`); look in from the pavement.
+9. Share: the room's file, `index.ts`, what you added elsewhere, `public/real/rooms/ID*`; a line in your status file with the numbers.
 
 ## Look
 
