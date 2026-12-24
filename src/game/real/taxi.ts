@@ -157,6 +157,8 @@ export class Cars {
   /** car `i` is not drawn here (drive/ draws it while it moves) */
   hide(i: number, on: boolean) { if (this.real) return this.real.hide(i, on); if (on === this.off.has(i)) return; if (on) this.off.add(i); else this.off.delete(i); this.shadeUnder(i); }
   away(i: number) { if (this.real) return this.real.away(i); return this.off.has(i); }
+  /** where car `i` stands */
+  where(i: number): THREE.Matrix4 { return this.real ? this.real.where(i) : this.m[i]; }
   private off = new Set<number>();
   /** car `i` just so, in the world (its front = +x, wheels on y 0) */
   pose(i: number, m: THREE.Matrix4) { if (this.real) return this.real.pose(i, m); this.m[i].copy(m); this.c[i].setFromMatrixPosition(m); this.shadeUnder(i); }

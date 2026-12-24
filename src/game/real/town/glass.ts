@@ -14,7 +14,7 @@ import { PEEKS } from "../rooms";
 import plans from "../rooms/plans.json";
 import { PANES } from "../street";
 import type { View } from "../view";
-import { ADOQUIN, EW, LOTS, NS, PARKED } from "./plan";
+import { ADOQUIN, EW, LOTS, NS } from "./plan";
 
 /** The rooms' pictures: each taken from the street, straight through the front wall (the wall itself left out), so a point of the picture is a point on the
  *  front wall's plane; from the middle, 1.65 m up and `back` metres before the wall. Colour: its root; alpha: how far the look gets from the front wall
@@ -30,8 +30,13 @@ export const PEEK_GLSL = `vec4 peekAt(vec3 q, vec3 h, float a){ float t0 = a / -
 
 /** The houses whose windows show a room: one place each in PEEK. */
 export const HOUSES = LOTS.map((b) => ({ b, room: BUILDINGS.find((q) => q.id === b.id)?.loc ?? "" })).filter((q) => (plans as Record<string, unknown>)[q.room] && q.room in PEEKS).slice(0, PEEK_N);
-/** Whoever walks past sees themselves: where the learner's feet are (w: 1 when they are there). */
-export const ME = { value: new THREE.Vector4() };
+/** What moves before the windows and is seen in them: the learner and the nearest people (their feet, w: 0 nobody, else what they wear), the nearest cars (x, z, which way: cosine, sine; colour, y). */
+const N_FOLK = 4, N_CARS = 4, FOLK = { value: Array.from({ length: N_FOLK }, () => new THREE.Vector4()) }, CARS = { value: Array.from({ length: N_CARS }, () => new THREE.Vector4()) }, CAR_C = { value: Array.from({ length: N_CARS }, () => new THREE.Vector4()) };
+/** Sets them, once a picture. `me`: null while the learner drives. */
+export function mirrored(eye: THREE.Vector3, me: THREE.Vector3 | null, people: { x: number; z: number }[], cars: { list: { color: readonly number[] }[]; where(i: number): THREE.Matrix4; away(i: number): boolean }, groundY: (x: number, z: number) => number) {
+  const near = <T extends { d: number }>(a: T[], n: number) => a.filter((q) => q.d < 26).sort((p, q) => p.d - q.d).slice(0, n); let k = 0; if (me) FOLK.value[k++].set(me.x, me.y, me.z, 1.37); for (const q of near(people.map((p, i) => ({ p, i, d: Math.hypot(p.x - eye.x, p.z - eye.z) })), N_FOLK - k)) FOLK.value[k++].set(q.p.x, groundY(q.p.x, q.p.z), q.p.z, 2 + ((q.i * 0.377) % 1)); for (; k < N_FOLK; k++) FOLK.value[k].w = 0;
+  const C: { i: number; d: number }[] = []; for (let i = 0; i < cars.list.length; i++) if (!cars.away(i)) { const e = cars.where(i).elements; C.push({ i, d: Math.hypot(e[12] - eye.x, e[14] - eye.z) }); } const q = near(C, N_CARS); for (k = 0; k < N_CARS; k++) { const v = CARS.value[k], c = CAR_C.value[k]; if (!q[k]) { v.set(0, 0, 0, 0); c.w = -99; continue; } const e = cars.where(q[k].i).elements, K = cars.list[q[k].i].color; v.set(e[12], e[14], e[0], e[2]); c.set(K[0], K[1], K[2], e[13]); }
+}
 
 // ---- the town from above, for the mirror
 const MAP = { x: -120, z: -94, w: 310, d: 194, W: 620, H: 388 }, TALL = 24;
@@ -41,7 +46,6 @@ function townMap(): { town: THREE.DataTexture; trees: THREE.DataTexture } {
   col.fillStyle = "#7d8a55"; col.fillRect(MAP.x, MAP.z, MAP.w, MAP.d); up.fillStyle = "#000"; up.fillRect(MAP.x, MAP.z, MAP.w, MAP.d); col.fillStyle = "#e6d6b0"; col.fillRect(MAP.x, MAP.z, MAP.w, 27.6);
   for (const [grow, c] of [[7, "#c3b29a"], [0, "#66655f"]] as const) { col.fillStyle = c; for (const [z, w, x0, x1] of EW) col.fillRect(x0, z - (w + grow) / 2, x1 - x0, w + grow); for (const [x, w, z0, z1] of NS) col.fillRect(x - (w + grow) / 2, z0, w + grow, z1 - z0); } col.fillStyle = "#ab927c"; for (const [x0, z0, x1, z1] of ADOQUIN) col.fillRect(x0, z0, x1 - x0, z1 - z0); col.fillStyle = "#c9b28f"; col.fillRect(10, -49, 56, 34);
   for (const b of LOTS) { col.fillStyle = b.wall; col.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); up.fillStyle = tall(b.h); up.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); }
-  for (const [m, x, z, rot, c] of PARKED) for (const [g, f, h] of [[col, c, 0], [up, "", m === "van" ? 2.0 : m === "suv" || m === "pickup" ? 1.7 : 1.4]] as const) { g.save(); g.translate(x, z); g.rotate(-rot); g.fillStyle = f || tall(h); g.fillRect(-2.2, -0.9, 4.4, 1.8); g.restore(); }
   for (const [g, c] of [[tcol, "#000"], [tup, "#000"], [tlow, "#fff"]] as const) { g.fillStyle = c; g.fillRect(MAP.x, MAP.z, MAP.w, MAP.d); } tup.globalCompositeOperation = "lighten"; tlow.globalCompositeOperation = "darken";
   const crown = (x: number, z: number, r: number, kind: number, top: number, mid: number, low: number) => { tcol.fillStyle = `rgb(${kind * 30},0,0)`; tcol.beginPath(); tcol.arc(x, z, r * 1.2, 0, 6.3); tcol.fill(); for (const [g, y] of [[tup, top], [tlow, low]] as const) { const q = g.createRadialGradient(x, z, 0, x, z, r); for (const t of [0, 0.35, 0.6, 0.8, 0.93, 1]) q.addColorStop(t, tall(mid + (y - mid) * Math.sqrt(1 - t * t))); g.fillStyle = q; g.beginPath(); g.arc(x, z, r, 0, 6.3); g.fill(); } };
   TREES.forEach(([x, z, s, k], i) => { for (let j = 0; j < 5; j++) crown(x + Math.sin(i * 2.1 + j * 1.9) * s * 1.4, z + Math.cos(i * 3.7 + j * 1.9) * s * 1.4, (2.0 - 0.12 * j) * s, 1 + k, (6.6 - 0.35 * j) * s, 3.9 * s, 1.6 * s); }); PALMS.forEach(([x, z, h, a]) => { for (let i = 0; i < 7; i++) crown(x + Math.cos(a + i * 0.9) * 1.5, z + Math.sin(a + i * 0.9) * 1.5, 0.9, 2, h + 0.7, h - 0.2, h - 1.0); });
@@ -62,9 +66,10 @@ export function dressWindows(g: THREE.Object3D, view: View) {
     m.geometry.setAttribute("lot", new THREE.BufferAttribute(lot, 1)); m.geometry.setAttribute("win", new THREE.BufferAttribute(win, 4)); m.geometry.setAttribute("bar", new THREE.BufferAttribute(bar, 4)); m.geometry.setAttribute("roof", new THREE.BufferAttribute(roof, 2)); });
 }
 
-/** What a look mirrored in a pane meets: a house or a tree across, a parked car, the street, the sky. (`w`: from where, `r`: which way, `n`: the way out of the wall, `o`: the roof over the pavement) */
+const pc_cars = (L: Look) => (L.tier === "pc" ? N_CARS : 2);
+/** What a look mirrored in a pane meets: a house or a tree across, cars, people, the street, the sky. (`w`: from where, `r`: which way, `n`: the way out of the wall, `o`: the roof over the pavement) */
 const mirrorGlsl = (steps: number, L: Look) => `${SKY_GLSL}
-uniform sampler2D uTown, uTrees, uClouds; uniform vec3 uSun; uniform vec4 uMe; ${L.field ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""}
+uniform sampler2D uTown, uTrees, uClouds; uniform vec3 uSun; uniform vec4 uFolk[${N_FOLK}], uCars[${N_CARS}], uCarC[${N_CARS}]; ${L.field ? "uniform sampler2D uField; uniform vec4 uFieldAt;" : ""}
 vec2 townUv(vec2 p){ return (p - vec2(${MAP.x}., ${MAP.z}.)) * vec2(${(1 / MAP.w).toFixed(8)}, ${(1 / MAP.d).toFixed(8)}); } float mn1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i.x + i.y * 57.), gh(i.x + 1. + i.y * 57.), f.x), mix(gh(i.x + i.y * 57. + 57.), gh(i.x + i.y * 57. + 58.), f.x), f.y); }
 float houseUp(vec2 p){ ivec2 i = ivec2((p - vec2(${MAP.x}., ${MAP.z}.)) * ${(MAP.W / MAP.w).toFixed(4)}); return i.x < 0 || i.y < 0 || i.x >= ${MAP.W} || i.y >= ${MAP.H} ? 0. : texelFetch(uTown, i, 0).a * ${TALL}.; }
 // (above 0: in a house, a car or a tree's crown; tree: which)
@@ -80,14 +85,17 @@ vec3 mirror(vec3 w, vec3 r, vec3 n, vec2 o){
     if (tree > .5) { float up = textureLod(uTrees, townUv(p.xz), 0.).r * ${TALL}., l = mn1(vec2(p.x + p.z, p.y) * 2.6) * .6 + mn1(vec2(p.x - p.z, p.y) * 6.) * .4; c = leafy(p.xz) * (.18 + .5 * sun * l + .75 * l * smoothstep(up * .6, up, p.y)); }
     else { c = T.rgb * T.rgb * (.30 + 1.25 * sun); float up = houseUp(p.xz); if (up > 3.5) { float a = x ? p.z : p.x, f = mod(p.y - .2, 3.4); c *= 1. - .72 * smoothstep(.62, .5, abs(fract(a / 2.9) - .5) * 2.9) * smoothstep(.75, .9, f) * smoothstep(2.65, 2.5, f); } } c = mix(c, sky, 1. - exp(-t * .004)); }
   else if (ground < 70.) { vec3 p = w + r * ground; vec4 T = textureLod(uTown, townUv(p.xz), 0.); c = T.rgb * T.rgb * ${L.field ? "(uField_(p.xz))" : "1.6"}; }
-  { vec2 q = uMe.xz - w.xz; float l = dot(r.xz, r.xz), s = dot(q, r.xz) / max(l, 1e-4); if (uMe.w > .5 && s > 0.) { vec2 m = q - r.xz * s; float d = length(m), y = w.y + r.y * s - uMe.y, a = y < .85 ? .155 : y < 1.42 ? .215 : y < 1.5 ? .07 : .105, in1 = smoothstep(a + .025, a - .025, d) * smoothstep(1.76, 1.72, y) * step(0., y); c = mix(c, y > 1.42 ? vec3(.22, .13, .08) : y > .85 ? vec3(.30, .27, .22) : vec3(.12, .13, .16), in1); } }
+  float seen = hit ? t : ground; vec3 lit = ${L.field ? "uField_(w.xz + n.xz * 2.5)" : "vec3(.6)"} * .8 + .08;
+  // (cars: a low box and a cabin with dark glass on it)
+  for (int i = 0; i < ${pc_cars(L)}; i++) { vec4 K = uCars[i], C = uCarC[i]; if (C.w < -9.) continue; vec2 o = w.xz - K.xy; vec3 p = vec3(o.x * K.z + o.y * K.w, w.y - C.w, -o.x * K.w + o.y * K.z), d = vec3(r.x * K.z + r.z * K.w, r.y, -r.x * K.w + r.z * K.z) + 1e-5; for (int j = 0; j < 2; j++) { vec3 b = j == 0 ? vec3(2.12, .34, .86) : vec3(1.15, .28, .70), m = j == 0 ? vec3(0., .62, 0.) : vec3(-.25, 1.2, 0.), e = (sign(d) * -b - (p - m)) / d, f = (sign(d) * b - (p - m)) / d; float a = max(e.x, max(e.y, e.z)), z = min(f.x, min(f.y, f.z)); if (a > 0. && a < z && a < seen) { vec3 h = p + d * a; seen = a; c = j == 1 ? vec3(.03, .035, .04) + (a == e.y ? C.rgb * lit : vec3(0.)) : a == e.y ? C.rgb * lit * 1.3 + .05 : C.rgb * lit * (.45 + .5 * smoothstep(.3, .95, h.y)); if (j == 0 && a == e.z) { vec2 q = vec2(abs(h.x) - 1.32, h.y - .32); if (dot(q, q) < .1) c = vec3(.018); } } } }
+  for (int i = 0; i < ${N_FOLK}; i++) { vec4 P = uFolk[i]; if (P.w < .5) continue; vec2 q = P.xz - w.xz; float l = dot(r.xz, r.xz), s = dot(q, r.xz) / max(l, 1e-4); if (s > 0. && s < seen) { vec2 m = q - r.xz * s; float d = length(m), y = w.y + r.y * s - P.y, a = y < .86 ? mix(.11, .16, y / .86) : y < 1.46 ? .165 + .045 * smoothstep(.95, 1.3, y) - .15 * smoothstep(1.33, 1.46, y) : .104 * sqrt(max(0., 1. - (y - 1.6) * (y - 1.6) * 54.9)), in1 = smoothstep(a + .02, a - .02, d) * smoothstep(1.76, 1.73, y) * step(0., y), k = fract(P.w); vec3 top = k < .3 ? vec3(.55, .52, .46) : k < .5 ? vec3(.30, .27, .22) : k < .7 ? vec3(.10, .22, .30) : vec3(.42, .12, .08); c = mix(c, (y > 1.62 ? vec3(.05, .035, .025) : y > 1.42 ? vec3(.30, .17, .10) : y > .85 ? top : vec3(.12, .13, .17)) * lit * (.75 + .4 * (1. - d / max(a, .05))), in1); } }
   return c; }`;
 
 /** Window glass. */
 export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Material {
   const pc = L.tier === "pc", m = new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true, shadowSide: THREE.DoubleSide }); town ??= townMap();
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uPeek: PEEK.map, uBare: PEEK.bare, uPa: PEEK.a, uPb: PEEK.b, uPc: PEEK.c, uTown: { value: town!.town }, uTrees: { value: town!.trees }, uClouds: { value: clouds }, uSun: { value: SUN }, uMe: ME, ...(L.field ? { uField: { value: L.field.map }, uFieldAt: { value: L.field.at } } : {}) });
+    Object.assign(sh.uniforms, { uPeek: PEEK.map, uBare: PEEK.bare, uPa: PEEK.a, uPb: PEEK.b, uPc: PEEK.c, uTown: { value: town!.town }, uTrees: { value: town!.trees }, uClouds: { value: clouds }, uSun: { value: SUN }, uFolk: FOLK, uCars: CARS, uCarC: CAR_C, ...(L.field ? { uField: { value: L.field.map }, uFieldAt: { value: L.field.at } } : {}) });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
       varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof; attribute vec2 roof; attribute float lot; attribute vec4 win, bar; uniform vec4 uPa[${PEEK_N}], uPb[${PEEK_N}];`).replace("#include <project_vertex>", `#include <project_vertex>
       vW = (modelMatrix * vec4(transformed, 1.)).xyz; vN2 = mat3(modelMatrix) * normal; vWin = win; vBar = bar; vRoof = roof;
@@ -139,6 +147,8 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
         vec3 r = reflect(e, m); if (dot(r, n) < .01) r = normalize(r + n * (.01 - dot(r, n))); vec3 g = mirror(vW, r, n, vRoof); outgoingLight = mix(c, g, clamp(F, 0., 1.));
         // bars and frame: a black seal along them, and their shade on the glass
         if (vBar.y > .5) { float X = max(W.z - .09, .1) / vBar.y, x = abs(W.x - .045 - X * clamp(floor((W.x - .045) / X + .5), 0., vBar.y)), Y = vBar.z, y = abs(W.y - .035 - Y * clamp(floor((W.y - .035) / Y + .5), 0., floor(vBar.w * .5))); float d = min(x, y) - .035; outgoingLight *= mix(.06, 1., smoothstep(.006, .010, d)) * (.72 + .28 * smoothstep(.0, .07, d)); }
+        if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b >= 0.)) outgoingLight = vec3(.02); // (never a point without a colour: one of them in the picture that everything shiny mirrors, and the whole town is black)
+        outgoingLight = min(outgoingLight, vec3(20.));
       }
       #include <opaque_fragment>`);
   };

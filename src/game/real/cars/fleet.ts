@@ -55,6 +55,8 @@ export class FleetCars {
   private shadeUnder(i: number) { const [A, B] = this.sized(i), no = this.off.has(i) ? 0 : 1; this.under.setMatrixAt(i, this.a.makeScale(A * 2.24 * no, 1, B * 2.7 * no).premultiply(this.o[i].m).premultiply(this.b.makeTranslation(0, -0.006, 0))); this.under.instanceMatrix.needsUpdate = true; }
   hide(i: number, on: boolean) { if (on === this.off.has(i)) return; if (on) this.off.add(i); else { this.off.delete(i); this.o[i].level = -1; } this.shadeUnder(i); }
   away(i: number) { return this.off.has(i); }
+  /** where car `i` stands (town/glass.ts mirrors it) */
+  where(i: number): THREE.Matrix4 { return this.o[i].m; }
   pose(i: number, m: THREE.Matrix4) { const o = this.o[i]; o.m.copy(m); o.front.multiplyMatrices(m, TURN); o.c.setFromMatrixPosition(m); this.shadeUnder(i); }
   set(i: number, x: number, z: number, rot: number, y = 0.028) { this.pose(i, new THREE.Matrix4().makeRotationY(rot).setPosition(x, y, z)); }
   /** car `i` drives: its wheels turn, its lamps show it (`dt`: seconds since the last time) */

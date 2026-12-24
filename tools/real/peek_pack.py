@@ -29,7 +29,8 @@ def fill(a, m):
     y, x = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2; q = lambda v: v[:y, :x].reshape(y // 2, 2, x // 2, 2, -1).sum((1, 3)); n = q(k); up = fill(q(a * k) / np.maximum(n, 1), n[..., 0] > 0)
     from PIL import Image as I
     b = np.dstack([np.array(I.fromarray(up[..., c].astype(np.float32)).resize((a.shape[1], a.shape[0]), I.BILINEAR)) for c in range(3)]); return np.where(k > 0, a, b)
-b = Image.fromarray(np.clip(fill(a, m), 0, 255).astype(np.uint8))
+from scipy.ndimage import gaussian_filter
+b = fill(a, m); soft = gaussian_filter(b, (3, 5, 0)); k = gaussian_filter((~m).astype(float), 1.5)[..., None]; b = Image.fromarray(np.clip(b + (soft - b) * np.minimum(1, k * 1.6), 0, 255).astype(np.uint8)) # (what is made up is soft)
 def webp(i, **o):
     s = io.BytesIO(); i.save(s, "WEBP", method=6, **o); s = s.getvalue(); return s + b"\0" * (len(s) % 2)
 A, F, B = webp(col, quality=70), webp(Image.fromarray(np.dstack([f] * 3)), lossless=True, quality=100), webp(b, quality=70); open(sys.argv[2] + ".webp", "wb").write(A + F + B)
