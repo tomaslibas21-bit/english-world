@@ -17,9 +17,11 @@ import { Cars, type Car } from "./taxi";
 import { PARKED } from "./town/plan";
 import { Traffic, drivers } from "./town/traffic";
 import { ZONES, groundY, onRoad, type Kits, type Zone } from "./town/ground";
+import { letters } from "./rooms/letters";
 import { makeSigns } from "./town/signs";
 import { AIRPORT_SIGNS, Detail, buildTown, townMeshes } from "./town/town";
 import { Peeks, dressWindows } from "./town/peek";
+import { makeShore } from "./town/shore";
 import { makePapel, makeWater } from "./town/water";
 import { View } from "./view";
 
@@ -66,7 +68,7 @@ function brightness(t: THREE.Texture): (x: number, z: number) => number {
 export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, assets: StageAssets): Promise<Stage> {
   installFilm(); readyWalker(renderer);
   const pc = tier === "pc", time = { value: 0 };
-  const none = Promise.resolve(null), [clouds, field, ...lights] = await Promise.all([load(assets.clouds), assets.field ? load(assets.field).catch(() => null) : none, ...ZONES.map((z) => (assets.light ? load(assets.light(z)).catch(() => null) : none))]); if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
+  void letters(assets.clouds.replace(/[^/]*$/, "")); /* (the lettering of the painted signs) */ const none = Promise.resolve(null), [clouds, field, ...lights] = await Promise.all([load(assets.clouds), assets.field ? load(assets.field).catch(() => null) : none, ...ZONES.map((z) => (assets.light ? load(assets.light(z)).catch(() => null) : none))]); await letters(""); if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   clouds!.wrapS = THREE.RepeatWrapping; clouds!.anisotropy = 4; for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; }
   const cv = document.createElement("canvas"); drawPaint(cv, pc ? 53 : 34); const paint = new THREE.CanvasTexture(cv); paint.anisotropy = 8; paint.premultiplyAlpha = true;
   const look: Look = { tier, field: field ? { map: field, at: FIELD_AT } : undefined, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, SURFACES_USED), lightMap: null, lightScale: LIGHT_SCALE * 1.25, time, paint, paintAt: new THREE.Vector4(PAINT_AREA.x, PAINT_AREA.z, 1 / PAINT_AREA.w, 1 / PAINT_AREA.d) };
@@ -83,7 +85,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const detail = new Detail(tier, group); group.updateMatrixWorld(true); farShade(renderer, group, detail, plants, cars, pc ? 4096 : 2048);
   // ---- what shines mirrors the street: first the sky alone, then a look round from the stand
   const pmrem = new THREE.PMREMGenerator(renderer), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-  const only = new THREE.Scene(), s2 = makeSky(clouds!); only.add(s2); const first = pmrem.fromScene(only, 0, 0.1, 100, { size: pc ? 256 : 128 }); scene.environment = first.texture; group.add(makeWater(tier, time, first.texture));
+  const only = new THREE.Scene(), s2 = makeSky(clouds!); only.add(s2); const first = pmrem.fromScene(only, 0, 0.1, 100, { size: pc ? 256 : 128 }); scene.environment = first.texture; group.add(makeWater(tier, time, first.texture), makeShore(tier, time));
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.3, 400, cube); eye.position.set(121.6, 1.35, -1.9);
   cars.group.visible = false;
   scene.add(eye); plants.update(null, eye.position); cars.update(null, eye.position); eye.update(renderer, scene); scene.remove(eye); cars.group.visible = true; s.needsUpdate = true;

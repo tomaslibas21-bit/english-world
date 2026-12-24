@@ -4,13 +4,13 @@ import { rng } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
 import { SIGNS, type Sign } from "./parts";
 
-const F = { sans: "'Nunito', 'Helvetica Neue', Arial, sans-serif", serif: "Georgia, 'Times New Roman', serif", script: "'Brush Script MT', 'Snell Roundhand', 'Segoe Script', Georgia, cursive" };
+const F = { sans: "'Nunito', 'Helvetica Neue', Arial, sans-serif", serif: "Georgia, 'Times New Roman', serif", script: "'Colibri Script', 'Brush Script MT', 'Snell Roundhand', 'Segoe Script', Georgia, cursive" };
 function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () => number) {
   x.fillStyle = s.bg; x.fillRect(0, 0, w, h); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.10)"); g.addColorStop(1, "rgba(0,0,0,.14)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
   const m = Math.min(w, h) * 0.07; x.strokeStyle = s.fg; x.globalAlpha = 0.55; x.lineWidth = Math.max(1, h * 0.018); x.strokeRect(m, m, w - 2 * m, h - 2 * m); x.globalAlpha = 1;
   let left = 0; if (s.art === "cross") { const q = h * 0.24; x.fillStyle = s.fg === "#ffffff" ? "#ffffff" : "#1a9a6a"; const cx = h * 0.62; x.fillRect(cx - q, h / 2 - q / 2.6, q * 2, q / 1.3); x.fillRect(cx - q / 2.6, h / 2 - q, q / 1.3, q * 2); left = h * 0.8; }
   if (s.art === "flower") for (const cx of [h * 0.55, w - h * 0.55]) { x.save(); x.translate(cx, h / 2); for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.fillStyle = i % 2 ? "#ffb63c" : "#ff7f9c"; x.beginPath(); x.ellipse(0, -h * 0.16, h * 0.075, h * 0.13, 0, 0, 7); x.fill(); } x.fillStyle = "#fff2c0"; x.beginPath(); x.arc(0, 0, h * 0.07, 0, 7); x.fill(); x.restore(); left = h * 0.35; }
-  x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = s.fg; const cx = w / 2 + (s.art === "cross" ? left / 2 : 0), room = w - 2.6 * m - (s.art === "flower" ? h * 1.7 : left), fam = F[s.font ?? "sans"], wt = s.font === "script" ? "italic 700" : s.font === "serif" ? "700" : "800";
+  x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = s.fg; const cx = w / 2 + (s.art === "cross" ? left / 2 : 0), room = w - 2.6 * m - (s.art === "flower" ? h * 1.7 : left), fam = F[s.font ?? "sans"], wt = s.font === "script" ? "400" : s.font === "serif" ? "700" : "800";
   const line = (t: string, y: number, size: number) => { let q = size; do { x.font = `${wt} ${q}px ${fam}`; q *= 0.96; } while (x.measureText(t).width > room && q > 6); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowOffsetX = x.shadowOffsetY = h * 0.018; x.fillText(t, cx, y); x.shadowColor = "transparent"; };
   if (s.sub) { line(s.text, h * 0.38, h * 0.46); line(s.sub, h * 0.76, h * 0.2); } else line(s.text, h * 0.53, h * (s.font === "script" ? 0.66 : 0.56));
   // sun and rain have been at it
