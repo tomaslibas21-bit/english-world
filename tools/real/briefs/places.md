@@ -4,7 +4,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 
 | Place | Target | Brief | Mark | Rounds | with | Largest difference left |
 |---|---|---|---|---|---|---|
-| game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 |  |  |
+| game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 20:41 |  |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 4.6 | 2 |  |  |
 | room gym |  | review-14 | 4.7 | 3 |  |  |
 | game surfing | `surf-turn.jpg` | review-13, review-15 | 4.7 | 2 |  |  |
