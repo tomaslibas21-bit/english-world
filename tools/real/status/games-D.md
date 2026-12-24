@@ -36,5 +36,10 @@ How the small games are drawn: see `games-A.md`. Pictures without the game: `REA
 - Tried on a phone's size: the letter box (photo, name, album), lighthouse, piñata, kiosk, minibus, palapa, corn cart, boat, palm, bunting, temple.
 - **To try something in the game quickly: `tools/real/play_at.mjs`** (as `play.mjs`, but begins at a place, without the flight: 40 s instead of ten minutes here).
 
+<<<<<<< HEAD
 ## Not tried
 - The game itself at a computer's size: this machine has too little memory for it (only the games' own test page was looked at in that size).
+=======
+**Second round** (24 Dec 19:00, review 13). Gym: the workout's panels are dark with words one can read (`ui/look.css`); between two exercises both stand ready (`exercises.ts` `ready`: feet apart, the weight on one leg and over to the other), Mónica with her
+hands on her hips while she waits; a soft lamp from the side on both (`games/gym.ts` `KEY`). Cinema and photo walk looked at in the game on a phone's size: no old look, everything readable; nothing changed there.
+>>>>>>> 3e8297b65 (Realistic look: the pool in the game: everybody in the picture on phones, light as in the sun; jobs: games, second round 3 done)

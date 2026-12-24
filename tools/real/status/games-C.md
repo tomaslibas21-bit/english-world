@@ -17,3 +17,8 @@
 
 Open
 - The learner goes into the water in their street clothes (they get wet); swimwear for the two main characters would be a job for their own chat.
+
+**The pool, second round** (24 Dec 19:00, review 13): one sees now that there is water. `town/basin.ts` (the water's own colours): a thin veil over what lies below, slopes towards the sun paler and those away from it darker, round everybody
+a bright line, a dark one and a few bubbles where the water touches them (`RINGS.body`: at their hips, not at their feet). `sea/wet.ts` `stand(…, veil)`: how much of the water's colour lies over legs. The game's camera
+(`POOL_VIEW.frame` in `src/game/pool/mode.ts`, set by `pool/scene.ts` `eye`): a quarter nearer on computers, more from behind the learner, so left and right in the picture are left and right in the pool. In the basin the eyes
+open as in the sun (`cinematic.ts`, `adapt`): it was too bright. Pictures without the game: `tools/real/pool_shots.mjs OUT ['{"name":[eye, looks at, angle, seconds, {aim, drop, laugh, oh}]}'] [--phone]`. Clothes in the water: job "In the water".
