@@ -23,7 +23,7 @@ import { makeOwners, type OwnerOf, type Owners } from "../cars/owners";
 import { makeCrowd, type Crowd } from "../cars/crowd";
 import { Folk } from "../folk";
 import type { RealCar } from "../cars/types";
-import { makeHero, type Who } from "../hero";
+import { heroFiles, makeHero, type Who } from "../hero";
 import { SUN, SUN_COLOR, installFilm, makeSky } from "../light";
 import { CLOUDS, MOVES, SEE, WALKER, materials, readyWalker, type Look } from "../materials";
 import { castWalker } from "../play";
@@ -55,7 +55,7 @@ const VIEWS: Record<string, [number[], number[], number]> = { chase: [[0, 2.3, -
 const newCar = (paint?: string, roof = false): RealCar => standIn(undefined, paint, roof);
 let car: RealCar | null = null, me: Driver | null = null, film: Film | null = null, going: Shot = {}, clock = 0, turned = 0, fresh = true, drive: Drive = { going: { v: 0, steer: 0 }, side: 0, ahead: 0 }; const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 400), heroes: Record<string, Driver> = {}, seen = new THREE.Vector3(); let H = 720;
 async function put(p: { who?: string; paint?: string; hide?: string[]; roof?: boolean }) {
-  owners?.dispose(); folk?.dispose(); folk = owners = ride = null; taxiing = false; guest?.leave(); if (rigo) rigo.root.visible = false; crowd?.dispose(); crowd = null;   car?.dispose(); car = newCar(p.paint, p.roof); scene.add(car.root); if (p.hide) for (const c of car.body.children) if (!(c as THREE.Group).isGroup) c.visible = false; for (const m of Object.values(heroes)) m.hero.root.visible = false; const who = (p.who ?? "man") as Who; me = heroes[who] ??= makeDriver(await makeHero(renderer, tier, who, { shape: `/real/${who}.bin`, skin: `/real/${who}-skin.webp`, relief: `/real/${who}-skin-h.webp` }, field)); me.hero.root.visible = true; scene.add(me.hero.root); fresh = true; going = {}; return me.hero.tris;
+  owners?.dispose(); folk?.dispose(); folk = owners = ride = null; taxiing = false; guest?.leave(); if (rigo) rigo.root.visible = false; crowd?.dispose(); crowd = null;   car?.dispose(); car = newCar(p.paint, p.roof); scene.add(car.root); if (p.hide) for (const c of car.body.children) if (!(c as THREE.Group).isGroup) c.visible = false; for (const m of Object.values(heroes)) m.hero.root.visible = false; const who = (p.who ?? "man") as Who; me = heroes[who] ??= makeDriver(await makeHero(renderer, tier, who, heroFiles("/real/", who), field)); me.hero.root.visible = true; scene.add(me.hero.root); fresh = true; going = {}; return me.hero.tris;
 }
 function tick(dt: number) {
   clock += dt; look.time.value = clock; const g = going, v = g.v ?? 0, s = g.steer ?? 0; turned += (s - turned) * (1 - Math.exp(-dt * 5.5)); const side = g.side ?? Math.max(-8, Math.min(8, (turned * v * v * 0.35) / 2.6)), ahead = g.ahead ?? 0; drive = { going: { v, steer: turned, brake: g.brake }, side, ahead, bump: g.bump };

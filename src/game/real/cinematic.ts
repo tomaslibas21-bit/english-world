@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { makeColibri, makeSeabirds } from "./air";
 import { AFAR, Folk } from "./folk";
 import { withGuide } from "./guide";
-import { makeHero } from "./hero";
+import { heroFiles, makeHero } from "./hero";
 import { SEE, WALKER } from "./materials";
 import type { Speech } from "./person";
 import type { Surf } from "../surf/Surf";
@@ -39,7 +39,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
 async function build(T: TownView): Promise<Cinematic> {
   const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, who = T.woman ? "woman" : "man", world = new THREE.Scene();
   const stage = await createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp` }), rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
-  rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; const hero = await makeHero(r, tier, who, { shape: `${at}${who}.bin`, skin: `${at}${who}-skin.webp`, relief: `${at}${who}-skin-h.webp` }, stage.field), birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(rigo.root, hero.root, birds, bird.root); rigo.root.updateMatrixWorld(true);
+  rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; const hero = await makeHero(r, tier, who, heroFiles(at, who), stage.field), birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(rigo.root, hero.root, birds, bird.root); rigo.root.updateMatrixWorld(true);
   const solid = townGround(() => [], () => [], () => stage.view), follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), film = pc ? new Film(r, 2, 2, 4) : null, size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), off = [0, 0], live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
   hero.ground = (x, z) => solid.height(x, z, v.y); let high = 0, folk: Folk | null = null, gone = false, last = 0, speed = 0, face = 0, turn = 0, talk = 0, t = 0, n = 0;
   void Folk.load({ shapes: `${at}folk${s}.bin`, man: `${at}man-skin.webp`, woman: `${at}woman-skin.webp` }, tier, townsfolk(!pc, solid.resolve), stage.field, (x, z) => solid.height(x, z)).then((f) => { if (gone) { f.dispose(); return; } folk = f; stage.group.add(f.group); stage.moving.add(f.shade); stage.people.at = f.at; }, (e) => console.warn("townspeople", e));
@@ -73,7 +73,7 @@ async function build(T: TownView): Promise<Cinematic> {
       const now = performance.now(), fresh = !last || v.distanceTo(was) > 4, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; if (n % 20 === 0) rooms.hint(v.x, v.z); const rig = T.rig(); r.getDrawingBufferSize(size); const aspect = size.x / size.y, up = Math.max(0, v.y); n++;
       // the learner: as the game moves them, in the new figure
       const go = fresh ? 0 : Math.hypot(v.x - was.x, v.z - was.z) / Math.max(dt, 1e-3); was.copy(v); speed += (go - speed) * (1 - Math.exp(-dt * 14)); if (speed < 0.02) speed = 0; const f = me.rotation.y; turn += (turnTo(face, f) / Math.max(dt, 1e-3) - turn) * (1 - Math.exp(-dt * 12)); face = f; v.y = groundY(v.x, v.z) + up; hero.air = up > 0.012 ? { up, vy: fresh ? 0 : (up - high) / Math.max(dt, 1e-3) } : null; high = up; stage.brush.aside(v, dt); hero.root.position.copy(v); hero.root.rotation.y = f; hero.root.visible = me.visible;
-      const chat = T.talking(), near = Math.hypot(v.x - HOME.x, v.z - HOME.z); hero.look = chat || near < 3 ? his : null; hero.update(dt, speed, turn, cam, size.y); eyes.copy(hero.head).setY(hero.head.y + 0.055); talk += ((chat ? 1 : 0) - talk) * (1 - Math.exp(-dt * 3)); if (chat) t += dt; else t = 0;
+      const chat = T.talking(), near = Math.hypot(v.x - HOME.x, v.z - HOME.z); hero.chat = chat; hero.look = chat || near < 3 ? his : null; hero.update(dt, speed, turn, cam, size.y); eyes.copy(hero.head).setY(hero.head.y + 0.055); talk += ((chat ? 1 : 0) - talk) * (1 - Math.exp(-dt * 3)); if (chat) t += dt; else t = 0;
       // the camera: over the shoulder while walking (the game's own turn, so the keys mean the same); for a talk with Don
       // Rigo over your shoulder at him; else where the game has put it
       if (rig.mode === "follow") { follow.yaw = rig.yaw; follow.pitch = Math.max(-0.35, Math.min(0.95, 0.12 + (rig.pitch - LEAN) * 0.9)); if (fresh) follow.snap(); follow.update(dt, cam, v, hero.height, f, 0, aspect, solid.free, hero.phase, solid.aside); } else { cam.copy(T.camera(), false); cam.near = 0.08; cam.far = 1200; cam.position.y += groundY(v.x, v.z); SEE.a.value.w = 0; }

@@ -4,7 +4,7 @@ Begun on 23 December 2026 with the taxi street and Don Rigo; on the night to the
 man or a woman seen from behind, and the townspeople. In the game it is the "Cinematic" option of the trial world styles
 (`VITE_WORLD_STYLES=1`, or `?style=cinematic` in `npm run dev`); it is off unless chosen. Indoors, on rides and in the
 mini-games the game still draws its usual look. Code: `src/game/real/`. Files it downloads: `public/real/` (the phone
-takes the `-s` ones, `rigo.bin`, `man.bin` or `woman.bin`).
+takes the `-s` ones, `rigo.bin`, `hero-man.bin` or `hero-woman.bin`).
 
 | Step | Command (needs `pip install bpy numpy pillow opencv-python scipy oidn`) |
 |---|---|
@@ -14,8 +14,8 @@ takes the `-s` ones, `rigo.bin`, `man.bin` or `woman.bin`).
 | Light over the ground, for people and cars | `python3 bake.py shapes clouds.f32 ../../public/real/field.webp field 0 64` |
 | Where one can walk, after ANY change to what stands in the town | in the repository's folder `npx tsx tools/real/walkmap.ts` (half a minute, no browser; `--check` only says whether the map still fits), then `npx tsx tools/real/walk_town.ts`: a walker that goes up and down every staircase and to 300 places, and runs at walls |
 | Don Rigo | `python3 rigo.py rigo.npz .`, `python3 pack_rigo.py rigo.npz - ../../public/real`, `python3 skin_rigo.py rigo.npz ../../public/real 2048` |
-| The learner (man, woman) | `python3 hero.py man man.npz`, `python3 pack_hero.py man.npz MOCAP_DIR ../../public/real`, `python3 skin_hero.py man.npz ../../public/real` |
-| The townspeople | `HERO=dir python3 folk.py OUT_DIR [id …]` (`dir`: where the learner's `man-uv.npz` and `woman-uv.npz` are; `SHOW=dir` also takes pictures), `python3 pack_folk.py OUT_DIR MOCAP_DIR ../../public/real` |
+| The learner (man, woman) | `python3 hero_body.py man DIR` (body, face, how the arms hang), `python3 hero_wear.py man DIR` (cuts, sews and drapes the clothes, 3 to 6 minutes; `ONLY=shirt` one piece, `PARTS=1` only collar, belt and such again), `python3 hero_pack.py man DIR MOCAP_DIR ../../public/real`, `python3 hero_skin.py man DIR ../../public/real 2048`; the same with `woman`. Look at them in `/real-studio.html` (`studio.mjs`) |
+| The townspeople | `HERO=dir python3 folk.py OUT_DIR [id …]` (`dir`: where `man-uv.npz` and `woman-uv.npz` are, from `hero.py`, `pack_hero.py` and `skin_hero.py`, which only the townspeople's bodies and skins still come from; `SHOW=dir` also takes pictures), `python3 pack_folk.py OUT_DIR MOCAP_DIR ../../public/real` |
 | Checks after moving anything | `python3 check_ground.py shapes` (bare ground), `node check_places.mjs` (people in the air or in the road, things in the roadway) |
 
 A part's light belongs to exactly that part's shapes: after a change in `town/*.ts`, `street.ts` or `buildTrunks`, bake

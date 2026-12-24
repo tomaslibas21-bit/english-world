@@ -15,17 +15,27 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THR
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, frac = (x: number) => x - Math.floor(x), turned = (from: number, to: number) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 /** a slow, steady wander between -1 and 1 */
 const drift = (t: number, i: number) => (Math.sin(t * 0.61 + i * 1.7) + Math.sin(t * 1.07 + i * 2.9) * 0.6 + Math.sin(t * 1.73 + i * 4.1) * 0.35) / 1.95;
-const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), eu = new THREE.Euler(), qa = Q(), qb = Q(), qc = Q(), va = V(), vb = V(), vc = V(), vd = V(), ve = V(), vf = V();
+const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), eu = new THREE.Euler(), qa = Q(), qb = Q(), qc = Q(), va = V(), vb = V(), vc = V(), vd = V(), ve = V(), vf = V(), vg = V();
 export const PEL = 0, S1 = 1, S2 = 2, S3 = 3, NECK = 4, HEAD = 5, CLA = 6, UP = 7, LOW = 8, HAND = 9, THIGH = 10, CALF = 11, FOOT = 12, BALL = 13, SIDE = 8, BODY = 22;
 
 /** how far hands and forearms keep from the body and its clothes (m) */
 const CLEAR = 0.021;
+/** of what an arm goes out at the shoulder, so much again at the elbow */
+const OUTER = 0.45;
 /** How each of them carries themselves. Lengths in metres, turns in radians; `steps`: steps a second = a + b x speed, walking and running. */
 interface Manner { wide: number; ahead: number; out: number; shift: number; tilt: number; steps: [number, number]; runs: [number, number]; arm: N3; elbow: N3; hand: N3; chest: number; sway: number; dip: number }
 const MANNER: Record<"man" | "woman", Manner> = {
-  man: { wide: 0.27, ahead: 0.035, out: 0.2, shift: 0.026, tilt: 0.026, steps: [1.0, 0.54], runs: [2.35, 0.1], arm: [0.03, -0.12, 0.085], elbow: [0.33, -0.05, 0.02], hand: [-0.04, 0, 0.02], chest: -0.035, sway: 0.7, dip: 0.13 },
-  woman: { wide: 0.15, ahead: 0.055, out: 0.13, shift: 0.043, tilt: 0.075, steps: [1.08, 0.58], runs: [2.45, 0.11], arm: [0.05, -0.1, 0.1], elbow: [0.30, -0.05, 0.1], hand: [-0.08, 0, -0.06], chest: -0.05, sway: 1, dip: 0.11 },
+  man: { wide: 0.27, ahead: 0.035, out: 0.2, shift: 0.026, tilt: 0.026, steps: [1.0, 0.54], runs: [2.35, 0.1], arm: [0.05, 0, 0.02], elbow: [-0.02, 0, 0.05], hand: [0.02, 0, 0.02], chest: -0.035, sway: 0.7, dip: 0.13 },
+  woman: { wide: 0.15, ahead: 0.055, out: 0.13, shift: 0.043, tilt: 0.075, steps: [1.08, 0.58], runs: [2.45, 0.11], arm: [0.05, 0, 0.07], elbow: [-0.04, 0, 0.10], hand: [-0.04, 0, -0.03], chest: -0.05, sway: 1, dip: 0.11 },
 };
+
+/** What the hands can be asked to do (`pose`); they go there and come back by themselves. sit, stool: on a chair or a bar stool whose
+ * seat is `seat` metres high (they stand with their back to it, its middle 0.4 m behind them; the stool's 0.3 m); cup: holds one and
+ * sips; phone: reads it; call: holds it to the ear; wave: once; give: holds something out; cross, pocket, hip, hair, watch: what they
+ * also do by themselves while they wait. */
+export type Pose = "sit" | "stool" | "cup" | "phone" | "call" | "wave" | "give" | "cross" | "pocket" | "hip" | "hair" | "watch" | "hold";
+/** how the fingers lie: thumb, index, middle, ring, little finger, further bent than at rest (radians a joint) */
+const SHAPES: Record<string, number[]> = { loose: [0, 0, 0, 0, 0], open: [-0.10, -0.16, -0.20, -0.24, -0.26], soft: [0.02, -0.12, -0.02, 0.08, 0.14], grip: [0.20, 0.42, 0.50, 0.56, 0.60], phone: [0.10, 0.30, 0.42, 0.50, 0.55], fist: [0.45, 0.95, 1.0, 1.05, 1.05], hook: [-0.18, 0.28, 0.34, 0.40, 0.44], flat: [0.05, -0.10, -0.12, -0.14, -0.14], tuck: [0.12, 0.35, 0.40, 0.42, 0.42] };
 
 /** How far the clothed body reaches round a bone: rings of distances from its axis, taken from the shapes at rest. */
 export class Shell {
@@ -38,7 +48,13 @@ export class Shell {
     { const S = R.slice(); for (let j = 0; j <= T; j++) for (let k = 0; k < A; k++) R[j * A + k] = Math.max(S[j * A + k], j ? S[(j - 1) * A + k] - 0.004 : 0, j < T ? S[(j + 1) * A + k] - 0.004 : 0); } /* (edges, as a shirt's hem, reach a little further) */
     const S = R.slice(); for (let j = 0; j <= T; j++) for (let k = 0; k < A; k++) R[j * A + k] = Math.max(S[j * A + k], (S[j * A + ((k + 1) % A)] + S[j * A + ((k + A - 1) % A)] + 2 * S[j * A + k]) / 4);
   }
+  /** how far along its axis the height `y` is */
+  share(y: number) { return (y - this.from.y) / (this.d.y * this.len); }
+  /** how far it reaches at the height `y` (at rest), a share `a` round from the front */
+  reachAt(y: number, a: number) { return this.ring((y - this.from.y) / (this.d.y * this.len), a * this.A); }
   private ring(t: number, a: number) { const { T, A, R } = this, y = clamp(t, 0, 1) * T, j = Math.min(T - 1, Math.floor(y)), f = y - j, k = Math.floor(a), g = a - k, k0 = ((k % A) + A) % A, k1 = (k0 + 1) % A; return (R[j * A + k0] * (1 - g) + R[j * A + k1] * g) * (1 - f) + (R[(j + 1) * A + k0] * (1 - g) + R[(j + 1) * A + k1] * g) * f; }
+  /** the same for a point given in the resting shape's own place */
+  rest(p: V3, out: V3): number { vf.copy(p).sub(this.from); const t = vf.dot(this.d) / this.len; if (t < 0 || t > 1.02) return 9; vf.addScaledVector(this.d, -t * this.len); const r = vf.length() || 1e-6, a = (Math.atan2(vf.dot(this.e2), vf.dot(this.e1)) / 6.283185) * this.A, R = this.ring(t, a), e = 0.5 / this.T, sl = (this.ring(t + e, a) - this.ring(t - e, a)) / (2 * e * this.len), w = 0.5, sa = (this.ring(t, a + w) - this.ring(t, a - w)) / (((2 * w) / this.A) * 6.283185 * Math.max(r, 0.03)), n = Math.sqrt(1 + sl * sl + sa * sa); vg.crossVectors(this.d, vf).multiplyScalar(1 / r); out.copy(vf).multiplyScalar(1 / r).addScaledVector(this.d, -sl).addScaledVector(vg, -sa).normalize(); return (r - R) / n; }
   /** How far `p` (the character's room) is from the body's surface, less than 0 inside; `out`: which way leads out. 9 where this bone has no say. */
   dist(M: Mover, p: V3, out?: V3): number {
     qc.copy(M.G[this.bone]).invert(); vf.copy(p).sub(M.P[this.bone]).applyQuaternion(qc).add(this.joint).sub(this.from); const t = vf.dot(this.d) / this.len; if (t < -0.05 || t > 1.08) return 9; vf.addScaledVector(this.d, -t * this.len); const r = vf.length() || 1e-6, a = (Math.atan2(vf.dot(this.e2), vf.dot(this.e1)) / 6.283185) * this.A, R = this.ring(t, a), e = 0.5 / this.T, sl = (this.ring(t + e, a) - this.ring(t - e, a)) / (2 * e * this.len), n = Math.sqrt(1 + sl * sl);
@@ -47,17 +63,17 @@ export class Shell {
 }
 
 /** One foot: where it is in the world (its ankle), how it is turned there, and what it is doing. */
-interface Foot { s: 0 | 1; sg: 1 | -1; down: boolean; at: V3; yaw: number; tilt: Qt; toe: Qt; off: V3; offYaw: number; pts: V3[]; g: number; lift: number; rel: V3[]; tip: V3; rem: number; /** too far away to go on standing there */ lost: boolean; step: { t: number; T: number; from: V3; yaw0: number; g0: number; high: number } | null; free: boolean }
+interface Foot { s: 0 | 1; sg: 1 | -1; down: boolean; at: V3; yaw: number; tilt: Qt; toe: Qt; off: V3; offYaw: number; pts: V3[]; g: number; lift: number; rel: V3[]; /** where the flat of the sole ends, and the very tip of the shoe, from the ball */ tip: V3; end: V3; rem: number; /** too far away to go on standing there */ lost: boolean; step: { t: number; T: number; from: V3; yaw0: number; g0: number; high: number } | null; free: boolean }
 
 export class Mover {
   readonly L: Qt[]; readonly G: Qt[]; readonly P: V3[]; readonly J: V3[]; readonly rest: V3[]; readonly hip = V(); readonly manner: Manner;
   /** the ground's height at a place in the world; without it the ground is flat where the root stands */
-  ground: Height | null = null; air: Air | null = null; /** whom they look at (a place in the world) */ look: V3 | null = null; shells: Shell[] = []; /** 0 to 1: how much they are talking, how loud just now */ talk = 0; loud = 0;
+  ground: Height | null = null; air: Air | null = null; /** whom they look at (a place in the world) */ look: V3 | null = null; shells: Shell[] = []; /** 0 to 1: how much they are talking, how loud just now */ talk = 0; loud = 0; /** in a conversation: they listen while they don't speak */ chat = false; pose: Pose | null = null; seat = 0.46; /** how friendly the face is, 0 to 1; how high the brows; for hero.ts */ smile = 0; brows = 0; /** what each hand is doing, for things they hold: 0 to 1 */ holding = 0;
   speed = 0; phase = 0; step = 0; time = 0; /** how much of what they do is walking, running, running */ go = 0; run = 0; /** how far the hands are pushed out to keep clear, for the checks */ push = [V(), V()]; eyes = { x: 0, y: 0 };
-  private qs = new Float32Array(BODY * 4); private feet: Foot[]; private was = V(1e6, 0, 0); private wasH = 0; private acc = 0; private lean = 0; private base = 0; private vBase = 0; private low = 0; private S = 1; private want = 1; private wait = 4; private gaze = { y: 0, p: 0, auto: 0, autoP: 0, next: 2 }; private dip = 0; private vDip = 0; private fly = 0; private leap = 0; private moving = false; private slope = 0; private flying = false; private fell = 0;
+  private qs = new Float32Array(BODY * 4); private feet: Foot[]; private was = V(1e6, 0, 0); private wasH = 0; private acc = 0; private lean = 0; private base = 0; private vBase = 0; private low = 0; private S = 1; private want = 1; private wait = 4; private gaze = { y: 0, p: 0, auto: 0, autoP: 0, next: 2 }; private dip = 0; private vDip = 0; private fly = 0; private leap = 0; private moving = false; private slope = 0; private flying = false; private fell = 0; private sat = 0; private high = 0;
   constructor(joints: N3[], readonly parents: number[], readonly clips: { walk: Clip; run: Clip }, readonly man: boolean) {
     this.manner = MANNER[man ? "man" : "woman"]; this.J = joints.map((j) => V(...j)); this.rest = this.J.map((j, i) => (parents[i] < 0 ? j.clone() : j.clone().sub(this.J[parents[i]]))); this.L = joints.map(Q); this.G = joints.map(Q); this.P = this.J.map((j) => j.clone());
-    this.feet = ([0, 1] as const).map((s) => { const a = this.J[FOOT + s * SIDE], b = this.J[BALL + s * SIDE], u = V(b.x - a.x, 0, b.z - a.z).normalize(); return { s, sg: s ? -1 : 1, down: true, at: V(), yaw: 0, tilt: Q(), toe: Q(), off: V(), offYaw: 0, pts: [V(), V(), V()], g: 0, lift: 0, rel: [V(-u.x * 0.066, -a.y, -u.z * 0.066), V(b.x - a.x, -a.y, b.z - a.z)], tip: V(u.x * 0.074, -b.y, u.z * 0.074), rem: 1, lost: false, step: null, free: false } as Foot; });
+    this.feet = ([0, 1] as const).map((s) => { const a = this.J[FOOT + s * SIDE], b = this.J[BALL + s * SIDE], u = V(b.x - a.x, 0, b.z - a.z).normalize(); return { s, sg: s ? -1 : 1, down: true, at: V(), yaw: 0, tilt: Q(), toe: Q(), off: V(), offYaw: 0, pts: [V(), V(), V(), V()], g: 0, lift: 0, rel: [V(-u.x * 0.066, -a.y, -u.z * 0.066), V(b.x - a.x, -a.y, b.z - a.z)], tip: V(u.x * 0.074, -b.y, u.z * 0.074), end: V(u.x * 0.074, -b.y, u.z * 0.074), rem: 1, lost: false, step: null, free: false } as Foot; }); this.palms = this.readPalms();
   }
   /** the turns down the skeleton, from bone `a` to bone `b` */
   fk(a = 0, b = this.L.length - 1) { for (let i = a; i <= b; i++) { const p = this.parents[i]; if (p < 0) { this.G[i].copy(this.L[i]); this.P[i].copy(this.rest[i]).add(this.hip); } else { this.G[i].multiplyQuaternions(this.G[p], this.L[i]); this.P[i].copy(this.rest[i]).applyQuaternion(this.G[p]).add(this.P[p]); } } }
@@ -91,9 +107,9 @@ export class Mover {
   private out(f: Foot) { const a = f.rel[1]; return f.sg * this.manner.out - Math.atan2(a.x, a.z); }
   /** where a foot belongs when they stand (from the root, turned by `h`) */
   private place(f: Foot, h: number, o: V3) { const m = this.manner, k = f.s === (this.man ? 0 : 1) ? 1 : -1; return o.set(f.sg * m.wide / 2, 0, m.ahead * 0.5 * k + 0.012).applyAxisAngle(Y, h); }
-  /** heel, ball and toe in the world as the foot stands now */
-  private sole(f: Foot) { qa.setFromAxisAngle(Y, f.yaw).multiply(f.tilt); f.pts[0].copy(f.rel[0]).applyQuaternion(qa).add(f.at); f.pts[1].copy(f.rel[1]).applyQuaternion(qa).add(f.at); f.pts[2].copy(this.rest[BALL + f.s * SIDE]).applyQuaternion(qa).add(f.at); vf.copy(f.tip).applyQuaternion(qb.copy(qa).multiply(f.toe)); f.pts[2].add(vf); }
-  private lowest(f: Foot) { return f.pts[0].y <= f.pts[1].y && f.pts[0].y <= f.pts[2].y ? 0 : f.pts[1].y <= f.pts[2].y ? 1 : 2; }
+  /** heel, ball, the end of the flat of the toes and the tip in the world as the foot stands now */
+  private sole(f: Foot) { qa.setFromAxisAngle(Y, f.yaw).multiply(f.tilt); f.pts[0].copy(f.rel[0]).applyQuaternion(qa).add(f.at); f.pts[1].copy(f.rel[1]).applyQuaternion(qa).add(f.at); f.pts[2].copy(this.rest[BALL + f.s * SIDE]).applyQuaternion(qa).add(f.at); qb.copy(qa).multiply(f.toe); f.pts[3].copy(f.pts[2]).add(vf.copy(f.end).applyQuaternion(qb)); f.pts[2].add(vf.copy(f.tip).applyQuaternion(qb)); }
+  private lowest(f: Foot) { let j = 0; for (let i = 1; i < 4; i++) if (f.pts[i].y < f.pts[j].y - 1e-6) j = i; return j; }
 
   update(dt: number, root: THREE.Object3D, v: number, turn: number) {
     dt = Math.min(dt, 0.1); this.dt = dt; const at = root.position, h = root.rotation.y, M = this.manner; this.time += dt; this.step = 0; if (Math.hypot(at.x - this.was.x, at.z - this.was.z) > 1.3 || Math.abs(at.y - this.was.y) > 1.6) this.reset(root); const dh = turned(this.wasH, h), fx = Math.sin(h), fz = Math.cos(h); if (!this.ground) this.flat = this.air ? at.y - this.air.up : at.y; this.was.copy(at); this.wasH = h; if (dt <= 0) dt = 1e-4;
@@ -114,6 +130,9 @@ export class Mover {
     // slow steps move the back and the arms less
     if (go > 0.01) { const a = mix(1, ss(0, 1.1, sp), 0.65) * go + (1 - go); if (a < 0.999) for (const f of this.feet) for (const b of [UP, LOW, HAND, CLA]) { const g = f.sg; qb.setFromEuler(b === UP ? eu.set(M.arm[0], g * M.arm[1], g * M.arm[2]) : b === LOW ? eu.set(M.elbow[0], g * M.elbow[1], g * M.elbow[2]) : eu.set(0, 0, 0)); this.L[b + f.s * SIDE].slerp(qb, 1 - a); } }
 
+    // (the recorded arms belong to a slimmer person in other clothes: these swing past their own body)
+    if (go > 0.01 && this.arcs.length) for (const f of this.feet) { const e = (this.arcAt(0, f.s, this.phase) * (1 - run) + this.arcAt(1, f.s, this.phase) * run) * go; this.add(UP + f.s * SIDE, 0, 0, f.sg * e); this.add(LOW + f.s * SIDE, 0, 0, f.sg * e * OUTER); }
+
     // ---- off the ground
     const crouch = this.air && !inAir ? 1 : 0; this.fly = near(this.fly, inAir ? 1 : 0, dt, inAir ? 13 : 16); if (inAir && !this.flying) { this.leap = ss(1.2, 2.6, sp); this.flying = true; } if (inAir) this.fell = this.air!.vy; if (this.flying && !inAir) { this.flying = false; this.vDip += clamp(-this.fell, 0.8, 5) * 0.62; for (const f of this.feet) { f.free = false; f.step = null; if (!this.moving) f.down = true; } }
     { const w0 = 15, aim = crouch * M.dip * (1 - 0.35 * run); for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.012)); i < n; i++) { const d = dt / n; this.vDip += ((aim - this.dip) * w0 * w0 - this.vDip * 2 * 0.82 * w0) * d; this.dip += this.vDip * d; } this.dip = clamp(this.dip, -0.02, 0.27); }
@@ -122,9 +141,10 @@ export class Mover {
     this.lean = near(this.lean, clamp(-turn * sp * 0.03, -0.2, 0.2) * go, dt, 6); const pushOff = clamp(this.acc * 0.018, -0.09, 0.11); this.L[PEL].premultiply(qa.setFromEuler(eu.set(pushOff + this.dip * 1.1 + steep * Math.max(0, this.slope) * 0.12, 0, this.lean))); this.add(S1, this.dip * 1.2 + pushOff * 0.2, 0, 0); this.add(S2, this.dip * 0.6, 0, 0); this.add(NECK, -this.dip * 1.3 - pushOff * 0.6, 0, -this.lean * 0.5);
     this.hip.x += (1 - go) * (M.shift * S + 0.004 * drift(T * 0.7, 1)); this.hip.z += (1 - go) * (0.004 * drift(T * 0.6, 5) + 0.004) - this.dip * 0.16; this.hip.y -= (1 - go) * (this.man ? 0.012 : 0.010) + this.dip;
 
+    { const p = this.pose, on = (p === "sit" || p === "stool") && !this.moving && !inAir ? 1 : 0; if (on) this.high = p === "stool" ? 1 : 0; this.sat = clamp(this.sat + (on ? dt / 0.85 : -dt / 0.7), 0, 1); const e = this.sat * this.sat * (3 - 2 * this.sat), st = this.high; if (e > 0) { const y = this.seat + (this.man ? 0.112 : 0.104) - this.rest[0].y, back = mix(0.40, 0.30, st), arc = Math.sin(Math.PI * e); this.hip.y = mix(this.hip.y, y, e); this.hip.z = mix(this.hip.z, -back, Math.min(1, e * 1.25 - 0.25 * e * e)); this.hip.x *= 1 - e; this.L[PEL].slerp(qa.identity(), e * 0.8); this.L[PEL].premultiply(qa.setFromAxisAngle(X, 0.55 * arc - 0.16 * e)); this.add(S1, 0.10 * arc + 0.05 * e, 0, 0); this.add(S2, 0.03 * e + 0.004 * br, 0, 0); this.add(S3, 0.02 * e - this.talk * 0.03, 0, 0); this.add(NECK, -0.24 * arc, 0, 0); } }
     this.legs(dt, root, h, dh, sp, k, len, metres, inAir, turn);
     this.head(dt, root, turn, h);
-    this.arms();
+    this.arms(dt);
   }
   /** seconds until they are down again */
   private fall() { const a = this.air!; return (a.vy + Math.sqrt(Math.max(0, a.vy * a.vy + 2 * 9.81 * Math.max(0, a.up)))) / 9.81; }
@@ -162,7 +182,7 @@ export class Mover {
     let g = 0, w = 0; for (const f of this.feet) { const c = f.down ? 1 : f.step ? 0.4 : 0.12 + 0.75 * ss(0.55, 0.05, f.rem); g += c * f.g; w += c; } g /= w; if (inAir || this.fly > 0.6) { this.base = at.y; this.vBase = 0; } else { const w0 = 13; for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.015)); i < n; i++) { const d = dt / n; this.vBase += ((g - this.base) * w0 * w0 - this.vBase * 2 * w0) * d; this.base += this.vBase * d; } }
     this.hip.y += this.base - at.y; if (!this.moving && !inAir) { const m = V(); for (const f of this.feet) m.add(own(f.at.clone())); this.hip.x += clamp(m.x / 2, -0.1, 0.1) * 0.7; this.hip.z += clamp(m.z / 2 - 0.012, -0.12, 0.12) * 0.7; }
     this.fk(0, BODY - 1); let need = 0; const A: V3[] = []; for (const f of this.feet) { const th = this.P[THIGH + f.s * SIDE], a = own(f.at.clone()), full = this.rest[CALF + f.s * SIDE].length() + this.rest[FOOT + f.s * SIDE].length(); A.push(a); if (inAir) { if (!f.free && th.distanceTo(a) > full * 0.985) f.free = true; continue; } if (!f.down) continue; const r = Math.hypot(a.x - th.x, a.z - th.z), most = Math.sqrt(Math.max(0, (full * 0.988) ** 2 - r * r)), n = th.y - a.y - most; if (n > 0.05) f.lost = true; need = Math.max(need, Math.min(n, 0.055)); }
-    this.low = need > this.low ? near(this.low, need, dt, 26) : near(this.low, need, dt, 10); this.hip.y -= this.low; this.fk(0, BODY - 1);
+    this.low = need > this.low ? near(this.low, need, dt, 26 + 24 * this.run) : near(this.low, need, dt, 10); this.hip.y -= this.low; this.fk(0, BODY - 1);
     for (const f of this.feet) { const o = f.s * SIDE; let a = A[f.s]; if (inAir && f.free) a = this.flyLeg(f, want[f.s], own, world, h, dt); this.reach(THIGH + o, a); qb.setFromAxisAngle(Y, f.yaw - h).multiply(f.tilt); this.face(FOOT + o, qb); this.L[BALL + o].copy(f.toe); this.G[BALL + o].multiplyQuaternions(this.G[FOOT + o], this.L[BALL + o]); this.P[BALL + o].copy(this.rest[BALL + o]).applyQuaternion(this.G[FOOT + o]).add(this.P[FOOT + o]); }
   }
   /** the ground under a standing foot: under its ball, or under its heel where only that is on something */
@@ -181,17 +201,76 @@ export class Mover {
   }
 
   // ---- arms, hands
-  private arms() {
+  /** the palms: which way the fingers point and which way the palm looks, at rest */
+  private palms: { f: V3; n: V3; ax: V3[] }[] = [];
+  private readPalms() { return [0, 1].map((s) => { const o = s * SIDE, F = BODY + s * 15, J = this.J, h = J[HAND + o]; if (J.length < BODY + 30) return { f: V(0, -1, 0), n: V(s ? 1 : -1, 0, 0), ax: [] as V3[] }; const i1 = J[F + 3], p1 = J[F + 12], t3 = J[F + 2], f = J[F + 6].clone().sub(h).normalize(), n = i1.clone().sub(h).cross(p1.clone().sub(h)).normalize(); if (n.dot(t3.clone().sub(h)) < 0) n.negate(); n.addScaledVector(f, -n.dot(f)).normalize(); const ax: V3[] = []; for (let g = 0; g < 5; g++) for (let j = 0; j < 3; j++) { const a = J[F + g * 3 + Math.min(j, 1)], c = J[F + g * 3 + Math.min(j, 1) + 1], d = c.clone().sub(a).normalize(); ax.push(g ? d.cross(n).normalize() : d.cross(i1.clone().sub(h)).normalize()); } return { f, n, ax }; }); }
+  private curl = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; private shape = ["loose", "loose"];
+  /** the turn of a hand whose fingers point along `f` and whose palm looks along `n` */
+  private handTurn(s: number, f: V3, n: V3, out = Q()) { const p = this.palms[s], A = new THREE.Matrix4().makeBasis(p.f, p.n, p.f.clone().cross(p.n)), f1 = f.clone().normalize(), n1 = n.clone().addScaledVector(f1, -n.dot(f1)).normalize(), B = new THREE.Matrix4().makeBasis(f1, n1, f1.clone().cross(n1)); return out.setFromRotationMatrix(B.multiply(A.transpose())); }
+  /** where a place of the resting body is now */
+  on(b: number, x: number, y: number, z: number) { return V(x, y, z).sub(this.J[b]).applyQuaternion(this.G[b]).add(this.P[b]); }
+  /** a direction of the resting body as that bone has it now */
+  private way(b: number, x: number, y: number, z: number) { return V(x, y, z).applyQuaternion(this.G[b]); }
+  /** Leads a hand to a place (its joint, in the character's room), `w` of the way from where it hangs. */
+  private lead(s: number, to: V3, f: V3, n: V3, elbow: V3, w: number) { if (w <= 0.001) return; const o = s * SIDE, U = UP + o, was = [this.L[U].clone(), this.L[U + 1].clone(), this.L[U + 2].clone()]; this.reach(U, to, elbow); this.face(HAND + o, this.handTurn(s, f, n)); if (w < 0.999) { for (let i = 0; i < 3; i++) this.L[U + i].copy(was[i].slerp(this.L[U + i], w)); } this.fk(U, HAND + o); }
+  private act: { p: Pose; t: number; T: number; w: number } | null = null; private idle = 6; private lastPose: Pose | null = null; private held: Pose | null = null; private hw = 0; private ht = 0; private gest = 0; private waited = 0;
+  private arms(dt: number) {
     const fly = this.fly * (1 - 0.65 * this.leap); if (fly > 0.01 || this.dip > 0.01) for (const f of this.feet) { const o = f.s * SIDE, g = f.sg, up = this.air ? clamp(this.air.vy / 3, -1, 1) : 0; this.add(UP + o, (-0.42 - 0.22 * up) * fly + this.dip * 2.6 * (this.flying ? 0 : 1) * (this.air ? 1 : 0.35), 0, g * (0.42 - 0.1 * up) * fly); this.add(LOW + o, -0.55 * fly - this.dip * 1.1, 0, 0); }
-    this.fk(CLA, BODY - 1);
+    this.fk(CLA, HAND); this.fk(CLA + SIDE, HAND + SIDE);
+    // what the hands do: what they are asked for, or, left alone for a while, something of their own
+    const calm = !this.moving && !this.air && this.speed < 0.05; this.shape[0] = this.shape[1] = this.speed > 2.4 ? "tuck" : this.man ? "loose" : "soft"; this.holding = 0; const free = [1, 1];
+    if (this.pose !== this.lastPose) { if (this.pose) { this.held = this.pose; this.ht = 0; } this.lastPose = this.pose; this.act = null; } const once = this.held === "wave" || this.held === "hair" || this.held === "watch", len = this.held === "wave" ? 2.3 : 2.7, on = !!this.pose && this.pose === this.held && !(once && this.ht > len) && (calm || this.held === "cup" || this.held === "wave" || this.held === "phone" || this.held === "call" || this.held === "give"); this.ht += dt; this.hw = clamp(this.hw + (on ? dt / 0.55 : -dt / 0.5), 0, 1); if (this.hw > 0 && this.held) this.gesture(this.held, this.ht, this.hw, free);
+    this.waited = calm && this.talk < 0.05 && !this.pose ? this.waited + dt : 0; if (!this.act && this.waited > this.idle) { const L: [Pose, number][] = this.man ? (this.chat ? [["pocket", 9], ["pocket", 7], ["cross", 8]] : [["pocket", 8], ["watch", 2.7], ["cross", 7.5]]) : this.chat ? [["hold", 7], ["hair", 2.7], ["hip", 6]] : [["hair", 2.7], ["hip", 7], ["hold", 6]]; const q = L[Math.floor(Math.abs(drift(this.time * 9.7, 5)) * 2.999) % 3]; this.act = { p: q[0], t: 0, T: q[1], w: 0 }; }
+    if (this.act) { const a = this.act; a.t += dt; const over = a.t > a.T || !calm || (this.talk > 0.3 && a.p !== "pocket" && a.p !== "hip") || !!this.pose; a.w = clamp(a.w + (over ? -dt / (calm ? 0.6 : 0.3) : dt / 0.65), 0, 1); this.gesture(a.p, a.t, a.w, free); if (over && a.w <= 0) { this.act = null; this.waited = 0; this.idle = (this.chat ? 5 : 7) + 9 * Math.abs(drift(this.time * 3.3, 9)); } }
+    this.speaking(dt, free);
     // never into the body or its clothes: an arm that comes too near is turned at the shoulder, away from what it would touch
-    if (this.shells.length) for (const f of this.feet) { const o = f.s * SIDE, W = this.push[f.s], sum = V(); for (let i = 0; i < 7; i++) { const d = this.gap(f.s, va, vb); if (!i) this.gaps[f.s] = d; if (d > CLEAR) break; const r = va.sub(this.P[UP + o]), w = r.cross(vb), l = w.lengthSq(); if (l < 1e-4) break; w.multiplyScalar(Math.min(0.025, CLEAR + 0.001 - d) / l); sum.add(w); this.swing(f.s, w); }
+    if (this.shells.length) for (const f of this.feet) { const o = f.s * SIDE, W = this.push[f.s], sum = V(); if (free[f.s] < 0.5) { W.multiplyScalar(Math.exp(-dt * 9)); continue; } for (let i = 0; i < 7; i++) { const d = this.gap(f.s, va, vb); if (!i) this.gaps[f.s] = d; if (d > CLEAR) break; const r = va.sub(this.P[UP + o]), w = r.cross(vb), l = w.lengthSq(); if (l < 1e-4) break; w.multiplyScalar(Math.min(0.025, CLEAR + 0.001 - d) / l); sum.add(w); this.swing(f.s, w); }
       // (it goes out at once and comes back slowly)
       const l = sum.length(); if (l < W.length() - 1e-4) { W.lerp(sum, 1 - Math.exp(-this.dt * 9)); this.swing(f.s, vc.copy(W).sub(sum)); } else W.copy(sum); this.gaps[f.s + 2] = this.gap(f.s); }
+    this.fingers(dt); this.fk(BODY);
   }
+  /** One gesture, `t` seconds old, `w` (0 to 1) of the way there. `free`: which arms are left to themselves. */
+  private gesture(p: Pose, t: number, w0: number, free: number[]) {
+    const w = w0 * w0 * (3 - 2 * w0), M = this.man, T = this.time, br = Math.sin(T * 1.45) * 0.003, J = this.J, take = (s: number, sh: string, much = 1) => { free[s] = Math.min(free[s], 1 - w * much); if (w > 0.4) this.shape[s] = sh; }, waist = J[S1].y, both = [0, 1];
+    if (p === "hip") { const s = this.S > 0 ? 1 : 0, g = s ? -1 : 1; const x = this.wide(s, waist + 0.035); this.lead(s, this.on(PEL, g * (x + 0.036), waist + 0.052, J[PEL].z - 0.052), this.way(PEL, -g * 0.30, -0.42, 0.90), this.way(PEL, -g * 0.92, 0.1, -0.25), V(g * 1, 0.1, -0.55), w); take(s, "hook"); }
+    if (p === "pocket") { const s = M ? 0 : 1, g = s ? -1 : 1, x = this.wide(s, waist - 0.055), z = J[PEL].z + 0.075; this.lead(s, this.on(PEL, g * (x * 0.90 + 0.030), waist - 0.012, z - 0.010), this.way(PEL, g * 0.05, -0.96, 0.10), this.way(PEL, -g * 0.90, 0, -0.42), V(g * 0.75, 0, -0.85), w); take(s, "hook"); }
+    if (p === "cross") { const c = J[S3], z = this.deep(c.y + 0.02), lo = c.y - 0.030; this.lead(0, this.on(S3, -0.075, lo + 0.050 + br, z + 0.052), V(-0.92, 0.16, -0.30), V(0.12, -0.30, -1), V(0.85, -0.5, 0.25), w); this.lead(1, this.on(S3, 0.105, lo + 0.022 + br, z + 0.085), V(0.88, 0.20, -0.42), V(-0.25, 0.1, -1), V(-0.85, -0.55, 0.25), w); take(0, "tuck"); take(1, "soft"); }
+    if (p === "hold") { const c = J[S1], z = this.deep(c.y - 0.02), y = c.y - 0.012 + br; this.lead(1, this.on(PEL, 0.012, y, z + 0.060), V(0.86, -0.28, 0.10), V(0.1, 0.35, -1), V(-0.9, -0.35, -0.4), w); this.lead(0, this.on(PEL, 0.060, y + 0.020, z + 0.088), V(-0.90, -0.24, -0.06), V(0.05, 0.15, -1), V(0.9, -0.35, -0.4), w); take(0, "soft"); take(1, "soft"); }
+    if (p === "hair") { // up beside the face, back over the ear, down through the hair
+      const u = clamp(t / 2.7, 0, 1), s = 1, g = -1, H = J[HEAD], P = [V(g * 0.105, H.y + 0.045, H.z + 0.110), V(g * 0.112, H.y + 0.075, H.z + 0.030), V(g * 0.125, H.y - 0.010, H.z - 0.050), V(g * 0.150, H.y - 0.13, H.z - 0.010)], q = clamp((u - 0.22) / 0.6, 0, 0.999) * 3, i = Math.floor(q), e = q - i, k = e * e * (3 - 2 * e), a = P[i].clone().lerp(P[Math.min(3, i + 1)], k); this.lead(s, this.on(HEAD, a.x + g * 0.052, a.y - 0.085, a.z + 0.002), V(-g * 0.42, 0.86, -0.30 - 0.3 * q / 3), V(-g * 0.86, 0.0, -0.20), V(g * 0.8, -0.75, 0.25), w); take(s, "soft"); this.tip = -0.10 * w * Math.sin(Math.PI * clamp(u * 1.1, 0, 1)); }
+    if (p === "watch") { const y = J[S3].y - 0.045; this.lead(0, this.on(S3, 0.075, y, this.deep(y) + 0.150), V(-0.96, 0.10, 0.18), V(-0.05, -0.75, -0.55), V(0.9, -0.55, 0.15), w); take(0, "loose"); this.nodTo = 0.34 * w; }
+    if (p === "cup") { const sip = ss(0.72, 0.80, frac(t / 9)) * ss(0.97, 0.89, frac(t / 9)), a = this.on(S3, -0.115, J[S3].y - 0.010 + br, this.deep(J[S3].y) + 0.165), m = this.on(HEAD, -0.070, J[HEAD].y - 0.038, J[HEAD].z + 0.150); this.lead(1, a.lerp(m, sip), V(0.30, 0.10 + 0.15 * sip, 0.92 - 0.55 * sip), V(0.95, 0.0, -0.25 - 0.3 * sip), V(-0.75, -0.7, -0.2), w); take(1, "grip"); this.holding = w; this.nodTo = -0.10 * sip * w; }
+    if (p === "phone") { this.lead(1, this.on(S3, -0.045, J[S3].y + 0.020 + br, this.deep(J[S3].y) + 0.215), V(0.28, 0.72, 0.50), V(0.25, 0.42, -0.88), V(-0.7, -0.8, -0.1), w); take(1, "phone"); this.holding = w; this.nodTo = 0.36 * w; }
+    if (p === "call") { this.lead(1, this.on(HEAD, -0.108, J[HEAD].y - 0.052, J[HEAD].z + 0.030), V(0.10, 0.90, -0.38), V(0.95, -0.05, 0.05), V(-0.85, -0.7, 0.1), w); take(1, "phone"); this.holding = w; }
+    if (p === "wave") { const q = Math.sin(t * 9.2) * ss(0.25, 0.5, t) * ss(2.3, 1.9, t), hi = J[NECK].y + (M ? 0.06 : 0.10); this.lead(1, V(-0.31 - 0.035 * q, hi, 0.22).add(vd.set(this.P[S3].x, this.P[S3].y - J[S3].y, this.P[S3].z)), V(-0.34 * q - 0.05, 0.98, 0.10), V(0.12, 0.05, 1), V(-0.9, -0.6, -0.1), w); take(1, "open"); }
+    if (p === "give") { this.lead(1, V(-0.10, J[S1].y + 0.13, 0.46).add(vd.set(this.P[S3].x, this.P[S3].y - J[S3].y, this.P[S3].z)), V(0.14, 0.06, 1), V(0.20, 0.96, 0), V(-0.8, -0.7, -0.3), w); take(1, "open"); this.holding = w; }
+    if (p === "sit" || p === "stool") for (const s of both) { const g = s ? -1 : 1, hp = this.P[THIGH + s * SIDE], kn = this.P[CALF + s * SIDE], a = hp.clone().lerp(kn, M ? 0.74 : 0.60); a.y += (M ? 0.108 : 0.092); a.x += g * (M ? 0.004 : -0.030); a.z -= 0.055; this.lead(s, a, V(-g * (M ? 0.28 : 0.55), -0.10, 0.92), V(-g * 0.10, -1, 0.05), V(g * 0.9, -0.2, -0.75), w * this.sat); free[s] = Math.min(free[s], 1 - w * this.sat); this.shape[s] = "soft"; }
+  }
+  private tip = 0; private nodTo = 0;
+  /** half the body's width with its clothes at this height, and how far it reaches forward from its middle (at rest) */
+  private wide(s: number, y: number) { const c = this.shells[0]; return c ? c.reachAt(y, s ? 0.75 : 0.25) : 0.17; }
+  private deep(y: number) { let z = -9; for (const c of this.shells) if (c.bone === S2 || c.bone === PEL) { const t = c.share(y); if (t > -0.04 && t < 1.04) z = Math.max(z, c.from.z + Math.max(c.reachAt(y, 0), c.reachAt(y, 0.06) * 0.93, c.reachAt(y, -0.06) * 0.93)); } return z > -9 ? z : 0.12; }
+  /** While they speak a hand goes with the words: his low and open, hers higher and lighter; the other one rests. */
+  private speaking(dt: number, free: number[]) {
+    const T = this.time, want = this.talk > 0.25 && !this.moving && this.sat < 0.5 && !this.held ? 1 : 0; this.gest = near(this.gest, want * (0.72 + 0.28 * Math.sin(T * 0.83)), dt, 2.6); const w = this.gest * this.gest * (3 - 2 * this.gest); if (w < 0.004) return; const M = this.man, J = this.J, s = 1, g = -1, b = this.loud * this.talk, a = Math.sin(T * 1.9) * 0.5 + Math.sin(T * 3.1 + 1) * 0.3, c = Math.sin(T * 1.37 + 2), y = J[S1].y + (M ? 0.075 : 0.130) + 0.022 * a + 0.045 * b, z = this.deep(J[S2].y) + (M ? 0.150 : 0.125) + 0.030 * c;
+    this.lead(s, this.on(S2, g * (M ? 0.150 : 0.135) + 0.022 * a, y, z), V(-g * (0.42 + 0.12 * c), 0.10 + 0.22 * a + 0.2 * b, 0.88), V(-g * (M ? 0.62 : 0.45), M ? 0.52 : 0.78, -0.15 + 0.25 * c), V(g * (M ? 0.95 : 0.6), -0.7, -0.45), w * free[s]); if (w > 0.35) this.shape[s] = b > 0.32 ? "open" : "soft"; free[s] = Math.min(free[s], 1 - w);
+  }
+  /** fingers: each a little different, never quite still */
+  private fingers(dt: number) { if (this.L.length < BODY + 30) return; for (const s of [0, 1]) { const G = SHAPES[this.shape[s]], c = this.curl[s], A = this.palms[s].ax, F = BODY + s * 15; for (let f = 0; f < 5; f++) { c[f] = near(c[f], G[f], dt, 9 - f * 0.7); const live = 0.028 * drift(this.time * 1.1, f * 3 + s * 7); for (let j = 0; j < 3; j++) this.L[F + f * 3 + j].setFromAxisAngle(A[f * 3 + j], (c[f] + live) * (j === 0 ? 0.85 : j === 1 ? 1.15 : 0.75)); } } }
   gaps = [9, 9]; private dt = 0.016;
   /** turns the whole arm at the shoulder about `w` (its length: how far) */
   private swing(s: number, w: V3) { const b = UP + s * SIDE, l = w.length(); if (l < 1e-6) return; qa.setFromAxisAngle(vd.copy(w).multiplyScalar(1 / l), l); this.G[b].premultiply(qa); this.L[b].copy(qc.copy(this.G[this.parents[b]]).invert()).multiply(this.G[b]); this.fk(LOW + s * SIDE, HAND + s * SIDE); }
+  /** how far out the arms go at each part of a step: for walking and running, left and right */
+  private arcs: Float32Array[][] = [];
+  private arcAt(c: number, s: number, ph: number) { const a = this.arcs[c][s], n = a.length, x = frac(ph) * n, i = Math.floor(x) % n; return a[i] * (1 - (x - Math.floor(x))) + a[(i + 1) % n] * (x - Math.floor(x)); }
+  /** Finds how far out the arms have to swing to pass the body and its clothes, once `shells` are known. */
+  tune(room = CLEAR + 0.006) {
+    const N = 32, L = this.L.map((q) => q.clone()), hip = this.hip.clone(); this.arcs = [];
+    for (const c of [this.clips.walk, this.clips.run]) { const two = [0, 1].map(() => new Float32Array(N)); for (let i = 0; i < N; i++) { this.qs.fill(0); this.hip.set(0, 0, 0); this.sample(c, i / N, 1); this.loose(BODY); for (let b = BODY; b < this.L.length; b++) this.L[b].identity(); this.fk(); for (const s of [0, 1]) { const o = s * SIDE, u = this.L[UP + o].clone(), l = this.L[LOW + o].clone(); let a = 0; for (; a < 0.6; a += 0.02) { this.L[UP + o].copy(u); this.L[LOW + o].copy(l); this.add(UP + o, 0, 0, (s ? -1 : 1) * a); this.add(LOW + o, 0, 0, (s ? -1 : 1) * a * OUTER); this.fk(UP + o, HAND + o); if (this.gap(s) >= room) break; } two[s][i] = a; } }
+      // (both arms the same, half a step apart; smooth all the way round and never less than needed)
+      const m = new Float32Array(N); for (let i = 0; i < N; i++) m[i] = Math.max(two[0][i], two[1][(i + N / 2) % N]); for (let k = 0; k < 2; k++) { const q = m.slice(); for (let i = 0; i < N; i++) m[i] = Math.max(q[(i + N - 1) % N], q[i], q[(i + 1) % N]); } for (let k = 0; k < 6; k++) { const q = m.slice(); for (let i = 0; i < N; i++) m[i] = (q[(i + N - 1) % N] + 2 * q[i] + q[(i + 1) % N]) / 4; } this.arcs.push([m, Float32Array.from(m, (_, i) => m[(i + N / 2) % N])]); }
+    this.L.forEach((q, i) => q.copy(L[i])); this.hip.copy(hip); this.fk();
+  }
   /** points on the skin of each hand and forearm, from their bone, at rest */
   hands: { p: V3; b: number }[][] = [[], []];
   /** the least distance of the hand and the forearm from the body */
@@ -199,21 +278,29 @@ export class Mover {
   /** Takes the body's own measure from its shapes at rest: `pts` (x, y, z ...) and the bone each point follows most. */
   measure(pts: ArrayLike<number>, of: ArrayLike<number>) {
     const J = this.J, n = of.length, body = (i: number) => of[i] <= HEAD || of[i] % SIDE === CLA || [THIGH, CALF].some((b) => of[i] === b || of[i] === b + SIDE), y = J[THIGH].y; this.shells = [new Shell(PEL, J[PEL], V(0, J[S1].y + 0.03, J[PEL].z), V(0, y - 0.11, J[PEL].z), pts, (i) => body(i) && Math.abs(pts[i * 3]) < 0.27), new Shell(S2, J[S2], V(0, J[S1].y - 0.03, J[S2].z), V(0, J[UP].y - 0.03, J[S2].z), pts, (i) => body(i) && of[i] < THIGH || of[i] === CLA + SIDE)]; for (const s of [0, 1]) this.shells.push(new Shell(THIGH + s * SIDE, J[THIGH + s * SIDE], J[THIGH + s * SIDE], J[CALF + s * SIDE], pts, (i) => body(i) && (s ? pts[i * 3] < 0.004 : pts[i * 3] > -0.004) && pts[i * 3 + 1] < y + 0.02));
-    for (const f of this.feet) { const a = J[FOOT + f.s * SIDE], b = J[BALL + f.s * SIDE], u = V(b.x - a.x, 0, b.z - a.z).normalize(), S: number[] = []; let low = 9; for (let i = 0; i < n; i++) if (of[i] === FOOT + f.s * SIDE || of[i] === BALL + f.s * SIDE) { S.push(i); low = Math.min(low, pts[i * 3 + 1]); } if (!S.length) continue; let lo = 0, hi = 0; for (const i of S) if (pts[i * 3 + 1] < low + 0.004) { const t = (pts[i * 3] - a.x) * u.x + (pts[i * 3 + 2] - a.z) * u.z; lo = Math.min(lo, t); hi = Math.max(hi, t); } const t = (b.x - a.x) * u.x + (b.z - a.z) * u.z; f.rel[0].set(u.x * lo, low - a.y, u.z * lo); f.rel[1].y = low - a.y; f.tip.set(u.x * (hi - t), low - b.y, u.z * (hi - t)); }
+    for (const f of this.feet) { const a = J[FOOT + f.s * SIDE], b = J[BALL + f.s * SIDE], u = V(b.x - a.x, 0, b.z - a.z).normalize(), S: number[] = []; let low = 9; for (let i = 0; i < n; i++) if (of[i] === FOOT + f.s * SIDE || of[i] === BALL + f.s * SIDE) { S.push(i); low = Math.min(low, pts[i * 3 + 1]); } if (!S.length) continue; let lo = 0, hi = 0, far = 0, up = 9; const along = (i: number) => (pts[i * 3] - a.x) * u.x + (pts[i * 3 + 2] - a.z) * u.z; for (const i of S) { const t = along(i); far = Math.max(far, t); if (pts[i * 3 + 1] < low + 0.004) { lo = Math.min(lo, t); hi = Math.max(hi, t); } } far -= 0.006; for (const i of S) if (along(i) > far) up = Math.min(up, pts[i * 3 + 1]); const t = (b.x - a.x) * u.x + (b.z - a.z) * u.z; f.rel[0].set(u.x * lo, low - a.y, u.z * lo); f.rel[1].y = low - a.y; f.tip.set(u.x * (hi - t), low - b.y, u.z * (hi - t)); f.end.set(u.x * (far - t), up - b.y, u.z * (far - t)); }
     // (a few points spread over each hand and forearm stand for all of them)
     for (const s of [0, 1]) for (const [b, k] of [[HAND + s * SIDE, 28], [LOW + s * SIDE, 10]]) { const own: V3[] = []; for (let i = 0; i < n; i++) if (of[i] === b || (b % SIDE === HAND % SIDE && of[i] >= BODY && Math.floor((of[i] - BODY) / 15) === s)) own.push(V(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2])); if (!own.length) continue; const pick = [own[0]], d = own.map((q) => q.distanceTo(own[0])); while (pick.length < k) { let m = 0; for (let i = 1; i < own.length; i++) if (d[i] > d[m]) m = i; pick.push(own[m]); own.forEach((q, i) => (d[i] = Math.min(d[i], q.distanceTo(own[m])))); } for (const q of pick) this.hands[s].push({ p: q.clone().sub(J[b]), b }); }
   }
 
   // ---- the head
+  private nods = { t: 9, next: 3, big: 1 }; private tilt = 0; private glad = 0; private smiles = 2;
   private head(dt: number, root: THREE.Object3D, turn: number, h: number) {
-    const z = this.gaze; let ly = clamp(turn * 0.13, -0.5, 0.5), lp = this.moving ? -0.03 : 0; const free = !this.look && !this.moving;
-    if (this.look) { const v = this.look.clone().sub(root.position).applyAxisAngle(Y, -h); v.sub(this.P[HEAD]); v.y -= 0.06; const y = Math.atan2(v.x, v.z); if (Math.abs(y) < 1.8) { ly = clamp(y, -1.15, 1.15); lp = clamp(Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.42, 0.42); } } else if (free) { z.next -= dt; if (z.next < 0) { const r = drift(this.time * 7.3, 3); z.auto = Math.abs(r) < 0.25 ? 0 : r * 0.62; z.autoP = drift(this.time * 5.1, 6) * 0.09 - 0.02; z.next = 1.6 + 3.5 * Math.abs(drift(this.time * 2.7, 4)); } ly += z.auto; lp += z.autoP; }
-    z.y = near(z.y, ly, dt, this.look ? 5.5 : 3.8); z.p = near(z.p, lp, dt, 5); const nod = (this.loud - 0.3) * 0.11 * this.talk;
-    // (first the eyes, then the head, a little of it the shoulders)
-    this.eyes.x = clamp(ly - z.y, -0.5, 0.5); this.eyes.y = clamp(lp - z.p, -0.3, 0.3); for (const [b, f] of [[S3, 0.12], [NECK, 0.36], [HEAD, 0.52]] as const) this.L[b].premultiply(qa.setFromEuler(eu.set((-z.p + nod) * f, z.y * f, 0, "YXZ"))); this.fk(S3, HEAD);
+    const z = this.gaze, T = this.time, M = this.man; let ly = clamp(turn * 0.13, -0.5, 0.5), lp = this.moving ? -0.03 : 0; const free = !this.look && !this.moving, listen = this.chat && this.talk < 0.2 && !!this.look;
+    if (this.look) { const v = this.look.clone().sub(root.position).applyAxisAngle(Y, -h); v.sub(this.P[HEAD]); v.y -= 0.06; const y = Math.atan2(v.x, v.z); if (Math.abs(y) < 1.8) { ly = clamp(y, -1.15, 1.15); lp = clamp(Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.42, 0.42); } } else if (free) { z.next -= dt; if (z.next < 0) { const r = drift(T * 7.3, 3); z.auto = Math.abs(r) < 0.25 ? 0 : r * 0.62; z.autoP = drift(T * 5.1, 6) * 0.09 - 0.02; z.next = 1.6 + 3.5 * Math.abs(drift(T * 2.7, 4)); } ly += z.auto; lp += z.autoP; }
+    // (whoever speaks looks away for a moment now and then, as people do)
+    const away = this.look && this.talk > 0.5 ? ss(0.62, 0.8, drift(T * 0.9, 12)) : 0; z.y = near(z.y, ly + away * 0.16 * Math.sign(drift(T * 0.31, 7)), dt, this.look ? 5.5 : 3.8); z.p = near(z.p, lp - this.nodTo, dt, 5);
+    // listening: small nods, one or two at a time; a smile now and then; her head a little to one side
+    const N = this.nods; N.t += dt; N.next -= dt; if (listen && N.next < 0) { N.t = 0; N.big = 0.6 + 0.6 * Math.abs(drift(T * 4.3, 2)); N.next = 2.4 + 3.6 * Math.abs(drift(T * 3.9, 11)); } const yes = N.t < 0.95 ? Math.sin((N.t / 0.95) * Math.PI * (N.big > 0.9 ? 4 : 2)) ** 2 * (1 - N.t / 0.95) * 0.105 * N.big : 0, beat = (this.loud - 0.3) * 0.10 * this.talk;
+    this.smiles -= dt; if (this.smiles < -1.8) this.smiles = 2.5 + 4 * Math.abs(drift(T * 2.1, 13)); const glad = (this.smiles < 0 ? 1 : 0) * (this.chat || this.look ? 1 : 0.25); this.glad = near(this.glad, glad, dt, 3); this.smile = (M ? 0.12 : 0.20) + 0.42 * this.glad * (1 - 0.35 * this.talk) + 0.10 * this.talk; this.brows = near(this.brows, this.talk * (0.15 + 0.75 * ss(0.4, 0.8, this.loud)) + (listen ? 0.16 + 0.3 * (N.t < 0.5 ? 1 : 0) : 0), dt, 6);
+    const lean = (listen ? (M ? 0.035 : 0.11) : this.talk * (M ? 0.02 : 0.05)) * (0.6 + 0.4 * Math.sin(T * 0.37)) * (M ? 1 : this.S > 0 ? 1 : -1) + this.tip + 0.02 * drift(T * 0.6, 15); this.tilt = near(this.tilt, lean, dt, 3);
+    // (first the eyes, then the head, a little of it the shoulders; small jumps of the eyes)
+    const jx = drift(Math.floor(T * 1.7) * 5.3, 1) * 0.045, jy = drift(Math.floor(T * 1.7) * 7.1, 4) * 0.028; this.eyes.x = near(this.eyes.x, clamp(ly - z.y + jx, -0.55, 0.55), dt, 30); this.eyes.y = near(this.eyes.y, clamp(lp - this.nodTo * 1.5 - z.p + jy + yes, -0.38, 0.32), dt, 30); for (const [b, f] of [[S3, 0.12], [NECK, 0.36], [HEAD, 0.52]] as const) this.L[b].premultiply(qa.setFromEuler(eu.set((-z.p + (b === S3 ? 0 : (yes + beat) * 1.14)) * f, z.y * f, b === S3 ? 0 : this.tilt * f * 1.1, "YXZ"))); this.nodTo = 0; this.tip = 0; this.fk(S3, HEAD);
   }
   /** is this foot (0 left, 1 right) standing? */
   down(s: number) { return this.feet[s].down; }
+  /** for the checks: which point of a standing foot carries it, how far the leg is stretched, how much the hips gave way */
+  why(s: number) { const f = this.feet[s], o = s * SIDE, l = this.P[THIGH + o].distanceTo(this.P[FOOT + o]) / (this.rest[CALF + o].length() + this.rest[FOOT + o].length()); return `on its ${["heel", "ball", "toes", "tip"][this.lowest(f)]}, leg ${(l * 100).toFixed(0)} %, hips down ${(this.low * 100).toFixed(1)}`; }
   /** hands everything over to the bones */
   give(bones: THREE.Bone[]) { bones[0].position.copy(this.rest[0]).add(this.hip); for (let i = 0; i < bones.length; i++) bones[i].quaternion.copy(this.L[i]); }
 }

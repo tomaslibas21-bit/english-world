@@ -11,7 +11,7 @@
 // Address: ?room=sunny-cup&tier=phone&raw=1 (raw: without baked light, a plain even one)
 import * as THREE from "three";
 import { Folk, type Spot } from "../folk";
-import { makeHero, type Hero, type Who } from "../hero";
+import { heroFiles, makeHero, type Hero, type Who } from "../hero";
 import { installFilm } from "../light";
 import { MOVES, SEE, WALKER, CLOUDS, readyWalker } from "../materials";
 import { contactMaterial, contactShape } from "../person";
@@ -33,7 +33,7 @@ const even = new THREE.HemisphereLight(new THREE.Color(1, 0.96, 0.9), new THREE.
 const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.06, 80), follow = new Follow(), film = new Film(renderer, 1280, 720, 4), under = new THREE.InstancedMesh(contactShape(), contactMaterial(), 16), ma = new THREE.Matrix4(), vb = new THREE.Vector3(); under.frustumCulled = false; under.renderOrder = 1; under.count = 0; scene.add(under);
 let hero: Hero | null = null, folk: Folk | null = null, talkers: Talkers | null = null; const at = new THREE.Vector3(room.plan.spawn.x, 0, room.plan.spawn.z); let rot = room.plan.spawn.rot;
 interface Shot { cam?: number[]; look?: number[]; fov?: number; w?: number; h?: number; at?: number[]; rot?: number; yaw?: number; pitch?: number; dist?: number; top?: boolean; film?: boolean; ev?: number; t?: number; v?: number; focus?: number; hero?: boolean; /** whom the learner talks with */ chat?: string }
-async function setHero(who: Who) { hero?.dispose(); if (hero) scene.remove(hero.root); hero = await makeHero(renderer, tier, who, { shape: `/real/${who}.bin`, skin: `/real/${who}-skin.webp`, relief: `/real/${who}-skin-h.webp` }, room.field ?? undefined); scene.add(hero.root); return who; }
+async function setHero(who: Who) { hero?.dispose(); if (hero) scene.remove(hero.root); hero = await makeHero(renderer, tier, who, heroFiles("/real/", who), room.field ?? undefined); scene.add(hero.root); return who; }
 async function guests() { const S = [...(spec.people ?? guestsOf(id, room.plan)), ...room.plan.npcs.filter((n) => !isCast(n.npc)).map((n) => { const q = standIn(n.npc); return { who: q.who, x: n.x, z: n.z, rot: n.rot, move: q.move ?? (n.sit ? "sit" : "wait"), wear: q.wear, print: q.print, t: 2, ...(n.sit ? { seat: (n.seat ?? 0.5) - 0.035 } : {}) } as Spot; })]; talkers ??= new Talkers(renderer, tier, room); await talkers.make(1e9); if (!S.length) return 0; folk = await Folk.load({ shapes: `/real/folk${sfx}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, S, room.field ?? undefined, () => 0); scene.add(folk.group); return S.length; }
 function shot(s: Shot = {}) {
   const t = performance.now(), w = s.w ?? 1280, h = s.h ?? 720; cam.aspect = w / h; if (s.at) { at.set(s.at[0], 0, s.at[1]); } if (s.rot !== undefined) rot = s.rot; const dt = 1 / 30, n = Math.max(1, Math.round((s.t ?? 1) / dt)), v = s.v ?? 0; room.group.traverse((o) => { if (o.name === "real-plaster-ceiling") o.visible = !s.top; });

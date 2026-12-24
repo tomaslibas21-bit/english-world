@@ -1,6 +1,6 @@
 // A bare page for building the realistic look: no controls, a handle for the tools (tools/real/*).
 import * as THREE from "three";
-import { makeHero, type Who } from "../hero";
+import { heroFiles, makeHero, type Who } from "../hero";
 import { WALKER } from "../materials";
 import { makeRigo } from "../rigo";
 import { Film, createStage } from "../stage";
@@ -15,7 +15,7 @@ const scene = new THREE.Scene(), t0 = performance.now(), light = q.get("light");
 const stage = await createStage(renderer, scene, tier, { clouds: tier === "pc" ? "/real/clouds.webp" : "/real/clouds-s.webp", light: light === "0" ? null : (z) => `/real/light-${z}${tier === "pc" ? "" : "-s"}.webp`, field: "/real/field.webp" });
 const pcT = tier === "pc", rigo = await makeRigo(renderer, tier, { shape: "/real/rigo.bin", skin: pcT ? "/real/skin.webp" : "/real/skin-s.webp", relief: pcT ? "/real/skin-h.webp" : "/real/skin-h-s.webp" });
 rigo.root.position.set(124.5, +(q.get("gy") ?? 0.15), -1.4); rigo.root.rotation.y = -Math.PI / 2; stage.group.add(rigo.root); rigo.root.updateMatrixWorld(true); stage.sun.shadow.needsUpdate = true;
-const who = (q.get("who") ?? "man") as Who, hero = q.get("who") === "none" ? null : await makeHero(renderer, tier, who, { shape: `/real/${who}.bin`, skin: `/real/${who}-skin.webp`, relief: `/real/${who}-skin-h.webp` }, stage.field); if (hero) { stage.group.add(hero.root); hero.root.position.set(121.9, 0.152, -1.2); hero.root.rotation.y = Math.PI / 2; }
+const who = (q.get("who") ?? "man") as Who, hero = q.get("who") === "none" ? null : await makeHero(renderer, tier, who, heroFiles("/real/", who), stage.field); if (hero) { stage.group.add(hero.root); hero.root.position.set(121.9, 0.152, -1.2); hero.root.rotation.y = Math.PI / 2; }
 const folk = q.get("folk") === "0" ? null : await Folk.load({ shapes: `/real/folk${pcT ? "" : "-s"}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, townsfolk(!pcT, townGround().resolve), stage.field, groundY); if (folk) { stage.group.add(folk.group); stage.moving.add(folk.shade); stage.people.at = folk.at; }
 let film: Film | null = null, sized = 0;
 const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 1200);
