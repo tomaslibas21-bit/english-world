@@ -26,7 +26,7 @@ def obj(name, V, F, col=None, emit=None, uv=None):
     if uv is not None: me.uv_layers.new(name="u").data.foreach_set("uv", np.asarray(uv, np.float32)[np.asarray(F).ravel()].ravel())
     me.materials.append(m); ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); return ob
 def rock(V, F, shade=False, name="rock"):
-    d, m = G.field(V, True); c = albedo(m); depth = np.clip(-V[:, 1] - .05, 0, 2.6); g = (m[:, 7] * (.35 + .3 * depth))[:, None] * np.array([.008, .085, .125]) * .75 * np.where(V[:, 2] < -46, 2.6, 1.)[:, None]
+    d, m = G.field(V, True); c = albedo(m); depth = np.clip(-V[:, 1] - .05, 0, 2.6); g = (m[:, 7] * (.35 + .3 * depth))[:, None] * np.array([.008, .085, .125]) * .75 * np.where(V[:, 2] < -46, 1.5, 1.)[:, None]
     mouth = np.clip((V[:, 2] - 14) / 3, 0, 1)[:, None]; g = g + mouth * np.array([.12, .9, .95]) * 1.3  # (the cenote's own water beyond the cave's mouth)
     return obj(name, V, F, c, g)
 def lights():
@@ -35,6 +35,6 @@ def lights():
         c = np.asarray(c, float); a = bpy.data.lights.new("sky", "AREA"); a.shape = "ELLIPSE" if ry else "DISK"; a.size = r * 2; 
         if ry: a.size_y = ry * 2
         a.energy = c.max() * math.pi * math.pi * r * (ry or r); a.color = c / c.max(); q = bpy.data.objects.new("sky", a); q.location = z1(x, y, z); q.rotation_euler = z1(*look).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(q)
-    for x, z, r, y in G.EYES: h = G.TALL; disc(x - G.SUN[0] * h * .75, y + h, z - G.SUN[1] * h * .75, r * 1.25, SKYC)
+    for x, z, r, y in G.EYES: h = G.TALL; disc(x - G.SUN[0] * h * .75, y + h, z - G.SUN[1] * h * .75, r * 1.25, SKYC * (1 if r > 1.7 else 3.5)) # (small openings: more of the sky than there is, or the halls stay black)
     a = G.TUN[1]; disc(a[2] - .8, 1.7, a[3] + .15, .45, SKYC * 2.2, (-1, 0, .25), 1.7); disc(0, .35, 18.2, 2.0, SKYC * 1.6, (0, 0, -1), .5)
     return o

@@ -9,7 +9,7 @@ export interface Eye { x: number; z: number; r: number; y: number }
 const TALL = 5.6, LID = 22, YTOP = 23, YDEEP = 27;
 export class Sunlight {
   readonly at = new THREE.Vector4(); readonly ys = new THREE.Vector2(YTOP, 1 / YDEEP); readonly map: THREE.WebGLRenderTarget; readonly lit: THREE.WebGLRenderTarget; readonly group = new THREE.Group(); private slices: { mesh: THREE.Mesh; box: THREE.Box3; n: number }[] = []; private cpu: Uint8Array; private v = new THREE.Vector3();
-  constructor(r: THREE.WebGLRenderer, tier: Tier, S: Shared, readonly eyes: Eye[], casters: THREE.Object3D) {
+  constructor(r: THREE.WebGLRenderer, tier: Tier, S: Shared, readonly eyes: Eye[], casters: THREE.Object3D, private thick = 1) {
     const pc = tier === "pc", b = new THREE.Box2(); for (const e of eyes) { const x = e.x + LEAN[0] * e.y, z = e.z + LEAN[1] * e.y, q = e.r * 1.45 + 0.5; b.expandByPoint(new THREE.Vector2(x - q, z - q)); b.expandByPoint(new THREE.Vector2(x + q, z + q)); }
     const w = b.max.x - b.min.x, h = b.max.y - b.min.y, cx = (b.min.x + b.max.x) / 2, cz = (b.min.y + b.max.y) / 2, big = pc ? 3072 : 1536, k = Math.min(big / Math.max(w, h), 260), W = Math.max(64, Math.round(w * k)), H = Math.max(64, Math.round(h * k)); this.at.set(cx, cz, 1 / w, 1 / h);
     const d = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.map = new THREE.WebGLRenderTarget(W, H, { depthTexture: d });
@@ -26,14 +26,14 @@ export class Sunlight {
     for (const e of this.eyes) {
       const N = Math.round((pc ? 44 : 20) * Math.min(1, 0.45 + e.r * 0.16)), g = new THREE.InstancedBufferGeometry(); g.instanceCount = N; g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute("aI", new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: N }, (_, i) => (i + 0.5) / N)), 1));
       const box = new THREE.Box3(), up = e.y + TALL; for (const y of [WATER0, up]) for (const s of [-1, 1]) for (const t of [-1, 1]) box.expandByPoint(this.v.set(e.x + LEAN[0] * (e.y - y) + s * (e.r * 1.35 + 0.2), y, e.z + LEAN[1] * (e.y - y) + t * (e.r * 1.35 + 0.2)));
-      const u = { ...S, uLit: { value: this.lit.texture }, uAt: { value: this.at }, uR: { value: new THREE.Vector4() }, uD: { value: new THREE.Vector4() }, uTop: { value: up }, uK: { value: 1 } };
+      const u = { ...S, uLit: { value: this.lit.texture }, uAt: { value: this.at }, uR: { value: new THREE.Vector4() }, uD: { value: new THREE.Vector4() }, uTop: { value: up }, uK: { value: this.thick } };
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u as unknown as Record<string, THREE.IUniform>, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         // (sheets of lit air one behind the other, across the way one looks: whatever stands between them hides the ones behind it)
         vertexShader: "attribute float aI; uniform vec4 uR, uD; varying vec3 vW; void main(){ float d = mix(uD.x, uD.y, aI), k = d / uD.y; vec4 p = vec4(mix(uR.x, uR.y, position.x), mix(uR.z, uR.w, position.y), -d, 1.); vW = (inverse(viewMatrix) * p).xyz; gl_Position = projectionMatrix * p; }",
         fragmentShader: `varying vec3 vW; uniform sampler2D uLit; uniform vec4 uAt, uD; uniform float uTop, uTime, uK, uHaze, uEV; ${NOISE3}
           void main(){ if (vW.y > uTop || vW.y < ${WATER0.toFixed(2)}) discard; vec2 l = (vW.xz + vec2(${LEAN[0]}, ${LEAN[1]}) * vW.y - uAt.xy) * uAt.zw + .5; if (l.x < 0. || l.y < 0. || l.x > 1. || l.y > 1.) discard; vec3 t = textureLod(uLit, l, 1.2).rgb; float s = vW.y < 5.5 ? mix(t.r, t.g, clamp((vW.y - .4) / 5.1, 0., 1.)) : mix(t.g, max(t.b, .0), clamp((vW.y - 5.5) / 5.5, 0., 1.)); if (s < .004) discard;
             vec2 w = vec2(uTime * .07, uTime * .045); float a = gn(vW.xz * .55 + vW.y * .23 + w) * .55 + gn(vec2(vW.x - vW.z, vW.y * .8) * 1.1 - w * 1.7) * .30 + gn(vW.xy * 2.3 + vW.z + w * 2.) * .15; float d = length(vW - cameraPosition);
-            vec3 v = normalize(vW - cameraPosition); float mu = dot(v, vec3(${(-LEAN[0] * 0).toFixed(1)}, 1., 0.)), ph = .55 + .75 * mu * mu + .5 * max(mu, 0.); gl_FragColor = vec4(vec3(${SUN_LIGHT.toArray().map((x) => x.toFixed(3)).join(",")}) * s * (.1 + 1.5 * a * a * 1.6) * ph * uK * uEV * uD.z * exp(-d * uHaze) * smoothstep(.3, 1.6, d), 1.);
+            vec3 v = normalize(vW - cameraPosition); float mu = dot(v, vec3(${(-LEAN[0] * 0).toFixed(1)}, 1., 0.)), ph = .55 + .75 * mu * mu + .5 * max(mu, 0.); gl_FragColor = vec4(vec3(${SUN_LIGHT.toArray().map((x) => x.toFixed(3)).join(",")}) * s * (.1 + 1.5 * a * a * 1.6) * ph * uK * uEV * uD.z * exp(-d * uHaze) * smoothstep(.3, 5.5, d), 1.);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }` })); m.frustumCulled = false; m.renderOrder = 6; m.name = "beam"; this.group.add(m); this.slices.push({ mesh: m, box, n: N });
@@ -51,7 +51,7 @@ export class Sunlight {
       d0 = Math.max(d0, 0.25); s.mesh.visible = d1 > d0; if (!s.mesh.visible) continue; const u = (s.mesh.material as THREE.ShaderMaterial).uniforms, T = Math.tan((cam.fov * Math.PI) / 360) * d1, A = T * cam.aspect; (u.uR.value as THREE.Vector4).set(Math.max(x0, -A), Math.min(x1, A), Math.max(y0, -T), Math.min(y1, T)); (u.uD.value as THREE.Vector4).set(d0, d1, ((d1 - d0) / s.n) * DENSE, 0); s.mesh.visible = x0 < A && x1 > -A && y0 < T && y1 > -T; } }
   dispose() { this.map.dispose(); this.lit.dispose(); this.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material)?.dispose?.(); }); }
 }
-const WATER0 = -0.05, DENSE = 0.017;
+const WATER0 = -0.05, DENSE = 0.0135;
 void LIGHT_SCALE;
 /** A camera that looks along the sun: across the picture is where its light lands on the ground, into it is the height. */
 export function lying(at: THREE.Vector4, ys: THREE.Vector2): THREE.Camera {

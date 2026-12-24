@@ -61,7 +61,22 @@ for p, n, m in zip(Q, NN, MM):
     if q < .16 and R.random() < .8: L = u(.10, .5) * (2 if R.random() < .1 else 1); y - L > 2.9 and out["straw"].append(r3(x, y + .02, z, L, u(.010, .024)))
 R.shuffle(out["straw"]); out["straw"] = out["straw"][:900]
 # ---- mushrooms that shine: clumps on the damp foot of the walls, on roots, more of them where it is dark
+# (first the ways between the halls: a clump every few steps, left and right, or one would walk in the dark)
+def clump(p, n, c, k, e):
+    for j in range(k):
+        a, rr = u(0, 6.28), .06 + .5 * u(0, 1) ** 1.6; t = np.cross(n, (0, 0, 1.)); t /= np.linalg.norm(t) + 1e-6; b = np.cross(n, t); q = p + t * math.cos(a) * rr + b * math.sin(a) * rr
+        for _ in range(6): f = G.field([q])[0]; g = np.array([G.field([q + e_])[0] - G.field([q - e_])[0] for e_ in np.eye(3) * .02]) / .04; q = q - g * f / max(.3, float(g @ g))
+        g /= np.linalg.norm(g) + 1e-6; s = u(.35, 1.2) * (1 - rr * .7); out["mush"].append(r3(*q, *g, s, c, u(0, 6.28)))
+    glow.append([*r3(*(p + n * .16)), .16, .07, list(COL[c]), round(k * e, 2)])
 COL = [(.20, .95, .85), (.25, .70, 1.0), (.42, 1.0, .50), (1.0, .72, .30), (.95, .50, .85)]; want = {0: 13, 1: 34, 2: 14, 3: 9, 4: 14}[i]; Q, NN, MM = spots(40000); made = []
+for q in P["passages"][:5]:
+    L = math.hypot(q["bx"] - q["ax"], q["bz"] - q["az"]); m_ = int(L / 3.4); nx, nz = -(q["bz"] - q["az"]) / L, (q["bx"] - q["ax"]) / L
+    for j in range(m_ + 1):
+        t = (j + .5) / (m_ + 1); s_ = 1 if j % 2 else -1; x, z = q["ax"] + (q["bx"] - q["ax"]) * t + nx * s_ * (q["w"] / 2 - .35), q["az"] + (q["bz"] - q["az"]) * t + nz * s_ * (q["w"] / 2 - .35)
+        if G.cell_of(x, z) != i or shore(x, z) < .2 or (i == 0 and z > -10 and z < 3 and x > 0): continue
+        near = np.flatnonzero((np.hypot(Q[:, 0] - x, Q[:, 2] - z) < .8) & (NN[:, 1] > .25) & (Q[:, 1] < 1.3) & (MM[:, 7] < .1))
+        if len(near) == 0 or not free(Q[near[0]][0], Q[near[0]][2], 1.5, .5): continue
+        p = Q[near[0]]; made.append(p); clump(p, NN[near[0]], int(R.choice(3)), int(u(6, 10)), .14 if i == 0 else .34)
 for p, n, m in zip(Q, NN, MM):
     if len(made) >= want: break
     x, y, z = p; ins = G.inside(x, z); onroot = m[3] > .6 and garden and y < 3.2
@@ -73,7 +88,7 @@ for p, n, m in zip(Q, NN, MM):
         a, rr = u(0, 6.28), .06 + .5 * u(0, 1) ** 1.6; t = np.cross(n, (0, 0, 1.)); t /= np.linalg.norm(t) + 1e-6; b = np.cross(n, t); q = p + t * math.cos(a) * rr + b * math.sin(a) * rr
         for _ in range(6): f = G.field([q])[0]; g = np.array([G.field([q + e])[0] - G.field([q - e])[0] for e in np.eye(3) * .02]) / .04; q = q - g * f / max(.3, float(g @ g))
         g /= np.linalg.norm(g) + 1e-6; s = u(.35, 1.25) * (1 - rr * .7); out["mush"].append(r3(*q, *g, s, c, u(0, 6.28)))
-    glow.append([*r3(*(p + n * .16)), .16, .07, list(COL[c]), round(k * (.16 if i == 0 else .55), 2)])
+    glow.append([*r3(*(p + n * .16)), .16, .07, list(COL[c]), round(k * (.16 if i == 0 else .30), 2)])
 # ---- lilies on the still water
 for p in P["pools"]:
     if p.get("deck") or G.cell_of(p["x"], p["z"]) != i or p["rx"] < 2.5: continue
@@ -89,18 +104,18 @@ if i == 3:
         t = np.cross(n, (.3, .1, 1.)); t /= np.linalg.norm(t); b = np.cross(n, t)
         for j in range(k):
             a, big = u(0, 6.28), j < 3; ln = u(.12, .55) if big else u(.4, 1.1); d = n + (t * math.cos(a) + b * math.sin(a)) * ln; d /= np.linalg.norm(d); r = u(.0, .16) if big else u(.1, .42); h = s * (u(.9, 1.7) if big else u(.22, .7)); q = np.array([x, y, z]) + (t * math.cos(a) + b * math.sin(a)) * r * min(s, 1) - n * .1; out["crystal"].append(r3(*q, *d, h, h * u(.085, .13) + .02, c, u(0, 6.28)))
-        glow.append([*r3(*(np.array([x, y, z]) + n * s * .55)), .2 * s, .45 * s, list(CRY[c]), 3.2])
+        glow.append([*r3(*(np.array([x, y, z]) + n * s * .55)), .2 * s, .45 * s, list(CRY[c]), 2.2])
     for c in P["circles"]:
         if c["r"] == .5: nest(c["x"], 0, c["z"], np.array([0, 1., 0]), u(.75, 1.35), int(R.integers(4)), 16)
     Q, NN, MM = spots(9000); q0 = []
     for p, n, m in zip(Q, NN, MM):
         if len(q0) < 34 and m[7] < .1 and p[1] > .4 and p[1] < 8 and free(p[0], p[2], 2.2) and all(np.linalg.norm(p - q) > 2.0 for q in q0) and abs(n[1]) < .8: q0.append(p); nest(*p, n, u(.25, .6), int(R.integers(4)), 9)
     # glow-worms: points of light all over the roof, and their threads with drops on them
-    Q, NN, MM = spots(26000)
+    Q, NN, MM = spots(40000)
     for p, n, m in zip(Q, NN, MM):
-        if n[1] < -.3 and p[1] > 4.2 and len(out["dot"]) < 900: out["dot"].append(r3(*(p + n * .03), u(.4, 1.3)))
+        if n[1] < -.3 and p[1] > 4.2 and len(out["dot"]) < 1500: out["dot"].append(r3(*(p + n * .03), u(.4, 1.3)))
         if n[1] < -.75 and p[1] > 5.5 and R.random() < .10 and len(out["worm"]) < 260: L = min(p[1] - 3.2, u(.5, 1.6) * (2.4 if R.random() < .15 else 1)); out["worm"].append(r3(*p, L, u(0, 99)))
-    for q in out["dot"][::14]: glow.append([q[0], q[1] - .1, q[2], .16, .1, [.35, .85, 1.0], 4.0])
+    for q in out["dot"][::5]: glow.append([q[0], q[1] - .35, q[2], .07, .07, [.35, .85, 1.0], .35])
 # ---- the Yaxche's flowers: strands of them hang from its boughs over the lake
 if i == 4:
     t = P["trees"][1]

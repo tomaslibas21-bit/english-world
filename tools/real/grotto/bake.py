@@ -32,8 +32,8 @@ def rocks(sc, skip=()):
         if j in skip or (I >= 0 and abs(j - I) > 1): continue
         d = load(f"cell-{j}"); d is not None and L.rock(d["V"], d["F"], name=f"rock{j}")
 if what == "light":
-    S = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; sc, sun = baker(int(sys.argv[4]) if len(sys.argv) > 4 else 40); d = load(f"cell-{I}"); h = load(f"fine-{I}"); hi = L.rock(h["V"], h["F"], name="fine"); del h; rocks(sc, (I,)); glows(range(max(0, I - 1), min(5, I + 2)))
-    lo = L.obj("low", d["V"], d["F"], (.5, .5, .5), uv=d["UV"]); im = image(S, S); target(lo, im); out = go(sc, sun, lo, [hi], im, use_selected_to_active=True, cage_extrusion=.10, max_ray_distance=.35, margin=0); np.save(f"{G.TMP}/light-{I}.npy", out.astype(np.float32))
+    S = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; sc, sun = baker(int(sys.argv[4]) if len(sys.argv) > 4 else 40); X = sys.argv[5] if len(sys.argv) > 5 else ""; d = load(f"cell-{I}{X}"); h = load(f"fine-{I}"); hi = L.rock(h["V"], h["F"], name="fine"); del h; rocks(sc, (I,)); glows(range(max(0, I - 1), min(5, I + 2)))
+    lo = L.obj("low", d["V"], d["F"], (.5, .5, .5), uv=d["UV"]); im = image(S, S); target(lo, im); out = go(sc, sun, lo, [hi], im, use_selected_to_active=True, cage_extrusion=.10, max_ray_distance=.35, margin=0); np.save(f"{G.TMP}/light-{I}{X}.npy", out.astype(np.float32))
 else:
     # small looking plates in the air, seen by nobody: six at each place, one a texel
     if what == "room":

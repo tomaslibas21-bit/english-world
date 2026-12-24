@@ -13,14 +13,14 @@ export const LIGHT_SCALE = 3.0, WATER = -0.05, LAMPS = 6, FEET = 3;
 
 export interface Shared {
   uTime: { value: number }; uSunMap: { value: THREE.Texture }; uSunAt: { value: THREE.Vector4 }; uSunY: { value: THREE.Vector2 }; uSunOn: { value: number };
-  uLamp: { value: THREE.Vector4[] }; uLampC: { value: THREE.Vector3[] }; uFeet: { value: THREE.Vector4[] }; uHaze: { value: number }; /** how wide the eyes stand open down here: everything is this much brighter */ uEV: { value: number }; uWalkMap: { value: THREE.Texture }; uWalkAt: { value: THREE.Vector4 }; uWalkY: { value: THREE.Vector2 };
+  uLamp: { value: THREE.Vector4[] }; uLampC: { value: THREE.Vector3[] }; uFeet: { value: THREE.Vector4[] }; uHaze: { value: number }; /** how wide the eyes stand open down here: everything is this much brighter */ uEV: { value: number }; /** how far the great tree has come into flower */ uHeart: { value: number }; uWalkMap: { value: THREE.Texture }; uWalkAt: { value: THREE.Vector4 }; uWalkY: { value: THREE.Vector2 };
   /** where the sun strikes the water: its light plays on the walls round it (x, z, radius, strength) */ uPlay: { value: THREE.Vector4[] };
 }
 /** (a stand-in has to be a real depth picture too) */
 const blankShadow = (r: THREE.WebGLRenderer) => { const t = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType), rt = new THREE.WebGLRenderTarget(4, 4, { depthTexture: t }), k = r.getRenderTarget(); t.compareFunction = THREE.LessEqualCompare; r.setRenderTarget(rt); r.clear(); r.setRenderTarget(k); return t; };
 export function shared(r: THREE.WebGLRenderer): Shared {
   const none = blankShadow(r);
-  return { uTime: { value: 0 }, uSunMap: { value: none }, uSunAt: { value: new THREE.Vector4(1e6, 1e6, 1, 1) }, uSunY: { value: new THREE.Vector2(20, 1 / 24) }, uSunOn: { value: 0 }, uLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) }, uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4(0, -99, 0, 0.3)) }, uHaze: { value: 0.009 }, uEV: { value: 6.6 }, uWalkMap: { value: none }, uWalkAt: { value: new THREE.Vector4(1e6, 1e6, 1, 1) }, uWalkY: { value: new THREE.Vector2(3, 0.25) }, uPlay: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] } };
+  return { uTime: { value: 0 }, uSunMap: { value: none }, uSunAt: { value: new THREE.Vector4(1e6, 1e6, 1, 1) }, uSunY: { value: new THREE.Vector2(20, 1 / 24) }, uSunOn: { value: 0 }, uLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) }, uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4(0, -99, 0, 0.3)) }, uHaze: { value: 0.0075 }, uEV: { value: 6.6 }, uHeart: { value: 0 }, uWalkMap: { value: none }, uWalkAt: { value: new THREE.Vector4(1e6, 1e6, 1, 1) }, uWalkY: { value: new THREE.Vector2(3, 0.25) }, uPlay: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] } };
 }
 export const roomUniforms = (t: THREE.Data3DTexture, r: RoomInfo) => ({ uRoom: { value: t }, uRoomO: { value: new THREE.Vector3(...r.o) }, uRoomS: { value: new THREE.Vector3(1 / (r.n[0] * r.s[0]), 1 / (r.n[1] * r.s[1]), 1 / (r.n[2] * r.s[2])) }, uRoomH: { value: r.n[1] } });
 
@@ -31,7 +31,7 @@ export const lightGlsl = (taps: number) => `
 uniform highp sampler3D uRoom; uniform vec3 uRoomO, uRoomS; uniform float uRoomH; uniform float uTime, uHaze, uSunOn; uniform highp sampler2DShadow uSunMap; uniform vec4 uSunAt; uniform vec2 uSunY; uniform highp sampler2DShadow uWalkMap; uniform vec4 uWalkAt; uniform vec2 uWalkY; uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampC[${LAMPS}]; uniform vec4 uFeet[${FEET}];
 const vec3 SUND = vec3(${SUN_DIR.toArray().map((v) => v.toFixed(6)).join(",")}), SUNL = vec3(${SUN_LIGHT.toArray().map((v) => v.toFixed(4)).join(",")});
 // (a little steeper than it was written down: dark corners stay dark)
-vec3 lit3(vec3 c){ return c * c * c * sqrt(c) * ${LIGHT_SCALE.toFixed(1)}; }
+vec3 lit3(vec3 c){ c *= c; return c * c * ${(LIGHT_SCALE * 1.73).toFixed(2)}; }
 vec3 face(vec3 q, float f){ float y = clamp(q.y * uRoomH, .5, uRoomH - .5) + 1.; return lit3(texture(uRoom, vec3(q.x, (f + y / (uRoomH + 2.)) / 6., q.z)).rgb); }
 vec3 roomAt(vec3 W){ return clamp((W - uRoomO) * uRoomS, .002, .998); }
 vec3 air6(vec3 W, vec3 N){ vec3 q = roomAt(W), n = N * N; return n.x * face(q, N.x > 0. ? 0. : 1.) + n.y * face(q, N.y > 0. ? 2. : 3.) + n.z * face(q, N.z > 0. ? 4. : 5.); }

@@ -9,7 +9,7 @@ inside, roofY = lib.inside, lib.roofY
 # the way the sun comes in: metres it moves in x and z for each metre it falls
 SUN = (0.25, 0.10)
 # the openings to the day: x, z, radius, height they begin at (their own hall's roof)
-EYES = [(P["eye"]["x"], P["eye"]["z"], 4.1), (P["eye2"]["x"], P["eye2"]["z"], 1.75), (-17, -62, .95), (-10.2, -69.5, .75), (-22.2, -58.6, .65), (-13, -99, .7), (2, -105, .8), (-2, -96, .5), (15, -139, .6), (6.4, -179, 2.2), (8, -172, .8), (3, -184.6, .8), (11, -183, .7)]
+EYES = [(P["eye"]["x"], P["eye"]["z"], 4.1), (P["eye2"]["x"], P["eye2"]["z"], 1.75), (-17, -62, .95), (-10.2, -69.5, .75), (-22.2, -58.6, .65), (-13, -99, 1.0), (2, -105, 1.15), (-2, -96, .7), (15, -139, .6), (6.4, -179, 2.2), (8, -172, .8), (3, -184.6, .8), (11, -183, .7)]
 EYES = [(x, z, r, 0.) for x, z, r in EYES]; TALL = 5.6
 # low ways out: the cave's mouth behind the water one came through, the cleft
 TUN = [(0, 11, 0, 19.5, 2.1, -2.7, .75, 0), (8.6, -2.05, 13.6, -3.3, .42, -.1, 3.3, 0)]
@@ -112,6 +112,9 @@ def furnish():
                 o = 1.40 + u(-.07, .12); x, z = ax + (bx - ax) * t / L + nx * s * o, az + (bz - az) * t / L + nz * s * o
                 if inside(x, z) < .3 or pool(x, z, .3) or pathd(x, z) < 1.25 or R.random() < .10: continue
                 q = u(.07, .17) if R.random() < .7 else u(.18, .30); x += nx * s * (q - .15) + u(-.05, .05); z += nz * s * (q - .15) + u(-.05, .05); block(x, q * u(-.25, .25), z, q * u(1, 1.6), q * u(.6, 1.0), q * u(.8, 1.3), .035)
+    # ---- the stones in the heart's lake (the game's own places)
+    I = V["island"]
+    for i in range(9): a = i / 9 * 2 * math.pi; r = I["r"] + 1.6 + (i % 2) * 1.5; block(I["x"] + math.cos(a) * r, -.03, I["z"] + math.sin(a) * r, .56, .25, .46)
     # ---- stones lying about, more of them by the water
     for i in range(1500):
         x, z = u(-34, 34), u(-198, 12); d = inside(x, z)

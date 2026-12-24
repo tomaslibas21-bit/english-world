@@ -1,11 +1,14 @@
 """Shapes one cell of the grotto (0 to 4) and lays its skin out for the light map:
-GROTTO=dir python3 shape.py CELL [step 0.06] [triangles 100000]   ->  dir/fine-CELL.npz (for the bake), dir/cell-CELL.npz"""
+GROTTO=dir python3 shape.py CELL [step 0.06] [triangles 100000]   ->  dir/fine-CELL.npz (for the bake), dir/cell-CELL.npz; a fourth word -s: the same for phones"""
 import sys, time, numpy as np
 import cave as G
 import pyfqmr
 i = int(sys.argv[1]); step = float(sys.argv[2]) if len(sys.argv) > 2 else .06; N = int(sys.argv[3]) if len(sys.argv) > 3 else 185000; t = time.time()
-G.place(G.furnish()); V, F = G.cell(i, step); print("fine", len(V), len(F), round(time.time() - t), "s", flush=True)
-np.savez(f"{G.TMP}/fine-{i}.npz", V=V.astype(np.float32), F=F.astype(np.int32))
+SFX = sys.argv[4] if len(sys.argv) > 4 else ""  # ("-s": a simpler one for phones, from the fine shape that is there already)
+G.place(G.furnish())
+if SFX: d = np.load(f"{G.TMP}/fine-{i}.npz"); V, F = d["V"].astype(np.float64), d["F"]
+else: V, F = G.cell(i, step); np.savez(f"{G.TMP}/fine-{i}.npz", V=V.astype(np.float32), F=F.astype(np.int32))
+print("fine", len(V), len(F), round(time.time() - t), "s", flush=True)
 T = V[F]; c = T.mean(1); tn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); g = np.stack([G.field(c + e) - G.field(c - e) for e in np.eye(3) * .02], -1); F = F[:, ::-1] if (tn * g).sum() < 0 else F
 # simpler where nobody comes near, finer along the way, finest on cut stone (their seams stay as they are)
 _, m = G.field(c, True); xz = np.array(G.P["sacbe"]); pd = np.full(len(c), 99.)
@@ -34,7 +37,8 @@ e1, e2 = uv[f[:, 1]] - uv[f[:, 0]], uv[f[:, 2]] - uv[f[:, 0]]; area = np.abs(e1[
 cid = np.ascontiguousarray(key[:, 1], np.int32); uv = np.ascontiguousarray(uv, np.float32); f = np.ascontiguousarray(f); lib = C.CDLL(f"{G.TMP}/charts.so"); out = np.zeros_like(uv); tpu *= 1.02; assert tpu > 1
 while not lib.layout(q(uv), q(cid), len(uv), q(f), len(f), int(cid.max()) + 1, C.c_float(tpu), 2048, C.c_float(1.6), q(out)): tpu *= .97
 print("texels a metre", round(tpu, 1), round(time.time() - t), "s", flush=True); vm, F2, uv = np.arange(len(v)), f, out / 2048.; area = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1).sum() / 2
-np.savez(f"{G.TMP}/cell-{i}.npz", V=v[vm].astype(np.float32), N=n[vm].astype(np.float32), M=m[vm].astype(np.float32), UV=uv.astype(np.float32), F=F2.astype(np.int32)); print("area", round(area), "verts", len(vm), "tris", len(F2), round(time.time() - t), "s")
+np.savez(f"{G.TMP}/cell-{i}{SFX}.npz", V=v[vm].astype(np.float32), N=n[vm].astype(np.float32), M=m[vm].astype(np.float32), UV=uv.astype(np.float32), F=F2.astype(np.int32)); print("area", round(area), "verts", len(vm), "tris", len(F2), round(time.time() - t), "s")
+if SFX: sys.exit()
 # the air's own light is worked out at places so far apart (metres), over the whole cell
 import json
 a, b = v[f].reshape(-1, 3).min(0), v[f].reshape(-1, 3).max(0); a[1], b[1] = -.4, min(b[1], G.P["chambers"][i]["ceil"] + 3.4); st = np.array([1.2, 1.15, 1.2]); num = np.ceil((b - a) / st).astype(int); json.dump({"n": num.tolist(), "o": [round(float(x), 3) for x in a], "s": st.tolist()}, open(f"{G.TMP}/room-{i}.json", "w")); print("room", num)
