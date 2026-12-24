@@ -13,7 +13,7 @@ import { castSkin, castTuft, skins, tongueShape } from "./cast/face";
 import { castHair, type HairMotion } from "./cast/hair";
 import { mug } from "./cast/hold";
 import { Life, type Place, type Work } from "./cast/life";
-import { lamp, lit, setLamp } from "./cast/lamp";
+import { lamp, lit, setLamp, type Lamp } from "./cast/lamp";
 import { looseHair } from "./cast/locks";
 import { drapedCloth } from "./cast/drape";
 import { castCloth } from "./cast/wear";
@@ -23,6 +23,7 @@ import { PEOPLE } from "./cast/people";
 export interface Npc {
   root: THREE.Group; /** the head's bone: where a camera looks */ head: THREE.Object3D; own: OwnShadow; tris: number; /** triangles, part by part */ parts: Record<string, number>; /** whose eyes they meet (the camera's, if nobody's) */ look: THREE.Vector3 | null;
   /** where they are, what they do meanwhile, whether you are speaking (they nod then) */ life: Life; place: Place; work: Work; listen: boolean;
+  /** out of doors: sets the lamp on them (indoors the room does) */ light: ((K: Lamp) => void) | null;
   /** fixed expressions, for pictures */ fix: Record<string, number> | null;
   say(s: Speech | null, clock?: () => number): void; update(dt: number, cam: THREE.PerspectiveCamera, height: number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void;
 }
@@ -61,10 +62,10 @@ async function figure(renderer: THREE.WebGLRenderer, tier: Tier, id: string, fie
 function awake({ root, bones, HD, skeleton, own, px, tris, parts, life, jaw, eyes, moved, singles, lines, names, mo, k, K }: Awaited<ReturnType<typeof figure>>, field?: Field): Npc {
   const v = new THREE.Vector3(), lag = new THREE.Vector3(), vel = new THREE.Vector3(), was = new THREE.Vector3(), now = new THREE.Vector3(); let first = true, by: number[] = [NaN, 0, 0], shines = false; const keep = new THREE.Vector3(); own.uniforms.ownR.value.multiplyScalar(3);
   const self: Npc = {
-    root, head: bones[HD], own, tris, parts, life, look: null, fix: null, get place() { return life.place; }, set place(p) { life.place = p; }, get work() { return life.work; }, set work(w) { life.work = w; }, get listen() { return life.listen; }, set listen(l) { life.listen = l; },
+    root, head: bones[HD], own, tris, parts, life, look: null, light: null, fix: null, get place() { return life.place; }, set place(p) { life.place = p; }, get work() { return life.work; }, set work(w) { life.work = w; }, get listen() { return life.listen; }, set listen(l) { life.listen = l; },
     say(s, clock) { life.say(s, clock); },
     update(dt, cam, h) {
-      px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / h; { const q = root.position, r = root.rotation.y, six = field?.u?.uFieldSix.value ?? 0; if (!(Math.abs(by[0] - q.x) + Math.abs(by[1] - q.z) < 0.3 && Math.abs(by[2] - r) < 0.3 && by[3] === six)) { by = [q.x, q.z, r, six]; shines = setLamp(K, field, q.x, q.z, r); } } life.look = self.look; life.update(dt, root, v.setFromMatrixPosition(cam.matrixWorld)); const set = self.fix ? { ...self.fix } : life.face; names.forEach((nm, i) => { for (const o of moved) o.morphTargetInfluences![i] = (set[nm] ?? 0) * k; });
+      px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / h; { const q = root.position, r = root.rotation.y, six = field?.u?.uFieldSix.value ?? 0; if (!(Math.abs(by[0] - q.x) + Math.abs(by[1] - q.z) < 0.3 && Math.abs(by[2] - r) < 0.3 && by[3] === six)) { by = [q.x, q.z, r, six]; shines = setLamp(K, field, q.x, q.z, r); } if (self.light) { self.light(K); shines = true; } } life.look = self.look; life.update(dt, root, v.setFromMatrixPosition(cam.matrixWorld)); const set = self.fix ? { ...self.fix } : life.face; names.forEach((nm, i) => { for (const o of moved) o.morphTargetInfluences![i] = (set[nm] ?? 0) * k; });
       const op = set.open ?? 0; for (const [o, d] of jaw) o.position.set(d[0] * k * op, d[1] * k * op, d[2] * k * op); eyes.forEach((e, i) => e.rotation.set(-life.eye.y, life.eye.x + (i ? 0.02 : -0.02), 0)); root.updateMatrixWorld(true); { const c = cam.matrixWorld.elements, q = root.position, near = Math.hypot(c[12] - q.x, c[14] - q.z) < 4.5; for (const o of singles) o.visible = near; /* (single hairs: only from near) */ }
       // (hair comes after the head, and settles)
       mo.time.value += dt; now.set(0, -0.2, 0).applyMatrix4(bones[HD].matrixWorld); root.worldToLocal(now); if (first) was.copy(now); first = false; v.copy(was).sub(now).multiplyScalar(0.9); was.copy(now); lag.add(v); vel.addScaledVector(lag, -90 * dt).multiplyScalar(Math.exp(-dt * 7)); lag.addScaledVector(vel, dt); const l = lag.length(); if (l > 0.03) lag.multiplyScalar(0.03 / l); mo.swing.value.copy(lag);

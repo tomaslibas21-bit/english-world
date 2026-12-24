@@ -26,6 +26,7 @@ import { BETO_DEAL_Z, BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaShot, TONA
 import {
   BETOS_STAND, LEARNER_SEAT, LOTERIA_APPROACH, LOTERIA_BULBS, LOTERIA_HOLDER, TABLE_SEAT, TONAS_SEAT,
 } from "./location";
+import type { LoteriaView } from "../real/games/loteria";
 import { cardsNeeded, listenStage, LoteriaRoundState, roundKind, SIDE } from "./logic";
 import { CallerCardFace } from "./scene";
 import { loteriaNames, loteriaUi, resetLoteriaUi, useLoteria, type CardLabel, type Phase } from "./store";
@@ -142,6 +143,14 @@ export class LoteriaMode implements GameMode {
   get active() { return !!this.starting || this.stage !== null; }
   get camera() { return this.stage ? "stage" as const : undefined; }
   controlsNpc(id: string) { return id === TONA && this.stage !== null; }
+  /** What is on the table, for whoever draws it (real/games/loteria.ts). */
+  get view(): LoteriaView | null {
+    const { stage, run } = this, round = run?.round;
+    return stage && round ? {
+      beto: stage.beto, tona: stage.tona, card: round.current, hidden: round.faceDown, score: run!.phase === "score", calls: round.called.length,
+      board: round.board, covered: round.covered, hers: round.neighbor, hersCovered: round.neighborCovered,
+    } : null;
+  }
   event(name: string) { if (name === this.id) return this.id; }
 
   start(option?: string) {

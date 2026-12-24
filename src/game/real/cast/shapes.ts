@@ -21,7 +21,7 @@ export interface Shapes {
 const rest0 = () => new Promise<void>((ok) => setTimeout(ok));
 /** `at`: where the cast's files are; `breathe`: lets the page draw between two steps (only of use where it runs on the page itself). */
 export async function shapesOf(tier: Tier, id: string, at: string, breathe: () => Promise<void> = rest0): Promise<Shapes> {
-  const pc = tier === "pc", look = PEOPLE[id], [net, sewn] = await Promise.all([Net.load(`${at}cast.bin`), look.wear.draped ? fetchDraped(`${at}${id}-wear.bin`) : null]), who = await net.person(`${at}${id}.bin`), I = net.info, J = who.marks.joints, HD = net.bone("head"), hj = J[HD]; await breathe();
+  const pc = tier === "pc", look = PEOPLE[id], [net, sewn] = await Promise.all([Net.load(`${at}cast.bin`), look.wear.draped ? fetchDraped(`${at}${id}-wear.bin`) : null]), who = await net.person(`${at}${look.body ?? id}.bin`), I = net.info, J = who.marks.joints, HD = net.bone("head"), hj = J[HD]; await breathe();
   // ---- skin: the head, which has expressions, and the rest, which has none. Fine where one looks from near (the face; on computers the
   // arms too), the net's own faces elsewhere, on the same points, one row over the other so that no gap opens
   const P = net.part("skin", 1), P0 = net.part("skin", 0), p = net.put(P, who.p), n = normals(P.surf, p), n0 = P0.surf.n * 3, C: Part = { ...P0, q: P.q.slice(0, n0) as F32 }, armOf = (i: number) => { let a = 0; for (let j = 0; j < 4; j++) { const b = P.si[i * 4 + j]; if ((b > 6 && b < 10) || (b > 14 && b < 18) || b > 21) a += P.sw[i * 4 + j]; } return a; };
