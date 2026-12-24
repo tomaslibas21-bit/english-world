@@ -36,7 +36,8 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
 ];
 // What one needs between the title page and the first talk (from a list of requests): it comes down while the title page is still being filled in.
 const START = {
-  both: ["assets/pc-fleet.bin", ..."Game cinematic veil seat riders shore characters util phraseEntries openSea world ads-pc rooms-1 cast parts food machines carModelLoader GLTFLoader style water logic talks-s65".split(" ").map((n) => `assets/${n}.js`),
+  code: "Game cinematic veil seat riders shore characters world ads-pc rooms-1 cast carModelLoader GLTFLoader talks-s65".split(" "), // (and whatever these import)
+  both: ["assets/pc-fleet.bin",
     "real/rigo.bin", "real/hero-man.bin", "real/cast/cast.bin", "real/rooms/airport-f.webp", "real/field.webp", "real/man-skin.webp", "real/woman-skin.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
   pc: ["real/veil/sea.webp", "real/cars/bus.bin", "real/folk.bin", "real/rooms/airport.webp", "real/cast/skin.webp", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp"],
   phone: ["real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/folk-s.bin", "real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp"],
@@ -63,7 +64,9 @@ for (const [name, q] of packs) {
 }
 
 // index.html: its own title, what the page is, and the helper before everything else
-const have = new Set(all), start = Object.fromEntries(Object.entries(START).map(([k, l]) => [k, l.filter((p) => { if (!have.has(p)) console.log("START names a file that isn't there:", p); return have.has(p); })]));
+const have = new Set(all), { code, ...ahead } = START, todo = code.map((n) => `assets/${n}.js`), pieces = new Set();
+while (todo.length) { const p = todo.shift(); if (pieces.has(p) || p === "assets/index.js") continue; pieces.add(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
+ahead.both.push(...pieces); const start = Object.fromEntries(Object.entries(ahead).map(([k, l]) => [k, l.filter((p) => { if (!have.has(p)) console.log("START names a file that isn't there:", p); return have.has(p); })]));
 const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
 const about = "Puerto Colibrí is a game for learning Spanish: a small Mexican beach town in warm afternoon light that one walks through as in an open-world adventure game. One lands at the airport, talks with officers, café owners and neighbours in Spanish, and does errands for them. There are small games too: billiards, a shift as a barista, surfing. This page shows the town in its new, realistic look.";
 let html = read("index.html").toString("utf8"); const change = (a, b) => { if (!html.match(a)) throw new Error(`index.html has no ${a}`); html = html.replace(a, b); };

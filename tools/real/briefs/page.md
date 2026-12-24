@@ -15,13 +15,16 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
    The second one writes the page (`o/`), its list (`o.json`) and says which files have to be sent and which removed. "new folders without a rule of their own" and "START names a file
    that isn't there" want a look into `RULES` and `START` in `pack_game.mjs`.
 2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
-   `--phone`. ERRORS must be 0 and every talk go on by itself.
-3. Send only what has changed: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`; index.html and the code in the first call.
+   `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
+   that wait for each other say so).
+3. Send only what has changed, all in one call if it fits: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`. (`list_files` gives the
+   page's own files with their checksums: the first 16 signs of each are those in `o.json`.)
 4. Copy `o.json` to `tools/real/page-sent.json` and share it.
 
 ## What the host allows (measured 24 December)
 
-- A version holds at most 512 files, one call 256 (removed ones count), 64 MiB, 32 MiB a file. Hence the packs (`x/*.json`) and the bundles of conversations and rooms (`page.config.mjs`).
+- A version holds at most 512 files, one call 256 (removed ones count), 64 MiB, 32 MiB a file. Hence the packs (`x/*.json`) and the code in fewer,
+  larger files (`plan` in `page.config.mjs`); on 24 December 374 were used.
 - Served as they are: html js css json webp png svg mp3 wav woff2 ttf. Not: bin, glb. Base64 in json costs its full third on the way (the host's gzip doesn't shrink it), so what the first minute needs
   stays webp, mp3 or woff2 where it can.
 - Every version has an address of its own: nothing old stays in a browser's store, and names need no hash.

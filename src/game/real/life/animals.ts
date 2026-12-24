@@ -9,7 +9,7 @@ import { Yard, type Habit } from "./yard";
 import { Shade, loadZoo, type Beast } from "./zoo";
 
 export async function makeAnimals(K: LifeKit): Promise<Part> {
-  const zoo = await loadZoo(`${K.at}life${K.tier === "pc" ? "" : "-s"}.${K.at.startsWith("./") && !import.meta.env.DEV ? "json" : "bin"}`), group = new THREE.Group(), Y = new Yard(K), own: Habit[] = [], breath = () => new Promise<void>((ok) => setTimeout(ok, 0)); group.name = "animals";
+  const zoo = await loadZoo(`${K.at}life${K.tier === "pc" ? "" : "-s"}.bin`), group = new THREE.Group(), Y = new Yard(K), own: Habit[] = [], breath = () => new Promise<void>((ok) => setTimeout(ok, 0)); group.name = "animals";
   for (const make of [() => dogs(K, Y, zoo, group), () => cats(K, Y, zoo), () => pigeons(K, Y, zoo), () => grackles(K, Y, zoo), () => gulls(K, Y, zoo), () => pelicans(K, zoo), () => iguanas(K, zoo), () => crabs(K, Y, zoo, group), () => moths(K, zoo)]) { const h = make(); own.push(h); group.add(h.herd.group); await breath(); }
   const shade = new Shade(K.tier === "pc" ? 9000 : 5000, K.tier === "pc" ? 13000 : 7000); group.add(shade.under); const near: Beast[] = [], see = new THREE.Frustum(), m = new THREE.Matrix4(), floors = new Map<Beast, Habit>(); for (const h of own) for (const b of h.herd.all) floors.set(b, h); const floor = (b: Beast) => floors.get(b)!.floor(b), R = K.tier === "pc" ? 20 : 14;
   return { group, shade: shade.mesh, own,
