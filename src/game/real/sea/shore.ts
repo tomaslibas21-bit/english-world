@@ -63,7 +63,7 @@ export class Shore {
     const hero = this.T.hero, z = v.z; this.wet.dry(dt); if (this.on ? z > OFF && !B.ride : z < ON) this.show(!this.on); if (!this.on) { if (this.busy) this.rest(); return false; }
     const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.acc += dt; const surf = W.at(v.x, v.z).y, deep = surf - floor;
     const ride = B.ride?.kind === "boat" ? B.ride : null, was = this.busy; this.dive = near(this.dive, B.dive > 0.35 ? 1 : 0, dt, 3.5); if (!was) this.since = 0; if (fresh) { this.ready = false; this.was.copy(v); this.lastV = ride?.m.speed ?? 0; this.lastH = ride?.m.heading ?? heading; }
-    if (ride && z < -84 && !this.sent) { this.sent = true; void import("./run").then((m) => m.readyRun(this.T.renderer)); /* (the open sea may come next) */ }
+    if (ride && z < -76 && !this.sent) { this.sent = true; void import("./run").then((m) => m.readyRun(this.T.renderer)); /* (the open sea may come next) */ }
     if (ride) this.sail(dt, ride, B.step, v, heading, cam, h);
     else if (B.swim > 0.001) this.swim(dt, B, v, floor, surf, heading, speed, turn, cam, h);
     else { if (was) { this.who.leave(); } this.busy = false; this.aboard = 0; this.wet.off(this.water); this.wet.foot(floor); hero.root.position.set(v.x, floor, v.z); if (deep > 0.03) this.wade(dt, deep, surf, speed, v); else this.who.wade(0); }
