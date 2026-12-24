@@ -19,7 +19,7 @@ type Light = "room" | "sun" | "shade";
 // the light on people: outdoors the square's, indoors a window at the camera's right, a white ceiling, a warm floor (from +x, -x, above, below, +z, -z)
 const E = 1e-5, outF: Field = { map: light, at: new THREE.Vector4(-((26 - FIELD_AT.x) * FIELD_AT.z) / E, -((-17.8 - FIELD_AT.y) * FIELD_AT.w) / E, E, E) }, ROOM: [number, number, number][] = [[1.0, 0.95, 0.88], [0.27, 0.24, 0.205], [0.48, 0.455, 0.42], [0.21, 0.17, 0.13], [0.60, 0.565, 0.52], [0.18, 0.16, 0.14]], K = +(q.get("bright") ?? 1.5);
 const tiles = new THREE.DataTexture(new Uint8Array(ROOM.flatMap((c) => [...c.map((x) => Math.round(Math.sqrt(x) * 255)), 255])), 1, 6); tiles.magFilter = tiles.minFilter = THREE.NearestFilter; tiles.needsUpdate = true;
-const field: Field = { map: light, at: outF.at, u: { uField: { value: light }, uFieldAt: { value: outF.at }, uFieldK: { value: 9.42 }, uFieldSix: { value: 0 } } };
+const field: Field = { map: light, at: outF.at, u: { uField: { value: light }, uFlat: { value: light }, uFieldAt: { value: outF.at }, uFieldK: { value: 9.42 }, uFieldSix: { value: 0 } } };
 
 const scene = new THREE.Scene(), out = new THREE.Group(), room = new THREE.Group(), people = new THREE.Group(); scene.add(out, room, people); out.add(makeSky(clouds));
 const plain = (g: THREE.BufferGeometry, c: string, r = 0.9) => { const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: 0.9 })); o.receiveShadow = true; return o; };

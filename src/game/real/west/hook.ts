@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RuinsSummitView, type Summit } from "../../ruinsCamera";
 import type { Tier } from "../materials";
-import { fieldOf, type Field } from "../person";
+import { lightPeople, type Field } from "../person";
 import { breath, warm } from "../rooms/room";
 import type { Stage } from "../stage";
 import { Arrival } from "../arrive";
@@ -32,7 +32,7 @@ export class Out {
     await breath(); let was = true; stage.wider(-178, (on) => { if (on) { was = w.group.visible; w.group.visible = true; } else w.group.visible = was; w.detail.all(!on); w.far(on); }); await breath(); stage.again();
   }
   /** The learner's own field and ours are one set of numbers all people share: this place's when they are out here. */
-  light(town: Field | undefined, x: number) { if (!this.west?.field || !town) return; const on = this.lit ? x < -111 : x < -112.5; if (on === this.lit) return; this.lit = on; const u = fieldOf(town), f = on ? this.west.field : town; u.uField.value = f.map; u.uFieldAt.value = f.at; }
+  light(town: Field | undefined, x: number) { if (!this.west?.field || !town) return; const on = this.lit ? x < -111 : x < -112.5; if (on === this.lit) return; this.lit = on; lightPeople(town, on ? this.west.field : null); }
   /** How deep the cenote is at a place (m of water over its bed or its steps), or null: no water there. */
   depth(x: number, z: number): number | null { if (!this.west || Math.hypot(x - CEN.x, z - CEN.z) > 7.6) return null; const f = floor(x, z), d = f === null ? 0 : CEN.y - base(x, z) - f; return d > 0.02 ? d : null; }
   /** The learner in the cenote's water: true while they swim (then the figure is placed and posed there). */

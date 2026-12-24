@@ -3,9 +3,9 @@
 One line a job. Take the first free one: write `taken`, the date and the time, and push that before anything else. Done:
 write `done` and the time. When none of the others is free: the last line, which always stays free. The briefs are in this folder; the rules are in `../WORKING.md`.
 
-**The last hours (Friday, 25 December).** Every change of a fixed shape in a room or in the town needs new light, one to two minutes each on one computer, one after the other. So: **from 6:15 on no more changes of fixed shapes** (rooms,
-houses, ground, furniture; also not in files that all rooms share, `kit.ts`, `furniture.ts`, `parts.ts`); colours, people, movement, cars, sky, words, sound and repairs of faults go on until 7:15. At 7:15 the last version is put together.
-Whoever is in the middle of something then: share only what is finished and looks better than before. Until then: change shared files for all rooms as seldom as you can, it makes the light of all 26 old at once.
+**The last hours: tonight, not on Friday morning.** The week's usage is used up at about 3:00, then every chat stops in the middle of what it does. So: **from 1:00 on no more changes of fixed shapes** (rooms, houses, ground, furniture; also not
+in files that all rooms share, `kit.ts`, `furniture.ts`, `parts.ts`: every change needs new light, one to two minutes each, one after the other); colours, people, movement, cars, sky, words, sound and repairs of faults go on **until 1:45**. Then the last version is
+put together. Share what is finished in small steps, begin nothing after 0:30 that takes longer than half an hour, and at 1:45 share only what looks better than before.
 
 | Job | Brief | State |
 |---|---|---|

@@ -64,6 +64,22 @@ if FIELD:
         r = res[h] * 0; got = np.zeros((NZ, NX, 1))
         for q in (1.1, 2.5, 7.0): w = gaussian_filter(ok, (q, q, 0), mode="nearest"); r = np.where((got == 0) & (w > .04), gaussian_filter(res[h] * ok, (q, q, 0), mode="nearest") / np.maximum(w, 1e-4), r); got = np.maximum(got, w > .04)
         res[h] = r
+    # (SIDES=file.webp: and what comes from +x, -x, +z, -z, at half the size, one tile over the other: field-side.webp. People have a light side and a dark one by it: six.ts)
+    if os.environ.get("SIDES"):
+        for q in quads: q.hide_render = True
+        MX, MZ, W2 = NX // 2, NZ // 2, 2 * C; i, j = np.meshgrid(np.arange(MX), np.arange(MZ)); x, z = X0 + (i + .5) * W2, Z0 + (j + .5) * W2; y = np.where((abs(x - 30) < 4.5) & (abs(z + 30) < 4.5), 2.5, 1.35) if HY is None else HY[np.minimum(j * 2 + 1, NZ - 1), np.minimum(i * 2 + 1, NX - 1)] + .25; P, U = [], []
+        for t, n in enumerate(((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))):
+            n = np.array(n, float); a = np.array((0, 1., 0)); s_ = np.cross(a, n); c = np.stack([x, y, z], -1) + n * .02; r = .1; k = [c + s_ * p_ * r + a * q_ * r for p_, q_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; u = [np.stack([(i + e) / MX, (t * MZ + j + f_) / (4 * MZ)], -1) for e, f_ in ((0, 0), (1, 0), (1, 1), (0, 1))]
+            P.append(np.stack([k[e] for e in (0, 1, 2, 0, 2, 3)], 2).reshape(-1, 3)); U.append(np.stack([u[e] for e in (0, 1, 2, 0, 2, 3)], 2).reshape(-1, 2))
+        P, U = np.concatenate(P).astype(np.float32), np.concatenate(U).astype(np.float32); sd = target = bpy.data.images.new("sides", MX, MZ * 4, float_buffer=True, is_data=True); q = mesh("sides", P.ravel(), np.ones((len(P) // 3, 3)) * .5, U.ravel()); [setattr(q, k, False) for k in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow", "visible_volume_scatter")]; tot = 0
+        for sun, passes in ((True, {"INDIRECT"}), (False, {"DIRECT"})):
+            sd.pixels.foreach_set(np.zeros(MX * MZ * 16, np.float32)); lo.hide_render = not sun; bg.inputs[1].default_value = 1; bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, use_clear=False, margin=0); a = np.empty(MX * MZ * 16, np.float32); sd.pixels.foreach_get(a); tot = tot + a.reshape(MZ * 4, MX, 4)[..., :3]
+        o2 = (ok[::2, ::2] + ok[1::2, ::2] + ok[::2, 1::2] + ok[1::2, 1::2]) / 4 if ok is not None else np.ones((MZ, MX, 1), np.float32)
+        for t in range(4):
+            h = slice(t * MZ, (t + 1) * MZ); r = tot[h] * 0; got = np.zeros((MZ, MX, 1))
+            for g in (.7, 1.6, 4.0): w_ = gaussian_filter(o2, (g, g, 0), mode="nearest"); r = np.where((got == 0) & (w_ > .04), gaussian_filter(tot[h] * o2, (g, g, 0), mode="nearest") / np.maximum(w_, 1e-4), r); got = np.maximum(got, w_ > .04)
+            tot[h] = r
+        print("sides", MX, MZ, [tot[t * MZ:(t + 1) * MZ].mean((0, 1)).round(3).tolist() for t in range(4)]); sys.path.insert(0, 'tools/real'); from shade import shade; Image.fromarray((np.clip(np.sqrt(np.clip(shade(tot) / 2.4, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)).save(os.environ["SIDES"], quality=92, method=6)
     print("field", NX, NZ, "up", res[:NZ].mean((0, 1)).round(3), res[:NZ].min().round(3), res[:NZ].max().round(3), "down", res[NZ:].mean((0, 1)).round(3)); sys.path.insert(0, 'tools/real'); from shade import shade; res = shade(res); im = Image.fromarray((np.clip(np.sqrt(np.clip(res / 2.4, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT, quality=95, method=6); sys.exit()
 def bake(objs, sun, world, passes):
     target.pixels.foreach_set(np.zeros(S * S * 4, np.float32)); lo.hide_render = not sun; bg.inputs[1].default_value = 1 if world else 0

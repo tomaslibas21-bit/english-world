@@ -2,7 +2,7 @@
 // microphone), is puzzled or glad, and gives, taps or takes what is being talked about. What goes from hand to hand is one thing in
 // the world: it leaves the one hand where the other takes it, or lies on the counter in between.
 import * as THREE from "three";
-import { lamp, setLamp, towards } from "./cast/lamp";
+import { dayLamp, lamp, setLamp, towards } from "./cast/lamp";
 import type { Life } from "./cast/life";
 import { GRIPS } from "./hands";
 import type { Hero } from "./hero";
@@ -35,7 +35,7 @@ export class Acts {
   }
   private aim = lamp(); private dark = lamp();
   /** Light on the learner's face as on the other's: one soft lamp from the side the camera isn't on, a little from behind on the other; gone again after the talk. */
-  light(dt: number, h: Hero, F: Field | null | undefined, side: number, /** at least so bright (the grotto: from the fire) */ least?: THREE.Vector3) { let on = side !== 0 && !!F && setLamp(this.aim, F, h.root.position.x, h.root.position.z, h.root.rotation.y, side); if (on) { this.aim.col.value.multiplyScalar(0.8); this.aim.fill.value = 0.7; if (least) this.aim.col.value.max(least); } else if (side && least) { const r = h.root.rotation.y, a = r + side * 0.72, b = r - side * 2.45; this.aim.dir.value.set(Math.sin(a) * 0.85, 0.35, Math.cos(a) * 0.85).normalize(); this.aim.back.value.set(Math.sin(b) * 0.86, 0.5, Math.cos(b) * 0.86).normalize(); this.aim.col.value.copy(least); this.aim.backC.value.copy(least).multiplyScalar(0.25); this.aim.fill.value = 0.85; on = true; } if (on || h.lamp.fill.value < 0.999) towards(h.lamp, on ? this.aim : this.dark, 1 - Math.exp(-dt * 4)); return on; }
+  light(dt: number, h: Hero, F: Field | null | undefined, side: number, /** at least so bright (the grotto: from the fire) */ least?: THREE.Vector3) { let on = side !== 0 && !!F && setLamp(this.aim, F, h.root.position.x, h.root.position.z, h.root.rotation.y, side); if (on) { this.aim.col.value.multiplyScalar(0.8); this.aim.fill.value = 0.7; if (least) this.aim.col.value.max(least); } else if (side && least) { const r = h.root.rotation.y, a = r + side * 0.72, b = r - side * 2.45; this.aim.dir.value.set(Math.sin(a) * 0.85, 0.35, Math.cos(a) * 0.85).normalize(); this.aim.back.value.set(Math.sin(b) * 0.86, 0.5, Math.cos(b) * 0.86).normalize(); this.aim.col.value.copy(least); this.aim.backC.value.copy(least).multiplyScalar(0.25); this.aim.fill.value = 0.85; on = true; } const day = !on && !least && dayLamp(this.dark, F, h.root.position.x, h.root.position.z); if (on || day || h.lamp.fill.value < 0.999) towards(h.lamp, on ? this.aim : this.dark, 1 - Math.exp(-dt * 4)); return on; }
   private begin(h: Hero, take: boolean, eyes: THREE.Vector3, his: THREE.Vector3, him: Partner | null, top: (x: number, z: number) => number | null) {
     this.doing = true; this.to = null; this.him = him; this.lively = him?.life.lively ?? 0.6; h.empty = false; d.subVectors(his, eyes).setY(0); const l = d.length(); d.multiplyScalar(1 / Math.max(l, 0.1)); const k = Math.min(l * 0.5, 0.60), P = this.place.copy(eyes).addScaledVector(d, k); let y: number | null = null; for (let s = k; s > 0.3 && y === null; s -= 0.06) { y = top(eyes.x + d.x * s, eyes.z + d.z * s); if (y !== null) { P.x = eyes.x + d.x * s; P.z = eyes.z + d.z * s; } } this.flat = y !== null; P.y = y !== null ? y + 0.012 : Math.min(eyes.y, his.y) - 0.52; P.x -= d.z * 0.06; P.z += d.x * 0.06; h.move.aimAt = P; if (take) h.empty = true;
   }
