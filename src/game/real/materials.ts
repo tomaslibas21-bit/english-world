@@ -126,7 +126,8 @@ export function materials(L: Look): (name: string) => THREE.Material {
 
 /** The finished rooms as one sees them through the street's windows: a picture taken from each room's middle (tools/real/peek.mjs), a layer each,
  *  laid on the walls of a box as large as the room. Filled by town/peek.ts. a: the house's middle, the way to the right as one looks in;
- *  b: how much larger the room is than the house (across, in depth), where the door is, its layer + 1; c: half its width, its height, half its depth, how bright. */
+ *  b: how much larger the room is than the house (across, in depth), where the door is, its layer + 1; c: half its width, its height, half its depth, how far it has
+ *  come up (0: still the made-up shop). The picture: 280 degrees round, from 53.33 down to 40 up. */
 export const PEEK_N = 26;
 export const PEEK = { map: { value: new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1) as THREE.DataArrayTexture }, a: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, b: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, c: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) } };
 
@@ -140,7 +141,7 @@ export function glassMaterial(L: Look): THREE.Material {
       uniform mediump sampler2DArray uPeek; uniform vec4 uPb[${PEEK_N}], uPc[${PEEK_N}]; varying vec3 vRp, vRd; varying float vL;
       // (the room itself: where the look through this pane meets the room's walls, and what its picture shows there)
       vec3 peek(int i){ vec4 K = uPc[i]; vec3 h = K.xyz, p = vec3(clamp(vRp.x, .03 - h.x, h.x - .03), clamp(vRp.y, .03, h.y - .03), clamp(vRp.z, .03 - h.z, h.z - .03)), d = vRd + vec3(1e-5), t = vec3((sign(d.x) * h.x - p.x) / d.x, ((d.y > 0. ? h.y : 0.) - p.y) / d.y, (sign(d.z) * h.z - p.z) / d.z), q = normalize(p + d * min(t.x, min(t.y, t.z)) - vec3(0., 1.65, 0.));
-        float l = log2(max(1., max(length(dFdx(q)), length(dFdy(q))) * float(textureSize(uPeek, 0).x) * .159)); vec3 c = textureLod(uPeek, vec3(atan(q.x, -q.z) * .15915494 + .5, asin(clamp(q.y, -1., 1.)) * .31830989 + .5, uPb[i].w - 1.), l).rgb; return c * c * 4. * K.w; }
+        float l = log2(max(1., max(length(dFdx(q)), length(dFdy(q))) * float(textureSize(uPeek, 0).x) * .2046)); vec3 c = textureLod(uPeek, vec3(clamp(atan(q.x, -q.z) * .2046278 + .5, .001, .999), clamp((asin(clamp(q.y, -1., 1.)) + .9308) * .6138834, .002, .998), uPb[i].w - 1.), l).rgb; return c * c * 1.9; }
       varying vec3 vW; varying vec3 vN2; float gh(float n){ return fract(sin(n * 91.7) * 43758.5453); }
       vec3 ware(float i, float k, float id){ return mix(.5 + .5 * cos(6.283 * (gh(i * 1.7 + k * 13.1 + id * 7.3) * 1.9 + vec3(0., .33, .67))), vec3(.62, .42, .24), .5) * .62; }
       vec3 lamps(vec3 h){ vec3 a = h - vec3(1.55, 2.35, 2.1), b = h - vec3(4.05, 2.35, 2.1); return vec3(1., .72, .42) * (1.2 / (.7 + dot(a, a)) + 1.2 / (.7 + dot(b, b))); }
@@ -155,7 +156,7 @@ export function glassMaterial(L: Look): THREE.Material {
         float z = 3.1 / v.z; vec3 m = p + v * z; if (shop > .5 && z < q) { float x = m.x - 1.1 - 3.4 * gh(id + 11.), sw = clamp((1.46 - m.y) * 1.3, 0., 1.), bd = max(abs(x) - .19 * sqrt(sw), m.y - 1.46), hd = length(vec2(x * 1.12, (m.y - 1.6) * .84)) - .092; vec3 l = vec3(.10, .11, .12) + lamps(m) * .62; c = mix(c, mix(vec3(.07, .10, .16), vec3(.34, .27, .19), gh(id + 5.)) * l, smoothstep(.012, -.012, bd)); c = mix(c, (m.y > 1.625 || abs(x) > .068 ? vec3(.035, .026, .02) : vec3(.30, .17, .105)) * l, smoothstep(.01, -.01, hd)); if (b > .3 && m.y < 1.04 && abs(m.x - 2.7) < 2.2) c = (m.y > .98 ? vec3(.55, .42, .3) : vec3(.34, .2, .11) * (.8 + .2 * step(.06, fract(m.x * 2.2)))) * l; }
         z = 2.1 / v.z; if (on > .5 && z < q) { m = p + v * z; float x = m.x < 2.8 ? m.x - 1.55 : m.x - 4.05, r = length(vec2(x, m.y - 2.35)); if (m.y > 2.45 && abs(x) < .007) c *= .2; c += vec3(1., .66, .34) * .012 / (r * r + .02); c = mix(c, vec3(5., 3.7, 2.1), smoothstep(.125, .1, r)); }
         return c; }`)
-      .replace("#include <map_fragment>", fineGlsl(L.tier)).replace("#include <emissivemap_fragment>", "int li = int(vL + .5) - 1; vec3 seen = peek(max(li, 0)); if (vColor.r > .5) totalEmissiveRadiance += li >= 0 && vRp.y < uPc[max(li, 0)].y - .2 ? seen : room(vW, normalize(vN2), normalize(vW - cameraPosition)) * .55;")
+      .replace("#include <map_fragment>", fineGlsl(L.tier)).replace("#include <emissivemap_fragment>", "int li = int(vL + .5) - 1; vec3 seen = peek(max(li, 0)); if (vColor.r > .5) totalEmissiveRadiance += mix(room(vW, normalize(vN2), normalize(vW - cameraPosition)) * .55, seen, li >= 0 && vRp.y < uPc[max(li, 0)].y - .2 ? uPc[max(li, 0)].w : 0.);")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = vec3(.15); material.specularColorBlended = vec3(.15); material.specularF90 = .62;");
   };
   m.customProgramCacheKey = () => "real:glass" + L.tier; m.name = "real-glass";

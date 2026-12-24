@@ -45,6 +45,11 @@ os.makedirs(OUT, exist_ok=True); SCALE = I["scale"]; pack = lambda L: Image.from
 if "--field-only" not in sys.argv:
     L = bake(room, light, S, S, 3); lit = (L.sum(-1) > 0).astype(np.float32)
     for s in (1., 2.5, 7.): g = gaussian_filter(lit, s); m = np.stack([gaussian_filter(L[..., c] * lit, s) for c in range(3)], -1) / np.maximum(g, 1e-4)[..., None]; q = (lit == 0) & (g > .02); L = np.where(q[..., None], m, L); lit = np.where(q, 1, lit)
+    # (what gets no light at all is inside out, buried in something or forgotten: said here, so that somebody looks)
+    med = np.median(L[lit > 0].mean(-1)); dark = {}
+    for m, x, y, pw, ph, mx, my, mz, w_, h_ in I.get("pieces", []):
+        if L[y:y + ph, x:x + pw].mean() < .035 * med and w_ * h_ > 3e-4: dark.setdefault((m, round(w_, 1), round(h_, 1)), []).append((mx, my, mz))
+    for k, v in sorted(dark.items(), key=lambda q: -q[0][1] * q[0][2] * len(q[1]))[:14]: print("NO LIGHT on", k[0], f"{k[1]} x {k[2]} m,", len(v), "times, first at", v[0], flush=True)
     L = denoise(L); m = L[lit > 0].mean(0); WB = np.clip((m.mean() / m) ** .55, .7, 1.6); L = L * WB; json.dump(WB.tolist(), open(f"{D}/{ID}.wb.json", "w")); print("the light's own colour", (m / m.max()).round(2), "evened out by", WB.round(2)); print("light", np.percentile(L[lit > 0], [2, 25, 50, 75, 95, 99.5]).round(3)); im = pack(L); im.save(f"{OUT}/{ID}.webp", quality=88, method=6); im.resize((S // 2, S // 2), Image.BOX).save(f"{OUT}/{ID}-s.webp", quality=82, method=6)
 # ---- the light for people, where a chest and a head are: 40 by 32 places, six ways
 room.data.materials[0].node_tree.nodes.active.image = light; NX, NZ, Y = 40, 32, 1.35; DIRS = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]; cx, cz = W_ / NX, D_ / NZ; P, U = [], []

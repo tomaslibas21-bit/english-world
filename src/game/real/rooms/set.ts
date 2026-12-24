@@ -29,7 +29,7 @@ export class RoomSet {
   /** walls inside the room that keep the camera out (x0, z0, x1, z1, height) */ readonly tall: number[][] = [];
   /** ceiling fans: their blades turn */ readonly fans: { x: number; y: number; z: number; tint: RGB }[] = []; readonly r = rng(7);
   private row = { x: 4, y: 4, h: 0 }; private same = new Map<string, [number, number, number, number]>();
-  constructor(readonly spec: RoomSpec, readonly w: number, readonly d: number) {}
+  constructor(readonly spec: RoomSpec, readonly w: number, readonly d: number) { this.k.edge = 0.3; }
   get h() { return this.spec.h; }
   /** A picture on the room's sheet: `w` by `h` metres at `px` pixels a metre (computers; half on phones); drawn once for the same `key`.
    *  Gives the place to hand to a piece of the material `pic` (`pic-gloss` behind glass): k.rect("pic", …, { pic: R.pic(…) }). */

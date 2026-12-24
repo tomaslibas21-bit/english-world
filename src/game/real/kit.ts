@@ -31,7 +31,7 @@ export interface PieceOpts {
   /** a small thing left out on phones (it keeps its place in the light map) */
   pc?: boolean;
 }
-interface Piece { mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
+interface Piece { /** points a row (grids) */ wide?: number; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -83,7 +83,7 @@ export class Kit {
       st.push(lu[i] / W, lv[j] / H);
       if (i < n - 1 && j < m - 1) { const q = j * n + i; if (o.flip) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
     }
-    this.pieces.push({ mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
+    this.pieces.push({ wide: n, mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
   }
   /** A flat rectangle from a corner along `u` (right) and `v` (up). */
   rect(mat: string, p: V3, u: V3, v: V3, o: PieceOpts = {}) {
@@ -159,10 +159,13 @@ export class Kit {
   /** Marks what lies outside the live shadows' reach. */
   markFar(out: (x: number, z: number) => boolean) { for (const p of this.pieces) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } if (out(x / n, z / n)) p.o = { ...p.o, far: true }; } }
   /** Gives every piece its rectangle in the light map (S × S texels), scaling all of them down until they fit. */
+  /** How far (in texels) a piece's edges lie in from the middles of its outermost texels: those then take their neighbours' light instead
+   *  of the darkness exactly in a corner. 0 in the town (its light is made that way), 0.3 in rooms. */
+  edge = 0;
   pack(S = 2048) {
-    const pad = 2, order = this.pieces.map((_, i) => i);
+    const pad = 2, few = (l: number) => (this.edge && l > 0.5 ? 4 : 3), order = this.pieces.map((_, i) => i);
     for (let k = 1.7; ; k *= 0.96) {
-      for (const p of this.pieces) { const d = (p.o.lm ?? 8) * k; p.pw = Math.max(3, Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(3, Math.min(S - 8, Math.ceil(p.h * d) + 1)); }
+      for (const p of this.pieces) { const d = (p.o.lm ?? 8) * k; p.pw = Math.max(few(p.h), Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(few(p.w), Math.min(S - 8, Math.ceil(p.h * d) + 1)); }
       order.sort((a, b) => this.pieces[b].ph - this.pieces[a].ph || this.pieces[b].pw - this.pieces[a].pw || a - b);
       let x = pad, y = pad, row = 0, ok = true;
       for (const i of order) {
@@ -183,13 +186,14 @@ export class Kit {
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       let v = 0, i = 0;
       for (const p of ps) {
+        const round = this.edge && p.wide && p.wide > 6 && Math.hypot(p.pos[0] - p.pos[p.wide! * 3 - 3], p.pos[1] - p.pos[p.wide! * 3 - 2], p.pos[2] - p.pos[p.wide! * 3 - 1]) < 1e-4, e = this.edge, eu = round ? 0 : e; // (round things: both ends of the ring are the same place)
         const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1], a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat === "pane" || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
         for (let a = 0; a < n; a++) {
           pos.set(p.pos.slice(a * 3, a * 3 + 3), (v + a) * 3);
           for (let c = 0; c < 3; c++) nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127);
           uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
           // (texel centres: half a texel in from the rectangle's edge)
-          lm.set([(p.x + 0.5 + p.st[a * 2] * (p.pw - 1)) / S, (p.y + 0.5 + p.st[a * 2 + 1] * (p.ph - 1)) / S], (v + a) * 2);
+          lm.set([(p.x + 0.5 + eu + p.st[a * 2] * (p.pw - 1 - 2 * eu)) / S, (p.y + 0.5 + e + p.st[a * 2 + 1] * (p.ph - 1 - 2 * e)) / S], (v + a) * 2);
           col.set([t[0], t[1], t[2], a4], (v + a) * 4);
         }
         for (const q of p.idx) idx[i++] = q + v;

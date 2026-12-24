@@ -39,6 +39,8 @@ front of what matters, thin things that turn into dots.
 **Surfaces, light and sharpness**
 - Paving, asphalt and concrete repeat in bands in all twelve pictures and lose all detail 20 m away.
 - Lamp posts, bollards, bins and the poles are almost pure black, also on their sunny side; the lamps' globes are polygons with a seam.
+- Umbrella cloth, window surrounds and painted wood in the town carry grey clouds that look like dirt (the relief's low places; in rooms this is off already).
+- Behind the bougainvillea on the café's eastern corner the wall has a black stain: the light map still knows a climber's old shape.
 - Wires are dotted lines; palms are noise against the sky; the lamp on the square has hardly any shadow of its own (check).
 - Black patches on the crossings (fixed since: check).
 
