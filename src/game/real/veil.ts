@@ -2,12 +2,13 @@
 // then the town itself behind them. The browser moves them by itself (only `transform` and `opacity`), so they stay smooth while
 // the script builds the town. The pictures: public/real/veil/ (made by tools/real/veil.mjs), upright ones for phones held so.
 
-const PICTURES = ["sea", "square", "avenue", "cafe"], EACH = 5.2, CROSS = 1.1;
-const CSS = (n: number) => { const all = n * EACH, p = (s: number) => ((s / all) * 100).toFixed(2) + "%"; return `
+import { useStore } from "../../state/store";
+import { Pictures, pictureAt, takePictures, type Picture } from "./ui/pictures";
+
+const PICTURES: Picture[] = ["sea", "square", "avenue", "cafe"];
+const CSS = `
 .real-veil { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: linear-gradient(180deg, #11434d, #0a1b21); transition: opacity 1.2s ease; }
 .real-veil.gone { opacity: 0; pointer-events: none; }
-.real-veil i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; will-change: transform, opacity; animation: real-veil ${all}s linear infinite; }
-@keyframes real-veil { 0% { opacity: 0; transform: var(--a); } ${p(CROSS)} { opacity: 1; } ${p(EACH)} { opacity: 1; } ${p(EACH + CROSS)} { opacity: 0; transform: var(--b); } 100% { opacity: 0; transform: var(--b); } }
 .real-veil::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 18, 24, .66), rgba(8, 18, 24, .12) 36%, rgba(8, 18, 24, 0) 58%); }
 .real-veil b { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(74px + env(safe-area-inset-bottom)); text-align: center; color: #fff; font: 600 clamp(2.3em, 6vw, 3.6em)/1.1 var(--en, Georgia, serif); text-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
 .real-veil u { position: absolute; z-index: 1; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom)); width: 190px; height: 3px; margin-left: -95px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .28); }
@@ -16,22 +17,20 @@ const CSS = (n: number) => { const all = n * EACH, p = (s: number) => ((s / all)
 .real-look .hud, .real-look .tag-layer, .real-look .flight-skip { transition: opacity .8s ease; }
 .real-look .flight-words { transition: opacity 1.6s ease; }
 .real-wait .hud:not([data-pad-scope="flight"]), .real-wait .tag-layer, .real-wait .flight-skip { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
-.real-far .flight-words { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .real-veil i { animation: none; opacity: 0; } .real-veil i:first-of-type { opacity: 1; } }`; };
-const DRIFT = [["scale(1.03) translate3d(-1.2%, .6%, 0)", "scale(1.12) translate3d(1.6%, -.8%, 0)"], ["scale(1.13) translate3d(1.8%, 0, 0)", "scale(1.04) translate3d(-1.2%, 0, 0)"], ["scale(1.03)", "scale(1.14) translate3d(0, -1.2%, 0)"], ["scale(1.12) translate3d(-1.6%, -.6%, 0)", "scale(1.04) translate3d(1.2%, .4%, 0)"]];
+.real-far .flight-words { opacity: 0; }`;
 
 export class Veil {
-  private el = document.createElement("div"); private line = document.createElement("s"); private style = document.createElement("style"); /** the first picture is there (or won't come) */ readonly ready: Promise<void>;
+  private el = document.createElement("div"); private line = document.createElement("s"); private style = document.createElement("style"); private pictures: Pictures; private last = false; /** the first picture is there (or won't come) */ readonly ready: Promise<void>;
   /** `at`: where the look's files are; `name`: the town's; `arriving`: the first visit's flight follows, the game says its own words over it. */
-  constructor(host: HTMLElement, at: string, name: string, arriving: boolean) {
-    const tall = innerHeight > innerWidth, first = arriving ? 0 : Math.floor(Math.random() * PICTURES.length), order = PICTURES.map((_, i) => PICTURES[(first + i) % PICTURES.length]).slice(0, matchMedia("(pointer: coarse)").matches ? 2 : 4), /* (two are enough for a phone's data) */ root = document.documentElement.classList; root.add("real-look", "real-wait"); this.style.textContent = CSS(order.length); document.head.append(this.style);
-    this.el.className = `real-veil${arriving ? " arriving" : ""}`; const url = (p: string) => `${at}veil/${p}${tall ? "-s" : ""}.webp`, one = new Image(); one.src = url(order[0]); this.ready = Promise.race([one.decode().catch(() => undefined), new Promise<void>((ok) => setTimeout(ok, 1500))]);
-    order.forEach((p, i) => { const e = document.createElement("i"), [a, b] = DRIFT[i % DRIFT.length]; e.style.cssText = `background-image: url("${url(p)}"); --a: ${a}; --b: ${b}; animation-delay: ${(i * EACH - CROSS).toFixed(2)}s`; this.el.append(e); });
+  constructor(host: HTMLElement, at: string, name: string, private arriving: boolean) {
+    const root = document.documentElement; root.classList.add("real-look", "real-wait"); this.style.textContent = CSS; document.head.append(this.style); this.el.className = `real-veil${arriving ? " arriving" : ""}`;
+    // (the title page's pictures go on here; without one, as after a lost context, some of their own: a phone gets two)
+    const own = takePictures(), woman = () => useStore.getState().progress.profile?.gender === "f", first = arriving ? 0 : Math.floor(Math.random() * PICTURES.length), order = PICTURES.map((_, i) => PICTURES[(first + i) % PICTURES.length]).slice(0, matchMedia("(pointer: coarse)").matches ? 2 : 4); this.pictures = own ?? new Pictures(order.map((p) => () => pictureAt(at, p, woman())), 5.2); this.ready = this.pictures.ready; if (own) this.step(0.09); this.el.append(this.pictures.el);
     const b = document.createElement("b"), u = document.createElement("u"); b.textContent = name; u.append(this.line); this.el.append(b, u); host.append(this.el);
   }
   /** How far it is (0 to 1). */
-  step(k: number) { this.line.style.transform = `scaleX(${Math.max(0.03, Math.min(1, k))})`; }
+  step(k: number) { if (k >= 0.6 && this.arriving && !this.last) { this.last = true; this.pictures.home(); } this.line.style.transform = `scaleX(${Math.max(0.03, Math.min(1, k))})`; }
   /** The town is ready: gives way to it. */
-  lift() { document.documentElement.classList.remove("real-wait"); this.el.classList.add("gone"); setTimeout(() => this.dispose(), 1400); }
-  dispose() { this.el.remove(); }
+  lift() { document.documentElement.classList.remove("real-wait"); delete document.documentElement.dataset.title; this.el.classList.add("gone"); setTimeout(() => this.dispose(), 1400); }
+  dispose() { this.pictures.dispose(); this.el.remove(); }
 }
