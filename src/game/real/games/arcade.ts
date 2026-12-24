@@ -2,6 +2,7 @@
 // buttons, or take the wheel, and move them as they go through the menu; the picture shines on their hands and face. The machines
 // stand there all the time (this scene is loaded with the room). The game (arcade/mode.ts) says what is chosen; the things: arcade-things.ts.
 import * as THREE from "three";
+import { pixels } from "../six";
 import { CABINETS, cabinetPose, TOWN_GAMES, type Cabinet } from "../../arcade/cabinets";
 import type { ArcadeView } from "../../arcade/mode";
 import { CALF, HAND, LOW, PEL, Q4, S3, SIDE, THIGH, V3, clamp, frame, mix, near, ss, type V } from "../cars/puppet";
@@ -77,7 +78,7 @@ class Player {
 
 /** The room's own light for people, as numbers (rooms/room.ts `field`): what comes to a place from six sides. */
 function skyOf(S: Stage): (x: number, z: number) => RGB[] {
-  const P = S.room.plan, i = S.room.field?.map.image as (CanvasImageSource & { width: number; height: number }) | undefined, dim: RGB[] = [[0.2, 0.2, 0.19], [0.25, 0.23, 0.2], [0.3, 0.33, 0.35], [0.06, 0.045, 0.04], [0.34, 0.38, 0.44], [0.14, 0.12, 0.1]]; if (!i?.width) return () => dim; const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d", { willReadFrequently: true }); if (!g) return () => dim; g.drawImage(i, 0, 0); const A = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height / 6;
+  const P = S.room.plan, dim: RGB[] = [[0.2, 0.2, 0.19], [0.25, 0.23, 0.2], [0.3, 0.33, 0.35], [0.06, 0.045, 0.04], [0.34, 0.38, 0.44], [0.14, 0.12, 0.1]]; if (!(S.room.field?.map.image as { width?: number } | undefined)?.width) return () => dim; const { d: A, w: W, h } = pixels(S.room.field!.map), H = h / 6;
   return (x, z) => { const u = clamp((x / P.w + 0.5) * W - 0.5, 0, W - 1.001), v = clamp((z / P.d + 0.5) * H - 0.5, 0, H - 1.001), a = Math.floor(u), b = Math.floor(v), s = u - a, t = v - b; return [0, 1, 2, 3, 4, 5].map((k): RGB => { const q = (I: number, J: number, e: number) => (A[((k * H + J) * W + I) * 4 + e] / 255) ** 2 * 0.8; return [0, 1, 2].map((e) => mix(mix(q(a, b, e), q(a + 1, b, e), s), mix(q(a, b + 1, e), q(a + 1, b + 1, e), s), t)) as RGB; }); };
 }
 

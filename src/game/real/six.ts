@@ -4,7 +4,8 @@ import * as THREE from "three";
 /** how much more there is between the sides than was baked (1: as baked): in rooms, where light comes from everywhere; out of doors the open side of a street is three times as bright as the house as it is */
 const asked = +((import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("carve")) || 0), INSIDE = asked || 1.5, OUTSIDE = asked || 1;
 interface Pic { d: Uint8ClampedArray | Uint8Array; w: number; h: number }
-function pixels(t: THREE.Texture, w?: number, h?: number): Pic {
+/** (whoever reads such a picture on the page asks here: it is no picture file any more but numbers, `drawImage` can't draw it) */
+export function pixels(t: THREE.Texture, w?: number, h?: number): Pic {
   const im = t.image as { data?: Uint8Array; width: number; height: number }; if (im.data && !w) return { d: im.data, w: im.width, h: im.height };
   const c = document.createElement("canvas"); c.width = w ?? im.width; c.height = h ?? im.height; const g = c.getContext("2d", { willReadFrequently: true })!; g.imageSmoothingQuality = "high"; g.drawImage(im as unknown as CanvasImageSource, 0, 0, c.width, c.height); return { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
 }
