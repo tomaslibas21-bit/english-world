@@ -19,7 +19,7 @@ Fixed shapes only until 1:00, everything else until 1:45. Look first whether it 
 - clinic 5.2: the newspaper in front is a stiff grey slab: a fold in the middle, bent by 3 cm, printed pages — done
 - pool-hall 5.3: feet hang in the air at the barrel table: footrests 30 cm up, soles on them — done (soles on the stool's ring, everywhere there are high stools)
 - airport 5.4: signs overlap and hide where customs is: 45 cm apart as one walks towards them — done
-- town-hall 5.4: the learner covers the clerk at the desk: camera 45 cm to the side there
+- town-hall 5.4: the learner covers the clerk at the desk: camera 45 cm to the side there — done (in every room: a step to the side when somebody ahead is hidden)
 - gas-station 5.5: water jugs are solid blue blocks: clear walls, a grip, ribs, a water line — done
 - trattoria 5.5: the guest on the right stretches both arms stiffly over the table: elbows on it, one shoulder lower — done (chairs nearer to the tables)
 - apartments 5.6: Don Ernesto's fingers are spread: bent, more from the first to the little one (15 to 45°) — done
@@ -28,7 +28,7 @@ Fixed shapes only until 1:00, everything else until 1:45. Look first whether it 
 - museum 5.9: the stone in front hides its own label: 60 cm to the left, turned by 20° to whoever comes — done
 - the-pier 6.0: bottles look opaque and all alike: shoulders, glass, how full they are, labels — done
 - office 6.1: the shoes of the one on the right hang above the carpet: chair lower — done
-- hotel 6.3, visitor-center 5.0: feet cut off below while walking in a narrow room, little shade under them: 6 % of air under the feet
+- hotel 6.3, visitor-center 5.0: feet cut off below while walking in a narrow room, little shade under them: 6 % of air under the feet — done (the camera looks 3° lower indoors: feet and floor in the picture)
 
 ## Streets (job "Faults in streets")
 
