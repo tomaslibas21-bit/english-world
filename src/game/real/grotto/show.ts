@@ -12,6 +12,7 @@ import { fieldOf } from "../person";
 import { Acts } from "../talkacts";
 import { TalkCam } from "../talkcam";
 import { Follow, talkShot, turnTo } from "../play";
+import { heelsAndToes, shoesOf } from "../soles";
 import { Film } from "../stage";
 import { Alux, loadAluxes } from "./alux";
 import { loadGrotto, type CaveState, type Grotto } from "./index";
@@ -53,7 +54,7 @@ export class Show {
   /** Gets the first hall ready (asked for when one comes near the cenote, or at the latest on the way in). */
   prepare(x = 0, z = 0): Promise<void> { return (this.wait ??= (async () => { const g = await loadGrotto(this.r, this.tier, this.base); await g.near(x, z); if (this.gone) { g.dispose(); return; } for (const [id, a] of Object.entries(await loadAluxes(this.tier, this.base, g))) this.aluxes[id] = a; this.grotto = g; })().catch((e) => { this.wait = null; console.warn("grotto", e); })); }
   /** the hall's own light on whoever is in it, for the time of this picture */
-  private light(on: boolean) { const g = this.grotto, F = this.field; if (!g?.field || !F) return; const u = fieldOf(F), w = fieldOf(g.field); if (on) { this.keep = { map: u.uField.value, at: u.uFieldAt.value, k: u.uFieldK.value, six: u.uFieldSix.value }; u.uField.value = w.uField.value; u.uFieldAt.value = w.uFieldAt.value; u.uFieldK.value = w.uFieldK.value; u.uFieldSix.value = 1; } else if (this.keep) { u.uField.value = this.keep.map; u.uFieldAt.value = this.keep.at; u.uFieldK.value = this.keep.k; u.uFieldSix.value = this.keep.six; } }
+  private light(on: boolean) { const g = this.grotto, F = this.field; if (!g?.field || !F) return; const u = fieldOf(F), w = fieldOf(g.field); if (on) { this.keep = { map: u.uField.value, at: u.uFieldAt.value, k: u.uFieldK.value, six: u.uFieldSix.value }; u.uField.value = w.uField.value; u.uFieldAt.value = w.uFieldAt.value; u.uFieldK.value = w.uFieldK.value; u.uFieldSix.value = 2; } else if (this.keep) { u.uField.value = this.keep.map; u.uFieldAt.value = this.keep.at; u.uFieldK.value = this.keep.k; u.uFieldSix.value = this.keep.six; } }
   private surroundings(g: Grotto) { const t = g.around(); if (!t) return; let e = this.env.get(t); if (!e) { const p = new THREE.PMREMGenerator(this.r); e = p.fromCubemap(t as THREE.CubeTexture).texture; p.dispose(); this.env.set(t, e); } g.scene.environment = e; g.scene.environmentIntensity = g.shared.uEV.value; }
   /** One picture. `place`: a camera of the tools' own, for the page. */
   draw(src: CaveSource | null, me: THREE.Object3D, rig: { yaw: number; pitch: number; mode: string }, game: THREE.PerspectiveCamera | null, actors: Actor[], chat: { id: string; free: Free | null } | null, guide: THREE.Object3D | null, film: Film | null, target: THREE.WebGLRenderTarget | null, size: THREE.Vector2, dt: number, fresh: boolean, lean: number, state?: CaveState): boolean {
@@ -75,7 +76,7 @@ export class Show {
   render(st: CaveState, film: Film | null, target: THREE.WebGLRenderTarget | null, size: THREE.Vector2, dt: number, guide: THREE.Object3D | null, focus = 0, aperture = 0) {
     if (!film && this.hdr) film = this.own ??= new Film(this.r, size.x, size.y, 2);
     const g = this.grotto!, h = this.hero, r = this.r, cam = this.cam, S = g.shared, was = SUN.clone(), me = h.root.position; let on = 0; for (const id in this.aluxes) { const a = this.aluxes[id]; if (on < 2) S.uFeet.value[1 + on++].set(a.root.position.x, a.root.position.y, a.root.position.z, a.sits ? 0.01 : 0.2); }
-    g.update(dt, cam, me, st, size.y); this.surroundings(g); this.light(true); SUN.copy(SUN_DIR); MOVES.on.value = 0; WALKER.on.value = 0; const sm = r.shadowMap.enabled; r.shadowMap.enabled = false;
+    g.update(dt, cam, me, st, size.y); this.surroundings(g); heelsAndToes(h.root.visible ? shoesOf(h.root) : null, floorY, S.uFeet.value, 3); /* (the rock is too rough for patches: its own shader darkens it there) */ this.light(true); SUN.copy(SUN_DIR); MOVES.on.value = 0; WALKER.on.value = 0; const sm = r.shadowMap.enabled; r.shadowMap.enabled = false;
     try {
       if (g.sunLamp.intensity > 0.01 || !this.shaded) { h.shadow(r); this.shaded = true; } /* (his shadow on himself counts only in the sun) */ if (g.sunLamp.intensity > 0.05 && h.root.visible) { const at = S.uWalkAt.value.set(me.x + SUNLEAN[0] * (me.y + 0.9), me.z + SUNLEAN[1] * (me.y + 0.9), 1 / 2.2, 1 / 2.2), ys = S.uWalkY.value.set(me.y + 2.4, 1 / 3); this.walkScene.children = [h.root]; const t = r.getRenderTarget(); r.setRenderTarget(this.walk); r.clear(); r.render(this.walkScene, lying(at, ys)); r.setRenderTarget(t); this.walkScene.children = []; S.uWalkMap.value = this.walk.depthTexture!; } else S.uWalkAt.value.set(1e6, 1e6, 1, 1);
       this.count = r.info.render.triangles; g.before(cam, size.x, size.y, []); this.count2 = r.info.render.triangles; r.toneMappingExposure = 1.2;

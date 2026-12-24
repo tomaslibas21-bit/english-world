@@ -2,6 +2,7 @@
 // rules send (Surf.ts) as part of it, so nothing has to meet anything else. The wave to be ridden has a lip that pitches,
 // a tube and white water (profile.ts); the others are humps and rollers of the same sea. Foam is remembered where it was
 // left (textures.ts, FoamSheet) and breaks up into lace; while one rides, the water streams by as it does for a surfer.
+import { FLOATS, STANDING } from "../town/standing";
 import * as THREE from "three";
 import { ROLL, openSwell } from "../../kit/openSea";
 import { SUN, SUN_COLOR } from "../light";
@@ -57,8 +58,8 @@ const VERT = `
     /* white water is heaped up */
     float wht = sst(.5, .78, ph) * step(-.5, aAt.y) * smoothstep(3.9, 3.0, a.x) * smoothstep(-4.5, -1.2, a.x) + .22 * b.z * sst(.1, .4, ph) * step(-.5, aAt.y);
     if (wht > .01) { vec2 u = vec2(x + uO.x * .6, p.z - p.y * 1.1); float hp = texture2DLodEXT_(tFoam, u * .21 + vec2(uT * .05, -uT * .42)) * .6 + texture2DLodEXT_(tFoam, u * .47 + vec2(-uT * .09, -uT * .75)) * .4; p += n * (hp - .42) * .52 * wht * min(1., hk); }
-    float s = sandAt(p.z); p.y = max(p.y, s + .006);
-    vW = p; vN = n; vS = b; vP = vec3(wht, hk, p.y - s); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+    float s = sandAt(p.z), over = p.y - s; p.y = max(p.y, s + .006); /* (over: below zero where the sheet only lies on dry sand) */
+    vW = p; vN = n; vS = b; vP = vec3(wht, hk, over); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
   }`.replace(/texture2DLodEXT_\((\w+), /g, "foamHeap($1, ").replace("void main(){", "float foamHeap(sampler2D t, vec2 u){ return textureLod(t, u, 2.).b; }\n  void main(){");
 
 const FRAG = (pc: boolean) => `
@@ -69,6 +70,7 @@ const FRAG = (pc: boolean) => `
   uniform highp sampler2DShadow ownMap; uniform mat4 ownM;
   #endif
   ${HEAD}
+  ${STANDING(pc ? "pc" : "phone")}
   vec2 rip(vec2 p){ return (texture2D(tRip, p).rg - .5) * 8.7; }
   float cover(float d, float pat, float soft){ return smoothstep(1. - d - soft, 1. - d + soft, pat); }
   void main(){
@@ -79,11 +81,13 @@ const FRAG = (pc: boolean) => `
     vec2 s = rip(O * .071 + uT * vec2(.011, .017)) * mix(.075, .11, face) + rip(O.yx * vec2(.19, .23) + uT * vec2(-.03, .021)).yx * .055 * (1. - face * .55);
     vec2 up = vec2(O.x, O.y + uHero.w); s += rip(vec2(up.x * .62, up.y * .27) + uT * vec2(.02, .05)) * vec2(.085, .04) * mix(.55, 1.25, face) ${pc ? "+ rip(vec2(up.x * 1.9, up.y * .8) - uT * vec2(.05, .03)) * vec2(.05, .022) * mix(.5, 1.1, face) + rip(vec2(up.x * 4.7, up.y * 2.6) + uT * vec2(.04, .07)) * .035 * exp(-dist * .3)" : ""};
     s *= mix(1., .55, face * smoothstep(-.1, .4, ph)) * uCalm; s *= mix(.25, 1., far);
+    /* the pier on its piles, the boats that lie there (town/standing.ts) */ vec4 stand = vec4(0.), glass = vec4(0.); float roofed = 0.; if (uFree > .5 && uRoll.x < .5) { stand = standing(vW.xz, uT); s += stand.zw; roofed = shaded(vW); }
     vec3 Tx = normalize(vec3(1., 0., 1e-3) - Ng * Ng.x), Tz = cross(Tx, Ng); vec3 Nw = normalize(Ng - Tx * s.x + Tz * s.y * -1.);
     /* ---- foam: what has been left, what falls, what boils */
     vec2 left = texture2D(tLeft, O / ${N(SHEET)}).rg * inWin; vec4 f1 = texture2D(tFoam, vec2(O.x * .8 - O.y * .6, O.x * .6 + O.y * .8) * .163), f2 = texture2D(tFoam, vec2(O.x * .37 + O.y * .93, O.y * .37 - O.x * .93) * .43 + .31);
     float gust = texture2D(tRip, O * .031).a; vec4 fs = texture2D(tFoam, vec2(O.x * .43 + f2.r * .025, (O.y + uHero.w) * .10)); float pat = mix(f1.r * .5 + f2.r * .5, fs.r * .52 + fs.a * .26 + f2.r * .22, face * .85)${pc ? " + (texture2D(tFoam, O * 1.63).r - .5) * .30 * exp(-dist * .16)" : ""}, d = left.x * mix(1., .9, face); d += (.035 + .12 * face) * (1. - .5 * uFree) * smoothstep(.62, .88, gust) * smoothstep(60., 14., -72. - vW.z);
     float foam = cover(d * .93, pat, mix(.05, .16, d)) * smoothstep(.015, .20, d) * mix(1., .25 + .75 * smoothstep(.08, .5, d), uFree); float thick = smoothstep(.45, 1., d) * foam;
+    foam = max(foam, clamp(stand.x, 0., 1.) * smoothstep(.22, .5, pat + stand.x * .25)); thick = max(thick, stand.x * .3);
     /* the board: water that parts along its rails and boils behind its tail */
     for (int i = 0; i < 2; i++) { vec4 B = uBoardB[i]; if (B.z <= 0.) continue; vec2 e = vW.xz - uBoard[i].xy; if (dot(e, e) > 9.) continue; float al = dot(e, uBoard[i].zw) / (B.x * .5), ac = dot(e, vec2(uBoard[i].w, -uBoard[i].z)), hw = B.y * .5 * sqrt(max(.02, 1. - al * al * (al > 0. ? 1. : .55))), rl = abs(ac) - hw, wob = (f2.b - .5) * .22 + (f1.g - .5) * .12, side = 1. + .9 * clamp(sign(ac) * B.w * 1.6, -.9, 1.), hard = clamp(abs(B.w), 0., 1.);
       float band = (1. - smoothstep(.0, .035 + (.03 + .08 * hard) * smoothstep(.45, -.9, al) * side, rl + wob * .35)) * smoothstep(.55, .0, al) * smoothstep(-1.45, -.98, al), tail = smoothstep(-.85, -1.02, al) * smoothstep(-1.45 - .3 * hard, -1.05, al) * (1. - smoothstep(.04, .17 + .10 * hard, abs(ac) + wob * .7)), all = max(band, tail); foam = max(foam, clamp(all * B.z, 0., 1.) * smoothstep(.40, .66, fs.a * .35 + f2.r * .35 + f2.b * .2 + all * mix(.20, .31, hard))); thick = max(thick, all * .4); }
@@ -99,7 +103,7 @@ const FRAG = (pc: boolean) => `
     if (uGate.y > 0. || uGone.z > 0.) { float up1 = smoothstep(2.9, 2.2, q) * wave * (1. - back); vec2 g = uGate.y > 0. ? uGate.xy : uGone.xy; /* (the water runs up it slightly askew) */ float k = uGate.y > 0. ? uGate.z : uGone.z, dx = abs(P.x - g.x), hw = g.y + .10 * smoothstep(.6, 2.4, q) + .05 * sin(vF.x * 3.1 + uT * 2.), rail = (1. - smoothstep(.01, .11, abs(dx - hw - .1 + (f1.b - .5) * .42 + (f2.r - .5) * .20 + .07 * sin(vF.x * 1.7 + g.x)))), in1 = 1. - smoothstep(hw - .2, hw, dx); foam = mix(foam, 0., in1 * up1 * k); lipF *= 1. - in1 * k * .9; foam = max(foam, cover(rail * .78 * k * up1, f2.r * .42 + fs.a * .34 + f1.r * .24, .13) * .82); }
     float white = max(max(foam, lipF), boil); thick = max(max(thick, boil), lipF * smoothstep(.35, .8, ph));
     /* ---- light on it */
-    float sunV = wave > .5 ? vS.x : 1.; float ao = wave > .5 ? mix(.25, 1., vS.y) : 1.;
+    float sunV = (wave > .5 ? vS.x : 1.) * (1. - .85 * roofed); float ao = (wave > .5 ? mix(.25, 1., vS.y) : 1.) * (1. - .85 * stand.y);
     #ifdef RIDER
     { vec4 o = ownM * vec4(vW + Ng * .02, 1.); vec3 c = o.xyz / o.w; if (all(greaterThan(c, vec3(0.))) && all(lessThan(c, vec3(1.)))) { float sh = 0.; for (int i = 0; i < 4; i++) { vec2 o2 = vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.) * .0035; sh += texture(ownMap, vec3(c.xy + o2, c.z - .004)); } sunV *= mix(1., sh * .25, smoothstep(0., .06, min(min(c.x, 1. - c.x), min(c.y, 1. - c.y)))); } }
     #endif
@@ -114,20 +118,21 @@ const FRAG = (pc: boolean) => `
     float thin = tall * wave * (1. - back) * smoothstep(3.2, 1.2, q); float gs = pow(clamp(dot(-V, uSun) * .5 + .5, 0., 1.), 3.);
     vec3 behind = mix(vec3(0.), (vec3(.50, .66, .74) + uSunC * .34 * gs) * mix(.45, 1., ao), thin); inner += behind * exp(-vec3(1.5, .24, .27) * look) * .62;
     /* the bottom, with the sun's net of light on it */
-    float a1 = texture2D(tFoam, vW.xz * .23 + uT * .013).r, a2 = texture2D(tFoam, vW.zx * .19 - uT * .017 + .4).r; float net = pow(clamp(1. - abs(a1 - a2) * 2.6, 0., 1.), 5.) * smoothstep(.08, .5, deep) * exp(-deep * .7);
+    float a1 = texture2D(tFoam, vW.xz * .23 + uT * .013).r, a2 = texture2D(tFoam, vW.zx * .19 - uT * .017 + .4).r; float net = pow(clamp(1. - abs(a1 - a2) * 2.6, 0., 1.), 5.) * smoothstep(.08, .5, deep) * exp(-deep * .7) * (1. - roofed);
     float floorK = 1. - smoothstep(5., 8.5, off); vec3 sandC = vec3(.52, .43, .30) * (uSunC * .5 * (.85 + net * .95) + skyA) * .3183 * 1.1; inner += (1. - thin) * sandC * Tr * (1. - .0 * floorK) * smoothstep(8., 1., deep) ;
     /* bubbles under the foam make it milky */
     float milk = clamp(left.y * 1.1 + wht * .6, 0., 1.); inner = mix(inner, vec3(.16, .56, .54) * E * 1.25, milk * .55 * (1. - thin * .3));
     /* on it: the sky, the beach, the sun */
     vec3 R = reflect(-V, Nw); float low1 = smoothstep(.0, -.22, R.y); R.y = abs(R.y) + .01; float F = .02 + .98 * pow(1. - cosV, 5.); F *= mix(1., .82, 1. - far) * mix(.35, 1., smoothstep(.0, .22, deep + hk)); vec3 mir = textureLod(tSky, R, mix(.4 + 2.6 * (1. - far), 4.2, uFree)).rgb; mir = mix(mir, min(mir, vec3(.62, .74, .86)), uFree * .8 * (1. - uRoll.x)); mir = min(mir, mix(vec3(30.), uSkyA * 3.6 + uSunC * .12, uRoll.x)); mir = mix(mir, body * E * 1.4, low1 * .8) * mix(.35, 1., ao);
+    if (uFree > .5 && uRoll.x < .5) { inner *= 1. - .72 * stand.y; glass = mirrored(vW, normalize(vec3(R.x, max(R.y, .004), R.z)), .0012 * dist); mir = mix(mir, glass.rgb, glass.a); }
     vec2 gl = rip(O * .83 + uT * vec2(.05, -.04)) * .13 * exp(-dist * .03); vec3 Ngl = normalize(Nw - Tx * gl.x - Tz * gl.y); vec3 H = normalize(V + uSun); float nh = clamp(dot(Ngl, H), 0., 1.), rough = mix(.0042, .03, 1. - far) , dd = nh * nh * (rough - 1.) + 1.; float spec = rough / (3.1416 * dd * dd) * .25 * (.02 + .98 * pow(1. - clamp(dot(V, H), 0., 1.), 5.)) / max(.12, cosV) * step(0., nl); spec *= mix(1., smoothstep(.42, .72, f1.b * .35 + f2.g * .65) * .8, uFree); vec3 water = mix(inner, mir, F) + uSunC * min(spec, 14.) * sunV * smoothstep(0., .1, nl);
     /* foam in the light: heaps with blue shade between them */
     vec3 Nf = normalize(Ng - Tx * (hg.x + s.x) + Tz * -(hg.y + s.y));
     float fn = max(clamp(dot(Nf, uSun) * .62 + .38, 0., 1.), .5 * smoothstep(.02, .3, tip) * clamp(-dot(Nf, uSun), 0., 1.)), cav = mix(1., smoothstep(.02, .62, heap), boil * .8); vec3 snow = vec3(1.18, 1.30, 1.42) * (uSunC * fn * sunV * mix(.62, 1., cav) + skyA * vec3(1.05, 1.2, 1.25) * ao * mix(.5, 1.05, cav)) * .3183 * 1.02; snow = mix(snow, snow * vec3(.70, .93, .95) + inner * .25, (1. - thick) * .55); snow += vec3(.02, .10, .10) * (1. - cav) * boil;
     float bubble = mix(1., .60 + .42 * f2.b + .26 * f2.g, (1. - .75 * boil) * mix(.95, .6, thick)); vec3 col = mix(water, snow * bubble, clamp(white, 0., 1.));
     /* the edge on the sand */
-    float lap = .017 * sin(vW.x * .61 + sin(vW.x * .23) * 1.9 + uT * .06) + .010 * sin(vW.x * 1.83 + sin(vW.x * .7) * 1.2 - uT * .11), ed = max(0., deep - .006 + lap * smoothstep(-75., -71.5, vW.z)); float shore = smoothstep(-77., -72., vW.z), rim = (1. - smoothstep(.0, .07, ed)) * shore; float sf = cover(rim * .85, pat, .12) * smoothstep(.0, .12, rim); col = mix(col, vec3(1.12, 1.22, 1.3) * (uSunC * .62 + skyA) * .3183, sf * .85); white = max(white, sf);
-    float alpha = max(max(white, 1. - exp(-look * 1.15)), F); alpha = mix(alpha, 1., smoothstep(4., 7.5, off)); if (uBody.w > 0.) alpha = mix(alpha, min(alpha, max(max(white, F), .40)), uBody.w * smoothstep(uBody.z, uBody.z * .5, length(vW.xz - uBody.xy))); alpha = max(alpha, thin); alpha *= mix(1., smoothstep(.0, .03, ed), shore * (1. - wave * step(.05, hk)));
+    float lap = .017 * sin(vW.x * .61 + sin(vW.x * .23) * 1.9 + uT * .06) + .010 * sin(vW.x * 1.83 + sin(vW.x * .7) * 1.2 - uT * .11), ed = max(0., vP.z + lap * smoothstep(-75., -71.5, vW.z)); float shore = smoothstep(-77., -72., vW.z), rim = (1. - smoothstep(.0, .07, ed)) * shore; float sf = cover(rim * mix(.85, .60, uFree), mix(pat, pat * .6 + f2.g * .25 + f1.b * .15, uFree), .12) * smoothstep(.0, .12, rim); col = mix(col, vec3(1.12, 1.22, 1.3) * (uSunC * .62 * (1. - .8 * roofed) + skyA) * .3183 * mix(1., .70 + .30 * f2.r, uFree), sf * .85); white = max(white, sf);
+    float alpha = max(max(max(white, 1. - exp(-look * 1.15)), F), stand.y * .72 * smoothstep(0., .1, deep)); alpha = mix(alpha, 1., smoothstep(4., 7.5, off)); if (uBody.w > 0.) alpha = mix(alpha, min(alpha, max(max(white, F), .40)), uBody.w * smoothstep(uBody.z, uBody.z * .5, length(vW.xz - uBody.xy))); alpha = max(alpha, thin); alpha *= mix(1., smoothstep(.0, .03, ed), shore * (1. - wave * step(.05, hk)));
     /* seen from below: a round window on the sky, round it the deep mirrored */
     if (cameraPosition.y < vW.y - .02 && uFree > .5) { vec3 Nd = Nw; if (dot(Nd, V) > 0.) Nd = -Nd; float ci = clamp(-dot(Nd, V), 0., 1.), win = smoothstep(.62, .74, ci); vec3 T = refract(-V, Nd, 1.333); T = dot(T, T) < .5 ? vec3(0., 1., 0.) : normalize(T); T.y = abs(T.y); vec3 sk = textureLod(tSky, T, 1.).rgb * vec3(.62, .95, .92) + uSunC * pow(max(dot(T, uSun), 0.), 90.) * 1.6, un = vec3(.016, .185, .22) * (.62 + .9 * smoothstep(.25, .8, f1.r * .5 + f2.b * .5) * smoothstep(.0, .5, ci) + .5 * clamp(Nd.x * .9 + .3, 0., 1.)); col = mix(un, sk, win); col = mix(col, vec3(.55, .75, .74), clamp(foam, 0., 1.) * .5); alpha = 1.; }
     bool low = uFree > .5 && cameraPosition.y < vW.y - .02; col = col.r + col.g + col.b < 60. ? max(col, vec3(0.)) : vec3(1.); float fg = 1. - exp(-fogDensity * fogDensity * dist * dist); vec3 fogC = fogColor; if (uRoll.x > .5) { fogC = textureLod(tSky, normalize(vec3(-V.x, .035, -V.z)), 2.5).rgb; fogC = min(fogC, vec3(2.4)); fg = 1. - exp(-dist * fogDensity); } col = mix(col, fogC, low ? 0. : fg); if (!(alpha >= 0.)) alpha = 1.; gl_FragColor = vec4(col, min(alpha, 1.));
@@ -146,7 +151,7 @@ export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: 
   const p = new Float32Array(X.length * rows.length * 3), ix: number[] = []; let o = 0; rows.forEach(([c, f], j) => X.forEach((x, i) => { p[o++] = x; p[o++] = c; p[o++] = f; if (i && j) { const a = j * X.length + i; ix.push(a - X.length - 1, a - X.length, a - 1, a - X.length, a, a - 1); } }));
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("aAt", new THREE.BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
   const U: Record<string, THREE.IUniform> = { uT: { value: 0 }, uO: { value: new THREE.Vector2() }, uWin: { value: new THREE.Vector2(-60, -84) }, uHero: { value: new THREE.Vector4(-90, 0, 1, 0) }, uCurl: { value: new THREE.Vector4(-62, -1, 0, 0) }, uLane: { value: new THREE.Vector3(-60, -60, 48) }, uMore: { value: Array.from({ length: MAX }, () => new THREE.Vector4()) }, uMoreB: { value: Array.from({ length: MAX }, () => new THREE.Vector2()) }, uSplat: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uHull: { value: new THREE.Vector4() }, uHullB: { value: new THREE.Vector4() }, uFree: { value: 0 }, uRoll: { value: new THREE.Vector4() } };
-  const W: Record<string, THREE.IUniform> = { ...U, tA: { value: tA }, tB: { value: tB }, tFoam: { value: fo.texture }, tRip: { value: rip.texture }, tSky: sky, uMesh: { value: new THREE.Vector4(-60, 0, 0, T.cols) }, uSun: { value: SUN }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, fogColor: { value: fog.color }, fogDensity: { value: fog.density }, uGate: { value: new THREE.Vector4() }, uGone: { value: new THREE.Vector4() }, uCalm: { value: 1 }, uSkyA: { value: new THREE.Vector3(0.42, 0.55, 0.7) }, uIsle: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uBody: { value: new THREE.Vector4(0, 0, 3, 0) }, uBoard: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uBoardB: { value: [new THREE.Vector4(), new THREE.Vector4()] } };
+  const W: Record<string, THREE.IUniform> = { ...U, tA: { value: tA }, tB: { value: tB }, tFoam: { value: fo.texture }, tRip: { value: rip.texture }, tSky: sky, uMesh: { value: new THREE.Vector4(-60, 0, 0, T.cols) }, uSun: { value: SUN }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, fogColor: { value: fog.color }, fogDensity: { value: fog.density }, uGate: { value: new THREE.Vector4() }, uGone: { value: new THREE.Vector4() }, uCalm: { value: 1 }, uSkyA: { value: new THREE.Vector3(0.42, 0.55, 0.7) }, uIsle: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uBody: { value: new THREE.Vector4(0, 0, 3, 0) }, uBoard: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uBoardB: { value: [new THREE.Vector4(), new THREE.Vector4()] }, ...FLOATS };
   const sheet = new FoamSheet(r, pc ? 768 : 384, `${HEAD} uniform vec4 uSplat[6]; uniform sampler2D tFoam;
     vec2 foamSource(vec2 p){ vec2 p0 = p; float h = uHero.y * edgeOf(p.x), t = (p.y - uHero.x - bendOf(p.x, uCurl.z)) / uHero.z, ph = phaseOf(p.x, uCurl.x, uCurl.y), n = texture2D(tFoam, p * .11 + uT * .07).b; p.x += (texture2D(tFoam, p * .043 + .2).b - .5) * 3.4 + (n - .5) * 1.2; ph = phaseOf(p.x, uCurl.x, uCurl.y); float w = sst(.52, .72, ph) * smoothstep(3.9, 3.1, t + n) * smoothstep(-2.6, -1.0, t - n) * smoothstep(.15, .5, h); vec2 s = vec2(w * mix(.86, 1.05, n), w);
       for (int i = 0; i < ${MAX}; i++) { vec4 m = uMore[i]; if (m.y < .05) continue; float q = p.y - m.x - bendOf(p.x, uMoreB[i].x), b = sst(.45, .8, phaseOf(p.x, m.z, m.w)) * smoothstep(3.6, 2.6, q + n) * smoothstep(-2.4, -.8, q - n) * smoothstep(.12, .4, m.y * edgeOf(p.x)); s = max(s, vec2(b * mix(.8, 1., n), b)); }

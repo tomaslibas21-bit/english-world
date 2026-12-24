@@ -111,7 +111,7 @@ class Player {
   }
   /** The shade under two feet that stand apart, and under whoever is bent over them. */
   readonly under = [contact(0.20, 0.38, 0.62), contact(0.20, 0.38, 0.62), contact(1.0, 0.95, 0.3)]; get apart() { return this.u > 0.35; }
-  ground() { const M = this.root.matrixWorld, P = this.fig.p.P, [a, b, c] = this.under; for (const q of this.under) q.visible = this.apart; if (!this.apart) return; for (const [i, q] of [a, b].entries()) { va.copy(P[FOOT + i * SIDE]).applyMatrix4(M); vb.copy(P[FOOT + 1 + i * SIDE]).applyMatrix4(M); q.position.set(mix(va.x, vb.x, 0.62), 0.0135, mix(va.z, vb.z, 0.62)); q.rotation.y = Math.atan2(vb.x - va.x, vb.z - va.z); } c.position.set((a.position.x + b.position.x) / 2, 0.013, (a.position.z + b.position.z) / 2); c.rotation.y = this.root.rotation.y; }
+  ground() { const M = this.root.matrixWorld, P = this.fig.p.P, [a, b, c] = this.under; this.root.userData.shaded = this.apart; for (const q of this.under) q.visible = this.apart; if (!this.apart) return; for (const [i, q] of [a, b].entries()) { va.copy(P[FOOT + i * SIDE]).applyMatrix4(M); vb.copy(P[FOOT + 1 + i * SIDE]).applyMatrix4(M); q.position.set(mix(va.x, vb.x, 0.62), 0.0135, mix(va.z, vb.z, 0.62)); q.rotation.y = Math.atan2(vb.x - va.x, vb.z - va.z); } c.position.set((a.position.x + b.position.x) / 2, 0.013, (a.position.z + b.position.z) / 2); c.rotation.y = this.root.rotation.y; }
   /** Their arms, back and head, for the shade on the table. */
   caps(U: Shade) {
     const on = this.u > 0.02, a = U.uCapA.value, b = U.uCapB.value, P = this.fig.p.P, M = this.root.matrixWorld, put = (i: number, p: V, q: V, r0: number, r1: number) => { a[i].set(p.x, p.y, p.z, r0); b[i].set(q.x, q.y, q.z, r1); }, w = (i: number, out: V) => out.copy(P[i]).applyMatrix4(M); if (!on) { for (const q of a) q.w = 0; return; }
@@ -119,7 +119,7 @@ class Player {
   }
   /** Bends down behind the ball, or gets up again and goes elsewhere. */
   settle() { this.u = this.down ? 1 : 0; this.L.forget(); }
-  off() { this.L.forget(); this.fig.reach[1] = null; this.fig.body = null; this.cue.visible = this.cube.visible = this.rest.visible = false; for (const q of this.under) q.visible = false; }
+  off() { this.L.forget(); this.fig.reach[1] = null; this.fig.body = null; this.cue.visible = this.cube.visible = this.rest.visible = false; this.root.userData.shaded = false; for (const q of this.under) q.visible = false; }
   on() { this.fig.body = (p, dt) => this.pose(p, dt); this.cue.visible = true; this.u = 0; this.down = false; this.line = null; this.long = false; this.fresh = true; void this.fresh; void this.neckY; void this.aim; void this.rot; void UP; }
 }
 

@@ -3,7 +3,7 @@
 // in the cell's file (tools/real/grotto/dress.py); what it looks like is here.
 import * as THREE from "three";
 import type { Tier } from "../materials";
-import { NOISE3, OUT_GLSL, lightGlsl, type Shared } from "./shade";
+import { FEET, NOISE3, OUT_GLSL, lightGlsl, type Shared } from "./shade";
 
 type V3 = [number, number, number];
 export type Rows = Record<string, number[][]>;
@@ -45,7 +45,7 @@ export class Build {
   lathe(prof: [number, number, V3, number][], seg: number, at: V3 = [0, 0, 0]) { let last: number[] = []; prof.forEach(([r, y, c, s], j) => { const a = prof[Math.max(0, j - 1)], b = prof[Math.min(prof.length - 1, j + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, row: number[] = []; for (let k = 0; k < seg; k++) { const g = (k / seg) * 6.2832, x = Math.cos(g), z = Math.sin(g); row.push(this.v([at[0] + x * r, at[1] + y, at[2] + z * r], [(x * dy) / l, -dx / l, (z * dy) / l], uvAt(CELL.plain, 0.5, 0.5), c, s)); } if (last.length) for (let k = 0; k < seg; k++) { const e = (k + 1) % seg; this.quad(last[k], row[k], row[e], last[e]); } last = row; }); }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(this.t, 2)); g.setAttribute("aC", new THREE.Float32BufferAttribute(this.c, 4)); g.setAttribute("aW", new THREE.Float32BufferAttribute(this.w, 1)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
-const SWAY = `uniform vec4 uFeet[3]; vec3 swayed(vec3 w, float k){ if (k > .0005) for (int i = 0; i < 2; i++) { vec3 d = w - uFeet[i].xyz; float r = length(d.xz); if (r < .62 && d.y > -.1 && d.y < 1.5) { float q = 1. - r / .62; w.xz += d.xz / max(r, .05) * q * .30 * min(1., k * 60.); w.y -= q * .10 * min(1., k * 60.); } } float t = uTime; return w + vec3(sin(t * .7 + w.x * .6 + w.y * .25) + .4 * sin(t * 1.9 + w.z * 1.3), .12 * sin(t * 1.1 + w.x), cos(t * .6 + w.z * .5 + w.y * .2) + .4 * cos(t * 1.7 + w.x * 1.1)) * k; }`;
+const SWAY = `uniform vec4 uFeet[${FEET}]; vec3 swayed(vec3 w, float k){ if (k > .0005) for (int i = 0; i < 2; i++) { vec3 d = w - uFeet[i].xyz; float r = length(d.xz); if (r < .62 && d.y > -.1 && d.y < 1.5) { float q = 1. - r / .62; w.xz += d.xz / max(r, .05) * q * .30 * min(1., k * 60.); w.y -= q * .10 * min(1., k * 60.); } } float t = uTime; return w + vec3(sin(t * .7 + w.x * .6 + w.y * .25) + .4 * sin(t * 1.9 + w.z * 1.3), .12 * sin(t * 1.1 + w.x), cos(t * .6 + w.z * .5 + w.y * .2) + .4 * cos(t * 1.7 + w.x * 1.1)) * k; }`;
 const VERT = (inst: boolean) => `attribute vec4 aC; attribute float aW; varying vec3 vW, vN; varying vec2 vT; varying vec4 vC; uniform float uTime; ${SWAY} void main(){ vT = uv; vC = aC; vec4 w = vec4(position, 1.); vN = normal; ${inst ? "w = instanceMatrix * w; vN = mat3(instanceMatrix) * vN; \n#ifdef USE_INSTANCING_COLOR\nvC.rgb *= instanceColor;\n#endif\n" : ""} vN = normalize(vN); vW = swayed(w.xyz, aW); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
 /** `soft`: how much light comes through (leaves), `gloss`: how wet it is. */
 export function growthMaterial(tier: Tier, S: Shared, room: Record<string, THREE.IUniform>, o: { inst?: boolean; soft?: number; gloss?: number; cut?: boolean; heart?: boolean }): THREE.ShaderMaterial {
@@ -61,7 +61,7 @@ export function growthMaterial(tier: Tier, S: Shared, room: Record<string, THREE
 }
 /** The same shapes for the sun's depth picture. */
 function shadeOf(m: THREE.Mesh, S: Shared): THREE.Mesh {
-  const inst = (m as THREE.InstancedMesh).isInstancedMesh, mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uTime: S.uTime, uFeet: { value: [0, 1, 2].map(() => new THREE.Vector4(0, -99, 0, 1)) }, uSheet: { value: sheet } }, vertexShader: VERT(inst), fragmentShader: "varying vec2 vT; uniform sampler2D uSheet; void main(){ if (texture2D(uSheet, vT).a < .5) discard; gl_FragColor = vec4(1.); }" }); let o: THREE.Mesh; if (inst) { const a = m as THREE.InstancedMesh, q = new THREE.InstancedMesh(a.geometry, mat, a.count); q.instanceMatrix = a.instanceMatrix; o = q; } else o = new THREE.Mesh(m.geometry, mat); o.frustumCulled = false; return o;
+  const inst = (m as THREE.InstancedMesh).isInstancedMesh, mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uTime: S.uTime, uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4(0, -99, 0, 1)) }, uSheet: { value: sheet } }, vertexShader: VERT(inst), fragmentShader: "varying vec2 vT; uniform sampler2D uSheet; void main(){ if (texture2D(uSheet, vT).a < .5) discard; gl_FragColor = vec4(1.); }" }); let o: THREE.Mesh; if (inst) { const a = m as THREE.InstancedMesh, q = new THREE.InstancedMesh(a.geometry, mat, a.count); q.instanceMatrix = a.instanceMatrix; o = q; } else o = new THREE.Mesh(m.geometry, mat); o.frustumCulled = false; return o;
 }
 const Y = new THREE.Vector3(0, 1, 0);
 function many(name: string, g: THREE.BufferGeometry, mat: THREE.Material, rows: { p: V3; n?: V3; yaw?: number; s: number | V3; c?: V3 }[]): THREE.InstancedMesh {

@@ -22,7 +22,7 @@ const WIDE = [[12, -16, -8, 0], [-7, 0, 0], [-6, 1, 0], [-6, 1, 0], [-7, 1, 0]];
 class Athlete {
   readonly body: Trainee; private move: GyMoveId | null = null; private next: GyMoveId | null = null; private t = 0; private long = 1; private turned = 0; private hits = 0; private rot = 0; private rest = 0; private clock = Math.random() * 6; /** hands on the hips (0 to 1), as a trainer waits */ akimbo = 0; private hips = 0;
   private floor: Grip[];
-  readonly under = [contact(0.17, 0.32, 0.62), contact(0.17, 0.32, 0.62), contact(0.17, 0.22, 0.6), contact(0.17, 0.22, 0.6), contact(1, 1, 0.5), contact(1, 1, 0.42)];
+  readonly under = [contact(0.17, 0.32, 0.86), contact(0.17, 0.32, 0.86), contact(0.17, 0.22, 0.6), contact(0.17, 0.22, 0.6), contact(1, 1, 0.44), contact(1, 1, 0.26)];
   constructor(readonly fig: Figure, /** they give the beat: their steps are heard */ private lead: boolean) { this.body = new Trainee(fig.p); this.floor = ([0, 1] as const).map((s) => ({ ...fig.flat(s), deg: WIDE, spread: 4 })); (fig as unknown as { body: unknown }).body = () => this.pose(); }
   get busy() { return !!this.move; }
   get u() { return this.move ? this.t / this.long : 0; }
@@ -47,8 +47,9 @@ class Athlete {
   private fist(s: 0 | 1, k: number) { const f = this.fig, P = f.p.P, o = s * SIDE, g = f.grip(s, 0.016), M = f.root.matrixWorld, d = va.copy(P[HAND + o]).sub(P[LOW + o]).normalize(), palm = V3(s ? 1 : -1, 0, 0); palm.addScaledVector(d, -palm.dot(d)).normalize(); const up = V3().crossVectors(d, palm).multiplyScalar(s ? -1 : 1); if (up.dot(vb.set(0, 0.7, -0.7)) < 0) up.negate(); const at = g.c.clone().applyQuaternion(frame(qa, up, palm).multiply(g.hold)).add(P[HAND + o]), el = P[LOW + o].clone().sub(P[UP + o]); return { at: at.applyMatrix4(M), up: up.transformDirection(M), palm: palm.transformDirection(M), elbow: el.transformDirection(M), grip: g, k }; }
   /** The soft shade on the mat: feet, hands, and the trunk, the darker the lower it is. */
   shade() {
+    this.fig.root.userData.shaded = true; /* (nothing from folk.ts under them) */
     const P = this.fig.p.P, M = this.fig.root.matrixWorld, U = this.under, at = (i: number, out: V) => out.copy(P[i]).applyMatrix4(M), lay = (o: THREE.Mesh, p: V, y: number, rot: number, w: number, d: number, far: number) => { const k = 1 - clamp(p.y / far, 0, 1); o.visible = k > 0.03; o.position.set(p.x, MAT + y, p.z); o.rotation.y = rot; const g = 1 + (1 - k) * 0.6; o.scale.set(w * g, 1, d * g); };
-    for (const s of [0, 1]) { const o = s * SIDE; at(FOOT + o, va); at(BALL + o, vb); vc.copy(va).lerp(vb, 0.55); vc.y -= MAT + 0.06; const flat = 1 - ss(0.1, 0.24, va.y - vb.y); vc.lerp(vb, (1 - flat) * 0.7); vc.y = Math.max(0, Math.min(vc.y, vb.y - MAT - 0.02)); lay(U[s], vc, 0.0012, Math.atan2(vb.x - va.x, vb.z - va.z), 0.16, mix(0.15, 0.31, flat), 0.3); at(HAND + o, va); va.y -= MAT + 0.05; va.y = Math.max(0, va.y); vb.copy(this.fig.paw(s as 0 | 1).along).applyQuaternion(this.fig.p.G[HAND + o]).transformDirection(M); va.addScaledVector(vb, 0.07); lay(U[2 + s], va, 0.0014, Math.atan2(vb.x, vb.z), 0.15, 0.21, 0.22); }
+    for (const s of [0, 1]) { const o = s * SIDE; at(FOOT + o, va); at(BALL + o, vb); vc.copy(va).lerp(vb, 0.55); vc.y -= MAT + 0.06; const flat = 1 - ss(0.1, 0.24, va.y - vb.y); vc.lerp(vb, (1 - flat) * 0.7); vc.y = Math.max(0, Math.min(vc.y, vb.y - MAT - 0.02)); lay(U[s], vc, 0.0012, Math.atan2(vb.x - va.x, vb.z - va.z), 0.20, mix(0.19, 0.38, flat), 0.3); at(HAND + o, va); va.y -= MAT + 0.05; va.y = Math.max(0, va.y); vb.copy(this.fig.paw(s as 0 | 1).along).applyQuaternion(this.fig.p.G[HAND + o]).transformDirection(M); va.addScaledVector(vb, 0.07); lay(U[2 + s], va, 0.0014, Math.atan2(vb.x, vb.z), 0.15, 0.21, 0.22); }
     // (the trunk: one patch from the shoulders to the hips, one from the hips to the feet)
     at(CLA, va).add(at(CLA + SIDE, vb)).multiplyScalar(0.5); at(THIGH, vb).add(at(THIGH + SIDE, vc)).multiplyScalar(0.5); this.patch(U[4], va, vb, 0.62, 1.5); at(FOOT, va).add(at(FOOT + SIDE, vc)).multiplyScalar(0.5); this.patch(U[5], vb, va, 0.52, 1.5);
   }
@@ -68,7 +69,7 @@ export function gymScene(S: Stage): Scene<GymScene> {
     enter() {
       on = true; here = false; beat = -1; SHINE.a.value.set(KEY[0], KEY[1], KEY[2], 1); SHINE.n.value.set(-6.4 - KEY[0], 0.9 - KEY[1], 2.2 - KEY[2]).normalize(); SHINE.c.value.setRGB(1, 0.93, 0.82).multiplyScalar(KEY[3]); root.visible = true; come(); (me.fig as Me).on(); hero.things = false; hero.chat = false;
     },
-    leave() { if (!on) return; on = false; SHINE.a.value.w = 0; if (her) (her.fig as Actor3).npc.light = null; root.visible = false; me.stop(); her?.stop(); (me.fig as Me).off(); if (her && place) (her.fig as Actor3).npc.place = place; place = null; hero.things = true; hero.look = null; hero.chat = false; hero.ground = () => 0; },
+    leave() { if (!on) return; on = false; SHINE.a.value.w = 0; if (her) (her.fig as Actor3).npc.light = null; root.visible = false; me.stop(); her?.stop(); for (const q of [me, her]) if (q) q.fig.root.userData.shaded = false; (me.fig as Me).off(); if (her && place) (her.fig as Actor3).npc.place = place; place = null; hero.things = true; hero.look = null; hero.chat = false; hero.ground = () => 0; },
     update(f): Lens {
       come(); const v = f.now, dt = f.dt, h = her?.fig as Actor3 | undefined, ch = f.actors.find((a) => a.id === id)?.ch;
       if (beat < 0) beat = v.beat; if (h && !here) { here = true; h.put(v.at.trainer.x, v.at.trainer.z, v.at.trainer.heading); }

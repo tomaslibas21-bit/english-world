@@ -9,7 +9,7 @@ export const LEAN = [0.25, 0.10] as const;
 export const SUN_DIR = new THREE.Vector3(-LEAN[0], 1, -LEAN[1]).normalize();
 /** In the light map's units: the light on a white wall facing the sun. */
 export const SUN_LIGHT = new THREE.Vector3(7.0, 6.1, 4.7).multiplyScalar(1 / Math.PI);
-export const LIGHT_SCALE = 3.0, WATER = -0.05, LAMPS = 6, FEET = 3;
+export const LIGHT_SCALE = 3.0, WATER = -0.05, LAMPS = 6, FEET = 7;
 
 export interface Shared {
   uTime: { value: number }; uSunMap: { value: THREE.Texture }; uSunAt: { value: THREE.Vector4 }; uSunY: { value: THREE.Vector2 }; uSunOn: { value: number };
@@ -42,6 +42,6 @@ float shadowAt(highp sampler2DShadow m, vec4 at, vec2 ys, vec3 W, float r){ vec2
 float sunAt(vec3 W){ if (uSunOn < .5) return 0.; float s = shadowAt(uSunMap, uSunAt, uSunY, W, .012 * clamp(14. - W.y, 2., 14.) * .55); if (s <= 0.) return 0.; float w = shadowAt(uWalkMap, uWalkAt, uWalkY, W, .012); return s * (w < 0. ? 1. : w); }
 vec3 lamps(vec3 W, vec3 N, vec3 V, float gloss, inout vec3 spec){ vec3 s = vec3(0.); for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - W; float r = uLamp[i].w, k = dot(d, d); if (k > r * r) continue; float l = sqrt(k); d /= l; float f = 1. - k / (r * r); f = f * f / (k * .9 + .25); s += uLampC[i] * f * clamp(dot(N, d) * .8 + .2, 0., 1.); float h = max(dot(N, normalize(d + V)), 0.); spec += uLampC[i] * f * pow(h, 60.) * gloss; } return s; }
 /** what stands there keeps the light off the floor round its feet */
-float feet(vec3 W, vec3 N){ float k = 1.; for (int i = 0; i < ${FEET}; i++) { vec4 f = uFeet[i]; vec3 d = W - f.xyz; float a = dot(d.xz, d.xz) / (f.w * f.w), up = d.y / (f.w * 2.4); if (a < 12. && up > -1. && up < 3.) k *= 1. - .62 * exp(-a * .85 - max(up, 0.) * max(up, 0.) * 2.); } return k; }
+float feet(vec3 W, vec3 N){ float k = 1.; for (int i = 0; i < ${FEET}; i++) { vec4 f = uFeet[i]; vec3 d = W - f.xyz; float a = dot(d.xz, d.xz) / (f.w * f.w), up = d.y / (f.w * 2.4); if (a < 12. && up > -1. && up < 3.) k *= 1. - (i < 3 ? .62 : .76) * exp(-a * .85 - max(up, 0.) * max(up, 0.) * 2.); } return k; }
 vec3 hazed(vec3 c, vec3 W){ vec3 d = W - cameraPosition; float l = length(d), k = 1. - exp(-l * uHaze); vec3 a = airMean(cameraPosition + d * .45) ${taps > 9 ? "* .5 + airMean(cameraPosition + d * .8) * .5" : ""}; return mix(c, a * vec3(.62, .84, .86), k); }`;
 export const OUT_GLSL = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;

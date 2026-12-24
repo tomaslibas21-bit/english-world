@@ -50,7 +50,7 @@ export interface PieceOpts {
    *  hangs on a washing line: 1 shirt, 2 trousers, 3 dress, 4 towel, 5 sheet (the rest of the piece isn't drawn) */
   sway?: { amp: number; how?: "hem" | "belly" | "lift"; seed?: number; cut?: number; /** which way it swings (in the current frame), for strips side by side that are bent differently; else across itself */ dir?: V3 };
 }
-interface Piece { /** how each point moves in the wind (swaying) */ sw?: { d: number[]; k: number[]; c: number[] }; /** points a row (grids) */ wide?: number; /** its rows close to a ring */ ring?: boolean; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
+export interface Piece { /** how each point moves in the wind (swaying) */ sw?: { d: number[]; k: number[]; c: number[] }; /** points a row (grids) */ wide?: number; /** its rows close to a ring */ ring?: boolean; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
