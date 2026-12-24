@@ -5,7 +5,7 @@
  "car-rental": 0.871,
  "clinic": 0.458,
  "dans-house": 0.973,
- "gas-station": 0.403,
+ "gas-station": 0.45,
  "gym": 0.88,
  "hotel": 1.027,
  "library": 0.707,
@@ -21,7 +21,7 @@
  "station": 0.807,
  "sunny-cup": 0.589,
  "the-pier": 0.775,
- "threads": 0.437,
+ "threads": 0.583,
  "town-hall": 0.633,
  "trattoria": 0.86,
  "visitor-center": 0.973
