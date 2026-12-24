@@ -31,7 +31,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game lotería |  | review-13, review-15 | 8.2 | 7 |  | the caller's cloth is one even yellow; the players far behind sit quite still |
 | game cinema |  | review-13, review-15 | 8.4 | 8 | | grey hair still lies in locks from near; the wall above the stage is plain on phones |
 | game photo walk |  | review-13, review-15 | 8.3 | 7 | | on phones the word on the piñata stall's sign is blurred from near; new stars and donkeys of cut paper come with the next version (after 1:45) |
-| game phone calls |  | review-13, review-15 | 8.1 | 4 | 01:55 | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
+| game phone calls |  | review-13, review-15 | 8.3 | 5 | | looked at again on computers: her collar is torn into flat pieces, the hair on top of her head shines like a cap; the real game not seen |
 | game boat, open sea |  | review-13, review-15 | 8.2 | 5 |  | seen in the game itself at 1:05, on the phone's tier, with its buoys: good as it is; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.2 | 6 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood |
