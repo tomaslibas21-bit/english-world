@@ -22,5 +22,5 @@ The interface in the "Cinematic" style: `src/game/real/ui/`. One attribute (`<ht
 - Map 128 points at a height of 720 (170 from 950 on); the task's pill 45 % black with a shade behind its words.
 - Hint: lower left, 320 wide, its words for 6 s or as long as one needs to read them, then only its title; with the mouse on it or Tab in it, all of it. (290 × 64 was asked for: its two sentences and two buttons don't fit in there with letters people over 40 can read, so it is larger while it is open and much smaller afterwards.)
 - Over people only the name of the one in front (within 9 m, by the middle of the picture), and whoever has to do with the task.
-- Phones: buttons a fifth paler while the thumb is on the stick. Not looked at on a phone; a hint on a phone held sideways still stands low in the middle.
+- Phones: buttons a fifth paler while the thumb is on the stick. Looked at on a phone held upright (430 × 932: nothing overlaps; the hint stays below the cards at the top and doesn't fold there); not on one held sideways, where a hint still stands low in the middle.
 - Pictures: `ui.mjs OUT 1280x720 awake,calm,hint,small,open`.
