@@ -7,7 +7,7 @@ import { THRIFT, once } from "../thrift";
 import type { Field } from "../person";
 import type { Car } from "../taxi";
 import { LOCK, MODELS, SECOND, carFile, kindOf, modelLook, nearest, underShade, writing } from "./garage";
-import { furnish } from "./things";
+import { furnish, letter } from "./things";
 import type { CarShape, Level } from "./pack";
 import { glassMaterial, solidMaterial, type Shared } from "./paint";
 import { plates, sheet } from "./pictures";
@@ -16,7 +16,7 @@ import type { Going } from "./types";
 export interface Fleet { shapes: Map<string, CarShape>; shared: Shared }
 /** The shapes of these models (as many as there are; null: none). */
 export async function loadFleet(tier: Tier, at: string, models: string[], field: Field | null): Promise<Fleet | null> {
-  const names = [...new Set(models.map((m) => nearest(m, (n) => MODELS.includes(n))))], got = await Promise.allSettled(names.map((n) => carFile(tier, at, n))); await writing(); for (const r of got) if (r.status === "fulfilled") furnish(r.value, kindOf); const shapes = new Map(got.flatMap((r) => (r.status === "fulfilled" ? [[r.value.name, r.value] as const] : []))), k = tier === "pc" ? 2 : 1;
+  const names = [...new Set(models.map((m) => nearest(m, (n) => MODELS.includes(n))))], got = await Promise.allSettled(names.map((n) => carFile(tier, at, n))); await writing(); for (const r of got) if (r.status === "fulfilled") { furnish(r.value, kindOf); letter(r.value, kindOf); } const shapes = new Map(got.flatMap((r) => (r.status === "fulfilled" ? [[r.value.name, r.value] as const] : []))), k = tier === "pc" ? 2 : 1;
   if (names.some((n) => !shapes.has(n))) return null; return { shapes, shared: { tier, sheet: sheet(k), plates: plates(k), field: { value: field } } };
 }
 /** From where on the next rougher shape is drawn (m), and how long one melts into the other (s). */

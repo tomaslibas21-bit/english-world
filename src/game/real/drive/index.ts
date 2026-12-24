@@ -84,7 +84,7 @@ export class Drive {
   }
   /** rolling straight ahead in an open car the left arm goes onto the door; both hands are on the wheel for a bend, a stop or when it goes fast */
   private ease(dt: number, L: Live) {
-    const A = this.driver.sitter.arms, g = L.going, v = Math.abs(g.v); this.calm = !L.car!.roofed && g.v > 1.5 && v < 11 && Math.abs(g.steer) < 0.1 && Math.abs(L.ahead) < 2.4 && Math.abs(L.stance.bump) < 0.22 ? this.calm + dt : this.calm > 2.2 && Math.abs(g.steer) < 0.22 && g.v > 0.8 && L.ahead > -2 ? this.calm : 0; const to = this.calm > 2.2 ? "door" : "wheel"; if (A[0].do !== to) A[0] = { do: to };
+    const A = this.driver.sitter.arms, g = L.going, v = Math.abs(g.v); this.calm = !L.car!.roofed && g.v > 1.5 && v < 16.5 && Math.abs(g.steer) < 0.1 && Math.abs(L.ahead) < 2.4 && Math.abs(L.stance.bump) < 0.22 ? this.calm + dt : this.calm > 2.2 && Math.abs(g.steer) < 0.22 && g.v > 0.8 && L.ahead > -2 ? this.calm : 0; const to = this.calm > 2.2 ? "door" : "wheel"; if (A[0].do !== to) A[0] = { do: to };
   }
   /** on their feet again */
   stand() { if (!this.inside) return; this.inside = false; this.calm = 0; this.driver.sitter.arms[0] = { do: "wheel" }; this.driver.leave(); }

@@ -13,7 +13,7 @@ import type { Field } from "../person";
 import { readCar, type CarInfo, type CarShape, type Level } from "./pack";
 import { DENTS, KIND_NAMES, glassMaterial, newLook, solidMaterial, type ModelLook, type Shared } from "./paint";
 import { onePlate, plates, sheet } from "./pictures";
-import { furnish } from "./things";
+import { furnish, letter } from "./things";
 import type { Garage, Going, RealCar } from "./types";
 
 export const kindOf = (n: string) => Math.max(0, KIND_NAMES.indexOf(n));
@@ -32,7 +32,7 @@ export const SECOND: Record<string, string> = { taxi: "#1b7c5a", police: "#1d3f7
 const files = new Map<string, Promise<CarShape>>();
 export const carFile = (tier: Tier, at: string, name: string): Promise<CarShape> => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES, (n) => carFile(tier, at, n)); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
 export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}): Promise<FullGarage> {
-  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r, i) => { if (r.status === "fulfilled") return [r.value]; console.warn("no car", names[i], r.reason); return []; }), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await writing(); for (const s of got) furnish(s, kindOf); if (!got.length) throw new Error("no cars at " + at);
+  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r, i) => { if (r.status === "fulfilled") return [r.value]; console.warn("no car", names[i], r.reason); return []; }), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await writing(); for (const s of got) { furnish(s, kindOf); letter(s, kindOf); } if (!got.length) throw new Error("no cars at " + at);
   const shared: Shared = { tier, sheet: sheet(k), plates: plates(k), field: { value: o.field ?? null } }, made = new Set<RealCar>(), shape = (m: string) => shapes.get(nearest(m, (n) => shapes.has(n))) ?? got[0]; let n = 0;
   return { shapes, shared, shape, make(model, paint, inside) { const c = build(shape(model), model, shared, 400 + n++, paint, inside, () => made.delete(c)); made.add(c); return c; }, dispose() { for (const c of [...made]) c.dispose(); shared.sheet.dispose(); shared.plates.dispose(); } };
 }
