@@ -15,7 +15,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 |  | the lawn beside it is one even green without shade or blades |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 23:15 |  |
 | room apartments | `room-apartments.jpg` | review-14 | 7.9 | 6 |  | the garden behind the left window is a turquoise house where the photograph has trees; the sheet over the sofa falls in stiff pleats; pale smudges until the new light is there |
-| room salon | `room-salon.jpg` | review-14 | 5.5 | 3 | 22:52 |  |
+| room salon | `room-salon.jpg` | review-14 | 7.8 | 4 |  | the client at the nail table has a stiff arm and the lamp there is brass and thin; plaster smoother than theirs; the new light has to arrive |
 | room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 |  | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 7.9 | 6 |  | the model of the town is simple beside the photograph; the right window's view is dark and blurred; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 |  | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
