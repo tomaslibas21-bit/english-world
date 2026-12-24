@@ -44,7 +44,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town gas station | `town-gas.jpg` | town-4 | 7.6 | 4 |  | side wall streaked too much; no spots of sun between the palms' shade on the paving; trunks without rings |
 | town police, by the square | `town-police.jpg` | town-4 | 8.0 | 4 |  | slabs and pavement meet in a hard line; leaves of the tree in front |
 | town park | `town-park.jpg` | town-4 | 8.0 | 5 |  | on phones the blossoms in the trees are large flat pieces; no spots of shade on the paving (the sun comes from the crossing, no place for a tree) |
-| town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 | 22:54 | no spots of sun on the pavement; leaves over the street large and few |
+| town Sofía's house | `town-sophie.jpg` | town-4 | 7.6 | 5 | | the house's own shade lies on the pavement, so no spots of sun; leaves over the street large and few |
 | game taxi ride, desert road |  | review-13, review-15 | 8.1 | 3 |  | the car is small in the picture and plain from behind; 1.6 million triangles on computers since the new cars |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
