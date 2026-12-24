@@ -7,8 +7,7 @@ import { Film, createStage } from "../stage";
 import { AFAR, Folk } from "../folk";
 import { groundY } from "../town/ground";
 import { townsfolk } from "../town/people";
-import { townGround, type Walls } from "../town/solid";
-import walls from "../town/walls.json";
+import { townGround } from "../town/solid";
 const q = new URLSearchParams(location.search), tier = q.get("tier") === "phone" ? "phone" : "pc";
 const canvas = document.getElementById("c") as HTMLCanvasElement, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(1); renderer.setSize(+(q.get("w") ?? 960), +(q.get("h") ?? 540), false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.CustomToneMapping; 
@@ -17,7 +16,7 @@ const stage = await createStage(renderer, scene, tier, { clouds: tier === "pc" ?
 const pcT = tier === "pc", rigo = await makeRigo(renderer, tier, { shape: "/real/rigo.bin", skin: pcT ? "/real/skin.webp" : "/real/skin-s.webp", relief: pcT ? "/real/skin-h.webp" : "/real/skin-h-s.webp" });
 rigo.root.position.set(124.5, +(q.get("gy") ?? 0.15), -1.4); rigo.root.rotation.y = -Math.PI / 2; stage.group.add(rigo.root); rigo.root.updateMatrixWorld(true); stage.sun.shadow.needsUpdate = true;
 const who = (q.get("who") ?? "man") as Who, hero = q.get("who") === "none" ? null : await makeHero(renderer, tier, who, { shape: `/real/${who}.bin`, skin: `/real/${who}-skin.webp`, relief: `/real/${who}-skin-h.webp` }, stage.field); if (hero) { stage.group.add(hero.root); hero.root.position.set(121.9, 0.152, -1.2); hero.root.rotation.y = Math.PI / 2; }
-const folk = q.get("folk") === "0" ? null : await Folk.load({ shapes: `/real/folk${pcT ? "" : "-s"}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, townsfolk(!pcT, townGround(walls as Walls, () => []).resolve), stage.field, groundY); if (folk) { stage.group.add(folk.group); stage.moving.add(folk.shade); stage.people.at = folk.at; }
+const folk = q.get("folk") === "0" ? null : await Folk.load({ shapes: `/real/folk${pcT ? "" : "-s"}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, townsfolk(!pcT, townGround().resolve), stage.field, groundY); if (folk) { stage.group.add(folk.group); stage.moving.add(folk.shade); stage.people.at = folk.at; }
 let film: Film | null = null, sized = 0;
 const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 1200);
 Object.assign(window, { S: { THREE, renderer, scene, stage, cam, rigo, hero, folk, WALKER, ms: performance.now() - t0,

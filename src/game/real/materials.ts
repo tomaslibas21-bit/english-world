@@ -75,7 +75,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
           float mn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mh(i), mh(i + vec2(1., 0.)), f.x), mix(mh(i + vec2(0., 1.)), mh(i + vec2(1., 1.)), f.x), f.y); }${d.more?.head ?? ""}`)
         .replace("#include <lights_pars_begin>", `#include <lights_pars_begin>`).replace("void main() {", `uniform float uFarR; ${farGlsl(L.tier === "pc" ? 9 : 4)}\nvoid main() {`)
         .replace("#include <map_fragment>", `${fineGlsl(L.tier)}
-          ${ground ? "" : "if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
+          ${ground ? "" : "if (uSeeA.w > 0. && vColor.a < 1.5) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
           gTx = texture2D(map, vMapUv); vec3 alb = gTx.rgb * gTx.rgb; gH = texture2D(normalMap, vNormalMapUv).a;
           ${ground ? "vec2 mq = vW.xz;" : "vec2 mq = vec2(vW.x + vW.z, vW.y);"}
           float mac = mn(mq * .23) * .6 + mn(mq * .9 + 7.) * .4; alb *= .84 + mac * .32;

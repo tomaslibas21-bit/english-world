@@ -1,0 +1,52 @@
+// What the camera must not go through: walls, roofs, awnings, canopies, counters, platforms. It takes them from the town's
+// own shapes when the town is put together. Thin things (posts, rails, wires, twigs) are left out: whatever of them
+// stands between the camera and the learner is left out of the picture instead (materials.ts SEE; kit.ts marks the wide ones).
+import type { Vector3 } from "three";
+import { trunks } from "./green/trunks";
+import type { Kit } from "./kit";
+
+type Piece = Kit["pieces"][number];
+const AIRY = new Set(["mark", "trunk", "bark", "soil", "rubber"]), G = 2;
+/** A surface wide enough to hide somebody or to cut through the picture: the camera keeps out of it, and it never gets a hole. */
+export function broad(p: Piece): boolean {
+  if (p.o.fine || AIRY.has(p.mat) || Math.min(p.w, p.h) < 0.3) return false; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.pos.length; i++) { const v = p.pos[i], a = i % 3; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; }
+  if (hi[1] < 0.35 || lo[1] > 9) return false; const d = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]].sort((a, b) => b - a); return d[0] >= 0.8 && d[1] >= 0.4;
+}
+/** What may be cut open where it stands between the camera and the learner: posts, rails, ropes, twigs. */
+export const thin = (p: Piece): boolean => !broad(p) && (CUT.has(p.mat) || (p.mat === "cloth" && Math.min(p.w, p.h) < 0.1) || (p.mat === "stucco" && !!post(p)));
+const CUT = new Set(["steel", "wood", "trunk", "bark", "stone", "rubber", "gloss"]);
+/** A post, a column or a trunk near where the camera flies: x, z, radius, how high it goes; or null. */
+function post(p: Piece): [number, number, number, number] | null {
+  if (p.o.fine || p.mat === "rubber" || p.mat === "cloth") return null; let a = 1e9, b = -1e9, c = 1e9, d = -1e9, lo = 1e9, hi = -1e9; for (let i = 1; i < p.pos.length; i += 3) lo = Math.min(lo, p.pos[i]); if (lo > 1.6) return null;
+  for (let i = 0; i < p.pos.length; i += 3) { const y = p.pos[i + 1]; if (y > lo + 3.2) continue; a = Math.min(a, p.pos[i]); b = Math.max(b, p.pos[i]); c = Math.min(c, p.pos[i + 2]); d = Math.max(d, p.pos[i + 2]); hi = Math.max(hi, y); } for (let i = 1; i < p.pos.length; i += 3) hi = Math.max(hi, p.pos[i]); const w = Math.max(b - a, d - c); return w < 1.15 && Math.min(b - a, d - c) > 0.09 && hi - lo > 1.9 ? [(a + b) / 2, (c + d) / 2, w / 2, hi] : null;
+}
+export class View {
+  /** posts, columns and trunks: x, z, radius, height */
+  readonly posts: [number, number, number, number][] = [];
+  private t: Float32Array; private from: Int32Array; private list: Int32Array; private seen: Int32Array; private n = 0; private w: number; private h: number;
+  constructor(kits: Iterable<Kit>, private x0 = -120, private z0 = -96, x1 = 190, z1 = 104) {
+    const w = (this.w = Math.ceil((x1 - x0) / G)), h = (this.h = Math.ceil((z1 - z0) / G)), P: Piece[] = []; let n = 0; for (const k of kits) for (const p of k.pieces) { if (p.o.gone) continue; if (broad(p)) { P.push(p); n += p.idx.length / 3; } const q = post(p); if (q && !this.posts.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.12)) this.posts.push(q); }
+    this.posts.push(...trunks()); const t = (this.t = new Float32Array(n * 9)); let o = 0; for (const p of P) for (const i of p.idx) { t[o++] = p.pos[i * 3]; t[o++] = p.pos[i * 3 + 1]; t[o++] = p.pos[i * 3 + 2]; }
+    const each = (f: (c: number, i: number) => void) => { for (let i = 0; i < n; i++) { const a = i * 9, [j0, j1, k0, k1] = this.span(Math.min(t[a], t[a + 3], t[a + 6]), Math.max(t[a], t[a + 3], t[a + 6]), Math.min(t[a + 2], t[a + 5], t[a + 8]), Math.max(t[a + 2], t[a + 5], t[a + 8])); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) f(k * w + j, i); } };
+    const from = (this.from = new Int32Array(w * h + 1)); each((c) => from[c + 1]++); for (let c = 0; c < w * h; c++) from[c + 1] += from[c]; const at = from.slice(), list = (this.list = new Int32Array(from[w * h])); each((c, i) => { list[at[c]++] = i; }); this.seen = new Int32Array(n);
+  }
+  get size() { return this.t.length / 9; }
+  private span(x0: number, x1: number, z0: number, z1: number) { const f = (v: number, o: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - o) / G))); return [f(x0, this.x0, this.w), f(x1, this.x0, this.w), f(z0, this.z0, this.h), f(z1, this.z0, this.h)]; }
+  /** how far one gets from a towards b (0 to 1) */
+  private hit(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+    const { t, from, list, seen, w } = this, n = ++this.n, dx = bx - ax, dy = by - ay, dz = bz - az, [j0, j1, k0, k1] = this.span(Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz)); let best = 1;
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let q = from[k * w + j]; q < from[k * w + j + 1]; q++) {
+      const i = list[q]; if (seen[i] === n) continue; seen[i] = n; const o = i * 9, ux = t[o + 3] - t[o], uy = t[o + 4] - t[o + 1], uz = t[o + 5] - t[o + 2], vx = t[o + 6] - t[o], vy = t[o + 7] - t[o + 1], vz = t[o + 8] - t[o + 2];
+      const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, e = ux * px + uy * py + uz * pz; if (Math.abs(e) < 1e-9) continue; const sx = ax - t[o], sy = ay - t[o + 1], sz = az - t[o + 2], u = (sx * px + sy * py + sz * pz) / e; if (u < 0 || u > 1) continue;
+      const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / e; if (v < 0 || u + v > 1) continue; const s = (vx * qx + vy * qy + vz * qz) / e; if (s > 1e-4 && s < best) best = s;
+    }
+    return best;
+  }
+  /** Which way, and how far, the camera at `p` should step aside so that no post stands right before the lens: into `out`. */
+  aside(p: Vector3, out: { x: number; z: number }) { out.x = out.z = 0; for (const [x, z, r, y] of this.posts) { const dx = p.x - x, dz = p.z - z, R = r + 0.5; if (Math.abs(dx) > R || Math.abs(dz) > R || p.y > y + 0.3) continue; const d = Math.hypot(dx, dz); if (d < R && d > 1e-3) { out.x += (dx / d) * (R - d); out.z += (dz / d) * (R - d); } } }
+  /** How much of the way from `a` (a head) to `b` (where the camera would like to be) is free, with a hand's breadth to spare all round. */
+  free(a: Vector3, b: Vector3): number {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz); if (L < 1e-3) return 1; const l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l; let t = 1;
+    for (const [r, u] of [[0, 0], [0.17, 0], [-0.17, 0], [0, 0.14], [0, -0.14]]) t = Math.min(t, this.hit(a.x + rx * r * 0.4, a.y + u * 0.4, a.z + rz * r * 0.4, b.x + rx * r, b.y + u, b.z + rz * r)); return t < 1 ? Math.max(0, t - 0.25 / L) : 1;
+  }
+}

@@ -9,10 +9,8 @@ import { makeRigo, type Rigo } from "../rigo";
 import { StreetLife } from "../street-life";
 import { AFAR, Folk } from "../folk";
 import { Film, createStage, type Stage } from "../stage";
-import { groundY } from "../town/ground";
 import { townsfolk } from "../town/people";
-import { townGround, type Walls } from "../town/solid";
-import walls from "../town/walls.json";
+import { townGround } from "../town/solid";
 import { SEE, WALKER, type Tier } from "../materials";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, touch = matchMedia("(pointer: coarse)").matches;
@@ -31,7 +29,7 @@ interface World { tier: Tier; canvas: HTMLCanvasElement; r: THREE.WebGLRenderer;
 let W: World | null = null, busy = false; const cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1200);
 const bar = (k: number, t: string) => { $("fill").style.width = `${Math.round(k * 100)}%`; $("what").textContent = t; };
 const EXT = import.meta.env.DEV ? "bin" : "json"; let who: Who = "man";
-const dress = async (r: THREE.WebGLRenderer, tier: Tier, stage: Stage, w: Who) => { const h = await makeHero(r, tier, w, { shape: `./real/${w}.${EXT}`, skin: `./real/${w}-skin.webp`, relief: `./real/${w}-skin-h.webp` }, stage.field); stage.group.add(h.root); h.ground = ground.height; return h; };
+const dress = async (r: THREE.WebGLRenderer, tier: Tier, stage: Stage, w: Who) => { const h = await makeHero(r, tier, w, { shape: `./real/${w}.${EXT}`, skin: `./real/${w}-skin.webp`, relief: `./real/${w}-skin-h.webp` }, stage.field); stage.group.add(h.root); h.ground = (x, z) => ground.height(x, z, me.feet); return h; };
 const press = () => { for (const b of document.querySelectorAll<HTMLButtonElement>("[data-who]")) b.setAttribute("aria-pressed", String(b.dataset.who === who)); };
 /** The other character steps in where the first one stood. */
 async function change(w: Who) { if (busy || !W || w === who || talk.on) return; busy = true; who = w; press(); document.body.dataset.wait = "1"; try { const h = await dress(W.r, W.tier, W.stage, w); W.hero?.dispose(); W.hero = h; h.root.position.copy(me.at); h.root.rotation.y = me.heading; } catch (e) { console.error(e); } delete document.body.dataset.wait; busy = false; }
@@ -50,7 +48,7 @@ async function open(tier: Tier) {
   busy = false;
 }
 /** The townspeople come in once the street is up, so nobody waits for them. */
-async function people(w: World) { try { const f = await Folk.load({ shapes: `./real/folk${w.tier === "pc" ? "" : "-s"}.${EXT}`, man: "./real/man-skin.webp", woman: "./real/woman-skin.webp" }, w.tier, townsfolk(w.tier !== "pc", townGround(walls as Walls, () => []).resolve), w.stage.field, groundY); if (W !== w) { f.dispose(); return; } await w.r.compileAsync(f.group, cam, w.scene).catch(() => 0); if (W !== w) { f.dispose(); return; } w.stage.group.add(f.group); w.stage.moving.add(f.shade); w.stage.people.at = f.at; w.folk = f; document.body.dataset.folk = "1"; } catch (e) { console.error(e); } }
+async function people(w: World) { try { const f = await Folk.load({ shapes: `./real/folk${w.tier === "pc" ? "" : "-s"}.${EXT}`, man: "./real/man-skin.webp", woman: "./real/woman-skin.webp" }, w.tier, townsfolk(w.tier !== "pc", townGround().resolve), w.stage.field, (x, z) => ground.height(x, z)); if (W !== w) { f.dispose(); return; } await w.r.compileAsync(f.group, cam, w.scene).catch(() => 0); if (W !== w) { f.dispose(); return; } w.stage.group.add(f.group); w.stage.moving.add(f.shade); w.stage.people.at = f.at; w.folk = f; document.body.dataset.folk = "1"; } catch (e) { console.error(e); } }
 function size() {
   if (!W) return; const b = $("view").getBoundingClientRect(), w = Math.max(2, Math.round(b.width)), h = Math.max(2, Math.round(b.height)), pc = W.tier === "pc", dpr = pc ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, 1.75);
   W.w = w; W.h = h; W.r.setPixelRatio(dpr); W.r.setSize(w, h); if (pc) { const x = Math.round(w * dpr), y = Math.round(h * dpr); if (!W.film) W.film = new Film(W.r, x, y, 4); W.film.size(x, y); }
@@ -60,7 +58,7 @@ window.addEventListener("resize", size);
 // ---- walking and looking
 /** Blossoms by the pavement for the hummingbird (plants.ts has the bushes). */
 const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25, 3.35], [126.1, 1.25, 4.75], [126.15, 2.5, 2.85], [126.35, 2.05, 5.0], [112.2, 1.0, -17.0], [115.8, 1.05, -16.95], [119.4, 1.0, -17.0], [122.9, 1.05, -16.95]];
-const ground = townGround(walls as Walls, () => (W ? [...W.stage.cars.list.map((c) => c).slice(0, W.stage.parked), ...W.stage.traffic.at] : []), () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...(W?.stage.people.at ?? []).map((p) => ({ x: p.x, z: p.z, r: 0.28 }))]);
+const ground = townGround(() => (W ? [...W.stage.cars.list.map((c) => c).slice(0, W.stage.parked), ...W.stage.traffic.at] : []), () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...(W?.stage.people.at ?? []).map((p) => ({ x: p.x, z: p.z, r: 0.28 }))], () => W?.stage.view ?? null);
 const follow = new Follow(), me = new Walk(ground, follow); me.put(26, -17.2, 3.3);
 const keys = new Set<string>(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }, drag = { id: -1, x: 0, y: 0 }, mouse = { x: 0.5, in: false }, sounds = new Sounds(), life = new StreetLife(sounds, { x: 30, z: -30 }); let lastTap = 0, fast = false;
 window.addEventListener("keydown", (e) => { if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); sounds.start(); } if ((e.code === "KeyE" || e.code === "Enter") && !talk.on && document.body.dataset.near && document.activeElement?.tagName !== "BUTTON") begin(); }); window.addEventListener("keyup", (e) => keys.delete(e.code)); window.addEventListener("blur", () => keys.clear());
@@ -107,10 +105,10 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-tier]")) b.a
 // ---- every frame
 const mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.70, HOME.z), last = { x: 0, k: 0 }; let time = 0, wasMe = false;
 export function frame(dt: number, still = false) {
-  if (!W) return; time += dt; const r = W.r, h = W.hero, aspect = W.w / W.h, tall = aspect < 0.9; if (!still) { if (talk.on) me.step(dt, 0, 0, false, true); else walk(dt); } if (h) { h.root.position.copy(me.at); h.root.rotation.y = me.heading; h.look = talk.on ? his : Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z) < 3 ? his : null; h.update(dt, me.speed, me.turn, cam, W.h * r.getPixelRatio()); if (h.step) sounds.step(me.speed > 2.6); }
+  if (!W) return; time += dt; const r = W.r, h = W.hero, aspect = W.w / W.h, tall = aspect < 0.9; if (!still) { if (talk.on) me.step(dt, 0, 0, false, true); else walk(dt); } if (h) { h.root.position.copy(me.at); h.root.rotation.y = me.heading; h.look = talk.on ? his : Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z) < 3 ? his : null; h.air = me.leaping; h.update(dt, me.speed, me.turn, cam, W.h * r.getPixelRatio()); if (h.step) sounds.step(me.speed > 2.6); }
   const H = h?.height ?? 1.75; eyes.set(me.at.x, me.at.y + H - 0.11, me.at.z); if (h) eyes.copy(h.head).setY(h.head.y + 0.055);
   const near = Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z), at = talk.on && !me.go; talk.k += ((at ? 1 : 0) - talk.k) * (1 - Math.exp(-dt * (still ? 99 : 4.2))); if (at) talk.t += dt; if (talk.k > 0.985 && at) talk.k = 1; if (talk.k < 0.015 && !at) talk.k = 0;
-  if (talk.k < 1) follow.update(dt, cam, me.at, H, me.heading, me.speed, aspect, ground.free, h?.phase ?? 0);
+  if (talk.k < 1) follow.update(dt, cam, me.at, H, me.heading, me.speed, aspect, ground.free, h?.phase ?? 0, ground.aside);
   if (talk.k === 1) SEE.a.value.w = 0;
   if (talk.k > 0) { mix.copy(cam.position); q0.copy(cam.quaternion); const f = cam.fov; talkShot(cam, eyes, his, talk.onMe, talk.t, aspect); if (talk.k < 1) { cam.position.lerp(mix, 1 - talk.k); cam.quaternion.slerp(q0, 1 - talk.k); cam.fov += (f - cam.fov) * (1 - talk.k); } }
   if (wasMe !== talk.onMe) wasMe = talk.onMe;

@@ -3,6 +3,7 @@
 // are code (nothing to download); only the light that Blender's path tracer worked out for them is a picture
 // (tools/real/bake.py), so soft shade, bounce light and contact shadows cost one texture lookup.
 import * as THREE from "three";
+import { thin } from "./view";
 
 export type V3 = [number, number, number];
 export type RGB = [number, number, number];
@@ -177,14 +178,14 @@ export class Kit {
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       let v = 0, i = 0;
       for (const p of ps) {
-        const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1];
+        const n = p.pos.length / 3, t = p.o.tint ?? [1, 1, 1], a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat === "pane" || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
         for (let a = 0; a < n; a++) {
           pos.set(p.pos.slice(a * 3, a * 3 + 3), (v + a) * 3);
           for (let c = 0; c < 3; c++) nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127);
           uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
           // (texel centres: half a texel in from the rectangle's edge)
           lm.set([(p.x + 0.5 + p.st[a * 2] * (p.pw - 1)) / S, (p.y + 0.5 + p.st[a * 2 + 1] * (p.ph - 1)) / S], (v + a) * 2);
-          col.set([t[0], t[1], t[2], p.o.far ? 0 : p.o.fine ? 0.5 : 1], (v + a) * 4);
+          col.set([t[0], t[1], t[2], a4], (v + a) * 4);
         }
         for (const q of p.idx) idx[i++] = q + v;
         v += n;

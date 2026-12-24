@@ -12,6 +12,7 @@ takes the `-s` ones, `rigo.bin`, `man.bin` or `woman.bin`).
 | Clouds | `python3 clouds.py` (with `clouds.c`) |
 | Light, after ANY change to a fixed shape | start the sample server, `node export-bake.mjs shapes`, then for each part of town (`east`, `centre`, `west`, `south`, `beach`) `python3 bake.py shapes clouds.f32 z.npy ZONE 2048 40` and `python3 light.py z.npy shapes ../../public/real/light-ZONE.webp 86` (writes the phone's `-s` too) |
 | Light over the ground, for people and cars | `python3 bake.py shapes clouds.f32 ../../public/real/field.webp field 0 64` |
+| Where one can walk, after ANY change to what stands in the town | in the repository's folder `npx tsx tools/real/walkmap.ts` (half a minute, no browser; `--check` only says whether the map still fits), then `npx tsx tools/real/walk_town.ts`: a walker that goes up and down every staircase and to 300 places, and runs at walls |
 | Don Rigo | `python3 rigo.py rigo.npz .`, `python3 pack_rigo.py rigo.npz - ../../public/real`, `python3 skin_rigo.py rigo.npz ../../public/real 2048` |
 | The learner (man, woman) | `python3 hero.py man man.npz`, `python3 pack_hero.py man.npz MOCAP_DIR ../../public/real`, `python3 skin_hero.py man.npz ../../public/real` |
 | The townspeople | `HERO=dir python3 folk.py OUT_DIR [id …]` (`dir`: where the learner's `man-uv.npz` and `woman-uv.npz` are; `SHOW=dir` also takes pictures), `python3 pack_folk.py OUT_DIR MOCAP_DIR ../../public/real` |
@@ -26,8 +27,10 @@ command only (it breaks `bpy`).
 ## The code
 
 - `town/`: `plan.ts` (what stands where, taken from the game's own layout), `ground.ts`, `buildings.ts`, `props.ts`,
-  `parts.ts`, `signs.ts`, `murals.ts`, `water.ts`, `traffic.ts`, `solid.ts` (walls, from `walls.json`: the game's own
-  colliders), `people.ts` (who is outdoors and where they stroll), `litter.ts` (petals, leaves, paper, blown sand).
+  `parts.ts`, `signs.ts`, `murals.ts`, `water.ts`, `traffic.ts`, `ways.ts` (the map of where one can walk, unpacked from
+  `ways.json`), `solid.ts` (floor, walls, cars and people for whoever walks), `people.ts` (who is outdoors and where they stroll), `litter.ts` (petals, leaves, paper, blown sand).
+- `walkable.ts` (works out from any shapes where one can stand and walk; the town's map is made with it beforehand, a room
+  is small enough to do it when it opens), `view.ts` (what the camera must not go through).
 - `kit.ts` (shapes and where their light lies), `materials.ts`, `surfaces.ts`, `light.ts` (sun, sky, film curve),
   `stage.ts` (puts it together; shadows), `plants.ts`, `foliage.ts` (leaves drawn on one sheet), `taxi.ts` (all cars).
 - `person.ts` (skin, hair, eyes, clothes), `rigo.ts`, `hero.ts`, `folk.ts` (townspeople), `play.ts` (walking, camera,

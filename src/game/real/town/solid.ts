@@ -1,26 +1,53 @@
-// What stops whoever walks through the town, and what stands between them and the camera.
+// What the learner can walk on in the town, what stops them, and what stands between them and the camera. The floor and the
+// walls are the town's own shapes (ways.ts); cars and people move, so they are asked for each time.
 import * as THREE from "three";
 import type { Ground } from "../play";
 import { BODIES } from "../taxi";
+import type { View } from "../view";
 import { groundY } from "./ground";
-import { LOTS } from "./plan";
+import { Ways } from "./ways";
+import map from "./ways.json";
 
-export interface Walls { boxes: number[][]; rounds: number[][] }
-/** `cars`: [x, z, turn, model] of what is parked; they can move. */
-export function townGround(w: Walls, cars: () => { x: number; z: number; rot: number; model: string }[], people: () => { x: number; z: number; r: number }[] = () => []): Ground {
-  const C = 6, grid = new Map<string, [number[][], number[][]]>(), cell = (x: number, z: number) => { const k = Math.floor(x / C) + "," + Math.floor(z / C); let g = grid.get(k); if (!g) grid.set(k, (g = [[], []])); return g; };
-  for (const b of w.boxes) for (let x = Math.floor((b[0] - 1) / C); x <= Math.floor((b[2] + 1) / C); x++) for (let z = Math.floor((b[1] - 1) / C); z <= Math.floor((b[3] + 1) / C); z++) cell(x * C + 1, z * C + 1)[0].push(b); for (const c of w.rounds) for (let x = Math.floor((c[0] - c[2] - 1) / C); x <= Math.floor((c[0] + c[2] + 1) / C); x++) for (let z = Math.floor((c[1] - c[2] - 1) / C); z <= Math.floor((c[1] + c[2] + 1) / C); z++) cell(x * C + 1, z * C + 1)[1].push(c);
-  const tall = LOTS.map((l) => [l.x - l.w / 2, l.z - l.d / 2, l.x + l.w / 2, l.z + l.d / 2, l.id === "pier" ? 5 : l.id === "visitor" ? 3.4 : l.id === "station" ? 6 : l.h]).concat([[47, -45.5, 57, -36.5, 8.6], [102, 1, 125, 12, 0.1]]);
-  const out = (p: THREE.Vector3, cx: number, cz: number, q: number) => { const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d < q && d > 1e-4) { p.x = cx + (dx / d) * q; p.z = cz + (dz / d) * q; } };
-  return {
-    height: groundY,
-    resolve(p, r) {
-      for (let pass = 0; pass < 2; pass++) { const [bs, cs] = cell(p.x, p.z); for (const b of bs) { const nx = Math.max(b[0], Math.min(p.x, b[2])), nz = Math.max(b[1], Math.min(p.z, b[3])), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-4) { p.x = nx + (dx / d) * r; p.z = nz + (dz / d) * r; } else { const e = [p.x - b[0], b[2] - p.x, p.z - b[1], b[3] - p.z], m = Math.min(...e); if (m === e[0]) p.x = b[0] - r; else if (m === e[1]) p.x = b[2] + r; else if (m === e[2]) p.z = b[1] - r; else p.z = b[3] + r; } } for (const c of cs) out(p, c[0], c[1], c[2] + r); }
-      for (const c of cars()) { const b = BODIES[c.model === "taxi" ? "sedan" : c.model]; if (!b || Math.abs(p.x - c.x) > 4 || Math.abs(p.z - c.z) > 4) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), dx = p.x - c.x, dz = p.z - c.z, u = dx * cs - dz * sn, v = dx * sn + dz * cs, au = b.A + r - 0.05, av = b.B + r - 0.02; if (Math.abs(u) < au && Math.abs(v) < av) { let U = u, V = v; if (au - Math.abs(u) < av - Math.abs(v)) U = Math.sign(u) * au; else V = Math.sign(v) * av; p.x = c.x + U * cs + V * sn; p.z = c.z - U * sn + V * cs; } }
-      for (const c of people()) out(p, c.x, c.z, c.r + r); p.x = Math.max(-111.2, Math.min(181, p.x)); p.z = Math.max(-86.4, Math.min(95, p.z));
+let ways: Ways | null = null;
+/** The town's map (unpacked once). */
+export const townWays = () => (ways ??= new Ways(map));
+type Car = { x: number; z: number; rot: number; model: string };
+/** `cars`: what is parked and what drives by; `people`: whoever stands or walks about; `view`: what the camera must not go through. */
+export function townGround(cars: () => Car[] = () => [], people: () => { x: number; z: number; r: number }[] = () => [], view: () => View | null = () => null): Ground {
+  const W = townWays(), out = { x: 0, z: 0 }, low = new THREE.Vector3();
+  /** out of the walls and off what stands higher than a step; false: there is no way out here */
+  const walls = (p: THREE.Vector3, r: number, step: number, most: number) => {
+    for (let i = 0; i < 4 && most > 1e-4; i++) { const d = W.room(p.x, p.z, p.y, step, out); if (d >= r - 0.002) return true; const g = Math.hypot(out.x, out.z); if (g < 0.15) return false; const s = Math.min(most, (r - d) / Math.max(0.6, g)) / g; p.x += out.x * s; p.z += out.z * s; most -= s * g; }
+    return W.room(p.x, p.z, p.y, step) >= r - 0.03;
+  };
+  const round = (p: THREE.Vector3, cx: number, cz: number, q: number) => { const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d < q && d > 1e-4) { p.x = cx + (dx / d) * q; p.z = cz + (dz / d) * q; } };
+  const things = (p: THREE.Vector3, r: number) => {
+    for (const c of cars()) { const b = BODIES[c.model === "taxi" ? "sedan" : c.model]; if (!b || Math.abs(p.x - c.x) > 4 || Math.abs(p.z - c.z) > 4 || p.y > b.roof) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), dx = p.x - c.x, dz = p.z - c.z, u = dx * cs - dz * sn, v = dx * sn + dz * cs, au = b.A + r - 0.05, av = b.B + r - 0.02; if (Math.abs(u) < au && Math.abs(v) < av) { let U = u, V = v; if (au - Math.abs(u) < av - Math.abs(v)) U = Math.sign(u) * au; else V = Math.sign(v) * av; p.x = c.x + U * cs + V * sn; p.z = c.z - U * sn + V * cs; } }
+    for (const c of people()) if (Math.abs(p.x - c.x) < 1 && Math.abs(p.z - c.z) < 1) round(p, c.x, c.z, c.r + r);
+  };
+  const G: Ground = {
+    height(x, z, y = 0.3) { const f = W.floor(x, z); return f === null || f > y + 0.31 ? groundY(x, z) : f; },
+    floor(x, z) { return W.floor(x, z); },
+    resolve(p, r) { const y = p.y; p.y = Math.max(y, 0.16); walls(p, r, 0.3, 9); things(p, r); walls(p, r, 0.3, 9); p.y = y; },
+    room(x, z, y, step = 0.3) { return W.room(x, z, y, step); },
+    move(p, dx, dz, r, step, most) {
+      // (in short steps, so nobody gets through a rail however fast they run or however slow the device is)
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06)); for (let i = 0; i < n; i++) {
+        const x = p.x, z = p.z, was = W.room(x, z, p.y, step); p.x += dx / n; p.z += dz / n; things(p, r); if (walls(p, r, step, most / n)) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02) continue;
+        // (no way out that way: along x or along z alone, else they stay where they were)
+        p.x = x + dx / n; p.z = z; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z + dz / n; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z;
+      }
     },
+    near(p, r) { // the nearest open spot, for whoever is put down somewhere
+      const free = (x: number, z: number) => { const f = W.floor(x, z); return f !== null && Math.abs(f - groundY(x, z)) < 0.35 && W.room(x, z, f, 0.3) >= r; }; /* (not up on a bench) */ if (free(p.x, p.z)) return; for (let s = 0.15; s < 6; s += 0.15) for (let i = 0, n = Math.ceil(s * 12); i < n; i++) { const a = (i / n) * 6.2832, x = p.x + Math.cos(a) * s, z = p.z + Math.sin(a) * s; if (free(x, z)) { p.x = x; p.z = z; return; } }
+    },
+    aside(p, o) { const v = view(); if (v) v.aside(p, o); else o.x = o.z = 0; },
     free(a, b) {
-      let t = 1; const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; for (const q of tall) { const m = 0.24; let t0 = 0, t1 = 1; for (const [o, d, lo, hi] of [[a.x, dx, q[0] - m, q[2] + m], [a.z, dz, q[1] - m, q[3] + m], [a.y, dy, -1, q[4] + 0.2]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; } let u = (lo - o) / d, v = (hi - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (t0 <= t1 && t0 > 0 && t0 < t) t = t0; } return t;
+      let t = view()?.free(a, b) ?? 1;
+      // (cars: a box as high as their roof; and never into the ground)
+      for (const c of cars()) { const q = BODIES[c.model === "taxi" ? "sedan" : c.model]; if (!q || Math.abs(a.x - c.x) > 9 || Math.abs(a.z - c.z) > 9) continue; const cs = Math.cos(c.rot), sn = Math.sin(c.rot), to = (p: THREE.Vector3) => { const dx = p.x - c.x, dz = p.z - c.z; return [dx * cs - dz * sn, p.y, dx * sn + dz * cs]; }, A = to(a), B = to(b); let t0 = 0, t1 = 1; for (const [i, lo, hi] of [[0, -q.A - 0.15, q.A + 0.15], [1, -1, q.roof + 0.15], [2, -q.B - 0.15, q.B + 0.15]]) { const o = A[i], d = B[i] - o; if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; } let u = (lo - o) / d, v = (hi - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (t0 <= t1 && t0 > 0 && t0 < t) t = t0; }
+      for (let s = 1; s <= 8; s++) { const k = s / 8; if (k > t) break; low.lerpVectors(a, b, k); if (low.y < (W.floor(low.x, low.z) ?? 0.15) + 0.16) { t = Math.max(0, k - 0.125); break; } } return Math.max(0, t);
     },
   };
+  return G;
 }

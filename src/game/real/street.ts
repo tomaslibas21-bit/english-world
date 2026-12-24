@@ -25,7 +25,9 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     for (const h of [...hs].sort((a, b) => a.x - b.x)) if (h.y <= from + 0.01 && h.y + h.h >= to - 0.01) { k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [h.x - h.w / 2, from], [h.x - h.w / 2, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); size(h.x - h.w / 2); out.push([h.x + h.w / 2, from]); }
     k.poly(mat, [0, 0, z], [1, 0, 0], [0, 1, 0], [out[out.length - 1], [W + z, from], [W + z, to], [out[out.length - 1][0], to]], [], { tint: c, lm }); size(W);
   };
-  if (o.plinth) { cut(0, low, o.mat ?? "stucco", o.plinth[1], 0.05); k.rect(o.mat ?? "stucco", [-0.05, low, 0.05], [W + 0.1, 0, 0], [0, 0, -0.05], { tint: o.plinth[1], lm: 3 }); k.pieces[k.pieces.length - 1].w = W; }
+  // the plinth's top edge, left out where a door or an arch goes through it (one piece, so its place in the light map stays)
+  const cap = (mat: string, c: RGB) => { const gap = holes.filter((h) => h.y < low - 0.01 && h.y + h.h > low + 0.01).map((h) => [h.x - h.w / 2, h.x + h.w / 2]).sort((a, b) => a[0] - b[0]), xs = [-0.05, ...gap.flat(), W + 0.05], row = (z: number) => xs.map((x): V3 => [x, low, z]); k.grid(mat, [row(0.05), row(0)], { tint: c, lm: 3 }); const p = k.pieces[k.pieces.length - 1]; p.w = W; p.idx = p.idx.filter((_, i) => Math.floor(i / 6) % 2 === 0); };
+  if (o.plinth) { cut(0, low, o.mat ?? "stucco", o.plinth[1], 0.05); cap(o.mat ?? "stucco", o.plinth[1]); }
   // openings that reach the plinth's top are notches in the wall's foot, the others holes
   const notch = up.filter((h) => h.y <= low + 0.01).sort((a, b) => a.x - b.x), outline: [number, number][] = [[0, low]];
   for (const h of notch) { const r = ring(h); outline.push([r[0][0], low], ...r.slice(2).reverse().map(([a, b]): [number, number] => [a, b]), [r[1][0], low]); }
