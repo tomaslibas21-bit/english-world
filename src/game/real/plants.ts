@@ -9,7 +9,7 @@ import { Plants, type Place, type Version } from "./green/herd";
 import type { Lawn } from "./green/grass";
 import type { Light } from "./green/look";
 import { BUSHES, bush, clump, spray, type Clump } from "./green/shrubs";
-import { SPRIG, sprigs } from "./green/leaves";
+import { SMALLER, SPRIG, sprigs } from "./green/leaves";
 import { grow, leaves, palm, wood, TREE_KINDS, type Tree } from "./green/trees";
 import { shape, tube, type Shape } from "./green/shape";
 import { outWest } from "./drive/exits";
@@ -56,7 +56,7 @@ export interface Garden { plants: Plants; beds: Bed[]; /** where the lawn is wor
 
 export function buildPlants(renderer: THREE.WebGLRenderer, tier: Tier, light: Omit<Light, "tier">, lawn: Lawn): Garden {
   let r = rng(77); /* (begun anew for each bed and each group by its place, so that phones and computers, and the light made beforehand, have the same bushes there) */
-  const pc = tier === "pc", L: Light = { tier, ...light }, sheet = sprigs(renderer, pc ? 512 : 256), barks = paintSurfaces(renderer, pc ? 1024 : 512, ["barkSmooth", "barkRidged", "barkPalm"]), P = new Plants(L, sheet, { smooth: barks.barkSmooth, ridged: barks.barkRidged, palm: barks.barkPalm }), tint = (): [number, number] => [0.86 + r() * 0.28, (r() - 0.4) * 0.22], beds: Bed[] = [];
+  const pc = tier === "pc", L: Light = { tier, ...light }, sheet = sprigs(renderer, pc ? 512 : 256, pc ? {} : SMALLER), barks = paintSurfaces(renderer, pc ? 1024 : 512, ["barkSmooth", "barkRidged", "barkPalm"]), P = new Plants(L, sheet, { smooth: barks.barkSmooth, ridged: barks.barkRidged, palm: barks.barkPalm }), tint = (): [number, number] => [0.86 + r() * 0.28, (r() - 0.4) * 0.22], beds: Bed[] = [];
   const both = (a: Shape, b: Shape): Shape => { const o = a.p.length / 3; a.p.push(...b.p); a.n.push(...b.n); a.c.push(...b.c); a.o.push(...b.o); a.s.push(...b.s); a.t.push(...b.t); for (const i of b.i) a.i.push(i + o); return a; };
   // ---- trees: three or so of each kind, turned, stretched and leaned so that no two look the same
   const NEAR = pc ? 30 : 13, MID = pc ? 78 : 40, forest: { near: Place[][]; far: [number, number, number, number, number, number][]; low: [string, number, number, number][] } = { near: [], far: [], low: [] }, sorts: [string, number][] = [["mango", 0], ["laurel", 1], ["mango", 1], ["flame", 0], ["almond", 1], ["mango", 2]], VARIANTS: Record<string, number> = { flame: 3, almond: 3, laurel: 2, guayacan: 1, mango: 3, ceiba: 1, plumeria: 2 };

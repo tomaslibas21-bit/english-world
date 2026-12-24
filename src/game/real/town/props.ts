@@ -18,7 +18,7 @@ const WHITE: RGB = hex("#f7f1e4"), IR = C.iron, Y = 0.152;
 type P = [number, number];
 const cloth = (k: Kit, rows: V3[][], c: RGB, o: { lm?: number; back?: number; fine?: boolean; sway?: PieceOpts["sway"] } = {}) => { k.grid("cloth", rows, { tint: c, lm: o.lm ?? 4, fine: o.fine, sway: o.sway }); k.grid("cloth", rows, { tint: mul(c, o.back ?? 0.8), lm: (o.lm ?? 4) * 0.7, flip: true, noCast: true, fine: o.fine, sway: o.sway }); };
 /** What a stall's rope is tied to: a paint bucket full of concrete. */
-const weight = (k: Kit, x: number, z: number, i: number) => { k.lathe("gloss", x, 0, z, [[0, 0], [0.105, 0], [0.128, 0.2], [0.134, 0.2], [0.134, 0.215], [0.122, 0.215]], 10, { tint: hex(["#e9e4d8", "#2f6fb0", "#e9e4d8", "#b5382c", "#e0a526"][i % 5]), lm: 3 }); k.lathe("concrete", x, 0, z, [[0.123, 0.19], [0, 0.2]], 10, { lm: 2, noCast: true }); };
+const weight = (k: Kit, x: number, z: number, i: number) => { k.lathe("gloss", x, 0, z, [[0, 0], [0.105, 0], [0.128, 0.2], [0.134, 0.2], [0.134, 0.215], [0.122, 0.215]], 10, { tint: hex(["#e0a526", "#2f6fb0", "#e9e4d8", "#b5382c", "#2f6fb0"][i % 5]), lm: 3 }); k.lathe("concrete", x, 0, z, [[0.123, 0.19], [0, 0.2]], 10, { lm: 2, noCast: true }); };
 /** How high a tarpaulin `w` x `d` at height `y` hangs over a place under it. */
 const sky = (w: number, d: number, y: number, x: number, z: number) => y - (z / d) * 0.34 - hang(x / w + 0.5, 0.5 - z / d);
 /** (how far it sags at `u` across and `v` back, 0 to 1: most in the middle, a little along its edges between the poles) */
