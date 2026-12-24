@@ -4,7 +4,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 
 | Place | Target | Brief | Mark | Rounds | with | Largest difference left |
 |---|---|---|---|---|---|---|
-| game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 8.0 | 4 |  | behind the break one sees the street instead of the bar (the table's own direction); his right elbow stands up behind his head like a hump; on phones the street in the door is blurred |
+| game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 8.0 | 4 | 00:52 | behind the break one sees the street instead of the bar (the table's own direction); his right elbow stands up behind his head like a hump; on phones the street in the door is blurred |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 8.2 | 6 |  | her knees and thighs are drawn smooth, faces have few folds when they smile; the boards are narrower than on the photograph; the room's last light has to arrive |
 | room gym | `room-gym.jpg` | review-14 | 8.3 | 6 |  | the word on the back wall stands further right than theirs; zinc sheets less even in their waves; the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.1 | 5 |  | clouds large and white against the photograph's small ones; hair tied smooth, no loose wet strands; no reflection of the board in the water |
