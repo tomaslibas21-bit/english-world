@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { rng, type V3 } from "../kit";
 import { Plants, type Place, type Version } from "../green/herd";
-import { SHEET, SPRIG, sprigs, type Sheet } from "../green/leaves";
+import { SHEET, SMALLER, SPRIG, sprigs, type Sheet } from "../green/leaves";
 import { leafMaterial, type Light } from "../green/look";
 import type { Shape } from "../green/shape";
 import { BUSHES, bush, clump, type Clump } from "../green/shrubs";
@@ -15,7 +15,7 @@ import type { Cover } from "./ground";
 import { CEIBAS, CEN, DECK, HOLE, HUT, PALMS, RU, SACBE, BRANCH, SIGN, TRAIL, WEST, base, crowns, inGap, noise, polar, segment } from "./plan";
 
 const both = (a: Shape, b: Shape): Shape => { const o = a.p.length / 3; a.p.push(...b.p); a.n.push(...b.n); a.c.push(...b.c); a.o.push(...b.o); a.s.push(...b.s); a.t.push(...b.t); for (const i of b.i) a.i.push(i + o); return a; };
-export const sheets = (r: THREE.WebGLRenderer, pc: boolean): { sheet: Sheet; barks: Record<string, SurfaceTextures> } => { const b = paintSurfaces(r, pc ? 1024 : 512, ["barkSmooth", "barkRidged", "barkPalm"]); return { sheet: sprigs(r, pc ? 512 : 256), barks: { smooth: b.barkSmooth, ridged: b.barkRidged, palm: b.barkPalm } }; };
+export const sheets = (r: THREE.WebGLRenderer, pc: boolean): { sheet: Sheet; barks: Record<string, SurfaceTextures> } => { const b = paintSurfaces(r, pc ? 1024 : 512, ["barkSmooth", "barkRidged", "barkPalm"]); return { sheet: sprigs(r, pc ? 512 : 256, pc ? {} : SMALLER), barks: { smooth: b.barkSmooth, ridged: b.barkRidged, palm: b.barkPalm } }; };
 /** Places for plants, by kind: a tree ("mango0"), a palm ("palm1"), a bush of green/shrubs.ts ("dark") or a clump ("fern"). */
 export type Beds = Map<string, Place[]>;
 /** (nothing grows on the roads out of town and their turnouts) */
@@ -53,7 +53,7 @@ export async function buildGreen(renderer: THREE.WebGLRenderer, L: Light, own: {
   // ---- made: as the town's plants are (plants.ts), two versions of leaves and a picture for afar
   const NEAR = pc ? 26 : 11, MID = pc ? 62 : 32; for (const [k, places] of B) {
     await new Promise((ok) => setTimeout(ok, 0)); const X = OWN.get(k); if (X) { P.kind("w-" + k, { lods: [{ leaf: X(0) }, { leaf: X(1) }], reach: pc ? [15, 40] : [8, 20], places, picture: { leaf: X(0) }, solid: X(2), shade: 1 }); continue; } const v = +k.slice(-1) || 0, name = k.replace(/\d$/, ""); if (name === "palm") { P.kind("w-" + k, { lods: [palm(v, pc ? 2 : 1), palm(v, 0)], reach: [NEAR * 0.8, MID], places, picture: palm(v, 1, 1.45), big: true, bark: "palm", solid: both(palm(v, 0, 0.42).leaf, palm(v, 0).wood), shade: pc ? palm(v, 1) : 0 }); continue; }
-    if ((TREE_KINDS as readonly string[]).includes(name) && /\d$/.test(k)) { const T = grow(name as (typeof TREE_KINDS)[number], v + 40); { const q = rng(77), z = name === "laurel" || name === "mango" ? 0.7 : 0.6; T.cards = T.cards.flatMap((c) => [0, 1].map((e) => ({ ...c, at: e ? [c.at[0] + (q() - 0.5) * 0.42, c.at[1] + (q() - 0.5) * 0.3, c.at[2] + (q() - 0.5) * 0.42] as typeof c.at : c.at, roll: e ? -(c.roll ?? 0) : c.roll, size: c.size * z }))); } /* (smaller and twice as many: large ones look cut out of paper) */ const w: Version[] = [{ leaf: leaves(T, pc ? 1.35 : 2.6, pc), wood: wood(T, pc ? 0.011 : 0.016, pc ? 14 : 9) }, { leaf: leaves(T, pc ? 4.6 : 8.5, false), wood: wood(T, pc ? 0.028 : 0.04, pc ? 8 : 6) }]; P.kind("w-" + k, { lods: w, reach: [NEAR, MID], places, picture: { leaf: leaves(T, 1.7, false), wood: wood(T, 0.013, 9) }, big: true, bark: T.kind.bark, solid: both(leaves(T, pc ? 3 : 5, false, 0.55), wood(T, 0.04, 6)), shade: 1 }); continue; }
+    if ((TREE_KINDS as readonly string[]).includes(name) && /\d$/.test(k)) { const T = grow(name as (typeof TREE_KINDS)[number], v + 40); const few = name === "ceiba" || name === "laurel"; if (name !== "laurel") { const q = rng(77), z = name === "ceiba" ? 0.58 : name === "mango" ? 0.7 : 0.6; T.cards = T.cards.flatMap((c) => [0, 1].map((e) => ({ ...c, at: e ? [c.at[0] + (q() - 0.5) * 0.42, c.at[1] + (q() - 0.5) * 0.3, c.at[2] + (q() - 0.5) * 0.42] as typeof c.at : c.at, roll: e ? -(c.roll ?? 0) : c.roll, size: c.size * z }))); } /* (smaller and twice as many: large ones look cut out of paper; the laurel has small ones on the sheet) */ const w: Version[] = [{ leaf: leaves(T, few ? (pc ? 1.15 : 1.9) : pc ? 1.35 : 2.6, pc), wood: wood(T, pc ? 0.011 : 0.016, pc ? 14 : 9) }, { leaf: leaves(T, few ? (pc ? 3.4 : 6) : pc ? 4.6 : 8.5, false), wood: wood(T, pc ? 0.028 : 0.04, pc ? 8 : 6) }]; P.kind("w-" + k, { lods: w, reach: [NEAR, MID], places, picture: { leaf: leaves(T, 1.7, false), wood: wood(T, 0.013, 9) }, big: true, bark: T.kind.bark, solid: both(leaves(T, pc ? 3 : 5, false, 0.55), wood(T, 0.04, 6)), shade: 1 }); continue; }
     const q = BUSHES[k], c = q ? null : (k as Clump), bn = pc ? 13 : 6.5, bm = pc ? 34 : 17, mk = (d: 0 | 1, thin = 1): Shape => (c ? clump(c, 3, d === 0, thin) : bush(q, k.length * 3 + 1, (pc ? [1.1, 3.4] : [2.2, 5.5])[d], d === 0 && pc, thin)); P.kind("w-" + k, { lods: [{ leaf: mk(0) }, { leaf: mk(1) }], reach: [bn, bm], places, picture: { leaf: c ? clump(c, 3, true) : bush(q, k.length * 3 + 1, 1.6, false) }, solid: mk(1, 0.6), shade: 1 });
   }
   P.photograph(renderer, pc ? 160 : 128, 6, []); return P;

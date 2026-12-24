@@ -59,6 +59,10 @@ How to bake the ruins again (after any change of a piece's size or number): west
   creases), wet only in hollows on flat stone, hard spots of sun on the south-east way down (`da`, worked out, no tree needed; under water they are nets). `pool.ts` `nets`: small meshes in shallow water, wide ones deep down.
   `wild.ts` `hang`: roots of every thickness that drift, cross, branch and sag; the curtain is twice as thick. `rock.c`: the way down is one worn sheet instead of slabs. `green.ts`: ceiba with half the leaf size, an almond tree
   south of the pool. Phones 383,000 (from El Salto 463,000) triangles without the sun's own picture.
+- **The ruins, round 4** (25 Dec, 1:11 to 1:55, against photographs of overgrown Maya ruins in one's mind; no target picture): `creep.ts`: creepers flat on the walls (`creep0` to `creep2`, plants like all others, so no light and no
+  walls to change) and the cenote's vines from the ledges; shrubs and a young fig on the terraces (`ruins.ts`). `stone.ts` WEATHER: `skin`, the grey-black skin of old limestone in whole stretches, earth in the joints of what one walks on.
+  `surfaces.ts` `hewn`: holes of every size in nests (they were round dots). `ground.ts`: the grass picture a second time, finer (its blades looked like worms), straw, earth, fallen leaves at the walls (`yardLeaves`), taller grass wherever nobody walks (`foot`).
+  `green.ts`: no two blades as high; trees' twigs smaller and twice as many. The stela's end is one worn block, rubble at the walls' feet, the kerb's stones uneven (shapes: new light). In view: phones 410,000 triangles, computers 0.92 to 1.0 million, without the sun's own picture.
 - A film: `west-film.mjs` (scenes in a list, stepped by a clock).
 
 Open
