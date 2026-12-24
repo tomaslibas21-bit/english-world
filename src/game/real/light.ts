@@ -20,7 +20,7 @@ vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){ vec3 c = skyBase(d,
   float u = atan(d.z, d.x) * .15915494 + drift, v = pow(el, .625); vec2 du = dFdx(vec2(u, v)), dv = dFdy(vec2(u, v)); if (abs(du.x) > .5) du.x = 0.; if (abs(dv.x) > .5) dv.x = 0.;
   float a = textureGrad(clouds, vec2(u, .502 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r, l = textureGrad(clouds, vec2(u, .002 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r; l = l * l * 1.7;
   // (the edges of the heaps finer than the picture is: small curls, seen only where cloud and air meet)
-  { vec2 q = vec2(u * 2300., el * 700.); float n = cloudN(q) * .6 + cloudN(q * 2.3 + 7.) * .4; a = clamp(a + (n - .5) * .7 * a * (1. - a), 0., 1.);  }
+  { vec2 q = vec2(u * 2300., el * 700.); float n = cloudN(q) * .6 + cloudN(q * 2.3 + 7.) * .4; float heap = smoothstep(.27, .42, max(a, textureGrad(clouds, vec2(u, .502 + v * .496), vec2(.006, 0.), vec2(0., .006)).r)); /* (not in the thin streaks of ice high above: they are smooth, or they look like chalk) */ a = clamp(a * mix(.85, 1., heap) + (n - .5) * .7 * heap * a * (1. - a), 0., 1.);  }
   float mu = max(dot(d, s), 0.); vec3 amb = mix(vec3(.33,.40,.52), vec3(.47,.55,.66), smoothstep(.35, .0, d.y));
   return mix(c, l * vec3(1.18,1.06,.9) + amb * .82 + vec3(.3,.22,.12) * pow(mu, 6.), a); }`;
 
