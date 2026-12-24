@@ -1101,7 +1101,8 @@ export class Game implements GameApi {
     this.updateTags();
     this.bindInput();
     this.renderer.setAnimationLoop(this.loop);
-    if (IS_CINEMATIC) this.startCinematic();
+    if (IS_CINEMATIC) await this.startCinematic();
+    if (this.disposed) return;
     const ready = this.onReady;
     this.onReady = undefined;
     ready?.();
@@ -1238,7 +1239,7 @@ export class Game implements GameApi {
   }
   /** The flight is over, or cut short (any key, a tap, "Praleisti"): into the airport, where the first task is. */
   endFlight() {
-    if (!this.flight || this.transitioning) return;
+    if (!this.flight || this.transitioning || this.lookWaits) return;
     this.enterZone("airport", ARRIVAL);
   }
 
@@ -1799,7 +1800,7 @@ export class Game implements GameApi {
       if (e.key === "Escape" && !e.repeat) { e.preventDefault(); this.karaoke.action("back"); }
       return;
     }
-    if (this.typingInField(e)) return;
+    if (this.typingInField(e) || this.lookWaits) return;
     // (any key ends the first visit's flight over the town)
     if (this.flight) { if (!e.metaKey && !e.ctrlKey && !e.altKey) { this.endFlight(); e.preventDefault(); } return; }
     const st = useStore.getState();
@@ -4043,12 +4044,20 @@ export class Game implements GameApi {
 
   /** The "cinematic" trial style: in the town and in its rooms it draws the frame instead (real/cinematic.ts); else absent. */
   private cinematic?: Cinematic;
+  /** It is still being made ready: pictures of the town cover it (real/veil.ts), nothing is drawn, no key counts. */
+  private lookWaits = false;
   /** The camera of the picture on the screen (name tags, clicks). */
   private get eyeCam() { return this.cinematic?.eye() ?? this.rig.cam; }
-  private startCinematic() {
-    void import("./real/cinematic").then((m) => m.cinematic({
+  private async startCinematic() {
+    this.lookWaits = true;
+    const { Veil } = await import("./real/veil");
+    if (this.disposed) return;
+    const veil = new Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, !!this.flight);
+    const done = () => { this.lookWaits = false; if (this.disposed) veil.dispose(); else veil.lift(); };
+    void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi")), drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null),
+      flight: () => this.flight ? this.flight.t : null,
       place: () => this.room && !this.flight && !this.rides.riding && !this.modes.active ? this.zone.id : null,
       cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
@@ -4056,10 +4065,16 @@ export class Game implements GameApi {
       follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
       woman: !!this.playerLook.female, gait: () => (this.gaitOn ? this.gait : null), rig: () => this.rig, still: () => this.pointer.down || !useStore.getState().settings.cameraFollow, free: () => this.talkLayout, guide: () => this.guidance.group,
-    })).then((c) => {
+    }))).then(async (c) => {
       if (this.disposed) { c.dispose(); return; }
       this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
-    }, (e) => console.warn("cinematic style", e));
+      veil.step(0.45);
+      await c.rehearse((k) => veil.step(0.45 + k * 0.25));
+      const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
+      if (room && c.room(room) && !this.disposed) await c.prepare(room, true);
+      veil.step(1);
+    }).catch((e) => console.warn("cinematic style", e)).finally(done);
+    await veil.ready;
   }
 
   private drawTown() {
@@ -4075,7 +4090,7 @@ export class Game implements GameApi {
       ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
     const hidePlaque = plaque?.visible;
     if (hidePlaque) plaque.visible = false;
-    try { if (this.quests.captureCamera || !this.cinematic?.draw()) this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
+    try { if (!this.lookWaits && (this.quests.captureCamera || !this.cinematic?.draw())) this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
     finally { if (hidePlaque) plaque.visible = true; }
     if (!this.wasHidden) this.rides.water?.presented();
     this.presentWorld("town");
@@ -4169,9 +4184,11 @@ export class Game implements GameApi {
     this.reactions.observe(talking || st.conv.active);
     if (this.flight && this.rig.stage) {
       // the first visit's flight over the town: the camera along its path, and down to the airport at its end
-      this.flight.t += dt;
-      flightAt(THEME.flyover, this.flight.t / FLIGHT_SECONDS, this.rig.stage.pos, this.rig.stage.look);
-      if (this.flight.t >= FLIGHT_SECONDS) this.endFlight();
+      const seconds = this.cinematic?.arrival ?? FLIGHT_SECONDS;
+      if (!this.lookWaits) this.flight.t += dt;
+      flightAt(THEME.flyover, this.flight.t / seconds, this.rig.stage.pos, this.rig.stage.look);
+      if (this.cinematic && this.flight.t > 10) document.documentElement.classList.add("real-far");
+      if (this.flight.t >= seconds) this.endFlight();
     }
     const blocked = talking || !!this.coconutCloseUntil || !!st.hud.panel || !!this.cave?.readerBlocking || this.transitioning || !!this.caveLoading || !!this.flight
       || (this.modes.world ? radio.store.getState().open : this.modes.modal);

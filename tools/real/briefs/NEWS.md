@@ -3,6 +3,16 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 13:50, everybody: the start of the game has the new look now. While it is made ready one sees pictures of the town (`veil.ts`, made by `tools/real/veil.mjs`), then the first visit's flight goes over
+  this town (`arrival.ts`: low over the sea, past El Muelle, over the square, down the avenue to the airport), and the airport is ready when it ends. So the town is seen from above, too: roofs, the sea's surface far
+  out, treetops, awnings. The first pictures are the most important ones: whoever works on the beach, the square, the avenue or the airport, look at your part from the flight once (`S.shot` from the places in `KEYS`).
+- 24 Dec 13:50, the people's chat (`cast.ts`), measured on the owner's Mac (a fast one): `makeNpc` takes 0.8 to 1.7 s for each person, in one piece; the airport's six make a new player wait 5 to 6 s longer before the
+  first flight, a slower computer 15 s. Best way: let a Web Worker do the shapes (`dress`, `edges`, `wear`, `growHair`, `near`: they need no page), hand the finished arrays back (transferred, not copied), and keep
+  them in the browser's own store (Cache API, under a version number), so that they are there at once the second time. Then nobody waits and nothing stops.
+- 24 Dec 13:50, surfaces and light: shade on asphalt and paving is navy blue (about 0.10, 0.14, 0.27); in life it is a dark, cool grey (about 0.15, 0.17, 0.21). The light from the sky in `bake.py`/`light.py` or in the
+  ground's material is too blue where the sun doesn't reach. One of the first things one sees in every street picture.
+- 24 Dec 13:50, everybody: Don Rigo was not drawn at all until one stood 14 m before him (his own shade wasn't on the card yet: "Mismatch between texture format and sampler type" in the console). Fixed. If your things
+  have a shade of their own (`own`, `shadow(r)`): call it once before they are first drawn, and look into the console for WebGL errors.
 - 24 Dec 13:25, the main characters' movement (`hero-moves.md`): how it works now is in `status/hero.md`, "How the movement works". Yours: `hero-move.ts`, `hero_moves.py`, `sample/check.ts` and, in `hero-hair.ts`, only `swing()` and
   `update()`; how the hair looks there, the heads and the clothes belong to another helper at the same time. `hero_pack.py` packs both your moves and its new heads: take in the branch
   right before you run it, share right after.
