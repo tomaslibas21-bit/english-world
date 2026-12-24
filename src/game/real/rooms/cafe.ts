@@ -16,7 +16,7 @@ import { dish } from "./shapes2";
 import { hex, mul, type RGB, type RoomSpec } from "./set";
 import { rod, soft } from "./shapes";
 
-const LIME = hex("#f3e9d8"), OAK: RGB = [0.56, 0.35, 0.18], BRONZE = hex("#2b2622"), SAGE = hex("#a7b596"), CLAY = hex("#b9694a"), STONE = hex("#efe4d2"), LINEN = hex("#e9dfcc"), OLIVE = hex("#6f7a56"), SAND = hex("#d9c4a0"), ROSE = hex("#d98b7c"), COFFEE: RGB = [0.05, 0.022, 0.01], LATTE: RGB = [0.62, 0.38, 0.2];
+const LIME = hex("#f3e9d8"), OAK: RGB = [0.60, 0.36, 0.165], BRONZE = hex("#2b2622"), SAGE = hex("#a7b596"), CLAY = hex("#b9694a"), STONE = hex("#efe4d2"), LINEN = hex("#e9dfcc"), OLIVE = hex("#6f7a56"), SAND = hex("#d9c4a0"), ROSE = hex("#d98b7c"), COFFEE: RGB = [0.05, 0.022, 0.01], LATTE: RGB = [0.62, 0.38, 0.2];
 /** The tables besides the game's five: x, z, which way the chairs stand (0: north and south, 1: east and west). */
 const MORE: [number, number, number][] = [[3.1, 3.25, 1]], LONG = { x: -2.75, z: 2.25, w: 0.82, l: 2.7 }, STOOLS = [3.2, 4.3, 5.4, -3.2, -4.3, -5.4];
 /** The name as one bent tube of light, letter by letter (in letter heights). */
