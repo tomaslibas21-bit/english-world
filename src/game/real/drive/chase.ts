@@ -38,6 +38,6 @@ export class Chase {
     const near = 1 - ss(0.45, 0.8, q), ahead = (tall ? 3.4 : 4.6) + fast * 2.2; L.set(S.at.x + sx * ahead * (1 - near * 0.6), this.y + (tall ? 0.62 : wide ? 0.92 : 0.98) - this.dip * 1.6 - near * 0.25 - Math.max(0, lean) * 0.6, S.at.z + sz * ahead * (1 - near * 0.6)); D.set(Math.sin(car.was.h), 0, Math.cos(car.was.h)); if (v > 1) L.addScaledVector(D, 0.9); cam.up.set(0, 1, 0); cam.lookAt(L);
     this.joltT += dt; const j = amp * this.jolt * Math.exp(-this.joltT * 7); if (j > 0.003) { cam.position.y += Math.cos(this.joltT * 47) * 0.09 * j; cam.position.x += Math.sin(this.joltT * 53) * 0.05 * j; cam.rotateZ(Math.sin(this.joltT * 56) * 0.026 * j); cam.rotateX(Math.sin(this.joltT * 44) * 0.014 * j); } cam.rotateZ(-this.bank * amp);
     this.fov = ease(this.fov, (tall ? 60 : wide ? 44 : 50) + fast * (calm ? 1.5 : tall ? 6 : 9) + ss(0.2, 6, car.ahead) * 0.8, dt, 2.4 * K); cam.fov = this.fov; cam.aspect = aspect; cam.near = 0.12; cam.far = 1200;
-    SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, 0.42); SEE.b.value.set(S.at.x, this.y + 1, S.at.z);
+    SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, 0.42); SEE.b.value.set(S.at.x, this.y + 1, S.at.z); /* (people half-way to the car dissolve, those in it don't) */ SEE.me.value.set(cam.position.x + (S.at.x - cam.position.x) * 0.6, cam.position.z + (S.at.z - cam.position.z) * 0.6, 1);
   }
 }

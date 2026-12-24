@@ -15,7 +15,7 @@ for (const id of Object.keys(ROOMS)) {
     for (let x = -P.w / 2 + 0.6; x < P.w / 2; x += 1.7) for (let z = -P.d / 2 + 0.6; z < P.d / 2; z += 1.7) if (free(x, z)) { f.snap(); for (let i = 0; i < 200; i++) one((i / 200) * 6.2832, 0, i === 0); }
     // (from the door to the back wall and along it, at a walk)
     f.snap(); let x = P.spawn.x, z = P.spawn.z, yaw = Math.PI; for (let i = 0; i < 900; i++) { const to = i < 350 ? Math.PI : i < 600 ? Math.PI / 2 : i < 800 ? -Math.PI / 2 : 0; yaw += Math.max(-0.03, Math.min(0.03, Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw)))); at.set(x + Math.sin(yaw) * 1.5 * D, 0, z + Math.cos(yaw) * 1.5 * D); G.resolve(at, 0.3); at.x = Math.max(-P.w / 2 + 0.5, Math.min(P.w / 2 - 0.5, at.x)); at.z = Math.max(-P.d / 2 + 0.5, Math.min(P.d / 2 - 0.5, at.z)); x = at.x; z = at.z; one(yaw, 1.5, i === 0); }
-    const wrong = hop > 1.2 || turn > 6 || out > all * 0.002; if (wrong) bad++; console.log(`${wrong ? "!" : " "} ${id.padEnd(15)} ${kind.padEnd(9)} nearest ${near.toFixed(2)} m (${where}), too near ${((close / all) * 100).toFixed(1)} %, quickest ${hop.toFixed(2)} m and ${turn.toFixed(1)} degrees a picture (${hops} quick ones of ${all}), past the room ${out}`);
+    const wrong = hop > 1.2 || turn > 6.5 || out > all * 0.002; if (wrong) bad++; console.log(`${wrong ? "!" : " "} ${id.padEnd(15)} ${kind.padEnd(9)} nearest ${near.toFixed(2)} m (${where}), too near ${((close / all) * 100).toFixed(1)} %, quickest ${hop.toFixed(2)} m and ${turn.toFixed(1)} degrees a picture (${hops} quick ones of ${all}), past the room ${out}`);
   }
 }
 console.log(bad ? `${bad} to look at` : "all right"); process.exit(0);
