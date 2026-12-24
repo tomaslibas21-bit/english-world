@@ -44,11 +44,11 @@ const long = (color: string, o: Partial<Hair> = {}): Hair => ({ style: "long", c
 const braid = (color: string, o: Partial<Hair> = {}): Hair => ({ style: "braid", color, long: 0.42, part: 0.006, thick: 0.0205, full: 1.1, over: -1, locks: 420, wide: 0.021, loose: 4, ...o });
 const lady = (color: string, o: Partial<NonNullable<Face["brow"]>> = {}) => ({ color, thick: 0.95, arch: 1.1, ...o }), man = (color: string, o: Partial<NonNullable<Face["brow"]>> = {}) => ({ color, thick: 1.15, ...o });
 /** a shirt with a collar: open at the neck, tucked in */
-const shirt = (color: string, o: Partial<Top> = {}): Top => ({ color, sleeves: 1.9, band: 0.045, loose: 1.1, creases: 1.1, neck: { v: 1.265, wide: 0.050 }, collar: "shirt", placket: "full", ...o });
+const shirt = (color: string, o: Partial<Top> = {}): Top => ({ color, sleeves: 1.9, band: 0.045, loose: 1.1, creases: 1.1, neck: { v: 1.278, wide: 0.045, r: 0.067, front: 1.352 }, collar: "shirt", placket: "full", ...o });
 const rolled = (color: string, o: Partial<Top> = {}): Top => shirt(color, { sleeves: 1.24, band: undefined, roll: 0.048, creases: 1.3, ...o });
 const short = (color: string, o: Partial<Top> = {}): Top => shirt(color, { sleeves: 0.70, band: 0.024, collar: "camp", lapel: 0.050, ...o });
 const polo = (color: string, o: Partial<Top> = {}): Top => ({ color, cloth: "knit", sleeves: 0.62, band: 0.020, loose: 1.0, creases: 0.9, neck: { v: 1.275, wide: 0.040 }, collar: "polo", placket: "short", buttons: "#5a4a58", ...o });
-const guayabera = (color: string, o: Partial<Top> = {}): Top => short(color, { cloth: "linen", hem: 0.86, loose: 1.4, band: 0.028, pleats: [-0.080, 0.080], pockets: [{ x: 0.094, y: 1.165, w: 0.086, h: 0.10 }, { x: -0.094, y: 1.165, w: 0.086, h: 0.10 }], ...o });
+const guayabera = (color: string, o: Partial<Top> = {}): Top => short(color, { cloth: "linen", neck: { v: 1.300, wide: 0.040, r: 0.064, front: 1.356 }, hem: 0.86, loose: 1.4, band: 0.028, pleats: [-0.080, 0.080], pockets: [{ x: 0.094, y: 1.165, w: 0.086, h: 0.10 }, { x: -0.094, y: 1.165, w: 0.086, h: 0.10 }], ...o });
 /** the breast pockets of a uniform */
 const two = [{ x: 0.090, y: 1.155, w: 0.094, h: 0.105, flap: true }, { x: -0.090, y: 1.155, w: 0.094, h: 0.105, flap: true }];
 const trousers = (color: string, belt?: string, o: Partial<Bottom> = {}): Bottom => ({ style: "trousers", color, belt, ...o });

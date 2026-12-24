@@ -75,7 +75,7 @@ export function castTuft(L: PersonLook, dark = 1) {
   return personMaterial({ ...L, ao: false }, { roughness: 0.6, side: THREE.DoubleSide }, "casttuft" + dark.toFixed(1), {
     vert: "attribute vec4 aT; attribute vec4 aC; attribute vec2 aQ; varying vec3 vT; varying vec4 vC;",
     vertMain: "vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); { vec3 sd = normalize(cross(vT, mvPosition.xyz)); float w = abs(aT.w), one = -mvPosition.z * uPx * 1.05, keep = min(1., aQ.y / one * 1.15), W = max(w, one * mix(1., .55, aC.a)) * smoothstep(-.06, .06, keep - aQ.x * .999); mvPosition.xyz += sd * sign(aT.w) * W * .5; gl_Position = projectionMatrix * mvPosition; } vC = aC;",
-    frag: "varying vec3 vT; varying vec4 vC; vec3 gT;", color: "diffuseColor.rgb = vC.rgb * mix(.7, 1.1, smoothstep(.0, .55, vC.a));", normal: "normal = normalize(vNormal); gT = normalize(vT);",
+    frag: "varying vec3 vT; varying vec4 vC; vec3 gT;", color: "diffuseColor.rgb = vC.rgb * mix(.7, 1.1, smoothstep(.0, .55, vC.a)) * mix(vec3(1.), vec3(.68, .66, .57), smoothstep(.06, .20, vC.g)); /* (grey hair as in castHair) */", normal: "normal = normalize(vNormal); gT = normalize(vT);",
     ambient: "{ float lum = dot(iblIrradiance, vec3(.33)), vt = dot(gT, normalize(vViewPosition)); radiance = vec3(lum) * (1. - vt * vt) * .022; }",
     direct: DIRECT(`float tl = dot(gT, L), dn = dot(geometryNormal, L), k = clamp(dn * .65 + .35, 0., 1.); reflectedLight.directDiffuse += directLight.color * sqrt(max(0., 1. - tl * tl)) * k * BRDF_Lambert(material.diffuseContribution); vec3 H = normalize(L + geometryViewDir); float a = dot(gT, H) - .06; reflectedLight.directSpecular += directLight.color * k * pow(max(0., 1. - a * a), 60.) * .012;`),
   });

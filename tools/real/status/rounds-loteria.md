@@ -18,3 +18,8 @@ Open: faces under the canopy a little flat; two empty chairs in front; the phone
 ## 24 Dec, 23:14: 7.4 → 7.7
 
 Seen on the computer tier for the first time (it fits now): the square behind Don Beto was so soft that one saw spots of colour only; half as much now (`aperture` .0042), one reads the sign and knows the post office.
+
+## 25 Dec, 0:20: 7.7 → 8.0
+- **Shirts** (`cast/people.ts`, `shirt`, `guayabera`; everybody one talks to who wears one): the collar sits close to the neck and the opening is a third shorter; one sees the collar's inside. Before it lay out on the shoulders like a sailor's.
+- **Moustaches and beards** that are grey no longer light up white in the sun (`castTuft`).
+- A striped market bag keeps the empty chair in front (only during the game).
