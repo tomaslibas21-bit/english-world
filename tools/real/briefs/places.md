@@ -9,7 +9,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gym | `room-gym.jpg` | review-14 | 7.8 | 5 |  | one person on the ring's edge instead of two; the letters stand to the right of the photograph's (the workout's photograph has them there); the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 22:52 |  |
-| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.3 | 4 |  | Doña Lupe's braid and parting are pale grey bands; her tray stays level but she holds it far out |
+| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.3 | 4 | 23:13 | Doña Lupe's braid and parting are pale grey bands; her tray stays level but she holds it far out |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 7.7 | 4 |  | the tiles' pattern half as large again as on the photograph; the room less dark in its corners; Don Memo's white hair flickers from above |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 7.3 | 3 |  | shirt a little bright in the patch of sun, few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 |  | the lawn beside it is one even green without shade or blades |
@@ -34,7 +34,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game phone calls |  | review-13, review-15 | 7.8 | 3 |  | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
-| game barista | `barista-serving.jpg` | review-13, review-15 | 7.2 | 3 |  | the learner's shirt is soft and even; cups on the left are cut by the picture's edge |
+| game barista | `barista-serving.jpg` | review-13, review-15 | 7.2 | 3 | 23:13 | the learner's shirt is soft and even; cups on the left are cut by the picture's edge |
 | room office | `room-office.jpg` | review-14 | 7.8 | 5 |  | pale oak without grain; carpet flat |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 | 21:13 |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
