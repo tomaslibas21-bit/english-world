@@ -1,4 +1,4 @@
-# Town, fourth round 6: sky, clouds, sea, hills (24 Dec, 20:11 to 21:15)
+# Town, fourth round 6: sky, clouds, sea, hills (24 Dec, 20:11 to 20:39)
 
 Measured beside `targets/town-pier.jpg`, `town-letters.jpg`, `town-square.jpg`, `town-church.jpg`.
 
