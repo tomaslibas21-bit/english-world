@@ -152,6 +152,8 @@ CAST = {
     # ---- the three who play ball in the hotel's pool: nine, eleven and six years old, in swim shirts and long shorts
     # ---- the friend who rings one up and waits before a door (phone/meeting.ts)
     "lizzie": who(F, .06, .40, .52, 1.67, "pale", "oval .45, round .15, cheekbones .45, cheeks .1, narrow chin .25, narrow nose .6, narrow wings .4, fine tip .4, tip up .2, lips .2, wide mouth .45, big eyes .55, eyes up .25, short nose .1"),
+    # (a colleague one meets only on the screen of a video call)
+    "sara": who(F, .07, .42, .50, 1.66, "cafe", "oval .5, cheekbones .4, narrow chin .2, narrow nose .1, lips .35, wide mouth .45, big eyes .55, eyes up .35"),
     "vale": who(F, 0, .46, .5, 1.34, "mx", "round .35, cheeks .25, tip up .2, short nose .15, wide mouth .2, big eyes .35", kid=.95, baby=.06, ideal=0),
     "diego": who(M, 0, .40, .5, 1.45, "maya", "oval .3, cheekbones .1, short nose .1, wide mouth .25, big eyes .25, big ears .2", kid=.9, ideal=0),
     "santi": who(M, 0, .55, .5, 1.17, "mx", "round .5, cheeks .45, tip up .25, short nose .25, big eyes .45, big ears .15", kid=1, baby=.34, ideal=0),

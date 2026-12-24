@@ -1,0 +1,77 @@
+// The learner on the phone, in the street or in a room: for a call the camera comes round to their face, the phone at their ear; for a video call
+// it looks over their shoulder at the phone in their hand, and there the colleagues are, each in their own room, and speak when it is their
+// turn. The game says which call it is and whose turn (`Call`); the words stay in its own panel, the camera keeps to the part that is free.
+import * as THREE from "three";
+import type { Npc } from "./cast";
+import type { Hero } from "./hero";
+import type { Tier } from "./materials";
+import { random, type Field, type Speech } from "./person";
+import { TALL, SANS, fit } from "./rooms/letters";
+
+/** The call that is on: at the ear or before them, who is on it, and who speaks just now. */
+export interface Call { kind: "call" | "phone"; who: { id: string; name: string }[]; voice: string | null }
+type Free = (a: THREE.Vector3, b: THREE.Vector3) => number;
+const E = new THREE.Vector3(), P = new THREE.Vector3(), M = new THREE.Vector3(), D = new THREE.Vector3(), L = new THREE.Vector3(), UP = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+/** What the call's panel leaves of the picture. */
+let area = { w: 1, h: 1, x0: 0, x1: 1, y0: 0, y1: 1 }, asked = -1e9;
+function free() {
+  const now = performance.now(); if (now - asked < 200) return area; asked = now; const w = innerWidth, h = innerHeight; area = { w, h, x0: 0, x1: w, y0: 0, y1: h }; let x0 = 1e9, x1 = -1e9, y0 = 1e9;
+  for (const e of document.querySelectorAll<HTMLElement>(".convo > *")) { const q = e.getBoundingClientRect(); if (q.width < 40 || q.height < 20) continue; x0 = Math.min(x0, q.left); x1 = Math.max(x1, q.right); y0 = Math.min(y0, q.top); }
+  if (x1 > x0) { if (x1 - x0 > w * 0.7) area.y1 = Math.max(h * 0.2, Math.min(h, y0)); else if (x0 > w * 0.4) area.x1 = Math.max(w * 0.3, x0); else if (x1 < w * 0.6) area.x0 = x1; } return area;
+}
+
+const OUT = 0.006, TILES = 3, SW = 0.066, SH = 0.138, WALLS = ["#7f9a93", "#b08a6a", "#8a93a8"];
+/** A room behind somebody, out of focus: a wall, a shelf, a lamp or a window. */
+function behind(n: number) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 180; const g = c.getContext("2d")!, r = random(n * 31 + 7); g.fillStyle = WALLS[n % 3]; g.fillRect(0, 0, 256, 180); g.filter = "blur(5px)"; const q = g.createLinearGradient(0, 0, 256, 0); q.addColorStop(n % 2, "rgba(255,240,210,.45)"); q.addColorStop(1 - (n % 2), "rgba(20,20,30,.25)"); g.fillStyle = q; g.fillRect(-9, -9, 280, 200);
+  if (n % 3 === 0) { g.fillStyle = "#e9e2d2"; g.fillRect(178, 14, 62, 86); g.fillStyle = "#a9c6d2"; g.fillRect(184, 20, 50, 74); } else for (let j = 0; j < 2; j++) { g.fillStyle = "#5a3d28"; g.fillRect(12, 56 + j * 52, 92, 6); for (let i = 0; i < 8; i++) { g.fillStyle = ["#b3542f", "#e0b04a", "#2f6f78", "#efe6d2", "#6b3a52"][Math.floor(r() * 5)]; g.fillRect(15 + i * 11, 56 + j * 52 - 18 - r() * 16, 8, 34); } }
+  g.fillStyle = "#3f6f45"; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(n % 2 ? 226 : 30, 128 - i * 6, 5, 26, (i - 4) * 0.35, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** The people on the screen. They are made when the call begins and let go of after it. */
+class Screen {
+  readonly mesh: THREE.Mesh; private over: THREE.Mesh; private rt: THREE.WebGLRenderTarget; private scene = new THREE.Scene(); private cams: THREE.PerspectiveCamera[] = []; private all: ({ n: Npc; live: Speech; says: boolean; id: string } | null)[] = []; private gone = false; private mid = [0, 0, 0]; private n = 0; private t = 0; private bin: { dispose(): void }[] = []; private held = new THREE.Vector3();
+  constructor(private r: THREE.WebGLRenderer, private tier: Tier, private hero: Hero, call: Call, field?: Field) {
+    const px = tier === "pc" ? 320 : 224; this.rt = new THREE.WebGLRenderTarget(px, Math.round((px * SH) / SW), { type: THREE.HalfFloatType, samples: tier === "pc" ? 4 : 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.rt.texture.anisotropy = 4;
+    const plane = (x: number) => { const g = new THREE.PlaneGeometry(SW, SH), p = g.getAttribute("position"); for (let i = 0; i < p.count; i++) p.setXYZ(i, x, p.getX(i), p.getY(i) + 0.028); return g; }, card = this.card(call); this.mesh = new THREE.Mesh(plane(0.01325), new THREE.MeshBasicMaterial({ map: this.rt.texture, color: new THREE.Color(1.1, 1.1, 1.1), fog: false })); this.over = new THREE.Mesh(plane(0.01345), new THREE.MeshBasicMaterial({ map: card, transparent: true, depthWrite: false, fog: false })); this.mesh.name = this.over.name = "phone-screen"; hero.grip.add(this.mesh, this.over); this.bin.push(this.rt, card, this.mesh.geometry, this.over.geometry, this.mesh.material as THREE.Material, this.over.material as THREE.Material);
+    let top: THREE.Object3D = hero.root; while (top.parent) top = top.parent; this.scene.environment = (top as THREE.Scene).environment ?? null; this.scene.environmentIntensity = 0.9; const sun = new THREE.DirectionalLight("#fff1dd", 2.1); sun.position.set(-2, 3, 4); this.scene.add(sun, new THREE.HemisphereLight("#eef3ff", "#8a7560", 1.1));
+    for (let i = 0; i < Math.min(TILES, call.who.length); i++) { const c = new THREE.PerspectiveCamera(27, SW / (SH / TILES), 0.2, 6), X = i * 12, b = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.4), new THREE.MeshBasicMaterial({ map: behind(i), fog: false })); b.position.set(X, 1.45, -0.9); this.scene.add(b); this.bin.push(b.geometry, b.material as THREE.Material, (b.material as THREE.MeshBasicMaterial).map!); this.cams.push(c); this.all.push(null); c.position.set(X + 0.02, 1.56, 1.12); c.lookAt(X, 1.50, 0); }
+    void this.people(call, field);
+  }
+  /** Names, thin gaps, the red button: what lies over the picture. */
+  private card(call: Call) { const c = document.createElement("canvas"); c.width = 384; c.height = Math.round((384 * SH) / SW); const g = c.getContext("2d")!, h = c.height / TILES; g.fillStyle = "#101418"; for (let i = 0; i <= TILES; i++) g.fillRect(0, i * h - 3, c.width, 6); g.textBaseline = "middle"; call.who.slice(0, TILES).forEach((w, i) => { g.fillStyle = "rgba(10,14,18,.62)"; g.beginPath(); g.roundRect(14, (i + 1) * h - 54, 40 + w.name.length * 17, 38, 12); g.fill(); g.textAlign = "left"; g.fillStyle = "#fff"; fit(g, w.name, 30, (i + 1) * h - 34, 240, 25, SANS, "800"); }); g.fillStyle = "rgba(10,14,18,.5)"; g.fillRect(0, 0, c.width, 34); g.fillStyle = "#fff"; g.textAlign = "center"; fit(g, "LÍNEA CLARA · REUNIÓN", c.width / 2, 18, 300, 22, TALL); g.fillStyle = "#d8342c"; g.beginPath(); g.arc(c.width - 44, c.height - 44, 27, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.arc(c.width - 44, c.height - 30, 17, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+  private async people(call: Call, field?: Field) {
+    const { makeNpc, isCast } = await import("./cast"); for (const [i, w] of call.who.slice(0, TILES).entries()) { if (this.gone) return; if (!isCast(w.id)) continue; try { const n = await makeNpc(this.r, "phone", w.id, field); if (this.gone) { n.dispose(); return; } n.place = { pose: "stand" }; n.work = null; n.root.position.set(i * 12, 0, 0); this.scene.add(n.root); n.shadow(this.r); const f = () => new Float32Array(1); this.all[i] = { n, id: w.id, says: false, live: { rate: 0, n: 1, open: f(), wide: f(), round: f(), teeth: f(), loud: f() } }; n.head.getWorldPosition(M); this.cams[i].position.set(i * 12 + 0.02, M.y + 0.09, 1.10); this.cams[i].lookAt(i * 12, M.y + 0.035, 0); } catch (e) { console.warn("call", w.id, e); } }
+  }
+  update(dt: number, call: Call) {
+    this.t += dt; this.n++; const r = this.r, held = r.getRenderTarget(), ac = r.autoClear, sh = r.shadowMap.autoUpdate, col = r.getClearColor(new THREE.Color()).clone(), al = r.getClearAlpha(), W = this.rt.width, H = this.rt.height / TILES; void held; let done = false;
+    this.all.forEach((o, i) => { const speaks = !!o && call.voice === o.id; if (!o) { if (this.n > 2) return; } else if ((this.n + i * 3) % (speaks ? 2 : 9) !== 0 && this.n > 6) return;
+      if (o) { const k = speaks ? Math.max(0, 0.45 + 0.42 * Math.sin(this.t * 13.7 + i) * Math.sin(this.t * 5.3) + 0.2 * Math.sin(this.t * 23)) : 0, l = o.live; l.open[0] = k * 0.9; l.loud[0] = k; l.round[0] = k * 0.35 * (1 + Math.sin(this.t * 3.1)); l.wide[0] = k * 0.3; l.teeth[0] = k * 0.2; if (speaks !== o.says) { o.says = speaks; o.n.say(speaks ? l : null, () => 0); } o.n.look = this.held.copy(this.cams[i].position); o.n.listen = !speaks; o.n.update(dt * (speaks ? 2 : 9), this.cams[i], H); if (this.n % 20 === i) o.n.shadow(r); o.n.head.getWorldPosition(M); const c = this.cams[i], u = this.n < 40 ? 1 : 0.06; this.mid[i] += (M.x - i * 12 - this.mid[i]) * u; c.position.x = i * 12 + this.mid[i] + 0.02; c.lookAt(i * 12 + this.mid[i], M.y * 0.3 + (c.position.y - 0.055) * 0.7, 0); }
+      if (!done) { done = true; r.shadowMap.autoUpdate = false; r.setClearColor("#20262c", 1); } r.setRenderTarget(this.rt); r.autoClear = false; const y = (TILES - 1 - i) * H; this.rt.viewport.set(0, y, W, H); this.rt.scissor.set(0, y, W, H); this.rt.scissorTest = true; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, this.cams[i]); });
+    if (done) { r.setRenderTarget(held); r.autoClear = ac; r.shadowMap.autoUpdate = sh; r.setClearColor(col, al); } this.mesh.visible = this.over.visible = this.hero.move.holding > 0.05; this.hold(OUT);
+  }
+  /** The phone lies on the open fingers, so that nothing covers the screen. */
+  private hold(x: number) { for (const o of this.hero.grip.children) if (o.type === "Group" && o.children[0]?.name === "hero-thing") o.position.set(o.visible && x ? x : 0, 0, o.visible && x ? 0.012 : 0); this.mesh.position.set(x, 0, 0.012); this.over.position.copy(this.mesh.position); }
+  dispose() { this.gone = true; this.hold(0); this.mesh.removeFromParent(); this.over.removeFromParent(); for (const o of this.all) if (o) { o.n.root.removeFromParent(); o.n.dispose(); } for (const b of this.bin) b.dispose(); }
+}
+
+export class Phone {
+  private screen: Screen | null = null; private t = 0; private side = 0; private was: Call["kind"] | null = null; private off = [0, 0];
+  constructor(private r: THREE.WebGLRenderer, private tier: Tier, private hero: Hero, private field?: Field) {}
+  /** Before each picture. */
+  tick(dt: number, call: Call | null) {
+    if (call?.kind !== this.was) { this.was = call?.kind ?? null; this.t = 0; this.side = 0; if (this.screen) this.hero.move.carry = null; this.screen?.dispose(); this.screen = call?.kind === "phone" ? new Screen(this.r, this.tier, this.hero, call, this.field) : null; } if (!call) return; this.t += dt; if (this.screen) this.hero.move.carry = "open"; this.screen?.update(dt, call);
+  }
+  /** Puts the camera there; `f`: which way the learner looks. */
+  shoot(cam: THREE.PerspectiveCamera, call: Call, f: number, size: THREE.Vector2, clear: Free) {
+    const h = this.hero, t = this.t, A = free(), aw = (A.x1 - A.x0) / A.w, ah = (A.y1 - A.y0) / A.h, aspect = (size.x * aw) / (size.y * ah), tall = aspect < 0.8; E.copy(h.head); E.y += 0.05; D.set(Math.sin(f), 0, Math.cos(f)); L.set(D.z, 0, -D.x); let fov: number;
+    if (call.kind === "phone") { // (over the left shoulder, at the phone)
+      h.grip.updateWorldMatrix(true, false); P.set(0.013 + OUT, 0, 0.038).applyMatrix4(h.grip.matrixWorld); cam.position.copy(E).addScaledVector(D, -0.20 + 0.01 * Math.sin(t * 0.3)).addScaledVector(L, 0.205).setY(E.y + 0.075 + 0.004 * Math.sin(t * 0.5)); M.copy(P).addScaledVector(L, tall ? 0 : 0.006); const d = cam.position.distanceTo(P), high = (2 * Math.atan(0.086 / d) * 180) / Math.PI, wide = (2 * Math.atan(0.060 / Math.max(0.1, aspect) / d) * 180) / Math.PI; fov = Math.max(high, wide); /* (as near as the whole phone allows, and turned so that it stands nearly upright) */ UP.set(0, 0, 1).transformDirection(h.grip.matrixWorld).multiplyScalar(0.8).add(Y.clone().multiplyScalar(0.2)).normalize();
+    } else { // (from ahead, on the side of the phone if there is room, the eyes a third of the way down)
+      if (!this.side) { this.side = -0.62; let best = -1; for (const a of [-0.62, 0.62, -1.15, 1.15, -1.9, 1.9]) { const s = Math.sin(a), c = Math.cos(a); P.copy(E).addScaledVector(D, 1.35 * c).addScaledVector(L, 1.35 * s); const q = clear(E, P); if (q > best + 0.08) { best = q; this.side = a; } if (q > 0.97) break; } }
+      const a = this.side + 0.05 * Math.sin(t * 0.13), d = 1.12, s = Math.sin(a), c = Math.cos(a); P.copy(E).addScaledVector(D, d * c).addScaledVector(L, d * s); const q = Math.max(0.35, clear(E, P)); cam.position.copy(E).addScaledVector(D, d * q * c).addScaledVector(L, d * q * s).setY(E.y + 0.02 + 0.004 * Math.sin(t * 0.6)); M.copy(E).addScaledVector(D, 0.02); fov = Math.max(26, aspect < 1.3 ? 26 / Math.max(0.6, aspect * 0.8) : 27); M.y -= 0.035;
+    }
+    cam.up.copy(call.kind === "phone" ? UP : Y); cam.lookAt(M); cam.up.copy(Y); cam.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / ah) * 180) / Math.PI; this.off[0] = A.w / 2 - (A.x0 + A.x1) / 2; this.off[1] = A.h / 2 - (A.y0 + A.y1) / 2; cam.setViewOffset(A.w, A.h, this.off[0], this.off[1], A.w, A.h);
+  }
+  dispose() { this.screen?.dispose(); }
+}

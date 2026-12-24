@@ -335,6 +335,8 @@ export class Game implements GameApi {
   private pepeQuote?: Sentence;
   private readonly pepeSight = new THREE.Vector3();
   private naturalView?: ReturnType<typeof bindTownTalk>;
+  /** Who speaks on the phone, and until when. */
+  private callVoice?: { id: string; until: number };
   private get talkLayout() { return this.talkCamera?.layout ?? null; }
 
   private hudBoxCache: TagBox[] = [];
@@ -3241,6 +3243,7 @@ export class Game implements GameApi {
       recordedOnly: autoHandoff,
       autoClose: autoHandoff ? () => this.modes.hasQueued : undefined,
       npcTalk: (id, seconds) => {
+        if (this.session === session && isCall(sit)) this.callVoice = { id, until: this.t + seconds };
         if (this.session !== session || this.rig.mode !== "talk") return;
         if (sit.id === "x16-cocos") this.cocosShow?.speechDuration(seconds);
         const speaker = this.talkCast.find((n) => n.id === id);
@@ -4065,7 +4068,7 @@ export class Game implements GameApi {
       finder: () => this.quests.aim(), spots: () => this.quests.spots,
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: !!this.coconutCloseUntil } : null; },
       friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
-      call: () => { const s = this.session?.active ? this.session.sit : null; return !s || !isCall(s) ? null : s.mode === "video" ? "phone" : "call"; },
+      call: () => { const s = this.session?.active ? this.session.sit : null; return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: this.callVoice && this.t < this.callVoice.until ? this.callVoice.id : null }; },
       cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
       block: (id, boxes, stands) => { const z = this.getZone(id), it = z?.interior; if (!z || !it) return; for (const n of it.npcs) if (stands?.[n.npc]) { [n.ax, n.az] = stands[n.npc]; const a = this.npcs.find((q) => q.id === n.npc && q.home.x === n.x && q.home.z === n.z); if (a) a.approach = new THREE.Vector3(n.ax, 0, n.az); } for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); /* (finer than the game's own: more furniture, narrower ways between it) */ z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.2, it.colliders, 0.34); },

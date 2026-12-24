@@ -202,6 +202,9 @@ export const PEOPLE: Record<string, Look> = {
   memo: { face: { skin: "#99653f", age: 0.55, blush: 0.3, brow: man("#5e5751", { thick: 1.2 }), beard: [{ style: "moustache", color: "#8f8982", grey: 0.5, long: 0.013, full: 1.15 }] }, hair: { style: "short", color: "#8a847d", grey: 0.45, white: "#bdb8b1", long: 0.032, fade: 0.40, volume: 0.5, back: 0.004 },
     wear: { top: guayabera("#e6d8ba"), bottom: trousers("#363330"), shoes: "#3a2a20" }, nature: { warm: 0.75, lively: 0.6 }, work: null },
 
+  // Sara, a colleague one sees on the video call: long black hair, gold hoops, a raspberry sweater
+  sara: { face: { skin: "#91603f", lips: ["#9a4038", 0.45], blush: 0.35, brow: lady("#17110d", { thick: 1.05 }), lash: 1.15, eyeline: 0.6 }, hair: long("#17120f", { volume: 0.013, part: 0.002, front: 0.55 }),
+    wear: { top: { color: "#b93a5b", cloth: "knit", sleeves: 1.62, loose: 0.7, creases: 1.0, rib: 0.014, neck: { scoop: [0.066, 1.352] }, hem: 0.95 }, bottom: trousers("#24455a"), shoes: "#3a2a20", with: [hoops] }, nature: { warm: 0.9, lively: 0.7 }, work: null },
   // Andrea, the friend who rings one up: red curls down to her shoulders, freckles, a green T-shirt and jeans
   lizzie: { face: { skin: "#e6b795", spots: 1, blush: 0.6, lips: ["#b8564a", 0.4], brow: lady("#8a4324", { thick: 1.0 }), lash: 1.15, eyeline: 0.8 }, hair: curls("#6e3617", { tips: "#a9652f", lights: 0.55, long: 0.27, volume: 0.034, curl: 0.0095, wave: 0.055, wide: 0.0135, locks: 560, front: 0.45, part: 0.020 }) ,
     wear: { top: { color: "#46705f", cloth: "knit", sleeves: 0.60, loose: 0.5, creases: 0.8, rib: 0.012, neck: { scoop: [0.066, 1.352] }, hem: 0.93 }, bottom: trousers("#2c567c"), shoes: "#e9e4da", with: [studs] }, nature: { warm: 1, lively: 0.85 }, work: null },
