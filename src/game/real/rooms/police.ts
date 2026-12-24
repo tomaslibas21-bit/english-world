@@ -23,7 +23,7 @@ import { grime, grimeOn, stands } from "./grime";
 import { archive, barandilla, drawer, fibre, folders, handbag, label, oakChair, punch, shelves, vigas } from "./oficina";
 import { wallScreen } from "./office";
 
-const LIME = hex("#f5ead6"), OX = hex("#5f2526"), OXS = "#702b2e", WOOD: RGB = [0.36, 0.2, 0.11], STONE = hex("#ece2cf"), NAVY = hex("#2b3b50"), NV = "#22344f", SAND = hex("#d9c39c"), BRONZE = hex("#2a221d");
+const LIME = hex("#f8f1e3"), OX = hex("#6b2024"), OXS = "#702b2e", WOOD: RGB = [0.235, 0.115, 0.055], STONE = hex("#ece2cf"), NAVY = hex("#2b3b50"), NV = "#22344f", SAND = hex("#d9c39c"), BRONZE = hex("#2a221d");
 /** Where the hung ceiling ends (z), and how high it hangs. */
 const HANG = -1.9, LOW = 3.44;
 const P = Math.PI, INK: RGB = [0.05, 0.008, 0.012];
@@ -33,12 +33,12 @@ const people: Spot[] = [
 ];
 
 export const police: RoomSpec = {
-  id: "police", face: "s", h: 4.3, views: { front: 24, left: 30, right: 26 }, people, day: 8, exposure: 4.5, outside: 1.5,
-  palettes: { pasta: [hex("#80514a"), hex("#bfa577"), hex("#757c74"), hex("#d6c8ab")] },
+  id: "police", face: "s", h: 4.3, views: { front: 24, left: 30, right: 26 }, people, day: 8, exposure: 4.5, outside: 1.5, deep: 0.05, polish: 0.5,
+  palettes: { pasta: [hex("#8a4a40"), hex("#b3905f"), hex("#5f7468"), hex("#dccfb4")] },
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: WOOD, leaf: WOOD, h: 2.8, mat: OX });
     // ---- the shell: windows to the plaza's trees, the street and the lighthouse
-    const win = (x: number, a = 2.2) => ({ x, y: 1.0, w: a, h: 2.35, arch: 0.26 }), W = { front: [win(0.65, 2.6), win(8.75, 2.6)], left: [win(1.05), win(4.6)], right: [win(1.6), win(7.35, 2.1)] }, L = { mat: "cal", tint: LIME, skirt: null }; wall(R, "back", [], L); wall(R, "left", W.left, L); wall(R, "right", W.right, L); wall(R, "front", [inn, ...W.front], L); for (const s of ["front", "left", "right"] as const) for (const q of W[s]) windowIn(R, s, q, { frame: WOOD, panes: [2, 3], sill: 0.1, sillTint: WOOD });
+    const win = (x: number, a = 2.2) => ({ x, y: 1.0, w: a, h: 2.35, arch: 0.26 }), W = { front: [win(0.65, 2.6), win(8.75, 2.6)], left: [win(1.05), win(4.6)], right: [win(1.6), win(7.35, 2.1)] }, L = { mat: "pintura", tint: LIME, skirt: null }; wall(R, "back", [], L); wall(R, "left", W.left, L); wall(R, "right", W.right, L); wall(R, "front", [inn, ...W.front], L); for (const s of ["front", "left", "right"] as const) for (const q of W[s]) windowIn(R, s, q, { frame: WOOD, panes: [2, 3], sill: 0.1, sillTint: WOOD });
     for (const s of ["back", "left", "right"] as const) R.wall(s, (_, len) => wainscot(k, 0, len, 0.96, WOOD, { pitch: 0.42 })); R.wall("front", (_, len) => { wainscot(k, 0, inn.x - 0.11, 0.96, WOOD, { pitch: 0.42 }); wainscot(k, inn.x + inn.w + 0.11, len, 0.96, WOOD, { pitch: 0.42 }); });
     floor(R, "pasta", { lm: 24 }); for (const [x, z, a, b] of [[-6, 5, 12, 0.2], [-6, -4.8, 12, 0.2], [-6, 4.8, 0.2, 9.6], [5.8, 4.8, 0.2, 9.6]]) k.rect("mosaico", [x, 0.0032, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8d4a48") }); /* (tiles put in later, when the pipe was mended: of another firing, darker or paler) */ for (const [x, z, n, m, t] of [[-1.2, 1.8, 2, 1, 0.7], [1.0, 3.0, 1, 2, 1.22], [-3.2, -0.4, 2, 1, 0.74], [3.6, 2.8, 1, 1, 0.66], [0.2, -0.8, 1, 1, 1.25]]) grimeOn(k, "pale", x + n * 0.1, 0.002, z - m * 0.1, n * 0.2, m * 0.2, { seed: x * 3 + 50, tint: [t, t * 0.98, t * 0.94] });
     ceiling(R, { mat: "cal", tint: hex("#efe2c9"), lm: 8 }); vigas(R, 6, HANG, d / 2, { tint: mul(WOOD, 0.8), w: 0.18, h: 0.25, seed: 3 }); hung(k, R);
