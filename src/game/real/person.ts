@@ -145,7 +145,7 @@ export function lightPeople(T: Field | undefined, W: Field | null) { if (!T) ret
 export interface PersonLook { tier: Tier; own: OwnShadow; px: { value: number }; clear?: number; ao?: boolean; field?: Field }
 /** All a person's materials start here: his own shadow, the street's shadows from 0.9 m off, his resting shape in `vB`. */
 export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParameters, key: string, o: { vert?: string; move?: string; /** once the bones have moved it */ posed?: string; vertMain?: string; late?: string; frag?: string; color?: string; normal?: string; rough?: string; direct?: string; ambient?: string; uniforms?: Record<string, THREE.IUniform> } = {}): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial(p), taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5), out = { value: 0 }, at = o.uniforms?.uAt as { value: THREE.Vector2 } | undefined;
+  const m = new THREE.MeshStandardMaterial(p); if (m.transparent) m.forceSinglePass = true; const taps = L.tier === "pc" ? 14 : 6, F = L.field, clear = ((L.clear ?? 0.9) / 130).toFixed(5), out = { value: 0 }, at = o.uniforms?.uAt as { value: THREE.Vector2 } | undefined;
   (m as { onBeforeRender: (...a: unknown[]) => void }).onBeforeRender = (r, _s, _c, _g, q) => { const e = (q as THREE.Object3D).matrixWorld.elements; const k = at ? gone(at.value.x, at.value.y) : gone(e[12], e[14]); if (k !== out.value) { out.value = k; sendAgain(r as THREE.WebGLRenderer); } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, L.own.uniforms, { uPx: L.px, uGone: out }, o.uniforms, F ? { ...fieldOf(F), uShine: SHINE.a, uShineC: SHINE.c, uShineN: SHINE.n } : {});

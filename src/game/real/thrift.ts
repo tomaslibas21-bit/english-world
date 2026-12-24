@@ -35,6 +35,8 @@ export function once(g: THREE.BufferGeometry) {
   // (what is there already is handed over once more, then it goes)
   for (const a of [...Object.values(g.attributes), g.index]) { const b = a as THREE.BufferAttribute | null; if (b?.isBufferAttribute && !(b as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && b.usage === THREE.StaticDrawUsage && b.array.length) { b.onUpload(gone); b.needsUpdate = true; } }
 }
+/** The same for a new list of triangles alone. */
+export const onceList = (g: THREE.BufferGeometry) => { g.index?.onUpload(gone); };
 /** Hair: its directions, colours and which points it follows in short numbers, and gone from the page once the card has them (nobody asks a hair where it is). */
 export function hairs(m: THREE.Mesh) {
   const g = m.geometry; for (const k of ["aT", "aC"]) { const a = g.getAttribute(k) as THREE.BufferAttribute | undefined; if (a?.itemSize === 4 && a.array instanceof Float32Array) { const h = new Uint16Array(a.array.length), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < h.length; i++) h[i] = f(a.array[i]); g.setAttribute(k, new THREE.Float16BufferAttribute(h, 4)); } }

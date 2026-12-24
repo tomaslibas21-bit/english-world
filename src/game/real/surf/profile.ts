@@ -61,7 +61,10 @@ function drawing(ph: number): P2[] {
 export const phaseOf = (row: number) => P0 + ((P1 - P0) * row) / (ROWS - 1);
 
 /** The table: `front`, `lip`, `back` points for the face with the lip's underside, the lip's top, and the back. */
-export function makeProfile(front: number, lip: number, back: number): Profile {
+/** The same numbers for every sheet of water (the bay, the surf lesson): worked out once. */
+const known = new Map<string, Profile>();
+export function makeProfile(front: number, lip: number, back: number): Profile { const k = `${front} ${lip} ${back}`; let p = known.get(k); if (!p) known.set(k, (p = profile(front, lip, back))); return p; }
+function profile(front: number, lip: number, back: number): Profile {
   const cols = front + 1 + lip + 1 + back, a = new Float32Array(ROWS * cols * 4), b = new Float32Array(ROWS * cols * 4), tip = front, crest = front + 1 + lip;
   // (the sun, seen across the wave: from the beach, a good 45° up)
   const sun: P2 = [0.5 / 0.7507, 0.56 / 0.7507];

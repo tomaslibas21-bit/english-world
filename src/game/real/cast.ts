@@ -4,11 +4,11 @@
 // way to move, listen and speak (cast/life.ts). What is different from person to person is a short list: cast/people.ts.
 import * as THREE from "three";
 import { SUN } from "./light";
-import { slim, slimMorphs } from "./thrift";
+import { THRIFT, slim, slimMorphs } from "./thrift";
 import type { Tier } from "./materials";
 import { OwnShadow, personMaterial, type Field, type PersonLook, type Speech } from "./person";
 import { Lists } from "./cast/coarse";
-import { ahead, forget, shapesFor } from "./cast/ahead";
+import { ahead, forget, lighter, shapesFor } from "./cast/ahead";
 import { browLine, eyeballs, mouthParts, stripMaterial } from "./cast/eyes";
 import { castSkin, castTuft, skins, tongueShape } from "./cast/face";
 import { castHair, type HairMotion } from "./cast/hair";
@@ -58,7 +58,7 @@ async function figure(renderer: THREE.WebGLRenderer, tier: Tier, id: string, fie
   const { balls: eyes, still } = eyeballs(who, L, hj, look.face, pc), mouth = mouthParts(net, who, L, hj, look.face, pc, (m) => tongueShape(net, who, hj, pc, m)); for (const o of [...eyes, ...still, mouth.up, mouth.low, mouth.tongue]) { const q = o.material as THREE.Material; if (!lights.has(q)) { lights.add(q); lit(q, K); } bones[HD].add(o); }
   let tris = 0; const parts: Record<string, number> = {}; root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const t = Math.min(m.geometry.drawRange.count, m.geometry.index?.count ?? 0) / 3; tris += t; parts[m.name.slice(5)] = (parts[m.name.slice(5)] ?? 0) + t; } });
   const jaw = [[mouth.low, I.jaw.teethL], [mouth.tongue, I.jaw.teethL]] as [THREE.Mesh, N3][], life = new Life(bones, net, who.marks, who.man, [...id].reduce((a, c) => a + c.charCodeAt(0), 0)); Object.assign(life, look.nature); life.hips = made.hips; if (look.work) life.work = look.work; root.add(life.touch.mesh); if (look.holds) { const o = mug(L, ...look.holds); lights.add(o.material as THREE.Material); lit(o.material as THREE.Material, K); o.rotation.y = -0.35; root.add(o); life.mug = o; }
-  const two: THREE.BufferGeometry[] = []; root.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (g?.userData.lists) two.push(g); }); slim(root); slimMorphs(root); const lists = new Lists(two); return { lists, root, bones, HD, skeleton, own, px, tris, parts, life, jaw, eyes, moved, singles, lines, names: net.names, mo, k, K };
+  const two: THREE.BufferGeometry[] = []; root.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (g?.userData.lists) two.push(g); }); slim(root); slimMorphs(root); const lists = pc ? lighter(tier, root, 0.0008, 0.002) : new Lists(two); return { lists, root, bones, HD, skeleton, own, px, tris, parts, life, jaw, eyes, moved, singles, lines, names: net.names, mo, k, K };
 }
 function awake({ lists, root, bones, HD, skeleton, own, px, tris, parts, life, jaw, eyes, moved, singles, lines, names, mo, k, K }: Awaited<ReturnType<typeof figure>>, field?: Field): Npc {
   const v = new THREE.Vector3(), lag = new THREE.Vector3(), vel = new THREE.Vector3(), was = new THREE.Vector3(), now = new THREE.Vector3(); let first = true, by: number[] = [NaN, 0, 0, 0, 0], shines = false; const aim = lamp(); const keep = new THREE.Vector3(); own.uniforms.ownR.value.multiplyScalar(3);
@@ -67,7 +67,7 @@ function awake({ lists, root, bones, HD, skeleton, own, px, tris, parts, life, j
     say(s, clock) { life.say(s, clock); },
     update(dt, cam, h) {
       px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / h; { const q = root.position, r = root.rotation.y, six = field?.u?.uFieldSix.value ?? 0; if (!(Math.abs(by[0] - q.x) + Math.abs(by[1] - q.z) < 0.3 && Math.abs(by[2] - r) < 0.3 && by[3] === six && by[4] === self.side)) { const now = Number.isNaN(by[0]); by = [q.x, q.z, r, six, self.side]; shines = setLamp(aim, field, q.x, q.z, r, self.side); if (now) towards(K, aim, 1); } towards(K, aim, 1 - Math.exp(-dt * 3)); if (self.light) { self.light(K); shines = true; } } life.look = self.look; life.update(dt, root, v.setFromMatrixPosition(cam.matrixWorld)); const set = self.fix ? { ...self.fix } : life.face; names.forEach((nm, i) => { for (const o of moved) o.morphTargetInfluences![i] = (set[nm] ?? 0) * k; });
-      const op = set.open ?? 0; for (const [o, d] of jaw) o.position.set(d[0] * k * op, d[1] * k * op, d[2] * k * op); eyes.forEach((e, i) => e.rotation.set(-life.eye.y, life.eye.x + (i ? 0.02 : -0.02), 0)); root.updateMatrixWorld(true); { const c = cam.matrixWorld.elements, q = root.position, off = Math.hypot(c[12] - q.x, c[14] - q.z); for (const o of singles) o.visible = off < 4.5; /* (single hairs: only from near) */ lists.far(off); }
+      const op = set.open ?? 0; for (const [o, d] of jaw) o.position.set(d[0] * k * op, d[1] * k * op, d[2] * k * op); eyes.forEach((e, i) => e.rotation.set(-life.eye.y, life.eye.x + (i ? 0.02 : -0.02), 0)); root.updateMatrixWorld(true); { const c = cam.matrixWorld.elements, q = root.position, off = Math.hypot(c[12] - q.x, c[14] - q.z); for (const o of singles) o.visible = off < 4.5; /* (single hairs: only from near) */ lists.far(THRIFT.phone ? off : off * 0.6); }
       // (hair comes after the head, and settles)
       mo.time.value += dt; now.set(0, -0.2, 0).applyMatrix4(bones[HD].matrixWorld); root.worldToLocal(now); if (first) was.copy(now); first = false; v.copy(was).sub(now).multiplyScalar(0.9); was.copy(now); lag.add(v); vel.addScaledVector(lag, -90 * dt).multiplyScalar(Math.exp(-dt * 7)); lag.addScaledVector(vel, dt); const l = lag.length(); if (l > 0.03) lag.multiplyScalar(0.03 / l); mo.swing.value.copy(lag);
     },
