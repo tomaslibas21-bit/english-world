@@ -15,20 +15,25 @@ See all of them: `REAL_PORT=… node tools/real/faces.mjs OUT.jpg [--phone]`.
 ## Measured (everything against everything)
 | | before | now, deepest | on average |
 |---|---|---|---|
-| Café La Ceiba | 38.6 mm | 2.0 mm | 0.7 mm |
+| Café La Ceiba | 38.6 mm | 3.3 mm | 0.9 mm |
 | El Muelle | | 2.0 mm | 0.7 mm |
-| Market | | 6.9 mm (a thumb at the cheek, somebody on the phone) | 1.0 mm |
+| Market | | 6.2 mm (a thumb at the cheek, somebody on the phone) | 1.0 mm |
+| Billiards | 12.6 mm (a shoe in the stool's leg) | 2.6 mm | 1.1 mm |
+| Lucía's trattoria | | 6.7 mm (a shoe at a chair's leg) | 1.2 mm |
+| Brotecito | | 3.8 mm (a hand at the table football) | 1.0 mm |
 
 Skin no longer comes through clothes: what lies under a sleeve, in an armpit, under a hem or high up under a skirt isn't made at all, and the rest is kept under the cloth in 36 ways people hold their arms (`folk_arms.json`).
-From the café's door: 262,000 triangles on phones, 961,000 on computers. The café's guests: 1,066 KB on phones (643 before all this), 2,743 KB on computers.
+From the café's door: 262,000 triangles on phones, 961,000 on computers. The café's 17 guests, counted from the files, with the 138 KB that all share: 1,236 KB on phones, 2,916 KB on computers (643 KB on phones before all this).
 
 ## Done
 - All 25: faces, eyes, necks, glasses, moustaches out of the pictures; bodies, hands, clothes; seen from 1 m and 2 m on both tiers.
 - Everybody in the rooms has something to do; hands clear; small people's feet stand on the floor (`legs()` in `doing.ts`: they sit nearer to a high seat's front).
 - Elbows of whoever has a phone at the ear are steady. Walkers: no shoe in the ground, the toes bend, the palm passes beside the thigh. Those in deck chairs: one hand on the belly.
+- 25 Dec, 1:30: looked at the market, the trattoria, Brotecito and six in the billiards room from 2 m on a phone, half of the market and the trattoria on a computer too. No more thorns of skin at the elbows (single points that went with another bone: `lone()` in `pack_folk.py`), no small dark shards in hems, plackets and waists on phones (points that looked backwards: `right()`), whole shawls in one colour, a blouse's hem lies on the skirt, straps lie a little off the shoulder, a stiffer collar (only Vinnie is made with it so far), a hand that rests on the table is loosely closed, shoes stay inside the stool's legs (their places are measured now).
 - `check_folk.ts`: `--places`, `--near` (what stands round somebody), `--cams`, `--seam` (neck), `--feet`.
 
 ## Not done yet, in this order
 1. **Hair**: still strips; long black hair is the weakest thing in the picture. The main chat makes hair as a relief with photo-like pictures of the hair alone on it (three to five ordered pictures and a fit for each person); the townspeople could get the same.
-2. A thin apron string on phones goes into the collar (St. Polo, Mrs. Lee).
-3. The surfer's plait touches her leg when she sits on the sand.
+2. Small things at 1.5 m: a few dots of the shirt through Vinnie's collar; Rosa's shawl on a phone has a small rough patch; a narrow slit in Ines' armpit when her arm goes forward; a hand with a phone or a camera is still bent far (83 and 99 degrees). `check_folk.ts` now also tells what is drawn out when somebody moves.
+3. Not looked at from 2 m with the new heads: El Muelle, the hairdresser's, the bank, the office, the clinic, the town.
+4. The surfer's plait touches her leg when she sits on the sand.

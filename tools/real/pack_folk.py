@@ -7,6 +7,7 @@ are kept, turned to how the new bodies hang their arms. (How they were first cut
 import numpy as np, sys, json, gzip, glob, os
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import mocap
+from folk_people import FOLK; from scipy.spatial import cKDTree
 SRC, OUT = sys.argv[1:3]; CLIPS = sys.argv[3] if len(sys.argv) > 3 else OUT + "/folk.bin"; B22 = mocap.BONES; S = 22
 KINDS = ["skin", "eye", "hair", "cloth", "trim", "straw", "smooth", "dark", "gold", "lash", "fur"]; PAGE = dict(skin=0, hair=2, cloth=3, trim=4, straw=5, eye=6, dark=7, gold=8, smooth=9, lash=10, fur=11)  # (the numbers the page and the cars' passengers know)
 FING = [f"{f}_0{i}_{s}" for s in "lr" for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2)]; ALL = B22 + FING + ["lids", "jaw"]; up_ = lambda b: "head" if b in ("lids", "jaw") else (b.replace("_02_", "_01_") if "_02_" in b else "hand_" + b[-1]) if b not in mocap.PARENT else mocap.PARENT[b]
@@ -32,6 +33,7 @@ class Pack:
     def put(s, name, a, t): a = np.asarray(a).astype(t); raw = a.tobytes(); raw += b"\0" * (-len(raw) % 4); s.h[name] = [sum(map(len, s.a)), int(a.size), t]; s.a.append(raw)
     def write(s, path): s.info["arrays"] = s.h; j = json.dumps(s.info, separators=(",", ":")).encode(); j += b" " * (-(4 + len(j)) % 4); z = gzip.compress(len(j).to_bytes(4, "little") + j + b"".join(s.a), 9); open(path, "wb").write(z); return len(z)
 def oct_(n): n = n / (np.abs(n).sum(1, keepdims=True) + 1e-12); a = n[:, :2].copy(); m = n[:, 2] < 0; a[m] = (1 - np.abs(n[m][:, [1, 0]])) * np.where(n[m][:, :2] >= 0, 1, -1); return np.round(a * 127).astype(np.int64)
+LIFT = .0042  # (how far a strap lies off the shoulder, in metres)
 LOOK = 64  # (how far back the page looks for an open edge)
 def walk(tris):
     """Triangles one after the other as they hang together, told by a step each: 0 a new point beyond the last open edge, 1 nothing there,
@@ -179,6 +181,25 @@ def clear_hair(Zu, Zs, i):
         g = p - p0; p = p0 + g * np.minimum(1, .022 / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9))
         worst = max(worst, np.linalg.norm(p - p0, axis=1).max()); v = Zu[f"{l}_pos"].copy(); v[on] = p; Zu[f"{l}_pos"] = v
     print(f"  {i}: hair moved off the clothes, at most {worst * 1000:.0f} mm" + (" (it hangs)" if hang else ""))
+def lone(z, l):
+    """A single point that goes with another bone than all its neighbours (a sleeve that touches the ribs, the inner side of a forearm under a shawl's edge)
+    is drawn out like a thorn when the arm moves: it goes with its neighbours."""
+    v, w, t = z[f"{l}_pos"], z[f"{l}_w"].copy(), z[f"{l}_idx"].reshape(-1, 3).astype(int); inv = np.unique(np.c_[np.round(v * 1e4).astype(np.int64), z[f"{l}_kind"], z[f"{l}_slot"]], axis=0, return_index=True, return_inverse=True); first, inv = inv[1], inv[2].ravel(); W = w[first]; t = inv[t]
+    a, b = np.r_[t[:, 0], t[:, 1], t[:, 2], t[:, 1], t[:, 2], t[:, 0]], np.r_[t[:, 1], t[:, 2], t[:, 0], t[:, 0], t[:, 1], t[:, 2]]; ok = a != b; a, b = a[ok], b[ok]; n = np.maximum(np.bincount(a, minlength=len(W)), 1)[:, None]; done = 0
+    for _ in range(3):
+        m = np.zeros_like(W); np.add.at(m, a, W[b]); m /= n; far = lambda x, y: .5 * np.abs(x - y).sum(1); spread = np.bincount(a, far(W[b], m[a]), len(W)) / n[:, 0]; odd = (far(W, m) > .5) & (spread < .34)
+        if not odd.any(): break
+        W[odd] = m[odd]; done += int(odd.sum())
+    z[f"{l}_w"] = W[inv]; return done
+def right(z, l):
+    """Thinned out, a hem's or a placket's front sometimes ends in a point of its back: it looked away from the light there and was dark, a small shard.
+    Each point of cloth and skin looks where its own triangles look; one that is used from both sides becomes two."""
+    v, t, n, ao, k = z[f"{l}_pos"], z[f"{l}_idx"].reshape(-1, 3).astype(int).copy(), z[f"{l}_nor"].copy(), z[f"{l}_ao"].copy(), z[f"{l}_kind"]; g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); size = np.linalg.norm(g, axis=1); g /= np.maximum(size, 1e-12)[:, None]; on = np.isin(k, [KINDS.index(q) for q in ("skin", "cloth", "trim")]) & (z[f"{l}_w"][:, [ALL.index(b) for b in ("head", "lids", "jaw")]].sum(1) < .5)
+    d = np.stack([(g * n[t[:, c]]).sum(1) for c in range(3)], 1); bad = (d < -.55) & on[t] & (size > 1e-9)[:, None]; good = (d > .10) & on[t]; tri, c = np.where(bad); one = t[tri, c]; who, inv = np.unique(one, return_inverse=True)
+    if not len(who): return 0
+    N = np.zeros((len(who), 3)); np.add.at(N, inv, g[tri] * size[tri][:, None]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); s, m = np.zeros(len(who)), np.zeros(len(who)); np.add.at(s, inv, (ao[t[tri]] * good[tri]).sum(1)); np.add.at(m, inv, good[tri].sum(1)); light = np.where(m > 0, s / np.maximum(m, 1), ao[who]); at = len(v) + np.arange(len(who))
+    for q in ("pos", "uv", "col", "w", "kind", "slot"): z[f"{l}_{q}"] = np.concatenate([z[f"{l}_{q}"], z[f"{l}_{q}"][who]])
+    z[f"{l}_nor"] = np.r_[n, N]; z[f"{l}_ao"] = np.r_[ao, light]; t[tri, c] = at[inv]; z[f"{l}_idx"] = t.reshape(z[f"{l}_idx"].shape).astype(z[f"{l}_idx"].dtype); return len(who)
 for i in ids:
     Z = {h: np.load(f"{SRC}/{i}-{h}.npz") for h in ("up", "sit") if os.path.exists(f"{SRC}/{i}-{h}.npz")}; Z = {h: {k: z[k] for k in z.files} for h, z in Z.items()}
     if "sit" in Z:  # (what they sit on is flat: nothing hangs lower than the seat)
@@ -188,6 +209,14 @@ for i in ids:
         import hashlib, inspect; h = hashlib.sha1(inspect.getsource(clear_hair).encode()); [h.update(Z[q][k].tobytes()) for q in ("up", "sit") for k in ("fine_pos", "fine_kind", "fine_w", "mid_pos", "far_pos", "G", "at", "J") if k in Z[q]]; kept = f"{SRC}/laid/{i}-{h.hexdigest()[:16]}.npz"; pick = ("fine_pos", "mid_pos", "far_pos", "look")
         if os.path.exists(kept): c = np.load(kept); [Z["up"].__setitem__(k, c[k]) for k in pick]; Z["sit"]["look"] = c["look"]
         else: clear_hair(Z["up"], Z["sit"], i); os.makedirs(f"{SRC}/laid", exist_ok=True); [os.remove(f"{SRC}/laid/{f}") for f in os.listdir(f"{SRC}/laid") if f.rsplit("-", 1)[0] == i]; np.savez(kept, **{k: Z["up"][k] for k in pick})
+    if i in FOLK and FOLK[i]["top"][0] in ("tank", "dress"):  # (straps lie on the shoulder like cloth of some thickness: when the arm comes forward, the shoulder rises under them)
+        for h, z in Z.items():
+            J_ = z["J"] if h == "up" else z["at"]; y0 = J_[ALL.index("upperarm_l")][1]
+            for l in ("fine", "mid"):
+                v, k = z[f"{l}_pos"].copy(), z[f"{l}_kind"]; sk = np.where(k == KINDS.index("skin"))[0]; on = np.where((k == KINDS.index("cloth")) & (z[f"{l}_slot"] == 2) & (v[:, 1] > y0 - .06))[0]; d, j = cKDTree(v[sk]).query(v[on]); up = np.clip((v[on, 1] - y0 + .06) / .05, 0, 1) * np.clip((np.abs(v[on, 0]) - .035) / .03, 0, 1) * np.clip((.020 - d) / .010, 0, 1); v[on] += z[f"{l}_nor"][sk[j]] * (LIFT * up)[:, None]; z[f"{l}_pos"] = v
+    odd = [sum(lone(z, l) for z in Z.values()) for l in ("fine", "mid", "far")]; back = [sum(right(z, l) for z in Z.values()) for l in ("fine", "mid")]; print(f"  {i}: put right: {odd} single points that went with another bone (computers, phones, afar), {back} that looked backwards (computers, phones)")
+    for z in Z.values():  # (arms are not always where they were made: no dark side beside the chest)
+        for l in ("fine", "mid", "far"): m = (z[f"{l}_kind"] == KINDS.index("skin")) & (z[f"{l}_w"][:, [ALL.index(f"{b}_{e}") for b in ("upperarm", "lowerarm") for e in "lr"]].sum(1) > .5); a_ = z[f"{l}_ao"].copy(); a_[m] = .42 + .58 * a_[m]; z[f"{l}_ao"] = a_
     first = "up" if "up" in Z else "sit"; shell(Z[first], i); a = about(Z[first], first, first == "sit")
     for h, z in Z.items():
         for P in main.values(): P.put(f"{i}_{h}_R", clear(z, h), "uint8")

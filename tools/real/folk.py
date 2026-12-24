@@ -54,7 +54,7 @@ class Person:
         for e in S["extra"]:
             if isinstance(e, tuple) and e[0] == "apron": s.apron(lin(e[1]))
             if isinstance(e, tuple) and e[0] == "shawl": s.shawl(lin(e[1]))
-        shade = dict(collar=1.04, placket=1.02, pocket=1.0, neck=.94, belt=.92); slots = dict(collar=2, placket=2, pocket=2, neck=2, belt=3 if bot else 2); N3 = dict(top=(3600, 1150, 430), bottom=(2700, 850, 330), collar=(10 ** 6, 270, 44), neck=(640, 200, 0), placket=(72, 44, 0), pocket=(60, 24, 0), button=(10 ** 6, 0, 0), belt=(220, 80, 20), apron=(700, 240, 90), bib=(10 ** 6, 150, 40), strings=(90, 30, 0), shawl=(1500, 520, 190)); trim_ = kind == "huipil"
+        shade = dict(collar=1.04, placket=1.02, pocket=1.0, neck=.94, belt=.92); slots = dict(collar=2, placket=2, pocket=2, neck=2, belt=3 if bot else 2); N3 = dict(top=(3600, 1150, 430), bottom=(2700, 850, 330), collar=(10 ** 6, 400, 44), neck=(640, 200, 0), placket=(72, 44, 0), pocket=(60, 24, 0), button=(10 ** 6, 0, 0), belt=(220, 80, 20), apron=(700, 240, 90), bib=(10 ** 6, 150, 40), strings=(90, 30, 0), shawl=(1500, 520, 190)); trim_ = kind == "huipil"
         if s.how == "sit" and not skirted and bot[0] != "shorts": s.shins()
         D.under()
         for nm in D.order:
@@ -62,6 +62,7 @@ class Person:
             if nm == "bottom" and s.how == "sit": s.lap(g, 44 if skirted else 12)
             if nm == "bottom": g["v"] = D.pressed(nm, g["v"], g["f"], g["L"]); deep = s.beneath(g) if (not tuck or kind == "huipil") and "top" in D.made else None
             if nm == "bottom" and deep is not None and deep.any(): g = dict(g, f=np.asarray(g["f"])[~deep], ft=np.asarray(g["ft"])[~deep])
+            if (nm == "top" and trim_) or nm == "shawl": T_ = tree(*(D.made["bottom" if nm == "top" else "top"][q] for q in "vf")); g = dict(g, v=clear(calm(clear(g["v"], T_, .0060), g["f"], 1, .35), T_, .0052)); D.made[nm] = g  # (a blouse over the skirt, a shawl over the blouse: nothing of what is under them comes through)
             if nm in s.slot: g = shut(g); V, Fq, own = s.hems(g); s.put("cloth", V, Fq, N3[nm], uv=None, fuv=own, slot=s.slot[nm], cloth=dict(L=np.r_[g["L"], g["L"][s._hem_of]] if len(s._hem_of) else g["L"]), col=np.full((len(V), 3), 1.)).update(rim=s._rim, row=s._row, name=nm, own=len(g["v"]))
             elif nm == "button": s.put("smooth", g["v"], g["f"], N3[nm], col=lin("#efe6d6") if s.base[2].mean() < .5 else lin("#7a5a3e"), only=("fine",))
             else: s.put("trim" if trim_ and nm in ("neck",) else "cloth", g["v"], g["f"], N3.get(nm, (200, 70, 20)), uv=g["uv"], slot=slots.get(nm, 4), col=g.get("col", shade.get(nm, 1.) if nm in slots else .5), cloth=dict(L=np.zeros((len(g["v"]), 3)), on=g.get("on")))["name"] = nm
@@ -125,7 +126,8 @@ class Person:
             for j in range(m + 1): y = y0 - L_ * j / m; h = T.ray_cast(Vector(C0 + dr * .7 + [0, y, 0]), Vector(-dr), .7)[0]; r = np.hypot(h[0], h[2] - C0[2]) if h is not None else 0; R[j, i] = r; g[j, i] = [0, y, 0]
         R = np.maximum(R, np.maximum(np.roll(R, 1, 1), np.roll(R, -1, 1))); R = np.maximum(R, np.maximum.accumulate(R, 0) - np.arange(m + 1)[:, None] * .010)
         for _ in range(2): R[:, 1:-1] = np.maximum(R[:, 1:-1], (R[:, :-2] + R[:, 2:]) / 2)
-        rs = np.random.RandomState(3); fold = .0075 * smooth(.05, .5, np.linspace(0, 1, m + 1))[:, None] * np.sin(an * 12 + 2.4 * np.sin(an * 3))[None]; g[..., 0] = np.sin(an) * (R + .012 + fold); g[..., 2] = C0[2] + np.cos(an) * (R + .012 + fold); vv = g.reshape(-1, 3); id_ = lambda j, i: j * (n + 1) + i; fq = np.array([[id_(j, i), id_(j + 1, i), id_(j + 1, i + 1), id_(j, i + 1)] for j in range(m) for i in range(n)]); vv = calm(vv, fq, 2, .4); stripe = (np.arange(n + 1) % 7 < 2); cc = np.where(np.tile(stripe, m + 1)[:, None], c * .45 + .32 * np.array([1, .75, .5]), c); D.put("shawl", dict(v=follow(D, vv, list(D.order), 8, arms=True), up=vv, f=fq, L=np.tile([.3, 0, 0], (len(vv), 1)), uv=np.c_[np.tile(an * .2, m + 1), -np.repeat(np.linspace(0, .3, m + 1), n + 1)], col=cc, on=list(D.order)))
+        rs = np.random.RandomState(3); fold = .0075 * smooth(.05, .5, np.linspace(0, 1, m + 1))[:, None] * np.sin(an * 12 + 2.4 * np.sin(an * 3))[None]; g[..., 0] = np.sin(an) * (R + .012 + fold); g[..., 2] = C0[2] + np.cos(an) * (R + .012 + fold); vv = g.reshape(-1, 3); id_ = lambda j, i: j * (n + 1) + i; fq = np.array([[id_(j, i), id_(j + 1, i), id_(j + 1, i + 1), id_(j, i + 1)] for j in range(m) for i in range(n)]); vv = calm(vv, fq, 2, .4); cc = c * (1 - .52 * smooth(.80, .88, np.repeat(np.linspace(0, 1, m + 1), n + 1)) * smooth(1.0, .97, np.repeat(np.linspace(0, 1, m + 1), n + 1)))[:, None];  # (one darker band along its edge)
+        D.put("shawl", dict(v=follow(D, vv, list(D.order), 8, arms=True), up=vv, f=fq, L=np.tile([.3, 0, 0], (len(vv), 1)), uv=np.c_[np.tile(an * .2, m + 1), -np.repeat(np.linspace(0, .3, m + 1), n + 1)], col=cc, on=list(D.order)))
     # ---------------------------------------------------------------- shoes, socks
     def feet(s):
         F, D = s.F, s.D; s.lift = 0.; s.shod = s.S["shoes"]
@@ -170,9 +172,11 @@ class Person:
             j = np.where((lab == l) & ~on)[0]
             if not len(j) or R_.query(P[j])[0].min() < .025: continue
             for i in j:
-                c, m, q, h = T.find_nearest(Vector(v[i]), .05); on[i] = True; gap[i] = .03
+                arm_ = F.ARM[i] > .5  # (an arm is under a sleeve or a shawl, never under what the ribs wear)
+                if arm_ and TA is None: continue
+                c, m, q, h = (TA if arm_ else T).find_nearest(Vector(v[i]), .05); on[i] = True; gap[i] = .03
                 if c is None: continue
-                if 0 < np.dot(v[i] - np.array(c), np.array(m)) and h < .02: proud[i] = True; v[i] = np.array(c) - np.array(m) * .0050
+                if 0 < np.dot(v[i] - np.array(c), np.array(m)) and h < (.008 if arm_ else .02): proud[i] = True; v[i] = np.array(c) - np.array(m) * .0050
                 else: gap[i] = h
         # (what lies above a sleeve's edge on the arm is under the sleeve, in the armpit too, where nothing but the ribs is in front of it)
         J_ = F.J if s.how == "up" else F.at; top_ = next((p for p in s.parts if p.get("name") == "top"), None)
@@ -306,6 +310,8 @@ class Person:
                     nv = cloth_frames(v, f4)[:, :, 2]; laid = (np.r_[laid[0], v], np.r_[laid[1], w], np.r_[laid[2], nv]) if laid else (v, w, nv)
                 elif p["cloth"] and laid:
                     d, i = cKDTree(laid[0]).query(v, 5); a = 1 / (d ** 2 + 4e-6); w = (laid[1][i] * a[..., None]).sum(1) / a.sum(1, keepdims=True)
+                    if p.get("name") == "collar":  # (a collar is stiff: its points don't go one with the shoulder and one with the chest)
+                        for _ in range(16): w = w * .5 + near_mean(w, X, Yy, len(v)) * .5
                     if neck and p.get("name") in ("neck", "collar"): w = ringed(w, v, neck, *((.030, .060) if p["name"] == "neck" else (.010, .034)))
             hidden_bones = [BONES.index(b) for b in ("lids", "jaw")] if p["kind"] not in ("skin", "lash") else []
             if hidden_bones: w = w.copy(); w[:, BONES.index("head")] += w[:, hidden_bones].sum(1); w[:, hidden_bones] = 0
@@ -326,7 +332,7 @@ class Person:
                         for d in HE @ np.stack([x[i], y[i], n[i]]): h = T.ray_cast(Vector(q["v"][i] + n[i] * .005), Vector(d), .45)[3]; z += 1. if h is None else min(1., (h / .45) ** .7) * .72
                         a[i] = z / K
                     a = np.clip(np.maximum(a * 1.10, .30 if p["kind"] in ("cloth", "trim") else .10), 0, 1)
-                q["v"] = q["v"] + q["n"] * .0022 if lod == "mid" and p.get("name") in ("strings", "bib") else q["v"]  # (thinned out, the shirt under them stands out more)
+                up_ = {"mid": .0030, "fine": .0012 if p.get("name") == "collar" else 0}.get(lod, 0); q["v"] = q["v"] + laid[2][cKDTree(laid[0]).query(q["v"])[1]] * up_ if up_ and laid and p.get("name") in ("strings", "bib", "collar") else q["v"]  # (thinned out, the shirt under them stands out more)
                 q["ao"] = np.clip(a * q["ao"], 0, 1); q["kind"], q["slot"] = p["kind"], p["slot"]; out.append(q)
             s.res[lod] = out; s.keep_under(out)
         return s
