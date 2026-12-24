@@ -16,7 +16,8 @@ const ROCKS = BLOCKS.slice(5).map(([x, z, r]) => `vec3(${(FARO[0] + x).toFixed(2
 const UPWARD = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/reflectVec = (\w+)\( reflectVec, viewMatrix \);/, "reflectVec = $1( reflectVec, viewMatrix ); reflectVec.y = abs(reflectVec.y) * .80 + .20; reflectVec = normalize(reflectVec);");
 
 /** Clear water in a shade stays bright: the light comes in from beside and from the sand below. */
-const SHADE = THREE.ShaderChunk.lights_fragment_begin.replace(/(directionalLightShadow[\s\S]*?receiveShadow \) \? )getShadow\(/, "$1.62 + .38 * getShadow(");
+/** Shade on water lies on the waves and on the sand below: its edge is broken up and swims, a house's straight edge as well. */
+const SHADE = THREE.ShaderChunk.lights_fragment_begin.replace(/(directionalLightShadow[\s\S]*?receiveShadow \) \? )(getShadow\([\s\S]*?)(vDirectionalShadowCoord\[ i \])/, "$1.66 + .34 * $2($3 + vec4(((texture2D(uRip, vW.xz * .13 + vec2(.017, -.012) * uTime).rg - .5) * .9 + (texture2D(uRip, vW.zx * .41 - vec2(.03, .02) * uTime).rg - .5) * .5) * .05, 0., 0.))");
 
 /** Ripples as a picture that tiles: the slope of many small waves (r, g) and their height (b). */
 function ripples(N: number): THREE.DataTexture {
