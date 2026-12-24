@@ -11,7 +11,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room post-office | `room-post-office.jpg` | review-14 | 8.2 | 4 |  | the painted letters too pink; the tiles of the counter shine less; the new light has to arrive |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.0 | 6 |  | the guest's elbow swings out while she draws the tray in; her white hair is combed too evenly; the bubble's place not seen in the game |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.0 | 5 |  | the last light has to arrive (new shapes at 0:04: a table with round corners); the bridge hand is hidden under his head from this side; Don Memo's shirt is open wider than on the photograph; hardly any sun on the floor at the left |
-| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 | 00:36 | the machines are very clean; few folds at the shoulders |
+| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.0 | 5 |  | the machines are very clean; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.1 | 5 |  | water a little more cyan than on the photograph; the players are small in the picture, the camera stands higher |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
@@ -30,7 +30,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.0 | 6 |  | the square behind is soft on computers, so the crowd is only colours; the caller's cloth is one even yellow; Don Beto's free hand holds the same gesture while he speaks |
 | game cinema |  | review-13, review-15 | 8.0 | 7 |  | hair in thick strands from near |
-| game photo walk |  | review-13, review-15 | 7.8 | 5 |  | the piñatas' paper has no cut fringe; the bandstand fits only in part on a phone; the game on a computer's size not seen |
+| game photo walk |  | review-13, review-15 | 7.8 | 5 | 00:37 | the piñatas' paper has no cut fringe; the bandstand fits only in part on a phone; the game on a computer's size not seen |
 | game phone calls |  | review-13, review-15 | 8.1 | 4 |  | a typed answer moves the lips only for a moment, for the other one speaks at once; her loose hair stands in thick strands above the forehead; the real game not seen |
 | game boat, open sea |  | review-13, review-15 | 8.0 | 4 |  | the helm is empty of things; faraway cays a little flat; the run itself with its buoys not seen on this machine |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
