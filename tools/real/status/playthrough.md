@@ -8,7 +8,8 @@ the guide's way, talks with the situation's own answers to the end (`turns.ts` m
 how long a room took, and every moment in which the old look was drawn. Between its pictures it draws nothing, so a slow computer needs three to five minutes for one.
 
 ## What came out
-- All 66 situations can be played to their end in the new look. Every answer was understood, nobody was missing or twice at the end, no moment of the old look was left.
+- All 66 situations can be played to their end (x03 and x04 only from the list of situations, see below). Every answer was understood, nobody was twice at the end, no moment of the old look was left.
+- **Second round** (as the woman, with the branch of 25 December 0:00 to 1:30): airport, Hilos, coconuts, bus stop, filling station, lotería, interview, Doña Queta, Paola and whatever stands in `Second round` below: all to their end, no moment of the old look, no errors.
 - With the style off nothing has changed: every change outside `src/game/real/` was read against the live branch (`spanish-edition`). One thing was not guarded (the photo walk
   helped with the letter box on upright phones in the old look, too): mended.
 - The panels (map, tasks, notebook, situations, phone, settings, help, passport) are all in the new clothes.
@@ -28,6 +29,8 @@ how long a room took, and every moment in which the old look was drawn. Between 
 | Rooms with many people (office: seven) | the talk begins while the room is still dark: 40 s on this slow machine, some seconds on others. Better: the scene's card waits until the room is there | phones / computers |
 | The ruins, the square, the avenue | 2.2 to 3.0 million triangles drawn on computers with all shades (`renderer.info`, the largest single drawing): over the limit of 1.5 | computers, town |
 | Going west (x -104, z -50; x -95, z -14) | a stop of 1 to 2 s of plain arithmetic while the meadow is made (`createWest`), and the picture is dark until it is ready if one gets there quickly | the west, computers |
+| Whoever starts a situation in the street from the list | for a moment nobody stands there while the scene's card is open (their figure is still being made; walking up to them they are there) | the background people |
+| The picture outdoors in a talk | one drawing takes this machine's processor 10 s now (it was about half in the afternoon): all in the drawing of the town itself, 1.3 million triangles at 960 x 540, four samples a point. A graphics card hardly notices; old laptops without one will | computers |
 | Calls in a low, wide window | the call's label lies over the learner's hair and forehead | phone calls |
 | Square, corner of Juárez | the tree with the large cut leaves: near by its leaves look like torn paper | trees |
 | x03, x04 from the list of situations | they open in the town with nobody to be seen (the same in the old look) | the game's own, left as it is |

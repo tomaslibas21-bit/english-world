@@ -32,5 +32,5 @@ const at = new THREE.Vector3();
 /** Somebody who sits with their back to the learner: seen from before them, over what they sit at, the learner standing behind. `rot`: which way they face. */
 export function acrossShot(cam: THREE.PerspectiveCamera, him: THREE.Vector3, me: THREE.Vector3, rot: number, t: number, aspect: number) {
   const x = Math.sin(rot), z = Math.cos(rot), s = (me.x - him.x) * z - (me.z - him.z) * x > 0 ? -1 : 1, tall = aspect < 0.9, slow = Math.min(1, t / 9), far = (tall ? 1.55 : 1.30) - 0.08 * slow, side = s * (0.34 + 0.02 * Math.sin(t * 0.35));
-  cam.position.set(him.x + x * far + z * side, him.y + 0.10 + 0.005 * Math.sin(t * 0.6), him.z + z * far - x * side); cam.fov = (tall ? 40 : 30) - 1.2 * slow; cam.aspect = aspect; at.copy(him).lerp(me, 0.10); at.y = him.y - far * Math.tan((cam.fov * Math.PI) / 360) * 0.18; cam.lookAt(at);
+  cam.position.set(him.x + x * far + z * side, him.y + 0.10 + 0.005 * Math.sin(t * 0.6), him.z + z * far - x * side); cam.fov = (tall ? 40 : 30) - 1.2 * slow; cam.aspect = aspect; at.copy(him).lerp(me, 0.10); at.y = him.y - far * Math.tan((cam.fov * Math.PI) / 360) * 0.36; cam.lookAt(at);
 }
