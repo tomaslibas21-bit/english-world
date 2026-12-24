@@ -7,7 +7,7 @@ const K = +(process.env.VEIL_K ?? 2), only = process.argv[2]?.split(","), OUT = 
 // name: { wide / tall: [camera, looks at, angle], who, hero: [x, z, turn, speed] }
 const PLACES = {
   sea: { wide: [[-86, 2.1, -158], [-40, 4.2, -92], 46], tall: [[-86, 2.1, -158], [-40, 4.2, -92], 46] }, // (exactly where the flight begins, arrival.ts KEYS: the last waiting picture goes over into it)
-  square: { wide: [[4, 9.5, -57], [38, 3.4, -27], 50], tall: [[14, 8, -52], [36, 4, -26], 62] },
+  square: { wide: [[11.5, 8.8, -52], [40, 3.2, -26.5], 50], tall: [[14, 8, -48.5], [38, 4.4, -25.5], 62] },
   "avenue-w": { who: "woman", hero: [84.2, -8.8, Math.PI / 2, 1.5, 2.1], wide: [[79.4, 1.72, -7.9], [98, 1.9, -9.2], 46], tall: [[79.6, 1.75, -8.2], [98, 2.6, -8.8], 60] },
   avenue: { who: "man", hero: [84.2, -8.8, Math.PI / 2, 1.5, 2.1], wide: [[79.4, 1.72, -7.9], [98, 1.9, -9.2], 46], tall: [[79.6, 1.75, -8.2], [98, 2.6, -8.8], 60] },
 };
