@@ -166,6 +166,8 @@ function shades(K: Kits) {
   ground(K.centre, "leaves", 49, -14.4, 18, 2.9, { seed: 6, n: 0.35 }); // (the pavement before the police station, west of that shade)
   // the garden walls beside that pavement
   for (const p of K.south.pieces) { const i = p.idx[0] * 3; if (p.mat === "stucco" && !p.o.lift && Math.abs(p.pos[i + 2] - 46.15) < 0.35 && p.pos[i] > -48.5 && p.pos[i] < 8 && p.pos[i + 1] < 1.4) p.o = { ...p.o, lift: [2.1, 2.1, 2.5] }; }
+  // the square's slabs under the great trees at its corners
+  ground(K.centre, "leaves", 15.5, -22, 15, 13, { seed: 12, n: 0.45 }); ground(K.centre, "leaves", 44, -23.5, 10, 13, { seed: 14, n: 0.45 }); ground(K.centre, "leaves", 16, -36, 11, 9, { seed: 15, n: 0.5 });
   // the taxi stand's paving in the sun, under the palms
   ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.42 });
 }
