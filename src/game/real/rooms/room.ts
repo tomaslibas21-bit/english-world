@@ -12,7 +12,7 @@ import { freeSurfaces, paintSurfaces } from "../surfaces";
 import type { Face } from "../town/plan";
 import { goodsSheet } from "./goods";
 import OPEN from "./exposure.json"; // (how much further the eye opens in each room than its own say: tools/real/expose.mjs measures it)
-import WHITE from "./white.json"; // (how far it gets used to the yellow of the light there: the same program)
+import WHITE from "./white.json"; import SUNS from "./sun.json"; // (how far it gets used to the yellow of the light there: the same program)
 import plans from "./plans.json";
 import { Block } from "./block";
 import { RoomSet, type RoomSpec, type Side } from "./set";
@@ -37,7 +37,9 @@ function middle(t: THREE.Texture | null): number {
 /** Where a house's front looks, as headings go (0 = +z). */
 export const TURN: Record<Face, number> = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 };
 /** The sun as this room's walls see it. */
-export const sunIn = (face: Face) => TOWN_SUN.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -TURN[face]);
+const sunIn = (face: Face) => TOWN_SUN.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -TURN[face]);
+/** The sun in a room: the town's, or (sun.json, found by tools/real/suns.py) from where it lays patches of light on the part of the floor one sees from the door: nobody compares the two, and every photograph of a room lives on them. */
+export const sunOf = (spec: { id: string; face: Face }) => { const s = (SUNS as unknown as Record<string, [number, number, number] | undefined>)[spec.id]; return s ? new THREE.Vector3(...s) : sunIn(spec.face); };
 export interface Plan { w: number; d: number; spawn: { x: number; z: number; rot: number }; exit: { x: number; z: number }; boxes: (number | string)[][]; rounds: number[][]; npcs: { npc: string; x: number; z: number; rot: number; ax?: number; az?: number; sit?: boolean; seat?: number; name?: string }[]; people: { x: number; z: number; rot: number; sit?: number; carry?: string; phone?: boolean; busy?: string; run?: number; chat?: number }[] }
 export const PLANS = plans as unknown as Record<string, Plan>;
 /** Where the pictures of a room are: its light, the light for people, and what one sees from its windows. */
@@ -113,7 +115,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   const blades = set.fans.map((f) => { const g = new THREE.Group(), q = new THREE.BoxGeometry(0.62, 0.008, 0.13).translate(0.44, 0, 0).rotateX(0), m = looseMaterial(look, { color: new THREE.Color(...f.tint), roughness: 0.5, envMapIntensity: 0.6 }, undefined, "fan"); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(q, m); b.rotation.set(0.16, (i * Math.PI) / 2, 0, "YXZ"); b.receiveShadow = true; g.add(b); } g.position.set(f.x, f.y - 0.02, f.z); g.scale.setScalar(f.s ?? 1); group.add(g); return g; });
   scene.add(group); group.updateMatrixWorld(true);
   // ---- the sun, if it reaches in: its shadows are drawn once, since nothing here moves but people (they have their own)
-  const dir = sunIn(spec.face), sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1), sh = sun.shadow, R = Math.hypot(w, d, h) / 2 + 0.6; sun.position.copy(dir).multiplyScalar(R + 4).add(new THREE.Vector3(0, h / 2, 0)); sun.target.position.set(0, h / 2, 0); sun.castShadow = true; sh.mapSize.setScalar(pc ? 4096 : 2048); Object.assign(sh.camera, { left: -R * 1.12, right: R * 1.12, top: R * 1.12, bottom: -R * 1.12, near: 0.5, far: 2 * R + 8 }); sh.bias = -0.0005; sh.normalBias = 0.02; sh.radius = pc ? 3 : 1.6; sh.autoUpdate = false; sh.needsUpdate = true; thinShadow(sh); scene.add(sun, sun.target);
+  const dir = sunOf(spec), sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1), sh = sun.shadow, R = Math.hypot(w, d, h) / 2 + 0.6; sun.position.copy(dir).multiplyScalar(R + 4).add(new THREE.Vector3(0, h / 2, 0)); sun.target.position.set(0, h / 2, 0); sun.castShadow = true; sh.mapSize.setScalar(pc ? 4096 : 2048); Object.assign(sh.camera, { left: -R * 1.12, right: R * 1.12, top: R * 1.12, bottom: -R * 1.12, near: 0.5, far: 2 * R + 8 }); sh.bias = -0.0005; sh.normalBias = 0.02; sh.radius = pc ? 3 : 1.6; sh.autoUpdate = false; sh.needsUpdate = true; thinShadow(sh); scene.add(sun, sun.target);
   // ---- its pictures go to the graphics card one at a time, its shaders are made meanwhile
   for (const t of [light, ...views, ...Object.values(sheets)]) if (t) { renderer.initTexture(t); await breath(); }
   // ---- what shines mirrors the room itself
