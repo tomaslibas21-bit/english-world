@@ -8,7 +8,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 8.2 | 6 |  | her knees and thighs are drawn smooth, faces have few folds when they smile; the boards are narrower than on the photograph; the room's last light has to arrive |
 | room gym | `room-gym.jpg` | review-14 | 8.3 | 6 |  | the word on the back wall stands further right than theirs; zinc sheets less even in their waves; the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.1 | 5 |  | clouds large and white against the photograph's small ones; hair tied smooth, no loose wet strands; no reflection of the board in the water |
-| room post-office | `room-post-office.jpg` | review-14 | 8.2 | 4 | 01:06 | the painted letters too pink; the tiles of the counter shine less; the new light has to arrive |
+| room post-office | `room-post-office.jpg` | review-14 | 8.3 | 5 |  | colours checked at 1:15; the tiles of the counter shine less; the letters of CORREOS thinner |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.1 | 7 |  | her white hair is combed too evenly; the counter reaches high on her: she stands behind it as if she were small |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 5 |  | seen with its last light at 0:37: hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side; the ground round the rug a little redder than on the photograph |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.3 | 6 |  | the shirt is bluer and smoother than on the photograph; the machines' edges are without chips |
@@ -16,10 +16,10 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.2 | 8 |  | colours checked beside the photograph at 1:08; the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
-| room town-hall | `room-town-hall.jpg` | review-14 | 8.2 | 5 | 01:06 | seen with its last light at 0:23: people at the tables a little stiff, the counter without cut mouldings |
+| room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 6 |  | colours checked at 1:15; the emblem's niche is flat, not rounded; the counter without cut mouldings; tables and people the photograph does not have |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
-| room pharmacy | `room-pharmacy.jpg` | review-14 | 8.2 | 7 |  | the floor mirrors its lamps less; goods paler than theirs; the new light has to arrive |
-| room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 | 01:06 | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
+| room pharmacy | `room-pharmacy.jpg` | review-14 | 8.2 | 7 | 01:12 | the floor mirrors its lamps less; goods paler than theirs; the new light has to arrive |
+| room dans-house | `room-dans-house.jpg` | review-14 | 8.4 | 7 |  | Natalia's skin and linen shirt as on the photograph; the roller of light on the coral wall is missing; plants fewer |
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.4 | 7 |  | the last light has to arrive; the rugs without the photograph's thick pile; the living wall's leaves small; a small card hangs loose under the gallery (8.6, 1.4, -4.6) |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.1 | 6 |  | the shorts stand off like a skirt; the café's light is cooler than on the photograph; the listener sits in the middle of the picture (behind the game's panel) |
@@ -35,7 +35,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game boat, open sea |  | review-13, review-15 | 8.2 | 5 |  | seen in the game itself at 1:05, on the phone's tier, with its buoys: good as it is; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.1 | 5 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood; the picture has less depth of colour |
-| room office | `room-office.jpg` | review-14 | 8.2 | 6 |  | the last light has to arrive; the rucksack under the high table is plain; the floor mirrors less than in the photograph; the name's letters a little ragged from far off |
+| room office | `room-office.jpg` | review-14 | 8.2 | 6 | 01:12 | the last light has to arrive; the rucksack under the high table is plain; the floor mirrors less than in the photograph; the name's letters a little ragged from far off |
 | room threads | `room-threads.jpg` | review-14 | 8.2 | 5 |  | colours checked beside the photograph at 1:08, all within a few steps; women's dresses are skirts and tops, folded guayaberas have no collars |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 |  | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |
 | town taxi stand | `town-taxi.jpg` | town-4 | 8.1 | 5 |  | the trees across the road have large leaves; the thatch lies in even rows; fewer spots of sun on the cars than on the photograph |
@@ -58,11 +58,11 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town pier | `town-pier.jpg` | town-4 | 8.1 | 5 |  | clouds larger and lower than the photograph's small white ones; the wet sand beside the posts grey and flat; the chimney's white wall is missing under its two pots |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:53 | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
-| room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 6 |  | the floor redder than on the photograph, the table's wood paler |
-| room hotel | `room-hotel.jpg` | review-14 | 8.3 | 6 |  | the table with hat and glasses stands further off than on the photograph; the stone round the tiles smoother and darker |
-| room airport | `room-airport.jpg` | review-14 | 8.2 | 5 | 01:06 | the floor in the shade a little darker than on the photograph; people small and plain; the painted wall flatter; the new light has to arrive |
+| room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 6 | 01:12 | the floor redder than on the photograph, the table's wood paler |
+| room hotel | `room-hotel.jpg` | review-14 | 8.3 | 6 | 01:12 | the table with hat and glasses stands further off than on the photograph; the stone round the tiles smoother and darker |
+| room airport | `room-airport.jpg` | review-14 | 8.3 | 6 |  | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
-| room the-pier | `room-the-pier.jpg` | review-14 | 8.2 | 5 | 01:06 | lobsters and fish smooth beside the photograph; the steel tray reads as grey wood; the last light has to arrive |
+| room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
 | town church, from the air | `town-church.jpg` | town-4 | 8.0 | 4 | 01:03 | the dome shows only its top from this side; the palm before the stalls hides one of them; the hills behind lower than on the photograph |
 | room market | `room-market.jpg` | review-14 | 8.3 | 5 |  | the shelves at the back hold only boxes in rows, no jars, sacks and baskets; fruit smaller than in the photograph; the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.1 | 5 |  | the trees' leaves a little ragged; the woman on the bench has a shawl like a towel; phones held sideways draw 523,000 triangles here (was 549,000; the limit is 515,000) |
