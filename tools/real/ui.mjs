@@ -1,0 +1,30 @@
+// The interface over the picture, screen by screen, in the old clothes and the new ones:
+//   GAME_PORT=5201 node tools/real/ui.mjs OUT_DIR 1440x900,1280x720,430x932,932x430,360x740 [screens] [--old] [--lt]
+// Screens: walk, prompt, tag, talk (the scene), said, answer, tasks, map, diary, phone, settings, toast … (see SCREENS). Phones' pictures are used
+// for the town at every size, or the machine runs out of memory; the interface is the computer's or the phone's own.
+import fs from "node:fs";
+import { open } from "./browser.mjs";
+const [out, sizes = "1280x720", names] = process.argv.slice(2).filter((a) => !a.startsWith("--")), has = (f) => process.argv.includes("--" + f), only = names ? names.split(",") : null; fs.mkdirSync(out, { recursive: true });
+const st = (f) => `(() => { const S = window.__ew.store, s = S.getState(); ${f} })()`, hud = (o) => st(`s.setHud(${o})`);
+/** name: [what to do (code in the page, or a function of the page), seconds to wait] */
+export const SCREENS = {
+  walk: [[hud("{panel:null}"), 1.2]],
+  prompt: [["__at(-46.6,-1.2,0.4)", 3]],
+  tasks: [[hud("{panel:'scenarios'}"), 1.6]], map: [[hud("{panel:'map'}"), 2]], diary: [[hud("{panel:'journal'}"), 1.6]], phone: [[hud("{panel:'phone'}"), 1.6]], settings: [[hud("{panel:'settings'}"), 1.6]],
+  back: [[hud("{panel:null}"), 0.6]],
+  talk: [["__ew.game.enterZone('sunny-cup',undefined,false,'in')", 6], ["__ew.game.talkTo('mia')", 5]],
+  said: [[async (p) => p.locator(".convo button", { hasText: /^(Start|Pradėti)$/ }).first().click({ timeout: 6000 }).catch(() => {}), 7]],
+  answer: [[async (p) => p.locator(".convo .yt-read-switch, .convo .sc-skip, .convo button:has-text('Skip')").first().click({ timeout: 2500 }).catch(() => {}), 2]],
+};
+for (const size of sizes.split(",")) {
+  const [w, h] = size.split("x").map(Number), phone = Math.min(w, h) < 500, t0 = Date.now();
+  const { page: p, close } = await open("about:blank", { width: w, height: h, mobile: phone, ready: null });
+  await p.addInitScript(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => (q === "(pointer: coarse)" && /real\/cinematic/.test(new Error().stack ?? "") ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : m(q)); });
+  await p.goto(`http://localhost:${process.env.GAME_PORT ?? 5311}/?style=cinematic${has("old") ? "&ui=old" : ""}`); await p.waitForTimeout(5000);
+  if (await p.locator("input").count()) { await p.locator("input").first().fill("Tomas"); await p.getByText("Man", { exact: true }).first().click().catch(() => {}); } if (phone) await p.getByText("3D town", { exact: true }).first().click({ timeout: 4000 }).catch(() => {}); await p.locator("button.ts-go").click({ timeout: 20000 }).catch((e) => console.log("start:", String(e).slice(0, 90)));
+  await p.waitForFunction(() => !!window.__ew?.game?.cinematic, null, { timeout: 240000 }); for (let i = 0; i < 40; i++) { const f = await p.evaluate(() => { const g = window.__ew.game; if (window.__ew.store.getState().hud.flight) g.endFlight?.(); return !!window.__ew.store.getState().hud.flight || i0(); function i0() { return (window.__n = (window.__n ?? 0) + 1) < 4; } }); await p.waitForTimeout(1000); if (!f) break; } await p.evaluate(() => { const g = window.__ew.game; g.exitInterior(); window.__at = (x, z, yaw) => { g.player.root.position.set(x, g.player.root.position.y, z); g.heading = g.player.root.rotation.y = yaw; g.rig.yaw = yaw; }; }); await p.waitForTimeout(2500); await p.evaluate(() => window.__at(-30, -3, 1.6)); await p.waitForTimeout(3000);
+  console.log(size, "ready after", Math.round((Date.now() - t0) / 1000), "s");
+  for (const [n, L] of Object.entries(SCREENS)) { if (only && !only.includes(n)) continue; for (const [f, s] of L) { try { if (typeof f === "string") await p.evaluate(f); else await f(p); } catch (e) { console.log(n, String(e).slice(0, 160)); } await p.waitForTimeout(s * 1000); } await p.screenshot({ path: `${out}/${size}-${n}.jpg`, type: "jpeg", quality: 90, timeout: 120000 }).catch((e) => console.log(n, String(e).slice(0, 90))); }
+  await close(); console.log(size, "done", Math.round((Date.now() - t0) / 1000), "s");
+}
+process.exit(0);

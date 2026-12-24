@@ -1,0 +1,216 @@
+/* The interface in the realistic look (see look.ts). Everything here counts only while <html data-look="film">: the drawn game's own
+   style sheets stay as they are. First the colours and letters (the game's parts are painted with these names), then what lies over the
+   picture while one walks, the talks, and the pages. Lengths of text, order, keys and touch areas are the game's own. */
+html[data-look="film"] {
+  --ink: #f8f1e3; --ink-soft: #dbd3c2; --ink-faint: #b3ac9c; --ink-muted: #dbd3c2;
+  --panel: #141d20; --panel-solid: #141d20; --paper: #141d20;
+  --line: #34434a; --line-soft: #27343a; --control-edge: #7f8d8e;
+  --accent: #7fdccb; --accent-strong: #a5e9dc; --accent-hi: #a5e9dc; --accent-ink: #06211e;
+  --accent-soft: #1d3638; --accent-soft-2: #234648;
+  --warm: #ff9f6e; --gold: #f6c86b; --gold-soft: #382d18; --good: #97e3a8; --bad: #ff9d8e;
+  --lt: #dbd3c2; --dash: #b3ac9c; --ipa: #cdc6f5; --focus: #ffb27d;
+  --shadow: 0 24px 70px -20px #000c; --shadow-sm: none; --shadow-md: 0 8px 26px -10px #000b;
+  --g-page: #101719; --g-card: #1a2529; --g-well: #1a2529; --g-raise: #1f2c31; --g-cream: #1a2529; --g-strip: #172024; --g-head: #141d20; --g-chip: #1f2c31;
+  --g-edge: var(--line); --g-frame: var(--line); --g-seg: #1f2c31; --g-track: #3a4a50; --g-switch: #56666c; --g-hover: #27383d; --g-hover-edge: var(--accent); --g-on-accent: var(--accent-ink);
+  --g-gold-bg: #382d18; --g-gold-fg: #f6c86b; --g-good-bg: #1a3626; --g-good-fg: #97e3a8; --g-warn-bg: #3b2519; --g-warn-fg: #ff9f6e; --g-bad-bg: #40201d; --g-bad-fg: #ff9d8e;
+  --due-plate: #f6c86b; --due-ink: #2b1d05; --radius: 12px;
+  --ui: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif; --en: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif;
+  /* what stands straight on the picture */
+  --glass: rgba(12, 19, 21, 0.72); --glass-edge: rgba(248, 241, 227, 0.16); --veil: 9, 14, 16; --quick: 160ms; --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  color-scheme: dark;
+}
+html[data-look="film"] body { font-weight: 500; }
+
+/* ---------- walking: almost nothing on the picture ---------- */
+[data-look="film"] .objective-card, [data-look="film"] .cave-card {
+  background: var(--glass); border-color: transparent; box-shadow: none; backdrop-filter: blur(10px);
+  animation: film-in var(--quick) var(--ease);
+}
+[data-look="film"] .objective-card:not(.collapsed) { background: rgba(12, 19, 21, 0.86); }
+[data-look="film"] .objective-card.collapsed { width: fit-content; max-width: 100%; border-radius: 999px; }
+[data-look="film"] .objective-card .objective-summary { border-color: transparent; padding-inline: 14px 12px; }
+[data-look="film"] .objective-card .objective-summary .objective-title { font-weight: 700; }
+[data-look="film"] .objective-card .objective-summary .dist { color: var(--accent); font-weight: 700; }
+[data-look="film"] .objective-card .kicker { font-weight: 700; letter-spacing: 0.04em; }
+@keyframes film-in { from { opacity: 0; } }
+
+[data-look="film"] .minimap { border-color: rgba(12, 19, 21, 0.62); box-shadow: 0 0 0 1px var(--glass-edge), 0 6px 22px -8px #0009; --mm-edge: 4px; }
+[data-look="film"] .minimap:not(.inside)::after { box-shadow: inset 0 0 0 1px #0004, inset 0 0 26px 2px rgba(12, 19, 21, 0.38); }
+[data-look="film"] .minimap .label { background: linear-gradient(transparent, rgba(12, 19, 21, 0.72) 45%); color: var(--ink); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+[data-look="film"] .minimap.inside, [data-look="film"] .mm-card { background: var(--glass); border-color: transparent; }
+[data-look="film"] .mm-ico, [data-look="film"] .mm-go { background: transparent; border-color: transparent; }
+
+[data-look="film"] .icon-btn { background: var(--glass); border-color: transparent; border-radius: 50%; color: var(--ink); box-shadow: 0 0 0 1px var(--glass-edge); transition: background-color var(--quick), color var(--quick); }
+[data-look="film"] .icon-btn:is(:hover, .active, .on, [aria-pressed="true"]) { background: rgba(20, 32, 35, 0.94); color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+
+[data-look="film"] .prompt { background: var(--glass); border-color: transparent; box-shadow: 0 0 0 1px var(--glass-edge); padding: 6px 18px 6px 7px; font-weight: 700; text-shadow: 0 1px 2px #0008; }
+[data-look="film"] .prompt kbd { background: var(--ink); color: #101719; box-shadow: none; border-radius: 7px; min-width: 32px; min-height: 32px; font-weight: 800; }
+[data-look="film"] .prompt:hover { background: rgba(20, 32, 35, 0.92); }
+[data-look="film"] .prompt.touch { padding: 8px 18px; background: rgba(12, 19, 21, 0.84); }
+
+[data-look="film"] .nametag { background: none !important; box-shadow: none; color: #fff; outline: 0; text-shadow: 0 0 3px #000c, 0 1px 3px #000e, 0 0 12px #0009; }
+[data-look="film"] .nametag small, [data-look="film"] .nametag span { color: inherit; }
+[data-look="film"] .nametag.objective { color: #ffe0a0; }
+[data-look="film"] .nametag.objective::before { background: #f6c86b; color: #2b1d05; box-shadow: 0 2px 8px #0007; }
+
+[data-look="film"] .zone-banner { background: none; box-shadow: none; color: #fff; text-shadow: 0 2px 14px #000c, 0 0 3px #0009; }
+[data-look="film"] .zone-banner::before { content: none; }
+[data-look="film"] .zone-banner h2 { font-weight: 700; letter-spacing: 0.01em; }
+[data-look="film"] .toast, [data-look="film"] .coach { background: rgba(14, 21, 24, 0.9); border-color: transparent; backdrop-filter: blur(10px); animation-duration: 200ms; }
+[data-look="film"] .toast .x { background: transparent; border-color: transparent; color: var(--ink-soft); }
+[data-look="film"] .joy { background: rgba(12, 19, 21, 0.26); border-color: rgba(248, 241, 227, 0.4); }
+[data-look="film"] .hud.has-touch .joy, [data-look="film"] .hud.has-touch .jump-btn:not(.brake-btn) { box-shadow: none; }
+[data-look="film"] .joy .knob { background: rgba(248, 241, 227, 0.86); box-shadow: 0 3px 12px #0006; }
+[data-look="film"] .joy.run { border-color: var(--warm); background: rgba(12, 19, 21, 0.3); }
+[data-look="film"] .jump-btn { background: var(--glass); border: 0; color: var(--ink); }
+[data-look="film"] .jump-btn:active { background: rgba(35, 70, 72, 0.9); }
+
+/* ---------- talking: words low in the picture, on a soft dark veil ---------- */
+[data-look="film"] .convo { animation: film-in 200ms ease; }
+[data-look="film"] .convo-head { background: none; border: 0; box-shadow: none; }
+[data-look="film"] .convo-head .toggles { background: var(--glass); border-radius: 999px; }
+[data-look="film"] .convo .toggle { border-radius: 999px; font-weight: 700; }
+[data-look="film"] .convo-head .toggle:not(.on) { color: var(--ink); }
+[data-look="film"] .convo .toggle.on, [data-look="film"] .convo .toggle.on:not(:disabled):hover { background: rgba(127, 220, 203, 0.2); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
+[data-look="film"] :is(.convo-head .close-x, .npc-info-button) { border-radius: 50%; background: var(--glass); border-color: transparent; color: var(--ink); }
+[data-look="film"] :is(.convo-head .close-x, .npc-info-button):hover { background: var(--g-hover); color: var(--accent-strong); }
+[data-look="film"] .mission { background: none; border: 0; }
+[data-look="film"] .mission.complete { background: none; }
+[data-look="film"] .mission-count { background: none; border-color: currentColor; font-weight: 700; }
+[data-look="film"] .mission-now { font-weight: 600; }
+[data-look="film"] .mission-list { background: rgba(12, 19, 21, 0.86); border-radius: 12px; padding-top: 10px; }
+
+[data-look="film"] .convo .msg.npc .bubble { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+[data-look="film"] .convo .msg.npc .bubble-part { border-inline-start-width: 0; padding-inline-start: 0; }
+[data-look="film"] .convo .transcript-footer { background: rgba(var(--veil), 0.94); border: 0; }
+[data-look="film"] .convo .transcript-tail { border-color: var(--line); }
+[data-look="film"] .convo .msg.npc .meta { color: var(--warm); font-size: 0.84em; font-weight: 700; }
+[data-look="film"] .convo .msg .meta button { background: rgba(248, 241, 227, 0.1); color: var(--ink); box-shadow: none; border-radius: 999px; }
+[data-look="film"] .convo .msg .meta button:hover { background: rgba(127, 220, 203, 0.24); }
+[data-look="film"] .convo .msg.npc:not(:last-of-type) { opacity: 0.82; }
+[data-look="film"] .convo .msg.you .bubble { background: rgba(127, 220, 203, 0.15); color: var(--ink); border-radius: 12px; box-shadow: none; border: 0; }
+[data-look="film"] .convo .msg.you.matched .bubble:has(.il) { background: rgba(127, 220, 203, 0.15); color: var(--ink); }
+[data-look="film"] .convo .msg.you.miss .bubble { background: rgba(248, 241, 227, 0.08); border: 1px dashed var(--control-edge); }
+[data-look="film"] .convo .msg.you.retry .bubble { background: rgba(246, 200, 107, 0.13); border: 0; }
+[data-look="film"] .convo .msg.note .bubble { border: 0; }
+
+[data-look="film"] .yourturn { background: none; border: 0; }
+[data-look="film"] .yourturn > .yt-title, [data-look="film"] .yt-bottom { background: none; border: 0; }
+[data-look="film"] .yt-title .yt-read-switch { text-transform: none; letter-spacing: 0.01em; font-weight: 700; font-size: 0.95em; }
+[data-look="film"] .convo .guide { background: none; border: 0; padding: 2px 0; }
+[data-look="film"] .convo .guide-task { font-weight: 700; }
+[data-look="film"] .convo .guide-examples .gx { padding: 7px 10px; border-radius: 12px; background: rgba(248, 241, 227, 0.07); transition: background-color var(--quick); }
+[data-look="film"] .convo .guide-examples .gx + .gx { border: 0; margin-top: 6px; }
+[data-look="film"] .convo .guide-examples .gx:is(:hover, :focus-within) { background: rgba(127, 220, 203, 0.16); }
+[data-look="film"] .convo .guide-alt { border-color: transparent; }
+[data-look="film"] .convo :is(.hint-row, .sg, .chip, .hint-toggle, .dym-opt, .miss-box.speech-confirm) { background: rgba(248, 241, 227, 0.07); }
+[data-look="film"] .convo .hints .hint-toggle { background: rgba(248, 241, 227, 0.07); border-color: transparent; font-weight: 700; }
+[data-look="film"] .convo .chips .chip { background: rgba(248, 241, 227, 0.07); border-radius: 999px; }
+[data-look="film"] .convo .chips .chip[aria-pressed="true"] { background: rgba(127, 220, 203, 0.2); }
+[data-look="film"] .convo .gx .rp-btn { background: rgba(12, 19, 21, 0.5); border-width: 1px; }
+[data-look="film"] .convo .gx .rp-btn.listening { background: var(--accent); }
+[data-look="film"] .convo .miss-box { background: rgba(246, 200, 107, 0.12); border-color: transparent; border-inline-start-color: var(--gold); border-radius: 10px; color: var(--ink); }
+[data-look="film"] .convo .miss-box .recovery-title { color: var(--gold); }
+[data-look="film"] .convo :is(.choices-more, .choices-earlier) { background: rgba(var(--veil), 0.95); border: 0; color: var(--accent); }
+[data-look="film"] .audio-recovery { background: rgba(56, 45, 24, 0.94); border-radius: 12px; }
+
+/* The microphone: off it is a quiet ring, ready it is full sea green, listening it is sunset orange and breathes. */
+[data-look="film"] .convo .inputbar .mic { border-radius: 999px; padding-inline: 18px 20px; min-height: 52px; font-weight: 700; font-size: 0.92em; transition: background-color var(--quick), color var(--quick), box-shadow var(--quick); }
+[data-look="film"] .convo .inputbar .mic:not(:disabled) { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+[data-look="film"] .convo .inputbar .mic.listening { background: #ff9a63; color: #2a1005; box-shadow: 0 0 0 4px rgba(255, 154, 99, 0.28); }
+[data-look="film"] .convo .inputbar .mic:disabled { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1.5px var(--control-edge); }
+[data-look="film"] .convo .listening-bars i { background: #ff9a63; }
+[data-look="film"] .convo .live-quote { border-color: #ff9a63; }
+[data-look="film"] .convo .type-toggle { border-radius: 50%; background: rgba(248, 241, 227, 0.08); border-color: transparent; color: var(--ink); }
+[data-look="film"] .convo .type-toggle.on { background: var(--accent); color: var(--accent-ink); }
+[data-look="film"] .typebox input { background: #0d1416; border-color: var(--control-edge); border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-look="film"] .convo .inputbar .mic.listening { animation: film-breathe 1.8s ease-in-out infinite; }
+  @keyframes film-breathe { 50% { box-shadow: 0 0 0 9px rgba(255, 154, 99, 0.14); } }
+}
+[data-look="film"] .convo[data-phase="ended"] .ended-box { background: none; }
+[data-look="film"] .convo .ended-box .ended-phrase { background: rgba(248, 241, 227, 0.07); border-color: transparent; border-inline-start-color: var(--accent); }
+[data-look="film"] .convo .ended-box .ended-destination { background: rgba(127, 220, 203, 0.13); }
+[data-look="film"] .convo .ended-box .ended-secondary .btn { background: none; border-color: transparent; }
+[data-look="film"] .scene-backdrop { background: #101719; }
+[data-look="film"] .view-chip button { border-color: rgba(12, 19, 21, 0.7); }
+
+/* A computer or a wide tablet: the speaker has the picture, the words stand low across it: what is said on the left, the answers on the
+   right. The panel itself is the whole window (the game measures its room by it) and lets every touch through beside its parts. */
+@media (min-width: 901px) and (min-height: 521px) {
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) {
+    --talk-h: clamp(286px, 47dvh, 480px); --side: max(28px, calc((100vw - 1360px) / 2));
+    inset: 0 0 var(--convo-keyboard-inset, 0px) 0; width: auto; background: none; box-shadow: none; border-radius: 0; pointer-events: none;
+    display: grid; column-gap: 40px; padding: 12px var(--side) 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, var(--talk-h));
+    grid-template-areas: "mission head" "call call" ". ." "note note" "words turn";
+  }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening])::before {
+    content: ""; position: absolute; inset: auto 0 0; height: calc(var(--talk-h) + 110px); pointer-events: none;
+    background: linear-gradient(rgba(var(--veil), 0), rgba(var(--veil), 0.5) 60px, rgba(var(--veil), 0.84) 118px, rgba(var(--veil), 0.93));
+  }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > * { pointer-events: auto; position: relative; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .convo-tools { display: contents; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .convo-tools > * { grid-area: note; pointer-events: auto; position: relative; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .convo-tools > .convo-head { grid-area: head; justify-self: end; align-self: start; display: flex; gap: 10px; padding: 0; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .npc-info { flex: none; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .npc-info-card { left: auto; right: 0; top: calc(100% + 8px); transform: none; max-height: calc(100dvh - 90px); }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .mission { grid-area: mission; justify-self: start; align-self: start; max-width: 100%; border-radius: 22px; background: var(--glass); }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .mission-dots { display: none; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) :is(.call-strip, .phone-call-header) { grid-area: call; justify-self: center; border-radius: 999px; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .audio-recovery { justify-self: center; margin-bottom: 14px; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .transcript-window { grid-area: words; min-height: 0; max-height: none; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .yourturn { grid-area: turn; max-height: none; min-height: 0; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .transcript { padding: 6px 8px 18px 0; mask-image: linear-gradient(transparent, #000 14px); }
+  [data-look="film"] .convo .msg.npc .bubble .il { font-size: calc(30px * var(--scale)); max-inline-size: none; }
+  [data-look="film"] .convo .msg.npc .bubble .lt { font-size: calc(16px * var(--scale)); }
+  [data-look="film"] .convo .msg.npc .bubble .nat { font-size: calc(17px * var(--scale)); }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .bubble-part:not(:last-child) { display: block; }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .il .u[data-before-question] { display: inline-flex; }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .bubble-part + .bubble-part { margin-top: 8px; }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .meta [data-question-prefix] { display: none; }
+  [data-look="film"] .convo[data-phase="you"] .yt-bottom:has(.typebox) { padding-bottom: 14px; }
+  [data-look="film"] .convo .yourturn > .yt-title { min-height: 44px; padding: 0 2px 6px; }
+  [data-look="film"] .convo .yt-scroll { padding: 0 2px 4px; }
+  [data-look="film"] .convo .yt-bottom { padding: 6px 2px 6px; }
+  [data-look="film"] .convo[data-answer-panel-v2] .mic-transcript { padding-block: 4px; }
+  [data-look="film"] .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub { white-space: normal; }
+  [data-look="film"] .convo .guide-examples .gx { padding-block: 5px; }
+  [data-look="film"] .convo[data-phase="ended"]:not(:has(.scene-intro)) > .ended-box { max-height: calc(100dvh - 90px); padding: 0 0 18px; }
+  [data-look="film"] .convo:has(.typebox) { --talk-h: clamp(340px, 53dvh, 540px) !important; }
+  [data-look="film"] .convo .choices-window[data-more-below] .yt-scroll { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+  [data-look="film"] .convo[data-phase="ended"] { --talk-h: clamp(300px, 54dvh, 520px) !important; }
+  [data-look="film"] .view-chip { right: 28px; bottom: calc(clamp(286px, 47dvh, 480px) + 30px); }
+  html[data-look="film"]:has(.convo .typebox) .view-chip { bottom: calc(clamp(340px, 53dvh, 540px) + 30px); }
+  html[data-look="film"]:has(.convo[data-phase="ended"]) .view-chip { bottom: calc(clamp(300px, 54dvh, 520px) + 30px); }
+}
+
+/* A phone held upright, a small tablet: the same veil, below the picture. */
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 701px) {
+  html[data-look="film"] { --conversation-image-height: clamp(180px, 31dvh, 320px); }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  [data-look="film"] .convo { left: 0; right: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgba(var(--veil), 0), rgba(var(--veil), 0.8) 58px, rgba(var(--veil), 0.95) 130px); }
+  [data-look="film"] .convo .msg.npc .bubble { padding: 0 4px; }
+}
+/* A phone held sideways: the picture keeps the left, the words stand on a veil that grows out of it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .convo { border-radius: 0; box-shadow: none; top: 0; right: 0; bottom: var(--convo-keyboard-inset, 0px); padding: 6px max(6px, env(safe-area-inset-right)) 4px 26px; background: linear-gradient(to right, rgba(var(--veil), 0), rgba(var(--veil), 0.86) 40px, rgba(var(--veil), 0.94)); }
+  [data-look="film"] .convo .yourturn { border-left: 0; }
+}
+
+/* ---------- pages ---------- */
+[data-look="film"] .overlay { background: rgba(6, 10, 12, 0.62); backdrop-filter: blur(6px); }
+[data-look="film"] .sheet { border-radius: 16px; box-shadow: 0 0 0 1px var(--glass-edge), var(--shadow); animation-duration: 200ms; }
+[data-look="film"] .sheet-head { background: none; }
+[data-look="film"] .sheet-head h2 { font-weight: 700; }
+[data-look="film"] .btn { border-radius: 999px; font-weight: 700; }
+[data-look="film"] .btn:not(.soft, .ghost, :disabled) { color: var(--accent-ink); }
+[data-look="film"] .btn:disabled { background: rgba(248, 241, 227, 0.08); color: var(--ink-faint); box-shadow: none; opacity: 1; }
+[data-look="film"] .overlay > .phone { background: #0d1416; color: var(--ink); border-color: #05090a; box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+[data-look="film"] .phone .contact { background: var(--g-card); }
+[data-look="film"] .chapter h3 { text-transform: none; letter-spacing: 0; font-size: 1.06em; font-weight: 700; color: var(--warm); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look="film"] :is(.convo, .objective-card, .cave-card, .prompt, .toast, .coach, .sheet, .overlay) { animation: none !important; transition: none !important; }
+}

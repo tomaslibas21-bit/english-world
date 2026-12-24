@@ -46,6 +46,7 @@ command only (it breaks `bpy`).
 
 ## Where things come from
 
+- The interface's letters are Atkinson Hyperlegible Next, its digits Figtree (`public/real/fonts/next*.woff2`): SIL Open Font License, free in products that are sold; the licences lie beside them.
 - Bodies, face shapes, expressions and bones start from the MakeHuman / MPFB base mesh and its shape targets: CC0 (free
   for any use, no credit needed).
 - Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
