@@ -48,7 +48,10 @@ How to bake the ruins again (after any change of a piece's size or number): west
     55 m and once more from 15 m), looked up where the mirrored ray meets rock or trees. No mirror pass: not worth it here.
   - The stone's material uses all 16 pictures a shader may have (`units.mjs`): put nothing more into it.
   - Decided: the cliff is lower in the south-west (3.8 m) and the southern ceiba smaller, so that the sun comes onto the north-east half of the water.
-  - Numbers: download phones 0.82 MB, computers 1.72 MB (stone and light). Stone 84,000 / 198,000 triangles.
+  - Numbers: download phones 0.82 MB, computers 1.72 MB (stone and light). Stone 84,000 / 198,000 triangles; in view on phones 250,000 to 310,000 (up to 610,000 in
+    the one picture in which the sun's shade is drawn anew), computers 1.3 to 2.2 million with that shade. The ruins are left out while one stands low within 17 m of the pool.
 
 Open
-- The cenote: tried on no real phone or graphics card yet; under water it is dim and foggy but plain; the game itself runs out of memory there on this machine.
+- The cenote: its page (`real-west.html?walk`) shows walking in, swimming and diving on both tiers; in the game itself this machine runs out of memory there, so
+  swimming, the dive and the swimmer's camera (`swim.ts` `film`) were not seen in the game by whoever built it. Tried on no real phone or graphics card.
+- The swimmer in still pictures lies stiffly; the drips' curtain over the cave is a little even; the vines look dense and dark from the path.
