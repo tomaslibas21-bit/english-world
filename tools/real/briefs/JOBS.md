@@ -41,7 +41,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Games D: gym, photo walk, phone, library | `games.md` | taken, 24 Dec 16:15 |
 | Town, third round V: the view through the windows | `town-3.md` | taken, 24 Dec 16:20 |
 | Town, third round W: walls and what hangs on them | `town-3.md` | taken, 24 Dec 16:27 |
-| Town, third round G: the ground | `town-3.md` | taken, 24 Dec 16:50 |
+| Town, third round G: the ground | `town-3.md` | done, 24 Dec 18:04 |
 | Town, third round P: palms, trees, beds | `town-3.md` | done, 24 Dec 17:12 |
 | Town, third round D: distance, sky, sea | `town-3.md` | done, 24 Dec 17:24 |
 | The camera: rooms on phones held upright, people in the way, tight places | `camera.md` | taken, 24 Dec 17:12 |
@@ -50,5 +50,5 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | taken, 24 Dec 17:47 |
 | Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | taken, 24 Dec 17:54 |
 | Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | taken, 24 Dec 18:02 |
-| Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | free |
+| Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | taken, 24 Dec 18:04 |
 | The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | free |
