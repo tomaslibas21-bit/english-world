@@ -16,6 +16,8 @@ export class Brush {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.5, 0.26, 0.05, -0.05, 0, 0, 0.5, -0.26, 0.05, -0.05], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 0, 0.3, 0.95, 0, 0, 1, 0, -0.3, 0.95, 0], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
     this.bits = new THREE.InstancedMesh(g, looseMaterial({ tier }, { side: THREE.DoubleSide, roughness: 0.7, envMapIntensity: 0.7 }, undefined, "bits"), FALL); this.bits.count = 0; this.bits.frustumCulled = false; this.bits.name = "real-falling"; this.bits.receiveShadow = true; for (let i = 0; i < FALL; i++) this.bits.setColorAt(i, new THREE.Color(1, 1, 1));
   }
+  /** all the plants it knows (the butterflies look for flowers there) */
+  get plants(): Leafy[] { return [...this.grid.values()].flat(); }
   private near(x: number, z: number, f: (a: Leafy, d: number) => void) { const i = Math.floor(x / C), j = Math.floor(z / C); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const q of this.grid.get(a + "," + b) ?? []) f(q, Math.hypot(q.x - x, q.z - z)); }
   /** Where the learner is drawn: beside the wood of a shrub, softly (at most a third of a metre from where the game has them). */
   aside(p: THREE.Vector3, dt: number) { let x = 0, z = 0; this.near(p.x, p.z, (a, d) => { const R = a.core + 0.2; if (!a.core || d >= R || p.y > a.y + a.h) return; const k = (R - d) * 0.9; x += (d > 0.02 ? (p.x - a.x) / d : 1) * k; z += (d > 0.02 ? (p.z - a.z) / d : 0) * k; }); const l = Math.hypot(x, z), m = l > 0.33 ? 0.33 / l : 1, e = dt > 0 ? 1 - Math.exp(-dt * 9) : 1; this.off.x += (x * m - this.off.x) * e; this.off.y += (z * m - this.off.y) * e; p.x += this.off.x; p.z += this.off.y; }
