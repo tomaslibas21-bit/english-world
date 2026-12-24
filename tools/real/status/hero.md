@@ -10,7 +10,8 @@ Done
   wears a ribbed top, an open flowered shirt, denim shorts with a belt, leather sandals, a fine chain, bangles, small hoops,
   her sunglasses pushed up. The clothes are cut from pattern pieces, sewn and draped by a cloth simulation, so folds, seams
   and stitches are where they belong. Code: `hero-wear.ts`, `hero-pack.ts`.
-- Her hair (`hero-hair.ts`): long, loose, a simple parting; 36 strands of 9 points hang and swing (weight, air, head,
+- Her hair (`hero-hair.ts`): long, loose, a simple parting; how it lies (parting, sweep back over the ears, volume, one part over the
+  right shoulder, waves) is worked out in `hero-hair-way.ts` from directions and outlines measured in the target pictures; 36 strands of 9 points hang and swing (weight, air, head,
   shoulders and back in their way), all locks and single hairs go with them. His: a short cut brushed to one side
   (`hero-face.ts`, with brows and lashes for both).
 - Movement (`hero-move.ts`, made from the recordings by `tools/real/hero_moves.py`): a runner's run (`RUN` there: knee and
@@ -103,4 +104,11 @@ Open
 
 ## Looks: going on
 
-After review 5 and the target pictures: heads, brows, lids and eyes, her hair, his hair, skin, then hands and clothes.
+After review 5 and the target pictures. Done: heads (`hero_face.py`: the outlines lie on the target's from the front, half from the side
+and from the side), brows, lids and eyes, lips, freckles, beard, shine by region (`hero-skin.ts`: the face's own colours are absolute now, each
+head has a colour of its own in `BASE`), her hair. Next: his hair, skin, then hands and clothes.
+- `hero-hair-way.ts`: `Fall.way()` gives a lock's whole way from its root. The table `SWEEP` says how much hair goes back while it goes down, by
+  height and depth; `RIGHT`, `LEFT`, `BACK` say how far all of it reaches at each height. Change those numbers to change the haircut.
+- Loose hairs leave no depth, so they stay sharp on a blurred head: they fade out while `hero.chat` is on and one looks from behind.
+- Far away only as many single hairs are drawn as one can see (`LongHair.far`).
+- The surfers (`surf/head.ts`) use the same faces.

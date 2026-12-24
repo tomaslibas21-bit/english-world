@@ -1,0 +1,90 @@
+// How her hair lies and falls, worked out once when she is made: from the parting outwards and back over the head, above and behind
+// the ears, then in loose waves, behind her left shoulder and in front of her right one. Which way hair runs at every place and how
+// far all of it together reaches are numbers read off pictures of loose hair (heights over the eyes; all other numbers in metres).
+import * as THREE from "three";
+import type { Dome } from "./hero-hair";
+import type { Shell } from "./hero-move";
+
+type V3 = THREE.Vector3;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number) => a + (b - a) * t, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+/** a value between the numbers of a list */
+const table = (X: number[], Y: number[], x: number) => { let i = 1; while (i < X.length - 1 && x < X[i]) i++; return mix(Y[i - 1], Y[i], clamp((x - X[i - 1]) / (X[i] - X[i - 1]), 0, 1)); };
+
+/** where she parts it: that much to her left, `z` in front of the middle of her head (at the forehead it begins nearly in the middle) */
+export const parting = (z: number) => mix(0.005, 0.016, ss(0.088, 0.048, z));
+// how far her hair reaches at each height (mm): to her right, to her left, and back from the middle of the head
+const HIGH = [110, 90, 70, 50, 35, 10, -10, -30, -50, -70, -90, -110, -130, -150, -170, -190, -210, -300, -420];
+const RIGHT = [44, 65, 77, 88, 97, 106, 108, 114, 128, 138, 142, 139, 138, 141, 144, 146, 147, 134, 116];
+const LEFT = [41, 60, 71, 80, 87, 96, 102, 107, 112, 118, 124, 129, 134, 138, 141, 143, 144, 132, 114];
+const BACK = [51, 74, 88, 97, 98, 106, 108, 112, 118, 125, 129, 131, 134, 137, 139, 140, 141, 138, 134];
+// the sweep: how much a hair goes back while it goes out and down (degrees), by height (rows) and by how far in front of the middle of the head it is (mm)
+const DEEP = [70, 56, 42, 28, 14, 0, -14, -28, -42, -56, -72], ROWS = [105, 92, 79, 66, 53, 40, 27, 14, 1, -12];
+const SWEEP = [
+  [24, 28, 32, 36, 38, 38, 38, 38, 40, 40, 40], [24, 27, 30, 33, 36, 36, 34, 36, 38, 38, 38], [24, 27, 30, 32, 34, 36, 36, 34, 34, 32, 32], [24, 26, 30, 38, 42, 42, 40, 38, 32, 29, 28], [24, 28, 34, 46, 57, 62, 60, 50, 38, 28, 26],
+  [26, 32, 40, 52, 66, 75, 74, 64, 50, 32, 24], [30, 40, 50, 60, 72, 80, 80, 70, 56, 38, 24], [40, 50, 62, 76, 86, 90, 88, 72, 46, 30, 20], [50, 62, 75, 90, 96, 98, 92, 66, 36, 22, 14], [60, 70, 85, 100, 105, 105, 92, 52, 24, 14, 8],
+];
+
+/** One hair's or lock's way: points, which way is out there, metres from the root, and how much hair lies over it (m) */
+export interface Way { p: V3[]; n: V3[]; s: number[]; deep: number[]; /** where it leaves the head (m from the root) */ off: number; len: number; side: number; front: boolean }
+
+const a_ = V(), b_ = V(), c_ = V();
+/** how far round from the front, on that side (past 3.14: a little over the middle of the back) */
+const round = (x: number, z: number, side: number) => { const a = Math.atan2(x * side, z); return a < -1.5 ? a + 6.283185 : Math.abs(a); };
+export class Fall {
+  private whorl: V3; /** where hair from all over each side of the head gets to at the ears' height, in order (round from the front) */ private at0: [number[], number[]] = [[], []];
+  constructor(private C: V3, private EY: number, private dome: Dome, private torso: Shell) { const e = V(0.011, 0.080, -0.026).normalize(); this.whorl = e.multiplyScalar(dome.at(e.x, e.y, e.z)).add(C); }
+  /** the way hair runs at a place on the head (`n`: out) */
+  dir(p: V3, side: number, n: V3, o: V3): V3 {
+    const y = (p.y - this.EY) * 1000, z = p.z - this.C.z, zz = z * 1000; let i = 1, j = 1; while (i < 9 && y < ROWS[i]) i++; while (j < 10 && zz < DEEP[j]) j++;
+    const u = clamp((y - ROWS[i - 1]) / (ROWS[i] - ROWS[i - 1]), 0, 1), v = clamp((zz - DEEP[j - 1]) / (DEEP[j] - DEEP[j - 1]), 0, 1), w = (mix(mix(SWEEP[i - 1][j - 1], SWEEP[i - 1][j], v), mix(SWEEP[i][j - 1], SWEEP[i][j], v), u) * Math.PI) / 180;
+    // front and sides: outwards and down, swept back
+    const l = Math.hypot(n.x, n.y) || 1e-6, x = (n.y / l) * side, yy = (-n.x / l) * side; c_.set(-n.x * -n.z, -n.y * -n.z, -1 + n.z * n.z).normalize(); o.set(x, yy, 0).multiplyScalar(Math.cos(w)).addScaledVector(c_, Math.sin(w));
+    // behind: away from the crown, then down, still a little further round to the middle of the back
+    const hi = ss(0.066, 0.098, p.y - this.EY), wb = ss(mix(-0.026, -0.019, hi), mix(-0.066, -0.034, hi), z); if (wb > 0) { b_.subVectors(p, this.whorl); b_.addScaledVector(n, -b_.dot(n)).normalize(); c_.set(0, -1, 0).addScaledVector(n, n.y).normalize(); { const a = Math.abs(Math.atan2(p.x - this.C.x, z)), t = Math.tan(0.20 * ss(3.02, 2.40, a) * ss(0.105, 0.070, p.y - this.EY)); c_.x -= t * Math.sign(p.x) * -Math.cos(a); c_.z -= t * Math.sin(a); c_.normalize(); } b_.lerp(c_, ss(0.092, 0.060, p.y - this.EY)).normalize(); o.lerp(b_, wb); }
+    return o.addScaledVector(n, -o.dot(n)).normalize();
+  }
+  /** how far the root is from the parting, along the way the hair runs there: hair that comes from further up lies over hair from further down */
+  private above(p0: V3, side: number): number { const p = p0.clone(), d = V(), n = V(); let l = 0; for (let i = 0; i < 26; i++) { if (p.z > this.C.z - 0.026 ? (p.x - parting(p.z - this.C.z)) * side < 0.004 : p.distanceTo(this.whorl) < 0.012) break; this.dome.out(p, n); this.dir(p, side, n, d); p.addScaledVector(d, -0.009); const q = this.dome.out(p, n); p.addScaledVector(n, -q); l += 0.009; } return l; }
+  /** how far out all hair reaches at a height, `a` round from the front, measured from the middle (`sh`: that much behind the middle of the head) */
+  private rim(y: number, a: number, side: number, sh: number): number { const mm = y * 1000, W = table(HIGH, side < 0 ? RIGHT : LEFT, mm) / 1000, B = table(HIGH, BACK, mm) / 1000 - sh, s = Math.sin(a), c = Math.cos(a); return 1 / Math.hypot(s / W, c / B); }
+  /** puts a point at its layer; `n`: out */
+  private lay(p: V3, top: number, side: number, n: V3): number {
+    const { C, EY, dome } = this, y = p.y - EY, sh = 0.022 * ss(0.030, -0.040, y), q = a_.set(0, Math.min(p.y, C.y), C.z - sh), d = b_.subVectors(p, q), r = d.length() || 1e-6; d.divideScalar(r); const a = Math.abs(Math.atan2(d.x, d.z)), el = Math.asin(clamp(d.y, -1, 1));
+    const g = dome.out(p, n), skin = r - g, eq = Math.max(0.007, this.rim(C.y - EY, Math.max(a, 1.571), side, 0) - dome.at(Math.sin(a), 0, Math.cos(a))), part = ss(0.030, 0.0, Math.abs(p.x - parting(p.z - C.z))) * ss(-0.03, 0.0, p.z - C.z);
+    const cap = skin + mix(mix(0.0100, eq, ss(0.85, 2.0, a)), 0.0185, ss(0.1, 1.15, el)) * (1 - 0.30 * part) * mix(0.30, 1, ss(0.004, 0.090, p.distanceTo(this.whorl))), low = this.rim(y, Math.max(a, 1.45), side, sh), w = ss(0.034, 0.000, y), rim = mix(cap, Math.max(low, skin + 0.006), w * ss(0.95, 2.05, a)), in_ = mix(skin + 0.0010, Math.max(rim * 0.46, y > -0.045 ? skin + 0.001 : 0), ss(0.004, -0.060, y));
+    const R = Math.max(in_, mix(in_, rim, top)); p.copy(q).addScaledVector(d, R); if (y < -0.02) { n.lerp(d, ss(-0.02, -0.06, y)).normalize(); } return Math.max(0, rim - R);
+  }
+  /** over the head, as far as the ears' height: points with how far on top they lie */
+  private over(root: V3, side: number, over: number, st: number) {
+    const p = root.clone(), up = this.above(root, side), P = [p.clone()], N = [V()], S = [0], T: number[] = [], D = [0.004], d = V(), n = V(), prev = p.clone(), lvl = (s: number) => clamp(((s + 0.004) / (s + 0.004 + up)) ** 0.62 + over, 0.02, 1.08); let s = 0; this.dome.out(p, N[0]); T.push(0);
+    for (let i = 1; i < 60 && p.y - this.EY > -0.022; i++) { const k = lvl(s) * (1 - Math.exp(-s / 0.011)); this.dir(p, side, N[i - 1], d); p.addScaledVector(d, st); D.push(this.lay(p, k, side, n)); s += p.distanceTo(prev); prev.copy(p); P.push(p.clone()); N.push(n.clone()); S.push(s); T.push(k); }
+    return { P, N, S, T, D, up, lvl, a: round(p.x - this.C.x, p.z - this.C.z, side) };
+  }
+  /** what is needed before the first way: `roots` from all over the scalp */
+  settle(roots: V3[]) { for (const p of roots) { const side = p.x > parting(p.z - this.C.z) ? 1 : -1; this.at0[side < 0 ? 0 : 1].push(this.over(p, side, 0, 0.011).a); } for (const l of this.at0) l.sort((a, b) => a - b); }
+  /** the height of her chest and shoulder in front (z), with `want` to spare */
+  private front(x: number, y: number, want: number): number { let lo = 0.0, hi = 0.24; const p = V(), n = V(); for (let i = 0; i < 12; i++) { const z = (lo + hi) / 2; if (this.torso.rest(p.set(x, this.EY + y, z), n) < want) lo = z; else hi = z; } return hi; }
+  /**
+   * The whole way of one lock. `over`: how much further out or in than its place in the order (about 0), `end`: how far below the eyes
+   * it ends, `front`: 1 when it may come over the right shoulder.
+   */
+  way(root: V3, side: number, over: number, end: number, st = 0.0085): Way {
+    const { C, EY, torso } = this, O = this.over(root, side, over, st), W: Way = { p: [], n: [], s: [], deep: [], off: 0, len: 0, side, front: false }, n = V(), L = this.at0[side < 0 ? 0 : 1], m0 = O.P.length;
+    // hair spreads evenly behind the ear instead of running together there: every way turns a little, more and more until the ear
+    { let k = 0; while (k < L.length && L[k] < O.a) k++; const q = clamp(k / L.length, 0, 1), to = mix(1.90, side < 0 ? 3.27 : 3.01, q), da = (to - O.a) * side * 0.85, S = O.S[m0 - 1]; for (let i = 0; i < m0; i++) { const p = O.P[i], w = da * ss(0, 1, S ? O.S[i] / S : 0), x = p.x - C.x, z = p.z - C.z; p.x = C.x + x * Math.cos(w) + z * Math.sin(w); p.z = C.z + z * Math.cos(w) - x * Math.sin(w); if (i) O.D[i] = this.lay(p, O.T[i], side, O.N[i]); W.p.push(p); W.n.push(O.N[i]); W.deep.push(O.D[i]); if (!W.off && p.y - EY < 0.004 && p.z < C.z - 0.024) W.off = O.S[i]; } }
+    // from there down
+    const sh = 0.022, b = W.p[m0 - 1], y0 = b.y - EY, s0 = O.S[m0 - 1], a0 = round(b.x, b.z - C.z + sh, side), a1 = side < 0 ? mix(2.12, 3.24, clamp((a0 - 2.06) / 1.18, 0, 1)) : mix(2.12, 3.03, clamp((a0 - 1.86) / 1.16, 0, 1)), t0 = O.lvl(s0), r0 = Math.hypot(b.x, b.z - C.z + sh) / (this.rim(y0, a0, side, sh) * mix(0.46, 1, t0)); W.front = side < 0 && a0 + over * 0.8 < 2.17 && t0 > 0.30;
+    const x1 = -mix(0.040, 0.142, clamp((a0 - 1.86) / 0.31 + over * 1.5, 0, 1)), thick = 0.004 + 0.030 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => mix(x, x1, ss(y0, -0.215, y)) - 0.020 * clamp(-x1 * 14 - 0.6, 0, 1.3) * Math.exp(-(((y + 0.10) / 0.055) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;
+    for (let i = 1; i < 60; i++) {
+      const y = y0 - i * st * 0.97, t = O.lvl(s0 + i * st), k = ss(y0, -0.190, y); if (y < -end) break; const a = mix(a0, a1, k), r = this.rim(y, a, side, sh) * mix(0.46, 1, t) * mix(r0, 1, ss(0, 0.05, i * st)), p = V(side * Math.sin(a) * r, EY + y, C.z - sh + Math.cos(a) * r);
+      // behind: it spreads over the back and lies on it
+      if (!W.front) { const g = torso.rest(p, n), want = 0.004 + 0.026 * t; if (g < want && g > -0.08) p.addScaledVector(n, (want - g) * ss(0, -0.12, y)); p.y = EY + y; }
+      // in front: forward over the shoulder, then down on the chest
+      else { p.x = xAt(y, p.x); if (y > -0.160) zf = mix(b.z, zc, clamp((y0 - y) / (y0 + 0.160), 0, 1) ** 1.15); else zf = Math.max(zf - 0.0004, this.front(p.x, y, thick)); p.z = zf; }
+      n.set(p.x, 0, p.z - (C.z - 0.040)).normalize(); W.p.push(p); W.n.push(n.clone()); W.deep.push(W.front ? mix(r * (1 / mix(0.46, 1, t) - 1), 0.036 - thick, ss(y0, -0.17, y)) : r * (1 / mix(0.46, 1, t) - 1));
+    }
+    // (even, without corners)
+    const m = W.p.length; W.s = W.p.map(() => 0); for (let z = 0; z < 7; z++) { const q = W.p.map((v) => v.clone()), k = W.n.map((v) => v.clone()); for (let i = 1; i < m - 1; i++) { W.p[i].copy(q[i]).multiplyScalar(2).add(q[i - 1]).add(q[i + 1]).multiplyScalar(0.25); W.n[i].copy(k[i]).multiplyScalar(2).add(k[i - 1]).add(k[i + 1]).normalize(); } }
+    let l = 0; for (let i = 1; i < m; i++) { l += W.p[i].distanceTo(W.p[i - 1]); W.s[i] = l; } W.len = l; if (!W.off) W.off = Math.min(l * 0.5, 0.06); return W;
+  }
+}
