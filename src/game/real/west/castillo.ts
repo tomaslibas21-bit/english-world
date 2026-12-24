@@ -43,6 +43,8 @@ function* stairs(k: Kit): Generator<void> {
     // (over the top: up the inner edge, across, down the outer one)
     laid(k, { L, seed: 730 + s, len: [0.55, 1.0], joint: 0.035, lm: 10, rough: 0.9, courses: [{ h: b - a + 0.34, tone: 1.06, vs: [[0, "j"], [0.03, "e"], [0.13, "e"], [0.17, "m"], [0.17 + (b - a) / 2, "m"], [b - a + 0.17, "m"], [b - a + 0.21, "e"], [b - a + 0.31, "e"], [b - a + 0.34, "j"]] }], map: (q, v, out) => { const w = b - a, t = s < 0 ? v : w + 0.34 - v; const x = t < 0.17 ? a - 0.02 - out * 0.6 : t > w + 0.17 ? b + 0.05 + out * 0.6 : a - 0.02 + ((t - 0.17) / w) * (w + 0.07), y = t < 0.17 ? t - 0.12 : t > w + 0.17 ? w + 0.34 - t - 0.12 : 0.05 + out; return line(q, y, s * x); } });
     laid(k, { L: z1 - z0, seed: 760 + s, len: [0.4, 0.8], joint: 0.035, lm: 10, courses: [{ h: 0.62 }], map: (q, v, out) => { const z = s > 0 ? z0 + q : z1 - q; return [s * (a - out), top(z) - 0.68 + v, z]; } });
+    // its upper end: a block that closes it, a little higher than the coping
+    lump(k, s * 1.99, S.rise - 0.12, S.top - 0.2, 0.74, 0.62, 0.42, 0, 770 + s, { round: 0.16, rough: 0.5, tilt: [0, 0], seg: 20, lm: 10 });
     // its foot: a carved block, a hummingbird on the one, a shell with signs on the other
     carve(k, 0.6, 0.66, 0.018, 0.07, s < 0 ? (u, v) => hummingbird((u - 0.27) * 2.1, (v - 0.34) * 2.1) : (u, v) => glyph((u - 0.3) / 0.62, (v - 0.33) / 0.62, 21), (u, v, out) => [Math.min(side, s * a) + u + (s < 0 ? 0 : 0), -0.05 + v, z1 + 0.07 + out], { seed: 40 + s, red: 0.35, worn: 0.45, lm: 26 });
   }

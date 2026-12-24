@@ -23,11 +23,17 @@ Done
   rock, its tide pools, the foam. `iguana.ts`: the town's own iguana (life/), five of them, Pepe on his stone where the game looks for him. `people.ts`: Don Efraín, Citlali, Doña Rosario and
   Inés as townspeople in their own colours (`nacho`, `itzel`, `rosa`, `surf` with `wear`), visitors with a camera and a map. `lie.ts`: how high something lies.
 - **The town's end** (`ends.ts`, `where.ts`): avenida Juárez ends at the mirador and four stone posts, the white path's stone lies over the last asphalt. One goes round both
-  (`feet.parked`, `feet.people`). Cars bend off before it (drive/exits.ts); nothing grows on those roads (`plant` in green.ts).
+  (`feet.parked`, `feet.people`). What one can jump onto (the platform, the kerb) says `where.ts` (`LEAPS`). Avenida del Puerto passes close by the ruins' south wall:
+  Don Rigo stops at its kerb there, the desert road's sign stands before the wall (drive/exits.ts `STOPS`, lift.ts). Cars bend off before it (drive/exits.ts); nothing grows on those roads (`plant` in green.ts).
 
 Numbers
 - The ruins: 344,000 triangles in all, nothing thinner on phones; in view on phones 320,000 to 365,000 with jungle and grass, without the sun's own picture (which comes every 7 m).
 - Made in about 70 steps; on this machine none over 0.2 s except painting its two stone surfaces (the graphics card's part).
+
+- Downloads: the ruins' light 240 KB (phones 63 KB); everything else of them is code; the iguanas' shapes are the town's (life.bin).
+- In the game on the phone tier: 15 to 20 s to come in on this machine, no hitch over 0.5 s that is not the painting of surfaces.
+
+**`west-ruins.webp` belongs to exactly the ruins' shapes: only bake it again when they have changed, all other places can be baked without it.**
 
 How to bake the ruins again (after any change of a piece's size or number): west-export.mjs's head; 2048 with 24 samples takes about 15 minutes.
 
