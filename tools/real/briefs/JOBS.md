@@ -14,3 +14,14 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms C: services | `rooms.md` | free |
 | Rooms D: halls | `rooms.md` | free |
 | Rooms E: living and working | `rooms.md` | free |
+| Town: beach and sea | `town.md` | free |
+| Town: beyond the last houses | `town.md` | free |
+| Town: surfaces, light and sharpness | `town.md` | free |
+| Town: centre | `town.md` | free |
+| Town: east and south | `town.md` | free |
+| Games A: barista, billiards, arcade | `games.md` | free |
+| Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | free |
+| Town: west | `town.md` | free |
+| Town: small life | `town.md` | free |
+| Games B: lotería, karaoke, cinema | `games.md` | free |
+| Games D: gym, photo walk, phone, library | `games.md` | free |
