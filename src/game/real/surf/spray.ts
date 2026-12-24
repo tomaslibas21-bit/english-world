@@ -8,9 +8,9 @@ import type { SurfWater } from "./water";
 
 const FRAG = `
   precision highp float; uniform sampler2D tFoam; uniform vec3 uSunC, uSun; uniform vec3 fogColor; uniform float fogDensity; varying vec4 vK; varying vec3 vL; varying vec2 vR;
-  void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1. || vK.x <= 0.) discard; float a = 1. - r; vec2 u = gl_PointCoord * vR.x + vR.y; vec4 f = texture2D(tFoam, u);
+  void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1. || vK.x <= 0.) discard; float a = 1. - r; vec2 u = gl_PointCoord * vR.x + vR.y; /* (a drop is drawn out along its way) */ vec4 f = texture2D(tFoam, u);
     /* vK: opacity, how much it is mist (1) or drops (0), distance, - */
-    float grain = f.b * .8 + f.g * .55 + f.r * .35, torn = smoothstep(.40, .74, a * (.12 + grain * .95)), soft = a * a * (.15 + .85 * f.b), k = mix(torn, soft, vK.y) * vK.x; if (k < .004) discard;
+    float grain = f.b * .8 + f.g * .55 + f.r * .35, torn = smoothstep(.34, .72, a * (.08 + grain * grain * 1.25)), soft = a * a * (.15 + .85 * f.b), k = mix(torn, soft, vK.y) * vK.x; if (k < .004) discard;
     float up = clamp(-c.y * .35 + .62 + (f.b - .5) * .5, 0., 1.); vec3 col = vL * mix(vec3(.62, .74, .82), vec3(1.), up); float fg = 1. - exp(-fogDensity * fogDensity * vK.z * vK.z); gl_FragColor = vec4(mix(col, fogColor, fg), k);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -20,7 +20,7 @@ const LIGHT = `vec3 lit(vec3 w){ vec3 V = normalize(cameraPosition - w); float g
 export interface Spray { group: THREE.Group; /** something throws water up: where, how fast, how many, how big */ burst(p: THREE.Vector3, v: THREE.Vector3, n: number, o?: { spread?: number; size?: number; life?: number; mist?: number; box?: number }): void; update(dt: number, cam: THREE.PerspectiveCamera, h: number, force: number): void; dispose(): void }
 
 export function makeSpray(tier: Tier, W: SurfWater): Spray {
-  const pc = tier === "pc", N = pc ? 3400 : 1000, M = pc ? 1400 : 600, group = new THREE.Group(), T = W.profile, U = W.uniforms, shared = { ...U, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, uSun: { value: SUN }, uPx: { value: 500 }, uForce: { value: 1 } };
+  const pc = tier === "pc", N = pc ? 3400 : 1000, M = pc ? 3000 : 900, group = new THREE.Group(), T = W.profile, U = W.uniforms, shared = { ...U, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, uSun: { value: SUN }, uPx: { value: 500 }, uForce: { value: 1 } };
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // ---- the wave's own
   const g = new THREE.BufferGeometry(), a = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) a[i] = r(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute("aR", new THREE.BufferAttribute(a, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
@@ -43,7 +43,7 @@ export function makeSpray(tier: Tier, W: SurfWater): Spray {
   const thrown = new THREE.Points(B, mb); thrown.frustumCulled = false; thrown.renderOrder = 4; group.add(thrown); let at = 0, dirty = false;
   return {
     group,
-    burst(p, v, n, { spread = 0.5, size = 0.05, life = 0.7, mist = 0.1, box = 0.1 } = {}) { const t = U.uT.value as number; for (let i = 0; i < Math.round(pc ? n : n * 0.45); i++) { const f = Math.pow(r(), 0.6), q = spread * v.length(), b = () => (r() + r() - 1); P0.setXYZ(at, p.x + b() * box, p.y + b() * box * 0.4, p.z + b() * box); V0.setXYZW(at, v.x * f + b() * q, v.y * f + Math.abs(b()) * q * 0.7, v.z * f + b() * q, r()); const z = r(); S0.setXYZW(at, t - r() * 0.02, life * (0.55 + 0.7 * r()), size * (0.35 + 1.3 * z * z), Math.min(1, mist * (0.4 + 1.2 * r()))); at = (at + 1) % M; } dirty = true; },
+    burst(p, v, n, { spread = 0.5, size = 0.05, life = 0.7, mist = 0.1, box = 0.1 } = {}) { const t = U.uT.value as number; for (let i = 0; i < Math.round(pc ? n : n * 0.45); i++) { const f = 0.45 + 0.6 * r(), q = spread * v.length(), b = () => (r() + r() - 1); P0.setXYZ(at, p.x + b() * box, p.y + b() * box * 0.4, p.z + b() * box); V0.setXYZW(at, v.x * f + b() * q, v.y * f + Math.abs(b()) * q * 0.7, v.z * f + b() * q, r()); const z = r(); S0.setXYZW(at, t - r() * 0.02, life * (0.55 + 0.7 * r()), size * (0.35 + 1.3 * z * z), Math.min(1, mist * (0.4 + 1.2 * r()))); at = (at + 1) % M; } dirty = true; },
     update(_dt, cam, h, force) { shared.uPx.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360)); shared.uForce.value = force; own.visible = force > 0.01; if (dirty) { P0.needsUpdate = V0.needsUpdate = S0.needsUpdate = true; dirty = false; } },
     dispose() { g.dispose(); m.dispose(); B.dispose(); mb.dispose(); },
   };
