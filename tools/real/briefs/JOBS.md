@@ -24,7 +24,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: east and south | `town.md` | done, 24 Dec 15:45 |
 | Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
 | Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
-| Surfing, second round: the surfer, the ride | `surf-2.md` | taken, 24 Dec 14:20 |
+| Surfing, second round: the surfer, the ride | `surf-2.md` | done, 24 Dec 16:27 |
 | What lies over the picture: talks, map, tasks, pages | `screens.md` | taken, 24 Dec 14:09 |
 | Play it through, from the first situation to the last | `playthrough.md` | taken, 24 Dec 14:10 |
 | Town: west | `town.md` | done, 24 Dec 14:42 |
@@ -40,7 +40,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms, second round E: Hilos, salon, Tienda El Faro, car rental | `rooms-2.md` | taken, 24 Dec 16:10 |
 | Games D: gym, photo walk, phone, library | `games.md` | taken, 24 Dec 16:15 |
 | Town, third round V: the view through the windows | `town-3.md` | taken, 24 Dec 16:20 |
-| Town, third round W: walls and what hangs on them | `town-3.md` | free |
+| Town, third round W: walls and what hangs on them | `town-3.md` | taken, 24 Dec 16:27 |
 | Town, third round G: the ground | `town-3.md` | free |
 | Town, third round P: palms, trees, beds | `town-3.md` | free |
 | Town, third round D: distance, sky, sea | `town-3.md` | free |
