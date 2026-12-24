@@ -6,7 +6,7 @@ script that plays it in the game: `tools/real/desert-game.mjs` (the head of each
 
 Done
 - Sky and light by the time of the run (late afternoon to the sun on the hills), clouds, haze, hot air over the road, sun rays, film look.
-- The road (cracks, patches, tar, worn paint, blown sand), the land, dry streams, a canyon in two parts, mesas, mountains, 20 kinds of plants.
+- The road (cracks, patches, tar, worn paint, blown sand), the land, dry streams, a canyon in two parts, mesas, mountains, 15 kinds of plants.
 - Gates: steel gantry, ranch gate, painted arch, neon; right, wrong, arrows, boosts, cones, ramps, checkpoint, finish, the ghost, confetti, dust.
 - Poles and wires, fences, signs, rails, culverts, a motel, taco stand, wind pump, chapel, wreck, house, cart, birds, rolling bushes.
 - In the game: words and phrases, right and wrong, finish, a second run, back to town, a lost graphics context, computer and phone size.
@@ -19,6 +19,7 @@ Open
   `export const carFor = (tier: Tier) => loadGarage(tier, …);` then put `airy()` (sky.ts) on its materials for the haze.
 - **The people in it.** `Desert.car` is a `RealCar`: seat them after `car.go(…)` in `Desert.step`. Only useful with the real car's seats.
 - Not measured on a real phone or graphics chip (only drawn by software here). If a phone is slow: `sorts(tier)` in `plants.ts` first.
+- Driving over a ramp, a boost or a cone, and the ghost, were only looked at on the own page, not played in the game.
 - All mesas are drawn even behind the camera; birds are very small; plants near the road do not give way to the car.
 
 Numbers
