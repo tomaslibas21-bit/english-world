@@ -24,7 +24,7 @@ const lum = (c: THREE.Vector3) => c.x * 0.3 + c.y * 0.55 + c.z * 0.15;
 /** Goes softly over from one lamp to another (somebody films them now: the light comes from the other side). */
 export function towards(K: Lamp, A: Lamp, u: number) { K.dir.value.lerp(A.dir.value, u).normalize(); K.back.value.lerp(A.back.value, u).normalize(); K.col.value.lerp(A.col.value, u); K.backC.value.lerp(A.backC.value, u); K.fill.value += (A.fill.value - K.fill.value) * u; K.own.value += (A.own.value - K.own.value) * u; }
 /** For the learner on their way: the lamp stands where most light comes from there, a window, the open side of a street. It belongs to the place, not to them: whoever turns round turns their other side to it. */
-export function dayLamp(K: Lamp, F: Field | null | undefined, x: number, z: number, fill = (F?.u?.uFieldSix.value ?? 1) > 0.5 ? 0.76 : 0.86) {
+export function dayLamp(K: Lamp, F: Field | null | undefined, x: number, z: number, fill = (F?.u?.uFieldSix.value ?? 1) > 0.5 ? 0.78 : 0.92) {
   const S = F && around(F, x, z, 0.2); if (!S) { K.fill.value = 1; K.col.value.set(0, 0, 0); K.backC.value.set(0, 0, 0); return false; }
   const l = S.map(lum), dx = l[0] - l[1], dz = l[4] - l[5], h = Math.hypot(dx, dz), all = l.reduce((a, c) => a + c, 0) / 6, d = K.dir.value.set(dx, Math.max(0.55 * h, l[2] - l[3], 0.12 * all), dz).normalize(), q = [Math.max(0, d.x), Math.max(0, -d.x), Math.max(0, d.y), 0, Math.max(0, d.z), Math.max(0, -d.z)]; K.col.value.set(0, 0, 0); q.forEach((k, i) => K.col.value.addScaledVector(S[i], k * k));
   K.col.value.multiplyScalar(1.12 - fill); K.fill.value = fill; K.backC.value.set(0, 0, 0); K.own.value = THREE.MathUtils.smoothstep(d.dot(SUN), 0.45, 0.85); return true;

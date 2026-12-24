@@ -4,6 +4,8 @@ What the owner says while you work, newest first, with the job it is for. `share
 take it into your work and say so in your status file.
 
 - 24 Dec 23:33, movement 7, first part: both run with shorter, quicker steps, the foot swings through in one way and lands under a bent knee; the ankle no longer flips when they stop; in a leap knees and arms go up (`hero-run.ts`, `hero-move.ts`; `status/movement-7.md`).
+- 24 Dec 23:40, everybody with a place: **one fault for each of 49 places** (`review-22.md`): look for your place there and take its line first. Two jobs for the rest: Faults in rooms, Faults in streets.
+- 24 Dec 23:40, people: skin is golden in rooms (measured beside the café's photograph) and cooler in the shade out of doors (`hero-skin.ts` ambient); hollows of clothes no longer turn red (`person.ts`).
 - 24 Dec 23:26, town: the square's slabs differ (some grey, some darker), leaf shade lies on them, dark iron is really dark now (lamps, benches' feet: everywhere). Phones leave out of small things (fruit, handles) what is less than half a centimetre off: market 389,000 to 366,000 triangles. Square, phone sideways, still 584,000: 74,000 fruit and sweets, 59,000 live shade, 42,000 far houses: whoever has the phones, please have a look.
 - 24 Dec 23:28, people's chat: `beto` in a pale shirt has a hole in his back (seen in the rooms).
 - 24 Dec 23:30, rooms: **trees behind any window for two triangles**: material `follaje` (a wall of leaves painted by the shader, torn at its top, the sky in its gaps; two or three behind each other, see `outside` in `airport.ts`; with `windowIn(…, { yard })` in other rooms). Floor `terracito`: pale terrazzo with fine grains, joints sawn every 2.4 m.
