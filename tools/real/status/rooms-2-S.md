@@ -19,3 +19,9 @@
    to everybody one talks to and to the seats, where they stand, dirt at walls, counters and under stools, scuffs); it changes colour and roughness, waxed floors get smoother where one walks, polished stone duller. The foot of walls is dirty and scuffed the same way.
    New floors `losa`, `porcelana`, `terrazo`, `concreto`, `alfombra`, `mosaico`; new walls `cal`, `pintura`; glazed tiles lean a little, each its own way. No download, 2 to 4 more shaders a room.
 4. **Edges** (`kit.ts` `rims`, `materials.ts` `rimGlsl`), shared 24 Dec: every box and board without a cut edge is rounded off by 1.5 to 10 mm by its material (wood 3.5, stone 4, metal 1.4, plaster 10): the light catches it, no triangles, phones too.
+5. **The café** (`cafe.ts`), shared 24 Dec 16:20: the pattern with all of it: a long table for everybody with six chairs, a folding board by the door with a wiped-out line, the till, card reader, printer, tips and menu codes on the counter,
+   jugs, cloth and knock-out bin at the coffee machine, rubber mats, crates and a broom behind it, papers and orders on the wall, extinguisher, exit sign, camera; terrazzo with brass lines; the big lamp no longer hangs before the menu.
+   366,000 triangles on computers (without people), 168,000 on phones (182,000 before; cups and phones' small round things are lighter). Everybody can be reached (`reach.mjs`).
+- Also mended on the way: lamp cords that ended above their lamps, floor lamps whose shade hung on nothing, rails of spotlights that ended below the ceiling (café), fridge and back bar one could walk into (café).
+
+Open: the café is still a little above 150,000 on phones (chairs and plants); market (254,000) and airport (161,000) are too: groups A and D. Small things in the quick light (512) look blotchy; judge them by the last light only.
