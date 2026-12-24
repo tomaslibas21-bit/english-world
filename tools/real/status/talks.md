@@ -27,7 +27,7 @@ Two files hold it all; `rooms/inside.ts`, `cinematic.ts` and `grotto/show.ts` on
 
 ## Known, and not mine
 
-- In the airport the sun falls through the roof onto the two at the passport desk: the tops of heads shine almost white there (hair in the sun). Hair: the people's own chat.
+- Hair with the sun behind it burned out in the airport; while they are filmed it now gets a third of the sun (`hero.ts` KH).
 - Townspeople one talks to in the street (not the cast) are never shown from quite near (`TalkCam.near`), and their hands don't reach out for what is given.
 - Seen only in the phone's look (this computer is too small for the full one in the game); the two main characters' materials with the lamp were made and looked at in the full look, too.
 - With a real microphone, and on a real phone, nobody has tried it yet.

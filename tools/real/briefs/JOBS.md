@@ -50,7 +50,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Town, third round P: palms, trees, beds | `town-3.md` | done, 24 Dec 17:12 |
 | Town, third round D: distance, sky, sea | `town-3.md` | done, 24 Dec 17:24 |
 | The camera: rooms on phones held upright, people in the way, tight places | `camera.md` | done, 24 Dec 19:18 |
-| Talks as in a film: camera, the learner's gestures, light on faces | `talks.md` | taken, 24 Dec 17:38 |
+| Talks as in a film: camera, the learner's gestures, light on faces | `talks.md` | done, 25 Dec 01:27 |
 | In the water: what the two wear, how they swim | `water.md` | done, 24 Dec 23:28 |
 | The snorkel tour from Cenote Ka'an into the bay (x14-cenote): still wholly in the old look | found by "Play it through", done by it | done, 24 Dec 22:45: swims, fish, turtles, coral, the hut |
 | Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | done, 25 Dec 01:09 |
