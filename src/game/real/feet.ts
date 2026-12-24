@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { Hop } from "../movement";
 import { floorY } from "../water";
 import type { NavGrid } from "../nav";
-import { PULL, STEP, WIDE, leap, level, onStairs, type Ground } from "./play";
+import { PULL, STEP, WIDE, leap, level, onStairs, shove, type Ground } from "./play";
 import { groundY } from "./town/ground";
 import { POOL } from "./town/props";
 import { townWays } from "./town/solid";
@@ -52,7 +52,7 @@ export class Feet {
     if (!air) { if (f !== null && f > q.y && f < q.y + 0.6) q.y = f; if ((g.room?.(q.x, q.z, q.y) ?? 1) < 0.05) { g.near?.(q, WIDE); q.y = g.floor?.(q.x, q.z) ?? q.y; } }
     if (d > 1e-5) this.dir = Math.atan2(dx, dz); this.speed = d / Math.max(dt, 1e-3);
     if (!air && this.speed > 0.9) { const k = onStairs(g, q.x, q.z, q.y, this.dir), w = this.speed > 5 ? 2.4 : 1.8, m = 1 + (w / this.speed - 1) * k; if (m < 1) { dx *= m; dz *= m; } }
-    g.move?.(q, dx, dz, WIDE, air ? 0.12 : STEP, air ? 2.6 * dt : 9); p.x = q.x; p.z = q.z;
+    g.move?.(q, dx, dz, WIDE, air ? 0.12 : STEP, shove(dx, dz, dt, air)); p.x = q.x; p.z = q.z;
   }
   /** How high the floor is over the street there, for feet at `y`; or null: as the game has it. */
   floor(x: number, z: number, y: number): number | null { const s = street(x, z), f = this.ground?.floor?.(x, z) ?? null; return f === null || f > s + Math.max(0, y) + STEP + 0.02 ? null : f - s >= 0.16 ? f - s : floorY(x, z) > 0 ? Math.max(0, f - s) : null; } // (the game's piers are higher than its streets; here the street's height already is the boards')

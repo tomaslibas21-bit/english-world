@@ -47,6 +47,7 @@ Done
 - The camera (review 3): it turned hard at crossings and straight back because the game's old, invisible walls and cars pushed it aside. Now it
   turns by itself (`Follow` in `play.ts`, page and game): after the way one has been going for a third of a second, starting, stopping and
   changing sides softly (0.25 s, at most 92 degrees a second; a corner at a run: 68). The mouse has the say at once; the setting "camera follows" counts as before.
+- Walking by itself ("Take me there") goes straighter than the game's coarse ways, past whoever stands on the way or right before a door; tried with somebody before every door.
 
 For the others
 - Whoever stands in a jump: `root.userData.floor` is the height of the ground under them (folk.ts puts the soft patch there).
@@ -59,9 +60,14 @@ For the others
 - After moving anything in the town: `npx tsx tools/real/walkmap.ts`, and share `town/ways.json` with it.
 - After moving or adding anything that hangs, leans or carries: `npx tsx tools/real/check_ends.ts` and `check_hang.ts`.
 
-Open
-- The hotel's pool: one stands and walks in it as deep as the game has it; swimming there, clear water and the children in it are for Games C and the people's chat.
-- One look at stairs, arcades and the new things with their last light.
+- For the chats of the centre and the west: two bins stand in the middle of the pavement, [8, -15] and [-45, -15] (one gets past, on a strip of 80 cm); beside a
+  lamp or at the kerb the way would be straight.
+- A script that starts the game has to wait for `!game.lookWaits` and then end the flight and leave the airport; on a computer without a graphics card and with 8 GB, open it as a
+  phone, or the browser runs out of memory.
 
-Pictures: `/home/claude/wt/shots/walk/`: `stairs-up.jpg` (up the bandstand's stairs, 0.3 s apart), `map.jpg` (the map from above),
-`jumps.jpg` (standing, walking, running), `jump-up.jpg` (over the promenade's wall, up onto the bandstand), `arcade.jpg`, `bandstand.jpg`.
+Open
+- Nothing of this job. The hotel's pool: one stands and walks in it as deep as the game has it; swimming there, clear water and the children in it are for Games C and the people's chat.
+
+Pictures: `/home/claude/wt/shots/walk/`: from the game with the last light `game-stairs.jpg` (up into the bandstand among the musicians), `game-jump.jpg` (a jump from
+a run, 0.1 s apart), `game-arcade.jpg`; `stairs-light.jpg` (stairs, arcades), `supports.jpg` (stalls, cables, lamps, flower boxes, kerbs); from before `stairs-up.jpg`, `map.jpg`, `jumps.jpg`,
+`jump-up.jpg`, `arcade.jpg`, `bandstand.jpg`.

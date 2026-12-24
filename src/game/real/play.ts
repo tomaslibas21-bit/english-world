@@ -69,6 +69,8 @@ export function talkShot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: T
   M.y -= cam.position.distanceTo(M) * Math.tan((cam.fov * Math.PI) / 360) * (tall ? 0.2 : 0.3); cam.lookAt(M);
 }
 
+/** How far (m) what stands there may push somebody aside in one step: as much as sliding along a wall needs, and out of a tight place they landed in at a walking pace, not in one leap. */
+export const shove = (dx: number, dz: number, dt: number, air: boolean) => (air ? 2.6 * dt : 0.015 + 1.05 * Math.hypot(dx, dz) + 2.2 * dt);
 /** How a jump goes: gravity as in life; half a metre high standing, a little more from a run; up onto what is no higher than UP. */
 export const PULL = 9.81, WIDE = 0.3, STEP = 0.3; const LEAP = 0.5, UP = 1.05;
 /** How fast one goes up (m/s) in a jump from x, z towards `dir`: harder if there is something ahead to land on; `push`: how fast one has to go on to get onto it. */
@@ -111,7 +113,7 @@ export class Walk {
     const d = turnTo(this.heading, dir), hold = this.air ? 0.3 : 1; this.turn = ease(this.turn, clamp(d * 8, -8, 8) * hold, dt, 16); this.heading += this.turn * dt; if (Math.abs(d) > 1.5) want *= 0.35;
     this.speed = this.air ? Math.max(this.push, ease(this.speed, want, dt, 0.7)) : ease(this.speed, want * (1 - 0.35 * this.shock), dt, want > this.speed ? 4.2 : 8); if (this.speed < 0.01) this.speed = 0;
     const x0 = this.at.x, z0 = this.at.z, dx = Math.sin(this.heading) * this.speed * dt, dz = Math.cos(this.heading) * this.speed * dt, p = this.p.set(x0, this.feet, z0);
-    if (g.move) g.move(p, dx, dz, WIDE, this.air ? 0.12 : STEP, this.air ? 2.6 * dt : 9); else { p.x += dx; p.z += dz; g.resolve(p, 0.33); } this.at.x = p.x; this.at.z = p.z;
+    if (g.move) g.move(p, dx, dz, WIDE, this.air ? 0.12 : STEP, shove(dx, dz, dt, this.air)); else { p.x += dx; p.z += dz; g.resolve(p, 0.33); } this.at.x = p.x; this.at.z = p.z;
     const floor = g.height(p.x, p.z, this.feet), was = this.feet; if (!this.air && floor < this.feet - STEP - 0.02) { this.air = true; this.rise = 0; this.push = 0; this.base = 9; } // (over an edge)
     if (this.air) {
       this.feet += this.rise * dt - 0.5 * PULL * dt * dt; this.rise -= PULL * dt; if (floor > this.base + STEP) this.push = Math.max(0.5, this.push - dt * 5); // (over what they jumped for: not off its other side)
