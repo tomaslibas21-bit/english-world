@@ -34,7 +34,7 @@ export async function reliefShapes(url: string, tier: Tier, bones: { head: numbe
 }
 /** Which view one sees: the nearest, and the last one stays until another is clearly nearer. When it changes, the new one comes in and then the old one goes, in a third of a second. */
 export class Sides {
-  now = -1; private was = -1; private t = 9; readonly a = { value: new THREE.Vector4() }; readonly b = { value: new THREE.Vector4() }; readonly h0 = { value: new THREE.Vector4() }; readonly h1 = { value: new THREE.Vector4() }; readonly at: { there: { value: number }; o: THREE.Object3D[] }[] = [];
+  now = -1; private was = -1; private t = 9; private last = NaN; readonly a = { value: new THREE.Vector4() }; readonly b = { value: new THREE.Vector4() }; readonly h0 = { value: new THREE.Vector4() }; readonly h1 = { value: new THREE.Vector4() }; readonly at: { there: { value: number }; o: THREE.Object3D[] }[] = [];
   /** how much light comes from a place that is 1 on the sheet */ readonly glow = { value: 0 };
   constructor(readonly R: Relief) { this.glow.value = R.glow; }
   /** `bright`: how bright it is where they are now (lamp.ts; 0: not known). */
@@ -42,7 +42,9 @@ export class Sides {
   /** `a`: from how many degrees round the head one looks. */
   update(dt: number, a: number, near: boolean) {
     const off = (i: number) => Math.abs(((a - this.R.views[i].at + 540) % 360) - 180) - (this.R.views[i].talk ? 6 : 0); let best = 0; this.R.views.forEach((_, i) => { if (off(i) < off(best)) best = i; });
-    if (this.now < 0) { this.now = best; this.t = 9; } else if (best !== this.now && this.t > 0.34 && off(best) + 4 < off(this.now)) { this.was = this.now; this.now = best; this.t = 0; } this.t += dt; const V = this.R.views[this.now], k = V.turned ? -1 : 1; this.a.value.set(V.rows[0][0] * k, V.rows[0][1], V.rows[0][2], V.rows[0][3]); this.b.value.set(V.rows[1][0] * k, V.rows[1][1], V.rows[1][2], V.rows[1][3]); this.h0.value.set(0, 0, 0, 0); this.h1.value.set(0, 0, 0, 0); (this.now < 4 ? this.h0 : this.h1).value.setComponent(this.now % 4, 1);
+    // (where the camera jumps, as at the start of a talk, or runs round them, the right one is there at once: the other one would hang before the face)
+    const cut = !(Math.abs(((a - this.last + 540) % 360) - 180) < 14) || off(this.now < 0 ? best : this.now) - off(best) > 30; this.last = a;
+    if (this.now < 0 || cut) { if (best !== this.now) { this.now = best; this.was = -1; this.t = 9; } } else if (best !== this.now && this.t > 0.34 && off(best) + 4 < off(this.now)) { this.was = this.now; this.now = best; this.t = 0; } this.t += dt; const V = this.R.views[this.now], k = V.turned ? -1 : 1; this.a.value.set(V.rows[0][0] * k, V.rows[0][1], V.rows[0][2], V.rows[0][3]); this.b.value.set(V.rows[1][0] * k, V.rows[1][1], V.rows[1][2], V.rows[1][3]); this.h0.value.set(0, 0, 0, 0); this.h1.value.set(0, 0, 0, 0); (this.now < 4 ? this.h0 : this.h1).value.setComponent(this.now % 4, 1);
     this.at.forEach((s, i) => { const w = i === this.now ? Math.min(1, this.t / 0.17) : i === this.was ? 1 - Math.min(1, Math.max(0, this.t / 0.17 - 1)) : 0; s.there.value = w; s.o.forEach((o, j) => (o.visible = w > 0.01 && (j === 0 || near))); });
   }
 }

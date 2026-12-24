@@ -66,7 +66,7 @@ const BLUE: [string, string] = ["#26343c", "#6f8f9a"], GREEN: [string, string] =
 export const PEOPLE: Record<string, Look> = {
   // Mariana, the café
   mia: { face: { skin: "#c89474", irises: ["#140e0a", "#2b1e15", "#36281b"], wide: 11.9, lash: 1.0, lit: true },
-    hair: { style: "curls", hung: true, bands: true, seen: true, color: "#110f0f", tips: "#454040", ground: 0.9 },
+    hair: { style: "curls", hung: true, bands: true, seen: true, color: "#110f0f", tips: "#454040", ground: 1 },
     wear: { draped: true, top: { color: "#efe6d8", sleeves: 1.22, roll: 0.05, neck: { v: 1.215, wide: 0.060 }, collar: "camp", lapel: 0.075, placket: "full", loose: 1.2, creases: 1.5 }, bottom: trousers("#353d4a"), apron: { color: "#2e3f37", bib: [0.235, 0.33, 1.215], long: 0.55, knot: 0.095 }, shoes: "#2b2623", with: [{ ...hoops, size: 0.60, color: "#c4a05a" }] }, nature: { warm: 0.10, lively: 0.7, beam: 0, laugh: 0, wake: 0.10 }, work: "wipe", holds: ["#e9e0cf", "#2f5a4c"] },
   // Lucía, at the restaurant's door
   marco_host: { face: { skin: "#96623f", lips: ["#8f4038", 0.45], blush: 0.45, brow: lady("#17110d", { thick: 1.38, arch: 1.15, long: -0.2 }) },
@@ -93,7 +93,7 @@ export const PEOPLE: Record<string, Look> = {
   gloria: { face: { skin: "#87583a", age: 0.3, lips: ["#a04438", 0.5], blush: 0.35, brow: lady("#2a2220") }, hair: curls("#2b2725", { grey: 0.30, white: "#96908b", long: 0.36, volume: 0.052, curl: 0.0086, wave: 0.050, front: 0.55, locks: 720 }),
     wear: { top: short("#4c7cbc", { pockets: [{ x: 0.092, y: 1.165, w: 0.088, h: 0.10 }], buttons: "#3c5f96" }), bottom: trousers("#26375a", "#26375a", { buckle: "#7f8894" }), shoes: "#22242c", with: [{ kind: "glasses", style: "cat", color: "#8e2220" }, { kind: "earrings", style: "stud", color: "#e9e2d4" }, tag("Gloria", 0.095, 1.262)] }, nature: { warm: 0.8, lively: 0.65, beam: 0.9 }, work: "type" },
   // Fernanda, the hotel's reception
-  olivia: { face: { skin: "#c08d69", irises: ["#1a130d", "#3d2c1e", "#4d3825"], wide: 11.7, lash: 1.0, lit: true }, hair: { style: "curls", hung: true, bands: true, seen: true, color: "#1b1310", tips: "#4a3120", ground: 0.9 },
+  olivia: { face: { skin: "#c08d69", irises: ["#1a130d", "#3d2c1e", "#4d3825"], wide: 11.7, lash: 1.0, lit: true }, hair: { style: "curls", hung: true, bands: true, seen: true, color: "#1b1310", tips: "#4a3120", ground: 1 },
     wear: { top: { color: "#f3ead8", cloth: "silk", sleeves: 0, neck: { v: 1.195, wide: 0.048 }, placket: undefined, loose: 1.1 }, bottom: trousers("#1f4557"), over: blazer("#215064"), shoes: "#2a2420", with: [{ kind: "earrings", style: "stud", color: "#f4efe6", size: 1.3 }, tag("Fernanda", 0.104, 1.222)] }, nature: { warm: 0.12, lively: 0.6, laugh: 0, wake: 0.10 }, work: "type" },
   // Don Chuy, the visitors' centre
   chuck: { face: { skin: "#a56a43", age: 0.75, spots: 0.4, blush: 0.4, brow: man("#6b635c", { thick: 1.3 }), scalp: "#a56a43", beard: [{ style: "moustache", color: "#dcd7cf", long: 0.016, full: 1.3 }] }, hair: { style: "fringe", color: "#dcd7cf", long: 0.046, volume: 0.95, locks: 1500, ground: 0.35 },
@@ -167,7 +167,7 @@ export const PEOPLE: Record<string, Look> = {
     wear: { top: short("#6f9ad6", { pockets: [{ x: 0.092, y: 1.165, w: 0.088, h: 0.10 }], buttons: "#4f74ad" }), bottom: trousers("#26375a", "#17181c", { buckle: "#7f8894" }), shoes: "#22242c", with: [{ kind: "boards", color: "#26375a" }, { kind: "earrings", style: "stud", color: "#e9e2d4" }, tag("Ana", 0.095, 1.258)] }, nature: { warm: 0.55, lively: 0.5, beam: 0.05 }, work: null, stand: "clasp" },
   // Officer Ramírez, immigration
   diaz: { face: { skin: "#d09b74", irises: ["#17110d", "#2f241c", "#3a2d23"], wide: 11.7, lash: 0.8, lit: true },
-    hair: { style: "curls", hung: true, bands: true, seen: true, color: "#0f0e0e", tips: "#3a3636", ground: 0.9 },
+    hair: { style: "curls", hung: true, bands: true, seen: true, color: "#0f0e0e", tips: "#3a3636", ground: 1 },
     wear: { draped: true, top: short("#b3c4e0", { band: undefined, pockets: two, buttons: "#8a99b5" }), bottom: trousers("#1b2338", "#15171d", { buckle: "#8d929a" }), shoes: "#17161a", with: [{ kind: "shield", x: 0.095, y: 1.302, plain: true }, { kind: "tag", name: "Ramírez", x: -0.082, y: 1.285, back: "#b9bcc1", edge: "#8f959e" }, { ...studs, size: 0.7, color: "#c4a05a" }] }, nature: { warm: 0.06, lively: 0.45, beam: 0, laugh: 0, wake: 0.13 }, work: "type" },
   // Officer Torres, the airport's security
   grant: { face: { skin: "#68422c", blush: 0.1, brow: man("#120d0b", { thick: 1.2 }), scalp: "#5e3a26", stubble: ["#120e0c", 0.45], beard: [{ style: "beard", color: "#15100e", long: 0.0052, full: 1.3 }] }, hair: { style: "none", color: "#15100e", ground: 0 },

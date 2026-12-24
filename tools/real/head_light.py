@@ -70,6 +70,8 @@ def main():
     L = np.concatenate(res, 0)
     f2 = os.path.join(out, who + "-light.webp")
     if again and os.path.exists(f2): o = cv2.imread(f2)[::-1, :, ::-1].astype(np.float32) / 255 * 4 - 2; L = L + o
+    # at the sides of the head only a few dots were seen, and those from the edge: there it stays near to what is round it (else stripes and spots on jaw and temples)
+    H = L[-ROWS[2]:]; mid = np.median(H.reshape(-1, 3), 0); base = blur(np.clip(H, mid - .4, mid + .4).astype(np.float32), 30); u = ((np.arange(N) + .5) / N - .5)[None]; low = np.clip((.50 - (np.arange(ROWS[2]) + .5) / ROWS[2]) / .06, 0, 1)[:, None]; far = np.where(u < 0, np.clip((-u - .18 + .05 * low) / (.09 - .03 * low), 0, 1), np.clip((u - .27) / .09, 0, 1))[..., None]; H[:] = H * (1 - far) + (base + np.clip(H - base, -.12, .10)) * far
     from PIL import Image
     Image.fromarray(np.clip((L[::-1] + 2) / 4 * 255 + .5, 0, 255).astype(np.uint8)).save(f2, quality=92, method=6); print(f2, os.path.getsize(f2) // 1024, "KB")
     show = np.clip((np.where(okc[..., None] > 0, Rc, R) + 1.5) / 3 * 255, 0, 255).astype(np.uint8)[:, :, ::-1] * (np.maximum(b, bc)[..., None] > .05); v = np.concatenate([own, P, np.where((ok + okc)[..., None] > 0, P, P // 4), show], 1); cv2.imwrite(moment + "-light.jpg", v, [1, 88]); cv2.imwrite(moment + "-warped.png", P)
