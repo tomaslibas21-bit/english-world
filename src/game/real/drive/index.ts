@@ -47,7 +47,7 @@ export class Drive {
     this.marks = new Marks(G); this.driver = makeDriver(hero); this.lift = new LiftFilm(() => this.talk, () => this.fleet, () => this.effects, hero, rigo, this.driver, () => G.road?.["mode"], stage); stage.moving.add(this.casts); stage.group.add(buildExits(stage.look, stage.lawn)); void loadGarage(stage.tier, at, { field: stage.field }).then((g) => { if (this.gone) { g.dispose(); return; } this.fleet = new Fleet(g, G, stage); this.fleet.crowd = this.crowd; this.effects = new Effects(stage, this.fleet); stage.group.add(this.fleet.group, this.effects.group); }, (e) => console.warn("cars", e));
   }
   /** the townspeople are there: the game's passers-by, the owners and whoever drives about are made of them */
-  folk(f: Folk) { this.f = f; this.talk = new TaxiTalk(this.renderer, this.world, this.rigo, f, this.G, this.stage.tier === "pc"); this.walkers = new Walkers(f, this.G.ambient, this.G.rides.host.people()); this.owners = makeOwners(f); this.crowd = makeCrowd(f, this.stage.field); this.stage.group.add(this.crowd.group); if (this.fleet) this.fleet.crowd = this.crowd; }
+  folk(f: Folk) { this.f = f; this.talk = new TaxiTalk(this.renderer, this.world, this.rigo, f, this.G, this.stage.tier === "pc", this.hero); this.walkers = new Walkers(f, this.G.ambient, this.G.rides.host.people()); this.owners = makeOwners(f); this.crowd = makeCrowd(f, this.stage.field); this.stage.group.add(this.crowd.group); if (this.fleet) this.fleet.crowd = this.crowd; }
   /** the learner sits in a car, gets into one or out of it (not: brought ashore on foot while the car is still in the water) */
   get on(): boolean { const r = ridden(this.G); return !!this.fleet && !!r && !(this.G.rides.water?.returning && this.G.rides.water.assistedOnFoot); }
   /** the learner sits in a car that is not theirs to drive in town: Don Rigo's, about to leave for the desert */
@@ -121,6 +121,6 @@ export class Drive {
   }
   drawn() { if (this.bare) { this.bare = false; for (const o of this.fine!) o.visible = true; } }
   /** after the stage has had its turn (its brush is the learner's on foot) */
-  after(dt: number) { const L = this.car, pace = L && !this.talks ? Math.min(1, Math.max(0, (L.ride!.m.pace - 3) / 3)) : 0; this.stage.hurry += (pace - this.stage.hurry) * (1 - Math.exp(-dt * (pace > this.stage.hurry ? 2 : 0.7))); this.effects?.update(dt, L, L && this.wet(L.ride!) !== null ? this.surface(L.ride!) : null); }
+  after(dt: number) { const L = this.car, pace = L && !this.talks ? Math.min(1, Math.max(0, (L.ride!.m.pace - 3) / 3)) : L && this.talk?.talking && this.stage.tier === "phone" ? 1 : 0; /* (in a talk in the car the street is only behind the panes) */ this.stage.hurry += (pace - this.stage.hurry) * (1 - Math.exp(-dt * (pace > this.stage.hurry ? 2 : 0.7))); this.effects?.update(dt, L, L && this.wet(L.ride!) !== null ? this.surface(L.ride!) : null); }
   dispose() { this.gone = true; HOPS.open = HOPS.closed = 0.55; HOPS.wait = 0.4; this.talk?.dispose(); this.marks.dispose(); this.casts.children = []; this.casts.removeFromParent(); this.owners?.dispose(); this.crowd?.dispose(); this.effects?.dispose(); this.fleet?.dispose(); }
 }
