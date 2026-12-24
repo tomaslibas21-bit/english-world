@@ -1,6 +1,6 @@
 // Films the game in the new look while it is being played, at its real speed: only for a computer with a graphics card (elsewhere: play.mjs).
 //   GAME_PORT=5403 node tools/real/film.mjs OUT.mp4 '[["at",[118,-5,-1.6]],["wait",1],["rec"],["down","w"],["wait",3],["down","Shift"],["wait",2],["press"," "],["wait",2],["up","Shift"],["up","w"],["turn",1.2,2],["stop"]]' [--woman] [--size=1280x720]
-// Steps: at [x, z, yaw], in ROOM, out, talk [who], js CODE, down/up/press KEY, turn (radians, seconds), wait (seconds), rec (from here on), stop.
+// Steps: at [x, z, yaw], in ROOM, out, talk [who] (at once), go WHO (walks up to them and talks), js CODE, down/up/press KEY, turn (radians, seconds), wait (seconds), rec (from here on), stop.
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { open } from "./browser.mjs";
@@ -12,7 +12,7 @@ for (let i = 0; i < 80; i++) { await p.waitForTimeout(500); if (await p.evaluate
 const g = (f, x) => p.evaluate(f, x).catch((e) => console.log(String(e).slice(0, 200)));
 for (const [what, a, b = 1] of JSON.parse(steps)) {
   if (what === "at") await g(([x, z, yaw]) => { const q = window.__ew.game; q.player.root.position.set(x, q.player.root.position.y, z); q.heading = q.player.root.rotation.y = yaw; q.rig.yaw = yaw; }, a);
-  else if (what === "in") await g((x) => window.__ew.game.enterZone(x, undefined, false, "in"), a); else if (what === "out") await g(() => window.__ew.game.exitInterior()); else if (what === "talk") await g((x) => window.__ew.game.talkTo(...x), a); else if (what === "js") console.log("js", JSON.stringify(await g(a)));
+  else if (what === "in") await g((x) => window.__ew.game.enterZone(x, undefined, false, "in"), a); else if (what === "out") await g(() => window.__ew.game.exitInterior()); else if (what === "talk") await g((x) => window.__ew.game.talkTo(...x), a); else if (what === "go") await g((id) => { const q = window.__ew.game, n = q.npcs.find((m) => m.id === id), t = n.approach ?? n.home; q.walkTo(t.x, t.z, { kind: "npc", id }); }, a); else if (what === "js") console.log("js", JSON.stringify(await g(a)));
   else if (what === "down") await p.keyboard.down(a); else if (what === "up") await p.keyboard.up(a); else if (what === "press") { await p.keyboard.down(a); await p.waitForTimeout(120); await p.keyboard.up(a); } else if (what === "wait") await p.waitForTimeout(a * 1000);
   else if (what === "turn") await g(([a, s]) => new Promise((ok) => { const r = window.__ew.game.rig, y = r.yaw, t0 = performance.now(), f = () => { const t = Math.min(1, (performance.now() - t0) / 1000 / s); r.yaw = y + a * t * t * (3 - 2 * t); if (t < 1) requestAnimationFrame(f); else ok(); }; f(); }), [a, b]);
   else if (what === "rec") await g(() => { const c = window.__ew.game.renderer.domElement, type = ["video/mp4;codecs=avc1.640033", "video/webm;codecs=vp9"].find((t) => MediaRecorder.isTypeSupported(t)), r = new MediaRecorder(c.captureStream(60), { mimeType: type, videoBitsPerSecond: 26e6 }), parts = []; r.ondataavailable = (e) => parts.push(e.data); const dt = []; let last = performance.now(), on = true; const f = () => { const n = performance.now(); dt.push(n - last); last = n; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); r.start(500); window.__rec = { r, parts, type, dt, end: () => { on = false; } }; });

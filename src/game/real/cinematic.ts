@@ -74,9 +74,11 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
     callGrotto(); if (!grotto) return false; const now = performance.now(), fresh = !last || !grotto.inside, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; r.getDrawingBufferSize(size); n++; stage.time.value += dt; const who = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(); r.toneMapping = THREE.CustomToneMapping;
     try { return grotto.draw(src, T.player(), T.rig(), T.camera(), T.people(), who ? { id: who, free: T.free() } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.setRenderTarget(target); }
   };
+  const dusk = new THREE.Color();
   /** a frame in a room of ours */
   const indoors = (id: string): boolean => {
-    if (!rooms.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return false; } const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; T.follow(); r.getDrawingBufferSize(size); n++; stage.time.value += dt;
+    if (!rooms.has(id) || rooms.failed.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); return true; } // (dark until it is ready: never a moment of the drawn look)
+     const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; T.follow(); r.getDrawingBufferSize(size); n++; stage.time.value += dt;
     const who = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     try { return rooms.draw(id, T.player(), T.rig(), T.people(), who ? { id: who, free: T.free() } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
   };

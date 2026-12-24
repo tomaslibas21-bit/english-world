@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
-const V = "-4"; // (raise it when room_bake.py makes better light: every room gets a new one)
+const V = "-5"; // (raise it when room_bake.py makes better light: every room gets a new one)
 const L = process.env.L, PORT = process.env.REAL_PORT, S = `${L}/shapes`, only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(","), once = process.argv.includes("--once"), HASHES = "tools/real/lights.json", NOTES = "tools/real/status/lights.md", PEEKS = "src/game/real/rooms/peeks.json";
 for (const d of [S, `${L}/rooms`, `${L}/raw`]) fs.mkdirSync(d, { recursive: true });
 const run = (cmd, args, env = {}) => { const r = spawnSync(cmd, args, { encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 1 << 28, timeout: 1500000 }); return { ok: r.status === 0, out: (r.stdout ?? "") + (r.stderr ?? "") }; }, git = (...a) => run("git", a), read = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : d), save = (f, o) => fs.writeFileSync(f, JSON.stringify(Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1) + "\n"), now = () => new Date().toLocaleString("sv-SE", { timeZone: "Europe/Vilnius" }).slice(5, 16), log = (...a) => console.log(now(), ...a);

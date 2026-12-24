@@ -50,7 +50,7 @@ if "--field-only" not in sys.argv:
     for m, x, y, pw, ph, mx, my, mz, w_, h_ in I.get("pieces", []):
         if raw[y:y + ph, x:x + pw].mean() < .035 * med and w_ * h_ > 3e-4: dark.setdefault((m, round(w_, 1), round(h_, 1)), []).append((mx, my, mz))
     for k, v in sorted(dark.items(), key=lambda q: -q[0][1] * q[0][2] * len(q[1]))[:14]: print("NO LIGHT on", k[0], f"{k[1]} x {k[2]} m,", len(v), "times, first at", v[0], flush=True)
-    L = denoise(L); m = L[lit > 0].mean(0); WB = np.clip((m.mean() / m) ** .55, .7, 1.6); L = L * WB; json.dump(WB.tolist(), open(f"{D}/{ID}.wb.json", "w")); print("the light's own colour", (m / m.max()).round(2), "evened out by", WB.round(2)); print("light", np.percentile(L[lit > 0], [2, 25, 50, 75, 95, 99.5]).round(3)); im = pack(L); im.save(f"{OUT}/{ID}.webp", quality=88, method=6); im.resize((S // 2, S // 2), Image.BOX).save(f"{OUT}/{ID}-s.webp", quality=82, method=6)
+    L = denoise(L); m = L[lit > 0].mean(0); WB = np.clip((m.mean() / m) ** .8, .65, 1.8); L = L * WB; json.dump(WB.tolist(), open(f"{D}/{ID}.wb.json", "w")); print("the light's own colour", (m / m.max()).round(2), "evened out by", WB.round(2)); print("light", np.percentile(L[lit > 0], [2, 25, 50, 75, 95, 99.5]).round(3)); im = pack(L); im.save(f"{OUT}/{ID}.webp", quality=88, method=6); im.resize((S // 2, S // 2), Image.BOX).save(f"{OUT}/{ID}-s.webp", quality=82, method=6)
 # ---- the light for people, where a chest and a head are: 40 by 32 places, six ways
 room.data.materials[0].node_tree.nodes.active.image = light; NX, NZ, Y = 40, 32, 1.35; DIRS = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]; cx, cz = W_ / NX, D_ / NZ; P, U = [], []
 for i, n in enumerate(DIRS):

@@ -15,6 +15,7 @@ import { guestsOf, standIn } from "./guests";
 import { Talkers, fetchTalkers, type Speaker } from "./talkers";
 import { ROOMS, hasRoom } from "./index";
 import { letters } from "./letters";
+import { Pads } from "./pads";
 import { PLANS, createRoom, warm, type RoomStage } from "./room";
 import type { RoomSpec, Side } from "./set";
 
@@ -26,7 +27,7 @@ const DOORS = LOTS.flatMap((b) => { const loc = BUILDINGS.find((q) => q.id === b
 const v = new THREE.Vector3(), eyes = new THREE.Vector3(), his = new THREE.Vector3(), mix = new THREE.Vector3(), q0 = new THREE.Quaternion();
 
 export class Inside {
-  room: RoomStage | null = null; private folk: Folk | null = null; private cast: Talkers | null = null; private stand = new Map<string, Spot>(); private asked = new Set<string>(); private inn = false; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private gone = false; private blocked = new Set<string>();
+  room: RoomStage | null = null; private folk: Folk | null = null; private cast: Talkers | null = null; private pads: Pads | null = null; private stand = new Map<string, Spot>(); private asked = new Set<string>(); private inn = false; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private gone = false; private blocked = new Set<string>();
   constructor(private r: THREE.WebGLRenderer, private tier: Tier, private at: string, private hero: Hero, private field: Field | undefined, private time: { value: number }, private block: (id: string, boxes: number[][]) => void = () => {}) { this.follow.reach = 0.76; }
   has(id: string | null): id is string { return !!id && hasRoom(id); }
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
@@ -34,18 +35,19 @@ export class Inside {
   hint(x: number, z: number) { for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
   /** Has the room ready to be drawn (behind the door's fade). */
   prepare(id: string): Promise<boolean> {
-    if (!this.has(id) || this.gone) return Promise.resolve(false); if (this.room?.id === id) return Promise.resolve(true); let p = this.opening.get(id); if (!p) { p = this.open(id).finally(() => this.opening.delete(id)); this.opening.set(id, p); } return p;
+    if (!this.has(id) || this.gone || this.failed.has(id)) return Promise.resolve(false); if (this.room?.id === id) return Promise.resolve(true); let p = this.opening.get(id); if (!p) { p = this.open(id).catch((e) => { console.warn("room", id, e); return false; }).then((ok) => { this.opening.delete(id); if (!ok) this.failed.add(id); return ok; }); this.opening.set(id, p); } return p;
   }
-  private opening = new Map<string, Promise<boolean>>();
+  private opening = new Map<string, Promise<boolean>>(); /** rooms that wouldn't open (tried again when one comes back from the street): there the game draws its own */ readonly failed = new Set<string>();
   private async open(id: string): Promise<boolean> {
     const m = await this.make(id).catch((e) => { console.warn("room", id, e); return null; }); if (!m) return false; if (this.gone) { m.dispose(); return false; }
     { if (!this.blocked.has(id)) { this.blocked.add(id); /* (one walks round those who stand there, too) */ const B = [...m.set.solids, ...(m.spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]; if (B.length) this.block(id, B); } const P = m.plan, wear = (id2: string) => standIn(id2), spots: Spot[] = m.spec.people ?? guestsOf(id, P); this.stand.clear(); for (const n of P.npcs) { const s = wear(n.npc), sp: Spot = { who: s.who, x: n.x, z: n.z, rot: n.rot, move: s.move ?? (n.sit ? "sit" : "wait"), wear: s.wear as Spot["wear"], print: s.print, t: n.x * 3, ...(n.sit ? { seat: (n.seat ?? 0.5) - 0.035 } : {}) }; this.stand.set(n.npc, sp); spots.push(sp); } const s = this.tier === "pc" ? "" : "-s", folk = await Folk.load({ shapes: `${this.at}folk${s}.bin`, man: `${this.at}man-skin.webp`, woman: `${this.at}woman-skin.webp` }, this.tier, spots, m.field ?? undefined, () => 0); m.scene.add(folk.group); m.people.at = folk.at; const cast = new Talkers(this.r, this.tier, m); await cast.make().catch((e) => console.warn("cast", e));
+      const pads = new Pads(spots.length + P.npcs.length + 1); m.scene.add(pads.mesh);
       // (every shader made before the first picture: the room's with its people, and the learner's in this room's light)
-      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam); await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam); if (this.gone) { cast.dispose(); folk.dispose(); m.dispose(); return false; } this.drop(); this.room = m; this.folk = folk; this.cast = cast; }
+      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam); await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam); if (this.gone) { pads.dispose(); cast.dispose(); folk.dispose(); m.dispose(); return false; } this.drop(); this.room = m; this.folk = folk; this.cast = cast; this.pads = pads; }
     return true;
   }
   private async make(id: string) { await letters(this.at); const spec: RoomSpec = await ROOMS[id](), u = this.urls(id); return createRoom(this.r, this.tier, spec, u, this.time); }
-  private drop() { this.cast?.dispose(); this.cast = null; this.folk?.dispose(); this.folk = null; this.room?.dispose(); this.room = null; }
+  private drop() { this.pads?.dispose(); this.pads = null; this.cast?.dispose(); this.cast = null; this.folk?.dispose(); this.folk = null; this.room?.dispose(); this.room = null; }
   /** The camera the picture was taken with, for name tags and clicks. */
   readonly cam = new THREE.PerspectiveCamera(50, 1, 0.06, 90);
   /** Draws the room; false: it isn't ready, the game draws its own. */
@@ -58,11 +60,11 @@ export class Inside {
     if (who) { const s = this.stand.get(who.id); his.copy(who.ch.root.position).setY((s?.seat !== undefined ? 1.18 : 1.6)); const n = this.cast?.get(who.id); if (n) { n.head.getWorldPosition(his); his.y += 0.075; } } h.look = who ? his : null; h.update(dt, this.speed, this.turn, cam, size.y); eyes.copy(h.head).setY(h.head.y + 0.055); this.talk += ((who ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 3)); if (who) this.t += dt; else this.t = 0;
     this.follow.yaw = rig.yaw; this.follow.pitch = Math.max(-0.3, Math.min(0.7, 0.1 + (rig.pitch - lean) * 0.8)); this.follow.update(dt, cam, v, h.height, f, 0, aspect, R.ground.free, h.phase); const k = this.talk;
     if (k > 0.01) { mix.copy(cam.position); q0.copy(cam.quaternion); const fov = cam.fov, L = chat?.free, w = L?.width ?? size.x, H = L?.height ?? size.y, b = L?.picture ?? { x0: 0, x1: w, y0: 0, y1: H }, tall = (b.y1 - b.y0) / H; talkShot(cam, eyes, his, false, this.t, (b.x1 - b.x0) / (b.y1 - b.y0)); cam.fov = (2 * Math.atan((Math.tan((cam.fov * Math.PI) / 360) * (tall < 0.5 ? 0.8 : 1)) / tall) * 180) / Math.PI; cam.position.lerp(mix, 1 - k); cam.quaternion.slerp(q0, 1 - k); cam.fov += (fov - cam.fov) * (1 - k); this.off[0] += (w / 2 - (b.x0 + b.x1) / 2 - this.off[0]) * (1 - Math.exp(-dt * 6)); this.off[1] += (H / 2 - (b.y0 + b.y1) / 2 - this.off[1]) * (1 - Math.exp(-dt * 6)); cam.setViewOffset(w, H, this.off[0] * k, this.off[1] * k, w, H); if (k > 0.5) SEE.a.value.w = 0; } else { this.off[0] = this.off[1] = 0; if (cam.view) cam.clearViewOffset(); }
-    cam.aspect = aspect; cam.near = 0.06; cam.far = 90; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.update(dt); this.folk?.update(dt, cam, v, [h.root, ...(this.cast?.roots ?? [])]); this.cast?.update(dt, cam, size.y, eyes, actors, who?.id ?? null); MOVES.on.value = 0; castWalker(r, h); r.toneMappingExposure = R.exposure;
+    cam.aspect = aspect; cam.near = 0.06; cam.far = 90; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.update(dt); this.folk?.update(dt, cam, v, [h.root, ...(this.cast?.roots ?? [])]); this.cast?.update(dt, cam, size.y, eyes, actors, who?.id ?? null); if (this.pads) { const D = this.pads; D.begin(); for (const o of this.folk?.people ?? []) if (!o.s.lie) D.add(o.x, o.z, o.rot, o.s.seat !== undefined, 0); for (const [id2, s] of this.stand) { const o = this.cast?.get(id2)?.root; if (o?.visible) D.add(o.position.x, o.position.z, o.rotation.y, s.seat !== undefined, 0); } if (h.root.visible) D.add(v.x, v.z, f, false, up); D.end(); } MOVES.on.value = 0; castWalker(r, h); r.toneMappingExposure = R.exposure;
     withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = k > 0.05 && who ? cam.position.distanceTo(his) - 0.06 : 0; film.aperture = 0.0105 * k; film.extra = who ? null : guide; film.render(R.scene, cam, target); } else { r.setRenderTarget(target); r.render(R.scene, cam); if (!who) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }, R.exposure, 0.3); return true;
   }
   /** Back in the street. */
-  leave() { if (!this.inn) return; this.inn = false; this.room?.leave(this.field); this.talk = 0; SEE.a.value.w = 0; }
+  leave() { this.failed.clear(); if (!this.inn) return; this.inn = false; this.room?.leave(this.field); this.talk = 0; SEE.a.value.w = 0; }
   get inside() { return this.inn; }
   dispose() { this.gone = true; this.leave(); this.drop(); }
 }
