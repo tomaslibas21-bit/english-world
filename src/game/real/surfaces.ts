@@ -191,8 +191,8 @@ export const SURFACES: Record<string, Surface> = {
     float a = fbm(p * 5., 5., 5), b = fbm(p * 60., 60., 3), g = fbm(p * 230., 230., 2), tr = fbm(p * vec2(7., 15.) + a * 1.4, 15., 4);
     col = vec3(.93) * (.86 + a * .14 + tr * .05 + (g - .5) * .03);
     float crack = (1. - smoothstep(0., .0026, abs(fbm(p * 3. + fbm(p * 9., 9., 3) * .35 + 1., 3., 4) - .5))) * smoothstep(.5, .64, fbm(p * 2. + 9., 2., 2)); col *= 1. - crack * .38; h = .45 + a * .2 + tr * .22 + b * .1 + g * .05 - crack * .4; r = .92;` },
-  pintura: { s: 1.6, d: 0.0006, glsl: `
-    float a = fbm(p * 90., 90., 3), b = fbm(p * 3., 3., 4), g = fbm(p * 200., 200., 2); col = vec3(.96) * (.975 + b * .03 + (a - .5) * .02); h = a * .7 + g * .3; r = .62 + b * .1;` },
+  pintura: { s: 1.6, d: 0.0002, glsl: `
+    float a = fbm(p * 60., 60., 2), b = fbm(p * 3., 3., 3); col = vec3(.96) * (.99 + b * .012); h = .5 + (a - .5) * .12; r = .62 + b * .08;` },
   plain: { s: 1, d: 0.0004, glsl: `float a = fbm(p * 12., 12., 4); col = vec3(.95 + a * .08); h = a; r = .55 + a * .1;` },
 };
 

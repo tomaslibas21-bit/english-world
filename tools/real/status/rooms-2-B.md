@@ -7,3 +7,9 @@ New tool: `npx tsx tools/real/reach.ts [ROOMS]` asks the same as `reach.mjs` (ca
 **Bank: done** (6 in the review). New and businesslike now: white walls, large porcelain tiles, cool light. Of 1912 are left the coffered ceiling over the hall, the vault and the rose in the floor; over the tellers hangs a new ceiling of metal panels. The vault's round door
 sits in a plate of steel in a wall of dark stone; beside it boxes for valuables, on the left the staff's door. Three windows of glass in steel (window 2 keeps a gap, so that Ricardo's face is free), two lanes with a sign, machines that count, card readers, printers, notes and coins, cameras,
 exit sign, extinguisher, plan, the guard's stand. 123,000 triangles (computer), 73,000 (phone), without people.
+
+**Pharmacy: done** (5.5). Don Héctor's grandfather's botica of 1912 is the green cabinet with its drawers and jars; round it the chemist's of today: steel shelves, white walls, porcelain tiles, a ceiling of panels. New: `rooms/farmacia.ts`, 44 packs of invented names in nine shapes (boxes, tubes, flat bottles,
+pumps, jars, drops, cards on hooks, rolls, soft packs; `packRow` puts them on a shelf by sections), trays with prescriptions, paper bags with a name, a fridge for medicines with its temperature. No cross on the floor. Till, card reader, turn 48, this week's offer on a pallet, a chest with ice lollies, the morning's delivery half put away.
+181,000 triangles (computer), 113,000 (phone).
+
+For everybody: `pintura` (plain new paint) is smooth now; it looked like rough concrete close up.
