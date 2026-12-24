@@ -32,7 +32,7 @@ class Meter {
   at(x: number, z: number, dx: number, dz: number) { if (!this.a) return 0; const i = Math.max(0, Math.min(this.n - 1, Math.floor((x / this.w + 0.5) * this.n))), j = Math.max(0, Math.min(this.m - 1, Math.floor((z / this.d + 0.5) * this.m))), l = (k: number) => { const q = ((k * this.m + j) * this.n + i) * 4, a = this.a!; return (0.2126 * a[q] ** 2 + 0.7152 * a[q + 1] ** 2 + 0.0722 * a[q + 2] ** 2) / 65025; }, r = Math.hypot(dx, dz) || 1; return (l(dx > 0 ? 0 : 1) * (dx / r) ** 2 + l(dz > 0 ? 4 : 5) * (dz / r) ** 2) * 0.75 + l(2) * 0.25; }
 }
 /** Where one stands in the street before each room's door. */
-const DOORS = LOTS.flatMap((b) => { const loc = BUILDINGS.find((q) => q.id === b.id)?.loc; if (!loc || !hasRoom(loc)) return []; const n = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.face], r = [-n[1], n[0]], ns = Math.abs(n[1]) > 0.5, o = b.door - (ns ? b.w : b.d) / 2, d = (ns ? b.d : b.w) / 2 + 0.8; return [{ id: loc, x: b.x + n[0] * d - r[0] * o, z: b.z + n[1] * d - r[1] * o }]; });
+export const DOORS = LOTS.flatMap((b) => { const loc = BUILDINGS.find((q) => q.id === b.id)?.loc; if (!loc || !hasRoom(loc)) return []; const n = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.face], r = [-n[1], n[0]], ns = Math.abs(n[1]) > 0.5, o = b.door - (ns ? b.w : b.d) / 2, d = (ns ? b.d : b.w) / 2 + 0.8; return [{ id: loc, x: b.x + n[0] * d - r[0] * o, z: b.z + n[1] * d - r[1] * o }]; });
 const v = new THREE.Vector3(), eyes = new THREE.Vector3(), his = new THREE.Vector3(), mix = new THREE.Vector3(), q0 = new THREE.Quaternion();
 
 export class Inside {

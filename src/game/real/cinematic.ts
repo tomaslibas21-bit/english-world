@@ -35,6 +35,7 @@ import { ARRIVAL_SECONDS, arrivalAt } from "./arrival";
 import { breath, warm } from "./rooms/room";
 import type { DriveSource } from "./drive/game";
 import type { Play } from "./games/types";
+import { hearing } from "./sound/hearing";
 
 /** What the drawing needs to know of the game. */
 export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; /** the game's own drawn places */ old(): THREE.Object3D[]; outside(): boolean; /** the room the learner walks about in, if any */ place(): string | null; /** the small game that is offered or being played (games/) */ game(): Play | null; /** who else is there, and who of them the learner is talking to */ people(): Actor[]; speaker(): string | null; /** a room of ours is drawn now: the camera follows there too */ follow(): void; /** a room of ours has more furniture than the game's: it stands in the way there too (once a room) */ block(id: string, boxes: number[][]): void; /** the boats, and whether the learner is in or on the water */ bay(): Bay; /** the surf lesson's scene while one is on */ surf(): Surf | null; /** its cars, traffic and passers-by (drive/) */ drive(): DriveSource; /** the grotto, while the learner is down there */ cave(): CaveSource | null; /** how the learner holds themselves in the pool's ball game while they play it (pool/) */ pool(): PoolBody["poolPose"] | null; /** the first visit's flight over the town: its second, or null */ flight(): number | null; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** how they walk by the keys just now, if they do */ gait(): Gait | null; /** the camera's turn and lean, what it is doing, and whether a hand turns it */ rig(): { yaw: number; pitch: number; mode: string; manualFollow?: boolean }; /** the camera is not to turn by itself now */ still(): boolean; /** the game's guide lights: the way to the next task and the beam over it */ guide(): THREE.Object3D; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
@@ -145,7 +146,7 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
       } finally { drive.marks.end(); guide.position.y = low; r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
       drew = cam; return true;
     },
-    dispose() { gone = true; if (mine) mine.soft = 0; rooms.dispose(); grotto?.dispose(); surf?.dispose(); pool?.dispose(); shore?.dispose(); fleet.boats.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
-  }; const drawIt = own.draw; own.draw = () => count(drawIt());
+    dispose() { gone = true; heard.dispose(); if (mine) mine.soft = 0; rooms.dispose(); grotto?.dispose(); surf?.dispose(); pool?.dispose(); shore?.dispose(); fleet.boats.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
+  }; const drawIt = own.draw, heard = hearing({ T, stage, hero, drive, rooms, feet, phone: !pc, grotto: () => !!grotto?.inside, away: () => !!surf?.on, under: () => !!shore?.below, eye: () => drew ?? cam }); own.draw = () => { const ok = count(drawIt()); heard.after(ok); return ok; };
   return own;
 }
