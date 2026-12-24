@@ -56,5 +56,51 @@ Pictures: `/home/claude/wt/shots/hero/`
   hips sink 6 cm and lean back, the other foot follows, the arms swing out. Setting off: 5 to 9 degrees of leaning, short quick steps.
 - `tools/real/film-people.mjs` films anybody in the studio at real speed from any side (its head says how).
 
-Next (review 3): the last of stopping, the jump, hips against chest, standing alive, fingertips in
-the shade, hair and hem that follow late, a look at the taxi. Then the rest of review 2, phones, things to hold, talking close up.
+## How the movement works
+
+Files: `src/game/real/hero-move.ts` (everything that moves the bones, class `Mover`), `hero-hair.ts` (`LongHair`: her hair), `hero.ts`
+(calls them once a picture in `update`; cloth that lags, blinking, the mouth), `tools/real/hero_moves.py` with `moves.py` and `mocap.py`
+(the two recorded cycles, packed into `public/real/hero-*.bin` by `hero_pack.py`).
+
+- **The character's own room**: x their left, y up, z ahead, the root's place is 0. At rest all bones have no turn at all. Bones: `PEL S1 S2 S3
+  NECK HEAD`, then for the left `CLA UP LOW HAND THIGH CALF FOOT BALL`, for the right the same + `SIDE`, then 15 finger bones a hand.
+- **The cycles** (`Clip`: 30 poses, `sec`, `metres`, `on`: when each foot is down; it begins with the left foot coming down). The walk is a
+  recording. The run's back and arms are a recording, its legs come from the table `RUN` in `hero_moves.py`: thigh, knee and foot in degrees
+  over the cycle; `runner()` turns that into feet that stand still, the hips' height from the bent knee, a throw through the air between.
+  Change the table, then `python3 hero_pack.py man DIR MOCAP_DIR ../../public/real` (6 seconds; `DIR` is `/home/claude/wt/work-hero/body-try`).
+  `/home/claude/wt/work-hero/runs.py man` prints every joint of the cycle. How they hold back, arms, elbows: `mocap.style(...)` in `make`.
+- **Speed** (`update`): steps a second = `MANNER.steps` or `.runs` (a + b x speed); the stride follows from the speed. Running faster keeps the
+  ground a foot covers nearly the same (`wide`) and shortens the share of the cycle it stands (`len`); `warp` squeezes the clip to that.
+  `run` goes from 0 to 1 between 2.3 and 3.5 m/s. The game's speeds: 4.4, after a while 6, with Shift 7.4 m/s; the look's page: 1.55 and 4.4.
+- **Feet** (`legs`): the recorded foot is moved so that the point it stands on stays put in the world (heel, ball, end of the flat, tip: `sole`,
+  `lowest`); in the air it glides to where it will land (`landing`, `flatAt` finds flat ground on stairs). `leg()` sets hip and knee with one
+  hinge that follows the foot. The hips come down when a leg does not reach (`need`, `low`), and stand on the carrying leg (`tall`).
+- **Stopping**: `halt` begins when they lose more than 5 m/s a second below 3.6 m/s; `ahead` is how far they will still roll (from the game's own
+  spring); `stopping()` sends the foot in the air there, heel first; then the standing branch of `legs` places both feet. The hips give way
+  through `dip`, a spring that jumping and landing use, too.
+- **Setting off**: at least 2.7 steps a second while they gain speed; `pull` (a slow sense of getting faster) leans the pelvis.
+- **Jumping**: the caller sets `hero.air` (`{ up, vy }`, see below). Crouch, push and landing through `dip`; `flyLeg`: legs in the air; `leap`: from a run.
+- **Standing**: `stand()` lays one bone's turn over the rest; weight on one leg `S` (-1 to 1) that changes now and then, `drift` slow wandering.
+- **Arms** (`arms`, `gesture`, `speaking`, `fingers`): gestures lead the hand's joint to a place (`lead`). `Shell`s are the clothed body's own
+  measure; `tune()` finds once how far out the arms must swing, and every picture an arm that comes too near is turned away.
+- **Head** (`head`): eyes first, then neck and head; nods, smile, brows (`hero.ts` puts them on the face).
+- **Hair** (`hero-hair.ts` `swing`): 36 strands of 9 points, weight, drag, wind (`wind`, in a car `hero.wind`), head and shoulders in their way.
+  **Cloth**: `uDrag` in `hero.ts` (a spring of the hips' speed) moves hems in `hero-wear.ts` (`sway`).
+
+How it is tested
+- `REAL_PORT=5211 node tools/real/studio.mjs OUT '{"put":"man","check":true,"rates":[60]}'`: feet in the ground, floating, sliding, hands against the
+  body, for every movement in `sample/check.ts`; `"game":true` steers with the game's own quick starts and stops; `"check":["run"]` one of them.
+- Rows of pictures: `'{"name":"a","put":"man","v":6,"row":8,"every":0.07,"from":90}'`; steered: `"keys":[[1.7,0,1],[2,0,0]],"game":true,"after":1.6,"n":18,"every":0.0667`.
+- `tools/real/film-people.mjs`: films at real speed from any side.
+Last numbers at 60 pictures a second: soles at most 0.5 cm in the ground, floating at most 1.6 (at push off), sliding at most 0.8, hands 0 to 2 cm clear.
+
+Open
+- Hands: 0.7 to 0.9 cm in his thighs for a moment while he brakes (his thighs come up as the arms come down); her hands 1 cm in the waistband
+  in the pose `hold`. Arms swing out after a stop, but smaller than asked for.
+- Not yet done from review 3: jump (crouch 0.12 to 0.18 s, legs different in the air, landing), hips against chest when walking, standing alive,
+  turning on the spot with the eyes first, hair and hem that follow late, a look at the taxi. Not measured again: 30 and 120 pictures a second, stairs.
+- In talks from close by her gesture `hair` puts her arm between the camera and whom she talks to: better leave it out while `chat` is on.
+
+## Looks: going on
+
+After review 5 and the target pictures: heads, brows, lids and eyes, her hair, his hair, skin, then hands and clothes.
