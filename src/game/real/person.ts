@@ -141,7 +141,7 @@ export function personMaterial(L: PersonLook, p: THREE.MeshStandardMaterialParam
   };
   m.customProgramCacheKey = () => `person:${key}:${L.tier}:${clear}:${!!F}:${!!L.ao}`; m.name = "person-" + key; return m;
 }
-const DIRECT = (body: string) => `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { vec3 L = directLight.direction; ${body} }`;
+export const DIRECT = (body: string) => `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { vec3 L = directLight.direction; ${body} }`;
 
 /** Skin: red light travels furthest under it, so shadows end in a warm edge; two sheens, one broad, one of skin's oil. */
 export function skinMaterial(L: PersonLook, map: THREE.Texture, normal: THREE.Texture, ambient = "") {

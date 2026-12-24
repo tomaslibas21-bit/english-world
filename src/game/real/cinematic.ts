@@ -15,7 +15,7 @@ const AREA = [98, 132.5, -13, 4.5], HOME = new THREE.Vector3(124.5, 0.142, -1.4)
 
 export async function cinematic(T: TownView): Promise<Cinematic> {
   const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, world = new THREE.Scene();
-  const stage = await createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: `${at}light${s}.webp` }), rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
+  const stage = await createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp` }), rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
   rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; stage.group.add(rigo.root); rigo.root.updateMatrixWorld(true);
   // (the street's shadows are drawn once: the learner gets a soft one of his own)
   const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d")!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, "rgba(10,14,24,.62)"); g.addColorStop(1, "rgba(10,14,24,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64);

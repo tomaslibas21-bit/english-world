@@ -1,12 +1,14 @@
-// The sample as a page to open on a computer or a phone: walk down the taxi street, talk to Don Rigo.
+// The sample as a page to open on a computer or a phone: walk through the town, talk to Don Rigo.
 // Built on its own (tools/real/sample.config.ts); the game never loads it.
 import * as THREE from "three";
 import { speechFrom, type Speech } from "../person";
 import { makeColibri, makeSeabirds, Sounds } from "../air";
 import { makeHero, type Hero, type Who } from "../hero";
-import { Follow, Walk, castWalker, talkShot, windClouds, type Ground } from "../play";
+import { Follow, Walk, castWalker, talkShot, windClouds } from "../play";
 import { makeRigo, type Rigo } from "../rigo";
-import { Film, TAXIS, createStage, type Stage } from "../stage";
+import { Film, createStage, type Stage } from "../stage";
+import { townGround, type Walls } from "../town/solid";
+import walls from "./walls.json";
 import { SEE, WALKER, type Tier } from "../materials";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, touch = matchMedia("(pointer: coarse)").matches;
@@ -36,9 +38,9 @@ async function open(tier: Tier) {
     bar(0.08, "Loading the street"); const pc = tier === "pc", canvas = document.createElement("canvas"); $("view").append(canvas);
     const r = new THREE.WebGLRenderer({ canvas, antialias: !pc, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2; r.info.autoReset = false;
     await Promise.race([Promise.all([document.fonts.load("800 60px Nunito"), document.fonts.load("900 60px Nunito")]).catch(() => 0), new Promise((ok) => setTimeout(ok, 2500))]);
-    const scene = new THREE.Scene(), sfx = pc ? "" : "-s", stage = await createStage(r, scene, tier, { clouds: `./real/clouds${sfx}.webp`, light: `./real/light${sfx}.webp`, field: "./real/field.webp" }); bar(0.5, "Waking up Don Rigo"); await new Promise((ok) => setTimeout(ok, 30));
-    const rigo = await makeRigo(r, tier, { shape: import.meta.env.DEV ? "./real/rigo.bin" : "./real/rigo.json", skin: `./real/skin${sfx}.webp`, relief: `./real/skin-h${sfx}.webp` }); rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; stage.group.add(rigo.root); rigo.root.updateMatrixWorld(true); stage.sun.shadow.needsUpdate = true;
-    const birds = makeSeabirds(9, new THREE.Vector3(108, 0, -34), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(birds, bird.root); bar(0.78, "Getting you dressed"); const hero = await dress(r, tier, stage, who);
+    const scene = new THREE.Scene(), sfx = pc ? "" : "-s", stage = await createStage(r, scene, tier, { clouds: `./real/clouds${sfx}.webp`, light: (z) => `./real/light-${z}${sfx}.webp`, field: "./real/field.webp" }); bar(0.5, "Waking up Don Rigo"); await new Promise((ok) => setTimeout(ok, 30));
+    const rigo = await makeRigo(r, tier, { shape: import.meta.env.DEV ? "./real/rigo.bin" : "./real/rigo.json", skin: `./real/skin${sfx}.webp`, relief: `./real/skin-h${sfx}.webp` }); rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; stage.group.add(rigo.root); rigo.root.updateMatrixWorld(true); stage.again();
+    const birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(birds, bird.root); bar(0.78, "Getting you dressed"); const hero = await dress(r, tier, stage, who);
     W = { tier, canvas, r, scene, stage, rigo, hero, bird, film: null, w: 0, h: 0 }; hands(canvas); size(); bar(0.9, "Turning on the light"); await new Promise((ok) => setTimeout(ok, 30)); frame(1 / 60, true); frame(1 / 60, true); bar(1, "Ready"); $("load").hidden = true; document.body.dataset.ready = "1";
   } catch (e) { $("what").textContent = "This device couldn't start the 3D street. Reload the page, or try the phone quality."; console.error(e); }
   busy = false;
@@ -52,16 +54,7 @@ window.addEventListener("resize", size);
 // ---- walking and looking
 /** Blossoms by the pavement for the hummingbird (plants.ts has the bushes). */
 const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25, 3.35], [126.1, 1.25, 4.75], [126.15, 2.5, 2.85], [126.35, 2.05, 5.0], [112.2, 1.0, -17.0], [115.8, 1.05, -16.95], [119.4, 1.0, -17.0], [122.9, 1.05, -16.95]];
-const ground: Ground = {
-  height: (_x, z) => (z > -3.05 ? 0.152 : 0.02),
-  // (round the taxis, Don Rigo, the columns; not into the houses)
-  resolve(p, r) {
-    for (const [tx, tz] of TAXIS) { const ax = 2.4 + r, az = 0.98 + r, dx = p.x - tx, dz = p.z - tz; if (Math.abs(dx) < ax && Math.abs(dz) < az) { if (ax - Math.abs(dx) < az - Math.abs(dz)) p.x = tx + Math.sign(dx) * ax; else p.z = tz + Math.sign(dz) * az; } }
-    for (const [cx, cz, cr] of [[HOME.x, HOME.z, 0.3], [126.2, -3.2, 0.42], [126.2, -0.1, 0.42], [115.6, 0.35, 0.1]]) { const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), q = cr + r; if (d < q && d > 0) { p.x = cx + (dx / d) * q; p.z = cz + (dz / d) * q; } }
-    p.x = clampf(p.x, 98.5, 130.6); p.z = clampf(p.z, -12.2, 3.3);
-  },
-  free: () => 1,
-};
+const ground = townGround(walls as Walls, () => (W ? [...W.stage.cars.list.map((c) => c).slice(0, W.stage.parked), ...W.stage.traffic.at] : []), () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...(W?.stage.people.at ?? []).map((p) => ({ x: p.x, z: p.z, r: 0.28 }))]);
 const follow = new Follow(), me = new Walk(ground, follow); me.put(112.4, -1.55, Math.PI / 2 - 0.04);
 const keys = new Set<string>(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }, drag = { id: -1, x: 0, y: 0 }, mouse = { x: 0.5, in: false }, sounds = new Sounds(); let lastTap = 0, fast = false;
 window.addEventListener("keydown", (e) => { if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); sounds.start(); } if ((e.code === "KeyE" || e.code === "Enter") && !talk.on && document.body.dataset.near && document.activeElement?.tagName !== "BUTTON") begin(); }); window.addEventListener("keyup", (e) => keys.delete(e.code)); window.addEventListener("blur", () => keys.clear());
@@ -80,6 +73,10 @@ function walk(dt: number) {
   if (mouse.in && !document.pointerLockElement && !touch) { const q = Math.max(0, Math.abs(mouse.x - 0.5) - 0.40) / 0.10; if (q > 0) follow.look(Math.sign(mouse.x - 0.5) * q * dt * 1.7, 0); }
   me.step(dt, x, y, fast || on("ShiftLeft", "ShiftRight") > 0);
 }
+
+// ---- places to go to at once
+const PLACES: [string, number, number, number][] = [["Taxi stand", 112.4, -1.55, 1.53], ["Main street", 71.5, -5.2, -1.62], ["The square", 26, -17.8, 3.3], ["Market", -52, -47.6, 0.2], ["Beach", -3.5, -64.6, -2.4], ["El Muelle", -30, -66.6, 3.14], ["Cafés", -34, -11.6, -1.0], ["Bus station", 20, 46, 1.35], ["South streets", -62, 46.2, 1.55], ["Park", 82, -44.5, 1.2]];
+const go = $<HTMLSelectElement>("go"); for (const [i, p] of PLACES.entries()) go.add(new Option(p[0], String(i))); go.addEventListener("change", () => { const p = PLACES[+go.value]; if (!p || talk.on) return; me.put(p[1], p[2], p[3]); go.selectedIndex = 0; go.blur(); });
 
 // ---- the talk: you walk up to him; the camera is on whoever speaks
 const talk = { on: false, step: 0, t: 0, onMe: false, k: 0 }; let ac: AudioContext | null = null, src: AudioBufferSourceNode | null = null, turn = 0; const clips = new Map<string, Promise<{ b: AudioBuffer; s: Speech }>>();
@@ -114,10 +111,10 @@ export function frame(dt: number, still = false) {
   // (the speaker fills the part of the picture that the words leave free)
   if (talk.k > 0) cam.setViewOffset(W.w, W.h, 0, W.h * (tall ? 0.14 : 0.07) * talk.k, W.w, W.h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   if ((window as unknown as { SKIP?: boolean }).SKIP) return; // (filming: time passes, nothing is drawn)
-  windClouds(time); W.stage.update(dt); W.bird.update(dt, eyes); sounds.update(dt, 0.25 + 0.5 * clampf(-me.at.z / 12, 0, 1), W.bird.at.distanceTo(cam.position)); r.info.reset(); W.rigo.look = eyes; W.rigo.update(dt, cam, W.h * r.getPixelRatio()); if ((near < 14 || talk.k > 0) && (W.tier === "pc" || info.n % (talk.k > 0 ? 2 : 4) === 0)) W.rigo.shadow(r); /* (phones: his own shadow every few pictures) */ if (h) castWalker(r, h); else WALKER.on.value = 0;
+  windClouds(time); W.stage.update(dt, cam, me.at); W.bird.update(dt, eyes); sounds.update(dt, clampf(1 - (me.at.z + 68) / 62, 0.06, 1), W.bird.at.distanceTo(cam.position)); r.info.reset(); W.rigo.look = eyes; W.rigo.update(dt, cam, W.h * r.getPixelRatio()); if ((near < 14 || talk.k > 0) && (W.tier === "pc" || info.n % (talk.k > 0 ? 2 : 4) === 0)) W.rigo.shadow(r); /* (phones: his own shadow every few pictures) */ if (h) castWalker(r, h); else WALKER.on.value = 0;
   if (W.film) { const d = cam.position.distanceTo(talk.onMe ? eyes : his); W.film.focus = talk.k > 0.02 ? d - 0.06 : 0; W.film.aperture = 0.0105 * talk.k; W.film.render(W.scene, cam); } else { r.setRenderTarget(null); r.render(W.scene, cam); }
-  const close = near < 4.2 && !talk.on; if (close !== !!document.body.dataset.near) { if (close) document.body.dataset.near = "1"; else delete document.body.dataset.near; } $("talk").hidden = talk.on; info.t += dt; info.n++; info.tris = r.info.render.triangles; info.calls = r.info.render.calls; if (info.t > 0.7 && !still) { $("fps").textContent = `${Math.round(info.n / info.t)} frames a second`; info.t = info.n = 0; }
+  const close = near < 4.2 && !talk.on; if (close !== !!document.body.dataset.near) { if (close) document.body.dataset.near = "1"; else delete document.body.dataset.near; } $("talk").hidden = talk.on || near > 9; $("how").hidden = talk.on || moved > 14; moved += me.speed * dt; info.t += dt; info.n++; info.tris = r.info.render.triangles; info.calls = r.info.render.calls; if (info.t > 0.7 && !still) { $("fps").textContent = `${Math.round(info.n / info.t)} frames a second`; info.t = info.n = 0; }
 }
-const info = { t: 0, n: 0, tris: 0, calls: 0 }; let before = 0; void last; const loop = (t: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - before) / 1000); before = t; if (!busy && !(window as unknown as { HOLD?: boolean }).HOLD && document.visibilityState === "visible") frame(dt); }; requestAnimationFrame(loop);
+let moved = 0; const info = { t: 0, n: 0, tris: 0, calls: 0 }; let before = 0; void last; const loop = (t: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - before) / 1000); before = t; if (!busy && !(window as unknown as { HOLD?: boolean }).HOLD && document.visibilityState === "visible") frame(dt); }; requestAnimationFrame(loop);
 Object.assign(window, { P: { frame, me, follow, keys, talk, begin, leave, answer, say, info, STEPS, sounds, change, get world() { return W; }, open } });
 if (touch) $("how").textContent = "Left thumb walks (push far to run), right thumb looks around."; press(); void open(touch || Math.min(innerWidth, innerHeight) < 520 ? "phone" : "pc");

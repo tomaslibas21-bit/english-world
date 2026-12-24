@@ -1,0 +1,137 @@
+// The ground of the whole town: streets, kerbs, pavements, lawns, the square's paving, the sand; and how high it is.
+import { Kit, rng, type RGB, type V3 } from "../kit";
+import { COLORS as C, hex, mul } from "../street";
+import { ADOQUIN, BENDS, EW, NS, STEPS, WALL_Z } from "./plan";
+
+export type P2 = [number, number];
+export type Zone = "east" | "centre" | "west" | "south" | "beach";
+export const ZONES: Zone[] = ["east", "centre", "west", "south", "beach"];
+export const zoneOf = (x: number, z: number): Zone => (z < -59.5 ? "beach" : z > 33.5 ? "south" : x > 70 ? "east" : x > 0 ? "centre" : "west");
+export type Kits = Record<Zone, Kit>;
+export const ROAD_Y = 0.02, WALK_Y = 0.152, SW = 3.2;
+
+const left = (a: P2, b: P2): P2 => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
+/** The outline moved `d` to its left (inwards). */
+export function inset(p: P2[], d: number): P2[] {
+  const n = p.length; return p.map((q, i) => { const a = p[(i + n - 1) % n], b = p[(i + 1) % n], l0 = left(a, q), l1 = left(q, b), m: P2 = [l0[0] + l1[0], l0[1] + l1[1]], k = d / Math.max(0.3, (m[0] * l1[0] + m[1] * l1[1])); return [q[0] + m[0] * k, q[1] + m[1] * k]; });
+}
+/** A bend's edge: its middle line moved to the left by `d`. */
+export const edge = (p: P2[], d: number): P2[] => p.map((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = left(a, b); return [q[0] + l[0] * d, q[1] + l[1] * d]; });
+const B0 = BENDS[0].p, B1 = BENDS[1].p, mainN = edge(B0, 5), mainS = edge(B0, -5).filter(([, z]) => z < -13), harbS = edge(B1, -4.5), harbN = edge(B1, 4.5);
+// (where the bend's south side leaves the taxis' forecourt)
+{ const a = edge(B0, -5), i = a.findIndex(([, z]) => z < -13), t = (-13 - a[i - 1][1]) / (a[i][1] - a[i - 1][1]); mainS.unshift([a[i - 1][0] + (a[i][0] - a[i - 1][0]) * t, -13]); }
+
+const FARX0 = -190, FARX1 = 236;
+interface Block { id: string; p: P2[]; /** pavement along each side (index of the side's first point) */ walk: (i: number, a: P2, b: P2) => number; pave: string; in: string }
+const box = (x0: number, z0: number, x1: number, z1: number): P2[] => [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
+/** The blocks between the streets (the block lies to the left of its outline). */
+export const BLOCKS: Block[] = [
+  { id: "hotel", p: [[-112, -13], [-74, -13], [-74, -50.5], [-112, -50.5]], walk: (i) => (i === 3 ? 0 : SW), pave: "pavers", in: "grass" },
+  { id: "museum", p: box(-66, -50.5, -4.5, -13), walk: () => SW, pave: "pavers", in: "grass" },
+  { id: "zocalo", p: box(4.5, -50.5, 66, -13), walk: () => SW, pave: "pavers", in: "plaza" },
+  { id: "park", p: [[74, -13], ...mainN.map((q): P2 => [q[0], q[1]]).filter(([x]) => x <= 150), [150, -63], ...[...harbS].reverse().filter(([x]) => x < 150 && x > 115.5), [74, -50.5]], walk: (_i, a, b) => (a[0] > 149 && b[0] > 149 ? 0 : a[1] === -50.5 && b[1] === -50.5 ? SW : a[0] > 101 || b[0] > 116 ? 1.6 : SW), pave: "pavers", in: "grass" },
+  { id: "pharmacy", p: [[-112, 33.5], [-74, 33.5], [-74, -3], [-112, -3]], walk: (i) => (i === 3 ? 0 : SW), pave: "pavers", in: "grass" },
+  { id: "cafe", p: box(-66, -3, -4.5, 33.5), walk: () => SW, pave: "pavers", in: "grass" },
+  { id: "bank", p: box(4.5, -3, 66, 33.5), walk: () => SW, pave: "pavers", in: "grass" },
+  { id: "airport", p: [[74, 33.5], [182, 33.5], [182, -34], ...[...mainS].reverse().filter(([x]) => x < 150), [131.4, -13], [131.4, -3], [74, -3]], walk: (_i, a, b) => (a[0] > 181 && b[0] > 181 ? 0 : a[1] < -12.9 && b[1] < -12.9 && a[0] > 116 ? 1.6 : SW), pave: "pavers", in: "grass" },
+  { id: "palmas", p: [[-112, 72], [-74, 72], [-74, 42.5], [-112, 42.5]], walk: (i) => (i === 3 ? 0 : SW), pave: "concrete", in: "grass" },
+  { id: "homes", p: box(-66, 42.5, -4.5, 72), walk: () => SW, pave: "concrete", in: "grass" },
+  { id: "station", p: box(4.5, 42.5, 66, 72), walk: () => SW, pave: "concrete", in: "grass" },
+  { id: "cedar", p: [[74, 72], [126, 72], [182, 72], [182, 42.5], [74, 42.5]], walk: (i) => (i === 2 || i === 1 ? 0 : SW), pave: "concrete", in: "grass" },
+];
+
+/** the surfaces a kit lays flat, in the town's own metres (so neighbouring pieces' patterns meet) */
+const flat = (K: Kits, mat: string, x0: number, z0: number, x1: number, z1: number, y: number, lm: number, tint?: RGB, step = 24) => {
+  const nx = Math.max(1, Math.round((x1 - x0) / step)), nz = Math.max(1, Math.round((z1 - z0) / step)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + ((x1 - x0) * i) / nx, b = x0 + ((x1 - x0) * (i + 1)) / nx, c = z0 + ((z1 - z0) * j) / nz, d = z0 + ((z1 - z0) * (j + 1)) / nz; K[zoneOf((a + b) / 2, (c + d) / 2)].rect(mat, [a, y, d], [b - a, 0, 0], [0, 0, c - d], { lm, off: [a, -d], noCast: true, tint }); }
+};
+/** a flat patch with any outline */
+export const patch = (k: Kit, mat: string, p: P2[], y: number, lm: number, tint?: RGB, holes: P2[][] = []) => { const x0 = p[0][0], z0 = p[0][1]; k.poly(mat, [x0, y, z0], [1, 0, 0], [0, 0, -1], p.map(([x, z]): P2 => [x - x0, z0 - z]), holes.map((h) => h.map(([x, z]): P2 => [x - x0, z0 - z])), { lm, off: [x0, -z0], noCast: true, tint }); };
+const KERB: [number, number][] = [[0.0, 0], [0.012, 0.125], [-0.018, 0.15], [-0.16, 0.152]];
+export const YEL: RGB = mul(C.yellow, 1.25), PALE: RGB = [1.02, 1, 0.96];
+
+/** Paint on the road: a strip from `a` to `b`, `w` wide. */
+export function stripe(K: Kits, a: P2, b: P2, w: number, c: RGB, y = ROAD_Y) { const l = left(a, b), h = w / 2, k = K[zoneOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)]; k.grid("mark", [[[a[0] - l[0] * h, y + 0.005, a[1] - l[1] * h], [b[0] - l[0] * h, y + 0.005, b[1] - l[1] * h]], [[a[0] + l[0] * h, y + 0.005, a[1] + l[1] * h], [b[0] + l[0] * h, y + 0.005, b[1] + l[1] * h]]], { tint: c, lm: 0.8, noCast: true, off: [a[0], a[1]] }); }
+const WHITE: RGB = [0.86, 0.85, 0.81], LINE: RGB = [0.78, 0.5, 0.09];
+
+export function buildGround(K: Kits) {
+  // ---- streets: asphalt, or paving bricks round the square
+  const brick = (x: number, z: number) => ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d), lmAt = (x: number, z: number) => (x > -114 && x < 140 && z > -62 && z < 84 ? 7 : 1);
+  const lay = (x0: number, z0: number, x1: number, z1: number) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, b = brick(cx, cz); flat(K, b ? "adoquin" : "asphalt", x0, z0, x1, z1, ROAD_Y, lmAt(cx, cz), b ? undefined : [0.98, 0.97, 0.96], 24); };
+  const cuts = (from: number, to: number, at: number[]) => [from, ...at.filter((v) => v > from && v < to), to];
+  for (const [z, w, x0, x1] of EW) { const a = x0 < -100 ? FARX0 : x0, b = z === -8 ? 101 : z === -55 ? 115 : x1 > 170 ? FARX1 : x1, c = cuts(a, b, [-74, -66, -4.5, 4.5, 66, 74]); for (let i = 1; i < c.length; i++) lay(c[i - 1], z - w / 2, c[i], z + w / 2); }
+  for (const [x, w, z0, z1] of NS) { const c = cuts(z0, z1 > 90 ? 130 : z1, [-13, -3, 33.5, 42.5, 72, 80]); for (let i = 1; i < c.length; i++) { const m = (c[i - 1] + c[i]) / 2; if (EW.some(([z, q]) => Math.abs(m - z) < q / 2)) continue; lay(x - w / 2, c[i - 1], x + w / 2, c[i]); } }
+  // the taxis' forecourt has a crown to it, as before; the bend leaves it to the north-east
+  const road = (x0: number, x1: number, lm: number) => K.east.grid("asphalt", ([[-13, 0.02], [-10.5, 0.045], [-8, 0.055], [-5.5, 0.045], [-3, 0.02]] as const).map(([z, y]) => [[x0, y, z], [x1, y, z]] as V3[]).reverse(), { lm, off: [x0, 3], noCast: true });
+  road(108, 131.4, 24); road(101, 108, 14);
+  const strip = (k: Kit, N: P2[], S: P2[], lm: number) => { for (let i = 1; i < N.length; i++) { const L = [S[i - 1], S[i], N[i], N[i - 1]]; k.grid("asphalt", [[[L[0][0], ROAD_Y, L[0][1]], [L[1][0], ROAD_Y, L[1][1]]], [[L[3][0], ROAD_Y, L[3][1]], [L[2][0], ROAD_Y, L[2][1]]]], { lm, off: [i * 2.7, i * 1.3], noCast: true, tint: [0.98, 0.97, 0.96] }); } };
+  { // (cut along z -13, where the forecourt begins)
+    const N = mainN, S = edge(B0, -5), poly: P2[] = [[101, -13], mainS[0], ...mainS.slice(1).filter(([x]) => x < 134), ...N.filter(([x]) => x < 134).reverse().filter(([, z]) => z < -13.01)]; patch(K.east, "asphalt", poly, ROAD_Y, 5, [0.98, 0.97, 0.96]); const n = N.length, far = (p: P2[]): P2[] => [p[n - 2], [182, p[n - 1][1]], [FARX1, p[n - 1][1]]]; strip(K.east, far(N), far(S), 1.4); void S;
+  }
+  { const N = harbN, S = harbS, n = N.length, poly: P2[] = [...S.slice(0, n - 1), ...N.slice(0, n - 1).reverse()]; patch(K.beach, "asphalt", poly, ROAD_Y, 4, [0.98, 0.97, 0.96]); const far = (p: P2[]): P2[] => [p[n - 2], [182, p[n - 1][1]], [FARX1, p[n - 1][1]]]; strip(K.beach, far(N), far(S), 1.4); }
+  // ---- the blocks: kerb, pavement, what lies inside
+  for (const b of BLOCKS) {
+    const n = b.p.length, w = b.p.map((q, i) => b.walk(i, q, b.p[(i + 1) % n])), turn = b.p.map((q, i) => { const a = b.p[(i + n - 1) % n], c = b.p[(i + 1) % n], l0 = left(a, q), l1 = left(q, c); return l0[0] * l1[1] - l0[1] * l1[0]; });
+    // (each side moved in by its own pavement)
+    const inn = b.p.map((q, i): P2 => { const a = b.p[(i + n - 1) % n], c = b.p[(i + 1) % n], l0 = left(a, q), l1 = left(q, c), d0 = w[(i + n - 1) % n], d1 = w[i], cr = l0[0] * l1[1] - l0[1] * l1[0]; if (Math.abs(cr) < 0.02) return [q[0] + l1[0] * Math.max(d0, d1), q[1] + l1[1] * Math.max(d0, d1)]; const x = (d0 * l1[1] - d1 * l0[1]) / cr, z = (d1 * l0[0] - d0 * l1[0]) / cr; return [q[0] + x, q[1] + z]; });
+    const R = 2.4, cut = b.p.map((_, i) => (Math.abs(turn[i]) > 0.9 && w[i] && w[(i + n - 1) % n] ? R : 0)); // rounded at the crossings
+    for (let i = 0; i < n; i++) {
+      const p = b.p[i], q = b.p[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!w[i]) continue; const d: P2 = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], l = left(p, q), s0 = cut[i], s1 = L - cut[(i + 1) % n], m = Math.max(1, Math.round((s1 - s0) / 12)), at = (s: number, o = 0): P2 => [p[0] + d[0] * s + l[0] * o, p[1] + d[1] * s + l[1] * o];
+      for (let j = 0; j < m; j++) {
+        const a = s0 + ((s1 - s0) * j) / m, c = s0 + ((s1 - s0) * (j + 1)) / m, A = at(a), D = at(c), k = K[zoneOf((A[0] + D[0]) / 2 + l[0], (A[1] + D[1]) / 2 + l[1])], near = (j === 0 && cut[i]) || (j === m - 1 && cut[(i + 1) % n]); const forecourt = A[0] > 108 && A[1] > -13.1 && A[1] < -2.9;
+        k.extrude("concrete", [A[0], 0, A[1]], [D[0], 0, D[1]], KERB, { tint: near || forecourt ? YEL : PALE, lm: 6 });
+        // the pavement: mitred where the outline turns
+        const ends = (s: number, first: boolean): P2 => { if (first && j === 0) return inn[i]; if (!first && j === m - 1) return inn[(i + 1) % n]; return at(s, w[i]); };
+        const I0 = ends(a, true), I1 = ends(c, false), O0 = at(a, 0.16), O1 = at(c, 0.16), stand = A[0] > 103 && A[0] < 134 && A[1] > -13.5 && A[1] < 0; patch(k, b.pave, [O0, O1, I1, I0], WALK_Y, stand ? 26 : A[0] > 180 ? 1 : 9);
+      }
+      // the rounded corner at this side's end
+      const r = cut[(i + 1) % n]; if (r) { const e = b.p[(i + 2) % n], c0 = at(s1), dd = left(q, e), ctr: P2 = [c0[0] + l[0] * r, c0[1] + l[1] * r], a0 = Math.atan2(c0[1] - ctr[1], c0[0] - ctr[0]), arc = (rad: number) => Array.from({ length: 7 }, (_, j): P2 => { const t = a0 - (j / 6) * Math.PI / 2; return [ctr[0] + Math.cos(t) * rad, ctr[1] + Math.sin(t) * rad]; }), K0 = arc(r), k = K[zoneOf(ctr[0], ctr[1])]; void dd; for (let j = 0; j < 6; j++) k.extrude("concrete", [K0[j][0], 0, K0[j][1]], [K0[j + 1][0], 0, K0[j + 1][1]], KERB, { tint: YEL, lm: 6 }); const I = inn[(i + 1) % n], O = arc(r - 0.16); patch(k, b.pave, [...O, I], WALK_Y, 9); const V = b.p[(i + 1) % n], vx = V[0] - l[0] * 0.4 + d[0] * 0.4, vz = V[1] - l[1] * 0.4 + d[1] * 0.4; patch(k, brick(vx, vz) ? "adoquin" : "asphalt", [c0, V, ...[...K0].reverse().slice(0, 6)], ROAD_Y - 0.002, 7); }
+    }
+    // inside
+    if (b.id === "zocalo") { patch(K.centre, "plaza", box(7.7, -47.3, 49.4, -16.2), WALK_Y, 10); flat(K, "pavers", 49.4, -47.3, 62.8, -16.2, WALK_Y, 9); continue; }
+    if (b.id === "airport" || b.id === "park" || b.id === "cedar") continue;
+    const X0 = Math.min(...inn.map((q) => q[0])), X1 = Math.max(...inn.map((q) => q[0])), Z0 = Math.min(...inn.map((q) => q[1])), Z1 = Math.max(...inn.map((q) => q[1])); flat(K, "grass", X0, Z0, X1, Z1, WALK_Y - 0.012, 3.5, undefined, 20);
+  }
+  // the park and the lawns out east
+  patch(K.east, "grass", parkLawn(), WALK_Y - 0.012, 4);
+  flat(K, "grass", 150, -63, FARX1, -44, 0.1, 0.5, undefined, 40); flat(K, "grass", 77.2, 0.2, 103, 30.3, WALK_Y - 0.012, 4); flat(K, "grass", 103, 12.6, 126, 30.3, WALK_Y - 0.012, 4); flat(K, "grass", 126, 14.4, 182, 30.3, WALK_Y - 0.012, 2, undefined, 28); flat(K, "grass", 170.2, -34, 182, 14.4, WALK_Y - 0.012, 1); flat(K, "grass", 182, -34, FARX1, 33.5, 0.1, 0.5, undefined, 40);
+  flat(K, "grass", 77.2, 45.7, 126, 68.8, WALK_Y - 0.012, 3); flat(K, "grass", 126, 45.7, FARX1, 72, 0.1, 0.8, undefined, 40); flat(K, "grass", 126, 72, FARX1, 80, 0.1, 0.5, undefined, 40);
+  // the airport's forecourt and the green triangle by the bend
+  { const k = K.east; k.rect("pavers", [125.6, 0.151, 14.4], [8.4, 0, 0], [0, 0, -14.2], { lm: 22, off: [125.6, -14.4], noCast: true }); k.rect("pavers", [131.56, 0.151, -2.84], [2.44, 0, 0], [0, 0, -10.32], { lm: 22, off: [131.56, 2.84], noCast: true });
+    patch(k, "grass", [[126, -16.2], [126, -27.6], ...edge(B0, -6.6).filter(([x, z]) => z < -16.4 && z > -27.6 && x < 126).reverse(), [118.4, -16.2]], WALK_Y - 0.01, 9); patch(k, "pavers", [[126, -16.2], [134, -16.2], [134, -32.4], ...edge(B0, -6.6).filter(([x, z]) => z < -27.6 && x < 134 && x > 125.5).reverse(), [126, -27.6]], 0.151, 9);
+    patch(k, "pavers", [[116.2, -13.25], [122, -13.25], [122, -16.3], [118.2, -16.3]], WALK_Y + 0.001, 12);
+    // the filling station's ground
+    k.rect("asphalt", [103, 0.143, 12.6], [22.6, 0, 0], [0, 0, -12.4], { lm: 9, noCast: true, tint: [0.9, 0.9, 0.92], off: [3, 5] }); }
+  // round the town: meadow up to the trees
+  const M: RGB = [0.95, 0.98, 0.9]; flat(K, "grass", FARX0, -50.5, -112, -13, 0.1, 0.6, M, 40); flat(K, "grass", FARX0, -3, -112, 33.5, 0.1, 0.6, M, 40); flat(K, "grass", FARX0, 42.5, -112, 72, 0.1, 0.6, M, 40); flat(K, "grass", FARX0, 80, -4.5, 130, 0.1, 0.6, M, 50); flat(K, "grass", 4.5, 80, FARX1, 130, 0.1, 0.6, M, 50); flat(K, "grass", FARX0, -59.5, -112, -50.5, 0.0, 0.5, M, 40);
+  // ---- the malecón, the sand and the shore
+  flat(K, "pavers", -112, WALL_Z + 0.14, 115, -59.66, WALK_Y, 9, undefined, 20); patch(K.beach, "pavers", [[115, WALL_Z + 0.14], [124, WALL_Z + 0.14], ...edge(B1, 4.7).filter(([x, z]) => x > 115.5 && z > WALL_Z).reverse(), [115, -59.66]], WALK_Y, 6); for (let x = -112; x < 115; x += 12) { const e = Math.min(115, x + 12); K.beach.extrude("concrete", [e, 0, -59.5], [x, 0, -59.5], KERB, { tint: PALE, lm: 5 }); }
+  for (let x = -190; x < 236; x += 18) { const rows: V3[][] = ([[x > 112 ? -72.6 : WALL_Z, 0.03], [-68.5, 0.0], [-70.6, -0.05], [-72.4, -0.18], [-75, -0.42], [-80, -0.95]] as const).filter(([z], i) => i === 0 || z < (x > 112 ? -72.6 : WALL_Z)).map(([z, y]) => [[x, y, z], [x + 18, y, z]] as V3[]); K.beach.grid("sand", rows, { lm: x > -114 && x < 120 ? 6 : 0.6, off: [x, 64], noCast: true }); }
+  { let x = -104; const seg = (x0: number, x1: number) => { for (let a = x0; a < x1 - 0.1; a += 12) { const b = Math.min(x1, a + 12); K.beach.extrude("stucco", [b, 0, WALL_Z], [a, 0, WALL_Z], [[-0.17, 0.152], [-0.17, 0.44]], { tint: hex("#f3ead6"), lm: 5 }); K.beach.extrude("stucco", [a, 0, WALL_Z], [b, 0, WALL_Z], [[-0.17, -0.1], [-0.17, 0.44]], { tint: hex("#f3ead6"), lm: 5 }); K.beach.box("stone", (a + b) / 2, 0.44, WALL_Z, b - a, 0.09, 0.46, { lm: 5, bevel: 0.02, skip: "" }); } }; for (const [a, b] of STEPS) { seg(x, a); x = b; if (b - a < 4) for (let i = 0; i < 2; i++) K.beach.box("stone", (a + b) / 2, -0.12, WALL_Z - 0.12 - i * 0.34, b - a, 0.21 - i * 0.075, 0.36, { lm: 5, bevel: 0.012, skip: "b" }); } seg(x, 124); }
+  paint(K);
+}
+const parkLawn = (): P2[] => { const N = edge(B0, 6.6).filter(([x, z]) => x > 101 && z < -16.2 && x < 150), S = edge(B1, -6.1).filter(([x]) => x > 115.5 && x < 150); return [[77.2, -16.2], [Math.max(101, N[0][0] - 1.4), -16.2], ...N, [150, -45.6], [150, -61.4], ...S.reverse(), [116.4, -47.3], [77.2, -47.3]]; };
+
+/** Zebra crossings, middle lines, the give-way lines. */
+function paint(K: Kits) {
+  const zebra = (x: number, z: number, along: "x" | "z", w: number, len = 2.6) => { const n = Math.floor(w / 1.0); for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 1.0; if (along === "x") stripe(K, [x - len / 2, z + o], [x + len / 2, z + o], 0.5, WHITE); else stripe(K, [x + o, z - len / 2], [x + o, z + len / 2], 0.5, WHITE); } };
+  for (const [z, w] of EW) for (const [x, q] of NS) { if (x !== 0 && z === 76 && x > 0) void 0; for (const s of [-1, 1]) { const X = x + s * (q / 2 + 1.9); if (!(z === -8 && x === 70 && s > 0)) zebra(X, z, "x", w - 0.8); else zebra(X, z, "x", w - 0.8); const Z = z + s * (w / 2 + 1.9); if (z === -55 && s < 0) continue; if (z === 76 && s > 0 && x !== 0) continue; zebra(x, Z, "z", q - 0.8); } }
+  zebra(100.2, -8, "x", 9.2);
+  const dash = (a: P2, b: P2) => { if (ADOQUIN.some(([p, q, r, t]) => (a[0] + b[0]) / 2 > p && (a[0] + b[0]) / 2 < r && (a[1] + b[1]) / 2 > q && (a[1] + b[1]) / 2 < t)) return; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 6); for (let i = 0; i < n; i++) { const t = (i * 6 + 1.5) / L, u = (i * 6 + 4.3) / L; stripe(K, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], 0.14, LINE); } };
+  for (const [z, , x0, x1] of EW) { const c = [x0, -79, -61, -9.5, 9.5, 61, 79, z === -8 ? 98 : z === -55 ? 114 : x1]; for (let i = 0; i + 1 < c.length; i += 2) dash([c[i], z], [c[i + 1], z]); }
+  for (const [x, , z0, z1] of NS) { const c = [-46, -17.5, 1.5, 29, 47, 67.5, 84.5, z1]; for (let i = 0; i + 1 < c.length; i += 2) if (c[i + 1] - c[i] > 6 && c[i] >= z0 && c[i + 1] <= z1 + 0.1) dash([x, c[i]], [x, c[i + 1]]); }
+  const along = (p: P2[], from: number) => { let s = 0; for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (l > 12) { dash(p[i - 1], [Math.min(200, p[i][0]), p[i][1]]); continue; } s += l; if (s > from && Math.floor(s / 3) % 2) stripe(K, p[i - 1], p[i], 0.14, LINE); } }; along(B0, 7); along(B1, 3);
+  void rng;
+}
+
+const near = (p: P2[], x: number, z: number) => { let d = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, e] = p[i], u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2 || 1))); d = Math.min(d, Math.hypot(x - a - (c - a) * u, z - b - (e - b) * u)); } return d; };
+/** Is it roadway here? */
+export function onRoad(x: number, z: number): boolean {
+  if (z > -13 && z < -3 && x > -112 && x < 131.4) return true; if (x > 100 && near(B0, x, z) < 5) return true; if (x > 114 && near(B1, x, z) < 4.5) return true;
+  if (EW.some(([c, w, a, b]) => Math.abs(z - c) < w / 2 && x > a - 80 && x < (c === -8 ? 101 : c === -55 ? 115 : b + 40))) return true; return NS.some(([c, w, a, b]) => Math.abs(x - c) < w / 2 && z > a - 1 && z < b + 30);
+}
+/** The ground's height, for feet and camera. */
+export function groundY(x: number, z: number): number {
+  const kd = Math.hypot(x - 30, z + 30); if (kd < 4.3) return 1.15; if (Math.abs(x - 30) < 1.6 && z > -25.9 && z < -23.8) return 1.15 - (z + 25.9) * 0.475; // the kiosco and its steps
+  if (z < WALL_Z) { if (x > -40.6 && x < -19.4 && z < -68.5) return z < -71.6 && (x < -31.6 || x > -28.4) && z > -74 ? 0.2 : 0.32; if (x > -31.5 && x < -28.5) return 0.3; return z > -68.5 ? 0.03 + (z - WALL_Z) * 0.014 : z > -70.6 ? (z + 68.5) * 0.024 : z > -72.4 ? -0.05 + (z + 70.6) * 0.072 : -0.18 + (z + 72.4) * 0.09; } if (x > -31.5 && x < -28.5 && z < -64) return 0.3;
+  return onRoad(x, z) ? ROAD_Y : WALK_Y;
+}

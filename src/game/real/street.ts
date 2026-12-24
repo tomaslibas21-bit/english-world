@@ -3,11 +3,11 @@
 // and people are in their own files.
 import { Kit, rng, type RGB, type V3 } from "./kit";
 
-const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16), f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
-const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
+export const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16), f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
+export const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 export const COLORS = { cream: hex("#f3e3c4"), red: hex("#b5482f"), teal: hex("#1f5257"), white: hex("#f4efe4"), iron: hex("#1c1f20"), green: hex("#1c7a55"), clay: hex("#c96a3f"), wood: hex("#a4703f"), darkwood: hex("#6b4526"), yellow: hex("#e8b62c") };
 
-interface Hole { x: number; y: number; w: number; h: number; arch?: number; kind?: "glass" | "shop" | "door" | "open" | "shutter" | "arcade"; frame?: RGB; sill?: boolean; surround?: RGB; balcony?: boolean; mull?: [number, number] }
+export interface Hole { x: number; y: number; w: number; h: number; arch?: number; kind?: "glass" | "shop" | "door" | "open" | "shutter" | "arcade" | "grille"; frame?: RGB; sill?: boolean; surround?: RGB; balcony?: boolean; mull?: [number, number] }
 /** A wall (its foot along the local x axis, facing +z) with openings set into it: reveals, frames, glass, shutters. */
 export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o: { lm?: number; depth?: number; mat?: string; plinth?: [number, RGB]; back?: number } = {}) {
   const lm = o.lm ?? 6, D = o.depth ?? 0.2, ring = (h: Hole): [number, number][] => {
@@ -33,7 +33,7 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
   for (const h of holes) {
     const r = ring(h), dd = h.kind === "arcade" ? 0.5 : D, closed = [...r.slice(1), r[0]];
     if (h.y > 0.05) closed.push(r[1]);
-    k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, 0])], { tint: mul(h.surround ?? tint, 0.96), lm });
+    k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, 0])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true });
     if (h.surround) { // a raised moulding round the opening
       const s = 0.14, c = (x: number, y: number): [number, number] => { const cx = h.x, sy = h.arch ? h.y + h.h - h.arch : h.y + h.h; const dx = x - cx, top = y >= sy - 1e-3; return [x + Math.sign(dx) * s * (top && h.arch ? Math.abs(dx) / (h.w / 2) : 1), y + (top ? s * (h.arch ? Math.max(0.2, (y - sy) / h.arch) : 1) : 0)]; };
       const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), inn = path.map(([a, b]): V3 => [a, b, 0.045]), out = path.map(([a, b]): V3 => { const q = c(a, b); return [q[0], q[1], 0.045]; });
@@ -42,9 +42,9 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     }
     if (h.kind === "arcade" || h.kind === "open") continue;
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;
-    const pane = () => { if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5, noCast: true }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5, noCast: true }); };
+    const pane = () => { if (h.arch) k.poly("glass", [0, 0, z], [1, 0, 0], [0, 1, 0], r, [], { lm: 0.5 }); else k.rect("glass", [h.x - h.w / 2, h.y, z], [h.w, 0, 0], [0, h.h, 0], { lm: 0.5 }); };
     if (h.kind === "shutter") { // louvred shutters folded back on the wall
-      for (const s of [-1, 1]) { const cx = h.x + s * (h.w / 2 + h.w / 4 + 0.17); k.box("wood", cx, h.y, 0.075, h.w / 2 - 0.02, h.h, 0.05, { tint: f, lm: 5, bevel: 0.01, skip: "nb" }); for (let i = 0; i < Math.floor(h.h / 0.11) - 1; i++) k.rect("wood", [cx - h.w / 4 + 0.09, h.y + 0.1 + i * 0.11, 0.1], [h.w / 2 - 0.2, 0, 0], [0, 0.085, 0.022], { tint: mul(f, 0.85), lm: 2, noCast: true }); }
+      for (const s of [-1, 1]) { const cx = h.x + s * (h.w / 2 + h.w / 4 + 0.17); k.box("wood", cx, h.y, 0.075, h.w / 2 - 0.02, h.h, 0.05, { tint: f, lm: 5, bevel: 0.01, skip: "nb" }); for (let i = 0; i < Math.floor(h.h / 0.11) - 1; i++) k.rect("wood", [cx - h.w / 4 + 0.09, h.y + 0.1 + i * 0.11, 0.1], [h.w / 2 - 0.2, 0, 0], [0, 0.085, 0.022], { tint: mul(f, 0.85), lm: 1.5, noCast: true, fine: true }); }
       pane();
     } else if (h.kind === "door") {
       for (const s of [-1, 1]) { const cx = h.x + s * h.w / 4; k.box("wood", cx, h.y, z + 0.02, h.w / 2 - 0.015, hi, 0.06, { tint: f, lm: 8, bevel: 0.012, skip: "nb" }); for (const [py, ph] of [[0.25, 0.7], [1.1, 1.0]] as const) k.box("wood", cx, h.y + py, z + 0.06, h.w / 2 - 0.28, ph, 0.04, { tint: mul(f, 1.12), lm: 6, bevel: 0.03, skip: "n" }); }
@@ -54,22 +54,23 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     const [mx, my] = h.mull ?? (h.kind === "shop" ? [Math.max(1, Math.round(h.w / 1.5)), 2] : [2, 3]), bar = h.kind === "shop" ? "steel" : "wood", top = h.arch ? h.h - h.arch : h.h;
     for (let i = 0; i <= mx; i++) { const x = h.x - wide / 2 + t / 2 + (i * (wide - t)) / mx; k.box(bar, x, h.y, z + 0.03, t * (i % mx ? 0.7 : 1), i % mx && h.arch ? h.h - 0.05 : top, 0.06, { tint: f, lm: 4, skip: "nb" }); }
     for (let j = 0; j <= my; j++) { const y = h.y + (j * (top - t)) / my; k.box(bar, h.x, y, z + 0.032, wide, t * (j % my ? 0.7 : 1), 0.06, { tint: f, lm: 4, skip: "n" }); }
+    if (h.kind === "grille") { const n = Math.round(h.w / 0.14); k.with({ fine: true, tint: COLORS.iron, lm: 1 }, () => { for (let i = 0; i <= n; i++) k.tube("steel", [[h.x - h.w / 2 + 0.03 + (i * (h.w - 0.06)) / n, h.y - 0.04, 0.05], [h.x - h.w / 2 + 0.03 + (i * (h.w - 0.06)) / n, h.y + h.h + 0.04, 0.05]], 0.0085, 4); for (const t of [0.04, 0.5, 0.96]) k.tube("steel", [[h.x - h.w / 2 - 0.04, h.y + h.h * t, 0.05], [h.x + h.w / 2 + 0.04, h.y + h.h * t, 0.05]], 0.011, 4); }); }
     if (h.balcony) balcony(k, h.x, h.y - 0.05, h.w + 1.1, 0.62);
   }
 }
-function balcony(k: Kit, x: number, y: number, w: number, d: number) {
+export function balcony(k: Kit, x: number, y: number, w: number, d: number) {
   k.box("stucco", x, y - 0.14, d / 2, w, 0.14, d, { tint: COLORS.white, lm: 6, bevel: 0.02, skip: "n" });
   for (const s of [-1, 1]) k.grid("stucco", [[[x + s * w * 0.36 - 0.08, y - 0.5, 0.02], [x + s * w * 0.36 + 0.08, y - 0.5, 0.02]], [[x + s * w * 0.36 - 0.08, y - 0.14, d * 0.7], [x + s * w * 0.36 + 0.08, y - 0.14, d * 0.7]]], { tint: COLORS.white, lm: 3, flip: true });
   const n = Math.round(w / 0.13), rail: V3[] = [[x - w / 2 + 0.03, y + 0.95, 0.02], [x - w / 2 + 0.03, y + 0.95, d - 0.03], [x + w / 2 - 0.03, y + 0.95, d - 0.03], [x + w / 2 - 0.03, y + 0.95, 0.02]];
   for (let i = 0; i < 3; i++) { k.tube("steel", [rail[i], rail[i + 1]], 0.02, 6, { tint: COLORS.iron, lm: 3 }); k.tube("steel", [rail[i], rail[i + 1]].map(([a, b, c]): V3 => [a, b - 0.86, c]), 0.014, 5, { tint: COLORS.iron, lm: 2 }); }
-  for (let i = 0; i <= n; i++) k.tube("steel", [[x - w / 2 + 0.03 + (i * (w - 0.06)) / n, y + 0.08, d - 0.03], [x - w / 2 + 0.03 + (i * (w - 0.06)) / n, y + 0.95, d - 0.03]], 0.008, 4, { tint: COLORS.iron, lm: 1 });
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.tube("steel", [[x + s * (w / 2 - 0.03), y + 0.08, 0.05 + i * 0.12], [x + s * (w / 2 - 0.03), y + 0.95, 0.05 + i * 0.12]], 0.008, 4, { tint: COLORS.iron, lm: 1 });
+  for (let i = 0; i <= n; i++) k.tube("steel", [[x - w / 2 + 0.03 + (i * (w - 0.06)) / n, y + 0.08, d - 0.03], [x - w / 2 + 0.03 + (i * (w - 0.06)) / n, y + 0.95, d - 0.03]], 0.008, 4, { tint: COLORS.iron, lm: 1, fine: true });
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.tube("steel", [[x + s * (w / 2 - 0.03), y + 0.08, 0.05 + i * 0.12], [x + s * (w / 2 - 0.03), y + 0.95, 0.05 + i * 0.12]], 0.008, 4, { tint: COLORS.iron, lm: 1, fine: true });
 }
 /** A cornice along the top of a wall: stepped mouldings that throw a shadow line. */
-function cornice(k: Kit, W: number, y: number, c: RGB, s = 1, lm = 4) { k.extrude("stucco", [0, y, 0], [W, y, 0], [[0, -0.42 * s], [0.06 * s, -0.4 * s], [0.06 * s, -0.27 * s], [0.12 * s, -0.22 * s], [0.2 * s, -0.12 * s], [0.24 * s, -0.1 * s], [0.24 * s, 0], [-0.22, 0.02]], { tint: c, lm }); }
+export function cornice(k: Kit, W: number, y: number, c: RGB, s = 1, lm = 4) { k.extrude("stucco", [0, y, 0], [W, y, 0], [[0, -0.42 * s], [0.06 * s, -0.4 * s], [0.06 * s, -0.27 * s], [0.12 * s, -0.22 * s], [0.2 * s, -0.12 * s], [0.24 * s, -0.1 * s], [0.24 * s, 0], [-0.22, 0.02]], { tint: c, lm }); }
 
 /** The barrel tiles of a roof slope: from its low edge (`a` to `b`) up by `rise` over `run` metres, away from the viewer. */
-function tiles(k: Kit, a: V3, len: number, run: number, rise: number, o: { lm?: number; per?: number } = {}) {
+export function tiles(k: Kit, a: V3, len: number, run: number, rise: number, o: { lm?: number; per?: number } = {}) {
   const per = o.per ?? 0.21, n = Math.round(len / per), rows = Math.round(Math.hypot(run, rise) / 0.36), r = rng(Math.round(a[0] * 7 + a[2] * 13 + len * 31));
   const seg = 5;
   for (let j = 0; j < rows; j++) {
@@ -82,34 +83,14 @@ function tiles(k: Kit, a: V3, len: number, run: number, rise: number, o: { lm?: 
 }
 
 /** A Maya step-fret band (greca), in relief. */
-function greca(k: Kit, W: number, y: number, h: number, c: RGB, lm = 5) {
+export function greca(k: Kit, W: number, y: number, h: number, c: RGB, lm = 5) {
   const u = h / 4, n = Math.floor(W / (u * 7)), x0 = (W - n * u * 7) / 2;
   for (let i = 0; i < n; i++) { const x = x0 + i * u * 7; const B = (a: number, b: number, w: number, t: number) => k.box("stucco", x + (a + w / 2) * u, y + b * u, 0.02, w * u, t * u, 0.06, { tint: c, lm, skip: "nb" }); B(0, 0, 1, 1); B(1, 0, 1, 2); B(2, 0, 1, 3); B(3, 0, 1, 4); B(4, 3, 2, 1); B(5, 1, 1, 2); B(4.6, 1, 0.4, 0.9); }
 }
 
-export function buildStreet(k: Kit) {
+/** The airport's front with its thatched drop-off, the taxi stand, pots, bollards and the lamps round them. */
+export function buildAirport(k: Kit) {
   const C = COLORS, r = rng(5);
-  // ------------------------------------------------------------------ the ground
-  // the roadway in lengths (fine light near the stand), its crown a little higher than the gutters
-  const road = (x0: number, x1: number, lm: number) => k.grid("asphalt", [[-13, 0], [-10.5, 0.045], [-8, 0.06], [-5.5, 0.045], [-3, 0]].reverse().map(([z, y]) => [[x0, y, z], [x1, y, z]] as V3[]), { lm, off: [x0, 0], noCast: true });
-  road(103, 131.4, 34); road(80, 103, 12); road(20, 80, 4);
-  const curb = (a: V3, b: V3, c: RGB, lm = 14) => { k.extrude("concrete", a, b, [[0.0, 0], [0.012, 0.125], [-0.018, 0.15], [-0.16, 0.152]], { tint: c, lm }); };
-  // (the kerb faces the road: `right` of its direction)
-  const Y: RGB = mul(C.yellow, 1.25), G: RGB = [1.02, 1, 0.96];
-  for (let x = 20; x < 126; x += 6) { const c = x >= 110 && x < 126 ? Y : G, l = x > 98 ? 14 : 4; curb([x + 6, 0, -3], [x, 0, -3], c, l); curb([x, 0, -13], [x + 6, 0, -13], G, l); }
-  curb([131.4, 0, -3], [126, 0, -3], Y); curb([126, 0, -13], [131.4, 0, -13], Y); curb([131.4, 0, -13], [131.4, 0, -3], Y);
-  const walk = (x0: number, z0: number, x1: number, z1: number, lm: number, mat = "pavers") => k.rect(mat, [x0, 0.152, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { lm, off: [x0, -z1], noCast: true });
-  walk(103, -2.84, 134, 0.6, 40); walk(80, -2.84, 103, 0.4, 14); walk(20, -2.84, 80, 0.4, 4); walk(103, -16.2, 134, -13.16, 24); walk(80, -16.2, 103, -13.16, 10); walk(20, -16.2, 80, -13.16, 4);
-  walk(131.56, -13.16, 134, -2.84, 24); walk(125.6, 0.6, 134, 15, 34); walk(126, -31, 134, -16.2, 10);
-  // lawns, and the park across the street down to the shore
-  const lawn = (x0: number, z0: number, x1: number, z1: number, lm: number, y = 0.1) => k.rect("grass", [x0, y, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { lm, off: [x0, z1], noCast: true });
-  lawn(117.6, 0.55, 125.6, 15, 18); lawn(100, 0.4, 104, 15, 6); lawn(76, -50, 126, -16.2, 5); lawn(100, 15, 170, 60, 1); lawn(126, -60, 175, -31, 1); lawn(76, -62, 175, -50, 1);
-  k.extrude("concrete", [125.6, 0.1, 0.6], [125.6, 0.1, 15], [[0.05, 0], [0.05, 0.09], [-0.06, 0.09], [-0.06, 0]], { lm: 6 });
-  k.rect("asphalt", [104, 0.1, 13], [13.6, 0, 0], [0, 0, -12.6], { lm: 8, noCast: true, tint: [0.9, 0.9, 0.92] });
-  k.rect("soil", [40, 0.02, -62], [175, 0, 0], [0, 0, -12], { tint: [3.2, 2.9, 2.35], lm: 0.6, noCast: true }); // the beach
-  // drain and manhole
-  k.box("steel", 116.4, 0.005, -3.35, 0.9, 0.02, 0.45, { tint: [0.1, 0.1, 0.1], lm: 6 }); k.lathe("steel", 124.8, 0.052, -8.9, [[0.36, 0], [0.36, 0.008], [0.33, 0.012], [0, 0.012]], 24, { tint: [0.13, 0.12, 0.11], lm: 8 });
-
   // ------------------------------------------------------------------ the airport's front (x 134, facing west)
   k.at(134, 0.15, -30, -Math.PI / 2, () => { // local x = world z + 30
     const H = 9.6, W = 44, holes: Hole[] = [], fr = C.teal;
@@ -122,7 +103,7 @@ export function buildStreet(k: Kit) {
     facade(k, W, H, holes, C.cream, { lm: 16, plinth: [0.55, C.red], depth: 0.24 });
     k.with({ lm: 4 }, () => { cornice(k, W, H + 0.02, C.red, 1.15); k.extrude("stucco", [0, 7.95, 0], [W, 7.95, 0], [[0, -0.1], [0.05, -0.08], [0.05, 0.02], [0, 0.06]], { tint: C.red }); });
     k.at(0, 8.12, 0, 0, () => greca(k, W, 0, 0.92, C.red, 4));
-    k.rect("stucco", [W, 0, 0], [0, 0, -30], [0, H, 0], { tint: C.cream, lm: 2 }); k.rect("stucco", [0, 0, -30], [0, 0, 30], [0, H, 0], { tint: C.cream, lm: 1 }); k.rect("concrete", [0, H, -0.2], [W, 0, 0], [0, 0, -29], { lm: 0.6 });
+    for (const [q, r2] of [[W, Math.PI / 2], [0, -Math.PI / 2]] as const) k.at(q, 0, q ? 0 : -36, r2, () => { facade(k, 36, H, Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 1.2, w: 2.2, h: 2.6, kind: "shop", frame: fr, mull: [2, 2] })).concat(Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 5.75, w: 1.8, h: 1.45, frame: fr, mull: [2, 1], sill: false }))), C.cream, { lm: 4, plinth: [0.55, C.red] }); cornice(k, 36, H + 0.02, C.red, 1.15, 2); }); k.at(W, 0, -36, Math.PI, () => { facade(k, W, H, Array.from({ length: 9 }, (_, i): Hole => ({ x: 3.2 + i * 4.7, y: 0.5, w: 3.4, h: 3.6, kind: "shop", frame: fr, mull: [3, 2] })), C.cream, { lm: 3, plinth: [0.5, C.red] }); cornice(k, W, H + 0.02, C.red, 1.15, 2); }); k.rect("concrete", [0, H, -0.2], [W, 0, 0], [0, 0, -35.8], { lm: 0.6, tint: [0.95, 0.52, 0.38] });
     // uplights and the name board's frame
     k.box("wood", 22, 6.25, 0.06, 0.02, 0.02, 0.02, { lm: 1 });
   });
@@ -170,6 +151,32 @@ export function buildStreet(k: Kit) {
     k.lathe("steel", x, 0.15, z, [[0.17, 0], [0.17, 0.1], [0.12, 0.18], [0.09, 0.5], [0.065, 0.6], [0.05, 0.75], [0.042, 3.3], [0.07, 3.36], [0.05, 3.42], [0.09, 3.5]], 12, { tint: C.iron, lm: 5 });
     k.lathe("gloss", x, 3.62, z, [[0.09, 0], [0.17, 0.08], [0.21, 0.22], [0.17, 0.37], [0.08, 0.45], [0, 0.46]], 16, { tint: [0.95, 0.9, 0.8], lm: 4 });
   }
+}
+
+export function buildStreet(k: Kit) {
+  const C = COLORS;
+  // ------------------------------------------------------------------ the ground
+  // the roadway in lengths (fine light near the stand), its crown a little higher than the gutters
+  const road = (x0: number, x1: number, lm: number) => k.grid("asphalt", [[-13, 0], [-10.5, 0.045], [-8, 0.06], [-5.5, 0.045], [-3, 0]].reverse().map(([z, y]) => [[x0, y, z], [x1, y, z]] as V3[]), { lm, off: [x0, 0], noCast: true });
+  road(103, 131.4, 34); road(80, 103, 12); road(20, 80, 4);
+  const curb = (a: V3, b: V3, c: RGB, lm = 14) => { k.extrude("concrete", a, b, [[0.0, 0], [0.012, 0.125], [-0.018, 0.15], [-0.16, 0.152]], { tint: c, lm }); };
+  // (the kerb faces the road: `right` of its direction)
+  const Y: RGB = mul(C.yellow, 1.25), G: RGB = [1.02, 1, 0.96];
+  for (let x = 20; x < 126; x += 6) { const c = x >= 110 && x < 126 ? Y : G, l = x > 98 ? 14 : 4; curb([x + 6, 0, -3], [x, 0, -3], c, l); curb([x, 0, -13], [x + 6, 0, -13], G, l); }
+  curb([131.4, 0, -3], [126, 0, -3], Y); curb([126, 0, -13], [131.4, 0, -13], Y); curb([131.4, 0, -13], [131.4, 0, -3], Y);
+  const walk = (x0: number, z0: number, x1: number, z1: number, lm: number, mat = "pavers") => k.rect(mat, [x0, 0.152, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { lm, off: [x0, -z1], noCast: true });
+  walk(103, -2.84, 134, 0.6, 40); walk(80, -2.84, 103, 0.4, 14); walk(20, -2.84, 80, 0.4, 4); walk(103, -16.2, 134, -13.16, 24); walk(80, -16.2, 103, -13.16, 10); walk(20, -16.2, 80, -13.16, 4);
+  walk(131.56, -13.16, 134, -2.84, 24); walk(125.6, 0.6, 134, 15, 34); walk(126, -31, 134, -16.2, 10);
+  // lawns, and the park across the street down to the shore
+  const lawn = (x0: number, z0: number, x1: number, z1: number, lm: number, y = 0.1) => k.rect("grass", [x0, y, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { lm, off: [x0, z1], noCast: true });
+  lawn(117.6, 0.55, 125.6, 15, 18); lawn(100, 0.4, 104, 15, 6); lawn(76, -50, 126, -16.2, 5); lawn(100, 15, 170, 60, 1); lawn(126, -60, 175, -31, 1); lawn(76, -62, 175, -50, 1);
+  k.extrude("concrete", [125.6, 0.1, 0.6], [125.6, 0.1, 15], [[0.05, 0], [0.05, 0.09], [-0.06, 0.09], [-0.06, 0]], { lm: 6 });
+  k.rect("asphalt", [104, 0.1, 13], [13.6, 0, 0], [0, 0, -12.6], { lm: 8, noCast: true, tint: [0.9, 0.9, 0.92] });
+  k.rect("soil", [40, 0.02, -62], [175, 0, 0], [0, 0, -12], { tint: [3.2, 2.9, 2.35], lm: 0.6, noCast: true }); // the beach
+  // drain and manhole
+  k.box("steel", 116.4, 0.005, -3.35, 0.9, 0.02, 0.45, { tint: [0.1, 0.1, 0.1], lm: 6 }); k.lathe("steel", 124.8, 0.052, -8.9, [[0.36, 0], [0.36, 0.008], [0.33, 0.012], [0, 0.012]], 24, { tint: [0.13, 0.12, 0.11], lm: 8 });
+
+  buildAirport(k);
   // ------------------------------------------------------------------ the gas station behind the lawn (seen from the stand)
   k.with({ lm: 4 }, () => {
     k.box("stucco", 110.8, 4.5, 6.6, 12.4, 0.62, 8.4, { tint: C.white, skip: "", bevel: 0.03 }); k.box("steel", 110.8, 4.66, 6.6, 12.46, 0.3, 8.46, { tint: C.green, skip: "tb" });
@@ -223,9 +230,8 @@ export function drawPaint(c: HTMLCanvasElement, px: number) {
   for (let i = 0; i < 26; i++) blob(97 + r() * 34, -12.6 + r() * 9.4, 0.3 + r() * 0.8, r() > 0.5 ? "120,110,96" : "36,35,34", 0.16);
   // paint
   const Y = "rgba(236,178,38,.95)", W = "rgba(238,235,226,.93)";
-  x.fillStyle = Y; for (let i = 96; i < 131; i += 4.6) { x.fillRect(i, -8.2, 2.7, 0.11); x.fillRect(i, -7.97, 2.7, 0.11); }
-  x.fillStyle = W; x.fillRect(96, -12.62, 35, 0.1);
-  for (let i = 0; i < 9; i++) x.fillRect(103.2, -12.4 + i * 1.06, 3.1, 0.52); // the crossing
+  x.fillStyle = Y; for (let i = 114.6; i < 131; i += 4.6) { x.fillRect(i, -8.2, 2.7, 0.11); x.fillRect(i, -7.97, 2.7, 0.11); }
+  x.fillStyle = W; x.fillRect(116.6, -12.62, 14.4, 0.1);
   // the taxis' bay
   x.strokeStyle = W; x.lineWidth = 0.1; x.strokeRect(110.4, -5.72, 13.4, 2.52); x.beginPath(); x.moveTo(117.1, -5.7); x.lineTo(117.1, -3.2); x.stroke();
   x.save(); x.translate(127.0, -5.0); x.scale(1, 1); x.fillStyle = W; x.font = "900 1.35px Arial, sans-serif"; x.textAlign = "center"; x.fillText("TAXI", 0, 0.5); x.restore();

@@ -1,8 +1,10 @@
-"""Works out the taxi street's light with Blender's path tracer (pip install bpy): the sky's light and everything that
-bounces, and for far pieces the sun as well. python3 bake.py <shapes dir> <clouds.f32> <out.npy> [size] [samples]
+"""Works out the town's light with Blender's path tracer (pip install bpy): the sky's light and everything that bounces
+(the sun itself is drawn live). One picture for each part of town:
+  python3 bake.py SHAPES_DIR clouds.f32 OUT.npy ZONE [size] [samples]
+and the light over the ground, for whoever walks there:   python3 bake.py SHAPES_DIR clouds.f32 OUT.webp field 0 256
 Same sky and sun as src/game/real/light.ts."""
 import bpy, numpy as np, sys, time
-D, CL, OUT = sys.argv[1:4]; S = int(sys.argv[4]) if len(sys.argv) > 4 else 2048; SPP = int(sys.argv[5]) if len(sys.argv) > 5 else 128
+D, CL, OUT, Z = sys.argv[1:5]; S = int(sys.argv[5]) if len(sys.argv) > 5 else 2048; SPP = int(sys.argv[6]) if len(sys.argv) > 6 else 64; ZONES = ["east", "centre", "west", "south", "beach"]; FIELD = Z == "field"; S = S or 8
 f = lambda n: np.fromfile(f"{D}/{n}.f32", np.float32)
 SUN = np.array([-0.66, 0.56, 0.5]); SUN /= np.linalg.norm(SUN); SC = np.array([4.55, 3.95, 3.1])
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); mix = lambda a, b, t: a + (b - a) * t
@@ -27,13 +29,17 @@ def mesh(name, pos, col, uv=None):
     a = me.color_attributes.new("c", "FLOAT_COLOR", "CORNER"); a.data.foreach_set("color", np.concatenate([np.repeat(col.reshape(-1, 3), 3, 0), np.ones((n * 3, 1))], 1).astype(np.float32).ravel())
     if uv is not None: me.uv_layers.new(name="u").data.foreach_set("uv", uv)
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new("ShaderNodeOutputMaterial"); df = t.nodes.new("ShaderNodeBsdfDiffuse"); c = t.nodes.new("ShaderNodeVertexColor"); c.layer_name = "c"; t.links.new(c.outputs[0], df.inputs[0]); t.links.new(df.outputs[0], o.inputs[0])
+    if col.max() > 5: # lamps (export-bake.mjs marks them: 10 and more) shine
+        em = t.nodes.new("ShaderNodeEmission"); mx = t.nodes.new("ShaderNodeMixShader"); sp = t.nodes.new("ShaderNodeSeparateColor"); gt = t.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = 5; t.links.new(c.outputs[0], em.inputs[0]); t.links.new(c.outputs[0], sp.inputs[0]); t.links.new(sp.outputs[0], gt.inputs[0]); t.links.new(gt.outputs[0], mx.inputs[0]); t.links.new(df.outputs[0], mx.inputs[1]); t.links.new(em.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs[0])
     if uv is not None: i = t.nodes.new("ShaderNodeTexImage"); i.image = target; t.nodes.active = i
     me.materials.append(m); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); return ob
-pos, uv, col, far = f("pos").reshape(-1, 9), f("uv").reshape(-1, 6), f("col").reshape(-1, 3), f("far") > .5
-near_o = mesh("near", pos[~far].ravel(), col[~far], uv[~far].ravel()); far_o = mesh("far", pos[far].ravel(), col[far], uv[far].ravel()); mesh("shade", f("op"), f("oc")); print("triangles", len(pos), len(f("oc")) // 3)
+others = [z for z in ZONES if z != Z]; near_o = None
+if not FIELD: near_o = mesh("near", f(f"{Z}.pos"), f(f"{Z}.col").reshape(-1, 3), f(f"{Z}.uv"))
+for z in others: mesh("shade-" + z, f(f"{z}.pos"), f(f"{z}.col").reshape(-1, 3))
+mesh("loose", f("loose.pos"), f("loose.col").reshape(-1, 3)); print("triangles", sum(len(o.data.polygons) for o in sc.collection.objects if o.type == "MESH"), flush=True)
 bk = sc.render.bake; bk.margin = 3; bk.margin_type = "EXTEND"; bk.use_clear = False
-if len(sys.argv) > 6:  # python3 bake.py shapes clouds.f32 field.npy 2048 256 field
-    X0, X1, Z0, Z1, C = 98, 134, -14, 5, .5; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
+if FIELD:
+    X0, X1, Z0, Z1, C = -114, 138, -76, 88, .5; NX, NZ = int((X1 - X0) / C), int((Z1 - Z0) / C); fld = bpy.data.images.new("field", NX, NZ * 2, float_buffer=True, is_data=True); quads = []
     for part, up in enumerate((True, False)):
         a = np.array([[X0, 1.1, Z1], [X1, 1.1, Z1], [X1, 1.1, Z0], [X0, 1.1, Z1], [X1, 1.1, Z0], [X0, 1.1, Z0]], float); uv_ = np.array([[0, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 0]], float); a = a if up else a[[0, 2, 1, 3, 5, 4]]; uv_ = uv_ if up else uv_[[0, 2, 1, 3, 5, 4]]; uv_ = uv_ * [1, .5] + [0, .5 * part]; target = fld; q = mesh(f"field{part}", a.ravel(), np.ones((2, 3)) * .5, uv_.astype(np.float32).ravel())
         for k in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow", "visible_volume_scatter"): setattr(q, k, False)
@@ -51,5 +57,5 @@ def bake(objs, sun, world, passes):
     for o in objs:
         bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; t = time.time(); bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, use_clear=False, margin=3); print("baked", o.name, passes, round(time.time() - t), "s", flush=True)
     a = np.empty(S * S * 4, np.float32); target.pixels.foreach_get(a); return a.reshape(S, S, 4)[..., :3]
-out = bake([near_o, far_o], True, True, {"INDIRECT"}); out = out + bake([near_o, far_o], False, True, {"DIRECT"}); out = out + bake([far_o], True, False, {"DIRECT"})
+out = bake([near_o], True, True, {"INDIRECT"}); out = out + bake([near_o], False, True, {"DIRECT"})
 np.save(OUT, out.astype(np.float32)); print("range", np.percentile(out, [1, 25, 50, 75, 95, 99.5]))

@@ -1,0 +1,35 @@
+// Puts the realistic town together: ground, buildings and what stands in the streets, each part of town with a light
+// map of its own; near things in full detail, far ones without their small parts.
+import * as THREE from "three";
+import { Kit } from "../kit";
+import { glassMaterial, materials, type Look, type Tier } from "../materials";
+import { buildAirport } from "../street";
+import { BLOOMS, CLIMBERS, buildBuildings } from "./buildings";
+import { ZONES, buildGround, type Kits, type Zone } from "./ground";
+import { SIGNS, type Sign } from "./parts";
+import { BUCKETS, PAPEL, POND, POOL, TOWN_POTS, buildProps } from "./props";
+
+const W2 = "#f6ecd6";
+/** The airport's own boards. */
+export const AIRPORT_SIGNS: Sign[] = [
+  { p: [133.86, 7.08, -8], rot: -Math.PI / 2, w: 9.4, h: 1.15, text: "Aeropuerto de Puerto Colibrí", bg: W2, fg: "#1f3d44", edge: "#b5482f" },
+  { p: [125.926, 2.64, 0.95], rot: -Math.PI / 2, w: 1.46, h: 0.52, text: "SITIO", sub: "DE TAXIS", bg: "#15704c", fg: "#ffffff", edge: "#f4f1e8" }, { p: [125.974, 2.64, 0.95], rot: Math.PI / 2, w: 1.46, h: 0.52, text: "SITIO", sub: "DE TAXIS", bg: "#15704c", fg: "#ffffff", edge: "#f4f1e8" },
+];
+export function buildTown(more: (K: Kits) => void = () => {}): Kits {
+  for (const l of [SIGNS, BLOOMS, CLIMBERS, BUCKETS, PAPEL, POND, POOL, TOWN_POTS]) l.length = 0; // (the page can build it twice)
+  const K = Object.fromEntries(ZONES.map((z) => [z, new Kit()])) as Kits; buildGround(K); buildAirport(K.east); buildBuildings(K); buildProps(K); more(K); return K;
+}
+/** One mesh a material, a part of town and a square of `cell` metres. */
+export function townMeshes(K: Kits, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, cell: number): THREE.Group {
+  const g = new THREE.Group(); g.name = "real-town"; const stat: Record<string, unknown> = {};
+  for (const z of ZONES) { const p = K[z].pack(2048), mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look), q = K[z].build((n) => (n === "glass" ? glass : mats(n)), 2048, cell); stat[z] = [K[z].pieces.length, +p.scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; g.add(...q.children); }
+  g.userData.stat = stat; return g;
+}
+/** Small parts only near the eye. */
+export class Detail {
+  private list: { o: THREE.Object3D; c: THREE.Vector3; r: number; from: number; to: number }[] = [];
+  constructor(tier: Tier, g: THREE.Object3D) { const R = tier === "pc" ? 58 : 30; g.traverse((o) => { const m = o as THREE.Mesh, u = o.userData as { fine?: boolean; near?: number; far?: number }; if (!m.isMesh || !(u.fine || u.near !== undefined || u.far !== undefined)) return; const s = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).boundingSphere! : (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!)); this.list.push({ o, c: s.center.clone().applyMatrix4(o.matrixWorld), r: s.radius, from: u.far ?? 0, to: u.fine ? R : (u.near ?? Infinity) }); }); }
+  /** `u.near`: shown when nearer than that; `u.far`: shown when farther (measured to the middle of the group) */
+  update(eye: THREE.Vector3) { for (const q of this.list) { const d = Math.hypot(eye.x - q.c.x, eye.z - q.c.z), near = Math.max(0, d - q.r); q.o.visible = q.from ? d >= q.from && d < q.to : q.to === Infinity || (q.o.userData.fine ? near < q.to : d < q.to); } }
+  all(on: boolean) { for (const q of this.list) q.o.visible = on; }
+}
