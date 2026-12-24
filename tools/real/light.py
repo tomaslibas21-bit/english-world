@@ -16,5 +16,7 @@ try:
     d = oidn.NewDevice(); oidn.CommitDevice(d); f = oidn.NewFilter(d, "RTLightmap"); src = np.ascontiguousarray(L); out = np.zeros_like(src); oidn.SetSharedFilterImage(f, "color", src, oidn.FORMAT_FLOAT3, S, S); oidn.SetSharedFilterImage(f, "output", out, oidn.FORMAT_FLOAT3, S, S); oidn.CommitFilter(f); oidn.ExecuteFilter(f); print("denoised", out.mean() / src.mean(), oidn.GetDeviceError(d)); L = np.where(lit[..., None] > 0, np.maximum(out, 0), L)
 except Exception as e:
     print("no denoiser:", e); x = np.log1p(L * 4).astype(np.float32); L = np.expm1(cv2.bilateralFilter(x, 5, 0.12, 1.6)) / 4
+sys.path.insert(0, __file__.rsplit('/', 1)[0] if '/' in __file__ else '.'); from shade import shade
+L = shade(L) # (open shade as eyes see it: a cool grey, not navy blue)
 im = (np.clip(np.sqrt(np.clip(L / SCALE, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8); im = Image.fromarray(im); q = int(sys.argv[4]) if len(sys.argv) > 4 else 86
 im.save(sys.argv[3], quality=q, method=6); im.resize((S // 2, S // 2), Image.BOX).save(sys.argv[3].replace(".webp", "-s.webp"), quality=78, method=6)

@@ -64,7 +64,7 @@ if FIELD:
         r = res[h] * 0; got = np.zeros((NZ, NX, 1))
         for q in (1.1, 2.5, 7.0): w = gaussian_filter(ok, (q, q, 0), mode="nearest"); r = np.where((got == 0) & (w > .04), gaussian_filter(res[h] * ok, (q, q, 0), mode="nearest") / np.maximum(w, 1e-4), r); got = np.maximum(got, w > .04)
         res[h] = r
-    print("field", NX, NZ, "up", res[:NZ].mean((0, 1)).round(3), res[:NZ].min().round(3), res[:NZ].max().round(3), "down", res[NZ:].mean((0, 1)).round(3)); im = Image.fromarray((np.clip(np.sqrt(np.clip(res / 2.4, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT, quality=95, method=6); sys.exit()
+    print("field", NX, NZ, "up", res[:NZ].mean((0, 1)).round(3), res[:NZ].min().round(3), res[:NZ].max().round(3), "down", res[NZ:].mean((0, 1)).round(3)); sys.path.insert(0, 'tools/real'); from shade import shade; res = shade(res); im = Image.fromarray((np.clip(np.sqrt(np.clip(res / 2.4, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT, quality=95, method=6); sys.exit()
 def bake(objs, sun, world, passes):
     target.pixels.foreach_set(np.zeros(S * S * 4, np.float32)); lo.hide_render = not sun; bg.inputs[1].default_value = 1 if world else 0
     for o in objs:

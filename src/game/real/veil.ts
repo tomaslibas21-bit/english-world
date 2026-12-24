@@ -15,7 +15,7 @@ const CSS = (n: number) => { const all = n * EACH, p = (s: number) => ((s / all)
 .real-veil.arriving b { display: none; }
 .real-look .hud, .real-look .tag-layer, .real-look .flight-skip { transition: opacity .8s ease; }
 .real-look .flight-words { transition: opacity 1.6s ease; }
-.real-wait .hud:not([data-pad-scope="flight"]), .real-wait .tag-layer, .real-wait .flight-skip { opacity: 0 !important; pointer-events: none !important; }
+.real-wait .hud:not([data-pad-scope="flight"]), .real-wait .tag-layer, .real-wait .flight-skip { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
 .real-far .flight-words { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .real-veil i { animation: none; opacity: 0; } .real-veil i:first-of-type { opacity: 1; } }`; };
 const DRIFT = [["scale(1.03) translate3d(-1.2%, .6%, 0)", "scale(1.12) translate3d(1.6%, -.8%, 0)"], ["scale(1.13) translate3d(1.8%, 0, 0)", "scale(1.04) translate3d(-1.2%, 0, 0)"], ["scale(1.03)", "scale(1.14) translate3d(0, -1.2%, 0)"], ["scale(1.12) translate3d(-1.6%, -.6%, 0)", "scale(1.04) translate3d(1.2%, .4%, 0)"]];
