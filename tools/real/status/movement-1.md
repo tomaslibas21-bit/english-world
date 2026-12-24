@@ -24,6 +24,8 @@ Where: `src/game/real/climb.ts` (new: when one can get up or down there, and whe
 | chance walks through the town, 95,000 pictures each: a shoe over 3 cm deep | he 0.86 %, she 0.32 % | 0.2 to 0.3 % (kerbs, mostly) |
 | the same: times a foot went over 36 cm or the hips over 12 cm in one picture | he 233, she 180 | he 0, she 3 (`town`); with the game's own, faster steering (`game`) he 31, she 25 |
 
+In the game itself (`steps.mjs --place=town,70,-63,3.14`, new: begins there at once): she runs at a bench and stops before it, she runs at the promenade wall, Space: up in 0.6 s, over it, down onto the sand.
+
 `python3 tools/real/walls.py IN.json OUT.png FROM TO` draws the figure from the side (the third argument of `walls.ts` writes IN.json).
 
 ## For whoever goes on
