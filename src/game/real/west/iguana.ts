@@ -4,17 +4,19 @@ import * as THREE from "three";
 import type { Field } from "../person";
 import type { Tier } from "../materials";
 import { creep, lazy, type Creep } from "../life/crawl";
-import { IGUANAS, herd } from "../life/kinds";
+import { herd } from "../life/kinds";
 import { drift, near, ss, turnTo } from "../life/legs";
 import { chance } from "../life/yard";
 import { Shade, loadZoo, type Beast } from "../life/zoo";
 
+/** Green like Pepe, grey, sand-coloured; their bands; their bellies. */
+const COLOURS = [[0x76804e, 0x2f3422, 0xa9a67c], [0x86836f, 0x3a3b32, 0xb3ad95], [0x8d8262, 0x443d2c, 0xb8ab88]];
 /** Where one lies (town's metres), the height of what it lies on, which way it looks, its size, how far it may go (m, along the way it looks). */
 export interface Spot { x: number; y: number; z: number; h: number; size: number; roam?: number; tint?: number }
 export interface Iguanas { group: THREE.Group; shade: THREE.Object3D; update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3): void; dispose(): void }
 export async function makeIguanas(url: string, tier: Tier, field: Field | undefined, L: Spot[]): Promise<Iguanas> {
   const zoo = await loadZoo(url), H = herd(zoo, "iguana", tier, field, L.length), group = new THREE.Group(), shade = new Shade(tier === "pc" ? 3000 : 1800, tier === "pc" ? 5000 : 3000), see = new THREE.Frustum(), m = new THREE.Matrix4(); group.name = "real-w-iguanas"; group.add(H.group, shade.under);
-  const all = L.map((q, i) => { const r = chance(171 + i * 7), b = H.add({ size: q.size, y: q.y, tint: [...IGUANAS[(q.tint ?? i) % 3], i + 3], soft: [0.95, 0.4, 0.17] }), p: Creep = { ...lazy(), t: r() * 60, curl: (r() - 0.5) * 1.6 }; b.x = q.x; b.z = q.z; b.h = q.h; return { q, b, p, r, s: 0, to: 0, act: "sun", left: 3 + r() * 9 }; }), by = new Map<Beast, (typeof all)[0]>(all.map((a) => [a.b, a]));
+  const all = L.map((q, i) => { const r = chance(171 + i * 7), b = H.add({ size: q.size, y: q.y, tint: [...COLOURS[(q.tint ?? i) % 3], i + 3], soft: [0.95, 0.4, 0.17] }), p: Creep = { ...lazy(), t: r() * 60, curl: (r() - 0.5) * 1.6 }; b.x = q.x; b.z = q.z; b.h = q.h; return { q, b, p, r, s: 0, to: 0, act: "sun", left: 3 + r() * 9 }; }), by = new Map<Beast, (typeof all)[0]>(all.map((a) => [a.b, a]));
   return { group, shade: shade.mesh, update(dt, cam, me) {
     see.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const close: Beast[] = [];
     for (const a of all) { if (!dt) continue; const { q, b, p } = a, dx = me.x - b.x, dz = me.z - b.z, d = Math.hypot(dx, dz); p.t += dt; a.left -= dt;

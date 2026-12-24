@@ -16,24 +16,25 @@ const fill = (h: number, seed: number, base = 0.05, cap = 0.15, capH = 0.23): Co
 /** How high a tier still stands there: its corners have come down here and there. */
 const FALLEN = [[1.25, 0.75, 1.4, 0.8, 0.7, 0.22, 1.0, 0.55], [1.25, 0.42, 1.4, 0.8, 0.7, 0.5, 1.0, 0.55], [1.0, 0.4, 1.4, 0.7, 0.6, 0.2, 1.0, 0.5]];
 export function tierTop(i: number, x: number, z: number): number { const t = TIERS[i], F = FALLEN[i]; let y = t.y1 + (n3(x * 1.3 + i * 9, 1, z * 1.3) - 0.5) * 0.07; [[-t.x, t.z1], [t.x, t.z0], [t.x, t.z1], [-t.x, t.z0]].forEach(([a, b], j) => { const q = Math.max(0, 1 - Math.hypot(x - a, z - b) / F[j * 2]); y -= F[j * 2 + 1] * Math.min(1, q * 1.5) * (0.55 + 0.9 * n3(x * 2.3, i, z * 2.3)); }); return y; }
-export function buildCastillo(k: Kit) {
-  TIERS.forEach((t, i) => {
+export function* buildCastillo(k: Kit): Generator<void> {
+  for (const [i, t] of TIERS.entries()) {
     const top = (x: number, z: number) => tierTop(i, x, z);
     wall(k, rect(-t.x, t.z0, t.x, t.z1), t.y0, { seed: 100 + i * 31, courses: fill(t.y1 - t.y0, i * 7 + 1), lean: 0.07, worn: 0.075, miss: 0.02, damp: i === 0 ? 1.2 : 0.5, joint: 0.05, top, lm: 10 });
-    const up = TIERS[i + 1], o = 0.12 - (t.y1 - t.y0) * 0.07, x1 = t.x + o, flat = (x: number, z: number) => Math.min(t.y1 - 0.012, top(x, z)) - 0.02; if (up) { const r = 0.08, pz: [number, number, number, number][] = [[-x1, up.z1 - r, x1, t.z1 + o], [-x1, t.z0 - o, x1, up.z0 + r], [-x1, up.z0 + r, -up.x + r, up.z1 - r], [up.x - r, up.z0 + r, x1, up.z1 - r]]; pz.forEach(([a, b, c, d], q) => paving(k, a, b, c, d, flat, { seed: 300 + i * 10 + q, lm: 8, damp: 0 })); } else paving(k, -x1, t.z0 - o, x1, t.z1 + o, flat, { seed: 340, lm: 9, row: [0.4, 0.62] });
-  });
-  stairs(k); temple(k, 5.29); crest(k, 8.72); shrine(k, -8.4, -8);
+    const up = TIERS[i + 1], o = 0.12 - (t.y1 - t.y0) * 0.07, x1 = t.x + o, flat = (x: number, z: number) => Math.min(t.y1 - 0.012, top(x, z)) - 0.02; if (up) { const r = 0.08, pz: [number, number, number, number][] = [[-x1, up.z1 - r, x1, t.z1 + o], [-x1, t.z0 - o, x1, up.z0 + r], [-x1, up.z0 + r, -up.x + r, up.z1 - r], [up.x - r, up.z0 + r, x1, up.z1 - r]]; pz.forEach(([a, b, c, d], q) => paving(k, a, b, c, d, flat, { seed: 300 + i * 10 + q, lm: 8, damp: 0 })); } else paving(k, -x1, t.z0 - o, x1, t.z1 + o, flat, { seed: 340, lm: 9, row: [0.4, 0.62] }); yield;
+  }
+  yield* stairs(k); yield; yield* temple(k, 5.29); yield; crest(k, 8.72); yield; shrine(k, -8.4, -8); yield;
   // stones that have come down onto the terraces
   for (const [x, y, z, w, h, d, r] of [[-5.9, 3.1, 1.0, 0.52, 0.3, 0.4, 0.5], [-5.5, 3.1, 1.35, 0.34, 0.22, 0.3, 1.9], [4.55, 4.3, -0.1, 0.36, 0.24, 0.3, 0.8], [5.8, 3.1, -7.6, 0.6, 0.34, 0.42, 2.1], [-4.3, 4.3, 0.2, 0.42, 0.24, 0.34, 0.3], [5.9, 3.1, 0.9, 0.34, 0.2, 0.28, 2.6], [3.3, 5.3, -5.9, 0.42, 0.26, 0.32, 0.4]]) { const i = y > 5 ? 2 : y > 4 ? 1 : 0; lump(k, x, Math.min(y, tierTop(i, x, z)) - 0.06, z, w, h, d, r, Math.round(x * 91 + z * 17) + 500, { lm: 8 }); }
 }
 
-function stairs(k: Kit) {
+function* stairs(k: Kit): Generator<void> {
   const n = S.treads, run = (S.foot - S.top) / n, rise = S.rise / n, W = S.half;
   // each step: its front, its nose worn round, more in the middle where everybody has gone up, its top (its middle at the slope's height)
   for (let i = 0; i <= n; i++) {
     const y1 = i === n ? S.rise : (i + 0.5) * rise, y0 = i === 0 ? -0.12 : (i - 0.5) * rise, zf = S.foot - i * run, h = y1 - y0, deep = i === n ? 0.5 : run + 0.03, hollow = (x: number) => 0.024 * Math.exp(-((x + 0.15 * Math.sin(i * 1.7)) ** 2) / 0.5) * (i === n ? 0.4 : 1);
     laid(k, { L: W * 2, seed: 900 + i * 7, len: [0.45, 1.05], joint: 0.02, rough: 0.55, lm: 14, courses: [{ h: h + deep, vs: [[0.004, "j", 0.018], [0.03, "e"], [h * 0.55, "m"], [h - 0.028, "e"], [h + 0.004, "m", -0.01], [h + 0.03, "e", 0.0], [h + deep * 0.5, "m"], [h + deep, "j", 0.012]] }], map: (s, v, out) => { const x = s - W; return v <= h ? [x, y0 + v - hollow(x) * (v / h), zf + out] : [x, y1 + out - hollow(x), zf - (v - h)]; } });
   }
+  yield;
   // the balustrades: a wall outside from the ground up to the slope, a coping of long stones, a lower face inside
   for (const s of [-1, 1]) {
     const a = 1.7, b = 2.3, z1 = S.foot + 0.42, z0 = S.top - 0.12, up = 0.5, top = (z: number) => Math.min(S.rise + 0.34, Math.max(0.62, (S.foot - z) * SLOPE + up)), side = s < 0 ? -b : b, path: P2[] = s < 0 ? [[-b, z0], [-b, z1], [-a, z1]] : [[a, z1], [b, z1], [b, z0]];
@@ -48,18 +49,22 @@ function stairs(k: Kit) {
 }
 
 /** The temple: a room behind two columns, its walls, the frieze over them, its roof. */
-function temple(k: Kit, y: number) {
+function* temple(k: Kit, y: number): Generator<void> {
   const X = 3.1, F = -1.86, B = -6, t = 0.6, o = 2.3, H = 1.92, i0 = -X + t, w = 0.27, body: Course[] = [{ h: 0.36, out: 0.05, len: [0.5, 0.9] }, { h: 0.33 }, { h: 0.31 }, { h: 0.34 }, { h: 0.3 }, { h: 0.28 }], room = { seed: 0, worn: 0.045, joint: 0.035, lm: 11 };
   for (const s of [-1, 1]) { const q: P2[] = [[-X, F], [-o, F], [-o, F - t], [i0, F - t], [i0, B + t], [-w, B + t], [-w, B], [-X, B]], p = s < 0 ? q : q.map(([x, z]): P2 => [-x, z]).reverse(); wall(k, p, y, { ...room, seed: 1100 + s, courses: body, damp: 0.5, miss: 0.02, dye: stucco(0.34) }); }
   // (the little window towards the sea)
   wall(k, rect(-w - 0.02, B, w + 0.02, B + t), y, { ...room, seed: 1120, courses: body.slice(0, 2) }); wall(k, rect(-w - 0.02, B, w + 0.02, B + t), y + 1.34, { ...room, seed: 1121, courses: [{ h: 0.3 }, { h: 0.28 }] }); k.rect("w-stone", [-w, y + 1.34, B], [2 * w, 0, 0], [0, 0, t], { tint: [0.6, 0.56, 0.5], lm: 14 });
   // columns of drums between the doorways, each with its flat stone on top
   for (const x of [-0.92, 0.92]) { const z = F - 0.33, R = 0.27; laid(k, { L: Math.PI * 2 * R, ring: true, seed: 1150 + Math.round(x), courses: [0.46, 0.42, 0.44, 0.38].map((h): Course => ({ h, len: [2, 2], joint: 0.03 })), at: Array.from({ length: 11 }, (_, i) => ((i + 1) / 12) * Math.PI * 2 * R), side: 0.01, worn: 0.0, rough: 0.5, lm: 16, dye: stucco(0.5), map: (s, v, out) => { const a = -s / R + 1.9, q = R * (1 + 0.05 * Math.sin((v / 1.7) * Math.PI)) + out; return [x + Math.cos(a) * q, y + v, z - Math.sin(a) * q * -1]; } }); wall(k, rect(x - 0.36, z - 0.32, x + 0.36, z + 0.32), y + 1.7, { seed: 1160 + Math.round(x), courses: [{ h: 0.22, len: [0.9, 1.2] }], worn: 0.03, joint: 0.012, lm: 14, rough: 0.6 }); }
+  // inside, under the window: a low altar with a carved front, on it a clay burner black with resin and two bowls
+  wall(k, rect(-0.62, -5.42, 0.62, -4.86), y - 0.03, { ...room, seed: 1170, courses: [{ h: 0.4, out: -0.02, len: [0.5, 0.8] }, { h: 0.13, out: 0.05, len: [0.7, 1.3], tone: 1.05 }] }); k.rect("w-stone", [-0.66, y + 0.495, -4.82], [1.32, 0, 0], [0, 0, -0.62], { tint: [0.95, 0.9, 0.82], lm: 14 }); { const f = signs(83); carve(k, 1.1, 0.3, 0.02, 0.05, (u, v) => f(u / 0.275, v / 0.3), (u, v, out) => [u - 0.55, y + 0.06 + v, -4.87 + out], { seed: 88, red: 0.7, worn: 0.3, lm: 20 }); }
+  k.lathe("clay", 0.02, y + 0.497, -5.08, [[0.07, 0], [0.085, 0.01], [0.05, 0.05], [0.045, 0.09], [0.1, 0.15], [0.125, 0.2], [0.13, 0.235], [0.115, 0.235], [0.1, 0.2], [0, 0.19]], 18, { tint: [0.6, 0.42, 0.32], lm: 16 }); for (const [x, z, q] of [[-0.36, -5.05, 1], [0.38, -5.12, 0.8]]) k.lathe("clay", x, y + 0.497, z, [[0.04 * q, 0], [0.05 * q, 0.008], [0.085 * q, 0.05], [0.092 * q, 0.07], [0.082 * q, 0.07], [0.045 * q, 0.02], [0, 0.016]], 16, { tint: [0.8, 0.52, 0.36], lm: 14 });
   // the floor, the ceiling, the beam over the doorways (seen from below)
   k.rect("w-stone", [-X, y + H, B + 0.05], [2 * X, 0, 0], [0, 0, F - B - 0.1], { tint: [0.62, 0.57, 0.5], lm: 6 }); // (looks down)
+  yield;
   // over the doorways: a course of long stones, a moulding that leans out, the frieze, two more mouldings, the roof's edge
   wall(k, rect(-X, B, X, F), y + H, { seed: 1200, worn: 0.05, joint: 0.035, lm: 12, dye: stucco(0.45), courses: [{ h: 0.3, len: [0.8, 1.5], tone: 1.04 }, { h: 0.13, out: 0.09, len: [0.5, 0.9] }, { h: 0.74, out: -0.03, len: [0.4, 0.8], rough: 0.7 }, { h: 0.13, out: 0.08, len: [0.5, 0.9] }, { h: 0.2, out: 0.2, len: [0.5, 0.95], rough: 1.3, tone: 1.06 }] });
-  const y2 = y + H + 0.43, fz = F - 0.02; { const n: P2[] = [[-2.0, 0.9], [0, 1.0], [2.0, 0.9]], W = 2 * X - 0.1, f = (u: number, v: number) => { const x = u - W / 2; for (const [c, w2] of n) { const a = Math.abs(x - c), b = w2 / 2 - 0.03; if (a < b + 0.07) { if (a > b - 0.0 || v < 0.05 || v > 0.7) return 1.12; return -1.1 + 1.95 * (c === 0 ? hummingbird((x - c) * 1.45 - 0.12, (v - 0.36) * 1.45) : lord((x - c) * 1.45, (v - 0.37) * 1.42)); } } return waves(x * 1.55 + 0.2, (v - 0.04) / 0.66) * 0.9; }; carve(k, W, 0.73, 0.027, 0.115, f, (u, v, out) => [u - W / 2, y2 + v, fz + out], { seed: 77, red: 0.62, blue: 0.42, worn: 0.5, lm: 20, tone: 1.02 }); }
+  yield; const y2 = y + H + 0.43, fz = F - 0.02; { const n: P2[] = [[-2.15, 0.86], [0, 1.4], [2.15, 0.86]], W = 2 * X - 0.1, f = (u: number, v: number) => { const x = u - W / 2; for (const [c, w2] of n) { const a = Math.abs(x - c), b = w2 / 2 - 0.03; if (a < b + 0.07) { if (a > b - 0.0 || v < 0.05 || v > 0.7) return 1.12; return -0.9 + 1.95 * (c === 0 ? hummingbird((x - c) * 1.2 + 0.09, (v - 0.36) * 1.28 + 0.02) : lord((x - c) * 1.4, (v - 0.375) * 1.4)); } } return waves(x * 1.55 + 0.2, (v - 0.04) / 0.66) * 0.9; }; carve(k, W, 0.73, 0.027, 0.115, f, (u, v, out) => [u - W / 2, y2 + v, fz + out], { seed: 77, red: 0.62, blue: 0.42, worn: 0.28, lm: 20, tone: 1.02 }); }
   paving(k, -X - 0.05, B - 0.1, X + 0.05, F + 0.1, (x, z) => y + H + 1.5 + 0.05 * n3(x * 0.8, 1, z * 0.8), { seed: 1250, lm: 7 });
 }
 /** What is left of the red and blue plaster: thin, in patches, more under the mouldings. */
@@ -82,4 +87,3 @@ function shrine(k: Kit, x: number, z: number) {
   wall(k, q, y - 0.02, { seed: 1520, courses: [{ h: 0.3, out: 0.04 }, { h: 0.27 }, { h: 0.28 }, { h: 0.27 }], worn: 0.05, joint: 0.04, lm: 9, damp: 0.5 }); k.rect("w-stone", [x - X, y + 1.09, B + 0.05], [2 * X, 0, 0], [0, 0, F - B - 0.1], { tint: [0.55, 0.5, 0.44], lm: 6 });
   wall(k, rect(x - X, B, x + X, F), y + 1.09, { seed: 1530, courses: [{ h: 0.26, len: [0.6, 1.1] }, { h: 0.12, out: 0.09 }, { h: 0.2, out: -0.02 }, { h: 0.2, out: 0.13, len: [0.4, 0.8], tone: 1.05 }], worn: 0.06, joint: 0.035, lm: 9, top: (a, b) => y + 1.86 + (n3(a * 1.7, 3, b * 1.7) - 0.6) * 0.3 }); paving(k, x - X - 0.02, B - 0.02, x + X + 0.02, F + 0.02, (a, b) => y + 1.8 + (n3(a * 1.7, 3, b * 1.7) - 0.6) * 0.26, { seed: 1540, lm: 6 });
 }
-void signs;

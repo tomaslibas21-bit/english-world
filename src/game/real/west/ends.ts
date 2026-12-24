@@ -1,19 +1,15 @@
-// Where the town's streets end and the meadow begins: avenida Juárez comes to the mirador, the small wooden lookout with its sign, and to a row
-// of stone posts; crushed white stone from the old path lies over the last of the asphalt. The road by the beach ends the same way, in blown sand.
+// Where avenida Juárez ends and the meadow begins: it comes to the mirador, the small wooden lookout with its sign, and to a row of stone
+// posts; crushed white stone from the old path lies over the last of the asphalt. (Cars bend off before it, and avenida del Puerto goes on west: drive/exits.ts.)
 import type { Kit, RGB, V3 } from "../kit";
 import { MORE } from "../materials";
 import { SACBE, noise, segment, ss, type P2 } from "./plan";
 import { BOARDS, DARK, WOOD } from "./site";
 import { lump, n3 } from "./stone";
+import { MIRADOR, POSTS } from "./where";
 
-/** The lookout: its middle, its turn, half its length and width, how high its boards lie (over the road). */
-export const MIRADOR = { x: -107, z: -7.5, rot: -Math.PI / 2, a: 2, b: 1.5, top: 0.5 };
-/** Stone posts across the ends of the two streets (x, z): one goes round them. */
-export const POSTS: P2[] = [[-109.15, -12.0], [-109.2, -10.3], [-109.15, -4.75], [-109.25, -3.6], [-109.1, -58.4], [-109.2, -56.6], [-109.1, -54.8], [-109.2, -53.0], [-109.15, -51.4]];
 const ROAD = 0.02;
 // what lies loose over the asphalt: it goes out in crumbs towards its edge (how much of it: the colour's first number)
 MORE["w-drift"] = { surf: "sascab", env: 0.1, bump: 0.9, more: { key: "w-drift", alb: "{ float cv = vColor.r, cr = (gH - .4) * .5 + (mn(vW.xz * 6.) - .5) * .5 + (mn(vW.xz * 23.) - .5) * .45; if (cv + cr * .75 < .5) discard; alb = mix(alb * .72, alb, smoothstep(.5, .85, cv + cr * .5)) / max(vColor.rgb, vec3(.02)); }" } };
-MORE["w-blown"] = { surf: "sand", env: 0.1, bump: 0.9, more: { key: "w-blown", alb: "{ float cv = vColor.r, cr = (mn(vW.xz * vec2(1.4, 4.)) - .5) * .7 + (mn(vW.xz * 13.) - .5) * .4 + (mn(vW.xz * 41.) - .5) * .3; if (cv + cr * .8 < .5) discard; alb = alb * 1.05 / max(vColor.rgb, vec3(.02)); }" } };
 
 export function buildEnds(k: Kit) {
   const M = MIRADOR, wood = (s: number): RGB => [WOOD[0] * s * 1.05, WOOD[1] * s, WOOD[2] * s * 0.95];
@@ -34,9 +30,8 @@ export function buildEnds(k: Kit) {
   // the posts: limestone, cut round, their heads worn
   POSTS.forEach(([x, z], i) => { const h = 0.62 + 0.1 * n3(i * 3.1, 5, 5); lump(k, x, -0.08, z, 0.33, h + 0.08, 0.33, i * 1.3, 4100 + i, { round: 0.2, plan: 1, rough: 0.45, seg: 18, lm: 11, tilt: [(n3(i, 1, 2) - 0.5) * 0.12, (n3(i, 2, 7) - 0.5) * 0.12] }); });
   // the asphalt's edge: long flat stones, some sunk, some gone; open where the path begins
-  const edge = (z0: number, z1: number, gap: P2 | null, seed: number) => { let z = z0; for (let i = 0; z < z1; i++) { const l = 0.55 + 0.5 * n3(i * 2.3, seed, 3); if (!(gap && z + l / 2 > gap[0] && z + l / 2 < gap[1]) && n3(i * 5.7, seed, 9) > 0.2) lump(k, -112.1 + (n3(i, seed, 1) - 0.5) * 0.12, -0.12, z + l / 2, 0.34, 0.2 + 0.05 * n3(i, seed, 4), l - 0.03, (n3(i, seed, 6) - 0.5) * 0.09, seed + i, { round: 0.22, rough: 0.8, seg: 16, lm: 8, tilt: [(n3(i, 3, seed) - 0.5) * 0.06, (n3(i, 8, seed) - 0.5) * 0.08] }); z += l; } }; edge(-12.95, -3.1, [-8.1, -5.1], 4200); edge(-59.4, -50.6, null, 4300);
+  const edge = (z0: number, z1: number, gap: P2 | null, seed: number) => { let z = z0; for (let i = 0; z < z1; i++) { const l = 0.55 + 0.5 * n3(i * 2.3, seed, 3); if (!(gap && z + l / 2 > gap[0] && z + l / 2 < gap[1]) && n3(i * 5.7, seed, 9) > 0.2) lump(k, -112.1 + (n3(i, seed, 1) - 0.5) * 0.12, -0.12, z + l / 2, 0.34, 0.2 + 0.05 * n3(i, seed, 4), l - 0.03, (n3(i, seed, 6) - 0.5) * 0.09, seed + i, { round: 0.22, rough: 0.8, seg: 16, lm: 8, tilt: [(n3(i, 3, seed) - 0.5) * 0.06, (n3(i, 8, seed) - 0.5) * 0.08] }); z += l; } }; edge(-12.95, -3.1, [-8.1, -5.1], 4200);
   // white stone from the path over the road, sand over the other
   const lay = (mat: string, x0: number, z0: number, x1: number, z1: number, c: number, y: number, f: (x: number, z: number) => number) => { const nx = Math.round((x1 - x0) / c), nz = Math.round((z1 - z0) / c), P: V3[][] = [], cols: number[] = []; for (let j = 0; j <= nz; j++) { const r: V3[] = []; for (let i = 0; i <= nx; i++) { const x = x0 + ((x1 - x0) * i) / nx, z = z1 - ((z1 - z0) * j) / nz, v = Math.max(0, Math.min(1, f(x, z))); r.push([x, y + 0.014 * v, z]); cols.push(v, v, v); } P.push(r); } k.grid(mat, P, { cols, lm: 6, noCast: true }); };
   const path: P2[] = [[-111.4, -6.6], ...SACBE.slice(1)]; lay("w-drift", -112.15, -12.6, -106.2, -2.9, 0.3, ROAD + 0.004, (x, z) => { const e = ss(-107.2, -111.9, x + (noise(x * 0.7, z * 0.9) - 0.5) * 2.4); return Math.max(ss(3.4, 0.9, segment(x, z, path) + (noise(x * 1.3, z * 1.3) - 0.5) * 1.2), ss(-110.9, -112, x) * 0.62) * 0.95 * e; });
-  lay("w-blown", -112.15, -59.3, -104.5, -50.7, 0.3, ROAD + 0.004, (x, z) => { const e = ss(-105, -111.8, x + (noise(x * 0.5, z * 0.4 + 9) - 0.5) * 5); return e * (0.35 + 0.65 * ss(-52, -58.5, z + (noise(x * 0.4, z * 0.4) - 0.5) * 4)); });
 }

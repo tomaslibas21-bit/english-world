@@ -3,25 +3,58 @@
 import * as THREE from "three";
 import { rng, type Kit } from "../kit";
 import { looseMaterial, type Look } from "../materials";
+import { makeSeabirds } from "../air";
 import { makeSigns } from "../town/signs";
-import { buildCastillo } from "./castillo";
+import { TIERS, buildCastillo, slope } from "./castillo";
 import { buildEnds } from "./ends";
+import { SPRIG } from "../green/leaves";
+import { BUSHES } from "../green/shrubs";
+import { plant, type Beds } from "./green";
 import { makeIguanas, type Spot } from "./iguana";
+import { lying, type Lie } from "./lie";
 import { RU, base } from "./plan";
 import { buildPoint, washes } from "./point";
-import { BOARDS, buildSite } from "./site";
-import type { Life, WestHost } from "./west";
+import { BOARDS, FIG, buildSite } from "./site";
+import { breathe, type Life, type WestHost } from "./west";
 /** Everything that stands still (it has a place in the light map), in steps. */
-export function* buildRuins(k: Kit): Generator<void> { const at = (fn: () => void) => k.at(RU.x, base(RU.x, RU.z + 8), RU.z, 0, fn); BOARDS.length = 0; at(() => buildCastillo(k)); yield; at(() => buildPoint(k)); yield; at(() => buildSite(k)); yield; buildEnds(k); }
+export function* buildRuins(k: Kit): Generator<void> {
+  // (each step in the ruins' own frame: another place may build its own between two)
+  BOARDS.length = 0; for (const part of [buildCastillo(k), buildPoint(k), buildSite(k)]) for (let more = true; more; ) { k.at(RU.x, base(RU.x, RU.z + 8), RU.z, 0, () => { more = !part.next().done; }); yield; } buildEnds(k);
+}
 /** Where the iguanas lie, in the ruins' own metres: Pepe on his stone, one on the kerb, one on the platform (as the game has them), one high on the first terrace, one on the old wall by the sea. (`rot`: 0 looks to +x) */
-const LIE: [number, number, number, number, number, number, number][] = [[RU.rock.x + 0.05, 0.6, RU.rock.z, 0.5, 1.3, 0, 0], [5.4, 0.41, RU.n - 0.3, Math.PI, 1.05, 1.2, 1], [RU.platform.x - 1.6, RU.platform.h, RU.platform.z - 1.7, 2.2, 0.95, 0, 2], [4.3, 3.1, 1.1, 0.1, 1.1, 1.0, 0], [-4.6, 1.2, 3.0, 2.4, 1.0, 0, 1]];
+const LIE: [number, number, number, number, number, number, number][] = [[RU.rock.x + 0.05, 0.6, RU.rock.z, 0.5, 1.45, 0, 0], [5.4, 0.41, RU.n - 0.3, Math.PI, 1.05, 1.2, 1], [RU.platform.x - 1.6, RU.platform.h, RU.platform.z - 1.7, 2.2, 0.95, 0, 2], [4.3, 3.1, 1.1, 0.1, 1.1, 1.0, 0], [-4.6, 1.2, 3.0, 2.4, 1.0, 0, 1]];
 /** Iguanas, boards, the painter's canvas, foam: what moves or is drawn its own way. */
 export async function ruinsLife(h: WestHost, look: Look, k: Kit): Promise<Life> {
-  const group = new THREE.Group(), y0 = base(RU.x, RU.z + 8), pc = h.tier === "pc"; group.add(washes(h.tier, look.time, h.sky), makeSigns(h.tier, BOARDS, pc ? 1024 : 512), canvas(pc));
-  const on = (x: number, z: number, most: number) => { let y = -9; for (const p of k.pieces) for (let i = 0; i < p.pos.length; i += 3) if (Math.hypot(p.pos[i] - x, p.pos[i + 2] - z) < 0.16 && p.pos[i + 1] < most + 0.35) y = Math.max(y, p.pos[i + 1]); return y; };
-  const spots: Spot[] = LIE.map(([x, y, z, rot, size, roam, tint]) => { const X = RU.x + x, Z = RU.z + z, top = on(X, Z, y0 + y); return { x: X, z: Z, y: (top > y0 + y - 0.3 ? top : y0 + y) - 0.015, h: Math.atan2(Math.cos(rot), Math.sin(rot)), size, roam: roam || undefined, tint }; });
+  const group = new THREE.Group(), y0 = base(RU.x, RU.z + 8), pc = h.tier === "pc"; group.add(washes(h.tier, look.time, h.sky)); await breathe(); group.add(makeSigns(h.tier, BOARDS, pc ? 2048 : 1024)); await breathe(); group.add(canvas(pc)); await breathe(); group.add(book(pc), makeSeabirds(pc ? 6 : 4, new THREE.Vector3(-128, -13, -96), look.time)); await breathe();
+  const lie = lying(k); await breathe();
+  const spots: Spot[] = LIE.map(([x, y, z, rot, size, roam, tint]) => { const X = RU.x + x, Z = RU.z + z, top = lie(X, Z, y0 + y + 0.35); return { x: X, z: Z, y: (top > y0 + y - 0.4 ? top : y0 + y) - 0.01, h: Math.atan2(Math.cos(rot), Math.sin(rot)), size, roam: roam || undefined, tint }; });
   const pets = await makeIguanas(`${h.at}life${pc ? "" : "-s"}.bin`, h.tier, look.field, spots).catch((e) => { console.warn("iguanas", e); return null; }); if (pets) group.add(pets.group);
-  return { group, shade: pets?.shade, update(dt, cam, me) { if (Math.hypot(me.x - RU.x, me.z - RU.z) < 60) pets?.update(dt, cam, me); }, dispose() { pets?.dispose(); } };
+  return { group, grow: (B, r) => { greenery(B, r, lie); lie.done(); }, shade: pets?.shade, update(dt, cam, me) { if (Math.hypot(me.x - RU.x, me.z - RU.z) < 60) pets?.update(dt, cam, me); }, dispose() { pets?.dispose(); } };
+}
+/** What grows between the stones: tufts in the joints and on the terraces, ferns where it is damp, agaves and aloes on the rock, sea grape towards the beach. */
+BUSHES.tuft ??= { w: 0.2, h: 0.3, leaf: [SPRIG.grass], size: 0.4, n: 15, up: 0.95, wide: 0.7 };
+function greenery(B: Beds, r: () => number, lie: Lie) {
+  const put = (k: string, x: number, z: number, s: number, most = 99, sink = 0.03, y?: number) => { if (k === "tuft" && s < 0.4) s *= 2.6; const X = RU.x + x, Z = RU.z + z, h = y ?? lie(X, Z, most); if (h < -0.05 || h < -50) return; plant(B, k, { p: [X, h - sink, Z], yaw: r() * 6.28, s: [s * (0.85 + r() * 0.3), s * (0.8 + r() * 0.4), s * (0.85 + r() * 0.3)], tint: [0.82 + r() * 0.3, (r() - 0.35) * 0.3], lean: [(r() - 0.5) * 0.2, (r() - 0.5) * 0.2] }); }, pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
+  // the terraces: along the foot of what stands on them, and out at their edges
+  TIERS.forEach((t, i) => { const u = TIERS[i + 1] ?? { x: 3.1, z0: -6, z1: -1.86 }, n = 26 - i * 6; for (let q = 0; q < n; q++) { const s = r() < 0.5 ? -1 : 1, foot = r() < 0.65, z = t.z0 + 0.15 + r() * (t.z1 - t.z0 - 0.3), x = s * (foot ? u.x + 0.13 + r() * 0.12 : t.x - 0.1 - r() * 0.25); if (i === 2 && z > -1.7) continue; put(r() < 0.7 ? pick(["tuft", "tuft", "reed"]) : pick(["fern", "green", "lantana"]), x, z, 0.16 + r() * 0.2, t.y1 + 0.4); } for (let q = 0; q < n * 0.5; q++) { const x = (r() - 0.5) * 2 * (t.x - 0.2); if (Math.abs(x) > 2.45 && i < 2) put(r() < 0.8 ? pick(["tuft", "reed", "tuft"]) : "lantana", x, r() < 0.6 ? u.z1 + 0.14 : t.z1 - 0.14, 0.15 + r() * 0.17, t.y1 + 0.4); if (i < 2) put(pick(["tuft", "fern", "reed"]), x, u.z0 - 0.16, 0.18 + r() * 0.2, t.y1 + 0.4); } });
+  // the roof and the crest, the gateway's top, the shrine
+  for (let q = 0; q < 13; q++) put(q % 4 === 3 ? "green" : q % 4 ? "tuft" : "reed", (r() - 0.5) * 5.8, -5.8 + r() * 3.8, 0.2 + r() * 0.24); for (let q = 0; q < 9; q++) put(q % 4 === 1 ? "lantana" : q % 4 ? "tuft" : "reed", 10.5 + (r() - 0.5) * 1.2, RU.gate + (r() - 0.5) * 3, 0.18 + r() * 0.24); for (let q = 0; q < 9; q++) { const a = r() * 6.28; put(pick(["reed", "reed", "aloe"]), -8.4 + Math.cos(a) * 2.2, -8 + Math.sin(a) * 2.2, 0.2 + r() * 0.2); }
+  // the stairs: at both sides, a few in between; along the balustrades' feet
+  for (let q = 0; q < 26; q++) { const z = -0.2 + r() * 5.4, x = (r() < 0.8 ? (r() < 0.5 ? -1 : 1) * (1.52 + r() * 0.12) : (r() - 0.5) * 2.4); put("tuft", x, z, 0.4 + r() * 0.35, slope(z) + 0.5, 0.02); } for (const s of [-1, 1]) for (let q = 0; q < 6; q++) put(pick(["reed", "fern", "lantana"]), s * (2.42 + r() * 0.15), 3.2 + r() * 2.2, 0.25 + r() * 0.25, 1.6);
+  // walls: on top, along their feet inside and outside
+  const W: [number, number, number, number][] = [[RU.e, 9.2, RU.e + 1.4, 18], [RU.w - 1.4, RU.s, RU.e, 18], [RU.w - 1.4, 4.8, RU.w, 16.4], [RU.e, -9, RU.e + 1.4, 5.6]]; for (const [x0, z0, x1, z1] of W) { const long = Math.max(x1 - x0, z1 - z0), X = x1 - x0 > z1 - z0; for (let q = 0; q < long * 1.1; q++) put(pick(["tuft", "tuft", "reed", "fern", "green", "tuft"]), x0 + 0.2 + r() * (x1 - x0 - 0.4), z0 + 0.2 + r() * (z1 - z0 - 0.4), 0.17 + r() * 0.22); for (let q = 0; q < long * 1.5; q++) { const s = r() < 0.6 ? -1 : 1, x = X ? x0 + r() * (x1 - x0) : s < 0 ? x0 - 0.12 - r() * 0.15 : x1 + 0.12 + r() * 0.15, z = X ? (s < 0 ? z0 - 0.12 - r() * 0.15 : z1 + 0.12 + r() * 0.15) : z0 + r() * (z1 - z0); if (Math.abs(x - 10.5) < 1.2 && Math.abs(z - RU.gate) < 1.6) continue; if (Math.hypot(x - RU.bench.x, z - RU.bench.z) < 1.2) continue; put(pick(["tuft", "fern", "reed", "tuft", "lantana", "aloe", "tuft"]), x, z, 0.24 + r() * 0.26, 0.9, 0.03, lie(RU.x + x, RU.z + z, 0.7) > -50 ? undefined : base(RU.x + x, RU.z + z)); } }
+  // the rock behind the kerb and by the sea; sea grape at the beach's side
+  for (let q = 0; q < 74; q++) { const s = r() < 0.5 ? -1 : 1, x = s * (2.7 + r() * 9), z = 1.9 + r() * 2.6; put(pick(["reed", "tuft", "tuft", "aloe", "agave", "lantana", "green", "fern"]), x, z, 0.3 + r() * 0.38, 2.4, 0.05); } for (let q = 0; q < 40; q++) { const x = (r() - 0.5) * 24, z = -13 + r() * 13; if (Math.abs(x) < 6.7 && z > -8.3) continue; if (lie(RU.x + x, RU.z + z, 2) < 0.55) continue; put(pick(["tuft", "aloe", "reed", "tuft", "agave"]), x, z, 0.22 + r() * 0.28, 2.2, 0.05); }
+  plant(B, "laurel0", { p: [RU.x + FIG.x, base(RU.x, RU.z + 8) + FIG.y - 0.1, RU.z + FIG.z], yaw: 1.1, s: [0.46, 0.42, 0.46], lean: [0.1, -0.04], tint: [0.95, 0.02] });
+  for (const [x, z, s] of [[12.5, 4.0, 0.85], [13.2, 5.0, 0.62], [12.7, 15.0, 0.95], [13.6, 16.3, 0.8], [12.6, 17.4, 1.0], [12.4, 2.4, 0.7], [-13.4, 3.6, 0.9], [-12.0, 3.4, 0.7]]) put("grape", x, z, s, 1.8, 0.05, Math.max(base(RU.x + x, RU.z + z), lie(RU.x + x, RU.z + z, 1.8)));
+}
+/** What visitors have written into the custodian's book: names, a line or two, a date, each in another hand. */
+function book(pc: boolean): THREE.Mesh {
+  const W = pc ? 512 : 256, H = Math.round(W * 0.6), S = W / 512, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d")!, r = rng(5), T = ["¡Qué vista!", "Volveremos.", "Gracias, don Efraín", "Desde Oaxaca, con cariño", "El mar, el viento, Pepe", "24 escalones, los conté", "Una tarde perfecta", "Ana y Luis", "Familia Pech", "Mérida, Yucatán", "Precioso todo"]; x.strokeStyle = "rgba(90,120,160,.35)"; x.lineWidth = S;
+  for (const p of [0, 1]) { const x0 = p * 256 + 22; for (let i = 0; i < 11; i++) { x.beginPath(); x.moveTo(x0 * S, (36 + i * 24) * S); x.lineTo((x0 + 212) * S, (36 + i * 24) * S); x.stroke(); if (p && i > 6) continue; if (i % 3 === 2 && r() < 0.6) continue; x.fillStyle = ["#1d2b5a", "#22201e", "#1d2b5a", "#5a1d2b"][Math.floor(r() * 4)]; x.font = `${(15 + r() * 5) * S}px 'Colibri Script', 'Segoe Script', cursive`; x.save(); x.translate((x0 + 4 + r() * 20) * S, (32 + i * 24) * S); x.rotate((r() - 0.6) * 0.05); x.fillText(T[(i + p * 5) % T.length], 0, 0, 190 * S); x.restore(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const P: number[] = [], U: number[] = [], I: number[] = []; for (const s of [-1, 1]) { const o = P.length / 3; for (let j = 0; j < 2; j++) for (let i = 0; i <= 8; i++) { const a = (i / 8) * 0.262, X = s < 0 ? -0.262 + a : a, z = j ? -0.158 : 0.158, u = Math.abs(X); P.push(X, (0.17 - z) * 0.4663 + 0.0145 + 0.02 * Math.sin(Math.min(1, u / 0.1) * 1.57) * (1 - u * 1.6), z); U.push(0.5 + X / 0.53, j); } for (let i = 0; i < 8; i++) { const a = o + i; I.push(a, a + 1, a + 9, a + 1, a + 10, a + 9); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, looseMaterial({ tier: pc ? "pc" : "phone" }, { map: t, transparent: true, depthWrite: false, roughness: 0.9, envMapIntensity: 0.3 }));
+  o.receiveShadow = true; const a = -2.34 + 0.04, B = RU.table; o.position.set(RU.x + B.x - 0.245 * Math.cos(0.04), base(RU.x, RU.z + 8) + 0.812, RU.z + B.z + 0.245 * Math.sin(0.04)); o.rotation.y = a; o.name = "real-w-book"; return o;
 }
 /** What the painter has on her easel: the temple before the sea, in quick strokes. */
 function canvas(pc: boolean): THREE.Mesh {

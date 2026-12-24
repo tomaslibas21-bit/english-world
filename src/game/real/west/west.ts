@@ -28,20 +28,22 @@ export interface West { group: THREE.Group; /** what throws a shade near the lea
 
 const load = (url: string) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
 /** Between two pieces of work: lets a picture through. */
-export const breathe = () => { const now = performance.now(), t = now - began; most = Math.max(most, t); all += t; return new Promise<void>((ok) => setTimeout(() => { began = performance.now(); ok(); }, 0)); };
-let began = 0, most = 0, all = 0;
+export const breathe = () => { const now = Date.now(), t = now - began; most = Math.max(most, t); all += t; if (import.meta.env.DEV) L.push(Math.round(t)); return new Promise<void>((ok) => setTimeout(() => { began = Date.now(); ok(); }, 0)); };
+let began = 0, most = 0, all = 0; const L: number[] = []; export const pieces = () => L;
 /** The longest piece of work without a pause, and all of it (ms). */
 export const slices = () => [Math.round(most), Math.round(all)];
 export async function createWest(h: WestHost): Promise<West> {
-  const { renderer: r, tier } = h, pc = tier === "pc", [field, ...lights] = await Promise.all([h.field ? load(h.field) : null, ...PARTS.map((p) => (h.light ? load(h.light(p)) : null))]); began = performance.now(); for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
+  const { renderer: r, tier } = h, pc = tier === "pc", [field, ...lights] = await Promise.all([h.field ? load(h.field) : null, ...PARTS.map((p) => (h.light ? load(h.light(p)) : null))]); began = Date.now(); for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   const surfaces = { ...h.look.surfaces }; for (const n of WEST_SURFACES) { Object.assign(surfaces, paintSurfaces(r, pc ? 1024 : 512, [n])); await breathe(); }
-  const F: Field | null = field ? { map: field, at: WEST_FIELD } : null, look: Look = { ...h.look, surfaces, field: F ?? undefined }, cover = paint(); groundMaterial(cover); await breathe();
+  const F: Field | null = field ? { map: field, at: WEST_FIELD } : null, look: Look = { ...h.look, surfaces, field: F ?? undefined }, cover = await paint(breathe); groundMaterial(cover); await breathe();
   const kits: Record<Part, Kit> = { cenote: new Kit(), ruins: new Kit() }, group = new THREE.Group(); group.name = "real-west"; buildGround(kits); buildCenote(kits.cenote); await breathe(); for (const _ of buildRuins(kits.ruins)) await breathe();
   const view = new View(Object.values(kits), WEST.x0, WEST.z0, WEST.x1 + 2, WEST.z1); view.posts.length = Math.min(view.posts.length, 400);
-  for (const [i, p] of PARTS.entries()) { kits[p].pack(2048); const mats = materials({ ...look, lightMap: lights[i] }); group.add(...kits[p].build(mats, 2048, 32).children); await breathe(); }
+  // (into meshes: one for each material in each field of 32 m, a few at a time)
+  for (const [i, p] of PARTS.entries()) { kits[p].pack(2048); await breathe(); const mats = materials({ ...look, lightMap: lights[i] }), by = new Map<string, Kit["pieces"]>(); for (const q of kits[p].pieces) { let x = 0, z = 0; const n = q.pos.length / 3; for (let j = 0; j < q.pos.length; j += 3) { x += q.pos[j]; z += q.pos[j + 2]; } const at = `${q.mat}@${Math.floor(x / n / 32)},${Math.floor(z / n / 32)}`; (by.get(at) ?? by.set(at, []).get(at)!).push(q); } for (const L of by.values()) { const part = new Kit(); part.pieces = L; group.add(...part.build(mats, 2048, 32).children); if (Date.now() - began > 25) await breathe(); } await breathe(); }
   const own = h.own ?? sheets(r, pc), L = { tier, time: h.look.time, field, at: WEST_FIELD }, lives = [await cenoteLife(h, look), await ruinsLife(h, look, kits.ruins)]; const shade = new THREE.Group(); for (const l of lives) { group.add(l.group); if (l.shade) shade.add(l.shade); }
   const plants = await buildGreen(r, L, own, (B, q) => { for (const l of lives) l.grow?.(B, q); }), blades = makeBlades(L, own.sheet, cover); group.add(plants.group, blades); group.updateMatrixWorld(true);
   const detail = new Detail(tier, group), bright = field ? brightness(field) : () => 2.7; let shaded = false;
+  if (!import.meta.env.DEV) for (const k of Object.values(kits)) k.pieces = []; /* (they are on the graphics card now; only the light's making asks for them) */
   return { group, shade, kits, plants, detail, view, field: F, bright, surfaces, surfaceOf: (m) => surfacesFor([m])[1] ?? "plain", far: (on) => plants.far(on), update(dt, cam, me) {
     detail.update(cam.position); plants.update(cam, undefined, dt); for (const l of lives) l.update?.(dt, cam, me);
     // (its plants stand ready for the sun's fine picture only when one is about to be taken)

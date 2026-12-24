@@ -18,7 +18,8 @@ const both = (a: Shape, b: Shape): Shape => { const o = a.p.length / 3; a.p.push
 export const sheets = (r: THREE.WebGLRenderer, pc: boolean): { sheet: Sheet; barks: Record<string, SurfaceTextures> } => { const b = paintSurfaces(r, pc ? 1024 : 512, ["barkSmooth", "barkRidged", "barkPalm"]); return { sheet: sprigs(r, pc ? 512 : 256), barks: { smooth: b.barkSmooth, ridged: b.barkRidged, palm: b.barkPalm } }; };
 /** Places for plants, by kind: a tree ("mango0"), a palm ("palm1"), a bush of green/shrubs.ts ("dark") or a clump ("fern"). */
 export type Beds = Map<string, Place[]>;
-export const plant = (B: Beds, k: string, p: Place) => { (B.get(k) ?? B.set(k, []).get(k)!).push(p); };
+/** (nothing grows on the roads out of town and their turnouts) */
+export const plant = (B: Beds, k: string, p: Place) => { if (outWest(p.p[0], p.p[2], 0.5) || turnout(p.p[0], p.p[2], 0.2)) return; (B.get(k) ?? B.set(k, []).get(k)!).push(p); };
 const PC = ["mango0", "mango1", "laurel0", "almond0", "grape0"];
 
 export async function buildGreen(renderer: THREE.WebGLRenderer, L: Light, own: { sheet: Sheet; barks: Record<string, SurfaceTextures> }, more: (B: Beds, r: () => number) => void): Promise<Plants> {
@@ -43,7 +44,7 @@ export async function buildGreen(renderer: THREE.WebGLRenderer, L: Light, own: {
   for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = 7.9 + r() * 3.4, [x, z] = polar(a, d); if (inGap(a, 0.12) || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.36 || Math.abs(z - CEN.z) < 2.6 || segment(x, z, TRAIL) < 0.7 || Math.hypot(x - HUT.x, z - HUT.z) < 3.4 || Math.hypot(x - SIGN.x, z - SIGN.z) < 1.8) continue; const back = Math.cos(a) < 0.1; low(back ? pick(["fern", "monstera", "fern", "palmlet", "heliconia"]) : pick(["fern", "monstera", "heliconia", "fern", "lantana"]), x, z, 0.55 + r() * 0.55); }
   // ---- palms: at the water, leaning over it; among the ruins' stones
   PALMS.forEach(([x, z, h, a, l], i) => plant(B, "palm" + (i % 2), { p: [x, base(x, z) - 0.06, z], yaw: -a, s: [1, h / 8.6, 1], lean: [Math.cos(a) * l * 0.75, Math.sin(a) * l * 0.75], tint: tint() }));
-  for (const [i, [x, z, h, a]] of ([[-6, 3, 9.5, -2.2], [6.8, 4.2, 8.5, -0.9], [8.2, -5, 10, -1.2], [-10.2, -3, 8, -2.6], [RU.palm[0], RU.palm[1], 9, 2.4], [-3.4, RU.s + 3.2, 8.5, 1.3], [9, RU.s + 2.9, 9.5, 0.9]] as const).entries()) plant(B, "palm" + (i % 2), { p: [RU.x + x, base(RU.x + x, RU.z + z) - 0.06, RU.z + z], yaw: -a, s: [1, h / 8.6, 1], lean: [Math.cos(a) * 0.1, Math.sin(a) * 0.1], tint: tint() });
+  for (const [i, [x, z, h, a]] of ([[-6, 3, 9.5, -2.2], [8.9, 0.6, 8.5, -0.9], [8.2, -5, 10, -1.2], [-10.2, -3, 8, -2.6], [RU.palm[0], RU.palm[1], 9, 2.4], [-3.4, RU.s + 3.2, 8.5, 1.3], [9, RU.s + 2.9, 9.5, 0.9]] as const).entries()) plant(B, "palm" + (i % 2), { p: [RU.x + x, base(RU.x + x, RU.z + z) - 0.06, RU.z + z], yaw: -a, s: [1, h / 8.6, 1], lean: [Math.cos(a) * 0.1, Math.sin(a) * 0.1], tint: tint() });
   more(B, r);
   // ---- made: as the town's plants are (plants.ts), two versions of leaves and a picture for afar
   const NEAR = pc ? 26 : 11, MID = pc ? 62 : 32; for (const [k, places] of B) {

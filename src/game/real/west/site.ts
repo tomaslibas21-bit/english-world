@@ -30,24 +30,27 @@ function stretch(k: Kit, x0: number, z0: number, x1: number, z1: number, hs: num
   const n = Math.round((x1 - x0) * (z1 - z0) * 0.95), r = rand(seed + 77); for (let i = 0; i < n; i++) { const x = x0 + 0.22 + r() * (x1 - x0 - 0.44), z = z0 + 0.22 + r() * (z1 - z0 - 0.44), w = 0.24 + r() * 0.26; lump(k, x, at(x, z) - 0.17, z, w, w * (0.55 + r() * 0.3), w * (0.6 + r() * 0.4), r() * 6.3, seed + 200 + i, { seg: 10, lm: 5, rough: 1.2 }); }
 }
 
-export function buildSite(k: Kit) {
+export function* buildSite(k: Kit): Generator<void> {
   const q = rand(923), R = RU, top = R.s + 1.4, g1 = R.gate + R.gateHalf + 0.6, g0 = R.gate - R.gateHalf - 0.6;
   // ---- the walls, as high as the game has each stretch of them (in the game's order)
   const e = Array.from({ length: 4 }, () => 1.3 + q() * 0.7).reverse(), s = Array.from({ length: 11 }, (_, i) => (i === 4 || i === 8 ? 0.75 + q() * 0.2 : 1.2 + q() * 0.8)).reverse(), w = Array.from({ length: 6 }, (_, i) => (i === 3 ? 0.8 : 1.1 + q() * 0.8)).reverse();
-  stretch(k, R.e, g1 - 0.05, R.e + 1.4, top, e, "z", g1, (top - g1) / 4, 3000); stretch(k, R.w - 1.4, R.s, R.e + 0.06, top, s, "x", R.w - 1.4, (R.e + 1.4 - R.w + 1.4) / 11, 3040); stretch(k, R.w - 1.4, R.n - 0.6, R.w, R.s + 0.06, w, "z", R.n - 0.6, (top - R.n + 0.6) / 6, 3080);
+  stretch(k, R.e, g1 - 0.05, R.e + 1.4, top, e, "z", g1, (top - g1) / 4, 3000); yield; stretch(k, R.w - 1.4, R.s, R.e + 0.06, top, s, "x", R.w - 1.4, (R.e + 1.4 - R.w + 1.4) / 11, 3040); yield; stretch(k, R.w - 1.4, R.n - 0.6, R.w, R.s + 0.06, w, "z", R.n - 0.6, (top - R.n + 0.6) / 6, 3080);
+  yield;
   // (north of the gateway the old wall goes on down over the rocks to the sea)
   stretch(k, R.e, -9.8, R.e + 1.4, g0 + 0.05, [1.9, 1.35, 1.75, 1.0, 1.6, 0.85, 1.45], "z", -9.8, 2.24, 3120, -0.5);
+  yield;
   // ---- the kerb over the shore
   for (const [k0, k1] of [[R.w, -2.3], [2.3, R.e]]) { const n = Math.round((k1 - k0) / 1.75), len = (k1 - k0) / n; for (let i = 0; i < n; i++) { const h = 0.36 + q() * 0.12; lump(k, k0 + (i + 0.5) * len, 0.2 + h / 2 - 0.52, R.n - 0.3, len - 0.02, 0.54, 0.66, (n3(i, 3, k0) - 0.5) * 0.05, 3200 + i + Math.round(k0 * 10), { round: 0.2, rough: 0.7, tilt: [0, (n3(i, 9, k0) - 0.5) * 0.05], seg: 20, lm: 9 }); } }
-  gateway(k, g0, g1);
+  yield; gateway(k, g0, g1); yield;
   // ---- flagstones: from the gateway to the stairs, a branch to the stela
   const flags = (ax: number, az: number, bx: number, bz: number, seed: number, wide = 0) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.92)), r = rand(seed); for (let i = 0; i <= n; i++) for (const o of wide ? [-0.42, 0.42] : [0]) { if (r() < 0.1) continue; const l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, x = ax + ((bx - ax) * i) / n + nx * o + (r() - 0.5) * 0.28, z = az + ((bz - az) * i) / n + nz * o + (r() - 0.5) * 0.28; lump(k, x, -0.075, z, 0.62 + r() * 0.34, 0.12, 0.58 + r() * 0.3, r() * 3, seed + i * 3 + Math.round(o), { round: 0.34, seg: 12, rough: 0.8, tilt: [(r() - 0.5) * 0.05, (r() - 0.5) * 0.05], lm: 7 }); } };
   flags(R.e + 1.2, R.gate, 0.7, R.gate - 0.3, 3300, 1); flags(0, R.gate - 1.0, 0, R.stairs.foot + 0.5, 3360); flags(-0.9, R.gate + 0.5, R.stela.x + 1.6, R.stela.z - 1.6, 3390);
+  yield;
   // ---- the low platform: steps of old dances, waves along its sides
   const P = R.platform, a = P.w / 2; wall(k, rect(P.x - a + 0.06, P.z - a + 0.06, P.x + a - 0.06, P.z + a - 0.06), -0.1, { seed: 3400, worn: 0.05, damp: 0.5, joint: 0.04, lm: 10, courses: [{ h: 0.16, out: 0.03, len: [0.5, 0.9] }, { h: 0.26, out: -0.02 }, { h: 0.175, out: 0.07, len: [0.5, 0.95], tone: 1.05 }] }); paving(k, P.x - a + 0.0, P.z - a, P.x + a, P.z + a, () => P.h - 0.012, { seed: 3420, lm: 9, row: [0.5, 0.8], len: [0.5, 1.05], rough: 0.5 });
   { const W = P.w - 0.7, H = 0.23, f = (u: number, v: number) => waves(u / 0.42, v / H), z0 = P.z - a + 0.05, x1 = P.x + a - 0.05; carve(k, W, H, 0.021, 0.055, f, (u, v, out) => [P.x + W / 2 - u, 0.075 + v, z0 - out], { seed: 51, red: 0.4, worn: 0.5, lm: 14 }); carve(k, W, H, 0.021, 0.055, f, (u, v, out) => [x1 + out, 0.075 + v, P.z + W / 2 - u], { seed: 52, red: 0.3, worn: 0.6, lm: 14 }); }
   lump(k, P.x + a - 0.2, -0.1, P.z + a + 0.5, 0.92, 0.4, 0.92, 0.02, 3440, { round: 0.18, rough: 0.6, tilt: [0, 0], seg: 18, lm: 9 });
-  stela(k); things(k);
+  yield; stela(k); yield; things(k); roots(k); yield;
   // ---- fallen stones and drums
   const D = R.drums; lump(k, D[0][0], 0.05, D[0][1], 0.72, 0.62, 0.72, 0.5 + Math.PI / 2, 3500, { round: 0.12, plan: 1, lie: true, rough: 0.35, seg: 22, lm: 12, tilt: [0.02, 0] }); lump(k, D[1][0], -0.05, D[1][1], 0.75, 0.52, 0.75, 0.3, 3501, { round: 0.12, plan: 1, rough: 0.35, seg: 22, lm: 12, tilt: [0.03, 0.02] });
   for (const [x, y, z, b, h, d, r] of [[-3.4, -0.12, 14.6, 0.55, 0.36, 0.42, 0.4], [-6.3, -0.1, 15.9, 0.7, 0.42, 0.5, 1.7], [8.9, -0.12, 14.9, 0.62, 0.4, 0.46, 0.9], [8.2, -0.1, 15.7, 0.42, 0.3, 0.36, 2.2], [-12.2, -0.1, 12.6, 0.52, 0.34, 0.4, 0.2], [2.95, -0.1, 4.7, 0.6, 0.36, 0.44, 0.7], [-3.6, -0.2, 3.9, 0.8, 0.5, 0.6, 1.1], [5.2, -0.15, 3.6, 0.9, 0.6, 0.62, 0.2], [12.1, -0.12, 13.4, 0.7, 0.42, 0.5, 0.3], [12.6, -0.12, 14.2, 0.44, 0.3, 0.38, 1.3], [12.0, -0.12, 5.0, 0.62, 0.4, 0.5, 2.2]]) lump(k, x, y, z, b, h, d, r, 3520 + Math.round(x * 7), { lm: 8, rough: 1.2, seg: 16 });
@@ -60,7 +63,7 @@ export function buildSite(k: Kit) {
 function gateway(k: Kit, g0: number, g1: number) {
   const x0 = RU.e - 0.06, x1 = RU.e + 1.46, z = RU.gate, half = RU.gateHalf, H = 1.98, up = [0.05, 0.22, 0.44, 0.68], O = { worn: 0.05, joint: 0.045, lm: 11 };
   for (const s of [-1, 1]) { const a = s < 0 ? g0 - 0.12 : z + half, b = s < 0 ? z - half : g1 + 0.12; wall(k, rect(x0, a, x1, b), -0.12, { ...O, seed: 3600 + s, damp: 0.8, courses: [{ h: 0.4, out: 0.04, len: [0.5, 0.8] }, { h: 0.34 }, { h: 0.33 }, { h: 0.35 }, { h: 0.34 }, { h: 0.34 }], dye: stucco(0.2) }); let y = H; up.forEach((u, i) => { wall(k, rect(x0, s < 0 ? a : z + half - u, x1, s < 0 ? z - half + u : b), y, { ...O, seed: 3610 + i * 2 + s, courses: [{ h: 0.27, len: [0.45, 0.8] }] }); const p0 = z + s * half - s * (i ? up[i - 1] : 0), p1 = z + s * half - s * u; k.rect("w-stone", [x0, y + 0.012, Math.min(p0, p1) - (s < 0 ? 0.08 : 0.0)], [x1 - x0, 0, 0], [0, 0, Math.abs(p1 - p0) + 0.08], { tint: [0.6, 0.56, 0.48], lm: 9 }); y += 0.27; }); }
-  const y = H + up.length * 0.27, a = g0 - 0.12, b = g1 + 0.12; k.rect("w-stone", [x0, y + 0.005, a], [x1 - x0, 0, 0], [0, 0, b - a], { tint: [0.6, 0.56, 0.5], lm: 8 }); const last = [{ h: 0.24, len: [0.8, 1.3] as [number, number] }, { h: 0.12, out: 0.07 }, { h: 0.52, out: -0.03, rough: 0.6 }, { h: 0.12, out: 0.06 }, { h: 0.19, out: 0.16, len: [0.45, 0.8] as [number, number], rough: 1.3, tone: 1.05 }], roof = (x: number, w: number) => y + 1.17 + (n3(x * 1.5, 7, w * 1.1) - 0.62) * 0.4;
+  const y = H + up.length * 0.27, a = g0 - 0.12, b = g1 + 0.12; k.rect("w-stone", [x0, y + 0.005, a], [x1 - x0, 0, 0], [0, 0, b - a], { tint: [0.6, 0.56, 0.5], lm: 8 }); const last = [{ h: 0.24, len: [0.8, 1.3] as [number, number] }, { h: 0.12, out: 0.07 }, { h: 0.52, out: -0.03, rough: 0.6 }, { h: 0.12, out: 0.06 }, { h: 0.19, out: 0.16, len: [0.45, 0.8] as [number, number], rough: 1.3, tone: 1.05 }], roof = (x: number, w: number) => y + 1.17 + (n3(x * 1.5, 7, w * 1.1) - 0.5) * 0.2;
   wall(k, rect(x0, a, x1, b), y, { ...O, seed: 3640, courses: last, top: roof, dye: stucco(0.4) }); paving(k, x0 - 0.1, a - 0.1, x1 + 0.1, b + 0.1, (x, w) => roof(x, w) - 0.03, { seed: 3650, row: [0.3, 0.5], len: [0.3, 0.6], rough: 1.8, lm: 7 });
   const W = b - a - 0.24, h = 0.5, n = Math.round(W / 0.5), f = signs(7), at = (u: number, v: number) => f((u / W) * n, v / h); for (const s of [1, -1]) carve(k, W, h, 0.021, 0.085, at, (u, v, out) => [s > 0 ? x1 + 0.0 + out : x0 - out, y + 0.37 + v, z + (s > 0 ? W / 2 - u : u - W / 2)], { seed: 60 + s, red: 0.55, blue: 0.3, worn: 0.45, lm: 20 });
 }
@@ -84,4 +87,12 @@ function things(k: Kit) {
   // the bench along the west wall, a basket of thread on it
   const N = R.bench; for (const z of [-0.6, 0.6]) lump(k, N.x, -0.08, N.z + z, 0.42, 0.42, 0.34, 0, 3800 + Math.round(z * 10), { round: 0.2, rough: 0.6, lm: 9, tilt: [0, 0] }); lump(k, N.x, 0.3, N.z, 0.54, 0.13, 1.74, 0, 3810, { round: 0.16, rough: 0.4, seg: 22, lm: 11, tilt: [0, 0] });
   k.at(N.x, 0.425, N.z + 0.5, 0, () => { const w = (r: number, i: number) => r * (1 + 0.016 * Math.cos(i * Math.PI)); k.lathe("thatch", 0, 0, 0, Array.from({ length: 10 }, (_, i): [number, number] => [w(0.15 + 0.05 * (i / 9), i), i * 0.021]), 26, m([0.95, 0.8, 0.55], 16)); k.lathe("thatch", 0, 0.185, 0, [[0.195, 0], [0.212, 0.012], [0.205, 0.028], [0.188, 0.02], [0.18, -0.03], [0, -0.06]], 26, m([0.62, 0.44, 0.3], 14)); for (const [x, z, c, r] of [[-0.09, 0.04, [0.68, 0.09, 0.05], 0.085], [0.075, 0.065, [0.8, 0.46, 0.05], 0.08], [0.016, -0.09, [0.03, 0.27, 0.24], 0.085]] as [number, number, RGB, number][]) k.lathe("cloth", x, 0.15, z, Array.from({ length: 9 }, (_, i): [number, number] => { const a = -1.571 + (i / 8) * Math.PI; return [Math.cos(a) * r * (1 + (i % 2) * 0.05), r + Math.sin(a) * r]; }), 14, m(c, 12)); });
+}
+
+/** A fig has seeded itself on the west wall: its roots have run over the stones down to the ground (the tree itself: ruins.ts). */
+export const FIG = { x: RU.w - 0.62, z: 12.1, y: 1.75 };
+function roots(k: Kit) {
+  const r = rand(4711), F = FIG, x1 = RU.w; for (let i = 0; i < 16; i++) { const s = i < 13 ? 1 : -1, z0 = F.z + (r() - 0.5) * 0.3, z1 = F.z + (i < 13 ? (i - 6) * 0.23 : (i - 14) * 0.4) + (r() - 0.5) * 0.3, face = s > 0 ? x1 + 0.03 : RU.w - 1.43, P: V3[] = [[F.x, F.y + 0.12, z0]], n = 11, big = 0.045 + r() * 0.05; let z = z0; const wa = r() * 9, wb = 0.09 + r() * 0.12; for (let j = 1; j <= n; j++) { const t = j / n; z = z0 + (z1 - z0) * Math.pow(t, 0.8) + wb * Math.sin(wa + t * 7) * t + (r() - 0.5) * 0.05; if (t < 0.25) P.push([F.x + (face - F.x) * (t / 0.25) * 0.96, F.y - 0.12 * t + 0.03, z]); else { const u = (t - 0.25) / 0.75; P.push([face + s * (0.012 + 0.03 * r() + Math.max(0, u - 0.86) * 2.4), F.y * (1 - u * 1.07) + 0.02, z]); } } k.tube("bark", P, (t) => big * (1 - 0.62 * Math.sqrt(t)) * (0.8 + 0.4 * n3(t * 9, i, 2)), 8, { tint: [0.74, 0.69, 0.6], lm: 10 });
+    if (r() < 0.6) { const q = P[6], e = z1 + (r() - 0.5) * 0.9; k.tube("bark", [q, [q[0] + s * 0.02, q[1] * 0.72, (q[2] * 2 + e) / 3], [q[0] + s * 0.015, q[1] * 0.4, (q[2] + e * 2) / 3], [q[0] + s * 0.05, -0.05, e]], (t) => big * 0.5 * (1 - 0.5 * t), 6, { tint: [0.74, 0.69, 0.6], lm: 9 }); } }
+  k.lathe("bark", F.x, F.y - 0.12, F.z, [[0.34, 0], [0.24, 0.1], [0.17, 0.26], [0.13, 0.5], [0.12, 0.75]], 12, { tint: [0.74, 0.69, 0.6], lm: 8 });
 }
