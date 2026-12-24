@@ -53,7 +53,7 @@ const label = (t: string): Draw => (g, w, h) => { g.fillStyle = "#1d5f5c"; g.fil
 const flat = (k: RoomSet["k"], i: number, x: number, y: number, z: number, rot: number, w: number, d: number, h: number) => k.at(x, y, z, rot, () => { const L = labels("cover").concat(labels("book")), q = labelTint(L[i % L.length]), a = (q[0] + q[1] + q[2]) / 3, c = q.map((v) => (v * 0.6 + a * 0.4) * 0.72) as typeof q; for (const Y of [0, h - 0.0035]) k.box("lacquer", 0, Y, 0, w, 0.0035, d, { tint: c, lm: 8, skip: Y ? "" : "b" }); k.box("lacquer", 0, 0, d / 2 - 0.002, w, h, 0.004, { tint: c, lm: 5, skip: "tb" }); k.box("plaster", 0, 0.0035, -0.003, w - 0.012, h - 0.007, d - 0.012, { tint: [0.86, 0.81, 0.69], lm: 5, skip: "tb" }); });
 
 export const library: RoomSpec = {
-  id: "library", face: "n", h: 4.2, views: { front: 32, back: 18 }, people, day: 13, exposure: 6.6, deep: -0.05, outside: 1.9, polish: 0.4, 
+  id: "library", face: "n", h: 4.2, views: { front: 32, back: 18 }, people, day: 13, exposure: 4.4, deep: -0.05, outside: 1.9, polish: 0.4, 
   build(R) {
     const { k, w, d, h } = R, lamp = (p: V3, q: number) => R.lamp(p, q, DAY), IN = [-w / 2, -d / 2, w / 2, d / 2], covers = labels("cover").concat(labels("book"));
     // ---- the shell: tall arched windows to the garden, two to the street
