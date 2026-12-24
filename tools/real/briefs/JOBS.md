@@ -24,7 +24,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: east and south | `town.md` | taken, 24 Dec 13:50 |
 | Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
 | Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
-| Surfing, second round: the surfer, the ride | `surf-2.md` | free |
+| Surfing, second round: the surfer, the ride | `surf-2.md` | taken, 24 Dec 14:20 |
 | What lies over the picture: talks, map, tasks, pages | `screens.md` | taken, 24 Dec 14:09 |
 | Play it through, from the first situation to the last | `playthrough.md` | taken, 24 Dec 14:10 |
 | Town: west | `town.md` | free |
