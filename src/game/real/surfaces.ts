@@ -3,7 +3,7 @@
 // relief as a normal map with its hollows' shade. Colours are kept as square roots (more steps in the darks).
 import * as THREE from "three";
 
-const NOISE = `
+export const NOISE = `
 float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h2(vec2 p){ float n = h1(p); return vec2(n, h1(p + n + 7.13)); }
 float vn(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
