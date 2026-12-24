@@ -5,7 +5,7 @@
 //   REAL_PORT=5402 node tools/real/expose.mjs [room,room]      (after a room has changed much; with the light that belongs to it)
 import fs from "node:fs";
 import { open } from "./browser.mjs";
-const AIM = 0.155, WAY = 0.72, FILE = "src/game/real/rooms/exposure.json", CAST = "src/game/real/rooms/white.json", USED = 0.7, plans = JSON.parse(fs.readFileSync("src/game/real/rooms/plans.json", "utf8")), names = process.argv[2], all = [...fs.readFileSync("src/game/real/rooms/index.ts", "utf8").matchAll(/^\s*"?([\w-]+)"?: \(\) => import/gm)].map((m) => m[1]).filter((id) => fs.existsSync(`public/real/rooms/${id}.webp`)), out = JSON.parse(fs.readFileSync(FILE, "utf8")), white = fs.existsSync(CAST) ? JSON.parse(fs.readFileSync(CAST, "utf8")) : {};
+const AIM = 0.155, WAY = 0.72, FILE = "src/game/real/rooms/exposure.json", CAST = "src/game/real/rooms/white.json", USED = 0.6, plans = JSON.parse(fs.readFileSync("src/game/real/rooms/plans.json", "utf8")), names = process.argv[2], all = [...fs.readFileSync("src/game/real/rooms/index.ts", "utf8").matchAll(/^\s*"?([\w-]+)"?: \(\) => import/gm)].map((m) => m[1]).filter((id) => fs.existsSync(`public/real/rooms/${id}.webp`)), out = JSON.parse(fs.readFileSync(FILE, "utf8")), white = fs.existsSync(CAST) ? JSON.parse(fs.readFileSync(CAST, "utf8")) : {};
 for (const id of names ? names.split(",") : all) {
   const { w, d, spawn } = plans[id], views = [[[spawn.x, 1.75, spawn.z + 0.5], [0, 1.3, -d / 2], 64], [[-w / 2 + 0.7, 1.95, d / 2 - 0.9], [w * 0.2, 0.9, -d * 0.25], 62], [[w / 2 - 0.7, 1.95, -d / 2 + 1.6], [-w * 0.2, 0.9, d * 0.2], 62]].map(([cam, look, fov]) => ({ cam, look, fov, w: 640, h: 360 }));
   try {
