@@ -8,12 +8,12 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 7.8 | 5 |  | the two people themselves: her legs and hips are drawn smooth, Mónica's trousers sit high; the room's new light has to arrive |
 | room gym | `room-gym.jpg` | review-14 | 7.8 | 5 |  | one person on the ring's edge instead of two; the letters stand to the right of the photograph's (the workout's photograph has them there); the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 7.6 | 4 |  | drops of spray are round and alike; the board without wear; skin a little pale |
-| room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 22:52 |  |
+| room post-office | `room-post-office.jpg` | review-14 | 7.3 | 4 | 22:52 | people and goods still a little toy-like; signs and letters on the wall thin; the back window blurred |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 7.3 | 4 | 23:13 | Doña Lupe's braid and parting are pale grey bands; her tray stays level but she holds it far out |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 7.7 | 4 |  | the tiles' pattern half as large again as on the photograph; the room less dark in its corners; Don Memo's white hair flickers from above |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 7.3 | 3 |  | shirt a little bright in the patch of sun, few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 7.9 | 4 |  | the lawn beside it is one even green without shade or blades |
-| room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 | 23:15 |  |
+| room clinic | `room-clinic.jpg` | review-14 | 6.9 | 4 | 23:15 | grey, even light under the ceiling; the terrazzo flickers grainy far off and hardly mirrors; faces of who waits |
 | room apartments | `room-apartments.jpg` | review-14 | 7.9 | 6 |  | the garden behind the left window is a turquoise house where the photograph has trees; the sheet over the sofa falls in stiff pleats; pale smudges until the new light is there |
 | room salon | `room-salon.jpg` | review-14 | 7.8 | 4 |  | the client at the nail table has a stiff arm and the lamp there is brass and thin; plaster smoother than theirs; the new light has to arrive |
 | room town-hall | `room-town-hall.jpg` | review-14 | 7.6 | 4 |  | the last light has to arrive; the painted ceiling is flat; people are stiff at the tables |
