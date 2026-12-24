@@ -20,3 +20,5 @@ The last light for both is in, `expose.mjs` was run with it. Checked: `check_roo
 
 Open, weakest first. Post office: the parcel shelves are still dark at the back; the stains on the lime wall repeat; the paper planes hang so high that only their lower half is in the first picture. Bank: the vault is pale behind the glass; the leaves on the iron columns' heads look like dark squares from
 close below; notes on the glass are blank on the tellers' side; many guests look at their phones.
+
+Walked into in the game itself, 24 Dec evening, on a phone (390 x 560): town hall, police, visitor centre, post office and bank all open in the new look, with their people. Not tried there: walking up to each person (only `reach.ts`).
