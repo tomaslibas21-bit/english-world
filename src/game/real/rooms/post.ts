@@ -16,7 +16,7 @@ const P = Math.PI, INK: RGB = [0.24, 0.012, 0.07];
 const people: Spot[] = [
   // (the game's two)
   { who: "rene", x: -1.8, z: -1.6, rot: P, move: "wait", t: 3, wear: { top: "#e9dcc0", bottom: "#4c5a66" } }, { who: "pili", x: -6.3, z: -1.5, rot: -P / 2, move: "wait", t: 1, wear: { top: "#e8efe6", bottom: "#8a5a44" } },
-  { who: "gael", x: 2.25, z: -4.45, rot: 0, move: "talkA", t: 2, wear: { top: "#f3efe6", bottom: "#2f3a44", hair: "#2b1d16", skin: "#b57c52" } }, { who: "maggie", x: 2.3, z: -2.25, rot: P, move: "talkB", t: 5, wear: { top: "#6f8fa0", bottom: "#eadfc9" } },
+  { who: "mark", x: 2.25, z: -4.45, rot: 0, move: "talkA", t: 2, wear: { top: "#f3efe6", bottom: "#2f3a44", hair: "#2b1d16", skin: "#b57c52" } }, { who: "maggie", x: 2.3, z: -2.25, rot: P, move: "talkB", t: 5, wear: { top: "#6f8fa0", bottom: "#eadfc9" } },
   { who: "luis", x: -4.1, z: -1.42, rot: 0.05, move: "wait", t: 6, wear: { top: "#d7a24a", bottom: "#3c4a5a" } }, { who: "ana", x: 5.62, z: -1.2, rot: P / 2, move: "shift", hold: "phone", t: 2, wear: { top: "#8fa77a" } },
   { who: "lucy", x: 4.12, z: 1.8, rot: P / 2, move: "talkA", t: 3, wear: { top: "#e9e2d0", bottom: "#54707a" } },
   { who: "tona", x: -6.32, z: 3.0, rot: P / 2, move: "sitTalk", seat: 0.43, t: 1, wear: {} }, { who: "frank", x: -6.32, z: 3.75, rot: P / 2, move: "sitTalk", seat: 0.43, t: 4, wear: { top: "#eee5d2", bottom: "#6b6455" } }, { who: "sophie", x: -1.2, z: 1.45, rot: P, move: "shift", hold: "phone", t: 4, wear: { top: "#c8644a", bottom: "#efe6d6" } }, { who: "beto", x: -2.15, z: 1.6, rot: P + 0.15, move: "hip", t: 7, wear: { top: "#dfe5e2", bottom: "#5a4a3c" } },
