@@ -24,7 +24,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 |  | carpets flat; the ceiling a little less golden; the wall of plants dark |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.0 | 5 |  | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; his head covers the middle of the word |
 | room police | `room-police.jpg` | review-14 | 8.1 | 6 |  | the patch of sun in the middle larger than on the photograph; the people's hands and hair |
-| town station platform | `town-station.jpg` | town-4 | 7.9 | 6 |  | the new light has to arrive; the coach is a plain older one beside the photograph's; the first pane at the roof's end shows more of the hall than of the trees |
+| town station platform | `town-station.jpg` | town-4 | 7.9 | 6 | 00:45 | the new light has to arrive; the coach is a plain older one beside the photograph's; the first pane at the roof's end shows more of the hall than of the trees |
 | town Las Palmas, south |  | town-4 | 8.0 | 7 |  | washing on the balconies hangs like boards; the trees at the street's south end are round balls |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.1 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips; a fold in ragged pieces under his arm |
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
