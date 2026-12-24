@@ -242,6 +242,13 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] :is(.convo, .objective-card, .cave-card, .prompt, .toast, .coach, .sheet, .overlay) { animation: none !important; transition: none !important; }
 }
 
+/* ---------- the photo walk: on the way the town stays as bright as it is, the frame is only hinted at; near the thing the rest steps back a little ---------- */
+[data-look="film"] .hud > .photo-finder { box-shadow: 0 0 0 150vmax transparent; transition: box-shadow .35s ease; }
+[data-look="film"] .hud > .photo-finder i { opacity: .38; transition: opacity .35s ease; filter: drop-shadow(0 0 2px #0007); }
+[data-look="film"] .hud > .photo-finder .photo-reticle { opacity: .5; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"] { box-shadow: 0 0 0 150vmax #0b141a3d; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"] :is(i, .photo-reticle) { opacity: 1; }
+
 /* ---------- things made of paper, wood and glass (games, books, the passport, notices): each has colours of its own and keeps the game's names for the rest ---------- */
 [data-look="film"] :is(.barista-overlay, .arcade, .karaoke-picker, .karaoke-performance, .cinema-view, .loteria-play, .cenote-tour-card, .passport, .posting-paper, .photo-sheet, .photo-page, .glyph-card, .surf-pick-card) {
   --ink: #252d30; --ink-soft: #554f44; --ink-faint: #665e50; --ink-muted: #554f44; --panel: #fff7e7; --panel-solid: #fff7e7; --line: #cfc2a6; --line-soft: #e1d7c2; --control-edge: #665e50;

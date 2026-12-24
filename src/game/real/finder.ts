@@ -16,10 +16,10 @@ export function photoThings(spots: PhotoSpot[]) {
   // (its outline in the finder: a square pillar with a round cap)
   MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.35 }), box({ x: 0.20, z: 0.20, bottom: 0.35, top: 0.50 }));
 }
-const q = new THREE.Quaternion(), to = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, "YXZ");
+const CALM = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches, q = new THREE.Quaternion(), to = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, "YXZ");
 
 export class Finder {
-  private k = 0; private still = 0; private off = { yaw: 0, pitch: 0 }; private id = "";
+  private k = 0; private t = 0; private still = 0; private off = { yaw: 0, pitch: 0 }; private id = "";
   /** Whether one looks with the learner's eyes now (their figure is left out then). */
   get in() { return this.k > 0.62; }
   /** After the walking camera has been placed. `head`: their eyes, `rig`: which way it looks (its pitch as given to it), `v`: how fast they go. */
@@ -27,6 +27,6 @@ export class Finder {
     this.still = v > 0.12 || !aim ? 0 : this.still + dt; const on = this.still > 0.3; if (fresh) this.k = 0; const was = this.k; this.k = Math.max(0, Math.min(1, this.k + (on ? dt / 0.55 : -dt / 0.4))); if (this.k <= 0) return;
     const tan = Math.tan((cam.fov * Math.PI) / 360); if (aim && on && (was <= 0 || aim.id !== this.id)) { // (where the thing is, seen from here, if they look roughly that way)
       this.id = aim.id; const dx = aim.x - head.x, dy = aim.y - head.y, dz = aim.z - head.z, yaw = turnTo(rig.yaw, Math.atan2(dx, dz)), up = Math.atan2(dy, Math.hypot(dx, dz)), near = Math.abs(yaw) < 0.9; this.off = near ? { yaw: yaw + Math.atan((aim.cx - 0.5) * 2 * tan * cam.aspect), pitch: Math.max(-0.5, Math.min(0.75, up)) + rig.pitch + Math.atan((aim.cy - 0.5) * 2 * tan) } : { yaw: 0, pitch: 0.1 }; }
-    const s = this.k * this.k * (3 - 2 * this.k), yaw = rig.yaw + this.off.yaw, pitch = Math.max(-1.1, Math.min(1.1, this.off.pitch - rig.pitch)); to.copy(head); to.x += Math.sin(yaw) * 0.09; to.z += Math.cos(yaw) * 0.09; q.setFromEuler(e.set(pitch, yaw + Math.PI, 0)); cam.position.lerp(to, s); cam.quaternion.slerp(q, s);
+    this.t += dt; const s = this.k * this.k * (3 - 2 * this.k), hold = CALM ? 0 : 0.0022, /* (a phone held up in two hands is never quite still) */ yaw = rig.yaw + this.off.yaw + hold * (Math.sin(this.t * 1.1) + 0.6 * Math.sin(this.t * 2.7 + 1)), pitch = Math.max(-1.1, Math.min(1.1, this.off.pitch - rig.pitch + hold * (0.8 * Math.sin(this.t * 1.5 + 2) + 0.5 * Math.sin(this.t * 3.1)))); to.copy(head); to.x += Math.sin(yaw) * 0.09; to.z += Math.cos(yaw) * 0.09; q.setFromEuler(e.set(pitch, yaw + Math.PI, 0)); cam.position.lerp(to, s); cam.quaternion.slerp(q, s);
   }
 }
