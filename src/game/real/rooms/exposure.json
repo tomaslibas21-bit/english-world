@@ -1,7 +1,7 @@
 {
  "airport": 0.881,
  "apartments": 0.527,
- "bank": 0.499,
+ "bank": 0.572,
  "car-rental": 0.786,
  "clinic": 0.44,
  "dans-house": 0.675,
@@ -15,7 +15,7 @@
  "pharmacy": 0.42,
  "police": 0.714,
  "pool-hall": 0.874,
- "post-office": 0.571,
+ "post-office": 0.606,
  "salon": 0.506,
  "sproutly": 1.068,
  "station": 0.949,
