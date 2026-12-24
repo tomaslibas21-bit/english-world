@@ -13,3 +13,6 @@ pumps, jars, drops, cards on hooks, rolls, soft packs; `packRow` puts them on a 
 181,000 triangles (computer), 113,000 (phone).
 
 For everybody: `pintura` (plain new paint) is smooth now; it looked like rough concrete close up.
+
+**Clinic: done.** A practice in a house of the seventies: old terrazzo and the tiled wall, a new ceiling of panels over the examining place, long cool lamps. Lines on the floor lead there, green to consulting room 1, blue to 2. New: light with two X-rays, stand for a drip, vaccines in their fridge, bin for what is infectious, model of the lungs, diplomas,
+the trolley with the patients' folders, towels, notes; card reader and folders at the reception. The curtains are light now, the paper on the couch white (both were lit from the wrong side). 140,000 triangles (computer), 76,000 (phone).
