@@ -7,10 +7,16 @@
 | 5 steps a minute | 184, 205, 222 | 187, 219, 237 |
 | 5 knee just before the foot lands | 4 degrees | 15 and more |
 | 1 stop out of a run: the rear ankle in 1/60 s | 17 degrees | 9 |
+| 2 turning round: an ankle in 1/60 s as it begins | up to 112 cm in 4 of 10 turns (a leg that flew back at once) | 24 at most |
+| 2 the same: the feet pass each other by | 11 cm at least | 15 |
 | 4 leap: front thigh, knee; the rear knee | 62, 80; 104 degrees | 80, 97; 112; the arm across goes up with the knee |
 
 The legs' curves in `hero-run.ts` were found by a search (one way down, clear of the ground, bent knee at the landing, as near as possible to the old ones). `arm` there: how much sooner the arms swing, so that hand and knee are at their highest together (0 to 2 ms apart).
 
 Checked: `stay.ts`, `curves.ts`, `studio.mjs` check, the game's movement tests, types.
 
-Open: point 2 (turning round: a wider outer foot made her fast turn worse, left as it was), 6, 7, 8.
+`npx tsx tools/real/jumps.ts` (new, seconds): turning and stopping at twelve moments of the stride each, the greatest jump of an ankle. One moment alone hid the leg that flew back.
+
+Point 6: shoulders and hips turn 20 degrees against each other in the run, fingers are half closed (movement 6). Point 8: what covers her there stands before the director's camera at the side; the game's own runs behind and steps aside.
+
+Open: point 7 (hair and hem while turning: `hero-hair.ts` is in the looks' chat's hands tonight).
