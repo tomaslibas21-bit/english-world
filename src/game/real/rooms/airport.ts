@@ -9,6 +9,7 @@ import { concha, cuernito, mantecada, vitrolero } from "./food";
 import { BRASS, WHITE, basket, cafeTable, caneChair, cup, drumTable, floorLamp, framed, jar, napkins, plate, posy, pot, rattanChair, shelf, socket, sofa, till } from "./furniture";
 import { bottle, labels } from "./goods";
 import { aloe, fern, kentia, monstera, snake, within } from "./greens";
+import { bin, exitSign, powerStrip } from "./details";
 import { cardReader, leaflets, papers } from "./halls";
 import { SANS, SCRIPT, SERIF, fit, inner, menu, plaque, sign } from "./letters";
 import { espresso, grinder } from "./machines";
@@ -54,7 +55,7 @@ export const airport: RoomSpec = {
     // ---- departures: the airline, the café, the restrooms, security, the gate
     screenWall(R, 2.6, 9.4, 2.9); airline(R); cafe(R); restrooms(R); security(R); gate(R); stand(R);
     // ---- the middle: where the ways part
-    fork(R); planter(R, -12.6, 6.6, 1); planter(R, 14.6, 7.6, 2); welcome(R); k.with({ pc: true }, () => staff(R)); // (phones leave the small things out)
+    fork(R); planter(R, -12.6, 6.6, 1); planter(R, 14.6, 7.6, 2); welcome(R); R.wall("front", () => exitSign(R, 22, 2.84, { w: 0.4 })); bin(R, -6.4, 11.35, P, "sorted"); bin(R, 11.2, 11.35, P, "sorted"); powerStrip(k, 20.9, 3.6, P / 2, [[0.5, -0.4], [-0.6, -0.5]]); k.with({ pc: true }, () => staff(R)); // (phones leave the small things out)
     // ---- plants, lamps, small things
     const IN = [-w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05]; for (const [x, z, h, s, t] of [[-20.5, 11, 2.7, 4, CLAY], [20.5, 11, 2.7, 7, STONE], [-3.5, 11.4, 1.75, 11, STONE], [3.5, 11.4, 1.75, 13, CLAY], [-1, -11.5, 2.3, 17, STONE]] as [number, number, number, number, RGB][]) { const r = h > 2.5 ? 0.38 : 0.29; pot(k, x, z, r, r * 1.45, t); within(k, IN, () => (s === 17 ? monstera(k, x, r * 1.4, z, h * 0.8, s) : kentia(k, x, r * 1.4, z, h - r, s))); }
     R.wall("front", () => { for (const [x, t] of [[2, 0], [42, 1]] as [number, number][]) framed(k, x, 1.95, 2.3, 1.5, R.pic(2.3, 1.5, t ? townMap : poster, 300), OAK, { f: 0.035, mount: 0 }); });
@@ -263,7 +264,7 @@ function staff(R: RoomSet) {
   k.at(12.5, 0, -0.25, 0, () => { k.lathe("steel", 0, 0, 0, [[0.2, 0], [0.2, 0.02], [0.03, 0.035], [0.026, 0.56]], 16, { tint: [0.3, 0.31, 0.32], lm: 2 }); soft(k, "leather", 0, 0.56, 0, 0.38, 0.075, 0.38, { tint: [0.07, 0.075, 0.08], lm: 5, e: 0.6, seg: 18, rows: 6 }); });
   k.at(10.75, 0, 2.05, -0.25, () => { k.lathe("steel", 0, 0, 0, [[0.15, 0], [0.15, 0.014], [0.014, 0.022], [0.012, 1.12]], 16, { tint: BRONZE, lm: 2 }); k.box("lacquer", 0, 1.1, 0.0, 0.36, 0.48, 0.02, { tint: BRONZE, lm: 4, bevel: 0.004, skip: "" }); k.rect("pic", [-0.165, 1.115, 0.0115], [0.33, 0, 0], [0, 0.45, 0], { pic: R.pic(0.33, 0.45, (g, w, h) => { g.fillStyle = "#f6f0e2"; g.fillRect(0, 0, w, h); g.fillStyle = "#c8553d"; g.fillRect(0, 0, w, h * 0.2); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "En la bandeja", w / 2, h * 0.105, w * 0.88, h * 0.11, SANS, "900"); g.fillStyle = "#1d2a2a"; ["laptop · tableta", "llaves · monedas", "cinturón", "líquidos: 100 ml"].forEach((t, i) => fit(g, t, w / 2, h * (0.33 + i * 0.165), w * 0.84, h * 0.1, SANS, "800")); }, 380), lm: 8, noCast: true }); k.rect("lacquer", [0.165, 1.115, -0.0115], [-0.33, 0, 0], [0, 0.45, 0], { tint: DEEP, lm: 3 }); }); R.solids.push([10.6, 1.9, 10.9, 2.2]);
   // leaflets about the town where the ways part, and what wheels leave on a floor: thin dark lines round the bends
-  leaflets(R, -1.9, 11.2, P + 0.15, [["Mapa|gratis", "#1f6f6a", "#f6e7c0"], ["Playas", "#e8a33d", "#1c3d3b"], ["Taxi|seguro", "#f3e9d2", "#a5432c"], ["Ruinas", "#a5432c", "#f6e7c0"]]);
+  leaflets(R, -7.45, 11.2, P + 0.15, [["Mapa|gratis", "#1f6f6a", "#f6e7c0"], ["Playas", "#e8a33d", "#1c3d3b"], ["Taxi|seguro", "#f3e9d2", "#a5432c"], ["Ruinas", "#a5432c", "#f6e7c0"]]);
   const r = rng(55); for (let i = 0; i < 16; i++) { const x = -9 + r() * 20, z = -4 + r() * 11, a = r() * 6.28, l = 0.7 + r() * 1.6, b = (r() - 0.5) * 0.9, n = 7, row = (o: number): V3[] => Array.from({ length: n }, (_, j): V3 => { const t = j / (n - 1), g = a + b * t; return [x + Math.cos(a) * l * t + Math.cos(g + P / 2) * (o + b * t * t * 0.5), 0.0026, z + Math.sin(a) * l * t + Math.sin(g + P / 2) * (o + b * t * t * 0.5)]; }); const q = [row(-0.006), row(0.006)]; k.grid("granito", q, { tint: [0.62, 0.57, 0.5], lm: 1, noCast: true, flip: true }); }
 }
 function stand(R: RoomSet) {

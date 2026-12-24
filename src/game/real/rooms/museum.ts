@@ -9,6 +9,7 @@ import { concha, cuernito, slice } from "./food";
 import { BRASS, IRON, WHITE, basket, cafeTable, caneChair, cup, framed, jar, napkins, plate, posy, pot, spots, till } from "./furniture";
 import { book, books, labels } from "./goods";
 import { monstera, palm, snake, trailing, within } from "./greens";
+import { bin, camera, evacuation, exitSign, extinguisher, fuseBox, rubberMat } from "./details";
 import { cardReader, donation, ladder, leaflets, lectern, papers, screenWall, shipping } from "./halls";
 import { SANS, SCRIPT, SERIF, fit, inner, menu, plaque, sign } from "./letters";
 import { espresso, grinder } from "./machines";
@@ -40,6 +41,8 @@ export const museum: RoomSpec = {
     const L = { tint: LIME, skirt: { h: 0.12, tint: hex("#bfb39c"), mat: "marble" }, crown: null, lm: 9 }; wall(R, "front", [inn, ...front], L); wall(R, "right", right, L); wall(R, "left", [], L); wall(R, "back", [up], { ...L, tint: CHUKUM, lm: 10 }); for (const [i, q] of front.entries()) windowIn(R, "front", q, { frame: BRONZE, panes: i ? [3, 3] : [3, 1], sill: i ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: BRONZE, panes: [4, 1] });
     floor(R, "ceramic", { tint: [0.56, 0.5, 0.42], lm: 16 }); sky(R);
     k.with({ off: [2.2, 1.1] }, () => permanent(R)); between(R); chacmool(R); ruins(R); cinema(R); stairs(R); desk(R); west(R); shop(R); cafe(R);
+    // ---- what every public house has: the sign over the way out, extinguishers, the plan, cameras, bins, a mat
+    R.wall("front", () => { exitSign(R, 13, 2.925, { w: 0.4 }); extinguisher(R, 10.3); evacuation(R, 15.75, 1.6); }); R.wall("left", () => { extinguisher(R, 19.1); fuseBox(k, 0.9, 1.4, { top: H }); }); for (const [x, z] of [[4.9, 7.4], [-5.2, -7.9], [9.0, 1.9], [-10.8, 2.6]]) camera(k, x, H, z); bin(R, 5.7, 9.45, P, "sorted"); rubberMat(k, -7, 2.5, 2.6, 0.7);
     // ---- benches, a rug before the door, plants
     bench(k, -2.0, 1.75, P + 0.05, 2.4, { iron: BRONZE }); R.solids.push([-3.25, 1.35, -0.75, 2.15]); bench(k, -5.4, -5.6, P, 2.6, { iron: BRONZE }); R.solids.push([-6.7, -5.95, -4.1, -5.2]);
     const IN = [-w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05]; for (const [x, z, r, h, kind, t] of [[-3.4, 9.2, 0.34, 2.3, 0, CHUKUM], [3.2, 9.25, 0.32, 1.7, 1, STONE], [12.5, 4.0, 0.3, 2.2, 0, STONE], [-11.6, 9.35, 0.26, 1.0, 2, CHUKUM]] as [number, number, number, number, number, RGB][]) { pot(k, x, z, r, r * 1.5, t); within(k, IN, () => (kind === 0 ? palm(k, x, r * 1.42, z, h, 6) : kind === 1 ? monstera(k, x, r * 1.42, z, h, 3) : snake(k, x, r * 1.35, z, h, 5))); R.solids.push([x - r, z - r, x + r, z + r]); }
@@ -137,7 +140,7 @@ function between(R: RoomSet) {
   // the new exhibition isn't quite hung yet: crates from the lorry, one open, a ladder, tape and a roll of padding by the way to the stairs
   shipping(R, 9.75, -7.6, 0.06, 1.35, 0.95, 0.8, { open: true, seed: 3 }); shipping(R, 8.35, -8.9, 0.02, 1.15, 0.72, 0.62, { seed: 5, text: "ESTE LADO ARRIBA" }); shipping(R, 10.35, -5.75, P / 2 - 0.05, 0.9, 1.3, 0.24, { seed: 6 }); ladder(k, 7.05, -7.6, -P / 2 + 0.1, 6); R.solids.push([6.5, -7.95, 7.6, -7.25]); k.lathe("linen", 9.0, 0, -6.2, [[0.03, 0], [0.17, 0.002], [0.17, 0.9], [0.03, 0.902]], 18, { tint: [0.62, 0.72, 0.74], lm: 4 }); R.solids.push([8.8, -6.4, 9.2, -6.0]);
   // by the door: the box for donations, the visitors' book, leaflets
-  donation(R, 1.95, 7.7, -0.25, CHUKUM); lectern(R, -3.1, 7.1, 0.35, OAK); leaflets(R, -2.05, 9.45, P - 0.1, [["Museo|de la Costa", "#7a4a3c", "#f3dfc0"], ["Colores|de la noche", "#23274d", "#f2c14e"], ["Ruta|de las estelas", "#3f6b5c", "#f0e2c0"], ["Taller|para niños", "#d8694a", "#fff3da"], ["Cine|del museo", "#7a2438", "#f6dfa8"]], { cols: 3, rows: 3 });
+  donation(R, 1.95, 7.7, -0.25, CHUKUM); lectern(R, -3.1, 7.1, 0.35, OAK); leaflets(R, -4.55, 3.55, 0.25, [["Museo|de la Costa", "#7a4a3c", "#f3dfc0"], ["Colores|de la noche", "#23274d", "#f2c14e"], ["Ruta|de las estelas", "#3f6b5c", "#f0e2c0"], ["Taller|para niños", "#d8694a", "#fff3da"], ["Cine|del museo", "#7a2438", "#f6dfa8"]], { cols: 3, rows: 3 });
 }
 /** The chac mool on his block, under the great moon: he leans back on his elbows, knees up, a dish on his belly, and looks at whoever comes in. */
 function chacmool(R: RoomSet) {

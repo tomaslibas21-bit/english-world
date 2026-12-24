@@ -19,4 +19,7 @@ ribs, some birds of bronze and turquoise (46 instead of 58). Lighter plants (ken
 
 `reach.mjs`: everybody in the four rooms can be reached. In pictures only: the last light comes by itself.
 
-Open, for "what all share": sockets, extinguishers, exit signs, cameras (`rooms/details.ts` was not there yet); wear on the floors; the reflection of the skylights lies on the terrazzo as large pale patches.
+Since 15:50 with `rooms/details.ts`: signs over the ways out, extinguishers, plans for getting out, cameras, fuse boxes, sorted bins, rubber mats, a broom.
+Triangles now, computer / phone: museum 158,000 / 105,000, bus station 169,000 / 89,000, hotel 212,000 / 120,000, airport 319,000 / 146,000 (with its people over what phones should have: its plants alone are 29,000 there).
+
+Open: worn floors and new kinds of floor (they come with "what all share"); the skylights lie on the airport's terrazzo as large pale patches; the hotel's sofas could stand closer to the door, but the game keeps their places.
