@@ -85,7 +85,7 @@ async function build(T: TownView): Promise<Cinematic> {
       const guide = T.guide(), low = guide.position.y; guide.position.y = low + 0.16; // (over this town's pavements, which are higher)
       try {
         windClouds(stage.time.value); folk?.update(dt, cam, v, [hero.root, rigo.root]); stage.update(dt, cam, v); bird.update(dt, eyes); rigo.root.visible = !folk || Math.hypot(HOME.x - cam.position.x, HOME.z - cam.position.z) < AFAR[tier]; if (rigo.root.visible) { rigo.update(dt, cam, size.y); if (near < (pc ? 14 : 7) && (pc || n % 3 === 0)) rigo.shadow(r); } castWalker(r, hero);
-        withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = talk > 0.05 && near < 6 ? cam.position.distanceTo(his) - 0.06 : 0; film.aperture = 0.0105 * talk; film.extra = chat ? null : guide; film.render(world, cam, target); } else { r.setRenderTarget(target); r.render(world, cam); if (!chat) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } });
+        withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = talk > 0.05 && near < 6 ? cam.position.distanceTo(his) - 0.06 : 0; film.aperture = 0.0105 * talk; film.extra = chat ? null : guide; film.render(world, cam, target); } else { r.setRenderTarget(target); r.render(world, cam); if (!chat) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }, r.toneMappingExposure);
       } finally { guide.position.y = low; r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
       drew = cam; return true;
     },
