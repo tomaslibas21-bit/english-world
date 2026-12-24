@@ -3,7 +3,7 @@
 // lime white, honey wood, that blue. Fernanda is at the desk; keys 207 and 305 hang behind her, the lifts are on the right, as she says.
 import type { Spot } from "../folk";
 import { vitrolero } from "./food";
-import { BRASS, WHITE, cafeTable, caneChair, cup, drumTable, floorLamp, framed, glass, laptop, posy, pot, rattanChair, sconce, socket, spots, table, till } from "./furniture";
+import { BRASS, WHITE, basket, cafeTable, caneChair, cup, drumTable, floorLamp, framed, glass, laptop, posy, pot, rattanChair, sconce, socket, spots, table, till } from "./furniture";
 import { book, books, labels } from "./goods";
 import { aloe, fern, fig, monstera, palm, trailing, within } from "./greens";
 import { bin, camera, evacuation, exitSign, extinguisher, rubberMat, sandMat } from "./details";
@@ -13,7 +13,8 @@ import { flutes, form, keys, leaflets, monitor, papers, pens, phone, program, ra
 import { ceiling, curtain, curtainRod, entrance, fan, floor, wall, windowIn } from "./parts";
 import type { Kit, V3 } from "../kit";
 import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec } from "./set";
-import { soft } from "./shapes";
+import { board, soft } from "./shapes";
+import { onFloor, onTop, onWall, roundShade, shade } from "./years";
 import { backpack, bell, caneSofa, hammock, keyRack, lift, luggageCart, plumes, rug, suitcase, telescope, trap, vase } from "./stay";
 
 const LIME = hex("#f5ecdc"), OAK: RGB = [0.7, 0.47, 0.27], BRONZE = hex("#2b2622"), STONE = hex("#ece2d0"), LINEN = hex("#ece2cf"), SAND = hex("#d9c4a0"), SEA = hex("#2c6e8c"), DEEP = hex("#123f5c"), CLAY = hex("#b9694a"), SAGE = hex("#a7b596"), COFFEE: RGB = [0.05, 0.022, 0.01];
@@ -63,6 +64,22 @@ function lived(R: RoomSet) {
   k.lathe("tule", 7.72, 0.38, 2.36 + 0.42, [[0.17, 0], [0.165, 0.008], [0.09, 0.012], [0.085, 0.08], [0.05, 0.1], [0, 0.102]], 24, { tint: [1.05, 0.97, 0.82], lm: 6 }); { const x = -9.7, z = 6.75; k.lathe("lacquer", x, 0, z, [[0, 0], [0.1, 0], [0.105, 0.17], [0.06, 0.2], [0.05, 0.2]], 18, { tint: hex("#5f8a7a"), lm: 4 }); k.tube("lacquer", [[x + 0.09, 0.05, z], [x + 0.2, 0.17, z], [x + 0.27, 0.25, z]], 0.014, 8, { tint: hex("#5f8a7a"), lm: 2 }); k.tube("lacquer", [[x - 0.09, 0.05, z], [x - 0.17, 0.14, z], [x - 0.1, 0.24, z], [x + 0.03, 0.2, z]], 0.009, 7, { tint: hex("#5f8a7a"), lm: 1 }); }
 }
 
+/** A stem of heliconia: red boats with a yellow edge, one after the other to both sides. */
+function heliconia(k: Kit, x: number, y: number, z: number, h: number, a: number, seed = 1) { const c = Math.cos(a), s = Math.sin(a), at2 = (t: number): V3 => [x + c * h * 0.28 * t * t, y + h * t, z + s * h * 0.28 * t * t]; k.tube("leafy", Array.from({ length: 8 }, (_, i) => at2(i / 7)), (t) => 0.006 - 0.003 * t, 6, { tint: [0.12, 0.26, 0.07], lm: 2 }); for (let i = 0; i < 6; i++) { const t = 0.56 + i * 0.075, p = at2(t), q = (i % 2 ? 1 : -1) * (0.85 - i * 0.05), l = h * (0.24 - i * 0.026), dx = Math.cos(a + P / 2) * q, dz = Math.sin(a + P / 2) * q; for (const [w, tint, lift] of [[0.034, [0.62, 0.05, 0.03], 0], [0.012, [0.85, 0.5, 0.05], 0.006]] as [number, RGB, number][]) board(k, "gloss", Array.from({ length: 7 }, (_, j): V3 => { const u = j / 6; return [p[0] + dx * l * u, p[1] + lift + l * (0.1 * u + 0.52 * u * u) + 0.004 * seed, p[2] + dz * l * u]; }), [0, 0.86, 0.5], (u) => 0.003 + w * Math.sin(Math.min(1, u * 0.86 + 0.14) * P * 0.96) ** 0.7, 0.004, { tint, lm: 3 }); } }
+/** What one gets on the first sofa: water with lime, a cool cloth, flowers; somebody's hat. And a great plant in a basket on the other side of the way. */
+function welcome(R: RoomSet) {
+  const k = R.k, X = -5, Z = 2.4, T = 0.38; vase(k, X + 0.3, T, Z + 0.22, 0.26, [0.62, 0.72, 0.7], 0, "gloss"); roundShade(k, X + 0.3, T, Z + 0.22, 0.09, 0.7); heliconia(k, X + 0.3, T + 0.18, Z + 0.22, 0.62, 0.6, 1); heliconia(k, X + 0.29, T + 0.18, Z + 0.21, 0.5, 2.6, 2); heliconia(k, X + 0.31, T + 0.18, Z + 0.23, 0.42, 4.6, 0);
+  { const x = X - 0.02, z = Z + 0.3; k.lathe("oak", x, T, z, [[0.19, 0], [0.204, 0.001], [0.206, 0.024], [0.198, 0.024], [0.19, 0.007], [0, 0.007]], 30, { tint: mul(OAK, 0.55), lm: 7 }); roundShade(k, x, T, z, 0.2, 0.6); for (const [a, b] of [[-0.07, 0.05], [0.07, 0.07], [0.01, -0.08]]) { glass(k, x + a, T + 0.007, z + b, 0.035, 0.125, [0.78, 0.84, 0.66]); for (const q of [0, 1]) k.lathe("gloss", x + a + 0.008 - q * 0.014, T + 0.05 + q * 0.03, z + b + 0.004, [[0, 0], [0.022, 0], [0.023, 0.003], [0, 0.004]], 14, { tint: [0.35, 0.52, 0.1], lm: 1 }); } }
+  k.lathe("tule", X - 0.34, T, Z + 0.02, [[0.2, 0], [0.205, 0.006], [0.12, 0.014], [0.098, 0.03], [0.094, 0.095], [0.07, 0.118], [0, 0.12]], 30, { tint: [1.05, 0.96, 0.78], lm: 8 }); k.lathe("linen", X - 0.34, T + 0.026, Z + 0.02, [[0.1005, 0], [0.0985, 0.03]], 30, { tint: DEEP, lm: 3 }); roundShade(k, X - 0.34, T, Z + 0.02, 0.2, 0.6); k.at(X + 0.12, T, Z - 0.28, 0.5, () => { for (let i = 0; i < 3; i++) k.box("wool", 0, i * 0.014, 0, 0.24 - i * 0.004, 0.014, 0.13, { tint: i === 1 ? hex("#8fb0b8") : WHITE, lm: 3, bevel: 0.005, skip: "" }); }); shade(k, X + 0.12, T, Z - 0.28, 0.24, 0.13, 0.5, 0.6, 0.03);
+  const x = 3.25, z = 2.75; basket(k, x, 0, z, 0.34, 0.5, [1.3, 1.12, 0.86]); roundShade(k, x, 0, z, 0.36, 0.85); k.lathe("soil", x, 0.4, z, [[0.3, 0], [0, 0.02]], 20, { lm: 3 }); monstera(k, x, 0.42, z, 1.35, 21); R.solids.push([x - 0.36, z - 0.36, x + 0.36, z + 0.36]);
+}
+/** Salt air, wet feet from the pool, thousands of cases on wheels. */
+function years(R: RoomSet) {
+  const k = R.k; onFloor(k, "wheels", 1.1, 1.4, 8.6, 1.1, P / 2 + 0.04, 0.7); onFloor(k, "wheels", 5.6, -1.3, 6.4, 1.3, 0.12, 0.7); onFloor(k, "path", 0, 2.4, 8.4, 2.6, P / 2, 0.9); onFloor(k, "path", 5.4, -1.2, 7.4, 1.5, 0.08, 0.7); onFloor(k, "path", 0, -3.35, 6.6, 1.0, 0, 0.9); for (const [x, z, r] of [[-9.6, -0.9, 1.5], [-8.7, -1.05, 1.62], [-7.8, -1.2, 1.7], [-6.9, -1.5, 1.95]]) onFloor(k, "feet", x, z, 0.5, 0.95, r, 0.75); onFloor(k, "splash", -10.2, 0.6, 1.0, 0.9, 0, 0.7);
+  for (const [x, z, y] of [[-5, 2.4, 0.38], [7.4, 2.6, 0.38]]) onTop(k, "ring", x + 0.1, y + 0.0004, z + 0.1, 0.36, 0.36, x, 0.7); onTop(k, "hands", 0, 1.0803, -4.2, 6.4, 0.5, 0, 0.5);
+  R.wall("left", (_, len) => { for (const x of [1.4, 6.4, 9.0]) onWall(k, "stain", x, 4.35, 1.3, 0.9, 0.5); onWall(k, "crack", len - 4.3, 4.3, 1.4, 0.5, 0.6); onWall(k, "runs", 3.7, 0.6, 0.3, 0.9, 0.5); }); R.wall("right", () => { onWall(k, "hands", 6.5, 1.15, 0.7, 0.6, 0.6, 0.0265); onWall(k, "scuffs", 1.8, 0.4, 2.2, 0.7, 0.6); onWall(k, "scuffs", 11.4, 0.35, 2.0, 0.6, 0.6); onWall(k, "crack", 12.6, 4.2, 1.6, 0.6, 0.6); }); R.wall("front", (_, len) => { for (const s of [-1, 1]) { onWall(k, "hands", len / 2 + s * 1.45, 1.14, 0.4, 0.7, 0.6); onWall(k, "runs", len / 2 + s * 5.2, 0.3, 1.4, 0.4, 0.5); } });
+}
+
 export const hotel: RoomSpec = {
   id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 60, left: 45 }, people, day: 7, exposure: 4.3, outside: 1.7,
   palettes: { pastaflor: [hex("#2f6f8c"), hex("#d9bd8c"), hex("#8fb3b8"), hex("#efe6d3")] },
@@ -74,8 +91,8 @@ export const hotel: RoomSpec = {
     const win = { frame: BRONZE, panes: [2, 3] as [number, number] }; for (const q of sea) windowIn(R, "back", q, win); for (const q of pool) windowIn(R, "left", q, win); for (const q of street) windowIn(R, "front", q, { ...win, sill: 0.1, sillTint: OAK });
     for (const x0 of [-9.3 - 1.25, 4.9 - 1.25]) { const a = x0 + 11, b = a + 6.9, y = 3.95; curtainRod(R, "back", a - 0.15, b + 0.15, y, 0.14, BRONZE); for (const x of [a, b - 0.55]) curtain(R, "back", x, x + 0.55, 0.03, y - 0.02, LINEN, { out: 0.14, folds: 6 }); }
     curtainRod(R, "left", 1.0, 11.4, 3.95, 0.14, BRONZE); for (const x of [1.05, 3.5, 6.1, 8.7]) curtain(R, "left", x, x + 0.4, 0.03, 3.93, LINEN, { out: 0.14, folds: 5 });
-    floor(R, "ceramic", { tint: [0.9, 0.78, 0.62] }); for (const [x, z, a, b] of [[-10.4, 7.4, 20.8, 0.3], [-10.4, -7.1, 20.8, 0.3], [-10.4, 7.1, 0.3, 14.2], [10.1, 7.1, 0.3, 14.2]]) k.rect("marble", [x, 0.0035, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8a9ea2") }); k.rect("pastaflor", [-1.6, 0.004, 5.6], [3.2, 0, 0], [0, 0, -8.8], { lm: 20, noCast: true }); for (const [x, z, a, b] of [[-1.72, 5.72, 3.44, 0.12], [-1.72, -3.2, 3.44, 0.12], [-1.72, 5.6, 0.12, 8.8], [1.6, 5.6, 0.12, 8.8]]) k.rect("marble", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 14, noCast: true, tint: hex("#7fa3b0") });
-    ceiling(R, { tint: hex("#f4ead8"), lm: 8, beams: { gap: 1.1, w: 0.17, h: 0.26, tint: mul(OAK, 0.86) } });
+    floor(R, "losa", { tint: [0.97, 0.91, 0.82], rot: true }); for (const [x, z, a, b] of [[-10.4, 7.4, 20.8, 0.3], [-10.4, -7.1, 20.8, 0.3], [-10.4, 7.1, 0.3, 14.2], [10.1, 7.1, 0.3, 14.2]]) k.rect("marble", [x, 0.0035, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8a9ea2") }); k.rect("pastaflor", [-1.6, 0.004, 5.6], [3.2, 0, 0], [0, 0, -8.8], { lm: 20, noCast: true }); for (const [x, z, a, b] of [[-1.72, 5.72, 3.44, 0.12], [-1.72, -3.2, 3.44, 0.12], [-1.72, 5.6, 0.12, 8.8], [1.6, 5.6, 0.12, 8.8]]) k.rect("marble", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 14, noCast: true, tint: hex("#7fa3b0") });
+    ceiling(R, { tint: [1.7, 1.55, 1.32], mat: "petate", lm: 8, beams: { gap: 1.1, w: 0.17, h: 0.26, tint: mul(OAK, 0.8), uneven: 0.13 } }); welcome(R); years(R);
     // ---- the sea in tiles behind reception, the keys, the name
     R.wall("back", () => {
       const X0 = 7.25, X1 = 14.75, H = h - 0.02, n = Math.floor(H / 0.15), stop: [number, RGB][] = [[0, hex("#efe6d2")], [0.22, hex("#dfe8dd")], [0.4, hex("#8fc6c6")], [0.58, hex("#3c93a8")], [0.78, hex("#1d6285")], [1, hex("#123f60")]];
