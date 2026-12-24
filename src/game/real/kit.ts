@@ -30,6 +30,10 @@ export interface PieceOpts {
   pic?: [number, number, number, number];
   /** a small thing left out on phones (it keeps its place in the light map) */
   pc?: boolean;
+  /** how dark each point of a row is (grids; 1: as the tint): the valleys between slats are too narrow for the light map */
+  shade?: number[];
+  /** where each point of a row lies in the light map (grids; 0 to 1), and how wide the piece counts there (m): so narrow valleys take the light of what stands beside them */
+  flat?: { at: number[]; w: number };
 }
 interface Piece { /** points a row (grids) */ wide?: number; /** its rows close to a ring */ ring?: boolean; mat: string; pos: number[]; nor: number[]; uv: number[]; st: number[]; idx: number[]; w: number; h: number; o: PieceOpts; x: number; y: number; pw: number; ph: number }
 
@@ -90,10 +94,10 @@ export class Kit {
       N = norm(N); if (o.flip) N = [-N[0], -N[1], -N[2]];
       pos.push(...P[j][i]); nor.push(...N);
       if (o.rot) uv.push(lv[j] + ox, lu[i] + oy); else uv.push(lu[i] + ox, lv[j] + oy);
-      st.push(lu[i] / W, lv[j] / H);
+      st.push(o.flat ? o.flat.at[i] : lu[i] / W, lv[j] / H);
       if (i < n - 1 && j < m - 1) { const q = j * n + i; if (o.flip) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
     }
-    this.pieces.push({ wide: n, mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
+    this.pieces.push({ wide: n, mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: o.flat?.w ?? W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
   }
   /** A flat rectangle from a corner along `u` (right) and `v` (up). */
   rect(mat: string, p: V3, u: V3, v: V3, o: PieceOpts = {}) {
@@ -208,7 +212,7 @@ export class Kit {
           uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
           // (texel centres: half a texel in from the rectangle's edge)
           lm.set(this.lightUv(p, a, S), (v + a) * 2);
-          col.set([t[0], t[1], t[2], a4], (v + a) * 4);
+          const s = p.o.shade ? p.o.shade[a % p.o.shade.length] : 1; col.set([t[0] * s, t[1] * s, t[2] * s, a4], (v + a) * 4);
         }
         for (const q of p.idx) idx[i++] = q + v;
         v += n;
