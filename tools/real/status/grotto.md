@@ -42,6 +42,11 @@ change freely. Heavy ones under `heavy.sh`: the light bake takes about 4 GB.
 - Opens in about 6 s with the first hall on this machine without a graphics card. In the game: ready about 30 s after the look itself, here.
 - Checked: both tiers, upright phone, in the game (way in, walking, stones waiting and lit, the talk with Kin). Tried on no real phone yet.
 
+## Round by the photograph (25 Dec, 1:46 to 2:00)
+- Walls: level beds broken off block by block (`lime` in `surfaces.ts`), darker, the large soft relief nearly gone. Rays: `ray` in `beams.ts`. Still water beside the road: `lake` in `rock.ts` (only drawn, one wades as before).
+  Falls of fine threads (`relics.ts`), moss up the trunks. Only surfaces: no new light, no more triangles. All five halls looked at on the phone's tier (`shots.mjs` with `cells=0,1,2,3,4`, or the later halls stay black).
+- Seen there: the hall of roots draws 534,000 triangles on phones with its mirror, over the limit of 515,000 (it did before, too).
+
 ## Open
 - Speed on a real phone; a short hitch may show when the next hall is made ready (from 26 m before its gate). If it is too heavy: the mirror every other picture.
 - Nikté's skirt and the hut's clay wall are the plainest things; no bats, no splashes at the feet; the learner's figure casts no shadow from the lamps.
