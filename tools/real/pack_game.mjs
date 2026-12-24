@@ -9,6 +9,7 @@ if (!BUILT || !OUT) { console.log("node tools/real/pack_game.mjs BUILT OUT [--se
 
 // Where each file goes. The first rule that fits counts: null: left out; "": stays a file of its own; else the pack's name.
 // A pack over its size is split (name-2, name-3 ...). Only what is needed at the same time belongs into one.
+const FIRST = new Set(["cast", "marks", "lines", ...JSON.parse(fs.readFileSync(path.join(here, "../../src/game/real/rooms/plans.json"), "utf8")).airport.npcs.map((n) => n.npc)]); // (what all faces share, and who is in the airport)
 const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
   // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), the other town's title pictures, the phrases for Lithuanians, the list of the recorded voices
   [/\.(ts|map|txt|woff)$|^(brand|title)\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|(garamond|nunito)-(greek|vietnamese)-.*\.woff2$|^assets\/phrase-game\.pc-lt\.js$|^audio-es\/phrase-clip-index\.json$/, null],
@@ -22,10 +23,10 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   [/^real\/rooms\/[^/]*-in(-s)?\.webp$/, (m) => `real/windows-${tier(m.input)}`, 1.5 * MB], [/^real\/rooms\/[^/]*-f\.webp$/, "real/rooms-air"],
   [/^real\/rooms\/(.+?)(-(front|back|left|right))?(-s)?\.webp$/, (m) => `rooms/${m[1]}-${tier(m.input)}`, 3 * MB],
   [/^real\/cars\//, (m) => `real/cars-${tier(m.input)}`, 4 * MB],
-  [/^real\/cast\/(\w+)-(wear|hair)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\//, "real/people", 2.5 * MB], [/^real\/folk\/([a-z_]+?)(-up|-sit)?(-s)?\.bin$/, (m) => `people/folk-${m[1]}-${tier(m.input)}`],
+  [/^real\/cast\/(\w+)-(wear|hair)[^/]*$/, (m) => `people/${m[1]}`, 2 * MB], [/^real\/cast\/(skin|relief)(-s)?\.webp$/, (m) => `real/faces-${tier(m.input)}`], [/^real\/cast\/(\w+)\./, (m) => (FIRST.has(m[1]) ? "real/cast" : "real/people"), 2.5 * MB], [/^real\/folk\/([a-z_]+?)(-up|-sit)?(-s)?\.bin$/, (m) => `people/folk-${m[1]}-${tier(m.input)}`],
   [/^real\/grotto-(light-)?(\d)(-s)?\.\w+$/, (m) => `real/grotto-${m[2]}-${tier(m.input)}`, 3 * MB], [/^real\/grotto/, "real/grotto"],
   [/^real\/places\//, "real/places"], [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
-  [/^real\/hero-(man|woman)/, (m) => `real/hero-${m[1]}`], [/^real\/([^/]+)\.bin$/, (m) => `real/${m[1]}`], [/^real\/[^/]+\.webp$/, ""],
+  [/^real\/folk(-(far|skin|marks))?(-s)?\.\w+$/, "real/folk"] /* (what all townspeople share) */, [/^real\/swim-/, "real/swim"], [/^real\/hero-(man|woman)/, (m) => `real/hero-${m[1]}`], [/^real\/([^/]+)\.bin$/, (m) => `real/${m[1]}`], [/^real\/[^/]+\.webp$/, ""],
   // sounds: the long ones by themselves, the short ones with those of the same place
   [/^sfx\/(road|sea)\//, (m) => `sounds/${m[1]}`], [/^audio-es\/bundled\//, "sounds/songs"],
   [/^sfx\/(pool|cue|chalk)/, "sounds/pool"], [/^sfx\/(card|loteria|bean|shutter|photo|paper|book)/, "sounds/cards"], [/^sfx\/(espresso|milk|cup|lid|pastry|steam|register|glass|bloop)/, "sounds/cafe"], [/^sfx\/(mat|effort|crowd|karaoke|cinema|applause)/, "sounds/gym"],
@@ -45,6 +46,8 @@ const START = {
 
 const all = []; (function walk(d) { for (const e of fs.readdirSync(path.join(BUILT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else if (!e.name.startsWith(".")) all.push(p); } })(""); all.sort();
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+/** The ads without what only their makers need: the notes on each and the orders for pictures still to be made. */
+const ads = (b) => { const t = b.toString("utf8"), m = /JSON\.parse\((`[\s\S]*`)\)/.exec(t); if (!m) throw new Error("the ads have another form now: look at ads() in pack_game.mjs"); let n = 0; const l = JSON.parse(new Function(`return ${m[1]}`)()); for (const a of l) { if ("notes" in a) { delete a.notes; n++; } if (a.picture) delete a.picture.prompt; } console.log(n, "notes on the ads left out"); return t.replace(m[1], () => JSON.stringify(JSON.stringify(l))); };
 const put = (p, data) => { fs.mkdirSync(path.dirname(path.join(OUT, p)), { recursive: true }); fs.writeFileSync(path.join(OUT, p), data); }, read = (p) => fs.readFileSync(path.join(BUILT, p));
 const packs = new Map(), left = []; let single = 0;
 for (const p of all) {
@@ -52,7 +55,7 @@ for (const p of all) {
   let to = rule[1]; if (typeof to === "function") to = to(rule[0].exec(p)); const size = fs.statSync(path.join(BUILT, p)).size;
   if (to === null) { left.push(p); continue; }
   if (to && /\.mp3$/.test(p) && size > 60e3) to = ""; // (long sounds: the host serves them as they are)
-  if (!to) { single++; if (p !== "index.html") put(p, /^audio-es\/(manifest|repair-versions)\.json$/.test(p) ? "{}\n" /* (no recorded voice comes along: the game uses the device's own) */ : read(p)); continue; }
+  if (!to) { single++; if (p !== "index.html") put(p, /^audio-es\/(manifest|repair-versions)\.json$/.test(p) ? "{}\n" /* (no recorded voice comes along: the game uses the device's own) */ : /^assets\/ads-pc[^/]*\.js$/.test(p) ? ads(read(p)) : read(p)); continue; }
   const max = rule[2] ?? 6 * MB; let n = 1, name = to; for (;;) { const q = packs.get(name); if (!q || (q.size + size <= max && q.files.length < 60)) break; name = `${to}-${++n}`; }
   const q = packs.get(name) ?? { size: 0, files: [] }; q.size += size; q.files.push(p); packs.set(name, q);
 }

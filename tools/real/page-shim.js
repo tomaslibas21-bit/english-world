@@ -25,28 +25,31 @@
     const bytes = (t) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
     return Object.entries(await r.json()).map(([name, text]) => [name, new Blob([bytes(text)], { type: TYPES[name.split(".").pop()] })]);
   };
-  const asked = new Map(); let worker = null, count = 0;
-  try {
-    worker = new Worker(URL.createObjectURL(new Blob([`const unpack = ${unpack}; onmessage = ({ data: [id, url, types] }) => unpack(url, types).then((files) => postMessage([id, files]), (e) => postMessage([id, null, String(e)]));`], { type: "text/javascript" })));
-    worker.onmessage = ({ data: [id, got, why] }) => { const q = asked.get(id); asked.delete(id); if (got) q.ok(got); else q.no(new TypeError(why)); };
-    worker.onerror = () => { worker = null; for (const q of asked.values()) unpack(q.url, TYPES).then(q.ok, q.no); asked.clear(); };
-  } catch { worker = null; }
-  const inWorker = (url) => new Promise((ok, no) => { if (!worker) return void unpack(url, TYPES).then(ok, no); const id = ++count; asked.set(id, { ok, no, url }); worker.postMessage([id, url, TYPES]); });
+  const asked = new Map(), Plain = window.Worker, code = Plain && URL.createObjectURL(new Blob([`const unpack = ${unpack}; onmessage = ({ data: [id, url, types] }) => unpack(url, types).then((files) => postMessage([id, files]), (e) => postMessage([id, null, String(e)]));`], { type: "text/javascript" })); let worker = null, able = !!Plain, count = 0, rest = 0;
+  function start() {
+    try { worker = new Plain(code); } catch { able = false; return; }
+    worker.onmessage = ({ data: [id, got, why] }) => { const q = asked.get(id); asked.delete(id); if (got) q.ok(got); else q.no(new TypeError(why)); clearTimeout(rest); if (!asked.size) rest = setTimeout(() => { if (!asked.size) { worker?.terminate(); worker = null; } }, 15e3); }; // (what it has read and taken apart goes with it)
+    worker.onerror = () => { able = false; worker = null; for (const q of asked.values()) unpack(q.url, TYPES).then(q.ok, q.no); asked.clear(); };
+  }
+  const inWorker = (url) => new Promise((ok, no) => { if (!worker && able) start(); if (!worker) return void unpack(url, TYPES).then(ok, no); const id = ++count; asked.set(id, { ok, no, url }); worker.postMessage([id, url, TYPES]); });
   function open(pack) {
     let p = opening.get(pack);
     if (!p) {
-      p = inWorker(`${here}x/${pack}.json`).then((got) => { let size = 0; for (const [name, blob] of got) { files.set(name, blob); size += blob.size; } used.set(pack, size); tidy(pack); });
+      p = inWorker(`${here}x/${pack}.json`).then((got) => { let size = 0; for (const [name, blob] of got) { files.set(name, blob); size += blob.size; } used.set(pack, { size, at: Date.now(), wanted: false }); tidy(pack); });
       p.catch(() => opening.delete(pack)); opening.set(pack, p); // (one that didn't come is asked for again the next time)
     }
     return p;
   }
-  /** What is open stays at hand, up to so many bytes; the pack unused the longest goes first (it comes again if it is needed). */
+  /** What is open stays at hand while the game is at it: half a minute after the last time it goes (its file is in the browser's store and comes again at once); what was
+   *  opened ahead waits for the start. And never more than so many bytes: the one unused the longest goes first. */
+  function shut(pack) { used.delete(pack); opening.delete(pack); for (const [folder, names] of Object.entries(PACKS[pack])) for (const f of names.split(" ")) { files.delete(folder + f); const u = pictures.get(folder + f); if (u) { URL.revokeObjectURL(u); pictures.delete(folder + f); } } }
   function tidy(keep) {
-    let all = 0; for (const n of used.values()) all += n;
-    for (const [pack, n] of used) { if (all < (phone ? 40e6 : 120e6)) return; if (pack === keep || held.has(pack)) continue; all -= n; used.delete(pack); opening.delete(pack); for (const [folder, names] of Object.entries(PACKS[pack])) for (const f of names.split(" ")) { files.delete(folder + f); const u = pictures.get(folder + f); if (u) { URL.revokeObjectURL(u); pictures.delete(folder + f); } } }
+    let all = 0; for (const u of used.values()) all += u.size; const now = Date.now();
+    for (const [pack, u] of [...used].sort((a, b) => a[1].at - b[1].at)) if (pack !== keep && !held.has(pack) && (all > (phone ? 40e6 : 120e6) || now - u.at > (u.wanted ? 30e3 : 300e3))) { all -= u.size; shut(pack); }
   }
+  setInterval(tidy, 10e3);
   async function file(path) {
-    const pack = packOf.get(path); await open(pack); const n = used.get(pack); if (n !== undefined) { used.delete(pack); used.set(pack, n); } // (now the last one used)
+    const pack = packOf.get(path); await open(pack); const u = used.get(pack); if (u) { u.at = Date.now(); u.wanted = true; }
     const blob = files.get(path); if (!blob) throw new TypeError(`${path} is not in ${pack}`); return blob;
   }
   async function address(path) { const blob = await file(path); let u = pictures.get(path); if (!u) pictures.set(path, (u = URL.createObjectURL(blob))); return u; }
@@ -141,7 +144,7 @@
     for (const path of [...(START.both ?? []), ...(START[phone ? "phone" : "pc"] ?? [])]) {
       if (packOf.has(path)) void open(packOf.get(path)).catch(() => 0);
       else if (path.endsWith(".js")) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = here + path; document.head.append(l); }
-      else void realFetch(here + path, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => 0);
+      else void realFetch(here + path, { priority: "low" }).then((r) => r.body.pipeTo(new WritableStream())).catch(() => 0); // (read to its end, not kept: it lies in the browser's store then)
     }
   }, 400));
   window.__packs = { packOf, files, used }; // (to look inside)

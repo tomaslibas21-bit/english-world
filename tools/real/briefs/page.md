@@ -25,10 +25,12 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 ## What the host allows (measured 24 December)
 
 - A version holds at most 512 files, one call 256 (removed ones count), 64 MiB, 32 MiB a file. Hence the packs (`x/*.json`) and the code in fewer,
-  larger files (`plan` in `page.config.mjs`); on 24 December 374 were used.
+  larger files (`plan` in `page.config.mjs`); on 24 December, evening, 427 were used.
 - Served as they are: html js css json webp png svg mp3 wav woff2 ttf. Not: bin, glb. Base64 in json costs its full third on the way (the host's gzip doesn't shrink it), so what the first minute needs
   stays webp, mp3 or woff2 where it can.
 - Every version has an address of its own: nothing old stays in a browser's store, and names need no hash.
+- What is unpacked goes half a minute after its last use (`tidy` in `page-shim.js`), the unpacking worker when it is idle: the page holds what the plain build holds, no more. The makers' notes on the ads are left out
+  on the way (`ads` in `pack_game.mjs`).
 - Refused: other hosts, `fetch("data:…")`, `?name=value` in the address, question windows, downloads. The microphone: only with the `speech` capability (declared): the host asks once,
   on yes the page loads anew; never inside the Claude apps. Without it the game offers to type.
 - The recorded voices can't come along: the device's own voice reads; where there is none, a line stays as long as it takes to read.
