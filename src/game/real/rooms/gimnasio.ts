@@ -50,7 +50,7 @@ const bill = (n: number): Draw => (g, w, h) => { const [bg, ink, ac] = [["#efe0b
 const week: Draw = (g, w, h) => { g.fillStyle = "#1c2425"; g.fillRect(0, 0, w, h); g.fillStyle = "#f3ead8"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "CLASES", w / 2, h * 0.1, w * 0.7, h * 0.11, TALL); g.fillStyle = "#c6382c"; g.fillRect(w * 0.4, h * 0.175, w * 0.2, h * 0.012); [["Lunes", "Box", "7 · 19 h"], ["Martes", "Funcional", "8 · 18 h"], ["Miércoles", "Box", "7 · 19 h"], ["Jueves", "Baile", "19 h"], ["Viernes", "Pesas", "8 · 18 h"], ["Sábado", "Box infantil", "10 h"]].forEach(([a, b, c], i) => { const y = h * (0.265 + i * 0.12); g.fillStyle = "#8fb8b8"; g.textAlign = "left"; fit(g, a, w * 0.07, y, w * 0.3, h * 0.062, "Nunito, Arial, sans-serif", "700"); g.fillStyle = "#f3ead8"; fit(g, b, w * 0.4, y, w * 0.32, h * 0.066, "Nunito, Arial, sans-serif", "800"); g.fillStyle = "#e2b45a"; g.textAlign = "right"; fit(g, c, w * 0.94, y, w * 0.24, h * 0.056, "Nunito, Arial, sans-serif", "700"); g.fillStyle = "rgba(243,234,216,.12)"; g.fillRect(w * 0.07, y + h * 0.055, w * 0.87, 1.5); }); };
 
 export const gym: RoomSpec = {
-  id: "gym", face: "n", h: 4.6, views: { front: 32, back: 45 }, people, day: 11, exposure: 4.9, outside: 1.9,
+  id: "gym", face: "n", h: 4.6, views: { front: 32, back: 45 }, people, day: 11, exposure: 5.7, outside: 1.9,
   build(R) {
     const { k, w, d, h } = R, IN = [-w / 2, -d / 2, w / 2, d / 2];
     // ---- the shell: windows of steel to the trees and to the avenue
