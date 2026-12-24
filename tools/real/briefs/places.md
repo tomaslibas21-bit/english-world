@@ -25,7 +25,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.3 | 7 |  | the café is cooler in colour than on the photograph; the listener sits in the middle of the picture (behind the game panel) |
 | room police | `room-police.jpg` | review-14 | 8.3 | 7 |  | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 | 01:48 | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
-| town Las Palmas, south |  | town-4 | 8.2 | 8 | 01:58 | washing on the balconies hangs like boards; the trunk's rings are too even near by |
+| town Las Palmas, south |  | town-4 | 8.3 | 9 |  | the blinds of reeds on two balconies are flat boards of straw; the trunk's rings are too even near by |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
 | town pharmacy, clinic, side streets |  | town-4 | 8.2 | 10 |  | nobody goes in or out at the doors; the light of the new slabs and the scooter beside the pharmacy has to arrive; on phones the panes are grey, goods behind them faint; lawns beside the clinic flat and even; still no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.2 | 7 |  | the caller's cloth is one even yellow; the players far behind sit quite still |
