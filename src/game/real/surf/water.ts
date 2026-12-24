@@ -114,7 +114,7 @@ const FRAG = (pc: boolean) => `
     float milk = clamp(left.y * 1.1 + wht * .6, 0., 1.); inner = mix(inner, vec3(.16, .56, .54) * E * 1.25, milk * .55 * (1. - thin * .3));
     /* on it: the sky, the beach, the sun */
     vec3 R = reflect(-V, Nw); float low1 = smoothstep(.0, -.22, R.y); R.y = abs(R.y) + .01; float F = .02 + .98 * pow(1. - cosV, 5.); F *= mix(1., .82, 1. - far) * mix(.35, 1., smoothstep(.0, .22, deep + hk)); vec3 mir = textureLod(tSky, R, .4 + 2.6 * (1. - far)).rgb; mir = mix(mir, body * E * 1.4, low1 * .8) * mix(.35, 1., ao);
-    vec3 H = normalize(V + uSun); float nh = max(dot(Nw, H), 0.), rough = mix(.0042, .03, 1. - far) , dd = nh * nh * (rough - 1.) + 1.; float spec = rough / (3.1416 * dd * dd) * .25 * (.02 + .98 * pow(1. - clamp(dot(V, H), 0., 1.), 5.)) / max(.12, cosV) * step(0., nl); vec3 water = mix(inner, mir, F) + uSunC * min(spec, 14.) * sunV * smoothstep(0., .1, nl);
+    vec2 gl = rip(O * .83 + uT * vec2(.05, -.04)) * .13 * exp(-dist * .03); vec3 Ngl = normalize(Nw - Tx * gl.x - Tz * gl.y); vec3 H = normalize(V + uSun); float nh = clamp(dot(Ngl, H), 0., 1.), rough = mix(.0042, .03, 1. - far) , dd = nh * nh * (rough - 1.) + 1.; float spec = rough / (3.1416 * dd * dd) * .25 * (.02 + .98 * pow(1. - clamp(dot(V, H), 0., 1.), 5.)) / max(.12, cosV) * step(0., nl); vec3 water = mix(inner, mir, F) + uSunC * min(spec, 14.) * sunV * smoothstep(0., .1, nl);
     /* foam in the light: heaps with blue shade between them */
     vec3 Nf = normalize(Ng - Tx * (hg.x + s.x) + Tz * -(hg.y + s.y));
     float fn = max(clamp(dot(Nf, uSun) * .62 + .38, 0., 1.), .5 * smoothstep(.02, .3, tip) * clamp(-dot(Nf, uSun), 0., 1.)), cav = mix(1., smoothstep(.02, .62, heap), boil * .8); vec3 snow = vec3(1.18, 1.30, 1.42) * (uSunC * fn * sunV * mix(.62, 1., cav) + skyA * vec3(1.05, 1.2, 1.25) * ao * mix(.5, 1.05, cav)) * .3183 * 1.02; snow = mix(snow, snow * vec3(.70, .93, .95) + inner * .25, (1. - thick) * .55); snow += vec3(.02, .10, .10) * (1. - cav) * boil;
@@ -122,7 +122,7 @@ const FRAG = (pc: boolean) => `
     /* the edge on the sand */
     float lap = .017 * sin(vW.x * .61 + sin(vW.x * .23) * 1.9 + uT * .06) + .010 * sin(vW.x * 1.83 + sin(vW.x * .7) * 1.2 - uT * .11), ed = max(0., deep - .006 + lap * smoothstep(-75., -71.5, vW.z)); float shore = smoothstep(-77., -72., vW.z), rim = (1. - smoothstep(.0, .07, ed)) * shore; float sf = cover(rim * .85, pat, .12); col = mix(col, vec3(1.12, 1.22, 1.3) * (uSunC * .62 + skyA) * .3183, sf * .85); white = max(white, sf);
     float alpha = max(max(white, 1. - exp(-look * 1.15)), F); alpha = mix(alpha, 1., smoothstep(4., 7.5, off)); alpha = max(alpha, thin); alpha *= mix(1., smoothstep(.0, .03, ed), shore * (1. - wave * step(.05, hk)));
-    col = col.r + col.g + col.b < 60. ? max(col, vec3(0.)) : vec3(1.); float fg = 1. - exp(-fogDensity * fogDensity * dist * dist); col = mix(col, fogColor, fg); gl_FragColor = vec4(col, alpha);
+    col = col.r + col.g + col.b < 60. ? max(col, vec3(0.)) : vec3(1.); float fg = 1. - exp(-fogDensity * fogDensity * dist * dist); col = mix(col, fogColor, fg); if (!(alpha >= 0.)) alpha = 1.; gl_FragColor = vec4(col, min(alpha, 1.));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
