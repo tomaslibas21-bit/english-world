@@ -25,6 +25,8 @@ def main():
     # what the marks leave over: small shifts, found on what is fine in both
     def fine(a): l = cv2.cvtColor(a, cv2.COLOR_BGR2GRAY).astype(np.float32); d = l - blur(l, 14); return np.clip(d / (np.sqrt(blur(d * d, 14)) + 3) * 40 + 128, 0, 255).astype(np.uint8)
     face = cv2.fillPoly(np.zeros((h, w), np.uint8), [A[oval].astype(np.int32)], 1).astype(np.float32); fl = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM).calc(fine(own), fine(P), None); fl = np.clip(soft(fl, face, 7)[0], -6, 6) * blur(face, 9)[..., None]; xy = np.stack(np.meshgrid(np.arange(w), np.arange(h)), -1).astype(np.float32); P = cv2.remap(pic, cv2.remap(at, xy + fl, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), None, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    # sun on skin stays skin: the game's film turns it white sooner than a camera does
+    gl = blur(cv2.cvtColor(P, cv2.COLOR_BGR2GRAY).astype(np.float32), 2.); sun = np.where((kind == 1) & (gl > 176), (176 + (gl - 176) * .30) / np.maximum(gl, 1), 1).astype(np.float32); P = np.clip(P * blur(sun, 2.)[..., None], 0, 255).astype(np.uint8)
     # where both show bare skin
     lit = lambda a: unfilm(blur(a.astype(np.float32), .8)[:, :, ::-1] / 255., ev); small = lambda a: a; lo, lp = [np.log2(np.maximum(lit(a), 1e-5)) for a in (own, P)]; hsv = lambda a: cv2.cvtColor(a, cv2.COLOR_BGR2HSV)
     skin = (kind == 1).astype(np.uint8); dark = lambda a: blur(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY).astype(np.float32), 1.5); eyes = np.zeros((h, w), np.uint8)

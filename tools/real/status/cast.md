@@ -75,10 +75,13 @@ The drawn portraits only say who somebody is. The way for each person (the order
 4. Loose hair is a picture too: ChatGPT makes the same pictures with nothing but the hair, on white; `hair_relief.py` lays them on shapes as deep as the hair is and leads their colours
    back through the game's film (`film.py`); the page shows the view nearest to where one looks from (`cast/relief.ts`).
 
-- **Done: Mariana (mia)**, computers and phones. ChatGPT, shown the game's picture beside the target: 7.5 of 10 for "could be a real person", 9 for "the same person"
+- **Made, but not finished: Mariana (mia)**, computers and phones (7.3 to 7.5; the owner asks for 8). ChatGPT, shown the game's picture beside the target: 7.5 of 10 for "could be a real person", 9 for "the same person"
   (7.3 and 8.6 before step 3; the photograph itself gets 9.3). What it still names: dense hair at the neck, eyes a little glassy, the collar, the ear.
-- **Done: Officer Ramírez (diaz) and Fernanda at the hotel (olivia)**, 1:15, the same way; their hair needs no laid-out locks (`HAIR[ID]["bulk"]`: how thick it lies on the head and where it hangs).
-  Fernanda's blazer and blouse are still the ones cut from the smooth suit (no lapels): next `cast_wear.py olivia`.
+- **Made, but not finished: Officer Ramírez (diaz) and Fernanda at the hotel (olivia)**, 1:15 (marks from ChatGPT: Ramírez 7.1 of 10 for "could be a real person", 8.6 for "the same person"; Fernanda 7.3 and 8.6; the owner asks for 8), the same way; their hair needs no laid-out locks (`HAIR[ID]["bulk"]`: how thick it lies on the head and where it hangs).
+  Fernanda's blazer and blouse are still the ones cut from the smooth suit (no lapels): a sewn blazer from `cast_wear.py olivia` tore at the sleeves (1:22): it needs its own cut, not the shirt's.
+- 1:35: sun on skin no longer turns white (`head_light.py`: above 176 of 255 only a third counts), no lamp behind faces that have a photograph's light (it drew a pale line along the jaw), pores a little clearer, ears and eyes lighter. Mariana before and after in one picture: 7.3 and 7.8 of 10.
+- **Next, in this order** (ChatGPT's lists and `../briefs/review-25.md`): hands and arms (the hand stays where it lies, the arm is solved to it), one pose each instead of the same one for all, lips closed while listening; Mariana's hair in smaller bundles with gaps, neck with the face's pores, softer collar; Ramírez' plait 25 to 35 mm further in and her jaw 4 to 6 mm wider a side; Fernanda's lapels, chin 3 to 4 mm wider a side, a 7 mm pearl; then Lucía and Luis (their targets are made, their numbers not read yet), then the others.
+- Not looked at yet with the new heads: walking round them, speaking and blinking after the last merge, how long they take to load.
 - Next: Lucía (marco_host) and Luis (marco): their targets are made (ChatGPT chats "6b2d6007" and "6b2d61a8"), the numbers for `heads.py` are not read yet.
 - Everybody else: as before. Nobody shows teeth any more unless they speak.
 - Sizes for Mariana: hair 756 KB (phones 206), face 134, clothes 191, the rest under 100. Triangles in her talk: 1.38 million (computer), 0.47 million (phone).
