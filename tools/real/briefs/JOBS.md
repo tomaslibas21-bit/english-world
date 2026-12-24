@@ -97,6 +97,6 @@ Whoever is in the middle of something then: share only what is finished and look
 | All pictures 1: calm ground and walls, large variation instead of grain | `review-20.md` A | done, 24 Dec 22:39 |
 | All pictures 2: plants in the light | `review-20.md` B | taken, 24 Dec 22:37 |
 | All pictures 3: the interface steps back while one walks | `review-20.md` C | taken, 24 Dec 22:39 |
-| All pictures 4: nothing stays half dissolved, clean fine edges | `review-20.md` D | free |
+| All pictures 4: nothing stays half dissolved, clean fine edges | `review-20.md` D | taken, 24 Dec 22:40 |
 | All pictures 5: glass and polish | `review-20.md` E | taken, 24 Dec 22:38 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
