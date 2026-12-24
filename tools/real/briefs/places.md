@@ -60,7 +60,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | cenote | `cenote.jpg` | cenote, first-minutes | 7.0 | 2 | 22:15 |  |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 7.5 | 4 |  | the table's wood is redder than on the photograph; the new light has to arrive |
 | room hotel | `room-hotel.jpg` | review-14 | 7.7 | 4 |  | the plant stands freer than on the photograph; walls grey until the new light is there; few reflections in the stone |
-| room airport | `room-airport.jpg` | review-14 | 7.3 | 3 |  |  |
+| room airport | `room-airport.jpg` | review-14 | 7.3 | 3 | 22:23 |  |
 | grotto | `grotto.jpg` | cenote, first-minutes | 7.3 | 2 |  |  |
 | room the-pier | `room-the-pier.jpg` | review-14 | 7.4 | 3 |  |  |
 | town church, from the air | `town-church.jpg` | town-4 | 7.5 | 3 |  |  |
