@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 15:08, people: in a talk indoors the camera opens for the face now (`Meter` in `rooms/inside.ts`), so no lamps or brighter skin are needed for dim counters. Seen while testing: Ben (museum) has a black line with a gap across his mouth instead of a moustache; Ramírez' hairline (airport) shows a bare brown patch above the forehead.
 - 24 Dec 15:15, town parts, from East and south: three things for all of town. **Small parts (`fine`) near the ground and all cloth never get less than the light over the ground there** (`materials.ts`, `small`): bicycles, fruit,
   jugs were nearly black, because each has only a few points in the light map; the inner side of awnings glows in its colour now. **Years on a wall without new light:** `shell(..., { wear: 7 })` or `spot(k, "patch" | "flake" | "crack" |
   "ink" ...)` (`town/patina.ts`). **Bushes** in beds are the same on phones, computers and in the baked light (they left black shapes on walls where no bush stood). More pieces in `town/lived.ts`: `status/town-east-south.md`.
