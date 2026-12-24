@@ -44,3 +44,8 @@ hands on her hips while she waits; a soft lamp from the side on both (`games/gym
 mat, sharp at the shoe, softer the higher what throws it (`games/fall.ts` `fall(tier, at, size, wide)`: takes two people's own shadow pictures, costs no triangles; any room or game can use it). `OwnShadow.box(w, h)`: more room in that picture for arms up or somebody who lies.
 The learner starts 0.09 to 0.21 s after Mónica and in a time of their own (2 to 9 % slower). Mónica: trainers (`sport` in `people.ts`), training trousers with a broad band, seams and folds (`gym: true`), darker, looser braid with locks by the face (`easy: 1`: for every braid).
 On the test page the first picture after a wait shows an old shade (nothing is drawn while time runs there): take a second one.
+
+**Third round, gym** (24 Dec 21:20, review 17 C). Between waiting and an exercise the feet *step* (one after the other, 230 ms each, 4 cm high, also while the body turns) and stand still otherwise: planted feet slide 0.0 to 0.6 cm in seven of the
+eight exercises, 2.9 cm where the feet jump back in the push-up (`tools/real/feet_gym.mjs` counts it). An exercise begins 140 ms after the call, the learner 150 ms after Mónica; the learner jumps 3 cm lower, arms 8° lower, squats a little less deep, 4 %
+slower (`gym.ts` `Own`). While they wait the weight goes over every 3 to 4 s, each in their own time, and the free heel comes up. In the squat Mónica turns to the learner, looks over for half a second and nods. Shade: one under each sole, hardly any
+between feet that stand wide apart. Two exercises called one after the other go into each other without standing up between them. Open: training shoes for the learner, folds at the hip deep in the squat.
