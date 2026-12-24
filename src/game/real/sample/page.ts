@@ -31,7 +31,7 @@ interface World { tier: Tier; canvas: HTMLCanvasElement; r: THREE.WebGLRenderer;
 let W: World | null = null, busy = false; const cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1200);
 const bar = (k: number, t: string) => { $("fill").style.width = `${Math.round(k * 100)}%`; $("what").textContent = t; };
 const EXT = import.meta.env.DEV ? "bin" : "json"; let who: Who = "man";
-const dress = async (r: THREE.WebGLRenderer, tier: Tier, stage: Stage, w: Who) => { const h = await makeHero(r, tier, w, { shape: `./real/${w}.${EXT}`, skin: `./real/${w}-skin.webp`, relief: `./real/${w}-skin-h.webp` }, stage.field); stage.group.add(h.root); return h; };
+const dress = async (r: THREE.WebGLRenderer, tier: Tier, stage: Stage, w: Who) => { const h = await makeHero(r, tier, w, { shape: `./real/${w}.${EXT}`, skin: `./real/${w}-skin.webp`, relief: `./real/${w}-skin-h.webp` }, stage.field); stage.group.add(h.root); h.ground = ground.height; return h; };
 const press = () => { for (const b of document.querySelectorAll<HTMLButtonElement>("[data-who]")) b.setAttribute("aria-pressed", String(b.dataset.who === who)); };
 /** The other character steps in where the first one stood. */
 async function change(w: Who) { if (busy || !W || w === who || talk.on) return; busy = true; who = w; press(); document.body.dataset.wait = "1"; try { const h = await dress(W.r, W.tier, W.stage, w); W.hero?.dispose(); W.hero = h; h.root.position.copy(me.at); h.root.rotation.y = me.heading; } catch (e) { console.error(e); } delete document.body.dataset.wait; busy = false; }

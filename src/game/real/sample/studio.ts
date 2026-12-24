@@ -16,9 +16,11 @@
 //     own place (play.ts); t: seconds that pass before the picture; v, turn, pose, talk: changes them for the first one from now on;
 //     shade: true = in the shade of a house; film: false = without the computer's film; focus: metres; steps: true = stairs of 17 cm ahead.
 //   S.row({ ...the same, n: 8, every: 0.1 })   a row of pictures side by side, time passing between them (stay: true = the camera stays)
-//   S.walk([[seconds, right, forward, run], ...], { n: 12, every: 0.25 })   steers as keys do in the game, seen by the walking camera
+//   S.walk([[seconds, right, forward, run, jump], ...], { n: 12, every: 0.25 })   steers as keys do in the game, seen by the walking camera
+//   S.check(moves?, rates?, steps?)   measures how the main character put there moves (check.ts); tools/real/studio.mjs OUT '{"check":["walk"]}'
 //   S.run(seconds)   lets time pass. The computer's quality; ?tier=phone for the phone's.
 import * as THREE from "three";
+import { check, type Keys } from "./check";
 import { Folk, type Spot } from "../folk";
 import { makeHero, type Hero, type Who } from "../hero";
 import { SUN, SUN_COLOR, installFilm, makeSky } from "../light";
@@ -71,7 +73,7 @@ const face = new THREE.Vector3();
 function tick(dt: number, meet: boolean, drive?: [number, number, boolean]) {
   clock += dt; look.time.value = clock; if (meet) face.copy(cam.position);
   here.forEach((o, i) => { if (drive && i === 0) { walker.step(dt, drive[0], drive[1], drive[2]); o.at.copy(walker.at); o.rot = walker.heading; o.v = walker.speed; o.turn = walker.turn; } else { o.rot += o.turn * dt; o.at.x += Math.sin(o.rot) * o.v * dt; o.at.z += Math.cos(o.rot) * o.v * dt; o.at.y += (height(o.at.x, o.at.z) - o.at.y) * (1 - Math.exp(-dt * 13)); }
-    const r = o.hero?.root ?? o.rigo?.root; if (r) { r.position.copy(o.at); r.rotation.y = o.rot; } if (o.hero) { o.hero.look = meet ? face : null; o.hero.update(dt, o.v, o.turn, cam, H); } if (o.rigo) { o.rigo.look = meet ? face : null; o.rigo.update(dt, cam, H); } });
+    const r = o.hero?.root ?? o.rigo?.root; if (r) { r.position.copy(o.at); if (o.hero?.air) r.position.y += o.hero.air.up; r.rotation.y = o.rot; } if (o.hero) { o.hero.look = meet ? face : null; o.hero.update(dt, o.v, o.turn, cam, H); } if (o.rigo) { o.rigo.look = meet ? face : null; o.rigo.update(dt, cam, H); } });
 }
 const me = () => here[0]?.at ?? new THREE.Vector3(), run = (s: number, meet = false, drive?: [number, number, boolean]) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) tick(1 / 60, meet, drive); if (folk) for (let i = 0; i < Math.round(s * 20); i++) folk.update(1 / 20, cam, me()); };
 /** where the camera stands for a shot */
@@ -96,10 +98,12 @@ function shot(s: Shot = {}) { const t = performance.now(), w = s.w ?? 640, h = s
 function strip(w: number, h: number, n: number, per: number) { const c = document.createElement("canvas"); c.width = w * Math.min(n, per); c.height = h * Math.ceil(n / per); const x = c.getContext("2d")!; return { put: (i: number) => x.drawImage(canvas, (i % per) * w, Math.floor(i / per) * h), url: () => c.toDataURL("image/jpeg", 0.9) }; }
 function row(s: Shot = {}) { const w = s.w ?? 300, h = s.h ?? 560, n = s.n ?? 8, S = strip(w, h, n, Math.max(1, Math.floor(2600 / w))), t = performance.now(); aim(s, w, h); begin(s); aim(s, w, h); for (let i = 0; i < n; i++) { if (i) { run(s.every ?? 0.1, s.meet); if (!s.stay) aim(s, w, h); } draw(s, w, h); S.put(i); } const i = renderer.info.render; return { url: S.url(), tris: i.triangles, calls: i.calls, ms: Math.round(performance.now() - t) }; }
 /** `keys`: [seconds, right, forward, run] one after the other */
-function walk(keys: [number, number, number, boolean?][], s: Shot = {}) {
-  const w = s.w ?? 420, h = s.h ?? 420, n = s.n ?? 12, S = strip(w, h, n, Math.max(1, Math.floor(2600 / w))), every = Math.round((s.every ?? 0.25) * 60), t = performance.now(); stairs.visible = s.steps ?? stairs.visible; walker.put(here[0].p.x ?? 0, here[0].p.z ?? 0, here[0].p.rot ?? 0); cam.aspect = w / h; H = h; let k = 0, left = Math.round(keys[0][0] * 60), at = 0;
-  for (let i = 0; at < n; i++) { while (left <= 0 && k < keys.length - 1) left = Math.round(keys[++k][0] * 60); const c = left > 0 ? keys[k] : [0, 0, 0, false]; left--; tick(1 / 60, false, [c[1] as number, c[2] as number, !!c[3]]); const o = here[0]; follow.update(1 / 60, cam, o.at, o.hero?.height ?? 1.75, o.rot, o.v, w / h, () => 1, o.hero?.phase ?? 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); SEE.a.value.w = 0; if (i % every === 0) { if (s.from !== undefined) aim(s, w, h); draw(s, w, h); S.put(at++); } }
+function walk(keys: Keys, s: Shot = {}) {
+  const w = s.w ?? 420, h = s.h ?? 420, n = s.n ?? 12, S = strip(w, h, n, Math.max(1, Math.floor(2600 / w))), every = Math.round((s.every ?? 0.25) * 60), t = performance.now(); stairs.visible = s.steps ?? stairs.visible; walker.put(here[0].p.x ?? 0, here[0].p.z ?? 0, here[0].p.rot ?? 0); cam.aspect = w / h; H = h; let k = 0, left = Math.round(keys[0][0] * 60), at = 0, wait = 0, fresh2 = true; const hero = here[0].hero;
+  for (let i = 0; at < n; i++) { while (left <= 0 && k < keys.length - 1) { left = Math.round(keys[++k][0] * 60); fresh2 = true; } if (hero) { if (fresh2 && keys[k][4] && !hero.air) { hero.air = { up: 0, vy: 0 }; wait = 0.1; } fresh2 = false; const a = hero.air; if (a) { if (wait > 0) { wait -= 1 / 60; if (wait <= 0) a.vy = 3.05; } else { a.up += a.vy / 60; a.vy -= 9.81 / 60; if (a.up <= 0) hero.air = null; } } } const c = left > 0 ? keys[k] : [0, 0, 0, false]; left--; tick(1 / 60, false, [c[1] as number, c[2] as number, !!c[3]]); const o = here[0]; follow.update(1 / 60, cam, o.at, o.hero?.height ?? 1.75, o.rot, o.v, w / h, () => 1, o.hero?.phase ?? 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); SEE.a.value.w = 0; if (i % every === 0) { if (s.from !== undefined) aim(s, w, h); draw(s, w, h); S.put(at++); } }
   const i = renderer.info.render; return { url: S.url(), tris: i.triangles, calls: i.calls, ms: Math.round(performance.now() - t) };
 }
 const first = q.get("who"); if (first) { await put(first.split(",").map((who, i) => ({ who, x: i * 0.9 }))); const r = () => { requestAnimationFrame(r); if ((window as unknown as { HOLD?: boolean }).HOLD) return; tick(1 / 60, false); aim({ dist: 5 }, innerWidth, innerHeight); draw({}, innerWidth, innerHeight); }; if (q.has("live")) r(); }
-Object.assign(window, { S: { THREE, renderer, scene, cam, put, shot, row, walk, run, height, get here() { return here; }, get folk() { return folk; }, ms: Math.round(performance.now() - t0) } });
+/** feet and hands in numbers, at these picture rates; `from`: where they set out (x, z, heading) */
+const measure = (moves?: string[], rates?: number[], steps = false, from: [number, number, number] = [0, 0, 0], keys?: Keys) => { stairs.visible = steps; const o = here.find((x) => x.hero); return o ? check(o.hero!, height, cam, moves?.length ? moves : undefined, rates, from, keys) : []; };
+Object.assign(window, { S: { check: measure, THREE, renderer, scene, cam, put, shot, row, walk, run, height, get here() { return here; }, get folk() { return folk; }, ms: Math.round(performance.now() - t0) } });
