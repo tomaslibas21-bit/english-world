@@ -29,7 +29,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 7.9 | 3 |  | the machines are very clean, scratches at the edges |
 | town pharmacy, clinic, side streets |  | town-4 | 7.6 | 7 | 23:16 | the pharmacy's panes mirror only sky; road by the café plain; the climbers' pink still a little even; nobody goes in or out |
 | game lotería |  | review-13, review-15 | 7.7 | 5 |  | one empty chair in front; Don Beto's shirt opens too wide at the neck |
-| game cinema |  | review-13, review-15 | 7.5 | 5 | 23:01 | nobody laughs or turns to a neighbour; the walls beside the screen are bare |
+| game cinema |  | review-13, review-15 | 7.8 | 6 |  | hair in thick strands from near; the wall under the stage is plain |
 | game photo walk |  | review-13, review-15 | 7.6 | 5 | 22:54 | the first card covers a third of a phone until one taps it away |
 | game phone calls |  | review-13, review-15 | 7.8 | 3 |  | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
