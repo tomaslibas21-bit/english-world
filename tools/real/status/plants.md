@@ -18,6 +18,15 @@ For others
   `new Plants(light, sheet, barks).kind(name, { lods, reach, places, picture })` and `photograph(...)`: see `plants.ts`. The first
   shapes (`GROW`, `leafMaterial`, `foliage.ts`) still work.
 
+- Running through bushes (the owner's wish of 24 Dec 9:35): twigs, leaves and blades within an arm's reach bend aside and down, swing back,
+  a few leaves and petals fall, a soft rustle (`green/brush.ts`; `Sounds.rustle`). Beside the wood of a big shrub one is drawn up to
+  33 cm to the side (`aside`), the game's own place stays as it is.
+- The town's light was worked out again without the trees (24 Dec, 10:30). Road markings take the light over the ground: they had none of
+  their own in the maps and came out in odd colours.
+
+Numbers (all places of `sample/page.ts`, a still picture, before -> after, thousand triangles)
+- phone 157-612 -> 226-614, computer 174-797 -> 335-858; drawings about as many as before. Nothing more to download.
+- graphics memory: leaves 90 MB (phone 22), pictures of plants about 65 MB (phone 40), barks 32 MB (phone 8).
+
 Open
-- The old trunks keep their places in the light maps (`green/ghosts.ts`, not drawn). When the town is baked next, take
-  that file out first.
+- `denoiser`: `oidn` looks for `libtbb.so.12`; link its `libtbb.so.12.5` under that name and put that folder on `LD_LIBRARY_PATH` too.

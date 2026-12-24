@@ -10,6 +10,8 @@ export interface Look {
   tier: Tier; surfaces: Record<string, SurfaceTextures>; lightMap: THREE.Texture | null; lightScale: number;
   /** road paint, stains and cracks: a picture laid over the ground, and where (x, z, 1 / width, 1 / depth) */
   paint: THREE.Texture; paintAt: THREE.Vector4; time: { value: number };
+  /** the light over the ground (stage.ts): road markings have none of their own in the light maps */
+  field?: { map: THREE.Texture; at: THREE.Vector4 };
   /** a room's own (rooms/room.ts): its four colours for a surface that holds masks (three, and the ground), its sheet of
    *  pictures and signs and the sheet of goods, and the box its reflections are caught in (corner, corner, from where) */
   palettes?: Record<string, RGB3[]>; sheets?: Record<string, THREE.Texture>; box?: { lo: THREE.Vector3; hi: THREE.Vector3; at: THREE.Vector3 };
@@ -109,9 +111,10 @@ export function materials(L: Look): (name: string) => THREE.Material {
           diffuseColor.rgb *= alb;`)
         .replace("#include <roughnessmap_fragment>", `float roughnessFactor = min(1., roughness * gTx.a);${sand ? " roughnessFactor = mix(roughnessFactor, .16, wet * .9);" : ""}${d.more?.rough ?? ""}`)
         .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nvec3 wNn = inverseTransformDirection(geometryNormal, viewMatrix); float ws = walkSun(wNn) * moveSun(wNn) * cloudSun(vW.xz) * farSun(vW, inverseTransformDirection(geometryNormal, viewMatrix)); ws *= step(.25, vColor.a); reflectedLight.directDiffuse *= ws; reflectedLight.directSpecular *= ws;")
-        .replace("#include <lights_fragment_maps>", L.lightMap ? `vec4 lt = texture2D(lightMap, vLightMapUv); vec3 li = lt.rgb * lt.rgb * lightMapIntensity * mix(${box ? (d.surf === "plain" ? "1., 1." : ".74, 1.06") : ".55, 1.08"}, smoothstep(.0, .75, gH)); irradiance += li;
+        .replace("#include <lights_fragment_maps>", L.lightMap ? `vec4 lt = texture2D(lightMap, vLightMapUv); ${mark && L.field ? "lt = texture2D(uField, vec2(clamp((vW.x - uFieldAt.x) * uFieldAt.z, 0., 1.), .008 + .484 * clamp((vW.z - uFieldAt.y) * uFieldAt.w, 0., 1.)));" : ""} vec3 li = lt.rgb * lt.rgb * lightMapIntensity * mix(${box ? (d.surf === "plain" ? "1., 1." : ".74, 1.06") : ".55, 1.08"}, smoothstep(.0, .75, gH)); irradiance += li;
           float so = clamp(${box ? "sqrt(dot(li, vec3(.33))) * 1.15" : "dot(li, vec3(.33)) * .62"}, 0., 1.); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * so;`
           : `iblIrradiance += getIBLIrradiance(geometryNormal); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);`);
+      if (mark && L.field) { sh.uniforms.uField = { value: L.field.map }; sh.uniforms.uFieldAt = { value: L.field.at }; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uField; uniform vec4 uFieldAt;"); }
       d.more?.edit?.(sh, L);
     };
     m.customProgramCacheKey = () => `real:${d.more?.key ?? ""}${sheet ? "sheet" : ""}${pal ? "pal" : ""}${box ? "box" : ""}${d.surf === "plain" ? "p" : d.surf === "plaster" ? "l" : ""}${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
