@@ -18,8 +18,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room salon | `room-salon.jpg` | review-14 | 8.1 | 5 |  | the last light has to arrive (new shapes at 0:20); the bulbs at the mirrors read as white dots, on the photograph they glow warm; sun falls on the bottles in front too brightly |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.0 | 5 |  | the last light has to arrive; a glow in the alcove; people at the tables a little stiff, the counter without cut mouldings |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.1 | 7 |  | the model's houses are blocks beside the photograph's; the town's plan is plainer; narrow boards on the walls with dark joints; the new light has to arrive |
-| room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 |  | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
-| room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 | 00:19 | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
+| room pharmacy | `room-pharmacy.jpg` | review-14 | 8.0 | 6 | 00:20 | the last light has to arrive; sun patches on the floor are whiter than in the photograph; the woman by the round stand holds her arms into the shelf |
+| room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 | 00:20 | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.0 | 5 |  | seen with its last light at 23:55: people's hair and hands; the street behind the side window without trees |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.2 | 6 |  | carpets flat; the ceiling a little less golden; the wall of plants dark |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 7.9 | 4 |  | the shorts stand off like a skirt with few folds; the listener's shirt is smooth; the backdrop's palms are cut out hard |
@@ -52,14 +52,14 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.0 | 5 |  | table tops paler than on the photograph; the shelf behind the counter less full; view through the windows |
 | room station | `room-station.jpg` | review-14 | 8.0 | 5 |  | the woman with the newspaper is smoother than on the photograph; the green tiles show no single tiles from afar |
 | room museum | `room-museum.jpg` | review-14 | 8.1 | 5 |  | the stela's carving is coarser than on the photograph, the floor mirrors less; visitors a little stiff; the last light has to arrive (made here at 1024, new shapes at 0:20) |
-| room library | `room-library.jpg` | review-14 | 8.3 | 5 |  | plaster of the right wall greyer than on the photograph; trees where it has coloured houses between them |
+| room library | `room-library.jpg` | review-14 | 8.3 | 5 | 00:20 | plaster of the right wall greyer than on the photograph; trees where it has coloured houses between them |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.0 | 4 |  | the canopy without its seams; slabs less stained than theirs |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 |  | paving wider and cleaner than theirs |
 | town pier | `town-pier.jpg` | town-4 | 8.0 | 4 |  | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:15 | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 7.8 | 3 | 23:07 | near stones still a little soft; vines hang straight as strings, most of all on phones; no water-worn ledges before the pool |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.1 | 5 |  | the photographs' frames on the left are pale; the bottles stand less close; the ceiling a little plain |
-| room hotel | `room-hotel.jpg` | review-14 | 8.2 | 5 |  | the last light has to arrive; the table with hat and glasses stands further off than on the photograph; walls smoother there |
+| room hotel | `room-hotel.jpg` | review-14 | 8.2 | 5 | 00:20 | the last light has to arrive; the table with hat and glasses stands further off than on the photograph; walls smoother there |
 | room airport | `room-airport.jpg` | review-14 | 8.2 | 5 |  | the floor in the shade a little darker than on the photograph; people small and plain; the painted wall flatter; the new light has to arrive |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.2 | 5 |  | lobsters and fish smooth beside the photograph; the steel tray reads as grey wood; the last light has to arrive |
