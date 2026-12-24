@@ -28,7 +28,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town Las Palmas, south |  | town-4 | 7.8 | 6 | | lawns across from the station are empty; the paint's flakes on the big house are all of one size |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 7.9 | 3 |  | the machines are very clean, scratches at the edges |
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
-| game lotería |  | review-13, review-15 | 7.7 | 5 |  | one empty chair in front; Don Beto's shirt opens too wide at the neck |
+| game lotería |  | review-13, review-15 | 7.7 | 5 | 00:05 | one empty chair in front; Don Beto's shirt opens too wide at the neck |
 | game cinema |  | review-13, review-15 | 7.8 | 6 |  | hair in thick strands from near; the wall under the stage is plain |
 | game photo walk |  | review-13, review-15 | 7.8 | 5 |  | the piñatas' paper has no cut fringe; the bandstand fits only in part on a phone; the game on a computer's size not seen |
 | game phone calls |  | review-13, review-15 | 7.8 | 3 |  | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
