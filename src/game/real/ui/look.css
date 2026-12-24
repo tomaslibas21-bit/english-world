@@ -167,7 +167,8 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .transcript-window { grid-area: words; min-height: 0; max-height: none; }
   [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .yourturn { grid-area: turn; max-height: none; min-height: 0; }
   [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .transcript { padding: 6px 8px 18px 0; mask-image: linear-gradient(transparent, #000 14px); }
-  [data-look="film"] .convo .msg.npc .bubble .il { font-size: calc(30px * var(--scale)); max-inline-size: none; }
+  [data-look="film"] .convo .msg.npc .bubble .il { font-size: calc(clamp(30px, 2.3vw, 38px) * var(--scale)); max-inline-size: none; }
+  [data-look="film"] .convo .yt-scroll { --model-size: clamp(23px, 1.7vw, 27px); }
   [data-look="film"] .convo .msg.npc .bubble .lt { font-size: calc(16px * var(--scale)); }
   [data-look="film"] .convo .msg.npc .bubble .nat { font-size: calc(17px * var(--scale)); }
   html[data-look="film"] .convo[data-whole] .msg[data-folded] .bubble-part:not(:last-child) { display: block; }
@@ -192,10 +193,13 @@ html[data-look="film"] body { font-weight: 500; }
 
 /* A phone held upright, a small tablet: the same veil, below the picture. */
 @media (max-width: 900px) and (orientation: portrait) and (min-height: 701px) {
-  html[data-look="film"] { --conversation-image-height: clamp(180px, 31dvh, 320px); }
+  html[data-look="film"] { --conversation-image-height: clamp(172px, 27dvh, 290px); }
 }
 @media (max-width: 900px) and (orientation: portrait) {
   [data-look="film"] .convo { left: 0; right: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgba(var(--veil), 0), rgba(var(--veil), 0.8) 58px, rgba(var(--veil), 0.95) 130px); }
+  [data-look="film"] .convo :is(.gx, .hint-row, .msg) .il { letter-spacing: -0.012em; }
+  [data-look="film"] .convo .guide-examples .gx { padding-inline: 6px; column-gap: 6px; }
+  [data-look="film"] .convo .inputbar .mic { padding-inline: 12px 14px; font-size: 0.86em; }
   [data-look="film"] .convo[data-keyboard] { background: rgba(var(--veil), 0.95); }
   [data-look="film"] .convo .msg.npc .bubble { padding: 0 4px; }
 }
