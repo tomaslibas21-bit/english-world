@@ -125,7 +125,7 @@ export function wallAhead(g: Ground, x: number, z: number, y: number, dir: numbe
 export class Course {
   private off = 0; private x = 0; private z = 0;
   /** `hold`: on their way up or down something they face that way */
-  now(dt: number, x: number, z: number, rot: number, fresh: boolean, hold: number | null = null): number { const dx = x - this.x, dz = z - this.z, v = Math.hypot(dx, dz) / Math.max(dt, 1e-3); this.x = x; this.z = z; if (fresh) { this.off = 0; return rot; } const d = v > 0.5 ? turnTo(rot, Math.atan2(dx, dz)) : 0, to = hold !== null ? turnTo(rot, hold) : Math.abs(d) < 0.05 || Math.abs(d) > 1.45 ? 0 : d; this.off += (to - this.off) * (1 - Math.exp(-dt * 13)); return rot + this.off; }
+  now(dt: number, x: number, z: number, rot: number, fresh: boolean, hold: number | null = null): number { const dx = x - this.x, dz = z - this.z, v = Math.hypot(dx, dz) / Math.max(dt, 1e-3); this.x = x; this.z = z; if (fresh) { this.off = 0; return rot; } const d = v > 0.5 ? turnTo(rot, Math.atan2(dx, dz)) : 0, to = hold !== null ? turnTo(rot, hold) : Math.abs(d) < 0.05 || Math.abs(d) > 1.45 ? 0 : d; { const q = (to - this.off) * (1 - Math.exp(-dt * 13)), most = 7 * dt; this.off += Math.min(most, Math.max(-most, q)); } /* (nobody spins round in a moment) */ return rot + this.off; }
 }
 /** 1 on stairs and right before them, 0 on the flat (a kerb is no stairs), for feet at `y` that go towards `dir`: there one goes at a pace at which each foot finds its step. */
 export function onStairs(g: Ground, x: number, z: number, feet: number, dir: number): number {

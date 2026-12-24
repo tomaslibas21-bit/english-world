@@ -7,7 +7,7 @@ import type { Ground } from "./play";
 export interface Rise {
   t: number; T: number; /** how much higher it is (below 0: down) */ h: number; /** 1 a step, 2 with the hands, 0 down */ kind: 0 | 1 | 2;
   /** where they set out, how high their feet were; which way they go */ x: number; z: number; y: number; dir: number; X: number; Z: number;
-  /** how far on the edge is, the body when the first foot leaves, and at the end */ edge: number; from: number; to: number; /** speeds then */ v0: number; v1: number;
+  /** how far on the edge is, the body when the first foot leaves, and at the end */ edge: number; /** how much further on it is at one side of them (they come at it aslant) */ slant: number; from: number; to: number; /** speeds then */ v0: number; v1: number;
 }
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const LOWEST = 0.3, HIGHEST = 1.05, HANDS = 0.72;
@@ -20,15 +20,15 @@ export function planRise(g: Ground, x: number, z: number, feet: number, dir: num
     const f = g.floor(x + X * s, z + Z * s); if (f === null) return null; const h = f - feet; if (h <= LOWEST) continue; if (h > HIGHEST) return null;
     // (flat, and room for a body on it: a bench needs less than a wall one goes on along)
     let far = 0; for (const d of [0.2, 0.3, 0.42, 0.55]) { const q = g.floor(x + X * (s + d), z + Z * (s + d)); if (q === null || Math.abs(q - f) > 0.12 || g.room(x + X * (s + d), z + Z * (s + d), f) < 0.1) break; far = d; } if (!far) return null;
-    const run = ss(0.8, 4, speed), kind = h > HANDS ? 2 : 1, near = speed < 0.6 ? s : Math.min(s, 0.42 + 0.34 * run), v = Math.min(Math.max(speed, 0.6), 3.4), T = (kind === 2 ? mix(1.05, 0.92, run) : mix(0.72, 0.54, run) + 0.2 * (h - 0.5)) + 0.25 * Math.max(0, near - 0.42) * (1 - run);
-    return make({ T, h, kind, x, z, y: feet, dir, edge: s, from: s - near, to: s + (kind === 2 ? Math.min(far, 0.32) : Math.min(far, 0.30 + 0.28 * run)), v0: speed < 0.6 ? 0 : Math.min(speed, 3.4), v1: speed > 0.8 ? (kind === 2 ? Math.min(1.5, speed) : 0.72 * speed) : 0, lead: Math.max(0, s - near) / v });
+    const at = (w: number) => { let q = s; const up = (d: number) => { const e = g.floor!(x + X * d + Z * w, z + Z * d - X * w); return e !== null && e - feet > LOWEST; }; if (up(q)) while (q > s - 0.2 && up(q - 0.025)) q -= 0.025; else while (q < s + 0.2 && !up(q)) q += 0.025; return q; }, L = at(0.14), N = at(-0.14), low = Math.max(0.12, Math.min(s, L, N)), slant = Math.max(s, L, N) - low, run = ss(0.8, 4, speed), kind = h > HANDS ? 2 : 1, near = speed < 0.6 ? low : Math.min(low, 0.42 + 0.34 * run), v = Math.min(Math.max(speed, 0.6), 3.4), T = (kind === 2 ? mix(1.05, 0.92, run) : mix(0.72, 0.54, run) + 0.2 * (h - 0.5)) + 0.25 * Math.max(0, near - 0.42) * (1 - run);
+    return make({ T, h, kind, x, z, y: feet, dir, edge: low, slant, from: low - near, to: s + (kind === 2 ? Math.min(far, 0.32) : Math.min(far, 0.30 + 0.28 * run)), v0: speed < 0.6 ? 0 : Math.min(speed, 3.4), v1: speed > 0.8 ? (kind === 2 ? Math.min(1.5, speed) : 0.72 * speed) : 0, lead: Math.max(0, low - near) / v });
   }
   return null;
 }
 /** The edge they are about to walk over: down with one foot first, if it is not too deep and they are not too fast. */
 export function planDrop(g: Ground, x: number, z: number, feet: number, dir: number, speed: number): Rise | null {
   if (!g.floor || !g.room || speed > 2.4) return null; const X = Math.sin(dir), Z = Math.cos(dir), at = (s: number) => g.floor!(x + X * s, z + Z * s), here = at(0); if (here === null || Math.abs(here - feet) > 0.1) return null;
-  for (let s = 0.03; s < 0.24 + 0.16 * Math.min(1.5, speed); s += 0.025) { const f = at(s); if (f === null) return null; const h = f - feet; if (h > -LOWEST) continue; if (h < -0.66) return null; const e = at(s + 0.38); if (e === null || Math.abs(e - f) > 0.1 || g.room(x + X * (s + 0.36), z + Z * (s + 0.36), f) < 0.2) return null; return make({ T: 0.56 + 0.35 * (-h - 0.3) + 0.45 * Math.max(0, s - 0.1), h, kind: 0, x, z, y: feet, dir, edge: s, from: 0, to: s + 0.36, v0: Math.min(1.2, speed), v1: Math.min(1.5, speed), lead: 0 }); }
+  for (let s = 0.03; s < 0.24 + 0.16 * Math.min(1.5, speed); s += 0.025) { const f = at(s); if (f === null) return null; const h = f - feet; if (h > -LOWEST) continue; if (h < -0.66) return null; const e = at(s + 0.38); if (e === null || Math.abs(e - f) > 0.1 || g.room(x + X * (s + 0.36), z + Z * (s + 0.36), f) < 0.2) return null; return make({ T: 0.56 + 0.35 * (-h - 0.3) + 0.45 * Math.max(0, s - 0.1), h, kind: 0, x, z, y: feet, dir, edge: s, slant: 0, from: 0, to: s + 0.36, v0: Math.min(1.2, speed), v1: Math.min(1.5, speed), lead: 0 }); }
   return null;
 }
 /** Where the body is: how far on, how high its feet's level is over where they set out, how fast it goes on. */
