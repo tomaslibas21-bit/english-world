@@ -62,5 +62,5 @@ export function townsfolk(few: boolean, resolve: (p: THREE.Vector3, r: number) =
   // the trio under the kiosk's roof
   const trio: Spot[] = [["chema", 30, -31.35, 0, "marimba", 2], ["nacho", 27.75, -30.7, 0.42, "guitar", 5], ["kiko", 32.35, -31.0, -0.35, "bass", 9]].map(([who, x, z, rot, play, t]) => ({ who, x, z, rot, play, t, move: "wait", y: 1.15 }) as Spot);
   const rigo: Spot = { who: "vinnie", x: 124.5, z: -1.4, rot: -P / 2, move: "hip", y: 0.142, t: 3, beyond: AFAR[few ? "phone" : "pc"] };
-  return bend(few ? L.filter((_, i) => i % 5 !== 4) : L, resolve).concat(trio, rigo);
+  return bend(few ? L.filter((_, i) => i < 14 || i % 5 !== 4) /* (never those the game has something to say with) */ : L, resolve).concat(trio, rigo);
 }
