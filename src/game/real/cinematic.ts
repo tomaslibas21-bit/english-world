@@ -21,7 +21,7 @@ import type { Gait, Hop } from "../movement";
 import type { NavGrid } from "../nav";
 import { Follow, Pace, castWalker, talkShot, turnTo, windClouds } from "./play";
 import { makeRigo } from "./rigo";
-import { dress, lowTalk } from "./ui/look";
+import { dress, lowTalk, names } from "./ui/look";
 import { Film, createStage } from "./stage";
 import { groundY } from "./town/ground";
 import { townsfolk } from "./town/people";
@@ -134,7 +134,7 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
       for (let i = 0; i <= 8 && !gone; i++) { flying((i / 8) * ARRIVAL_SECONDS); step?.(0.5 + i / 16); await breath(); }
     },
     draw() {
-      drew = null; hero.pose = T.call(); const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false; const air = T.flight(); if (air !== null) return flying(air); const cave = T.cave(); if (cave) { const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
+      drew = null; names(T.people(), T.player().position); hero.pose = T.call(); const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false; const air = T.flight(); if (air !== null) return flying(air); const cave = T.cave(); if (cave) { const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const game = T.game(); if (game) { rooms.call(game.id); if (game.now) { const ok = playing(game); if (ok) drew = rooms.cam; else last = 0; return ok; } } const place = T.place(); if (place) { rooms.gait = T.gait(); const ok = indoors(place); if (ok) { drew = rooms.cam; feet.life = true; } else last = 0; return ok; } if (rooms.inside) { rooms.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const lesson = T.outside() ? T.surf() : null; if (lesson?.active) { const ok = drawLesson(lesson); if (ok) drew = cam; return ok; } if (surf?.on) { surf.show(false); if (sea) sea.visible = true; last = 0; }
       if (!asked && SURF_SPOT && T.outside()) { T.player().getWorldPosition(v); if (Math.hypot(v.x - SURF_SPOT.start.x, v.z - SURF_SPOT.start.z) < 45) callSurf(); }

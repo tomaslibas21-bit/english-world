@@ -51,10 +51,16 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .prompt { background: var(--glass); border-color: transparent; box-shadow: 0 0 0 1px var(--glass-edge); padding: 6px 18px 6px 7px; font-weight: 700; text-shadow: 0 1px 2px #0008; }
 [data-look="film"] .prompt kbd { background: var(--ink); color: #101719; box-shadow: none; border-radius: 7px; min-width: 32px; min-height: 32px; font-weight: 800; }
 [data-look="film"] .prompt:hover { background: rgba(20, 32, 35, 0.92); }
+/* (the line that tells the keys while driving lies at the lower left: in a narrow window the button goes above it) */
+@media (max-width: 1280px) { [data-look="film"] .hud:has(.ride-strip) .prompt:not(.touch) { bottom: 92px; } }
 [data-look="film"] .prompt.touch { padding: 8px 18px; background: rgba(12, 19, 21, 0.84); }
 
 [data-look="film"] .nametag { background: none !important; box-shadow: none; color: #fff; outline: 0; text-shadow: 0 0 3px #000c, 0 1px 3px #000e, 0 0 12px #0009; }
 [data-look="film"] .nametag small, [data-look="film"] .nametag span { color: inherit; }
+/* (the nearest one in full, the others only by name, look.ts names()) */
+[data-look="film"] .nametag.tag-short :is(span, i) { display: none; }
+[data-look="film"] .nametag.tag-short:not(.objective) b { font-size: 13px; font-weight: 650; }
+[data-look="film"] .nametag.tag-away { visibility: hidden; }
 [data-look="film"] .nametag.objective { color: #ffe0a0; }
 [data-look="film"] .nametag.objective::before { background: #f6c86b; color: #2b1d05; box-shadow: 0 2px 8px #0007; }
 
