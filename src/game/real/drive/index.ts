@@ -33,7 +33,7 @@ import { Walkers, type Danger } from "./walkers";
 export { parkedCars } from "./fleet";
 const v = new THREE.Vector3(), ahead = new THREE.Vector3(), q0 = new THREE.Quaternion(), HOP = 0.55, SEA = -0.125, ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** how high this town's sea stands at a place just now (the same waves as in town/water.ts) */
-export function seaY(x: number, z: number, t: number): number { const f = ss(-71, -84, z), w = Math.sin(z * 0.62 + t * 0.95 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2); return SEA + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.075 * w * ss(-70.5, -76, z) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) * f; }
+export function seaY(x: number, z: number, t: number): number { const f = ss(-71, -84, z), w = Math.sin(z * 0.62 - t * 1.36 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2); return SEA + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.075 * w * ss(-70.5, -76, z) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) * f; }
 
 export class Drive {
   fleet: Fleet | null = null; effects: Effects | null = null; /** Don Rigo's lift at the edge of town */ readonly lift: LiftFilm; readonly chase = new Chase(); talk: TaxiTalk | null = null; readonly marks: Marks; /** where the fine shadows are wanted: ahead of the car */ ahead: THREE.Vector3 | undefined; private driver: Driver; private walkers: Walkers | null = null; private owners: Owners | null = null; private crowd: Crowd | null = null; private f: Folk | null = null; private gone = false; private inside = false; private ride: Ride | null = null; private casts = new THREE.Group(); private mid = new THREE.Vector3();

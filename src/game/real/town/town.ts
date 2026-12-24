@@ -12,7 +12,7 @@ import { buildCentre } from "./centre";
 import { buildEdge } from "./edge";
 import { buildWest } from "./west";
 import { ZONES, buildGround, type Kits, type Zone } from "./ground";
-import { AIRS, FLAGS, SIGNS, type Sign } from "./parts";
+import { AIRS, FLAGS, SIGNS, STRINGS, type Sign } from "./parts";
 import { noPatina } from "./patina";
 import { IN as FAR_IN } from "../far/plan";
 import { BUCKETS, PAPEL, POND, POOL, TOWN_POTS, buildProps } from "./props";
@@ -24,7 +24,7 @@ export const AIRPORT_SIGNS: Sign[] = [
   { p: [125.926, 2.64, 0.95], rot: -Math.PI / 2, w: 1.46, h: 0.52, text: "SITIO", sub: "DE TAXIS", bg: "#15704c", fg: "#ffffff", edge: "#f4f1e8" }, { p: [125.974, 2.64, 0.95], rot: Math.PI / 2, w: 1.46, h: 0.52, text: "SITIO", sub: "DE TAXIS", bg: "#15704c", fg: "#ffffff", edge: "#f4f1e8" },
 ];
 export function buildTown(more: (K: Kits) => void = () => {}): Kits {
-  for (const l of [AIRS, FLAGS, PEGS, SIGNS, BLOOMS, CLIMBERS, BUCKETS, PAPEL, POND, POOL, TOWN_POTS]) l.length = 0; noPatina(); // (the page can build it twice)
+  for (const l of [AIRS, FLAGS, STRINGS, PEGS, SIGNS, BLOOMS, CLIMBERS, BUCKETS, PAPEL, POND, POOL, TOWN_POTS]) l.length = 0; noPatina(); // (the page can build it twice)
   const K = Object.fromEntries(ZONES.map((z) => { const k = new Kit(); k.edge = 0.3; return [z, k]; })) as Kits; buildGround(K); buildAirport(K.east); buildBuildings(K); buildProps(K); buildCentre(K.centre); buildWest(K.west); buildEdge(K.south); more(K); return K;
 }
 /** West of the town's edge lies the way to the cenote and the ruins (west/), with ground of its own: the streets and the

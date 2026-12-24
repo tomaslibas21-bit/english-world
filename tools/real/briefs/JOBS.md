@@ -65,7 +65,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Cars with weight, and who is in them | `review-15.md` G, `cars.md` | done, 24 Dec 20:41 |
 | What touches the ground, and the sea round posts and boats | `review-15.md` E | done, 24 Dec 20:22 |
 | Being there: what the two do when nobody steers them | `review-15.md` C | done, 24 Dec 20:11 |
-| Wind, flags, sea from the air, birds | `review-15.md` H | taken, 24 Dec 19:50 |
+| Wind, flags, sea from the air, birds | `review-15.md` H | done, 24 Dec 21:09 |
 | Town, fourth round 3: the square | `town-4.md` | done, 24 Dec 20:48 |
 | Town, fourth round 4: promenade, letters, pier, beach | `town-4.md` | done, 24 Dec 20:30 |
 | Town, fourth round 6: sky, clouds, sea, hills | `town-4.md` | done, 24 Dec 20:39 |

@@ -2,12 +2,14 @@
 // washing line, and how its light goes along.
 import type * as THREE from "three";
 import { SUN } from "./light";
+import { GUST_GLSL } from "./wind";
 
-/** Cloth in the wind (kit.ts `sway`): it leans in gusts that go through the town, swings from where it hangs, and folds run down through it; the light goes along with the folds. */
-export const SWAY = `uniform float uTime; attribute vec4 aSway, aSwing, aCut; varying vec4 vCut; varying float vBeat; float gSway; vec3 gAlong;
-  float swayAt(vec2 w, float a, float h, float wd){ float t = uTime, q = dot(w, vec2(.75, .5)), s = aSwing.z * 6.283, g = .5 + .32 * sin(t * .41 - q * .06) + .18 * sin(t * .97 - q * .15 + s);
-    float swing = sin(t * 2.3 + s - q * .35) * .55 + sin(t * 1.37 + s * 1.7) * .3, folds = sin(h * 5.2 - t * 4.1 + a * 4.3 + s) * .24 + sin(h * 3.1 - t * 2.9 - a * 7.9 + s * 2.) * .17;
-    return aSwing.x * (h * sqrt(h) * (wd * g * .8 + swing * (.2 + .5 * g)) + h * folds * (.35 + g)) + step(.05, aCut.z) * (sin(a * 15. + s * 3.) * .5 + sin(a * 27. + s * 5. + h) * .22) * .021 * (.25 + h); }`; // (the last: folds that washing always has)
+/** Cloth in the wind (kit.ts `sway`): it leans in the gusts that go through the town (wind.ts), swings from where it hangs, each piece at its own pace,
+ *  folds run down through it, and in a hard gust its free edge flaps; the light goes along with the folds. */
+export const SWAY = `${GUST_GLSL} uniform float uTime; attribute vec4 aSway, aSwing, aCut; varying vec4 vCut; varying float vBeat; float gSway; vec3 gAlong;
+  float swayAt(vec2 w, float a, float h, float wd){ float t = uTime, q = dot(w, vec2(.75, .5)), s = aSwing.z * 6.283, g = gustAt(w, t), p = .85 + .4 * fract(aSwing.z * 7.3);
+    float swing = sin(t * 2.3 * p + s - q * .35) * .55 + sin(t * 1.37 * p + s * 1.7) * .3, flap = g * g * h * h * (sin(h * 6.3 - t * 10.3 * p + a * 5.1 + s) * .20 + sin(h * 9.1 - t * 14.7 + a * 8.3 + s * 3.) * .11), folds = sin(h * 5.2 - t * 4.1 + a * 4.3 + s) * .24 + sin(h * 3.1 - t * 2.9 - a * 7.9 + s * 2.) * .17;
+    return aSwing.x * (h * sqrt(h) * (wd * g * (.35 + 1.05 * g) + swing * (.12 + .75 * g)) + h * folds * (.2 + 1.2 * g) + flap) + step(.05, aCut.z) * (sin(a * 15. + s * 3.) * .5 + sin(a * 27. + s * 5. + h) * .22) * .021 * (.25 + h); }`; // (the last: folds that washing always has)
 /** (before the normal is used) */
 const SWAY_N = `{ vec3 sD = aSway.xyz; bool up = sD.y > .5; float sH = aSwing.y * 3.984; gAlong = up ? vec3(.8, 0., .6) : vec3(-sD.z, 0., sD.x); float a = dot(position, gAlong), wd = up ? .4 : dot(sD, vec3(.83, 0., .55)); gSway = swayAt(position.xz, a, aSway.w, wd);
   float da = (swayAt(position.xz + gAlong.xz * .03, a + .03, aSway.w, wd) - gSway) / .03, dh = sH > 0. ? (swayAt(position.xz, a, aSway.w + .03, wd) - gSway) / (.03 * sH) : 0.; objectNormal = normalize(objectNormal - (gAlong * da - vec3(0., 1., 0.) * dh) * (dot(objectNormal, sD) < 0. ? -1. : 1.)); }`;

@@ -2,6 +2,7 @@
 // tubes for wood. Every point also knows how open it lies to the sky and how it moves in the wind.
 import * as THREE from "three";
 import { SHEET } from "./leaves";
+import { GUST_GLSL } from "../wind";
 import type { RGB, V3 } from "../kit";
 
 /** `o`: how open to the sky (0 to 1); `s`: wind, four numbers a point (see WIND below); `t`: where on the sheet, or [0, 0] for plain colour. */
@@ -9,11 +10,11 @@ export interface Shape { p: number[]; n: number[]; c: number[]; o: number[]; s: 
 export const shape = (): Shape => ({ p: [], n: [], c: [], o: [], s: [], t: [], i: [] });
 export type Sway = [number, number, number, number];
 /** The wind on a plant's point, in the plant's own space: the whole plant leans in gusts (`aSway.x`, metres / 0.6), each
- *  branch or frond swings by itself (`y`, metres / 0.6; `z` its own beat), leaves tremble (`w`). */
-export const WIND = `uniform float uTime; attribute vec4 aSway;
-vec3 plantWind(vec3 p, vec3 n, vec3 at){ float t = uTime, h = fract(at.x * .137 + at.z * .311) * 6.283, g = .5 + .32 * sin(t * .41 - at.x * .045 - at.z * .03) + .18 * sin(t * .97 - at.x * .11 + at.z * .07), q = aSway.z * 6.283 + h;
-  vec3 o = vec3(.75, 0., .5) * aSway.x * .6 * (g * .7 + .3 * g * sin(t * 1.15 + h)); float b = aSway.y * .6 * g; o += vec3(sin(t * 1.55 + q), .7 * sin(t * 1.9 + q * 1.7), cos(t * 1.37 + q * 1.3)) * b;
-  float f = t * (5.2 + 1.8 * fract(aSway.z * 7.)) + dot(p, vec3(7.1, 5.3, 6.7)) + h; o += (n * sin(f) + vec3(.4, .2, -.4) * sin(f * .73 + 1.)) * aSway.w * .035 * (.35 + g); return o; }`;
+ *  branch or frond swings by itself (`y`, metres / 0.6; `z` its own beat) and is pressed to the lee, leaves tremble (`w`). The gusts are the town's: wind.ts. */
+export const WIND = `${GUST_GLSL} uniform float uTime; attribute vec4 aSway;
+vec3 plantWind(vec3 p, vec3 n, vec3 at){ float t = uTime, h = fract(at.x * .137 + at.z * .311) * 6.283, g = gustAt(at.xz, t), q = aSway.z * 6.283 + h;
+  vec3 o = vec3(.75, 0., .5) * aSway.x * .6 * (g * .7 + .3 * g * sin(t * 1.15 + h)); float b = aSway.y * .6 * (.12 + g), w = 1. + .5 * fract(aSway.z * 5.); o += vec3(sin(t * 1.55 * w + q), .7 * sin(t * 1.9 * w + q * 1.7), cos(t * 1.37 * w + q * 1.3)) * b + vec3(.75, .10, .5) * aSway.y * .75 * g * g;
+  float f = t * (5.2 + 1.8 * fract(aSway.z * 7.)) + dot(p, vec3(7.1, 5.3, 6.7)) + h; o += (n * sin(f) + vec3(.4, .2, -.4) * sin(f * .73 + 1.)) * aSway.w * .035 * (.25 + 1.2 * g); return o; }`;
 
 export function toGeo(q: Shape): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(), n = q.p.length / 3, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), S = new Uint8Array(n * 4), T = new Uint16Array(n * 2);

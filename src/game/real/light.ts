@@ -1,6 +1,7 @@
 // The realistic look's light: a late Caribbean afternoon. One sky for everything (the dome, the reflections and the
 // path tracer that made the light map: tools/real/bake.py has the same formula), one sun, one film curve.
 import * as THREE from "three";
+import { GUST_GLSL } from "./wind";
 
 /** Where the sun is (from the street towards it), and how bright it is; `SKY` below is in the same units. */
 export const SUN = new THREE.Vector3(-0.66, 0.56, 0.5).normalize();
@@ -95,8 +96,8 @@ export function steadyShadow(fragmentShader: string, taps: number, soft = false)
 }
 
 /** Wind for leaves: sways the vertex by its `aSway` weight, more in gusts. */
-export const WIND_GLSL = `uniform float uTime;
-vec3 windAt(vec3 w, float k){ float g = .6 + .4 * sin(uTime * .37 + w.x * .05); vec3 o = vec3(sin(uTime * 1.3 + w.x * .5 + w.z * .3), .35 * sin(uTime * 1.7 + w.z * .6), cos(uTime * 1.1 + w.z * .45 + w.x * .2)); o += vec3(sin(uTime * 4.3 + w.x * 3. + w.y * 2.), sin(uTime * 5.1 + w.z * 3.3), cos(uTime * 4.7 + w.y * 3.)) * .16; return o * k * g; }`;
+export const WIND_GLSL = `${GUST_GLSL} uniform float uTime;
+vec3 windAt(vec3 w, float k){ float g = .2 + 1.1 * gustAt(w.xz, uTime); vec3 o = vec3(sin(uTime * 1.3 + w.x * .5 + w.z * .3), .35 * sin(uTime * 1.7 + w.z * .6), cos(uTime * 1.1 + w.z * .45 + w.x * .2)); o += vec3(sin(uTime * 4.3 + w.x * 3. + w.y * 2.), sin(uTime * 5.1 + w.z * 3.3), cos(uTime * 4.7 + w.y * 3.)) * .16; return o * k * g; }`;
 
 /** After a picture drawn straight onto the page (phones): every point of it solid. The page's own canvas can be seen through, and the soft edges of leaves and hair (their cover
  *  is written as how solid they are) would let the white page shine through as light specks. */

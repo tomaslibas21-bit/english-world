@@ -49,7 +49,7 @@ export const STANDING = (tier: Tier) => { const pc = tier === "pc"; return `
 `; };
 
 /** The town's sea in numbers, as town/water.ts draws it. */
-export const seaY = (x: number, z: number, t: number) => { const s = (a: number, b: number, v: number) => { const q = Math.min(1, Math.max(0, (v - a) / (b - a))); return q * q * (3 - 2 * q); }, w = Math.sin(z * 0.62 + t * 0.95 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2 + Math.sin(x * 0.17 + z * 0.11) * 0.8 + Math.sin(x * 0.41 - z * 0.19 + 1) * 0.35); return -0.125 + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.07 * w * s(-70.5, -76, z) + 0.045 * Math.sin(x * 0.31 + z * 0.53 + t * 1.25 + Math.sin(z * 0.07) * 2) * s(-71, -84, z); };
+export const seaY = (x: number, z: number, t: number) => { const s = (a: number, b: number, v: number) => { const q = Math.min(1, Math.max(0, (v - a) / (b - a))); return q * q * (3 - 2 * q); }, w = Math.sin(z * 0.62 - t * 1.36 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2 + Math.sin(x * 0.17 + z * 0.11) * 0.8 + Math.sin(x * 0.41 - z * 0.19 + 1) * 0.35); return -0.125 + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.07 * w * s(-70.5, -76, z) + 0.045 * Math.sin(x * 0.31 + z * 0.53 - t * 2.1 + Math.sin(z * 0.07) * 2) * s(-71, -84, z); };
 
 /** The wet band round every pile, a little wider than the pile: nearly black and green where the sea always is, brown above, its edge ragged; and soft dark on the sand round those that stand there. */
 export function makeWet(tier: Tier, sand: (x: number, z: number) => number): THREE.Group {

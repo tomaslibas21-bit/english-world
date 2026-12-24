@@ -7,6 +7,7 @@ import { PALMS, TREES } from "../plants";
 import { LOTS } from "../town/plan";
 import { BASIN } from "../town/basin";
 import { AIRS, FLAGS } from "../town/parts";
+import { WIND_TIME, gust } from "../wind";
 import type { Desk } from "./desk";
 import { NOISY, type Noisy } from "./noisy";
 import { EIGHTH, TUNE } from "./tune";
@@ -24,7 +25,7 @@ const DIESEL = new Set(["van", "pickup", "bus", "truck"]);
 
 export class Town {
   private w = { grackle: new When(9, 3), kiskadee: new When(26, 9), dove: new When(21, 6), warbler: new When(11, 5), parrots: new When(170, 60), gull: new When(12, 4), dog: new When(48, 20), moped: new When(75, 30), horn: new When(95, 45), pipe: new When(150, 50), steam: new When(210, 120), cart: new When(110, 70), flag: new When(5, 2), brake: new When(55, 20), door: new When(70, 30), china: new When(6, 3) };
-  private wave = -1; private gust = { k: 0.5, aim: 0.5, next: 0 }; private slots: (Car | null)[]; private tick = 0; private rang = ""; private reply: { t: number; name: string; at: XZ; loud: number }[] = []; private seen = new Map<string, number>(); private asked = false;
+  private wave = -1; private gust = { k: 0.5, aim: 0.5, next: 0 }; private blown = 0; private slots: (Car | null)[]; private tick = 0; private rang = ""; private reply: { t: number; name: string; at: XZ; loud: number }[] = []; private seen = new Map<string, number>(); private asked = false;
   constructor(private desk: Desk, private phone: boolean) { this.slots = Array.from({ length: phone ? 2 : 3 }, () => null); desk.hidden = (x, z) => this.behind(x, z); }
   /** what the first minute needs, the most important first */
   want() { this.desk.store.want("air", "palms", "sea", "wave", "grackle", "leaves", "crowd", "warbler", "engine", "tyres", "dove", "few", "gull", "kiskadee", "diesel", "crickets", "brush", "push", "dog", "moped", "bell", "chime", "horn", "pipe", "steam", "cart", "flag", "water", "parrots", "brake", "china", "cutlery"); }
@@ -38,7 +39,7 @@ export class Town {
     const D = this.desk, e = D.step, { t } = N, W = this.w, sea = Math.max(0, e.z - SHORE), beach = Math.max(0, 1 - sea / 60), S = { way: "street" as const };
     // ---- what goes on all the time: looked after ten times a second
     if (t - this.tick > 0.1) {
-      this.tick = t; const G = this.gust; if (t > G.next) { G.next = t + 2.5 + R() * 6; G.aim = R() < 0.3 ? 0.85 + R() * 0.3 : 0.25 + R() * 0.5; } G.k += (G.aim - G.k) * 0.045; const g = G.k * (0.8 + 0.35 * beach), dB = 20 * Math.log10(Math.max(0.2, g));
+      this.tick = t; const G = this.gust; /* (the gust one hears is the one that bends the palms: wind.ts) */ const blows = WIND_TIME.value !== this.blown; this.blown = WIND_TIME.value; if (blows) G.aim = 0.2 + 0.95 * gust(e.x, e.z, this.blown); else if (t > G.next) { G.next = t + 2.5 + R() * 6; G.aim = R() < 0.3 ? 0.85 + R() * 0.3 : 0.25 + R() * 0.5; } G.k += (G.aim - G.k) * (blows ? 0.12 : 0.045); const g = G.k * (0.8 + 0.35 * beach), dB = 20 * Math.log10(Math.max(0.2, g));
       D[this.phone ? "loop" : "pair"]("air", "air", N.indoors ? null : -24 + dB * 0.7 + 3 * beach + (N.drive ? Math.min(12, N.drive.v * 0.9) : 0), S, 1);
       const leafy = (from: readonly XZ[], reach: number) => { let k = 0, x = 0, z = 0; for (const p of from) { const d = far(p, e); if (d < reach) { const w = (1 - d / reach) ** 2; k += w; x += p.x * w; z += p.z * w; } } return k ? { k: Math.min(1.6, k), at: { x: x / k, z: z / k } } : null; }, P = leafy(palms, 26), L = leafy(trees, 24);
       D.pair("palms", "palms", P && !N.indoors ? -21 + 1.35 * dB + 6 * Math.log10(P.k + 0.05) : null, { ...S, at: P?.at, near: 14, far: 40 }, 1.2); D.loop("leaves", "leaves", L && !N.indoors ? -23 + dB + 6 * Math.log10(L.k + 0.05) : null, { ...S, at: L?.at, near: 14, far: 40 }, 1.2);

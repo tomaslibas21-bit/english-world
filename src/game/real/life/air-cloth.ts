@@ -5,9 +5,7 @@ import { looseMaterial, type Tier } from "../materials";
 import { FLAGS } from "../town/parts";
 import { PEGS } from "../town/buildings";
 import type { Now } from "./part";
-
-/** The wind at a place (m/s): the same gusts that go through leaves and washing. */
-export function windAt(t: number, x: number, z: number, out: THREE.Vector3) { const q = x * 0.75 + z * 0.5, g = 0.5 + 0.32 * Math.sin(t * 0.41 - q * 0.06) + 0.18 * Math.sin(t * 0.97 - q * 0.15), v = 1.5 + 4.6 * g; return out.set(v * 0.83 + Math.sin(t * 1.9 + q) * 0.5, Math.sin(t * 2.7 + x) * 0.35, v * 0.55 + Math.cos(t * 1.6 + z) * 0.7); }
+import { WIND_TIME, windAt } from "../wind";
 
 const W = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3();
 class Flag {
@@ -20,7 +18,7 @@ class Flag {
     this.mid = tip.clone().addScaledVector(way, f.h / 2); g.boundingSphere = new THREE.Sphere(this.mid.clone(), f.w + f.h); this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = true; this.mesh.name = "life-flag"; this.shade = new THREE.Mesh(g);
   }
   update(n: Now, seen: THREE.Frustum) {
-    const d = n.eye.distanceTo(this.mid), on = d < 130 && seen.intersectsSphere(this.mesh.geometry.boundingSphere!); this.shade.visible = Math.hypot(n.me.x - this.mid.x, n.me.z - this.mid.z) < 24; if (!on && this.started) return; let steps: number; if (!this.started) { this.started = true; steps = 150; } else { this.left = Math.min(this.left + n.dt, 1 / 20); steps = Math.floor(this.left * 60); this.left -= steps / 60; } for (let i = 0; i < steps; i++) this.step(n.t - (steps - i) / 60); if (steps) this.smooth();
+    const d = n.eye.distanceTo(this.mid), on = d < 130 && seen.intersectsSphere(this.mesh.geometry.boundingSphere!); this.shade.visible = Math.hypot(n.me.x - this.mid.x, n.me.z - this.mid.z) < 24; if (!on && this.started) return; let steps: number; if (!this.started) { this.started = true; steps = 150; } else { this.left = Math.min(this.left + n.dt, 1 / 20); steps = Math.floor(this.left * 60); this.left -= steps / 60; } for (let i = 0; i < steps; i++) this.step(WIND_TIME.value - (steps - i) / 60); if (steps) this.smooth();
   }
   private step(t: number) {
     const { p, q, idx, pull: F, pairs, rest, nu } = this, dt = 1 / 60, w = nu + 1, n = p.length / 3; windAt(t, this.mid.x, this.mid.z, W); F.fill(0);

@@ -8,6 +8,7 @@ import { looseMaterial } from "../materials";
 import type { SurfaceTextures } from "../surfaces";
 import { AMB_F, AMB_V, NEARER, OWN, ambient, fadeGlsl, uniformsOf, type Light } from "./look";
 import { CLOUD_GLSL } from "../materials";
+import { GUST_GLSL } from "../wind";
 
 /** what is photographed: `R` half its width, `y0` to `y1` its height (m, at size 1) */
 export interface Subject { leaf: THREE.BufferGeometry | null; wood: THREE.BufferGeometry | null; bark: string; R: number; y0: number; y1: number }
@@ -32,9 +33,9 @@ export class Pictures {
     const pc = L.tier === "pc", V = this.views.toFixed(1);
     return looseMaterial(L, { side: THREE.DoubleSide, roughness: 0.75, envMapIntensity: 0.8, alphaTest: 0.4, alphaToCoverage: true }, (sh) => {
       Object.assign(sh.uniforms, uniformsOf(L), { uPic: { value: this.map }, uLook: { value: this.look }, uRows: { value: this.rows } });
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nuniform float uTime; ${CLOUD_GLSL} ${OWN} attribute vec4 aP; varying vec4 vOwn; varying vec2 vPu; varying vec3 vTo; varying vec4 vRow; varying float vCloud, vPaint; ${AMB_V}`)
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${GUST_GLSL} uniform float uTime; ${CLOUD_GLSL} ${OWN} attribute vec4 aP; varying vec4 vOwn; varying vec2 vPu; varying vec3 vTo; varying vec4 vRow; varying float vCloud, vPaint; ${AMB_V}`)
         .replace("#include <project_vertex>", `mat4 M = modelMatrix * instanceMatrix; vec3 foot = M[3].xyz, d = cameraPosition - foot; d.y = 0.; d = normalize(d + vec3(1e-5, 0., 0.)); vec3 lx = normalize(M[0].xyz), lz = normalize(M[2].xyz); float sx = length(M[0].xyz), h = mix(aP.z, aP.w, .5) + (aP.w - aP.z) * .52 * (position.y * 2. - 1.); vec3 mid = (M * vec4(0., h, 0., 1.)).xyz; vec3 rt = vec3(d.z, 0., -d.x);
-          float g = .5 + .32 * sin(uTime * .41 - foot.x * .045 - foot.z * .03) + .18 * sin(uTime * .97 - foot.x * .11 + foot.z * .07); mid.xz += vec2(.75, .5) * pow(position.y, 1.7) * .07 * min(1., aP.w * .15) * g;
+          float g = gustAt(foot.xz, uTime); mid.xz += vec2(.75, .5) * pow(position.y, 1.7) * .07 * min(1., aP.w * .15) * g;
           vec4 wP = vec4(mid + rt * position.x * aP.y * 1.04 * sx, 1.); vPu = vec2(position.x * .5 + .5, position.y); vOwn = aI; vPaint = aI.y - (mid.y - foot.y); vRow = vec4(aP.x, atan(dot(d, lx), dot(d, lz)) / 6.2831853 * ${V}, atan(lz.x, lz.z), aP.y * sx); vTo = d; vFw = wP.xyz; ambientAt(wP.xyz + d * .3); vCloud = cloudSun(foot.xz); vec4 mvPosition = viewMatrix * wP; gl_Position = projectionMatrix * mvPosition; vViewPosition = -mvPosition.xyz;`)
         .replace(/vec4 fwP[\s\S]*?vFw = [^;]*;/, "");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D uPic, uLook; uniform float uRows; varying vec4 vOwn; varying vec2 vPu; varying vec3 vTo; varying vec4 vRow; varying float vCloud, vPaint; ${AMB_F} vec2 cellOf(float v){ v = mod(v, ${V}); float k = floor(vRow.x + .5); return vec2((mod(k, ${BLOCK}.) * ${V} + v + vPu.x) / ${(this.views * BLOCK).toFixed(1)}, (floor(k / ${BLOCK}.) + vPu.y) / uRows); }

@@ -4,7 +4,8 @@ import * as THREE from "three";
 import type { One } from "../folk";
 import { looseMaterial } from "../materials";
 import { HAND, HEAD, NECK, S3, SIDE, UP, V3, Q4, drift, dress, puppetOf, turn, type Puppet } from "../cars/puppet";
-import { THROUGH, windAt } from "./air-cloth";
+import { THROUGH } from "./air-cloth";
+import { WIND_TIME, windAt } from "../wind";
 import type { LifeKit, Now } from "./part";
 
 /** Where they stand (sand, clear of loungers and boats). */
@@ -44,7 +45,7 @@ export function makeKite(K: LifeKit) {
     // its face to the flyer, the nose a little forward, the head up
     to.copy(hand).sub(at).normalize(); w.set(0, 1, 0).addScaledVector(to, -to.y).normalize(); to.addScaledVector(w, -0.35).normalize(); w.set(0, 1, 0).addScaledVector(to, -to.y).normalize(); u.crossVectors(w, to); m4.makeBasis(u, w, to); kite.quaternion.setFromRotationMatrix(m4).multiply(q.setFromAxisAngle(v.set(0, 0, 1), -roll)); kite.position.copy(at);
     v.set(0, -0.62, 0).applyQuaternion(kite.quaternion).add(at); if (!started) for (let i = 0; i < n; i++) { tp.set([v.x + i * 0.12, v.y - i * 0.15, v.z + i * 0.08], i * 3); tq.set(tp.subarray(i * 3, i * 3 + 3), i * 3); } started = true;
-    windAt(t, at.x, at.z, w).multiplyScalar(1.25); const dt = 1 / 60; for (let i = 1; i < n; i++) { const o = i * 3, k = i % 3 ? 1.5 : 2.6; for (let c = 0; c < 3; c++) { const x = tp[o + c], vel = (x - tq[o + c]) / dt, W = c === 0 ? w.x + Math.sin(t * 6.1 + i * 0.55) * 1.8 : c === 1 ? w.y + Math.sin(t * 4.7 + i * 0.4) * 1.1 : w.z + Math.cos(t * 5.3 + i * 0.5) * 1.8; tp[o + c] += (x - tq[o + c]) * 0.985 + ((W - vel) * k - (c === 1 ? 9.8 : 0)) * dt * dt; tq[o + c] = x; } }
+    windAt(WIND_TIME.value, at.x, at.z, w).multiplyScalar(1.25); const dt = 1 / 60; for (let i = 1; i < n; i++) { const o = i * 3, k = i % 3 ? 1.5 : 2.6; for (let c = 0; c < 3; c++) { const x = tp[o + c], vel = (x - tq[o + c]) / dt, W = c === 0 ? w.x + Math.sin(t * 6.1 + i * 0.55) * 1.8 : c === 1 ? w.y + Math.sin(t * 4.7 + i * 0.4) * 1.1 : w.z + Math.cos(t * 5.3 + i * 0.5) * 1.8; tp[o + c] += (x - tq[o + c]) * 0.985 + ((W - vel) * k - (c === 1 ? 9.8 : 0)) * dt * dt; tq[o + c] = x; } }
     tp.set([v.x, v.y, v.z], 0); for (let s = 0; s < 6; s++) for (let i = 1; i < n; i++) { const a = i * 3 - 3, b = i * 3, dx = tp[b] - tp[a], dy = tp[b + 1] - tp[a + 1], dz = tp[b + 2] - tp[a + 2], l = Math.hypot(dx, dy, dz) || 1e-6, k = (l - STEP) / l, ka = i === 1 ? 0 : k / 2, kb = i === 1 ? k : k / 2; tp[a] += dx * ka; tp[a + 1] += dy * ka; tp[a + 2] += dz * ka; tp[b] -= dx * kb; tp[b + 1] -= dy * kb; tp[b + 2] -= dz * kb; }
   };
   const put = (i: number, x: number, y: number, z: number, N: THREE.Vector3) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; nor[i * 3] = N.x; nor[i * 3 + 1] = N.y; nor[i * 3 + 2] = N.z; };

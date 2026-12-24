@@ -30,12 +30,14 @@ import { Peeks } from "./town/peek";
 import { makeDecals } from "./town/decals";
 import { makeShore } from "./town/shore";
 import { makeStreets } from "./town/streets";
-import { makePapel, makeWater } from "./town/water";
+import { makePapel } from "./town/papel";
+import { makeWater } from "./town/water";
 import { makeWear } from "./town/wear";
 import { makePatina } from "./town/patina";
 import { View } from "./view";
 import { glance } from "./glance";
 import { rooted, depths, sheetOnce, slim, thinShadow } from "./thrift";
+import { WIND_TIME } from "./wind";
 
 export const LIGHT_SCALE = 2.4;
 /** `light`: one picture for each part of town (null: none yet, the sky alone lights it). */
@@ -71,7 +73,7 @@ function brightness(t: THREE.Texture): (x: number, z: number) => number {
 /** `scene` gets the lights and the surroundings' picture; everything to look at is in the stage's group. */
 export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, assets: StageAssets): Promise<Stage> {
   installFilm(); readyWalker(renderer);
-  const pc = tier === "pc", time = { value: 0 };
+  const pc = tier === "pc", time = WIND_TIME; time.value = 0;
   void letters(assets.clouds.replace(/[^/]*$/, "")); /* (the lettering of the painted signs) */ const none = Promise.resolve(null), [clouds, field, ...lights] = await Promise.all([load(assets.clouds), assets.field ? load(assets.field).catch(() => null) : none, ...ZONES.map((z) => (assets.light ? load(assets.light(z)).catch(() => null) : none))]); await letters(""); if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   clouds!.wrapS = THREE.RepeatWrapping; clouds!.anisotropy = 4; for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; }
   const cv = document.createElement("canvas"); drawPaint(cv, pc ? 53 : 34); const paint = new THREE.CanvasTexture(cv); paint.anisotropy = 8; paint.premultiplyAlpha = true; sheetOnce(paint);
@@ -124,10 +126,10 @@ export class Film {
     this.m = {
       down: mk("varying vec2 v; uniform sampler2D t; uniform vec2 e; uniform float k; void main(){ vec4 c = texture2D(t, v) * .25; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); c += texture2D(t, v + o * e) * .1875; } c.rgb = c.r + c.g + c.b >= 0. ? min(c.rgb, vec3(24.)) : vec3(0.); /* (how bright it is hereabouts, in steps of two, goes along beside the glow) */ if (k > 0.) { float l = max(c.r, max(c.g, c.b)); c.a = log2(dot(c.rgb, vec3(.2126, .7152, .0722)) + .002); c.rgb *= smoothstep(1.1, 3.2, l); } gl_FragColor = c; }", { t: { value: null }, e: { value: new THREE.Vector2() }, k: { value: 0 } }),
       dof: mk(`varying vec2 v; uniform sampler2D t; uniform float a; ${coc} void main(){ vec3 s = vec3(0.); float w = 0., over = 0.; for (int i = 0; i < 44; i++) { float r = sqrt((float(i) + .5) / 44.), g = float(i) * 2.39996; vec2 p = v + vec2(cos(g), sin(g) * a) * r * q.w; float c = coc(p); float k = c > 0. ? smoothstep(r * q.w * .9, r * q.w * 1.1 + 1e-5, c) : step(r * q.w, -c); vec3 x = texture2D(t, p).rgb; if (!(x.r + x.g + x.b >= 0.)) continue; x = min(x, vec3(6.)); if (c < 0.) over += k; k = max(k, .03) / (1. + max(0., max(x.r, max(x.g, x.b)) - 1.2) * 1.5); s += x * k; w += k; } gl_FragColor = vec4(s / max(w, 1e-4), over / 44.); }`, { t: { value: null }, z: { value: this.rt.depthTexture }, q: { value: new THREE.Vector4() }, a: { value: 1 } }),
-      out: mk(`varying vec2 v; uniform sampler2D t, d, b0, b1, b2, b3, b4; uniform float n, on, ready; ${coc} ${NEAR_GLSL} uniform float toneMappingExposure, edge; uniform vec2 fine; ${FILM_GLSL}
-        void main(){ vec3 c = texture2D(t, v).rgb; /* (a point without a colour, at the edge of hair: never a ring of dots) */ if (!(c.r + c.g + c.b >= 0.)) c = vec3(0.); float m = 0.;
+      out: mk(`varying vec2 v; uniform sampler2D t, d, b0, b1, b2, b3, b4; uniform float n, on, ready; ${coc} ${NEAR_GLSL} uniform float toneMappingExposure, edge; uniform vec2 fine; bool good(vec3 q){ float s = q.r + q.g + q.b; return s >= 0. && s < 1e6; } ${FILM_GLSL}
+        void main(){ vec3 c = texture2D(t, v).rgb; float m = 0.; /* (a point without a colour, at the edge of hair or far out on the sea, takes its neighbour's: never a black dot) */ if (!good(c)) { vec2 e0 = 1. / vec2(textureSize(t, 0)); c = vec3(0.); for (int i = 0; i < 4; i++) { vec3 q0 = texture2D(t, v + (i < 2 ? vec2(e0.x * (i == 0 ? 1. : -1.), 0.) : vec2(0., e0.y * (i == 2 ? 1. : -1.)))).rgb; if (good(q0)) { c = q0; break; } } }
           if (fine.x > 0.) { // fine edges as crisp as a photograph's: more where there is little contrast, none at hard edges (they'd crawl)
-            vec2 e = 1. / vec2(textureSize(t, 0)); vec3 lw = vec3(.2126, .7152, .0722), s0 = c / (1. + dot(c, lw)), a1 = texture2D(t, v + vec2(e.x, 0.)).rgb, a2 = texture2D(t, v - vec2(e.x, 0.)).rgb, a3 = texture2D(t, v + vec2(0., e.y)).rgb, a4 = texture2D(t, v - vec2(0., e.y)).rgb;
+            vec2 e = 1. / vec2(textureSize(t, 0)); vec3 lw = vec3(.2126, .7152, .0722), s0 = c / (1. + dot(c, lw)), a1 = texture2D(t, v + vec2(e.x, 0.)).rgb, a2 = texture2D(t, v - vec2(e.x, 0.)).rgb, a3 = texture2D(t, v + vec2(0., e.y)).rgb, a4 = texture2D(t, v - vec2(0., e.y)).rgb; if (!good(a1)) a1 = c; if (!good(a2)) a2 = c; if (!good(a3)) a3 = c; if (!good(a4)) a4 = c;
             a1 /= 1. + dot(a1, lw); a2 /= 1. + dot(a2, lw); a3 /= 1. + dot(a3, lw); a4 /= 1. + dot(a4, lw); vec3 lo = min(s0, min(min(a1, a2), min(a3, a4))), hi = max(s0, max(max(a1, a2), max(a3, a4))); float am = sqrt(clamp(min(lo.g, 1. - hi.g) / max(hi.g, .001), 0., 1.)), wg = -am * mix(.08, .2, fine.x); vec3 cr = max((s0 + (a1 + a2 + a3 + a4) * wg) / (1. + 4. * wg), vec3(0.)); if (cr.r + cr.g + cr.b >= 0.) c = cr / max(.02, 1. - dot(cr, lw)); }
           if (on > 0.) { float k = coc(v); vec4 b = texture2D(d, v); m = max(smoothstep(.0011, .0032, abs(k)), smoothstep(.04, .55, b.a)); c = mix(c, b.rgb, m); } // (b.a: how much of what is blurred in front lies over this point)
           if (nq.z > 0.) c *= 1. - (1. - close(v, depth(v))) * nq.z * (1. - m) * (1. - .75 * smoothstep(.7, 3.5, max(c.r, max(c.g, c.b))));

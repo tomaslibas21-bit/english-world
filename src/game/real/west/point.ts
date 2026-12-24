@@ -50,7 +50,7 @@ export function washes(tier: "pc" | "phone", time: { value: number }, sky: THREE
     #include <fog_pars_fragment>
     varying float vF; varying vec3 vW; uniform float uTime; float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
     float lace(vec2 p){ vec2 q = p + vec2(n(p * 1.3 + 3.), n(p * 1.3 + 9.)) * .8; return abs(n(q * 2.6 + uTime * .05) - .5) + abs(n(q * 6.1 - uTime * .04) - .5) * .7; }
-    void main(){ float up = .5 + .5 * sin(vW.z * .62 + vW.x * .3 + uTime * .95 + n(vW.xz * .4) * 3.), f = vF + (n(vW.xz * 1.1 + uTime * .06) - .5) * .7, near = 1. - smoothstep(.12, .3 + .35 * up, f), far = (1. - smoothstep(.3, 1.3 + 1.0 * up, f)) * (.35 + .4 * up), l = lace(vW.xz); float a = max(near * smoothstep(.02, .16, l + near * .13), far * (1. - smoothstep(.05, .17, l))) * step(.001, vF + .3); if (a < .01) discard;
+    void main(){ float up = .5 + .5 * sin(vW.z * .62 + vW.x * .3 - uTime * 1.36 + n(vW.xz * .4) * 3.), f = vF + (n(vW.xz * 1.1 + uTime * .06) - .5) * .7, near = 1. - smoothstep(.12, .3 + .35 * up, f), far = (1. - smoothstep(.3, 1.3 + 1.0 * up, f)) * (.35 + .4 * up), l = lace(vW.xz); float a = max(near * smoothstep(.02, .16, l + near * .13), far * (1. - smoothstep(.05, .17, l))) * step(.001, vF + .3); if (a < .01) discard;
       gl_FragColor = vec4(vec3(1.55, 1.52, 1.44) * (.8 + .3 * n(vW.xz * 9.)), a * .86);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

@@ -11,7 +11,7 @@ import { holdOf, type Hold } from "./wheel-rider";
 
 const TAU = Math.PI * 2, SEA = -0.125;
 /** the town's sea, as drive/index.ts has it (the same waves as in town/water.ts) */
-const seaY = (x: number, z: number, t: number) => { const f = ss(-71, -84, z), w = Math.sin(z * 0.62 + t * 0.95 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2); return SEA + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.075 * w * ss(-70.5, -76, z) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) * f; };
+const seaY = (x: number, z: number, t: number) => { const f = ss(-71, -84, z), w = Math.sin(z * 0.62 - t * 1.36 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2); return SEA + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.075 * w * ss(-70.5, -76, z) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) * f; };
 
 // ---- the boat: its bow to -z, for whoever rows looks to the stern (+z); the water's line at y = 0
 const LEN = 1.95, HALF = 0.68, RIM = 0.40, KEEL = -0.13, LOCK: N3 = [0.665, 0.475, 0.40], IN = 0.60, OUTB = 1.72;
