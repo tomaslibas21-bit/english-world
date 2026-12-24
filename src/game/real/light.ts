@@ -26,7 +26,7 @@ vec3 filmCurve(vec3 c){ c *= toneMappingExposure;
   const mat3 O = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116);
   c = I * c; c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0., 1.);
   vec3 x2 = c * c, x4 = x2 * x2; c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + .4298 * x2 + .1191 * c - .00232;
-  float l = dot(c, vec3(.2126,.7152,.0722)); c = pow(max(c, 0.), vec3(1.16)); l = dot(c, vec3(.2126,.7152,.0722)); c = l + (c - l) * 1.3; c *= vec3(1.03, 1., .965); c = O * c; return clamp(pow(max(c, 0.), vec3(2.2)), 0., 1.); }`;
+  float l = dot(c, vec3(.2126,.7152,.0722)); c = pow(max(c, 0.), vec3(1.16)); l = dot(c, vec3(.2126,.7152,.0722)); c = l + (c - l) * (1.3 - .24 * smoothstep(.02, .22, c.g - .86 * c.r) * smoothstep(.03, .28, c.g - c.b)); /* (yellow greens calmer: leaves, lime walls) */ c *= vec3(1.03, 1., .965); c = O * c; return clamp(pow(max(c, 0.), vec3(2.2)), 0., 1.); }`;
 
 let filmOn = false;
 /** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
