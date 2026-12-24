@@ -25,7 +25,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.1 | 6 |  | the shorts stand off like a skirt; the café's light is cooler than on the photograph; the listener sits in the middle of the picture (behind the game's panel) |
 | room police | `room-police.jpg` | review-14 | 8.1 | 6 |  | the patch of sun in the middle larger than on the photograph; the people's hands and hair |
 | town station platform | `town-station.jpg` | town-4 | 8.1 | 6 |  | spots of sun on the paving larger and softer than theirs; large white clouds behind the palm; the bus an older one |
-| town Las Palmas, south |  | town-4 | 8.0 | 7 |  | washing on the balconies hangs like boards; the trees at the street's south end are round balls |
+| town Las Palmas, south |  | town-4 | 8.0 | 7 | 00:55 | washing on the balconies hangs like boards; the trees at the street's south end are round balls |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.1 | 4 |  | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips; a fold in ragged pieces under his arm |
 | town pharmacy, clinic, side streets |  | town-4 | 8.0 | 9 |  | the jeep in the side street is heavy on phones; the pharmacy's pots very red; nobody goes in or out; no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.0 | 6 |  | the square behind is soft on computers, so the crowd is only colours; the caller's cloth is one even yellow; Don Beto's free hand holds the same gesture while he speaks |
