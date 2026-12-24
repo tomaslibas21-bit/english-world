@@ -24,7 +24,7 @@ import { takeMapOpener } from "./mapOpener";
 import { sitProgress, stars, emptyProgress } from "../state/progress";
 import { audio } from "../game/audio";
 import { STYLES_ENABLED } from "../game/worldStyles";
-import { speechSupported, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
+import { speechSupported, whySpeechOff, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
 import { avatarColor } from "./Conversation";
 import { isPhone, locIcon, walkToSituation } from "./objective";
 import { SitIcon } from "./SitIcon";
@@ -576,7 +576,7 @@ function Settings({ close }: { close: () => void }) {
           </div>
         )}
         <div className="info-box">
-          <b><InlineIcon name="mic" /> {L("Kalbėjimas.")}</b> {speechSupported() ? L("Tavo naršyklė moka atpažinti kalbą.") : L("Ši naršyklė neturi balso atpažinimo (pvz., Firefox) – atsakymus gali rašyti. Balsui naudok Chrome, Edge arba Safari.")}{" "}
+          <b><InlineIcon name="mic" /> {L("Kalbėjimas.")}</b> {speechSupported() ? L("Tavo naršyklė moka atpažinti kalbą.") : whySpeechOff() ?? L("Ši naršyklė neturi balso atpažinimo (pvz., Firefox) – atsakymus gali rašyti. Balsui naudok Chrome, Edge arba Safari.")}{" "}
           {speechSupported() && (s.onDevice && local === "available"
             ? L("Anglų kalba atpažįstama šiame įrenginyje – garsas niekur nesiunčiamas ir veikia be interneto.")
             : L("Kalbą atpažįsta pati naršyklė, dažniausiai savo gamintojo serveriuose (Chrome – Google, Edge – Microsoft, Safari – Apple): taip geriausiai suprantamas akcentas. Tau ir žaidimui tai nieko nekainuoja, bet reikia interneto."))}

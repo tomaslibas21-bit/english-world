@@ -28,7 +28,7 @@ import { audio } from "../game/audio";
 import { game } from "../game/gameRef";
 import { CINEMA_TICKETS } from "../game/cinema/program";
 import { replayNpc } from "./replayNpc";
-import { speechSupported } from "../convo/speech";
+import { speechSupported, whySpeechOff } from "../convo/speech";
 import { displayUtterance } from "../convo/normalize";
 import { sitProgress, stars } from "../state/progress";
 import { toImperative } from "./lt";
@@ -1218,7 +1218,7 @@ function renderGap(en: string) {
 function MicButton({ capturing, supported, disabled }: { capturing: boolean; supported: boolean; disabled: boolean }) {
   const keyboardHints = useKeyboardHints();
   const label = L("Atsakyti balsu");
-  const title = !supported ? L("Balso atpažinimas šioje naršyklėje nepalaikomas")
+  const title = !supported ? whySpeechOff() ?? L("Balso atpažinimas šioje naršyklėje nepalaikomas")
     : capturing ? (keyboardHints ? L("Baigti atsakymą (tarpo klavišas)") : L("Baigti atsakymą"))
       : (keyboardHints ? L("Atsakyti balsu (tarpo klavišas)") : label);
   return (
@@ -1264,7 +1264,7 @@ function MicStatus({ capturing, supported, confirmationQuestion }: { capturing: 
   } else if (!confirming) {
     if (!supported || m.status === "unsupported") {
       title = L("Rašyk atsakymą");
-      helper = L("Ši naršyklė neturi balso atpažinimo (Chrome, Edge ir Safari turi).");
+      helper = whySpeechOff() ?? L("Ši naršyklė neturi balso atpažinimo (Chrome, Edge ir Safari turi).");
       recoveryIcon = "keyboard";
     } else if (conv.typing) {
       title = L("Rašyk atsakymą");
