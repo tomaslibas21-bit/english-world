@@ -5,8 +5,8 @@ import { buildBeach } from "./beach";
 import { zoneOf, type Kits } from "./ground";
 import { at, awning, board, column, cooler, pickLamps, pipe, pot, shell, tank } from "./parts";
 import { LOTS, lot, type Lot } from "./plan";
-import { clinic, gas, pumps, rental, sproutly } from "./east";
-import { apartments, gym, home, station, townHall } from "./south";
+import { along, clinic, gas, pumps, rental, sproutly } from "./east";
+import { HOMES, apartments, between, gym, home, station, townHall } from "./south";
 
 export const W1 = "#f6ead2", WHITE: RGB = hex("#f7f1e4"), DARK: RGB = hex("#5b3a22"), TEAL: RGB = hex("#1f7f7c"), GLASSY: RGB = [0.05, 0.055, 0.055];
 type W = Partial<Hole> & { x: number; y: number };
@@ -187,6 +187,6 @@ export function buildBuildings(K: Kits) {
   put("threads", (k, b) => shop(k, b, { f: hex("#1f4e5f"), base: "#1f4e5f", sign: { bg: "#fbf3e0", fg: "#1f4e5f", font: "serif" }, aw: "#1f4e5f", balc: "each", seed: 12, low: { right: [12.2], left: [4.6, 9.6] } }));
   put("salon", (k, b) => { shop(k, b, { f: hex("#fff3e0"), base: "#7a1f4b", sign: { bg: "#7a1f4b", fg: "#ffd9e6", font: "script", art: "flower" }, aw: "#7a1f4b", balc: "none", n: 2, seed: 14, bare: true, low: { right: [9.6] } }); planter(k, 2.5, 3.85, 1.3); planter(k, 7.5, 3.85, 1.3); k.at(0, 0, -14, -Math.PI / 2, () => k.rect("mural1", [0.7, 0.6, 0.012], [12.6, 0, 0], [0, 5.2, 0], { lm: 9 })); });
   put("bank", bank); put("post", post); put("office", office); put("rental", rental); put("gas", gas); pumps(K.east); put("clinic", clinic);
-  put("apartments", apartments); put("sophie", (k, b) => home(k, b, { f: "#7a3b22", base: "#1f6f66", kind: 2 })); put("dan", (k, b) => home(k, b, { f: "#1f5257", base: "#a65a1e", kind: 3 })); put("house3", (k, b) => home(k, b, { f: "#3b5b7a", base: "#a14a55", kind: 4 })); put("house5", (k, b) => home(k, b, { f: "#6d4022", base: "#2f6d94", kind: 6 })); put("house4", townHall); put("station", station); put("gym", gym); put("sproutly", sproutly); put("pool-hall", cantina);
-  buildBeach(K.beach); church(K.centre); kiosco(K.centre); lighthouse(K.beach); void W1;
+  put("apartments", apartments); put("sophie", (k, b) => home(k, b, HOMES.sophie)); put("dan", (k, b) => home(k, b, HOMES.dan)); put("house3", (k, b) => home(k, b, HOMES.house3)); put("house5", (k, b) => home(k, b, HOMES.house5)); put("house4", townHall); put("station", station); put("gym", gym); put("sproutly", sproutly); put("pool-hall", cantina);
+  buildBeach(K.beach); church(K.centre); kiosco(K.centre); lighthouse(K.beach); between(K); along(K); void W1;
 }
