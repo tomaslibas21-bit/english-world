@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { speechFrom, type Speech } from "../person";
 import { makeColibri, makeSeabirds, Sounds } from "../air";
 import { heroFiles, makeHero, type Hero, type Who } from "../hero";
-import { Follow, Walk, castWalker, talkShot, windClouds } from "../play";
+import { Course, Follow, Walk, castWalker, talkShot, windClouds } from "../play";
 import { makeRigo, type Rigo } from "../rigo";
 import { StreetLife } from "../street-life";
 import { AFAR, Folk } from "../folk";
@@ -27,6 +27,7 @@ const STEPS: Step[] = [
 
 // ---- one world at a time: the chosen quality's street, taxis, Don Rigo and you
 interface World { tier: Tier; canvas: HTMLCanvasElement; r: THREE.WebGLRenderer; scene: THREE.Scene; stage: Stage; rigo: Rigo; hero: Hero | null; bird: ReturnType<typeof makeColibri>; folk: Folk | null; film: Film | null; w: number; h: number }
+const course = new Course();
 let W: World | null = null, busy = false; const cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1200);
 const bar = (k: number, t: string) => { $("fill").style.width = `${Math.round(k * 100)}%`; $("what").textContent = t; };
 const EXT = import.meta.env.DEV ? "bin" : "json"; let who: Who = "man";
@@ -109,7 +110,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-tier]")) b.a
 // ---- every frame
 const mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.70, HOME.z), last = { x: 0, k: 0 }; let time = 0, wasMe = false, shock = 0;
 export function frame(dt: number, still = false) {
-  if (!W) return; time += dt; const r = W.r, h = W.hero, aspect = W.w / W.h, tall = aspect < 0.9; if (!still) { if (talk.on) me.step(dt, 0, 0, false, true); else walk(dt); } if (h) { h.root.position.copy(me.at); h.root.userData.floor = me.at.y - me.lift; h.root.rotation.y = me.heading; h.chat = talk.on && !me.go; h.look = talk.on ? his : Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z) < 3 ? his : null; h.air = me.leaping; h.update(dt, me.speed, me.turn, cam, W.h * r.getPixelRatio()); if (h.step && !me.leaping) sounds.step(me.speed > 2.6); } if (me.shock > shock + 0.05) sounds.land(me.shock); shock = me.shock;
+  if (!W) return; time += dt; const r = W.r, h = W.hero, aspect = W.w / W.h, tall = aspect < 0.9; if (!still) { if (talk.on) me.step(dt, 0, 0, false, true); else walk(dt); } if (h) { h.root.position.copy(me.at); h.root.userData.floor = me.at.y - me.lift; h.root.rotation.y = me.heading; h.chat = talk.on && !me.go; h.look = talk.on ? his : Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z) < 3 ? his : null; h.air = me.leaping; h.move.rise = me.rise1; h.move.wall = me.beside(); h.root.rotation.y = course.now(dt, me.at.x, me.at.z, me.heading, false, me.rise1?.dir ?? null); h.update(dt, me.speed, me.turn, cam, W.h * r.getPixelRatio()); if (h.step && !me.leaping) sounds.step(me.speed > 2.6); } if (me.shock > shock + 0.05) sounds.land(me.shock); shock = me.shock;
   const H = h?.height ?? 1.75; eyes.set(me.at.x, me.at.y + H - 0.11, me.at.z); if (h) eyes.copy(h.head).setY(h.head.y + 0.055);
   const near = Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z), at = talk.on && !me.go; talk.k += ((at ? 1 : 0) - talk.k) * (1 - Math.exp(-dt * (still ? 99 : 4.2))); if (at) talk.t += dt; if (talk.k > 0.985 && at) talk.k = 1; if (talk.k < 0.015 && !at) talk.k = 0;
   if (talk.k < 1) follow.update(dt, cam, me.at, H, me.heading, me.speed, aspect, ground.free, h?.phase ?? 0, ground.aside);

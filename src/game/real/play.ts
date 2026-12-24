@@ -3,6 +3,7 @@
 // over the other. The page (sample/) and the game's "cinematic" world style both use this.
 import * as THREE from "three";
 import type { Hero } from "./hero";
+import { planDrop, planRise, rising, type Rise } from "./climb";
 import { CLOUDS, SEE, WALKER } from "./materials";
 
 /** What walking needs to know of the place. */
@@ -17,7 +18,7 @@ export interface Ground {
   /** the highest floor there, or null: nowhere to stand */
   floor?(x: number, z: number): number | null;
   /** how far to what is in the way of feet at `y` that can step up by `step` (up to half a metre) */
-  room?(x: number, z: number, y: number, step?: number): number;
+  room?(x: number, z: number, y: number, step?: number, /** gets the way out of it */ out?: { x: number; z: number }): number;
   /** walks on by (dx, dz), sliding along what is in the way, pushed aside by at most `most` metres */
   move?(p: THREE.Vector3, dx: number, dz: number, r: number, step: number, most: number): void;
   /** to the nearest open spot */
@@ -108,6 +109,24 @@ export function leap(g: Ground, x: number, z: number, feet: number, dir: number,
   if (g.floor && g.room) for (let s = 0.2; s < 0.85 + speed * 0.3; s += 0.05) { const f = g.floor(x + X * s, z + Z * s); if (f === null) break; const h = f - feet; if (h <= STEP) continue; const a = x + X * (s + 0.22), b = z + Z * (s + 0.22), q = g.floor(a, b); if (h <= UP && q !== null && Math.abs(q - f) < 0.12 && g.room(a, b, f) > 0.16) { up = Math.max(up, Math.sqrt(2 * PULL * (h + 0.07))); push = 1.5 + h * 0.6; } break; }
   return { up, push };
 }
+const OFF = { x: 0, z: 0 };
+/** Whoever runs along a wall, a rail or a bench keeps their arms and legs clear of it: moves `p` a little further off, as far as there is room on the other side. */
+export function keepOff(g: Ground, p: THREE.Vector3, speed: number, dt: number) {
+  if (!g.room || speed < 0.4) return; const want = 0.34 + 0.12 * ss(2.2, 4.2, speed), d = g.room(p.x, p.z, p.y, STEP, OFF), l = Math.hypot(OFF.x, OFF.z); if (d >= want || l < 0.3) return; const s = Math.min(want - d, (0.25 + 0.22 * speed) * dt) / l, x = p.x + OFF.x * s, z = p.z + OFF.z * s;
+  if (g.room(x, z, p.y, STEP) > d + s * l * 0.4 && (!g.floor || Math.abs((g.floor(x, z) ?? 9) - (g.floor(p.x, p.z) ?? 0)) < 0.05)) { p.x = x; p.z = z; }
+}
+/** what the last look ahead has found: which way leads out of it */
+export const FACE = { x: 0, z: 0 };
+/** Something as high as a knee or higher straight ahead: how far on (m) one can still go, else 9. Nobody runs into a wall at full speed, nor on the spot before it. */
+export function wallAhead(g: Ground, x: number, z: number, y: number, dir: number): number {
+  if (!g.room) return 9; const X = Math.sin(dir), Z = Math.cos(dir); for (let s = 0.3; s < 1.45; s += 0.1) { const d = g.room(x + X * s, z + Z * s, y, STEP, OFF); if (d > 0.12) continue; const l = Math.hypot(OFF.x, OFF.z); if (l > 0.2 && (OFF.x * X + OFF.z * Z) / l > -0.78) return 9; FACE.x = l > 0.2 ? OFF.x / l : -X; FACE.z = l > 0.2 ? OFF.z / l : -Z; return Math.max(0, s + d - 0.4); } return 9;
+}
+/** Which way the figure faces: as they are steered, or, pushed aside by a wall, along the way they really go. */
+export class Course {
+  private off = 0; private x = 0; private z = 0;
+  /** `hold`: on their way up or down something they face that way */
+  now(dt: number, x: number, z: number, rot: number, fresh: boolean, hold: number | null = null): number { const dx = x - this.x, dz = z - this.z, v = Math.hypot(dx, dz) / Math.max(dt, 1e-3); this.x = x; this.z = z; if (fresh) { this.off = 0; return rot; } const d = v > 0.5 ? turnTo(rot, Math.atan2(dx, dz)) : 0, to = hold !== null ? turnTo(rot, hold) : Math.abs(d) < 0.05 || Math.abs(d) > 1.45 ? 0 : d; this.off += (to - this.off) * (1 - Math.exp(-dt * 13)); return rot + this.off; }
+}
 /** 1 on stairs and right before them, 0 on the flat (a kerb is no stairs), for feet at `y` that go towards `dir`: there one goes at a pace at which each foot finds its step. */
 export function onStairs(g: Ground, x: number, z: number, feet: number, dir: number): number {
   const f = g.floor; if (!f) return 0; const X = Math.sin(dir), Z = Math.cos(dir); let most = 0;
@@ -124,25 +143,31 @@ export class Walk {
   /** for the figure (hero.ts `air`): null on the ground, { 0, 0 } while it crouches for a jump */
   get leaping(): { up: number; vy: number } | null { return this.air ? { up: this.lift, vy: this.rise } : this.ready > 0 ? { up: 0, vy: 0 } : null; }
   /** the floor the feet are on (or, in the air, how high they are): `at.y` follows it gently */
-  feet = 0; private ready = 0; private again = 0; private push = 0; private base = 0; private p = new THREE.Vector3();
+  feet = 0; /** on their way up onto something, or down from it (climb.ts) */ rise1: Rise | null = null; private ready = 0; private again = 0; private push = 0; private base = 0; private p = new THREE.Vector3();
   constructor(readonly ground: Ground, readonly follow: Follow) {}
-  put(x: number, z: number, heading: number) { const g = this.ground; this.at.set(x, 0, z); g.near?.(this.at, WIDE); this.feet = this.at.y = g.floor?.(this.at.x, this.at.z) ?? g.height(this.at.x, this.at.z); this.heading = this.follow.yaw = heading; this.speed = this.turn = this.rise = this.lift = this.shock = this.ready = this.again = this.push = 0; this.air = false; this.follow.pitch = 0.1; this.follow.snap(); }
+  put(x: number, z: number, heading: number) { const g = this.ground; this.at.set(x, 0, z); g.near?.(this.at, WIDE); this.feet = this.at.y = g.floor?.(this.at.x, this.at.z) ?? g.height(this.at.x, this.at.z); this.heading = this.follow.yaw = heading; this.rise1 = null; this.speed = this.turn = this.rise = this.lift = this.shock = this.ready = this.again = this.push = 0; this.air = false; this.follow.pitch = 0.1; this.follow.snap(); }
   /** Space: a moment's crouch, then up; pressed just before landing it goes on into the next jump. */
-  jump() { if (this.go) return; if (this.air || this.ready > 0) this.again = 0.2; else this.ready = 0.11; }
+  jump() { if (this.go || this.rise1) return; if (this.air || this.ready > 0) this.again = 0.2; else if ((this.rise1 = planRise(this.ground, this.at.x, this.at.z, this.feet, this.heading, this.speed))) this.push = 0; else this.ready = 0.14; }
+  /** right before a wall that is in the way */ stopped = false; private face: { d: number; x: number; z: number } | null = null;
+  /** the wall, rail or bench right beside them (Mover.wall) */
+  beside(): { d: number; x: number; z: number } | null { const g = this.ground; if (!g.room || this.rise1 || this.air) return null; if (this.face) return this.face; const d = g.room(this.at.x, this.at.z, this.feet, STEP, OFF), l = Math.hypot(OFF.x, OFF.z); return d > 0.485 || l < 0.4 ? null : { d, x: OFF.x / l, z: OFF.z / l }; }
+  /** on the way up or down: the keys wait till they stand on it */
+  private mount(dt: number) { const r = this.rise1!; r.t += dt; const q = rising(r); this.at.x = r.x + r.X * q.s; this.at.z = r.z + r.Z * q.s; this.feet = this.at.y = r.y + q.y; this.speed = q.v; this.turn = 0; this.heading += turnTo(this.heading, r.dir) * (1 - Math.exp(-dt * 12)); this.lift = 0; if (r.t >= r.T) { this.rise1 = null; this.shock = r.kind ? 0 : 0.25; } }
   /** off the ground: higher if there is something ahead to land on */
   private leap(dir: number) { const l = leap(this.ground, this.at.x, this.at.z, this.feet, dir, this.speed); this.push = l.push; this.air = true; this.rise = l.up; this.base = this.feet; }
   /** `x`: right, `y`: forward (-1 to 1) */
   step(dt: number, x: number, y: number, run: boolean, still = false) {
-    let want = 0, dir = this.heading; const m = Math.min(1, Math.hypot(x, y)), g = this.ground;
+    if (this.rise1) return this.mount(dt); let want = 0, dir = this.heading; const m = Math.min(1, Math.hypot(x, y)), g = this.ground;
     if (this.go) { const dx = this.go.x - this.at.x, dz = this.go.z - this.at.z, d = Math.hypot(dx, dz); if (d < 0.12 || this.steps++ > 1200) { dir = this.go.face; if (Math.abs(turnTo(this.heading, dir)) < 0.12) { const f = this.go.done; this.go = null; this.steps = 0; f?.(); } } else { dir = Math.atan2(dx, dz); want = Math.min(d > 5 ? RUN : WALK, 0.35 + d * 1.7); } }
     else if (m > 0.08 && !still) { dir = this.follow.yaw - Math.atan2(x, y); want = run ? RUN : WALK * (0.45 + 0.55 * ss(0.1, 0.8, m)); }
     if (want > 0.8 && !this.air) { const k = onStairs(g, this.at.x, this.at.z, this.feet, this.heading); if (k > 0) want += ((want > 2.5 ? 1.8 : Math.min(want, 0.9)) - want) * k; }
+    this.stopped = false; this.face = null; if (want > 0.6 && !this.air && !this.go) { const c = wallAhead(g, this.at.x, this.at.z, this.feet, this.heading); if (c < 1) { want = Math.min(want, c < 0.06 ? 0 : 0.7 + 3.6 * c); this.stopped = c < 0.12; this.face = { d: c + 0.4, x: FACE.x, z: FACE.z }; } if (want < 2.4 && Math.abs(turnTo(this.heading, dir)) < 0.4 && (this.rise1 = planDrop(g, this.at.x, this.at.z, this.feet, this.heading, this.speed))) return this.mount(dt); }
     this.again = Math.max(0, this.again - dt); if (this.ready > 0) { this.ready -= dt; if (this.ready <= 0) this.leap(dir); } this.shock = Math.max(0, this.shock - dt * 3.2);
     // (in the air one goes on as one was; a turn or a stop comes with the next step)
     const d = turnTo(this.heading, dir), hold = this.air ? 0.3 : 1; this.turn = ease(this.turn, clamp(d * 8, -8, 8) * hold, dt, 16); this.heading += this.turn * dt; if (Math.abs(d) > 1.5) want *= 0.35;
     this.speed = this.air ? Math.max(this.push, ease(this.speed, want, dt, 0.7)) : ease(this.speed, want * (1 - 0.35 * this.shock), dt, want > this.speed ? 4.2 : 8); if (this.speed < 0.01) this.speed = 0;
     const x0 = this.at.x, z0 = this.at.z, dx = Math.sin(this.heading) * this.speed * dt, dz = Math.cos(this.heading) * this.speed * dt, p = this.p.set(x0, this.feet, z0);
-    if (g.move) g.move(p, dx, dz, WIDE, this.air ? 0.12 : STEP, shove(dx, dz, dt, this.air)); else { p.x += dx; p.z += dz; g.resolve(p, 0.33); } this.at.x = p.x; this.at.z = p.z;
+    if (g.move) { g.move(p, dx, dz, WIDE, this.air ? 0.12 : STEP, shove(dx, dz, dt, this.air)); if (!this.air) keepOff(g, p, this.speed, dt); } else { p.x += dx; p.z += dz; g.resolve(p, 0.33); } this.at.x = p.x; this.at.z = p.z;
     const floor = g.height(p.x, p.z, this.feet), was = this.feet; if (!this.air && floor < this.feet - STEP - 0.02) { this.air = true; this.rise = 0; this.push = 0; this.base = 9; } // (over an edge)
     if (this.air) {
       this.feet += this.rise * dt - 0.5 * PULL * dt * dt; this.rise -= PULL * dt; if (floor > this.base + STEP) this.push = Math.max(0.5, this.push - dt * 5); // (over what they jumped for: not off its other side)
@@ -157,7 +182,7 @@ export class Walk {
 export class Pace {
   speed = 0; private free = 1; private slow = 0;
   /** `went`: the speed measured in this picture. Tells the figure, too, when they brake to a stop. */
-  now(dt: number, went: number, g: { speed: number; braking: number } | null, h: Hero): number { this.slow += (went - this.slow) * (1 - Math.exp(-dt * 14)); if (g) { const part = Math.min(1, went / Math.max(0.4, g.speed)); this.free += ((part > 0.8 || g.speed < 0.4 ? 1 : part) - this.free) * (1 - Math.exp(-dt * 12)); this.speed = g.speed * this.free; } else { this.free = 1; this.speed = this.slow; } if (this.speed < 0.02) this.speed = 0; h.move.stop = g ? g.braking : null; return this.speed; }
+  now(dt: number, went: number, g: { speed: number; braking: number } | null, h: Hero, /** right before a wall */ stopped = false): number { this.slow += (went - this.slow) * (1 - Math.exp(-dt * 14)); if (g) { const part = Math.min(1, went / Math.max(0.4, g.speed)); this.free += ((part > 0.8 || g.speed < 0.4 ? 1 : part) - this.free) * (1 - Math.exp(-dt * 12)); this.speed = g.speed * this.free; } else { this.free = 1; this.speed = this.slow; } if (this.speed < 0.02) this.speed = 0; h.move.stop = g ? (stopped ? 14 : g.braking) : null; return this.speed; }
 }
 /** The character's own shadow, for the street to show. */
 export function castWalker(r: THREE.WebGLRenderer, h: Hero) { h.shadow(r); WALKER.map.value = h.own.uniforms.ownMap.value; WALKER.m.value.copy(h.own.uniforms.ownM.value); WALKER.on.value = 1; }

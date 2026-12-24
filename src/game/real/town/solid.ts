@@ -37,7 +37,7 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
     height(x, z, y = 0.3) { const f = W.floor(x, z); return f === null || f > y + 0.31 ? groundY(x, z) : f; },
     floor(x, z) { return W.floor(x, z); },
     resolve(p, r) { const y = p.y; p.y = Math.max(y, 0.16); walls(p, r, 0.3, 9); things(p, r); walls(p, r, 0.3, 9); p.y = y; },
-    room(x, z, y, step = 0.3) { return W.room(x, z, y, step); },
+    room(x, z, y, step = 0.3, o) { return W.room(x, z, y, step, o); },
     move(p, dx, dz, r, step, most) {
       const x0 = p.x, z0 = p.z, d = Math.hypot(dx, dz); go(p, dx, dz, r, step, most); if (d < 1e-5 || Math.hypot(p.x - x0, p.z - z0) > d * 0.4) return;
       // (straight against something small, a post or somebody who stands there: round it, on the side where it goes on)
