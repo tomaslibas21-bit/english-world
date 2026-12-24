@@ -130,7 +130,7 @@ export class LoteriaTable {
     this.open = near(this.open, says && this.swap > 0.7 ? 1 : 0, this.dt, 3.2); const e = ss(0, 1, this.open); if (e < 0.01) { n.life.lead[1] = null; return; } const H = n.life.palms[1], t = this.t;
     n.life.lead[1] = { to: V(-0.150 + 0.018 * Math.sin(t * 1.3), 1.085 + 0.022 * Math.sin(t * 2.1) + 0.012 * Math.sin(t * 4.7), 0.300 + 0.014 * Math.sin(t * 1.7)), turn: H.turn(V(0.60, 0.30 + 0.06 * Math.sin(t * 2.1), 0.74), V(0.10, 0.86, -0.42), this.openQ), grip: OFFER, share: e, pole: V(-0.55, -0.9, -0.2) };
   }
-  /** (computers: how far away is sharp, and how soft the rest: the houses across the street, not the players) */ focus = 0; aperture = 0.0085;
+  /** (computers: how far away is sharp, and how soft the rest: the houses across the street, not the players) */ focus = 0; aperture = 0.0042;
   private open = 0; private openQ = new THREE.Quaternion();
   /** the old card onto the pile */
   private out() { const x = this.pileC.getContext("2d")!; x.clearRect(0, 0, 192, 290); x.drawImage(this.faceC, 0, 0, 192, 290); this.pileT.needsUpdate = true; }

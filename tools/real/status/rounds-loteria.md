@@ -14,3 +14,7 @@ Open: Doña Toña's hair on phones is a white shape with a grey, stepped parting
 - **Don Beto**: his free hand opens towards the card while he speaks instead of flying out sideways; he looks at the card and into the picture (before, at players behind his back: his eyes rolled away). Moustache and hair greyer, no white beads.
 - **Doña Toña** has short grey curls instead of white strips. The deck is a pile of cards. The bulbs glare less by day. On computers the houses across the street are a little soft (`focus`, `aperture`; not seen here, the computer's town does not fit into this machine).
 Open: faces under the canopy a little flat; two empty chairs in front; the phone's upright picture has 570,000 triangles on this page (577,000 before), most of them the town's.
+
+## 24 Dec, 23:14: 7.4 → 7.7
+
+Seen on the computer tier for the first time (it fits now): the square behind Don Beto was so soft that one saw spots of colour only; half as much now (`aperture` .0042), one reads the sign and knows the post office.
