@@ -48,7 +48,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game taxi ride, desert road |  | review-13, review-15 | 8.1 | 3 |  | the car is small in the picture and plain from behind; 1.6 million triangles on computers since the new cars |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | title page, loading |  | cenote, first-minutes | 8.0 | 3 |  | the pictures of the town are from before this evening's new light and trees (veil.mjs makes them anew) |
-| room car-rental | `room-car-rental.jpg` | review-14 | 8.0 | 5 |  | the first patch of sun glares; the street behind the blind is blurred; the new light has to arrive |
+| room car-rental | `room-car-rental.jpg` | review-14 | 8.0 | 5 | 22:48 | the first patch of sun glares; the street behind the blind is blurred; the new light has to arrive |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.0 | 5 |  | table tops paler than on the photograph; the shelf behind the counter less full; view through the windows |
 | room station | `room-station.jpg` | review-14 | 7.6 | 4 |  | the bus is a plain model beside the photograph's; the wall tiles show no single tiles from afar; the new light has to arrive |
 | room museum | `room-museum.jpg` | review-14 | 7.7 | 4 |  | stone slabs larger and more even than on the photograph; the visitors stand a little stiffly; the new light has to arrive |
@@ -62,7 +62,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room hotel | `room-hotel.jpg` | review-14 | 7.7 | 4 |  | the plant stands freer than on the photograph; walls grey until the new light is there; few reflections in the stone |
 | room airport | `room-airport.jpg` | review-14 | 7.9 | 4 |  | the new light has to arrive; the flock's birds look flat; no screens lit at the gate |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
-| room the-pier | `room-the-pier.jpg` | review-14 | 7.9 | 4 |  | the new light has to arrive; the view of the sea is pale beside the photograph; words on the back beam hard to read |
+| room the-pier | `room-the-pier.jpg` | review-14 | 7.9 | 4 | 22:48 | the new light has to arrive; the view of the sea is pale beside the photograph; words on the back beam hard to read |
 | town church, from the air | `town-church.jpg` | town-4 | 7.5 | 3 |  |  |
 | room market | `room-market.jpg` | review-14 | 7.6 | 3 |  |  |
 | town square | `town-square.jpg` | town-4 | 7.6 | 3 |  |  |
