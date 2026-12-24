@@ -31,6 +31,9 @@ export const BILLIARDS_PLACE = "pool-hall";
 const OWNER = NPCS[BILLIARDS_NPC];
 const PLAY = L("Žaisti biliardą");
 const waitingSpots = { learner: { x: -TABLE_X - 1.0, z: -0.25 }, tina: { x: TABLE_X + 1.0, z: -0.25 } };
+/** Another look of the match (real/games/billiards.ts): the ball waits until whoever plays lies over the cue. Empty: it runs at once. */
+export const SHOT_VIEW: { ready?: () => boolean } = {};
+const WINDUP = 0.17;
 /** Another room's own shot of the table (real/games/marks.ts); empty: the one below. */
 export const TABLE_SHOT: { stage?: () => { pos: Vector3; look: Vector3; fov: number; rate: number }; /** how much of the free part of the screen stays free over the table (px) */ above?: (width: number, height: number) => number } = {};
 const tableStage = () => TABLE_SHOT.stage?.() ?? ({ pos: new Vector3(0, 4.86, 1.90), look: new Vector3(0, FELT_Y, 0), fov: 48, rate: 8 });
@@ -507,7 +510,7 @@ export class BilliardsMode implements GameMode {
     this.chargeSource = null;
     this.pointerPower = false;
     this.shot = {
-      power: clamp(power, 0.055, 1), windup: 0.17, rest: 0, call,
+      power: clamp(power, 0.055, 1), windup: WINDUP, rest: 0, call,
       eightAllowed: !!call && call.ball === 8 && !remaining(balls, this.group(side)).length,
       alreadyDown: new Set(balls.filter((ball) => ball.pocket).map((ball) => ball.id)),
     };
@@ -613,10 +616,11 @@ export class BilliardsMode implements GameMode {
 
   private advanceShot(dt: number, withSound: boolean) {
     const round = this.round!, shot = this.shot!, balls = round.balls;
+    if (withSound && shot.windup === WINDUP && SHOT_VIEW.ready && !SHOT_VIEW.ready()) return;
     if (shot.windup > 0) {
       shot.windup = Math.max(0, shot.windup - dt);
       if (shot.windup > 0) {
-        const t = reducedMotion() ? 0 : shot.windup / 0.17;
+        const t = reducedMotion() ? 0 : shot.windup / WINDUP;
         this.showCue(balls[0], this.angle, (0.04 + 0.21 * shot.power) * t);
         return;
       }

@@ -50,3 +50,14 @@ To measure a pose: `S.scene().who()[0]` on the page of the small games (tip, dir
 - Whoever takes something looks at it and smiles a third less. The learner's other hand rests on the counter while pouring.
 - Karaoke: the microphone 7 cm before the lips and 3 cm under them; seen with a long lens from between the tables (computers).
 - Lotería: until Don Beto himself is made, his stand-in looks at the players.
+
+## Third round (review 17), billiards: 24 Dec
+- **The ball waits** (`SHOT_VIEW` in `billiards/mode.ts`, empty in the game's own look): asked for a shot at once, he walks to his place, bends down (0.55 s), lies still (0.2 s), draws the cue back (0.3 s), and only then
+  it runs. Who lies there already draws back and plays. (After 5 s of waiting he is simply there.)
+- After the shot: the cue follows the ball, stays a third of a second, comes back a forearm's length, he gets up in 0.6 s and walks away with it.
+- Both walk at 1.35 to 1.5 m/s (before 1.7 to 3.4), 1.8 at most when a shot is waiting.
+- The hand lies 23 cm behind the ball (20 to 28 where there is room). Between two games the cue lies along the side of the table, never over the triangle.
+- The lower camera keeps both people's heads and arms in the picture; while one chooses a ball it always looks from the same side.
+- The break itself: the balls run by the game's own rules; hit straight, the triangle breaks up well.
+
+For Tomas: At the billiard table the man no longer jumps into his pose. He walks to the ball, bends down, aims, pulls the cue back and hits. Don Memo does the same.
