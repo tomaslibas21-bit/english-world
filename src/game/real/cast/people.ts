@@ -10,13 +10,13 @@ export interface Face {
   /** painted lips: colour, how much */ lips?: [string, number]; stubble?: [string, number];
   /** iris: its edge, its middle */ eyes?: [string, string]; teeth?: string; scalp?: string;
   beard?: { style: "moustache" | "beard" | "goatee"; color: string; grey?: number; white?: string; long?: number; full?: number; curl?: number }[];
-  brow?: { color?: string; thick?: number; arch?: number; high?: number; long?: number; tilt?: number }; lash?: number;
+  brow?: { color?: string; thick?: number; /** how dense */ full?: number; arch?: number; /** mm */ high?: number; gap?: number; long?: number; tilt?: number }; lash?: number; /** the iris (share of the ball's radius); the teeth's size */ iris?: number; bite?: number;
 }
 export interface Hair {
   style: "curls" | "wavy" | "long" | "bob" | "braid" | "tail" | "short" | "side" | "slick" | "curly" | "buzz" | "fringe" | "none"; color: string; /** the ends, and how many locks have them */ tips?: string; lights?: number; /** how much of it is white */ grey?: number; white?: string; /** one white lock: metres from the middle */ streak?: number;
   /** metres */ long?: number; volume?: number; /** where it is parted: metres to her left */ part?: number; /** how far a curl goes round, and the length of one turn */ curl?: number; wave?: number; wide?: number; locks?: number; single?: number; /** how many of the front locks fall before the shoulders */ front?: number;
   /** a braid: over which shoulder (1 their left), how thick (m), how full on the head, its tie, how many hairs are loose by the face */ over?: 1 | -1; thick?: number; full?: number; tie?: string; bow?: boolean; loose?: number; /** how low it sweeps over the temples */ dip?: number; /** short hair: how long at the sides (share of the top) */ fade?: number; /** short curls: how many turns */ turns?: number;
-  /** the hair's edge: higher, further back at the temples */ /** how untidy the parting is (m); how many locks fall over the forehead */ mess?: number; fringe?: number; up?: number; back?: number; ground?: number; /** a cap or a scarf from this height on */ cover?: number; shine?: number; seed?: number;
+  /** the hair's edge: higher, further back at the temples */ /** how untidy the parting is (m); how many locks fall over the forehead */ mess?: number; fringe?: number; up?: number; back?: number; ground?: number; /** a cap or a scarf from this height on */ cover?: number; shine?: number; seed?: number; /** long loose hair whose locks were hung beforehand (cast_hair.py): `<id>-hair.bin`; how many flat plies a lock has */ hung?: boolean; plies?: number;
 }
 /** What covers the upper body. Heights are on the shared body of 1.66 m (cast.py): waist 1.0, chest 1.2, shoulder 1.30, neck 1.40. */
 export interface Top {
@@ -34,8 +34,8 @@ export interface Over {
 }
 export interface Bottom { style: "trousers" | "skirt"; color: string; cloth?: Fabric; top?: number; leg?: number; long?: number; flare?: number; deep?: number; wrap?: boolean; sash?: string; belt?: string; buckle?: string }
 export interface Apron { color: string; cloth?: Fabric; /** the bib's width above and below, and how high */ bib?: [number, number, number]; waist?: number; long?: number; round?: number; /** where it is tied: metres to their left */ knot?: number; bow?: boolean }
-export interface Wear { top?: Top; bottom?: Bottom; over?: Over; apron?: Apron; shoes?: string; with?: Extra[] }
-export interface Look { face: Face; hair: Hair; wear: Wear; /** how much they smile, how much their hands speak (0 to 1) */ nature?: { warm?: number; lively?: number }; /** what they do until you come */ work?: "wipe" | "type" | null }
+export interface Wear { /** top and apron were hung beforehand (cast_wear.py): `<id>-wear.bin` */ draped?: boolean; top?: Top; bottom?: Bottom; over?: Over; apron?: Apron; shoes?: string; with?: Extra[] }
+export interface Look { face: Face; hair: Hair; wear: Wear; /** how much they smile, how much their hands speak (0 to 1) */ nature?: { warm?: number; lively?: number; /** how much of the smile shows the teeth */ beam?: number }; /** what they do until you come */ work?: "wipe" | "type" | null; /** a mug of their own on the counter, their hand round it: its colour, its rim's */ holds?: [string, string] }
 
 // ---- what several people share, so that each one's own list stays short
 const curls = (color: string, o: Partial<Hair> = {}): Hair => ({ style: "curls", color, long: 0.36, volume: 0.050, part: 0.012, mess: 0.08, fringe: 0.05, curl: 0.0080, wave: 0.046, wide: 0.0115, locks: 640, single: 1, front: 0.6, ...o });
@@ -59,9 +59,9 @@ const BLUE: [string, string] = ["#26343c", "#6f8f9a"], GREEN: [string, string] =
 
 export const PEOPLE: Record<string, Look> = {
   // Mariana, the café
-  mia: { face: { skin: "#86533a", lips: ["#8a453c", 0.35], blush: 0.45, brow: { color: "#120c09", thick: 0.95, arch: 1.1 }, eyes: ["#140a05", "#4b2814"], lash: 1.1 },
-    hair: curls("#1f1612", { long: 0.47, volume: 0.060, part: 0.014, mess: 0.10, curl: 0.0080, wave: 0.044, locks: 620, front: 0.62 }),
-    wear: { top: { color: "#efe6d8", sleeves: 1.22, roll: 0.05, neck: { v: 1.215, wide: 0.060 }, collar: "camp", lapel: 0.075, placket: "full", loose: 1.2, creases: 1.5 }, bottom: trousers("#353d4a"), apron: { color: "#2c4a47", bib: [0.235, 0.33, 1.215], long: 0.55, knot: 0.095 }, shoes: "#2b2623", with: [hoops] }, nature: { warm: 0.8, lively: 0.7 }, work: "wipe" },
+  mia: { face: { skin: "#a0643f", lips: ["#73372a", 0.82], blush: 0.13, brow: { color: "#120c09", thick: 1.42, arch: 0.92, full: 1 }, eyes: ["#0a0604", "#22160f"], iris: 0.555, lash: 1.2, eyeline: 1.25, bite: 1.08 },
+    hair: { style: "curls", hung: true, color: "#100c0b", tips: "#181210", curl: 0.0088, wave: 0.050, single: 6, ground: 0.9 },
+    wear: { draped: true, top: { color: "#efe6d8", sleeves: 1.22, roll: 0.05, neck: { v: 1.215, wide: 0.060 }, collar: "camp", lapel: 0.075, placket: "full", loose: 1.2, creases: 1.5 }, bottom: trousers("#353d4a"), apron: { color: "#2c4a47", bib: [0.235, 0.33, 1.215], long: 0.55, knot: 0.095 }, shoes: "#2b2623", with: [{ ...hoops, size: 0.74 }] }, nature: { warm: 0.9, lively: 0.7, beam: 0.9 }, work: "wipe", holds: ["#e9e0cf", "#2f5a4c"] },
   // Lucía, at the restaurant's door
   marco_host: { face: { skin: "#96623f", lips: ["#8f4038", 0.45], blush: 0.45, brow: { color: "#17110d", thick: 1.1, arch: 1.15 }, eyeline: 1, lash: 1.1 },
     hair: braid("#2b201b", { long: 0.44, part: 0.004, thick: 0.0235, full: 1.25, over: 1 }),

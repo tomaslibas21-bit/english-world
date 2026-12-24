@@ -63,7 +63,7 @@ export function growHair(net: Net, P: Part, who: Person, p: F32, n: Float32Array
   // ---- the locks' ways: out of the scalp, over the head, down
   const long = H.long ?? 0.4, vol0 = H.volume ?? 0.02, part = (H.part ?? 0.01) * k, curl = H.curl ?? 0, wave = H.wave ?? 0.04, ST = 18, locks: Lock[] = [];
   const straight = H.style === "long" || H.style === "wavy";
-  if (["curls", "wavy", "long", "bob"].includes(H.style)) {
+  if (!H.hung && ["curls", "wavy", "long", "bob"].includes(H.style)) {
     const N = Math.round((H.locks ?? 520) * (pc ? 1 : straight ? 0.58 : 0.42)), cand = sprout(P, p, n, N, r, (q) => { const d = edge(q); return d > -0.001 ? (d < 0.012 || Math.abs(q[0] - part / k) < 0.014 ? 1 : 0.55) * top(q) : 0; });
     cand.sort((a, b) => a.q[1] - b.q[1] + (a.i[0] % 7 - b.i[0] % 7) * 0.004);
     cand.forEach((o, i) => {

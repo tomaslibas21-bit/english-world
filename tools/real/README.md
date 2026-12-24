@@ -37,6 +37,8 @@ command only (it breaks `bpy`).
   `stage.ts` (puts it together; shadows), `plants.ts`, `foliage.ts` (leaves drawn on one sheet), `taxi.ts` (all cars).
 - `cast.ts` and `cast/` (those one talks to indoors: one method, and what is different from person to person in `cast/people.ts` and
   `tools/real/cast_people.py`; how to look at them: the head of `sample/cast.ts`), `rooms/talkers.ts` (puts them into the rooms).
+  Their tools: `cast.py` (bodies; faces by measures: `face_shape.py`; what a smile is: `cast_moods.py`), `skin_cast.py`, `cast_pose.mjs` (how they stand
+  in their room), `cast_wear.py` (clothes draped over them in that stance), `cast_hair.py` (long hair hung over the clothes), `cast_body.py` (shared).
 - `person.ts` (skin, hair, eyes, clothes), `rigo.ts`, `hero.ts`, `folk.ts` (townspeople), `play.ts` (walking, camera,
   talk shots), `air.ts` (birds, sounds), `street-life.ts` (music, voices, cars going by), `band.ts` (the trio under the
   kiosk: tune, instruments, hands; the tune is made up here).

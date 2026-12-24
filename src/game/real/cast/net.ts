@@ -6,11 +6,11 @@ import { Pack, normals, refine, type Surf } from "../person";
 export type N3 = [number, number, number];
 export type F32 = Float32Array<ArrayBuffer>;
 /** Where things are on somebody. Left side only; the right one mirrors it. */
-export interface Marks { joints: N3[]; hc: N3; eye: { c: N3; r: number }; lobe: N3; ear: { lo: N3; hi: N3 }; top: number; tips: N3[]; foot: { lo: N3; hi: N3 } }
+export interface Marks { joints: N3[]; hc: N3; eye: { c: N3; r: number }; /** the inner and the outer corner of the eye; how high the lids' edges are in the middle, above and below */ corners: [N3, N3]; lids: [number, number]; /** the lips' line, half its width, how far forward teeth and lips reach */ mouth: { y: number; w: number; z: number; lip: number }; lobe: N3; ear: { lo: N3; hi: N3 }; top: number; tips: N3[]; foot: { lo: N3; hi: N3 } }
 export interface Clip { n: number; sec: number; q: F32; m: F32 }
-interface Info { bones: string[]; parents: number[]; swap: number[]; half: number; morphs: Record<string, number>; moves: Record<string, { n: number; sec: number }>; jaw: Record<"teethL" | "tongue", N3>; template: Marks; tall: number }
+interface Info { bones: string[]; parents: number[]; swap: number[]; half: number; morphs: Record<string, number>; moves: Record<string, { n: number; sec: number }>; jaw: Record<"teethL" | "tongue", N3>; /** five rings of points round the left eye, from the lids' inner edge outwards, each from the middle of the upper lid to the outer corner and round */ lids: number[][]; template: Marks; tall: number }
 /** A part of the net, rounded off `steps` times: which old points each new one is made of (`from`, `share`, from `at[i]` on). */
-export interface Part { surf: Surf; /** the shared body's points: things are placed by these, on everybody alike */ q: F32; at: Uint32Array; from: Uint32Array; share: F32; si: Uint16Array<ArrayBuffer>; sw: F32; ao: F32; /** the picture's points and faces, where the part has them */ t?: Surf; uv?: F32 }
+export interface Part { surf: Surf; /** the shared body's points: things are placed by these, on everybody alike */ q: F32; at: Uint32Array; from: Uint32Array; share: F32; si: Uint16Array<ArrayBuffer>; sw: F32; ao: F32; /** the picture's points and faces, where the part has them */ t?: Surf; uv?: F32; /** a point of the net -> the same one here */ of: Map<number, number> }
 export interface Person { tall: number; man: boolean; marks: Marks; /** every point of the net */ p: F32 }
 
 const ident = (n: number) => { const a = new Float32Array(n * n); for (let i = 0; i < n; i++) a[i * n + i] = 1; return a; }; void ident;
@@ -23,7 +23,7 @@ export class Net {
     { const raw = pk.raw("p"), [lo, s] = (pk.info.arrays as unknown as Record<string, [N3, N3]>).p_q, h = new Float32Array(H * 3); for (let c = 0; c < 3; c++) { let a = 0; for (let i = 0; i < H; i++) { a = (a + raw[c * H + i] - 32768) & 65535; h[i * 3 + c] = lo[c] + (a / 16383) * s[c]; } } this.q = this.whole(h); }
     const w = (this.w = new Float32Array(n * k)), wi = pk.raw("wi"), ww = pk.raw("ww"), ra = pk.raw("ao"), ao = (this.ao = new Float32Array(n)); for (let i = 0; i < H; i++) { const j = other[i]; ao[i] = ao[j] = ra[i] / 255; for (let q = 0; q < 3; q++) { const b = wi[q * H + i], v = ww[q * H + i] / 255; if (j === i) { w[i * k + b] += v / 2; w[i * k + I.swap[b]] += v / 2; } else { w[i * k + b] += v; w[j * k + I.swap[b]] += v; } } }
     const both = (f: Uint32Array, flat = false) => { const o = new Uint32Array(f.length * 2); o.set(f); for (let i = 0; i < f.length; i += 4) { const m = (x: number) => (flat ? x : other[x]), r = f[i + 2] === f[i + 3] ? [f[i], f[i + 2], f[i + 1], f[i + 1]] : [f[i], f[i + 3], f[i + 2], f[i + 1]]; for (let j = 0; j < 4; j++) o[f.length + i + j] = m(r[j]); } return o; };
-    for (const s of ["skin", "suit", "teethU", "teethL", "tongue"]) this.faces[s] = both(pk.list(s + "_f")); this.faces.picture = both(pk.list("skin_t"), true);
+    for (const s of ["skin", "suit", "tongue"]) this.faces[s] = both(pk.list(s + "_f")); this.faces.picture = both(pk.list("skin_t"), true);
     { const u = pk.raw("uv"), m = u.length / 2; this.uv = new Float32Array(m * 2); for (let c = 0; c < 2; c++) { let a = 0; for (let i = 0; i < m; i++) { a = (a + u[c * m + i] - 32768) & 65535; this.uv[i * 2 + c] = a / 16383; } } }
     this.names = Object.keys(I.morphs); this.moves = this.names.map((m) => { const di = pk.raw(`m_${m}_i`), q = pk.raw(`m_${m}`), s = I.morphs[m], o = new Float32Array(n * 3), c = di.length; let i = 0; for (let j = 0; j < c; j++) { i += di[j]; for (let a = 0; a < 3; a++) { const v = q[a * c + j] * s; o[i * 3 + a] = v; if (other[i] !== i) o[other[i] * 3 + a] = a ? v : -v; else if (!a) o[i * 3] = 0; } } return o; });
     const S = 22; for (const [m, c] of Object.entries(I.moves)) { const r = pk.raw("mv_" + m), mm = pk.raw("mm_" + m), q = new Float32Array(c.n * S * 4), v = new Float32Array(c.n * 3); let a = 0, x = 0; for (let b = 0; b < S; b++) for (let e = 0; e < 4; e++) for (let i = 0; i < c.n; i++) { a = (a + r[x++] - 32768) & 65535; q[(i * S + b) * 4 + e] = (a > 32767 ? a - 65536 : a) / 32767; } for (let e = 0; e < 3; e++) for (let i = 0; i < c.n; i++) v[i * 3 + e] = (mm[e * c.n + i] - 32768) / 10000; this.clips[m] = { ...c, q, m: v }; }
@@ -35,20 +35,24 @@ export class Net {
     return { tall: I.tall, man: I.man, marks: I, p: this.whole(h) };
   }
   /** Part `name` of the net, rounded off `steps` times; made once. */
-  part(name: "skin" | "suit" | "teethU" | "teethL" | "tongue", steps: number): Part {
+  part(name: "skin" | "suit" | "tongue", steps: number): Part {
     const key = name + steps; let P = this.parts.get(key); if (P) return P; const f = this.faces[name], k = this.info.bones.length, map = new Map<number, number>(), id: number[] = [], g = f.map((v) => { let j = map.get(v); if (j === undefined) { j = id.length; id.push(v); map.set(v, j); } return j; }), m = id.length, pick = (a: Float32Array, c: number) => { const o = new Float32Array(m * c); id.forEach((v, i) => { for (let y = 0; y < c; y++) o[i * c + y] = a[v * c + y]; }); return o; };
     let s: Surf = { n: m, f: g }, w = pick(this.w, k), ao = pick(this.ao, 1), rows: Map<number, number>[] = id.map((v) => new Map([[v, 1]])), t: Surf | undefined, uv: F32 | undefined; if (name === "skin") { t = { n: this.uv.length / 2, f: this.faces.picture }; uv = this.uv; }
     for (let z = 0; z < steps; z++) { const old = rows, st = stencil(s), r = refine(s, [{ a: w, k }, { a: ao, k: 1 }]); s = r.s; w = r.sets[0].a as F32; ao = r.sets[1].a as F32; rows = st.map((l) => { const o = new Map<number, number>(); for (const [i, v] of l) for (const [j, u] of old[i]) o.set(j, (o.get(j) ?? 0) + u * v); return o; }); if (t && uv) { const q = refine(t, [{ a: uv, k: 2 }], true); t = q.s; uv = q.sets[0].a as F32; } }
     const at = new Uint32Array(s.n + 1); rows.forEach((r, i) => (at[i + 1] = at[i] + r.size)); const from = new Uint32Array(at[s.n]), share = new Float32Array(at[s.n]); { let x = 0; for (const r of rows) for (const [i, v] of r) { from[x] = i; share[x++] = v; } }
     const si = new Uint16Array(s.n * 4), sw = new Float32Array(s.n * 4); for (let i = 0; i < s.n; i++) { let sum = 0; for (let j = 0; j < 4; j++) { let b = -1, v = 1e-4; for (let y = 0; y < k; y++) { const u = w[i * k + y]; if (u > v) { v = u; b = y; } } if (b < 0) break; si[i * 4 + j] = b; sw[i * 4 + j] = v; sum += v; w[i * k + b] = 0; } if (sum > 0) for (let j = 0; j < 4; j++) sw[i * 4 + j] /= sum; else sw[i * 4] = 1; }
-    P = { surf: s, q: new Float32Array(0), at, from, share, si, sw, ao, t, uv }; P.q = this.put(P, this.q); this.parts.set(key, P); return P;
+    P = { surf: s, q: new Float32Array(0), at, from, share, si, sw, ao, t, uv, of: map }; P.q = this.put(P, this.q); this.parts.set(key, P); return P;
   }
   /** `p` (every point of the net) as the points of `P`. */
   put(P: Part, p: Float32Array): F32 { const n = P.surf.n, o = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = P.at[i]; j < P.at[i + 1]; j++) { const a = P.from[j] * 3, s = P.share[j]; o[i * 3] += p[a] * s; o[i * 3 + 1] += p[a + 1] * s; o[i * 3 + 2] += p[a + 2] * s; } return o; }
+  /** One number for each point of the net as one for each of `P`. */
+  put1(P: Part, v: Float32Array): F32 { const n = P.surf.n, o = new Float32Array(n); for (let i = 0; i < n; i++) for (let j = P.at[i]; j < P.at[i + 1]; j++) o[i] += v[P.from[j]] * P.share[j]; return o; }
   private faceMoves = new Map<Part, { d: F32[]; n: F32[] }>();
   /** The expressions on `P`: how its points and its directions move. */
   morphs(P: Part) { let M = this.faceMoves.get(P); if (!M) { const n0 = normals(P.surf, P.q), d = this.moves.map((m) => this.put(P, m)), n = d.map((m) => { const q = P.q.slice(); for (let i = 0; i < q.length; i++) q[i] += m[i]; const r = normals(P.surf, q); for (let i = 0; i < r.length; i++) r[i] -= n0[i]; return r as F32; }); this.faceMoves.set(P, (M = { d, n })); } return M; }
   bone(b: string) { return this.info.bones.indexOf(b); }
+  /** Ring `r` round the left (`s` 1) or right (-1) eye, as points of `P`. */
+  lid(P: Part, r: number, s: number) { return this.info.lids[r].map((v) => P.of.get(s > 0 ? v : this.other[v])!); }
 }
 /** One step of rounding (person.ts refine) as shares of the old points. */
 function stencil(s: Surf): [number, number][][] {

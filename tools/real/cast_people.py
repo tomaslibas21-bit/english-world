@@ -51,16 +51,59 @@ strong arms: arms/l-upperarm-fat-incr
 neck: neck/neck-scale-horiz-incr
 thin neck: neck/neck-scale-horiz-decr
 """.strip().split("\n"))}
+# what a word means in millimetres on the face (face_shape.py), for each whole 1 of it
+SIZES = {k.strip(): {a: float(b) for a, b in zip(v.split()[::2], v.split()[1::2])} for k, v in (l.split(":") for l in """
+oval: jaw_w -3 chin_w -2
+round: cheek_w 7 jaw_w 5 mouth_chin -3
+square: jaw_w 11 chin_w 7
+long face: mouth_chin 3 eye_nose 3 face_w -4
+heart: jaw_w -7 chin_w -6
+full face: cheek_w 8 jaw_w 9
+lean face: cheek_w -6 jaw_w -4
+narrow head: face_w -7 cheek_w -5 jaw_w -4
+cheekbones: face_w 2 cheek_out 2
+cheeks: cheek_w 5 jaw_w 3
+wide chin: chin_w 14
+narrow chin: chin_w -8 jaw_w -3
+short chin: mouth_chin -7
+long chin: mouth_chin 8
+strong chin: chin_out 5 chin_w 4
+narrow nose: nose_w -5
+broad nose: nose_w 9
+narrow wings: nose_w -4
+wide wings: nose_w 7
+tip up: nose_tip 3
+long nose: eye_nose 7
+short nose: eye_nose -6
+lips: lip_up 3.4 lip_low 3.6
+thin lips: lip_up -4 lip_low -4
+wide mouth: mouth_w 7
+big eyes: eye_len 4 eye_open 1.8
+small eyes: eye_len -6 eye_open -3
+eyes up: eye_tilt 5
+eyes down: eye_tilt -8
+""".strip().split("\n"))}
+def sizes(said, own):
+    """The same words as sizes on top of the average's; `own`: what was measured on the portrait, which counts more."""
+    d = {}
+    for w in filter(None, (x.strip() for x in said.split(","))):
+        k, v = w.rsplit(" ", 1)
+        for t, mm in SIZES.get(k, {}).items(): d[t] = d.get(t, 0) + mm * float(v)
+    return dict(more=d, own=own)
+# (words that are sizes, but whose shape is wanted too: that much of it)
+KEEP = dict(oval=.8, round=.8, square=.7, heart=.6, cheekbones=.8, cheeks=.8, lips=.5, **{"long face": .4, "full face": .8, "lean face": .8, "narrow head": .3, "strong chin": .6, "broad nose": .4, "wide wings": .4, "thin lips": .5})
 def shapes(said):
     """"oval .5, big eyes .4" as a dict of MakeHuman's targets."""
     d = {}
     for w in filter(None, (x.strip() for x in said.split(","))):
         k, v = w.rsplit(" ", 1)
-        for t in WORDS[k]: d[t] = d.get(t, 0) + float(v)
+        for t in WORDS[k]:
+            if k not in SIZES or k in KEEP: d[t] = d.get(t, 0) + float(v) * KEEP.get(k, 1)
     return d
-def who(sex, old, weight, muscle, tall, race, d, **more): return dict(sex=sex, old=old, weight=weight, muscle=muscle, tall=tall, race=race, d=shapes(d), **more)
+def who(sex, old, weight, muscle, tall, race, d, face={}, **more): return dict(sex=sex, old=old, weight=weight, muscle=muscle, tall=tall, race=race, d=shapes(d), face=sizes(d, face), **more)
 CAST = {
-    "mia": who(F, .05, .40, .52, 1.65, "cafe", "oval .5, young .3, cheekbones .4, cheeks .15, narrow chin .25, short chin .25, narrow nose .45, narrow wings .3, fine tip .25, short nose .15, lips .25, wide mouth .45, big eyes .55, eyes up .4"),
+    "mia": who(F, .05, .40, .52, 1.65, "cafe", "oval .4, young .15, cheekbones .35, cheeks .1, fine tip .2",
+               face=dict(face_w=134, cheek_w=118, jaw_w=96, chin_w=35.5, eye_len=34.6, eye_open=13.0, eye_gap=33, eye_tilt=6, eye_nose=40.5, nose_w=32.5, nose_tip=1, nose_mouth=12.5, mouth_w=52, lip_up=7.7, lip_low=9.8, mouth_chin=31.5)),
     "marco_host": who(F, .14, .64, .50, 1.62, "maya", "round .5, cheekbones .35, cheeks .35, wide chin .1, broad nose .1, wide wings .15, short nose .1, lips .22, wide mouth .45, big eyes .6, eyes up .3, strong arms .2"),
     "marco": who(M, .04, .44, .58, 1.75, "mx", "oval .3, long face .2, narrow head .25, wide chin .15, strong chin .2, cheekbones .35, narrow nose .2, long nose .1, wide mouth .45, big eyes .6, big ears .15, trained .1"),
     # ---- behind a counter
@@ -106,4 +149,18 @@ CAST = {
     "tyler": who(M, .10, .42, .54, 1.80, "mx", "long face .3, narrow head .25, strong chin .2, cheekbones .35, narrow nose .2, long nose .15, wide mouth .4, big eyes .4, trained .1, lean face .25"),
     "aduana": who(F, .14, .46, .56, 1.67, "mix", "oval .4, cheekbones .35, narrow chin .15, narrow nose .3, lips .2, wide mouth .2, big eyes .5, eyes up .2"),
     "memo": who(M, .52, .62, .50, 1.69, "maya", "round .35, aged .35, cheeks .25, broad nose .3, round tip .25, wide wings .15, wide mouth .2, big ears .3, belly .25, double chin .15, neck .2, full face .25"),
+}
+# ---- long loose hair (cast_hair.py): how many locks, how long hanging down, how thick (at the root, further down; m), how far it stands
+# up at the root (`lift`), where the parting is (m to their left), how many of the front ones come over the shoulders (their left, their right),
+# how free the ears are (left, right), and `extra`: single curls laid by hand
+HAIR = {
+    "mia": dict(locks=262, long=.530, thick=(.0036, .0092), lift=.40, rise=.30, mess=.046, part=.011, front=(.95, .10), tuck=(1, 1), open=(.040, .030), out=2.4, stiff=.026, uneven=.24, ears=(1, 1), nape=.026,
+                extra=[(4, [(8, 76, 2), (12, 70, 12), (18, 58, 14), (20, 45, 12), (17, 32, 8), (18, 25, 7)])], free=[(-58, 52, 2.6, .29), (-50, 62, 2.0, .15), (63, 46, 1.9, .060)], **{"in": 1.7}),
+}
+# ---- clothes that are draped (cast_wear.py), in the order they are put on: garment, what is particular about it, "colour fabric [how thick
+# its edges are, m] [fine: it has points enough]". Heights are on a body of 1.66 m
+WEAR = {
+    "mia": [("shirt", dict(sleeve=1.42, cuff=1.17, hem=.88, vee=1.282, gap=.054, neck=.069, waist=1.055, soft=.09, puff=1.2), "#e2d8c8 linen"),
+            ("bib", {}, "#253f44 twill .0018"), ("straps", {}, "#253f44 twill fine"), ("collar", {}, "#e5dccd linen fine"), ("cuffs", {}, "#e2d8c8 linen .0014 fine"),
+            ("skirt", {}, "#253f44 twill .0018 fine"), ("sash", {}, "#253f44 twill .0016 fine")],
 }

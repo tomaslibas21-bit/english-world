@@ -27,7 +27,7 @@ export class Talkers {
   /** The counter or table before them: how high, and how far off its edge is. */
   private desk(p: { x: number; z: number; rot: number; sit?: boolean }): { y: number; z: number } | null {
     const s = Math.sin(p.rot), c = Math.cos(p.rot), ray = new THREE.Raycaster(), top = (z: number) => { ray.set(v.set(p.x + s * z, 1.42, p.z + c * z), d.set(0, -1, 0)); ray.far = 1; const h = ray.intersectObject(this.room.group, true).find((q) => (q.face?.normal.y ?? 0) > 0.7); return h && h.point.y > (p.sit ? 0.6 : 0.8) && h.point.y < 1.2 ? h.point.y : null; };
-    let far = -1; const reach = p.sit ? 0.62 : 0.72; this.room.group.updateMatrixWorld(true); const y = top(reach); if (y === null) return null; for (let z = reach; z > 0.16; z -= 0.08) { if (top(z) === null) break; far = z; } return { y, z: Math.max(0.24, far - 0.04) };
+    let far = -1; const reach = p.sit ? 0.62 : 0.72; this.room.group.updateMatrixWorld(true); let y = top(reach); if (y === null) return null; for (let z = reach; z > 0.16; z -= 0.08) { const h = top(z); if (h === null) break; far = z; y = Math.min(y, h); /* (not the saucer that stands on it) */ } let off = far - 0.08; for (let i = 0; i < 5; i++) { const z = (far + off) / 2; if (top(z) === null) off = z; else far = z; } return { y, z: Math.max(0.24, far) };
   }
   /** `me`: the learner's eyes; `chat`: whom they talk with. */
   update(dt: number, cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3, actors: Speaker[], chat: string | null) {

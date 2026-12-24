@@ -2,6 +2,21 @@
 
 The people one talks to indoors: taken 24 Dec 9:43, on it all day.
 
+**Now (24 Dec, afternoon): one person at a time, each beside their portrait in the game's own talking camera, until a stranger would say it is the
+same person. No new people.** Order: Mariana, Lucía, Luis, then everybody else the learner talks to.
+- Mariana (`mia`): done. Face by measures in mm, a wide warm smile with a full row of teeth, hoops through her earlobes, soft long curls that lie on
+  her shoulders, a blouse and an apron that were cut, sewn and draped over her, one hand round a mug, the other at rest on the counter.
+- Everybody has the new faces, eyes, teeth, lamp, stance and hands already. **Their hair and clothes are still the old ones** until their turn comes.
+
+How somebody is made anew (each step has its short list in `cast_people.py`):
+1. `cast.py`: body and face; `face=` holds what was measured on the portrait (mm).
+2. `cast_pose.mjs`: how they stand in their own room, taken from the page.
+3. `cast_wear.py`: clothes draped over them in that very stance (`WEAR`).
+4. `cast_hair.py`: long loose hair, hung lock by lock over these clothes (`HAIR`).
+5. `room.mjs … "talk": true`: them in the talking camera, beside the portrait.
+
+News item of 24 Dec 12:40 (making them in small pieces, fewer points on phones): taken, comes with the new clothes and hair, which need far less work in the page.
+
 Done
 - **One method for everybody** (`src/game/real/cast.ts`, `cast/`): `makeNpc(renderer, tier, id, field)`. All share one net of points
   (`cast.py`), one painted skin (`skin_cast.py`), clothes cut in the page from a smooth suit (`cast/cloth.ts`, `cast/wear.ts`), hair grown
