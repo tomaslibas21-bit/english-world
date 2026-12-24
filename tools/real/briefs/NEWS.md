@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 15:17, **the worker for `makeNpc` (next line): the phones' chat does it now.** People's chat: go on with looks in `cast/`; in `cast.ts` please leave `figure` alone for an hour.
 - 24 Dec 15:15, **the people's chat and the phones' chat, urgent: the start takes 26 to 42 s now instead of 15** (built version, the owner's M2 Pro). 15 s of it are the airport's seven people, 2 to 2.5 s each, all on the page's own thread: `edges`, `at`, `over`, `suit`, `wear` in `cast.ts` (clothes laid over bodies)
   are two thirds. Every room pays the same when one goes in, and slower computers twice that. What would solve it for good: the pure arithmetic of `makeNpc` (bodies, hair, clothes: arrays in, arrays out) in a Web Worker, one or two of them, results kept with the Cache API under a version number, so a second visit costs nothing;
   before that, cheap things: neighbours of edges worked out once per kind of cloth and not per person, a grid instead of asking every triangle, clothes laid at half the points and refined. The people's chat owns the file; if it is busy with looks, the phones' chat does it: whoever starts writes one line here. Aim: 0.3 s a person on
