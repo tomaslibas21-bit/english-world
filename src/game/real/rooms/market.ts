@@ -14,6 +14,9 @@ import { bananas, bouquet, bunch, chillies, crate, fruit, lettuce, pile, pinata,
 import { entrance, floor, wall, windowIn } from "./parts";
 import { bunting, dish } from "./shapes2";
 import { hex, mul, type Draw, type Hole, type RGB, type RoomSet, type RoomSpec } from "./set";
+import { bin, broom, cardReader, codeStand, evacuation, extinguisher, exitSign, floorDrain, fuseBox, meter, mopBucket, papers, rubberMat, wallFan, wetSign } from "./details";
+import { calculator, sweets, corncart, puddle } from "./puestos";
+import { mend } from "./house";
 import { curve, rod, round, soft, vessel } from "./shapes";
 
 const LIME = hex("#f4ecdb"), GREEN = hex("#2f7f6c"), IRONG = hex("#1f5a4e"), ROSA = hex("#d2356f"), GOLD = hex("#e0a030"), CORAL = hex("#dd6b4a"), RED = hex("#b8302a"), ORANGE = hex("#e8862a"), PLUM = hex("#6d2e5a"), WOOD = hex("#a8784a"), BLUE = hex("#2f6d94");
@@ -40,9 +43,26 @@ export const market: RoomSpec = {
     // ---- by the way in: palms in tubs, a hand truck with crates
     for (const s of [-1, 1]) { const X = s < 0 ? -7.0 : 5.0; k.lathe("steel", X, 0, 7.35, [[0.24, 0], [0.25, 0.02], [0.3, 0.5], [0.31, 0.52], [0.295, 0.52], [0.285, 0.46]], 22, { tint: [0.6, 0.63, 0.63], lm: 8 }); round(k, "soil", X, 0.45, 7.35, 0.29, 0.02, { lm: 6 }); palm(k, X, 0.46, 7.35, 1.8, 3 + s); R.solids.push([X - 0.32, 7.05, X + 0.32, 7.7]); }
     truck(R, 3.6, 5.9);
+    daily(R);
   },
   people: folk(),
 };
+
+/** What a market looks like at noon: two small stands in the middle of the floor, crates that came in empty again, fruit that rolled away, a wet floor by the juices, chipped paint. */
+function daily(R: RoomSet) {
+  const { k } = R, T = 0.9; sweets(R, 6.6, -4.3, 0); R.solids.push([5.35, -4.72, 7.85, -3.88]); corncart(R, -4.5, 6.3, Math.PI + 0.12); R.solids.push([-5.25, 5.9, -3.75, 6.95]);
+  // at Licha's: what she reckons with, bags on a roll, fruit cut open to taste, a stool, empty crates, what fell down
+  calculator(k, -0.72, T, 1.42, 0.2); k.at(-0.12, T + 0.02, 2.05, 0, () => { k.tube("linen", [[-0.13, 0.07, 0], [0.13, 0.07, 0]], 0.05, 14, { tint: [0.86, 0.9, 0.88], lm: 3 }); for (const e of [-1, 1]) k.box("steel", e * 0.145, 0, 0, 0.008, 0.1, 0.05, { tint: IRON, lm: 1 }); k.grid("linen", [[[-0.12, 0.09, 0.05], [0.12, 0.09, 0.05]], [[-0.12, 0.0, 0.075], [0.12, 0.0, 0.075]]].reverse() as V3[][], { tint: [0.86, 0.9, 0.88], lm: 2 }); });
+  for (const [x, z, c, seed, w] of [[-2.92, 1.62, "#f0923a", 1, 0.19], [-2.6, 1.6, "#d9364a", 2, 0.22]] as [number, number, string, number, number][]) { soft(k, "gloss", x, T, z, w, w * 0.42, w * 0.62, { tint: seed === 1 ? hex("#e0a030") : hex("#2f6a34"), lm: 4, e: 0.95, seg: 18, rows: 7 }); k.at(x, T + w * 0.2, z + w * 0.12, 0, () => k.poly("gloss", [0, 0, 0], [1, 0, 0], [0, 0.72, -0.69], Array.from({ length: 18 }, (_, i): [number, number] => { const a = (i / 18) * 6.2832; return [Math.cos(a) * w * 0.47, Math.sin(a) * w * 0.31]; }), [], { tint: hex(c), lm: 6, noCast: true })); }
+  k.at(-3.0, 0, 0.55, 0, () => stool(k, 0, 0, 0.62, hex("#a8784a"), { seat: "weave", seatTint: hex("#d9c39a") })); for (let i = 0; i < 4; i++) crate(k, 1.32 + (i % 2) * 0.03, i * 0.235, -1.45 - (i % 2) * 0.02, 0.62, 0.42, 0.22, { seed: i + 80 }); R.solids.push([0.98, -1.7, 1.68, -1.2]); for (const [f, x, z] of [["orange", 0.62, 2.72], ["lime", -1.55, 2.62], ["lime", -1.42, 2.75], ["tomato", -4.62, 2.55], ["onion", -3.3, 2.7]] as [string, number, number][]) fruit(k, f, x, 0, z, x * 3, 1, Math.round(Math.abs(x) * 7)); lettuce(k, -5.75, 0, 2.6, 0.7, 5);
+  // by the juices: a mat to stand on, a drain, water that never quite dries, somebody has just mopped
+  rubberMat(k, 6.0, -0.42, 2.7, 0.62); floorDrain(k, 4.35, -0.55); puddle(k, 4.55, -0.35, 1.5, 0.9, 3); puddle(k, 7.35, 1.75, 1.1, 0.5, 8); wetSign(R, 3.95, 0.5, 0.5); mopBucket(k, 8.95, 1.55, 0.4); R.solids.push([3.78, 0.3, 4.12, 0.7], [8.7, 1.2, 9.2, 1.9]); k.at(4.72, 1.02, 0.86, 0.3, () => cardReader(k, 0, 0, 0, 0)); codeStand(R, 7.42, 1.02, 0.98, -0.15, "Pago QR"); 
+  // iron columns and posts: the paint is gone as high as trolleys and shoes reach
+  for (const [x, z] of [[-7.6, -2.75], [-7.6, 3.35], [4.6, 3.35], [4.6, -5.4]] as [number, number][]) { k.lathe("steel", x, 0, z, [[0.1715, 0], [0.1715, 0.055]], 18, { tint: hex("#5d4636"), lm: 3 }); const q = rng(x * 9 + z); for (let i = 0; i < 16; i++) { const a = q() * 6.28, y = 0.12 + q() * q() * 0.5, s = 0.015 + q() * 0.04, r0 = (y < 0.34 ? 0.1305 - (y - 0.1) * 0.042 : y < 0.4 ? 0.119 - (y - 0.34) * 0.5 : 0.0905 - (y - 0.4) * 0.15) + 0.0015; k.at(x, 0, z, a, () => mend(k, 0, y, s, s * (0.8 + q()), hex(q() < 0.5 ? "#7a4a30" : "#a89a86"), i + 3, { raise: r0, mat: "steel" })); } }
+  // on the walls, what the town hall wants there
+  R.wall("front", () => { extinguisher(R, 7.35, { y: 0.55 }); exitSign(R, 11.0, 3.3, { to: "down" }); evacuation(R, 14.9, 1.95); fuseBox(k, 1.3, 1.6, { top: 3.2 }); meter(k, 0.8, 1.62, { top: 3.2 }); }); R.wall("back", () => { broom(k, 9.05, { pan: true }); papers(R, 8.6, 1.95, 4, 8, { notes: ["Junta de locatarios\njueves 6 pm", "Se renta\nlocal 14", "Fumigación\nlunes", "Perdido:\ngato gris"] }); }); R.wall("left", () => wallFan(k, 11.0, 2.55, { tint: hex("#d8d6cc") })); R.wall("right", () => wallFan(k, 12.6, 2.5, { tint: hex("#d8d6cc") }));
+  bin(R, 1.95, 7.3, 0, "sorted"); R.solids.push([1.55, 7.05, 2.6, 7.6]);
+}
 
 /** The iron roof: two slopes of white boards on trusses, a band of glass in the southern one. */
 function roof(R: RoomSet) {
@@ -158,6 +178,7 @@ function folk(): Spot[] {
     g("lucy", 2, -3.2, P, "wait", { wear: { top: "#e9e2cf", bottom: "#b5643f" } }), g("mark", 5.9, 1.95, P, "hip", { wear: { top: "#3f7f83", bottom: "#d8c8a8" } }), g("maggie", -7.75, 0.2, -P / 2, "wait", { wear: { top: "#d98a72", bottom: "#ece0cc" } }),
     g("vinnie", -10.0, 1.75, P / 2 + 0.2, "shift", { wear: { top: "#b8443a", bottom: "#3a2a24" } }), g("pili", 6.0, -0.35, 0, "wait", { wear: { top: "#f3e2b8", bottom: "#2f7f6c" } }), g("rosa", 9.95, 4.6, -P / 2 - 0.2, "wait"), g("mrs_lee", -9.95, 4.75, P / 2, "drink", { hold: undefined }), g("dot", -10.15, -5.0, P / 2, "hip", { wear: { top: "#e9e2cf" } }),
     g("luis", -8.28, -6.35, -P / 2, "sit", { seat: 0.645, wear: { top: "#4a6d94", bottom: "#4a3a30" } }), g("ana", -8.28, -5.55, -P / 2, "sitTalk", { seat: 0.645, wear: { top: "#d9a24e" } }), g("beto", -8.28, -3.95, -P / 2, "sit", { seat: 0.645 }),
+    g("mrs_lee", 6.3, -5.05, 0.05, "wait", { wear: { top: "#f3ead6", bottom: "#d2356f" } }), g("st_polo", -4.65, 7.2, P, "hip", { wear: { top: "#f4f1e8", bottom: "#3a3f4a" } }),
     g("sophie", 8.6, -1.6, P / 2, "hip", { wear: { top: "#f0e4d0", bottom: "#4a5a48" } }), g("tona", -4.9, 3.9, 0.9, "talkA"), g("frank", -3.9, 4.55, -2.2, "talkB"), g("ines", 7.6, 6.1, P, "wait", { wear: { top: "#e6b04a" } }), g("surf", -8.1, 3.75, 0.15, "wait", { wear: { top: "#e9e2cf", bottom: "#2f6d94" } }), g("rene", -1.6, -6.2, P - 0.3, "shift", { hold: "phone", wear: { top: "#7d9a6a" } }),
   ];
 }
