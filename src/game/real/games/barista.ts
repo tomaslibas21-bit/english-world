@@ -7,7 +7,7 @@ import type { BaristaView } from "../../barista/mode";
 import { baristaMenu } from "../../barista/menu";
 import { getSituation } from "../../../content/situations/catalog";
 import { makeNpc } from "../cast";
-import { clamp, mix, near, ss, UP, V3, type V } from "../cars/puppet";
+import { HEAD, clamp, mix, near, ss, UP, V3, type V } from "../cars/puppet";
 import { breath, warm } from "../rooms/room";
 import { CUPS, Drink, SIZE, baristaThings, brewed, rimTouch, round, trayHold, trayUnder, type Kind } from "./barista-things";
 import { Stream } from "./barista-pour";
@@ -50,7 +50,7 @@ class Order {
 
 /** Something the left hand carries as one: what belongs to it with its places, how it is held, where on the tray it stands. */
 interface Load { o: THREE.Group; h: Handle; at: V; parts: [THREE.Object3D, V][]; elbow: V }
-interface Guest { id: string; a: Actor3 | null; /** the ways of the game's figure they have been told of */ told: Set<THREE.Vector3>; /** ways that wait until they have what they ordered */ later: THREE.Vector3[]; here: boolean; gone: boolean; order: Order | null; L: HandAt | null; R: HandAt | null; lift: number; to: boolean; warm?: number; asks?: Order }
+interface Guest { id: string; /** on the footrail (m) */ up?: number; a: Actor3 | null; /** the ways of the game's figure they have been told of */ told: Set<THREE.Vector3>; /** ways that wait until they have what they ordered */ later: THREE.Vector3[]; here: boolean; gone: boolean; order: Order | null; L: HandAt | null; R: HandAt | null; lift: number; to: boolean; warm?: number; asks?: Order }
 
 export function baristaScene(S: Stage): Scene<BaristaView> {
   const { r, tier, room, hero, cast } = S, pc = tier === "pc", root = new THREE.Group(); root.name = "real-barista"; root.visible = false;
@@ -172,13 +172,14 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
     }
     for (const g of guests.values()) {
       const p = v.people.find((q) => q.id === g.id), a = g.a, waits = !!order && order.who === g.id && !order.emptied; if (!g.here || !a) continue; if (!waits && g.later.length) { for (const w of g.later.splice(0)) a.go(w.x, w.z); g.gone = true; } if (!p && !waits && (!g.gone || !a.walking)) { if (g.id !== MIA) a.root.visible = false; g.here = false; if (g.id !== MIA) { a.body = null; g.a = null; letGo(g.id); } if (g.order) { drop(g.order); g.order = null; } g.L?.forget(); g.R?.forget(); continue; }
-      const mine = waits && !g.gone, at0 = Math.hypot(a.root.position.x - SEAT.x, a.root.position.z - SEAT.z) < 0.25, first = v.step === "intro", takes = mine && offers && at0; a.npc.work = null; a.npc.place = mine && at0 && !first && !a.walking && !g.order && !takes ? { pose: "counter", desk: { y: TOP, z: SEAT.z + 2.615 } } : { pose: "stand" };
+      const mine = waits && !g.gone, at0 = Math.hypot(a.root.position.x - SEAT.x, a.root.position.z - SEAT.z) < 0.25, first = v.step === "intro", takes = mine && offers && at0; a.npc.work = null; a.npc.place = mine && at0 && !first && !a.walking && !g.order && !takes ? { pose: "counter", desk: { y: TOP - (g.up ?? 0), z: SEAT.z + 2.615 } } : { pose: "stand" };
       // ---- they take what they ordered: the tray by its sides, once it is held up to them, or cup and bag
       if (takes && g.asks !== order) { const o = order!; g.asks = o; g.to = packed(); const bag = o.bag.visible; const two = [g.L!, g.R!] as const; if (g.to) { /* (the cup stands on their left, the bag on their right) */ two[0].idle = () => two[0].poseOn(o.cup, taken(o), 0, elbowOf(g, 0)); two[1].idle = bag ? () => two[1].poseOn(o.bag, BAG(1), 0, elbowOf(g, 1)) : null; } else for (const h of two) h.idle = () => h.poseOn(o.tray, trayUnder(h.s), 0, elbowOf(g, h.s)); }
       else if (!g.order && !takes && g.asks) { g.asks = undefined; g.L!.idle = g.R!.idle = null; }
       if (takes && order && !g.order && (g.to ? has(g) && way.does === "both" : way.does === "lift" && way.t > 0.28)) { g.order = order; hold(g, order); if (g.to) { order.emptied = true; order.who = ""; way.does = "back"; way.t = 0; } else { order = null; way.does = "lies"; way.out = way.up = 0; } }
       const near0 = Math.hypot(a.root.position.x - ME.x, a.root.position.z - ME.z) < 2.6, look = g.id === MIA && !first && v.step !== "closing" && v.step !== "score" ? (Math.sin(S.time.value * 0.31) > 0.2 ? eye : va.set(SEAT.x, 1.35, SEAT.z).clone()) : first && g.id === MIA ? f.cam.position : near0 || first ? eye : null;
       /* (whoever takes something looks at it, and smiles less meanwhile) */ const busyWith = takes || (!!g.order && g.lift < 1), at = busyWith ? (g.order ?? order)?.cup.getWorldPosition(V3()).add(vc.set(0, 0.10, 0)).lerp(eye, 0.30) ?? null : null; /* (half to the cup, half to whoever hands it over: nobody drops their chin on their chest) */ a.npc.life.warm = near(a.npc.life.warm, (g.warm ?? 0.6) * (busyWith ? 0.62 : 1), f.dt, 4); const far = Math.max(a.short[0], a.short[1]); a.lean = near(a.lean, g.order ? 0.02 : g.L!.k > 0 || g.R!.k > 0 ? Math.min(0.42, Math.max(a.lean, 0.14) + far * 2.2) : 0, f.dt, g.order ? 3.5 : 6);
+      /* (the counter reaches a short guest to the chin: they stand on a footrail there, nobody sees it from behind the bar) */ g.up = near(g.up ?? 0, g.id !== MIA && at0 && !g.gone && !first ? clamp(1.47 - a.p.J[HEAD].y, 0, 0.14) : 0, f.dt, 5); a.root.position.y = g.up;
       // (the hands are set when the body has its place, so that what is carried and what carries it are of the same picture)
       a.body = () => { a.root.updateWorldMatrix(true, false); if (g.order) bear(g, f.dt); g.L!.update(f.dt); g.R!.update(f.dt); }; a.update(f.dt, f.cam, f.size.y, { rot: g.gone ? a.root.rotation.y : p?.rot ?? 0, look: at ?? look, ch: p?.ch as Parameters<Actor3["update"]>[3]["ch"], listen: mine && at0, shade: mine ? 3 : 8 });
     }
