@@ -48,7 +48,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Talks as in a film: camera, the learner's gestures, light on faces | `talks.md` | taken, 24 Dec 17:38 |
 | In the water: what the two wear, how they swim | `water.md` | taken, 24 Dec 17:46 |
 | Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | taken, 24 Dec 17:47 |
-| Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | taken, 24 Dec 17:54 |
+| Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | done, 24 Dec 19:26 |
 | Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | done, 24 Dec 18:45 |
 | Games, second round 3: pool (surface, camera, hands), gym (panel, light, poses), cinema, photo walk | `review-13.md`, `games.md` | done, 24 Dec 18:52 |
 | The first five minutes: title page, loading, flight, airport, first steps into town | `first-minutes.md` | taken, 24 Dec 18:11 |

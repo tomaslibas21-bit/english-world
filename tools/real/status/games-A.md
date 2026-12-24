@@ -40,7 +40,7 @@ them out of the door; whoever turns the aim slowly at billiards slides a little 
 After the shot they stay down for 0.85 s and follow the ball with their eyes (`eyes`, `gaze`), then stand up. The aiming line comes when they lie over the cue (at the latest after 2.6 s, or as soon as one turns it).
 Camera 56 degrees down (`TABLE_EYE`), the floor's pattern steps back while one aims (`calmFloor`). Pockets with curved jaws, round holes, leather all round (`rooms/billiards.ts`; its light has to be made anew).
 To measure a pose: `S.scene().who()[0]` on the page of the small games (tip, dir, line, fig.p.P).
-**A game waits for whom one plays with** (`late` in `inside.ts`): if Don Memo isn't made yet, the room stays as one saw it last for up to 15 s, no stand-in.
+**A game waits for whom one plays with** (`late` in `inside.ts`): if Don Memo isn't made yet, the room stays as one saw it last (or, just come in, as one sees it from the door) for up to 15 s, no stand-in. (The second figure beside Don Memo came from the list of guests that grew with each visit: it is copied now.)
 **Arcade.** Over the learner's left shoulder, 15 degrees off straight on; the glass 86 % of the height while one reads the list, there in a third of a second; names dark on orange or cream on dark, no glow round them (`Tube.calm`).
 ## Second round (review 13), barista: 24 Dec 20:00
 - **Camera** (`marks.ts`, `COUNTER_VIEW`): from behind the learner's left shoulder with a long lens; cup and hands in the middle, the guest's face
