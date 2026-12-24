@@ -51,7 +51,7 @@ Whoever is in the middle of something then: share only what is finished and look
 | The camera: rooms on phones held upright, people in the way, tight places | `camera.md` | done, 24 Dec 19:18 |
 | Talks as in a film: camera, the learner's gestures, light on faces | `talks.md` | taken, 24 Dec 17:38 |
 | In the water: what the two wear, how they swim | `water.md` | taken, 24 Dec 17:46 |
-| The snorkel tour from Cenote Ka'an into the bay (x14-cenote): still wholly in the old look | found by "Play it through", done by it | taken, 24 Dec 21:35 |
+| The snorkel tour from Cenote Ka'an into the bay (x14-cenote): still wholly in the old look | found by "Play it through", done by it | done, 24 Dec 22:45: swims, fish, turtles, coral, the hut |
 | Play it through, second tester: as the woman, on a phone held upright, from the last situation to the first | `playthrough.md` | taken, 24 Dec 17:47 |
 | Games, second round 1: billiards (the shot first of all), arcade | `review-13.md`, `games.md` | done, 24 Dec 19:26 |
 | Games, second round 2: barista, karaoke, lotería | `review-13.md`, `games.md` | done, 24 Dec 18:45 |
