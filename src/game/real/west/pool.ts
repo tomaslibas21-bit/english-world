@@ -70,12 +70,12 @@ export class Water {
           for (int i = 0; i < 14; i++) { vec4 q = uRing[i]; if (q.w > 0. && t - q.z < 5.) n += ring(p - q.xy, t - q.z, 1.8, .75) * q.w; }
           vec3 N = normalize(vec3(-n.x, 1., -n.y));
           if (below) { N = -N; float c = dot(N, -V) ; vec3 I = -V, R = refract(I, -N * -1., 1.333); /* (from below: the day through a round window, round it the water's own dark mirrored) */ float k = 1.333 * 1.333 * (1. - dot(I, vec3(0., 1., 0.)) * dot(I, vec3(0., 1., 0.))); vec3 up = vec3(I.x * 1.333 + n.x * .8, sqrt(max(1. - k, 0.)), I.z * 1.333 + n.y * .8); float win = smoothstep(1.03, .93, k + (n.x + n.y) * .6); vec3 day = uHas > .5 ? textureLod(uCube, round_(normalize(up)), 1.5).rgb : vec3(.5, .7, .8), dim = vec3(.010, .125, .165) * uSeaL; { /* (where the surface mirrors: the bed and its nets of light, shivering) */ vec2 mq = p + I.xz / max(.12, abs(I.y)) * min(dist, 3.) * .5 + n * 9.; float b = texture2D(uRip, mq * .19 + t * .012).b * texture2D(uRip, mq * .23 - t * .015 + .3).b; dim *= .62 + 5.5 * b + 2.2 * max(0., n.x + n.y) * 4.; } vec3 T = exp(-dist * vec3(.32, .053, .036)); gl_FragColor = vec4(mix(dim, day * .9, win) * T + dim * (1. - T), 1.); }
-          else { float nv = clamp(dot(N, V), 0., 1.), F = .034 + .966 * pow(1. - nv, 4.4); vec3 R = reflect(-V, N); R.y = abs(R.y) + .004; R = normalize(R); vec3 c = uHas > .5 ? textureLod(uCube, round_(R), clamp(dist * .02, 0., 1.4)).rgb : vec3(.09, .12, .11); c = min(c, vec3(9.)) * F;
+          else { float nv = clamp(dot(N, V), 0., 1.), F = .024 + .976 * pow(1. - nv, 4.6); vec3 R = reflect(-V, N); R.y = abs(R.y) + .004; R = normalize(R); vec3 c = uHas > .5 ? textureLod(uCube, round_(R), NEAR * (1. - smoothstep(1.5, 9., dist)) + clamp(dist * .02, 0., 1.4)).rgb /* (near by the little waves mix what they mirror: no hard edges as on a map) */ : vec3(.09, .12, .11); c = min(c, vec3(9.)) * F;
             // (the sun itself in the little waves, where the trees let it through)
             float open = uHas > .5 ? smoothstep(.9, 2.2, dot(textureLod(uCube, round_(SD), 3.).rgb, vec3(.33))) : 0.; float s = pow(max(dot(N, normalize(V + SD)), 0.), 1400.) * 26.; c += uSun * s * open; gl_FragColor = vec4(c, F); }
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-        }` }); this.mesh = new THREE.Mesh(g, m); this.mesh.name = "real-w-water"; this.mesh.renderOrder = 3; this.mesh.frustumCulled = true;
+        }`.replace("NEAR", pc ? "4.2" : "3.4") }); this.mesh = new THREE.Mesh(g, m); this.mesh.name = "real-w-water"; this.mesh.renderOrder = 3; this.mesh.frustumCulled = true;
   }
   /** Photographs the pool's surroundings, one of six sides a picture, once from afar and once more from near. `hide`: what isn't to be in it. */
   look(scene: THREE.Object3D, near: number, hide: THREE.Object3D[], all = false) {
