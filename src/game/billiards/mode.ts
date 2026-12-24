@@ -35,7 +35,7 @@ const waitingSpots = { learner: { x: -TABLE_X - 1.0, z: -0.25 }, tina: { x: TABL
 export const SHOT_VIEW: { ready?: () => boolean } = {};
 const WINDUP = 0.17;
 /** Another room's own shot of the table (real/games/marks.ts); empty: the one below. */
-export const TABLE_SHOT: { stage?: () => { pos: Vector3; look: Vector3; fov: number; rate: number }; /** how much of the free part of the screen stays free over the table (px) */ above?: (width: number, height: number) => number } = {};
+export const TABLE_SHOT: { stage?: () => { pos: Vector3; look: Vector3; fov: number; rate: number }; /** how much of the free part of the screen stays free over the table (px) */ above?: (width: number, height: number) => number; /** and under it, for whoever bends over it */ below?: (width: number, height: number) => number } = {};
 const tableStage = () => TABLE_SHOT.stage?.() ?? ({ pos: new Vector3(0, 4.86, 1.90), look: new Vector3(0, FELT_Y, 0), fov: 48, rate: 8 });
 const PHRASES = ["rules_ex", "bl_call", "bl_which", "bl_nice", "bl_close", "bl_your_turn", "bl_wrong_pocket", "bl_scratch"];
 const impactSound = { click: "poolClick", cushion: "poolCushion", drop: "poolDrop" } as const;
@@ -819,11 +819,11 @@ export class BilliardsMode implements GameMode {
     camera.clearViewOffset();
     camera.updateMatrixWorld();
     const bounds = this.tableBounds(width, height);
-    const above = TABLE_SHOT.above?.(free.width, free.height) ?? 0;
-    const zoom = clamp(Math.min((free.width - 12) / bounds.width, (free.height - 12 - above) / bounds.height), 0.1, 2.3);
+    const above = TABLE_SHOT.above?.(free.width, free.height) ?? 0, below = TABLE_SHOT.below?.(free.width, free.height) ?? 0;
+    const zoom = clamp(Math.min((free.width - 12) / bounds.width, (free.height - 12 - above - below) / bounds.height), 0.1, 2.3);
     camera.zoom = zoom;
     const x = (bounds.left + bounds.width / 2 - width / 2) * zoom + width / 2 - (free.left + free.width / 2);
-    const y = (bounds.top + bounds.height / 2 - height / 2) * zoom + height / 2 - (free.top + free.height / 2 + above / 2);
+    const y = (bounds.top + bounds.height / 2 - height / 2) * zoom + height / 2 - (free.top + free.height / 2 + (above - below) / 2);
     camera.setViewOffset(width, height, x, y, width, height);
     const table = this.tableBounds(width, height);
     for (const actor of [this.host.player(), this.world.tina()]) {

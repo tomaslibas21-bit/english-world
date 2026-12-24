@@ -124,7 +124,7 @@ class Player {
 }
 
 export function billiardsScene(S: Stage): Scene<BilliardsView> {
-  const { r, tier, room, hero, cast } = S, pc = tier === "pc", root = new THREE.Group(); root.name = "real-billiards"; const U = makeShade(tier), T = new Things(r, room, [0.46, 0.40, 0.33], ["gloss", "oak", "brass", "leather", "cloth", "linen", "rubber"], 256), balls = new Balls(U, tier, room.look.box!, TABLE_EYE.pos.clone().multiplyScalar(0.8)), marks = new Marks(room.exposure), shade = shadeOnTable(U, tier), frills = pockets(T), chalk = makeChalk(T), rest = makeRest(T);
+  const { r, tier, room, hero, cast } = S, pc = tier === "pc", root = new THREE.Group(); root.name = "real-billiards"; const U = makeShade(tier), T = new Things(r, room, [0.46, 0.40, 0.33], ["gloss", "oak", "brass", "leather", "cloth", "felt", "linen", "rubber"], 256), balls = new Balls(U, tier, room.look.box!, TABLE_EYE.pos.clone().multiplyScalar(0.8)), marks = new Marks(room.exposure), shade = shadeOnTable(U, tier), frills = pockets(T), chalk = makeChalk(T), rest = makeRest(T);
   const cues = [makeCue(T, "cue-mine", CUE_LOOKS.mine), makeCue(T, "cue-theirs", CUE_LOOKS.theirs)], cubes = [chalk, chalk.clone()], rests = [rest, rest.clone()]; const calm = calmFloor(); root.add(calm.mesh, shade, frills, balls.mesh, balls.behind, marks.group, ...cues, ...cubes, ...rests); for (const o of [...cubes, ...rests]) o.visible = false; const start = rack(401);
   const me = new Player(new Me(hero), cues[0], cubes[0], rests[0]); root.add(...me.under); for (const q of me.under) q.visible = false; let memo: Player | null = null, on = false; const own = new Set([MEMO]);
   /** Between two games: the balls racked, a cue lying on the table. */

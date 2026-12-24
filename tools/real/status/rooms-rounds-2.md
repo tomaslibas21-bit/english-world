@@ -9,3 +9,7 @@ After the photographs in `briefs/targets/` (`rounds.md`). What the game owns has
 | police, second | `police.ts` | paint on the counter that chips (`esmalte`), quieter floor, larger letters, globes of milk glass (`milk`) |
 
 For everybody: `oak` with a dark tint has streaks and blotches (`VARNISHED`, `materials.ts`).
+
+| game | File | New |
+|---|---|---|
+| billiards, aiming | `games/marks.ts`, `rooms/billiards.ts` | one looks along the table, and there is room under it for whoever bends over it (`TABLE_SHOT.below`, new in `billiards/mode.ts`, nothing without this look): head, arm and cue are in the picture; cloth of its own (`felt`: nap, tracks, chalk); browner wood, dark leather in the pockets, greyer tiles |
