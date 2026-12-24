@@ -3,7 +3,7 @@ little more, bare feet, and what they swim in. With the tools of hero_pack.py, w
 python3 swim_pack.py man|woman DIR OUT_DIR [layout]   (DIR: <who>-body.npz, <who>-*-cloth.npz of swim_wear.py; writes OUT_DIR/swim-<who>.bin)"""
 import sys, types, numpy as np
 HERE = __file__.rsplit("/", 1)[0]; sys.path.insert(0, HERE); WHO, DIR, OUT = sys.argv[1:4]; MODE = sys.argv[4] if len(sys.argv) > 4 else ""
-face = types.ModuleType("hero_face"); face.lines = lambda V: (np.zeros(13380), np.zeros(13380), np.zeros(13380)); sys.modules["hero_face"] = face; sys.argv = [f"{HERE}/hero_pack.py", WHO, DIR, "-", OUT] + ([MODE] if MODE else [])
+face = types.ModuleType("hero_face"); face.lines = lambda V: (np.zeros(13380), np.zeros(13380), np.zeros(13380)); face.rim = lambda V: {}; sys.modules["hero_face"] = face; sys.argv = [f"{HERE}/hero_pack.py", WHO, DIR, "-", OUT] + ([MODE] if MODE else [])
 src = open(HERE + "/hero_pack.py").read()
 def swap(a, b, n=1): global src; assert src.count(a) >= 1, a; src = src.replace(a, b)
 # ---- which skin: all of it from the neck to the wrists and the toes, but for what the swimwear covers for certain
@@ -20,7 +20,7 @@ else:  # (much of hers shows on land already: only what is missing there, and fo
 WEAR = ("trunks",) if MAN else ("suit", "surfs"); COVER = np.zeros(len(V), bool)
 for k in WEAR:
     c = np.load(f"{DIR}/{WHO}-{k}-cloth.npz"); q = c["v"] + LIFT; ff = c["f1"]; e = np.sort(np.concatenate([np.stack([ff[:, a], ff[:, (a + 1) % 4]], 1) for a in range(4)]), 1); e = e[e[:, 0] != e[:, 1]]; e, n_ = np.unique(e, axis=0, return_counts=True); rim = q[np.unique(e[n_ == 1])]; d, at = cKDTree(q).query(V); d2, _ = cKDTree(rim).query(V)
-    low = q[:, 1].min() + (.075 if k != "suit" else -9); COVER |= (d < .035) & (d2 > .024) & (y > low) & (arm < .4)
+    low = q[:, 1].min() + (.165 if k != "suit" else -9); COVER |= (d < .035) & (d2 > .024) & (y > low) & (arm < .4)
 use_all = use.copy(); use &= ~COVER
 ''' + src[j:]
 swap('F = np.array([BASE_F[i] for i in fi])', 'fi = [i for i, g in enumerate(BASE_G) if g == "body" and use_all[BASE_F[i]].all() and use[BASE_F[i]].any()]; F = np.array([BASE_F[i] for i in fi])')
