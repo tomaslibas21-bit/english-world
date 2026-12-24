@@ -9,7 +9,7 @@ import { BENDS } from "./plan";
 
 const E = -190, OUT = 236, lane = (z: number, bend: number, d: number): P2[] => { const b = edge(BENDS[bend].p, d); return [[E, z], [-60, z], [40, z], ...b.slice(0, -1), [182, b[b.length - 1][1]], [OUT, b[b.length - 1][1]]]; };
 /** The lanes, each as the way it is driven (right-hand traffic). */
-const LANES: P2[][] = [lane(-5.95, 0, -2.05), lane(-10.0, 0, 2.0).reverse(), lane(-53.1, 1, -1.9), lane(-56.5, 1, 1.5).reverse()];
+const LANES: P2[][] = [lane(-5.95, 0, -2.05), lane(-10.0, 0, 2.0).reverse(), lane(-53.3, 1, -1.7), lane(-56.4, 1, 1.4).reverse()];
 const DRIVERS: [string, string, number, number, number][] = [["taxi", "#ffffff", 0, 60, 7.4], ["hatchback", "#c9442f", 1, 190, 7.8], ["suv", "#e8e4da", 0, 250, 7.2], ["pickup", "#2f6b8f", 1, 40, 6.9], ["van", "#efece2", 2, 120, 7.0], ["sedan", "#8f9aa3", 3, 210, 7.6], ["hatchback", "#e0a526", 3, 60, 7.3], ["taxi", "#ffffff", 2, 300, 7.5]];
 export const drivers = (tier: "pc" | "phone"): Car[] => (tier === "pc" ? DRIVERS : DRIVERS.slice(0, 5)).map(([model, c]) => ({ model, x: -300, z: 0, rot: 0, color: hex(c) as RGB }));
 export class Traffic {

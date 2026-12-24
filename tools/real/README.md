@@ -1,23 +1,45 @@
 # The realistic look ("cinematic" world style): how it is made
 
-A sample made on 23 December 2026: the taxi street and Don Rigo. In the game it is the "Cinematic" option of the trial
-world styles (`VITE_WORLD_STYLES=1`, or `?style=cinematic` in `npm run dev`); it is off unless chosen, and only the
-area round the taxi stand is built. Code: `src/game/real/`. Files it downloads: `public/real/` (the phone takes the
-`-s` ones and `rigo.bin`).
+Begun on 23 December 2026 with the taxi street and Don Rigo; on the night to the 24th the whole town outdoors, you as a
+man or a woman seen from behind, and the townspeople. In the game it is the "Cinematic" option of the trial world styles
+(`VITE_WORLD_STYLES=1`, or `?style=cinematic` in `npm run dev`); it is off unless chosen. Indoors, on rides and in the
+mini-games the game still draws its usual look. Code: `src/game/real/`. Files it downloads: `public/real/` (the phone
+takes the `-s` ones, `rigo.bin`, `man.bin` or `woman.bin`).
 
-| Step | Command (needs `pip install bpy numpy pillow opencv-python scipy`) |
+| Step | Command (needs `pip install bpy numpy pillow opencv-python scipy oidn`) |
 |---|---|
+| Sample pages | `npx vite --config tools/real/sample.config.ts`: `/real-sample.html` (bare, for tools) and `/real-page.html` (to walk and talk; copy `voice/` to `public/voice/` first) |
 | Clouds | `python3 clouds.py` (with `clouds.c`) |
-| Light map, after ANY change to a fixed shape | start the sample server, `node export-bake.mjs shapes`, `python3 bake.py shapes clouds.f32 light.npy 2048 48`, `python3 light.py light.npy shapes ../../public/real/light.webp` |
-| Don Rigo's body and clothes | `python3 rigo.py rigo.npz .`, then `python3 pack_rigo.py rigo.npz - ../../public/real` |
-| His skin | `python3 skin_rigo.py rigo.npz ../../public/real 2048` |
-| The sample pages | `npx vite --config tools/real/sample.config.ts`: `/real-sample.html` (bare, for tools) and `/real-page.html` (to walk and talk; copy `voice/` to `public/voice/` first) |
+| Light, after ANY change to a fixed shape | start the sample server, `node export-bake.mjs shapes`, then for each part of town (`east`, `centre`, `west`, `south`, `beach`) `python3 bake.py shapes clouds.f32 z.npy ZONE 2048 40` and `python3 light.py z.npy shapes ../../public/real/light-ZONE.webp 86` (writes the phone's `-s` too) |
+| Light over the ground, for people and cars | `python3 bake.py shapes clouds.f32 ../../public/real/field.webp field 0 64` |
+| Don Rigo | `python3 rigo.py rigo.npz .`, `python3 pack_rigo.py rigo.npz - ../../public/real`, `python3 skin_rigo.py rigo.npz ../../public/real 2048` |
+| The learner (man, woman) | `python3 hero.py man man.npz`, `python3 pack_hero.py man.npz MOCAP_DIR ../../public/real`, `python3 skin_hero.py man.npz ../../public/real` |
+| The townspeople | `HERO=dir python3 folk.py OUT_DIR [id …]` (`dir`: where the learner's `man-uv.npz` and `woman-uv.npz` are; `SHOW=dir` also takes pictures), `python3 pack_folk.py OUT_DIR MOCAP_DIR ../../public/real` |
 
-`human.py` is the shared part for people: body, expressions, bones. Another person is another `rigo.py` and `rigo.ts`.
+A part's light belongs to exactly that part's shapes: after a change in `town/*.ts`, `street.ts` or `buildTrunks`, bake
+the parts it touches again, or their surfaces show the wrong light. Leaves, cars and people can change freely.
+
+`light.py` cleans the light with Intel's Open Image Denoise. Its library folder has to be on `LD_LIBRARY_PATH` for that
+command only (it breaks `bpy`).
+
+## The code
+
+- `town/`: `plan.ts` (what stands where, taken from the game's own layout), `ground.ts`, `buildings.ts`, `props.ts`,
+  `parts.ts`, `signs.ts`, `murals.ts`, `water.ts`, `traffic.ts`, `solid.ts` (walls, from `walls.json`: the game's own
+  colliders), `people.ts` (who is outdoors and where they stroll).
+- `kit.ts` (shapes and where their light lies), `materials.ts`, `surfaces.ts`, `light.ts` (sun, sky, film curve),
+  `stage.ts` (puts it together; shadows), `plants.ts`, `foliage.ts` (leaves drawn on one sheet), `taxi.ts` (all cars).
+- `person.ts` (skin, hair, eyes, clothes), `rigo.ts`, `hero.ts`, `folk.ts` (townspeople), `play.ts` (walking, camera,
+  talk shots), `air.ts` (birds, sounds).
+- `cinematic.ts`: the switch in the game. `sample/`: the page to try it on.
 
 ## Where things come from
 
-- Don Rigo's body, face shapes, expressions and bones start from the MakeHuman / MPFB base mesh and its shape targets:
-  CC0 (free for any use, no credit needed).
-- Everything else (street, taxis, plants, surfaces, clouds, light, clothes, hair, skin) is made by the code here.
-- `voice/` is a stand-in for the sample page only, spoken by Kokoro-82M (Apache 2.0). The game uses his recorded voice.
+- Bodies, face shapes, expressions and bones start from the MakeHuman / MPFB base mesh and its shape targets: CC0 (free
+  for any use, no credit needed).
+- Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
+  any use, also in products that are sold; the recordings themselves may not be sold as they are. BVH files:
+  github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion).
+- Everything else (town, cars, plants, surfaces, clouds, light, clothes, hair, skin, murals, signs) is made by the code
+  here. Shop names, advertisements and murals are invented.
+- `voice/` is a stand-in for the sample page only, spoken by Kokoro-82M (Apache 2.0). The game uses the recorded voices.

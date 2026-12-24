@@ -60,7 +60,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const plants = buildPlants(tier, time), cars = new Cars(tier, [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c) })), ...drivers(tier)]), own = TAXIS.length + PARKED.length, traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); group.add(plants.group, cars.group, makeSigns(tier, AIRPORT_SIGNS), makePapel(tier, time));
   const sky = makeSky(clouds!); group.add(sky);
   scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.66, 0.74), 0.0021);
-  const land = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#5d6b3a", roughness: 1, envMapIntensity: 0.3 })); land.position.set(35, -0.12, 278); group.add(land);
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#5d6b3a", roughness: 1, envMapIntensity: 0.3 })); land.position.set(35, -0.12, 281.4); group.add(land);
   group.add(treeline(tier));
   scene.add(group);
   // ---- the sun: fine shadows round the learner, drawn again when they have walked on; one picture of the whole town's behind them

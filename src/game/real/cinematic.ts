@@ -1,43 +1,56 @@
 // The "cinematic" world style in the game itself (Settings → "Pasaulio stilius", in trial builds only; off unless
-// chosen): round the taxi stand the town is drawn in the realistic look, with Don Rigo as he is there. Everywhere else,
-// and in every other style, nothing changes: this only takes over the drawing of a frame, never the game's own state.
+// chosen): outdoors the whole town is drawn in the realistic look, with you as a man or a woman seen from behind, Don
+// Rigo at his stand and the townspeople about. Indoors, in rides and games, and in every other style, nothing changes:
+// this only takes over the drawing of a frame, never the game's own state.
 import * as THREE from "three";
+import { makeColibri, makeSeabirds } from "./air";
+import { Folk } from "./folk";
+import { makeHero } from "./hero";
+import { SEE, WALKER } from "./materials";
 import type { Speech } from "./person";
-import { SEE } from "./materials";
+import { Follow, castWalker, talkShot, turnTo, windClouds } from "./play";
 import { makeRigo } from "./rigo";
 import { Film, createStage } from "./stage";
+import { groundY } from "./town/ground";
+import { townsfolk } from "./town/people";
+import { townGround, type Walls } from "./town/solid";
+import walls from "./town/walls.json";
 
 /** What the drawing needs to know of the game. */
-export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; rigo(): object | undefined; talking(): boolean }
+export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; outside(): boolean; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** the camera's turn and lean, and what it is doing */ rig(): { yaw: number; pitch: number; mode: string } }
 export interface Cinematic { draw(): boolean; dispose(): void }
-/** The part of town built so far (x from, x to, z from, z to), and where Don Rigo stands. */
-const AREA = [98, 132.5, -13, 4.5], HOME = new THREE.Vector3(124.5, 0.142, -1.4);
+/** The town as built (x from, x to, z from, z to), and where Don Rigo stands. */
+const AREA = [-112, 182, -86, 95], HOME = new THREE.Vector3(124.5, 0.142, -1.4), LEAN = 0.62;
+const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25, 3.35], [126.1, 1.25, 4.75], [126.15, 2.5, 2.85], [126.35, 2.05, 5.0]];
 
 export async function cinematic(T: TownView): Promise<Cinematic> {
-  const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, world = new THREE.Scene();
-  const stage = await createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp` }), rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
-  rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; stage.group.add(rigo.root); rigo.root.updateMatrixWorld(true);
-  // (the street's shadows are drawn once: the learner gets a soft one of his own)
-  const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d")!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, "rgba(10,14,24,.62)"); g.addColorStop(1, "rgba(10,14,24,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); world.add(blob);
-  const cam = new THREE.PerspectiveCamera(), film = pc ? new Film(r, 2, 2, 4) : null, size = new THREE.Vector2(), v = new THREE.Vector3(), face = new THREE.Vector3(HOME.x, 1.68, HOME.z), live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
-  let last = 0, lift = 0.15, close = 0, first = true;
+  const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, who = T.woman ? "woman" : "man", world = new THREE.Scene();
+  const stage = await createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp` }), rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
+  rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; const hero = await makeHero(r, tier, who, { shape: `${at}${who}.bin`, skin: `${at}${who}-skin.webp`, relief: `${at}${who}-skin-h.webp` }, stage.field), birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(rigo.root, hero.root, birds, bird.root); rigo.root.updateMatrixWorld(true);
+  const solid = townGround(walls as Walls, () => []), follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), film = pc ? new Film(r, 2, 2, 4) : null, size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
+  let folk: Folk | null = null, gone = false, last = 0, speed = 0, face = 0, turn = 0, talk = 0, t = 0, n = 0;
+  void Folk.load({ shapes: `${at}folk${s}.bin`, man: `${at}man-skin.webp`, woman: `${at}woman-skin.webp` }, tier, townsfolk(!pc, solid.resolve), stage.field, groundY).then((f) => { if (gone) { f.dispose(); return; } folk = f; stage.group.add(f.group); stage.moving.add(f.shade); stage.people.at = f.at; }, (e) => console.warn("townspeople", e));
   return {
     draw() {
-      if (!T.outside()) return false; const me = T.player(); me.getWorldPosition(v); if (v.x < AREA[0] || v.x > AREA[1] || v.z < AREA[2] || v.z > AREA[3]) return false;
-      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; let top = me; while (top.parent && !(top.parent as THREE.Scene).isScene) top = top.parent;
+      if (!T.outside()) { last = 0; return false; } const me = T.player(); me.getWorldPosition(v); if (v.x < AREA[0] || v.x > AREA[1] || v.z < AREA[2] || v.z > AREA[3]) { last = 0; return false; }
+      const now = performance.now(), fresh = !last || v.distanceTo(was) > 4, dt = fresh ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now; const rig = T.rig(); r.getDrawingBufferSize(size); const aspect = size.x / size.y, up = Math.max(0, v.y); n++;
+      // the learner: as the game moves them, in the new figure
+      const go = fresh ? 0 : Math.hypot(v.x - was.x, v.z - was.z) / Math.max(dt, 1e-3); was.copy(v); speed += (go - speed) * (1 - Math.exp(-dt * 14)); if (speed < 0.02) speed = 0; const f = me.rotation.y; turn += (turnTo(face, f) / Math.max(dt, 1e-3) - turn) * (1 - Math.exp(-dt * 12)); face = f; v.y = groundY(v.x, v.z) + up; hero.root.position.copy(v); hero.root.rotation.y = f; hero.root.visible = me.visible;
+      const chat = T.talking(), near = Math.hypot(v.x - HOME.x, v.z - HOME.z); hero.look = chat || near < 3 ? his : null; hero.update(dt, speed, turn, cam, size.y); eyes.copy(hero.head).setY(hero.head.y + 0.055); talk += ((chat ? 1 : 0) - talk) * (1 - Math.exp(-dt * 3)); if (chat) t += dt; else t = 0;
+      // the camera: over the shoulder while walking (the game's own turn, so the keys mean the same); for a talk with Don
+      // Rigo over your shoulder at him; else where the game has put it
+      if (rig.mode === "follow") { follow.yaw = rig.yaw; follow.pitch = Math.max(-0.35, Math.min(0.95, 0.12 + (rig.pitch - LEAN) * 0.9)); if (fresh) follow.snap(); follow.update(dt, cam, v, hero.height, f, 0, aspect, solid.free, hero.phase); } else { cam.copy(T.camera(), false); cam.near = 0.08; cam.far = 1200; cam.position.y += groundY(v.x, v.z); SEE.a.value.w = 0; }
+      if (talk > 0.01 && near < 6) { mix.copy(cam.position); q0.copy(cam.quaternion); const fov = cam.fov; talkShot(cam, eyes, his, false, t, aspect); cam.position.lerp(mix, 1 - talk); cam.quaternion.slerp(q0, 1 - talk); cam.fov += (fov - cam.fov) * (1 - talk); }
+      cam.aspect = aspect; if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       // his voice: the same loudness and vowels that move the old figure's mouth
-      const him = T.rigo() as { talking?: number; mouthOpen?: number; vowel?: (() => number | null) | null; root?: THREE.Object3D } | undefined, says = (him?.talking ?? 0) > 0, o = him?.mouthOpen ?? 0, q = him?.vowel?.() ?? 0.4; live.open[0] = o * 0.95; live.loud[0] = o; live.round[0] = o * q * 0.8; live.wide[0] = o * (1 - q) * 0.7; rigo.say(says ? live : null, () => 0); if (him?.root) rigo.root.rotation.y = him.root.rotation.y;
-      lift += ((v.z > -3.05 ? 0.152 : 0.02) - lift) * (1 - Math.exp(-dt * 10)); const talk = T.talking(); close += ((talk ? 1 : 0) - close) * (1 - Math.exp(-dt * 2.5));
-      cam.copy(T.camera(), false); cam.position.y += lift; if (talk || close > 0.01) cam.position.lerp(face, 0.3 * close); cam.updateMatrixWorld(true); SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, talk ? 0 : 0.6); SEE.b.value.set(v.x, lift + 1.2, v.z); blob.position.set(v.x + 0.1, lift + 0.012, v.z - 0.08); blob.visible = me.visible && top.visible;
-      const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(); r.getDrawingBufferSize(size); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2; if (first) { stage.sun.shadow.needsUpdate = true; r.shadowMap.needsUpdate = true; first = false; }
-      stage.update(dt); rigo.update(dt, cam, size.y); if (v.distanceTo(HOME) < 14) rigo.shadow(r);
-      // (the learner is lent to the new street for this one picture)
-      top.position.y += lift; world.children.push(top);
-      try { if (film) { film.size(size.x, size.y); film.focus = close > 0.05 ? cam.position.distanceTo(face) : 0; film.aperture = 0.009 * close; film.render(world, cam, target); } else r.render(world, cam); }
-      finally { world.children.pop(); top.position.y -= lift; r.toneMapping = tone; r.toneMappingExposure = ev; r.setRenderTarget(target); }
+      const him = T.rigo() as { talking?: number; mouthOpen?: number; vowel?: (() => number | null) | null; root?: THREE.Object3D } | undefined, says = (him?.talking ?? 0) > 0, o = him?.mouthOpen ?? 0, q = him?.vowel?.() ?? 0.4; live.open[0] = o * 0.95; live.loud[0] = o; live.round[0] = o * q * 0.8; live.wide[0] = o * (1 - q) * 0.7; rigo.say(says ? live : null, () => 0); if (him?.root) rigo.root.rotation.y = him.root.rotation.y; rigo.look = eyes;
+      const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+      try {
+        windClouds(stage.time.value); folk?.update(dt, cam, v); stage.update(dt, cam, v); bird.update(dt, eyes); if (near < 40) { rigo.update(dt, cam, size.y); if (near < 14 && (pc || n % 3 === 0)) rigo.shadow(r); } castWalker(r, hero);
+        if (film) { film.size(size.x, size.y); film.focus = talk > 0.05 && near < 6 ? cam.position.distanceTo(his) - 0.06 : 0; film.aperture = 0.0105 * talk; film.render(world, cam, target); } else { r.setRenderTarget(target); r.render(world, cam); }
+      } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
       return true;
     },
-    dispose() { SEE.a.value.w = 0; rigo.dispose(); stage.dispose(); blob.geometry.dispose(); blob.material.dispose(); },
+    dispose() { gone = true; SEE.a.value.w = 0; WALKER.on.value = 0; folk?.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
   };
 }

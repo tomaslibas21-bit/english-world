@@ -6,9 +6,13 @@ import { makeColibri, makeSeabirds, Sounds } from "../air";
 import { makeHero, type Hero, type Who } from "../hero";
 import { Follow, Walk, castWalker, talkShot, windClouds } from "../play";
 import { makeRigo, type Rigo } from "../rigo";
+import { StreetLife } from "../street-life";
+import { Folk } from "../folk";
 import { Film, createStage, type Stage } from "../stage";
+import { groundY } from "../town/ground";
+import { townsfolk } from "../town/people";
 import { townGround, type Walls } from "../town/solid";
-import walls from "./walls.json";
+import walls from "../town/walls.json";
 import { SEE, WALKER, type Tier } from "../materials";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, touch = matchMedia("(pointer: coarse)").matches;
@@ -23,7 +27,7 @@ const STEPS: Step[] = [
 ];
 
 // ---- one world at a time: the chosen quality's street, taxis, Don Rigo and you
-interface World { tier: Tier; canvas: HTMLCanvasElement; r: THREE.WebGLRenderer; scene: THREE.Scene; stage: Stage; rigo: Rigo; hero: Hero | null; bird: ReturnType<typeof makeColibri>; film: Film | null; w: number; h: number }
+interface World { tier: Tier; canvas: HTMLCanvasElement; r: THREE.WebGLRenderer; scene: THREE.Scene; stage: Stage; rigo: Rigo; hero: Hero | null; bird: ReturnType<typeof makeColibri>; folk: Folk | null; film: Film | null; w: number; h: number }
 let W: World | null = null, busy = false; const cam = new THREE.PerspectiveCamera(60, 1, 0.08, 1200);
 const bar = (k: number, t: string) => { $("fill").style.width = `${Math.round(k * 100)}%`; $("what").textContent = t; };
 const EXT = import.meta.env.DEV ? "bin" : "json"; let who: Who = "man";
@@ -33,7 +37,7 @@ const press = () => { for (const b of document.querySelectorAll<HTMLButtonElemen
 async function change(w: Who) { if (busy || !W || w === who || talk.on) return; busy = true; who = w; press(); document.body.dataset.wait = "1"; try { const h = await dress(W.r, W.tier, W.stage, w); W.hero?.dispose(); W.hero = h; h.root.position.copy(me.at); h.root.rotation.y = me.heading; } catch (e) { console.error(e); } delete document.body.dataset.wait; busy = false; }
 async function open(tier: Tier) {
   if (busy) return; busy = true; $("load").hidden = false; document.body.dataset.q = tier; for (const b of document.querySelectorAll<HTMLButtonElement>("[data-tier]")) b.setAttribute("aria-pressed", String(b.dataset.tier === tier));
-  if (W) { W.rigo.dispose(); W.hero?.dispose(); W.stage.dispose(); W.r.dispose(); W.r.forceContextLoss(); W.canvas.remove(); W = null; }
+  if (W) { W.folk?.dispose(); W.rigo.dispose(); W.hero?.dispose(); W.stage.dispose(); W.r.dispose(); W.r.forceContextLoss(); W.canvas.remove(); W = null; }
   try {
     bar(0.08, "Loading the street"); const pc = tier === "pc", canvas = document.createElement("canvas"); $("view").append(canvas);
     const r = new THREE.WebGLRenderer({ canvas, antialias: !pc, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2; r.info.autoReset = false;
@@ -41,10 +45,12 @@ async function open(tier: Tier) {
     const scene = new THREE.Scene(), sfx = pc ? "" : "-s", stage = await createStage(r, scene, tier, { clouds: `./real/clouds${sfx}.webp`, light: (z) => `./real/light-${z}${sfx}.webp`, field: "./real/field.webp" }); bar(0.5, "Waking up Don Rigo"); await new Promise((ok) => setTimeout(ok, 30));
     const rigo = await makeRigo(r, tier, { shape: import.meta.env.DEV ? "./real/rigo.bin" : "./real/rigo.json", skin: `./real/skin${sfx}.webp`, relief: `./real/skin-h${sfx}.webp` }); rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; stage.group.add(rigo.root); rigo.root.updateMatrixWorld(true); stage.again();
     const birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(birds, bird.root); bar(0.78, "Getting you dressed"); const hero = await dress(r, tier, stage, who);
-    W = { tier, canvas, r, scene, stage, rigo, hero, bird, film: null, w: 0, h: 0 }; hands(canvas); size(); bar(0.9, "Turning on the light"); await new Promise((ok) => setTimeout(ok, 30)); frame(1 / 60, true); frame(1 / 60, true); bar(1, "Ready"); $("load").hidden = true; document.body.dataset.ready = "1";
+    W = { tier, canvas, r, scene, stage, rigo, hero, bird, folk: null, film: null, w: 0, h: 0 }; hands(canvas); size(); bar(0.9, "Turning on the light"); await new Promise((ok) => setTimeout(ok, 30)); frame(1 / 60, true); frame(1 / 60, true); bar(1, "Ready"); $("load").hidden = true; document.body.dataset.ready = "1"; void people(W);
   } catch (e) { $("what").textContent = "This device couldn't start the 3D street. Reload the page, or try the phone quality."; console.error(e); }
   busy = false;
 }
+/** The townspeople come in once the street is up, so nobody waits for them. */
+async function people(w: World) { try { const f = await Folk.load({ shapes: `./real/folk${w.tier === "pc" ? "" : "-s"}.${EXT}`, man: "./real/man-skin.webp", woman: "./real/woman-skin.webp" }, w.tier, townsfolk(w.tier !== "pc", townGround(walls as Walls, () => []).resolve), w.stage.field, groundY); if (W !== w) { f.dispose(); return; } await w.r.compileAsync(f.group, cam, w.scene).catch(() => 0); if (W !== w) { f.dispose(); return; } w.stage.group.add(f.group); w.stage.moving.add(f.shade); w.stage.people.at = f.at; w.folk = f; document.body.dataset.folk = "1"; } catch (e) { console.error(e); } }
 function size() {
   if (!W) return; const b = $("view").getBoundingClientRect(), w = Math.max(2, Math.round(b.width)), h = Math.max(2, Math.round(b.height)), pc = W.tier === "pc", dpr = pc ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, 1.75);
   W.w = w; W.h = h; W.r.setPixelRatio(dpr); W.r.setSize(w, h); if (pc) { const x = Math.round(w * dpr), y = Math.round(h * dpr); if (!W.film) W.film = new Film(W.r, x, y, 4); W.film.size(x, y); }
@@ -56,7 +62,7 @@ window.addEventListener("resize", size);
 const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25, 3.35], [126.1, 1.25, 4.75], [126.15, 2.5, 2.85], [126.35, 2.05, 5.0], [112.2, 1.0, -17.0], [115.8, 1.05, -16.95], [119.4, 1.0, -17.0], [122.9, 1.05, -16.95]];
 const ground = townGround(walls as Walls, () => (W ? [...W.stage.cars.list.map((c) => c).slice(0, W.stage.parked), ...W.stage.traffic.at] : []), () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...(W?.stage.people.at ?? []).map((p) => ({ x: p.x, z: p.z, r: 0.28 }))]);
 const follow = new Follow(), me = new Walk(ground, follow); me.put(112.4, -1.55, Math.PI / 2 - 0.04);
-const keys = new Set<string>(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }, drag = { id: -1, x: 0, y: 0 }, mouse = { x: 0.5, in: false }, sounds = new Sounds(); let lastTap = 0, fast = false;
+const keys = new Set<string>(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }, drag = { id: -1, x: 0, y: 0 }, mouse = { x: 0.5, in: false }, sounds = new Sounds(), life = new StreetLife(sounds, { x: 30, z: -30 }); let lastTap = 0, fast = false;
 window.addEventListener("keydown", (e) => { if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); sounds.start(); } if ((e.code === "KeyE" || e.code === "Enter") && !talk.on && document.body.dataset.near && document.activeElement?.tagName !== "BUTTON") begin(); }); window.addEventListener("keyup", (e) => keys.delete(e.code)); window.addEventListener("blur", () => keys.clear());
 function hands(c: HTMLCanvasElement) {
   const locked = () => document.pointerLockElement === c;
@@ -111,7 +117,7 @@ export function frame(dt: number, still = false) {
   // (the speaker fills the part of the picture that the words leave free)
   if (talk.k > 0) cam.setViewOffset(W.w, W.h, 0, W.h * (tall ? 0.14 : 0.07) * talk.k, W.w, W.h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
   if ((window as unknown as { SKIP?: boolean }).SKIP) return; // (filming: time passes, nothing is drawn)
-  windClouds(time); W.stage.update(dt, cam, me.at); W.bird.update(dt, eyes); sounds.update(dt, clampf(1 - (me.at.z + 68) / 62, 0.06, 1), W.bird.at.distanceTo(cam.position)); r.info.reset(); W.rigo.look = eyes; W.rigo.update(dt, cam, W.h * r.getPixelRatio()); if ((near < 14 || talk.k > 0) && (W.tier === "pc" || info.n % (talk.k > 0 ? 2 : 4) === 0)) W.rigo.shadow(r); /* (phones: his own shadow every few pictures) */ if (h) castWalker(r, h); else WALKER.on.value = 0;
+  windClouds(time); W.folk?.update(dt, cam, me.at); W.stage.update(dt, cam, me.at); W.bird.update(dt, eyes); sounds.update(dt, clampf(1 - (me.at.z + 68) / 62, 0.06, 1), W.bird.at.distanceTo(cam.position)); life.update(dt, cam, me.at, W.stage.people.at, W.stage.traffic.at); r.info.reset(); W.rigo.look = eyes; W.rigo.update(dt, cam, W.h * r.getPixelRatio()); if ((near < 14 || talk.k > 0) && (W.tier === "pc" || info.n % (talk.k > 0 ? 2 : 4) === 0)) W.rigo.shadow(r); /* (phones: his own shadow every few pictures) */ if (h) castWalker(r, h); else WALKER.on.value = 0;
   if (W.film) { const d = cam.position.distanceTo(talk.onMe ? eyes : his); W.film.focus = talk.k > 0.02 ? d - 0.06 : 0; W.film.aperture = 0.0105 * talk.k; W.film.render(W.scene, cam); } else { r.setRenderTarget(null); r.render(W.scene, cam); }
   const close = near < 4.2 && !talk.on; if (close !== !!document.body.dataset.near) { if (close) document.body.dataset.near = "1"; else delete document.body.dataset.near; } $("talk").hidden = talk.on || near > 9; $("how").hidden = talk.on || moved > 14; moved += me.speed * dt; info.t += dt; info.n++; info.tris = r.info.render.triangles; info.calls = r.info.render.calls; if (info.t > 0.7 && !still) { $("fps").textContent = `${Math.round(info.n / info.t)} frames a second`; info.t = info.n = 0; }
 }

@@ -67,6 +67,8 @@ export class Sounds {
     const ci = (this.cicada = c.createGain()); ci.gain.value = 0.006; const cb = c.createBiquadFilter(); cb.type = "bandpass"; cb.frequency.value = 5200; cb.Q.value = 9; for (const f of [5100, 5170, 5320]) { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.connect(cb); o.start(); } const am = c.createGain(); am.gain.value = 0.5; const lfo = c.createOscillator(); lfo.type = "square"; lfo.frequency.value = 46; const lg = c.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain); lfo.start(); cb.connect(am); am.connect(ci); ci.connect(out); sway(ci, 0.043, 0.005);
     const h = (this.hum = c.createGain()); h.gain.value = 0; const ho = c.createOscillator(); ho.type = "triangle"; ho.frequency.value = 52; const hf = c.createBiquadFilter(); hf.type = "lowpass"; hf.frequency.value = 420; const hs = c.createWaveShaper(); hs.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 5)); ho.connect(hs); hs.connect(hf); hf.connect(h); h.connect(out); ho.start();
   }
+  /** for other sounds that join in (street-life.ts) */
+  get bus() { return this.c && this.out && this.noise && this.room ? { c: this.c, out: this.out, noise: this.noise, room: this.room } : null; }
   mute(on: boolean) { this.muted = on; if (this.c && this.out) this.out.gain.setTargetAtTime(on ? 0 : this.volume, this.c.currentTime, 0.08); }
   /** a sole on the ground: heel, then a little grit */
   step(run: boolean, c: BaseAudioContext | null = this.c, at = c?.currentTime ?? 0) {

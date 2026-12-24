@@ -14,7 +14,7 @@ export interface Look {
 interface Def { surf: string; k?: number; metal?: number; rough?: number; env?: number; bump?: number; special?: "road" | "wall" | "ground" | "mark" | "sand"; mural?: number }
 const DEFS: Record<string, Def> = {
   asphalt: { surf: "asphalt", special: "road", env: 0.7, bump: 0.9 }, pavers: { surf: "pavers", special: "ground", env: 0.6 }, concrete: { surf: "concrete", special: "ground", env: 0.5 },
-  stucco: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8 }, stone: { surf: "stone", special: "wall", env: 0.4 }, mural0: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 0 }, mural1: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 1 }, wood: { surf: "wood", env: 0.7 }, steel: { surf: "paint", env: 1, rough: 0.9 },
+  stucco: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8 }, stone: { surf: "stone", special: "wall", env: 0.4 }, mural0: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 0 }, mural1: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 1 }, mural2: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 2 }, wood: { surf: "wood", env: 0.7 }, steel: { surf: "paint", env: 1, rough: 0.9 },
   chrome: { surf: "plain", metal: 1, rough: 0.35, env: 1.1 }, clay: { surf: "clay", env: 0.4 }, thatch: { surf: "thatch", env: 0.15, bump: 1.1 }, grass: { surf: "grass", env: 0.12, bump: 0.8 }, soil: { surf: "soil", env: 0.15 },
   trunk: { surf: "trunk", env: 0.25 }, bark: { surf: "bark", env: 0.25 }, adoquin: { surf: "adoquin", special: "ground", env: 0.5 }, plaza: { surf: "plaza", special: "ground", env: 0.5 }, sand: { surf: "sand", special: "sand", env: 0.12 }, brick: { surf: "brick", special: "wall", env: 0.35 }, deck: { surf: "deck", special: "ground", env: 0.4 }, cloth: { surf: "plain", rough: 1.7, env: 0.2 }, mark: { surf: "concrete", special: "mark", env: 0.5, bump: 0.4 },
   tejas: { surf: "tejas", env: 0.25 }, plain: { surf: "plain", env: 0.7 }, gloss: { surf: "plain", rough: 0.3, env: 1 }, rubber: { surf: "plain", rough: 1.45, env: 0.4 },
@@ -74,7 +74,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
           float mac = mn(mq * .23) * .6 + mn(mq * .9 + 7.) * .4; alb *= .84 + mac * .32;
           ${wall ? `float foot = smoothstep(.95, .0, vW.y) * (.45 + .8 * mn(vec2(vW.x + vW.z, vW.y * .6) * 1.7)); alb = mix(alb, alb * vec3(.66,.6,.52), clamp(foot, 0., 1.) * .6);
             float run = smoothstep(.62, .95, mn(vec2((vW.x + vW.z) * 2.6, vW.y * .16))); alb *= 1. - run * .1;` : ""}
-          ${d.mural === undefined ? "" : `{ vec3 mu = texture2D(uMural, vMapUv * uMuralAt).rgb; float fl = smoothstep(.60, .82, mn(vMapUv * 7.) * .5 + mn(vMapUv * 31.) * .3 + (1. - gH) * .3); alb = mix(mu * mu * .92 * (.55 + .5 * alb), alb * vec3(.8,.76,.68), fl * .8); }`}
+          ${d.mural === undefined ? "" : `{ vec3 mu = texture2D(uMural, vMapUv * uMuralAt).rgb; float fl = smoothstep(${d.mural === 2 ? ".76, .92" : ".62, .84"}, mn(vMapUv * 7.) * .5 + mn(vMapUv * 31.) * .3 + (1. - gH) * .3); alb = mix(mu * mu * .92 * (.55 + .5 * alb), alb * vec3(.8,.76,.68), fl * .8); }`}
           ${road ? `vec2 pu = (vW.xz - uPaintAt.xy) * uPaintAt.zw; if (pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 pt = texture2D(uPaint, vec2(pu.x, 1. - pu.y)); float lum = max(pt.r, max(pt.g, pt.b)); float wear = lum > .3 * max(pt.a, .001) ? smoothstep(.2, .5, gH + mn(vW.xz * 2.3) * .45 - .12) : 1.; vec3 pc = pt.rgb / max(pt.a, .001); alb = mix(alb, pc * pc * (.82 + .3 * gH), pt.a * wear); }` : ""}
           ${mark ? `float worn = mn(vW.xz * 1.9) * .55 + mn(vW.xz * 7.) * .3 + mn(vW.xz * 31.) * .28; diffuseColor.a = .94 * (1. - smoothstep(.66, .92, worn + (1. - gH) * .22)); alb = vec3(.92) * (.78 + .3 * mn(vW.xz * 3.1));` : ""}
           ${sand ? `float wet = smoothstep(-71.0 - .5 * sin(vW.x * .21) - .22 * sin(uTime * .5 + vW.x * .06), -72.0, vW.z); alb = mix(alb, alb * vec3(.46,.43,.40), wet);` : ""}
@@ -85,7 +85,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
           float so = clamp(dot(li, vec3(.33)) * .62, 0., 1.); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * so;`
           : `iblIrradiance += getIBLIrradiance(geometryNormal); radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);`);
     };
-    m.customProgramCacheKey = () => `real:${d.mural === undefined ? "" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
+    m.customProgramCacheKey = () => `real:${d.mural === undefined ? "" : d.mural === 2 ? "mural2" : "mural"}${d.special ?? ""}:${ground}:${!!L.lightMap}:${L.tier}`;
     m.name = "real-" + name; made.set(name, m);
     return m;
   };

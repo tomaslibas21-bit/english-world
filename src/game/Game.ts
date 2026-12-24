@@ -4040,13 +4040,14 @@ export class Game implements GameApi {
     this.sky.position.copy(this.rig.cam.position);
   }
 
-  /** The "cinematic" trial style: round the taxi stand it draws the frame instead (real/cinematic.ts); else absent. */
+  /** The "cinematic" trial style: outdoors it draws the frame instead (real/cinematic.ts); else absent. */
   private cinematic?: Cinematic;
   private startCinematic() {
     void import("./real/cinematic").then((m) => m.cinematic({
       renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && !this.rides.riding && !this.modes.active,
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
+      woman: !!this.playerLook.female, rig: () => this.rig,
     })).then((c) => { if (this.disposed) c.dispose(); else this.cinematic = c; }, (e) => console.warn("cinematic style", e));
   }
 
