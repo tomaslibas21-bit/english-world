@@ -84,6 +84,9 @@ For Tomas: At the billiard table the man no longer jumps into his pose. He walks
 - **Folds** where the learner bends: `BEND` in `hero-wear.ts`, switched on by a scene (`me.folds = true`); off, it costs nothing. The other games could use it.
 - Those at the tables look up one after the other when somebody gets their order (`lookUp`).
 - `gamefilm.mjs --as=2`: a 960x540 film framed as 1920x1080 is (the game's panels are so many pixels high; without it the camera stands much too far off).
+- Measured over the whole round (`barista-hold.mjs`, Doña Lupe's latte): hands at most 0.8 mm from what they hold and 3.0 mm in it (him), 2.9 and 2.4 mm (her); pressed quickly 0.7 and 5.5 mm (the guest's thumb while she
+  walks off). To go: thumb and little finger up to 9 mm in the paper bag; the grip on a pastry could not be measured (the tool takes the thin crust for the inside).
+- Open: the working picture was seen on the games' own page only (in the game itself: the beginning, on a phone); the empty board before the tray; looks from the tables are so far off that one hardly sees them.
 
 ## Fourth round, arcade: 25 Dec 0:00
 Reading the list (`near`) one looks from the learner's left at shoulder height, as on the photograph: glass, stick, both hands and his face. The eye goes by the glass (`stop: 0.56`), so shirt and wall in the sun are not white any more. On phones held upright as before.
