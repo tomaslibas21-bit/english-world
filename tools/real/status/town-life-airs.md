@@ -12,3 +12,15 @@ Done
 - **A kite** over the beach, somebody on the sand (26, -71) holds the line and looks up.
 - **A fountain** in the park's pond (106, -36).
 
+- Three flags on poles of their own on the hotel's roof (seen from the beach and from the first flight).
+- The wind is the same everywhere (`windAt` in `air-cloth.ts`, the same gusts in `sway.ts` and `air-smoke.ts`): from the sea towards the town.
+
+Numbers: washing, awnings, stalls: 35,000 triangles in the whole town on phones, more finely cut on computers, 37 drawings, most of them small things drawn only when near. Smoke and steam: 1 drawing, no shapes to speak of. Fountain 4 drawings, kite 4. Nothing to download.
+Steam and water are thinner on computers than on phones in the numbers: phones mix colours as on the screen, computers as light.
+
+Checked on the sample page, phone and computer. Not yet played in the game itself (this machine ran out of memory with two towns open).
+
+Open
+- Shirts and trousers throw the shade of a whole piece of cloth.
+- The bulbs at El Muelle, the market and the kiosk don't flicker: by day one would not see it.
+- Palms: left as they are, their tips already move 10 to 20 cm.
