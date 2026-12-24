@@ -73,6 +73,8 @@ write `done` and the time. When none of the others is free: the last line, which
 | Town, fourth round 8: materials one sees everywhere | `town-4.md` | taken, 24 Dec 20:20 |
 | Town, fourth round 1: taxi stand and airport front | `town-4.md` | taken, 24 Dec 20:29 |
 | Town, fourth round 2: the avenue | `town-4.md` | done, 24 Dec 20:39 |
+| Movement 3: start, stop, turn, take off, land | `review-16.md` A | free |
+| Movement 4: arms, hands, eyes, hair and cloth while they move | `review-16.md` B | free |
 | Town, fourth round 9: the look of cars | `town-4.md` | taken, 24 Dec 20:39 |
 | Town, fourth round 5: the street with the pink car, side streets | `town-4.md` | taken, 24 Dec 20:39 |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |

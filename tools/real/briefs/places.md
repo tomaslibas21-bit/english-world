@@ -6,7 +6,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 |---|---|---|---|---|---|---|
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 20:41 |  |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 4.6 | 2 |  |  |
-| room gym |  | review-14 | 4.7 | 3 | 20:41 |  |
+| room gym | `room-gym.jpg` | review-14 | 4.7 | 3 | 20:41 |  |
 | game surfing | `surf-turn.jpg` | review-13, review-15 | 4.7 | 2 |  |  |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 |  |  |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
@@ -14,14 +14,14 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
 | room clinic | `room-clinic.jpg` | review-14 | 5.1 | 3 |  |  |
-| room apartments |  | review-14 | 5.2 | 3 |  |  |
+| room apartments | `room-apartments.jpg` | review-14 | 5.2 | 3 |  |  |
 | room salon | `room-salon.jpg` | review-14 | 5.5 | 3 |  |  |
 | room town-hall | `room-town-hall.jpg` | review-14 | 5.5 | 3 |  |  |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 5.5 | 3 |  |  |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 5.6 | 3 |  |  |
-| room dans-house |  | review-14 | 5.7 | 3 |  |  |
+| room dans-house | `room-dans-house.jpg` | review-14 | 5.7 | 3 |  |  |
 | room bank | `room-bank.jpg` | review-14 | 5.8 | 3 |  |  |
-| room sproutly |  | review-14 | 5.9 | 3 |  |  |
+| room sproutly | `room-sproutly.jpg` | review-14 | 5.9 | 3 |  |  |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 5.9 | 2 |  |  |
 | room police | `room-police.jpg` | review-14 | 6.0 | 3 |  |  |
 | town station platform | `town-station.jpg` | town-4 | 6.0 | 3 |  |  |
@@ -35,7 +35,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game boat, open sea |  | review-13, review-15 | 6.0 | 2 |  |  |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 |  |  |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 6.1 | 2 |  |  |
-| room office |  | review-14 | 6.2 | 3 |  |  |
+| room office | `room-office.jpg` | review-14 | 6.2 | 3 |  |  |
 | room threads | `room-threads.jpg` | review-14 | 6.4 | 3 |  |  |
 | room trattoria | `room-trattoria.jpg` | review-14 | 6.5 | 3 |  |  |
 | town taxi stand | `town-taxi.jpg` | town-4 | 6.5 | 3 |  |  |
@@ -52,7 +52,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 6.7 | 3 |  |  |
 | room station | `room-station.jpg` | review-14 | 6.8 | 3 |  |  |
 | room museum | `room-museum.jpg` | review-14 | 6.9 | 3 |  |  |
-| room library |  | review-14 | 7.0 | 3 |  |  |
+| room library | `room-library.jpg` | review-14 | 7.0 | 3 |  |  |
 | town lotería tables | `town-loteria.jpg` | town-4 | 7.0 | 3 |  |  |
 | town letters, promenade | `town-letters.jpg` | town-4 | 7.0 | 3 |  |  |
 | town pier | `town-pier.jpg` | town-4 | 7.0 | 3 |  |  |

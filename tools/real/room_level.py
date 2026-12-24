@@ -1,8 +1,8 @@
 """How much light a room has: every room is brought to the same middle, dark enough that the sun on its floor is several times brighter than what
-lies beside it (a review measured 0.4 stops where a real room has 1.5), with a little more between corners and windows. Used by room_bake.py;
+lies beside it (a review measured 0.4 stops where a real room has 1.5). K over 1: more between corners and windows (1.15 made corners look dirty beside photographs). Used by room_bake.py;
 for rooms whose light is there already: python3 tools/real/room_level.py ROOMS_DIR room [room …] (ROOMS_DIR: the .json of `room.mjs --shapes`)."""
 import numpy as np
-Y = np.array([.2126, .7152, .0722], np.float32); MIDDLE, K = .056, 1.15
+Y = np.array([.2126, .7152, .0722], np.float32); MIDDLE, K = .056, 1.0
 def middle(L, lit): l = L @ Y; return float(np.median(l[lit]))
 def level(L, m): l = np.maximum(L @ Y, 1e-6); return L * (MIDDLE / m * np.clip(l / m, .02, 4) ** (K - 1))[..., None]
 if __name__ == "__main__":
