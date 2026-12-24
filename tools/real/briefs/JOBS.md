@@ -92,7 +92,7 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Driving 1: the forces: springs, steering, the driver's body, hair in the wind | `review-18.md` A | done, 24 Dec 22:21 |
 | Driving 2: getting in over the door, nothing vanishes in sight, brake lamps, smoke | `review-18.md` B | done, 24 Dec 23:10 |
 | Movement 5: feet that stay where they stand, jump and landing, turning round | `review-19.md` A | done, 24 Dec 22:12 |
-| Movement 6: nothing before the learner, hands, hair, cloth, eyes | `review-19.md` B | taken, 24 Dec 22:01 |
+| Movement 6: nothing before the learner, hands, hair, cloth, eyes | `review-19.md` B | done, 24 Dec 23:28 |
 | Driving 3: how a car is built, the taxi's inside and its shots | `review-18.md` C | taken, 24 Dec 22:05 |
 | All pictures 1: calm ground and walls, large variation instead of grain | `review-20.md` A | done, 24 Dec 22:39 |
 | All pictures 2: plants in the light | `review-20.md` B | done, 24 Dec 22:46 |
