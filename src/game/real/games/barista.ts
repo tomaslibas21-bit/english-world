@@ -149,7 +149,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
       const wide = v.step === "intro", at0 = face && !wide ? f.cam.position.distanceTo(face) : 0; return { focus: at0, aperture: at0 ? 0.003 : 0 };
     },
     feet: () => [...guests.values()].filter((g) => g.a?.root.visible && g.here).map((g) => [g.a!.root.position.x, g.a!.root.position.z, g.a!.root.rotation.y, false]),
-    keep: (x, z) => x < -3.6 || x > 2.4 || z > -0.6,
+    keep: (x, z) => x < -3.6 || z > 0.2,
     dispose() { gone = true; this.leave(); for (const a of made.values()) a.dispose(); root.removeFromParent(); for (const p of puffs) p.dispose(); for (const m of runs) (m.material as THREE.Material).dispose(); T.dispose(); B.show.dispose(); stream.geometry.dispose(); (stream.material as THREE.Material).dispose(); },
   };
   let price: number | null = null; void pose; void cupHand; void old;

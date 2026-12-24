@@ -15,4 +15,15 @@ with a pattern, ice, pastries, paper bag, lid; guests walk in, take their tray o
 ## Billiards (La Buchaca): works
 Both players walk round the table, bend over the cue, bridge hand on the cloth; balls roll by the game's own physics.
 
-## Arcade: to do
+## Arcade (La Buchaca, the two machines by the door): works
+"Carretera del Desierto" (`road`, a wheel) and "Billar" (`billiards`, stick and buttons) stand only there. `arcade.ts` is loaded with the
+room, after billiards, and stays (`Inside.fetch`: one scene for each game of a room): its machines stand there all the time, the baked ones
+(`part: "arcade"` in `rooms/billiards.ts`) are hidden from then on; the light map is untouched.
+- The game shows its menu (`ArcadeMode.view()`): the learner steps up, hands on stick and buttons or on the wheel, the stick or wheel goes
+  the way one goes through the list, a finger presses; the picture shows the same page with the game's own prints; its light falls on the
+  deck (`lay`), on face, hands and shirt (`SHINE` in `person.ts`), and shows in all that is polished (`mirrored`).
+- The drive being fetched, and the choice before it (road owned, nothing drawn yet), is this scene too: they sit at the wheel already.
+- The camera stands to their left and goes by what the menu's panel leaves free of the screen; `ui/look.css` puts the panel to the right, on a phone below.
+- Going there and coming back is one movement (`soft`, `Frame.from`).
+- Page: `… games.mjs OUT arcade '{"name":"a","do":[["at","billiards"],["wait",2],["select","1"]],"t":1}'`; `&ui` in the address: with the game's own panel.
+- Size: about 26,000 triangles on a computer, 8,500 on a phone, both machines together.

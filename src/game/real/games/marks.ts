@@ -1,6 +1,7 @@
 // Where the small games have their places in the realistic rooms, whose counters and tables differ from the game's own: the
 // game's camera, and all it lays over the picture (bubbles, the handle at the cup), follow these. Set while the room is ours.
 import * as THREE from "three";
+import { CABINET_LOOK } from "../../arcade/mode";
 import { COUNTER_VIEW } from "../../barista/framing";
 import { BARISTA_MARKS as M } from "../../barista/mode";
 import { CEIBA_PASTRY_TRAY } from "../../barista/props";
@@ -22,13 +23,13 @@ const on: Record<string, () => () => void> = {
     const was = Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.clone()])), tray = { ...CEIBA_PASTRY_TRAY }; for (const k of Object.keys(bar) as (keyof typeof bar)[]) M[k].copy(bar[k]); Object.assign(CEIBA_PASTRY_TRAY, { x: -0.86, z: -3.0, width: 0.5, depth: 0.24 });
     // (over the learner's left shoulder: the cup and their hands before one, the guest behind it)
     COUNTER_VIEW.work = () => ({ pos: V3(-1.04, 1.53, -3.95), look: V3(-1.56, 1.20, -3.02) });
-    COUNTER_VIEW.edges = () => ({ face: V3(BAR.seat.x, 1.44, BAR.seat.z), faceAnchor: 0.26, faceAcross: 0.40, edges: [...[-0.17, 0.17].flatMap((x) => [1.30, 1.72].map((y) => V3(BAR.seat.x + x, y, BAR.seat.z))), ...[-0.24, 0.12].map((x) => V3(BAR.tray.x + x, BAR.top, BAR.tray.z - 0.05))] });
+    COUNTER_VIEW.edges = (close) => ({ face: V3(BAR.seat.x, 1.44, BAR.seat.z), faceAnchor: 0.26, faceAcross: 0.40, edges: [...[-0.17, close ? 0.3 : 0.17].flatMap((x) => [1.30, 1.72].map((y) => V3(BAR.seat.x + x, y, BAR.seat.z))), ...[-0.24, 0.12].map((x) => V3(BAR.tray.x + x, BAR.top, BAR.tray.z - 0.05))] });
     // (karaoke: between the tables, the stage before one; at the end from beside the singer, the café clapping)
     KARAOKE_VIEW.preview = () => ({ pos: V3(2.75, 1.62, 1.62), look: V3(6.05, 1.16, 2.72), fov: 48, rate: 18 });
     KARAOKE_VIEW.aim = (shot, aspect, finish, beside) => { const tall = aspect < 0.9; if (finish) { shot.pos.set(tall ? 6.62 : 6.60, 1.72, tall ? 3.52 : 3.62); shot.look.set(tall ? 4.45 : 3.7, 1.02, tall ? 1.62 : 1.55); shot.fov = tall ? 64 : 52; } else if (beside) { shot.pos.set(2.30, 1.46, 1.92); shot.look.set(KARAOKE_MARK.x, 1.0, KARAOKE_MARK.z); shot.fov = 41; } else { shot.pos.set(tall ? 1.35 : 2.0, 1.48, tall ? 2.05 : 1.95); shot.look.set(KARAOKE_MARK.x, tall ? 0.62 : 0.78, KARAOKE_MARK.z); shot.fov = tall ? 48 : 43; } };
     return () => { delete KARAOKE_VIEW.preview; delete KARAOKE_VIEW.aim; for (const k of Object.keys(was) as (keyof typeof bar)[]) M[k].copy(was[k]); Object.assign(CEIBA_PASTRY_TRAY, tray); delete COUNTER_VIEW.work; delete COUNTER_VIEW.edges; };
   },
-  "pool-hall": () => { TABLE_SHOT.stage = () => { const p = TABLE_NOW.eye.copy(TABLE_EYE.pos); if (innerWidth < innerHeight) p.set(0.28, 3.80, 3.0); TABLE_NOW.x = p.x; return { ...TABLE_EYE, pos: p, look: TABLE_EYE.look.clone() }; }; TABLE_SHOT.above = (w, h) => (w > 480 ? h * 0.15 : 0); return () => { delete TABLE_SHOT.stage; delete TABLE_SHOT.above; }; },
+  "pool-hall": () => { TABLE_SHOT.stage = () => { const p = TABLE_NOW.eye.copy(TABLE_EYE.pos); if (innerWidth < innerHeight) p.set(0.28, 3.80, 3.0); TABLE_NOW.x = p.x; return { ...TABLE_EYE, pos: p, look: TABLE_EYE.look.clone() }; }; TABLE_SHOT.above = (w, h) => (w > 480 ? h * 0.15 : 0); CABINET_LOOK.stepUp = true; return () => { delete TABLE_SHOT.stage; delete TABLE_SHOT.above; delete CABINET_LOOK.stepUp; }; },
 };
 /** The room `id` is drawn by us now (null: none). */
 export function marks(id: string | null, o?: { tier: Tier; at: string }) {

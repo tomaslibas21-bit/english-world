@@ -26,7 +26,7 @@ import { matchesPick, trayPhrases, trayRows } from "./tray";
 import { BaristaServing, CounterProps, CUP_AT, CUP_SERVED, disposeBaristaProps } from "./props";
 import { baristaExitLabel, baristaMenu, baristaPieceLine, baristaThanks } from "./menu";
 import { resetBaristaUi, useBarista } from "./store";
-import { COUNTER_SEAT, MIA_ASIDE, MIA_INTRO, counterDetails, counterShot, fitCounterView, scoreDetails, welcomeDetails, welcomeShot, type CounterLens } from "./framing";
+import { COUNTER_SEAT, COUNTER_VIEW, MIA_ASIDE, MIA_INTRO, counterDetails, counterShot, fitCounterView, scoreDetails, welcomeDetails, welcomeShot, type CounterLens } from "./framing";
 
 const { situation, npc } = BARISTA_CONVERSATION;
 export const BARISTA_PROMPT = { x: -2.55, z: -2.03, rot: Math.PI };
@@ -724,7 +724,7 @@ class BaristaMode implements GameMode {
       anchor.y += this.speaker.height * 0.91;
       // Project the far cheek so the bubble clears the head at every zoom level.
       const guided = cue.dataset.guided !== undefined;
-      const before = (portrait || (guided && sideways)) && (this.speaker === run.customer.ch || closing);
+      const before = !COUNTER_VIEW.work && (portrait || (guided && sideways)) && (this.speaker === run.customer.ch || closing);
       anchor.addScaledVector(this.cueAnchorRight.setFromMatrixColumn(cam.matrixWorld, 0), before ? -0.43 : 0.38);
       anchor.project(cam);
       cue.classList.toggle("barista-cue-before", before);
