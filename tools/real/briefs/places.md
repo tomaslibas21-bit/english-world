@@ -51,7 +51,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
-| room museum | `room-museum.jpg` | review-14 | 8.2 | 6 |  | the stela's carving is coarser than on the photograph; the case in front stands as a grey block; visitors a little stiff |
+| room museum | `room-museum.jpg` | review-14 | 8.2 | 6 | 01:51 | the stela's carving is coarser than on the photograph; the case in front stands as a grey block; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.1 | 5 |  | seen at 1:45 beside the photograph: few spots of leaves on the slabs in front, the canopy hangs nearer to the camera; few people at the first table |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 | 00:52 | paving wider and cleaner than theirs |
