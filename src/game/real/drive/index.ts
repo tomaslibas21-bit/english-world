@@ -8,18 +8,19 @@
 //   drive.on                                    the learner is in one: then drive.seat (instead of hero.update) and drive.shot (the camera)
 //   drive.end(dt, cam)                          after the camera has its place
 import * as THREE from "three";
+import { HOPS } from "../../rides/Rides";
 import { reducedMotion } from "../../quality";
 import { poolAt, waterY } from "../../water";
 import { makeCrowd, type Crowd } from "../cars/crowd";
 import { loadGarage } from "../cars/garage";
 import { makeOwners, type Owners } from "../cars/owners";
-import { makeDriver, type Driver } from "../cars/riders";
+import { INTO, OVER, makeDriver, type Driver } from "../cars/riders";
 import type { Folk } from "../folk";
 import type { Hero } from "../hero";
 import type { Ground } from "../play";
 import type { Rigo } from "../rigo";
 import type { Stage } from "../stage";
-import { Chase, clearOf, type Box } from "./chase";
+import { Chase, clearOf, overCars, type Box } from "./chase";
 import { Effects } from "./effects";
 import { buildExits } from "./exits";
 import { Fleet, type Live } from "./fleet";
@@ -31,7 +32,7 @@ import { Marks } from "./marks";
 import { Walkers, type Danger } from "./walkers";
 
 export { parkedCars } from "./fleet";
-const v = new THREE.Vector3(), ahead = new THREE.Vector3(), q0 = new THREE.Quaternion(), HOP = 0.55, SEA = -0.125, ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const v = new THREE.Vector3(), ahead = new THREE.Vector3(), q0 = new THREE.Quaternion(), SEA = -0.125, ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** how high this town's sea stands at a place just now (the same waves as in town/water.ts) */
 export function seaY(x: number, z: number, t: number): number { const f = ss(-71, -84, z), w = Math.sin(z * 0.62 - t * 1.36 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2); return SEA + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.075 * w * ss(-70.5, -76, z) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) * f; }
 
@@ -62,7 +63,7 @@ export class Drive {
   private surface(r: Ride): number | null { const { x, z } = r.m; if (poolAt(x, z)) return 0.18; const s = this.sea?.at(x, z).y ?? seaY(x, z, this.stage.time.value); return z < -69.5 && s > ground(x, z) - 0.02 ? s : null; }
   begin(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, sea: { at(x: number, z: number): { y: number } } | null = null) {
     this.sea = sea; const lifted = this.lift.on; this.lift.begin(dt); if (this.lifted && !lifted) { this.talks = false; this.cut = true; } this.lifted = lifted;
-    const F = this.fleet; this.ride = this.on ? ridden(this.G) : null; if (!F) return; F.update(dt, cam, me, this.ride, this.wet); this.casts.children = F.casts as THREE.Object3D[]; const L = this.car;
+    const F = this.fleet; this.ride = this.on ? ridden(this.G) : null; if (!F) return; HOPS.open = OVER; HOPS.closed = INTO; HOPS.wait = 0.6; F.update(dt, cam, me, this.ride, this.wet); this.casts.children = F.casts as THREE.Object3D[]; const L = this.car;
     this.boxes = F.boxes(this.ride); if (this.walkers && this.f) { const cars: Danger[] = F.live.filter((l) => l.shown && l.car && l.d < 60 && (l === L || Math.abs(l.going.v) > 0.3)).map((l) => ({ x: l.stance.at.x, z: l.stance.at.z, h: l.was.h, hl: l.car!.size[0], hw: l.car!.size[1], v: l.going.v, room: l === L ? 0.85 : 0.5 })); this.walkers.cars = this.fleet!.boxes(null); this.walkers.yield(dt, cars); F.people = this.f.people; }
     if (this.talk) { if (this.talk.on && L) this.talk.sit(dt, L, cam, h); else this.talk.rise(); } if (this.lift.busy) this.lift.him(dt, cam, h);
     if (this.owners) { v.copy(this.hero.head); if (!Number.isFinite(v.x) || v.lengthSq() < 1) v.copy(me).setY(me.y + 1.6); this.owners.update(dt, F.live.filter((l) => l.ride?.owners.length && l.car).map((l) => ({ ride: l.ride!, car: l.car! })), v); } this.crowd?.update(dt);
@@ -72,8 +73,8 @@ export class Drive {
   /** the car that carries the learner's weight */ private sunk: Live | null = null;
   /** the learner in the car, as cars/riders.ts has it */
   seat(dt: number, cam: THREE.PerspectiveCamera, h: number) {
-    if (this.aboard) { this.inside = true; this.lift.sit(dt, cam, h); return; } const L = this.car!, r = L.ride!, R = this.G.rides, D = this.driver, w = { going: L.going, side: L.side, ahead: L.ahead, bump: L.stance.bump }; this.inside = true; if (this.sunk && this.sunk !== L) this.sunk.stance.load = 0; this.sunk = L; { const p = R.phase, t = Math.min(1, Math.max(0, R["phaseT"]) / HOP); L.stance.load = p === "in" ? ss(0.55, 0.95, t) : p === "out" ? ss(0.6, 0.25, t) : 1; } this.hero.root.visible = true; this.hero.chat = false; this.hero.look = null;
-    if (R.phase === "in" || R.phase === "out") { const out = R.phase === "out", wait = !out && r.owners.some((o) => o.state === "hop-out") ? 0.4 : 0, k = Math.min(1, Math.max(0, R["phaseT"] - wait) / HOP), a = out ? R["to"] : R["from"], x = a.x, z = a.z; D.hop(dt, L.car!, { out, k, at: v.set(x, ground(x, z), z), yaw: out ? Math.atan2(R["to"].x - R["from"].x, R["to"].z - R["from"].z) : R["fromRot"] }, cam, h); }
+    if (this.aboard) { this.inside = true; this.lift.sit(dt, cam, h); return; } const L = this.car!, r = L.ride!, R = this.G.rides, D = this.driver, w = { going: L.going, side: L.side, ahead: L.ahead, bump: L.stance.bump }; this.inside = true; if (this.sunk && this.sunk !== L) this.sunk.stance.load = 0; this.sunk = L; const hopS = L.car!.roofed ? HOPS.closed : HOPS.open; { const p = R.phase, t = Math.min(1, Math.max(0, R["phaseT"] - (p === "in" && r.owners.some((o) => o.state === "hop-out") ? HOPS.wait : 0)) / hopS); L.stance.load = p === "in" ? ss(0.55, 0.95, t) : p === "out" ? ss(0.6, 0.25, t) : 1; } this.hero.root.visible = true; this.hero.chat = false; this.hero.look = null;
+    if (R.phase === "in" || R.phase === "out") { const out = R.phase === "out", wait = !out && r.owners.some((o) => o.state === "hop-out") ? HOPS.wait : 0, k = Math.min(1, Math.max(0, R["phaseT"] - wait) / hopS), a = out ? R["to"] : R["from"], x = a.x, z = a.z; D.hop(dt, L.car!, { out, k, at: v.set(x, ground(x, z), z), yaw: out ? Math.atan2(R["to"].x - R["from"].x, R["to"].z - R["from"].z) : R["fromRot"] }, cam, h); }
     else { D.look = this.talk?.eyes(L) ?? this.glance(dt, L); this.ease(dt, L); D.drive(dt, L.car!, w, cam, h); } if (L.car!.roofed) L.car!.door?.(D.side, D.door);
   }
   private seen: { o: { x: number; z: number } | null; t: number; wait: number } = { o: null, t: 0, wait: 2 }; private eye = new THREE.Vector3(); private calm = 0;
@@ -107,6 +108,8 @@ export class Drive {
     if (this.talks || this.cut) { this.cut = false; fresh = true; }
     const l = this.last, on = this.ride !== null; if (on !== l.on && !fresh) { l.k = 1; l.from.copy(l.p).sub(l.me); l.fq.copy(l.q); l.ff = l.fov; } l.on = on; if (fresh) l.k = 0;
     if (l.k > 0) { l.k = Math.max(0, l.k - dt / 0.95); const k = l.k * l.k * (3 - 2 * l.k); v.copy(l.from).add(me); cam.position.lerp(v, k); cam.quaternion.slerp(q0.copy(l.fq), k); cam.fov += (l.ff - cam.fov) * k; }
+    // (never through a car: on its way from one camera to the other, or as one goes by, it rises over it in time)
+    cam.position.y += overCars(cam.position, this.boxes);
     if (import.meta.env.DEV && this.from) { const [x, y, z, a, b, c, f = 50] = this.from; cam.position.set(x, y, z); cam.lookAt(a, b, c); cam.fov = f; if (cam.view) cam.clearViewOffset(); return; }
     l.p.copy(cam.position); l.q.copy(cam.quaternion); l.fov = cam.fov; l.me.copy(me);
   }
@@ -118,5 +121,5 @@ export class Drive {
   drawn() { if (this.bare) { this.bare = false; for (const o of this.fine!) o.visible = true; } }
   /** after the stage has had its turn (its brush is the learner's on foot) */
   after(dt: number) { const L = this.car, pace = L && !this.talks ? Math.min(1, Math.max(0, (L.ride!.m.pace - 3) / 3)) : 0; this.stage.hurry += (pace - this.stage.hurry) * (1 - Math.exp(-dt * (pace > this.stage.hurry ? 2 : 0.7))); this.effects?.update(dt, L, L && this.wet(L.ride!) !== null ? this.surface(L.ride!) : null); }
-  dispose() { this.gone = true; this.talk?.dispose(); this.marks.dispose(); this.casts.children = []; this.casts.removeFromParent(); this.owners?.dispose(); this.crowd?.dispose(); this.effects?.dispose(); this.fleet?.dispose(); }
+  dispose() { this.gone = true; HOPS.open = HOPS.closed = 0.55; HOPS.wait = 0.4; this.talk?.dispose(); this.marks.dispose(); this.casts.children = []; this.casts.removeFromParent(); this.owners?.dispose(); this.crowd?.dispose(); this.effects?.dispose(); this.fleet?.dispose(); }
 }

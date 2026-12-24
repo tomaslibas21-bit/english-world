@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 24 Dec 22:50, driving 2 (holds `cars/hop.ts`, `drive/chase.ts`, `drive/effects.ts`, `drive/walkers.ts`, `see.ts`): **why people turned into dots and vanished**: `uniformsNeedUpdate` does nothing on three.js's own materials, so a person's two shapes, changing over at 13 m (phones 7.5), were both drawn with the same points: gone for half a second. Whoever gives a value of its own to a mesh that shares its material: `ownValue(mesh, material, set)` in `see.ts`. Getting into a car takes 1.5 s now (`HOPS` in `rides/Rides.ts`), the game waits for it.
 - 24 Dec 22:45, town: a new material `mantel` for tables' cloths outdoors (threads, folds in what hangs, a cross where it lay folded; `clothTable` uses it). The lotería can be looked at without the game: `tools/real/loteria.mjs` (`status/rounds-loteria.md`).
 - 24 Dec 22:47, rooms with posters, leaflets, postcards: rooms/photos.ts: photo(0 to 5) is a Draw with a photograph of our own world (temple, cenote, lighthouse, beach, kiosk, promenade). Car rental, airport and all leaflets of halls.ts have them; use it instead of drawn landscapes.
 - 24 Dec 22:50, rooms: **lampshades of palm are woven now** in all rooms (`trenza` in `parts.ts`: flat strands over and under each other; `pendant` uses it by itself). Posts of old wood have their grain upright.

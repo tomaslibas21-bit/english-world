@@ -14,6 +14,11 @@ export function clearOf(a: THREE.Vector3, b: THREE.Vector3, boxes: readonly Box[
   let t = 1; for (const c of boxes) { if (Math.abs(a.x - c.x) > 16 || Math.abs(a.z - c.z) > 16) continue; const s = Math.sin(c.h), k = Math.cos(c.h), to = (p: THREE.Vector3) => { const dx = p.x - c.x, dz = p.z - c.z; return [dx * s + dz * k, p.y, dx * k - dz * s]; }, P = to(a), Q = to(b); let t0 = 0, t1 = 1; for (const [i, lo, hi] of [[0, -c.hl - room, c.hl + room], [1, -1, c.top + room], [2, -c.hw - room, c.hw + room]]) { const d = Q[i] - P[i]; if (Math.abs(d) < 1e-6) { if (P[i] < lo || P[i] > hi) { t0 = 2; break; } continue; } let u = (lo - P[i]) / d, v = (hi - P[i]) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (t0 <= t1 && t0 > 0 && t0 < t) t = t0; } return t;
 }
 
+/** how much a camera at p has to rise so that it isn't in one of the cars, nor right before its paint: softly more, the nearer it comes */
+export function overCars(p: THREE.Vector3, boxes: readonly Box[], room = 0.4): number {
+  let up = 0; for (const c of boxes) { const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const s = Math.sin(c.h), k = Math.cos(c.h), a = Math.max(0, Math.abs(dx * s + dz * k) - c.hl), b = Math.max(0, Math.abs(dx * k - dz * s) - c.hw); up = Math.max(up, (c.top + room - p.y) * ss(1.1, 0.25, Math.hypot(a, b))); } return up;
+}
+
 export class Chase {
   private ready = false; private back = 0; private lift = 0; private arm = 6; private fov = 52; private bank = 0; private jolt = 0; private joltT = 9; private t = 0; private y = 0; private dip = 0; private bob = 0; private bobV = 0; private side = { x: 0, z: 0 }; private sideK = 0; private lead = 0; private want = { x: 0, z: 0 }; private lag = new THREE.Vector2(); private raise = 0; private over = 0;
   snap() { this.ready = false; }

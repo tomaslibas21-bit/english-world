@@ -114,6 +114,9 @@ export interface Ride {
 }
 
 const HOP = 0.55;
+/** How long the player's way into a car and out of it takes (s), over an open car's door and through a closed one's, and how long
+ *  they wait while its people leave: a look with real bodies takes its time (real/drive/index.ts). */
+export const HOPS = { open: HOP, closed: HOP, wait: 0.4 };
 /** How high the hop into a closed car and out of it goes: a step through its door (over a convertible's door and a
  *  boat's side it is a jump). */
 const DOOR_HOP = 0.2;
@@ -1003,7 +1006,7 @@ export class Rides {
     if (this.phase !== "launch") this.phaseT += dt;
     if (this.phase === "in") {
       // (the people in it leave first; then the player's hop into the seat)
-      const wait = r.owners.some((o) => o.state === "hop-out") ? 0.4 : 0, k = Math.min(1, Math.max(0, this.phaseT - wait) / HOP);
+      const wait = r.owners.some((o) => o.state === "hop-out") ? HOPS.wait : 0, k = Math.min(1, Math.max(0, this.phaseT - wait) / this.hopTime(r));
       const roofed = this.roofed(r);
       // (into a closed car: a step to its door, and out of sight in it; over a convertible's door to the wheel)
       if (roofed) this.door(r, this.from.x, this.from.z, this.to);
@@ -1026,7 +1029,7 @@ export class Rides {
         pl.steer = r.m.steer;
       }
     } else {
-      const k = Math.min(1, this.phaseT / HOP);
+      const k = Math.min(1, this.phaseT / this.hopTime(r));
       this.arc(pl, this.from, this.to, k, this.roofed(r) ? DOOR_HOP : 0.7);
       if (k >= 1) {
         if (r === this.waterBoarding) this.transferWater();
@@ -1039,6 +1042,8 @@ export class Rides {
       }
     }
   }
+
+  private hopTime(r: Ride) { return r.kind !== "car" ? HOP : this.roofed(r) ? HOPS.closed : HOPS.open; }
 
   private seatedCar(r: Ride) {
     const pl = this.host.player, p = pl.root.position;

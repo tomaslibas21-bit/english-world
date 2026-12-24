@@ -2,7 +2,7 @@
 //
 //   const me = makeDriver(hero);                       // once; `hero` is the learner (hero.ts)
 //   me.drive(dt, car, { going, side, ahead }, cam, h); // every frame at the wheel, after the car has its place and car.go(): instead of hero.update
-//   me.hop(dt, car, { out: false, k, at, yaw }, cam, h);   // getting in, while the game's phase is "in": `k` 0 to 1 = max(0, phaseT - wait) / 0.55,
+//   me.hop(dt, car, { out: false, k, at, yaw }, cam, h);   // getting in, while the game's phase is "in": `k` 0 to 1 = max(0, phaseT - wait) / OVER (INTO: closed cars),
 //                                                      // `at`, `yaw`: where they stood (Rides.from) and which way they looked; then me.drive (it settles by itself)
 //   me.hop(dt, car, { out: true, k, at, yaw }, cam, h);    // getting out, phase "out": `at`: where they will stand (Rides.to), `yaw`: away from the car
 //   me.leave();                                        // back on their feet (hero.update goes on from there)
@@ -26,7 +26,9 @@ export function wheelTurn(car: RealCar): number { const q = car.wheel.quaternion
 
 /** `out`: out of the car (or into it), `k`: how far (0 to 1), `at`: the place beside the car, `yaw`: which way they look there. */
 export interface Step { out: boolean; k: number; at: V; yaw: number }
-/** The game's half second, as the way over the door goes: slowly off, quick over it. */
+/** How long the way over a door takes, and the step into a closed car (s; the game waits for it: `HOPS` in rides/Rides.ts, set by drive/index.ts). */
+export const OVER = 1.5, INTO = 1.15;
+/** That time, as the way over the door goes: slowly off, quicker over it. */
 export const pace = (k: number) => 0.3 * k + 0.7 * k * k * (3 - 2 * k);
 export interface Driver { readonly hero: Hero; readonly sitter: Sitter; readonly puppet: Puppet; /** a place in the world they look at */ look: V | null; door: number; side: 1 | -1; drive(dt: number, car: RealCar, d: Drive, cam: THREE.PerspectiveCamera, h: number): void; hop(dt: number, car: RealCar, s: Step, cam: THREE.PerspectiveCamera, h: number): void; leave(): void }
 export function makeDriver(hero: Hero): Driver {

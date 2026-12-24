@@ -64,7 +64,7 @@ export class FleetCars {
   pose(i: number, m: THREE.Matrix4) { const o = this.o[i]; o.m.copy(m); o.front.multiplyMatrices(m, TURN); o.c.setFromMatrixPosition(m); this.shadeUnder(i); }
   set(i: number, x: number, z: number, rot: number, y = 0.028) { this.pose(i, new THREE.Matrix4().makeRotationY(rot).setPosition(x, y, z)); }
   /** car `i` drives: its wheels turn, its lamps show it (`dt`: seconds since the last time) */
-  drive(i: number, dt: number, g: Going) { const o = this.o[i], s = this.kinds.find((k) => k.at.includes(i))!.shape.info.stands; o.roll = (o.roll + (g.v * dt) / s.r) % (Math.PI * 2); o.steer += (g.steer - o.steer) * (1 - Math.exp(-dt * 7)); o.clock += dt; const on = g.blink && o.clock % 0.72 < 0.36 ? 1 : 0; o.lamp = [g.lights ?? 0, g.brake ? 1 : 0, on && g.blink! > 0 ? 1 : 0, on && g.blink !== 1 ? 1 : 0]; }
+  drive(i: number, dt: number, g: Going) { const o = this.o[i], s = this.kinds.find((k) => k.at.includes(i))!.shape.info.stands; o.roll = (o.roll + (g.v * dt) / s.r) % (Math.PI * 2); o.steer += (g.steer - o.steer) * (1 - Math.exp(-dt * 7)); o.clock += dt; const on = g.blink && o.clock % 0.72 < 0.36 ? 1 : 0; o.lamp = [g.lights ?? 0, g.brake ? Math.min(1, o.lamp[1] + dt / 0.075) : Math.max(0, o.lamp[1] - dt / 0.115), on && g.blink! > 0 ? 1 : 0, on && g.blink !== 1 ? 1 : 0]; }
   update(cam: THREE.Camera | null, eye?: THREE.Vector3) {
     if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position, now = performance.now() / 1000, dt = Math.min(0.1, now - this.last), R = REACH[this.tier]; this.last = now;
     for (const k of this.kinds) {
