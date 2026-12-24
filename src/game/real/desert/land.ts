@@ -131,12 +131,14 @@ export function landMaterials(tier: Tier, S: Record<string, SurfaceTextures>, ti
         float gv = smoothstep(3.1, 1.7, o + (g2.r - .5) * 1.7 + (g3.r - .5) * .6); { vec4 v = tl(uGravel, P / 2.2); vec3 n2 = tl(uGravelN, P / 2.2).xyz * 2. - 1.; float tr = exp(-pow((o - .62 - (g1.r - .5) * .5) / .17, 2.)) + exp(-pow((o - 2.12 - (g1.r - .5) * .7) / .18, 2.)); tr *= smoothstep(.36, .6, g1.g + (g2.g - .5) * .4); alb = mix(alb, v.rgb * v.rgb * (.82 + g2.g * .3), gv); alb = mix(alb, alb * .78 + vec3(.03, .018, .010), tr * gv * .75); nm = mix(nm, n2 * vec3(1., 1., 1.) , gv * (1. - tr * .7)); }
         // beds of dry streams: pale sand, ripples, a dark line where the last water stood
         float bd = smoothstep(.35, .8, vBed.x + (g3.r - .5) * .35); { vec4 v = tl(uSand, P / 4.4); vec3 n2 = tl(uSandN, P / 4.4).xyz * 2. - 1.; alb = mix(alb, v.rgb * v.rgb * vec3(1.02, .93, .84), bd * .9); alb *= 1. - .28 * smoothstep(.12, .3, vBed.x) * smoothstep(.52, .3, vBed.x); nm = mix(nm, n2, bd); }
-        // sand gathered in the lee, gravel fans
+        // fields of stones, washed out by the rain
+        { float gf = smoothstep(.54, .70, g1.r * .55 + g2.g * .5) * (1. - gv) * (1. - bd); vec4 v = tl(uGravel, mat2(.6, .8, -.8, .6) * P / 2.6); vec3 n2 = tl(uGravelN, mat2(.6, .8, -.8, .6) * P / 2.6).xyz * 2. - 1.; alb = mix(alb, v.rgb * v.rgb * (.80 + g2.r * .35), gf * .85); nm = mix(nm, n2, gf); }
+        // sand gathered in the lee
         { float dr = smoothstep(.62, .82, g2.r * .55 + g1.r * .5) * (1. - gv) * (1. - bd); vec4 v = tl(uSand, P.yx / 5.3); alb = mix(alb, v.rgb * v.rgb * vec3(.94, .78, .64), dr * .6); nm = mix(nm, vec3(0., 0., 1.), dr * .5); }
         // steep places show the rock beneath
         vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float st = smoothstep(.86, .70, wn.y); { vec4 v = tl(uRock, vec2(P.x + P.y, vFw.y) / 14.); alb = mix(alb, v.rgb * v.rgb * .95, st); }
         // far off the bushes stand as dots
-        float fd = smoothstep(150., 420., D); { float b = smoothstep(.60, .74, tl(uGrain, P / 38.).a * .55 + g2.a * .45 + (g1.g - .5) * .22); alb = mix(alb, vec3(.105, .115, .058), b * fd * .75 * (1. - st) * (1. - bd)); }
+        float fd = smoothstep(90., 330., D); { float b = smoothstep(.60, .74, tl(uGrain, P / 38.).a * .55 + g2.a * .45 + (g1.g - .5) * .22); alb = mix(alb, vec3(.105, .115, .058), b * fd * .75 * (1. - st) * (1. - bd)); }
         gN = nm; gRough = .97; diffuseColor.rgb = alb;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = gRough;")
       .replace("#include <normal_fragment_maps>", `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 u0 = dFdx(P), u1 = dFdy(P); float k = 1. - smoothstep(14., 90., D); vec3 q1p = cross(q1, normal), q0p = cross(normal, q0), T = q1p * u0.x + q0p * u1.x, B = q1p * u0.y + q0p * u1.y; float dt = max(dot(T, T), dot(B, B)), sc = dt == 0. ? 0. : inversesqrt(dt); normal = normalize(T * (gN.x * sc * k * 1.1) + B * (gN.y * sc * k * 1.1) + normal * max(gN.z, .2)); }`);

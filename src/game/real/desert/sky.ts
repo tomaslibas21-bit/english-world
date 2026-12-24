@@ -9,7 +9,7 @@ import type { Tier } from "../materials";
 const { lerp, clamp, degToRad } = THREE.MathUtils;
 type N3 = [number, number, number];
 /** How high the sun stands (degrees) and how wide the camera's eye opens, by the time of day (0 to 1). */
-const DAY: { t: number; up: number; eye: number; dust: number }[] = [{ t: 0, up: 27, eye: 1.02, dust: 1.0 }, { t: 0.36, up: 16.5, eye: 1.14, dust: 1.15 }, { t: 0.7, up: 8.2, eye: 1.42, dust: 1.35 }, { t: 1, up: 3.9, eye: 1.85, dust: 1.5 }];
+const DAY: { t: number; up: number; eye: number; dust: number }[] = [{ t: 0, up: 27, eye: 1.02, dust: 1.0 }, { t: 0.36, up: 15.5, eye: 1.14, dust: 1.15 }, { t: 0.7, up: 7.2, eye: 1.45, dust: 1.35 }, { t: 1, up: 2.2, eye: 2.1, dust: 1.6 }];
 const at = (day: number) => { let i = 1; while (i < DAY.length - 1 && DAY[i].t < day) i++; const a = DAY[i - 1], b = DAY[i], k = clamp((day - a.t) / (b.t - a.t), 0, 1); return { up: lerp(a.up, b.up, k), eye: lerp(a.eye, b.eye, k), dust: lerp(a.dust, b.dust, k) }; };
 
 // ---- the air itself (kilometres; the road lies 900 m high): what scatters by its own size, dust, ozone

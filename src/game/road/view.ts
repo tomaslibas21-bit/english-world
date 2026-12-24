@@ -336,9 +336,11 @@ export class RoadView {
     this.scene.add(this.shadow, car, this.ghost, this.wind.mesh);
     this.models = this.props.loadModels();
     this.clouds.material.transparent = true;
-    if (IS_CINEMATIC) this.filming = import("../real/desert/desert").then((m) => (this.film = m.desertFilm(this)), (e) => console.warn("cinematic road", e));
+    if (IS_CINEMATIC) this.filming = import("../real/desert/desert").then((m) => (this.film = m.desertFilm(this)), (e) => { this.filming = undefined; console.warn("cinematic road", e); });
   }
   private filming?: Promise<DesertFilm | void>;
+  /** The other way of drawing is on its way (the loading card stays until then). */
+  get preparing() { return !!this.filming && !this.film?.settled; }
 
   prepareDeparture(town: RoadEnvironment) {
     this.town = town;

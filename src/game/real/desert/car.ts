@@ -1,18 +1,36 @@
-// The learner's car on the desert road. Until the garage (../cars/garage.ts) has a real one, the town's saloon stands in
-// for it behind the same handle (../cars/types.ts); `carFor` is the one line that chooses.
+// The learner's car on the desert road, and the ghost of the best run. Until the garage (../cars/garage.ts) has the real
+// ones, the town's cars stand in for them behind the same handle (../cars/types.ts); `carFor` is the one line that chooses.
+// Whoever sits in it: riders.ts puts them on `cockpit.driver` and `cockpit.passenger`, as children of `body`; from the
+// game's camera one sees them from behind, through the rear window or over an open car's seats.
 import * as THREE from "three";
+import type { RoadView } from "../../road/view";
 import { CONVERTIBLE, type RealCar } from "../cars/types";
-import { Cars } from "../taxi";
+import { Cars as TownCars } from "../taxi";
 import type { Tier } from "../materials";
-import { airy } from "./sky";
+import { AIR_GLSL, AIR_U, airy } from "./sky";
 
-export type MakeCar = (model: string, paint: THREE.ColorRepresentation) => RealCar;
-export const carFor = async (tier: Tier): Promise<{ make: MakeCar; dispose(): void }> => ({ make: (model, paint) => standIn(tier, model, paint), dispose() {} });
+export interface Cars { make(model: string, paint: THREE.ColorRepresentation): RealCar; dispose(): void }
+export const carFor = async (tier: Tier): Promise<Cars> => ({ make: (model, paint) => standIn(tier, model, paint), dispose() {} });
+
+/** Which car the game drives: its models by their file, the convertible is a shape of its own. */
+export const modelOf = (view: RoadView): string => ((view.car as THREE.Mesh).isMesh ? "convertible" : view.model.file.replace(/\.glb$/, "").replace(/^truck$/, "pickup"));
+/** What colour it has: the one most of its body wears. */
+export function paintOf(view: RoadView): THREE.Color {
+  const n = new Map<string, number>(), c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 }; let best = "", most = 0;
+  view.car.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined, a = g?.getAttribute("color"); if (!a || o.name.startsWith("wheel")) return; for (let i = 0; i < a.count; i += 3) { c.setRGB(a.getX(i), a.getY(i), a.getZ(i)).getHSL(hsl); const k = c.getHexString(), w = (n.get(k) ?? 0) + 0.25 + hsl.s; n.set(k, w); if (w > most) { most = w; best = k; } } });
+  return new THREE.Color(best ? "#" + best : "#a4402c");
+}
 
 /** The town's car (front = +x, all in one piece) as a RealCar (front = +z). */
 function standIn(tier: Tier, model: string, paint: THREE.ColorRepresentation): RealCar {
-  const c = new THREE.Color(paint), kind = ["taxi", "hatchback", "suv", "pickup", "van"].includes(model) ? model : "sedan", cars = new Cars(tier, [{ model: kind, x: 0, z: 0, rot: 0, y: 0, color: kind === "taxi" ? [1, 1, 1] : [c.r, c.g, c.b] }]), root = new THREE.Group(), body = new THREE.Group(), seen = new Set<THREE.Material>(); let tris = 0;
-  cars.update(null, new THREE.Vector3()); cars.shade(0, 0, true); cars.group.rotation.y = -Math.PI / 2; body.add(cars.group); root.add(body); root.name = "desert-car";
+  const kind = ["taxi", "hatchback", "suv", "pickup", "van"].includes(model) ? model : "sedan", c = new THREE.Color(paint), one = { model: kind, x: 0, z: 0, rot: 0, y: 0, color: [1, 1, 1] as [number, number, number] }, cars = new TownCars(tier, [one]), root = new THREE.Group(), body = new THREE.Group(), seen = new Set<THREE.Material>(); let tris = 0;
+  const wear = (q: THREE.ColorRepresentation) => { c.set(q); one.color = kind === "taxi" ? [1, 1, 1] : [c.r, c.g, c.b]; cars.update(null, new THREE.Vector3()); }; wear(paint); cars.shade(0, 0, true); cars.group.rotation.y = -Math.PI / 2; body.add(cars.group); root.add(body); root.name = "desert-car";
   cars.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const a = m.material as THREE.Material; if (m.visible && !m.name.includes("shade") && !m.name.includes("far")) tris += (m.geometry.index?.count ?? 0) / 3; if (!seen.has(a)) { seen.add(a); if ((a as THREE.MeshStandardMaterial).isMeshStandardMaterial) airy(a); } });
-  return { model: kind, root, body, wheel: new THREE.Object3D(), cockpit: CONVERTIBLE, size: [2.14, 0.85, 1.43], roofed: true, tris, go() {}, paint() {}, dispose() { cars.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
+  return { model, root, body, wheel: new THREE.Object3D(), cockpit: CONVERTIBLE, size: [2.14, 0.85, 1.43], roofed: true, tris, go() {}, paint: wear, dispose() { root.removeFromParent(); cars.group.traverse((o) => { const m = o as THREE.InstancedMesh; if (!m.isMesh) return; m.geometry.dispose(); const a = m.material as THREE.MeshStandardMaterial; a.map?.dispose(); a.dispose(); if (m.isInstancedMesh) m.dispose(); }); } };
+}
+
+/** The best run's car: a shape of light, one sees the road through it. */
+export function ghostly(car: RealCar): { car: RealCar; dispose(): void } {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { ...AIR_U }, vertexShader: "varying vec3 vN, vV; void main(){ vec4 p = vec4(position, 1.); vec3 n = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; n = mat3(instanceMatrix) * n;\n#endif\nvec4 e = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -e.xyz; gl_Position = projectionMatrix * e; }", fragmentShader: `varying vec3 vN, vV; ${AIR_GLSL} void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 1.6); vec3 s = skyAt(vec3(0., .5, 1.)); gl_FragColor = vec4((s * 1.6 + vec3(.25, .4, .45)) * (.55 + f), .30 + .5 * f);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+  car.root.traverse((o) => { const q = o as THREE.Mesh; if (!q.isMesh) return; if (q.name.includes("under") || (q.material as THREE.MeshBasicMaterial).isMeshBasicMaterial) { q.visible = false; q.castShadow = false; return; } (q.material as THREE.Material).dispose(); q.material = m; q.castShadow = q.receiveShadow = false; q.renderOrder = 4; }); return { car, dispose() { m.dispose(); car.dispose(); } };
 }

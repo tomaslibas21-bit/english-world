@@ -655,7 +655,7 @@ export class RoadMode {
     const feel = this.host.speedFeel();
     view.render(renderer, width, height, run.gate, feel, run.approach, run.passing);
     feel?.presentRoad(view.camera, view.speedFovDelta, view.shakeAmplitude, view.streakCount);
-    if (run.openingFrames !== undefined && --run.openingFrames === 0) {
+    if (run.openingFrames !== undefined && !view.preparing && --run.openingFrames === 0) {
       run.openingFrames = undefined;
       this.enterDrive(run);
     }
