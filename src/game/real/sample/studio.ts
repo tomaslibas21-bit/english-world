@@ -77,7 +77,7 @@ const face = new THREE.Vector3();
 function tick(dt: number, meet: boolean, drive?: [number, number, boolean]) {
   clock += dt; look.time.value = clock; if (meet) face.copy(cam.position);
   here.forEach((o, i) => { if (drive && i === 0) { walker.step(dt, drive[0], drive[1], drive[2]); o.at.copy(walker.at); o.rot = walker.heading; o.v = walker.speed; o.turn = walker.turn; } else { o.rot += o.turn * dt; o.at.x += Math.sin(o.rot) * o.v * dt; o.at.z += Math.cos(o.rot) * o.v * dt; o.at.y += (height(o.at.x, o.at.z) - o.at.y) * (1 - Math.exp(-dt * 13)); }
-    const r = o.hero?.root ?? o.rigo?.root; if (r) { r.position.copy(o.at); if (o.hero?.air) r.position.y += o.hero.air.up; r.rotation.y = o.rot; } if (o.hero) { o.hero.look = meet ? face : null; o.hero.update(dt, o.v, o.turn, cam, H); } if (o.rigo) { o.rigo.look = meet ? face : null; o.rigo.update(dt, cam, H); } });
+    const r = o.hero?.root ?? o.rigo?.root; if (r) { r.position.copy(o.at); if (o.hero?.air) r.position.y += o.hero.air.up; r.rotation.y = o.rot; } if (o.hero) { o.hero.look = meet ? face : null; o.hero.move.stop = drive && i === 0 && walker === street ? street.stop : null; o.hero.update(dt, o.v, o.turn, cam, H); } if (o.rigo) { o.rigo.look = meet ? face : null; o.rigo.update(dt, cam, H); } });
 }
 const me = () => here[0]?.at ?? new THREE.Vector3(), run = (s: number, meet = false, drive?: [number, number, boolean]) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) tick(1 / 60, meet, drive); if (folk) for (let i = 0; i < Math.round(s * 20); i++) folk.update(1 / 20, cam, me()); };
 /** where the camera stands for a shot */

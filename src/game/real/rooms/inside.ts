@@ -8,7 +8,7 @@ import type { Hero } from "../hero";
 import { MOVES, SEE, type Tier } from "../materials";
 import type { Field } from "../person";
 import { withGuide } from "../guide";
-import { Follow, castWalker, talkShot, turnTo } from "../play";
+import { Pace, Follow, castWalker, talkShot, turnTo } from "../play";
 import type { Film } from "../stage";
 import { LOTS } from "../town/plan";
 import { guestsOf, standIn } from "./guests";
@@ -49,11 +49,11 @@ export class Inside {
   private async make(id: string) { await letters(this.at); const spec: RoomSpec = await ROOMS[id](), u = this.urls(id); return createRoom(this.r, this.tier, spec, u, this.time); }
   private drop() { this.pads?.dispose(); this.pads = null; this.cast?.dispose(); this.cast = null; this.folk?.dispose(); this.folk = null; this.room?.dispose(); this.room = null; }
   /** The camera the picture was taken with, for name tags and clicks. */
-  readonly cam = new THREE.PerspectiveCamera(50, 1, 0.06, 90);
+  readonly cam = new THREE.PerspectiveCamera(50, 1, 0.06, 90); /** how the game walks them just now (cinematic.ts) */ gait: { speed: number; braking: number } | null = null; private pace = new Pace();
   /** Draws the room; false: it isn't ready, the game draws its own. */
   draw(id: string, me: THREE.Object3D, rig: { yaw: number; pitch: number; mode: string }, actors: Actor[], chat: Talk | null, guide: THREE.Object3D, film: Film | null, target: THREE.WebGLRenderTarget | null, size: THREE.Vector2, dt: number, fresh: boolean, lean: number): boolean {
     const R = this.room, h = this.hero, r = this.r, cam = this.cam; if (!R || R.id !== id) return false; if (!this.inn) { this.inn = true; R.scene.add(h.root); R.enter(this.field); h.ground = () => 0; this.follow.snap(); }
-    me.getWorldPosition(v); const go = fresh || v.distanceTo(this.was) > 2 ? 0 : Math.hypot(v.x - this.was.x, v.z - this.was.z) / Math.max(dt, 1e-3); this.was.copy(v); this.speed += (go - this.speed) * (1 - Math.exp(-dt * 14)); if (this.speed < 0.02) this.speed = 0; const f = me.rotation.y, aspect = size.x / size.y, up = Math.max(0, v.y); this.turn += (turnTo(this.face, f) / Math.max(dt, 1e-3) - this.turn) * (1 - Math.exp(-dt * 12)); this.face = f; h.air = up > 0.012 ? { up, vy: 0 } : null; h.root.position.copy(v); h.root.rotation.y = f; h.root.visible = me.visible;
+    me.getWorldPosition(v); const go = fresh || v.distanceTo(this.was) > 2 ? 0 : Math.hypot(v.x - this.was.x, v.z - this.was.z) / Math.max(dt, 1e-3); this.was.copy(v); this.speed = this.pace.now(dt, go, this.gait, h); const f = me.rotation.y, aspect = size.x / size.y, up = Math.max(0, v.y); this.turn += (turnTo(this.face, f) / Math.max(dt, 1e-3) - this.turn) * (1 - Math.exp(-dt * 12)); this.face = f; h.air = up > 0.012 ? { up, vy: 0 } : null; h.root.position.copy(v); h.root.rotation.y = f; h.root.visible = me.visible;
     const who = chat ? actors.find((a) => a.id === chat.id) : undefined; for (const a of actors) { const s = this.stand.get(a.id), one = s && this.folk?.people.find((p) => p.s === s); if (!one || !s) continue; if (this.cast?.get(a.id)) { one.x = 1e4; continue; } one.x = a.ch.root.position.x; one.z = a.ch.root.position.z; one.rot = a.ch.root.rotation.y; const speaks = (a.ch.talking ?? 0) > 0; if (s.seat === undefined) s.move = speaks ? "talkA" : (standIn(a.id).move ?? "wait"); }
     // (two may share a place, as those one can have dinner with: only whom the game has there today is seen)
     if (actors.length) for (const [id2, s] of this.stand) if (!actors.some((a) => a.id === id2)) { const one = this.folk?.people.find((p) => p.s === s); if (one) one.x = 1e4; }

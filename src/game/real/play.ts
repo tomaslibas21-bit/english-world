@@ -120,6 +120,12 @@ export class Walk {
     this.lift = Math.max(0, this.at.y - floor) * (this.air ? 1 : 0); if (dt > 0) this.speed = Math.min(this.speed, Math.hypot(this.at.x - x0, this.at.z - z0) / dt + 0.25);
   }
 }
+/** How fast the learner goes, for the figure: as the game steers them, at once, or as far as something in the way lets them; else measured from where they are. */
+export class Pace {
+  speed = 0; private free = 1; private slow = 0;
+  /** `went`: the speed measured in this picture. Tells the figure, too, when they brake to a stop. */
+  now(dt: number, went: number, g: { speed: number; braking: number } | null, h: Hero): number { this.slow += (went - this.slow) * (1 - Math.exp(-dt * 14)); if (g) { const part = Math.min(1, went / Math.max(0.4, g.speed)); this.free += ((part > 0.8 || g.speed < 0.4 ? 1 : part) - this.free) * (1 - Math.exp(-dt * 12)); this.speed = g.speed * this.free; } else { this.free = 1; this.speed = this.slow; } if (this.speed < 0.02) this.speed = 0; h.move.stop = g ? g.braking : null; return this.speed; }
+}
 /** The character's own shadow, for the street to show. */
 export function castWalker(r: THREE.WebGLRenderer, h: Hero) { h.shadow(r); WALKER.map.value = h.own.uniforms.ownMap.value; WALKER.m.value.copy(h.own.uniforms.ownM.value); WALKER.on.value = 1; }
 /** Clouds over the sun: their shade goes across the town with the wind. */
