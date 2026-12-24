@@ -91,7 +91,7 @@ export class One {
     if (this.s.act?.(this, dt)) return; const s = this.s, C = this.K.clips, B = this.bones, walk = s.way || s.mill ? C[s.move] : this.v > 0.05 && s.seat === undefined ? (this.f.man ? C.walkA : C.walkB) : null; /* (somebody standing who has to step aside: drive/walkers.ts) */ this.t += dt * (walk ? 1 : this.K.pace(s.who)); const L = this.live(), sits = s.seat !== undefined && !s.lie;
     if (!sits || !L) {
       if (walk) { const V = s.mill ?? this.v, w = ss(0.12, 0.75, V); if (w < 1) this.sample(s.way || s.mill ? C.wait : C[s.move], this.t * 0.9, 1); if (w > 0) { this.go += (V * dt) / (walk.metres * this.size); this.sample(walk, this.go * walk.sec, w); } } else this.sample(C[s.move] ?? C.wait, this.t, 1);
-      for (let b = 0; b < S; b++) B[b].quaternion.set(this.Q[b * 4], this.Q[b * 4 + 1], this.Q[b * 4 + 2], this.Q[b * 4 + 3]); B[0].position.set(this.rest[0].x + this.m[0], this.rest[0].y + this.m[1], this.rest[0].z + this.m[2]);
+      for (let b = 0; b < S; b++) B[b].quaternion.set(this.Q[b * 4], this.Q[b * 4 + 1], this.Q[b * 4 + 2], this.Q[b * 4 + 3]); B[0].position.set(this.rest[0].x + this.m[0], this.rest[0].y + this.m[1], this.rest[0].z + this.m[2]); if (walk) this.treads();
       if (this.calm && !walk) { const id = qa.identity(), c = this.calm; for (const b of [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 18, 19, 20, 21]) B[b].quaternion.slerp(id, b === 4 || b === 5 ? c * 0.5 : c); B[0].position.set(this.rest[0].x + this.m[0] * (1 - c), this.rest[0].y + this.m[1] * (1 - c), this.rest[0].z + this.m[2] * (1 - c)); }
       if (s.lie) this.lying(); else if (s.play) this.playing(s.play, dt); else if (s.move === "ground") this.down(); else if (!walk) this.planted(); else this.stepped();
     }
@@ -163,6 +163,10 @@ export class One {
     // (and they hold themselves nearly upright: with still feet the recorded swaying would look like falling over)
     this.whole(0, qa); vb.set(0, 0, 1).applyQuaternion(qa); B[0].quaternion.slerp(qb.setFromAxisAngle(Y, Math.atan2(vb.x, vb.z) * 0.6), 0.75); for (const i of [1, 2, 3]) B[i].quaternion.slerp(qc.identity(), 0.4);
     for (const [a, sd] of [[10, 1], [18, -1]] as const) { const f = R[a + 2]; this.reach(a, new THREE.Vector3(f[0] * 0.68, f[1], f[2] + sd * odd * 0.045), new THREE.Vector3(sd * 0.22, 0.05, 1), new THREE.Vector3(0, 0, 1), new THREE.Quaternion().setFromAxisAngle(Y, sd * (sd * odd > 0 ? 0.3 : 0.14))); B[a + 3].quaternion.identity(); }
+  }
+  /** walking: whoever's legs are longer or shorter than those of the recording would wade in the road or float over it: the lower foot's sole (heel, ankle or ball) stands on it */
+  private treads() {
+    const R = this.f.joints; let low = 1; for (const a of [12, 20]) { const y = this.place(a, va).y, t = this.place(a + 1, vb).y, h = R[a][1], D = Math.hypot(R[a + 1][0] - R[a][0], R[a + 1][1] - h, R[a + 1][2] - R[a][2]) || 1, n = Math.max(0, Math.asin(Math.max(-1, Math.min(1, (t - y) / D))) - Math.asin((R[a + 1][1] - h) / D)); /* (how far the toes are up: then it is the heel that touches) */ low = Math.min(low, y - h * Math.cos(n) - 0.045 * Math.sin(n), t - R[a + 1][1]); } this.bones[0].position.y -= Math.max(-0.07, Math.min(0.07, low));
   }
   /** sitting on the ground: hips and feet down on it, and the hands that lean on it */
   private down() {

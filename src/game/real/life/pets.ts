@@ -23,8 +23,8 @@ class Pet {
 
 export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THREE.Group): Habit {
   const pc = K.tier === "pc", H = herd(zoo, "dog", K.tier, K.field, pc ? 7 : 5), all: Pet[] = [], put = (x: number, z: number, h: number, coat: number, size: number, seed: number) => { const r = chance(seed), [X, Z] = Y.free(x, z, 0.3, r), b = H.add({ x: X, z: Z, y: Y.floor(X, Z), h, size, tint: [...DOGS[coat], seed], soft: [0.75, 1.0, 0.46] }), q = new Pet(b, Y, seed, 0.2); all.push(q); return q; };
-  // ---- asleep: in the kiosk's shade, and at the taxi stand; they lift their heads when one comes up to them
-  const naps = [{ q: put(36.6, -34.7, 0.7, 3, 0.95, 5), as: "side" as const, x: 0, z: 0 }, { q: put(119.2, -0.4, -1.9, 1, 1.02, 7), as: "curl" as const, x: 0, z: 0 }]; if (pc) naps.push({ q: put(-51.2, 45.6, 2.6, 2, 0.86, 9), as: "curl", x: 0, z: 0 }); for (const { q, as } of naps) { q.now("nap", 30, { [as]: 1, tail: 0.2 }); q.p[as] = 1; }
+  // ---- at rest: asleep in the kiosk's shade, on its belly at the taxi stand (rolled up, its head went into the ground); they lift their heads when one comes up to them
+  const naps = [{ q: put(36.6, -34.7, 0.7, 3, 0.95, 5), as: "side" as const, x: 0, z: 0 }, { q: put(119.2, -0.4, -2.95, 1, 1.02, 7), as: "down" as const, x: 0, z: 0 }]; if (pc) naps.push({ q: put(-51.2, 45.6, 2.6, 2, 0.86, 9), as: "side", x: 0, z: 0 }); for (const { q, as } of naps) { q.now("nap", 30, { [as]: 1, tail: 0.2 }); q.p[as] = 1; q.b.soft = [1.15, 1.1, 0.62]; /* (a body on the ground: more shade under it than under four legs) */ }
   // ---- the one of the beach
   const free = put(20, -63.6, 1.2, 0, 1, 3), LAND: [number, number, number, number] = [-14, 48, -70.2, -61.4]; free.now("go", 6, {}); [free.tx, free.tz] = [26, -63];
   // ---- the one on the lead: with somebody who walks along the promenade

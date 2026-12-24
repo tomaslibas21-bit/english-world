@@ -32,20 +32,20 @@ Fixed shapes only until 1:00, everything else until 1:45. Look first whether it 
 
 ## Streets (job "Faults in streets")
 
-- station platform 2.5: a post of the roof goes through the bench: 80 cm to the side
-- police 3.5: somebody's shopping bag reaches the ground and goes through a sandal: 25 cm shorter, 12 cm further out
-- taxi 3.0: the dog that lies there seems to have two legs and a sunken body
-- south 3.5: the bus's wheel arch is broken into a rectangle: a round arch, 8 cm of air over the tyre
-- bank 4.0: the green bin seems to hang above the paving; avenue-centre 4.0: a passer-by's sandals sink into the crossing (soles within 5 mm)
-- square 4.5: bicycle wheels go through the rack: 4 cm of air on both sides
-- side-street 4.0, airport 4.5: camera too near a pickup and a column: a ball of 30 cm, 55 cm to the right by columns
-- sophie 4.0: the learner floats beside the gate; park 4.0: thick bushes swallow both legs without giving way
-- clinic 4.5: grass and concrete meet in straight rectangles: 8 to 15 cm of uneven edge
-- beach 4.5: the coconut cart's wheels have no hub and axle one can see; hotel 4.5: a cable pipe ends half way up the wall
-- lighthouse 4.5: its foot looks like stacked boxes: uneven rocks of 40 to 120 cm, dark where the tide reaches
-- market 5.0: its openings mirror clouds and hide the goods: 65 % less mirror, something 3 m deep behind
-- las-palmas 5.0: the same large plaster damage again and again: 60 % less, round openings and drains
-- bandstand 5.0: black rectangular stains on its foot: soft damp under 25 cm; museum 5.5: arched windows all evenly dark: glass 12 cm deep, something behind each
+- station platform 2.5: a post of the roof goes through the bench: 80 cm to the side **done: two of four benches stood on a post**
+- police 3.5: somebody's shopping bag reaches the ground and goes through a sandal: 25 cm shorter, 12 cm further out **done, the bag is 18 cm shorter, indoors too**
+- taxi 3.0: the dog that lies there seems to have two legs and a sunken body **done: it lies on its belly, head up**
+- south 3.5: the bus's wheel arch is broken into a rectangle: a round arch, 8 cm of air over the tyre **done**
+- bank 4.0: the green bin seems to hang above the paving; avenue-centre 4.0: a passer-by's sandals sink into the crossing (soles within 5 mm) **both done: all street bins stand on an iron ring; everybody's lower foot stands on the ground at each step (-10 to +12 mm)**
+- square 4.5: bicycle wheels go through the rack: 4 cm of air on both sides **done**
+- side-street 4.0, airport 4.5: camera too near a pickup and a column: a ball of 30 cm, 55 cm to the right by columns **side-street: the picture's place was inside a parked pickup, moved in town_shots.mjs; airport: left, by calculation the camera already keeps 50 cm from the columns, not seen in the game**
+- sophie 4.0: the learner floats beside the gate; park 4.0: thick bushes swallow both legs without giving way **sophie: not so (feet on the grass, standing and walking); park: done, leaves bend further and wider**
+- clinic 4.5: grass and concrete meet in straight rectangles: 8 to 15 cm of uneven edge **done**
+- beach 4.5: the coconut cart's wheels have no hub and axle one can see; hotel 4.5: a cable pipe ends half way up the wall **both done**
+- lighthouse 4.5: its foot looks like stacked boxes: uneven rocks of 40 to 120 cm, dark where the tide reaches **done**
+- market 5.0: its openings mirror clouds and hide the goods: 65 % less mirror, something 3 m deep behind **done, 90 % less mirror**
+- las-palmas 5.0: the same large plaster damage again and again: 60 % less, round openings and drains **damage: done; no round openings or drains made**
+- bandstand 5.0: black rectangular stains on its foot: soft damp under 25 cm; museum 5.5: arched windows all evenly dark: glass 12 cm deep, something behind each **bandstand: not so, no black stains seen; museum: rooms behind the glass are lighter, the far ones still mostly mirror; glass not set deeper**
 
 What all have in common: things and people without enough shade where they touch the ground (25 cm round, 30 to 40 % darker); poses of a shop-window doll (hips tilted 3 to 6°, one shoulder 5 to 10° lower, fingers each a little different); wood, metal and stone with razor-sharp edges
 (3 to 5 mm, 1 to 2 mm, 6 to 10 mm); every object of one even colour and gloss (±6 % and ±0.12 across it); the distance too clear (12 % less contrast at 50 m, 30 % at 150 m).
