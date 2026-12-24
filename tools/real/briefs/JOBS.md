@@ -13,7 +13,7 @@ Whoever is in the middle of something then: share only what is finished and look
 | The background people: guests and passers-by | `folk.md` | taken, 24 Dec 13:05 |
 | Surfing | `surf.md` | done, 24 Dec 14:15 |
 | Trees, bushes and flowers | `plants.md` | done, 24 Dec 12:00 |
-| The cenote, the grotto and the ruins | `cenote.md` | taken, 24 Dec 8:52 |
+| The cenote, the grotto and the ruins | `cenote.md` | done, 24 Dec 22:59 |
 | Cars, taxi rides and the desert road | `cars.md` | taken, 24 Dec 9:52 |
 | Rooms A: eating and drinking | `rooms.md` | done, 24 Dec 12:50 |
 | Rooms B: shops | `rooms.md` | done, 24 Dec 13:58 |

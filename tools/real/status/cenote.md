@@ -51,7 +51,11 @@ How to bake the ruins again (after any change of a piece's size or number): west
   - Numbers: download phones 0.82 MB, computers 1.72 MB (stone and light). Stone 84,000 / 198,000 triangles; in view on phones 250,000 to 310,000 (up to 610,000 in
     the one picture in which the sun's shade is drawn anew), computers 1.3 to 2.2 million with that shade. The ruins are left out while one stands low within 17 m of the pool.
 
+- **Seen in the game** (24 Dec 22:15, phone size, `NOGROTTO=1` with `west-game.mjs`: this machine has no room for the grotto's shaders beside the cenote's): the path, the people at the
+  hut, the deck, down the steps into the water, the change into swimwear, swimming to the cave. What the graphics card holds there (`weigh.mjs`): 405 to 425 MB of pictures and 160 to 175 MB of
+  shapes, about as much as in town. A phone fetches the grotto only within 24 m of the water, and the hotel's pool not from out here.
+- A film: `west-film.mjs` (scenes in a list, stepped by a clock).
+
 Open
-- The cenote: its page (`real-west.html?walk`) shows walking in, swimming and diving on both tiers; in the game itself this machine runs out of memory there, so
-  swimming, the dive and the swimmer's camera (`swim.ts` `film`) were not seen in the game by whoever built it. Tried on no real phone or graphics card.
-- The swimmer in still pictures lies stiffly; the drips' curtain over the cave is a little even; the vines look dense and dark from the path.
+- Not tried on a real phone or with a real graphics card. In the game not seen: the dive, the ledge El Salto, Pepe's line, the way down into the grotto through the cave's mouth right after the cenote has come in.
+- The drips' curtain over the cave is a little even.
