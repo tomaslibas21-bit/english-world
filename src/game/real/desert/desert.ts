@@ -79,9 +79,11 @@ class Desert {
     c.position.copy(l.position); c.lookAt(v); c.updateMatrixWorld(true); P.flora.shade(true, v, this.X.setFromMatrixColumn(c.matrixWorld, 0), this.Y.setFromMatrixColumn(c.matrixWorld, 1), c.right, c.bottom, c.top);
     if (this.far.due(s, g.position.x, sun, SHADE_EVERY)) { const f = this.far; P.flora.shade(false, f.mid, f.X, f.Y, f.box.w, f.box.y0, f.box.y1); f.draw(); }
     const target = r.getRenderTarget(), back = this.stage();
-    try { if (this.lens) { this.lens.size(P.size.value.x, P.size.value.y); this.lens.render(this.world, cam, target, { sun, time: P.time.value, heat: calm ? 0 : P.heat.value, rush: calm ? 0 : Math.max(view.chaseMotion.boost, (view.chaseMotion.hurry ?? 0) * 1.2), dusk: smoothstep(day, 0.45, 1) }); } else r.render(this.world, cam); } finally { back(); }
+    try { if (this.lens) { this.lens.size(P.size.value.x, P.size.value.y); this.lens.render(this.world, cam, target, { sun, time: P.time.value, heat: calm ? 0 : P.heat.value, rush: calm ? 0 : Math.max(view.chaseMotion.boost, (view.chaseMotion.hurry ?? 0) * 1.2), dusk: smoothstep(day, 0.45, 1) }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { back(); }
     return true;
   }
+  /** (leaves with soft edges leave the canvas a little transparent there: the page would shine through as a pale rim) */
+  private solid() { const { state } = this.r, c = state.buffers.color, gl = this.r.getContext(); c.setMask(false); gl.colorMask(false, false, false, true); c.setClear(0, 0, 0, 1, false); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); c.setMask(true); }
   /** The run is over; the desert stays ready for the next one. */
   leave(view: RoadView) { if (this.of === view) this.of = null; }
   dispose() { const P = this.P; this.car?.dispose(); this.ghost?.dispose(); for (const p of [P.cars, P.gates, P.cliffs, P.flora, P.things, P.dust, P.land, P.sky, this.far]) p.dispose(); this.lens?.dispose(); this.sun.dispose(); for (const m of P.ground) m.dispose(); for (const t of Object.values(P.S)) t.map.renderTarget?.dispose(); this.world.clear(); }

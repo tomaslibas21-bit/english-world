@@ -10,7 +10,7 @@ export const FADE = "fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.0671105
 interface Make { surf: string; rough?: number; metal?: number; bump?: number; two?: boolean; /** how much of it has rusted */ rust?: number; /** how much dust lies on it */ dust?: number; glow?: boolean; soft?: boolean }
 const DEFS: Record<string, Make> = {
   steel: { surf: "paint", rough: 0.62, metal: 0.55, rust: 0.18, dust: 0.5 }, iron: { surf: "paint", rough: 0.8, rust: 0.55, dust: 0.6 }, sheet: { surf: "paint", rough: 0.9, rust: 0.35, dust: 0.5, two: true }, rusty: { surf: "clay", rough: 1, dust: 0.3, two: true },
-  wood: { surf: "wood", dust: 0.6, bump: 1.6 }, log: { surf: "barkRidged", dust: 0.4 }, concrete: { surf: "concrete", dust: 0.8 }, stucco: { surf: "stucco", dust: 1 }, plain: { surf: "plain", dust: 0.4 }, cloth: { surf: "plain", rough: 1.6, dust: 0.3, two: true }, rubber: { surf: "plain", rough: 1.6, dust: 0.9 }, glow: { surf: "plain", glow: true }, tejas: { surf: "clay", dust: 0.4 },
+  wood: { surf: "wood", dust: 0.6, bump: 1.6 }, log: { surf: "barkRidged", dust: 0.4 }, concrete: { surf: "concrete", dust: 0.8 }, stucco: { surf: "stucco", dust: 1 }, plain: { surf: "plain", dust: 0.4 }, cloth: { surf: "plain", rough: 1.6, dust: 0.3, two: true }, deck: { surf: "wood", dust: 0.12, bump: 1.6, rough: 1.3 }, paint: { surf: "plain", dust: 0.1, rough: 1.5 }, rubber: { surf: "plain", rough: 1.6, dust: 0.9 }, glow: { surf: "plain", glow: true }, tejas: { surf: "clay", dust: 0.4 },
 };
 /** Lights that come on towards evening (0 to 1), how strongly what glows does, and how near things over the road go out. */
 export const LAMPS = { value: 0 }, NEAR = { value: 0 };
