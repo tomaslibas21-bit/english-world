@@ -17,7 +17,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.1 | 5 | 00:37 | the last light has to arrive (new shapes at 0:20); the bulbs at the mirrors read as white dots, on the photograph they glow warm; sun falls on the bottles in front too brightly |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.2 | 5 |  | seen with its last light at 0:23: people at the tables a little stiff, the counter without cut mouldings |
-| room visitor-center | `room-visitor-center.jpg` | review-14 | 8.1 | 7 | 00:39 | the model's houses are blocks beside the photograph's; the town's plan is plainer; narrow boards on the walls with dark joints; the new light has to arrive |
+| room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.2 | 7 |  | the floor mirrors its lamps less; goods paler than theirs; the new light has to arrive |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 |  | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
@@ -36,8 +36,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.1 | 5 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood; the picture has less depth of colour |
 | room office | `room-office.jpg` | review-14 | 8.2 | 6 |  | the last light has to arrive; the rucksack under the high table is plain; the floor mirrors less than in the photograph; the name's letters a little ragged from far off |
-| room threads | `room-threads.jpg` | review-14 | 8.1 | 4 | 00:38 | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
-| room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 | 00:37 | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
+| room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
+| room trattoria | `room-trattoria.jpg` | review-14 | 8.1 | 6 |  | the guests: faces, hair, no straw hats; food on the tables is small and sparse beside the photograph; the new light has to arrive |
 | town taxi stand | `town-taxi.jpg` | town-4 | 7.8 | 4 | 00:18 | palms lighter and yellower than on the photograph; upper windows an even blue |
 | town avenue | `town-avenue.jpg` | town-4 | 8.0 | 4 | 00:37 | its shade is a house's, not a palm's; the wall in the shade a little darker |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 |  | trees at the park's corner with large leaves; the pink car itself only drives by |
@@ -58,7 +58,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town pier | `town-pier.jpg` | town-4 | 8.0 | 4 |  | nobody sits there in the empty picture; the water beside the posts a little milky; the kitchen's green wall shines |
 | town lighthouse, beach |  | town-4 | 7.8 | 4 | 00:15 | the rock under the lighthouse is of smooth blocks; clouds alike |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
-| room pool-hall | `room-pool-hall.jpg` | review-14 | 8.1 | 5 | 00:38 | the photographs' frames on the left are pale; the bottles stand less close; the ceiling a little plain |
+| room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 6 |  | the floor redder than on the photograph, the table's wood paler |
 | room hotel | `room-hotel.jpg` | review-14 | 8.3 | 6 |  | the table with hat and glasses stands further off than on the photograph; the stone round the tiles smoother and darker |
 | room airport | `room-airport.jpg` | review-14 | 8.2 | 5 |  | the floor in the shade a little darker than on the photograph; people small and plain; the painted wall flatter; the new light has to arrive |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.2 | 3 |  | the beam is one broad sheet where the photograph has many thin rays; the water lies in puddles, not all round the road; the waterfall in strings |
