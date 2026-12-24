@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import type { Hero } from "../hero";
 import { makeSeafarer, type Seafarer } from "../sea/crew";
-import { CEN, base, floor } from "./plan";
+import { CEN, DECK, base, floor } from "./plan";
 import { WY, under, type Water } from "./pool";
 
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
@@ -32,7 +32,7 @@ export class Swim {
   /** The camera for whoever swims here, as in the bay (sea/shore.ts): low behind them, high enough to see them through the water; in a dive under it with them. */
   film(dt: number, cam: THREE.PerspectiveCamera, rig: { yaw: number; pitch: number }, aspect: number, free: (a: THREE.Vector3, b: THREE.Vector3) => number, fresh: boolean) {
     const tall = aspect < 0.9, k = this.down, yaw = rig.yaw, pt = clamp(mix(0.30, 0.20, k) + (rig.pitch - 0.47) * 0.85, mix(0.10, -0.5, k), 1.1), d = mix(tall ? 4.5 : 3.6, tall ? 3.8 : 3.1, k), a = this.a.copy(this.p).addScaledVector(this.b.set(Math.sin(yaw), 0, Math.cos(yaw)), 0.25), c = this.c; a.y += 0.12;
-    c.set(a.x - Math.sin(yaw) * Math.cos(pt) * d, a.y + Math.sin(pt) * d, a.z - Math.cos(yaw) * Math.cos(pt) * d); { const x = c.x - CEN.x, z = c.z - CEN.z, r = Math.hypot(x, z), most = c.y < WY + 0.7 ? 5.55 : c.x < CEN.x ? 5.8 : 99; if (r > most) { c.x = CEN.x + (x / r) * most; c.z = CEN.z + (z / r) * most; } } c.lerpVectors(a, c, clamp(free(a, c), 0.4, 1)); if (k < 0.5) c.y = Math.max(c.y, WY + 0.34); else c.y = clamp(c.y, WY - 0.45 - 2.4 * (1 - Math.min(1, Math.hypot(c.x - CEN.x, c.z - CEN.z) / 5.9) ** 2), WY - 0.3);
+    c.set(a.x - Math.sin(yaw) * Math.cos(pt) * d, a.y + Math.sin(pt) * d, a.z - Math.cos(yaw) * Math.cos(pt) * d); { const x = c.x - CEN.x, z = c.z - CEN.z, r = Math.hypot(x, z), most = c.y < WY + 0.7 ? 5.55 : c.x < CEN.x ? 5.8 : 99; if (r > most) { c.x = CEN.x + (x / r) * most; c.z = CEN.z + (z / r) * most; } } c.lerpVectors(a, c, clamp(free(a, c), 0.4, 1)); if (k < 0.5) { const over = THREE.MathUtils.smoothstep(c.x, DECK.x - 5.6, DECK.x - 4.4) * (1 - THREE.MathUtils.smoothstep(Math.abs(c.z - CEN.z), 1.5, 2.3)); c.y = Math.max(c.y, WY + 0.34, WY + 0.34 + 2 * over); /* (over the deck and its rails, never in among its beams) */ } else c.y = clamp(c.y, WY - 0.45 - 2.4 * (1 - Math.min(1, Math.hypot(c.x - CEN.x, c.z - CEN.z) / 5.9) ** 2), WY - 0.3);
     if (fresh) { this.camP.copy(c); this.to.copy(a); this.fov = tall ? 62 : 54; this.since = 9; } else if (this.since === 0) { this.camP.copy(cam.position); cam.getWorldDirection(this.b); this.to.copy(cam.position).addScaledVector(this.b, d); this.fov = cam.fov; } this.since += dt; const q = 2.2 + 6 * THREE.MathUtils.smoothstep(this.since, 0, 1.2), n = (v: number, w: number, s: number) => v + (w - v) * (1 - Math.exp(-dt * s));
     this.camP.set(n(this.camP.x, c.x, q), n(this.camP.y, c.y, Math.min(q, 4)), n(this.camP.z, c.z, q)); this.to.set(n(this.to.x, a.x, q * 1.3), n(this.to.y, a.y + (tall ? 0 : 0.22) * (1 - k), Math.min(q, 5)), n(this.to.z, a.z, q * 1.3)); this.fov = n(this.fov, tall ? 62 : 54, 3); cam.position.copy(this.camP); if (k > 0.04 && k < 0.96 && Math.abs(cam.position.y - WY) < 0.06) cam.position.y = WY + (cam.position.y < WY ? -0.06 : 0.06); cam.lookAt(this.to); cam.fov = this.fov; cam.aspect = aspect;
   }
