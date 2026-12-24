@@ -12,3 +12,10 @@ Done
 - `buildings.ts`: the side windows of bank, post, tower and police have frames, sills and some of them bars or shutters. `props.ts`: the atrium wall and the cross that stood inside the church are gone.
 - Roofs (the first flight goes over them): `flatRoof` in `things.ts` gives any flat roof a low wall with a coping, seams, mended places, a drain with its stain; with it `hut` (stairs), `run`
   (pipes on blocks), `heater`, `turbine`, `garden` (chair). The police's roof has a table under a tarpaulin, washing, tanks; bank, post office and tower have theirs. The church has a dome of glazed tiles.
+
+Checked: walked in the game on the phone's size (square, elote cart, post office); `walkmap.ts` fits, `walk_town.ts` finds nothing one gets stuck in; type check clean.
+Numbers: the part has 178,000 triangles (109,000 before), 69,000 of them small things drawn only when near; pictures of the square computer 1.25 to 1.4 million, phone 0.42 (0.9 to 1.1 with new shadows). Light map 320 kB, phone 84 kB.
+
+Open
+- Behind the windows of the post office, the tower and the police the made-up shops show until those rooms' pictures (`ROOM-in.webp`) are there.
+- The undersides of the police's awning are dark (cloth that lets light through: a question for the material).
