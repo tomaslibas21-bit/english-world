@@ -7,7 +7,7 @@ import { looseMaterial } from "../materials";
 import type { LifeKit, Now } from "./part";
 import { CAT, CATS, DOG, DOGS, herd } from "./kinds";
 import { drift, near, pose, ss, still, turnTo, type Pose } from "./legs";
-import { Walker, Yard, chance, type Habit } from "./yard";
+import { Voice, Walker, Yard, chance, type Habit } from "./yard";
 import type { Beast, Kind } from "./zoo";
 
 /** What each number of a pose is on its way to, and how fast it gets there. */
@@ -28,8 +28,8 @@ export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THRE
   // ---- the one of the beach
   const free = put(20, -63.6, 1.2, 0, 1, 3), LAND: [number, number, number, number] = [-14, 48, -70.2, -61.4]; free.now("go", 6, {}); [free.tx, free.tz] = [26, -63];
   // ---- the one on the lead: with somebody who walks along the promenade
-  const led = put(0, -61.8, 1.57, 2, 0.82, 11); led.b.seen = false; led.now("go", 9, {}); let who: One | null = null, lost = 0; const lead = new Lead(K); group.add(lead.mesh);
-  return { herd: H, floor: (b) => Y.floor(b.x, b.z, b.y),
+  const led = put(0, -61.8, 1.57, 2, 0.82, 11); led.b.seen = false; led.now("go", 9, {}); let who: One | null = null, lost = 0; const lead = new Lead(K); group.add(lead.mesh); const voice = new Voice(9);
+  return { herd: H, voice, floor: (b) => Y.floor(b.x, b.z, b.y),
     live(n) {
       const dt = n.dt; for (const { q, as } of naps) { const d = q.ease(n, q.mood === "nap" ? 0 : 1); q.walk.halt(dt); q.left -= dt; if (q.mood === "nap" && ((d < 2.1 && n.speed > 0.3) || q.left < 0)) { const you = d < 4; q.now("up", you ? 5 : 3, { down: 1, tail: 0.25, wag: you ? 0.5 : 0 }); } else if (q.mood === "up" && q.left < 0) { if (d < 2.6) q.left = 2; else q.now("nap", 40, { [as]: 1, tail: 0.2 }); } }
       roam(free, n); if (!who || !K.folk()) { lost -= dt; if (lost < 0) { lost = 1; const F = K.folk(); who = F?.people.find((o) => o.s.way && o.s.way.some(([, z]) => z < -59.5) && o.v > 0.4) ?? null; if (who) { led.b.x = who.x + 0.6; led.b.z = who.z; led.b.seen = true; } } }
@@ -42,7 +42,7 @@ export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THRE
   function roam(q: Pet, n: Now) {
     const dt = n.dt, b = q.b, d = q.ease(n, q.mood === "greet" || q.mood === "wait" ? 1 : 0.35); q.left -= dt; const next = () => { const r = q.dice(); if (r < 0.18) q.now("rest", 7, { sit: 1, pant: 1, tail: 0.35, wag: 0.15 }); else if (r < 0.26) q.now("lie", 16, { down: 1, pant: 0.8, tail: 0.3 }); else if (r < 0.42) q.now("sniff", 2.4, { sniff: 1, tail: 0.65 }); else { q.now("go", 12, { tail: 0.7, wag: 0.08 }); for (let i = 0; i < 12; i++) { q.tx = LAND[0] + q.dice() * (LAND[1] - LAND[0]); q.tz = q.dice() < 0.55 ? LAND[3] - q.dice() * 3.5 : LAND[2] + q.dice() * 2.6; q.tx = b.x + Math.max(-13, Math.min(13, q.tx - b.x)); if (Y.room(q.tx, q.tz, Y.floor(q.tx, q.tz)) > 0.4) break; } } };
     // (it has seen you: up to you, a look, a wag; after a while it has enough and stays away for a bit)
-    if (d < 5 && d > 0.5 && q.mood !== "greet" && q.mood !== "wait" && q.tired <= 0 && n.speed < 3.5 && Math.abs(b.z - n.me.z) < 5) q.now("greet", 6, { tail: 0.85, wag: 0.9 }); q.tired -= dt;
+    if (d < 5 && d > 0.5 && q.mood !== "greet" && q.mood !== "wait" && q.tired <= 0 && n.speed < 3.5 && Math.abs(b.z - n.me.z) < 5) { q.now("greet", 6, { tail: 0.85, wag: 0.9 }); if (q.dice() < 0.5) voice.say("dog", b.x, b.z, -19, n.t); } q.tired -= dt;
     if (q.mood === "greet") { const a = Math.atan2(b.x - n.me.x, b.z - n.me.z), X = n.me.x + Math.sin(a) * 1.25, Z = n.me.z + Math.cos(a) * 1.25; if (q.walk.to(X, Z, 2.0, dt, 0.2) || d < 1.4) q.now("wait", 7, q.dice() < 0.6 ? { sit: 1, tail: 0.4, wag: 1, pant: 1 } : { tail: 0.85, wag: 1, pant: 0.7 }); else if (q.left < 0) { q.tired = 15; next(); } return; }
     if (q.mood === "wait") { q.walk.halt(dt); const a = turnTo(b.h, Math.atan2(n.me.x - b.x, n.me.z - b.z)); if (Math.abs(a) > 0.5 && !q.aim.sit) b.h += Math.sign(a) * dt * 1.6; if (d > 2.6 && q.left > 0) q.now("greet", 5, { tail: 0.85, wag: 0.8 }); else if (q.left < 0) { q.tired = 26; next(); } return; }
     if (q.mood === "go") { if (q.walk.to(q.tx, q.tz, 1.5, dt, 0.4) || q.left < 0 || q.walk.stuck > 1.2) { q.walk.stuck = 0; next(); } } else { q.walk.halt(dt); if (q.left < 0) next(); }
@@ -63,13 +63,13 @@ const T = new THREE.Matrix4(), U = new THREE.Vector3(), X = new THREE.Vector3();
 export function cats(K: LifeKit, Y: Yard, zoo: Record<string, Kind>): Habit {
   const pc = K.tier === "pc", H = herd(zoo, "cat", K.tier, K.field, 5), all: (Pet & { on: "wall" | "ground"; y: number; a: number; b2: number })[] = [], put = (on: "wall" | "ground", x: number, z: number, y: number, h: number, coat: number, seed: number, a = 0, b2 = 0) => { const b = H.add({ x, z, y, h, size: 0.97 + (seed % 5) * 0.025, tint: [...CATS[coat], seed], soft: [0.85, 0.52, 0.24] }); if (on === "ground") { [b.x, b.z] = Y.free(x, z, 0.16, chance(seed)); b.y = Y.floor(b.x, b.z); } all.push(Object.assign(new Pet(b, Y, seed, 0.12), { on, y: b.y, a, b2 })); };
   const WALL = 0.532; put("wall", -4.6, -66.3, WALL, 0.25, 0, 21); put("wall", 27, -66.3, WALL, 1.57, 1, 22, 18, 33.5); put("ground", -49.4, -0.4, 0.15, 0.4, 2, 23); if (pc) { put("ground", -56.6, -47.2, 0.15, 2.8, 1, 24); put("ground", 41.6, -20.9, 0.15, -1.2, 3, 25); }
-  const idle = (q: Pet) => { const r = q.dice(); if (r < 0.32) q.now("loaf", 18, { down: 1, tail: 0.3, wag: 0.5 }); else if (r < 0.5) q.now("sit", 12, { sit: 1, wag: 0.6 }); else if (r < 0.66) q.now("wash", 6, { sit: 1, lick: 1, wag: 0.2 }); else if (r < 0.86) q.now("sleep", 26, { curl: 1 }); else q.now("stand", 3, { tail: 0.85, wag: 0.6, stretch: 1 }); }; for (const q of all) { idle(q); q.p[q.aim.curl ? "curl" : q.aim.down ? "down" : "sit"] = 1; q.left *= q.dice(); }
-  return { herd: H, floor: (b) => (b.y > 0.4 ? b.y : Y.floor(b.x, b.z, b.y)),
+  const idle = (q: Pet) => { const r = q.dice(); if (r < 0.32) q.now("loaf", 18, { down: 1, tail: 0.3, wag: 0.5 }); else if (r < 0.5) q.now("sit", 12, { sit: 1, wag: 0.6 }); else if (r < 0.66) q.now("wash", 6, { sit: 1, lick: 1, wag: 0.2 }); else if (r < 0.86) q.now("sleep", 26, { curl: 1 }); else q.now("stand", 3, { tail: 0.85, wag: 0.6, stretch: 1 }); }; for (const q of all) { idle(q); q.p[q.aim.curl ? "curl" : q.aim.down ? "down" : "sit"] = 1; q.left *= q.dice(); } const voice = new Voice(24);
+  return { herd: H, voice, floor: (b) => (b.y > 0.4 ? b.y : Y.floor(b.x, b.z, b.y)),
     live(n) {
       for (const q of all) {
         const b = q.b, dt = n.dt, d = q.ease(n, q.mood === "sleep" ? 0 : 1); q.left -= dt;
         // (somebody comes close: awake, eyes on them; somebody who runs up: off, along the wall or away)
-        if (d < 2.4 && (q.mood === "sleep" || q.mood === "wash")) q.now("sit", 8, { [q.on === "wall" ? "down" : "sit"]: 1, wag: 0.9, tail: 0.3 }); if (d < (n.speed > 3 ? 2.6 : 0.85) && q.mood !== "flee" && q.mood !== "go") { if (q.on === "ground") { const a = Math.atan2(b.x - n.me.x, b.z - n.me.z); q.now("flee", 3, { tail: 0.55 }); let best = -1; for (let i = -3; i <= 3; i++) { const g = a + i * 0.35, X = b.x + Math.sin(g) * 4.5, Z = b.z + Math.cos(g) * 4.5, f = Math.min(Y.room(X, Z, b.y), 1.5) - Math.abs(i) * 0.12; if (f > best) { best = f; q.tx = X; q.tz = Z; } } } else if (q.b2 > q.a) { q.now("go", 5, { tail: 0.6 }); q.tx = b.x < n.me.x ? Math.max(q.a, b.x - 5) : Math.min(q.b2, b.x + 5); q.tz = b.z; } }
+        if (d < 2.4 && n.speed < 2 && n.speed > 0.2) voice.say("cat", b.x, b.z, -24, n.t); if (d < 2.4 && (q.mood === "sleep" || q.mood === "wash")) q.now("sit", 8, { [q.on === "wall" ? "down" : "sit"]: 1, wag: 0.9, tail: 0.3 }); if (d < (n.speed > 3 ? 2.6 : 0.85) && q.mood !== "flee" && q.mood !== "go") { if (q.on === "ground") { const a = Math.atan2(b.x - n.me.x, b.z - n.me.z); q.now("flee", 3, { tail: 0.55 }); let best = -1; for (let i = -3; i <= 3; i++) { const g = a + i * 0.35, X = b.x + Math.sin(g) * 4.5, Z = b.z + Math.cos(g) * 4.5, f = Math.min(Y.room(X, Z, b.y), 1.5) - Math.abs(i) * 0.12; if (f > best) { best = f; q.tx = X; q.tz = Z; } } } else if (q.b2 > q.a) { q.now("go", 5, { tail: 0.6 }); q.tx = b.x < n.me.x ? Math.max(q.a, b.x - 5) : Math.min(q.b2, b.x + 5); q.tz = b.z; } }
         if (q.mood === "flee" || q.mood === "go") { const v = q.mood === "flee" ? 3.2 : d < 2 ? 1.9 : 0.62; if (q.on === "wall") { const w = q.walk, s = Math.sign(q.tx - b.x) || 1, far = Math.abs(q.tx - b.x); w.v = near(w.v, far < 0.1 ? 0 : v * Math.min(1, far * 2 + 0.15), dt, 5); const h = turnTo(b.h, (s * Math.PI) / 2); b.h += h * Math.min(1, dt * 5); if (Math.abs(h) < 0.7) { b.x += s * w.v * dt; w.way += w.v * dt; } b.z = near(b.z, -66.3, dt, 4); if (far < 0.1 || q.left < 0) { w.v = 0; idle(q); } } else if (q.walk.to(q.tx, q.tz, v, dt, 0.3) || q.left < 0 || q.walk.stuck > 0.8) { q.walk.stuck = 0; q.now("sit", 9, { sit: 1, wag: 0.8 }); } continue; }
         q.walk.halt(dt); if (q.left < 0) { if (q.b2 > q.a && q.dice() < 0.55) { q.now("go", 14, { tail: 0.72, wag: 0.4 }); q.tx = q.a + q.dice() * (q.b2 - q.a); } else idle(q); } }
     },

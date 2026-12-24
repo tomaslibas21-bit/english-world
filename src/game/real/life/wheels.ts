@@ -7,6 +7,7 @@ import { HEAD, near, ss, V3 } from "../cars/puppet";
 import type { One, Spot } from "../folk";
 import { contactMaterial, contactShape } from "../person";
 import { LANES } from "../town/traffic";
+import { NOISY, type Noisy } from "../sound/noisy";
 import type { LifeKit, Now, Part } from "./part";
 import { Machine, pixel, wheelMaterial } from "./wheel-kit";
 import { makeBoat, type Afloat } from "./wheel-boat";
@@ -81,13 +82,15 @@ export async function makeWheels(K: LifeKit): Promise<Part> {
   /** what is near one of them */
   const about = (g: Goer, me: THREE.Vector3): number => { let n = 0; const x = g.at.x, z = g.at.z, near_ = (a: number, b: number, d: number) => Math.abs(a - x) < d && Math.abs(b - z) < d; if (near_(me.x, me.z, 16) && me.y < 2) n = put(n, me.x, me.z, 0.34, 0, 0, 0, false); const F0 = folk.at; for (let i = 0; i < F0.length; i++) { const p = F0[i]; if (near_(p.x, p.z, 11)) n = put(n, p.x, p.z, 0.28, 0, 0, 0, false); } for (const c of K.stage.traffic.at) if (near_(c.x, c.z, 46)) n = put(n, c.x, c.z, 0.9, 2.2, c.rot + Math.PI / 2, c.v, true); const own = K.cars?.(); if (own) for (const c of own) if (near_(c.x, c.z, 34)) n = put(n, c.x, c.z, c.hw, c.hl, c.v < 0 ? c.h + Math.PI : c.h, Math.abs(c.v), true); for (const o of all) if (o !== g && near_(o.at.x, o.at.z, 22)) n = put(n, o.at.x, o.at.z, o.K.made.spec.half, o.K.made.spec.len, o.h, o.v, true); return n; };
   await breath(); const boat = await makeBoat(K, paint); group.add(boat.group); shade.add(boat.shade!);
+  // what one hears of them (sound/noisy.ts)
+  const heard = new Map<Goer, Noisy>(), rung = new Set<Goer>(); for (const g of all) { const q: Noisy = { x: g.at.x, z: g.at.z, loop: g.K.model === "scooter" ? "scooter" : "bike", loud: -60, rate: 1 }; heard.set(g, q); NOISY.add(q); }
   const part: Part & { all: (Goer | Afloat)[] } = { group, shade, all: [...all, ...boat.all],
     update(N: Now) {
       if (N.cam) { K.renderer.getDrawingBufferSize(size); height = size.y; pixel(N.cam, height); view.setFromProjectionMatrix(m4.multiplyMatrices(N.cam.projectionMatrix, N.cam.matrixWorldInverse)); } let u = 0; const far = pc ? 120 : 55;
-      for (const g of all) { if (N.dt > 0) g.step(N.dt, T, about(g, N.me), N.me); ball.center.copy(g.m.root.position).setY(g.m.root.position.y + 0.9); const d = ball.center.distanceTo(N.eye), dm = Math.hypot(g.at.x - N.me.x, g.at.z - N.me.z), seen = d < far && view.intersectsSphere(ball); g.draw(N.dt, d, seen, dm < 21, pc ? 16 : 0);
+      for (const g of all) { if (N.dt > 0) { g.step(N.dt, T, about(g, N.me), N.me); const q = heard.get(g)!; q.x = g.at.x; q.z = g.at.z; q.rate = g.K.model === "scooter" ? 0.72 + g.v * 0.085 : 0.35 + g.v * 0.17; q.loud = g.K.model === "scooter" ? (g.v > 0.5 ? -17 : -23) : g.v > 0.4 ? -27 : -60; if (g.do.ring > 0.6 && !rung.has(g)) { rung.add(g); q.call = "cart"; q.callLoud = -18; } else if (g.do.ring < 0.2) rung.delete(g); } ball.center.copy(g.m.root.position).setY(g.m.root.position.y + 0.9); const d = ball.center.distanceTo(N.eye), dm = Math.hypot(g.at.x - N.me.x, g.at.z - N.me.z), seen = d < far && view.intersectsSphere(ball); g.draw(N.dt, d, seen, dm < 21, pc ? 16 : 0);
         if (seen && d < 45) { const S = g.K.made.spec; q1.setFromEuler(eu.set(g.m.root.rotation.x, g.h, 0, "YXZ")); const lay = (x: number, z: number, w: number, l: number, k: number) => { v1.set(x, 0.012, z).applyQuaternion(q1).add(g.m.root.position); under.setMatrixAt(u++, m4.compose(v1, q1, v2.set(w, k, l))); }; if (g.K.model === "trike") { lay(0, 0.2, 1.3, 1.9, 0.75); lay(0, S.back, 0.16, 0.42, 1); lay(0.53, S.front, 0.16, 0.42, 1); lay(-0.53, S.front, 0.16, 0.42, 1); } else { const w = g.K.model === "scooter" ? 0.26 : 0.14; lay(0, 0, 0.62, 1.7, 0.5); lay(0, S.back, w, 0.40, 1); lay(0, S.front, w, 0.40, 1); } } }
       under.count = u; under.instanceMatrix.needsUpdate = true; boat.update(N);
     },
-    dispose() { group.removeFromParent(); shade.removeFromParent(); light.length = 0; boat.dispose(); for (const g of all) { g.m.dispose(); g.one.root.visible = g.one.shade.visible = false; } under.dispose(); for (const m of made) m.dispose(); },
+    dispose() { group.removeFromParent(); shade.removeFromParent(); light.length = 0; for (const q of heard.values()) NOISY.delete(q); boat.dispose(); for (const g of all) { g.m.dispose(); g.one.root.visible = g.one.shade.visible = false; } under.dispose(); for (const m of made) m.dispose(); },
   }; if (import.meta.env.DEV) Object.assign(window, { __wheels: part }); /* (for tools/real/play.mjs) */ return part;
 }

@@ -45,6 +45,7 @@ command only (it breaks `bpy`).
   do, `deeds.ts` who does what where nothing is said, `things.ts` what they hold, `places.json` what stands round them), `play.ts` (walking, camera,
   talk shots), `air.ts` (birds, sounds), `street-life.ts` (music, voices, cars going by), `band.ts` (the trio under the
   kiosk: tune, instruments, hands; the tune is made up here).
+- `life/`: the small life: animals, wind in cloth, smoke, a kite, a fountain, bicycles, a rowing boat (`status/town-life*.md`; the animals' shapes: `python3 life.py ../../public/real`).
 - `cinematic.ts`: the switch in the game. `sample/`: the page to try it on.
 
 ## Where things come from
