@@ -118,7 +118,7 @@ const FRAG = (pc: boolean) => `
     /* foam in the light: heaps with blue shade between them */
     vec3 Nf = normalize(Ng - Tx * (hg.x + s.x) + Tz * -(hg.y + s.y));
     float fn = max(clamp(dot(Nf, uSun) * .62 + .38, 0., 1.), .5 * smoothstep(.02, .3, tip) * clamp(-dot(Nf, uSun), 0., 1.)), cav = mix(1., smoothstep(.02, .62, heap), boil * .8); vec3 snow = vec3(1.18, 1.30, 1.42) * (uSunC * fn * sunV * mix(.62, 1., cav) + skyA * vec3(1.05, 1.2, 1.25) * ao * mix(.5, 1.05, cav)) * .3183 * 1.02; snow = mix(snow, snow * vec3(.70, .93, .95) + inner * .25, (1. - thick) * .55); snow += vec3(.02, .10, .10) * (1. - cav) * boil;
-    float bubble = mix(1., .82 + .3 * f2.g, .8 * (1. - boil)); vec3 col = mix(water, snow * bubble, clamp(white, 0., 1.));
+    float bubble = mix(1., .60 + .42 * f2.b + .26 * f2.g, (1. - .75 * boil) * mix(.95, .6, thick)); vec3 col = mix(water, snow * bubble, clamp(white, 0., 1.));
     /* the edge on the sand */
     float lap = .017 * sin(vW.x * .61 + sin(vW.x * .23) * 1.9 + uT * .06) + .010 * sin(vW.x * 1.83 + sin(vW.x * .7) * 1.2 - uT * .11), ed = max(0., deep - .006 + lap * smoothstep(-75., -71.5, vW.z)); float shore = smoothstep(-77., -72., vW.z), rim = (1. - smoothstep(.0, .07, ed)) * shore; float sf = cover(rim * .85, pat, .12); col = mix(col, vec3(1.12, 1.22, 1.3) * (uSunC * .62 + skyA) * .3183, sf * .85); white = max(white, sf);
     float alpha = max(max(white, 1. - exp(-look * 1.15)), F); alpha = mix(alpha, 1., smoothstep(4., 7.5, off)); alpha = max(alpha, thin); alpha *= mix(1., smoothstep(.0, .03, ed), shore * (1. - wave * step(.05, hk)));
