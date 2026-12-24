@@ -317,7 +317,11 @@ export function materials(L: Look): (name: string) => THREE.Material {
 /** Glass one sees through: a bus shelter's back, the lighthouse's lantern. */
 export const paneMaterial = (L: Look, clean = false): THREE.Material => looseMaterial(L, { color: "#e6f0ec", roughness: 0.04, transparent: true, opacity: clean ? 0.07 : 0.17, depthWrite: false, envMapIntensity: 1.3, side: THREE.DoubleSide }, undefined, clean ? "pane-clean" : "pane");
 /** The walls of a bottle or a jug: thicker than a window's glass, so one sees them against anything; their colour is the shape's own. */
-export const vesselMaterial = (L: Look): THREE.Material => looseMaterial(L, { color: "#ffffff", roughness: 0.08, transparent: true, opacity: 0.4, depthWrite: false, envMapIntensity: 1.6, side: THREE.DoubleSide }, undefined, "pane-vessel");
+export const vesselMaterial = (L: Look): THREE.Material => looseMaterial(L, { color: "#ffffff", roughness: 0.08, transparent: true, opacity: 0.4, depthWrite: false, envMapIntensity: 1.6, side: THREE.DoubleSide }, (sh) => {
+  // (its own colour from the shape; clear where one looks straight through it, thicker towards its rim, as round glass is)
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 color; varying vec3 vOwn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOwn = color.rgb;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOwn;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vOwn;").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\ndiffuseColor.a = mix(.20, .74, pow(1. - abs(dot(normalize(vViewPosition), normal)), 1.7));");
+}, "pane-vessel");
 
 /** Things that move or are drawn many times (leaves, the taxis, people): lit by the surroundings' picture. */
 export function looseMaterial(L: Pick<Look, "tier">, p: THREE.MeshPhysicalMaterialParameters & { physical?: boolean }, edit?: (sh: THREE.WebGLProgramParametersWithUniforms) => void, key = "") {
