@@ -26,11 +26,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room police | `room-police.jpg` | review-14 | 6.9 | 4 |  | the counter's glass is only a frame; the town's plan hangs where the photograph has a cork board full of papers |
 | town station platform | `town-station.jpg` | town-4 | 7.3 | 4 | 21:24 | no spots of sun on the floor (no tree before the bays); the coach is a plain white box |
 | town Las Palmas, south |  | town-4 | 7.4 | 4 |  | lawns across from the station are empty; walls beside the shop a little flat; new coach ends and hydrants wait for their light |
-| town pharmacy, clinic, side streets |  | town-4 | 6.0 | 3 | 21:31 |  |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 7.9 | 3 |  | the machines are very clean, scratches at the edges |
-| town Las Palmas, south |  | town-4 | 6.0 | 3 | 21:21 |  |
 | town pharmacy, clinic, side streets |  | town-4 | 6.9 | 4 |  | the pharmacy's shutters and cornice are still one flat green; nobody goes in or out |
-| game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 6.0 | 2 | 21:07 |  |
 | game lotería |  | review-13, review-15 | 6.0 | 2 | 21:30 |  |
 | game cinema |  | review-13, review-15 | 7.2 | 4 |  | the front row's seats are nearly black during the film; the walls beside the screen are bare |
 | game photo walk |  | review-13, review-15 | 6.8 | 3 |  | on the way the town is bright now, the frame only a hint; the card at the top covers a third of a phone; nobody holds a camera |
@@ -50,6 +47,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town Sofía's house | `town-sophie.jpg` | town-4 | 7.4 | 4 |  | no spots of sun on the pavement; leaves over the street large and few |
 | game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 |  |  |
 | ruins |  | cenote, first-minutes | 6.5 | 2 | 21:43 |  |
+| game taxi ride, desert road |  | review-13, review-15 | 6.5 | 2 | 21:44 |  |
+| ruins |  | cenote, first-minutes | 6.5 | 2 |  |  |
 | title page, loading |  | cenote, first-minutes | 6.5 | 2 |  |  |
 | room car-rental | `room-car-rental.jpg` | review-14 | 7.4 | 4 |  | posters and leaflets are flat pictures; the street behind the blind |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 7.4 | 4 |  | the large lampshades glow too evenly, no weave; no flowers on the front table |
