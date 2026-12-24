@@ -39,7 +39,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room threads | `room-threads.jpg` | review-14 | 8.2 | 5 |  | colours checked beside the photograph at 1:08, all within a few steps; women's dresses are skirts and tops, folded guayaberas have no collars |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 |  | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |
 | town taxi stand | `town-taxi.jpg` | town-4 | 8.2 | 6 |  | seen on the phone's tier: the thatch lies in even rows; fewer spots of sun on the cars than on the photograph; no yellow box lines on the asphalt |
-| town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 |  | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
+| town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 | 01:53 | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.1 | 5 | 01:50 | trees at the park's corner with large leaves; the pink car itself only drives by |
 | town gas station | `town-gas.jpg` | town-4 | 8.2 | 7 |  | its slabs greyer and the shop's walls cleaner since 1:55 (new light to come); trunks paler than theirs; the parked car mirrors the sky under the roof |
 | town police, by the square | `town-police.jpg` | town-4 | 8.2 | 5 |  | the slabs are three times as large as the pavers beside them; window frames brighter red than the photograph's; nobody walks there close to |
