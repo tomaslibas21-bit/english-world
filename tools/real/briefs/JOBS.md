@@ -81,7 +81,7 @@ put together. Share what is finished in small steps, begin nothing after 0:30 th
 | Movement 3: start, stop, turn, take off, land | `review-16.md` A | done, 24 Dec 20:58 |
 | Movement 4: arms, hands, eyes, hair and cloth while they move | `review-16.md` B | done, 24 Dec 21:04 |
 | Games, third round A: billiards | `review-17.md` A | done, 24 Dec 21:14 |
-| Games, third round B: barista | `review-17.md` B | taken, 24 Dec 21:03 |
+| Games, third round B: barista | `review-17.md` B | done, 25 Dec 0:15 |
 | Games, third round E: surfing, fourth round | `review-17.md` E | done, 24 Dec 21:32 |
 | Games, third round C: gym | `review-17.md` C | done, 24 Dec 21:20 |
 | Games, third round D: karaoke and arcade | `review-17.md` D | done, 24 Dec 21:30 |
