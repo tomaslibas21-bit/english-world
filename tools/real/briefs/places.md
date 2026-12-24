@@ -14,7 +14,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.3 | 6 |  | the shirt is bluer and smoother than on the photograph; the machines' edges are without chips |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.1 | 5 |  | water a little more cyan than on the photograph; the players are small in the picture, the camera stands higher |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
-| room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
+| room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 | 01:03 | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.2 | 5 |  | seen with its last light at 0:23: people at the tables a little stiff, the counter without cut mouldings |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
@@ -36,7 +36,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.1 | 5 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood; the picture has less depth of colour |
 | room office | `room-office.jpg` | review-14 | 8.2 | 6 |  | the last light has to arrive; the rucksack under the high table is plain; the floor mirrors less than in the photograph; the name's letters a little ragged from far off |
-| room threads | `room-threads.jpg` | review-14 | 8.1 | 4 |  | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
+| room threads | `room-threads.jpg` | review-14 | 8.1 | 4 | 01:03 | the wall of threads is darker than the photograph's curtain; one garment beside the other a little flat; the new light has to arrive |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 |  | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |
 | town taxi stand | `town-taxi.jpg` | town-4 | 8.1 | 5 |  | the trees across the road have large leaves; the thatch lies in even rows; fewer spots of sun on the cars than on the photograph |
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 |  | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
@@ -48,8 +48,8 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
 | ruins |  | cenote, first-minutes | 8.0 | 3 |  | the stela's top edge still a little like a lid; grass blades near the camera even in height |
 | title page, loading |  | cenote, first-minutes | 8.1 | 4 |  | pictures taken anew 24 Dec 22:20 (veil.mjs again when sky or town change); on a phone the words stand on a plain dark field |
-| room car-rental | `room-car-rental.jpg` | review-14 | 8.3 | 6 |  | the bricks overhead larger than on the photograph; the stand's leaflets lie dark |
-| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.3 | 6 |  | the shelf behind the counter less full; the table's top paler and with fewer marks |
+| room car-rental | `room-car-rental.jpg` | review-14 | 8.3 | 6 | 01:03 | the bricks overhead larger than on the photograph; the stand's leaflets lie dark |
+| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.3 | 6 | 01:03 | the shelf behind the counter less full; the table's top paler and with fewer marks |
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
 | room museum | `room-museum.jpg` | review-14 | 8.2 | 6 |  | the stela's carving is coarser than on the photograph; the case in front stands as a grey block; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
