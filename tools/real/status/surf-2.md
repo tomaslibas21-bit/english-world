@@ -20,6 +20,7 @@ Done
 - **Camera that rides along**: from time to time in a long ride it stands on the wave's shoulder, never across the water's surface; on a phone held upright the learner stays in the picture.
 - **Films**: `tools/real/surf-film.mjs` (picture by picture, 4 s a picture with the town, 1280 x 720).
 - **Loading**: both people are built in small pieces (`breath()` in `surf/wet-hair.ts`), so the walk along the beach does not stop while the lesson loads. The longest piece that is left is compiling materials.
+- **The board stays in the water** while the wave sinks away under it (`ahead` in `surf/ride.ts`: height, nose and roll look a little ahead; before, it hung up to 10 cm in the air at the end of a ride).
 
 Numbers: phones 189,000 to 198,000 triangles without the town (limit 200,000); computers 600,000 in the ride, 1.4 million with the town. New to download: 97 KB (Nayeli's head).
 Every lesson page (beginner, advanced, his and hers) and the whole lesson inside the game (phone quality) ran through without an error.
