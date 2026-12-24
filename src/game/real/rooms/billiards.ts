@@ -52,7 +52,7 @@ export const billiards: RoomSpec = {
 
 /** The table: cloth with six real pockets, cushions, rails of parota with its diamonds, turned legs, and the lamp above its far half. */
 function table(R: RoomSet) {
-  const k = R.k, Y = FELT_Y, A = HALF_WIDTH, B = HALF_LENGTH, OX = A + 0.115, OZ = B + 0.115, r = 0.066, C = { tint: hex("#2b8059"), lm: 26 }, arc = (cx: number, cz: number, rad: number, a0: number, a1: number, n: number): P2[] => Array.from({ length: n + 1 }, (_, i): P2 => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * rad, cz + Math.sin(a) * rad]; }), H = Math.PI / 2;
+  const k = R.k, Y = FELT_Y, A = HALF_WIDTH, B = HALF_LENGTH, OX = A + 0.115, OZ = B + 0.115, r = 0.066, C = { tint: hex("#33705a"), lm: 26 }, arc = (cx: number, cz: number, rad: number, a0: number, a1: number, n: number): P2[] => Array.from({ length: n + 1 }, (_, i): P2 => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * rad, cz + Math.sin(a) * rad]; }), H = Math.PI / 2;
   const felt: P2[] = [...arc(A, B, r, H * 3, H * 2, 6), ...arc(-A, B, r, H * 4, H * 3, 6), ...arc(-A, 0, r, H, -H, 8), ...arc(-A, -B, r, H, 0, 6), ...arc(A, -B, r, H * 2, H, 6), ...arc(A, 0, r, H * 3, H, 8)]; k.poly("cloth", [0, Y, 0], [1, 0, 0], [0, 0, -1], felt, [], { ...C, noCast: true });
   for (const s of [-1, 1]) { k.box("cloth", 0, Y - 0.02, s * (B + 0.012), A * 2 - 0.13, 0.0195, 0.026, { ...C, lm: 3, noCast: true }); for (const t of [-1, 1]) k.box("cloth", s * (A + 0.012), Y - 0.02, (t * B) / 2, 0.026, 0.0195, B - 0.135, { ...C, lm: 3, noCast: true }); }
   // cushions: from the nose up and back to the rail, their ends cut on the slant

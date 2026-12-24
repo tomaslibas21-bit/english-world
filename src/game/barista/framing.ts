@@ -7,13 +7,18 @@ export const COUNTER_SEAT = new Vector3(-1.12, 0, -1.95);
 export const MIA_ASIDE = new Vector3(2.32, 0, -1.06);
 export const MIA_INTRO = new Vector3(1.61, 0, -4.12);
 
+/** Another counter's own shots of the same places (real/games/marks.ts); empty: the ones below. */
+export const COUNTER_VIEW: { welcome?: () => Shot; work?: () => Shot; edges?: (compact: boolean) => CounterFrame } = {};
+
 /** See both sides of the counter from the open aisle at its east end. */
 export function welcomeShot(): Shot {
+  if (COUNTER_VIEW.welcome) return COUNTER_VIEW.welcome();
   return { pos: new Vector3(3.56, 2.48, -0.48), look: new Vector3(-0.56, 1.13, -2.92) };
 }
 
 /** Just ahead of the learner's shoulder, over the staff side of the counter. */
 export function counterShot(player: Vector3, playerHeight: number): Shot {
+  if (COUNTER_VIEW.work) return COUNTER_VIEW.work();
   const pos = player.clone().add(new Vector3(-0.41, playerHeight + 0.08, 0.46));
   const look = COUNTER_SEAT.clone();
   look.y = pos.y - Math.tan(26 * Math.PI / 180) * Math.hypot(pos.x - look.x, pos.z - look.z);
@@ -36,6 +41,7 @@ function servingEdges(at: Vector3, pastry: boolean) {
 }
 
 export function counterDetails(customerHeight: number, miaHeight: number, close = false, pastry = true): CounterFrame {
+  if (COUNTER_VIEW.edges) return COUNTER_VIEW.edges(close);
   const display = CEIBA_PASTRY_TRAY;
   const counterEdge = EDITION.id === "es" ? [-0.5, 0.5].flatMap((side) =>
     [-0.5, 0.5].map((depth) => new Vector3(display.x + side * display.width, display.y, display.z + depth * display.depth))) : [];

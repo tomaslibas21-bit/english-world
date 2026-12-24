@@ -32,9 +32,9 @@ export class Talkers {
     let far = -1; const reach = p.sit ? 0.62 : 0.72; this.room.group.updateMatrixWorld(true); let y = top(reach); if (y === null) return null; for (let z = reach; z > 0.16; z -= 0.08) { const h = top(z); if (h === null) break; far = z; y = Math.min(y, h); /* (not the saucer that stands on it) */ } let off = far - 0.08; for (let i = 0; i < 5; i++) { const z = (far + off) / 2; if (top(z) === null) off = z; else far = z; } return { y, z: Math.max(0.24, far) };
   }
   /** `me`: the learner's eyes; `chat`: whom they talk with. */
-  update(dt: number, cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3, actors: Speaker[], chat: string | null) {
+  update(dt: number, cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3, actors: Speaker[], chat: string | null, /** somebody else moves these just now */ not?: ReadonlySet<string>) {
     if (!this.all.size) return; this.n++; view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let i = 0;
-    for (const [id, o] of this.all) {
+    for (const [id, o] of this.all) { if (not?.has(id)) continue;
       const { n } = o, a = actors.find((q) => q.id === id); i++; if (!a && actors.length) { n.root.visible = false; continue; } if (a) { n.root.position.set(a.ch.root.position.x, 0, a.ch.root.position.z); n.root.rotation.y = a.ch.root.rotation.y; } const mine = chat === id, off = Math.hypot(me.x - n.root.position.x, me.z - n.root.position.z), near = mine || off < 2.6;
       const says = (a?.ch.talking ?? 0) > 0, w = a?.ch.mouthOpen ?? 0, q = a?.ch.vowel?.() ?? 0.4, L = o.live; L.open[0] = w * 0.95; L.loud[0] = w; L.round[0] = w * q * 0.8; L.wide[0] = w * (1 - q) * 0.7; L.teeth[0] = w * (1 - q) * 0.35; if (says !== o.says) { o.says = says; n.say(says ? L : null, () => 0); }
       ball.center.copy(n.root.position).setY(0.9); n.root.visible = view.intersectsSphere(ball); o.t += dt; if (!n.root.visible) continue;

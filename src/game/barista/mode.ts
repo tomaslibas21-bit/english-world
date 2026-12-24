@@ -47,6 +47,13 @@ export type ServingDrag = "move" | "release" | "cancel";
 const GRIP = new THREE.Vector3(-0.135, 0.18, 0.018);
 
 type Actor = { ch: GameCharacter; path: THREE.Vector3[]; idleYaw: number; serving?: THREE.Group; leaving?: boolean };
+/** What another drawing of the shift needs to know of it (real/games/barista.ts). It only reads. */
+export interface BaristaView {
+  step: BaristaShift["step"]; index: number; built: BaristaShift["built"]; /** the cup's way from the work place (0) to the customer (1) */ slide: number; /** they have it in their hands */ taken: boolean;
+  /** what the till shows (cents) */ price: number | null; /** who is served now; everybody at the counter with their figure, `leaving` with what they bought */ customer: string; people: { id: string; ch: GameCharacter; way: readonly THREE.Vector3[]; rot: number; leaving: boolean }[];
+}
+/** Where the cup, the customer and Mia have their places: the other drawing has a different counter. */
+export const BARISTA_MARKS = { cup: CUP_AT, served: CUP_SERVED, seat: COUNTER_SEAT, aside: MIA_ASIDE, intro: MIA_INTRO };
 type RoomHost = {
   room(): THREE.Group | null;
   mia(): GameCharacter | undefined;
@@ -134,6 +141,16 @@ class BaristaMode implements GameMode {
 
   get active() { return this.run !== null; }
   get offering() { return this.offered; }
+  view(): BaristaView | null {
+    const run = this.run;
+    if (!run) return null;
+    const { shift, serving } = run, id = (actor: Actor) => (actor === run.mia ? npc : actor.ch.root.name.slice("barista-".length));
+    return {
+      step: shift.step, index: shift.index, built: shift.built, taken: run.contact, price: useBarista.getState().price, customer: id(run.customer),
+      slide: serving && !run.contact ? THREE.MathUtils.clamp((serving.position.z - CUP_AT.z) / (CUP_SERVED.z - CUP_AT.z), 0, 1) : run.contact ? 1 : 0,
+      people: run.actors.map((actor) => ({ id: id(actor), ch: actor.ch, way: actor.path, rot: actor.idleYaw, leaving: !!actor.leaving })),
+    };
+  }
   offerLine() { return this.offered ? useBarista.getState().line : null; }
   available() { return sitProgress(useStore.getState().progress, situation).completions > 0; }
 

@@ -20,6 +20,8 @@ export interface PieceOpts {
   noCast?: boolean;
   /** too far for the live sun's shadows: the light map holds its sunlight too */
   far?: boolean;
+  /** drawn as a mesh of its own of this name, so that it can be put away (a game's scene needs its place) */
+  part?: string;
   /** a small part: only drawn when near */
   fine?: boolean;
   /** seen from the other side (the rows run left) */
@@ -202,7 +204,7 @@ export class Kit {
   /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`; `lean`: curved ones with fewer points. */
   build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
-    for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
+    for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, all] of by) { const ps = lean ? all.map((p) => thinner(p)) : all;
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
@@ -224,7 +226,7 @@ export class Kit {
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true));
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("uv1", new THREE.BufferAttribute(lm, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
-      const head = k.split("@")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
+      const head = k.split("@")[0].split("#")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
       mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
       g.add(mesh);
     }
