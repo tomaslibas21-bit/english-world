@@ -4,7 +4,7 @@ import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
 import { BLOOMS, CLIMBERS, planter, washing } from "./buildings";
 import { airs, at, bench, cooler, inShade, pipe, tank } from "./parts";
-import { ground } from "./patina";
+import { ground, spot } from "./patina";
 import { lot, type Lot } from "./plan";
 import { TOWN_POTS } from "./props";
 import { aerial, bike, carton, chest, crate, disc, gas, jug, lantern, mend, meter, paper, price, rods, scooter, spout, stool, trike } from "./things";
@@ -83,13 +83,22 @@ function salon(k: Kit) {
 }
 // ---------------------------------------------------------------------------------------------- the pharmacy
 function pharmacy(k: Kit) {
-  const G = hex("#b3c492"), T = hex("#4c7a5e");
+  const G = hex("#aeb49a"), T = hex("#5a7a68"), BARE: RGB = [1.02, 0.9, 1.0]; // (`BARE`: where the paint is off one sees the plaster, sand-coloured)
+  /** paint gone at a wall's foot: from, width, height, over the plinth or on it */
+  const off = (x: number, w: number, h: number, low = false) => spot(k, "flake", x, low ? 0.04 : 0.47, w, h, { seed: x * 3 + w, k: 0.85, z: low ? 0.058 : 0.007, tint: low ? [1.75, 1.55, 1.6] : BARE });
   wall(k, "pharmacy", "front", (b) => { beside(k, b, 1.7, "Toma de presión", "sin costo", "#f2f7e8", "#2e5e3e", "#2e5e3e"); line(k, 0.8, 15.5, 3.72, 9); bench(k, 13.1, 0.62, 0, 0, T); bike(k, 3.0, 0, 2.9, 0.05, "#d8573c", { lean: 0.1, load: "crate", bag: "#f4efe2" }); });
   // (its eastern wall, on the way from the side street)
-  wall(k, "pharmacy", "left", () => { paper(k, 6.4, 2.25, 5.6, 1.9, "Farmacia del Puerto", "medicinas · perfumería · fotos", "#2e5e3e", "#f6f3d8", 0.012); service(k, 11.4, T, "Entregas"); meter(k, 12.9, 1.35, 3.6); line(k, 0.6, 13.4, 3.78, 8); for (const x of [4.6, 8.2]) wallLamp(k, x, 3.42, T); spout(k, 3.4, 6.35); spout(k, 10.6, 6.35); vent(k, 1.6, 0.6); mend(k, 1.9, 2.2, 1.1, 0.9, 27, mul(hex("#b4c987"), 1.75)); });
-  wall(k, "pharmacy", "right", () => { cooler(k, 9.6, 3.2); service(k, 3.4, T); gas(k, 5.0, -0.01, 0.3, 1); mend(k, 8.0, 1.9, 1.5, 1.0, 28, mul(hex("#b4c987"), 1.75)); line(k, 0.6, 13.4, 3.78, 8); pipe(k, 13.6, 6.5, G); vent(k, 11.6, 0.6); climber(k, 7.2); });
+  wall(k, "pharmacy", "left", () => { paper(k, 6.4, 2.25, 5.6, 1.9, "Farmacia del Puerto", "medicinas · perfumería · fotos", "#2e5e3e", "#f6f3d8", 0.012); service(k, 11.4, T, "Entregas"); meter(k, 12.9, 1.35, 3.6); line(k, 0.6, 13.4, 3.78, 8); for (const x of [4.6, 8.2]) wallLamp(k, x, 3.42, T); spout(k, 3.4, 6.35); spout(k, 10.6, 6.35); vent(k, 1.6, 0.6);
+    // (years of rain under the two spouts, down over the band; a cinema's old advertisement shows through; paint off at the foot; hands at the door; what people stick up)
+    for (const [x, w] of [[3.4, 0.62], [10.6, 0.74]]) { spot(k, "streak", x - w / 2, 3.86, w, 2.4, { seed: x, k: 0.5, z: 0.009 }); spot(k, "streak", x - w * 0.7, 1.5, w * 1.4, 2.1, { seed: x + 4, k: 0.42, z: 0.009 }); } spot(k, "ink", 0.35, 1.45, 2.9, 1.5, { n: 2, seed: 5, k: 0.95, tint: [0.62, 0.68, 0.74] }); spot(k, "rust", 6.0, 1.9, 0.5, 0.5, { seed: 8, k: 0.5, z: 0.016 });
+    off(0.5, 1.3, 0.42); off(9.75, 0.8, 0.3); off(12.2, 1.55, 0.5); off(3.0, 0.7, 0.22, true); off(9.4, 0.9, 0.3, true); off(12.7, 0.6, 0.24, true); spot(k, "hands", 11.75, 0.75, 0.55, 0.8, { k: 0.75, z: 0.064 }); spot(k, "hands", 10.7, 0.6, 1.5, 1.7, { k: 0.4 }); spot(k, "crack", 9.3, 4.0, 0.7, 2.3, { seed: 14 });
+    paper(k, 10.22, 1.62, 0.3, 0.42, "Se renta", "984 555 0148", "#efe9d8", "#7a2f22", 0.008); paper(k, 9.86, 1.72, 0.34, 0.48, "Baile", "sábado · 9 pm", "#e0a63c", "#4a1c2e", 0.007); paper(k, 9.93, 1.2, 0.26, 0.36, "Se busca", "Canela · perrita café", "#f4f1ea", "#26302c", 0.01);
+    // (cement from the wall to the pavement, in slabs, where goods come in and whoever works here leaves the scooter)
+    for (const [x, w] of [[10.85, 1.5], [12.4, 1.5], [13.58, 0.8]]) for (const [z, d] of [[0.72, 0.6], [1.56, 1.04], [2.44, 0.7]]) k.box("concrete", x, -0.03, z, w - 0.02, 0.042, d - 0.02, { tint: [0.92 - (x % 1) * 0.12, 0.9 - (x % 1) * 0.12, 0.86 - (x % 1) * 0.12], lm: 6, bevel: 0.006, skip: "b" }); ground(k, "spots", 12.7, 0.95, 1.5, 1.2, { y: 0.0145, seed: 6, tint: [0.45, 0.43, 0.41], k: 0.8 });
+    scooter(k, 13.0, 0.012, 0.72, 0.06, "#8a2f2c", "P4F 7T"); carton(k, 10.1, -0.005, 0.34, 0.46, 0.34, 0.38, 0.12, hex("#b48a5a")); carton(k, 10.14, 0.335, 0.33, 0.38, 0.28, 0.32, -0.16, hex("#c4a273")); crate(k, 9.55, -0.005, 0.36, hex("#2f6fa8"), hex("#e9e4d6"), 0.05); });
+  wall(k, "pharmacy", "right", () => { cooler(k, 9.6, 3.2); service(k, 3.4, T); gas(k, 5.0, -0.01, 0.3, 1); mend(k, 8.0, 1.9, 1.5, 1.0, 28); line(k, 0.6, 13.4, 3.78, 8); pipe(k, 13.6, 6.5, G); vent(k, 11.6, 0.6); climber(k, 7.2); off(1.1, 1.3, 0.5); off(5.5, 0.8, 0.34); off(11.0, 1.2, 0.4); off(1.9, 0.8, 0.28, true); off(4.4, 0.6, 0.24, true); spot(k, "hands", 2.7, 0.6, 1.5, 1.6, { k: 0.45 }); spot(k, "crack", 1.6, 1.9, 0.6, 1.7, { seed: 23, k: 0.5 }); for (const x of [1.0, 6.1]) spot(k, "streak", x, 4.4, 0.8, 1.9, { seed: x, k: 0.42, z: 0.009 }); });
   wall(k, "pharmacy", "back", () => { sink(k, 5.2); pipe(k, 0.3, 6.5, G); pipe(k, 15.7, 6.5, G); wallLamp(k, 9.0, 2.5); cooler(k, 13.8, 3.0); for (let i = 0; i < 6; i++) carton(k, 10.4 + (i % 3) * 0.55, i > 2 ? 0.4 : -0.005, 0.36, 0.48, 0.4, 0.4, i * 0.09, hex(i % 2 ? "#c9a878" : "#b48a5a")); dry(k, 1.4, 5.0, 3.0, 61); line(k, 0.5, 15.5, 3.76, 9); });
-  wall(k, "pharmacy", "front", (b) => { ground(k, "sun", 8, 1.95, 18, 3.6, { y: 0.0065, seed: 5, n: 0.3 }); inShade(k, b, [1.5, 1.42, 1.2]); });
+  wall(k, "pharmacy", "front", (b) => { ground(k, "sun", 8, 1.95, 18, 3.6, { y: 0.0065, seed: 5, n: 0.3 }); inShade(k, b, [1.42, 1.38, 1.25]); off(5.95, 0.36, 0.3); off(9.7, 0.4, 0.26); off(1.2, 1.0, 0.3, true); off(5.2, 0.7, 0.24, true); off(10.6, 1.1, 0.32, true); });
   wall(k, "pharmacy", "roof", () => { aerial(k, 12.4, 0, -4, 0.2); rods(k, 15.4, 0, -13.3, 46); rods(k, 0.6, 0, -13.3, 47); });
 }
 // ---------------------------------------------------------------------------------------------- the north side
