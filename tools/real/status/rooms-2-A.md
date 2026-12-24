@@ -11,3 +11,8 @@ posts dark and salty at the foot; sauces, napkins and a QR menu on the tables, t
 
 **The market: done** (7.5 in the review). New: `rooms/puestos.ts`: a table with sweets from Yucatán (`sweets`: coconut sweets, seed bars, tamarind, meringues, jars), a corn cart with a parasol (`corncart`), a pocket `calculator`, water on the floor (`puddle`). At Licha's fruit cut open, bags on a roll, a stool, empty
 crates, fruit that rolled away; by the juices a mat, a drain, a wet floor with its sign, a mop; iron columns with the paint knocked off; extinguisher, way out, evacuation plan, meters, notices of the stallholders, fans. `reach.mjs` ok.
+
+**The billiard bar (Cantina La Buchaca): done** (7.5 in the review). Darker and older: walls the colour of tobacco, a brown ceiling, wooden slats half down in the windows, the green lamps 1.2 m over the cloth; claret, ochre and green floor tiles; last Thursday's scores in chalk, photographs of players since 1974,
+till, tip jar, cold cabinet, crates, holes and chips round the dartboard, hand prints of blue chalk by the cues, fuse box, notices, broom. The pockets of the table are closed behind (one saw the floor through them). `reach.mjs` ok; the match's camera still sees the whole table under the lamps.
+
+Tool: `tools/real/weigh_room.ts` says which function makes how many triangles, computer and phone. Open: the market is still 250,000 triangles on phones (fruit 63,000).
