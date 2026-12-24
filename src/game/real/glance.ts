@@ -6,7 +6,7 @@ import { SUN, SUN_COLOR } from "./light";
 import { FAR } from "./materials";
 
 const white = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; })();
-const PALETTE = /^real-(pasta|pastaflor|talavera)$/;
+const PALETTE = /^real-(pasta|pastaflor|ajedrez|talavera)$/;
 function plain(m: THREE.Material, g: THREE.BufferGeometry, sun: number): THREE.ShaderMaterial {
   const s = m as THREE.MeshStandardMaterial, own = /^real-/.test(m.name), lit = (m as THREE.MeshBasicMaterial).isMeshBasicMaterial, pal = PALETTE.test(m.name), map = pal ? null : s.map;
   const o = new THREE.ShaderMaterial({ side: m.side, uniforms: {

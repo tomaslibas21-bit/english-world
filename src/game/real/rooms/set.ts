@@ -14,7 +14,7 @@ export interface Hole { x: number; y: number; w: number; h: number; /** how high
 export interface RoomSpec {
   id: string; /** which way the building looks in the town (plan.ts) */ face: Face; /** the ceiling's height */ h: number;
   /** the light map's size on computers (half of it on phones): 1024, or 2048 for the halls */ size?: number;
-  /** a room's own three colours and ground for `pasta`, `pastaflor`, `talavera` */ palettes?: Record<string, RGB[]>;
+  /** a room's own three colours and ground for `pasta`, `pastaflor`, `ajedrez` (first and last), `talavera` */ palettes?: Record<string, RGB[]>;
   /** how far the film's eye opens (4.2): higher = brighter */ exposure?: number; /** how bright the street is behind the windows (1.5; 1 = as when one stands in it) */ outside?: number;
   /** how much stronger the sky's light comes in than outdoors (5: as a photographer's lamp outside the window would help it) */ day?: number;
   /** the walls' sides through which one sees out, and how far off the houses there are (m) */ views?: Partial<Record<Side, number>>;
