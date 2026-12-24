@@ -162,8 +162,8 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
         else F *= 1.3;
         // the mirror: each pane sits a little differently in its frame, and old glass is not quite flat
         float s = vBar.x * 50. + cell.x * 3.1 + cell.y * 7.7; vec3 m = normalize(n + tx * ((gh(s) - .5) * .022 + .004 * sin(W.y * 2.1 + s)) + vec3(0., 1., 0.) * ((gh(s + 5.) - .5) * .016 + .003 * sin(W.x * 2.6 + s)));
-        vec3 r = reflect(e, m); if (dot(r, n) < .01) r = normalize(r + n * (.01 - dot(r, n))); gFine = px; gFrom = vW; /* (a platform's wide roof: the eye is used to its shade there, so the bright street stands clearly in the panes, over a dark hall; and the trees across are seen in them higher up than the roof's edge would really let them) */ bool wide = vRoof.y > 4.2 && vRoof.x < 5.; /* (the market's hall is open to the street: hardly a mirror, only what one sees behind it) */ if (li >= 0 && W.z > 15.) F *= .1; else if (wide) { c *= .55; F = .16 + .84 * pow(1. - cs, 3.2); }
-        vec3 g = mirror(vW, r, n, wide ? vec2(0.) : vRoof); outgoingLight = mix(c, g, clamp(F, 0., 1.));
+        vec3 r = reflect(e, m); if (dot(r, n) < .01) r = normalize(r + n * (.01 - dot(r, n))); gFine = px; gFrom = vW; /* (a platform's wide roof: the eye is used to its shade there, so the bright street stands clearly in the panes, over a dark hall; and the trees across are seen in them higher up than the roof's edge would really let them) */ bool wide = vRoof.y > 4.2 && vRoof.x < 5. && vW.y < vRoof.x; /* (the market's hall is open to the street: hardly a mirror, only what one sees behind it) */ if (li >= 0 && W.z > 15.) F *= .1; else if (wide) { c *= .55; F = .16 + .84 * pow(1. - cs, 3.2); }
+        vec3 g = mirror(vW, r, n, wide ? vec2(0.) : vRoof); /* (high windows look up into the palms' heads and the crowns across, not into an even blue: leaves with the sky between them, in each window another part of a tree, in some hardly any) */ if (vW.y > 3.6 && !wide && r.y > .02) { vec2 u = vec2(dot(r, tx), r.y) * 5. + gh(floor(vBar.x) * 3.3 + 1.7) * 40. + vW.xz * .16; float many = .46 + .13 * gh(vBar.x * 17.3 + 2.), l = mn1(u) * .55 + mn1(u * vec2(3.1, 4.3) + 7.) * .28 + mn1(u * vec2(9., 14.) + 3.) * .17, k = smoothstep(many - .035, many + .035, l); g = mix(vec3(.045, .070, .022) * (.6 + 2.2 * mn1(u * 11.) * mn1(u * 3.7 + 5.)), g * .75, k); } if (vW.y > 3.9 && !wide) { c = mix(vec3(dot(c, vec3(.33))), c, .35) * .55; F *= 1.5; } /* (from the street one sees little more than a dark ceiling up there, and more of the trees) */ outgoingLight = mix(c, g, clamp(F, 0., 1.));
         // bars and frame: a black seal along them, and their shade on the glass
         if (vBar.y > .5) { float X = max(W.z - .09, .1) / vBar.y, x = abs(W.x - .045 - X * clamp(floor((W.x - .045) / X + .5), 0., vBar.y)), Y = vBar.z, y = abs(W.y - .035 - Y * clamp(floor((W.y - .035) / Y + .5), 0., floor(vBar.w * .5))); float d = min(x, y) - .035; outgoingLight *= mix(.06, 1., smoothstep(.006, .010, d)) * (.72 + .28 * smoothstep(.0, .07, d)); }
         if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b >= 0.)) outgoingLight = vec3(.02); // (never a point without a colour: one of them in the picture that everything shiny mirrors, and the whole town is black)
@@ -171,6 +171,6 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => "real:glass5" + L.tier + !!L.field; m.name = "real-glass";
+  m.customProgramCacheKey = () => "real:glass6" + L.tier + !!L.field; m.name = "real-glass";
   return m;
 }
