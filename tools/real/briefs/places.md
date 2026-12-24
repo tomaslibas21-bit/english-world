@@ -17,7 +17,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.1 | 5 | 00:37 | the last light has to arrive (new shapes at 0:20); the bulbs at the mirrors read as white dots, on the photograph they glow warm; sun falls on the bottles in front too brightly |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.2 | 5 |  | seen with its last light at 0:23: people at the tables a little stiff, the counter without cut mouldings |
-| room visitor-center | `room-visitor-center.jpg` | review-14 | 8.1 | 7 |  | the model's houses are blocks beside the photograph's; the town's plan is plainer; narrow boards on the walls with dark joints; the new light has to arrive |
+| room visitor-center | `room-visitor-center.jpg` | review-14 | 8.1 | 7 | 00:39 | the model's houses are blocks beside the photograph's; the town's plan is plainer; narrow boards on the walls with dark joints; the new light has to arrive |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.2 | 7 |  | the floor mirrors its lamps less; goods paler than theirs; the new light has to arrive |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.2 | 6 |  | Natalia pale beside the photograph, their clothes smoother; the last light has to arrive |
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
