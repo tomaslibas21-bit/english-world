@@ -57,6 +57,9 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 const norm = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
+/** Woods: their grain runs along the longer side of a piece, unless it says otherwise (`rot`), and each piece is cut from another board (`off`). */
+const GRAINED = new Set(["wood", "drift"]), chance = (p: V3): [number, number] => { const f = (a: number, b: number, c: number) => { const s = Math.sin(p[0] * a + p[1] * b + p[2] * c) * 43758.5453; return Math.round((s - Math.floor(s)) * 64) / 16; }; return [f(12.99, 78.23, 37.72), f(39.35, 11.14, 83.16)]; };
+
 /** Random numbers that come out the same every time (the light map belongs to these exact shapes). */
 export function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -126,13 +129,14 @@ export class Kit {
    *  run right and the next row is above. */
   grid(mat: string, rows: V3[][], o: PieceOpts = {}) {
     o = { ...this.opts, ...o };
+    const wooden = GRAINED.has(mat) && !o.uvs && !o.pic;
     if (o.sway?.dir) { const a = this.tf([0, 0, 0]), b = this.tf(o.sway.dir); o.sway = { ...o.sway, dir: norm(sub(b, a)) }; }
     const P = rows.map((r) => r.map((p) => this.tf(p))), n = P[0].length, m = P.length;
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], st: number[] = [], idx: number[] = [];
     const lu: number[] = new Array(n).fill(0), lv: number[] = new Array(m).fill(0);
     for (let i = 1; i < n; i++) { let a = 0; for (let j = 0; j < m; j++) a = Math.max(a, len(sub(P[j][i], P[j][i - 1]))); lu[i] = lu[i - 1] + a; }
     for (let j = 1; j < m; j++) { let a = 0; for (let i = 0; i < n; i++) a = Math.max(a, len(sub(P[j][i], P[j - 1][i]))); lv[j] = lv[j - 1] + a; }
-    const W = lu[n - 1] || 1e-3, H = lv[m - 1] || 1e-3, [ox, oy] = o.off ?? [0, 0];
+    const W = lu[n - 1] || 1e-3, H = lv[m - 1] || 1e-3, turn = o.rot ?? (wooden && H > W * 1.3), [ox, oy] = o.off ?? (wooden ? chance(P[0][0]) : [0, 0]);
     const closed = len(sub(P[0][0], P[0][n - 1])) < 1e-4 && len(sub(P[m >> 1][0], P[m >> 1][n - 1])) < 1e-4 && n > 3;
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       const a = P[j][i > 0 ? i - 1 : closed ? n - 2 : 0], b = P[j][i < n - 1 ? i + 1 : closed ? 1 : n - 1];
@@ -141,7 +145,7 @@ export class Kit {
       if (len(N) < 1e-9) { const jj = j === 0 ? 1 : m - 2; N = cross(sub(P[jj][Math.min(n - 1, i + 1)], P[jj][Math.max(0, i - 1)]), sub(d, c)); }
       if (len(N) < 1e-12) N = [0, 1, 0]; /* (a point where nothing is left of the surface: never without a direction) */ N = norm(N); if (o.flip) N = [-N[0], -N[1], -N[2]];
       pos.push(...P[j][i]); nor.push(...N);
-      if (o.rot) uv.push(lv[j] + ox, lu[i] + oy); else uv.push(lu[i] + ox, lv[j] + oy);
+      if (turn) uv.push(lv[j] + ox, lu[i] + oy); else uv.push(lu[i] + ox, lv[j] + oy);
       st.push(o.flat ? o.flat.at[i] : lu[i] / W, lv[j] / H);
       if (i < n - 1 && j < m - 1) { const q = j * n + i; if (o.flip) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
     }
@@ -160,9 +164,9 @@ export class Kit {
     for (const [a, b] of all) { a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
     const pts = all.map(([a, b]) => this.tf([p[0] + U[0] * a + Vv[0] * b, p[1] + U[1] * a + Vv[1] * b, p[2] + U[2] * a + Vv[2] * b]));
     const c0 = this.tf(p), cu = this.tf([p[0] + U[0], p[1] + U[1], p[2] + U[2]]), cv = this.tf([p[0] + Vv[0], p[1] + Vv[1], p[2] + Vv[2]]);
-    let N = norm(cross(sub(cu, c0), sub(cv, c0))); if (o.flip) N = [-N[0], -N[1], -N[2]]; const [ox, oy] = o.off ?? [0, 0];
+    let N = norm(cross(sub(cu, c0), sub(cv, c0))); if (o.flip) N = [-N[0], -N[1], -N[2]]; const wooden = GRAINED.has(mat) && !o.pic, turn = o.rot ?? (wooden && b1 - b0 > (a1 - a0) * 1.3), [ox, oy] = o.off ?? (wooden ? chance(c0) : [0, 0]);
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], st: number[] = [], idx: number[] = [];
-    all.forEach(([a, b], i) => { pos.push(...pts[i]); nor.push(...N); if (o!.rot) uv.push(b + ox, a + oy); else uv.push(a + ox, b + oy); st.push((a - a0) / (a1 - a0 || 1), (b - b0) / (b1 - b0 || 1)); });
+    all.forEach(([a, b], i) => { pos.push(...pts[i]); nor.push(...N); if (turn) uv.push(b + ox, a + oy); else uv.push(a + ox, b + oy); st.push((a - a0) / (a1 - a0 || 1), (b - b0) / (b1 - b0 || 1)); });
     const area = (t: number[]) => { const [A, B, C] = t.map((i) => all[i]); return (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); };
     for (const t of tri) idx.push(...(area(t) > 0 !== !!o.flip ? t : [t[0], t[2], t[1]]));
     this.pieces.push({ mat, pos, nor, uv: this.uvOf(o, uv, st), st, idx, w: a1 - a0, h: b1 - b0, o, x: 0, y: 0, pw: 0, ph: 0 });
