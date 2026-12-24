@@ -12,7 +12,7 @@ import { hex } from "./street";
 import { Cars, type Car } from "./taxi";
 import { PARKED } from "./town/plan";
 import { Traffic, drivers } from "./town/traffic";
-import { ZONES, type Kits, type Zone } from "./town/ground";
+import { ZONES, onRoad, type Kits, type Zone } from "./town/ground";
 import { makeSigns } from "./town/signs";
 import { AIRPORT_SIGNS, Detail, buildTown, townMeshes } from "./town/town";
 import { makePapel, makeWater } from "./town/water";
@@ -64,7 +64,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const cv = document.createElement("canvas"); drawPaint(cv, pc ? 53 : 34); const paint = new THREE.CanvasTexture(cv); paint.anisotropy = 8; paint.premultiplyAlpha = true;
   const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, SURFACES_USED), lightMap: null, lightScale: LIGHT_SCALE * 1.25, time, paint, paintAt: new THREE.Vector4(PAINT_AREA.x, PAINT_AREA.z, 1 / PAINT_AREA.w, 1 / PAINT_AREA.d) };
   const kits = buildTown(buildTrunks), group = new THREE.Group(); group.name = "real-stage"; group.add(townMeshes(kits, look, Object.fromEntries(ZONES.map((z, i) => [z, lights[i]])), 48));
-  const plants = buildPlants(tier, time), cars = new Cars(tier, [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c) })), ...drivers(tier)]), own = TAXIS.length + PARKED.length, traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); group.add(plants.group, cars.group, makeSigns(tier, AIRPORT_SIGNS), makePapel(tier, time));
+  const plants = buildPlants(tier, time), cars = new Cars(tier, [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c), y: onRoad(x, z) ? undefined : 0.146 })), ...drivers(tier)]), own = TAXIS.length + PARKED.length, traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); group.add(plants.group, cars.group, makeSigns(tier, AIRPORT_SIGNS), makePapel(tier, time));
   const sky = makeSky(clouds!); group.add(sky);
   scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.66, 0.74), 0.0031);
   const land = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#5d6b3a", roughness: 1, envMapIntensity: 0.3 })); land.position.set(35, -0.12, 281.4); group.add(land);

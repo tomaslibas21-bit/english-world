@@ -15,6 +15,7 @@ takes the `-s` ones, `rigo.bin`, `man.bin` or `woman.bin`).
 | Don Rigo | `python3 rigo.py rigo.npz .`, `python3 pack_rigo.py rigo.npz - ../../public/real`, `python3 skin_rigo.py rigo.npz ../../public/real 2048` |
 | The learner (man, woman) | `python3 hero.py man man.npz`, `python3 pack_hero.py man.npz MOCAP_DIR ../../public/real`, `python3 skin_hero.py man.npz ../../public/real` |
 | The townspeople | `HERO=dir python3 folk.py OUT_DIR [id …]` (`dir`: where the learner's `man-uv.npz` and `woman-uv.npz` are; `SHOW=dir` also takes pictures), `python3 pack_folk.py OUT_DIR MOCAP_DIR ../../public/real` |
+| Checks after moving anything | `python3 check_ground.py shapes` (bare ground), `node check_places.mjs` (people in the air or in the road, things in the roadway) |
 
 A part's light belongs to exactly that part's shapes: after a change in `town/*.ts`, `street.ts` or `buildTrunks`, bake
 the parts it touches again, or their surfaces show the wrong light. Leaves, cars and people can change freely.

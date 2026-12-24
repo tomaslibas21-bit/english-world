@@ -9,7 +9,7 @@ import { contactMaterial, contactShape, DIRECT, Pack, personMaterial, type Perso
 type N3 = [number, number, number];
 interface Lod { n: number; t: number; runs: N3[]; lo: N3; st: number }
 interface Figure { joints: N3[]; man: boolean; bases: N3[]; hands: N3[]; eye: number; tall: number; lod: Record<string, Lod> }
-interface Clip { n: number; sec: number; metres: number; q: Float32Array; m: Float32Array }
+interface Clip { n: number; sec: number; metres: number; q: Float32Array; m: Float32Array; /** how high the hips are in it */ low?: number }
 export type Hold = "cup" | "coconut" | "phone";
 /** One person's place. `rot`: which way they face (0 = +z); `seat`: how high they sit (m, above the ground); `lie`: on a lounger. */
 export interface Spot { who: string; x: number; z: number; rot: number; move: string; y?: number; seat?: number; lie?: boolean; size?: number; t?: number; arms?: number; hold?: Hold; /** one of the trio */ play?: Plays; /** only seen from so far off (m) */ beyond?: number; quiet?: boolean; wear?: { skin?: string; hair?: string; top?: string; bottom?: string }; /** a print on the top and on the bottom: 1 stripes, 2 flowers, 3 checks, 4 dots, 5 big leaves */ print?: [number, number, string]; /** a walk round: its corners, and how fast (m/s) */ way?: [number, number][]; v?: number; from?: number }
@@ -82,7 +82,7 @@ class One {
     if (walk) { const w = ss(0.12, 0.75, this.v); if (w < 1) this.sample(C.wait, this.t * 0.9, 1); if (w > 0) { this.go += (this.v * dt) / (walk.metres * this.size); this.sample(walk, this.go * walk.sec, w); } } else this.sample(C[s.move], this.t, 1);
     for (let b = 0; b < S; b++) B[b].quaternion.set(this.Q[b * 4], this.Q[b * 4 + 1], this.Q[b * 4 + 2], this.Q[b * 4 + 3]); B[0].position.set(this.rest[0].x + this.m[0], this.rest[0].y + this.m[1], this.rest[0].z + this.m[2]);
     const arms = s.arms ?? this.K.wide(s.who); if (arms && !s.lie) { B[7].quaternion.premultiply(qa.setFromAxisAngle(vc.set(0, 0, 1), arms)); B[15].quaternion.premultiply(qa.setFromAxisAngle(vc.set(0, 0, 1), -arms)); }
-    if (s.lie) this.lying(); else if (s.seat !== undefined) this.sitting(s.seat); else if (s.play) this.playing(s.play);
+    if (s.lie) this.lying(); else if (s.seat !== undefined) this.sitting(s.seat); else if (s.play) this.playing(s.play); else if (s.move === "ground") this.down();
     // they look at whoever comes near, then away again
     let want = 0, nod = 0, near = 0; if (me && !s.quiet) { const dx = me.x - this.x, dz = me.z - this.z, d = Math.hypot(dx, dz), a = turn(this.rot, Math.atan2(dx, dz)); near = ss(5.2, 3.2, d) * ss(1.65, 1.15, Math.abs(a)) * ss(0.35, 0.8, d) * (0.62 + 0.38 * Math.sin(this.t * 0.37 + this.x)); want = Math.max(-1.05, Math.min(1.05, a)); nod = Math.max(-0.3, Math.min(0.3, (this.f.eye * this.size + (s.seat !== undefined ? -0.42 : 0) - 1.62) / Math.max(1, d))); }
     this.look += (near - this.look) * (1 - Math.exp(-dt * 3)); this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * 5)); this.nod += (nod - this.nod) * (1 - Math.exp(-dt * 5));
@@ -94,8 +94,16 @@ class One {
   /** on a bench or a chair: thighs level, feet on the ground, hands on the knees unless they are talking */
   private sitting(h: number) {
     const B = this.bones, R = this.f.joints, k = 1 / this.size, hip = h * k + 0.088, up = this.rest[11].length(), wide = this.f.man ? 0.05 : 0.0; B[0].position.set(0, hip, -0.02); this.whole(0, qa); vb.set(0, 0, 1).applyQuaternion(qa); const yw = Math.atan2(vb.x, vb.z); B[0].quaternion.premultiply(qb.setFromAxisAngle(Y, -yw));
-    for (const [a, sd] of [[10, 1], [18, -1]]) { const j = this.place(a, va.set(0, 0, 0)).clone(), foot = new THREE.Vector3(j.x + sd * (wide + 0.01), R[a + 2][1], j.z + up * 0.97 + 0.05 - (a === 10 ? 0.05 : 0)); this.reach(a, foot, new THREE.Vector3(sd * 0.12, 1, 0.5), new THREE.Vector3(0, 0, 1), new THREE.Quaternion().setFromAxisAngle(Y, sd * 0.16)); }
-    if (this.s.move === "sit") { for (let i = 0; i < 6; i++) B[i].quaternion.slerp(qc.identity(), i === 0 ? 0.9 : 0.72); B[1].quaternion.premultiply(qa.setFromAxisAngle(X, -0.05)); for (const [a, th, sd] of [[7, 10, 1], [15, 18, -1]]) { const hp = this.place(th, new THREE.Vector3()), kn = this.place(th + 1, new THREE.Vector3()), to = hp.lerp(kn, 0.52); to.y += 0.092; to.x += sd * 0.012; const e = new THREE.Quaternion().setFromRotationMatrix(ma.makeBasis(vc.set(0, sd, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-sd, 0, 0))).premultiply(new THREE.Quaternion().setFromAxisAngle(Y, -sd * 0.35)); this.reach(a, to, new THREE.Vector3(sd * 0.55, -0.35, -1), new THREE.Vector3(0, 0, -1), e); } }
+    // (the back first: the legs hang from it)
+    if (this.s.move === "sit") { for (let i = 0; i < 6; i++) B[i].quaternion.slerp(qc.identity(), i === 0 ? 0.9 : 0.72); B[1].quaternion.premultiply(qa.setFromAxisAngle(X, -0.05)); }
+    for (const [a, sd] of [[10, 1], [18, -1]]) { const j = this.place(a, va.set(0, 0, 0)).clone(), foot = new THREE.Vector3(j.x + sd * (wide + 0.01), R[a + 2][1], j.z + up * 0.97 + 0.05 - (a === 10 ? 0.05 : 0)); this.reach(a, foot, new THREE.Vector3(sd * 0.12, 1, 0.5), new THREE.Vector3(0, 0, 1), new THREE.Quaternion().setFromAxisAngle(Y, sd * 0.16)); B[a + 3].quaternion.identity(); }
+    if (this.s.move === "sit") { for (const [a, th, sd] of [[7, 10, 1], [15, 18, -1]]) { const hp = this.place(th, new THREE.Vector3()), kn = this.place(th + 1, new THREE.Vector3()), to = hp.lerp(kn, 0.52); to.y += 0.092; to.x += sd * 0.012; const e = new THREE.Quaternion().setFromRotationMatrix(ma.makeBasis(vc.set(0, sd, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-sd, 0, 0))).premultiply(new THREE.Quaternion().setFromAxisAngle(Y, -sd * 0.35)); this.reach(a, to, new THREE.Vector3(sd * 0.55, -0.35, -1), new THREE.Vector3(0, 0, -1), e); } }
+  }
+  /** sitting on the ground: hips and feet down on it, and the hands that lean on it */
+  private down() {
+    const B = this.bones, R = this.f.joints, c = this.K.clips.ground, low = (c.low ??= Array.from({ length: c.n }, (_, i) => c.m[i * 3 + 1]).reduce((a, b) => a + b, 0) / c.n); B[0].position.y = 0.098 + this.m[1] - low;
+    for (const [a, sd] of [[10, 1], [18, -1]]) { const f = this.place(a + 2, new THREE.Vector3()), kn = this.place(a + 1, new THREE.Vector3()), hp = this.place(a, new THREE.Vector3()), e = this.whole(a + 2, new THREE.Quaternion()); f.y = R[a + 2][1] + 0.005; this.reach(a, f, kn.sub(hp).add(vc.set(sd * 0.05, 0.3, 0)), new THREE.Vector3(0, 0, 1), e.slerp(new THREE.Quaternion().setFromAxisAngle(Y, sd * 0.25), 0.8)); B[a + 3].quaternion.identity(); }
+    for (const a of [7, 15]) { const h = this.place(a + 2, new THREE.Vector3()); if (h.y > 0.22) continue; const el = this.place(a + 1, new THREE.Vector3()), sh = this.place(a, new THREE.Vector3()), e = this.whole(a + 2, new THREE.Quaternion()); h.y = Math.max(0.045, h.y * 0.4); this.reach(a, h, el.sub(sh).add(vc.set(0, 0, -0.2)), new THREE.Vector3(0, 0, -1), e); }
   }
   /** back on a lounger: legs out, one knee a little up, a hand behind the head or on the belly */
   private lying() {

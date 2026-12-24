@@ -54,6 +54,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
     const hit = made.get(name); if (hit) return hit;
     const d = DEFS[name] ?? DEFS.plain, t = L.surfaces[d.surf];
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 1, metalness: d.metal ?? 0, shadowSide: THREE.DoubleSide, envMapIntensity: d.env ?? 0.6, map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(d.bump ?? 1, d.bump ?? 1) });
+    if (name === "thatch") m.side = THREE.DoubleSide; // (the fringe of a palapa is seen from under it too)
     t.map.repeat.setScalar(1 / t.s); t.normal.repeat.setScalar(1 / t.s);
     if (L.lightMap) { m.lightMap = L.lightMap; m.lightMapIntensity = Math.PI * L.lightScale; }
     const road = d.special === "road", wall = d.special === "wall", mark = d.special === "mark", sand = d.special === "sand", ground = d.special === "ground" || road || mark || sand || name === "grass" || name === "soil"; if (mark) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -3; }

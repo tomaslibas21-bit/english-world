@@ -140,7 +140,7 @@ export function buildAirport(k: Kit) {
     k.rect("wood", [w / 2 + 0.2, 2.6, -d / 2 - 0.34], [-w - 0.4, 0, 0], [0, 0.55, d + 0.62], { tint: mul(C.wood, 1.5), lm: 8, flip: true });
     k.at(0, 0, 0, Math.PI, () => tiles(k, [-w / 2 - 0.28, 2.66, d / 2 + 0.42], w + 0.56, d + 0.75, 0.56, { lm: 6 }));
     // the bench: planks on iron legs
-    k.at(-0.5, 0, 0.55, 0, () => { for (let i = 0; i < 4; i++) k.box("wood", 0, 0.43, -0.2 + i * 0.13, 2.3, 0.04, 0.11, { tint: C.wood, lm: 16, bevel: 0.008, skip: "" , off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 3; i++) k.grid("wood", [[[-1.15, 0.6 + i * 0.14, 0.27 + i * 0.035], [1.15, 0.6 + i * 0.14, 0.27 + i * 0.035]], [[-1.15, 0.71 + i * 0.14, 0.297 + i * 0.035], [1.15, 0.71 + i * 0.14, 0.297 + i * 0.035]]].map((q) => q.map(([a, b, c]): V3 => [-a, b, c])), { tint: C.wood, lm: 14, off: [i, i * 0.4] }); for (const x of [-0.95, 0.95]) { k.box("steel", x, 0, -0.16, 0.06, 0.43, 0.06, s); k.tube("steel", [[x, 0, 0.26], [x, 0.44, 0.24], [x, 1.02, 0.4]], 0.028, 6, { tint: C.teal, lm: 6 }); k.box("steel", x, 0.38, 0.02, 0.05, 0.05, 0.5, s); } });
+    k.at(-0.5, 0, 0.55, 0, () => { for (let i = 0; i < 4; i++) k.box("wood", 0, 0.43, -0.2 + i * 0.13, 2.3, 0.04, 0.11, { tint: C.wood, lm: 16, bevel: 0.008, skip: "" , off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 3; i++) for (const back of [0, 0.022]) k.grid("wood", [[[-1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back], [1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back]], [[-1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back], [1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back]]].map((q) => q.map(([a, b, c]): V3 => [back ? a : -a, b, c])), { tint: C.wood, lm: 14, off: [i, i * 0.4] }); for (const x of [-0.95, 0.95]) { k.box("steel", x, 0, -0.16, 0.06, 0.43, 0.06, s); k.tube("steel", [[x, 0, 0.26], [x, 0.44, 0.24], [x, 1.02, 0.4]], 0.028, 6, { tint: C.teal, lm: 6 }); k.box("steel", x, 0.38, 0.02, 0.05, 0.05, 0.5, s); } });
   });
   // big clay pots (their plants: plants.ts POTS) and the planter by the airport's south wing
   for (const [x, z, q] of POTS) k.lathe("clay", x, 0.152, z, ([[0.2, 0], [0.24, 0.02], [0.33, 0.42], [0.35, 0.47], [0.4, 0.48], [0.4, 0.58], [0.34, 0.58], [0.33, 0.5], [0, 0.5]] as [number, number][]).map(([a, b]) => [a * q, b * q]), 24, { tint: C.clay, lm: 14 });
@@ -148,7 +148,7 @@ export function buildAirport(k: Kit) {
   // bollards, the stand's sign on its pole, street lamps
   for (const z of [-15.4, -14.4, -1.2, 1.6]) k.lathe("steel", 131.0 + (z > -5 && z < 1 ? 0 : 0), 0.15, z, [[0.085, 0], [0.085, 0.8], [0.075, 0.86], [0.045, 0.9], [0, 0.91]], 14, { tint: hex("#4c5a5e"), lm: 8 });
   for (const z of [0.18, 1.72]) k.tube("steel", [[125.95, 0.15, z], [125.95, 3.02, z]], 0.028, 10, { tint: hex("#8c979a"), lm: 6 }); k.box("steel", 125.95, 2.36, 0.95, 0.04, 0.56, 1.5, { tint: C.green, lm: 8, bevel: 0.006, skip: "" });
-  for (const [x, z] of [[118.2, 0.2], [103.5, 0.05], [122.5, -15.6], [106, -15.6], [90, 0], [90, -15.7]]) {
+  for (const [x, z] of [[118.2, 0.2], [103.5, 0.05], [134.6, -33.3], [107.6, -19.9], [90, 0], [90, -15.7]]) {
     k.lathe("steel", x, 0.15, z, [[0.17, 0], [0.17, 0.1], [0.12, 0.18], [0.09, 0.5], [0.065, 0.6], [0.05, 0.75], [0.042, 3.3], [0.07, 3.36], [0.05, 3.42], [0.09, 3.5]], 12, { tint: C.iron, lm: 5 });
     k.lathe("gloss", x, 3.62, z, [[0.09, 0], [0.17, 0.08], [0.21, 0.22], [0.17, 0.37], [0.08, 0.45], [0, 0.46]], 16, { tint: [0.95, 0.9, 0.8], lm: 4 });
   }
