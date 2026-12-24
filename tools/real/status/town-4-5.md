@@ -11,3 +11,6 @@
 - In the target the whole street lies in broken shade; here the tall office throws an even one in the afternoon light.
 - Buses are plain white boxes from behind (cars' jobs).
 - The lawns beside the clinic and the car hire are empty.
+
+**Next round** (24 Dec 22:33): the pharmacy's woodwork is a weathered, lighter green (`plan.ts`, `buildings.ts`, `west.ts`), its wall a little paler; six people walk in the side streets (`people.ts` `quiet`: past the pharmacy, behind the café, round the clinic), two talk at the pharmacy's door, one waits before the clinic,
+one looks at the lawn beside it. Found by `check_places.mjs` and older than this: Doña Toña at the lotería (her feet 25 cm over the ground), Doña Rosa on the bench (11 cm). The side street has 551,000 triangles on phones from (-68, 20): the jeep before the camera and the hotel.

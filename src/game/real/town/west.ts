@@ -81,7 +81,7 @@ function salon(k: Kit) {
 }
 // ---------------------------------------------------------------------------------------------- the pharmacy
 function pharmacy(k: Kit) {
-  const G = hex("#a7bb84"), T = hex("#2e5e3e");
+  const G = hex("#b3c492"), T = hex("#4c7a5e");
   wall(k, "pharmacy", "front", (b) => { beside(k, b, 1.7, "Toma de presión", "sin costo", "#f2f7e8", "#2e5e3e", "#2e5e3e"); line(k, 0.8, 15.5, 3.72, 9); bench(k, 13.1, 0.62, 0, 0, T); bike(k, 3.0, 0, 2.9, 0.05, "#d8573c", { lean: 0.1, load: "crate", bag: "#f4efe2" }); });
   // (its eastern wall, on the way from the side street)
   wall(k, "pharmacy", "left", () => { paper(k, 6.4, 2.25, 5.6, 1.9, "Farmacia del Puerto", "medicinas · perfumería · fotos", "#2e5e3e", "#f6f3d8", 0.012); service(k, 11.4, T, "Entregas"); meter(k, 12.9, 1.35, 3.6); line(k, 0.6, 13.4, 3.78, 8); for (const x of [4.6, 8.2]) wallLamp(k, x, 3.42, T); spout(k, 3.4, 6.35); spout(k, 10.6, 6.35); vent(k, 1.6, 0.6); mend(k, 1.9, 2.2, 1.1, 0.9, 27, mul(hex("#b4c987"), 1.75)); });
