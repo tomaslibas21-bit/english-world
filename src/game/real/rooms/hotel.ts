@@ -81,7 +81,7 @@ function years(R: RoomSet) {
 }
 
 export const hotel: RoomSpec = {
-  id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 60, left: 45 }, people, day: 7, exposure: 4.3, outside: 1.7,
+  id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 60, left: 45 }, people, day: 7, exposure: 4.3, outside: 1.7, polish: 0.4,
   palettes: { pastaflor: [hex("#2f6f8c"), hex("#d9bd8c"), hex("#8fb3b8"), hex("#efe6d3")] },
   build(R) {
     const { k, w, d, h } = R, lamp = (p: [number, number, number], q: number) => R.lamp(p, q), IN = [-w / 2, -d / 2, w / 2, d / 2];
@@ -91,8 +91,8 @@ export const hotel: RoomSpec = {
     const win = { frame: BRONZE, panes: [2, 3] as [number, number] }; for (const q of sea) windowIn(R, "back", q, win); for (const q of pool) windowIn(R, "left", q, win); for (const q of street) windowIn(R, "front", q, { ...win, sill: 0.1, sillTint: OAK });
     for (const x0 of [-9.3 - 1.25, 4.9 - 1.25]) { const a = x0 + 11, b = a + 6.9, y = 3.95; curtainRod(R, "back", a - 0.15, b + 0.15, y, 0.14, BRONZE); for (const x of [a, b - 0.55]) curtain(R, "back", x, x + 0.55, 0.03, y - 0.02, LINEN, { out: 0.14, folds: 6 }); }
     curtainRod(R, "left", 1.0, 11.4, 3.95, 0.14, BRONZE); for (const x of [1.05, 3.5, 6.1, 8.7]) curtain(R, "left", x, x + 0.4, 0.03, 3.93, LINEN, { out: 0.14, folds: 5 });
-    floor(R, "losa", { tint: [0.97, 0.91, 0.82], rot: true }); for (const [x, z, a, b] of [[-10.4, 7.4, 20.8, 0.3], [-10.4, -7.1, 20.8, 0.3], [-10.4, 7.1, 0.3, 14.2], [10.1, 7.1, 0.3, 14.2]]) k.rect("marble", [x, 0.0035, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8a9ea2") }); k.rect("pastaflor", [-1.6, 0.004, 5.6], [3.2, 0, 0], [0, 0, -8.8], { lm: 20, noCast: true }); for (const [x, z, a, b] of [[-1.72, 5.72, 3.44, 0.12], [-1.72, -3.2, 3.44, 0.12], [-1.72, 5.6, 0.12, 8.8], [1.6, 5.6, 0.12, 8.8]]) k.rect("marble", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 14, noCast: true, tint: hex("#7fa3b0") });
-    ceiling(R, { tint: [1.7, 1.55, 1.32], mat: "petate", lm: 8, beams: { gap: 1.1, w: 0.17, h: 0.26, tint: mul(OAK, 0.8), uneven: 0.13 } }); welcome(R); years(R);
+    floor(R, "losa", { tint: [0.80, 0.755, 0.70], rot: true }); for (const [x, z, a, b] of [[-10.4, 7.4, 20.8, 0.3], [-10.4, -7.1, 20.8, 0.3], [-10.4, 7.1, 0.3, 14.2], [10.1, 7.1, 0.3, 14.2]]) k.rect("marble", [x, 0.0035, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8a9ea2") }); k.rect("pastaflor", [-1.6, 0.004, 5.6], [3.2, 0, 0], [0, 0, -8.8], { lm: 20, noCast: true }); for (const [x, z, a, b] of [[-1.72, 5.72, 3.44, 0.12], [-1.72, -3.2, 3.44, 0.12], [-1.72, 5.6, 0.12, 8.8], [1.6, 5.6, 0.12, 8.8]]) k.rect("marble", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 14, noCast: true, tint: hex("#7fa3b0") });
+    ceiling(R, { tint: hex("#efe4d2"), mat: "plaster", lm: 8, beams: { gap: 1.1, w: 0.17, h: 0.26, tint: mul(OAK, 0.72), uneven: 0.13 } }); welcome(R); years(R);
     // ---- the sea in tiles behind reception, the keys, the name
     R.wall("back", () => {
       const X0 = 7.25, X1 = 14.75, H = h - 0.02, n = Math.floor(H / 0.15), stop: [number, RGB][] = [[0, hex("#efe6d2")], [0.22, hex("#dfe8dd")], [0.4, hex("#8fc6c6")], [0.58, hex("#3c93a8")], [0.78, hex("#1d6285")], [1, hex("#123f60")]];
