@@ -25,6 +25,10 @@ export function shell(k: Kit, b: Lot, front: Hole[], o: { left?: Hole[]; right?:
   if (o.roof !== false) k.rect("concrete", [0, H - 0.004, 0], [W, 0, 0], [0, 0, -D], { tint: [0.95, 0.52, 0.38], lm: 1 }); // (the red sealing coat of the region's flat roofs)
   return { W, D, H, wall, trim };
 }
+/** A house's walls that look away from the sun (north and east): their colours as full as the eye, used to the shade, sees them. `how`: for red, green, blue; call it when the house is finished. */
+export function inShade(k: Kit, b: Lot, how: RGB) {
+  for (const p of k.pieces) { if (!["stucco", "wood", "steel", "enamel", "stone"].includes(p.mat) || p.o.lift) continue; const i = p.idx[0] * 3, nx = p.nor[i], nz = p.nor[i + 2]; if (!(nz < -0.7 || nx > 0.7)) continue; const x = p.pos[i] - b.x, z = p.pos[i + 2] - b.z; if (Math.abs(x) < b.w / 2 + 0.7 && Math.abs(z) < b.d / 2 + 0.7 && (nz < -0.7 ? z < -b.d / 2 + 0.6 : x > b.w / 2 - 0.6)) p.o = { ...p.o, lift: how }; }
+}
 /** Moves the kit to a building's front: x along it from its left end (seen from the street), z out of it. */
 export function at(k: Kit, b: Lot, fn: () => void, y = 0.15) {
   const f = b.face, x = f === "s" ? b.x - b.w / 2 : f === "n" ? b.x + b.w / 2 : f === "w" ? b.x - b.w / 2 : b.x + b.w / 2, z = f === "s" ? b.z + b.d / 2 : f === "n" ? b.z - b.d / 2 : f === "w" ? b.z - b.d / 2 : b.z + b.d / 2; k.at(x, y, z, f === "s" ? 0 : f === "n" ? Math.PI : f === "w" ? -Math.PI / 2 : Math.PI / 2, fn);

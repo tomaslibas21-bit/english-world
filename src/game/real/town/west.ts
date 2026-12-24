@@ -3,7 +3,8 @@
 import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
 import { BLOOMS, CLIMBERS, planter, washing } from "./buildings";
-import { airs, at, bench, cooler, pipe, tank } from "./parts";
+import { airs, at, bench, cooler, inShade, pipe, tank } from "./parts";
+import { ground } from "./patina";
 import { lot, type Lot } from "./plan";
 import { TOWN_POTS } from "./props";
 import { aerial, bike, carton, chest, crate, disc, gas, jug, lantern, mend, meter, paper, price, rods, scooter, spout, stool, trike } from "./things";
@@ -87,6 +88,7 @@ function pharmacy(k: Kit) {
   wall(k, "pharmacy", "left", () => { paper(k, 6.4, 2.25, 5.6, 1.9, "Farmacia del Puerto", "medicinas · perfumería · fotos", "#2e5e3e", "#f6f3d8", 0.012); service(k, 11.4, T, "Entregas"); meter(k, 12.9, 1.35, 3.6); line(k, 0.6, 13.4, 3.78, 8); for (const x of [4.6, 8.2]) wallLamp(k, x, 3.42, T); spout(k, 3.4, 6.35); spout(k, 10.6, 6.35); vent(k, 1.6, 0.6); mend(k, 1.9, 2.2, 1.1, 0.9, 27, mul(hex("#b4c987"), 1.75)); });
   wall(k, "pharmacy", "right", () => { cooler(k, 9.6, 3.2); service(k, 3.4, T); gas(k, 5.0, -0.01, 0.3, 1); mend(k, 8.0, 1.9, 1.5, 1.0, 28, mul(hex("#b4c987"), 1.75)); line(k, 0.6, 13.4, 3.78, 8); pipe(k, 13.6, 6.5, G); vent(k, 11.6, 0.6); climber(k, 7.2); });
   wall(k, "pharmacy", "back", () => { sink(k, 5.2); pipe(k, 0.3, 6.5, G); pipe(k, 15.7, 6.5, G); wallLamp(k, 9.0, 2.5); cooler(k, 13.8, 3.0); for (let i = 0; i < 6; i++) carton(k, 10.4 + (i % 3) * 0.55, i > 2 ? 0.4 : -0.005, 0.36, 0.48, 0.4, 0.4, i * 0.09, hex(i % 2 ? "#c9a878" : "#b48a5a")); dry(k, 1.4, 5.0, 3.0, 61); line(k, 0.5, 15.5, 3.76, 9); });
+  wall(k, "pharmacy", "front", (b) => { ground(k, "sun", 8, 1.95, 18, 3.6, { y: 0.0065, seed: 5, n: 0.3 }); inShade(k, b, [1.5, 1.42, 1.2]); });
   wall(k, "pharmacy", "roof", () => { aerial(k, 12.4, 0, -4, 0.2); rods(k, 15.4, 0, -13.3, 46); rods(k, 0.6, 0, -13.3, 47); });
 }
 // ---------------------------------------------------------------------------------------------- the north side
