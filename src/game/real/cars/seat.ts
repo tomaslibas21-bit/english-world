@@ -89,6 +89,8 @@ export class Sitter {
     this.short = Math.max(this.short, p.limb(b, P, pole, G)); if (paw) paw.lay(grip, OPEN, open * 0.8);
   }
   private did: string[] = ["", ""]; private does: string[] = ["", ""]; private from: ({ p: V; q: Q; g: number[][] } | null)[] = [null, null]; private laid: number[][][] = [LOOSE, LOOSE];
+  /** how the fingers lie just now */
+  get fingers() { return this.laid; }
   /** nothing carried over from before: they are just there */
   still() { this.last = [null, null]; this.did = ["", ""]; this.does = ["", ""]; for (const s of [this.roll, this.lean, this.up, this.neck]) s.x = s.v = 0; this.grab.forEach((g, s) => { g.at = g.from = HOME[s]; g.t = 1; }); this.was = 0; this.armK = [1, 1]; }
 }

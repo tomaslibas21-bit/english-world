@@ -3,6 +3,9 @@
 Done
 - The learner at the wheel, first version (`src/game/real/cars/riders.ts`, `makeDriver`): sits, holds the wheel with fingers that bend round
   the rim (finger bones grown from the hand's own shape, `fingers.ts`), feet on the pedals, sways, looks into the bend.
+- Getting in and out over the door (`me.hop`): a hand on the door's top, the front leg up and over, hips, the other leg, down into the seat;
+  out again the other way round, landing on both feet. From either side, from before and behind; closed cars: a step in, head down.
+- Hair and clothes in the wind of driving (`hero.wind`).
 - A page of its own: `real-riders.html`, pictures from the shell with `tools/real/riders.mjs` (a stand-in car of boxes, `stand-in.ts`).
 
 For whoever makes the cars

@@ -6,6 +6,7 @@
 //   S.shot({ view, t, v, steer, brake, ahead, side, w, h })   one picture; view: chase, kerb, front, face, hands, feet, over, side, or
 //     cam: [x, y, z] and look: [x, y, z] in the car's room; t: seconds that pass before; v, steer ...: how it is driven from now on
 //   S.row({ the same, n: 8, every: 0.2, keys: [[seconds, { v, steer }], ...] })   pictures over time
+//   S.hop({ view, out, at: [x, z], yaw, n: 10 })   getting in from (x, z) or out to it, `n` pictures over the half second and the moment after
 //   ?tier=phone: the phone's
 import * as THREE from "three";
 import { standIn } from "../cars/stand-in";
@@ -59,4 +60,10 @@ function row(s: Shot = {}) {
   const w = s.w ?? 420, h = s.h ?? 320, n = s.n ?? 8, per = Math.max(1, Math.min(n, Math.floor(2520 / w))), c = document.createElement("canvas"), t = performance.now(); c.width = w * per; c.height = h * Math.ceil(n / per); const x = c.getContext("2d")!; drives(s); aim(s, w, h); run(s.t ?? (fresh ? 1 : 0)); fresh = false; let at = 0; const K = s.keys ?? [], step = Math.round((s.every ?? 0.2) * 60); let k = 0, left = K.length ? Math.round(K[0][0] * 60) : 1e9; if (K.length) drives(K[0][1]);
   for (let i = 0; i < n; i++) { if (i) for (let j = 0; j < step; j++) { if (left-- <= 0 && k < K.length - 1) { drives(K[++k][1]); left = Math.round(K[k][0] * 60); } tick(1 / 60); at++; } draw(s, w, h); x.drawImage(canvas, (i % per) * w, Math.floor(i / per) * h); } const i = renderer.info.render; void at; return { url: c.toDataURL("image/jpeg", 0.9), tris: i.triangles, calls: i.calls, ms: Math.round(performance.now() - t) };
 }
-Object.assign(window, { S: { THREE, renderer, scene, cam, put, shot, row, run, get me() { return me; }, get car() { return car; } } });
+/** getting in or out, seen from one place */
+async function hop(s: Shot & { out?: boolean; at?: number[]; yaw?: number; after?: number } = {}) {
+  const w = s.w ?? 420, h = s.h ?? 320, n = s.n ?? 12, per = Math.max(1, Math.min(n, Math.floor(2520 / w))), c = document.createElement("canvas"), t = performance.now(), at = new THREE.Vector3(s.at?.[0] ?? 1.75, 0, s.at?.[1] ?? -0.2), yaw = s.yaw ?? (s.out ? Math.sign(at.x) * Math.PI / 2 : -Math.sign(at.x) * Math.PI / 2), after = s.after ?? 0.25, total = 0.55 + after; c.width = w * per; c.height = h * Math.ceil(n / per); const x = c.getContext("2d")!, m = me!; going = {}; aim(s, w, h); if (s.out) run(1); else { m.leave(); m.hero.root.position.copy(at); m.hero.root.rotation.set(0, yaw, 0); for (let i = 0; i < 60; i++) { car!.go(1 / 60, { v: 0, steer: 0 }); m.hero.update(1 / 60, 0, 0, cam, h); } }
+  let f = 0; const N = Math.round(total * 60); for (let i = 0; i < n; i++) { const to = Math.round((i / (n - 1)) * N); for (; f < to; f++) { const k = (f + 1) / 33; car!.go(1 / 60, { v: 0, steer: 0 }); car!.root.updateMatrixWorld(true); if (k <= 1) m.hop(1 / 60, car!, { out: !!s.out, k, at, yaw }, cam, h); else if (!s.out) m.drive(1 / 60, car!, { going: { v: 0, steer: 0 }, side: 0, ahead: 0 }, cam, h); else { m.leave(); m.hero.root.position.copy(at); m.hero.update(1 / 60, 0, 0, cam, h); } } draw(s, w, h); x.drawImage(canvas, (i % per) * w, Math.floor(i / per) * h); }
+  const i = renderer.info.render; return { url: c.toDataURL("image/jpeg", 0.9), tris: i.triangles, calls: i.calls, ms: Math.round(performance.now() - t) };
+}
+Object.assign(window, { S: { hop,  THREE, renderer, scene, cam, put, shot, row, run, get me() { return me; }, get car() { return car; } } });

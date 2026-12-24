@@ -5,6 +5,6 @@ import fs from "node:fs";
 import { open, save } from "./browser.mjs";
 const [dir, ...jobs] = process.argv.slice(2), L = jobs.flatMap((j) => (j.endsWith(".json") ? JSON.parse(fs.readFileSync(j, "utf8")) : [JSON.parse(j)])), t0 = Date.now(); fs.mkdirSync(dir, { recursive: true });
 const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-riders.html?${process.env.TIER === "phone" ? "tier=phone" : ""}`, { ready: "window.S" }); console.log("open", ((Date.now() - t0) / 1000).toFixed(1), "s");
-try { for (const [i, { name = "p" + i, who, row, put, run, ...s }] of L.entries()) {
+try { for (const [i, { name = "p" + i, who, row, put, run, hop, ...s }] of L.entries()) {
   if (run) { console.log(JSON.stringify(await page.evaluate(run))); if (!who && !s.view && !s.cam) continue; }
-  const r = await page.evaluate(async ({ who, put, row, s }) => { if (who || put) await window.S.put({ who, ...put }); return row ? window.S.row({ ...s, n: row }) : window.S.shot(s); }, { who, put, row, s }); save(`${dir}/${name}.jpg`, r.url); console.log(name, r.tris, "triangles", r.calls, "calls", r.ms, "ms"); } } finally { await close(); } process.exit(0);
+  const r = await page.evaluate(async ({ who, put, row, hop, s }) => { if (who || put) await window.S.put({ who, ...put }); return hop ? window.S.hop({ ...s, n: hop }) : row ? window.S.row({ ...s, n: row }) : window.S.shot(s); }, { who, put, row, hop, s }); save(`${dir}/${name}.jpg`, r.url); console.log(name, r.tris, "triangles", r.calls, "calls", r.ms, "ms"); } } finally { await close(); } process.exit(0);
