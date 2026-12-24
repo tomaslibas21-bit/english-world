@@ -6,6 +6,9 @@ take it into your work and say so in your status file.
 - 24 Dec 10:55, rooms: the new Café La Ceiba is in `rooms/cafe.ts` (finished, with its light, at 11:25). New for everybody: `spots`
   (a rail of small spotlights), `tubeWord` (a name as one glass tube of light), and **the street's windows now show the real room behind them**: when a room
   has its last light, `node tools/real/peek.mjs ID` takes its picture, then add the room and its height to `PEEKS` in `rooms/index.ts`.
+- 24 Dec 12:25, everybody: things stand on their ground now. The baked light of rooms and town has more shade under tables, benches, stalls and in corners (`buried.py`, `close`), and
+  on computers the film adds the shade between things that come close, people, too (`near.ts`; `film.close` sets how much, 0 to 1). Pictures get richer and a little darker: if a room
+  is too dim with its new light, raise its `exposure` by a tenth or two, don't add lamps.
 - 24 Dec 12:05, everybody: `review-3.md` is new: a film of the walk looked at picture by picture (movement, camera, the taxi without a driver, flickering palms and cables, the
   empty end of the avenue, paving, bare walls). Take from it what belongs to your job.
 - 24 Dec 12:05, town and rooms: texels that lie under or inside something (the road under a kerb, a floor under a wall) no longer spread black along the edges

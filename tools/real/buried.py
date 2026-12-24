@@ -14,10 +14,13 @@ def buried(ob, img, w, h, L, dark=.12, reach=.5, thick=.8):
         o = V((P[y, x] + N[y, x] * .012).tolist())
         if back(o, up, reach) or all(back(o, d, thick) for d in sides): M[y, x] = True
     M |= ~on & (lum > 0) & (lum < dark * med)  # (the rim the light was carried on to beside them)
-    print("buried", int(M.sum()), "of", len(ys), "dark texels,", int(on.sum()), "in all,", round(time.time() - t0, 1), "s", flush=True); return M
+    print("buried", int(M.sum()), "of", len(ys), "dark texels,", int(on.sum()), "in all,", round(time.time() - t0, 1), "s", flush=True); global GROUND; GROUND = on & (N[..., 2] > .9) & (P[..., 2] < .3); return M
 
 def near(ob, img, w, h, dist, spp):
-    """How open each texel is to what stands close by (0 to 1): light times this sets tables, chairs, kerbs and pots down on their ground."""
+    """How open each texel is to what stands within `dist` metres (0 to 1)."""
     t0 = time.time(); sc = bpy.context.scene; cy = sc.cycles; was = cy.samples; cy.samples = spp; sc.world.light_settings.distance = dist
     bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob; img.pixels.foreach_set(np.zeros(w * h * 4, np.float32)); bpy.ops.object.bake(type="AO", use_clear=False, margin=3); a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); cy.samples = was; A = np.clip(a.reshape(h, w, 4)[..., 0], 0, 1)
-    print("near things:", np.percentile(A[A > 0], [5, 25, 50, 75]).round(2), round(time.time() - t0, 1), "s", flush=True); return A
+    print("near things:", dist, "m", np.percentile(A[A > 0], [5, 25, 50, 75]).round(2), round(time.time() - t0, 1), "s", flush=True); return A
+def close(ob, img, w, h, spp, d=.85, k=.9, under=1.6, ku=1.9):
+    """What the light is multiplied by: sets things down on their ground. The ground itself looks further up (under tables, benches, stalls). After buried()."""
+    a = near(ob, img, w, h, d, spp) ** k; b = near(ob, img, w, h, under, spp) ** ku; from scipy.ndimage import binary_dilation; g = binary_dilation(GROUND, iterations=3) & (b > 0); return np.where(g, b, a)[..., None]

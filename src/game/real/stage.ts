@@ -1,6 +1,7 @@
 // Puts the realistic taxi street together: surfaces, scenery with its light map, plants, taxis, sky, sun and its
 // shadows, reflections, and (computers) the camera's film: glow, depth of field, a touch of grain. Used by the game's
 // "cinematic" world style and by the sample page (sample/).
+import { NEAR_GLSL, Near } from "./near";
 import { makeLitter } from "./town/litter";
 import * as THREE from "three";
 import type { Field } from "./person";
@@ -95,21 +96,23 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
 
 /** The computer's film: the picture with its glow, its depth of field and its curve. `focus` = metres (0 = all sharp). */
 export class Film {
+  /** how much of the shade between things that come close is seen (0: none, and nothing worked out) */ close = 0.8; private near: Near;
   focus = 0; aperture = 0.022; /** something of the game's own to draw into the picture (its guide lights) */ extra: THREE.Object3D | null = null; private rt: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private blur: THREE.WebGLRenderTarget; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private sc = new THREE.Scene(); private m: Record<"down" | "dof" | "out", THREE.ShaderMaterial>;
   constructor(private r: THREE.WebGLRenderer, w: number, h: number, samples = 4) {
     const o = { type: THREE.HalfFloatType, depthBuffer: false } as const; this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples }); this.rt.depthTexture = new THREE.DepthTexture(w, h);
     for (let i = 0; i < 5; i++) this.down.push(new THREE.WebGLRenderTarget(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)), o)); this.blur = new THREE.WebGLRenderTarget(w >> 1, h >> 1, o); this.quad.frustumCulled = false; this.sc.add(this.quad);
-    const V = "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", mk = (f: string, u: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
+    this.near = new Near(this.rt.depthTexture, w >> 1, h >> 1); const V = "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", mk = (f: string, u: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
     const coc = "uniform sampler2D z; uniform vec4 q; float depth(vec2 p){ float d = texture2D(z, p).r * 2. - 1.; return 2. * q.x * q.y / (q.y + q.x - d * (q.y - q.x)); } float coc(vec2 p){ float d = depth(p); return clamp((d - q.z) / d, -1., 1.) * q.w; }";
     this.m = {
       down: mk("varying vec2 v; uniform sampler2D t; uniform vec2 e; uniform float k; void main(){ vec3 c = texture2D(t, v).rgb * .25; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); c += texture2D(t, v + o * e).rgb * .1875; } c = c.r + c.g + c.b >= 0. ? min(c, vec3(24.)) : vec3(0.); if (k > 0.) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(1.1, 3.2, l); } gl_FragColor = vec4(c, 1.); }", { t: { value: null }, e: { value: new THREE.Vector2() }, k: { value: 0 } }),
       dof: mk(`varying vec2 v; uniform sampler2D t; uniform float a; ${coc} void main(){ vec3 s = vec3(0.); float w = 0.; float c0 = abs(coc(v)); for (int i = 0; i < 44; i++) { float r = sqrt((float(i) + .5) / 44.), g = float(i) * 2.39996; vec2 p = v + vec2(cos(g), sin(g) * a) * r * q.w; float c = coc(p); float k = c > 0. ? smoothstep(r * q.w * .9, r * q.w * 1.1 + 1e-5, c) : step(r * q.w, -c); k = max(k, .0004); vec3 x = min(texture2D(t, p).rgb, vec3(9.)); s += x * k; w += k; } gl_FragColor = vec4(s / w, c0); }`, { t: { value: null }, z: { value: this.rt.depthTexture }, q: { value: new THREE.Vector4() }, a: { value: 1 } }),
-      out: mk(`varying vec2 v; uniform sampler2D t, d, b0, b1, b2, b3, b4; uniform float n, on; ${coc} uniform float toneMappingExposure; ${FILM_GLSL}
-        void main(){ vec3 c = texture2D(t, v).rgb; if (on > 0.) { float k = coc(v); vec4 b = texture2D(d, v); c = mix(c, b.rgb, smoothstep(.0011, .0032, k > 0. ? k : max(-k, 0.))); }
+      out: mk(`varying vec2 v; uniform sampler2D t, d, b0, b1, b2, b3, b4; uniform float n, on; ${coc} ${NEAR_GLSL} uniform float toneMappingExposure; ${FILM_GLSL}
+        void main(){ vec3 c = texture2D(t, v).rgb; float m = 0.; if (on > 0.) { float k = coc(v); vec4 b = texture2D(d, v); m = smoothstep(.0011, .0032, k > 0. ? k : max(-k, 0.)); c = mix(c, b.rgb, m); }
+          if (nq.z > 0.) c *= 1. - (1. - close(v, depth(v))) * nq.z * (1. - m) * (1. - .75 * smoothstep(.7, 3.5, max(c.r, max(c.g, c.b))));
           vec3 g = texture2D(b0, v).rgb * .24 + texture2D(b1, v).rgb * .24 + texture2D(b2, v).rgb * .22 + texture2D(b3, v).rgb * .17 + texture2D(b4, v).rgb * .13; c += g * .16;
           vec2 p = v - .5; c *= 1. - dot(p, p) * .42; c = filmCurve(c); float gr = fract(sin(dot(gl_FragCoord.xy + n * 17., vec2(12.9898, 78.233))) * 43758.5453) - .5; gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
-          gl_FragColor.rgb += gr * .018; }`, { t: { value: null }, d: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, b4: { value: null }, n: { value: 0 }, on: { value: 0 }, toneMappingExposure: { value: 1 }, z: { value: this.rt.depthTexture }, q: { value: new THREE.Vector4() } }),
+          gl_FragColor.rgb += gr * .018; }`, { t: { value: null }, d: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, b4: { value: null }, n: { value: 0 }, on: { value: 0 }, near: { value: null }, nq: { value: new THREE.Vector3() }, toneMappingExposure: { value: 1 }, z: { value: this.rt.depthTexture }, q: { value: new THREE.Vector4() } }),
     };
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
@@ -118,8 +121,9 @@ export class Film {
     let src: THREE.Texture = this.rt.texture, w = this.rt.width, h = this.rt.height; this.down.forEach((t, i) => { down.uniforms.t.value = src; down.uniforms.e.value.set(1 / w, 1 / h); down.uniforms.k.value = i ? 0 : 1; this.pass(down, t); src = t.texture; w = t.width; h = t.height; });
     const q = out.uniforms.q.value as THREE.Vector4; q.set(cam.near, cam.far, this.focus || 1, this.aperture); dof.uniforms.q.value.copy(q); dof.uniforms.a.value = this.rt.width / this.rt.height;
     if (this.focus) { dof.uniforms.t.value = this.rt.texture; this.pass(dof, this.blur); }
+    if (this.close > 0) { this.near.render(cam, this.rt.width, this.rt.height, (m, t) => this.pass(m, t)); out.uniforms.near.value = this.near.texture; } out.uniforms.nq.value.set(1 / (this.rt.width >> 1), 1 / (this.rt.height >> 1), this.close);
     out.uniforms.on.value = this.focus ? 1 : 0; out.uniforms.t.value = this.rt.texture; out.uniforms.d.value = this.blur.texture; this.down.forEach((t, i) => (out.uniforms["b" + i].value = t.texture)); out.uniforms.toneMappingExposure.value = r.toneMappingExposure; out.uniforms.n.value = (out.uniforms.n.value + 1) % 61;
     this.pass(out, to); r.toneMapping = tone; r.autoClear = ac;
   }
-  size(w: number, h: number) { this.rt.setSize(w, h); this.down.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.blur.setSize(w >> 1, h >> 1); }
+  size(w: number, h: number) { this.rt.setSize(w, h); this.down.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.blur.setSize(w >> 1, h >> 1); this.near.size(w >> 1, h >> 1); }
 }

@@ -43,7 +43,7 @@ def denoise(L):
     except Exception as x: print("no denoiser:", x); return L
 os.makedirs(OUT, exist_ok=True); SCALE = I["scale"]; pack = lambda L: Image.fromarray((np.clip(np.sqrt(np.clip(L / SCALE, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8))
 if "--field-only" not in sys.argv:
-    L = bake(room, light, S, S, 3); sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0]))); from buried import buried, near; hid = buried(room, light, S, S, L); raw = L.copy(); L[hid] = 0; NEAR = float(os.environ.get("NEAR", .75)); L *= (near(room, light, S, S, .85, max(16, SPP // 3)) ** NEAR)[..., None] if NEAR else 1; lit = (L.sum(-1) > 0).astype(np.float32)
+    L = bake(room, light, S, S, 3); sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0]))); from buried import buried, close; hid = buried(room, light, S, S, L); raw = L.copy(); L[hid] = 0; L *= close(room, light, S, S, max(16, SPP // 3)); lit = (L.sum(-1) > 0).astype(np.float32)
     for s in (1., 2.5, 7.): g = gaussian_filter(lit, s); m = np.stack([gaussian_filter(L[..., c] * lit, s) for c in range(3)], -1) / np.maximum(g, 1e-4)[..., None]; q = (lit == 0) & (g > .02); L = np.where(q[..., None], m, L); lit = np.where(q, 1, lit)
     # (what gets no light at all is inside out, buried in something or forgotten: said here, so that somebody looks)
     med = np.median(L[lit > 0].mean(-1)); dark = {}

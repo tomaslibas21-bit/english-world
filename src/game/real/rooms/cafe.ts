@@ -30,7 +30,7 @@ const people: Spot[] = [
   at("lucy", 4.3, 5.2, 0, "sit", 0.74, { top: "#3f5a5c", bottom: "#d8cbb2" }), at("luis", -3.2, 5.2, 0, "sit", 0.74, { top: "#6f7a56", bottom: "#3a4048", skin: "#8a5a3c" }), at("ana", -5.4, 5.2, 0, "sit", 0.74, { top: "#e8c9a0" }), at("sophie", 4.42, -4.86, 0.62, "sitTalk", 0.4, { top: "#c98263", bottom: "#efe4d2", hair: "#5e4a3a", skin: "#c08a60" }), at("beto", 6.86, -4.66, -0.72, "sitTalk", 0.4, { top: "#e6dcc8", bottom: "#4f5a4a" }), at("ines", -7.42, 3.95, P / 2, "sitTalk", 0.44, { top: "#8fa39a", skin: "#a8734b" }), at("rene", -5.84, 3.95, -P / 2, "sitTalk", 0.465, { top: "#f0e8d8", bottom: "#4a4a44", skin: "#8a5a3c" }),
 ];
 export const cafe: RoomSpec = {
-  id: "sunny-cup", face: "n", h: 4.6, views: { front: 15, right: 13, back: 9 }, people, day: 8, exposure: 4.6, outside: 1.6,
+  id: "sunny-cup", face: "n", h: 4.6, views: { front: 15, right: 13, back: 9 }, people, day: 8, exposure: 4.2, outside: 1.6,
   palettes: { pastaflor: [hex("#9aa588"), hex("#d2ab74"), hex("#c07a58"), hex("#eee2cc")], pasta: [hex("#b9694a"), hex("#b9694a"), hex("#b9694a"), hex("#b9694a")] },
   build(R) {
     const { k, w, d } = R;
