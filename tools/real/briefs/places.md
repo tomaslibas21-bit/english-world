@@ -47,14 +47,14 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
 | ruins |  | cenote, first-minutes | 8.0 | 3 | 01:15 | the stela's top edge still a little like a lid; grass blades near the camera even in height |
-| title page, loading |  | cenote, first-minutes | 8.2 | 5 |  | her figure in the avenue's picture stands with feet together |
+| title page, loading |  | cenote, first-minutes | 8.4 | 5 |  | pictures of 1:50 with the new sky and trees (after every change of the sky: `veil.mjs sea`, or one sees a jump into the flight) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
 | room museum | `room-museum.jpg` | review-14 | 8.2 | 6 | 01:51 | the stela's carving is coarser than on the photograph; the case in front stands as a grey block; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.1 | 5 |  | seen at 1:45 beside the photograph: few spots of leaves on the slabs in front, the canopy hangs nearer to the camera; few people at the first table |
-| town letters, promenade | `town-letters.jpg` | town-4 | 8.0 | 4 | 00:52 | paving wider and cleaner than theirs |
+| town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
 | town pier | `town-pier.jpg` | town-4 | 8.2 | 6 |  | the wet sand beside the posts grey and flat, on the photograph warm with a palm's shade; the chimney's white wall is missing under its two pots; ropes thinner |
 | town lighthouse, beach |  | town-4 | 8.2 | 5 |  | the new light has to arrive (shapes from 1:39); the high clouds still run in even stripes; thatch from right below shows its courses as flat sheets; no photograph to compare with |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
@@ -66,4 +66,4 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town church, from the air | `town-church.jpg` | town-4 | 8.3 | 5 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; on phones some single trees far out are too bright |
 | room market | `room-market.jpg` | review-14 | 8.4 | 6 |  | jars, sacks and higher heaps of fruit since 1:46 (its light has to arrive); the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.1 | 5 | 01:20 | the trees' leaves a little ragged; the woman on the bench has a shawl like a towel; phones held sideways draw 523,000 triangles here (was 549,000; the limit is 515,000) |
-| flight |  | cenote, first-minutes | 8.1 | 3 | 01:06 | on phones the yellow tree before Línea Clara and the red blossoms are few large flat pieces; the palm roof of El Muelle from above has rows as even as tiles |
+| flight |  | cenote, first-minutes | 8.5 | 4 |  | the mirror under El Muelle ends in straight sides; the ceiling of clouds is alike in every picture |
