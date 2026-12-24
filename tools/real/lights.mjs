@@ -34,7 +34,7 @@ function town() {
 /** The country west of the town, the cenote and the ruins (src/game/real/west): shapes of its own, light of its own. */
 function meadow() {
   const M = `${L}/meadow`; fs.mkdirSync(M, { recursive: true }); const x = run("node", ["tools/real/west-export.mjs", M]); if (!x.ok) { log("the west does not open:", x.out.slice(-300)); again("meadow"); return; }
-  const H = read(HASHES, {}), key = (z) => md5(`${M}/${z}.pos.f32`, `${M}/${z}.uv.f32`, `${M}/${z}.col.f32`) + W, old = ["cenote", "ruins"].filter((z) => H[`west-${z}`] !== key(z) || !fs.existsSync(`public/real/west-${z}.webp`)), files = []; if (!old.length) return; log("the west:", old.join(", ")); process.env.ZONES = "cenote,ruins";
+  const H = read(HASHES, {}), key = (z) => md5(`${M}/${z}.pos.f32`, `${M}/${z}.uv.f32`, `${M}/${z}.col.f32`) + W, old = ["cenote", "ruins", "rock"].filter((z) => H[`west-${z}`] !== key(z) || !fs.existsSync(`public/real/west-${z}.webp`)), files = []; if (!old.length) return; log("the west:", old.join(", ")); process.env.ZONES = "cenote,ruins,rock";
   try {
     for (const z of old) { const t = Date.now(), b = blender("tools/real/bake.py", M, process.env.CLOUDS, `${L}/raw/west-${z}.npy`, z, "2048", String(process.env.TSPP ?? 200)); if (!b.ok) { log(z, "no light:", b.out.slice(-500)); again("meadow"); return; }
       const l = run(process.env.PYTHON, ["tools/real/light.py", `${L}/raw/west-${z}.npy`, M, `public/real/west-${z}.webp`, "86"], { PYTHONPATH: process.env.PYLIB }); if (!l.ok) { log(z, l.out.slice(-400)); return; } files.push(`public/real/west-${z}.webp`, `public/real/west-${z}-s.webp`); H[`west-${z}`] = key(z); say(`west-${z}`, now()); log("west", z, "light in", Math.round((Date.now() - t) / 1000), "s"); }

@@ -32,9 +32,9 @@ export function rockMeshes(k: Kit, piece: Kit["pieces"][number], R: Rock, mat: T
 }
 
 /** What the material adds: all of the stone's look (the painted pictures come in as `map` and `normalMap`). */
-MORE["w-karst"] = { surf: "karst", env: 0.55, bump: 1, more: { key: "w-karst",
+MORE["w-karst"] = { surf: "wmoss", env: 0.55, bump: 1, whole: true, more: { key: "w-karst",
   head: `
-    varying vec4 vA, vB; uniform sampler2D uStoneC, uStoneN, uMossC, uMossN, uRootC, uRootN, uSandC, uSandN; vec3 kN, kX, kY, kP, kO, kW; float kWet, kIn;
+    varying vec4 vA, vB; uniform sampler2D uStoneC, uStoneN, uRootC, uRootN, uSandC, uSandN; vec3 kN, kX, kY, kP, kO, kW; float kWet, kIn;
     // one picture from three sides: colour (its root is stored), roughness, how its relief turns the light, its height
     void lay(sampler2D C, sampler2D R, float s, inout vec4 c, inout vec3 n, inout float h, float k){ vec3 p = kP * s, dx = kX * s, dy = kY * s, b = vec3(0.), sg = sign(kN); vec4 a = vec4(0.); float g = 0.;
       if (kW.x > .02) { vec2 u = vec2(p.z * sg.x, p.y), e = vec2(dx.z * sg.x, dx.y), f = vec2(dy.z * sg.x, dy.y); a += textureGrad(C, u, e, f) * kW.x; vec4 r = textureGrad(R, u, e, f); r.xy = r.xy * 2. - 1.; b += vec3(0., r.y, r.x * sg.x) * kW.x; g += r.a * kW.x; }
@@ -59,14 +59,14 @@ MORE["w-karst"] = { surf: "karst", env: 0.55, bump: 1, more: { key: "w-karst",
     c.rgb = mix(c.rgb, c.rgb * vec3(.80, 1.02, .62), stone * v * smoothstep(3.4, .3, W.y) * smoothstep(.36, .62, mn(vec2(u * 1.3 + 9., W.y * .5))) * .8); // (a green breath of algae towards the water)
     // ---- earth and dead leaves in the corners, moss on what faces up or stays damp
     float ke = smoothstep(.40, .70, earth + (big - .5) * .5 + (.5 - h) * .5 + kN.y * .12) * (1. - ks); c.rgb = mix(c.rgb, vec3(.115, .082, .052) * (.55 + .9 * mn(W.xz * 7. + W.y * 5.)) * (.7 + .6 * mh(floor(W.xz * 60.))), ke * .88);
-    float km = smoothstep(.44, .74, moss * .74 + (h - .5) * .7 + (n3(W * 3.1) - .5) * .46 + (n3(W * 11.) - .5) * .34 + kN.y * .16 - .05) * (1. - ks); c.rgb = mix(c.rgb, c.rgb * vec3(.62, .78, .40), smoothstep(.20, .60, moss + (big - .5) * .4) * stone * .8); if (km > .015) { lay(uMossC, uMossN, 1. / 1.3, c, n, h, km); c.rgb = mix(c.rgb, c.rgb * mix(vec3(.42, .36, .20), vec3(.62, .66, .46), big), km); }
+    float km = smoothstep(.44, .74, moss * .74 + (h - .5) * .7 + (n3(W * 3.1) - .5) * .46 + (n3(W * 11.) - .5) * .34 + kN.y * .16 - .05) * (1. - ks); c.rgb = mix(c.rgb, c.rgb * vec3(.62, .78, .40), smoothstep(.20, .60, moss + (big - .5) * .4) * stone * .8); if (km > .015) { lay(map, normalMap, 1. / 1.3, c, n, h, km); c.rgb = mix(c.rgb, c.rgb * mix(vec3(.42, .36, .20), vec3(.62, .66, .46), big), km); }
     // ---- at the water's edge: a dark wet band, a line of green slime in it, pale lime just over it
     float t = W.y - .04 + (mn(W.xz * 2.3) - .5) * .10 + (mn(W.xz * 9.) - .5) * .03, edge = float(distance(W.xz, vec2(-136., -6.)) < 7.9); c.rgb = mix(c.rgb, vec3(.70, .67, .58) * (.6 + .5 * h), smoothstep(.40, .30, t) * smoothstep(.20, .26, t) * .5 * edge * stone * (1. - km)); c.rgb = mix(c.rgb, c.rgb * vec3(.34, .46, .20) + vec3(.004, .010, .002), smoothstep(.15, .05, t) * smoothstep(-.9, -.05, t) * edge * (1. - ks) * .85); wet = max(wet * .9, smoothstep(.27, .12, t) * edge);
     if (wetIn) c.rgb = mix(c.rgb, vec3(.60, .60, .50) * (.55 + .8 * h), .40 * smoothstep(.2, 1.2, pd) * (1. - ks) * (1. - kr)); c.rgb = mix(c.rgb, c.rgb * vec3(1.16, 1.12, 1.02), ks);
     kWet = clamp(wet * 1.3 - (h - .45) * .7 + (n3(W * 1.7) - .5) * .4, 0., 1.) * (1. - km * .7) * (1. - ks * .3) * step(-.02, W.y); c.rgb *= mix(1., .46, kWet); alb = c.rgb * (1. - kIn * .35); gTx.a = c.a; gH = clamp(h, 0., 1.) * .75; kO = n; }`,
   rough: " roughnessFactor = mix(roughnessFactor, .16, kWet * .9);",
   edit: (sh, L: Look) => {
-    const s = L.surfaces; Object.assign(sh.uniforms, { uStoneC: { value: s.karst.map }, uStoneN: { value: s.karst.normal }, uMossC: { value: s.wmoss.map }, uMossN: { value: s.wmoss.normal }, uRootC: { value: s.wroot.map }, uRootN: { value: s.wroot.normal }, uSandC: { value: s.sand.map }, uSandN: { value: s.sand.normal } }); under(sh);
+    const s = L.surfaces; Object.assign(sh.uniforms, { uStoneC: { value: s.karst.map }, uStoneN: { value: s.karst.normal }, uRootC: { value: s.wroot.map }, uRootN: { value: s.wroot.normal }, uSandC: { value: s.sand.map }, uSandN: { value: s.sand.normal } }); under(sh);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aA, aB; varying vec4 vA, vB;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvA = aA; vB = aB;");
     sh.fragmentShader = sh.fragmentShader.replaceAll("PICK", L.tier === "pc" ? ".05" : ".17").replace("#include <normal_fragment_maps>", "{ vec3 kn = normalize(kN + kO * mix(1.35, .6, kWet)); normal = normalize((viewMatrix * vec4(kn, 0.)).xyz); }")
       // (the map knows how much light comes to a place, the relief turns towards or away from where it comes from: the open sky over the pool)
