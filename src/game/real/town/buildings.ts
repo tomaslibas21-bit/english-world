@@ -3,7 +3,7 @@ import { Kit, rng, type PieceOpts, type RGB, type V3 } from "../kit";
 import { COLORS as C, balcony, cornice, facade, greca, hex, mul, type Hole } from "../street";
 import { buildBeach } from "./beach";
 import { quoins } from "./fittings";
-import { groundY, zoneOf, type Kits } from "./ground";
+import { ROAD_Y, groundY, zoneOf, type Kits } from "./ground";
 import { FLAGS, SIGNS, airs, at, awning, board, column, cooler, foldAt, inShade, pickLamps, pipe, pot, shell, tank } from "./parts";
 import { lighthouse } from "./faro";
 import { FRUIT, FRUIT2, GREENS, GREENS2, produce, type Produce } from "./produce";
@@ -181,6 +181,11 @@ function shades(K: Kits) {
   for (const p of K.south.pieces) { const i = p.idx[0] * 3; if (p.mat === "stucco" && !p.o.lift && Math.abs(p.pos[i + 2] - 46.15) < 0.35 && p.pos[i] > -48.5 && p.pos[i] < 8 && p.pos[i + 1] < 1.4) p.o = { ...p.o, lift: [2.1, 2.1, 2.5] }; }
   // the square's slabs under the great trees at its corners
   ground(K.centre, "leaves", 15.5, -22, 15, 13, { seed: 12, n: 0.45 }); ground(K.centre, "leaves", 44, -23.5, 10, 13, { seed: 14, n: 0.45 }); ground(K.centre, "leaves", 16, -36, 11, 9, { seed: 15, n: 0.5 });
+  // the street between the pharmacy and the café: trees behind one's back throw their shade over road, pavements and the café's long wall
+  { const k = K.west; ground(k, "leaves", -70, 14.4, 8, 14.6, { y: ROAD_Y + 0.009, seed: 21, n: 0.40 }); ground(k, "leaves", -70, 26.5, 8, 9.5, { y: ROAD_Y + 0.009, seed: 23, n: 0.55 }); ground(k, "leaves", -64.95, 13, 1.7, 14, { seed: 21, n: 0.45 }); ground(k, "leaves", -75.8, 16.2, 3.4, 8, { seed: 22, n: 0.5 });
+    const c = lot("cafe"); k.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(k, "leaves", 4.2, 0.9, 9.8, 4.6, { seed: 21, n: 0.42, z: 0.012, k: 0.9 }); spot(k, "leaves", 5.0, 0, 9.0, 0.92, { seed: 21, n: 0.42, z: 0.06, k: 0.9 }); }); }
+  // the pharmacy's front lies in its own shade: what panes and leaves across the avenue send back
+  ground(K.west, "sun", -88, -1.35, 17, 3.1, { seed: 5, n: 1.14 });
   // the taxi stand's paving in the sun, under the palms
   ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.42 });
 }

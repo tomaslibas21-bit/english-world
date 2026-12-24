@@ -14,3 +14,6 @@
 
 **Next round** (24 Dec 22:33): the pharmacy's woodwork is a weathered, lighter green (`plan.ts`, `buildings.ts`, `west.ts`), its wall a little paler; six people walk in the side streets (`people.ts` `quiet`: past the pharmacy, behind the café, round the clinic), two talk at the pharmacy's door, one waits before the clinic,
 one looks at the lawn beside it. Found by `check_places.mjs` and older than this: Doña Toña at the lotería (her feet 25 cm over the ground), Doña Rosa on the bench (11 cm). The side street has 551,000 triangles on phones from (-68, 20): the jeep before the camera and the hotel.
+
+**Next round** (24 Dec 23:50; 7.9 before, 8.0 now; compared with `town-car.jpg`): broken shade of leaves on the road, the pavements and the café's long wall between pharmacy and café (`buildings.ts` `shades`; `spot(k, "leaves", …)` lays it on walls now, too, along the way the sun comes down), spots of light on the pavement in the pharmacy's own shade.
+Cracks no longer run in smooth loops: on plaster (`patina.ts`) and the sealed ones in all asphalt (`materials.ts`) they are short and jagged. No new shapes, no new light. Open: the side street with the jeep has 554,000 triangles on phones (as before); the pharmacy's pots are a very strong red.
