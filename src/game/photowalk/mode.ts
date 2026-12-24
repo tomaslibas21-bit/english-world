@@ -18,6 +18,7 @@ import { MODE_SAMPLES } from "../soundscape";
 import { reducedMotion } from "../quality";
 import { framedSubject, photoFrame, photoGuidePoint, PHOTO_EMPTY_MS, PHOTO_FILE_MS, PHOTO_FLASH_MS, PHOTO_HINT_MS, type Framing, type PhotoFrame, type PhotoHint } from "./finder";
 import { readPhoto, takePhoto, savePhoto } from "./photos";
+import { IS_CINEMATIC } from "../style";
 import { fitPhoneMailbox, photoComposition } from "./subjects";
 import { EMPTY_WALK, photoNameMatcher, photoWalkTransition } from "./state";
 import { EMPTY_QUEST_UI, MIC_OFF, useTownQuests, type Destination, type Quiz } from "./store";
@@ -171,7 +172,7 @@ export class TownQuests implements GameMode {
       if (!camera || !frame) return false;
       const spot = this.subject(this.currentPin());
       const { width, height } = this.frameSize;
-      if (spot?.id === "mailbox" && width <= height && this.see(camera, frame, spot) !== "ready") fitPhoneMailbox(camera, frame, spot, width, height);
+      if (IS_CINEMATIC && spot?.id === "mailbox" && width <= height && this.see(camera, frame, spot) !== "ready") fitPhoneMailbox(camera, frame, spot, width, height);
       if (!spot || this.see(camera, frame, spot) !== "ready") {
         ui({ feedback: { kind: "empty", crop: frame, at: performance.now() } });
         this.host.left(this.id);
