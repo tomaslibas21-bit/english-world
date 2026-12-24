@@ -12,13 +12,23 @@ Done
 - `walk_town.ts` (a walker with the page's own code): 44 ways over stairs and platforms, both directions; all of the 300 and
   more random places reached; never nearer than 0.28 m to anything solid; nobody gets through anything.
 
+- Space jumps, on phones a round button at the lower right (page): a short crouch, half a metre high standing, 0.6 m and as far as
+  one is fast from a run, gravity as in life, a landing that takes the shock and is heard; pressed just before landing it goes on
+  into the next. Up onto benches, low walls, tables without goods and the bandstand's edge (up to 1.05 m), down from everywhere;
+  in the air one goes round people and posts. The soft dark patch stays on the ground and fades. `walk_town.ts` tries 100 ledges
+  (96 to 98 of them work; the others are tables between chairs and the like).
+- On stairs one goes at a pace at which each foot finds its step (0.9 m/s, running 1.8).
+- The camera also steps aside when a post, column or trunk hides the learner, not only when it stands before the lens.
+
 For the others
+- Whoever stands in a jump: `root.userData.floor` is the height of the ground under them (folk.ts puts the soft patch there).
 - `Ground` (play.ts) has new, optional parts: `floor`, `room`, `move`, `near`, `aside`. `height(x, z, y?)` is the floor under feet at `y`.
 - Trees are no pieces of the town any more: `green/trunks.ts` has their trunks for the map and the camera (tell it when a kind gets
   another trunk). Bushes are not on the map: one walks through them.
 - After moving anything in the town: `npx tsx tools/real/walkmap.ts`, and share `town/ways.json` with it.
 
 Open
-- The jump (Space, a button on phones), shapes and light of the stairs, the insides of the arcades, the game itself.
+- Shapes and light of the stairs, the insides of the arcades, lamps without a cord, the game itself.
 
-Pictures: `/home/claude/wt/shots/walk/`: `stairs-up.jpg` (up the bandstand's stairs, 0.3 s apart), `map.jpg` (the map from above).
+Pictures: `/home/claude/wt/shots/walk/`: `stairs-up.jpg` (up the bandstand's stairs, 0.3 s apart), `map.jpg` (the map from above),
+`jumps.jpg` (standing, walking, running), `jump-up.jpg` (over the promenade's wall, up onto the bandstand), `arcade.jpg`, `bandstand.jpg`.

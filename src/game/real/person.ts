@@ -120,7 +120,10 @@ export class OwnShadow {
 let soft: THREE.DataTexture | null = null;
 export function contactMaterial(): THREE.MeshBasicMaterial {
   if (!soft) { const n = 32, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.min(1, Math.hypot(x - 15.5, y - 15.5) / 15.5), k = 1 - r; d[(y * n + x) * 4 + 3] = 255 * k * k * (3 - 2 * k); } soft = new THREE.DataTexture(d, n, n); soft.magFilter = soft.minFilter = THREE.LinearFilter; soft.needsUpdate = true; }
-  return new THREE.MeshBasicMaterial({ map: soft, color: "#04060a", opacity: 0.62, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
+  const m = new THREE.MeshBasicMaterial({ map: soft, color: "#04060a", opacity: 0.62, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
+  // (many at once: how "high" each is says how strong it is, 1 as a rule, less under somebody who jumps)
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vStrong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvStrong = 1.;\n#ifdef USE_INSTANCING\nvStrong = min(1., length(instanceMatrix[1].xyz));\n#endif"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vStrong;").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= vStrong;"); };
+  return m;
 }
 export const contactShape = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 

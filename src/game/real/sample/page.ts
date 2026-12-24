@@ -61,7 +61,7 @@ const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25
 const ground = townGround(() => (W ? [...W.stage.cars.list.map((c) => c).slice(0, W.stage.parked), ...W.stage.traffic.at] : []), () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...(W?.stage.people.at ?? []).map((p) => ({ x: p.x, z: p.z, r: 0.28 }))], () => W?.stage.view ?? null);
 const follow = new Follow(), me = new Walk(ground, follow); me.put(26, -17.2, 3.3);
 const keys = new Set<string>(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }, drag = { id: -1, x: 0, y: 0 }, mouse = { x: 0.5, in: false }, sounds = new Sounds(), life = new StreetLife(sounds, { x: 30, z: -30 }); let lastTap = 0, fast = false;
-window.addEventListener("keydown", (e) => { if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); sounds.start(); } if ((e.code === "KeyE" || e.code === "Enter") && !talk.on && document.body.dataset.near && document.activeElement?.tagName !== "BUTTON") begin(); }); window.addEventListener("keyup", (e) => keys.delete(e.code)); window.addEventListener("blur", () => keys.clear());
+window.addEventListener("keydown", (e) => { if (e.code === "Space" && !talk.on && !(document.activeElement instanceof HTMLButtonElement || document.activeElement instanceof HTMLSelectElement)) { e.preventDefault(); sounds.start(); if (!e.repeat) me.jump(); } if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault(); sounds.start(); } if ((e.code === "KeyE" || e.code === "Enter") && !talk.on && document.body.dataset.near && document.activeElement?.tagName !== "BUTTON") begin(); }); window.addEventListener("keyup", (e) => keys.delete(e.code)); window.addEventListener("blur", () => keys.clear());
 function hands(c: HTMLCanvasElement) {
   const locked = () => document.pointerLockElement === c;
   c.addEventListener("pointerdown", (e) => { sounds.start(); if (e.pointerType === "mouse") { if (!talk.on && !locked()) try { (c.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => 0); } catch { /* (some frames don't allow it: the mouse still looks round, and the edges turn) */ } return; } c.setPointerCapture(e.pointerId); if (e.clientX < innerWidth * 0.45 && stick.id < 0 && !talk.on) { fast = e.timeStamp - lastTap < 320; lastTap = e.timeStamp; Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); const s = $("stick"); s.hidden = false; s.style.left = `${e.clientX}px`; s.style.top = `${e.clientY}px`; } else if (drag.id < 0) Object.assign(drag, { id: e.pointerId, x: e.clientX, y: e.clientY }); });
@@ -71,6 +71,9 @@ function hands(c: HTMLCanvasElement) {
   });
   c.addEventListener("pointerleave", () => (mouse.in = false)); const up = (e: PointerEvent) => { if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; fast = false; $("stick").hidden = true; $("knob").style.transform = ""; } if (e.pointerId === drag.id) drag.id = -1; }; c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
 }
+// (a button that was clicked lets go of the keys again, so that Space goes on jumping)
+document.addEventListener("click", (e) => { if (e.detail > 0 && document.activeElement instanceof HTMLButtonElement && !talk.on) document.activeElement.blur(); });
+$("jump").addEventListener("pointerdown", (e) => { e.preventDefault(); sounds.start(); me.jump(); }); $("jump").addEventListener("click", (e) => { if (e.detail === 0) me.jump(); });
 function walk(dt: number) {
   const on = (...k: string[]) => (k.some((c) => keys.has(c)) ? 1 : 0), x = on("KeyD", "ArrowRight") - on("KeyA", "ArrowLeft") + stick.dx, y = on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown") - stick.dy;
   // (without a captured mouse: near the side of the picture it keeps turning)
@@ -103,9 +106,9 @@ $("talk").addEventListener("click", begin); $("leave").addEventListener("click",
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-tier]")) b.addEventListener("click", () => { if (!busy && !talk.on && b.dataset.tier !== W?.tier) void open(b.dataset.tier as Tier); }); for (const b of document.querySelectorAll<HTMLButtonElement>("[data-who]")) b.addEventListener("click", () => void change(b.dataset.who as Who));
 
 // ---- every frame
-const mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.70, HOME.z), last = { x: 0, k: 0 }; let time = 0, wasMe = false;
+const mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.70, HOME.z), last = { x: 0, k: 0 }; let time = 0, wasMe = false, shock = 0;
 export function frame(dt: number, still = false) {
-  if (!W) return; time += dt; const r = W.r, h = W.hero, aspect = W.w / W.h, tall = aspect < 0.9; if (!still) { if (talk.on) me.step(dt, 0, 0, false, true); else walk(dt); } if (h) { h.root.position.copy(me.at); h.root.rotation.y = me.heading; h.look = talk.on ? his : Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z) < 3 ? his : null; h.air = me.leaping; h.update(dt, me.speed, me.turn, cam, W.h * r.getPixelRatio()); if (h.step) sounds.step(me.speed > 2.6); }
+  if (!W) return; time += dt; const r = W.r, h = W.hero, aspect = W.w / W.h, tall = aspect < 0.9; if (!still) { if (talk.on) me.step(dt, 0, 0, false, true); else walk(dt); } if (h) { h.root.position.copy(me.at); h.root.userData.floor = me.at.y - me.lift; h.root.rotation.y = me.heading; h.look = talk.on ? his : Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z) < 3 ? his : null; h.air = me.leaping; h.update(dt, me.speed, me.turn, cam, W.h * r.getPixelRatio()); if (h.step && !me.leaping) sounds.step(me.speed > 2.6); } if (me.shock > shock + 0.05) sounds.land(me.shock); shock = me.shock;
   const H = h?.height ?? 1.75; eyes.set(me.at.x, me.at.y + H - 0.11, me.at.z); if (h) eyes.copy(h.head).setY(h.head.y + 0.055);
   const near = Math.hypot(me.at.x - HOME.x, me.at.z - HOME.z), at = talk.on && !me.go; talk.k += ((at ? 1 : 0) - talk.k) * (1 - Math.exp(-dt * (still ? 99 : 4.2))); if (at) talk.t += dt; if (talk.k > 0.985 && at) talk.k = 1; if (talk.k < 0.015 && !at) talk.k = 0;
   if (talk.k < 1) follow.update(dt, cam, me.at, H, me.heading, me.speed, aspect, ground.free, h?.phase ?? 0, ground.aside);
@@ -121,4 +124,4 @@ export function frame(dt: number, still = false) {
 }
 let moved = 0; const info = { t: 0, n: 0, tris: 0, calls: 0 }; let before = 0; void last; const loop = (t: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - before) / 1000); before = t; if (!busy && !(window as unknown as { HOLD?: boolean }).HOLD && document.visibilityState === "visible") frame(dt); }; requestAnimationFrame(loop);
 Object.assign(window, { P: { frame, me, follow, keys, talk, begin, leave, answer, say, info, STEPS, sounds, change, get world() { return W; }, open } });
-if (touch) $("how").textContent = "Left thumb walks (push far to run), right thumb looks around."; press(); void open(touch || Math.min(innerWidth, innerHeight) < 520 ? "phone" : "pc");
+if (touch) $("how").textContent = "Left thumb walks (push far to run), right thumb looks around, the arrow jumps."; $("jump").hidden = !touch; press(); void open(touch || Math.min(innerWidth, innerHeight) < 520 ? "phone" : "pc");

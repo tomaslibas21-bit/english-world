@@ -42,8 +42,16 @@ export class View {
     }
     return best;
   }
-  /** Which way, and how far, the camera at `p` should step aside so that no post stands right before the lens: into `out`. */
-  aside(p: Vector3, out: { x: number; z: number }) { out.x = out.z = 0; for (const [x, z, r, y] of this.posts) { const dx = p.x - x, dz = p.z - z, R = r + 0.5; if (Math.abs(dx) > R || Math.abs(dz) > R || p.y > y + 0.3) continue; const d = Math.hypot(dx, dz); if (d < R && d > 1e-3) { out.x += (dx / d) * (R - d); out.z += (dz / d) * (R - d); } } }
+  /** How far, and which way, the camera at `p` should step aside so that no post, column or trunk stands right before the lens
+   *  or hides the learner at `a`. `now`: where it has stepped to already: it stays on that side if it can. */
+  aside(a: Vector3, p: Vector3, now: { x: number; z: number }, out: { x: number; z: number }) {
+    out.x = out.z = 0; const dx = p.x - a.x, dz = p.z - a.z, L = Math.hypot(dx, dz); if (L < 0.6) return; const ux = dx / L, uz = dz / L, was = now.z * ux - now.x * uz; let best = 0;
+    for (const [x, z, r, y] of this.posts) {
+      const px = x - a.x, pz = z - a.z, s = px * ux + pz * uz; if (s < L * 0.25 || s > L + r + 0.45) continue; const o = pz * ux - px * uz, t = Math.min(1, s / L), k = Math.min(1, Math.max(0, (t - 0.7) / 0.22)), need = r + 0.1 + 0.3 * (1 - t) + 0.36 * k * k * (3 - 2 * k); if (Math.abs(o) >= need || y < a.y + (p.y - a.y) * t - 0.2) continue;
+      const l = (o - need) / t, q = (o + need) / t, d = Math.abs(l) + 0.7 * Math.abs(l - was) < Math.abs(q) + 0.7 * Math.abs(q - was) ? l : q; if (Math.abs(d) < 0.7 + r && Math.abs(d) > Math.abs(best)) best = d;
+    }
+    out.x = -uz * best; out.z = ux * best;
+  }
   /** How much of the way from `a` (a head) to `b` (where the camera would like to be) is free, with a hand's breadth to spare all round. */
   free(a: Vector3, b: Vector3): number {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz); if (L < 1e-3) return 1; const l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l; let t = 1;

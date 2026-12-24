@@ -21,11 +21,13 @@
 #stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff9;background:#0003;display:grid;place-items:center;pointer-events:none}#knob{width:46px;height:46px;border-radius:50%;background:#fffc}
 #panel{position:fixed;left:50%;bottom:18px;width:min(720px,calc(100% - 24px));transform:translateX(-50%);padding:18px 20px;border-radius:22px;background:var(--cream);color:var(--ink);box-shadow:0 10px 40px #0006;display:grid;gap:12px}
 #es{margin:0;font-size:clamp(21px,3.6vw,27px);line-height:1.2;font-weight:900}#en{margin:3px 0 0;font-size:17px;color:#47625d}.row{display:flex;gap:10px}.row>*{min-height:56px;border-radius:16px}#answer{flex:1;padding:8px 18px;background:var(--green);color:#fff;text-align:left;line-height:1.2}#answer:disabled{opacity:.5}#aes{display:block;font-size:19px;font-weight:900}#aen{display:block;font-size:15px;opacity:.88}.side{padding:0 16px;background:#e9dfc6;font-weight:800}
-body[data-talk] #bottom{display:none}
+#jump{position:fixed;right:22px;bottom:154px;width:66px;height:66px;display:grid;place-items:center;border-radius:50%;border:3px solid #fff9;background:#0b1d1966;color:#fff;touch-action:none}#jump[hidden]{display:none}#jump:active{background:#fff6}
+body[data-talk] #bottom,body[data-talk] #jump{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <div id="top"><div class="seg" role="group" aria-label="Your character"><button data-who="man" aria-pressed="true">Man</button><button data-who="woman" aria-pressed="false">Woman</button></div><div class="seg" role="group" aria-label="Quality"><button data-tier="pc" aria-pressed="false">Computer</button><button data-tier="phone" aria-pressed="false">Phone</button></div><select id="go" class="chip" aria-label="Go to a place"><option>Go to…</option></select><button id="sound" class="chip" aria-pressed="true">Sound on</button><div id="fps" class="chip">0 frames a second</div></div>
 <div id="stick" hidden><div id="knob"></div></div>
-<div id="bottom"><button id="talk">Talk to Don Rigo</button><p id="how">Arrow keys or W A S D to walk, Shift to run, the mouse looks around.</p></div>
+<button id="jump" hidden aria-label="Jump"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="bottom"><button id="talk">Talk to Don Rigo</button><p id="how">Arrow keys or W A S D to walk, Shift to run, Space to jump, the mouse looks around.</p></div>
 <section id="panel" hidden aria-live="polite"><div><p id="es" lang="es"></p><p id="en"></p></div><div class="row"><button id="answer"><span id="aes" lang="es"></span><span id="aen"></span></button></div><div class="row"><button id="again" class="side">Hear it again</button><button id="leave" class="side">Back to the street</button></div></section>
 <script type="module" src="/src/game/real/sample/page.ts"></script></body></html>

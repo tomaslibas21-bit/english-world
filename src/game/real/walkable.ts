@@ -2,14 +2,14 @@
 // columns of 5 cm; from where the streets are to all that can be reached by steps of up to 30 cm, or by a jump; and how
 // far it is from there to whatever stands in a body's way. The town's map is made with it beforehand
 // (tools/real/walkmap.ts); a room is small enough to do it when it opens.
-export const FINE = 0.05, CELL = 0.2, STEP = 0.3, HOP = 0.95, HEAD = 1.85, BROW = 1.6, BODY = 0.3, NONE = -32768;
+export const FINE = 0.05, CELL = 0.2, STEP = 0.3, HOP = 1.05, HEAD = 1.85, BROW = 1.6, BODY = 0.3, NONE = -32768;
 /** how far the distances go (m, in whole centimetres; FAR: nothing near) */
 export const REACH = 0.5, FAR = 51;
 
 export interface Place {
   /** nine numbers a triangle: x, y, z of its three corners */
   tri: Float32Array; x0: number; z0: number; x1: number; z1: number;
-  /** one for each triangle: 1 where a head may brush against it (thatch, cloth, twigs) */
+  /** one for each triangle: 1 where a head may brush against it (thatch, cloth, twigs), 2 for goods laid out on something (nobody stands on them, and they are in nobody's way) */
   soft?: Uint8Array;
   /** where one certainly can stand */
   from: [number, number][];
@@ -49,7 +49,7 @@ function floors(P: Place, x0: number, z0: number, fw: number, fh: number): Int16
   for (let tk = 0; tk < th; tk++) for (let tj = 0; tj < tw; tj++) {
     const ox = x0 + tj * S * c, oz = z0 + tk * S * c; head.fill(-1); let s = 0;
     for (const i of bins[tk * tw + tj]) {
-      const o = i * 9, ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2], vx = T[o + 6] - T[o], vy = T[o + 7] - T[o + 1], vz = T[o + 8] - T[o + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz); if (l < 1e-10) continue; const tall = Math.max(T[o + 1], T[o + 4], T[o + 7]) - Math.min(T[o + 1], T[o + 4], T[o + 7]), up = (ny / l > 0.72 || (ny / l > 0.5 && tall < 0.035) ? 1 : 0) | (P.soft?.[i] ? 2 : 0); // (a cut edge counts as flat)
+      const o = i * 9, ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2], vx = T[o + 6] - T[o], vy = T[o + 7] - T[o + 1], vz = T[o + 8] - T[o + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz); if (l < 1e-10) continue; const tall = Math.max(T[o + 1], T[o + 4], T[o + 7]) - Math.min(T[o + 1], T[o + 4], T[o + 7]), up = (ny / l > 0.72 || (ny / l > 0.5 && tall < 0.035) ? 1 : 0) | (P.soft?.[i] ?? 0) * 2; // (a cut edge counts as flat)
       for (let k = 0; k < 9; k++) A[k] = T[o + k]; let m = 3, k0 = Math.floor((Math.min(A[2], A[5], A[8]) - oz) / c); const k1 = Math.min(S - 1, Math.floor((Math.max(A[2], A[5], A[8]) - oz) / c)); if (k0 < 0) { split(A, m, 2, oz, C, B); m = N[1]; for (let k = 0; k < m * 3; k++) A[k] = B[k]; k0 = 0; }
       for (let k = k0; k <= k1 && m > 0; k++) {
         split(A, m, 2, oz + (k + 1) * c, C, B); let r = N[0]; m = N[1]; for (let q = 0; q < m * 3; q++) A[q] = B[q]; if (r < 1) continue; let a0 = 1e9, a1 = -1e9; for (let q = 0; q < r; q++) { const x = C[q * 3]; if (x < a0) a0 = x; if (x > a1) a1 = x; }
@@ -60,8 +60,8 @@ function floors(P: Place, x0: number, z0: number, fw: number, fh: number): Int16
     for (let k = 0; k < S && tk * S + k < fh; k++) for (let j = 0; j < S && tj * S + j < fw; j++) {
       let q = head[k * S + j]; if (q < 0) continue; L.length = 0; for (; q >= 0; q = next[q]) L.push(q); if (L.length > 1) L.sort((a, b) => lo[a] - lo[b]);
       // (what touches or nearly touches is one thing; its top counts when it is flat and has room over it)
-      let top = -1e9, f = 0, got = NONE; const free = (i: number) => { for (; i < L.length; i++) { const g = lo[L[i]] - top; if (g >= HEAD) return true; if (!(flat[L[i]] & 2) || g < BROW) return false; } return true; };
-      for (let i = 0; i < L.length; i++) { const e = L[i]; if (lo[e] > top + 0.02) { if (f && free(i)) break; f = 0; top = -1e9; } if (hi[e] > top + 0.012) f = flat[e] & 1; else if (hi[e] > top - 0.012) f |= flat[e] & 1; if (hi[e] > top) top = hi[e]; } if (f) got = top;
+      let top = -1e9, f = 0, got = NONE; const free = (i: number) => { for (; i < L.length; i++) { const g = lo[L[i]] - top; if (flat[L[i]] & 4) { if (g < 0.3) return false; continue; } if (g >= HEAD) return true; if (!(flat[L[i]] & 2) || g < BROW) return false; } return true; };
+      for (let i = 0; i < L.length; i++) { const e = L[i]; if (flat[e] & 4) { if (lo[e] < top + 0.3) f = 0; continue; } if (lo[e] > top + 0.02) { if (f && free(i)) break; f = 0; top = -1e9; } if (hi[e] > top + 0.012) f = flat[e] & 1; else if (hi[e] > top - 0.012) f |= flat[e] & 1; if (hi[e] > top) top = hi[e]; } if (f) got = top;
       if (got > -2 && got < 2.6) F[(tk * S + k) * fw + tj * S + j] = Math.round(got * 1000);
     }
   }
@@ -126,7 +126,7 @@ export function walkable(P: Place, say: (s: string) => void = () => {}): Walkabl
     const i = k * w + j, o = (k * K + (K >> 1)) * fw + j * K + (K >> 1); let y = F[o]; if (y === NONE) y = Math.max(F[o - 1], F[o - fw], F[o - fw - 1]); if (y === NONE) continue; if (!busy[i]) { wall[i] = FAR; continue; }
     const x = x0 + (j + 0.5) * CELL, z = z0 + (k + 0.5) * CELL, lo = y / 1000 + STEP + 0.01; let dw = REACH + 0.01, dl = dw, tl = 0;
     for (let b = Math.max(0, Math.floor((z - REACH - z0) / G)); b <= Math.min(gh - 1, Math.floor((z + REACH - z0) / G)); b++) for (let a = Math.max(0, Math.floor((x - REACH - x0) / G)); a <= Math.min(gw - 1, Math.floor((x + REACH - x0) / G)); a++) for (let q = count[b * gw + a]; q < count[b * gw + a + 1]; q++) {
-      const t = list[q]; if (stamp[t] === i) continue; stamp[t] = i; const u = t * 9, hi = y / 1000 + (P.soft?.[t] ? BROW : HEAD); if (Math.max(T[u + 1], T[u + 4], T[u + 7]) <= lo || Math.min(T[u + 1], T[u + 4], T[u + 7]) >= hi) continue; const far = Math.max(dw, dl); if (Math.min(T[u], T[u + 3], T[u + 6]) > x + far || Math.max(T[u], T[u + 3], T[u + 6]) < x - far || Math.min(T[u + 2], T[u + 5], T[u + 8]) > z + far || Math.max(T[u + 2], T[u + 5], T[u + 8]) < z - far) continue;
+      const t = list[q]; if (stamp[t] === i || P.soft?.[t] === 2) continue; stamp[t] = i; const u = t * 9, hi = y / 1000 + (P.soft?.[t] ? BROW : HEAD); if (Math.max(T[u + 1], T[u + 4], T[u + 7]) <= lo || Math.min(T[u + 1], T[u + 4], T[u + 7]) >= hi) continue; const far = Math.max(dw, dl); if (Math.min(T[u], T[u + 3], T[u + 6]) > x + far || Math.max(T[u], T[u + 3], T[u + 6]) < x - far || Math.min(T[u + 2], T[u + 5], T[u + 8]) > z + far || Math.max(T[u + 2], T[u + 5], T[u + 8]) < z - far) continue;
       for (let e = 0; e < 9; e++) A[e] = T[u + e]; split(A, 3, 1, lo, C, B); if (N[1] < 1) continue; split(B, N[1], 1, hi, A, C); const m = N[0]; if (m < 1) continue; const d = nearest(A, m, x, z); if (d >= far) continue;
       const p = col(Q[0], Q[1]), v = F[p]; if (v === NONE || v <= y + up) { if (d < dw) dw = d; continue; }
       // (higher ground one can reach: stairs that go on up are no wall, a ledge is one until one jumps)

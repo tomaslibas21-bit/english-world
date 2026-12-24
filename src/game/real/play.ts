@@ -22,8 +22,8 @@ export interface Ground {
   move?(p: THREE.Vector3, dx: number, dz: number, r: number, step: number, most: number): void;
   /** to the nearest open spot */
   near?(p: THREE.Vector3, r: number): void;
-  /** how the camera at `p` should step aside from a post or a trunk */
-  aside?(p: THREE.Vector3, out: { x: number; z: number }): void;
+  /** how the camera at `p` should step aside from a post or a trunk between it and the learner at `a` (`now`: where it has stepped already) */
+  aside?(a: THREE.Vector3, p: THREE.Vector3, now: { x: number; z: number }, out: { x: number; z: number }): void;
 }
 export const WALK = 1.55, RUN = 4.4;
 export const turnTo = (from: number, to: number) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
@@ -44,7 +44,10 @@ export class Follow {
     A.set(this.focus.x - C * side, this.focus.y + up + bob, this.focus.z + S * side); const w = free(this.focus, A); this.wide = snap ? w : w < this.wide ? ease(this.wide, w, dt, 16) : ease(this.wide, w, dt, 3); A.lerpVectors(this.focus, A, Math.min(this.wide, w + 0.04));
     B.set(A.x - S * cp * long, Math.max(at.y + 0.22, A.y + sp * long), A.z - C * cp * long);
     // (a column or a trunk right before the lens: a step aside)
-    if (aside) { aside(M.lerpVectors(A, B, Math.min(1, this.arm / long)), this.want); this.side.x = ease(this.side.x, this.want.x, dt, 7); this.side.z = ease(this.side.z, this.want.z, dt, 7); B.x += this.side.x; B.z += this.side.z; }
+    if (aside) {
+      aside(this.focus, M.lerpVectors(A, B, Math.min(1, this.arm / long)), this.side, this.want); if (this.want.x || this.want.z) { M.copy(B); M.x += this.want.x; M.z += this.want.z; if (free(A, M) < free(A, B) - 0.1) this.want.x = this.want.z = 0; /* (a wall there) */ }
+      const k = snap ? 99 : 6; this.side.x = ease(this.side.x, this.want.x, dt, k); this.side.z = ease(this.side.z, this.want.z, dt, k); B.x += this.side.x; B.z += this.side.z;
+    }
     const f = clamp(free(A, B), 0.12, 1) * long; this.arm = snap ? f : f < this.arm ? ease(this.arm, f, dt, 18) : ease(this.arm, f, dt, 2.2); const q = Math.min(this.arm, f + 0.05) / long; this.near = ease(this.near, q < 0.42 ? 0.7 : 0, dt, 5);
     cam.position.lerpVectors(A, B, q); cam.position.y += Math.sin(this.t * 0.9) * 0.004; M.set(A.x + S * cp * 6, A.y - sp * 6, A.z + C * cp * 6); cam.lookAt(M); this.fov = ease(this.fov, (tall ? 62 : 50) + run * 6, dt, 3); cam.fov = this.fov; cam.aspect = aspect;
     // (whatever thin thing still stands between is left out of the picture)
@@ -61,7 +64,7 @@ export function talkShot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: T
 }
 
 /** How a jump goes: gravity as in life; half a metre high standing, a little more from a run; up onto what is no higher than UP. */
-const PULL = 9.81, LEAP = 0.5, UP = 0.95, WIDE = 0.3, STEP = 0.3;
+const PULL = 9.81, LEAP = 0.5, UP = 1.05, WIDE = 0.3, STEP = 0.3;
 /** The learner on foot: keys or stick in, a character that walks, climbs steps, jumps and falls out of it. */
 export class Walk {
   readonly at = new THREE.Vector3(); heading = 0; speed = 0; turn = 0; go: { x: number; z: number; face: number; done?: () => void } | null = null; private steps = 0;
@@ -86,6 +89,7 @@ export class Walk {
     let want = 0, dir = this.heading; const m = Math.min(1, Math.hypot(x, y)), g = this.ground;
     if (this.go) { const dx = this.go.x - this.at.x, dz = this.go.z - this.at.z, d = Math.hypot(dx, dz); if (d < 0.12 || this.steps++ > 1200) { dir = this.go.face; if (Math.abs(turnTo(this.heading, dir)) < 0.12) { const f = this.go.done; this.go = null; this.steps = 0; f?.(); } } else { dir = Math.atan2(dx, dz); want = Math.min(d > 5 ? RUN : WALK, 0.35 + d * 1.7); } }
     else if (m > 0.08 && !still) { dir = this.follow.yaw - Math.atan2(x, y); want = run ? RUN : WALK * (0.45 + 0.55 * ss(0.1, 0.8, m)); }
+    if (want > 0.8 && !this.air) { const k = this.stairs(); if (k > 0) want += ((want > 2.5 ? 1.8 : Math.min(want, 0.9)) - want) * k; }
     this.again = Math.max(0, this.again - dt); if (this.ready > 0) { this.ready -= dt; if (this.ready <= 0) this.leap(dir); } this.shock = Math.max(0, this.shock - dt * 3.2);
     // (in the air one goes on as one was; a turn or a stop comes with the next step)
     const d = turnTo(this.heading, dir), hold = this.air ? 0.3 : 1; this.turn = ease(this.turn, clamp(d * 8, -8, 8) * hold, dt, 16); this.heading += this.turn * dt; if (Math.abs(d) > 1.5) want *= 0.35;
@@ -100,6 +104,12 @@ export class Walk {
     // (what one sees goes over gently: up a step, down a kerb, onto a bench)
     this.at.y = this.air ? this.feet + (this.at.y - was) * Math.exp(-dt * 12) : ease(this.at.y, this.level(floor), dt, 14);
     this.lift = Math.max(0, this.at.y - floor) * (this.air ? 1 : 0); if (dt > 0) this.speed = Math.min(this.speed, Math.hypot(this.at.x - x0, this.at.z - z0) / dt + 0.25);
+  }
+  /** 1 on stairs and right before them, 0 on the flat (a kerb is no stairs): there one goes at a pace at which each foot finds its step. */
+  private stairs(): number {
+    const f = this.ground.floor; if (!f) return 0; const X = Math.sin(this.heading), Z = Math.cos(this.heading); let most = 0;
+    for (const w of [1, -1]) { let y = this.feet; for (const s of w > 0 ? [0.3, 0.6, 0.9] : [0.3, 0.55]) { const q = f(this.at.x + X * s * w, this.at.z + Z * s * w); if (q === null || Math.abs(q - y) > STEP + 0.02) break; y = q; most = Math.max(most, Math.abs(y - this.feet)); } }
+    return ss(0.22, 0.34, most);
   }
   /** On stairs the body rises evenly, between the step behind and the step ahead (the feet find their own: hero.ts). */
   private level(h: number) { const f = this.ground.floor; if (!f) return h; let y = 0; for (const k of [-0.2, 0.2]) { const q = f(this.at.x + Math.sin(this.heading) * k, this.at.z + Math.cos(this.heading) * k); y += q !== null && Math.abs(q - h) < 0.26 ? q : h; } return y / 2; }
