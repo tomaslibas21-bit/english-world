@@ -13,8 +13,9 @@ Done
 - Her hair (`hero-hair.ts`): long, loose, a simple parting; 36 strands of 9 points hang and swing (weight, air, head,
   shoulders and back in their way), all locks and single hairs go with them. His: a short cut brushed to one side
   (`hero-face.ts`, with brows and lashes for both).
-- Movement (`hero-move.ts`, made from the recordings by `tools/real/hero_moves.py`): a real run (long strides, heel up,
-  flight, 2.8 to 2.9 steps a second at 4.4 m/s), feet that stay where they stand, on kerbs and stairs too, steps on the spot
+- Movement (`hero-move.ts`, made from the recordings by `tools/real/hero_moves.py`): a runner's run (`RUN` there: knee and
+  hip as measured in people who run at 5 to 6 m/s; 179 steps a minute at 4.4 m/s, 189 at 6, 198 at 7.4: faster is longer
+  strides and more flight, a foot stands on 0.9 to 1 m of ground), feet that stay where they stand, on kerbs and stairs too, steps on the spot
   when turning, a crouch, push, leap and landing for a jump; arms that swing past their own clothes. Measured with `S.check`
   (`sample/check.ts`): hands and forearms stay 1 cm and more clear of the body, a standing foot slides under 1 cm, soles are at
   most 0.5 cm in the ground.
@@ -51,5 +52,5 @@ For whoever moves the learner (`play.ts`, `cinematic.ts`)
 
 Pictures: `/home/claude/wt/shots/hero/`
 
-Next (review 3): running (steps and knees), stopping and starting, the jump, hips against chest, standing alive, fingertips in
+Next (review 3): stopping and starting, the jump, hips against chest, standing alive, fingertips in
 the shade, hair and hem that follow late, a look at the taxi. Then the rest of review 2, phones, things to hold, talking close up.
