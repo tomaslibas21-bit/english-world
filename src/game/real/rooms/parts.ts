@@ -14,17 +14,17 @@ export function strip(k: Kit, mat: string, len: number, y0: number, y1: number, 
     for (const h of low) { const q = outline(h, y0, y1); P.push(q[0], ...q.slice(2).reverse(), q[1]); } P.push([b, y0], [b, y1]); for (const h of high.slice().reverse()) { const q = outline(h, y0, y1); P.push(q[2], q[1], q[0], q[3]); } P.push([a, y1]);
     k.poly(mat, [0, 0, 0], [1, 0, 0], [0, 1, 0], P, mine.filter((h) => !low.includes(h) && !high.includes(h)).map((h) => outline(h, y0, y1)), o); }
 }
-export interface WallLook { mat?: string; tint: RGB; lm?: number; /** a lower band: height, colour, and its surface */ dado?: { h: number; tint?: RGB; mat?: string; lm?: number; rail?: RGB }; skirt?: { h: number; tint?: RGB; mat?: string } | null; crown?: RGB | null }
+export interface WallLook { mat?: string; tint: RGB; lm?: number; /** a lower band: height, colour, and its surface */ dado?: { h: number; tint?: RGB; mat?: string; lm?: number; rail?: RGB }; skirt?: { h: number; tint?: RGB; mat?: string } | null; crown?: RGB | null; /** how high it goes, where the roof begins lower than the room's height */ top?: number }
 /** How thick the walls are; the glass sits near their outside. */
 export const THICK = 0.32, PANE = -0.25;
 /** A wall with its openings, their reveals, skirting, lower band and crown. */
 export function wall(R: RoomSet, side: Side, holes: Hole[], L: WallLook) {
   R.wall(side, (k, len) => {
-    const H = R.h, lm = L.lm ?? 13, D = L.dado, dh = D?.h ?? 0; if (D) strip(k, D.mat ?? L.mat ?? "plaster", len, 0, dh, holes, { tint: D.tint ?? [1, 1, 1], lm: D.lm ?? lm }); strip(k, L.mat ?? "plaster", len, dh, H, holes, { tint: L.tint, lm });
+    const H = L.top ?? R.h, lm = L.lm ?? 13, D = L.dado, dh = D?.h ?? 0; if (D) strip(k, D.mat ?? L.mat ?? "plaster", len, 0, dh, holes, { tint: D.tint ?? [1, 1, 1], lm: D.lm ?? lm }); strip(k, L.mat ?? "plaster", len, dh, H, holes, { tint: L.tint, lm });
     if (D?.rail) line(k, len, dh, holes, [[0, -0.035], [0.022, -0.03], [0.03, 0], [0.022, 0.03], [0, 0.035]], "lacquer", D.rail); const S = L.skirt === undefined ? { h: 0.11 } : L.skirt; if (S) line(k, len, 0, holes, [[0.016, 0], [0.016, S.h - 0.012], [0.006, S.h], [0, S.h]], S.mat ?? "lacquer", S.tint ?? mul(L.tint, 0.8)); if (L.crown) k.extrude("plaster", [0, H, 0], [len, H, 0], [[0, -0.16], [0.03, -0.15], [0.035, -0.10], [0.085, -0.045], [0.11, -0.04], [0.11, 0]], { tint: L.crown, lm: 5 });
     for (const h of holes) reveal(k, h, L.tint, lm);
     // (the outside of the wall, a little larger than the room: nobody sees it, but no light gets round the corners)
-    k.at(-0.5, 0, -THICK, 0, () => strip(k, "hood", len + 1, -0.3, H + 0.5, holes.filter((h) => !h.blind).map((h) => ({ ...h, x: h.x + 0.5 })), { tint: [0.3, 0.3, 0.3], lm: 0.05 }));
+    k.at(-0.5, 0, -THICK, 0, () => strip(k, "hood", len + 1, -0.3, R.h + 0.5, holes.filter((h) => !h.blind).map((h) => ({ ...h, x: h.x + 0.5 })), { tint: [0.3, 0.3, 0.3], lm: 0.05 }));
   });
 }
 /** A moulding along a wall that stops at the openings it meets. */

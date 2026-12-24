@@ -44,6 +44,16 @@ export function rng(seed: number) {
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+/** For phones: a curved piece with every other of its points, where nobody sees the difference (short edges, still enough of them round a
+ *  turn). Its light and its pictures stay where they are. */
+export function thinner(p: Piece, again: unknown = 0): Piece {
+  const n = p.wide, m = n ? p.pos.length / 3 / n : 0; if (!n || (n < 8 && m < 5)) return p; p.ring ??= n > 6 && Math.hypot(p.pos[0] - p.pos[n * 3 - 3], p.pos[1] - p.pos[n * 3 - 2], p.pos[2] - p.pos[n * 3 - 1]) < 1e-4; const at = (i: number) => [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]] as V3, tol = Math.min(0.007, 0.011 * Math.max(p.w, p.h));
+  // (a point may go where the shape hardly bends there)
+  const flat = (a: number, b: number, c: number) => { const A = at(a), B = at(b), C = at(c), d = sub(C, A), l = len(d); return l < 1e-6 ? len(sub(B, A)) : len(cross(sub(B, A), d)) / l; }, keepU = (i: number) => { let q = 0; for (let j = 0; j < m; j++) q = Math.max(q, flat(j * n + i - 1, j * n + i, j * n + i + 1)); return q > tol; }, keepV = (j: number) => { let q = 0; for (let i = 0; i < n; i++) q = Math.max(q, flat((j - 1) * n + i, j * n + i, (j + 1) * n + i)); return q > tol; };
+  const U: number[] = [], V: number[] = [], cu = n >= (again === true ? 13 : 8), cv = m >= 5; for (let i = 0; i < n; i++) if (!cu || i % 2 === 0 || i === n - 1 || keepU(i)) U.push(i); for (let j = 0; j < m; j++) if (!cv || j % 2 === 0 || j === m - 1 || keepV(j)) V.push(j); if (U.length === n && V.length === m) return p;
+  const pick = (a: number[], w: number) => { const o: number[] = []; for (const j of V) for (const i of U) for (let c = 0; c < w; c++) o.push(a[(j * n + i) * w + c]); return o; }, idx: number[] = [], N = U.length; for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < N - 1; i++) { const q = j * N + i; if (p.o.flip) idx.push(q, q + N, q + 1, q + 1, q + N, q + N + 1); else idx.push(q, q + 1, q + N, q + 1, q + N + 1, q + N); } const r: Piece = { ...p, wide: N, pos: pick(p.pos, 3), nor: pick(p.nor, 3), uv: pick(p.uv, 2), st: pick(p.st, 2), idx }; return again === true ? r : thinner(r, true);
+}
+
 export class Kit {
   pieces: Piece[] = [];
   private m = new THREE.Matrix4();
@@ -182,11 +192,11 @@ export class Kit {
     const e = this.edge, w = (p.wide ?? 0) * 3; p.ring ??= w > 18 && Math.hypot(p.pos[0] - p.pos[w - 3], p.pos[1] - p.pos[w - 2], p.pos[2] - p.pos[w - 1]) < 1e-4; const eu = p.ring ? 0 : e; // (round things: both ends of the ring are the same place)
     return [(p.x + 0.5 + eu + p.st[a * 2] * (p.pw - 1 - 2 * eu)) / S, (p.y + 0.5 + e + p.st[a * 2 + 1] * (p.ph - 1 - 2 * e)) / S];
   }
-  /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`. */
-  build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false): THREE.Group {
+  /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`; `lean`: curved ones with fewer points. */
+  build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
     for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
-    for (const [k, ps] of by) {
+    for (const [k, all] of by) { const ps = lean ? all.map((p) => thinner(p)) : all;
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       let v = 0, i = 0;

@@ -18,7 +18,9 @@ made from the game by `old_rooms.mjs`) and must stay to the centimetre: people w
 - **Things** (`furniture.ts`, `machines.ts`, `food.ts`, `goods.ts`, `greens.ts`, `shapes.ts`, `shapes2.ts`): take what is there, colour it, and add what
   is missing to the file it belongs to if another room may want it too (several people do that at once: add at the end, change nothing
   others use, share often).
-- **Materials** (`materials.ts`): plaster, barro, pasta, pastaflor, granito, ceramic, planks, speckle (floors); azulejo, talavera, marble, oak (grain),
+  For whoever cooks, eats or sells: `eat.ts` (dishes, laid tables, cookers, hoods, a wood oven, a grill, pans on a rail, fish on ice), `produce.ts` (fruit and
+  vegetables in crates with their price cards, chillies, spices, flowers, piñatas, the hanging scale). `letters.ts` `painted` with `inner`: letters painted on a wall.
+- **Materials** (`materials.ts`): plaster, barro, pasta, pastaflor, granito, ceramic, planks, speckle (floors); azulejo, zellige (upright glazed tiles, any colour), talavera, marble, oak (grain),
   boards (joints), lacquer (painted), gloss (glazed), clay, weave, linen, leather, tule, petate, wool, acoustic, steel, brushed, brass, chrome, leafy,
   mirror, pane (glass), glow (shines by itself; its tint is its light), pic / pic-gloss (from the room's own sheet of pictures), goods / goods-gloss.
 - **Words and pictures** (`letters.ts`, `art.ts`): `R.pic(w, h, draw, pixels a metre)` puts a drawing on the room's sheet. Signs and boards
@@ -57,7 +59,7 @@ The owner about the first café: "I assume the cafe will have more tables and pe
 2. Decide its character in two sentences (who runs it, what they are proud of, which three colours) and build the shell; look at it
    with `--raw` (no light yet, 20 seconds).
 3. `node tools/real/views.mjs ID BUILDING front,right` for the street behind the windows (needs the look's server).
-4. Furniture and things, from large to small. Look again from the door, from where one talks, from behind the counter, close up.
+4. Furniture and things, from large to small. `npx tsx tools/real/check_room.ts ID` (10 seconds, no browser) lists what hangs in the air and what one sees from behind. Look again from the door, from where one talks, from behind the counter, close up.
 5. Quick light: `node tools/real/room.mjs /tmp/rooms ID --shapes`, then `tools/real/heavy.sh python3 -W ignore tools/real/room_bake.py /tmp/rooms ID 512 24`.
 6. Fix what is wrong, the worst first; again 4 and 5. The last light comes by itself a few minutes after you share the shapes (`lights.mjs` on a computer with a
    graphics card; what it found: `status/lights.md`). A light belongs to exactly its shapes: every change needs a new one, so share when a room is right.
