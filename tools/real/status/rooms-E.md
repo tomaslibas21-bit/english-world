@@ -5,15 +5,23 @@ Order: hotel, office, apartments, dans-house, gym. Each: old room looked at, pla
 Done (shapes and quick light looked at; the last light comes by itself)
 - **Hotel Mar Azul** (`hotel.ts`): arches to the beach behind the desk and to the pool in the west; behind reception the sea in glazed tiles, from foam to deep
   blue, with the name; keys 101 to 310 (207 and 305 are s68's), the lifts on the right, hammock, telescope, cart with luggage, hibiscus water, leaflets. 16 guests.
+- **Línea Clara** (`linea.ts`; `office.ts` is the shared file of things): one line of light runs from the door over the desks to the back wall and becomes the line under the name;
+  one line draws the town on the east wall. Glass rooms for Licenciada Salinas, Elena and the team (Sara on the screen), five desks, a telephone box, printer by the window, kitchen by the
+  door with the big black machine and the microwave beside the fridge (s88). 9 guests besides the 7 one talks to.
 
 Numbers (triangles without people; in view with people)
 | Room | computer | phone | in view, phone |
 |---|---|---|---|
 | hotel | 166,000 | 97,000 | 303,000 |
+| office | 229,000 | 128,000 | 720,000: the 7 people of `cast.ts` are 460,000 of it |
 
 Added for everybody
 - `stay.ts`, things of hotels and homes: `caneSofa` (any width), `hammock`, `suitcase`, `backpack`, `luggageCart`, `lift`, `keyRack`, `bell`, `telescope`, `rug` (border, stripes,
   fringes), `vase`, `plumes` (dried grasses), `trap` (a lamp like a fish trap).
+- `home.ts`: `fridge`, `microwave`, `cabinets` (doors, drawers, oven, open), `wallCabinets`, `hob`, `tv`, `bookcase`, `coatStand`, `planter`, `photo`.
+- `work.ts`: `partition` (glass in a frame), `desk` (with somebody's things), `printer`, `whiteboard`, `booth`, `headset`.
 
 Open
-- office, apartments, dans-house, gym.
+- **For the people's chat (`cast.ts`)**: somebody far off is drawn as finely as close up: about 66,000 triangles each on phones, 190,000 on computers. In the office (7 of them) that is over the
+  limit, and on a machine with 8 GB and no graphics card the page ran out of memory there during a talk (the game then shows its old look and goes on). A light figure beyond 5 m would mend it.
+- apartments, dans-house, gym.

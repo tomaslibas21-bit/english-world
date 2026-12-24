@@ -13,6 +13,7 @@ export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
   "the-pier": () => import("./pier").then((m) => m.pier),
   // living and working
   hotel: () => import("./hotel").then((m) => m.hotel),
+  office: () => import("./linea").then((m) => m.office),
   // services
   bank: () => import("./bank").then((m) => m.bank),
   // shops
