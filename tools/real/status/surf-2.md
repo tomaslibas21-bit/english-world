@@ -1,6 +1,6 @@
 # Surfing, second round: the surfer, the ride
 
-Going on since 24 Dec 14:20.
+Finished 24 Dec, late afternoon.
 
 Done
 - **Who surfs**: the learner is the main character now: the same head as in town (`surf/head.ts` takes it from `hero-man.bin` / `hero-woman.bin`,
@@ -15,3 +15,17 @@ Done
 - **The wave** has its own life: hollow behind the learner, softer where one rides, a shoulder that runs out, a curl that comes nearer and falls back, a lip whose opening changes.
 - **The end**: everything in the water is drawn 5.4 m further out than the rules have it (`OUT` in `scene.ts`; the rules don't know): one steps off in shallow water, not on dry sand; the last wave breaks and spends itself.
 - **Cameras** lower and closer (riding: 36 cm over the water, 3.75 m ahead, 41 degrees), so the curl stands behind the learner.
+- **Faces that take part**: she looks where she goes, bites her teeth together when she gets up, laughs when it works, startles when she falls. He too; Nayeli laughs with them.
+- **Falling** is one movement now: off the board, under, up again beside it, the board pulls on the leash.
+- **Camera that rides along**: from time to time in a long ride it stands on the wave's shoulder, never across the water's surface; on a phone held upright the learner stays in the picture.
+- **Films**: `tools/real/surf-film.mjs` (picture by picture, 4 s a picture with the town, 1280 x 720).
+- **Loading**: both people are built in small pieces (`breath()` in `surf/wet-hair.ts`), so the walk along the beach does not stop while the lesson loads. The longest piece that is left is compiling materials.
+
+Numbers: phones 189,000 to 198,000 triangles without the town (limit 200,000); computers 600,000 in the ride, 1.4 million with the town. New to download: 97 KB (Nayeli's head).
+Every lesson page (beginner, advanced, his and hers) and the whole lesson inside the game (phone quality) ran through without an error.
+
+Open
+- **Not measured on a real phone** (this machine has no graphics card): how smooth it runs there.
+- Nayeli in the street (`town/people.ts`) and Nayeli in the lesson are two figures: same person, not the same head. The lesson's head (`surf-coach-head.*`) could be used for both.
+- The first picture on the sand lies in the shade of the palms at that hour.
+- On phones the wet hair is coarser than on a computer.
