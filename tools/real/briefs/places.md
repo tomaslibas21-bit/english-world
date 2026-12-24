@@ -31,7 +31,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game lotería |  | review-13, review-15 | 6.7 | 3 | 22:18 | Doña Toña's hair on phones (stepped grey parting); tablecloths too even; the card held up not seen here (no voices) |
 | game cinema |  | review-13, review-15 | 7.2 | 4 |  | the front row's seats are nearly black during the film; the walls beside the screen are bare |
 | game photo walk |  | review-13, review-15 | 7.1 | 4 |  | the first card covers a third of a phone; the picture itself shows no edge of the phone held up |
-| game phone calls |  | review-13, review-15 | 7.6 | 3 |  | outdoors no light from the side yet; nobody nods while the other one speaks |
+| game phone calls |  | review-13, review-15 | 7.8 | 3 |  | the learner's mouth stays closed when they speak; who passes close to the camera turns into a grid |
 | game boat, open sea |  | review-13, review-15 | 7.8 | 3 |  | the wake's end is short; the helm is empty of things; faraway cays a little flat |
 | room gas-station | `room-gas-station.jpg` | review-14 | 6.1 | 3 | 21:13 |  |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 7.2 | 3 |  | the learner's shirt is soft and even; cups on the left are cut by the picture's edge |
