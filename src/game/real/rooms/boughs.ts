@@ -20,7 +20,7 @@ const branches = (o: { seed: number; from: "l" | "r" | "lr"; much: number; bloom
 };
 /** What one sees of the tree through the window `h` of the wall `side`. `bright`: how light it is out there (against the street's picture; 1 suits most rooms). */
 export function bough(R: RoomSet, side: Side, h: Hole, o: { seed?: number; from?: "l" | "r" | "lr"; much?: number; bright?: number; bloom?: { at: number; c: string[] } } = {}) {
-  const b = o.bright ?? 1, pic = R.pic(h.w, h.h, branches({ seed: o.seed ?? 1, from: o.from ?? "r", much: o.much ?? 0.5, bloom: o.bloom }), 230), T: RGB = [b, b, b], y1 = h.y + h.h - (h.arch ?? 0), n = 16;
+  const b = o.bright ?? 1, pic = R.pic(h.w, h.h, branches({ seed: o.seed ?? 1, from: o.from ?? "r", much: o.much ?? 0.5, bloom: o.bloom }), 230), /* (the lens takes the yellow out of leaves with the sun behind them) */ T: RGB = [b, b * 0.93, b], y1 = h.y + h.h - (h.arch ?? 0), n = 16;
   const at = (x: number, y: number): [number, number] => [pic[0] + ((x - h.x) / h.w) * (pic[2] - pic[0]), pic[1] + ((y - h.y) / h.h) * (pic[3] - pic[1])];
   R.wall(side, (k) => { const z = PANE + 0.005, q = { tint: T, lm: 0.3, noCast: true }; k.rect("pic-lit", [h.x, h.y, z], [h.w, 0, 0], [0, y1 - h.y, 0], { ...q, pic: [pic[0], pic[1], pic[2], at(0, y1)[1]] });
     // (the round top in upright strips, each as high as the arch is at its narrower side)
