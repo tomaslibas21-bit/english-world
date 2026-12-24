@@ -101,7 +101,7 @@ export function pendant(R: RoomSet, x: number, y: number, z: number, kind: "wove
   R.lamp([x, kind === "globe" ? y + 0.13 * s : y + 0.03 * s, z], o.power ?? 14, o.color, kind === "globe" ? 0.13 * s : 0.06);
 }
 /** A ceiling fan with wooden blades; they turn (`R.moves`). */
-export function fan(R: RoomSet, x: number, z: number, o: { drop?: number; blades?: RGB; lit?: boolean } = {}) {
+export function fan(R: RoomSet, x: number, z: number, o: { drop?: number; blades?: RGB; lit?: boolean; size?: number } = {}) {
   const k = R.k, y = R.h - (o.drop ?? 0.75), t = o.blades ?? [0.33, 0.2, 0.12]; k.lathe("lacquer", x, R.h - 0.05, z, [[0, 0], [0.07, 0.004], [0.07, 0.05]], 14, { tint: IRON, lm: 3 }); k.tube("lacquer", [[x, R.h - 0.04, z], [x, y + 0.08, z]], 0.012, 8, { tint: IRON, lm: 2 }); k.lathe("lacquer", x, y - 0.06, z, [[0, 0], [0.05, 0.004], [0.1, 0.03], [0.115, 0.07], [0.1, 0.12], [0.04, 0.15]], 20, { tint: IRON, lm: 5 });
-  R.fans.push({ x, y, z, tint: t });
+  R.fans.push({ x, y, z, tint: t, s: o.size });
 }

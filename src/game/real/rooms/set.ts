@@ -27,7 +27,7 @@ export class RoomSet {
   readonly k = new Kit(); readonly lamps: Lamp[] = []; readonly pics: { x: number; y: number; w: number; h: number; draw: Draw }[] = []; readonly glass: { side: Side; p: V3; u: V3; v: V3 }[] = [];
   /** what else stands in the way of whoever walks here (x0, z0, x1, z1), besides what the game itself knows */ readonly solids: number[][] = [];
   /** walls inside the room that keep the camera out (x0, z0, x1, z1, height) */ readonly tall: number[][] = [];
-  /** ceiling fans: their blades turn */ readonly fans: { x: number; y: number; z: number; tint: RGB }[] = []; readonly r = rng(7);
+  /** ceiling fans: their blades turn */ readonly fans: { x: number; y: number; z: number; tint: RGB; /** how much bigger than a household fan: turns slower */ s?: number }[] = []; readonly r = rng(7);
   private row = { x: 4, y: 4, h: 0 }; private same = new Map<string, [number, number, number, number]>();
   constructor(readonly spec: RoomSpec, readonly w: number, readonly d: number) { this.k.edge = 0.3; }
   get h() { return this.spec.h; }
