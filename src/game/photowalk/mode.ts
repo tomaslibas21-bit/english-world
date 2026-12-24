@@ -287,7 +287,7 @@ export class TownQuests implements GameMode {
     const spot = this.subject(this.currentPin());
     if (!spot) return false;
     const point = photoGuidePoint(this.host.player().root.position, spot, things.get(spot.id)!.near,
-      this.world.walkable, this.world.visible);
+      this.world.walkable, (from, s) => s.from?.(from) !== false && this.world.visible(from, s));
     if (point) this.world.guidePhoto(point);
     return !!point;
   }

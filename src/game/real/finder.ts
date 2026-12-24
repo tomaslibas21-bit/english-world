@@ -12,6 +12,7 @@ export interface Aim { id: string; x: number; y: number; z: number; cx: number; 
 const PLACES: Record<string, Partial<Record<"x" | "y" | "z", number>>> = { mailbox: { x: 33.9, y: 0.95, z: -0.25 }, pinata: { y: 1.62 } };
 export function photoThings(spots: PhotoSpot[]) {
   for (const s of spots) { const p = PLACES[s.id]; if (p) for (const [k, v] of Object.entries(p)) Object.defineProperty(s, k, { value: v, writable: true, configurable: true }); }
+  for (const s of spots) if (s.id === "hammock") s.from = (p) => Math.abs(p.z - s.z) > Math.abs(p.x - s.x); // (from its side: at its ends a palm stands before it)
   // (its outline in the finder: a square pillar with a round cap)
   MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.35 }), box({ x: 0.20, z: 0.20, bottom: 0.35, top: 0.50 }));
 }
