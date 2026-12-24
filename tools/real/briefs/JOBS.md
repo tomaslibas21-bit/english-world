@@ -3,9 +3,10 @@
 One line a job. Take the first free one: write `taken`, the date and the time, and push that before anything else. Done:
 write `done` and the time. When none of the others is free: the last line, which always stays free. The briefs are in this folder; the rules are in `../WORKING.md`.
 
-**The last hours: tonight, not on Friday morning.** The week's usage is used up at about 3:00, then every chat stops in the middle of what it does. So: **from 1:00 on no more changes of fixed shapes** (rooms, houses, ground, furniture; also not
-in files that all rooms share, `kit.ts`, `furniture.ts`, `parts.ts`: every change needs new light, one to two minutes each, one after the other); colours, people, movement, cars, sky, words, sound and repairs of faults go on **until 1:45**. Then the last version is
-put together. Share what is finished in small steps, begin nothing after 0:30 that takes longer than half an hour, and at 1:45 share only what looks better than before.
+**Tonight's version is put together at 1:45; the work goes on after it.** The week's usage is used up at about 3:30 (Friday), then every chat stops in the middle of what it does, and goes on in the morning.
+- **Until 1:00** everything. **From 1:00 to 1:45** no more changes of fixed shapes (rooms, houses, ground, furniture; also not in files that all rooms share, `kit.ts`, `furniture.ts`, `parts.ts`: every change needs new light, one to two minutes each, one after
+  the other): colours, people, movement, cars, sky, words, sound and repairs of faults. Share what is finished in small steps; at 1:45 only what looks better than before.
+- **From 1:45 on** everything again, shapes too: it is for the next version. Take a free job or a place from `rounds.md`; share each finished step at once, for nobody knows the minute in which it all stops.
 
 | Job | Brief | State |
 |---|---|---|
