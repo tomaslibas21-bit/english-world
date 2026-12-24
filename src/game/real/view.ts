@@ -63,4 +63,8 @@ export class View {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz); if (L < 1e-3) return 1; const l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l; let t = 1;
     for (const [r, u] of [[0, 0], [0.17, 0], [-0.17, 0], [0, 0.14], [0, -0.14]]) t = Math.min(t, this.hit(a.x + rx * r * 0.4, a.y + u * 0.4, a.z + rz * r * 0.4, b.x + rx * r, b.y + u, b.z + rz * r)); return t < 1 ? Math.max(0, t - 0.25 / L) : 1;
   }
+  /** How far it is from `a` to a wall towards `b` (m), if there is one a hand can lie on: flat over a hand's breadth and height, nothing that sticks out; else null. */
+  face(a: Vector3, b: Vector3): number | null {
+    const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, rx = -dz / L, rz = dx / L; let lo = 1, hi = 0; for (const [r, u] of [[-0.17, 0], [-0.08, 0.12], [-0.26, 0.12], [-0.17, -0.14]]) { const x = -rx * r, z = -rz * r, t = this.hit(a.x + x, a.y + u, a.z + z, b.x + x, b.y + u, b.z + z); lo = Math.min(lo, t); hi = Math.max(hi, t); } return hi < 1 && (hi - lo) * L < 0.05 ? hi * L : null;
+  }
 }

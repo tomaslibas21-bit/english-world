@@ -89,7 +89,7 @@ export class Inside {
   }
   private drop() { this.unplay(true); if (this.room) marks(null); if (this.inn) { this.inn = false; this.room?.leave(this.field); } /* (straight from one room into another: the learner comes along) */ this.pads?.dispose(); this.pads = null; this.cast?.dispose(); this.cast = null; this.folk?.dispose(); this.folk = null; this.room?.dispose(); this.room = null; }
   /** The camera the picture was taken with, for name tags and clicks. */
-  readonly cam = new THREE.PerspectiveCamera(50, 1, 0.06, 90); /** how the game walks them just now (cinematic.ts) */ gait: { speed: number; braking: number } | null = null; private pace = new Pace();
+  readonly cam = new THREE.PerspectiveCamera(50, 1, 0.06, 90); /** how the game walks them just now (cinematic.ts) */ gait: { speed: number; braking: number; left?: number } | null = null; private pace = new Pace();
   /** The learner is on the phone: their own camera (phone.ts). */
   ring: ((cam: THREE.PerspectiveCamera, f: number, free: (a: THREE.Vector3, b: THREE.Vector3) => number) => Rung | void) | null = null; private rung: Rung | null = null;
   /** what the learner looks at while nobody talks to them (attend.ts) */ private eyes = new Attention(); private sights: Sight[] = []; private desks: number[][] = [];

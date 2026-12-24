@@ -140,6 +140,8 @@ export class Gait {
   soft = 0;
   /** While they slow to a stop: how quickly (as `stopRate`), else 0. */
   braking = 0;
+  /** How far they still have to turn (rad, for the realistic look: feet that plan a turn). */
+  left = 0;
 
   /** Takes over from another kind of walking (the old one, kept for walking to a clicked spot). */
   sync(facing: number, speed: number) {
@@ -149,8 +151,9 @@ export class Gait {
   /** Towards heading `dir` (null: slowing to a stop where they face) at `speed` m/s. */
   step(dt: number, dir: number | null, speed: number) {
     let target = 0;
+    this.left = dir === null ? 0 : angleDiff(dir, this.facing);
     if (dir !== null) {
-      const d = angleDiff(dir, this.facing);
+      const d = this.left;
       const [f, v] = springStep(0, this.turnVel, d, this.turnRate, dt);
       this.turnVel = Math.max(-this.maxTurn, Math.min(this.maxTurn, v));
       this.facing = angleDiff(this.facing + Math.max(-this.maxTurn * dt, Math.min(this.maxTurn * dt, f)), 0);

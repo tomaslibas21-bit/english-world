@@ -14,6 +14,8 @@ export interface Ground {
   height(x: number, z: number, y?: number): number;
   /** how much of the way from `a` to `b` is free (0 to 1) */
   free(a: THREE.Vector3, b: THREE.Vector3): number;
+  /** how far it is from `a` to a wall towards `b` that a hand can be laid on (m), or null */
+  face?(a: THREE.Vector3, b: THREE.Vector3): number | null;
   // ---- where there are steps, ledges and rails (town/solid.ts); without them everything is flat
   /** the highest floor there, or null: nowhere to stand */
   floor?(x: number, z: number): number | null;
@@ -189,7 +191,7 @@ export class Swing {
 export class Pace {
   speed = 0; private free = 1; private slow = 0;
   /** `went`: the speed measured in this picture. Tells the figure, too, when they brake to a stop. */
-  now(dt: number, went: number, g: { speed: number; braking: number } | null, h: Hero, /** right before a wall */ stopped = false): number { this.slow += (went - this.slow) * (1 - Math.exp(-dt * 14)); if (g) { const part = Math.min(1, went / Math.max(0.4, g.speed)); this.free += ((part > 0.8 || g.speed < 0.4 ? 1 : part) - this.free) * (1 - Math.exp(-dt * 12)); this.speed = g.speed * this.free; } else { this.free = 1; this.speed = this.slow; } if (this.speed < 0.02) this.speed = 0; h.move.stop = g ? (stopped ? 14 : g.braking) : null; return this.speed; }
+  now(dt: number, went: number, g: { speed: number; braking: number; left?: number } | null, h: Hero, /** right before a wall */ stopped = false): number { this.slow += (went - this.slow) * (1 - Math.exp(-dt * 14)); if (g) { const part = Math.min(1, went / Math.max(0.4, g.speed)); this.free += ((part > 0.8 || g.speed < 0.4 ? 1 : part) - this.free) * (1 - Math.exp(-dt * 12)); this.speed = g.speed * this.free; } else { this.free = 1; this.speed = this.slow; } if (this.speed < 0.02) this.speed = 0; h.move.stop = g ? (stopped ? 14 : g.braking) : null; h.move.toTurn = g ? (g.left ?? 0) : 0; return this.speed; }
 }
 /** The character's own shadow, for the street to show. */
 export function castWalker(r: THREE.WebGLRenderer, h: Hero) { h.shadow(r); WALKER.map.value = h.own.uniforms.ownMap.value; WALKER.m.value.copy(h.own.uniforms.ownM.value); WALKER.on.value = 1; }

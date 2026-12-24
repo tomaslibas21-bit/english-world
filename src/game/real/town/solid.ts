@@ -48,6 +48,7 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
       const free = (x: number, z: number) => { const f = W.floor(x, z); return f !== null && Math.abs(f - groundY(x, z)) < 0.35 && W.room(x, z, f, 0.3) >= r; }; /* (not up on a bench) */ if (free(p.x, p.z)) return; for (let s = 0.15; s < 6; s += 0.15) for (let i = 0, n = Math.ceil(s * 12); i < n; i++) { const a = (i / n) * 6.2832, x = p.x + Math.cos(a) * s, z = p.z + Math.sin(a) * s; if (free(x, z)) { p.x = x; p.z = z; return; } }
     },
     aside(a, p, now, o) { const v = view(); if (v) v.aside(a, p, now, o); else o.x = o.z = 0; },
+    face: (a, b) => view()?.face(a, b) ?? null,
     free(a, b) {
       let t = view()?.free(a, b) ?? 1;
       // (cars: a box as high as their roof; and never into the ground)
