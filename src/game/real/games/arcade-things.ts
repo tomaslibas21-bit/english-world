@@ -98,11 +98,11 @@ const deckArt = (id: Cabinet): Draw => (g, w, h) => {
   if (road) { rub(0.262, 0.115, 0.040, 0.036, 1); rub(0.02, 0.014, 0.17, 0.018, 1.3); rub(-0.20, 0.012, 0.07, 0.014, 1); } else { rub(0.12, 0.152, 0.060, 0.030, 1.3); rub(0.14, 0.018, 0.11, 0.022, 1.5); rub(-0.205, 0.020, 0.075, 0.024, 1.4); rub(-0.02, 0.232, 0.022, 0.020, 0.8); }
   // (the soft dark round all that is screwed into it)
   const foot = (x: number, d: number, q: number) => { const c = g.createRadialGradient(X(x), Y(d) + M * 0.002, q * M * 0.8, X(x), Y(d) + M * 0.002, q * M * 1.75); c.addColorStop(0, "rgba(6,3,2,.72)"); c.addColorStop(0.35, "rgba(6,3,2,.30)"); c.addColorStop(1, "rgba(6,3,2,0)"); g.fillStyle = c; g.fillRect(X(x) - q * M * 2, Y(d) - q * M * 2, q * M * 4, q * M * 4); }; const dOf = (p: P3) => (p[1] - 1.0235) * DE[0] + (p[2] - 0.5325) * DE[1]; for (const x of [-0.335, 0.335]) for (const d of [0.026, 0.262]) foot(x, d, 0.0095); foot(PLAY.start[id][0], dOf(PLAY.start[id]), road ? 0.0245 : 0.0165); if (road) foot(0, 0.115, 0.054); else { for (const p of PLAY.buttons) foot(p[0], dOf(p), 0.0165); foot(PLAY.stick[0], dOf(PLAY.stick), 0.021); }
-  worn(g, w, h, road ? 3 : 4, { edges: false, scratches: 0.9, dust: 0.5 });
+  worn(g, w, h, road ? 3 : 4, { edges: false, scratches: 2.4, dust: 1 });
 };
 /** The frame round the picture, printed on the back of its glass. */
 const bezelArt = (id: Cabinet): Draw => (g, w, h) => {
-  const L = LOOK[id], road = id === "road", M = w / (2 * F); g.fillStyle = "#100e0e"; g.fillRect(0, 0, w, h);
+  const L = LOOK[id], road = id === "road", M = w / (2 * F); g.fillStyle = "#100e0e"; g.fillRect(0, 0, w, h); worn(g, w, h, road ? 71 : 72, { edges: false, scratches: 1.8, dust: 1.6 });
   // (how to play, on two small cards)
   const card = (x: number, y: number, t: string, art: (cw: number, ch: number) => void) => { const cw = M * 0.056, ch = M * 0.13; g.save(); g.translate(x - cw / 2, y); g.fillStyle = "#e9dcbd"; g.beginPath(); g.roundRect(0, 0, cw, ch, M * 0.004); g.fill(); g.fillStyle = L.dark; g.fillRect(0, 0, cw, ch * 0.2); g.fillStyle = "#f7ead0"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, cw / 2, ch * 0.105, cw * 0.86, ch * 0.13, TALL, "600"); art(cw, ch); g.restore(); };
   const ink = L.dark, arrow = (x: number, y: number, a: number, s: number) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = ink; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.8, s * 0.2); g.lineTo(s * 0.3, s * 0.2); g.lineTo(s * 0.3, s); g.lineTo(-s * 0.3, s); g.lineTo(-s * 0.3, s * 0.2); g.lineTo(-s * 0.8, s * 0.2); g.fill(); g.restore(); };
