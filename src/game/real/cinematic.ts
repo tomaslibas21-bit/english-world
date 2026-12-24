@@ -59,7 +59,7 @@ async function build(T: TownView): Promise<Cinematic> {
     was.set(1e6, 0, 0); return true;
   };
   // the bay: its boats are always there; the finer sea, swimming and the tiller come in once one is near the beach
-  const fleet = new Fleet(tier, groundY); stage.group.add(fleet.boats.group); let shore: Shore | null = null, called = false; const callShore = () => { if (called) return; called = true; void import("./sea/shore").then((m) => { if (!gone) shore = new m.Shore({ renderer: r, scene: world, tier, group: stage.group, hero, fleet, sea: sea ?? null, ground: groundY }); }, (e) => console.warn("the bay", e)); };
+  const fleet = new Fleet(tier, groundY); stage.group.add(fleet.boats.group); let shore: Shore | null = null, called = false; const callShore = () => { if (called) return; called = true; void import("./sea/shore").then((m) => { if (!gone) shore = new m.Shore({ renderer: r, scene: world, tier, group: stage.group, hero, fleet, sea: sea ?? null, field: stage.field, ground: groundY }); }, (e) => console.warn("the bay", e)); };
   const rooms = new Inside(r, tier, at, hero, stage.field, stage.time, (id, boxes) => T.block(id, boxes)), street = hero.ground; let drew: THREE.PerspectiveCamera | null = null;
   // the grotto under the cenote (grotto/): fetched when one comes near the cenote, drawn while one is down there
   let grotto: Show | null = null, askedGrotto = false; const callGrotto = () => { if (askedGrotto) return; askedGrotto = true; void import("./grotto/show").then(async (m) => { const s = new m.Show(r, tier, at, hero, stage.field); await s.prepare(0, 2); if (gone) s.dispose(); else grotto = s; }, (e) => { askedGrotto = false; console.warn("grotto", e); }); };

@@ -44,7 +44,10 @@ export class Sky {
   readonly sun = new THREE.Vector3(); readonly sunColor = new THREE.Color(); eye = 1; day = -1;
   readonly dome: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>; env: THREE.Texture | null = null; private envRt: THREE.WebGLRenderTarget | null = null; private pmrem: THREE.PMREMGenerator; private around = new THREE.Scene(); private around2: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>; private envDay = -1;
   private map = new THREE.WebGLRenderTarget(192, 128, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); private air: THREE.ShaderMaterial; private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private sc = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private clouds: THREE.WebGLRenderTarget; private high = new THREE.Vector3();
-  constructor(private r: THREE.WebGLRenderer, private tier: Tier, strips: THREE.Texture) {
+  private az: number; private clear: number;
+  /** `o`: another place than the desert (the open sea): where the sun goes down, and how much of the dust there is */
+  constructor(private r: THREE.WebGLRenderer, private tier: Tier, strips: THREE.Texture, o: { azimuth?: number; dust?: number } = {}) {
+    this.az = o.azimuth ?? ROAD_LOOK.sunAzimuth; this.clear = o.dust ?? 1;
     this.quad.frustumCulled = false; this.sc.add(this.quad); this.pmrem = new THREE.PMREMGenerator(r); const V = "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", flat = { depthTest: false, depthWrite: false, toneMapped: false };
     this.air = new THREE.ShaderMaterial({ ...flat, vertexShader: V, uniforms: { uS: { value: new THREE.Vector2() }, uDust: { value: 1 } }, fragmentShader: `varying vec2 v; uniform vec2 uS; ${AIR}
       void main(){ float az = v.x * v.x * 3.14159265, q = v.y * 2. - 1., el = sign(q) * q * q * 1.5707963; vec3 d = vec3(cos(el) * cos(az), sin(el), cos(el) * sin(az)), s = vec3(uS.x, uS.y, 0.), o = vec3(0., RG + ${SEA}, 0.); if (el < 0.) d = normalize(vec3(d.x, max(d.y, -.02) * .1, d.z));
@@ -55,7 +58,7 @@ export class Sky {
     // (the clouds' four grey strips become one picture: cover, the afternoon's light, the dusk's, ice)
     const pc = tier === "pc"; this.clouds = new THREE.WebGLRenderTarget(pc ? 2048 : 1024, pc ? 512 : 256, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 });
     const pack = new THREE.ShaderMaterial({ ...flat, vertexShader: V, uniforms: { t: { value: strips } }, fragmentShader: "varying vec2 v; uniform sampler2D t; float s(float i){ return texture2D(t, vec2(v.x, (3. - i + clamp(v.y, .003, .997)) * .25)).r; } void main(){ gl_FragColor = vec4(s(0.), s(1.), s(2.), s(3.)); }" }); this.pass(pack, this.clouds); pack.dispose();
-    const dome = (env: boolean) => { const m = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...AIR_U, clouds: { value: this.clouds.texture }, uHigh: { value: this.high }, uDusk: { value: 0 }, uTurn: { value: (0.22 - ROAD_LOOK.sunAzimuth) / 6.2831853 }, uDrift: { value: 0 }, uFlash: { value: 0 } },
+    const dome = (env: boolean) => { const m = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...AIR_U, clouds: { value: this.clouds.texture }, uHigh: { value: this.high }, uDusk: { value: 0 }, uTurn: { value: (0.22 - this.az) / 6.2831853 }, uDrift: { value: 0 }, uFlash: { value: 0 } },
       vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
       fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 uHigh; uniform float uDusk, uTurn, uDrift, uFlash; ${AIR_GLSL}
         void main(){ vec3 d = normalize(vD), c = skyAt(vec3(d.x, max(d.y, .0), d.z)); float mu = max(dot(d, uSunD), 0.), el = asin(clamp(d.y, 0., 1.)) / 1.2217305;
@@ -75,7 +78,7 @@ export class Sky {
   mirror(o: THREE.Object3D) { this.around.add(o); }
   /** The light as it is at `day`; `far`: also the surroundings' picture when the sun has moved enough. */
   set(day: number, dt = 0) {
-    const D = at(day), u = this.dome.material.uniforms; u.uDrift.value += dt * 0.00035; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 1.6); if (Math.abs(day - this.day) < 0.0015) return; this.day = day; const up = degToRad(D.up), az = ROAD_LOOK.sunAzimuth;
+    const D = at(day); D.dust *= this.clear; const u = this.dome.material.uniforms; u.uDrift.value += dt * 0.00035; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 1.6); if (Math.abs(day - this.day) < 0.0015) return; this.day = day; const up = degToRad(D.up), az = this.az;
     this.sun.set(Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up)); AIR_U.uSunD.value.copy(this.sun); const T = sunLeft(up, SEA, D.dust), H = sunLeft(up, 6, D.dust * 0.6); this.sunColor.setRGB(T[0] * SUN_E, T[1] * SUN_E, T[2] * SUN_E); AIR_U.uSunC.value.set(...T).multiplyScalar(SUN_E); this.high.set(...H).multiplyScalar(SUN_E); this.eye = D.eye;
     AIR_U.uHaze.value.x = 1.5e-4 * D.dust; this.air.uniforms.uS.value.set(Math.cos(up), Math.sin(up)); this.air.uniforms.uDust.value = D.dust; this.pass(this.air, this.map); AIR_U.uSkyMap.value = this.map.texture; const dusk = THREE.MathUtils.smoothstep(day, 0.3, 0.95); u.uDusk.value = this.around2.material.uniforms.uDusk.value = dusk;
     // (the ground's own light, for whatever mirrors it from above: earth in the sun and under the sky)
