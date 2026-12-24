@@ -5,6 +5,7 @@ import { steadyShadow } from "./light";
 import { blow } from "./sway";
 import { SEE } from "./see";
 import type { SurfaceTextures } from "./surfaces";
+import { yearsMaterial } from "./rooms/years";
 import { MURALS, paintMural } from "./town/murals";
 
 export type Tier = "pc" | "phone";
@@ -139,6 +140,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
   return (name) => {
     const hit = made.get(name); if (hit) return hit; const full = name, sways = name.endsWith("+"); if (sways) name = name.slice(0, -1); // ("cloth+": the same, moving in the wind)
     // what shines by itself (a lamp's glass, a screen): its tint is its light
+    if (name === "pane-years") { const g = yearsMaterial(L.tier === "pc"); made.set(name, g); return g; } // (stains and shade over what is there: rooms/years.ts)
     if (name === "glow") { const g = new THREE.MeshBasicMaterial({ vertexColors: true }); g.name = "real-glow"; made.set(name, g); return g; }
     if (name.endsWith("-lit")) { const g = new THREE.MeshBasicMaterial({ vertexColors: true, map: L.sheets?.[name.slice(0, -4)] ?? null, alphaTest: 0.4, alphaToCoverage: true }); g.name = "real-lit"; made.set(name, g); return g; }
     const sheet = L.sheets?.[name.replace(/-.*/, "")], d = sheet ? { surf: "plain", special: "in" as const, env: name.endsWith("-gloss") ? 1 : 0.45, rough: name.endsWith("-gloss") ? 0.4 : 1.25, bump: 0 } as Def : DEFS[name] ?? MORE[name] ?? DEFS.plain, t = L.surfaces[d.surf];
