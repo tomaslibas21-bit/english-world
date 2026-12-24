@@ -16,7 +16,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Rooms C: services | `rooms.md` | done, 24 Dec 13:26 |
 | Rooms D: halls | `rooms.md` | done, 24 Dec 13:47 |
 | Rooms E: living and working | `rooms.md` | taken, 24 Dec 12:21 |
-| Town: beach and sea | `town.md` | taken, 24 Dec 12:47 |
+| Town: beach and sea | `town.md` | done, 24 Dec 14:09 |
 | Town: beyond the last houses | `town.md` | done, 24 Dec 13:46 |
 | The main characters' movement: run, sprint, stop, set off, jump, stand | `hero-moves.md` | taken, 24 Dec 13:20 |
 | Town: surfaces, light and sharpness | `town.md` | taken, 24 Dec 13:27 |
@@ -24,7 +24,7 @@ write `done` and the time. The briefs are in this folder; the rules are in `../W
 | Town: east and south | `town.md` | taken, 24 Dec 13:50 |
 | Games A: barista, billiards, arcade | `games.md` | taken, 24 Dec 13:52 |
 | Phones, loading, slower computers | `phones.md` | taken, 24 Dec 13:58 |
-| What lies over the picture: talks, map, tasks, pages | `screens.md` | free |
+| What lies over the picture: talks, map, tasks, pages | `screens.md` | taken, 24 Dec 14:09 |
 | Play it through, from the first situation to the last | `playthrough.md` | free |
 | Town: west | `town.md` | free |
 | Games C: boat and open sea, pool, hammock, lighthouse | `games.md` | free |
