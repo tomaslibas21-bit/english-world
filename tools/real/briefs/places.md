@@ -15,7 +15,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.1 | 5 |  | water a little more cyan than on the photograph; the players are small in the picture, the camera stands higher |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.1 | 7 |  | the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
-| room salon | `room-salon.jpg` | review-14 | 8.1 | 5 | 00:37 | the last light has to arrive (new shapes at 0:20); the bulbs at the mirrors read as white dots, on the photograph they glow warm; sun falls on the bottles in front too brightly |
+| room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.2 | 5 |  | seen with its last light at 0:23: people at the tables a little stiff, the counter without cut mouldings |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.2 | 7 |  | the floor mirrors its lamps less; goods paler than theirs; the new light has to arrive |
