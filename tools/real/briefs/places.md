@@ -7,7 +7,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 4.5 | 2 | 20:41 |  |
 | game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 6.8 | 3 |  | her denim shorts and legs still a little pale; the view behind the windows is painted; the room's new light has to arrive |
 | room gym | `room-gym.jpg` | review-14 | 4.7 | 3 | 20:41 |  |
-| game surfing | `surf-turn.jpg` | review-13, review-15 | 4.7 | 2 | 21:00 |  |
+| game surfing | `surf-turn.jpg` | review-13, review-15 | 6.9 | 3 |  | skin paler than on the photograph; the board without wear; glitter in dotted lines |
 | room post-office | `room-post-office.jpg` | review-14 | 4.8 | 3 | 20:53 |  |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 5.0 | 2 |  |  |
