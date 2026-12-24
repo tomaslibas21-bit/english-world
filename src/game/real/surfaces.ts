@@ -239,6 +239,8 @@ export const SURFACES: Record<string, Surface> = {
   caucho: { s: 1.0, d: 0.0007, big: true, glsl: `
     vec3 a = cells(p * 260., 260., 1.), b = cells(p * 130., 130., 1.); float big = fbm(p * 4., 4., 5), mid = fbm(p * 18., 18., 3); col = vec3(.040,.041,.043) * (.72 + .6 * h1(vec2(a.z, 3.))); col = mix(col, b.z < .06 ? vec3(.10,.15,.19) : vec3(.17,.17,.165), step(.955, fract(b.z * 7.3 + a.z * .02)) * smoothstep(.42, .25, b.x) * .8); col += vec3(.030,.028,.024) * smoothstep(.42, .75, big) + vec3(.02) * smoothstep(.6, .8, mid) * big; h = .35 + a.x * .5 + mid * .15; r = .93 - .22 * smoothstep(.5, .3, big);` },
 };
+// (the same glazed tiles, 10 cm wide)
+SURFACES.azulejito = { ...SURFACES.azulejo, s: 0.84 };
 
 export interface SurfaceTextures { map: THREE.Texture; normal: THREE.Texture; s: number }
 /** What is painted already, and how many use it (the town, a room): the same surface is never on the card twice. */
