@@ -41,3 +41,19 @@ Open: his front shirt panels don't open of their own when he sets off; faster th
 
 For Tomas: The man and the woman now run like real runners: more and shorter steps, knees up, heels to the seat, arms that work with the speed. When you let go of the
 keys they stop in two or three heavy steps, and when you press them they lean in and push off at once. SPACE is a real jump now, on the spot and from a run.
+
+## Walk and run with weight (review 15 B; 24 December, 19:12)
+
+- **Run** (`hero-run.ts`): shorter, quicker steps, foot under the body, two tracks (ankles 17 cm apart, she 14), softer knee, more lean, wider arms, wrists that follow late,
+  loose fingers that move with the steps instead of a claw (`SHAPES.run`, `runs`).
+- **Walk** (`hero-move.ts`: `track`, `weight`, `steps`): each foot keeps to its own line (ankles 17.5 and 10.5 cm apart, before 12.8 and 5) and swings straight; hips 3 to 3.4 cm to the
+  leg that stands, 2 to 3 cm up and down; her hips turn 6 degrees (before 11) and her chest against them; the heel peels off before the leg is straight; elbows give, hands come in a little.
+- **Not a loop**: every step is up to 3.4 % longer or shorter in time and reach (`vary`), arms, back and chest wander slowly. On the way they glance aside every 3.5 to 8 s.
+- **His sunglasses** swing with the steps, out when he brakes, jumps or lands (`uHang`; a negative `sway` in `Wardrobe.add` means: hangs so many metres under its point).
+- Measured (`studio.mjs` check): soles at most 0.6 cm in the ground, sliding at most 0.7 in all plain movements; his sharp turn while walking 2.0 (as before), going from run to walk one foot 2.3 cm off
+  the ground for two pictures. Stairs: a toe still passes through a step's edge (as before, or a little better).
+
+Open: the knee still bends 41 to 43 degrees under the weight in the run (asked 28 to 35); hips go 6.8 cm up and down in the slowest run (asked 4 to 6); jaw and shoulders after a run;
+stairs (toes through the edge); sand has no gait of its own.
+
+For Tomas: The two walk like people now: feet beside each other, weight going from leg to leg, arms that swing freely. No two steps are the same. His sunglasses swing in his shirt when he runs.

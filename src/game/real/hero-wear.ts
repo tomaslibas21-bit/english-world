@@ -74,9 +74,9 @@ export class Wardrobe {
 
 // ---------------------------------------------------------------- the fabrics
 const GLSL = {
-  vert: "attribute vec2 aU; attribute vec2 aE; attribute vec2 aK; attribute float aS; varying vec2 vU; varying vec2 vE; varying vec2 vK; uniform vec4 uDrag; uniform float uT;",
-  move: "{ float k = aS * aS; vec3 w = vec3(sin(uT * 5.1 + position.y * 17. + position.x * 9.), .25 * sin(uT * 4.3 + position.x * 21.), cos(uT * 4.4 + position.y * 13. + position.z * 11.)); transformed += uDrag.xyz * k + w * k * (.003 + uDrag.w * .009) + normal * k * uDrag.w * .009 * (1. + sin(uT * 7.3 + position.x * 14. + position.y * 9.)); }",
-  late: "vU = aU; vE = aE; vK = aK; vOwn.z -= aS * aS * .02;",
+  vert: "attribute vec2 aU; attribute vec2 aE; attribute vec2 aK; attribute float aS; varying vec2 vU; varying vec2 vE; varying vec2 vK; uniform vec4 uDrag; uniform float uT; uniform vec2 uHang;",
+  move: "if (aS < 0.) transformed += vec3(uHang.x, -.5 * dot(uHang, uHang), uHang.y) * -aS; /* (hangs from a point: so many metres under it) */ { float k = aS > 0. ? aS * aS : 0.; vec3 w = vec3(sin(uT * 5.1 + position.y * 17. + position.x * 9.), .25 * sin(uT * 4.3 + position.x * 21.), cos(uT * 4.4 + position.y * 13. + position.z * 11.)); transformed += uDrag.xyz * k + w * k * (.003 + uDrag.w * .009) + normal * k * uDrag.w * .009 * (1. + sin(uT * 7.3 + position.x * 14. + position.y * 9.)); }",
+  late: "vU = aU; vE = aE; vK = aK; vOwn.z -= aS > 0. ? aS * aS * .02 : 0.;",
   frag: `varying vec2 vU; varying vec2 vE; varying vec2 vK; uniform sampler2D uTile; float gRel, gRough, gMetal; vec3 gBack;
     float dash(float a, float len, float gap){ float p = len + gap, x = fract(a / p) * p; return smoothstep(0., .0005, x) * smoothstep(len, len - .0005, x); }
     // a row of stitches at \`at\` from a line whose distance is d
@@ -121,10 +121,10 @@ const DETAIL = {
 };
 export const FLORAL_SIZE = 1 / 2.35;
 /** The one material for all they wear. */
-export function wearMaterial(L: PersonLook, man: boolean, tile: THREE.Texture | null, U: { uDrag: THREE.IUniform; uT: THREE.IUniform }): THREE.MeshStandardMaterial {
+export function wearMaterial(L: PersonLook, man: boolean, tile: THREE.Texture | null, U: { uDrag: THREE.IUniform; uT: THREE.IUniform; uHang?: THREE.IUniform }): THREE.MeshStandardMaterial {
   const put = (s: string, seams: string, detail: string) => s.replaceAll("SEAMS", seams.replaceAll("DETAIL", detail)), fade = ".45 * smoothstep(.09, .0, abs(abs(q.x) - .098)) * smoothstep(-.02, -.14, q.y) * step(3.5, pcs) + .28 * smoothstep(.012, .0, sm) * pn(q * 160.) - .08";
   const color = KIT + (man ? put(FABRIC.linen, SEAMS(false, 0.0085), DETAIL.shirt) + put(FABRIC.chino, SEAMS(false, 0.026), DETAIL.trousers) : put(FABRIC.print, SEAMS(false, 0.012), "") + FABRIC.rib + put(FABRIC.denim.replace("FADE", fade), SEAMS(true, 0.012), DETAIL.shorts)) + FABRIC.leather + FABRIC.rest.replace("SHOE", man ? "if (pcs == 1.) { float d = max(abs(q.x) - .021 - (q.y - .05) * .10, abs(q.y - .058) - .020); vec3 tan_ = vec3(.36, .17, .07); diffuseColor.rgb = mix(diffuseColor.rgb, tan_ * (.85 + .3 * g), smoothstep(.0005, -.0005, d)); gRel += smoothstep(.0006, -.0006, d) * .0007; thread = vec3(.8); sew = max(sew, row(-d, .0018, q.y, fw)); float e = abs(q.x) - .150 + (q.y - .05) * .55; float on = step(.028, q.y); gRel += smoothstep(.0008, -.0008, -e) * .0007 * on; diffuseColor.rgb *= 1. - ridge(e, .0009) * .26 * on; sew = max(sew, row(e, .0020, q.y, fw) * on); }" : "") + " diffuseColor.rgb = mix(diffuseColor.rgb, thread * (.9 + .2 * fine), sew * .85); gRel += sew * .00022 * fine; if (!gl_FrontFacing) diffuseColor.rgb *= .78;";
-  const m = personMaterial(L, { vertexColors: true, envMapIntensity: 0.6, side: THREE.DoubleSide }, "wear-" + (man ? "m" : "w"), { ...GLSL, color, rough: "roughnessFactor = gRough;", normal: "normal = bumped(normal, -vViewPosition, gRel, 1.);", uniforms: { ...U, uTile: { value: tile } },
+  const m = personMaterial(L, { vertexColors: true, envMapIntensity: 0.6, side: THREE.DoubleSide }, "wear-" + (man ? "m" : "w"), { ...GLSL, color, rough: "roughnessFactor = gRough;", normal: "normal = bumped(normal, -vViewPosition, gRel, 1.);", uniforms: { uHang: { value: new THREE.Vector2() }, ...U, uTile: { value: tile } },
     direct: `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); reflectedLight.directDiffuse += directLight.color * max(0., -dot(geometryNormal, directLight.direction)) * gBack * RECIPROCAL_PI; }` });
   { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = gMetal;"); }; }
   return m;
