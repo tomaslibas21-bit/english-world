@@ -209,7 +209,7 @@ export class Brake {
   /** `c`: how far off the wall is, beyond 40 cm (wallAhead); `v`: as fast as they want to go. What share of that is left. */
   step(dt: number, c: number, v: number): number {
     const w = 14 - 3.4 * ss(4.6, 7.4, v), l = (Math.max(0, c - 0.06) * w) / v; if (c >= 1.2 || (l >= 2 && this.u < 0)) { this.off(); return 1; } let u = 1; for (let i = 0; i < 6; i++) u = Math.max(0, Math.log((2 + u) / Math.max(l, 1e-3)));
-    if (this.u < 0) { this.u = u; this.seen = u < 1.2; } else { this.u += w * dt; this.u = Math.max(0, this.u + (u - this.u) * 0.12); } const e = l > 0 ? Math.exp(-this.u) : 0; this.now = { w, left: ((2 + this.u) * e * v) / w, seen: this.seen }; return (1 + this.u) * e;
+    if (this.u < 0) { this.u = u; this.seen = u < 1.2; } else { this.u += w * dt; this.u = Math.max(0, this.u + (u - this.u) * 0.12); } const e = l > 0 ? Math.exp(-this.u) : 0; this.now = { w, left: Math.max(0, ((2 + this.u) * e) / w - (1 + this.u) * e * dt) * v, seen: this.seen }; /* (from where they are after this picture) */ return (1 + this.u) * e;
   }
 }
 /** How fast the learner goes, for the figure: as the game steers them, at once, or as far as something in the way lets them; else measured from where they are. */
