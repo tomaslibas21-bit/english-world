@@ -212,8 +212,13 @@ function seaLight(tier: Tier) {
     R.y = abs(R.y) + .015;
     vec3 air = textureCubeUV(envMap, normalize(R), .14 + min(.34, 1.6 * sqrt(lost))).rgb;
     air = min(air, vec3(1.05, 1.17, 1.23));
-    vec4 mirror = mirrored(vW, R, .0012 * dist);
-    air = mix(air, mirror.rgb, mirror.a * (1. - .68 * smoothstep(25., 80., dist)));
+    // From a wave the house is only a few degrees high: its picture runs along the wave as a line thinner than a picture point, and point by point that was a row of hard dots.
+    // ${pc ? "Four" : "Two"} looks inside each point give the line its true share. Far out the calm shape of the water mirrors the house, drawn out up and down as on every bay.
+    vec4 mirror = vec4(0.); { float farM = smoothstep(9., 38., dist); vec3 Nx = dFdx(N), Ny = dFdy(N);
+      for (int i = 0; i < ${pc ? "4" : "2"}; i++) { float a = 1.249 + ${pc ? "1.5708" : "3.1416"} * float(i); vec3 n = N + (Nx * cos(a) + Ny * sin(a)) * .395; n.xz *= 1. - .7 * farM; vec3 r = reflect(-V, normalize(n)); r.y = abs(abs(r.y) + .015 + (float(i) - ${pc ? "1.5" : ".5"}) * ${pc ? ".024" : ".04"} * farM) + .004;
+        vec4 m = mirrored(vW, normalize(r), .0012 * dist); mirror += vec4(m.rgb * m.a, m.a) * ${pc ? ".25" : ".5"}; }
+      mirror.rgb /= max(mirror.a, .001); }
+    air = mix(air, mirror.rgb, mirror.a * (1. - .55 * smoothstep(25., 80., dist)));
     float F = .0204 + .9796 * pow(1. - nv, 5.);
     float chop = smoothstep(6., 31., dist) * clamp(.29 + .39 * gust - .41 * band, .22, .77);
     F *= (1. - .91 * under) * .94 / (1. + 36. * lost) * (1. - .73 * smoothstep(.25, 2.8, span)) * (1. - chop);
