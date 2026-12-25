@@ -99,3 +99,38 @@ writing undoes again. The haze needs a word of its own: three.js hands its colou
 Proof (`real-west.html?tier=phone`, all six sides read back from the card, 4.7 million numbers): 99.99 % the same to the last bit, the rest apart by one step of the numbers (0.1 %). In the game: 2,520 draws into the cube as before,
 and not one program made for it (before: 159). The curve's hook is one line in every phone program, so **both lists of programs were converted with it** (`public/real/shaders*.bin`: that one line exchanged, every other text checked to be the same).
 
+## Step 5: the town stands behind the title page (25 Dec 15:15)
+
+As soon as somebody touches the form (or has been here before) and the game's code is there, a canvas of the game's own kind is made, unseen, and on it the town is put up in small steps, then Don Rigo, then, once "man" or "woman" is
+chosen, the learner (`early.ts`, `pair.ts`). Their shader programs are asked for as each is ready, and then **each thing is drawn once with three points into a corner** (`shaders/stroke.ts`): that is when its shape and pictures go to the
+card and when the card makes its own code for it. "Go" gives this canvas to the game (`rendererSlot.ts`, one line in Game.ts), and the look goes on from wherever it is. Whoever presses at once waits for the rest at full speed.
+
+- **What it costs the title page**: 8 ms of work after each picture, nothing at all for a third of a second after each key, tap or scroll (`pace`, `hold` in `turns.ts`). `createStage`, signs, wear, beds, lawns, Don Rigo and the learner (her hair above all) pause every few milliseconds for that.
+- **What is left after Go** (counted here, a minute on the title page): phone 72 programs and 4 MB of shapes instead of some 230 and 135; computer: see below.
+- **Light mode chosen after all, another kind of canvas wanted, the card gone**: the canvas is let go, everything is as it was. With the look off nothing of it is loaded; no worker, no canvas, no file.
+
+### What the computer's 8.4 s were made of (before this step)
+Script work of the page by its profile here, as shares; this machine has no graphics card, so what the card needs is not in it:
+
+| | share | now |
+|---|---|---|
+| 1. The town's sheets, planting, the land's picture, mirrors, lawns (`createStage`) | 27 % | behind the title page |
+| 2. The learner, a third of it her hair | 15 % | behind the title page |
+| 3. The airport, begun before the lift although nobody sees it yet | 14 % | in smaller steps; may begin later still |
+| 4. The nine pictures of the flight drawn unseen, so that everything is on the card (`rehearse`) | 13 % | to a good part done by the strokes; next |
+| 5. Asking for programs 5 %, Don Rigo 5 %, the game's own start 3 % | 13 % | the first two behind the title page |
+
+**`flight.mjs` says it for the real machine now**: a line "ahead" (how long before Go each part was ready) and a line "after Go" (town, the two, built, programs, people, first pictures, lift). They are ordinary marks on the page's clock (`mark` in `turns.ts`, names `look: …`), so Safari's own tools show them too.
+
+### What others have to know
+- **Whoever changes three.js itself or the canvas has to do it before the first program**: `thrifty` in `early.ts` is the place; it runs for both ways.
+- **A new thing that is always there needs nothing new.** If it belongs to the learner or to Don Rigo and changes their programs, it goes into `pair.ts`, or every program of theirs is made twice.
+- Long work on the way needs a `breath()` between its parts, or a `yield` in a generator. **Between two pauses it must leave shared helpers (module-wide vectors and the like) free**: others work in between.
+- `warm` gets the programs, `unseen` the stroke after them. What is made during the flight or behind the title page should get both.
+- The airport is put together by `steps` (52 small ones) now, `build` runs them all at once: same 38,395 pieces, 402,344 points, same hash.
+
+### Decisions
+- The learner is found by reading the form's own buttons (`aria-checked`); nothing in the title page was changed. If it is ever built differently, the learner is simply made after Go, as before.
+- A change of mind between man and woman lets the first one go and makes the other.
+- The nine unseen pictures stay until the Mac has measured what they cost.
+

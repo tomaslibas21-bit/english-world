@@ -27,3 +27,5 @@ export async function bits<T>(w: Generator<void, T>, off?: () => boolean): Promi
 const turns: { w: Generator<void, void>; ok: () => void }[] = []; let drawn = 0; const some = () => { const from = performance.now(); while (turns.length && !held) { const q = turns[0]; if (q.w.next().done) { turns.shift(); q.ok(); } if (performance.now() - from >= (share ?? 8)) return; } };
 export const before = () => { drawn = performance.now(); some(); };
 export const pictures = (w: Generator<void, void>) => new Promise<void>((ok) => { const q = { w, ok }, watch = () => { if (!turns.includes(q)) return; const alone = performance.now() - drawn > 250; if (alone) some(); setTimeout(watch, alone ? 0 : 60); }; turns.push(q); watch(); });
+/** Something of the start is done: a mark on the page's own clock, so that a measurement can say where the time went (tools/real/flight.mjs). */
+export const mark = (what: string) => { performance.mark?.(`look: ${what}`); };

@@ -21,7 +21,7 @@ export interface RoomSpec {
   /** how much stronger the sky's light comes in than outdoors (5: as a photographer's lamp outside the window would help it) */ day?: number;
   /** the walls' sides through which one sees out, and how far off the houses there are (m) */ views?: Partial<Record<Side, number>>; /** a tree in leaf stands so many metres outside that side's windows (2.5 to 5): sunlit leaves before the street, drawn in the glass itself, no shapes, no new light */ trees?: Partial<Record<Side, number>>; /** instead of what stands there: a garden, its trees from so many metres on (park.ts) */ park?: Partial<Record<Side, number>>; /** the sea, the water's edge so many metres off (park.ts) */ sea?: Partial<Record<Side, number>>;
   /** steam over what cooks there: where it leaves the pot (x, y, z), how wide and how high it goes, how thick it is (0 to 1) */ steam?: [number, number, number, number, number, number][];
-  build(R: RoomSet): void; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];
+  build(R: RoomSet): void; /** the same with pauses, for one that is made while something is on the screen (the airport, behind the first flight) */ steps?(R: RoomSet): Generator<void, void>; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];
   /** the chair the learner sits down on to talk to somebody who sits (x, z, the way it looks, how high) */ chairs?: Record<string, [number, number, number, number]>;
   /** where one stops to talk to somebody, when the game sends one behind their desk (x, z) */ stands?: Record<string, [number, number]>;
 }

@@ -3,6 +3,7 @@
 // dark wooden hummingbirds, black against the sky as in the photograph, the birds the town is named after. Arrivals on the left, departures on the right. The plan (counters, belt,
 // seats, people) is the game's own (plans.json); signs are Spanish over English, as in every airport of the country.
 import type { Spot } from "../folk";
+import { atOnce } from "../turns";
 import { type Kit, type V3, rng } from "../kit";
 import { leafShape, bloom, hummer, brush, restroom } from "./art";
 import { concha, cuernito, mantecada, vitrolero } from "./food";
@@ -45,26 +46,28 @@ const people: Spot[] = [
 export const airport: RoomSpec = {
   id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 13, right: 12, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.6, deep: 0.1, polish: 0.3,
   palettes: { talavera: [hex("#1f6f6a"), hex("#e0b070"), hex("#b9694a"), hex("#f0e6d2")] },
-  build(R) {
-    const { k, w, d } = R;
-    // ---- the shell
-    const inn = entrance(R, { w: 2.4, h: 2.7, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3a34") }), bay = (c: number, y: number, h: number, bw = 3.4): Hole => ({ x: c + 22 - bw / 2, y, w: bw, h }), front: Hole[] = [{ x: 20.3, y: 2.98, w: 3.4, h: 1.4 }, ...[-16, -12, -8, -4, 4, 8, 12, 16].map((c) => bay(c, 0.45, 3.93))], back: Hole[] = [...[-20, -16, -12, -8, -4, 0, 4, 8].map((c) => bay(c, 0.24, 4.14)), bay(16, 3.05, 1.33), bay(12, 3.35, 1.03), bay(20, 0.02, 4.36)], right: Hole[] = [0, 1, 2, 3].map((i) => ({ x: 0.75 + i * 6.3, y: 0.24, w: 5.6, h: 4.14 })), L = { tint: LIME, top: E, skirt: { h: 0.16, tint: hex("#cbbfa8"), mat: "marble" }, crown: null, lm: 7 };
-    wall(R, "front", [inn, ...front], L); wall(R, "back", back, L); wall(R, "right", right, L); wall(R, "left", [], L);
-    for (const q of front) windowIn(R, "front", q, { frame: BRONZE, panes: q.h > 2 ? [3, 3] : [3, 1], sill: q.h > 2 ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: BRONZE, panes: [4, 3], sill: 0.05, sillMat: "marble", sillTint: STONE }); for (const q of back) apronGlass(R, q);
-    roof(R); ground(R); outside(R); flock(R);
-    // ---- the painted wall of the arrivals
-    R.wall("left", (_, len) => { k.rect("pic", [0.13, 0.17, 0.006], [len - 0.26, 0, 0], [0, E - 0.45, 0], { pic: R.pic(len, 4.25, coast(len, 4.25), 118), lm: 9 }); });
-    // ---- arrivals: immigration, the belt, lost luggage, customs, taxis and tours
-    screenWall(R, -18.1, -9.9, 2.9); immigration(R); belt(R); lost(R); customs(R); tours(R);
-    // ---- departures: the airline, the café, the restrooms, security, the gate
-    screenWall(R, 2.6, 9.4, 2.9); airline(R); cafe(R); restrooms(R); security(R); gate(R); stand(R);
-    // ---- the middle: where the ways part
-    fork(R); planter(R, -12.6, 6.6, 1); planter(R, 14.6, 7.6, 2); welcome(R); R.wall("front", () => exitSign(R, 22, 2.84, { w: 0.4 })); bin(R, -6.4, 11.35, P, "sorted"); bin(R, 11.2, 11.35, P, "sorted"); powerStrip(k, 20.9, 3.6, P / 2, [[0.5, -0.4], [-0.6, -0.5]]); k.with({ pc: true }, () => staff(R)); // (phones leave the small things out)
-    // ---- plants, lamps, small things
-    const IN = [-w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05]; for (const [x, z, h, s, t] of [[-20.5, 11, 2.7, 4, CLAY], [20.5, 11, 2.7, 7, STONE], [-3.5, 11.4, 1.75, 11, STONE], [3.5, 11.4, 1.75, 13, CLAY], [-1, -11.5, 2.3, 17, STONE]] as [number, number, number, number, RGB][]) { const r = h > 2.5 ? 0.38 : 0.29; pot(k, x, z, r, r * 1.45, t); within(k, IN, () => (s === 17 ? monstera(k, x, r * 1.4, z, h * 0.8, s) : kentia(k, x, r * 1.4, z, h - r, s))); }
-    R.wall("front", () => { for (const [x, t] of [[2, 0], [42, 1]] as [number, number][]) framed(k, x, 1.95, 2.3, 1.5, R.pic(2.3, 1.5, t ? townMap : poster, 300), OAK, { f: 0.035, mount: 0 }); });
-  },
+  build(R) { atOnce(steps(R)); }, steps,
 };
+/** It is put together while the first flight is on the screen: a pause wherever a picture may come between. */
+function* steps(R: RoomSet): Generator<void, void> {
+  const { k, w, d } = R;
+  // ---- the shell
+  const inn = entrance(R, { w: 2.4, h: 2.7, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3a34") }), bay = (c: number, y: number, h: number, bw = 3.4): Hole => ({ x: c + 22 - bw / 2, y, w: bw, h }), front: Hole[] = [{ x: 20.3, y: 2.98, w: 3.4, h: 1.4 }, ...[-16, -12, -8, -4, 4, 8, 12, 16].map((c) => bay(c, 0.45, 3.93))], back: Hole[] = [...[-20, -16, -12, -8, -4, 0, 4, 8].map((c) => bay(c, 0.24, 4.14)), bay(16, 3.05, 1.33), bay(12, 3.35, 1.03), bay(20, 0.02, 4.36)], right: Hole[] = [0, 1, 2, 3].map((i) => ({ x: 0.75 + i * 6.3, y: 0.24, w: 5.6, h: 4.14 })), L = { tint: LIME, top: E, skirt: { h: 0.16, tint: hex("#cbbfa8"), mat: "marble" }, crown: null, lm: 7 };
+  wall(R, "front", [inn, ...front], L); wall(R, "back", back, L); wall(R, "right", right, L); wall(R, "left", [], L);
+  for (const q of front) windowIn(R, "front", q, { frame: BRONZE, panes: q.h > 2 ? [3, 3] : [3, 1], sill: q.h > 2 ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: BRONZE, panes: [4, 3], sill: 0.05, sillMat: "marble", sillTint: STONE }); for (const q of back) apronGlass(R, q);
+  yield; roof(R); yield; ground(R); yield* outside(R); yield; flock(R); yield;
+  // ---- the painted wall of the arrivals
+  R.wall("left", (_, len) => { k.rect("pic", [0.13, 0.17, 0.006], [len - 0.26, 0, 0], [0, E - 0.45, 0], { pic: R.pic(len, 4.25, coast(len, 4.25), 118), lm: 9 }); });
+  // ---- arrivals: immigration, the belt, lost luggage, customs, taxis and tours
+  yield; screenWall(R, -18.1, -9.9, 2.9); immigration(R); yield* belt(R); yield; lost(R); customs(R); yield; tours(R); yield;
+  // ---- departures: the airline, the café, the restrooms, security, the gate
+  screenWall(R, 2.6, 9.4, 2.9); airline(R); yield; cafe(R); yield; restrooms(R); security(R); yield; gate(R); yield; stand(R); yield;
+  // ---- the middle: where the ways part
+  fork(R); yield; planter(R, -12.6, 6.6, 1); yield; planter(R, 14.6, 7.6, 2); yield; welcome(R); R.wall("front", () => exitSign(R, 22, 2.84, { w: 0.4 })); bin(R, -6.4, 11.35, P, "sorted"); bin(R, 11.2, 11.35, P, "sorted"); powerStrip(k, 20.9, 3.6, P / 2, [[0.5, -0.4], [-0.6, -0.5]]); yield; k.with({ pc: true }, () => staff(R)); yield; // (phones leave the small things out)
+  // ---- plants, lamps, small things
+  const IN = [-w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05]; for (const [x, z, h, s, t] of [[-20.5, 11, 2.7, 4, CLAY], [20.5, 11, 2.7, 7, STONE], [-3.5, 11.4, 1.75, 11, STONE], [3.5, 11.4, 1.75, 13, CLAY], [-1, -11.5, 2.3, 17, STONE]] as [number, number, number, number, RGB][]) { const r = h > 2.5 ? 0.38 : 0.29; pot(k, x, z, r, r * 1.45, t); within(k, IN, () => (s === 17 ? monstera(k, x, r * 1.4, z, h * 0.8, s) : kentia(k, x, r * 1.4, z, h - r, s))); yield; }
+  R.wall("front", () => { for (const [x, t] of [[2, 0], [42, 1]] as [number, number][]) framed(k, x, 1.95, 2.3, 1.5, R.pic(2.3, 1.5, t ? townMap : poster, 300), OAK, { f: 0.035, mount: 0 }); });
+}
 
 // ---------------------------------------------------------------------------------------------- the shell
 /** The vault: bent beams that come up from the floor, woven palm between them, sky along the ridge, slats in the ends. */
@@ -135,7 +138,7 @@ function flag(k: Kit, x: number, z: number, s: number) {
 }
 /** The belt with the suitcases of flight PC 482. */
 const TRUNKS: (Bag & { u: number; r: number; o?: number })[] = [{ u: 0.03, r: 0.2, tint: CORAL, tag: true, flat: true }, { u: 0.095, r: 1.4, tint: hex("#2f5a78"), kind: "cloth", tag: true }, { u: 0.17, r: 0.3, tint: hex("#3a3f44"), kind: "duffel" }, { u: 0.235, r: 0.9, tint: hex("#dcd6c8"), tag: true, flat: true }, { u: 0.33, r: 1.9, tint: TEAL, tag: true, h: 0.7, w: 0.48 }, { u: 0.4, r: 1.3, tint: hex("#c9a273"), kind: "box", w: 0.46, h: 0.34, d: 0.34 }, { u: 0.48, r: 0.1, tint: hex("#7a2f3a"), kind: "cloth", flat: true, tag: true }, { u: 0.56, r: 0.4, tint: SAGE, tag: true, flat: true, h: 0.55 }, { u: 0.63, r: 1.2, tint: hex("#2a2d31"), tag: true }, { u: 0.72, r: 0.5, tint: MANGO, kind: "pack" }, { u: 0.79, r: 1.7, tint: hex("#e6b8a6"), tag: true, flat: true }, { u: 0.885, r: 0.25, tint: hex("#33402f"), kind: "duffel", w: 0.8 }, { u: 0.95, r: 1.5, tint: hex("#4a7f8c"), kind: "cloth", tag: true, h: 0.55 }];
-function belt(R: RoomSet) {
+function* belt(R: RoomSet): Generator<void, void> {
   const k = R.k, cx = -14, cz = 2.5, A = 2.88, Q = 1.18, L = 4 * A + 2 * P * Q, ring = (u: number, r: number): [number, number, number] => { let s = (((u % 1) + 1) % 1) * L; if (s < 2 * A) return [cx - A + s, cz + r, 0]; s -= 2 * A; if (s < P * Q) { const a = P / 2 - s / Q; return [cx + A + Math.cos(a) * r, cz + Math.sin(a) * r, s / Q]; } s -= P * Q; if (s < 2 * A) return [cx + A - s, cz - r, P]; s -= 2 * A; const a = -P / 2 - s / Q; return [cx - A + Math.cos(a) * r, cz + Math.sin(a) * r, P + s / Q]; }, N = 72, U = Array.from({ length: N + 1 }, (_, i) => i / N), loop = (r: number, y: number): V3[] => U.map((u) => { const [x, z] = ring(u, r); return [x, y, z]; });
   // (its side: a dark foot, a band of steel, a rubber edge)
   const side = (mat: string, r0: number, y0: number, r1: number, y1: number, tint: RGB, lm = 7, inn = false) => k.grid(mat, inn ? [loop(r0, y0).reverse(), loop(r1, y1).reverse()] : [loop(r0, y0), loop(r1, y1)], { tint, lm }); side("rubber", Q - 0.1, 0, Q - 0.1, 0.09, COAL, 3); side("brushed", Q - 0.015, 0.09, Q - 0.015, 0.37, [0.95, 0.95, 0.94]); side("brass", Q, 0.35, Q, 0.37, BRASS, 3); side("rubber", Q - 0.015, 0.37, Q + 0.02, 0.4, COAL, 4); side("rubber", Q + 0.02, 0.4, Q + 0.02, 0.44, COAL, 4); side("rubber", Q + 0.02, 0.44, Q - 0.05, 0.455, COAL, 5);
@@ -143,7 +146,7 @@ function belt(R: RoomSet) {
   const n = 58; for (let i = 0; i < n; i++) { const p = (u: number, r: number, y: number): V3 => { const [x, z] = ring(u, r); return [x, y, z]; }, a = i / n, b = (i + 1.12) / n; k.grid("rubber", [[p(a, Q - 0.05, 0.436), p(b, Q - 0.05, 0.447)], [p(a, 0.42, 0.436), p(b, 0.42, 0.447)]], { tint: mul([0.075, 0.077, 0.082], 0.85 + ((i * 7) % 5) * 0.08), lm: 6 }); }
   // the island: stone, slats, plants, and the sign on two posts
   const I = 0.42; side("oak", I, 0.43, I, 0.62, OAK, 7); k.poly("marble", [cx, 0.62, cz], [1, 0, 0], [0, 0, -1], loop(I + 0.03, 0).slice(0, -1).map(([x, , z]): [number, number] => [x - cx, cz - z]), [Array.from({ length: 4 }, (_, i): [number, number] => [[-2.5, -0.24], [2.5, -0.24], [2.5, 0.24], [-2.5, 0.24]][i] as [number, number])], { tint: STONE, lm: 9 }); side("marble", I + 0.03, 0.6, I + 0.03, 0.62, STONE, 3); k.rect("soil", [cx - 2.5, 0.585, cz + 0.24], [5, 0, 0], [0, 0, -0.48], { lm: 6 });
-  for (let i = 0; i < 9; i++) k.with({ pc: i % 3 !== 0 }, () => { const x = cx - 2.25 + i * 0.56; if (i % 3 === 1) aloe(k, x, 0.58, cz, 0.42, i + 3); else if (i % 3 === 2) fern(k, x, 0.6, cz + 0.02, 0.36, i + 2); else snake(k, x, 0.58, cz, 0.62 + (i % 2) * 0.12, i + 5); });
+  for (let i = 0; i < 9; i++) { yield; k.with({ pc: i % 3 !== 0 }, () => { const x = cx - 2.25 + i * 0.56; if (i % 3 === 1) aloe(k, x, 0.58, cz, 0.42, i + 3); else if (i % 3 === 2) fern(k, x, 0.6, cz + 0.02, 0.36, i + 2); else snake(k, x, 0.58, cz, 0.62 + (i % 2) * 0.12, i + 5); }); }
   for (const s of [-1, 1]) k.box("steel", cx + s * 1.55, 0.55, cz, 0.06, 2.0, 0.06, { tint: BRONZE, lm: 4, skip: "b" }); const W = 3.9, H = 0.82, Y = 2.5, sig = R.pic(W, H, way(words("Baggage Claim · Flight 223"), { icon: "case" }), 270); k.box("lacquer", cx, Y - 0.02, cz, W + 0.04, H + 0.04, 0.08, { tint: BRONZE, lm: 5, bevel: 0.008, skip: "" }); for (const f of [1, -1]) k.at(cx, Y, cz, f > 0 ? 0 : P, () => k.rect("pic", [-W / 2, 0, 0.0412], [W, 0, 0], [0, H, 0], { pic: sig, lm: 11, noCast: true }));
   for (const t of TRUNKS) { const [x, z, a] = ring(t.u, (Q + 0.4) / 2 + 0.0 + (t.o ?? 0)); suitcase(k, x, 0.45, z, a + t.r, t); }
   // carts, one pushed into the next, by the painted wall
@@ -351,16 +354,16 @@ function flock(R: RoomSet) {
 
 // ---------------------------------------------------------------------------------------------- outside
 /** The apron behind the glass: concrete with its yellow lines, the plane to Mexico City, a cart of luggage; behind it the picture of the land. */
-function outside(R: RoomSet) {
+function* outside(R: RoomSet): Generator<void, void> {
   const k = R.k, C: RGB = [0.56, 0.55, 0.52]; k.rect("plaster", [-46, -0.06, -13.2], [92, 0, 0], [0, 0, -36], { tint: C, lm: 0.7, noCast: true }); const L = (x: number, z: number, w: number, d: number, t: RGB = hex("#e0a92e")) => k.rect("lacquer", [x, -0.05, z + d], [w, 0, 0], [0, 0, -d], { tint: t, lm: 0.5, noCast: true }); L(-46, -20.2, 92, 0.18); L(-46, -20.6, 92, 0.1, WHITE); L(6, -40, 0.18, 19.8); L(-46, -44, 92, 0.25); for (let i = 0; i < 8; i++) L(19.2 + (i % 2) * 0.0, -15 - i * 0.62, 1.7, 0.34, WHITE);
   // the land: the picture taken from here, on a great half dome
   const D = 52; k.grid("view-back", [-0.16, -0.05, 0, 0.12, 0.3, 0.55, 0.85, 1.2].map((e) => Array.from({ length: 25 }, (_, i): V3 => { const a = -P / 2 + ((i / 24) * 1.08 - 0.04) * P; return [Math.sin(a) * D * Math.cos(e), 1.6 + Math.sin(e) * D, -13 - Math.cos(a) * D * Math.cos(e)]; })), { noCast: true, lm: 0.02 });
   // a green strip along the glass, dense and close, with a gap where one sees the plane
-  for (const [i, x] of [-21.2, -19.3, -17.2, -15.4, -13.3, -11.4, -9.6, -7.6, -5.4, 10.6, 12.6, 14.8, 17.0].entries()) k.with({ pc: i % 2 === 1 }, () => { const z = -15.1 - (i % 3) * 0.7; if (i % 3 === 0) banana(k, x, -0.05, z, 4.2 + (i % 4) * 0.3, i + 2); else if (i % 3 === 1) palm(k, x, -0.05, z, 4.0 + (i % 2) * 0.6, i * 2 + 1, { kind: "areca" }); else monstera(k, x, -0.05, z + 0.5, 2.3, i + 4); }); k.rect("soil", [-22.4, -0.04, -14.1], [18.4, 0, 0], [0, 0, -3.2], { lm: 0.6, noCast: true }); k.rect("soil", [9.6, -0.04, -14.1], [8.6, 0, 0], [0, 0, -3.2], { lm: 0.6, noCast: true });
+  for (const [i, x] of [-21.2, -19.3, -17.2, -15.4, -13.3, -11.4, -9.6, -7.6, -5.4, 10.6, 12.6, 14.8, 17.0].entries()) { yield; k.with({ pc: i % 2 === 1 }, () => { const z = -15.1 - (i % 3) * 0.7; if (i % 3 === 0) banana(k, x, -0.05, z, 4.2 + (i % 4) * 0.3, i + 2); else if (i % 3 === 1) palm(k, x, -0.05, z, 4.0 + (i % 2) * 0.6, i * 2 + 1, { kind: "areca" }); else monstera(k, x, -0.05, z + 0.5, 2.3, i + 4); }); } k.rect("soil", [-22.4, -0.04, -14.1], [18.4, 0, 0], [0, 0, -3.2], { lm: 0.6, noCast: true }); k.rect("soil", [9.6, -0.04, -14.1], [8.6, 0, 0], [0, 0, -3.2], { lm: 0.6, noCast: true });
   // (trees: walls of leaves behind each other, to the left and right of the plane, and far behind it)
   { let n = 0; const T = (x: number, z: number, w: number, h: number, t: RGB, s = 1) => { const o = n++ * 13.7; k.grid("follaje", [[[x, -0.05, z], [x + w, -0.05, z]], [[x, h, z - 0.6], [x + w, h, z - 0.6]]], { tint: t, uvs: [o, 0, o + w * s, 0, o, h * s, o + w * s, h * s], lm: 0.5, noCast: true }); }; T(-27, -17.6, 23.4, 7, [1, 1, 0.95]); T(-29, -21.5, 24.5, 7.4, [0.8, 0.92, 0.95]); T(9.4, -17.8, 20, 7, [1, 1, 0.95]); T(9.0, -21.6, 23, 7.4, [0.8, 0.92, 0.95]); T(-48, -46, 96, 13.5, [0.85, 0.95, 1], 0.55); }
-  banana(k, -3.9, -0.05, -17.2, 5.2, 21); palm(k, -4.4, -0.05, -16.9, 4.6, 23, { kind: "areca" }); banana(k, 9.6, -0.05, -17.4, 5.4, 24); palm(k, 10.1, -0.05, -16.9, 4.8, 27, { kind: "areca" });
-  k.at(6, 0, -29.5, P / 2 + 0.12, () => plane(R)); k.at(-9.5, 0, -19, 0.35, () => cart(k)); for (const [x, z] of [[1.5, -21.4], [11.2, -22.2], [-4.6, -23.6]]) k.at(x, -0.06, z, 0, () => { k.lathe("lacquer", 0, 0, 0, [[0.16, 0], [0.16, 0.02], [0.11, 0.03], [0.02, 0.5], [0, 0.5]], 12, { tint: CORAL, lm: 2 }); k.lathe("lacquer", 0, 0.2, 0, [[0.079, 0], [0.058, 0.11]], 12, { tint: WHITE, lm: 1 }); });
+  yield; banana(k, -3.9, -0.05, -17.2, 5.2, 21); yield; palm(k, -4.4, -0.05, -16.9, 4.6, 23, { kind: "areca" }); yield; banana(k, 9.6, -0.05, -17.4, 5.4, 24); yield; palm(k, 10.1, -0.05, -16.9, 4.8, 27, { kind: "areca" });
+  yield; k.at(6, 0, -29.5, P / 2 + 0.12, () => plane(R)); yield; k.at(-9.5, 0, -19, 0.35, () => cart(k)); for (const [x, z] of [[1.5, -21.4], [11.2, -22.2], [-4.6, -23.6]]) k.at(x, -0.06, z, 0, () => { k.lathe("lacquer", 0, 0, 0, [[0.16, 0], [0.16, 0.02], [0.11, 0.03], [0.02, 0.5], [0, 0.5]], 12, { tint: CORAL, lm: 2 }); k.lathe("lacquer", 0, 0.2, 0, [[0.079, 0], [0.058, 0.11]], 12, { tint: WHITE, lm: 1 }); });
 }
 /** A small airliner with two propellers, its nose to +z; the line is invented. */
 function plane(R: RoomSet) {
