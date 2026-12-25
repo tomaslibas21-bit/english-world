@@ -210,6 +210,12 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo .msg.npc .bubble { padding: 0 4px; }
 }
 @media (max-width: 900px), (max-height: 520px) {
+  /* (who stands nearest has the name on a pane of dark glass: one reads it before a bright wall or a board, too) */
+  [data-look="film"] .nametag:not(.tag-short, .tag-away) { background: rgba(12, 19, 21, 0.66) !important; border-radius: 12px; }
+  [data-look="film"] .nametag:not(.tag-short, .tag-away) span { font-size: 13.5px; }
+  /* (a folded hint is as wide as its word, not three quarters of the picture) */
+  [data-look="film"] .objective-notes .coach-compact:not(.coach-photo-dock):not(:has([aria-expanded="true"])) { width: fit-content; border-radius: 999px; padding: 2px 14px 2px 7px; background: var(--glass); box-shadow: none; }
+  [data-look="film"] .coach-toggle[aria-expanded="false"] .coach-icon { border-radius: 50%; }
   [data-look="film"] .mm-card { width: 112px; }
   [data-look="film"] .mm-card small { font-size: 11px; letter-spacing: 0.04em; }
   [data-look="film"] .mm-card b { font-size: 13px; }
