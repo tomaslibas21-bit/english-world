@@ -8,6 +8,7 @@ import type { Tier } from "../materials";
 import { hex, mul, type RGB } from "../rooms/set";
 import type { V3 as P3 } from "../kit";
 import type { Things, Kit } from "./things";
+import { glance } from "../glance";
 
 /** The lamp over the far half of the table (rooms/billiards.ts): three bulbs in a row; how high the rails are over the cloth, how wide they lie. */
 export const LAMPS = [-0.5, 0, 0.5].map((x) => new THREE.Vector3(x, 2.56, -0.82)), RAIL = 0.0455, WIDE = 0.115;
@@ -97,7 +98,7 @@ export class Balls {
   private eye: THREE.Vector3;
   /** The room as the balls see it, without anybody in it (`hide`: what is left out meanwhile). */
   mirror(r: THREE.WebGLRenderer, scene: THREE.Scene, hide: THREE.Object3D[]) {
-    const was = hide.map((o) => o.visible), tone = r.toneMapping, t = r.getRenderTarget(), on = r.shadowMap.enabled, type = r.shadowMap.type; for (const o of hide) o.visible = false; this.cube ??= new THREE.WebGLCubeRenderTarget(this.tier === "pc" ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const c = new THREE.CubeCamera(0.03, 40, this.cube); c.position.copy(this.from); scene.add(c); r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; try { c.update(r, scene); } finally { scene.remove(c); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(t); hide.forEach((o, i) => (o.visible = was[i])); }
+    const was = hide.map((o) => o.visible), tone = r.toneMapping, t = r.getRenderTarget(), on = r.shadowMap.enabled, type = r.shadowMap.type; for (const o of hide) o.visible = false; this.cube ??= new THREE.WebGLCubeRenderTarget(this.tier === "pc" ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const c = new THREE.CubeCamera(0.03, 40, this.cube); c.position.copy(this.from); scene.add(c); r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; try { /* (phones: with one plain drawing for everything; the room's own would all be made anew for this, 12 s on a new one) */ if (this.tier === "pc") c.update(r, scene); else glance(r, scene, c, (o) => /^real-view-/.test((o.material as THREE.Material).name)); } finally { scene.remove(c); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(t); hide.forEach((o, i) => (o.visible = was[i])); }
     // (three.js turns the picture's x round, as in its own reflections)
     this.m.uniforms.uRoom.value = this.cube.texture;
   }
