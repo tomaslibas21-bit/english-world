@@ -7,7 +7,7 @@ import { lightPeople, type Field } from "../person";
 import { breath, warm } from "../rooms/room";
 import type { Stage } from "../stage";
 import { Arrival } from "../arrive";
-import { FAR_CUT } from "../far/ground";
+import { FAR_CUT } from "../far/surface";
 import { CEN, WEST, base, floor, isWest, treads } from "./plan";
 import type { West } from "./west";
 

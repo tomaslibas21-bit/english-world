@@ -1,23 +1,22 @@
 // The country beyond the town (the town itself: town/): roads that go on, neighbourhoods, the airfield, hotels along the bay, the
 // church on its hill, fields, the lagoon, jungle and hills. Seen from every street, roof, boat and beach, never walked on. It has no light
-// maps: one picture of its shade, drawn once, and the sky's light as numbers (shade.ts). What stands where: plan.ts.
+// maps: one picture of its shade, drawn once, and the sky's light as numbers (shade.ts). What stands where: plan.ts. Its shapes are made
+// beside the page as a rule (shapes.ts); here they get what they are drawn with (surface.ts, sheets.ts) and what moves among them.
 import * as THREE from "three";
-import { cells } from "../thrift";
 import type { Look } from "../materials";
 import { rng, type RGB } from "../kit";
-import { Build, builtMaterial } from "./build";
-import { makeLand, makeRoads } from "./ground";
-import { farTrees, makeJungle, makeShallows } from "./green";
-import { house } from "./houses";
+import { THRIFT } from "../thrift";
+import { Build, meshOf } from "./build";
 import { Life } from "./life";
-import { H, MILPAS, PLOTS, ROADS, along, away, rise, type P2 } from "./plan";
+import { ROADS, along, away, rise, type P2 } from "./plan";
 import { LIT, LIT_U, OUT, drawShade, noShade } from "./shade";
+import { countryShapes, type Country } from "./shapes";
 import { paintSheets } from "./sheets";
-import { landmarks, poles, yards, type Wire } from "./things";
+import { builtMaterial, jungleMaterial, landMaterial, makeShallows, roadMaterial } from "./surface";
 
 /** Wires are drawn at least a pixel wide and fade instead of breaking into dots. */
-function wires(W: Wire[], look: Look): THREE.LineSegments {
-  const p: number[] = [], k: number[] = []; for (const [a, b, r] of W) { p.push(...a, ...b); k.push(r, r); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("aR", new THREE.Float32BufferAttribute(k, 1));
+function wires([p, k]: Country["wires"], look: Look): THREE.LineSegments {
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("aR", new THREE.BufferAttribute(k, 1));
   const m = new THREE.ShaderMaterial({ name: "real-far-wire", fog: true, transparent: true, depthWrite: false, uniforms: LIT_U(), vertexShader: "attribute float aR; varying vec3 vW; varying float vA; void main(){ vW = position; vec4 q = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * q; vA = clamp(aR * 2. * projectionMatrix[1][1] * 420. / max(1., -q.z) * 1.3, 0., 1.); }",
     fragmentShader: `varying vec3 vW; varying float vA; ${LIT(look.tier)} void main(){ gl_FragColor = vec4(hazed(vec3(.022, .022, .024), vW), vA); ${OUT} }` }); const o = new THREE.LineSegments(g, m); o.name = "real-far-wires"; o.matrixAutoUpdate = false; o.renderOrder = 4; return o;
 }
@@ -43,13 +42,11 @@ class Cars {
 }
 
 export interface Far { group: THREE.Group; update(dt: number): void; /** draws its shade (once the trees stand) */ shade(renderer: THREE.WebGLRenderer, all: THREE.Object3D): void; stat: Record<string, number>; dispose(): void }
-export function makeFar(renderer: THREE.WebGLRenderer, look: Look): Far {
-  noShade(renderer); const t0 = performance.now(), pc = look.tier === "pc", group = new THREE.Group(); group.name = "real-far"; const b = new Build(), cut = new Build(), W: Wire[] = [], sheets = paintSheets(look.tier, Math.min(pc ? 8 : 4, renderer.capabilities.getMaxAnisotropy())), t1 = performance.now();
-  for (const p of PLOTS()) house(b, cut, p); yards(b, cut); poles(b, W, pc); landmarks(b, cut, W, pc);
-  // maize: rows of cut-out plants
-  for (const [x, z, w, d, a] of MILPAS) { const C = Math.cos(a), S = Math.sin(a), n = Math.round(d / (pc ? 2.4 : 4)); for (let i = 0; i <= n; i++) { const e = -d / 2 + (i * d) / n, p = (u: number): [number, number, number] => { const X = x + C * u + S * e, Z = z - S * u + C * e; return [X, H(X, Z) - 0.05, Z]; }; for (let u = -w / 2; u < w / 2 - 1; u += 8) { const A = p(u), B = p(Math.min(w / 2, u + 8)); cut.quad(A, B, [B[0], B[1] + 2.1, B[2]], [A[0], A[1] + 2.1, A[2]], "maize", [1, 1, 1], [0.35, 1], [i * 0.7, 0, i * 0.7 + 8, 3]); } } }
-  const M = builtMaterial(look.tier, sheets), MC = builtMaterial(look.tier, sheets, { cut: true }), solid = b.meshes(M, 150, "built"), holes = cut.meshes(MC, 0, "cut"); for (const o of holes) o.castShadow = false; group.add(...solid, ...holes, wires(W, look));
-  const trees = farTrees(look.tier), t2 = performance.now(), land = makeLand(look, trees.map(([x, , z, s, , k]) => [x, z, (k.startsWith("palm") ? 2.6 : 4.4) * s])), roads = makeRoads(look), jungle = makeJungle(look.tier), cars = new Cars(look, sheets), life = new Life(look, sheets); group.add(life.group, land, ...(pc ? [roads.mesh, jungle] : [...cells(roads.mesh, 130), ...cells(jungle, 130)]), makeShallows(look.tier, look.time), cars.o);
-  const tri = (o: THREE.Mesh) => o.geometry.index!.count / 3; let rt: THREE.WebGLRenderTarget | null = null; group.updateMatrixWorld(true);
-  return { group, update: (dt) => { cars.update(dt); life.update(dt); }, shade(r, all) { rt?.dispose(); rt = drawShade(r, all, pc ? 4096 : 2048, new THREE.Vector3(-300, -1, -130), new THREE.Vector3(420, 34, 345)); }, stat: { built: b.tris, cut: cut.tris, wires: W.length, land: tri(land), roads: roads.tris, jungle: tri(jungle), trees: trees.length, sheets: Math.round(t1 - t0), houses: Math.round(t2 - t1), ground: Math.round(performance.now() - t2) }, dispose() { rt?.dispose(); noShade(); } };
+/** (bit by bit: turns.ts) */
+export function* makeFar(renderer: THREE.WebGLRenderer, look: Look, made: Country = countryShapes(look.tier, THRIFT.on)): Generator<void, Far> {
+  noShade(renderer); const pc = look.tier === "pc", group = new THREE.Group(); group.name = "real-far"; const sheets = yield* paintSheets(look.tier, Math.min(pc ? 8 : 4, renderer.capabilities.getMaxAnisotropy()));
+  const M = builtMaterial(look.tier, sheets), MC = builtMaterial(look.tier, sheets, { cut: true }); group.add(...made.built.map((q) => meshOf(q, M, true)), ...made.cut.map((q) => meshOf(q, MC)), wires(made.wires, look)); yield;
+  const lm = yield* landMaterial(look, made.trees), land = made.land.map((q) => meshOf(q, lm)), rm = roadMaterial(look), roads = made.roads.map((q) => meshOf(q, rm)), jm = jungleMaterial(look.tier), jungle = made.jungle.map((q) => meshOf(q, jm)); yield; const cars = new Cars(look, sheets); yield; const life = new Life(look, sheets); yield;
+  group.add(life.group, ...land, ...roads, ...jungle, makeShallows(look.tier, look.time, made.shallows[0]), cars.o); let rt: THREE.WebGLRenderTarget | null = null; group.updateMatrixWorld(true);
+  return { group, update: (dt) => { cars.update(dt); life.update(dt); }, shade(r, all) { rt?.dispose(); rt = drawShade(r, all, pc ? 4096 : 2048, new THREE.Vector3(-300, -1, -130), new THREE.Vector3(420, 34, 345)); }, stat: made.stat, dispose() { rt?.dispose(); noShade(); } };
 }

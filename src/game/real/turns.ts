@@ -6,8 +6,9 @@ let film = false, held = false, since = 0; const waiting: (() => void)[] = [], S
 export const filming = (on: boolean) => { film = on; };
 /** Nothing else for a while. */
 export const hold = (on: boolean) => { held = on; if (!on) for (const go of waiting.splice(0)) go(); };
-/** A pause for whoever is first in line. */
-export const moment = () => new Promise<void>((ok) => setTimeout(ok, 0));
+/** A pause for whoever is first in line. (A timer takes at least 4 ms once a few follow one another, a whole start has hundreds: so most of them are as short as a message to oneself, and a real rest comes every 40 ms.) */
+export const moment = () => new Promise<void>((ok) => { const now = performance.now(); if (now - rested > 40 || typeof MessageChannel === "undefined") { rested = now; setTimeout(ok, 0); return; } if (!line) { line = new MessageChannel(); line.port1.onmessage = () => next.shift()?.(); } next.push(ok); line.port2.postMessage(0); });
+let rested = 0, line: MessageChannel | null = null; const next: (() => void)[] = [];
 /** Lets the page breathe between two pieces of work: a picture can be drawn, a tap can be heard. */
 export const breath = async (): Promise<void> => {
   while (held) await new Promise<void>((ok) => waiting.push(ok)); if (!film) return moment(); if (performance.now() - since < SHARE) return;

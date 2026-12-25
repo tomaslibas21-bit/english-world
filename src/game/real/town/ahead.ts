@@ -1,10 +1,12 @@
-// The town's shapes and those of what grows in it are made beside the page (worker.ts), begun as soon as somebody is likely to walk there: behind the title page (ui/ahead.ts), or at the latest when
-// the look starts. Where there are no workers, or one breaks, they are made on the page itself, only slower. (The title page loads this file: nothing large may come in with it.)
+// The town's shapes, and those of what grows in it and of the country round it, are made beside the page (worker.ts), begun as soon as somebody is likely to walk there: behind the title page
+// (ui/ahead.ts), or at the latest when the look starts. Where there are no workers, or one breaks, they are made on the page itself, only slower. (The title page loads this file: nothing large may come in with it.)
+import type { Country } from "../far/shapes";
 import type { Green } from "../green/shapes";
 import type { Tier } from "../materials";
 import type { Town } from "./shapes";
 
-interface Made { town: Town; green: Green }
+export interface Around { green: Green; far: Country }
+interface Made { town: Town; around: Around }
 interface Job { tier: Tier; w: Worker | null; made: Promise<Made[keyof Made] | null> }
 const jobs = new Map<keyof Made, Job>(); let came = false;
 function begin(what: keyof Made, tier: Tier): Job {
@@ -16,13 +18,13 @@ function begin(what: keyof Made, tier: Tier): Job {
 }
 const drop = (what: keyof Made) => { const j = jobs.get(what); j?.w?.terminate(); jobs.delete(what); };
 /** Begins, if nobody has yet and the look hasn't come for them: both side by side, or one after the other where there are few cores (the page needs one, the shaders another). */
-export function townAhead(tier: Tier) { if (came) return; const t = begin("town", tier); if ((navigator.hardwareConcurrency || 4) > 4) begin("green", tier); else void t.made.then(() => { if (!came && jobs.get("town") === t) begin("green", tier); }); }
+export function townAhead(tier: Tier) { if (came) return; const t = begin("town", tier); if ((navigator.hardwareConcurrency || 4) > 4) begin("around", tier); else void t.made.then(() => { if (!came && jobs.get("town") === t) begin("around", tier); }); }
 /** Nobody comes for them after all (the mode without the town was chosen). */
-export function forgetTown() { drop("town"); drop("green"); }
+export function forgetTown() { drop("town"); drop("around"); }
 /** Whoever asks has them for good (the numbers leave the page once the graphics card has them, so the next time they are made anew), and the title page can't stop the worker any more. Null: there is none, or it says nothing for a minute. */
 async function taken<W extends keyof Made>(what: W, tier: Tier): Promise<Made[W] | null> {
   came = true; const j = begin(what, tier); jobs.delete(what); const t = await Promise.race([j.made, new Promise<null>((ok) => setTimeout(() => ok(null), 60000))]); if (!t) j.w?.terminate(); return t as Made[W] | null;
 }
 export const townFor = async (tier: Tier): Promise<Town> => (await taken("town", tier)) ?? (await import("./shapes")).townShapes(tier, true);
-/** (none: whoever plants them makes what is needed) */
-export const greenFor = async (tier: Tier): Promise<Green | undefined> => (await taken("green", tier)) ?? undefined;
+/** (none: whoever puts them up makes what is needed) */
+export const aroundFor = async (tier: Tier): Promise<Around | undefined> => (await taken("around", tier)) ?? undefined;

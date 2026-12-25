@@ -66,6 +66,24 @@ nothing. It goes through the real way now, and the mirrors' own views were compa
   "depends on where it stands" if one does. A kind that is missing beside the page is made on the page: slower, not wrong.
 - A kind's shapes are given as ways to make them now: `lods: [() => ({ leaf: …, wood: … })]` (`green/sorts.ts`). Shapes that are ready (as in the west) still work.
 
+## Step 4: the country beyond the town (25 Dec 13:55)
+
+Houses, poles, hotels, church, airfield, roads, the land, the jungle's roof and the hills are made by the second worker, right after the plants (`far/shapes.ts`); `far/surface.ts` holds what they are drawn with, and `makeFar` goes bit by
+bit: one painted layer after the other, then the land's picture. The page's own script work for it, measured in Node on this machine (canvases that draw nothing): phone 1,180 ms, now **310**; computer 1,770, now **640**, most of the rest the sheets, one layer a step; 7.5 and 8.7 MB are handed over.
+Proof: 200 meshes with 885 lists (phone) and 30 with 174 (computer), wires, cars, order, squares: the same. The land's painted picture: the same to the point on both sizes. Everything that is handed to the graphics card
+from the start until the airport is whole, as hashes, old version against new: the same but for poses and lists that also differ between two runs of the old one.
+
+With it, two small things on the way from Go to the flight:
+- **`warm` looked for the scene's lights once for every shape** it asked for (since 626d04b52, mine): three.js goes through everything there is each time, 600 shapes times 2,500 things. Now once per go. By the profile two thirds of all
+  the asking: some 0.2 to 0.3 s on a phone's size, 0.15 s on a computer (reckoned for the Mac, to be measured).
+- **Pauses are short now** (`moment` in `turns.ts`). A timer takes at least 4 ms once a few follow one another, and a start has some 600 of them; most are a message to oneself now, and every 40 ms there is a real rest.
+
+### What others have to know
+- **A canvas that is painted with pauses may only pause where no scale, turn or shift is set** (`x.resetTransform()` before the `yield`, set again after it: `rest` in `far/surface.ts`). The browser rounds the scale once more when it goes on
+  after a pause, and a few edges come out a shade different (165 of 2.9 million numbers, by 2 of 255, but not the same picture).
+- Letters are fitted into signs by trying sizes; a quicker way that finds the same size was tried and taken out again: the browser keeps one font for each hundredth of a point, whichever size comes first, and four words out of 150 had other edges.
+- A new house, road or tree out there needs nothing new. `check_ahead.mjs` looks whether it is the same beside the page.
+
 ### Decisions
 - The worker begins for everybody who has this look and the town chosen, not only for those who have been here: it costs work, but nothing to download except its code. Never where the browser says it should save data. Whoever picks the light mode ends it.
 - Once the look has come for the shapes they are its own; the title page can't stop the worker any more.

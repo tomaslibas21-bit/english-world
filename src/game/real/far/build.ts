@@ -1,10 +1,16 @@
 // Shapes of the outer town, put together as quads: corner points, which picture of the pile (sheets.ts) lies on them, a colour,
-// and how open each corner is to the sky, so walls get darker at their feet and under eaves without a light map.
+// and how open each corner is to the sky, so walls get darker at their feet and under eaves without a light map. No page needed:
+// they are made beside it (shapes.ts); what they are drawn with is in surface.ts.
 import * as THREE from "three";
 import type { RGB, V3 } from "../kit";
-import type { Tier } from "../materials";
+import { squared, squaresOf, type Squares } from "../squares";
 import { LAYER, SPAN } from "./sheets";
-import { LIT, LIT_U, OUT } from "./shade";
+
+/** A mesh to be, as plain lists that can be handed over: its numbers (name, list, how many a point, 0 to 1), its triangles, the ball round it, the squares phones draw it by. */
+export interface Part { name: string; at: [string, THREE.TypedArray, number, boolean][]; x: THREE.TypedArray; ball: [number, number, number, number]; sq: Squares | null }
+export function partOf(o: THREE.Mesh): Part { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const { center: c, radius } = g.boundingSphere!; return { name: o.name, at: Object.entries(g.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]), x: g.index!.array, ball: [c.x, c.y, c.z, radius], sq: squaresOf(o) }; }
+/** (none of them is ever moved: where it is lies in its numbers) */
+export function meshOf(q: Part, m: THREE.Material, cast = false): THREE.Mesh { const g = new THREE.BufferGeometry(); for (const [k, a, n, one] of q.at) g.setAttribute(k, new THREE.BufferAttribute(a, n, one)); g.setIndex(new THREE.BufferAttribute(q.x, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(q.ball[0], q.ball[1], q.ball[2]), q.ball[3]); const o = new THREE.Mesh(g, m); o.name = q.name; o.matrixAutoUpdate = false; o.castShadow = cast; if (q.sq) { g.setDrawRange(0, q.x.length); squared(o, q.sq); } return o; }
 
 export type UV = [number, number, number, number]; // from u, v to u, v
 const b255 = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
@@ -43,23 +49,4 @@ export class Build {
     return [...by].map(([k, q]) => { const n = q.length * 4, p = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint8Array(n * 4), T = new Float32Array(n * 2), L = new Uint8Array(n * 4), I = n > 65535 ? new Uint32Array(q.length * 6) : new Uint16Array(q.length * 6); q.forEach((a, i) => { const o = i * 4; for (let j = 0; j < 4; j++) { for (let e = 0; e < 3; e++) { p[(o + j) * 3 + e] = this.P[(a + j) * 3 + e]; N[(o + j) * 4 + e] = Math.round(this.N[(a + j) * 4 + e]); } for (let e = 0; e < 4; e++) C[(o + j) * 4 + e] = this.C[(a + j) * 4 + e]; T[(o + j) * 2] = this.T[(a + j) * 2]; T[(o + j) * 2 + 1] = this.T[(a + j) * 2 + 1]; L[(o + j) * 4] = this.L[a + j]; } I.set([o, o + 1, o + 2, o, o + 2, o + 3], i * 6); });
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 4, true)); g.setAttribute("aC", new THREE.BufferAttribute(C, 4, true)); g.setAttribute("uv", new THREE.BufferAttribute(T, 2)); g.setAttribute("aL", new THREE.BufferAttribute(L, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); const o = new THREE.Mesh(g, m); o.name = `real-far-${name}@${k}`; o.matrixAutoUpdate = false; o.castShadow = true; return o; });
   }
-}
-/** What everything above is drawn with. `cut`: pictures with holes. `move`: GLSL that puts the point \`p\` (normal \`n\`) elsewhere first. */
-export function builtMaterial(tier: Tier, sheets: THREE.Texture, o: { cut?: boolean; head?: string; move?: string; uniforms?: Record<string, THREE.IUniform>; two?: boolean; /** GLSL that changes the colour `vC` afterwards */ tint?: string } = {}): THREE.ShaderMaterial {
-  const g0 = LAYER.win0, g1 = LAYER.win5, pc = tier === "pc";
-  return new THREE.ShaderMaterial({ name: "real-far", fog: true, side: o.cut || o.two ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.cut, uniforms: { ...LIT_U(), uSheet: { value: sheets }, ...o.uniforms },
-    vertexShader: `attribute vec4 aC, aL; varying vec3 vW, vN; varying vec4 vC; varying vec2 vT; flat varying float vL; ${o.head ?? ""}
-      void main(){ vec3 p = position, n = normal.xyz; ${o.move ?? ""} vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = mat3(modelMatrix) * n; vC = vec4(aC.rgb * aC.rgb * 2., aC.a); vT = uv; vL = aL.x; ${o.tint ?? ""} gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uSheet; varying vec3 vW, vN; varying vec4 vC; varying vec2 vT; flat varying float vL; ${LIT(tier)}
-      void main(){ vec4 t = texture(uSheet, vec3(vT, vL)); ${o.cut ? "float al = clamp((t.a - .5) / max(fwidth(t.a), 1e-4) + .5, 0., 1.); al = mix(t.a, al, .5); if (al < .08) discard; t.rgb /= max(t.a, .1);" : ""}
-        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 a = t.rgb * vC.rgb; float v = max(a.r, max(a.g, a.b)); vec2 m = vec2(vW.x + vW.z, vW.y);
-        ${pc ? "{ vec2 e = vec2(1. / 512., 0.); float near = 1. - smoothstep(14., 46., distance(vW, cameraPosition)); if (near > 0.) { float h = dot(t.rgb, vec3(.33)), hx = dot(texture(uSheet, vec3(vT + e.xy, vL)).rgb, vec3(.33)) - h, hy = dot(texture(uSheet, vec3(vT + e.yx, vL)).rgb, vec3(.33)) - h; vec3 T = normalize(vec3(n.z, 0., -n.x) + vec3(1e-4, 0., 0.)), B = cross(n, T); n = normalize(n - (T * hx + B * hy) * 1.5 * near); } }" : ""}
-        // (walls: rain has run down them, dust lies on their feet)
-        float wall = 1. - smoothstep(.2, .5, abs(n.y)); a *= mix(1., .93 + .1 * (cn(m * vec2(.5, .21)) * .5 + cn(m * vec2(1.7, .9) + 7.) * .3 + cn(m * vec2(5.3, 3.1)) * .2), wall); a *= 1. - wall * .2 * smoothstep(.62, .95, cn(vec2(m.x * 2.9, m.y * .23)) * .7 + cn(vec2(m.x * 9.1, m.y * .5)) * .3);
-        { float ft = wall * smoothstep(.84, .56, vC.a) * smoothstep(.2, .7, cn(m * vec2(1.3, .7)) * .5 + cn(m * vec2(4.7, 2.)) * .35 + (.75 - vC.a) * .9); a = mix(a, a * vec3(.56, .48, .38) + vec3(.012, .009, .006), ft * .7); }
-        vec3 c = lit(a, n, vC.a * (.8 + .2 * smoothstep(0., .4, v)), vW);
-        ${o.cut ? "c += a * .31831 * uSunC * max(-dot(n, uSun), 0.) * .35;" : `if (vL > ${(g0 - 0.5).toFixed(1)} && vL < ${(LAYER.bay2 + 0.5).toFixed(1)} && v < .12) { // (glass: the sky in it)
-          vec3 d = normalize(vW - cameraPosition), q = reflect(d, normalize(vN)); float f = .06 + .94 * pow(1. - max(dot(-d, normalize(vN)), 0.), 5.); q.y = abs(q.y); float gl = smoothstep(.12, .05, v); c += gl * f * mix(vec3(.30, .32, .28), skyBase(q, uSun) * 1.1, smoothstep(.02, .22, q.y)); }`}
-        gl_FragColor = vec4(hazed(c, vW), ${o.cut ? "al" : "1."}); ${OUT} }` });
-  void g1;
 }
