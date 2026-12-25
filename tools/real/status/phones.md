@@ -61,3 +61,50 @@ Rules for everybody
 - Without the new look: 70 files at the start, none of them its own.
 - Desert road: 419,000 to 440,000 on phones; computers 1,950,000 before, 780,000 now.
 - Open: nobody has held a real phone in the hand.
+
+## Every picture under 515,000, 25 December, 0:00 to 3:35
+
+All places of `town_shots.mjs` with everybody in them and their live shade, without the learner (she adds 60,000 to 70,000 with her own shade); thousands of triangles:
+
+| Place | upright before | now | sideways before | now |
+|---|---|---|---|---|
+| airport | 213 | 102 | 251 | 146 |
+| taxi | 330 | 249 | 375 | 285 |
+| gas | 191 | 111 | 348 | 224 |
+| avenue-east | 359 | 157 | 498 | 264 |
+| bank | 287 | 81 | 430 | 193 |
+| avenue-centre | 310 | 103 | 385 | 169 |
+| cafe | 299 | 95 | 400 | 158 |
+| pharmacy | 215 | 97 | 292 | 135 |
+| square | 465 | 250 | 610 | 426 |
+| bandstand | 461 | 241 | 614 | 417 |
+| museum | 188 | 84 | 368 | 194 |
+| market | 233 | 99 | 346 | 200 |
+| hotel | 158 | 61 | 195 | 103 |
+| police | 221 | 94 | 388 | 190 |
+| park | 145 | 95 | 262 | 190 |
+| beach | 213 | 164 | 279 | 211 |
+| sea | 143 | 122 | 387 | 239 |
+| lighthouse | 78 | 85 | 103 | 108 |
+| south | 202 | 122 | 328 | 209 |
+| station | 203 | 68 | 309 | 162 |
+| sophie | 210 | 90 | 257 | 148 |
+| las-palmas | 186 | 96 | 208 | 150 |
+| side-street | 287 | 108 | 408 | 184 |
+| clinic | 213 | 92 | 366 | 191 |
+
+In the game itself, with the learner (built, `heavy_rooms.mjs --blind`): square sideways 446, bandstand 451, side street 264, avenue 326, avenida Juárez by the museum 407 (it was 568 without its shade); upright square 331 (475 before), bandstand 341 (545), side street 192 (355), avenue 227 (431).
+Lotería upright 325 (570 on the same page before; 533 in the game). Rooms sideways: café 366, Lucía's 372; all rooms upright 73 to 301 (measured 1:20). The other rooms sideways have not been counted: the machine had no more room for it.
+
+How
+- `squares.ts`: each large piece of the town knows its squares of 12 m (small things: 6 m). Of a piece only those squares go to the card that are in the picture and don't lie wholly behind a closed house (`bodies()` in `town/plan.ts`, exact: from one point a house hides a bulging room, so the eight corners of a square tell),
+  each with the list of triangles its own distance asks for. All in one drawing (WEBGL_multi_draw, one after the other where that is missing). The same for people, their shade, plants.
+- `sunshade.ts`: the sun's shade round the learner was drawn anew every seven metres in ONE picture, 200,000 to 550,000 triangles more in it (nobody had counted that: 750,000 to 970,000 in all). Now in bits of 30,000 on a second sheet; when it is whole the two change places. Point for point the same picture.
+- The cenote's mirror: 12 pictures of 690,000 to 1,136,000 as one came near; now eighths of a side, 370,000 to 515,000.
+
+Checked: `now` and `everything in full`, same moment, 1852 x 856, 24 places: they differ by 0.0 to 0.08 of 255 on average; enlarged four times no difference one could name. With and without what is behind houses: 240 pictures round the town, the same (after the shop under Las Palmas and the town hall's arcade got larger margins). `calm.mjs square`: as before (5.0 and 5.3).
+
+Open
+- While one walks over the square with the phone held sideways and people pass close by, single pictures still reach 520,000 to 545,000 (one in ten).
+- Not looked at again after the last houses' changes: whoever opens a front so that one looks in gives that house a larger margin in `bodies()`.
+- Nobody has tried it on a real phone.
