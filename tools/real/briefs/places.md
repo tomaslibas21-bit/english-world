@@ -55,7 +55,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.3 | 5 |  | seen at 1:55 with everybody there: canopy, slabs and spots of sun stand beside the photograph; nobody sits at the first (red) table's near side |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
-| town pier | `town-pier.jpg` | town-4 | 8.5 | 8 |  | dark smudges on the white walls until the new light is there (shapes from 2:33); the people's hair is a smooth cap; the cloud behind the roof larger than the photograph's |
+| town pier | `town-pier.jpg` | town-4 | 8.5 | 8 |  | dark smudges on the white walls until the new light is there (shapes from 2:26); the people's hair is a smooth cap; the cloud behind the roof larger than the photograph's |
 | town lighthouse, beach |  | town-4 | 8.4 | 6 |  | under the round roofs the rafters lie on a plain sheet of straw; the hotels far off are blocks; no photograph to compare with |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 7 |  | colours checked at 1:16; the table's wood more orange than on the photograph; the light on the floor lies in the middle, theirs at the left |
