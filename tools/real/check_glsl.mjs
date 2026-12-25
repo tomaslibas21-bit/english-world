@@ -33,6 +33,14 @@ for (let i = -512; i <= 512; i++) for (let j = 1; j <= 256; j++) {
   const x = f(i / j);
   if (f(x * x) !== f(Math.abs(x) ** 2)) throw Error("square at " + x);
 }
+// Around the centre of an aiming disc, all four radius samples can be equal.
+// The minimum slope must separate the edges even after rounding .028 to float.
+for (let i = 0; i < 512; i++) {
+  const width = i ? f(10 ** (-12 + 12 * (i - 1) / 510)) : 0;
+  const edges = e => [f(-f(.028) - e), f(-f(.028) + f(e * f(.2)))];
+  const [a, b] = edges(width), [lo, hi] = edges(Math.max(width, f(1e-9)));
+  if (!(lo < hi) || (a < b && (a !== lo || b !== hi))) throw Error("billiards ring at " + width);
+}
 // The sheet reaches past 760 metres. Float exp overflows around 89, even on a computer.
 for (let cap = -1; cap <= 2; cap += .25) for (let i = -4096; i <= 4096; i++) {
   const p = i / 32, x = f(f(cap - p) * 7);

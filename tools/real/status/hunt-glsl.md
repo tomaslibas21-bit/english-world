@@ -105,6 +105,14 @@ no new light
   cases), the same 202,752 live samples survived with identical ages. Every
   unused slot now exits before division. Surf spray uses a nonzero sentinel.
 
+- **Aiming discs could flicker in billiards.** At the four UV pairs (½ ± 1/256,
+  ½ ± 1/256) the radius is 0.011048543 in every lane, so `fwidth(r)` is zero.
+  Both ring edges were −0.028000000864 in float32. In `games/billiards-things.ts`
+  a width of at least 10⁻⁹ separates the edges. Across 512 widths and 1,025
+  offsets, 131,200 undefined cases now have finite coverage and all 393,600
+  defined results matched. All six captured ring variants linked and lost four
+  characters each. Added the edge comparison to `check_glsl.mjs`.
+
 - **Avoided startup misses after these edits.** The worker warms exact shader texts.
   Against the town and sample captures, 344/520 phone and 323/523 computer entries
   matched after the first edits. In each list I aligned whitespace in 51 entries
