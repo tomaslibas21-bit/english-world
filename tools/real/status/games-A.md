@@ -114,10 +114,10 @@ On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts
 
 **Barista, 25 Dec 1:45:** the counter is 1.10 m high and reached short guests (Doña Lupe) to the chin: whoever is short stands up to 14 cm higher there (`g.up` in `games/barista.ts`, the footrail nobody sees from behind the bar). Lines of age have a soft shade of their own now (`cast/face.ts`: under the eyes, beside the mouth, in the forehead's lines) and none runs through the lips.
 
-## Billiards, the shot, sixth round: 25 Dec 2:28 to 2:50
+## Billiards, the shot, sixth round: 25 Dec 2:28 to 2:38
 - **The cloth** was half as light as on both photographs (measured: 23 78 47 at the shot, theirs 56 112 77; from above 21 61 39, theirs 50 106 82): base 1.8 times as light, and a pale bloom when one looks along it (`MORE.felt` in `rooms/billiards.ts`). Now 43 105 74 and 24 88 62.
 - **The lens** at the shot closes further (`stop` 0.56, was 0.74): faces, shirts and the street behind the door are no longer pale.
 - **His right elbow** stays behind his head at the strike (`elbow` in `Player`); after it one sees the sleeve for a moment as the arm goes through.
 - Seen on both tiers, from above, at the shot, and the room from the door. Colours and a pose only: no new light.
-- 2:42: the lighter cloth is there only while a game is on (`FELT` in `games/marks.ts`): with the room's more open lens it looked like mint from the door for seven minutes on the branch.
+- 2:38: the lighter cloth is there only while a game is on (`FELT` in `games/marks.ts`): with the room's more open lens it looked like mint from the door for three minutes on the branch.
 Open: behind the break is the street, not the bar (the table's own direction); Don Memo's shirt and hair are lighter than on the photograph (his look belongs to the chat about the people one talks to).
