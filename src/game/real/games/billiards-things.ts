@@ -10,8 +10,8 @@ import type { V3 as P3 } from "../kit";
 import type { Things, Kit } from "./things";
 import { glance } from "../glance";
 
-/** The lamp over the far half of the table (rooms/billiards.ts): three bulbs in a row; how high the rails are over the cloth, how wide they lie. */
-export const LAMPS = [-0.5, 0, 0.5].map((x) => new THREE.Vector3(x, 2.56, -0.82)), RAIL = 0.0455, WIDE = 0.115;
+/** The lamp over the table (rooms/billiards.ts): three bulbs in a row; how high the rails are over the cloth, how wide they lie. */
+export const LAMPS = [-0.43, 0, 0.43].map((x) => new THREE.Vector3(x, 2.445, -0.12)), RAIL = 0.0455, WIDE = 0.115;
 /** The cues are drawn with their tip at 0, 0, 0 and their butt at z = -CUE. */
 export const CUE = 1.45;
 const SIX = Object.values(POCKETS), BALLS = 10; /** arms, back and head of whoever leans over the table; on computers the fingers of the hand on the cloth too */ const caps = (pc: boolean) => (pc ? 12 : 8);
