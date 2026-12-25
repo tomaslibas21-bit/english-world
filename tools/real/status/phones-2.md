@@ -8,6 +8,6 @@
    Not done: the calf that turns white in the station hall's patch of sun.
 3. **Feet**: the dark under the learner's shoes was missing until the townspeople had loaded; it is there from the first picture now (`cinematic.ts` `early`).
 4. The hard-edged dark field on the market street is the market hall's own shade: left. Under the pickup it is no longer black (Driving 3). Not done: the dark shelf in the market hall.
-5. Not done: the doctor who stands tilted, the first look at a street.
+5. The doctor: looked at from near, she stands on one leg with a straight back, not tilted: left. Not done: the first look at a street.
 
 All seen in the game in a browser of a phone's size (430 x 932), not on a real phone.

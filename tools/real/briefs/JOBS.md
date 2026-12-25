@@ -108,7 +108,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Movement 9: weight in jog and run, shirt and hair that follow (until the usage ends) | `review-24.md` B | done, 25 Dec 00:53 (not: folds of the shorts) |
 | Driving 5: over the door, camera, kerbs, shade under the car, driver, lamps (until the usage ends) | `review-26.md` | done, 25 Dec 01:45 (not: reflections on the bonnet on phones, light in the taxi; notes: `status/driving-5.md`) |
 | Phones 3: every picture under 515,000 triangles, upright and sideways, rooms too | `phones.md` | taken, 25 Dec 1:22 |
-| Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | taken, 25 Dec 1:10 |
+| Phones 2: the camera behind the learner, light on people, feet (until the usage ends) | `review-27.md` | done, 25 Dec 2:03 (two small points open: `status/phones-2.md`) |
 | Streets 5: what ends in the air or is unfinished (station, police, hotel, clinic, lighthouse) | `review-28.md` | done, 25 Dec 1:49 (the glass that shows grey on a slow line, point 1, is as it was) |
 | Streets 6: where things meet the ground, and depth in windows | `review-28.md` | done, 25 Dec 2:00 (houses, walls, benches, poles in their own soft shade; plants of one kind in many sizes; shop windows show a lit shop with shelves until their own picture is there, point 1 of Streets 5, too; kerbs, gutters, damp and roots were there already) |
 | Her hair: loose waves from the temple down (and his with the same shading) | `hair.md` | taken, 25 Dec 1:32 (by the helper who does the two faces) |
