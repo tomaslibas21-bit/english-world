@@ -64,7 +64,12 @@ export const WAVES = (pc: boolean) => `vec2 along(vec2 p, vec2 cs){ return vec2(
   vec2 one(vec2 p, vec2 k, float w, float a, float t, float q){ float f = thin(k); lost += a * a * .5 * (1. - f * f); return normalize(k) * a * cos(dot(p, k) - w * t + q) * f; }
   // Red and green give the slope. Blue gives the height, for light through the crests.
   vec2 small(vec2 p, vec2 cs, float n, float v, float m, float t){
-    vec2 q = along(p, cs) * n - E1 * v * n * t;
+    // The short waves turn with the groups of long ones, and drift past
+    // each other. Two patches of the same size never meet edge to edge.
+    vec2 run = p - cs * t * v;
+    vec2 push = sin(mat2(.367,-.121,.158,.285) * run + n*12.);
+    vec2 crossSea = sin(mat2(.138,.164,-.129,.097) * p - vec2(.09,.17)*t);
+    vec2 q = along(p + (.43*push + .71*crossSea)/(1.+n), cs) * n - E1 * v * n * t;
     vec3 wave = texture2D(uRip, q).rgb;
     float w = max(length(dX), length(dY)) * n;
     float f = 1. - smoothstep(.012, .064, w);
@@ -76,8 +81,9 @@ export const WAVES = (pc: boolean) => `vec2 along(vec2 p, vec2 cs){ return vec2(
   vec2 waves(vec2 p, float t, float g, float off){ vec2 s = vec2(0.); float q = sin(p.x * .06 + p.y * .04) * 1.7 + sin(p.y * .09 - p.x * .03) * 1.3, far = smoothstep(1., 16., off); vec2 D = vec2(.8336, .5524);
     float e1 = .55 + .9 * texture2D(uRock, p * .0047 + vec2(-.0006, -.0052) * t).b, e2 = .25 + 1.5 * texture2D(uRock, p * .0083 - D * .0105 * t + .4).b * (.35 + 1.1 * g);
     s += one(p, vec2(.05, .447), 1.75, .058 * e1, t, q); s += one(p, vec2(-.21, .74), 2.35, .050 * e1, t, -q * .8 + 2.);
-    s += one(p, vec2(.93, .47), 2.75, .062 * e2, t, q * 1.2 + 1.); s += one(p, vec2(1.17, 1.13), 3.45, .052 * e2, t, -q * 1.6 + 4.); s += one(p, vec2(2.32, 1.18), 4.4, .050 * e2, t, q * 2.1); s *= far; lost *= far * far;
-    float k = .74 + .26 * smoothstep(0., 26., off);
+    vec2 drift = p + .29*sin(mat2(.217,.158,-.19,.33)*p + vec2(.31,-.27)*t);
+    s += one(drift, vec2(.93, .47), 2.75, .062 * e2, t, q * 1.2 + 1.); s += one(drift, vec2(1.17, 1.13), 3.45, .052 * e2, t, -q * 1.6 + 4.); s += one(drift, vec2(2.32, 1.18), 4.4, .050 * e2, t, q * 2.1); s *= far; lost *= far * far;
+    float k = (.74 + .26 * smoothstep(0., 26., off)) * (.76 + .25*e1 + .21*sin(q*2.35));
     s += small(p, vec2(.93, .368), .103, 1.03, .53 * k, t);
     s += small(p, vec2(.52, .854), .298, .63, .42 * k * (.78 + .45 * g), t);
     s += small(p, vec2(.965, -.262), .764, .38, .32 * k * (.6 + .8 * g), t);
