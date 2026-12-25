@@ -39,15 +39,20 @@ const PAGES: Record<string, { lang: string; title: string; description: string; 
 
 // Keep each edition's scene pictures and the shared skies in scenes/road.
 // Leave the Spanish source references out of both builds.
+// A build without the world styles (the regular game) leaves out the realistic look's files too.
 function editionPictures(edition: string) {
-  let out = "";
+  let out = "", styles = false;
   return {
     name: "edition-pictures",
     apply: "build" as const,
-    configResolved(c: { root: string; build: { outDir: string } }) { out = path.resolve(c.root, c.build.outDir); },
+    configResolved(c: { root: string; build: { outDir: string }; env: Record<string, unknown> }) {
+      out = path.resolve(c.root, c.build.outDir);
+      styles = c.env.VITE_WORLD_STYLES === "1";
+    },
     closeBundle() {
       const remove = (file: string) => rmSync(file, { recursive: true, force: true });
       remove(path.join(out, edition === "es" ? "scenes-es/ref" : "scenes-es"));
+      if (!styles) remove(path.join(out, "real"));
       if (edition !== "es") return;
       const scenes = path.join(out, "scenes");
       if (existsSync(scenes)) for (const entry of readdirSync(scenes)) {

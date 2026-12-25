@@ -1,7 +1,5 @@
 import { readCarBytes } from "./carBytes";
-import { STARTUP_IO_TIMEOUT } from "./startupTask";
-
-const FLEET_TRANSFER_TIMEOUT = 3000;
+import { FLEET_TRANSFER_TIMEOUT, STARTUP_IO_TIMEOUT } from "./startupTask";
 
 export async function fetchCarBytes(url: string, timeout = STARTUP_IO_TIMEOUT) {
   const controller = new AbortController();

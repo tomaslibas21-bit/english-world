@@ -85,6 +85,9 @@ function brightness(t: THREE.Texture): (x: number, z: number) => number {
 export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, assets: StageAssets): Promise<Stage> {
   const gone = () => !!assets.gone?.(), rest = async () => { await breath(); if (gone()) throw new Unwanted(); }, go = <T,>(w: Generator<void, T>) => bitByBit(w, gone);
   installFilm(); readyWalker(renderer); const shapes = THRIFT.on ? townFor(tier) : import("./town/shapes").then((m) => m.townShapes(tier, false)), around = THRIFT.on ? aroundFor(tier) : undefined; /* (the town itself, what grows in it and what lies round it: begun long ago, as a rule) */
+  // If both the worker and its fallback fail while the pictures are loading, handle
+  // the rejection now. The await below still passes the error to the game's fallback.
+  void shapes.catch(() => {});
   const pc = tier === "pc", time = WIND_TIME; time.value = 0;
   const signsReady = letters(assets.clouds.replace(/[^/]*$/, "")); void signsReady.catch(() => {}); /* (the lettering of the painted signs) */ const none = Promise.resolve(null), [clouds, field, sides, ...lights] = await Promise.all([load(assets.clouds), assets.field ? load(assets.field).catch(() => null) : none, assets.field ? load(assets.field.replace("field", "field-side")).catch(() => null) : none, ...ZONES.map((z) => (assets.light ? load(assets.light(z)).catch(() => null) : none))]); await signsReady; if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   for (const t of [clouds, field, ...lights]) if (t) loose(2, t);

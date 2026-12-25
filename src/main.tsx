@@ -11,7 +11,7 @@ import "@fontsource/gentium-book-plus/400.css";
 import "./ui/styles.css";
 import { App } from "./ui/App";
 import { initVariety } from "./state/variety";
-import { STYLES_ENABLED } from "./game/worldStyles";
+import { selectedStyle } from "./game/worldStyles";
 import { bePatient } from "./game/startupTask";
 import { useStore } from "./state/store";
 
@@ -19,7 +19,7 @@ import { useStore } from "./state/store";
 initVariety();
 const root = document.getElementById("root")!;
 // (trial builds only: the title page in the clothes of the "cinematic" world style; the loading picture stays until they are there)
-const cinematic = STYLES_ENABLED && (new URLSearchParams(location.search).get("style") ?? useStore.getState().settings.worldStyle) === "cinematic";
+const cinematic = (import.meta.env.DEV || import.meta.env.VITE_WORLD_STYLES === "1") && selectedStyle(useStore.getState().settings.worldStyle) === "cinematic";
 if (cinematic) bePatient(60000);
 const dressed = cinematic
   ? import("./game/real/ui/title").then((m) => m.dressTitle()).catch((e) => console.warn("cinematic title", e)) : null;

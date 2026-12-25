@@ -37,6 +37,8 @@ export interface GameApi {
   startScenario(sitId: string): void;
   /** Cuts the first visit's flight over the town short (the 3D town only). */
   endFlight?(): void;
+  /** Before changing the world style, even between two regular saves. */
+  savePlace?(): void;
   restartScenario(): void;
   nextScenarioId(after?: string): string | null;
   call(sitId: string): void;

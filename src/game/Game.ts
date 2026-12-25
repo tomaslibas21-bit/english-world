@@ -4082,6 +4082,8 @@ export class Game implements GameApi {
   private coverLook: (until: Promise<unknown>) => void = () => {};
   private stopLook?: () => void;
   private async startCinematic() {
+    // Vite must see the build switch here to leave the trial imports out of a regular build.
+    if (import.meta.env.PROD && import.meta.env.VITE_WORLD_STYLES !== "1") return;
     this.lookWaits = true;
     const controller = new AbortController(), { signal } = controller, originalHop = this.hop;
     document.addEventListener("focusin", (e) => {
@@ -5783,7 +5785,10 @@ export class Game implements GameApi {
   }
   private saveT = 5;
 
-  private savePlace() {
+  savePlace() {
+    // A failed cinematic start can be retried. Saving the flyover as a visit to town
+    // would skip the new flight and leave its button on top of the game.
+    if (IS_CINEMATIC && this.flight) return;
     if (!this.initialDrawn || this.enteringFirstExterior || !this.player || !this.zone || this.karaoke?.performing) return;
     const safe = this.readingSeat?.standingPoint ?? (this.zone.id === "town" ? this.rides.water?.safeSave() : undefined);
     const p = safe ?? this.benchReturn ?? this.player.root.position;

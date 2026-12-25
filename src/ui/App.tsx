@@ -6,6 +6,7 @@ import { setGame, game } from "../game/gameRef";
 import { coach } from "../game/coach";
 import { prepareExteriorCars } from "../game/exteriorAssets";
 import { loadStartupModule } from "../game/startupTask";
+import { selectedStyle } from "../game/worldStyles";
 import { Title } from "./Title";
 import { GlyphCard } from "./Cave";
 import { Hud } from "./Hud";
@@ -16,7 +17,7 @@ import { ViewSwitch } from "./ViewSwitch";
 import { Panels } from "./Panels";
 import { Toasts } from "./Toasts";
 import { LightPlay } from "./LightHome";
-import { debugBilliardsLink, debugBaristaLink, linkedSituation, takeAutoStart, takeLinkedSituation, takeReviewGoLink } from "./playMode";
+import { debugBilliardsLink, debugBaristaLink, linkedSituation, switchPlayMode, takeAutoStart, takeLinkedSituation, takeReviewGoLink } from "./playMode";
 import { refreshLocalState } from "../convo/speech";
 import { L } from "./i18n";
 import { audio } from "../game/audio";
@@ -145,7 +146,10 @@ function Play({ onBack }: { onBack: () => void }) {
       release();
       setReady(false);
       console.error("Town startup failed", error);
-      setFailure({ retry: () => setAttempt((previous) => previous + 1), back: onBack });
+      // A truncated module stays broken in this page's module map. Retry the
+      // cinematic start in a fresh page, straight back into the 3D game.
+      const reload = error instanceof SyntaxError && selectedStyle(useStore.getState().settings.worldStyle) === "cinematic";
+      setFailure({ retry: reload ? () => switchPlayMode("town") : () => setAttempt((previous) => previous + 1), back: onBack });
     });
     return () => { gone = true; release(); };
   }, [attempt]);
