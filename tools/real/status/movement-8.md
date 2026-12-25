@@ -104,6 +104,11 @@ After a stop the weight goes over from the front foot to the one behind within a
 - The third and fourth step are longer (`QUICK`): 62, 124, 149, 192, 200 cm (hers at a run), so the fourth is a whole one.
 - Setting off out of a landing that is still deep they come up at 2 m/s at most, not in one picture.
 
+**28. The last quarter of a stop** (25 Dec, 11:05; review-32 point 7, review-30 point 8). The feet and the braking are as recorded; what changed comes after the last foot is down.
+- The hips stay low 70 to 80 ms longer (`LINGER`): her at a run 7 cm down after 433 ms (before 4), 2 after 567 (before 0.5); the knee is bent by 32 to 38 degrees as the last foot is set beside the other, 13 to 22 as they stand.
+- The chest goes on: from 9 degrees back while they brake it comes to 1 degree forward (him 5) some 160 ms after the last foot, then settles where they stand (`goOver`, `OVER1`). The hands follow 110 to 150 ms after the chest, 4 to 7 cm, one arm 100 ms after the other. After a slow stop there is less of it, after a walk none.
+- They end with 55 to 58 percent of the weight on one leg.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
