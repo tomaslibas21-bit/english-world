@@ -1,6 +1,6 @@
 // Puts the pauses into rooms: `build(R) {` becomes `*build(R) {` with a `yield;` before each of its statements (and before each part of the room that stands on the same line as another), so
-// that it is put together bit by bit while one walks up to its door (rooms/room.ts, turns.ts). Parts that are functions of the same file and are called only as statements of `build` get theirs
-// too. The shapes stay the same, in the same order. It can be run again: only what has no pause yet gets one.
+// that it is put together bit by bit while one walks up to its door (rooms/room.ts, turns.ts). Parts that are functions of the same file and are called only as statements get theirs too, and
+// their parts. The shapes stay the same, in the same order. It can be run again: only what has no pause yet gets one.
 //   node tools/real/room_steps.mjs src/game/real/rooms                      (or another folder of rooms, or single files)
 // A folder with a room.ts of its own needs there what src/game/real/rooms/room.ts does in `putTogether` and at the beginning of `createRoom`: nobody goes through the pauses otherwise,
 // and the room stays empty.
@@ -33,18 +33,19 @@ const pauses = (L, a, b, d) => {
 
 let all = 0, hint = null;
 for (const file of process.argv.slice(2).flatMap((f) => (fs.statSync(f).isDirectory() ? fs.readdirSync(f).filter((n) => n.endsWith(".ts")).map((n) => path.join(f, n)) : [f]))) {
-  let L = fs.readFileSync(file, "utf8").split("\n"); if (/(?<!= )spec\.build\(R\);/.test(L.join("\n"))) hint = file;
-  const at = L.flatMap((l, i) => (/^ {2}\*?build\(R\) \{$/.test(l) ? [i] : [])); if (at.length !== 1) continue;
-  const a = at[0], b = L.findIndex((l, i) => i > a && (l === "  }," || l === "  }")); L[a] = "  *build(R) {"; let n = pauses(L, a + 1, b, 4); const did = [];
-  const names = new Set([...L.slice(a, b).join("\n").matchAll(/(?:yield; |; |\{ |^ {4})(\w+)\(R(?=[,)])/gm)].map((m) => m[1]));
-  for (const m of [...names].sort()) {
-    const head = L.flatMap((l, i) => (new RegExp(`^(export )?function ${m}\\(`).test(l) ? [i] : [])); if (head.length !== 1 || L[head[0]].startsWith("export") || !L[head[0]].endsWith(") {")) continue;
-    // (every call has to stand at a statement's beginning, right in `build`: not in a closure, not in the middle of something)
-    const s = L.join("\n"), from = s.indexOf("  *build(R) {"), to = s.indexOf("\n  }", from), calls = [...s.matchAll(new RegExp(`(?<![\\w.*"'\`])${m}\\(`, "g"))].filter((c) => !/function\*? $/.test(s.slice(0, c.index).slice(-12)));
-    const fine = calls.every((c) => { const before = s.slice(s.lastIndexOf("\n", c.index - 1) + 1, c.index); return /^ {4}(yield; )?(\w[^`]*; )*(yield; )?$/.test(before) && !before.includes("=>") && c.index > from && c.index < to; }); if (!fine || !calls.length) continue;
-    const i = head[0]; L[i] = L[i].replace("function ", "function* ").slice(0, -2) + ": Generator<void, void> {"; let e = i + 1; while (L[e] !== "}") e++; n += pauses(L, i + 1, e, 2);
-    L = L.join("\n").replace(new RegExp(`(?<![\\w.*"'\`])${m}\\((?=R[,)])`, "g"), (x, k, whole) => (/function\* $/.test(whole.slice(0, k).slice(-12)) ? x : "yield* " + x)).split("\n"); did.push(m);
-  }
-  fs.writeFileSync(file, L.join("\n")); all += n; console.log(path.basename(file).padEnd(18), String(n).padStart(4), "pauses", did.length ? `(${did.join(", ")} too)` : "");
+  const L = fs.readFileSync(file, "utf8").split("\n"); if (/(?<!= )spec\.build\(R\);/.test(L.join("\n"))) hint = file;
+  const at = L.flatMap((l, i) => (/^ {2}\*?build\(R\) \{$|^function\*? build\(R\b[^)]*\)[^{]*\{$/.test(l) ? [i] : [])); if (at.length !== 1) continue; const inside = L[at[0]].startsWith(" ");
+  L[at[0]] = inside ? "  *build(R) {" : L[at[0]].replace(/^function\*? build/, "function* build");
+  /* what stops already: from its head to its end, how far in its statements begin (no line is added or taken away) */ const stops = []; let n = 0; const did = [];
+  const more = (a, d, end) => { const b = L.findIndex((l, i) => i > a && end.includes(l)); n += pauses(L, a + 1, b, d); stops.push({ a, b, d }); }; more(at[0], inside ? 4 : 2, inside ? ["  },", "  }"] : ["}"]);
+  /** Is this call a statement of something that stops: right at a statement's beginning, not in a closure, not in the middle of something? */
+  const fine = (i, k) => stops.some(({ a, b, d }) => { const before = L[i].slice(0, k); return i > a && i < b && new RegExp(`^ {${d}}(yield; )?(\\w[^\`]*; )*(yield; )?$`).test(before) && !before.includes("=>") && closed(L.slice(a + 1, i).join("\n")) && closed(before); });
+  for (let again = true; again;) { again = false; const text = stops.map(({ a, b }) => L.slice(a, b).join("\n")).join("\n");
+    for (const m of [...new Set([...text.matchAll(/(?:yield; |yield\* |; |\{ |^ {2,4})(\w+)\((?=[Rk][,)])/gm)].map((q) => q[1]))].sort()) {
+      if (did.includes(m)) continue; const head = L.flatMap((l, i) => (new RegExp(`^(export )?function\\*? ${m}\\(`).test(l) ? [i] : [])); if (head.length !== 1 || L[head[0]].startsWith("export") || !L[head[0]].endsWith(" {")) continue; const i = head[0], own = L[i].startsWith("function* "); if (!own && !L[i].endsWith(") {")) continue;
+      const call = new RegExp(`(?<![\\w.*"'\`])${m}\\(`, "g"), calls = L.flatMap((l, q) => (q === i ? [] : [...l.matchAll(call)].map((c) => [q, c.index]))); if (!own && (!calls.length || !calls.every(([q, k]) => /yield\* $/.test(L[q].slice(0, k)) || fine(q, k)))) continue;
+      if (!own) { L[i] = L[i].replace("function ", "function* ").slice(0, -2) + ": Generator<void, void> {"; for (const q of new Set(calls.map((c) => c[0]))) L[q] = L[q].replace(call, "yield* " + m + "("); } did.push(m); more(i, 2, ["}"]); again = true;
+    } }
+  fs.writeFileSync(file, L.join("\n")); all += n; if (n) console.log(path.basename(file).padEnd(18), String(n).padStart(4), "pauses", `(${did.sort().join(", ")} too)`);
 }
 console.log(all, "pauses in all"); if (hint) console.log(`${hint} still calls spec.build(R) as if it had no pauses: see the head of this file`);

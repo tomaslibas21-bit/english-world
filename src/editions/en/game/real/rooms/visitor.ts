@@ -42,25 +42,25 @@ const people: Spot[] = [
 
 export const visitor: RoomSpec = {
   id: "visitor-center", face: "s", h: 4.3, views: { front: 22, left: 24, right: 18 }, people, day: 8, exposure: 4.08, outside: 1.18, deep: -.06, polish: 0.6, park: { left: 6, right: 6 },
-  build(R) {
+  *build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: C.chalk, leaf: SEA, h: 2.7, mat: C.fir });
     // ---- the shell
-    const W = { front: [{ x: 0.7, y: 0.75, w: 3.9, h: 2.5 }, { x: 9.4, y: 0.75, w: 3.9, h: 2.5 }], left: [{ x: 5.7, y: 0.75, w: 2.3, h: 2.5 }, { x: 9.0, y: 0.75, w: 2.1, h: 2.5 }], right: [{ x: 1.9, y: 0.75, w: 2.7, h: 2.5 }] }, WB = hex("#e0d9c7"), GB=hex("#5e7466");
-    const L = { mat: "listones", tint: WB, skirt: { h: 0.13, tint: SEA, mat: "painted" }, dado: { h: 1.25, tint: GB, mat: "beadboard", rail: SEA } }, DRIFT=hex("#997458");
-    wall(R, "back", [], L); wall(R, "left", W.left, L); wall(R, "right", W.right, L); wall(R, "front", [inn, ...W.front], L);
-    for(const s of ["front","left","right"] as const) for(const q of W[s]) sash(R,s,q,{pairs:q.w>3?3:2,lights:6,sill:.14});
-    { const Q = 0.92, A = w / 2, B = d / 2; k.grid("floorboards", [[[-A, 0, B], [A, 0, B]], [[-A, 0, -B], [A, 0, -B]]], { uvs: [0, 0, 0, w * Q, d * Q, 0, d * Q, w * Q], lm: 24, noCast: true, tint: [.407, .276, .168] }); } sandMat(k, 0, 4.35, 1.8, 0.8); 
-    k.lathe("braid", 3.05, 0, 0.75, [[1.3,0],[1.3,.008],[0,.008]], 48, {tint:C.pine,lm:14});
-    for(let i=1;i<=16;i++) k.lathe("braid",3.05,.008,.75,[[.079*i+.032,0],[.079*i,.003],[.079*i-.042,0]],40,{tint:[SEA,C.pine,C.cream,C.walnut,C.oak,C.cream][i%6],lm:7,noCast:true});
-    const first=k.pieces.length;
-    rattanChair(k, 2.45, 0.35, P / 2 - 0.35, { rods: C.oak, linen: LINEN, pillow: SEA }); rattanChair(k, 3.55, 1.45, -P + 0.45, { rods: C.oak, linen: LINEN, pillow: C.cream });
-    for (const q of k.pieces.slice(first)) if(q.mat==="linen"){q.mat="tartan";q.o.tint=[.41,.63,.79];}
-    drumTable(k, 3.45, 0.35, 0.34, 0.4, { mat: "boards", tint: OAK }); papers(k, 3.4, 0.4, 0.4, 0.7, 3, { w: 0.3, h: 0.21, pic: R.pic(0.3, 0.21, townGuide, 1470, "smallmap") }); cup(k, 3.6, 0.4, 0.2, SEA, { fill: [0.62, 0.38, 0.2], turn: 1 }); R.solids.push([2.05, -0.05, 2.85, 0.75], [3.15, 1.05, 3.95, 1.85], [3.1, 0.0, 3.8, 0.7]);
-    ceiling(R, { tint: [.93, .896, .79], mat: "listones", lm: 8 }); { const q = rng(8); for (let i = 0; i < 8; i++) { const X = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.2)) / 8, a = 0.16 + q() * 0.05, b = 0.23 + q() * 0.045; k.box("oak", X, R.h - b, 0, a, b, d, { tint: mul(DRIFT, 0.78 + q() * 0.4), lm: 9, bevel: 0.014, skip: "tns", rot: true, off: [q() * 9, q() * 9] });
+    yield; const W = { front: [{ x: 0.7, y: 0.75, w: 3.9, h: 2.5 }, { x: 9.4, y: 0.75, w: 3.9, h: 2.5 }], left: [{ x: 5.7, y: 0.75, w: 2.3, h: 2.5 }, { x: 9.0, y: 0.75, w: 2.1, h: 2.5 }], right: [{ x: 1.9, y: 0.75, w: 2.7, h: 2.5 }] }, WB = hex("#e0d9c7"), GB=hex("#5e7466");
+    yield; const L = { mat: "listones", tint: WB, skirt: { h: 0.13, tint: SEA, mat: "painted" }, dado: { h: 1.25, tint: GB, mat: "beadboard", rail: SEA } }, DRIFT=hex("#997458");
+    yield; wall(R, "back", [], L); yield; wall(R, "left", W.left, L); yield; wall(R, "right", W.right, L); yield; wall(R, "front", [inn, ...W.front], L);
+    yield; for(const s of ["front","left","right"] as const) for(const q of W[s]) sash(R,s,q,{pairs:q.w>3?3:2,lights:6,sill:.14});
+    yield; { const Q = 0.92, A = w / 2, B = d / 2; k.grid("floorboards", [[[-A, 0, B], [A, 0, B]], [[-A, 0, -B], [A, 0, -B]]], { uvs: [0, 0, 0, w * Q, d * Q, 0, d * Q, w * Q], lm: 24, noCast: true, tint: [.407, .276, .168] }); } sandMat(k, 0, 4.35, 1.8, 0.8); 
+    yield; k.lathe("braid", 3.05, 0, 0.75, [[1.3,0],[1.3,.008],[0,.008]], 48, {tint:C.pine,lm:14});
+    yield; for(let i=1;i<=16;i++) k.lathe("braid",3.05,.008,.75,[[.079*i+.032,0],[.079*i,.003],[.079*i-.042,0]],40,{tint:[SEA,C.pine,C.cream,C.walnut,C.oak,C.cream][i%6],lm:7,noCast:true});
+    yield; const first=k.pieces.length;
+    yield; rattanChair(k, 2.45, 0.35, P / 2 - 0.35, { rods: C.oak, linen: LINEN, pillow: SEA }); yield; rattanChair(k, 3.55, 1.45, -P + 0.45, { rods: C.oak, linen: LINEN, pillow: C.cream });
+    yield; for (const q of k.pieces.slice(first)) if(q.mat==="linen"){q.mat="tartan";q.o.tint=[.41,.63,.79];}
+    yield; drumTable(k, 3.45, 0.35, 0.34, 0.4, { mat: "boards", tint: OAK }); yield; papers(k, 3.4, 0.4, 0.4, 0.7, 3, { w: 0.3, h: 0.21, pic: R.pic(0.3, 0.21, townGuide, 1470, "smallmap") }); yield; cup(k, 3.6, 0.4, 0.2, SEA, { fill: [0.62, 0.38, 0.2], turn: 1 }); R.solids.push([2.05, -0.05, 2.85, 0.75], [3.15, 1.05, 3.95, 1.85], [3.1, 0.0, 3.8, 0.7]);
+    yield; ceiling(R, { tint: [.93, .896, .79], mat: "listones", lm: 8 }); { const q = rng(8); for (let i = 0; i < 8; i++) { const X = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.2)) / 8, a = 0.16 + q() * 0.05, b = 0.23 + q() * 0.045; k.box("oak", X, R.h - b, 0, a, b, d, { tint: mul(DRIFT, 0.78 + q() * 0.4), lm: 9, bevel: 0.014, skip: "tns", rot: true, off: [q() * 9, q() * 9] });
     } }
-    canoe(R, 0.12, 3.38, 0.2, 3.8);
+    yield; canoe(R, 0.12, 3.38, 0.2, 3.8);
     // Three views of the coast above the file drawers.
-    R.wall("back", () => {
+    yield; R.wall("back", () => {
       raised(R,5.51,3.39,6.42,.545,"Welcome to Maple Harbor!",INK,{font:SERIF,space:.017,deep:.021,px:354});
       [pierStudy(true),harborPainting("",17),pierStudy(false)].forEach((view,i)=>{
         const x=5.52+i*1.48;
@@ -74,17 +74,17 @@ export const visitor: RoomSpec = {
       sheetSign(R,4,1.66,1.15,.187,"← Restroom",SE,"#f8eaca",{px:426,font:SERIF}); glassOf(R,9.33,2.6);
       for (let i = 0; i < 3; i++) k.box("linen", 8.55, 1.02 + i * 0.03, 0.17, 0.3 - i * 0.02, 0.028, 0.22, { tint: [SEA, SAND, CORAL][i], lm: 4, bevel: 0.003 }); cup(k,8.98,1.02,.16,C.cream);
     });
-    counter(k, R); model(k, R); traps(k, R, 6.35, 4.05); R.solids.push([5.9, 3.7, 6.8, 4.4]); fishing(k, R);
+    yield; yield* counter(k, R); yield; yield* model(k, R); yield; traps(k, R, 6.35, 4.05); R.solids.push([5.9, 3.7, 6.8, 4.4]); yield; fishing(k, R);
     // ---- the two bookcases, the rack of leaflets, what one takes home, the postcards
-    for (const [i, x] of [-5.5, -4].entries()) bookcase(R,k, x, -1, i);
-    R.wall("left", () => { 
+    yield; for (const [i, x] of [-5.5, -4].entries()) bookcase(R,k, x, -1, i);
+    yield; R.wall("left", () => { 
       const lf=guides.map((_,i)=>R.pic(.105,.22,cover(i),1070,"fold"+i));
       evacuation(R, 0.55, 1.9); extinguisher(R, 5.02); notes(R, 0.95 - 0.4, 1.5, 3, 7, { notes: ["Boat slip\nfor rent", "Used\nkayak", "Fall art\nclasses"], w: 0.16 }); leaflets(k, 3.6, 0.42, 1.86, 4, 12, lf, { wood: OAK, step: 0.33 }); k.box("oak", 3.6, 0, 0.14, 1.86, 0.42, 0.26, { tint: mul(OAK, 0.88), lm: 6, bevel: 0.006, skip: "bn" }); sheetSign(R, 3.6, 2.0, 1.35, 0.18, "Free Guides", SE, "#fbf4e2", { font: SERIF, px: 420 }); framed(k, 1.5, 2.0, 0.8, 1.06, R.pic(0.8, 1.06, busSchedule, 480), OAK, { f: 0.018 }); });
-    souvenirs(k, R); stand(k, R, 4.6, 3.6); bench(k, -3.9, 4.15, P, 2.2, OAK, { back: true });
-    R.wall("right", () => { sheetSign(R, 7.3, 2.42, 1.3, 0.22, "Souvenirs", SE, "#fbf4e2", { font: SERIF, px: 420 }); lifeRing(k, R, 5.32, 2.12); framed(k, 9.35, 2.05, 0.72, 0.98, R.pic(0.72, 0.98, notice("Need help?", ["Could you repeat that?", "More slowly, please.", "How do you spell it?", "Could you write it down?"], {band:SE,foot:"Just ask at the desk."}), 470), OAK, { f: 0.018 }); framed(k,10.87,1.99,.91,1.15,R.pic(.91,1.15,jazz,450),C.walnut,{f:.033}); wallFan(k, 5.32, 3.1, { tint: [0.24, 0.4, 0.4] }); net(k, 8.75, 11.7, 3.72); 
+    yield; souvenirs(k, R); yield; stand(k, R, 4.6, 3.6); yield; bench(k, -3.9, 4.15, P, 2.2, OAK, { back: true });
+    yield; R.wall("right", () => { sheetSign(R, 7.3, 2.42, 1.3, 0.22, "Souvenirs", SE, "#fbf4e2", { font: SERIF, px: 420 }); lifeRing(k, R, 5.32, 2.12); framed(k, 9.35, 2.05, 0.72, 0.98, R.pic(0.72, 0.98, notice("Need help?", ["Could you repeat that?", "More slowly, please.", "How do you spell it?", "Could you write it down?"], {band:SE,foot:"Just ask at the desk."}), 470), OAK, { f: 0.018 }); framed(k,10.87,1.99,.91,1.15,R.pic(.91,1.15,jazz,450),C.walnut,{f:.033}); wallFan(k, 5.32, 3.1, { tint: [0.24, 0.4, 0.4] }); net(k, 8.75, 11.7, 3.72); 
       for (const [i,t] of ["Art prints\n$8", "Maple syrup\n$12", "Sweaters\n$32", "Mugs\n$10"].entries()) handCard(R,[6.68,7.88,6.72,7.78][i],[1.44,1.82,.56,1.02][i]+.014,.454,t,{w:.147,h:.078,hang:true});
     });
-    R.wall("front", () => { exitSign(R, 7, 2.94, { w: 0.44 });
+    yield; R.wall("front", () => { exitSign(R, 7, 2.94, { w: 0.44 });
       // The notices are clipped to the open doors, just above the handles.
       k.at(5.79,0,.06,.10,()=>{ k.box("oak",-.54,1.33,.0185,.74,.98,.006,{tint:C.walnut,lm:8,skip:"s"});
         k.at(-.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,notice("Visitor Center", ["Mon – Sat|9 AM – 5 PM", "Sunday|Closed", "Free maps", "Bus passes"],{band:SE,foot:"Free Wi-Fi   •   harborfun",size:.42}),650),C.walnut,{f:.032})); });
@@ -92,12 +92,12 @@ export const visitor: RoomSpec = {
         k.at(.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,localHours,650),C.walnut,{f:.032})); });
       raised(R, 7, 3.38, 2.2, 0.2, "Enjoy your walk!", INK, { deep: 0.016, px: 340 }); });
     // ---- lamps, fans, plants
-    milkPendant(R,-2,2.6,1.5,1.54,20);
-    for(const x of [-1.6,0,1.6]) milkPendant(R,x,2.5,-3.3,1.09,11);
-    milkPendant(R,3.05,2.72,.75,1.38,18);
-    milkPendant(R,4.7,2.7,3.4,1.13,14);
-    R.lamp([4.5,3.6,-3.6],18,[1,.88,.72]);
-    for (const [x,z] of [[2.6,3],[-3.3,-2]]) {
+    yield; milkPendant(R,-2,2.6,1.5,1.54,20);
+    yield; for(const x of [-1.6,0,1.6]) milkPendant(R,x,2.5,-3.3,1.09,11);
+    yield; milkPendant(R,3.05,2.72,.75,1.38,18);
+    yield; milkPendant(R,4.7,2.7,3.4,1.13,14);
+    yield; R.lamp([4.5,3.6,-3.6],18,[1,.88,.72]);
+    yield; for (const [x,z] of [[2.6,3],[-3.3,-2]]) {
       // The forward fan hangs below a joist. Keep both sets of blades level.
       const dy=x>0?.245:0;
       if(dy) k.box("oak",x,4.027,z,.24,.029,.21,{tint:DRIFT,lm:6,bevel:.005,skip:""});
@@ -105,32 +105,32 @@ export const visitor: RoomSpec = {
       R.fans[R.fans.length-1].y=R.h-.7;
       k.lathe("brass",x,3.58,z,[[.064,-.033],[.133,-.031],[.149,-.021],[.149,.021],[.112,.028]],24,{tint:C.brass,lm:5});
     }
-    camera(k,0,R.h,5.2);
-    tourSlate(R,1.66,3.02,-.24); R.solids.push([1.3, 2.66, 2.02, 3.3]); garrafon(k, 6.55, 3.1, -P / 2, { stand: SEA, clear:true });
-    k.lathe("gloss",6.55,.91,3.1,[[.14,0],[.12,.004],[.039,.005]],20,{tint:WHITE,lm:6}); R.solids.push([6.3, 2.85, 6.8, 3.35]); bin(R, -6.55, 3.7, P / 2, "swing"); R.solids.push([-6.8, 3.45, -6.3, 3.95]); R.solids.push([5.6, -5.8, 6.2, -5.3]);
-    for(const [x,z] of [[6,5],[-6,5],[-6.3,-5.2]]) {
+    yield; camera(k,0,R.h,5.2);
+    yield; tourSlate(R,1.66,3.02,-.24); R.solids.push([1.3, 2.66, 2.02, 3.3]); yield; garrafon(k, 6.55, 3.1, -P / 2, { stand: SEA, clear:true });
+    yield; k.lathe("gloss",6.55,.91,3.1,[[.14,0],[.12,.004],[.039,.005]],20,{tint:WHITE,lm:6}); R.solids.push([6.3, 2.85, 6.8, 3.35]); yield; bin(R, -6.55, 3.7, P / 2, "swing"); R.solids.push([-6.8, 3.45, -6.3, 3.95]); R.solids.push([5.6, -5.8, 6.2, -5.3]);
+    yield; for(const [x,z] of [[6,5],[-6,5],[-6.3,-5.2]]) {
       pot(k,x,z,.29,.48,SEA,{mat:"painted",saucer:false});
       fern(k,x,.441,z,.6,x>0?6:9);
     }
-    pumpkin(k,2.2,0,4.9,1.28);
-    pumpkin(k,5.95,0,-5.53,1.77);
-    for(const [i,x] of [-5.6,-4.2,3.4,5].entries()){
+    yield; pumpkin(k,2.2,0,4.9,1.28);
+    yield; pumpkin(k,5.95,0,-5.53,1.77);
+    yield; for(const [i,x] of [-5.6,-4.2,3.4,5].entries()){
       pot(k,x,5.9,.065,.11,[CORAL,STONE,SEA,SAND][i],{y:.75,mat:"gloss",saucer:false});
       fern(k,x,.845,5.90,.145,i+6);
     }
   },
 };
 /** Panelled pine, a worn oak top, the register, free maps and a brass bell. */
-function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
+function* counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]): Generator<void, void> {
   const cz = -3.3, W = 5, D = 1, F = cz + D / 2, T = 1.08; k.box("butcherBlock", 0, T - 0.06, cz + 0.02, W + 0.14, 0.06, D + 0.1, { tint: OAK, lm: 22, bevel: 0.014, skip: "" }); 
-  k.box("painted",0,.1,cz-.03,W-.04,T-.16,D-.10,{tint:SEA,lm:12,skip:"tb"});
-  k.box("oak",0,0,cz-.02,W-.12,.1,D-.14,{tint:C.walnut,lm:5,skip:"bt"});
-  for(const s of [-1,1]) {
+  yield; k.box("painted",0,.1,cz-.03,W-.04,T-.16,D-.10,{tint:SEA,lm:12,skip:"tb"});
+  yield; k.box("oak",0,0,cz-.02,W-.12,.1,D-.14,{tint:C.walnut,lm:5,skip:"bt"});
+  yield; for(const s of [-1,1]) {
     const y=s===1?.93:.10;
     k.box("painted",0,y,F-.055,W,.09,.05,{tint:SEA,lm:10,skip:"n"});
     k.box("painted",0,y+(s===1?-.016:.09),F-.052,W,.016,.03,{tint:SEA,lm:10,skip:"n"});
   }
-  for(let i=0;i<5;i++){
+  yield; for(let i=0;i<5;i++){
     const x=(i-2)*1.225;
     k.box("painted",x,.19,F-.056,.1,.74,.048,{tint:SEA,lm:11,skip:"ntb"});
     for(const s of [-1,1]) {
@@ -138,9 +138,9 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
       k.box("painted",x+s*.061,.206,F-.05,.022,.708,.031,{tint:mul(SEA,.92),lm:11,bevel:.005,skip:"ntb"});
     }
   }
-  for(let i=0;i<4;i++) k.box("beadboard",(i-1.5)*1.225,.204,F-.073,1.125,.712,.014,{tint:mul(SEA,1.06),lm:18,skip:"n"});
-  for(const s of [-1,1]) k.box("painted",s*2.479,.1,cz-.03,.041,.92,.905,{tint:SEA,lm:10,skip:s<0?"etb":"wtb"});
-  k.at(-.6,T,-3.05,.1,()=>{
+  yield; for(let i=0;i<4;i++) k.box("beadboard",(i-1.5)*1.225,.204,F-.073,1.125,.712,.014,{tint:mul(SEA,1.06),lm:18,skip:"n"});
+  yield; for(const s of [-1,1]) k.box("painted",s*2.479,.1,cz-.03,.041,.92,.905,{tint:SEA,lm:10,skip:s<0?"etb":"wtb"});
+  yield; k.at(-.6,T,-3.05,.1,()=>{
     k.box("leather",0,0,0,.50,.014,.34,{tint:SEA,lm:7,bevel:.005});
     for (const s of [-1,1]) {
       const x=s*.119;
@@ -148,28 +148,28 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
       k.rect("pic",[x-.114,.0236,.155],[.228,0,0],[0,0,-.31],{pic:R.pic(.228,.31,s<0?headland():photoWalk,1670),lm:8,noCast:true});
     }
   });
-  cameraBody(k,-.823,T,-3.52);
-  const cards=[1,2,4,0,5].map(i=>R.pic(.105,.22,cover(i),1070,"fold"+i));
-  for(let i=0;i<5;i++) k.at(.968+i*.135,T,-2.996-(i%2)*.046,.164-i*.082,()=>{
+  yield; cameraBody(k,-.823,T,-3.52);
+  yield; const cards=[1,2,4,0,5].map(i=>R.pic(.105,.22,cover(i),1070,"fold"+i));
+  yield; for(let i=0;i<5;i++) k.at(.968+i*.135,T,-2.996-(i%2)*.046,.164-i*.082,()=>{
     k.box("paper",0,0,0,.104, .003,.22,{tint:WHITE,lm:3});
     k.rect("pic",[-.052,.0036,.11],[.104,0,0],[0,0,-.22],{pic:cards[i],lm:8,noCast:true});
   });
-  k.lathe("brass", 1.9, T, -3.15, [[0.045, 0], [0.046, 0.008], [0.04, 0.02], [0.022, 0.038], [0.006, 0.045], [0.006, 0.055], [0, 0.056]], 18, { tint: BRASS, lm: 4 });
-  papers(k,.09,T,-3.14,.045,5,{w:.52,h:.31,pic:R.pic(.52,.31,townGuide,1330,"deskmap"),seed:4});
-  k.tube("lacquer",[[.397,T+.0045,-2.99],[.407,T+.0045,-3.16]],.0045,7,{tint:CORAL,lm:1});
-  k.tube("steel",[[.407,T+.0045,-3.16],[.4076,T+.0045,-3.17]],.0047,7,{tint:C.brass,lm:1});
-  k.tube("rubber",[[.4076,T+.0045,-3.17],[.408,T+.0045,-3.176]],.0044,7,{tint:C.madder,lm:1});
-  k.tube("oak",[[.397,T+.0045,-2.99],[.3966,T+.0045,-2.981]],.0033,7,{tint:C.pine,lm:1});
-  k.tube("steel",[[.3966,T+.0045,-2.981],[.3963,T+.0045,-2.976]],.0014,6,{tint:C.iron,lm:1});
-  papers(k,.59,T,-3.36,-.09,4,{w:.20,h:.26,pic:R.pic(.2,.26,busSchedule,1450,"bus")});
-  register(R, -1.5, T, -3.45, P, { lines: ["Visitor Center", "2 × Postcard|2", "1 × Free Map|0", "1 × Day Pass|5"] }); receipts(R, -1.1, T, -3.6, P); terminal(R,"$7.00",()=>cardReader(k, -1.12, T, -2.98, 0.2)); k.at(.70,T,-2.945,-.135,()=>{
+  yield; k.lathe("brass", 1.9, T, -3.15, [[0.045, 0], [0.046, 0.008], [0.04, 0.02], [0.022, 0.038], [0.006, 0.045], [0.006, 0.055], [0, 0.056]], 18, { tint: BRASS, lm: 4 });
+  yield; papers(k,.09,T,-3.14,.045,5,{w:.52,h:.31,pic:R.pic(.52,.31,townGuide,1330,"deskmap"),seed:4});
+  yield; k.tube("lacquer",[[.397,T+.0045,-2.99],[.407,T+.0045,-3.16]],.0045,7,{tint:CORAL,lm:1});
+  yield; k.tube("steel",[[.407,T+.0045,-3.16],[.4076,T+.0045,-3.17]],.0047,7,{tint:C.brass,lm:1});
+  yield; k.tube("rubber",[[.4076,T+.0045,-3.17],[.408,T+.0045,-3.176]],.0044,7,{tint:C.madder,lm:1});
+  yield; k.tube("oak",[[.397,T+.0045,-2.99],[.3966,T+.0045,-2.981]],.0033,7,{tint:C.pine,lm:1});
+  yield; k.tube("steel",[[.3966,T+.0045,-2.981],[.3963,T+.0045,-2.976]],.0014,6,{tint:C.iron,lm:1});
+  yield; papers(k,.59,T,-3.36,-.09,4,{w:.20,h:.26,pic:R.pic(.2,.26,busSchedule,1450,"bus")});
+  yield; register(R, -1.5, T, -3.45, P, { lines: ["Visitor Center", "2 × Postcard|2", "1 × Free Map|0", "1 × Day Pass|5"] }); yield; receipts(R, -1.1, T, -3.6, P); yield; terminal(R,"$7.00",()=>cardReader(k, -1.12, T, -2.98, 0.2)); k.at(.70,T,-2.945,-.135,()=>{
     k.box("oak",0,0,0,.24,.055,.095,{tint:C.walnut,lm:6,bevel:.005});
     for(let i=0;i<2;i++) {
       k.box("paper",0,.055+i*.067,-.022,.216,.067,.03,{tint:STONE,lm:5});
       k.rect("pic",[-.108,.0554+i*.067,-.0064],[.216,0,0],[0,.066,0],{pic:R.pic(.216,.066,fareCard(i===1),1570),lm:7,noCast:true});
     }
-  }); handCard(R,-1.75,T,-2.92,"Free Maps",{w:.25,h:.11});
-  k.at(-.275,T,-3.39,0,()=>{
+  }); yield; handCard(R,-1.75,T,-2.92,"Free Maps",{w:.25,h:.11});
+  yield; k.at(-.275,T,-3.39,0,()=>{
     const w=.231, h=.129, t=h*.96, d=h*.32;
     const face=(s:number)=>[0,1].map((v):V3[]=>[
       [-s*w/2,t*v,s*d*.5*(1-v)],[s*w/2,t*v,s*d*.5*(1-v)]
@@ -177,9 +177,9 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
     k.grid("pic",face(1),{pic:R.pic(w,h,wireless,1590),lm:9});
     k.grid("linen",face(-1),{tint:[.9,.88,.82],lm:5});
   });
-   radio(k, 1.85, T, -3.6, P - 0.3, C.madder); rubberMat(k, 0.2, -4.35, 2.6, 0.62); 
+   radio(k, 1.85, T, -3.6, P - 0.3, C.madder); yield; rubberMat(k, 0.2, -4.35, 2.6, 0.62); 
   // Both ends of the binoculars have glass, with a rubber rim on the eye pieces.
-  k.at(1.28,T,-3.42,.5,()=>{
+  yield; k.at(1.28,T,-3.42,.5,()=>{
     for(const s of [-1,1]){
       const row=(z:number,r:number)=>Array.from({length:17},(_,j):V3=>[s*.035+r*Math.cos(j*P/8),.029+r*Math.sin(j*P/8),z]);
       const shell=(mat:string,tint:RGB,profile:number[][])=>k.grid(mat,profile.map(([z,r])=>row(z,r)),{tint,lm:5});
@@ -192,10 +192,10 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
     k.box("rubber",0,.022,-.01,.045,.018,.05,{tint:C.iron,lm:3,skip:""});
     k.lathe("steel",0,.04,-.01,[[.011,0],[.011,.011],[0,.011]],12,{tint:C.iron,lm:3});
   });
-  cup(k, -0.3, T, -3.55, SEA, { fill: [0.05, 0.022, 0.01], turn: 2 }); 
-  hydrangeas(k,2.18,T,-3.24,1.73,54,hex("#a86351"));
-  cup(k,-2.1,T,-3.2,C.cream,{s:1.35});
-  for (let i = 0; i < 5; i++) k.tube("lacquer", [[-2.1, T + 0.02, -3.2], [-2.1 + Math.cos(i * 1.3) * 0.04, T + 0.17, -3.2 + Math.sin(i * 1.3) * 0.04]], 0.0036, 6, { tint: [SEA, CORAL, SUN, IRON, WHITE][i], lm: 1 }); stool(k, 0.75, -4.55, 0.68, OAK, { seat: "linen", seatTint: SAND });
+  yield; cup(k, -0.3, T, -3.55, SEA, { fill: [0.05, 0.022, 0.01], turn: 2 }); 
+  yield; hydrangeas(k,2.18,T,-3.24,1.73,54,hex("#a86351"));
+  yield; cup(k,-2.1,T,-3.2,C.cream,{s:1.35});
+  yield; for (let i = 0; i < 5; i++) k.tube("lacquer", [[-2.1, T + 0.02, -3.2], [-2.1 + Math.cos(i * 1.3) * 0.04, T + 0.17, -3.2 + Math.sin(i * 1.3) * 0.04]], 0.0036, 6, { tint: [SEA, CORAL, SUN, IRON, WHITE][i], lm: 1 }); yield; stool(k, 0.75, -4.55, 0.68, OAK, { seat: "linen", seatTint: SAND });
 }
 /** The fishermen's old canoe, hung from the roof on ropes, its paint worn, two paddles in it (`L`: its length, along x). */
 function canoe(R: Parameters<RoomSpec["build"]>[0], x: number, y: number, z: number, L: number) { const { k } = R, n = 28, W = 0.36, H = 0.34, O = hex("#435872"), hull = (i: number, a: number, s: number): V3 => { const t = i / n, u = 2 * t - 1, b = Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.4), 0.72), sheer = 0.16 * Math.abs(u) ** 3, h = H * (0.35 + 0.65 * b); return [u * L / 2 * (1 + 0.012 * Math.cos(a)), H + sheer - Math.max(0, Math.cos(a)) * h * s, Math.sin(a) * W * b * s + (b < 0.02 ? Math.sin(a) * 0.012 : 0)]; }, A = Array.from({ length: 15 }, (_, j) => -P / 2 + (j / 14) * P); k.at(x, y, z, 0.12, () => {
@@ -208,11 +208,11 @@ function canoe(R: Parameters<RoomSpec["build"]>[0], x: number, y: number, z: num
 /** A barometer in brass, from a ship (in a wall's frame). */
 function glassOf(R: Parameters<RoomSpec["build"]>[0], x: number, y: number) { const { k } = R; clock(R, x, y, 0.13, { face: (g, w) => { g.fillStyle = "#f6efdc"; g.fillRect(0, 0, w, w); g.translate(w / 2, w / 2); g.fillStyle = "#2a2622"; g.textAlign = "center"; g.textBaseline = "middle"; for (let i = 0; i <= 30; i++) { g.save(); g.rotate(-2.2 + (i / 30) * 4.4); g.fillRect(-w * 0.004, -w * 0.46, w * 0.008, w * (i % 5 ? 0.04 : 0.07)); g.restore(); } for (const [t, a] of [["Rain", -1.1], ["Change", 0], ["Fair", 1.1]] as [string, number][]) { g.save(); g.rotate(a); fit(g, t, 0, -w * 0.31, w * 0.26, w * 0.075, SERIF, "700"); g.restore(); } g.fillStyle = "#1f2f52"; g.save(); g.rotate(0.85); g.fillRect(-w * 0.01, -w * 0.4, w * 0.02, w * 0.5); g.restore(); g.beginPath(); g.arc(0, 0, w * 0.04, 0, 7); g.fill(); g.setTransform(1, 0, 0, 1, 0, 0); } }); void k; }
 /** The waterfront in miniature. */
-function model(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
+function* model(k: Kit, R: Parameters<RoomSpec["build"]>[0]): Generator<void, void> {
   const X = -2, Z = 1.5, T = 0.8; k.box("oak", X, 0.1, Z, 1.86, T - 0.2, 1.06, { tint: mul(TEAK2, 0.9), lm: 8, skip: "tb" }); k.box("rubber", X, 0, Z, 1.74, 0.1, 0.94, { tint: [0.04, 0.035, 0.03], lm: 3, skip: "tb" }); for (let i = 0; i < 3; i++) for (const f of [1, -1]) k.box("oak", X - 0.61 + i * 0.61, 0.15, Z + f * 0.535, 0.58, T - 0.31, 0.02, { tint: TEAK2, lm: 7, bevel: 0.006, skip: f > 0 ? "n" : "s", rot: true, off: [i * 0.7, i * 0.4] });
-  k.box("oak", X, T - 0.1, Z, 2.3, 0.1, 1.5, { tint: TEAK2, lm: 12, bevel: 0.01, skip: "" }); const y = T + 0.012, W = 2.2, D = 1.4; k.box("plaster", X, T, Z, W, 0.012, D, { tint: hex("#cdc3a4"), lm: 26 }); for (const [a, b, c, e] of [[X, Z - D / 2 - 0.02, W + 0.08, 0.04], [X, Z + D / 2 + 0.02, W + 0.08, 0.04], [X - W / 2 - 0.02, Z, 0.04, D], [X + W / 2 + 0.02, Z, 0.04, D]]) k.box("oak", a, T - 0.002, b, c, 0.035, e, { tint: mul(TEAK2, 0.85), lm: 7, bevel: 0.004 });
-  waterfront(R,X,y,Z);
-  k.box("brass", X, T - 0.075, Z + 0.752, 0.62, 0.055, 0.006, { tint: BRASS, lm: 4, skip: "n" }); k.rect("pic", [X - 0.3, T - 0.072, Z + 0.7555], [0.6, 0, 0], [0, 0.05, 0], { pic: R.pic(0.6, 0.05, plaque("Maple Harbor  ·  The Wharf", "#d9b468", "#2a2013", { border: null, size: 0.66, worn: 0 }), 520), lm: 7, noCast: true }); R.lamp([X, 2.3, Z], 9, [1, 0.88, 0.7]);
+  yield; k.box("oak", X, T - 0.1, Z, 2.3, 0.1, 1.5, { tint: TEAK2, lm: 12, bevel: 0.01, skip: "" }); const y = T + 0.012, W = 2.2, D = 1.4; k.box("plaster", X, T, Z, W, 0.012, D, { tint: hex("#cdc3a4"), lm: 26 }); for (const [a, b, c, e] of [[X, Z - D / 2 - 0.02, W + 0.08, 0.04], [X, Z + D / 2 + 0.02, W + 0.08, 0.04], [X - W / 2 - 0.02, Z, 0.04, D], [X + W / 2 + 0.02, Z, 0.04, D]]) k.box("oak", a, T - 0.002, b, c, 0.035, e, { tint: mul(TEAK2, 0.85), lm: 7, bevel: 0.004 });
+  yield; waterfront(R,X,y,Z);
+  yield; k.box("brass", X, T - 0.075, Z + 0.752, 0.62, 0.055, 0.006, { tint: BRASS, lm: 4, skip: "n" }); k.rect("pic", [X - 0.3, T - 0.072, Z + 0.7555], [0.6, 0, 0], [0, 0.05, 0], { pic: R.pic(0.6, 0.05, plaque("Maple Harbor  ·  The Wharf", "#d9b468", "#2a2013", { border: null, size: 0.66, worn: 0 }), 520), lm: 7, noCast: true }); R.lamp([X, 2.3, Z], 9, [1, 0.88, 0.7]);
 }
 /** Guidebooks and local prints, displayed on both faces of the old shelves. */
 function bookcase(R:Parameters<RoomSpec["build"]>[0],k: Kit, x: number, z: number, n: number) { k.at(x, 0, z, P / 2, () => { const W = 1.2, H = 1.72, D = 0.46, q = { tint: OAK, lm: 8 }; for (const s of [-1, 1]) k.box("oak", s * (W / 2 - 0.015), 0, 0, 0.03, H, D, { ...q, bevel: 0.004, rot: true }); k.box("oak", 0, 0.04, 0, W - 0.06, H - 0.06, 0.02, { tint: mul(OAK, 0.8), lm: 8, skip: "tb" }); for (const y of [0.06, 0.5, 0.94, 1.36, H - 0.03]) k.box("oak", 0, y, 0, W - 0.06, 0.026, D - 0.01, { ...q, lm: 9, skip: "ew" });

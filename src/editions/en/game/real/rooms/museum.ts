@@ -41,17 +41,17 @@ const people: Spot[] = [
 
 export const museum: RoomSpec = {
   id: "museum", face: "s", h: H, size: 2048, views: { front: 18, right: 14 }, people, day: 7, exposure: 4.6, outside: 1.37, polish: 0.69,
-  build(R) {
+  *build(R) {
     collection(R);
-    const { k } = R, inn = entrance(R, { w: 2.4, h: 2.8, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3634") }), front: Hole[] = [{ x: 11.3, y: 3.05, w: 3.4, h: 2.3 }, { x: 13 - 8.2, y: 0.5, w: 4.2, h: 4.85 }, { x: 13 + 3.6, y: 0.5, w: 4.2, h: 4.85 }], right: Hole[] = [{ x: 3.2, y: 4.3, w: 5.2, h: 1.35 }], up: Hole = { x: 24.05, y: 3.92, w: 1.7, h: 2.1, blind: 1.3 };
-    const L = { mat:"plaster", tint:LIME, dado:{mat:"beadboard",h:.89,tint:ASH,rail:ASH}, skirt:{h:.16,tint:ASH,mat:"lacquer"}, crown:ASH,lm:9 }; wall(R, "front", [inn, ...front], L); wall(R, "right", right, L); wall(R, "left", [], L); wall(R, "back", [up], { ...L, tint: LIME, lm: 10 }); for (const [i, q] of front.entries()) windowIn(R, "front", q, { frame: BRONZE, panes: i ? [3, 3] : [3, 1], sill: i ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: BRONZE, panes: [4, 1] });
-    floor(R, "floorboards", { tint: hex("#876b53"), rot:true, lm:16 }); sky(R); instruments(R); years(R);
-    k.with({ off: [2.2, 1.1] }, () => permanent(R)); between(R); ship(R); harbor(R); cinema(R); stairs(R); desk(R); west(R); shop(R); cafe(R);
+    yield; const { k } = R, inn = entrance(R, { w: 2.4, h: 2.8, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3634") }), front: Hole[] = [{ x: 11.3, y: 3.05, w: 3.4, h: 2.3 }, { x: 13 - 8.2, y: 0.5, w: 4.2, h: 4.85 }, { x: 13 + 3.6, y: 0.5, w: 4.2, h: 4.85 }], right: Hole[] = [{ x: 3.2, y: 4.3, w: 5.2, h: 1.35 }], up: Hole = { x: 24.05, y: 3.92, w: 1.7, h: 2.1, blind: 1.3 };
+    yield; const L = { mat:"plaster", tint:LIME, dado:{mat:"beadboard",h:.89,tint:ASH,rail:ASH}, skirt:{h:.16,tint:ASH,mat:"lacquer"}, crown:ASH,lm:9 }; yield; wall(R, "front", [inn, ...front], L); yield; wall(R, "right", right, L); yield; wall(R, "left", [], L); yield; wall(R, "back", [up], { ...L, tint: LIME, lm: 10 }); for (const [i, q] of front.entries()) windowIn(R, "front", q, { frame: BRONZE, panes: i ? [3, 3] : [3, 1], sill: i ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: BRONZE, panes: [4, 1] });
+    yield; floor(R, "floorboards", { tint: hex("#876b53"), rot:true, lm:16 }); yield; yield* sky(R); yield; yield* instruments(R); yield; yield* years(R);
+    yield; k.with({ off: [2.2, 1.1] }, () => permanent(R)); yield; between(R); yield; ship(R); yield; harbor(R); yield; cinema(R); yield; stairs(R); yield; desk(R); yield; west(R); yield; shop(R); yield; cafe(R);
     // ---- what every public house has: the sign over the way out, extinguishers, the plan, cameras, bins, a mat
-    R.wall("front", () => { exitSign(R, 13, 2.925, { w: 0.4 }); extinguisher(R, 10.3); evacuation(R, 15.75, 1.6); }); R.wall("left", () => { extinguisher(R, 19.1); fuseBox(k, 0.9, 1.4, { top: H }); }); for (const [x, z] of [[4.9, 7.4], [-5.2, -7.9], [9.0, 1.9], [-10.8, 2.6]]) camera(k, x, H, z); bin(R, 5.7, 9.45, P, "sorted"); rubberMat(k, -7, 2.5, 2.6, 0.7);
+    yield; R.wall("front", () => { exitSign(R, 13, 2.925, { w: 0.4 }); extinguisher(R, 10.3); evacuation(R, 15.75, 1.6); }); R.wall("left", () => { extinguisher(R, 19.1); fuseBox(k, 0.9, 1.4, { top: H }); }); for (const [x, z] of [[4.9, 7.4], [-5.2, -7.9], [9.0, 1.9], [-10.8, 2.6]]) camera(k, x, H, z); yield; bin(R, 5.7, 9.45, P, "sorted"); yield; rubberMat(k, -7, 2.5, 2.6, 0.7);
     // ---- benches, a rug before the door, plants
-    bench(k, -2.0, 1.75, P + 0.05, 2.4, { iron: BRONZE, wood: OAK }); R.solids.push([-3.25, 1.35, -0.75, 2.15]); bench(k, -5.4, -5.6, P, 2.6, { iron: BRONZE, wood: OAK }); R.solids.push([-6.7, -5.95, -4.1, -5.2]);
-    for(const [x,z,r,size,seed] of [[-3.4,9.2,.34,2.4,13],[3.2,9.25,.32,2.15,3],[12.5,4,.3,1.9,17],[-11.6,9.35,.26,1.74,7]]){
+    yield; bench(k, -2.0, 1.75, P + 0.05, 2.4, { iron: BRONZE, wood: OAK }); R.solids.push([-3.25, 1.35, -0.75, 2.15]); yield; bench(k, -5.4, -5.6, P, 2.6, { iron: BRONZE, wood: OAK }); R.solids.push([-6.7, -5.95, -4.1, -5.2]);
+    yield; for(const [x,z,r,size,seed] of [[-3.4,9.2,.34,2.4,13],[3.2,9.25,.32,2.15,3],[12.5,4,.3,1.9,17],[-11.6,9.35,.26,1.74,7]]){
       const h=r*1.63;
       k.lathe("oak",x,0,z,[[r*.92,0],[r*.92,.035],[r*.87,.045],[r*.85,h],[r*.93,h],[r*.93,h+.032],[0,h+.032]],20,{tint:WALNUT,lm:6});
       hydrangeas(k,x,h+.032,z,size,seed,seed===3?hex("#858ba1"):hex("#b58f84"));
@@ -61,16 +61,16 @@ export const museum: RoomSpec = {
 };
 
 /** A flat ceiling with round openings to the sky, and a slot along the far wall. */
-function sky(R: RoomSet) {
+function* sky(R: RoomSet): Generator<void, void> {
   const { k, w, d } = R, hw = w / 2, hd = d / 2, N = 40, ring = (x: number, z: number, r: number, n = N): [number, number][] => Array.from({ length: n }, (_, i) => { const a = (i / n) * P * 2; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; }), S = 0.55;
-  k.poly("pressedTin", [0, H, 0], [1, 0, 0], [0, 0, 1], [[-hw, SLOT], [hw, SLOT], [hw, hd], [-hw, hd]], MOONS.map(([x, z, r]) => ring(x, z, r)), { tint: LIME, lm: 6 }); k.poly("hood", [0, H + S, 0], [1, 0, 0], [0, 0, 1], [[-hw - 0.5, SLOT], [hw + 0.5, SLOT], [hw + 0.5, hd + 0.5], [-hw - 0.5, hd + 0.5]], MOONS.map(([x, z, r]) => ring(x, z, r, 20)), { tint: [0.3, 0.3, 0.3], lm: 0.05 });
-  for (const [x, z, r] of MOONS) { k.grid("plaster", [0, S].map((y) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * r, H + y, z + Math.sin(a) * r]; })), { tint: LIME, lm: 9 }); k.poly("glow", [0, H + S - 0.01, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r), [], { tint: [0.17, 0.33, 0.55], lm: 0.3, noCast: true }); k.grid("lacquer", [[r + 0.0, -0.001], [r - 0.012, -0.012], [r - 0.024, 0.0]].map(([q, y]) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * q, H + y, z + Math.sin(a) * q]; })), { tint: hex("#d9cfbc"), lm: 2 }); }
-  for (const s of [-1, 1]) k.rect("plaster", s > 0 ? [hw, H, -hd] : [-hw, H, SLOT], [0, 0, s * (SLOT + hd)], [0, S, 0], { tint: LIME, lm: 6 });
+  yield; k.poly("pressedTin", [0, H, 0], [1, 0, 0], [0, 0, 1], [[-hw, SLOT], [hw, SLOT], [hw, hd], [-hw, hd]], MOONS.map(([x, z, r]) => ring(x, z, r)), { tint: LIME, lm: 6 }); k.poly("hood", [0, H + S, 0], [1, 0, 0], [0, 0, 1], [[-hw - 0.5, SLOT], [hw + 0.5, SLOT], [hw + 0.5, hd + 0.5], [-hw - 0.5, hd + 0.5]], MOONS.map(([x, z, r]) => ring(x, z, r, 20)), { tint: [0.3, 0.3, 0.3], lm: 0.05 });
+  yield; for (const [x, z, r] of MOONS) { k.grid("plaster", [0, S].map((y) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * r, H + y, z + Math.sin(a) * r]; })), { tint: LIME, lm: 9 }); k.poly("glow", [0, H + S - 0.01, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r), [], { tint: [0.17, 0.33, 0.55], lm: 0.3, noCast: true }); k.grid("lacquer", [[r + 0.0, -0.001], [r - 0.012, -0.012], [r - 0.024, 0.0]].map(([q, y]) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * q, H + y, z + Math.sin(a) * q]; })), { tint: hex("#d9cfbc"), lm: 2 }); }
+  yield; for (const s of [-1, 1]) k.rect("plaster", s > 0 ? [hw, H, -hd] : [-hw, H, SLOT], [0, 0, s * (SLOT + hd)], [0, S, 0], { tint: LIME, lm: 6 });
   // the slot: its side, the sky, fins across it
-  k.rect("plaster", [hw, H, SLOT], [-w, 0, 0], [0, S, 0], { tint: LIME, lm: 8 }); k.rect("plaster", [-hw, H, -hd], [w, 0, 0], [0, S, 0], { tint: LIME, lm: 8 }); k.rect("glow", [-hw, H + S - 0.01, -hd], [w, 0, 0], [0, 0, SLOT + hd], { tint: [0.52, 0.74, 0.92], lm: 0.3, noCast: true }); for (let i = 1; i < 20; i++) k.box("plaster", -hw + i * 1.3, H + 0.12, (SLOT - hd) / 2, 0.05, S - 0.14, SLOT + hd, { tint: LIME, lm: 4, skip: "ns" });
+  yield; k.rect("plaster", [hw, H, SLOT], [-w, 0, 0], [0, S, 0], { tint: LIME, lm: 8 }); k.rect("plaster", [-hw, H, -hd], [w, 0, 0], [0, S, 0], { tint: LIME, lm: 8 }); k.rect("glow", [-hw, H + S - 0.01, -hd], [w, 0, 0], [0, 0, SLOT + hd], { tint: [0.52, 0.74, 0.92], lm: 0.3, noCast: true }); for (let i = 1; i < 20; i++) k.box("plaster", -hw + i * 1.3, H + 0.12, (SLOT - hd) / 2, 0.05, S - 0.14, SLOT + hd, { tint: LIME, lm: 4, skip: "ns" });
   // rails of small lamps towards the pieces; the two big ones have lamps of their own, from the side
-  for(const [x,z,q] of [[-4.1,-.6,62],[.2,-.2,26],[1.7,4.7,52],[5.6,4.4,16]])milkPendant(R,x,4.74,z,1,q,H);
-  spots(k, -9.6, -3.0, H - 0.5, -6.7, -1, 5, (p, q) => R.lamp(p, q), { power: 9, up: 0.5, tint: BRONZE }); spots(k, -2.0, 4.8, H - 0.5, -6.7, -1, 5, (p, q) => R.lamp(p, q), { power: 9, up: 0.5, tint: BRONZE }); spots(k, 7.0, 10.2, H - 0.5, -2.0, -1, 3, (p, q) => R.lamp(p, q), { power: 8, up: 0.5, tint: BRONZE }); spots(k, 6.6, 11.8, H - 0.5, 6.2, 1, 4, (p, q) => R.lamp(p, q), { power: 10, up: 0.5, tint: BRONZE }); spots(k, -11.8, -5.0, H - 0.5, 4.9, -1, 5, (p, q) => R.lamp(p, q), { power: 10, up: 0.5, tint: BRONZE });
+  yield; for(const [x,z,q] of [[-4.1,-.6,62],[.2,-.2,26],[1.7,4.7,52],[5.6,4.4,16]])milkPendant(R,x,4.74,z,1,q,H);
+  yield; spots(k, -9.6, -3.0, H - 0.5, -6.7, -1, 5, (p, q) => R.lamp(p, q), { power: 9, up: 0.5, tint: BRONZE }); yield; spots(k, -2.0, 4.8, H - 0.5, -6.7, -1, 5, (p, q) => R.lamp(p, q), { power: 9, up: 0.5, tint: BRONZE }); yield; spots(k, 7.0, 10.2, H - 0.5, -2.0, -1, 3, (p, q) => R.lamp(p, q), { power: 8, up: 0.5, tint: BRONZE }); yield; spots(k, 6.6, 11.8, H - 0.5, 6.2, 1, 4, (p, q) => R.lamp(p, q), { power: 10, up: 0.5, tint: BRONZE }); yield; spots(k, -11.8, -5.0, H - 0.5, 4.9, -1, 5, (p, q) => R.lamp(p, q), { power: 10, up: 0.5, tint: BRONZE });
 }
 
 function permanent(R: RoomSet) {
@@ -129,7 +129,7 @@ function between(R: RoomSet) {
 
 /** The rims of a case's glass, x and z its half widths, `y` where they end: ground edges, green as thick glass is seen from its side, and a bright line on top. */
 function rims(k: Kit, x: number, y: number, z: number, a: number, b: number, G: number) { const t: RGB = [0.16, 0.42, 0.35]; for (const s of [-1, 1]) { k.box("gloss", x, y + G - 0.004, z + s * b, a * 2 + 0.008, 0.009, 0.009, { tint: t, lm: 1, skip: "", noCast: true }); k.box("gloss", x + s * a, y + G - 0.004, z, 0.009, 0.0088, b * 2, { tint: t, lm: 1, skip: "", noCast: true }); for (const e of [-1, 1]) k.box("gloss", x + s * a, y, z + e * b, 0.0075, G - 0.004, 0.0075, { tint: t, lm: 1, skip: "tb", noCast: true }); } }
-function instruments(R: RoomSet) {
+function* instruments(R: RoomSet): Generator<void, void> {
   const k = R.k, X = -3.3, Z = 5.5, W = 1.5, D = 0.74, H0 = 0.34, G = 0.58, A = 0.1; k.at(X, 0, Z, A, () => { k.box("rubber", 0, 0, 0, W - 0.1, 0.06, D - 0.1, { tint: [0.03, 0.03, 0.03], lm: 2, skip: "tb" }); k.box("oak", 0, 0.06, 0, W, H0 - 0.06, D, { tint: mul(OAK, 0.32), lm: 11, bevel: 0.006, skip: "b" }); k.box("linen", 0, H0, 0, W - 0.05, 0.012, D - 0.05, { tint: hex("#5c5349"), lm: 16, skip: "b" }); const a = W / 2 - 0.008, b = D / 2 - 0.008; for (const [x, z, w, r] of [[0, b, W - 0.016, 0], [0, -b, W - 0.016, P], [a, 0, D - 0.016, P / 2], [-a, 0, D - 0.016, -P / 2]] as [number, number, number, number][]) k.at(x, H0, z, r, () => k.rect("pane-clean", [-w / 2, 0, 0], [w, 0, 0], [0, G, 0], { noCast: true, lm: 0.4 })); k.rect("pane-clean", [-a, H0 + G, b], [a * 2, 0, 0], [0, 0, -b * 2], { noCast: true, lm: 0.4 }); rims(k, 0, H0, 0, a, b, G);
     const y=H0+.012;
     k.at(-.427,y,-.035,.037,()=>sextant(k));
@@ -144,12 +144,12 @@ function instruments(R: RoomSet) {
       k.tube("leather",[[x,y+.043,z],[x+.038,y+.043,z+.003]],.043,14,{tint:WALNUT,lm:5});
     }
     k.box("lacquer", 0.45, y, 0.18, 0.34, 0.02, 0.2, { tint: STONE, lm: 4, bevel: 0.004, skip: "b" }); k.rect("pic", [0.29, y + 0.0205, 0.27], [0.32, 0, 0], [0, 0, -0.18], { pic: R.pic(0.32, 0.18, (g, w, h) => { g.fillStyle = "#f6f0e2"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a2f22"; g.textAlign = "left"; g.textBaseline = "middle"; fit(g, "Finding Latitude", w * 0.06, h * 0.26, w * 0.88, h * 0.2, SERIF, "700"); g.fillStyle = "#8a4a2c"; fit(g, "Brass and glass · 1862", w * 0.06, h * 0.52, w * 0.8, h * 0.13, SANS, "700"); g.fillStyle = "#3a2f22"; fit(g, "A sextant measures the height of the sun.", w * 0.06, h * 0.75, w * 0.88, h * 0.12, SANS, "600"); }, 640), lm: 6, noCast: true }); });
-  R.lamp([X - 0.1, 3.3, Z + 0.7], 9, [1, 0.86, 0.68], 0.03); k.tube("steel", [[X - 0.1, 3.45, Z + 0.7], [X - 0.1, 6.3, Z + 0.7]], 0.007, 6, { tint: BRONZE, lm: 0.6 }); k.lathe("lacquer", X - 0.1, 3.32, Z + 0.7, [[0.036, 0], [0.042, 0.02], [0.042, 0.17], [0, 0.18]], 14, { tint: BRONZE, lm: 2 }); shade(k, X, 0, Z, W, D, A, 0.8, 0.1); R.solids.push([X - 0.85, Z - 0.5, X + 0.85, Z + 0.5]);
+  yield; R.lamp([X - 0.1, 3.3, Z + 0.7], 9, [1, 0.86, 0.68], 0.03); k.tube("steel", [[X - 0.1, 3.45, Z + 0.7], [X - 0.1, 6.3, Z + 0.7]], 0.007, 6, { tint: BRONZE, lm: 0.6 }); k.lathe("lacquer", X - 0.1, 3.32, Z + 0.7, [[0.036, 0], [0.042, 0.02], [0.042, 0.17], [0, 0.18]], 14, { tint: BRONZE, lm: 2 }); yield; shade(k, X, 0, Z, W, D, A, 0.8, 0.1); R.solids.push([X - 0.85, Z - 0.5, X + 0.85, Z + 0.5]);
 }
 /** What visitors and years do to a busy hall. */
-function years(R: RoomSet) {
-  const k = R.k; onFloor(k, "path", -0.4, 5.2, 7.0, 2.2, P / 2 + 0.1, 0.9); onFloor(k, "path", -4.0, 7.2, 5.4, 1.4, 0.35, 0.8); onFloor(k, "path", -2.0, -0.5, 5.6, 1.1, 0, 0.8); onFloor(k, "path", -2.6, -7.7, 9.6, 1.0, 0, 0.9); onFloor(k, "wheels", 6.6, -5.4, 6.4, 1.4, 1.2, 0.7); onFloor(k, "scuffs", -2.0, 1.2, 2.6, 0.8, 0, 0.8);
-  R.wall("left", (_, len) => onWall(k,"hands",len-8.2,1.2,1.3,.5,.5));
+function* years(R: RoomSet): Generator<void, void> {
+  const k = R.k; yield; onFloor(k, "path", -0.4, 5.2, 7.0, 2.2, P / 2 + 0.1, 0.9); yield; onFloor(k, "path", -4.0, 7.2, 5.4, 1.4, 0.35, 0.8); yield; onFloor(k, "path", -2.0, -0.5, 5.6, 1.1, 0, 0.8); yield; onFloor(k, "path", -2.6, -7.7, 9.6, 1.0, 0, 0.9); yield; onFloor(k, "wheels", 6.6, -5.4, 6.4, 1.4, 1.2, 0.7); yield; onFloor(k, "scuffs", -2.0, 1.2, 2.6, 0.8, 0, 0.8);
+  yield; R.wall("left", (_, len) => onWall(k,"hands",len-8.2,1.2,1.3,.5,.5));
 }
 
 function ship(R: RoomSet) {

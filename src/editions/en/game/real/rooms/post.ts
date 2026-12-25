@@ -8,7 +8,7 @@ import { BRASS, IRON, WHITE, bench, cup, framed, garrafon, minisplit, pot, table
 import { fern } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
 import { cashpoint, chainPen, clock, cubbies, form, leaflets, letterPile, monitor, notice, papers, parcel, pens, raised, sheetSign, trays, trolley } from "@/game/real/rooms/office";
-import { leafShade } from "@/game/real/rooms/boughs";
+import { leaves } from "@/game/real/rooms/boughs";
 import { HARBOR as C, sash, brassSconce, milkPendant } from "../maple/in-parts";
 import { grille, rope, mailbox, barrel } from "../maple/r-post-office";
 import { sent, shelfful } from "../maple/r-post-office-parcels";
@@ -38,24 +38,24 @@ const people: Spot[] = [
 
 export const post: RoomSpec = {
   id: "post-office", face: "n", h: 4.4, views: { front: 24, back: 30 }, people, day: 7, exposure: 4.32, outside: 1.34, polish: 0.5, deep: 0.1,
-  build(R) {
+  *build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: C.chalk, leaf: OAK, h: 2.7, mat: hex("#485f71") });
     // White sash windows above blue beadboard.
-    const garden = { x: 10.5, y: 1.0, w: 3.0, h: 2.35 }, street = [{ x: 0.85, y: 0.8, w: 3.4, h: 2.3 }, { x: 9.75, y: 0.8, w: 3.4, h: 2.3 }], LINE = 1.3;
-    const L = { mat:"plaster", tint:hex("#e3dece"), dado:{ h:LINE, tint:hex("#475f71"), mat:"beadboard", rail:hex("#40566a") }, skirt:{ h:.15, tint:hex("#3c5061") } };
-    wall(R, "back", [garden], L); wall(R, "left", [], L); wall(R, "right", [], L); wall(R, "front", [inn, ...street], L);
+    yield; const garden = { x: 10.5, y: 1.0, w: 3.0, h: 2.35 }, street = [{ x: 0.85, y: 0.8, w: 3.4, h: 2.3 }, { x: 9.75, y: 0.8, w: 3.4, h: 2.3 }], LINE = 1.3;
+    yield; const L = { mat:"plaster", tint:hex("#e3dece"), dado:{ h:LINE, tint:hex("#475f71"), mat:"beadboard", rail:hex("#40566a") }, skirt:{ h:.15, tint:hex("#3c5061") } };
+    yield; wall(R, "back", [garden], L); yield; wall(R, "left", [], L); yield; wall(R, "right", [], L); yield; wall(R, "front", [inn, ...street], L);
 
-    sash(R,"back",garden,{pairs:3,sill:.135});
-    for(const q of street) sash(R,"front",q,{pairs:3,sill:.135});
+    yield; sash(R,"back",garden,{pairs:3,sill:.135});
+    yield; for(const q of street) sash(R,"front",q,{pairs:3,sill:.135});
 
-    for (const [i, q] of [...street, inn].entries()) leafShade(R, "front", q, { seed: 21 + i, open: 0.4, gaps: 2.2, out: 1.1 });
+    yield; for (const [i, q] of [...street, inn].entries()) yield* leaves(R, "front", q, { seed: 21 + i, open: 0.4, gaps: 2.2, out: 1.1 });
 
-    floor(R,"floorboards",{tint:hex("#795e48")}); sandMat(k,0,4,1.7,.8,[.27,.2,.13]);
+    yield; floor(R,"floorboards",{tint:hex("#795e48")}); yield; sandMat(k,0,4,1.7,.8,[.27,.2,.13]);
     // The whitewashed beams still show the marks of the adze.
-    ceiling(R, { mat: "boards", tint: [.86, .827, .77], lm: 10 }); { const q = rng(56), n = 8; for (let i = 0; i < n; i++) { const x = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.12)) / n, a = 0.115 + q() * 0.02, H = 0.29 + q() * 0.03, t = 0.9 + q() * 0.07, N = 24, W: number[] = Array.from({ length: (N + 1) * 4 }, () => (q() - 0.5) * 0.014), Z = (j: number) => -d / 2 + (d * j) / N, e = 0.022, P5 = (j: number): V3[] => { const [u, v, m] = [W[j * 4], W[j * 4 + 1], W[j * 4 + 2]], y = R.h - H + v; return [[x - a + u, R.h, Z(j)], [x - a + u, y + e, Z(j)], [x - a + u + e, y, Z(j)], [x + a + m - e, y, Z(j)], [x + a + m, y + e, Z(j)], [x + a + m, R.h, Z(j)]]; };
+    yield; ceiling(R, { mat: "boards", tint: [.86, .827, .77], lm: 10 }); { const q = rng(56), n = 8; for (let i = 0; i < n; i++) { const x = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.12)) / n, a = 0.115 + q() * 0.02, H = 0.29 + q() * 0.03, t = 0.9 + q() * 0.07, N = 24, W: number[] = Array.from({ length: (N + 1) * 4 }, () => (q() - 0.5) * 0.014), Z = (j: number) => -d / 2 + (d * j) / N, e = 0.022, P5 = (j: number): V3[] => { const [u, v, m] = [W[j * 4], W[j * 4 + 1], W[j * 4 + 2]], y = R.h - H + v; return [[x - a + u, R.h, Z(j)], [x - a + u, y + e, Z(j)], [x - a + u + e, y, Z(j)], [x + a + m - e, y, Z(j)], [x + a + m, y + e, Z(j)], [x + a + m, R.h, Z(j)]]; };
       const E = Array.from({ length: N + 1 }, (_, j) => P5(j)); for (let f = 0; f < 5; f++) k.grid("oak", E.map((e) => [e[f], e[f + 1]]), { tint: [t * 1.12, t * 1.08, t * 1.0], lm: f % 2 ? 5 : 11 }); } } // (each face by itself: the edges stay edges)
     // ---- behind the counter: shelves for parcels, pigeonholes for letters, the name over them
-    const lab = R.pic(0.15, 0.1, label, 600, "label"), r = rng(31); R.wall("back", () => {
+    yield; const lab = R.pic(0.15, 0.1, label, 600, "label"), r = rng(31); R.wall("back", () => {
       const shelfStart = k.pieces.length;
       cubbies(k, 0.55, 0.08, 8, 4, 0.66, 0.58, 0.44, { wood: SHELF, back: [0.17, 0.105, 0.062] }, (i, j, x, y, z, a, b) => shelfful(R, i, j, x, y, z, a, b, 0.44, lab));
       const lip = k.pieces.slice(shelfStart).find(p => p.mat==="oak" && p.nor[2]>.99 && p.pos[3]-p.pos[0]>5 && Math.abs(p.pos[1]-2.423)<.001);
@@ -97,23 +97,23 @@ export const post: RoomSpec = {
       sheetSign(R,4.27,2.601,1.84,.3,"Stamps · Packages",GR,"#fff4db",{z:.385,rim:BRASS,px:440,size:.62});
       for(const [x,y,a] of [[3.23,2.451,5.1],[7.83,2.465,3.68]]) k.box("glow",x,y,.06,a,.012,.03,{tint:[4.4,3.9,3],lm:.4,skip:"b",noCast:true}); for (let i = 0; i < 8; i++) R.lamp([1.2 + i * 1.14, 2.62, 0.16], 2.6, [1, 0.88, 0.7]); for (const x of [1.4, 3.2, 5.0, 6.8, 8.8]) R.lamp([x, 1.55, 0.86], 3.6, [1, 0.94, 0.84], 0.35); clock(R, 12, 3.86, 0.24, { rim: BRONZE, mat: "lacquer" });
     });
-    for(const [x,a,b,c,q] of [[-5.8,.5,.24,.3,.1],[-5.28,.34,.3,.28,-.12],[-4.75,.6,.18,.3,.04],[2.43,.4,.2,.24,-.06]])
+    yield; for(const [x,a,b,c,q] of [[-5.8,.5,.24,.3,.1],[-5.28,.34,.3,.28,-.12],[-4.75,.6,.18,.3,.04],[2.43,.4,.2,.24,-.06]])
       sent(R,a>.55?"wrapped":"box",x,x>0?2.465:2.451,x>0?-5.34:-5.29,a,b,c,q,Math.round(a*50),lab);
-    counter(R, lab); parcel(k, -2.9, 0, -5.02 + 0.42, 0.5, 0.36, 0.44, 0.1, { tint: CARD[2], label: lab }); sent(R, "wrapped", -2.86, 0.361, -4.6, 0.38, 0.24, 0.34, -0.15, 9, lab); mailbag(R, 4.2, -4.7, 0.1, "OVERSEAS", GR); mailbag(R, 4.92, -4.75, -0.08, "DOMESTIC", PK); R.solids.push([3.95, -5.1, 5.65, -4.1]); bicycle(k, 6.6, -2.85, -P / 2, hex("#763f32"), { lean: 0.13, basket: false }); saddlebags(k, 6.66, -2.85); R.solids.push([6.2, -3.8, 7, -1.9]); rubberMat(k, 0, -4.5, 2.4, 0.66);
+    yield; yield* counter(R, lab); yield; parcel(k, -2.9, 0, -5.02 + 0.42, 0.5, 0.36, 0.44, 0.1, { tint: CARD[2], label: lab }); yield; sent(R, "wrapped", -2.86, 0.361, -4.6, 0.38, 0.24, 0.34, -0.15, 9, lab); yield; mailbag(R, 4.2, -4.7, 0.1, "OVERSEAS", GR); yield; mailbag(R, 4.92, -4.75, -0.08, "DOMESTIC", PK); R.solids.push([3.95, -5.1, 5.65, -4.1]); yield; bicycle(k, 6.6, -2.85, -P / 2, hex("#763f32"), { lean: 0.13, basket: false }); yield; saddlebags(k, 6.66, -2.85); R.solids.push([6.2, -3.8, 7, -1.9]); yield; rubberMat(k, 0, -4.5, 2.4, 0.66);
     // ---- the hall: the queue, the table to write at, the cart, the letter box
-    rope(k);
+    yield; rope(k);
 
-    table(k, -4, -0.6, 0, 1.3, 0.74, OAK, { h: 1.02, legs: BRONZE, legMat: "steel" }); k.rect("painted", [-4.58, 1.0212, -0.3], [1.16, 0, 0], [0, 0, -0.6], { tint: LINO, lm: 16, noCast: true }); const env = R.pic(0.22, 0.12, envelope, 520, "env"); for (let i = 0; i < 3; i++) { papers(k, -4.36 + i * 0.27, 1.0218, -0.66, [0.24, -0.1, 0.35][i], 3 + i, { w: 0.22, h: 0.12, pic: env, seed: i + 2 }); } papers(k, -4.05, 1.0218, -0.42, 0.26, 1, { w: 0.15, h: 0.105, pic: R.pic(0.15, 0.105, card, 640) }); pens(k, -3.55, 1.0218, -0.78, RED, 3); chainPen(k, -4.52, 1.0218, -0.51, 0.22); k.lathe("gloss", -3.62, 1.0218, -0.45, [[0, 0], [0.045, 0], [0.05, 0.018], [0.044, 0.02], [0, 0.014]], 18, { tint: NAVY, lm: 4 }); soft(k, "linen", -3.755, 1.0218, -0.46, 0.05, 0.03, 0.045, { tint: [0.9, 0.9, 0.86], lm: 2, e: 0.9, seg: 9, rows: 5 });
-    trolley(k, -4.3, 3, 0, { grip: RED }); for (const [t, x, y, z, a, b, c, q, n] of [["box", -4.52, 0.2, 2.9, 0.5, 0.36, 0.5, 0.04, 0], ["box", -3.98, 0.2, 3.08, 0.46, 0.3, 0.42, -0.07, 1], ["wrapped", -4.5, 0.561, 2.93, 0.38, 0.26, 0.36, -0.12, 2], ["shoebox", -3.98, 0.501, 3.04, 0.36, 0.14, 0.24, 0.16, 3], ["mailer", -4.46, 0.823, 2.92, 0.3, 0.05, 0.24, 0.4, 5]] as [Parameters<typeof sent>[1], number, number, number, number, number, number, number, number][]) sent(R, t, x, y, z, a, b, c, q, n, lab); mailbox(R, 3.3, 4.4, -P+.33);
-    wireCart(R, 3.12, 1.5, -0.12, () => { sent(R, "box", -0.16, 0.486, 0.06, 0.46, 0.24, 0.3, 0.1, 16, lab); sent(R, "wrapped", 0.24, 0.486, -0.02, 0.34, 0.2, 0.3, -0.16, 21, lab); sent(R, "wrapped", -0.14, 0.727, 0.04, 0.36, 0.13, 0.26, 0.24, 9, lab); sent(R, "mailer", 0.24, 0.688, 0.02, 0.3, 0.05, 0.22, 0.5, 5, lab); }); R.solids.push([2.6, 1.12, 3.64, 1.9]);
+    yield; table(k, -4, -0.6, 0, 1.3, 0.74, OAK, { h: 1.02, legs: BRONZE, legMat: "steel" }); k.rect("painted", [-4.58, 1.0212, -0.3], [1.16, 0, 0], [0, 0, -0.6], { tint: LINO, lm: 16, noCast: true }); const env = R.pic(0.22, 0.12, envelope, 520, "env"); for (let i = 0; i < 3; i++) { papers(k, -4.36 + i * 0.27, 1.0218, -0.66, [0.24, -0.1, 0.35][i], 3 + i, { w: 0.22, h: 0.12, pic: env, seed: i + 2 }); } papers(k, -4.05, 1.0218, -0.42, 0.26, 1, { w: 0.15, h: 0.105, pic: R.pic(0.15, 0.105, card, 640) }); yield; pens(k, -3.55, 1.0218, -0.78, RED, 3); yield; chainPen(k, -4.52, 1.0218, -0.51, 0.22); k.lathe("gloss", -3.62, 1.0218, -0.45, [[0, 0], [0.045, 0], [0.05, 0.018], [0.044, 0.02], [0, 0.014]], 18, { tint: NAVY, lm: 4 }); yield; soft(k, "linen", -3.755, 1.0218, -0.46, 0.05, 0.03, 0.045, { tint: [0.9, 0.9, 0.86], lm: 2, e: 0.9, seg: 9, rows: 5 });
+    yield; trolley(k, -4.3, 3, 0, { grip: RED }); for (const [t, x, y, z, a, b, c, q, n] of [["box", -4.52, 0.2, 2.9, 0.5, 0.36, 0.5, 0.04, 0], ["box", -3.98, 0.2, 3.08, 0.46, 0.3, 0.42, -0.07, 1], ["wrapped", -4.5, 0.561, 2.93, 0.38, 0.26, 0.36, -0.12, 2], ["shoebox", -3.98, 0.501, 3.04, 0.36, 0.14, 0.24, 0.16, 3], ["mailer", -4.46, 0.823, 2.92, 0.3, 0.05, 0.24, 0.4, 5]] as [Parameters<typeof sent>[1], number, number, number, number, number, number, number, number][]) sent(R, t, x, y, z, a, b, c, q, n, lab); yield; mailbox(R, 3.3, 4.4, -P+.33);
+    yield; wireCart(R, 3.12, 1.5, -0.12, () => { sent(R, "box", -0.16, 0.486, 0.06, 0.46, 0.24, 0.3, 0.1, 16, lab); sent(R, "wrapped", 0.24, 0.486, -0.02, 0.34, 0.2, 0.3, -0.16, 21, lab); sent(R, "wrapped", -0.14, 0.727, 0.04, 0.36, 0.13, 0.26, 0.24, 9, lab); sent(R, "mailer", 0.24, 0.688, 0.02, 0.3, 0.05, 0.22, 0.5, 5, lab); }); R.solids.push([2.6, 1.12, 3.64, 1.9]);
     // ---- the east wall (left as one comes in): the boxes for rent, the map over the bench
-    R.wall("left", () => {
+    yield; R.wall("left", () => {
       postBoxes(R, 5.32, 0.62, 3.6, { tint: hex("#a67f3f"), frame: hex("#4a3b24"), brass: BRASS, newer: hex("#94733c"), open: 57 }); framed(k, 9.95, 2.0, 0.56, 0.42, R.pic(0.56, 0.42, card2, 420), hex("#5a3b26"), { f: 0.024, mount: 0.05 }); notes(R, 9.95, 1.5, 3, 9, { notes: ["Box 118\nRenewal due", "Missing\ngray cat", "English\nclasses"] }); sheetSign(R, 7.1, 3.05, 1.65, 0.24, "P.O. BOXES", GR, "#fff6e2", { font: SANS, px: 420 });
       const m = [3.9, 1.77]; framed(k, 2.55, 2.266, m[0], m[1], R.pic(m[0], m[1], world, 320), OAK, { f: 0.028 }); for (const x of [0.3, 4.8]) brassSconce(R,x,3.15);
-    }); bench(k, -6.42, 3.4, P / 2, 1.8, OAK, { back: true }); sent(R, "wrapped", -6.4, 0.457, 4.12, 0.26, 0.16, 0.2, 0.3, 22, lab);
+    }); yield; bench(k, -6.42, 3.4, P / 2, 1.8, OAK, { back: true }); yield; sent(R, "wrapped", -6.4, 0.457, 4.12, 0.26, 0.16, 0.2, 0.3, 22, lab);
     // ---- the west wall: the stamp machine, the board with notices, a place to write, leaflets
-    cashpoint(R, 6.66, -1.2, -P / 2, { tint: RED, screen: R.pic(0.46, 0.36, stamps, 560), head: R.pic(0.76, 0.22, plaque(sign("STAMPS"), "#fdf6ea", PK, { border: null, size: 0.72, worn: 0 }), 420) });
-    R.wall("right", () => {
+    yield; cashpoint(R, 6.66, -1.2, -P / 2, { tint: RED, screen: R.pic(0.46, 0.36, stamps, 560), head: R.pic(0.76, 0.22, plaque(sign("STAMPS"), "#fdf6ea", PK, { border: null, size: 0.72, worn: 0 }), 420) });
+    yield; R.wall("right", () => {
       framed(k,2.53,2.25,2.17,1.39,R.pic(2.17,1.39,fishermen,480),hex("#80562d"),{f:.06});
       for(const s of [-1,1]){
         k.box("brass",2.53,2.25+s*.707-.005,.033,2.205,.01,.007,{tint:BRASS,lm:3,skip:"n"});
@@ -126,16 +126,16 @@ export const post: RoomSpec = {
       writingShelf(k,7.4,1.04,1.3,OAK,IRON,F.map(([t,s,c])=>s===6?R.pic(.21,.297,customs,1360,"customs"):R.pic(.21,.297,form(t,s,{band:c}),640,"form"+t)));
       const lf = ([["Domestic", PK], ["Overseas", GR], ["Customs", "#2f6f79"], ["Stamps", "#d58a2a"]] as [string, string][]).map(([t, c]) => R.pic(0.105, 0.22, (g, a, b) => { g.fillStyle = "#fbf7ee"; g.fillRect(0, 0, a, b); g.fillStyle = c; g.fillRect(0, 0, a, b * 0.45); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, a / 2, b * 0.2, a * 0.84, b * 0.12, SANS, "800"); g.fillStyle = "rgba(40,45,55,.45)"; for (let j = 0; j < 7; j++) g.fillRect(a * 0.12, b * (0.52 + j * 0.06), a * (0.5 + ((j * 3) % 4) * 0.08), b * 0.018); }, 700)); leaflets(k, 9.6, 0.95, 0.72, 3, 4, lf, { wood: OAK }); sheetSign(R, 9.6, 2.24, 0.6, 0.14, "Mailing rates", "#ece6d8", "#3f5f70", { font: SANS, px: 460 }); duct(k, [[4.3, 0.15], [4.3, 1.24], [4.3, 2.25]], { w: 0.026 });
     }); R.solids.push([6.58, 1.22, 7, 2.58]);
-    R.wall("front", () => { framed(k, 4.605, 1.64, 0.36, 0.48, R.pic(0.36, 0.48, notice("Hours",["Mon–Fri|8 am–5 pm","Saturday|9 am–noon","Sunday|Closed"],{band:GR}), 520), BRONZE, { f: 0.012, mat: "lacquer" }); exitSign(R, 7, 2.96, { w: 0.44 }); extinguisher(R, 9.48); evacuation(R,4.605,2.24); });
-    garrafon(k, 6.55, 3.3, -P / 2, { stand: hex("#7c8a93") }); R.solids.push([6.3, 3.05, 6.8, 3.55]); bin(R, 6.5, 0.35, -P / 2, "sorted"); R.solids.push([6.2, -0.2, 6.8, 0.9]); gel(R, -1.75, 1.05, 4.95, { post: true, rot: P }); R.solids.push([-1.95, 4.75, -1.55, 5.15]); camera(k, 0, R.h, 0.2); camera(k, 3.0, R.h, 4.65);
+    yield; R.wall("front", () => { framed(k, 4.605, 1.64, 0.36, 0.48, R.pic(0.36, 0.48, notice("Hours",["Mon–Fri|8 am–5 pm","Saturday|9 am–noon","Sunday|Closed"],{band:GR}), 520), BRONZE, { f: 0.012, mat: "lacquer" }); exitSign(R, 7, 2.96, { w: 0.44 }); extinguisher(R, 9.48); evacuation(R,4.605,2.24); });
+    yield; garrafon(k, 6.55, 3.3, -P / 2, { stand: hex("#7c8a93") }); R.solids.push([6.3, 3.05, 6.8, 3.55]); yield; bin(R, 6.5, 0.35, -P / 2, "sorted"); R.solids.push([6.2, -0.2, 6.8, 0.9]); yield; gel(R, -1.75, 1.05, 4.95, { post: true, rot: P }); R.solids.push([-1.95, 4.75, -1.55, 5.15]); yield; camera(k, 0, R.h, 0.2); yield; camera(k, 3.0, R.h, 4.65);
     // Milk glass shades on long stems over the counter.
 
-    for (const x of [-3.405, -.953, 1.24, 3.42]) milkPendant(R,x,2.39,-3.45,1.045,10); for (const [x, z, q, dead] of [[-3.6, 1.7, 0, 0], [3.6, 1.7, 0, 0], [-5.9, -1.0, P / 2, 0], [5.9, 1.6, P / 2, 0]] as [number, number, number, number][]) tubeLamp(R, x, 3.55, z, 1.5, { rot: q, power: 24, dead: !!dead, tint: hex("#e9e6de") }); for (const x of [-4.4, -1.5, 1.6, 4.4]) R.lamp([x, 3.9, -4.1], 20, [1, 0.94, 0.85], 0.35);
-    fan(R, 0, 1.3, { blades: BRONZE, size: 1.15 }); fan(R, 5.5, -1.7, { blades: BRONZE, size: 1.2, drop: 0.6 });
-    barrel(k);
-    pot(k,6.4,4.85,.26,.45,NAVY,{mat:"gloss"}); fern(k,6.4,.405,4.85,.51,4);
-    pot(k,-6.5,1.55,.19,.34,C.cream,{mat:"gloss"}); fern(k,-6.5,.3,1.55,.36,9);
-    R.solids.push([6.05,4.5,6.75,5.2],[5.5,-4.9,6.2,-4.2],[-6.75,1.3,-6.25,1.8]);
+    yield; for (const x of [-3.405, -.953, 1.24, 3.42]) milkPendant(R,x,2.39,-3.45,1.045,10); for (const [x, z, q, dead] of [[-3.6, 1.7, 0, 0], [3.6, 1.7, 0, 0], [-5.9, -1.0, P / 2, 0], [5.9, 1.6, P / 2, 0]] as [number, number, number, number][]) tubeLamp(R, x, 3.55, z, 1.5, { rot: q, power: 24, dead: !!dead, tint: hex("#e9e6de") }); for (const x of [-4.4, -1.5, 1.6, 4.4]) R.lamp([x, 3.9, -4.1], 20, [1, 0.94, 0.85], 0.35);
+    yield; fan(R, 0, 1.3, { blades: BRONZE, size: 1.15 }); yield; fan(R, 5.5, -1.7, { blades: BRONZE, size: 1.2, drop: 0.6 });
+    yield; barrel(k);
+    yield; pot(k,6.4,4.85,.26,.45,NAVY,{mat:"gloss"}); yield; fern(k,6.4,.405,4.85,.51,4);
+    yield; pot(k,-6.5,1.55,.19,.34,C.cream,{mat:"gloss"}); yield; fern(k,-6.5,.3,1.55,.36,9);
+    yield; R.solids.push([6.05,4.5,6.75,5.2],[5.5,-4.9,6.2,-4.2],[-6.75,1.3,-6.25,1.8]);
   },
 };
 
@@ -155,14 +155,14 @@ function notice3(R: Parameters<RoomSpec["build"]>[0], x: number, y: number) {
   ]);
 }
 /** Raised panels, rubbed oak curb and a brass rail. */
-function counter(R: Parameters<RoomSpec["build"]>[0], lab: [number, number, number, number]) {
+function* counter(R: Parameters<RoomSpec["build"]>[0], lab: [number, number, number, number]): Generator<void, void> {
   const { k } = R, cz = -3.4, W = 7, D = 1.1, F = cz + D / 2, T = 1.08, B0 = cz - D / 2, wood = mul(OAK, 0.92); k.box("oak", 0, 0.1, cz - .02, W - .04, T - .145, D - .12, { tint: mul(OAK, 0.8), lm: 7, skip: "tb" }); k.box("rubber", 0, 0, cz - 0.04, W - 0.14, 0.1, D - 0.2, { tint: [0.03, 0.028, 0.026], lm: 4, skip: "bt" });
-  k.box("oak",0,T-.045,cz,W+.12,.045,D+.12,{tint:OAK,lm:22,bevel:.01,skip:""});
+  yield; k.box("oak",0,T-.045,cz,W+.12,.045,D+.12,{tint:OAK,lm:22,bevel:.01,skip:""});
   // (rubbed pale where forearms and parcels lie)
-  worn(k, "oak", -W / 2 - 0.04, W / 2 + 0.04, T, F + 0.049, 0.118, OAK, { by: 0.55, seed: 3, lm: 22 }); worn(k, "oak", -W / 2 - 0.04, W / 2 + 0.04, T, B0 + 0.082, 0.12, OAK, { by: 0.35, seed: 8, lm: 16 });
-  for(const [h,b] of [[.1,.134],[.88,.15]]) k.box("oak",0,h,cz-.017,W+.01,b,D-.024,{tint:wood,lm:11,bevel:.008,skip:"b"});
-  for(const h of [.111,.88]) k.box("oak",0,h,F-.021,W+.006,.025,.026,{tint:SHELF,lm:6,bevel:.005,skip:"n"});
-  for(let i=0;i<10;i++){
+  yield; worn(k, "oak", -W / 2 - 0.04, W / 2 + 0.04, T, F + 0.049, 0.118, OAK, { by: 0.55, seed: 3, lm: 22 }); yield; worn(k, "oak", -W / 2 - 0.04, W / 2 + 0.04, T, B0 + 0.082, 0.12, OAK, { by: 0.35, seed: 8, lm: 16 });
+  yield; for(const [h,b] of [[.1,.134],[.88,.15]]) k.box("oak",0,h,cz-.017,W+.01,b,D-.024,{tint:wood,lm:11,bevel:.008,skip:"b"});
+  yield; for(const h of [.111,.88]) k.box("oak",0,h,F-.021,W+.006,.025,.026,{tint:SHELF,lm:6,bevel:.005,skip:"n"});
+  yield; for(let i=0;i<10;i++){
     const x=(i-4.5)*.696;
     k.box("oak",x,.244,F-.064,.588,.626,.032,{tint:mul(OAK,.71+.046*(i%4)),lm:15,rot:true,off:[i*.81,.24],bevel:.012,skip:"n"});
     for(const s of [-1,1]){
@@ -170,49 +170,49 @@ function counter(R: Parameters<RoomSpec["build"]>[0], lab: [number, number, numb
       k.box("oak",x+s*.302,.242,F-.052,.015,.629,.026,{tint:OAK,lm:4,skip:"n"});
     }
   }
-  for(let i=-5;i<=5;i++) k.box("oak",i*.696,.234,F-.048,.074,.646,.054,{tint:mul(wood,.82),lm:7,rot:true,bevel:.005,skip:"ntb"});
-  k.tube("brass",[[-3.29,.155,F-.025],[-3.29,.155,F+.069],[3.29,.155,F+.069],[3.29,.155,F-.025]],.016,10,{tint:BRASS,lm:5});
-  for(const x of [-2,0,2]) k.tube("brass",[[x,.155,F-.026],[x,.155,F+.058]],.015,8,{tint:BRASS,lm:4});
-  for(const x of [-1.77,1.52]) grille(k,x,T,-2.922);
+  yield; for(let i=-5;i<=5;i++) k.box("oak",i*.696,.234,F-.048,.074,.646,.054,{tint:mul(wood,.82),lm:7,rot:true,bevel:.005,skip:"ntb"});
+  yield; k.tube("brass",[[-3.29,.155,F-.025],[-3.29,.155,F+.069],[3.29,.155,F+.069],[3.29,.155,F-.025]],.016,10,{tint:BRASS,lm:5});
+  yield; for(const x of [-2,0,2]) k.tube("brass",[[x,.155,F-.026],[x,.155,F+.058]],.015,8,{tint:BRASS,lm:4});
+  yield; for(const x of [-1.77,1.52]) grille(k,x,T,-2.922);
 
-  register(R, -1.3, T, -3.55, P + 0.08, { lines: ["Maple Harbor", "2 × Stamp|3.50", "Priority|76.40", "Total|79.90"] }); receipts(R, -0.92, T, -3.7, P - 0.15); terminal(R,"$79.90",()=>cardReader(k, -0.98, T, -3.12, 0.2)); 
-  handCard(R,.61,T,-3.04,"Cash or card",{w:.185,rot:-.13});
-  imprint(k.pieces[k.pieces.length-2],R.pic(.185,.075,plaque("Cash or card",PK,"#fff4dd",{size:.54,border:"#c9b285",worn:.02}),1480));
-  handCard(R, -0.657, T, -2.98, "Pickup\nPhoto ID", { w: 0.15, rot: 0.14 });
-  imprint(k.pieces[k.pieces.length-2],R.pic(.15,.095,(g,w,h)=>{
+  yield; register(R, -1.3, T, -3.55, P + 0.08, { lines: ["Maple Harbor", "2 × Stamp|3.50", "Priority|76.40", "Total|79.90"] }); yield; receipts(R, -0.92, T, -3.7, P - 0.15); yield; terminal(R,"$79.90",()=>cardReader(k, -0.98, T, -3.12, 0.2)); 
+  yield; handCard(R,.61,T,-3.04,"Cash or card",{w:.185,rot:-.13});
+  yield; imprint(k.pieces[k.pieces.length-2],R.pic(.185,.075,plaque("Cash or card",PK,"#fff4dd",{size:.54,border:"#c9b285",worn:.02}),1480));
+  yield; handCard(R, -0.657, T, -2.98, "Pickup\nPhoto ID", { w: 0.15, rot: 0.14 });
+  yield; imprint(k.pieces[k.pieces.length-2],R.pic(.15,.095,(g,w,h)=>{
     g.fillStyle="#fcf5e1";g.fillRect(0,0,w,h);
     g.fillStyle=PK;g.fillRect(0,0,w,h*.436);
     g.fillStyle="#fff";g.textBaseline="middle";g.textAlign="center";
     fit(g,"PICKUP",w*.5,h*.224,w*.867,h*.246,SANS,"700");
     g.fillStyle=GR;fit(g,"Show photo ID",w*.5,h*.706,w*.887,h*.289,SANS,"700");
   },1710));
-  radio(k, -3.25, T, -3.72, P + 0.4, hex("#7a8f86")); tapeGun(k, 1.68, T, -3.62, 0.5); cable(k, [2.62, T + 0.02, -3.43], [2.9, T - 0.3, -3.96], 0.05); monitor(k, 1.3, T, -3.55, P + 0.25, { w: 0.44, up: 0.1 }); letterPile(k, -2.62, T, -3.05, 0.26, 4, 7); sent(R, "wrapped", -1.96, T, -3.22, 0.34, 0.2, 0.26, 0.24, 1, lab); sent(R, "mailer", -1.98, T + 0.202, -3.23, 0.24, 0.035, 0.18, 0.5, 5, lab);
+  yield; radio(k, -3.25, T, -3.72, P + 0.4, hex("#7a8f86")); yield; tapeGun(k, 1.68, T, -3.62, 0.5); yield; cable(k, [2.62, T + 0.02, -3.43], [2.9, T - 0.3, -3.96], 0.05); yield; monitor(k, 1.3, T, -3.55, P + 0.25, { w: 0.44, up: 0.1 }); yield; letterPile(k, -2.62, T, -3.05, 0.26, 4, 7); yield; sent(R, "wrapped", -1.96, T, -3.22, 0.34, 0.2, 0.26, 0.24, 1, lab); yield; sent(R, "mailer", -1.98, T + 0.202, -3.23, 0.24, 0.035, 0.18, 0.5, 5, lab);
   // rubber stamps on their pads, a tray with forms, the sheet of stamps somebody is choosing from
-  for (const [x, z, a, c] of [[0.92, -3.1, 0.1, RED], [1.06, -3.14, -0.25, hex("#7a2f22")]] as [number, number, number, RGB][]) k.at(x, T, z, a, () => { k.box("lacquer", 0, 0, 0, 0.11, 0.022, 0.08, { tint: IRON, lm: 3, bevel: 0.006 }); k.box("oak", 0, 0.022, 0, 0.05, 0.03, 0.05, { tint: OAK, lm: 2, bevel: 0.004 }); k.lathe("lacquer", 0, 0.052, 0, [[0.011, 0], [0.01, 0.03], [0.02, 0.05], [0.021, 0.07], [0, 0.08]], 14, { tint: c, lm: 2 }); });
-  const F6=R.pic(.21,.297,customs,1360,"customs");
-  papers(k,.4,T,-3.5,P+.18,4,{pic:F6,seed:5});
-  papers(k,.065,T,-3.038,.105,1,{pic:F6,seed:8});
-  papers(k,-.187,T,-3.04,-.11,1,{w:.124,h:.223,pic:R.pic(.124,.223,receipt,2050),seed:6});
-  papers(k,2.24,T,-2.946,-.065,1,{w:.19,h:.124,pic:R.pic(.19,.124,notice("Pickup notice",["Photo ID required","Signature  __________"],{band:PK,bg:"#ffe3db"}),1180),seed:2});
-  k.tube("lacquer",[[.221,T+.0045,-2.953],[.306,T+.0045,-3.074]],.0042,7,{tint:NAVY,lm:1});
-  k.tube("brass",[[.221,T+.0045,-2.953],[.215,T+.0045,-2.944]],t=>.004-.0034*t,7,{tint:BRASS,lm:1});
-  k.tube("brass",[[.294,T+.0045,-3.057],[.296,T+.0045,-3.06]],.0046,7,{tint:BRASS,lm:1});
-  trays(k,-2.28,T,-3.62,P+.05,2,BRONZE); papers(k,-2.28,T+.1005,-3.62,P+.05,3,{pic:F6});
-  pens(k,.72,T,-3.78,NAVY,7); deskThings(k,.605,T,-3.78,P,["stapler"],NAVY);
-  k.at(-.588,T,-3.287,-.045,()=>{
+  yield; for (const [x, z, a, c] of [[0.92, -3.1, 0.1, RED], [1.06, -3.14, -0.25, hex("#7a2f22")]] as [number, number, number, RGB][]) k.at(x, T, z, a, () => { k.box("lacquer", 0, 0, 0, 0.11, 0.022, 0.08, { tint: IRON, lm: 3, bevel: 0.006 }); k.box("oak", 0, 0.022, 0, 0.05, 0.03, 0.05, { tint: OAK, lm: 2, bevel: 0.004 }); k.lathe("lacquer", 0, 0.052, 0, [[0.011, 0], [0.01, 0.03], [0.02, 0.05], [0.021, 0.07], [0, 0.08]], 14, { tint: c, lm: 2 }); });
+  yield; const F6=R.pic(.21,.297,customs,1360,"customs");
+  yield; papers(k,.4,T,-3.5,P+.18,4,{pic:F6,seed:5});
+  yield; papers(k,.065,T,-3.038,.105,1,{pic:F6,seed:8});
+  yield; papers(k,-.187,T,-3.04,-.11,1,{w:.124,h:.223,pic:R.pic(.124,.223,receipt,2050),seed:6});
+  yield; papers(k,2.24,T,-2.946,-.065,1,{w:.19,h:.124,pic:R.pic(.19,.124,notice("Pickup notice",["Photo ID required","Signature  __________"],{band:PK,bg:"#ffe3db"}),1180),seed:2});
+  yield; k.tube("lacquer",[[.221,T+.0045,-2.953],[.306,T+.0045,-3.074]],.0042,7,{tint:NAVY,lm:1});
+  yield; k.tube("brass",[[.221,T+.0045,-2.953],[.215,T+.0045,-2.944]],t=>.004-.0034*t,7,{tint:BRASS,lm:1});
+  yield; k.tube("brass",[[.294,T+.0045,-3.057],[.296,T+.0045,-3.06]],.0046,7,{tint:BRASS,lm:1});
+  yield; trays(k,-2.28,T,-3.62,P+.05,2,BRONZE); yield; papers(k,-2.28,T+.1005,-3.62,P+.05,3,{pic:F6});
+  yield; pens(k,.72,T,-3.78,NAVY,7); yield; deskThings(k,.605,T,-3.78,P,["stapler"],NAVY);
+  yield; k.at(-.588,T,-3.287,-.045,()=>{
     k.box("oak",0,0,0,.47,.02,.082,{tint:SHELF,lm:6,bevel:.004});
     k.box("brass",0,.02,0,.456,.291,.012,{tint:BRASS,lm:8,skip:"b"});
     k.rect("pic",[-.222,.026,.0068],[.444,0,0],[0,.279,0],{pic:R.pic(.444,.279,rates,1490),lm:8,noCast:true});
   });
-  papers(k, -.42, T, -3.02, -.085, 2, { w: 0.2, h: 0.15, seed: 3, pic: R.pic(0.2, 0.15, (g, a, b) => { g.fillStyle = "#fbf8ee"; g.fillRect(0, 0, a, b); const Q = issues; for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { if (j === 0 && i > 2) { g.fillStyle = "#e9e2d0"; g.fillRect(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305), a * 0.16, b * 0.27); continue; } g.save(); g.translate(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305)); g.beginPath(); g.rect(0, 0, a * 0.16, b * 0.27); g.clip(); Q[(i + j) % 3](g, a * 0.16, b * 0.217); g.fillStyle=GR; g.textAlign="center"; g.textBaseline="middle"; fit(g,"USA   $1.75",a*.08,b*.245,a*.16,b*.044,SANS,"800"); g.restore(); } }, 1600, "sheetlet") });
+  yield; papers(k, -.42, T, -3.02, -.085, 2, { w: 0.2, h: 0.15, seed: 3, pic: R.pic(0.2, 0.15, (g, a, b) => { g.fillStyle = "#fbf8ee"; g.fillRect(0, 0, a, b); const Q = issues; for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { if (j === 0 && i > 2) { g.fillStyle = "#e9e2d0"; g.fillRect(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305), a * 0.16, b * 0.27); continue; } g.save(); g.translate(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305)); g.beginPath(); g.rect(0, 0, a * 0.16, b * 0.27); g.clip(); Q[(i + j) % 3](g, a * 0.16, b * 0.217); g.fillStyle=GR; g.textAlign="center"; g.textBaseline="middle"; fit(g,"USA   $1.75",a*.08,b*.245,a*.16,b*.044,SANS,"800"); g.restore(); } }, 1600, "sheetlet") });
   // the scales, with somebody's box on them
-  k.box("lacquer", 2.2, T, -3.3, 0.5, 0.06, 0.42, { tint: [0.78, 0.78, 0.76], lm: 7, bevel: 0.012 }); k.box("brushed", 2.2, T + 0.06, -3.3, 0.46, 0.014, 0.38, { tint: [0.7, 0.7, 0.7], lm: 8, bevel: 0.005 }); sent(R, "box", 2.2, T + 0.074, -3.3, 0.38, 0.25, 0.29, 0.08, 7, lab); board(k, "lacquer", [[2.62, T, -3.42], [2.62, T + 0.24, -3.42]], [1, 0, 0], 0.04, 0.02, { tint: [0.6, 0.6, 0.6], lm: 2 }); k.box("lacquer", 2.62, T + 0.22, -3.41, 0.24, 0.1, 0.03, { tint: IRON, lm: 4, bevel: 0.006, skip: "" }); for (const s of [1, -1]) k.rect("pic-lit", [2.62 - s * 0.1, T + 0.235, -3.41 + s * 0.0156], [s * 0.2, 0, 0], [0, 0.07, 0], { pic: R.pic(0.2, 0.07, (g, a, b) => { g.fillStyle = "#101512"; g.fillRect(0, 0, a, b); g.fillStyle = "#c6f56a"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "3 lb 4 oz", a / 2, b * 0.54, a * 0.86, b * 0.7, "monospace", "700"); }, 700, "weight"), lm: 0.4, noCast: true });
-  k.rect("pic", [2.12,T+.011,-3.089], [.16,0,0], [0,.038,0], {
+  yield; k.box("lacquer", 2.2, T, -3.3, 0.5, 0.06, 0.42, { tint: [0.78, 0.78, 0.76], lm: 7, bevel: 0.012 }); k.box("brushed", 2.2, T + 0.06, -3.3, 0.46, 0.014, 0.38, { tint: [0.7, 0.7, 0.7], lm: 8, bevel: 0.005 }); yield; sent(R, "box", 2.2, T + 0.074, -3.3, 0.38, 0.25, 0.29, 0.08, 7, lab); yield; board(k, "lacquer", [[2.62, T, -3.42], [2.62, T + 0.24, -3.42]], [1, 0, 0], 0.04, 0.02, { tint: [0.6, 0.6, 0.6], lm: 2 }); k.box("lacquer", 2.62, T + 0.22, -3.41, 0.24, 0.1, 0.03, { tint: IRON, lm: 4, bevel: 0.006, skip: "" }); for (const s of [1, -1]) k.rect("pic-lit", [2.62 - s * 0.1, T + 0.235, -3.41 + s * 0.0156], [s * 0.2, 0, 0], [0, 0.07, 0], { pic: R.pic(0.2, 0.07, (g, a, b) => { g.fillStyle = "#101512"; g.fillRect(0, 0, a, b); g.fillStyle = "#c6f56a"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "3 lb 4 oz", a / 2, b * 0.54, a * 0.86, b * 0.7, "monospace", "700"); }, 700, "weight"), lm: 0.4, noCast: true });
+  yield; k.rect("pic", [2.12,T+.011,-3.089], [.16,0,0], [0,.038,0], {
     pic:R.pic(.16,.038,plaque("3 lb 4 oz","#161e1e","#d5e791",{font:"monospace",size:.75,border:null,worn:0}),890),lm:4,noCast:true
   });
   // postcards in a turning stand
-  k.lathe("steel", 3.15, T, -3.2, [[0.09, 0], [0.09, 0.01], [0.012, 0.02], [0.009, 0.5], [0.014, 0.51], [0, 0.52]], 18, { tint: IRON, lm: 3 }); const V = [card, coast, card2].map((q, i) => R.pic(0.15, 0.105, q, 640, "pc" + i)); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) k.at(3.15, T + 0.08 + j * 0.145, -3.2, (i * P) / 2 + 0.4, () => { k.grid("pic", [[[-0.06, 0, 0.077], [0.06, 0, 0.077]], [[-0.06, 0.095, 0.064], [0.06, 0.095, 0.064]]], { pic: V[(i + j) % 3], lm: 6 }); k.grid("linen", [[[0.06, 0, 0.076], [-0.06, 0, 0.076]], [[0.06, 0.095, 0.063], [-0.06, 0.095, 0.063]]], { tint: WHITE, lm: 3 }); k.box("steel", 0,-.004,.04,.008,.004,.064,{tint:IRON,lm:1,skip:""}); k.box("steel", 0, -0.004, 0.075, 0.13, 0.004, 0.016, { tint: IRON, lm: 1, skip: "" }); });
-  pot(k, -3.2, -3.1, 0.075, 0.12, STONE, { y:T,mat:"gloss" }); fern(k, -3.2, T + 0.11, -3.1, 0.2, 7); cup(k, -0.62, T, -3.62, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }); soft(k, "lacquer", -0.3, T, -3.72, 0.14, 0.07, 0.07, { tint: RED, lm: 4, e: 0.5 });
+  yield; k.lathe("steel", 3.15, T, -3.2, [[0.09, 0], [0.09, 0.01], [0.012, 0.02], [0.009, 0.5], [0.014, 0.51], [0, 0.52]], 18, { tint: IRON, lm: 3 }); const V = [card, coast, card2].map((q, i) => R.pic(0.15, 0.105, q, 640, "pc" + i)); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) k.at(3.15, T + 0.08 + j * 0.145, -3.2, (i * P) / 2 + 0.4, () => { k.grid("pic", [[[-0.06, 0, 0.077], [0.06, 0, 0.077]], [[-0.06, 0.095, 0.064], [0.06, 0.095, 0.064]]], { pic: V[(i + j) % 3], lm: 6 }); k.grid("linen", [[[0.06, 0, 0.076], [-0.06, 0, 0.076]], [[0.06, 0.095, 0.063], [-0.06, 0.095, 0.063]]], { tint: WHITE, lm: 3 }); k.box("steel", 0,-.004,.04,.008,.004,.064,{tint:IRON,lm:1,skip:""}); k.box("steel", 0, -0.004, 0.075, 0.13, 0.004, 0.016, { tint: IRON, lm: 1, skip: "" }); });
+  yield; pot(k, -3.2, -3.1, 0.075, 0.12, STONE, { y:T,mat:"gloss" }); yield; fern(k, -3.2, T + 0.11, -3.1, 0.2, 7); yield; cup(k, -0.62, T, -3.62, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }); yield; soft(k, "lacquer", -0.3, T, -3.72, 0.14, 0.07, 0.07, { tint: RED, lm: 4, e: 0.5 });
 }
 /** A bag of canvas for the post on its frame with wheels, letters up to its rim, a word on it. */
 function mailbag(R: Parameters<RoomSpec["build"]>[0], x: number, z: number, rot: number, word: string, ink: string) { const { k } = R, S = { tint: [0.55, 0.57, 0.56] as RGB, lm: 3 }, w = 0.62, d = 0.48, h = 0.86, C: RGB = hex("#cfc3a4"); k.at(x, 0, z, rot, () => { for (const a of [-1, 1]) for (const b of [-1, 1]) { k.tube("steel", [[a * w / 2, 0.06, b * d / 2], [a * w / 2, h, b * d / 2]], 0.012, 7, S); soft(k, "rubber", a * w / 2, 0, b * d / 2, 0.035, 0.07, 0.07, { tint: [0.04, 0.04, 0.04], lm: 1, e: 1, seg: 9, rows: 6 }); } for (const y of [0.1, h]) { for (const b of [-1, 1]) k.tube("steel", [[-w / 2, y, b * d / 2], [w / 2, y, b * d / 2]], 0.011, 7, S); for (const a of [-1, 1]) k.tube("steel", [[a * w / 2, y, -d / 2], [a * w / 2, y, d / 2]], 0.011, 7, S); }

@@ -36,51 +36,51 @@ const marker = (t: string): Draw => (g, w, h) => { g.fillStyle = "#c79a6a"; g.fi
 
 export const apartments: RoomSpec = {
   id: "apartments", face: "n", h: 3.6, views: { front: 30, left: 24, back: 45, right: 45 }, people, day: 13, exposure: 5.35, outside: 1.85, deep: -0.35, polish: 1.24,
-  build(R) {
+  *build(R) {
     const { k,h }=R, inn=entrance(R,{frame:LIME,leaf:DEEP,h:2.5,mat:hex("#8a6a4a")});
-    const hall=hex("#899b99"), putty=hex("#ded3c1");
-    const L={tint:putty,mat:"plaster",skirt:{h:.143,tint:TRIM},crown:TRIM};
-    const back=[{x:11.3,y:1.12,w:3.2,h:1.65},{x:16.35,y:1.12,w:1.55,h:1.65}];
-    const left=[2.2,9.6].map(x=>({x,y:.85,w:1.7,h:2}));
-    const right=[{x:1.7,y:.45,w:2.1,h:2.2},{x:11.35,y:.85,w:1.7,h:2}];
-    const front=[1.2,4.5,14.9].map(x=>({x,y:.75,w:1.9,h:2.1}));
-    wall(R,"back",back,L);wall(R,"left",left,{...L,mat:"beadboard",tint:hall});wall(R,"right",right,L);wall(R,"front",[inn,...front],L);
-    for(const [side,holes] of [["left",left],["right",right],["back",back],["front",front]] as const)
+    yield; const hall=hex("#899b99"), putty=hex("#ded3c1");
+    yield; const L={tint:putty,mat:"plaster",skirt:{h:.143,tint:TRIM},crown:TRIM};
+    yield; const back=[{x:11.3,y:1.12,w:3.2,h:1.65},{x:16.35,y:1.12,w:1.55,h:1.65}];
+    yield; const left=[2.2,9.6].map(x=>({x,y:.85,w:1.7,h:2}));
+    yield; const right=[{x:1.7,y:.45,w:2.1,h:2.2},{x:11.35,y:.85,w:1.7,h:2}];
+    yield; const front=[1.2,4.5,14.9].map(x=>({x,y:.75,w:1.9,h:2.1}));
+    yield; wall(R,"back",back,L);wall(R,"left",left,{...L,mat:"beadboard",tint:hall});wall(R,"right",right,L);wall(R,"front",[inn,...front],L);
+    yield; for(const [side,holes] of [["left",left],["right",right],["back",back],["front",front]] as const)
       for(const q of holes)sash(R,side,q,{pairs:q.w>2.5?3:q.w>1.55?2:1});
-    stairs(R);
-    ceiling(R,{mat:"pressedTin",tint:hex("#d4cebf"),lm:10});
-    overhead(R);
+    yield; stairs(R);
+    yield; ceiling(R,{mat:"pressedTin",tint:hex("#d4cebf"),lm:10});
+    yield; yield* overhead(R);
     // Both sides of the wall along the landing.
-    const X = 0.2, Z0 = -7, run = 8.5, W0 = 2.22, gap: [number, number][] = [[0.016, 0], [0.016, 0.126], [0.006, 0.14], [0, 0.14]]; k.at(-3 + X, 0, 7, P / 2, () => { strip(k, "plaster", 14, 0, h, [{ x: 14 - run - W0, y: 0, w: W0, h: 2.62 }], { tint: putty, lm: 13 }); for (const [a, b] of [[0, 14 - run - W0], [14 - run, 14]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], gap, { tint: TRIM, lm: 5 }); }); k.at(-3 - X, 0, Z0, -P / 2, () => { strip(k, "beadboard", 14, 0, h, [{ x: run, y: 0, w: W0, h: 2.62 }], { tint: hall, lm: 13 }); for (const [a, b] of [[0, run], [run + W0, 14]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], gap, { tint: TRIM, lm: 5 }); });
-    k.rect("lacquer", [-3.2, 0, 1.5], [0.4, 0, 0], [0, 2.62, 0], { tint: LIME, lm: 10 }); k.rect("lacquer", [-2.8, 0, 3.72], [-0.4, 0, 0], [0, 2.62, 0], { tint: LIME, lm: 10 }); k.rect("lacquer", [-3.2, 2.62, 1.5], [0.4, 0, 0], [0, 0, W0], { tint: LIME, lm: 10 }); R.tall.push([-3.2, -7, -2.8, 1.5]); doorway(R); bedroom(R);
-    landing(R);flat(R);
+    yield; const X = 0.2, Z0 = -7, run = 8.5, W0 = 2.22, gap: [number, number][] = [[0.016, 0], [0.016, 0.126], [0.006, 0.14], [0, 0.14]]; k.at(-3 + X, 0, 7, P / 2, () => { strip(k, "plaster", 14, 0, h, [{ x: 14 - run - W0, y: 0, w: W0, h: 2.62 }], { tint: putty, lm: 13 }); for (const [a, b] of [[0, 14 - run - W0], [14 - run, 14]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], gap, { tint: TRIM, lm: 5 }); }); k.at(-3 - X, 0, Z0, -P / 2, () => { strip(k, "beadboard", 14, 0, h, [{ x: run, y: 0, w: W0, h: 2.62 }], { tint: hall, lm: 13 }); for (const [a, b] of [[0, run], [run + W0, 14]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], gap, { tint: TRIM, lm: 5 }); });
+    yield; k.rect("lacquer", [-3.2, 0, 1.5], [0.4, 0, 0], [0, 2.62, 0], { tint: LIME, lm: 10 }); k.rect("lacquer", [-2.8, 0, 3.72], [-0.4, 0, 0], [0, 2.62, 0], { tint: LIME, lm: 10 }); k.rect("lacquer", [-3.2, 2.62, 1.5], [0.4, 0, 0], [0, 0, W0], { tint: LIME, lm: 10 }); R.tall.push([-3.2, -7, -2.8, 1.5]); yield; doorway(R); yield; yield* bedroom(R);
+    yield; yield* landing(R);flat(R);
     // A few sole marks where people turn, at the stairs, the mail and the door.
-    for(const [i,[x,z]] of [[-4.01,5.599],[-4.104,-5.382],[-3.568,2.067],[-1.956,2.97],[.12,4.21]].entries())
+    yield; for(const [i,[x,z]] of [[-4.01,5.599],[-4.104,-5.382],[-3.568,2.067],[-1.956,2.97],[.12,4.21]].entries())
       grimeOn(k,"scuff",x,0,z,.528,.423,{seed:i+7,k:.64});
-    grimeOn(k,"rub",-2.997,.012,2.576,.355,1.46,{seed:12,k:.69});
-    grimeOn(k,"ring",4.513,.76,-1.167,.092,.092,{seed:13,k:.62});
-    fan(R,4.4,.4,{blades:AGED,drop:.55});
-    deskFinishes(R,{drain:true});
+    yield; grimeOn(k,"rub",-2.997,.012,2.576,.355,1.46,{seed:12,k:.69});
+    yield; grimeOn(k,"ring",4.513,.76,-1.167,.092,.092,{seed:13,k:.62});
+    yield; fan(R,4.4,.4,{blades:AGED,drop:.55});
+    yield; deskFinishes(R,{drain:true});
   },
 };
 
-function landing(R:RoomSet) {
+function* landing(R:RoomSet): Generator<void, void> {
   const k=R.k;
-  panelDoor(R,"back",3,DEEP,1,2.15);
-  R.wall("back",()=>{
+  yield; panelDoor(R,"back",3,DEEP,1,2.15);
+  yield; R.wall("back",()=>{
     sheetSign(R,3,1.64,.286,.145,"2C","#50432a","#fff1c8",{font:SERIF,px:1040,rim:BRASS,z:.029});
     sheetSign(R,3,2.976,1.99,.23,"Hallway · 2nd floor","#3f4e3e","#ffedd4",{font:SERIF,px:520,rim:BRASS});
     for(const x of [1.73,4.27])brassSconce(R,x,2.06,1.04);
     k.box("brass",3.74,1.24,.014,.05,.09,.028,{tint:BRASS,lm:2,bevel:.004,skip:"n"});
   });
-  k.box("wool", -7, 0, -6.35, 0.95, 0.016, 0.55, { tint: hex("#8a6a4a"), lm: 14, bevel: 0.005 }); k.rect("pic", [-7.34, 0.0167, -6.24], [0.68, 0, 0], [0, 0, -0.22], { pic: R.pic(0.68, 0.22, (g, w, h) => { g.fillStyle = "#a5835e"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a2c1e"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${h * 0.6}px ${SERIF}`; g.fillText("Welcome", w / 2, h * 0.54); }, 420), lm: 8, noCast: true });
+  yield; k.box("wool", -7, 0, -6.35, 0.95, 0.016, 0.55, { tint: hex("#8a6a4a"), lm: 14, bevel: 0.005 }); k.rect("pic", [-7.34, 0.0167, -6.24], [0.68, 0, 0], [0, 0, -0.22], { pic: R.pic(0.68, 0.22, (g, w, h) => { g.fillStyle = "#a5835e"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a2c1e"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${h * 0.6}px ${SERIF}`; g.fillText("Welcome", w / 2, h * 0.54); }, 420), lm: 8, noCast: true });
   // The cat sleeps at Rita's end of the bench.
-  bench(k, -9.35, 1.15, P / 2, 1.5, OAK, { back: true }); catAsleep(k, -9.35, 0.458, 0.9, 0.7); k.at(-9.42, 0.457, 1.6, 0.2, () => soft(k, "wool", 0, 0, 0, 0.38, 0.34, 0.13, { tint: C.madder, lm: 9, e: 0.5, ev: 0.5, seg: 22, rows: 9, at: (p) => [p[0], p[1], p[2]] })); R.solids.push([-9.75, 0.35, -9.0, 1.95]);
-  k.lathe("lacquer", -8.95, 0, 2.6, [[0, 0], [0.1, 0], [0.105, 0.02], [0.095, 0.2], [0.09, 0.205], [0.088, 0.02]], 20, { tint: DEEP, lm: 7 }); rod(k, "lacquer", [[-8.85, 0.05, 2.6], [-8.72, 0.16, 2.6], [-8.66, 0.27, 2.6]], 0.012, { tint: DEEP, lm: 2, seg: 8 }); rod(k, "lacquer", [[-9.04, 0.18, 2.6], [-9.14, 0.24, 2.6], [-9.1, 0.08, 2.6], [-9.05, 0.05, 2.6]], 0.007, { tint: DEEP, lm: 1 });
-  k.at(-3.2,0,-7,-P/2,()=>mail(R));
-  bicycle(k, -3.62, -2.6, -P / 2, hex("#933e34"), { lean: -0.06 }); R.solids.push([-3.95, -3.5, -3.2, -1.7]);
-  for(const z of [2.4,-3.2])milkPendant(R,-6.6,2.35,z,1.12,12);
-  neighbors(R);
+  yield; bench(k, -9.35, 1.15, P / 2, 1.5, OAK, { back: true }); yield; catAsleep(k, -9.35, 0.458, 0.9, 0.7); k.at(-9.42, 0.457, 1.6, 0.2, () => soft(k, "wool", 0, 0, 0, 0.38, 0.34, 0.13, { tint: C.madder, lm: 9, e: 0.5, ev: 0.5, seg: 22, rows: 9, at: (p) => [p[0], p[1], p[2]] })); R.solids.push([-9.75, 0.35, -9.0, 1.95]);
+  yield; k.lathe("lacquer", -8.95, 0, 2.6, [[0, 0], [0.1, 0], [0.105, 0.02], [0.095, 0.2], [0.09, 0.205], [0.088, 0.02]], 20, { tint: DEEP, lm: 7 }); yield; rod(k, "lacquer", [[-8.85, 0.05, 2.6], [-8.72, 0.16, 2.6], [-8.66, 0.27, 2.6]], 0.012, { tint: DEEP, lm: 2, seg: 8 }); yield; rod(k, "lacquer", [[-9.04, 0.18, 2.6], [-9.14, 0.24, 2.6], [-9.1, 0.08, 2.6], [-9.05, 0.05, 2.6]], 0.007, { tint: DEEP, lm: 1 });
+  yield; k.at(-3.2,0,-7,-P/2,()=>mail(R));
+  yield; bicycle(k, -3.62, -2.6, -P / 2, hex("#933e34"), { lean: -0.06 }); R.solids.push([-3.95, -3.5, -3.2, -1.7]);
+  yield; for(const z of [2.4,-3.2])milkPendant(R,-6.6,2.35,z,1.12,12);
+  yield; neighbors(R);
 }
 
 function flat(R:RoomSet) {
@@ -166,11 +166,11 @@ function flat(R:RoomSet) {
   milkPendant(R,8.2,2.4,-1.5,.78,5);
 }
 
-function overhead(R:RoomSet) {
+function* overhead(R:RoomSet): Generator<void, void> {
   const { k,h }=R;
-  const C: RGB = hex("#f1ebdc"), X = 1.4, Z = -0.4; k.lathe("plaster", X, h - 0.052, Z, [[0.0, 0.0], [0.07, 0.0], [0.09, 0.012], [0.1, 0.03], [0.2, 0.026], [0.22, 0.012], [0.25, 0.012], [0.27, 0.03], [0.36, 0.034], [0.38, 0.022], [0.41, 0.022], [0.43, 0.05]].map(([r, y]): [number, number] => [Math.max(0.0005, r), y]), 40, { tint: C, lm: 12, flip: false, noCast: true }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * P; soft(k, "plaster", X + Math.cos(a) * 0.155, h - 0.05, Z + Math.sin(a) * 0.155, 0.055, 0.03, 0.055, { tint: C, lm: 4, e: 0.9, seg: 10, rows: 6, noCast: true }); }
+  yield; const C: RGB = hex("#f1ebdc"), X = 1.4, Z = -0.4; k.lathe("plaster", X, h - 0.052, Z, [[0.0, 0.0], [0.07, 0.0], [0.09, 0.012], [0.1, 0.03], [0.2, 0.026], [0.22, 0.012], [0.25, 0.012], [0.27, 0.03], [0.36, 0.034], [0.38, 0.022], [0.41, 0.022], [0.43, 0.05]].map(([r, y]): [number, number] => [Math.max(0.0005, r), y]), 40, { tint: C, lm: 12, flip: false, noCast: true }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * P; soft(k, "plaster", X + Math.cos(a) * 0.155, h - 0.05, Z + Math.sin(a) * 0.155, 0.055, 0.03, 0.055, { tint: C, lm: 4, e: 0.9, seg: 10, rows: 6, noCast: true }); }
   // Crown molding around the living room.
-  const M: [number, number][] = [[0.11, 0], [0.11, -0.018], [0.075, -0.035], [0.05, -0.075], [0.018, -0.1], [0.018, -0.12], [0, -0.12]], O: [number, number][] = [[-2.8, -2.84], [-2.8, 6.99], [6.43, 6.99], [6.43, -0.2], [9.99, -0.2], [9.99, -2.84], [-2.8, -2.84]]; for (let i = 0; i + 1 < O.length; i++) k.extrude("plaster", [O[i][0], h, O[i][1]], [O[i + 1][0], h, O[i + 1][1]], M, { tint: C, lm: 6, noCast: true });
+  yield; const M: [number, number][] = [[0.11, 0], [0.11, -0.018], [0.075, -0.035], [0.05, -0.075], [0.018, -0.1], [0.018, -0.12], [0, -0.12]], O: [number, number][] = [[-2.8, -2.84], [-2.8, 6.99], [6.43, 6.99], [6.43, -0.2], [9.99, -0.2], [9.99, -2.84], [-2.8, -2.84]]; for (let i = 0; i + 1 < O.length; i++) k.extrude("plaster", [O[i][0], h, O[i][1]], [O[i + 1][0], h, O[i + 1][1]], M, { tint: C, lm: 6, noCast: true });
 }
 
 const rent=notice("Apartment 2B",[
@@ -226,20 +226,20 @@ function doorway(R:RoomSet){
 }
 
 // The single bedroom with a wrapped mattress against the wall.
-function bedroom(R: RoomSet) {
+function* bedroom(R: RoomSet): Generator<void, void> {
   const k = R.k, X = 6.43, T = 0.14, Z = -0.2, L = 7 - Z, D = { x: 3.2, y: 0, w: 0.9, h: 2.12 }, q = { tint: hex("#c1c5b7"), lm: 13 }, S: [number, number][] = [[0.016, 0], [0.016, 0.088], [0.006, 0.1], [0, 0.1]], N = 10 - X;
-  const foot = (len: number, at?: { x: number; w: number }) => { for (const [a, b] of at ? [[0, at.x - 0.08], [at.x + at.w + 0.08, len]] : [[0, len]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], S, { tint: TRIM, lm: 5 }); }, frame = (x: number) => { for (const u of [x - 0.04, x + D.w + 0.04]) k.box("lacquer", u, 0, 0.01, 0.08, D.h + 0.08, 0.02, { tint: TRIM, lm: 7, bevel: 0.005, skip: "nb" }); k.box("lacquer", x + D.w / 2, D.h, 0.012, D.w + 0.16, 0.08, 0.024, { tint: TRIM, lm: 7, bevel: 0.005, skip: "n" }); };
-  k.at(X, 0, Z, -P / 2, () => { strip(k, "plaster", L, 0, R.h, [D], q); foot(L, D); frame(D.x); socket(k, D.x + D.w + 0.28, 1.2, "switch"); socket(k, 1.9, 0.35); socket(k, 1.75, 0.35, "data"); socket(k, 5.6, 0.35); });
-  k.tube("lacquer", [[X - 0.05, 0.002, Z + 0.1], [X - 0.05, R.h - 0.002, Z + 0.1]], 0.036, 12, { tint: [0.035, 0.035, 0.037], lm: 5 }); for (const y of [0.5, 1.9, 3.2]) k.box("steel", X - 0.045, y, Z + 0.1, 0.092, 0.035, 0.092, { tint: [0.05, 0.05, 0.052], lm: 2, bevel: 0.004, skip: "" });
-  k.at(X + T, 0, 7, P / 2, () => { const E = { ...D, x: L - D.x - D.w }; strip(k, "plaster", L, 0, R.h, [E], q); foot(L, E); frame(E.x); socket(k, E.x - 0.3, 1.2, "switch"); });
-  k.rect("lacquer", [X, 0, Z + D.x], [T, 0, 0], [0, D.h, 0], { tint: TRIM, lm: 9 }); k.rect("lacquer", [X + T, 0, Z + D.x + D.w], [-T, 0, 0], [0, D.h, 0], { tint: TRIM, lm: 9 }); k.rect("lacquer", [X, D.h, Z + D.x], [T, 0, 0], [0, 0, D.w], { tint: TRIM, lm: 9 }); k.box("oak", X + T / 2, 0, Z + D.x + D.w / 2, T + 0.02, 0.01, D.w, { tint: mul(OAK, 0.8), lm: 8, skip: "b" });
-  k.at(X + T + 0.03, 0.01, Z + D.x + D.w - 0.02, -0.12, () => leaf(k, D.w - 0.05, D.h - 0.03, LIME, false));
+  yield; const foot = (len: number, at?: { x: number; w: number }) => { for (const [a, b] of at ? [[0, at.x - 0.08], [at.x + at.w + 0.08, len]] : [[0, len]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], S, { tint: TRIM, lm: 5 }); }, frame = (x: number) => { for (const u of [x - 0.04, x + D.w + 0.04]) k.box("lacquer", u, 0, 0.01, 0.08, D.h + 0.08, 0.02, { tint: TRIM, lm: 7, bevel: 0.005, skip: "nb" }); k.box("lacquer", x + D.w / 2, D.h, 0.012, D.w + 0.16, 0.08, 0.024, { tint: TRIM, lm: 7, bevel: 0.005, skip: "n" }); };
+  yield; k.at(X, 0, Z, -P / 2, () => { strip(k, "plaster", L, 0, R.h, [D], q); foot(L, D); frame(D.x); socket(k, D.x + D.w + 0.28, 1.2, "switch"); socket(k, 1.9, 0.35); socket(k, 1.75, 0.35, "data"); socket(k, 5.6, 0.35); });
+  yield; k.tube("lacquer", [[X - 0.05, 0.002, Z + 0.1], [X - 0.05, R.h - 0.002, Z + 0.1]], 0.036, 12, { tint: [0.035, 0.035, 0.037], lm: 5 }); for (const y of [0.5, 1.9, 3.2]) k.box("steel", X - 0.045, y, Z + 0.1, 0.092, 0.035, 0.092, { tint: [0.05, 0.05, 0.052], lm: 2, bevel: 0.004, skip: "" });
+  yield; k.at(X + T, 0, 7, P / 2, () => { const E = { ...D, x: L - D.x - D.w }; strip(k, "plaster", L, 0, R.h, [E], q); foot(L, E); frame(E.x); socket(k, E.x - 0.3, 1.2, "switch"); });
+  yield; k.rect("lacquer", [X, 0, Z + D.x], [T, 0, 0], [0, D.h, 0], { tint: TRIM, lm: 9 }); k.rect("lacquer", [X + T, 0, Z + D.x + D.w], [-T, 0, 0], [0, D.h, 0], { tint: TRIM, lm: 9 }); k.rect("lacquer", [X, D.h, Z + D.x], [T, 0, 0], [0, 0, D.w], { tint: TRIM, lm: 9 }); k.box("oak", X + T / 2, 0, Z + D.x + D.w / 2, T + 0.02, 0.01, D.w, { tint: mul(OAK, 0.8), lm: 8, skip: "b" });
+  yield; k.at(X + T + 0.03, 0.01, Z + D.x + D.w - 0.02, -0.12, () => leaf(k, D.w - 0.05, D.h - 0.03, LIME, false));
   // Leave the passage to the bath open.
-  R.solids.push([6.578,3.862,7.45,4.016]);
-  k.at(X, 0, Z + T, 0, () => { strip(k, "plaster", N, 0, R.h, [], q); foot(N); });
-  k.at(10, 0, Z, P, () => { strip(k, "plaster", N, 0, R.h, [], q); foot(N); });
-  k.rect("beadboard", [X, 0, Z], [0, 0, T], [0, R.h, 0], q);
-  for (const b of [[X, Z, X + T, Z + D.x], [X, Z + D.x + D.w, X + T, 7], [X, Z, 10, Z + T]]) { R.solids.push(b); R.tall.push(b); }
-  k.at(8.2, 0, 0.16, 0, () => { soft(k, "linen", 0, 0, 0, 1.9, 1.36, 0.2, { tint: hex("#e9e6de"), lm: 13, e: 0.18, ev: 0.3, seg: 34, rows: 12 }); for (const y of [0.35, 1.0]) k.box("lacquer", 0, y, 0, 1.92, 0.03, 0.225, { tint: hex("#7d9aa8"), lm: 3, bevel: 0.004, skip: "" }); }); R.solids.push([7.2, -0.06, 9.2, 0.32]);
-  milkPendant(R,8.2,2.5,3,.75,5);
+  yield; R.solids.push([6.578,3.862,7.45,4.016]);
+  yield; k.at(X, 0, Z + T, 0, () => { strip(k, "plaster", N, 0, R.h, [], q); foot(N); });
+  yield; k.at(10, 0, Z, P, () => { strip(k, "plaster", N, 0, R.h, [], q); foot(N); });
+  yield; k.rect("beadboard", [X, 0, Z], [0, 0, T], [0, R.h, 0], q);
+  yield; for (const b of [[X, Z, X + T, Z + D.x], [X, Z + D.x + D.w, X + T, 7], [X, Z, 10, Z + T]]) { R.solids.push(b); R.tall.push(b); }
+  yield; k.at(8.2, 0, 0.16, 0, () => { soft(k, "linen", 0, 0, 0, 1.9, 1.36, 0.2, { tint: hex("#e9e6de"), lm: 13, e: 0.18, ev: 0.3, seg: 34, rows: 12 }); for (const y of [0.35, 1.0]) k.box("lacquer", 0, y, 0, 1.92, 0.03, 0.225, { tint: hex("#7d9aa8"), lm: 3, bevel: 0.004, skip: "" }); }); R.solids.push([7.2, -0.06, 9.2, 0.32]);
+  yield; milkPendant(R,8.2,2.5,3,.75,5);
 }

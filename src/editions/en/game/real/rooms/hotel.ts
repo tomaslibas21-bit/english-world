@@ -1,6 +1,6 @@
 // Harborview Hotel. Brass keys behind Olivia, a writing table by the windows and two parlors.
 import type { Spot } from "@/game/real/folk";
-import { leafShade } from "@/game/real/rooms/boughs";
+import { leaves } from "@/game/real/rooms/boughs";
 import { HARBOR as C, milkPendant, sash, brassSconce } from "../maple/in-parts";
 import { wingChair } from "../maple/in-furniture";
 import { asters, hydrangeas } from "../maple/in-garden";
@@ -83,88 +83,88 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
 /** A game of dominoes in the middle of being played. */
 function dominoes(k: Kit, x: number, y: number, z: number) { const t = (a: number, b: number, r: number, up = false) => k.at(x + a, y, z + b, r, () => k.box("gloss", 0, 0, 0, 0.024, up ? 0.046 : 0.009, up ? 0.01 : 0.048, { tint: [0.9, 0.87, 0.78], lm: 4, bevel: 0.002, skip: "b" })); for (let i = 0; i < 7; i++) t(-0.13 + i * 0.05, i % 3 === 1 ? 0.004 : 0, i % 3 === 1 ? 0 : P / 2); for (let i = 0; i < 4; i++) t(0.19, 0.036 + i * 0.05, 0); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) t(s * 0.3, -0.055 + i * 0.027, P / 2, true); }
 
-function lived(R: RoomSet) {
+function* lived(R: RoomSet): Generator<void, void> {
   const k = R.k;
-  const x = -2.85, z = 5;
-  drumTable(k, x, z, .52, .74, { mat: "boards", tint: OAK, foot: "oak" });
-  hydrangeas(k,x-.065,.74,z,1.94,1);
-  for (const i of [0,1]) k.at(x+.19,.74+i*.031,z-.245,.12-.23*i,()=>{
+  yield; const x = -2.85, z = 5;
+  yield; drumTable(k, x, z, .52, .74, { mat: "boards", tint: OAK, foot: "oak" });
+  yield; hydrangeas(k,x-.065,.74,z,1.94,1);
+  yield; for (const i of [0,1]) k.at(x+.19,.74+i*.031,z-.245,.12-.23*i,()=>{
     k.box("linen",0,0,0,.203,.031,.265,{tint:i?RED:DEEP,bevel:.003,lm:7});
     k.box("paper",.006,.004,0,.195,.023,.255,{tint:LINEN,lm:6});
   });
-  R.solids.push([x-.5,z-.5,x+.5,z+.5]);
+  yield; R.solids.push([x-.5,z-.5,x+.5,z+.5]);
   // The day's program by the door.
-  k.at(2.75, 0, 6.35, P + 0.35, () => { for (const s of [-1, 1]) k.tube("oak", [[s * 0.33, 0, 0.12], [s * 0.2, 1.62, -0.1]], 0.016, 8, { tint: OAK, lm: 3 }); k.tube("oak", [[0, 0, -0.52], [0, 1.5, -0.1]], 0.014, 8, { tint: OAK, lm: 2 }); k.box("oak", 0, 0.52, 0.075, 0.72, 0.03, 0.06, { tint: OAK, lm: 5, bevel: 0.006, skip: "" }); 
+  yield; k.at(2.75, 0, 6.35, P + 0.35, () => { for (const s of [-1, 1]) k.tube("oak", [[s * 0.33, 0, 0.12], [s * 0.2, 1.62, -0.1]], 0.016, 8, { tint: OAK, lm: 3 }); k.tube("oak", [[0, 0, -0.52], [0, 1.5, -0.1]], 0.014, 8, { tint: OAK, lm: 2 }); k.box("oak", 0, 0.52, 0.075, 0.72, 0.03, 0.06, { tint: OAK, lm: 5, bevel: 0.006, skip: "" }); 
     board(k,"oak",[[0,.551,.073],[0,1.481,-.053]],[1,0,0],.68,.019,{tint:OAK,lm:8});
     k.grid("pic",[[[-.31,.58,.0805],[.31,.58,.0805]],[[-.31,1.45,-.0374],[.31,1.45,-.0374]]],{pic:R.pic(.62,.88, (g, w, h) => { g.fillStyle = "#23302f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(230,235,230,.03)"; g.beginPath(); g.ellipse(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, w * 0.3, h * 0.05, i, 0, 7); g.fill(); } g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#f2c97a"; fit(g, "Today", w / 2, h * 0.12, w * 0.6, h * 0.15, SERIF); g.textAlign = "left"; [["6:30", "Breakfast", "#f3efe2"], ["10:30", "Harbor walk", "#f3efe2"], ["1 pm", "Lighthouse tour", "#f3efe2"], ["4 pm", "Tea by the fire", "#f0a58a"], ["6 pm", "Sunset sail", "#f3efe2"]].forEach(([a, b, c], i) => { const y = h * (0.29 + i * 0.125); g.fillStyle = "#8fc4bb"; fit(g, a, w * 0.07, y, w * 0.24, h * 0.062, HAND); g.fillStyle = c; fit(g, b, w * 0.31, y, w * 0.63, h * 0.066, HAND); }); g.strokeStyle = "rgba(243,239,226,.7)"; g.lineWidth = h * 0.005; g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(w * (0.12 + i * 0.0255), h * (0.93 + Math.sin(i * 0.8) * 0.009)); g.stroke(); }, 590), lm: 10, noCast: true }); k.box("paper", 0.2, 0.55, 0.094, 0.06, 0.011, 0.011, { tint: WHITE, lm: 1 }); }); R.solids.push([2.35, 6.0, 3.15, 6.85]);
-  asters(k,-10.45,0,-2.75,2.1,14);
-  R.solids.push([-10.8,-3.1,-10.1,-2.4]);
+  yield; asters(k,-10.45,0,-2.75,2.1,14);
+  yield; R.solids.push([-10.8,-3.1,-10.1,-2.4]);
   // the maid's cart between two rooms: fresh towels, a bag for the used ones, bottles
-  k.at(10.25, 0, -5.45, 0, () => { for (const [a, b] of [[-0.25, -0.42], [0.25, -0.42], [-0.25, 0.42], [0.25, 0.42]]) { k.tube("steel", [[a, 0.08, b], [a, 0.98, b]], 0.012, 7, { tint: [0.7, 0.68, 0.62], lm: 2 }); k.lathe("rubber", a, 0, b, [[0.02, 0], [0.04, 0.02], [0.04, 0.05], [0.015, 0.08]], 10, { tint: [0.05, 0.05, 0.05], lm: 1 }); } for (const y of [0.16, 0.54, 0.92]) k.box("oak", 0, y, 0, 0.52, 0.02, 0.88, { tint: OAK, lm: 6, bevel: 0.004, skip: "" }); for (let i = 0; i < 6; i++) k.box("wool", -0.02 + (i % 2) * 0.01, 0.56 + i * 0.05, -0.2, 0.42, 0.05, 0.32, { tint: i === 3 ? hex("#8fb0b8") : WHITE, lm: 4, bevel: 0.016, skip: "" }); for (let i = 0; i < 4; i++) k.box("wool", 0.0, 0.18 + i * 0.055, -0.16, 0.44, 0.055, 0.4, { tint: i % 2 ? LINEN : WHITE, lm: 4, bevel: 0.016, skip: "" }); for (const [a, b, c, h] of [[-0.14, -0.3, "#3f8a86", 0.22], [-0.03, -0.31, "#e6d9c0", 0.2], [0.09, -0.29, "#d8694a", 0.24]] as [number, number, string, number][]) { k.lathe("gloss", a, 0.94, b, [[0, 0], [0.034, 0], [0.036, h * 0.6], [0.014, h * 0.74], [0.014, h * 0.8]], 12, { tint: hex(c), lm: 2 }); k.box("lacquer", a, 0.94 + h * 0.8, b + 0.012, 0.022, 0.035, 0.06, { tint: WHITE, lm: 1, bevel: 0.004, skip: "" }); } for (let i = 0; i < 6; i++) k.lathe("linen", -0.1 + (i % 3) * 0.1, 0.94, 0.05 + Math.floor(i / 3) * 0.1, [[0.03, 0], [0.034, 0.05], [0.03, 0.07], [0, 0.07]], 9, { tint: WHITE, lm: 1.5 }); soft(k, "linen", 0, 0.24, 0.66, 0.44, 0.66, 0.4, { tint: [0.62, 0.56, 0.44], lm: 7, e: 0.45, ev: 0.35, seg: 20, rows: 9, at: (p, u) => [p[0], p[1], p[2] + Math.sin(u * 40) * 0.008] }); k.tube("steel", [[-0.24, 0.9, 0.46], [-0.24, 0.92, 0.88], [0.24, 0.92, 0.88], [0.24, 0.9, 0.46]], 0.01, 6, { tint: [0.7, 0.68, 0.62], lm: 1 }); }); R.solids.push([9.95, -5.95, 10.6, -4.5]);
+  yield; k.at(10.25, 0, -5.45, 0, () => { for (const [a, b] of [[-0.25, -0.42], [0.25, -0.42], [-0.25, 0.42], [0.25, 0.42]]) { k.tube("steel", [[a, 0.08, b], [a, 0.98, b]], 0.012, 7, { tint: [0.7, 0.68, 0.62], lm: 2 }); k.lathe("rubber", a, 0, b, [[0.02, 0], [0.04, 0.02], [0.04, 0.05], [0.015, 0.08]], 10, { tint: [0.05, 0.05, 0.05], lm: 1 }); } for (const y of [0.16, 0.54, 0.92]) k.box("oak", 0, y, 0, 0.52, 0.02, 0.88, { tint: OAK, lm: 6, bevel: 0.004, skip: "" }); for (let i = 0; i < 6; i++) k.box("wool", -0.02 + (i % 2) * 0.01, 0.56 + i * 0.05, -0.2, 0.42, 0.05, 0.32, { tint: i === 3 ? hex("#8fb0b8") : WHITE, lm: 4, bevel: 0.016, skip: "" }); for (let i = 0; i < 4; i++) k.box("wool", 0.0, 0.18 + i * 0.055, -0.16, 0.44, 0.055, 0.4, { tint: i % 2 ? LINEN : WHITE, lm: 4, bevel: 0.016, skip: "" }); for (const [a, b, c, h] of [[-0.14, -0.3, "#3f8a86", 0.22], [-0.03, -0.31, "#e6d9c0", 0.2], [0.09, -0.29, "#d8694a", 0.24]] as [number, number, string, number][]) { k.lathe("gloss", a, 0.94, b, [[0, 0], [0.034, 0], [0.036, h * 0.6], [0.014, h * 0.74], [0.014, h * 0.8]], 12, { tint: hex(c), lm: 2 }); k.box("lacquer", a, 0.94 + h * 0.8, b + 0.012, 0.022, 0.035, 0.06, { tint: WHITE, lm: 1, bevel: 0.004, skip: "" }); } for (let i = 0; i < 6; i++) k.lathe("linen", -0.1 + (i % 3) * 0.1, 0.94, 0.05 + Math.floor(i / 3) * 0.1, [[0.03, 0], [0.034, 0.05], [0.03, 0.07], [0, 0.07]], 9, { tint: WHITE, lm: 1.5 }); soft(k, "linen", 0, 0.24, 0.66, 0.44, 0.66, 0.4, { tint: [0.62, 0.56, 0.44], lm: 7, e: 0.45, ev: 0.35, seg: 20, rows: 9, at: (p, u) => [p[0], p[1], p[2] + Math.sin(u * 40) * 0.008] }); k.tube("steel", [[-0.24, 0.9, 0.46], [-0.24, 0.92, 0.88], [0.24, 0.92, 0.88], [0.24, 0.9, 0.46]], 0.01, 6, { tint: [0.7, 0.68, 0.62], lm: 1 }); }); R.solids.push([9.95, -5.95, 10.6, -4.5]);
   // Someone left a book open by the fire.
-  { const x = -8.15, z = -5.15; drumTable(k, x, z, 0.27, 0.42, { mat: "boards", tint: OAK, foot: "oak" }); k.at(x - 0.08, 0.42, z + 0.05, 0.5, () => { for (const s of [-1, 1]) k.grid("linen", s > 0 ? [[[0, 0.045, 0.09], [0.12, 0, 0.09]], [[0, 0.045, -0.09], [0.12, 0, -0.09]]] : [[[-0.12, 0, 0.09], [0, 0.045, 0.09]], [[-0.12, 0, -0.09], [0, 0.045, -0.09]]], { tint: RED, lm: 4 }); }); glass(k, x + 0.14, 0.42, z - 0.08, 0.034, 0.12, hex("#dfe6b0")); R.solids.push([x - 0.25, z - 0.25, x + 0.25, z + 0.25]); }
-  rubberMat(k, 0, -5.75, 4.4, 0.65); R.wall("front", () => exitSign(R, 11, 3.12, { w: 0.4 })); R.wall("right", () => { extinguisher(R, 9.85); evacuation(R, 3.1, 1.65); }); R.wall("back", () => k.at(6.9, 0, 0, 0, () => camera(k, 0, 4.1, 0.0, "barrel"))); bin(R, 10.45, -0.05 + 1.55, -P / 2, "pedal");
-  lectern(R, 3.95, -2.05 + 6.0, -P / 2 - 0.3, OAK);
+  yield; { const x = -8.15, z = -5.15; drumTable(k, x, z, 0.27, 0.42, { mat: "boards", tint: OAK, foot: "oak" }); k.at(x - 0.08, 0.42, z + 0.05, 0.5, () => { for (const s of [-1, 1]) k.grid("linen", s > 0 ? [[[0, 0.045, 0.09], [0.12, 0, 0.09]], [[0, 0.045, -0.09], [0.12, 0, -0.09]]] : [[[-0.12, 0, 0.09], [0, 0.045, 0.09]], [[-0.12, 0, -0.09], [0, 0.045, -0.09]]], { tint: RED, lm: 4 }); }); glass(k, x + 0.14, 0.42, z - 0.08, 0.034, 0.12, hex("#dfe6b0")); R.solids.push([x - 0.25, z - 0.25, x + 0.25, z + 0.25]); }
+  yield; rubberMat(k, 0, -5.75, 4.4, 0.65); R.wall("front", () => exitSign(R, 11, 3.12, { w: 0.4 })); R.wall("right", () => { extinguisher(R, 9.85); evacuation(R, 3.1, 1.65); }); R.wall("back", () => k.at(6.9, 0, 0, 0, () => camera(k, 0, 4.1, 0.0, "barrel"))); yield; bin(R, 10.45, -0.05 + 1.55, -P / 2, "pedal");
+  yield; lectern(R, 3.95, -2.05 + 6.0, -P / 2 - 0.3, OAK);
  { const x = -9.7, z = 6.75; k.lathe("lacquer", x, 0, z, [[0, 0], [0.1, 0], [0.105, 0.17], [0.06, 0.2], [0.05, 0.2]], 18, { tint: hex("#5f8a7a"), lm: 4 }); k.tube("lacquer", [[x + 0.09, 0.05, z], [x + 0.2, 0.17, z], [x + 0.27, 0.25, z]], 0.014, 8, { tint: hex("#5f8a7a"), lm: 2 }); k.tube("lacquer", [[x - 0.09, 0.05, z], [x - 0.17, 0.14, z], [x - 0.1, 0.24, z], [x + 0.03, 0.2, z]], 0.009, 7, { tint: hex("#5f8a7a"), lm: 1 }); }
 }
 
-function welcome(R: RoomSet) {
+function* welcome(R: RoomSet): Generator<void, void> {
   const k = R.k;
-  hydrangeas(k,-5.015,.38,2.26,1.44,12);
-  const x = 3.7, z = 3.15;
-  k.lathe("oak",x,0,z,[[.27,0],[.32,.42],[.32,.45],[.299,.45],[.248,.021],[0,.021]],32,{tint:OAK,lm:12,rot:true});
-  for (const y of [.056,.37]) {
+  yield; hydrangeas(k,-5.015,.38,2.26,1.44,12);
+  yield; const x = 3.7, z = 3.15;
+  yield; k.lathe("oak",x,0,z,[[.27,0],[.32,.42],[.32,.45],[.299,.45],[.248,.021],[0,.021]],32,{tint:OAK,lm:12,rot:true});
+  yield; for (const y of [.056,.37]) {
     const r = .27+y*.05/.42;
     k.lathe("steel",x,y,z,[[r,0],[r+.006,0],[r+.009,.028],[r+.003,.028]],32,{tint:BRONZE,lm:5});
   }
   // The florist's jug sits down inside the open tub.
-  hydrangeas(k,x,.021,z,3.23,32,hex("#a36167"));
-  k.lathe("soil",x,.348,z,[[.28,0],[.159,0]],32,{lm:6});
-  for (const i of [-1,1]) fern(k,x+i*.218,.348,z,.38,16+i);
-  roundShade(k,x,0,z,.35,.8);
-  R.solids.push([x-.36,z-.36,x+.36,z+.36]);
+  yield; hydrangeas(k,x,.021,z,3.23,32,hex("#a36167"));
+  yield; k.lathe("soil",x,.348,z,[[.28,0],[.159,0]],32,{lm:6});
+  yield; for (const i of [-1,1]) fern(k,x+i*.218,.348,z,.38,16+i);
+  yield; roundShade(k,x,0,z,.35,.8);
+  yield; R.solids.push([x-.36,z-.36,x+.36,z+.36]);
 }
 
 /** A few faint marks from the porter's cart and the cups. */
-function years(R: RoomSet) {
+function* years(R: RoomSet): Generator<void, void> {
   const k = R.k;
-  onFloor(k,"wheels",5.6,-1.3,6.4,1.3,.12,.7);
-  onFloor(k,"path",5.4,-1.2,7.4,1.5,.08,.7);
-  for (const [x, z, y] of [[-5, 2.4, 0.38], [7.4, 2.6, 0.38]]) onTop(k, "ring", x + 0.1, y + 0.0004, z + 0.1, 0.36, 0.36, x, 0.7); onTop(k, "hands", 0, 1.0803, -4.2, 6.4, 0.5, 0, 0.5);
+  yield; onFloor(k,"wheels",5.6,-1.3,6.4,1.3,.12,.7);
+  yield; onFloor(k,"path",5.4,-1.2,7.4,1.5,.08,.7);
+  yield; for (const [x, z, y] of [[-5, 2.4, 0.38], [7.4, 2.6, 0.38]]) onTop(k, "ring", x + 0.1, y + 0.0004, z + 0.1, 0.36, 0.36, x, 0.7); yield; onTop(k, "hands", 0, 1.0803, -4.2, 6.4, 0.5, 0, 0.5);
 }
 
 export const hotel: RoomSpec = {
   id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 14, left: 19 }, sea: { back: 15 }, people, day: 7, exposure: 4.29, deep: .01, outside: 1.3, polish: .68,
-  build(R) {
+  *build(R) {
     const { k, w, d, h } = R, lamp = (p: [number, number, number], q: number) => R.lamp(p, q), IN = [-w / 2, -d / 2, w / 2, d / 2];
-    const inn = entrance(R, { frame: LIME, leaf: DEEP, h: 2.8, mat: null });
-    const pane = (x:number) => ({x:x-.85,y:.57,w:1.7,h:3.06});
-    const sea = [1.7,3.9,6.1,15.9,18.1,20.3].map(pane), street = sea.map(q=>({...q,y:.73,h:2.9}));
-    const side = [2.4,5,7.6,10.2].map(pane);
-    const L = { mat:"plaster", tint:LIME, skirt:{h:.16,tint:C.putty}, crown:C.cream };
-    wall(R,"back",sea,L); wall(R,"front",[inn,...street],L); wall(R,"left",side,L); wall(R,"right",[],L);
-    for (const wall of ["front","left","right","back"] as const) R.wall(wall,(_,len)=>{
+    yield; const inn = entrance(R, { frame: LIME, leaf: DEEP, h: 2.8, mat: null });
+    yield; const pane = (x:number) => ({x:x-.85,y:.57,w:1.7,h:3.06});
+    yield; const sea = [1.7,3.9,6.1,15.9,18.1,20.3].map(pane), street = sea.map(q=>({...q,y:.73,h:2.9}));
+    yield; const side = [2.4,5,7.6,10.2].map(pane);
+    yield; const L = { mat:"plaster", tint:LIME, skirt:{h:.16,tint:C.putty}, crown:C.cream };
+    yield; wall(R,"back",sea,L); yield; wall(R,"front",[inn,...street],L); yield; wall(R,"left",side,L); yield; wall(R,"right",[],L);
+    yield; for (const wall of ["front","left","right","back"] as const) R.wall(wall,(_,len)=>{
       for (const [a,b] of wall==="back"?[[0,7.2],[14.8,len]]:[[0,len]]) {
         k.box("lacquer",(a+b)/2,3.8,.021,b-a,.16,.042,{tint:C.cream,lm:8,skip:"n"});
         for (const y of [3.781,3.953]) k.box("lacquer",(a+b)/2,y,.036,b-a,.031,.072,{tint:LIME,lm:8,skip:"n",bevel:.005});
       }
     });
-    for(const q of sea) sash(R,"back",q,{pairs:1});
-    for(const q of side) sash(R,"left",q,{pairs:1});
-    for(const q of street) sash(R,"front",q,{pairs:1});
+    yield; for(const q of sea) sash(R,"back",q,{pairs:1});
+    yield; for(const q of side) sash(R,"left",q,{pairs:1});
+    yield; for(const q of street) sash(R,"front",q,{pairs:1});
     // A maple outside each bank of windows. Both shadows leave the middle of the entry open.
-    for(const i of [0,3]) leafShade(R,"front",{...street[i],w:6.1},{seed:71+i,open:.42,gaps:1.66,out:1});
-    floor(R,"floorboards",{tint:hex("#644937"),rot:true});
-    const wool = (x:number,z:number,a:number,b:number,tint:RGB,y=.004) =>
+    yield; for(const i of [0,3]) yield* leaves(R,"front",{...street[i],w:6.1},{seed:71+i,open:.42,gaps:1.66,out:1});
+    yield; floor(R,"floorboards",{tint:hex("#644937"),rot:true});
+    yield; const wool = (x:number,z:number,a:number,b:number,tint:RGB,y=.004) =>
       k.rect("woolRug",[x,y,z],[a,0,0],[0,0,-b],{tint,lm:19,noCast:true});
-    wool(-1.72,7.92,3.44,11.86,hex("#5f2532"));
-    for (const s of [-1,1]) for(const [a,b] of [[1.584,.019],[1.535,.039]])
+    yield; wool(-1.72,7.92,3.44,11.86,hex("#5f2532"));
+    yield; for (const s of [-1,1]) for(const [a,b] of [[1.584,.019],[1.535,.039]])
       wool(s*a-b/2,7.92,b,11.86,hex("#b49363"),.0055);
-    ceiling(R,{tint:LIME,mat:"boards",lm:8,beams:{gap:1.1,w:.17,h:.26,tint:OAK,uneven:.13}});
-    welcome(R); years(R);
+    yield; ceiling(R,{tint:LIME,mat:"boards",lm:8,beams:{gap:1.1,w:.17,h:.26,tint:OAK,uneven:.13}});
+    yield; yield* welcome(R); yield; yield* years(R);
 
     // Dark blue boards under the old gilt letters.
-    R.wall("back", () => {
+    yield; R.wall("back", () => {
       const X0=7.25, X1=14.75;
       k.rect("beadboard",[X0,0,.02],[X1-X0,0,0],[0,h,0],{tint:hex("#213441"),lm:15});
       for (const x of [X0 - 0.05, X1 + 0.05]) k.box("oak", x, 0, 0.035, 0.1, h, 0.07, { tint: DEEP, lm: 7, bevel: 0.008, skip: "tbn", rot: true });
@@ -200,18 +200,18 @@ export const hotel: RoomSpec = {
       for (let i=0;i<3;i++) k.box("wool",13.77,T+.063*i,.29,.492,.063,.364,{tint:LINEN,lm:8,bevel:.019,skip:"b"});
       soft(k,"linen",13.77,T+.189,.29,.61,.139,.422,{tint:STONE,e:.38,ev:.6,puff:.008,lm:10});
     });
-    spots(k, -3.4, 3.4, 4.45, -6.4, -1, 6, lamp, { power: 11, up: 0.55, tint: BRONZE });
+    yield; spots(k, -3.4, 3.4, 4.45, -6.4, -1, 6, lamp, { power: 11, up: 0.55, tint: BRONZE });
     // The fluted oak desk with its brass foot.
-    const Zf = -4.0, Zb = -5.2, top = 1.08; k.box("oak", 0, top - 0.055, (Zf + Zb) / 2 + 0.02, 7.16, 0.055, 1.28, { tint: OAK, lm: 24, bevel: 0.012, skip: "" }); k.box("oak", 0, 0.1, Zb + 0.6, 6.92, top - 0.155, 1.1, { tint: mul(OAK, 0.75), lm: 7, skip: "tb" }); k.box("brass", 0, 0, Zb + 0.6, 6.86, 0.1, 1.08, { tint: mul(BRASS, 0.8), lm: 5, skip: "tb" });
-    flutes(k, [-3.5, 0.1, Zf - 0.045], [7, 0, 0], [0, top - 0.155, 0], { mat: "oak", tint: mul(OAK, 1.12), pitch: 0.07, d: 0.035, lm: 13 }); for (const s of [-1, 1]) flutes(k, [s * 3.465, 0.1, s < 0 ? Zb + 0.02 : Zf - 0.02], [0, 0, s < 0 ? 1.16 : -1.16], [0, top - 0.155, 0], { mat: "oak", tint: mul(OAK, 1.12), pitch: 0.07, d: 0.035, lm: 12 });
-    for (const y of [.098,.943]) k.box("oak",0,y,-4.002,7.02,.083,.061,{tint:mul(OAK,.84),lm:10,bevel:.006,skip:"n"});
-    for (const x of [-3.45,-1.725,0,1.725,3.45]) k.box("oak",x,.181,-4.004,.095,.762,.058,{tint:mul(OAK,.84),lm:10,bevel:.005,skip:"n",rot:true});
-    checkIn(R);
-    hydrangeas(k,-2.72,top,-4.6,2.35,13);
-    for(const x of [-3.05,3.05]) milkPendant(R,x,2.3,-4.6,1.52,11);
-    suitcase(k, 2.75, -2.45, 0.35, SEA, { h: 0.6, pull: true }); backpack(k, 3.42, -2.45, -0.5, hex("#8a6a4a")); R.solids.push([2.5, -2.65, 3.65, -2.25]);
+    yield; const Zf = -4.0, Zb = -5.2, top = 1.08; k.box("oak", 0, top - 0.055, (Zf + Zb) / 2 + 0.02, 7.16, 0.055, 1.28, { tint: OAK, lm: 24, bevel: 0.012, skip: "" }); k.box("oak", 0, 0.1, Zb + 0.6, 6.92, top - 0.155, 1.1, { tint: mul(OAK, 0.75), lm: 7, skip: "tb" }); k.box("brass", 0, 0, Zb + 0.6, 6.86, 0.1, 1.08, { tint: mul(BRASS, 0.8), lm: 5, skip: "tb" });
+    yield; flutes(k, [-3.5, 0.1, Zf - 0.045], [7, 0, 0], [0, top - 0.155, 0], { mat: "oak", tint: mul(OAK, 1.12), pitch: 0.07, d: 0.035, lm: 13 }); for (const s of [-1, 1]) flutes(k, [s * 3.465, 0.1, s < 0 ? Zb + 0.02 : Zf - 0.02], [0, 0, s < 0 ? 1.16 : -1.16], [0, top - 0.155, 0], { mat: "oak", tint: mul(OAK, 1.12), pitch: 0.07, d: 0.035, lm: 12 });
+    yield; for (const y of [.098,.943]) k.box("oak",0,y,-4.002,7.02,.083,.061,{tint:mul(OAK,.84),lm:10,bevel:.006,skip:"n"});
+    yield; for (const x of [-3.45,-1.725,0,1.725,3.45]) k.box("oak",x,.181,-4.004,.095,.762,.058,{tint:mul(OAK,.84),lm:10,bevel:.005,skip:"n",rot:true});
+    yield; checkIn(R);
+    yield; hydrangeas(k,-2.72,top,-4.6,2.35,13);
+    yield; for(const x of [-3.05,3.05]) milkPendant(R,x,2.3,-4.6,1.52,11);
+    yield; suitcase(k, 2.75, -2.45, 0.35, SEA, { h: 0.6, pull: true }); yield; backpack(k, 3.42, -2.45, -0.5, hex("#8a6a4a")); R.solids.push([2.5, -2.65, 3.65, -2.25]);
     // The elevators on the east wall.
-    R.wall("right", () => {
+    yield; R.wall("right", () => {
       const A = 3.55, B = 9.45, T = 3.35; k.box("flatPanel", (A + B) / 2, 0, 0.012, B - A, T, 0.024, { tint: hex("#e4d8c4"), lm: 12, skip: "bn" }); for (const x of [A, B]) k.box("oak", x, 0, 0.03, 0.07, T + 0.06, 0.06, { tint: OAK, lm: 6, bevel: 0.006, skip: "bn", rot: true }); k.box("oak", (A + B) / 2, T, 0.05, B - A + 0.07, 0.07, 0.1, { tint: OAK, lm: 8, bevel: 0.006, skip: "n" }); k.box("glow", (A + B) / 2, T - 0.012, 0.075, B - A - 0.2, 0.01, 0.016, { tint: [5, 3.8, 2.4], lm: 0.4, skip: "", noCast: true }); for (const x of [4.4, 5.6, 7.4, 8.6]) R.lamp([x, T - 0.06, 0.2], 4, [1, 0.8, 0.56]);
       const led = (t: string) => R.pic(0.22, 0.073, (g, a, b) => { g.clearRect(0, 0, a, b); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${b * 0.86}px 'Colibri Tall', 'Arial Narrow', sans-serif`; g.fillText(t, a / 2, b * 0.55); }, 700, "led" + t); k.at(0, 0, 0.024, 0, () => { lift(R, 5, led("1"), { frame: STONE, tint: [0.60, 0.61, 0.62] }); lift(R, 8, led("3"), { frame: STONE, tint: [0.60, 0.61, 0.62], button: -1 }); sheetSign(R, 6.5, 3.0, 1.5, 0.27, sign("Elevators"), "#f3ead8", "#23394a", { rim: BRASS, px: 460, space: 0.06 }); asters(k,6.5,0,.32,1.95,7); });
       coastMap(R,12.6,2.35,2.65,1.55);
@@ -219,34 +219,34 @@ export const hotel: RoomSpec = {
       brassSconce(R,10.35,2.2); brassSconce(R,14.85,2.2); socket(k,9.95,.35);
     }); R.solids.push([10.55, -1.8, 11, -1.2]);
     // The two parlors. Match the heights of the old seat pads.
-    rug(k,-5.5,3,5,4,{mat:"woolRug",ground:hex("#c7ab86"),border:hex("#ad8d66"),line:LINEN});
-    caneSofa(k,-7,2,P/2,2,{wood:OAK,linen:C.fir,cane:C.walnut,pillows:[LINEN,RED,SAND]});
-    for (const x of [-4.6,-3.4]) k.at(x,0,4.75,P+(x+4)*.12,()=>wingChair(k,0,0),.86);
-    drumTable(k,-5,2.4,.62,.38,{mat:"boards",tint:OAK,foot:"oak"});
-    cup(k, -5.32, 0.38, 2.2, STONE, { fill: COFFEE, turn: 1 }); cup(k, -5.1, 0.38, 2.72, STONE, { fill: COFFEE, turn: 3 });
+    yield; rug(k,-5.5,3,5,4,{mat:"woolRug",ground:hex("#c7ab86"),border:hex("#ad8d66"),line:LINEN});
+    yield; caneSofa(k,-7,2,P/2,2,{wood:OAK,linen:C.fir,cane:C.walnut,pillows:[LINEN,RED,SAND]});
+    yield; for (const x of [-4.6,-3.4]) k.at(x,0,4.75,P+(x+4)*.12,()=>wingChair(k,0,0),.86);
+    yield; drumTable(k,-5,2.4,.62,.38,{mat:"boards",tint:OAK,foot:"oak"});
+    yield; cup(k, -5.32, 0.38, 2.2, STONE, { fill: COFFEE, turn: 1 }); yield; cup(k, -5.1, 0.38, 2.72, STONE, { fill: COFFEE, turn: 3 });
     // A long table for anyone with work to do.
-    table(k, -10.15, 4.9, P / 2, 2.7, 0.66, OAK, { h: 0.75, legs: OAK }); for (const [z, i] of [[4.35, 0], [5.5, 1]]) caneChair(k, -9.05 - i * 0.12, z, -P / 2 + 0.06 - i * 0.16, { wood: OAK, pad: i ? SAGE : SAND }); laptop(k, -9.98, 0.75, 4.35, P / 2, {}); cup(k, -9.98, 0.75, 4.78, STONE, { fill: COFFEE, turn: 2 }); k.box("linen",-10.2,.75,5.32,.21,.03,.15,{tint:RED,lm:7,bevel:.004}); k.box("paper", -10.05, 0.75, 5.62, 0.2, 0.012, 0.28, { tint: DEEP, lm: 5, skip: "b" }); glass(k, -9.98, 0.75, 5.95, 0.034, 0.12, hex("#c63d4f")); asters(k,-10.3,.75,3.8,.83,5); R.solids.push([-10.6, 3.5, -9.75, 6.3], [-9.4, 4.05, -8.75, 4.65], [-9.5, 5.2, -8.85, 5.8]);
+    yield; table(k, -10.15, 4.9, P / 2, 2.7, 0.66, OAK, { h: 0.75, legs: OAK }); for (const [z, i] of [[4.35, 0], [5.5, 1]]) caneChair(k, -9.05 - i * 0.12, z, -P / 2 + 0.06 - i * 0.16, { wood: OAK, pad: i ? SAGE : SAND }); yield; laptop(k, -9.98, 0.75, 4.35, P / 2, {}); yield; cup(k, -9.98, 0.75, 4.78, STONE, { fill: COFFEE, turn: 2 }); k.box("linen",-10.2,.75,5.32,.21,.03,.15,{tint:RED,lm:7,bevel:.004}); k.box("paper", -10.05, 0.75, 5.62, 0.2, 0.012, 0.28, { tint: DEEP, lm: 5, skip: "b" }); yield; glass(k, -9.98, 0.75, 5.95, 0.034, 0.12, hex("#c63d4f")); yield; asters(k,-10.3,.75,3.8,.83,5); R.solids.push([-10.6, 3.5, -9.75, 6.3], [-9.4, 4.05, -8.75, 4.65], [-9.5, 5.2, -8.85, 5.8]);
     // A second sofa by the windows and a game of dominoes.
-    caneSofa(k, -10.2, -0.9, P / 2, 2.0, { wood: OAK, linen: C.fir, cane: C.walnut, pillows: [SAGE, SEA, RED] }); drumTable(k, -9.0, -0.9, 0.42, 0.4, { tint: STONE }); glass(k, -9.1, 0.4, -0.7, 0.034, 0.12, hex("#e9b64a")); hydrangeas(k,-8.86,.4,-1.05,.86,8); R.solids.push([-10.7, -1.95, -9.7, 0.15], [-9.45, -1.35, -8.55, -0.45]);
-    cafeTable(k, 4.1, 5.6, 0.46, { top: "boards", tint: OAK, h: 0.75, iron: BRONZE }); for (const [x, r, c] of [[3.24, P / 2, SAND], [4.96, -P / 2, SAGE]] as [number, number, RGB][]) caneChair(k, x, 5.6, r + 0.05, { wood: OAK, pad: c }); dominoes(k, 4.1, 0.75, 5.6); glass(k, 4.02, 0.75, 5.9, 0.034, 0.12, hex("#c63d4f")); R.solids.push([3.7, 5.2, 4.5, 6.0], [2.98, 5.3, 3.5, 5.9], [4.7, 5.3, 5.22, 5.9]);
+    yield; caneSofa(k, -10.2, -0.9, P / 2, 2.0, { wood: OAK, linen: C.fir, cane: C.walnut, pillows: [SAGE, SEA, RED] }); yield; drumTable(k, -9.0, -0.9, 0.42, 0.4, { tint: STONE }); yield; glass(k, -9.1, 0.4, -0.7, 0.034, 0.12, hex("#e9b64a")); yield; hydrangeas(k,-8.86,.4,-1.05,.86,8); R.solids.push([-10.7, -1.95, -9.7, 0.15], [-9.45, -1.35, -8.55, -0.45]);
+    yield; cafeTable(k, 4.1, 5.6, 0.46, { top: "boards", tint: OAK, h: 0.75, iron: BRONZE }); for (const [x, r, c] of [[3.24, P / 2, SAND], [4.96, -P / 2, SAGE]] as [number, number, RGB][]) caneChair(k, x, 5.6, r + 0.05, { wood: OAK, pad: c }); yield; dominoes(k, 4.1, 0.75, 5.6); yield; glass(k, 4.02, 0.75, 5.9, 0.034, 0.12, hex("#c63d4f")); R.solids.push([3.7, 5.2, 4.5, 6.0], [2.98, 5.3, 3.5, 5.9], [4.7, 5.3, 5.22, 5.9]);
     // By the elevators.
-    rug(k, 7.8, 3.2, 4.4, 3.6, { mat:"woolRug",ground:SAND,border:C.fir,line:LINEN }); caneSofa(k, 7.2, 4.6, P, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [SAGE, SEA, SAND] }); caneSofa(k, 9.4, 2.4, -P / 2, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [RED, STONE, SEA] }); drumTable(k, 7.4, 2.6, 0.6, 0.38, { tint: STONE }); cup(k, 7.62, 0.38, 2.78, SAGE, { fill: COFFEE, turn: 0.4 }); glass(k, 7.7, 0.38, 2.34, 0.034, 0.12, hex("#c63d4f")); hydrangeas(k,7.2,.38,2.5,1.15,7); floorLamp(k, 9.55, 4.35, lamp, { power: 9 }); for (const a of [0.4, 2.5, 4.6]) k.tube("brass", [[9.55, 1.42, 4.35], [9.55 + Math.cos(a) * 0.155, 1.57, 4.35 + Math.sin(a) * 0.155]], 0.0025, 4, { tint: BRASS, lm: 1 }); R.solids.push([9.35, 4.15, 9.75, 4.55]);
+    yield; rug(k, 7.8, 3.2, 4.4, 3.6, { mat:"woolRug",ground:SAND,border:C.fir,line:LINEN }); yield; caneSofa(k, 7.2, 4.6, P, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [SAGE, SEA, SAND] }); yield; caneSofa(k, 9.4, 2.4, -P / 2, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [RED, STONE, SEA] }); yield; drumTable(k, 7.4, 2.6, 0.6, 0.38, { tint: STONE }); yield; cup(k, 7.62, 0.38, 2.78, SAGE, { fill: COFFEE, turn: 0.4 }); yield; glass(k, 7.7, 0.38, 2.34, 0.034, 0.12, hex("#c63d4f")); yield; hydrangeas(k,7.2,.38,2.5,1.15,7); yield; floorLamp(k, 9.55, 4.35, lamp, { power: 9 }); for (const a of [0.4, 2.5, 4.6]) k.tube("brass", [[9.55, 1.42, 4.35], [9.55 + Math.cos(a) * 0.155, 1.57, 4.35 + Math.sin(a) * 0.155]], 0.0025, 4, { tint: BRASS, lm: 1 }); R.solids.push([9.35, 4.15, 9.75, 4.55]);
     // ---- the porter's cart
-    luggageCart(k,5.1,-3.1,.28,y=>{
+    yield; luggageCart(k,5.1,-3.1,.28,y=>{
       suitcase(k,-.247,-.132,.033,SEA,{h:.68,w:.397,d:.24,y});
       suitcase(k,-.247,.137,-.047,RED,{h:.52,w:.362,d:.216,y});
       suitcase(k,.224,.016,.095,hex("#875535"),{h:.47,w:.448,d:.264,old:true,y:y+.002});
     },{carpet:RED});
     // The green pair uses the two ends of the old corner seat.
-    R.wall("left",()=>hearth(R,14.34));
-    wingChair(k,-10.01,-4.73,1.89); wingChair(k,-8.86,-6.79,.58);
-    throwRug(k,-8.86,-6.79,.58);
-    telescope(k, -6.75, -7.0, P + 0.25); R.solids.push([-7.1, -7.4, -6.4, -6.65]);
-    k.at(5.7,0,-6.45,.55,()=>wingChair(k,0,0,0,RED),.91);
-    wingChair(k,7.95,-6.45,-.55,RED); throwRug(k,7.95,-6.45,-.55);
-    drumTable(k, 6.85, -6.1, 0.34, 0.42, { mat: "boards", tint: OAK, foot: "oak" }); cup(k, 6.76, 0.42, -6.02, STONE, { fill: COFFEE, turn: 2 }); papers(k,6.968,.42,-6.202,.09,4,{w:.158,h:.213,tint:SAND,pic:R.pic(.158,.213,tides,1190)}); R.solids.push([5.25, -6.9, 6.15, -6.0], [7.5, -6.9, 8.4, -6.0], [6.5, -6.45, 7.2, -5.75]);
+    yield; R.wall("left",()=>hearth(R,14.34));
+    yield; wingChair(k,-10.01,-4.73,1.89); yield; wingChair(k,-8.86,-6.79,.58);
+    yield; throwRug(k,-8.86,-6.79,.58);
+    yield; telescope(k, -6.75, -7.0, P + 0.25); R.solids.push([-7.1, -7.4, -6.4, -6.65]);
+    yield; k.at(5.7,0,-6.45,.55,()=>wingChair(k,0,0,0,RED),.91);
+    yield; wingChair(k,7.95,-6.45,-.55,RED); yield; throwRug(k,7.95,-6.45,-.55);
+    yield; drumTable(k, 6.85, -6.1, 0.34, 0.42, { mat: "boards", tint: OAK, foot: "oak" }); yield; cup(k, 6.76, 0.42, -6.02, STONE, { fill: COFFEE, turn: 2 }); yield; papers(k,6.968,.42,-6.202,.09,4,{w:.158,h:.213,tint:SAND,pic:R.pic(.158,.213,tides,1190)}); R.solids.push([5.25, -6.9, 6.15, -6.0], [7.5, -6.9, 8.4, -6.0], [6.5, -6.45, 7.2, -5.75]);
     // Tea, glasses and leaflets by the street door.
-    R.wall("front", () => {
+    yield; R.wall("front", () => {
       const T = 0.86; for (const x of [7.8, 14.2]) { k.box("oak", x, T - 0.045, 0.24, 1.5, 0.045, 0.42, { tint: OAK, lm: 14, bevel: 0.006, skip: "" }); k.box("oak", x, 0.22, 0.24, 1.36, 0.03, 0.36, { tint: OAK, lm: 8, bevel: 0.004, skip: "" }); for (const s of [-1, 1]) for (const z of [0.07, 0.41]) k.box("oak", x + s * 0.68, 0, z, 0.045, T - 0.045, 0.045, { tint: OAK, lm: 4, skip: "tb" }); }
       kettle(k,7.47,T,.24,.18,BRASS);
       for (let i=0;i<3;i++) cup(k,7.79+i*.158,T,.26,STONE,{saucer:false,turn:.3});
@@ -254,13 +254,13 @@ export const hotel: RoomSpec = {
       const D = ["Harbor tours","Lighthouses","Lucia's Trattoria","Bird walks","Bike rentals","Fishing"].map((t, i) => R.pic(0.105, 0.21, tour(t, ["#2f8f94", "#c98a4a", "#2c6e8c", "#3fa0a5", "#7a8f5a", "#1d4f6c"][i], i), 1370)); leaflets(k, 14.2, 1.35, 1.3, 3, 6, [...D, ...D.slice(2), ...D.slice(0, 2), ...D.slice(4), ...D.slice(0, 4)], { wood: OAK }); posy(k, 13.75, T, 0.24, RED, hex("#f7ead2"), 7, 1.6); papers(k, 14.3, T, 0.24, 0.1, 5, { w: .34, h: .24, pic:R.pic(.34,.24,coastChart(),850) }); vase(k, 14.4, 0.25, 0.24, 0.42, STONE, 1, "gloss");
       brassSconce(R,7.8,2.3); sheetSign(R,7.8,1.72,.9,.17,"Afternoon tea","#f3ead8","#23394a",{px:620,rim:BRASS});
     }); R.solids.push([2.4, 7.5, 4.0, 8], [-4.0, 7.5, -2.4, 8]);
-    lived(R);
+    yield; yield* lived(R);
     // ---- lamps, fans, plants
-    for (const [x, y, z, r, q] of [[-6.0, 2.6, 2.1, 0.62, 14], [-4.3, 3.05, 3.6, 0.46, 9], [7.0, 2.6, 3.0, 0.62, 14], [8.7, 3.05, 4.0, 0.46, 9]]) milkPendant(R,x,y,z,r*2.7,q,Math.abs(x+6)<.01?4.74:h); fan(R, -5.2, -0.8, { blades: hex("#805537") }); fan(R, 6.6, -0.8, { blades: hex("#805537") }); fan(R, 0, 1.2, { blades: hex("#805537") });
-    for(const [x,z,r,seed] of [[10,6.5,.32,2],[3.95,-5.6,.25,4],[10,-6.5,.34,5],[-10.3,7.2,.3,3],[-10.35,1.7,.26,6]]){
+    yield; for (const [x, y, z, r, q] of [[-6.0, 2.6, 2.1, 0.62, 14], [-4.3, 3.05, 3.6, 0.46, 9], [7.0, 2.6, 3.0, 0.62, 14], [8.7, 3.05, 4.0, 0.46, 9]]) milkPendant(R,x,y,z,r*2.7,q,Math.abs(x+6)<.01?4.74:h); yield; fan(R, -5.2, -0.8, { blades: hex("#805537") }); yield; fan(R, 6.6, -0.8, { blades: hex("#805537") }); yield; fan(R, 0, 1.2, { blades: hex("#805537") });
+    yield; for(const [x,z,r,seed] of [[10,6.5,.32,2],[3.95,-5.6,.25,4],[10,-6.5,.34,5],[-10.3,7.2,.3,3],[-10.35,1.7,.26,6]]){
       pot(k,x,z,r,r*1.55,seed%2?STONE:DEEP);
       within(k,IN,()=>fern(k,x,r*1.39,z,r*2.65,seed));
     }
-    R.solids.push([-10.65,6.85,-9.95,7.55],[-10.7,1.4,-10,2],[3.6,-5.95,4.3,-5.25]);
+    yield; R.solids.push([-10.65,6.85,-9.95,7.55],[-10.7,1.4,-10,2],[3.6,-5.95,4.3,-5.25]);
   },
 };
