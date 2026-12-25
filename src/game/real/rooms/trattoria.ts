@@ -84,7 +84,7 @@ export const trattoria: RoomSpec = {
     // ---- the walls: mended, painted over, knocked by chairs
     yield; R.wall("left", () => { chips(k, 0.5, 5.7, 0.86, 16, UNDER, 1); chips(k, 5.8, 13.6, 1.04, 14, UNDER, 2, 0.06); });
     yield; R.wall("right", () => { chips(k, 3.2, 13.6, 0.88, 26, UNDER, 3); });
-    yield; R.wall("back", () => { chips(k, 13.8, 17.6, 0.9, 10, UNDER, 4); chips(k, 0.2, 1.2, 0.88, 7, UNDER, 5); tickets(R, PX + 0.5, PX + 2.5, P.y + P.h - 0.045, 0.19, 8); papers(R, 0.72, 1.62, 3, 4, { notes: ["Pedido:\n10 kg masa", "Leña: jueves", "Turnos\nLu Ma Mi Ju Vi"] }); calendar(R, 0.72, 2.12, { month: 5, day: 14, from: "Tortillería La Lupita" }); });
+    yield; R.wall("back", () => { chips(k, 13.8, 17.6, 0.9, 10, UNDER, 4); chips(k, 0.2, 1.2, 0.88, 7, UNDER, 5); tickets(R, PX + 0.5, PX + 2.5, P.y + P.h - 0.045, 0.19, 8); papers(R, 0.72, 1.62, 3, 4, { notes: ["Pedido:\n10 kg masa", "Leña: jueves", "Turnos\nLu Ma Mi Ju Vi"] }); calendar(R, 0.72, 2.12, { from: "Tortillería La Lupita" }); });
     yield; R.wall("front", () => { chips(k, 7.9, 10.0, 0.4, 5, UNDER, 6, 0.1); extinguisher(R, 7.95); });
     yield; R.wall("left", () => { // the round-topped niche behind Lucía, with her grandmother's pots
       k.poly("plaster", [0, 0, -0.294], [1, 0, 0], [0, 1, 0], [[2.46, 0.96], [5.14, 0.96], ...Array.from({ length: 19 }, (_, i): [number, number] => { const t = (i / 18) * Math.PI; return [3.8 + Math.cos(t) * 1.34, 1.95 + Math.sin(t) * 1.34]; })], [], { tint: mul(TERRA, 1.02), lm: 15 }); for (const [i, y] of [1.55, 2.2, 2.8].entries()) { const hw = i === 2 ? 0.95 : i === 1 ? 1.3 : 1.33; k.box("oak", 3.8, y - 0.035, -0.15, hw * 2, 0.036, 0.28, { tint: WOODS.parota, lm: 14, bevel: 0.006, skip: "" });
