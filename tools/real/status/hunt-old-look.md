@@ -72,3 +72,7 @@ Fresh local Chromium, 430×932 at 3× or 1440×810 at 1×. Woman, 3D town, allow
 
 - On the first request for Game-*.js a 404 during preparation still allowed a second request and a Cinematic landing. A 500 for veil-*.js led to the startup alert. Retry requested it again and reached the flight. The landing probe timed out there with the skip control still present. A single status-200 HTML response for clouds-s.webp let the learner enter the airport, but permanently in Blocks for that visit. No second request. First-response 404s or HTML on all reached real/*.webp likewise fell back to Blocks. Cutting each requested real/*.bin in half on first receipt still reached the airport with the new camera, with warnings for missing people.
 - tools/real/bad_line.mjs can give each matching pathname one bad reply (including a retry with a changed query) or throttle the page. Use a static build at / with GAME_PORT and DIR. Playwright routing disables the usual HTTP cache, so use the ordinary loads run for the size.
+
+### Title repair
+
+src/ui/Title.tsx now omits only the slide nodes when dressTitle has actually put the film background on the page. I measured img elements and resource entries for title/ or scenes-es/ on all six fresh pages, even forcing ?style=cinematic on the two ordinary builds. Before, es had 1 and en 6. With this fix both had 0, with both conversation bubbles intact. The switch-off builds still had 1 and 6 respectively. This saves 141746 bytes in Puerto Colibrí and 295916 in Maple Harbor before pressing Go.
