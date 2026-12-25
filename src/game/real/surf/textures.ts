@@ -1,5 +1,5 @@
 // Pictures the surf's water is made of, drawn by the graphics chip itself as the lesson opens (nothing to download):
-// ripples, foam, and the sheet that remembers where foam has been left on the sea.
+// foam and the sheet that remembers where foam has been left on the sea.
 import * as THREE from "three";
 
 const V = "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }";
@@ -22,12 +22,6 @@ function draw(r: THREE.WebGLRenderer, n: number, body: string, aniso = 8): THREE
   const rt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso });
   const m = new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: `precision highp float; varying vec2 v; ${HASH} ${body}`, depthTest: false, depthWrite: false }); pass(r, m, rt); m.dispose(); return rt;
 }
-/** Ripples that tile: their slope (r, g) and height (b); a: slower, longer ones for gusts. Wind ripples with sharp crests, more across than along. */
-export const ripples = (r: THREE.WebGLRenderer, n: number) => draw(r, n, `
-  void main(){ vec2 g = vec2(0.); float h = 0.; const float T = 6.2831853;
-    for (int i = 0; i < 150; i++) { float f = float(i); vec2 q = h2(vec2(f, 3.7)), q2 = h2(vec2(f, 91.3)); float k = 2. + 46. * pow(q.x, 1.7), a = (q.y + q2.x - 1.) * 2.1 + .3; vec2 w = floor(vec2(sin(a), cos(a)) * k + .5); float l = length(w); if (l < 1.) continue;
-      float ph = T * (dot(w, v) + q2.y), am = pow(l, -1.32) * .62, s = sin(ph), c = cos(ph), e = exp(s - 1.); /* (peaked) */ h += am * (e * 1.6 - .7); g += am * w * c * e * 1.6; }
-    gl_FragColor = vec4(.5 + g * .115, .5 + h * .42, vn(v * 9., 9.) * .6 + vn(v * 19., 19.) * .4); }`);
 /** Foam that tiles. r: which places keep foam longest (thin lines between cells that open up), spread evenly from 0 to 1;
  *  g: fine bubbles; b: heaps of froth; a: streaks along the second direction. */
 export const foams = (r: THREE.WebGLRenderer, n: number) => draw(r, n, `

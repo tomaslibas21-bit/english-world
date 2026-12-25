@@ -2,11 +2,12 @@
 // finer folds, the thickness of its edges, and the fabrics: linen, chino, denim, ribbed cotton, a printed viscose, leather. Every
 // piece knows its place on the sewing pattern in metres, so weave, print, seams, stitches and pockets are drawn sharp at any distance.
 import * as THREE from "three";
+import { VertexGrid } from "./hero-near";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HeroPack } from "./hero-pack";
 import { foldCode, type Folds } from "./hero-folds";
 import type { HangCode } from "./hero-hang";
-import { thin } from "./hero-thin";
+import { phoneFaces } from "./hero-thin";
 import { follow, normals, personMaterial, refine, sheet, type Body, type PersonLook, type Surf } from "./person";
 
 type N3 = [number, number, number];
@@ -36,19 +37,42 @@ export function garment(P: HeroPack, nm: string, pc: boolean, thick: number, kee
   // (a collar turns sharply over a few centimetres and is seen from very near on the phone and in talks: once more by four, or its fold has corners)
   if (pc && nm === "collar") { const S2: Surf = { n: p.length / 3, f }, a = refine(S2, [{ a: p, k: 3 }, { a: W, k }, { a: ao, k: 1 }]), b = refine(S2, [{ a: e, k: 2 }], true), c = refine({ n: uv.length / 2, f: t }, [{ a: uv, k: 2 }, { a: pc_, k: 1 }], true); [p, W, ao] = a.sets.map((x) => x.a as Float32Array<ArrayBuffer>); e = b.sets[0].a; f = a.s.f; t = c.s.f; uv = c.sets[0].a as Float32Array<ArrayBuffer>; pc_ = c.sets[1].a; N = normals(a.s, p); }
   // (phones: fewer triangles; where two bones pull, at elbows and knees, more of them stay)
-  if (keep < 1) { const r = thin(p, f, t, keep, (v) => { let m = 0; for (let j = 0; j < k; j++) m = Math.max(m, W[v * k + j]); return m < 0.93 ? 3 : 1; }); f = r.f; t = r.t; }
+  if (keep < 1) { const r = phoneFaces(P, nm, p, f, t, keep, (v) => { let m = 0; for (let j = 0; j < k; j++) m = Math.max(m, W[v * k + j]); return m < 0.93 ? 3 : 1; }); f = r.f; t = r.t; }
   // the faces, their points split where the pattern is
   const map = new Map<number, number>(), PI: number[] = [], TI: number[] = [], idx: number[] = [], id = new Uint32Array(f.length), nt = uv.length / 2; for (let i = 0; i < f.length; i++) { const a = f[i] * nt + t[i]; let v = map.get(a); if (v === undefined) { v = PI.length; map.set(a, v); PI.push(f[i]); TI.push(t[i]); } id[i] = v; } for (let i = 0; i < f.length; i += 4) { idx.push(id[i], id[i + 1], id[i + 2]); if (f[i + 2] !== f[i + 3]) idx.push(id[i], id[i + 2], id[i + 3]); }
   // the open edges: turned in by the cloth's thickness and a little way up inside
   const at: number[][] = PI.map((v) => [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]]), nn: number[][] = PI.map((v) => [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]), dark: number[] = PI.map(() => 1), src = PI.slice(), us = TI.slice();
+  const linen = P.info.man && nm === "collar";
+  if (linen) {
+    // Pieces 2 and 3 of the collar pattern are the folded facings of
+    // the V. Continue both along the grain and under the collar stand.
+    for (let i=0;i<PI.length;i++) if (pc_[us[i]] > 1.5) {
+      const o = at[i];
+      const u = Math.max(0, Math.min(1, (o[1]-1.491)/.039));
+      const tuck = u*u*(3-2*u);
+      o[0] += Math.sign(o[0]) * .005*tuck;
+      o[1] += .017*tuck;
+      o[2] -= .015*tuck;
+    }
+  }
+  // The collar already rolls over and under. A 10 mm return on that
+  // curve crosses the outer surface. Only turn the last hem width in.
+  const inside = linen ? .00135 : .010;
   if (thick) { const cnt = new Map<number, number>(), n = p.length / 3, ek = (a: number, b: number) => (a < b ? a * n + b : b * n + a), inn = new Map<number, number[]>(), E: [number, number, number][] = []; for (let i = 0; i < f.length; i += 4) for (let j = 0, m = f[i + 2] === f[i + 3] ? 3 : 4; j < m; j++) { const a = ek(f[i + j], f[i + ((j + 1) % m)]); cnt.set(a, (cnt.get(a) ?? 0) + 1); }
     for (let i = 0; i < f.length; i += 4) for (let j = 0, m = f[i + 2] === f[i + 3] ? 3 : 4; j < m; j++) { const j2 = (j + 1) % m, a = f[i + j], b = f[i + j2]; if (cnt.get(ek(a, b)) !== 1) continue; const c = f[i + ((j + 2) % m)], c2 = f[i + ((j + m - 1) % m)], w = [0, 1, 2].map((x) => (p[c * 3 + x] + p[c2 * 3 + x] - p[a * 3 + x] - p[b * 3 + x]) / 2); for (const v of [a, b]) { const o = inn.get(v); if (o) for (let x = 0; x < 3; x++) o[x] += w[x]; else inn.set(v, w.slice()); } E.push([id[i + j], id[i + j2], 0]); }
-    const make = new Map<number, [number, number, number]>(), rim = (v: number): [number, number, number] => { let r = make.get(v); if (!r) { const s = src[v], w = unit(inn.get(s)!), m = nn[v], o = at[v], down = [-w[0], -w[1], -w[2]], b0 = at.length; at.push(o.slice(), [0, 1, 2].map((x) => o[x] - m[x] * thick), [0, 1, 2].map((x) => o[x] - m[x] * thick * 1.05 + w[x] * 0.010)); nn.push(unit([0, 1, 2].map((x) => down[x] + m[x] * 0.5)), unit([0, 1, 2].map((x) => down[x] - m[x])), [-m[0], -m[1], -m[2]]); dark.push(0.95, 0.75, 0.3); for (let x = 0; x < 3; x++) { src.push(s); us.push(us[v]); } make.set(v, (r = [b0, b0 + 1, b0 + 2])); } return r; };
+    const make = new Map<number, [number, number, number]>(), rim = (v: number): [number, number, number] => { let r = make.get(v); if (!r) { const s = src[v], w = unit(inn.get(s)!), m = nn[v], o = at[v], down = [-w[0], -w[1], -w[2]], b0 = at.length; at.push(o.slice(), [0, 1, 2].map((x) => o[x] - m[x] * thick), [0, 1, 2].map((x) => o[x] - m[x] * thick * 1.05 + w[x] * inside)); nn.push(unit([0, 1, 2].map((x) => down[x] + m[x] * 0.5)), unit([0, 1, 2].map((x) => down[x] - m[x])), [-m[0], -m[1], -m[2]]); if (linen) dark.push(.99,.93,.89); else dark.push(.95,.75,.30); for (let x = 0; x < 3; x++) { src.push(s); us.push(us[v]); } make.set(v, (r = [b0, b0 + 1, b0 + 2])); } return r; };
     for (const [a, b] of E) { const x = rim(a), y = rim(b); idx.push(a, y[0], x[0], a, b, y[0]); idx.push(x[0], y[1], x[1], x[0], y[0], y[1]); if (nm !== "shirt") idx.push(x[1], y[2], x[2], x[1], y[1], y[2]); /* (not on what swings freely: there it looked through the cloth in front of it) */ } }
   const n = at.length, g = new THREE.BufferGeometry(), I4 = new Uint16Array(n * 4), W4 = new Float32Array(n * 4), pick = (a: ArrayLike<number>, by: number[], m: number) => { const o = new Float32Array(n * m); for (let i = 0; i < n; i++) for (let x = 0; x < m; x++) o[i * m + x] = a[by[i] * m + x]; return o; };
   for (let i = 0; i < n; i++) { const o = src[i] * k; let s = 0; for (let j = 0; j < 4; j++) { let b = 0, v = 0; for (let x = 0; x < k; x++) { if (W[o + x] <= v) continue; let had = false; for (let y = 0; y < j; y++) if (I4[i * 4 + y] === x && W4[i * 4 + y] > 0) had = true; if (!had) { v = W[o + x]; b = x; } } I4[i * 4 + j] = b; W4[i * 4 + j] = v; s += v; } for (let j = 0; j < 4; j++) W4[i * 4 + j] /= s || 1; }
-  const O = pick(ao, src, 1); for (let i = 0; i < n; i++) O[i] = Math.max(0.30, O[i]) * Math.max(0.55, dark[i]);
-  g.setAttribute("position", new THREE.Float32BufferAttribute(at.flat(), 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nn.flat(), 3)); g.setAttribute("aU", new THREE.BufferAttribute(pick(uv, us, 2), 2)); g.setAttribute("aE", new THREE.BufferAttribute(pick(e, src, 2), 2)); g.setAttribute("aO", new THREE.BufferAttribute(O, 1)); g.setAttribute("skinIndex", new THREE.BufferAttribute(I4, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W4, 4)); g.setIndex(idx); return { g, edge: pick(pc_, us, 1) };
+  const triples = (a: number[][]) => {
+    const out = new Float32Array(a.length*3);
+    for (let i=0;i<a.length;i++) {
+      out[3*i] = a[i][0]; out[3*i+1] = a[i][1]; out[3*i+2] = a[i][2];
+    }
+    return new THREE.BufferAttribute(out,3);
+  };
+  const O = pick(ao, src, 1); for (let i = 0; i < n; i++) O[i] = Math.max(linen ? .74 : .30, O[i]) * Math.max(0.55, dark[i]);
+  g.setAttribute("position", triples(at)); g.setAttribute("normal", triples(nn)); g.setAttribute("aU", new THREE.BufferAttribute(pick(uv, us, 2), 2)); g.setAttribute("aE", new THREE.BufferAttribute(pick(e, src, 2), 2)); g.setAttribute("aO", new THREE.BufferAttribute(O, 1)); g.setAttribute("skinIndex", new THREE.BufferAttribute(I4, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W4, 4)); g.setIndex(idx); return { g, edge: pick(pc_, us, 1) };
 }
 
 // ---------------------------------------------------------------- the collection: everything they have on, in one shape
@@ -77,17 +101,37 @@ export class Wardrobe {
 }
 
 /** Where something ends on them or lies on them (a sleeve on the arm, the shorts on the thigh, hair on the back) less light comes from round about: `most` less at `at` (points of the body at rest), nothing any more `reach` metres away. `skip`: points it doesn't count for. */
-export function closeShade(g: THREE.BufferGeometry, at: ArrayLike<number>, reach: number, most: number, skip?: (i: number, from: number) => boolean) {
-  const p = g.getAttribute("position"), O = g.getAttribute("aO"), key = (x: number, y: number, z: number) => (Math.floor(x / reach) + 512) * 1048576 + (Math.floor(y / reach) + 512) * 1024 + Math.floor(z / reach) + 512, net = new Map<number, number[]>(), round = new Set<number>(); if (!O) return;
-  for (let i = 0; i < at.length; i += 3) { const k = key(at[i], at[i + 1], at[i + 2]), l = net.get(k); if (l) l.push(i); else net.set(k, [i]); } for (const k of net.keys()) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) round.add(k + a * 1048576 + b * 1024 + c);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = key(x, y, z); if (!round.has(k)) continue; let d = reach * reach; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const j of net.get(k + a * 1048576 + b * 1024 + c) ?? []) { const e = (at[j] - x) ** 2 + (at[j + 1] - y) ** 2 + (at[j + 2] - z) ** 2; if (e < d && !skip?.(i, j / 3)) d = e; } const u = 1 - Math.sqrt(d) / reach; if (u > 0) O.setX(i, O.getX(i) * (1 - most * u * (1.6 - 0.6 * u))); }
+export function closeShade(g: THREE.BufferGeometry, at: ArrayLike<number>, reach: number, most: number, fabric?: number[]) {
+  const p = g.getAttribute("position"), O = g.getAttribute("aO");
+  if (!O) return;
+  // Cloth of the same kind cannot shade its own hem. A waistband
+  // hidden under a shirt cannot cast a dark line through it either.
+  // Filter once per fabric instead of once per candidate neighbour.
+  const K = g.getAttribute("aK");
+  const shade = new Map<number, VertexGrid>();
+  for (let i = 0; i < p.count; i++) {
+    const kind = K ? K.getX(i) : 0;
+    if (kind > (fabric ? 6.5 : 5.5)) continue;
+    const group = fabric ? kind : 0;
+    let grid = shade.get(group);
+    if (!grid) {
+      grid = new VertexGrid(at,reach, fabric ? j => kind !== fabric[j] &&
+        !(kind === F.linen && fabric[j] === F.chino) &&
+        !(kind === F.print && fabric[j] === F.rib) : undefined);
+      shade.set(group,grid);
+    }
+    if (grid.nearest(p.getX(i),p.getY(i),p.getZ(i)) < 0) continue;
+    const u = 1 - Math.sqrt(grid.distance2) / reach;
+    O.setX(i,O.getX(i)*(1-most*u*(1.6-.6*u)));
+  }
 }
 
 // ---------------------------------------------------------------- folds
 /** Where his shirt hangs in folds, on the body at rest: from (x, y) to (x, y), how wide and how high (mm). They slant from shoulders and armpits and gather over the belt; the two sides differ. */
 const FOLDS = {
   front: [[0.082, 1.548, 0.148, 1.392, 9, 2.4], [0.118, 1.532, 0.172, 1.430, 7, 1.7], [0.176, 1.392, 0.070, 1.306, 11, 3.0], [0.180, 1.362, 0.112, 1.205, 13, 2.6], [-0.074, 1.544, -0.128, 1.412, 8, 2.1], [-0.176, 1.402, -0.052, 1.338, 10, 2.8], [-0.182, 1.374, -0.086, 1.262, 12, 3.0], [-0.176, 1.330, -0.136, 1.170, 12, 2.2], [0.122, 1.060, 0.096, 1.178, 8, 2.8], [0.066, 1.056, 0.076, 1.140, 7, 2.2], [-0.058, 1.056, -0.040, 1.150, 7, 2.4], [-0.118, 1.060, -0.104, 1.196, 9, 3.0]],
-  back: [[0.052, 1.500, 0.138, 1.352, 11, 2.4], [-0.060, 1.496, -0.120, 1.330, 10, 2.6], [0.172, 1.396, 0.060, 1.250, 13, 2.8], [-0.176, 1.386, -0.078, 1.224, 13, 3.0], [0.118, 1.214, -0.012, 1.142, 11, 2.8], [-0.128, 1.190, 0.004, 1.106, 11, 2.6], [0.090, 1.050, 0.082, 1.160, 8, 2.6], [-0.046, 1.050, -0.060, 1.140, 8, 2.4]],
+  back: [[0.052, 1.500, 0.138, 1.352, 11, 2.8], [-0.060, 1.496, -0.120, 1.330, 10, 3.0], [0.172, 1.396, 0.060, 1.250, 13, 3.2], [-0.176, 1.386, -0.078, 1.224, 13, 3.4], [0.118, 1.214, -0.012, 1.142, 11, 2.8], [-0.128, 1.190, 0.004, 1.106, 11, 2.6],
+    /* (untucked behind: long folds hang from the shoulder blades and the sides down to the tail) */ [0.064, 1.300, 0.082, 0.950, 13, 3.4], [-0.058, 1.270, -0.084, 0.955, 12, 3.4], [0.136, 1.240, 0.158, 0.965, 12, 3.2], [-0.142, 1.262, -0.152, 0.965, 13, 3.4], [0.008, 1.130, -0.010, 0.945, 11, 2.6]],
 };
 /** Hers, the same way: the open shirt hangs in long folds from the shoulders, the top is drawn from the bust to the sides, the shorts crease at the crotch and under the seat and stand off a little at the hem. */
 const HERS: Record<"shirt" | "top" | "shorts", { front: number[][]; back: number[][]; dark: number; /** how much less light its valleys get */ deep?: number }> = {
@@ -138,18 +182,43 @@ const GLSL = {
 };
 const KIT = `gRel = 0.; gRough = .88; gMetal = 0.; gBack = vec3(0.); /* (how much is left of the folds of somebody who stands still) */ float still_ = 1.; float kd = vK.x, pcs = floor(vK.y + .5); vec2 q = vU, qx = dFdx(q), qy = dFdy(q); float fw = max(max(abs(qx.x), abs(qy.x)), max(abs(qx.y), abs(qy.y))), fine = 1. - smoothstep(.00022, .00055, fw), mid = 1. - smoothstep(.0012, .0045, fw), hem = vE.x, sm = vE.y; vec3 c0 = diffuseColor.rgb, thread = c0; float sew = 0.;
   vec2 gs = slope(sm, qx, qy), gh = slope(hem, qx, qy); float as = abs(gs.x) > abs(gs.y) ? q.y : q.x, ah = abs(gh.x) > abs(gh.y) ? q.y : q.x;`;
+// A plain weave in pattern coordinates. Warp and weft pass over and under
+// in alternation. Small changes of spacing keep the linen yarn irregular.
+// Fade out before either direction drops below two pixels per thread.
+const weave = (linen: boolean) => `{
+  float resolved = 1.-smoothstep(.00017,${linen ? ".00040" : ".00031"},fw);
+  vec2 phase = q * ${linen ? "vec2(4370.,4740.)" : "vec2(5520.,6170.)"} + 2.8*vec2(a,b);
+  vec2 crossing = sin(phase);
+  float over = crossing.x*crossing.y;
+  float hollow = (1.-abs(crossing.x))*(1.-abs(crossing.y));
+  float lift = (.4*over + .20 - 1.42*hollow)*resolved;
+  diffuseColor.rgb *= 1. + ${linen ? ".16" : ".094"} * lift;
+  gRel += lift * ${linen ? ".000061" : ".000040"};
+  // The fabric is doubled where it turns in. Light also catches on the
+  // rolled edge and the upper side of a stitch, above its needle holes.
+  gBack *= (.35+.65*smoothstep(.002,.008,sm)) * smoothstep(.001,.006,hem)
+    * (1.-.6*sew-.24*lift);
+  float bead = ridge(min(hem,sm)-.00115,.00074) * mid;
+  gRel += bead*.00018;
+  diffuseColor.rgb *= 1.+.065*bead-.08*sew*mid;
+  thread = mix(thread,sqrt(max(thread,vec3(.001))),.17+.12*fine);
+  gRough -= .10*sew*mid;
+}`;
 const FABRIC = {
   // linen: threads that swell and thin out, soft creases that cross each other
-  linen: `if (kd > 3.5 && kd < 4.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.30, .50, .20))), .13); float a = mix(.5, pn(q * vec2(34., 1150.)), fine) * .6 + pn(q * vec2(21., 330.)) * .4, b = mix(.5, pn(q * vec2(1150., 34.)), fine) * .6 + pn(q * vec2(330., 21.)) * .4, g = pn(q * 7.); float wv = sin(q.x * 6900.) * sin(q.y * 6900.); diffuseColor.rgb *= mix(.985, .84 + .16 * (a + b), mid) * (.955 + .08 * g);
+  linen: `if (kd > 3.5 && kd < 4.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.30, .50, .20))), .13); float a = mix(.5, pn(q * vec2(34., 1150.)), fine) * .6 + pn(q * vec2(21., 330.)) * .4, b = mix(.5, pn(q * vec2(1150., 34.)), fine) * .6 + pn(q * vec2(330., 21.)) * .4, g = pn(q * 7.); diffuseColor.rgb *= mix(.985, .84 + .16 * (a + b), mid) * (.955 + .08 * g);
       { /* yarn that swells: some threads lighter, some deeper blue, for a hand's breadth each */ float s1 = pn(q * vec2(16., 560.) + 3.), s2 = pn(q * vec2(560., 16.) + 9.), far_ = mix(.30, 1., mid); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .92), (smoothstep(.60, .85, s1) * .6 + smoothstep(.64, .88, s2) * .5) * .17 * far_); diffuseColor.rgb *= 1. - vec3(.20, .15, .08) * (smoothstep(.42, .16, s1) + smoothstep(.40, .14, s2)) * .34 * far_; }
-      gRel += (a + b) * .00010 * fine + wv * .00004 * fine;
-      float cr = crease(q * vec2(17., 24.) + g * 1.7) * .0011 + crease(q * vec2(39., 31.) + 7.3 + g * 2.) * .00055 + crease(vec2(q.x + q.y, q.x - q.y) * 13. + 3.1) * .0009; gRel += cr * (1. - smoothstep(.003, .012, fw)); thread = c0 * .93; gRough = .93; gBack = c0 * .16 * smoothstep(.0010, .0045, hem); /* (a hem is folded: no light comes through) */
-      { vec2 p = vB.xy + .016 * (vec2(pn(vB.xy * 11.), pn(vB.xy * 13. + 5.)) - .5); MOVING vec2 f = vec2(0.); if (vB.z > .03) { FRONT } else if (vB.z < -.03) { BACK } float in_ = smoothstep(.235, .190, abs(vB.x)) * smoothstep(1.035, 1.060, vB.y) * still_; f *= in_; gRel += f.x - f.y * .45; diffuseColor.rgb *= 1. + 14. * min(f.x, .004) - vec3(.92, 1., 1.02) * 46. * min(f.y, .0042); }
-      BENT SEAMS }`,
+      gRel += (a + b - 1.) * .00010 * fine;
+      float cr = crease(q * vec2(17., 24.) + g * 1.7) * .0011 + crease(q * vec2(39., 31.) + 7.3 + g * 2.) * .00055 + crease(vec2(q.x + q.y, q.x - q.y) * 13. + 3.1) * .0009; gRel += cr * (1. - smoothstep(.003, .012, fw)); thread = c0 * .93; gRough = .91; gBack = c0 * .182;
+      { vec2 p = vB.xy + .016 * (vec2(pn(vB.xy * 11.), pn(vB.xy * 13. + 5.)) - .5); MOVING vec2 f = vec2(0.); if (vB.z > .03) { FRONT } else if (vB.z < -.03) { BACK } float in_ = smoothstep(.235, .190, abs(vB.x)) * (vB.z < -.03 ? smoothstep(.925, .960, vB.y) : smoothstep(1.035, 1.060, vB.y)) * still_; f *= in_; gRel += f.x - f.y * .45; diffuseColor.rgb *= 1. + 14. * min(f.x, .004) - vec3(.92, 1., 1.02) * 46. * min(f.y, .0042); }
+      BENT SEAMS ${weave(true)}
+      // The folded linen transmits less light than the body of the shirt.
+      if (pcs >= 10.) gBack += .054*c0*(1.-smoothstep(.0,.006,hem));
+    }`,
   chino: `if (kd > 4.5 && kd < 5.5) { float tw = sin((q.x * .9 + q.y) * 7800.), g = pn(q * 9.), n = pn(q * 420.); diffuseColor.rgb *= .965 + .05 * g + .035 * (n - .5) * (1. - smoothstep(.0007, .0016, fw)); gRel += tw * .00003 * fine + crease(q * vec2(15., 10.) + g) * .0006 * mid; gRough = .9; thread = c0 * .86; MOVING SEAMS }`,
   denim: `if (kd > 2.5 && kd < 3.5) { float tw = sin((q.x + q.y) * 5600.), n = mix(.5, pn(q * vec2(700., 240.)), 1. - smoothstep(.0004, .0010, fw)), g = pn(q * 23.) * .6 + pn(q * 71.) * .4, big = pn(q * 8. + 3.); float worn = clamp(.40 + .16 * (big - .5) + .34 * (g - .5) + FADE, 0., 1.); vec3 deep = c0 * vec3(.70, .77, .85), pale = mix(c0, vec3(.80, .82, .82), .52); diffuseColor.rgb = mix(deep, pale, worn) * (1. + (.16 * (n - .5) + .07 * tw * fine) * mid); gRel += tw * .00007 * fine + n * .00006 * fine; gRough = .84; thread = vec3(.62, .34, .12); FOLDED SEAMS FRAYED }`,
   rib: `if (kd > 1.5 && kd < 2.5) { float r = sin(q.x * 2400.), k = 1. - smoothstep(.0005, .0011, fw); diffuseColor.rgb *= 1. - .10 * (.5 - .5 * r) * k; gRel += r * .00022 * k; gRough = .9; float b = 1. - smoothstep(.0085, .0095, hem); gRel += b * .0006 + ridge(hem - .009, .0008) * -.0005; diffuseColor.rgb *= 1. - .10 * ridge(hem - .009, .0007); thread = c0 * .9; sew = row(hem, .0072, ah, fw) * .6; FOLDED }`,
-  print: `if (kd > .5 && kd < 1.5) { vec2 p = q * 2.35 + pcs * vec2(.37, .61); vec3 t = texture2D(uTile, p).rgb; float a = mix(.5, pn(q * vec2(60., 1300.)), fine), b = mix(.5, pn(q * vec2(1300., 60.)), fine), g = pn(q * 9.); diffuseColor.rgb = c0 * t * (.93 + .07 * (a + b) * mid + .05 * (g - .5)); gRel += (a + b) * .00005 * fine + crease(q * vec2(14., 19.) + g) * .0007 * mid; gRough = .66; gBack = t * .14; thread = diffuseColor.rgb * .85; FOLDED BENT SEAMS }`,
+  print: `if (kd > .5 && kd < 1.5) { vec2 p = q * 2.35 + pcs * vec2(.37, .61); vec3 t = texture2D(uTile, p).rgb; float a = mix(.5, pn(q * vec2(60., 1300.)), fine), b = mix(.5, pn(q * vec2(1300., 60.)), fine), g = pn(q * 9.); diffuseColor.rgb = c0 * t * (.93 + .07 * (a + b) * mid + .05 * (g - .5)); gRel += (a + b) * .00005 * fine + crease(q * vec2(14., 19.) + g) * .0007 * mid; gRough = .735; gBack = t * .165; thread = diffuseColor.rgb * .85; FOLDED BENT SEAMS ${weave(false)} }`,
   leather: `if (kd > 5.5 && kd < 6.5) { float g = mix(.5, pn(q * 1400.) * .6 + pn(q * 620.) * .4, fine), w = pn(q * 40.); diffuseColor.rgb *= .80 + .22 * w + .10 * (g - .5) * mid; gRel += g * .00007 * mid; gRough = .46 + .16 * w; float ed = min(hem, .02); diffuseColor.rgb *= mix(.62, 1., smoothstep(.0002, .0022, ed)); thread = pcs > .5 ? c0 * 1.16 : c0 * 1.5 + .03; sew = row(ed, pcs > .5 ? .0021 : .0036, ah, fw) * step(ed, .019) * (pcs > .5 ? 1. - smoothstep(.0003, .0010, fw) : 1.); gRel -= sew * .0003; }`,
   rest: `if (kd > 6.5 && kd < 7.5) { gMetal = 1.; gRough = .26; } if (kd > 7.5 && kd < 8.5) { float g = mix(.5, pn(q * 1500.) * .6 + pn(q * 560.) * .4, fine), w = pn(q * 26.); diffuseColor.rgb *= .95 + .06 * w; gRel += g * .00005 * mid; gRough = .40 + .10 * w; SHOE } if (kd > 8.5 && kd < 9.5) { gRough = .72; diffuseColor.rgb *= .93 + .09 * pn(q * 60.); float l = abs(q.y - .0165); gRel -= ridge(q.y - .0168, .0007) * .0009; diffuseColor.rgb *= 1. - .25 * ridge(q.y - .0168, .0007) - .22 * smoothstep(.006, .0, q.y); } if (kd > 12.5 && kd < 13.5) gRough = .16; if (kd > 13.5) { gRough = .05; gMetal = .35; } if (kd > 11.5 && kd < 12.5) { float r = length(q), an = atan(q.x, q.y), h = abs(fract(an / 6.283185 * 12. + .5) - .5) * .5236 * r, mn = abs(fract(an / 6.283185 * 60. + .5) - .5) * .10472 * r, px_ = max(fw, .00004); vec3 ink = vec3(.035, .045, .075); float on = 0.; on = max(on, (1. - smoothstep(.00028, .00028 + px_, h)) * step(.0108, r) * step(r, .0142)); on = max(on, (1. - smoothstep(.00007, .00007 + px_, mn)) * step(.0145, r) * step(r, .0155) * .7); vec2 a1 = vec2(-.829, .559), a2 = vec2(.743, .669); on = max(on, 1. - smoothstep(.00052, .00052 + px_, seg(q, -a1 * .0018, a1 * .0082))); on = max(on, 1. - smoothstep(.00036, .00036 + px_, seg(q, -a2 * .0022, a2 * .0128))); on = max(on, 1. - smoothstep(.0009, .0009 + px_, r)); float sm_ = length(q + vec2(0., .0068)); on = max(on, (1. - smoothstep(.00008, .00008 + px_, abs(sm_ - .0031))) * .5); on = max(on, (1. - smoothstep(.00012, .00012 + px_, seg(q + vec2(0., .0068), vec2(0.), vec2(-.0014, .0022)))) * .8); diffuseColor.rgb = mix(c0 * (.93 + .07 * smoothstep(.016, .009, r)), ink, on); gRough = .16; } if (kd > 10.5 && kd < 11.5) { gRough = .9; gRel += sin((q.x + q.y * 3.) * 3600.) * .0001 * fine; }`,
 };
@@ -172,11 +241,16 @@ export function wearMaterial(L: PersonLook, man: boolean, tile: THREE.Texture | 
   const FC = moving ? foldCode(man, L.tier === "pc") : null;
   const { uBend, ...U1 } = U0, U = L.tier === "pc" ? U0 : U1 as typeof U0; void uBend; /* (phones go without those folds) */
   const put = (s: string, seams: string, detail: string, fold = "") => s.replace("MOVING", s === FABRIC.chino ? (FC?.leg ?? "") : (FC ? FC.trunk + FC.sleeve : "")).replace("FOLDED", fold).replace("FRAYED", FRAYED).replace("BENT", U.uBend ? BENT : "").replaceAll("SEAMS", seams.replaceAll("DETAIL", detail)), fade = ".45 * smoothstep(.09, .0, abs(abs(q.x) - .098)) * smoothstep(-.02, -.14, q.y) * step(3.5, pcs) + .28 * smoothstep(.012, .0, sm) * pn(q * 160.) - .08";
-  const color = KIT + (man ? put(FABRIC.linen.replace("FRONT", folds(FOLDS.front)).replace("BACK", folds(FOLDS.back)), SEAMS(false, 0.0085), DETAIL.shirt) + put(FABRIC.chino, SEAMS(false, 0.026), DETAIL.trousers) : put(FABRIC.print, SEAMS(false, 0.012), "", (FC ? FC.trunk + FC.sleeve : "") + hers("shirt")) + put(FABRIC.rib, "", "", hers("top")) + put(FABRIC.denim.replace("FADE", fade), SEAMS(true, 0), DETAIL.shorts, (FC?.leg ?? "") + hers("shorts"))) + FABRIC.leather + FABRIC.rest.replace("SHOE", man ? "if (pcs == 1.) { float d = max(abs(q.x) - .021 - (q.y - .05) * .10, abs(q.y - .058) - .020); vec3 tan_ = vec3(.36, .17, .07); diffuseColor.rgb = mix(diffuseColor.rgb, tan_ * (.85 + .3 * g), smoothstep(.0005, -.0005, d)); gRel += smoothstep(.0006, -.0006, d) * .0007; thread = vec3(.8); sew = max(sew, row(-d, .0018, q.y, fw)); float e = abs(q.x) - .150 + (q.y - .05) * .55; float on = step(.028, q.y); gRel += smoothstep(.0008, -.0008, -e) * .0007 * on; diffuseColor.rgb *= 1. - ridge(e, .0009) * .26 * on; sew = max(sew, row(e, .0020, q.y, fw) * on); }" : "") + " diffuseColor.rgb = mix(diffuseColor.rgb, thread * (.9 + .2 * fine), sew * .85); gRel += sew * .00022 * fine; if (!gl_FrontFacing) diffuseColor.rgb *= .78;";
+  const color = KIT + (man ? put(FABRIC.linen.replace("FRONT", folds(FOLDS.front)).replace("BACK", folds(FOLDS.back)), SEAMS(false, 0.0085), DETAIL.shirt) + put(FABRIC.chino, SEAMS(false, 0.026), DETAIL.trousers) : put(FABRIC.print, SEAMS(false, 0.012), "", (FC ? FC.trunk + FC.sleeve : "") + hers("shirt")) + put(FABRIC.rib, "", "", hers("top")) + put(FABRIC.denim.replace("FADE", fade), SEAMS(true, 0), DETAIL.shorts, (FC?.leg ?? "") + hers("shorts"))) + FABRIC.leather + FABRIC.rest.replace("SHOE", man ? "if (pcs == 1.) { float d = max(abs(q.x) - .021 - (q.y - .05) * .10, abs(q.y - .058) - .020); vec3 tan_ = vec3(.36, .17, .07); diffuseColor.rgb = mix(diffuseColor.rgb, tan_ * (.85 + .3 * g), smoothstep(.0005, -.0005, d)); gRel += smoothstep(.0006, -.0006, d) * .0007; thread = vec3(.8); sew = max(sew, row(-d, .0018, q.y, fw)); float e = abs(q.x) - .150 + (q.y - .05) * .55; float on = step(.028, q.y); gRel += smoothstep(.0008, -.0008, -e) * .0007 * on; diffuseColor.rgb *= 1. - ridge(e, .0009) * .26 * on; sew = max(sew, row(e, .0020, q.y, fw) * on); }" : "") + " diffuseColor.rgb = mix(diffuseColor.rgb, thread * (.9 + .2 * fine), sew * .85); gRel += sew * .00022 * fine; if (!gl_FrontFacing) diffuseColor.rgb *= kd == 4. ? .95 : .78;";
   const held: Record<string, THREE.IUniform> = { ...moving?.uniforms, ...(hang ? { uNet: hang.uNet } : null), uHang: { value: new THREE.Vector2() }, uHip: { value: new THREE.Vector4() }, uLegs: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, -1, 0)) }, ...U };
   const moves = { vert: GLSL.vert + (FC?.vert ?? "") + (hang?.code.vert ?? ""), move: GLSL.move + (FC?.move ?? ""), posed: (FC?.lift ?? "") + (hang?.code.posed ?? "") + (FC?.posed ?? "") + GLSL.posed + (hang?.code.last ?? "") };
   const m = personMaterial(L, { vertexColors: true, envMapIntensity: 0.6, side: THREE.DoubleSide }, "wear-" + (man ? "m" : "w") + (U.uBend ? "b" : "") + (FC ? "f" : "") + (hang ? "h" : ""), { ...GLSL, ...moves, late: GLSL.late + (FC?.late ?? ""), frag: (U.uBend ? "uniform vec4 uBend[5]; " : "") + (FC?.frag ?? "") + GLSL.frag, color, rough: "roughnessFactor = gRough;", normal: FC ? "{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float d = dot(sx, r1); vec2 g = vec2(dFdx(gRel), dFdy(gRel)) + gFold; vec3 q_ = abs(d) * normal - sign(d) * (g.x * r1 + g.y * r2); if (dot(q_, q_) > 1e-30) normal = normalize(q_); }" : "normal = bumped(normal, -vViewPosition, gRel, 1.);", uniforms: { ...held, uTile: { value: tile } },
-    direct: `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); reflectedLight.directDiffuse += directLight.color * max(0., -dot(geometryNormal, directLight.direction)) * gBack * RECIPROCAL_PI; }` });
+    direct: `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      float nl = dot(geometryNormal,directLight.direction);
+      float rim = 1. - saturate(dot(geometryViewDir,geometryNormal));
+      vec3 through = max(0.,-nl)*gBack*vec3(1.05,1.,.945);
+      vec3 nap = rim*rim*rim*smoothstep(-.4,.48,nl)*.28*sqrt(max(gBack,vec3(0.)));
+      reflectedLight.directDiffuse += directLight.color * (through+nap) * RECIPROCAL_PI; }` });
   m.userData.moves = { ...moves, uniforms: held }; /* (their own shade moves the points in the same way: OwnShadow.also) */
   { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = gMetal;"); }; }
   return m;

@@ -79,11 +79,88 @@ With it, two small things on the way from Go to the flight:
 - **Pauses are short now** (`moment` in `turns.ts`). A timer takes at least 4 ms once a few follow one another, and a start has some 600 of them; most are a message to oneself now, and every 40 ms there is a real rest.
 
 ### What others have to know
-- **A canvas that is painted with pauses may only pause where no scale, turn or shift is set** (`x.resetTransform()` before the `yield`, set again after it: `rest` in `far/surface.ts`). The browser rounds the scale once more when it goes on
-  after a pause, and a few edges come out a shade different (165 of 2.9 million numbers, by 2 of 255, but not the same picture).
+- **A canvas that is painted with pauses can come out a shade different at a few edges** (the land's picture: 165 of 2.9 million numbers, by 2 of 255, whenever the painting rested between the roads and the plots; I don't know why, the turned rectangles
+  after the pause had other edges). So the land is painted in one go and only softened in steps. Whoever cuts another painting: compare the finished sheet with one painted in one go. Signs, wear and beds are the same either way.
 - Letters are fitted into signs by trying sizes; a quicker way that finds the same size was tried and taken out again: the browser keeps one font for each hundredth of a point, whichever size comes first, and four words out of 150 had other edges.
 - A new house, road or tree out there needs nothing new. `check_ahead.mjs` looks whether it is the same beside the page.
 
 ### Decisions
 - The worker begins for everybody who has this look and the town chosen, not only for those who have been here: it costs work, but nothing to download except its code. Never where the browser says it should save data. Whoever picks the light mode ends it.
 - Once the look has come for the shapes they are its own; the title page can't stop the worker any more.
+
+## The cenote's mirror on phones (25 Dec 16:05)
+
+What the water mirrors is photographed once from afar and once from near, on phones in 48 small goes into a cube of light (floating-point numbers, brighter than white). For that three.js wanted **every material of the west and the hotel a
+second time**, without the film's curve and without the screen's way of writing colours: 159 programs in the game (counted from the start of the talk at the hotel pool, a real build), each made while the picture waited: seven pauses, 5.9 s in all on the Mac, while one was already talking.
+
+Now it is drawn with the canvas's own programs: `asLight` (`glance.ts`) tells three.js that the cube is "like the screen", and gives an exposure of -1, at which the curve's hook (`CustomToneMapping`, `light.ts`) returns just what the screen's
+writing undoes again. The haze needs a word of its own: three.js hands its colour over in the target's way of writing, so for the look it is handed over as light (without that, far things came out up to 14 % lighter on one line of the picture). And the look only begins once every program of what is round about is there (`ready` in `west/pool.ts`, computers too), asked for side by side.
+
+Proof (`real-west.html?tier=phone`, all six sides read back from the card, 4.7 million numbers): 99.99 % the same to the last bit, the rest apart by one step of the numbers (0.1 %). In the game: 2,520 draws into the cube as before,
+and not one program made for it (before: 159). The curve's hook is one line in every phone program, so **both lists of programs were converted with it** (`public/real/shaders*.bin`: that one line exchanged, every other text checked to be the same).
+
+## Step 5: the town stands behind the title page (25 Dec 15:15)
+
+As soon as somebody touches the form (or has been here before) and the game's code is there, a canvas of the game's own kind is made, unseen, and on it the town is put up in small steps, then Don Rigo, then, once "man" or "woman" is
+chosen, the learner (`early.ts`, `pair.ts`). Their shader programs are asked for as each is ready, and then **each thing is drawn once with three points into a corner** (`shaders/stroke.ts`): that is when its shape and pictures go to the
+card and when the card makes its own code for it. "Go" gives this canvas to the game (`rendererSlot.ts`, one line in Game.ts), and the look goes on from wherever it is. Whoever presses at once waits for the rest at full speed.
+
+- **What it costs the title page**: 8 ms of work after each picture, nothing at all for a third of a second after each key, tap or scroll (`pace`, `hold` in `turns.ts`). `createStage`, signs, wear, beds, lawns, Don Rigo and the learner (her hair above all) pause every few milliseconds for that.
+- **What is left after Go** (counted here, a minute on the title page): phone 68 programs and 5 MB of shapes instead of some 230 and 135; computer 93 and 34 instead of 245 and 200 (this machine hadn't got through with everything in that minute).
+- **Light mode chosen after all, another kind of canvas wanted, the card gone**: the canvas is let go, everything is as it was. With the look off nothing of it is loaded; no worker, no canvas, no file.
+
+### What the computer's 8.4 s were made of (before this step)
+Script work of the page by its profile here, as shares; this machine has no graphics card, so what the card needs is not in it:
+
+| | share | now |
+|---|---|---|
+| 1. The town's sheets, planting, the land's picture, mirrors, lawns (`createStage`) | 27 % | behind the title page |
+| 2. The learner, a third of it her hair | 15 % | behind the title page |
+| 3. The airport, begun before the lift although nobody sees it yet | 14 % | in smaller steps; may begin later still |
+| 4. The nine pictures of the flight drawn unseen, so that everything is on the card (`rehearse`) | 13 % | to a good part done by the strokes; next |
+| 5. Asking for programs 5 %, Don Rigo 5 %, the game's own start 3 % | 13 % | the first two behind the title page |
+
+**`flight.mjs` says it for the real machine now**: a line "ahead" (how long before Go each part was ready) and a line "after Go" (town, the two, built, programs, people, first pictures, lift). They are ordinary marks on the page's clock (`mark` in `turns.ts`, names `look: …`), so Safari's own tools show them too.
+
+### What others have to know
+- **Whoever changes three.js itself or the canvas has to do it before the first program**: `thrifty` in `early.ts` is the place; it runs for both ways.
+- **A new thing that is always there needs nothing new.** If it belongs to the learner or to Don Rigo and changes their programs, it goes into `pair.ts`, or every program of theirs is made twice.
+- Long work on the way needs a `breath()` between its parts, or a `yield` in a generator. **Between two pauses it must leave shared helpers (module-wide vectors and the like) free**: others work in between.
+- `warm` gets the programs, `unseen` the stroke after them. What is made during the flight or behind the title page should get both.
+- The airport is put together by `steps` (52 small ones) now, `build` runs them all at once: same 38,395 pieces, 402,344 points, same hash.
+
+### Decisions
+- The learner is found by reading the form's own buttons (`aria-checked`); nothing in the title page was changed. If it is ever built differently, the learner is simply made after Go, as before.
+- A change of mind between man and woman lets the first one go and makes the other.
+- The nine unseen pictures stay until the Mac has measured what they cost.
+
+## Step 6: the flight waits only for what it shows (25 Dec 17:00)
+
+Counted at the moment it begins (`needs.mjs` in my folder: the flight's own pictures, one after the other): a computer had made **244 programs, and the first picture needs 102**, the first five seconds 130, the whole flight 159. A phone: 236, of which
+85, 105 and 137. The rest was waited for by everybody who comes for the first time.
+
+Now nobody waits any more for
+- **the learner** (17 programs; not in the flight at all), **Don Rigo** (8; seen from 16.5 s on) and the **airport** (some 50): they come during the flight, in that order: Don Rigo, the airport, the learner for the street. The airport only
+  begins at the lift, or earlier if the page has nothing to do because programs are being made;
+- anything that is made on the page while the card makes programs: the town's programs are asked for **as soon as it stands**, and Don Rigo and the learner are made in the meantime (computers: while the town waits for its programs before it looks round for
+  the mirrors, `waits` in `stage.ts`). Before, nothing was asked for until all of them were there: two seconds lost at every first start.
+
+One beginning for both ways now (`begin` in `early.ts`): behind the title page or after Go, the same steps.
+
+What I tried and dropped: to reckon from the shapes' places when each is seen first and to ask in that order. Of 171 programs in the town 167 would count as needed at once (large pieces, plants that are drawn wherever one looks). And computers need nearly all of
+the town's anyway, for the picture that shining things mirror.
+
+Seven unseen pictures instead of nine (the last two showed Don Rigo); what they didn't show gets its stroke during the flight, a few milliseconds a picture, and shares that time with the airport.
+
+### Files in the order they are needed (25 Dec 17:50)
+The title page's quiet loading asked for the same files as the early town, and for the airport before the people in the street. Now: the town, Don Rigo and the learner fetch their own; then the street's people and small life; then the airport with those
+who are in it, who are also begun beside the page then. Whoever starts earlier gets the airport while they fly there.
+
+| a phone, packed | before the flight | in the flight |
+|---|---|---|
+| Go at once | 7.5 MB (at first 10.9) | 0.6 |
+| Go after 70 s | 8.2 (all of the airport is there already) | nothing new |
+
+What could still go to reach 7.0 for Go at once: the old town's cars, which this look doesn't draw (`pc-fleet`, 0.16 MB, the game's own start), the second waiting picture (0.19), the list of programs (0.3) where it doesn't help.
+
+Counted on this machine, quiet for once, a visit with 70 s on the title page: the flight begins 10.1 s after Go on a phone's size (19.9 before Don Rigo and the learner were made ahead) and 15.6 s on a computer's (44.4).

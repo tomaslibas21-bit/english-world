@@ -13,7 +13,7 @@ export interface Cockpit {
   /** where the balls of the feet rest: on the pedals (right foot, left foot) and against the floor before the passenger */
   gas: V3; rest: V3;
   /** the top of the driver's door beside the elbow (the passenger's: x turned round), the mirror over the windscreen */
-  door: V3; mirror: V3;
+  door: V3; hinge?: V3; mirror: V3;
 }
 /** How it is driven just now. `v`: metres a second ahead (less than 0: back); `steer`: -1 (right) to 1 (left); `brake`: the lamps at the back; `lights`: 0 to 1. */
 export interface Going { v: number; steer: number; brake?: boolean; lights?: number; /** -1 the right side blinks, 1 the left, 2 both */ blink?: number }

@@ -12,7 +12,70 @@ export interface CarShape { name: string; info: CarInfo; levels: Level[] }
 interface Sheet { P: Float32Array; N: Int16Array; U: Uint16Array; C: Uint8Array; F: Uint32Array }
 /** how the files are written (FORM in tools/real/cars.py) */
 const FORM = 2;
+// The two pairs of opposite edges of a pane. Store the distances in the glass's unused
+// picture coordinates and two spare bytes. This also works for a window made of just two triangles.
+function seals(g: THREE.BufferGeometry, glass: number) {
+  const { position: p, aCar: k, uv } = g.attributes, f = g.index!;
+  const points = Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i));
+  const edges = new Map<number, [number, number, number]>();
+  for (let i = 0; i < f.count; i += 3) {
+    if (k.getX(f.getX(i)) !== glass) continue;
+    for (let j = 0; j < 3; j++) {
+      const a = f.getX(i + j), b = f.getX(i + (j + 1) % 3);
+      if (Math.abs(points[a].x) + Math.abs(points[b].x) < 0.001) continue;
+      const key = Math.min(a, b) * p.count + Math.max(a, b);
+      if (!edges.delete(key)) edges.set(key, [a, b, f.getX(i + (j + 2) % 3)]);
+    }
+  }
+  const along = new THREE.Vector3(), inwards = new THREE.Vector3(), v = new THREE.Vector3();
+  const sides: { line: THREE.Line3; slot: number }[] = [];
+  for (const [a, b, c] of edges.values()) {
+    along.subVectors(points[b], points[a]).normalize();
+    inwards.subVectors(points[c], points[a]);
+    inwards.addScaledVector(along, -inwards.dot(along)).normalize();
+    const slot = Math.abs(inwards.y) > Math.abs(along.y) ? (inwards.y > 0 ? 0 : 1) : along.y > 0 ? 2 : 3;
+    sides.push({ line: new THREE.Line3(points[a], points[b]), slot });
+  }
+  for (let i = 0; i < p.count; i++) {
+    if (k.getX(i) !== glass) continue;
+    const d = [1, 1, 1, 1];
+    for (const { line, slot } of sides) d[slot] = Math.min(d[slot], line.closestPointToPoint(points[i], true, v).distanceToSquared(points[i]));
+    uv.setXY(i, Math.sqrt(d[0]), Math.sqrt(d[1]));
+    k.setZ(i, Math.round(255 * Math.sqrt(d[2]))); k.setW(i, Math.round(255 * Math.sqrt(d[3])));
+  }
+}
+
 const unzig = (v: number) => (v & 1 ? -((v + 1) >> 1) : v >> 1);
+
+// The chrome below the saloon's front window used to stay on the body,
+// right across the opening. Give its existing triangles to the moving door.
+function windowStrip(s: Sheet, chrome: number): Sheet | null {
+  const edge = (i: number) => {
+    const x = s.P[i * 3], y = s.P[i * 3 + 1], z = s.P[i * 3 + 2];
+    return s.C[i * 4] === chrome && x > 0.71 && y > 0.912 && y < 0.936 && z >= -0.42 && z < 0.72;
+  };
+  let n = 0;
+  const ids = new Map<number, number>(), faces: number[] = [];
+  for (let i = 0; i < s.F.length; i += 3) {
+    const a = s.F[i], b = s.F[i + 1], c = s.F[i + 2];
+    if (edge(a) && edge(b) && edge(c)) {
+      for (const j of [a, b, c]) {
+        if (!ids.has(j)) ids.set(j, ids.size);
+        faces.push(ids.get(j)!);
+      }
+    } else {
+      s.F[n++] = a; s.F[n++] = b; s.F[n++] = c;
+    }
+  }
+  if (!faces.length) return null;
+  s.F = s.F.subarray(0, n);
+  const P = new Float32Array(ids.size * 3), N = new Int16Array(P.length), U = new Uint16Array(ids.size * 2), C = new Uint8Array(ids.size * 4);
+  ids.forEach((j, i) => {
+    P.set(s.P.subarray(i * 3, i * 3 + 3), j * 3); N.set(s.N.subarray(i * 3, i * 3 + 3), j * 3);
+    U.set(s.U.subarray(i * 2, i * 2 + 2), j * 2); C.set(s.C.subarray(i * 4, i * 4 + 4), j * 4);
+  });
+  return { P, N, U, C, F: new Uint32Array(faces) };
+}
 
 /** `kinds`: the materials' names as garage.ts counts them; `other`: how to get the car this one is made from */
 export async function readCar(url: string, kinds: string[], other: (name: string) => Promise<CarShape>): Promise<CarShape> {
@@ -32,8 +95,58 @@ export async function readCar(url: string, kinds: string[], other: (name: string
     const P = new Float32Array(n * 3), N = new Int16Array(n * 3), U = new Uint16Array(n * 2), C = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = V[k][i] * J.step; let x = V[3][i] / S, y = V[4][i] / S; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const w = x; x = (1 - Math.abs(y)) * (w < 0 ? -1 : 1); y = (1 - Math.abs(w)) * (y < 0 ? -1 : 1); } const l = 32767 / Math.hypot(x, y, z); N[i * 3] = x * l; N[i * 3 + 1] = y * l; N[i * 3 + 2] = z * l; U[i * 2] = V[5][i] * 16; U[i * 2 + 1] = V[6][i] * 16; C[i * 4] = to[K[i]]; C[i * 4 + 1] = Math.min(255, A[i] * 8.23); } return { P, N, U, C, F };
   };
   const twin = (s: Sheet): Sheet => { const P = s.P.slice(), N = s.N.slice(), F = s.F.slice(); for (let i = 0; i < P.length; i += 3) { P[i] = -P[i]; N[i] = -N[i]; } for (let i = 0; i < F.length; i += 3) { const a = F[i]; F[i] = F[i + 1]; F[i + 1] = a; } return { P, N, U: s.U, C: s.C, F }; };
-  const levels = J.lods.map((l): Level => { const by = new Map<string, Sheet[]>(), put = (p: string, g: number, s: Sheet) => { const k = p + (g ? "|glass" : "|solid"); by.set(k, [...(by.get(k) ?? []), s]); }; for (const [key, piece, half, g] of l) { const s = sheet(key); put(piece, g, s); if (half && piece === "door") put("door-", g, twin(s)); else if (half && piece !== "wheel") put(piece, g, twin(s)); } const o: Level = {}; for (const [k, s] of by) { const [p, g] = k.split("|") as [Piece, "solid" | "glass"], e = (o[p] ??= { tris: 0 }); e[g] = whole(s); e.tris += s.reduce((a, q) => a + q.F.length / 3, 0); } return o; });
+  const levels = J.lods.map((l): Level => { const by = new Map<string, Sheet[]>(), put = (p: string, g: number, s: Sheet) => { const k = p + (g ? "|glass" : "|solid"); by.set(k, [...(by.get(k) ?? []), s]); }; for (const [key, piece, half, g] of l) { const s = sheet(key);
+    if (J.name === "sedan" && l === J.lods[0] && piece === "body" && half && !g) {
+      const strip = windowStrip(s, kinds.indexOf("chrome"));
+      if (strip) { put("door", 0, strip); put("door-", 0, twin(strip)); }
+    }
+    put(piece, g, s); if (half && piece === "door") put("door-", g, twin(s)); else if (half && piece !== "wheel") put(piece, g, twin(s)); } const o: Level = {}; for (const [k, s] of by) { const [p, g] = k.split("|") as [Piece, "solid" | "glass"], e = (o[p] ??= { tris: 0 }); e[g] = whole(s); e.tris += s.reduce((a, q) => a + q.F.length / 3, 0); } return o; });
+  // The lens is a wraparound strip. Measure along the face and then round the corner.
+  const tail = kinds.indexOf("tail"), amber = kinds.indexOf("amber");
+  for (const level of levels) {
+    if (!level.body?.solid) continue;
+    const { position: p, uv, aCar: k } = level.body.solid.attributes;
+    const bounds = Array.from({ length: 4 }, () => new THREE.Box2()), q = new THREE.Vector2();
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < p.count; i++) {
+      const t = k.getX(i);
+      if (t !== tail && t !== amber) continue;
+      const z = p.getZ(i), box = bounds[(t === tail ? 0 : 2) + (z > 0 ? 1 : 0)];
+      q.set(Math.abs(p.getX(i)) - Math.abs(z), p.getY(i));
+      if (!pass) box.expandByPoint(q);
+      else if (box.max.x > box.min.x && box.max.y > box.min.y) {
+        box.getParameter(q, q);
+        uv.setXY(i, q.x, q.y);
+      }
+    }
+  }
+  for (const [i, level] of levels.entries()) for (const part of Object.values(level)) {
+    if (part?.glass) seals(part.glass, kinds.indexOf("glass"));
+    // The signs have to sit just outside the rounded housings, even on the simpler shapes.
+    if (!part?.solid || !["bus", "taxi", "pickup"].includes(J.name)) continue;
+    const { position: p, aCar: k } = part.solid.attributes;
+    for (let j = 0; j < p.count; j++) {
+      const name = kinds[k.getX(j)], x = Math.abs(p.getX(j)), y = p.getY(j), z = p.getZ(j);
+      if (name === "sheet" && y > 1.45) {
+        if (J.name === "taxi") p.setZ(j, z + Math.sign(z + 0.24) * 0.013);
+        if (J.name === "bus" && y > 2.4 && z > 4) p.setZ(j, z + 0.062);
+      }
+      if (J.name === "pickup" && i > 0 && name === "dark" && x < 0.48 && y > 0.62 && y < 0.83 && z > 2.07) {
+        p.setZ(j, Math.max(z, 2.19 - x * x * 0.12));
+        part.solid.attributes.uv.setX(j, 1);
+      }
+      // A triangle across the pickup's nose used to cover the grille and half the lamps.
+      if (J.name === "pickup" && i > 0 && name === "wing" && z > 2.05 && y > 0.595 && y < 0.83 && x < 0.79)
+        p.setZ(j, Math.min(z, 2.108 - x * x * 0.17));
+    }
+  }
   if (J.base) { const B = (await other(J.base)).levels; levels.forEach((l, i) => { const o: Level = { ...B[i] }; for (const k of Object.keys(l) as (keyof Level)[]) { const a = l[k]!, z = o[k]; o[k] = z ? { solid: joined(z.solid, a.solid), glass: joined(z.glass, a.glass), tris: a.tris + z.tris } : a; } levels[i] = o; }); }
+  // On the vans and lorries the door steps round the wheel arch. The hinge
+  // belongs at its front edge, well ahead of the bottom corner in the file.
+  const hinge = J.info.hinge, door = levels[0].door?.solid;
+  if (hinge && door && hinge[2] - J.info.driver.hip[2] < 0.6) {
+    door.computeBoundingBox();
+    hinge[2] = door.boundingBox!.max.z - 0.01;
+  }
   return { name: J.name, info: J.info, levels };
 }
 const joined = (a?: THREE.BufferGeometry, b?: THREE.BufferGeometry) => { if (!a || !b) return a ?? b; const s = (g: THREE.BufferGeometry): Sheet => ({ P: g.getAttribute("position").array as Float32Array, N: g.getAttribute("normal").array as Int16Array, U: g.getAttribute("uv").array as Uint16Array, C: g.getAttribute("aCar").array as Uint8Array, F: Uint32Array.from(g.index!.array) }); return whole([s(a), s(b)]); };

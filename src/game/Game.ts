@@ -29,6 +29,7 @@ import { Character } from "./characters/Character";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
 import { depthMode, depthRendererOptions } from "./depth";
+import { rendererSlot } from "./rendererSlot";
 import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
 import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
@@ -564,7 +565,8 @@ export class Game implements GameApi {
     const q = useStore.getState().settings.quality;
     const depth = depthMode();
     if (this.snapSunShadow) installStableSunShadowFilter();
-    this.renderer = new THREE.WebGLRenderer({ antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth) });
+    const kind: THREE.WebGLRendererParameters = { antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth) };
+    this.renderer = rendererSlot.take?.(kind) ?? new THREE.WebGLRenderer(kind); // (made before the game: the realistic look, behind the title page)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "high" ? 1.75 : 1));
     this.renderer.shadowMap.enabled = q === "high";
     // soft edges come from the sun's shadow.radius (three.js no longer has PCFSoftShadowMap)
@@ -4012,6 +4014,7 @@ export class Game implements GameApi {
   private adaptResolution(now: number) {
     const own = this.cinematic?.ratio(); // (the realistic look goes by its own steps: real/pace.ts)
     if (own) { if (Math.abs(this.renderer.getPixelRatio() - own) > 0.01) this.renderer.setPixelRatio(own); return; }
+    if (this.lookWaits) { this.perf.last = 0; return; } // (behind its waiting pictures the page is busy: slow frames there say nothing about how fast this device draws)
     const p = this.perf;
     if (p.last) { p.acc += Math.min(now - p.last, 100); p.n++; }
     p.last = now;

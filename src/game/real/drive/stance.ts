@@ -23,7 +23,25 @@ export function ground(x: number, z: number): number {
 const S = [-0.86, -0.62, -0.34, 0.34, 0.62, 0.86];
 /** How high a wheel of radius `r` stands at (x, z), rolling along (dx, dz): over a step it rises before its middle is there. */
 export function rolls(x: number, z: number, dx: number, dz: number, r: number): number {
-  let y = ground(x, z); for (const s of S) { const g = ground(x + dx * s * r, z + dz * s * r) + Math.sqrt(1 - s * s) * r - r; if (g > y) y = g; } return y;
+  const flat = ground(x, z);
+  let y = flat;
+  for (const s of S) {
+    const g = ground(x + dx * s * r, z + dz * s * r);
+    if (g <= y) continue;
+    // At a kerb, find where the tyre actually meets the edge. Flat ground needs no more samples.
+    let hi = s;
+    if (g - flat > 0.04) {
+      let lo = 0;
+      for (let i = 0; i < 4; i++) {
+        const mid = (lo + hi) / 2;
+        if (ground(x + dx * mid * r, z + dz * mid * r) > g - 0.006) hi = mid;
+        else lo = mid;
+      }
+    }
+    y = Math.max(y, g + (Math.sqrt(1 - hi * hi) - 1) * r);
+    if (y > flat + 0.035 && hi * hi < 0.001) break;
+  }
+  return y;
 }
 
 /** Where a car is, as the game has it: its middle, its heading; `side`, `ahead`: how hard it goes to the left and speeds up (m/s²: its weight leans and nods by that); `up`, `pitch`, `roll`: what else is done to its body (a knock, the sea). */
@@ -40,7 +58,7 @@ export const rideOf = (model: string): Ride4 => RIDES[model] ?? SEDAN;
 const rough = (x: number, z: number) => 0.0034 * Math.sin(x * 0.83 + z * 0.61 + Math.sin(z * 0.37) * 1.7) + 0.0022 * Math.sin(x * 2.1 - z * 2.6 + 1.3) + 0.0012 * Math.sin(x * 5.3 + z * 4.1);
 const e = new THREE.Euler(0, 0, 0, "YXZ"), q = new THREE.Quaternion(), c = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 /** how far a spring gives (up into the arch) and lets go (m); towards the end it gets hard */
-const IN = 0.085, OUT = 0.085;
+const IN = 0.078, OUT = 0.085;
 /** How much a street makes a car tremble: laid bricks fully, asphalt a fifth of it. */
 export const cobbled = (x: number, z: number) => (ADOQUIN.some(([a, b, c1, d]) => x > a && x < c1 && z > b && z < d) ? 1 : 0.2);
 /** Something that shakes at `hz` and grows and fades by itself as the stones come (`s`: metres driven, `t`: seconds, `k`: which one); -1 to 1. */
@@ -52,7 +70,7 @@ export class Stance {
   /** each wheel over (or under) the car's plane: front left, front right, back left, back right */
   readonly wheel = [0, 0, 0, 0]; readonly at = new THREE.Vector3(); readonly turn = new THREE.Quaternion(); /** the body on its springs, against the wheels' plane */ readonly body = { y: 0, pitch: 0, roll: 0 };
   /** how fast the body goes up or down (m/s): for whoever sits in it */ bump = 0; /** somebody's weight on one side (0 to 1) and on which (1 left): as they get in the car sinks by 1.5 cm there */ load = 0; loadSide = 1; private sat = 0; pitch = 0; roll = 0; y = 0; ride: Ride4 = SEDAN;
-  private s = { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }; private h = [0, 0, 0, 0]; private hv = [0, 0, 0, 0]; private g = [0, 0, 0, 0]; private fresh = true; private was = { x: 1e6, z: 0, h: 0 }; private push = { side: 0, ahead: 0 }; /** the tremble over laid stones: how strong (0 to 1), its clock, metres driven, what the wheels and the body do of it just now */ private hum = 0; private humT = 0; private humS = 0; private hop = [0, 0, 0, 0]; private shiver = { y: 0, pitch: 0, roll: 0 };
+  private s = { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }; private h = [0, 0, 0, 0]; private hv = [0, 0, 0, 0]; private g = [0, 0, 0, 0]; private fresh = true; heading = 0; private was = { x: 1e6, z: 0, h: 0 }; private push = { side: 0, ahead: 0 }; /** the tremble over laid stones: how strong (0 to 1), its clock, metres driven, what the wheels and the body do of it just now */ private hum = 0; private humT = 0; private humS = 0; private hop = [0, 0, 0, 0]; private shiver = { y: 0, pitch: 0, roll: 0 };
   snap() { this.fresh = true; }
   /** false: nothing has changed since the last time */
   place(dt: number, P: Place, W: Wheels): boolean {
@@ -69,7 +87,7 @@ export class Stance {
         const to = from[i] + (g[i] - from[i]) * k, last = h[i]; if (to >= last) { h[i] = to; hv[i] = Math.min(2.2, (to - last) / d); } else { hv[i] = Math.max(Math.min(hv[i], 0.4) - 46 * d, (to - last) / d); h[i] = Math.max(to, last + hv[i] * d); }
         const w = 6.2832 * R.hz * (i > 1 ? 1.1 : 1), corner = s.y - s.p * u[i] + s.r * v[i], cv = s.vy - s.vp * u[i] + s.vr * v[i], x = h[i] - corner, hard = x > IN * 0.6 ? (x - IN * 0.6) * 160 + Math.max(0, x - IN) * 4200 : x < -OUT * 0.6 ? (x + OUT * 0.6) * 340 : 0;
         // (a damper lets a wheel go up quickly and holds the body back when it comes up)
-        const rel = c(hv[i], 1.1) - cv, a = w * w * x + hard + 2 * w * R.damp * (rel > 0 ? 0.35 : 2.2) * rel; ay += a / 4; ap -= (a / 4) * u[i]; ar += (a / 4) * v[i];
+        const rel = c(hv[i], 1.1) - cv, a = w * w * x + hard + 2 * w * R.damp * (rel > 0 ? 0.53 : 2.28) * rel; ay += a / 4; ap -= (a / 4) * u[i]; ar += (a / 4) * v[i];
       }
       const kp = Math.max(0.8, -W.front * W.back * 0.92), kr = W.side * W.side * 0.86, wp = 6.2832 * R.hz * 1.05, a2 = (W.front * W.front + W.back * W.back) / 2 / kp, sw = 6.2832 * R.hz;
       s.vy += ay * d; s.y += s.vy * d; s.vp += (ap / kp - F.ahead * R.nod * wp * wp * a2) * d; s.p += s.vp * d; s.vr += (ar / kr + F.side * R.lean * sw * sw / 0.86 - this.loadSide * 0.0095 * ws / 0.86) * d; s.r += s.vr * d;
@@ -79,7 +97,7 @@ export class Stance {
     // ---- the stones: every wheel hops by itself (2 to 3 mm, 10 to 13 times a second), the body trembles on top of its slow springs (3 to 5 mm, 6 to 9 times a second); nothing of it when the car stands
     const D = this.shiver, y0 = D.y; if (dt > 0) { const v = jump || this.fresh ? 0 : gone / dt, to = P.afloat != null ? 0 : cobbled(P.x, P.z) * Math.min(1, Math.max(0, (v - 0.4) / 4.6)); this.hum += (to - this.hum) * (1 - Math.exp(-dt * (v < 0.3 ? 14 : 7))); this.humT += dt; this.humS = (this.humS + Math.min(gone, 3)) % 6283; }
     { const k = this.hum, T = this.humT, S = this.humS, heavy = R.hz < 1.24 ? 0.7 : 1; for (let i = 0; i < 4; i++) this.hop[i] = k * 0.0026 * buzz(T, S - u[i], 10.3 + i * 0.83, i + 1); D.y = k * heavy * (0.0031 * buzz(T, S, 7.1, 5) + 0.0016 * buzz(T, S, 8.9, 6)); D.pitch = k * heavy * (0.0011 * buzz(T, S, 6.3, 7) + 0.0005 * buzz(T, S, 9.1, 8)); D.roll = k * heavy * (0.0024 * buzz(T, S, 6.8, 9) + 0.0011 * buzz(T, S, 8.3, 10)); for (let i = 0; i < 4; i++) w[i] += this.hop[i]; }
-    this.bump = dt > 0 ? (s.y - was + 0.5 * (D.y - y0)) / dt : 0; this.y = y; this.pitch = pitch; this.roll = roll; for (let i = 0; i < 4; i++) { const x = P.x + fx * u[i] + fz * v[i], z = P.z + fz * u[i] - fx * v[i], G = ground(x, z); this.spot[i] = G - (y - pitch * u[i] + roll * v[i]); this.lift[i] = P.afloat != null ? 1 : Math.max(0, h[i] - rough(x, z) - G); } this.at.set(P.x, y, P.z); this.turn.setFromEuler(e.set(pitch, P.heading, roll));
+    this.bump = dt > 0 ? (s.y - was + 0.5 * (D.y - y0)) / dt : 0; this.y = y; this.pitch = pitch; this.roll = roll; for (let i = 0; i < 4; i++) { const x = P.x + fx * u[i] + fz * v[i], z = P.z + fz * u[i] - fx * v[i], G = ground(x, z); this.spot[i] = G - (y - pitch * u[i] + roll * v[i]); this.lift[i] = P.afloat != null ? 1 : Math.max(0, h[i] - rough(x, z) - G); } this.at.set(P.x, y, P.z); this.heading = P.heading; this.turn.setFromEuler(e.set(pitch, this.heading, roll));
     this.body.y = c(s.y - y + P.up, 0.12) + D.y; this.body.pitch = c(s.p - pitch + P.pitch, 0.13) + D.pitch; this.body.roll = c(s.r - roll + P.roll, 0.13) + D.roll; return true;
   }
   /** puts a car there */

@@ -3,7 +3,9 @@
 // for rent. The counter with its pink tiles, the stamp machine and the cables came later. It is the week before the holidays: parcels everywhere, a cage half
 // loaded, somebody still packing by the door, notices of three years on the board, and under the ceiling a flight of folded paper planes on its way out.
 import type { Spot } from "../folk";
+import { biro, code, coffee, sale, label as postage, lay, putAway, screenBack, topOf } from "./mostrador";
 import { rng } from "../kit";
+import { shade } from "./years";
 import { BRASS, IRON, WHITE, bench, cup, framed, garrafon, minisplit, pot, sconce, table } from "./furniture";
 import { aloe, fern, kentia, monstera, snake, trailing, within } from "./greens";
 import { SANS, SERIF, fit, painted, plaque, sign } from "./letters";
@@ -15,7 +17,7 @@ import { bin, calendar, camera, cardReader, codeStand, cable, deskThings, duct, 
 import { chips, family, radio } from "./house";
 import { bicycle } from "./home";
 import { gel } from "./service";
-import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "./set";
+import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "./set";
 import { board, soft } from "./shapes";
 import { column, crack, drips, leaflet, lettersIn, noticeBoard, postBoxes, sent, shelfful, stain, tubeLamp, worn, writingShelf } from "./postal";
 
@@ -114,16 +116,23 @@ function counter(R: Parameters<RoomSpec["build"]>[0], lab: [number, number, numb
   k.box("oak", 0, T - 0.092, cz - 0.012, W + 0.02, 0.048, D - 0.035, { tint: wood, lm: 6, skip: "tb" }); for (let i = 0; i < 4; i++) k.rect("pic", [-W / 2 + i * 1.75, T - 0.0905, F - 0.0285], [1.75, 0, 0], [0, 0.0445, 0], { pic: strip, lm: 10, noCast: true });
   // two small plates that say what each end is for, hung from the ceiling
   for (const [x, t] of [[-2.25, "Envíos · Timbres"], [2.25, "Entrega de paquetes"]] as [number, string][]) { sheetSign(R, x, 2.38, 1.42, 0.215, t, PK, "#ffffff", { z: -2.98, font: SANS, px: 520, size: 0.58 }); k.box("lacquer", x, 2.2725, -2.986, 1.42, 0.215, 0.012, { tint: PINK, lm: 4, skip: "s" }); for (const s of [-0.6, 0.6]) k.tube("steel", [[x + s, 2.48, -2.978], [x + s, R.h, -2.978]], 0.003, 5, { tint: IRON, lm: 1 }); }
-  register(R, -1.3, T, -3.55, P + 0.08, { lines: ["Correos", "2 × Timbre|30", "1 × Sobre|8", "1 × Certificado|45"] }); receipts(R, -0.92, T, -3.7, P - 0.15); cardReader(k, -0.98, T, -3.12, 0.2); codeStand(R, 0.62, T, -3.0, -0.12, "Rastree"); handCard(R, -0.56, T, -2.98, "El correo sale\na las 17 h", { w: 0.15, rot: 0.14 }); radio(k, -3.25, T, -3.72, P + 0.4, hex("#7a8f86")); tapeGun(k, 1.68, T, -3.62, 0.5); cable(k, [2.62, T + 0.02, -3.43], [2.9, T - 0.3, -3.96], 0.05); monitor(k, 1.3, T, -3.55, P + 0.25, { w: 0.44, up: 0.1 }); letterPile(k, -2.62, T, -3.05, 0.26, 4, 7); sent(R, "wrapped", -1.96, T, -3.14, 0.34, 0.2, 0.26, 0.24, 1, lab); sent(R, "mailer", -1.98, T + 0.202, -3.15, 0.24, 0.035, 0.18, 0.5, 5, lab);
+  const start = k.pieces.length;
+  register(R, -1.3, T, -3.55, P + 0.08, { lines: ["Correos", "2 × Timbre|30", "1 × Sobre|8", "1 × Certificado|45"] }); receipts(R, -0.92, T, -3.7, P - 0.15); cardReader(k, -0.98, T, -3.12, 0.2);
+  sale(R, start, -1.3, T - 0.0015, -3.55, "PC 318", "$ 83.00", "Correos", 0.08);
+  codeStand(R, 0.62, T, -3.0, -0.12, "Rastree"); handCard(R, -0.56, T, -2.98, "El correo sale\na las 17 h", { w: 0.15, rot: 0.14 }); radio(k, -3.25, T, -3.72, P + 0.4, hex("#7a8f86")); tapeGun(k, 1.68, T, -3.62, 0.5); cable(k, [2.62, T + 0.02, -3.43], [2.9, T - 0.3, -3.96], 0.05); monitor(k, 1.3, T, -3.55, P + 0.25, { w: 0.44, up: 0.1 }); letterPile(k, -2.62, T, -3.05, 0.26, 4, 7); sent(R, "wrapped", -1.96, T, -3.14, 0.34, 0.2, 0.26, 0.24, 1, lab); sent(R, "mailer", -1.98, T + 0.202, -3.15, 0.24, 0.035, 0.18, 0.5, 5, lab);
   // rubber stamps on their pads, a tray with forms, the sheet of stamps somebody is choosing from
   for (const [x, z, a, c] of [[0.92, -3.1, 0.1, PINK], [1.06, -3.14, -0.25, hex("#7a2f22")]] as [number, number, number, RGB][]) k.at(x, T, z, a, () => { k.box("lacquer", 0, 0, 0, 0.11, 0.022, 0.08, { tint: IRON, lm: 3, bevel: 0.006 }); k.box("oak", 0, 0.022, 0, 0.05, 0.03, 0.05, { tint: OAK, lm: 2, bevel: 0.004 }); k.lathe("lacquer", 0, 0.052, 0, [[0.011, 0], [0.01, 0.03], [0.02, 0.05], [0.021, 0.07], [0, 0.08]], 14, { tint: c, lm: 2 }); });
-  const F6 = R.pic(0.21, 0.297, form("Declaración de aduana", 6, { band: PK }), 420, "formDeclaración de aduana"); papers(k, 0.4, T, -3.5, P + 0.18, 4, { pic: F6, seed: 5 }); papers(k, 0.16, T, -3.06, 0.32, 1, { pic: F6, seed: 8 }); k.tube("lacquer", [[0.24, T + 0.0075, -3.0], [0.34, T + 0.0075, -3.09]], 0.0042, 7, { tint: DEEPB, lm: 1 }); trays(k, -2.28, T, -3.62, P + 0.05, 2, BRONZE); papers(k, -2.28, T + 0.088, -3.62, P + 0.1, 5, { pic: F6 }); deskThings(k, 0.72, T, -3.78, P, ["pens", "stapler"], DEEPB);
+  const F6 = R.pic(0.21, 0.297, form("Declaración de aduana", 6, { band: PK }), 420, "formDeclaración de aduana"); papers(k, 0.4, T, -3.5, P + 0.18, 4, { pic: F6, seed: 5 }); papers(k, 0.16, T, -3.06, 0.32, 1, { pic: F6, seed: 8 });
+  putAway(k, () => { k.tube("lacquer", [[0.24, T + 0.0075, -3.0], [0.34, T + 0.0075, -3.09]], 0.0042, 7, { tint: DEEPB, lm: 1 }); });
+  outgoing(R, T - 0.0015); trays(k, -2.28, T, -3.62, P + 0.05, 2, BRONZE); papers(k, -2.28, T + 0.088, -3.62, P + 0.1, 5, { pic: F6 }); deskThings(k, 0.72, T, -3.78, P, ["pens", "stapler"], DEEPB);
   papers(k, -1.55, T, -3.0, -0.2, 2, { w: 0.2, h: 0.15, seed: 3, pic: R.pic(0.2, 0.15, (g, a, b) => { g.fillStyle = "#fbf8ee"; g.fillRect(0, 0, a, b); const Q = [card, coast, card2]; for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { if (j === 0 && i > 2) { g.fillStyle = "#e9e2d0"; g.fillRect(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305), a * 0.16, b * 0.27); continue; } g.save(); g.translate(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305)); g.beginPath(); g.rect(0, 0, a * 0.16, b * 0.27); g.clip(); Q[(i + j) % 3](g, a * 0.16, b * 0.27); g.restore(); } }, 700, "sheetlet") });
   // the scales, with somebody's box on them
   k.box("lacquer", 2.2, T, -3.3, 0.5, 0.06, 0.42, { tint: [0.78, 0.78, 0.76], lm: 7, bevel: 0.012 }); k.box("brushed", 2.2, T + 0.06, -3.3, 0.46, 0.014, 0.38, { tint: [0.7, 0.7, 0.7], lm: 8, bevel: 0.005 }); sent(R, "box", 2.2, T + 0.074, -3.3, 0.38, 0.25, 0.29, 0.08, 7, lab); board(k, "lacquer", [[2.62, T, -3.42], [2.62, T + 0.24, -3.42]], [1, 0, 0], 0.04, 0.02, { tint: [0.6, 0.6, 0.6], lm: 2 }); k.box("lacquer", 2.62, T + 0.22, -3.41, 0.24, 0.1, 0.03, { tint: IRON, lm: 4, bevel: 0.006, skip: "" }); for (const s of [1, -1]) k.rect("pic-lit", [2.62 - s * 0.1, T + 0.235, -3.41 + s * 0.0156], [s * 0.2, 0, 0], [0, 0.07, 0], { pic: R.pic(0.2, 0.07, (g, a, b) => { g.fillStyle = "#101512"; g.fillRect(0, 0, a, b); g.fillStyle = "#c6f56a"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "2.400 kg", a / 2, b * 0.54, a * 0.86, b * 0.7, "monospace", "700"); }, 700, "kilo"), lm: 0.4, noCast: true });
   // postcards in a turning stand
   k.lathe("steel", 3.15, T, -3.2, [[0.09, 0], [0.09, 0.01], [0.012, 0.02], [0.009, 0.5], [0.014, 0.51], [0, 0.52]], 18, { tint: IRON, lm: 3 }); const V = [card, coast, card2].map((q, i) => R.pic(0.15, 0.105, q, 640, "pc" + i)); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) k.at(3.15, T + 0.08 + j * 0.145, -3.2, (i * P) / 2 + 0.4, () => { k.grid("pic", [[[-0.075, 0, 0.066], [0.075, 0, 0.066]], [[-0.075, 0.104, 0.05], [0.075, 0.104, 0.05]]], { pic: V[(i + j) % 3], lm: 6 }); k.grid("linen", [[[0.075, 0, 0.065], [-0.075, 0, 0.065]], [[0.075, 0.104, 0.049], [-0.075, 0.104, 0.049]]], { tint: WHITE, lm: 3 }); k.box("steel", 0, -0.004, 0.062, 0.15, 0.004, 0.012, { tint: IRON, lm: 1, skip: "" }); });
-  pot(k, -3.2, -3.1, 0.075, 0.12, STONE, { y: T }); aloe(k, -3.2, T + 0.11, -3.1, 0.2, 7); cup(k, -0.62, T, -3.62, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }); soft(k, "lacquer", -0.3, T, -3.72, 0.14, 0.07, 0.07, { tint: PINK, lm: 4, e: 0.5 });
+  pot(k, -3.2, -3.1, 0.075, 0.12, STONE, { y: T }); aloe(k, -3.2, T + 0.11, -3.1, 0.2, 7); putAway(k, () => cup(k, -0.62, T, -3.62, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }));
+  coffee(R, -0.62, T - 0.0015, -3.62, 2.74, WHITE, true);
+  soft(k, "lacquer", -0.3, T, -3.72, 0.14, 0.07, 0.07, { tint: PINK, lm: 4, e: 0.5 });
 }
 /** A bag of canvas for the post on its frame with wheels, letters up to its rim, a word on it. */
 function mailbag(R: Parameters<RoomSpec["build"]>[0], x: number, z: number, rot: number, word: string, ink: string) { const { k } = R, S = { tint: [0.55, 0.57, 0.56] as RGB, lm: 3 }, w = 0.62, d = 0.48, h = 0.86, C: RGB = hex("#cfc3a4"); k.at(x, 0, z, rot, () => { for (const a of [-1, 1]) for (const b of [-1, 1]) { k.tube("steel", [[a * w / 2, 0.06, b * d / 2], [a * w / 2, h, b * d / 2]], 0.012, 7, S); soft(k, "rubber", a * w / 2, 0, b * d / 2, 0.035, 0.07, 0.07, { tint: [0.04, 0.04, 0.04], lm: 1, e: 1, seg: 9, rows: 6 }); } for (const y of [0.1, h]) { for (const b of [-1, 1]) k.tube("steel", [[-w / 2, y, b * d / 2], [w / 2, y, b * d / 2]], 0.011, 7, S); for (const a of [-1, 1]) k.tube("steel", [[a * w / 2, y, -d / 2], [a * w / 2, y, d / 2]], 0.011, 7, S); }
@@ -169,3 +178,97 @@ function wireCart(R: Parameters<RoomSpec["build"]>[0], x: number, z: number, rot
   // (canvas over the rim, long folds, its hem not straight)
   const b = (D * g(y1)) / 2, cols = 26, X = (i: number) => -0.44 + (0.62 * i) / cols, hem = Array.from({ length: cols + 1 }, () => r() * 0.02), S2: [number, number][] = [[0.52, b - 0.09], [0.72, b - 0.05], [y1 - 0.01, b - 0.022], [y1 + 0.014, b], [y1 - 0.02, b + 0.026], [0.68, b + 0.022], [0.5, b + 0.014], [0.36, b + 0.018]]; for (const f of [false, true]) k.grid("painted", S2.map(([y, zz], j) => Array.from({ length: cols + 1 }, (_, i): V3 => { const n = Math.max(0, (j - 3) / 4), w = (0.011 * Math.sin(i * 1.05 + j * 0.25) + 0.006 * Math.sin(i * 2.3 + 1)) * n; return [X(i) + 0.01 * Math.sin(j + i * 0.3) * n, y + (j === 7 ? hem[i] - 0.03 * Math.sin(i * 0.24) : 0), zz + w + (f ? (j > 3 ? -0.003 : 0.003) : 0)]; })), { tint: hex("#ddd2bb"), lm: 9, flip: !f });
   k.box("plaster", 0, y0 + 0.006, 0, W - 0.03, 0.2, D - 0.03, { tint: CARD[3], lm: 6, skip: "b" }); load(); }); }
+
+/** A parcel wrapped by hand and the letter Gloria has just cancelled. */
+function outgoing(R: RoomSet, T: number) {
+  const { k } = R, top = topOf(k, 0, T, -3.39), twine = hex("#e3cd95");
+  screenBack(R, 1.3, T, -3.55, P + 0.25, 0.44, 0.1);
+  const postmark = (g: CanvasRenderingContext2D, x: number, y: number) => {
+    g.save(); g.translate(x, y); g.rotate(-0.15); g.globalAlpha = 0.76;
+    g.strokeStyle = g.fillStyle = "#293643"; g.lineWidth = 2;
+    for (const r of [25, 33]) { g.beginPath(); g.arc(0, 0, r, 0.1, 6.24); g.stroke(); }
+    g.textAlign = "center"; g.font = "bold 9px sans-serif"; g.fillText("CORREOS", 0, -6);
+    g.font = "bold 12px monospace"; g.fillText("22 DIC", 0, 10);
+    for (let i = 0; i < 4; i++) {
+      g.beginPath();
+      for (let j = 0; j < 56; j++) g.lineTo(j + 36, 7 * i - 11 + 3 * Math.sin(j * 0.23));
+      g.stroke();
+    }
+    g.restore();
+  };
+  lay(k, top, () => {
+    k.at(-0.397, T, -3.38, -0.105, () => {
+      const w = 0.336, d = 0.238, h = 0.123;
+      shade(k, 0, 0, 0, w, d, 0, 0.67, 0.028);
+      k.box("paper", 0, 0, 0, w, h, d, { tint: hex("#b28554"), bevel: 0.004 });
+      // Two triangular folds meet under the seam on the near end.
+      const kraft = R.pic(0.328, 0.115, (g, a, b) => {
+        const f = rng(319);
+        g.scale(a / 656, b / 230);
+        const fold = g.createLinearGradient(0, 0, 0, 230);
+        for (const [stop, c] of [[0, "#e1b076"], [0.415, "#a06539"], [0.45, "#73421c"], [0.457, "#efc184"], [0.49, "#bf8b58"], [0.97, "#ad7a4e"], [1, "#8d5f30"]] as const) fold.addColorStop(stop, c);
+        g.fillStyle = fold; g.fillRect(0, 0, 656, 230);
+        for (const x of [0, 656]) {
+          g.save(); g.translate(x, 0); if (x) g.scale(-1, 1);
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(140, 105); g.lineTo(0, 230); g.closePath();
+          g.fillStyle = "#995f33"; g.fill(); g.strokeStyle = "#674119"; g.lineWidth = 2; g.stroke();
+          g.translate(0, 4); g.beginPath(); g.moveTo(0, 0); g.lineTo(136, 101);
+          g.strokeStyle = "#f4c98d"; g.stroke(); g.restore();
+        }
+        for (let j = 0; j < 6200; j++) {
+          g.fillStyle = f() < 0.5 ? "#61311835" : "#ffd79c5a";
+          g.fillRect(f() * 656, f() * 230, 0.6 + f() * 3, 0.7 + f());
+        }
+        for (let j = 0; j < 22; j++) {
+          const x = f() * 656, y = f() * 230;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + 9, y + 6); g.lineTo(x + 37, y + 10);
+          g.strokeStyle = "#5b2f1826"; g.stroke(); g.translate(0, 1.5); g.strokeStyle = "#ffdc9a41"; g.stroke(); g.translate(0, -1.5);
+        }
+      }, 1580);
+      k.rect("pic", [-0.164, 0.004, 0.1195], [0.328, 0, 0], [0, 0.115, 0], { pic: kraft });
+      k.rect("lacquer", [-0.026, 0.025, 0.1204], [0.052, 0, 0], [0, 0.094, 0], { tint: hex("#c49b62") });
+      const send = R.pic(0.081, 0.049, (g, a, b) => {
+        g.fillStyle = "#ece0bf"; g.fillRect(0, 0, a, b); g.fillStyle = "#494235";
+        g.font = "bold 17px sans-serif"; g.fillText("PC  318", 11, 24);
+        code(g, 9, 33, a - 18, b * 0.45);
+      }, 1430);
+      k.rect("pic", [-0.148, 0.033, 0.1204], [0.081, 0, 0], [0, 0.049, 0], { pic: send });
+      const waybill = R.pic(0.167, 0.104, (g, a, b) => {
+        g.scale(a / 300, b / 180); g.fillStyle = "#f8edd2"; g.fillRect(0, 0, 300, 180);
+        g.fillStyle = PK; g.fillRect(0, 0, 300, 35);
+        g.fillStyle = "#fff"; g.font = "bold 24px sans-serif"; g.fillText("Correos", 10, 26);
+        g.font = "bold 15px sans-serif"; g.fillText("CERTIFICADO", 180, 24);
+        g.fillStyle = "#43382d"; g.font = "bold 27px sans-serif"; g.fillText("Mérida", 12, 72);
+        g.font = "18px monospace"; g.fillText("YUC.  /  97000", 12, 95); code(g, 14, 110, 211, 38, 6);
+        g.font = "bold 14px monospace"; g.fillText("PC  318   0618", 14, 166); postmark(g, 239, 95);
+      }, 1710);
+      postage(k, waybill, -0.037, h + 0.0004, -0.022, 0.167, 0.104);
+      k.rect("pic", [0.083, 0.071, 0.1204], [0.07, 0, 0], [0, 0.04, 0], { pic: R.pic(0.07, 0.04, (g, a, b) => {
+        g.fillStyle = "#a43729"; g.fillRect(0, 0, a, b); g.fillStyle = "white"; g.font = "bold 20px sans-serif"; g.fillText("FRÁGIL", 8, 39);
+      }, 1520) });
+      k.tube("linen", [[0.065, 0.001, 0.122], [0.065, 0.119, 0.122], [0.065, 0.125, 0.115], [0.065, 0.125, -0.115], [0.065, 0.119, -0.121], [0.065, 0.001, -0.121]], 0.002, 8, { tint: twine });
+      k.tube("linen", [[-0.17, 0.001, 0.053], [-0.17, 0.12, 0.053], [-0.163, 0.125, 0.053], [0.058, 0.125, 0.053], [0.065, 0.1287, 0.053], [0.074, 0.125, 0.053], [0.163, 0.125, 0.053], [0.17, 0.12, 0.053], [0.17, 0.001, 0.053]], 0.002, 8, { tint: twine });
+      for (const s of [-1, 1]) k.tube("linen", [[0.065, 0.129, 0.053], [0.085, 0.14, 0.053 + s * 0.016], [0.1, 0.14, 0.053 + s * 0.022], [0.104, 0.134, 0.053 + s * 0.014], [0.093, 0.131, 0.053 + s * 0.007], [0.064, 0.13, 0.053], [0.038, 0.126, 0.053 + s * 0.023], [0.03, 0.125, 0.053 + s * 0.025]], 0.0017, 8, { tint: twine });
+    });
+    k.at(-0.159, T, -3.076, -0.13, () => {
+      shade(k, 0, 0, 0, 0.228, 0.123, 0, 0.39, 0.012);
+      const air = R.pic(0.228, 0.123, (g, a, b) => {
+        g.scale(a / 440, b / 235); g.fillStyle = "#fff5db"; g.fillRect(0, 0, 440, 235);
+        for (let i = 0; i < 22; i++) {
+          g.fillStyle = i % 2 ? "#c44f4f" : "#25536c";
+          for (const y of [0, 226]) { g.beginPath(); g.moveTo(i * 20, y); g.lineTo(i * 20 + 14, y); g.lineTo(i * 20 + 8, y + 9); g.lineTo(i * 20 - 6, y + 9); g.fill(); }
+        }
+        g.fillStyle = "#2a465d"; g.font = "bold 16px sans-serif"; g.fillText("POR AVIÓN", 18, 38);
+        g.font = "italic 25px serif"; g.fillText("Casa de la Cultura", 132, 133);
+        g.fillText("Oaxaca, Oax.", 132, 169);
+        g.save(); g.translate(353, 22); coast(g, 73, 62); g.restore(); postmark(g, 323, 68);
+      }, 1920);
+      k.box("paper", 0, 0, 0, 0.228, 0.002, 0.123, { tint: hex("#d1bea8") });
+      // The stamp corner turns up a little.
+      k.grid("pic", [0.0615, 0.034, -0.035, -0.0615].map(z => [-0.114, -0.088, 0.071, 0.094, 0.114].map((x): V3 => [
+        x, 0.0024 + Math.max(0, x - z * 0.5 - 0.113) ** 2 * 4.7, z,
+      ])), { pic: air });
+    });
+    biro(k, 0.365, T, -3.058, 1.17);
+  });
+}

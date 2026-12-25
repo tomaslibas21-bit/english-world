@@ -4,7 +4,9 @@
 // photographed once from its middle, and looked up from where the mirrored ray meets the wall of rock or the trees.
 import * as THREE from "three";
 import type { Tier } from "../materials";
+import { asLight } from "../glance";
 import { SUN } from "../light";
+import { usable, warm } from "../shaders/warm";
 import { CEN } from "./plan";
 
 export const WY = CEN.y;
@@ -80,16 +82,21 @@ export class Water {
           #include <colorspace_fragment>
         }`.replace("NEAR", pc ? "4.2" : "3.4") }); this.mesh = new THREE.Mesh(g, m); this.mesh.name = "real-w-water"; this.mesh.renderOrder = 3; this.mesh.frustumCulled = true;
   }
-  /** Photographs the pool's surroundings, one of six sides a picture, once from afar and once more from near. `hide`: what isn't to be in it. */
+  /** Photographs the pool's surroundings, one of six sides a picture, once from afar and once more from near. `hide`: what isn't to be in it. (Phones with the screen's own programs, glance.ts `asLight`; either way only once all of them are there: a picture would stand still for each that is missing.) */
   look(scene: THREE.Object3D, near: number, hide: THREE.Object3D[], all = false) {
     if (!this.sun.shadow.map) return; /* (the shades aren't there yet) */ if (!this.pc && !all && this.sun.userData.turn) return; /* (one thing at a time) */ if (this.face < 0) { if ((this.shots === 0 && near < 55) || (this.shots === 1 && near < 15)) this.face = 0; else return; }
+    if (!all && !this.face && !this.go) { if (!this.sure) { this.sure = 1; void this.ready(scene).then(() => { this.sure = 2; }, () => { this.sure = 2; }); } if (this.sure < 2) return; }
     const r = this.r, c = this.cam, was = hide.map((o) => o.visible), t = r.getRenderTarget(), tone = r.toneMapping, vis = this.mesh.visible; hide.forEach((o) => (o.visible = false)); this.mesh.visible = false; r.toneMapping = THREE.NoToneMapping; if (c.coordinateSystem !== r.coordinateSystem) { c.coordinateSystem = r.coordinateSystem; c.updateCoordinateSystem(); } c.updateMatrixWorld(true); const mip = this.rt.texture.generateMipmaps;
     // (phones: each side in eight goes, an eighth of the triangles each: layers 24 to 31; what one sees through comes last)
     const N = this.pc || all ? 1 : 8, auto = r.autoClear; if (N > 1 && this.face === 0 && this.go === 0) this.share(scene, N);
-    do { this.rt.texture.generateMipmaps = this.face === 5 && this.go === N - 1; r.setRenderTarget(this.rt, this.face); const eye = c.children[this.face] as THREE.PerspectiveCamera; if (N > 1) eye.layers.set(24 + this.go); if (this.go === 0) r.clear(); else r.autoClear = false; r.render(scene as THREE.Scene, eye); r.autoClear = auto; if (++this.go >= N) { this.go = 0; this.face++; } } while (all && this.face < 6);
-    this.rt.texture.generateMipmaps = mip; r.setRenderTarget(t); r.toneMapping = tone; hide.forEach((o, i) => (o.visible = was[i])); this.mesh.visible = vis; if (this.face > 5) { this.face = -1; this.shots++; this.U.uHas.value = 1; }
+    do { this.rt.texture.generateMipmaps = this.face === 5 && this.go === N - 1; r.setRenderTarget(this.rt, this.face); const eye = c.children[this.face] as THREE.PerspectiveCamera; if (N > 1) eye.layers.set(24 + this.go); if (this.go === 0) r.clear(); else r.autoClear = false; const draw = () => r.render(scene as THREE.Scene, eye); if (this.pc) draw(); else asLight(r, this.rt, scene as THREE.Scene, draw); r.autoClear = auto; if (++this.go >= N) { this.go = 0; this.face++; } } while (all && this.face < 6);
+    this.rt.texture.generateMipmaps = mip; r.setRenderTarget(t); r.toneMapping = tone; hide.forEach((o, i) => (o.visible = was[i])); this.mesh.visible = vis; if (this.face > 5) { this.face = -1; this.sure = 0; this.shots++; this.U.uHas.value = 1; }
   }
-  private go = 0;
+  private go = 0; /** the programs for it: not asked, asked, there */ private sure = 0;
+  private async ready(scene: THREE.Object3D) {
+    const r = this.r, all = new Set<THREE.Material>(), open: THREE.Object3D[] = []; scene.traverseVisible((o) => { const l = [(o as THREE.Mesh).material ?? []].flat(); if (l.some((m) => !(r.properties.get(m) as { currentProgram?: unknown }).currentProgram)) open.push(o); for (const m of l) all.add(m); });
+    for (const o of open) await warm(r, this.pc, o, scene as THREE.Scene, new THREE.PerspectiveCamera()); await usable(r, [...all]);
+  }
   /** Deals out everything there is to see over `n` layers, about as many triangles in each; lamps are in all of them. */
   private share(scene: THREE.Object3D, n: number) {
     const L: [THREE.Mesh, number][] = []; scene.traverse((o) => { for (let i = 0; i < n; i++) o.layers.disable(24 + i); if ((o as THREE.Light).isLight) for (let i = 0; i < n; i++) o.layers.enable(24 + i); const m = o as THREE.InstancedMesh; if (!(m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) || !o.layers.test(ZERO)) return; const g = m.geometry, t = (Math.min(g.drawRange.count, g.index?.count ?? g.attributes.position?.count ?? 0) / 3) * (m.isInstancedMesh ? m.count : 1) * (m.visible ? 1 : 0); L.push([m, t]); });

@@ -88,3 +88,16 @@ The drawn portraits only say who somebody is. The way for each person (the order
 - Everybody else: as before. Nobody shows teeth any more unless they speak.
 - Sizes for Mariana: hair 756 KB (phones 206), face 134, clothes 191, the rest under 100. Triangles in her talk: 1.38 million (computer), 0.47 million (phone).
 - Other files changed for this: `stage.ts` (`FINE`: single hairs over the finished picture), `cast/lamp.ts`, `cast/life.ts` (hands without a table), `rooms/inside.ts` (`Meter` can be used from outside).
+
+## 25 Dec, 16:50: how they speak, wait and use their hands (review 37, points 6 to 9)
+
+Looked at in their rooms with the store told what the game would tell: Mariana and Don Héctor on computers, Don Héctor on phones; mouths from near on three heads. **Not looked at yet: everybody else** (standing ones, sitting ones), the full game with its own clips.
+- **Mouths** (`cast/lips.ts`, `cast/voice.ts`): the game knows the words of a line and the clip's loudness thirty times a second. The letters become sounds, the sounds are laid along the voice (1 to 7 ms a line), and each says how far jaw, corners, rounding, teeth and lips go and how much it insists: ordinary openings 3 to 9 mm, stressed ones 12 to 16; m, b, p shut; the next shape begins 40 to 90 ms before. Without a clip the words are spread over the line's time.
+  The mouth's shapes in `cast.bin` are new (`cast_moods.py`, `lips()`: true millimetres: wide, round, pressed, teeth), the upper teeth sit where the lip hides them at rest, the hollow is a deep red.
+- **Waiting** (`cast/attend.ts`): nothing repeats. The learner's turn: brows ask, eyes go aside once and come back, then the head a little to one side, a small nod and a hint of a smile ("take your time"); later a breath, a shift of weight, other hands. While words come in the eyes go between the learner's eyes and mouth; a nod after some words; understood: yes; not understood: a little nearer, brows together. No smile that stays: a third of what it was.
+- **Hands** (`cast/counter.ts`, `cast/palm.ts`): both on the counter, one on the other, one alone with the other arm hanging; they change after 8 to 19 s. The poses were solved once for a hand of size 1 (`rests.ts`; everybody's hand has the same shape): fingertips 0 to 3 mm over the top (8 before), wrists 25 mm lower, fingers side by side (they stood 34 degrees apart). Mariana pushes her cup 4 to 5 cm aside, lets go, folds her hands for some seconds and takes it again.
+  Seven small signs go with the words (an open hand, to you, to me, one that counts, both, over there, a shrug), one or two a sentence, never the same twice in a row.
+- **Nobody stands in the counter any more**: recorded movement carried bodies up to 17 cm forward (Don Héctor's belly was 11 cm in the wood and hid his forearms). Now they stand 5.5 cm from the edge, by their own belly's reach (`Life.belly`).
+- Glasses mirror half as much, over the pupils next to nothing.
+- Seen and left: Don Héctor's shirt comes through his coat under the lifted arm (from the side only); his whole head needs the way after photographs.
+

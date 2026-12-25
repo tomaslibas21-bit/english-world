@@ -63,14 +63,28 @@ export function makeCrowd(folk: Folk, field: PersonLook["field"]): Crowd {
     group, tris,
     board(seed, seat, wheel) {
       let k = pick(seed, 0, kinds.length); for (let q = 0; q < kinds.length && kinds[k].taken.every(Boolean); q++) k = (k + 1) % kinds.length; const K = kinds[k], i = K.taken.indexOf(false); if (i < 0) return -1; K.taken[i] = true; K.mesh.count = Math.max(K.mesh.count, i + 1); K.mesh.setMatrixAt(i, none); K.mesh.instanceMatrix.needsUpdate = true;
+      K.A.look.setXYZW(i, 0, 0, 0, 0); K.A.sit.setXYZW(i, wheel ? 0 : 1, 0, 0, 0);
       K.A.tint.setXYZW(i, SKIN[pick(seed, 1, SKIN.length)], HAIR[pick(seed, 2, HAIR.length)], TOP[pick(seed, 3, TOP.length)], BOTTOM[pick(seed, 4, BOTTOM.length)]); K.A.tint.needsUpdate = true;
       const off = V3(); if (wheel) off.set(wheel.at[0] - seat.hip[0], wheel.at[1] - seat.hip[1], wheel.at[2] - seat.hip[2]).sub(wheel0); const r: Rider = { k, i, seat, drives: !!wheel, off, seed, steer: 0, sway: 0, yaw: 0, pitch: 0, told: 0, wave: 0 }; let id = all.indexOf(null); if (id < 0) id = all.length; all[id] = r; return id;
     },
     place(id, car, steer = 0, side = 0) { const r = all[id]; if (!r) return; const h = r.seat.hip; m4.makeTranslation(h[0], h[1], h[2]).premultiply(car); kinds[r.k].mesh.setMatrixAt(r.i, m4); kinds[r.k].mesh.instanceMatrix.needsUpdate = true; r.steer = steer; r.sway = side; },
     look(id, yaw, pitch = 0) { const r = all[id]; if (r) { r.yaw = yaw; r.pitch = pitch; r.told = 0.4; } }, wave(id, on) { const r = all[id]; if (r) r.wave = on; },
-    leave(id) { const r = all[id]; if (!r) return; all[id] = null; const K = kinds[r.k]; K.taken[r.i] = false; K.mesh.setMatrixAt(r.i, none); K.mesh.instanceMatrix.needsUpdate = true; K.mesh.count = K.taken.lastIndexOf(true) + 1; },
+    leave(id) {
+      const r = all[id]; if (!r) return;
+      all[id] = null;
+      const K = kinds[r.k], last = --K.mesh.count;
+      K.taken[last] = false;
+      // Fill the empty place with the last rider. Drawing empty seats still costs a whole person.
+      if (r.i !== last) {
+        const move = all.find((q) => q?.k === r.k && q.i === last)!;
+        move.i = r.i;
+        K.mesh.getMatrixAt(last, m4); K.mesh.setMatrixAt(r.i, m4);
+        K.mesh.instanceMatrix.needsUpdate = true;
+        for (const a of Object.values(K.A)) { a.copyAt(r.i, a, last); a.needsUpdate = true; }
+      }
+    },
     update(dt) {
-      time += dt; for (const r of all) if (r) { const K = kinds[r.k], T = time * (0.7 + (r.seed % 5) * 0.08) + r.seed * 3.1; r.told -= dt; const y = r.told > 0 ? r.yaw : r.drives ? r.steer * 0.45 + 0.14 * drift(T * 0.6, 1) + (drift(T * 0.35, 4) > 0.62 ? 0.5 : 0) : 0.7 * drift(T * 0.33, 2), pt = r.told > 0 ? r.pitch : 0.06 * drift(T * 0.5, 3), a = K.A.look, s = K.A.sit; a.setXYZW(r.i, near(a.getX(r.i), y, dt, 4), near(a.getY(r.i), pt, dt, 4), near(a.getZ(r.i), r.drives ? Math.max(-0.6, Math.min(0.6, r.steer)) : 0, dt, 9), near(a.getW(r.i), Math.max(-0.12, Math.min(0.12, r.sway * 0.013)), dt, 4)); s.setXYZW(r.i, r.drives ? near(s.getX(r.i), -r.wave * (0.88 + 0.12 * Math.sin(time * 9)), dt, 7) : 1, r.off.x, r.off.y, r.off.z); a.needsUpdate = s.needsUpdate = true; }
+      time += dt; for (const r of all) if (r) { const K = kinds[r.k], T = time * (0.7 + (r.seed % 5) * 0.08) + r.seed * 3.1; r.told -= dt; const y = r.told > 0 ? r.yaw : r.drives ? r.steer * 0.45 + 0.14 * drift(T * 0.6, 1) + (drift(T * 0.35, 4) > 0.62 ? 0.5 : 0) : 0.58 * drift(T * 0.33, 2) + 0.31 * Math.sign(r.seat.hip[0]) * drift(r.seed * 2.1, 3), pt = r.told > 0 ? r.pitch : 0.06 * drift(T * 0.5, 3) + (r.drives ? 0 : 0.14 * drift(T * 0.25, 4)), a = K.A.look, s = K.A.sit; a.setXYZW(r.i, near(a.getX(r.i), y, dt, 4), near(a.getY(r.i), pt, dt, 4), near(a.getZ(r.i), r.drives ? Math.max(-0.6, Math.min(0.6, r.steer)) : 0, dt, 9), near(a.getW(r.i), Math.max(-0.12, Math.min(0.12, r.sway * 0.013)), dt, 4)); s.setXYZW(r.i, r.drives ? near(s.getX(r.i), -r.wave * (0.88 + 0.12 * Math.sin(time * 9)), dt, 7) : 1, r.off.x, r.off.y, r.off.z); a.needsUpdate = s.needsUpdate = true; }
     },
     dispose() { group.removeFromParent(); for (const K of kinds) { K.mesh.geometry.dispose(); (K.mesh.material as THREE.Material).dispose(); K.mesh.dispose(); } },
   };

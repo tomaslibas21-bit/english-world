@@ -2,7 +2,12 @@
 // glass, cool light, squares of blue-grey carpet under desks in blocks, a map of the whole coast on the wall and the machine that prints them; one
 // clear line of light runs from the door over everybody's desks to the back wall and there becomes the line under the name. White, slate, deep green. Licenciada Salinas, Elena and the team room have walls of glass; printer by the window, kitchen by the door.
 import type { Spot } from "../folk";
+import { curves } from "./curves";
 import { rng } from "../kit";
+import { MORE } from "../more";
+import { biro, label, lay, pad, putAway, topOf } from "./mostrador";
+import { onTop, shade } from "./years";
+import { fresco, pitcher } from "./frescos";
 import { print } from "./art";
 import { vitrolero } from "./food";
 import { BRASS, WHITE, WOODS, basket, cafeTable, caneChair, cup, drumTable, floorLamp, framed, garrafon, glass, jar, jarrito, laptop, minisplit, plate, posy, pot, shelf, socket, stool, till } from "./furniture";
@@ -21,6 +26,9 @@ import { caneSofa, rug, vase } from "./stay";
 import { curve, soft } from "./shapes";
 import { booth, headset, partition, printer, whiteboard } from "./work";
 
+// Open grain with a satin finish. The bright window used to erase the middle of the table.
+MORE.tapete = { surf: "leather", special: "in", rough: 1.72, env: 0.24, bump: 0.2 };
+MORE.satinado = { surf: "grain", special: "in", rough: 1.55, env: 0.26 };
 const LIME = hex("#f1f1ec"), DAYLIGHT: RGB = [1, 0.95, 0.875], METAL: RGB = [0.62, 0.64, 0.66], SLATE = hex("#5c646b"), SLATE2 = hex("#59626a"), CARPET: RGB = [0.07, 0.081, 0.102], SKY = hex("#9db4be"), OAK: RGB = [0.72, 0.5, 0.3], GREEN = hex("#235a52"), BRONZE = hex("#26292a"), STONE = hex("#ece5d8"), LINEN = hex("#e9e0ce"), SAND = hex("#d9c4a0"), CLAY = hex("#b9694a"), SAGE = hex("#9fb09a"), COFFEE: RGB = [0.05, 0.022, 0.01], INK = "#235a52";
 const P = Math.PI, at = (who: string, x: number, z: number, rot: number, move: string, seat: number | undefined, wear: Spot["wear"], more: Partial<Spot> = {}): Spot => ({ who, x, z, rot, move, ...(seat === undefined ? {} : { seat }), t: (x * 7 + z * 3 + 50) % 9, wear, ...more });
 const people: Spot[] = [
@@ -69,7 +77,9 @@ export const office: RoomSpec = {
     // ---- the meeting room: Licenciada Salinas and Gerardo; Vanessa before the screen
     R.wall("left", () => { k.rect("plaster", [9.85, 0.08, 0.004], [6.1, 0, 0], [0, U - 0.1, 0], { tint: GREEN, lm: 12 }); wallScreen(k, 13.0, 1.75, 2.1, 1.18, R.pic(2.1, 1.18, slide, 300)); minisplit(k, 15.0, 3.0); }); board(R, -7, -5.2, 2.4, 1.2);
     caneChair(k, -7, -6.4, 0, { seat: 0.48, wood: OAK, pad: SAGE }); caneChair(k, -6.1, -3.95, P, { seat: 0.48, wood: OAK, pad: SAGE }); for (const [x, z, r] of [[-7.9, -6.35, 0.1], [-6.1, -6.42, -0.1], [-5.15, -5.2, -P / 2]] as V3[]) caneChair(k, x, z, r, { seat: 0.48, wood: OAK, pad: SAGE }); R.solids.push([-8.2, -6.6, -7.6, -6.05], [-6.4, -6.7, -5.8, -6.1], [-5.45, -5.5, -4.85, -4.9]);
-    const T = 0.76; laptop(k, -6.7, T, -5.5, P - 0.2, {}); papers(k, -7.2, T, -5.45, 0.1, 5, { pic: R.pic(0.21, 0.297, form("Currículum", 3, { band: INK }), 420, "cv") }); k.lathe("gloss", -7.75, T, -4.95, [[0, 0], [0.055, 0], [0.065, 0.06], [0.05, 0.16], [0.045, 0.21], [0.052, 0.22]], 18, { tint: hex("#8e1b3a"), lm: 7 }); for (const [x, z] of [[-7.5, -4.85], [-7.42, -5.05], [-6.0, -4.95]]) glass(k, x, T, z, 0.034, 0.11, hex("#b3344e")); posy(k, -5.95, T, -5.45, STONE, hex("#f0c98a"), 4, 1.3); beam(R, -7, 2.7, -5.2, 2.1, { tint: BRONZE, mat: "lacquer", power: 14, color: DAYLIGHT }); planter(k, -10.55, -7.35, 0, 0.8, 0.9, 0.5, STONE, { feet: true }); R.solids.push([-10.98, -7.85, -10.1, -6.85]);
+    const T = 0.76; laptop(k, -6.7, T, -5.5, P - 0.2, { tint: hex("#5c6366") }); papers(k, -7.2, T, -5.45, 0.1, 5, { pic: R.pic(0.21, 0.297, form("Currículum", 3, { band: INK }), 420, "cv") });
+    putAway(k, () => { k.lathe("gloss", -7.75, T, -4.95, [[0, 0], [0.055, 0], [0.065, 0.06], [0.05, 0.16], [0.045, 0.21], [0.052, 0.22]], 18, { tint: hex("#8e1b3a"), lm: 7 }); for (const [x, z] of [[-7.5, -4.85], [-7.42, -5.05], [-6.0, -4.95]]) glass(k, x, T, z, 0.034, 0.11, hex("#b3344e")); });
+    proof(R, T); posy(k, -5.95, T, -5.45, STONE, hex("#f0c98a"), 4, 1.3); beam(R, -7, 2.7, -5.2, 2.1, { tint: BRONZE, mat: "lacquer", power: 14, color: DAYLIGHT }); planter(k, -10.55, -7.35, 0, 0.8, 0.9, 0.5, STONE, { feet: true }); R.solids.push([-10.98, -7.85, -10.1, -6.85]);
     // ---- the team room: Sofía, Pablo and Sara on the screen
     board(R, 8.6, -5.7, 2.5, 1); caneChair(k, 7.75, -6.75, 0.1, { seat: 0.48, wood: OAK, pad: CLAY }); caneChair(k, 9.45, -6.75, -0.15, { seat: 0.48, wood: OAK, pad: CLAY }); for (const [x, r] of [[7.6, P + 0.15], [9.6, P - 0.2]]) caneChair(k, x, -4.72, r, { seat: 0.48, wood: OAK, pad: CLAY }); R.solids.push([7.3, -5.0, 7.9, -4.42], [9.3, -5.0, 9.9, -4.42]);
     R.wall("back", () => { tv(k, 19.6, 1.84, 0.02, 2.2, { pic: R.pic(2.2, 1.24, sara, 420), glow: [0.4, 0.4, 0.4] }); k.box("lacquer", 19.6, 1.74, 0.05, 0.6, 0.06, 0.08, { tint: [0.04, 0.04, 0.045], lm: 3, bevel: 0.01, skip: "n" }); }); R.wall("right", () => minisplit(k, 2.0, 3.0)); laptop(k, 7.85, T, -5.98, P + 0.15, {}); papers(k, 9.35, T, -5.95, -0.1, 4, { seed: 5 }); pens(k, 8.65, T, -5.55, GREEN); cup(k, 8.25, T, -5.75, STONE, { fill: COFFEE, turn: 1 }); cup(k, 9.75, T, -5.8, SAGE, { fill: COFFEE, turn: 4 }); basket(k, 8.7, T, -5.85, 0.1, 0.06); for (let i = 0; i < 4; i++) k.box("paper", 9.12 + (i % 2) * 0.1, T, -5.42 + Math.floor(i / 2) * 0.09, 0.076, 0.004, 0.076, { tint: [hex("#f6df8f"), hex("#bcdccb"), hex("#f0b9a6"), hex("#f6df8f")][i], lm: 3 }); beam(R, 8.6, 2.75, -5.7, 1.9, { tint: BRONZE, mat: "lacquer", power: 13, color: DAYLIGHT }); pot(k, 10.5, -3.85, 0.24, 0.38, STONE); R.solids.push([10.2, -4.15, 10.8, -3.55]);
@@ -90,6 +100,7 @@ export const office: RoomSpec = {
     k.box("oak", 8.5, 1.0, 2.55, 2.4, 0.05, 0.78, { tint: OAK, lm: 19, bevel: 0.012, skip: "" }); for (const s of [-1, 1]) { k.box("steel", 8.5 + s * 1.02, 0, 2.55, 0.05, 0.02, 0.66, { tint: BRONZE, lm: 3, skip: "b" }); for (const q of [-0.26, 0.26]) k.box("steel", 8.5 + s * 1.02, 0.02, 2.55 + q, 0.05, 0.98, 0.05, { tint: BRONZE, lm: 3, skip: "tb" }); } for (const s of [-1, 1]) k.box("steel", 8.5 + s * 1.02, 0.26, 2.55, 0.04, 0.04, 0.48, { tint: BRONZE, lm: 2, skip: "ns" }); k.box("steel", 8.5, 0.26, 2.55, 2.0, 0.04, 0.04, { tint: BRONZE, lm: 3, skip: "ew" }); R.solids.push([7.3, 2.15, 9.7, 2.95]); for (const [i, [x, z]] of [[7.75, 3.28], [8.6, 3.28], [9.3, 3.28], [8.1, 1.82], [9.1, 1.82]].entries()) { stool(k, x, z, 0.74, i % 2 ? OAK : BRONZE, { seat: "linen", seatTint: [SAGE, LINEN, CLAY][i % 3], r: 0.175 }); R.solids.push([x - 0.2, z - 0.2, x + 0.2, z + 0.2]); }
     laptop(k, 8.12, 1.05, 2.42, 0.1, {}); cup(k, 8.5, 1.05, 2.3, CLAY, { fill: COFFEE, turn: 2 }); laptop(k, 8.62, 1.05, 2.68, P - 0.1, {}); papers(k, 9.15, 1.05, 2.6, 0.4, 5, { seed: 8 }); vase(k, 7.55, 1.05, 2.6, 0.24, SAND, 2); posy(k, 7.55, 1.2, 2.6, SAND, hex("#f0c98a"), 6, 1.4); for (let i = 0; i < 2; i++) book(k, labels("book")[i + 2], 9.35 + i * 0.036, 1.05, 2.45, 0.032, 0.21, 0.15); for (const x of [7.9, 9.1]) pendant(R, x, 2.3, 2.55, "bell", { size: 0.9, power: 7 });
     kitchen(R); work(R, U);
+    R.detail = phone => curves(k, phone, "office");
   },
 };
 /** A table for a meeting: a slab of wood with soft corners on two feet. */
@@ -200,5 +211,106 @@ function work(R: RoomSet, U: number) {
   // plans and proofs on the pillar of the back wall and on the right wall's bare end; magnets hold them
   R.wall("right", () => { for (const [x, y, w, h, i] of [[13.9, 1.05, 0.6, 0.84, 0], [14.6, 1.2, 0.42, 0.6, 1], [14.6, 1.88, 0.42, 0.3, 2]] as [number, number, number, number, number][]) { k.rect("pic", [x, y, 0.009], [w, 0, 0], [0, h, 0], { pic: i ? R.pic(0.52, 0.3, busy(i === 1 ? 2 : 1), 470, "busy" + (i === 1 ? 2 : 1)) : R.pic(0.6, 0.84, coast(false), 420, "coast-t"), lm: 9, noCast: true }); for (const q of [0.03, w - 0.03]) k.box("lacquer", x + q, y + h - 0.03, 0.012, 0.018, 0.018, 0.006, { tint: CLAY, lm: 1, skip: "n" }); } });
   leaflets(R, -4.95, 3.95, 0.1, [["La costa", "#8fb3c4", "#17323a"], ["Senderos", "#235a52", "#f3ead8"], ["Cenote", "#d9b26a", "#2b2418"], ["Mercado", "#b9694a", "#fbf3e2"], ["El faro", "#e9e2cf", "#235a52"], ["Museo", "#5d6f7e", "#f3f3ee"]], { cols: 3, rows: 2 }); R.solids.push([-5.2, 3.7, -4.7, 4.2]);
+  // Three pockets on each rail. Their clear front lips need a floor under the paper.
+  lay(k, topOf(k, -4.95, 0.018, 3.95), () => k.at(-4.95, 0, 3.95, 0.1, () => {
+    for (let j = 0; j < 2; j++) {
+      const z = 0.05 - j * 0.05, y = 0.62 + j * 0.27;
+      k.box("brushed", 0, y - 0.029, (z - 0.0085 - 0.085) / 2, 0.032, 0.014, z + 0.0765, { tint: BRONZE });
+      k.box("brushed", 0, y - 0.029, z + 0.005, 0.382, 0.014, 0.027, { tint: BRONZE, bevel: 0.002 });
+      for (const x of [-0.13, 0, 0.13]) {
+        k.box("lacquer", x, y - 0.009, z - 0.004, 0.114, 0.009, 0.042, { tint: hex("#747878") });
+        k.box("brushed", x, y - 0.009, z - 0.027, 0.104, 0.131, 0.004, { tint: BRONZE, bevel: 0.001 });
+      }
+    }
+  }));
+  const roof = k.pieces.find(p => p.mat === "colado" && p.pos[1] === R.h && p.nor[1] === -1);
+  if (roof) lay(k, roof, () => k.lathe("lacquer", 5.9, U, 6.9, [[0.055, 0], [0.055, 0.008], [0.018, 0.012], [0.018, 0.159], [0.04, 0.16], [0.04, 0.17]], 20, { tint: WHITE }));
   R.wall("front", () => { extinguisher(R, 13.3); exitSign(R, 11, 2.95); }); camera(k, 5.9, U, 6.9); bin(R, 5.85, -2.75, 0, "sorted"); for (const [x, z] of [[2.5, -4.93], [2.5, -1.43]]) powerStrip(k, x + 0.4, z, 0, [[0.6, 0.0]]); handCard(R, 9.0, 1.08, 5.05, "Lava tu taza :)", { w: 0.16, h: 0.1, rot: P });
+}
+
+/** Someone has just marked up the studio's proof of a visitor map. */
+function proof(R: RoomSet, y: number) {
+  const k = R.k, on = topOf(k, -7, y, -5.2);
+  on.mat = "satinado";
+  lay(k, on, () => {
+    const drinks = k.pieces.length;
+    pitcher(k, -7.75, y, -4.95, hex("#901328"), 0.19);
+    for (const [x, z, fill] of [[-7.5, -4.85, 0.39], [-7.42, -5.05, 0.72], [-6, -4.95, 0.2]]) fresco(k, x, y, z, hex("#b62d3f"), fill);
+    // The light coming through the ribs makes narrow pools of red along the foot.
+    for (const p of k.pieces.slice(drinks)) {
+      if (p.mat === "pane") p.mat = "pane-vessel";
+      const cols = p.o.cols;
+      if (p.mat !== "gloss" || !cols || !p.wide) continue;
+      for (let j = 0; j < cols.length / 3; j++) {
+        const a = 2 * P * (j % p.wide) / (p.wide - 1), band = Math.floor(j / p.wide);
+        const v = 0.94 + 0.42 * Math.cos(a - 0.7) + 0.35 * Math.cos(9 * a);
+        const shine = band === 1 ? 2.45 * v : band === 2 ? 0.61 * v : band === 3 ? 1.56 : 0.72;
+        cols[j * 3] *= shine;
+        cols[j * 3 + 1] *= shine * (band === 1 ? 3.8 : 0.55);
+        cols[j * 3 + 2] *= shine * 0.83;
+      }
+    }
+    // A wheel of lime on the water between two ice cubes.
+    k.at(-7.75, y + 0.143, -4.95, 0.19, () => {
+      const o = 0.038, z = 0.017;
+      const fruit = R.pic(0.043, 0.043, (g, a, b) => {
+        g.scale(a / 128, b / 128); g.translate(64, 64);
+        g.fillStyle = "#73932a"; g.fillRect(-64, -64, 128, 128);
+        g.fillStyle = "#f3edc4"; g.beginPath(); g.arc(0, 0, 59, 0, 7); g.fill();
+        for (let i = 0; i < 10; i++) {
+          g.rotate(P / 5); g.beginPath(); g.moveTo(6, 2); g.arc(0, 0, 53, 0.031, P / 5 - 0.031); g.closePath();
+          g.fillStyle = i % 2 ? "#c7d565" : "#b7c54e"; g.fill();
+          g.strokeStyle = "#e8efa7"; g.lineWidth = 2;
+          for (let u = 0.1; u < 0.6; u += 0.1) { g.beginPath(); g.moveTo(11, 11 * u); g.lineTo(42, 42 * u); g.stroke(); }
+        }
+      }, 2960);
+      k.lathe("gloss", o, -0.003, z, [[0.0215, 0], [0.0215, 0.006]], 32, { tint: hex("#709128") });
+      k.poly("pic-gloss", [o, 0.003, z], [1, 0, 0], [0, 0, -1], Array.from({ length: 32 }, (_, i): [number, number] => [0.0215 * Math.cos(i * P / 16), 0.0215 * Math.sin(i * P / 16)]), [], { pic: fruit });
+    });
+    onTop(k, "ring", -7.31, y, -4.92, 0.085, 0.085, 1, 0.38);
+    const mat = hex("#2c514a");
+    const start = k.pieces.length;
+    k.box("tapete", -6.81, y, -4.91, 0.94, 0.005, 0.475, { tint: mat, bevel: 0.002 });
+    for (const p of k.pieces.slice(start)) p.uv = p.uv.map(a => a * 3);
+    y += 0.005;
+    for (const s of [-1, 1]) {
+      const seam = { tint: mul(mat, 1.8) };
+      k.box("linen", -6.81, y, -4.91 + s * 0.228, 0.921, 0.0006, 0.0014, seam);
+      k.box("linen", -6.81 + s * 0.46, y, -4.91, 0.0014, 0.0006, 0.454, seam);
+    }
+    pad(R, -6.839, y, -4.91, -0.11, (g, w, h) => {
+      g.scale(w / 300, h / 420);
+      g.fillStyle = "#fffdf1"; g.fillRect(0, 0, 300, 420);
+      g.fillStyle = "#15403d"; g.font = "bold 23px sans-serif"; g.fillText("Puerto Colibrí", 21, 54);
+      g.font = "bold 11px sans-serif"; g.fillText("PLANO DEL CENTRO    /    03", 22, 75);
+      g.save(); g.beginPath(); g.rect(21, 90, 258, 228); g.clip();
+      g.fillStyle = "#77bdba"; g.fillRect(21, 90, 258, 228);
+      g.translate(66, 75); g.rotate(0.23);
+      g.fillStyle = "#fffbee"; g.fillRect(-70, -5, 245, 270);
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 6; i++) {
+        g.fillStyle = ["#d9b478", "#dbd6bc", "#ccbfb1", "#8ba685"][(i * 3 + j * 7 + (j > 2 ? 2 : 1)) % 4];
+        g.fillRect(i * 38 - 61, j * 36, 32, 29);
+      }
+      g.strokeStyle = "#cf5237"; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 210); g.lineTo(12, 69); g.lineTo(126, 69); g.lineTo(126, 107); g.lineTo(184, 107); g.stroke();
+      g.fillStyle = "#134841"; g.fillRect(174, 101, 46, 9); g.restore();
+      g.strokeStyle = "#a22a1f"; g.lineWidth = 2; g.beginPath(); g.ellipse(226, 218, 37, 25, -0.27, 0, 7); g.stroke();
+      g.font = "italic 17px cursive"; g.fillStyle = "#a22a1f"; g.fillText("¿el muelle?", 177, 270);
+      ["#d9ac72", "#d85738", "#258882", "#17433e", "#8fab79"].forEach((c, i) => { g.fillStyle = c; g.fillRect(21 + i * 27, 335, 24, 22); });
+      g.fillStyle = "#16413e"; g.font = "bold 13px sans-serif"; g.fillText("Línea Clara", 21, 392); g.fillText("Prueba  /  2", 188, 392);
+    });
+    biro(k, -7.128, y, -4.879, 1.09);
+    k.at(-6.49, y, -4.89, 0.16, () => {
+      shade(k, 0, 0, 0, 0.139, 0.207, 0, 0.53, 0.01);
+      const n = R.pic(0.139, 0.207, (g, w, h) => {
+        g.fillStyle = "#f3ede0"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#16413d"; g.font = "bold 15px sans-serif"; g.fillText("Línea Clara", 12, 26);
+        for (let j = 0; j < 7; j++) for (let i = 0; i < 4; i++) {
+          g.fillStyle = `hsl(${[182, 168, 42, 16][i]},45%,${84 - j * 9}%)`;
+          g.fillRect(w * (0.06 + i * 0.23), h * (0.143 + j * 0.12), w * 0.2, h * 0.105);
+        }
+      }, 1350);
+      k.box("paper", 0, 0, 0, 0.139, 0.002, 0.207, { tint: hex("#d9c99c") });
+      label(k, n, 0, 0.0024, 0, 0.139, 0.207);
+    });
+  });
 }

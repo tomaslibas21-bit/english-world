@@ -12,8 +12,10 @@ import { SANS, SERIF, fit, plaque, sign } from "./letters";
 import { beamSeats, chainPen, clock, cut, coatStand, cubbies, files, flagMx, form, glazing, keys, monitor, papers, pens, phone, program, raised, sheetSign, standFan, swivel, trays, wainscot } from "./office";
 import { townPlan } from "./prints";
 import { ceiling, entrance, fan, floor, pendant, wall, windowIn } from "./parts";
-import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "./set";
-import { disc, rod, soft } from "./shapes";
+import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "./set";
+import { curve, disc, rod, soft } from "./shapes";
+import { biro, deskPen, docket, label as transfer, lay, pad, putAway, screenBack, topOf } from "./mostrador";
+import { shade } from "./years";
 import { type Kit, rng } from "../kit";
 import { bin, calendar, camera, clipboard, cloth, duct, evacuation, exitSign, extinguisher, fuseBox, handCard, papers as notes, receipts, rubberMat, wallFan } from "./details";
 import { chips } from "./house";
@@ -79,11 +81,13 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   for (const s of [-1, 1]) k.box("esmalte", s * (W / 2 - 0.02), 0.1, cz - 0.02, 0.03, T - 0.15, D - 0.1, { tint: OX, lm: 9, skip: "bt" }); k.box("esmalte", 0, 0, F - 0.012, W + 0.02, 0.1, 0.03, { tint: mul(OX, 0.62), lm: 8, bevel: 0.006, skip: "n" });
   const Z = -2.1; for (const s of [-1, 1]) { glazing(k, s * 1.7, T + 0.03, Z, 1.46, 1.02, { clean: true }); for (const x of [0.955, 2.445]) { k.box("oak", s * x, T, Z, 0.036, 1.14, 0.036, { tint: mul(WOOD, 1.5), lm: 6, bevel: 0.005, skip: "b", rot: true }); k.box("brass", s * x, T, Z, 0.07, 0.01, 0.07, { tint: BRASS, lm: 4, skip: "b" }); } grime(k, "hands", s * 1.7 - 0.5, T + 0.12, 1.0, 0.5, { z: Z + 0.004, seed: 4 + s, k: 0.1 }); }
   // (what thirty years of elbows, shoes and bags have done to it)
-  for (const [x, w, n] of [[-1.45, 1.6, 3], [0.1, 1.9, 5], [1.75, 1.2, 8]]) { grimeOn(k, "rub", x, T, F + 0.035, w, 0.1, { seed: n, tint: [0.84, 0.8, 0.73] }); grime(k, "rub", x - w / 2, T - 0.15, w, 0.1, { z: F - 0.0025, seed: n + 1, tint: [1.9, 1.7, 1.6] }); } grime(k, "scuff", -2.4, 0.11, 2.4, 0.26, { z: F - 0.0025, seed: 3 }); grime(k, "scuff", 0, 0.11, 2.4, 0.26, { z: F - 0.0025, seed: 6 }); grime(k, "chips", -2.45, 0.1, 4.9, 0.9, { z: F - 0.0025, seed: 9, tint: [2.0, 1.75, 1.6], n: 0.14 }); grime(k, "hands", -2.4, 0.1, 4.8, 0.35, { z: F - 0.002, seed: 12, k: 0.8 });
+  for (const [x, w, n] of [[-1.45, 1.6, 3], [0.1, 1.9, 5], [1.75, 1.2, 8]]) { grimeOn(k, "rub", x, T, F + 0.035, w, 0.1, { seed: n, tint: [0.84, 0.8, 0.73] }); grime(k, "rub", x - w / 2, T - 0.15, w, 0.1, { z: F - 0.0025, seed: n + 1, tint: [1.9, 1.7, 1.6] }); } grime(k, "scuff", -2.4, 0.11, 2.4, 0.26, { z: F - 0.0025, seed: 3 }); grime(k, "scuff", 0, 0.11, 2.4, 0.26, { z: F - 0.0025, seed: 6 }); grime(k, "chips", -2.45, 0.1, 4.9, 0.9, { z: F - 0.0025, seed: 9, tint: [1.32, 1.17, 1.08], n: 0.042, k: 0.45 }); grime(k, "hands", -2.4, 0.1, 4.8, 0.35, { z: F - 0.002, seed: 12, k: 0.8 });
   sheetSign(R, 0, 2.24, 2.3, 0.29, "Denuncias · Informes", OXS, "#f6ead0", { z: -2.1, rim: BRASS, px: 460 }); k.box("lacquer", 0, 2.095, -2.106, 2.3, 0.29, 0.012, { tint: OX, lm: 4, skip: "s" }); for (const s of [-0.8, 0.8]) k.tube("steel", [[s, 2.38, -2.095], [s, R.h, -2.095]], 0.004, 6, { tint: IRON, lm: 1 });
   receipts(R, 1.3, T, -2.85, P); handCard(R, -1.35, T, -2.2, "Denuncias\nlas 24 horas", { w: 0.15 }); clipboard(R, -1.85, T, -2.42, 0.2, { title: "Visitas" }); // (the pad for fingerprints and its card)
   k.box("oak", 1.95, T, -2.35, 0.16, 0.014, 0.1, { tint: WOOD, lm: 5, bevel: 0.003 }); k.rect("rubber", [1.885, T + 0.0146, -2.31], [0.13, 0, 0], [0, 0, -0.08], { tint: [0.015, 0.015, 0.02], lm: 4, noCast: true }); k.at(2.16, T + 0.001, -2.36, -0.1, () => k.rect("pic", [-0.1, 0.001, 0.07], [0.2, 0, 0], [0, 0, -0.14], { lm: 9, noCast: true, pic: R.pic(0.2, 0.14, (g, a, b) => { g.fillStyle = "#f7f1e0"; g.fillRect(0, 0, a, b); g.fillStyle = NV; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Huellas", a / 2, b * 0.12, a * 0.6, b * 0.13, SANS, "800"); g.lineWidth = 1; g.strokeStyle = "#22344f"; for (let i = 0; i < 10; i++) { const x = a * (0.04 + (i % 5) * 0.186), y = b * (0.24 + Math.floor(i / 5) * 0.37); g.strokeRect(x, y, a * 0.17, b * 0.33); if (i < 4) for (let q = 1; q < 6; q++) { g.beginPath(); g.ellipse(x + a * 0.085, y + b * 0.17, a * 0.009 * q, b * 0.021 * q, 0.2, 0, 7); g.stroke(); } } }, 700) }));
-  const rep = R.pic(0.21, 0.297, form("Reporte · Folio 0317", 4, { band: OXS }), 460); monitor(k, 0.62, T, -2.72, P + 0.35, { w: 0.44, up: 0.09, pic: R.pic(0.44, 0.255, program(6, { bar: NV, title: "Reportes" }), 380, "rep") }); keys(k, 0.46, T, -2.98, P + 0.2); papers(k, -0.16, T, -2.62, 0.05, 3, { pic: rep, seed: 3 }); k.tube("lacquer", [[0.0, T + 0.009, -2.5], [0.06, T + 0.009, -2.63]], 0.0045, 7, { tint: NAVY, lm: 1 }); phone(k, -0.72, T, -2.9, P - 0.2); pens(k, -1.0, T, -2.6, BRASS, 5); chainPen(k, 0.42, T, -2.18, 0.4); monitor(k, 2.2, T, -2.76, P - 0.3, { w: 0.44, up: 0.09, pic: R.pic(0.44, 0.255, program(6, { bar: NV, title: "Reportes" }), 380, "rep") }); papers(k, 1.6, T, -2.66, -0.1, 4, { pic: rep, seed: 6 }); trays(k, -1.6, T, -2.62, 0.05, 3, [0.1, 0.105, 0.11]); k.at(-1.6, 0, -2.62, 0.05, () => { for (const [i, t] of ["Entrada", "Por firmar", "Salida"].entries()) label(R, 0, T + 0.024 + i * 0.075, 0.1665, t, 0.11, 0.026); }); handset(k, -0.32, T, -3.0, 0.7); punch(k, 1.66, T, -3.0, P + 0.4); stands(k, -1.6, T, -2.62, 0.25, 0.33, 0.05, 0.04); stands(k, 0.62, T, -2.72, 0.2, 0.16, 0.35, 0.05); stands(k, 2.2, T, -2.76, 0.2, 0.16, -0.3, 0.05); stands(k, -0.45, T, -2.2, 0.3, 0.05, 0, 0.03); grimeOn(k, "ring", -1.12, T, -2.32, 0.08, 0.08, { seed: 4, k: 0.6 }); grimeOn(k, "ring", 0.24, T, -2.95, 0.08, 0.08, { seed: 8, k: 0.6 }); cup(k, -1.28, T, -3.0, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }); pot(k, -2.25, -2.45, 0.075, 0.12, STONE, { y: T }); aloe(k, -2.25, T + 0.11, -2.45, 0.2, 7); k.lathe("brass", 1.12, T, -2.32, [[0.045, 0], [0.046, 0.008], [0.04, 0.02], [0.022, 0.038], [0.006, 0.045], [0.006, 0.055], [0, 0.056]], 18, { tint: BRASS, lm: 4 }); // (the officer's name)
+  const rep = R.pic(0.21, 0.297, form("Reporte · Folio 0317", 4, { band: OXS }), 460); monitor(k, 0.62, T, -2.72, P + 0.35, { w: 0.44, up: 0.09, pic: R.pic(0.44, 0.255, program(6, { bar: NV, title: "Reportes" }), 380, "rep") }); keys(k, 0.46, T, -2.98, P + 0.2);
+  putAway(k, () => { papers(k, -0.16, T, -2.62, 0.05, 3, { pic: rep, seed: 3 }); k.tube("lacquer", [[0.0, T + 0.009, -2.5], [0.06, T + 0.009, -2.63]], 0.0045, 7, { tint: NAVY, lm: 1 }); });
+  watchDesk(R, T); phone(k, -0.72, T, -2.9, P - 0.2); pens(k, -1.0, T, -2.6, BRASS, 5); putAway(k, () => chainPen(k, 0.42, T, -2.18, 0.4)); monitor(k, 2.2, T, -2.76, P - 0.3, { w: 0.44, up: 0.09, pic: R.pic(0.44, 0.255, program(6, { bar: NV, title: "Reportes" }), 380, "rep") }); papers(k, 1.6, T, -2.66, -0.1, 4, { pic: rep, seed: 6 }); trays(k, -1.6, T, -2.62, 0.05, 3, [0.1, 0.105, 0.11]); k.at(-1.6, 0, -2.62, 0.05, () => { for (const [i, t] of ["Entrada", "Por firmar", "Salida"].entries()) label(R, 0, T + 0.024 + i * 0.075, 0.1665, t, 0.11, 0.026); }); handset(k, -0.32, T, -3.0, 0.7); punch(k, 1.66, T, -3.0, P + 0.4); stands(k, -1.6, T, -2.62, 0.25, 0.33, 0.05, 0.04); stands(k, 0.62, T, -2.72, 0.2, 0.16, 0.35, 0.05); stands(k, 2.2, T, -2.76, 0.2, 0.16, -0.3, 0.05); stands(k, -0.45, T, -2.2, 0.3, 0.05, 0, 0.03); grimeOn(k, "ring", -1.12, T, -2.32, 0.08, 0.08, { seed: 4, k: 0.6 }); grimeOn(k, "ring", 0.24, T, -2.95, 0.08, 0.08, { seed: 8, k: 0.6 }); cup(k, -1.28, T, -3.0, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }); pot(k, -2.25, -2.45, 0.075, 0.12, STONE, { y: T }); aloe(k, -2.25, T + 0.11, -2.45, 0.2, 7); k.lathe("brass", 1.12, T, -2.32, [[0.045, 0], [0.046, 0.008], [0.04, 0.02], [0.022, 0.038], [0.006, 0.045], [0.006, 0.055], [0, 0.056]], 18, { tint: BRASS, lm: 4 }); // (the officer's name)
   k.box("oak", -0.45, T, -2.2, 0.3, 0.012, 0.05, { tint: WOOD, lm: 3 }); k.box("brass", -0.45, T + 0.012, -2.205, 0.28, 0.06, 0.012, { tint: BRASS, lm: 4, bevel: 0.002 }); k.rect("pic", [-0.585, T + 0.015, -2.1985], [0.27, 0, 0], [0, 0.054, 0], { pic: R.pic(0.27, 0.054, plaque("Oficial Reyes", "#d9b468", "#2a2013", { border: null, size: 0.72, worn: 0 }), 800), lm: 5, noCast: true });
 }
 /** Radios in their charger, a small light at each, the base with its microphone. */
@@ -150,3 +154,72 @@ const board: Draw = (g, w, h) => {
   paper(0.45, 0.74, 0.58, 0.42, "#d5e4ee", -0.02, (a, b) => { g.fillStyle = "#22344f"; fit(g, sign("NEIGHBORHOOD WATCH"), a / 2, b * 0.2, a * 0.84, b * 0.16, SANS, "900"); g.beginPath(); g.moveTo(a * 0.24, b * 0.6); g.quadraticCurveTo(a * 0.5, b * 0.28, a * 0.76, b * 0.6); g.quadraticCurveTo(a * 0.5, b * 0.92, a * 0.24, b * 0.6); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(a * 0.5, b * 0.6, b * 0.13, 0, 7); g.fill(); g.fillStyle = "#7a2530"; g.beginPath(); g.arc(a * 0.5, b * 0.6, b * 0.07, 0, 7); g.fill(); }, "#d9a53a");
   paper(0.15, 0.84, 0.5, 0.26, "#eec9bb", 0.035, (a, b) => { g.fillStyle = "#7a2530"; fit(g, sign("Lost & Found"), a / 2, b * 0.42, a * 0.84, b * 0.26, SERIF, "700"); fit(g, "Pregunte en el mostrador", a / 2, b * 0.72, a * 0.8, b * 0.16, SANS, "700"); }, "#22344f"); paper(0.8, 0.83, 0.46, 0.26, "#fffdf6", -0.045, (a, b) => { g.fillStyle = "#22344f"; fit(g, sign("Open 24/7"), a / 2, b * 0.54, a * 0.84, b * 0.36, SANS, "900"); });
 };
+
+/** The spare radio in its charging shoe, with the volume wheel beside the aerial. */
+function watchDesk(R: RoomSet, T: number) {
+  const { k } = R, top = topOf(k, 0, T, -2.57), dark = hex("#25282a"), grip = hex("#3e4242");
+  screenBack(R, 0.62, T, -2.72, P + 0.35, 0.44, 0.09);
+  screenBack(R, 2.2, T, -2.76, P - 0.3, 0.44, 0.09);
+  lay(k, top, () => {
+    pad(R, -0.162, T, -2.62, 0.05, docket("Reporte", "POLICÍA MUNICIPAL", ["Nombre", "Domicilio", "Lugar", "Fecha", "Descripción", "Firma"], "0317", OXS), WOOD);
+    biro(k, 0.054, T, -2.534, 1.17, NAVY);
+    // The varnish has worn off the stamp where the thumb rests.
+    k.at(0.246, T, -2.51, 0.22, () => {
+      const stain = hex("#713423"), red = hex("#a7392e");
+      shade(k, 0, 0, 0, 0.128, 0.075, 0, 0.66, 0.018);
+      k.box("rubber", 0, 0, 0, 0.128, 0.016, 0.075, { tint: dark, bevel: 0.006 });
+      k.box("linen", 0, 0.016, 0, 0.12, 0.003, 0.067, { tint: hex("#6b1f1b"), bevel: 0.001 });
+      k.box("rubber", -0.014, 0.019, 0.001, 0.075, 0.004, 0.034, { tint: red, bevel: 0.0014 });
+      k.box("oak", -0.014, 0.023, 0.001, 0.082, 0.018, 0.041, { tint: stain, bevel: 0.002 });
+      k.lathe("brass", -0.014, 0.041, 0.001, [[0.015, 0], [0.015, 0.003], [0.013, 0.005], [0.012, 0.006]], 22, { tint: BRASS });
+      k.lathe("oak", -0.014, 0.047, 0.001, [[0.012, 0], [0.01, 0.004], [0.009, 0.018], [0.011, 0.027], [0.016, 0.035]], 26, { tint: hex("#ba6b3b") });
+      k.lathe("lacquer", -0.014, 0.082, 0.001, [[0.016, 0], [0.018, 0.004], [0.019, 0.01], [0.018, 0.015], [0.016, 0.018], [0.011, 0.02], [0, 0.021]], 26, { tint: stain });
+      k.rect("pic", [-0.052, 0.026, 0.022], [0.076, 0, 0], [0, 0.012, 0], { pic: R.pic(0.076, 0.012, (g, a, b) => {
+        g.fillStyle = "#ffebc1"; g.fillRect(0, 0, a, b);
+        g.fillStyle = "#85211e"; g.font = "bold 16px sans-serif"; g.textAlign = "center"; g.fillText("RECIBIDO", a / 2, b * 0.78);
+      }, 1770) });
+    });
+    // A folded copy stamped with the same folio.
+    k.at(0.074, T, -2.267, -0.13, () => {
+      k.box("paper", 0, 0, 0, 0.201, 0.002, 0.097, { tint: hex("#edc182") });
+      const copy = R.pic(0.201, 0.097, (g, a, b) => {
+        g.scale(a / 300, b / 144);
+        g.fillStyle = "#ffdda0"; g.fillRect(0, 0, 300, 144);
+        g.fillStyle = "#243248"; g.font = "bold 17px sans-serif"; g.fillText("Policía Municipal", 15, 27);
+        g.fillRect(14, 33, 268, 2); g.font = "bold 22px monospace"; g.fillText("Folio 0317", 15, 68);
+        g.font = "14px sans-serif"; g.fillText("Copia del reporte", 15, 109);
+        g.save(); g.translate(230, 82); g.rotate(-0.2); g.fillStyle = g.strokeStyle = "#a03c32"; g.lineWidth = 3; g.strokeRect(-48, -17, 96, 34); g.font = "bold 16px sans-serif"; g.fillText("RECIBIDO", -40, 6); g.restore();
+      }, 1620);
+      transfer(k, copy, 0, 0.0024, 0, 0.201, 0.097);
+    });
+    k.at(-0.707, T, -2.419, -0.16, () => {
+      shade(k, 0, 0, 0, 0.133, 0.116, 0, 0.68, 0.015);
+      k.box("lacquer", 0, 0, 0, 0.135, 0.029, 0.119, { tint: grip, bevel: 0.009 });
+      k.box("rubber", 0, 0.029, -0.01, 0.099, 0.012, 0.065, { tint: dark, bevel: 0.004 });
+      k.box("rubber", 0, 0.041, -0.01, 0.076, 0.154, 0.051, { tint: dark, bevel: 0.007 });
+      k.box("lacquer", 0, 0.055, 0.018, 0.059, 0.13, 0.011, { tint: grip, bevel: 0.004, skip: "n" });
+      k.box("brushed", 0, 0.077, -0.039, 0.029, 0.096, 0.007, { tint: grip, bevel: 0.002 });
+      for (let j = 0; j < 7; j++) k.box("rubber", 0, 0.116 + j * 0.008, 0.024, 0.048, 0.004, 0.004, { tint: hex("#101215"), bevel: 0.0014, skip: "n" });
+      k.box("rubber", 0.039, 0.117, -0.01, 0.006, 0.043, 0.022, { tint: hex("#ce5b32"), bevel: 0.002 });
+      k.lathe("rubber", -0.02, 0.195, -0.013, [[0.008, 0], [0.008, 0.02], [0.005, 0.03], [0.004, 0.149], [0.003, 0.152], [0, 0.153]], 14, { tint: dark });
+      k.lathe("brushed", 0.016, 0.195, -0.012, [[0.011, 0], [0.011, 0.004], [0.009, 0.005], [0.009, 0.021], [0, 0.021]], 16, { tint: grip });
+      for (let i = 0; i < 12; i++) {
+        const a = i * P / 6;
+        k.tube("rubber", [[Math.cos(a) * 0.009 + 0.016, 0.2, Math.sin(a) * 0.009 - 0.012], [Math.cos(a) * 0.009 + 0.016, 0.215, Math.sin(a) * 0.009 - 0.012]], 0.001, 5, { tint: dark });
+      }
+      k.rect("pic-lit", [-0.024, 0.076, 0.024], [0.048, 0, 0], [0, 0.024, 0], { pic: R.pic(0.048, 0.024, (g, w, h) => {
+        g.fillStyle = "#a3c4ac"; g.fillRect(0, 0, w, h); g.font = "bold 25px monospace"; g.fillStyle = "#20332e"; g.fillText("CH 04", 9, 33);
+      }, 2020), tint: [0.36, 0.36, 0.3] });
+      k.box("brushed", 0, 0.168, 0.024, 0.047, 0.01, 0.0014, { tint: hex("#7d8179"), bevel: 0.0004 });
+      for (let j = -1; j <= 1; j++) k.box("rubber", j * 0.014, 0.063, 0.024, 0.011, 0.006, 0.004, { tint: j ? dark : hex("#5b7566"), bevel: 0.001 });
+      k.box("glow", 0.03, 0.012, 0.0595, 0.012, 0.005, 0.001, { tint: [0.24, 0.8, 0.14] });
+      const cable = curve([[-0.032, 0.012, -0.059], [-0.036, 0.005, -0.088], [-0.068, 0.0032, -0.119], [-0.069, 0.0032, -0.18], [-0.052, 0.004, -0.228]], 5);
+      for (const p of cable) p[1] = Math.max(0.0031, p[1]);
+      k.tube("rubber", cable, 0.0031, 8, { tint: dark });
+      k.lathe("rubber", -0.052, 0, -0.228, [[0.018, 0], [0.015, 0.004], [0.004, 0.006], [0, 0.003]], 14, { tint: grip });
+    });
+    deskPen(k, 0.42, T, -2.18, 0.32);
+    // The small screws at each end of the brass plate.
+    for (const x of [-0.579, -0.321]) k.tube("brass", [[x, T + 0.041, -2.1986], [x, T + 0.041, -2.197], [x, T + 0.041, -2.1965]], t => t === 1 ? 0 : 0.004, 10, { tint: BRASS });
+  });
+}

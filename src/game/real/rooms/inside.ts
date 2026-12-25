@@ -23,7 +23,9 @@ import { ROOMS, hasRoom } from "./index";
 import { letters } from "./letters";
 import { Pads } from "./pads";
 import { PLANS, breath, createRoom, type RoomStage } from "./room";
+import { unseen } from "../shaders/stroke";
 import { warm, watch } from "../shaders/warm";
+import { paced } from "../turns";
 import { Soft } from "../soft";
 import type { RoomSpec, Side } from "./set";
 import { GAMES } from "../games";
@@ -72,7 +74,7 @@ export class Inside {
     { if (!this.blocked.has(id)) { this.blocked.add(id); /* (one walks round those who stand there, too) */ const B = [...m.set.solids, ...(m.spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]; const stands = m.spec.stands; if (B.length) this.tell.set(id, () => this.block(id, B, stands)); /* (told as one comes in: the game builds its own room for it) */ } const P = m.plan, wear = (id2: string) => standIn(id2), spots: Spot[] = [...(m.spec.people ?? guestsOf(id, P))]; /* (a list of its own: the stand-ins of an earlier visit must not stay in the room's) */ this.stand.clear(); for (const n of P.npcs) { const s = wear(n.npc), sp: Spot = { who: s.who, x: n.x, z: n.z, rot: n.rot, move: s.move ?? (n.sit ? "sit" : "wait"), wear: s.wear as Spot["wear"], print: s.print, t: n.x * 3, ...(n.sit ? { seat: (n.seat ?? 0.5) - 0.035 } : {}) }; this.stand.set(n.npc, sp); spots.push(sp); } const s = this.tier === "pc" ? "" : "-s", folk = await Folk.load({ shapes: `${this.at}folk${s}.bin`, man: `${this.at}man-skin.webp`, woman: `${this.at}woman-skin.webp` }, this.tier, spots, m.field ?? undefined, () => 0); m.scene.add(folk.group); m.people.at = folk.at; await breath(); const cast = new Talkers(this.r, this.tier, m); await breath(); m.settle(); await breath(); await cast.make(all ? Infinity : undefined).catch((e) => console.warn("cast", e));
       const pads = new Pads(spots.length + P.npcs.length + 8); m.scene.add(pads.mesh);
       // (every shader made before the first picture: the room's with its people, and the learner's in this room's light)
-      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam); await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam); watch(this.r, this.tier === "pc", m.scene, m.scene, this.cam); if (this.gone) { pads.dispose(); cast.dispose(); folk.dispose(); m.dispose(); return false; } this.drop(); this.room = m; this.sights = sights; this.desks = desks; marks(m.id, { tier: this.tier, at: this.at }); this.folk = folk; this.cast = cast; this.pads = pads; this.meter = new Meter(m.field, m.plan.w, m.plan.d); }
+      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam); await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam); if (paced()) for (const q of [m.scene, this.hero.root]) await unseen(this.r, this.tier === "pc", q, m.scene, this.cam, true); /* (behind the flight: the first picture in here comes without a halt) */ watch(this.r, this.tier === "pc", m.scene, m.scene, this.cam); if (this.gone) { pads.dispose(); cast.dispose(); folk.dispose(); m.dispose(); return false; } this.drop(); this.room = m; this.sights = sights; this.desks = desks; marks(m.id, { tier: this.tier, at: this.at }); this.folk = folk; this.cast = cast; this.pads = pads; this.meter = new Meter(m.field, m.plan.w, m.plan.d); }
     return true;
   }
   private async make(id: string) { await letters(this.at); const spec: RoomSpec = await ROOMS[id](), u = this.urls(id); return createRoom(this.r, this.tier, spec, u, this.time); }

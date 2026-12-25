@@ -7,12 +7,11 @@ import * as THREE from "three";
 import { makeColibri, makeSeabirds } from "./air";
 import { AFAR, Folk, type Spot } from "./folk";
 import { Soles, shoesOf } from "./soles";
-import { ShadeOnly, THRIFT, asleep, forgetSheets, slimMorphs, thinMorphs } from "./thrift";
+import { ShadeOnly, THRIFT, asleep, forgetSheets } from "./thrift";
 import { withGuide } from "./guide";
 import { Squeezer } from "./squeeze";
 import { Pace as Steps } from "./pace";
 import { stepsRow } from "./ui/steps";
-import { heroFiles, makeHero } from "./hero";
 import { SEE, WALKER } from "./materials";
 import type { Speech } from "./person";
 import type { Surf } from "../surf/Surf";
@@ -27,9 +26,10 @@ import type { Gait, Hop } from "../movement";
 import type { NavGrid } from "../nav";
 import { Course, Follow, Pace, Swing, castWalker, talkShot, turnTo, windClouds } from "./play";
 import { rising } from "./climb";
-import { makeRigo } from "./rigo";
+import { HOME, learnerFor, rigoFor } from "./pair";
 import { dress, lowTalk, names } from "./ui/look";
-import { Film, createStage } from "./stage";
+import { Film } from "./stage";
+import { begin, begun, thrifty, type Early } from "./early";
 import { groundY } from "./town/ground";
 import { townsfolk } from "./town/people";
 import { MIRADOR, POSTS } from "./west/where";
@@ -41,14 +41,13 @@ import type { PoolBody, PoolScene } from "./pool/scene";
 import { expectTalkers } from "./rooms/talkers";
 import type { CaveSource, Show } from "./grotto/show";
 import { townGround } from "./town/solid";
-import { Drive, parkedCars } from "./drive";
-import { SUN_COLOR, solidPicture } from "./light";
+import { Drive } from "./drive";
+import { solidPicture } from "./light";
 import { ARRIVAL_SECONDS, arrivalAt } from "./arrival";
+import { unseen } from "./shaders/stroke";
 import { breath, foresee, warm, watch } from "./shaders/warm";
-import { filming, hold, moment } from "./turns";
+import { Unwanted, before as beforePicture, filming, hold, mark, moment } from "./turns";
 import { prewarm, settle, trickle } from "./shaders/prewarm";
-import { Wet } from "./sea/wet";
-import { inCabin } from "./drive/cabin";
 import { Melt } from "./melt";
 import { useStore } from "../../state/store";
 import { pace as surfPace } from "./surf/pace";
@@ -72,11 +71,14 @@ import { hearing } from "./sound/hearing";
 import { Out } from "./west/hook";
 import type { Summit } from "../ruinsCamera";
 
+/** (for the title page: ui/ahead.ts) */
+export { early, letGo, whole } from "./early";
+export { expectTalkers } from "./rooms/talkers";
 /** What the drawing needs to know of the game. */
 export interface TownView { renderer: THREE.WebGLRenderer; camera(): THREE.PerspectiveCamera; player(): THREE.Object3D; /** the game's own drawn places */ old(): THREE.Object3D[]; outside(): boolean; /** the room the learner walks about in, if any */ place(): string | null; /** the small game that is offered or being played (games/) */ game(): Play | null; /** who else is there, and who of them the learner is talking to */ people(): Actor[]; speaker(): string | null; /** a room of ours is drawn now: the camera follows there too */ follow(): void; /** a room of ours has more furniture than the game's: it stands in the way there too (once a room) */ block(id: string, boxes: number[][], stands?: Record<string, [number, number]>): void; /** the boats, and whether the learner is in or on the water */ bay(): Bay; /** the snorkel tour, once it is on: whether they are in the bay, its animals and their clock */ tour(): { bay: boolean; wild: THREE.Object3D | null; time: number } | null; /** the surf lesson's scene while one is on */ surf(): Surf | null; /** the lotería on the square while they play it */ loteria(): LoteriaView | null; /** its cars, traffic and passers-by (drive/) */ drive(): DriveSource; /** what the photo walk's finder is after, once it is near, and all its things (finder.ts) */ finder(): Aim | null; spots(): PhotoSpot[]; /** the small thing one has just been given (gifts.ts) */ gift(): Gift | null; /** the friend who waits for one in the street (town/friend.ts) */ friend(): Pal | null; /** the learner is on the phone: at their ear, or before them for a video call */ call(): Call | null; /** the grotto, while the learner is down there */ cave(): CaveSource | null; /** how the learner holds themselves in the pool's ball game while they play it (pool/) */ pool(): PoolBody["poolPose"] | null; /** the first visit's flight over the town: its second, or null */ flight(): number | null; rigo(): object | undefined; talking(): boolean; /** the learner's figure */ woman: boolean; /** how they walk by the keys just now, if they do */ gait(): Gait | null; /** the camera's turn and lean, what it is doing, and whether a hand turns it */ rig(): { yaw: number; pitch: number; mode: string; manualFollow?: boolean; /** on the ruins' stairs and landing (ruinsCamera.ts) */ summit?: Summit }; /** the camera is not to turn by itself now */ still(): boolean; /** the game's guide lights: the way to the next task and the beam over it */ guide(): THREE.Object3D; /** the graphics card has thrown everything away: cover the picture until this is done */ away?(until: Promise<unknown>): void; /** the part of the picture a talk's panel leaves free */ free(): { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null }
 export interface Cinematic { draw(): boolean; dispose(): void; /** how long the first visit's flight takes here (s) */ arrival: number; /** whether this room has the realistic look */ room(id: string): boolean; /** gets it ready, behind the door's fade (`all`: with everybody in it, however long that takes) */ prepare(id: string, all?: boolean): Promise<boolean>; /** whether that is done, for this room */ ready(id: string): boolean; /** has everything the first pictures need on the graphics card, unseen: of the flight, if there is one, else round the learner */ rehearse(step?: (k: number) => void): Promise<void>; /** the camera of the picture on the screen, if this drew it (name tags, clicks) */ eye(): THREE.PerspectiveCamera | null; /** the walls, steps and floors to go by at `p` instead of the game's own (feet.ts), or null */ feet(p: THREE.Vector3): Feet | null; /** the learner's jump, as in life where this draws */ hop: Hop; /** picture points for a point of the page, as this machine manages them (null: as the game has it) */ ratio(): number | null; /** the ways through this town, for the guide's trail */ roads(nav: NavGrid, doors: { x: number; z: number }[]): void }
-/** The town as built (x from, x to, z from, z to), and where Don Rigo stands. */
-const AREA = [-112, 182, -86, 95], HOME = new THREE.Vector3(124.5, 0.142, -1.4), LEAN = 0.62;
+/** The town as built (x from, x to, z from, z to). */
+const AREA = [-112, 182, -86, 95], LEAN = 0.62;
 /** Which way he stands for whoever comes out of the airport: he has turned round while they were still inside. */
 const GREETS = Math.atan2(129.5 - HOME.x, -7.6 - HOME.z) - 0.25;
 const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25, 3.35], [126.1, 1.25, 4.75], [126.15, 2.5, 2.85], [126.35, 2.05, 5.0]];
@@ -84,7 +86,7 @@ const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25
 export async function cinematic(T: TownView): Promise<Cinematic> {
   // (what the graphics chip has drawn for itself goes with its context: when that is lost the town is built again once it
   // is back, behind pictures of it: `away`)
-  THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); if (!import.meta.env.DEV) T.renderer.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false, losses = 0, well = () => {}, whole: Promise<void> = Promise.resolve(); const melt = new Melt(); const c = T.renderer.domElement; prewarm(`${import.meta.env.BASE_URL}real/`, THRIFT.phone, useStore.getState().settings.quality === "high"); /* (begun behind the title page as a rule: else now, beside the building) */
+  mark("begins"); thrifty(T.renderer); const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false, losses = 0, well = () => {}, whole: Promise<void> = Promise.resolve(); const melt = new Melt(); const c = T.renderer.domElement; prewarm(`${import.meta.env.BASE_URL}real/`, THRIFT.phone, useStore.getState().settings.quality === "high"); /* (begun behind the title page as a rule: else now, beside the building) */
   /** The town, built on a context that stayed whole meanwhile. */
   const make = async (): Promise<Drawing> => { for (;;) { await whole; const n = losses; try { const b = await build(T, feet); if (n === losses || gone) return b; b.dispose(); } catch (e) { if (n === losses) throw e; } } };
   const lost = () => { losses++; forgetSheets(); whole = new Promise((ok) => (well = ok)); if (!live) return; live.dispose(); live = null; feet.ground = null; T.away?.(make().then(async (b) => { if (gone) return b.dispose(); live = b; await b.rehearse(); }).catch((e) => console.warn("cinematic style", e))); }, back = () => well();
@@ -94,10 +96,12 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
 
 type Drawing = Omit<Cinematic, "arrival" | "feet" | "hop" | "roads">;
 async function build(T: TownView, feet: Feet): Promise<Drawing> {
-  const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, who = T.woman ? "woman" : "man", world = new THREE.Scene();
-  const first = T.flight() !== null ? "airport" : T.place(); if (first) expectTalkers(tier, first); /* (the first room's people take longest: begun beside the page while the town is built) */
-  const stage = await createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars() }), rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
-  rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; inCabin(rigo.root); /* (before his shaders are made: else they'd be made twice) */ const hero = await makeHero(r, tier, who, heroFiles(at, who), stage.field), /* (what water does to clothes is in their shaders from the start: later it would be new ones for all of them, in the middle of a walk) */ wet = new Wet(hero.root, [], new THREE.Vector3(...SUN_COLOR)), birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(rigo.root, hero.root, birds, bird.root); slimMorphs(rigo.root); slimMorphs(hero.root); rigo.root.updateMatrixWorld(true); const drive = new Drive(r, world, stage, hero, rigo, at, T.drive());
+  const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, who = T.woman ? "woman" : "man";
+  const first = T.flight() === null ? T.place() : null; if (first) expectTalkers(tier, first); /* (the first room's people take longest: begun beside the page while the town is built; the airport's come behind the title page or during the flight) */
+  /* (the town stands already, or is being put up, where somebody took a moment over the title page, and so do the two: early.ts. If it came to nothing there, it is begun anew) */
+  const all = async (E: Early) => { const him = E.rigo(), her = E.learner(who), stage = await E.stage; mark("town"); const rigo = await him.catch(() => rigoFor(r, tier)), me = await her.catch(() => learnerFor(r, tier, who, stage.field)); mark("the two"); return { world: E.world, stage, rigo, ...me }; }, anew = () => all(begin(r, new THREE.Scene(), tier)), ahead = begun(r);
+  const { world, stage, rigo, hero, wet } = await (ahead ? all(ahead).catch((e) => { console.warn("begun behind the title page", e); ahead.drop(); return anew(); }) : anew());
+  const birds = makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird = makeColibri(tier, BLOSSOMS); stage.group.add(rigo.root, hero.root, birds, bird.root); const drive = new Drive(r, world, stage, hero, rigo, at, T.drive());
   const solid = townGround(() => [...feet.parked(), ...feet.cars()], () => feet.people(), () => stage.view), follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), film = pc ? new Film(r, 2, 2, 4) : null, size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), off = [0, 0], live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
   feet.ground = solid; SIZES.mirador ??= { A: MIRADOR.b + 0.02, B: MIRADOR.a, roof: 1.8 }; feet.parked = () => [{ x: MIRADOR.x, z: MIRADOR.z, rot: 0, model: "mirador" } as Car, ...stage.cars.list.filter((_, i) => i < stage.parked && !stage.cars.away(i))]; feet.cars = () => (stage.traffic.light.length ? [...stage.traffic.at, ...stage.traffic.light] : stage.traffic.at); feet.people = () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...POSTS.map(([x, z]) => ({ x, z, r: 0.17 })), ...stage.people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))];
   follow.round = true; const outing = new Out({ r, tier, stage, world, cam, at }); hero.ground = (x, z) => (feet.pool(x, z) ? v.y : isWest(x, z) ? outing.ground(x, z, stoodAt) : solid.height(x, z, v.y)); let stoodAt = 0; const shots = new TalkCam(), acts = new Acts(); /* the camera of a talk */ const open: Clear = (f, e) => Math.min(solid.free(f, e), drive.clear(f, e), stage.view?.free(f, e) ?? 1) > 0.99 && !stage.view?.posts.some(([x, z, r, y]) => between(f, e, x, z, y)) && !folk?.people.some((p) => Math.hypot(p.x - f.x, p.z - f.z) > 0.45 && Math.hypot(p.x - aim.x, p.z - aim.z) > 0.45 && between(f, e, p.x, p.z, p.s.seat !== undefined ? 1.42 : 1.85));
@@ -164,6 +168,11 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
     try { windClouds(stage.time.value); folk?.update(dt, cam, v, [rigo.root]); fleet.update(T.bay().rides, v, null, stage.time.value); stage.update(dt, cam, v); rigo.root.visible = Math.hypot(HOME.x - cam.position.x, HOME.z - cam.position.z) < AFAR[tier] * 2; if (rigo.root.visible) { rigo.update(dt, cam, size.y); if (!shaded) { shaded = true; rigo.shadow(r); } } if (film) { film.size(size.x, size.y); film.focus = 0; film.aperture = 0; film.extra = null; film.render(world, cam, target); } else { r.setRenderTarget(target); r.render(world, cam); } } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
     was.set(1e6, 0, 0); return true;
   };
+  /** What the flight shows only near its end, or not at all, gets ready while it is on: whatever hasn't been drawn yet, Don Rigo, the airport, and then the learner for the street. (Behind the title page all of it is done before.) */
+  const behind = async () => {
+    const off = () => gone, ready = async (o: THREE.Object3D) => { if (gone) return; await warm(r, pc, o, world, cam); if (!gone) await unseen(r, pc, o, world, cam, true, off); };
+    await unseen(r, pc, stage.group, world, cam, true, off); await ready(rigo.root); if (!gone) await rooms.prepare("airport", true); await ready(hero.root);
+  };
   const dusk = new THREE.Color(); let shaded = false; // (whether Don Rigo has his own shade on the card: without it he isn't drawn at all)
   const night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** a frame in a room of ours */
@@ -188,15 +197,17 @@ async function build(T: TownView, feet: Feet): Promise<Drawing> {
     room: (id) => rooms.has(id), prepare: (id, all) => { if (all) filming(false); /* (somebody waits for it) */ return rooms.prepare(id, all); }, ready: (id) => rooms.room?.id === id || rooms.failed.has(id), eye: () => drew,
     async rehearse(step) {
       { const p = T.player().getWorldPosition(v); if (T.outside() && isWest(p.x, p.z)) await Promise.race([outing.call(), new Promise((ok) => setTimeout(ok, 40000))]); } // (put down out there at once)
-      // (the shaders of the town are made beside the page; meanwhile the room one is in is got ready. The one the flight ends in only comes after the townspeople: nobody waits for it, a small step for each picture is enough)
-      const id = T.flight() === null ? T.place() : null; if (id && rooms.has(id)) void rooms.prepare(id, true); else if (T.flight() !== null) void crowd.then(() => { if (!gone) void rooms.prepare("airport", true); }); await warm(r, pc, world, world, cam, (k) => step?.(k * 0.5)); if (!gone) unwatch ??= watch(r, pc, stage.group, world, cam);
-      if (gone || T.flight() === null) { settle(); for (let i = 0; i < 3 && !gone; i++) { await breath(); own.draw(); } step?.(1); return; }
-      await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 12000))]); settle(); step?.(0.6);
+      // (the programs of the town are made beside the page; meanwhile the room one is in is got ready. On the first flight nobody waits for what it doesn't show: Don Rigo is seen after sixteen seconds, the learner and the airport not at all, `behind`)
+      const flight = T.flight() !== null, id = flight ? null : T.place(); if (id && rooms.has(id)) void rooms.prepare(id, true);
+      /* (programs that were never made before take seconds in which the page has nothing to do: then the airport is begun) */ const idle = flight ? window.setTimeout(() => void crowd.then(() => { if (!gone) void rooms.prepare("airport", true); }), 1500) : 0;
+      mark("built"); await warm(r, pc, world, world, cam, (k) => step?.(k * 0.5), false, flight ? [rigo.root, hero.root] : []); clearTimeout(idle); mark("programs"); if (!gone) unwatch ??= watch(r, pc, stage.group, world, cam);
+      if (gone || !flight) { settle(); for (let i = 0; i < 3 && !gone; i++) { await breath(); own.draw(); } step?.(1); return; }
+      await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 12000))]); mark("people"); settle(); step?.(0.6); if (!gone) for (const one of [rigo, hero]) one.shadow(r); /* (each has a shade of their own, whose program can only be made by drawing it) */
       // (a few pictures along the way, unseen, with everybody in them: shapes, pictures and shadows are on the card when it starts)
-      hold(true); try { for (let i = 0; i <= 8 && !gone; i++) { flying((i / 8) * ARRIVAL_SECONDS); step?.(0.6 + i / 20); await moment(); } } finally { hold(false); }
+      hold(true); try { for (let i = 0; i <= 6 && !gone; i++) { flying((i / 8) * ARRIVAL_SECONDS); step?.(0.6 + i / 15); await moment(); } } finally { hold(false); } mark("first pictures"); if (!gone) void behind().catch((e) => { if (!(e instanceof Unwanted)) console.warn("behind the flight", e); });
     },
     draw() {
-      drew = null; names(T.people(), T.player().position); const call = T.call(); hero.pose = call?.kind ?? finder.hands(T.finder()) ?? null; { const now = performance.now(); const gone = Math.min(0.1, (now - rang) / 1000); phone.tick(gone, call); lips.tick(gone, hero); rang = now; rooms.ring = call ? (c, f, free) => phone.shoot(c, call, f, size, free) : null; } const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false; const air = T.flight(); filming(air !== null); if (air !== null) return flying(air); const cave = T.cave(); if (cave) { bather.idle(); const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
+      beforePicture(); drew = null; names(T.people(), T.player().position); const call = T.call(); hero.pose = call?.kind ?? finder.hands(T.finder()) ?? null; { const now = performance.now(); const gone = Math.min(0.1, (now - rang) / 1000); phone.tick(gone, call); lips.tick(gone, hero); rang = now; rooms.ring = call ? (c, f, free) => phone.shoot(c, call, f, size, free) : null; } const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false; const air = T.flight(); filming(air !== null); if (air !== null) return flying(air); const cave = T.cave(); if (cave) { bather.idle(); const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const game = T.game(); if (game) { rooms.call(game.id); if (game.now) { bather.dressed(); const ok = playing(game); if (ok) drew = rooms.cam; else last = 0; return ok; } } const place = T.place(); if (place) { bather.dressed(); rooms.gait = T.gait(); const ok = indoors(place); if (ok) { drew = rooms.cam; feet.life = true; } else last = 0; return ok; } if (rooms.inside) { rooms.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const tour = T.outside() ? T.tour() : null; if (tour && !called) callShore(); if (tour?.bay) { const ok = drawTour(tour); if (ok && shore) drew = cam; return ok; } life?.rest();
       const lesson = T.outside() ? T.surf() : null; if (lesson?.active) { bather.dressed(); const ok = drawLesson(lesson); if (ok) drew = cam; return ok; } if (surf?.on) { lookOver(false); surf.show(false); if (sea) sea.visible = true; last = 0; }

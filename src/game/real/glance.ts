@@ -21,6 +21,14 @@ function plain(m: THREE.Material, g: THREE.BufferGeometry, sun: number): THREE.S
         vec3 n = normalize(gl_FrontFacing ? vN : -vN), l = texture2D(uLight, vL).rgb, li = uK.y > 0. ? l * l * uK.y : mix(vec3(.98, .84, .62), vec3(.76, 1.09, 1.82), n.y * .5 + .5); float s = max(0., dot(n, uSun)) * uS; if (s > 0.) { vec3 c = (uFarM * vec4(vW + n * .2, 1.)).xyz; if (min(c.x, c.y) > 0. && max(c.x, max(c.y, c.z)) < 1.) s *= texture(uFar, vec3(c.xy, c.z - .002)); }
         gl_FragColor = vec4(a * .31831 * (li + uSunC * s), 1.); }` }); o.name = "real-glance"; return o;
 }
+/** Phones draw straight to the screen: their programs end with the film's curve and with the screen's way of writing colours, and a picture of the light itself (what water mirrors) would need every one of them a second
+ *  time. So `draw` is done here as if `rt` (floating-point numbers) were the screen, with a curve that undoes the writing: the same programs, and in `rt` lies the light itself. */
+export function asLight(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, scene: THREE.Scene, draw: () => void) {
+  const q = rt as THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }, was = { tone: r.toneMapping, ev: r.toneMappingExposure, space: rt.texture.colorSpace, xr: q.isXRRenderTarget };
+  const haze = scene.fog?.color, own = haze as unknown as { getRGB?: THREE.Color["getRGB"] }; if (haze) own.getRGB = (t) => { t.r = haze.r; t.g = haze.g; t.b = haze.b; return t; }; /* (else its colour is handed over as the screen writes it) */
+  q.isXRRenderTarget = true; /* (three.js's own word for "like the screen") */ rt.texture.colorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = -1;
+  try { draw(); } finally { if (haze) delete own.getRGB; q.isXRRenderTarget = was.xr; rt.texture.colorSpace = was.space; r.toneMapping = was.tone; r.toneMappingExposure = was.ev; }
+}
 /** What a look round from the sea leaves as it is: the sky, the hills behind the town, the sails out there. */
 export const FAR_OFF = (o: THREE.Object3D) => /^real-(sky|offing|far-jungle|far-land)$/.test(o.name);
 let looking = false; const later: (() => void)[] = [];

@@ -115,6 +115,8 @@ export class OwnShadow {
     this.cam.position.copy(middle).addScaledVector(SUN, 2.5); this.cam.lookAt(middle); this.cam.updateMatrixWorld(true); this.sc.children = [who]; const t = r.getRenderTarget(), a = r.autoClear, s = r.shadowMap.enabled; r.shadowMap.enabled = false; r.autoClear = true; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(t); bare(r, this.rt); r.autoClear = a; r.shadowMap.enabled = s; this.sc.children = [];
     this.uniforms.ownM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(this.cam.projectionMatrix).multiply(this.cam.matrixWorldInverse);
   }
+  /** There, though empty: what is drawn with it can be tried out before anybody stands in the sun (shaders/stroke.ts). */
+  open(r: THREE.WebGLRenderer) { const t = r.getRenderTarget(); r.setRenderTarget(this.rt); r.clear(); r.setRenderTarget(t); }
   /** How much of the world round them it sees (m): more for somebody who lies down or throws up their arms (they were cut off). */
   box(w: number, h: number) { const c = this.cam, R = this.uniforms.ownR.value; R.x *= this.w / w; R.y *= this.h / h; this.w = w; this.h = h; c.left = -w / 2; c.right = w / 2; c.top = h / 2; c.bottom = -h / 2; c.updateProjectionMatrix(); }
   get size(): [number, number] { return [this.w, this.h]; }
@@ -225,7 +227,7 @@ export function normalFrom(r: THREE.WebGLRenderer, t: THREE.Texture, size: numbe
 }
 
 // ---- speech: how open, wide, round and closed a mouth is, a hundred times a second, from the recording itself
-export interface Speech { rate: number; n: number; open: Float32Array; wide: Float32Array; round: Float32Array; teeth: Float32Array; loud: Float32Array }
+export interface Speech { rate: number; n: number; open: Float32Array; wide: Float32Array; round: Float32Array; teeth: Float32Array; loud: Float32Array; /** (cast/lips.ts, from the line's own words:) lips closed; the words that count; a question; when the last word ends (s) */ press?: Float32Array; beat?: Float32Array; /** what a hand may say with such a word (by its place in `beat`) */ signs?: Record<number, string>; asks?: boolean; ends?: number }
 export function speechFrom(x: Float32Array, sr: number): Speech {
   const hop = Math.round(sr / 100), n = Math.ceil(x.length / hop), bands = [[250, 700], [700, 1300], [1500, 2900], [4200, 9000]], E = bands.map(() => new Float32Array(n)), loud = new Float32Array(n);
   bands.forEach(([a, b], k) => { const f = Math.sqrt(a * b), w = (2 * Math.PI * Math.min(f, sr * 0.45)) / sr, al = Math.sin(w) / (2 * (f / (b - a))), a0 = 1 + al, b0 = al / a0, a1 = (-2 * Math.cos(w)) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const y = b0 * (x[i] - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; E[k][(i / hop) | 0] += y * y; } });

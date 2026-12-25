@@ -27,7 +27,7 @@ export class Cues {
     // (the learner speaks as long as new words come in at the microphone)
     const on = c.phase === "you" && c.mic.status === "listening", said = on ? c.mic.heard : ""; this.since = said && said !== this.words ? 0 : this.since + dt; this.words = said; this.me = on && !!said && this.since < 0.9; this.spoke = this.me ? this.spoke + dt : 0;
     // (nothing for more than a second: they think; now and then only)
-    this.mute = on && !this.me ? this.mute + dt : 0; this.seek = this.seek >= 0 ? (on && !this.me && this.seek < 2.8 ? this.seek + dt : -1) : this.mute > 1.3 && this.mute < 3 && this.t - this.sought > 14 ? ((this.sought = this.t), 0) : -1;
+    this.mute = on && !this.me ? this.mute + dt : 0; this.seek = this.seek >= 0 ? (on && !this.me && this.seek < 2.8 ? this.seek + dt : (this.seek < 0.8 && (this.sought = -99), -1) /* (cut short by a word: it doesn't count) */) : this.mute > 1.3 && this.mute < 3 && this.t - this.sought > 14 ? ((this.sought = this.t), 0) : -1;
     if (c.misses > this.misses) this.puzzled = 0; this.misses = c.misses; this.quiet = this.him || this.me ? 0 : this.quiet + dt; return this;
   }
   private pass(h: Hand, what: Thing) { if (this.handT > 3.4) { this.hand = h; this.thing = what; this.handT = 0; } }

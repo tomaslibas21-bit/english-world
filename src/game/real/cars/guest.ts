@@ -44,8 +44,10 @@ export function makeGuest(rigo: Rigo, folk?: Folk | null): Guest {
   /** how he holds himself, for whichever figure is drawn */
   const posture = (dt: number, sit: Sitter, C: RealCar["cockpit"]) => {
     const S = self.where === "driver" ? C.driver : self.where === "passenger" ? C.passenger : C.back[self.where === "backL" ? 0 : 1] ?? C.passenger, front = S === C.driver || self.where === "passenger", sd = S.hip[0] < 0 ? 1 : -1, M = rigo.mouth, talk = rigo.talk; sit.forward = front ? 0.04 : bend; sit.nod = (M.loud - 0.3) * talk * 0.7 + 0.1 * drift(T, 3) * talk;
-    const D = C.driver.hip, top = V3(D[0] - sd * 0.125, D[1] + 0.445, D[2] - 0.32), inner = sd > 0 ? 0 : 1, outer = 1 - inner, w = drift(T * 2.6, 1); sit.arms[inner] = self.where === "driver" ? { do: "wheel" } : front ? { do: "lap" } : { do: "free", to: top, fingers: V3(0.05 * sd, -0.16, 1), palm: V3(0, -1, -0.16), pole: V3(sd * 0.25, -1, -0.45), grip: 2 };
-    sit.arms[outer] = self.where === "driver" ? { do: "wheel" } : raised > 0 ? { do: "free", to: V3(S.hip[0] - sd * (0.25 - 0.05 * w), S.hip[1] + 0.50 + 0.04 * drift(T * 3.1, 2) + 0.03 * M.loud, S.hip[2] + 0.31 + 0.03 * w), fingers: V3(sd * (0.25 + 0.3 * w), 0.5 + 0.25 * M.loud, 1), palm: V3(sd * 0.6, 0.75, -0.2), pole: V3(-sd * 0.75, -1, -0.35), grip: 1 } : { do: "lap" };
+    // Keep his elbows behind the front seats. He speaks into the gap between the headrests.
+    const inner = sd > 0 ? 0 : 1, outer = 1 - inner, w = drift(T * 2.6, 1);
+    sit.arms[outer] = self.where === "driver" ? { do: "wheel" } : { do: "lap" };
+    sit.arms[inner] = self.where === "driver" ? { do: "wheel" } : raised > 0 ? { do: "free", to: V3(S.hip[0] + sd * (0.29 + 0.035 * w), S.hip[1] + 0.50 + 0.04 * drift(T * 3.1, 2) + 0.03 * M.loud, S.hip[2] + 0.235 + 0.025 * w), fingers: V3(sd * (0.25 + 0.3 * w), 0.5 + 0.25 * M.loud, 1), palm: V3(sd * 0.6, 0.75, -0.2), pole: V3(sd * 0.64, -1, -0.35), grip: 1 } : { do: "lap" };
     const win = !meet && talk < 0.3 && drift(T * 0.3, 7) > 0.25; sit.look = meet ? eye.copy(meet).applyMatrix4(mi) : win ? eye.set(S.hip[0] - sd * 6, 1.3, S.hip[2] + 4) : eye.set(C.mirror[0], C.mirror[1], C.mirror[2]); sit.update(dt, C, self.where, d!, 0);
   }, seatAt = (sit: Sitter, o: THREE.Object3D) => m4.makeTranslation(sit.o.x, 0, sit.o.z).premultiply(car!.body.matrixWorld).decompose(o.position, o.quaternion, one);
   const over = (dt: number) => {

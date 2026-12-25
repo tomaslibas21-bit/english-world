@@ -37,6 +37,9 @@ const v = new THREE.Vector3(), ahead = new THREE.Vector3(), q0 = new THREE.Quate
 /** how high this town's sea stands at a place just now (the same waves as in town/water.ts) */
 export function seaY(x: number, z: number, t: number): number { const f = ss(-71, -84, z), w = Math.sin(z * 0.62 - t * 1.36 + Math.sin(x * 0.045) * 1.6 + Math.sin(x * 0.013 + 2) * 2); return SEA + 0.045 * Math.sin(t * 0.55 + x * 0.021) + 0.075 * w * ss(-70.5, -76, z) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) * f; }
 
+// Include the awnings of the three street carts (town/props.ts) when looking past them.
+const CARTS: Box[] = [[33.5, -17.3], [-34, -14.7], [-14, -63.6]].map(([x, z]) => ({ x, z, hw: 0.96, hl: 0.65, h: 0, top: 2.45 }));
+
 export class Drive {
   fleet: Fleet | null = null; effects: Effects | null = null; /** Don Rigo's lift at the edge of town */ readonly lift: LiftFilm; readonly chase = new Chase(); talk: TaxiTalk | null = null; readonly marks: Marks; /** where the fine shadows are wanted: ahead of the car */ ahead: THREE.Vector3 | undefined; private driver: Driver; private walkers: Walkers | null = null; private owners: Owners | null = null; private crowd: Crowd | null = null; private f: Folk | null = null; private gone = false; private inside = false; private ride: Ride | null = null; private casts = new THREE.Group(); private mid = new THREE.Vector3();
   /** where the wheels turn the sea to foam just now (sea/shore.ts) */ readonly churn: { x: number; z: number; r: number; k: number }[] = []; private sea: { at(x: number, z: number): { y: number } } | null = null;
@@ -100,17 +103,17 @@ export class Drive {
     const aspect = size.x / size.y, was = this.talks; this.talks = this.talk?.film(dt, this.car!, cam, size.x, size.y) ?? false; if (this.talks) return; if (was) { fresh = this.cut = true; this.behind = 1; }
     // (after a talk the game's camera still stands where it was until the car moves; this one is behind the car at once and goes over to the game's when that has come round)
     // (and whoever has just sat down is seen from behind before they drive off: the camera begins to come round as they settle, it is there 0.9 s later)
-    const L = this.car!; { const R = this.G.rides, sits = R.phase === "on" || (R.phase === "in" && R["phaseT"] - R["hopWait"] > (L.car!.roofed ? HOPS.closed : HOPS.open) - 0.25); if (!sits) this.came = 0; else if (this.came === 0) this.came = this.behind > 0 || was ? 2 : 1; { /* (thrown round by a knock and creeping on, with nobody turning the camera: round behind it again) */ const m = L.ride!.m, d = Math.atan2(Math.sin(m.heading - rig.yaw), Math.cos(m.heading - rig.yaw)), rests = Math.atan2(Math.sin(rig.yaw - this.wasYaw), Math.cos(rig.yaw - this.wasYaw)) * Math.sign(d) > -2e-3; /* (whoever drags it away from there wants to look aside) */ this.astray = this.came === 2 && this.behind < 1 && rests && Math.abs(d) > 0.45 && m.speed > 0.15 ? this.astray + dt : 0; if (this.astray > 0.3) { this.astray = 0; this.came = 1; } if (this.behind === 0) this.wasYaw = rig.yaw; } if (this.came === 1) { this.behind = Math.min(1, this.behind + dt / 0.9); if (this.behind >= 1) this.came = 2; } }
+    const L = this.car!; { const R = this.G.rides, sits = R.phase === "on" || (R.phase === "in" && R["phaseT"] - R["hopWait"] > (L.car!.roofed ? HOPS.closed : HOPS.open) - 0.25); if (!sits) { this.came = 0; this.recover = false; } else if (this.came === 0) this.came = this.behind > 0 || was ? 2 : 1; { /* (thrown round by a knock and creeping on, with nobody turning the camera: round behind it again) */ const m = L.ride!.m, d = Math.atan2(Math.sin(m.heading - rig.yaw), Math.cos(m.heading - rig.yaw)), rests = Math.atan2(Math.sin(rig.yaw - this.wasYaw), Math.cos(rig.yaw - this.wasYaw)) * Math.sign(d) > -2e-3; /* (whoever drags it away from there wants to look aside) */ this.astray = this.came === 2 && this.behind < 1 && rests && Math.abs(d) > 0.38 && (m.speed > 0.15 || m.bump > 0.02 || this.astray > 0) ? this.astray + dt : 0; if (this.astray > 0.14) { this.astray = 0; this.came = 1; this.recover = true; } if (this.behind === 0) this.wasYaw = rig.yaw; } if (this.came === 1) { this.behind = Math.min(1, this.behind + dt / (this.recover ? 0.54 : 0.9)); if (this.behind >= 1) this.came = 2; } }
     if (this.behind > 0) { const m = L.ride!.m, d = Math.atan2(Math.sin(m.heading - rig.yaw), Math.cos(m.heading - rig.yaw)); if (this.came !== 1 && (Math.abs(d) < 0.2 || (m.pace < 0.5 && Math.abs(rig.yaw - this.wasYaw) > 1e-4 && dt > 0 && !was))) this.behind = Math.max(0, this.behind - dt * 1.4); const k = this.behind; rig = { yaw: rig.yaw + d * k * k * (3 - 2 * k), pitch: rig.pitch }; this.wasYaw = rig.yaw - d * k * k * (3 - 2 * k); }
     const c = this.G.rides.crashes.last(); if (fresh) this.chase.snap(); if (c !== this.hit) { this.hit = c; if (c && this.shake) this.chase.knock(c.k); } this.shake = true; 
     // (standing or slow, people gather round the car: the camera looks over whoever comes between)
     const S = L.stance.at, folk: Box[] = L.ride!.m.pace < 4 && this.f ? this.f.people.filter((o) => Math.abs(o.x - S.x) < 7 && Math.abs(o.z - S.z) < 7).map((o) => ({ x: o.x, z: o.z, h: 0, hl: 0.1, hw: 0.1, top: 1.6 })) : [];
     this.getsOut = this.G.rides.phase === "out" ? Math.min(1, this.getsOut + dt / 1.05) : 0;
-    this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, folk.length ? this.boxes.concat(folk) : this.boxes, reducedMotion(), this.getsOut, this.last.me);
+    this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, this.boxes.concat(folk, CARTS), reducedMotion(), this.getsOut, this.last.me);
   }
   /** how much of the way from a to b is free of cars (0 to 1), for the walker's camera */
   clear(a: THREE.Vector3, b: THREE.Vector3): number { return this.fleet ? clearOf(a, b, this.boxes) : 1; }
-  private getsOut = 0; private boxes: Box[] = []; private behind = 0; /** 0: not in a car, 1: the camera comes round behind it, 2: it is there */ private came = 0; private astray = 0; private wasYaw = 0; private lifted = false;
+  private getsOut = 0; private boxes: Box[] = []; private behind = 0; /** 0: not in a car, 1: the camera comes round behind it, 2: it is there */ private came = 0; private astray = 0; private recover = false; private wasYaw = 0; private lifted = false;
   /** from the walker's camera to the car's and back in one movement; then what depends on the picture's place */
   end(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, fresh: boolean) {
     if (this.talks || this.cut) { this.cut = false; fresh = true; }
@@ -124,6 +127,8 @@ export class Drive {
   /** what nobody sees from behind a car is left out of the picture: loose hairs, brows and lashes; and far things may be simpler while one goes by fast */
   private fine: THREE.Object3D[] | null = null; private bare = false;
   before(cam: THREE.PerspectiveCamera) {
+    // The line that clears pedestrians ends at the driver, even halfway through the door.
+    if (this.car && SEE.a.value.w > 0) { const p = this.hero.root.position; SEE.me.value.set(p.x, p.z, 1); }
     this.fine ??= this.hero.root.children.filter((o) => /^hero-(brows|fine|hairs|strands)$/.test(o.name)); const L = this.car, behind = !!L && this.G.rides.phase === "on" && !this.talks && !this.lift.on && cam.position.distanceTo(this.hero.head) > 3.6 && v.copy(cam.position).sub(this.hero.head).dot(ahead.set(L.ride!.m.fx, 0, L.ride!.m.fz)) < 0; this.bare = behind; if (behind) for (const o of this.fine) o.visible = false;
   }
   drawn() { if (this.bare) { this.bare = false; for (const o of this.fine!) o.visible = true; } }

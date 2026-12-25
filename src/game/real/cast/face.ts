@@ -19,6 +19,8 @@ const made = new WeakMap<THREE.WebGLRenderer, Promise<Skins>>();
 export function skins(r: THREE.WebGLRenderer, tier: Tier, at: string): Promise<Skins> {
   let p = made.get(r); if (!p) { const s = tier === "pc" ? "" : "-s"; p = Promise.all([pic(`${at}skin${s}.webp`, true), pic(`${at}marks.webp`, false), pic(`${at}relief${s}.webp`, false), pic(`${at}lines.webp`, false), tier === "pc" ? pic(`${at}skin-m.webp`, true) : null]).then(([colour, marks, h, l, m]) => { const relief = normalFrom(r, h, tier === "pc" ? 2048 : 1024, tier === "pc" ? 5.5 : 4), lines = normalFrom(r, l, 1024, 9); h.dispose(); l.dispose(); const men = m ?? colour; return { colour, men, marks, relief, lines, dispose() { for (const t of new Set([colour, men, marks, relief, lines])) t.dispose(); made.delete(r); } }; }); made.set(r, p); p.catch(() => made.delete(r)); r.domElement.addEventListener("webglcontextlost", () => made.delete(r), { once: true }); /* (two of them are drawn on the card: gone with it) */ } return p;
 }
+/** The hollow of the mouth (its own part of the skin's sheet) is a deep red, not a black hole. */
+export const MAW = " { vec2 im = step(vec2(.818, .272), vMapUv) * step(vMapUv, vec2(.893, .380)); reflectedLight.indirectDiffuse += im.x * im.y * vec3(.0110, .0027, .0021) * (.45 + 2. * clamp(vO, 0., .5)) * dot(iblIrradiance, vec3(.3, .5, .2)); }";
 /** Skin: light sinks into it, so shadows end in a warm edge; two sheens; pores close up. */
 export function castSkin(L: PersonLook, S: Skins, f: Face, man: boolean, brow: { v: THREE.Vector4; a: THREE.Vector2 }): THREE.MeshStandardMaterial {
   const lip = f.lips ?? ["#a8473f", 0], full = f.beard?.find((b) => b.style === "beard"), stub = full ? [full.color, 0.85] as [string, number] : f.stubble ?? ["#1a1512", 0];
@@ -41,7 +43,7 @@ export function castSkin(L: PersonLook, S: Skins, f: Face, man: boolean, brow: {
     direct: DIRECT(`float nb = dot(geometryNormal, L), ns = dot(gFlat, L); vec3 w = vec3(.34, .12, .06), n = mix(vec3(nb), vec3(ns), vec3(.75, .4, .25)), d = clamp((n + w) / ((1. + w) * (1. + w)), 0., 1.);
       vec3 sh = pow(vec3(max(gOwn, .002)), vec3(-.2, .0, .04)); reflectedLight.directDiffuse += directLight.color * sh * d * BRDF_Lambert(material.diffuseContribution);
       PhysicalMaterial q = material; q.roughness = material.roughness * .62; vec3 sp = BRDF_GGX(L, geometryViewDir, geometryNormal, material) * .75 + BRDF_GGX(L, geometryViewDir, geometryNormal, q) * .22; reflectedLight.directSpecular += directLight.color * clamp(nb, 0., 1.) * sp * .62;`),
-    ambient: "{ /* (light from all round has hardly a colour on skin, as on the heads after photographs: the sky's blue under a hat's brim made faces mauve over brown necks) */ float lum = dot(iblIrradiance, vec3(.3, .5, .2)); iblIrradiance = mix(iblIrradiance, vec3(lum) * vec3(1.03, 1., .95), .80); radiance = mix(radiance, vec3(dot(radiance, vec3(.3, .5, .2))) * vec3(1.05, 1., .93), .7) * mix(1.1, .4, clamp(vH, 0., 1.)); }",
+    ambient: "{ /* (light from all round has hardly a colour on skin, as on the heads after photographs: the sky's blue under a hat's brim made faces mauve over brown necks) */ float lum = dot(iblIrradiance, vec3(.3, .5, .2)); iblIrradiance = mix(iblIrradiance, vec3(lum) * vec3(1.03, 1., .95), .80); radiance = mix(radiance, vec3(dot(radiance, vec3(.3, .5, .2))) * vec3(1.05, 1., .93), .7) * mix(1.1, .4, clamp(vH, 0., 1.)); }" + MAW,
   });
 }
 /** A wet eye: the iris lies under the clear front, lids shade it, a window mirrors in it. */

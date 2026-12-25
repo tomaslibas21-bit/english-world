@@ -5,7 +5,7 @@
 import type { Spot } from "../folk";
 import { rng } from "../kit";
 import { print } from "./art";
-import { ristra, candle, cazuela, clayRow, cutlery, hood, jug, limes, mat, onions, pibil, salsa, stack, stockpot, strands, tortillas } from "./eat";
+import { ristra, clayRow, hood, stack, stockpot } from "./eat";
 import { WOODS, basket, caneChair, drumTable, equipal, floorLamp, framed, garrafon, glass, jar, jarrito, plate, posy, pot, sconce, shelf, socket } from "./furniture";
 import { books } from "./goods";
 import { aloe, cactus, fern, fig, kentia, monstera, snake, trailing, within } from "./greens";
@@ -15,6 +15,7 @@ import { bin, broom, calendar, cloth, deskThings, handCard, papers, pipe, spray,
 import { ceiling, curtain, curtainRod, entrance, fan, floor, pendant, strip, wall, windowIn } from "./parts";
 import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "./set";
 import { soft } from "./shapes";
+import { comida } from "./comida";
 import { dish } from "./shapes2";
 import { caneSofa, hammock, rug, vase } from "./stay";
 
@@ -60,11 +61,10 @@ const futbol: Draw = (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h)
 /** The table, laid for tonight. */
 function dinner(R: RoomSet) {
   const k = R.k, X = 1.5, Z = -1.5, T = 0.76, W = 2.6, D = 1.15; k.box("oak", X, T - 0.045, Z, W, 0.045, D, { tint: mul(OAK, 1.1), lm: 24, bevel: 0.012, skip: "" }); for (const s of [-1, 1]) { k.box("oak", X + s * 0.92, 0.06, Z, 0.09, T - 0.105, 0.42, { tint: CEDAR, lm: 8, bevel: 0.012, skip: "tb", rot: true }); k.box("oak", X + s * 0.92, 0, Z, 0.12, 0.07, 0.86, { tint: CEDAR, lm: 7, bevel: 0.014, skip: "b" }); k.box("oak", X + s * 0.92, T - 0.1, Z, 0.1, 0.055, 0.84, { tint: CEDAR, lm: 5, skip: "t" }); } k.box("oak", X, 0.26, Z, 1.78, 0.1, 0.04, { tint: CEDAR, lm: 7, bevel: 0.005, skip: "ew" });
-  k.box("linen", X, T, Z, 1.9, 0.003, 0.36, { tint: STONE, lm: 14, skip: "b" }); for (const s of [-1, 1]) for (const q of [0.82, 0.88]) k.box("linen", X + s * q, T + 0.003, Z, 0.028, 0.0012, 0.36, { tint: BLUE, lm: 4, skip: "b" });
+  k.box("linen", X, T, Z, 1.80, 0.003, 0.36, { tint: STONE, lm: 14, skip: "b" }); for (const s of [-1, 1]) for (const q of [0.82, 0.875]) k.box("linen", X + s * q, T + 0.003, Z, 0.028, 0.0012, 0.36, { tint: BLUE, lm: 4, skip: "b" });
   // (six chairs, no two alike in how they stand; two more than the game has)
   const S: [number, number, number][] = [[0.86, 0.93, P + 0.1], [2.14, 0.98, P - 0.16], [0.82, -0.95, -0.08], [2.2, -0.91, 0.12], [-0.17, -0.02, P / 2 + 0.07], [3.2, 0.05, -P / 2 - 0.1]]; for (const [i, [a, b, r]] of S.entries()) { const x = i < 4 ? a : a, z = Z + b; caneChair(k, x, z, r, { wood: i % 2 ? CEDAR : OAK, pad: [SAND, BLUE, SAND, EARTH, BLUE, SAND][i], seat: 0.47 }); R.solids.push([x - 0.27, z - 0.27, x + 0.27, z + 0.27]); }
-  for (const [i, [a, b, r]] of ([[0.86, 0.37, 0], [2.14, 0.37, 0], [0.82, -0.37, P], [2.2, -0.37, P], [0.42, 0, -P / 2], [2.58, 0, P / 2]] as [number, number, number][]).entries()) k.at(a, T, Z + b, r, () => { mat(k, 0, 0, 0, 0.17); plate(k, 0, 0.005, 0, 0.13, i % 2 ? STONE : [0.9, 0.88, 0.82], { rim: BLUE }); plate(k, 0, 0.018, 0, 0.09, i % 2 ? hex("#b9cdd6") : STONE); cutlery(k, 0.215, 0, 0.0, P + 0.05 * (i - 2), [LINEN, BLUE, LINEN][i % 3]); glass(k, -0.16, 0, -0.13, 0.034, 0.115, i % 3 ? JAMAICA : undefined); });
-  pibil(k, X - 0.02, T + 0.003, Z, 1.55, 3); onions(k, X - 0.02, T + 0.09, Z, 0.09, 9, 4); tortillas(k, X - 0.4, T + 0.003, Z + 0.03, BLUE, 2); salsa(k, X + 0.28, T + 0.003, Z + 0.09, hex("#e2791c"), { r: 0.045, tint: CLAY }); salsa(k, X + 0.29, T + 0.003, Z - 0.07, hex("#5f8a35"), { r: 0.04, tint: BLUE }); cazuela(k, X + 0.5, T + 0.003, Z + 0.01, 0.095, 0.05, { tint: CLAY, fill: hex("#3a1c12") }); strands(k, X + 0.5, T + 0.05, Z + 0.01, 0.05, 0.014, [hex("#efe6d2"), hex("#f6f0e0")], 14, 3); plate(k, X - 0.24, T + 0.003, Z - 0.1, 0.055, STONE); limes(k, X - 0.24, T + 0.012, Z - 0.1, 4); jug(k, X + 0.72, T + 0.003, Z - 0.05, JAMAICA, 0.6, 1.3); candle(k, X - 0.66, T + 0.003, Z - 0.07, hex("#d98a3a"), 1.1); candle(k, X - 0.6, T + 0.003, Z + 0.1, hex("#c9704c"), 0.95); R.lamp([X - 0.63, T + 0.12, Z], 0.6, [1, 0.6, 0.3], 0.02); posy(k, X + 0.12, T + 0.003, Z - 0.13, BLUE, hex("#e9b23a"), 6, 1.35);
+  comida(R, X, T, Z); R.lamp([X - 0.63, T + 0.12, Z], 0.6, [1, 0.6, 0.3], 0.02);
 }
 /** The niche in the wall with the Virgin, candles, marigolds and those who are no longer here. */
 function altar(R: RoomSet) {

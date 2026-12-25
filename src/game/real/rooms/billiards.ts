@@ -12,7 +12,11 @@ import { rng, type Kit, type V3 } from "../kit";
 import { leafShape } from "./art";
 import { candle, longneck } from "./eat";
 import { banquette, basket, BRASS, framed, glass, IRON, napkins, ruralChair, socket, stool, WHITE, WOODS } from "./furniture";
-import { bottle, flask, labels } from "./goods";
+import { lay, topOf } from "./mostrador";
+import { curves, roundRing } from "./curves";
+import { fresco, lime } from "./frescos";
+import { onTop, roundShade } from "./years";
+import { label, labels } from "./goods";
 import { monstera, palm, snake, within } from "./greens";
 import { fit, inner, painted, SCRIPT, SERIF, TALL } from "./letters";
 import { ceiling, entrance, fan, floor, wall, windowIn } from "./parts";
@@ -104,19 +108,113 @@ function table(R: RoomSet) {
   const G: RGB = [0.8, 0.6, 0.34], LZ = -0.82, y = 1.98; for (const s of [-1, 1]) { k.tube("brass", [[s * 0.42, y + 0.3, LZ], [s * 0.42, R.h - 0.005, LZ]], 0.008, 8, { tint: G, lm: 1 }); k.lathe("brass", s * 0.42, R.h - 0.03, LZ, [[0.012, 0], [0.05, 0.022], [0.05, 0.03]], 14, { tint: G, lm: 1 }); } k.tube("brass", [[-0.72, y + 0.3, LZ], [0.72, y + 0.3, LZ]], 0.016, 10, { tint: G, lm: 3 }); for (const s of [-1, 1]) soft(k, "brass", s * 0.735, y + 0.275, LZ, 0.05, 0.05, 0.05, { tint: G, lm: 1, e: 1, seg: 12, rows: 8 });
   for (const x of [-0.5, 0, 0.5]) { k.tube("brass", [[x, y + 0.16, LZ], [x, y + 0.29, LZ]], 0.012, 8, { tint: G, lm: 1 }); const P: P2[] = [[0.205, 0], [0.208, 0.01], [0.16, 0.08], [0.07, 0.15], [0.032, 0.165], [0.03, 0.185]]; k.lathe("gloss", x, y, LZ, P, 30, { tint: GREEN, lm: 8 }); k.lathe("lacquer", x, y, LZ, P.slice(0, 5).reverse().map(([p, h]) => [p - 0.005, h - 0.003]), 30, { tint: [0.96, 0.93, 0.84], lm: 7 }); soft(k, "glow", x, y + 0.045, LZ, 0.075, 0.085, 0.075, { tint: [7, 5.4, 3.4], lm: 0.4, e: 1, seg: 12, rows: 8, noCast: true }); R.lamp([x, y + 0.02, LZ], 21, [1, 0.86, 0.66]); }
 }
+/** The label, liquor and glass all turn together. The print covers just the front half. */
+function barBottle(k: Kit, id: number, x: number, y: number, z: number, r: number, h: number, turn: number, open = false) {
+  const juice = hex(["#c26817", "#55200a", "#8d102f", "#9d4709", "#87acaf", "#a61d0b", "#557620", "#b06a1f"][id]);
+  const top = hex(["#fbe6bb", "#a26a34", "#b22920", "#3b2619", "#348a8e", "#8d2418", "#f7e6bf", "#1a2228"][id]);
+  const n = open ? 24 : 12, neck = id % 2 ? 0.39 : 0.34, shoulder = id === 7 ? 0.59 : 0.54;
+  const clear = { tint: hex(id === 6 ? "#769764" : id === 4 ? "#b3e2e8" : "#cfa25e"), lm: 0.5, noCast: true };
+  k.at(x, y, z, turn, () => {
+    const shape = (a: number[][]): [number, number][] => a.map(([u, v]) => [u * r, v * h]);
+    k.lathe("pane-vessel", 0, 0, 0, shape([[0.82, 0], [1, 0.024], [1, shoulder], [0.92, shoulder + 0.056], [neck + 0.08, 0.74], [neck, 0.79], [neck, 0.961], [neck + 0.06, 0.969], [neck + 0.06, 0.99], [neck, 1], [neck - 0.09, 1], [neck - 0.09, 0.95]]), n, clear);
+    const level = open ? 0.19 : shoulder + 0.1;
+    const fluid = [[0.86, 0.014, 0.34], [0.94, 0.049, 0.7], [0.94, Math.min(shoulder, level), 0.95]];
+    if (!open) fluid.push([0.85, shoulder + 0.056, 1.35], [0.62, level, 1.84]);
+    fluid.push([0, level, 0.69]);
+    k.lathe("gloss", 0, 0, 0, shape(fluid), n, { tint: juice, lm: 5, cols: fluid.flatMap(([, , s]) => Array(3 * (n + 1)).fill(s)) });
+    k.grid("goods-gloss", [0.09, shoulder - 0.042].map(t => Array.from({ length: 1 + n / 2 }, (_, j): V3 => {
+      const a = -Math.PI * (1 + 2 * j / n);
+      return [Math.cos(a) * (r + 0.0009), t * h, Math.sin(a) * (r + 0.0009)];
+    })), { lm: 7, pic: label(labels("bottle")[id], 0, 0.02, 0.5, 0.98) });
+    k.lathe("brass", 0, 0, 0, shape([[neck + 0.014, 0.834], [neck + 0.014, 0.862]]), n, { tint: BRASS, lm: 2 });
+    if (!open) k.lathe("lacquer", 0, 0, 0, shape([[0, 0.91], [neck + 0.085, 0.91], [neck + 0.085, 1], [neck + 0.055, 1.01], [0, 1.01]]), n, { tint: top, lm: 3 });
+    else roundShade(k, 0, 0, 0, 0.03, 0.79);
+  });
+}
+
+function drinks(k: Kit, T: number) {
+  barBottle(k, 6, -3.18, T, -3.86, 0.034, 0.257, -0.28, true);
+  barBottle(k, 3, -1.72, T, -3.88, 0.032, 0.241, -0.95, true);
+  fresco(k, -2.86, T, -3.84, hex("#d6881c"), 0.53);
+  fresco(k, -1.98, T, -3.83, hex("#eec575"), 0.18, false);
+  for (const [x, z] of [[-2.925, -3.893], [-3.1, -3.79], [-3.92, -4.13]]) onTop(k, "ring", x, T, z, 0.14, 0.136, x, 0.63);
+  k.at(-3.645, T, -3.83, -0.18, () => {
+    k.box("oak", 0, 0, 0, 0.265, 0.017, 0.144, { tint: WOODS.honey, lm: 9, bevel: 0.006 });
+    for (const [x, z] of [[-0.09, 0.011], [-0.037, 0.024], [-0.022, -0.026]]) lime(k, x, 0.017, z, x * 14);
+    k.at(0.06, 0.017, 0, 0.74, () => {
+      k.box("oak", 0, 0, 0.035, 0.018, 0.012, 0.08, { tint: DARK, lm: 5, bevel: 0.004 });
+      k.grid("chrome", [[0, 0.008], [-0.051, 0.009], [-0.092, 0]].map(([v, w]) => [[-w, 0.003, v], [0.003, 0.006, v], [0.01, 0.006, v]]), { lm: 3 });
+    });
+  });
+  // Leave the drawer clear of the clean tumblers.
+  for (let i = 0; i < 7; i++) fresco(k, -4.194 + 0.092 * (i % 4) + (i > 3 ? 0.048 : 0), T, -4.137 - Math.floor(i / 4) * 0.09, CREAM, 0);
+}
+
 /** The bar in the back left corner (x -4.96 to -1.14, z -4.62 to -3.68), its stools and its wall of bottles. */
 function bar(R: RoomSet) {
   const k = R.k, x = -3.05, z = -4.15, T = 1.08, r = rng(19); k.box("talavera", x, 0.12, z, 3.74, T - 0.18, 0.86, { lm: 13, skip: "tb" }); k.box("oak", x, 0, z, 3.7, 0.12, 0.8, { tint: DARK, lm: 3 }); for (let i = 0; i < 4; i++) k.box("oak", x - 1.85 + i * 1.2333, 0.1, z + 0.435, 0.09, T - 0.16, 0.03, { tint: WOOD, lm: 4, bevel: 0.006 }); k.box("oak", x, T - 0.06, z + 0.01, 3.82, 0.06, 0.94, { tint: WOODS.parota, lm: 20, bevel: 0.014, skip: "" }); k.tube("brass", [[x - 1.86, 0.2, z + 0.56], [x + 1.86, 0.2, z + 0.56]], 0.018, 9, { tint: [0.8, 0.6, 0.34], lm: 4 }); for (let i = 0; i < 4; i++) k.tube("brass", [[x - 1.7 + i * 1.133, 0.2, z + 0.56], [x - 1.7 + i * 1.133, 0.2, z + 0.42]], 0.012, 7, { tint: [0.8, 0.6, 0.34], lm: 1 });
   for (const s of [-4.25, -3.05, -1.85]) stool(k, s, -3.05, 0.74, WOOD, { seat: "leather", seatTint: CLARET, r: 0.18 });
   // on it: what people drink and nibble, limes, straws, the radio
-  longneck(k, -3.18, T, -3.86); longneck(k, -1.72, T, -3.88); glass(k, -2.86, T, -3.84, 0.032, 0.11, hex("#d9a441")); glass(k, -1.98, T, -3.83, 0.024, 0.06, hex("#e9dcc0")); for (const [X, c] of [[-2.5, hex("#c98a4a")], [-4.1, hex("#e0b45a")]] as [number, RGB][]) { k.lathe("clay", X, T, -3.88, [[0.035, 0], [0.04, 0.008], [0.075, 0.045], [0.072, 0.047], [0.04, 0.016], [0, 0.014]], 20, { tint: hex("#b9603a"), lm: 5 }); for (let i = 0; i < 22; i++) soft(k, "plaster", X + Math.cos(i * 2.4) * 0.05 * Math.sqrt(i / 22), T + 0.024 + (1 - i / 22) * 0.012, -3.88 + Math.sin(i * 2.4) * 0.05 * Math.sqrt(i / 22), 0.017, 0.012, 0.012, { tint: mul(c, 0.8 + r() * 0.5), lm: 0.8, e: 1, seg: 6, rows: 4, pc: i % 2 === 1 }); } napkins(k, -2.28, T, -3.98, 0.2); basket(k, -3.6, T, -4.1, 0.14, 0.06); for (let i = 0; i < 9; i++) fruit(k, "lime", -3.6 + Math.cos(i * 2.4) * 0.075 * (i < 6 ? 1 : 0.4), T + 0.03 + (i < 6 ? 0 : 0.045), -4.1 + Math.sin(i * 2.4) * 0.075 * (i < 6 ? 1 : 0.4), i, 1, i);
-  for (let i = 0; i < 8; i++) glass(k, -4.72 + (i % 4) * 0.085, T, -4.18 + Math.floor(i / 4) * 0.09, 0.034, 0.12); for (let i = 0; i < 5; i++) k.lathe("steel", -4.7 + i * 0.1, T, -4.38, [[0.028, 0], [0.036, 0.1], [0.03, 0.12], [0.014, 0.15], [0, 0.152]], 14, { tint: [0.82, 0.83, 0.84], lm: 1, pc: i % 2 === 1 });
+  const first = k.pieces.length;
+  drinks(k, T);
+  for (const [X, c] of [[-2.5, hex("#c98a4a")], [-4.1, hex("#e0b45a")]] as [number, RGB][]) { k.lathe("clay", X, T, -3.88, [[0.035, 0], [0.04, 0.008], [0.075, 0.045], [0.072, 0.047], [0.04, 0.016], [0, 0.014]], 20, { tint: hex("#b9603a"), lm: 5 }); 
+    k.lathe("pan", X, T, -3.88, [[0.036, 0.016], [0.059, 0.036], [0.034, 0.041], [0, 0.043]], 20, { tint: mul(c, 0.46), lm: 5 });
+    for (let i = 0; i < 41; i++) {
+      const d = 0.052 * Math.sqrt(i / 41), a = i * 2.4 + r() * 0.08;
+      k.at(X + d * Math.cos(a), T + 0.04 - 0.115 * d, -3.88 + d * Math.sin(a), a + r() * 2, () => {
+        soft(k, "pan", 0, 0, 0, 0.016, 0.011, 0.01, { tint: mul(c, 0.55 + r() * 0.55), lm: 1, e: 1, seg: 7, rows: 4 });
+      });
+    }
+  }
+  napkins(k, -2.28, T, -3.98, 0.2);
+  basket(k, -3.6, T, -4.1, 0.14, 0.06);
+  // A second layer nestled in the gaps.
+  for (const [n, rad, y, offset] of [[9, 0.089, 0.013, 0], [3, 0.035, 0.009, 0.35], [6, 0.061, 0.057, 0.34], [1, 0, 0.056, 0]]) {
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + offset;
+      k.at(-3.6 + rad * Math.cos(a), T + y, -4.1 + rad * Math.sin(a), -a, () => {
+        soft(k, "fruta", 0, 0, 0, 0.059, 0.057, 0.058, { tint: hex(["#819c26", "#729625", "#648222", "#90a938"][i % 4]), e: 1, seg: 14, rows: 8, lm: 6 });
+        soft(k, "leafy", 0.009, 0.054, 0, 0.006, 0.003, 0.006, { tint: hex("#5b5321"), e: 1, seg: 6, rows: 3, lm: 1 });
+      });
+    }
+  }
+  const food = k.pieces.slice(first);
+  R.detail = phone => {
+    for (const p of food) {
+      if (p.mat === "fruta" && p.wide === 15) {
+        if (phone) p.o.cols = new Array(p.pos.length).fill(1);
+        else roundRing(k, p);
+      }
+      if (!phone && p.mat === "pan" && p.wide === 8) roundRing(k, p);
+    }
+    curves(k, phone);
+  };
+  // The shakers stand in the darkest part of the bar. A bright seam and a cap
+  // separate the shoulder from the brushed cup below it.
+  for (let i = 0; i < 5; i++) k.lathe("brushed", -4.7 + i * 0.1, T, -4.405, [[0.028, 0], [0.036, 0.1], [0.03, 0.12], [0.014, 0.15], [0, 0.152]], 14, { tint: [0.38, 0.36, 0.34], lm: 1, pc: i % 2 === 1 });
+  lay(k, topOf(k, -4.51, T, -4.405), () => {
+    for (let i = 0; i < 5; i++) {
+      const o = { pc: i % 2 === 1, tint: hex("#c6beae") }, x = -4.7 + i * 0.1;
+      k.lathe("chrome", x, T, -4.405, [[0.03568, 0.096], [0.037, 0.097], [0.037, 0.101], [0.0354, 0.102]], 14, o);
+      k.lathe("chrome", x, T, -4.405, [[1 / 60, 0.145], [0.018, 0.146], [0.018, 0.164], [0.016, 0.166], [0, 0.166]], 14, o);
+    }
+  });
   // the radio (a small wooden set with a cloth front)
   k.at(-1.42, T, -4.32, -0.25, () => { k.box("oak", 0, 0.008, 0, 0.36, 0.21, 0.15, { tint: hex("#8a4f2b"), lm: 6, bevel: 0.022, skip: "" }); k.rect("weave", [-0.155, 0.04, 0.0755], [0.17, 0, 0], [0, 0.145, 0], { tint: [0.8, 0.68, 0.46], lm: 3 }); k.rect("lacquer", [0.03, 0.115, 0.0755], [0.125, 0, 0], [0, 0.065, 0], { tint: CREAM, lm: 2 }); k.rect("lacquer", [0.075, 0.118, 0.0762], [0.003, 0, 0], [0, 0.06, 0], { tint: CORAL, lm: 0.3, noCast: true }); for (const X of [0.055, 0.13]) turned(k, "brass", [X, 0.07, 0.075], [X, 0.07, 0.093], [[0.018, 0], [0.018, 0.9], [0.01, 1]], 14, { tint: BRASS, lm: 1 }); });
   // the wall behind: a cabinet of dark wood with a mirror, four shelves of bottles
   R.wall("back", () => { const a = 0.62, b = 4.32, m = (a + b) / 2, D = 0.24; k.box("oak", m, 1.2, D / 2, b - a, 0.07, D + 0.03, { tint: WOOD, lm: 9, bevel: 0.008, skip: "n" }); k.rect("mirror", [a + 0.06, 1.27, 0.012], [b - a - 0.12, 0, 0], [0, 1.5, 0], { tint: [0.75, 0.72, 0.66], lm: 7 }); for (const X of [a + 0.04, m - 0.62, m + 0.62, b - 0.04]) k.box("oak", X, 1.27, D / 2, 0.07, 1.52, D, { tint: WOOD, lm: 4, bevel: 0.008, skip: "nb" }); for (const y of [1.77, 2.27]) for (const [p, q] of [[a + 0.075, m - 0.655], [m - 0.585, m + 0.585], [m + 0.655, b - 0.075]]) { k.box("oak", (p + q) / 2, y - 0.028, D / 2 - 0.01, q - p, 0.028, D - 0.03, { tint: WOOD, lm: 6, bevel: 0.004, skip: "ne" }); k.box("glow", (p + q) / 2, y - 0.038, D - 0.045, q - p - 0.05, 0.008, 0.012, { tint: [4.2, 3, 1.7], lm: 0.3, skip: "t", noCast: true }); }
     k.box("oak", m, 2.79, D / 2 + 0.03, b - a + 0.1, 0.09, D + 0.06, { tint: WOOD, lm: 7, bevel: 0.014, skip: "n" }); k.box("oak", m, 2.88, D / 2 + 0.05, b - a + 0.18, 0.04, D + 0.1, { tint: WOOD, lm: 7, bevel: 0.01, skip: "n" }); k.box("glow", m, 2.778, D - 0.03, b - a - 0.2, 0.008, 0.012, { tint: [4.2, 3, 1.7], lm: 0.3, skip: "t", noCast: true }); for (const y of [1.75, 2.23, 2.75]) for (const X of [a + 0.6, m, b - 0.6]) R.lamp([X, y - 0.03, D + 0.02], 2.2, [1, 0.8, 0.55], 0.25);
-    const B = [...labels("bottle", 0, 8)], G: RGB[] = [hex("#c9912f"), hex("#e8dcc0"), hex("#5b2a12"), hex("#2f5a3a"), hex("#dfe6e2"), hex("#8f4a1c"), hex("#a5481f"), hex("#d9b65a")], P: RGB[] = [WHITE, BRASS, CORAL, BLACK, OCHRE]; [1.27, 1.77, 2.27].forEach((y, s) => { for (const [p, q] of [[a + 0.13, m - 0.7], [m - 0.53, m + 0.53], [m + 0.71, b - 0.13]]) { let X = p + 0.02; while (X < q - 0.02) { const g = 1 + Math.floor(r() * 4), i = Math.floor(r() * 8), rad = 0.034 + r() * 0.012, h = 0.27 + r() * 0.13; for (let j = 0; j < g && X < q - 0.02; j++) { (s < 2 ? bottle : flask)(k, B[i], X, y, 0.13, rad, h, G[(i + s) % 8], P[i % 5], j * 0.5 - 0.4); X += rad * 2 + 0.016; } X += 0.02; } } });
+    for (const y of [1.27, 1.77, 2.27]) for (const [p, q] of [[a + 0.075, m - 0.655], [m - 0.585, m + 0.585], [m + 0.655, b - 0.075]]) {
+      let X = p + 0.02;
+      while (X < q - 0.11) {
+        const g = 1 + Math.floor(r() * 4), id = Math.floor(r() * 8), rad = 0.035 + r() * 0.011, h = 0.27 + r() * 0.13;
+        for (let j = 0; j < g && X + rad * 2 < q - 0.01; j++) {
+          barBottle(k, id, X + rad, y, 0.094 + r() * 0.065, rad, h, (r() - 0.52) * 1.42);
+          X += rad * 2 + 0.011 + r() * 0.012;
+        }
+        X += 0.012 + r() * 0.041;
+      }
+    }
     // the name on the wall, painted, with its two lamps
     k.rect("pic-lit", [m - 1.85, 3.2, 0.002], [3.7, 0, 0], [0, 0.82, 0], { pic: inner(R.pic(3.7, 0.82, painted("LA BUCHACA", "#8e2f2a", TALL), 300)), lm: 0.5, noCast: true, tint: [0.16, 0.15, 0.12] });
     for (const X of [m - 0.95, m + 0.95]) { k.tube("brass", [[X, 4.2, 0.0], [X, 4.26, 0.25], [X, 4.17, 0.46]], 0.009, 7, { tint: [0.8, 0.6, 0.34], lm: 1 }); k.lathe("gloss", X, 4.06, 0.46, [[0.11, 0], [0.113, 0.008], [0.05, 0.09], [0.0, 0.11]], 18, { tint: GREEN, lm: 3 }); k.lathe("glow", X, 4.073, 0.46, [[0.07, 0], [0.001, 0.004]], 14, { tint: [6, 4.6, 2.9], lm: 0.4, flip: true, noCast: true }); R.lamp([X, 4.02, 0.47], 9, [1, 0.86, 0.64]); }

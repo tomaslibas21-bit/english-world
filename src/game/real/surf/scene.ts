@@ -1,6 +1,7 @@
 // The surf lesson drawn in the realistic look. The rules and where everything is stay the game's own (src/game/surf/):
 // every frame this reads them and puts the sea, the wave, the surfers, their boards and the camera where they say.
 import * as THREE from "three";
+import { reducedMotion } from "../../quality";
 import type { Surf } from "../../surf/Surf";
 import { STEP_OFF, type Wave } from "../../surf/logic";
 import { AHEAD, RIDE_FORWARD, sstep, waveHeight, waveReach } from "../../surf/wave";
@@ -24,7 +25,7 @@ export interface SurfScene {
 }
 const V3 = THREE.Vector3, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), near = (a: number, b: number, dt: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k)), mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** How much higher the ridden wave stands by its curl than the game's own (and by how much its shoulder runs out lower): nothing in the rules hangs on it. */
-const PEAK = 0.42;
+const PEAK = 0.56;
 /** The lesson in the water is drawn this much further out than the rules have it (m), all of it alike: the real beach is flat, and a ride should end in knee-deep
  *  water, not on dry sand. */
 const OUT = 5.4;
@@ -34,7 +35,7 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
   const group = new THREE.Group(); group.name = "surf-lesson"; group.visible = false; T.group.add(group);
   // ---- what the water mirrors: a look round from the lane, once
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), sky = { value: cube.texture as THREE.Texture | null }; let looked = false;
-  const water = makeSurfWater(r, T.tier, sky, T.scene.fog as THREE.FogExp2), spray = makeSpray(T.tier, water), boards = makeBoards(r, T.tier, T.scene.environment), leash = boards.leash(2.1), leash2 = boards.leash(1.9); group.add(water.mesh, spray.group, hero.root, coach.root, leash.mesh, leash2.mesh);
+  const water = makeSurfWater(r, T.tier, sky, T.scene.fog as THREE.FogExp2, T.group), spray = makeSpray(T.tier, water), boards = makeBoards(r, T.tier, T.scene.environment), leash = boards.leash(2.1), leash2 = boards.leash(1.9); group.add(water.mesh, spray.group, hero.root, coach.root, leash.mesh, leash2.mesh);
   water.shade(hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
   const cb = boards.mesh("coach"); group.add(cb); let rack: THREE.Group | null = null, bm: THREE.Group | null = null, kind: Kind | null = null;
   const caps = new WeakMap<object, { cap: number; curl: number; ride: number; z: number; v: number; /** how much further out it is drawn than the rules have it: it waits behind the learner until it is time to stand up */ back: number; rule: number }>(), softX = new Eased(), softZ = new Eased(), turnS = new Eased(), board = new Ride(), hers = new Ride(), me = new V3(), place = new V3(), place2 = new V3(), at = new V3(), at2 = new V3(), rot = new THREE.Euler(0, 0, 0, "YXZ"), rot2 = new THREE.Euler(0, 0, 0, "YXZ"), tail = new V3(), a = new V3(), b = new V3(), step = { left: new V3(), right: new V3(), blend: 0, kl: 0, kr: 0, go: 0, low: 0, arms: 0, free: 0 };
@@ -53,25 +54,33 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       if (dt > 0 && mine && !demo) { const jump = rule - c.rule - c.v * dt; if (Math.abs(jump) > 0.3 && Math.abs(jump) < 14) c.back += jump; const w2 = L.phase === "catch" ? (L.todo?.do === "up" ? 0.45 : 3.3) : 0; c.back = near(c.back, w2, dt, L.phase === "ride" ? 2.1 : w2 < c.back ? 1.5 : 1.0); } else if (!mine) c.back = near(c.back, 0, dt, 1); c.rule = rule; const z = rule - c.back, gap = w.d + c.back - d; if (dt > 0) { c.v = near(c.v, clamp((z - c.z) / dt, 0, 6), dt, 5); c.z = z; }
       const close = mine && (demo || L.phase === "ride" || w === L.landingWave || gap < 4.4); c.ride = near(c.ride, close ? 1 : 0, dt, 1.6);
       const want = demo ? (V.demoT > 1.5 ? 1.6 : 0.2) : mine ? (close ? 2 : sstep(14, 4.5, gap) - 1) : w.white ? 2 : w.d < 13 ? 2 : -1 + 0.75 * sstep(34, 14, w.d); c.cap += clamp(want - c.cap, -1.5 * dt, (mine ? 2.6 : 1.2) * dt);
-      const curl = mine ? rx - mix(6, 2.95 + 0.55 * Math.sin(time * 0.47) + 0.3 * Math.sin(time * 1.03 + 2) - 0.35 * (L.phase === "ride" ? L.lean : 0), c.ride) : w.white ? rx + 3.4 + clamp((d - w.d) * 0.5, -9, 5) : rx - 5 + clamp((d - w.d) * 0.4, -4, 5); c.curl = near(c.curl, curl, dt, mine ? 1.5 : 2.5);
-      const o: Swell = { z, h, curl: c.curl, cap: c.cap, bend: demo ? 0 : (wv.u.uShoulder.value as THREE.Vector2).y, peak: PEAK * c.ride }; if (demo) { water.wide = 32; water.lane = V.spot.x + 4.5; o.bend = 0.8; o.peak = 0.36 * c!.ride; }
+      const curl = mine ? rx - mix(6, 2.68 + 0.65 * Math.sin(time * 0.47) + 0.3 * Math.sin(time * 1.03 + 2) - 0.35 * (L.phase === "ride" ? L.lean : 0), c.ride) : w.white ? rx + 3.4 + clamp((d - w.d) * 0.5, -9, 5) : rx - 5 + clamp((d - w.d) * 0.4, -4, 5); c.curl = near(c.curl, curl, dt, mine ? 1.5 : 2.5);
+      // The last low wave has no overhang. It leaves the board in the wash.
+      const cap = mine ? Math.min(c.cap, 2 - 3 * sstep(.12, .72, ebb)) : c.cap;
+      const o: Swell = { z, h, curl: c.curl, cap, bend: demo ? 0 : (wv.u.uShoulder.value as THREE.Vector2).y, peak: PEAK * c.ride }; if (demo) { water.wide = 32; water.lane = V.spot.x + 4.5; o.bend = 0.8; o.peak = 0.36 * c!.ride; }
       if (o.h > 0.01) { list.push(o); const far = mine ? 0 : Math.abs(w.d - d - 1) + (w.d < d - 2 ? 12 : 0); if (far < best) { best = far; hero = o; } }
       if (mine) { stream = Math.max(stream, c.ride * (4.4 - c.v)); across = Math.max(across, c.ride * (L.phase === "ride" || demo ? 1 : 0.15)); }
     });
+    water.ownStream = up && !quiet ? -board.speed * .34 : 0;
     water.spent = sstep(0.05, 0.75, ebb); water.swells = list.slice(0, 4); water.hero = hero; const flat = (L.phase === "ride" || w0(L) ? L.landing : 0); water.stream.x = near(water.stream.x, -(demo ? (up2 ? hers.speed * Math.sin(hers.yaw) : 1.5) : up ? board.speed * Math.sin(board.yaw) : 1.2) * across * (1 - flat), dt, 3); water.stream.y = near(water.stream.y, -stream * (1 - flat), dt, 3);
   };
   const w0 = (L: { landingWave: unknown }) => !!L.landingWave;
 
+  const quiet = reducedMotion();
+  const handHeights = [0, 0];
+  let framing = 0, portrait = false;
   const self: SurfScene = {
     me, focus: 0, board, water, get on() { return group.visible; },
     show(on) { if (group.visible === on) return; group.visible = on; cut = true; if (!on) { roar.stop(); boards.cast(null); wasLogic = null; } },
     update(dt, surf, cam, aspect, H) {
-      const L = surf.logic!, V = surf.view, S = V.spot, P = V.player, sf = P.surf!, pp = place.copy(P.root.position), tall = aspect < 1 / 1.15; if (L !== wasLogic) { wasLogic = L; cut = true; water.reset(); ride = 0; up = false; strokes = V.strokes; fallAt = -1; wet = 0; }
+      // Keep the framing through tiny renders while the next picture is being prepared.
+      if (H >= 96) portrait = aspect < 1 / 1.15;
+      const L = surf.logic!, V = surf.view, S = V.spot, P = V.player, sf = P.surf!, pp = place.copy(P.root.position), tall = portrait; if (L !== wasLogic) { wasLogic = L; cut = true; water.reset(); ride = 0; up = false; strokes = V.strokes; fallAt = -1; wet = 0; }
       if (!looked) { looked = true; const c = new THREE.CubeCamera(0.3, 700, cube), tone = r.toneMapping, t = r.getRenderTarget(); c.position.set(S.x, 1.3, S.z - 6); r.toneMapping = THREE.NoToneMapping; const hid = [water.mesh, spray.group, hero.root, coach.root, cb, leash.mesh, leash2.mesh].map((o) => [o, o.visible] as const); for (const [o] of hid) o.visible = false; T.scene.add(c); if (pc) c.update(r, T.scene); else glance(r, T.scene, c, FAR_OFF, 1); T.scene.remove(c); for (const [o, on] of hid) o.visible = on; r.toneMapping = tone; r.setRenderTarget(t); }
       if (!rack) { rack = boards.rack(S, T.ground); group.add(rack); }
       time += dt; const onBeach = L.phase === "intro" || L.phase === "board" || (L.phase === "over" && L.pose !== "walk"), demo = surf.demonstrating;
       // (stepping off takes the rules half a second; seen, it takes a good one: the learner's next talk has begun by then)
-      if ((L.phase === "ride" && L.landing > 0) || (land > 0 && land < 1 && L.phase === "again")) { if (!land) lane0 = S.x - L.x; land = cut ? 1 : Math.min(1, land + dt / 1.45); } else if (L.phase !== "again") land = 0; if (L.phase === "again" && L.pose === "walk" && cut) land = 1; if (onBeach || L.phase === "wait" || L.phase === "catch") { off.x = off.run = off.v = off.t = 0; off.up = false; off.ring[0] = off.ring[1] = 0; } else if (dt > 0 && (land > 0 || (L as unknown as { glideT: number }).glideT > 0)) { off.t += dt; off.x = -1.3 * sstep(0, 1.2, off.t) - (off.up ? 0.8 * sstep(0, 1.8, off.t - off.upT) : 0); /* (free of them it drifts on, clear of their hips) */ }
+      if ((L.phase === "ride" && L.landing > 0) || (land > 0 && land < 1 && L.phase === "again")) { if (!land) lane0 = S.x - L.x; land = cut ? 1 : Math.min(1, land + dt / 1.45); } else if (L.phase !== "again") land = 0; if (L.phase === "again" && L.pose === "walk" && cut) land = 1; if (onBeach || L.phase === "wait" || L.phase === "catch") { off.x = off.run = off.v = off.t = 0; off.up = false; off.ring[0] = off.ring[1] = 0; } else if (dt > 0 && (land > 0 || (L as unknown as { glideT: number }).glideT > 0)) { off.t += dt; off.x = -1.46 * sstep(.02, .87, off.t) - (off.up ? .17 * sstep(0, 1.15, off.t - off.upT) : 0); /* (free of them it drifts on, clear of their hips) */ }
       const stepping = !onBeach && land > 0 && land < 1, landing = stepping ? land : 0, settled = !stepping && L.landingWave !== null, pose = onBeach ? "walk" : stepping ? "stand" : L.pose;
       // (the rules start and stop at once; what has weight doesn't. All that is seen goes the same little way after them, so that everything keeps its place beside everything else)
       { const gx0 = P.root.position.x, gz0 = P.root.position.z; if (cut || dt === 0 || onBeach || demo || Math.abs(gx0 - softX.x) > 2.5 || Math.abs(gz0 - softZ.x) > 2.5) { softX.set(gx0); softZ.set(gz0); } else { softX.to(gx0, 11, dt); softZ.to(gz0, 11, dt); } shX = softX.x - gx0; shZ = softZ.x - gz0; }
@@ -98,7 +107,45 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       // ---- the learner
       Object.assign(s1, { prone: sf.prone, stance: stepping ? 1 - 0.85 * sstep(0.10, 0.74, land) : sf.stance, crouch: sf.crouch, pitch: sf.pitch, stroke: V.stroke, wobble: sf.wobble, straddle: sf.straddle, swim: P.swim ?? 0, flip: P.flip ?? 0, lean: L.lean, duck: dip, popT: V.popT, boost: L.boostT / 0.6, skid: L.skidT / 0.25, rail: L.rail, walk: pose === "walk", moveSpeed: 0, heading: surf.heading, wet, pose, water: W0.y, ride: up ? { turn: board.turning, speed: board.speed, fall: board.fall, t: L.rideT, lead: board.lead } : undefined, cuff: !!bm && !onBeach, fast: L.phase === "catch" && L.todo?.do === "up" ? 1 : 0, easy: L.phase === "catch" && L.todo?.do !== "up" }); if (s1.fast) glide = Math.max(glide, 0.3);
       const floor = pose === "walk" || landing > 0; at.set(pp.x, floor ? gY : W0.y + (pp.y - (SEA_LEVEL + oldSwell(pp.x, pp.z, 0))), pp.z); rot.copy(P.root.rotation as THREE.Euler);
-      if (landing > 0 && bm) { const lead = sstep(0.05, 0.36, landing), last = clamp((landing - 0.34) / 0.38, 0, 1), lane = lane0, plant = (o: THREE.Vector3, dz: number, sx: number, sz: number, k: number, up = 0.20) => { a.set(0, thick, dz); bm!.localToWorld(a); if (o === step.left && off.up) a.copy(off.from); /* (it has left the board: the board runs on without it) */ const x = lane + sx, z = S.z - out - L.shoreStop + sz; /* (over the rail first, then down into the water) */ const k1 = sstep(0, 0.68, k), k2 = sstep(0.42, 1, k); o.set(mix(a.x, x, k1), mix(a.y, T.ground(x, z), k2) + up * Math.sin(Math.PI * sstep(0, 0.8, k)), mix(a.z, z, k1)); }; plant(step.right, 0.37, -0.7, 0.23, lead); plant(step.left, -0.2, -0.4, -0.21, last, 0.07); if (last > 0) { if (!off.up) { off.up = true; off.v = 2.5; off.run = 0; a.set(0, thick, -0.2); bm!.localToWorld(a); off.from.copy(a); off.upT = off.t; } } /* (the weight over the back foot, the front one over the rail and down into the water; the hips come after it, the knees give as it finds the sand; then the back foot, and only then they straighten; the arms balance, and come down one after the other) */ for (const [was, now, o, n] of [[step.kr, lead, step.right, 70], [step.kl, last, step.left, 46]] as const) if (was < 0.6 && now >= 0.6 && dt > 0) { /* (each foot throws up a little water where it goes in) */ b.set(o.x, water.at(o.x, o.z).y + 0.02, o.z); spray.burst(b, a.set(0.25, 3.0, 0.15), n * 5, { spread: 0.62, size: 0.036, life: 0.75, box: 0.2 }); spray.burst(b, a.set(0.1, 1.7, 0.1), n * 0.6, { spread: 0.9, size: 0.13, life: 0.6, mist: 0.32, box: 0.3 }); const w = o === step.right ? 0 : 1; off.ring[w] = 1e-3; off.at[w].copy(b); } step.blend = sstep(0, 0.12, landing); step.kr = lead; step.kl = last; step.go = sstep(0.12, 0.56, landing); step.low = sstep(0.04, 0.30, landing) * sstep(0.52, 0.34, landing) + 0.8 * sstep(0.56, 0.74, landing) * sstep(0.99, 0.76, landing); step.arms = 0.62 * sstep(0.12, 0.42, landing) + 0.38 * sstep(0.60, 0.98, landing); step.free = sstep(0.06, 0.34, landing) * sstep(0.95, 0.55, landing); s1.step = step; void STEP_OFF; } else { s1.step = undefined; step.kr = step.kl = 0; }
+      if (landing > 0 && bm) {
+        // The front foot clears the rail first. The board keeps going under the back foot.
+        const lead = sstep(.035, .35, landing), last = sstep(.126, .48, landing);
+        const plant = (o: THREE.Vector3, dz: number, sx: number, sz: number, k: number, up: number) => {
+          a.set(0, thick, dz);
+          bm!.localToWorld(a);
+          const rear = o === step.left;
+          if (rear && off.up) a.copy(off.from);
+          const x = lane0 + sx, z = S.z - out - L.shoreStop + sz;
+          const across = sstep(0, .78, k), down = sstep(rear ? .10 : .28, 1, k);
+          o.set(mix(a.x, x, across), mix(a.y, T.ground(x, z), down) + up * Math.sin(Math.PI * sstep(0, .8, k)), mix(a.z, z, across));
+        };
+        plant(step.right, .37, -.37, .17, lead, .076);
+        plant(step.left, -.2, -.70, -.16, last, .058);
+        if (last > 0 && !off.up) {
+          off.up = true; off.v = 1.38; off.run = 0; off.upT = off.t;
+          a.set(0, thick, -.2);
+          bm.localToWorld(a);
+          off.from.copy(a);
+        }
+        // Each foot stirs up one splash as it goes in.
+        for (const [was, now, o, n] of [[step.kr, lead, step.right, 70], [step.kl, last, step.left, 46]] as const) {
+          if (was >= .56 || now < .56 || dt <= 0) continue;
+          b.set(o.x, water.at(o.x, o.z).y + .02, o.z);
+          spray.burst(b, a.set(.32, 2.35, .28), n * 3, { spread: .5, size: .024, life: .53, box: .14 });
+          spray.burst(b, a.set(.1, 1.7, .1), n * .33, { spread: .82, size: .10, life: .47, mist: .78, box: .22 });
+          const w = o === step.right ? 0 : 1;
+          off.ring[w] = 1e-3; off.at[w].copy(b);
+        }
+        step.blend = sstep(0, .12, landing);
+        step.kr = lead; step.kl = last;
+        step.go = sstep(.04, .46, landing);
+        step.low = sstep(.21, .39, landing) * (1 - sstep(.49, .81, landing));
+        step.arms = .78 * sstep(.04, .43, landing) + .22 * sstep(.54, .93, landing);
+        step.free = sstep(.04, .23, landing) * sstep(.95, .55, landing);
+        s1.step = step;
+      } else {
+        s1.step = undefined; step.kr = step.kl = 0;
+      }
       hero.look = null; if (onBeach) hero.look = coach.head; else if (demo) hero.look = coach.head; else if (L.phase === "wait" || L.phase === "again") hero.look = null; else if (pose === "stand" && L.opening) hero.look = a.set(Math.max(S.x + shX - L.opening.center + 5.2, me.x + 4), 1.35, pp.z - 1.9).clone();
       hero.wind.set(up ? water.stream.x * 1.0 : 0.6, 0, up ? -1.6 : 0.3); hero.update(dt, s1, at, rot, bm && pose !== "swim" && !(pose === "walk") ? bm : null, thick, cam, H);
       // ---- the instructor
@@ -106,7 +153,8 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       Object.assign(s2, { prone: cs.prone, stance: cs.stance, crouch: cs.crouch, stroke: cs.stroke, straddle: cs.straddle, popT: demo ? Math.max(0, V.demoT - 1.5) : 9, walk: onBeach, heading: c.root.rotation.y, wet: onBeach ? 0 : 0.7, water: f2.y, talk: (c as unknown as { mouthOpen?: number }).mouthOpen ?? 0, pose: onBeach ? "walk" : demo ? (V.demoT < 1.5 ? "prone" : "stand") : "sit", lean: demo ? herLean * cs.stance : 0, ride: up2 ? { turn: hers.turning, speed: hers.speed, fall: hers.fall, t: herT, lead: hers.lead } : undefined, cuff: !onBeach });
       at2.set(cp.x, onBeach ? T.ground(cp.x, cp.z) : f2.y, cp.z); rot2.copy(c.root.rotation as THREE.Euler); coach.wind.set(up2 ? water.stream.x : 0.6, 0, up2 ? -1.6 : 0.3); coach.look = demo ? null : hero.head; coach.update(dt, s2, at2, rot2, onBeach ? null : cb, 0.09, cam, H);
       const tie = (l: typeof leash, o: THREE.Group | null, who: typeof hero, on: boolean, wy: number) => { l.mesh.visible = on && !!o; if (o && on) { tail.copy((o.userData.deck as { tail: THREE.Vector3 }).tail); o.localToWorld(tail); const w = water.at(tail.x, tail.z); void wy; l.update(dt, tail, who.ankle, w.y, { board: o, flow: water.stream, slope: w }); } }; tie(leash, bm, hero, !onBeach && pose !== "walk", W0.y); tie(leash2, cb, coach, !onBeach, f2.y);
-      splashes(surf, dt, pose, demo, landing); wasT = time;
+      splashes(surf, dt, pose, demo, landing); water.placeBoards(); wasT = time;
+      spray.uniforms.uLens.value = up && !quiet && L.phase === "ride" ? L.rideT - .81 : -1;
       film(surf, dt, cam, aspect, tall, onBeach, demo, pose, flat); spray.update(dt, cam, H, 1); cut = false; { let best = 0, white = 0; for (const w of water.swells) { const k = Math.min(1, w.h / 1.2) * Math.exp(-Math.abs(w.z - me.z) / 9); if (k > best) { best = k; white = clamp((w.cap + 0.2) / 1.2, 0, 1); } } b.set(water.hero ? water.hero.curl - 2 : me.x, 0.8, water.hero?.z ?? me.z - 20).project(cam); if (dt > 0) roar.update(dt, onBeach ? 0.18 : Math.max(0.12, best), white, b.z < 1 ? clamp(b.x, -1, 1) : 0); }
     },
     shadows() { hero.shadow(r); boards.cast(hero.own); coach.shadow(r); },
@@ -114,21 +162,56 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
   };
   /** Water thrown about, and the foam it leaves. */
   function splashes(surf: Surf, dt: number, pose: string, demo: boolean, landing: number) {
-    const L = surf.logic!, V = surf.view, U = water.stream, list = water.splats; list.length = 0; water.boards.length = 0; const cut2 = (o: THREE.Group, k: number, lean: number) => { const D = o.userData.deck as { len: number; wid: number }; water.boards.push({ x: o.position.x, z: o.position.z, yaw: o.rotation.y, len: D.len, wid: D.wid, k, lean, y: o.position.y, pitch: o.rotation.x, roll: o.rotation.z }); }; if (bm && pose !== "walk" && pose !== "swim") cut2(bm, pose === "stand" ? 1.1 * (1 - landing) : pose === "prone" ? 0.2 + 0.5 * glide : 0, pose === "stand" ? clamp(board.load + L.skidT * 3 * L.rail, -1, 1) : 0); if (cb.visible) cut2(cb, demo && V.demoT > 1.4 && V.demoT < 5.6 ? 1.1 : 0, hers.load); if (dt <= 0) return; sprayAcc += dt;
+    const L = surf.logic!, V = surf.view, U = water.stream, list = water.splats; list.length = 0; water.boards.length = 0; const cut2 = (o: THREE.Group, k: number, lean: number) => { const D = o.userData.deck as Deck; water.boards.push({ paint: D.paint, rail: D.rail, x: o.position.x, z: o.position.z, yaw: o.rotation.y, len: D.len, wid: D.wid, k, lean, y: o.position.y, pitch: o.rotation.x, roll: o.rotation.z }); }; if (bm && pose !== "walk" && pose !== "swim") cut2(bm, pose === "stand" ? 1.1 * (1 - landing) : pose === "prone" ? 0.2 + 0.5 * glide : 0, pose === "stand" ? clamp(board.load + L.skidT * 3 * L.rail, -1, 1) : 0); if (cb.visible) cut2(cb, demo && V.demoT > 1.4 && V.demoT < 5.6 ? 1.1 : 0, hers.load); if (dt <= 0) return; sprayAcc += dt;
     for (const w of [0, 1]) if (off.ring[w] > 0 && off.ring[w] < 0.8) { const o = off.at[w], g = (off.ring[w] += dt), r = 0.10 + 0.62 * Math.sqrt(g), k = 0.95 * sstep(0.8, 0.2, g); for (let i = 0; i < 3; i++) { /* (six at a time are drawn, and the sheet remembers them: they go round) */ const q = i * 2.094 + g * 41 + w * 0.4; list.push({ x: o.x + Math.cos(q) * r, z: o.z + Math.sin(q) * r, r: 0.17 + 0.06 * g, k: k * (0.55 + 0.45 * Math.sin(i * 2.3 + w)) }); } }
     /** `load`: which rail works, and how hard (-1 to 1; 1: the one in the wave) */
     const wake = (o: THREE.Group, load: number, k: number, yaw: number, v: number) => {
-      const { len, wid } = o.userData.deck as Deck, sd = load < -0.12 ? -1 : 1, hard = Math.min(1, Math.abs(load)), fx = Math.sin(yaw), fz = Math.cos(yaw), sx = Math.cos(yaw) * sd, sz = -Math.sin(yaw) * sd, fast = clamp(v / 4.5, 0.3, 1.3);
-      // a narrow line behind the tail and one along the working rail; the sheet remembers them, tears them and lets them go
-      a.set(0, 0, -len * 0.47); o.localToWorld(a); list.push({ x: a.x, z: a.z, r: (pc ? 0.125 : 0.18) + 0.08 * hard, k: (0.60 + 0.16 * hard) * k }); if (hard > 0.3) { a.set(sd * wid * 0.44, 0, -len * 0.30); o.localToWorld(a); list.push({ x: a.x, z: a.z, r: pc ? 0.1 : 0.17, k: 0.66 * hard * k }); }
+      const { len, wid } = o.userData.deck as Deck;
+      const sd = load < 0 ? -1 : 1, hard = Math.min(1, Math.abs(load));
+      const fx = Math.sin(yaw), fz = Math.cos(yaw), sx = fz * sd, sz = -fx * sd;
+      const fast = clamp(v / 4.5, .3, 1.26), bite = hard * fast;
+      // The wake starts at the wet corner of the tail and follows the water up the face.
+      a.set(.23 * wid * load, 0, -len * .46); o.localToWorld(a);
+      list.push({ x: a.x, z: a.z, r: (pc ? .158 : .19) + .09 * hard, k: (.64 + .25 * hard) * k });
+      a.set(sd * wid * .45, 0, -len * .26); o.localToWorld(a);
+      list.push({ x: a.x, z: a.z, r: pc ? .115 : .16, k: (.25 + .6 * hard) * k });
       for (let n = Math.floor(sprayAcc / 0.016); n > 0; n--) {
-        // off the rail: a thin low sheet where it cuts in, thrown out and back; in a turn a fan from the tail's quarter
-        a.set(sd * wid * 0.47, 0.02, len * (0.16 - 0.5 * Math.random())); o.localToWorld(a); at2.set(sx * (0.5 + 0.9 * hard) - fx * 0.9 + U.x * 0.30, 0.55 + 0.9 * hard, sz * (0.5 + 0.9 * hard) - fz * 0.9 + 0.5).multiplyScalar(fast); spray.burst(a, at2, (9 + 22 * hard) * k, { spread: 0.34, size: 0.009 + 0.005 * hard, life: 0.34 + 0.12 * hard, mist: 0.05, box: 0.10 });
-        if (hard > 0.22) { a.set(sd * wid * 0.40, 0.02, -len * (0.30 + 0.17 * Math.random())); o.localToWorld(a); at2.set(sx * (0.9 + 2.0 * hard) - fx * 0.7 + U.x * 0.34, 1.0 + 1.9 * hard, sz * (0.9 + 2.0 * hard) - fz * 0.7 + 0.8).multiplyScalar(fast); spray.burst(a, at2, 52 * (hard - 0.12) * k, { spread: 0.26, size: 0.015 + 0.012 * hard, life: 0.60 + 0.2 * hard, mist: 0.08, box: 0.13 }); spray.burst(a, at2.multiplyScalar(0.8), 4 * hard * k, { spread: 0.36, size: 0.08 + 0.05 * hard, life: 0.45, mist: 0.5, box: 0.16 }); }
+        // A low sheet at the rail. In a turn the outer drops of the fan fly highest.
+        const arc = .5 + .5 * Math.sin(time * 31 + n * 2.4);
+        a.set(sd * wid * .47, .04, len * (.10 - .45 * arc)); o.localToWorld(a);
+        at2.set(sx * (.7 + bite) - fx, .75 + bite, sz * (.7 + bite) - fz).multiplyScalar(fast);
+        spray.burst(a, at2, (12 + 15 * hard) * k, { spread: .26, size: .017, life: .38, mist: .05, box: .065 });
+        if (bite > .12) {
+          a.set(sd * wid * .40, .044, -len * (.24 + .18 * arc)); o.localToWorld(a);
+          const face = water.at(a.x, a.z);
+          a.y = Math.max(a.y, Math.min(a.y + .13, face.y + .045));
+          const normal = b.set(-face.dx, 1, -face.dz).normalize();
+          for (let j = 0; j < 3; j++) {
+            const out = (.75 + .34 * j) * (1.16 + 2.58 * bite), back = 2.56 - .63 * j;
+            at2.set(sx * out - fx * back + U.x * .21, (.75 + .19 * j) * (1.28 + 2.3 * bite), sz * out - fz * back + .25);
+            // A steep face kicks spray back out. It cannot fly straight through the wave.
+            at2.addScaledVector(normal, Math.max(0, 1.54 + 1.17 * bite - at2.dot(normal)));
+            spray.burst(a, at2, (5 + 13 * bite) * k, { spread: .15, size: .021 + .012 * bite, life: .63, mist: .09, box: .055 });
+          }
+          spray.burst(a, at2.multiplyScalar(.78), 5 * bite * k, { spread: .28, size: .119, life: .49, mist: .95, box: .1 });
+        }
       } };
-    if (pose === "stand" && bm && landing < 0.5) wake(bm, clamp(board.load + 0.25 + L.skidT * 3 * L.rail, -1, 1), 1 - landing * 2, bm.rotation.y, board.speed); if (demo && V.demoT > 1.5 && V.demoT < 5.4) wake(cb, clamp(hers.load + 0.25, -1, 1), 1, cb.rotation.y, hers.speed);
-    if (V.strokes !== strokes) { strokes = V.strokes; glide = 0.5; const h = strokes % 2 ? hero.hands.r : hero.hands.l; b.copy(h); b.y = water.at(b.x, b.z).y; a.set(-Math.sin(surf.heading) * 0.8, 1.1, -Math.cos(surf.heading) * 0.8); spray.burst(b, a, 34, { spread: 0.6, size: 0.024, life: 0.45, box: 0.12 }); }
-    glide = Math.max(0, glide - dt); if ((pose === "prone" || pose === "sit") && !L.duckT) for (const h of [hero.hands.l, hero.hands.r]) if (glide > 0 && h.y < water.at(h.x, h.z).y + 0.03) list.push({ x: h.x, z: h.z, r: 0.2, k: 0.62 });
+    if (pose === "stand" && bm && landing < 0.5) wake(bm, clamp(board.load * 1.1 + board.turning * .19 + L.skidT * 3 * L.rail, -1, 1), 1 - landing * 2, bm.rotation.y, board.speed); if (demo && V.demoT > 1.5 && V.demoT < 5.4) wake(cb, clamp(hers.load + 0.25, -1, 1), 1, cb.rotation.y, hers.speed);
+    if (V.strokes !== strokes) { strokes = V.strokes; glide = .5; }
+    glide = Math.max(0, glide - dt);
+    if (pose === "prone" && !L.duckT) {
+      for (let i = 0; i < 2; i++) {
+        const h = i ? hero.hands.r : hero.hands.l, y = water.at(h.x, h.z).y;
+        const before = handHeights[i], d = handHeights[i] = h.y - y;
+        if (d < .024 && list.length < 5) list.push({ x: h.x, z: h.z, r: .13, k: .38 });
+        if (d < .024 && before >= .024 && before - d > dt * .12) {
+          b.copy(h).setY(y);
+          a.set(-Math.sin(surf.heading) * .8, 1.4, -Math.cos(surf.heading) * .8);
+          spray.burst(b, a, 68, { spread: .44, size: .021, life: .44, box: .11 });
+          glide = .43;
+        }
+      }
+    }
     if (pose === "prone" && bm && glide > 0) { b.set(0, 0, -1.1); bm.localToWorld(b); list.push({ x: b.x, z: b.z, r: 0.22, k: 0.5 }); }
     const dk = L.duckT > 0 ? 1 - L.duckT : 0; if (wasDuck < 0.12 && dk >= 0.12) { b.copy(hero.head).setY(water.at(hero.head.x, hero.head.z).y); spray.burst(b, a.set(0, 1.9, -0.6), 80, { spread: 0.7, size: 0.04, life: 0.6, box: 0.35 }); } if (wasDuck < 0.86 && dk >= 0.86) { b.copy(hero.head).setY(water.at(hero.head.x, hero.head.z).y); spray.burst(b, a.set(0, 2.2, -0.5), 110, { spread: 0.6, size: 0.035, life: 0.7, box: 0.3 }); } if (dk > 0.1 && bm) list.push({ x: bm.position.x, z: bm.position.z, r: 0.75, k: 0.8 }); wasDuck = dk;
     if (pose === "swim") { if (fallAt < 0) { fallAt = 0; } const t0 = fallAt; fallAt = Math.max(fallAt + 1e-6, L.fallT); b.set(hero.head.x, water.at(hero.head.x, hero.head.z).y, hero.head.z); for (const [when, n, up] of [[0.20, 300, 3.6], [0.32, 200, 2.6], [0.5, 60, 1.5], [1.35, 60, 1.4]] as const) if (t0 < when && fallAt >= when) spray.burst(b, a.set(U.x * 0.15, up, 0.4), n, { spread: 0.75, size: 0.05, life: 0.8, mist: 0.18, box: 0.4 }); if (fallAt > 0.2 && fallAt < 1.9) list.push({ x: b.x, z: b.z, r: 0.95, k: 0.95 }); else if (fallAt > 1.9) list.push({ x: b.x, z: b.z, r: 0.4, k: 0.35 }); } else fallAt = -1;
@@ -139,8 +222,8 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
     const L = surf.logic!, S = surf.view.spot, x = me.x, z = me.z, B = surf.beach, far = tall ? 1.35 : 1, C = surf.cam, wy = water.at(x, z).y; let rate = C.rate, lens = tall ? 62 : 50; const recovering = pose === "swim" && L.fallT >= 0 && L.fallT < 0.64, finalPaddles = L.phase === "catch" && (L.todo?.do !== "paddle" || (L.todo.left ?? 0) <= 2), landed = L.phase === "again" && pose === "walk", riding = L.phase === "ride" || (L.phase === "again" && land > 0 && land < 1);
     if (onBeach) { const mx = tall ? S.x - 0.5 : S.x - 0.1; toP.set(mx + 0.2, 1.45, B.z - 4.9 * far); toL.set(mx, tall ? 0.98 : 1.12, B.z + 1.5); lens = tall ? 56 : 44; }
     else if (demo) { const h = cb.position, g = sstep(1.7, 3.4, surf.view.demoT); toP.set(h.x + mix(4.4, 3.7, g) * far, mix(0.75, 0.5, g) + 0.3 * Math.max(0, h.y), h.z + mix(2.6, 1.7, g) * far); toL.set(h.x - (tall ? 0.05 : 0.5), h.y + 0.75, h.z - 0.2); rate = tall ? 8 : 5.5; lens = tall ? 57 : 42; const k = 1 - sstep(5.6, 6.4, surf.view.demoT); if (k < 1) { toP.lerp(a.set(x - 1.2, 2.1, z + 4.9 * far), 1 - k); toL.lerp(b.set(x + 1.2, 0.6, z - 9), 1 - k); } }
-    else if (riding || recovering) { const w = tall ? 1.25 : 1, go = sstep(0.2, 2.2, L.rideT), away = mix(4.7, 3.75, go) + 0.35 * Math.sin(time * 0.31); toP.set(x + away * 0.93 * w, wy * 0.35 + mix(0.62, tall ? 0.5 : 0.36, go) + 0.62 * sstep(0, 0.4, ebb), z + away * mix(0.52, 0.40, go) * w); toL.set(x - (tall ? 0.1 : 0.62), wy + (tall ? 0.72 : 0.86), z - 0.05); if (L.opening) toL.x += clamp((L.x - L.opening.center) * 0.25, -0.4, 0.4); toP.lerp(a.set(x + 3.6, 1.15, z - 1.9 * far), flat); toL.lerp(b.set(x - 0.3, 0.62, z + 0.3), flat); rate = recovering ? 7 : tall ? 9 : 6.5; lens = (tall ? 57 : 41) + 3 * Math.min(1, L.boostT * 3) + (tall ? 3 : 6) * sstep(0, 0.22, land) * sstep(1, 0.8, land); /* (as they get off one sees all of them, and the board) */ if (recovering) { /* (held on the splash from further off; then the next shot, from the sea) */ const c2 = hero.root.position; toP.set(x + 5.0 * w, 1.15, z + 2.4 * w); toL.set(mix(x, c2.x, 0.7) - 0.2, mix(wy, c2.y, 0.6) + 0.2, mix(z, c2.z, 0.7)); rate = 5; } }
-    else if (L.phase === "catch") { if (finalPaddles) { toP.set(x + 3.9 * far, 0.62, z + 2.6 * far); toL.set(x - 0.5, 0.62, z - 1.0); rate = 2.4; } else { toP.set(x + 3.7 * far, 0.70, z + 2.9 * far); toL.set(x - 0.4, 0.55, z - 1.7); rate = 2.4; } lens = tall ? 56 : 41; }
+    else if (riding || recovering) { const w = tall ? 1.38 : 1, go = sstep(0.2, 2.2, L.rideT), away = mix(4.7, 3.96, go) + 0.25 * Math.sin(time * 0.31); toP.set(x + away * 0.93 * w, wy * 0.24 + mix(0.57, tall ? .4 : .29, go) + 0.62 * sstep(0, 0.4, ebb), z + away * mix(0.59, 0.48, go) * w); toL.set(x - (tall ? 0.1 : 0.62), wy + (tall ? 0.72 : 0.86), z - 0.05); if (L.opening) toL.x += clamp((L.x - L.opening.center) * 0.25, -0.4, 0.4); toP.lerp(a.set(x + 4.52 * w, 1.27, z - 2.56 * far), flat); toL.lerp(b.set(x - .53, .69, z + .59), flat); rate = recovering ? 7 : tall ? 9 : 6.5; lens = (tall ? 56 : 40) + 3 * Math.min(1, L.boostT * 3) + (tall ? 3 : 6) * sstep(0, 0.22, land) * sstep(1, 0.8, land); /* (as they get off one sees all of them, and the board) */ if (recovering) { /* (held on the splash from further off; then the next shot, from the sea) */ const c2 = hero.root.position; toP.set(x + 5.0 * w, 1.15, z + 2.4 * w); toL.set(mix(x, c2.x, 0.7) - 0.2, mix(wy, c2.y, 0.6) + 0.2, mix(z, c2.z, 0.7)); rate = 5; } }
+    else if (L.phase === "catch") { if (finalPaddles) { toP.set(x + 3.9 * far, 0.62, z + 2.6 * far); toL.set(x - 0.5, 0.62, z - 1.0); rate = 2.4; } else { toP.set(x + 3.7 * far, 0.70, z + 2.9 * far); toL.set(x - 0.4, 0.55, z - 1.7); rate = 2.4; } lens = tall ? 58 : 40; }
     else if (landed) { toP.set(x + 1.7, 0.95, z - 3.9 * far); toL.set(x + 0.05, 0.72, z + 1.5); lens = tall ? 58 : 42; }
     else if (L.phase === "fall" || L.phase === "ask" || L.phase === "again" || L.phase === "over") { toP.set(x + 1.6, 1.15, z - 4.3 * far); toL.set(x + 0.1, 0.62, z + 1.5); rate = 2.4; }
     else { let top = 0; for (const w of water.swells) { const g = w.z - toP.z; if (g > -6 && g < 5) top = Math.max(top, w.h * Math.min(1, Math.min(g + 6, 5 - g) / 2.5)); } const dk = L.duckT > 0 || L.todo?.do === "duck" ? 1 : 0; toP.set(x - 1.1 + 0.5 * dk, 1.12 + top * 1.4, z + (4.9 + 0.7 * dk) * far); toL.set(x + 0.9 - 0.7 * dk, 0.55 - 0.25 * dk, z - 8 + 4.5 * dk); lens = tall ? 58 : 43; }
@@ -148,7 +231,21 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
     const next = wasRec && !recovering; wasRec = recovering; if (cut || next || camP.distanceTo(toP) > 30) { camP.copy(toP); camL.copy(toL); velP.set(0, 0, 0); velL.set(0, 0, 0); fov = lens; }
     else if (dt > 0) { // (a spring without overshoot: no jerk as a shot changes)
       const go = (p: THREE.Vector3, v: THREE.Vector3, to: THREE.Vector3, w: number) => { const e = Math.exp(-w * dt); a.subVectors(p, to); b.copy(v).addScaledVector(a, w).multiplyScalar(dt); v.addScaledVector(b, -w).multiplyScalar(e); p.copy(to).addScaledVector(a.add(b), e); }; go(camP, velP, toP, rate * 1.25); go(camL, velL, toL, rate * 1.5); fov = near(fov, lens, dt, 4); }
-    const q = time, m = onBeach || landed ? 0.25 : 1; shake.set(Math.sin(q * 1.1) + 0.5 * Math.sin(q * 2.7 + 1), Math.sin(q * 1.43 + 2) + 0.4 * Math.sin(q * 3.1), Math.sin(q * 0.9 + 4)).multiplyScalar(0.018 * m); cam.position.copy(camP).add(shake); cam.position.y = Math.max(cam.position.y, water.at(cam.position.x, cam.position.z).y + 0.28); cam.lookAt(b.copy(camL).addScaledVector(shake, -0.6)); cam.fov = fov; cam.aspect = aspect; cam.near = 0.08; cam.far = 1200; self.focus = 0; void RIDE_FORWARD;
+    const q = time, m = quiet ? 0 : onBeach || landed ? .25 : 1; shake.set(Math.sin(q * 1.1) + 0.5 * Math.sin(q * 2.7 + 1), Math.sin(q * 1.43 + 2) + 0.4 * Math.sin(q * 3.1), Math.sin(q * 0.9 + 4)).multiplyScalar(0.018 * m); cam.position.copy(camP).add(shake); cam.position.y = Math.max(cam.position.y, water.at(cam.position.x, cam.position.z).y + 0.28); b.copy(camL).addScaledVector(shake, -0.6);
+    // Keep the rider and the working rail beside the answers.
+    const action = !recovering && !demo && (riding || L.phase === "catch" || landed);
+    if (action && bm && !landed) {
+      a.copy(bm.position); a.y += riding ? .73 : .38;
+      b.lerp(a, (tall ? .81 : .48) * (1 - flat));
+    }
+    cam.lookAt(b);
+    // The picture prompt at the catch and at the finish comes a third of the way down.
+    const tilt = landed || L.phase === "catch" ? .065 : mix(-.047, .065, flat);
+    const frame = action ? (tall ? tilt : -.137) : 0;
+    framing = cut ? frame : near(framing, frame, dt, 6);
+    if (tall) cam.rotateX(framing);
+    else cam.rotateY(framing);
+    cam.fov = fov; cam.aspect = aspect; cam.near = 0.08; cam.far = 1200; self.focus = 0; void RIDE_FORWARD;
   }
   return self;
 }

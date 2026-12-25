@@ -4,6 +4,7 @@
 // one cause; how strong each is, every picture says anew. Sleeves and trouser legs trail the arm and the leg they hang on by half a centimetre
 // to two, the hem of the shorts swings a little late. What hangs free, the shirts, is in hero-hang.ts.
 import * as THREE from "three";
+import { VertexGrid } from "./hero-near";
 import type { Body } from "./person";
 
 type P2 = [number, number];
@@ -100,7 +101,7 @@ export function foldCode(man: boolean, pc: boolean): FoldCode {
       if (${man ? "(aK.x > 3.5 && aK.x < 4.5) || aK.x > 9.5" : "aK.x < 1.5"}) { vec2 arm2 = on2(7.); float body_ = 1. - clamp(arm2.x + arm2.y, 0., 1.);
         float bk = smoothstep(${n4(P.zc - 0.010)}, ${n4(P.zc - 0.060)}, position.z); if (bk > 0.) { vec2 p = position.xy; float o = puff(p), ox = (puff(p + vec2(.004, 0.)) - o) * 250. * bk, oy = (puff(p + vec2(0., .004)) - o) * 250. * bk; D.z -= o * bk; D.y += o * bk * .16; objectNormal = (skinMatrix * vec4(normal - vec3(ox, oy, 0.) * step(0., -normal.z), 0.)).xyz; vNormal = normalize(normalMatrix * objectNormal); }
         ${pc ? " /* (the points follow the folds, so that the outline has them, too) */ D += out_ * clamp(trunkNow(trunkAt(position)), -1.2, 1.4) * .0062 * body_;" : ""} }
-      ${man ? `if (aK.x > 3.5 && aK.x < 4.5 && abs(position.x) > .19 && position.y < 1.30) { /* (a bent elbow pushes the sleeve together: what is below comes up by a good centimetre, and the cloth stands out in the crook) */ float sg = position.x > 0. ? 1. : -1., bd = sg > 0. ? uWaist.y : uWaist.z; vec3 ax = vec3(.2166 * sg, -.9756, -.0368), d = position - vec3(.261 * sg, 1.198, .008); float s = dot(d, ax); vec3 r_ = d - ax * s; D -= ax * .014 * bd * smoothstep(-.035, .050, s); D += normalize(r_ + vec3(0., 0., 1e-4)) * .0075 * bd * exp(-(s + .004) * (s + .004) / .0006) * smoothstep(-.2, .7, normalize(vec3(r_.x * sg, 0., r_.z)).z); }` : ""}
+      ${man ? `if (aK.x > 3.5 && aK.x < 4.5 && abs(position.x) > .19 && position.y < 1.30) { /* (a bent elbow pushes the sleeve together: what is below comes up by a good centimetre, and the cloth stands out in the crook) */ float sg = position.x > 0. ? 1. : -1., bd = sg > 0. ? uWaist.y : uWaist.z; vec3 ax = vec3(.2166 * sg, -.9756, -.0368), d = position - vec3(.261 * sg, 1.198, .008); float s = dot(d, ax); vec3 r_ = d - ax * s; bd *= smoothstep(.100, .088, length(r_)); /* (the sleeve only: the shirt's side hangs as far out as that, and its hem had got two steps) */ D -= ax * .014 * bd * smoothstep(-.035, .050, s); D += normalize(r_ + vec3(0., 0., 1e-4)) * .0075 * bd * exp(-(s + .004) * (s + .004) / .0006) * smoothstep(-.2, .7, normalize(vec3(r_.x * sg, 0., r_.z)).z); }` : ""}
       ${man ? (pc ? "else if (aK.x > 4.5 && aK.x < 5.5) { vec2 r_ = yard(position); out_ = normalize(vec3(r_.x * (position.x > 0. ? 1. : -1.), 0., r_.y)); D += out_ * clamp(dot(texture2D(uFold, legAt(position)), legNow(position)), -1.2, 1.4) * .0075; }" : "") : `else if (aK.x > 2.5 && position.y < .905) { /* the leg of her shorts: in front it stands off a thigh that comes up, behind it is drawn up over the seat; all of it swings a little late */ bool l = position.x > 0.; float w = smoothstep(.890, .765, position.y), up = l ? uLeg.x : uLeg.y, lag = l ? uLag.x : uLag.y; vec2 c = vec2(${n4(h[0])}, ${n4(h[2])}) + (${n4(h[1])} - position.y) * vec2(${n4((k[0] - h[0]) / (h[1] - k[1]))}, ${n4((k[2] - h[2]) / (h[1] - k[1]))}); out_ = normalize(vec3((abs(position.x) - c.x) * (l ? 1. : -1.), 0., position.z - c.y)); float fr = smoothstep(-.35, .65, out_.z);
         D = vec3(0., .003, .009) * up * w * fr + vec3(0., .010, -.004) * up * w * (1. - fr) + (vec3(0., 0., lag) + .16 * uSwing.xyz) * w * w;${pc ? " D += out_ * clamp(dot(texture2D(uFold, legAt(position)), legNow(position)), -1.2, 1.4) * .0055 * smoothstep(.905, .880, position.y);" : ""} }`}
       /* (never into what is under it) */ float in_ = dot(D, out_), most = -max(0., aG - ${man ? ".0065" : ".0050"}); if (in_ < most) D += out_ * (most - in_); moved_ = length(D) * step(dot(D, out_), 0.); transformed += D; }`,
@@ -128,11 +129,19 @@ export function foldCode(man: boolean, pc: boolean): FoldCode {
 // ---------------------------------------------------------------- how far each point can go inwards
 /** The room between cloth and skin (m) for everything of these fabrics; what lies on them (a placket, a button) gets the room of the cloth under it, or it would sink into it. */
 export function roomUnder(g: THREE.BufferGeometry, body: Body, main: (fabric: number, piece: number, y: number) => boolean, on: (fabric: number, piece: number, y: number) => boolean) {
-  const p = g.getAttribute("position"), K = g.getAttribute("aK"), G = new Float32Array(p.count), C = 0.03, key = (x: number, y: number, z: number) => (Math.floor(x / C) + 512) * 1048576 + (Math.floor(y / C) + 512) * 1024 + Math.floor(z / C) + 512, net = (n: number, at: (i: number, c: number) => number, use: (i: number) => boolean) => { const m = new Map<number, number[]>(); for (let i = 0; i < n; i++) { if (!use(i)) continue; const k = key(at(i, 0), at(i, 1), at(i, 2)), l = m.get(k); if (l) l.push(i); else m.set(k, [i]); } return m; };
-  const near = (m: Map<number, number[]>, at: (i: number, c: number) => number, x: number, y: number, z: number) => { let d = 1, v = -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const i of m.get(key(x + a * C, y + b * C, z + c * C)) ?? []) { const e = (at(i, 0) - x) ** 2 + (at(i, 1) - y) ** 2 + (at(i, 2) - z) ** 2; if (e < d) { d = e; v = i; } } return v; };
-  const B = body.p, N = body.n, skinAt = (i: number, c: number) => B[i * 3 + c], skin = net(body.s.n, skinAt, () => true), clothAt = (i: number, c: number) => (c ? (c === 1 ? p.getY(i) : p.getZ(i)) : p.getX(i)), what = (i: number, f: typeof main) => f(Math.round(K.getX(i)), Math.round(K.getY(i)), p.getY(i));
-  for (let i = 0; i < p.count; i++) if (what(i, main)) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = near(skin, skinAt, x, y, z); G[i] = v < 0 ? 0.034 : clamp((x - B[v * 3]) * N[v * 3] + (y - B[v * 3 + 1]) * N[v * 3 + 1] + (z - B[v * 3 + 2]) * N[v * 3 + 2], 0.001, 0.034); }
-  const under = net(p.count, clothAt, (i) => G[i] > 0); for (let i = 0; i < p.count; i++) if (!G[i] && what(i, on)) { const v = near(under, clothAt, p.getX(i), p.getY(i), p.getZ(i)); if (v >= 0) G[i] = -G[v]; } for (let i = 0; i < G.length; i++) G[i] = Math.abs(G[i]); g.setAttribute("aG", new THREE.BufferAttribute(G, 1));
+  const p = g.getAttribute("position"), K = g.getAttribute("aK"), G = new Float32Array(p.count);
+  const B = body.p, N = body.n, skin = new VertexGrid(B,.030);
+  const what = (i: number, f: typeof main) => f(Math.round(K.getX(i)), Math.round(K.getY(i)), p.getY(i));
+  for (let i = 0; i < p.count; i++) if (what(i, main)) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = skin.nearest(x,y,z,1)*3;
+    G[i] = v < 0 ? .034 : clamp((x-B[v])*N[v] + (y-B[v+1])*N[v+1] + (z-B[v+2])*N[v+2], .001,.034);
+  }
+  const under = new VertexGrid(p.array,.030,i => G[i]>0);
+  for (let i = 0; i < p.count; i++) if (!G[i] && what(i, on)) {
+    const v = under.nearest(p.getX(i),p.getY(i),p.getZ(i),1);
+    if (v >= 0) G[i] = G[v];
+  }
+  g.setAttribute("aG", new THREE.BufferAttribute(G, 1));
 }
 
 // ---------------------------------------------------------------- how strong each is
@@ -156,8 +165,10 @@ const within = (o: THREE.Vector3, most: number) => { const l = o.length(); retur
 export class Folds {
   /** for the skin under the shorts: 1 (no sun gets there), and how far her legs are apart (0 to 1) */ readonly under = { value: new THREE.Vector2(1, 0) };
   readonly uniforms: { uFold: THREE.IUniform<THREE.Texture>; uArm: THREE.IUniform<THREE.Vector4>; uLeg: THREE.IUniform<THREE.Vector4>; uLag: THREE.IUniform<THREE.Vector4>; uWaist: THREE.IUniform<THREE.Vector4>; uSwing: THREE.IUniform<THREE.Vector4>; uLimb: THREE.IUniform<THREE.Vector3[]> };
-  /** elbows, knees, shins, left and right; the whole figure's speed */ private limbs = [0, 1, 2].flatMap((k) => [0, 1].map(() => new Trail(k ? 11 : 11.5, 0.46))); private whole = new Trail(11.5, 0.35);
+  /** elbows, knees, shins, left and right; the whole figure's speed */ private limbs = [0, 1, 2].flatMap((k) => [0, 1].map(() => new Trail(k ? 11 : 8.4, k ? 0.46 : 0.52))); private whole = new Trail(11.5, 0.35);
   private late = [{ a: 0, v: 0, on: false }, { a: 0, v: 0, on: false }];
+  /** how deep each kind of fold is now: a pose makes it at once, but cloth takes a third of a second to forget it (when they stop, the last folds die away after the body) */ private deep = new Float32Array(15); private first = true;
+  private keep(k: number, want: number, dt: number) { const d = this.deep, a = d[k]; return (d[k] = this.first ? want : a + (want - a) * (1 - Math.exp(-dt * (want * a < 0 ? 13 : Math.abs(want) > Math.abs(a) ? 26 : 5.2)))); }
   constructor(readonly man: boolean, pc: boolean) { const V4 = () => ({ value: new THREE.Vector4() }); this.uniforms = { uFold: { value: sheetOf(man ? HIS : HER, pc) }, uArm: V4(), uLeg: V4(), uLag: V4(), uWaist: V4(), uSwing: V4(), uLimb: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) } }; }
   /** `sp`: how fast they go (m/s); `foot`: on their own feet (in a car they lean against a seat); `turn`: how quickly they turn (rad/s); `fill`: how full of air the shirt's back is (0 to 1, hero-hang.ts) */
   update(dt: number, M: Moved, sp: number, foot: boolean, turn_: number, fill: number) {
@@ -172,10 +183,11 @@ export class Folds {
     }
     q1.copy(L[1]).multiply(L[2]).multiply(L[3]); v1.set(0, 0, 1).applyQuaternion(q1); const tw = clamp(Math.atan2(v1.x, v1.z) / 0.36, -1, 1), turn = Math.sign(tw) * ss(0.10, 0.95, Math.abs(tw));
     // sleeves and legs of cloth: a little behind their limb, and in a run the air holds them back
-    const air = foot ? ss(2.2, 7, sp) : 0; this.limbs.forEach((t, i) => { const s = i % 2, k = i >> 1, o = s * SIDE, P = M.P; v2.copy(P[k ? CALF + o : LOW + o]); if (k === 2) v2.lerp(P[FOOT + o], 0.5); const f = t.follow(v2, dt, turn_ * dt).multiplyScalar(k ? 0.018 : this.man ? 0.056 : 0.044); f.z -= (k ? 0.005 : 0.006) * air; within(uLimb.value[i].copy(f), k ? 0.013 : 0.020); });
+    const air = foot ? ss(2.2, 7, sp) : 0; this.limbs.forEach((t, i) => { const s = i % 2, k = i >> 1, o = s * SIDE, P = M.P; v2.copy(P[k ? CALF + o : LOW + o]); if (k === 2) v2.lerp(P[FOOT + o], 0.5); const f = t.follow(v2, dt, turn_ * dt).multiplyScalar(k ? 0.018 : this.man ? 0.048 : 0.038); f.z -= (k ? 0.005 : 0.006) * air; within(uLimb.value[i].copy(f), k ? 0.013 : 0.020); });
     // and all that hangs goes on for a moment with the speed it had
     { const w = this.whole.follow(v2.set(0, 0, foot ? sp : 0), dt, turn_ * dt); v1.copy(w).multiplyScalar(this.man ? 0.050 : 0.052); v1.y = 0; within(v1, 0.045); uSwing.value.set(v1.x, 0.30 * v1.length(), v1.z, air); }
-    this.under.value.y = Math.abs(U[0] - U[1]); uArm.value.set(A[0], A[1], F[0], F[1]); uLeg.value.set(U[0], U[1], B[0], B[1]); uLag.value.set(S[0], S[1], K[0], K[1]); uWaist.value.set(turn, E[0], E[1], Math.min(1, fill));
+    this.under.value.y = Math.abs(U[0] - U[1]); const d = dt > 0.5 ? 9 : dt, at = [...A, ...F, ...B, ...K, ...E, turn].map((v, k) => this.keep(k, v, d)); this.first = false; /* (how far a thigh has come up stays as it is: the shirt lies on it) */
+    uArm.value.set(at[0], at[1], at[2], at[3]); uLeg.value.set(U[0], U[1], at[4], at[5]); uLag.value.set(S[0], S[1], at[6], at[7]); uWaist.value.set(at[10], at[8], at[9], Math.min(1, fill));
   }
   dispose() { this.uniforms.uFold.value.dispose(); }
 }

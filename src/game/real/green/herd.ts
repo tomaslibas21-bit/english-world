@@ -18,6 +18,7 @@ interface One { p: THREE.Vector3; r: number; m: THREE.Matrix4; own: [number, num
 interface Kind { reach: number[]; at: One[]; lod: { mesh: THREE.InstancedMesh[]; M: THREE.InstancedBufferAttribute; I: THREE.InstancedBufferAttribute; n: number; /** who stands at each place now and how far faded in: only what is new goes to the card */ who: (One | undefined)[]; f: number[]; top: number; fresh: boolean }[]; pic: number; big: boolean; shade: THREE.InstancedMesh[]; far?: THREE.InstancedMesh; solid: THREE.BufferGeometry }
 const CHANGE = 0.55;
 export class Plants {
+  lawn?: { blades?: (x: number, z: number) => void };
   readonly group = new THREE.Group(); private kinds: Kind[] = []; private todo: { name: string; kind: Kind; s: Subject; big: boolean }[] = []; private herds: Herd[] = []; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private s = new THREE.Sphere(); private last = new THREE.Vector3(1e6, 0, 0); 
   private hid = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); private cut: THREE.MeshBasicMaterial; private leafM: THREE.Material; private barkM: Record<string, THREE.Material>;
   /** `made`: shapes that are there already (made beside the page: sorts.ts), kind by kind; the others are made here */
@@ -39,7 +40,7 @@ export class Plants {
   }
   /** Which of them are drawn from here, and how finely; `dt`: time since the last picture (0: everything as it should be, at once). */
   update(cam: THREE.Camera | null, eye?: THREE.Vector3, dt = 0) {
-    if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position, snap = dt <= 0 || e.distanceTo(this.last) > 12, step = dt / CHANGE; this.last.copy(e);
+    if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position, snap = dt <= 0 || e.distanceTo(this.last) > 12, step = dt / CHANGE; this.last.copy(e); this.lawn?.blades?.(e.x, e.z);
     for (const k of this.kinds) { const herd = k.pic >= 0 ? this.herds[k.big ? 0 : 1] : null, top = herd ? k.lod.length : k.lod.length - 1;
       const put = (q: One, i: number, f: number) => { if (i >= k.lod.length) { herd!.add(q.m, q.own, f, k.pic); return; } const l = k.lod[i], n = l.n++; if (l.who[n] === q && l.f[n] === f) return; l.who[n] = q; l.f[n] = f; l.fresh = true; l.top = Math.max(l.top, n + 1); q.m.toArray(l.M.array as Float32Array, n * 16); l.I.setXYZW(n, f, q.own[1], q.own[2], q.own[3]); };
       for (const q of k.at) {

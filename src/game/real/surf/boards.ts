@@ -10,7 +10,7 @@ import { random, sheet, type OwnShadow } from "../person";
 type N3 = [number, number, number];
 export type Kind = BoardKind | "coach";
 /** What a rider needs to know of the board under them (in the board's own axes, metres). */
-export interface Deck { kind: Kind; len: number; wid: number; thick: number; /** the deck's height at (x, z) */ y(x: number, z: number): number; /** half its width at z */ half(z: number): number; tail: THREE.Vector3 }
+export interface Deck { kind: Kind; paint: THREE.Color; rail: THREE.Color; len: number; wid: number; thick: number; /** the deck's height at (x, z) */ y(x: number, z: number): number; /** half its width at z */ half(z: number): number; tail: THREE.Vector3 }
 export const SIZE: Record<Kind, { len: number; wid: number; thick: number }> = { long: BOARDS.long, short: BOARDS.short, sup: BOARDS.sup, coach: { len: 2.3, wid: 0.52, thick: 0.09 } };
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 interface Form { nose: number; tail: number; wide: number; blunt: number; end: number; rockN: number; rockT: number; edge: number; foil: number }
@@ -25,7 +25,7 @@ function outline(F: Form, t: number) { const u = t - F.wide; if (u >= 0) { const
 export function deckOf(kind: Kind): Deck {
   const { len, wid, thick } = SIZE[kind], F = FORM[kind], half = (z: number) => (outline(F, clamp((z / len) * 2, -1, 1)) * wid) / 2;
   const y = (x: number, z: number) => { const t = clamp((z / len) * 2, -1, 1), w = Math.max(0.02, half(z)), u = clamp(Math.abs(x) / w, 0, 0.97); return low(F, t) + body(F, t, thick) * (F.edge + (1 - F.edge) * Math.pow(1 - Math.pow(u, 2.6), 0.55)); };
-  return { kind, len, wid, thick, y, half, tail: new THREE.Vector3(0, y(0, -len / 2 + 0.11), -len / 2 + 0.11) };
+  return { kind, len, wid, thick, y, half, paint: new THREE.Color(INK[kind].deck), rail: new THREE.Color(INK[kind].a), tail: new THREE.Vector3(0, y(0, -len / 2 + 0.11), -len / 2 + 0.11) };
 }
 const low = (F: Form, t: number) => (t > 0 ? F.rockN * Math.pow(Math.max(0, (t - 0.12) / 0.88), 2.4) : F.rockT * Math.pow(Math.max(0, (-t - 0.25) / 0.75), 2.0)), body = (F: Form, t: number, thick: number) => thick * (1 - F.foil * (t > 0 ? Math.pow(t, 3.2) : Math.pow(-t, 3.6) * 0.9));
 
