@@ -7,6 +7,10 @@ import { rng, type RGB } from "@/game/real/kit";
 import { trees, type Season, type Species } from "./planting";
 import { sprigs } from "./twigs";
 
+const shoreline = (species:Species,z:number) => species==="pine" && z< -59.5;
+const groupName = (species:Species,mood:Season,z:number) =>
+  species+"-"+mood+(shoreline(species,z)?"-shore":"");
+
 function crown(species: Species, mood: Season, seed: number) {
   const pine=species==="pine", birch=species==="birch", oak=species==="oak", r=rng(seed*93+106);
   const x=oak?2.94:birch?1.86:pine?1.8:2.58, y=oak?5.86:6.37, h=pine?4.21:oak?2.27:2.91;
@@ -45,7 +49,7 @@ function join(a: Shape,b: Shape) {
 export function deciduous(pc: boolean, add: (name:string,sort: Sort)=>void) {
   const groups=new Map<string,Place[]>();
   for (const [x,z,species,s,mood] of trees) {
-    const name=species+"-"+mood;
+    const name=groupName(species,mood,z);
     if(groups.has(name)) continue;
     const places:Place[]=[]; groups.set(name,places);
     const seed=species.length*17+mood.length*37;
@@ -65,7 +69,8 @@ export function deciduous(pc: boolean, add: (name:string,sort: Sort)=>void) {
     const r=rng(Math.abs(x*3142+z*613));
     // Keep the side of a crown within the strip between the building and the road.
     const street=z===-2.3 || z===-13.6;
-    groups.get(species+"-"+mood)!.push({p:[x,z< -66?-.02:.144,z],yaw:(r()-.5)*.91,
-      s:[s*(.96+.12*r()),s,street?.77:s],tint:[.87+.28*r(),r()*.14-.08],lean:[.05*r()-.025,street?-.014:0]});
+    const shore=shoreline(species,z), spread=shore?1+.119*Math.sin(x):1;
+    groups.get(groupName(species,mood,z))!.push({p:[x,z< -66?-.02:.144,z],yaw:(r()-.5)*(shore?4.7:.91),
+      s:[s*(.96+.12*r())*spread,s,street?.77:s],tint:[.87+.28*r(),r()*.14-.08],lean:[.05*r()-.025,street?-.014:0]});
   }
 }

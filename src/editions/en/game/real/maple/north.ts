@@ -13,8 +13,11 @@ function band(k:Kit,w:number,y:number,h:number,d:number) {
 }
 
 export function visitor(k:Kit,b:Lot){
-  const {w,d,door:x}=b,o={paint:P.green,brackets:false};
-  front(k,w,3.4,[door(x,1.8,2.5,P.pine,true,.1),...[2.6,10.4].map(t=>sash(t,.91,1.69,1.65))],o);
+  const {w,d,door:x}=b,o={paint:"#536e5c",brackets:false};
+  k.with({lift:[1.65,1.58,1.49]},()=>{
+    front(k,w,3.4,[door(x,1.8,2.5,P.pine,true,.1),...[2.6,10.4].map(t=>sash(t,.91,1.69,1.65))],o);
+    sign(k,4.59,1.15,1.15,.429,"Town Maps",P.cream,P.pine,.072);
+  });
   for(const a of [-1,1]) k.at(a>0?w:0,0,a>0?0:-d,a*Math.PI/2,()=>front(k,d,3.4,row(3,d).map(t=>sash(t,1,1.18,1.52)),o));
   k.at(w,0,-d,Math.PI,()=>front(k,w,3.4,[door(4,1.02,2.12,P.pine),sash(9.4,.91,1.5,1.65)],o));
   porch(k,w,[0,4.2,8.8,13],2.39);
@@ -54,7 +57,17 @@ export function museum(k:Kit,b:Lot) {
   wing(7,w,true);
   k.at(0,0,-d,-Math.PI/2,()=>wing(5,d,false,19.2));
   k.at(w,0,0,Math.PI/2,()=>wing(5,d));
-  k.at(w,0,-d,Math.PI,()=>wing(6,w,false,27.6,true));
+  k.at(w,0,-d,Math.PI,()=>{
+    wing(6,w,false,27.6,true);
+    // Keep the west service door and the van bay free. The middle print
+    // lines up with the wharf as one walks back from the restaurant.
+    for(const [x,title] of [[5.45,"First Light"],[15,"Working Water"],[23.18,"Home Tide"]] as const){
+      const width=x===15?5.28:2.58, h=3.24;
+      k.box("trim",x,.882,.042,width+.129,h+.136,.084,{lm:4,tint:hex(P.ink),skip:"n"});
+      k.box("hammered",x,4.259,.075,width+.274,.084,.173,{lm:4,skip:"n"});
+      SIGNS.push({...k.place([x,.95+h/2,.091]),w:width,h,text:title,bg:P.cream,fg:P.navy,edge:P.ink});
+    }
+  });
   k.rect("slate",[0,h,0],[w,0,0],[0,0,-d],{lm:2});
   steps(k,x,6.4,3,.42,.42);
   for (const a of [-1,1]) {
@@ -123,7 +136,10 @@ export function hotel(k:Kit,b:Lot) {
   });
   k.at(w,0,-d,Math.PI,()=>front(k,w,h,[door(4.4,1.02,2.12,P.pine),door(17.6,1.02,2.12,P.pine),
     ...[8.2,11,13.8].map(t=>sash(t,1.23)),...upper(xs)],{...o,brackets:false}));
-  k.at(0,0,-3.2,0,()=>front(k,w,4.2,xs.map(t=>door(t,t===11?3:2.4,t===11?3.1:2.9,t===11?P.walnut:P.green,true)),{paint:P.cream,eaves:false}));
+  k.at(0,0,-3.2,0,()=>k.with({lift:[1.39,1.32,1.24]},()=>{
+    front(k,w,4.2,xs.map(t=>door(t,t===11?3:2.4,t===11?3.1:2.9,t===11?P.walnut:P.green,true)),{paint:P.cream,eaves:false});
+    sign(k,11,3.327,2.18,.427,"Lobby",P.navy,P.gilt,.084);
+  }));
   k.rect("paving",[0,-.002,0],[w,0,0],[0,0,-3.2],{lm:7});
   k.rect("trim",[0,4.2,-3.2],[w,0,0],[0,0,3.2],{tint:white,lm:3});
   for (const a of [-1,1]) k.rect("clapboard",[a>0?.3:w-.3,0,a>0?0:-3.2],[0,0,-3.2*a],[0,4.2,0],{tint:hex(P.cream),lm:4});

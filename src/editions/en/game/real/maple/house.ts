@@ -72,9 +72,9 @@ export function cornice(k: Kit, w: number, h: number, paint: string = P.white, b
   }
 }
 
-function glass(k: Kit, x: number, y: number, z: number, w: number, h: number, mx: number, my: number, shop = false) {
+function glass(k: Kit, x: number, y: number, z: number, w: number, h: number, mx: number, my: number, shop = false, clear=false) {
   PANES.push({...k.place([x,y,z]),w,h,mx,my,top:h,shop});
-  k.rect("glass",[x-w/2,y,z],[w,0,0],[0,h,0],{lm:.5,noCast:true});
+  k.rect(clear?"pane":"glass",[x-w/2,y,z],[w,0,0],[0,h,0],{lm:.5,noCast:true});
 }
 
 // A bead across the glass. The sides meet the glass so it works from the end of the street too.
@@ -123,16 +123,16 @@ function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c:
 }
 
 /** One or two leaves under a transom. The door fills the cut without changing its width. */
-export function door(x: number, w: number, h=2.75, paint: string = P.walnut, glazed=false, y=0, casingPaint: string = P.white): Opening {
+export function door(x: number, w: number, h=2.75, paint: string = P.walnut, glazed:boolean|"clear"=false, y=0, casingPaint: string = P.white): Opening {
   return {x,y,w,h,fit(k) {
     const c = hex(paint), z = -.14, light = Math.min(.56,h*.17), t = h-light, N = w>1.45 ? 2 : 1, a = w/N;
     casing(k,w,h,hex(casingPaint),-z,false);
-    glass(k,0,t,z,w,light,4,1,true);
+    glass(k,0,t,z,w,light,4,1,true,glazed==="clear");
     for (const i of [-1,0,1]) bead(k,i*(w-.09)/4,t,z,.029,light-.034,c);
     board(k,0,t-.05,z+.042,w,.091,.084,c);
     for (let i=0;i<N;i++) {
       const u = (i-(N-1)/2)*a;
-      board(k,u,0,z-.02,a,t,.04,mul(c,.72),{skip:"nbtew"});
+      board(k,u,0,z-.02,a,glazed==="clear"?.823:t,.04,mul(c,.72),{skip:"nbtew"});
       for (const s of both) board(k,u+s*(a/2-.065),0,z+.022,.121,t-.05,.044,c,{skip:"nbt"});
       for (const v of [0,.69,t-.18]) board(k,u,v,z+.022,a-.25,v===0?.146:.136,.044,c,{skip:"new"});
       const b = (a-.33)/2;
@@ -144,7 +144,7 @@ export function door(x: number, w: number, h=2.75, paint: string = P.walnut, gla
         }
       }
       if (glazed) {
-        glass(k,u,.82,z+.008,a-.244,t-1.,2,1,true);
+        glass(k,u,.82,z+.008,a-.244,t-1.,2,1,true,glazed==="clear");
         bead(k,u,.82,z+.008,.026,t-1.,c);
       }
       const handle = u+(i===0?1:-1)*(a/2-.071);
@@ -212,7 +212,7 @@ export function shopFront(k: Kit,W: number,x: number,dw: number,name: string,o: 
     const w=b-a,n=Math.max(2,Math.round(w/1.49));
     holes.push({x:(a+b)/2,y:.53,w,h:2.44,fit(q) {
       glass(q,0,0,-.52,w,2.44,n,1,true);
-      display(q,w,n,name);
+      display(q,w,n,name,a>x);
       for (let i=0;i<=n;i++) {
         const u=(i/n-.5)*w;
         board(q,u,0,-.021,.067,2.44,.108,c,{skip:"nbt"});

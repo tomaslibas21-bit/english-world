@@ -3,12 +3,12 @@ import type { Kit, V3 } from "@/game/real/kit";
 import { hex, mul, PANES } from "@/game/real/street";
 import { PAINT as P, type Opening } from "./house";
 
-export function windowBay(x:number,y:number,w=1.27,h=1.83,paint=P.white,cols=3,rows=4,display?:(k:Kit,w:number,h:number)=>void):Opening {
+export function windowBay(x:number,y:number,w=1.27,h=1.83,paint=P.white,cols=3,rows=4,display?:"clear"|((k:Kit,w:number,h:number)=>void)):Opening {
   const c=hex(paint),depth=.136;
   return {x,y,w,h,fit(k) {
     const glass=-depth, half=w/2;
-    const back=display?-.519:glass;
-    if(display) {
+    const back=typeof display==="function"?-.519:glass;
+    if(typeof display==="function") {
       const wood=hex("#563c2b");
       for(const s of [-1,1]) {
         k.rect("wood",[s*half,0,back],[0,0,glass-back],[0,h,0],{flip:s<0,tint:wood,lm:3});
@@ -17,7 +17,7 @@ export function windowBay(x:number,y:number,w=1.27,h=1.83,paint=P.white,cols=3,r
       }
       display(k,w,h);
     }
-    k.rect("glass",[-half,0,back],[w,0,0],[0,h,0],{noCast:true,lm:.5});
+    k.rect(display==="clear"?"pane":"glass",[-half,0,back],[w,0,0],[0,h,0],{noCast:true,lm:.5});
     PANES.push({...k.place([0,0,back]),w,h,mx:cols,my:rows,top:h,shop:false});
     for(const s of [-1,1]) {
       k.box("trim",s*(half-.039),0,-.055,.084,h,.163,{lm:4,tint:c,rot:true,skip:"nbt"});

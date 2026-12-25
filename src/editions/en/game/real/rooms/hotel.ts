@@ -5,7 +5,7 @@ import { HARBOR as C, milkPendant, sash, brassSconce } from "../maple/in-parts";
 import { wingChair } from "../maple/in-furniture";
 import { asters, hydrangeas } from "../maple/in-garden";
 import { coastChart, coastMap, shipPainting } from "../maple/in-art";
-import { checkIn, hearth, loanFan, throwRug, tides } from "../maple/r-hotel";
+import { decoratePot, checkIn, hearth, loanFan, throwRug, tides } from "../maple/r-hotel";
 import { BRASS, WHITE, cafeTable, caneChair, cup, drumTable, floorLamp, glass, laptop, posy, pot, socket, spots, table } from "@/game/real/rooms/furniture";
 import { books } from "@/game/real/rooms/goods";
 import { fern, within } from "@/game/real/rooms/greens";
@@ -21,7 +21,7 @@ import { backpack, caneSofa, keyRack, lift, luggageCart, rug, suitcase, telescop
 import { board, soft } from "@/game/real/rooms/shapes";
 import { kettle } from "@/game/real/rooms/machines";
 
-const LIME = C.chalk, OAK = hex("#805537"), BRONZE = hex("#342b21"), STONE = C.cream, LINEN = C.chalk,
+const LIME = hex("#e8decc"), OAK = hex("#76533e"), BRONZE = hex("#342b21"), STONE = C.cream, LINEN = C.chalk,
   SAND = hex("#d9c4a0"), SEA = hex("#344b58"), DEEP = C.navy, RED = hex("#813531"), SAGE = C.sage, COFFEE: RGB = [.05, .022, .01];
 const P = Math.PI, at = (who: string, x: number, z: number, rot: number, move: string, seat: number | undefined, wear: Spot["wear"], more: Partial<Spot> = {}): Spot => ({ who, x, z, rot, move, ...(seat === undefined ? {} : { seat }), t: (x * 7 + z * 3 + 50) % 9, wear, ...more });
 const people: Spot[] = [
@@ -134,14 +134,14 @@ function years(R: RoomSet) {
 }
 
 export const hotel: RoomSpec = {
-  id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 14, left: 19 }, sea: { back: 15 }, people, day: 7, exposure: 4.3, deep: -0.05, outside: 1.7, polish: .82,
+  id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 14, left: 19 }, sea: { back: 15 }, people, day: 7, exposure: 4.29, deep: .01, outside: 1.3, polish: .68,
   build(R) {
     const { k, w, d, h } = R, lamp = (p: [number, number, number], q: number) => R.lamp(p, q), IN = [-w / 2, -d / 2, w / 2, d / 2];
     const inn = entrance(R, { frame: LIME, leaf: DEEP, h: 2.8, mat: null });
     const pane = (x:number) => ({x:x-.85,y:.57,w:1.7,h:3.06});
     const sea = [1.7,3.9,6.1,15.9,18.1,20.3].map(pane), street = sea.map(q=>({...q,y:.73,h:2.9}));
     const side = [2.4,5,7.6,10.2].map(pane);
-    const L = { mat:"beadboard", tint:LIME, skirt:{h:.16,tint:C.putty}, crown:C.cream };
+    const L = { mat:"plaster", tint:LIME, skirt:{h:.16,tint:C.putty}, crown:C.cream };
     wall(R,"back",sea,L); wall(R,"front",[inn,...street],L); wall(R,"left",side,L); wall(R,"right",[],L);
     for (const wall of ["front","left","right","back"] as const) R.wall(wall,(_,len)=>{
       for (const [a,b] of wall==="back"?[[0,7.2],[14.8,len]]:[[0,len]]) {
@@ -154,12 +154,12 @@ export const hotel: RoomSpec = {
     for(const q of street) sash(R,"front",q,{pairs:1});
     // A maple outside each bank of windows. Both shadows leave the middle of the entry open.
     for(const i of [0,3]) leafShade(R,"front",{...street[i],w:6.1},{seed:71+i,open:.42,gaps:1.66,out:1});
-    floor(R,"floorboards",{tint:hex("#755139"),rot:true});
+    floor(R,"floorboards",{tint:hex("#644937"),rot:true});
     const wool = (x:number,z:number,a:number,b:number,tint:RGB,y=.004) =>
       k.rect("woolRug",[x,y,z],[a,0,0],[0,0,-b],{tint,lm:19,noCast:true});
-    wool(-1.72,7.92,3.44,11.86,hex("#852633"));
+    wool(-1.72,7.92,3.44,11.86,hex("#5f2532"));
     for (const s of [-1,1]) for(const [a,b] of [[1.584,.019],[1.535,.039]])
-      wool(s*a-b/2,7.92,b,11.86,hex("#c5a26c"),.0055);
+      wool(s*a-b/2,7.92,b,11.86,hex("#b49363"),.0055);
     ceiling(R,{tint:LIME,mat:"boards",lm:8,beams:{gap:1.1,w:.17,h:.26,tint:OAK,uneven:.13}});
     welcome(R); years(R);
 
@@ -170,17 +170,19 @@ export const hotel: RoomSpec = {
       for (const x of [X0 - 0.05, X1 + 0.05]) k.box("oak", x, 0, 0.035, 0.1, h, 0.07, { tint: DEEP, lm: 7, bevel: 0.008, skip: "tbn", rot: true });
       const [name, desk] = sign("Harborview Hotel · Reception").split(" · "); raised(R, 11, 3.98, 5.6, 0.56, name.toUpperCase(), [.23,.145,.061], { space: 0.16, deep: 0.03, z: .021, px: 260 }); raised(R, 11, 3.42, 2.4, 0.27, desk.toUpperCase(), [.18,.114,.05], { space: 0.34, deep: 0.014, z: .021, px: 420 }); for (const s of [-1, 1]) k.box("brass", 11 + s * 2.05, 3.415, 0.03, 1.2, 0.007, 0.012, { tint: BRASS, lm: 2, skip: "n" });
       const floors = [509,405,301,201].map(start=>Array.from({length:10},(_,i)=>String(start+i)));
-      k.at(0,0,.02,0,()=>keyRack(R,11,1.405,floors,{cell:[.31,.325],wood:OAK,tassel:[C.brass,RED,LINEN],back:mul(OAK,.42)}));
+      k.at(0,0,.02,0,()=>keyRack(R,11,1.405,floors,{cell:[.31,.325],wood:OAK,tassel:[C.brass,RED,LINEN],back:mul(OAK,.82)}));
       for (const y of [1.39,2.686]) k.box("brass",11,y,.194,3.14,.021,.015,{tint:BRASS,lm:6,bevel:.003});
       k.box("brass",11,2.71,.12,3.16,.037,.24,{tint:BRASS,lm:5,bevel:.004,skip:"n"});
-      k.box("glow",11,2.699,.215,3,.01,.02,{tint:[5.2,3.9,2.5],lm:.5,skip:"",noCast:true});
+      k.box("glow",11,2.699,.215,3,.01,.02,{tint:[.71,.47,.23],lm:.5,skip:"",noCast:true});
       for (const x of [9.9,11,12.1]) R.lamp([x,2.8,.26],5,[1,.8,.56]);
-      for (const x of [8.35, 13.65]) { k.box("oak", x, 1.5, 0.15, 1.1, 0.045, 0.26, { tint: OAK, lm: 12, bevel: 0.006, skip: "" }); k.box("oak", x, 2.12, 0.15, 1.1, 0.045, 0.26, { tint: OAK, lm: 12, bevel: 0.006, skip: "" }); k.box("glow", x, 2.11, 0.06, 0.9, 0.008, 0.014, { tint: [5, 3.8, 2.4], lm: 0.4, skip: "", noCast: true }); R.lamp([x, 2.06, 0.14], 2.4, [1, 0.78, 0.52]); }
+      for (const x of [8.35, 13.65]) { k.box("oak", x, 1.5, 0.15, 1.1, 0.045, 0.26, { tint: OAK, lm: 12, bevel: 0.006, skip: "" }); k.box("oak", x, 2.12, 0.15, 1.1, 0.045, 0.26, { tint: OAK, lm: 12, bevel: 0.006, skip: "" }); k.box("glow", x, 2.11, 0.06, 0.9, 0.008, 0.014, { tint: [.8, .53, .28], lm: 0.4, skip: "", noCast: true }); R.lamp([x, 2.06, 0.14], 2.4, [1, 0.78, 0.52]); }
       books(k,7.9,8.48,1.545,.15,5,{h:.27,d:.17,calm:true});
       books(k,13.16,13.6,1.545,.15,11,{h:.25,d:.17,calm:true});
       for (const x of [8.52,13.48]) books(k,x-.27,x+.26,2.165,.15,Math.round(x),{h:.22,d:.17,calm:true});
-      for (const [x,y] of [[7.99,2.165],[8.7,1.545],[13.93,1.545],[14.01,2.165]])
+      for (const [x,y] of [[7.99,2.165],[8.7,1.545],[13.93,1.545],[14.01,2.165]]) {
         vase(k,x,y,.15,.28,x<9?C.brass:STONE,1,x<9?"brass":"gloss");
+        if(x===8.7||x===14.01)decoratePot(R,x>9);
+      }
       // A low cupboard with a bay at one end for luggage left at reception.
       k.box("oak",11,0,.26,6.32,.07,.39,{tint:C.walnut,lm:6,skip:"bn"});
       k.box("oak",11,.07,.27,6.4,.039,.46,{tint:OAK,lm:8,skip:"bn"});
@@ -254,7 +256,7 @@ export const hotel: RoomSpec = {
     }); R.solids.push([2.4, 7.5, 4.0, 8], [-4.0, 7.5, -2.4, 8]);
     lived(R);
     // ---- lamps, fans, plants
-    for (const [x, y, z, r, q] of [[-6.0, 2.6, 2.1, 0.62, 14], [-4.3, 3.05, 3.6, 0.46, 9], [7.0, 2.6, 3.0, 0.62, 14], [8.7, 3.05, 4.0, 0.46, 9]]) milkPendant(R,x,y,z,r*2.7,q,Math.abs(x+6)<.01?4.74:h); fan(R, -5.2, -0.8, { blades: OAK }); fan(R, 6.6, -0.8, { blades: OAK }); fan(R, 0, 1.2, { blades: OAK });
+    for (const [x, y, z, r, q] of [[-6.0, 2.6, 2.1, 0.62, 14], [-4.3, 3.05, 3.6, 0.46, 9], [7.0, 2.6, 3.0, 0.62, 14], [8.7, 3.05, 4.0, 0.46, 9]]) milkPendant(R,x,y,z,r*2.7,q,Math.abs(x+6)<.01?4.74:h); fan(R, -5.2, -0.8, { blades: hex("#805537") }); fan(R, 6.6, -0.8, { blades: hex("#805537") }); fan(R, 0, 1.2, { blades: hex("#805537") });
     for(const [x,z,r,seed] of [[10,6.5,.32,2],[3.95,-5.6,.25,4],[10,-6.5,.34,5],[-10.3,7.2,.3,3],[-10.35,1.7,.26,6]]){
       pot(k,x,z,r,r*1.55,seed%2?STONE:DEEP);
       within(k,IN,()=>fern(k,x,r*1.39,z,r*2.65,seed));

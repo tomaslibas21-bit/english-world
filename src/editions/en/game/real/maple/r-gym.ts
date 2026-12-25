@@ -37,7 +37,7 @@ function board(title: string, lines: string[], light = false): Draw {
 
 export const rules = board("Locker room",["Downstairs on the right","Showers & sauna","Restrooms","Bring your own lock","Locks at the desk • $5","Towels are free"],true);
 export const week = board("Classes",["Monday|Spin","Tuesday|Yoga","Wednesday|Spin","Thursday|Yoga","Friday|Boxing","Saturday|Yoga","Sunday|Spin","Free for members"]);
-export const rates = board("Harbor Fitness",["Open daily   5 AM – 11 PM","Monthly membership|$35","Day pass|$10","No sign-up fee • Cancel anytime","First session with a trainer free","Free parking & Wi-Fi"]);
+export const rates = board("Membership",["Open daily   5 AM – 11 PM","Monthly membership|$35","Day pass|$10","No sign-up fee • Cancel anytime","First session with a trainer free","Free parking & Wi-Fi"]);
 const pay = plaque("Payment\nCash • Card • Phone",navy,ivory,{font:SERIF,border:null,size:.49,sub:.191,worn:0});
 
 export const application:Draw = (g,w,h)=>{
@@ -45,7 +45,8 @@ export const application:Draw = (g,w,h)=>{
   g.fillStyle=navy; g.fillRect(0,0,w,h*.16);
   g.textAlign="center"; g.textBaseline="middle"; g.fillStyle=ivory;
   fit(g,"Harbor Fitness",w/2,h*.084,w*.84,h*.09,SERIF,"700");
-  g.fillStyle=navy; fit(g,"MEMBERSHIP FORM",w/2,h*.236,w*.84,h*.05,SANS,"800");
+  g.fillStyle=navy;
+  fit(g,"MEMBERSHIP FORM",w/2,h*.236,w*.84,h*.05,SANS,"800");
   g.textAlign="left";
   for(const [i,t] of ["Name","Phone","Email","Emergency contact","Photo ID","Signature"].entries()){
     const y=h*(.328+i*.12);
@@ -100,7 +101,7 @@ export function signs(R:RoomSet){
   // Center the calls on the mat so the last column fits on a tall phone.
   R.wall("back",()=>sign(3.6,3.748,5.86,.636,drills,337));
   R.wall("right",()=>sign(6,3.41,4.2,.51,enamel("Boxing   •   Weights   •   Cardio   •   Yoga")));
-  hanging(R,6.4,2.45,4.35,2.3,.46,enamel("Harbor Fitness"),{ frame:ink,px:420 });
+  hanging(R,6.4,2.45,4.35,2.3,.46,enamel("Front desk"),{ frame:ink,px:420 });
 }
 
 
@@ -149,7 +150,7 @@ export function welcome(R:RoomSet,T:number){
   // Padlocks for sale.
   for(let i=0;i<3;i++){
     const x=6.985+i*.078;
-    k.box("brass",x,T,4.416,.062,.063,.029,{tint:hex("#deae61"),lm:5,bevel:.004});
+    k.box("brass",x,T,4.416,.062,.063,.029,{tint:hex(["#a85440","#deae61","#729397"][i]),lm:5,bevel:.004});
     k.tube("chrome",[[x-.02,T+.063,4.416],[x-.02,T+.095,4.416],[x-.014,T+.108,4.416],[x,T+.112,4.416],[x+.014,T+.108,4.416],[x+.02,T+.095,4.416],[x+.02,T+.063,4.416]],.005,7,{tint:silver,lm:2});
     k.box("lacquer",x,T+.023,4.431,.007,.018,.002,{tint:iron,lm:2,skip:"n"});
   }

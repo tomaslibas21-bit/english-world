@@ -1,4 +1,6 @@
 // The belts under the timber frame, and the two machines across the aisle.
+import { keycap, cablePort } from "./r1-payment";
+import { onTop } from "./r1-surfaces";
 import { type Kit, type V3 } from "@/game/real/kit";
 import { hex, mul, type Draw, type RoomSet } from "@/game/real/rooms/set";
 import { cardReader, receipts, register } from "@/game/real/rooms/details";
@@ -58,7 +60,7 @@ function counter(R:RoomSet,x:number,z:number,w:number,y:number,paint:boolean) {
     const X=x+s*(w/2-.016);
     k.box("brushed",X,.084,z+.471,.027,y-.135,.044,{tint:metal,bevel:.003,lm:6,skip:"tb"});
   }
-  k.box("brushed",x,y-.056,z,w,.056,1,{tint:metal,lm:13,bevel:.008,skip:""});
+  k.box("soapstone",x,y-.056,z,w,.056,1,{tint:hex("#777e79"),lm:13,bevel:.008,skip:""});
   k.box("oak",x,.095,z+.498,w-.061,.044,.02,{tint:paint?C.fir:C.oak,lm:6,skip:"n"});
 }
 
@@ -81,7 +83,9 @@ function terminal(R:RoomSet,x:number,y:number,z:number,turn:number) {
       {pic:R.pic(.118,.09,display,1900,"payment"),tint:[.83,.9,1],noCast:true,lm:.5});
     for(let i=0;i<4;i++) for(let j=0;j<3;j++) {
       const X=.04*(j-1), Y=.016+i*.026;
+      const face=k.pieces.length;
       board(k,"rubber",[p(X,Y,.02),p(X,Y+.016,.02)],[1,0,0],.034,.008,{lm:3,tint:i===0?[C.madder,C.brass,C.fir][j]:metal});
+      keycap(R,k.pieces[face],i*3+j);
     }
     board(k,"rubber",[p(0,-.0006,-.003),p(0,-.0006,.003)],[1,0,0],.095,.0015,{tint:black,lm:3});
   });
@@ -122,7 +126,13 @@ function kiosk(R:RoomSet,x:number,z:number,alert:boolean) {
 export function lanes(R:RoomSet) {
   const k=R.k,T=.94;
   // Space for the cashier and the shopper on the plan runs down the centre of lane four.
+  const first=k.pieces.length;
   counter(R,-3.691,1.8,3.018,T,true);
+  const top=k.pieces.slice(first).find(p=>p.mat==="soapstone" && p.nor[1]>.99 && p.w>2.9)!;
+  cablePort(R,top,-3.177,1.829);
+  onTop(k,top,()=>k.at(-2.723,T,2.064,.092,()=>{
+    k.box("rubber",0,0,0,.183,.002,.212,{bevel:.001,skip:"b",tint:hex("#323b39")});
+  }));
   counter(R,-1.082,1.8,2.164,T,true);
   for(const x of [-5.32,.12]) {
     k.box("oak",x,0,2.12,.126,2.901,.126,{tint:C.oak,bevel:.007,lm:8,rot:true});
@@ -151,7 +161,7 @@ export function lanes(R:RoomSet) {
   });
   k.box("lacquer",-2.341,T,1.943,.271,.199,.025,{tint:C.fir,lm:7,bevel:.004});
   label(R,-2.341,T+.1,1.957,.266,.19,"Harbor Rewards\nJoin free today",green,ivory,1430);
-  label(R,-2.98,.715,2.292,.96,.231,"Harbor Rewards\nAsk for a card!");
+  label(R,-2.98,.715,2.292,.96,.231,"Checkout\nCash or card");
   // The spare bags of chips that Marcus offers.
   for(let i=0;i<3;i++) pouch(k,chip,-5.014+i*.211,T,2.112,.2,.292,.129);
   k.box("oak",-4.806,T,2.243,.683,.123,.046,{tint:C.pine,lm:6,bevel:.003});

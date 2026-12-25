@@ -54,6 +54,35 @@ export function landmarks(b: Build, cut: Build, W: Wire[], pc: boolean) {
   // the water tower
   { const [x, z] = TANK, y = H(x, z), c: RGB = [0.62, 0.74, 0.76]; for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.283; b.bar([x + Math.cos(a) * 2.9, y - 0.2, z + Math.sin(a) * 2.9], [x + Math.cos(a) * 2.3, y + 13, z + Math.sin(a) * 2.3], 0.17, "slab", WHITE); const e = ((k + 1) / 6) * 6.283; for (const h of [4.3, 8.6]) b.bar([x + Math.cos(a) * 2.7, y + h, z + Math.sin(a) * 2.7], [x + Math.cos(e) * 2.7, y + h, z + Math.sin(e) * 2.7], 0.1, "slab", WHITE); } b.lathe(x, y + 13, z, [[0.3, -0.6], [2.6, 0], [3.4, 0.7], [3.5, 3.6], [3.1, 4.4], [1.4, 5.1], [0.3, 5.3], [0, 5.35]], pc ? 18 : 12, "plaster", c); b.bar([x, y, z], [x, y + 13, z], 0.16, "plaster", c, 6); b.quad([x - 1.8, y + 14.6, z - 3.56], [x - 1.8, y + 14.6, z - 3.56], [x - 1.8, y + 14.6, z - 3.56], [x - 1.8, y + 14.6, z - 3.56], "plaster", c); }
   // boulders between the coast road and the water
-  { const r = rng(5150); for (let x = 184; x < 300; x += 0.9 + r() * 0.9) { const s = shoreAt(x), z = Math.max(s - 0.4, x < 256 ? -73 : s) + (r() - 0.6) * 1.6, k = 0.45 + r() * 0.65, a = r() * 6.28; if (x > 262 && r() < (x - 262) / 34) continue; const y = -0.4 + r() * 0.15, near = pc && x < 236, n = near ? 9 : 6, ph = r() * 9, c: RGB = mul([0.66, 0.62, 0.55], 0.7 + r() * 0.45), lump = (t: number, h: number) => 1 + 0.2 * Math.sin(t * 2 + ph) + 0.12 * Math.sin(t * 3 + ph * 2.3 + h * 3) + 0.07 * Math.sin(t * 5 - ph + h * 5), rows = (near ? [[-0.2, 1], [0.2, 1.08], [0.6, 0.98], [0.92, 0.72], [1.1, 0.36], [1.14, 0.02]] : [[-0.2, 1], [0.5, 1.02], [0.95, 0.6], [1.1, 0.02]]).map(([h, w]) => Array.from({ length: n }, (_, i): V3 => { const t = -(i / n) * 6.283 + a, g = lump(t, h); return [x + Math.cos(t) * k * w * g, y + h * k * (0.8 + 0.2 * lump(t + 2, h)), z + Math.sin(t) * k * w * g * 0.85]; })); const from = b.P.length / 3; for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) b.quad(rows[j - 1][i], rows[j - 1][(i + 1) % n], rows[j][(i + 1) % n], rows[j][i], "slab", c, [0.45 + (j / rows.length) * 0.5, 0.55 + (j / rows.length) * 0.45]); b.smooth(from); } }
+  // The cut by Sproutly has rough split granite in small piles, with
+  // the broad bedding planes exposed above the water.
+  const stone=rng(815);
+  for(const [start,end] of [[139,143],[144.3,149.5],[154.2,158.6],[159.6,167],[173,182.4]]) {
+    for(let x=start;x<end;x+=.62+stone()*1.08) {
+      const size=.52+stone()*.71, depth=.39+stone()*.47;
+      const z=Math.min(-72.34,shoreAt(x)+.37)-depth-stone()*.51;
+      const high=.11+stone()*.46, tilt=(stone()-.5)*.37, a=stone()*6.28;
+      const c=mul(stone()<.35?[.61,.53,.44]:[.42,.45,.48],.62+stone()*.53);
+      const ring=Array.from({length:6},(_,i)=>{
+        const t=a-i*Math.PI/3, u=Math.cos(t)*(.79+.29*stone()), v=Math.sin(t);
+        const point=(k:number,h:number):V3=>[x+size*u*k,h,z+depth*v*k];
+        return [point(1,-.5),point(.91,high+.11*v+tilt*u-.14),point(.51+stone()*.27,high+tilt*u)];
+      });
+      for(let j=0;j<2;j++) for(let i=0;i<6;i++) {
+        const p=ring[i],q=ring[(i+1)%6];
+        b.quad(p[j],q[j],q[j+1],p[j+1],"slab",c,j?[.81,1]:[.33,.81]);
+      }
+      const top=ring.map(row=>row[2]);
+      for(const i of [1,3]) b.quad(top[0],top[i],top[i+1],top[i+2],"slab",c);
+    }
+  }
+  {
+    const r=rng(5150);
+    for(let x=184;x<300;x+=.9+r()*.9) {
+      const s=shoreAt(x), z=Math.max(s-.4,x<256?-73:s)+(r()-.6)*1.6;
+      const k=.45+r()*.65, a=r()*6.28;
+      if (x > 262 && r() < (x - 262) / 34) continue; const y = -0.4 + r() * 0.15, near = pc && x < 236, n = near ? 9 : 6, ph = r() * 9, c: RGB = mul([0.66, 0.62, 0.55], 0.7 + r() * 0.45), lump = (t: number, h: number) => 1 + 0.2 * Math.sin(t * 2 + ph) + 0.12 * Math.sin(t * 3 + ph * 2.3 + h * 3) + 0.07 * Math.sin(t * 5 - ph + h * 5), rows = (near ? [[-0.2, 1], [0.2, 1.08], [0.6, 0.98], [0.92, 0.72], [1.1, 0.36], [1.14, 0.02]] : [[-0.2, 1], [0.5, 1.02], [0.95, 0.6], [1.1, 0.02]]).map(([h, w]) => Array.from({ length: n }, (_, i): V3 => { const t = -(i / n) * 6.283 + a, g = lump(t, h); return [x + Math.cos(t) * k * w * g, y + h * k * (0.8 + 0.2 * lump(t + 2, h)), z + Math.sin(t) * k * w * g * 0.85]; })); const from = b.P.length / 3; for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) b.quad(rows[j - 1][i], rows[j - 1][(i + 1) % n], rows[j][(i + 1) % n], rows[j][i], "slab", c, [0.45 + (j / rows.length) * 0.5, 0.55 + (j / rows.length) * 0.45]); b.smooth(from);
+    }
+  }
   void APRON; void clear;
 }

@@ -1,5 +1,6 @@
 import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { hex, mul, PANES } from "@/game/real/street";
+import { SIGNS } from "@/game/real/town/parts";
 import type { Lot } from "@/game/real/town/plan";
 import { PAINT as P, door, front, sign, wallLamp, type Opening } from "./house";
 import { beds } from "./planting";
@@ -135,6 +136,27 @@ function marketBay(k:Kit,x:number,w:number,entry:boolean) {
     i===0?"pumpkin":i===1?"golden":i===-2?"squash":"apple",r);
 }
 
+// Two apple bushels between the front tubs. Keep the fruit inside the top hoop.
+function bushel(k:Kit,x:number,z:number,gold:boolean) {
+  const r=rng(gold?864:216), staves=hex(gold?"#bb905f":"#b98a53");
+  const fruit=gold?["#bf992d","#d8b640","#af942e"]:["#b93422","#8c201e","#c84a22"];
+  const hoop=hex(gold?"#493c32":"#6b3225");
+  k.at(x,-.003,z,0,()=>{
+    k.lathe("wood",0,0,0,[[.168,0],[.218,.33],[.207,.346],[.195,.299],[0,.299]],16,{tint:staves,lm:3,rot:true});
+    for(const h of [.027,.189,.313]) {
+      const a=.172+h*.15;
+      k.lathe("trim",0,0,0,[[a-.007,h],[a,h],[a+.004,h+.024],[a-.006,h+.024]],16,{tint:hoop,lm:2});
+    }
+    for(const [count,radius] of [[10,.151],[5,.076],[1,0]]) for(let i=0;i<count;i++) {
+      const a=i*2*Math.PI/count+.29;
+      const u=radius*Math.cos(a),v=radius*Math.sin(a),h=.293+.009*r();
+      k.lathe("gloss",u,h,v,[[.021,0],[.042,.029],[.043,.056],[.033,.079],[0,.072]],7,
+        {tint:hex(fruit[Math.floor(r()*3)]),lm:1,fine:true});
+      k.tube("wood",[[u,h+.071,v],[u+.006,h+.091,v-.007]],.003,4,{tint:hoop,lm:1,fine:true,pc:true});
+    }
+  });
+}
+
 export function harborMarket(k:Kit,b:Lot) {
   const {w,d,h,door:x}=b;
   const bays=[{x:3.4,w:4.4},{x,w:4.6},{x:15.6,w:4.4}];
@@ -147,16 +169,18 @@ export function harborMarket(k:Kit,b:Lot) {
   });
   k.at(w,0,-d,Math.PI,()=>front(k,w,h,[painting("schoonerPaint",15,.9,6,2.85)],{...brick,brackets:false}));
   k.rect("slate",[0,h,0],[w,0,0],[0,0,-d],{lm:2});
-  // The return walls and oak ceiling enclose the original recess.
-  k.rect("paving",[.4,-.002,0],[18.2,0,0],[0,0,-5.5],{lm:7,noCast:true});
-  k.rect("wood",[.4,4.6,-5.5],[18.2,0,0],[0,0,5.5],{lm:4,tint:hex("#a7825d")});
-  for(const [a,dir] of [[.4,1],[18.6,-1]]) k.rect("redbrick",[a,0,0],[0,0,-5.5],[0,4.6,0],{lm:5,flip:dir<0});
+  // Pale boarded ceiling and reflected light in the recessed aisle.
+  const bounce:V3=[1.78,1.71,1.62];
+  k.rect("paving",[.4,-.002,0],[18.2,0,0],[0,0,-5.5],{lm:7,noCast:true,lift:bounce});
+  k.rect("clapboard",[.4,4.6,-5.5],[18.2,0,0],[0,0,5.5],{lm:4,tint:hex("#ede1c5"),lift:bounce});
+  for(const [a,dir] of [[.4,1],[18.6,-1]]) k.rect("redbrick",[a,0,0],[0,0,-5.5],[0,4.6,0],{lm:5,flip:dir<0,lift:bounce});
   k.at(19,0,-.45,Math.PI,()=>front(k,w,4.6,bays.map(a=>({x:w-a.x,w:a.w,y:0,h:4.07})),{...brick,base:0,eaves:false}));
   for(let j=0;j<13;j++) k.box("wood",.63+j*1.48,4.446,-2.974,.111,.154,5.05,{lm:2,tint:hex("#694b34"),skip:"tns"});
-  k.at(.4,0,-5.5,0,()=>front(k,18.2,4.6,[glazed(9.1,2.61,3.182,P.pine,P.white)],{paint:"#cabca0",base:.535,eaves:false}));
-  for(const a of [3.4,6.45,9.5,12.55,15.6]) pendant(k,a,2.68,-1.286,4.6);
+  k.at(.4,0,-5.5,0,()=>k.with({lift:bounce},()=>front(k,18.2,4.6,[glazed(9.1,2.61,3.182,P.pine,P.white)],{paint:"#edddbe",base:.535,eaves:false})));
+  for(const a of [3.4,6.45,12.55,15.6]) pendant(k,a,2.68,-1.286,4.6);
+  for(const a of [7.6,11.4]) pendant(k,a,2.96,-4.615,4.6);
   for(const a of [3.4,15.6]) {
-    shelf(k,a,.538,-5.326,4.75,Math.round(a),5);
+    k.with({lift:bounce},()=>shelf(k,a,.538,-5.326,4.75,Math.round(a),5));
     k.box("trim",a,0,-5.054,4.83,.527,.892,{tint:pine,lm:4});
     pendant(k,a,2.79,-3.925,4.6);
   }
@@ -173,6 +197,8 @@ export function harborMarket(k:Kit,b:Lot) {
   }
   // The paving in front is five millimetres lower than the square. Fit a foot under each tub.
   for(const [x,z,,size] of planters) k.lathe("steel",x,-.003,z,[[.239*size,0],[.239*size,.005]],16,{lm:1,tint:ink});
+  bushel(k,6.232,.482,false);
+  bushel(k,6.742,.617,true);
   shoppingCart(k,3.528,.422,.026);
   shoppingCart(k,3.586,1.415,-.078);
 }
@@ -231,6 +257,10 @@ export function cornerPocket(k:Kit,b:Lot) {
     {...brick,eaves:P.pine});
   for(const dir of [-1,1]) k.at(dir===1?w:0,0,dir===1?0:-d,dir*Math.PI/2,()=>{
     front(k,d,h,dir>0?[]:[taproom(1.38,1.38,1.43,1.22),taproom(9.44,1.21,1.43,1.22)],{...brick,brackets:false,eaves:P.green});
+    if(dir>0) {
+      sign(k,5.3,1.609,4.05,.867,"BILLIARDS",P.pine,P.gilt,.084);
+      wallLamp(k,5.3,2.81);
+    }
   });
   k.at(w,0,-d,Math.PI,()=>front(k,w,h,[painting("harborPaint",6.1,2.25,3.8,2.4)],{...brick,eaves:P.green,brackets:false}));
   k.rect("slate",[0,h,0],[w,0,0],[0,0,-d],{lm:2});
@@ -249,4 +279,7 @@ export function cornerPocket(k:Kit,b:Lot) {
   for(const a of [2.68,8.32]) wallLamp(k,a,4.181);
   wallLamp(k,4.96,2.469,true);
   sign(k,8.831,1.426,.338,.369,"OPEN",P.wine,P.cream,.11);
+  k.box("trim",8.831,.849,.092,.331,.424,.016,{tint:ink,lm:3,skip:"n"});
+  SIGNS.push({...k.place([8.831,1.061,.103]),w:.296,h:.378,text:"Pool League",sub:"Friday nights",
+    bg:"#fbf3df",fg:P.pine,edge:P.cream,font:"serif"});
 }

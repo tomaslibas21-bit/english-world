@@ -49,7 +49,7 @@ export function boatHouse(k:Kit){
   k.box("trim",0,3.221,2.278,.66,.54,.085,{lm:3,tint:white});
   k.box("louver",0,3.273,2.33,.532,.431,.028,{lm:2,tint:navy});
   sign(k,0,2.408,3.67,.546,"Harbor Kayaks",P.navy,P.white,2.399);
-  board(k,0,.26,2.69,.404,{text:"Rentals & Lessons",font:"serif",bg:P.cream,fg:P.navy,edge:P.white},2.023);
+  board(k,0,.26,2.69,.404,{text:"Rentals & Lessons",font:"serif",bg:P.navy,fg:P.cream,edge:P.blue},2.023);
   floats(k,-1.546,2.529,2.358,2);
   // Bow out on the inland wall. The two lower racks carry the kayaks.
   k.at(-.105,1.956,-2.555,0,()=>dory(k,white),.735);
@@ -76,9 +76,9 @@ export function toursHut(k:Kit){
     }
     k.box("trim",0,2.327,.892,2.38,.223,.139,{tint:white,lm:3,skip:""});
     k.at(1.275,0,.95,Math.PI/2,()=>gable(k,1.9,2.55,2.546,1.018,{mat:"clapboard",paint:"#7b928d",roof:"cedar",over:.33}));
-    sign(k,0,2.246,2.42,.477,"Harbor Tours",P.navy,P.white,1.014);
-    sign(k,0,.326,2.084,.47,"Whale Watching",P.white,P.navy,1.018);
-    k.at(0,0,0,Math.PI,()=>sign(k,0,1.723,2.4,.309,"Whale Watching · Harbor Tours",P.navy,P.white,.976));
+    sign(k,0,2.246,2.42,.477,"Harbor Tours",P.pine,P.white,1.014);
+    sign(k,0,.326,2.084,.47,"Whale Watching",P.cream,P.pine,1.018);
+    k.at(0,0,0,Math.PI,()=>sign(k,0,1.723,2.4,.309,"Whale Watching · Harbor Tours",P.pine,P.white,.976));
     // The flukes on the gable and a board of departure times inside.
     k.poly("trim",[0,2.778,.981],[1,0,0],[0,1,0],
       [[-.052,0],[-.081,.098],[-.218,.18],[-.421,.251],[-.466,.365],[-.28,.323],[-.099,.302],[0,.218],[.099,.302],[.28,.323],[.466,.365],[.421,.251],[.218,.18],[.081,.098],[.052,0]],[],{tint:white,lm:3});

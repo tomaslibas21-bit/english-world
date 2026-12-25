@@ -27,7 +27,7 @@ export const market: RoomSpec = {
     const front=[2,15.6].map(x=>({x,y:.95,w:4.4,h:2.75}));
     const back=[1.4,5.1,18.16].map(x=>({x,y:2.692,w:2.66,h:1.55}));
     const side=[.9,4.6,8.3,12].map(x=>({x,y:2.655,w:2.5,h:1.515}));
-    const finish={mat:"beadboard",tint:C.chalk,top:EAVE,dado:{h:1.42,mat:"beadboard",tint:C.fir,rail:mul(C.fir,.82)},skirt:{h:.16,tint:C.fir},crown:null};
+    const finish={mat:"paintedBrick",tint:hex("#dbd3bc"),top:EAVE,dado:{h:1.42,mat:"beadboard",tint:C.fir,rail:mul(C.fir,.82)},skirt:{h:.16,tint:C.fir},crown:null};
     wall(R,"back",back,finish); wall(R,"front",[inn,...front],finish);
     for(const s of ["left","right"] as const) {
       wall(R,s,side,finish);
@@ -35,7 +35,7 @@ export const market: RoomSpec = {
     }
     for(const q of front) sash(R,"front",q,{pairs:3});
     for(const q of back) sash(R,"back",q,{pairs:2});
-    floor(R,"ceramic",{tint:hex("#d9d4c8")});
+    floor(R,"ceramic",{tint:hex("#bebbb1")});
     roof(R);
     lanes(R); aisles(R); farm(R); entranceServices(R); lunch(R);
     R.wall("front",()=>{exitSign(R,11,3.32,{w:.63});extinguisher(R,7.35,{y:.57});});

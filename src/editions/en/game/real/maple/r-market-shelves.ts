@@ -35,7 +35,7 @@ function print(item: Item): Draw {
     g.fillStyle=ink;g.fillRect(w*.427,h*.23,w*.146,h*.044);
     g.fillStyle="#342a24";g.fillRect(w*.445,h*.116,w*.11,h*.056);
     g.textBaseline="middle";g.textAlign="center";g.fillStyle=ink;
-    fit(g,name,w*.5,h*.54,item==="red"||item==="white"?.748:.92,h*.265,SERIF,"700");
+    fit(g,name,w*.5,h*.54,w*(item==="red"||item==="white"?.748:.92),h*.265,SERIF,"700");
     fit(g,sub,w*.5,h*.775,w*.88,h*.108,SANS,"900");
   };
 }
@@ -73,9 +73,10 @@ function row(R:RoomSet,x:number,y:number,z:number,w:number,item:Item,seed:number
   for (let i=0;i<n;i++) {
     const X=x+(i-(n-1)*.5)*w/n, Z=z-q()*.019-(q()<.117?.079:0);
     const alt=(Math.floor(i/4)+seed)%2;
+    const start=k.pieces.length;
     switch(item) {
       case "milk": case "skim": gallon(R,X,y,Z,item);break;
-      case "red": case "white": case "beer": wine(R,X,y,Z,item);break;
+      case "red": case "white": case "beer": k.with({pc:(i+seed*3)%7<2},()=>wine(R,X,y,Z,item));break;
       case "water": {
         const h=alt?.269:.288;
         k.lathe("gloss",X,y,Z,[[.045,0],[.045,.17],[.04,.189],[.016,h-.046],[.016,h-.015]],8,{tint:hex(alt?"#a8c7d7":"#699ba4"),lm:5});
@@ -109,6 +110,10 @@ function row(R:RoomSet,x:number,y:number,z:number,w:number,item:Item,seed:number
         else boxed(k,boxes[box],X,y,Z,step-.015,item==="tea"?.197:.282,.102);
       }
     }
+    // Leave occasional gaps between the dense runs of cartons and bottles on mobile.
+    if(n>=5 && (i+seed*3)%4===1 && !["red","white","beer"].includes(item)) {
+      for(const p of k.pieces.slice(start)) p.o.pc=true;
+    }
   }
   const [name,,,cost] = stock[item];
   for (const s of [-1,1]) price(R,x+s*w*.268,y-.023,z+.131,name,cost,.172,.042);
@@ -129,7 +134,8 @@ function shelves(R:RoomSet,x:number,y:number,z:number,w:number,bays:Item[][],col
         const Y=.159+j*.36;
         k.box("brushed",X,Y-.049,.018,L-.041,.049,D-.048,{lm:7,tint:cold?metal:C.putty,skip:""});
         k.box("lacquer",X,Y-.048,D/2+.003,L-.043,.047,.018,{tint:dark,lm:6,skip:"n"});
-        row(R,X,Y,D/2-.117,L-.073,item,i*7+j);
+        // The recessed stock gets its contact shade from the bake. The shelving casts the sun shadow.
+        k.with({noCast:true},()=>row(R,X,Y,D/2-.117,L-.073,item,i*7+j));
       });
       if(!cold) return;
       // Ribbed kick plate below each glass door.

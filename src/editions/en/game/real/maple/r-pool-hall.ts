@@ -69,12 +69,30 @@ function stock(R:RoomSet,x:number,y:number,z:number,r:number,h:number,i:number,a
   const pic=R.pic(.13,.105,(g,w,h)=>{
     g.fillStyle=paper[i];g.fillRect(0,0,w,h);
     g.strokeStyle=g.fillStyle=ink;g.lineWidth=.024*h;g.strokeRect(.04*w,.046*h,.92*w,.91*h);
-    g.textBaseline="middle";g.textAlign="center";g.font="bold "+h*.219+"px "+SERIF;
-    g.fillText(names[i],w*.5,h*.655,w*.79);g.lineWidth=.022*h;
-    g.beginPath();g.arc(w*.5,h*.319,h*.143,0,Math.PI*2);g.stroke();
-    g.beginPath();g.moveTo(w*.384,h*.322);g.quadraticCurveTo(w*.464,h*.241,w*.5,h*.33);
-    g.quadraticCurveTo(w*.575,h*.414,w*.619,h*.322);g.stroke();
-  },900,"pocket"+i);
+    g.textBaseline="middle";g.textAlign="center";
+    g.font="bold "+h*.221+"px "+SERIF;
+    g.fillText(names[i],w*.5,h*.648,w*.82);
+    g.font="bold "+h*.088+"px Arial";
+    g.fillText(["LIGHTHOUSE","WHARF","ORCHARD","NORTH POINT","NORTH POINT","STILLWATER","STILLWATER","LIGHTHOUSE"][i],w*.5,h*.818,w*.69);
+    g.lineWidth=.024*h;
+    if(i===2){
+      for(const s of [-1,1]){g.beginPath();g.ellipse(.5*w+s*w*.063,h*.348,w*.095,h*.125,s*.4,0,7);g.fill();}
+      g.beginPath();g.ellipse(.57*w,h*.175,.072*w,.035*h,-.47,0,7);g.fill();
+    }else if(i===0||i===7||i===1){
+      g.beginPath();g.moveTo(.44*w,.478*h);g.lineTo(.47*w,.21*h);
+      g.lineTo(.53*w,.21*h);g.lineTo(.56*w,.478*h);g.fill();
+      g.fillRect(.445*w,.175*h,w*.11,h*.028);
+      for(const s of [-1,1]){
+        g.beginPath();g.moveTo((.5+s*.075)*w,.182*h);g.lineTo((.5+s*.245)*w,.145*h);
+        g.lineTo((.5+s*.245)*w,.244*h);g.fill();
+      }
+    }else{
+      for(let j=0;j<3;j++){
+        const y=(.184+j*.109)*h;
+        g.beginPath();g.moveTo(.24*w,y);g.bezierCurveTo(.47*w,y-.14*h,.53*w,y+.14*h,.76*w,y);g.stroke();
+      }
+    }
+  },1370,"pocket"+i);
   k.at(x,y,z,a,()=>{
     k.grid("pic",[h*.152,h*.512].map(u=>Array.from({length:7},(_,j):V3=>{
       // Six panels hold the paper clear of the glass on both phone and desktop.

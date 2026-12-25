@@ -1,4 +1,5 @@
 // Maple Harbor Museum of Art. The harbor collection sits under the round skylights.
+import { terminal } from "../maple/r2-lettering";
 import { CINEMA_TICKETS } from "@/game/cinema/program";
 import type { Spot } from "@/game/real/folk";
 import { type Kit, type V3, rng } from "@/game/real/kit";
@@ -23,7 +24,7 @@ import { caption, collection, exhibit, print } from "../maple/r-museum-art";
 import { keeper } from "../maple/r-museum-bronze";
 import { schooner, lamp, wheel, sextant, rope, port } from "../maple/r-museum-models";
 
-const LIME=hex("#eeeae3"), ASH=hex("#c5c3bb"), OAK=hex("#916746"), WALNUT=hex("#765036"), BRONZE=hex("#382d27"), STONE=hex("#e3ded2"), INDIGO=hex("#233445"), NIGHT="#1f2d3e", GOLD="#dabe81", CORAL=hex("#984031"), SAND=hex("#d9c4a0"), DEEP=hex("#48494d"), CINE=hex("#363c43"), DARK=hex("#3a322b"), P=Math.PI;
+const LIME=hex("#e0e1df"), ASH=hex("#aaaead"), OAK=hex("#916746"), WALNUT=hex("#765036"), BRONZE=hex("#382d27"), STONE=hex("#e3ded2"), INDIGO=hex("#233445"), NIGHT="#1f2d3e", GOLD="#dabe81", CORAL=hex("#984031"), SAND=hex("#d9c4a0"), DEEP=hex("#48494d"), CINE=hex("#363c43"), DARK=hex("#3a322b"), P=Math.PI;
 const H = 6.3, SLOT = -9.15;
 /** The moons in the ceiling: middle and size. */
 const MOONS: [number, number, number][] = [[-2, -2, 1.35], [-7.1, 1.9, 0.85], [3.4, 1.2, 0.95], [0.6, 5.6, 0.6], [-5.2, 6.4, 0.75], [7.6, 5.4, 0.8], [-9.6, -4.6, 0.65], [8.4, -1.8, 0.7]];
@@ -39,12 +40,12 @@ const people: Spot[] = [
 ];
 
 export const museum: RoomSpec = {
-  id: "museum", face: "s", h: H, size: 2048, views: { front: 18, right: 14 }, people, day: 7, exposure: 4.6, outside: 1.6, polish: 0.76,
+  id: "museum", face: "s", h: H, size: 2048, views: { front: 18, right: 14 }, people, day: 7, exposure: 4.6, outside: 1.37, polish: 0.69,
   build(R) {
     collection(R);
     const { k } = R, inn = entrance(R, { w: 2.4, h: 2.8, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3634") }), front: Hole[] = [{ x: 11.3, y: 3.05, w: 3.4, h: 2.3 }, { x: 13 - 8.2, y: 0.5, w: 4.2, h: 4.85 }, { x: 13 + 3.6, y: 0.5, w: 4.2, h: 4.85 }], right: Hole[] = [{ x: 3.2, y: 4.3, w: 5.2, h: 1.35 }], up: Hole = { x: 24.05, y: 3.92, w: 1.7, h: 2.1, blind: 1.3 };
     const L = { mat:"plaster", tint:LIME, dado:{mat:"beadboard",h:.89,tint:ASH,rail:ASH}, skirt:{h:.16,tint:ASH,mat:"lacquer"}, crown:ASH,lm:9 }; wall(R, "front", [inn, ...front], L); wall(R, "right", right, L); wall(R, "left", [], L); wall(R, "back", [up], { ...L, tint: LIME, lm: 10 }); for (const [i, q] of front.entries()) windowIn(R, "front", q, { frame: BRONZE, panes: i ? [3, 3] : [3, 1], sill: i ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: BRONZE, panes: [4, 1] });
-    floor(R, "floorboards", { tint: hex("#a17856"), rot:true, lm:16 }); sky(R); instruments(R); years(R);
+    floor(R, "floorboards", { tint: hex("#876b53"), rot:true, lm:16 }); sky(R); instruments(R); years(R);
     k.with({ off: [2.2, 1.1] }, () => permanent(R)); between(R); ship(R); harbor(R); cinema(R); stairs(R); desk(R); west(R); shop(R); cafe(R);
     // ---- what every public house has: the sign over the way out, extinguishers, the plan, cameras, bins, a mat
     R.wall("front", () => { exitSign(R, 13, 2.925, { w: 0.4 }); extinguisher(R, 10.3); evacuation(R, 15.75, 1.6); }); R.wall("left", () => { extinguisher(R, 19.1); fuseBox(k, 0.9, 1.4, { top: H }); }); for (const [x, z] of [[4.9, 7.4], [-5.2, -7.9], [9.0, 1.9], [-10.8, 2.6]]) camera(k, x, H, z); bin(R, 5.7, 9.45, P, "sorted"); rubberMat(k, -7, 2.5, 2.6, 0.7);
@@ -83,8 +84,16 @@ function permanent(R: RoomSet) {
     caption(R,x,h-.231,-8.99,["The Channel Light","Brass Sextant","Wheel of the Dart","The Cabin Lamp"][i],"Maritime collection",21+i,.38);
   R.wall("back",()=>{
     k.rect("pic", [3.65, 4.096, .004], [10.55,0,0],[0,.84,0],{pic:R.pic(10.55,.84,(g,w,h)=>{
-      g.clearRect(0,0,w,h);g.textAlign="center";g.textBaseline="middle";g.fillStyle="#332820";
-      fit(g,"Maple Harbor Museum of Art",w/2,h*.54,w*.98,h*.87,SERIF,"500");
+      // The backing blocks the patch of unlit plaster behind the lettering.
+      g.fillStyle=NIGHT; g.fillRect(-2,-2,w+4,h+4);
+      g.fillStyle=GOLD;
+      for(const y of [.055,.927]) g.fillRect(.007*w,y*h,.986*w,.014*h);
+      for(const x of [.046,.954]){
+        g.save(); g.translate(w*x,h*.5); g.rotate(P/4);
+        g.fillRect(-h*.077,-h*.077,h*.154,h*.154); g.restore();
+      }
+      g.textAlign="center"; g.textBaseline="middle"; g.fillStyle="#faecc9";
+      fit(g,"Maple Harbor Museum of Art",w/2,h*.525,w*.83,h*.735,SERIF,"500");
     },172),lm:11,noCast:true});
     exhibit(R,3,4.63,2.26,1.38,1.81);exhibit(R,8,8.35,2.57,2.64,1.49);
     exhibit(R,2,12.6,2.34,2.87,1.77);exhibit(R,5,15.67,2.47,2.36,1.41);
@@ -206,23 +215,82 @@ function stairs(R: RoomSet) {
   hang(R, 11.75, 2.72, foot + 0.25, 0, 2.3, 0.66, (g, w, h) => { g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); const r = rng(9); for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(255,235,200,${0.2 + r() * 0.5})`; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 2, 0, 7); g.fill(); } icon(g, "stairs", h * 0.52, h / 2, h * 0.66, GOLD, NIGHT); g.fillStyle = GOLD; g.textBaseline = "middle"; g.textAlign = "left"; fit(g, "The Colors of the Night ↑", h * 1.02, h * 0.36, w - h * 1.2, h * 0.38, SANS, "900"); g.fillStyle = "#f6f0e2"; fit(g, "New exhibition · Upstairs on the right", h * 1.02, h * 0.74, w - h * 1.2, h * 0.24, SANS, "700"); }, H - 0.01, { px: 320, frame: BRONZE });
 }
 
+// Each docked player shows the language of its introduction, in shelf order.
+function guideScreen(index:number):Draw {
+  return (g,w,h)=>{
+    g.fillStyle="#122736"; g.fillRect(0,0,w,h);
+    g.fillStyle="#86b9ad"; g.fillRect(.08*w,.09*h,.18*w,.047*h);
+    g.fillStyle="#c6d9bb"; g.fillRect(.59*w,.09*h,.29*w,.047*h);
+    g.fillStyle="#ffedc5"; g.textBaseline="middle"; g.textAlign="center";
+    fit(g,["EN","ES","FR","DE","ZH","RU","PL"][index],.5*w,.47*h,w*.83,h*.38,SANS,"700");
+    g.fillStyle="#9fccc9";
+    for(let i=0;i<11;i++){
+      const bar=(.035+.13*Math.abs(Math.sin(i*1.72+index)))*h;
+      g.fillRect(w*(.1+.076*i),h*.82-bar/2,w*.038,bar);
+    }
+  };
+}
+
 const plan:Draw=(g,w,h)=>{
-  g.fillStyle="#faf2e2";g.fillRect(0,0,w,h);g.fillStyle=NIGHT;g.textAlign="center";g.textBaseline="middle";
-  fit(g,"Floor Plan",w/2,h*.103,w*.87,h*.116,SERIF,"700");
-  g.strokeStyle="#65523e";g.lineWidth=w*.011;g.strokeRect(w*.06,h*.203,w*.88,h*.623);
-  for(const [text,x,y,width] of [["Elevator",.23,.266,.28],["Stairs",.826,.266,.19],["Galleries",.36,.453,.403],["Cinema",.72,.451,.256],["Tickets",.306,.589,.236],["Restrooms",.21,.69,.266],["Coat Check",.21,.778,.263],["Gift Shop",.781,.659,.256],["Café",.781,.775,.217],["Exit",.49,.78,.14]] as [string,number,number,number][]){
-    g.fillStyle=text==="Tickets"?"#a14b32":"#36505b";g.fillRect(w*(x-width/2),h*(y-.032),w*width,h*.065);
-    g.fillStyle="#fff7de";fit(g,text,x*w,y*h,width*w*.94,.037*h,SANS,"700");
-  }
-  g.fillStyle=NIGHT;fit(g,"2   The Colors of the Night   →",w*.5,h*.912,w*.88,h*.041,SANS,"800");
+  const ink="#304956",clay="#9b412c";
+  g.fillStyle="#faf2df";g.fillRect(0,0,w,h);
+  g.fillStyle=NIGHT;g.textAlign="left";g.textBaseline="middle";
+  fit(g,"Floor Plan",.05*w,.097*h,.54*w,.108*h,SERIF,"bold");
+  g.textAlign="right";g.fillStyle=clay;fit(g,"★  You are here",.94*w,.107*h,.397*w,.054*h,SANS,"700");
+  g.fillStyle="#dfd5ba";g.fillRect(.048*w,h*.172,w*.9,h*.622);
+  const zone=(x:number,y:number,a:number,b:number,color:string,s:string)=>{
+    g.fillStyle=color;g.fillRect(w*x,h*y,w*a,h*b);
+    g.textAlign="center";g.fillStyle="#fff6de";fit(g,s,(x+a/2)*w,(y+b/2+.004)*h,w*(a-.023),h*.052,SANS,"700");
+  };
+  zone(.062,.19,.228,.088,ink,"Elevator");
+  zone(.063,.305,.486,.157,"#43695f","Galleries");
+  zone(.602,.305,.226,.237,ink,"Cinema");
+  zone(.748,.19,.187,.088,ink,"Stairs");
+  zone(.061,.48,.276,.091,clay,"★ Tickets");
+  zone(.061,.586,.261,.083,ink,"Restrooms");
+  zone(.061,.688,.261,.084,ink,"Coat Check");
+  zone(.707,.56,.227,.098,ink,"Gift Shop");
+  zone(.707,.673,.227,.098,ink,"Café");
+  zone(.421,.696,.145,.092,ink,"Exit");
+  // A dotted walk from the desk into the open space in front of the collection.
+  g.fillStyle=clay;
+  for(let i=0;i<8;i++){g.beginPath();g.arc(w*(.358+i*.027),h*.531,h*.009,0,Math.PI*2);g.fill()}
+  for(let i=0;i<5;i++)g.fillRect(.553*w,h*(.293+i*.047),w*.012,h*.023);
+  g.beginPath();g.moveTo(w*.559,h*.218);g.lineTo(w*.528,h*.288);g.lineTo(w*.59,h*.288);g.fill();
+  g.fillStyle=NIGHT;g.fillRect(0,h*.822,w,h*.178);
+  g.fillStyle=GOLD;fit(g,"UPSTAIRS ON THE RIGHT",w*.5,h*.866,w*.9,h*.043,SANS,"700");
+  g.fillStyle="#fff3db";fit(g,"The Colors of the Night",w*.5,h*.942,w*.906,h*.077,SERIF,"700");
 };
 
+// The ticket carries the moon motif from the exhibition upstairs.
+const admit:Draw=(g,w,h)=>{
+  g.fillStyle=NIGHT;g.fillRect(0,0,w,h);
+  const gold="#ebca86",ivory="#fbf4df";
+  g.fillStyle=gold;g.fillRect(.796*w,0,w*.204,h);
+  g.fillStyle=NIGHT;
+  for(let i=0;i<16;i++)g.fillRect(.803*w,h*i/16,w*.005,h*.035);
+  g.textAlign="center";g.textBaseline="middle";
+  fit(g,"No.",w*.903,h*.36,w*.15,h*.101,SERIF,"bold");
+  fit(g,"0518",w*.903,h*.53,w*.157,h*.127,"monospace","bold");
+  g.fillStyle=ivory;
+  fit(g,"Maple Harbor Museum of Art",w*.4,h*.123,w*.718,h*.114,SERIF,"700");
+  fit(g,"Admit One",w*.273,h*.47,w*.47,h*.203,SERIF,"bold");
+  g.fillStyle=gold;g.fillRect(.04*w,.23*h,w*.716,h*.011);
+  fit(g,"VALID TODAY",w*.27,h*.67,w*.415,h*.086,SANS,"700");
+  g.beginPath();g.arc(w*.63,h*.468,h*.163,0,Math.PI*2);g.fill();
+  g.fillStyle=NIGHT;g.beginPath();g.arc(w*.68,h*.415,h*.152,0,Math.PI*2);g.fill();
+  g.fillStyle=gold;
+  for(let i=0;i<5;i++)g.fillRect(w*(.56+.023*Math.sin(i)),h*(.643+.026*i),w*(.125+.034*Math.cos(i)),h*.01);
+  g.fillStyle=ivory;fit(g,"The Colors of the Night",w*.401,h*.889,w*.7,h*.115,SERIF,"italic");
+};
 const rates:Draw=(g,w,h)=>{
   g.fillStyle="#f5ecda";g.fillRect(0,0,w,h);g.fillStyle=NIGHT;g.textBaseline="middle";
   [["Adult","$18"],["Student with ID","$10"],["Senior 65+","$15"],["Under 12","Free"],["Audio guide","$5"]].forEach(([a,b],i)=>{
     const y=h*(.12+i*.19);
-    g.textAlign="left";fit(g,a,w*.053,y,w*.639,h*.124,SANS,"800");
-    g.textAlign="right";fit(g,b,w*.944,y,w*.24,h*.135,SANS,"900");
+    if(i===4){g.fillStyle=NIGHT;g.fillRect(0,h*.785,w,h*.215);g.fillStyle="#f8edd3";}
+    else {g.fillStyle="#b49e78";g.fillRect(w*.05,y+.09*h,w*.90,h*.004);g.fillStyle=NIGHT;}
+    g.textAlign="left";fit(g,a,w*.053,y,w*.64,h*.13,SERIF,"bold");
+    g.textAlign="right";fit(g,b,w*.944,y,w*.24,h*.126,SANS,"700");
   });
 };
 
@@ -230,11 +298,13 @@ function desk(R:RoomSet) {
   const k = R.k, x = -7, z = 3.5, w = 4, d = 1, T = 1.05, F = z + d / 2; k.box("rubber", x, 0, z, w - 0.14, 0.08, d - 0.14, { tint: COAL, lm: 2, skip: "tb" }); k.box("flatPanel", x, 0.08, z, w - 0.02, T - 0.13, d - 0.02, { tint: WALNUT, lm: 12, bevel: 0.02, skip: "b" }); k.box("oak", x, T - 0.05, z, w + 0.06, 0.05, d + 0.06, { tint: OAK, lm: 13, bevel: 0.01, skip: "" }); k.box("glow", x, T - 0.058, F + 0.01, w - 0.2, 0.008, 0.012, { tint: [4.4, 3.3, 2.1], lm: 0.3, skip: "", noCast: true });
   k.box("lacquer", -8.15, 0.13, F + 0.005, 1.6, 0.8, 0.03, { tint: INDIGO, lm: 7, bevel: 0.008, skip: "n" }); k.rect("pic", [-8.92, 0.155, F + 0.0212], [1.54, 0, 0], [0, 0.75, 0], { pic: R.pic(1.54, 0.75, (g, W, H2) => { g.fillStyle = NIGHT; g.fillRect(0, 0, W, H2); const t = "Tickets · Audio Guides".split("·").map((q) => q.trim()); icon(g, "ticket", W * 0.14, H2 * 0.3, H2 * 0.36, GOLD, NIGHT); icon(g, "audio", W * 0.14, H2 * 0.71, H2 * 0.36, GOLD, NIGHT); g.fillStyle = "#fbf6ea"; g.textAlign = "left"; g.textBaseline = "middle"; fit(g, t[0], W * 0.3, H2 * 0.31, W * 0.64, H2 * 0.28, SANS, "900"); fit(g, t[1] ?? "", W * 0.3, H2 * 0.72, W * 0.64, H2 * 0.28, SANS, "900"); }, 340), lm: 11, noCast: true });
   // on top: a screen, the till, prices, the guides on their charger, the cinema's little sign
-  monitor(k, -7.6, T, z - 0.1, P - 0.3, { pic: R.pic(0.5, 0.3, rates, 510, "till"), w: 0.46, h: 0.28 }); till(k, -6.4, T, z - 0.05, P); k.box("oak", -8.5, T, z - 0.02, 0.62, 0.05, 0.3, { tint: mul(OAK, 0.8), lm: 5, bevel: 0.008 }); for (let i = 0; i < 7; i++) { const X = -8.74 + i * 0.08; k.box("lacquer", X, T + 0.05, z + 0.02, 0.05, 0.13, 0.022, { tint: INDIGO, lm: 2, bevel: 0.005 }); k.rect("glow", [X - 0.016, T + 0.115, z + 0.0315], [0.032, 0, 0], [0, 0.04, 0], { tint: [0.5, 0.8, 0.9], lm: 0.2, noCast: true }); } for (let i = 0; i < 2; i++) { const X = -8.95 + i * 0.0, Z = z + 0.28 - i * 0.02; if (i) continue; k.grid("lacquer", [0, 1, 2, 3, 4].map((j) => { const b = (j / 4) * P * 2; return Array.from({ length: 13 }, (_, q): V3 => { const a = (q / 12) * P, r = 0.075 + Math.cos(b) * 0.007; return [X + 0.4 + Math.cos(a) * r, T + 0.05 + Math.sin(a) * r, Z + Math.sin(b) * 0.007]; }); }), { tint: COAL, lm: 2 }); for (const s of [-1, 1]) soft(k, "leather", X + 0.4 + s * 0.072, T, Z, 0.034, 0.075, 0.065, { tint: COAL, lm: 2, e: 0.7, seg: 12, rows: 6 }); }
+  monitor(k, -7.6, T, z - 0.1, P - 0.3, { pic: R.pic(0.5, 0.3, rates, 510, "till"), w: 0.46, h: 0.28 }); till(k, -6.4, T, z - 0.05, P); k.box("oak", -8.5, T, z - 0.02, 0.62, 0.05, 0.3, { tint: mul(OAK, 0.8), lm: 5, bevel: 0.008 }); for (let i = 0; i < 7; i++) { const X = -8.74 + i * 0.08; k.box("lacquer", X, T + 0.05, z + 0.02, 0.05, 0.13, 0.022, { tint: INDIGO, lm: 2, bevel: 0.005 }); k.rect("pic-lit", [X - 0.016, T + 0.115, z + 0.0315], [0.032, 0, 0], [0, 0.04, 0], {
+    pic: R.pic(.032,.04,guideScreen(i),2450), tint:[.32,.37,.38], lm:0.2, noCast:true
+  }); } for (let i = 0; i < 2; i++) { const X = -8.95 + i * 0.0, Z = z + 0.28 - i * 0.02; if (i) continue; k.grid("lacquer", [0, 1, 2, 3, 4].map((j) => { const b = (j / 4) * P * 2; return Array.from({ length: 13 }, (_, q): V3 => { const a = (q / 12) * P, r = 0.075 + Math.cos(b) * 0.007; return [X + 0.4 + Math.cos(a) * r, T + 0.05 + Math.sin(a) * r, Z + Math.sin(b) * 0.007]; }); }), { tint: COAL, lm: 2 }); for (const s of [-1, 1]) soft(k, "leather", X + 0.4 + s * 0.072, T, Z, 0.034, 0.075, 0.065, { tint: COAL, lm: 2, e: 0.7, seg: 12, rows: 6 }); }
   board(k,"oak",[[-7.09,T+.012,z+.374],[-7.09,T+.239,z+.27942]],[1,0,0],.334,.012,{tint:OAK,lm:6});
-  k.grid("pic",[[[-7.25,T+.019,z+.379],[-6.93,T+.019,z+.379]],[[-7.25,T+.235,z+.289],[-6.93,T+.235,z+.289]]],{pic:R.pic(.32,.23,rates,930),lm:8});
+  k.grid("pic",[[[-7.25,T+.019,z+.379],[-6.93,T+.019,z+.379]],[[-7.25,T+.235,z+.289],[-6.93,T+.235,z+.289]]],{pic:R.pic(.32,.23,rates,1150),lm:8});
   k.box("oak",-7.09,T,z+.334,.346,.016,.121,{tint:WALNUT,lm:5,bevel:.003});
-  cardReader(k, -6.103, T, z + 0.24, 0.2); papers(R, -7.958, T, z - 0.282, P + 0.043, 4, { seed: 3, w:.17,h:.235 }); papers(R, -5.7, T, z - 0.25, P - 0.1, 2, { clip: true, seed: 4 }); cup(k, -8.0, T, z + 0.18, hex("#8a4a2c"), { fill: [0.05, 0.022, 0.01], turn: 2 }); k.lathe("oak", -6.65, T, z + 0.33, [[0.035, 0], [0.04, 0.1], [0.036, 0.1], [0.032, 0.01], [0, 0.01]], 12, { tint: OAK, lm: 2 }); for (let i = 0; i < 6; i++) k.tube("lacquer", [[-6.65 + Math.cos(i) * 0.012, T + 0.02, z + 0.33 + Math.sin(i) * 0.012], [-6.65 + Math.cos(i * 1.7) * 0.05, T + 0.17, z + 0.33 + Math.sin(i * 1.7) * 0.05]], 0.0035, 5, { tint: [INDIGO, CORAL, COAL, WHITE][i % 4], lm: 0.6 });
+  terminal(R,"READY",()=>cardReader(k, -6.103, T, z + 0.24, 0.2)); papers(R, -7.958, T, z - 0.282, P + 0.043, 4, { seed: 3, w:.17,h:.235 }); papers(R, -5.7, T, z - 0.25, P - 0.1, 2, { clip: true, seed: 4 }); cup(k, -8.0, T, z + 0.18, hex("#8a4a2c"), { fill: [0.05, 0.022, 0.01], turn: 2 }); k.lathe("oak", -6.65, T, z + 0.33, [[0.035, 0], [0.04, 0.1], [0.036, 0.1], [0.032, 0.01], [0, 0.01]], 12, { tint: OAK, lm: 2 }); for (let i = 0; i < 6; i++) k.tube("lacquer", [[-6.65 + Math.cos(i) * 0.012, T + 0.02, z + 0.33 + Math.sin(i) * 0.012], [-6.65 + Math.cos(i * 1.7) * 0.05, T + 0.17, z + 0.33 + Math.sin(i * 1.7) * 0.05]], 0.0035, 5, { tint: [INDIGO, CORAL, COAL, WHITE][i % 4], lm: 0.6 });
   k.box("oak", CINEMA_TICKETS.x, T, CINEMA_TICKETS.signZ - 0.02, 1.08, 0.27, 0.05, { tint: hex("#49362c"), lm: 5, bevel: 0.008 }); k.rect("pic", [CINEMA_TICKETS.x - 0.52, T + 0.02, CINEMA_TICKETS.signZ + 0.0062], [1.04, 0, 0], [0, 0.23, 0], { pic: R.pic(1.04, 0.23, (g, W, H2) => { g.fillStyle = "#49362c"; g.fillRect(0, 0, W, H2); icon(g, "ticket", H2 * 0.62, H2 / 2, H2 * 0.72, GOLD, "#49362c"); g.fillStyle = "#fff3da"; g.textAlign = "left"; g.textBaseline = "middle"; fit(g, "Cinema", H2 * 1.24, H2 * 0.55, W - H2 * 1.45, H2 * 0.56, SANS, "900"); }, 380), lm: 9, noCast: true }); posy(k, -6.72, T, z - 0.2, ASH, hex("#f0c98a"), 4, 1.3); for (let i = 0; i < 3; i++) k.box("linen", -5.421 + i * 0.015, T + i * 0.004, z - 0.1, 0.11, 0.004, 0.21, { tint: [WHITE, INDIGO, SAND][i], lm: 2 });
   // A shaded reading lamp behind the sign, turned towards the ticket rack.
   k.at(-5.385,T,3.708,0,()=>{
@@ -256,12 +326,12 @@ function desk(R:RoomSet) {
   k.at(-7.523,T,3.818,-.08,()=>{
     k.box("oak",0,0,0,.324,.032,.24,{tint:WALNUT,lm:6});
     k.box("paper",0,.032,0,.285,.017,.217,{tint:STONE,lm:6});
-    k.rect("pic",[-.139,.0496,.107],[.278,0,0],[0,0,-.214],{pic:R.pic(.278,.214,plan,1060,"floor-plan"),lm:6,noCast:true});
+    k.rect("pic",[-.139,.0496,.107],[.278,0,0],[0,0,-.214],{pic:R.pic(.278,.214,plan,1530,"floor-plan"),lm:6,noCast:true});
   });
   for(let i=0;i<3;i++){
     k.box("paper",-6.405,T+.004*i,z+.253,.208,.004,.119,{tint:STONE,lm:5});
   }
-  k.rect("pic",[-6.508,T+.0125,z+.311],[.206,0,0],[0,0,-.117],{pic:R.pic(.206,.117,plaque("Admit One · Today",NIGHT,"#fdf1d9",{font:SERIF}),1060),lm:6,noCast:true});
+  k.rect("pic",[-6.508,T+.0125,z+.311],[.206,0,0],[0,0,-.117],{pic:R.pic(.206,.117,admit,1650),lm:6,noCast:true});
   k.at(-5.17,T,3.493,P/2-.104,()=>{
     k.box("oak",0,0,0,.574,.258,.085,{tint:WALNUT,lm:6,bevel:.008});
     k.rect("pic",[-.278,.012,.043],[.556,0,0],[0,.234,0],{pic:R.pic(.556,.234,plaque("Tickets","#382b24","#ead5a9",{font:SERIF,size:.63,border:"#c99a58"}),520),lm:9,noCast:true});

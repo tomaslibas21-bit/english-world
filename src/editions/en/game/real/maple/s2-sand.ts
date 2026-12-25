@@ -7,7 +7,8 @@ const oak = hex("#a07a54"), ivory = hex("#f4eddc"), brass = hex(P.brass);
 
 // The canvas dips between the ribs. The last cream band turns down over the ends.
 function umbrella(k:Kit, seed:number) {
-  const h=2.57+(seed%3)*.035, r=1.448, blue=hex(["#29496c","#374966","#466483"][seed%3]);
+  const h=2.57+(seed%3)*.035, r=1.448;
+  const cut=seed%4, blue=hex(["#29496c","#537982","#374966","#607c97"][cut]);
   k.lathe("wood",0,-.08,0,[[.036,0],[.036,h+.12]],10,{rot:true,tint:oak,lm:3});
   k.lathe("lampBrass",0,h-.05,0,[[.073,0],[.072,.061],[.044,.074],[.065,.123],[.051,.174],[0,.204]],10,{tint:brass,lm:2});
   k.lathe("steel",0,h-.75,0,[[.037,0],[.064,.023],[.064,.088],[.037,.105]],8,{tint:brass,lm:1});
@@ -27,7 +28,9 @@ function umbrella(k:Kit, seed:number) {
   for(let n=0;n<8;n++){
     const row=(d:number,fall=0)=>Array.from({length:5},(_,i)=>rib(n*4+i,d,fall*(.55+.45*Math.sin(i*Math.PI/4))));
     for(let i=1;i<rings.length;i++) {
-      k.grid("buntingCloth",[row(rings[i-1]),row(rings[i])],{tint:i%2?ivory:blue,lm:4});
+      const stripe=cut===0 ? i%2===0 : cut===1 ? n%2===0 :
+        cut===2 ? i===2 || i===6 || i===7 : i<=5 || i===8;
+      k.grid("buntingCloth",[row(rings[i-1]),row(rings[i])],{tint:stripe?blue:ivory,lm:4});
     }
     k.grid("buntingCloth",[row(1),row(1,.125)],{tint:ivory,lm:3});
     const p=(d:number)=>rib(n*4,d,.02);
@@ -79,12 +82,15 @@ function recliner(k:Kit,seed:number){
     const x=s*.313;
     plank(k,[x,.249,-.536],[x,.028,1.311],.067,.106,c);
     k.box("drift",x,-.051,-.421,.061,.361,.089,{lm:2,tint:u(2)});
-    k.box("drift",x,.015,.142,.061,.552,.089,{lm:2,tint:u(3)});
-    plank(k,[x,.05,1.021],[x,.588,.991],.056,.086,u(1));
+    // The feet rest at different levels on the slope. Keep the arms and seat fixed.
+    k.box("drift",x,-.044,.142,.061,.611,.089,{lm:2,tint:u(3)});
+    plank(k,[x,-.014,1.024],[x,.588,.991],.056,.086,u(1));
     k.box("drift",s*.36,.562,.524,.156,.04,1.014,{lm:4,tint:u(4),skip:"",bevel:.007});
     k.box("drift",x,.216,.124,.06,.105,1.313,{lm:3,tint:c,skip:""});
   }
-  for(let i=0;i<13;i++) k.box("drift",0,.306,-.502+i*.093,.574,.029,.087,{lm:3,tint:u(i),skip:""});
+  k.box("trim",0,.233,-.51,.573,.073,.06,{tint:hex(seed%2?P.blue:P.white),lm:2,skip:"t"});
+  for(let i=0;i<13;i++) k.box("drift",0,.306,-.502+i*.093,.574,.029,.087,
+    {lm:3,tint:u(i),skip:"",off:[i*.181,seed*.39]});
   for(const [y,z] of [[.25,.693],[.414,.992]]) k.box("drift",0,y,z,.657,.081,.067,{lm:2,tint:c,skip:""});
   for(let i=-3;i<=3;i++){
     const t=1.09-.023*i*i;

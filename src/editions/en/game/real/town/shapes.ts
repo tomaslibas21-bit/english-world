@@ -11,6 +11,7 @@ import { ZONES, groundY, type Kits, type Zone } from "@/game/real/town/ground";
 import { RIPPLES, written, type Written } from "@/game/real/town/lists";
 import { dressWindows } from "@/game/real/town/panes";
 import { POINTS, ripples } from "@/game/real/town/ripples";
+import { distantTrim } from "../maple/s8-distance";
 
 /** One mesh to be: a material, a part of town, a square of `CELL` metres. */
 export interface Lump { z: Zone; name: string; /** its material's name */ mat: string; /** name, numbers, how many a point, 0 to 1, half as long (16 bits) */ at: [string, THREE.TypedArray, number, boolean, boolean][]; x: THREE.TypedArray; lists?: [number, number][]; range: [number, number]; /** how large it is: middle and radius */ ball: [number, number, number, number]; cast: boolean; fine: boolean; sq: Squares | null }
@@ -21,10 +22,22 @@ const CELL = 48;
 export function townShapes(tier: Tier, thrift: boolean): Town {
   const K = buildTown(), all = Object.values(K), phone = tier === "phone", view = new View(all), stands = touches(all.flatMap((k) => k.pieces), groundY).filter((t) => t[0] > -112), stat: Record<string, unknown> = {}, lumps: Lump[] = [];
   const packed = ZONES.map((z) => K[z].pack(2048)); openWest(K); openFar(K); const g = new THREE.Group(), plain = new Map<string, THREE.Material>(), mat = (n: string) => { let m = plain.get(n); if (!m) plain.set(n, (m = new THREE.MeshBasicMaterial({ name: n }))); return m; }, of = new Map<THREE.Object3D, Zone>();
-  // Use the smaller squares along Main Street on both tiers. Omit pieces hidden by a house even on a long view.
+  // Keep the 12 m visibility tests on both sides of Main Street and Oak Avenue,
+  // including when the page builds the town without the worker. Pack full
+  // surfaces first so that simplifying curves on phones retains their light.
   ZONES.forEach((z, i) => {
-    const main = z==="west" || z==="centre";
-    const q = K[z].build(mat, 2048, CELL, phone, false, thrift || main, phone || main);
+    const inland = z !== "beach";
+    const lean = phone && (z === "east" || z === "south");
+    const q = K[z].build(mat, 2048, CELL, phone, lean, thrift || inland, phone || inland);
+    // At the cab rank a single view takes in the pumps, the rental fleet
+    // and most of Main Street. Switch to the two existing sketches sooner.
+    if (phone) for (const mesh of q.children) {
+      const sq = squaresOf(mesh as THREE.Mesh);
+      if (!sq) continue;
+      if (lean) sq.steps = mesh.userData.fine ? [7, 14] : [14, 36];
+      if (lean && mesh.userData.fine) sq.end = 20;
+      distantTrim(mesh as THREE.Mesh, sq);
+    }
     stat[z] = [K[z].pieces.length, +packed[i].scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; for (const o of q.children.flatMap((o) => (phone && o.userData.fine && !o.userData.squares && (o as THREE.Mesh).geometry.index!.count > 21000 ? cells(o as THREE.Mesh, 22) : [o]))) { of.set(o, z); g.add(o); } if (thrift) K[z].pieces = []; /* (room for the next part) */ });
   dressWindows(g, view); RIPPLES.d = ripples(POINTS[tier]);
   for (const o of g.children as THREE.Mesh[]) { const G = o.geometry; if (thrift) short(G); if (!G.boundingSphere) G.computeBoundingSphere(); const b = G.boundingSphere!, c = b.center; lumps.push({ z: of.get(o)!, name: o.name, mat: (o.material as THREE.Material).name, at: Object.entries(G.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized, !!(a as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute]), x: G.index!.array, lists: G.userData.lists, range: [G.drawRange.start, G.drawRange.count], ball: [c.x, c.y, c.z, b.radius], cast: o.castShadow, fine: !!o.userData.fine, sq: squaresOf(o) }); }

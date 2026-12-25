@@ -10,8 +10,8 @@ const pine="#24493b", charcoal=hex("#26302d"), oak=hex("#936c47");
 const group = [
   ["Leaf ID","Window light","Herb kits","Voice alerts","Pet safe?","Ask a gardener","Winter mode","Plant swap","Care tips"],
   ["Soil tests","Try basil","Sensor v2","Save water","Photo log","Plant names","Light meter","Gift codes","Local farms"],
-  ["Bug reports","Investor slides","Friday at noon","Customer emails","Launch party","Newsletter photo","Cake order","Invite list","Print deck"],
-  ["Budget","Code","Sales","Payroll","Kevin","Ben","Rachel","Party lights","8 AM?"],
+  ["Bug reports","Code","Ben","Customer emails","Sales","Rachel","Print deck","Payroll","8 AM?"],
+  ["Investor slides","Friday at noon","Budget","Launch party","Newsletter photo","Kevin","Cake order","Invite list","Party lights"],
 ];
 const paper=["#ead98d","#ecd8ac","#eeeea4","#eba794","#f2ca8b","#cadb99","#edb392"];
 
@@ -27,15 +27,41 @@ export const notes:Draw=(g,w,h)=>{
   g.beginPath();g.moveTo(w*.502,h*.046);g.lineTo(w*.499,h*.902);g.stroke();
   g.textAlign="center";
   for(let j=0;j<4;j++)for(let i=0;i<9;i++){
-    const t=group[j][i],s=w*.064;
-    const x=(j*.25+.049+(i%3)*.075+(random()-.5)*.009)*w,y=(.265+Math.floor(i/3)*.221+(random()-.5)*.023)*h;
-    g.save();g.translate(x,y);g.rotate((random()-.5)*.113);
+    const t=group[j][i],s=w*(j===3 && i<=1?.068:.052+.01*random());
+    const x=(j*.25+.049+(i%3)*.075+(random()-.5)*(j===3?.005:.015))*w,y=(.265+Math.floor(i/3)*.221+(random()-.5)*.036)*h;
+    // A few ideas have already been taken down. Two marker sketches remain.
+    if(["Voice alerts","Herb kits","Care tips","Sensor v2","Payroll","Sales","8 AM?"].includes(t)){
+      if(t==="Herb kits"||t==="Sensor v2"){
+        g.save();g.translate(x,y);g.scale(s,s);
+        g.strokeStyle="#4a7662";g.lineWidth=.024;
+        if(t==="Sensor v2"){
+          g.rotate(.16);
+          g.beginPath();g.roundRect(-.104,-.172,.208,.324,.045);g.stroke();
+          g.beginPath();g.arc(0,-.076,.042,0,Math.PI*2);g.stroke();
+          for(const q of [-1,1]){
+            g.beginPath();g.moveTo(q*.056,.15);g.lineTo(q*.054,.37);g.stroke();
+          }
+          for(const r of [.19,.276]){
+            g.beginPath();g.arc(0,-.08,r,-2.33,-.82);g.stroke();
+          }
+        }else{
+          g.beginPath();g.moveTo(-.22,.04);g.lineTo(.22,.04);g.lineTo(.15,.35);
+          g.lineTo(-.14,.36);g.closePath();g.moveTo(0,.12);g.lineTo(.04,-.23);g.stroke();
+          for(const q of [-1,1]){
+            g.beginPath();g.ellipse(.135*q,q===1?-.22:-.128,.17,.071,-q*.56,0,7);g.stroke();
+          }
+        }
+        g.restore();
+      }
+      continue;
+    }
+    g.save();g.translate(x,y);g.rotate((random()-.5)*.214);
     g.fillStyle="rgba(66,49,21,.18)";g.fillRect(-s*.5+s*.021,-s*.5+s*.043,s,s);
-    g.fillStyle=paper[Math.floor(random()*paper.length)];g.fillRect(-s/2,-s/2,s,s);
+    g.fillStyle=j===3 && i<2 ? "#f8d266" : j===3 && (i===3||i===4) ? "#c7ddca" : paper[Math.floor(random()*paper.length)];g.fillRect(-s/2,-s/2,s,s);
     g.fillStyle="rgba(255,255,255,.19)";g.fillRect(-s/2,-s/2,s,s*.19);
     g.fillStyle="#293336";const lines=t==="Friday at noon"?["Friday","at noon"]:t.length>9?t.split(/ (?=\S+$)/):[t];
     lines.forEach((v,a)=>fit(g,v,0,s*.276*(a-(lines.length-1)/2),s*.912,s*.25,HAND));
-    if(j===2&&(i===1||i===2)){
+    if(j===3&&i<=1){
       g.strokeStyle="#b03924";g.lineWidth=s*.027;
       g.beginPath();g.moveTo(-.33*s,.307*s);g.lineTo(.34*s,.275*s);g.stroke();
     }else if(j===0&&[1,4,8].includes(i)){
@@ -43,6 +69,10 @@ export const notes:Draw=(g,w,h)=>{
     }
     g.restore();
   }
+  g.lineWidth=h*.006;g.strokeStyle="#a03d26";g.lineCap="round";
+  g.beginPath();g.ellipse(.836*w,.261*h,.088*w,.125*h,-.038,.39,6.73);g.stroke();
+  g.beginPath();g.moveTo(.706*w,.09*h);g.quadraticCurveTo(.74*w,.082*h,.765*w,.15*h);
+  g.lineTo(.747*w,.152*h);g.moveTo(.765*w,.15*h);g.lineTo(.756*w,.113*h);g.stroke();
 };
 
 export const roster:Draw=(g,w,h)=>{
@@ -70,14 +100,19 @@ export const roster:Draw=(g,w,h)=>{
 
 function inbox(heading:string,rows:string[],dark=false):Draw {
   return (g,w,h)=>{
-    g.fillStyle=dark?"#1b2c2a":"#f5f4e9";g.fillRect(0,0,w,h);g.textAlign="left";g.textBaseline="middle";
+    g.fillStyle=dark?"#1b2c2a":"#e4e6dc";g.fillRect(0,0,w,h);g.textAlign="left";g.textBaseline="middle";
+    g.fillStyle="#293b3b";g.fillRect(0,0,w,.085*h);
+    for(let i=0;i<3;i++){g.beginPath();g.arc(.042*w+.03*w*i,.042*h,.014*h,0,7);g.fillStyle=["#cf674c","#e2b14e","#78a66d"][i];g.fill();}
+    g.translate(0,h*.085);g.scale(1,.915);
     g.fillStyle=pine;g.fillRect(0,0,w,h*.227);g.fillStyle="#fbf8e9";
-    fit(g,heading,w*.058,h*.116,w*.888,h*.138,SANS,"800");
+    fit(g,heading,w*.058,h*.116,w*.888,h*.109,SANS,"800");
     rows.forEach((t,i)=>{
       const y=h*(.228+i*.752/rows.length);
-      g.fillStyle=i%2?"#9ea68a22":"#ffffff08";g.fillRect(0,y,w,h*.752/rows.length);
+      g.fillStyle=i%2?"#76916a1c":"#ffffff26";g.fillRect(0,y,w,h*.752/rows.length);
+      g.fillStyle=i===0?"#cc6b3e":"#557868";g.beginPath();
+      g.arc(.059*w,y+h*.38/rows.length,.018*w,0,7);g.fill();
       g.fillStyle=dark?i===0?"#f9b9a2":"#dce2c9":pine;
-      fit(g,t,w*.062,y+h*.38/rows.length,w*.87,h*.422/rows.length,SANS,"700");
+      fit(g,t,w*.105,y+h*.38/rows.length,w*.85,h*.386/rows.length,SANS,"700");
     });
   };
 }
@@ -206,7 +241,7 @@ export function page(R:RoomSet,x:number,y:number,z:number,turn:number,draw:Draw)
   const screen=k.pieces.slice(start).find(p=>p.mat==="glow");
   if(!screen)return;
   const pic=R.pic(.287,.188,draw,1120);
-  screen.mat="pic-lit";screen.o.pic=pic;screen.o.tint=[.47,.5,.5];
+  screen.mat="pic-lit";screen.o.pic=pic;screen.o.tint=[.36,.39,.38];
   screen.uv=screen.st.map((v,i)=>pic[i%2]+v*(pic[i%2+2]-pic[i%2]));
 }
 
@@ -260,7 +295,12 @@ export function kombucha(R:RoomSet,y:number) {
       k.grid("pic",[.119,.179].map(h=>Array.from({length:9},(_,j):[number,number,number]=>{
         const angle=(j-4)*.188;
         return [.108*Math.sin(angle),h,.108*Math.cos(angle)];
-      })),{pic:R.pic(.162,.06,plaque(name,"#fbf2da",pine,{font:SANS,size:.445,wt:"800",worn:.12}),1080),lm:7,noCast:true});
+      })),{pic:R.pic(.162,.06,(g,w,h)=>{
+        g.scale(w/180,h/66);g.fillStyle="#f1e4c4";g.fillRect(0,0,180,66);
+        g.fillStyle=["#843347","#485830","#a45125"][i];g.fillRect(0,0,180,6);g.fillRect(0,60,180,6);
+        g.textBaseline="middle";g.textAlign="center";fit(g,"HARBOR  •  KOMBUCHA",90,18,159,12,SANS,"800");
+        g.fillStyle="#2a332c";fit(g,name,90,42,158,28,"Georgia","bold");
+      },1680),lm:7,noCast:true});
       k.tube("brass",[[0,.054,.096],[0,.054,.143],[0,.035,.149]],.011,8,{tint:hex("#ae8855"),lm:4});
       k.box("lacquer",0,.063,.131,.014,.032,.018,{tint:charcoal,lm:3,bevel:.003});
     });

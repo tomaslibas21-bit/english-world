@@ -8,7 +8,8 @@ import { coastChart } from "../maple/in-art";
 import { harborPainting } from "../maple/in-coast";
 import { muffin, paperCup, mapleSyrup, croissant, cookie } from "../maple/in-food";
 import { asters } from "../maple/in-garden";
-import { way, both, flights, stars, grass, flowers, compass, gull } from "../maple/r-airport";
+import { imprint, terminal } from "../maple/r2-lettering";
+import { bagLabel, passPrint, printerStock, way, both, flights, stars, grass, flowers, compass, gull } from "../maple/r-airport";
 import { BRASS, WHITE, cafeTable, caneChair, cup, drumTable, floorLamp, framed, jar, napkins, plate, posy, pot, rattanChair, shelf, socket, sofa, till } from "@/game/real/rooms/furniture";
 import { bottle, labels } from "@/game/real/rooms/goods";
 import { fern, fig, within } from "@/game/real/rooms/greens";
@@ -44,7 +45,7 @@ const people: Spot[] = [
 ];
 
 export const airport: RoomSpec = {
-  id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 32, right: 26, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.6, deep: 0.1, polish: 0.3,
+  id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 32, right: 26, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.27, deep: 0.06, polish: 0.3,
   build(R) {
     const { k, w, d } = R;
     // ---- the shell
@@ -108,15 +109,15 @@ function ground(R: RoomSet) {
 }
 /** A wall of slats, lower than the room, behind a row of counters. */
 function screenWall(R: RoomSet, x0: number, x1: number, h: number, z = -10.8) {
-  const k = R.k, w = x1 - x0, c = (x0 + x1) / 2, r = rng(9); k.box("lacquer", c, 0, z, w - 0.04, h - 0.05, 0.1, { tint: hex("#393632"), lm: 7, skip: "b" }); k.box("oak", c, h - 0.05, z + 0.02, w, 0.05, 0.22, { tint: OAK, lm: 8, bevel: 0.008, skip: "" }); k.box("marble", c, 0, z + 0.02, w, 0.14, 0.2, { tint: STONE, lm: 6, bevel: 0.01 }); const n = Math.round(w / 0.135); for (let i = 0; i < n; i++) k.box("oak", x0 + (w * (i + 0.5)) / n, 0.14, z + 0.075, 0.06, h - 0.19, 0.05, { tint: mul(OAK, 0.9 + r() * 0.18), lm: 5, skip: "tbn", rot: true, off: [r() * 5, r() * 5] });
-  k.box("glow", c, h - 0.062, z + 0.112, w - 0.2, 0.01, 0.014, { tint: [5.2, 4.0, 2.6], lm: 0.4, skip: "", noCast: true }); for (let x = x0 + 0.8; x < x1; x += 1.6) R.lamp([x, h - 0.12, z + 0.17], 5, [1, 0.78, 0.54]); R.solids.push([x0, z - 0.1, x1, z + 0.15]); R.tall.push([x0, z - 0.1, x1, z + 0.15, h]);
+  const k = R.k, w = x1 - x0, c = (x0 + x1) / 2, r = rng(9); k.box("lacquer", c, 0, z, w - 0.04, h - 0.05, 0.1, { tint: hex("#d0c4b0"), lm: 7, skip: "b" }); k.box("oak", c, h - 0.05, z + 0.02, w, 0.05, 0.22, { tint: OAK, lm: 8, bevel: 0.008, skip: "" }); k.box("marble", c, 0, z + 0.02, w, 0.14, 0.2, { tint: STONE, lm: 6, bevel: 0.01 }); const n = Math.round(w / 0.135); for (let i = 0; i < n; i++) k.box("oak", x0 + (w * (i + 0.5)) / n, 0.14, z + 0.075, 0.06, h - 0.19, 0.05, { tint: mul(hex("#726557"), 0.93 + r() * 0.14), lm: 5, skip: "tbn", rot: true, off: [r() * 5, r() * 5] });
+  k.box("glow", c, h - 0.062, z + 0.112, w - 0.2, 0.01, 0.014, { tint: [.76, .52, .31], lm: 0.4, skip: "", noCast: true }); for (let x = x0 + 0.8; x < x1; x += 1.6) R.lamp([x, h - 0.12, z + 0.17], 5, [1, 0.78, 0.54]); R.solids.push([x0, z - 0.1, x1, z + 0.15]); R.tall.push([x0, z - 0.1, x1, z + 0.15, h]);
 }
 const PALEWOOD = hex("#ad9782");
 /** A counter of the hall: slats of oak or painted boards under a stone top. x, z: its middle; its front looks to +z. */
 function counter(k: Kit, x: number, z: number, w: number, d: number, o: { h?: number; panel?: RGB; tint?: RGB; back?: boolean } = {}) {
   const h = o.h ?? 1.08, F = z + d / 2, r = rng(Math.round(x * 10) + 400); k.box("rubber", x, 0, z - 0.02, w - 0.12, 0.1, d - 0.12, { tint: COAL, lm: 3, skip: "tb" }); k.box("lacquer", x, 0.1, z - 0.015, w - 0.03, h - 0.15, d - 0.06, { tint: hex("#393632"), lm: 6, skip: "t" });
   if (o.panel) { k.rect("beadboard", [x - w / 2 + 0.01, 0.1, F - 0.012], [w - 0.02, 0, 0], [0, h - 0.15, 0], { tint: o.panel, lm: 12 }); for (const s of [-1, 1]) k.rect("beadboard", s < 0 ? [x - w / 2 + 0.008, 0.1, z - d / 2 + 0.03] : [x + w / 2 - 0.008, 0.1, F - 0.02], [0, 0, s * -(d - 0.05)], [0, h - 0.15, 0], { tint: o.panel, lm: 9 }); } else { const n = Math.round(w / 0.1); for (let i = 0; i < n; i++) k.box("oak", x - w / 2 + (w * (i + 0.5)) / n, 0.1, F - 0.03, 0.093, h - 0.15, 0.036, { tint: mul(PALEWOOD, 0.9 + r() * 0.18), lm: 7, skip: "tbn", rot: true, off: [r() * 5, r() * 5] }); for (const s of [-1, 1]) for (let i = 0; i < Math.round(d / 0.11); i++) k.box("oak", x + s * (w / 2 - 0.012), 0.1, z - d / 2 + 0.05 + i * 0.105, 0.024, h - 0.15, 0.07, { tint: mul(o.tint ?? OAK, 0.9 + r() * 0.18), lm: 5, skip: s > 0 ? "tbw" : "tbe", rot: true, off: [r(), r()] }); }
-  k.box("brass", x, 0.1, F - 0.004, w, 0.016, 0.014, { tint: BRASS, lm: 3, skip: "n" }); k.box("marble", x, h - 0.05, z, w + 0.07, 0.05, d + 0.07, { tint: STONE, lm: 12, bevel: 0.01, skip: "" });
+  k.box("brass", x, 0.1, F - 0.004, w, 0.016, 0.014, { tint: BRASS, lm: 3, skip: "n" }); k.box("marble", x, h - 0.05, z, w + 0.07, 0.05, d + 0.07, { tint: hex("#bebdb0"), lm: 12, bevel: 0.01, skip: "" });
 }
 
 // ---------------------------------------------------------------------------------------------- arrivals
@@ -208,7 +209,7 @@ function years(R: RoomSet) {
 }
 /** Priya's desk: lost and late luggage. */
 function lost(R: RoomSet) {
-  const k = R.k, x = -4, z = -8.2, T = 1.08; counter(k, x, z, 4, 1, { tint: OAK }); hang(R, x, 3.12, -8.5, 0, 3.7, 0.8, way("Baggage Claim\nBaggage Services", { icon: "case" }), (_, q) => vault(q) - 0.02, { px: 250, back: rear, cable: true, frame: BRASS });
+  const k = R.k, x = -4, z = -8.2, T = 1.08; counter(k, x, z, 4, 1, { tint: OAK }); hang(R, x, 3.12, -8.5, 0, 3.7, 0.8, way("Baggage Services\nMissing or damaged bags", { icon: "case" }), (_, q) => vault(q) - 0.02, { px: 250, back: rear, cable: true, frame: BRASS });
   monitor(k, -3.2, T, -8.34, P - 0.3, { pic: R.pic(0.5, 0.3, formScreen(3), 400, "form3") }); keyboard(k, -3.3, T, -8.56, P); k.box("lacquer", -4.75, T, -8.05, 0.24, 0.04, 0.32, { tint: OAK, lm: 5, bevel: 0.004 }); for (let i = 0; i < 4; i++) k.box("paper", -4.75 + i * 0.002, T + 0.04 + i * 0.003, -8.05, 0.21, 0.003, 0.29, { tint: WHITE, lm: 3 }); k.tube("lacquer", [[-4.55,T+.005,-7.96],[-4.44,T+.005,-8.08]],.005,8,{tint:DEEP,lm:1});
   k.tube("brass",[[-4.556,T+.005,-7.953],[-4.55,T+.005,-7.96]],t=>.001+.004*t,8,{tint:BRASS,lm:2}); posy(k, -5.55, T, -8.1, STONE, CORAL, 4, 1.5); k.lathe("brass", -5.2, T, -7.95, [[0.045, 0], [0.047, 0.008], [0.04, 0.03], [0.02, 0.045], [0.006, 0.05], [0.006, 0.06], [0, 0.062]], 18, { tint: BRASS, lm: 3 });
   // The form and the cards passengers can take away.
@@ -242,7 +243,7 @@ function customs(R: RoomSet) {
     k.box("brass",0,.525,.231,.45,.158,.01,{tint:BRASS,lm:3,skip:"n"});
     k.rect("pic",[-.22,.53,.237],[.44,0,0],[0,.148,0],{pic:R.pic(.44,.148,way("Customs"),580),lm:8,noCast:true});
   });
-  hang(R, -1.82, 4.68, 1.9, 0, 3.35, .63, way("Passport Control"), (_, z) => vault(z) - 0.02, { px: 300, back: rear, cable: true, frame: BRASS });
+  hang(R, -1.82, 4.68, 1.9, 0, 3.35, .63, way("Customs", { arrow: "^" }), (_, z) => vault(z) - 0.02, { px: 300, back: rear, cable: true, frame: BRASS });
 }
 /** A beagle in a green vest, sitting, its nose to +z. */
 function beagle(k: Kit, x: number, z: number, rot: number) {
@@ -266,14 +267,7 @@ function airline(R: RoomSet) {
   for (const [i, X] of [4, 6, 8].entries()) { monitor(k, X + 0.42, T, -8.3, P - 0.35, { pic: R.pic(0.5, 0.3, formScreen(i + 1), 380, "form" + (i + 1)) }); keyboard(k, X + 0.35, T, -8.55, P); k.box("lacquer", X - 0.4, T, -8.36, 0.26, 0.13, 0.22, { tint: COAL, lm: 5, bevel: 0.014 }); k.rect("linen", [X - 0.44, T + 0.131, -8.27], [0.08, 0, 0], [0, 0, -0.14], { tint: WHITE, lm: 4 }); k.box("oak", X - 0.02, T, -7.86, 0.22, 0.012, 0.06, { tint: OAK, lm: 3 }); k.grid("pic", [[[X - 0.12, T + 0.012, -7.84], [X + 0.08, T + 0.012, -7.84]], [[X - 0.12, T + 0.102, -7.875], [X + 0.08, T + 0.102, -7.875]]], { pic: R.pic(0.2, 0.09, (g, w, h) => { g.fillStyle = "#e8a33d"; g.fillRect(0, 0, w, h); g.fillStyle = "#1d2a2a"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `900 ${h * 0.7}px ${SANS}`; g.fillText(String(i + 1), w / 2, h * 0.55); }, 500), lm: 6 }); k.grid("lacquer", [[[X + 0.08, T + 0.012, -7.842], [X - 0.12, T + 0.012, -7.842]], [[X + 0.08, T + 0.102, -7.877], [X - 0.12, T + 0.102, -7.877]]], { tint: DEEP, lm: 2 }); }
   posy(k, 4.95, T, -8.0, STONE, CORAL, 7, 1.5); napkins(k, 7.1, T, -8.0, 0.2);
   // One pass with its claim tag beside the printer.
-  const pass=R.pic(.247,.103,(g,w,h)=>{
-    g.fillStyle="#fffaf0"; g.fillRect(0,0,w,h); g.fillStyle="#172b42"; g.fillRect(0,0,w,h*.27);
-    g.textBaseline="middle"; g.fillStyle="#fffaf0"; fit(g,"Harbor Air    ·    Boarding pass",w*.045,h*.145,w*.92,h*.169,SANS,"800");
-    g.fillStyle="#172b42"; fit(g,"223    Boston    8:10 AM",w*.045,h*.43,w*.91,h*.213,SANS,"800");
-    fit(g,"Gate 8    7:30 AM    Group 3    Seat 12A",w*.045,h*.66,w*.9,h*.135,SANS,"700");
-    for(let i=0;i<42;i++) g.fillRect(w*(.05+i*.014),h*.79,i%3+1,h*.14);
-    fit(g,"BOS",w*.71,h*.86,w*.25,h*.163,SANS,"900");
-  },1400);
+  const pass=R.pic(.247,.103,passPrint,1680);
   k.at(6.23,T,-7.881,.09,()=>{
     k.box("paper",0,0,0,.247,.003,.103,{tint:WHITE,lm:5});
     k.rect("pic",[-.1235,.0039,.0515],[.247,0,0],[0,0,-.103],{pic:pass,lm:7,noCast:true});
@@ -281,7 +275,7 @@ function airline(R: RoomSet) {
   // the scale beside the counter: the plate, its rubber, the numbers
   k.box("steel", 8.6, 0, -7.2, 0.98, 0.16, 0.8, { tint: [0.7, 0.71, 0.72], lm: 7, bevel: 0.012 }); k.box("rubber", 8.6, 0.16, -7.2, 0.88, 0.012, 0.7, { tint: [0.06, 0.06, 0.065], lm: 7, bevel: 0.004 }); k.box("steel",8.96,.14,-7.568,.034,.68,.044,{tint:BRONZE,lm:3,skip:"tb"}); k.box("steel",8.96,.79,-7.602,.034,.035,.092,{tint:BRONZE,lm:2}); k.box("lacquer", 9.0, 0.8, -7.655, 0.3, 0.17, 0.05, { tint: COAL, lm: 4, bevel: 0.008, skip: "" }); k.rect("pic-lit", [8.88, 0.83, -7.6285], [0.24, 0, 0], [0, 0.11, 0], { pic: R.pic(0.24, 0.11, (g, w, h) => { g.fillStyle = "#101616"; g.fillRect(0, 0, w, h); g.fillStyle = "#ffb347"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${h * 0.62}px ${SANS}`; g.fillText("0.0 lb", w / 2, h * 0.55); }, 420), tint: [0.8, 0.8, 0.8], lm: 0.4, noCast: true }); R.solids.push([8.08, -7.65, 9.12, -6.78]);
   // screens on the wall of slats
-  const S: [string, string, string][] = [["Flight 223", "Boston", "8:10 AM  ·  Gate 8"], ["Checked bags", "50 lb", "$100 overweight fee"], ["Power banks", "Carry-on only", "No spare batteries in checked bags"]]; for (const [i, X] of [4, 6, 8].entries()) { k.box("lacquer", X, 1.87, -10.66, 1.36, 0.78, 0.05, { tint: COAL, lm: 5, bevel: 0.006, skip: "" }); k.rect("pic-lit", [X - 0.66, 1.89, -10.6335], [1.32, 0, 0], [0, 0.74, 0], { pic: R.pic(1.32, 0.74, (g, w, h) => { g.fillStyle = i ? "#f3ecdc" : "#172c46"; g.fillRect(0, 0, w, h); g.fillStyle = "#e8a33d"; g.fillRect(0, 0, w, h * 0.26); g.fillStyle = "#1d2a2a"; g.textBaseline = "middle"; g.textAlign = "left"; fit(g, S[i][0], w * 0.05, h * 0.14, w * 0.7, h * 0.17, SANS, "900"); icon(g, i === 0 ? "plane" : i === 1 ? "case" : "help", w * 0.9, h * 0.13, h * 0.2, "#1d2a2a", "#e8a33d"); g.fillStyle = i ? "#1d2a2a" : "#fbf6ea"; g.textAlign = "center"; fit(g, S[i][1], w / 2, h * 0.53, w * 0.9, h * (i === 1 ? 0.32 : 0.22), SANS, "900"); g.globalAlpha = 0.8; fit(g, S[i][2], w / 2, h * 0.82, w * 0.86, h * 0.14, SANS, "700"); }, 360), tint: [0.4, 0.4, 0.4], lm: 0.5, noCast: true }); }
+  const S: [string, string, string][] = [["Flight 223", "Boston", "8:10 AM  ·  Gate 8"], ["Checked bags", "50 lb", "$100 overweight fee"], ["Power banks", "Carry-on only", "No spare batteries in checked bags"]]; for (const [i, X] of [4, 6, 8].entries()) { k.box("lacquer", X, 1.87, -10.66, 1.36, 0.78, 0.05, { tint: COAL, lm: 5, bevel: 0.006, skip: "" }); k.rect("pic-lit", [X - 0.66, 1.89, -10.6335], [1.32, 0, 0], [0, 0.74, 0], { pic: R.pic(1.32, 0.74, (g, w, h) => { g.fillStyle = i ? "#e4e6d9" : "#172c46"; g.fillRect(0, 0, w, h); g.fillStyle = "#203346"; g.fillRect(0, 0, w, h * 0.26); g.fillStyle = "#f3d9a0"; g.fillRect(0,h*.259,w,.014*h); g.textBaseline = "middle"; g.textAlign = "left"; fit(g, S[i][0], w * 0.05, h * 0.14, w * 0.7, h * 0.17, SANS, "900"); icon(g, i === 0 ? "plane" : i === 1 ? "case" : "help", w * 0.9, h * 0.13, h * 0.2, "#f3d9a0", "#203346"); g.fillStyle = i ? "#1d2a2a" : "#fbf6ea"; g.textAlign = "center"; fit(g, S[i][1], w / 2, h * 0.53, w * 0.9, h * (i === 1 ? 0.32 : 0.22), SANS, "900"); g.globalAlpha = 0.8; fit(g, S[i][2], w / 2, h * 0.82, w * 0.86, h * 0.14, SANS, "700"); }, 360), tint: [.252,.26,.27], lm: 0.5, noCast: true }); }
   R.solids.push(...belts(k, [[5.1, -6.2], [5.1, -3.9]]), ...belts(k, [[8.2, -5.9], [8.2, -3.9]])); suitcase(k, 6.35, 0, -5.45, 0.2, { tint: NAVY, pull: 0.36 }); suitcase(k, 7.95, 0, -4.35, -0.4, { tint: hex("#2a2d31"), pull: 0.34, kind: "cloth" });
 }
 /** The hall's café: a marble bar, pastries under glass, two tables. */
@@ -377,9 +371,19 @@ function staff(R: RoomSet) {
   // The belt behind the bag scale takes suitcases up to a rubber curtain.
   { const x = 8.62, W = 0.66, z0 = -8.75, z1 = -10.69, y = 0.36, L = z0 - z1, zc = (z0 + z1) / 2; for (const s of [-1, 1]) k.box("steel", x + s * (W / 2 + 0.04), 0.06, zc, 0.07, y + 0.05, L, { tint: [0.72, 0.73, 0.74], lm: 6, bevel: 0.01, skip: "b" }); k.box("rubber", x, 0.06, zc, W, y - 0.08, L, { tint: COAL, lm: 2, skip: "tb" }); k.box("steel", x, y - 0.03, z0 + 0.02, W + 0.14, 0.09, 0.05, { tint: [0.72, 0.73, 0.74], lm: 4, bevel: 0.01, skip: "b" }); k.rect("rubber", [x - W / 2, y, z0], [W, 0, 0], [0, 0, -L], { tint: [0.055, 0.057, 0.06], lm: 8 }); for (let i = 0; i < 8; i++) k.box("rubber", x, y, z0 - 0.2 - i * 0.24, W, 0.003, 0.012, { tint: [0.11, 0.11, 0.115], lm: 1, skip: "b", noCast: true }); k.box("steel", x, 0, zc, W, 0.06, L - 0.1, { tint: COAL, lm: 2, skip: "tb" });
     k.box("steel", x, y + 0.72, z1 + 0.34, W + 0.18, 0.1, 0.1, { tint: BRONZE, lm: 4, bevel: 0.01, skip: "" }); for (const s of [-1, 1]) k.box("steel", x + s * (W / 2 + 0.05), y, z1 + 0.34, 0.08, 0.74, 0.1, { tint: BRONZE, lm: 4, bevel: 0.01, skip: "tb" }); for (let i = 0; i < 9; i++) k.box("rubber", x - W / 2 + 0.037 + i * 0.0735, y + 0.02, z1 + 0.34 + (i % 2) * 0.008, 0.07, 0.7, 0.005, { tint: [0.04, 0.042, 0.045], lm: 3, skip: "t" }); suitcase(k, x + 0.02, y + .003, z0 - .88, 0.12, { tint: hex("#a5432c"), flat: true, h: 0.62, w: 0.42, d: 0.24, tag: true }); R.solids.push([8.2, -10.9, 9.05, -7.6]); }
-  for (const [i, X] of [4, 6, 8].entries()) { // label printer with its white tongue, a roll beside it, forms, stickers, a card reader, a stamp
-    k.box("lacquer", X - 0.78, T, -8.3, 0.17, 0.17, 0.22, { tint: [0.09, 0.095, 0.1], lm: 4, bevel: 0.014 }); board(k, "linen", curve([[X - 0.78, T + 0.12, -8.185], [X - 0.78, T + 0.13, -8.14], [X - 0.78, T + 0.08, -8.08], [X - 0.78, T + 0.006, -8.02], [X - 0.78, T + 0.003, -7.9 - i * 0.03]] as V3[], 3), [1, 0, 0], 0.055, 0.0012, { tint: WHITE, lm: 3 }); k.box("glow", X - 0.72, T + 0.13, -8.189, 0.012, 0.008, 0.003, { tint: [0.4, 1.8, 0.7], lm: 0.2, skip: "n", noCast: true });
-    if (i !== 1) papers(R, X + 0.84, T, -8.2, P + 0.15 * (i - 1), 4, { seed: i + 11, clip: i === 2 }); cardReader(k, X - 0.22, T, -7.95, 0.2 - i * 0.15); for (let j = 0; j < 4 - i; j++) k.box("paper", X - 0.5 + j * 0.002, T + j * 0.0022, -8.02, 0.09, 0.0022, 0.2, { tint: [hex("#e8a33d"), WHITE, hex("#c8553d")][(i + j) % 3], lm: 2, skip: "b" }); }
+  // Keep the full set of printing and payment tools at Kevin’s window on phones.
+  for (const [i, X] of [4, 6, 8].entries()) k.with({pc:i!==1},()=>{
+    k.box("lacquer", X - 0.78, T, -8.3, 0.17, 0.17, 0.22, { tint: [0.09, 0.095, 0.1], lm: 4, bevel: 0.014 }); 
+    const paperStart=k.pieces.length;
+    board(k, "paper", curve([[X - 0.78, T + 0.12, -8.185], [X - 0.78, T + 0.13, -8.14], [X - 0.78, T + 0.08, -8.08], [X - 0.78, T + 0.006, -8.02], [X - 0.78, T + 0.003, -7.9 - i * 0.03]] as V3[], 3), [1, 0, 0], 0.055, 0.0012, { tint: WHITE, lm: 3 });
+    // The top face of the curved roll runs from the printer towards the customer.
+    imprint(k.pieces[paperStart+2],R.pic(.055,.312,printerStock,1480,"bag-roll"),false,true);
+    k.box("glow", X - 0.72, T + 0.13, -8.189, 0.012, 0.008, 0.003, { tint: [0.4, 1.8, 0.7], lm: 0.2, skip: "n", noCast: true });
+    if (i !== 1) papers(R, X + 0.84, T, -8.2, P + 0.15 * (i - 1), 4, { seed: i + 11, clip: i === 2 });
+    terminal(R,"READY",()=>cardReader(k, X - 0.22, T, -7.95, 0.2 - i * 0.15));
+    for (let j = 0; j < 4 - i; j++) k.box("paper", X - 0.5 + j * 0.002, T + j * 0.0022, -8.02, 0.09, 0.0022, 0.2, { tint: [hex("#e8a33d"), WHITE, hex("#c8553d")][(i + j) % 3], lm: 2, skip: "b" });
+    imprint(k.pieces[k.pieces.length-1],R.pic(.09,.2,bagLabel,1580,"bag-label"));
+  });
   k.lathe("linen", 5.15, T, -8.32, [[0.02, 0], [0.055, 0], [0.055, 0.056], [0.02, 0.056]], 18, { tint: WHITE, lm: 3 }); k.lathe("lacquer", 7.35, T, -8.36, [[0.036, 0], [0.038, 0.18], [0.034, 0.19], [0.034, 0.2], [0.02, 0.215], [0, 0.216]], 16, { tint: hex("#2f8f8a"), lm: 3 });
   // immigration: a passport open under the lamp, another in the tray, two stamps on their cushion, a box of forms, a bottle of water
   for (const [i, x] of [-16, -12].entries()) { const T2 = 1.02; k.at(x + (i ? 0.2 : -0.22), T2, -7.32, 0.15, () => { for (const s of [-1, 1]) k.rect("linen", [s < 0 ? -0.09 : 0, 0.007, 0.062], [0.09, 0, 0], [0, 0, -0.124], { tint: s < 0 ? hex("#e8dfc6") : hex("#dfe6da"), lm: 5, noCast: true }); k.box("leather", 0, 0, 0, 0.184, 0.006, 0.13, { tint: hex("#2c4a3a"), lm: 3, skip: "b" }); k.box("paper", -0.045, 0.0072, -0.02, 0.03, 0.0008, 0.04, { tint: hex("#8a6a5a"), lm: 1, skip: "b", noCast: true }); }); for (const s of [0, 1]) k.lathe("oak", x + (i ? 0.62 : -0.62) + s * 0.07, T2 + 0.012, -7.66, [[0.02, 0], [0.022, 0.014], [0.009, 0.03], [0.015, 0.065], [0, 0.075]], 12, { tint: OAK, lm: 2 }); k.box("lacquer", x + (i ? 0.655 : -0.585), T2, -7.66, 0.2, 0.012, 0.1, { tint: hex("#7a2438"), lm: 2, bevel: 0.003 }); papers(R, x + (i ? -0.12 : 0.1), T2, -7.62, P + 0.1, 4, { seed: 21 + i }); k.lathe("pane", x + (i ? 0.86 : -0.86), T2, -7.92, [[0, 0], [0.032, 0], [0.034, 0.13], [0.012, 0.17], [0.012, 0.19]], 14, { lm: 1, noCast: true }); k.lathe("lacquer", x + (i ? 0.86 : -0.86), T2 + 0.188, -7.92, [[0.014, 0], [0.014, 0.018], [0, 0.019]], 10, { tint: NAVY, lm: 1 }); }
@@ -469,8 +473,9 @@ function outside(R: RoomSet) {
   // the land: the picture taken from here, on a great half dome
   const D = 52; k.grid("view-back", [-0.16, -0.05, 0, 0.12, 0.3, 0.55, 0.85, 1.2].map((e) => Array.from({ length: 25 }, (_, i): V3 => { const a = -P / 2 + ((i / 24) * 1.08 - 0.04) * P; return [Math.sin(a) * D * Math.cos(e), 1.6 + Math.sin(e) * D, -13 - Math.cos(a) * D * Math.cos(e)]; })), { noCast: true, lm: 0.02 });
   // Low grasses leave the maples in the view beyond the runway clear.
+  // Thin only the far row on phones to pay for the tools on the check-in desk.
   k.rect("soil", [-22.4, -0.04, -14.1], [18.4, 0, 0], [0, 0, -3.2], { lm: 0.6, noCast: true }); k.rect("soil", [9.6, -0.04, -14.1], [8.6, 0, 0], [0, 0, -3.2], { lm: 0.6, noCast: true });
-  for(let i=0;i<31;i++) grass(k,i<21?-21.65+i*.83:9.94+(i-21)*.83,-.04,-15.58+.46*Math.sin(i*3),.68+.46*Math.cos(i*1.7)**2,i+82,false);
+  for(let i=0;i<31;i++) grass(k,i<21?-21.65+i*.83:9.94+(i-21)*.83,-.04,-15.58+.46*Math.sin(i*3),.68+.46*Math.cos(i*1.7)**2,i+82,false,1,i%6===2?3:4);
   k.at(6, 0, -29.5, P / 2 + 0.12, () => plane(R)); k.at(-9.5, 0, -19, 0.35, () => cart(k)); for (const [x, z] of [[1.5, -21.4], [11.2, -22.2], [-4.6, -23.6]]) k.at(x, -0.06, z, 0, () => { k.lathe("lacquer", 0, 0, 0, [[0.16, 0], [0.16, 0.02], [0.11, 0.03], [0.02, 0.5], [0, 0.5]], 12, { tint: CORAL, lm: 2 }); k.lathe("lacquer", 0, 0.2, 0, [[0.079, 0], [0.058, 0.11]], 12, { tint: WHITE, lm: 1 }); });
 }
 /** A small airliner with two propellers, its nose to +z; the line is invented. */

@@ -35,6 +35,35 @@ const lease = (page:number):Draw => (g,w,h) => {
   fit(g,"Date",.71*w,.936*h,.22*w,.027*h,"Arial");
 };
 
+// The form on the island, the lease on the table and a note left for the plumber.
+export const application:Draw=(g,w,h)=>{
+  g.scale(w/300,h/420);g.fillStyle=paper;g.fillRect(0,0,300,420);
+  g.fillStyle=green;g.fillRect(0,0,300,72);g.fillStyle=paper;
+  g.textAlign="left";g.textBaseline="middle";
+  fit(g,"Maple Street Apartments",18,19,260,16,SERIF,"600");
+  fit(g,"Rental application",18,48,263,27,SERIF,"700");
+  g.fillStyle=gold;g.fillRect(0,72,300,4);
+  for(const [i,t] of ["Full name","Current address","Phone number","Employment","References"].entries()){
+    const y=95+53*i;g.fillStyle=ink;fit(g,t,19,y,260,16,"Arial","700");
+    g.fillStyle="#a5a799";g.fillRect(19,y+30,259,1);
+  }
+  g.fillStyle="#e1dfc8";g.fillRect(16,354,268,49);
+  g.fillStyle=green;fit(g,"Bring to your appointment",25,367,245,15,"Arial","bold");
+  fit(g,"ID and proof of income",25,389,243,17,SERIF,"600");
+};
+
+const repairSlip:Draw=(g,w,h)=>{
+  g.scale(w/304,h/145);
+  g.fillStyle="#edce72";g.fillRect(0,0,304,145);
+  g.fillStyle="#e2bb57";g.fillRect(0,0,304,24);
+  g.translate(18,58);g.rotate(-.048);
+  g.fillStyle="#2a3c56";g.textBaseline="middle";
+  fit(g,"Heat  ·  Gus on Friday",0,0,267,32,hand);
+  fit(g,"9 a.m. – noon",44,47,218,34,hand);
+  g.strokeStyle="#93452c";g.lineWidth=3;
+  g.beginPath();g.moveTo(52,68);g.quadraticCurveTo(133,75,224,69);g.stroke();
+};
+
 export const notice = (head:string,items:string[],bg=paper,fg=green):Draw => (g,w,h)=>{
   g.fillStyle=bg;g.fillRect(0,0,w,h);g.textAlign="center";g.textBaseline="middle";
   const band=items.length?Math.min(.36,2/(items.length+2)):1;
@@ -89,7 +118,7 @@ export function documents(R:RoomSet,y:number) {
   });
   k.tube("lacquer",[[5.286,y+.005,-.955],[5.273,y+.005,-1.089]],.005,10,{tint:C.navy,lm:4});
   k.tube("brass",[[5.274,y+.005,-1.062],[5.272,y+.005,-1.091]],.0053,9,{tint:C.brass,lm:2});
-  flatPaper(R,4.86,y,-1.449,.04,.16,.078,notice("Gus  ·  Friday",["Heat     9 a.m. – noon"],"#ffe4a3","#863d28"));
+  flatPaper(R,4.86,y,-1.449,.04,.16,.078,repairSlip);
 }
 
 // A card to take away and a few practical notes for a new tenant.

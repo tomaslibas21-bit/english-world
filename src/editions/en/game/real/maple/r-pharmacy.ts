@@ -213,26 +213,26 @@ export function pickup(R:RoomSet,top:number) {
     g.fillStyle=green;g.textAlign="left";g.textBaseline="middle";
     fit(g,"Harbor Pharmacy",w*.067,h*.087,w*.87,h*.081,SERIF,"700");
     g.fillRect(0,h*.163,w,h*.091);g.fillStyle="#fffbed";
-    fit(g,"PRESCRIPTION PICKUP",w*.07,h*.212,w*.83,h*.047,SANS,"900");
+    fit(g,"PRESCRIPTION PICKUP",w*.07,h*.212,w*.86,h*.055,SANS,"900");
     g.fillStyle=dark;
     for(const [i,t] of ["Last name","Date of birth","Insurance"].entries()) {
-      fit(g,t,w*.07,h*(.341+i*.119),w*.5,h*.042,SANS,"800");
+      fit(g,t,w*.07,h*(.341+i*.119),w*.62,h*.05,SANS,"800");
       g.fillRect(w*.07,h*(.383+i*.119),w*.86,h*.003);
     }
     for (const [i,t] of ["Without insurance","Copay"].entries()){
       g.fillStyle=i?green:dark;g.textAlign="left";
-      fit(g,t,w*.07,h*(.713+i*.082),w*.58,h*.041,SANS,"800");
+      fit(g,t,w*.07,h*(.713+i*.082),w*.58,h*.048,SANS,"800");
       g.textAlign="right";
-      fit(g,i?"$10.00":"$24.50",w*.93,h*(.713+i*.082),w*.25,h*.045,SANS,"900");
+      fit(g,i?"$10.00":"$24.50",w*.93,h*(.713+i*.082),w*.285,h*.053,SANS,"900");
     }
     for(let i=0;i<53;i++)g.fillRect(w*(.071+.009*i),h*.87,w*(i%3?.004:.007),h*.07);
     fit(g,"Rx 420",w*.93,h*.905,w*.245,h*.05,SERIF,"700");
   };
   k.box("paper",1,top,-3.72,.21,.004,.29,{tint:C.chalk,lm:8,skip:"t"});
-  k.rect("pic",[.895,top+.004,-3.575],[.21,0,0],[0,0,-.29],{pic:R.pic(.21,.29,slip,1830),lm:10});
+  k.rect("pic",[.895,top+.004,-3.575],[.21,0,0],[0,0,-.29],{pic:R.pic(.21,.29,slip,2180),lm:10});
   k.at(1.256,top,-3.787,-.14,()=>{
     k.box("lacquer",0,0,0,.086,.002,.054,{tint:C.chalk,lm:4,skip:"t"});
-    k.rect("pic",[-.043,.002,.027],[.086,0,0],[0,0,-.054],{pic:R.pic(.086,.054,plaque("Insurance\nMEMBER CARD","#274a62","#f9f4e3",{border:null,size:.453,sub:.159}),2100),lm:7});
+    k.rect("pic",[-.043,.002,.027],[.086,0,0],[0,0,-.054],{pic:R.pic(.086,.054,plaque("Insurance\nMEMBER CARD","#274a62","#f9f4e3",{border:null,size:.438,sub:.217}),2650),lm:7});
   });
   // Children's liquid and a graduated cup. The little flap stays open.
   const x=1.416,z=-3.665;

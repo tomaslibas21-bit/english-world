@@ -93,7 +93,10 @@ function hatch(k:Kit) {
     SIGNS.push({...k.place([0,2.223,.024]),w:2.127,h:.251,text:"Harbor Lobster Rolls",bg:"#244b3e",fg:"#fff1cc",edge:"#d3a762",font:"serif"});
   });
   // Stainless backsplash and a rail of paper cups in the back of the hatch.
-  k.box("steel",0,1.07,-.24,1.658,.958,.035,{lm:3,tint:hex("#61746c"),skip:"s"});
+  k.box("gloss",0,1.07,-.24,1.658,.958,.035,{lm:5,tint:hex("#e3dbc6"),lift:[1.68,1.58,1.47],skip:"s"});
+  // A warm strip under the hood catches the rims and the lip of the pot.
+  k.box("chrome",0,2.025,-.452,1.545,.059,.127,plate);
+  k.box("milk",0,2.005,-.452,1.483,.023,.084,{lm:1,tint:[1.57,1.24,.81],noCast:true,skip:"t"});
   k.box("chrome",-.41,1.578,-.33,.808,.038,.156,plate);
   for(let i=0;i<5;i++) {
     const x=-.707+.149*i;
@@ -121,7 +124,7 @@ export function lobsterTruck(k:Kit) {
     }
     wheels(k);
     cab(k);
-    hatch(k);
+    k.with({lift:[1.34,1.29,1.19]},()=>hatch(k));
     SIGNS.push({...k.place([-.406,1.607,.775]),text:"Harbor",sub:"Lobster Rolls",bg:"#eee0bb",fg:"#285044",edge:"#d9ad64",w:2.232,h:.953,font:"serif"});
     k.at(-1.798,0,0,-Math.PI/2,()=>{
       k.box("chrome",0,.286,0,1.57,.14,.132,{...plate,bevel:.023});

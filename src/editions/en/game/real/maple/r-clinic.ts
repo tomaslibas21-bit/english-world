@@ -4,6 +4,49 @@ import { hex, mul, type Draw, type RoomSet, type RGB, type V3 } from "@/game/rea
 import { fit, SANS, SERIF } from "@/game/real/rooms/letters";
 import { soft } from "@/game/real/rooms/shapes";
 
+// Reeded glass cabinet doors. The stock and the glass share a single print
+// on each recessed panel. No depth or extra pass over the existing woodwork.
+export const suppliesBehindGlass = (bay: number): Draw => (g, w, h) => {
+  const rand = rng(bay*17+142);
+  g.scale(w/300,h/320);
+  g.fillStyle="#748985"; g.fillRect(0,0,300,320);
+  g.save();
+  g.beginPath(); g.rect(33,35,234,248); g.clip();
+  const fill = (x:number,y:number,a:number,b:number,color:string) => {
+    g.fillStyle=color; g.fillRect(x,y,a,b);
+  };
+  for (const y of [152,277]) {
+    const back = g.createLinearGradient(0,y-119,0,y);
+    back.addColorStop(0,"#374845");back.addColorStop(.4,"#52615f");back.addColorStop(1,"#9ba79d");
+    g.fillStyle=back; g.fillRect(26,y-119,248,123);
+    for(let x=39; x<230;) {
+      const n = Math.floor(rand()*5), a = 34+rand()*22, b=58+rand()*32;
+      const pigment = ["#718f97","#658772","#c5b495","#ad826f","#688598"][n];
+      if(n===1 || n===2){
+        fill(x+6,y-b,a-12,11,"#c7c6ad");
+        fill(x+5,y-b-6,a-10,9,pigment);
+        g.beginPath(); g.roundRect(x,y-b+6,a,b-6,9);
+        g.fillStyle="#d6dbc8"; g.fill(); fill(x,y-38,a,18,pigment);
+      }else{
+        fill(x,y-b,a,b,"#bcc9be");
+        fill(x,y-b,a,14,pigment); fill(x+3,y-b+24,a-9,6,"#879797");
+        fill(x,y-17,a,13,pigment);
+      }
+      fill(x+a-8,y-b+8,8,b-8,"#1d282824");
+      x+=a+4+rand()*7;
+    }
+    fill(28,y,244,10,"#a6b0a7");fill(28,y+9,244,6,"#4f5c5b");
+  }
+  fill(27,34,247,263,"#869e9b55");
+  for(let i=32;i<270;i+=6) {
+    fill(i,25,2.4,275,"#304d4b28");
+    fill(i+2.4,25,2.6,275,"#f8f6df5c");
+  }
+  g.rotate(-.43);
+  fill(15,0,29,400,"#eff8ee30");fill(48,0,8,400,"#eff8ee25");
+  g.restore();
+};
+
 export function headland(seed:number, tower=true): Draw {
   return (g,w,h)=>{
     const r=rng(seed);
@@ -113,6 +156,34 @@ export function patientFile(title:string,lines:string[]):Draw {
     g.fillStyle=ink;fit(g,"Dr. Carter",w*.08,h*.921,w*.82,h*.053,SERIF,"italic");
   };
 }
+
+// The same interface at both desks. Blank fields leave the patient's answers open.
+export const clinicScreen=(front=false):Draw=>(g,w,h)=>{
+  g.scale(w/580,h/330);
+  const ink="#183c50",teal="#275f61",paper="#e4ede8";
+  g.fillStyle="#d8e2e1";g.fillRect(0,0,580,330);
+  g.fillStyle=ink;g.fillRect(0,0,580,63);
+  g.textBaseline="middle";g.textAlign="left";g.fillStyle=paper;
+  fit(g,front?"Appointments":"Patient chart",20,33,288,34,SANS,"800");
+  fit(g,front?"RECEPTION":"DR. CARTER",425,34,132,18,SANS,"800");
+  g.fillStyle=teal;g.fillRect(0,63,131,267);
+  const nav=front?["Today","Check-in","Waiting","Schedule"]:["Intake","Vitals","History","Notes"];
+  nav.forEach((s,i)=>{
+    const y=95+i*49;
+    g.fillStyle=i?paper:"#b6dadd";
+    if(!i){g.fillRect(0,y-23,131,45);g.fillStyle=ink;}
+    fit(g,s,16,y,110,21,SANS,"700");
+  });
+  const rows=front ? [["8:30","Office visit"],["9:00","Follow-up"],["9:30","Open"],["10:00","Office visit"],["10:30","Follow-up"]]
+    : [["Reason for visit","Symptoms"],["Onset","Date"],["Temperature","°F"],["Pain scale","1  –  10"],["Allergies","Check"]];
+  rows.forEach(([a,b],i)=>{
+    const y=96+50*i;
+    g.fillStyle=i%2?"#ecf0ea":"#faf7f0";g.fillRect(140,y-23,431,48);
+    g.fillStyle=ink;fit(g,a,156,y,218,23,SANS,"700");
+    g.fillStyle=teal;fit(g,b,394,y,159,21,SANS,"600");
+    if(!front){g.strokeStyle="#669492";g.lineWidth=2;g.strokeRect(364,y-8,16,16);}
+  });
+};
 
 export const intake=patientFile("Patient information",["Name","Date of birth","Reason for visit","Medications","Allergies","Preferred pharmacy"]);
 export const visit=patientFile("Patient chart",["Date of birth","Temperature   °F","Blood pressure","Pain scale    1–10","Allergy check    •    Penicillin","Ibuprofen    /    Acetaminophen"]);

@@ -46,10 +46,10 @@ const strip = (lot: string, pane: number, n: number, w: number, y: number, h: nu
 // Gold leaf on the front glass, with a second, darker outline to catch the light.
 const trattoria: Draw=(g,w,h)=>{
   g.save();
-  g.shadowColor="#352414"; g.shadowOffsetY=h*.009; g.shadowBlur=h*.019;
-  const c="#f1bf6d";
-  line(g,"Lucia’s",w*.485,h*.272,w*.81,h*.507,"Georgia, serif",c,"italic");
-  line(g,"Trattoria",w*.51,h*.663,w*.95,h*.467,"Georgia, serif",c,"italic");
+  g.shadowColor="#1c140d"; g.shadowOffsetY=h*.014; g.shadowBlur=h*.009;
+  const c="#ffe6aa";
+  line(g,"Lucia’s",w*.485,h*.272,w*.81,h*.507,"Georgia, serif",c,"italic bold");
+  line(g,"Trattoria",w*.51,h*.663,w*.95,h*.467,"Georgia, serif",c,"italic bold");
   g.strokeStyle=c; g.lineWidth=h*.011;
   g.beginPath(); g.moveTo(w*.198,h*.911); g.bezierCurveTo(w*.414,h*.867,w*.491,h*.984,w*.798,h*.911); g.stroke();
   g.restore();

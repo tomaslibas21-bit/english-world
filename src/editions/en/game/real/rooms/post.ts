@@ -1,6 +1,7 @@
 // Maple Harbor post office. The letters are sorted behind the long oak counter.
 // Brass screens and boxes have survived three generations of sorting equipment.
 
+import { imprint, terminal } from "../maple/r2-lettering";
 import type { Spot } from "@/game/real/folk";
 import { rng } from "@/game/real/kit";
 import { BRASS, IRON, WHITE, bench, cup, framed, garrafon, minisplit, pot, table } from "@/game/real/rooms/furniture";
@@ -36,12 +37,12 @@ const people: Spot[] = [
 ];
 
 export const post: RoomSpec = {
-  id: "post-office", face: "n", h: 4.4, views: { front: 24, back: 30 }, people, day: 7, exposure: 4.4, outside: 1.6, polish: 0.56, deep: 0.1,
+  id: "post-office", face: "n", h: 4.4, views: { front: 24, back: 30 }, people, day: 7, exposure: 4.32, outside: 1.34, polish: 0.5, deep: 0.1,
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: C.chalk, leaf: OAK, h: 2.7, mat: hex("#485f71") });
     // White sash windows above blue beadboard.
     const garden = { x: 10.5, y: 1.0, w: 3.0, h: 2.35 }, street = [{ x: 0.85, y: 0.8, w: 3.4, h: 2.3 }, { x: 9.75, y: 0.8, w: 3.4, h: 2.3 }], LINE = 1.3;
-    const L = { mat:"plaster", tint:C.chalk, dado:{ h:LINE, tint:hex("#526779"), mat:"beadboard", rail:hex("#40566a") }, skirt:{ h:.15, tint:hex("#3c5061") } };
+    const L = { mat:"plaster", tint:hex("#e3dece"), dado:{ h:LINE, tint:hex("#475f71"), mat:"beadboard", rail:hex("#40566a") }, skirt:{ h:.15, tint:hex("#3c5061") } };
     wall(R, "back", [garden], L); wall(R, "left", [], L); wall(R, "right", [], L); wall(R, "front", [inn, ...street], L);
 
     sash(R,"back",garden,{pairs:3,sill:.135});
@@ -49,18 +50,45 @@ export const post: RoomSpec = {
 
     for (const [i, q] of [...street, inn].entries()) leafShade(R, "front", q, { seed: 21 + i, open: 0.4, gaps: 2.2, out: 1.1 });
 
-    floor(R,"floorboards",{tint:hex("#86634d")}); sandMat(k,0,4,1.7,.8,[.27,.2,.13]);
+    floor(R,"floorboards",{tint:hex("#795e48")}); sandMat(k,0,4,1.7,.8,[.27,.2,.13]);
     // The whitewashed beams still show the marks of the adze.
-    ceiling(R, { mat: "boards", tint: [1.08, 1.04, 0.97], lm: 10 }); { const q = rng(56), n = 8; for (let i = 0; i < n; i++) { const x = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.12)) / n, a = 0.115 + q() * 0.02, H = 0.29 + q() * 0.03, t = 0.9 + q() * 0.07, N = 24, W: number[] = Array.from({ length: (N + 1) * 4 }, () => (q() - 0.5) * 0.014), Z = (j: number) => -d / 2 + (d * j) / N, e = 0.022, P5 = (j: number): V3[] => { const [u, v, m] = [W[j * 4], W[j * 4 + 1], W[j * 4 + 2]], y = R.h - H + v; return [[x - a + u, R.h, Z(j)], [x - a + u, y + e, Z(j)], [x - a + u + e, y, Z(j)], [x + a + m - e, y, Z(j)], [x + a + m, y + e, Z(j)], [x + a + m, R.h, Z(j)]]; };
+    ceiling(R, { mat: "boards", tint: [.86, .827, .77], lm: 10 }); { const q = rng(56), n = 8; for (let i = 0; i < n; i++) { const x = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.12)) / n, a = 0.115 + q() * 0.02, H = 0.29 + q() * 0.03, t = 0.9 + q() * 0.07, N = 24, W: number[] = Array.from({ length: (N + 1) * 4 }, () => (q() - 0.5) * 0.014), Z = (j: number) => -d / 2 + (d * j) / N, e = 0.022, P5 = (j: number): V3[] => { const [u, v, m] = [W[j * 4], W[j * 4 + 1], W[j * 4 + 2]], y = R.h - H + v; return [[x - a + u, R.h, Z(j)], [x - a + u, y + e, Z(j)], [x - a + u + e, y, Z(j)], [x + a + m - e, y, Z(j)], [x + a + m, y + e, Z(j)], [x + a + m, R.h, Z(j)]]; };
       const E = Array.from({ length: N + 1 }, (_, j) => P5(j)); for (let f = 0; f < 5; f++) k.grid("oak", E.map((e) => [e[f], e[f + 1]]), { tint: [t * 1.12, t * 1.08, t * 1.0], lm: f % 2 ? 5 : 11 }); } } // (each face by itself: the edges stay edges)
     // ---- behind the counter: shelves for parcels, pigeonholes for letters, the name over them
     const lab = R.pic(0.15, 0.1, label, 600, "label"), r = rng(31); R.wall("back", () => {
+      const shelfStart = k.pieces.length;
       cubbies(k, 0.55, 0.08, 8, 4, 0.66, 0.58, 0.44, { wood: SHELF, back: [0.17, 0.105, 0.062] }, (i, j, x, y, z, a, b) => shelfful(R, i, j, x, y, z, a, b, 0.44, lab));
+      const lip = k.pieces.slice(shelfStart).find(p => p.mat==="oak" && p.nor[2]>.99 && p.pos[3]-p.pos[0]>5 && Math.abs(p.pos[1]-2.423)<.001);
       cubbies(k, 5.92, 1.06, 12, 6, 0.32, 0.227, 0.3, { wood: OAK, back: [0.26, 0.165, 0.1], t: 0.016 }, (i, j, x, y, z, a, b) => lettersIn(k, i * 13 + j * 5 + 2, x, y, z, a, b));
       // (whose letters: a card under each hole; and what is on which shelf)
-      const WAYS = ["Oak St 1–40", "Oak St 41–90", "Dock Lane", "Elm St", "Water St", "Town Hall", "South Point", "Market", "The Light", "Harbor Inn", "West Pier", "Boston", "Portland", "Rockland", "Returns"]; for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) { const t = WAYS[(i * 6 + j) % 15], q = (i * 5 + j * 11) % 13; if (q === 4) continue; k.rect("pic", [5.928 + (i + 0.5) * 0.32 - 0.062 + (q % 3) * 0.004, 1.0585 + j * 0.227 - 0.0045, 0.3006], [0.124, 0, 0], [0, 0.0245, 0], { lm: 2, noCast: true, pic: R.pic(0.124, 0.0245, (g, A, B) => { g.fillStyle = q % 4 ? "#f4efe0" : "#e9dcb8"; g.fillRect(0, 0, A, B); g.fillStyle = "#2a2a30"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, A / 2, B * 0.55, A * 0.9, B * 0.84, SANS, "700"); }, 620, "way" + t + (q % 4 ? "" : "o")) }); }
+      // Carriers sort down a street column, with six ranges per route.
+      const streets = ["Oak St", "Elm St", "Water St", "Main St", "Bay Rd", "Dock Lane", "Pine St", "Shore Rd", "Maple Ave"];
+      const other = [
+        ["Town Hall","Library","School","Market","Harbor Inn","West Pier"],
+        ["Boston","Portland","Rockland","South Point","New York","Overseas"],
+        ["Forward","Returns","Air mail","Hold mail","Priority","Registered"]
+      ];
+      for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) {
+        const t = i<streets.length ? streets[i]+" "+(j*20+1)+"–"+(j+1)*20 : other[i-streets.length][j], q = (i * 5 + j * 11) % 13; if (q === 4) continue; k.rect("pic", [5.928 + (i + 0.5) * 0.32 - 0.062 + (q % 3) * 0.004, 1.0585 + j * 0.227 - 0.0045, 0.3006], [0.124, 0, 0], [0, 0.0245, 0], { lm: 2, noCast: true, pic: R.pic(0.124, 0.0245, (g, A, B) => { g.fillStyle = q % 4 ? "#f4efe0" : "#e9dcb8"; g.fillRect(0, 0, A, B); g.fillStyle = "#2a2a30"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, A / 2, B * 0.55, A * 0.9, B * 0.84, SANS, "700"); }, 1330, "way" + t + (q % 4 ? "" : "o")) }); }
       k.box("oak", 7.84, 0.08, 0.235, 3.86, 0.98, 0.45, { tint: mul(OAK, 0.92), lm: 7, skip: "bn" }); for (let i = 0; i < 6; i++) { k.box("oak", 5.93 + (i + 0.5) * 0.64, 0.14, 0.468, 0.625, 0.86, 0.02, { tint: mul(OAK, 0.92 + (i % 3) * 0.06), lm: 7, bevel: 0.004, skip: "n", rot: true, off: [i * 0.6, i * 0.3] }); k.box("brass", 5.93 + (i + 0.5) * 0.64 + (i % 2 ? -0.26 : 0.26), 0.62, 0.484, 0.012, 0.16, 0.014, { tint: BRASS, lm: 1, skip: "" }); } k.box("rubber", 5.17, 0, 0.2, 9.24, 0.08, 0.36, { tint: [0.04, 0.04, 0.04], lm: 4, skip: "bnt" });
-      for (const [i, t] of ["Zone A", "Zone B", "Overseas", "Fragile"].entries()) handCard(R, 1.21 + i * 1.32, 2.43, 0.45, t, { w: 0.2, h: 0.075, hang: true, bg: ["#f6efdc", "#efe3c2", "#dfe9b8", "#f3c9c0"][i] });
+      for (const [i, t] of ["Zone A", "Zone B", "Overseas", "Fragile"].entries()) {
+        // The four removable labels sit just in front of the wooden shelf lip.
+        const pic=R.pic(.2,.075,(g,w,h)=>{
+          g.fillStyle=["#f6efdc","#f2deaa","#d7ddcb","#963328"][i];g.fillRect(0,0,w,h);
+          g.fillStyle=i===3?"#fffae7":"#233445";g.textBaseline="middle";g.textAlign="center";
+          fit(g,t.toUpperCase(),w*.5,h*.47,w*.926,h*.548,SANS,"800");
+          g.fillRect(w*.055,h*.812,w*.89,h*.026);
+        },1160);
+        k.rect("pic",[1.21+i*1.32-.1,2.43-.075/2,.45+.003],[.2,0,0],[0,.075,0],{pic,lm:12,noCast:true});
+        if(lip){
+          // Retain the old packing slot. The front rail used to project 1 mm through the print.
+          const label=k.pieces[k.pieces.length-1];
+          const pos=label.pos.map((v,j)=>j%3===2?lip.pos[2]+.002:v);
+          const st=label.st.map((v,j)=>j%2?v:(pos[3*j/2]-lip.pos[0])/(lip.pos[3]-lip.pos[0]));
+          k.loose.push({p:{...label,pos,st},on:lip});
+          label.o={...label.o,gone:true};
+        }
+      }
       fuseBox(k,10.13,1.55,{top:R.h,tint:C.putty}); wallFan(k,13.74,3.05,{});
       notes(R,13.75,1.62,3,4,{notes:["Route 3\nleaves early","Call\nCustoms","Pick up\nkey 9"]});
       raised(R,6,3.57,4.7,.51,"U.S. POST OFFICE",INK,{font:SERIF,wt:"700",space:.055,deep:.022,px:320});
@@ -147,7 +175,18 @@ function counter(R: Parameters<RoomSpec["build"]>[0], lab: [number, number, numb
   for(const x of [-2,0,2]) k.tube("brass",[[x,.155,F-.026],[x,.155,F+.058]],.015,8,{tint:BRASS,lm:4});
   for(const x of [-1.77,1.52]) grille(k,x,T,-2.922);
 
-  register(R, -1.3, T, -3.55, P + 0.08, { lines: ["Maple Harbor", "2 × Stamp|3.50", "Priority|76.40", "Total|79.90"] }); receipts(R, -0.92, T, -3.7, P - 0.15); cardReader(k, -0.98, T, -3.12, 0.2); handCard(R,.61,T,-3.04,"Cash or card",{w:.185,rot:-.13}); handCard(R, -0.657, T, -2.98, "Pickup\nPhoto ID", { w: 0.15, rot: 0.14 }); radio(k, -3.25, T, -3.72, P + 0.4, hex("#7a8f86")); tapeGun(k, 1.68, T, -3.62, 0.5); cable(k, [2.62, T + 0.02, -3.43], [2.9, T - 0.3, -3.96], 0.05); monitor(k, 1.3, T, -3.55, P + 0.25, { w: 0.44, up: 0.1 }); letterPile(k, -2.62, T, -3.05, 0.26, 4, 7); sent(R, "wrapped", -1.96, T, -3.22, 0.34, 0.2, 0.26, 0.24, 1, lab); sent(R, "mailer", -1.98, T + 0.202, -3.23, 0.24, 0.035, 0.18, 0.5, 5, lab);
+  register(R, -1.3, T, -3.55, P + 0.08, { lines: ["Maple Harbor", "2 × Stamp|3.50", "Priority|76.40", "Total|79.90"] }); receipts(R, -0.92, T, -3.7, P - 0.15); terminal(R,"$79.90",()=>cardReader(k, -0.98, T, -3.12, 0.2)); 
+  handCard(R,.61,T,-3.04,"Cash or card",{w:.185,rot:-.13});
+  imprint(k.pieces[k.pieces.length-2],R.pic(.185,.075,plaque("Cash or card",PK,"#fff4dd",{size:.54,border:"#c9b285",worn:.02}),1480));
+  handCard(R, -0.657, T, -2.98, "Pickup\nPhoto ID", { w: 0.15, rot: 0.14 });
+  imprint(k.pieces[k.pieces.length-2],R.pic(.15,.095,(g,w,h)=>{
+    g.fillStyle="#fcf5e1";g.fillRect(0,0,w,h);
+    g.fillStyle=PK;g.fillRect(0,0,w,h*.436);
+    g.fillStyle="#fff";g.textBaseline="middle";g.textAlign="center";
+    fit(g,"PICKUP",w*.5,h*.224,w*.867,h*.246,SANS,"700");
+    g.fillStyle=GR;fit(g,"Show photo ID",w*.5,h*.706,w*.887,h*.289,SANS,"700");
+  },1710));
+  radio(k, -3.25, T, -3.72, P + 0.4, hex("#7a8f86")); tapeGun(k, 1.68, T, -3.62, 0.5); cable(k, [2.62, T + 0.02, -3.43], [2.9, T - 0.3, -3.96], 0.05); monitor(k, 1.3, T, -3.55, P + 0.25, { w: 0.44, up: 0.1 }); letterPile(k, -2.62, T, -3.05, 0.26, 4, 7); sent(R, "wrapped", -1.96, T, -3.22, 0.34, 0.2, 0.26, 0.24, 1, lab); sent(R, "mailer", -1.98, T + 0.202, -3.23, 0.24, 0.035, 0.18, 0.5, 5, lab);
   // rubber stamps on their pads, a tray with forms, the sheet of stamps somebody is choosing from
   for (const [x, z, a, c] of [[0.92, -3.1, 0.1, RED], [1.06, -3.14, -0.25, hex("#7a2f22")]] as [number, number, number, RGB][]) k.at(x, T, z, a, () => { k.box("lacquer", 0, 0, 0, 0.11, 0.022, 0.08, { tint: IRON, lm: 3, bevel: 0.006 }); k.box("oak", 0, 0.022, 0, 0.05, 0.03, 0.05, { tint: OAK, lm: 2, bevel: 0.004 }); k.lathe("lacquer", 0, 0.052, 0, [[0.011, 0], [0.01, 0.03], [0.02, 0.05], [0.021, 0.07], [0, 0.08]], 14, { tint: c, lm: 2 }); });
   const F6=R.pic(.21,.297,customs,1360,"customs");
@@ -163,7 +202,7 @@ function counter(R: Parameters<RoomSpec["build"]>[0], lab: [number, number, numb
   k.at(-.588,T,-3.287,-.045,()=>{
     k.box("oak",0,0,0,.47,.02,.082,{tint:SHELF,lm:6,bevel:.004});
     k.box("brass",0,.02,0,.456,.291,.012,{tint:BRASS,lm:8,skip:"b"});
-    k.rect("pic",[-.222,.026,.0068],[.444,0,0],[0,.279,0],{pic:R.pic(.444,.279,rates,1260),lm:8,noCast:true});
+    k.rect("pic",[-.222,.026,.0068],[.444,0,0],[0,.279,0],{pic:R.pic(.444,.279,rates,1490),lm:8,noCast:true});
   });
   papers(k, -.42, T, -3.02, -.085, 2, { w: 0.2, h: 0.15, seed: 3, pic: R.pic(0.2, 0.15, (g, a, b) => { g.fillStyle = "#fbf8ee"; g.fillRect(0, 0, a, b); const Q = issues; for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { if (j === 0 && i > 2) { g.fillStyle = "#e9e2d0"; g.fillRect(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305), a * 0.16, b * 0.27); continue; } g.save(); g.translate(a * (0.045 + i * 0.185), b * (0.06 + j * 0.305)); g.beginPath(); g.rect(0, 0, a * 0.16, b * 0.27); g.clip(); Q[(i + j) % 3](g, a * 0.16, b * 0.217); g.fillStyle=GR; g.textAlign="center"; g.textBaseline="middle"; fit(g,"USA   $1.75",a*.08,b*.245,a*.16,b*.044,SANS,"800"); g.restore(); } }, 1600, "sheetlet") });
   // the scales, with somebody's box on them
@@ -190,7 +229,7 @@ const label: Draw = (g, w, h) => { g.fillStyle = "#fbfaf5"; g.fillRect(0, 0, w, 
 const envelope: Draw = (g, w, h) => { g.fillStyle = "#fbf8f0"; g.fillRect(0, 0, w, h); const n = 22; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? PK : GR; for (const y of [0, h * 0.93]) g.fillRect((w * i) / n, y, (w / n) * 0.6, h * 0.07); } g.strokeStyle = "rgba(60,60,70,.55)"; g.lineWidth = Math.max(1, h * 0.012); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(w * 0.4, h * (0.5 + i * 0.13)); g.lineTo(w * 0.85, h * (0.5 + i * 0.13)); g.stroke(); } g.fillStyle = "#d58a2a"; g.fillRect(w * 0.82, h * 0.14, w * 0.11, h * 0.25); };
 const stamps: Draw = (g, w, h) => { g.fillStyle = "#fdf6ea"; g.fillRect(0, 0, w, h); g.fillStyle = PK; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "How many stamps?", w / 2, h * 0.14, w * 0.84, h * 0.12, SANS, "800"); issues.forEach((q, i) => { g.save(); g.translate(w * (0.09 + i * 0.29), h * 0.28); g.fillStyle = "#fff"; g.fillRect(0, 0, w * 0.24, h * 0.32); g.save(); g.translate(w * 0.015, h * 0.02); g.beginPath(); g.rect(0, 0, w * 0.21, h * 0.24); g.clip(); q(g, w * 0.21, h * 0.24); g.restore(); g.fillStyle = "#333"; fit(g, "$1.75", w * 0.12, h * 0.29, w * 0.2, h * 0.05, SANS, "800"); g.restore(); }); for (const [i, t] of ["1", "2", "5", "10"].entries()) { g.fillStyle = i === 1 ? PK : "#e7ddcb"; g.beginPath(); g.roundRect(w * (0.09 + i * 0.212), h * 0.7, w * 0.18, h * 0.2, h * 0.04); g.fill(); g.fillStyle = i === 1 ? "#fff" : "#4a4038"; fit(g, t, w * (0.18 + i * 0.212), h * 0.81, w * 0.14, h * 0.13, SANS, "800"); } };
 /** A perforated sheet with three local scenes. */
-const stampSheet: Draw = (g, w, h) => { g.fillStyle = PK; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, sign("STAMPS"), w / 2, h * 0.1, w * 0.8, h * 0.1, SANS, "900"); fit(g, sign("sold here"), w / 2, h * 0.18, w * 0.6, h * 0.05, SANS, "700"); const Q = issues; for (let i = 0; i < 6; i++) { const x = w * (0.1 + (i % 3) * 0.275), y = h * (0.25 + Math.floor(i / 3) * 0.31), a = w * 0.25, b = h * 0.27; g.fillStyle = "#fffaf0"; g.fillRect(x, y, a, b); g.fillStyle = PK; for (let j = 0; j < 9; j++) for (const [X, Y] of [[x + (a * (j + 0.5)) / 9, y], [x + (a * (j + 0.5)) / 9, y + b], [x, y + (b * (j + 0.5)) / 9], [x + a, y + (b * (j + 0.5)) / 9]]) { g.beginPath(); g.arc(X, Y, a * 0.03, 0, 7); g.fill(); } g.save(); g.translate(x + a * 0.1, y + b * 0.09); g.beginPath(); g.rect(0, 0, a * 0.8, b * 0.64); g.clip(); Q[i % 3](g, a * 0.8, b * 0.64); g.restore(); g.fillStyle = "#3a3028"; fit(g, sign("USA"), x + a * 0.36, y + b * 0.85, a * 0.5, b * 0.11, SANS, "800"); fit(g, "$1.75", x + a * 0.8, y + b * 0.85, a * 0.24, b * 0.11, SANS, "800"); } g.fillStyle = "#ffeed6"; fit(g, "International · $1.75", w / 2, h * 0.93, w * 0.8, h * 0.06, SANS, "800"); };
+const stampSheet: Draw = (g, w, h) => { g.fillStyle = PK; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, sign("STAMPS"), w / 2, h * 0.1, w * 0.8, h * 0.1, SANS, "900"); fit(g, sign("sold here"), w / 2, h * 0.18, w * 0.6, h * 0.05, SANS, "700"); const Q = issues; for (let i = 0; i < 6; i++) { const x = w * (0.1 + (i % 3) * 0.275), y = h * (0.25 + Math.floor(i / 3) * 0.31), a = w * 0.25, b = h * 0.27; g.fillStyle = "#fffaf0"; g.fillRect(x, y, a, b); g.fillStyle = PK; for (let j = 0; j < 9; j++) for (const [X, Y] of [[x + (a * (j + 0.5)) / 9, y], [x + (a * (j + 0.5)) / 9, y + b], [x, y + (b * (j + 0.5)) / 9], [x + a, y + (b * (j + 0.5)) / 9]]) { g.beginPath(); g.arc(X, Y, a * 0.03, 0, 7); g.fill(); } g.save(); g.translate(x + a * 0.1, y + b * 0.09); g.beginPath(); g.rect(0, 0, a * 0.8, b * 0.64); g.clip(); Q[i % 3](g, a * 0.8, b * 0.64); g.restore(); g.fillStyle = "#3a3028"; fit(g, sign("USA"), x + a * 0.36, y + b * 0.85, a * 0.5, b * 0.11, SANS, "800"); fit(g, "$1.75", x + a * 0.8, y + b * 0.85, a * 0.24, b * 0.11, SANS, "800"); } g.fillStyle = "#ffeed6"; fit(g, "Global Forever   ·   $1.75", w / 2, h * 0.93, w * 0.8, h * 0.06, SANS, "800"); };
 const postcard: Draw = (g, w, h) => { g.fillStyle = "#fdf5e4"; g.fillRect(0, 0, w, h); g.save(); g.translate(w * 0.08, h * 0.06); g.beginPath(); g.rect(0, 0, w * 0.84, h * 0.56); g.clip(); card(g, w * 0.84, h * 0.56); g.restore(); g.fillStyle = PK; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, sign("Send a"), w / 2, h * 0.73, w * 0.8, h * 0.11, SERIF, "700"); fit(g, sign("postcard!"), w / 2, h * 0.86, w * 0.8, h * 0.13, SERIF, "700"); };
 /** Where the mail goes: the land as dots (from Natural Earth, public domain), lines from here to the countries people send to. */
 const LAND = "000ba781ff0000084fff8c00|7f7bda60fe001e02fffffffc|3ffffc39f0407effbfffffff|7ffffa30c000effffffffffe|fbfff0604001ebffffffff30|007ff8780008cffffffff040|003ffefc0014bfffffffe0c0|001ffffe0007fffffffff000|000ffff20007fffffffff000|000ffff80007bdefffffe800|000fffe0001e586fffff8000|000fff80001c17e7fffc8000|0007ff80000380fffffe9000|0003ff00001f81fffffe4000|0003f900001fffeffffe0000|0000e180003ffeeffffe0000|00006000007ffefcfffc0000|00006400007fff7c3de00000|00003c00007fff7830e00000|00000600007fffa030700000|00000200007fffd030300000|000001f8003ffff000010000|0000007e001dffe000440000|000000ff0000ffc0008c0000|000000ff8000ff80004e0000|000000ffe0007f8000263800|000000fff0007f8000000c80|000000fff0007f8000020240|0000007fe0007f8000006800|0000003fe0007fb00000e800|0000001fe0007f200001fc00|0000001fe0003e200007fe00|0000001f80003e200007fe00|0000003f80003e000007ff00|0000003f00001c000007ff00|0000003e0000100000041e00|0000003c0000000000000e04|000000380000000000000000".split("|");

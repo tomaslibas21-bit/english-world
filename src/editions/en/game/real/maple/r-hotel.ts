@@ -2,6 +2,7 @@
 import { hex, mul, type Draw, type RoomSet } from "@/game/real/rooms/set";
 import { fit, HAND, SERIF, SANS } from "@/game/real/rooms/letters";
 import { keys, monitor, papers, pens, program } from "@/game/real/rooms/office";
+import { imprint, terminal } from "./r2-lettering";
 import { cardReader } from "@/game/real/rooms/halls";
 import { framed, till } from "@/game/real/rooms/furniture";
 import { bell } from "@/game/real/rooms/stay";
@@ -27,6 +28,61 @@ function stationery(title: string, lines: string[], dark = false): Draw {
       fit(g,s,w/2,h*(.27+.66*(i+.5)/lines.length),.895*w,.53*h/lines.length,SANS,"700");
     });
   };
+}
+
+const guestCard:Draw=(g,w,h)=>{
+  g.fillStyle=blue;g.fillRect(0,0,w,h);
+  g.strokeStyle=gold;g.lineWidth=w*.004;g.strokeRect(.021*w,.031*h,.958*w,.938*h);
+  g.textAlign="center";g.textBaseline="middle";g.fillStyle="#f1ca8c";
+  fit(g,"Guest Wi-Fi",w*.5,h*.135,w*.886,.125*h,SERIF,"bold");
+  g.fillStyle=paper;g.textAlign="left";
+  for(const [j,label] of ["Network","Password"].entries()){
+    const y=h*(.291+.141*j);
+    fit(g,label,w*.072,y,w*.268,h*.082,SANS,"500");
+    fit(g,["Harborview Guest","harborview"][j],w*.37,y,w*.57,h*.098,SANS,"700");
+  }
+  g.fillStyle=gold;g.fillRect(.071*w,h*.548,w*.858,h*.005);
+  g.textAlign="center";g.fillStyle="#f1ca8c";
+  fit(g,"Breakfast included",w*.5,h*.657,w*.834,.102*h,SERIF,"bold");
+  g.fillStyle=paper;fit(g,"6:30–10 am   ·   Harbor Room",w*.5,h*.792,w*.864,h*.087,SANS,"bold");
+  fit(g,"First floor",w*.5,h*.901,w*.75,h*.074,SANS);
+};
+
+const services:Draw=(g,w,h)=>{
+  g.fillStyle=paper;g.fillRect(0,0,w,h);
+  g.strokeStyle=gold;g.lineWidth=.004*w;g.strokeRect(.021*w,.031*h,.958*w,.938*h);
+  g.textBaseline="middle";g.textAlign="center";g.fillStyle=blue;
+  fit(g,"Guest services",.5*w,.141*h,.85*w,.124*h,SERIF,"bold");
+  for(const [j,[a,b]] of [
+    ["Check-in","3 pm"],["Check-out","11 am"],["Late check-out","Ask us"],
+    ["Noon   Free","2 pm   $30"],["Parking","$15 a night"]
+  ].entries()){
+    const y=h*(.291+.141*j);
+    if(j===0||j===2||j===4){g.fillStyle=gold;g.fillRect(.066*w,y-.073*h,.868*w,.004*h);}
+    g.fillStyle=j===3?"#775026":blue;
+    g.textAlign="left";fit(g,a,w*.087,y,.5*w,.089*h,SANS,j===3?"600":"500");
+    g.textAlign="right";fit(g,b,w*.913,y,.386*w,.089*h,SANS,"700");
+  }
+};
+
+// Two pieces of salt-glazed stoneware with bands of cobalt and a wave band.
+export function decoratePot(R:RoomSet,light:boolean){
+  const k=R.k,p=k.pieces[k.pieces.length-1];
+  const pic=R.pic(.69,.30,(g,w,h)=>{
+    const ink=light?"#2d4d74":"#ddb97c";
+    g.fillStyle=light?"#e3d8bd":"#31505e";g.fillRect(0,0,w,h);
+    g.strokeStyle=ink;g.fillStyle=ink;
+    for(const y of [.23,.27,.54,.719,.754])g.fillRect(0,y*h,w,h*.017);
+    for(let i=0;i<10;i++){
+      const x=w*i/10;
+      g.beginPath();g.moveTo(x,h*.416);
+      g.bezierCurveTo(x+w*.04,h*.22,x+w*.055,h*.60,x+w*.1,h*.416);
+      g.lineWidth=h*.018;g.stroke();
+      g.beginPath();g.arc(x+w*.045,h*.392,h*.019,0,Math.PI*2);g.fill();
+    }
+  },690);
+  imprint(p,pic);
+  p.mat="pic-gloss";
 }
 
 const registration: Draw = (g,w,h) => {
@@ -78,7 +134,7 @@ export function checkIn(R: RoomSet) {
   });
   papers(k,.19,top+.006,-4.24,.06,4,{pic:form}); pens(k,.51,top,-4.34,C.brass);
   papers(k,2.02,top,-4.45,-.1,3,{pic:form,seed:3});
-  cardReader(k,1.22,top,-4.3,.15); bell(k,1.5,top,-4.28);
+  terminal(R,"READY",()=>cardReader(k,1.22,top,-4.3,.15)); bell(k,1.5,top,-4.28);
   k.at(-.257,top+.006,-4.27,.09,()=>{
     k.box("leather",0,0,0,.094,.006,.132,{tint:C.navy,lm:8,bevel:.002});
     k.rect("pic",[-.046,.0063,.065],[.092,0,0],[0,0,-.13],{lm:8,pic:R.pic(.092,.13,(g,w,h)=>{
@@ -103,12 +159,22 @@ export function checkIn(R: RoomSet) {
     },1780)});
   });
   // A second key under the first, the room in ink on the sleeve.
-  const key = R.pic(.086,.054,stationery("Harborview",["KEY CARD"],true),1850);
+  const key = R.pic(.086,.054,(g,w,h)=>{
+    g.fillStyle=blue;g.fillRect(0,0,w,h);
+    g.strokeStyle="#cda263";g.lineWidth=.014*w;
+    for(let i=0;i<5;i++){
+      g.beginPath();g.moveTo(-2,h*(.78+.045*i));
+      g.bezierCurveTo(w*.37,h*(.37+.079*i),w*.73,h*(.97+.026*i),w+2,h*(.426+.069*i));g.stroke();
+    }
+    g.textBaseline="middle";g.textAlign="center";g.fillStyle=paper;
+    fit(g,"Harborview",w*.5,h*.215,w*.882,h*.238,SERIF,"bold");
+    fit(g,"KEY CARD",w*.501,h*.465,w*.77,h*.15,SANS,"700");
+  },2390);
   k.at(-.115,top+.006,-4.23,-.14,()=>{
     k.box("paper",0,0,0,.112,.002,.146,{tint:C.cream,lm:8});
     k.rect("pic",[-.056,.0024,.073],[.112,0,0],[0,0,-.146],{lm:9,pic:R.pic(.112,.146,(g,w,h)=>{
-      stationery("Harborview",[])(g,w,h);
-      g.fillStyle=blue; fit(g,"Room",w/2,h*.67,w*.64,h*.1,SERIF);
+      stationery("",[])(g,w,h);
+      g.fillStyle=blue; fit(g,"ROOM",w/2,h*.669,w*.64,h*.071,SANS,"700");
       fit(g,"412",w/2,h*.83,w*.7,h*.235,HAND);
     },1800)});
     for (const i of [0,1]) k.at(-.005*i,.0026+i*.0017,-.015-i*.017,.12*i,()=>{
@@ -116,18 +182,18 @@ export function checkIn(R: RoomSet) {
       k.rect("pic",[-.043,.0017,.027],[.086,0,0],[0,0,-.054],{pic:key,lm:7});
     });
   });
-  const tent = (x:number,z:number,title:string[],dark=false) => {
+  const tent = (x:number,z:number,print:Draw) => {
     const w=.43,h=.28;
     k.at(x,top,z,x<0?.12:-.12,()=>{
       k.box("oak",0,0,0,w+.03,.026,.13,{tint:C.walnut,lm:6,bevel:.005});
       k.box("brass",0,.026,0,w+.012,h+.01,.012,{tint:C.brass,lm:5,bevel:.003});
-      k.rect("pic",[-w/2,.031,.0066],[w,0,0],[0,h,0],{lm:12,pic:R.pic(w,h,stationery(title[0],title.slice(1),dark),1180)});
+      k.rect("pic",[-w/2,.031,.0066],[w,0,0],[0,h,0],{lm:12,pic:R.pic(w,h,print,1290)});
     });
   };
-  tent(-.78,-4.205,["Guest Wi-Fi","Harborview Guest","Password   harborview","Breakfast included   ·   6:30–10 am","Harbor Room   ·   First floor"],true);
-  tent(.826,-4.206,["Guest services","Check-in   3 pm     Check-out   11 am","Late check-out   ·   Ask us","Noon   Free      2 pm   $30","Parking   $15 a night"]);
-  tent(-1.54,-4.27,["Nightly rates","Queen   $129      King   $159","Two queens   $179","Ocean view   +$20 per night","Plus tax   ·   All rooms non-smoking"]);
-  tent(2.69,-4.26,["Concierge","Luggage storage   ·   Taxis","Wake-up calls   ·   Extra towels","Room service until 10 pm","Gym   ·   Floor 2   ·   Open 24 hours"],true);
+  tent(-.78,-4.205,guestCard);
+  tent(.826,-4.206,services);
+  tent(-1.54,-4.27,stationery("Nightly rates",["Queen   $129      King   $159","Two queens   $179","Ocean view   +$20 per night","Plus tax   ·   All rooms non-smoking"]));
+  tent(2.69,-4.26,stationery("Concierge",["Luggage storage   ·   Taxis","Wake-up calls   ·   Extra towels","Room service until 10 pm","Gym   ·   Floor 2   ·   Open 24 hours"],true));
 }
 
 // A two-masted schooner on its way home, painted for the mantel.

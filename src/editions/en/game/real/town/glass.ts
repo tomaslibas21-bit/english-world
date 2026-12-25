@@ -106,8 +106,6 @@ vec3 mirror(vec3 w, vec3 r, vec3 n, vec2 o){
   else if (ground < 70.) { vec3 p = w + r * ground; vec4 T = textureLod(uTown, townUv(p.xz), 0.); c = T.rgb * T.rgb * ${L.field ? "(uField_(p.xz))" : "1.6"}; ${car ? " c *= .3 + .7 * smoothstep(.2, 1.6, ground * length(r.xz));" : ""} }
   float seen = hit ? t : ground; vec3 lit = ${L.field ? "uField_(w.xz + n.xz * 2.5)" : "vec3(.6)"} * .8 + .08;
   c = palms(c, w, r, hit ? t : min(ground, 70.), gFine);
-  ${car ? "" : `// (upstairs every second pane or so has palms in it, wherever one stands: a row of them some way out from the wall, that nobody can check from down here)
-  if (gHigh > .5 && r.y > 0. && (!hit || t > 15.)) { float rn = max(dot(r, n), .05), s = 19. / rn; vec2 p = w.xz + r.xz * s; float u = dot(p, vec2(n.z, -n.x)) / 5.2, k = floor(u), g = gh(k * 3.1 + 5.); if (g > .22 && s < 60.) c = palm1(c, (fract(u) - .5 - (g - .6) * .5) * 5.2, w.y + r.y * s - 9.6 - 1.6 * gh(k + 9.), k * 1.7, .012 + gFine * s, 1.); }`}
   // (cars: a low box and a cabin with dark glass on it)
   for (int i = 0; i < ${pc_cars(L)}; i++) { vec4 K = uCars[i], C = uCarC[i]; if (C.w < -9.) continue; vec2 o = w.xz - K.xy;${car ? " if (dot(o, o) < 7.6) continue;" : ""} vec3 p = vec3(o.x * K.z + o.y * K.w, w.y - C.w, -o.x * K.w + o.y * K.z), d = vec3(r.x * K.z + r.z * K.w, r.y, -r.x * K.w + r.z * K.z) + 1e-5; for (int j = 0; j < 2; j++) { vec3 b = j == 0 ? vec3(2.12, .34, .86) : vec3(1.15, .28, .70), m = j == 0 ? vec3(0., .62, 0.) : vec3(-.25, 1.2, 0.), e = (sign(d) * -b - (p - m)) / d, f = (sign(d) * b - (p - m)) / d; float a = max(e.x, max(e.y, e.z)), z = min(f.x, min(f.y, f.z)); if (a > 0. && a < z && a < seen) { vec3 h = p + d * a; seen = a; c = j == 1 ? vec3(.03, .035, .04) + (a == e.y ? C.rgb * lit : vec3(0.)) : a == e.y ? C.rgb * lit * 1.3 + .05 : C.rgb * lit * (.45 + .5 * smoothstep(.3, .95, h.y)); if (j == 0 && a == e.z) { vec2 q = vec2(abs(h.x) - 1.32, h.y - .32); if (dot(q, q) < .1) c = vec3(.018); } } } }
   for (int i = 0; i < ${N_FOLK}; i++) { vec4 P = uFolk[i]; if (P.w < .5) continue; vec2 q = P.xz - w.xz; float l = dot(r.xz, r.xz), s = dot(q, r.xz) / max(l, 1e-4); if (s > 0. && s < seen) { vec2 m = q - r.xz * s; float d = length(m), y = w.y + r.y * s - P.y, a = y < .86 ? mix(.11, .16, y / .86) : y < 1.46 ? .165 + .045 * smoothstep(.95, 1.3, y) - .15 * smoothstep(1.33, 1.46, y) : .104 * sqrt(max(0., 1. - (y - 1.6) * (y - 1.6) * 54.9)), in1 = smoothstep(a + .02, a - .02, d) * smoothstep(1.76, 1.73, y) * step(0., y), k = fract(P.w); vec3 top = k < .3 ? vec3(.55, .52, .46) : k < .5 ? vec3(.30, .27, .22) : k < .7 ? vec3(.10, .22, .30) : vec3(.42, .12, .08); c = mix(c, (y > 1.62 ? vec3(.05, .035, .025) : y > 1.42 ? vec3(.30, .17, .10) : y > .85 ? top : vec3(.12, .13, .17)) * lit * (.75 + .4 * (1. - d / max(a, .05))), in1); } }
@@ -136,7 +134,7 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
       uniform mediump sampler2DArray uPeek, uBare; uniform vec4 uPb[${PEEK_N}], uPc[${PEEK_N}]; varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof;
       float gh(float n){ return fract(sin(n * 91.7) * 43758.5453); } float gn(float x){ float i = floor(x), f = fract(x); return mix(gh(i), gh(i + 1.), f * f * (3. - 2. * f)); }
-      ${L.field ? "vec3 uField_(vec2 p); " : ""}float gFine = 0., gHigh = 0., gStep = 0.; vec3 gFrom = vec3(0.); ${PEEK_GLSL} ${mirrorGlsl(pc ? 24 : 12, L)}
+      ${L.field ? "vec3 uField_(vec2 p); " : ""}float gFine = 0., gStep = 0.; vec3 gFrom = vec3(0.); ${PEEK_GLSL} ${mirrorGlsl(pc ? 24 : 12, L)}
       ${L.field ? FIELD_ : ""}
       // (how far one sees there: evenly between the points, so that outlines are smooth; nearAt: the nearest of the four points round about, whose outline it is)
       float farAt(vec2 u, float k){ return textureLod(uPeek, vec3(u, k), 0.).a; } float nearAt(vec2 u, float k){ ivec2 z = textureSize(uPeek, 0).xy - 1, i = ivec2(u * vec2(z + 1) - .5); int l = int(k); return min(min(texelFetch(uPeek, ivec3(clamp(i, ivec2(0), z), l), 0).a, texelFetch(uPeek, ivec3(clamp(i + ivec2(1, 0), ivec2(0), z), l), 0).a), min(texelFetch(uPeek, ivec3(clamp(i + ivec2(0, 1), ivec2(0), z), l), 0).a, texelFetch(uPeek, ivec3(clamp(i + 1, ivec2(0), z), l), 0).a)); }
@@ -153,10 +151,40 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
       vec3 cloth(float n){ n = gh(n + 2.3) * 8.; return n < 2.6 ? vec3(.56, .52, .44) : n < 3.8 ? vec3(.52, .40, .24) : n < 4.8 ? vec3(.16, .30, .30) : n < 5.6 ? vec3(.44, .16, .10) : n < 6.6 ? vec3(.30, .34, .22) : vec3(.42, .47, .50); }
       // (upper floors, homes: u, y on the pane, its size, the look inwards)
       vec3 home(vec4 W, vec3 v, float id, float shop, float up){ float a = gh(id * 7.1), b = gh(id * 13.7 + 1.), kind = shop > .5 ? 9. : shop > .2 ? (a < .18 ? 3. : a < .5 ? 4. : a < .84 ? 5. : 7.) : floor(a * 8.); vec3 day = mix(vec3(.50, .56, .62), vec3(.30, .30, .285), up) /* (upstairs, seen from the street, a room is darker still, and warm) */, c;
+        // The large, street-level entry at Brightline has no blinds. Use the
+        // same box projection as the offices, with lift doors on the back wall.
+        bool lobby = shop > .4 && shop < .5;
+        if (lobby) kind = 9.;
         // the room: 4.6 wide, 2.7 high, 3.8 deep, lit by its window only
         vec3 R = vec3(max(4.6, W.z + 1.6), max(2.7, W.w + .5), shop > .5 ? 6.5 : 3.8), p = vec3(W.x + (R.x - W.z) * (.2 + .6 * b), W.y + min(.9, R.y - W.w - .2), 0.), s = (step(0., v) * R - p) / (v + sign(v) * 1e-4 + 1e-6); s.z = R.z / v.z; float q = min(s.x, min(s.y, s.z)); vec3 h = p + v * q, wall = mix(vec3(.50, .44, .34), cloth(id * 3.3), .4);
         if (q == s.y) c = v.y > 0. ? vec3(.50, .47, .42) : mix(vec3(.30, .16, .10), vec3(.24, .13, .08), step(.5, fract(h.x * 1.6 + .5 * step(1., mod(h.z * 1.6, 2.)))));
-        else if (shop > .5 && vW.x > -66. && vW.x < -32. && vW.z < 15.) {
+        else if (lobby) {
+          float u = q == s.z ? h.x : h.z, dx = abs(u - R.x * .5);
+          c = h.y < .97 ? vec3(.24,.117,.07) : vec3(.88,.77,.59);
+          if (fract(u * 1.15) < .014) c *= .56;
+          if (abs(h.y - .97) < .034) c = vec3(.84,.49,.18);
+          if (q == s.z && dx < .99 && h.y < 2.46) {
+            float polish = .51 + .19 * sin(7. * dx) + .05 * h.y;
+            c = dx < .012 || dx > .9 || h.y > 2.36 ? vec3(.095,.08,.063) : vec3(.57,.64,.65) * polish;
+          }
+          c *= 2.5;
+        }
+        else if (shop > .5 && vW.x > -31. && vW.x < -17. && vW.z > 0. && vW.z < 15.) {
+          // Threads. A high rail of coats and the folded woollens above it.
+          float x = q == s.z ? h.x : h.z, bay = floor(x*1.13), u=fract(x*1.13);
+          c = vec3(.38,.32,.25);
+          if (h.y < .18 || abs(h.y-1.96)<.032 || u<.046) c = vec3(.12,.066,.032);
+          else if (h.y<1.93) {
+            float slot=floor(u*7.), t=gh(slot+9.*bay+id);
+            if (abs(h.y-1.83)<.018) c=vec3(.39,.25,.13);
+            if (slot>0. && t>.11 && h.y<1.73 && h.y>.51+.32*t)
+              c=cloth(t*11.)*(.44+.5*fract(u*7.));
+          } else if (h.y<2.32 && abs(fract(2.*u)-.5)<.377) {
+            float row=(h.y-2.)*12.;
+            c=cloth(bay+floor(2.*u)+floor(row))*(.5+.4*fract(row));
+          }
+        }
+        else if (shop > .5 && vW.z < 15. && ((vW.x > -66. && vW.x < -32.) || (vW.x > -15. && vW.x < -5. && vW.z > 0.))) {
           // Wainscot and little framed seascapes behind the tables.
           float x = q == s.z ? h.x : h.z;
           c = vec3(.32,.204,.128)*(.78+.18*step(.024,fract(x*8.)));
@@ -185,15 +213,19 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
         float cs = clamp(-dot(e, n), 0., 1.), F = .087 + .913 * pow(1. - cs, 5.) + .13 * pow(1. - cs, 2.); int li = int(abs(vL) + .5) - 1; bool ground = li >= 0 && vRp.y < uPc[li].y - .2 && uPc[li].y > .1 || li >= 0 && vL < 0. && vW.y < 3.7; vec4 W = vWin; vec2 cell = floor(vec2(W.x / W.z * max(vBar.y, 1.), W.y / max(vBar.z, .3)) * .9999); float shop = mod(vBar.w, 2.);
         // (upstairs, glass from one end of the front to the other: a row of offices, each with its own blind, lamps or curtain)
         bool office = W.z > 15. && vW.y - W.y > 3.; vec4 O = W; float oid = vBar.x; if (office) { float n = max(1., floor(vBar.y / 3. + .5)), w = W.z / n, k = clamp(floor(W.x / w), 0., n - 1.); O.x = W.x - k * w; O.z = w; oid = fract(oid + k * .377); shop = .3; }
-        if (vColor.r > .5) { float on = vL > .5 && ground ? uPc[li].w : 0.; if (on < 1.) c = home(O, v, oid, ground || shop > .5 ? 1. : office ? .3 : 0., office ? .3 : smoothstep(4., 5., vW.y - W.y)); if (on > 0.) c = mix(c, look(li, px), on); c *= vec3(.69, .62, .52);
+        // Green encodes the public hall (.39), offices with blinds (.72)
+        // and ordinary glass (1). Only a store gets product shelves.
+        bool blinds = vColor.g < .84 && vColor.b > .9;
+        float room = blinds && vColor.g < .5 ? .45 : blinds || office ? .3 : ground || shop > .5 ? 1. : 0.;
+        if (vColor.r > .5) { float on = vL > .5 && ground ? uPc[li].w : 0.; if (on < 1.) c = home(O, v, oid, room, office ? .3 : smoothstep(4., 5., vW.y - W.y)); if (on > 0.) c = mix(c, look(li, px), on); c *= vec3(.69, .62, .52);
           // (dust and wiped marks, low down and in the corners, in the light of the day)
           float d = gn(W.x * 3.1 + vBar.x * 9.) * gn(W.y * 2.3 + W.x * .7 + 4.), low = smoothstep(.5, .0, W.y); c += vec3(.55, .56, .55) * (.012 + .02 * d + .03 * low * d); }
         else F *= 1.3;
         // the mirror: each pane sits a little differently in its frame, and old glass is not quite flat
         float s = vBar.x * 50. + cell.x * 3.1 + cell.y * 7.7; vec3 m = normalize(n + tx * ((gh(s) - .5) * .022 + .004 * sin(W.y * 2.1 + s)) + vec3(0., 1., 0.) * ((gh(s + 5.) - .5) * .016 + .003 * sin(W.x * 2.6 + s)));
         vec3 r = reflect(e, m); if (dot(r, n) < .01) r = normalize(r + n * (.01 - dot(r, n))); gFine = px; gFrom = vW; /* (a platform's wide roof: the eye is used to its shade there, so the bright street stands clearly in the panes, over a dark hall; and the trees across are seen in them higher up than the roof's edge would really let them) */ bool wide = vRoof.y > 4.2 && vRoof.x < 5. && vW.y < vRoof.x; /* (the market's hall is open to the street: hardly a mirror, only what one sees behind it) */ if (li >= 0 && W.z > 15. && !office) F *= .1; else if (wide) { c *= .55; F = .16 + .84 * pow(1. - cs, 3.2); }
-        /* (upstairs, in more than half of the panes, whole coconut palms: such a window hangs a little outwards, so that what stands across shows in it and not only the sky, and years of dust take some of the sky's blue) */ float high = wide ? 0. : smoothstep(4., 5., vW.y - W.y) * step(gh(floor(vBar.x * 977.)), .6); gHigh = high; if (r.y > 0.) r = normalize(vec3(r.x, r.y * mix(1., .5, high), r.z));
-        vec3 g = mirror(vW, r, n, wide ? vec2(0.) : vRoof); /* (high windows look up into the palms' heads and the crowns across, not into an even blue: leaves with the sky between them, in each window another part of a tree, in some hardly any) */ if (high > .5) g = mix(g, vec3(dot(g, vec3(.3, .59, .11))) * vec3(.80, .82, .84), .6); else if (vW.y > 3.6 && !wide && r.y > .02) { vec2 u = vec2(dot(r, tx), r.y) * 5. + gh(floor(vBar.x) * 3.3 + 1.7) * 40. + vW.xz * .16; float many = .46 + .13 * gh(vBar.x * 17.3 + 2.), l = mn1(u) * .55 + mn1(u * vec2(3.1, 4.3) + 7.) * .28 + mn1(u * vec2(9., 14.) + 3.) * .17, k = smoothstep(many - .035, many + .035, l); g = mix(vec3(.045, .070, .022) * (.6 + 2.2 * mn1(u * 11.) * mn1(u * 3.7 + 5.)), g * .75, k); } if (office) c *= .85; else if (vW.y > 3.9 && !wide) { c = mix(vec3(dot(c, vec3(.33))), c, .35) * .55; F *= high > .5 ? .8 : 1.5; } /* (from the street one sees little more than a dark ceiling up there, and more of the trees) */ outgoingLight = mix(c, g, clamp(F, 0., 1.));
+        /* Tilt some upper panes to reflect the planted crowns across the road. */ float high = wide ? 0. : smoothstep(4., 5., vW.y - W.y) * step(gh(floor(vBar.x * 977.)), .6); if (r.y > 0.) r = normalize(vec3(r.x, r.y * mix(1., .5, high), r.z));
+        vec3 g = mirror(vW, r, n, wide ? vec2(0.) : vRoof); /* (high windows look up into the crowns across, not into an even blue: leaves with the sky between them, in each window another part of a tree, in some hardly any) */ if (high > .5) g = mix(g, vec3(dot(g, vec3(.3, .59, .11))) * vec3(.80, .82, .84), .6); else if (vW.y > 3.6 && !wide && r.y > .02) { vec2 u = vec2(dot(r, tx), r.y) * 5. + gh(floor(vBar.x) * 3.3 + 1.7) * 40. + vW.xz * .16; float many = .46 + .13 * gh(vBar.x * 17.3 + 2.), l = mn1(u) * .55 + mn1(u * vec2(3.1, 4.3) + 7.) * .28 + mn1(u * vec2(9., 14.) + 3.) * .17, k = smoothstep(many - .035, many + .035, l); g = mix(vec3(.045, .070, .022) * (.6 + 2.2 * mn1(u * 11.) * mn1(u * 3.7 + 5.)), g * .75, k); } if (office) c *= .85; else if (vW.y > 3.9 && !wide) { c = mix(vec3(dot(c, vec3(.33))), c, .35) * .55; F *= high > .5 ? .8 : 1.5; } /* (from the street one sees little more than a dark ceiling up there, and more of the trees) */ outgoingLight = mix(c, g, clamp(F, 0., 1.));
         // bars and frame: a black seal along them, and their shade on the glass
         if (vBar.y > .5) { float X = max(W.z - .09, .1) / vBar.y, x = abs(W.x - .045 - X * clamp(floor((W.x - .045) / X + .5), 0., vBar.y)), Y = vBar.z, y = abs(W.y - .035 - Y * clamp(floor((W.y - .035) / Y + .5), 0., floor(vBar.w * .5))); float d = min(x, y) - .01; outgoingLight *= mix(.56, 1., smoothstep(.002, .012, d)) * (.72 + .28 * smoothstep(.0, .07, d)); }
         if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b >= 0.)) outgoingLight = vec3(.02); // (never a point without a colour: one of them in the picture that everything shiny mirrors, and the whole town is black)

@@ -4,6 +4,7 @@ import { hex, mul, type RGB, type Draw, type RoomSet, type V3 } from "@/game/rea
 import { board } from "@/game/real/rooms/shapes";
 import { fit, SANS, SCRIPT, SERIF } from "@/game/real/rooms/letters";
 import { glassIn } from "@/game/real/rooms/mirrors";
+import { payment } from "./r1-payment";
 import { cardReader, register } from "@/game/real/rooms/details";
 import { BRASS, framed } from "@/game/real/rooms/furniture";
 import { HARBOR as C } from "./in-parts";
@@ -101,7 +102,14 @@ const styles:Draw=(g,w,h)=>{
       g.strokeStyle=n%4?"#fbe6b837":"#311c184d";g.lineWidth=1.65;g.stroke();
     }
     g.fillStyle=ink;g.textAlign="center";g.textBaseline="middle";
-    fit(g,name,0,167,206,42,SERIF,"bold");g.restore();
+    // The matte paper shows through at the edge of each old salon print.
+    const wear=rng(i*977+413);
+    for(let n=0;n<1600;n++) {
+      g.fillStyle=n%3?"rgba(255,244,218,.12)":"rgba(62,34,32,.16)";
+      g.fillRect(-107+214*wear(),-98+220*wear(),1.7,1.3);
+    }
+    g.fillStyle=ink;
+    fit(g,name,0,167,216,47,SERIF,"bold");g.restore();
   });
   g.restore();
 };
@@ -110,7 +118,7 @@ export function salonSigns(R:RoomSet){
   const k=R.k;
   k.rect("pic-lit",[2.8,2.966,.006],[4.4,0,0],[0,.772,0],{lm:.5,noCast:true,tint:[.225,.223,.22],pic:R.pic(4.4,.772,lettering,391)});
   framed(k,5,2.242,1.016,.972,R.pic(1.016,.972,services,660),C.walnut,{f:.024});
-  framed(k,5,1.472,1.126,.388,R.pic(1.126,.388,styles,670),C.brass,{f:.016,mat:"brass"});
+  framed(k,5,1.472,1.126,.388,R.pic(1.126,.388,styles,911),C.brass,{f:.016,mat:"brass"});
   // A twelve-inch rule on the edge of each worktop. The lower scale is in centimetres.
   const length=.3048, width=length+.035;
   const rule=R.pic(width,.024,(g,w,h)=>{
@@ -221,7 +229,9 @@ export function salonTill(R:RoomSet,x:number,y:number,z:number){
   };
   k.rect("pic-lit",[x-.055,y+.235,z+.0965],[.11,0,0],[0,.03,0],{pic:R.pic(.11,.03,display,1700),lm:.4,noCast:true});
   k.at(x-.31,y,z+.34,.15,()=>{
+    const start=k.pieces.length;
     cardReader(k,0,0,0,0);
+    payment(R,start);
     k.rect("pic-lit",[-.031,.04994,-.02],[.062,0,0],[0,.00676,-.039],{pic:R.pic(.062,.039,display,2150),lm:.4,noCast:true});
   });
 }
@@ -290,7 +300,7 @@ export const mapleLeaves:Draw=(g,w,h)=>{
 // Closed blades with offset finger loops on the clean towel.
 export function shears(k:Kit,x:number,y:number,z:number){
   k.at(x,y,z,-.11,()=>{
-    const metal={tint:[.68,.67,.64] as RGB,lm:3};
+    const metal={tint:[.52,.57,.6] as RGB,lm:3};
     for(const a of [-1,1]){
       const ring:V3[]=Array.from({length:15},(_,i)=>{
         const u=P*i/7;

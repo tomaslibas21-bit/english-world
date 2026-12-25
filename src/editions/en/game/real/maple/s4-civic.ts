@@ -44,6 +44,11 @@ export function townHall(k:Kit,b:Lot) {
   });
   k.rect("paving",[0,-.002,0],[w,0,0],[0,0,-2.38],{lm:7});
   k.rect("trim",[0,3.48,-2.38],[w,0,0],[0,0,2.38],{lm:5,tint:white});
+  for(const a of bays) {
+    k.lathe("lampBrass",a,3.052,-1.34,[[.169,0],[.155,.054],[.023,.094],[.023,.344],[.101,.372],[.117,.43]],9,
+      {tint:hex(P.brass),lm:2});
+    k.lathe("milk",a,3.052,-1.34,[[0,-.246],[.144,-.205],[.197,-.101],[.169,0]],10,{tint:[1.44,1.23,.813],lm:2});
+  }
   for(const s of [-1,1]) k.at(s>0?w:0,0,s>0?0:-d,s*Math.PI/2,()=>{
     const a=s>0?2:8;
     front(k,d,h,[...[2,5,8].filter(t=>t!==a).map(t=>windowBay(t,1.119,1.331,1.729)),

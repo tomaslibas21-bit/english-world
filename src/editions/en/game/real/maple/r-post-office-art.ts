@@ -133,13 +133,13 @@ export const customs:Draw=(g,w,h)=>{
     if(i===2||i===3){
       g.fillStyle="#285689";fit(g,i===2?"Scarf, chocolate, tea":"$50.00",.09*w,y+h*.078,.81*w,h*.041,SERIF,"500");
     }
-    if(i===3){g.strokeRect(.647*w,y-.025*h,.047*w,.034*h);fit(g,"Gift",.725*w,y,.21*w,.04*h,SANS,"700");}
+    if(i===3){g.strokeRect(.647*w,y-.025*h,.047*w,.034*h);g.beginPath();g.moveTo(.652*w,y-.01*h);g.lineTo(.666*w,y+.003*h);g.lineTo(.703*w,y-.029*h);g.stroke();fit(g,"Gift",.725*w,y,.21*w,.04*h,SANS,"700");}
   });
 };
 export const receipt:Draw=(g,w,h)=>{
   g.fillStyle="#fffdf3";g.fillRect(0,0,w,h);g.fillStyle="#262733";
   g.textAlign="center";g.textBaseline="middle";
-  ["TRACKING NUMBER","CP 482 915 736 US","","MAPLE HARBOR","Priority   $76.40","3 lb 4 oz","6–10 business days","CARD   •   PAID"].forEach((t,i)=>{
+  ["TRACKING NUMBER","CP 482 915 736 US","– – – – – – – – – – –","3 lb 4 oz  •  LT","6–10 business days","Priority    $76.40","2 stamps     $3.50","Card paid   $79.90"].forEach((t,i)=>{
     if(t) fit(g,t,w*.5,h*(.065+i*.106),w*.95,h*(i===1?.083:.057),"monospace","700");
   });
   const r=rng(36);
@@ -155,10 +155,12 @@ export const rates:Draw=(g,w,h)=>{
     ["Priority","6–10 days","$67.10","$76.40"],
     ["First Class","Up to 4 weeks","$38.95","$61.25"]
   ];
-  rows.forEach((v,j)=>{const y=h*(.3+j*.135);g.fillStyle=j===2?red:navy;
+  rows.forEach((v,j)=>{const y=h*(.3+j*.135);
+    if(j===2){g.fillStyle="#ede0c7";g.fillRect(0,y-h*.066,w,.131*h);}
+    g.fillStyle=j===2?red:navy;
     v.forEach((t,i)=>fit(g,t,w*[.124,.404,.67,.892][i],y,w*[.21,.298,.205,.187][i],h*.078,SANS,j?"700":"500"));
     g.fillRect(w*.029,y+h*.061,w*.94,h*.004);
   });
   fit(g,"Business days   •   Extra insurance $4.35",w*.5,h*.833,w*.94,h*.066,SANS,"700");
-  g.fillStyle=red; fit(g,"Postcards to Europe   $1.75 each",w*.5,h*.941,w*.92,h*.078,SERIF,"700");
+  g.fillStyle=red; fit(g,"Global Forever   •   Europe   $1.75 each",w*.5,h*.941,w*.92,h*.078,SERIF,"700");
 };

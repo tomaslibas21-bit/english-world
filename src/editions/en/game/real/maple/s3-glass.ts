@@ -1,18 +1,22 @@
 import type { Kit } from "@/game/real/kit";
 import { hex, mul, PANES } from "@/game/real/street";
 import { PAINT as P, type Opening } from "./house";
+import { lobby, type Lobby } from "./s8-lobby";
 
 // Face of a steel window, or a pair of automatic doors between fixed lights.
 // The glass and the inside face of each glazing bar meet at the gasket.
 export function panes(x:number,y:number,w:number,h:number,n:number,rows:number,
-    paint=P.white,shop=false,sliding=false,depth=.18):Opening {
+    paint=P.white,shop:boolean|"store"=false,sliding:false|Lobby=false,depth=.18):Opening {
   return {x,y,w,h,fit(k:Kit) {
     const z=-depth, frame=hex(paint), iron=hex(P.ink), dark=mul(frame,.65);
     const bar=(u:number,v:number,a:number,b:number,d:number,tint=frame)=>
       k.box("steel",u,v,z+d/2,a,b,d,{tint,lm:3,skip:a>b?"new":"nbt",rot:a<b});
-    PANES.push({...k.place([0,0,z]),w,h,mx:n,my:rows,top:h,shop});
-    // Solar glass faces the street. Its reflection stays clear of the old room pictures.
-    k.rect("glass",[-w/2,0,z],[w,0,0],[0,h,0],{lm:.5,noCast:true,tint:y<3.6?[.049,.06,.065]:undefined});
+    PANES.push({...k.place([0,0,z]),w,h,mx:n,my:rows,top:h,shop:!!shop});
+    // At the door there is a real interior. Elsewhere use the procedural
+    // window light. The old room photographs stay disabled in town/peek.
+    k.rect(sliding?"pane":"glass",[-w/2,0,z],[w,0,0],[0,h,0],
+      {lm:.5,noCast:true,tint:!sliding && shop!=="store"?[1,.72,1]:undefined});
+    if(sliding) lobby(k,sliding,w,h);
     const edge=sliding?.086:.057;
     for (const s of [-1,1]) {
       const t=s*(w/2-.009);

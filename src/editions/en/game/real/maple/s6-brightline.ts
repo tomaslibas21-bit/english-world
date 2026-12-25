@@ -15,9 +15,7 @@ function lights(x:number,y:number,w:number,h:number,mx:number,shop=false,entry=f
     const z=shop?-.18:-.146,my=shop?2:4;
     const pane=k.place([0,0,z]);
     PANES.push({...pane,w,h,mx,my,top:h,shop});
-    // Smoked safety glass around the lobby and the ground floor offices.
-    const smoked:RGB|undefined=pane.p[1]<2?[.052,.065,.067]:undefined;
-    k.rect("glass",[-w/2,0,z],[w,0,0],[0,h,0],{lm:.5,noCast:true,tint:smoked});
+    k.rect("glass",[-w/2,0,z],[w,0,0],[0,h,0],{lm:.5,noCast:true,tint:[1,entry?.39:.72,1]});
     // A broad reveal in the masonry. The thinner steel bars meet the glass at the back.
     for(const a of both) {
       k.box("steel",a*(w/2-.022),0,z/2,.055,h,-z+.006,{tint:steel,lm:3,skip:a>0?"nbte":"nbtw"});

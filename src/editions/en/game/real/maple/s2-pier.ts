@@ -98,7 +98,15 @@ export function pierHouse(k:Kit){
       }
     }
     if(side%2) {
-      k.poly("drift",[0,height,0],[1,0,0],[0,1,0],[[0,0],[12,0],[6,rise]],[],{lm:3,flip:true});
+      // Interior lining sits inside the exterior gable, on the lintel.
+      k.poly("clapboard",[0,height,-.075],[1,0,0],[0,1,0],[[0,0],[12,0],[6,rise]],[],
+        {lm:6,flip:true,tint:hex("#c5bca4"),lift:[1.32,1.26,1.17]});
+      k.box("trim",6,height-.083,-.146,12,.083,.349,{tint:white,lm:4,skip:""});
+      k.box("trim",6,4.035,-.111,1.21,.96,.073,{tint:white,lm:4});
+      k.box("louver",6,4.137,-.154,1,.76,.019,{tint:grey,lm:3});
+      for(const s of [-1,1]) {
+        k.tube("trim",[[6+s*4.29,height,-.116],[6+s*1.35,height+2.041,-.116]],.076,4,{tint:white,lm:3});
+      }
       k.box("trim",6,4.035,.037,1.21,.96,.073,{tint:white,lm:4});
       k.box("louver",6,4.137,.079,1,.76,.019,{tint:blue,lm:3});
     }
@@ -106,20 +114,21 @@ export function pierHouse(k:Kit){
   for (const x of [5.4,12.6]) {
     const z1=-4.2,z2=-7.6;
     for(const z of [z1,z2]) k.box("trim",x,0,z,.216,under(x,z),.216,{tint:white,lm:4,skip:"bt"});
-    k.box("drift",x,4.783,-6,.2,.29,5.6,{lm:3,skip:""});
+    k.box("trim",x,4.783,-6,.2,.29,5.6,{lm:4,tint:white,skip:""});
   }
   gable(k,18,12,height,rise,{roof:"cedar",mat:"clapboard",paint:"#909d9c",over:.84,porch:1.75});
   // Exposed tails, with the tie beams showing over the dining room.
   for(let i=0;i<=15;i++) {
     const x=i*1.18+.15;
     for(const z of [1.73,-12.82]){
-      k.extrude("drift",[x,under(x,z)-.149,z],[x,under(x,-6)-.149,-6],[[-.057,.15],[-.057,0],[.057,0],[.057,.15]],{lm:2});
+      k.extrude("trim",[x,under(x,z)-.149,z],[x,under(x,-6)-.149,-6],[[-.057,.15],[-.057,0],[.057,0],[.057,.15]],{lm:3,tint:white});
+      k.rect("trim",[x-.057,under(x,z)-.149,z],[.114,0,0],[0,.149,0],{lm:2,tint:white,flip:z<0});
     }
-    if(i%3===0) k.box("drift",x,3.478,-6,.156,.168,11.46,{lm:3,skip:""});
+    if(i%3===0) k.box("trim",x,3.478,-6,.156,.168,11.46,{lm:4,tint:white,skip:""});
   }
   k.box("trim",9,2.912,1.743,19.68,.183,.124,{lm:4,tint:white,skip:""});
   k.box("trim",9,2.702,1.839,4.22,.81,.128,{lm:5,tint:white,skip:""});
-  SIGNS.push({...k.place([9,3.107,1.91]),w:4.052,h:.676,text:"The Pier",bg:P.navy,fg:P.white,edge:P.cream,font:"script"});
+  SIGNS.push({...k.place([9,3.107,1.91]),w:4.052,h:.676,text:"Fresh Seafood",bg:P.navy,fg:P.white,edge:P.cream,font:"serif"});
   for(const a of [6.36,11.64]) k.at(a,0,1.802,0,()=>wallLamp(k,0,3.034));
   for (const x of [1.09,16.91]) floats(k,x,3.399,-.024,4);
   k.at(18,0,-9.6,Math.PI/2,()=>floats(k,0,2.42,-.057,5));

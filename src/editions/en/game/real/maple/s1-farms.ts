@@ -118,10 +118,10 @@ function counter(k:Kit,i:number) {
   if(i===1||i===2) {
     // Two rows at the old fruit and vegetable stands. Sellers have a clear aisle behind them.
     const crops:Produce[]=i===1?["apple","golden","apple","pear","apple"]:["squash","tomato","corn","squash","corn"];
-    const tags=i===1?["$2 / lb","$2 / lb","$2 / lb","$3 / lb","$2 / lb"]:["$3 each","$2 / lb","3 for $2","$3 each","3 for $2"];
+    const tags=i===1?["Macs",undefined,"$2 / lb","$3 / lb","Cortland"]:["$3 each","$2 / lb","3 for $2",undefined,undefined];
     for(let j=0;j<5;j++) {
       const x=(j-2)*.739;
-      boxOf(k,x,0,.509,.723,.638,.48,crops[j],r,j%2===0?tags[j]:undefined);
+      boxOf(k,x,0,.509,.723,.638,.48,crops[j],r,tags[j]);
       boxOf(k,x,0,-.116,.72,.585,.755,i===1?(j===2?"golden":"apple"):(j===3?"corn":"pumpkin"),r);
     }
     trestle(k,3.7,.45,.765,-.657);
@@ -134,13 +134,13 @@ function counter(k:Kit,i:number) {
   trestle(k,w,d,h,z,i===3);
   if(i===0) {
     for(let j=0;j<7;j++) flowers(k,(j-3)*.51,h,z,[1,5,4,0,2,5,1][j]);
-    for(const x of [-1.42,-.49,.49,1.42]) priceCard(k,x,h-.13,z+d/2-.018,"$8 a bunch",.564);
+    // Keep the one price clear of both rows of pails.
+    k.box("wood",.255,h,z+.257,.026,.635,.019,{tint:oak,lm:2,rot:true});
+    priceCard(k,.255,h+.613,z+.273,"$8 a bunch",.752);
   } else if(i===5||i===7) {
     const syrup=i===7;
-    for(const x of [-1.32,0,1.32]) {
-      preserves(k,x,h,z,syrup,r);
-      priceCard(k,x,h-.13,z+d/2-.018,syrup?"$12 / pint":"$9 / jar",.46);
-    }
+    for(const x of [-1.32,0,1.32]) preserves(k,x,h,z,syrup,r);
+    priceCard(k,0,h-.13,z+d/2-.018,syrup?"$12 / pint":"$9 / jar",.624);
     if(!syrup) {
       harvest(k,0,.94,10,r);
       for(const x of [-1.25,.84,1.2]) gourd(k,x,0,.603,.122,.177,"#d16a1f",r()*tau);
@@ -148,12 +148,13 @@ function counter(k:Kit,i:number) {
   } else if(i===6) {
     harvest(k,h,z-.252,10,r);
     for(const [j,kind] of (["corn","squash","corn","tomato","squash"] as const).entries())
-      boxOf(k,(j-2)*.724,h,z+.242,.7,.5,.176,kind,r,kind==="corn"?"$6 / doz":"$2 / lb");
+      boxOf(k,(j-2)*.724,h,z+.242,.7,.5,.176,kind,r,j===2||j===4?undefined:kind==="corn"?"$6 / doz":"$2 / lb");
   } else {
     const sorts:Produce[]=i===8?["pear","apple","golden"]:i===3?["apple","pumpkin","corn"]:["pumpkin","apple","pumpkin"];
     for(const j of [0,1,2]) {
       const x=(j-1)*1.043;
-      boxOf(k,x,h,z+(i===3?.262:0),.99,.524,.179,sorts[j],r,sorts[j]==="pumpkin"?"$4 each":sorts[j]==="corn"?"$6 / doz":"$2 / lb");
+      const label=i===8?["Pears","$2 / lb","Golden"][j]:sorts[j]==="pumpkin"?"$4 each":sorts[j]==="corn"?"$6 / doz":"$2 / lb";
+      boxOf(k,x,h,z+(i===3?.262:0),.99,.524,.179,sorts[j],r,label);
     }
     if(i===3) harvest(k,h,z-.299,9,r);
     if(i===4) {

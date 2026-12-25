@@ -3,7 +3,7 @@ import { livery } from "../maple/s3-livery";
 // of detail, every car with its own colour, plate, dust and age. taxi.ts (`Cars`) hands everything over to this as soon as the
 // shapes are there; it keeps the town's way of counting: a car's front is +x there, here (as in the game's rooms) it is +z.
 import * as THREE from "three";
-import { inSun } from "@/game/real/squares";
+import { hidden, inSun } from "@/game/real/squares";
 import type { Tier } from "@/game/real/materials";
 import { THRIFT, once } from "@/game/real/thrift";
 import type { Field } from "@/game/real/person";
@@ -71,7 +71,12 @@ export class FleetCars {
     if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position, now = performance.now() / 1000, dt = Math.min(0.1, now - this.last), R = REACH[this.tier]; this.last = now;
     for (const k of this.kinds) {
       const n = k.lod.map(() => 0), w = k.lod.map(() => 0), I = k.shape.info; for (const i of k.at) {
-        if (this.off.has(i)) continue; const o = this.o[i]; this.s.set(o.c, I.size[0] + 1.1); const seen = !cam || this.fr.intersectsSphere(this.s); if (!seen) { o.melt = 1; o.was = -1; o.level = -1; continue; }
+        if (this.off.has(i)) continue;
+        const o = this.o[i], r = I.size[0] + 1.1;
+        this.s.set(o.c, r);
+        const seen = !cam || (this.fr.intersectsSphere(this.s) &&
+          (this.tier !== "phone" || !hidden(cam.position, o.c.x, o.c.y + I.size[2] / 2, o.c.z, r, I.size[2] / 2 + .2)));
+        if (!seen) { o.melt = 1; o.was = -1; o.level = -1; continue; }
         const d = e.distanceTo(o.c) / Math.max(1, I.size[0] / 2.6); let l = 0; while (l < k.lod.length - 1 && d > R[l] * (l >= o.level && o.level >= 0 ? 1.07 : 0.95)) l++; if (o.level < 0 || Math.abs(d - o.d) > 5) { o.level = l; o.melt = 1; } /* (come into view, or the camera has jumped) */ else if (l !== o.level && o.melt >= 1) { o.was = o.level; o.level = l; o.melt = 0; } o.d = d; if (o.melt < 1) o.melt = Math.min(1, o.melt + dt / MELT);
         const put = (q: number, fade: number) => { for (const x of k.lod[q]) { x.mesh.setMatrixAt(n[q], o.front); this.fill(x, n[q], i, k, fade); } n[q]++; const W = k.wheels[q]; if (W) for (const [x, z, r] of I.wheels) for (const s of [1, -1]) { const y = (z > 0 ? o.steer * LOCK : 0) + (s < 0 ? Math.PI : 0); this.a.makeRotationY(y).multiply(this.b.makeRotationX(o.roll * s)).setPosition(x * s, r, z).premultiply(o.front); W.mesh.setMatrixAt(w[q], this.a); this.fill(W, w[q]++, i, k, fade); } };
         put(o.level, o.melt < 1 ? -(1 - o.melt) : 1); if (o.melt < 1 && o.was >= 0) put(o.was, 1 - o.melt);

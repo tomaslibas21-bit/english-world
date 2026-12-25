@@ -50,7 +50,7 @@ export function lettering(R:RoomSet,x:number,y:number,width:number,rule=false) {
   R.k.rect("pic-lit",[x-width/2,y-height/2,.006],[width,0,0],[0,height,0],{pic:inner(R.pic(width,height,draw,352)),lm:.6,noCast:true,tint:[.236,.222,.198]});
 }
 
-// An old glass plate print. Change the rig, weather, light on the water and grain for each ship.
+// Old glass plate prints. One headland from shore, the other from the water.
 function negative(seed:number):Draw {
   return (g,w,h)=>{
     const r=rng(seed*301+2),sun=seed%2===0;
@@ -82,37 +82,73 @@ function negative(seed:number):Draw {
     g.save();
     if(seed%3===0){g.translate(900,0);g.scale(-1,1)}
     const tar="#2e2923",rope="#514738",bone="#e3d3ad",n=seed%2?2:3;
-    for(let i=0;i<420;i++){
-      const y=475+r()*155,spread=40+(630-y);
-      rect("rgba(37,34,32,.31)",448+(r()-.53)*spread*3.1,y,8+r()*42,1+r()*4);
-    }
-    path([[119,397],[245,418],[351,424],[610,422],[758,405],[712,459],[624,478],[296,479],[197,455]],tar);
-    path([[142,414],[314,437],[634,438],[735,421]],bone,5);
-    for(let i=0;i<21;i++)rect("#b6a987",236+i*22,448,6,5);
-    for(let i=0;i<29;i++)rect(tar,206+i*18,396+Math.sin(i*.113)*13,3,18);
-    path([[182,394],[372,410],[566,410],[735,394]],tar,3);
-    path([[69,360],[230,421]],rope,5);
-    rect(rope,586,373,80,40);rect(tar,578,367,94,8);
-    for(let i=0;i<4;i++)rect(bone,592+i*19,382,11,11);
-    for(let i=0;i<n;i++){
-      const X=284+i*311/(n-1),Y=106+26*r()-(i===1?48:0),a=302-X*.035;
-      path([[X,426],[X+6,Y]],tar,6);
-      path([[X+10,416],[X+6,Y],[X-a*.69,390]],rope,2.4);
-      for(let j=0;j<4;j++)path([[X+6,Y+28],[X-57+j*15,420]],rope,2);
-      path([[X+5,Y+45],[X+10+i*13,Y+41],[X+46,Y+56],[X+3,Y+62]],rope);
-      if(!i){path([[79,362],[X+5,Y+46]],tar,2.5);path([[120,384],[X+5,Y+96]],rope,2);}
-      if(seed%3===1) {
-        for(let l=0;l<3;l++) {
-          const y=Y+81+l*75,b=44+l*14;
-          path([[X-b,y],[X+b,y+2]],tar,5);
-          path([[X-b+4,y+2],[X+b-4,y+2],[X+b+6,y+65],[X-1,y+54],[X-b-7,y+65]],l===1?"#bdab8e":"#d6c6a9");
+    if(seed===7 || seed===10){
+      // A light and keeper's cottage across the ledges. The lower print by
+      // the door is cropped in on the outbuildings.
+      if(seed===10){ g.translate(960,-216);g.scale(-1.64,1.52); }
+      path([[-20,393],[190,370],[238,358],[424,343],[565,376],[615,396],[795,465],[816,482],[-15,526]],"#473f35");
+      for(let j=0;j<68;j++){
+        const x=r()*684, y=459-62*Math.sin(x/245)+74*r(), W=16+r()*109;
+        path([[x-W,y+6],[x-W*.7,y-14],[x+2,y-18],[x+W*.56,y+8]],j%3?"#564c3e":"#2e2923");
+        path([[x-W*.86,y-6],[x-W*.7,y-14],[x,y-18]],"#988870");
+      }
+      rect("#a5967b",130,273,201,87);rect(bone,130,273,83,87);
+      path([[130,274],[171,232],[213,274]],bone);
+      rect(rope,251,210,21,39);
+      path([[167,229],[291,229],[340,277],[211,277]],tar);
+      path([[123,279],[170,229],[217,278]],tar,7);
+      for(const x of [142,183,234,273,308]){
+        rect(tar,x,295,15,28);rect("#e8d1b3",x+7,295,2,28);rect("#e8d1b3",x,308,15,2);
+      }
+      rect(tar,161,319,19,41);
+      path([[379,353],[406,146],[467,146],[498,353]],bone);
+      path([[443,146],[467,146],[498,353],[451,353]],"#91836e");
+      path([[391,254],[398,212],[478,212],[484,254]],rope);
+      path([[398,212],[478,212]],tar,5);
+      rect(tar,392,138,88,16);rect(rope,405,126,60,13);
+      rect(tar,410,85,50,43);rect("#f6e8be",415,89,40,31);
+      for(const x of [423,435,447])rect(rope,x,87,3,36);
+      path([[401,87],[435,61],[470,87]],tar);
+      rect(tar,433,44,4,26);rect(tar,391,115,89,4);
+      for(const x of [391,405,465,476])rect(rope,x,115,3,24);
+      for(const y of [177,276,320])rect(tar,418,y,13,y===320?32:22);
+      for (let j=0;j<145;j++){
+        const x=r()*840,y=510-x*.055+r()*43;
+        rect("#f2dfc36e",x,y,r()*58,1+r()*4);
+      }
+    }else{
+      for(let i=0;i<420;i++){
+        const y=475+r()*155,spread=40+(630-y);
+        rect("rgba(37,34,32,.31)",448+(r()-.53)*spread*3.1,y,8+r()*42,1+r()*4);
+      }
+      path([[119,397],[245,418],[351,424],[610,422],[758,405],[712,459],[624,478],[296,479],[197,455]],tar);
+      path([[142,414],[314,437],[634,438],[735,421]],bone,5);
+      for(let i=0;i<21;i++)rect("#b6a987",236+i*22,448,6,5);
+      for(let i=0;i<29;i++)rect(tar,206+i*18,396+Math.sin(i*.113)*13,3,18);
+      path([[182,394],[372,410],[566,410],[735,394]],tar,3);
+      path([[69,360],[230,421]],rope,5);
+      rect(rope,586,373,80,40);rect(tar,578,367,94,8);
+      for(let i=0;i<4;i++)rect(bone,592+i*19,382,11,11);
+      for(let i=0;i<n;i++){
+        const X=284+i*311/(n-1),Y=106+26*r()-(i===1?48:0),a=302-X*.035;
+        path([[X,426],[X+6,Y]],tar,6);
+        path([[X+10,416],[X+6,Y],[X-a*.69,390]],rope,2.4);
+        for(let j=0;j<4;j++)path([[X+6,Y+28],[X-57+j*15,420]],rope,2);
+        path([[X+5,Y+45],[X+10+i*13,Y+41],[X+46,Y+56],[X+3,Y+62]],rope);
+        if(!i){path([[79,362],[X+5,Y+46]],tar,2.5);path([[120,384],[X+5,Y+96]],rope,2);}
+        if(seed%3===1) {
+          for(let l=0;l<3;l++) {
+            const y=Y+81+l*75,b=44+l*14;
+            path([[X-b,y],[X+b,y+2]],tar,5);
+            path([[X-b+4,y+2],[X+b-4,y+2],[X+b+6,y+65],[X-1,y+54],[X-b-7,y+65]],l===1?"#bdab8e":"#d6c6a9");
+          }
+        } else {
+          const d=n===2?151:107;
+          path([[X+6,Y+74],[X+d,Y+116],[X+d+13,390],[X+8,394]],sun?"#5d5344":"#ad9f89");
+          path([[X+7,Y+76],[X+d,Y+117],[X+d+13,390],[X+8,394]],rope,3);
+          for(let f=.16;f<1;f+=.16)path([[X+7+f*(d-7),Y+76+42*f],[X+8+f*d,393]],"rgba(42,34,26,.36)",2);
+          if(!i)path([[105,356],[X-14,Y+77],[X-38,387]],sun?"#6a5e50":"#9d8c75");
         }
-      } else {
-        const d=n===2?151:107;
-        path([[X+6,Y+74],[X+d,Y+116],[X+d+13,390],[X+8,394]],sun?"#5d5344":"#ad9f89");
-        path([[X+7,Y+76],[X+d,Y+117],[X+d+13,390],[X+8,394]],rope,3);
-        for(let f=.16;f<1;f+=.16)path([[X+7+f*(d-7),Y+76+42*f],[X+8+f*d,393]],"rgba(42,34,26,.36)",2);
-        if(!i)path([[105,356],[X-14,Y+77],[X-38,387]],sun?"#6a5e50":"#9d8c75");
       }
     }
     g.restore();
@@ -152,7 +188,7 @@ export const rules:Draw=(g,w,h)=>{
     for(let i=0;i<3;i++){
       const y=b+i*e/2;
       g.beginPath();g.arc(X,y,w*.014,0,2*Math.PI);g.fillStyle="#110f0d";g.fill();
-      line((["Far ","","Near "][i])+(s<0?"left":"right")+(i===1?" side pocket":" corner"),.508+.081*i,.034, chalk,.5+s*.313,.292);
+      line(i===1?(s<0?"Left side pocket":"Right side pocket"):(i===0?"Far ":"Near ")+(s<0?"left":"right")+" corner",.508+.081*i,.034, chalk,.5+s*.313,.292);
     }
     for(let i=0;i<4;i++) {
       const t=["#eab83c","#3a629e","#b64a3b",s<0?"#803b2c":"#794688"][i],x=w*(.5+s*.313+(i-1.5)*.064),y=h*.406,f=w*.029;

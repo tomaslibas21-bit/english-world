@@ -7,11 +7,57 @@ import { phone } from "@/game/real/rooms/office";
 import { cardReader } from "@/game/real/rooms/details";
 import { HARBOR as C } from "./in-parts";
 import { harborPainting } from "./in-coast";
-import { muffin } from "./in-food";
+import { printFace } from "./r1-surfaces";
+import { muffin } from "./r1-bakery";
 
 
 const red="#7f2b24", cream="#faebcd", navy="#213344", forest="#284637";
 export const head=(text:string,bg=red):Draw=>plaque(text,bg,cream,{font:SERIF,border:"#c09570",size:.65,worn:.14});
+
+// The fronts sell the contents. Across the aisle, the enamel back panels
+// have the supplier's lettering and a row of compressor vents near the foot.
+export function freezerBacks(R:RoomSet,first:number) {
+  const chests=R.k.pieces.slice(first);
+  for(const p of chests) {
+    if(p.mat!=="gloss" || p.nor[1]<.99 || Math.abs(p.w-.066)>.0001) continue;
+    const [r,g,b]=p.o.tint!;
+    const flavour=g>r?1:b>g?0:g>r*.65?2:r<.4?3:4;
+    const wrapper=R.pic(.066,.146,(c,w,h)=>{
+      c.fillStyle=["#a5324c","#347069","#b37734","#633825","#c15020"][flavour];c.fillRect(0,0,w,h);
+      c.fillStyle=cream;c.fillRect(0,.15*h,w,.24*h);
+      c.textBaseline="middle";c.textAlign="center";c.fillStyle=navy;
+      fit(c,["Berry","Mint","Vanilla","Fudge","Orange"][flavour],w*.5,h*.225,w*.9,h*.12,SERIF,"800");
+      fit(c,"ICE BAR",w*.5,h*.33,w*.76,h*.061,SANS,"900");
+      c.fillStyle="#ebb971";c.fillRect(.45*w,.67*h,.1*w,.21*h);
+      c.fillStyle=cream;c.beginPath();c.roundRect(w*.27,h*.46,w*.46,h*.308,w*.147);c.fill();
+      c.fillStyle="rgba(255,255,255,.52)";
+      for(const y of [.05,.075,.925,.95]) c.fillRect(0,h*y,w,h*.009);
+    },870,"gas-frozen-"+flavour);
+    printFace(p,wrapper,"pic-gloss");
+  }
+  const backs=chests.filter(p=>p.mat==="lacquer" && p.nor[2]<-.99 && p.h>.6 && p.w>1.3);
+  backs.forEach((p,i)=>{
+    const pic=R.pic(p.w,p.h,(g,w,h)=>{
+      const ink=i?"#234365":"#8d3445", pale=i?"#5895a7":"#de9577";
+      g.fillStyle="#edeae0";g.fillRect(0,0,w,h);
+      g.fillStyle=i?"#dcecef":"#f6dfc9";
+      g.fillRect(0,h*.09,w,h*.58);
+      g.fillStyle=pale;
+      for(const y of [.09,.66]) g.fillRect(0,y*h,w,h*.017);
+      g.fillStyle=ink;
+      g.textBaseline="middle";g.textAlign="center";
+      fit(g,i?"Bagged Ice":"Maple Harbor",w/2,h*.33,w*.76,h*.26,i?SERIF:SCRIPT,"700");
+      fit(g,i?"C U B E S":"D A I R Y",w/2,h*.54,w*.37,h*.105,SANS,"800");
+      for(const x of [.205,.679]) g.fillRect(w*x,h*.531,w*.116,h*.012);
+      for(let j=0;j<21;j++) {
+        const x=w*(.055+j*.019);
+        g.fillStyle="#fff";g.fillRect(x+1,h*.797,w*.009,h*.136);
+        g.fillStyle="#777974";g.fillRect(x,h*.79,w*.009,h*.136);
+      }
+    },225);
+    printFace(p,pic,"pic-gloss");
+  });
+}
 
 const enamel:Draw=(g,w,h)=>{
   g.fillStyle=red;g.fillRect(0,0,w,h);
@@ -171,11 +217,11 @@ export function backSigns(R:RoomSet) {
   k.grid("steel",[0,.043].map(z=>rim.map(([a,b]):V3=>[x+a,y+b,z])),{tint:C.walnut,lm:6});
   for(const s of [-1,1])k.box("brass",x+s*(w/2-.138),y-.014,.048,.03,.028,.012,{tint:C.brass,lm:3,bevel:.005,skip:"n"});
   framed(k,7.011,2.638,3.257,2.029,R.pic(3.257,2.029,fallHarbor,456),C.walnut,{f:.063});
-  framed(k,4.357,2.251,1.359,.367,R.pic(1.359,.367,head("Pay Here"),570),C.walnut,{f:.023});
+  framed(k,4.357,2.251,1.359,.367,R.pic(1.359,.367,head("Pay Here",navy),570),C.walnut,{f:.023});
   framed(k,1.224,2.274,1.734,.424,R.pic(1.734,.424,head("Fresh Coffee","#38241a"),480),C.walnut,{f:.028});
   framed(k,2.754,2.164,1.05,.955,R.pic(1.05,.955,fuel,665),C.iron,{f:.018,mat:"lacquer"});
   // Coffee price above the brewer, the other prices on the shelf edge.
-  framed(k,.982,1.839,1.111,.234,R.pic(1.111,.234,head("Coffee   $1.99",forest),600),C.walnut,{f:.014});
+  framed(k,.982,1.839,1.111,.234,R.pic(1.111,.234,head("Per cup   $1.99",forest),600),C.walnut,{f:.014});
 }
 
 // A small service card, tacked up below the directions to the garage.
@@ -228,16 +274,19 @@ export function bakeCase(R:RoomSet,top:number){
     k.box("lacquer",0,0,0,.509,.047,.32,{tint:dark,bevel:.007,lm:7});
     for(const s of [-1,1]) {
       for(const d of [-1,1]) k.box("steel",s*.242,.047,d*.148,.02,.433,.018,{tint:steel,bevel:.003,lm:4});
-      k.rect("pane",[s*.242,.047,.141],[0,0,-.282],[0,.433,0],{noCast:true,lm:.3,flip:s<0});
+      k.rect("pane-clean",[s*.242,.047,.141],[0,0,-.282],[0,.433,0],{noCast:true,lm:.3,flip:s<0});
     }
-    k.rect("pane",[-.234,.047,.148],[.468,0,0],[0,.433,0],{noCast:true,lm:.3});
+    k.rect("pane-clean",[-.234,.047,.148],[.468,0,0],[0,.433,0],{noCast:true,lm:.3});
     k.box("brushed",0,.48,0,.51,.055,.328,{tint:steel,bevel:.006,skip:"",lm:6});
     for(let i=0;i<3;i++){
       const y=.047+i*.14;
       k.box("brushed",0,y,0,.471,.015,.278,{tint:steel,lm:6,bevel:.003,skip:""});
       k.box("paper",0,y+.015,0,.454,.001,.271,{tint:C.cream,lm:6});
-      for(let j=0;j<3;j++) if(i!==0||j!==1)
-        muffin(k,(j-1)*.142,y+.016,(j===1?-.036:.027),i===1?"chocolate":"blueberry",1.184,i*3+j+6);
+      for(let j=0;j<3;j++) if(i!==0||j!==1) {
+        const brown=.92+.13*Math.cos(i*13+j*3);
+        k.with({lift:[brown,.95*brown,.81*brown]},()=>
+          muffin(k,(j-1)*.142,y+.016,(j===1?-.036:.027),i===1?"chocolate":"blueberry",1.184,i*3+j+6));
+      }
     }
     k.rect("pic",[-.219,.487,.1655],[.438,0,0],[0,.039,0],{pic:R.pic(.438,.039,head("Fresh Muffins",forest),885),lm:6,noCast:true});
   });
@@ -285,7 +334,7 @@ function key(R:RoomSet,x:number,y:number,z:number) {
   const k=R.k;
   k.at(x,y,z,-.139,()=>{
     k.box("lacquer",0,0,0,.142,.008,.062,{tint:C.madder,bevel:.004,lm:6});
-    k.rect("pic",[-.062,.0085,.023],[.116,0,0],[0,0,-.046],{lm:7,noCast:true,pic:R.pic(.116,.046,head("Restroom"),1760)});
+    k.rect("pic",[-.062,.0085,.023],[.116,0,0],[0,0,-.046],{lm:7,noCast:true,pic:R.pic(.116,.046,head("Restroom"),2150)});
     const ring=Array.from({length:21},(_,i):V3=>[.079+.019*Math.cos(i*Math.PI/10),.011+.008*Math.sin(i*Math.PI/10),.019*Math.sin(i*Math.PI/10)]);
     k.tube("steel",ring,.0024,6,{tint:hex("#b8c2c1"),lm:3});
     k.lathe("brass",.098,0,0,[[.016,0],[.016,.005],[.013,.005],[.013,0]],14,{tint:C.brass,lm:4});
@@ -311,6 +360,22 @@ export function registerDetails(R:RoomSet,top:number) {
   k.lathe("lacquer",-2.781,top,-2.633,[[.073,0],[.084,.019],[.08,.019],[.069,.004],[0,.004]],20,{tint:C.navy,lm:5});
   for(const [x,z,r] of [[-2.807,-2.636,.012],[-2.755,-2.623,.01],[-2.78,-2.605,.011]]) {
     k.lathe("steel",x,top+.004,z,[[r,0],[r,.002],[0,.002]],12,{tint:C.putty,lm:3});
+    const p=k.pieces[k.pieces.length-1], cents=r>.011?"25":r<.011?"10":"5";
+    const coin=R.pic(.03,.03,(g,w,h)=>{
+      const silver=g.createLinearGradient(0,0,w,h);
+      silver.addColorStop(0,"#73716a"); silver.addColorStop(.52,"#f8f2de"); silver.addColorStop(1,"#7f7e79");
+      g.fillStyle=silver;g.fillRect(0,0,w,h);
+      g.strokeStyle="#595952";g.lineWidth=.043*w;
+      g.beginPath();g.arc(w/2,h/2,w*.424,0,Math.PI*2);g.stroke();
+      g.textBaseline="middle";g.textAlign="center";g.fillStyle="#42433c";
+      for(let j=0;j<28;j++) {
+        const a=j*Math.PI/14;
+        g.fillRect(w*(.488+.366*Math.cos(a)),h*(.488+.366*Math.sin(a)),w*.026,h*.023);
+      }
+      fit(g,cents+"¢",w/2,h*.59,w*.53,h*.315,SERIF,"700");
+      fit(g,"U S A",w/2,h*.305,w*.42,h*.116,SERIF,"700");
+    },2320,"change-"+cents);
+    printFace(p,coin,"pic-gloss",p.st.map((_,j)=>.5+(j%2?z-p.pos[(j>>1)*3+2]:p.pos[(j>>1)*3]-x)*.49/r));
   }
   k.at(-1.51,top,-2.71,-.136,()=>{
     // Folded road maps stand in three dividers, facing the door.
@@ -324,7 +389,7 @@ export function registerDetails(R:RoomSet,top:number) {
       k.rect("pic",[x-.0745,.033,.0595],[.149,0,0],[0,.242,0],{pic:p,lm:9,noCast:true});
       k.rect("pic",[x-.075,.216,.0606],[.15,0,0],[0,.059,0],{pic:R.pic(.15,.059,head("Maine",navy),1160,"mapName"),lm:8,noCast:true});
     }
-    k.rect("pic",[-.261,.03,.0805],[.522,0,0],[0,.069,0],{pic:R.pic(.522,.069,head("Road Maps    $4.99"),1100),lm:10,noCast:true});
+    k.rect("pic",[-.261,.03,.0805],[.522,0,0],[0,.069,0],{pic:R.pic(.522,.069,head("Road Maps    $4.99",navy),1100),lm:10,noCast:true});
   });
 }
 

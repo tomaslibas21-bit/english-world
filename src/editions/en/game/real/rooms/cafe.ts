@@ -5,10 +5,13 @@ import { restroom } from "@/game/real/rooms/art";
 import { harborPainting } from "../maple/in-coast";
 import { shipPainting, coastMap, priceCard } from "../maple/in-art";
 import { hydrangeas, asters } from "../maple/in-garden";
+import { cablePort, payment } from "../maple/r1-payment";
+import { onTop as onSurface, printFace } from "../maple/r1-surfaces";
 import { cafeBoard, cafePrice } from "../maple/in-menu";
 import { broom, camera, cardReader, codeStand, crates, deskThings, easel, exitSign, extinguisher, floorDrain, handCard, papers, powerStrip, receipts, register, rubberMat, spray, tipJar } from "@/game/real/rooms/details";
 import { leafShade } from "@/game/real/rooms/boughs";
-import { sandwich, paperCup, mapleSyrup, bagel, muffin, cinnamonRoll, croissant, cookie, pie } from "../maple/in-food";
+import { sandwich, paperCup, mapleSyrup, croissant, cookie, pie } from "../maple/in-food";
+import { bagel, muffin, roll } from "../maple/r1-bakery";
 import { BRASS, WHITE, WOODS, banquette, basket, cafeTable, caneChair, cup, drumTable, floorLamp, framed, glass, jar, laptop, minisplit, napkins, plate, pot, rattanChair, sack, shelf, socket, spots, stool, table } from "@/game/real/rooms/furniture";
 import { bag, bottle, book, labels } from "@/game/real/rooms/goods";
 import { fern, fig, trailing, within } from "@/game/real/rooms/greens";
@@ -39,12 +42,41 @@ export const cafe: RoomSpec = {
   build(R) {
     const { k, w, d } = R;
     // ---- the shell
-    const inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.7, mat: hex("#b08a5c") }), street = [{ x: 1.9, y: 0.72, w: 3.7, h: 2.45 }, { x: 10.4, y: 0.72, w: 3.7, h: 2.45 }], west = [{ x: 3.0, y: 0.62, w: 2.4, h: 3.0 }, { x: 7.4, y: 0.62, w: 2.4, h: 3.0 }], yard = { x: 11.3, y: 1.0, w: 3.8, h: 2.3 }, niche = { x: 6.02, y: 0.95, w: 0.76, h: 1.95, blind: 0.24 }, L = { mat: "beadboard", tint: LIME, skirt: { h: 0.1, tint: mul(LIME, 0.72), mat: "plaster" } };
+    const inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.7, mat: hex("#b08a5c") }), street = [{ x: 1.9, y: 0.72, w: 3.7, h: 2.45 }, { x: 10.4, y: 0.72, w: 3.7, h: 2.45 }], west = [{ x: 3.0, y: 0.62, w: 2.4, h: 3.0 }, { x: 7.4, y: 0.62, w: 2.4, h: 3.0 }], yard = { x: 11.3, y: 1.0, w: 3.8, h: 2.3 }, niche = { x: 6.02, y: 0.95, w: 0.76, h: 1.95, blind: 0.24 }, L = { mat: "beadboard", tint: hex("#e4d5ba"), skirt: { h: 0.1, tint: mul(LIME, 0.72), mat: "plaster" } };
     wall(R, "back", [yard], L); wall(R, "left", [], L); wall(R, "right", [...west, niche], L); wall(R, "front", [inn, ...street], L);
     for (const q of west) sash(R, "right", q, { pairs: 2, sill: .14 }); sash(R, "back", yard, { pairs: 2, sill: .12 }); for (const q of street) sash(R, "front", q, { pairs: 2 });
     for (const [i, q] of west.entries()) leafShade(R, "right", q, { seed: 41 + i, open: 0.5, gaps: 1.93, out: 1.1 }); leafShade(R, "back", yard, { seed: 47, open: 0.5, gaps: 2.12, out: 1.1 });
     floor(R, "floorboards", { tint: hex("#805a41") });
-    k.rect("woolRug", [-4.1, .004, 4.5], [8.2,0,0], [0,0,-4.91], { lm: 24, noCast:true, tint: hex("#ac9984") });
+    k.rect("woolRug", [-4.1, .004, 4.5], [8.2,0,0], [0,0,-4.91], { lm: 24, noCast:true, tint: hex("#9d795c") });
+    // Woven binding around the existing wool carpet.
+    const rug=k.pieces[k.pieces.length-1];
+    const edge=R.pic(.8,.135,(g,w,h)=>{
+      const fiber=rng(685);
+      g.fillStyle="#523c32"; g.fillRect(0,0,w,h);
+      for(const s of [.1,.79]) {
+        g.fillStyle="#b58a54";g.fillRect(0,h*s,w,.108*h);
+        g.fillStyle="#dcc999";g.fillRect(0,h*(s+.036),w,.035*h);
+      }
+      for(let j=0;j<7;j++) {
+        const x=(j+.5)*w/7;
+        g.fillStyle=j%2?"#8b5041":"#747862";
+        g.beginPath();g.moveTo(x-w/15,h/2); g.lineTo(x,h*.245);
+        g.lineTo(x+w/15,h/2);g.lineTo(x,h*.755);g.closePath();g.fill();
+        g.fillStyle="#bea575";g.fillRect(x-w*.012,h*.45,w*.024,h*.1);
+      }
+      for(let j=0;j<w;j++) {
+        g.fillStyle=j%2?"rgba(28,16,5,.23)":"rgba(240,232,206,.13)";
+        g.fillRect(j,0,1,h*fiber());
+      }
+    },512);
+    onSurface(k,rug,()=>{
+      for(const s of [-1,1]) {
+        for(let i=0;i<10;i++) k.rect("pic",[s*(-4.1+.82*i),.0056,2.045+s*2.455],
+          [.82*s,0,0],[0,0,-.135*s],{pic:edge});
+        for(let i=0;i<6;i++) k.rect("pic",[s*4.1,.0056,2.045+s*(2.32-i*4.64/6)],
+          [0,0,-s*4.64/6],[-s*.135,0,0],{pic:edge});
+      }
+    });
     ceiling(R, { tint: HARBOR.cream, mat: "boards", lm: 8, beams: { gap: 1.32, w: 0.2, h: 0.24, tint: hex("#765d4b") } });
     // The menu and the light over the back bar.
     R.wall("back", () => {
@@ -80,7 +112,33 @@ export const cafe: RoomSpec = {
     espresso(k, -4.2, top, -3.36, P, { side: STONE, cups: [STONE, SAGE, WHITE, BLUE], badge: R.pic(0.34, 0.12, plaque("Sunny Cup", "#efe4d2", "#2b2622", { font: "'Colibri Script', cursive", border: null, size: 0.72, worn: 0 }), 420) }); grinder(k, -4.98, top, -3.42, P, STONE); grinder(k, -5.24, top, -3.42, P);
     paperCup(k, -3.48, top, -3.1, 1.22); paperCup(k, -3.31, top, -3.04, 1.06, SAGE);
     mapleSyrup(k, -3.1, top, -3.12, 1.12, .18); mapleSyrup(k, -2.94, top, -3.16, 1, -.21);
-    k.with({ part: "case" }, () => pastries(R, -1.6, top, -3.1, 1.84, 0.68)); register(R, 0.62, top, -3.2, P, { tint: BRONZE, lines: ["Table 4", "2 × Latte|" + (2 * cafePrice("latte", "medium") / 100).toFixed(2), "1 × Cookie|" + (cafePrice("cookie") / 100).toFixed(2)] }); cardReader(k, 0.26, top, -2.94, -0.25); receipts(R, 0.98, top, -3.3, P + 0.15, { tint: BRONZE }); codeStand(R, 0.92, top, -2.84, 0.2, "Menu"); tipJar(R, 1.16, top, -2.78, "Thank you!"); hydrangeas(k, 1.31, top, -3.06, .86, 7, hex("#ba8a7f")); jar(k, 1.32, top, -3.42, 0.065, 0.19, hex("#c9a13b"), { level: 0.35 }); napkins(k, -0.42, top, -2.84, 0); basket(k, 0.06, top, -2.86, 0.09, 0.07); for (let i = 0; i < 7; i++) k.box("paper", 0.03 + (i % 4) * 0.022, top + 0.03, -2.87 + (i % 2) * 0.03, 0.018, 0.075, 0.008, { tint: [WHITE, SAND, LINEN][i % 3], lm: 2, skip: "b", pc: true }); cup(k, -0.56, top, -3.52, STONE, { fill: LATTE, turn: 2 });
+    k.with({ part: "case" }, () => pastries(R, -1.6, top, -3.1, 1.84, 0.68));
+    const till=k.pieces.length;
+    register(R, 0.62, top, -3.2, P, { tint: BRONZE, lines: ["Table 4", "2 × Latte|" + (2 * cafePrice("latte", "medium") / 100).toFixed(2), "1 × Cookie|" + (cafePrice("cookie") / 100).toFixed(2)] }); cardReader(k, 0.26, top, -2.94, -0.25);
+    const cents=2*cafePrice("latte","medium")+cafePrice("cookie");
+    payment(R,till,"$"+(cents/100).toFixed(2));
+    const marble=k.pieces.find(p=>p.mat==="marble" && p.nor[1]>.99 && Math.abs(p.pos[1]-top)<.00001 && p.w>6)!;
+    cablePort(R,marble,.42,-2.9);
+    const chit=R.pic(.111,.162,(g,w,h)=>{
+      g.fillStyle="#fcf5e1";g.fillRect(0,0,w,h);
+      g.fillStyle="#8c4231";g.font="bold "+h*.123+"px "+SERIF;g.textAlign="center";
+      g.fillText("Sunny Cup",w*.5,h*.165,w*.85);
+      g.fillStyle="#41372d"; g.textAlign="left";
+      g.font="bold "+h*.085+"px monospace";g.fillText("TABLE 4",w*.087,h*.302);
+      g.font=h*.094+"px "+HAND;
+      ["2   Latte   M","1   Cookie"].forEach((t,i)=>{
+        const y=h*(.52+i*.153);
+        g.fillText(t,w*.09,y,w*.84);
+        g.fillRect(w*.08,y+h*.032,w*.84,h*.004);
+      });
+      g.font="bold "+h*.095+"px monospace";g.textAlign="right";
+      g.fillText("$"+(cents/100).toFixed(2),w*.92,h*.898);
+    },1960);
+    onSurface(k,marble,()=>k.at(-.15,top,-3.104,-.185,()=>{
+      k.rect("paper",[-.056,.0007,.082],[.113,0,0],[0,0,-.164],{tint:hex("#967f61")});
+      k.rect("pic",[-.0555,.0012,.081],[.111,0,0],[0,0,-.162],{pic:chit});
+    }));
+    receipts(R, 0.98, top, -3.3, P + 0.15, { tint: BRONZE }); codeStand(R, 0.92, top, -2.84, 0.2, "Menu"); tipJar(R, 1.16, top, -2.78, "Thank you!"); hydrangeas(k, 1.31, top, -3.06, .86, 7, hex("#ba8a7f")); jar(k, 1.32, top, -3.42, 0.065, 0.19, hex("#c9a13b"), { level: 0.35 }); napkins(k, -0.42, top, -2.84, 0); basket(k, 0.06, top, -2.86, 0.09, 0.07); for (let i = 0; i < 7; i++) k.box("paper", 0.03 + (i % 4) * 0.022, top + 0.03, -2.87 + (i % 2) * 0.03, 0.018, 0.075, 0.008, { tint: [WHITE, SAND, LINEN][i % 3], lm: 2, skip: "b", pc: true }); latte(R, -0.56, top, -3.52, STONE, 2);
     for (const [i, x] of [-3.74, -3.62].entries()) k.lathe("steel", x, top, -3.5 + i * 0.07, [[0.036, 0], [0.04, 0.01], [0.04 - i * 0.004, 0.05], [0.03, 0.085 - i * 0.01], [0.036, 0.105 - i * 0.012], [0.033, 0.104 - i * 0.012], [0.027, 0.08 - i * 0.01], [0.034, 0.02]], 14, { tint: [0.8, 0.81, 0.82], lm: 5 }); towel(R, -2.92, top, cz + 0.02 + D / 2 + 0.07); k.lathe("rubber", -5.0, top, -2.98, [[0.055, 0], [0.06, 0.01], [0.06, 0.1], [0.052, 0.1], [0.05, 0.03]], 16, { tint: [0.03, 0.03, 0.03], lm: 4 }); handCard(R, -0.52, top, -2.68, "Freshly\nbaked", { w: 0.12, h: 0.08, rot: 0.15 }); deskThings(k, 0.3, top, -3.55, 0.2, ["pens"], SAGE);
     rubberMat(k, -3.4, -4.92, 3.4, 0.74); rubberMat(k, 0.5, -4.98, 1.5, 0.62); crates(k, 1.72, -4.62, 0.06, hex("#8f3b2c"), 2, { full: true }); R.solids.push([1.46, -4.84, 1.98, -4.4]); floorDrain(k, -3.38, -4.42); powerStrip(k, -4.7, -3.98, 0, [[-0.1, 0.24], [0.42, 0.26]]);
     for (const [i, [x, z, a, q]] of [[1.86, -3.35, 0.5, 1], [2.04, -2.78, 0.15, 0.84]].entries()) sack(k, x, z, a, 0.46 * q, 0.62 * q, hex("#cdb083"), hex("#5a2f18"), { seed: i + 2, print: R.pic(0.36, 0.3, stamp(i ? ["NORTH JETTY", "house blend"] : ["NIGHT WATCH", "dark roast", "132 lb"], i ? "#7a2f22" : "#33402f", { ring: true }), 500) }); R.solids.push([1.55, -3.65, 2.32, -2.5]);
@@ -90,18 +148,18 @@ export const cafe: RoomSpec = {
     const T: [number, number, number][] = [[3, 0.5, 0], [5.8, -1.8, 0], [5.8, 2.6, 0], [-5.6, 1.5, 0], [0.4, 3, 0], ...MORE]; T.forEach(([x, z, t], i) => { if (i === 2) return; /* (there one sings: karaoke.ts) */ set(x, z, i, t); if (i === 4) { boardTop(R, x, z, 0.6, Y); hydrangeas(k, x - .02, Y + .0016, z - .09, .64, 5, hex("#c49087")); onTop(k, "ring", x + 0.2, Y + 0.0032, z - 0.02, 0.24, 0.24, 0.6, 0.45); return; } hydrangeas(k, x + .08 * (i % 2 ? 1 : -1), Y, z - .096, i === 1 ? 1.89 : .69, i + 3, i % 2 ? hex("#b88076") : hex("#b3a399")); }); for (const [x, z, t] of MORE) R.solids.push([x - 0.5, z - 0.5, x + 0.5, z + 0.5], ...(t ? [[x + 0.68, z - 0.24, x + 1.14, z + 0.24], [x - 1.14, z - 0.24, x - 0.68, z + 0.24]] : [[x - 0.24, z + 0.68, x + 0.24, z + 1.14], [x - 0.24, z - 1.14, x + 0.24, z - 0.68]]));
     { const { x, z, w: a, l } = LONG; table(k, x, z, P / 2, l, a, mul(OAK, 0.94), { h: Y, turned: true }); R.solids.push([x - a / 2, z - l / 2, x + a / 2, z + l / 2]); for (const [i, dz] of [-0.9, 0, 0.9].entries()) for (const e of [-1, 1]) { const off = (i * 2 + (e > 0 ? 1 : 0)) * 7 % 5; caneChair(k, x + e * (0.72 + (dz && e < 0 ? 0 : off * 0.012)), z + dz, -e * (P / 2) + (off - 2) * 0.06, { seat: 0.49, wood: (i + (e > 0 ? 1 : 0)) % 3 === 1 ? BRONZE : OAK, mat: (i + (e > 0 ? 1 : 0)) % 3 === 1 ? "lacquer" : "oak", pad: (i + (e > 0 ? 0 : 1)) % 2 ? [LINEN, SAGE, SAND][i] : undefined }); R.solids.push([x + e * 0.74 - 0.24, z + dz - 0.24, x + e * 0.74 + 0.24, z + dz + 0.24]); }
       hydrangeas(k, x + .02, Y, z + .06, 1.34, 3, hex("#c59087"));
-      laptop(k, x - 0.13, Y, 1.36, -P / 2, {}); cup(k, x - 0.26, Y, 1.04, STONE, { fill: LATTE, turn: 1.8 }); book(k, labels("book")[2], x + 0.24, Y, 1.5, 0.025, 0.2, 0.14); k.lathe("pane", x + 0.2, Y, 1.84, [[0.05, 0], [0.056, 0.01], [0.052, 0.16], [0.04, 0.21], [0.044, 0.24]], 16, { lm: 0.3, noCast: true }); k.lathe("gloss", x + 0.2, Y + 0.004, 1.84, [[0.048, 0], [0.052, 0.01], [0.049, 0.12], [0.001, 0.12]], 14, { tint: [0.72, 0.78, 0.74], lm: 4 }); for (const [a1, b1] of [[0.06, 1.95], [0.13, 2.02]]) glass(k, x + a1, Y, b1, 0.032, 0.11);
-      glass(k, x - 0.24, Y, 2.94, 0.036, 0.14, hex("#e9b64a")); glass(k, x + 0.25, Y, 3.36, 0.036, 0.14, hex("#f0e8d6")); plate(k, x + 0.02, Y, 3.16, 0.1, SAGE); cinnamonRoll(k, x + .02, Y + .008, 3.16); codeStand(R, x - 0.02, Y, 2.62, P / 2 + 0.3, "Menu"); napkins(k, x + 0.2, Y, 2.5, 1.4); handCard(R, x - 0.2, Y, 2.24, "Shared\ntable", { rot: -P / 2 + 0.2, w: 0.12, h: 0.08 }); }
+      laptop(k, x - 0.13, Y, 1.36, -P / 2, {}); latte(R, x - 0.26, Y, 1.04, STONE, 1.8); book(k, labels("book")[2], x + 0.24, Y, 1.5, 0.025, 0.2, 0.14); k.lathe("pane", x + 0.2, Y, 1.84, [[0.05, 0], [0.056, 0.01], [0.052, 0.16], [0.04, 0.21], [0.044, 0.24]], 16, { lm: 0.3, noCast: true }); k.lathe("gloss", x + 0.2, Y + 0.004, 1.84, [[0.048, 0], [0.052, 0.01], [0.049, 0.12], [0.001, 0.12]], 14, { tint: [0.72, 0.78, 0.74], lm: 4 }); for (const [a1, b1] of [[0.06, 1.95], [0.13, 2.02]]) glass(k, x + a1, Y, b1, 0.032, 0.11);
+      glass(k, x - 0.24, Y, 2.94, 0.036, 0.14, hex("#e9b64a")); glass(k, x + 0.25, Y, 3.36, 0.036, 0.14, hex("#f0e8d6")); plate(k, x + 0.02, Y, 3.16, 0.1, SAGE); roll(R, x + .02, Y + .008, 3.16); codeStand(R, x - 0.02, Y, 2.62, P / 2 + 0.3, "Menu"); napkins(k, x + 0.2, Y, 2.5, 1.4); handCard(R, x - 0.2, Y, 2.24, "Shared\ntable", { rot: -P / 2 + 0.2, w: 0.12, h: 0.08 }); }
     for (const [x, z, a] of [[2.62, 0.34, 0.5], [-5.3, 1.2, 2]]) codeStand(R, x, Y, z, a, "Menu");
-    cup(k, 2.82, Y, 0.86, STONE, { fill: LATTE, turn: 0.4 }); cup(k, 3.2, Y, 0.14, SAGE, { fill: COFFEE, turn: 3.4 }); plate(k, 3.2, Y, 0.7, 0.095, STONE); muffin(k, 3.2, Y + .008, .7, "chocolate"); plate(k, 5.62, Y, -1.5, 0.095, SAGE); croissant(k, 5.62, Y + 0.008, -1.5, 1.1, 0.7); cup(k, 5.98, Y, -1.42, WHITE, { fill: COFFEE, turn: 1 }); cup(k, -5.72, Y, 1.9, WHITE, { fill: COFFEE, turn: .6 }); plate(k, -5.4, Y, 1.8, 0.095, WHITE); cookie(k, -5.4, Y + .008, 1.8); cup(k, 0.66, Y + .0016, 2.62, SAGE, { fill: LATTE, turn: 0.2 }); plate(k, 0.14, Y + .0016, 2.66, 0.09, STONE); muffin(k, .14, Y + .0096, 2.66, "blueberry", .94);
-    cup(k, 2.72, Y, 3.4, STONE, { fill: LATTE, turn: 2.6 }); cup(k, 3.46, Y, 3.06, BLUE, { fill: COFFEE, turn: 0.4 }); plate(k, 3.1, Y, 3.5, 0.11, WHITE); sandwich(k, 3.1, Y + 0.008, 3.5, 1, 0.4); 
+    latte(R, 2.82, Y, 0.86, STONE, 0.4); cup(k, 3.2, Y, 0.14, SAGE, { fill: COFFEE, turn: 3.4 }); plate(k, 3.2, Y, 0.7, 0.095, STONE); muffin(k, 3.2, Y + .008, .7, "chocolate"); plate(k, 5.62, Y, -1.5, 0.095, SAGE); croissant(k, 5.62, Y + 0.008, -1.5, 1.1, 0.7); cup(k, 5.98, Y, -1.42, WHITE, { fill: COFFEE, turn: 1 }); cup(k, -5.72, Y, 1.9, WHITE, { fill: COFFEE, turn: .6 }); plate(k, -5.4, Y, 1.8, 0.095, WHITE); cookie(k, -5.4, Y + .008, 1.8); latte(R, 0.66, Y + .0016, 2.62, SAGE, 0.2); plate(k, 0.14, Y + .0016, 2.66, 0.09, STONE); muffin(k, .14, Y + .0096, 2.66, "blueberry", .94);
+    latte(R, 2.72, Y, 3.4, STONE, 2.6); cup(k, 3.46, Y, 3.06, BLUE, { fill: COFFEE, turn: 0.4 }); plate(k, 3.1, Y, 3.5, 0.11, WHITE); sandwich(k, 3.1, Y + 0.008, 3.5, 1, 0.4); 
     karaokeCorner(R);
     // ---- along the front windows: a wooden bar with stools
     for (const s of [-1, 1]) { const x = s * 4.3; k.box("boards", x, 1.0, 5.76, 3.62, 0.05, 0.42, { tint: OAK, lm: 18, bevel: 0.012, skip: "" }); for (const q of [-1.62, 0, 1.62]) { k.box("steel", x + q, 0, 5.92, 0.03, 1.0, 0.03, { tint: BRONZE, lm: 3, skip: "tb" }); k.tube("steel", [[x + q, 0.72, 5.93], [x + q, 0.985, 5.62]], 0.009, 6, { tint: BRONZE, lm: 2 }); } R.solids.push([x - 1.82, 5.5, x + 1.82, 6]); } for (const [i, x] of STOOLS.entries()) { stool(k, x, 5.2, 0.77, i % 2 ? OAK : BRONZE, { seat: "linen", seatTint: [LINEN, SAGE, SAND][i % 3], r: 0.175 }); R.solids.push([x - 0.2, 5.0, x + 0.2, 5.4]); }
-    laptop(k, 4.3, 1.05, 5.76, P, {}); cup(k, 4.62, 1.05, 5.68, STONE, { fill: LATTE, turn: 1 }); cup(k, -3.42, 1.05, 5.7, SAGE, { fill: COFFEE, turn: 2 }); book(k, labels("book")[1], -3.1, 1.05, 5.72, 0.03, 0.21, 0.15); plate(k, -5.2, 1.05, 5.72, 0.095, STONE); muffin(k, -5.2, 1.058, 5.72, "chocolate"); glass(k, -5.52, 1.05, 5.7, 0.036, 0.14, hex("#a3122c")); for (const [i, x] of [3.0, 5.6, -2.8, -4.6].entries()) asters(k, x, 1.05, 5.8, .83, i + 7);
+    laptop(k, 4.3, 1.05, 5.76, P, {}); latte(R, 4.62, 1.05, 5.68, STONE, 1); cup(k, -3.42, 1.05, 5.7, SAGE, { fill: COFFEE, turn: 2 }); book(k, labels("book")[1], -3.1, 1.05, 5.72, 0.03, 0.21, 0.15); plate(k, -5.2, 1.05, 5.72, 0.095, STONE); muffin(k, -5.2, 1.058, 5.72, "chocolate"); glass(k, -5.52, 1.05, 5.7, 0.036, 0.14, hex("#a3122c")); for (const [i, x] of [3.0, 5.6, -2.8, -4.6].entries()) asters(k, x, 1.05, 5.8, .83, i + 7);
     easel(R, 1.98, 4.82, -0.42, "Sunny Cup", ["Hot coffee", "Blueberry muffins", "Cinnamon rolls", "Come on in!"], { wood: OAK, wiped: 1, old: "Fresh bagels" }); R.solids.push([1.7, 4.56, 2.26, 5.08]); camera(k, 7.6, R.h, -5.6);
     // ---- the lounge under the back window
-    k.rect("woolRug", [4.1, 0.004, -3.62], [3.2, 0, 0], [0, 0, -2.1], { lm: 18, tint: [0.95, 0.84, 0.66], noCast: true }); rattanChair(k, 4.42, -4.9, 0.62, { linen: LINEN, pillow: BLUE }); rattanChair(k, 6.86, -4.7, -0.72, { linen: LINEN, pillow: OLIVE }); drumTable(k, 5.66, -4.42, 0.42, 0.38, { tint: STONE }); cup(k, 5.52, 0.38, -4.3, STONE, { fill: LATTE, turn: 1 }); cup(k, 5.86, 0.38, -4.5, SAGE, { fill: COFFEE, turn: 3 }); asters(k, 5.66, .38, -4.62, .64); for (const [i, l] of labels("cover").slice(0, 3).entries()) k.at(5.42, 0.381 + i * 0.006, -4.56, 0.3 + i * 0.12, () => { k.box("paper", 0, 0, 0, 0.21, 0.005, 0.28, { tint: WHITE, lm: 3 }); void l; }); floorLamp(k, 7.5, -5.5, (p, q) => R.lamp(p, q), { power: 10 }); R.solids.push([4.0, -5.35, 4.86, -4.45], [6.42, -5.15, 7.3, -4.25], [5.26, -4.82, 6.06, -4.02], [7.3, -5.7, 7.7, -5.3]);
+    k.rect("woolRug", [4.1, 0.004, -3.62], [3.2, 0, 0], [0, 0, -2.1], { lm: 18, tint: [0.95, 0.84, 0.66], noCast: true }); rattanChair(k, 4.42, -4.9, 0.62, { linen: LINEN, pillow: BLUE }); rattanChair(k, 6.86, -4.7, -0.72, { linen: LINEN, pillow: OLIVE }); drumTable(k, 5.66, -4.42, 0.42, 0.38, { tint: STONE }); latte(R, 5.52, 0.38, -4.3, STONE, 1); cup(k, 5.86, 0.38, -4.5, SAGE, { fill: COFFEE, turn: 3 }); asters(k, 5.66, .38, -4.62, .64); for (const [i, l] of labels("cover").slice(0, 3).entries()) k.at(5.42, 0.381 + i * 0.006, -4.56, 0.3 + i * 0.12, () => { k.box("paper", 0, 0, 0, 0.21, 0.005, 0.28, { tint: WHITE, lm: 3 }); void l; }); floorLamp(k, 7.5, -5.5, (p, q) => R.lamp(p, q), { power: 10 }); R.solids.push([4.0, -5.35, 4.86, -4.45], [6.42, -5.15, 7.3, -4.25], [5.26, -4.82, 6.06, -4.02], [7.3, -5.7, 7.7, -5.3]);
     hydrangeas(k, 3.38, 0, -5.6, 2.14, 24); R.solids.push([3.16, -5.82, 3.6, -5.38]);
     // The harbour at dusk over the sideboard.
     R.wall("left", (_, len) => {
@@ -116,7 +174,7 @@ export const cafe: RoomSpec = {
       const B = labels("bag", 0, 4); for (let i = 0; i < 11; i++) bag(k, B[(i * 5 + (i > 5 ? 1 : 0)) % 4], X0 + 0.16 + i * 0.155, 0.835, 0.16 + (i % 2) * 0.012, 0.135, 0.235, 0.08); for (let i = 0; i < 7; i++) bag(k, B[(i * 3 + 2) % 4], X0 + 0.24 + i * 0.158, 0.835, 0.28, 0.13, 0.22, 0.075); mapleSyrup(k, X0 + 1.94, .835, .22); R.solids.push([-8, -3.8, -7.55, -1.45]); extinguisher(R, 6.45);
     }); R.solids.push([-8, 0.05, -7.32, 5.05]);
     // its table: square, on one foot
-    k.box("boards", -6.72, Y - 0.036, 3.95, 0.7, 0.036, 0.7, { tint: OAK, lm: 18, bevel: 0.008, skip: "" }); k.lathe("steel", -6.72, 0.002, 3.95, [[0.22, 0], [0.22, 0.01], [0.12, 0.02], [0.03, 0.03], [0.025, 0.1]], 28, { tint: BRONZE, lm: 20 }); k.lathe("steel", -6.72, 0, 3.95, [[0.025, 0.1], [0.025, Y - 0.06], [0.12, Y - 0.04]], 14, { tint: BRONZE, lm: 14 }); caneChair(k, -5.84, 3.95, -P / 2 + 0.06, { seat: 0.49, wood: OAK, pad: SAND }); R.solids.push([-7.08, 3.6, -6.36, 4.3], [-6.1, 3.7, -5.6, 4.2]); cup(k, -6.9, Y, 4.12, STONE, { fill: LATTE, turn: 2 }); cup(k, -6.52, Y, 3.8, SAGE, { fill: COFFEE, turn: 0 }); asters(k, -6.74, Y, 3.74, .7); plate(k, -6.66, Y, 4.14, 0.09, WHITE); croissant(k, -6.66, Y + 0.008, 4.14, 1, 0.3);
+    k.box("boards", -6.72, Y - 0.036, 3.95, 0.7, 0.036, 0.7, { tint: OAK, lm: 18, bevel: 0.008, skip: "" }); k.lathe("steel", -6.72, 0.002, 3.95, [[0.22, 0], [0.22, 0.01], [0.12, 0.02], [0.03, 0.03], [0.025, 0.1]], 28, { tint: BRONZE, lm: 20 }); k.lathe("steel", -6.72, 0, 3.95, [[0.025, 0.1], [0.025, Y - 0.06], [0.12, Y - 0.04]], 14, { tint: BRONZE, lm: 14 }); caneChair(k, -5.84, 3.95, -P / 2 + 0.06, { seat: 0.49, wood: OAK, pad: SAND }); R.solids.push([-7.08, 3.6, -6.36, 4.3], [-6.1, 3.7, -5.6, 4.2]); latte(R, -6.9, Y, 4.12, STONE, 2); cup(k, -6.52, Y, 3.8, SAGE, { fill: COFFEE, turn: 0 }); asters(k, -6.74, Y, 3.74, .7); plate(k, -6.66, Y, 4.14, 0.09, WHITE); croissant(k, -6.66, Y + 0.008, 4.14, 1, 0.3);
     // An alcove for books and pottery, asters along the sills.
     R.wall("right", () => {
       for (const [i, y] of [.95, 1.56, 2.12].entries()) { if (i) k.box("oak", 6.4, y - 0.028, -0.115, 0.75, 0.028, 0.2, { tint: OAK, lm: 12, bevel: 0.004, skip: "ew" }); if (i) k.box("glow", 6.4, y - 0.034, -0.03, 0.62, 0.006, 0.01, { tint: [5, 3.8, 2.4], lm: 0.4, skip: "", noCast: true }); } R.lamp([6.4, 1.5, -0.05], 1.8, [1, 0.76, 0.5]); R.lamp([6.4, 2.07, -0.05], 1.8, [1, 0.76, 0.5]); k.lathe("gloss", 6.24, .95, -0.12, [[0.05, 0], [0.09, 0.06], [0.1, 0.16], [0.07, 0.25], [0.045, 0.3], [0.055, 0.33]], 20, { tint: BLUE, lm: 11 }); k.lathe("gloss", 6.55, .95, -0.11, [[0.06, 0], [0.085, 0.05], [0.07, 0.12], [0.03, 0.17], [0.035, 0.2]], 18, { tint: STONE, lm: 10 }); for (let i = 0; i < 4; i++) book(k, labels("book")[i], 6.14 + i * 0.036, 1.56, -0.11, 0.03, 0.22 - (i % 2) * 0.02, 0.15); pot(k, 6.56, -0.11, 0.06, 0.1, SAGE, { y: 1.56, saucer: false }); trailing(k, 6.56, 1.655, -0.1, 0.32, 21, { out: 1.6, vines: 5 }); k.lathe("gloss", 6.28, 2.12, -0.11, [[0.05, 0], [0.075, 0.05], [0.06, 0.13], [0.05, 0.18], [0.065, 0.2]], 18, { tint: hex("#8a7a5c"), lm: 10 }); k.lathe("gloss", 6.52, 2.12, -0.11, [[0.07, 0], [0.09, 0.03], [0.085, 0.09], [0.06, 0.11]], 18, { tint: BLUE, lm: 10 });
@@ -149,25 +207,72 @@ function towel(R: RoomSet, x: number, top: number, F: number) {
   for (let s = 0; s < n; s++) { const a = s / n, b = (s + 1) / n; k.grid("weave", prof.map((p, i) => [a, (a + b) / 2, b].map((u) => at(u, p, i))).reverse(), { tint: s % 2 ? red : white, lm: 10 }); }
 }
 /** The glass case is open towards the barista. */
+// Two free pours, turned with the cups. Only the coffee's existing flat cap takes ink.
+function latte(R:RoomSet,x:number,y:number,z:number,tint:RGB,turn:number) {
+  const k=R.k, first=k.pieces.length;
+  cup(k,x,y,z,tint,{fill:LATTE,turn});
+  const milk=k.pieces.slice(first).find(p=>p.o.tint===LATTE);
+  if(!milk) return;
+  const count=turn>1.5?5:7;
+  const pic=R.pic(.082,.082,(g,w,h)=>{
+    const random=rng(43*count);
+    g.save();g.scale(w/200,h/200);
+    const crema=g.createRadialGradient(91,94,30,100,100,100);
+    crema.addColorStop(0,"#c1864d");crema.addColorStop(.71,"#b57136");
+    crema.addColorStop(.92,"#d79e60");crema.addColorStop(1,"#613319");
+    g.fillStyle=crema;g.fillRect(0,0,200,200);
+    // Fine bubbles around the rim, then arcs from the pitcher.
+    for(let i=0;i<420;i++){
+      const a=random()*Math.PI*2, r=92-random()**3*29;
+      g.fillStyle=i%4?"rgba(255,230,174,.42)":"rgba(95,43,9,.43)";
+      g.beginPath();g.arc(100+Math.cos(a)*r,100+Math.sin(a)*r,random()*1.7+.3,0,Math.PI*2);g.fill();
+    }
+    g.translate(99,101);g.rotate(count===5?-.31:.21);
+    g.fillStyle="#fff1d2";
+    for(let i=0;i<count;i++) for(const side of [-1,1]) {
+      const t=i/count,y=57-107*t,span=(60-36*t+random()*5)*side;
+      g.beginPath();g.moveTo(-y*.045,y);
+      g.bezierCurveTo(span*.72,y-1,span*1.24,y-25,span*.95,y-43+14*t);
+      g.bezierCurveTo(span*.93,y-29,span*.52,y-13,0,y-5-18/count);
+      g.fill();
+    }
+    g.beginPath(); g.moveTo(-5,-52);g.bezierCurveTo(-31,-83,-2,-80,1,-70);
+    g.bezierCurveTo(13,-84,34,-74,5,-51);g.lineTo(-4,76);g.closePath();g.fill();
+    g.restore();
+  },2700,"rosetta-"+count);
+  printFace(milk,pic,"pic-gloss");
+}
+
 function pastries(R: Parameters<RoomSpec["build"]>[0], x: number, y: number, z: number, w: number, d: number) {
   const k = R.k, h = 0.4, q = { tint: OAK, lm: 8 }; k.box("oak", x, y, z, w, 0.03, d, { ...q, bevel: 0.006 }); k.box("oak", x, y + h, z - 0.1, w, 0.022, d - 0.22, { ...q, skip: "", bevel: 0.006 }); for (const s of [-1, 1]) for (const e of [-1, 0.42]) k.box("brass", x + s * (w / 2 - 0.012), y + 0.03, z + e * (d / 2 - 0.012), 0.016, h - 0.03, 0.016, { tint: BRASS, lm: 2, skip: "tb" }); k.box("glow", x, y + h - 0.012, z + 0.02, w - 0.1, 0.008, 0.014, { tint: [5.4, 4.2, 2.8], lm: 0.5, skip: "", noCast: true }); for (const j of [-.59,0,.59]) R.lamp([x + j, y + .379, z + .055], 2.15, [1,.85,.67], .09);
   k.box("glow", x, y + .201, z + .156, w - .072, .004, .008, { lm: .5, tint: [2.4,1.95,1.55], noCast: true, skip: "t" });
   for (const j of [-.65,-.22,.22,.65]) R.lamp([x + j, y + .184, z + .172], .42, [1,.82,.59], .078);
-  const G = [[z + d / 2 - 0.012, 0.03], [z + d / 2 - 0.02, 0.2], [z + d / 2 - 0.09, 0.33], [z + d / 2 - 0.2, h + 0.01]]; k.grid("pane", G.map(([a, b]) => [[x - w / 2 + 0.01, y + b, a], [x + w / 2 - 0.01, y + b, a]]), { noCast: true, lm: 0.5 }); for (const s of [-1, 1]) k.poly("pane", [x + s * (w / 2 - 0.008), y, z], [0, 0, 1], [0, 1, 0], [[-d / 2 + 0.01, 0.03], [d / 2 - 0.012, 0.03], [d / 2 - 0.02, 0.2], [d / 2 - 0.09, 0.33], [d / 2 - 0.2, h], [-d / 2 + 0.01, h]], [], { noCast: true, lm: 0.5, flip: s > 0 }); k.rect("pane", [x - w / 2 + 0.02, y + 0.215, z + 0.16], [w - 0.04, 0, 0], [0, 0, -0.42], { noCast: true, lm: 0.5 }); k.box("brass", x, y + 0.208, z + 0.16, w - 0.03, 0.01, 0.008, { tint: BRASS, lm: 2, skip: "" }); for (const Z of [z + 0.155, z - 0.262]) k.box("gloss", x, y + 0.2115, Z, w - 0.045, 0.0065, 0.004, { tint: [0.62, 0.86, 0.78], lm: 4, skip: "", noCast: true });
+  const G = [[z + d / 2 - 0.012, 0.03], [z + d / 2 - 0.02, 0.2], [z + d / 2 - 0.09, 0.33], [z + d / 2 - 0.2, h + 0.01]]; k.grid("pane-clean", G.map(([a, b]) => [[x - w / 2 + 0.01, y + b, a], [x + w / 2 - 0.01, y + b, a]]), { noCast: true, lm: 0.5 }); for (const s of [-1, 1]) k.poly("pane-clean", [x + s * (w / 2 - 0.008), y, z], [0, 0, 1], [0, 1, 0], [[-d / 2 + 0.01, 0.03], [d / 2 - 0.012, 0.03], [d / 2 - 0.02, 0.2], [d / 2 - 0.09, 0.33], [d / 2 - 0.2, h], [-d / 2 + 0.01, h]], [], { noCast: true, lm: 0.5, flip: s > 0 }); k.rect("pane-clean", [x - w / 2 + 0.02, y + 0.215, z + 0.16], [w - 0.04, 0, 0], [0, 0, -0.42], { noCast: true, lm: 0.5 }); k.box("brass", x, y + 0.208, z + 0.16, w - 0.03, 0.01, 0.008, { tint: BRASS, lm: 2, skip: "" }); for (const Z of [z + 0.155, z - 0.262]) k.box("gloss", x, y + 0.2115, Z, w - 0.045, 0.0065, 0.004, { tint: [0.62, 0.86, 0.78], lm: 4, skip: "", noCast: true });
   const y1 = y + .034, y2 = y + .215;
   k.box("linen", x, y1 - .004, z + .02, w - .08, .004, d - .14, { tint: STONE, lm: 10 });
-  // Pale crusts in the display case, seen through the curved glass.
-  k.with({ lift: [1.58, 1.65, 1.56] }, () => {
+  // Crumbs on the paper between the pastries. Stay off the shelf rim.
+  const liner=k.pieces[k.pieces.length-1],seed=rng(317);
+  liner.uv=liner.uv.map(t=>t*3);
+  onSurface(k,liner,()=>{
+    for(let i=0;i<76;i++) {
+      const u=x-.814+seed()*1.34,v=z+.213+seed()*.046-.205*(i%2),r=.0012+.0029*seed();
+      k.grid("gloss",[[[u-r,y1+.0004,v],[u+r,y1+.0003,v+r]],
+        [[u,y1+r*.75,v-r*.5],[u+.78*r,y1+.0004,v-r]]],
+        {tint:hex(i%4?"#af6f33":"#77401d"),pc:i>=24});
+    }
+  });
+  // The lamps under the display hood warm the crusts.
+  k.with({ lift: [1.36, 1.26, 1.15] }, () => {
     for (let j = 0; j < 2; j++) {
       const back = z + .064 - j * .188;
       for (let i = 0; i < 4; i++) muffin(k, x - .787 + .15 * i, y2, back, i < 2 ? "blueberry" : "chocolate", 1.17, 8 + i + j * 4);
-      for (let i = 0; i < 3; i++) bagel(k, x - .13 + .16 * i, y2, back, 1.15, 5 + i + j * 7);
+      for (let i = 0; i < 3; i++) bagel(R, x - .13 + .16 * i, y2, back, 1.15, 5 + i + j * 7);
       for (let i = 0; i < 2; i++) sandwich(k, x + .466 + .2 * i, y2, back, 1.08, .08 - .12 * i);
     }
     for (let j = 0; j < 2; j++) {
       const front = z + .17 - j * .205;
       for (let i = 0; i < 3; i++) croissant(k, x - .76 + .188 * i + .012 * j, y1, front + .013 * (i % 2), 1.06, j * .27 - .22 + i * .08);
-      for (let i = 0; i < 3; i++) cinnamonRoll(k, x - .156 + .16 * i, y1, front + .009 * i, 1.08, 3 + j * 3 + i);
+      for (let i = 0; i < 3; i++) roll(R, x - .156 + .16 * i, y1, front + .009 * i, 1.08, 3 + j * 3 + i);
       for (let i = 0; i < 2; i++) cookie(k, x + .34 + .122 * i + j * .006, y1, front - .016 * i, 1.12, 1 + j * 2 + i);
     }
   });

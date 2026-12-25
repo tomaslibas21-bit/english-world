@@ -13,7 +13,8 @@ export function keeper(k:Kit,x:number,z:number){
   }
   const w=4.96,d=4.22,h=3.12,rise=1.77;
   k.at(x+3.45,2.024,z-2.77,-Math.PI/2,()=>{
-    k.box("granite",w/2,-1.907,-d/2,w+.18,1.907,d+.18,{lm:4,tint:[.68,.67,.67],skip:"bt"});
+    k.box("granite",w/2,-2.35,-d/2,w+.18,2.204,d+.18,{lm:4,tint:[.75,.74,.72],skip:"bt"});
+    k.box("hammered",w/2,-.146,-d/2,w+.252,.146,d+.252,{lm:4,skip:""});
     const finish={paint:P.white,brackets:false,base:.23,lm:5};
     front(k,w,h,[door(2.94,1.04,2.2,P.pine),sash(1.03,.86,.89,1.49)],finish);
     wallLamp(k,3.98,2.18,true);

@@ -1,5 +1,7 @@
 // Harbor Bank. The vault, the compass rose and the roof are from the old hall.
 import { HARBOR, brassSconce, milkPendant, sash, panelDoor } from "../maple/in-parts";
+import { imprint, terminal } from "../maple/r2-lettering";
+import { paperwork, exchange, charges, wire, frieze } from "../maple/r-bank";
 import { coastChart } from "../maple/in-art";
 import { harborPainting } from "../maple/in-coast";
 
@@ -9,7 +11,7 @@ import { BRASS, WHITE, cup, floorLamp, framed, minisplit, pot, sofa, socket, tab
 import { books } from "@/game/real/rooms/goods";
 import { coinBags, drips, flask, leaflet, standing, sweets, worn } from "@/game/real/rooms/postal";
 import { fern, fig, snake, within } from "@/game/real/rooms/greens";
-import { cashpoint, chainPen, clock, coffers, dish, flutes, form, keys, leaflets, monitor, notice, papers, pens, phone, program, raised, ropes, sheetSign, slats, swivel, trays, tub } from "@/game/real/rooms/office";
+import { cashpoint, chainPen, clock, coffers, dish, flutes, keys, leaflets, monitor, notice, papers, pens, phone, program, raised, ropes, sheetSign, slats, swivel, trays, tub } from "@/game/real/rooms/office";
 import { ceiling, entrance, floor, wall } from "@/game/real/rooms/parts";
 import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "@/game/real/rooms/set";
 import { disc, round, soft } from "@/game/real/rooms/shapes";
@@ -23,7 +25,7 @@ import { lockers } from "@/game/real/rooms/office";
 
 // A little old lacquer still clings to the brass along the queue.
 const AGED = hex("#bfb095");
-const PAINT = HARBOR.chalk, ROCK = hex("#4a5560"), LIME = hex("#f4ecdd"), OAK: RGB = HARBOR.walnut, NAVY = hex("#192f49"), INK = "#14263b", STONE = hex("#ece3d3"), SAND = hex("#d8c6a6"), BRONZE = hex("#2a2521"), LINEN = hex("#e4dac6"), GREEN = hex("#2f6f59");
+const PAINT = hex("#e6dfcd"), ROCK = hex("#788480"), LIME = hex("#dad2bf"), OAK: RGB = HARBOR.walnut, NAVY = hex("#192f49"), INK = "#14263b", STONE = hex("#ece3d3"), SAND = hex("#d8c6a6"), BRONZE = hex("#2a2521"), LINEN = hex("#e4dac6"), GREEN = hex("#2f6f59");
 const P = Math.PI;
 const people: Spot[] = [
   // (the game's two guests, where it has them)
@@ -37,16 +39,16 @@ const people: Spot[] = [
 ];
 
 export const bank: RoomSpec = {
-  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, people, day: 8, exposure: 4.23, outside: 1.46, deep: -.18, polish: .85,
+  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, people, day: 8, exposure: 3.93, outside: 1.27, deep: -.18, polish: .68,
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: BRONZE, leaf: BRONZE, h: 2.8, mat: hex("#2c4568") });
     // Tall sashes facing the square and the side street.
-    const opening = (x: number) => ({ x: x - 0.9, y: 0.95, w: 1.8, h: 2.95 }), side = [1.6, 6.4, 8.8].map(opening), front = [2.0, 4.7, 11.3, 14.0].map(opening), bay = { x: 3.36, y: 0.06, w: 1.28, h: 3.1, blind: 0.2 }, L = { mat: "beadboard", tint: PAINT, skirt: null, crown: null };
+    const opening = (x: number) => ({ x: x - 0.9, y: 0.95, w: 1.8, h: 2.95 }), side = [1.6, 6.4, 8.8].map(opening), front = [2.0, 4.7, 11.3, 14.0].map(opening), bay = { x: 3.36, y: 0.06, w: 1.28, h: 3.1, blind: 0.2 }, L = { mat: "plaster", tint: LIME, skirt: null, crown: null };
     wall(R, "back", [], L); wall(R, "left", [], L); wall(R, "right", [...side, bay], L); wall(R, "front", [inn, ...front], L);
     for (const q of side) sash(R, "right", q, { pairs: 1, casing: OAK });
     for (const q of front) sash(R, "front", q, { pairs: 1, casing: OAK });
     for (const [i, q] of [...front, inn].entries()) leafShade(R, "front", q, { seed: 83 + i, open: .39, gaps: 1.92, out: 1.1 });
-    floor(R, "pulido", { tint: [.73, .72, .70] });
+    floor(R, "pulido", { tint: [.46, .504, .515] });
     ceiling(R, { mat: "pressedTin", tint: PAINT, lm: 8 });
     coffers(R, 5, 4, { tint: PAINT });
     // Tin below the old beams over the counter. Seven shades in a row.
@@ -69,7 +71,18 @@ export const bank: RoomSpec = {
     const inlay = (x: number, z: number, a: number, b: number, c: RGB, m = "marble", y = 0.004) => k.rect(m, [x, y, z], [a, 0, 0], [0, 0, -b], { tint: c, lm: 14, noCast: true }); const X0 = -4.6, X1 = 4.6, Z0 = 5.0, Z1 = -2.3; for (const [x, z, a, b] of [[X0, Z0, X1 - X0, 0.22], [X0, Z1 + 0.22, X1 - X0, 0.22], [X0, Z0 - 0.22, 0.22, Z0 - Z1 - 0.44], [X1 - 0.22, Z0 - 0.22, 0.22, Z0 - Z1 - 0.44]]) { inlay(x, z, a, b, hex("#7f93a6")); if (a > b) for (const q of [0, b]) inlay(x, z - q + 0.006, a, 0.012, [0.75, 0.56, 0.32], "brass", 0.0055); else for (const q of [0, a]) inlay(x + q - 0.006, z, 0.012, b, [0.75, 0.56, 0.32], "brass", 0.0055); } rose(R, 0, 3.42, 1.12);
     // ---- the wall behind the counter: oak slats, a ledge with light, the name in brass, the vault
     R.wall("back", () => {
-      const T = 2.98, S0 = 2.9, S1 = 9.95, V0 = 9.95, V1 = 13.05; ashlar(k, S0, 13.1, 0, T, { tint: ROCK, w: 1.18, h: 0.5, d: 0.06, gap: [V0, 0, V1, T] });
+      const T = 2.98, S0 = 2.9, S1 = 9.95, V0 = 9.95, V1 = 13.05;
+      const masonry=k.pieces.length;
+      ashlar(k, S0, 13.1, 0, T, { tint: ROCK, mat: "soapstone", w: 1.18, h: 0.5, d: 0.06, gap: [V0, 0, V1, T] });
+      const [u,v,r,t]=R.pic(S1-S0,T/6,frieze,355);
+      const uAt=(x:number)=>u+(r-u)*(x+w/2-S0)/(S1-S0);
+      for(const block of k.pieces.slice(masonry)){
+        // The large face of each block, leaving its bevel and the mortar intact.
+        if(block.mat==="soapstone"&&block.nor[2]>.999&&Math.abs(block.pos[1]-T*4/6)<.02
+          &&block.pos[3]-block.pos[0]>.25){
+          imprint(block,[uAt(block.pos[0]),v,uAt(block.pos[3]),t]);
+        }
+      }
       k.box("brushed", (S0 + 13.1) / 2, T, 0.11, 13.1 - S0 + 0.12, 0.06, 0.22, { tint: STEEL, lm: 10, bevel: 0.004, skip: "n" }); k.box("glow", (S0 + 13.1) / 2, T + 0.064, 0.09, 13.1 - S0 - 0.1, 0.012, 0.03, { tint: COOLGLOW, lm: 0.4, skip: "", noCast: true }); for (let i = 0; i < 9; i++) R.lamp([S0 + 0.6 + i * 1.13, T + 0.16, 0.13], 3.4, COOL);
       raised(R, 8, 3.75, 5.62, .52, sign("Harbor Bank · Since 1912"), [.003, .0075, .018], { font: SERIF, wt: "700", space: .012, deep: .025, px: 359 });
       clock(R, 3.55, 3.72, .325, { rim: AGED, mat: "brass" }); vault(R, 11.5, 1.55, V0, V1, T); keypad(k, 13.24, 1.25);
@@ -84,7 +97,8 @@ export const bank: RoomSpec = {
     // The queue and the writing table.
     const POST: RGB = AGED; ropes(k, [-3.6, -1.8, 0, 1.8, 3.6].map((x, i) => [x, 0.8 + [0, 0.02, -0.02, 0.015, 0][i]]), { rope: NAVY, tint: POST, fat: 1.45 }); ropes(k, [-3.6, -2.0, -0.4, 1.25, 2.85].map((x, i) => [x, 2.0 + [0, 0.03, -0.02, 0.015, 0][i]]), { rope: NAVY, tint: POST, fat: 1.45 }); R.solids.push([-3.7, 1.9, 2.95, 2.1]);
 
-    const D = R.pic(0.21, 0.297, form("Deposit slip", 3), 420), W = R.pic(0.21, 0.297, form("Cash withdrawal", 5, { band: "#2f6f59" }), 420), A = R.pic(0.21, 0.297, form("New account", 8, { band: "#8a4a2e" }), 420); k.box("marble", -6, 1.06, 2.5, 2.04, 0.04, 0.84, { tint: STONE, lm: 18, bevel: 0.008, skip: "" }); for (const s of [-1, 1]) { k.box("lacquer", -6 + s * 0.9, 0, 2.5, 0.06, 1.06, 0.74, { tint: NAVY, lm: 9, bevel: 0.008, skip: "bt" }); } k.box("oak", -6, 0.16, 2.5, 1.74, 0.03, 0.66, { tint: OAK, lm: 7, bevel: 0.005, skip: "ew" }); k.box("oak", -6, 0.94, 2.5, 1.74, 0.12, 0.66, { tint: mul(OAK, 0.85), lm: 6, skip: "tew" }); k.box("oak", -6, 1.1, 2.2, 1.0, 0.2, 0.12, { tint: OAK, lm: 7, bevel: 0.006 }); for (const [i, p] of [D, W, A].entries()) { papers(k, -6.33 + i * 0.33, 1.1, 2.44, 0, 6, { pic: p, seed: i + 2 }); } papers(k, -6.02, 1.1, 2.74, 0.12, 1, { pic: A }); for (const x of [-6.86, -5.2]) chainPen(k, x, 1.1, 2.66, x < -6 ? -0.4 : -1.2); taskLamp(R, -6.78, 1.1, 2.24, 0.2); soft(k, "rubber", -5.3, 1.1, 2.3, 0.12, 0.03, 0.08, { tint: [0.05, 0.05, 0.06], lm: 2, e: 0.4 }); R.solids.push([-7.05, 2.05, -4.95, 2.95]);
+    const [D, A, W] = [0,1,2].map(i=>R.pic(.21,.297,paperwork(i),1470,"hb-"+i));
+    k.box("marble", -6, 1.06, 2.5, 2.04, 0.04, 0.84, { tint: STONE, lm: 18, bevel: 0.008, skip: "" }); for (const s of [-1, 1]) { k.box("lacquer", -6 + s * 0.9, 0, 2.5, 0.06, 1.06, 0.74, { tint: NAVY, lm: 9, bevel: 0.008, skip: "bt" }); } k.box("oak", -6, 0.16, 2.5, 1.74, 0.03, 0.66, { tint: OAK, lm: 7, bevel: 0.005, skip: "ew" }); k.box("oak", -6, 0.94, 2.5, 1.74, 0.12, 0.66, { tint: mul(OAK, 0.85), lm: 6, skip: "tew" }); k.box("oak", -6, 1.1, 2.2, 1.0, 0.2, 0.12, { tint: OAK, lm: 7, bevel: 0.006 }); for (const [i, p] of [D, W, A].entries()) { papers(k, -6.33 + i * 0.33, 1.1, 2.44, 0, 6, { pic: p, seed: i + 2 }); } papers(k, -6.02, 1.1, 2.74, 0.12, 1, { pic: A }); for (const x of [-6.86, -5.2]) chainPen(k, x, 1.1, 2.66, x < -6 ? -0.4 : -1.2); taskLamp(R, -6.78, 1.1, 2.24, 0.2); soft(k, "rubber", -5.3, 1.1, 2.3, 0.12, 0.03, 0.08, { tint: [0.05, 0.05, 0.06], lm: 2, e: 0.4 }); R.solids.push([-7.05, 2.05, -4.95, 2.95]);
 
     // ---- the desk for new accounts, under the old chart of the bay
     k.rect("woolRug", [-7.75, 0.004, -0.72], [2.95, 0, 0], [0, 0, -2.75], { tint: hex("#8194a4"), lm: 14, noCast: true }); k.rect("woolRug", [-7.66, 0.0075, -0.81], [2.77, 0, 0], [0, 0, -2.57], { tint: hex("#aab4ba"), lm: 14, noCast: true }); table(k, -6.45, -2.1, P / 2, 1.7, 0.74, OAK, { h: 0.75, legs: BRONZE, legMat: "steel" }); swivel(k, -7.24, -2.1, P / 2, { tint: NAVY }); for (const z of [-1.68, -2.52]) visitor(k, -5.66, z, -P / 2 + (z < -2 ? 0.1 : -0.1)); monitor(k, -6.62, 0.75, -1.5, -P / 2 + 0.35, { w: 0.46, pic: R.pic(0.46, 0.26, program(4, { title: "Harbor Bank" }), 380, "prog") }); keys(k, -6.72, 0.75, -2.08, -P / 2); papers(k, -6.36, 0.75, -2.32, P / 2 + 0.08, 3, { pic: A }); pens(k, -6.4, 0.75, -2.78, BRASS); cup(k, -6.68, 0.75, -2.66, WHITE, { fill: [0.05, 0.022, 0.01], turn: 1 }); pot(k, -6.3, -1.38, 0.055, 0.09, HARBOR.navy, { y: 0.75 }); fern(k, -6.3, 0.83, -1.38, 0.15, 3); k.box("brass", -6.2, 0.75, -1.8, 0.02, 0.07, 0.24, { tint: BRASS, lm: 4, bevel: 0.004 }); k.rect("pic", [-6.1885, 0.757, -1.69], [0, 0, -0.22], [0, 0.056, 0], { pic: R.pic(0.22, 0.056, plaque("New accounts", "#d7b066", "#2a2116", { border: null, size: 0.6, worn: 0 }), 800), lm: 4, noCast: true }); R.solids.push([-7.6, -3.0, -5.3, -1.2]);
@@ -95,7 +109,7 @@ export const bank: RoomSpec = {
       // (leaflets where the game has its stand; two notices over the writing table)
       const lf = [["Savings", "#1b3a63", "$0"], ["Debit", "#2f6f59", "$0"], ["Wires", "#a4522f", "→"], ["Home", "#c08a2e", "⌂"], ["Travel", "#3f7f8f", "✈"]].map(([t, c, m], i) => R.pic(0.105, 0.22, (g, a, b) => { g.fillStyle = "#faf6ec"; g.fillRect(0, 0, a, b); g.fillStyle = c; g.fillRect(0, 0, a, b * 0.42); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, a / 2, b * 0.13, a * 0.84, b * 0.12, SERIF, "700"); fit(g, m, a / 2, b * 0.3, a * 0.7, b * 0.14, SANS, "800"); g.fillStyle = "rgba(40,45,55,.5)"; for (let j = 0; j < 7; j++) g.fillRect(a * 0.12, b * (0.5 + j * 0.06), a * (0.5 + ((j * 3 + i) % 4) * 0.08), b * 0.018); }, 700));
       leaflets(k, 5.7, 0.5, 0.86, 3, 5, lf, { wood: OAK }); k.box("oak", 5.7, 0, 0.16, 0.9, 0.5, 0.3, { tint: mul(OAK, 0.85), lm: 7, bevel: 0.008, skip: "bn" }); sheetSign(R, 5.7, 1.72, 0.86, 0.17, "Banking guides", INK, "#f6e9cc", { px: 420 });
-      framed(k, 2.95, 2.0, 0.78, 1.04, R.pic(0.78, 1.04, notice("Opening an\naccount", ["Photo ID", "Passport or license", "Proof of address", "Lease or utility bill", "Opening deposit of $25 or more"], { band: INK, dots: true, foot: "Ask a teller" }), 420), BRONZE, { f: 0.016, mat: "lacquer" }); framed(k, 4.02, 2.0, 0.78, 1.04, R.pic(0.78, 1.04, poster, 420), BRONZE, { f: 0.016, mat: "lacquer" }); minisplit(k, 3.5, 3.6); drips(k, 3.72, 3.56, 0.7, 5, PAINT, 6); stuck(R, 10.0, 1.62, 3, 5, { notes: ["Meeting\nMon 8:30", "Order\nnew bulbs", "Vacation\nJan 2–9"] }); { const old = R.pic(0.5, 0.36, harborPainting("",61), 420); framed(k, 5.4, 2.42, 0.5, 0.36, old, OAK, { f: 0.022, mount: 0.05 }); }
+      framed(k, 2.95, 2.0, 0.78, 1.04, R.pic(0.78, 1.04, notice("Opening an\naccount", ["Photo ID", "Passport or license", "Proof of address", "Lease or utility bill", "Opening deposit of $25 or more"], { band: INK, dots: true, foot: "Ask a teller" }), 420), BRONZE, { f: 0.016, mat: "lacquer" }); framed(k, 4.02, 2.0, 0.78, 1.04, R.pic(0.78, 1.04, poster, 420), BRONZE, { f: 0.016, mat: "lacquer" }); minisplit(k, 3.5, 3.6); drips(k, 3.72, 3.56, 0.7, 5, PAINT, 6); stuck(R, 10.0, 1.62, 3, 5, { notes: ["Meeting\nMon 8:30", "Order\nnew bulbs", "Harvest fair\nSat 10 am"] }); { const old = R.pic(0.5, 0.36, harborPainting("",61), 420); framed(k, 5.4, 2.42, 0.5, 0.36, old, OAK, { f: 0.022, mount: 0.05 }); }
     });
     // The ATM and the waiting area.
     R.wall("right", () => { const x = 4.0; k.rect("lacquer", [bay.x + 0.02, 0.07, -0.19], [bay.w - 0.04, 0, 0], [0, 2.4, 0], { tint: NAVY, lm: 10 }); k.box("glow", x, 2.52, -0.12, 0.9, 0.01, 0.03, { tint: [4.4, 3.8, 2.8], lm: 0.4, skip: "", noCast: true }); k.box("oak", x, 2.53, -0.1, 1.27, 0.05, 0.19, { tint: OAK, lm: 6, bevel: 0.004, skip: "ew" }); R.lamp([x, 2.44, -0.04], 5, [1, 0.88, 0.7]); for (const X of [2.95, 5.05]) brassSconce(R, X, 2.15); k.at(0,0,.025,0,()=>socket(k, 10.3, .35)); });
@@ -108,7 +122,7 @@ export const bank: RoomSpec = {
     // ---- lamps and plants
     for (const x of [-4.28, 0, 4.28]) milkPendant(R, x, 3.62, 3.42, 1.32, 24);
     const IN = [-w / 2, -d / 2, w / 2, d / 2]; pot(k, 6.35, -4.55, 0.29, 0.46, hex("#22406e")); snake(k, 6.35, 0.41, -4.55, 0.95, 4); R.solids.push([6.05, -4.85, 6.65, -4.25]); pot(k, 7, 5, 0.29, 0.48, STONE); within(k, IN, () => fig(k, 7, 0.42, 5, 2.0, 5, { leaf: 0.28 })); pot(k, -7.2, 5.1, 0.31, 0.52, NAVY); within(k, IN, () => fern(k, -7.2, .46, 5.1, .9, 8)); pot(k, -7.3, -5.2, 0.3, 0.46, STONE); within(k, IN, () => { fig(k, -7.36, 0.4, -5.24, 2.35, 9, { leaf: 0.26 }); fig(k, -7.2, 0.4, -5.12, 1.75, 14, { leaf: 0.24 }); fig(k, -7.4, 0.4, -5.06, 1.35, 23, { leaf: 0.22 }); }); pot(k, -1.75, 5.55, 0.17, 0.3, HARBOR.navy); snake(k, -1.75, 0.26, 5.55, 0.8, 4); R.solids.push([-1.95, 5.35, -1.55, 5.75]);
-    R.wall("front", () => { raised(R, 8, 3.42, 3.1, 0.24, "Thank you for visiting", [0.012, 0.028, 0.07], { space: 0.05, deep: 0.018, px: 300 }); exitSign(R, 8, 3.06, { w: 0.5 }); extinguisher(R, 15.45); evacuation(R, 12.65, 1.75); framed(k, 3.35, 1.95, 0.36, 0.48, R.pic(0.36, 0.48, notice("Lobby hours", ["Mon–Fri|9 am–4 pm", "Saturday|9 am–2 pm", "Sunday|Closed"], { band: INK }), 520), BRONZE, { f: 0.012, mat: "lacquer" }); });
+    R.wall("front", () => { raised(R, 8, 3.42, 3.1, 0.24, "Thank you for visiting", [0.012, 0.028, 0.07], { space: 0.05, deep: 0.018, px: 300 }); exitSign(R, 8, 3.06, { w: 0.5 }); extinguisher(R, 15.45); evacuation(R, 12.65, 1.75); framed(k, 3.35, 1.95, 0.36, 0.48, R.pic(0.36, 0.48, notice("Lobby hours", ["Mon–Fri|9 am–5 pm", "Saturday|Closed", "Sunday|Closed"], { band: INK }), 520), BRONZE, { f: 0.012, mat: "lacquer" }); });
   },
 };
 
@@ -122,17 +136,24 @@ function counter(R: Parameters<RoomSpec["build"]>[0]) {
   // glass in frames of steel: all the way across at 1 and 3, a place to speak through free at 2; blue walls between the windows
   for (const x of [-3.3, 3.3]) { screen(k, x, T, Y, Z, 3.26, { f: .05, tint: AGED }); speaker(k, x - 0.28, 1.47, Z); for (const s of [-1, 1]) k.box("rubber", x + s * 0.24, T, Z, 0.012, 0.07, 0.03, { tint: [0.05, 0.05, 0.05], lm: 1, skip: "tb" }); } for (const s of [-1, 1]) screen(k, s * 1.075, T, Y, Z, 1.11, { f: .05, tint: AGED }); for (const x of [-1.65, 1.65]) k.box("lacquer", x, T, cz - 0.1, 0.034, 0.46, 0.82, { tint: mul(NAVY, 1.15), lm: 8, bevel: 0.006, skip: "b" });
   // what lies at each window (the middle one leaves the view to the teller open)
-  const prog = R.pic(0.46, 0.26, program(4, { title: "Harbor Bank" }), 380, "prog"), VIOLET = hex("#8d6f9c"), BLUE = hex("#6d8fae"), ROSE = hex("#b07a72"); for (const [i, x] of [-3.3, 0, 3.3].entries()) { monitor(k, x + 0.62, T, -3.86, P + 0.35, { w: 0.44, pic: prog, up: 0.1 }); keys(k, x + 0.42, T, -4.16, P + 0.2); phone(k, x - 0.66, T, -4.06, P - 0.25); papers(k, x - 0.2, T, -4.1, P + 0.15 * (i - 1), 4 + i, { seed: i + 1 }); cardReader(k, x - 0.42, T, -3.3, 0.15 - i * 0.12); dipTray(k, x, T, Z); stampSet(k, x - 0.95, T, -3.95, i); chainPen(k, x + 0.5, T, -3.34, 0.3 - i * 0.2); receipts(R, x + 0.98, T, -4.0, P); handCard(R, x + [0.98, 0.94, 1.0][i], T, -3.34, ["How did\nwe do?", "Ask about\nwire transfers", "Coin service\nTue and Thu"][i], { w: 0.12, rot: [0.16, -0.12, 0.08][i], bg: ["#f6efdc", "#e3edf3", "#f3e2b0"][i] }); coins(k, x - 1.2, T, -4.05, P + 0.1, 4 + i);
+  const prog = R.pic(0.46, 0.26, program(4, { title: "Harbor Bank" }), 380, "prog"), VIOLET = hex("#ab996f"), BLUE = hex("#869984"), ROSE = hex("#819991"); for (const [i, x] of [-3.3, 0, 3.3].entries()) { monitor(k, x + 0.62, T, -3.86, P + 0.35, { w: 0.44, pic: prog, up: 0.1 }); keys(k, x + 0.42, T, -4.16, P + 0.2); phone(k, x - 0.66, T, -4.06, P - 0.25); papers(k, x - 0.2, T, -4.1, P + 0.15 * (i - 1), 4 + i, { seed: i + 1 }); 
+    imprint(k.pieces[k.pieces.length-1],R.pic(.21,.297,paperwork(i),1470,"hb-"+i),false,true);
+    terminal(R,"READY",()=>cardReader(k, x - 0.42, T, -3.3, 0.15 - i * 0.12));
+    dipTray(k, x, T, Z);
+    if(i===1) imprint(k.pieces[k.pieces.length-1], R.pic(.2,.12,exchange,1710));
+     stampSet(k, x - 0.95, T, -3.95, i); chainPen(k, x + 0.5, T, -3.34, 0.3 - i * 0.2); receipts(R, x + 0.98, T, -4.0, P); handCard(R, x + [0.98, 0.94, 1.0][i], T, -3.34, ["How did\nwe do?", "Ask about\nwire transfers", "Coin service\nTue and Thu"][i], { w: 0.12, rot: [0.16, -0.12, 0.08][i], bg: ["#f6efdc", "#f8f5e8", "#f3e2b0"][i] });
+    if(i===1) imprint(k.pieces[k.pieces.length-2],R.pic(.12,.095,wire,1780));
+    coins(k, x - 1.2, T, -4.05, P + 0.1, 4 + i);
     if (i !== 1) noteCounter(k, x - 1.15, T, -3.86, P - 0.2); for (let n = 0; n < 3; n++) notes(k, x + 1.22, T + n * 0.019, -3.84, 0.1 + n * 0.12, 0.018, [VIOLET, BLUE, ROSE][(n + i) % 3]); }
   // 1: The photographs, her plant, sweets for whoever waits; 2: Aaron's flask, a calendar on its foot, the forms for new cards; 3: Luis and the coins of the market's stalls
   standing(k, -4.12, T, -3.96, P + 0.5, 0.13, 0.17, R.pic(0.106, 0.146, family(5), 700), OAK); standing(k, -4.27, T, -3.8, P + 0.2, 0.1, 0.13, R.pic(0.076, 0.106, family(2), 700), hex("#b5694b")); pot(k, -2.05, -4.05, 0.05, 0.08, HARBOR.navy, { y: T }); fern(k, -2.05, T + 0.075, -4.05, 0.17, 6); sweets(k, -3.62, T, -3.36, hex("#d9d2c0")); flask(k, 1.02, T, -4.12, hex("#7a3b30")); cup(k, 0.86, T, -4.16, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }); trays(k, -1.32, T, -4.05, P + 0.12, 2, BRONZE); papers(k, -1.32, T + 0.088, -4.05, P + 0.06, 4, { seed: 3 }); coinBags(R, 4.42, T, -3.98, 5); deskThings(k, 2.2, T, -4.12, P, ["pens", "stapler", "tape"], NAVY); trays(k, 1.98, T, -3.98, P - 0.1, 3, NAVY); papers(k, 1.98, T + 0.163, -3.98, P, 6, { seed: 7 });
   // (notes taped to the glass over the years, seen from outside; the newest is white)
-  const seen: [number, number, number, number, Draw][] = [[-4.55, 1.62, 0.15, 0.2, leaflet("Holiday\nhours", ["Dec 24|9–noon", "Dec 25|Closed", "Dec 31|9–noon"], { band: INK })], [-4.6, 1.36, 0.13, 0.1, leaflet("Please end calls", ["at the counter"], { bg: "#f3e2b0", age: 0.9 })], [-2.05, 1.5, 0.13, 0.18, leaflet("Euro\nexchange", ["€1 = $1.15", "$5 fee"], { band: "#2f6f59", age: 0.5 })], [2.02, 1.58, 0.15, 0.2, leaflet("Loose change", ["Bring your coins", "in rolls", "Tue and Thu"], { hand: true, bg: "#fbf4da" })], [4.62, 1.5, 0.14, 0.19, leaflet("Check\nyour bills", ["Feel · Look · Tilt"], { band: "#a4522f", age: 0.7 })]]; seen.forEach(([x, y, a, b, d], i) => { const q = [0.03, -0.05, 0.04, -0.03, 0.05][i], c = Math.cos(q), n = Math.sin(q), at = (u: number, v: number, z: number): V3 => [x + u * a * c - v * b * n, y + u * a * n + v * b * c, z]; k.grid("pic", [[at(-0.5, -0.5, Z + 0.012), at(0.5, -0.5, Z + 0.009)], [at(-0.5, 0.5, Z + 0.006), at(0.5, 0.5, Z + 0.006)]], { pic: R.pic(a, b, d, 640), lm: 8, noCast: true }); k.grid("painted", [[at(0.5, -0.5, Z + 0.0072), at(-0.5, -0.5, Z + 0.0102)], [at(0.5, 0.5, Z + 0.0042), at(-0.5, 0.5, Z + 0.0042)]], { tint: WHITE, lm: 5, noCast: true }); for (const s of [-1, 1]) k.rect("lacquer", [x + s * a * 0.36 - 0.014, y + b * 0.44, Z + 0.0078], [0.028, 0, 0], [0, 0.03, 0], { tint: [0.82, 0.74, 0.55], lm: 1, noCast: true }); });
-  handCard(R, -2.05, T, -3.3, "Please have\nyour ID ready", { w: 0.15 }); handCard(R, 2.62, T, -3.3, "Back in\n5 minutes", { w: 0.12, rot: 0.2 }); fees(R); rubberMat(k, -3.3, -4.95, 1.5, 0.7); rubberMat(k, 3.3, -4.95, 1.5, 0.7);
+  const seen: [number, number, number, number, Draw][] = [[-4.55, 1.62, 0.15, 0.2, leaflet("Fall hours", ["Mon–Fri", "9 am – 5 pm", "Sat–Sun closed"], { band: INK })], [-4.6, 1.36, 0.13, 0.1, leaflet("Please end calls", ["at the counter"], { bg: "#f3e2b0", age: 0.9 })], [-2.05, 1.5, 0.13, 0.18, leaflet("Euro\nexchange", ["€1 = $1.15", "$5 fee"], { band: "#2f6f59", age: 0.5 })], [2.02, 1.58, 0.15, 0.2, leaflet("Loose change", ["Bring your coins", "in rolls", "Tue and Thu"], { hand: true, bg: "#fbf4da" })], [4.62, 1.5, 0.14, 0.19, leaflet("Check\nyour bills", ["Feel · Look · Tilt"], { band: "#a4522f", age: 0.7 })]]; seen.forEach(([x, y, a, b, d], i) => { const q = [0.03, -0.05, 0.04, -0.03, 0.05][i], c = Math.cos(q), n = Math.sin(q), at = (u: number, v: number, z: number): V3 => [x + u * a * c - v * b * n, y + u * a * n + v * b * c, z]; k.grid("pic", [[at(-0.5, -0.5, Z + 0.012), at(0.5, -0.5, Z + 0.009)], [at(-0.5, 0.5, Z + 0.006), at(0.5, 0.5, Z + 0.006)]], { pic: R.pic(a, b, d, 1230), lm: 8, noCast: true }); k.grid("painted", [[at(0.5, -0.5, Z + 0.0072), at(-0.5, -0.5, Z + 0.0102)], [at(0.5, 0.5, Z + 0.0042), at(-0.5, 0.5, Z + 0.0042)]], { tint: WHITE, lm: 5, noCast: true }); for (const s of [-1, 1]) k.rect("lacquer", [x + s * a * 0.36 - 0.014, y + b * 0.44, Z + 0.0078], [0.028, 0, 0], [0, 0.03, 0], { tint: [0.82, 0.74, 0.55], lm: 1, noCast: true }); });
+  handCard(R, -2.05, T, -3.3, "Please have\nyour ID ready", { w: 0.15 }); handCard(R, 2.62, T, -3.3, "Count cash\nbefore leaving", { w: 0.12, rot: 0.2 }); fees(R); rubberMat(k, -3.3, -4.95, 1.5, 0.7); rubberMat(k, 3.3, -4.95, 1.5, 0.7);
   worn(k, "marble", -W / 2 - 0.04, W / 2 + 0.04, T, F + 0.062, 0.1, mul(hex("#dfe0dd"), 0.9), { by: 0.14, seed: 4, lm: 16 }); for (const x of [-3.3, 3.3]) swivel(k, x + 0.7, -5.2, x > 0 ? 0.6 : -0.7, { tint: NAVY, arms: false });
 }
 /** A stand with the bank's leaflets and the sheet with what it costs, on the free end of the counter. */
-function fees(R: Parameters<RoomSpec["build"]>[0]) { const { k } = R, pic = R.pic(0.2, 0.28, notice("Fees", ["Currency exchange|$5", "Purchases abroad|3%", "International wire|$40", "Savings per month|$0"], { band: INK }), 560); k.at(4.6, 1.08, -3.33, -0.15, () => { k.box("lacquer", 0, 0, 0, 0.22, 0.012, 0.09, { tint: [0.75, 0.77, 0.78], lm: 4, bevel: 0.003 }); k.grid("pic", [[[-0.1, 0.012, 0.02], [0.1, 0.012, 0.02]], [[-0.1, 0.285, -0.03], [0.1, 0.285, -0.03]]], { pic, lm: 9 }); k.grid("lacquer", [[[0.1, 0.012, 0.017], [-0.1, 0.012, 0.017]], [[0.1, 0.285, -0.033], [-0.1, 0.285, -0.033]]], { tint: WHITE, lm: 3 }); }); }
+function fees(R: Parameters<RoomSpec["build"]>[0]) { const { k } = R, pic = R.pic(0.2, 0.28, charges,1480); k.at(4.6, 1.08, -3.33, -0.15, () => { k.box("lacquer", 0, 0, 0, 0.22, 0.012, 0.09, { tint: [0.75, 0.77, 0.78], lm: 4, bevel: 0.003 }); k.grid("pic", [[[-0.1, 0.012, 0.02], [0.1, 0.012, 0.02]], [[-0.1, 0.285, -0.03], [0.1, 0.285, -0.03]]], { pic, lm: 9 }); k.grid("lacquer", [[[0.1, 0.012, 0.017], [-0.1, 0.012, 0.017]], [[0.1, 0.285, -0.033], [-0.1, 0.285, -0.033]]], { tint: WHITE, lm: 3 }); }); }
 /** Rubber stamps on their little stand, with a pad. */
 function stampSet(k: Parameters<typeof slats>[0], x: number, y: number, z: number, n: number) { k.box("lacquer", x, y, z + 0.09, 0.1, 0.014, 0.07, { tint: [0.05, 0.05, 0.06], lm: 2, bevel: 0.004 }); for (let i = 0; i < 2 + (n % 2); i++) { const X = x - 0.04 + i * 0.045; k.box("oak", X, y, z, 0.034, 0.018, 0.045, { tint: OAK, lm: 2, bevel: 0.003 }); k.lathe("lacquer", X, y + 0.018, z, [[0.008, 0], [0.007, 0.03], [0.013, 0.045], [0.014, 0.058], [0, 0.066]], 10, { tint: i % 2 ? hex("#7a2f22") : [0.06, 0.06, 0.06], lm: 2 }); } }
 /** A visitor's chair: an oak frame with a padded seat and back. */
