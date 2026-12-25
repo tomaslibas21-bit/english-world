@@ -16,11 +16,17 @@ vec3 plantWind(vec3 p, vec3 n, vec3 at){ float t = uTime, h = fract(at.x * .137 
   vec3 o = vec3(.75, 0., .5) * aSway.x * .6 * (g * .7 + .3 * g * sin(t * 1.15 + h)); float b = aSway.y * .6 * (.12 + g), w = 1. + .5 * fract(aSway.z * 5.); o += vec3(sin(t * 1.55 * w + q), .7 * sin(t * 1.9 * w + q * 1.7), cos(t * 1.37 * w + q * 1.3)) * b + vec3(.75, .10, .5) * aSway.y * .75 * g * g;
   float f = t * (5.2 + 1.8 * fract(aSway.z * 7.)) + dot(p, vec3(7.1, 5.3, 6.7)) + h; o += (n * sin(f) + vec3(.4, .2, -.4) * sin(f * .73 + 1.)) * aSway.w * .035 * (.25 + 1.2 * g); return o; }`;
 
-export function toGeo(q: Shape): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry(), n = q.p.length / 3, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), S = new Uint8Array(n * 4), T = new Uint16Array(n * 2);
+/** A shape as the graphics card wants it: plain lists, so that it can be made beside the page and handed over. */
+export interface Geo { p: Float32Array<ArrayBuffer>; n: Int8Array<ArrayBuffer>; c: Uint8Array<ArrayBuffer>; s: Uint8Array<ArrayBuffer>; t: Uint16Array<ArrayBuffer>; i: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>; /** the ball round it: x, y, z, r; its box: from, to */ ball: number[]; box: number[] }
+export function packed(q: Shape): Geo {
+  const n = q.p.length / 3, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), S = new Uint8Array(n * 4), T = new Uint16Array(n * 2);
   for (let i = 0; i < n; i++) { const l = Math.hypot(q.n[i * 3], q.n[i * 3 + 1], q.n[i * 3 + 2]) || 1; for (let a = 0; a < 3; a++) { N[i * 4 + a] = Math.round((q.n[i * 3 + a] / l) * 127); C[i * 4 + a] = Math.min(255, Math.round(Math.sqrt(Math.max(0, q.c[i * 3 + a]) / 2) * 255)); } C[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, q.o[i])) * 255); for (let a = 0; a < 4; a++) S[i * 4 + a] = Math.round(Math.min(1, Math.max(0, q.s[i * 4 + a])) * 255); T[i * 2] = Math.round(q.t[i * 2] * 65535); T[i * 2 + 1] = Math.round(q.t[i * 2 + 1] * 65535); }
-  g.setAttribute("position", new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 4, true)); g.setAttribute("aCol", new THREE.BufferAttribute(C, 4, true)); g.setAttribute("aSway", new THREE.BufferAttribute(S, 4, true)); g.setAttribute("uv", new THREE.BufferAttribute(T, 2, true)); g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(q.i, 1) : new THREE.Uint16BufferAttribute(q.i, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  const p = new Float32Array(q.p), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); const b = g.boundingSphere!, o = g.boundingBox!; return { p, n: N, c: C, s: S, t: T, i: n > 65535 ? new Uint32Array(q.i) : new Uint16Array(q.i), ball: [...b.center.toArray(), b.radius], box: [...o.min.toArray(), ...o.max.toArray()] };
 }
+export function wrapped(q: Geo): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(q.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(q.n, 4, true)); g.setAttribute("aCol", new THREE.BufferAttribute(q.c, 4, true)); g.setAttribute("aSway", new THREE.BufferAttribute(q.s, 4, true)); g.setAttribute("uv", new THREE.BufferAttribute(q.t, 2, true)); g.setIndex(new THREE.BufferAttribute(q.i, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...q.ball), q.ball[3]); g.boundingBox = new THREE.Box3(new THREE.Vector3(...q.box), new THREE.Vector3(...q.box.slice(3))); return g;
+}
+export const toGeo = (q: Shape): THREE.BufferGeometry => wrapped(packed(q));
 
 const A = new THREE.Vector3(), B = new THREE.Vector3(), M = new THREE.Vector3(), Q = new THREE.Vector3(), OUT = new THREE.Vector3();
 /** A twig's picture: `at` its foot, `way` where it grows, `out` where the plant's outside is from here. */

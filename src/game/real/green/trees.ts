@@ -35,6 +35,9 @@ const KINDS: Record<(typeof TREE_KINDS)[number], Kind> = {
   plumeria: { crown: (r) => dome(r, 2.3, 1.35, 3.0, -0.3, 0.75), n: 95, fork: 1.15, mid: [0, 2.8, 0], rad: [2.4, 1.5, 2.4], trunk: 0.13, step: 0.24, up: 0.16, wander: 0.35, bark: "smooth", wood: [0.62, 0.6, 0.55], reach: 0.2, per: 5, size: 0.5, wide: 0.95, roots: 0.25, tip: 0.026, lift: 0.7, leaf: (r) => (r() < 0.3 ? [SPRIG.plumeria, shade(r, 1, 0.03)] : [SPRIG.plume, shade(r, 1.15)]) },
 };
 
+/** which bark a kind has */
+export const barkOf = (name: (typeof TREE_KINDS)[number]): Bark => KINDS[name].bark;
+
 interface Node { p: V3; up: number; kids: number[]; /** how much hangs on it */ r: number; /** metres to the farthest end and from the trunk */ end: number; from: number; limb: number }
 export interface Tree { cards: Card[]; nodes: Node[]; kind: Kind; high: number; lianas: V3[][] }
 const hyp = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

@@ -49,6 +49,23 @@ in the airport in this look and the officer speaks; no error on the page.
 - **Long work can be written as a generator** (`function*`, a `yield` wherever it may stop): `await bits(work())` does it bit by bit, `atOnce(work())` in one go. `Kit.making` / `Kit.build` and `Block.fill` are examples.
 - `warm` asks for shaders one shape after the other; with its last argument `true` it asks for all before it returns (`foresee` needs that).
 
+## Step 3: what grows is made beside the page too (25 Dec 12:35)
+
+A second worker (the same file, `town/worker.ts`) makes the shapes of all trees, bushes, pots and flowers, beside the first where there are more than four cores, else after it. The page only plants them
+(`green/garden.ts`), kind by kind with a pause between them, and draws their two sheets and the pictures for far off. Page's own work here: phone 1,244 ms, now **195**; computer 1,415, now **238**.
+18 MB (phone) and 26 MB (computer) are handed over. Proof: 308 meshes with 1,754 arrays (phone), 350 with 1,997 (computer), all places, beds and twigs: the same; pictures of seven places: the same to the point.
+
+With it: what shines looks round **one side a picture** now (`lookRound` and `glancing` in `glance.ts`), the street at the start and every room (eb32f5825).
+
+### A mistake of mine, put right in eb32f5825
+From 626d04b52 (11:34) until then the mirrors in the clothes shop and at the hairdresser's were plain on computers: they had put their own `build` over the kit's, and I had moved the work to `making`. My proof had called `build` itself and saw
+nothing. It goes through the real way now, and the mirrors' own views were compared as well.
+
+### What others have to know
+- **A new plant needs nothing new**, but its shape must not ask the ground, the lawn or what stands beside it: the worker doesn't know them. What depends on the place belongs into `places` (`s`, `lean`, `tint`, `paint`). `node tools/real/check_ahead.mjs` says
+  "depends on where it stands" if one does. A kind that is missing beside the page is made on the page: slower, not wrong.
+- A kind's shapes are given as ways to make them now: `lods: [() => ({ leaf: …, wood: … })]` (`green/sorts.ts`). Shapes that are ready (as in the west) still work.
+
 ### Decisions
 - The worker begins for everybody who has this look and the town chosen, not only for those who have been here: it costs work, but nothing to download except its code. Never where the browser says it should save data. Whoever picks the light mode ends it.
 - Once the look has come for the shapes they are its own; the title page can't stop the worker any more.

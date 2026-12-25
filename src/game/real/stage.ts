@@ -12,7 +12,8 @@ import { FILM_GLSL, SUN, SUN_COLOR, SUN_OFF, SUN_OWN, installFilm, makeSky } fro
 import { BRUSH, FAR, FAR_R, MOVES, SURFACES_USED, readyWalker, type Look, type Tier } from "./materials";
 import { Brush } from "./green/brush";
 import { findLawns, makeLawns, type Lawn } from "./green/grass";
-import { buildPlants, type Plants } from "./plants";
+import { buildPlants } from "./green/garden";
+import type { Plants } from "./green/herd";
 import { PAINT_AREA, drawPaint } from "./street";
 import { paintSurfaces } from "./surfaces";
 import { hex } from "./street";
@@ -20,7 +21,8 @@ import { Cars, type Car } from "./taxi";
 import { loadFleet } from "./cars/fleet";
 import { PARKED } from "./town/plan";
 import { Traffic, drivers } from "./town/traffic";
-import { townFor } from "./town/ahead";
+import { greenFor, townFor } from "./town/ahead";
+import { bits as bitByBit, breath } from "./turns";
 import { ZONES, groundY, onRoad, type Kits, type Zone } from "./town/ground";
 import { write } from "./town/lists";
 import { letters } from "./rooms/letters";
@@ -41,7 +43,7 @@ import { makeWater } from "./town/water";
 import { makeWear } from "./town/wear";
 import { makePatina } from "./town/patina";
 import { View } from "./view";
-import { glance } from "./glance";
+import { glancing, lookRound } from "./glance";
 import { PACE } from "./pace";
 import { roundAbout } from "./six";
 import { THRIFT, rooted, bare, depths, pictureOnce, sheetOnce, slim, thinShadow } from "./thrift";
@@ -81,14 +83,14 @@ function brightness(t: THREE.Texture): (x: number, z: number) => number {
 
 /** `scene` gets the lights and the surroundings' picture; everything to look at is in the stage's group. */
 export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, assets: StageAssets): Promise<Stage> {
-  installFilm(); readyWalker(renderer); const shapes = THRIFT.on ? townFor(tier) : import("./town/shapes").then((m) => m.townShapes(tier, false)); /* (the town itself: begun long ago, as a rule) */
+  installFilm(); readyWalker(renderer); const shapes = THRIFT.on ? townFor(tier) : import("./town/shapes").then((m) => m.townShapes(tier, false)), greens = THRIFT.on ? greenFor(tier) : undefined; /* (the town itself and what grows in it: begun long ago, as a rule) */
   const pc = tier === "pc", time = WIND_TIME; time.value = 0;
   void letters(assets.clouds.replace(/[^/]*$/, "")); /* (the lettering of the painted signs) */ const none = Promise.resolve(null), [clouds, field, sides, ...lights] = await Promise.all([load(assets.clouds), assets.field ? load(assets.field).catch(() => null) : none, assets.field ? load(assets.field.replace("field", "field-side")).catch(() => null) : none, ...ZONES.map((z) => (assets.light ? load(assets.light(z)).catch(() => null) : none))]); await letters(""); if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   clouds!.wrapS = THREE.RepeatWrapping; clouds!.anisotropy = 4; for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; pictureOnce(l); }
   const cv = document.createElement("canvas"); drawPaint(cv, pc ? 53 : 34); const paint = new THREE.CanvasTexture(cv); paint.anisotropy = 8; paint.premultiplyAlpha = true; sheetOnce(paint);
   const look: Look = { tier, field: field ? { map: field, at: FIELD_AT } : undefined, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, SURFACES_USED), lightMap: null, lightScale: LIGHT_SCALE * 1.25, time, paint, paintAt: new THREE.Vector4(PAINT_AREA.x, PAINT_AREA.z, 1 / PAINT_AREA.w, 1 / PAINT_AREA.d) };
   const wear = makeWear(tier), T = await shapes; write(T.lists); const view = View.of(T.sight), group = new THREE.Group(); group.name = "real-stage"; const stands = new Touches(Array.from({ length: T.stands.length / 8 }, (_, i) => Array.from(T.stands.subarray(i * 8, i * 8 + 8)) as Touch), tier, 24, 1); group.add(stands.group); const town = townMeshes(T, look, Object.fromEntries(ZONES.map((z, i) => [z, lights[i]])), clouds); group.add(town); slim(town);
-  const lit = { time, field: field ?? null, at: FIELD_AT }, lawn = findLawns(renderer, town, pc), { plants, beds, worn, leafy, rings } = buildPlants(renderer, tier, lit, lawn), stand: Car[] = [...(assets.cars ?? [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c), y: onRoad(x, z) ? undefined : 0.146 }))]), ...STANDING.map(([model, c, x, z, rot]): Car => ({ model, x, z, rot, color: hex(c), y: rise(x, z) + 0.008 }))], ride = assets.cars ? stand : [...stand, ...drivers(tier)], cars = new Cars(tier, ride, await loadFleet(tier, assets.clouds.replace(/[^/]*$/, ""), ride.map((c) => c.model), field ? { map: field, at: FIELD_AT } : null).catch(() => null)), own = (cars.standing = stand.length), traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); group.add(plants.group, cars.group, makeSigns(tier, AIRPORT_SIGNS), makeDecals(tier), makePatina(tier), makeStreets(look, lawn), makePapel(tier, time));
+  const lit = { time, field: field ?? null, at: FIELD_AT }, lawn = findLawns(renderer, town, pc), { plants, beds, worn, leafy, rings } = await bitByBit(buildPlants(renderer, tier, lit, lawn, await greens)), stand: Car[] = [...(assets.cars ?? [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c), y: onRoad(x, z) ? undefined : 0.146 }))]), ...STANDING.map(([model, c, x, z, rot]): Car => ({ model, x, z, rot, color: hex(c), y: rise(x, z) + 0.008 }))], ride = assets.cars ? stand : [...stand, ...drivers(tier)], cars = new Cars(tier, ride, await loadFleet(tier, assets.clouds.replace(/[^/]*$/, ""), ride.map((c) => c.model), field ? { map: field, at: FIELD_AT } : null).catch(() => null)), own = (cars.standing = stand.length), traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); group.add(plants.group, cars.group, makeSigns(tier, AIRPORT_SIGNS), makeDecals(tier), makePatina(tier), makeStreets(look, lawn), makePapel(tier, time));
   const sky = makeSky(clouds!); group.add(sky);
   scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.688, 0.76), 0.0025);
   const far = makeFar(renderer, look); group.add(far.group); const litter = makeLitter(tier); const grass = makeLawns(lawn, { tier, ...lit }, plants.sheet, beds, rings, worn); group.add(litter.group, grass); const brush = new Brush(tier, leafy, groundY); group.add(brush.bits);
@@ -103,9 +105,9 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const pmrem = new THREE.PMREMGenerator(renderer), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   const only = new THREE.Scene(), s2 = makeSky(clouds!); only.add(s2); const first = pmrem.fromScene(only, 0, 0.1, 100, { size: pc ? 512 : 256 }); /* (as large as the real one: another size would mean other shaders) */ scene.environment = first.texture; group.add(makeWater(tier, time, first.texture), makeShore(tier, time));
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.3, 400, cube); eye.position.set(121.6, 1.35, -1.9);
-  cars.group.visible = false; if (pc) { renderer.toneMapping = tone; await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera()); renderer.toneMapping = THREE.NoToneMapping; } /* (all its shaders side by side, not one after the other as the picture comes upon them) */
-  scene.add(eye); plants.update(null, eye.position); cars.update(null, eye.position); if (pc) eye.update(renderer, scene); else glance(renderer, scene, eye, (o) => o.name === "real-sky", 1); scene.remove(eye); cars.group.visible = true; s.needsUpdate = true;
-  const env = pmrem.fromCubemap(cube.texture); scene.environment = env.texture; cube.dispose(); pmrem.dispose(); s2.geometry.dispose(); renderer.toneMapping = tone;
+  cars.group.visible = false; renderer.toneMapping = tone; if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera()); /* (all its shaders side by side, not one after the other as the picture comes upon them) */
+  scene.add(eye); plants.update(null, eye.position); cars.update(null, eye.position); await bitByBit(pc ? lookRound(renderer, scene, eye) : glancing(renderer, scene, eye, (o) => o.name === "real-sky", 1)); scene.remove(eye); cars.group.visible = true; s.needsUpdate = true; await breath();
+  renderer.toneMapping = THREE.NoToneMapping; const env = pmrem.fromCubemap(cube.texture); scene.environment = env.texture; cube.dispose(); pmrem.dispose(); s2.geometry.dispose(); renderer.toneMapping = tone;
   const mS = pc ? 2048 : 1024, md = new THREE.DepthTexture(mS, mS, THREE.UnsignedIntType); md.compareFunction = THREE.LessEqualCompare; md.minFilter = md.magFilter = THREE.LinearFilter; const mv: Mover = { rt: depths(mS, mS, md), cam: new THREE.OrthographicCamera(-22, 22, 22, -22, 1, 120) }, people: { at: { x: number; z: number }[] } = { at: [] };
   let pace = -1; /* (the step of quality has changed: finer or coarser shade, as soft as before) */ const paced = () => { if (!pc || pace === PACE.n) return; pace = PACE.n; const w = Math.min(PACE.sun, renderer.capabilities.maxTextureSize); if (s.mapSize.x !== w) { const m = s.map as THREE.WebGLRenderTarget | null; m?.depthTexture?.dispose(); m?.dispose(); s.map = null; s.mapSize.set(w, w * 0.75); s.radius = (2.6 * w) / 4096; sunAt(at.x, at.z); drawn = true; } if (mv.rt.width !== PACE.moving) mv.rt.setSize(PACE.moving, PACE.moving); };
   const bright = field ? brightness(field) : () => 2.7; let eyes = 0;

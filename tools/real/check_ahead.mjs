@@ -1,7 +1,8 @@
-// The town's shapes are made beside the page and sent there (src/game/real/town/worker.ts). Does the page then know everything it would know if it had built the town itself?
+// The town's shapes and those of its plants are made beside the page and sent there (src/game/real/town/worker.ts). Does the page then know everything it would know if it had built the town itself?
 //   node tools/real/check_ahead.mjs [phone|pc]         (a minute, needs no browser: after a new list, a new material or anything else that is written down while the town is built)
 // Builds the town twice, each time with modules of its own: on "the page", and beside it and sent. Then compares every array of every mesh, and every variable of every module the builder uses, the
 // private ones too. "NOT SENT" names a variable that building changes and that stays as it was on the page: it belongs into town/lists.ts (or is set when its file is loaded, like MORE.roca).
+// The plants: is every kind the page needs among those made beside it, and is its shape the same wherever it stands?
 import path from "node:path"; import { createHash } from "node:crypto";
 import { createServer, createServerModuleRunner, parseSync } from "vite";
 import { editionOverlay } from "../edition-overlay.mjs";
@@ -34,6 +35,9 @@ for (const tier of process.argv[2] ? [process.argv[2]] : ["phone", "pc"]) {
   for (const [n, a] of A.g) { const b = B.g.get(n); if (!b) { say(`${tier}: ${n} is missing on the page`); continue; } for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { things++; if (a[k] !== b[k]) say(`${tier}: ${n}: ${k} differs`); } } for (const n of B.g.keys()) if (!A.g.has(n)) say(`${tier}: ${n} is too many on the page`);
   for (const k of ["view", "stands"]) if (A[k] !== B[k]) say(`${tier}: ${k} differs`);
   for (const [k, s] of A.vars) if (!OWN.has(k) && B.vars.get(k) !== s && (A.was.get(k) !== s || B.was.get(k) !== B.vars.get(k))) say(`${tier}: NOT SENT: ${k}`); /* (what neither of them has changed may differ: a clock, a number by chance) */
+  // ---- what grows (green/shapes.ts): the page plants on real ground, with the pots of the town it was sent. Here the lawn lies in squares, then there is none at all (the worker is told that all ground is free: whoever asks for it in a shape gets another answer)
+  { page(false); const G = (await load(R + "green/shapes.ts")).m[0].greenShapes(tier); page(true); const [P, S, L] = (await load(R + "plants.ts", R + "green/sorts.ts", R + "town/lists.ts")).m; L.write(there.m[2].written());
+    for (const on of [(x, z) => (Math.floor(x / 7) + Math.floor(z / 7)) % 2 === 0, () => false]) for (const [n, o] of P.planting(tier, { on, out: () => true }).kinds) { if (!o.places.length) continue; things++; if (!G.kinds[n]) say(`${tier}: the plant ${n} is not made beside the page, but on it (slower, not wrong)`); else if (snap(S.grown(o)) !== snap(G.kinds[n])) say(`${tier}: the plant ${n} has another shape on the page: it depends on where it stands (what is asked of the ground belongs into its places)`); } }
   console.log(`${tier}: ${A.g.size} meshes, ${things} things about them and ${A.vars.size} variables compared; ${mb.toFixed(0)} MB handed over; ${((performance.now() - t0) / 1000).toFixed(0)} s, ${(ms / 1000).toFixed(1)} of them on the page with all this comparing`);
 }
 console.log(bad ? `${bad} DIFFERENCES` : "the page knows all it has to know"); await server.close(); process.exit(bad ? 1 : 0);
