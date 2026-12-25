@@ -17,8 +17,8 @@ vec3 skyBase(vec3 d, vec3 s){ float h = max(d.y, 0.), mu = dot(d, s);
 vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){
   vec3 c = skyBase(d, s);
   float el = asin(clamp(d.y, .002, .94)) / 1.2217305;
-  // (where the picture joins itself take the short way round, even as the clouds move)
-  vec2 p = vec2(atan(d.z, d.x) * .159154943 + drift, .002 + pow(el, .625) * .496);
+  // (short way round the join)
+  vec2 p = vec2((d.xz==vec2(0.)?0.:atan(d.z,d.x)) * .159154943 + drift, .002 + pow(el, .625) * .496);
   vec2 dx = dFdx(p), dy = dFdy(p);
   if (el >= 1. || d.y <= .002) return c;
   dx.x -= round(dx.x); dy.x -= round(dy.x);

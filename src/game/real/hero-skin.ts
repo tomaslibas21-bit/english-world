@@ -68,7 +68,7 @@ export function faceSheets(r: THREE.WebGLRenderer, F: FaceIn, pc: boolean): Shee
         if (uDo == 0) { // ---------------- how high (mm)
           float h = .020 * (fb(q / 4.2) - .5) + .024 * (vn(q / 1.5) - .5) + .015 * (vn(q / .55) - .5); h -= pore * mix(.055, .072, uMan); h -= .012 * S(-.09,0.,-abs(vn(q*vec3(1.,.75,1.)/.85+4.)-.5)) * (1. - lips);
           h -= near_ * upper * (.20 * g1(lid - cr, .42) * S(.02, .15, t) + .020 * S(.65, 1., sin(lid * 5.2 + 3. * vn(q / 2.4))) * S(cr + 1., cr + 3., lid)); h -= under * .010 * S(.55, 1., sin(lid * 3.1 + 4. * vn(q / 1.9)));
-          { vec2 o = vec2(e.x - uIn.z - 2., e.y - uIn.w); float ra = length(o), an = atan(o.y, o.x); h -= mix(.0, .022, uMan) * pow(abs(sin(an * 7.5 + warp * 2.)), 14.) * S(1., 4., ra) * S(-12.,-6.,-ra) * S(-1.4,-.6,-abs(an)) * step(0., o.x); }
+          { vec2 o = vec2(e.x - uIn.z - 2., e.y - uIn.w); float ra=length(o), an=ra>0.?atan(o.y,o.x):0.; h-=mix(.0,.022,uMan) * pow(abs(sin(an * 7.5 + warp * 2.)), 14.) * S(1., 4., ra) * S(-12.,-6.,-ra) * S(-1.4,-.6,-abs(an)) * step(0., o.x); }
           h -= uMan * brow_ * .034 * (g1(q.y - E.y - 40. - 2. * sin(q.x * .06) - 5. * warp, .55) + .8 * g1(q.y - E.y - 51. + 2. * sin(q.x * .05) - 6. * warp, .6)) * S(-46.,-22.,-ax) * S(.25, .6, vn(q / vec3(14., 5., 14.)));
           { float py = S(my + 9.5, my + 13., q.y) * S(-(N.y-6.),-(N.y-10.),-q.y); h += py * (.13 * g1(ax - 3.6, 1.7) - .12 * g1(ax, 1.9)); } // (the little valley under the nose)
           { vec2 a = vec2(18., N.y - 1.), b = vec2(half_ + 6.5, my + 3.), p2 = vec2(ax, q.y), ab = b - a; float k = clamp(dot(p2 - a, ab) / dot(ab, ab), 0., 1.), dd = length(p2 - a - ab * k - vec2(2.2 * sin(3.14 * k), 0.)); h -= mix(.05, .14, uMan) * exp(-dd * dd / 5.) * S(-1.,-.55,-k) * front; }
@@ -269,7 +269,7 @@ export function heroEye(L: PersonLook, iris: [N3, N3, N3], F: FaceMap["lids"], r
   return personMaterial(L, { roughness: 0.05, envMapIntensity: 1.0 }, `hero-eye${lids ? "-l" : ""}${portrait ? "-photo" : ""}`, { uniforms: { uTurn: turn, uShut: shut, uEyePic: { value: portrait ?? null } },
     vert: "attribute float aSide; uniform mat3 uTurn; varying vec3 vE; varying vec3 vVe; varying vec3 vH; varying float vSide;", vertMain: "vSide = aSide; vE = position; vVe = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz - position; vH = uTurn * position; vH.x *= aSide; vH *= 1000.;",
     frag: `varying vec3 vE; varying vec3 vVe; varying vec3 vH; varying float vSide; uniform float uShut; uniform sampler2D uEyePic; float gIris, gLid, gWet, gTear, gRim; ${lids ?? "float bow(float t, float k, float f){ float x = clamp(t, 0., 1.); x = x < k ? x / k : (1. - x) / (1. - k); return pow(clamp(sin(x * 1.5708), 0., 1.), 2. * f); }"}`,
-    color: `vec3 e = normalize(vE), ve = normalize(vVe); vec2 p0 = e.xy; float d0 = length(p0) / .428; /* (what one sees of the iris is bent by the water before it) */ vec2 p = p0 - ve.xy / max(ve.z, .35) * .062 * smoothstep(-1.08,-.55,-d0); float d = length(p) / .428, an = atan(p.y, p.x);
+    color: `vec3 e = normalize(vE), ve = normalize(vVe); vec2 p0 = e.xy; float d0 = length(p0) / .428; /* (refraction) */ vec2 p = p0 - ve.xy / max(ve.z, .35) * .062 * smoothstep(-1.08,-.55,-d0); float d=length(p)/.428, an=d>0.?atan(p.y,p.x):0.;
       ${portrait ? `
       // portrait.py pads these six samples outside the neck. Use the same
       // derivatives for both halves of the white even at the discontinuity.

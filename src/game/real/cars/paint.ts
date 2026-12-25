@@ -59,15 +59,15 @@ const FRAG = (one: boolean, wheel: boolean, pc: boolean) => `${one ? "uniform ma
     if (!cup) return k * (.05 + .16 * exp(-u * u * .5)) * (.35 + .65 * beam) * rib; return k * (hot * (2.4 + 3.2 * beam) + rib * cross * ((.26 + .54 * beam) * smoothstep(-1.05,-.25,-u) + (.05 + .30 * beam) * smoothstep(.62, .86, u) * smoothstep(-1.04,-.92,-u))); }`}
   float lineN(float a, float b, float w){ float n = qn(vec3(a, b, 3.7)); return 1. - smoothstep(0., w, abs(n - .5)); }
   ${wheel ? `uniform vec2 uRim; ${one ? "uniform float uSpin;" : "const float uSpin = 0.;"}
-  // something on a wheel, at a turn, so wide (radians): drawn out along the circle by how far it goes round while a picture is taken
+  // angular width with motion blur
   float onWheel(float an, float at, float w){ float d = abs(mod(an - at + 3.14159, 6.28318) - 3.14159), h = .5 * uSpin, soft = .006 + h + gPx / max(.02, length(vCP.yz)); return (1. - smoothstep(max(0., w - h), w + soft, d)) * min(1., w / max(w, h)); }
   // what shows that a wheel turns: the valve, the lead that balances it, a side that has scraped along a kerb, letters on the tyre, mud on one side
   void turned(inout vec3 c, int ck, vec3 p, float seed, float dirt, float age){
-    float r = length(p.yz), an = atan(p.z, p.y), R = uRim.x, u = r / R; if (p.x < 0.) return;
+    float r=length(p.yz), an=r>0.?atan(p.z,p.y):0., R=uRim.x, u=r/R; if (p.x < 0.) return;
     if (ck == ${id("paint")} || ck == ${id("alloy")} || ck == ${id("steel")} || ck == ${id("chrome")}) {
       // (holes and slots are in the shape itself; when it turns fast they are drawn out into a darker band)
       c *= 1. - .35 * smoothstep(.2, .7, uSpin) * smoothstep(.60 * R, .66 * R, r) * (1. - smoothstep(.84 * R, .90 * R, r));
-      float v = onWheel(an, 1.05, .0065 / r) * (1. - smoothstep(.009, .009 + gPx + .002, abs(r - R * .945))); c = mix(c, r > R * .945 ? vec3(.012) : vec3(.5, .42, .22), v); float lead = onWheel(an, 3.9, .09) * smoothstep(-(.004+gPx),-.0025,-abs(r-R*.99)); c = mix(c, vec3(.24, .245, .25), lead); gMetal *= 1. - v;
+      float v = onWheel(an,1.05,.0065/max(r,1e-6)) * (1. - smoothstep(.009, .009 + gPx + .002, abs(r - R * .945))); c = mix(c, r > R * .945 ? vec3(.012) : vec3(.5, .42, .22), v); float lead = onWheel(an, 3.9, .09) * smoothstep(-(.004+gPx),-.0025,-abs(r-R*.99)); c = mix(c, vec3(.24, .245, .25), lead); gMetal *= 1. - v;
       float cap = R * (uRim.y > .5 ? .64 : .50); if (uRim.y < 1.5 && r < cap) { float worn = onWheel(an, 5.2, .5) * smoothstep(.3, .7, qn(vec3(p.yz * 60., 2.))) * smoothstep(.55, .8, r / cap) * age; c = mix(c, vec3(.2, .15, .1), worn * .55); gRough = mix(gRough, .55, worn); gMetal *= 1. - worn * .6; }
     }
     if (ck == ${id("dark")} && r < R) c = mix(c, vec3(.15), .8 * smoothstep(.2, .7, uSpin));
@@ -106,7 +106,7 @@ const FRAG = (one: boolean, wheel: boolean, pc: boolean) => `${one ? "uniform ma
     else if (pat < 3.5) { vec2 q = abs(vCN.y) > .5 ? p.xz : abs(vCN.x) > .5 ? p.zy : p.xy; q *= 2400.; float w = .5 + .5 * sin(q.x) * sin(q.y); c *= mix(.92, .74 + .36 * w, 1. - smoothstep(.00025, .0008, gPx)) * (.92 + .16 * qn(p * 9.)); }
     else if (pat < 4.5) { gIn = 1.; c *= .72 + .56 * mix(.5, qn(p * 480.), near) + .2 * (qn(p * 14.) - .5); c = mix(c, vec3(.2, .16, .11), .22 * smoothstep(.4, .9, qn(p * 5.) * .7 + qn(p * 33.) * .3)); }
     else if (pat < 5.5) { // tyres: grey with dust, tread blocks
-      float r = length(p.yz) / uAxle.w, an = atan(p.y, p.z); if (r > .893 && gPx < .01) {
+      float r=length(p.yz)/uAxle.w, an=r>0.?atan(p.y,p.z):0.; if (r > .893 && gPx < .01) {
         // Three rain channels. The blocks turn down over the shoulder and lose their edges as the wheel spins.
         float x = p.x / uAxle.w, ax = abs(x), width = max(.002, gPx / uAxle.w);
         float channel = ax < .057 ? x : x - sign(x) * .114;
@@ -135,7 +135,7 @@ const FRAG = (one: boolean, wheel: boolean, pc: boolean) => `${one ? "uniform ma
         gLamp = .36 + .56 * well + 1.8 * exp(-5. * bowl) + .25 * facets;
       } else c *= .75 + .35 * qn(p * 60.);
     }
-    else if (pat < 9.5) { ${wheel ? "" : `if (ck == ${id("alloy")} && abs(p.x) > .5) { /* (the wheels of the roughest shapes are part of the body: their slots) */ float zz = abs(p.z - uAxle.x) < abs(p.z - uAxle.y) ? uAxle.x : uAxle.y; vec2 w = vec2(p.y - uAxle.w, p.z - zz); float r = length(w) / uAxle.w, st = 6.28318 / 10., k = abs(mod(atan(w.y, w.x) + st * .5, st) - st * .5); if (r < .62) c *= 1. - .85 * smoothstep(.42, .45, r) * smoothstep(-.53,-.5,-r) * smoothstep(-.2,-.15,-k) - .3 * smoothstep(.2, .32, r); }`} float pit = smoothstep(.8, .92, qn(p * 260.)) * near * age; c = mix(c, vec3(.2, .15, .1), pit * .5); gRough += pit * .3 + (ck == ${id("chrome")} ? .07 : .03) * qn(p * vec3(7., 19., 7.)); }
+    else if (pat < 9.5) { ${wheel ? "" : `if (ck == ${id("alloy")} && abs(p.x) > .5) { /* (the wheels of the roughest shapes are part of the body: their slots) */ float zz = abs(p.z - uAxle.x) < abs(p.z - uAxle.y) ? uAxle.x : uAxle.y; vec2 w = vec2(p.y - uAxle.w, p.z - zz); float r = length(w) / uAxle.w, st = 6.28318 / 10., k=abs(mod((r>0.?atan(w.y,w.x):0.)+st*.5,st)-st*.5); if (r < .62) c *= 1. - .85 * smoothstep(.42, .45, r) * smoothstep(-.53,-.5,-r) * smoothstep(-.2,-.15,-k) - .3 * smoothstep(.2, .32, r); }`} float pit = smoothstep(.8, .92, qn(p * 260.)) * near * age; c = mix(c, vec3(.2, .15, .1), pit * .5); gRough += pit * .3 + (ck == ${id("chrome")} ? .07 : .03) * qn(p * vec3(7., 19., 7.)); }
     else if (pat < 10.5) { c *= .7 + .6 * qn(p * 8.); c = mix(c, vec3(.22, .13, .07), .4 * smoothstep(.55, .85, qn(p * 17.))); c = mix(c, vec3(.2, .16, .11), .35 * dirt); }
     else if (pat < 11.5) { float g = qn(vec3(p.x * 60., p.y * 60., p.z * 9.)); c *= .7 + .6 * g; }
     else if (pat < 12.5) { float g = qn(p * 380.) * .6 + qn(p * 820.) * .4; c *= 1. - .12 * near * (g - .5); c *= .86 + .20 * qn(p * 4.);

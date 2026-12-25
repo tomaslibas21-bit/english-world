@@ -77,6 +77,21 @@ no new light
   the same levels, zero now has a defined level. Rechecked the lookup order in the
   expanded shaders, linked them, no new errors or longer startup pairs.
 
+- **Undefined angles at centres and a vertical view of smoke.** At a hub centre
+  `cars/paint.ts` had both `atan(0,0)` and a valve width divided by zero. The same
+  angle singularity occurs on axes of round details in `pool/scene.ts`,
+  `hero-skin.ts`, `grotto/alux.ts`, `life/air-water.ts`, `town/{basin,streets}.ts`
+  and at the sky pole in `light.ts`. Defined the centre angle as zero, bounded
+  the hub denominator and the ball cap's acos input. In `life/air-smoke.ts` reject
+  fully faded particles before dividing by distance, and use an X axis when the
+  view is vertical. In `desert/sky.ts` take cloud gradients before the altitude
+  branch and use level 0 for the single-level sky map. Unwrapped the pool and
+  desert cloud angle differences. Grid x,z = −128…128 divided by 128 gave 66,048
+  identical off-axis angles and widths. The origin is finite. 65,921 differences
+  stayed the same and 128 crossing the join are now ≤ π/4. Across three heights
+  198,146 smoke directions were finite, the one at the camera faded out. Both
+  startup lists passed the size and compiler checks above.
+
 ## Found, left to the people team
 
 - In 20 distinct startup pairs glslang rejects an embedded `#` in the generated
