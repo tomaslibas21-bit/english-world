@@ -10,7 +10,7 @@ Object.assign(SURFACES, {
     // broken faces: each lies its own way, sharp steps between them; larger ones and smaller ones
     float face = 0., edge = 0.; vec3 tone = vec3(0.); for (int l = 0; l < 2; l++) { float P = l == 0 ? 6. : 14.; vec2 q = p * P + wb * 1.0; vec2 i = floor(q), f = fract(q); float a = 9., b = 9.; vec2 id = vec2(0.), at = vec2(0.); for (int k = 0; k < 9; k++) { vec2 g = vec2(float(k % 3) - 1., float(k / 3) - 1.), o = h2(mod(i + g, P) + float(l) * 9.7), d = (g + .1 + o * .8 - f) * vec2(1., 1.45); float e = dot(d, d); if (e < a) { b = a; a = e; id = mod(i + g, P); at = d; } else if (e < b) b = e; } float n = h1(id + 3.1 + float(l)), an = h1(id + 7.7) * 6.283; float up = dot(at, vec2(cos(an), sin(an))) * .55 + (n - .5) * .5; float k2 = l == 0 ? 1. : .5; face += up * k2; edge = max(edge, (1. - smoothstep(.0, .05, sqrt(b) - sqrt(a))) * k2 * step(.45, fract(n * 7.1))); tone += (n - .5) * k2; }
     // beds as thin as a finger, washed out here and there
-    float by = p.y * 9. + (fbm(p * vec2(2., 3.), 3., 3) - .5) * 1.6, bl = fract(by), bn = h1(vec2(mod(floor(by), 9.), 4.)), bed = (bn - .5) * .5, line = smoothstep(.10, .0, min(bl, 1. - bl)) * smoothstep(.40, .60, fbm(p * vec2(3., 6.) + 5., 6., 4));
+    float by = p.y * 9. + (fbm(p * vec2(2., 3.), vec2(2., 3.), 3) - .5) * 1.6, bl = fract(by), bn = h1(vec2(mod(floor(by), 9.), 4.)), bed = (bn - .5) * .5, line = smoothstep(.10, .0, min(bl, 1. - bl)) * smoothstep(.40, .60, fbm(p * vec2(3., 6.) + 5., vec2(3., 6.), 4));
     // where the stone is eaten most, where it stayed whole
     float zone = smoothstep(.36, .60, fbm(p * 5. + 23., 5., 4)), calm = smoothstep(.54, .68, fbm(p * 4. + 51., 4., 4));
     // four sizes of holes: each hole has its own width, its rim torn by the finer noise
@@ -31,6 +31,6 @@ Object.assign(SURFACES, {
     col = mix(vec3(.035,.050,.014), mix(vec3(.15,.225,.040), vec3(.33,.39,.085), clamp(c2.z * .5 + (big - .3) * 1.1, 0., 1.)), up); col = mix(col, vec3(.46,.50,.15), sh * up * .42); col *= .72 + fine * .62; col = mix(col, vec3(.25,.19,.085) * (.5 + up), smoothstep(.56, .72, fbm(p * 6. + 13., 6., 5)) * .55); r = .95;` },
   // a root's bark: long shallow furrows, grey skin over red-brown
   wroot: { s: 0.9, d: 0.012, glsl: `
-    float big = fbm(p * 3., 3., 5), w = fbm(p * 6., 6., 4) - .5, v = fbm(vec2(p.x * 24. + w * 6., p.y * 4.), 24., 5), fine = fbm(p * 110., 110., 3), fis = 1. - smoothstep(.0, .10, abs(v - .5)), li = smoothstep(.54, .66, fbm(p * 8. + 9., 8., 6)), ring = smoothstep(.55, .85, fbm(vec2(p.x * 4. + w, p.y * 40.), 40., 2));
+    float big = fbm(p * 3., 3., 5), w = fbm(p * 6., 6., 4) - .5, v = fbm(vec2(p.x * 24. + w * 6., p.y * 4.), vec2(24., 4.), 5), fine = fbm(p * 110., 110., 3), fis = 1. - smoothstep(.0, .10, abs(v - .5)), li = smoothstep(.54, .66, fbm(p * 8. + 9., 8., 6)), ring = smoothstep(.55, .85, fbm(vec2(p.x * 4. + w, p.y * 40.), vec2(4., 40.), 2));
     col = mix(vec3(.26,.20,.145), vec3(.47,.40,.32), big * .5 + v * .6) * (.78 + fine * .38); col = mix(col, vec3(.55,.54,.47), li * .45); col *= 1. - fis * .42 - ring * .16; h = .45 + v * .25 - fis * .36 + li * .06 - ring * .12 + fine * .08; r = .88;` },
 });

@@ -7,7 +7,7 @@ export const WEST_SURFACES = ["limestone", "hewn", "karst", "litter", "sascab"] 
 Object.assign(SURFACES, {
   // pitted grey rock: beds that run level, holes the water has eaten, sharp little ridges, pale where it broke
   limestone: { s: 4.2, d: 0.05, big: true, glsl: `
-    vec2 w = p + (vec2(fbm(p * 6., 6., 4), fbm(p * 6. + 3., 6., 4)) - .5) * .09; float big = fbm(p * 3., 3., 5), bedd = fbm(vec2(p.x * 3., p.y * 26.) + big * vec2(0., 2.), 26., 4), mid = fbm(w * 15., 15., 5), fine = fbm(p * 120., 120., 3);
+    vec2 w = p + (vec2(fbm(p * 6., 6., 4), fbm(p * 6. + 3., 6., 4)) - .5) * .09; float big = fbm(p * 3., 3., 5), bedd = fbm(vec2(p.x * 3., p.y * 26.) + big * vec2(0., 2.), vec2(3., 26.), 4), mid = fbm(w * 15., 15., 5), fine = fbm(p * 120., 120., 3);
     vec3 c = cells(w * 21., 21., 1.), k = cells(w * 62., 62., 1.); float hole = (1. - smoothstep(.12, .42, c.x)) * step(.42, c.z), pit = (1. - smoothstep(.1, .34, k.x)) * step(.35, k.z), ridge = 1. - abs(mid * 2. - 1.); ridge *= ridge;
     float crack = 1. - smoothstep(0., .012, abs(fbm(w * 4. + 7., 4., 5) - .5)); crack *= smoothstep(.42, .6, fbm(p * 3. + 2., 3., 3));
     vec3 b = mix(vec3(.36,.335,.29), vec3(.66,.62,.53), big * .5 + bedd * .35 + mid * .25); b = mix(b, vec3(.78,.72,.60), smoothstep(.60,.78, fbm(p * 5. + 11., 5., 5)) * .6); b = mix(b, vec3(.27,.26,.24), smoothstep(.52,.74, fbm(p * 7. + 5., 7., 5)) * .55); b = mix(b, vec3(.62,.50,.36), smoothstep(.62,.8, fbm(p * 4. + 17., 4., 4)) * .4);
