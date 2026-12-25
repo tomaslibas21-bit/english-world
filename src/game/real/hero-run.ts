@@ -18,29 +18,32 @@ export interface Gait {
   /** landing: the knee's bend, the ankle before the hips, the sole's tip above level; the sole when it leaves; how long before it lands the foot begins to sweep back (s) */ knee: number; ahead: number; sole: number; off: number; sweep: number;
   /** (worked out so that a foot comes down in one way, 8 cm and more over the ground in mid swing, onto a knee bent by 15 degrees and more, not far ahead of the hips) the leg on its way (share of the way from leaving to landing, degrees): thigh forward of upright, knee's bend, the foot against the shin (up is more) */ thigh: P2; bend: P2; foot: P2;
   /** the upper arm most forward and back; the elbow's inside angle in front and behind; how far the arm is out from the body in front and behind, the forearm turned in in front and behind; how late the forearm is (s) */ fore: number; back: number; elbow: [number, number]; out: [number, number]; turn: [number, number]; late: number; /** how much sooner the arm is foremost than in the middle of the step (s), so that it goes with the other knee */ arm: number;
-  /** the shoulder blade's way forward */ blade: number; /** between the two lines the feet run on; how far out of its line the free foot goes past the other one (- inwards) */ apart: number; pass: number; /** how far the hips go over to the leg that stands (to each side) */ sway: number;
+  /** the shoulder blade's way forward */ blade: number; /** what the left and the right arm do each in their own way */ own: Own; /** between the two lines the feet run on; how far out of its line the free foot goes past the other one (- inwards) */ apart: number; pass: number; /** how far the hips go over to the leg that stands (to each side) */ sway: number;
 }
+/** Nobody's arms swing alike. Left and right: how far (of the above); how much further out, further turned in, more open at the elbow (degrees); how much later the forearm (s) */
+interface Own { swing: [number, number]; out: [number, number]; turn: [number, number]; elbow: [number, number]; late: [number, number] }
+const HIS: Own = { swing: [0.95, 1.04], out: [1.5, 0], turn: [-2, 2], elbow: [4, -2], late: [0.010, 0] }, HER: Own = { swing: [1.04, 0.94], out: [0, 2], turn: [0, -2], elbow: [-2, 4], late: [0, 0.010] };
 const MAN: Gait[] = [
   { v: 4.4, steps: 170, stand: 0.185, lean: 8.5, waist: 3, hips: 6, drop: 3.5, chest: 12.5, knee: 19, ahead: 0.205, sole: 9, off: 52, sweep: 0.09, sway: 0.020,
     thigh: [[0.2, -14], [0.42, 12], [0.62, 40], [0.74, 40], [0.84, 35]], bend: [[0.18, 60], [0.42, 104], [0.58, 97], [0.74, 64], [0.84, 42]], foot: [[0.16, -24], [0.45, -8], [0.75, 4.5], [0.84, 3]],
-    fore: 20, back: 31, elbow: [94, 111], out: [12, 16], turn: [16, 14], late: 0.034, arm: 0.04, blade: 5, apart: 0.150, pass: 0.008 },
+    fore: 20, back: 31, elbow: [94, 111], out: [5, 7], turn: [11, 12], late: 0.034, arm: 0.04, blade: 6, own: HIS, apart: 0.150, pass: 0.008 },
   { v: 6.0, steps: 188, stand: 0.140, lean: 11.5, waist: 3.5, hips: 7.5, drop: 3.5, chest: 14, knee: 21, ahead: 0.215, sole: 4, off: 56, sweep: 0.085, sway: 0.018,
     thigh: [[0.18, -15], [0.4, 18], [0.61, 51], [0.73, 50], [0.84, 42]], bend: [[0.17, 73], [0.4, 116], [0.56, 108], [0.73, 72], [0.84, 48]], foot: [[0.16, -26], [0.45, -9], [0.75, 1], [0.84, 0]],
-    fore: 30, back: 43, elbow: [91, 110], out: [12, 16], turn: [17, 14], late: 0.034, arm: 0.032, blade: 7, apart: 0.144, pass: 0.008 },
+    fore: 30, back: 43, elbow: [91, 110], out: [5, 7], turn: [11, 12], late: 0.034, arm: 0.032, blade: 8, own: HIS, apart: 0.144, pass: 0.008 },
   { v: 7.4, steps: 210, stand: 0.117, lean: 14.5, waist: 4, hips: 9, drop: 3.5, chest: 15.5, knee: 23, ahead: 0.225, sole: -2, off: 60, sweep: 0.08, sway: 0.016,
     thigh: [[0.16, -14], [0.38, 26], [0.58, 64], [0.71, 62], [0.84, 47]], bend: [[0.18, 76], [0.4, 125], [0.56, 121], [0.72, 82], [0.84, 52]], foot: [[0.15, -26], [0.45, -7], [0.75, 0], [0.84, -3]],
-    fore: 41, back: 56, elbow: [86, 107], out: [12, 15], turn: [18, 16], late: 0.034, arm: 0.027, blade: 9, apart: 0.135, pass: 0.008 },
+    fore: 39, back: 56, elbow: [91, 108], out: [5, 7], turn: [11, 12], late: 0.034, arm: 0.027, blade: 10, own: HIS, apart: 0.135, pass: 0.008 },
 ];
 const WOMAN: Gait[] = [
   { v: 4.4, steps: 177, stand: 0.165, lean: 9, waist: 2.5, hips: 5, drop: 3.6, chest: 13, knee: 19, ahead: 0.195, sole: 7, off: 52, sweep: 0.088, sway: 0.019,
     thigh: [[0.2, -14], [0.42, 11], [0.62, 41], [0.74, 41], [0.84, 36]], bend: [[0.18, 58], [0.43, 99], [0.59, 92], [0.75, 62], [0.84, 43]], foot: [[0.16, -24], [0.45, -11.5], [0.75, 6.5], [0.84, 3]],
-    fore: 19, back: 28, elbow: [86, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.044, blade: 4, apart: 0.106, pass: -0.016 },
+    fore: 19, back: 28, elbow: [86, 103], out: [10, 10], turn: [7, 11], late: 0.032, arm: 0.044, blade: 5, own: HER, apart: 0.106, pass: -0.016 },
   { v: 6.0, steps: 196, stand: 0.127, lean: 11, waist: 3, hips: 6, drop: 3.6, chest: 15, knee: 21, ahead: 0.205, sole: 3, off: 57, sweep: 0.083, sway: 0.017,
     thigh: [[0.18, -15], [0.4, 17], [0.62, 52], [0.74, 51], [0.84, 43]], bend: [[0.17, 72], [0.41, 115], [0.57, 107], [0.74, 72], [0.84, 49]], foot: [[0.16, -26], [0.45, -12], [0.75, 0.5], [0.84, -2]],
-    fore: 29, back: 40, elbow: [82, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.022, blade: 6, apart: 0.101, pass: -0.016 },
+    fore: 29, back: 40, elbow: [82, 103], out: [10, 10], turn: [7, 11], late: 0.032, arm: 0.022, blade: 7, own: HER, apart: 0.101, pass: -0.016 },
   { v: 7.4, steps: 218, stand: 0.105, lean: 13.5, waist: 3.5, hips: 7, drop: 3.4, chest: 16.5, knee: 23, ahead: 0.215, sole: -3, off: 61, sweep: 0.078, sway: 0.015,
     thigh: [[0.16, -15], [0.38, 25], [0.58, 61], [0.72, 61], [0.84, 47]], bend: [[0.18, 76], [0.41, 124], [0.57, 119], [0.73, 82], [0.84, 53]], foot: [[0.15, -28], [0.45, -10.5], [0.75, -2.5], [0.84, -5]],
-    fore: 39, back: 53, elbow: [79, 102], out: [10, 10], turn: [16, 14], late: 0.032, arm: 0.009, blade: 8, apart: 0.095, pass: -0.016 },
+    fore: 39, back: 53, elbow: [79, 102], out: [10, 10], turn: [7, 11], late: 0.032, arm: 0.009, blade: 9, own: HER, apart: 0.095, pass: -0.016 },
 ];
 export const gaits = (man: boolean) => (man ? MAN : WOMAN);
 
@@ -80,7 +83,7 @@ export function makeRun(J: V3[], rest: V3[], parents: number[], soles: Sole[], g
     const u = (x - len) / (1 - len); let { a, deg } = free(u); if (u > u0) { const d = 1e-3, A = free(u0), B = free(u0 - d), q = g.sweep, w = d * swing, v = (u - u0) / (1 - u0), v2 = v * v, v3 = v2 * v, h0 = 2 * v3 - 3 * v2 + 1, h1 = v3 - 2 * v2 + v, h2 = 3 * v2 - 2 * v3, h3 = v3 - v2, C = track[0].a; a = A.a.clone().multiplyScalar(h0).addScaledVector(A.a.clone().sub(B.a), (h1 * q) / w).addScaledVector(C, h2).add(V(0, -1.1, -0.9 * g.v).multiplyScalar(h3 * q)); deg = A.deg * h0 + ((A.deg - B.deg) / w) * q * h1 + g.sole * h2; }
     const F = foot(deg, -own + 0.09), toe = 30 * Math.max(0, 1 - u / 0.16); const lo = Math.min(...pts(F, toe).map((v) => v.y)) + a.y, need = 0.014 * Math.sin(Math.PI * clamp(u, 0, 1)) - lo; if (need > 0) a.y += need; return { h, a, F, toe }; };
   // ---- the arms: against the legs; the forearm swings on when the upper arm has turned round already
-  const AT = 0.5 + LEAD + 0.02 - sec(g.arm), armAt = (p: number) => { const c = wave(p, AT), c2 = wave(p, AT + sec(g.late)), f = 0.5 + 0.5 * c, f2 = 0.5 + 0.5 * c2, th = mix(-g.back, g.fore, f) * RAD, out = mix(g.out[1], g.out[0], f) * RAD, el = (180 - mix(g.elbow[1], g.elbow[0], f2 ** 0.9)) * RAD, inn = mix(g.turn[1], g.turn[0], f2) * RAD; return { c, c2, th, out, el, inn }; };
+  const AT = 0.5 + LEAD + 0.02 - sec(g.arm), armAt = (p: number, i: number) => { const W = g.own, c = wave(p, AT), c2 = wave(p, AT + sec(g.late + W.late[i])), f = 0.5 + 0.5 * c, f2 = 0.5 + 0.5 * c2, th = mix(-g.back, g.fore, f) * W.swing[i] * RAD, out = (mix(g.out[1], g.out[0], f) + W.out[i]) * RAD, el = (180 - W.elbow[i] - mix(g.elbow[1], g.elbow[0], f2 ** 0.9)) * RAD, inn = (mix(g.turn[1], g.turn[0], f2) + W.turn[i]) * RAD; return { c, c2, th, out, el, inn }; };
   for (let i = 0; i < N; i++) {
     const p = i / N, G: THREE.Quaternion[] = [], set = (b: number, w: THREE.Quaternion) => { G[b] = w; const l = parents[b] < 0 ? w.clone() : G[parents[b]].clone().invert().multiply(w); l.normalize().toArray(q, (i * BODY + b) * 4); }, P = pel(p);
     m[i * 3] = side(p); m[i * 3 + 1] = height(p) - J[PEL].y; m[i * 3 + 2] = 0; set(PEL, P);
@@ -92,9 +95,9 @@ export function makeRun(J: V3[], rest: V3[], parents: number[], soles: Sole[], g
       // (the knee looks ahead: turned out, it left the heel hooked in behind the other thigh)
       const k = V(sg * 0.03, 0, 1); k.addScaledVector(u, -k.dot(u)).normalize(); const xx = (l1 * l1 - l2 * l2 + D * D) / (2 * D), yy = Math.sqrt(Math.max(0, l1 * l1 - xx * xx)), e1 = u.clone().multiplyScalar(xx).addScaledVector(k, yy), e2 = u.clone().multiplyScalar(D).sub(e1), hinge = k.clone().cross(u).negate(); if (hinge.x < 0) hinge.negate();
       set(THIGH + o, lay(rest[CALF + o], e1, hinge)); set(CALF + o, lay(rest[FOOT + o], e2, hinge)); set(FOOT + o, Fq); { const o2 = Math.atan2(soles[s].ball.x, soles[s].ball.z); set(BALL + o, Fq.clone().multiply(Q().setFromAxisAngle(V(Math.cos(o2), 0, -Math.sin(o2)), -L.toe * RAD))); }
-      const A = armAt(ps); { const w = G[S3].clone().multiply(about(0, -sg * g.blade * RAD * (A.c > 0 ? A.c : A.c * 0.25), sg * (-3 + 1.2 * A.c) * RAD)); set(CLA + o, w); }
+      const A = armAt(ps, s); { const w = G[S3].clone().multiply(about(0, -sg * g.blade * RAD * (A.c > 0 ? A.c : A.c * 0.45), sg * (-3 + 1.2 * A.c) * RAD)); set(CLA + o, w); }
       const dir = V(sg * Math.sin(A.out), -Math.cos(A.out) * Math.cos(A.th), Math.cos(A.out) * Math.sin(A.th)), hx2 = V(1, 0, 0).applyAxisAngle(dir, sg * A.inn); hx2.addScaledVector(dir, -hx2.dot(dir)).normalize(); const fo = dir.clone().applyAxisAngle(hx2, -A.el);
-      set(UP + o, lay(rest[LOW + o], dir, hx2)); const low2 = lay(rest[HAND + o], fo, hx2); set(LOW + o, low2); set(HAND + o, low2.clone().multiply(Q().setFromAxisAngle(hx2.clone().applyQuaternion(low2.clone().invert()).normalize(), (-2 - 13 * wave(ps, AT + sec(g.late + 0.050))) * RAD)).multiply(Q().setFromAxisAngle(rest[HAND + o].clone().normalize(), sg * (0.05 - 0.07 * A.c2)))); /* (the wrist hangs loose behind the forearm) */
+      set(UP + o, lay(rest[LOW + o], dir, hx2)); const low2 = lay(rest[HAND + o], fo, hx2); set(LOW + o, low2); set(HAND + o, low2.clone().multiply(Q().setFromAxisAngle(hx2.clone().applyQuaternion(low2.clone().invert()).normalize(), (-2 - 17 * wave(ps, AT + sec(g.late + g.own.late[s] + 0.050))) * RAD)).multiply(Q().setFromAxisAngle(rest[HAND + o].clone().normalize(), sg * (0.05 - 0.07 * A.c2)))); /* (the wrist hangs loose behind the forearm) */
     }
   }
   return { n: N, sec: T, metres, q, m, on: { l: [0, len], r: [0.5, len] } };

@@ -93,21 +93,29 @@ After a stop the weight goes over from the front foot to the one behind within a
 - The leg that lands stays loaded: its sole lies on the ground until the leg gets too short, then the heel comes up and it pushes them on (before, the heel rose with the gait's clock, the knee still bent by 58 degrees, and then the leg trailed behind stiffly for three pictures).
 - At a full run the hips are lowest after 50 ms, not after 90 to 130: the foot is under them after 25 ms and 45 cm behind after 90, the game goes on at 7.4 m/s. At a jog 83 ms. Check: `landings.ts` (FALL=0.8 from higher up).
 
-**26. Turning round: head, shoulders, hips, one after the other; and four faults found with random keys** (25 Dec, 10:25; review-32 point 3).
+**26. Turning round: head, shoulders, hips, one after the other; and four faults found with random keys** (25 Dec, 10:12; review-32 point 3).
 - The recorded turn (143_42) lies underneath as before; over it the head looks round first (23 degrees after 33 ms, 58 after 67), the chest follows (27 degrees ahead of the hips after 70 to 130 ms, up to 35 later), the hips come last: half round after 145 / 205 / 250 ms (head, chest, hips). Numbers: `AHEAD`. The game's own turn is untouched.
 - The hips go down 5 to 6 cm in the first 100 ms and stay down until they push off (`INTO`): the knee that carries the turn is bent by 25 to 45 degrees until 270 ms (before down to 8, a plank), then the leg pushes and gets straight.
 - Uneven steps (setting off, out of a turn): each leg is read from the run by its own clock, so a foot that stands longer still has its whole way through the air; a foot that leaves from another height than the run has it starts from where it is.
 - `anykeys.ts` (new): random keys and leaps, an hour of him and one of her. It found: (1) after a hop on the spot, off at once: the hips jumped up 14 cm in one picture as the landing ended; (2) a leap within the first two steps: the free foot jumped 44 cm in the picture after the landing, at a full run, too; (3) leap and let go of the key together: one leg pointed 70 cm out to the side for the whole flight; (4) hop, run in the air, stop at the landing: both feet slid along for a sixth of a second. All four are gone. An ankle now goes more than 30 cm in 1/60 s in 7 of 864000 pictures (before 67), a foot that stands never slides more than 1 cm (before in 109).
 
-**27. Setting off, the whole body at once** (25 Dec, 10:45; review-32 point 6; over section 21). The trunk had stayed upright for four pictures and then tipped. Now the hips go up to 6.6 cm ahead of the place the game has them at, over the foot that stands (`TIP`), and the trunk with them: from the ankle that stands to the neck she leans 5 degrees after 67 ms and 11 after 100 (before 3 and 7), he 3 and 8 (before 1 and 5). They stand leaning back by 2 degrees, he by none.
+**27. Setting off, the whole body at once** (25 Dec, 10:29; review-32 point 6; over section 21). The trunk had stayed upright for four pictures and then tipped. Now the hips go up to 6.6 cm ahead of the place the game has them at, over the foot that stands (`TIP`), and the trunk with them: from the ankle that stands to the neck she leans 5 degrees after 67 ms and 11 after 100 (before 3 and 7), he 3 and 8 (before 1 and 5). They stand leaning back by 2 degrees, he by none.
 - Hips 2.6 to 3.3 cm down after 100 ms (before 3.8 to 4.5; asked for: 2 to 3).
 - The third and fourth step are longer (`QUICK`): 62, 124, 149, 192, 200 cm (hers at a run), so the fourth is a whole one.
 - Setting off out of a landing that is still deep they come up at 2 m/s at most, not in one picture.
 
-**28. The last quarter of a stop** (25 Dec, 11:05; review-32 point 7, review-30 point 8). The feet and the braking are as recorded; what changed comes after the last foot is down.
+**28. The last quarter of a stop** (25 Dec, 10:35; review-32 point 7, review-30 point 8). The feet and the braking are as recorded; what changed comes after the last foot is down.
 - The hips stay low 70 to 80 ms longer (`LINGER`): her at a run 7 cm down after 433 ms (before 4), 2 after 567 (before 0.5); the knee is bent by 32 to 38 degrees as the last foot is set beside the other, 13 to 22 as they stand.
 - The chest goes on: from 9 degrees back while they brake it comes to 1 degree forward (him 5) some 160 ms after the last foot, then settles where they stand (`goOver`, `OVER1`). The hands follow 110 to 150 ms after the chest, 4 to 7 cm, one arm 100 ms after the other. After a slow stop there is less of it, after a walk none.
 - They end with 55 to 58 percent of the weight on one leg.
+
+**29. No two arms alike, and they stand differently** (25 Dec, 11:10; review-32 point 8). Measured in the page with their clothes on, before -> now.
+- Her front hand (its wrist) is 15 to 19 cm from the middle of the chest, before 13 to 14; the fingers point ahead, so their tips are some 5 cm less inwards. Her elbows behind her 24 to 27 -> 22 to 23 cm out.
+- His elbows: behind him 30 to 32 -> 27 cm out, in front 24 -> 21 to 22. What keeps his hands clear of the shirt and the hips is now more the forearm than the shoulder (`OUTER`), and each arm goes out only as far as it needs itself (`tune`); before, both went as far as the wider one, 13 to 17 degrees, now 6 to 9. A forearm touches the shirt at most by 1 mm.
+- Left and right have a way of their own (`HIS`, `HER` in `hero-run.ts`): 4 to 6 percent more or less swing, 2 degrees further out, the elbow 2 to 4 degrees more open or closed, one forearm 10 ms later. The wrists give more (17 degrees, before 13), 50 ms after the forearm; the shoulder blades go 5 to 10 degrees forward and now also back.
+- His front hand at a full run came up to his chin: 4 cm lower.
+- Standing: hips 2.6 to 4 cm over one leg, the other knee 4 to 6 degrees looser (him; her 14), one shoulder 1.6 to 2.1 cm higher, one arm more bent and further forward than the other (`HANGS`), so the hands hang 5 to 6 cm apart in height.
+- Where they are put down they stand another way each time: the other foot ahead, the weight on the other leg, a hand in a pocket, on the hip, both behind the back or held in front (`STANDS`).
 
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
