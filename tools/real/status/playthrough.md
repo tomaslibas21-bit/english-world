@@ -10,6 +10,8 @@ how long a room took, and every moment in which the old look was drawn. Between 
 ## What came out
 - All 66 situations can be played to their end (x03 and x04 only from the list of situations, see below). Every answer was understood, nobody was twice at the end, no moment of the old look was left.
 - **Second round** (as the woman, with the branch of 25 December 0:00 to 1:45), 14 situations: airport, Hilos, coconuts (without pictures), bus stop, filling station, lotería, interview, meeting, Doña Queta, Paola, taxi stand, surf school, pool, the dentist's call: all to their end, no moment of the old look. One message of the graphics at the pool ("program not valid"), once; nothing to be seen of it.
+- **Style off, played** (25 December 2:00, computer, man): bus stop, café, interview and Paola on the square, to their end in this branch and in the live game (`spanish-edition`),
+  picture beside picture: the same, but for people who sway. (Paola: over the left or the right shoulder by chance, in both games: 11 of 22 starts here, 14 of 22 there.)
 - With the style off nothing has changed: every change outside `src/game/real/` was read against the live branch (`spanish-edition`). One thing was not guarded (the photo walk
   helped with the letter box on upright phones in the old look, too): mended.
 - The panels (map, tasks, notebook, situations, phone, settings, help, passport) are all in the new clothes.
@@ -36,7 +38,6 @@ how long a room took, and every moment in which the old look was drawn. Between 
 
 ## Not tested by this tester
 - The taxi by the map, the bus, driving a car, saving and coming back.
-- The style off: the code was compared, but no situation has been played to its end in the old look and compared with the live game.
 - The whole run of the game's own tests (it takes over ten minutes here and was never finished; the 121 of the photo walk pass).
 
 ## Every situation (first round, computer, man)
