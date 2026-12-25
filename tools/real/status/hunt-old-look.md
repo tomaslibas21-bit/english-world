@@ -108,6 +108,10 @@ I compared the paths covered in each sweep with the healthy visit through arriva
 
 With the two rounds together, each of the 238 Spanish phone paths was covered for each fault type. The cut run needed 5 extra paths and HTML needed 38. All the extra visits reached the new camera with no uncaught error. Among the extra paths, none repeated after a cut and 29 after HTML. This coverage counts the logical path in the first sweep or the final follow-up, and does not claim an isolated test of every URL.
 
+The English computer requested 226 URLs through arrival. The first 404 follow-up caught 39 more paths. The second caught the remaining 3 (life.bin, wheel-kit-*.js and cast/diaz-locks.webp). No repeats among the 42. The console logged missing animals and wheels. Both visits reached Officer Diaz at the airport with the new camera. The first additional 500, cut and HTML groups reached 36, 4 and 39 paths respectively and all three also landed in Cinematic.
+
+To repeat this comparison, take stages 1–3 of `loads.mjs --skip --list` on a healthy build. Compare the paths with the first responses logged by `bad_line.mjs 404 . --sweep`. Run the remaining pathnames as an anchored regular expression with the same fault and without --sweep, so their parents can load. Repeat with any still missing. Kept the same phone or desktop tier throughout each comparison. The groups exercise interactions between failures. A retry count includes every repeat request irrespective of who asked again.
+
 ### Two failures at once
 
 The grouped 404 run raised a page error from shapes-*.js even though the game went on in Blocks. In src/game/real/stage.ts the town shapes promise can reject before the parallel fetch of the sky finishes and before we get to await it. Attached a failure handler immediately, keeping the later await and normal fallback. On de883e2a8 I gave both worker scripts and the shapes import a first 404. One worker was requested again. The game logged the missing fallback module once, raised no page error, kept both flight flags in step and landed in Blocks at passport control.
@@ -166,7 +170,7 @@ The repository has different suites at the two tips. I ran `npx vitest run` with
 
 I repeated the failing test names (except the 742 s Spanish hint enumeration) with two workers and --testTimeout=180000 on de883e2a8 and 8c7128719. This selected 33 tests in each tree, including matching cases in more than one project. Hunt had 19 pass and 14 fail. Pre-look had 20 pass and 13 fail.
 
-The same ten issues repeated in both, including the two unavailable comparison checks. In English, gloss-literal, natural-translation, session-confirmation and settings-migration. In Spanish, hear-check and the same four radio-scenes. In es-lt, learner coverage. The remaining failures moved with machine load. Ads frame checks hit the file's own 30 s limit in both Spanish projects in both trees. The portrait print case did so only in es on hunt. The fleet palette missed its 4 s wait once in es on hunt and once in es-lt before the look.
+The same ten issues repeated in both, including the two unavailable comparison checks. The radio checks reported missing learner examples declare/7/chocolate and talk_from/0, a bank reply after the scripted ending and a police example the engine did not understand. In English, gloss-literal, natural-translation, session-confirmation and settings-migration. In Spanish, hear-check and the same four radio-scenes. In es-lt, learner coverage. The remaining failures moved with machine load. Ads frame checks hit the file's own 30 s limit in both Spanish projects in both trees. The portrait print case did so only in es on hunt. The fleet palette missed its 4 s wait once in es on hunt and once in es-lt before the look.
 
 ## Joining today's main safely
 
