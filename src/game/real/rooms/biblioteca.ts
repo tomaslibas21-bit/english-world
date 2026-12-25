@@ -3,6 +3,7 @@
 // hummingbird of painted tiles two deep armchairs with their lamps, where one sits down and listens to a story. Colours: the green of the
 // lagoon, cedar, cream; clay red on the boards round the foot of the walls. An old house: floor boards that creak, a ceiling of painted panels with the
 // stain of a hurricane, round glass lamps from a school. By the front window the children have their corner.
+import { MORE } from "../materials";
 import type { Spot } from "../folk";
 import { hummer } from "./art";
 import { caneChair, drumTable, floorLamp, framed, jarrito, laptop, pot, sofa, stool, table } from "./furniture";
@@ -20,7 +21,9 @@ import { backpack, rug } from "./stay";
 import { notice } from "./office";
 import { onFloor, onTop, onWall, overhead, roundShade, shade } from "./years";
 
-const RED: RGB = [0.55, 0.165, 0.098], LIME: RGB = [0.87, 0.855, 0.83], LAGOON = hex("#1d5f5c"), CEDAR: RGB = [0.47, 0.265, 0.14], OAK: RGB = [0.70, 0.47, 0.27], CORAL = hex("#cf6b52"), CREAM = hex("#efe5cf"), VELVET = hex("#2a7f8a"), CLAY = hex("#b5623f"), SAND = hex("#d9c09a"), BRASS = hex("#c39550"), IRON: RGB = [0.03, 0.03, 0.033], DAY: RGB = [1, 0.93, 0.83];
+/** The floor after its photograph: narrow boards of one kind of wood, waxed every Saturday for sixty years: hardly redder or darker from one to the next, and the windows stand in it. */
+MORE.tarima = { surf: "duela", special: "floor", rough: 0.52, env: 2.3, more: { key: "tarima:", alb: `{ vec3 av = vec3(.49, .262, .118); float l = dot(alb, vec3(.33)) / dot(av, vec3(.33)); alb = av * mix(1., l, .62) * mix(vec3(1.), alb / max(dot(alb, vec3(.33)), .01) / (av / dot(av, vec3(.33))), .18); }`} };
+const RED: RGB = [0.50, 0.185, 0.125], LIME: RGB = [0.87, 0.855, 0.83], LAGOON = hex("#1d5f5c"), CEDAR: RGB = [0.47, 0.265, 0.14], OAK: RGB = [0.70, 0.47, 0.27], CORAL = hex("#cf6b52"), CREAM = hex("#efe5cf"), VELVET = hex("#2a7f8a"), CLAY = hex("#b5623f"), SAND = hex("#d9c09a"), BRASS = hex("#c39550"), IRON: RGB = [0.03, 0.03, 0.033], DAY: RGB = [1, 0.93, 0.83];
 const P = Math.PI, at = (who: string, x: number, z: number, rot: number, move: string, seat: number | undefined, wear: Spot["wear"], more: Partial<Spot> = {}): Spot => ({ who, x, z, rot, move, ...(seat === undefined ? {} : { seat }), t: (x * 7 + z * 3 + 50) % 9, wear, ...more });
 /** Where the reading table, the armchairs and the desk stand; games/library.ts goes by the armchairs. */
 const TABLE = { x: -2.55, z: 1.15, w: 2.5, d: 1.0 }, DESK = { x: 3.75, z: 3.95 };
@@ -59,7 +62,7 @@ export const library: RoomSpec = {
     // ---- the shell: tall arched windows to the garden, two to the street
     const inn = entrance(R, { frame: CEDAR, leaf: LAGOON, h: 2.55, mat: hex("#7a4a32") }), L = { tint: LIME, mat: "pintura", dado: { h: 0.92, tint: RED, mat: "boards", rail: mul(RED, 0.85) }, skirt: { h: 0.16, tint: mul(CEDAR, 0.8), mat: "oak" } }, back = [{ x: 0.95, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }, { x: 2.75, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }, { x: 4.55, y: 1.18, w: 1.35, h: 2.35, arch: 0.675 }], front = [{ x: 1.0, y: 0.95, w: 2.4, h: 2.0 }, { x: 8.6, y: 0.95, w: 2.4, h: 2.0 }];
     wall(R, "back", back, L); wall(R, "left", [], L); wall(R, "right", [], L); wall(R, "front", [inn, ...front], L); const win = { frame: CEDAR, sillTint: OAK, sill: 0.2 }; for (const q of back) windowIn(R, "back", q, { ...win, panes: [2, 4], yard: 3.4 }); roofView(R, "back", 3.4, { at: -0.6, out: 3.1, bright: 0.35 }); for (const q of front) windowIn(R, "front", q, { ...win, panes: [4, 3] });
-    floor(R, "duela", { lm: 22, tint: [0.74, 0.70, 0.66] }); panels(R);
+    floor(R, "tarima", { lm: 22, tint: [0.70, 0.69, 0.68] }); panels(R);
     shelves(R); newBooks(R, covers, lamp); reading(R, lamp); homework(R); desk(R, lamp);
     // ---- over the armchairs: the bird of tiles, under it a low case with atlases
     R.wall("back", () => { const X = 9.35, Y = 1.52, W = 3.04, H = 1.9; k.rect("pic-gloss", [X - W / 2, Y, 0.022], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, tiles, 330), lm: 16 }); for (const [a, b, c, e] of [[X, Y - 0.05, W + 0.1, 0.05], [X, Y + H, W + 0.1, 0.05]]) k.box("oak", a, b, 0.018, c, e, 0.036, { tint: CEDAR, lm: 6, bevel: 0.005, skip: "n" }); for (const s of [-1, 1]) k.box("oak", X + s * (W / 2 + 0.025), Y, 0.018, 0.05, H, 0.036, { tint: CEDAR, lm: 6, bevel: 0.005, skip: "tbn", rot: true }); });
