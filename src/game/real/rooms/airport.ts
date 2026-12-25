@@ -43,7 +43,7 @@ const people: Spot[] = [
 ];
 
 export const airport: RoomSpec = {
-  id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 13, right: 12, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.6, deep: 0.1, polish: 0.42,
+  id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 13, right: 12, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.6, deep: 0.1, polish: 0.3,
   palettes: { talavera: [hex("#1f6f6a"), hex("#e0b070"), hex("#b9694a"), hex("#f0e6d2")] },
   build(R) {
     const { k, w, d } = R;
