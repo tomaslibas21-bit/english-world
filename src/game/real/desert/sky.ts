@@ -30,7 +30,7 @@ function sunLeft(up: number, h: number, dust: number): N3 {
 /** What every shader of the desert knows of the air. `skyAt`: the sky's light from a direction; `hazed`: a colour seen through the air, `w` = from the eye to the point (m). */
 export const AIR_U = { uSkyMap: { value: null as THREE.Texture | null }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Vector3() }, uHaze: { value: new THREE.Vector4(2.1e-4, 1 / 420, 0, 0) }, uGround: { value: new THREE.Vector3() } };
 export const AIR_GLSL = `uniform sampler2D uSkyMap; uniform vec3 uSunD, uSunC, uGround; uniform vec4 uHaze;
-  vec3 skyAt(vec3 d){ float el = asin(clamp(d.y, -1., 1.)), az = acos(clamp(dot(normalize(d.xz + vec2(1e-6)), normalize(uSunD.xz)), -1., 1.)); return texture2D(uSkyMap, vec2(sqrt(az * .31830989), .5 + .5 * sign(el) * sqrt(abs(el) * .63661977))).rgb; }
+  vec3 skyAt(vec3 d){ float el = asin(clamp(d.y, -1., 1.)), az = acos(clamp(dot(normalize(d.xz + vec2(1e-6)), normalize(uSunD.xz)), -1., 1.)); return textureLod(uSkyMap,vec2(sqrt(az*.31830989),.5+.5*sign(el)*sqrt(abs(el)*.63661977)),0.).rgb; }
   vec3 hazed(vec3 c, vec3 w){ float L = length(w); vec3 d = w / max(L, 1e-3); float k = w.y * uHaze.y, m = abs(k) < 1e-3 ? 1. : (1. - exp(-k)) / k; float t = uHaze.x * L * m; vec3 e = exp(-t * vec3(.72, 1., 1.42));
     float mu = max(dot(d, uSunD), 0.); vec3 a = skyAt(normalize(vec3(d.x, max(d.y, .0) + .035, d.z))); a += uSunC * (pow(mu, 9.) * .035 + pow(mu, 48.) * .05); return c * e + a * (1. - e); }`;
 /** Lets a material of three.js be seen through the desert's air (before the film curve). */
@@ -62,11 +62,11 @@ export class Sky {
       vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
       fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 uHigh; uniform float uDusk, uTurn, uDrift, uFlash; ${AIR_GLSL}
         void main(){ vec3 d = normalize(vD), c = skyAt(vec3(d.x, max(d.y, .0), d.z)); float mu = max(dot(d, uSunD), 0.), el = asin(clamp(d.y, 0., 1.)) / 1.2217305;
-          if (d.y > 0. && el < 1.) { float u = atan(d.x, -d.z) * .15915494 + uTurn, w = pow(el, .625); vec2 du = dFdx(vec2(u, w)), dv = dFdy(vec2(u, w)); if (abs(du.x) > .5) du.x = 0.; if (abs(dv.x) > .5) dv.x = 0.;
+          float u=(d.xz==vec2(0.)?0.:atan(d.x,-d.z))*.15915494+uTurn, w=pow(el,.625); vec2 du=dFdx(vec2(u,w)), dv=dFdy(vec2(u,w)); du.x-=round(du.x); dv.x-=round(dv.x); if (d.y>0. && el<1.) {
             vec4 t = textureGrad(clouds, vec2(u, w), du, dv), i2 = textureGrad(clouds, vec2(u + uDrift, w), du, dv); vec3 up = skyAt(normalize(vec3(d.x, .9, d.z))), side = skyAt(normalize(vec3(d.x, .12, d.z)));
             float ice = i2.a * (1. - smoothstep(.72, 1., el)); vec3 ic = uHigh * (.13 + .30 * pow(mu, 3.) + .9 * pow(mu, 22.)) * (1. + uDusk * .5) + up * .55; c = mix(c, ic, ice * mix(.62, .85, uDusk));
             float l = mix(t.g, t.b, uDusk); l = l * l * 1.9; vec3 cc = uHigh * l * mix(.34, .42, uDusk) + up * .55 + side * .25; float far = exp(-max(0., .22 - el) * 4.5); cc = mix(side, cc, far); c = mix(c, cc, t.r * smoothstep(.0, .05, el)); }
-          c += uSunC * (pow(mu, 400.) * .55 + pow(mu, 3000.) * 2.2) * (1. + uFlash); ${env ? "c = min(c, vec3(9.)); c = mix(c, uGround, smoothstep(.0, -.03, d.y));" : "c += uSunC * 26. * smoothstep(.99992, .99996, mu);"}
+          c += uSunC * (pow(mu, 400.) * .55 + pow(mu, 3000.) * 2.2) * (1. + uFlash); ${env ? "c = min(c, vec3(9.)); c = mix(c, uGround, smoothstep(0., .03, -d.y));" : "c += uSunC * 26. * smoothstep(.99992, .99996, mu);"}
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

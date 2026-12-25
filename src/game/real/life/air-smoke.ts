@@ -27,12 +27,12 @@ export function makeSmoke(tier: Tier, time: { value: number }, field?: { map: TH
         float k = uTime / iHow.y + iHow.x, turn = floor(k), a = k - turn, id = iSize.w * 91.7 + turn * 17.31 + iAt.x; vec2 r = vec2(h1(id), h1(id + 3.7)) - .5; float r3 = h1(id + 9.1), T = a * iHow.y, born = uTime - T;
         // (how far the wind has carried it: what blew while it was on its way, not what blows now, so a gust runs through the plume and the plume never swings back)
         float gust = (gustAt(iAt.xz, born + T * .2) + gustAt(iAt.xz, born + T * .5) + gustAt(iAt.xz, born + T * .85)) / 3., high = smoothstep(0., 2.2, T * iHow.z), big = step(1.5, iSize.y);
-        // up fast at first, then slower; the wind takes hold of it the more the higher it is
+        // slower and windier higher up
         vec3 p = iAt.xyz + vec3(r.x, 0., r.y) * iAt.w * 2.; p.y += iHow.z * T * (1.15 - .35 * a) * (.85 + .3 * r3); p.xz += vec2(.83, .55) * (.10 + 1.15 * gust * high) * T * mix(.6, 2.1, big); p.y -= big * gust * high * T * .28; p.xz += vec2(-.55, .83) * (r.y + r.x) * T * .16 * high * (.5 + gust);
         p += vec3(sin(born * 1.7 + T * 1.3 + r.x * 6.), .3 * sin(T * 2.1 + r3 * 6.), cos(born * 1.3 + T * 1.1 + r.y * 6.)) * .07 * (T * iHow.z) * (.6 + r3);
-        float s = mix(iSize.x, iSize.y, pow(a, .75)) * (.8 + .45 * r3) * (1. + .5 * gust * a * big); vec3 to = cameraPosition - p; float d = length(to); to /= d; vec3 x = normalize(cross(vec3(0., 1., 0.), to)), y = cross(to, x);
+        float s = mix(iSize.x, iSize.y, pow(a, .75)) * (.8 + .45 * r3) * (1. + .5 * gust * a * big); vec3 to = cameraPosition - p; float d = length(to);
         float w = r3 * 6.283 + (r.x * 1.2) * T * .5; vec2 c = mat2(cos(w), sin(w), -sin(w), cos(w)) * position.xy; vP = position.xy; float fade = smoothstep(0., .10, a) * pow(1. - a, 1.5) * smoothstep(s * .35 + .15, s * .8 + .7, d) * (1. - smoothstep(iHow.w * .75, iHow.w, d));
-        if (fade < .002) { gl_Position = vec4(2., 2., 2., 1.); return; }
+        if (fade < .002) { gl_Position = vec4(2., 2., 2., 1.); return; } to /= d; vec3 x=to.xz==vec2(0.)?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),to)), y=cross(to,x);
         vS = vec4(r3 * 37., T, iSize.z * fade, a); vC = iTint; vec3 sd = vec3(dot(uSun, x), dot(uSun, y), dot(uSun, to)); vSide = vec3(mat2(cos(w), -sin(w), sin(w), cos(w)) * sd.xy, sd.z); vGlow = pow(max(0., -dot(to, uSun)), 5.);
         vec2 fu = clamp((iAt.xz - uFieldAt.xy) * uFieldAt.zw, 0., 1.); vec3 f = texture2D(uField, vec2(fu.x, .008 + fu.y * .484)).rgb; vAmb = pow(f * f * 9.42, vec3(.88));
         vec4 mvPosition = viewMatrix * vec4(p + (x * c.x + y * c.y) * s, 1.); gl_Position = projectionMatrix * mvPosition;
@@ -43,7 +43,7 @@ export function makeSmoke(tier: Tier, time: { value: number }, field?: { map: TH
       float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
       void main(){
         vec2 q = vP * 1.25 + vS.x; float t = vS.y * .35; vec2 w = vec2(n2(q * 1.3 + t), n2(q * 1.3 + 7. - t)) - .5; float r = length(vP), f = n2(q * 1.6 + w * 1.5 - vec2(0., t)) * .55 + n2(q * 3.7 + w * 2.2 + t) * .3 + n2(q * 8.1 - t * 1.4) * .15;
-        float thick = smoothstep(1., .0, r) * smoothstep(.22 + .30 * vS.w, .75, f + .32 * (1. - r)); float a = vS.z * thick; if (a < .004) discard;
+        float thick = smoothstep(-1.,0.,-r) * smoothstep(.22 + .30 * vS.w, .75, f + .32 * (1. - r)); float a = vS.z * thick; if (a < .004) discard;
         // the side towards the sun is bright, the other one has the sky's light; thin edges glow against the light
         vec3 N = vec3(vP + w * .9, sqrt(max(.05, 1. - r * r))); float side = clamp(dot(normalize(N), vSide) * .5 + .5, 0., 1.); vec3 c = vC * (vAmb * .75 + uSunC * (.10 + .24 * side * side) + uSunC * vGlow * (1. - thick * .6) * .9);
         gl_FragColor = vec4(c, a);

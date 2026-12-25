@@ -9,7 +9,7 @@ import { MIRADOR, POSTS } from "./where";
 
 const ROAD = 0.02;
 // what lies loose over the asphalt: it goes out in crumbs towards its edge (how much of it: the colour's first number)
-MORE["w-drift"] = { surf: "sascab", env: 0.1, bump: 0.9, more: { key: "w-drift", alb: "{ float cv = vColor.r, cr = (gH - .4) * .5 + (mn(vW.xz * 6.) - .5) * .5 + (mn(vW.xz * 23.) - .5) * .45; if (cv + cr * .75 < .5) discard; alb = mix(alb * .72, alb, smoothstep(.5, .85, cv + cr * .5)) / max(vColor.rgb, vec3(.02)); }" } };
+MORE["w-drift"] = { surf: "sascab", env: 0.1, bump: 0.9, more: { key: "w-drift", alb: "{ float cv = vColor.r, cr = (gH - .4) * .5 + (mn(vW.xz * 6.) - .5) * .5 + (mn(vW.xz * 23.) - .5) * .45; if (cv + cr * .75 < .5) cutPixel=true; alb = mix(alb * .72, alb, smoothstep(.5, .85, cv + cr * .5)) / max(vColor.rgb, vec3(.02)); }" } };
 
 export function buildEnds(k: Kit) {
   const M = MIRADOR, wood = (s: number): RGB => [WOOD[0] * s * 1.05, WOOD[1] * s, WOOD[2] * s * 0.95];

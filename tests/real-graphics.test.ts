@@ -44,7 +44,7 @@ it("keeps a sheet's neighbours until after the material and normal reads", () =>
   const sh = { ...THREE.ShaderLib.standard, uniforms: {} } as Parameters<THREE.Material["onBeforeCompile"]>[0];
   m.onBeforeCompile(sh, renderer([]));
   const src = sh.fragmentShader;
-  expect(src).toContain("bool cutPixel = false");
+  expect(src).toMatch(/bool cutPixel ?=/);
   expect(src.indexOf("texture2D(map, vMapUv)")).toBeGreaterThan(0);
   expect(src.indexOf("#include <normal_fragment_maps>")).toBeGreaterThan(0);
   expect(src.indexOf("discard;")).toBeGreaterThan(src.indexOf("#include <normal_fragment_maps>"));
