@@ -77,6 +77,8 @@ export interface LedgeAudit {
 export interface LedgeOptions {
   /** Optional geometry observations for the landing tests, before cells are combined into pieces. */
   audit?: LedgeAudit;
+  /** The last part of a sliced build in slices, too (else it is one piece: a fifth of a second for a town). */
+  steps?: boolean;
   /** Leave this object (and what it holds) out: what moves. */
   skip?: (o: THREE.Object3D) => boolean;
   /** What is thin and looked through (a stall's awning, a palapa's thatch): never a top, only a roof over what stands
@@ -413,7 +415,7 @@ export class Ledges {
     /** The triangles kept back: one sits on a thing where the thing's top reaches it (within SIT), and, when it does
      *  somewhere, also where the thing is close under it (a car's roof over its body: the windows only meet it at
      *  their ends); round by round, as one may sit on another. What is left is over things: the room over them. */
-    const layUpper = () => {
+    const layUpper = function* (): Generator<void, void> {
       const n = upper.length / W;
       let left = Array.from({ length: n }, (_, i) => i).sort((a, b) => upper[a * W] - upper[b * W]);
       /** Every triangle kept back (each is asked again, cell by cell, whether it is over the thing there). */
@@ -426,7 +428,8 @@ export class Ledges {
       };
       for (let round = 0; round < 4 && left.length; round++) {
         const next: number[] = [];
-        for (const q of left) {
+        for (const [c, q] of left.entries()) {
+          if (c % 200 === 199) yield;
           load(q);
           if (!cells((j) => (tops.get(j) ?? 0) >= T.lo - SIT)) { next.push(q); continue; }
           // on what it rests on, and on what is close under it (a car's roof over its body); over what is well under
@@ -440,10 +443,10 @@ export class Ledges {
         if (next.length === left.length) break;
         left = next;
       }
-      for (const q of left) { load(q); cells((j, i, k) => { if ((roofs.get(j) ?? Infinity) > T.lo && over(i, k)) roofs.set(j, T.lo); }); }
+      for (const [c, q] of left.entries()) { if (c % 200 === 199) yield; load(q); cells((j, i, k) => { if ((roofs.get(j) ?? Infinity) > T.lo && over(i, k)) roofs.set(j, T.lo); }); }
       // Sample the highest walkable face of each roof and the clearance above it.
-      const roofTri = (f: (j: number, i: number, k: number) => void) => { for (const q of roofing) { load(q); cells((j, i, k) => { const r = roofs.get(j); if (r !== undefined && T.lo >= r - 1e-6 && (tops.get(j) ?? 0) < T.hi - 1e-6) f(j, i, k); }); } };
-      roofTri((j, i, k) => {
+      const roofTri = function* (f: (j: number, i: number, k: number) => void): Generator<void, void> { for (const [c, q] of roofing.entries()) { if (c % 200 === 199) yield; load(q); cells((j, i, k) => { const r = roofs.get(j); if (r !== undefined && T.lo >= r - 1e-6 && (tops.get(j) ?? 0) < T.hi - 1e-6) f(j, i, k); }); } };
+      yield* roofTri((j, i, k) => {
         if (T.steep) return;
         let t = T.hi;
         if (level()) { if (!over(i, k)) return; }
@@ -453,7 +456,7 @@ export class Ledges {
         }
         if (t > (decks.get(j) ?? 0)) decks.set(j, t);
       });
-      roofTri((j, i, k) => { const d = decks.get(j); if (d !== undefined && T.lo > d + 0.3 && (overDeck.get(j) ?? Infinity) > T.lo && over(i, k)) overDeck.set(j, T.lo); });
+      yield* roofTri((j, i, k) => { const d = decks.get(j); if (d !== undefined && T.lo > d + 0.3 && (overDeck.get(j) ?? Infinity) > T.lo && over(i, k)) overDeck.set(j, T.lo); });
     };
 
     // every solid mesh's triangles (not the instanced props: trees and palms are colliders of their own, left whole)
@@ -468,8 +471,8 @@ export class Ledges {
     };
     walk(root);
 
-    const finish = () => {
-      layUpper();
+    const finish = function* (): Generator<void, void> {
+      yield* layUpper();
       // a cell's top; a wall (∞) where it is higher than a bench and there is no room to stand under what is over it
       // (an awning, a canopy), or where its top is only the flank of something that goes on up beside it, higher
       // than a car's roof (a fountain's column, a pillar's foot, a van's side: steep, more than a step above anything
@@ -505,8 +508,8 @@ export class Ledges {
           if (roofs.get(j) !== undefined) filled.set(j, decks.get(j) ?? Infinity);
         }
       };
-      for (const b of boxes) enclose(b.minX, b.minZ, b.maxX, b.maxZ);
-      for (const c of circles) enclose(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r);
+      for (const [n, b] of boxes.entries()) { if (n % 16 === 0) yield; enclose(b.minX, b.minZ, b.maxX, b.maxZ); }
+      for (const [n, c] of circles.entries()) { if (n % 32 === 0) yield; enclose(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r); }
       /** The cells that are the flank of something higher beside them, and how high that is. */
       const flank = new Map<number, number>();
       const cellTop = (i: number, k: number) => {
@@ -699,7 +702,8 @@ export class Ledges {
         led.things.push(t);
         return t;
       };
-      for (const b of boxes) {
+      for (const [n, b] of boxes.entries()) {
+        if (n % 8 === 0) yield;
         const inside = (x: number, z: number) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
         const note = thing((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxZ - b.minZ, maxTop, b.tag);
         const narrow = Math.min(note.w, note.d) < FOOT;
@@ -711,7 +715,8 @@ export class Ledges {
         const top = narrow || b.vault !== undefined ? clearance(inside, b, maxTop, b.vault) : 0;
         if (top) { addVault(b, top); note.vault = top; b.split = note.split = true; }
       }
-      for (const c of circles) {
+      for (const [n, c] of circles.entries()) {
+        if (n % 16 === 0) yield;
         const inside = (x: number, z: number) => (x - c.x) ** 2 + (z - c.z) ** 2 <= c.r * c.r;
         const note = thing(c.x, c.z, c.r * 2, c.r * 2, maxTop, c.tag);
         const b = { minX: c.x - c.r, maxX: c.x + c.r, minZ: c.z - c.r, maxZ: c.z + c.r };
@@ -732,6 +737,7 @@ export class Ledges {
       }
       // the listed roofs themselves: their tops, in rows of cells of a height joined down the roof
       for (const b of listed) {
+        yield;
         audit?.excluded(b, "no roof surface with standing clearance in the sampled height range");
         const i0 = Math.max(0, Math.floor((b.minX - x0) / CELL)), i1 = Math.min(nx - 1, Math.floor((b.maxX - x0) / CELL));
         const k0 = Math.max(0, Math.floor((b.minZ - z0) / CELL)), k1 = Math.min(nz - 1, Math.floor((b.maxZ - z0) / CELL));
@@ -760,6 +766,7 @@ export class Ledges {
           open = [...next, ...runs];
         }
       }
+      yield;
       led.addSolidTops(col, audit, (b, top) => {
         const blocked: Box[] = [];
         for (let k = Math.floor((b.minZ - z0) / CELL); k <= Math.floor((b.maxZ - z0) / CELL); k++) {
@@ -803,7 +810,11 @@ export class Ledges {
         }
         mi++; ti = 0; decoration = 0;
       }
-      finish();
+      const last = finish(), on = () => {
+        const t0 = performance.now();
+        while (!last.next().done) if (slice && opts.steps && performance.now() - t0 > 5) { slice(on); return; }
+      };
+      on();
     };
     if (slice) slice(work); else work();
     return led;

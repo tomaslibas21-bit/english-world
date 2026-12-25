@@ -3,9 +3,11 @@
 // their name finds the town standing, whoever is quicker waits for the rest. While somebody types, taps or scrolls it holds still; else it takes a few milliseconds after each picture.
 // Only for the 3D town, and only once the form has been touched (ui/ahead.ts). When the graphics card forgets everything meanwhile, or another kind of canvas is wanted, it is let go.
 import * as THREE from "three";
+import townCollisionAsset from "virtual:town-collision-url";
 import { makeAbout, type About } from "./about";
 import { installStableSunShadowFilter } from "../sunShadow";
 import { rendererSlot } from "../rendererSlot";
+import { readTownCollision, type TownWalls } from "../townCollisionCache";
 import { townSlot } from "../townSlot";
 import { Ambient } from "../ambient";
 import type { NavGrid } from "../nav";
@@ -53,10 +55,12 @@ export function early(smooth: boolean, who: Who | null) {
     meet(w) { if (met === w) return; met = w; her = n.rigo().then(() => (here() && met === w ? n.learner(w) : null)); her.then(async (x) => { if (!x || met !== w || !here()) return; x.hero.shadow(r); await ready(x.hero.root, "learner"); }).catch(tell); } };
   /* (the flight waits for the learner: whatever it can do without comes after them, or they would take turns with it to the end; they may change their mind meanwhile) */ const first = async () => { for (let q: unknown = null; here() && her && her !== q; ) { q = her; await her.catch(() => {}); } };
   /* (the game's own town as well, and its passers-by: this look draws nothing of them, but the walls, doors, seats and ways are theirs, and making them was most of the game's own start) */
-  const old = townInParts({ movableParking: true, finalParking: true }), quality = smooth ? "high" : "low"; let kept: Town | null = null, people: { nav: NavGrid; ambient: Ambient; come: Generator<void, void> } | null = null;
-  const own = (townSlot.take = (q) => { townSlot.take = null; const t = kept ?? atOnce(old); if (!people || q !== quality) return { town: t }; atOnce(people.come); return { town: t, people }; });
+  const old = townInParts({ movableParking: true, finalParking: true }), quality = smooth ? "high" : "low"; let kept: Town | null = null, walls: TownWalls | undefined, people: { nav: NavGrid; ambient: Ambient; come: Generator<void, void> } | null = null;
+  const own = (townSlot.take = (q) => { townSlot.take = null; const t = kept ?? atOnce(old); if (!people || q !== quality) return { town: t, walls }; atOnce(people.come); return { town: t, walls, people }; });
   n.stage.then(async () => {
     /* (taken, or let go and begun anew: two at a time would write into the same lists) */ const off = () => townSlot.take !== own; await letters(`${import.meta.env.BASE_URL}real/`); if (off()) return; const t = (kept = await bits(old, off)); await breath(); if (off()) return;
+    /* (its walls are read now, too, where no file has them ready, as for Maple Harbor: or the game does it after Go, and the longest part of it falls into the flight. Once begun it goes on to its end, whoever has the town by then) */
+    if (!townCollisionAsset) { await new Promise<void>((ok) => { walls = readTownCollision(t, (next) => void breath().then(() => { if (life.gone) return ok(); next(); if (walls!.ledges.ready) ok(); })); if (walls.ledges.ready) ok(); }); await breath(); if (off()) return; }
     const nav = townWalkingNav(t.colliders), ambient = new Ambient(nav, townWalkerPlaces(t.doors), quality, t.seats, t.colliders, true, true); people = { nav, ambient, come: ambient.come(quality, t.seats, true) }; await bits(people.come, off); mark("ahead: the game's own town");
   }).catch((e) => { if (townSlot.take === own) { townSlot.take = null; tell(e); } });
   now = n; rendererSlot.take = take; const town = n.stage.then(() => ready(world, "town", n.programs)).catch(tell), him = n.rigo().then((x) => { if (!here()) return; x.shadow(r); /* (each has a shade of their own, or their programs would ask for one that isn't there) */ return ready(x.root, "Rigo"); }).catch(tell); if (who) n.meet(who);

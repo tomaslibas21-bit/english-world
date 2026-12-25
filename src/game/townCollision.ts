@@ -29,10 +29,12 @@ export function buildTownField(town: Town) {
   return field;
 }
 
-export function buildTownLedges(town: Town, _field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void) {
+/** (`steps`: the last part of it in slices, too, for whoever reads ahead) */
+export function buildTownLedges(town: Town, _field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void, steps = false) {
   return Ledges.build(town.group, town.colliders, {
     skip: (o) => moves(town, o),
     thin: (o) => !!(o.userData.thin || o.userData.roofOnly),
+    steps,
   }, slice);
 }
 

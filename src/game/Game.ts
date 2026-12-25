@@ -626,7 +626,7 @@ export class Game implements GameApi {
         this.ledgeTimer = undefined;
         if (!this.disposed) next();
       }, 16);
-    });
+    }, made?.walls);
     this.field = field;
     this.ledges = ledges;
     this.fader = fader;
