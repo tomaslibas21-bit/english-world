@@ -5,7 +5,7 @@ import { hex, mul } from "../street";
 import { column } from "./parts";
 
 type P = [number, number];
-const IRON: RGB = [0.016, 0.018, 0.018], GREEN = hex("#125a3f"), RED = hex("#a63c34"), LIME = hex("#e6dcc8"), X = 30, Z = -30;
+const IRON: RGB = [0.016, 0.018, 0.018], GREEN = hex("#125a3f"), RED = hex("#b94c3d"), LIME = hex("#e6dcc8"), X = 30, Z = -30;
 /** A roof's eight sides from `r0`, `y0` (its eaves) to `r1`, `y1`: flat sheet, ribs down the slope every so often, a cap over each edge between two sides. */
 function sheets(k: Kit, p: (r: number, i: number, y: number) => V3, r0: number, y0: number, r1: number, y1: number, every: number, lm: number) {
   for (let i = 0; i < 8; i++) {
