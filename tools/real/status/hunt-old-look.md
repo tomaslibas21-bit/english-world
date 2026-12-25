@@ -72,8 +72,10 @@ I repeated the ordinary visits on de883e2a8, using the same recording points and
 | en computer | 3372849 | 12314518 | 16672996 | 17460321 |
 | es phone, slow | 1174596 | 9079018 | 11638783 | 11921635 |
 | en phone, slow | 1180798 | 7697342 | 10138617 | 10504490 |
+| es computer, slow | 1476652 | 13399551 | 18931881 | 19532960 |
+| en computer, slow | 1428505 | 12256920 | 17265213 | 18052538 |
 
-On the slow English phone the fleet pack also held, with no individual car model downloads. It reached the Cinematic airport with exactly the same total as the normal visit.
+On the slow English phone the fleet pack also held, with no individual car model downloads. It reached the Cinematic airport with exactly the same total as the normal visit. Both slow desktop runs also reached the Cinematic airport without fetching any individual .glb file.
 
 ### Title repair
 
@@ -103,6 +105,8 @@ These sweeps were on the intermediate builds at ports 5327 and 5329, before the 
 ### Paths skipped by an earlier failure
 
 I compared the paths covered in each sweep with the healthy visit through arrival, accounting for changed Vite hashes and keeping the counts of identically named chunks. There were 238 URLs on the final Spanish phone. Of those, 41 were missing from the first 404 sweep and 41 from the first 500 sweep. On de883e2a8 I let the earlier requests through, then failed those paths the first time each came up. Both runs hit 39, reached the airport with the new camera and logged warnings for the missing background activity and people. Looking at requests on those same visits, 1 repeated after a 404 and 14 after a 500. The failure of animals-*.js itself keeps it from ever asking for life-s.bin. A second round gave just life-s.bin and cast/diaz-locks-s.webp a first 404, then a first 500 on a fresh page. Neither path repeated during those visits. Both reached the Cinematic airport, with no uncaught error.
+
+With the two rounds together, each of the 238 Spanish phone paths was covered for each fault type. The cut run needed 5 extra paths and HTML needed 38. All the extra visits reached the new camera with no uncaught error. Among the extra paths, none repeated after a cut and 29 after HTML. This coverage counts the logical path in the first sweep or the final follow-up, and does not claim an isolated test of every URL.
 
 ### Two failures at once
 
@@ -157,6 +161,12 @@ The repository has different suites at the two tips. I ran `npx vitest run` with
 * en timeouts in characters, logic-audit-batch2c ×2, numbers, phone-meeting-camera. Other failures in gloss-literal and natural-translation (missing origin/spanish-edition comparison reference), session-confirmation (display history), settings-migration (pre-v6 pictures). Automatic approval review declined creating the missing local tracking reference. No attempt to change the protected branch.
 * es timeouts in ads-board-print ×2, barista, gate-comeback, glow-b11-art, library-layout ×2, ruins, shoulders ×2. Also first-exterior (palette load not observed in the test's own 4 s wait), example-names (18 hint manifest entries), hear-check (probada/aprobada), radio-scenes ×4 (s65b-baggage, s66-taxi, s78-bank and s91b-police). No changes to voices or lessons. I checked the example-names test, its example variables, audio keys, tools/es-voices, src/editions/es and public/audio-es against 8c7128719. All unchanged.
 * es-lt timeouts in es/ads-board-print, gate-comeback, ruins. learner also reports one missing Lithuanian s63-party line.
+
+### Comparing failures with the parent of the look
+
+I repeated the failing test names (except the 742 s Spanish hint enumeration) with two workers and --testTimeout=180000 on de883e2a8 and 8c7128719. This selected 33 tests in each tree, including matching cases in more than one project. Hunt had 19 pass and 14 fail. Pre-look had 20 pass and 13 fail.
+
+The same ten issues repeated in both, including the two unavailable comparison checks. In English, gloss-literal, natural-translation, session-confirmation and settings-migration. In Spanish, hear-check and the same four radio-scenes. In es-lt, learner coverage. The remaining failures moved with machine load. Ads frame checks hit the file's own 30 s limit in both Spanish projects in both trees. The portrait print case did so only in es on hunt. The fleet palette missed its 4 s wait once in es on hunt and once in es-lt before the look.
 
 ## Joining today's main safely
 
