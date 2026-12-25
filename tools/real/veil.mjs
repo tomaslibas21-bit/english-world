@@ -1,9 +1,9 @@
 // The pictures one sees while the look is being made ready (src/game/real/veil.ts): node tools/real/veil.mjs [sea,square,avenue,cafe]
-//   REAL_PORT=5402 … ; wide ones 1600 x 900 and, for large screens, 2560 x 1440 (-l), upright ones (-s) 1080 x 2078, drawn half as large again and made smaller. Make them again when the town or the main characters look better.
+//   REAL_PORT=5402 … (EDITION=en for Maple Harbor, with its own server: into public/real-en/veil); wide ones 1600 x 900 and, for large screens, 2560 x 1440 (-l), upright ones (-s) 1080 x 2078, drawn half as large again and made smaller. Make them again when the town or the main characters look better.
 import fs from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { open, save } from "./browser.mjs";
-const K = +(process.env.VEIL_K ?? 1.5), only = process.argv[2]?.split(","), OUT = "public/real/veil", TMP = fs.mkdtempSync("/tmp/veil-"), base = `http://localhost:${process.env.REAL_PORT ?? 5202}`; fs.mkdirSync(OUT, { recursive: true });
+const K = +(process.env.VEIL_K ?? 1.5), only = process.argv[2]?.split(","), OUT = `public/real${process.env.EDITION === "en" ? "-en" : ""}/veil`, TMP = fs.mkdtempSync("/tmp/veil-"), base = `http://localhost:${process.env.REAL_PORT ?? 5202}`; fs.mkdirSync(OUT, { recursive: true });
 // name: { wide / tall: [camera, looks at, angle], who, hero: [x, z, turn, speed] }
 const PLACES = {
   sea: { wide: [[-86, 2.1, -158], [-40, 4.2, -92], 46], tall: [[-86, 2.1, -158], [-40, 4.2, -92], 46] }, // (exactly where the flight begins, arrival.ts KEYS: the last waiting picture goes over into it)
