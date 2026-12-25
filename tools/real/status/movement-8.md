@@ -117,18 +117,34 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Standing: hips 2.6 to 4 cm over one leg, the other knee 4 to 6 degrees looser (him; her 14), one shoulder 1.6 to 2.1 cm higher, one arm more bent and further forward than the other (`HANGS`), so the hands hang 5 to 6 cm apart in height.
 - Where they are put down they stand another way each time: the other foot ahead, the weight on the other leg, a hand in a pocket, on the hip, both behind the back or held in front (`STANDS`).
 
-**30. Turning round takes half a second that one can see** (25 Dec, 11:18; review-33 point 1; replaces pose and steps of section 26, whose head and chest had come round too soon: "most of the half turn in five pictures").
+**30. Turning round takes half a second that one can see** (25 Dec, 11:16; review-33 point 1; replaces pose and steps of section 26, whose head and chest had come round too soon: "most of the half turn in five pictures").
 - **The figure is a moment later than the game's own place** (`behind`, `LAG`): it goes the game's way up to 0.1 s later, never more than 34 cm off, from 0.1 s after the key until 1.05 s. So it never stands where the game has not been. The game's place, speed and heading, and with them the answer to the key, doors, talks and walls, are untouched. If they stop or turn again meanwhile, what is left of it is worked into those steps (`togo`).
 - Each part comes round in its own time (`TURNS`, `LOOKS`; for a half turn, ms after the key): head 34 degrees at 67, 62 at 133, 135 at 267, there at 440; chest 8 / 30 / 106, there at 500; hips 3 / 13 / 82, 126 at 333, there at 530. At most 670 degrees a second (before 780; the head 925).
 - The outer foot comes down 110 to 230 ms after the key, 29 to 42 cm ahead of the hips, and stands until 420 to 470 (before 370), its knee bent by 35 to 47 degrees until it pushes; the hips 9 to 11 cm lower than standing. It is set nearer to the middle and the hips go 6 cm over to it, so the legs no longer cross. The other foot comes down on the new way at 400 to 500 ms, 22 to 31 cm ahead.
 - All of them lean over to the new way (up to 13 degrees more); the arms are bent and swing against the legs again as they push off.
 - No foot that stands slides more than 1 cm. Check: `rounds.ts`, `anykeys.ts`, and drawn as bones from the side, from behind and from above: `sticks.ts`, `sticks.py`.
 
-**31. The camera: steadier, and round in time** (25 Dec, 11:29; review-32 point 5, review-33 point 4; `Follow` in `play.ts`).
+**31. The camera: steadier, and round in time** (25 Dec, 11:22; review-32 point 5, review-33 point 4; `Follow` in `play.ts`).
 - "An elastic between camera and character": it trailed behind by up to 67 cm at a full run on top of the 60 cm it goes back on purpose, sprang in within 70 ms as they stopped, and its angle needed a second. Share of the picture's height that a person standing upright fills (both, computer), before -> now: standing 45 -> 47.5, jogging 36 -> 45.5, at a full run 34 -> 43; as they lean and bend at a run some 3 points less. An upright phone: 41 / 34 / 32 -> 41 / 39 / 37.
 - At a full run it is 46 cm further back and sees 4.5 degrees wider, out in about 450 ms, back in 600, softly at both ends (`pace`). It reckons with their speed (`flow`), so it trails no more; the distance goes by their height, so he and she fill the same share.
 - Who turns by more than some 130 degrees at a run (`swift`; a quarter turn never does it) has the camera behind them after 950 ms (before 3 s, 91 degrees a second): it starts 100 to 130 ms after the key, goes round the same way as they do, 235 degrees a second at most, and arrives without going past. The heading stays as it is meanwhile (`Steer` in `movement.ts` holds it). A hand on the camera ends it at once; people who asked their system for less movement get the slow one.
 - Smaller turns, walking and rooms turn as before. `check_street.ts`: walls and corners as before. Not seen in the running game yet.
+
+**32. A jog of its own, calmer steps, feet that don't wait in front** (25 Dec, 11:50; review-33 points 2 and 3; `hero-run.ts`). The three ways to run were too much alike: the sprint, only smaller. Him / her, before -> now:
+
+| | jog (4.4 m/s) | run (6.0) | sprint (7.4) |
+|---|---|---|---|
+| steps a minute | 170 / 177 -> 168 / 173 | 188 / 196 -> 176 / 182 | 210 / 218 -> 202 / 208 |
+| the first five steps (a minute) | 185 / 193 -> 175 / 179 | 212 / 215 -> 194 / 199 | 232 / 240 -> 215 / 221 |
+| heel under the seat (cm, less = higher heel) | 45 / 42 -> 57 / 50 | 35 / 31 -> 49 / 42 | 29 / 26 -> 29 / 26 |
+| thigh up in front (degrees) | 41 / 42 -> 37 / 38 | 52 / 53 -> 43 / 43 | 66 / 63 -> 64 / 62 |
+| front hand over the hips (cm) | 21 / 26 -> 14 / 20 | 27 / 31 -> 19 / 24 | 31 / 35 -> 29 / 32 |
+| foot furthest ahead (cm) | 27 / 25 -> 25 / 23 | 31 / 28 -> 28 / 26 | 33 / 30 -> 29 / 28 |
+
+- The heel stays 12 to 14 cm lower and the trunk more upright (7 to 9 degrees, a sprint 16 to 17), so jog and sprint can be told apart by the outline alone. From one into the other takes a quarter of a second (`kind1`).
+- **What the game calls jogging becomes the middle column 1.5 s after one goes one way** (`JOG` = 6.0 in `Game.ts`): at 6 m/s a foot can stand 130 ms at most, the leg reaches no further; 190 to 230 ms would need some 4.4 m/s. Not touched: how fast they are is Tomas's.
+- A foot that comes down goes to its furthest point without waiting there, sinks all the time and is on its way back 55 to 75 ms before it lands, at 95 to 97 percent of the ground's speed (`led`: `reach`, `sweep`). Asked for were 100 to 133 ms with 4 to 7 cm less reach: both at once can't be, 100 ms of way back need 26 cm of way.
+- Turns and stops that begin in the middle of another movement: no foot is anywhere at once any more (`soonest`, `byFeet`): an ankle goes more than 30 cm in 1/60 s in 9 of 864000 pictures, 39 cm at most (with the new steps alone 19 and 60).
 
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
