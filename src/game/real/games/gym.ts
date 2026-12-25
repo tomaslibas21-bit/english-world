@@ -40,6 +40,7 @@ class Athlete {
   stop() { this.move = this.next = null; this.t = 0; this.fig.reach[0] = this.fig.reach[1] = null; }
   /** Lets time pass; returns which way they look. */
   step(dt: number, heading: number): number {
+    this.body.breathe(dt, !!this.move && this.t > 0);
     if (!this.move) this.clock += dt; this.rest = near(this.rest, 1, dt, 5); this.hips = near(this.hips, this.move ? 0 : this.akimbo, dt, this.move ? 12 : 4);
     if (this.move) { const was = this.u; this.t += dt; const u = this.u, beats = BEATS[this.move]; while (this.lead && this.hits < beats.length && u >= beats[this.hits][0]) { const [, c] = beats[this.hits++]; if (was < 1) GYM_DRAWN.hit?.(c, this.spot(c)); } if (!this.next && this.t > INTO + this.long - 0.18) this.leaving = true; if (u >= 1 && this.next && !this.leaving) this.start(this.next, 0, true); else if (this.t >= INTO + this.long + OUT) { const n = this.next; this.move = null; this.turned = 0; if (n) this.start(n); } }
     this.turned = this.move ? (this.out ? mix(this.goal, 0, ss(-0.18, OUT, this.t - INTO - this.long)) : mix(this.from, this.goal, ss(0.02, STEP + 0.14, this.t))) : 0; this.rot = heading + this.turned; return this.rot;
