@@ -1,4 +1,5 @@
 // What every room has: floor, walls with their openings, ceiling, windows, the way in, skirting, curtains, lamps, fans.
+import * as THREE from "three";
 import { type Kit, type PieceOpts, type RGB, type V3, rng } from "../kit";
 import { MORE } from "../materials";
 import { bolts, socket } from "./details";
@@ -97,6 +98,10 @@ export function wicker(k: Kit, fn: () => void, out: RGB = [1.05, 0.98, 0.9], inn
 const WICKER: RGB = [0.80, 0.58, 0.35];
 /** What the woven lamps are made of: flat strands of palm over and under each other, each its own tone, dark where one goes under, light between them near the bulb. */
 MORE.trenza = { surf: "tule", special: "in", rough: 1.1, env: 0.3, more: { key: "trenza:", alb: `{ vec2 q = vMapUv * .5 / vec2(.015, .010); vec2 id = floor(q), f = fract(q) - .5; float over = mod(id.x + id.y, 2.), a = mh(vec2(over > .5 ? id.y : id.x, over) * .37 + 3.1), l = over > .5 ? cos(f.y * 3.1416) * (.74 + .26 * cos(f.x * 3.1416)) : cos(f.x * 3.1416) * (.74 + .26 * cos(f.y * 3.1416)), far = smoothstep(1.1, .35, max(fwidth(q.x), fwidth(q.y))); alb = mix(vec3(dot(alb, vec3(.33))) * vec3(1.22, 1.02, .78), alb, .5); alb *= mix(.80, (.24 + .90 * l) * (.72 + .56 * a), far); }` } };
+/** The brick of a vault as it is seen from below: small bricks (15 by 5 cm) in pale mortar, brown rather than orange, soot and lime on some. */
+MORE.boveda = { surf: "brick", special: "in", rough: 1, env: 0.28, more: { key: "boveda:", alb: `{ float l = dot(alb, vec3(.33)), so = mn(vW.xz * 1.3 + 3.) * .6 + mn(vW.xz * 5.1) * .4, li = smoothstep(.62, .85, mn(vW.xz * vec2(3.1, 2.3) + 11.)); alb = mix(alb, vec3(l) * vec3(1.45, .92, .68), .38); alb *= .80 + .42 * so; alb = mix(alb, vec3(.55, .50, .44) * (.6 + l), li * .16); }`, edit: (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps).replaceAll("vNormalMapUv", "(vNormalMapUv * 1.62)").replaceAll("vMapUv", "(vMapUv * 1.62)"); } } };
+/** Glazed tiles as `zellige` (or, `vidriadito`, as `azulejito`: 10 cm), but with a thick wet glaze: lamps and windows stand in them. */
+MORE.vidriado = { surf: "zellige", special: "in", rough: 0.36, env: 2.1 }; MORE.vidriadito = { surf: "azulejito", special: "in", rough: 0.26, env: 2.6 };
 /** A lamp on a cord: `kind` woven palm, enamel, glass globe or clay; its light goes to the room (power as set.ts Lamp). */
 export function pendant(R: RoomSet, x: number, y: number, z: number, kind: "woven" | "enamel" | "globe" | "clay" | "bell" | "disc" | "drum" = "woven", o: { size?: number; tint?: RGB; power?: number; color?: RGB; /** switched off: it hangs there by day and gives no light */ off?: boolean; /** how bright a globe's glass is itself: by day about [0.4, 0.36, 0.3], a white ball instead of a glare */ glow?: RGB; /** the inside of an enamel shade: darker than white where a strong bulb would make it one white disc */ inner?: RGB } = {}) {
   const k = R.k, s = o.size ?? 1, H = R.h; k.lathe("lacquer", x, H - 0.03, z, [[0, 0.0], [0.05, 0.002], [0.055, 0.02], [0.055, 0.03]], 12, { tint: IRON, lm: 3 }); k.tube("rubber", [[x, H - 0.02, z], [x, y + 0.12 * s + 0.045, z]], 0.0035, 5, { tint: IRON, lm: 1 });
