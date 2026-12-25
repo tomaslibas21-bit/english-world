@@ -200,7 +200,7 @@ function shades(K: Kits) {
   for (const [K1, x, z, w, d, n, seed, road] of [[K.centre, 0, 22.5, 9, 15, 0.44, 51, 1], [K.centre, 0, 53, 9, 11, 0.64, 52, 1], [K.centre, 6.1, 21, 3.0, 13, 0.46, 51, 0], [K.centre, 70, 24, 8, 12, 0.48, 53, 1], [K.centre, 70, 56, 8, 14, 0.66, 54, 1], [K.west, -70, 57, 8, 15, 0.66, 55, 1], [K.centre, 64.4, 24, 3.0, 11, 0.5, 53, 0], [K.west, -41.5, 38, 13, 9, 0.52, 56, 1], [K.west, -24, 38, 11, 9, 0.56, 59, 1], [K.centre, -4.5, 38, 15, 9, 0.6, 57, 1], [K.centre, 24, 38, 12, 9, 0.52, 58, 1], [K.west, -41.5, 32.2, 12, 2.6, 0.5, 56, 0]] as [Kit, number, number, number, number, number, number, number][]) ground(K1, "leaves", x, z, w, d, { y: road ? ROAD_Y + 0.009 : undefined, seed, n });
   { const c = lot("bank"); K.centre.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(K.centre, "leaves", 4.6, 0.95, 9.2, 5.2, { seed: 51, n: 0.44, z: 0.012, k: 0.85 }); spot(K.centre, "leaves", 5.2, 0, 8.6, 0.95, { seed: 51, n: 0.44, z: 0.06, k: 0.85 }); }); }
   // the sand between the promenade's wall and El Muelle's terrace lies in the shade of the gate and the palms: sun through their leaves
-  ground(K.beach, "sun", -23.2, -67.5, 8.6, 2.3, { y: groundY(-23.2, -67.5) + 0.03, seed: 33, n: 1.22 });
+  ground(K.beach, "sun", -25.0, -67.5, 5.0, 2.3, { y: groundY(-25.0, -67.5) + 0.03, seed: 33, n: 1.22, k: 0.75 });
   // the pharmacy's front lies in its own shade: what panes and leaves across the avenue send back
   ground(K.west, "sun", -88, -1.35, 17, 3.1, { seed: 5, n: 1.14 });
   // the meadow behind the pool's fence: high trees out of sight throw broken shade on it, in broad masses, and over a corner of the deck
