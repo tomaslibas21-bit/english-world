@@ -11,3 +11,10 @@
 Looked at from the target's camera, from 1.75 m on both sides, on the phone upright and sideways. Types clean. No fixed shapes changed, so no new light.
 
 Open: piñatas are balls with spikes, the photograph has stars; the tree before the police is paler than theirs; an awning's front edge is grey where the photograph's is white.
+
+## From the air, beside `town-church.jpg` (25 December, 2:38 to 2:50)
+
+- Palms: greener on their sunny side (they had come out khaki: 149 141 79 with my colours of 2:26). The bandstand's roof is a lighter, warmer red (`RED` in `town/square.ts`), as measured on the photograph.
+- The centre's light of 2:41 fits: the church and the paving before it have no brown patches any more.
+- A picture from here does not fit into 8 GB at full size: 960 by 540, one sample, without the small life.
+Open: far hills and the horizon paler than on the photograph (the sky's chat has them); the dome shows only its top (the game's own place for it); a palm stands before the camera.
