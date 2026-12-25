@@ -15,7 +15,9 @@ export class Pictures {
   home() { if (this.urls.length < 2 && this.n === 1) return; clearTimeout(this.timer); const u = this.urls[0]; this.urls = [u]; void this.next(true); }
   private wait(s: number) { this.timer = window.setTimeout(() => { this.timer = 0; void this.next(); }, s * 1000); }
   private async next(rest = false): Promise<void> {
-    const i = this.n++, u = this.urls[i % this.urls.length], url = typeof u === "string" ? u : u(), im = new Image(); im.decoding = "async"; im.alt = ""; im.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform,opacity"; im.src = url; const ok = await im.decode().then(() => true, () => false); if (this.gone) return;
+    const i = this.n++, u = this.urls[i % this.urls.length], url = typeof u === "string" ? u : u(), im = document.createElement("div"), one = (src: string) => { const q = new Image(); q.decoding = "async"; q.alt = ""; q.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover"; q.src = src; return q; }, small = one(url); im.style.cssText = "position:absolute;inset:0;will-change:transform,opacity"; im.append(small); const ok = await small.decode().then(() => true, () => false); if (this.gone) return;
+    // (a large screen gets the same picture once more, sharp: it comes over the first one as soon as it is there)
+    const fine = ok && sharp(url); if (fine) { const q = one(fine); q.style.opacity = "0"; q.style.transition = "opacity .4s"; void q.decode().then(() => { if (this.gone || !im.isConnected) return; im.append(q); void q.offsetWidth; q.style.opacity = "1"; }, () => {}); }
     if (ok) { const before = [...this.el.children], [a, b] = DRIFT[i % DRIFT.length]; this.el.append(im); if (!still()) im.animate(rest ? [{ transform: "scale(1.05)" }, { transform: "none" }] : [{ transform: a }, { transform: b }], { duration: rest ? 3500 : (this.each * 2.6 + CROSS) * 1000, fill: "both", easing: rest ? "ease-out" : "linear" }); /* (much longer than it is seen: it never stands still, however long the next one takes) */ im.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (i ? CROSS : 0.7) * 1000, fill: "both", easing: "ease-in-out" }).finished.then(() => before.forEach((q) => q.remove()), () => {}); }
     if (this.urls.length > 1) this.wait(ok ? this.each : 2);
   }
@@ -23,6 +25,8 @@ export class Pictures {
 }
 /** The pictures' files: wide ones, or upright ones (`-s`). */
 export const pictureAt = (at: string, p: Picture, woman = false) => `${at}veil/${p}${p === "avenue" && woman ? "-w" : ""}${innerHeight > innerWidth ? "-s" : ""}.webp`;
+/** The same picture for a screen that shows more points than the usual one has (`-l`, 2560 wide), or nothing. */
+const sharp = (url: string) => { const c = (navigator as { connection?: { saveData?: boolean } }).connection; return /-s\.webp$/.test(url) || innerWidth * devicePixelRatio < 1800 || c?.saveData ? null : url.replace(/\.webp$/, "-l.webp"); };
 /** The title page's pictures, as long as nobody has taken them over. */
 export const title: { pictures: Pictures | null } = { pictures: null };
 export const takePictures = () => { const p = title.pictures; title.pictures = null; return p; };
