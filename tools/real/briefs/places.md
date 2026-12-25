@@ -50,7 +50,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | title page, loading |  | cenote, first-minutes | 8.4 | 5 |  | pictures of 1:50 with the new sky and trees (after every change of the sky: `veil.mjs sea`, or one sees a jump into the flight) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
-| room station | `room-station.jpg` | review-14 | 8.3 | 6 | 02:51 | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
+| room station | `room-station.jpg` | review-14 | 8.4 | 7 | | the suitcase in front is still a smooth box, the photograph's is cloth with pockets; patches of sun larger than theirs |
 | room museum | `room-museum.jpg` | review-14 | 8.4 | 7 |  | light blue shimmer on the floor by the stairs; the bowl is newer than on the photograph; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.3 | 5 |  | seen at 1:55 with everybody there: canopy, slabs and spots of sun stand beside the photograph; nobody sits at the first (red) table's near side |
