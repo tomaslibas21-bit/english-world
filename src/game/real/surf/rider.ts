@@ -106,7 +106,7 @@ export async function makeSurfer(r: THREE.WebGLRenderer, tier: Tier, id: SurferI
     const ps = R0 && R0.t > 0 ? pressing(R0.t) * (1 - al) * (1 - ss(0.1, 0.5, s.crouch)) : 0, pump = ps > 0 ? 0.42 * ps : 0.24 * ps, c0 = clamp(k0 + 0.50 * s.crouch * (1 - k0 * 0.3) + extra + 0.22 * Math.max(0, down) + (0.16 + 0.22 * low2) * al - 0.32 * busy * (1 - al) * (1 - s.crouch) /* (tall between two turns, low in them) */ + pump + 0.16 * w + 0.22 * s.skid - 0.20 * bst * (1 - bst) * 2 + (R0 ? 0.16 * clamp(R0.fall, -0.4, 1) : 0), 0.05, 1); { const o = { x: low1, v: lowV }; if (dt > 0) chase(o, c0, 11, 0.9, dt); else o.x = c0; low1 = o.x; lowV = o.v; } const c = clamp(extra > 0.4 ? c0 : low1, 0.03, 1);
     for (const f of SIDES) { const fr = f === "r", T = P.foot[f], z = zc + (fr ? half : -half), x = fr ? -0.075 : -0.07; L(T.p, x * K, deck.y(0.03, z) + ANK, z); D(f1, 1, 0, fr ? 0.55 : 0.04); footQ(T.q, f, f1, n); T.toe = -0.04 - 0.10 * al - 0.05 * Math.max(0, wob(17, 1.3)); D(T.pole, 1, 0.3, fr ? 0.40 : 0.24); }
     D(f1, 1, 0, 0).setY(0).normalize(); D(f2, 0, 0, 1).setY(0).normalize(); U.copy(n).multiplyScalar(0.20).addScaledVector(W, 0.80).normalize().addScaledVector(f1, Math.tan(tip) + wob(1, 1.9) * 0.05).addScaledVector(f2, wob(2, 1.7) * 0.05 + 0.14 * w * Math.sin(time * 5.7 + 1) + 0.03).normalize(); D(Nn, 0, 0, 1); Nn.addScaledVector(U, -Nn.dot(U)).normalize(); S.crossVectors(U, Nn);
-    const h = (0.715 - 0.33 * c) * K + soak, fw = k3 + s.pitch * 0.13 - bst * 0.04 - 0.10 * Math.max(0, down); L(mid, -0.02, deck.y(0, zc), zc); P.pel.copy(mid).addScaledVector(U, h).addScaledVector(S, (-0.012 - 0.055 * c + 0.075 * Math.max(0, -tl) + 0.085 * Math.max(0, hipT) + 0.016 * wob(3, 0.9)) * K).addScaledVector(Nn, (-0.03 + fw + 0.03 * wob(4, 0.8) + 0.05 * w * wob(5, 2.7)) * K);
+    const h = (0.746 - 0.33 * c - .042 * al) * K + soak, fw = k3 + s.pitch * 0.13 - bst * 0.04 - 0.10 * Math.max(0, down); L(mid, -0.02, deck.y(0, zc), zc); P.pel.copy(mid).addScaledVector(U, h).addScaledVector(S, (-0.012 - 0.055 * c + 0.092 * hipT + 0.016 * wob(3, 0.9)) * K).addScaledVector(Nn, (-0.03 + fw + 0.03 * wob(4, 0.8) + 0.05 * w * wob(5, 2.7)) * K);
     const a = 0.40 + 0.16 * wob(6, 0.7) + 0.35 * (k2x - 0.86) - hipT * 0.20, t = 0.22 + k1x + 0.50 * c; f1.copy(S).multiplyScalar(Math.cos(a)).addScaledVector(Nn, Math.sin(a)); u2.copy(U).multiplyScalar(Math.cos(t)).addScaledVector(f1, Math.sin(t)); f1.addScaledVector(U, -0.3); facing(P.pelQ, f1, u2);
     for (let i = 0; i < 3; i++) for (const f of SIDES) { const g = leg[f]; a1.copy(off[g.a]).applyQuaternion(P.pelQ).add(P.pel); a2.copy(P.foot[f].p).sub(a1); const q = a2.length(), l = g.l1 + g.l2, most = (f === "r" ? 0.86 : 0.88) * l, least = 0.52 * l; if (q > most) P.pel.addScaledVector(a2, (q - most) / q); else if (q < least) P.pel.addScaledVector(a2, (q - least) / q); }
     const b = k2x + 0.30 + 0.14 * wob(7, 0.65) - tl * 0.42, q = 0.36 + k1x * 1.2 + 0.46 * c + 0.1 * s.pitch + 0.12 * al * low2 + 0.24 * Math.max(0, -tl) - 0.10 * Math.max(0, -ps); f1.copy(S).multiplyScalar(Math.cos(b)).addScaledVector(Nn, Math.sin(b)); u2.copy(U).multiplyScalar(Math.cos(q)).addScaledVector(f1, Math.sin(q) * 0.8).addScaledVector(S, Math.tan(tip) * -0.25 + 0.16 * w * wob(8, 2.6)).addScaledVector(Nn, 0.04 + 0.06 * s.pitch); f1.addScaledVector(U, -0.22); facing(P.chQ, f1, u2); sh.copy(P.pel).addScaledVector(u2.normalize(), 0.44 * K);
@@ -120,17 +120,30 @@ export async function makeSurfer(r: THREE.WebGLRenderer, tier: Tier, id: SurferI
     // (never into the film's camera: they look past it, on the side they go to)
     { const wr = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)), cam2 = Math.atan2(eyeAt.x - sh.x, eyeAt.z - sh.z), la = Math.atan2(P.look.x, P.look.z), d = wr(la - cam2), to = wr(Math.atan2(Nn.x, Nn.z) - cam2); /* (one quick turn of the head from the beach to where the wave runs, and back at the end) */ if (!R0 || R0.t < 0.8) past = -1; else if (past < 0 ? R0.t < 2.5 || turn > 0.2 : turn < -0.2 && to < -0.45) past = past < 0 ? 1 : -1; const add = d * past < 0.62 && Math.abs(d) < 2 ? past * 0.62 - d : 0; away2 = near(away2, add, dt || 1, 12); const l = Math.hypot(P.look.x, P.look.z), g = la + away2; P.look.x = Math.sin(g) * l; P.look.z = Math.cos(g) * l; }
   }
-  let ph = 0, hard = 0, idle = 1, roll = 0, lastStroke = 0, restT = 0.1, easyN = 0, light = 0;
+  let ph = 0, hard = 0, idle = 1, roll = 0, lastStroke = 0, brace = 0, light = 0;
   function prone(P: Pose, s: SurferState, dt: number) {
     const zp = deck.kind === "short" ? -0.44 : deck.kind === "sup" ? -0.3 : deck.kind === "coach" ? -0.38 : -0.36, z0 = zp * (0.5 + 0.5 * K), y0 = deck.y(0, z0), du = s.duck, fast = s.fast ?? 0;
     // the strokes come as whole numbers: the arms follow them, a little behind, and rest when no more come
     if (Math.abs(s.stroke - lastStroke) > 6) { ph = s.stroke; hard = 0; } const called = s.stroke !== lastStroke; lastStroke = s.stroke;
-    /* (while they wait: three or four easy strokes, 0.55 s each, one arm after the other, then a rest and a look back) */ if (called || fast > 0 || du > 0) { restT = 1.1; easyN = 0; } else if (s.easy && dt > 0) { if (easyN > 0) { const k = Math.min(easyN, dt / 0.55); hard += k; easyN -= k; if (easyN <= 0) restT = 0.7 + 0.6 * noise(time * 2.3, seed); } else if ((restT -= dt) < 0) easyN = noise(time * 3.1, seed + 5) > 0.5 ? 4 : 3; } light = near(light, easyN > 0 ? 1 : 0, dt, easyN > 0 ? 8 : 2); /* (the last strokes, hard and quick, before the wave takes them) */ hard += dt * 2.5 * fast; const went = clamp((s.stroke + hard - ph) * (1 - Math.exp(-dt * 5.5)), 0, dt * 2.6); ph += went; idle = near(idle, went > dt * 0.12 || fast > 0 ? 0 : 1, dt, went > dt * 0.12 ? 9 : 1.7);
+    // Paddle while the wave catches up, even between answers. Plant both hands before the push.
+    if (s.easy || fast > 0) {
+      brace = fast > 0 ? brace + dt : 0;
+      const set = ss(.26, .43, brace);
+      ph += dt * (called || fast > 0 ? 2.26 : 1.92) * (1 - set);
+      hard = ph - s.stroke;
+      light = near(light, fast ? 0 : .77, dt, 8);
+      idle = near(idle, set, dt, 17);
+    } else {
+      brace = 0; light = near(light, 0, dt, 4);
+      const went = clamp((s.stroke + hard - ph) * (1 - Math.exp(-dt * 5.5)), 0, dt * 2.6);
+      ph += went;
+      idle = near(idle, went > dt * .12 ? 0 : 1, dt, went > dt * .12 ? 9 : 1.7);
+    }
     const work = 1 - ss(0.1, 0.9, idle), cyc = ph / 2, dive = du; roll = near(roll, Math.sin(cyc * 6.2832 + 0.4) * (0.13 + 0.08 * light) * work, dt, 12); const arch = 0.50 + 0.05 * Math.sin(time * 1.4) + 0.12 * dive;
     // catching a wave: a quick look back over the shoulder now and then, to see it come
     D(f1, 0, 0, 1); const home = ss(0.3, 0.8, f1.z), back = home * (1 - dive) * ss(0.15, 0.4, Math.sin(time * 1.9 + seed)) * ss(1, 0.6, Math.abs(f1.x));
     L(P.pel, 0, y0 + (0.108 + 0.13 * dive) * K, z0 - 0.02 * dive); D(f1, 0, -1, -0.06 - 0.3 * dive); D(u2, roll * 0.3, 0.02 + 0.16 * dive, 1); facing(P.pelQ, f1, u2); D(f1, roll, -Math.cos(arch), Math.sin(arch)); D(u2, -roll * 0.35, Math.sin(arch), Math.cos(arch)); facing(P.chQ, f1, u2); D(P.look, 1.6 * back, 0.05 - 0.3 * dive + 0.25 * back, 1 - 1.5 * back); if (back > 0) P.chQ.premultiply(tq.setFromAxisAngle(D(f1, 0, 1, 0), 0.32 * back));
-    const reach = 0.93 * K, wd = Math.max(deck.half(z0 + 0.45), deck.half(z0 + 0.2)); for (const sd of SIDES) { const m = sd === "l" ? 1 : -1, H = P.hand[sd], t = cyc + (sd === "l" ? 0 : 0.5), zz = 0.62 + (path(t, 3) - 0.62) * (1 - 0.42 * light), yy = path(t, 2) * (1 - 0.15 * light), xx = path(t, 1), k = (((t % 1) + 1) % 1), rec = k > 0.5 ? Math.sin((k - 0.5) * 2 * Math.PI) : 0, pull = k <= 0.5 ? Math.sin(k * 2 * Math.PI) : 0;
+    const reach = 0.93 * K, wd = Math.max(deck.half(z0 + 0.45), deck.half(z0 + 0.2)); for (const sd of SIDES) { const m = sd === "l" ? 1 : -1, H = P.hand[sd], t = cyc + (sd === "l" ? 0 : 0.5), zz = 0.62 + (path(t, 3) - 0.62) * (1 - 0.39 * light), yy = path(t, 2) * (1 - 0.15 * light), xx = path(t, 1), k = (((t % 1) + 1) % 1), rec = k > 0.5 ? Math.sin((k - 0.5) * 2 * Math.PI) : 0, pull = k <= 0.5 ? Math.sin(k * 2 * Math.PI) : 0;
       L(H.p, m * (wd + (xx + 0.015) * K), y0 + yy * K, z0 + zz * reach); D(f1, m * (-0.12 * pull + 0.1 * rec), -0.12 - 0.85 * pull * (k < 0.3 ? 1 : 0.7) - 0.35 * rec, 1 - 0.75 * pull); D(f2, -0.05 * m, -0.7 * (1 - pull) - 0.15, -0.95 * pull); palmQ(H.q, sd, f1, f2); D(H.pole, m * (0.9 + 0.3 * rec), 0.55 + 0.7 * rec, -0.15 - 0.25 * pull); H.flat = 0.75; H.curl = 0; H.loose = 0.5 * rec;
       // at rest: the hands on the rails under the shoulders; diving: arms straight, pushing the nose down
       const q = ss(0.0, 1, 1 - work) * (1 - dive); if (q > 0 || dive > 0) { const z2 = z0 + (0.60 + 0.05 * dive) * K, x2 = m * (deck.half(z2) - 0.055); L(a1, x2, deck.y(x2, z2), z2); D(f1, m * 0.18, 0, 1); D(f2, 0, 1, 0); const pp = H.p.clone(), qq = H.q.clone(), po = H.pole.clone(), fl = H.flat; press(P, sd, a1, f1.normalize(), D(f2, m * 0.25, 1, 0)); D(H.pole, m * 0.8, 0.35 + 0.2 * dive, -0.9); const g = Math.max(q, dive); H.p.lerp(pp, 1 - g); H.q.slerp(qq, 1 - g); H.pole.lerp(po, 1 - g); H.flat = g + fl * (1 - g); H.loose = 0.5 * rec * (1 - g); }
@@ -201,8 +214,35 @@ export async function makeSurfer(r: THREE.WebGLRenderer, tier: Tier, id: SurferI
         const trick = s.flip > 0.001 ? s.flip / 6.2832 : 0; stance(now, s, trick ? 0.5 * Math.sin(trick * Math.PI) ** 2 + 0.45 * ss(0.25, 0, Math.min(trick, 1 - trick)) : s.boost * 0.05);
         if (trick) { // a jump with a full turn of the body, the knees drawn up, and down on the board again
           const up2 = Math.sin(trick * Math.PI), a = ss(0.04, 0.94, trick) * 6.2832, c = L(new V3(), 0, 0, stand0.zc); rq.setFromAxisAngle(D(un, 0, 1, 0), -a); const mm = new THREE.Matrix4().makeTranslation(c.x + un.x * up2 * 0.42, c.y + un.y * up2 * 0.42, c.z + un.z * up2 * 0.42).multiply(new THREE.Matrix4().makeRotationFromQuaternion(rq)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); now.carry(mm, rq); for (const sd of SIDES) now.foot[sd].p.addScaledVector(un, 0.10 * up2); }
-        if (s.step) { const q = s.step; standing(aux, at, yaw + 1.1 * (1 - q.go), s); now.mix(aux, q.go, q.arms, 0); now.pel.addScaledVector(W, -0.18 * q.low); now.chQ.premultiply(rq.setFromAxisAngle(S, 0.30 * q.low));
-          for (const sd of SIDES) { const m = sd === "l" ? 1 : -1, T = now.foot[sd], H = now.hand[sd], k = sd === "l" ? q.kl : q.kr, b = q.blend, up = q.free * (sd === "l" ? 1 : ss(0, 0.8, q.free)); a1.copy(q[sd === "l" ? "left" : "right"]); a1.y += ANK; T.p.lerp(a1, b); footQ(rq, sd, f1.set(Math.sin(yaw + 0.5), 0, Math.cos(yaw + 0.5)), W); T.q.slerp(rq, k); T.toe = 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (k < 0.63 ? 1 : 0); T.pole.lerp(a2.copy(f1).addScaledVector(W, 0.9 * Math.sin(Math.PI * k)), ss(0, 0.35, k)); H.p.addScaledVector(S, m * 0.24 * up).addScaledVector(W, 0.05 * up).addScaledVector(Nn, 0.06 * up); H.pole.addScaledVector(W, -0.3 * up); } }
+        if (s.step) {
+          const q = s.step;
+          standing(aux, at, yaw + 1.1 * (1 - q.go), s);
+          now.mix(aux, q.go, q.arms, 0);
+          now.chQ.premultiply(rq.setFromAxisAngle(S, .21 * q.low));
+          for (const sd of SIDES) {
+            const m = sd === "l" ? 1 : -1, T = now.foot[sd], H = now.hand[sd];
+            const k = sd === "l" ? q.kl : q.kr, up = q.free * (sd === "l" ? 1 : ss(0, .8, q.free));
+            a1.copy(sd === "l" ? q.left : q.right); a1.y += ANK;
+            T.p.lerp(a1, q.blend);
+            footQ(rq, sd, f1.set(Math.sin(yaw + .5), 0, Math.cos(yaw + .5)), W);
+            T.q.slerp(rq, k);
+            T.toe = .5 * Math.sin(Math.PI * Math.min(1, k * 1.6));
+            T.pole.lerp(a2.copy(f1).addScaledVector(W, .42 * Math.sin(Math.PI * k)), ss(0, .35, k));
+            H.p.addScaledVector(S, m * .31 * up).addScaledVector(W, .09 * up).addScaledVector(Nn, .085 * up);
+            H.pole.addScaledVector(W, -.3 * up);
+            // The trailing arm swings clear as the shoulders turn towards the beach.
+            if (sd === "l") {
+              a1.set(.60, .30, .22).multiplyScalar(K).applyQuaternion(now.chQ).add(now.pel);
+              H.p.lerp(a1, .84 * up);
+              H.pole.lerp(a2.set(.34, -.9, -.42).applyQuaternion(now.chQ), up);
+            }
+          }
+          // Keep the weight on the higher foot until both knees can bend on the sand.
+          const high = Math.max(now.foot.l.p.y, now.foot.r.p.y);
+          const lift = q.blend * Math.max(-.083 * q.low, high + .435 * K - now.pel.y);
+          now.pel.y += lift;
+          for (const sd of SIDES) now.hand[sd].p.y += lift;
+        }
       } else if (mode === "swim") swim(now, at, yaw, s); else standing(now, at0.copy(at), yaw, s);
       if (since < span && !jump) { if (mode === "stand" && !s.step) popUp(now, since * 1.42 /* (written for a slower one: up in under eight tenths of a second) */, s); else { const k = ss(0, 1, since / span); aux.copy(now); now.copy(was); now.mix(aux, k, ss(0, 0.85, since / span), ss(0.1, 1, since / span)); if (on) { const lift = Math.sin(k * Math.PI); D(un, 0, 1, 0); now.pel.addScaledVector(un, 0.07 * lift); for (const sd of SIDES) { const m = sd === "l" ? 1 : -1; now.foot[sd].p.addScaledVector(un, 0.10 * lift).addScaledVector(D(f1, 1, 0, 0), m * 0.12 * lift); } } } }
       if (dt > 0 && !jump) pelV.lerp(a1.copy(now.pel).sub(pelWas).divideScalar(dt), 0.25); else pelV.set(0, 0, 0); pelWas.copy(now.pel); rootWas.copy(root.position); solve(now, dt, self.look, fresh || jump); root.updateMatrixWorld(true);

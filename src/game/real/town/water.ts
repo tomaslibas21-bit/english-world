@@ -9,7 +9,7 @@ import { POND, RIPPLES } from "./lists";
 import { POINTS, ripples } from "./ripples";
 import { SHORE_AT } from "./rocks";
 import { WASH } from "./shore";
-import { bend, LEVEL, PHASE, SWELL, WAKE } from "./swell";
+import { bend, LEVEL, PHASE, SAND, SWELL, WAKE } from "./swell";
 import { makeWet, STANDING, townBoats } from "./standing";
 
 /** A wave's far side never mirrors what lies under the horizon: that light has hit the next wave and come from the sky after all. */
@@ -23,7 +23,6 @@ const SHADE = THREE.ShaderChunk.lights_fragment_begin.replace(/(directionalLight
 function rippled(d: Uint8Array, N: number): THREE.DataTexture {
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-const SAND = `float sandAt(float z){ return z > -68.5 ? .03 : z > -70.6 ? (z + 68.5) * .024 : z > -72.4 ? -.05 + (z + 70.6) * .072 : z > -75. ? -.18 + (z + 72.4) * .0923 : z > -80. ? -.42 + (z + 75.) * .106 : -.95 + (z + 80.) * .05; }`;
 const WATER_VERTEX = `
   #include <common>
   #include <shadowmap_pars_vertex>
@@ -112,7 +111,7 @@ function seaLight(tier: Tier) {
   uniform vec4 uBody, uEdge[3], uHit[4], uHull, uHullB;
   uniform vec2 uWin; uniform float uBelow;
   uniform float uTime;
-  ${GUST_GLSL} ${SAND} ${PHASE} ${STANDING(tier, true)} ${WAVES(pc)} ${LIGHT} ${WASH}
+  ${GUST_GLSL} ${SAND} ${PHASE} ${STANDING(tier)} ${WAVES(pc)} ${LIGHT} ${WASH}
 
   void main(){
     vec2 p = vW.xz;
@@ -140,7 +139,7 @@ function seaLight(tier: Tier) {
     // A very small lift where the water touches skin. Waves spread from each stroke.
     vec2 arm = p - uBody.xy;
     float nearBody = uBody.w * (1. - smoothstep(.34, 1.65, length(arm)));
-    float glint = 0.;
+    float glint = 0., leg = 0.;
     if (nearBody > 0.) {
       for (int i = 0; i < 3; i++) {
         vec4 edge = uEdge[i]; vec2 v = p - edge.xy;
@@ -148,6 +147,11 @@ function seaLight(tier: Tier) {
         float rim = edge.w * exp(-e * e);
         sl -= .94 * rim * e * v / max(r, .01);
         glint += rim * rim * (.5 + .5 * sin(r * 146. + t * 1.7));
+        if (uBelow > .5) {
+          float h = max(0., dot(v, V.xz));
+          float d = length(v - (V.xz + sl * .74) * h);
+          leg = max(leg, edge.w * (1. - smoothstep(.5, 1.35, d / max(.05, edge.z))) * (1. - smoothstep(.03, .52, h)));
+        }
       }
       stand.y += nearBody * .19 * (1. - smoothstep(.1, .53, length(arm)));
     }
@@ -275,6 +279,9 @@ function seaLight(tier: Tier) {
       // From below the sky fits in a bright circle. Farther out the sea mirrors its floor.
       float window = smoothstep(.58, .73, -dot(V, N));
       water = mix(vec3(.021, .18, .19) * (1. + .8 * sl.y), air * vec3(.38, .82, .91), window);
+      // The soles disappear last. Their reflection breaks up as the feet go under.
+      water = mix(water, vec3(.32, .25, .17), .74 * leg * (1. - window));
+      water += vec3(.36, .51, .49) * (.4 * glint + .45 * wake) * bits.b;
       alpha = .97;
     }
     gl_FragColor = vec4(water, alpha);

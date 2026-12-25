@@ -90,12 +90,18 @@ export class Shore {
   pass(dt: number, v: THREE.Vector3, churn: readonly { x: number; z: number; r: number; k: number }[]) { if (this.busy) this.rest(); this.wet.dry(dt); if (this.on ? v.z > OFF : v.z < ON) this.show(!this.on); if (!this.on) return; this.wet.off(this.water); const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.splats.push(...churn); W.boards.length = 0; W.hull = null; W.update(dt, v); this.was.copy(v); }
   private count = 0;
   private legs: THREE.Object3D[][] = [];
+  private dipping = [false, false];
   // The slope of a shin or a thigh tells us where the water meets the leg.
-  private contact() {
+  private contact(dt: number, below: boolean) {
     const W = this.water, U = W.uniforms, body = U.uBody.value, edge = U.uEdge.value;
     for (const q of edge) q.w = 0;
-    if (body.w <= 0.) return;
-    if (this.busy) {
+    const diving = below && this.busy && this.wasSwim > .5 && this.down < 1.3;
+    if (diving) body.w = 0;
+    else {
+      this.dipping.fill(false);
+      if (body.w <= 0.) return;
+    }
+    if (this.busy && !diving) {
       const chest = this.who.chest, chin = this.who.mouth;
       const at = W.at(chest.x, chest.z).y;
       this.a.lerpVectors(chest, chin, clamp((at - chest.y) / Math.max(.02, chin.y - chest.y), 0, .85));
@@ -106,12 +112,24 @@ export class Shore {
       }
     } else {
       this.legs.forEach(([foot, knee, hip], i) => {
-        foot.getWorldPosition(this.a); knee.getWorldPosition(this.b); hip.getWorldPosition(this.c);
+        // In a dive it is the feet that leave the water last.
+        (diving ? hip : foot).getWorldPosition(this.a);
+        knee.getWorldPosition(this.b);
+        (diving ? foot : hip).getWorldPosition(this.c);
         const at = W.at(this.b.x, this.b.z).y, up = at > this.b.y;
         if (up) { this.a.copy(this.b); this.b.copy(this.c); }
         const k = ss(-.065, .035, at - this.a.y) * (1 - ss(.0, .13, at - this.b.y));
         this.a.lerp(this.b, clamp((at - this.a.y) / Math.max(.02, this.b.y - this.a.y), 0, 1));
-        edge[i].set(this.a.x, this.a.z, .067 + .032 * ss(.0, .27, at - this.b.y + (up ? .39 : 0)), k);
+        const thigh = diving ? !up : up;
+        edge[i].set(this.a.x, this.a.z, .067 + .032 * ss(.0, .27, at - this.b.y + (thigh ? .39 : 0)), k);
+        if (diving && k > .05) {
+          body.w = Math.max(body.w, k);
+          if (!this.dipping[i] && dt > 0) {
+            this.dipping[i] = true;
+            this.a.y = at - .23;
+            this.under.breathe(this.a, 12, U.uT.value);
+          }
+        }
       });
     }
   }
@@ -191,13 +209,19 @@ export class Shore {
   bathe(dt: number, surf: number, deep: number, veil?: number) { if (deep > 0) { this.wet.dry(dt); this.wet.stand(surf - deep, surf, deep, veil); } else this.wet.off(this.water); }
 
   /** After the camera has its place, before the picture: spray, and the world under water. */
-  /** The sheet is the largest shape of all: not drawn when one looks inland, and with fewer points from some way off. */
+  /** Skip the sea when the whole view is inland. */
   private seen(cam: THREE.PerspectiveCamera) {
     const e = cam.matrixWorld.elements, off = cam.position.z + 72, up = Math.tan((cam.fov * Math.PI) / 360), side = up * cam.aspect, sees = off < 12 || -e[10] - Math.abs(e[2]) * side - Math.abs(e[6]) * up < 0.02;
     this.water.mesh.visible = sees;
   }
   frame(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, diving: number) {
-    if (!this.on) return; if (!this.home) { this.seen(cam); this.contact(); } this.spray.update(dt, cam, h, 0); const y = this.water.at(cam.position.x, cam.position.z).y, low = diving > 0.05 && cam.position.y < y - 0.02; this.water.uniforms.uBelow.value = low ? 1 : 0; if (!low) { this.surface(); return; }
+    if (!this.on) return;
+    this.spray.update(dt, cam, h, 0);
+    const y = this.water.at(cam.position.x, cam.position.z).y;
+    const low = diving > .05 && cam.position.y < y - .02;
+    this.water.uniforms.uBelow.value = low ? 1 : 0;
+    if (!this.home) { this.seen(cam); this.contact(dt, low); }
+    if (!low) { this.surface(); return; }
     if (!this.below) { this.below = true; this.under.group.visible = true; for (const o of [...this.hidden, ...this.afar]) o.visible = false; this.fog.color.copy(DEEP); this.fog.density = MURK; this.water.uniforms.fogDensity.value = MURK; } this.under.update(dt, this.a.set(me.x, 0, me.z), cam.position, h / (2 * Math.tan((cam.fov * Math.PI) / 360)));
   }
   dispose() { if (this.sent) void import("./run").then((m) => m.endRun(this)); if (HERE.shore === this) HERE.shore = null; this.home = null; this.surface(); this.who.leave(); this.wet.dispose(); this.water.dispose(); this.spray.dispose(); this.under.dispose(); this.cube.dispose(); this.water.mesh.removeFromParent(); this.spray.group.removeFromParent(); }

@@ -67,6 +67,7 @@ export function makeProfile(front: number, lip: number, back: number): Profile {
 function profile(front: number, lip: number, back: number): Profile {
   const cols = front + 1 + lip + 1 + back, a = new Float32Array(ROWS * cols * 4), b = new Float32Array(ROWS * cols * 4), tip = front, crest = front + 1 + lip;
   // (the sun, seen across the wave: from the beach, a good 45° up)
+  const row = new Float32Array(cols);
   const sun: P2 = [0.5 / 0.7507, 0.56 / 0.7507];
   for (let r = 0; r < ROWS; r++) {
     const d = drawing(phaseOf(r)), F = spread(through(d.slice(0, TIP), 10), front, (q) => (q > 4 ? 0.35 : q > 3 ? 0.6 : 1)), C = spread(through(d.slice(TIP - 1, TOP + 2), 10).slice(10, 10 * (TOP - TIP + 1) + 1), lip, () => 1), D = spread(through(d.slice(TOP - 1), 10).slice(10), back, (q) => (q > -1.5 ? 1 : 0.45));
@@ -75,12 +76,25 @@ function profile(front: number, lip: number, back: number): Profile {
     let s = 0; const arc = all.map((p, i) => (i ? (s += Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1])) : 0)), tipT = 6 - arc[tip];
     all.forEach((p, i) => {
       const o = (r * cols + i) * 4, g = all[Math.max(0, i - 1)], h = all[Math.min(all.length - 1, i + 1)], l = Math.hypot(h[0] - g[0], h[1] - g[1]) || 1, n: P2 = [(h[1] - g[1]) / l, -(h[0] - g[0]) / l]; // (out of the water)
-      const isBack = i >= crest, flow = i <= tip ? all[0][0] - arc[i] + (6 - all[0][0]) : i < crest ? tipT + (arc[i] - arc[tip]) : p[0];
+      // Measure the front along its curve. Join it to the back at the crest so a
+      // streak running up the lip never jumps across the last triangle.
+      const isBack = i >= crest;
+      const across = (arc[i] - arc[tip]) / Math.max(1e-6, arc[crest] - arc[tip]);
+      const flow = i <= tip ? 6 - arc[i] : isBack ? p[0] : tipT + (all[crest][0] - tipT) * across;
       const from: P2 = [p[0] + n[0] * 0.004, p[1] + n[1] * 0.004], up = hits(from, sun, i); let lit = 1; for (let k = 0; k + 1 < up.length; k += 2) lit *= Math.exp(-(up[k + 1] - up[k]) * 2.6) * 0.8; if (n[0] * sun[0] + n[1] * sun[1] < -0.35) lit *= 0.35;
       let open = 0, all2 = 0; for (let k = 0; k < 13; k++) { const an = (Math.PI * (k + 0.5)) / 13, v: P2 = [Math.cos(an), Math.sin(an)], c = n[0] * v[0] + n[1] * v[1]; if (c <= 0) continue; all2 += c; if (!hits(from, v, i).length) open += c; } let full = 0; for (let k = 0; k < 26; k++) { const an = (Math.PI * (k + 0.5)) / 13; full += Math.max(0, n[0] * Math.cos(an) + n[1] * Math.sin(an)); } void all2;
       const into = hits([p[0] - n[0] * 0.004, p[1] - n[1] * 0.004], i <= tip && phaseOf(r) < 0.75 ? unit([-0.92, -0.12 - n[1] * 0.25]) : [-n[0], -n[1]], i), deep = into.length ? into[0] : 6;
       a.set([p[0], p[1] / DRAWN, flow, Math.min(6, deep)], o); b.set([lit, open / (full || 1), i <= tip ? Math.pow(i / tip, 6) : i < crest ? 1 - (i - tip - 1) / lip : 0, isBack ? 1 : 0], o);
     });
+    // Soften the shadow across the lip. A single missed ray used to light a whole triangle.
+    // Keep the positions and the distance along the curve exactly as the board reads them.
+    const start = r * cols * 4;
+    for (const [table, channel] of [[a, 3], [b, 0], [b, 1], [b, 3]] as const) {
+      for (let i = 0; i < cols; i++) row[i] = table[start + i * 4 + channel];
+      for (let i = 1; i < cols - 1; i++) {
+        table[start + i * 4 + channel] = .25 * (row[i - 1] + row[i + 1]) + .5 * row[i];
+      }
+    }
   }
   return { cols, a, b, tip, crest };
 }
