@@ -42,7 +42,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 | 01:53 | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.4 | 6 |  | the crossing is black until the centre's new light has come; stones of the pavement larger than theirs; the window bars cross, theirs go straight up |
 | town gas station | `town-gas.jpg` | town-4 | 8.2 | 7 |  | its slabs greyer and the shop's walls cleaner since 1:55 (new light to come); trunks paler than theirs; the parked car mirrors the sky under the roof |
-| town police, by the square | `town-police.jpg` | town-4 | 8.2 | 5 |  | the slabs are three times as large as the pavers beside them; window frames brighter red than the photograph's; nobody walks there close to |
+| town police, by the square | `town-police.jpg` | town-4 | 8.2 | 5 | 02:06 | the slabs are three times as large as the pavers beside them; window frames brighter red than the photograph's; nobody walks there close to |
 | town park | `town-park.jpg` | town-4 | 8.4 | 7 |  | hibiscus in flower, ixoras of single small stars and sago palms along the west side since 2:00; no spots of shade on the paving (the sun comes from the crossing, no place for a tree); the lawn smoother than theirs |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
