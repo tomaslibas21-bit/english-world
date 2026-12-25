@@ -53,6 +53,10 @@ export function sheet(k = 1): THREE.Texture {
     x.fillText("MAIL",w/2,112);
     x.font=`800 31px ${FONT}`; x.fillText("MAPLE HARBOR",w/2,150);
   });
+  // Raised letters for the sidewall, in the space below the badge.
+  x.save(); x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `700 18px ${FONT}`;
+  ["185/65 R15", "215/70 R16", "245/70 R19", "RADIAL"].forEach((t, i) => x.fillText(t, 64, 150 + 30 * i, 116));
+  x.restore();
   put("sign",(w,h)=>{
     const g=x.createLinearGradient(0,0,0,h);
     g.addColorStop(0,"#fff4c0"); g.addColorStop(.4,"#ffcf55"); g.addColorStop(1,"#e69923");
