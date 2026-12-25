@@ -51,7 +51,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
 | room station | `room-station.jpg` | review-14 | 8.4 | 7 | | the suitcase in front is still a smooth box, the photograph's is cloth with pockets; patches of sun larger than theirs |
-| room museum | `room-museum.jpg` | review-14 | 8.4 | 7 |  | light blue shimmer on the floor by the stairs; the bowl is newer than on the photograph; visitors a little stiff |
+| room museum | `room-museum.jpg` | review-14 | 8.5 | 8 | | seen with the light of 3:00, the new one has to arrive; the shell trumpet is a plain spindle; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.3 | 5 |  | seen at 1:55 with everybody there: canopy, slabs and spots of sun stand beside the photograph; nobody sits at the first (red) table's near side |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
