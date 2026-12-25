@@ -40,3 +40,35 @@ Vite 8.3.0, local static output at /, sum of lengths on disk (bytes, no director
 | -87,-10 | 55 / 210727 | 94 / 161130 |
 | -22,25 | 106 / 298846 | 228 / 222282 |
 | 0,-40 | 86 / 279195 | 217 / 232436 |
+
+## Publishing the game
+
+- Trial code was still published with the switch off. A run-time decision in style.ts kept it from executing, but dynamic imports remained reachable to Vite. At b36f432e5 enabling all trial styles adds only about 1.5 KB to the build. src/main.tsx, game/Game.ts, road/view.ts and sea/view.ts now put the build switch at each import site. state/store.ts ignores a private VITE_DEFAULT_STYLE when trials are disabled (otherwise even a fresh phone's Light default can change). game/road/entry.ts keeps the dev-only URL out of the build.
+- The other game's pictures and speech sets came from Vite's unconditional copy of public/. Extended the existing scenes filter in vite.config.ts. Select the same voice folder as content/voices.ts, keep the common road skies and shared stickers. The default local test uses v2 for English. These are publication changes, with no change to how the game loads speech. Keep licences.
+- Rebuilt both editions with VITE_WORLD_STYLES unset and with it set to 1. check_dist passed all four. Intermediate byte counts after pruning, including the shared real/ only in trial builds.
+
+| tree | es off | es styles | en off | en styles |
+| --- | ---: | ---: | ---: | ---: |
+| after pruning | 128682357 | 200678466 | 49125792 | 121120066 |
+
+## First visit
+
+Fresh local Chromium, 430×932 at 3× or 1440×810 at 1×. Woman, 3D town, allow about 9 s on title, Go, skip flight, wait through first 25 s in airport. b36f432e5 with loads.mjs instrumentation, software graphics (draw calls suppressed for the download runs, simpler shaders in some runs). These are byte measurements only. Count each URL once as in loads, include index.html, gzip level 7 for text, raw lengths otherwise. No headers. The server allows 20 min reuse. Concurrent background work makes the split between stages variable.
+
+| cumulative bytes | title | flight begins | airport | +25 s |
+| --- | ---: | ---: | ---: | ---: |
+| es phone | 4338314 | 8997935 | 11557748 | 11840600 |
+| en phone | 4450248 | 8468226 | 10434328 | 10800201 |
+| es computer | 3556617 | 13961824 | 18482969 | 19226812 |
+| en computer | 6171025 | 12073008 | 16968707 | 17756032 |
+| es phone, slow | 1283193 | 9864565 | 12867013 | 13149865 |
+
+- 221 URLs by the first Spanish phone landing, including 113 under /real/. All 61 .bin files have gzip headers, including fleet and town collision. WebP, WOFF2 and the other media arrive as files. Do serve text compressed. The two Spanish voice lists alone cost 1,564,945 bytes even compressed. Voice setup starts immediately and can be needed by the first line. No change to voice data.
+- The hashed /assets/ filenames can be cached across visits. /real/ (including the shaders, light, people and room data), /loading.css and /audio-es/*.json keep their addresses when their contents change. Revalidate those at deployment, or version the containing game address together. A long immutable cache on them can pair new geometry with old light.
+- In the Spanish computer trace the same three worker scripts were requested 2, 4 and 2 times (291031, 131112 and 12751 encoded bytes respectively), veil/cafe.webp twice. Second page resource timings showed zero transfer. cast.bin and the bold Nunito font also recur in request logs. A second request is not always a second body on the wire. Worker-internal transfers aren't all in window.performance. Ahead-of-time loading in real/ui/ahead.ts relies on a working cache.
+- Slow run used 400 ms and 125000 bytes/s in Chromium on the page. It reached passport control with a Cinematic camera. The fleet pack was aborted after 3 s, then all ten original car models were requested (709687 bytes). A longer flight also brought in extra street people and window views. Time spent rendering here is not a prediction for a phone.
+
+## Broken line, original game
+
+- On the first request for Game-*.js a 404 during preparation still allowed a second request and a Cinematic landing. A 500 for veil-*.js led to the startup alert. Retry requested it again and reached the flight. The landing probe timed out there with the skip control still present. A single status-200 HTML response for clouds-s.webp let the learner enter the airport, but permanently in Blocks for that visit. No second request. First-response 404s or HTML on all reached real/*.webp likewise fell back to Blocks. Cutting each requested real/*.bin in half on first receipt still reached the airport with the new camera, with warnings for missing people.
+- tools/real/bad_line.mjs can give each matching pathname one bad reply (including a retry with a changed query) or throttle the page. Use a static build at / with GAME_PORT and DIR. Playwright routing disables the usual HTTP cache, so use the ordinary loads run for the size.
