@@ -43,7 +43,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town street with the pink car | `town-car.jpg` | town-4 | 8.5 | 6 |  | new light seen at 3:06, nothing black any more; stones of the pavement larger than theirs; the window bars cross, theirs go straight up |
 | town gas station | `town-gas.jpg` | town-4 | 8.4 | 8 |  | pavers and lane a tenth darker than theirs (the east's new light has to come); trunks still a little pale; the airport's wall behind yellower than theirs |
 | town police, by the square | `town-police.jpg` | town-4 | 8.5 | 6 |  | new light seen at 3:06; the bed's edge is cement, theirs brick; the bark of the tree in front smoother than theirs; nobody walks there close by |
-| town park | `town-park.jpg` | town-4 | 8.4 | 7 | 02:46 | hibiscus in flower, ixoras of single small stars and sago palms along the west side since 2:00; no spots of shade on the paving (the sun comes from the crossing, no place for a tree); the lawn smoother than theirs |
+| town park | `town-park.jpg` | town-4 | 8.4 | 7 |  | fewer small flowers in front than theirs; no broken shade on the paving; clouds near the horizon where theirs is clear blue |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 | 03:09 | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 | 03:08 | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
 | ruins |  | cenote, first-minutes | 8.3 | 4 |  | on phones the lawn is plain from 12 m on; the courses of the castillo a little too regular; sea grapes near the stela with rather large leaves |
