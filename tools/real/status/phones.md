@@ -94,7 +94,7 @@ All places of `town_shots.mjs` with everybody in them and their live shade, with
 | clinic | 213 | 92 | 366 | 191 |
 
 In the game itself, with the learner (built, `heavy_rooms.mjs --blind`): square sideways 446, bandstand 451, side street 264, avenue 326, avenida Juárez by the museum 407 (it was 568 without its shade); upright square 331 (475 before), bandstand 341 (545), side street 192 (355), avenue 227 (431).
-Lotería upright 325 (570 on the same page before; 533 in the game). Rooms sideways: café 366, Lucía's 372; all rooms upright 73 to 301 (measured 1:20). The other rooms sideways have not been counted: the machine had no more room for it.
+Lotería at 3:46: upright 342 (570 on the same page before; 533 in the game), sideways 382. Rooms sideways: café 366, Lucía's 372, market 360; all rooms upright 73 to 301 (measured 1:20). The other rooms sideways have not been counted: the machine had no more room for it.
 
 How
 - `squares.ts`: each large piece of the town knows its squares of 12 m (small things: 6 m). Of a piece only those squares go to the card that are in the picture and don't lie wholly behind a closed house (`bodies()` in `town/plan.ts`, exact: from one point a house hides a bulging room, so the eight corners of a square tell),
