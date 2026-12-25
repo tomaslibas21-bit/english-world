@@ -4,7 +4,7 @@
 // and puts this file, with the two lists below, into index.html.
 (() => {
   const PACKS = /*PACKS*/{};  // pack -> { folder: "file file file" }
-  const START = /*START*/{};  // what the game needs right after the title page: { both: [...], pc: [...], phone: [...] }
+  const START = /*START*/{};  // what the game needs right after the title page: { both: [...], pc: [...], phone: [...], then: the same once more, for what can come a little later }
   const TYPES = { webp: "image/webp", png: "image/png", mp3: "audio/mpeg", bin: "application/octet-stream", glb: "model/gltf-binary" };
   const here = new URL("./", document.baseURI).href, phone = matchMedia("(pointer: coarse)").matches; // (the game tells phones apart the same way)
   const packOf = new Map(), files = new Map(), pictures = new Map(), opening = new Map(), used = new Map(), held = new Set();
@@ -171,13 +171,15 @@
   // the game's links into the course (its songs, books, guide) lead nowhere from here
   addEventListener("click", (e) => { const a = e.target.closest?.("a[href]"); if (a && a.origin === location.origin && !a.href.startsWith(here)) { e.preventDefault(); tell("This link leads into the course; it doesn't work from this page.", 4000); } }, true);
 
-  // ---- while one fills in the title page, what comes next is already on its way
-  addEventListener("load", () => setTimeout(() => {
-    for (const path of [...(START.both ?? []), ...(START[phone ? "phone" : "pc"] ?? [])]) {
-      if (packOf.has(path)) void open(packOf.get(path)).catch(() => 0);
-      else if (path.endsWith(".js") && !path.includes("worker")) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = here + path; document.head.append(l); }
-      else void realFetch(here + path, { priority: "low" }).then((r) => r.body.pipeTo(new WritableStream())).catch(() => 0); // (read to its end, not kept: it lies in the browser's store then; a worker's code, too, which this page itself never runs)
-    }
+  // ---- while one fills in the title page, what comes next is already on its way: what the flight waits for, and when that is here, what the airport needs. (Not for whoever saves data: then it all comes when it is needed.)
+  const fetchAhead = (path) => {
+    if (packOf.has(path)) return open(packOf.get(path));
+    if (path.endsWith(".js") && !path.includes("worker")) return new Promise((ok) => { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = here + path; l.onload = l.onerror = ok; document.head.append(l); });
+    return realFetch(here + path, { priority: "low" }).then((r) => r.body.pipeTo(new WritableStream())); // (read to its end, not kept: it lies in the browser's store then; a worker's code, too, which this page itself never runs)
+  };
+  addEventListener("load", () => setTimeout(async () => {
+    if (navigator.connection?.saveData) return;
+    for (const part of [START, START.then]) await Promise.all([...(part?.both ?? []), ...(part?.[phone ? "phone" : "pc"] ?? [])].map((path) => fetchAhead(path).catch(() => 0)));
   }, 400));
   window.__packs = { packOf, files, used }; // (to look inside)
 

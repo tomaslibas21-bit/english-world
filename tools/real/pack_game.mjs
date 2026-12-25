@@ -36,14 +36,14 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   // what is new since these rules were written: one pack for each folder and kind of device (look whether that suits it: is it asked for with fetch or as a picture? all of it at once?)
   [/^(.*?)\/?[^/]+$/, (m) => { fresh.add(m[1] || "."); return `new/${(m[1] || "top").replace(/\//g, "-")}-${tier(m.input)}`; }, 1.5 * MB],
 ];
-// What the flight waits for (from a list of requests with this list emptied: what is asked for before it begins): it comes down while the title page is still being filled in.
-// What the airport needs besides comes during the flight.
+// What comes down while the title page is still being filled in: first what the flight waits for (from a list of requests with this list emptied: what is asked for before it begins),
+// and when that is here, `then`: what the airport and the first talk need. (The flight waits for none of the second part, 25 December in the evening; the game asks for all of it by itself, later.)
 const START = {
-  code: "Game cinematic veil seat shore characters world ads-pc rooms-1 cast carModelLoader GLTFLoader talks-s65 talks-s62 talks-s69 life animals airs wheels".split(" "), // (and whatever these import)
-  both: ["assets/pc-fleet.bin", "real/places/airport.webp", "assets/cast-worker.js", "assets/sound-worker.js",
-    "real/rigo.bin", "real/folk.bin", "real/hero-man.bin", "real/cast/cast.bin", "real/rooms/airport-f.webp", "real/field.webp", "real/field-side.webp", "real/cast/diaz-face.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
-  pc: ["real/shaders.bin" /* (the graphics card's programs, made behind the title page: shaders/prewarm.ts) */, "real/veil/sea.webp", "real/cars/bus.bin", "real/folk-skin.webp", "real/folk-marks.webp", "real/rooms/airport.webp", "real/photos.webp", "real/cast/skin.webp", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp", "real/veil/avenue-w.webp", "real/life.bin", "sfx/birds.mp3"],
-  phone: ["real/shaders-s.bin", "real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/folk-skin-s.webp", "real/folk-marks-s.webp", "real/rooms/airport-s.webp", "real/photos-s.webp", "real/cast/skin-s.webp", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp", "real/life-s.bin"],
+  code: "Game cinematic veil seat shore characters world ads-pc carModelLoader GLTFLoader talks-s65 life animals airs wheels chase mode5 wheel-kit".split(" "), // (and whatever these import)
+  both: ["assets/pc-fleet.bin", "real/places/airport.webp", "assets/cast-worker.js", "real/rigo.bin", "real/folk.bin", "real/hero-man.bin", "real/field.webp", "real/field-side.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
+  pc: ["real/shaders.bin" /* (the graphics card's programs, made behind the title page: shaders/prewarm.ts) */, "real/veil/sea.webp", "real/cars/bus.bin", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp", "real/life.bin", "sfx/birds.mp3"],
+  phone: ["real/shaders-s.bin", "real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp", "real/life-s.bin"],
+  then: { code: "rooms-1 cast".split(" "), both: ["real/cast/cast.bin", "real/cast/diaz-face.webp", "assets/sound-worker.js", "real/rooms/airport-f.webp"], pc: ["real/rooms/airport.webp", "real/cast/skin.webp", "real/photos.webp"], phone: ["real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/photos-s.webp"] },
 };
 
 const all = []; (function walk(d) { for (const e of fs.readdirSync(path.join(BUILT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else if (!e.name.startsWith(".")) all.push(p); } })(""); all.sort();
@@ -69,9 +69,11 @@ for (const [name, q] of packs) {
 }
 
 // index.html: its own title, what the page is, and the helper before everything else
-const have = new Set(all), { code, ...ahead } = START, todo = code.map((n) => `assets/${n}.js`), pieces = new Set();
-while (todo.length) { const p = todo.shift(); if (pieces.has(p) || p === "assets/index.js") continue; pieces.add(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
-ahead.both.push(...pieces); const start = Object.fromEntries(Object.entries(ahead).map(([k, l]) => [k, l.filter((p) => { if (!have.has(p)) console.log("START names a file that isn't there:", p); return have.has(p); })]));
+const have = new Set(all), pieces = new Set(["assets/index.js"]);
+const listed = ({ code, then, ...ahead }) => {
+  const todo = code.map((n) => `assets/${n}.js`), mine = []; while (todo.length) { const p = todo.shift(); if (pieces.has(p)) continue; pieces.add(p); mine.push(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
+  const l = Object.fromEntries(Object.entries({ ...ahead, both: [...ahead.both, ...mine] }).map(([k, l]) => [k, l.filter((p) => { if (!have.has(p)) console.log("START names a file that isn't there:", p); return have.has(p); })])); return then ? { ...l, then: listed(then) } : l;
+}, start = listed(START);
 const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
 const about = "Puerto Colibrí is a game for learning Spanish: a small Mexican beach town in warm afternoon light that one walks through as in an open-world adventure game. One lands at the airport, talks with officers, café owners and neighbours in Spanish, and does errands for them. There are small games too: billiards, a shift as a barista, surfing. This page shows the town in its new, realistic look.";
 let html = read("index.html").toString("utf8"); const change = (a, b) => { if (!html.match(a)) throw new Error(`index.html has no ${a}`); html = html.replace(a, b); };
