@@ -3,7 +3,7 @@
 // (surfaces.ts there says how); added to the common list, so only who comes here has them made.
 import { SURFACES } from "../surfaces";
 
-export const WEST_SURFACES = ["limestone", "hewn", "karst", "litter", "sascab"] as const;
+export const WEST_SURFACES = ["limestone", "hewn", "litter", "sascab"] as const;
 Object.assign(SURFACES, {
   // pitted grey rock: beds that run level, holes the water has eaten, sharp little ridges, pale where it broke
   limestone: { s: 4.2, d: 0.05, big: true, glsl: `
