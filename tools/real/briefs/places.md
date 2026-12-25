@@ -57,7 +57,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
 | town pier | `town-pier.jpg` | town-4 | 8.5 | 8 |  | dark smudges on the white walls until the new light is there (shapes from 2:26); the people's hair is a smooth cap; the cloud behind the roof larger than the photograph's |
 | town lighthouse, beach |  | town-4 | 8.4 | 6 |  | under the round roofs the rafters lie on a plain sheet of straw; the hotels far off are blocks; no photograph to compare with |
-| cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
+| cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 | 02:47 | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 7 |  | colours checked at 1:16; the table's wood more orange than on the photograph; the light on the floor lies in the middle, theirs at the left |
 | room hotel | `room-hotel.jpg` | review-14 | 8.4 | 7 |  | colours checked at 1:16; the floor mirrors the windows less; the hat and the tray with glasses are missing on the round table |
 | room airport | `room-airport.jpg` | review-14 | 8.3 | 6 |  | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
