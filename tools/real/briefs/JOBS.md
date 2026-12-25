@@ -118,5 +118,5 @@ write `done` and the time. When none of the others is free: the last line, which
 | Small games 7: billiards: cue and rest whole at all times, an opponent who lives | `review-29.md` C | done, 25 Dec 03:08 |
 | Leaves and paper flags that don't glitter from the air | `review-29.md` F | done, 25 Dec 3:17: flags and trees; open: the palms' leaflets still sparkle a little at 30 to 45 m (NEWS) |
 | Museum, market floor, the grotto's waterfall | `review-29.md` G | done, 25 Dec 03:15 (the market's new shapes are the other chat's) |
-| Gym: jumping jacks and squats from recorded people | `review-29.md` B | both in, 25 Dec 4:42 (Movement 8); the breath between the sets follows |
+| Gym: jumping jacks and squats from recorded people | `review-29.md` B | done, 25 Dec 4:54 (Movement 8: `status/movement-8.md` 16 and 17) |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
