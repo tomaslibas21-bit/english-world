@@ -33,7 +33,7 @@ made from the game by `old_rooms.mjs`) and must stay to the centimetre: people w
   take the game's own words (`sign("…")`, `boardText("…")`: see `src/editions/es/game/world/theme.ts`), in correct Spanish; pictures are made up.
 - **Light**: `R.lamp(place, power, colour)` for every lamp one sees (a pendant brings its own); daylight comes through the openings by
   itself. Aim: bright and friendly by day, sun on the floor where the sun can reach, warm lamps as accents, dark only where it is dark.
-- **What stands in the way** besides the plan: `R.solids.push([x0, z0, x1, z1])`; inner walls that keep the camera out: `R.tall`.
+- **What stands in the way** besides the plan: `R.solids.push([x0, z0, x1, z1])`; inner walls that keep the camera out: `R.tall`. Cupboards, machines and stalls keep it out by themselves (`rooms/tall.json`: `tools/real/tall_things.ts`, anew after every change of a room, 20 s), what is narrower is cut open for it (`view.ts` `loose`).
 - **Guests**: `people` (like `town/people.ts`), else the game's own guests get townspeople by themselves. Those one talks to: `guests.ts` STAND, until
   `cast.ts` has them.
 

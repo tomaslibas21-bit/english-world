@@ -17,7 +17,8 @@ import { goodsSheet } from "./goods";
 import OPEN from "./exposure.json"; // (how much further the eye opens in each room than its own say: tools/real/expose.mjs measures it)
 import { photosReady } from "./photos";
 import { PARK, SEA } from "./park";
-import WHITE from "./white.json"; import SUNS from "./sun.json"; // (how far it gets used to the yellow of the light there: the same program)
+import WHITE from "./white.json";
+import TALL from "./tall.json"; import SUNS from "./sun.json"; // (how far it gets used to the yellow of the light there: the same program)
 import plans from "./plans.json";
 import { Block } from "./block";
 import { RoomSet, type RoomSpec, type Side } from "./set";
@@ -97,32 +98,53 @@ function viewMaterial(tex: THREE.Texture | null, s: Side, w: number, d: number, 
 }
 
 const pq = new THREE.Vector3();
+/** Boxes as plain numbers: x0, z0, x1, z1, from, up to. */
+const flat = (B: number[][], h: number) => Float64Array.from(B.flatMap((q) => [q[0], q[1], q[2], q[3], q[5] ?? -1, q[4] ?? h]));
+let into = 0, out1 = 1;
+/** Where the way from o by d comes into box `i` (`m` wider all round) and where it leaves it, 0 to 1. (Written out: it is asked thousands of times a picture.) */
+function meets(B: Float64Array, i: number, m: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number): boolean {
+  let t0 = 0, t1 = 1, u = 0, v = 0, k = 0; const lo0 = B[i] - m, hi0 = B[i + 2] + m, lo1 = B[i + 1] - m, hi1 = B[i + 3] + m, lo2 = B[i + 4] - m, hi2 = B[i + 5] + m;
+  if (dx < 1e-6 && dx > -1e-6) { if (ox < lo0 || ox > hi0) return false; } else { u = (lo0 - ox) / dx; v = (hi0 - ox) / dx; if (u > v) { k = u; u = v; v = k; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; }
+  if (dz < 1e-6 && dz > -1e-6) { if (oz < lo1 || oz > hi1) return false; } else { u = (lo1 - oz) / dz; v = (hi1 - oz) / dz; if (u > v) { k = u; u = v; v = k; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; }
+  if (dy < 1e-6 && dy > -1e-6) { if (oy < lo2 || oy > hi2) return false; } else { u = (lo2 - oy) / dy; v = (hi2 - oy) / dy; if (u > v) { k = u; u = v; v = k; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; }
+  into = t0; out1 = t1; return true;
+}
+/** How far from the lens at `p` the boxes end that stand between it and the learner, who is a little to the left of `a` (`to`: by how much each time, aside and up). */
+function behind(p: THREE.Vector3, a: THREE.Vector3, yaw: number, B: Float64Array, to: readonly number[]) {
+  let n = 0; if (!B.length) return 0; const S = Math.sin(yaw), C = Math.cos(yaw); for (let j = 0; j < to.length; j += 2) { const dx = a.x + C * to[j] - p.x, dy = a.y + to[j + 1] - p.y, dz = a.z - S * to[j] - p.z, l = Math.hypot(dx, dy, dz); for (let i = 0; i < B.length; i += 6) if (meets(B, i, 0, p.x, p.y, p.z, dx, dy, dz) && into < out1) n = Math.max(n, out1 * l + 0.06); } return n;
+}
+const HEAD_TO_KNEE = [0, 0, 0.4, 0.1, 0.4, -1.2, 0.65, -0.5] as const, HEAD_TO_CHEST = [0, 0, 0.4, 0.05, 0.4, -0.4] as const;
 /** Walls, furniture and people in a room, for whoever walks there and for the camera behind them. */
-export function roomGround(P: Plan, h: number, more: number[][], tall: number[][], people: () => { x: number; z: number; r: number }[] = () => []): Ground {
-  const boxes = [...P.boxes.map((b) => b.slice(0, 4) as number[]), ...more], out = (p: THREE.Vector3, x: number, z: number, q: number) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < q && d > 1e-4) { p.x = x + (dx / d) * q; p.z = z + (dz / d) * q; } }, M = 0.22, solid = [[-P.w / 2 + M, P.w / 2 - M, -P.d / 2 + M, P.d / 2 - M]];
+export function roomGround(P: Plan, h: number, more: number[][], walls: number[][], people: () => { x: number; z: number; r: number }[] = () => [], /** cupboards, machines, stalls (tall.json) */ wide: number[][] = []): Ground {
+  const WALLS = flat(walls, h), WIDE = flat(wide, h), boxes = [...P.boxes.map((b) => b.slice(0, 4) as number[]), ...more], out = (p: THREE.Vector3, x: number, z: number, q: number) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < q && d > 1e-4) { p.x = x + (dx / d) * q; p.z = z + (dz / d) * q; } }, M = 0.22;
   return { height: () => 0,
     resolve(p, r) { for (let n = 0; n < 3; n++) { for (const b of boxes) { const nx = Math.max(b[0], Math.min(p.x, b[2])), nz = Math.max(b[1], Math.min(p.z, b[3])), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-4) { p.x = nx + (dx / d) * r; p.z = nz + (dz / d) * r; } else { const e = [p.x - b[0], b[2] - p.x, p.z - b[1], b[3] - p.z], m = Math.min(...e); if (m === e[0]) p.x = b[0] - r; else if (m === e[1]) p.x = b[2] + r; else if (m === e[2]) p.z = b[1] - r; else p.z = b[3] + r; } } for (const c of P.rounds) out(p, c[0], c[1], c[2] + r); for (const c of people()) out(p, c.x, c.z, c.r + r); } },
+    open(a, b) { return within(a, b.x - a.x, b.y - a.y, b.z - a.z, inside(a, b), WALLS); },
     free(a, b) { // (the camera stays inside the four walls, under the ceiling, and on this side of the walls within)
-      let t = 1; const D = [b.x - a.x, b.y - a.y, b.z - a.z]; const [x0, x1, z0, z1] = solid[0], lim = (o: number, d: number, lo: number, hi: number) => { if (d > 1e-6) t = Math.min(t, Math.max(0, (hi - o) / d)); else if (d < -1e-6) t = Math.min(t, Math.max(0, (lo - o) / d)); }; lim(a.x, D[0], x0, x1); lim(a.z, D[2], z0, z1); lim(a.y, D[1], 0.15, h - 0.25); return within(a, D, t); },
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; return within(a, dx, dy, dz, within(a, dx, dy, dz, inside(a, b), WALLS), WIDE); },
     past(a, b, yaw, pitch, w, u) {
-      const t0 = this.free(a, b), D = [b.x - a.x, b.y - a.y, b.z - a.z], long = Math.hypot(...D), top = D[1] > 1e-6 ? Math.min(1, Math.max(0, (h - 0.25 - a.y) / D[1])) : 1; if (t0 >= top - 1e-3) return t0;
-      // (as far back as its picture still shows nothing but the room through the wall, and the walls within can be left out as well: the farthest place that will do, found finely enough to move smoothly)
-      const ok = (t: number) => { pq.set(a.x + D[0] * t, a.y + D[1] * t, a.z + D[2] * t); const n = this.cut!(pq, yaw, pitch, w, u); return n >= 0 && (n === 0 || n < t * long - 0.38) && this.hide!(pq, a, yaw) < t * long - 0.38; }; if (ok(top)) return top;
-      const N = 16; for (let i = N - 1; i >= 0; i--) { let lo = t0 + ((top - t0) * i) / N, hi = t0 + ((top - t0) * (i + 1)) / N; if (i && !ok(lo)) continue; for (let j = 0; j < 5; j++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; } return lo; } return t0; },
-    hide(p, a, yaw) { // (how far from the lens the walls within end that stand between it and the learner, who is a little to the left of `a`)
-      let n = 0; const S = Math.sin(yaw), C = Math.cos(yaw); for (const [o, y] of [[0, 0], [0.4, 0.1], [0.4, -1.2], [0.65, -0.5]]) { const d = [a.x + C * o - p.x, a.y + y - p.y, a.z - S * o - p.z], l = Math.hypot(...d); for (const q of tall) { let t0 = 0, t1 = 1, hit = true; for (const [c, e, lo, hi] of [[p.x, d[0], q[0], q[2]], [p.z, d[2], q[1], q[3]], [p.y, d[1], -1, q[4] ?? h]]) { if (Math.abs(e) < 1e-6) { if (c < lo || c > hi) { hit = false; break; } continue; } let f = (lo - c) / e, g = (hi - c) / e; if (f > g) [f, g] = [g, f]; t0 = Math.max(t0, f); t1 = Math.min(t1, g); } if (hit && t0 < t1) n = Math.max(n, t1 * l + 0.06); } } return n; },
-    cut(p, yaw, pitch, w, u) { // (0: inside; below 0: something beyond the room would be in the picture. Else the picture begins where all its four corners are inside, for then all of it is)
-      const X = P.w / 2 - 0.02, Z = P.d / 2 - 0.02, ex = Math.abs(p.x) - X, ez = Math.abs(p.z) - Z; if (ex <= 0 && ez <= 0) return 0; const S = Math.sin(yaw), C = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), mx = Math.min(0.3, 1.2 * Math.max(0, ex)), mz = Math.min(0.3, 1.2 * Math.max(0, ez)); /* (what hangs on the wall goes with it) */ let far = 0, end = 6;
+      const t0 = this.free(a, b), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, long = Math.hypot(dx, dy, dz), top = dy > 1e-6 ? Math.min(1, Math.max(0, (h - 0.25 - a.y) / dy)) : 1, N = 16;
+      // (1: its picture shows nothing but the room, and whatever stands within can be left out; 0: not; -1: not, because of a cupboard or the like)
+      const at = (t: number, all: boolean) => { pq.set(a.x + dx * t, a.y + dy * t, a.z + dz * t); const g = all ? this.pass!(pq, a, yaw) : 0, k = Math.max(this.hide!(pq, a, yaw), g), n = this.cut!(pq, yaw, pitch, w, u, k && k + 0.08); return n >= 0 && (n === 0 || n < t * long - 0.38) ? 1 : g ? -1 : 0; }, finer = (lo: number, hi: number, all: boolean) => { for (let j = 0; j < 5; j++) { const m = (lo + hi) / 2; if (at(m, all) === 1) lo = m; else hi = m; } return lo; };
+      // (nothing is in the way, but they themselves may stand behind a wall's end; leaving that out must not cost the floor before the lens: then a little nearer)
+      if (t0 >= top - 1e-3) { if (at(top, false) === 1) return t0; for (let i = N - 1; i > N / 2; i--) if (at((top * i) / N, false) === 1) return finer((top * i) / N, (top * (i + 1)) / N, false); return t0; }
+      // (as far back as will do, found finely enough to move smoothly. A wall within may lie in between; a cupboard not, for the arm grows slowly and would stop inside it)
+      let best = 0; for (let i = 1; i <= N; i++) { const q = at(t0 + ((top - t0) * i) / N, true); if (q === 1) best = i; else if (q < 0) break; } return best === N ? top : finer(t0 + ((top - t0) * best) / N, t0 + ((top - t0) * (best + 1)) / N, true); },
+    hide(p, a, yaw) { return behind(p, a, yaw, WALLS, HEAD_TO_KNEE); },
+    pass(p, a, yaw) { return behind(p, a, yaw, WIDE, HEAD_TO_CHEST); }, // (whose legs alone are behind a cupboard may stay there)
+    cut(p, yaw, pitch, w, u, least = 0) { // (0: inside; below 0: something beyond the room would be in the picture. Else the picture begins where all its four corners are inside, for then all of it is; `least`: not before that, because of something within)
+      const X = P.w / 2 - 0.02, Z = P.d / 2 - 0.02, ex = Math.abs(p.x) - X, ez = Math.abs(p.z) - Z; if (ex <= 0 && ez <= 0 && !least) return 0; const S = Math.sin(yaw), C = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), mx = Math.min(0.3, 1.2 * Math.max(0, ex)), mz = Math.min(0.3, 1.2 * Math.max(0, ez)); /* (what hangs on the wall goes with it) */ let far = least, end = 6;
       for (const i of [-1, 1]) for (const j of [-1, 1]) for (const [o, d, lo, hi] of [[p.x, S * cp - C * w * i + S * sp * u * j, p.x < 0 ? mx - X : -X, p.x > 0 ? X - mx : X], [p.z, C * cp + S * w * i + C * sp * u * j, p.z < 0 ? mz - Z : -Z, p.z > 0 ? Z - mz : Z], [p.y, -sp + cp * u * j, 0.02, h - 0.04]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) return -1; continue; } const a = (lo - o) / d, b = (hi - o) / d; far = Math.max(far, Math.min(a, b)); end = Math.min(end, Math.max(a, b)); } return far <= end ? Math.max(far, 1e-3) : -1; } };
-  // (the walls within)
-  function within(a: THREE.Vector3, D: number[], t: number) { for (const q of tall) { let t0 = 0, t1 = 1, hit = true; for (const [o, d, lo, hi] of [[a.x, D[0], q[0] - 0.12, q[2] + 0.12], [a.z, D[2], q[1] - 0.12, q[3] + 0.12], [a.y, D[1], -1, (q[4] ?? h) + 0.1]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { hit = false; break; } continue; } let u = (lo - o) / d, v = (hi - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } if (hit && t0 <= t1 && t0 > 0 && t0 < t) t = t0; } return t; }
+  // (the four walls and the ceiling; then what stands within)
+  function inside(a: THREE.Vector3, b: THREE.Vector3) { let t = 1; const X = P.w / 2 - M, Z = P.d / 2 - M, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; if (dx > 1e-6) t = Math.min(t, Math.max(0, (X - a.x) / dx)); else if (dx < -1e-6) t = Math.min(t, Math.max(0, (-X - a.x) / dx)); if (dz > 1e-6) t = Math.min(t, Math.max(0, (Z - a.z) / dz)); else if (dz < -1e-6) t = Math.min(t, Math.max(0, (-Z - a.z) / dz)); if (dy > 1e-6) t = Math.min(t, Math.max(0, (h - 0.25 - a.y) / dy)); else if (dy < -1e-6) t = Math.min(t, Math.max(0, (0.15 - a.y) / dy)); return t; }
+  function within(a: THREE.Vector3, dx: number, dy: number, dz: number, t: number, B: Float64Array) { for (let i = 0; i < B.length; i += 6) if (meets(B, i, 0.12, a.x, a.y, a.z, dx, dy, dz) && into > 0 && into < t) t = into; return t; }
 }
 
 /** How much brighter the street is in what shines than one sees it through the glass: a window in the floor, in a varnished table, in a bottle. */
 const MIRRORED = 3.2;
 export { breath, warm } from "../shaders/warm";
 /** The shapes alone, as they are baked (tools/real/room_bake.py) and drawn. */
-export function buildRoom(spec: RoomSpec): RoomSet { const P = PLANS[spec.id], R = new RoomSet(spec, P.w, P.d); spec.build(R); return R; }
+export function buildRoom(spec: RoomSpec): RoomSet { const P = PLANS[spec.id], R = new RoomSet(spec, P.w, P.d); spec.build(R); /* (cupboards, machines, stalls: worked out from the shapes, tools/real/tall_things.ts) */ R.wide.push(...((TALL as Record<string, number[][]>)[spec.id] ?? [])); return R; }
 export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec: RoomSpec, A: RoomAssets, time: { value: number }): Promise<RoomStage> {
   const asked = import.meta.env.DEV ? new URLSearchParams(location.search) : null, eye0 = (spec.exposure ?? EXPOSURE) * +(asked?.get("ev") ?? (OPEN as Record<string, number>)[spec.id] ?? 1);
   /* (in small steps: one may be walking up to the door) */ const pc = tier === "pc", P = PLANS[spec.id], set = buildRoom(spec), S = spec.size ?? 1024, { k, h, w, d } = set, sides = (Object.keys(spec.views ?? { front: 14 }) as Side[]); await breath(); const pack = k.pack(S), names = new Set(k.pieces.map((p) => p.mat));
@@ -146,7 +168,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera());
   const cube = new THREE.WebGLCubeRenderTarget(C, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.05, 60, cube); eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; await bits(pc ? lookRound(renderer, scene, eye, true) : glancing(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view"))); bright.value = 1; scene.remove(eye); await breath(); renderer.toneMapping = THREE.NoToneMapping; const env = pm.fromCubemap(cube.texture); renderer.toneMapping = curve; first.dispose(); scene.environment = env.texture; cube.dispose(); pm.dispose(); sh.needsUpdate = true;
   const people: { at: { x: number; z: number }[] } = { at: [] }, F: Field | null = field ? { map: field, at: new THREE.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) } : null, K = Math.PI * ROOM_LIGHT * (field ? level(field, eye0, +(asked?.get("level") ?? LEVEL)) : 1); if (F) { const u = fieldOf(F); u.uFieldK.value = K; u.uFieldSix.value = 1; } let keep: [THREE.Texture, THREE.Vector4, number, number] | null = null;
-  return { id: spec.id, spec, deep: box.deep.value, plan: P, block, set, scene, group, sun: dir, look, field: F, exposure: eye0, open: eye0 / (spec.exposure ?? EXPOSURE), white: +(asked?.get("white") ?? (WHITE as Record<string, number>)[spec.id] ?? 0.4), size: pack.scale, tris, ground: roomGround(P, h, set.solids, set.tall, () => people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))), people,
+  return { id: spec.id, spec, deep: box.deep.value, plan: P, block, set, scene, group, sun: dir, look, field: F, exposure: eye0, open: eye0 / (spec.exposure ?? EXPOSURE), white: +(asked?.get("white") ?? (WHITE as Record<string, number>)[spec.id] ?? 0.4), size: pack.scale, tris, ground: roomGround(P, h, set.solids, set.tall, () => people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 })), set.wide), people,
     settle() { slim(group); }, enter(f) { SUN.copy(dir); if (f && F && !keep) { const u = fieldOf(f); keep = [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value]; u.uField.value = F.map; u.uFieldAt.value = F.at; u.uFieldK.value = K; u.uFieldSix.value = 1; } },
     leave(f) { SUN.copy(TOWN_SUN); if (f && keep) { const u = fieldOf(f); [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value] = keep; keep = null; } },
     update(dt) { for (const [i, b] of blades.entries()) b.rotation.y += (dt * (2.2 + i * 0.35)) / b.scale.x; },

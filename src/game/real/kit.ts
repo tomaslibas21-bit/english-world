@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { SIDE, squared, type Squares } from "./squares";
 import { atOnce } from "./turns";
-import { thin } from "./view";
+import { high, loose, thin } from "./view";
 
 export type V3 = [number, number, number];
 export type RGB = [number, number, number];
@@ -124,6 +124,8 @@ export class Kit {
   opts: PieceOpts = {};
   /** gives its shapes what the materials need for soft edges (`rims`): rooms */
   rims = false;
+  /** a room (how wide, how deep): there more may be cut open for the camera (view.ts `loose`, `high`) */
+  inside: [number, number] | null = null;
   private uvOf(o: PieceOpts, uv: number[], st: number[]) { if (!o.pic) return uv; const [a, b, c, d] = o.pic, q: number[] = []; for (let i = 0; i < st.length; i += 2) { const u = o.rot ? st[i + 1] : st[i], v = o.rot ? 1 - st[i] : st[i + 1]; q.push(a + (c - a) * u, b + (d - b) * v); } return q; }
   /** Everything `fn` adds is moved, turned (about y, radians) and scaled. */
   at(x: number, y: number, z: number, rotY: number, fn: () => void, scale = 1) {
@@ -275,7 +277,7 @@ export class Kit {
       const rim = this.rims && ps.some((p) => p.o.rims) ? new Uint16Array(nv * 4) : null, half = THREE.DataUtils.toHalfFloat;
       const sc = soft ? new Uint8Array(nv * 4) : null, sd = soft ? new Int8Array(nv * 4) : null, sk = soft ? new Uint8Array(nv * 4) : null; let v = 0, i = 0;
       for (const p of ps) {
-        const n = p.pos.length / 3, t0 = p.o.tint ?? [1, 1, 1], up = p.o.lift, t = up ? [t0[0] * up[0], t0[1] * up[1], t0[2] * up[2]] : t0, a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat.startsWith("pane") || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
+        const n = p.pos.length / 3, t0 = p.o.tint ?? [1, 1, 1], up = p.o.lift, t = up ? [t0[0] * up[0], t0[1] * up[1], t0[2] * up[2]] : t0, a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat.startsWith("pane") || p.mat === "glass" || thin(p) || (this.inside && (loose(p) || high(p, ...this.inside))) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
         for (let a = 0; a < n; a++) {
           // (number by number: no small list is made for each point, there are hundreds of thousands and one is walking up to the door)
           for (let c = 0; c < 3; c++) { pos[(v + a) * 3 + c] = p.pos[a * 3 + c]; nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127); }

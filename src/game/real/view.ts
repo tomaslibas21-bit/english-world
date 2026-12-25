@@ -14,6 +14,13 @@ export function broad(p: Piece): boolean {
 }
 /** What may be cut open where it stands between the camera and the learner: posts, rails, ropes, twigs. */
 export const thin = (p: Piece): boolean => !broad(p) && (CUT.has(p.mat) || (p.mat === "cloth" && Math.min(p.w, p.h) < 0.1) || (p.mat === "stucco" && !!post(p)));
+/** In a room everything may be cut open that is no wall and not as wide as a cupboard's side: lamps, posts, door frames, machines on a counter, plants; cloth, pictures and what lies flat overhead always. (The wide ones keep the camera off instead: rooms/tall.json.) */
+const SHELL = new Set(["plaster", "cal", "zellige", "azulejo", "azulejito", "brick", "tabique", "chukum", "caliza", "stucco", "pintura", "boards", "listones", "arenado", "hood", "mark"]), SOFT = new Set(["linen", "petate", "weave", "wool", "trenza", "tule", "crepe", "mimbre", "paper", "pic", "pic-gloss", "pic-lit", "mirror"]);
+export const loose = (p: Piece): boolean => !SHELL.has(p.mat) && !p.mat.startsWith("view-") && (SOFT.has(p.mat) || !broad(p) || shelf(p));
+/** The wide ones that reach over one's head may be cut open, too, for where the camera can't leave them out as a whole; a counter never: it hides nobody; nor what lies flat on one of the room's four walls (`w`, `d`: how wide and deep it is). */
+export const high = (p: Piece, w: number, d: number): boolean => { if (SHELL.has(p.mat) || p.mat.startsWith("view-")) return false; let up = -9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.pos.length; i += 3) { up = Math.max(up, p.pos[i + 1]); x0 = Math.min(x0, p.pos[i]); x1 = Math.max(x1, p.pos[i]); z0 = Math.min(z0, p.pos[i + 2]); z1 = Math.max(z1, p.pos[i + 2]); } return up > 1.45 && x1 > 0.12 - w / 2 && x0 < w / 2 - 0.12 && z1 > 0.12 - d / 2 && z0 < d / 2 - 0.12; };
+/** a broad thing that lies flat above one's eyes: a stall's roof, the top of a rack */
+const shelf = (p: Piece) => { let lo = 1e9, hi = -1e9; for (let i = 1; i < p.pos.length; i += 3) { lo = Math.min(lo, p.pos[i]); hi = Math.max(hi, p.pos[i]); } return lo > 1.4 && hi - lo < 0.35; };
 const CUT = new Set(["steel", "wood", "drift", "trunk", "bark", "stone", "rubber", "gloss"]);
 /** A post, a column or a trunk near where the camera flies: x, z, radius, how high it goes; or null. */
 function post(p: Piece, least = 0.09): [number, number, number, number] | null {

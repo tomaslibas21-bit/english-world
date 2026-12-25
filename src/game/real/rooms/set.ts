@@ -31,10 +31,11 @@ const SHEET = 4096;
 export class RoomSet {
   readonly k = new Kit(); readonly lamps: Lamp[] = []; readonly pics: { x: number; y: number; w: number; h: number; draw: Draw }[] = []; readonly glass: { side: Side; p: V3; u: V3; v: V3 }[] = [];
   /** what else stands in the way of whoever walks here (x0, z0, x1, z1), besides what the game itself knows */ readonly solids: number[][] = [];
-  /** walls inside the room that keep the camera out (x0, z0, x1, z1, height) */ readonly tall: number[][] = [];
+  /** walls inside the room that keep the camera out (x0, z0, x1, z1, height, and where it begins if not on the ground: a loft) */ readonly tall: number[][] = [];
+  /** the same for cupboards, machines and stalls, worked out from the shapes (tall.json): only the camera behind the learner keeps off them */ readonly wide: number[][] = [];
   /** ceiling fans: their blades turn */ readonly fans: { x: number; y: number; z: number; tint: RGB; /** how much bigger than a household fan: turns slower */ s?: number }[] = []; readonly r = rng(7);
   private row = { x: 4, y: 4, h: 0 }; private same = new Map<string, [number, number, number, number]>();
-  constructor(readonly spec: RoomSpec, readonly w: number, readonly d: number) { this.k.edge = 0.3; this.k.rims = true; }
+  constructor(readonly spec: RoomSpec, readonly w: number, readonly d: number) { this.k.edge = 0.3; this.k.rims = true; this.k.inside = [w, d]; }
   get h() { return this.spec.h; }
   /** A picture on the room's sheet: `w` by `h` metres at `px` pixels a metre (computers; half on phones); drawn once for the same `key`.
    *  Gives the place to hand to a piece of the material `pic` (`pic-gloss` behind glass): k.rect("pic", …, { pic: R.pic(…) }). */
