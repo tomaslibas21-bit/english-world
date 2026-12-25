@@ -34,6 +34,6 @@ hidden backs are fine, anything else is inside out, stuck through a wall or buri
 - **trattoria**: 12-25 23:36, 399665 triangles, light 1.000e-03 1.700e-02 5.300e-02 1.260e-01 4.830e-01 1.516e+00; no light on: brushed 5.7 x 0.6 m, 1 times, first at (-1.55, 0.88, -7.84); lacquer 0.8 x 0.6 m, 6 times, first at (1.75, 0.56, 6.9); rubber 5.6 x 0.5 m, 1 times, first at (-1.55, 0.06, -7.84); oak 2.7 x 0.8 m, 1 times, first at (0.52, 0.48, -10.13); plaster 7.1 x 0.3 m, 1 times, first at (-2.15, 1.02, -7.16); rubber 2.9 x 0.6 m, 1 times, first at (7.4, 0.08, -6.58); zellige 1.4 x 1.2 m, 1 times, first at (-5.16, 0.81, -9.12); oak 2.7 x 0.6 m, 1 times, first at (0.52, 0.86, -9.83); oak 8.1 x 0.2 m, 1 times, first at (-2.15, 2.78, -7.13)
 - **visitor-center**: 12-26 01:19, 204864 triangles, light 0.    0.014 0.054 0.13  0.319 1.015; no light on: oak 5.0 x 0.9 m, 1 times, first at (0, 0.56, -2.88); oak 2.3 x 1.5 m, 1 times, first at (-2, 0.8, 1.5); oak 0.7 x 0.8 m, 6 times, first at (-1.89, 0.54, -5.68); oak 1.9 x 1.4 m, 1 times, first at (-7, 1.11, 2.4); lacquer 0.1 x 2.5 m, 10 times, first at (6.3, 2, 6.22); lacquer 0.8 x 0.6 m, 4 times, first at (1.75, 0.58, 5.89); oak 0.6 x 0.5 m, 6 times, first at (-2.61, 0.4, 2.03); lacquer 3.9 x 0.1 m, 4 times, first at (4.35, 0.75, 6.22); lacquer 0.2 x 0.2 m, 25 times, first at (-2.87, 0.97, 1.29)
 - **west**: 12-25 23:20
-- **west-cenote**: 12-25 06:05
+- **west-cenote**: 12-26 01:23
 - **west-rock**: 12-25 03:27
 - **west-ruins**: 12-25 06:06
