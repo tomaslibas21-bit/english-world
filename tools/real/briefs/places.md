@@ -43,7 +43,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town street with the pink car | `town-car.jpg` | town-4 | 8.5 | 6 |  | new light seen at 3:06, nothing black any more; stones of the pavement larger than theirs; the window bars cross, theirs go straight up |
 | town gas station | `town-gas.jpg` | town-4 | 8.4 | 8 |  | pavers and lane a tenth darker than theirs (the east's new light has to come); trunks still a little pale; the airport's wall behind yellower than theirs |
 | town police, by the square | `town-police.jpg` | town-4 | 8.5 | 6 |  | new light seen at 3:06; the bed's edge is cement, theirs brick; the bark of the tree in front smoother than theirs; nobody walks there close by |
-| town park | `town-park.jpg` | town-4 | 8.4 | 7 |  | fewer small flowers in front than theirs; no broken shade on the paving; clouds near the horizon where theirs is clear blue |
+| town park | `town-park.jpg` | town-4 | 8.4 | 7 | 04:32 | fewer small flowers in front than theirs; no broken shade on the paving; clouds near the horizon where theirs is clear blue |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.5 | 8 |  | the wall's plaster without the photograph's fine cracks; the bougainvillea crimson where theirs is violet; seen on the phone's tier |
 | game taxi ride, desert road |  | review-13, review-15 | 8.5 | 6 |  | shade on the road grey, warm in the canyon; the car is small in the picture (the game's camera); the canyon's walls very smooth high up; 750,000 triangles on computers there |
 | ruins |  | cenote, first-minutes | 8.4 | 5 |  | the courses of the castillo a little too regular; what fills the broken walls is smooth like a mound; the lawn by the road outside without blades |
