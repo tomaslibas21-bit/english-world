@@ -235,6 +235,7 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
         if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b >= 0.)) outgoingLight = vec3(.02); // (never a point without a colour: one of them in the picture that everything shiny mirrors, and the whole town is black)
         outgoingLight = min(outgoingLight, vec3(20.));
       }
+      if(hidePixel)discard;
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => "real:glass9" + L.tier + !!L.field; m.name = "real-glass";

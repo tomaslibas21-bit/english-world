@@ -49,6 +49,24 @@ no new light
   powers matched across valid cosines. Both startup lists still fit the original sizes
   per program. The only glslang errors there are the eye names below.
 
+- **Cutout edges could choose an arbitrary level of texture detail.** In the startup
+  texts alone, 197 distinct shaders could discard fine detail before their colour
+  lookup, 20 plant shaders before their maps and six water shaders before computing
+  slopes or foam. `materials.ts`, `sway.ts`, `town/glass.ts`, `rooms/greens.ts`,
+  `west/{ends,ground,rock}.ts`, `green/{look,pictures}.ts`, `far/surface.ts`,
+  `town/water.ts` and `surf/{spray,water}.ts` now keep neighbours until the gradients
+  are available. Moved the road paint and wet rock reads before the branch. Passed
+  explicit gradients for distant relief, billiard numbers and rock reflections.
+  For the latter, unwrap both coordinates across the angle seam. Clamped the footprint
+  before log2 on flat UVs (e.g. plain leaves), also in `life/zoo.ts`, `grotto/dress.ts`
+  and `games/billiards-things.ts`. Updated the matched startup entries.
+  A 257² grid gave identical mask/paint results in 264,196 combinations and identical
+  atlas coordinates in 264,196. Of 66,049 angular differences, 65,921 were unchanged
+  and 128 crossing the join took the short way around (largest old jump 40.16, now
+  at most 5.03 on those pairs). 96,000 positive footprint and bias combinations gave
+  the same levels, zero now has a defined level. Rechecked the lookup order in the
+  expanded shaders, linked them, no new errors or longer startup pairs.
+
 ## Found, left to the people team
 
 - In 20 distinct startup pairs glslang rejects an embedded `#` in the generated

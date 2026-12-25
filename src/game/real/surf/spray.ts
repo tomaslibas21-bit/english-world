@@ -8,7 +8,7 @@ import type { SurfWater } from "./water";
 
 const FRAG = HAZE_GLSL + `
   precision highp float; uniform sampler2D tFoam; uniform vec3 uSunC, uSun; uniform vec3 fogColor; uniform float fogDensity; varying vec4 vK; varying vec3 vL; varying vec2 vR;
-  void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1. || vK.x <= 0.) discard; float a = 1. - r; vec2 u = gl_PointCoord * vR.x + vR.y; /* (a drop is drawn out along its way) */ vec4 f = texture2D(tFoam, u);
+  void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); float a = 1. - r; vec2 u = gl_PointCoord * vR.x + vR.y; /* (a drop is drawn out along its way) */ vec4 f = texture2D(tFoam, u); if (r > 1. || vK.x <= 0.) discard;
     if (vK.w > .5) {
       // Only a small bead on the lens. One bright edge and a darker one opposite it.
       c.x *= 1.14 - .23 * c.y; c.y += .079 * sin(c.x * 5.2);
