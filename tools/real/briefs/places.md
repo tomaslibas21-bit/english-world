@@ -56,7 +56,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.3 | 5 |  | seen at 1:55 with everybody there: canopy, slabs and spots of sun stand beside the photograph; nobody sits at the first (red) table's near side |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
 | town pier | `town-pier.jpg` | town-4 | 8.3 | 7 |  | the thatch lies in rows with straight edges, on the photograph in one rough coat; umbrellas without the canvas' weave |
-| town lighthouse, beach |  | town-4 | 8.2 | 5 |  | the new light has to arrive (shapes from 1:39); the high clouds still run in even stripes; thatch from right below shows its courses as flat sheets; no photograph to compare with |
+| town lighthouse, beach |  | town-4 | 8.2 | 5 | 02:16 | the new light has to arrive (shapes from 1:39); the high clouds still run in even stripes; thatch from right below shows its courses as flat sheets; no photograph to compare with |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 7 |  | colours checked at 1:16; the table's wood more orange than on the photograph; the light on the floor lies in the middle, theirs at the left |
 | room hotel | `room-hotel.jpg` | review-14 | 8.4 | 7 |  | colours checked at 1:16; the floor mirrors the windows less; the hat and the tray with glasses are missing on the round table |
