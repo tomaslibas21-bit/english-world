@@ -47,6 +47,8 @@ Now the figure is told so only when it has been held for 0.16 s and is slow alre
 
 **10. The arms at the end of a stop** (3:37): they come down with the last step, not after it: both hang 500 to 600 ms after the key is let go, one about 100 ms after the other.
 
+**11. How braking begins** (3:57, after the third film): a foot that was about to land as the key was let go was lifted 6 cm once more and dropped within one picture (its clearance was counted as in the middle of a whole step). Now it just goes on down, and lands nearer when there is little time (20 to 34 cm before the hips): a knee turns at most 23 degrees from one picture (1/60 s) to the next, before 40; the back leans 4 to 7 degrees back instead of 6 to 10. Check: `begins.ts`.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
