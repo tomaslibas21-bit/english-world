@@ -31,7 +31,7 @@ const people: Spot[] = [
 const HAIR = [hex("#a8433f"), hex("#d98b7c"), hex("#8f2f45"), hex("#e9c7b4"), hex("#c2613c"), hex("#7a4334"), hex("#d9a04a"), hex("#b98fa0"), hex("#8f9f7f"), hex("#f0dcc8")];
 export const salon: RoomSpec = {
   id: "salon", face: "n", h: 4.2, views: { front: 15, left: 9, back: 3 }, people, day: 8, exposure: 4.15, outside: 1.6, deep: -0.15, polish: 0.48,
-  palettes: { ajedrez: [hex("#a7776f"), hex("#a7776f"), hex("#a7776f"), hex("#cfc4b0")] },
+  palettes: { damero: [hex("#a5766c"), hex("#a5766c"), hex("#a5766c"), hex("#d2c8b4")] },
   build(R) {
     mirrors(R); const { k, w, d } = R, IN = [-w / 2, -d / 2, w / 2, d / 2], lamp = (p: V3, q: number) => R.lamp(p, q);
     // ---- the shell
@@ -39,7 +39,7 @@ export const salon: RoomSpec = {
     wall(R, "back", holes.back, { ...L, dado: { h: 1.2, mat: "azulejo", tint: hex("#9ec4a6"), lm: 13 } }); wall(R, "left", holes.left, { ...L, dado: FOOT }); wall(R, "right", [], { ...L, dado: FOOT }); wall(R, "front", holes.front, { ...L, dado: FOOT });
     const win = { frame: BRONZE, sillTint: OAK }; for (const q of shop) windowIn(R, "front", q, { ...win, panes: [3, 2], sill: 0.12 }); windowIn(R, "left", side, { ...win, panes: [2, 3], sill: 0.14 }); windowIn(R, "back", high, { ...win, panes: [3, 1] }); curtainRod(R, "left", side.x - 0.4, side.x + side.w + 0.4, 3.72, 0.13, BRASS); curtain(R, "left", side.x - 0.38, side.x + 0.06, 0.05, 3.7, DRAPE, { out: 0.14, deep: 1.35, folds: 6 }); curtain(R, "left", side.x + side.w - 0.06, side.x + side.w + 0.38, 0.05, 3.7, DRAPE, { out: 0.14, deep: 1.35, folds: 6 });
     for (const [x, drop] of [[2.02, 0.95], [9.98, 0.62]]) R.wall("front", () => rollerBlind(k, x, 3.2, 3.1, drop, { tint: hex("#e6d3bd"), z: -0.04 }));
-    floor(R, "ajedrez"); ceiling(R, { tint: [0.96, 0.925, 0.86] });
+    floor(R, "damero"); ceiling(R, { tint: [0.96, 0.925, 0.86] });
     bough(R, "left", side, { seed: 3, from: "lr", much: 0.1, bright: 0.36, bloom: { at: 0.9, c: ["#c2186b", "#d63384", "#e05a9d", "#a81257"] } }); bough(R, "back", high, { seed: 8, from: "lr", much: 0.7, bright: 0.38 }); leafShade(R, "left", side, { seed: 2, open: 0.62, gaps: 1.5 }); R.wall("back", () => k.rect("hood", [high.x - 0.6, high.y - 0.6, -0.5], [high.w + 1.2, 0, 0], [0, high.h + 1.4, 0], { tint: [0.3, 0.3, 0.3], lm: 0.05, part: "tree" })); /* (the crown over the yard keeps the sun off the small window) */ for (const [i, q] of shop.entries()) leafShade(R, "front", q, { seed: 5 + i, open: 0.36 });
     // (tiles that were changed, one that is cracked, one that came loose at the door)
     for (const [x, z, t, c] of [[-0.6, 3.6, "#c79a86", 0], [1.0, -1.4, "#cdbca6", 1], [-1.8, -0.8, "#a8705f", 0], [2.4, 1.2, "#c2917f", 1], [-0.4, 4.0, "#d3c4ae", 1]] as [number, number, string, number][]) otherTile(R, x, z, 0.2, hex(t), !!c);

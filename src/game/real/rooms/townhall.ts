@@ -23,7 +23,7 @@ import { board } from "./shapes";
 import { photo as view, type Photo } from "./photos";
 import { COOL, COOLGLOW } from "./service";
 
-const LIME = hex("#f6efdf"), TEAL = hex("#1f5552"), TL = "#1f5552", WOOD: RGB = [0.135, 0.068, 0.034], OAK: RGB = [0.2, 0.112, 0.048], /* (the counter: old oak, honey where the light falls, its frames darker) */ DESK: RGB = [0.29, 0.138, 0.045], FRAME: RGB = [0.215, 0.096, 0.031], HIDE = hex("#1d4a40"), TABLE: RGB = [0.27, 0.15, 0.075], NAVY = hex("#1f2f52"), NV = "#1f2f52", STONE = hex("#ede2cd"), LINEN = hex("#e0d6c2"), CLAY = hex("#b9694a"), BRONZE = hex("#2b2622");
+const LIME = hex("#f5f1e2"), TEAL = hex("#1f5552"), TL = "#1f5552", WOOD: RGB = [0.135, 0.068, 0.034], OAK: RGB = [0.2, 0.112, 0.048], /* (the counter: old oak, honey where the light falls, its frames darker) */ DESK: RGB = [0.29, 0.138, 0.045], FRAME: RGB = [0.215, 0.096, 0.031], HIDE = hex("#1d4a40"), TABLE: RGB = [0.27, 0.15, 0.075], NAVY = hex("#1f2f52"), NV = "#1f2f52", STONE = hex("#ede2cd"), LINEN = hex("#e0d6c2"), CLAY = hex("#b9694a"), BRONZE = hex("#2b2622");
 const P = Math.PI, INK: RGB = [0.006, 0.03, 0.027];
 const people: Spot[] = [
   { who: "beto", x: -3.68, z: 0.3, rot: -P / 2, move: "wait", busy: { do: "look", thing: "letter" }, t: 3, wear: { top: "#efe6d2", bottom: "#3a4048" } }, { who: "ana", x: 3.92, z: 0.72, rot: -P / 2, move: "sit", seat: 0.42, t: 2, wear: { top: "#c98263" } },
