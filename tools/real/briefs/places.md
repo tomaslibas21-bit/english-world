@@ -11,10 +11,10 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room post-office | `room-post-office.jpg` | review-14 | 8.3 | 5 |  | the tiles of the counter shine less than on the photograph; the wall of trees behind the window greener than theirs |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.3 | 8 |  | she holds the tray before her chest instead of on the counter; her white hair is combed too evenly |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 6 |  | hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side |
-| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.3 | 6 |  | the shirt is bluer and smoother than on the photograph; the machines' edges are without chips |
+| game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.4 | 7 |  | the machines' edges are without chips; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.3 | 6 | | seen on the phone's tier only tonight; the players are small in the picture, the camera stands higher; the lawn behind is blotchy |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
-| room apartments | `room-apartments.jpg` | review-14 | 8.2 | 8 | 02:20 | colours checked beside the photograph at 1:08; the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
+| room apartments | `room-apartments.jpg` | review-14 | 8.2 | 8 | 02:27 | colours checked beside the photograph at 1:08; the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 6 |  | colours checked at 1:15; the emblem's niche is flat, not rounded; the counter without cut mouldings; tables and people the photograph does not have |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |

@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 25 Dec 2:26, main characters' looks, for you to know: **his shirt is #a9bbd6 instead of #9dbce4** (`hero-wear.ts` `COLOURS`): measured on six photographs of him it was half as blue again as theirs, most of all in warm rooms. Say so here if it should go back.
 - 25 Dec 02:25, **the two chats that work out the town's light**: the **beach** has other shapes since 2:20 (`beach.ts`, `thatch.ts`: straws at the round roofs; `check_light.mjs`: 18736:-1439673556, at 0e2f0536 it was 18688:-485455046). Take the branch's shapes for that part, or its light won't fit. East, centre, west and south are still as at 0e2f0536 (looked at just now).
 - 25 Dec 02:21, the west: **the ruins' light is being made by the cars' chat** (without a graphics card, there about 3:15), because the ruins' stones changed at 1:27 and no light has come since 1:37.
   Until then no changes of fixed shapes in `west/site.ts`, `stone.ts`, `ruins.ts`, please.
