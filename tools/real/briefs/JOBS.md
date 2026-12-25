@@ -122,6 +122,6 @@ write `done` and the time. When none of the others is free: the last line, which
 | Small games 8: billiards: the camera shows the shot, getting up from the cloth, walking round | `review-30.md` A | done, 25 Dec 5:08 (films without `--as`: with it the panels' place and the picture have different units) |
 | Small games 9: barista: the camera goes to the cup, coffee and milk that never jump back | `review-30.md` B | taken, 25 Dec 04:59 (the rounds' chat of the second start) |
 | Small games 10: karaoke: the camera comes nearer, a second gesture | `review-30.md` C | free |
-| Small games 11: surfing: paddle strokes, the step off the board, turns led by the shoulders | `review-30.md` D | free |
+| Small games 11: surfing: paddle strokes, the step off the board, turns led by the shoulders | `review-30.md` D | taken, 25 Dec 5:09 (first chat) |
 | Small games 12: gym: feet that stay between two squats, hands clear of the shorts | `review-30.md` E | free |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
