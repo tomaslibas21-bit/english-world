@@ -35,6 +35,11 @@ no new light
   results. `node tools/real/check_glsl.mjs` now checks 2,147 literal intervals, zero bad.
   Updated the matching expressions in both startup lists. Compared with the base,
   none of their 1,043 program pairs has more text.
+  Some standalone shaders outside the startup lists cost one or two extra characters
+  per falling ramp. Trimmed spaces alongside them in `surfaces.ts`, `drive/marks.ts`,
+  `games/{billiards-things,cinema,karaoke}.ts` and `grotto/{beams,relics,water}.ts`.
+  22 captured stages lost two characters each, identical tokens, all linked.
+  The taxi arrow also saves two spaces against a one-character increase.
 
 - **Dark seams or missing highlights on the learner, road, cars, water and in the cave.**
   Negative bases of `pow` are undefined even for exponent 2. In 19 squares the inputs

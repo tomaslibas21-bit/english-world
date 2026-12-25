@@ -15,7 +15,7 @@ export class Water {
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...S, ...room, uMirror: { value: this.rt.texture }, uM: this.M } as unknown as Record<string, THREE.IUniform>,
       vertexShader: "varying vec3 vW; uniform mat4 uM; varying vec4 vS; void main(){ vW = position; vS = uM * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }",
       fragmentShader: `varying vec3 vW; varying vec4 vS; uniform sampler2D uMirror; uniform float uEV; ${NOISE3} ${lightGlsl(pc ? 8 : 4)}
-        vec2 ring(vec2 d, float t, float life, float sp){ float r = length(d), f = r - t * sp, a = exp(-f * f * 60.) * exp(-t * 2.2 / life) * smoothstep(0., .06, t) * smoothstep(-3.2,-.2,-r); return d / max(r, .02) * cos(f * 34.) * a; }
+        vec2 ring(vec2 d, float t, float life, float sp){ float r = length(d), f = r - t * sp, a = exp(-f * f * 60.) * exp(-t * 2.2 / life) * smoothstep(0., .06, t)*smoothstep(-3.2,-.2,-r); return d / max(r, .02) * cos(f * 34.) * a; }
         void main(){ vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 p = vW.xz; vec2 n = vec2(0.); float t = uTime;
           n += vec2(cos(p.x * 1.9 + p.y * .8 + t * .9), cos(p.y * 2.2 - p.x * .6 - t * .8)) * .006 + vec2(cos(p.x * 5.1 - p.y * 3.3 + t * 1.7), cos(p.y * 4.7 + p.x * 2.9 - t * 1.5)) * .004; n += (vec2(gn(p * 6. + t * .35), gn(p * 6. + 9. - t * .3)) - .5) * .018;
           // (drops: every few metres one falls now and then)
