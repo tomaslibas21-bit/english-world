@@ -35,6 +35,7 @@ for (const hz of [20, 60]) for (const speed of [4.4, 7.4]) {
   const { p, peak } = walk(30, -23.6, Math.PI, speed, hz, 3);
   console.log(hz, speed, "bandstand", p.z.toFixed(2), peak.toFixed(2));
   if (p.z > -26 || peak < 1.12) process.exitCode = 1;
+  if (walk(12.51, 49.6, 0, speed, hz, 1).p.z < 50.6 || walk(7, 51.55, Math.PI / 2, speed, hz, 1).p.x < 8.5) throw Error("sandpit border");
   const pool = walk(-107.1123, -38.9123, -Math.PI / 8, 0, hz, 3, 1);
   if (pool.air || pool.peak < 0.6) throw Error("jump by the hotel pool");
   for (const jump of [-1, Math.floor(hz * 0.5)]) {

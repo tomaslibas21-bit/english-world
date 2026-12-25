@@ -14,6 +14,8 @@ In both games, hold forward from (30, -23.6) facing north. The second tread look
 
 Seed 19 reported ten frames through something at (125.56, 52.88). Walk.put(125.6877, 52.4877, 0), then run at yaw 3.28. A 20 cm wall-distance sample gave room but the 5 cm floor was null at the cut edge. The walker fell to 0.152 inside it, with zero clearance. real/town/solid.ts now checks the floor before accepting a move or either slide. The failing run in walk_edges.ts and the full turn in 0.02 rad increments now stay clear at 60, 20 and 10 fps. Type check clean.
 
+The first guard also stopped people at the sandpit (12.51, 50.29 and 8.08, 51.55) and a crack in the gravel at (126.25, 51.46). The sandpit edging has three missing columns between floors of 14 and 15 cm with no wall. In town/ways.ts only completely open cells with a known centre floor now give that height over a seam. walk_edges crosses both edges at 20 and 60 fps without falling back into the mound.
+
 ## Coverage
 
 I used realistic-sample b36f432e5. This revision has a single cinematic town (walkmap --check matches all 1,379,324 triangles). There is no src/editions/en. English uses the base files. I used VITE_EDITION=es then en with `npx tsx --import ./tools/edition-hook.mjs tools/real/flood.ts` so the interiors really do differ. I took the airport exit as the outdoor start and each spawn as the indoor start. Without the optional library shelf, the library uses its recorded plan plus the cinematic furniture. I used Sam where the story offers two partners.
