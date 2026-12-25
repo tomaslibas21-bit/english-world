@@ -22,13 +22,14 @@ import { gel } from "./service";
 import { grime, grimeOn, stands } from "./grime";
 import { archive, drawer, label, punch, vigas } from "./oficina";
 import { leaflet, noticeBoard } from "./postal";
+import { leafShade } from "./boughs";
 import { wallScreen } from "./office";
 
 const LIME = hex("#f8edd8"), OX = hex("#74191f"), OXS = "#702b2e", WOOD: RGB = [0.27, 0.105, 0.042], DESK: RGB = [0.21, 0.092, 0.05], STONE = hex("#ece2cf"), NAVY = hex("#2b3b50"), NV = "#22344f", SAND = hex("#d9c39c"), BRONZE = hex("#2a221d");
 const P = Math.PI, INK: RGB = [0.05, 0.008, 0.012];
 const people: Spot[] = [
   { who: "luis", x: -4.3, z: -3.36, rot: P, move: "sit", seat: 0.45, t: 2, wear: { top: "#1a2538", bottom: "#121926" } }, { who: "pili", x: 1.85, z: -3.72, rot: 0, move: "talkA", t: 4, wear: { top: "#1a2538", bottom: "#121926", hair: "#1f1a17", skin: "#a8734b" } }, { who: "ana", x: 1.95, z: -1.5, rot: P - 0.05, move: "talkB", t: 1, wear: { top: "#d8a65c" } },
-  { who: "mark", x: -4.45, z: 2.82, rot: P, move: "sitTalk", seat: 0.43, t: 3, wear: { top: "#dfe3dc", bottom: "#5a6a62" } }, { who: "sophie", x: -3.87, z: 2.82, rot: P, move: "sitTalk", seat: 0.43, t: 6, wear: { top: "#c98263", bottom: "#efe6d6" } }, { who: "tona", x: 5.4, z: 1.22, rot: -P / 2, move: "sit", seat: 0.43, t: 5 }, { who: "lucy", x: 3.06, z: 1.0, rot: -P / 2, move: "wait", t: 6, busy: { do: "write" }, wear: { top: "#2f9a92", bottom: "#e4dccb", hair: "#1d1512", skin: "#ab764e" } }, { who: "beto", x: 4.62, z: -0.35, rot: P / 2 - 0.35, move: "wait", t: 8, wear: { top: "#eee4cd", bottom: "#4e4638" } }, { who: "rene", x: -4.92, z: 1.05, rot: -P / 2, move: "wait", t: 1, busy: { do: "drink" }, wear: { top: "#8a9a7a", bottom: "#3f4650" } },
+  { who: "mark", x: -4.45, z: 2.82, rot: P, move: "sitTalk", seat: 0.43, t: 3, wear: { top: "#dfe3dc", bottom: "#5a6a62" } }, { who: "sophie", x: -3.87, z: 2.82, rot: P, move: "sitTalk", seat: 0.43, t: 6, wear: { top: "#c98263", bottom: "#efe6d6" } }, { who: "tona", x: 5.4, z: 1.22, rot: -P / 2, move: "sit", seat: 0.43, t: 5 }, { who: "lucy", x: 3.06, z: 1.0, rot: -P / 2, move: "wait", t: 6, busy: { do: "look", thing: "letter" }, wear: { top: "#2f9a92", bottom: "#e4dccb", hair: "#1d1512", skin: "#ab764e" } }, { who: "beto", x: 4.62, z: -0.35, rot: P / 2 - 0.35, move: "wait", t: 8, wear: { top: "#eee4cd", bottom: "#4e4638" } }, { who: "rene", x: -4.92, z: 1.05, rot: -P / 2, move: "wait", t: 1, busy: { do: "drink" }, wear: { top: "#8a9a7a", bottom: "#3f4650" } },
 ];
 
 export const police: RoomSpec = {
@@ -40,6 +41,7 @@ export const police: RoomSpec = {
     const win = (x: number, a = 2.2) => ({ x, y: 1.0, w: a, h: 2.35, arch: 0.26 }), W = { front: [win(0.65, 2.6), win(8.75, 2.6)], left: [win(1.05), win(4.6)], right: [win(1.6), win(7.35, 2.1)] }, L = { mat: "cal", tint: [LIME[0] * 1.18, LIME[1] * 1.14, LIME[2] * 1.12] as RGB, skirt: null }; wall(R, "back", [], L); wall(R, "left", W.left, L); wall(R, "right", W.right, L); wall(R, "front", [inn, ...W.front], L); for (const s of ["front", "left", "right"] as const) for (const q of W[s]) windowIn(R, s, q, { frame: WOOD, panes: [2, 3], sill: 0.1, sillTint: WOOD });
     for (const s of ["back", "left", "right"] as const) R.wall(s, (_, len) => wainscot(k, 0, len, 0.96, WOOD, { pitch: 0.42 })); R.wall("front", (_, len) => { wainscot(k, 0, inn.x - 0.11, 0.96, WOOD, { pitch: 0.42 }); wainscot(k, inn.x + inn.w + 0.11, len, 0.96, WOOD, { pitch: 0.42 }); });
     floor(R, "pasta", { lm: 24, tint: [0.86, 0.80, 0.77] }); for (const [x, z, a, b] of [[-6, 5, 12, 0.2], [-6, -4.8, 12, 0.2], [-6, 4.8, 0.2, 9.6], [5.8, 4.8, 0.2, 9.6]]) k.rect("mosaico", [x, 0.0032, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8d4a48") }); /* (tiles put in later, when the pipe was mended: of another firing, darker or paler) */ for (const [x, z, n, m, t] of [[-1.2, 1.8, 2, 1, 0.7], [1.0, 3.0, 1, 2, 1.22], [-3.2, -0.4, 2, 1, 0.74], [3.6, 2.8, 1, 1, 0.66], [0.2, -0.8, 1, 1, 1.25]]) grimeOn(k, "pale", x + n * 0.1, 0.002, z - m * 0.1, n * 0.2, m * 0.2, { seed: x * 3 + 50, tint: [t, t * 0.98, t * 0.94] });
+    for (const [i, q] of W.front.entries()) leafShade(R, "front", q, { seed: 51 + i, open: 0.42, gaps: 0.9, out: 1.2 }); // (the plaza's laurels stand before the front windows)
     ceiling(R, { mat: "enjalbegado", tint: hex("#f1ece0"), lm: 8 }); vigas(R, 9, -d / 2, d / 2, { tint: mul(WOOD, 0.72), w: 0.19, h: 0.25, seed: 3 }); name(k, R);
     // ---- behind the counter: the name, the plan of the town, the cabinets, what was lost
     R.wall("back", () => {
