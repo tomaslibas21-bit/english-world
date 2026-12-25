@@ -16,11 +16,11 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.2 | 8 | 02:27 | colours checked beside the photograph at 1:08; the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
-| room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 6 |  | colours checked at 1:15; the emblem's niche is flat, not rounded; the counter without cut mouldings; tables and people the photograph does not have |
+| room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 6 | 02:55 | colours checked at 1:15; the emblem's niche is flat, not rounded; the counter without cut mouldings; tables and people the photograph does not have |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.3 | 8 |  | colours checked at 1:16, all within a few steps; rows of lilac boxes at the left, the photograph has bottles of all colours; lamps in the ceiling smaller |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.4 | 7 |  | Natalia's skin and linen shirt as on the photograph; the roller of light on the coral wall is missing; plants fewer |
-| room bank | `room-bank.jpg` | review-14 | 8.3 | 6 |  | the patches of sun larger than on the photograph; people's hair and hands |
+| room bank | `room-bank.jpg` | review-14 | 8.3 | 6 | 02:55 | the patches of sun larger than on the photograph; people's hair and hands |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.4 | 7 |  | the last light has to arrive; the rugs without the photograph's thick pile; the living wall's leaves small; a small card hangs loose under the gallery (8.6, 1.4, -4.6) |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.3 | 7 |  | the café is cooler in colour than on the photograph; the listener sits in the middle of the picture (behind the game panel) |
 | room police | `room-police.jpg` | review-14 | 8.3 | 7 |  | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
@@ -37,7 +37,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.2 | 6 | 02:26 | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood |
 | room office | `room-office.jpg` | review-14 | 8.3 | 7 |  | its light has to arrive (new shapes since 0:33: the plan on the high table is dark until then); the floor mirrors less than in the photograph |
 | room threads | `room-threads.jpg` | review-14 | 8.2 | 6 |  | folded guayaberas with real collars wait in status/waiting for new light; women's dresses are skirts and tops |
-| room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 |  | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |
+| room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 | 02:55 | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |
 | town taxi stand | `town-taxi.jpg` | town-4 | 8.4 | 7 |  | palms a fifth darker than theirs; walls a little yellower; no yellow lines on the asphalt; the yard lies in the petrol station's shade, theirs in broken sun |
 | town avenue | `town-avenue.jpg` | town-4 | 8.3 | 6 |  | after the last merge seen on the phone's tier only: smudges high on the hotel until its new light is there; the café's own hard shade at the left; the pharmacy is sage, the photograph lime (two photographs disagree, see NEWS 02:08) |
 | town street with the pink car | `town-car.jpg` | town-4 | 8.4 | 6 |  | the crossing is black until the centre's new light has come; stones of the pavement larger than theirs; the window bars cross, theirs go straight up |
@@ -58,7 +58,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town pier | `town-pier.jpg` | town-4 | 8.5 | 8 |  | dark smudges on the white walls until the new light is there (shapes from 2:26); the people's hair is a smooth cap; the cloud behind the roof larger than the photograph's |
 | town lighthouse, beach |  | town-4 | 8.4 | 6 |  | under the round roofs the rafters lie on a plain sheet of straw; the hotels far off are blocks; no photograph to compare with |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 | 02:47 | the palm's trunk beside it is grey rings, the sun's beams are broad bands; in the game itself the dive and the jump are still unseen |
-| room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 7 |  | colours checked at 1:16; the table's wood more orange than on the photograph; the light on the floor lies in the middle, theirs at the left |
+| room pool-hall | `room-pool-hall.jpg` | review-14 | 8.3 | 7 | 02:55 | colours checked at 1:16; the table's wood more orange than on the photograph; the light on the floor lies in the middle, theirs at the left |
 | room hotel | `room-hotel.jpg` | review-14 | 8.4 | 7 |  | colours checked at 1:16; the floor mirrors the windows less; the hat and the tray with glasses are missing on the round table |
 | room airport | `room-airport.jpg` | review-14 | 8.3 | 6 |  | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.4 | 4 |  | the water beside the road is murky, the photograph's shows pebbles and glints; the back wall has few deep ledges; the hall of roots draws 534,000 triangles on phones with its mirror |
