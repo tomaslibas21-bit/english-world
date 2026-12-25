@@ -89,6 +89,8 @@ src/ui/Title.tsx now omits only the slide nodes when dressTitle has actually put
 - Repeated on both built games. First reload saved and restored −13.75, then switching back saved −13.50 and restored −13.505, within the game's two-decimal precision. Both saves still had airport, z = −7.4, heading 3.14, one café completion in two visits, one open passport visit, and the new text size 1.3. The settings buttons selected the intended renderer after Continue.
 - The active spoken turn itself is lost. After Continue both conv.active and session.active are false. The saved progress contains visits and results, with no resumable copy of a live conversation. I did not synthesize a reply, count a new visit automatically, or change the lesson engine.
 
+* tools/real/change_look.mjs starts the passport conversation again before the reverse change. In Puerto Colibrí I saw the live visit count progress from 1 to 2, both moves saved and restored at −13.75, and the renderer present then absent as expected. I used the same graphics shortcut as for the transfer traces.
+
 ### Paired runs against the parent of the look
 
 Both old_look.mjs comparisons passed with exactly equal arrays for all ten views and all 180 updates. English before the look and after the pruning matches the English column above. Spanish before and after has the following calls / triangles, in the same camera order.
@@ -97,6 +99,10 @@ Both old_look.mjs comparisons passed with exactly equal arrays for all ten views
     173/288225 91/227101 89/235465 142/232643 115/250359
 
 The Spanish step hash was 3e1e3a04089992aba74f935e6f716447c77d2100ffdd0e577ad2e3a0313ae39f both times. Neither pair requested a real/ URL even with ?style=cinematic. Between main and the parent alone there are 296 changed files in src/game, +31617 / −19809. The main rendering difference predates Cinematic.
+
+### Files requested with trial styles disabled
+
+I compared the multiset of paths from loads.mjs --off --list, replacing only the eight-character Vite hashes. The main English visit had 64 URLs and the pre-look English one 61. For example, main asked for mh-town-collision, the worker, ads-mh, lighthouseIsland and carVisuals chunks absent in the pre-look trace. Comparing the pre-look game with b36f432e5 instead, es went from 68 to 72 and en from 61 to 65. In both, gymMat.js disappeared and two mode.js, libraryRoom.js, karaokeCopy.js and hall.js appeared as split chunks. The direct Vite guards restored the old split. On the slow software renderer all of these paths matched, with some background lessons still pending and one optional birds.mp3. None of the traces requested the Cinematic town. Compare on the same renderer and with the same delay after arrival.
 
 ## Joining today's main safely
 
@@ -110,6 +116,9 @@ The two ends were b36f432e5 and e77f5d94e. The 595-path list below is also exact
 
 * In game/real/stage.ts the sky, field and town lights now retry once after 400 ms with a fresh query. On the rebuilt game I replaced the first response to each of clouds-s, field, field-side and all five light-*-s WebPs with HTML. Each of the eight paths was requested exactly twice. The learner reached the airport with the Cinematic object present. eye() was still null on the first observation there.
 * A broader run failed the first response to every distinct local pathname, including the document, with a 404. Counted paths across retries, clicking Retry when offered, starting a fresh visit after failure or fallback, stopping on first Cinematic airport camera. 221 paths over 6 visits, 185 requested again including manual restarts. A document failure and then an entry script failure needed a reload. Startup alerts worked through Game and veil imports. Before the flight save repair the stale Skip control blocked the third visit. With the town worker and shapes import both missing the fourth landed in Blocks. An unavailable airport module left the fifth with the Cinematic object but no Cinematic room. The sixth landed with the new camera. These are grouped faults, so a preceding failure can delay when another path is first requested.
+
+* The equivalent first-500 run recovered after 6 visits and 222 paths, including 185 repeats. Cutting every reached file at half length instead took 5 visits and 255 paths including 210 repeats. A half JavaScript module can make the browser remember a SyntaxError. Pressing Retry four times after Start returned the same error each time. A new page could load it. A half entry script could not even show the form.
+* The ordinary builds also carried the other town's sound files. For example check_dist now fails on the previous en output for sfx/pool-call-left.mp3. Hotel pool calls and Lotería are disabled in Maple Harbor, and its townSounds.ts has no Spanish room loops. Only the Spanish overlay supplies those. The road run requests road/pc-music-loop.mp3 through RIDE_SOUNDS in both games. Ball splashes are also used by the cinema. Both must stay shared.
 
 <details>
 <summary>All 595 conflicting paths, grouped by directory</summary>
