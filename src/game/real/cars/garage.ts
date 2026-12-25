@@ -14,6 +14,7 @@ import type { Field } from "../person";
 import { readCar, type CarInfo, type CarShape, type Level } from "./pack";
 import { BULBS, DENTS, KIND_NAMES, glassMaterial, newLook, solidMaterial, type ModelLook, type Shared } from "./paint";
 import { onePlate, pictures } from "./pictures";
+import { letters } from "../rooms/letters";
 import { furnish, letter } from "./things";
 import type { Garage, Going, RealCar } from "./types";
 
@@ -42,7 +43,7 @@ export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}):
 /** the script the badges are written in */
 let ink: Promise<void> | null = null;
 export const writing = () => (ink ??= ready());
-async function ready() { try { const f = new FontFace("Pacifico", `url(${import.meta.env.BASE_URL}real/fonts/script.woff2)`); document.fonts.add(await f.load()); } catch { /* (another one then) */ } }
+async function ready() { await letters(`${import.meta.env.BASE_URL}real/`); try { const f = new FontFace("Pacifico", `url(${import.meta.env.BASE_URL}real/fonts/script.woff2)`); document.fonts.add(await f.load()); } catch { /* (another one then) */ } }
 
 const soft = new Map<string, THREE.Texture>();
 /** The shade under a car, on the ground (as long as 2.24 times half its length, as wide as 2.7 times half its width): dark under the floor, a little light in the middle

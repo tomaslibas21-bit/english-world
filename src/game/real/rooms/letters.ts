@@ -7,8 +7,8 @@ import type { Draw } from "./set";
 
 export const HAND = "'Colibri Hand', 'Segoe Print', 'Comic Sans MS', cursive", SCRIPT = "'Colibri Script', 'Brush Script MT', 'Segoe Script', cursive", TALL = "'Colibri Tall', 'Arial Narrow', sans-serif", SANS = "Nunito, 'Arial Rounded MT Bold', Arial, sans-serif", SERIF = "'EB Garamond', Georgia, serif";
 let ready: Promise<unknown> | null = null;
-/** Loads the lettering once (a missing one is replaced by the device's own, and one that takes longer than twelve seconds: what is painted without it stays so for the whole visit). */
-export function letters(base: string) { return (ready ??= Promise.race([Promise.all([...[["Colibri Hand", "hand"], ["Colibri Script", "script"], ["Colibri Tall", "tall"]].map(async ([n, f]) => { const q = new FontFace(n, `url(${base}fonts/${f}.woff2)`); document.fonts.add(await q.load()); }), document.fonts.load("800 40px Nunito"), document.fonts.load("900 40px Nunito"), document.fonts.load("700 40px 'EB Garamond'")].map((p) => Promise.resolve(p).catch(() => 0))), new Promise((ok) => setTimeout(ok, 12000))])); }
+/** Loads the lettering once, in every weight that something is painted with: the page itself may not have used it yet (a missing one is replaced by the device's own, and one that takes longer than twelve seconds: what is painted without it stays so for the whole visit). */
+export function letters(base: string) { return (ready ??= Promise.race([Promise.all([...[["Colibri Hand", "hand"], ["Colibri Script", "script"], ["Colibri Tall", "tall"]].map(async ([n, f]) => { const q = new FontFace(n, `url(${base}fonts/${f}.woff2)`); document.fonts.add(await q.load()); }), ...[600, 700, 800, 900].map((w) => document.fonts.load(`${w} 40px Nunito`)), ...[400, 600].map((w) => document.fonts.load(`${w} 40px 'EB Garamond'`))].map((p) => Promise.resolve(p).catch(() => 0))), new Promise((ok) => setTimeout(ok, 12000))])); }
 /** The words of a sign and of a board in this edition. */
 export const sign = (t: string) => THEME.signs[t] ?? t;
 export const boardText = (t: string): string[] => THEME.boards[t] ?? [t];
