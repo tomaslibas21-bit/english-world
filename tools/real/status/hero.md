@@ -59,6 +59,14 @@ Done
   been a comb). Hair against the sun glows at its outline only and lets brown light through (`LIGHT`, `gLet`): no black mass, no grey dust on the crown. Roughness: denim .84, her shirt .66, skin of the body .48.
 - **Her clothes** (`HERS` in `hero-wear.ts`): long folds in the open shirt, a top that hangs from the bust, creases at the crotch and under the seat, each with a darker valley, because in the shade light comes from everywhere and shows no slope; the shorts are cut off,
   not hemmed (`FRAYED`). `closeShade`: a third less light from round about within 3 to 4.5 cm of a sleeve, a hem, the waist, hair that lies on them; worked out once when they are made.
+- **Beside the target `targets/hero-woman-face.jpg`** (25 December, 1:26 to 2:53, the art director's seven points; both of them unless it says her): lids lower at rest, less white in the eyes, a wet line; skin with less gloss and finer pores, its shade warm below and cool above,
+  sun and shade 2.7 to 1 on the cheek as in the target; softer edge of the shade (32 places on computers), a hanging necklace, lips and brows by the target's colours. Measured in the light of `tonight-final` (ours / target): cheek in the sun 239 176 143 / 238 169 136, in the shade 165 106 89 /
+  160 105 85, chest 236 181 150 / 241 186 153.
+- **Her hair anew** (25 December, 2:02, in `tonight-final`; plan: `briefs/hair.md`): six locks from the temple over the shoulder, S-waves that get shorter and higher further down (`WAVE_AT` and the lists beside it, `Lock.S`), hair before the ear (`FORE` in `hero-hair-way.ts`), single hairs over the forehead.
+  At 2:52, for the next version: the lock falls close along the cheek (`RIGHT`), the other side waves in four groups by height (`S.out`) with ends at different heights (`cut`), a lower crown, the clouds' shade reaches the hair, and spots of sun between leaves count its own shade.
+- **Gloss** (2:53, `LIGHT` in `hero-hair.ts`, his hair, brows and the surfers too): a clear streak and a copper one that is strong only where the sun has lightened the hair (`al.r`), next to nothing between the locks. Sunlit lock, dark / middle / bright strands: ours 38 22 18 / 84 50 32 / 161 120 91, target 31 19 14 / 88 55 38 / 170 123 94.
+- **A trap** (2:15): `hero-skin.ts` rewrites the shade of `person.ts` by its exact words. One of them had changed at 1:58, and skin in the sun was 1.55 times too bright. It now rewrites all of them or none and warns in the console ("warning: hero-skin.ts ...").
+- Triangles on phones, him / her: 0.9 m 42,134 / 52,782, 2.2 m 36,917 / 44,070, 4 m 21,886 / 27,412. Files: him about 448 KB, her about 456 KB, as before.
 - Hairlines: hers 3 to 10 mm lower, thin bent baby hairs in all directions, roots as dark as the lengths, a thin line of skin at the parting; her left ear is free: hair runs over its top and falls
   behind it. His: a small peak, dips beside it, hairs that sweep outwards, a few long ones that hang into the forehead.
 - His shirt: folds from shoulders, armpits and over the belt (`FOLDS` in `hero-wear.ts`, the two sides differ), buttons with four holes.
@@ -136,7 +144,11 @@ Last numbers at 60 pictures a second: soles at most 0.5 cm in the ground, floati
 Open, looks
 - His shirt's collar: the flap behind is straight, its tips are sharp, both sides of the opening differ by 5 to 10 mm. Neck cords and collarbones are weak. Fingers are a tenth too thick.
 - Making a character takes 2 to 5 s on a slow computer and stops the page for that long.
-- Phones: from the side a dark bundle of strips ends over her ear.
+- Over her free (left) ear a small dark tuft of strips begins; softer since 2:52, still there from close by.
+- Her hair on the far side is too dark where the sun touches it (bright strands 40 30 25, target 63 49 40), the crown a little, too (71 48 37, target 88 66 56). From the plan are missing: 20 to 30 loose strands at the outline, short hairs across the parting (it is a clear line).
+- Lower lip in the shade 127 62 49, target 153 79 89. A faint grid at the edge of the shade on the chest.
+- The hair of the swimmers (`hero-swim.ts`) doesn't get the clouds' shade yet: the same `ownShade0` as in `hero.ts` would do it, but nobody has looked at it.
+- Not seen since 1:26: both of them in the running game (without a graphics card it needs more memory than this machine has free). Seen on the pages: standing, running, turning, car, talk, café, pool with the hair of 2:02; standing and running with that of 2:52.
 
 Open, movement
 - Hands: 0.7 to 0.9 cm in his thighs for a moment while he brakes (his thighs come up as the arms come down); her hands 1 cm in the waistband
