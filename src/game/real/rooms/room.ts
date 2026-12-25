@@ -1,6 +1,7 @@
 // Draws a room of the realistic look: its shapes with their light map, the sun through its windows, the street behind them,
 // reflections, lamps, turning fans, and the light for whoever walks about in it. What is in a room is in its own file
 // (cafe.ts …); index.ts knows them all. Loaded when the learner comes near the door.
+import { breath, warm } from "../shaders/warm";
 import { Steam } from "../games/small";
 import { touches, Touches } from "../touch";
 import * as THREE from "three";
@@ -118,14 +119,7 @@ export function roomGround(P: Plan, h: number, more: number[][], tall: number[][
 
 /** How much brighter the street is in what shines than one sees it through the glass: a window in the floor, in a varnished table, in a bottle. */
 const MIRRORED = 3.2;
-/** Lets the page breathe between two pieces of work: a picture can be drawn, a tap can be heard. */
-export const breath = () => new Promise<void>((ok) => setTimeout(ok, 0));
-let film4: THREE.WebGLRenderTarget | null = null;
-/** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). */
-export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera) {
-  film4 ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); const t = r.getRenderTarget(), tone = r.toneMapping, on = r.shadowMap.enabled, type = r.shadowMap.type; r.setRenderTarget(pc ? film4 : null); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-  let p: Promise<unknown> = Promise.resolve(); try { p = r.compileAsync(what, cam, scene); } finally { r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; } await Promise.race([p, new Promise((ok) => setTimeout(ok, 8000))]);
-}
+export { breath, warm } from "../shaders/warm";
 /** The shapes alone, as they are baked (tools/real/room_bake.py) and drawn. */
 export function buildRoom(spec: RoomSpec): RoomSet { const P = PLANS[spec.id], R = new RoomSet(spec, P.w, P.d); spec.build(R); return R; }
 export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec: RoomSpec, A: RoomAssets, time: { value: number }): Promise<RoomStage> {

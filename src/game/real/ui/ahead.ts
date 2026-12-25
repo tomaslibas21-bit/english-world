@@ -9,7 +9,7 @@ const idle = (f: () => void) => ("requestIdleCallback" in window ? requestIdleCa
 export function ahead(at: string, coarse: boolean): () => void {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return () => {}; let begun = false, over = false; const st = () => useStore.getState(), s = coarse ? "-s" : "";
   const begin = () => {
-    if (begun || over || st().settings.play !== "town") return; begun = true; stop();
+    if (begun || over || st().settings.play !== "town") return; begun = true; stop(); void import("../shaders/prewarm").then((m) => { if (st().settings.play === "town") m.prewarm(at, coarse, st().settings.quality === "high"); }, () => {}); /* (what takes longest on a first visit) */
     idle(() => { void Promise.all([import("../../Game"), import("../cinematic")]).then(() => idle(files), () => {}); }); // (a failure is met again, and told, when one starts)
   };
   /** Three at a time, behind everything else the browser has to do. */
@@ -20,5 +20,5 @@ export function ahead(at: string, coarse: boolean): () => void {
   };
   const used = ["pointerdown", "keydown"] as const, stop = () => { for (const e of used) document.removeEventListener(e, begin); }; for (const e of used) document.addEventListener(e, begin); if (st().progress.profile) setTimeout(begin, 1500);
   const build = () => { if (!over && st().settings.play === "town") townAhead(coarse ? "phone" : "pc"); }, off = useStore.subscribe((q, p) => { if (q.settings.play === p.settings.play) return; begin(); if (q.settings.play === "town") idle(build); else forgetTown(); }); idle(build);
-  return () => { over = true; stop(); off(); };
+  return () => { over = true; stop(); off(); if (begun && st().settings.play !== "town") void import("../shaders/prewarm").then((m) => m.forget(), () => {}); };
 }
