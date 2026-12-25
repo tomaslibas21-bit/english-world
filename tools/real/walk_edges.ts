@@ -62,3 +62,24 @@ if (ground.room!(50.68, -69.70, -0.02, 0.3) < 0.30) throw Error("phantom wall in
 const seat = planRise(ground, -10.7123, 44.5877, 0.15, 0, 4.4);
 if (!seat || ground.room!(seat.x, seat.z + seat.to, seat.y + seat.h) < 0.29) throw Error("landing on backrest");
 if (planRise(ground, -61.7123, -2.1123, 0.15, 0, 4.4)) throw Error("climbing through a chair");
+
+// A saved spot only has x and z. A jump before the first step used the previous scene's coordinates.
+for (const drawFirst of [true, false]) {
+  const feet = new Feet(), h = feet.hop, p = new Vector3(-10.7123, 0, 44.5877);
+  feet.out = feet.life = true; feet.ground = ground; h.land();
+  feet.stand(0.05, p.x, p.z, 0, true); feet.move(p.clone(), p, 0, 0.05);
+  h.land(); p.set(30, 0, -30);
+  if (drawFirst) feet.stand(0.05, p.x, p.z, 0, true);
+  h.start();
+  let peak = 0;
+  for (let i = 0; i < 30; i++) {
+    const up = h.clearance(0.05);
+    feet.move(p.clone(), p, up, 0.05);
+    h.update(0.05, feet.floor(p.x, p.z, up) ?? floorY(p.x, p.z));
+    peak = Math.max(peak, feet.stand(0.05, p.x, p.z, 0, false).y);
+    if (Math.hypot(p.x - 30, p.z + 30) > 0.01) throw Error("jump at the previous place");
+  }
+  if (peak < 1.6 || h.air) throw Error("jump from below the platform");
+  h.land();
+  if (Math.abs(feet.stand(0.05, 126.33, 51.2876, 0, true).y - 0.58) > 0.03) throw Error("inside gravel after loading");
+}

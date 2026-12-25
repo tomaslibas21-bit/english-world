@@ -6,6 +6,12 @@ no new light
 
 Jump from (-107.1123, -38.9123), yaw -π/8. At z -38.288 the game took over collision from Feet.move, the only place that advances an assisted climb. After four seconds the timer still read 0.600 s, the learner still airborne. Running from (-106.9123, -39.5123) at π/4 also froze it at 0.457 s. 30 candidate climbs out of 1,831 near boundaries ended off the town controller. real/feet.ts now checks the path of a planned ascent or descent. At a handoff one jumps or falls normally. Both repros land, and walk_edges.ts holds the standing case at both rates. Type check clean.
 
+## An immediate jump could send the learner back across town
+
+Stand at (-10.7123, 44.5877) facing the station seat. Put the learner at (30, -30) as enterZone does, call Feet.stand, jump before walking. Feet planned the climb from the old spot and moved back there on the first frame, over 84 m away. Even without that climb the first jump started under the bandstand. A save holds x, z and heading. The game supplied zero for the height there. At (126.33, 51.2876) the learner appeared 43 cm under the gravel.
+
+In real/feet.ts a placement invalidates the old approach. At the first step or picture it takes the new coordinates, forgets the old speed and restores a clear raised floor. walk_edges repeats the transfer in both update orders. No displacement, the jump now peaks at 1.65 m above sea datum on the 1.15 m platform and lands. First frame on gravel at 0.58 m. Both editions and type check pass.
+
 ## Through an indoor wall
 
 Run obliquely along a wall, then catch a piece of furniture or land beside it. In Sunny Cup, for example, x went from -7.27 to -8.005 past the left wall at z -1.11. The second push, out of a ledge, undid the first, out of the wall. 300 trials per room in all 26 rooms per edition, seed 19, gave 218 frames inside solid boxes, 40 runs out of bounds away from the door (23 ES, 17 EN), 298 sudden shoves. In Game.ts the walking branch for cinematic rooms alone now calls ledges.ts moveInside, which takes steps up to 10 cm, checks the wall again, and limits corrections on landing. A player already overlapping the furniture can ease out. This also freed the arrival beside Greg at (-6.1, -5.85) in both offices, where one push put the learner between a table and a chair.
