@@ -14,7 +14,7 @@ const voices = es ? "audio-es" : args.includes("--v1") ? "audio" : "audio-v2";
 const bad = files.filter((f) =>
   /\.(map|md|ts|tsx|py|mjs)$|^real-.*\.html$|^scenes-es\/ref\//.test(f) ||
   (/^audio[^/]*\//.test(f) && !f.startsWith(voices + "/")) ||
-  (!styles && f.startsWith("real/")) ||
+  (!styles && (f.startsWith("real/") || /^assets\/(cinematic|veil|title)-/.test(f))) ||
   (es ? /^(title\/|scenes\/(?!road\/)|assets\/mh-)/ : /^(scenes-es\/|loteria\/|ads\/pictures\/pc-ad-|assets\/pc-)/).test(f));
 const index = readFileSync(path.join(dir, "index.html"), "utf8");
 assert.doesNotMatch(index, /\b(real\/|cinematic-)/);

@@ -37,18 +37,35 @@ const PAGES: Record<string, { lang: string; title: string; description: string; 
   },
 };
 
-// Keep each edition's scene pictures and the shared skies in scenes/road.
-// Leave the Spanish source references out of both builds.
-function editionPictures(edition: string) {
-  let out = "";
+// Vite copies all of public, including the other town and every trial style.
+function editionFiles(edition: string) {
+  let out = "", styles = false, voices = "";
   return {
-    name: "edition-pictures",
+    name: "edition-files",
     apply: "build" as const,
-    configResolved(c: { root: string; build: { outDir: string } }) { out = path.resolve(c.root, c.build.outDir); },
+    configResolved(c: { root: string; build: { outDir: string }; env: Record<string, unknown> }) {
+      out = path.resolve(c.root, c.build.outDir);
+      styles = c.env.VITE_WORLD_STYLES === "1";
+      voices = edition === "es" ? "audio-es" : c.env.VITE_VOICES === "v1" ? "audio" : "audio-v2";
+    },
     closeBundle() {
       const remove = (file: string) => rmSync(file, { recursive: true, force: true });
       remove(path.join(out, edition === "es" ? "scenes-es/ref" : "scenes-es"));
-      if (edition !== "es") return;
+      if (!styles) remove(path.join(out, "real"));
+      for (const dir of ["audio", "audio-v2", "audio-es"]) if (dir !== voices) remove(path.join(out, dir));
+      if (edition !== "es") {
+        remove(path.join(out, "loteria"));
+        const ads = path.join(out, "ads/pictures");
+        if (existsSync(ads)) for (const name of readdirSync(ads)) {
+          if (name.startsWith("pc-ad-")) remove(path.join(ads, name));
+        }
+        // The cover, lighthouse and mailbox are shared. These stickers belong to Puerto Colibrí.
+        for (const id of ["colectivo", "elotes", "hammock", "kiosco", "lancha", "palapa", "palm", "papel", "pinata", "temple"]) {
+          remove(path.join(out, "photowalk", id + ".webp"));
+        }
+        return;
+      }
+      remove(path.join(out, "title"));
       const scenes = path.join(out, "scenes");
       if (existsSync(scenes)) for (const entry of readdirSync(scenes)) {
         if (entry !== "road") remove(path.join(scenes, entry));
@@ -79,7 +96,7 @@ export default defineConfig({
     editionOverlay(EDITION, PAGE, LEARNER),
     loadingScreen(PAGE?.loading ?? "Kraunamas „English World“", EDITION === "es" ? PUERTO_COLIBRI : MAPLE_HARBOR),
     react(),
-    editionPictures(EDITION),
+    editionFiles(EDITION),
     townCollisionAsset(EDITION, LEARNER),
     fleetPackAsset(EDITION, LEARNER),
   ],
