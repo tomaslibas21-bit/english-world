@@ -183,7 +183,7 @@ export const PEOPLE: Record<string, Look> = {
     wear: { top: rolled("#a9c6ea", { pockets: [{ x: 0.092, y: 1.165, w: 0.090, h: 0.105 }] }), bottom: trousers("#23404c", "#4a3022", { buckle: "#b0a488" }), shoes: "#4a3022", with: [{ kind: "glasses", style: "square" }] }, nature: { warm: 0.85, lively: 0.65, beam: 0.9 }, work: null, stand: "cup", thing: ["cup", "#3f6f8a"] },
   // Natalia, Diego's wife
   nora: { face: { skin: "#cd9a78", lips: ["#b85c50", 0.4], blush: 0.6, brow: lady("#7a5836", { thick: 0.9 }), eyes: LIGHT, lash: 1.1 }, hair: wavy("#84603f", { tips: "#c49a6a", lights: 0.55, volume: 0.024, front: 0.5, tuck: 1 }),
-    wear: { top: rolled("#8f3a26", { cloth: "linen", neck: { v: 1.215, wide: 0.050 } }), bottom: trousers("#22474f"), shoes: "#4a3226", with: [studs] }, nature: { warm: 0.85, lively: 0.65, beam: 0.9 }, work: null, stand: "hang" },
+    wear: { top: rolled("#8f3a26", { cloth: "linen", neck: { v: 1.235, wide: 0.044 }, points: 0.050, creases: 1.5 }), bottom: trousers("#22474f", "#1d3c43", { leg: 0.86 }), shoes: "#4a3226", with: [studs] }, nature: { warm: 0.85, lively: 0.65, beam: 0.9 }, work: null, stand: "hang" },
   // María, a colleague
   maria: { face: { skin: "#ab7549", lips: ["#a5503f", 0.35], blush: 0.4, brow: lady("#2e1d14") }, hair: curls("#38241a", { tips: "#7a5030", lights: 0.35, long: 0.215, volume: 0.036, curl: 0.0100, wave: 0.062, wide: 0.0150, locks: 480, front: 0.35 }),
     wear: { top: rolled("#dca038", { neck: { v: 1.240, wide: 0.050 } }), bottom: trousers("#22474f"), shoes: "#4a3226", with: [studs, card("María", 1.11)] }, nature: { warm: 0.85, lively: 0.7, beam: 0.9 }, work: null, stand: "board", side: 1, thing: ["folder", "#2f6a63"] },
