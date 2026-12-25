@@ -218,6 +218,11 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Order and time of head, chest and hips, how quick they are round: as they were. Turns by 45 and 65 degrees get their share of it (outer foot 17 to 21 and 23 to 26 cm).
 - `anykeys.ts 40`: as before; 230 tests pass.
 
+**45. Standing: on one leg sooner, that leg straight** (Friday 14:58; review-35 point 9; `fresh`, `tall` in `hero-move.ts`). The measures she asks for were there before, but only two seconds after they stood; in the film they stand 0.8 s.
+- One second after the key is let go the hips are 2.5 to 3.2 cm aside (before 1.6 to 2.0), after 1.5 s 3.4 to 4.2 (before 2.8 to 3.5); 62 to 70 percent on the foot behind; hips 2.4 to 4.6 degrees aslant, the shoulder over that leg 1.4 to 2.2 cm lower.
+- The leg that carries has its knee at 6 to 10 degrees (his 14 before: both knees looked bent), the free one at 14 to 22. The free foot points 7 degrees further out than the other.
+- A look aside is 6 to 13 degrees now (before 9 to 35). Another leg after 4 to 11 s, breath and hands as they were. The settling at the end of a stop is untouched.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) have no planned steps: which foot carries them is chance (see 35). Planned ones work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then went up to 27 cm in 1/60 s at a run (tried before section 30); not taken.
