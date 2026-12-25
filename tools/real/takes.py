@@ -40,12 +40,6 @@ def _near(G, x):
 PIECES = {
     # braking: the left foot well ahead, the right one a longer step further, the left one beside it
     "stopA": ("127_17", .23, 1.17, ("127_17", 1.10, 1.20), dict(l=[(.352, .600), (.858, 9)], r=[(0, .262), (.583, 9)]), dict(way=(.25, .55), face=5)),
-    # out of a faster run: right, left, and the right one down beside it at once
-    "stopB": ("143_02", .36, 1.02, ("143_42", 4.10, 4.40), dict(l=[(.383, .452), (.717, 9)], r=[(.558, .625), (.750, 9)]), dict(way=(.36, .60), face=4)),
-    # out of a jog: left, right, the left one beside it
-    "stopC": ("143_42", 3.33, 4.02, ("143_42", 4.10, 4.40), dict(l=[(3.522, 3.580), (3.785, 9)], r=[(3.352, 3.420), (3.655, 9)]), dict(way=(3.33, 3.55), face=-20)),
-    # one long step onto the heel, the other foot beside it
-    "stopD": ("16_08", .50, 1.36, ("16_08", 1.35, 1.60), dict(l=[(.592, .885), (1.225, 9)], r=[(.888, 9)]), dict(way=(.50, .80), face=1)),
     # turning right round to the left out of a run, the only one of its kind in the database: right foot, left, right to brake, both turn, a small step of the left one, off it the new way
     "round": ("143_42", 1.90, 3.04, ("143_42", 4.10, 4.40), dict(l=[(1.918, 1.975), (2.170, 2.500), (2.655, 2.845)], r=[(2.085, 2.145), (2.262, 2.655), (2.932, 3.035)]), dict(way=(1.80, 2.10), face=0)),
     # a leap out of a run: off the right foot, the left knee high, both legs folded, both reach for the ground, knees and hips give

@@ -1,21 +1,20 @@
 # Movement 8: braking, turning round, landing from recorded people (`review-24.md` A), 25 December, night
 
 How it works: `tools/real/takes.py` cuts a piece out of a CMU recording (turns of the bones in the world, lengths as a share of the leg, 30 pictures a second, about 4 KB a piece) into `src/game/real/hero-takes.ts`; `hero-take.ts` reads and mirrors it;
-`hero-move.ts` plays it (`tk`, `recordedStop`, `playTake`, `showTake`, `stepTake`, `ease`): the game's root leads as before. When the key is let go the piece and the picture of it are taken whose feet are where theirs are and go the way theirs go (four pieces, each also mirrored).
-The piece's own clock runs as its way shrinks like the game's (`whenLeft`), its whole way is stretched or shortened to theirs (`g`), no foot is asked to go faster than 10 m/s against the hips. A foot that comes down stays, the legs' solver does the rest.
+`hero-move.ts` plays it (`tk`, `recordedStop`, `playTake`, `showTake`, `stepTake`, `ease`): the game's root leads as before. For the turn the piece and its picture are taken whose feet are where theirs are; its clock runs as its way shrinks like the game's (`whenLeft`), its whole way is stretched or shortened to theirs (`g`), no foot is asked to go faster than 10 m/s against the hips. A foot that comes down stays, the legs' solver does the rest.
 
 | piece | from | what |
 |---|---|---|
 | `stopA` | subject 127, take 17, 0.23 to 1.17 s | out of a run: left foot ahead, a longer step of the right one, the left beside it; hips deep, back upright |
-| `stopB` | 143, take 02, 0.36 to 1.02 s | right, then both close together |
-| `stopC` | 143, take 42, 3.33 to 4.02 s | out of a jog: left, right, the left one beside it |
-| `stopD` | 16, take 08, 0.50 to 1.36 s | one long step onto the heel, the other foot beside it |
 | `round` | 143, take 42, 1.90 to 3.04 s | turning right round out of a run: he brakes with two quick steps, both feet turn, a small step of the inner foot, off it the new way (the only 180 degree turn at a run in the whole database) |
 | `leap` | 127, take 26, 0.50 to 1.64 s | off the right foot, the left knee high, both legs folded, both reach for the ground, knees and hips give |
 
 They stand calm where a recorded person of the same day stands calm (143: 143_42 at 4.1 to 4.4 s); from that the back's lean and flat feet are measured.
 
-**1. Stopping: done** (shared 25 Dec, 1:19). Hips 4 to 11 cm down (her, him) at 80 to 170 ms, back 5 degrees behind upright, two steps, then the second foot beside the first; a standing foot slides at most 1.7 cm (its heel lifting), as the run itself does; an ankle goes at most 27 cm (once 30) against the hips in 1/60 s.
+**1. Stopping: done** (shared 25 Dec, 1:19; done again at 2:10 after the film from the running game: the recording's steps, hurried to the game's short way, had put both feet down within 30 to 130 ms, a foot at 13 m/s against the hips).
+Now every step is planned when the key is let go (`recordedStop`, `falls`): the foot on its way lands when the run has it, the next ones 190 to 235 ms after each other, 25 to 35 cm before the hips, until one stands 14 to 17 cm before the other where the game brings them to rest (two or three landings, 370 to 570 ms in all).
+The recording's clock goes through these landings (`clock`), so hips, back, arms and how a foot is lifted and set down are recorded; where a foot goes is its own smooth way from how fast it went (`stepStop`, `letGo`). Fastest foot 7.4 m/s against the hips (steady run: the same), an ankle at most 13 cm in 1/60 s (before: 25), hips 8 to 11 cm down, back 7 to 10 degrees behind upright, soles lifted 6 cm.
+The arms go against the legs (`AGAINST`), one comes down later than the other. Joins (`ease`, `blend`): hips and legs in about 150 ms, back, head and arms in about 220, and the hips go on as fast as they went. Three more recorded stops (143_02, 143_42, 16_08) were tried and left out: their quick double steps do not fit the game's way.
 
 **2. Turning right round (more than 129 degrees, faster than 2.4 m/s): done** (shared 25 Dec, 1:36). `recordedRound`, `roundClock`: the game's own steering is run ahead for a second (`Gait` with `Swing`'s limit), so how far on they will come and when is known at the first picture; before the turning point the clock goes by
 the way still ahead, after it by the way back (there it runs nearly at life's speed). The way they face is the recording's (it is up to 40 degrees ahead of the root's for a moment and meets it at the end), a smaller or larger turn than 180 is spread over it (`turnMore`). The foot on its way keeps as far from the
