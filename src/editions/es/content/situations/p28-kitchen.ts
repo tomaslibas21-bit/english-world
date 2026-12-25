@@ -733,9 +733,9 @@ export const kitchen: SituationDef = {
     ],
     consent_no: [
       t("Bueno. | Pero | en | la | noche | la | mesa | nueve | también | te | va | a | dar | su | opinión, | y | son | menos | amables.",
-        "Okay. | But | in | the | evening | the | table | nine | also | (to) you | it's-going | to | give | its | opinion, | and | they-are | less | kind.",
+        "Okay. | But | in | the | evening | — | table | nine | also | (to) you | it's-going | to | give | its | opinion, | and | they-are | less | kind.",
         "Fair enough. But tonight table nine will give you feedback too, and they're less polite.",
-        { flags: { 16: "son: the people at the table (they)." }, spain: t("Vale. | Pero | por | la | noche | la | mesa | nueve | también | te | va | a | dar | su | opinión, | y | son | menos | amables.", "Okay. | But | in | the | evening | the | table | nine | also | (to) you | it's-going | to | give | its | opinion, | and | they-are | less | kind.", "Fair enough. But tonight table nine will give you feedback too, and they're less polite.") }),
+        { flags: { 16: "son: the people at the table (they)." }, spain: t("Vale. | Pero | por | la | noche | la | mesa | nueve | también | te | va | a | dar | su | opinión, | y | son | menos | amables.", "Okay. | But | in | the | evening | — | table | nine | also | (to) you | it's-going | to | give | its | opinion, | and | they-are | less | kind.", "Fair enough. But tonight table nine will give you feedback too, and they're less polite.") }),
     ],
     consent_again: [t("Treinta | segundos. | Te | prometo | que | no duele.", "Thirty | seconds. | (To) you | I-promise | that | it doesn't hurt.", "Thirty seconds. I promise it doesn't hurt.")],
     consent_no2: [t("Bueno, | te lo | digo | rápido.", "Okay, | it to you | I'll-say | quickly.", "Okay, I'll keep it short.")],
@@ -807,8 +807,8 @@ export const kitchen: SituationDef = {
         "No, the salt's fine. More like something sour: a squeeze of lime.", { flags: { 1: "de sal: as far as salt goes.", 11: F_LIME } }),
     ],
     example_confirm: [
-      t("Exacto. | Nada más | un | poquito. | Luego | lo | vuelves | a | probar.", "Exactly. | Just | a | little. | Then | it | you-go-back | to | taste.",
-        "Exactly. Just a little. Then taste it again.", { flags: { 6: "volver a + verb: do it again." }, spain: t("Exacto. | Solo | un | poquito. | Luego | lo | vuelves | a | probar.", "Exactly. | Just | a | little. | Then | it | you-go-back | to | taste.", "Exactly. Just a little. Then taste it again.", { flags: { 6: "volver a + verb: do it again." } }) }),
+      t("Exacto. | Nada más | un | poquito. | Luego | lo | vuelves | a | probar.", "Exactly. | Just | a | little. | Then | it | you-repeat | — | tasting.",
+        "Exactly. Just a little. Then taste it again.", { flags: { 6: "volver a + verb: do it again." }, spain: t("Exacto. | Solo | un | poquito. | Luego | lo | vuelves | a | probar.", "Exactly. | Just | a | little. | Then | it | you-repeat | — | tasting.", "Exactly. Just a little. Then taste it again.", { flags: { 6: "volver a + verb: do it again." } }) }),
     ],
     example_offer: [
       t("Te | doy | un | ejemplo: | unas | gotas | de | limón. | Nada más | un | poquito.", "(To) you | I-give | an | example: | some | drops | of | lime. | Just | a | little.",
@@ -822,7 +822,7 @@ export const kitchen: SituationDef = {
     again_auto: [t("A ver, | déjame | probarlo | otra vez.", "Let's see, | let me | taste it | again.", "Here, let me taste it again.")],
     // "¿Cuánto le pongo?" / "¿Limón o vino blanco?" after the example: a short reminder, then he waits
     again_hint: [
-      t("Unas | gotas | de | limón, | nada más. | Y | lo | vuelvo | a | probar.", "Some | drops | of | lime, | just. | And | it | I-go-back | to | taste.",
+      t("Unas | gotas | de | limón, | nada más. | Y | lo | vuelvo | a | probar.", "Some | drops | of | lime, | just. | And | it | I-repeat | — | tasting.",
         "Just a squeeze of lime. Then I'll taste it again.", { flags: { 3: F_LIME, 7: "volver a + verb: do it again." } }),
     ],
     again_react: [
@@ -996,15 +996,15 @@ export const kitchen: SituationDef = {
     mia_try_x: [t("Un | poquito | de | {X}. | Entendido.", "A | little | of | {X}. | Got it.", "A little {X}. Got it.")],
     mia_must_react: [t("Bueno... | lo | intento.", "Okay... | it | I'll-try.", "Okay… I'll try.")],
     mia_no_x: [t("Ah, | {X} | no.", "Oh, | {X} | not.", "Oh, okay. No {X}.")],
-    mia_try_giveup: [t("Bueno. | Más tarde | lo | vuelvo | a | probar.", "Okay. | Later | it | I-go-back | to | taste.", "Okay. I'll taste it again later.")],
+    mia_try_giveup: [t("Bueno. | Más tarde | lo | vuelvo | a | probar.", "Okay. | Later | it | I-repeat | — | tasting.", "Okay. I'll taste it again later.")],
     mia_howmuch: [t("¿Me | das | un | ejemplo? | O sea, | ¿cuánto?", "(To) me | you-give | an | example? | Like, | how much?", "Could you give me an example? Like, how much?")],
     mia_howmuch_react: [t("Poco a poco. | Entendido.", "Little by little. | Got it.", "A little at a time. Got it.")],
     mia_howmuch_ok: [t("Bueno. | Entendido. | Gracias.", "Okay. | Got it. | Thanks.", "Okay. Got it. Thanks.")],
     mia_howmuch_unsure: [
-      t("Bueno. | Le | pongo | un | poquito | y | lo | vuelvo | a | probar.", "Okay. | (In) it | I'll-put | a | little | and | it | I-go-back | to | taste.", "Okay. I'll add a little, then taste it again."),
+      t("Bueno. | Le | pongo | un | poquito | y | lo | vuelvo | a | probar.", "Okay. | (In) it | I'll-put | a | little | and | it | I-repeat | — | tasting.", "Okay. I'll add a little, then taste it again."),
     ],
     mia_slow: [
-      t("Perdón | por | ser | tan | lenta. | Aquí | todos | son | más | rápidos | que | yo.", "Sorry | for | being | so | slow. | Here | everyone | are | more | fast | than | me.",
+      t("Perdón | por | ser | tan | lenta. | Aquí | todos | son | más | rápidos | que | yo.", "Sorry | for | being | so | slow. | Here | everyone | is | more | fast | than | me.",
         "Sorry I'm so slow. Everyone here is faster than me."),
     ],
     mia_slow_again: [t("Es que... | no quiero | quedar | mal | con | el | chef.", "It's that... | I don't want | to end up | bad | with | the | chef.", "It's just… I don't want to let Chef down.")],
@@ -1141,13 +1141,13 @@ export const kitchen: SituationDef = {
       lt: "Ask him to taste it again",
       items: [
         { id: "taste_again", s: t("¿Lo | puede | probar | otra vez?", "It | can-you | taste | again?", "Could you taste it again?"),
-          note: "The song's title says it to a friend: “Pruébalo otra vez.”" },
+          note: "The song title “Pruébalo otra vez” uses the informal command you’d use with a friend." },
         { id: "better_now", s: t("¿Ya | está | mejor?", "Already | it-is | better?", "Is it better now?") },
         { id: "i_added", s: t("Le | puse | unas | gotas | de | limón.", "(In) it | I-put | some | drops | of | lime.", "I added a squeeze of lime.", { spain: t("Le | he puesto | unas | gotas | de | limón.", "(In) it | I've put | some | drops | of | lime.", "I added a squeeze of lime.") }) },
       ],
     },
     second: {
-      lt: "Agree, or politely keep your own way",
+      lt: "Agree, or politely stick to your method",
       items: [
         { id: "hadnt_thought", s: t("No lo había | pensado | así.", "I hadn't | thought (of it) | that way.", "I hadn't thought of it that way.") },
         { id: "good_idea", s: t("Buena | idea. | Lo | voy | a | probar.", "Good | idea. | It | I'm-going | to | try.", "Good idea. I'll try that.") },
@@ -1219,8 +1219,8 @@ export const kitchen: SituationDef = {
       items: [
         { id: "just_little", s: t("Nada más | un | poquito.", "Just | a | little.", "Just a little.", { spain: t("Solo | un | poquito.", "Just | a | little.", "Just a little.") }) },
         { id: "just_pinch", s: t("Una | pizca, | nada más.", "A | pinch, | just.", "Just a pinch.") },
-        { id: "start_little", s: t("Empieza | con | poquito | y | vuelve | a | probar.", "Start | with | a little | and | go-back | to | taste.", "Start with a little, then taste it again.",
-          { spain: t("Empieza | con | poco | y | vuelve | a | probar.", "Start | with | a little | and | go-back | to | taste.", "Start with a little, then taste it again.") }) },
+        { id: "start_little", s: t("Empieza | con | poquito | y | vuelve | a | probar.", "Start | with | a-little | and | repeat | — | tasting.", "Start with a little, then taste it again.",
+          { spain: t("Empieza | con | poco | y | vuelve | a | probar.", "Start | with | a-little | and | repeat | — | tasting.", "Start with a little, then taste it again.") }) },
         { id: "little_at_time", s: t("Poco a poco.", "Little by little.", "A little at a time.") },
       ],
     },
@@ -1259,7 +1259,7 @@ export const kitchen: SituationDef = {
     bossy: { key: "bossy", lt: "Understood! To the head chef a bare command sounds like an order. Ask instead, and add “chef”.", better: "Chef, ¿lo puede probar?" },
     defensive: { key: "defensive", lt: "Understood! Defending the dish right away sounds as if you aren't listening. Say thanks first; you can give your view later, calmly.", better: "Gracias, me sirve mucho." },
     polite_disagree: { key: "polite_disagree", lt: "Understood! You can disagree, but politely: first grant the other person's point (“Entiendo su punto, pero…”), then say what you'd like to keep.", better: "Entiendo su punto, pero prefiero dejarlo tradicional." },
-    blunt_bad: { key: "blunt_bad", lt: "Understood! Said like that to a beginner, she'll just get scared and learn nothing. Start with what worked, then suggest one concrete thing.", better: "Lo que te quedó muy bien fue el pescado." },
+    blunt_bad: { key: "blunt_bad", lt: "Understood! If you say that to a beginner, she'll just get scared and learn nothing. Start with what worked, then suggest one concrete thing.", better: "Lo que te quedó muy bien fue el pescado." },
     you_must: { key: "you_must", lt: "Understood! “Tienes que…” sounds like an order. Advice sounds softer with “podrías” or “yo le pondría”.", better: "Podrías ponerle un poquito de sal." },
     not_bad: { key: "not_bad", lt: "Understood! To a nervous beginner, “no está mal” sounds lukewarm, as if you didn't like it. Say what you liked.", better: "¡Está muy rico, Fátima!" },
     calm_down: { key: "calm_down", lt: "Understood! “Cálmate” often sounds like a reproach, as if she were overreacting. Softer: “No te preocupes” or “Tranquila”.", better: "No te preocupes, seguro está rico." },
@@ -1269,7 +1269,7 @@ export const kitchen: SituationDef = {
   merges: {
     // Spain's twins (12 Nov 2026)
     "ha quedado": { reason: "grammatical_fusion", split: "ha + quedado: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
-    "ha salido": { reason: "grammatical_fusion", split: "ha + salido: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "ha salido": { reason: "grammatical_fusion", split: "Ha salido bien means “it turned out well.” The present perfect looks back on this year’s work.", minimal: "Auxiliary and participle." },
     "ha gustado": { reason: "grammatical_fusion", split: "ha + gustado: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "ha hecho": { reason: "grammatical_fusion", split: "ha + hecho: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "ha aprendido": { reason: "grammatical_fusion", split: "ha + aprendido: haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
@@ -1285,7 +1285,7 @@ export const kitchen: SituationDef = {
     "lo sé": { reason: "grammatical_fusion", split: "lo → it + sé → I know: ya lo sé = I know; English drops the object.", minimal: "Pronoun and verb." },
     "no te he entendido": { reason: "grammatical_fusion", split: "no → not + te → you + he entendido → have understood: Spain's present perfect for what was just said; one English phrase.", minimal: "The verb phrase." },
     "no lo he entendido": { reason: "grammatical_fusion", split: "no → not + lo → it + he entendido → have understood: Spain's present perfect for what was just said; one English phrase.", minimal: "The verb phrase." },
-    "me he equivocado": { reason: "grammatical_fusion", split: "me → myself + he equivocado → have mistaken: equivocarse = to make a mistake, in Spain's present perfect; one English phrase.", minimal: "The verb phrase." },
+    "me he equivocado": { reason: "grammatical_fusion", split: "Me is part of equivocarse, “to make a mistake.” In Spain, ¡Me he equivocado! uses the present perfect to say “I’ve made a mistake!”", minimal: "The verb phrase." },
     "faltaría más": { reason: "lexical_expression", split: "faltaría → it would be lacking + más → more is a fixed reply = of course, don't mention it (Spain).", minimal: "Two words." },
     "a ver": { reason: "lexical_expression", split: "a → to + ver → see; the formula = let's see.", minimal: "Two words." },
     "así como está": { reason: "lexical_expression", split: "así → so + como → as + está → it is; = as it is, right now.", minimal: "Three words." },
@@ -1298,9 +1298,9 @@ export const kitchen: SituationDef = {
     "de veras": { reason: "lexical_expression", split: "de → of + veras → truths; = really.", minimal: "Two words." },
     "en serio": { reason: "lexical_expression", split: "en → in + serio → serious; = seriously, really.", minimal: "Two words." },
     "te lo": { reason: "grammatical_fusion", split: "te → to you + lo → it; two object pronouns before the verb = it to you.", minimal: "Two words." },
-    "se lo": { reason: "grammatical_fusion", split: "se → (oneself) + lo → it; comerse lo = eat it up.", minimal: "Two words." },
+    "se lo": { reason: "grammatical_fusion", split: "se → (oneself) + lo → it; comérselo = eat it up.", minimal: "Two words." },
     "se hace": { reason: "grammatical_fusion", split: "Impersonal se: se hace = it's done.", minimal: "Two words." },
-    "te vas": { reason: "grammatical_fusion", split: "te → yourself + vas → you go; irse = leave.", minimal: "Two words." },
+    "te vas": { reason: "grammatical_fusion", split: "te → pronominal marker + vas → you go; irse = leave.", minimal: "Two words." },
     "es que": { reason: "lexical_expression", split: "es → it is + que → that; the excuse opener = it's just that.", minimal: "Two words." },
     "la verdad": { reason: "lexical_expression", split: "la → the + verdad → truth; the sentence adverb = honestly, actually.", minimal: "Two words." },
     "más tarde": { reason: "lexical_expression", split: "más → more + tarde → late; = later.", minimal: "Two words." },
@@ -1323,7 +1323,7 @@ export const kitchen: SituationDef = {
     { lt: "Ask the chef to taste your chowder", optional: true, done: (c) => !!c.s.offered, when: (c) => !c.s.goalMet && !c.s.served },
     { lt: "Take the feedback: thank him and say you'll work on it", done: (c) => !!c.s.received },
     { lt: "Ask for an example", optional: true, done: (c) => !!c.s.exAsked, when: (c) => !c.s.goalMet && !c.s.exampleDone },
-    { lt: "Answer the chef's idea (agree, or politely keep your way)", optional: true, done: (c) => !!c.s.secondAns, when: (c) => !c.s.goalMet && !c.s.secondDone },
+    { lt: "Respond to the chef's suggestion (agree, or politely stick to your method)", optional: true, done: (c) => !!c.s.secondAns, when: (c) => !c.s.goalMet && !c.s.secondDone },
     { lt: "Tell Fátima what worked", done: (c) => !!c.s.praised },
     { lt: "Suggest one thing to try", done: (c) => !!c.s.tried },
     { lt: "Encourage Fátima", done: (c) => !!c.s.encouraged },
@@ -1395,7 +1395,7 @@ export const kitchen: SituationDef = {
         C(c, "second_skip"); c.s.secondDone = true; askNext(c);
       },
       expects: ["accept_idea", "keep_own", "reject_rude", "second_ctx", "thanks_helpful", "will_work"],
-      suggest: [{ lt: "Agree, or politely keep your own way", hint: "second" }],
+      suggest: [{ lt: "Agree, or politely stick to your method", hint: "second" }],
       yes: (c) => { secondAnswer(c, "accept"); },
       // "No, gracias." / "Así está bien." keep the chowder as it is; a bare "No." is blunt
       no: (c) => { secondAnswer(c, POLITE_NO.test(heard(c)) ? "keep" : "rude"); },

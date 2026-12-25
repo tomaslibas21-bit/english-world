@@ -9,7 +9,7 @@ import { chooseVariety, hasVarietyChoice, loadVariety, type Variety } from "../.
 import { L } from "../../../ui/i18n";
 
 // [choice, name, the short name shown on a phone, where the three share one row in equal thirds]
-const OPTIONS: [Variety, string, string?][] = [["default", "México"], ["neutral", "Latinoamérica neutro", "Neutro"], ["spain", "España"]];
+const OPTIONS: [Variety, string, string?][] = [["default", "México"], ["neutral", "Español latinoamericano neutro", "Neutro"], ["spain", "España"]];
 
 export function VarietyChoice(): ReactElement | null {
   // decided once per view: after a tap the buttons stay (showing the choice) until the form is left

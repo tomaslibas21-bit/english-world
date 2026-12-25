@@ -77,7 +77,7 @@
       "nat": "Iš viso {$price}."
     },
     "¿Con | cuánto | paga?␟With | how-much | you-pay?␟How much are you paying with?": {
-      "gloss": "Su | kiek | mokate?",
+      "gloss": "— | Kiek | mokate?",
       "nat": "Kiek duosite?"
     },
     "Falta | un poco. | Son | {$price}.␟It-is-short | a-little. | They-are | {$price}.␟That's a little short. It's {$price}.": {
@@ -262,14 +262,14 @@
   "text": {
     "The coldest coconut in the Caribbean": "Šalčiausias kokosas Karibuose",
     "At the coconut cart": "Prie kokosų vežimėlio",
-    "Order a cold coconut, choose what goes on it, and pay Don Polo.": "Užsisakykite šaltą kokosą, pasirinkite priedus ir sumokėkite Don Polo.",
-    "Don Polo sells cold coconuts on the boardwalk. He puts on a little show every time he opens one. Choose your coconut and enjoy the show.": "Don Polo promenadoje parduoda šaltus kokosus. Kaskart atverdamas kokosą jis surengia mažą pasirodymą. Išsirink kokosą ir mėgaukis pasirodymu.",
+    "Order a cold coconut, choose what goes on it, and pay Don Polo.": "Užsisakyk šaltą kokosą, pasirink priedus ir sumokėk Don Polui.",
+    "Don Polo sells cold coconuts on the boardwalk. He puts on a little show every time he opens one. Choose your coconut and enjoy the show.": "Don Polo promenadoje parduoda šaltus kokosus. Kaskart prakirsdamas kokosą jis surengia mažą pasirodymą. Išsirink kokosą ir mėgaukis pasirodymu.",
     "A polite request.": "Mandagus prašymas.",
     "The complete expression.": "Visas posakis.",
     "An amount.": "Kiekis.",
     "Used when handing something over.": "Sakoma ką nors paduodant.",
     "A wish with que and a subjunctive.": "Palinkėjimas su que ir tariamąja nuosaka.",
-    "Pay in pesos": "Sumokėkite pesais",
+    "Pay in pesos": "Sumokėk pesais",
     "A polite negative command.": "Mandagus neigiamas paliepimas.",
     "A reflexive verb.": "Sangrąžinis veiksmažodis.",
     "His name is.": "Jo vardas.",
@@ -280,6 +280,6 @@
     "A little chile or no chile": "Truputis čili arba be čili",
     "A straw or no straw": "Su šiaudeliu arba be šiaudelio",
     "Optional: coconut meat, or no thanks": "Pasirinktinai: kokoso minkštimas arba ne, ačiū",
-    "Watch Don Polo": "Stebėkite Don Polo"
+    "Watch Don Polo": "Stebėk Don Polą"
   }
 }

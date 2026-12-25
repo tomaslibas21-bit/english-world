@@ -72,7 +72,7 @@ export const rosario: SituationDef = {
 
   lines: {
     greet: [t("¡Buenas | tardes!", "Good | afternoon!", "Good afternoon!")],
-    again: [t("¡Buenas | tardes! | Pepe | y | yo | seguimos | aquí.", "Good | afternoon! | Pepe | and | I | we-continue | here.", "Good afternoon! Pepe and I are still here.")],
+    again: [t("¡Buenas | tardes! | Pepe | y | yo | seguimos | aquí.", "Good | afternoon! | Pepe | and | I | we-remain | here.", "Good afternoon! Pepe and I are still here.")],
     ask_heat: [t("Hace | mucho | calor | hoy, | ¿verdad?", "It-makes | much | heat | today, | right?", "It's very hot today, isn't it?", { neutral: t("Ay, | hace | mucho | calor | hoy, | ¿verdad?", "Oh, | it-makes | much | heat | today, | right?", "Oh, it's very hot today, isn't it?"), spain: t("Hace | mucho | calor | hoy, | ¿verdad?", "It-makes | much | heat | today, | right?", "It's very hot today, isn't it?") })],
     shade: [t("Aquí, | a | la | sombra, | se | está | mejor.", "Here, | in | the | shade, | one | is | better.", "Here in the shade it's better.")],
     lucky: [t("¡Qué | suerte! | A | mí | me | cansa.", "What | luck! | (To) | me | me | it-tires.", "Lucky you! It wears me out.")],
@@ -85,7 +85,7 @@ export const rosario: SituationDef = {
     weave: [t("Tejo | una | hamaca | para | mi | nieto.", "I-weave | a | hammock | for | my | grandson.", "I'm weaving a hammock for my grandson.", { flags: { 2: HAMACA } })],
     sit: [t("Siéntese | un | rato, | si | quiere.", "Sit-yourself | a | while, | if | you-want.", "Sit for a while, if you like.")],
     welcome: [t("De | nada. | Vuelva | cuando | quiera.", "For | nothing. | Come back | when | you-want.", "You're welcome. Come back whenever you like.")],
-    bye: [t("¡Que | tenga | buen | día!", "That | you-have | good | day!", "Have a good day!")],
+    bye: [t("¡Que | tenga | buen | día!", "May | you-have | good | day!", "May it go well for you!")],
   },
 
   hints: {

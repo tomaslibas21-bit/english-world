@@ -984,7 +984,7 @@ export const checkin: SituationDef = {
       t("¿Es | este | su | vuelo?", "Is | this | your | flight?", "Is this your flight?"),
     ],
     check_passport: [
-      t("Muy | bien. | Lo | reviso | con | su | pasaporte.", "Very | good. | It | I-check | with | your | passport.", "Okay. I'll check with your passport.",
+      t("Muy | bien. | Lo | reviso | con | su | pasaporte.", "Very | good. | It | I-check | with | your | passport.", "Okay. I'll check it against your passport.",
         { flags: { 2: "lo: it, the matter in general (your booking)." } }),
     ],
     flight_ack: [

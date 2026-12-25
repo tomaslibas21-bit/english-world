@@ -57,7 +57,7 @@ const alberca: SituationDef = {
   npc: "vale",
   mode: "talk",
   goal: "Chat with Vale by the pool: tell her your name and where you're from, then join the ball game.",
-  intro: "At the pool of Hotel Mar Azul, three kids are keeping a beach ball in the air. The oldest, Vale, waves you over.",
+  intro: "At the pool of Hotel Mar Azul, three kids are keeping a beach ball in the air. Vale waves you over.",
 
   entities: { country: countries },
   grammar: { slots: { nat: { lexicon: WORLD_NATIONALITIES } } },

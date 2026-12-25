@@ -111,7 +111,7 @@ function withFlight(c: Ctx, key: string, slots: any = {}) {
 function expectFlight(c: Ctx) {
   ask(c, {
     id: "which_flight", expects: ["flight_info_ctx", "ask_gate", "give_bp", "give_bp_ctx", "flight_dunno_ctx"], hints: ["flight"],
-    suggest: [{ lt: "Say your flight (223 to Mexico City)", hint: "flight" }],
+    suggest: [{ lt: "Give your flight number and destination (223 to Mexico City)", hint: "flight" }],
     on: {
       // "Un momento", "Una pregunta": the article, not flight 1 (the wait or the question is answered on its own)
       flight_info_ctx: (cc, sl) => { if (articleOne(cc, sl)) { expectFlight(cc); return; } flightGiven(cc, sl); },
@@ -1034,7 +1034,7 @@ export const gate: SituationDef = {
       ],
     },
     flight: {
-      lt: "Say your flight",
+      lt: "Give your flight number and destination",
       items: [
         { id: "fl_223", s: t("Vuelo | 223 | a | la | Ciudad de México.", "Flight | 223 | to | — | Mexico City.", "Flight 223 to Mexico City.",
           { say: "Vuelo doscientos veintitrés a la Ciudad de México.", flags: { 3: "Spanish says la Ciudad de México; English has no article." } }) },
@@ -1133,8 +1133,8 @@ export const gate: SituationDef = {
     "con retraso": { reason: "lexical_expression", split: "con → with + retraso → delay; = delayed, late.", minimal: "Two words." },
     // Spain's twins (11 Nov 2026)
     "ha habido": { reason: "grammatical_fusion", split: "ha → have/has + habido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
-    "no ha llegado": { reason: "grammatical_fusion", split: "ha → have/has + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
-    "no ha empezado": { reason: "grammatical_fusion", split: "ha → have/has + empezado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
+    "no ha llegado": { reason: "grammatical_fusion", split: "ha → have/has + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
+    "no ha empezado": { reason: "grammatical_fusion", split: "ha → have/has + empezado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
     "se le ofrece": { reason: "lexical_expression", split: "se → itself + le → to you + ofrece → offers misreads the service formula: what can I do for you.", minimal: "Three words; qué stays separate." },
     "pase de abordar": { reason: "lexical_expression", split: "pase → pass + de → of + abordar → to board would hide the compound noun: boarding pass.", minimal: "Three words, one noun." },
     "tarjeta de embarque": { reason: "lexical_expression", split: "tarjeta → card + de → of + embarque → boarding is the compound noun boarding pass.", minimal: "Three words, one noun." },

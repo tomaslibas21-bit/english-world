@@ -123,7 +123,7 @@ export const salon: SituationDef = {
     "por ahora": { reason: "lexical_expression", split: "por → for + ahora → now: = for now.", minimal: "Two words." },
     "acabo de": { reason: "lexical_expression", split: "acabo → I finish + de → of misreads acabar de + infinitive: I just (did).", minimal: "Two words; the verb stays separate." },
     "qué bueno": { reason: "lexical_expression", split: "qué → what + bueno → good: the exclamation = great, I'm glad.", minimal: "Two words." },
-    "me encantaría": { reason: "grammatical_fusion", split: "me → to me + encantaría → would delight is a word-for-word reading of one English verb phrase: I'd love (to).", minimal: "Two words." },
+    "me encantaría": { reason: "grammatical_fusion", split: "Me encantaría literally means “It would delight me.” The natural English equivalent is “I’d love to.”", minimal: "Two words." },
   },
 
   grammar: {
@@ -690,7 +690,7 @@ export const salon: SituationDef = {
         { spain: t("¡Mi | gata | ha tirado | mi | café | de | la | mesa | esta | mañana!", "My | cat | knocked | my | coffee | off | the | table | this | morning!", "My cat knocked my coffee off the table this morning!") }),
       t("¡Mi | gata | aprendió | a | abrir | el | refrigerador!", "My | cat | learned | to | open | the | fridge!", "My cat learned how to open the fridge!",
         { spain: t("¡Mi | gata | ha aprendido | a | abrir | la | nevera!", "My | cat | learned | to | open | the | fridge!", "My cat learned how to open the fridge!") }),
-      t("¡Mi | gata | se duerme | en | mi | cabeza | todas las noches!", "My | cat | sleeps | on | my | head | every night!", "My cat sleeps on my head every night!"),
+      t("¡Mi | gata | se duerme | en | mi | cabeza | todas las noches!", "My | cat | falls asleep | on | my | head | every night!", "My cat falls asleep on my head every night!"),
     ],
     cat_anyway: [t("Bueno, | en fin.", "Well, | anyway.", "Anyway!")],
     cat_name: [t("¡Canela! | Es | bien | traviesa.", "Canela! | She's | really | naughty.", "Canela! She's a little troublemaker.",
@@ -766,7 +766,7 @@ export const salon: SituationDef = {
     short_more: [t("Como | un | centímetro | más. | ¡Perdóneme!", "About | one | centimeter | more. | Forgive me!", "About a centimeter more. I'm so sorry!",
         { spain: t("Como | un | centímetro | más. | ¡Perdóname!", "About | one | centimeter | more. | Forgive me!", "About a centimeter more. I'm so sorry!") })],
     love_reply: [t("¡Qué bueno! | Me | da | mucho | gusto.", "Great! | (To) me | it-gives | much | pleasure.", "Yay! I'm so glad!",
-        { spain: t("¡Qué bien! | Me | alegro | mucho.", "How nice! | (I) | am glad | a lot.", "I'm so glad!") }),
+        { spain: t("¡Qué bien! | Me | alegro | mucho.", "How nice! | (Myself) | I'm-glad | a-lot.", "I'm so glad!") }),
       t("¡Le queda | muy | bien!", "It suits you | very | well!", "It really suits you!",
         { spain: t("¡Te queda | muy | bien!", "It suits you | very | well!", "It really suits you!") })],
     reveal_again: [t("¿Y | qué | le | parece | el | corte?", "And | what | (to) you | it-seems | the | haircut?", "So, what do you think of the haircut?",

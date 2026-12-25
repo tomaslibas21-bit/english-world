@@ -228,7 +228,7 @@ export const aluxKin: SituationDef = {
       "Aren't you going to ask me where the stones are?", { flags: { 0: "¿No me vas a…?: “aren't you going to…?”" } })],
     way_nudge: [t("¡Pregúntame | dónde | están | las | piedras! | Yo | lo | sé | todo.", "Ask me | where | are | the | stones! | I | it | know | all.",
       "Ask me where the stones are! I know everything.", { flags: { 6: "lo … todo: “everything” (lo is part of the phrase)." } })],
-    way_hint: [t("Te | ayudo: | dime | «¿Dónde | están | las | piedras?».", "You | I-help: | tell me | “Where | are | the | stones?”.", "Here's a hint: say “Where are the stones?”")],
+    way_hint: [t("Te | ayudo: | dime | «¿Dónde | están | las | piedras?».", "You | I-help: | tell me | “Where | are | the | stones?”", "Here's a hint: say “Where are the stones?”")],
     not_yet: [t("Todavía | no. | Primero, | contesta | mis | preguntas.", "Still | not. | First, | answer | my | questions.", "Not yet. First, answer my questions.")],
     // the way, true to the 3D grotto
     dir_path: [t("Sigue | el | camino | blanco. | Es | un | sacbé, | un | camino | maya | muy | viejo.", "Follow | the | path | white. | It's | a | sacbé, | a | road | Maya | very | old.",
@@ -242,7 +242,7 @@ export const aluxKin: SituationDef = {
     // a short reminder when the way is asked again
     dir_recap: [t("Por | el | camino | blanco: | a la izquierda | del | árbol, | a la derecha | cerca | del | agua, | y | al fondo, | junto | a | la | cascada.",
       "Along | the | path | white: | to the left | of-the | tree, | to the right | near | the | water, | and | at the back, | next | to | the | waterfall.",
-      "Along the white path: left of the tree, right near the water, and at the far end, by the waterfall.")],
+      "Along the white path: left of the tree, on the right near the water, and at the far end, by the waterfall.")],
     dir_tree: [t("La | ceiba | grande, | en | medio | de | la | sala, | debajo | de | la | luz. | Es | el | árbol | sagrado | de | los | mayas.",
       "The | ceiba | big, | in | middle | of | the | hall, | under | of | the | light. | It's | the | tree | sacred | of | the | Maya.",
       "The big ceiba tree, in the middle of the hall, under the light. It's the Maya's sacred tree.", { flags: { 1: CEIBA, 9: "debajo de: under (de, “of”, has no English word here)." } })],
@@ -295,7 +295,7 @@ export const aluxKin: SituationDef = {
       items: [
         { id: "f_soy", s: t("Soy | de | {X}.", "I'm | from | {X}.", "I'm from {X}.") },
         { id: "f_soy", s: t("Vengo | de | {X}.", "I-come | from | {X}.", "I'm from {X}.") },
-        { id: "f_pueblo", choices: [], s: t("Vengo | del | pueblo.", "I-come | from-the | town.", "I'm from the town up there.") },
+        { id: "f_pueblo", choices: [], s: t("Vengo | del | pueblo.", "I-come | from-the | town.", "I came from town.") },
       ],
     },
     why: {

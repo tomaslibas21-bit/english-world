@@ -84,7 +84,7 @@ export const MERGES: Record<string, MergeRecord> = {
   "para aquí": LEX("para → for + aquí → here; = for here."),
   "en efectivo": LEX("en → in + efectivo → effective; paying = in cash."),
   "a nombre de": LEX("a → to + nombre → name + de → of; = under the name of / for."),
-  "documento de identidad": LEX("documento → document + de → of + identidad → identity: one noun, an ID.", "Three words of one noun."),
+  "documento de identidad": LEX("documento → document + de → of + identidad → identity: one noun, an ID.", "The three words form one noun phrase."),
   // telling the time
   "en punto": LEX("en → in + punto → point; = o'clock (sharp)."),
   "y media": LEX("y → and + media → half; = thirty (half past)."),
@@ -116,7 +116,7 @@ const RULES: { re: RegExp; rec: MergeRecord }[] = [
   { re: /^en qué$/,
     rec: LEX("en → in + qué → what; ¿En qué le puedo ayudar? = how can I help you.", "Two words.") },
   { re: /^de la$/,
-    rec: LEX("de → of + la → the; the English gloss keeps them in the same unit.") },
+    rec: LEX("de → of + la → the; the English gloss gives each word its own unit.") },
   { re: /^el (medio|centro)$/,
     rec: R("grammatical_fusion", "el → the + medio / centro → middle / center; the English gloss keeps the article with its noun.", "The article and noun.") },
   { re: /^en el$/,
@@ -126,7 +126,7 @@ const RULES: { re: RegExp; rec: MergeRecord }[] = [
     rec: R("grammatical_fusion", "no → not + verb would read “not I-have”; English puts don't/doesn't/didn't inside the verb phrase.", "Subject and object stay outside.", "S-NEG") },
   // "me gusta" → "I like", "me llamo" → "my name is", "se llama" → "is called", "me duele" → "hurts (me)"
   { re: /^(me|te|se|le|nos|les) (gusta|gustan|gustaría|encanta|encantan|llamo|llamas|llama|llaman|queda|quedan|duele|duelen|falta|faltan|toca|parece|interesa)$/,
-    rec: R("grammatical_fusion", "me → to me + gusta → pleases is a word-for-word reading of one English verb (I like / my name is / it hurts).", "Two words.", "S-CLITIC") },
+    rec: R("grammatical_fusion", "me → to me + gusta → pleases literally means “it pleases me” (I like). Compare me llamo (my name is) and me duele (it hurts).", "Two words.", "S-CLITIC") },
   // "se puede" → "can I / is it possible", "se habla" → "is spoken"
   { re: /^se [a-záéíóúñü]+$/,
     rec: R("grammatical_fusion", "Impersonal or passive se has no English word of its own; the English verb phrase carries it (se puede → can I / is it possible).", "Two words.", "S-CLITIC") },

@@ -1610,18 +1610,18 @@ export const date: SituationDef = {
       t("¡Ay, | qué | {m:lindo|f:linda} | eres!", "Oh, | how | sweet | you-are!", "Aw, you're so sweet!", { spain: t("¡Ay, | qué | {m:majo|f:maja} | eres!", "Oh, | how | sweet | you-are!", "Aw, you're so sweet!") }),
     ],
     nice_time: [
-      t("La pasé | muy | bien | esta | noche.", "I-spent-the-time | very | good | this | night.", "I had a really nice time tonight.",
-        { flags: { 0: "pasarla bien: to have a good time (la pasé = I had it, the time)." }, spain: t("Me lo he pasado | muy | bien | esta | noche.", "I’ve-spent-the-time | very | good | this | night.", "I had a really nice time tonight.", { flags: { 0: "pasárselo bien: to have a good time (me lo he pasado = I've had it)." } }) }),
+      t("La pasé | muy | bien | esta | noche.", "I-spent-the-time | very | well | this | night.", "I had a really nice time tonight.",
+        { flags: { 0: "pasarla bien: to have a good time (la pasé = I had it, the time)." }, spain: t("Me lo he pasado | muy | bien | esta | noche.", "I’ve-spent-the-time | very | well | this | night.", "I had a really nice time tonight.", { flags: { 0: "pasárselo bien: to have a good time (me lo he pasado = I've had it)." } }) }),
     ],
     me_too_nice: [
-      t("¡Yo | también! | La pasé | súper | bien.", "I | too! | I-spent-the-time | super | good.", "Me too! I had a great time.", { spain: t("¡Yo | también! | Me lo he pasado | genial.", "Me | too! | I’ve-spent-the-time | great.", "Me too! I had a great time.") }),
+      t("¡Yo | también! | La pasé | súper | bien.", "I | too! | I-spent-the-time | super | well.", "Me too! I had a great time.", { spain: t("¡Yo | también! | Me lo he pasado | genial.", "Me | too! | I’ve-spent-the-time | great.", "Me too! I had a great time.") }),
     ],
     glad: [
       t("¡Qué | bueno!", "How | good!", "I'm so glad.", { spain: t("¡Qué | bien!", "How | great!", "I'm so glad.") }),
       t("Me da | mucho | gusto.", "It gives me | much | pleasure.", "I'm really glad.", { spain: t("Me alegro | mucho.", "I'm glad | a lot.", "I'm really glad.") }),
     ],
     thank_you_too: [
-      t("¡Gracias | a | ti! | La pasé | súper | bien.", "Thanks | to | you! | I-spent-the-time | super | good.", "Thank you! I had a great time.", { spain: t("¡Gracias | a | ti! | Me lo he pasado | genial.", "Thanks | to | you! | I’ve-spent-the-time | great.", "Thank you! I had a great time.") }),
+      t("¡Gracias | a | ti! | La pasé | súper | bien.", "Thanks | to | you! | I-spent-the-time | super | well.", "Thank you! I had a great time.", { spain: t("¡Gracias | a | ti! | Me lo he pasado | genial.", "Thanks | to | you! | I’ve-spent-the-time | great.", "Thank you! I had a great time.") }),
     ],
     can_i_see_you: [
       t("Oye... | ¿te | puedo | volver a | ver?", "Hey... | you | can I | again | see?", "So... can I see you again?",
@@ -1652,8 +1652,8 @@ export const date: SituationDef = {
       t("Mmm, | ¿y | el | domingo, | entonces?", "Hmm, | and | on | Sunday, | then?", "Hmm, how about Sunday, then?", { flags: { 2: ART_DAY } }),
     ],
     day_works: [
-      t("¡Perfecto, | el | {D} | me queda | bien!", "Perfect, | the | {D} | suits me | well!", "Great, {D} works for me!",
-        { flags: { 1: "The article before a weekday: no English word here." }, spain: t("¡Perfecto, | el | {D} | me viene | bien!", "Perfect, | the | {D} | suits me | well!", "Great, {D} works for me!", { flags: { 1: "The article before a weekday: no English word here." } }) }),
+      t("¡Perfecto, | el | {D} | me queda | bien!", "Perfect, | — | {D} | suits me | well!", "Great, {D} works for me!",
+        { flags: { 1: "The article before a weekday: no English word here." }, spain: t("¡Perfecto, | el | {D} | me viene | bien!", "Perfect, | — | {D} | suits me | well!", "Great, {D} works for me!", { flags: { 1: "The article before a weekday: no English word here." } }) }),
     ],
     day_works_tomorrow: [
       t("¡Perfecto, | mañana | me queda | bien!", "Perfect, | tomorrow | suits me | well!", "Great, tomorrow works for me!", { spain: t("¡Perfecto, | mañana | me viene | bien!", "Perfect, | tomorrow | suits me | well!", "Great, tomorrow works for me!") }),
@@ -1868,7 +1868,7 @@ export const date: SituationDef = {
       lt: "Say you had a nice time",
       items: [
         { id: "nt_me_too", s: t("¡Yo | también!", "I | too!", "Me too!") },
-        { id: "nt_had", s: t("La pasé | muy | bien.", "I-spent-the-time | very | good.", "I had a really nice time.", { spain: t("Me lo he pasado | muy | bien.", "I’ve-spent-the-time | very | good.", "I had a really nice time.") }) },
+        { id: "nt_had", s: t("La pasé | muy | bien.", "I-spent-the-time | very | well.", "I had a really nice time.", { spain: t("Me lo he pasado | muy | bien.", "I’ve-spent-the-time | very | well.", "I had a really nice time.") }) },
         { id: "nt_thanks", s: t("Gracias | por | esta | noche | tan | bonita.", "Thanks | for | this | night | so | lovely.", "Thank you for a lovely evening.") },
       ],
     },
@@ -1879,7 +1879,7 @@ export const date: SituationDef = {
         { id: "ag_free", s: t("¿Estás | libre | el | sábado?", "Are you | free | on | Saturday?", "Are you free on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_activity", s: t("¿Te gustaría | {X} | el | sábado?", "Would you like | to {X} | on | Saturday?", "Would you like to {X} on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_id_love", s: t("¡Me encantaría!", "I'd love that!", "I'd love that!") },
-        { id: "ag_works", s: t("¡El | sábado | me queda | bien!", "The | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." }, spain: t("¡El | sábado | me viene | bien!", "The | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." } }) }),
+        { id: "ag_works", s: t("¡El | sábado | me queda | bien!", "— | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." }, spain: t("¡El | sábado | me viene | bien!", "— | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." } }) }),
           note: "Me queda bien = it works for me (a day, a time).", noteSpain: "Me viene bien = it works for me (a day, a time)." },
       ],
     },

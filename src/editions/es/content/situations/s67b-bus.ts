@@ -655,7 +655,7 @@ export const bus: SituationDef = {
     where_out: [
       t("Para allá | hay | autobuses | aquí | en | la | terminal: | el | boleto | se compra | en | la | taquilla.",
         "To there | there are | buses | here | in | the | terminal: | the | ticket | is bought | at | the | ticket window.",
-        "There are buses there from right here in the terminal: you buy your ticket at the ticket window.", { spain: t("Para allá | hay | autobuses | aquí | en | la | terminal: | el | billete | se compra | en | la | taquilla.", "To there | there are | buses | here | in | the | terminal: | the | ticket | is bought | at | the | ticket window.", "There are buses there from right here in the terminal: you buy your ticket at the ticket window.") }),
+        "Buses to that destination leave from this terminal. You can buy your ticket at the ticket window.", { spain: t("Para allá | hay | autobuses | aquí | en | la | terminal: | el | billete | se compra | en | la | taquilla.", "To there | there are | buses | here | in | the | terminal: | the | ticket | is bought | at | the | ticket window.", "Buses to that destination leave from this terminal. You can buy your ticket at the ticket window.") }),
     ],
     dest_neg_ack: [
       t("Ah, | bueno. | ¿Entonces | a | dónde | va?", "Oh, | okay. | Then | to | where | you-go?", "Oh, okay. So where are you headed?"),
@@ -796,8 +796,8 @@ export const bus: SituationDef = {
       t("Es | la | última | parada: | {X.the}.", "It's | the | last | stop: | {X.the}.", "It's the last stop: the {X}."),
     ],
     cord: [
-      t("Cuando | quiera | bajarse, | toque | el | timbre | o | diga | “¡Bajan!”.", "When | you-want | to get off, | press | the | buzzer | or | say | “Getting off!”.",
-        "When you want to get off, press the buzzer or call out “¡Bajan!”.", { flags: { 8: "¡Bajan!: “(people) getting off!”, what you call out to the driver in Mexico." }, spain: t("Cuando | quiera | bajarse, | pulse | el | timbre.", "When | you-want | to get off, | press | the | buzzer.", "When you want to get off, press the buzzer.", { flags: {} }) }),
+      t("Cuando | quiera | bajarse, | toque | el | timbre | o | diga | “¡Bajan!”.", "When | you-want | to get off, | press | the | buzzer | or | say | “Getting off!”",
+        "When you want to get off, press the buzzer or call out “¡Bajan!”", { flags: { 8: "¡Bajan!: “(people) getting off!”, what you call out to the driver in Mexico." }, spain: t("Cuando | quiera | bajarse, | pulse | el | timbre.", "When | you-want | to get off, | press | the | buzzer.", "When you want to get off, press the buzzer.", { flags: {} }) }),
     ],
     ask_known: [
       t("¿Sabe | dónde | bajarse?", "You-know | where | to get off?", "Do you know where to get off?"),
@@ -846,7 +846,7 @@ export const bus: SituationDef = {
       t("Bueno, | me | avisa.", "Okay, | (to) me | you-let-know.", "Okay, just let me know."),
     ],
     arrive: [
-      t("Listo, | aquí | es.", "Ready, | here | it-is.", "Okay, here you are.", { spain: t("Muy bien, | aquí | es.", "All right, | here | it-is.", "Okay, here you are.") }),
+      t("Listo, | aquí | es.", "Okay, | here | it-is.", "Okay, here you are.", { spain: t("Muy bien, | aquí | es.", "All right, | here | it-is.", "Okay, here you are.") }),
       t("Aquí | le | paro.", "Here | (for) you | I-stop.", "I'll stop right here.", { spain: t("Paro | aquí.", "I-stop | here.", "I'll stop right here.") }),
     ],
     my_stop_yes: [
@@ -863,10 +863,10 @@ export const bus: SituationDef = {
         "To come back, catch it across the street, on the other side.", { spain: t("Para | volver, | cójalo | enfrente, | al | otro | lado | de | la | calle.", "To | come back, | take it | across, | on the | other | side | of | the | street.", "To come back, catch it across the street, on the other side.") }),
     ],
     button: [
-      t("Sí, | toque | el | timbre | o | diga | “¡Bajan!”.", "Yes, | press | the | buzzer | or | say | “Getting off!”.", "Yes, press the buzzer or call out “¡Bajan!”.", { spain: t("Sí, | pulse | el | timbre.", "Yes, | press | the | buzzer.", "Yes, press the buzzer.") }),
+      t("Sí, | toque | el | timbre | o | diga | “¡Bajan!”.", "Yes, | press | the | buzzer | or | say | “Getting off!”", "Yes, press the buzzer or call out “¡Bajan!”", { spain: t("Sí, | pulse | el | timbre.", "Yes, | press | the | buzzer.", "Yes, press the buzzer.") }),
     ],
     button_how: [
-      t("Toque | el | timbre | o | diga | “¡Bajan!”.", "Press | the | buzzer | or | say | “Getting off!”.", "Press the buzzer or call out “¡Bajan!”.", { spain: t("Pulse | el | timbre.", "Press | the | buzzer.", "Press the buzzer.") }),
+      t("Toque | el | timbre | o | diga | “¡Bajan!”.", "Press | the | buzzer | or | say | “Getting off!”", "Press the buzzer or call out “¡Bajan!”", { spain: t("Pulse | el | timbre.", "Press | the | buzzer.", "Press the buzzer.") }),
     ],
     button_where: [
       t("Está | junto a | la | puerta | de atrás.", "It's | next to | the | door | at the back.", "It's by the back door."),
@@ -967,7 +967,7 @@ export const bus: SituationDef = {
       ],
     },
     fare_q: {
-      lt: "Ask the fare, change, a day pass or dollars",
+      lt: "Ask about the fare, change, a day pass or dollars",
       items: [
         { id: "fare", s: t("¿Cuánto | es?", "How much | is it?", "How much is it?") },
         { id: "give_change", s: t("¿Me | da | cambio?", "(To) me | you-give | change?", "Can you give me change?") },
@@ -1032,7 +1032,7 @@ export const bus: SituationDef = {
   merges: {
     // Spain's twins (11 Nov 2026)
     "ha pagado": { reason: "grammatical_fusion", split: "ha → have/has + pagado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
-    "hemos llegado": { reason: "grammatical_fusion", split: "hemos → have/has + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "hemos llegado": { reason: "grammatical_fusion", split: "hemos → we have + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "muy bien": { reason: "lexical_expression", split: "muy → very + bien → well; = all right, okay.", minimal: "Two words." },
     "detrás de": { reason: "lexical_expression", split: "detrás → behind + de → of misreads the preposition: = behind.", minimal: "Two words." },
     "ha terminado": { reason: "grammatical_fusion", split: "ha → have/has + terminado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },

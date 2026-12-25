@@ -439,7 +439,7 @@ function reactCountry(c: Ctx, id: string, corrected = false) {
       M(cc, (fact === "cold" ? "cold_q" : "rain_q") + (later ? "_named" : ""), { X: ctry });
       cc.expect({
         id: "sea_q", optional: true, expects: ["visit_invite", "confirm_yes", "weather_no_ctx"], hints: ["sea"],
-        suggest: [{ lt: "Say yes, or invite him to visit", hint: "sea" }],
+        suggest: [{ lt: "Say yes, or suggest he go there", hint: "sea" }],
         yes: (x) => M(x, fact === "cold" ? "cold_yes" : "rain_yes"),
         no: (x) => M(x, "bad_geography"),
         on: {
@@ -982,7 +982,7 @@ export const party: SituationDef = {
       t("Ximena | y | yo | nos conocimos | en | una | clase | de | salsa, | ¡pero | yo | no sé | bailar | nada!", "Ximena | and | I | met | in | a | class | of | salsa, | but | I | don't know-how | to-dance | at all!",
         "Ximena and I met at a salsa class, but I can't dance at all!"),
     ],
-    here_to_dancing: [t("¡Ja! | ¡Salud | por | los | que | no sabemos | bailar!", "Ha! | Cheers | to | those | who | don't know-how | to-dance!", "Ha! Here's to those of us who can't dance!", { flags: { 3: "los que = those who." } })],
+    here_to_dancing: [t("¡Ja! | ¡Salud | por | los | que | no sabemos | bailar!", "Ha! | Cheers | to | those | who | we-don't know-how | to-dance!", "Ha! Here's to those of us who can't dance!", { flags: { 3: "los que = those who." } })],
 
     // --- where from --------------------------------------------------------------------------------------
     from_q: [
@@ -1076,9 +1076,9 @@ export const party: SituationDef = {
       t("¿Y | por qué | Puerto Colibrí?", "And | why | Puerto Colibrí?", "And why Puerto Colibrí?"),
     ],
     why_work: [t("¡Ah, | por | el | trabajo! | Como | yo.", "Oh, | for | the | work! | Like | me.", "Oh, for work! Same as me.")],
-    why_sea: [t("¡Te | entiendo! | Con | este | mar, | ¿quién | no?", "(To) you | I-understand! | With | this | sea, | who | not?", "I get it! With this ocean, who wouldn't?")],
+    why_sea: [t("¡Te | entiendo! | Con | este | mar, | ¿quién | no?", "You | I-understand! | With | this | sea, | who | not?", "I get it! With this ocean, who wouldn't?")],
     // the people, the food, the quiet: not the sea
-    why_life: [t("¡Te | entiendo! | Aquí | se vive | muy | bien.", "(To) you | I-understand! | Here | one-lives | very | well.", "I get it! Life is good here.",
+    why_life: [t("¡Te | entiendo! | Aquí | se vive | muy | bien.", "You | I-understand! | Here | one-lives | very | well.", "I get it! Life is good here.",
       { flags: { 3: "se vive: impersonal se, “one lives” (life is…)." } })],
     why_love: [t("¡Ay, | el | amor! | ¡Qué | bonito!", "Aw, | the | love! | How | lovely!", "Aw, love! How sweet!")],
     why_spanish: [t("¡Pues | ya | lo | hablas | muy | bien!", "Well | already | it | you-speak | very | well!", "Well, you already speak it really well!")],
@@ -1097,10 +1097,10 @@ export const party: SituationDef = {
       t("¡Qué | bueno! | A mí también | me encanta. | ¡Todos | son | muy | buena onda!", "How | good! | Me too: | I-love-it. | Everyone | is | very | nice!", "Great! I love it too. Everyone's so nice!",
         { flags: { 7: ONDA }, neutral: t("¡Qué | bueno! | A mí también | me encanta. | ¡Todos | son | muy | amables!", "How | good! | Me too: | I-love-it. | Everyone | is | very | kind!", "Great! I love it too. Everyone's so nice!"), spain: t("¡Qué | bien! | A mí también | me encanta. | ¡Todos | son | muy | amables!", "How | good! | Me too: | I-love-it. | Everyone | is | very | kind!", "Great! I love it too. Everyone's so nice!", { flags: {} }) }),
     ],
-    like_mixed: [t("Te | entiendo. | Yo | también | extraño | la Ciudad de México | a veces.", "(To) you | I-understand. | I | also | miss | Mexico City | sometimes.", "I get it. I miss Mexico City sometimes, too.",
-        { spain: t("Te | entiendo. | Yo | también | echo de menos | Ciudad de México | a veces.", "(To) you | I-understand. | I | also | miss | Mexico City | sometimes.", "I get it. I miss Mexico City sometimes, too.") })],
+    like_mixed: [t("Te | entiendo. | Yo | también | extraño | la Ciudad de México | a veces.", "You | I-understand. | I | also | miss | Mexico City | sometimes.", "I get it. I miss Mexico City sometimes, too.",
+        { spain: t("Te | entiendo. | Yo | también | echo de menos | Ciudad de México | a veces.", "You | I-understand. | I | also | miss | Mexico City | sometimes.", "I get it. I miss Mexico City sometimes, too.") })],
     like_cost: [t("Sí, | aquí | todo | está | caro, | ¿verdad? | Por | los | turistas.", "Yes, | here | everything | is | expensive, | right? | Because of | the | tourists.", "Yeah, everything's expensive here, right? It's the tourists.")],
-    like_adjust: [t("Te | entiendo. | Al principio | todo | es | diferente.", "(To) you | I-understand. | At first | everything | is | different.", "I get it. Everything's different at first.")],
+    like_adjust: [t("Te | entiendo. | Al principio | todo | es | diferente.", "You | I-understand. | At first | everything | is | different.", "I get it. Everything's different at first.")],
     like_heat: [t("¡Uf, | sí! | Al | calor | nadie | se acostumbra.", "Phew, | yes! | To-the | heat | nobody | gets-used.", "Ugh, yes! Nobody ever gets used to the heat.")],
     like_no: [t("¡Ay, | no! | Dale | tiempo. | ¡Luego | te acostumbras!", "Oh, | no! | Give-it | time. | Later | you-get-used-to-it!", "Oh no! Give it time. You'll get used to it!")],
     mark_like: [t("¡Me encanta! | Y | el | mar | está | increíble.", "I love it! | And | the | sea | is | amazing.", "I love it! And the ocean is amazing.")],
@@ -1122,10 +1122,10 @@ export const party: SituationDef = {
     fun_soccer: [t("¡Aquí | el | fútbol | es | casi | una | religión!", "Here | the | soccer | is | almost | a | religion!", "Soccer is almost a religion here!")],
     fun_generic: [t("¡Ah, | qué | bien! | Suena | divertido.", "Oh, | how | nice! | It-sounds | fun.", "Oh, cool! That sounds fun.")],
     fun_try: [t("¡Qué | bien! | Siempre | he | querido | intentarlo.", "How | nice! | Always | I-have | wanted | to-try-it.", "Nice! I've always wanted to try that.")],
-    fun_none: [t("¡Ja, | te | entiendo!", "Ha, | (to) you | I-understand!", "Ha, I know the feeling!")],
+    fun_none: [t("¡Ja, | te | entiendo!", "Ha, | you | I-understand!", "Ha, I know the feeling!")],
     mark_fun: [
       t("Corro | y | cocino, | ¡claro! | Pero | en | mi | casa | nada más | como | quesadillas.", "I-run | and | I-cook, | of course! | But | in | my | house | only | I-eat | quesadillas.",
-        "I run, and I cook, of course! But at home I mostly eat quesadillas.", { spain: t("Corro | y | cocino, | ¡claro! | Pero | en | mi | casa | solo | como | quesadillas.", "I-run | and | I-cook, | of course! | But | in | my | house | only | I-eat | quesadillas.", "I run, and I cook, of course! But at home I mostly eat quesadillas.") }),
+        "I run, and I cook, of course! But at home I only eat quesadillas.", { spain: t("Corro | y | cocino, | ¡claro! | Pero | en | mi | casa | solo | como | quesadillas.", "I-run | and | I-cook, | of course! | But | in | my | house | only | I-eat | quesadillas.", "I run, and I cook, of course! But at home I only eat quesadillas.") }),
     ],
     reading_q: [
       t("¿Y | qué | estás leyendo | ahora?", "And | what | are-you-reading | now?", "So what are you reading right now?"),
@@ -1170,8 +1170,8 @@ export const party: SituationDef = {
     ],
     drink2_q: [t("¿Te | traigo | algo | más | de | tomar? | ¿O | un | taquito?", "(For) you | I-bring | something | more | of | to-drink? | Or | a | little taco?", "Can I get you anything else to drink? Or a taco?",
         { spain: t("¿Te | traigo | algo | más | de | beber? | ¿O | un | taquito?", "(For) you | I-bring | something | more | of | to-drink? | Or | a | little taco?", "Can I get you anything else to drink? Or a taco?") })],
-    drink2_ok: [t("¡Claro, | ya | vengo!", "Sure, | right | I'm-back!", "Sure, be right back!", { flags: { 1: "ya vengo: “I'll be right back”." },
-        spain: t("¡Claro, | ahora | vuelvo!", "Sure, | now | I'm-back!", "Sure, be right back!", { flags: { 1: "ahora vuelvo: “I'll be right back”." } }) })],
+    drink2_ok: [t("¡Claro, | ya | vengo!", "Sure, | right-away | I'm-coming-back!", "Sure, be right back!", { flags: { 1: "ya vengo: “I'll be right back”." },
+        spain: t("¡Claro, | ahora | vuelvo!", "Sure, | now | I'm-returning!", "Sure, be right back!", { flags: { 1: "ahora vuelvo: “I'll be right back”." } }) })],
     food_ok: [
       t("¡Claro! | Ahorita | te | traigo. | ¡Cuidado, | la | salsa | pica!", "Sure! | Right away | (for) you | I-bring. | Careful, | the | salsa | is-spicy!", "Sure! I'll get you some right away. Careful, the salsa's hot!",
         { flags: { 1: AHORITA }, neutral: t("¡Claro! | Ahora | te | traigo. | ¡Cuidado, | la | salsa | pica!", "Sure! | Now | (for) you | I-bring. | Careful, | the | salsa | is-spicy!", "Sure! I'll get you some right away. Careful, the salsa's hot!"),
@@ -1243,7 +1243,7 @@ export const party: SituationDef = {
       ],
     },
     sea: {
-      lt: "Say yes, or invite him to visit",
+      lt: "Say yes, or suggest he go there",
       items: [
         { id: "sea_yes", s: t("¡Sí, | muchísimo!", "Yes, | very much!", "Yes, a lot!") },
         { id: "sea_visit", s: t("¡Sí! | ¡Tienes | que | ir!", "Yes! | You-have | to | go!", "Yes! You should go!") },
@@ -1303,8 +1303,8 @@ export const party: SituationDef = {
       items: [
         { id: "w_work", s: t("Por | el | trabajo.", "For | the | work.", "For work.") },
         { id: "w_sea", s: t("Por | el | mar | y | el | clima.", "For | the | sea | and | the | weather.", "The ocean and the weather.") },
-        { id: "w_spanish", s: t("Vine | a | aprender | español.", "I-came | to | to-learn | Spanish.", "I came to learn Spanish.",
-        { spain: t("He venido | a | aprender | español.", "I-have-come | to | to-learn | Spanish.", "I came to learn Spanish.") }) },
+        { id: "w_spanish", s: t("Vine | a | aprender | español.", "I-came | to | learn | Spanish.", "I came to learn Spanish.",
+        { spain: t("He venido | a | aprender | español.", "I-have-come | to | learn | Spanish.", "I came to learn Spanish.") }) },
         { id: "w_retire", s: t("Me jubilé.", "I retired.", "I retired.") },
         { id: "w_love", s: t("Por | amor.", "For | love.", "For love.") },
         { id: "w_change", s: t("Quería | un | cambio.", "I-wanted | a | change.", "I wanted a change.") },
@@ -1410,7 +1410,7 @@ export const party: SituationDef = {
     "debe de": { reason: "lexical_expression", split: "debe → must + de → of; before a verb, a guess = must (be).", minimal: "Two words; the verb stays outside." },
     "a ver si": { reason: "lexical_expression", split: "a → to + ver → see + si → if; = let's hope, let's see if.", minimal: "Three words." },
     "más o menos": { reason: "lexical_expression", split: "más → more + o → or + menos → less; = about.", minimal: "Three words." },
-    "echo de menos": { reason: "lexical_expression", split: "echo → I throw + de → of + menos → less is false; Spain's echar de menos = I miss.", minimal: "Three words." },
+    "echo de menos": { reason: "lexical_expression", split: "echo → I throw + de → of + menos → less gives a misleading literal reading. In Spain echar de menos means to miss. Echo de menos means “I miss”.", minimal: "Three words." },
     "ciudad de méxico": { reason: "lexical_expression", split: "ciudad → city + de → of + méxico → Mexico: one name, Mexico City.", minimal: "Three words of one name." },
     "has ido": { reason: "lexical_expression", split: "has → you have + ido → gone; ir in the perfect = have you been.", minimal: "Two words." },
     "he ido": { reason: "lexical_expression", split: "he → I have + ido → gone; ir in the perfect = I've been.", minimal: "Two words." },
@@ -1448,7 +1448,7 @@ export const party: SituationDef = {
     "se vive": { reason: "grammatical_fusion", split: "se → one(self) + vive → lives; impersonal se = one lives, life is.", minimal: "Two words." },
     "me alegra": { reason: "grammatical_fusion", split: "me → me + alegra → it gladdens is a word-for-word reading: I'm glad.", minimal: "Two words." },
     "te guste": { reason: "grammatical_fusion", split: "te → to you + guste → it pleases (subjunctive); = you like it.", minimal: "Two words." },
-    "me voy": { reason: "grammatical_fusion", split: "me → myself + voy → I go; irse = to leave, I'm off.", minimal: "Two words." },
+    "me voy": { reason: "grammatical_fusion", split: "Me is part of irse (“to leave”). Me voy means “I’m leaving” or “I’m off”.", minimal: "Two words." },
   },
 
   mission: [

@@ -24,12 +24,12 @@ export const OFFICE_TASK = L("Skubėk į biurą – susirinkimas jau prasidėjo"
 export const MEETING_DONE = L("Susitikote su Andrea. Gero koncerto!");
 
 const PLACES: Readonly<Record<string, { location: string; en: string; lt: string }>> = {
-  kiosco: { location: "town-square", en: "at the bandstand", lt: "prie kiosko aikštėje" },
+  kiosco: { location: "town-square", en: "at the bandstand", lt: "prie pavėsinės aikštėje" },
   malecon: { location: "the-pier", en: "on the boardwalk", lt: "prie krantinės" },
   taqueria: { location: "market", en: "at the taco place by the market", lt: "prie tako užkandinės šalia turgaus" },
   mercado: { location: "market", en: "at the market", lt: "prie turgaus" },
   cafe: { location: "sunny-cup", en: "at the café", lt: "prie kavinės" },
-  entrada: { location: "town-square", en: "at the concert entrance", lt: "prie koncerto įėjimo" },
+  entrada: { location: "town-square", en: "at the concert entrance", lt: "prie įėjimo į koncertą" },
   iglesia: { location: "town-square", en: "at the church", lt: "prie bažnyčios" },
 };
 

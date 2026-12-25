@@ -837,7 +837,7 @@ export const runningLate: SituationDef = {
     ],
     plan_start: [
       t("No hay problema. | Empezamos | sin | usted.", "No problem. | We start | without | you.", "No problem. We'll start without you."),
-      t("Entonces | vamos | empezando | sin | usted.", "Then | we'll go | starting | without | you.", "Then we'll go ahead and start without you.",
+      t("Entonces | vamos | empezando | sin | usted.", "Then | we'll-get | started | without | you.", "Then we'll go ahead and start without you.",
         { flags: { 1: "vamos empezando: a soft way to say “we'll get started”." } }),
     ],
     plan_wait: [
@@ -845,7 +845,7 @@ export const runningLate: SituationDef = {
       t("Aquí | {m:lo|f:la} | esperamos, | entonces.", "Here | you | we wait for, | then.", "We'll wait for you here, then.", { flags: { 1: F_LOLA } }),
     ],
     thanks_letting: [
-      t("Gracias | por | avisar.", "Thanks | for | letting know.", "Thanks for letting me know."),
+      t("Gracias | por | avisar.", "Thanks | for | giving-notice.", "Thanks for letting me know."),
     ],
     // the twist: not the usual room 204 today but 302, on the third floor of this same tower (the 3D town has no other
     // office building across the street)
@@ -958,7 +958,7 @@ export const runningLate: SituationDef = {
         { flags: { 5: "faltar: to be absent, to miss work or school." } }),
     ],
     cant_come_ok: [
-      t("Bueno, | entiendo. | Gracias | por | avisar.", "Okay, | I understand. | Thanks | for | letting know.", "Okay, I understand. Thanks for letting me know."),
+      t("Bueno, | entiendo. | Gracias | por | avisar.", "Okay, | I understand. | Thanks | for | giving-notice.", "Okay, I understand. Thanks for letting me know."),
     ],
     just_late: [
       t("Ah, | bueno. | Entonces | nada más | se le hizo | tarde.", "Oh, | okay. | So | just | it got (on you) | late.", "Oh, okay. So you're just running late.",
@@ -992,10 +992,10 @@ export const runningLate: SituationDef = {
     identify: {
       lt: "Say hello and who's calling",
       items: [
-        { id: "id_habla", s: t("Buenos días, | ingeniero, | habla | {$name}.", "Good morning, | ingeniero, | speaking | {$name}.", "Good morning, it's {$name}.",
+        { id: "id_habla", s: t("Buenos días, | ingeniero, | habla | {$name}.", "Good morning, | engineer (title), | speaking | {$name}.", "Good morning, it's {$name}.",
           { flags: { 1: "Ingeniero: a title for an engineer; in Mexico you address your boss by it.", 2: "habla + name: on the phone, “it's …”." }, spain: t("Buenos días, | señor | Montes, | soy | {$name}.", "Good morning, | Mr. | Montes, | it's | {$name}.", "Good morning, it's {$name}.", { flags: { 1: "señor + surname: how you address your boss politely in Spain (Mexico: ingeniero)." } }) }),
           note: "On the phone, say “Habla…” or “Soy…”, not “Me llamo…”.", noteSpain: "On the phone, say “Soy…”, not “Me llamo…”." },
-        { id: "id_habla", s: t("Ingeniero, | soy | {$name}.", "Ingeniero, | I'm | {$name}.", "Hi, it's {$name}.",
+        { id: "id_habla", s: t("Ingeniero, | soy | {$name}.", "Engineer (title), | I'm | {$name}.", "Hi, it's {$name}.",
           { spain: t("Señor | Montes, | soy | {$name}.", "Mr. | Montes, | I'm | {$name}.", "Hi, it's {$name}.", { flags: { 0: "señor + surname: how you address your boss politely in Spain (Mexico: ingeniero)." } }) }) },
       ],
     },
@@ -1010,7 +1010,7 @@ export const runningLate: SituationDef = {
         { id: "not_on_time", s: t("No voy | a | llegar | a tiempo.", "I'm not going | to | arrive | on time.", "I won't make it on time.") },
         { id: "calling_late", s: t("Le | llamo | para | avisarle | que | voy | a | llegar | tarde.", "(to) you | I'm calling | to | let you know | that | I'm going | to | arrive | late.",
           "I'm calling to let you know I'll be late."), register: "polite" },
-        { id: "running_late", s: t("Perdón, | ingeniero, | pero | voy | tarde.", "Sorry, | ingeniero, | but | I'm going | late.", "I'm sorry, but I'm running late.",
+        { id: "running_late", s: t("Perdón, | ingeniero, | pero | voy | tarde.", "Sorry, | engineer (title), | but | I'm-going | late.", "I'm sorry, but I'm running late.",
           { spain: t("Perdón, | señor | Montes, | pero | voy | tarde.", "Sorry, | Mr. | Montes, | but | I'm going | late.", "I'm sorry, but I'm running late.", { flags: { 1: "señor + surname: how you address your boss politely in Spain (Mexico: ingeniero)." } }) }) },
       ],
     },

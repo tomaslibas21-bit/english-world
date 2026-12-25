@@ -83,9 +83,9 @@ export const pintora: SituationDef = {
     never_late: [t("Nunca | es | tarde | para | empezar.", "Never | it-is | late | for | to-start.", "It's never too late to start.")],
     view: [t("Sube | al | templo: | la | vista | es | preciosa.", "Go up | to-the | temple: | the | view | is | lovely.", "Go up to the temple: the view is lovely.")],
     what: [t("El | templo | y | el | mar. | Siempre | el | mar.", "The | temple | and | the | sea. | Always | the | sea.", "The temple and the sea. Always the sea.")],
-    sell: [t("Algunas, | en | el | mercado, | los | sábados.", "Some, | at | the | market, | the | Saturdays.", "Some of them, at the market, on Saturdays.")],
+    sell: [t("Algunas, | en | el | mercado, | los | sábados.", "Some, | at | the | market, | on | Saturdays.", "Some of them, at the market, on Saturdays.")],
     welcome: [t("¡De | nada!", "For | nothing!", "You're welcome!")],
-    bye: [t("¡Nos | vemos!", "Ourselves | we-see!", "See you!")],
+    bye: [t("¡Nos | vemos!", "Each-other | we-see!", "See you!")],
   },
 
   hints: {

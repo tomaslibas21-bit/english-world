@@ -416,8 +416,8 @@ export const taxi: SituationDef = {
     ...TAXI_MERGES,
     ...ROAD_MERGES,
     // Spain's twins (11 Nov 2026)
-    "hemos llegado": { reason: "grammatical_fusion", split: "hemos → have/has + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
-    "he venido": { reason: "grammatical_fusion", split: "he → have/has + venido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "hemos llegado": { reason: "grammatical_fusion", split: "hemos → we have + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "he venido": { reason: "grammatical_fusion", split: "he → I have + venido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "mar azul": { reason: "lexical_expression", split: "mar → sea + azul → blue would translate part of the hotel's proper name instead of identifying it.", minimal: "Only the two-word name; Hotel stays separate." },
     "la ceiba": { reason: "lexical_expression", split: "la → the + ceiba → ceiba would split the café's proper name.", minimal: "Only the two-word name; Café stays separate." },
     "el muelle": { reason: "lexical_expression", split: "el → the + muelle → pier would translate the restaurant's proper name.", minimal: "Only the two-word name; restaurante stays separate." },

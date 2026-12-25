@@ -511,7 +511,7 @@ export const dinner: SituationDef = {
   npc: "dan",
   npcs: ["nora"],
   goal: "Be a good dinner guest: thank your friends, praise the food and say goodbye politely.",
-  intro: "Your friends Diego and Natalia have invited you to dinner. It's eight o'clock and you're at their door with a little gift. Friends say tú to each other; when you talk to both of them, use ustedes.",
+  intro: "Your friends Diego and Natalia have invited you to dinner. It's eight o'clock and you're at their door with a little gift. Use tú with each friend. To address both, use ustedes in Mexico and the rest of Latin America, and vosotros in most of Spain.",
   entities: { gift: GIFTS, drink: DRINKS, pass: PASS },
 
   grammar: {
@@ -816,7 +816,7 @@ export const dinner: SituationDef = {
     ],
     gift_pan: [
       t("¡Pan | dulce! | Perfecto | para | el | cafecito.", "Bread | sweet! | Perfect | for | the | little coffee.", "Pan dulce! Perfect with coffee later.",
-        { flags: { 0: "pan dulce: Mexican sweet rolls, eaten with coffee or hot chocolate." }, spain: t("¡Pan | dulce! | Perfecto | para | el | café.", "Sweet | bread! | Perfect | for | the | coffee.", "Pan dulce! Perfect with coffee later.") }),
+        { flags: { 0: "pan dulce: Mexican sweet rolls, eaten with coffee or hot chocolate." }, spain: t("¡Pan | dulce! | Perfecto | para | el | café.", "Bread | sweet! | Perfect | for | the | coffee.", "Pan dulce! Perfect with coffee later.") }),
     ],
     gift_any: [
       t("¡Ay, | gracias! | No te hubieras molestado.", "Oh, | thanks! | You shouldn't have.", "Oh, thank you! You shouldn't have.", { spain: t("¡Ay, | gracias! | No tenías que haberte molestado.", "Aw, | thanks! | You shouldn't have bothered.", "Oh, thank you! You shouldn't have.") }),
@@ -1044,7 +1044,7 @@ export const dinner: SituationDef = {
     ],
     ask_seconds: [
       t("¿Te | sirvo | otro | poquito?", "(To) you | I-serve | another | little bit?", "Can I get you a little more?", { flags: { 3: "poquito: poco with the diminutive, a softer “a bit”." },
-        spain: t("¿Te | pongo | un | poco | más?", "(To) you | I-put | a | little | more?", "Can I get you a little more?", { flags: { 1: "poner: to serve, to give (food or a drink)." } }) }),
+        spain: t("¿Te | pongo | un | poco | más?", "(For) you | I-serve | a | little | more?", "Can I get you a little more?", { flags: { 1: "poner: to serve, to give (food or a drink)." } }) }),
       t("¡Hay | mucha! | ¿Quieres | más?", "There's | lots! | Do-you-want | more?", "There's plenty! Want some more?"),
     ],
     here_more: [
@@ -1129,11 +1129,11 @@ export const dinner: SituationDef = {
       t("Bueno, | ¡nos | dio | mucho | gusto | verte!", "Well, | (to) us | it-gave | much | pleasure | to-see-you!", "Well, it was so good to see you!", { spain: t("Bueno, | ¡nos | ha encantado | verte!", "Well, | (to) us | it has delighted | to see you!", "Well, it was so good to see you!") }),
     ],
     for_the_road: [
-      t("¡Espérate! | Te | pongo | un | poco | de | cochinita | para llevar.", "Wait! | (For) you | I-put | a | little | of | pit-roasted pork | to go.", "Wait! Let me pack you some pit-roasted pork to take home.", { flags: { 6: "cochinita pibil: Yucatán's slow-roasted pork in achiote." }, spain: t("¡Espera! | Te | pongo | un | poco | de | cochinita | para llevar.", "Wait! | (To) you | I'll put | a | bit | of | pit-roasted pork | to take away.", "Wait! Let me pack you some pit-roasted pork to take home.", { flags: { 6: "cochinita pibil: Yucatán's slow-roasted pork in achiote." } }) }),
+      t("¡Espérate! | Te | pongo | un | poco | de | cochinita | para llevar.", "Wait! | (For) you | I'll-pack | a | little | of | pit-roasted pork | to go.", "Wait! Let me pack you some pit-roasted pork to take home.", { flags: { 6: "cochinita pibil: Yucatán's slow-roasted pork in achiote." }, spain: t("¡Espera! | Te | pongo | un | poco | de | cochinita | para llevar.", "Wait! | (For) you | I'll-pack | a | bit | of | pit-roasted pork | to take away.", "Wait! Let me pack you some pit-roasted pork to take home.", { flags: { 6: "cochinita pibil: Yucatán's slow-roasted pork in achiote." } }) }),
     ],
     // a guest who eats no meat takes flan home
     for_the_road_flan: [
-      t("¡Espérate! | Te | pongo | un | pedazo | de | flan | para llevar.", "Wait! | (For) you | I-put | a | piece | of | flan | to go.", "Wait! Let me pack you a piece of flan to take home.", { spain: t("¡Espera! | Te | pongo | un | trozo | de | flan | para llevar.", "Wait! | (For) you | I-put | a | piece | of | flan | to go.", "Wait! Let me pack you a piece of flan to take home.") }),
+      t("¡Espérate! | Te | pongo | un | pedazo | de | flan | para llevar.", "Wait! | (For) you | I'll-pack | a | piece | of | flan | to go.", "Wait! Let me pack you a piece of flan to take home.", { spain: t("¡Espera! | Te | pongo | un | trozo | de | flan | para llevar.", "Wait! | (For) you | I'll-pack | a | piece | of | flan | to go.", "Wait! Let me pack you a piece of flan to take home.") }),
     ],
     yes_please: [
       t("¡Sí, | porfa!", "Yes, | please!", "Yes, please do!", { flags: { 1: "porfa: short for por favor." } }),
@@ -1361,14 +1361,14 @@ export const dinner: SituationDef = {
     "se me pasó": { reason: "grammatical_fusion", split: "se → itself + me → to me + pasó → passed; = I overdid (it).", minimal: "Three words." },
     "te la": { reason: "grammatical_fusion", split: "te → to you + la → it; two object pronouns glossed together.", minimal: "Two words." },
     "se me quemó": { reason: "grammatical_fusion", split: "se → itself + me → to me + quemó → burned; the accidental se = I burned (it).", minimal: "Three words." },
-    "te vas": { reason: "grammatical_fusion", split: "te → yourself + vas → you go; irse = leave.", minimal: "Two words." },
-    "te quedas": { reason: "grammatical_fusion", split: "te → yourself + quedas → you remain; quedarse = stay.", minimal: "Two words." },
+    "te vas": { reason: "grammatical_fusion", split: "te → pronominal marker + vas → you go; irse = leave.", minimal: "Two words." },
+    "te quedas": { reason: "grammatical_fusion", split: "te → pronominal marker + quedas → you remain; quedarse = stay.", minimal: "Two words." },
     "me encantaría": { reason: "grammatical_fusion", split: "me → to me + encantaría → would delight; = I'd love to.", minimal: "Two words." },
     "por ahora": { reason: "lexical_expression", split: "por → for + ahora → now; = for now.", minimal: "Two words." },
     "la verdad": { reason: "lexical_expression", split: "la → the + verdad → truth; the hedge = honestly, actually.", minimal: "Two words." },
     "de verdad": { reason: "lexical_expression", split: "de → of + verdad → truth; = really.", minimal: "Two words." },
-    "me tengo que ir": { reason: "grammatical_fusion", split: "me → myself + tengo → I have + que → that + ir → go; irse with the obligation = I have to go.", minimal: "The verb phrase." },
-    "me voy": { reason: "grammatical_fusion", split: "me → myself + voy → I go; irse = leave.", minimal: "Two words." },
+    "me tengo que ir": { reason: "grammatical_fusion", split: "Me goes with ir (irse, “to leave”). Tengo que means “I have to”. Me tengo que ir means “I have to go”.", minimal: "The verb phrase." },
+    "me voy": { reason: "grammatical_fusion", split: "me → pronominal marker + voy → I go; irse = leave.", minimal: "Two words." },
     "me voy yendo": { reason: "lexical_expression", split: "me voy → I leave + yendo → going; the soft goodbye = I'd better get going.", minimal: "Three words." },
     "la pasé": { reason: "grammatical_fusion", split: "la → it + pasé → I spent; pasarla (bien) = to have a (good) time.", minimal: "Two words." },
   },

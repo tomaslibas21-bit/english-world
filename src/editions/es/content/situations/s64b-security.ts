@@ -803,7 +803,7 @@ export const security: SituationDef = {
     ] },
     after: { lt: "Get your things and ask where to go", items: [
       { id: "bag_back", s: t("¿Me | da | mi | maleta?", "(To) me | you-give | my | bag?", "Can I have my bag back?") },
-      { id: "all_set", s: t("¿Ya | me | puedo | ir?", "Already | (myself) | can I | go?", "Am I all set?") },
+      { id: "all_set", s: t("¿Ya | me | puedo | ir?", "Now | (myself) | can I | go?", "Am I all set?") },
       // the learner's gate is sala 4 (s64a, s64c)
       { id: "gate_dir", s: t("¿Dónde | está | la | sala | 4?", "Where | is | the | gate | 4?", "Where's gate 4?", { say: "¿Dónde está la sala cuatro?",
         flags: { 3: "Mexican: la sala (de abordar) = the gate (la puerta elsewhere)." },

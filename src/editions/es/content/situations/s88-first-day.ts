@@ -476,11 +476,11 @@ export const firstDay: SituationDef = {
     ],
     dont_worry: [t("No te preocupes, | ¡no es | difícil!", "Don't worry, | it's not | hard!", "Don't worry, it's not hard!")],
     badge_late: [
-      t("Ah, | y | tu | gafete | todavía | no está | listo. | Mientras, | yo | te | abro | la | puerta.", "Oh, | and | your | badge | still | isn't | ready. | Meanwhile, | I | (for) you | I'll-open | the | door.",
+      t("Ah, | y | tu | gafete | todavía | no está | listo. | Mientras, | yo | te | abro | la | puerta.", "Oh, | and | your | access card | still | isn't | ready. | Meanwhile, | I | (for) you | I'll-open | the | door.",
         "Oh, and your badge isn't ready yet. Until then, I'll let you in.",
         { flags: { 3: GAFETE },
-          neutral: t("Ah, | y | tu | credencial | todavía | no está | lista. | Mientras, | yo | te | abro | la | puerta.", "Oh, | and | your | badge | still | isn't | ready. | Meanwhile, | I | (for) you | I'll-open | the | door.",
-            "Oh, and your badge isn't ready yet. Until then, I'll let you in."), spain: t("Ah, | y | tu | tarjeta de acceso | todavía | no está | lista. | Mientras, | yo | te | abro | la | puerta.", "Oh, | and | your | badge | still | isn't | ready. | Meanwhile, | I | (for) you | I'll-open | the | door.", "Oh, and your badge isn't ready yet. Until then, I'll let you in.", { flags: {} }) }),
+          neutral: t("Ah, | y | tu | credencial | todavía | no está | lista. | Mientras, | yo | te | abro | la | puerta.", "Oh, | and | your | access card | still | isn't | ready. | Meanwhile, | I | (for) you | I'll-open | the | door.",
+            "Oh, and your badge isn't ready yet. Until then, I'll let you in."), spain: t("Ah, | y | tu | tarjeta de acceso | todavía | no está | lista. | Mientras, | yo | te | abro | la | puerta.", "Oh, | and | your | access card | still | isn't | ready. | Meanwhile, | I | (for) you | I'll-open | the | door.", "Oh, and your badge isn't ready yet. Until then, I'll let you in.", { flags: {} }) }),
     ],
     badge_soon: [t("Creo | que | mañana | ya | está | listo.", "I-think | that | tomorrow | already | it-is | ready.", "I think it'll be ready tomorrow.",
       { flags: { 3: "ya with a future time: “by then”." },
@@ -579,10 +579,10 @@ export const firstDay: SituationDef = {
       t("Nada | muy | formal. | Y | los | viernes | son | casuales: | ¡puedes | venir | de | jeans!", "Nothing | very | formal. | And | — | Fridays | are | casual: | you-can | come | in | jeans!",
         "Nothing too formal. And Fridays are casual: you can wear jeans!", { flags: { 4: "los viernes: on Fridays (every Friday)." }, spain: t("Nada | muy | formal. | Y | los | viernes | son | informales: | ¡puedes | venir | en | vaqueros!", "Nothing | very | formal. | And | — | Fridays | are | casual: | you-can | come | in | jeans!", "Nothing too formal. And Fridays are casual: you can wear jeans!", { flags: { 4: "los viernes: on Fridays (every Friday)." } }) }),
     ],
-    a_lunch_time: [t("Casi | todos | comemos | como | a | las | dos.", "Almost | everyone | we-eat | around | at | — | two.", "Most of us have lunch around two.",
-      { flags: { 2: "comer: in Mexico also “have lunch”: la comida is the big midday meal.", 5: ART_TIME }, spain: t("Casi | todos | comemos | sobre | las | dos.", "Almost | everyone | we-eat | around | — | two.", "Most of us have lunch around two.", { flags: { 2: "comer: here “have lunch”: la comida is the big midday meal.", 4: "The article before a clock time has no English word." } }) })],
+    a_lunch_time: [t("Casi | todos | comemos | como | a | las | dos.", "Almost | all | we-eat | around | at | — | two.", "Most of us have lunch around two.",
+      { flags: { 2: "comer: in Mexico also “have lunch”: la comida is the big midday meal.", 5: ART_TIME }, spain: t("Casi | todos | comemos | sobre | las | dos.", "Almost | all | we-eat | around | — | two.", "Most of us have lunch around two.", { flags: { 2: "comer: here “have lunch”: la comida is the big midday meal.", 4: "The article before a clock time has no English word." } }) })],
     a_lunch_long: [t("Tenemos | una | hora, | de | dos | a | tres.", "We-have | an | hour, | from | two | to | three.", "We get an hour, from two to three.")],
-    a_home_time: [t("Casi | todos | se van | como | a | las | seis.", "Almost | everyone | leave | around | at | — | six.", "Most people leave around six.", { flags: { 5: ART_TIME }, spain: t("Casi | todos | se van | sobre | las | seis.", "Almost | everyone | leave | around | — | six.", "Most people leave around six.", { flags: { 4: "The article before a clock time has no English word." } }) })],
+    a_home_time: [t("Casi | todos | se van | como | a | las | seis.", "Almost | everyone | leaves | around | at | — | six.", "Most people leave around six.", { flags: { 5: ART_TIME }, spain: t("Casi | todos | se van | sobre | las | seis.", "Almost | everyone | leaves | around | — | six.", "Most people leave around six.", { flags: { 4: "The article before a clock time has no English word." } }) })],
     a_start_time: [t("Entramos | a | las | nueve.", "We-start | at | — | nine.", "We start at nine.", { flags: { 2: ART_TIME } })],
     a_mug: [t("¡Claro! | Las | tazas | están | en | la | alacena, | arriba | del | fregadero.", "Sure! | The | mugs | are | in | the | cupboard, | above | the | sink.",
       "Sure! The mugs are in the cupboard above the sink.", { spain: t("¡Claro! | Las | tazas | están | en | el | armario, | encima | del | fregadero.", "Sure! | The | mugs | are | in | the | cupboard, | above | the | sink.", "Sure! The mugs are in the cupboard above the sink.") })],
@@ -639,7 +639,7 @@ export const firstDay: SituationDef = {
     ],
     task_file: [t("Está | en | un | archivo | en | mi | computadora.", "It-is | in | a | file | on | my | computer.", "It's in a file on my computer.", { spain: t("Está | en | un | archivo | en | mi | ordenador.", "It-is | in | a | file | on | my | computer.", "It's in a file on my computer.") })],
     task_later_reply: [t("¡No hay prisa! | Te lo | mando | por | correo | para | cuando | puedas.", "No rush! | It to you | I'll-send | by | email | for | when | you-can.",
-      "No rush! I'll email it to you for whenever you can.")],
+      "No rush! I'll email it to you so you can do it when you have time.")],
     a_which_file: [t("La | lista | de | clientes.", "The | list | of | clients.", "The client list.")],
     task_again: [t("Entonces, | ¿lo | puedes | hacer?", "So, | it | you-can | do?", "So, can you do that?")],
     show_system: [
@@ -870,7 +870,7 @@ export const firstDay: SituationDef = {
       items: [
         { id: "d_great", s: t("¡Me | fue | muy | bien!", "(For) me | it-went | very | well!", "It went really well!", { spain: t("¡Me | ha ido | muy | bien!", "(For) me | it's gone | very | well!", "It went really well!") }) },
         { id: "d_tiring", s: t("Pesado, | ¡pero | me encanta!", "Tiring, | but | I love it!", "Tiring, but I love it here!") },
-        { id: "d_nice", s: t("¡Todos | son | muy | amables!", "Everyone | are | very | nice!", "Everyone is so nice!") },
+        { id: "d_nice", s: t("¡Todos | son | muy | amables!", "Everyone | is | very | nice!", "Everyone is so nice!") },
         { id: "d_lot", s: t("¡Muchos | nombres | nuevos!", "Many | names | new!", "A lot of new names!") },
         { id: "see_tomorrow", s: t("¡Nos vemos | mañana!", "See you | tomorrow!", "See you tomorrow!") },
         { id: "thanks_all", s: t("¡Gracias | por | todo!", "Thanks | for | everything!", "Thanks for everything!") },
@@ -884,7 +884,7 @@ export const firstDay: SituationDef = {
 
   merges: {
     // Spain's twins (12 Nov 2026)
-    "tarjeta de acceso": { reason: "lexical_expression", split: "tarjeta → card + de → of + acceso → access: an office's ID badge.", minimal: "Three words." },
+    "tarjeta de acceso": { reason: "lexical_expression", split: "tarjeta → card + de → of + acceso → access: an office access card.", minimal: "Three words." },
     "he dado": { reason: "grammatical_fusion", split: "he → have + dado (participle): Spain's present perfect for today; one English verb phrase.", minimal: "Auxiliary and participle." },
     "se ha estropeado": { reason: "grammatical_fusion", split: "se → itself + ha → has + estropeado → broken: the reflexive present perfect = it's broken down.", minimal: "Pronoun, auxiliary and participle." },
     "se ha atascado": { reason: "grammatical_fusion", split: "se → itself + ha → has + atascado → jammed: the reflexive present perfect = it's gotten stuck.", minimal: "Pronoun, auxiliary and participle." },

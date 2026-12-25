@@ -7,7 +7,7 @@ applyLearner({ npcs: NPCS }, SHARED);
 // The bios are not in the walk (learnerItems), so they are written here.
 NPCS.memo.bio = "Laiko barą „La Buchaca“, kurį atidarė jo tėvas, ir vis dar kasvakar žaidžia biliardą.";
 NPCS.tona.bio = "Nepraleidžia nė vieno penktadienio loterijos vakaro centrinėje aikštėje ir visada atsineša atliekamą lentelę.";
-NPCS.beto.bio = "Jau dvidešimt metų šaukia kortas aikštės loterijoje – beveik kiekvienai turi eilėraštuką.";
+NPCS.beto.bio = "Jau dvidešimt metų aikštės loterijoje skelbia ištrauktų kortų pavadinimus – beveik kiekvienai turi eilėraštuką.";
 NPCS.st_polo.role.lt = "Kokosų pardavėjas";
 NPCS.st_polo.bio = "Promenadoje parduoda šaltus kokosus ir kiekvienam duoda vardą.";
 NPCS.ines.bio = "Užaugo Puerto Colibrí miestelyje ir mėgsta palaukti, kol kas nors pastebės antrą vėžlį.";

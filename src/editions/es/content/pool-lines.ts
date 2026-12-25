@@ -3,7 +3,7 @@ import type { SentSrc } from "@/content/types";
 
 export const POOL_LINES: Record<string, SentSrc[]> = {
   pl_rules: [t("Hay que | tener | la | pelota | en | el | aire.", "One has to | keep | the | ball | in | the | air.", "We have to keep the ball in the air.", { flags: { 0: "Hay que plus an infinitive means “one has to”." } })],
-  pl_rules2: [t("Cuando | te | toque, | te | gritamos: | ¡Tuya!", "When | (to)-you | it-touches, | (to)-you | we-shout: | Yours!", "When it's your turn, we shout: Yours!", { flags: { 2: "te toque: “it's your turn” (tocar = to be someone's turn)." } })],
+  pl_rules2: [t("Cuando | te | toque, | te | gritamos: | ¡Tuya!", "When | (to)-you | it-touches, | (to)-you | we-shout: | Yours!", "When it's your turn, we shout “Yours!”", { flags: { 2: "te toque: “it's your turn” (tocar = to be someone's turn)." } })],
   pl_start: [t("¿Listos? | ¡Ya!", "Ready? | Now!", "Ready? Go!")],
   pl_tuya: [t("¡Tuya!", "Yours!", "Yours!")],
   pl_mia: [t("¡Mía!", "Mine!", "Mine!")],
