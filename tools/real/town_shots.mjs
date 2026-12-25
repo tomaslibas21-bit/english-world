@@ -15,6 +15,6 @@ export const PLACES = {
 if (process.argv[1]?.endsWith("town_shots.mjs")) {
   fs.mkdirSync(out, { recursive: true }); const folk = process.argv.find((a) => a.startsWith("--folk="))?.slice(7) ?? "1";
   const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?who=none&folk=${folk}${has("phone") ? "&tier=phone" : ""}`, { width: 1280, height: 720, wait: 400000 }); await page.waitForTimeout(2500);
-  for (const [n, [p, a, f]] of Object.entries(PLACES)) if (!only || only.includes(n)) { const r = await page.evaluate(async ([p, a, f]) => { await S.windows(p); S.shot(p, a, f, 160, 90, { run: 3 }); return S.shot(p, a, f, 1280, 720, { film: true, run: 0.4 }); }, [p, a, f]); save(`${out}/${n}.jpg`, r.url); console.log(n, r.tris, "triangles", r.calls, "calls"); }
+  for (const [n, [p, a, f]] of Object.entries(PLACES)) if (!only || only.includes(n)) { const r = await page.evaluate(async ([p, a, f]) => { await S.windows(p); S.shot(p, a, f, 160, 90, { run: 3 }); for (let i = 0; i < 3; i++) { await new Promise((ok) => setTimeout(ok, 600)); S.shot(p, a, f, 64, 36, { run: 0.1 }); } /* (the people near by get their finer shapes a moment after one has come up to them: without waiting they stand there in the simple ones for afar) */ return S.shot(p, a, f, 1280, 720, { film: true, run: 0.4 }); }, [p, a, f]); save(`${out}/${n}.jpg`, r.url); console.log(n, r.tris, "triangles", r.calls, "calls"); }
   await close();
 }
