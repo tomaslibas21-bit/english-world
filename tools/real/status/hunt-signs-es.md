@@ -43,6 +43,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Arcade.** At unit speed `games/arcade.ts` advances 1.15 units/s, the counter showed 10.35 metres per second but only 27 KM/H. `games/arcade-things.ts` now converts the same 9 m units to km/h. The one-second canvas check reads 10 m and 37 km/h (37.26 before rounding). Added ordinal points to the gear labels.
 - **Reading chair.** The book repeated the same unpunctuated run of words from random offsets, even mid-sentence after the chapter heading. Page 61 was on the left. Kept the boat story, divided it into four short original passages in larger type and put the shadow on the binding side (`games/reading.ts`). Inspected all four 392 × 586 drawings. The lowest text ends at y = 401, well above the folio. The lesson reader itself is separate.
 - **Estética Tijeras.** The reserved card said 11:30, which belonged to Doña Mari. The example appointment is at three in the afternoon (s77:75,96,548). The book also ran into a second morning on the same page. Checked the new 15:00 reservation on the card and the left page, and Paola at 16:00 on both the note and the right page in `rooms/{salon,beauty}.ts`.
+- **Station lockers.** The old label put “$30 el día” on the English line alone. Inspected the new two-line drawing in `rooms/station.ts`. Casilleros and Lockers each give the $30 daily rate.
 
 ## Inventory of the painted words
 
