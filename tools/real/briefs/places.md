@@ -56,7 +56,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.4 | 6 |  | five people do sit at the tables, outside this camera's frame; people's hair is a smooth cap; triangles are fine (342,000 on phones as the game draws them) |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
 | town pier | `town-pier.jpg` | town-4 | 8.5 | 8 |  | the people's hair is a smooth cap; the cloud behind the roof larger than the photograph's; the new light is there, the walls are clean (4:08) |
-| town lighthouse, beach |  | town-4 | 8.4 | 6 |  | under the round roofs the rafters lie on a plain sheet of straw; the hotels far off are blocks; no photograph to compare with |
+| town lighthouse, beach |  | town-4 | 8.4 | 6 | 04:39 | under the round roofs the rafters lie on a plain sheet of straw; the hotels far off are blocks; no photograph to compare with |
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.5 | 5 |  | the palm's trunk beside it is dark; the wet sheet of stone in front a little smooth; judged on the phone's tier; how the swimmer dives is still unseen in the game itself |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.4 | 8 |  | paper flags on phones now, too (there was a bare string); the table browner; the light on the floor lies in the middle, theirs at the left |
 | room hotel | `room-hotel.jpg` | review-14 | 8.4 | 7 |  | colours checked at 1:16; the floor mirrors the windows less; the hat and the tray with glasses are missing on the round table |
