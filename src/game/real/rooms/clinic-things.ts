@@ -100,7 +100,30 @@ export function pushchair(R: RoomSet, x: number, z: number, rot: number, tint: R
 /** A bench without a back for the middle of a room: a thick board of oak whose edge is worn pale, on legs of steel; `pads`: how many cushions still lie on it. 1.5 by 0.46; seat at 0.45. */
 export function midBench(R: RoomSet, x: number, z: number, rot: number, w: number, o: { wood: RGB; pad: RGB; pads?: number[] }) { const k = R.k, D = 0.46; k.at(x, 0, z, rot, () => { k.box("oak", 0, 0.375, 0, w, 0.045, D, { tint: o.wood, lm: 12, bevel: 0.009, skip: "" }); for (const s of [-1, 1]) veil(k, "oak", s > 0 ? [-w / 2 + 0.02, 0.38, D / 2 + 0.0008] : [w / 2 - 0.02, 0.38, -D / 2 - 0.0008], [s * (w - 0.04), 0, 0], [0, 0.034, 0], 14, 1, o.wood, (u) => mixc(ONE, [1.28, 1.26, 1.2], 0.9 * Math.sin(u * PI) ** 0.5 * (0.6 + 0.4 * Math.sin(u * 31))), { lm: 8 }); for (const s of [-1, 1]) { const X = s * (w / 2 - 0.2); rod(k, "steel", [[X, 0.375, -0.17], [X, 0.02, -0.19], [X, 0.012, 0], [X, 0.02, 0.19], [X, 0.375, 0.17]], 0.014, { tint: [0.2, 0.21, 0.22], lm: 3, seg: 8, steps: 4 }); } k.box("steel", 0, 0.33, 0, w - 0.4, 0.045, 0.03, { tint: [0.2, 0.21, 0.22], lm: 3, skip: "t" }); for (const [i, X] of (o.pads ?? [-0.36, 0.36]).entries()) k.at(X, 0, 0.01 * (i ? 1 : -1), 0.035 - i * 0.06, () => soft(k, "weave", 0, 0.418, 0, 0.44, 0.05, 0.42, { tint: mul(o.pad, i ? 0.94 : 1.03), lm: 10, e: 0.24, ev: 0.6, puff: 0.006, seg: 26, rows: 6 })); }); const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)); R.solids.push([x - (w / 2) * c - (D / 2) * s, z - (w / 2) * s - (D / 2) * c, x + (w / 2) * c + (D / 2) * s, z + (w / 2) * s + (D / 2) * c]); }
 /** A curtain as clinics have them: cloth below, a strip of white net above so that air and light get over it, on little rings; from x, z along +x of `rot`, `w` wide; hem at 0.14. */
-export function wardCurtain(k: Kit, x: number, z: number, rot: number, w: number, top: number, tint: RGB, seed = 1, folds = Math.max(4, Math.round(w / 0.14))) { const n = folds * 4, r = rng(seed * 97), A = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / 4) * PI * 2) * (0.036 + r() * 0.016) + (r() - 0.5) * 0.008), net = top - 0.42, pt = (i: number, y: number): V3 => [(w * i) / n + Math.sin(y * 2.1 + i) * 0.006, y + (y < 0.3 ? Math.sin(i * 0.7 + seed) * 0.012 : 0), A[i] * (1.3 - 0.5 * (y / top))]; k.at(x, 0, z, rot, () => { for (const [ys, t] of [[[0.14, 0.7, 1.4, net], tint], [[net, top], mul(tint, 0.97)]] as [number[], RGB][]) for (const f of [false, true]) k.grid("linen", ys.map((y) => A.map((_, i) => { const p = pt(i, y); return [p[0], p[1], p[2] + (f ? -0.0012 : 0.0012)] as V3; })), { tint: t, lm: 7, flip: f }); k.grid("linen", [net - 0.018, net + 0.018].map((y) => A.map((_, i) => { const p = pt(i, y); return [p[0], p[1], p[2] + 0.003] as V3; })), { tint: mul(tint, 0.8), lm: 3, noCast: true }); for (let i = 1; i < n; i += 4) { const p = pt(i, top); k.tube("steel", [[p[0], top - 0.012, p[2]], [p[0], top + 0.022, 0]], 0.003, 4, { tint: STEEL, lm: 1, pc: true }); } }); }
+export function wardCurtain(k: Kit, x: number, z: number, rot: number, w: number, top: number, tint: RGB, seed = 1, folds = Math.round(w / 0.14)) {
+  const n = folds * 4, r = rng(seed * 97), net = top - 0.36;
+  const depth = Array.from({ length: n + 1 }, (_, i) => Math.sin(i * PI / 2) * (0.04 + r() * 0.018));
+  const pt = (i: number, y: number): V3 => {
+    const fall = i === 0 || i === n ? 0 : 1 - y / top, a = i / n;
+    return [w * a + fall * Math.sin(i * 0.6 + seed) * 0.016, y + fall * Math.sin(i * 0.7 + seed) * 0.014,
+      depth[i] * (1 + 0.28 * fall) + fall * Math.sin(9 * a + seed + y) * 0.026];
+  };
+  k.at(x, 0, z, rot, () => {
+    const band = (ys: number[], c: RGB) => {
+      const rows = ys.map(y => depth.map((_, i) => pt(i, y)));
+      for (const flip of [false, true]) k.grid("linen", rows, { tint: c, lm: 7, flip, shade: depth.map(d => 0.83 + d * (flip ? -3.4 : 3.4)) });
+    };
+    band([0.14, 0.22], mul(tint, 0.55));
+    band([0.22, 0.94, 1.65, net], tint);
+    band([net, net + 0.055], mul(tint, 0.52));
+    band([net + 0.055, top], [2.4, 2.45, 2.18]);
+    // The hooks drop from the rail into the crest of each fold.
+    for (let i = 1; i < n; i += 4) {
+      const [a, b, d] = pt(i, top);
+      k.tube("steel", [[a, b + 0.42, 0], [a, b + 0.056, 0], [a, b - 0.013, d], [a, b + 0.018, d + 0.016]], 0.005, 4, { tint: STEEL, lm: 2 });
+    }
+  });
+}
 /** Cork on the wall (in its frame) with what several years have put there, one over the other, their corners curled; `sheets`: x, y from its middle, width, height, lean, the drawing. */
 export function pinboard(R: RoomSet, x: number, y: number, w: number, h: number, wood: RGB, sheets: [number, number, number, number, number, (g: CanvasRenderingContext2D, w: number, h: number) => void][]) { const k = R.k; k.box("petate", x, y - h / 2, 0.008, w, h, 0.016, { tint: [0.72, 0.52, 0.34], lm: 8, skip: "nb" }); for (const s of [-1, 1]) { k.box("oak", x + s * (w / 2 + 0.012), y - h / 2 - 0.024, 0.014, 0.026, h + 0.048, 0.028, { tint: wood, lm: 4, skip: "n" }); k.box("oak", x, y + s * (h / 2 + 0.012) - 0.013, 0.014, w, 0.026, 0.028, { tint: wood, lm: 4, skip: "new" }); } for (const [i, [a, b, W, H, l, d]] of sheets.entries()) { const Z = 0.018 + i * 0.0014, C = Math.cos(l), S = Math.sin(l), P = (u: number, v: number, e = 0): V3 => [x + a + u * C - v * S, y + b + u * S + v * C, Z + e]; k.grid("pic", [-0.5, 0.1, 0.5].map((v) => [-0.5, 0.2, 0.5].map((u) => P(u * W, v * H, (v < 0 && i % 2 ? 0.009 : 0) * (u > 0.4 ? 2 : 0.4) + (v < 0 ? 0.004 : 0)))), { pic: R.pic(W, H, d, 420), lm: 7 }); for (const u of W > 0.24 ? [-0.4, 0.4] : [0]) { const p = P(u * W, H * 0.44, 0.004); soft(k, "gloss", p[0], p[1] - 0.006, p[2], 0.013, 0.012, 0.012, { tint: [hex("#c23a34"), hex("#2a6fa8"), hex("#e2a33c")][(i + (u > 0 ? 1 : 0)) % 3], lm: 1, e: 1, seg: 8, rows: 5 }); } } }
 /** Soft shade on a table's or counter's top where things stand on it, a few centimetres wider than they are: `top` as it was built (k.box: middle, width, depth, its height, bevel, tint), `at`: x, z, width, depth of each thing. */
