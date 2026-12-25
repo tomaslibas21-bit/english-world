@@ -38,7 +38,7 @@ function bridge(f: Figure, s: 0 | 1, flat = false): { grip: Grip; high: number; 
 }
 
 /** How the back lies over the table: how far hips, waist, ribs and shoulders are turned about the spine (the right shoulder up, so the elbow hangs from it and doesn't stick up beside the head), how high the neck is over the cue. */
-const BB = [-0.62, -0.80, -1.0, -1.2, 0.185];
+const BB = [-0.62, -0.80, -1.0, -1.2, 0.150];
 interface Line { x: number; z: number; a: number }
 /** One of the two at the table, with their cue. */
 class Player {
@@ -61,7 +61,7 @@ class Player {
   /** Where they have to stand for a shot, how far back the hand lies, whether they need the rest. */
   plan(l: Line, balls: readonly Ball[], dt: number, set: boolean) {
     const p = this.fig.p, dx = -Math.sin(l.a), dz = -Math.cos(l.a), sE = edge(l.x, l.z, dx, dz), k = set ? 1 : 1 - Math.exp(-dt * 7), arm = p.armLen + 0.05, out = (() => { let lo = 0, hi = 4; for (let i = 0; i < 18; i++) { const q = (lo + hi) / 2, x = l.x + dx * q - dz * SIDEWAYS, z = l.z + dz * q + dx * SIDEWAYS; if (Math.abs(x) > TX + 0.16 || Math.abs(z) > TZ + 0.16) hi = q; else lo = q; } return hi; })();
-    const free = (b: number) => { const x = l.x + dx * b, z = l.z + dz * b; let d = 9; for (const q of balls) if (q.id && !q.pocket) d = Math.min(d, Math.hypot(q.x - x + dz * 0.03, q.z - z - dx * 0.03)); return d; }, S = Math.max(0.63 + this.fall.dz, out), need = S - this.fall.dz - 0.055 - Math.sqrt(Math.max(0.05, arm * arm - 0.06)); const long = this.long || this.fetch ? need > 0.40 : need > 0.46; this.long = long; this.fetch = long;
+    const free = (b: number) => { const x = l.x + dx * b, z = l.z + dz * b; let d = 9; for (const q of balls) if (q.id && !q.pocket) d = Math.min(d, Math.hypot(q.x - x + dz * 0.03, q.z - z - dx * 0.03)); return d; }, S = Math.max(0.77 + this.fall.dz, out), need = S - this.fall.dz - 0.055 - Math.sqrt(Math.max(0.05, arm * arm - 0.06)); const long = this.long || this.fetch ? need > 0.40 : need > 0.46; this.long = long; this.fetch = long;
     /* (the hand lies a span behind the ball: on the cloth where there is room for it, else on the rail) */ const rail = !long && need < sE - 0.036 ? sE < 0.20 : !long && need < sE + 0.16; let b = long ? 0.26 : rail ? clamp(Math.max(sE + 0.088, need), 0.13, 0.34) : clamp(Math.max(Math.min(0.23, sE - 0.037), need), 0.15, 0.42); if (!rail && free(b) < 0.085) { let best = free(b); for (const q of [0.20, 0.25, 0.27, 0.18, 0.15, 0.30, 0.33, 0.36, 0.40]) if (q >= need - 0.03 && free(q) > best + 0.004) { best = free(q); b = q; if (best > 0.09) break; } }
     // (how steep the cue is: over the hand, clear of the rail and of balls that lie behind)
     const base = b > sE - 0.035 ? RAIL : 0, hy = base ? R * 1.38 : R; if (!this.down || this.u < 0.5) this.br = this.brs[base ? 1 : 0]; let m = ((long ? REST.y : this.br.high) + base - hy) / b; if (sE < S) m = Math.max(m, (RAIL + 0.017 - hy) / Math.max(0.05, sE + 0.045)); for (const q of balls) { if (!q.id || q.pocket) continue; const s = (q.x - l.x) * dx + (q.z - l.z) * dz, t = Math.abs((q.x - l.x) * dz - (q.z - l.z) * dx); if (s > R * 2 && s < CUE && t < R + 0.012) m = Math.max(m, (2 * R + 0.011 - hy) / s); } m = clamp(m, 0.05, 0.34);
