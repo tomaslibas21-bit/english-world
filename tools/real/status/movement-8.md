@@ -99,6 +99,11 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Uneven steps (setting off, out of a turn): each leg is read from the run by its own clock, so a foot that stands longer still has its whole way through the air; a foot that leaves from another height than the run has it starts from where it is.
 - `anykeys.ts` (new): random keys and leaps, an hour of him and one of her. It found: (1) after a hop on the spot, off at once: the hips jumped up 14 cm in one picture as the landing ended; (2) a leap within the first two steps: the free foot jumped 44 cm in the picture after the landing, at a full run, too; (3) leap and let go of the key together: one leg pointed 70 cm out to the side for the whole flight; (4) hop, run in the air, stop at the landing: both feet slid along for a sixth of a second. All four are gone. An ankle now goes more than 30 cm in 1/60 s in 7 of 864000 pictures (before 67), a foot that stands never slides more than 1 cm (before in 109).
 
+**27. Setting off, the whole body at once** (25 Dec, 10:45; review-32 point 6; over section 21). The trunk had stayed upright for four pictures and then tipped. Now the hips go up to 6.6 cm ahead of the place the game has them at, over the foot that stands (`TIP`), and the trunk with them: from the ankle that stands to the neck she leans 5 degrees after 67 ms and 11 after 100 (before 3 and 7), he 3 and 8 (before 1 and 5). They stand leaning back by 2 degrees, he by none.
+- Hips 2.6 to 3.3 cm down after 100 ms (before 3.8 to 4.5; asked for: 2 to 3).
+- The third and fourth step are longer (`QUICK`): 62, 124, 149, 192, 200 cm (hers at a run), so the fourth is a whole one.
+- Setting off out of a landing that is still deep they come up at 2 m/s at most, not in one picture.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
