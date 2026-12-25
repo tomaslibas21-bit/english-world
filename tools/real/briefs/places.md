@@ -63,7 +63,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room airport | `room-airport.jpg` | review-14 | 8.3 | 6 |  | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.4 | 4 |  | the water beside the road is murky, the photograph's shows pebbles and glints; the back wall has few deep ledges; the hall of roots draws 534,000 triangles on phones with its mirror |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
-| town church, from the air | `town-church.jpg` | town-4 | 8.3 | 5 | 02:38 | the dome shows only its top from this side; the palm before the stalls hides one of them; on phones some single trees far out are too bright |
+| town church, from the air | `town-church.jpg` | town-4 | 8.4 | 6 |  | hills and horizon paler than theirs; the dome shows only its top from this side; a palm stands before the camera |
 | room market | `room-market.jpg` | review-14 | 8.3 | 6 | 02:20 | shelves with jars and sacks and higher heaps of fruit wait in status/waiting for new light; the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.5 | 6 |  | piñatas are balls with spikes, theirs flat stars; the tree before the police paler than theirs; the awning's front edge grey where theirs is white |
 | flight |  | cenote, first-minutes | 8.6 | 5 |  | clouds at one height all round; the pale front of El Muelle stands as a hard block in the water |
