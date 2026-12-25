@@ -1,6 +1,6 @@
 // The same gardener lays out the beds in both towns. Keep the places, tree wells,
 // gaps and random choices. Group them by what grows here before making any shapes.
-import type { Ground, Planted } from "@/game/real/plants";
+import type { Planted } from "@/game/real/plants";
 import type { Tier } from "@/game/real/materials";
 import type { Place, Sort } from "@/game/real/green/sorts";
 import { SPRIG } from "@/game/real/green/leaves";
@@ -14,7 +14,6 @@ import { verges } from "./s8-verge";
 import { treeAt } from "./planting";
 import { sprigs } from "./twigs";
 
-type Nursery = (tier:Tier,lawn:Ground)=>Planted;
 type Garden = Map<string, Sort>;
 const young = /^([a-zA-Z]+)\d$/;
 const woodland = /^(palm|mango|laurel|flame|ceiba|almond|plumeria|guayacan)\d$/;
@@ -74,80 +73,79 @@ function park(groups:Garden) {
   for(const z of [-20.69,-23.73,-25.13,-27.42,-36.92,-37.32,-39.8,-42.82]) put("harbor-fern",77.72,z,.78);
 }
 
-export function inAutumn(sites:Nursery):Nursery {
-  return (tier,lawn)=>{
-    const land=sites(tier,lawn),pc=tier==="pc",groups:Garden=new Map();
-    const old:Planted["kinds"]=[];
-    for(const [k,q] of land.kinds) {
-      if(k.includes("-") && (k.startsWith("harbor-") || /^(pine|maple|oak|birch)-/.test(k))
-        || k.startsWith("cut") || k==="canes") groups.set(k,q);
-      else old.push([k,q]);
+/** What was planted for the other town becomes this one's (bit by bit). */
+export function* inAutumn(land:Planted,tier:Tier):Generator<void,Planted> {
+  const pc=tier==="pc",groups:Garden=new Map();
+  const old:Planted["kinds"]=[];
+  for(const [k,q] of land.kinds) {
+    if(k.includes("-") && (k.startsWith("harbor-") || /^(pine|maple|oak|birch)-/.test(k))
+      || k.startsWith("cut") || k==="canes") groups.set(k,q);
+    else old.push([k,q]);
+  }
+  yield; hedges(pc,groups); yield;
+  const add=(name:string,q:Place)=>groups.get(name)?.places.push(q);
+  for(const [k,o] of old) {
+    const row=k.replace(/\d+$/,"");
+    for(const q of o.places) {
+      const [x,,z]=q.p;
+      if(woodland.test(k)) {
+        if(!treeAt(x,z)) add(canopy(x,z),{...q,paint:0,near:Math.min(q.near??1,.58)});
+      } else if(row in climber) {
+        // The old walls behind the cottages have gone. Only keep live trellises.
+        if(!CLIMBERS.some(([u,,v])=>Math.hypot(u-x,v-z)<2.3)) continue;
+        add(climber[row],q);
+      } else if(row.startsWith("boxes")) add("daisy",q);
+      else if(young.test(k)) add(shrub(x,z,row),q);
     }
-    hedges(pc,groups);
-    const add=(name:string,q:Place)=>groups.get(name)?.places.push(q);
-    for(const [k,o] of old) {
-      const row=k.replace(/\d+$/,"");
-      for(const q of o.places) {
-        const [x,,z]=q.p;
-        if(woodland.test(k)) {
-          if(!treeAt(x,z)) add(canopy(x,z),{...q,paint:0,near:Math.min(q.near??1,.58)});
-        } else if(row in climber) {
-          // The old walls behind the cottages have gone. Only keep live trellises.
-          if(!CLIMBERS.some(([u,,v])=>Math.hypot(u-x,v-z)<2.3)) continue;
-          add(climber[row],q);
-        } else if(row.startsWith("boxes")) add("daisy",q);
-        else if(young.test(k)) add(shrub(x,z,row),q);
+  }
+  yield; park(groups);
+  borders(groups,pc); yield;
+  copse(groups,pc); yield;
+  verges(groups,pc); yield;
+  pond(groups,pc);
+  for(const [name,q] of groups) {
+    if(!q.big) continue;
+    yield; prune(q,name,pc);
+    for(const place of q.places) {
+      const [x,,z]=place.p;
+      if(!treeAt(x,z)) continue;
+      // The trees by the old light were limbed up to see the sea from the walk.
+      if(x===82.4 && z===-39.4) { place.s=[1.29,1.82,1.29]; place.lean=[.097,.029]; }
+      if(x===83.3 && z===-36.4) { place.s=[1.07,1.56,1.06]; place.lean=[.058,.026]; }
+      if(x===92.1 && z===-61.8) { place.s=[.71,.82,.71]; place.lean=[.142,.042]; }
+      // Cut back the side that faces the petrol station roof.
+      if(x===107.8 && z===1) { place.s=[.93,.99,.47]; place.lean=[.016,-.105]; place.yaw=0; }
+      if(z===-67.2) { place.lean=[0,0]; place.yaw=0; place.p[1]=.018; }
+      if(z===-2.3 || z===43.5 || x===130.6 || z===-61.8) {
+        if(typeof place.s!=="number") place.s[2]=Math.min(place.s[2],.79);
       }
+      if(x>129 && x<133 && z>6 && z<12) place.p[1]=.704;
     }
-    park(groups);
-    borders(groups,pc);
-    copse(groups,pc);
-    verges(groups,pc);
-    pond(groups,pc);
-    for(const [name,q] of groups) {
-      if(!q.big) continue;
-      prune(q,name,pc);
-      for(const place of q.places) {
-        const [x,,z]=place.p;
-        if(!treeAt(x,z)) continue;
-        // The trees by the old light were limbed up to see the sea from the walk.
-        if(x===82.4 && z===-39.4) { place.s=[1.29,1.82,1.29]; place.lean=[.097,.029]; }
-        if(x===83.3 && z===-36.4) { place.s=[1.07,1.56,1.06]; place.lean=[.058,.026]; }
-        if(x===92.1 && z===-61.8) { place.s=[.71,.82,.71]; place.lean=[.142,.042]; }
-        // Cut back the side that faces the petrol station roof.
-        if(x===107.8 && z===1) { place.s=[.93,.99,.47]; place.lean=[.016,-.105]; place.yaw=0; }
-        if(z===-67.2) { place.lean=[0,0]; place.yaw=0; place.p[1]=.018; }
-        if(z===-2.3 || z===43.5 || x===130.6 || z===-61.8) {
-          if(typeof place.s!=="number") place.s[2]=Math.min(place.s[2],.79);
-        }
-        if(x>129 && x<133 && z>6 && z<12) place.p[1]=.704;
-      }
+  }
+  for(const p of land.far) p[5]=woodland.test(p[5])?canopy(p[0],p[2]):p[5]==="dark0"?"rhody":"box";
+  land.kinds=[...groups];
+  land.beds=land.beds.filter(([x,z,,,,rim])=>treeAt(x,z) || (!rim || z<43 || z>50) && !(x===126.6 && z===4.68));
+  // At the three trees on the walks, run the iron edge parallel to the
+  // bricks. Leave enough earth for the flare without narrowing the path.
+  for(const [x,z,a,b,turn] of wells) {
+    const i=land.beds.findIndex(t=>t[0]===x && t[1]===z && t[5]===.022);
+    if(i>=0) land.beds[i]=[x,z,a,b,turn,.015];
+  }
+  land.leafy=land.leafy.filter(q=>!westBed(q.x,q.z) && !(q.z>=43 && q.z<50 && q.x<116)
+    && !(q.c[0]===.82 && q.c[1]===.05 && q.c[2]===.34));
+  for(const q of land.leafy) q.c=q.h>.7?[.185,.14,.054]:[.24,.16,.069];
+  // Let monarchs settle on the new flowers. Keep the old woody centres
+  // wherever there were shrubs and leave the soft plants walkable.
+  const brush=new Map(land.leafy.map(p=>[p.x+","+p.z,p]));
+  for(const [k,h,w] of [["harbor-aster",.39,.26],["harbor-mum",.41,.29],
+    ["harbor-rust",.41,.29],["white",.46,.36],["harbor-hydrangea",.84,.4]] as const) {
+    for(const {p:[x,y,z],s} of groups.get(k)?.places??[]) {
+      if(x< -112 || x>182 || z>95) continue;
+      const q=brush.get(x+","+z),sy=typeof s==="number"?s:s[1];
+      const flower={x,y,z,h:h*sy,r:w*(typeof s==="number"?s:s[0]),core:q?.core??0,c:[.54,.29,.135] as [number,number,number]};
+      if(q) Object.assign(q,flower);
+      else land.leafy.push(flower);
     }
-    for(const p of land.far) p[5]=woodland.test(p[5])?canopy(p[0],p[2]):p[5]==="dark0"?"rhody":"box";
-    land.kinds=[...groups];
-    land.beds=land.beds.filter(([x,z,,,,rim])=>treeAt(x,z) || (!rim || z<43 || z>50) && !(x===126.6 && z===4.68));
-    // At the three trees on the walks, run the iron edge parallel to the
-    // bricks. Leave enough earth for the flare without narrowing the path.
-    for(const [x,z,a,b,turn] of wells) {
-      const i=land.beds.findIndex(t=>t[0]===x && t[1]===z && t[5]===.022);
-      if(i>=0) land.beds[i]=[x,z,a,b,turn,.015];
-    }
-    land.leafy=land.leafy.filter(q=>!westBed(q.x,q.z) && !(q.z>=43 && q.z<50 && q.x<116)
-      && !(q.c[0]===.82 && q.c[1]===.05 && q.c[2]===.34));
-    for(const q of land.leafy) q.c=q.h>.7?[.185,.14,.054]:[.24,.16,.069];
-    // Let monarchs settle on the new flowers. Keep the old woody centres
-    // wherever there were shrubs and leave the soft plants walkable.
-    const brush=new Map(land.leafy.map(p=>[p.x+","+p.z,p]));
-    for(const [k,h,w] of [["harbor-aster",.39,.26],["harbor-mum",.41,.29],
-      ["harbor-rust",.41,.29],["white",.46,.36],["harbor-hydrangea",.84,.4]] as const) {
-      for(const {p:[x,y,z],s} of groups.get(k)?.places??[]) {
-        if(x< -112 || x>182 || z>95) continue;
-        const q=brush.get(x+","+z),sy=typeof s==="number"?s:s[1];
-        const flower={x,y,z,h:h*sy,r:w*(typeof s==="number"?s:s[0]),core:q?.core??0,c:[.54,.29,.135] as [number,number,number]};
-        if(q) Object.assign(q,flower);
-        else land.leafy.push(flower);
-      }
-    }
-    return land;
-  };
+  }
+  return land;
 }

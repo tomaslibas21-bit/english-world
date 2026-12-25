@@ -89,7 +89,8 @@ function sand(tier: Tier): THREE.Mesh {
   const e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); e.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); e.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); e.setIndex(ix); const o = new THREE.Mesh(e, looseMaterial({ tier }, { map: t, color: "#ffe3b8", roughness: 1, envMapIntensity: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }, undefined, "sand")); o.receiveShadow = true; o.renderOrder = 1; o.name = "real-sand"; return inSquares(o, 24);
 }
 
-export function makeLitter(tier: Tier): { group: THREE.Group; update(x: number, z: number): void } {
+/** (bit by bit) */
+export function* makeLitter(tier: Tier): Generator<void, { group: THREE.Group; update(x: number, z: number): void }> {
   const pc = tier === "pc", reach = pc ? 34 : 20, r = rng(404), plots = new Map<string, Plot>(), group = new THREE.Group(), g2 = () => { let s = 0; for (let i = 0; i < 4; i++) s += r(); return (s - 2) * 0.86; }; group.name = "real-litter";
   /** a small sheet lying down: `l` long, `w` wide, a little bent along its middle */
   const lay = (x: number, z: number, l: number, w: number, bend: number, c: string, maple=false) => {
@@ -115,6 +116,7 @@ export function makeLitter(tier: Tier): { group: THREE.Group; update(x: number, 
   // The wind sweeps whole leaves from the crown onto the grass, the walk and the gutter.
   for (const [x,z,f,s,mood] of trees) {
     if (f==="pine" || z< -66) continue;
+    yield;
     const c = mood==="green" ? LEAF : [f==="maple"?"#942618":"#86491d","#a65a25","#9f8035","#73371f","#995f24"];
     for(let i=0;i<(pc?59:18)*s;i++){
       const l=.066+r()*.044;
@@ -122,6 +124,7 @@ export function makeLitter(tier: Tier): { group: THREE.Group; update(x: number, 
     }
   }
   for (const [x,,z,rot] of CLIMBERS) {
+    yield;
     for(let i=0;i<60*few;i++) {
       const far=.12+Math.abs(g2())*1.3,side=g2()*1.04+.27*far;
       lay(x+Math.sin(rot)*far+Math.cos(rot)*side,z+Math.cos(rot)*far-Math.sin(rot)*side,
@@ -129,9 +132,9 @@ export function makeLitter(tier: Tier): { group: THREE.Group; update(x: number, 
     }
   }
   // The wind gathers them along the kerbs and in the corners of the square.
-  for (const L of kerbLines()) { let heap = 0; for (let i = 1; i < L.length; i++) { const [a, b] = [L[i - 1], L[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let t = 0; t < l; t += 0.5) { heap += (r() - heap) * 0.2; const m = Math.max(0, heap - 0.46) * 24 * few, n = Math.floor(m + r()); for (let j = 0; j < n; j++) { const o = 0.066 + Math.abs(g2()) * 0.14, u = t + r() * 0.5, x = a[0] + ux * u - uz * o, z = a[1] + uz * u + ux * o; if (x < -108 || x > 126 || z > 74) continue; if (r() < 0.93) lay(x, z, 0.05 + r() * 0.06, 0.025 + r() * 0.03, 0.3 + r() * 0.6, pick(LEAF)); else lay(x, z, 0.04 + r() * 0.05, 0.03 + r() * 0.04, r() * 0.7, pick(["#e9e4d6", "#d8d2c0", "#c9a36a"])); } } } }
+  for (const L of kerbLines()) { yield; let heap = 0; for (let i = 1; i < L.length; i++) { const [a, b] = [L[i - 1], L[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let t = 0; t < l; t += 0.5) { heap += (r() - heap) * 0.2; const m = Math.max(0, heap - 0.46) * 24 * few, n = Math.floor(m + r()); for (let j = 0; j < n; j++) { const o = 0.066 + Math.abs(g2()) * 0.14, u = t + r() * 0.5, x = a[0] + ux * u - uz * o, z = a[1] + uz * u + ux * o; if (x < -108 || x > 126 || z > 74) continue; if (r() < 0.93) lay(x, z, 0.05 + r() * 0.06, 0.025 + r() * 0.03, 0.3 + r() * 0.6, pick(LEAF)); else lay(x, z, 0.04 + r() * 0.05, 0.03 + r() * 0.04, r() * 0.7, pick(["#e9e4d6", "#d8d2c0", "#c9a36a"])); } } } }
   for (const q of LOTS) { if (q.id === "terminal" || q.id === "pier") continue; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const cx = q.x + sx * (q.w / 2 + 0.12), cz = q.z + sz * (q.d / 2 + 0.12); for (let i = 0; i < 26 * few; i++) { const e = Math.abs(g2()) * 0.7, along = r() < 0.5; lay(cx + (along ? -sx * e : sx * Math.abs(g2()) * 0.12), cz + (along ? sz * Math.abs(g2()) * 0.12 : -sz * e), 0.05 + r() * 0.06, 0.026 + r() * 0.03, 0.3 + r() * 0.6, pick(LEAF)); } } }
   const mat = looseMaterial({ tier }, { vertexColors: true, roughness: 0.85, envMapIntensity: 0.62, side: THREE.DoubleSide }, (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\n{ float d = length(vViewPosition), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (n < smoothstep(${(reach * 0.84).toFixed(1)}, ${reach.toFixed(1)}, d)) discard; }`); }, "litter"), list = [...plots.values()].map((q) => { const e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(q.p, 3)); e.setAttribute("normal", new THREE.Float32BufferAttribute(q.n, 3)); e.setAttribute("color", new THREE.Float32BufferAttribute(q.c, 3)); const o = new THREE.Mesh(e, mat); o.receiveShadow = true; o.name = "real-litter"; group.add(o); return { o, x: q.x, z: q.z }; });
-  group.add(sand(tier));
+  yield; group.add(sand(tier));
   return { group, update(x, z) { for (const q of list) q.o.visible = Math.hypot(Math.max(0, Math.abs(x - q.x) - CELL / 2), Math.max(0, Math.abs(z - q.z) - CELL / 2)) < reach; } };
 }

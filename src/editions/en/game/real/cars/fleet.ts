@@ -8,18 +8,19 @@ import type { Tier } from "@/game/real/materials";
 import { THRIFT, once } from "@/game/real/thrift";
 import type { Field } from "@/game/real/person";
 import type { Car } from "@/game/real/taxi";
-import { LOCK, MODELS, SECOND, carFile, kindOf, modelLook, nearest, underShade, writing } from "@/game/real/cars/garage";
-import { furnish, letter } from "@/game/real/cars/things";
+import { LOCK, MODELS, SECOND, bulbsOf, carFile, kindOf, modelLook, nearest, underShade, writing } from "@/game/real/cars/garage";
+import { furnishing, letter } from "@/game/real/cars/things";
 import type { CarShape, Level } from "@/game/real/cars/pack";
 import { glassMaterial, solidMaterial, type Shared } from "@/game/real/cars/paint";
-import { pictures } from "@/game/real/cars/pictures";
+import { drawn } from "@/game/real/cars/pictures";
+import { bits, breath } from "@/game/real/turns";
 import type { Going } from "@/game/real/cars/types";
 
 export interface Fleet { shapes: Map<string, CarShape>; shared: Shared }
 /** The shapes of these models (as many as there are; null: none). */
 export async function loadFleet(tier: Tier, at: string, models: string[], field: Field | null): Promise<Fleet | null> {
-  const names = [...new Set(models.map((m) => nearest(m, (n) => MODELS.includes(n))))], got = await Promise.allSettled(names.map((n) => carFile(tier, at, n))); await writing(); for (const r of got) if (r.status === "fulfilled") { furnish(r.value, kindOf); letter(r.value, kindOf); } const shapes = new Map(got.flatMap((r) => (r.status === "fulfilled" ? [[r.value.name, r.value] as const] : []))), k = tier === "pc" ? 2 : 1;
-  if (names.some((n) => !shapes.has(n))) return null; return { shapes, shared: { tier, ...pictures(k, true), field: { value: field } } };
+  const names = [...new Set(models.map((m) => nearest(m, (n) => MODELS.includes(n))))], got = await Promise.allSettled(names.map((n) => carFile(tier, at, n))); await writing(); for (const r of got) if (r.status === "fulfilled") { await bits(furnishing(r.value, kindOf)); await breath(); letter(r.value, kindOf); await breath(); } const shapes = new Map(got.flatMap((r) => (r.status === "fulfilled" ? [[r.value.name, r.value] as const] : []))), k = tier === "pc" ? 2 : 1;
+  if (names.some((n) => !shapes.has(n))) return null; for (const S of shapes.values()) { whole.set(S, standing(S, S.levels[0])); await breath(); bulbsOf(S); await breath(); } return { shapes, shared: { tier, ...(await bits(drawn(k))), field: { value: field } } };
 }
 /** From where on the next rougher shape is drawn (m), and how long one melts into the other (s). */
 const REACH: Record<Tier, number[]> = { pc: [13, 38, 85], phone: [7.5, 24, 58] }, MELT = 0.3;
@@ -28,6 +29,8 @@ interface Drawn { mesh: THREE.InstancedMesh; paint: THREE.InstancedBufferAttribu
 interface Kind { at: number[]; shape: CarShape; lod: Drawn[][]; wheels: (Drawn | null)[]; plain: THREE.BufferGeometry; shade: THREE.InstancedMesh; far: THREE.InstancedMesh; stripe: number }
 interface One { m: THREE.Matrix4; front: THREE.Matrix4; c: THREE.Vector3; look: [number, number, number, number]; roll: number; steer: number; lamp: [number, number, number, number]; level: number; was: number; melt: number; clock: number; /** how far it was the last time */ d: number }
 
+/** The near shapes in one piece, made while they were loaded (each for whoever comes first: once they are on the card their numbers are gone). */
+const whole = new WeakMap<CarShape, ReturnType<typeof standing>>();
 /** The near shape in one piece: body, doors, steering wheel. */
 function standing(S: CarShape, l: Level): { solid?: THREE.BufferGeometry; glass?: THREE.BufferGeometry } {
   const o: { solid?: THREE.BufferGeometry; glass?: THREE.BufferGeometry } = {}, w = S.info.wheel, turn = new THREE.Matrix4().makeRotationX(w.tilt + Math.PI).setPosition(...w.at);
@@ -49,7 +52,7 @@ export class FleetCars {
     const names = [...new Set(list.map((c) => c.model))]; for (const n of names) {
       const S = F.shapes.get(nearest(n, (m) => F.shapes.has(m)))!, at = list.map((_, i) => i).filter((i) => list[i].model === n), M = modelLook(S), solid = solidMaterial(F.shared, null, M), turning = solidMaterial(F.shared, null, M, true), glass = glassMaterial(F.shared, null, M);
       const draw = (g: THREE.BufferGeometry | undefined, m: THREE.Material, count: number, q: string): Drawn | null => { if (!g) return null; const own = new THREE.BufferGeometry(); for (const k of ["position", "normal", "uv", "aCar"]) own.setAttribute(k, g.getAttribute(k)); own.setIndex(g.index); own.boundingSphere = g.boundingSphere; const A = (k: string, s: number) => { const x = new THREE.InstancedBufferAttribute(new Float32Array(count * s), s).setUsage(THREE.DynamicDrawUsage); own.setAttribute(k, x); return x; }, d = { paint: A("iPaint", 3), more: A("iPaint2", 3), car: A("iCar", 4), lamp: A("iLamp", 4), mesh: new THREE.InstancedMesh(own, m, count) }, o = d.mesh; o.frustumCulled = false; o.receiveShadow = m !== glass; o.name = `real-car-${n}-${q}`; if (m === glass) o.renderOrder = 5; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.visible = false; group.add(o); return d; };
-      const lod = S.levels.map((l, i) => { const w = i ? { solid: l.body?.solid, glass: l.body?.glass } : standing(S, l); return [draw(w.solid, solid, at.length, "solid" + i), draw(w.glass, glass, at.length, "glass" + i)].filter((d) => !!d); }), wheels = S.levels.map((l, i) => draw(l.wheel?.solid, turning, at.length * S.info.wheels.length * 2, "wheels" + i));
+      const lod = S.levels.map((l, i) => { const w = i ? { solid: l.body?.solid, glass: l.body?.glass } : whole.get(S) ?? standing(S, l); if (!i) whole.delete(S); return [draw(w.solid, solid, at.length, "solid" + i), draw(w.glass, glass, at.length, "glass" + i)].filter((d) => !!d); }), wheels = S.levels.map((l, i) => draw(l.wheel?.solid, turning, at.length * S.info.wheels.length * 2, "wheels" + i));
       const p0 = S.levels[Math.min(2, S.levels.length - 1)].body!.solid!, plain = new THREE.BufferGeometry(); plain.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(p0.getAttribute("position").array), 3)); plain.setIndex(p0.index); plain.applyMatrix4(TURN); const dark = (q: string) => { const o = new THREE.InstancedMesh(plain, hid, at.length); o.frustumCulled = false; o.castShadow = true; o.visible = false; o.name = `real-car-${n}-${q}`; group.add(o); return o; };
       this.kinds.push({ at, shape: S, lod, wheels, plain, shade: dark("shade"), far: dark("far"), stripe: new THREE.Color(SECOND[n] ?? SECOND[S.name] ?? "#ffffff").getHex(THREE.LinearSRGBColorSpace) });
     }

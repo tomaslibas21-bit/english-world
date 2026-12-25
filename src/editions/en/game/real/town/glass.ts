@@ -130,6 +130,8 @@ float sunSpots(vec3 w, float px){ vec2 g = w.xz - uSun.xz / uSun.y * w.y, a = ve
   return clamp(max(lit, smoothstep(.60, .74, ln(u * 1.3 + 21.) * .45 + ln(u * 3.9) * .32 + ln(u * 9.) * .23 + .05)), 0., 1.); }`;
 const CLOUDS = { value: null as THREE.Texture | null };
 
+/** What the glass mirrors, drawn before the first pane needs it (bit by bit). */
+export function* mirrorMaps(): Generator<void, void> { town ??= townMap(); yield; acrossTheStreet(); yield; }
 /** Window glass. */
 export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Material {
   const pc = L.tier === "pc", m = new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true, shadowSide: THREE.DoubleSide }); town ??= townMap(); CLOUDS.value = clouds;
