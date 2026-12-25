@@ -118,7 +118,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 35, 49 | town/south.ts:142 | Mérida / Andén 4 |
 | town 41, 65 | town/south.ts:146 | Paquetería |
 | town -14, 49 | town/south.ts:150 | Gimnasio Colibrí |
-| town -9, 56 | town/south.ts:151 | ¡Muévete! / Primera sesión gratis |
+| town -9, 56 | town/south.ts:151 | ¡Muévete! / Primera sesión con Mónica gratis |
 | town 137, -55 | town/east.ts:70 | Brotecito |
 | town -15, 29 | town/buildings.ts:287 | Cantina La Buchaca / Billar · Botanas |
 | town -30, -65 | town/beach.ts:73 | El Muelle |
@@ -151,7 +151,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 127, 8 | town/east.ts:106 | 24 h |
 | town 127, 5 | town/east.ts:109 | TARIFAS • Centro   $100 • Playa   $120 • Terminal   $100 • Las Palmas   $120 • Hotel   $120 |
 | town 98, 7 | town/east.ts:118 | Jugos y Marquesitas La Güera |
-| town 96, 6 | town/east.ts:118 | Jugos  $35 • Marquesita  $40 • Coco frío  $45 • Raspado  $25 |
+| town 96, 6 | town/east.ts:118 | Jugos  $35 • Marquesita  $40 • Coco grande  $45 • Raspado  $25 |
 | town -75, 32 | town/props.ts:169 | ALTO |
 | town 5, 32 | town/props.ts:169 | ALTO |
 | town 65, 32 | town/props.ts:169 | ALTO |
@@ -289,7 +289,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 126, 97 | town/edge.ts:67 | DEPORTE SÍ / Colonia Las Palmas · cuidemos la cancha |
 | airport forecourt | town/town.ts:18 | Aeropuerto de Puerto Colibrí |
 | airport forecourt | town/town.ts:19 | SITIO / DE TAXIS |
-| wall posters | town/patina.ts:23 | Hielo y Nieves / La Brisa del Puerto • Ferretería Cruz / clavos · pintura · cal • CINE COLIBRÍ / permanencia voluntaria • Tortillería Lupita / maíz del día • Se renta / Informes aquí • Refrescos Sol / ¡qué sabor! |
+| wall posters | town/patina.ts:23 | Hielo y Nieves / La Brisa del Puerto • Ferretería Cruz / clavos · pintura · cal • CINE COLIBRÍ / permanencia voluntaria • Tortillería La Lupita / maíz del día • Se renta / Informes aquí • Refrescos Sol / ¡qué sabor! |
 | street covers and paint | town/streets.ts:62 | AGUA / DRENAJE / LUZ / TELÉFONOS / GAS / PLUVIAL / PTO. COLIBRÍ / ALTO |
 | shop windows | town/decals.ts:32 | 50+ |
 | shop windows | town/decals.ts:48 | Sol sin quemarse • protector solar · $295 • Cuide su presión • medición sin costo • 2 × 1 • vitaminas, todo el mes • Genéricos −30 % |
@@ -446,7 +446,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | station | rooms/travel.ts:84 | 7 / RUTA 7 · CENTRO · PLAYA • Suba aquí · Board here |
 | station | rooms/station.ts:95 | ANDÉN / 5 • Ruta 7 · Horario / Cada 15 min / Último: 22:00 / $12 por viaje / Solo efectivo |
 | station | rooms/station.ts:99 | Pago con / tarjeta • Viaje / redondo • Tulum / $70 |
-| station | rooms/station.ts:102 | 1 • 2 • 3 • 4 • 5 • 6 • 7 • 8 • 9 • 10 • 11 • 12 • 13 • 14 • 15 • 16 • 17 • 18 • 20 • 22 • 23 • 24 • Consigna / Lockers · $30 el día |
+| station | rooms/station.ts:102 | 1 • 2 • 3 • 4 • 5 • 6 • 7 • 8 • 9 • 10 • 11 • 12 • 13 • 14 • 15 • 16 • 17 • 18 • 20 • 22 • 23 • 24 • Casilleros · $30 al día / Lockers · $30 per day |
 | station | rooms/station.ts:105 | PISO / MOJADO |
 | station | rooms/details.ts:43 | SALIDA |
 | station | rooms/details.ts:40 | EXTINTOR / PQS · 6 kg / 1 / 2 / 3 |
@@ -610,18 +610,18 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | threads | rooms/details.ts:84 | Catálogo / Escanéame |
 | threads | rooms/details.ts:70 | NOVIEMBRE 2026 / Mercería La Aguja · Puerto Colibrí / L / M / M / J / V / S / D / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19 / 20 / 21 / 22 / 23 / 24 / 25 / 26 / 27 / 28 / 29 / 30 |
 | threads | rooms/threads.ts:134 | Probadores |
-| salon | rooms/details.ts:72 | Reservado / 11:30 • ¡Gracias! • Llévatelo / 2 × $350 |
+| salon | rooms/details.ts:72 | Reservado / 15:00 • ¡Gracias! • Llévatelo / 2 × $350 |
 | salon | rooms/salon.ts:56 | Precios / $200 / Corte / $50 / Lavado / $50 / Secado / $60 / Fleco / desde $450 / Tinte / $180 / Uñas |
 | salon | rooms/salon.ts:57 | Estética Tijeras |
 | salon | rooms/salon.ts:58 | CORTES · TINTES · PEINADOS · UÑAS · MAQUILLAJE |
 | salon | rooms/beauty.ts:81 | CARTA DE COLOR / 1.0 / 1.1 / 1.2 / 1.3 / 1.4 / 2.5 / 2.6 / 2.7 / 2.8 / 2.9 / 3.0 / 3.1 / 5.0 / 5.1 / 5.2 / 5.3 / 5.4 / 6.5 / 6.6 / 6.7 / 6.8 / 6.9 / 7.0 / 7.1 / 8.0 / 8.1 / 8.2 / 8.3 / 8.4 / 9.5 / 9.6 / 9.7 / 9.8 / 9.9 / 10.0 / 10.1 |
 | salon | rooms/details.ts:70 | NOVIEMBRE 2026 / Distribuidora La Rizada / L / M / M / J / V / S / D / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19 / 20 / 21 / 22 / 23 / 24 / 25 / 26 / 27 / 28 / 29 / 30 |
 | salon | rooms/salon.ts:75 | Aguacate |
-| salon | rooms/beauty.ts:84 | 9:00 / Sra. Uc · tinte / 10:00 / Lucía · corte / 11:30 / Doña Mari / 12:00 / Ana · peinado / 1:00 / comida / 4:00 / Itzel · uñas / 5:00 / Sr. Pech / 9:00 / Rosa · fleco / 10:30 / Carmen / 11:00 / Boda: 4 peinados / 4:00 / Paola · tinte / 6:00 / Inés |
+| salon | rooms/beauty.ts:84 | 9:00 / Sra. Uc · tinte / 10:00 / Lucía · corte / 11:30 / Doña Mari / 12:00 / Ana · peinado / 13:00 / comida / 15:00 / Reservado / 16:00 / Itzel · uñas / 17:00 / Sr. Pech / 9:00 / Rosa · fleco / 10:30 / Carmen / 11:00 / Boda: 4 peinados / 16:00 / Paola · tinte / 18:00 / Inés |
 | salon | rooms/details.ts:80 | Ticket 14 / 1 × Corte / $200 / 1 × Secado / $50 / COBRAR |
 | salon | rooms/details.ts:84 | Citas / Escanéame |
 | salon | rooms/salon.ts:86 | Canela |
-| salon | rooms/details.ts:67 | Paola / sábado 4:00 • Horario • Tinte 6.3 / pedir |
+| salon | rooms/details.ts:67 | Paola / sábado 16:00 • Horario • Tinte 6.3 / pedir |
 | salon | rooms/details.ts:40 | EXTINTOR / PQS · 6 kg / 1 / 2 / 3 |
 | salon | rooms/details.ts:41 | EXTINTOR |
 | pharmacy | rooms/pharmacy.ts:47 | Espere aquí su turno |
