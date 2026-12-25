@@ -7,6 +7,24 @@ import { looseMaterial, type Tier } from "../materials";
 import { hazeOf } from "../light";
 import { groundY } from "./ground";
 
+/** The last few inches on the beach, drawn on the sea's own sheet. The edge runs up
+ *  quickly. Where it has just gone back the sand still mirrors the sky. */
+export const WASH = `
+  // x: thin water where a wave has been, y: foam it leaves behind
+  vec2 wash(float level, float bed, float lap, float a, vec4 patches, vec4 bubbles, float lace){
+    float bank = lap + (patches.b - .5) * .023;
+    float highWater = -.125 + .045 * sin(uTime * .55 + vW.x * .021) + .053 + bank - bed;
+    float film = smoothstep(-.044, .017, highWater) * (1. - smoothstep(-70.1, -69., vW.z));
+    float retreat = 1. - smoothstep(-.52, .43, .34 * sin(a) - .94 * cos(a));
+    float h = level + (bubbles.b - .5) * .008 + (patches.g - .5) * .011;
+    float rim = 1. - smoothstep(.001, .012, abs(h - .004));
+    float bubblesLeft = (1. - smoothstep(.001, .019, abs(highWater - .009))) * retreat;
+    float beach = 1. - smoothstep(.005, .044, abs(h) + .022 * (patches.b - .5));
+    float froth = smoothstep(.64, .88, lace + .21 * bubbles.b + .21 * rim + .13 * beach);
+    float marks = smoothstep(.61, .85, lace * .55 + bubbles.a * .27 + bubbles.b * .31);
+    return vec2(film, max(froth * beach, marks * max(.65 * bubblesLeft, .29 * film * retreat)) * (1. - smoothstep(.015, .07, level)));
+  }`;
+
 /** Colours of what passes far out. */
 const PAL: Record<"white" | "blue" | "teal" | "deck" | "mast" | "sail" | "rust" | "sand" | "glass", RGB> = { white: [0.86, 0.86, 0.83], blue: [0.05, 0.16, 0.34], teal: [0.03, 0.32, 0.32], deck: [0.55, 0.42, 0.28], mast: [0.6, 0.6, 0.58], sail: [0.9, 0.88, 0.82], rust: [0.44, 0.115, 0.06], sand: [0.82, 0.72, 0.52], glass: [0.05, 0.08, 0.1] };
 
