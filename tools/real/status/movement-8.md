@@ -202,6 +202,15 @@ After a stop the weight goes over from the front foot to the one behind within a
 - The very first step out of a stand was the worst one: the shoe went 14 to 24 cm with 2 cm of air under it and still had 2 to 3.6 m/s as it touched. Now 6 to 7 cm of air until 60 ms before, then down and back at once; its toes hang 7 degrees instead of 13.
 - Steps a minute, contact times, landing place, how high the knees come up (sprint) and the jog's outline as before; at 6 m/s the free thigh comes up 3 degrees more before it reaches out.
 
+**43. Out of a stand into the opposite way: a step, not a turntable** (Friday 14:45; review-36 point 2; `BACK`, `OVERIT`, `setBack`, `goBack` in `hero-move.ts`). From 126 degrees on the start is planned from the key to the first landing; the quarter turn and all below it are as they were (approved).
+- The foot on the side they turn to is off the ground after 45 ms, steps straight back and comes down 345 ms after the key, 55 to 74 cm on the new way, already pointing there; no leg crosses the other. The other foot stands flat, takes the weight, turns on its ball with its heel coming up from 110 ms on, pushes and leaves 50 ms after the first one is down. Before, the free foot hung beside the other one for 180 ms and turned with the body.
+- Least distance between the two balls of the feet: hers 8 cm (at 150 ms) -> 20, his 4 (at 183 ms) -> 33.
+- Hips 5 to 7 cm over to the foot that stands and 5.5 to 6 cm down (both none before), that knee 20 -> 40 degrees at 200 ms (before 23 -> 4: it stretched).
+- Half way round: head after 150 ms, chest 200, hips 233 to 250 (before 133, 183, 233); hips from 10 to 165 degrees within 300 ms, all of it 330 to 400 ms after the key.
+- Answer to the key: first centimetre after 33 ms, as before. The game's own turn and speed are untouched.
+- If they jump, stop or choose another way in between, the plan ends and the feet go on from where they are.
+- `tools/real/anykeys.ts 40`: nothing worse than before; 230 tests of movement pass.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) have no planned steps: which foot carries them is chance (see 35). Planned ones work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then went up to 27 cm in 1/60 s at a run (tried before section 30); not taken.
