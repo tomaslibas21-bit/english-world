@@ -182,9 +182,19 @@ After a stop the weight goes over from the front foot to the one behind within a
 **38. The step after the landing** (same time; review-35 point 4; `AFTER`, `CATCH`): the second contact comes 33 to 50 ms later (283 ms after the first at a run, 333 at a jog), the free knee goes ahead sooner (its ankle 4 to 9 cm higher on the way), the feet are set 5 to 6 cm further apart for that step and the next. Depth and time of the landing itself are untouched.
 
 **39. Out of a stand into another direction** (25 Dec, 13:20; review-35 point 6, second half; `cornering`, `CORNER.stand`; check: `answers.ts`). They came round as one piece within the game's own turn (a quarter: 45 degrees after 117 ms, 75 after 217). The game's turn is as quick as before, but over it the head goes first, the chest follows 43 ms and the hips 85 ms later than the game has them, on the foot that carries; it stays flat for 150 to 200 ms and then turns on its ball with the hips.
-- A quarter turn: half round after some 95 / 135 / 205 ms (head, chest, hips), hips all round after 350. A half turn: 116 / 167 / 221, all round after some 420.
+- A quarter turn: half round after some 95 / 135 / 205 ms (head, chest, hips), hips all round after 350. A half turn: 116 / 167 / 221, all round after some 480.
 - They still move at once: hips or chest are 0.5 cm off after 33 to 50 ms, 3 cm after 67 to 117, as before.
 - The head no longer goes 25 degrees past the new way (2 to 6 now).
+
+**40. Braking without sitting down** (25 Dec, 13:43; review-35 point 5; `STOP.deep`, `STOP.back`, `STAG`, `lead0`). Her / him, over twelve moments of the stride, before -> now:
+- Hips at their lowest 7 to 9.5 / 7.5 to 10.7 cm down -> 4.5 to 6.6 / 5.2 to 7.6. The trunk leans forward until 200 ms after the key (at 133 ms: -3 / 2 degrees -> 5 / 8), before it lay back from 120 to 170 ms on.
+- The first foot is down after 133 ms at the latest (before 167), 14 to 28 / 16 to 32 cm ahead of the hips (before 15 to 33 / 18 to 37). Out of a sprint there are always three contacts now, the last after 417 to 583 ms (before two or three, 367 to 567).
+- One foot stands 7 to 14 / 9 to 17 cm before the other in the end (before 10 to 17 / 11 to 21). What follows (`goOver`) is as it was.
+
+**41. Setting off: a first step that goes somewhere** (same time; review-35 point 6; `LEAVES`, `OVERTO`). The foot that stands pushes and leaves a moment before the other one lands; before, that one was down already.
+- Steps, her sprint / his: 57 to 67, 139 to 146, 177 to 190 cm -> 83 to 93, 147 to 157, 175 to 185; at a jog 60 to 72, 117 to 127, 146 to 153 -> 77 to 87, 130 to 137, 145 to 153. Against a whole step of a jog that is 50 to 55, 85 and 95 percent (asked for: 60 to 70, 85, whole; the game speeds up no quicker).
+- His hips go 6 cm over to the leg that carries (before 4, but he stands wider than she does).
+- Answer to the key as before: 33 to 50 ms.
 
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
