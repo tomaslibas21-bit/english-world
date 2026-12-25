@@ -5,7 +5,7 @@ import { COLORS as C, hex, mul } from "../street";
 import { groundY } from "./ground";
 import { FLAGS, SIGNS, STRINGS, airs, beatOf, leeOf, at, board, type Sign } from "./parts";
 import { lot } from "./plan";
-import { fringe, slope, straws } from "./thatch";
+import { fringe, slope, straws, shag } from "./thatch";
 
 type P2 = [number, number];
 const TEAK: RGB = hex("#8a5f3b"), PALE: RGB = hex("#c9ab80"), LIME: RGB = hex("#f6ecd8"), TEAL: RGB = hex("#1f7f7c"), CORAL: RGB = hex("#e0694c"), SAND: RGB = hex("#efe3cb"), ROPE: RGB = hex("#dcc79f"), WHITE: RGB = hex("#f7f1e4"), IRON: RGB = [0.05, 0.048, 0.045], POLE: RGB = hex("#a58a66"), /** poles, piles and boards of `drift` are grey and brown by themselves */ GREY: RGB = hex("#c4b29e"), BULB: RGB = [2.3, 1.55, 0.72];
@@ -13,10 +13,10 @@ const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (
 
 // ------------------------------------------------------------------------------------------------ palm thatch
 /** A hipped roof of palm leaves on round rafters over x0..x1, z0..z1 (eaves at y), with the bound ridge the region has: rolls of leaves held down by crossed sticks. */
-export function palmRoof(k: Kit, x0: number, z0: number, x1: number, z1: number, y: number, h: number, o: { hip?: number; seed?: number; courses?: number; rafters?: number; under?: RGB; lm?: number; step?: number; th?: number } = {}) {
+export function palmRoof(k: Kit, x0: number, z0: number, x1: number, z1: number, y: number, h: number, o: { hip?: number; seed?: number; courses?: number; rafters?: number; under?: RGB; lm?: number; step?: number; th?: number; /** one rough coat of old grey-brown leaves with a thick shaggy edge, instead of neat courses */ old?: RGB } = {}) {
   const r = rng(o.seed ?? 3), hip = o.hip ?? Math.min(x1 - x0, z1 - z0) / 2, zc = (z0 + z1) / 2, th = o.th ?? 0.26, R0: V3 = [x0 + hip, y + h, zc], R1: V3 = [x1 - hip, y + h, zc], A: V3 = [x0, y, z1], B: V3 = [x1, y, z1], D: V3 = [x1, y, z0], E: V3 = [x0, y, z0], m = o.courses ?? Math.max(4, Math.round(Math.hypot(h, (z1 - z0) / 2) / 0.78)), F: [V3, V3, V3, V3][] = [[A, B, R0, R1], [B, D, R1, R1], [D, E, R1, R0], [E, A, R0, R0]];
   for (const [p, q, u, v] of F) {
-    slope(k, p, q, u, v, m, r, { lm: o.lm ?? 4, step: o.step, th }); fringe(k, p, q, r, 0.26, th);
+    slope(k, p, q, u, v, m, r, { lm: o.lm ?? 4, step: o.step, th, tint: o.old, old: !!o.old }); if (o.old) shag(k, p, q, r, 0.40, th + 0.06, o.old); else fringe(k, p, q, r, 0.26, th);
     // (from below: the leaves' stalks on their battens, and the rafters)
     k.grid("thatch", [0, 0.5, 1].map((t) => [0, 0.5, 1].map((s) => mix(mix(p, q, s), mix(u, v, s), t))), { lm: (o.lm ?? 4) * 0.9, flip: true, tint: o.under ?? [1.05, 0.93, 0.76], noCast: true });
     const w = Math.hypot(q[0] - p[0], q[2] - p[2]), n = Math.max(2, Math.round(w / (o.rafters ?? 1.35))); for (let i = 0; i <= n; i++) { const s = i / n, a = mix(p, q, s), b = mix(u, v, s), e = 0.05; k.tube("wood", [[a[0], a[1] - e, a[2]], [b[0], b[1] - e - 0.03, b[2]]], 0.045, 5, { tint: POLE, lm: 2, noCast: true, rot: true }); }
@@ -95,7 +95,7 @@ export function elMuelle(k: Kit) {
     low(0, -0.15, 7.55, -0.15); low(10.45, -0.15, 18, -0.15); low(0.15, -11.85, 0.15, -0.25); low(17.85, -6.9, 17.85, -0.25); low(0.25, -11.85, 12.9, -11.85);
     // trunks round the edge and inside, a beam round the top, knee braces
     const E: P2[] = [[0.15, -0.15], [3.8, -0.15], [7.55, -0.15], [10.45, -0.15], [14.2, -0.15], [17.85, -0.15], [17.85, -3.6], [17.85, -7.2], [17.85, -11.85], [12.9, -11.85], [8.6, -11.85], [4.3, -11.85], [0.15, -11.85], [0.15, -7.9], [0.15, -4]]; E.forEach(([x, z], i) => trunk(k, x, 0, z, under(x, z) + 0.05, 0.115, 40 + i)); for (const [x, z] of [[5.4, -4.2], [12.6, -4.2], [5.4, -7.6], [12.6, -7.6]]) trunk(k, x, 0, z, under(x, z) + 0.05, 0.135, x + 60 - z); const yb = 2.86; for (const [a, b] of [[[-0.2, yb, -0.15], [18.2, yb, -0.15]], [[-0.2, yb, -11.85], [18.2, yb, -11.85]], [[0.15, yb + 0.02, 0.2], [0.15, yb + 0.02, -12.2]], [[17.85, yb + 0.02, 0.2], [17.85, yb + 0.02, -12.2]], [[5.4, 4.05, -0.4], [5.4, 4.05, -11.6]], [[12.6, 4.05, -0.4], [12.6, 4.05, -11.6]], [[3.2, 4.2, -4.2], [14.8, 4.2, -4.2]], [[3.2, 4.2, -7.6], [14.8, 4.2, -7.6]]] as [V3, V3][]) k.tube("wood", [a, b], 0.085, 8, { tint: POLE, lm: 3, rot: true }); for (const [i, [x, z]] of E.entries()) { const X = z === -0.15 || z === -11.85, S = i % 2 ? 1 : -1; if (x < 0.3 || x > 17.7 || X) k.tube("wood", X ? [[x, 2.25, z], [x + S * 0.6, yb, z]] : [[x, 2.25, z], [x, yb, z + S * 0.6]], 0.045, 6, { rot: true, tint: POLE, lm: 1 }); }
-    palmRoof(k, -1.6, -13.5, 19.6, 1.8, y0, h, { seed: 21, hip: 6, courses: 10, under: [1.5, 1.28, 1.0], lm: 4 });
+    palmRoof(k, -1.6, -13.5, 19.6, 1.8, y0, h, { seed: 21, hip: 6, courses: 12, under: [1.35, 1.18, 0.96], lm: 4, old: [0.86, 0.79, 0.72] });
     // rolled blinds of reed in some openings, a garland of rope with floats and a few plants on the ledge
     for (const [a, b, z, x] of [[0.3, 3.65, -0.12, 0], [14.35, 17.7, -0.12, 0], [-3.85, -0.35, 0, 0.12], [-11.6, -8.05, 0, 0.12], [-3.4, -0.4, 0, 17.88]] as [number, number, number, number][]) { const P = (t: number): V3 => (x === 0 ? [a + (b - a) * t, 2.66, z] : [x, 2.66, a + (b - a) * t]); k.tube("thatch", [P(0.02), P(0.98)], 0.085, 10, { tint: [1.25, 1.12, 0.88], lm: 3, rot: true }); for (const t of [0.12, 0.88]) { const c = P(t); k.tube("cloth", [[c[0], 2.52, c[2]], [c[0], 2.88, c[2]]], 0.012, 4, { tint: ROPE, lm: 0.5, fine: true, pc: true }); } }
     // the kitchen in the back right corner: lime walls, teal tiles, the hood that goes out through the roof
