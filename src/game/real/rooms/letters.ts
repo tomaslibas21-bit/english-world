@@ -15,7 +15,7 @@ export const boardText = (t: string): string[] => THEME.boards[t] ?? [t];
 
 type G = CanvasRenderingContext2D;
 /** Writes `t` as large as fits into `w`, at most `px` high. */
-export function fit(g: G, t: string, x: number, y: number, w: number, px: number, font: string, wt = "") { let q = px; do { g.font = `${wt} ${q}px ${font}`; q *= 0.96; } while (g.measureText(t).width > w && q > 6); g.fillText(t, x, y); return q; }
+export function fit(g: G, t: string, x: number, y: number, w: number, px: number, font: string, wt = "") { let q = px; do { g.font = `${wt} ${q}px ${font}`; q *= 0.96; } while (g.measureText(t).width > w && q > 1); g.fillText(t, x, y); return q; }
 /** Rubs small gaps into what was drawn, as chalk leaves them. */
 function rub(g: G, w: number, h: number, seed: number) { const r = rng(seed); g.save(); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < (w * h) / 110; i++) { g.fillStyle = `rgba(0,0,0,${0.12 + r() * 0.5})`; const s = 0.6 + r() * 1.9; g.fillRect(r() * w, r() * h, s, s); } g.restore(); }
 /** A slate with the menu in chalk: "name|price" a line, a line without a name is a heading for the prices. */
@@ -46,6 +46,6 @@ export function menu(title: string, lines: string[], o: { bg?: string; fg?: stri
 export function neon(text: string, o: { font?: string; tube?: number; /** one tube along the middle of each stroke instead of one round every letter */ solid?: boolean } = {}): Draw { return (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = g.lineCap = "round"; let px = h * 0.74; const f = o.font ?? SCRIPT; do { g.font = `${px}px ${f}`; px *= 0.97; } while (g.measureText(text).width > w * 0.9); g.strokeStyle = "#ffffff"; g.lineWidth = h * (o.tube ?? 0.045); g.strokeText(text, w / 2, h * 0.52); if (o.solid) { g.fillStyle = "#ffffff"; g.fillText(text, w / 2, h * 0.52); } }; }
 /** Letters painted straight onto a wall or a board: no ground of their own. For `pic-lit` with a dark tint (0.1 to 0.2: as bright as the wall's
  *  shade), since a piece of `pic` in front of a wall would keep the light off it when the room is baked. */
-export const painted = (t: string, c: string, font = SCRIPT, wt = ""): Draw => (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = c; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, w / 2, h * 0.53, w * 0.94, h * 0.76, font, wt); };
+export const painted = (t: string, c: string, font = SCRIPT, wt = ""): Draw => (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = c; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, w / 2, h * 0.53, w * 0.94, h * (font === TALL ? 0.64 : font === SANS ? 0.7 : 0.76), font, wt); };
 /** A picture's place on the sheet without its outermost edge, so that nothing of its neighbours shows from afar (for those without a ground). */
 export const inner = (p: [number, number, number, number], e = 0.0022): [number, number, number, number] => [p[0] + e, p[1] + e, p[2] - e, p[3] - e];

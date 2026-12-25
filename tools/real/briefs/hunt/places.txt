@@ -1,0 +1,46 @@
+# The second round's orders: PART NAME words (tools: _light/round2.sh on the owner's Mac)
+eyes eyes-es-1 Puerto Colibrí only. Your places: the airport's front, the taxi rank and the road into town (x 100 to 175, z -30 to 5).
+eyes eyes-es-2 Puerto Colibrí only. Your places: gas station, clinic, car hire and the streets between them (x 70 to 130, z 5 to 45).
+eyes eyes-es-3 Puerto Colibrí only. Your places: the plaza with its bandstand, stalls and benches, the police station, the post office, the office, the bank (x -5 to 70, z -36 to 12).
+eyes eyes-es-4 Puerto Colibrí only. Your places: the main avenue's shops from Café La Ceiba to the salon, museum, tourist office, market (x -70 to -5, z -50 to 12).
+eyes eyes-es-5 Puerto Colibrí only. Your places: the hotel, its garden and pool, the pharmacy, the west end of the avenue (x -125 to -60, z -65 to 12).
+eyes eyes-es-6 Puerto Colibrí only. Your places: the promenade, the pier with El Muelle, the beach from end to end, the coconut stand, the boats (z below -58).
+eyes eyes-es-7 Puerto Colibrí only. Your places: the southern streets: Las Palmas, Sophie's and Dan's houses, the gym, the pool hall, the station, the Palacio Municipal, the park (z 14 to 85).
+eyes eyes-es-8 Puerto Colibrí only. Your places: Sproutly and the eastern hills, the road out of town, the ruins, the cenote's meadow, what one sees in the distance from everywhere, the sky.
+eyes eyes-en-1 Maple Harbor only. Your places: the airport's front, the taxi rank and the road into town (x 100 to 175, z -30 to 5).
+eyes eyes-en-2 Maple Harbor only. Your places: Gas & Go, clinic, car rental and the streets between them (x 70 to 130, z 5 to 45).
+eyes eyes-en-3 Maple Harbor only. Your places: the town square with its bandstand and market, police, post office, office, bank (x -5 to 70, z -36 to 12).
+eyes eyes-en-4 Maple Harbor only. Your places: Main Street's shops from Sunny Cup to the salon, museum, visitor center, Harbor Market (x -70 to -5, z -50 to 12).
+eyes eyes-en-5 Maple Harbor only. Your places: the Harborview Hotel, its garden and pool, the pharmacy, the west end of Main Street (x -125 to -60, z -65 to 12).
+eyes eyes-en-6 Maple Harbor only. Your places: the harbour walk, The Pier, the beach from end to end, the lemonade stand, boats, buoys, the lighthouse (z below -58).
+eyes eyes-en-7 Maple Harbor only. Your places: the southern streets: the apartments, Sophie's and Dan's houses, the gym, The Corner Pocket, the station, the park (z 14 to 85).
+eyes eyes-en-8 Maple Harbor only. Your places: Sproutly and the eastern hills, the road out of town, the country round it, woods and islands in the distance, the sky.
+eyes rooms-es-1 Puerto Colibrí only. Your places: the rooms airport, car-rental, gas-station, clinic.
+eyes rooms-es-2 Puerto Colibrí only. Your places: the rooms sunny-cup, trattoria, the-pier, market.
+eyes rooms-es-3 Puerto Colibrí only. Your places: the rooms hotel, visitor-center, museum, library.
+eyes rooms-es-4 Puerto Colibrí only. Your places: the rooms threads, salon, bank, post-office, pharmacy.
+eyes rooms-es-5 Puerto Colibrí only. Your places: the rooms office, sproutly, police, town-hall, station.
+eyes rooms-es-6 Puerto Colibrí only. Your places: the rooms apartments, dans-house, gym, pool-hall and the karaoke bar in it.
+eyes rooms-en-1 Maple Harbor only. Your places: the rooms airport, car-rental, gas-station, clinic.
+eyes rooms-en-2 Maple Harbor only. Your places: the rooms sunny-cup, trattoria, the-pier, market.
+eyes rooms-en-3 Maple Harbor only. Your places: the rooms hotel, visitor-center, museum, library.
+eyes rooms-en-4 Maple Harbor only. Your places: the rooms threads, salon, bank, post-office, pharmacy.
+eyes rooms-en-5 Maple Harbor only. Your places: the rooms office, sproutly, police, station.
+eyes rooms-en-6 Maple Harbor only. Your places: the rooms apartments, dans-house, gym, pool-hall and the karaoke bar in it.
+check check-1 The part to check: hunt-walk and hunt-code.
+check check-2 The part to check: hunt-glsl and hunt-old-look.
+check check-3 The part to check: hunt-signs-es and hunt-es-r6.
+check check-4 The part to check: astra-streets-s5 and astra-rooms-5.
+maple-left maple-left
+signs-en signs-en
+doors doors-es Puerto Colibrí only.
+doors doors-en Maple Harbor only.
+talk talk-es Puerto Colibrí only.
+talk talk-en Maple Harbor only.
+shell shell
+sound sound
+table-games table-games
+water-games water-games
+wheels wheels
+weight weight-es Puerto Colibrí only.
+weight weight-en Maple Harbor only.

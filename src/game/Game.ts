@@ -4082,6 +4082,8 @@ export class Game implements GameApi {
   private coverLook: (until: Promise<unknown>) => void = () => {};
   private stopLook?: () => void;
   private async startCinematic() {
+    // Vite must see the build switch here to leave the trial imports out of a regular build.
+    if (import.meta.env.PROD && import.meta.env.VITE_WORLD_STYLES !== "1") return;
     this.lookWaits = true;
     const controller = new AbortController(), { signal } = controller, originalHop = this.hop;
     document.addEventListener("focusin", (e) => {
@@ -5132,6 +5134,7 @@ export class Game implements GameApi {
       if (!indoor && !look && !blocked && !this.swimming && !this.hop.air && this.hop.y < 0.5) this.ambient.checkBump(before, p, dt);
       // The player uses the prebuilt heights for low props. Outdoors the sea is also open to wading.
       if (look) look.move(before, p, feet, dt);
+      else if (room && ledges && this.cinematic?.room(this.zone.id)) ledges.moveInside(this.zone.colliders, before, p, 0.38, feet, this.hop.air);
       else { this.zone.colliders.resolve(p, 0.38, !wild); ledges?.resolve(p, 0.38, feet, this.hop.air); }
       if (!indoor) {
         if (!look) { this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true); }
@@ -5782,7 +5785,10 @@ export class Game implements GameApi {
   }
   private saveT = 5;
 
-  private savePlace() {
+  savePlace() {
+    // A failed cinematic start can be retried. Saving the flyover as a visit to town
+    // would skip the new flight and leave its button on top of the game.
+    if (IS_CINEMATIC && this.flight) return;
     if (!this.initialDrawn || this.enteringFirstExterior || !this.player || !this.zone || this.karaoke?.performing) return;
     const safe = this.readingSeat?.standingPoint ?? (this.zone.id === "town" ? this.rides.water?.safeSave() : undefined);
     const p = safe ?? this.benchReturn ?? this.player.root.position;

@@ -33,6 +33,8 @@ export const LOTS: Lot[] = [
   { id: "sproutly", x: 147, z: -55, w: 20, d: 14, h: 7.5, face: "w", wall: "#b5654a", trim: "#2f7a4a", name: "Brotecito", door: 7 },
   { id: "pool-hall", x: -14, z: 23, w: 11, d: 11, h: 5.25, face: "s", wall: "#df9266", trim: "#276365", awning: "#873f3b", name: "Cantina La Buchaca", sub: "Billar", door: 7 },
 ];
+// The same pesos per litre at the pumps and inside Tienda El Faro (s71b).
+export const FUEL = [["Magna", "23.89"], ["Premium", "25.99"], ["Diésel", "26.79"]] as const;
 export const lot = (id: string) => LOTS.find((l) => l.id === id)!;
 /** The closed bodies of the houses, a good deal smaller than they are (nobody looks through one from any side): least x, y, z, most x, y, z. */
 export const bodies = (): number[] => LOTS.filter((l) => !/^(pier|market|gas)$/.test(l.id)).flatMap((l) => { const m = l.id === "apartments" ? 5 : /^(hotel|museum|station|terminal|police|house4)$/.test(l.id) ? 3.5 : 1.6; return [l.x - l.w / 2 + m, 0, l.z - l.d / 2 + m, l.x + l.w / 2 - m, l.h - 1.2, l.z + l.d / 2 - m]; });

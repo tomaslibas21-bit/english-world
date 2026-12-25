@@ -12,15 +12,15 @@ export class DesertLens {
     this.m = {
       down: mk("varying vec2 v; uniform sampler2D t; uniform vec2 e; uniform float k; void main(){ vec3 c = texture2D(t, v).rgb * .25; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); c += texture2D(t, v + o * e).rgb * .1875; } c = c.r + c.g + c.b >= 0. ? min(c, vec3(24.)) : vec3(0.); if (k > 0.) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(1.15, 3.4, l); } gl_FragColor = vec4(c, 1.); }", { t: t(), e: { value: new THREE.Vector2() }, k: { value: 0 } }),
       // the bright sky smeared away from the sun: what stands before it leaves its shade in the air
-      ray: mk("varying vec2 v; uniform sampler2D t, z; uniform vec2 at; uniform float k, uv0; void main(){ vec3 c = vec3(0.); vec2 d = (at - v) * uv0; float w = 0.; for (int i = 0; i < 14; i++) { vec2 p = v + d * float(i) / 14.; float a = uv0 > .5 ? step(.99999, texture2D(z, p).r) : 1., q = 1. - float(i) / 18.; c += min(texture2D(t, p).rgb, vec3(6.)) * a * q; w += q; } gl_FragColor = vec4(c / w * k, 1.); }", { t: t(), z: t(), at: { value: new THREE.Vector2() }, k: { value: 0 }, uv0: { value: 1 } }),
+      ray: mk("varying vec2 v; uniform sampler2D t, z; uniform vec2 at; uniform float k, uv0; void main(){ vec3 c=vec3(0.); vec2 d=(at-v)*uv0; float w=0.; for(int i=0;i<14;i++){ vec2 p=v+d*float(i)/14.; float a=uv0>.5?step(.99999,texture2D(z,p).r):1., q=1.-float(i)/18.; vec3 x=texture2D(t,p).rgb; if(x.r+x.g+x.b>=0.) c+=min(x,vec3(6.))*a*q; w+=q; } gl_FragColor=vec4(c/w*k,1.); }", { t: t(), z: t(), at: { value: new THREE.Vector2() }, k: { value: 0 }, uv0: { value: 1 } }),
       out: mk(`varying vec2 v; uniform sampler2D t, z, ray, b0, b1, b2, b3, b4; uniform float n, time, heat, rush, dusk, toneMappingExposure; uniform vec2 q, px, at; uniform float hor; ${FILM_GLSL}
-        float far(vec2 p){ float d = texture2D(z, p).r * 2. - 1.; return 2. * q.x * q.y / (q.y + q.x - d * (q.y - q.x)); }
-        void main(){ vec2 p = v; float d = far(v);
-          // hot air: strongest just over the ground, from a hundred metres on
+        float far(vec2 p){ float d = textureLod(z, p, 0.).r * 2. - 1.; return 2. * q.x * q.y / (q.y + q.x - d * (q.y - q.x)); }
+        vec3 rgb(vec2 p){ vec3 c=textureLod(t,p,0.).rgb; float s=c.r+c.g+c.b; return s>=0.&&s<1e6?c:vec3(0.); } void main(){ vec2 p=v; float d=far(v);
+          // hot air in the distance
           if (heat > .01) { float h = (v.y - hor) * px.y / px.x, k = heat * smoothstep(70., 420., d) * exp(-pow(max(h, 0.) * 26., 1.5)) * smoothstep(-.10, -.012, h); if (k > .01) { vec2 u = vec2(v.x * 74. * px.x / px.y * .6, v.y * 330. - time * 2.6); vec2 w = vec2(sin(u.y * .9 + sin(u.x * .7 + time * 1.7) * 1.7) + .5 * sin(u.y * 2.3 - time * 5.), .55 * sin(u.x * 1.1 + time * 2.3 + sin(u.y * .7))); p += w * k * vec2(.00115 * px.y / px.x, .0011); if (far(p) < 60.) p = v; } }
-          vec3 c = texture2D(t, p).rgb;
-          // the rush of a boost: the edges run outwards, the car and what lies ahead stay sharp
-          if (rush > .01) { vec2 o = v - at, k = o; k.y = o.y > 0. ? o.y : min(0., o.y + max(0., at.y - .27)); float e = smoothstep(.10, .62, length(k * vec2(1.2, 1.1))) * rush; if (e > .01) { vec3 s = c; for (int i = 1; i < 20; i++) s += texture2D(t, v - o * float(i) * .0036 * e).rgb; c = s / 20.; } }
+          vec3 c = rgb(p);
+          // boost blurs the edges
+          if (rush > .01) { vec2 o = v - at, k = o; k.y = o.y > 0. ? o.y : min(0., o.y + max(0., at.y - .27)); float e = smoothstep(.10, .62, length(k * vec2(1.2, 1.1))) * rush; if (e > .01) { vec3 s = c; for (int i=1; i<20; i++) s += rgb(v-o*float(i)*.0036*e); c = s / 20.; } }
           vec3 g = texture2D(b0, v).rgb * .22 + texture2D(b1, v).rgb * .24 + texture2D(b2, v).rgb * .22 + texture2D(b3, v).rgb * .18 + texture2D(b4, v).rgb * .14; c += g * .13 + texture2D(ray, v).rgb;
           vec2 e = v - .5; c *= 1. - dot(e, e) * .38; float l = dot(c, vec3(.3, .55, .15)); c = mix(c, c * mix(vec3(.94, .95, 1.10), vec3(1.05, 1.0, .93), smoothstep(.02, .5, l)), .35 + dusk * .5); c = filmCurve(c); float gr = fract(sin(dot(gl_FragCoord.xy + n * 17., vec2(12.9898, 78.233))) * 43758.5453) - .5; gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>

@@ -4,7 +4,6 @@
 import * as THREE from "three";
 import { LIBRARY_CHAIRS } from "../../world/libraryRoom";
 import { BALL, CLA, FOOT, HEAD, NECK, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, drift, frame, near, ss, turn, type Puppet, type V } from "../cars/puppet";
-import { random } from "../person";
 import { SERIF } from "../rooms/letters";
 import { curve, soft } from "../rooms/shapes";
 import { warm } from "../rooms/room";
@@ -18,11 +17,19 @@ import type { Lens, Scene, Stage } from "./types";
 export interface ReadingView { chair: number }
 const W = 0.142, H = 0.212, THICK = 0.011, va = V3(), vb = V3(), qa = Q4(), qb = Q4();
 /** A page of text as one sees it from an arm's length; what it says is nobody's book. */
-const WORDS = "la mañana en que llegó el barco nadie esperaba noticias y sin embargo todos bajaron al muelle con el café todavía en la mano porque el mar estaba quieto como un espejo y se oían los remos desde lejos entonces la abuela dijo que un viaje empieza mucho antes de la primera ola".split(" ");
+const PAGES = [
+  "La mañana en que llegó el barco, nadie esperaba noticias. Sin embargo, todos bajaron al muelle con el café todavía en la mano. El mar estaba quieto como un espejo y se oían los remos desde lejos.",
+  "La abuela miró el agua. Me contó que, de niña, se sentaba en ese mismo sitio a ver pasar los barcos. Entonces dijo que un viaje empieza mucho antes de la primera ola.",
+  "Esa tarde saqué del cajón el mapa de la abuela. Había una raya azul que salía de nuestro pueblo y cruzaba el mar hasta una isla sin nombre.",
+  "Seguí la raya con el dedo. Al otro lado de la isla, donde el papel ya estaba casi transparente de tanto doblarlo, encontré un punto rojo y, a su lado, una fecha.",
+];
 const page = (n: number) => (g: CanvasRenderingContext2D, w: number, h: number) => {
-  const R = random(n * 17 + 3); g.fillStyle = "#f3ead6"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a332b"; g.textBaseline = "middle"; g.textAlign = "left"; const L = 25, m = w * 0.12, px = h * 0.0265; g.font = `${px}px ${SERIF}`; let i = Math.floor(R() * WORDS.length), y0 = 0; if (n % 3 === 0) { g.textAlign = "center"; g.font = `${px * 1.9}px ${SERIF}`; g.fillText(`Capítulo ${["cuatro", "cinco", "seis"][(n / 3) % 3]}`, w / 2, h * 0.17); g.textAlign = "left"; g.font = `${px}px ${SERIF}`; y0 = 5; }
-  for (let l = y0; l < L; l++) { const last = R() < 0.14, y = h * (0.09 + (l / L) * 0.8), wide = w - 2 * m, line: string[] = []; let x = (l > y0 && R() < 0.12 ? px * 1.6 : 0), len = x; for (;;) { const t = WORDS[i % WORDS.length], q = g.measureText(t).width; if (len + q + (line.length ? px * 0.26 : 0) > wide) break; len += q + (line.length ? px * 0.26 : 0); line.push(t); i++; if (last && len > wide * 0.5) break; } const gap = last || line.length < 2 ? px * 0.26 : (wide - x - line.reduce((a, t) => a + g.measureText(t).width, 0)) / (line.length - 1); x += m; for (const t of line) { g.fillText(t, x, y); x += g.measureText(t).width + gap; } }
-  g.textAlign = "center"; g.fillText(String(60 + n), w / 2, h * 0.945); const q = g.createLinearGradient(0, 0, w, 0), a = n % 2 ? [1, 0] : [0, 1]; q.addColorStop(a[1], "rgba(90,70,40,.34)"); q.addColorStop(Math.abs(a[1] - 0.16), "rgba(90,70,40,.05)"); q.addColorStop(a[0], "rgba(90,70,40,0)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#f3ead6"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a332b"; g.textBaseline = "middle"; const m = w * 0.12, px = h * 0.05, wide = w - 2 * m; let y = h * 0.12;
+  if (n === 3) { g.textAlign = "center"; g.font = `${px * 1.35}px ${SERIF}`; g.fillText("Capítulo cinco", w / 2, h * 0.15); y = h * 0.27; }
+  g.textAlign = "left"; g.font = `${px}px ${SERIF}`; let line = "";
+  for (const word of PAGES[n - 1].split(" ")) { const next = line ? line + " " + word : word; if (g.measureText(next).width > wide) { g.fillText(line, m, y); y += h * 0.067; line = word; } else line = next; }
+  g.fillText(line, m, y);
+  g.textAlign = "center"; g.fillText(String(59 + n), w / 2, h * 0.945); const q = g.createLinearGradient(0, 0, w, 0), a = n % 2 ? [0, 1] : [1, 0]; q.addColorStop(a[1], "rgba(90,70,40,.34)"); q.addColorStop(Math.abs(a[1] - 0.16), "rgba(90,70,40,.05)"); q.addColorStop(a[0], "rgba(90,70,40,0)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
 };
 /** How high the open book lies `u` of the way from its middle to its edge: the pages arch. */
 const arch = (u: number) => THICK * (0.25 + 0.95 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62)) * (1 - 0.22 * u);
