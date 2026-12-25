@@ -127,14 +127,14 @@ no new light
 
 ## Found, left to the people team
 
-- In 20 distinct startup pairs glslang rejects an embedded `#` in the generated
+- **44 eye material names fail on glslang.** Across both games, 221 program pairs
+  (20 of them in the startup dictionaries) have an embedded `#` in the generated
   `#define SHADER_NAME person-casteye…` on both stages. `cast/face.ts` puts hex colours
   in the key and `person.ts` copies it to the material name. Chromium accepts it.
   Keep the cache key and use a plain diagnostic name like `person_casteye`. Changing
-  only that define in scratch copies got both stages through the same translator.
-  `glsl_limits.py` now does this second check in temporary files, still reports
-  the original failures and exits with status 1. In a further batch of 229 programs
-  including close-ups it isolated all 56 failures this way, no warnings.
+  only that define in temporary copies got every pair through the same translator.
+  `glsl_limits.py` repeats this test, measures the resources, reports the original
+  failure and exits with status 1.
   The shared hunt brief reserves those files. There are also 62 falling literal
   smoothsteps in the reserved files including Don Rigo, and signed squares in the
   face oil mask (`cast/face.ts`, vQ.x and vQ.y−1.60). I left these to the people team.
@@ -158,11 +158,12 @@ no new light
 
 ## Sound on inspection
 
-- First complete sweep with glslang 15.2, 3,200 distinct program pairs across the captures, texture encoders
-  and both startup lists. 129 link failures, all eye names above. All 129 passed with
-  only the diagnostic name changed in scratch copies. Zero warnings,
-  no budget overruns. The heaviest by resource were `real-w-kaanslab` with 16 fragment
-  textures (at the limit), `person-beast-moth` with an estimated 14 of 15 varying
+- Tested 3,503 distinct pairs with Chromium WebGL2 and glslang 15.2, including both
+  startup lists and the texture encoders. Chromium linked all 3,503 with empty
+  program and shader logs. glslang linked 3,282 unchanged. The only failures
+  involved the 221 pairs with the eye names above. Zero warnings or budget overruns.
+  The heaviest by resource were `real-w-kaanslab` with 16 fragment textures (at the
+  limit), `person-beast-moth` with an estimated 14 of 15 varying
   rows and `real-glass` with at most 120 of 224 fragment uniform vectors. Longest
   vertex 34,610 characters (`person-wear-mbfh`), fragment 119,905 (`car-solid`).
   Counted active uniforms using fragment reflection, matrix columns and array sizes,
@@ -195,26 +196,35 @@ no new light
 - Used each edition's Vite game server with world styles on. Captured the sources
   sent to WebGL2 on a town route, during preparation and rendering of all 26 rooms,
   and in the six room games, surf, cave, western shore, tour, desert, cars, street
-  life, wheels and riders. Puerto Colibrí gave 1,133 phone and 1,258 computer
-  pairs, Maple Harbor 874 and 1,043. These sets overlap and include variants
-  collected during the hunt. Added
-  the Spanish pool, lotería, surf lesson and cinema. The English lesson and cinema
-  sample drivers request the Spanish `NPCS.surf.look` and cannot run as English
-  pages. Kept the shared water in both. The initial town runs used Chromium's
+  life, wheels, riders, pool and lotería. Added the Spanish surf lesson and cinema.
+  The English lesson and cinema sample drivers request the Spanish `NPCS.surf.look`
+  and cannot run as English pages. Kept the shared water in both. The initial
+  town runs used Chromium's
   actual compiler. For broad sweeps `--offline` saves both original shaderSource
   arguments at link time and gives the software driver tiny stand-ins. The full
-  texts go to glslang. For an independent check I also supplied all 3,200 full
-  pairs to a fresh Chromium WebGL2 context and queried LINK_STATUS and the
-  program and shader logs. All linked with empty logs. The capture hook suppresses
-  draws and no pixel claims rely on it.
-  Numbers and source comparisons above are the picture checks.
+  texts go to glslang and, separately, to a fresh Chromium WebGL2 context
+  for compilation and linking with LINK_STATUS and log checks. The capture hook
+  suppresses draws. Numbers and source comparisons above are the picture checks.
+  Totals count distinct vertex and fragment texts collected over the hunt, including
+  earlier revisions, the final startup lists and the last whitespace and ring changes.
+  A single playthrough uses a subset that varies by route and build.
 - Extended the capture with `people` for both learners, their swim materials, Rigo,
   surfers, boards and everyone in the shared `cast/people.ts` list under room light
   and sun. For `drive`, used three's compile step on `drive/{marks,effects}.ts`
   to include the taxi lane, bay, tyre spray, traces and foam even when hidden.
   Each of the four driving checks emitted 11 pairs.
-- To repeat, use the matching GAME_PORT and change es/phone for each edition and
-  tier. The second command should report the reserved eye names until fixed.
+
+The browser captures alone contain 3,214 distinct pairs. Edition and tier sets
+overlap. The rest of the 3,503 come from the startup dictionaries, encoders
+and the late checks described above.
+
+| Browser setting | Puerto Colibrí | Maple Harbor | Shared by both |
+| --- | ---: | ---: | ---: |
+| Phone | 1,274 | 1,194 | 878 |
+| Computer | 1,400 | 1,312 | 920 |
+
+To repeat, use the matching GAME_PORT and change es/phone for each edition and
+tier. The second command should report the reserved eye names until fixed.
 
 ```sh
 CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/glsl.mjs /tmp/glsl es phone town inside games out tables extras people drive --offline
