@@ -24,6 +24,7 @@ import { letters } from "./letters";
 import { Pads } from "./pads";
 import { PLANS, breath, createRoom, type RoomStage } from "./room";
 import { warm, watch } from "../shaders/warm";
+import { Soft } from "../soft";
 import type { RoomSpec, Side } from "./set";
 import { GAMES } from "../games";
 import { marks } from "../games/marks";
@@ -112,11 +113,12 @@ export class Inside {
     if (this.back) { const b = this.back.cam, u = 1 - smooth(this.back.t); cam.position.lerp(b.position, u); cam.quaternion.slerp(b.quaternion, u); cam.fov += (b.fov - cam.fov) * u; if (b.view?.enabled) cam.setViewOffset(size.x, size.y, b.view.offsetX * u, b.view.offsetY * u, size.x, size.y); } if (this.ring && !who) { this.rung = this.ring(cam, f, R.ground.free) ?? null; SEE.a.value.w = 0; } else this.rung = null; cam.aspect = aspect; cam.near = this.back || (this.ring && !who) ? 0.06 : Math.max(0.06, this.follow.clip * (1 - Math.min(1, k * 1.6))); cam.far = 90; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.update(dt); this.folk?.update(dt, cam, v, [h.root, ...(this.cast?.roots ?? [])]); if (import.meta.env.DEV) Object.assign(window, { __has: (q: string) => !!this.cast?.get(q) }); this.cast?.update(dt, cam, size.y, eyes, actors, who?.id ?? null, undefined, -this.film.hand); if (this.pads) { const D = this.pads; D.begin(); for (const [id2, s] of this.stand) { const o = this.cast?.get(id2)?.root; if (o?.visible) D.add(o.position.x, o.position.z, o.rotation.y, s.seat !== undefined); } D.end(); } MOVES.on.value = 0; if (lit) { /* (their own shade falls away from the lamp) */ mix.copy(SUN); SUN.copy(h.lamp.dir.value); castWalker(r, h); SUN.copy(mix); } else castWalker(r, h);
     // (in a talk the camera opens for the face it looks at, as somebody who films would: by a window hardly, behind a counter under a dark shelf by half)
     if (who && this.meter) { const F = this.film.sharp, mine = Math.hypot(F.x - v.x, F.z - v.z) < 0.6, l = mine ? this.meter.at(v.x, v.z, his.x - v.x, his.z - v.z) : this.meter.at(his.x, his.z, v.x - his.x, v.z - his.z) * R.open; this.eye += (Math.min(1.9, Math.max(1, (0.2 / Math.max(l, 0.01)) ** 0.6)) - this.eye) * (fresh || this.film.cut ? 1 : 1 - Math.exp(-dt * 3)); if (import.meta.env.DEV) Object.assign(window, { __eye: [l, this.eye], __hero: h, __him: this.cast?.get(who.id) }); } const ev = R.exposure * (1 + (this.eye - 1) * k); r.toneMappingExposure = adapted(ev, R.white);
-    withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = k > 0.05 && who ? cam.position.distanceTo(this.film.sharp) - 0.06 : 0; film.aperture = 0.0105 * k * this.film.open; if (this.rung) { film.focus = this.rung.focus; film.aperture = this.rung.aperture; } film.extra = who ? null : guide; film.render(R.scene, cam, target); } else { r.setRenderTarget(target); r.render(R.scene, cam); if (!who) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }, ev, 0.3); return true;
+    withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = k > 0.05 && who ? cam.position.distanceTo(this.film.sharp) - 0.06 : 0; film.aperture = 0.0105 * k * this.film.open; if (this.rung) { film.focus = this.rung.focus; film.aperture = this.rung.aperture; } film.extra = who ? null : guide; film.render(R.scene, cam, target); } else { /* (whoever stands before the lens in a talk is out of focus: soft.ts) */ const F = who && k > 0.05 && !target ? cam.position.distanceTo(this.film.sharp) - 0.06 : 0, o = F ? this.cast?.get(who!.id) : null, mine = F ? Soft.circle(h.head, cam, F, 0.0105 * k * this.film.open) : 0, their = o ? Soft.circle(his, cam, F, 0.0105 * k * this.film.open) : 0, soft = F && (this.soft ??= new Soft(r)).apart(their > mine ? o!.root : h.root, R.scene, cam, size, Math.max(mine, their)); r.setRenderTarget(target); r.render(R.scene, cam); if (soft) this.soft!.over(); if (!who) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }, ev, 0.3); return true;
   }
   /** Back in the street. */
   leave() { this.failed.clear(); this.seen = ""; if (!this.inn) return; this.inn = false; this.unplay(); this.room?.leave(this.field); this.talk = 0; SEE.a.value.w = 0; }
   get inside() { return this.inn; }
-  dispose() { this.gone = true; this.leave(); this.drop(); }
+  private soft: Soft | null = null;
+  dispose() { this.gone = true; this.leave(); this.drop(); this.soft?.dispose(); }
 }
 export { PLANS };
