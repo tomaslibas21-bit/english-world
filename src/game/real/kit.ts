@@ -116,6 +116,8 @@ function swaying(p: Piece, cell: number): Piece {
 
 export class Kit {
   pieces: Piece[] = [];
+  /** what lies loose on another piece and takes its light from there (`st`: where on it): no room of its own in the light map, so it may change without a new light, and no tool that works on `pieces` sees it */
+  loose: { p: Piece; on: Piece }[] = [];
   private m = new THREE.Matrix4();
   private v = new THREE.Vector3();
   opts: PieceOpts = {};
@@ -249,7 +251,7 @@ export class Kit {
         if (y + p.ph + pad > S) { ok = false; break; }
         p.x = x; p.y = y; x += p.pw + pad; row = Math.max(row, p.ph);
       }
-      if (ok) return { scale: k, used: (y + row) / S };
+      if (ok) { for (const { p, on } of this.loose) { p.x = on.x; p.y = on.y; p.pw = on.pw; p.ph = on.ph; } return { scale: k, used: (y + row) / S }; }
     }
   }
   /** Where point `a` of a piece lies in the light map (for the pictures and for whoever works out the light). */
@@ -261,7 +263,7 @@ export class Kit {
    *  sketches for far away behind the full list of triangles (`SKETCH`; userData.lists says where, cast/coarse.ts `drawList`). */
   build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false, far = false, /** `far` by squares, though nothing is left out as on phones */ squares = phone): THREE.Group {
     const g = new THREE.Group(), by = new Map<string, Piece[]>();
-    for (const p of this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.sway && p.wide ? "+" : "") + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
+    for (const p of this.loose.length ? [...this.pieces, ...this.loose.map((q) => q.p)] : this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.sway && p.wide ? "+" : "") + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, all] of by) { const soft = k.split(/[~^@#]/)[0].endsWith("+"), ps = (lean ? all.map((p) => thinner(p)) : all).map((p) => (soft ? swaying(p, phone || lean ? 0.2 : 0.1) : p)).map((p) => (far && p.o.fine ? { ...p, idx: sketched(p, 0.008, 0.0055) } : p)); /* (phones: fruit, rivets, handles: what is less than half a centimetre off is left out) */
       // (phones: a large piece is laid out by its squares of 12 metres, so that of each only what is seen is drawn, and as finely as it is near: squares.ts)
       const order: string[] | null = squares && far && cell && ps.reduce((a, p) => a + p.idx.length, 0) > 900 ? [] : null, mine: number[] = []; if (order) { const of = ps.map((p) => { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } const side = k.includes("^") ? SIDE / 2 : SIDE, q = `${Math.floor(x / n / side)},${Math.floor(z / n / side)}`; let i = order.indexOf(q); if (i < 0) i = order.push(q) - 1; return i; }), was = ps.slice(), by2 = ps.map((_, i) => i).sort((a, b) => of[a] - of[b] || a - b); by2.forEach((i, j) => { ps[j] = was[i]; mine.push(of[i]); }); }

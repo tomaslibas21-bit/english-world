@@ -216,7 +216,7 @@ function shades(K: Kits) {
   // beside the petrol station: a tree behind one's back over the slabs with the pink chairs, the grass and the lane, and over the shop's side wall
   ground(K.east, "sun", 98.6, 5.4, 6.4, 9.4, { seed: 61, n: 1.2, k: 0.8 }); ground(K.east, "leaves", 107.6, 2.3, 9.4, 3.6, { seed: 63, n: 0.62 }); { const c = lot("gas"); K.east.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => spot(K.east, "leaves", 0, 0.4, 9.9, 5, { seed: 65, n: 0.7, z: 0.012, k: 0.45 })); }
   // the first taxi's place lies in a palm's dense shade: the sun comes through it in spots, on the car (cars/paint.ts) and on the asphalt round it
-  ground(K.east, "sun", 122.2, -6.6, 7.6, 4.4, { seed: 9, n: 1.32, y: 0.05 });
+  ground(K.east, "sun", 122.2, -6.6, 7.6, 4.4, { seed: 9, n: 1.32, y: 0.05, k: 0.4 }); /* (the bricks there get some sun of their own already: at full strength the spots were white) */
 }
 // ---------------------------------------------------------------------------------------------- church (the lighthouse: faro.ts, the kiosk: square.ts)
 function church(k: Kit) {
