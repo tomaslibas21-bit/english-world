@@ -212,9 +212,11 @@ function shades(K: Kits) {
   for (const [x, z, w, d, n, seed] of [[-118.6, -21, 13, 15, 0.45, 31], [-119.8, -38.5, 15.4, 19, 0.38, 33]] as const) ground(K.west, "leaves", x, z, w, d, { y: Math.max(groundY(x - w / 2, z), groundY(x + w / 2, z), groundY(x, z - d / 2), groundY(x, z + d / 2)) + 0.035, seed, n });
   ground(K.west, "leaves", -110.1, -27.4, 1.7, 5.6, { seed: 35, n: 0.5, y: 0.165 });
   // the taxi stand's paving in the sun, under the palms
-  ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.42 });
+  ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.56 });
   // beside the petrol station: a tree behind one's back over the slabs with the pink chairs, the grass and the lane, and over the shop's side wall
   ground(K.east, "sun", 98.6, 5.4, 6.4, 9.4, { seed: 61, n: 1.2, k: 0.8 }); ground(K.east, "leaves", 107.6, 2.3, 9.4, 3.6, { seed: 63, n: 0.62 }); { const c = lot("gas"); K.east.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => spot(K.east, "leaves", 0, 0.4, 9.9, 5, { seed: 65, n: 0.7, z: 0.012, k: 0.45 })); }
+  // (the strip of grass there is green, not moss: the sun comes through onto it in spots; the clinic's back, which never sees the sun, in its full blue)
+  ground(K.east, "path", 102.2, 5.9, 11, 1.7, { rot: Math.PI / 2, seed: 68, tint: [1.55, 1.75, 1.05], k: 1, y: 0.158 }); ground(K.east, "sun", 102.2, 5.9, 2.2, 10.6, { seed: 67, n: 1.42, k: 0.75, y: 0.16 }); inShade(K.east, lot("clinic"), [1.12, 1.36, 1.62]);
   // the first taxi's place lies in a palm's dense shade: the sun comes through it in spots, on the car (cars/paint.ts) and on the asphalt round it
   ground(K.east, "sun", 122.2, -6.6, 7.6, 4.4, { seed: 9, n: 1.32, y: 0.05, k: 0.4 }); /* (the bricks there get some sun of their own already: at full strength the spots were white) */
 }
