@@ -76,6 +76,8 @@ let filmOn = false;
 /** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
 export function installFilm() {
   if (filmOn) return; filmOn = true;
+  // Some translators (including glslang) already own the name 'average'. Nothing in three's shaders calls this helper.
+  THREE.ShaderChunk.common = THREE.ShaderChunk.common.replace(/^float average\(.*$/m, "");
   // (the town's haze, the same in the country beyond it, far/shade.ts: hardly any in one's own street, a sixth or so at the end of an avenue, and it stops growing far off, where it has the colour of the low sky)
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );", `vec3 hazeC = fogColor;
 	#ifdef FOG_EXP2
