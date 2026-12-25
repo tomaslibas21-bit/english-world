@@ -40,3 +40,12 @@ On the beach 334,000; swimming with the town in view 408,000; the bay from a boa
 
 ## Pictures
 `node tools/real/sea-game.mjs OUT steps.json` plays a list of steps in the real game (its head says how; `PHONE=1`, `WHO=woman`, `UI=1`, `RUN=pc`). The server: `VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite --port 5315`.
+
+## The open sea, sixth round (25 December, 3:20 to 4:10)
+**For Tomas:** Out on the sea with the words, the islands are real little coral islands now: white sand that runs out flat into the water, surf on it, bushes with leaves, palms of different heights. The rocks are jagged and hollowed at the foot. Behind the boat the foam breaks up.
+- `isles.ts`: `cay` (beach, spit, weed line, dune, thickets), `bush` (a dark heart with leaves on it), `stack` (karst: groove, teeth, small ones beside it), the wash that runs up and down (`uWash` in the land's shader). `fine`: cays far to the side get less.
+- `shore.ts`: the screw throws foam in heaps (`beat`) instead of one white strip; the mist beside the bow is finer.
+- **Fault mended** (`cinematic.ts`): whoever went out by boat before the fine sea had loaded (slow connection) saw the game's old drawing until they were back at the beach. Now it is asked for first, and the look comes as soon as it is there.
+- `sea-game.mjs` waits until the look is there. To begin the word game by script: `g.reviewSea('sea')`, some pictures and real seconds, then `g.sea.startWay('words')`.
+- Triangles: phone 354,000 (before 233,000), computer 603,000 (before some 460,000); no new downloads.
+- Open: the freighter is made of blocks; the cays on the horizon stand rather evenly in a row; the sails are of one plain colour; a real phone's speed.
