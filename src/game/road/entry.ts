@@ -105,7 +105,7 @@ export class RoadEntry implements GameMode {
       if (this.request === request && error instanceof Error) {
         const url = /https?:\/\/[^\s]+/.exec(error.message)?.[0];
         if (url && new URL(url).origin === location.origin) this.retryUrl = new URL(url);
-        else if (import.meta.env.DEV && error instanceof TypeError) this.retryUrl = new URL("./mode.ts", import.meta.url);
+        else if (import.meta.env.DEV && error instanceof TypeError) this.retryUrl = new URL(/* @vite-ignore */ "./mode.ts", import.meta.url);
       }
       throw error;
     }).then(async ({ RoadMode: Mode, prepareRoad }) => {
