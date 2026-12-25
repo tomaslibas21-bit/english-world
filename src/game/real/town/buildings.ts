@@ -208,6 +208,8 @@ function shades(K: Kits) {
   ground(K.west, "leaves", -110.1, -27.4, 1.7, 5.6, { seed: 35, n: 0.5, y: 0.165 });
   // the taxi stand's paving in the sun, under the palms
   ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.42 });
+  // the first taxi's place lies in a palm's dense shade: the sun comes through it in spots, on the car (cars/paint.ts) and on the asphalt round it
+  ground(K.east, "sun", 122.2, -6.6, 7.6, 4.4, { seed: 9, n: 1.32, y: 0.05 });
 }
 // ---------------------------------------------------------------------------------------------- church (the lighthouse: faro.ts, the kiosk: square.ts)
 function church(k: Kit) {
