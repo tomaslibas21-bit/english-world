@@ -3,7 +3,7 @@
  "apartments": 0.08,
  "bank": 0.03,
  "car-rental": 0.13,
- "clinic": 0.04,
+ "clinic": -0.01,
  "dans-house": 0.2,
  "gas-station": 0.0,
  "gym": 0.03,
