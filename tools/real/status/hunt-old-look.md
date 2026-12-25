@@ -4,7 +4,13 @@ no new light
 
 I used realistic-sample b36f432e5, origin/main e77f5d94e and 8c7128719 (parent of 424fe8cc1, first Cinematic change). This last tree is the control for both games. Main builds Maple Harbor even with VITE_EDITION=es. The two towns on this branch predate the look. There is no src/editions/en/game/real, public/real-en or tools/real/maple here. The trial English build loads the Spanish town, including the Hotel Mar Azul plan in real/town/plan.ts. I count the one real/ tree as the renderer being tested in both games.
 
-## Measurements and checks in progress
+## First visit can get stuck after Retry
+
+A 500 for the small veil-*.js chunk on the first Cinematic start leads to the startup alert. Retry loads the file but can leave the learner looking at “Tap to skip” indefinitely. The button calls endFlight(), which immediately returns. In an isolated reproduction on the Spanish phone I read game.flight = null, hud.flight = true, zone = town, and progress.place = town (130, −8, −1.57) after that second request. The control was still there after 235 s in the broader 404 run.
+
+In src/game/Game.ts, beginFlight starts in town and sets the HUD flag. The first draw saves town before startCinematic imports the veil. Retry destroys the instance, keeping the save and HUD. The next init sees a saved visit, so never starts the flight whose control is still there. This is separate from the learner's regular five-second autosave. Reproduce with `GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 500 /assets/veil-`. The check now fails immediately if the button is orphaned.
+
+## What was compared
 
 - On a fresh phone profile loads.mjs entered Light mode (no Game chunk or town, just the situation list) and on Maple Harbor it waited for “Woman” where the page says “Moteris”. It could count an airport without ever seeing a flight. tools/real/loads.mjs now selects 3D explicitly, accepts either label, waits for flight and actual airport, includes index.html and supports --skip.
 - The specified three-dot diff warns of multiple merge bases (f741f33b2, 99cc1fc69, e2d170220). With Git's first choice it includes 3,317 files, +448,899 / −7,568 outside the look, including building the Spanish game. I separated the pre-existing fork at 8c7128719 and reviewed every added and removed line since then outside the exclusions (51 files, +629 / −133). No assumptions of parity with unrelated changes on main.
@@ -91,3 +97,92 @@ Both old_look.mjs comparisons passed with exactly equal arrays for all ten views
     173/288225 91/227101 89/235465 142/232643 115/250359
 
 The Spanish step hash was 3e1e3a04089992aba74f935e6f716447c77d2100ffdd0e577ad2e3a0313ae39f both times. Neither pair requested a real/ URL even with ?style=cinematic. Between main and the parent alone there are 296 changed files in src/game, +31617 / −19809. The main rendering difference predates Cinematic.
+
+## Joining today's main safely
+
+The two ends were b36f432e5 and e77f5d94e. The 595-path list below is also exactly the result of `git merge-tree --write-tree --name-only --no-messages a3a4b3044 e77f5d94e` after the tree ID. The command exits 1 for conflicts. The largest groups are 197 game, 119 UI, 56 content and 143 tests. Even main.tsx, Game.ts, the store, Vite, all three shared stickers and both card flip sounds need decisions.
+
+1. Pin both SHAs. Start clean in a separate disposable worktree. I used `git worktree add --detach /workspace/join b36f432e5`, linked node_modules, then ran `git merge --no-ff --no-commit e77f5d94e` in the copy. Save `git diff --name-only --diff-filter=U` before resolving. The real branch is never the place to try this. Discard a trial with `git merge --abort` there.
+2. Keep the two-edition build, imports, content selection and save keys. Review both sides per feature. Bring main's English town, new activities and copy into English deliberately. Preserve Spanish overrides and the shared game's optional renderer hooks. Pair changed APIs with their callers and tests. Resolve the five binary conflicts from the source art/sound inventory. Check generated content against its inputs. Be especially careful with clean additions for main-only features that have no matching engine in the older game.
+3. For diagnosis only I took the hunt side of the unresolved paths in the disposable copy. This still leaves 711 added and 224 modified files from main. It is not a proposed resolution. Compare against both pre-merge baselines. Run the four builds, file checks, type check, all Vitest projects and both towns' flight, progress and deterministic camera probes before accepting a real join. Do not select one whole side blindly.
+
+### Network follow-up
+
+* In game/real/stage.ts the sky, field and town lights now retry once after 400 ms with a fresh query. On the rebuilt game I replaced the first response to each of clouds-s, field, field-side and all five light-*-s WebPs with HTML. Each of the eight paths was requested exactly twice. The learner reached the airport with the Cinematic object present. eye() was still null on the first observation there.
+* A broader run failed the first response to every distinct local pathname, including the document, with a 404. Counted paths across retries, clicking Retry when offered, starting a fresh visit after failure or fallback, stopping on first Cinematic airport camera. 221 paths over 6 visits, 185 requested again including manual restarts. A document failure and then an entry script failure needed a reload. Startup alerts worked through Game and veil imports. Before the flight save repair the stale Skip control blocked the third visit. With the town worker and shapes import both missing the fourth landed in Blocks. An unavailable airport module left the fifth with the Cinematic object but no Cinematic room. The sixth landed with the new camera. These are grouped faults, so a preceding failure can delay when another path is first requested.
+
+<details>
+<summary>All 595 conflicting paths, grouped by directory</summary>
+
+#### content (115)
+
+- `./`  `.gitignore`, `vite.config.ts`
+- `docs/`  `CHARACTERS.md`, `RADIO.md`, `WALKING.md`
+- `src/`  `main.tsx`
+- `src/content/`  `ambient.ts`, `npcs.ts`, `radio.ts`, `types.ts`
+- `src/content/situations/`  `index.ts`, `s66-taxi.ts`, `s84-date.ts`
+- `src/convo/`  `compose.ts`, `dialogue.ts`, `ipa.ts`, `nlu.ts`, `soundalike.ts`, `speech.ts`, `suggest.ts`
+- `src/dev/`  `climbAudit.ts`
+- `src/game/`  `Game.ts`, `LightGame.ts`, `ambient.ts`, `audio.ts`, `camera.ts`, `coach.ts`, `cutout.ts`, `dog.ts`, `dust.ts`, `fade.ts`, `gameRef.ts`, `guidance.ts`, `ledges.ts`, `nav.ts`, `session.ts`, `soundscape.ts`, `water.ts`
+- `src/game/characters/`  `Character.ts`, `StyledCharacter.ts`, `builders.ts`, `index.ts`
+- `src/game/rides/`  `Rides.ts`, `drive.ts`, `ground.ts`, `shapes.ts`
+- `src/game/surf/`  `Surf.ts`, `logic.ts`, `play.ts`, `store.ts`
+- `src/game/world/`  `car.ts`, `interiors.ts`, `layout.ts`, `rides.ts`, `roomPeople.ts`, `surf.ts`, `theme.ts`, `town.ts`, `util.ts`
+- `src/radio/`  `index.ts`, `output.ts`, `radio.ts`, `songs.ts`
+- `src/state/`  `cards.ts`, `progress.ts`, `store.ts`
+- `src/ui/`  `App.tsx`, `Cards.tsx`, `Conversation.tsx`, `Guide.tsx`, `Hud.tsx`, `Interlinear.tsx`, `LightHome.tsx`, `Panels.tsx`, `Radio.tsx`, `ReportProblem.tsx`, `SceneBackdrop.tsx`, `SceneIntro.tsx`, `Surf.tsx`, `Title.tsx`, `Toasts.tsx`, `answer.css`, `cards.css`, `icons.tsx`, `light.css`, `natTip.ts`, `playMode.ts`, `radio.css`, `styles.css`, `surf.css`, `title.css`
+- `tests/`  `audio-buffer.test.ts`, `audio.test.ts`, `characters.test.ts`, `coach.test.ts`, `guidance.test.ts`, `intro.test.ts`, `layout.test.ts`, `play-stats.test.ts`, `radio.test.ts`, `session-confirmation.test.ts`, `session-microphone.test.ts`, `surf.test.ts`, `traffic.test.ts`
+- `tests/browser/`  `climb.mjs`, `mobile-controls.mjs`, `phrase-rows.mjs`, `radio.mjs`, `surf.mjs`
+- `tools/`  `casting.ts`, `check-content.ts`, `enumerate.ts`, `scene-walk.ts`, `sim-play.ts`, `voice-batch.ts`
+
+#### add/add (480)
+
+- `logs/polish/`  `cap-road.mjs`
+- `public/photowalk/`  `cover.webp`, `lighthouse.webp`, `mailbox.webp`
+- `public/sfx/`  `card-flip-1.mp3`, `card-flip-2.mp3`
+- `src/`  `town-collision-url.d.ts`
+- `src/content/`  `ask-way-lines.ts`, `barista-lines.ts`, `barista.ts`, `billiards-hear-forms.json`, `billiards-lines.ts`, `bookCapability.ts`, `bookReviewSource.ts`, `bookSource.ts`, `gloss-allow.ts`, `gym-entry.ts`, `gym-lines.ts`, `gym.ts`, `karaokeCopy.ts`, `keepsakes.ts`, `kit-hear-forms.json`, `library.ts`, `notes-lt.ts`, `offered-hear-forms.json`, `phoneCalls.ts`, `phoneMeeting.ts`, `photo-reading.ts`, `photo-walk-lines.ts`, `phrase-card-ui.ts`, `phrase-context.ts`, `radioSpots.ts`, `road-lines.ts`, `road-vocabulary.ts`, `road.ts`, `route.ts`, `say-it.ts`, `scene-intros.json`, `sea.ts`, `situationIcons.ts`, `street.ts`, `surf-hear-forms.json`, `taxi-lines.ts`, `taxi.ts`, `townQuests.ts`
+- `src/content/ads/`  `course.ts`, `index.ts`, `pictures.ts`, `types.ts`
+- `src/content/radioScenes/`  `pack.ts`, `types.ts`, `voice.ts`
+- `src/content/situations/`  `catalog.ts`, `meta.gen.ts`, `x01-pool-hall.ts`, `x02-photo-walk.ts`
+- `src/dev/`  `KaraokeHarness.tsx`
+- `src/game/`  `exteriorAssets.ts`, `fleetPack.ts`, `fleetTransfer.ts`, `gamepad.ts`, `keepsake.ts`, `padButtons.ts`, `padLink.ts`, `prefetch.ts`, `startupTask.ts`, `sunShadow.ts`, `talkFraming.ts`, `talkLayout.ts`, `talkMeshRange.ts`, `talkShot.ts`, `town-collision.worker.ts`, `townCollision.ts`, `townCollisionCache.ts`, `townCollisionPreparation.ts`, `townCollisionTransport.ts`
+- `src/game/ads/`  `audit.ts`, `board.ts`, `illustration.ts`, `printLayout.ts`, `readingView.ts`, `rotation.ts`, `spots.ts`, `world.ts`
+- `src/game/arcade/`  `art.ts`, `cabinets.ts`, `mode.ts`, `props.ts`, `records.ts`, `reviewGo.ts`
+- `src/game/barista/`  `framing.ts`, `menu.ts`, `mode.ts`, `props.ts`, `shift.ts`, `store.ts`, `tray.ts`
+- `src/game/billiards/`  `calls.ts`, `mode.ts`, `store.ts`, `table.ts`
+- `src/game/cave/`  `Cave.ts`, `plan.ts`, `quest.ts`, `routing.ts`, `stonePhrases.ts`, `zone.ts`
+- `src/game/characters/`  `heroOutfit.ts`
+- `src/game/cinema/`  `film.ts`, `mode.ts`, `program.ts`, `state.ts`
+- `src/game/gym/`  `entry.ts`, `mode.ts`, `poses.ts`, `round.ts`
+- `src/game/karaoke/`  `microphone.ts`, `mode.ts`, `practice.ts`, `stage.ts`, `store.ts`
+- `src/game/kit/`  `boardFaces.ts`, `dialogue.ts`, `host.ts`, `learnerTurn.ts`, `lines.ts`, `miniGameFeel.ts`, `modes.ts`, `openSea.ts`, `openSky.ts`, `phrases.ts`, `sayIt.ts`, `sayItWords.ts`
+- `src/game/library/`  `jackets.ts`, `readingSeat.ts`
+- `src/game/life/`  `reacts.ts`, `townReactions.ts`, `townVoice.ts`
+- `src/game/noticeboard/`  `posting.ts`, `prop.ts`
+- `src/game/phone/`  `Phone.ts`, `meeting.ts`
+- `src/game/photowalk/`  `finder.ts`, `mode.ts`, `state.ts`, `subjects.ts`
+- `src/game/rides/`  `carWater.ts`, `carWaterEffects.ts`, `carWaterRecovery.ts`, `crash.ts`, `runSound.ts`, `speedFeel.css`, `speedFeel.ts`
+- `src/game/road/`  `coursePhrases.ts`, `entry.ts`, `gateAudio.ts`, `gates.ts`, `karaoke.ts`, `lift.ts`, `mode.ts`, `phraseEntries.ts`, `phrasePool.ts`, `ranges.ts`, `rideTranslations.ts`, `route.ts`, `run.ts`, `selection.ts`, `store.ts`, `track.ts`, `view.ts`, `wordForms.ts`, `wordKinds.ts`, `words.ts`
+- `src/game/sea/`  `birds.ts`, `entry.ts`, `look.ts`, `mode.ts`, `store.ts`, `view.ts`
+- `src/game/street/`  `StreetLife.ts`, `lines.ts`, `props.ts`, `schedule.ts`, `types.ts`, `words.ts`, `world.ts`
+- `src/game/surf/`  `mode.ts`, `wave.ts`
+- `src/game/talkNatural/`  `binding.ts`, `contract.ts`, `exchange.ts`, `feedback.ts`, `inspection.ts`, `mouth.ts`, `pose.ts`, `seed.ts`, `session.ts`, `view.ts`
+- `src/game/taxi/`  `mode.ts`, `route.ts`, `sightline.ts`, `stopBay.ts`, `store.ts`
+- `src/game/world/`  `boatRide.ts`, `cafePastries.ts`, `carFleet.ts`, `carModelLoader.ts`, `carModels.ts`, `carVisuals.ts`, `gym.ts`, `libraryRoom.ts`, `lighthouseTower.ts`, `roadExit.ts`, `talkNatural.ts`, `townHallPrint.ts`, `walkerPlaces.ts`
+- `src/passport/`  `course.ts`, `presentation.ts`, `stamps.ts`, `usePassport.ts`, `words.ts`
+- `src/radio/`  `bookChannel.ts`, `books.ts`, `karaokeSession.ts`, `sceneProgram.ts`, `scenes.ts`
+- `src/state/`  `townNotes.ts`
+- `src/ui/`  `AdCard.tsx`, `Arcade.tsx`, `BackpackTool.tsx`, `Barista.tsx`, `Billiards.tsx`, `BookPicker.tsx`, `BookRadio.tsx`, `BookReader.tsx`, `Cave.tsx`, `CaveGlyphReader.tsx`, `Cinema.tsx`, `Gym.tsx`, `KaraokePicker.tsx`, `KaraokeStage.tsx`, `MapPlaces.css`, `MapPlaces.tsx`, `Notebook.tsx`, `NotebookSound.tsx`, `NoticeboardSheet.tsx`, `PassingLineTap.tsx`, `Passport.tsx`, `PhoneRing.tsx`, `PhotoPrint.tsx`, `PhotoReading.tsx`, `PhotoWalk.tsx`, `ReactBubble.tsx`, `Road.tsx`, `ScenePicker.tsx`, `SceneRadio.tsx`, `SceneStory.tsx`, `ScrollCue.tsx`, `Sea.tsx`, `SongCover.tsx`, `TalkSettings.tsx`, `Taxi.tsx`, `TextArrival.tsx`, `TextThread.tsx`, `ads.css`, `arcade.css`, `barista.css`, `billiards.css`, `books.css`, `cinema.css`, `gamepad.css`, `gamepad.ts`, `gym.css`, `karaoke.css`, `libraryBookFM.ts`, `mapPacking.ts`, `notebook.css`, `notebookAudio.ts`, `notebookData.ts`, `noticeboard.css`, `passingLine.css`, `passport.css`, `reactBubble.css`, `replayNpc.ts`, `road.css`, `sceneStory.css`, `sceneStoryCore.ts`, `situationIconNodes.gen.ts`, `taxi.css`, `townPhone.css`, `townQuests.css`
+- `src/ui/kit/`  `ContextHint.tsx`, `GameExit.tsx`, `GateInk.tsx`, `GlossLine.tsx`, `NpcCaption.tsx`, `NpcCaptionLayer.tsx`, `PhraseChooser.tsx`, `PhraseReview.tsx`, `PhraseReviewBody.tsx`, `PhraseSave.tsx`, `SayIt.tsx`, `ScoreCard.tsx`, `StonePhraseCard.tsx`, `WordGates.tsx`, `WordRideTouch.tsx`, `glossLine.css`, `phraseChooser.css`, `phraseLine.ts`, `phraseReview.css`, `phraseSave.css`, `sayIt.css`, `scoreCard.css`, `stonePhraseCard.css`, `wordGates.css`
+- `src/ui/library/`  `CoverCarousel.tsx`, `useShelfScroll.ts`
+- `src/ui/street/`  `StreetBubbles.tsx`, `StreetCard.tsx`, `bubblePlacement.ts`, `street.css`
+- `tests/`  `barista-mode.test.ts`, `barista-render.test.ts`, `billiards-mode.test.ts`, `book-review-source.test.ts`, `book-windows.test.ts`, `car-models.test.ts`, `context-tags.test.ts`, `crash.test.ts`, `early-gate-phrases.test.ts`, `gamepad-input.test.ts`, `gate-audio-loading.test.ts`, `gate-comeback.test.ts`, `gate-ink.test.ts`, `gate-selection.test.ts`, `gloss-literal.test.ts`, `gym-mode.test.ts`, `gym-poses.test.ts`, `gym-round.test.ts`, `hands.test.ts`, `jump-more.test.ts`, `karaoke-controls.test.ts`, `karaoke-echo.test.ts`, `karaoke-gap-word.test.ts`, `karaoke-lyrics.test.ts`, `karaoke-mic.test.ts`, `karaoke-mode.test.ts`, `karaoke-picker.test.ts`, `karaoke-rate.test.ts`, `keepsakes.test.ts`, `learner-name.test.ts`, `lift.test.ts`, `mode-kit.test.ts`, `npc-caption.test.ts`, `numbers.test.ts`, `offered-answer.test.ts`, `on-device-speech.test.ts`, `passing-line-ui.test.ts`, `phone.test.ts`, `photowalk.test.ts`, `phrase-primitives.test.ts`, `phrase-set-check.ts`, `reacts.test.ts`, `reading-seat.test.ts`, `review-go.test.ts`, `road-feel.test.ts`, `road.test.ts`, `run-sound.test.ts`, `s84-day-yes.test.ts`, `say-it.test.ts`, `sea-lift.test.ts`, `sea-render.test.ts`, `sea.test.ts`, `shoulders.test.ts`, `sign-fit.test.ts`, `situation-icons.test.ts`, `staff-lines.test.ts`, `street-schedule.test.ts`, `street-world.test.ts`, `talk-natural-exchange.test.ts`, `talk-natural-pose.test.ts`, `talk-natural-session.test.ts`, `talk-shot.test.ts`, `town-notes.test.ts`, `word-games.test.ts`, `word-ride-controls.test.ts`
+- `tests/browser/`  `barista.mjs`, `billiards.mjs`, `board-registration.mjs`, `book-fm.mjs`, `car-water.mjs`, `cars.mjs`, `cave-tree.mjs`, `cave.mjs`, `conversation-fm.mjs`, `crash.mjs`, `directions.mjs`, `end-card.mjs`, `gamepad.mjs`, `grotto-ends.mjs`, `gym.mjs`, `karaoke.mjs`, `library.mjs`, `life-harness.mjs`, `media.mjs`, `noticeboard.mjs`, `phone-booth.mjs`, `phone-menu.mjs`, `phone-rings.mjs`, `photowalk.mjs`, `phrases-shots.mjs`, `phrases.mjs`, `picker-cards.mjs`, `playing-screen.mjs`, `quests-harness.mjs`, `radio-fixtures.mjs`, `radio-spots.mjs`, `reacts.mjs`, `road-handoff.mjs`, `road.mjs`, `rotation.mjs`, `ruins.mjs`, `sayit.mjs`, `screen-harness.mjs`, `sea.mjs`, `situation-icons.mjs`, `speed-feel-landscape.mjs`, `speed-feel.mjs`, `stones-cards.mjs`, `street.mjs`, `surf-find.mjs`, `surf-glosses.mjs`, `take-me-there.mjs`, `talk-framing-continuity.mjs`, `talk-framing.mjs`, `talk-natural-film.mjs`, `talk-natural-framing.mjs`, `talk-natural.mjs`, `taxi.mjs`, `texts.mjs`, `town-entry.mjs`, `walk-car.mjs`
+- `tests/browser/fixtures/`  `choice-steps.tsv`, `surf-recovery-audio.mjs`, `surf-round3.mjs`
+- `tests/fixtures/`  `car-assets.ts`
+- `tools/`  `ad-utterances.ts`, `ads-browser.mjs`, `ads-plan.ts`, `ads-readability.mjs`, `ads-render-views.mjs`, `ads-render.mjs`, `audio-throttle.mjs`, `context-tags.ts`, `export-game-phrase-context.ts`, `fleet-pack-plugin.ts`, `gen-meta.ts`, `generate-town-collision.ts`, `gloss-audit.ts`, `line-reach.ts`, `playthrough-all.ts`, `playthrough-content.ts`, `read-book-covers.ts`, `s84-length.ts`, `situation-icons.mjs`, `talk-framing-audit.mjs`, `talk-framing-browser.mjs`, `talk-framing-measure.mjs`, `town-canvas-stub.ts`, `town-collision-data.ts`, `town-collision-plugin.ts`, `write-context-tags.ts`
+- `tools/convfm/`  `routes.ts`, `walk.ts`
+- `tools/hear-check/`  `edition.ts`, `forms.json`, `kit-edition.ts`, `kit.ts`, `list.ts`, `soundalike.ts`
+
+</details>

@@ -43,6 +43,7 @@ try {
     await page.waitForFunction(() => window.__ew?.game?.initialDrawn && !window.__ew.game.lookWaits);
   }
   await page.waitForFunction(() => document.querySelector(".flight") && !window.__ew.game.transitioning);
+  if (!await page.evaluate(() => !!window.__ew.game.flight)) throw Error("flight button left over after retry, but no flight to skip");
   note("flight");
   await page.locator(".flight").click();
   await page.waitForFunction(() => window.__ew?.game?.zoneId === "airport" && !window.__ew.game.lookWaits && !document.querySelector(".flight"));
