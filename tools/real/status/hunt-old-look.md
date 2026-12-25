@@ -77,6 +77,10 @@ I repeated the ordinary visits on de883e2a8, using the same recording points and
 
 On the slow English phone the fleet pack also held, with no individual car model downloads. It reached the Cinematic airport with exactly the same total as the normal visit. Both slow desktop runs also reached the Cinematic airport without fetching any individual .glb file.
 
+### Why one healthy phone trace increased
+
+The final unthrottled Spanish phone trace reached the airport with 187883 more bytes than its first run. Comparing through +25 s gives the same difference. Fifteen extra background paths including birds.mp3, the next situations and mini-game code accounted for 290740 bytes. Two more mode-*.js chunks accounted for 38582. All existed in the first build. Removing the hidden slide saved 141746. The remaining difference on the matched requests was 307 bytes. To check for actual code growth independent of timing, I summed every .js, .html and .css file in each styles build with gzip level 7. Spanish went from 7037722 to 7037219 bytes (−503), English from 5829183 to 5829306 (+123). No new media.
+
 ### Title repair
 
 src/ui/Title.tsx now omits only the slide nodes when dressTitle has actually put the film background on the page. I measured img elements and resource entries for title/ or scenes-es/ on all six fresh pages, even forcing ?style=cinematic on the two ordinary builds. Before, es had 1 and en 6. With this fix both had 0, with both conversation bubbles intact. The switch-off builds still had 1 and 6 respectively. This saves 141746 bytes in Puerto Colibrí and 295916 in Maple Harbor before pressing Go.
@@ -183,7 +187,9 @@ The same ten issues repeated in both, including the two unavailable comparison c
 
 With the browser runs over, I ran main's failed exterior-ready case alone. It passed. On hunt the two ads-board-print cases and the fleet case ran serially in es and es-lt, all six passing in 97.62 s with their own deadlines unchanged.
 
-For es-lt/learner I used four name filters, one project and one worker per filter. I matched the completed case names to all 72 in the original worker, with no gaps or duplicates. 70 passed. The same missing s63-party line failed. The s84-date simulation exceeded its 300 s deadline (324560 ms). I have kept the original failure counts separate from these reruns.
+For es-lt/learner I used four name filters, one project and one worker per filter. I matched the completed case names to all 72 in the original worker, with no gaps or duplicates. 70 passed. The same missing s63-party line failed. The s84-date simulation exceeded its 300 s deadline (324560 ms). Repeated alone with the same test and deadline, it passed (188.05 s including Vitest startup). I have kept the original failure counts separate from these reruns.
+
+All the timeouts and the fleet wait therefore have passing reruns. This is not a clean Vitest result. The hunt has the ten reproducible or missing-reference results above plus the Spanish example-names assertion. Main has three remaining assertions. No change to a lesson, voice, translation, townsperson or test expectation in this hunt.
 
 ## Joining today's main safely
 
