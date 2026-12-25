@@ -146,6 +146,13 @@ After a stop the weight goes over from the front foot to the one behind within a
 - A foot that comes down goes to its furthest point without waiting there, sinks all the time and is on its way back 55 to 75 ms before it lands, at 95 to 97 percent of the ground's speed (`led`: `reach`, `sweep`). Asked for were 100 to 133 ms with 4 to 7 cm less reach: both at once can't be, 100 ms of way back need 26 cm of way.
 - Turns and stops that begin in the middle of another movement: no foot is anywhere at once any more (`soonest`, `byFeet`): an ankle goes more than 30 cm in 1/60 s in 9 of 864000 pictures, 39 cm at most (with the new steps alone 19 and 60).
 
+**33. A landing that takes the weight** (25 Dec, 12:00; review-34 point 3; over sections 18 and 25; `playLeap`, `DOWNS`, `BOWS`, `HELD`). The hips had stopped within 3 cm of touching the ground, the knee was straight again after 67 ms: light, like a skipping stone.
+- The ball of the foot comes down first, the sole tipped by 17 degrees, so the hips are 3 cm higher as they touch; from there they go on down as fast as they fell and are lowest after 100 ms (before 50 to 83): her 9, him 10 cm under standing (before 8). They are up in the run again some 200 ms later, over the next step.
+- The knee of the leg that lands, last picture in the air 20 to 21 degrees, first picture on the ground 32 to 41, most 55 (after 33 ms at a run, 50 to 67 at a jog). After 67 / 100 ms at a run 45 to 49 / 36 (before 22 / 19), at a jog 55 / 48 to 51 (before 49 / 32). Asked for were 42 to 52 after 100 to 133 ms: at 7.4 m/s the foot is 40 cm behind the hips by then. The heel comes up before the knee is straight (`bent`).
+- The ground holds them up a little: the figure falls up to 0.032 s behind the game's place (24 cm at a full run, most of it at once, no stop), and has caught up 0.95 s after the landing. So the foot stands 133 to 200 ms (before 117 to 200).
+- The chest goes 8 to 9 degrees further forward at a run (before 5 to 6), 13 at a jog (before 16); the next foot comes 250 to 300 ms after the first (before 267 to 317), a step some 15 percent shorter than a usual one.
+- In the air nothing changed but the tip of the foot in the last tenth of a second.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
