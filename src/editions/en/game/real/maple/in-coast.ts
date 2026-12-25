@@ -2,6 +2,7 @@
 import { rng } from "@/game/real/kit";
 import type { Draw } from "@/game/real/rooms/set";
 import { fit, SCRIPT } from "@/game/real/rooms/letters";
+import { atOnce } from "@/game/real/turns";
 
 type G = CanvasRenderingContext2D;
 const leaves = [
@@ -166,7 +167,9 @@ function brushes(g: G, seed: number) {
 }
 
 /** The horizon is at zero elevation in the room's half panorama. */
-export function outside(g: G,w: number,h: number,seed: number,water: boolean) {
+export const outside = (...a: Parameters<typeof painted>) => atOnce(painted(...a));
+/** (bit by bit: a street with its maples takes a tenth of a second, and a room can be made while one flies or walks) */
+export function* painted(g: G,w: number,h: number,seed: number,water: boolean): Generator<void, void> {
   g.save();g.scale(w/1600,h/1170);
   const {r,rect,stroke,wash,house,maple,bay}=brushes(g,seed);
   if (water) bay(532,false,true);
@@ -179,7 +182,7 @@ export function outside(g: G,w: number,h: number,seed: number,water: boolean) {
     const dapple = rng(seed + 184);
     for (let i=0;i<12;i++) {
       const X=i*148+r()*51, W=98+r()*92;
-      house(X,576,W,i%5===0);
+      yield; house(X,576,W,i%5===0);
       rect("#36312977",X-W*.5,576,W*1.12,2.4);
       // A walk to the door between two hedges.
       for (let y=578;y<608;y++) rect("#b3a78a",X-.14*W-8-.13*(y-578),y,16+.26*(y-578),1.2);
@@ -188,6 +191,7 @@ export function outside(g: G,w: number,h: number,seed: number,water: boolean) {
         g.drawImage(spray((j%5===0?0:15)+j%5),x-z,580-z*1.82,z*2,z*2);
       }
     }
+    yield;
     for (let j=0;j<450;j++) {
       const x=dapple()*1600,y=578+dapple()*29;
       stroke("#25251e44",dapple()*4,x,y,x+8+32*dapple(),y-1.4);
@@ -205,9 +209,10 @@ export function outside(g: G,w: number,h: number,seed: number,water: boolean) {
     for (let j=0;j<9;j++) {
       const X=j*213+r()*62;
       stroke("#1e212288",4,X-6,606,X+44,602);
-      maple(X,606,240+r()*243,[3,0,1,2,0,1,3,2,1][j]);
+      yield; maple(X,606,240+r()*243,[3,0,1,2,0,1,3,2,1][j]);
     }
     for (let j=0;j<2600;j++) {
+      if (j%600===0) yield;
       const x=r()*1600,y=578+r()*462;
       stroke(j%5?"#43352728":"#e6b35c77",r()*3,x,y,x+r()*14,y+1);
     }
@@ -220,12 +225,13 @@ export function outside(g: G,w: number,h: number,seed: number,water: boolean) {
       const X=130+j*528+r()*86;
       g.fillStyle="#32312f4d";g.beginPath();g.ellipse(X+42,699,76,6,0,0,Math.PI*2);g.fill();
       stroke("#352d2644",11,X,700,X+298,654);
-      maple(X,699,562+r()*117,[1,0,1][j]);
+      yield; maple(X,699,562+r()*117,[1,0,1][j]);
     }
   }
+  yield;
   // The glass expects the square root of the light, with headroom for the sky.
   rect("#16192375",0,0,1600,1170);
-  for (let i=0;i<14000;i++) rect(i%2?"#efeacd1b":"#2d242322",r()*1600,220+r()*523,r()*2,1.35);
+  for (let i=0;i<14000;i++) { if (i%3000===2999) yield; rect(i%2?"#efeacd1b":"#2d242322",r()*1600,220+r()*523,r()*2,1.35); }
   g.restore();
 }
 
