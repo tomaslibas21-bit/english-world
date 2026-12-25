@@ -14,7 +14,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.4 | 7 |  | the machines' edges are without chips; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.3 | 6 | | seen on the phone's tier only tonight; the players are small in the picture, the camera stands higher; the lawn behind is blotchy |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
-| room apartments | `room-apartments.jpg` | review-14 | 8.2 | 8 | 02:27 | colours checked beside the photograph at 1:08; the sheet over the sofa falls in stiff pleats; no patch of sun on the far wall |
+| room apartments | `room-apartments.jpg` | review-14 | 8.4 | 9 |  | the sheet hangs in more pleats than on the photograph (a new shape, needs new light); no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 6 | 02:55 | colours checked at 1:15; the emblem's niche is flat, not rounded; the counter without cut mouldings; tables and people the photograph does not have |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
@@ -28,7 +28,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town Las Palmas, south |  | town-4 | 8.4 | 10 |  | walls one even red high up; the bars before the first balcony shimmer on phones; no photograph to compare with (seen on the phone's tier, from the corner and across the street) |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.4 | 5 |  | his body hides part of the wheel; the shirt is bluer than on the photograph; on phones held upright only the glass and one hand are seen |
 | town pharmacy, clinic, side streets |  | town-4 | 8.3 | 11 |  | until a room's picture has come its windows show a lit shop with full shelves instead of grey; walls and pots stand in soft shade; nobody goes in or out at the doors; the last light has to arrive; on phones the rooms' pictures behind the glass are soft from near; still no photograph to compare with |
-| game lotería |  | review-13, review-15 | 8.3 | 8 | 02:36 | the caller's cloth is printed with flowers since 2:32; the long red cloth is plain; the players far behind sit quite still; brown spots on the bank's pillars until the town's light is made |
+| game lotería |  | review-13, review-15 | 8.3 | 8 |  | collars on the guayaberas are broad; the players far behind sit quite still |
 | game cinema |  | review-13, review-15 | 8.4 | 8 | | grey hair still lies in locks from near; the wall above the stage is plain on phones |
 | game photo walk |  | review-13, review-15 | 8.3 | 7 | | on phones the word on the piñata stall's sign is blurred from near; new stars and donkeys of cut paper come with the next version (after 1:45) |
 | game phone calls |  | review-13, review-15 | 8.3 | 5 | | looked at again on computers: her collar is torn into flat pieces, the hair on top of her head shines like a cap; the real game not seen |
