@@ -143,8 +143,8 @@
   addEventListener("load", () => setTimeout(() => {
     for (const path of [...(START.both ?? []), ...(START[phone ? "phone" : "pc"] ?? [])]) {
       if (packOf.has(path)) void open(packOf.get(path)).catch(() => 0);
-      else if (path.endsWith(".js")) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = here + path; document.head.append(l); }
-      else void realFetch(here + path, { priority: "low" }).then((r) => r.body.pipeTo(new WritableStream())).catch(() => 0); // (read to its end, not kept: it lies in the browser's store then)
+      else if (path.endsWith(".js") && !path.includes("worker")) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = here + path; document.head.append(l); }
+      else void realFetch(here + path, { priority: "low" }).then((r) => r.body.pipeTo(new WritableStream())).catch(() => 0); // (read to its end, not kept: it lies in the browser's store then; a worker's code, too, which this page itself never runs)
     }
   }, 400));
   window.__packs = { packOf, files, used }; // (to look inside)

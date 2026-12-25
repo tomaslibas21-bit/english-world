@@ -13,7 +13,7 @@ const { default: game } = await import("../../vite.config.ts");
 // Which piece of code travels in which file (all others get a file as usual):
 //   talks-*, scripts-*, rooms-1..3: conversations and rooms by their names (p18-startup … x16-cocos);
 //   kit (words, states, helpers of the games), panels (the small games' panels with their style sheets), look (what the new look's parts share),
-//   furniture (its rooms'): the many small pieces.
+//   furniture (its rooms'): the many small pieces. And first: what the title page needs besides the start, so that it waits for nothing else.
 // Who needs whom is read from the code itself, once all of it is known. A small piece only joins when everything it needs comes with the start, with a
 // group made before, or with the group itself: so two files never wait for each other. At last, what only one group needs joins it.
 const FROM = "p18 p27 s31 s62 s65 s69 s73 s77 s81 s85 s89 x01".split(" "), rooms = [...fs.readFileSync("src/game/real/rooms/index.ts", "utf8").matchAll(/import\("\.\/([\w-]+)"\)/g)].map((m) => m[1]), file = new Map();
@@ -23,6 +23,7 @@ const plan = { name: "which-piece-in-which-file", buildEnd() {
   const info = (id) => this.getModuleInfo(id), all = [...this.getModuleIds()], known = new Map(), needs = (id) => { let l = known.get(id); if (!l) { l = new Set(); const todo = [id]; while (todo.length) { const q = todo.pop(); if (!l.has(q)) { l.add(q); todo.push(...(info(q)?.importedIds ?? [])); } } known.set(id, l); } return l; };
   const start = new Set(all.filter((id) => info(id)?.isEntry).flatMap((id) => [...needs(id)])), look = needs(all.find((id) => id.endsWith("/src/game/real/cinematic.ts"))), used = new Map(); for (const id of all) if (info(id)?.dynamicImporters.length) for (const q of needs(id)) used.set(q, (used.get(q) ?? 0) + 1);
   file.clear(); for (const id of all) if (!start.has(id) && named(id)) file.set(id, named(id)); const taken = new Set(file.keys()), shared = (id) => used.get(id) > 1 && !info(id).dynamicImporters.length && !id.includes("/generated/") && (info(id).code ?? "").length < 40e3, withLook = (q) => look.has(q);
+  const first = all.find((id) => id.endsWith("/src/game/real/ui/title.ts")); if (first) for (const id of needs(first)) if (id !== first && !start.has(id)) file.set(id, "first"); // (what the title page shows at once: nothing large may come in with it)
   const make = (name, is, there = () => false) => { const l = new Set(all.filter((id) => !start.has(id) && !file.has(id) && is(id))); for (let n = -1; n !== l.size; ) { n = l.size; for (const id of l) for (const q of needs(id)) if (!l.has(q) && !start.has(q) && (taken.has(q) || !file.has(q)) && !there(q)) { l.delete(id); break; } } for (const id of l) file.set(id, name); };
   make("kit", (id) => /\/src\/|\/BufferGeometryUtils/.test(id) && !real(id) && !ui(id) && shared(id)); make("panels", ui);
   make("look", (id) => real(id) && !room(id) && !look.has(id) && shared(id), withLook); make("furniture", (id) => room(id) && !look.has(id), withLook);
