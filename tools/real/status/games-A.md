@@ -127,3 +127,9 @@ Whoever needs the rest fetches it as they set off and carries it upright in the 
 To look at it: `games.mjs OUT billiards --phone`, `["balls","0,0.1,-0.35;…"]`, `["aim","180"]` (the ball is out of reach there).
 
 **Billiards, 25 Dec 3:40:** whoever shoots stands 14 cm further back (`0.77 + this.fall.dz` in `plan`): before, the head lay over the bridge hand and the left arm was folded under it; now it is stretched, the hand is seen from above, as on `billiards-aim.jpg`; the chin 15 cm over the cue (`BB[4]`).
+
+## At the wheel, sixth round: 25 Dec 5:06 to 5:40 (beside `arcade-wheel.jpg`)
+- **His shirt** was blue there (B 45 over R; the photograph's is grey: 0): less of the room's cold light, a stronger warm lamp from the sunlit wall behind him (`glowOf` in `games/arcade.ts`; hers weaker, her shirt is warm already). Measured now 17 over R, the back 132 (was 126, theirs 155).
+- **Camera** reading the list: further to their left and 10 cm lower, so that one sees wheel, both hands and the watch; from afar the whole lit sign is in the picture (its upper half was cut off).
+- **Machines** (`arcade-things.ts`): the gear lever is a red ball on a rod in a steel plate with four screws; the black edge round the boards is rubbed and chipped (`bordo`).
+
