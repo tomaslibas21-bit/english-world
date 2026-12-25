@@ -26,11 +26,11 @@ interface Shot { pos: V; q: THREE.Quaternion; tan: number; x: number; y: number 
  *  the whole glass and the hands under it, or, to read the list, the glass alone. */
 const eye = (x: number, y: number, z: number, b: number): [V, V] => [V3(x, y, z), V3(0, b, 0.2)];
 const EYES: Record<Cabinet, { wide: [V, V]; near: [V, V]; tall: [V, V]; drive: [V, V] }> = {
-  road: { wide: eye(-0.80, 1.90, 1.46, 1.34), near: eye(-0.86, 1.70, 1.36, 1.28), tall: eye(-0.72, 1.93, 1.50, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
-  billiards: { wide: eye(-0.78, 1.90, 1.46, 1.34), near: eye(-0.86, 1.70, 1.36, 1.28), tall: eye(-0.70, 1.93, 1.48, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
+  road: { wide: eye(-1.36, 1.62, 1.74, 1.45), near: eye(-0.86, 1.70, 1.36, 1.28), tall: eye(-0.72, 1.93, 1.50, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
+  billiards: { wide: eye(-1.32, 1.62, 1.74, 1.45), near: eye(-0.86, 1.70, 1.36, 1.28), tall: eye(-0.70, 1.93, 1.48, 1.38), drive: eye(-0.98, 1.90, 1.34, 1.26) },
 };
 const glass = (e: number, low: number): V[] => [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => TUBE.at.clone().add(V3(a * (TUBE.w + e), 0, 0)).addScaledVector(TUBE.up, b > 0 ? TUBE.h + e : -TUBE.h - low));
-const SEEN = { wide: [...glass(0.02, 0.05), V3(...deck(-0.27, 0.05)), V3(...deck(0.27, 0.05))], near: [...glass(0.02, 0.05), V3(...deck(-0.24, 0.02)), V3(...deck(0.2, 0.02))], tall: [...glass(0.015, 0.05), V3(...deck(-0.2, 0.10)), V3(...deck(0.2, 0.10))], /* (at the wheel: glass, wheel, both hands and their face) */ drive: [...glass(0.03, 0.05), V3(...deck(-0.30, 0.02)), V3(0.16, 1.86, 0.98), V3(0.30, 1.10, 1.0)] };
+const SEEN = { /* (the lit sign over the glass, too, as on the photograph) */ wide: [...glass(0.02, 0.05), V3(-0.37, 2.22, 0.30), V3(0.37, 2.22, 0.30), V3(...deck(-0.27, 0.0)), V3(...deck(0.27, 0.0))], near: [...glass(0.02, 0.05), V3(...deck(-0.24, 0.02)), V3(...deck(0.2, 0.02))], tall: [...glass(0.015, 0.05), V3(...deck(-0.2, 0.10)), V3(...deck(0.2, 0.10))], /* (at the wheel: glass, wheel, both hands and their face) */ drive: [...glass(0.03, 0.05), V3(...deck(-0.30, 0.02)), V3(0.16, 1.86, 0.98), V3(0.30, 1.10, 1.0)] };
 
 /** Fingers that lie on three buttons, the palm raised a little over the deck. `down`: how far the first finger is pressed (m). */
 export function fingertips(f: Figure, s: 0 | 1): (down: number, tap?: number) => Grip {
