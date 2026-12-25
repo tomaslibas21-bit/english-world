@@ -1,5 +1,5 @@
 // Three steps of quality that nobody has to choose (computers only; phones have their own drawing): full, middle, light. What the machine says about itself decides where one begins, then the
-// pace of the pictures: under 40 a second for five seconds one step down, over 58 for a minute one step up, and a step that was too much once is not tried again, so it never goes back and forth.
+// pace of the pictures: under 40 a second for five seconds one step down, over 58 for a minute (12 seconds, as long as it is below what suits the machine) one step up, and a step that was too much once is not tried again, so it never goes back and forth.
 // Never in the middle of a talk. What goes first is what one misses least: finer shade, people and plants far away; the last thing is a slightly smaller picture. Settings show it in one line (ui/steps.ts).
 import type * as THREE from "three";
 
@@ -24,18 +24,19 @@ export function guess(card: string, memory: number, cores: number): number {
   else if (/\b(u?hd) graphics( [2-6]\d\d\d?)?\b|gma|radeon.*\b(r[2-7]|hd)\b|geforce (8|9|gt|[2-7]\d\dm)|mali|adreno|powervr/.test(c)) k = TOP - 2;
   if ((memory && memory <= 4) || (cores && cores <= 4)) k--; return Math.max(TOP - 2, k);
 }
-interface Kept { choice?: Name; step?: number; card?: string }
+interface Kept { choice?: Name; step?: number; card?: string; /** when that step was reached (ms) */ when?: number }
 const read = (): Kept => { try { return JSON.parse(localStorage.getItem(KEEP) ?? "{}") as Kept; } catch { return {}; } }, write = (k: Kept) => { try { localStorage.setItem(KEEP, JSON.stringify(k)); } catch { /* (no store: it begins anew each time) */ } };
 
 export class Pace {
-  /** what the learner has chosen, or null: by itself */ choice: Name | null; at: number; private top = TOP; private was = 0; private slow = 0; private easy = 0; private n = 0; private span = 0; private quiet = 0; private card: string; private went = 0;
+  /** what the learner has chosen, or null: by itself */ choice: Name | null; at: number; private top = TOP; private was = 0; private slow = 0; private easy = 0; private n = 0; private span = 0; private quiet = 0; private card: string; private went = 0; /** the step that suits this machine, by what it says of itself */ private fit = TOP;
   constructor(private r: THREE.WebGLRenderer) {
     const gl = r.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); this.card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const asked = new URLSearchParams(location.search).get("picture"), k = read(), same = k.card === this.card;
     this.choice = asked && asked in AT ? (asked as Name) : k.choice && k.choice in AT ? k.choice : null; const nav = navigator as Navigator & { deviceMemory?: number };
-    this.at = this.choice ? AT[this.choice] : same && k.step !== undefined && STEPS[k.step] ? k.step : guess(this.card, nav.deviceMemory ?? 0, nav.hardwareConcurrency ?? 0); this.set(this.at);
+    const g = (this.fit = guess(this.card, nav.deviceMemory ?? 0, nav.hardwareConcurrency ?? 0)), late = Date.now() - (k.when ?? 0) > 7200000; /* (a good computer that was busy with something else last time isn't a weak one: it begins one step lower at most, two if that was just now) */
+    this.at = this.choice ? AT[this.choice] : same && k.step !== undefined && STEPS[k.step] ? Math.max(k.step, g - (late ? 1 : 2)) : g; this.set(this.at);
   }
   private set(k: number) { this.at = k; const n = PACE.n + 1; Object.assign(PACE, STEPS[k]); PACE.n = n; this.slow = this.easy = 0; this.quiet = performance.now() + 4000; }
-  private keep() { write({ card: this.card, step: this.at, ...(this.choice ? { choice: this.choice } : {}) }); }
+  private keep() { write({ card: this.card, step: this.at, when: Date.now(), ...(this.choice ? { choice: this.choice } : {}) }); }
   /** The learner's own choice (null: by itself again). */
   choose(c: Name | null) { this.choice = c; this.top = TOP; this.set(c ? AT[c] : this.at < AT.light ? AT.light : this.at); this.keep(); }
   /** After every picture. `calm`: nothing is being made ready, nobody talks. */
@@ -44,7 +45,7 @@ export class Pace {
     this.n++; this.span += d; if (this.span < 1000) return; const fps = (this.n * 1000) / this.span; this.n = this.span = 0;
     this.slow = fps < 40 ? this.slow + 1 : 0; this.easy = fps > 58 ? this.easy + 1 : 0;
     if (this.slow >= 5 && this.at > 0) { if (this.went && now - this.went < 180000) this.top = this.at - 1; /* (it was too much) */ this.set(this.at - 1); this.went = 0; this.keep(); }
-    else if (this.easy >= 60 && this.at < this.top) { this.set(this.at + 1); this.went = now; this.keep(); }
+    else if (this.easy >= (this.at < this.fit ? 12 : 60) && this.at < this.top) { this.set(this.at + 1); this.went = now; this.keep(); }
   }
   /** Picture points for a point of the page. */
   get ratio() { const d = window.devicePixelRatio || 1; return PACE.ratio < 1 ? PACE.ratio : Math.min(d, Math.max(1, PACE.ratio)); }

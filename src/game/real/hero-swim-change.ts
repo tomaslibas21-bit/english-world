@@ -57,13 +57,15 @@ export class Bather {
     const over = !!M.air && M.water.depth <= 0, plunge = this.flew && M.water.depth > 0; this.flew = over || (this.flew && !!M.air && !plunge); if (plunge && M.water.bare) { this.a.copy(this.T.hero.root.position).setY(M.water.surf); this.drops.burst(this.a, 240, 4.4, 0.9, 0.024, 0.20); this.drops.burst(this.a, 320, 2.3, 2.3, 0.017, 0.42); }
     const S = this.swimmer, w = M.water, hero = this.T.hero, wet = w.depth > 0.02 || w.swim > 0; this.prints.update(dt); if (this.look && (this.look.t += dt) > LOOK[this.look.kind]) this.look = null; if (!S) return;
     if (!S.on) { if (w.swim > 0 || w.depth > DEEP) { S.wear(true); this.high = this.fresh = this.out = 0; if (!M.fresh && !M.busy) this.glance("in", M, cam.aspect < 0.9, true, plunge); } else return; }
+    // (put somewhere else in town, a talk chosen from the list: nobody stands on the square in swimwear)
+    if (wet) this.sea.copy(hero.root.position); else if (M.fresh && this.sea.distanceTo(hero.root.position) > 12) { this.dressed(); return; }
     // ---- how wet: up to where the water has been; what is higher runs off first
     const u = S.soak.value, y0 = hero.root.position.y; if (wet) { this.out = 0; this.high = Math.max(w.swim > 0.4 ? 2.3 : 0, this.high, w.depth + 0.06); this.fresh = 1; u.x = near(u.x, 1, dt, 9); } else { this.out += dt; this.fresh = Math.max(0, this.fresh - dt / 11); if (this.out > 2.5) this.high = Math.max(0.3, this.high - dt * 0.05); u.x = Math.max(0, 1 - ss(5, DRY + 3, this.out) * 0.92); } u.y = w.swim > 0.4 ? 99 : y0 + this.high; u.z = wet ? 0.5 : this.fresh; S.water = wet ? w.surf : -1e3; S.flow.value = near(S.flow.value, wet ? ss(0.75, 1.0, w.depth) : 0, dt, 5);
     hero.root.userData.shade = 1 - 0.78 * ss(0.05, 0.6, w.depth);
     if (!wet && this.out > 0.05) this.drip2(dt);
     if (!wet && this.out > DRY && !this.look) { if (M.fresh || M.riding) { S.wear(false); this.high = 0; } else if (!M.busy && (this.tries -= dt) < 0) { if (this.glance("out", M, cam.aspect < 0.9, this.out > DRY + 25)) { S.wear(false); this.high = 0; } else this.tries = 0.4; /* (something stands in the way: a few steps further on) */ } }
   }
-  private tries = 0; private flew = false;
+  private tries = 0; private flew = false; /** where they were in the water last */ private sea = V();
   /** a second for their feet: from the side and a little ahead, close to the ground. False: nowhere to look from (`must`: then from above). */
   private glance(kind: "in" | "out", M: Moment, tall: boolean, must: boolean, plunge = false): boolean {
     const r = this.T.hero.root, h = r.rotation.y, f = [Math.sin(h), Math.cos(h)], go = clamp(M.speed, 0, 4.5) * LOOK[kind] * (plunge ? 0.2 : 0.45), y = kind === "in" ? M.water.surf : M.floor, deep = plunge || M.water.swim > 0, at = V().set(r.position.x + f[0] * go, y + (plunge ? -0.2 : deep ? 0.12 : kind === "in" ? 0.05 : 0.12), r.position.z + f[1] * go), d = (plunge ? 3.1 : deep ? 2.1 : tall ? 1.35 : 1.05) + 0.12 * M.speed, from = V(), knee = V(), low = plunge ? 0.75 : deep ? 0.42 : kind === "in" ? 0.30 : 0.24; this.side = -this.side;

@@ -1122,9 +1122,20 @@ export class Game implements GameApi {
 
   private async awaitExterior() {
     if (this.carVisuals?.ready) return;
-    const models = this.exteriorModels ?? prepareExteriorCars();
-    this.exteriorModels = undefined;
-    await this.carVisuals!.initialize(models);
+    for (let late = 0; ; late++) {
+      const models = this.exteriorModels ?? prepareExteriorCars();
+      this.exteriorModels = undefined;
+      try {
+        await this.carVisuals!.initialize(models);
+        return;
+      } catch (error) {
+        // (the realistic look doesn't draw these cars at all: it asks for them again by itself, the learner isn't troubled)
+        if (!IS_CINEMATIC || this.disposed || late >= 6) throw error;
+        console.warn("cars of the town, again", error);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        if (this.disposed) throw error;
+      }
+    }
   }
 
   /** Renderer counters for the most recent frame. */

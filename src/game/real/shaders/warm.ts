@@ -34,7 +34,7 @@ const drawn = (o: THREE.Object3D) => { const q = o as THREE.Mesh & THREE.Points 
 export function watch(r: THREE.WebGLRenderer, pc: boolean, root: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): () => void {
   let on = true; const heard = new WeakSet<THREE.Object3D>(), hear = (o: THREE.Object3D) => { if (heard.has(o)) return; heard.add(o); o.addEventListener("childadded", come); };
   function come(e: { child: THREE.Object3D }) {
-    if (!on) return; const held: [THREE.Object3D, number][] = []; e.child.traverse((o) => { hear(o); if (o.layers.mask && drawn(o).some((m) => m && !known.has(m))) held.push([o, o.layers.mask]); }); if (!held.length) return;
+    if (!on) return; let top: THREE.Object3D | null = e.child; while (top && top !== root) top = top.parent; if (!top) return; /* (the learner has left this room since) */ const held: [THREE.Object3D, number][] = []; e.child.traverse((o) => { hear(o); if (o.layers.mask && drawn(o).some((m) => m && !known.has(m))) held.push([o, o.layers.mask]); }); if (!held.length) return;
     for (const [o] of held) o.layers.mask = 0; void warm(r, pc, e.child, scene, cam).catch(() => 0).then(() => { for (const [o, mask] of held) if (!o.layers.mask) o.layers.mask = mask; });
   }
   root.traverse(hear); return () => { on = false; };
