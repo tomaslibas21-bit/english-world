@@ -113,7 +113,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Streets 6: where things meet the ground, and depth in windows | `review-28.md` | done, 25 Dec 2:00 (houses, walls, benches, poles in their own soft shade; plants of one kind in many sizes; shop windows show a lit shop with shelves until their own picture is there, point 1 of Streets 5, too; kerbs, gutters, damp and roots were there already) |
 | Her hair: loose waves from the temple down (and his with the same shading) | `hair.md` | taken, 25 Dec 1:32 (by the helper who does the two faces) |
 | Small games 6: surfing: getting off the board, splash, the edge in turns | `review-29.md` A | taken, 25 Dec 02:42 |
-| Town: the tall unfinished building behind the square | `review-29.md` D | free |
+| Town: the tall unfinished building behind the square | `review-29.md` D | taken, 25 Dec 02:44 |
 | Cars that live on the cobbles, headlights, clear taxi windows | `review-29.md` E | free |
 | Small games 7: billiards: cue and rest whole at all times, an opponent who lives | `review-29.md` C | free |
 | Leaves and paper flags that don't glitter from the air | `review-29.md` F | free |
