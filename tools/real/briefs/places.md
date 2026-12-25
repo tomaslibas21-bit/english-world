@@ -66,4 +66,4 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town church, from the air | `town-church.jpg` | town-4 | 8.3 | 5 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; on phones some single trees far out are too bright |
 | room market | `room-market.jpg` | review-14 | 8.3 | 6 | 02:20 | shelves with jars and sacks and higher heaps of fruit wait in status/waiting for new light; the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.5 | 6 |  | piñatas are balls with spikes, theirs flat stars; the tree before the police paler than theirs; the awning's front edge grey where theirs is white |
-| flight |  | cenote, first-minutes | 8.5 | 4 |  | the mirror under El Muelle ends in straight sides; the ceiling of clouds is alike in every picture |
+| flight |  | cenote, first-minutes | 8.5 | 4 | 02:33 | the mirror under El Muelle ends in straight sides; the ceiling of clouds is alike in every picture |
