@@ -19,6 +19,7 @@ import { hidden } from "./squares";
 import { still } from "./squeeze";
 import { contactMaterial, contactShape, Pack, type PersonLook } from "./person";
 import { shoesFrom, shoesOf, Soles } from "./soles";
+import { breath as rest } from "./turns";
 
 export type { Figure, Lod } from "./folk/shape";
 export type { Busy, Doing } from "./folk/doing";
@@ -31,7 +32,7 @@ const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max
 /** what everybody in the rooms has round them: seat, table, what stands on it */
 let around: Record<string, Place> | null = null; const placeOf = (s: Spot): Place | undefined => around?.[`${s.who} ${s.x.toFixed(2)} ${s.z.toFixed(2)} ${s.rot.toFixed(2)}`];
 // ---- what comes from the server, once for the whole visit
-const packs = new Map<string, Promise<Pack>>(), prints = new Map<string, Promise<THREE.Texture>>(), fine = new Map<string, Promise<THREE.BufferGeometry | null>>(), NONE = new THREE.BufferGeometry().setIndex([]), light = new Map<string, THREE.BufferGeometry>(), moves = new WeakMap<Pack, Record<string, Clip>>(), rest = () => new Promise<void>((ok) => setTimeout(ok, 0));
+const packs = new Map<string, Promise<Pack>>(), prints = new Map<string, Promise<THREE.Texture>>(), fine = new Map<string, Promise<THREE.BufferGeometry | null>>(), NONE = new THREE.BufferGeometry().setIndex([]), light = new Map<string, THREE.BufferGeometry>(), moves = new WeakMap<Pack, Record<string, Clip>>();
 const pack = (u: string) => { let p = packs.get(u); if (!p) { packs.set(u, (p = Pack.load(u))); p.catch(() => packs.delete(u)); } return p; };
 const picture = (u: string) => { let p = prints.get(u); if (!p) { prints.set(u, (p = new Promise((ok, no) => new THREE.TextureLoader().load(u, (t) => { t.colorSpace = u.includes("marks") ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; ok(still(t)); }, undefined, no)))); p.catch(() => prints.delete(u)); } return p; };
 /** (one after the other, so that no two are unpacked in the same moment) */

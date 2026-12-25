@@ -15,8 +15,8 @@ export function slim(root: THREE.Object3D, fresh = false) {
   // (three.js asks somebody who bends how large they are, point by point, before it draws them: told now)
   root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.boundingSphere) m.boundingSphere = m.geometry.boundingSphere!.clone(); }); return root;
 }
-/** Only the shorter numbers, for shapes that somebody still reads for a while (`slim` later). */
-export function brief(root: THREE.Object3D) { if (THRIFT.on) each(root, short); return root; }
+/** Only the shorter numbers, for shapes that somebody still reads for a while (`slim` later): one after the other (turns.ts). */
+export function* briefly(root: THREE.Object3D): Generator<void, void> { if (!THRIFT.on) return; const l: THREE.BufferGeometry[] = []; each(root, (g) => { l.push(g); }); for (const g of l) { short(g); yield; } }
 function each(root: THREE.Object3D, f: (g: THREE.BufferGeometry) => void) {
   const done = new Set<THREE.BufferGeometry>(); root.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (!g || done.has(g)) return; done.add(g); f(g); });
 }

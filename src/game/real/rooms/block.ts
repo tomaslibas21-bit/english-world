@@ -6,11 +6,12 @@ import type { Kit } from "../kit";
 const S = 0.05, Y0 = 0.7, Y1 = 2.5, NEAR = 3.4, SKIP = /^(pane|pane-clean|hood|glow|mark)$|^view-/;
 export class Block {
   private n: number; private m: number; private h = Math.ceil((Y1 - Y0) / S); private a: Uint8Array;
-  /** `at`: where they stand who are talked to */
-  constructor(pieces: Kit["pieces"], private w: number, private d: number, at: { x: number; z: number }[]) {
-    this.n = Math.ceil(w / S); this.m = Math.ceil(d / S); this.a = new Uint8Array(((this.n * this.m * this.h) >> 3) + 1); if (!at.length) return; const v = [0, 0, 0], o = [0, 0, 0], b = [0, 0, 0];
+  constructor(private w: number, private d: number) { this.n = Math.ceil(w / S); this.m = Math.ceil(d / S); this.a = new Uint8Array(((this.n * this.m * this.h) >> 3) + 1); }
+  /** What stands in the way (bit by bit: turns.ts). `at`: where they stand who are talked to. */
+  *fill(pieces: Kit["pieces"], at: { x: number; z: number }[]): Generator<void, void> {
+    if (!at.length) return; const v = [0, 0, 0], o = [0, 0, 0], b = [0, 0, 0]; let done = 0;
     for (const p of pieces) {
-      if (p.o.gone || SKIP.test(p.mat)) continue; const P = p.pos; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); z0 = Math.min(z0, P[i + 2]); z1 = Math.max(z1, P[i + 2]); }
+      if ((done += p.idx.length) > 3000) { done = 0; yield; } if (p.o.gone || SKIP.test(p.mat)) continue; const P = p.pos; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); z0 = Math.min(z0, P[i + 2]); z1 = Math.max(z1, P[i + 2]); }
       if (y1 < Y0 || y0 > Y1 || !at.some((q) => q.x > x0 - NEAR && q.x < x1 + NEAR && q.z > z0 - NEAR && q.z < z1 + NEAR)) continue;
       for (let i = 0; i < p.idx.length; i += 3) { let e = 0; const A = p.idx[i] * 3, B = p.idx[i + 1] * 3, C = p.idx[i + 2] * 3; for (let k = 0; k < 3; k++) { o[k] = P[A + k]; v[k] = P[B + k] - o[k]; b[k] = P[C + k] - o[k]; } if (Math.max(o[1], o[1] + v[1], o[1] + b[1]) < Y0 || Math.min(o[1], o[1] + v[1], o[1] + b[1]) > Y1) continue; e = Math.max(Math.hypot(v[0], v[1], v[2]), Math.hypot(b[0], b[1], b[2]), Math.hypot(v[0] - b[0], v[1] - b[1], v[2] - b[2])); const N = Math.min(600, Math.ceil(e / (S * 0.8))); const g = 1 / Math.max(1, N), X = o[0] + this.w / 2, Y = o[1] - Y0, Z = o[2] + this.d / 2; /* (written out: a room has a million of these) */ for (let s = 0; s <= N; s++) for (let t = 0; t <= N - s; t++) { const i = Math.floor((X + (v[0] * s + b[0] * t) * g) / S), k = Math.floor((Y + (v[1] * s + b[1] * t) * g) / S), j = Math.floor((Z + (v[2] * s + b[2] * t) * g) / S); if (i < 0 || j < 0 || k < 0 || i >= this.n || j >= this.m || k >= this.h) continue; const c = (k * this.m + j) * this.n + i; this.a[c >> 3] |= 1 << (c & 7); } }
     }

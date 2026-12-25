@@ -1,14 +1,16 @@
 // Asks for shader programs long before a picture needs them: many side by side take little longer than one, while a picture that comes upon a new one stands still
 // until it is there, for each of them again.
 import * as THREE from "three";
+import { atOnce, bits } from "../turns";
+export { breath } from "../turns";
 
-/** Lets the page breathe between two pieces of work: a picture can be drawn, a tap can be heard. */
-export const breath = () => new Promise<void>((ok) => setTimeout(ok, 0));
 let film4: THREE.WebGLRenderTarget | null = null; /** materials whose shaders have been there once */ const known = new WeakSet<THREE.Material>();
-/** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). `share`: how far it is (0 to 1). */
-export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, share?: (k: number) => void) {
-  film4 ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); const t = r.getRenderTarget(), tone = r.toneMapping, on = r.shadowMap.enabled, type = r.shadowMap.type; r.setRenderTarget(pc ? film4 : null); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-  let all: THREE.Material[] = []; try { all = [...(r.compile(what, cam, scene) as unknown as Set<THREE.Material>)]; } finally { r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
+/** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). `share`: how far it is (0 to 1). They are asked for one shape after the other (turns.ts): a whole room in one go would hold up the pictures; `now`: all before this returns. */
+export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, share?: (k: number) => void, now = false) {
+  const every = new Set<THREE.Material>(), ask = (o: THREE.Object3D) => {
+    film4 ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); const t = r.getRenderTarget(), tone = r.toneMapping, on = r.shadowMap.enabled, type = r.shadowMap.type; r.setRenderTarget(pc ? film4 : null); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    try { for (const m of r.compile(o, cam, scene) as unknown as Set<THREE.Material>) every.add(m); } finally { r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
+  }, shapes: THREE.Object3D[] = []; what.traverse((o) => { if ((o as THREE.Mesh).material) shapes.push(o); }); const asking = (function* () { for (const o of shapes) { ask(o); yield; } })(); if (now) atOnce(asking); else await bits(asking); const all = [...every];
   // (one after the other: they come about in the order they were asked for, and each question costs a little)
   const of = (m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; for (let i = 0, end = performance.now() + 20000; i < all.length; ) { const p = of(all[i]); if (!p || p.isReady()) { i++; continue; } if (performance.now() > end || r.getContext().isContextLost()) return; share?.(i / all.length); await new Promise((ok) => setTimeout(ok, 20)); }
   for (const m of all) known.add(m); share?.(1);
@@ -19,7 +21,7 @@ export async function foresee(r: THREE.WebGLRenderer, pc: boolean, roots: THREE.
   const twins = new Map<THREE.Material, THREE.Material>(), was: [THREE.Mesh, THREE.Material][] = [], free = () => { for (const t of twins.values()) t.dispose(); }; let all: Promise<void>[] = [];
   try {
     for (const root of roots) root.traverse((o) => { const q = o as THREE.Mesh, m = q.material as THREE.Material | undefined; if (!m || Array.isArray(m)) return; let t = twins.get(m); if (!t) { const own = m.userData; m.userData = {}; try { t = m.clone(); } finally { m.userData = own; } t.userData = own; t.onBeforeCompile = m.onBeforeCompile; t.customProgramCacheKey = m.customProgramCacheKey; change(t, q); twins.set(m, t); } was.push([q, m]); q.material = t; });
-    all = roots.map((q) => warm(r, pc, q, scene, cam)); // (asked for at once, before anything else can draw)
+    all = roots.map((q) => warm(r, pc, q, scene, cam, undefined, true)); // (asked for at once, before anything else can draw)
   } finally { for (const [q, m] of was) q.material = m; }
   await Promise.all(all); return free;
 }

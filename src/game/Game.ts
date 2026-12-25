@@ -1243,7 +1243,10 @@ export class Game implements GameApi {
   /** The flight is over, or cut short (any key, a tap, "Praleisti"): into the airport, where the first task is. */
   endFlight() {
     if (!this.flight || this.transitioning || this.lookWaits) return;
-    this.enterZone("airport", ARRIVAL);
+    // (the realistic look makes the airport while one flies: whoever is quicker than that sees the pictures again, no dark room)
+    const c = this.cinematic;
+    if (c?.room("airport") && !c.ready("airport")) this.coverLook(c.prepare("airport", true).then(() => { if (!this.disposed && this.flight) this.enterZone("airport", ARRIVAL, true); }));
+    else this.enterZone("airport", ARRIVAL);
   }
 
   private setupLights() {
@@ -4054,10 +4057,18 @@ export class Game implements GameApi {
   private lookWaits = IS_CINEMATIC;
   /** The camera of the picture on the screen (name tags, clicks). */
   private get eyeCam() { return this.cinematic?.eye() ?? this.rig.cam; }
+  /** Pictures of the town over everything until `until` is done (a minute at most). */
+  private coverLook: (until: Promise<unknown>) => void = () => {};
   private async startCinematic() {
     this.lookWaits = true;
     const { Veil } = await import("./real/veil");
     if (this.disposed) return;
+    this.coverLook = (until) => {
+      if (this.disposed) return;
+      this.lookWaits = true;
+      const v = new Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, !!this.flight); v.step(0.3);
+      void Promise.race([until, new Promise((ok) => setTimeout(ok, 60000))]).catch(() => undefined).then(() => { this.lookWaits = false; if (this.disposed) v.dispose(); else v.lift(); });
+    };
     const veil = new Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, !!this.flight);
     const done = () => { this.lookWaits = false; if (this.disposed) veil.dispose(); else veil.lift(); };
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
@@ -4079,11 +4090,8 @@ export class Game implements GameApi {
       woman: !!this.playerLook.female, gait: () => (this.gaitOn ? this.gait : null), rig: () => this.rig, still: () => this.pointer.down || !useStore.getState().settings.cameraFollow, free: () => this.talkLayout, guide: () => this.guidance.group,
       // (a lost graphics context, on phones whenever one has been in another app for a while: pictures of the town until it is all there again)
       away: (until) => {
-        if (this.disposed) return;
-        this.lookWaits = true;
-        const v = new Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, !!this.flight), c = this.cinematic; v.step(0.3);
-        const whole = until.then(async () => { v.step(0.8); if (c && this.zone.interior && c.room(this.zone.id)) await c.prepare(this.zone.id, true); });
-        void Promise.race([whole, new Promise((ok) => setTimeout(ok, 60000))]).catch(() => undefined).then(() => { this.lookWaits = false; if (this.disposed) v.dispose(); else v.lift(); });
+        const c = this.cinematic;
+        this.coverLook(until.then(async () => { if (c && this.zone.interior && c.room(this.zone.id)) await c.prepare(this.zone.id, true); }));
       },
     }))).then(async (c) => {
       if (this.disposed) { c.dispose(); return; }
@@ -4091,7 +4099,7 @@ export class Game implements GameApi {
       veil.step(0.45);
       await c.rehearse((k) => veil.step(0.45 + k * 0.25));
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
-      if (room && c.room(room) && !this.disposed) await c.prepare(room, true);
+      if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight) await whole; } // (the flight shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
       veil.step(1);
     }).catch((e) => console.warn("cinematic style", e)).finally(done);
     await veil.ready;

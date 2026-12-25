@@ -4,6 +4,7 @@
 // (tools/real/bake.py), so soft shade, bounce light and contact shadows cost one texture lookup.
 import * as THREE from "three";
 import { SIDE, squared, type Squares } from "./squares";
+import { atOnce } from "./turns";
 import { thin } from "./view";
 
 export type V3 = [number, number, number];
@@ -261,8 +262,10 @@ export class Kit {
   }
   /** One mesh a material (and one more for what casts no shadow). `phone`: without the pieces marked `pc`; `lean`: curved ones with fewer points; `far`: with
    *  sketches for far away behind the full list of triangles (`SKETCH`; userData.lists says where, cast/coarse.ts `drawList`). */
-  build(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false, far = false, /** `far` by squares, though nothing is left out as on phones */ squares = phone): THREE.Group {
-    const g = new THREE.Group(), by = new Map<string, Piece[]>();
+  build(...how: Parameters<Kit["making"]>): THREE.Group { return atOnce(this.making(...how)); }
+  /** The same, to be done bit by bit (turns.ts). */
+  *making(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false, far = false, /** `far` by squares, though nothing is left out as on phones */ squares = phone): Generator<void, THREE.Group> {
+    const g = new THREE.Group(), by = new Map<string, Piece[]>(); let done = 0;
     for (const p of this.loose.length ? [...this.pieces, ...this.loose.map((q) => q.p)] : this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.sway && p.wide ? "+" : "") + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, all] of by) { const soft = k.split(/[~^@#]/)[0].endsWith("+"), ps = (lean ? all.map((p) => thinner(p)) : all).map((p) => (soft ? swaying(p, phone || lean ? 0.2 : 0.1) : p)).map((p) => (far && p.o.fine ? { ...p, idx: sketched(p, 0.008, 0.0055) } : p)); /* (phones: fruit, rivets, handles: what is less than half a centimetre off is left out) */
       // (phones: a large piece is laid out by its squares of 12 metres, so that of each only what is seen is drawn, and as finely as it is near: squares.ts)
@@ -284,7 +287,7 @@ export class Kit {
         }
         if (p.sw) for (let a = 0; a < n; a++) { for (let c = 0; c < 4; c++) { sd![(v + a) * 4 + c] = Math.round(p.sw.d[a * 4 + c] * 127); sc![(v + a) * 4 + c] = Math.round(p.sw.c[a * 4 + c] * 255); } for (const [c, f] of [[0, 255], [1, 64], [2, 255]] as const) sk![(v + a) * 4 + c] = Math.min(255, Math.round(p.sw.k[a * 3 + c] * f)); }
         for (const q of p.idx) idx[i++] = q + v;
-        v += n;
+        v += n; if ((done += n) > 3000) { done = 0; yield; }
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true));
