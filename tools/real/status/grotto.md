@@ -45,7 +45,7 @@ change freely. Heavy ones under `heavy.sh`: the light bake takes about 4 GB.
 ## Round by the photograph (25 Dec, 1:46 to 2:00)
 - Walls: level beds broken off block by block (`lime` in `surfaces.ts`), darker, the large soft relief nearly gone. Rays: `ray` in `beams.ts`. Still water beside the road: `lake` in `rock.ts` (only drawn, one wades as before).
   Falls of fine threads (`relics.ts`), moss up the trunks. Only surfaces: no new light, no more triangles. All five halls looked at on the phone's tier (`shots.mjs` with `cells=0,1,2,3,4`, or the later halls stay black).
-- Seen there: the hall of roots draws 534,000 triangles on phones with its mirror, over the limit of 515,000 (it did before, too).
+- The hall of roots drew 534,000 triangles on phones with its mirror (limit 515,000); with simpler mushrooms 512,000 (25 Dec, 3:35). The sun's picture, drawn once when a hall comes in, adds 33,000 to that one picture.
 
 ## Open
 - Speed on a real phone; a short hitch may show when the next hall is made ready (from 26 m before its gate). If it is too heavy: the mirror every other picture.
