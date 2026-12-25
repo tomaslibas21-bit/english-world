@@ -407,7 +407,7 @@ export const paneMaterial = (L: Look, clean = false): THREE.Material => looseMat
 export const vesselMaterial = (L: Look): THREE.Material => looseMaterial(L, { color: "#ffffff", roughness: 0.08, transparent: true, opacity: 0.4, depthWrite: false, envMapIntensity: 1.6, side: THREE.DoubleSide }, (sh) => {
   // (its own colour from the shape; clear where one looks straight through it, thicker towards its rim, as round glass is)
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 color; varying vec3 vOwn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOwn = color.rgb;");
-  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOwn;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vOwn;").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\ndiffuseColor.a = mix(.20, .74, pow(1. - abs(dot(normalize(vViewPosition), normal)), 1.7));");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOwn;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vOwn;").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\ndiffuseColor.a = mix(.20, .74, pow(max(1.-abs(dot(normalize(vViewPosition),normal)),0.),1.7));");
 }, "pane-vessel");
 
 /** Things that move or are drawn many times (leaves, the taxis, people): lit by the surroundings' picture. */

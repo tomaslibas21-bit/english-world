@@ -24,6 +24,19 @@ no new light
   Updated the matching expressions in both startup lists. Compared with the base,
   none of their 1,043 program pairs has more text.
 
+- **Dark seams or missing highlights on the learner, road, cars, water and in the cave.**
+  Negative bases of `pow` are undefined even for exponent 2. In 19 squares the inputs
+  include signed distances (e.g. `hero-folds.ts`, `hero-skin.ts`, `desert/land.ts`,
+  `town/basin.ts`, `surfaces.ts`, `guide.ts`) or a rounded cosine. Used three's
+  `pow2`, the existing Gaussian or multiplication. Also bounded the cosine in
+  reflection powers in `materials.ts`, `cars/paint.ts`, `desert/car.ts`, `far/surface.ts`,
+  `games/billiards-things.ts`, and `grotto/{alux,dress,rock}.ts`. Normalizing
+  (i,j,73) for i,j from −100 to 100 and dotting with itself in float32 gave 5,248
+  values above 1 (up to 1.000000238). The base now stops at zero. 262,400 signed
+  squares matched |x|² including 131,072 negative inputs, and 114,702 reflection
+  powers matched across valid cosines. Both startup lists still fit the original sizes
+  per program. The only glslang errors there are the eye names below.
+
 ## Found, left to the people team
 
 - In 20 distinct startup pairs glslang rejects an embedded `#` in the generated

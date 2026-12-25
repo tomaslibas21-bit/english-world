@@ -29,7 +29,7 @@ const HEAD = `varying vec4 vQ, vK; uniform sampler2D uInk; float sH = 0., sWet =
 /** One picture's colour, cover (\`diffuseColor.a\`), shine and relief for each kind (q: metres from the middle; gutters: along, away from the kerb). */
 const ALB = `
   { int kd = int(vK.x + .5); vec2 q = vQ.xy, s = vQ.zw; float sd = vK.y, kk = vK.z, nn = vK.w, A = 1., ro = .9; vec3 tex = gTx.rgb * gTx.rgb, c = tex; float soft = mn(vW.xz * 3.7) * .6 + mn(vW.xz * 11.) * .4, gr = mn(vW.xz * 41.);
-    if (kd == 0) { float y = q.y, id = floor(q.x / 1.5), jx = (fract(q.x / 1.5) - .5) * 1.5, low = exp(-pow((y - .075) / .055, 2.)), sl = mh(vec2(id, sd));
+    if (kd == 0) { float y = q.y, id = floor(q.x / 1.5), jx = (fract(q.x / 1.5) - .5) * 1.5, low = exp(-pow2((y - .075) / .055)), sl = mh(vec2(id, sd));
       c = tex * (.62 + .16 * sl); if (nn > .5) c *= vec3(.74, .69, .65); /* (beside brick: old cement, as dark as the bricks) */ float j = lin(.75 - abs(jx), .005); c *= 1. - .7 * j; float run = mn(vec2(q.x * .8, 3. + sd)) * .6 + mn(vec2(q.x * 3.1, y * 9. + sd)) * .4; c = mix(c, c * vec3(.40, .36, .31), low * (.45 + .5 * run)); c = mix(c, c * vec3(.5, .47, .42), smoothstep(-.045,0.,-y) * .7);
       float silt = smoothstep(.55, .80, mn(vec2(q.x * .43, sd + 9.)) * .7 + run * .4) * smoothstep(-.2,-.05,-(y+(soft-.5)*.08)); c = mix(c, vec3(.34, .285, .21) * (.75 + .4 * gr), silt * .8);
       float cr = smoothstep(.80, .88, mh(vec2(id * 1.7, sd + 4.))) * lin(jx - .2 + (mn(vec2(y * 17., id)) - .5) * .16, .003); c *= 1. - .6 * cr;
