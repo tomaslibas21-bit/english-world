@@ -13,3 +13,5 @@
 **Tried and not taken** (2:10): panes on phones that follow the look through the room as on computers (a picture of how far things are, 155 KB for all rooms, 20 steps): goods move rightly, but plants tear apart, so it is not better. Panes on phones stay as they were.
 
 **High ice clouds** (2:20): they ran in even stripes; now the wind up there bends and their ends fray (`clouds.c`). **Round roofs on the beach**: their edge is single straws in locks (`locks` of `thatch.ts`, in `beach.ts` `shade`), from inside as from outside: waits in `waiting/beach-roofs.patch` for the town's light.
+
+**The sky for the game's first picture** (2:39): clouds only from 4.3 km on. `veil.mjs sea` run after it.
