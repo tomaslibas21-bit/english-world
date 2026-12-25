@@ -20,7 +20,7 @@ export interface WearOpts { /** what the surface's colour is multiplied by where
 /** (the page can build the town twice) */
 export const noPatina = () => { for (const a of Object.values(S)) a.length = 0; };
 /** Old signs, painted on the wall long ago. */
-export const INKS: [string, string][] = [["Hielo y Nieves", "La Costeña del Puerto"], ["Ferretería Cruz", "clavos · pintura · cal"], ["CINE COLIBRÍ", "permanencia voluntaria"], ["Tortillería Lupita", "maíz del día"], ["Se renta", "Informes aquí"], ["Refrescos Sol", "¡qué sabor!"]];
+export const INKS: [string, string][] = [["Hielo y Nieves", "La Brisa del Puerto"], ["Ferretería Cruz", "clavos · pintura · cal"], ["CINE COLIBRÍ", "permanencia voluntaria"], ["Tortillería Lupita", "maíz del día"], ["Se renta", "Informes aquí"], ["Refrescos Sol", "¡qué sabor!"]];
 const TINT: Record<Wear, RGB> = { wall: [1, 1, 1], streak: [0.5, 0.47, 0.42], rust: [0.78, 0.5, 0.3], patch: [1.12, 1.1, 1.06], flake: [0.8, 0.8, 0.8], crack: [0.35, 0.33, 0.31], hands: [0.72, 0.67, 0.6], joints: [0.45, 0.43, 0.4], spots: [0.55, 0.53, 0.5], tyre: [0.62, 0.61, 0.6], path: [1.7, 1.12, 0.95], ink: [0.6, 0.55, 0.5], soot: [0.3, 0.28, 0.27], sun: [5.6, 4.8, 3.65], leaves: [0.42, 0.47, 0.56] };
 
 /** One sheet from `o`, along `u` (w metres) and `v` (h metres); `at`: which part of the thing it shows (m), `full`: how large the thing is. */

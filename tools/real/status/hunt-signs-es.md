@@ -34,6 +34,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Gym monitor.** At 15:42 on Tuesday, Monday and Tuesday morning were in the past. Checked both `rooms/gimnasio.ts` displays against the weekly board. Next are Tuesday cycling at 18 h, then Wednesday boxing at 7 and 19 h.
 - **Market labels.** The staggered rows selected fruit indices 0, 2, 4 twice. Shifted the three upper cards one crate left in `rooms/market.ts`. Same six cards, now also sandía $25/kg, calabacita $30/kg and papaya $40/kg. This changes fixed positions. Checked the rebuilt set against s32:26–46 and the phone view from (−2.95, 1.8, 2.38). Standardised the counter, sacks and crate units (/kg, c/u, /manojo).
 - **Old chalk.** The visitor centre's weather and pool tournament had the same $180 mole as the restaurant under their lettering. Used a neutral faded “Ayer” in `rooms/house.ts` and checked all three boards again.
+- **Faded ads.** The ice poster used La Costeña, an existing Mexican food brand. Checked the lettering in `town/patina.ts` after replacing the name with La Brisa del Puerto.
 
 ## Inventory of the painted words
 
