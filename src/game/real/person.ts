@@ -118,6 +118,10 @@ export class OwnShadow {
   /** How much of the world round them it sees (m): more for somebody who lies down or throws up their arms (they were cut off). */
   box(w: number, h: number) { const c = this.cam, R = this.uniforms.ownR.value; R.x *= this.w / w; R.y *= this.h / h; this.w = w; this.h = h; c.left = -w / 2; c.right = w / 2; c.top = h / 2; c.bottom = -h / 2; c.updateProjectionMatrix(); }
   get size(): [number, number] { return [this.w, this.h]; }
+  /** What moves somebody's points besides their bones (cloth that hangs and folds) has to move them here as well, or it would lie in the shade of where it no longer is. `vert`: what stands before the points; `move`, `posed`: before and after the bones, as in `personMaterial`. Points without these attributes read 0. */
+  also(key: string, o: { vert: string; move: string; posed: string; uniforms: Record<string, THREE.IUniform> }) {
+    const m = this.sc.overrideMaterial!, only = (x: string) => `\n#ifdef USE_SKINNING\n${x}\n#endif\n`; m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, o.uniforms); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>" + only(o.vert)).replace("#include <begin_vertex>", "#include <begin_vertex>" + only(`mat4 skinMatrix = bindMatrixInverse * (skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW) * bindMatrix; vec3 objectNormal = (skinMatrix * vec4(normal, 0.)).xyz, vNormal = objectNormal; ${o.move}`)).replace("#include <skinning_vertex>", "#include <skinning_vertex>" + only(o.posed)); }; m.customProgramCacheKey = () => "own:" + key; m.needsUpdate = true;
+  }
   dispose() { this.rt.dispose(); }
 }
 
