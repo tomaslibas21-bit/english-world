@@ -39,6 +39,10 @@ export function sheet(k = 1): THREE.Texture {
   put("police", (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#1d3f73"; x.textAlign = "center"; x.font = `900 66px ${FONT}`; x.fillText("POLICÍA MUNICIPAL", w / 2, 66, w - 16); });
   put("routeside", (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#12464f"; x.textAlign = "center"; x.font = `900 46px ${FONT}`; x.fillText("COLECTIVOS DEL CARIBE", w / 2, 46, w - 12); x.font = `700 32px ${FONT}`; x.fillText("Centro · Playa · Muelle · Cenotes", w / 2, 84, w - 12); });
   put("boxside", (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#1d5f6d"; x.textAlign = "center"; x.font = `400 78px ${SCRIPT}`; x.fillText("La Ola Fría", w / 2, 86); x.fillStyle = "#d6622e"; x.font = `800 30px ${FONT}`; x.fillText("HIELO · REFRESCOS · MARISCOS", w / 2, 134, w - 20); x.fillStyle = "#1d5f6d"; x.font = `700 24px ${FONT}`; x.fillText("Puerto Colibrí  Tel. 01 987 40 12", w / 2, 170); });
+  // Raised letters for the sidewall, in the space below the badge.
+  x.save(); x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `700 18px ${FONT}`;
+  ["185/65 R15", "215/70 R16", "245/70 R19", "RADIAL"].forEach((t, i) => x.fillText(t, 64, 150 + 30 * i, 116));
+  x.restore();
   put("sign", (w, h) => { x.fillStyle = "#f3f1ea"; x.fillRect(0, 0, w, h); x.fillStyle = "#14704c"; x.beginPath(); x.roundRect(8, 8, w - 16, h - 16, 20); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `900 112px ${FONT}`; x.fillText("TAXI", w / 2, 121); });
   put("route", (w, h) => { x.fillStyle = "#15181a"; x.fillRect(0, 0, w, h); x.fillStyle = "#ffc24a"; x.textAlign = "center"; x.font = `800 72px ${FONT}`; x.fillText("CENTRO · PLAYA", w / 2, 76, w - 40); x.font = `700 44px ${FONT}`; x.fillText("RUTA 5  MUELLE", w / 2, 134, w - 40); });
   for (const [n, t, ink] of [["ambulance", "AMBULANCIA", "#b3221c"], ["bomberos", "BOMBEROS", "#f3efe2"], ["limpia", "LIMPIA PÚBLICA", "#f3efe2"]]) put(n, (w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = ink; x.textAlign = "center"; x.font = `900 54px ${FONT}`; x.fillText(t, w / 2, 50, w - 12); });
@@ -56,4 +60,14 @@ export function plates(k = 1): THREE.Texture { const [c, x] = canvas(1024 * k, 1
 
 /** Both, as every car on the road and every one that is driven shares them: drawn once for a town (`fresh`: a new one is being built). */
 let kept: { k: number; sheet: THREE.Texture; plates: THREE.Texture } | null = null;
-export const pictures = (k: number, fresh = false) => (!fresh && kept?.k === k ? kept : (kept = { k, sheet: sheetOnce(sheet(k)), plates: sheetOnce(plates(k)) }));
+const forgetPictures = () => { kept = null; };
+export function pictures(k: number, fresh = false) {
+  // The town may already have uploaded the canvas and cut it back to one pixel.
+  // Keep the lettering in the driving view, even when the town finished first.
+  if (!fresh && kept?.k === k && (kept.sheet.image as HTMLCanvasElement).width !== 1) return kept;
+  const labels = sheetOnce(sheet(k), forgetPictures);
+  // Each driven car has its own number. Only the street fleet needs the big sheet of plates.
+  const numbers = !fresh && kept?.k === k ? kept.plates : sheetOnce(plates(k), forgetPictures);
+  labels.addEventListener("dispose", () => { if (kept?.sheet === labels) forgetPictures(); });
+  return kept = { k, sheet: labels, plates: numbers };
+}

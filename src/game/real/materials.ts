@@ -276,6 +276,9 @@ export function materials(L: Look): (name: string) => THREE.Material {
     if (name === "glow") { const g = new THREE.MeshBasicMaterial({ vertexColors: true }); g.name = "real-glow"; made.set(name, g); return g; }
     if (name.endsWith("-lit")) { const g = new THREE.MeshBasicMaterial({ vertexColors: true, map: L.sheets?.[name.slice(0, -4)] ?? null, alphaTest: 0.4, alphaToCoverage: true }); g.name = "real-lit"; made.set(name, g); return g; }
     const sheet = L.sheets?.[name.replace(/-.*/, "")], d = sheet ? { surf: "plain", special: "in" as const, env: name.endsWith("-gloss") ? 1 : 0.45, rough: name.endsWith("-gloss") ? 0.4 : 1.25, bump: 0 } as Def : DEFS[name] ?? MORE[name] ?? DEFS.plain, t = L.surfaces[d.surf];
+    // A close driving camera can be right over an awning. Let cloth part
+    // like the thin poles in its way when the opening is wide enough for a car.
+    const cut = name === "cloth" && sways ? "(vColor.a < 1.5 || uSeeA.w > 0.5)" : "vColor.a < 1.5";
     const fabric = name === "cloth" || name === "mantel", wax = d.special === "floor" ? L.box?.polish ?? 1 : 1; // (a room's floor can be polished more than others of its kind)
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: (d.rough ?? 1) * wax, metalness: d.metal ?? 0, shadowSide: THREE.DoubleSide, envMapIntensity: (d.env ?? 0.6) / Math.sqrt(wax), map: t.map, normalMap: t.normal, normalScale: new THREE.Vector2(d.bump ?? 1, d.bump ?? 1) });
     if (name === "thatch" || d.two) m.side = THREE.DoubleSide; // (the fringe of a palapa is seen from under it too)
@@ -299,7 +302,7 @@ export function materials(L: Look): (name: string) => THREE.Material {
         .replace("#include <lights_pars_begin>", `#include <lights_pars_begin>`).replace("void main() {", `uniform float uFarR; ${farGlsl(L.tier === "pc" ? 9 : 4)}\nvoid main() {`)
         .replace("#include <envmap_physical_pars_fragment>", box ? boxed() : "#include <envmap_physical_pars_fragment>")
         .replace("#include <map_fragment>", `${fineGlsl(L.tier)}
-          ${ground ? "" : "if (uSeeA.w > 0. && vColor.a < 1.5) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
+          ${ground ? "" : "if (uSeeA.w > 0. && " + cut + ") { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vW - uSeeA.xyz, sl) / dot(sl, sl), 0., 1.); if (st < .94 && distance(vW, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * mh(floor(gl_FragCoord.xy)))) discard; }"}
           ${sheet ? (name.endsWith("-gloss") ? "" : "/* (printed paper: its fibres, ink that is never quite black nor quite pure, a sheet that has taken up damp and is not quite flat) */ ")+"gTx = texture2D(map, vMapUv); vec3 alb = gTx.rgb; if (gTx.a < .5) discard; gTx.a = .55; gH = .72;" + (name.endsWith("-gloss") ? "" : " { vec3 fn = abs(normalize(cross(dFdx(vW), dFdy(vW)))); vec2 pp = fn.y > .7 ? vW.xz : vec2(vW.x + vW.z, vW.y); float fw = length(fwidth(pp)), fib = (mn(pp * 640.) - .5) * (1. - smoothstep(.0006, .002, fw)) + (mn(pp * 170.) - .5) * (1. - smoothstep(.002, .007, fw)), buck = mn(pp * vec2(5.3, 3.1) + 7.) - .5 + .5 * (mn(pp * vec2(13., 9.)) - .5); float g = dot(alb, vec3(.3, .55, .15)); alb = mix(alb, vec3(g), .07) * (1. + .07 * fib + .13 * buck) + .006; }") : `gTx = texture2D(map, vMapUv); vec3 alb = gTx.rgb * gTx.rgb; gH = texture2D(normalMap, vNormalMapUv).a;${pal ? " { vec3 ms = alb; alb = (uPal[0] * ms.r + uPal[1] * ms.g + uPal[2] * ms.b + uPal[3] * max(0., 1. - ms.r - ms.g - ms.b)) * (.8 + .26 * gH); }" : ""}`}
           ${even ? twice(pc) : ""}
           ${town && ground && CALM[d.surf] ? calm(d.surf, even) : ""}

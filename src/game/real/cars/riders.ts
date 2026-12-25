@@ -14,8 +14,8 @@
 import * as THREE from "three";
 import type { Hero } from "../hero";
 import { fingersOf } from "./fingers";
-import { hop, keep, plan, type Kept, type Way } from "./hop";
-import { HAND, Puppet, Q4, SIDE, V3, clamp, near, ss, type V } from "./puppet";
+import { hop, keep, openDoor, plan, type Kept, type Way } from "./hop";
+import { HAND, Puppet, Q4, SIDE, V3, clamp, near, type V } from "./puppet";
 import { REST, Sitter, type Drive } from "./seat";
 import type { RealCar } from "./types";
 
@@ -38,11 +38,11 @@ export function makeDriver(hero: Hero): Driver {
   const stand = () => { for (let i = 0; i < p.n; i++) p.L[i].copy(move.L[i]); p.hip.copy(move.hip).add(p.J[0]); mi.copy(car!.body.matrixWorld).invert(); const y = new THREE.Euler().setFromQuaternion(hero.root.quaternion, "YXZ").y - new THREE.Euler().setFromRotationMatrix(car!.body.matrixWorld, "YXZ").y; A = keep(p, at.copy(hero.root.position).applyMatrix4(mi), y, A ?? undefined); A.fingers = [REST, REST]; };
   const over = (dt: number) => {
     if (!car) return; sit.look = self.look ? look.copy(self.look).applyMatrix4(mi.copy(car.body.matrixWorld).invert()) : null; if (own) stand(); sit.update(dt, car.cockpit, "driver", d, wheelTurn(car)); place.at.copy(sit.o); place.rot = 0;
-    if (u < 1 && A) { B = keep(p, sit.o, 0, B ?? undefined); B.fingers = sit.fingers; if (!W) W = plan(p, A, B, car.cockpit, car.roofed); self.side = W.side; hop(p, A, B, W, u, place); } self.door = car.roofed && W && u < 1 ? ss(0.02, 0.22, u) * ss(1, 0.8, u) : 0;
+    if (u < 1 && A) { B = keep(p, sit.o, 0, B ?? undefined); B.fingers = sit.fingers; if (!W) W = plan(p, A, B, car.cockpit, car.roofed); self.side = W.side; hop(p, A, B, W, u, place); } self.door = car.roofed && W && u < 1 ? openDoor(u) : 0;
     for (let i = 0; i < p.n; i++) move.L[i].copy(p.L[i]); move.hip.copy(p.hip).sub(p.J[0]); F.forEach((f) => f.paw.turns.forEach((q, i) => q.forEach((t, k) => { f.bones[i][k].quaternion.copy(t); if (f.at) move.L[f.at[i][k]].copy(t); }))); m4.makeRotationY(place.rot).setPosition(place.at).premultiply(car.body.matrixWorld).decompose(hero.root.position, hero.root.quaternion, one);
   };
   /** (the wind comes over the windscreen: less of it than there is outside) */
-  const blow = (dt: number, v: number, side: number, roofed: boolean) => { wind.x = near(wind.x, -side * 0.35, dt, 3); wind.y = near(wind.y, Math.abs(v) * 0.16, dt, 3); wind.z = near(wind.z, roofed ? -v * 0.12 : -v * 0.62, dt, 3); hero.wind = wind; };
+  const blow = (dt: number, v: number, side: number, roofed: boolean) => { wind.x = near(wind.x, -side * (roofed ? 0.04 : 0.22), dt, 3); wind.y = near(wind.y, Math.abs(v) * (roofed ? 0.015 : 0.085), dt, 3); wind.z = near(wind.z, roofed ? -v * 0.035 : -v * 0.46, dt, 3); hero.wind = wind; };
   const self: Driver = { hero, sitter: sit, puppet: p, look: null, door: 0, side: 1,
     drive(dt, c, w, cam, h) { if (car !== c) { car = c; sit.still(); u = 1; } d = w; own = false; if (u < 1) u = Math.min(1, u + dt / 1.9); else W = null; hero.over = over; hero.air = null; c.body.updateWorldMatrix(true, false); blow(dt, w.going.v, w.side, c.roofed); hero.update(dt, 0, 0, cam, h); },
     hop(dt, c, s, cam, h) {

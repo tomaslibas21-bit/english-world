@@ -11,8 +11,8 @@ import { FAR_CUT } from "../far/surface";
 import { CEN, WEST, base, floor, isWest, treads } from "./plan";
 import type { West } from "./west";
 
-/** How far east of the place it is fetched (x), and up to where it is drawn once it is there: it comes and goes in fine points, far off. (A computer keeps it.) */
-const CALL = { pc: 80, phone: -20 }, SHOW = { pc: Infinity, phone: 45 }, NONE = { free: () => 1 };
+/** How far east of the place it is fetched (x), and up to where it is drawn once it is there: it comes and goes in fine points, far off. The road through town still sees the distant hills. */
+const CALL = { pc: 80, phone: -20 }, SHOW = { pc: -12, phone: 45 }, NONE = { free: () => 1 };
 interface Host { r: THREE.WebGLRenderer; tier: Tier; stage: Stage; world: THREE.Scene; cam: THREE.PerspectiveCamera; at: string }
 export class Out {
   west: West | null = null; /** it could not be made: the game's own look is drawn out there */ failed = false; /** it is being made */ private going: Promise<void> | null = null; private come: Arrival | null = null; private x = 0; private gone = false; private lit = false; private summit = new RuinsSummitView(); private q = new THREE.Quaternion(); private m = new THREE.Matrix4(); private to = new THREE.Vector3(); /** how much the special camera on the castillo counts now (0 to 1) */ high = 0; /** the longest piece of work while it was made (ms), and all of it */ took = [0, 0];
