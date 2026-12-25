@@ -125,3 +125,5 @@ Open: behind the break is the street, not the bar (the table's own direction); D
 ## Billiards, 25 Dec 3:30 (review 29 C)
 Whoever needs the rest fetches it as they set off and carries it upright in the left hand (`fetch`), bends down with it, its head goes ahead over the rail like the cue's tip and is set down on the cloth: whole all the time (before, it came up through the table). They put it away as they leave for their waiting place. The cue swings with the arm as the learner walks. Don Memo shifts his weight every 4 to 9 seconds (`shift`), whoever waits chalks the cue now and then.
 To look at it: `games.mjs OUT billiards --phone`, `["balls","0,0.1,-0.35;…"]`, `["aim","180"]` (the ball is out of reach there).
+
+**Billiards, 25 Dec 3:40:** whoever shoots stands 14 cm further back (`0.77 + this.fall.dz` in `plan`): before, the head lay over the bridge hand and the left arm was folded under it; now it is stretched, the hand is seen from above, as on `billiards-aim.jpg`; the chin 15 cm over the cue (`BB[4]`).
