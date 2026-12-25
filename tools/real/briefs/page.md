@@ -24,6 +24,9 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
    page's own files with their checksums: the first 16 signs of each are those in `o.json`.)
 4. Copy `o.json` to `tools/real/page-sent.json` and share it.
 
+What the page has now is tagged `page-live` (on the Mac in `~/claude-work/_light/pagewt`, in the cloud in the common repository; not on the remote). The page as it was sent lies on the Mac in
+`~/claude-work/_light/pgw/o`, and `WHAT-THE-PAGE-HAS.txt` beside it says what went into it. The next page is made from there, or from a newer state whose light fits its shapes. Move the tag along.
+
 ## What the host allows (measured 24 December)
 
 - A version holds at most 512 files, one call 256 (removed ones count), 64 MiB, 32 MiB a file. Hence the packs (`x/*.json`) and the code in fewer,
