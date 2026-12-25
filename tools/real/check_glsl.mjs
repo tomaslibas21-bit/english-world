@@ -1,26 +1,27 @@
 // Check cinematic smoothsteps, Gaussian masks and the surf phase on float32 grids.
 // node tools/real/check_glsl.mjs [ROOT]  (ROOT is a checkout, e.g. one from before the repair)
+// EDITION=en: Maple Harbor's own files, too.
 import fs from "node:fs";
 import path from "node:path";
-const dir = path.join(process.argv[2] ?? ".", "src/game/real"), f = Math.fround;
+const root = process.argv[2] ?? ".", f = Math.fround, dirs = ["src/game/real", ...(process.env.EDITION === "en" ? ["src/editions/en/game/real"] : [])];
 function ramp(a, b, x) {
   const t = Math.max(0, Math.min(1, f(f(x - a) / f(b - a))));
   return f(f(t * t) * f(3 - f(2 * t)));
 }
 let ramps = 0, samples = 0, bad = 0;
-for (const file of fs.readdirSync(dir, { recursive: true })) {
+for (const at of dirs) for (const file of fs.readdirSync(path.join(root, at), { recursive: true })) {
   if (!file.endsWith(".ts") || /^(cast|folk|person|rigo|sample)\b/.test(file)) continue; // handled by the people team, or only used by tools
-  const lines = fs.readFileSync(path.join(dir, file), "utf8").split("\n");
+  const lines = fs.readFileSync(path.join(root, at, file), "utf8").split("\n"), own = at === dirs[0] ? "" : "Maple Harbor's ";
   for (const [i, line] of lines.entries()) {
     // A Gaussian accepts signed distances. pow(x, 2.) is undefined for the negative half.
     if (/exp\(\s*-pow\(\s*\(/.test(line) && /,\s*(?:vec3\()?2\.0*\)\)/.test(line)) {
-      console.error(file, i + 1, "check signed pow in Gaussian"); bad++;
+      console.error(own + file, i + 1, "check signed pow in Gaussian"); bad++;
     }
     for (const m of line.matchAll(/(?<![.\w])(smoothstep|S)\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g)) {
       if (m[1] === "S" && file !== "hero-skin.ts") continue;
       const a = f(+m[2]), b = f(+m[3]);
       ramps++;
-      if (!(a < b)) { console.error(file, i + 1, m[0]); bad++; continue; }
+      if (!(a < b)) { console.error(own + file, i + 1, m[0]); bad++; continue; }
       for (let k = -128; k <= 1152; k++) {
         const x = f(a + (b - a) * k / 1024);
         if (ramp(a, b, x) !== ramp(-a, -b, -x)) throw Error([file, i + 1, x].join(" "));

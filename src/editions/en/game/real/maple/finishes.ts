@@ -23,8 +23,8 @@ function shingles(slate: boolean): Surface {
     vec2 fr = vec2(260.,9.);
     float fiber = fbm(p*fr+vec2(knot*3.,0.)+b*32.,fr,3), cloudy = fbm(p*24.+a*5.,24.,4);
     float line = smoothstep(.001,.025,edge)*smoothstep(.0,.022,lap);
-    float cut = smoothstep(.014,.0,abs(f.x-.16-b*.6)+w)*smoothstep(.42,.0,y)*step(.66,a);
-    float glow = smoothstep(.06,.018,y), shadow = smoothstep(.14,.02,lap);
+    float cut = smoothstep(-.014,.0,-(abs(f.x-.16-b*.6)+w))*smoothstep(-.42,.0,-y)*step(.66,a);
+    float glow = smoothstep(-.06,-.018,-y), shadow = smoothstep(-.14,-.02,-lap);
     ${slate ? `col = mix(vec3(.047,.054,.068),vec3(.119,.135,.153),a)*(.73+.38*cloudy+.14*g+.06*knot);
     float grain = cloudy; r = .70+.18*b;` : `col = mix(vec3(.183,.164,.147),vec3(.319,.301,.286),a)*(.42+.74*fiber+.25*cloudy+.21*g);
     col = mix(col,vec3(.36,.34,.31),smoothstep(.53,.8,knot)*.35);
@@ -50,7 +50,7 @@ function bond(walk: boolean): Surface {
     brick *= (.39+.28*big+.28*mid+.32*grit+.26*sand+.12*cloudy);
     brick += vec3(.114,.111,.098)*smoothstep(.58,.78,grit*.56+mid*.44)*(.4+c);
     vec3 lime = ${walk ? "mix(vec3(.093,.069,.049),vec3(.107,.119,.047),smoothstep(.53,.76,cloudy*.5+big*.5))" : "vec3(.47,.389,.31)"} * (.40+.74*sand+.42*grit);
-    col = mix(lime,brick,stone)*(.8+.2*top+.12*smoothstep(.005,.002,d));
+    col = mix(lime,brick,stone)*(.8+.2*top+.12*smoothstep(-.005,-.002,-d));
     h = .06+.21*stone+.32*top+.14*grit+.10*mid+.13*c+.06*sand-.7*pit*50.;
     r = .97-top*(.08+${walk ? ".23" : ".08"}*cloudy);
   ` };
@@ -60,10 +60,10 @@ export const finishes: Record<string, Surface> = {
   clapboard: { s: 2.64, d: .012, big: true, glsl: brush + `
     float t = p.y*24., row = mod(floor(t),24.), y = fract(t), a = h1(vec2(row,6.3));
     float nail = length(vec2((fract(p.x*6.+.03)-.5)*.44,(y-.18)*.11));
-    float head = smoothstep(.005,.0015,nail)*step(.22,h1(vec2(mod(floor(p.x*6.+.03),6.),row)));
+    float head = smoothstep(-.005,-.0015,-nail)*step(.22,h1(vec2(mod(floor(p.x*6.+.03),6.),row)));
     float seam = abs(fract(p.x+.5+floor(a*6.)/6.)-.5)*2.64;
-    float joint = smoothstep(.0045,.001,seam)*step(.46,a);
-    float under = smoothstep(.82,1.,y+.022*(grit-.5)), lip = smoothstep(.077,.015,y);
+    float joint = smoothstep(-.0045,-.001,-seam)*step(.46,a);
+    float under = smoothstep(.82,1.,y+.022*(grit-.5)), lip = smoothstep(-.077,-.015,-y);
     float flake = smoothstep(.791,.85,chip+.091*lip+.05*under);
     col = vec3(.938,.933,.919)*(.78+.09*a+.14*grain+.11*haze+.055*grit);
     col *= (1.-.64*under-.46*head-.52*joint+.10*lip);
@@ -87,9 +87,9 @@ export const finishes: Record<string, Surface> = {
   hammered: { s: .96, d: .0038, glsl: `
     float g = vn(p*242.,242.), cloudy = fbm(p*9.,9.,4);
     vec3 quartz = cells(p*127.,127.,1.), hit = cells(p*87.,87.,.74);
-    float speck = smoothstep(.49,.21,quartz.x)*(quartz.z-.5);
-    float pit = smoothstep(.37,.08,hit.x)*(.55+.45*hit.z);
-    float rim = smoothstep(.16,.01,abs(hit.x-.36))*hit.z;
+    float speck = smoothstep(-.49,-.21,-quartz.x)*(quartz.z-.5);
+    float pit = smoothstep(-.37,-.08,-hit.x)*(.55+.45*hit.z);
+    float rim = smoothstep(-.16,-.01,-abs(hit.x-.36))*hit.z;
     col = vec3(.34,.32,.294)*(.61+.32*cloudy+.44*g+.87*speck-.35*pit+.19*rim);
     h = .44+.25*g+.23*speck-.39*pit+.15*rim; r = .82+.12*pit-.16*speck;
   ` },
@@ -98,10 +98,10 @@ export const finishes: Record<string, Surface> = {
     vec2 id = mod(floor(q),vec2(2.,6.)), f = fract(q), e = min(f,1.-f)*vec2(.96,.32);
     float a = h1(id+.87), g = vn(p*482.,482.), cloudy = fbm(p*8.,8.,5), split = fbm(p*48.+a*2.,48.,4);
     vec3 quartz = cells(p*199.,199.,1.);
-    float speck = smoothstep(.5,.2,quartz.x)*(quartz.z-.5), edge = min(e.x,e.y)+.004*(g-.5);
+    float speck = smoothstep(-.5,-.2,-quartz.x)*(quartz.z-.5), edge = min(e.x,e.y)+.004*(g-.5);
     float face = smoothstep(.002,.0105,edge);
     col = vec3(.34,.32,.294)*(.29+.29*cloudy+.45*split+.42*g+.24*a+.81*speck);
-    col *= .29+.71*face+.16*smoothstep(.014,.007,edge);
+    col *= .29+.71*face+.16*smoothstep(-.014,-.007,-edge);
     h = .06+.30*face+.24*split+.19*g+.15*speck+.08*a; r = .88+.10*g-.13*speck;
   ` },
 };

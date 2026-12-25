@@ -175,11 +175,6 @@ function seaLight(tier: Tier) {
         sl += ray / max(.045, r) * (.19 * k * sin(4. * d) * exp(-d * d * .48));
       }
     }
-    if (uHullB.y > .1) {
-      vec2 e = p - uHull.xy;
-      float t = dot(e, uHull.zw) / uHullB.y, ac = abs(dot(e, vec2(uHull.w, -uHull.z)));
-      if (t > -.97 && t < .96 && ac < uHullB.w * .93 * (t > 0. ? pow(max(0., 1. - pow(t, 2.2)), .8) : 1. - .08 * t * t)) discard;
-    }
     vec3 N = normalize(vec3(-sl.x, 1., -sl.y));
     float nv = saturate(dot(N, V)), nl = saturate(dot(N, ST_SUN)), light = 1.;
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -295,6 +290,11 @@ function seaLight(tier: Tier) {
       water = mix(water, vec3(.32, .25, .17), .74 * leg * (1. - window));
       water += vec3(.36, .51, .49) * (.4 * glint + .45 * wake) * bits.b;
       alpha = .97;
+    }
+    if (uHullB.y > .1) {
+      vec2 e = p - uHull.xy;
+      float t = dot(e, uHull.zw) / uHullB.y, ac = abs(dot(e, vec2(uHull.w, -uHull.z)));
+      if (t > -.97 && t < .96 && ac < uHullB.w * .93 * (t > 0. ? pow(max(0., 1. - pow(t, 2.2)), .8) : 1. - .08 * t * t)) discard;
     }
     gl_FragColor = vec4(water, alpha);
     #include <tonemapping_fragment>
