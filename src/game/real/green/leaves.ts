@@ -85,7 +85,7 @@ const D: Record<keyof typeof SPRIG, Draw> = {
   // frangipani: long leaves crowded at the end of a thick grey shoot; its flowers, white with a yellow heart
   plume(t) { const at = line(t, 0.36, 0.028, [0.19, 0.18, 0.15]); for (let i = 0; i < 13; i++) { const a = ((i * 0.618) % 1) * 2 - 1, b = i / 13, p = at(0.7 + b * 0.3); t.leaf([p[0], p[1], -0.05 + b * 0.1], a * (2.0 - b * 0.85), -0.4 + b * 0.9, (t.r() - 0.5) * 0.7, { L: 0.42 + t.r() * 0.12, W: 0.066, f: prof(0.95, 0.65), c: k(PL, 0.75 + t.r() * 0.6, t.r() * 0.35), c2: [0.26, 0.32, 0.12], arch: 0.25, fold: 0.25, rows: 9, cols: 6 }); } },
   plumeria(t) { t.stem([[0, 0, -0.1], [0.02, 0.3, -0.08], [0, 0.5, -0.05]], 0.012, 0.008, [0.16, 0.18, 0.08]); for (let i = 0; i < 10; i++) { const a = i * 2.39996, d = Math.sqrt((i + 0.3) / 10) * 0.3; flower(t, [Math.cos(a) * d, 0.55 + Math.sin(a) * d * 1.1, (0.33 - d) * 0.3], 0.15 + t.r() * 0.02, 5, 0.46, [0.9, 0.87, 0.78], [0.9, 0.55, 0.05], 0.25, prof(0.8, 0.35)); } },
-  hibiscus: thick({ n: 72, L: 0.19, W: 0.058, f: DRIP, c: HI, vein: [0.11, 0.17, 0.045], shoots: 9, wood: GREENWOOD, rows: 7, cols: 4, wave: 0.12, fresh: [0.09, 0.17, 0.03] }),
+  /* (single pointed leaves with air between them, as on the photograph of the park; close together they made smooth pillars) */ hibiscus: thick({ n: 38, loose: 0.035, out: 0.95, L: 0.225, W: 0.07, f: DRIP, c: HI, vein: [0.11, 0.17, 0.045], shoots: 9, wood: GREENWOOD, rows: 7, cols: 4, wave: 0.12, fresh: [0.09, 0.17, 0.03] }),
   // (blossoms that come in several colours are drawn pale: plants.ts tints them)
   hibiscusFlower(t) { t.leaf([0, 0.4, -0.16], 2.3, 0.1, 0, { L: 0.3, W: 0.09, f: DRIP, c: HI, c2: [0.13, 0.2, 0.05] }); t.leaf([0, 0.4, -0.16], -2.2, 0, 0.3, { L: 0.3, W: 0.09, f: DRIP, c: k(HI, 1.3), c2: [0.13, 0.2, 0.05] }); t.stem([[0, 0, -0.2], [0, 0.25, -0.2], [0, 0.5, -0.12]], 0.012, 0.01, GREENWOOD); const s = 0.3; for (let i = 0; i < 5; i++) t.leaf([0, 0.52, -0.03 + i * 0.004], s + i * 1.2566, 0.22, 0.25, { L: 0.41, W: 0.2, f: prof(0.75, 0.24), c: k([0.95, 0.93, 0.92], 0.92 + t.r() * 0.1), c2: [0.42, 0.012, 0.03], k: PET, arch: 0.22, fold: 0.05, wave: 0.09, rows: 12, cols: 8 }); t.stem([[0, 0.52, 0.02], [0.05, 0.44, 0.22], [0.1, 0.36, 0.3]], 0.013, 0.008, [0.9, 0.5, 0.42]); for (let i = 0; i < 26; i++) { const u = 0.5 + 0.5 * t.r(), a = t.r() * 6.28; t.leaf([0.1 * u + Math.cos(a) * 0.022, 0.52 - 0.16 * u + Math.sin(a) * 0.022, 0.33], a, 0.4, 0, { L: 0.014, W: 0.007, f: ROUND, c: [0.95, 0.72, 0.12], c2: [0.95, 0.72, 0.12], k: PET, rows: 2, cols: 2 }); } },
   // bougainvillea: papery bracts in threes, a small white flower in the middle
@@ -112,10 +112,11 @@ const D: Record<keyof typeof SPRIG, Draw> = {
   blade(t) { t.leaf([0, 0, 0], 0, 0, 0, { L: 1, W: 0.5, f: () => 1, c: [0.075, 0.14, 0.034], c2: [0.24, 0.28, 0.09], k: LONG, arch: 0, fold: 0, rows: 12, cols: 8 }); },
 };
 
-/** The laurel's twigs for phones: there a card is twice as large (fewer of them), so its leaves are half as long, and more. */
+/** The laurel's and the hibiscus' twigs for phones: there a card is twice as large (fewer of them), so its leaves are shorter, and more. */
 export const SMALLER: Partial<Record<keyof typeof SPRIG, Draw>> = {
   laurel: thick({ n: 60, loose: 0.03, out: 0.98, L: 0.108, W: 0.028, f: SPOON, c: LA, vein: [0.12, 0.17, 0.05], shoots: 14, fresh: [0.095, 0.15, 0.032] }),
   laurel2: thick({ n: 54, loose: 0.034, out: 0.96, L: 0.115, W: 0.030, f: SPOON, c: LA, vein: [0.12, 0.17, 0.05], shoots: 13, fresh: [0.09, 0.145, 0.03], bright: 1.12 }),
+  hibiscus: thick({ n: 64, loose: 0.035, out: 0.98, L: 0.155, W: 0.049, f: DRIP, c: HI, vein: [0.11, 0.17, 0.045], shoots: 13, wood: GREENWOOD, wave: 0.12, fresh: [0.09, 0.17, 0.03] }),
 };
 /** Models the twigs and takes their pictures, `cell` pixels each. `own`: other twigs in some places of the sheet (the desert's). */
 export function sprigs(r: THREE.WebGLRenderer, cell: number, own: Partial<Record<keyof typeof SPRIG, Draw>> = {}): Sheet {
