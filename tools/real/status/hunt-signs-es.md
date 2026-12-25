@@ -46,6 +46,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Station lockers.** The old label put “$30 el día” on the English line alone. Inspected the new two-line drawing in `rooms/station.ts`. Casilleros and Lockers each give the $30 daily rate.
 - **Gym offer.** Even “Primera sesión gratis” could suggest a free workout. The instructor says “conmigo” (s35:727,752–753). Checked the street poster in `town/south.ts` now names Mónica.
 - **Coconut stand.** The $45 flat quote for coco frío obscured the $35 option. Verified the new Coco grande $45 from `town/east.ts` against the two sizes in x16-cocos:16.
+- **Tortilla shop.** The street ad omitted La from the calendar sponsor. Rechecked Tortillería La Lupita in `town/patina.ts` alongside the calendar in `rooms/trattoria.ts`.
 
 ## Inventory of the painted words
 
