@@ -22,7 +22,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.4 | 7 |  | Natalia's skin and linen shirt as on the photograph; the roller of light on the coral wall is missing; plants fewer |
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 7 | 03:35 | floor a little more polished; the patches of sun larger than on the photograph; lamps of the ceiling don't show in the floor as theirs do; people's hair and hands |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.4 | 7 |  | the last light has to arrive; the rugs without the photograph's thick pile; the living wall's leaves small; a small card hangs loose under the gallery (8.6, 1.4, -4.6) |
-| game karaoke | `karaoke.jpg` | review-13, review-15 | 8.3 | 7 |  | the café is cooler in colour than on the photograph; the listener sits in the middle of the picture (behind the game panel) |
+| game karaoke | `karaoke.jpg` | review-13, review-15 | 8.3 | 7 | 03:35 | the café is cooler in colour than on the photograph; the listener sits in the middle of the picture (behind the game panel) |
 | room police | `room-police.jpg` | review-14 | 8.3 | 7 | 03:25 | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
 | town station platform | `town-station.jpg` | town-4 | 8.4 | 7 | | the first pane mirrors a smeared street on phones; the bus an older one; the new light has to arrive |
 | town Las Palmas, south |  | town-4 | 8.4 | 10 |  | walls one even red high up; the bars before the first balcony shimmer on phones; no photograph to compare with (seen on the phone's tier, from the corner and across the street) |
