@@ -4,12 +4,33 @@ import * as THREE from "three";
 
 /** Lets the page breathe between two pieces of work: a picture can be drawn, a tap can be heard. */
 export const breath = () => new Promise<void>((ok) => setTimeout(ok, 0));
-let film4: THREE.WebGLRenderTarget | null = null;
+let film4: THREE.WebGLRenderTarget | null = null; /** materials whose shaders have been there once */ const known = new WeakSet<THREE.Material>();
 /** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). `share`: how far it is (0 to 1). */
 export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, share?: (k: number) => void) {
   film4 ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); const t = r.getRenderTarget(), tone = r.toneMapping, on = r.shadowMap.enabled, type = r.shadowMap.type; r.setRenderTarget(pc ? film4 : null); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   let all: THREE.Material[] = []; try { all = [...(r.compile(what, cam, scene) as unknown as Set<THREE.Material>)]; } finally { r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
   // (one after the other: they come about in the order they were asked for, and each question costs a little)
   const of = (m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; for (let i = 0, end = performance.now() + 20000; i < all.length; ) { const p = of(all[i]); if (!p || p.isReady()) { i++; continue; } if (performance.now() > end || r.getContext().isContextLost()) return; share?.(i / all.length); await new Promise((ok) => setTimeout(ok, 20)); }
-  share?.(1);
+  for (const m of all) known.add(m); share?.(1);
+}
+
+/** Materials that are in use already are going to be changed for good (`change`: what is done to each, wherever it hangs under `roots`): their shaders would be made in the middle of a picture, some twenty one after the other. This makes them beforehand, on twins, beside the page; the change itself comes when it has ended, and finds them. What comes back lets the twins go (after a few pictures). */
+export async function foresee(r: THREE.WebGLRenderer, pc: boolean, roots: THREE.Object3D[], scene: THREE.Scene, cam: THREE.Camera, change: (m: THREE.Material, o: THREE.Mesh) => void): Promise<() => void> {
+  const twins = new Map<THREE.Material, THREE.Material>(), was: [THREE.Mesh, THREE.Material][] = [], free = () => { for (const t of twins.values()) t.dispose(); }; let all: Promise<void>[] = [];
+  try {
+    for (const root of roots) root.traverse((o) => { const q = o as THREE.Mesh, m = q.material as THREE.Material | undefined; if (!m || Array.isArray(m)) return; let t = twins.get(m); if (!t) { const own = m.userData; m.userData = {}; try { t = m.clone(); } finally { m.userData = own; } t.userData = own; t.onBeforeCompile = m.onBeforeCompile; t.customProgramCacheKey = m.customProgramCacheKey; change(t, q); twins.set(m, t); } was.push([q, m]); q.material = t; });
+    all = roots.map((q) => warm(r, pc, q, scene, cam)); // (asked for at once, before anything else can draw)
+  } finally { for (const [q, m] of was) q.material = m; }
+  await Promise.all(all); return free;
+}
+
+const drawn = (o: THREE.Object3D) => { const q = o as THREE.Mesh & THREE.Points & THREE.Line; return q.isMesh || q.isPoints || q.isLine ? [q.material].flat() as THREE.Material[] : []; };
+/** Whatever is put under `root` from now on, however deep, has its shaders made at once and is drawn as soon as they are there: no picture ever waits for them. (Who mustn't be missing meanwhile is made ready with `warm` before.) What comes back ends it. */
+export function watch(r: THREE.WebGLRenderer, pc: boolean, root: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): () => void {
+  let on = true; const heard = new WeakSet<THREE.Object3D>(), hear = (o: THREE.Object3D) => { if (heard.has(o)) return; heard.add(o); o.addEventListener("childadded", come); };
+  function come(e: { child: THREE.Object3D }) {
+    if (!on) return; const held: [THREE.Object3D, number][] = []; e.child.traverse((o) => { hear(o); if (o.layers.mask && drawn(o).some((m) => m && !known.has(m))) held.push([o, o.layers.mask]); }); if (!held.length) return;
+    for (const [o] of held) o.layers.mask = 0; void warm(r, pc, e.child, scene, cam).catch(() => 0).then(() => { for (const [o, mask] of held) if (!o.layers.mask) o.layers.mask = mask; });
+  }
+  root.traverse(hear); return () => { on = false; };
 }

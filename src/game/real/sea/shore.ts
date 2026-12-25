@@ -17,7 +17,9 @@ import { Afloat } from "./afloat";
 import { Boats, SEATS, type Boat } from "./boats";
 import { makeSeafarer, type Seafarer } from "./crew";
 import { bedY, DEEP, MURK, Under } from "./under";
-import { Wet } from "./wet";
+import { FAR_OFF, glance } from "../glance";
+import { Wet, soak } from "./wet";
+export { soak };
 
 /** What the game knows of the bay. */
 export interface BayRide { id: string; kind: string; mesh: THREE.Object3D; m: { x: number; z: number; heading: number; speed: number; steer: number }; townBoat?: { tint: string; beached?: boolean }; beach?: unknown }
@@ -44,7 +46,7 @@ export class Fleet {
 export const HERE: { shore: Shore | null } = { shore: null };
 /** A boat as somebody else moves it: where it is on the sheet, how it lies and goes. */
 export interface Sailing { ride: BayRide; x: number; z: number; rotation: THREE.Euler; heading: number; speed: number; steer: number; /** what else lies in the water near it (x, z) */ floats?: THREE.Vector3[] }
-export interface ShoreHost { renderer: THREE.WebGLRenderer; scene: THREE.Scene; tier: Tier; group: THREE.Group; hero: Hero; fleet: Fleet; sea: THREE.Object3D | null; /** the light round people */ field?: Field; ground(x: number, z: number): number }
+export interface ShoreHost { renderer: THREE.WebGLRenderer; scene: THREE.Scene; tier: Tier; group: THREE.Group; hero: Hero; /** the learner's clothes know about the water already */ wet?: Wet; fleet: Fleet; sea: THREE.Object3D | null; /** the light round people */ field?: Field; ground(x: number, z: number): number }
 /** What takes longest of the bay, beforehand and by itself. */
 export async function ready(tier: Tier) { profileFor(tier); await new Promise((ok) => setTimeout(ok, 0)); }
 export class Shore {
@@ -54,10 +56,11 @@ export class Shore {
   constructor(readonly T: ShoreHost) {
     HERE.shore = this;
     const pc = T.tier === "pc"; this.fog = T.scene.fog as THREE.FogExp2; this.air = { color: this.fog.color.clone(), density: this.fog.density }; this.cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    this.water = makeSurfWater(T.renderer, T.tier, { value: this.cube.texture }, this.fog); this.water.free = true; this.spray = makeSpray(T.tier, this.water); this.who = makeSeafarer(T.hero); T.group.traverse((o) => { if (o.name === "real-seafloor" || o.name === "real-deep") this.hidden.push(o); if (o.name === "real-offing" || o.name === "real-far") this.afar.push(o); /* (sails, the ferry, the far coast: they would shine through the water) */ }); this.wet = new Wet(T.hero.root, this.hidden, this.water.uniforms.uSunC.value as THREE.Vector3); this.under = new Under(T.tier, this.water.uniforms.tFoam as { value: THREE.Texture }, this.water.uniforms.uT as { value: number }); this.water.shade(T.hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
+    this.water = makeSurfWater(T.renderer, T.tier, { value: this.cube.texture }, this.fog); this.water.free = true; this.spray = makeSpray(T.tier, this.water); this.who = makeSeafarer(T.hero); T.group.traverse((o) => { if (o.name === "real-seafloor" || o.name === "real-deep") this.hidden.push(o); if (o.name === "real-offing" || o.name === "real-far") this.afar.push(o); /* (sails, the ferry, the far coast: they would shine through the water) */ }); this.wet = T.wet ?? new Wet(T.hero.root, [], this.water.uniforms.uSunC.value as THREE.Vector3); this.wet.floor(this.hidden); this.under = new Under(T.tier, this.water.uniforms.tFoam as { value: THREE.Texture }, this.water.uniforms.uT as { value: number }); this.water.shade(T.hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
     this.water.mesh.visible = this.spray.group.visible = false; T.group.add(this.water.mesh, this.spray.group, this.under.group); 
   }
-  private see() { this.looked = true; const { renderer: r, scene } = this.T, c = new THREE.CubeCamera(0.3, 700, this.cube), tone = r.toneMapping, t = r.getRenderTarget(), hid = [this.water.mesh, this.spray.group, this.T.hero.root, ...(this.T.sea ? [this.T.sea] : [])].map((o) => [o, o.visible] as const); c.position.set(3, 1.4, -86); r.toneMapping = THREE.NoToneMapping; for (const [o] of hid) o.visible = false; scene.add(c); c.update(r, scene); scene.remove(c); for (const [o, v] of hid) o.visible = v; r.toneMapping = tone; r.setRenderTarget(t); }
+  private see() { this.looked = true; const { renderer: r, scene } = this.T, c = new THREE.CubeCamera(0.3, 700, this.cube), tone = r.toneMapping, t = r.getRenderTarget(), hid = [this.water.mesh, this.spray.group, this.T.hero.root, ...(this.T.sea ? [this.T.sea] : [])].map((o) => [o, o.visible] as const); c.position.set(3, 1.4, -86); r.toneMapping = THREE.NoToneMapping; for (const [o] of hid) o.visible = false; scene.add(c); if (this.T.tier === "pc") c.update(r, scene); else glance(r, scene, c, FAR_OFF, 1); /* (a phone would need every shader of the town once more for this one picture: it stood still for seconds) */ scene.remove(c); for (const [o, v] of hid) o.visible = v; r.toneMapping = tone; r.setRenderTarget(t); }
+  /** what comes into sight only when one is at the water */ get parts(): THREE.Object3D[] { return [this.water.mesh, this.spray.group, this.under.group]; }
   show(on: boolean) { if (on && !this.looked) this.see(); this.on = on; this.water.mesh.visible = this.spray.group.visible = on; this.wet.deep(on); if (this.T.sea) this.T.sea.visible = !on; if (!on) this.surface(); }
   private surface() { if (!this.below) return; this.below = false; this.under.group.visible = false; for (const o of [...this.hidden, ...this.afar]) o.visible = true; this.fog.color.copy(this.air.color); this.fog.density = this.air.density; this.water.uniforms.fogDensity.value = this.air.density; }
   /** the learner goes elsewhere: nothing of theirs stays with this one */

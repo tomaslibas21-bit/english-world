@@ -20,6 +20,8 @@ function plain(m: THREE.Material, g: THREE.BufferGeometry, sun: number): THREE.S
         vec3 n = normalize(gl_FrontFacing ? vN : -vN), l = texture2D(uLight, vL).rgb, li = uK.y > 0. ? l * l * uK.y : mix(vec3(.98, .84, .62), vec3(.76, 1.09, 1.82), n.y * .5 + .5); float s = max(0., dot(n, uSun)) * uS; if (s > 0.) { vec3 c = (uFarM * vec4(vW + n * .2, 1.)).xyz; if (min(c.x, c.y) > 0. && max(c.x, max(c.y, c.z)) < 1.) s *= texture(uFar, vec3(c.xy, c.z - .002)); }
         gl_FragColor = vec4(a * .31831 * (li + uSunC * s), 1.); }` }); o.name = "real-glance"; return o;
 }
+/** What a look round from the sea leaves as it is: the sky, the hills behind the town, the sails out there. */
+export const FAR_OFF = (o: THREE.Object3D) => /^real-(sky|offing|far-jungle|far-land)$/.test(o.name);
 /** Fills the cube of `eye` with what is in `scene`. `leave`: is this thing in it as it is (its own drawing)? Whatever is neither plain nor left is left out. `sun`: 1 where the town's far shade knows about it. */
 export function glance(r: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.CubeCamera, leave: (o: THREE.Mesh) => boolean, sun = 0) {
   const was: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [], hid: THREE.Object3D[] = [], made = new Map<string, THREE.ShaderMaterial>();

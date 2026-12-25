@@ -1,0 +1,11 @@
+// A browser that has never seen the game, as far as its shaders go: every one gets a uniform with a name of its own, so nothing fits that the browser or the
+// graphics card's driver have kept from an earlier start.   await cold(page) before the page is opened (the list that is made behind the title page gets the same name)
+import zlib from "node:zlib";
+export async function cold(p) {
+  const z = "zz" + Math.floor(Math.random() * 1e8), named = (t) => { const frag = /pc_fragColor/.test(t), i = t.lastIndexOf("}"), m = t.search(/void\s+main\s*\(/); return m > 0 && (frag || /gl_Position/.test(t)) ? t.slice(0, m) + "uniform highp float " + z + ";\n" + t.slice(m, i) + (frag ? "pc_fragColor.a += " : "gl_Position.x += ") + z + " * 1e-9;" + t.slice(i) : t; };
+  await p.addInitScript((z) => { const P = WebGL2RenderingContext.prototype, own = P.shaderSource; P.shaderSource = function (sh, t) { if (this.canvas.width > 8) { const frag = /pc_fragColor/.test(t), i = t.lastIndexOf("}"), m = t.search(/void\s+main\s*\(/); if (m > 0 && (frag || /gl_Position/.test(t))) t = t.slice(0, m) + "uniform highp float " + z + ";\n" + t.slice(m, i) + (frag ? "pc_fragColor.a += " : "gl_Position.x += ") + z + " * 1e-9;" + t.slice(i); } return own.call(this, sh, t); }; }, z);
+  await p.route(/real\/shaders(-\w+)?\.bin/, async (r) => {
+    const got = await r.fetch(), b = await got.body(); if (b[0] !== 0x1f) return r.fulfill({ status: 404, body: "" }); /* (no list in this version) */ const o = JSON.parse(zlib.gunzipSync(b)), L = o.L.split("\n"), whole = (q) => { const l = []; let i = 0; for (let j = 0; j < q.length; j += 2) { i += q[j]; for (let n = q[j + 1]; n > 0; n--) l.push(L[i++]); } return l.join("\n"); }, N = new Map(), of = (t) => t.split("\n").map((l) => { let i = N.get(l); if (i === undefined) N.set(l, (i = N.size)); return i; }), steps = (a) => { let next = 0; return a.flatMap((i) => { const d = i - next; next = i + 1; return [d, 1]; }); };
+    const P = o.P.map(([v, f, ...m]) => [steps(of(named(whole(v)))), steps(of(named(whole(f)))), ...m]); await r.fulfill({ body: zlib.gzipSync(JSON.stringify({ ...o, L: [...N.keys()].join("\n"), P })), headers: { "content-type": "application/octet-stream" } });
+  });
+}

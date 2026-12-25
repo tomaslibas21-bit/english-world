@@ -10,6 +10,7 @@ import type { Tier } from "../materials";
 import { makeBoards, type Deck, type Kind } from "./boards";
 import { makeSurfer, type SurferState } from "./rider";
 import { Eased, Ride } from "./ride";
+import { FAR_OFF, glance } from "../glance";
 import { WaveSound } from "./sound";
 import { makeSpray } from "./spray";
 import { makeSurfWater, type SurfWater, type Swell } from "./water";
@@ -66,7 +67,7 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
     show(on) { if (group.visible === on) return; group.visible = on; cut = true; if (!on) { roar.stop(); boards.cast(null); wasLogic = null; } },
     update(dt, surf, cam, aspect, H) {
       const L = surf.logic!, V = surf.view, S = V.spot, P = V.player, sf = P.surf!, pp = place.copy(P.root.position), tall = aspect < 1 / 1.15; if (L !== wasLogic) { wasLogic = L; cut = true; water.reset(); ride = 0; up = false; strokes = V.strokes; fallAt = -1; wet = 0; }
-      if (!looked) { looked = true; const c = new THREE.CubeCamera(0.3, 700, cube), tone = r.toneMapping, t = r.getRenderTarget(); c.position.set(S.x, 1.3, S.z - 6); r.toneMapping = THREE.NoToneMapping; const hid = [water.mesh, spray.group, hero.root, coach.root, cb, leash.mesh, leash2.mesh].map((o) => [o, o.visible] as const); for (const [o] of hid) o.visible = false; T.scene.add(c); c.update(r, T.scene); T.scene.remove(c); for (const [o, on] of hid) o.visible = on; r.toneMapping = tone; r.setRenderTarget(t); }
+      if (!looked) { looked = true; const c = new THREE.CubeCamera(0.3, 700, cube), tone = r.toneMapping, t = r.getRenderTarget(); c.position.set(S.x, 1.3, S.z - 6); r.toneMapping = THREE.NoToneMapping; const hid = [water.mesh, spray.group, hero.root, coach.root, cb, leash.mesh, leash2.mesh].map((o) => [o, o.visible] as const); for (const [o] of hid) o.visible = false; T.scene.add(c); if (pc) c.update(r, T.scene); else glance(r, T.scene, c, FAR_OFF, 1); T.scene.remove(c); for (const [o, on] of hid) o.visible = on; r.toneMapping = tone; r.setRenderTarget(t); }
       if (!rack) { rack = boards.rack(S, T.ground); group.add(rack); }
       time += dt; const onBeach = L.phase === "intro" || L.phase === "board" || (L.phase === "over" && L.pose !== "walk"), demo = surf.demonstrating;
       // (stepping off takes the rules half a second; seen, it takes a good one: the learner's next talk has begun by then)

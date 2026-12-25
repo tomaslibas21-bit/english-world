@@ -28,7 +28,7 @@ export async function cenoteLife(h: WestHost, look: Look): Promise<Life> {
   const g = new THREE.Group(); if (!rock || !piece || !kit) return { group: g };
   const water = new Water(h.renderer, h.tier, h.sun), mats = materials(look);
   g.add(rockMeshes(kit, piece, rock, mats("w-kaan"), 2048), water.mesh, boards(h.tier));
-  const R = rock, alive = makeAlive(h.tier), swim = new Swim(water); g.add(alive.group); return { group: g, bathe: (hero, dt, p, f, s, c, px) => swim.step(hero, dt, p, f, s, c, px), film: (...a) => swim.film(...a), grow: (B, r) => growWild(B, r, R), update(dt, cam, me) { POOL.uPT.value += dt; void cam; let top: THREE.Object3D = g; while (top.parent) top = top.parent; const near = Math.hypot(me.x - CEN.x, me.z - CEN.z); if ((top as THREE.Scene).isScene) water.look(top, near, alive.hide, still()); alive.update(dt, me, water); }, dispose() { swim.dispose(); water.dispose(); alive.dispose(); } };
+  const R = rock, alive = makeAlive(h.tier), swim = new Swim(water, h.renderer, h.tier === "pc"); g.add(alive.group); return { group: g, bathe: (hero, dt, p, f, s, c, px) => swim.step(hero, dt, p, f, s, c, px), film: (...a) => swim.film(...a), grow: (B, r) => growWild(B, r, R), update(dt, cam, me) { POOL.uPT.value += dt; void cam; let top: THREE.Object3D = g; while (top.parent) top = top.parent; const near = Math.hypot(me.x - CEN.x, me.z - CEN.z); if ((top as THREE.Scene).isScene) water.look(top, near, alive.hide, still()); alive.update(dt, me, water); }, dispose() { swim.dispose(); water.dispose(); alive.dispose(); } };
 }
 /** (for the tools' pictures: all six sides of the mirror at once) */
 const still = () => !!(globalThis as { STILL?: boolean }).STILL;
