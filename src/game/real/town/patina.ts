@@ -45,7 +45,7 @@ const GLSL = `varying vec2 q; varying vec2 s; varying vec4 k; varying vec3 t; va
   float no(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + vec2(1., 1.)), f.x), f.y); }
   float ln(float d, float r, float a){ return (1. - smoothstep(r, r + a, abs(d))) * min(1., r / a * 1.6); } // (a thin line never gets thinner than a point of the picture: it gets fainter)
   void main(){
-    float d = distance(w, cameraPosition), sd = k.y, m = 0.; int n = int(k.x + .5); vec2 e = q + sd * 3.7; vec3 c = vec3(1.); float px = max(length(fwidth(q)), 1e-4);
+    float d = distance(w, cameraPosition), sd = floor(k.y * 64. + .5) / 64., /* (rounded: across a large sheet the number arrives a hair different from point to point, and the noise made stripes and broken cracks of that) */ m = 0.; int n = int(k.x + .5); vec2 e = q + sd * 3.7; vec3 c = vec3(1.); float px = max(length(fwidth(q)), 1e-4);
     float go = n == 0 || n == 11 ? 1. - smoothstep(90., 190., d) : n == 7 || n == 10 ? 1. - smoothstep(45., 110., d) : 1. - smoothstep(32., 62., d); if (go <= 0.) discard;
     if (n == 0) { float hi = q.y / s.y, big = no(e * .31) * .6 + no(e * .83 + 9.) * .4;
       c *= 1. + (big - .5) * .11; // the paint of different years
