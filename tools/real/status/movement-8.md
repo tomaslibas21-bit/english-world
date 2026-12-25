@@ -81,6 +81,14 @@ After a stop the weight goes over from the front foot to the one behind within a
 
 **23. No stiff leg behind them** (25 Dec, 9:40): counted over many steps of the steady run, in more than half of them the leg that had pushed stayed straight for three pictures and swung up behind to 40 or 46 degrees, in the others it folded at once. The rule for a foot that has stood longer than its step was also taken when the toe-off just fell between two pictures: the foot was held where it was for one picture more. Now 17 to 26 degrees and a knee of 25 to 40 in every step. And a foot no longer lets go before its time when the leg gets short: its heel comes up instead (`onToes`).
 
+**24. The three gaits built anew: fewer, longer steps** (25 Dec, 10:20; review-32 points 1 and 4; `hero-run.ts`). Steps a minute at 4.4 / 6.0 / 7.4 m/s: him 195 / 226 / 245 -> 170 / 188 / 210, her 200 / 234 / 253 -> 177 / 196 / 218; a step at a full run 1.81 -> 2.11 m and 1.75 -> 2.04 m. The recorded runners we have (CMU 09, 16, 127, 102) run at 2.7 to 4.8 m/s: 150 at 2.8, 160 at 3.6, 180 to 185 at 4.4, 187 at 4.8; nobody there runs steadily at 6 or 7.4.
+- On the ground 185 / 140 / 117 ms (him, before 170 / 127 / 107) and 165 / 127 / 105 (her): longer the legs don't reach, with the knee still bent by 17 to 23 degrees as they leave. So they are in the air for 170 to 180 ms, a little more than the 110 to 150 asked for. (5 cm more reach would give 7 to 14 ms.)
+- What follows from it by itself, because the hips sink and fly as weight asks: the knee under the hips 36 -> 44 degrees, hips up and down 6.5 to 8.4 cm (before 4.5 to 6).
+- Landing: the foot is at most 27 to 33 cm ahead of the hips (before 27 to 43), then sweeps back and is at three quarters of the ground's speed as it touches (`sweep`; before it dropped the last centimetres from above), 19 to 22 cm ahead, knee 20 to 24 degrees.
+- The back now turns about its own leaning line, not about an upright one: neck and head went from side to side by 10 to 15 cm with every two steps, now 5 to 6.5. The hips' way to the side is a third less.
+- Setting off: steps of 65, 121, 149, 184 and 197 cm (`QUICK` for the new rate, eased from step to step); each foot knows which step it is on (`nth`), so its height doesn't jump.
+- Stops, turns, leaps, step sounds, the camera's sway and the hair take their time from the feet (`down`, `phase`) or from the head: nothing there had the old numbers. Checked: `begins`, `glide`, `stops`, `rounds`, `jumps`, `takeoffs`, `stay`, tests.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.

@@ -15,31 +15,31 @@ const PEL = 0, S1 = 1, S2 = 2, S3 = 3, NECK = 4, HEAD = 5, CLA = 6, UP = 7, LOW 
 export interface Gait {
   /** metres a second, steps a minute, how long a foot stands (s) */ v: number; steps: number; stand: number;
   /** the trunk forward in all, of it in the back; the hips' turn to each side and how far their free side drops; the chest's turn */ lean: number; waist: number; hips: number; drop: number; chest: number;
-  /** landing: the knee's bend, the ankle before the hips, the sole's tip above level; the sole when it leaves */ knee: number; ahead: number; sole: number; off: number;
+  /** landing: the knee's bend, the ankle before the hips, the sole's tip above level; the sole when it leaves; how long before it lands the foot begins to sweep back (s) */ knee: number; ahead: number; sole: number; off: number; sweep: number;
   /** (worked out so that a foot comes down in one way, 8 cm and more over the ground in mid swing, onto a knee bent by 15 degrees and more, not far ahead of the hips) the leg on its way (share of the way from leaving to landing, degrees): thigh forward of upright, knee's bend, the foot against the shin (up is more) */ thigh: P2; bend: P2; foot: P2;
   /** the upper arm most forward and back; the elbow's inside angle in front and behind; how far the arm is out from the body in front and behind, the forearm turned in in front and behind; how late the forearm is (s) */ fore: number; back: number; elbow: [number, number]; out: [number, number]; turn: [number, number]; late: number; /** how much sooner the arm is foremost than in the middle of the step (s), so that it goes with the other knee */ arm: number;
   /** the shoulder blade's way forward */ blade: number; /** between the two lines the feet run on; how far out of its line the free foot goes past the other one (- inwards) */ apart: number; pass: number; /** how far the hips go over to the leg that stands (to each side) */ sway: number;
 }
 const MAN: Gait[] = [
-  { v: 4.4, steps: 195, stand: 0.170, lean: 8.5, waist: 3, hips: 6, drop: 3, chest: 12.5, knee: 15, ahead: 0.170, sole: 9, off: 49, sway: 0.030,
-    thigh: [[0.2, -14], [0.42, 14], [0.64, 43], [0.8, 36], [0.92, 30]], bend: [[0.18, 60], [0.42, 106], [0.58, 97.5], [0.78, 44.5], [0.92, 26]], foot: [[0.16, -24], [0.45, -8], [0.75, 4.5], [0.93, -1.5]],
+  { v: 4.4, steps: 170, stand: 0.185, lean: 8.5, waist: 3, hips: 6, drop: 3.5, chest: 12.5, knee: 19, ahead: 0.205, sole: 9, off: 52, sweep: 0.09, sway: 0.020,
+    thigh: [[0.2, -14], [0.42, 12], [0.62, 40], [0.74, 40], [0.84, 35]], bend: [[0.18, 60], [0.42, 104], [0.58, 97], [0.74, 64], [0.84, 42]], foot: [[0.16, -24], [0.45, -8], [0.75, 4.5], [0.84, 3]],
     fore: 20, back: 31, elbow: [94, 111], out: [12, 16], turn: [16, 14], late: 0.034, arm: 0.04, blade: 5, apart: 0.150, pass: 0.008 },
-  { v: 6.0, steps: 226, stand: 0.127, lean: 11.5, waist: 3.5, hips: 7.5, drop: 3, chest: 14.5, knee: 17, ahead: 0.183, sole: 4, off: 55, sway: 0.027,
-    thigh: [[0.18, -15], [0.4, 20], [0.62, 53], [0.76, 47], [0.9, 36]], bend: [[0.17, 73], [0.4, 118.5], [0.56, 106], [0.77, 50], [0.92, 26]], foot: [[0.16, -26], [0.45, -9], [0.75, 1], [0.93, -6]],
+  { v: 6.0, steps: 188, stand: 0.140, lean: 11.5, waist: 3.5, hips: 7.5, drop: 3.5, chest: 14, knee: 21, ahead: 0.215, sole: 4, off: 56, sweep: 0.085, sway: 0.018,
+    thigh: [[0.18, -15], [0.4, 18], [0.61, 51], [0.73, 50], [0.84, 42]], bend: [[0.17, 73], [0.4, 116], [0.56, 108], [0.73, 72], [0.84, 48]], foot: [[0.16, -26], [0.45, -9], [0.75, 1], [0.84, 0]],
     fore: 30, back: 43, elbow: [91, 110], out: [12, 16], turn: [17, 14], late: 0.034, arm: 0.032, blade: 7, apart: 0.144, pass: 0.008 },
-  { v: 7.4, steps: 245, stand: 0.107, lean: 14.5, waist: 4, hips: 9, drop: 3, chest: 16, knee: 19, ahead: 0.198, sole: -2, off: 59, sway: 0.024,
-    thigh: [[0.16, -14], [0.38, 28], [0.58, 65], [0.72, 64], [0.88, 44.5]], bend: [[0.18, 76], [0.4, 126], [0.56, 120], [0.77, 62], [0.92, 26]], foot: [[0.15, -26], [0.45, -7], [0.75, 0], [0.93, -10]],
+  { v: 7.4, steps: 210, stand: 0.117, lean: 14.5, waist: 4, hips: 9, drop: 3.5, chest: 15.5, knee: 23, ahead: 0.225, sole: -2, off: 60, sweep: 0.08, sway: 0.016,
+    thigh: [[0.16, -14], [0.38, 26], [0.58, 64], [0.71, 62], [0.84, 47]], bend: [[0.18, 76], [0.4, 125], [0.56, 121], [0.72, 82], [0.84, 52]], foot: [[0.15, -26], [0.45, -7], [0.75, 0], [0.84, -3]],
     fore: 41, back: 56, elbow: [86, 107], out: [12, 15], turn: [18, 16], late: 0.034, arm: 0.027, blade: 9, apart: 0.135, pass: 0.008 },
 ];
 const WOMAN: Gait[] = [
-  { v: 4.4, steps: 200, stand: 0.158, lean: 9, waist: 2.5, hips: 5, drop: 3.2, chest: 13.5, knee: 15, ahead: 0.162, sole: 7, off: 50, sway: 0.028,
-    thigh: [[0.2, -14], [0.42, 12], [0.64, 44], [0.8, 35], [0.92, 31.5]], bend: [[0.18, 58], [0.43, 100], [0.6, 91], [0.79, 40.5], [0.92, 27.5]], foot: [[0.16, -24], [0.45, -11.5], [0.75, 6.5], [0.93, -3]],
+  { v: 4.4, steps: 177, stand: 0.165, lean: 9, waist: 2.5, hips: 5, drop: 3.6, chest: 13, knee: 19, ahead: 0.195, sole: 7, off: 52, sweep: 0.088, sway: 0.019,
+    thigh: [[0.2, -14], [0.42, 11], [0.62, 41], [0.74, 41], [0.84, 36]], bend: [[0.18, 58], [0.43, 99], [0.59, 92], [0.75, 62], [0.84, 43]], foot: [[0.16, -24], [0.45, -11.5], [0.75, 6.5], [0.84, 3]],
     fore: 19, back: 28, elbow: [86, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.044, blade: 4, apart: 0.106, pass: -0.016 },
-  { v: 6.0, steps: 234, stand: 0.117, lean: 11, waist: 3, hips: 6, drop: 3.2, chest: 16, knee: 17, ahead: 0.175, sole: 3, off: 56, sway: 0.025,
-    thigh: [[0.18, -15], [0.4, 18], [0.62, 53], [0.77, 48], [0.9, 37]], bend: [[0.17, 72], [0.41, 116], [0.58, 105], [0.78, 51.5], [0.92, 27]], foot: [[0.16, -26], [0.45, -12], [0.75, 0.5], [0.93, -7.5]],
+  { v: 6.0, steps: 196, stand: 0.127, lean: 11, waist: 3, hips: 6, drop: 3.6, chest: 15, knee: 21, ahead: 0.205, sole: 3, off: 57, sweep: 0.083, sway: 0.017,
+    thigh: [[0.18, -15], [0.4, 17], [0.62, 52], [0.74, 51], [0.84, 43]], bend: [[0.17, 72], [0.41, 115], [0.57, 107], [0.74, 72], [0.84, 49]], foot: [[0.16, -26], [0.45, -12], [0.75, 0.5], [0.84, -2]],
     fore: 29, back: 40, elbow: [82, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.022, blade: 6, apart: 0.101, pass: -0.016 },
-  { v: 7.4, steps: 253, stand: 0.099, lean: 13.5, waist: 3.5, hips: 7, drop: 3, chest: 18, knee: 19, ahead: 0.190, sole: -3, off: 60, sway: 0.022,
-    thigh: [[0.16, -15], [0.38, 26], [0.58, 60.5], [0.73, 61.5], [0.88, 43]], bend: [[0.18, 76], [0.41, 124], [0.57, 118], [0.78, 59], [0.92, 26]], foot: [[0.15, -28], [0.45, -10.5], [0.75, -2.5], [0.93, -11.5]],
+  { v: 7.4, steps: 218, stand: 0.105, lean: 13.5, waist: 3.5, hips: 7, drop: 3.4, chest: 16.5, knee: 23, ahead: 0.215, sole: -3, off: 61, sweep: 0.078, sway: 0.015,
+    thigh: [[0.16, -15], [0.38, 25], [0.58, 61], [0.72, 61], [0.84, 47]], bend: [[0.18, 76], [0.41, 124], [0.57, 119], [0.73, 82], [0.84, 53]], foot: [[0.15, -28], [0.45, -10.5], [0.75, -2.5], [0.84, -5]],
     fore: 39, back: 53, elbow: [79, 102], out: [10, 10], turn: [16, 14], late: 0.032, arm: 0.009, blade: 8, apart: 0.095, pass: -0.016 },
 ];
 export const gaits = (man: boolean) => (man ? MAN : WOMAN);
@@ -52,7 +52,8 @@ function through(p: P2, d0: number, d1: number) {
 }
 /** the turn that lays a bone resting along `rest` (its hinge along `r0`) along `now` with its hinge along `h` */
 function lay(rest: V3, now: V3, h: V3, r0 = V(1, 0, 0)) { const r = rest.clone().normalize(), rx = r0.clone().addScaledVector(r, -r0.dot(r)).normalize(), e = now.clone().normalize(), hx = h.clone().addScaledVector(e, -h.dot(e)).normalize(), A = new THREE.Matrix4().makeBasis(e, hx, e.clone().cross(hx)), B = new THREE.Matrix4().makeBasis(r, rx, r.clone().cross(rx)).transpose(); return Q().setFromRotationMatrix(A.multiply(B)); }
-const about = (x: number, y: number, z: number) => Q().setFromEuler(new THREE.Euler(x, y, z, "YXZ"));
+/** forward, turned, to the side: turned about the back's own line, which leans forward (about an upright line, neck and head would swing from side to side with every turn of the chest) */
+const about = (x: number, y: number, z: number) => Q().setFromEuler(new THREE.Euler(x, y, z, "XYZ"));
 
 /** The parts of a foot that touch the ground, from its ankle (heel, ball) and from the ball's joint (end of the flat, tip). */
 export interface Sole { heel: V3; ball: V3; flat: V3; tip: V3 }
@@ -71,11 +72,13 @@ export function makeRun(J: V3[], rest: V3[], parents: number[], soles: Sole[], g
   const angles = (p: number, a: V3) => { const h = hipAt(p, height(p)), y = h.y - a.y, z = a.z - h.z, L = clamp(Math.hypot(y, z), 0.2, (l1 + l2) * 0.9992), kn = Math.acos(clamp((L * L - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), th = Math.atan2(z, y) + Math.acos(clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1)); return [th / RAD, kn / RAD]; };
   // ---- the leg on its way: from how it left to how it lands, without a jump in place or speed
   const an = (i: number) => angles((i / K) * len, track[i].a), a0 = an(0), a1 = an(1), z0 = an(K - 1), z1 = an(K), per = (K * (1 - len)) / len, way = (pt: P2, c: number) => through([[0, z1[c]], ...pt, [1, a0[c]]], (z1[c] - z0[c]) * per * 0.8, (a1[c] - a0[c]) * per * 0.85), thigh = way(g.thigh, 0), bend = way(g.bend, 1), shin = (a: number[]) => a[0] - a[1], fl = through([[0, -g.off - shin(z1)], ...g.foot, [1, g.sole - shin(a0)]], -60, 0);
+  /* (the last moment before it lands it sweeps back, nearly as fast as the ground goes by) */ const swing = (1 - len) * T, u0 = 1 - g.sweep / swing;
   const legAt = (p: number) => { const x = frac(p), h = hipAt(x, height(x)); if (x < len) { const f = (x / len) * K, i = Math.min(K - 1, Math.floor(f)), w = f - i, A = track[i], B = track[i + 1]; return { h, a: A.a.clone().lerp(B.a, w), F: A.F.clone().slerp(B.F, w), toe: mix(A.toe, B.toe, w) }; }
-    const u = (x - len) / (1 - len), th = thigh(u) * RAD, kn = bend(u) * RAD, s = th - kn, a = V(0, h.y - l1 * Math.cos(th) - l2 * Math.cos(s), h.z + l1 * Math.sin(th) + l2 * Math.sin(s)), e = u * u * (3 - 2 * u); a.x = mix(track[K].a.x, track[0].a.x, e) + g.pass * Math.sin(Math.PI * u) ** 2; /* (the free foot goes past straight: further out one sees the folded leg's heel swing out at every step, from in front and a little beside them) */
-    // (what little the plane's sums are off at both ends)
-    const off = (p2: number, d: number[], b: V3) => { const g2 = hipAt(p2, height(p2)), t = d[0] * RAD, k = t - d[1] * RAD; return V(0, b.y - (g2.y - l1 * Math.cos(t) - l2 * Math.cos(k)), b.z - (g2.z + l1 * Math.sin(t) + l2 * Math.sin(k))); }; a.addScaledVector(off(len - 1e-6, z1, track[K].a), 1 - e).addScaledVector(off(0, a0, track[0].a), e);
-    const deg = s / RAD + fl(u), F = foot(deg, -own + 0.09), toe = 30 * Math.max(0, 1 - u / 0.16); const lo = Math.min(...pts(F, toe).map((v) => v.y)) + a.y, need = 0.014 * Math.sin(Math.PI * clamp(u, 0, 1)) - lo; if (need > 0) a.y += need; return { h, a, F, toe }; };
+    const free = (u: number) => { const x = len + u * (1 - len), h = hipAt(x, height(x)), th = thigh(u) * RAD, s = th - bend(u) * RAD, a = V(0, h.y - l1 * Math.cos(th) - l2 * Math.cos(s), h.z + l1 * Math.sin(th) + l2 * Math.sin(s)), e = u * u * (3 - 2 * u); a.x = mix(track[K].a.x, track[0].a.x, e) + g.pass * Math.sin(Math.PI * u) ** 2; /* (the free foot goes past straight: further out one sees the folded leg's heel swing out at every step, from in front and a little beside them) */
+      // (what little the plane's sums are off as it leaves)
+      const g2 = hipAt(len - 1e-6, height(len - 1e-6)), t = z1[0] * RAD, k = t - z1[1] * RAD, b = track[K].a; a.y += (b.y - (g2.y - l1 * Math.cos(t) - l2 * Math.cos(k))) * (1 - e); a.z += (b.z - (g2.z + l1 * Math.sin(t) + l2 * Math.sin(k))) * (1 - e); return { a, deg: s / RAD + fl(u) }; };
+    const u = (x - len) / (1 - len); let { a, deg } = free(u); if (u > u0) { const d = 1e-3, A = free(u0), B = free(u0 - d), q = g.sweep, w = d * swing, v = (u - u0) / (1 - u0), v2 = v * v, v3 = v2 * v, h0 = 2 * v3 - 3 * v2 + 1, h1 = v3 - 2 * v2 + v, h2 = 3 * v2 - 2 * v3, h3 = v3 - v2, C = track[0].a; a = A.a.clone().multiplyScalar(h0).addScaledVector(A.a.clone().sub(B.a), (h1 * q) / w).addScaledVector(C, h2).add(V(0, -1.1, -0.9 * g.v).multiplyScalar(h3 * q)); deg = A.deg * h0 + ((A.deg - B.deg) / w) * q * h1 + g.sole * h2; }
+    const F = foot(deg, -own + 0.09), toe = 30 * Math.max(0, 1 - u / 0.16); const lo = Math.min(...pts(F, toe).map((v) => v.y)) + a.y, need = 0.014 * Math.sin(Math.PI * clamp(u, 0, 1)) - lo; if (need > 0) a.y += need; return { h, a, F, toe }; };
   // ---- the arms: against the legs; the forearm swings on when the upper arm has turned round already
   const AT = 0.5 + LEAD + 0.02 - sec(g.arm), armAt = (p: number) => { const c = wave(p, AT), c2 = wave(p, AT + sec(g.late)), f = 0.5 + 0.5 * c, f2 = 0.5 + 0.5 * c2, th = mix(-g.back, g.fore, f) * RAD, out = mix(g.out[1], g.out[0], f) * RAD, el = (180 - mix(g.elbow[1], g.elbow[0], f2 ** 0.9)) * RAD, inn = mix(g.turn[1], g.turn[0], f2) * RAD; return { c, c2, th, out, el, inn }; };
   for (let i = 0; i < N; i++) {
