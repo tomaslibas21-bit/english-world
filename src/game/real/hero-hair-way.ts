@@ -38,7 +38,7 @@ export class Fall {
   private whorl: V3; /** where hair from all over each side of the head gets to at the ears' height, in order (round from the front) */ private at0: [number[], number[]] = [[], []];
   constructor(private C: V3, private EY: number, private dome: Dome, private torso: Shell) { const e = V(0.011, 0.080, -0.026).normalize(); this.whorl = e.multiplyScalar(dome.at(e.x, e.y, e.z)).add(C); }
   /** the parting shows only in front; from there on hair runs back along the top of the head and lies over it (0 to 1) */
-  private over_(p: V3) { const z = p.z - this.C.z; return ss(0.030, 0.007, Math.abs(p.x - parting(z))) * ss(0.074, 0.050, z) * ss(0.060, 0.080, p.y - this.EY); }
+  private over_(p: V3) { const z = p.z - this.C.z; return ss(0.030, 0.007, Math.abs(p.x - parting(z))) * ss(0.060, 0.036, z) * ss(0.060, 0.080, p.y - this.EY); }
   /** the way hair runs at a place on the head (`n`: out) */
   dir(p: V3, side: number, n: V3, o: V3): V3 {
     const y = (p.y - this.EY) * 1000, z = p.z - this.C.z, zz = z * 1000; let i = 1, j = 1; while (i < 9 && y < ROWS[i]) i++; while (j < 10 && zz < DEEP[j]) j++;
