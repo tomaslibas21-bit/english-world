@@ -9,7 +9,7 @@ how long a room took, and every moment in which the old look was drawn. Between 
 
 ## What came out
 - All 66 situations can be played to their end (x03 and x04 only from the list of situations, see below). Every answer was understood, nobody was twice at the end, no moment of the old look was left.
-- **Second round** (as the woman, with the branch of 25 December 0:00 to 1:45), 14 situations: airport, Hilos, coconuts (without pictures), bus stop, filling station, lotería, interview, meeting, Doña Queta, Paola, taxi stand, surf school, pool, the dentist's call: all to their end, no moment of the old look. One message of the graphics at the pool ("program not valid"), once; nothing to be seen of it.
+- **Second round** (as the woman, with the branch of 25 December 0:00 to 1:45), 14 situations: airport, Hilos, coconuts (without pictures), bus stop, filling station, lotería, interview, meeting, Doña Queta, Paola, taxi stand, surf school, pool, the dentist's call: all to their end, no moment of the old look. At the pool the learner had no face: mended (below).
 - **Style off, played** (25 December 2:00, computer, man): bus stop, café, interview and Paola on the square, to their end in this branch and in the live game (`spanish-edition`),
   picture beside picture: the same, but for people who sway. (Paola: over the left or the right shoulder by chance, in both games: 11 of 22 starts here, 14 of 22 there.)
 - With the style off nothing has changed: every change outside `src/game/real/` was read against the live branch (`spanish-edition`). One thing was not guarded (the photo walk
@@ -23,6 +23,7 @@ how long a room took, and every moment in which the old look was drawn. Between 
 - **The snorkel tour** (`sea/tour.ts`, `real-tour.html?look=side|above|fish|both`): twelve yellow-tailed fish, two sea turtles, coral behind them, dark glass for Inés' words; Inés stands at her hut only once.
 - Rings of light dots at the edge of hair in talks (points without a colour in the blur, `stage.ts`).
 - A room whose light doesn't come is drawn in the old look, not black (`rooms/room.ts`).
+- **The learner without a face in the water** (pool; at the beach, too, whenever the sea was there before the swimwear): the skin in swimwear was copied from skin that had the water in it already, and got it twice (`dryOf` in `sea/wet.ts`). `through.mjs` says now which material is NOT DRAWN.
 - Doña Toña is sharp, not the bank behind her. Hilos opens again.
 
 ## Still open, worst first

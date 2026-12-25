@@ -2,6 +2,7 @@
 // sporty swimsuit in one piece with short surf shorts over it, in the colours of their street clothes. Head, hands and bones stay their own (hero.ts);
 // here comes the skin that their clothes hide on land, bare feet, the swimwear (tools/real/swim_wear.py cuts and drapes it),
 // wet hair (surf/wet-hair.ts), and water on all of it: a film that shines, beads, dark cloth. Nothing in hero.ts knows of it.
+import { dryOf } from "./sea/wet";
 import * as THREE from "three";
 import { drawList } from "./cast/coarse";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "./materials";
@@ -96,7 +97,7 @@ export async function makeSwimmer(renderer: THREE.WebGLRenderer, tier: Tier, her
   };
   // (no collar and no sleeves over it now: more light)
   const landAo = g0.getAttribute("aO"), swimAo = landAo.clone(); { let q = own.points("skin"), a = Float32Array.from(pack.bytes("land_ao"), (v) => v / 255) as F32; if (pc) [q, a] = refine({ n: a.length, f: own.faces("skin_f") }, [{ a: q, k: 3 }, { a, k: 1 }]).sets.map((x) => x.a as F32); const by = new Near(q, 0.012); for (let i = 0; i < P0.count; i++) { const y = P0.getY(i); if (y > EY - 0.05) continue; const [v] = by.of(P0.getX(i), y, P0.getZ(i)); if (v >= 0) swimAo.setX(i, landAo.getX(i) + (a[v] - landAo.getX(i)) * ss(EY - 0.05, EY - 0.09, y)); } }
-  const landSkin = face.material as THREE.MeshStandardMaterial, data = landSkin.userData; landSkin.userData = {}; const wetFace = landSkin.clone(); landSkin.userData = data; wetFace.onBeforeCompile = landSkin.onBeforeCompile; wetFace.customProgramCacheKey = landSkin.customProgramCacheKey; wetFace.userData = { ...data, dark: 0 }; wetSkin(wetFace, soak, EY + 0.05, man ? undefined : EY - 0.004);
+  const landSkin = face.material as THREE.MeshStandardMaterial, data = landSkin.userData; landSkin.userData = {}; const wetFace = landSkin.clone(); landSkin.userData = data; Object.assign(wetFace, dryOf(landSkin)); /* (the sea may have been at it already) */ wetFace.userData = { ...data, dark: 0 }; wetSkin(wetFace, soak, EY + 0.05, man ? undefined : EY - 0.004);
   /* (never seen: it only lets the head's and the hands' wet skin be made ready with the rest) */ const ghost = new THREE.SkinnedMesh(g0, wetFace); ghost.name = "swim-ghost"; ghost.bind(skeleton, new THREE.Matrix4()); ghost.visible = false; ghost.receiveShadow = true; hero.root.add(ghost);
   // ---- the cord in front, tied in a bow
   { const sh = cloth[names.indexOf(man ? "trunks" : "surfs")], q = sh.getAttribute("position"), si = sh.getAttribute("skinIndex"), sw = sh.getAttribute("skinWeight"); let top = -9; for (let i = 0; i < q.count; i++) if (Math.abs(q.getX(i)) < 0.012 && q.getZ(i) > 0) top = Math.max(top, q.getY(i)); const front = (x: number, y: number) => { let z = -9, at2 = 0, d = 9; for (let i = 0; i < q.count; i++) if (q.getZ(i) > 0) { const e = (q.getX(i) - x) ** 2 + (q.getY(i) - y) ** 2; if (e < d) { d = e; at2 = i; } } z = q.getZ(at2); return { z, i: at2 }; }, y0 = top - 0.016, tube = (pts: N3[], r: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((v) => V3(...v))), pc ? 26 : 10, r, pc ? 7 : 4, false), bits: THREE.BufferGeometry[] = [], on = (x: number, y: number, o = 0.003): N3 => [x, y, front(x, y).z + o], r = man ? 0.0019 : 0.0015;
