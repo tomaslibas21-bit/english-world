@@ -27,6 +27,28 @@ Pictures of six places the same (where people or late windows move, the old vers
 - Panes are numbered by lot (its place in `LOTS`), because the page's materials don't exist beside it; `byHouse` in `town/glass.ts` translates.
 - Tools that build the town in Node: `import { buildTown } from "../../src/game/real/town/build"`, no argument any more.
 
+Measured on the Mac (built, programs known), Go to the flight: phone size 10.0 s, then **7.7**; computer 14.5 s, then **10.3**; the same when one presses at once.
+
+## Step 2: the flight no longer waits for the airport (25 Dec 11:31)
+
+The start used to build the whole airport with everybody in it before the flight began, though the flight shows nothing of it. Now it is made behind the flight: `turns.ts` gives all such work together 4 ms after each
+picture, then it waits for the next one. It begins when the townspeople and the small life are there, and stands still while the flight's own nine pictures are got ready. Whoever lands or skips before the room is
+whole sees the waiting pictures until it is (`coverLook` in Game.ts), never the old look, never an empty room.
+
+| | here (no graphics card; the Mac is about 5.7 times quicker) |
+|---|---|
+| longest piece of the airport's own work during the flight | before the cuts 957 ms (all shaders in one go), 812 (what blocks the camera), 602 (meshes); now 84, a wait for one shader |
+| pictures it takes until the airport is whole | about 110 when all of it falls into the flight; the flight has some 1,200 |
+| downloads that now come after the first picture (phone) | 0.74 MB |
+
+Proof: hashes of all 26 rooms on both tiers (2,564 meshes, 13,558 arrays, what blocks the camera) and of the town: the same as before. Phone and computer: cut short at once, after a second, flown to the end: each time one stands
+in the airport in this look and the officer speaks; no error on the page.
+
+### What others have to know
+- **`breath()` is the one pause for everything that is made while one plays** (`turns.ts`, passed on by `rooms/room.ts` and `shaders/warm.ts`). It knows whether the flight is on. Please no `setTimeout(ok, 0)` of your own.
+- **Long work can be written as a generator** (`function*`, a `yield` wherever it may stop): `await bits(work())` does it bit by bit, `atOnce(work())` in one go. `Kit.making` / `Kit.build` and `Block.fill` are examples.
+- `warm` asks for shaders one shape after the other; with its last argument `true` it asks for all before it returns (`foresee` needs that).
+
 ### Decisions
 - The worker begins for everybody who has this look and the town chosen, not only for those who have been here: it costs work, but nothing to download except its code. Never where the browser says it should save data. Whoever picks the light mode ends it.
 - Once the look has come for the shapes they are its own; the title page can't stop the worker any more.
