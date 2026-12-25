@@ -9,19 +9,19 @@ import { rod, soft } from "./shapes";
 type P2 = [number, number];
 
 /** A post of old wood from the floor to the beam at `top`: foot of stone, corners rubbed, a carved head along x or z. */
-export function pillar(k: Kit, x: number, z: number, top: number, o: { wood?: RGB; s?: number; along?: "x" | "z"; stone?: RGB; head?: number } = {}) {
+export function pillar(k: Kit, x: number, z: number, top: number, o: { wood?: RGB; s?: number; along?: "x" | "z"; stone?: RGB; head?: number; /** its wood: `oak`, or `viga` (old beams without varnish) */ mat?: string } = {}) { const M = o.mat ?? "oak";
   const w = o.wood ?? mul(WOODS.parota, 0.62), s = o.s ?? 0.19, L = o.head ?? 1.15, foot = 0.34; k.at(x, 0, z, o.along === "x" ? 0 : Math.PI / 2, () => {
     k.box("granito", 0, 0, 0, s + 0.17, 0.09, s + 0.17, { tint: o.stone ?? hex("#b9ab94"), lm: 8, bevel: 0.014, skip: "b" }); k.box("granito", 0, 0.09, 0, s + 0.09, foot - 0.09, s + 0.09, { tint: mul(o.stone ?? hex("#b9ab94"), 0.94), lm: 8, bevel: 0.03, skip: "b" });
-    k.box("oak", 0, foot - 0.02, 0, s + 0.004, 0.42, s + 0.004, { tint: mul(w, 0.84), lm: 9, bevel: 0.016, skip: "b", rot: true }); k.box("oak", 0, foot, 0, s, top - 0.24 - foot, s, { tint: w, lm: 9, bevel: 0.016, skip: "bt", off: [x, z], rot: true });
+    k.box(M, 0, foot - 0.02, 0, s + 0.004, 0.42, s + 0.004, { tint: mul(w, 0.84), lm: 9, bevel: 0.016, skip: "b", rot: true }); k.box(M, 0, foot, 0, s, top - 0.24 - foot, s, { tint: w, lm: 9, bevel: 0.016, skip: "bt", off: [x, z], rot: true });
     // (the head: two boards, the lower one cut round at its ends)
-    k.box("oak", 0, top - 0.12, 0, L, 0.12, s + 0.02, { tint: mul(w, 1.05), lm: 7, bevel: 0.012, skip: "t" }); const h = 0.14, p: P2[] = [[-L * 0.36, h], [-L * 0.33, h * 0.55], [-L * 0.27, h * 0.32], [-L * 0.2, h * 0.26], [-L * 0.17, 0.0], [L * 0.17, 0.0], [L * 0.2, h * 0.26], [L * 0.27, h * 0.32], [L * 0.33, h * 0.55], [L * 0.36, h]], y = top - 0.26, e = s / 2;
-    k.poly("oak", [0, y, e], [1, 0, 0], [0, 1, 0], p, [], { tint: w, lm: 7 }); k.poly("oak", [0, y, -e], [-1, 0, 0], [0, 1, 0], p, [], { tint: w, lm: 7 }); k.grid("oak", [p.map(([a, b]): V3 => [a, y + b, -e]), p.map(([a, b]): V3 => [a, y + b, e])], { tint: mul(w, 0.9), lm: 6 });
+    k.box(M, 0, top - 0.12, 0, L, 0.12, s + 0.02, { tint: mul(w, 1.05), lm: 7, bevel: 0.012, skip: "t" }); const h = 0.14, p: P2[] = [[-L * 0.36, h], [-L * 0.33, h * 0.55], [-L * 0.27, h * 0.32], [-L * 0.2, h * 0.26], [-L * 0.17, 0.0], [L * 0.17, 0.0], [L * 0.2, h * 0.26], [L * 0.27, h * 0.32], [L * 0.33, h * 0.55], [L * 0.36, h]], y = top - 0.26, e = s / 2;
+    k.poly(M, [0, y, e], [1, 0, 0], [0, 1, 0], p, [], { tint: w, lm: 7 }); k.poly(M, [0, y, -e], [-1, 0, 0], [0, 1, 0], p, [], { tint: w, lm: 7 }); k.grid(M, [p.map(([a, b]): V3 => [a, y + b, -e]), p.map(([a, b]): V3 => [a, y + b, e])], { tint: mul(w, 0.9), lm: 6 });
     // a crack in the wood, two old nails
     k.box("rubber", s * 0.12, 1.05, s / 2 - 0.0008, 0.004, 0.62, 0.002, { tint: [0.03, 0.022, 0.015], lm: 0.6, noCast: true, pc: true }); for (const a of [1.52, 1.9]) k.box("steel", -s * 0.2, a, s / 2, 0.009, 0.009, 0.006, { tint: IRON, lm: 0.4, pc: true, noCast: true });
   });
 }
 /** A beam between two places, not quite straight, darker below. */
-export function beam(k: Kit, a: V3, b: V3, s = 0.22, wood: RGB = mul(WOODS.parota, 0.55)) { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), rot = Math.atan2(b[0] - a[0], b[2] - a[2]); k.at((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, rot, () => k.box("oak", 0, 0, 0, s * 0.86, s, L, { tint: wood, lm: 7, bevel: 0.014, skip: "", off: [a[0], a[2]] })); }
+export function beam(k: Kit, a: V3, b: V3, s = 0.22, wood: RGB = mul(WOODS.parota, 0.55), mat = "oak") { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), rot = Math.atan2(b[0] - a[0], b[2] - a[2]); k.at((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, rot, () => k.box(mat, 0, 0, 0, s * 0.86, s, L, { tint: wood, lm: 7, bevel: 0.014, skip: "", off: [a[0], a[2]] })); }
 
 /** A patch where a wall was mended or its paint has come off (in the wall's frame): `tint` its colour, `raise` how far it stands out. */
 export function mend(k: Kit, x: number, y: number, w: number, h: number, tint: RGB, seed = 1, o: { raise?: number; mat?: string } = {}) { const r = rng(seed * 131 + 7), n = 15, z = o.raise ?? 0.0016, P: P2[] = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, q = 0.78 + r() * 0.34; return [Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.75 * (w / 2) * q, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.75 * (h / 2) * q]; }); k.poly(o.mat ?? "plaster", [x, y, z], [1, 0, 0], [0, 1, 0], P, [], { tint, lm: 9, noCast: true, off: [seed * 0.37, seed * 0.71] }); }

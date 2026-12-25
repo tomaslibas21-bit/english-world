@@ -1,6 +1,7 @@
 // Draws a room of the realistic look: its shapes with their light map, the sun through its windows, the street behind them,
 // reflections, lamps, turning fans, and the light for whoever walks about in it. What is in a room is in its own file
 // (cafe.ts …); index.ts knows them all. Loaded when the learner comes near the door.
+import { Steam } from "../games/small";
 import { touches, Touches } from "../touch";
 import * as THREE from "three";
 import { loose, still } from "../squeeze";
@@ -139,6 +140,8 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   // ---- fans
   const blades = set.fans.map((f) => { const g = new THREE.Group(), q = new THREE.BoxGeometry(0.62, 0.008, 0.13).translate(0.44, 0, 0).rotateX(0), m = looseMaterial(look, { color: new THREE.Color(...f.tint), roughness: 0.5, envMapIntensity: 0.6 }, undefined, "fan"); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(q, m); b.rotation.set(0.16, (i * Math.PI) / 2, 0, "YXZ"); b.receiveShadow = true; g.add(b); } g.position.set(f.x, f.y - 0.02, f.z); g.scale.setScalar(f.s ?? 1); group.add(g); return g; });
   scene.add(group); group.updateMatrixWorld(true);
+  // ---- steam over pots (it turns to whoever looks, just before it is drawn; no part of the fixed shapes, so no light of its own)
+  const steams = (spec.steam ?? []).map(([x, y, z, W, H, thick]) => { const s = new Steam(time, W, H, [1.25, 1.14, 0.98]); s.group.position.set(x, y, z); const o = s.group.children[0]; o.onBeforeRender = (_r, _s, cam) => { s.update(cam, thick); o.updateMatrixWorld(true); o.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld); }; s.update(new THREE.PerspectiveCamera(), thick); scene.add(s.group); return s; });
   // ---- the sun, if it reaches in: its shadows are drawn once, since nothing here moves but people (they have their own)
   const dir = sunOf(spec), sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1), sh = sun.shadow, R = Math.hypot(w, d, h) / 2 + 0.6; sun.position.copy(dir).multiplyScalar(R + 4).add(new THREE.Vector3(0, h / 2, 0)); sun.target.position.set(0, h / 2, 0); sun.castShadow = true; sh.mapSize.setScalar(pc ? 4096 : 2048); Object.assign(sh.camera, { left: -R * 1.12, right: R * 1.12, top: R * 1.12, bottom: -R * 1.12, near: 0.5, far: 2 * R + 8 }); sh.bias = -0.0005; sh.normalBias = 0.02; sh.radius = pc ? 3 : 1.6; sh.autoUpdate = false; sh.needsUpdate = true; thinShadow(sh); scene.add(sun, sun.target);
   // ---- its pictures go to the graphics card one at a time, its shaders are made meanwhile
@@ -152,5 +155,5 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
     settle() { slim(group); }, enter(f) { SUN.copy(dir); if (f && F && !keep) { const u = fieldOf(f); keep = [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value]; u.uField.value = F.map; u.uFieldAt.value = F.at; u.uFieldK.value = K; u.uFieldSix.value = 1; } },
     leave(f) { SUN.copy(TOWN_SUN); if (f && keep) { const u = fieldOf(f); [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value] = keep; keep = null; } },
     update(dt) { for (const [i, b] of blades.entries()) b.rotation.y += (dt * (2.2 + i * 0.35)) / b.scale.x; },
-    dispose() { scene.remove(sun); sun.dispose(); env.dispose(); light?.dispose(); field?.dispose(); views.forEach((t) => t?.dispose()); for (const t of Object.values(sheets)) t.dispose(); look.wear?.map.dispose(); freeSurfaces(look.surfaces); stands.dispose(); group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
+    dispose() { for (const s of steams) { scene.remove(s.group); s.dispose(); } scene.remove(sun); sun.dispose(); env.dispose(); light?.dispose(); field?.dispose(); views.forEach((t) => t?.dispose()); for (const t of Object.values(sheets)) t.dispose(); look.wear?.map.dispose(); freeSurfaces(look.surfaces); stands.dispose(); group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
 }
