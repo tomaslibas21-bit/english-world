@@ -56,6 +56,8 @@ Now the figure is told so only when it has been held for 0.16 s and is slow alre
 **14. The turn once more, the end of a stop** (4:11): the outer foot comes down turned further round already, lifts its heel first and then turns on its ball by 14 to 31 degrees (before 24 to 47), its ball stays within 0.4 cm; the free leg is drawn in under them (`near1`); the first strides on the new way are quicker, so the leg that pushed is in the air for 250 to 320 ms (before 285 to 385).
 After a stop the weight goes over from the front foot to the one behind within a second (3 to 4 cm), then 1.5 to 2 cm back and over every 2 to 4 seconds.
 
+**15. Hair and breath** (4:14): the ends of her hair are held half as firmly to her back's movement as the roots (`late` in `hero-hair.ts`), so they come after it (looked at in pictures, how late was not measured). Standing, the chest and the shoulders breathe 1.5 times deeper once more: the chest turns 2.5 to 3.1 degrees (her), 1.6 to 1.7 (him) in the first two seconds after a run. The shirt's hem was left as Movement 9 made it: by its springs about 3 cm to each side and 1.5 cm up and down at a jog, a tenth of a second late.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
