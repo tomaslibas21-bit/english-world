@@ -124,4 +124,5 @@ write `done` and the time. When none of the others is free: the last line, which
 | Small games 10: karaoke: the camera comes nearer, a second gesture | `review-30.md` C | done, 25 Dec 5:16 (a third gesture, the hand on the heart; the blurred guest stands behind the words' card in the game, so he was left) |
 | Small games 11: surfing: paddle strokes, the step off the board, turns led by the shoulders | `review-30.md` D | done, 25 Dec 5:12 (strokes were there: they follow the learner's own, the film's player made none; the board drifts clear, a wider view as they get off; turns looked at and left) |
 | Small games 12: gym: feet that stay between two squats, hands clear of the shorts | `review-30.md` E | taken, 25 Dec 05:20 (the free-job chat) |
+| Driving 6: camera at the stop and getting out, braking, tyres' shade, a free place to get out (points 1 to 6, 8) | `review-31.md` | taken, 25 Dec 5:32 (first chat) |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
