@@ -12,7 +12,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.3 | 8 |  | she holds the tray before her chest instead of on the counter; her white hair is combed too evenly |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 6 |  | hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.4 | 7 |  | the machines' edges are without chips; few folds at the shoulders |
-| game hotel pool | `pool.jpg` | review-13, review-15 | 8.3 | 6 | | seen on the phone's tier only tonight; the players are small in the picture, the camera stands higher; the lawn behind is blotchy |
+| game hotel pool | `pool.jpg` | review-13, review-15 | 8.3 | 6 | 03:10 | seen on the phone's tier only tonight; the players are small in the picture, the camera stands higher; the lawn behind is blotchy |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.4 | 9 |  | the sheet hangs in more pleats than on the photograph (a new shape, needs new light); no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.3 | 6 | 03:09 | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
