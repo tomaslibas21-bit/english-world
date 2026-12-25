@@ -471,7 +471,7 @@ export const interview: SituationDef = {
   location: "office",
   npc: "brooks",
   goal: "Sėkmingai atsakyk į darbo pokalbio klausimus.",
-  intro: "„Brightline“ biuras, 9:30. Tavęs laukia personalo vadovė ponia Bruks. Tai darbo pokalbis: papasakok apie save ir savo patirtį, stiprybes, pasakyk, kodėl nori čia dirbti, ir nepamiršk pats paklausti apie darbą.",
+  intro: "„Brightline“ biuras, 9:30. Tavęs laukia personalo vadovė ponia Bruks. Tai darbo pokalbis: papasakok apie save ir savo patirtį, stiprybes, pasakyk, kodėl nori čia dirbti, ir nepamiršk paklausti apie darbą.",
   entities: { job: JOBS, field: FIELDS, strength: STRENGTHS, language: LANGUAGES },
 
   mission: [
@@ -1238,7 +1238,7 @@ export const interview: SituationDef = {
     ],
     ask_about_again: [
       t("So, | tell | me | a little | about | yourself.", "Taigi, | papasakokite | man | truputį | apie | save.", "Taigi, papasakokite truputį apie save."),
-      t("Just | tell | me | a little | about | yourself: | your | work | and | your | experience.", "Tiesiog | papasakokite | man | truputį | apie | save: | Jūsų | darbą | ir | Jūsų | patirtį.",
+      t("Just | tell | me | a little | about | yourself: | your | work | and | your | experience.", "Tiesiog | papasakokite | man | truputį | apie | save: | savo | darbą | ir | savo | patirtį.",
         "Tiesiog truputį papasakokite apie save: apie savo darbą ir patirtį."),
     ],
     ask_job_more: [
@@ -1285,8 +1285,8 @@ export const interview: SituationDef = {
     moved_ack: [t("Oh, | welcome!", "O, | sveiki atvykę!", "O, sveiki atvykę!")],
     english_good: [t("Your | English | is | very | good!", "Jūsų | anglų kalba | yra | labai | gera!", "Jūs labai gerai kalbate angliškai!")],
     what_know_help: [
-      t("Just | the | basics: | what | you | do | and | your | experience.", "Tik | — | svarbiausią: | ką | Jūs | dirbate | ir | Jūsų | patirtį.",
-        "Tik svarbiausią: kuo dirbate ir kokia Jūsų patirtis."),
+      t("Just | the | basics: | what | you | do | and | your | experience.", "Tik | — | tai, kas svarbiausia: | kuo | Jūs | dirbate | ir | kokia Jūsų | patirtis.",
+        "Tik tai, kas svarbiausia: kuo dirbate ir kokia Jūsų patirtis."),
     ],
 
     // --- why a new job ------------------------------------------------------------------------------
@@ -1322,7 +1322,7 @@ export const interview: SituationDef = {
     s_people: [t("That's | important. | You'll work | with | a | lot | of clients.", "Tai | svarbu. | Jūs dirbsite | su | — | daugeliu | klientų.", "Tai svarbu. Dirbsite su daugeliu klientų.")],
     s_organized: [t("We | love | organized | people | here!", "Mes | labai mėgstame | organizuotus | žmones | čia!", "Čia labai mėgstame organizuotus žmones!")],
     strength_help: [
-      t("For example: | are | you | organized? | Good | with | people?", "Pavyzdžiui: | ar | Jūs | {m:organizuotas|f:organizuota}? | {m:Geras|f:Gera} | su | žmonėmis?",
+      t("For example: | are | you | organized? | Good | with | people?", "Pavyzdžiui: | ar | Jūs | {m:organizuotas|f:organizuota}? | Mokate bendrauti | su | žmonėmis?",
         "Pavyzdžiui: ar Jūs {m:organizuotas|f:organizuota}? Mokate bendrauti su žmonėmis?", { flags: { 1: F_ARE_Q } }),
     ],
     not_strength_ack: [t("Okay. | And | what | are | you | good | at?", "Gerai. | O | kuo | esate | Jūs | {m:stiprus|f:stipri} | [kuo]?", "Gerai. O kuo Jūs {m:stiprus|f:stipri}?",
@@ -1344,7 +1344,7 @@ export const interview: SituationDef = {
         "Jūs labai gerai kalbate angliškai! O čia kalba tik gerės.", { flags: { 6: "“'ll” (will): the future ending of gerės carries it." } }),
     ],
     ask_improve: [
-      t("And | how | are | you | working on | that?", "O | kaip | — | Jūs | stengiatės pagerinti | tai?", "O kaip stengiatės tai pagerinti?", { flags: { 2: F_PROG } }),
+      t("And | how | are | you | working on | that?", "O | kaip | — | Jūs | stengiatės įveikti | tai?", "O kaip stengiatės tai įveikti?", { flags: { 2: F_PROG } }),
     ],
     improve_ack: [t("That's | great.", "Tai | puiku.", "Puiku."), t("Good | idea.", "Gera | mintis.", "Gera mintis.")],
     no_weak_1: [t("Ha! | Everyone | has | at least | one.", "Cha! | Kiekvienas | turi | bent | vieną.", "Cha! Kiekvienas turi bent vieną.")],
@@ -1848,7 +1848,7 @@ export const interview: SituationDef = {
   },
 
   tips: {
-    us_resume: { key: "us_resume", lt: "Suprasta! Amerikoje gyvenimo aprašymas vadinamas „résumé“ (tariama „reziumė“), o ne CV.", better: "Here's my résumé." },
+    us_resume: { key: "us_resume", lt: "Suprasta! JAV gyvenimo aprašymas dažniausiai vadinamas „résumé“ (paskutinis skiemuo tariamas kaip „May“). Santrumpa CV įprasta akademinėje aplinkoje.", better: "Here's my résumé." },
     us_vacation: { key: "us_vacation", lt: "Suprasta! Amerikoje atostogos – „vacation“ arba „paid time off“, o „holidays“ – šventinės dienos.", better: "How many vacation days do I get?" },
     us_position: { key: "us_position", lt: "Suprasta! Amerikoje dažniau sakoma „position“ arba „job opening“.", better: "I'm here about the position." },
     us_years_of: { key: "us_years_of", lt: "Suprasta! Amerikiečiai dažniau sako „ten years of experience“.", better: "I have ten years of experience." },
@@ -1864,7 +1864,7 @@ export const interview: SituationDef = {
     "how many": { reason: "lexical_expression", split: "how → kaip + many → daug gives “kaip daug”; asking a number = kiek.", minimal: "Two words." },
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “mažas”; the degree adverb “a little” = truputį.", minimal: "Two words." },
     "looking for": { reason: "lexical_expression", split: "looking → žiūrite + for → už is false; look for = ieškoti (tikėtis about a salary).", minimal: "Verb and particle." },
-    "working on": { reason: "lexical_expression", split: "working → dirbate + on → ant is false; “work on (a weakness)” = stengtis pagerinti.", minimal: "Verb and particle." },
+    "working on": { reason: "lexical_expression", split: "Translating “working” as dirbate and “on” as ant would give the wrong meaning. Here “work on a weakness” means stengtis įveikti silpnybę.", minimal: "Verb and particle." },
     "getting better": { reason: "lexical_expression", split: "getting → gaunu + better → geriau is false; get better = tobulėti.", minimal: "Two words." },
     "get better": { reason: "lexical_expression", split: "get → gauti + better → geriau is false; get better = gerėti.", minimal: "Two words." },
     "take on": { reason: "lexical_expression", split: "take → imu + on → ant is false; take on (work) = prisiimti (C-PHR).", minimal: "Verb and particle." },
@@ -1943,7 +1943,7 @@ export const interview: SituationDef = {
       expects: STRENGTH_INTENTS, suggest: [S_STRENGTH, S_STRENGTH_MORE],
       help: (c) => { c.say("strength_help"); } },
     { id: "weakness", when: qOn("weakness"), done: done("weakness"), ask: (c) => { bump(c, "weakness"); c.say("ask_weakness"); },
-      expects: ["weakness", "working_on_it", "no_weakness", "no_weakness_ctx", "not_strength"], suggest: [{ lt: "Pasakyti silpnybę (ir kaip ją tobulini)", hint: "weakness" }] },
+      expects: ["weakness", "working_on_it", "no_weakness", "no_weakness_ctx", "not_strength"], suggest: [{ lt: "Įvardyti savo silpnybę ir paaiškinti, kaip stengiesi ją įveikti", hint: "weakness" }] },
     { id: "teamwork", when: qOn("teamwork"), done: done("teamwork"), ask: (c) => { bump(c, "teamwork"); c.say("ask_teamwork"); },
       expects: ["teamwork_ans", "story_ctx", "no_team", "strength"], suggest: [{ lt: "Trumpai papasakoti apie darbą komandoje", hint: "teamwork" }],
       help: (c) => { c.say("example_help"); } },
@@ -2537,7 +2537,7 @@ function markWeakness(c: Ctx) {
     d.acked = true;
     c.say("ask_improve");
     c.expect({ id: "improve", optional: true, expects: ["working_on_it"], hints: ["improve"],
-      suggest: [{ lt: "Pasakyti, kaip tai tobulini", hint: "improve" }],
+      suggest: [{ lt: "Pasakyti, kaip stengiesi įveikti šią silpnybę", hint: "improve" }],
       on: { working_on_it: (cc) => { cc.say(cc.s.englishWeak ? "english_ack" : "improve_ack"); }, g_dontknow: (cc) => { cc.say("no_team_ack"); } } });
     return;
   }

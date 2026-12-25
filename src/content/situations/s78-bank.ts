@@ -460,8 +460,8 @@ export const bank: SituationDef = {
     ],
     welcome_town: [
       t("Welcome | to | Maple Harbor! | Would | you | like | to open | an | account | with us?",
-        "Sveiki atvykę | į | Meipl Harborą! | Ar | Jūs | norėtumėte | atsidaryti | — | sąskaitą | pas mus?",
-        "Sveiki atvykę į Meipl Harborą! Gal norėtumėte atsidaryti sąskaitą pas mus?",
+        "Sveiki atvykę | į | Maple Harborą! | Ar | Jūs | norėtumėte | atsidaryti | — | sąskaitą | pas mus?",
+        "Sveiki atvykę į Maple Harborą! Gal norėtumėte atsidaryti sąskaitą pas mus?",
         { flags: { 3: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte (linked to “like”)." } }),
     ],
 
@@ -478,7 +478,7 @@ export const bank: SituationDef = {
     ],
     ask_type_again: [
       t("So, | checking | or | savings?", "Tai | einamąją | ar | taupomąją?", "Tai einamąją ar taupomąją?"),
-      t("Which one | would | you | like?", "Kurią | — | Jūs | norėtumėte?", "Kurią norėtumėte?",
+      t("Which one | would | you | like?", "Kurios | — | Jūs | norėtumėte?", "Kurios norėtumėte?",
         { flags: { 1: "“would”: the conditional ending of norėtumėte carries it (linked to “like”)." } }),
     ],
     explain_types: [
@@ -516,7 +516,7 @@ export const bank: SituationDef = {
     ],
     ask_id_proof: [
       t("I'll need | your | ID | and | proof | of address, | like | a | lease | or | a | utility | bill.",
-        "Man reikės | Jūsų | asmens dokumento | ir | įrodymo | adreso, | pavyzdžiui, | — | nuomos sutarties | ar | — | komunalinių paslaugų | sąskaitos.",
+        "Man reikės | Jūsų | asmens dokumento | ir | dokumento, patvirtinančio | adresą, | pavyzdžiui, | — | nuomos sutarties | ar | — | komunalinių paslaugų | sąskaitos.",
         "Man reikės Jūsų asmens dokumento ir adreso įrodymo, pavyzdžiui, nuomos sutarties ar komunalinių paslaugų sąskaitos."),
     ],
     id_thanks: [
@@ -536,15 +536,15 @@ export const bank: SituationDef = {
     ],
     ask_proof: [
       t("And | do | you | have | proof | of address? | A | lease | or | a | utility | bill | works.",
-        "O | ar | Jūs | turite | įrodymą | adreso? | — | Nuomos sutartis | ar | — | komunalinių paslaugų | sąskaita | tinka.",
+        "O | ar | Jūs | turite | dokumentą, patvirtinantį | adresą? | — | Nuomos sutartis | ar | — | komunalinių paslaugų | sąskaita | tinka.",
         "O ar turite adreso įrodymą? Tiks nuomos sutartis arba komunalinių paslaugų sąskaita.",
         { flags: { 1: "Question “do” = the particle ar." } }),
-      t("I'll | also | need | proof | of address, | like | a | lease.", "Man | taip pat | reikės | įrodymo | adreso, | pavyzdžiui, | — | nuomos sutarties.",
+      t("I'll | also | need | proof | of address, | like | a | lease.", "Man | taip pat | reikės | dokumento, patvirtinančio | adresą, | pavyzdžiui, | — | nuomos sutarties.",
         "Man dar reikės adreso įrodymo, pavyzdžiui, nuomos sutarties.",
-        { flags: { 0: "“'ll” (will): the future ending of reikės carries it; I'm → the dative man (linked to “need”)." } }),
+        { flags: { 0: "“'ll” (will): the future ending of reikės carries it; I → the dative man (linked to “need”)." } }),
     ],
     ask_proof_again: [
-      t("And | proof | of address?", "O | įrodymas | adreso?", "O adreso įrodymas?"),
+      t("And | proof | of address?", "O | dokumentas, patvirtinantis | adresą?", "O adreso įrodymas?"),
     ],
     proof_ok: [
       t("That | works, | thanks.", "Tai | tinka, | ačiū.", "Tinka, ačiū."),
@@ -647,7 +647,7 @@ export const bank: SituationDef = {
     ],
     routing: [
       t("Here's | your | account | number | and | our | routing | number | for | your | employer.",
-        "Štai | Jūsų | sąskaitos | numeris | ir | mūsų | maršruto | numeris | — | Jūsų | darbdaviui.",
+        "Štai | Jūsų | sąskaitos | numeris | ir | mūsų | banko | kodas | — | Jūsų | darbdaviui.",
         "Štai Jūsų sąskaitos numeris ir mūsų banko kodas (routing number) – jų reikės Jūsų darbdaviui.",
         { flags: { 8: "“for”: the dative darbdaviui carries it." }, write: "Harbor Bank · account no. 4817 2203 · routing no. 021 000 356" }),
     ],
@@ -655,7 +655,7 @@ export const bank: SituationDef = {
       t("Would | you | like | a | savings | account | too? | There's | no | monthly | fee.",
         "Ar | Jūs | norėtumėte | — | taupomosios | sąskaitos | taip pat? | Nėra | jokio | mėnesinio | mokesčio.",
         "Gal norėtumėte ir taupomosios sąskaitos? Mėnesinio mokesčio nėra.",
-        { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte.", 8: "Negative concord: nėra is the negated copula; the object takes the genitive." } }),
+        { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte.", 8: "In “There's no monthly fee”, Lithuanian uses nėra with the genitive. Jokio means “no” here and agrees with mokesčio in gender, number and case." } }),
     ],
     offer_savings_again: [
       t("So, | a | savings | account | too?", "Tai | — | taupomąją | sąskaitą | irgi?", "Tai gal ir taupomąją sąskaitą?"),
@@ -727,7 +727,7 @@ export const bank: SituationDef = {
         { flags: { 4: "“for”: the dative klientams carries it." } }),
     ],
     open_need: [
-      t("Just | your | ID, | proof | of address | and | at least | $25.", "Tik | Jūsų | asmens dokumento, | įrodymo | adreso | ir | bent | 25 dolerių.",
+      t("Just | your | ID, | proof | of address | and | at least | $25.", "Tik | Jūsų | asmens dokumento, | dokumento, patvirtinančio | adresą, | ir | bent | 25 dolerių.",
         "Tik asmens dokumento, adreso įrodymo ir bent 25 dolerių.", { say: "Just your ID, proof of address and at least twenty-five dollars." }),
     ],
     open_time: [
@@ -775,7 +775,7 @@ export const bank: SituationDef = {
         "Atsiprašau, valiutą keičiame tik savo klientams.", { flags: { 5: "“for”: the dative klientams carries it." } }),
     ],
     need_account_wire: [
-      t("You'll need | an | account | with us | to send | a | wire.", "Jums reikės | — | sąskaitos | pas mus, | kad išsiųstumėte | — | pervedimą.",
+      t("You'll need | an | account | with us | to send | a | wire.", "Jums reikės | — | sąskaitos | pas mus, | kad atliktumėte | — | pervedimą.",
         "Norint atlikti pervedimą, Jums reikės sąskaitos mūsų banke."),
     ],
     offer_open: [
@@ -1028,7 +1028,7 @@ export const bank: SituationDef = {
       items: [
         { id: "cash_twenties", s: t("Twenties | are fine.", "Dvidešimtinės | tinka.", "Dvidešimtinėmis gerai."), note: "„Twenties“ – dvidešimties dolerių banknotai." },
         { id: "cash_small", s: t("Some | smaller | bills, | please.", "— | Smulkesnėmis | kupiūromis, | prašau.", "Smulkesnėmis kupiūromis, prašau.",
-          { flags: { 0: "Partitive “some”: the instrumental kupiūromis (in which bills) carries it." } }) },
+          { flags: { 0: "“Some” has no separate translation here. The instrumental kupiūromis tells us how the cash is to be paid out." } }) },
       ],
     },
     euros: {
@@ -1102,7 +1102,7 @@ export const bank: SituationDef = {
     { lt: "Pasakyk, kokios sąskaitos nori", done: (c) => openPath(c) && !!c.s.type, when: openPath, optional: true },
     { lt: "Parodyk asmens dokumentą", done: (c) => !!c.s.id },
     { lt: "Parodyk adreso įrodymą", done: (c) => openPath(c) && c.s.proof !== undefined, when: openPath, optional: true },
-    { lt: "Atsakyk dėl draudimo numerio", done: (c) => openPath(c) && c.s.ssn !== undefined, when: openPath, optional: true },
+    { lt: "Atsakyk dėl socialinio draudimo numerio", done: (c) => openPath(c) && c.s.ssn !== undefined, when: openPath, optional: true },
     { lt: "Užpildyk ir pasirašyk formą", done: (c) => openPath(c) && !!c.s.signed, when: openPath, optional: true },
     { lt: "Įnešk pinigų į sąskaitą", done: (c) => openPath(c) && c.s.deposit !== undefined, when: openPath, optional: true },
     { lt: "Gauk naują kortelę", done: (c) => cardPath(c) && !!c.s.blocked, when: cardPath, optional: true },

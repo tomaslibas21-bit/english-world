@@ -26,7 +26,7 @@ export const SURF_UI = {
     beginner: { en: "Beginner", lt: "Pradedantiesiems" },
     beginnerHelp: { en: "Small waves, a soft board and more time.", lt: "Mažos bangos, minkšta lenta ir daugiau laiko." },
     advanced: { en: "Advanced", lt: "Pažengusiesiems" },
-    advancedHelp: { en: "Unbroken waves, turns and taking turns.", lt: "Nelūžusios bangos, posūkiai ir eilė prie bangos." },
+    advancedHelp: { en: "Unbroken waves, turns and taking turns.", lt: "Nelūžusios bangos, posūkiai ir čiuožimas paeiliui." },
     later: { en: "Not now", lt: "Ne dabar" },
   },
   move: {
@@ -53,7 +53,7 @@ export const SURF_UI = {
     },
     touchHelp: {
       en: "Tap the arrows to move. Speak or tap a reply.",
-      lt: "Judesiams bakstelėk rodykles. Atsakyk balsu arba bakstelėk atsakymą.",
+      lt: "Kad judėtum, bakstelėk rodykles. Atsakyk balsu arba bakstelėk atsakymą.",
     },
     up: { en: "Up arrow", lt: "Rodyklė aukštyn" },
     down: { en: "Down arrow", lt: "Rodyklė žemyn" },
@@ -78,7 +78,7 @@ export const SURF_UI = {
     nothing: { en: "I didn’t hear anything", lt: "Nieko negirdėjau" },
     denied: { en: "Allow microphone access", lt: "Leisk naudoti mikrofoną" },
     deniedHelp: { en: "Or choose a reply", lt: "Arba pasirink atsakymą" },
-    error: { en: "The mic couldn’t listen", lt: "Nepavyko įjungti klausymo" },
+    error: { en: "The mic couldn’t listen", lt: "Nepavyko pasinaudoti mikrofonu" },
     restartKeys: { en: "Click the mic or choose a reply", lt: "Spustelėk mikrofoną arba pasirink atsakymą" },
     restartTouch: { en: "Tap the mic or choose a reply", lt: "Bakstelėk mikrofoną arba pasirink atsakymą" },
     enable: { en: "Turn on the microphone", lt: "Įjungti mikrofoną" },

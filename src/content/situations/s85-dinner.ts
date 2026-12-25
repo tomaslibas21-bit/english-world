@@ -35,7 +35,7 @@ const DRINKS: EntityDef[] = [
   ent("sparkling_water", "sparkling | water", `gazuotas/gazuoto/gazuotam/gazuotą/gazuotu/gazuotame | ${VANDUO}`, "m", { art: "", forms: ["soda water", "fizzy water", "mineral water", "seltzer"], chip: "gazuoto vandens" }),
   ent("red_wine", "red | wine", `raudonasis/raudonojo/raudonajam/raudonąjį/raudonuoju/raudonajame | ${VYNAS}`, "m", { art: "", forms: ["red", "a glass of red", "some red wine"], chip: "raudonojo vyno" }),
   ent("white_wine", "white | wine", `baltasis/baltojo/baltajam/baltąjį/baltuoju/baltajame | ${VYNAS}`, "m", { art: "", forms: ["white", "a glass of white", "some white wine"], chip: "baltojo vyno" }),
-  ent("beer", "beer", "alus/alaus/alui/alų/alumi/alyje", "m", { forms: ["a beer", "a cold beer", "beers"], chip: "alaus" }),
+  ent("beer", "beer", "alus/alaus/alui/alų/alumi/aluje", "m", { forms: ["a beer", "a cold beer", "beers"], chip: "alaus" }),
   ent("lemonade", "lemonade", "limonadas/limonado/limonadui/limonadą/limonadu/limonade", "m", { forms: ["a lemonade", "some lemonade"], chip: "limonado" }),
   ent("juice", "juice", "sultys/sulčių/sultims/sultis/sultimis/sultyse", "f", { art: "some", forms: ["orange juice", "apple juice", "some juice"], chip: "sulčių" }),
   ent("tea", "tea", "arbata/arbatos/arbatai/arbatą/arbata/arbatoje", "f", { forms: ["a tea", "a cup of tea", "some tea", "hot tea", "green tea"], chip: "arbatos" }),
@@ -303,14 +303,14 @@ export const dinner: SituationDef = {
   song: 85,
   songTitle: "Thanks for Having Me",
   title: { en: "Thanks for Having Me", lt: "Ačiū, kad pakvietėte" },
-  topic: { en: "Being a dinner guest", lt: "Svečiuose vakarienėje" },
+  topic: { en: "Being a dinner guest", lt: "Vakarienė svečiuose" },
   chapter: 5,
   order: 4,
   location: "dans-house",
   npc: "dan",
   npcs: ["nora"],
-  goal: "Pabūk svečiuose vakarienėje: padėkok, pagirk maistą ir mandagiai atsisveikink.",
-  intro: "Dan ir Nora pakvietė tave vakarienės. Septinta valanda, stovi prie jų durų su dovanėle rankose.",
+  goal: "Pavakarieniauk svečiuose: padėkok, pagirk maistą ir mandagiai atsisveikink.",
+  intro: "Danas ir Nora pakvietė tave vakarienės. Septinta valanda, stovi prie jų durų su dovanėle rankose.",
   entities: { gift: GIFTS, drink: DRINKS, pass: PASS },
 
   grammar: {
@@ -451,7 +451,7 @@ export const dinner: SituationDef = {
       t("Hello! | We're | so | happy | you're | here!", "Labas! | Mes esame | tokie | laimingi, | kad tu esi | čia!", "Labas! Taip džiaugiamės, kad atėjai!"),
     ],
     coat: [
-      t("Here, | let | me | take | your | coat.", "Še, | leisk | man | paimti | tavo | paltą.", "Še, leisk paimti tavo paltą."),
+      t("Here, | let | me | take | your | coat.", "Na, | leisk | man | paimti | tavo | paltą.", "Duok, paimsiu tavo paltą."),
       t("Let | me | take | your | jacket.", "Leisk | man | paimti | tavo | striukę.", "Leisk paimti tavo striukę."),
     ],
     our_pleasure: [
@@ -553,7 +553,7 @@ export const dinner: SituationDef = {
       t("Dinner | is | served! | Please, | help yourself!", "Vakarienė | yra | patiekta! | Prašau, | vaišinkis!", "Vakarienė patiekta! Prašom, vaišinkis!"),
     ],
     how_is_it: [
-      t("How's | the | lasagna?", "Kaip | — | lazanija?", "Na, kaip lazanija?", { flags: { 0: "“’s” (is) has no separate word: Lithuanian asks kaip lazanija? without a verb." } }),
+      t("How's | the | lasagna?", "Kaip | — | lazanija?", "Na, kaip lazanija?", { flags: { 0: "“’s” (is) has no separate translation. The question “Kaip lazanija?” needs no verb." } }),
       t("So... | do | you | like | it?", "Tai... | ar | tau | patinka | tai?", "Tai... ar patinka?", { flags: { 1: "Question “do” = the particle ar." } }),
     ],
     glad_you_like: [
@@ -569,7 +569,7 @@ export const dinner: SituationDef = {
         { flags: { 1: "Elliptical “did”: Lithuanian repeats the verb (pagaminau)." } }),
     ],
     recipe_ok: [
-      t("Of course! | I'll text | it | to you.", "Žinoma! | Atsiųsiu | jį | tau.", "Žinoma! Atsiųsiu tau žinute."),
+      t("Of course! | I'll text | it | to you.", "Žinoma! | Atsiųsiu žinute | jį | tau.", "Žinoma! Atsiųsiu tau žinute."),
     ],
     here_you_go: [
       t("Sure, | here you go.", "Žinoma, | prašom.", "Žinoma, prašom."),
@@ -588,7 +588,7 @@ export const dinner: SituationDef = {
       t("Oh | no, | I | think | I | burned | the | garlic | bread!", "O | ne, | aš | manau, | aš | sudeginau | — | česnakinę | duoną!", "O ne, atrodo, sudeginau česnakinę duoną!"),
     ],
     youre_sweet: [
-      t("Aw, | you're | sweet.", "Oi, | tu esi | {m:mielas|f:miela}.", "Oi, koks tu {m:mielas|f:miela}."),
+      t("Aw, | you're | sweet.", "Oi, | tu esi | {m:mielas|f:miela}.", "Oi, {m:koks tu mielas|f:kokia tu miela}."),
     ],
     ask_seconds: [
       t("Would | you | like | some | more?", "Ar | tu | norėtum | — | dar?", "Gal įdėti dar?", { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtum.", 3: "Partitive “some”: dar (more) needs no separate word." } }),
@@ -616,7 +616,7 @@ export const dinner: SituationDef = {
       t("No | problem! | More | for Dan!", "Jokių | problemų! | Daugiau | Danui!", "Jokių problemų! Danui liks daugiau!"),
     ],
     it_sure_does: [
-      t("It | sure | does!", "Tikrai | taip | [bėga]!", "Tikrai bėga!", { flags: { 2: "Elliptical “does”: Lithuanian repeats the verb (bėga, time flies)." } }),
+      t("It | sure | does!", "Jis | tikrai | [bėga]!", "Tikrai bėga!", { flags: { 2: "Elliptical “does”: Lithuanian repeats the verb (bėga, time flies)." } }),
     ],
     // "Look at the time!" / "Where did the time go?"
     i_know: [

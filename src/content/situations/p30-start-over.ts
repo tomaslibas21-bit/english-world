@@ -104,7 +104,7 @@ const OUTRO = {
 
 const TIPS: Record<string, Tip> = {
   sorry_but: { key: "sorry_but", lt: "Suprasta! Bet angliškai „I'm sorry, but…“ panaikina atsiprašymą: viskas, kas prieš „but“, nebegalioja. Atsiprašoma be jokio „bet“.", better: "I'm truly sorry. There's no excuse for what I said." },
-  non_apology: { key: "non_apology", lt: "Suprasta! Bet „I'm sorry you feel that way“ ar „I'm sorry if you were offended“ – ne atsiprašymas: taip apgailestaujama dėl kito jausmų, o ne dėl savo žodžių. Atsiprašoma už tai, ką pats pasakei.", better: "I'm truly sorry for what I said." },
+  non_apology: { key: "non_apology", lt: "Suprasta! Bet „I'm sorry you feel that way“ ar „I'm sorry if you were offended“ – ne atsiprašymas: taip apgailestaujama dėl kito jausmų, o ne dėl savo žodžių. Atsiprašoma už tai, ką pasakei.", better: "I'm truly sorry for what I said." },
   excuse: { key: "excuse", lt: "Suprasta! Tai paaiškinimas, o ne atsiprašymas. Nuoširdus atsiprašymas pasiteisinimų neieško.", better: "There's no excuse for what I said." },
   blame: { key: "blame", lt: "Suprasta! Bet atsiprašant kaltinti kitą – blogas ženklas: pokalbis virsta ginču. Kalbėk apie save.", better: "I was wrong. That's on me." },
   just_joke: { key: "just_joke", lt: "Suprasta! Bet taip sumenkinami kito jausmai. Geriau pripažinti, kad įskaudinai.", better: "That was out of line. You didn't deserve that." },
@@ -112,8 +112,8 @@ const TIPS: Record<string, Tip> = {
   push: { key: "push", lt: "Suprasta! Bet atleisti neįmanoma įsakyti. Jei draugui reikia laiko, parodyk, kad tai gerbi.", better: "I understand if you need time." },
   calque_redeem: { key: "calque_redeem", lt: "Suprasta! „Atpirkti kaltę“ angliškai – „make it up to you“. „Redeem my guilt“ taip nesakoma.", better: "How can I make it up to you?" },
   calque_new: { key: "calque_new", lt: "Suprasta! „Pradėti iš naujo“ angliškai – „start over“ (amerikiečiai taip sako dažniausiai) arba „start again“. „From new“ ar „from zero“ taip nesakoma.", better: "Can we start over?" },
-  make_peace: { key: "make_peace", lt: "Suprasta! „Make peace“ skamba kaip po karo, o „reconcile“ – labai oficialiai. Su draugu susitaikoma paprasčiau.", better: "Can we put this behind us?" },
-  too_light: { key: "too_light", lt: "Suprasta! „My bad“ ar „Oops“ – labai lengvi žodžiai, tinka nebent užkliudžius kam nors alkūne. Rimtam atsiprašymui reikia daugiau.", better: "I'm truly sorry." },
+  make_peace: { key: "make_peace", lt: "Suprasta! „Make peace“ tinka ir kalbant apie susipykusius draugus. „Reconcile“ kasdieniame pokalbyje skamba gana oficialiai.", better: "Can we put this behind us?" },
+  too_light: { key: "too_light", lt: "Suprasta! „My bad“ ar „Oops“ – labai lengvi žodžiai, tinka nebent užkliudžius ką nors alkūne. Rimtam atsiprašymui reikia daugiau.", better: "I'm truly sorry." },
   uk_ring: { key: "uk_ring", lt: "Suprasta! „Ring“ (paskambinti) – britiškas žodis. Amerikoje sakoma „call“.", better: "I should have called." },
   uk_mate: { key: "uk_mate", lt: "Suprasta! „Mate“ – britiškas kreipinys. Amerikoje draugui sakoma „buddy“ arba tiesiog jo vardas.", better: "I'm sorry, Dan." },
   uk_out_of_order: { key: "uk_out_of_order", lt: "Suprasta! „Out of order“ (peržengti ribas) – britiškas posakis. Amerikoje sakoma „out of line“.", better: "I was out of line." },
@@ -528,7 +528,7 @@ export const startOver: SituationDef = {
     ],
     sorry_accept_vague: [t("Okay. | Okay. | I | hear | you.", "Gerai. | Gerai. | Aš | girdžiu | tave.", "Gerai, gerai. Girdžiu.")],
     sorry_but_react: [
-      t("And | there it is: | the | “but.”", "Ir | štai ir jis: | — | „bet“.", "Ir štai jis – tas „bet“."),
+      t("And | there it is: | the | “but.”", "Ir | štai jis: | — | „bet“.", "Ir štai jis – tas „bet“."),
       t("Everything | before | the | “but” | doesn't count.", "Viskas | prieš | — | „bet“ | negalioja.", "Viskas, kas pasakyta prieš „bet“, negalioja."),
     ],
     // "I'm sorry you feel that way." (no "but", and no apology either)
@@ -560,7 +560,7 @@ export const startOver: SituationDef = {
     // --- responsibility -------------------------------------------------------------------------------
     dan_hurt: [
       t("You | said | I | never | finish | anything. | In front of | everybody. | At | my | own | barbecue.",
-        "Tu | pasakei, | aš | niekada | nebaigiu | nieko. | Prie | visų. | Per | mano | paties | grilio vakarėlį.",
+        "Tu | pasakei, | kad aš | niekada | nebaigiu | nieko. | Prie | visų. | Per | mano | paties | grilio vakarėlį.",
         "Tu pasakei, kad aš niekada nieko nebaigiu. Prie visų. Mano paties grilio vakarėlyje.",
         { flags: { 2: F_KAD, 4: F_NEVER("nebaigiu"), 8: "“At” is per here because the barbecue is an event." } }),
     ],
@@ -601,14 +601,14 @@ export const startOver: SituationDef = {
     ],
     dan_wrong_too: [
       t("I | was | wrong | too, | you know. | Too | proud | to | pick up | the | phone.", "Aš | buvau | {sm:neteisus|sf:neteisi} | irgi, | žinai. | Per daug | {sm:išdidus|sf:išdidi}, | kad | pakelčiau | — | ragelį.",
-        "Žinai, aš irgi klydau. Buvau per daug išdidus, kad pakelčiau ragelį."),
+        "Žinai, aš irgi klydau. Buvau per daug išdidus, kad tau paskambinčiau."),
       t("I | wasn't | perfect | either. | I | never | called | you.", "Aš | nebuvau | {sm:tobulas|sf:tobula} | irgi. | Aš | niekada | nepaskambinau | tau.",
         "Aš irgi nebuvau tobulas. Niekada tau nepaskambinau.", { flags: { 3: "“either” after a negation = irgi.", 6: F_NEVER("nepaskambinau") } }),
     ],
     need_time: [
       t("I | hear | you. | But | I | need | some | time | to | think.", "Aš | girdžiu | tave. | Bet | man | reikia | šiek tiek | laiko | — | pagalvoti.",
         "Girdžiu tave. Bet man reikia laiko pagalvoti.", { flags: { 4: F_MAN, 6: F_SOME } }),
-      t("This | is | a lot. | I | need | some | time.", "Tai | yra | daug. | Man | reikia | šiek tiek | laiko.", "Tai daug. Man reikia laiko.", { flags: { 3: F_MAN, 5: F_SOME } }),
+      t("This | is | a lot. | I | need | some | time.", "Tai | yra | daug. | Man | reikia | šiek tiek | laiko.", "Man visko per daug iš karto. Man reikia laiko.", { flags: { 3: F_MAN, 5: F_SOME } }),
     ],
     push_react: [t("Don't push | me, | okay? | Not | today.", "Nespausk | manęs, | gerai? | Ne | šiandien.", "Nespausk manęs, gerai? Ne šiandien.", { flags: { 1: F_NEG_GEN } })],
     push_close: [t("Let's talk | another | time, | okay?", "Pasikalbėkime | kitą | kartą, | gerai?", "Pasikalbėkime kitą kartą, gerai?")],
@@ -631,7 +631,7 @@ export const startOver: SituationDef = {
       t("Oh, | it's | so | good | to | see | you, | honey!", "O, | yra | taip | gera | — | matyti | tave, | {m:mielasis|f:mieloji}!", "O, kaip gera tave matyti, {m:mielasis|f:mieloji}!"),
       t("Hi, | honey! | We | missed | you.", "Labas, | {m:mielasis|f:mieloji}! | Mes | pasiilgome | tavęs.", "Labas, {m:mielasis|f:mieloji}! Pasiilgome tavęs."),
     ],
-    dan_nora_aside: [t("She | waited | two | months | to | say | that.", "Ji | laukė | du | mėnesius | — | pasakyti | tai.", "Ji du mėnesius laukė progos tai pasakyti.")],
+    dan_nora_aside: [t("She | waited | two | months | to | say | that.", "Ji | laukė | du | mėnesius, | kad | galėtų pasakyti | tai.", "Ji du mėnesius laukė progos tai pasakyti.")],
 
     // --- making it up ---------------------------------------------------------------------------------
     so_what_now: [
@@ -664,7 +664,7 @@ export const startOver: SituationDef = {
       t("Deal. | But | I'm holding | you | to | it.", "Sutarta. | Bet | pagausiu | tave | už | žodžio.", "Sutarta. Bet pagausiu tave už žodžio.",
         { flags: { 2: "Present progressive for a promise: Lithuanian uses the future pagausiu.", 5: "“it” (your promise) = žodžio, from the idiom pagauti už žodžio." } }),
     ],
-    promise_react: [t("Words | are | cheap. | But | okay, | I'll watch.", "Žodžiai | yra | pigūs. | Bet | gerai, | stebėsiu.", "Žodžiai pigūs. Bet gerai – stebėsiu.")],
+    promise_react: [t("Words | are | cheap. | But | okay, | I'll watch.", "Žodžiai | yra | pigūs. | Bet | gerai, | stebėsiu.", "Žodžiai nieko nekainuoja. Bet gerai – stebėsiu.")],
     start_over_early: [
       t("Maybe. | But | first | you | owe | me | a | dinner.", "Galbūt. | Bet | pirma | tu | {m:esi skolingas|f:esi skolinga} | man | — | vakarienę.",
         "Galbūt. Bet pirma esi man {m:skolingas|f:skolinga} vakarienę."),

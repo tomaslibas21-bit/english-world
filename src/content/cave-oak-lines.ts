@@ -14,7 +14,7 @@ export const oakLines = {
   ask_feel: [t("How | do | you | feel | here?", "Kaip | — | Jūs | jaučiatės | čia?", "Kaip čia jaučiatės?")],
   feel_space: [t("Stay | a | little | while.", "Pabūkite | — | trumpą | valandėlę.", "Dar truputį pabūkite.")],
   home_again: [t("You | have | a | home | here.", "Jūs | turite | — | namus | čia.", "Čia ir Jūsų namai.")],
-  thanks_back: [t("Thank you | for | stopping | to | listen.", "Ačiū | už | sustojimą | — | pasiklausyti.", "Ačiū, kad sustojote pasiklausyti.")],
+  thanks_back: [t("Thank you | for | stopping | to | listen.", "Ačiū, | kad | sustojote | — | pasiklausyti.", "Ačiū, kad sustojote pasiklausyti.")],
   like_back: [t("Then | stay | a little | longer.", "Tada | pabūkite | šiek tiek | ilgiau.", "Tada dar truputį pabūkite.")],
   slow: [t("Take your time. | Oaks | grow | slowly.", "Neskubėkite. | Ąžuolai | auga | lėtai.", "Neskubėkite. Ąžuolai auga lėtai.")],
   ask_go: [t("Will | you | keep | learning?", "Ar | Jūs | toliau | mokysitės?", "Ar mokysitės ir toliau?")],
@@ -24,7 +24,7 @@ export const oakLines = {
   back: [t("Come back. | The | stones | have | more | to | say.", "Sugrįžkite. | — | Akmenys | turi | daugiau | — | pasakyti.", "Sugrįžkite. Akmenys dar turi ką pasakyti.")],
   bye: [t("Walk | home | in | peace. | I'll be | here.", "Keliaukite | namo | — | ramybėje. | Aš būsiu | čia.", "Ramiai keliaukite namo. Aš būsiu čia.")],
   age: [t("I | stopped | counting | winters | long ago.", "Aš | nustojau | skaičiuoti | žiemas | seniai.", "Jau seniai nebeskaičiuoju žiemų.")],
-  spirits: [t("By | the | path | and | the | bridge. | Listen | for | laughter.", "Prie | — | tako | ir | — | tilto. | Įsiklausykite | — | juoko.", "Prie tako ir prie tilto. Įsiklausykite – gal išgirsite juoką.")],
+  spirits: [t("By | the | path | and | the | bridge. | Listen | for | laughter.", "Prie | — | tako | ir | — | tilto. | Įsiklausykite, | ar nesigirdi | juoko.", "Prie tako ir prie tilto. Įsiklausykite – gal išgirsite juoką.")],
   stone_ok: [t("I | know | that | voice. | A | stone | taught | you.", "Aš | pažįstu | tą | balsą. | — | akmuo | pamokė | Jus.", "Pažįstu tą balsą. Jus pamokė akmuo.")],
 } satisfies Record<string, SentSrc[]>;
 

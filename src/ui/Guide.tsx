@@ -15,13 +15,13 @@ export const COACH_ICON: Record<CoachStep, IconName> = { walk: "walk", run: "nex
 export function coachWords(step: CoachStep, touch: boolean): [string, string] {
   switch (step) {
     case "walk": return ["Vaikščiok", touch ? "Vesk vairalazdę kairėje. Pirštu tempk vaizdą – apsidairysi." : "Rodyklės arba W A S D. Tempk pele – apsidairysi."];
-    case "run": return ["Bėk", touch ? "Eidamas tiesiai pats pradedi bėgti risčia. Patrauk vairalazdę iki krašto – bėgsi greičiau." : "Eidamas tiesiai pats pradedi bėgti risčia. Laikyk Shift – bėgsi greičiau."];
+    case "run": return ["Bėk", touch ? "Kai eini tiesiai, savaime pradedi bėgti risčia. Patrauk vairalazdę iki krašto – bėgsi greičiau." : "Kai eini tiesiai, savaime pradedi bėgti risčia. Laikyk Shift – bėgsi greičiau."];
     case "jump": return ["Pašok", touch ? "Mygtukas dešinėje – pašokti. Du kartus – salto, tris – aukštas dvigubas salto. Užšok ant suoliuko." : "Tarpas – pašokti. Du kartus – salto, tris – aukštas dvigubas salto. Užšok ant suoliuko."];
     case "talk": return ["Kalbėkis", touch ? "Prieik prie žmogaus ir bakstelėk „Kalbėti“. Užduoties kortelė rodo, pas ką eiti, o „Nuvesk mane“ nuveda." : "Prieik prie žmogaus ir spausk E. Užduoties kortelė rodo, pas ką eiti, o „Nuvesk mane“ nuveda."];
     case "list": return ["Visos situacijos", "Šis mygtukas dešinėje atveria visų situacijų sąrašą. Pasirink bet kurią – iškart atsidursi pokalbyje."];
     case "car": return ["Važiuok", touch ? "Prieik prie kabrioleto ir bakstelėk mygtuką – sėsi prie vairo. Vairalazdė vairuoja, STOP stabdo." : "Prieik prie kabrioleto ir spausk E – sėsi prie vairo. Rodyklės vairuoja, Tarpas stabdo, E – išlipti."];
     case "boat": return ["Plauk valtimi", touch ? "Prieik prie valties ir bakstelėk mygtuką – įlipsi. Vairalazdė vairuoja." : "Prieik prie valties ir spausk E – įlipsi. Rodyklės vairuoja, E – išlipti."];
-    case "water": return ["Jūra", touch ? "Bristi galima tol, kol gilu, – toliau plauksi. Mygtukas su rodykle žemyn – panerti." : "Bristi galima tol, kol gilu, – toliau plauksi. Tarpas – panerti, Shift – plaukti greičiau."];
+    case "water": return ["Jūra", touch ? "Bristi galima tol, kol negilu. Giliau jau plauksi. Mygtukas su rodykle žemyn – panerti." : "Bristi galima tol, kol negilu. Giliau jau plauksi. Tarpas – panerti, Shift – plaukti greičiau."];
     case "surf": return [SURF_LESSON.lt, (touch ? SURF_HINT_TOUCH : SURF_HINT_KEYS).lt];
     case "radio": return ["Radijas", touch ? "Radijo mygtukas dešinėje: kurso dainos, kol vaikštai." : "R arba radijo mygtukas dešinėje: kurso dainos, kol vaikštai."];
   }

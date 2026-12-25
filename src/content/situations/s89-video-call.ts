@@ -638,14 +638,14 @@ export const videoCall: SituationDef = {
       t("So, | this | month | our | sales | are... | are...", "Taigi, | šį | mėnesį | mūsų | pardavimai | yra... | yra...", "Taigi, šį mėnesį mūsų pardavimai... pardavimai..."),
     ],
     sara_froze: [
-      t("Kate, | you | froze!", "Keite, | tu | sustingai!", "Keite, tu sustingai!"),
+      t("Kate, | you | froze!", "Keite, | tu | sustingai!", "Keite, tavo vaizdas užstrigo!"),
     ],
     freeze_fix: [
       t("Sorry | about | that! | My | Wi-Fi | is | terrible | today. | Can | you | hear | me | now?", "Atsiprašau | dėl | to! | Mano | „Wi-Fi“ | yra | baisus | šiandien. | Ar | jūs | girdite | mane | dabar?", "Atsiprašau! Šiandien baisus internetas. Ar dabar mane girdite?",
         { flags: { 8: F_CAN_P } }),
     ],
     freeze_where: [
-      t("Okay, | where | was | I?", "Gerai, | kur | buvau | aš?", "Gerai, kur aš sustojau?"),
+      t("Okay, | where | was | I?", "Gerai, | kur | buvau {sm:sustojęs|sf:sustojusi} | aš?", "Gerai, kur aš sustojau?"),
     ],
     sara_echo: [
       t("Hmm, | there's | an | echo.", "Hmm, | yra | — | aidas.", "Hmm, girdisi aidas."),
@@ -690,16 +690,16 @@ export const videoCall: SituationDef = {
       t("Great job! | Could | you | send | me | {X.the} | after | the | call?", "Puikiai padirbėta! | Ar galėtum | tu | atsiųsti | man | {X.the:acc} | po | — | skambučio?", "Puikiai padirbėta! Ar galėtum atsiųsti man {X.the:acc} po skambučio?"),
     ],
     upd_work_resp: [
-      t("Sounds | good. | When | do | you | think | {X.the} | will be | ready?", "Skamba | gerai. | Kada | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?", "Gerai. Kada, tavo manymu, {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 3: F_DO_WH } }),
+      t("Sounds | good. | When | do | you | think | {X.the} | will be | ready?", "Skamba | gerai. | Kada, | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?", "Gerai. Kada, tavo manymu, {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 3: F_DO_WH } }),
     ],
     upd_behind_resp: [
-      t("No | worries. | When | do | you | think | {X.the} | will be | ready?", "Jokių | rūpesčių. | Kada | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?", "Nieko tokio. Kada, tavo manymu, {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 3: F_DO_WH } }),
+      t("No | worries. | When | do | you | think | {X.the} | will be | ready?", "Jokių | rūpesčių. | Kada, | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?", "Nieko tokio. Kada, tavo manymu, {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 3: F_DO_WH } }),
     ],
     upd_ok_resp: [
       t("Good | to hear! | What | are | you | working on | right now?", "Gera | girdėti! | Prie ko | — | tu | dirbi | šiuo metu?", "Gera girdėti! Prie ko dabar dirbi?", { flags: { 3: F_PROG } }),
     ],
     when_reask: [
-      t("So, | when | do | you | think | {X.the} | will be | ready?", "Tai | kada | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?", "Tai kada, tavo manymu, {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 2: F_DO_WH } }),
+      t("So, | when | do | you | think | {X.the} | will be | ready?", "Tai | kada, | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?", "Tai kada, tavo manymu, {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 2: F_DO_WH } }),
     ],
     what_task_reask: [
       t("So, | what | are | you | working on | right now?", "Tai | prie ko | — | tu | dirbi | šiuo metu?", "Tai prie ko dabar dirbi?", { flags: { 2: F_PROG } }),

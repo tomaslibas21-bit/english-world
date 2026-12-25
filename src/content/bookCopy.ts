@@ -1,6 +1,6 @@
 // Maple Harbor's interface is Lithuanian. Keep the English copy beside it for review and ports.
 export const bookCopy = {
-  library: { en: "Maple Harbor Public Library", lt: "Meipl Harboro viešoji biblioteka" },
+  library: { en: "Maple Harbor Public Library", lt: "Maple Harboro viešoji biblioteka" },
   station: { en: "Book FM", lt: "Book FM" },
   sceneStation: { en: "Conversation FM", lt: "Conversation FM" },
   sceneDescription: { en: "Conversations around town", lt: "Miestelio pokalbiai" },

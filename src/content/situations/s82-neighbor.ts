@@ -21,7 +21,7 @@ const F_WOULD_Q = "“Would” in a yes/no question = the particle ar; the condi
 const F_WH_DO = "Question “do” has no Lithuanian word; the tense sits on the verb.";
 const F_THERE = "Existential “there” has no Lithuanian word; yra (under “Is”) carries it.";
 const F_PROG = "Progressive “are” has no separate Lithuanian word; the present tense of the verb carries it.";
-const F_DOWN = "“down” (turn … down): the prefix pa- of patildyti carries it.";
+const F_DOWN = "“Turn … down” means patildyti. The verb as a whole means to lower the volume.";
 const F_OUT = "“out” (put … out): the prefix iš- of the verb carries it.";
 
 // ---------------------------------------------------------------------------
@@ -369,12 +369,12 @@ export const neighbor: SituationDef = {
 
     // --- small talk ------------------------------------------------------------------
     ask_from: [
-      t("So, | where | are | you | from?", "Tai | iš kur | esi | tu | [iš kur]?", "Tai iš kur tu?", { flags: { 4: "Stranded “from”: iš kur (under “where”) carries it." } }),
+      t("So, | where | are | you | from?", "Tai | iš kur | esi | tu | —?", "Tai iš kur tu?", { flags: { 4: "Stranded “from”: iš kur (under “where”) carries it." } }),
     ],
     from_lt: [
       t("Oh, | cool! | I've | never | met | anyone | from | Lithuania!", "O, | šaunu! | Aš | niekada | nesu {sm:sutikęs|sf:sutikusi} | nieko | iš | Lietuvos!",
         "O, šaunu! Dar niekada nesu {sm:sutikęs|sf:sutikusi} nė vieno žmogaus iš Lietuvos!",
-        { flags: { 2: "“'ve” (have): the compound past nesu sutikusi (under “met”) carries it (C-PERF-SPLIT).", 4: "Negative concord: nesu sutikusi takes the ne- from “never”; anyone → nieko (C-CONCORD)." } }),
+        { flags: { 2: "“'ve” (have): the present perfect nesu sutikusi (under “met”) carries it (C-PERF-SPLIT).", 4: "Negative concord: nesu sutikusi takes the ne- from “never”; anyone → nieko (C-CONCORD)." } }),
     ],
     from_other: [
       t("Oh, | nice! | Welcome | to | town!", "O, | puiku! | {m:Sveikas atvykęs|f:Sveika atvykusi} | į | miestą!", "O, puiku! {m:Sveikas atvykęs|f:Sveika atvykusi} į mūsų miestą!"),
@@ -412,7 +412,7 @@ export const neighbor: SituationDef = {
       t("I | can | water | your | plants | or | take in | your | packages.", "Aš | galiu | palaistyti | tavo | augalus | arba | priimti | tavo | siuntinius.",
         "Galiu palaistyti tavo augalus ar priimti siuntinius."),
     ],
-    favor_what: [t("Sure! | What | is | it?", "Žinoma! | Kas | tai | yra?", "Žinoma! Kokia paslauga?")],
+    favor_what: [t("Sure! | What | is | it?", "Žinoma! | Kas | yra | tai?", "Žinoma! Kokia paslauga?")],
 
     // --- the building ----------------------------------------------------------------------
     trash: [
@@ -421,8 +421,8 @@ export const neighbor: SituationDef = {
     ],
     recycling: [
       t("The | blue | bins | are | for recycling: | cans, | bottles, | paper | and | cardboard.",
-        "— | Mėlyni | konteineriai | yra | antrinėms žaliavoms: | skardinės, | buteliai, | popierius | ir | kartonas.",
-        "Mėlyni konteineriai – rūšiavimui: skardinės, buteliai, popierius ir kartonas."),
+        "— | Mėlyni | konteineriai | yra | antrinėms žaliavoms: | skardinėms, | buteliams, | popieriui | ir | kartonui.",
+        "Mėlyni konteineriai skirti rūšiuojamoms atliekoms – skardinėms, buteliams, popieriui ir kartonui."),
     ],
     trash_day: [
       t("Trash | day | is | Monday.", "Šiukšlių išvežimo | diena | yra | pirmadienis.", "Šiukšles išveža pirmadieniais."),
@@ -471,7 +471,7 @@ export const neighbor: SituationDef = {
     trip: [t("Have | a | great | trip!", "Linkiu | — | puikios | kelionės!", "Geros kelionės!")],
     package_ok: [
       t("Of course! | I | work | from | home, | so | I'll be | here.", "Žinoma! | Aš | dirbu | iš | namų, | tad | būsiu | čia.", "Žinoma! Dirbu iš namų, tad būsiu čia."),
-      t("Sure, | no | problem. | I'll keep | it | for you.", "Žinoma, | jokių | problemų. | Pasiliksiu | jį | tau.", "Žinoma, jokių problemų. Pasaugosiu jį tau."),
+      t("Sure, | no | problem. | I'll keep | it | for you.", "Žinoma, | jokių | problemų. | Pasaugosiu | jį | tau.", "Žinoma, jokių problemų. Pasaugosiu jį tau."),
     ],
     borrow_yes: [
       t("Sure! | Hold on | a | second.", "Žinoma! | Palauk | — | sekundėlę.", "Žinoma! Palauk sekundėlę."),
@@ -556,12 +556,12 @@ export const neighbor: SituationDef = {
 
     // --- thanks and goodbye -------------------------------------------------------------
     kind_react: [
-      t("Of course! | That's | what | neighbors | are | for.", "Žinoma! | Tai | tam | kaimynai | ir yra | [tam].", "Žinoma! Tam ir yra kaimynai.",
+      t("Of course! | That's | what | neighbors | are | for.", "Žinoma! | Tai | tam | kaimynai | ir yra | —.", "Žinoma! Tam ir yra kaimynai.",
         { flags: { 5: "Stranded “for”: tam (under “what”) carries it." } }),
     ],
     star_react: [t("Aw, | anytime!", "Oi, | visada prašom!", "Oi, visada prašom!")],
     bye_new: [t("It was | so | nice | to meet | you!", "Buvo | taip | malonu | susipažinti | su tavimi!", "Buvo labai malonu susipažinti!")],
-    you_too: [t("You | too!", "Tau | irgi!", "Man irgi!")],
+    you_too: [t("You | too!", "Su tavimi | irgi!", "Man irgi!")],
     see_around: [t("See you around!", "Iki pasimatymo!", "Iki pasimatymo!")],
     ack: [t("Okay.", "Gerai.", "Gerai."), t("Sure.", "Žinoma.", "Žinoma.")],
   },
@@ -684,7 +684,7 @@ export const neighbor: SituationDef = {
       items: [
         { id: "s_thanks", s: t("Oh, | thank | you | so much!", "O, | dėkoju | tau | labai!", "O, labai ačiū!") },
         { id: "so_kind", s: t("Thanks, | that's | really | kind | of | you!", "Ačiū, | tai | labai | malonu | iš | tavo pusės!", "Ačiū, labai malonu iš tavo pusės!") },
-        { id: "star", s: t("You're | a | star!", "Tu esi | tikra | žvaigždė!", "Tu tikra žvaigždė!", { flags: { 1: "“a” = tikra (a real …): the praise needs an intensifier in Lithuanian." } }) },
+        { id: "star", s: t("You're | a | star!", "Tu esi | tikra | žvaigždė!", "Tu tikra žvaigždė!", { flags: { 1: "The article “a” has no separate equivalent here. Tikra adds emphasis to the compliment." } }) },
       ],
     },
     bye: {
@@ -749,7 +749,7 @@ export const neighbor: SituationDef = {
     { id: "intro", when: (c) => !known(c), done: (c) => !!c.s.introduced,
       ask: (c) => { if (!c.s.greeted0) { c.s.greeted0 = true; c.say("greet_new"); } else c.say("intro_again"); },
       expects: ["moved_in", "im_name_ctx", "my_name"],
-      suggest: [{ lt: "Prisistatyti: vardas ir kad ką tik atsikraustei", hint: "intro" }],
+      suggest: [{ lt: "Pasakyti savo vardą ir paminėti, kad ką tik atsikraustei", hint: "intro" }],
       yes: (c) => introduce(c, false),
       no: (c) => { c.say("not_neighbor"); c.hold(); } },
     { id: "from_q", when: (c) => !known(c) && !!c.s.introduced && c.s.askFrom, done: (c) => !!c.s.fromAsked,
@@ -814,7 +814,7 @@ export const neighbor: SituationDef = {
         c.s.coffeeDone = true;
         c.say("coffee_invite");
         c.expect({ id: "coffee", expects: ["coffee_yes", "coffee_no", "coffee_day"], hints: ["coffee"],
-          suggest: [{ lt: "Priimti arba mandagiai atsisakyti kvietimo", hint: "coffee" }],
+          suggest: [{ lt: "Priimti kvietimą arba mandagiai jo atsisakyti", hint: "coffee" }],
           on: {
             coffee_yes: (cc) => { askCoffeeTime(cc); },
             coffee_no: (cc) => { react(cc, PROPOSES_DAY.test(cc.heard) ? "coffee_other_day" : "coffee_decline_ok"); },

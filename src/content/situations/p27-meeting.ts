@@ -311,7 +311,7 @@ function flair(c: Ctx) {
     V(c, "v_coffee");
     c.expect({
       id: "coffee", expects: ["coffee_yes_ctx", "coffee_no_ctx"], hints: ["coffee"],
-      suggest: [{ lt: "Priimti arba atsisakyti kvietimo", hint: "coffee" }],
+      suggest: [{ lt: "Priimti kvietimą arba jo atsisakyti", hint: "coffee" }],
       yes: (cc) => closingTurn(cc, POLITE_NO.test(cc.heard || "") ? "no" : "yes"), no: (cc) => closingTurn(cc, "no"),
       on: {
         coffee_yes_ctx: (cc) => closingTurn(cc, "yes"), coffee_no_ctx: (cc) => closingTurn(cc, "no"),
@@ -766,7 +766,7 @@ function expectSoAgree(c: Ctx) {
 
 const TIPS: Record<string, Tip> = {
   soften: { key: "soften", lt: "Suprasta! Tiesiog „No“ ar „I disagree“ amerikiečių susirinkime skamba gana kietai. Dažniau sušvelninama: „I'm not sure I agree“ arba „I'd push back a little on that“.", better: "I see your point, but I'm not sure I agree." },
-  too_blunt: { key: "too_blunt", lt: "Suprasta! Bet taip kolegai sakyti per griežta – darbe kritikuojama idėja, o ne žmogus. Pradėk nuo „With respect…“ ir pasakyk, kas tau neramu.", better: "With respect, I'm not sure that's the best approach." },
+  too_blunt: { key: "too_blunt", lt: "Suprasta! Bet taip kolegai sakyti per griežta – darbe kritikuojama idėja, o ne žmogus. Pradėk nuo „With respect…“ ir pasakyk, dėl ko nerimauji.", better: "With respect, I'm not sure that's the best approach." },
   rude_stop: { key: "rude_stop", lt: "Suprasta! Taip pertraukti kolegą – grubu. Mandagiau atsiprašyti ir paprašyti žodžio.", better: "Sorry, can I just come in here?" },
   rude_twist: { key: "rude_twist", lt: "Suprasta! Bet taip atsakyti kolegei – grubu. Leisk jai įsiterpti („Sure, go ahead.“) arba mandagiai paprašyk leisti baigti mintį.", better: "Could I just finish my point?" },
   am_agree: { key: "am_agree", lt: "Suprasta! Angliškai „agree“ – veiksmažodis, kaip lietuviškai „sutinku“, todėl be „am“: „I agree“, „I don't agree“.", better: "I'm not sure I agree." },
@@ -1408,7 +1408,7 @@ export const meeting: SituationDef = {
     ],
     v_q_answer: [
       t("Because | the | CEO | wants | it | by | Friday. | And | because | I | said | so. | Kidding. | Mostly.",
-        "Nes | — | generalinis direktorius | nori | jos | iki | penktadienio. | Ir | todėl, kad | aš | pasakiau | taip. | Juokauju. | Beveik.",
+        "Nes | — | generalinis direktorius | nori | jos | iki | penktadienio. | Ir | todėl, kad | aš | pasakiau | taip. | Juokauju. | Daugiausia.",
         "Nes generalinis direktorius nori jos iki penktadienio. Ir todėl, kad aš taip pasakiau. Juokauju. Beveik.",
         { flags: { 4: "“it” = the website (svetainė): norėti takes the genitive jos." } }),
     ],
@@ -1479,7 +1479,7 @@ export const meeting: SituationDef = {
         "Neaišku? Juk viskas visiškai aišku. Kas būtent tave neramina?"),
     ],
     v_c_test: [
-      t("We | tested | it. | Well… | mostly.", "Mes | ištestavome | ją. | Na… | beveik.", "Mes ją ištestavome. Na… beveik.", { flags: { 2: F_IT_SITE } }),
+      t("We | tested | it. | Well… | mostly.", "Mes | ištestavome | ją. | Na… | didžiąją dalį.", "Mes ją ištestavome. Na… beveik.", { flags: { 2: F_IT_SITE } }),
     ],
     v_c_time: [
       t("Four | days | is | plenty. | We're | a | fast | team.", "Keturių | dienų | — | visiškai pakanka. | Mes esame | — | greita | komanda.", "Keturių dienų visiškai pakanka. Mūsų komanda greita.",
@@ -1516,7 +1516,7 @@ export const meeting: SituationDef = {
         { say: "And sixty percent of our visitors use phones. On a phone, the old site is a disaster.", flags: { 2: "“of”: the genitive lankytojų carries it (mūsų intervenes)." } }),
     ],
     // "Four thousand a month?" said back (12 Nov 2026, a new line)
-    v_cost_echo: [t("Every | month. | That's | real | money.", "Kiekvieną | mėnesį. | Tai yra | tikri | pinigai.", "Kiekvieną mėnesį. Tai tikri pinigai.")],
+    v_cost_echo: [t("Every | month. | That's | real | money.", "Kiekvieną | mėnesį. | Tai yra | nemaži | pinigai.", "Kiekvieną mėnesį. Tai nemaži pinigai.")],
     v_counter_reask: [
       t("So? | Is | the | old | site | a | problem | or | not?", "Tai? | Ar yra | — | senoji | svetainė | — | problema | ar | ne?", "Tai kaip? Senoji svetainė – problema ar ne?",
         { flags: { 1: "“Is” in a yes/no question = ar; yra keeps the copula." } }),
@@ -1591,11 +1591,11 @@ export const meeting: SituationDef = {
       t("Three | weeks. | Final | offer.", "Trys | savaitės. | Galutinis | pasiūlymas.", "Trys savaitės. Galutinis pasiūlymas."),
     ],
     v_halfway: [
-      t("Come on, | that's | halfway!", "Nagi, | tai yra | pusė kelio!", "Nagi, juk tai pusė kelio!"),
+      t("Come on, | that's | halfway!", "Nagi, | tai yra | kompromisas!", "Nagi, juk tai kompromisas!"),
     ],
     v_deal: [
       t("Agreed.", "Sutarta.", "Sutarta."),
-      t("Deal. | Look at | us, | being | adults.", "Sutarta. | Pažiūrėk į | mus, | elgiamės kaip | {m:suaugę|f:suaugusios}.", "Sutarta. Tik pažiūrėk į mus – elgiamės kaip {m:suaugę|f:suaugusios}.",
+      t("Deal. | Look at | us, | being | adults.", "Sutarta. | Pažiūrėk į | mus, | elgiamės kaip | {m:suaugusieji|f:suaugusiosios}.", "Sutarta. Tik pažiūrėk į mus – elgiamės kaip {m:suaugusieji|f:suaugusiosios}.",
         { flags: { 3: "“being” here = behaving as (elgiamės kaip)." } }),
     ],
     v_stubborn: [

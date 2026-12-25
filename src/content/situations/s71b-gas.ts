@@ -50,7 +50,7 @@ const TIPS: Record<string, Tip> = {
   uk_motorway: { key: "uk_motorway", lt: "Suprasta! Amerikoje greitkelis – „highway“ arba „freeway“.", better: "How do I get to the highway?" },
   uk_tyre: { key: "uk_tyre", lt: "Suprasta! Amerikoje rašoma „tire“ (padanga).", better: "I have a flat tire." },
   uk_toilet: { key: "uk_toilet", lt: "Suprasta! Amerikoje mandagiau sakyti „restroom“.", better: "Can I use the restroom?" },
-  prepay: { key: "prepay", lt: "JAV degalinėse dažnai mokama iš anksto: pasakykite sumą ir kolonėlės numerį, pvz., „Forty on pump three“.", better: "Forty dollars on pump three, please." },
+  prepay: { key: "prepay", lt: "JAV degalinėse dažnai mokama iš anksto: pasakyk sumą ir kolonėlės numerį, pvz., „Forty on pump three“.", better: "Forty dollars on pump three, please." },
 };
 
 // Automatic answers the simulation uses when Dot asks an optional question.
@@ -213,7 +213,7 @@ export const gas: SituationDef = {
     ],
     ask_amount: [
       t("How much | do | you | want?", "Kiek | — | Jūs | norite?", "Kiek norite?", { flags: { 1: "Question “do” has no Lithuanian word (linked to “want”)." } }),
-      t("How much | would | you | like | to put | on | it?", "Kiek | — | Jūs | norėtumėte | įpilti | — | —?", "Už kiek norėtumėte įpilti?",
+      t("How much | would | you | like | to put | on | it?", "Už kiek | — | Jūs | norėtumėte | įpilti | — | —?", "Už kiek norėtumėte įpilti?",
         { flags: { 1: "“would”: the conditional ending of norėtumėte carries it (linked to “like”).", 5: "“on it” (put … on the pump): įpilti already covers it; no separate word.", 6: "“it” (the pump): no separate word in Lithuanian here." } }),
     ],
     out_of_order: [
@@ -240,7 +240,7 @@ export const gas: SituationDef = {
         "Gerai, kiek norite palikti? Grąžą atiduosiu vėliau.", { flags: { 2: "Question “do” has no Lithuanian word (linked to “want”)." } }),
     ],
     leave_ok: [
-      t("Okay, | {$price} | on | pump | {$num}. | Come | back | in | for | your | change.", "Gerai, | {$price} | į | kolonėlę | Nr. {$num}. | Užeikite | atgal | — | — | Jūsų | grąžos.",
+      t("Okay, | {$price} | on | pump | {$num}. | Come | back | in | for | your | change.", "Gerai, | {$price} | į | kolonėlę | Nr. {$num}. | Užeikite | atgal | — | — | savo | grąžos.",
         "Gerai, {$price} į kolonėlę Nr. {$num}. Užeikite atsiimti grąžos.",
         { flags: { 7: "“in”: užeikite (come in) already contains it.", 8: "“for”: the genitive grąžos carries it (C-CASE-DASH, “your” intervenes)." } }),
     ],
@@ -249,12 +249,12 @@ export const gas: SituationDef = {
       t("Anything | else | for you | today?", "Ką nors | daugiau | Jums | šiandien?", "Ar dar ko nors šiandien?"),
     ],
     snack_ok: [
-      t("Sure! | Coffee | is | right | over | there. | Help yourself.", "Žinoma! | Kava | yra | štai | — | ten. | Vaišinkitės.", "Žinoma! Kava – štai ten. Įsipilkite patys.",
+      t("Sure! | Coffee | is | right | over | there. | Help yourself.", "Žinoma! | Kava | yra | štai | — | ten. | Vaišinkitės.", "Žinoma! Kava – štai ten. Įsipilkite {m:pats|f:pati}.",
         { flags: { 4: "“over” (over there): no separate word; ten carries it." } }),
     ],
     snack_added: [t("Sure, | I'll add | that.", "Žinoma, | pridėsiu | tai.", "Žinoma, pridėsiu.")],
     coffee_where: [
-      t("Coffee | is | right | over | there | by | the | window. | Help yourself!", "Kava | yra | štai | — | ten | prie | — | lango. | Vaišinkitės!", "Kava – štai ten, prie lango. Įsipilkite patys!",
+      t("Coffee | is | right | over | there | by | the | window. | Help yourself!", "Kava | yra | štai | — | ten | prie | — | lango. | Vaišinkitės!", "Kava – štai ten, prie lango. Įsipilkite {m:pats|f:pati}!",
         { flags: { 3: "“over” (over there): no separate word; ten carries it." } }),
     ],
     say_total: [
@@ -281,7 +281,7 @@ export const gas: SituationDef = {
     ],
     after_fill: [
       t("All | done? | That | came to | {$price}.", "Viskas | baigta? | Tai | kainavo | {$price}.", "Baigėte? Kainavo {$price}.",
-        { flags: { 3: "“came to”: kainavo covers the whole verb (linked to “That”)." } }),
+        { flags: { 3: "“Came to” gives the total cost and is translated by kainavo." } }),
     ],
     change_is: [t("Here's | your | change: | {$price}.", "Štai | Jūsų | grąža: | {$price}.", "Štai Jūsų grąža: {$price}.")],
     grade_info: [
@@ -306,7 +306,7 @@ export const gas: SituationDef = {
       { flags: { 3: "“by the gallon”: the instrumental galonais carries “by”." } })],
     zip_explain: [
       t("Yeah, | foreign | cards | don't work | at the pump | because | it | asks | for | a | ZIP code. | Just | prepay | in | here.",
-        "Taip, | užsienio | kortelės | neveikia | prie kolonėlės | nes | ji | prašo | — | — | pašto kodo. | Tiesiog | sumokėkite iš anksto | — | čia.",
+        "Taip, | užsienio | kortelės | neveikia | prie kolonėlės, | nes | ji | prašo | — | — | pašto kodo. | Tiesiog | sumokėkite iš anksto | — | čia.",
         "Taip, užsienio kortelės prie kolonėlės neveikia, nes ji prašo pašto kodo. Tiesiog sumokėkite iš anksto čia.",
         { flags: { 8: "“for”: prašyti takes the genitive pašto kodo directly.", 13: "“in” (in here): čia covers both words (linked to “here”)." } }),
     ],
@@ -321,7 +321,7 @@ export const gas: SituationDef = {
     key_thanks: [t("Thanks, | hon.", "Ačiū, | {m:mielasis|f:mieloji}.", "Ačiū, {m:mielasis|f:mieloji}.")],
     directions: [
       t("Take | a | right | out of here, | go | straight | through | two | lights, | and | follow | the | signs | for | 95 North.",
-        "Pasukite | — | dešinėn | išvažiavę iš čia, | važiuokite | tiesiai | per | dvi | šviesoforų sankryžas, | ir | sekite | — | ženklus | — | į 95 šiaurę.",
+        "Pasukite | — | dešinėn | išvažiavę iš čia, | važiuokite | tiesiai | per | dvi | sankryžas su šviesoforais, | ir | sekite | — | ženklus | — | į 95-ąjį greitkelį šiaurės kryptimi.",
         "Išvažiavę pasukite dešinėn, važiuokite tiesiai per dvi sankryžas su šviesoforais ir sekite ženklus į 95-ąjį greitkelį šiaurės kryptimi.",
         { say: "Take a right out of here, go straight through two lights, and follow the signs for ninety-five North.", flags: { 13: "“for”: the direction is carried by į (linked to “95 North”)." } }),
     ],
@@ -484,7 +484,7 @@ export const gas: SituationDef = {
         { id: "q_highway", s: t("How | do | I | get | to | the | highway?", "Kaip | — | man | nuvažiuoti | iki | — | greitkelio?", "Kaip nuvažiuoti iki greitkelio?",
           { flags: { 1: "Question “do” has no Lithuanian word; Lithuanian uses the dative man + infinitive (linked to “get”)." } }) },
         { id: "q_air", s: t("Where | can | I | put | air | in | my | tires?", "Kur | galiu | aš | pripūsti | oro | į | savo | padangas?", "Kur galiu pripūsti padangas?") },
-        { id: "q_grade", s: t("Which | one | is | diesel?", "Kuris | — | yra | dyzelinas?", "Kuris dyzelinas?", { flags: { 1: "Prop-word “one”: kuris already refers to the pump/handle." } }) },
+        { id: "q_grade", s: t("Which | one | is | diesel?", "Kuris | — | yra | dyzelinas?", "Kuris dyzelinas?", { flags: { 1: "“One” needs no separate word. Use kuri for kolonėlė (pump) and kuris for pistoletas (nozzle)." } }) },
       ],
     },
     trouble: {
@@ -508,7 +508,7 @@ export const gas: SituationDef = {
     "at the pump": { reason: "grammatical_fusion", split: "at → prie + the → — + pump → kolonėlė: prie kolonėlės covers the phrase with its case.", minimal: "No independent adjective inside (C-CASE)." },
     "go ahead": { reason: "lexical_expression", split: "go → eikite + ahead → pirmyn is false; an invitation to do something = prašom.", minimal: "Two words." },
     "you're back": { reason: "grammatical_fusion", split: "you're → jūs esate + back → atgal gives a stative calque; = jūs grįžote.", minimal: "Two words." },
-    "95 north": { reason: "lexical_expression", split: "A highway name: the number and the direction form one sign (į 95 šiaurę).", minimal: "One road name." },
+    "95 north": { reason: "lexical_expression", split: "A highway name: the number and the direction form one sign (į 95-ąjį greitkelį šiaurės kryptimi).", minimal: "One road name." },
     "came to": { reason: "lexical_expression", split: "came → atėjo + to → į is false; a total that came to X = kainavo.", minimal: "Two words." },
     "they'll send": { reason: "grammatical_fusion", split: "they'll → jie + send drops “will”; the Lithuanian future is the verb ending (atsiųs).", minimal: "Object stays outside (C-FUT)." },
     "doesn't work": { reason: "grammatical_fusion", split: "Negation with auxiliary: = neveikia.", minimal: "Two words (C-NEG)." },

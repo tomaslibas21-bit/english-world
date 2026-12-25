@@ -506,8 +506,8 @@ export const baggage: SituationDef = {
     ],
     still_in: [t("Your | bag | is | still | in {X}.", "Jūsų | lagaminas | yra | vis dar | {X:loc}.", "Jūsų lagaminas vis dar {X:loc}.")],
     next_flight: [
-      t("It's | on | the | next | flight. | It | lands | at | 6 | p.m.", "Jis yra | — | — | kitame | skrydyje. | Jis | nusileidžia | — | 6 | val. vakaro.", "Jis atskris kitu reisu ir nusileis 6 val. vakaro.",
-        { say: "It's on the next flight. It lands at six p.m.", flags: { 1: "“on”: no separate word; the locative kitame skrydyje carries it.", 7: "“at”: clock times take no preposition in Lithuanian." } }),
+      t("It's | on | the | next | flight. | It | lands | at | 6 | p.m.", "Jis atskris | — | — | kitu | reisu. | Lėktuvas | nusileis | — | 6 | val. vakaro.", "Lagaminas atskris kitu reisu. Lėktuvas nusileis 6 val. vakaro.",
+        { say: "It's on the next flight. It lands at six p.m.", flags: { 1: "“on”: no separate word; the instrumental kitu reisu carries it.", 7: "“at”: clock times take no preposition in Lithuanian." } }),
     ],
     // Description
     ask_describe: [
@@ -561,10 +561,10 @@ export const baggage: SituationDef = {
     advice_valuables: [t("Next | time, | keep | valuables | in | your | carry-on.", "Kitą | kartą | laikykite | vertingus daiktus | — | savo | rankiniame bagaže.", "Kitą kartą vertingus daiktus laikykite rankiniame bagaže.",
       { flags: { 4: "“in”: no separate word; the locative rankiniame bagaže carries it." } })],
     advice_medicine: [t("And | if | you | need | your | medicine | tonight, | buy | some | at a pharmacy.", "O | jei | Jums | reikia | Jūsų | vaistų | šiąnakt, | nusipirkite | — | vaistinėje.", "O jei vaistų reikia šiąnakt, nusipirkite vaistinėje.",
-      { flags: { 8: "Partitive “some”: no separate word; nusipirkite (vaistų) carries it." } })],
+      { flags: { 8: "“Some” has no separate translation here. The partitive genitive vaistų is understood after nusipirkite." } })],
     contents_medicine: [
       t("If | you | need | it | tonight, | buy | some | at a pharmacy | and | keep | the | receipt.", "Jei | Jums | reikia | jų | šiąnakt, | nusipirkite | — | vaistinėje | ir | pasilikite | — | čekį.",
-        "Jei vaistų reikia šiąnakt, nusipirkite vaistinėje ir pasilikite čekį.", { flags: { 6: "Partitive “some”: no separate word; nusipirkite (vaistų) carries it." } }),
+        "Jei vaistų reikia šiąnakt, nusipirkite vaistinėje ir pasilikite čekį.", { flags: { 6: "“Some” has no separate translation here. The partitive genitive vaistų is understood after nusipirkite." } }),
     ],
     // Delivery, hotel, phone
     ask_delivery: [
@@ -635,7 +635,7 @@ export const baggage: SituationDef = {
     you_welcome: [t("You're welcome. | Have | a | good | evening!", "Prašom. | Linkiu | — | gero | vakaro!", "Prašom. Gero vakaro!")],
     // Answers to the learner's questions
     ans_when: [t("Usually | within | 24 | hours.", "Paprastai | per | 24 | valandas.", "Paprastai per 24 valandas.", { say: "Usually within twenty-four hours." })],
-    ans_when_found: [t("Probably | tonight. | The | flight | lands | at | 6.", "Tikriausiai | šįvakar. | — | Skrydis | nusileidžia | — | 6 val.", "Tikriausiai šįvakar – skrydis nusileidžia 6 val.",
+    ans_when_found: [t("Probably | tonight. | The | flight | lands | at | 6.", "Tikriausiai | šįvakar. | — | Lėktuvas | nusileidžia | — | 18 val.", "Tikriausiai šįvakar – lėktuvas nusileis 18 val.",
       { say: "Probably tonight. The flight lands at six.", flags: { 5: "“at”: clock times take no preposition in Lithuanian." } })],
     ans_call: [t("Yes, | we'll call | or | text | you | when | it | arrives.", "Taip, | paskambinsime | arba | parašysime | Jums, | kai | jis | atkeliaus.", "Taip, paskambinsime arba parašysime, kai jis atkeliaus.")],
     ans_track: [t("Yes, | online, | with | your | reference | number.", "Taip, | internetu, | su | Jūsų | registracijos | numeriu.", "Taip, internetu, pagal registracijos numerį.")],
@@ -934,7 +934,7 @@ export const baggage: SituationDef = {
     { id: "delivery", done: (c) => !!c.s.delivery,
       ask: (c) => c.say("ask_delivery"),
       expects: ["delivery", "pickup"],
-      suggest: [{ lt: "Sutikti, kad pristatytų į viešbutį", hint: "g_yesno" }, { lt: "Atsiimti pačiam arba paklausti", hint: "delivery" }],
+      suggest: [{ lt: "Sutikti, kad pristatytų į viešbutį", hint: "g_yesno" }, { lt: "Atsiimti oro uoste arba paklausti", hint: "delivery" }],
       // (asked "When…?" first: "Okay." now, not the time a second time)
       yes: (c) => { c.s.delivery = "deliver"; c.s.dlTo = "hotel"; once(c, "dl", c.s.whenTold ? "ack" : "delivery_ok"); turn(c).said_when = true; },
       no: (c) => { c.s.delivery = "pickup"; c.say("pickup_ok"); } },
@@ -964,7 +964,7 @@ export const baggage: SituationDef = {
         c.say("ref_track");
         c.expect(refPending());
       },
-      suggest: [{ lt: "Padėkoti", hint: "g_social" }, { lt: "Paprašyti paraidžiui ar užrašyti", hint: "spell_write" }] },
+      suggest: [{ lt: "Padėkoti", hint: "g_social" }, { lt: "Paprašyti pasakyti paraidžiui arba užrašyti", hint: "spell_write" }] },
   ],
 
   init: (c) => {
@@ -1235,7 +1235,7 @@ function refPending(): Pending {
   const ok = (cc: Ctx) => { cc.s.refAck = true; };
   return {
     id: "ref", optional: false, hints: ["g_clarify", "ask"],
-    suggest: [{ lt: "Padėkoti", hint: "g_social" }, { lt: "Paprašyti paraidžiui ar užrašyti", hint: "spell_write" }],
+    suggest: [{ lt: "Padėkoti", hint: "g_social" }, { lt: "Paprašyti pasakyti paraidžiui arba užrašyti", hint: "spell_write" }],
     on: {
       g_thanks: ok, g_ok: ok,
       g_bye: (cc) => { cc.s.refAck = true; once(cc, "close", "you_welcome"); cc.end(); },

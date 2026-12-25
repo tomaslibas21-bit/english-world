@@ -19,7 +19,7 @@ export const ASK_WAY_META = {
   title: { en: "Ask the Way", lt: "Paklausk kelio" },
   topic: { en: "On the street", lt: "Gatvėje" },
   goal: "Paklausk Earlo, kaip nueiti į vieną vietą mieste, ir eik pagal jo nurodymus.",
-  intro: "Earlas visą gyvenimą gyvena Maple Harbor. Jis stovi aikštės kampe ir mielai padeda praeiviams.",
+  intro: "Earlas visą gyvenimą gyvena Maple Harbore. Jis stovi aikštės kampe ir mielai padeda praeiviams.",
   mission: [{ step: "where", lt: "Paklausk, kaip nueiti" }, { step: "thanks", lt: "Padėkok Earlui" }],
   suggestWhere: "Paklausti kelio",
   suggestThanks: "Padėkoti",

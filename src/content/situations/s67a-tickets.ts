@@ -370,33 +370,33 @@ export const tickets: SituationDef = {
         { flags: { 1: "“would”: the conditional ending of norėtumėte carries it (linked to “like”)." } }),
     ],
     ask_class: [
-      t("Coach | or | business | class? | Business | is | twenty | dollars | more.", "Ekonominė klasė | ar | verslo | klasė? | Verslo | yra | dvidešimt | dolerių | brangesnė.",
+      t("Coach | or | business | class? | Business | is | twenty | dollars | more.", "Ekonominė klasė | ar | verslo | klasė? | Verslo | yra | dvidešimčia | dolerių | brangesnė.",
         "Ekonominė ar verslo klasė? Verslo klasė dvidešimčia dolerių brangesnė.",
         { say: "Coach or business class? Business is twenty dollars more." }),
       t("Would | you | like | coach | or | business | class?", "Ar | Jūs | norėtumėte | ekonominės klasės | ar | verslo | klasės?", "Norėtumėte ekonominės ar verslo klasės?",
-        { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte (linked to “like”)." } }),
+        { flags: { 0: "“Would you like …?” asks politely which class you prefer. Ar marks the question. The conditional appears in norėtumėte under “like”." } }),
     ],
     business_more: [
-      t("Business | is | twenty | dollars | more | each | way.", "Verslo klasė | yra | dvidešimt | dolerių | brangesnė | kiekviena | kryptimi.", "Verslo klasė kiekviena kryptimi dvidešimčia dolerių brangesnė."),
+      t("Business | is | twenty | dollars | more | each | way.", "Verslo klasė | yra | dvidešimčia | dolerių | brangesnė | kiekviena | kryptimi.", "Verslo klasė kiekviena kryptimi dvidešimčia dolerių brangesnė."),
     ],
     ask_discount: [
       t("Are | you | a | senior | or | a | student?", "Ar esate | Jūs | — | {m:senjoras|f:senjorė} | ar | — | {m:studentas|f:studentė}?", "Ar esate {m:senjoras|f:senjorė} ar {m:studentas|f:studentė}?"),
     ],
     discount_info: [
-      t("Yes! | Seniors | get | ten | percent | off, | and | students | get | fifteen | percent | off.", "Taip! | Senjorai | gauna | dešimt | procentų | nuolaidą, | ir | studentai | gauna | penkiolika | procentų | nuolaidą.",
-        "Taip! Senjorams – dešimt procentų nuolaida, studentams – penkiolika procentų."),
+      t("Yes! | Seniors | get | ten | percent | off, | and | students | get | fifteen | percent | off.", "Taip! | Senjorai | gauna | dešimties | procentų | nuolaidą, | ir | studentai | gauna | penkiolikos | procentų | nuolaidą.",
+        "Taip! Senjorams – dešimties procentų nuolaida, studentams – penkiolikos procentų."),
     ],
     ask_student_id: [
       t("Great! | Can | I | see | your | student | ID?", "Puiku! | Ar galiu | aš | pamatyti | Jūsų | studento | pažymėjimą?", "Puiku! Ar galiu pamatyti Jūsų studento pažymėjimą?"),
     ],
     ask_senior_id: [
-      t("Sure. | Can | I | see | a | photo | ID?", "Žinoma. | Ar galiu | aš | pamatyti | — | asmens | dokumentą?", "Žinoma. Ar galiu pamatyti asmens dokumentą?"),
+      t("Sure. | Can | I | see | a | photo | ID?", "Žinoma. | Ar galiu | aš | pamatyti | — | su nuotrauka | asmens dokumentą?", "Žinoma. Ar galiu pamatyti asmens dokumentą su nuotrauka?"),
     ],
     discount_ok: [
-      t("Thanks! | You | get | fifteen | percent | off.", "Ačiū! | Jūs | gaunate | penkiolika | procentų | nuolaidą.", "Ačiū! Jums taikoma penkiolikos procentų nuolaida."),
+      t("Thanks! | You | get | fifteen | percent | off.", "Ačiū! | Jūs | gaunate | penkiolikos | procentų | nuolaidą.", "Ačiū! Jums taikoma penkiolikos procentų nuolaida."),
     ],
     discount_ok_senior: [
-      t("Thank | you! | That's | ten | percent | off.", "Dėkoju | Jums! | Tai yra | dešimt | procentų | nuolaida.", "Ačiū! Tai dešimties procentų nuolaida."),
+      t("Thank | you! | That's | ten | percent | off.", "Dėkoju | Jums! | Tai yra | dešimties | procentų | nuolaida.", "Ačiū! Tai dešimties procentų nuolaida."),
     ],
     no_id: [
       t("That's | okay, | but | I | can't give | you | the | discount | without | it.", "Tai yra | gerai, | bet | aš | negaliu suteikti | Jums | — | nuolaidos | be | jo.",
@@ -510,7 +510,7 @@ export const tickets: SituationDef = {
     restroom: [t("The | restrooms | are | by | Track | 1.", "— | Tualetai | yra | prie | kelio | 1.", "Tualetai – prie pirmojo kelio.", { say: "The restrooms are by Track one." })],
     anything_else: [
       t("Anything | else | I | can | help | you | with?", "Kuo nors | daugiau | aš | galiu | padėti | Jums | —?", "Ar dar kuo nors galiu padėti?",
-        { flags: { 6: "Stranded “with”: padėti takes the dative jums directly; no separate word." } }),
+        { flags: { 6: "Stranded “with”: the instrumental kuo nors under “Anything” carries it." } }),
       t("Anything | else?", "Ką nors | daugiau?", "Dar kas nors?"),
     ],
     just_so_you_know: [
@@ -726,7 +726,7 @@ export const tickets: SituationDef = {
       no: (c) => { c.s.disc = ""; c.s.discPending = undefined; c.say("no_id"); } },
     { id: "discount", when: (c) => (!!c.s.trip || !!c.s.discAsked) && c.s.askDiscount && c.s.disc === undefined && !c.s.discPending && !c.s.paid, done: (c) => c.s.disc !== undefined,
       ask: (c) => c.say("ask_discount"), expects: ["discount_claim", "no_discount_ctx"],
-      suggest: [{ lt: "Pasakyti, ar esi studentas ar senjoras", hint: "discount_ans" }],
+      suggest: [{ lt: "Pasakyti, kuriai grupei priklausai – studentams ar senjorams", hint: "discount_ans" }],
       no: (c) => { c.s.disc = ""; } },
     { id: "dest", done: (c) => !!c.s.dest,
       ask: (c) => {

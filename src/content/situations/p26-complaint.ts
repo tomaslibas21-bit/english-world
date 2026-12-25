@@ -50,7 +50,7 @@ const F_DO_Q = "Question “Do” = the particle ar.";
 const F_DOES_Q = "Question “Does” = the particle ar.";
 const F_WOULD_Q = "“Would” in a yes/no question = the particle ar; the conditional sits on the verb.";
 const F_SORRY_AM = "“I'm … sorry” = aš … atsiprašau: the verb atsiprašau (under “sorry”) carries “am”.";
-const F_GAILA = "“I'm” = man: the dative with gaila carries “am”.";
+const F_GAILA = "When “I'm sorry” expresses sympathy, man is the dative of aš. It tells us who feels sorry. There is no separate word for “am” in man gaila.";
 const F_PM2 = "“2” = 2 p.m. = 14 val.";
 
 // ---------------------------------------------------------------------------
@@ -1225,7 +1225,7 @@ export const complaint: SituationDef = {
     kyle_ask_problem: [
       t("So, | what | seems | to be | the | problem?", "Tai, | kokia | atrodo | esanti | — | problema?", "Tai kokia problema?",
         { flags: { 2: "“seems to be” softens the question; natural Lithuanian simply asks kokia problema." } }),
-      t("Okay, | I'm | here | to help. | What's | going on?", "Gerai, | aš esu | čia | kad padėčiau. | Kas | vyksta?", "Gerai, aš čia tam, kad padėčiau. Kas nutiko?",
+      t("Okay, | I'm | here | to help. | What's | going on?", "Gerai, | aš esu | čia, | kad padėčiau. | Kas | vyksta?", "Gerai, aš čia tam, kad padėčiau. Kas nutiko?",
         { flags: { 4: "“'s” (is): the progressive auxiliary has no Lithuanian word; vyksta (under “going on”) carries it." } }),
     ],
     kyle_complaint_ok: [
@@ -1273,7 +1273,7 @@ export const complaint: SituationDef = {
     ],
     kyle_ask_name: [
       t("Could | I | get | your | name, | please?", "Ar galėčiau | aš | sužinoti | Jūsų | vardą, | prašau?", "Ar galėčiau sužinoti Jūsų vardą?"),
-      t("And | who | am | I | speaking | with?", "O | su kuo | — | aš | kalbu | [su kuo]?", "O su kuo kalbu?",
+      t("And | who | am | I | speaking | with?", "O | su kuo | — | aš | kalbu | —?", "O su kuo kalbu?",
         { flags: { 2: "“am”: the continuous form has no separate Lithuanian word; kalbu carries it.", 5: "Stranded “with”: su kuo (under “who”) carries it." } }),
     ],
     kyle_name_thanks: [t("Thank | you.", "Dėkoju | Jums.", "Ačiū."), t("Thanks.", "Ačiū.", "Ačiū.")],
@@ -1314,7 +1314,7 @@ export const complaint: SituationDef = {
       t("Honestly, | my | hands | are | tied | here.", "Atvirai sakant, | mano | rankos | yra | surištos | čia.", "Atvirai sakant, mano rankos čia surištos."),
     ],
     kyle_earliest: [
-      t("The | earliest | I | have | is | next | Tuesday.", "— | Anksčiausias laikas | kurį aš | turiu | yra | kitas | antradienis.", "Anksčiausiai galiu kitą antradienį.",
+      t("The | earliest | I | have | is | next | Tuesday.", "— | Anksčiausias laikas, | kurį aš | turiu, | yra | kitas | antradienis.", "Anksčiausiai galiu kitą antradienį.",
         { flags: { 1: "“earliest” = anksčiausias laikas: Lithuanian needs the noun.", 2: "Lithuanian adds kurį, the relative word English leaves out." } }),
     ],
     kyle_book_q: [
@@ -1334,13 +1334,13 @@ export const complaint: SituationDef = {
     ],
     kyle_cant_refund: [
       t("I'm afraid | I | can't | approve | refunds. | Only | my | manager | can | do | that.",
-        "Deja | aš | negaliu | patvirtinti | pinigų grąžinimo. | Tik | mano | vadovė | gali | padaryti | tai.",
+        "Deja, | aš | negaliu | patvirtinti | pinigų grąžinimo. | Tik | mano | vadovė | gali | padaryti | tai.",
         "Deja, aš negaliu patvirtinti pinigų grąžinimo. Tai gali padaryti tik mano vadovė.",
         { flags: { 4: "“refunds” = pinigų grąžinimo: the genitive after the negative verb." } }),
     ],
     kyle_cant_replace: [
       t("I'm afraid | I | can't | approve | a | replacement. | Only | my | manager | can | do | that.",
-        "Deja | aš | negaliu | patvirtinti | — | šaldytuvo pakeitimo. | Tik | mano | vadovė | gali | padaryti | tai.",
+        "Deja, | aš | negaliu | patvirtinti | — | šaldytuvo pakeitimo. | Tik | mano | vadovė | gali | padaryti | tai.",
         "Deja, aš negaliu patvirtinti šaldytuvo pakeitimo. Tai gali padaryti tik mano vadovė.",
         { flags: { 5: "“replacement” = šaldytuvo pakeitimo: the genitive after the negative verb." } }),
     ],
@@ -1434,7 +1434,7 @@ export const complaint: SituationDef = {
       t("I'm | the | manager | here, | and | I | want | to fix | this.", "Aš esu | — | vadovė | čia, | ir | aš | noriu | sutvarkyti | tai.", "Vadovė čia esu aš, ir aš noriu tai sutvarkyti."),
     ],
     brenda_what_want: [
-      t("So | what | would | you | like | us | to do?", "Tai | ko | — | Jūs | norėtumėte | kad mes | padarytume?", "Tai ko norėtumėte, kad padarytume?",
+      t("So | what | would | you | like | us | to do?", "Tai | ką | — | Jūs | norėtumėte, | kad mes | padarytume?", "Tai ką norėtumėte, kad padarytume?",
         { flags: { 2: "“would”: the conditional norėtumėte carries it.", 5: "“us” + infinitive = kad mes + the conditional (padarytume)." } }),
       t("What | outcome | are | you | looking for?", "Kokio | sprendimo | — | Jūs | tikitės?", "Kokio sprendimo tikitės?",
         { flags: { 2: "“are”: the continuous form has no Lithuanian word; tikitės carries it." } }),
@@ -1519,7 +1519,7 @@ export const complaint: SituationDef = {
       t("Sure, | again: | {$text}.", "Žinoma, | dar kartą: | {$text}.", "Žinoma, dar kartą: {$text}.", { spell: "HH4471", write: REF_WRITE }),
     ],
     brenda_ref_before_go: [
-      t("Before | you | go, | your | reference | number | is | {$text}.", "Prieš | Jums | išeinant, | Jūsų | užklausos | numeris | yra | {$text}.",
+      t("Before | you | go, | your | reference | number | is | {$text}.", "Prieš | Jums | baigiant pokalbį, | Jūsų | užklausos | numeris | yra | {$text}.",
         "Prieš baigiant pokalbį: Jūsų užklausos numeris – {$text}.", { spell: "HH4471", write: REF_WRITE }),
     ],
     brenda_ref_correct: [t("Perfect.", "Puiku.", "Puiku."), t("Exactly.", "Būtent.", "Būtent.")],
@@ -1552,7 +1552,7 @@ export const complaint: SituationDef = {
         { flags: { 0: F_GAILA, 5: "“out”: the particle of “sort … out”, carried by išspręsti." } }),
     ],
     brenda_rude: [
-      t("I | understand | you're | upset. | Let's see | what | I | can | do.", "Aš | suprantu, kad | Jūs esate | {m:susierzinęs|f:susierzinusi}. | Pažiūrėkime | ką | aš | galiu | padaryti.",
+      t("I | understand | you're | upset. | Let's see | what | I | can | do.", "Aš | suprantu, kad | Jūs esate | {m:susierzinęs|f:susierzinusi}. | Pažiūrėkime, | ką | aš | galiu | padaryti.",
         "Suprantu, kad esate {m:susierzinęs|f:susierzinusi}. Pažiūrėkime, ką galiu padaryti."),
     ],
     brenda_rude2: [
@@ -1681,7 +1681,7 @@ export const complaint: SituationDef = {
 
   tips: {
     give_complaint: { key: "give_complaint", lt: "Suprasta! Lietuviškai sakome „pateikti skundą“ ar „reklamacija“, bet angliškai sakoma „make a complaint“. Žodžių „reclamation“ ir „pretension“ šia prasme amerikiečiai nevartoja.", better: "I'd like to make a complaint." },
-    uk_ringing: { key: "uk_ringing", lt: "Suprasta! „Ringing“ – britiškas žodis. Amerikoje sakoma „I'm calling about…“.", better: "I'm calling about my fridge." },
+    uk_ringing: { key: "uk_ringing", lt: "Suprasta! Britai gali sakyti „I'm ringing about…“, o amerikiečiai dažniau sako „I'm calling about…“.", better: "I'm calling about my fridge." },
     third_time: { key: "third_time", lt: "Suprasta! Po „This is the first / second / third time…“ angliškai būtinas Present Perfect: „I've called“.", better: "This is the third time I've called." },
     already_days: { key: "already_days", lt: "Suprasta! „Jau trys dienos neveikia“ angliškai: „It hasn't worked for three days“ – su „for“ ir Present Perfect.", better: "It hasn't worked for three days." },
     blunt_manager: { key: "blunt_manager", lt: "Suprasta! Taip skamba kaip įsakymas (amerikiečiai tokį toną juokais vadina „Karen“ stiliumi). Tvirtumo nesumažinsi, jei paklausi mandagiai.", better: "Could I speak to your manager, please?" },
@@ -1697,8 +1697,8 @@ export const complaint: SituationDef = {
   },
 
   merges: {
-    "for calling": { reason: "grammatical_fusion", split: "for → už + calling → skambinimas is a calque; thanks for calling = kad skambinate / paskambinote.", minimal: "Two words." },
-    "for holding": { reason: "grammatical_fusion", split: "for → už + holding → laikymas is a calque; thanks for holding = kad palaukėte.", minimal: "Two words." },
+    "for calling": { reason: "grammatical_fusion", split: "for → už + calling → skambinimas is a calque; thanks for calling = ačiū, kad skambinate / paskambinote.", minimal: "Two words." },
+    "for holding": { reason: "grammatical_fusion", split: "for → už + holding → laikymas is a calque; thanks for holding = ačiū, kad palaukėte.", minimal: "Two words." },
     "this is": { reason: "lexical_expression", split: "this → tai + is → yra gives a statement about an object; on the phone “This is Kyle” = čia Kailas.", minimal: "Two words; the name stays outside." },
     "harbor home": { reason: "lexical_expression", split: "Harbor → uostas + Home → namai would translate a company name; = „Harbor Home“.", minimal: "One name." },
     "going on": { reason: "lexical_expression", split: "going → einantis + on → ant is false; what's going on = kas vyksta.", minimal: "Verb and particle." },

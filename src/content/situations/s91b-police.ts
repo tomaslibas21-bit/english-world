@@ -369,7 +369,7 @@ export const police: SituationDef = {
     ],
     passport_embassy: [
       t("Your | passport | too? | Then | you | should | also | contact | your | embassy.", "Jūsų | pasas | taip pat? | Tada | Jums | reikėtų | taip pat | susisiekti su | savo | ambasada.", "Ir pasas? Tada reikėtų susisiekti ir su savo ambasada.",
-        { flags: { 4: "“you should”: the dative jums with the conditional reikėtų carries “should”." } }),
+        { flags: { 4: "In “you should”, “you” is the dative jums and “should” is reikėtų." } }),
     ],
     ask_bank: [
       t("Have | you | called | your | bank | yet?", "Ar | Jūs | paskambinote į | savo | banką | jau?", "Ar jau paskambinote į banką?",
@@ -432,7 +432,7 @@ export const police: SituationDef = {
       t("Thanks.", "Ačiū.", "Ačiū."),
     ],
     sign_where: [
-      t("Right | here, | at the bottom.", "Tiesiai | čia, | apačioje.", "Štai čia, apačioje."),
+      t("Right | here, | at the bottom.", "Štai | čia, | apačioje.", "Štai čia, apačioje."),
     ],
     pen: [
       t("Sure, | here's | a | pen.", "Žinoma, | štai | — | rašiklis.", "Žinoma, štai rašiklis."),
@@ -478,7 +478,7 @@ export const police: SituationDef = {
       t("Are | you | sure? | You | said | it | was | {X.np}.", "Ar | Jūs | {m:tikras|f:tikra}? | Jūs | sakėte, kad | tai | buvo | {X.np:nom}.", "Ar tikrai? Sakėte, kad tai buvo {X.np:nom}.", { flags: { 0: "“Are” in a yes/no question = the particle ar." } }),
     ],
     found_verify: [
-      t("Great! | Can | you | tell | me | your | name? | I'll check | the | ID | inside.", "Puiku! | Ar galite | Jūs | pasakyti | man | savo | vardą? | Patikrinsiu | — | dokumentą | viduje.", "Puiku! Ar galite pasakyti savo vardą? Patikrinsiu dokumentą viduje."),
+      t("Great! | Can | you | tell | me | your | name? | I'll check | the | ID | inside.", "Puiku! | Ar galite | Jūs | pasakyti | man | savo | vardą? | Patikrinsiu | — | dokumentą | viduje.", "Puiku! Ar galite pasakyti savo vardą? Patikrinsiu viduje esantį asmens dokumentą."),
     ],
     // 12 Nov 2026, new lines: who brought it in, and where it was found
     found_who: [t("A | young | woman. | She | didn't leave | her | name.", "— | Jauna | moteris. | Ji | nepaliko | savo | vardo.", "Jauna moteris. Savo vardo nepaliko.")],
@@ -490,7 +490,7 @@ export const police: SituationDef = {
       t("You're lucky!", "Jums pasisekė!", "Jums pasisekė!"),
     ],
     not_yours: [
-      t("Okay, | then | let's continue | with the report.", "Gerai, | tada | tęskime | pranešimą.", "Gerai, tada tęskime pranešimą."),
+      t("Okay, | then | let's continue | with the report.", "Gerai, | tada | toliau pildykime | pranešimą.", "Gerai, tada toliau pildykime pranešimą."),
     ],
     missing_some: [
       t("I'm | sorry. | Then | let's file | a | report | anyway.", "Man | gaila. | Tada | surašykime | — | pranešimą | vis tiek.", "Gaila. Tada vis tiek surašykime pranešimą."),
@@ -680,7 +680,7 @@ export const police: SituationDef = {
   tips: {
     us_wallet: { key: "us_wallet", lt: "Suprasta! Amerikoje „purse“ – tai rankinė. Piniginė – „wallet“.", better: "I'd like to report a stolen wallet." },
     us_license: { key: "us_license", lt: "Suprasta! Amerikoje sakoma „driver's license“.", better: "My driver's license was in it." },
-    us_fill_out: { key: "us_fill_out", lt: "Suprasta! Amerikoje formą dažniau „fill out“.", better: "Do I need to fill out a form?" },
+    us_fill_out: { key: "us_fill_out", lt: "Suprasta! Amerikoje dažniau sakoma „fill out a form“ („užpildyti formą“).", better: "Do I need to fill out a form?" },
     us_surname: { key: "us_surname", lt: "Suprasta! Amerikoje dažniau sakoma „last name“.", better: "My last name is …" },
     us_mobile: { key: "us_mobile", lt: "Suprasta! Amerikoje sakoma „cell phone“ arba tiesiog „phone“.", better: "My cell phone number is …" },
   },

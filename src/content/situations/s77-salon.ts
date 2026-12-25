@@ -60,7 +60,7 @@ export const salon: SituationDef = {
   order: 7,
   location: "salon",
   npc: "jessie",
-  goal: "Pasakyk kirpėjai, ką nori, ir susimokėk.",
+  goal: "Pasakyk kirpėjai, ko nori, ir susimokėk.",
   intro: "„Snip & Style“ – kirpykla pagrindinėje gatvėje. Tavo vizitas – trečią valandą. Kirpėja Jessie mėgsta pasikalbėti – ypač apie savo katę Mochi.",
 
   merges: {
@@ -332,12 +332,12 @@ export const salon: SituationDef = {
       t("Welcome | to | Snip & Style!", "Sveiki atvykę | į | „Snip & Style“!", "Sveiki atvykę į „Snip & Style“!"),
       t("Hi there, | welcome | in!", "Sveiki, | prašom | užeiti!", "Sveiki, prašom užeiti!", { flags: { 2: "“in” (welcome in): carried by the prefix už- of užeiti." } }),
     ],
-    greet_back: [t("Hey, | welcome | back!", "Labas, | sveiki | sugrįžę!", "Sveiki sugrįžę!")],
+    greet_back: [t("Hey, | welcome | back!", "O, | sveiki | sugrįžę!", "Sveiki sugrįžę!")],
     greet_howareyou_line: [t("Hi there! | How | are | you | today?", "Sveiki! | Kaip | sekasi | Jums | šiandien?", "Sveiki! Kaip Jums šiandien sekasi?")],
     ask_appt: [
       t("Do | you | have | an | appointment?", "Ar | Jūs | turite | — | vizitą?", "Ar esate {m:užsiregistravęs|f:užsiregistravusi}?", { flags: { 0: FLAG_DO } }),
       t("Are | you | my | three | o'clock?", "Ar esate | Jūs | mano | trečios | valandos {m:klientas|f:klientė}?", "Ar Jūs mano trečios valandos {m:klientas|f:klientė}?",
-        { flags: { 0: "“Are” in a yes/no question = the particle ar + esate.", 4: "“o'clock” stands for the booked client; Lithuanian names the noun." } }),
+        { flags: { 0: "“Are” in a yes/no question = the particle ar + esate.", 4: "In “my three o'clock”, the time stands for the person booked for three. Lithuanian adds klientas or klientė." } }),
     ],
     ask_name: [
       t("Great! | Can | I | get | your | name?", "Puiku! | Ar galiu | aš | gauti | Jūsų | vardą?", "Puiku! Koks Jūsų vardas?"),
@@ -405,7 +405,7 @@ export const salon: SituationDef = {
     cm_small: [t("Just | a | centimeter? | So, | a | tiny | trim.", "Tik | — | centimetrą? | Vadinasi, | — | mažytis | patrumpinimas.", "Tik centimetrą? Vadinasi, visai truputį.")],
     cm_inches_note: [t("Here | we | use | inches.", "Čia | mes | naudojame | colius.", "Čia matuojame coliais.")],
     cm_confirm: [t("Is | that | okay?", "Ar | tai | tinka?", "Ar tinka?", { flags: { 0: "“Is” in a question = the particle ar; the verb tinka takes over the copula." } })],
-    ask_layers: [t("Do | you | want | to keep | your | layers?", "Ar | Jūs | norite | palikti | savo | pakopas?", "Ar palikti pakopas?", { flags: { 0: FLAG_DO } })],
+    ask_layers: [t("Do | you | want | to keep | your | layers?", "Ar | Jūs | norite | palikti | savo | sluoksniuotą kirpimą?", "Ar ir toliau kirpti sluoksniais?", { flags: { 0: FLAG_DO } })],
     ask_bangs: [t("Should | I | trim | your | bangs | too?", "Ar | man | patrumpinti | Jūsų | kirpčiukus | irgi?", "Ar patrumpinti ir kirpčiukus?",
       { flags: { 0: "“Should” in a question = the particle ar; Lithuanian asks with the dative man + infinitive (linked to “I”)." } })],
     ack: [t("Okay!", "Gerai!", "Gerai!"), t("Got it.", "Supratau.", "Supratau."), t("Sounds | good.", "Skamba | gerai.", "Puiku.")],
@@ -432,7 +432,7 @@ export const salon: SituationDef = {
     ],
     cat_anyway: [t("Anyway!", "Na, žodžiu!", "Na, žodžiu!")],
     cat_name: [t("Mochi! | She's | a | little | troublemaker.", "Mochi! | Ji yra | — | maža | išdykėlė.", "Mochi! Ji tikra išdykėlė.")],
-    cat_laugh: [t("I | know, | right?", "Aš | žinau, | ar ne?", "Žinau, ar ne?")],
+    cat_laugh: [t("I | know, | right?", "Aš | žinau, | ar ne?", "Tikrai taip!")],
     ask_pets: [t("Do | you | have | any | pets?", "Ar | Jūs | turite | — | augintinių?", "Ar turite augintinių?", { flags: { 0: FLAG_DO, 3: "Partitive: the genitive augintinių carries “any”." } })],
     react_dog: [t("Aw, | I | love | dogs!", "Oi, | aš | dievinu | šunis!", "Oi, aš dievinu šunis!")],
     react_cat: [t("A | cat | person! | I | knew | it!", "— | Kačių | {m:mylėtojas|f:mylėtoja}! | Aš | žinojau | tai!", "Kačių {m:mylėtojas|f:mylėtoja}! Taip ir žinojau!",
@@ -455,12 +455,12 @@ export const salon: SituationDef = {
 
     // --- blow-dry and style ------------------------------------------------------------------
     ask_blowdry: [
-      t("Do | you | want | me | to blow-dry | it?", "Ar | Jūs | norite, | kad | išdžiovinčiau | juos?", "Ar išdžiovinti plaukus fenu?",
-        { flags: { 0: FLAG_DO, 3: "“me” is the subject of the wish: Lithuanian says kad + the first person subjunctive išdžiovinčiau.", 5: "“it” = your hair (plaukai), hence juos." } }),
-      t("Should | I | blow-dry | it?", "Ar | man | išdžiovinti | juos?", "Ar išdžiovinti plaukus fenu?",
+      t("Do | you | want | me | to blow-dry | it?", "Ar | Jūs | norite, | kad aš | išdžiovinčiau fenu | juos?", "Ar išdžiovinti plaukus fenu?",
+        { flags: { 0: FLAG_DO, 3: "“Me” is the person who will blow-dry the hair. Lithuanian uses kad aš with išdžiovinčiau fenu.", 5: "“it” = your hair (plaukai), hence juos." } }),
+      t("Should | I | blow-dry | it?", "Ar | man | išdžiovinti fenu | juos?", "Ar išdžiovinti plaukus fenu?",
         { flags: { 0: "“Should” in a question = the particle ar; Lithuanian asks with the dative man + infinitive.", 3: "“it” = your hair (plaukai), hence juos." } }),
     ],
-    ask_style: [t("Straight, | or | with | some | waves?", "Tiesius, | ar | su | — | bangomis?", "Ištiesinti ar su bangelėmis?", { flags: { 3: "“some” has no separate word here." } })],
+    ask_style: [t("Straight, | or | with | some | waves?", "Tiesius, | ar | su | — | bangomis?", "Norite tiesių ar šiek tiek banguotų plaukų?", { flags: { 3: "“some” has no separate word here." } })],
     style_ok: [t("You got it!", "Bus padaryta!", "Bus padaryta!"), t("Perfect.", "Puiku.", "Puiku.")],
     no_dry_ok: [t("No | problem.", "Jokių | problemų.", "Jokių problemų.")],
 
@@ -481,8 +481,8 @@ export const salon: SituationDef = {
     discount: [t("Let me take | ten | dollars | off.", "Nuimsiu | dešimt | dolerių | —.", "Nuimsiu dešimt dolerių.", { flags: { 3: FLAG_OFF } })],
     polite_reply: [t("Aw, | you're | so | sweet!", "Oi, | Jūs esate | {m:toks|f:tokia} | {m:mielas|f:miela}!", "Oi, Jūs {m:toks mielas|f:tokia miela}!"),
       t("Thank | you | for | being | so | nice | about | it.", "Ačiū | Jums, | kad | esate | {m:toks|f:tokia} | {m:malonus|f:maloni} | dėl | to.", "Ačiū, kad taip maloniai reaguojate.")],
-    dont_like_reply: [t("Oh | no! | What | would | you | like | me | to change?", "O | ne! | Ką | — | Jūs | norėtumėte, | kad | pakeisčiau?", "O ne! Ką norėtumėte, kad pakeisčiau?",
-      { flags: { 3: "“would”: the conditional ending of norėtumėte carries it.", 6: "“me” is carried by kad + the first person subjunctive pakeisčiau." } })],
+    dont_like_reply: [t("Oh | no! | What | would | you | like | me | to change?", "O | ne! | Ką | — | Jūs | norėtumėte, | kad aš | pakeisčiau?", "O ne! Ką norėtumėte, kad pakeisčiau?",
+      { flags: { 3: "“would”: the conditional ending of norėtumėte carries it.", 6: "“Me” becomes aš in kad aš pakeisčiau because the stylist would make the change." } })],
 
     // --- paying ------------------------------------------------------------------------------------
     price_cut: [t("A | cut | is | {$price}.", "— | Kirpimas | kainuoja | {$price}.", "Kirpimas kainuoja {$price}.")],
@@ -492,7 +492,7 @@ export const salon: SituationDef = {
     // 12 Nov 2026, new lines: her name, how long it takes, the tip isn't included
     jessie_name: [t("I'm | Jessie! | Nice | to meet | you!", "Aš esu | Jessie! | Malonu | susipažinti | su Jumis!", "Aš Jessie! Malonu susipažinti!")],
     cut_time: [t("About | thirty | minutes.", "Maždaug | trisdešimt | minučių.", "Maždaug pusvalandį.")],
-    tip_not_incl: [t("No, | it's | not | included. | Most | people | add | fifteen | to | twenty | percent.", "Ne, | jie | ne | įskaičiuoti. | Dauguma | žmonių | prideda | penkiolika | iki | dvidešimties | procentų.",
+    tip_not_incl: [t("No, | it's | not | included. | Most | people | add | fifteen | to | twenty | percent.", "Ne, | jie | nėra | įskaičiuoti. | Dauguma | žmonių | prideda | nuo penkiolikos | iki | dvidešimties | procentų.",
       "Ne, arbatpinigiai neįskaičiuoti. Dauguma žmonių prideda 15–20 procentų.", { flags: { 1: "“it” = the tip (arbatpinigiai, plural), hence jie." } })],
     tip_later: [t("Sure, | you | can | add | it | when | you | pay.", "Žinoma, | Jūs | galite | pridėti | juos, | kai | Jūs | mokėsite.", "Žinoma, galėsite pridėti mokėdami.",
       { flags: { 4: "“it” = the tip (arbatpinigiai, plural), hence juos." } })],
@@ -510,7 +510,7 @@ export const salon: SituationDef = {
     no_problem: [t("No | problem.", "Jokių | problemų.", "Jokių problemų.")],
 
     // --- next appointment and goodbye -----------------------------------------------------------
-    ask_book: [t("Would | you | like | to book | your | next | appointment?", "Ar | Jūs | norėtumėte | užregistruoti | Jūsų | kitą | vizitą?", "Ar norėtumėte užsirašyti kitam vizitui?",
+    ask_book: [t("Would | you | like | to book | your | next | appointment?", "Ar | Jūs | norėtumėte | užsirašyti | savo | kitam | vizitui?", "Ar norėtumėte užsirašyti kitam vizitui?",
       { flags: { 0: FLAG_WOULD } })],
     book_offer: [t("Great! | Same | time | in | six | weeks?", "Puiku! | Tuo pačiu | laiku | po | šešių | savaičių?", "Puiku! Tuo pačiu laiku po šešių savaičių?")],
     book_done: [t("You're all set!", "Viskas sutvarkyta!", "Viskas sutvarkyta!")],
@@ -631,7 +631,7 @@ export const salon: SituationDef = {
       items: [
         { id: "party", s: t("I'm going | to | a | party | this | weekend.", "Einu | į | — | vakarėlį | šį | savaitgalį.", "Šį savaitgalį einu į vakarėlį.") },
         { id: "relax", s: t("Not | really. | Just | relaxing.", "Ne | visai. | Tiesiog | ilsėsiuosi.", "Nieko ypatingo. Tiesiog ilsėsiuosi.") },
-        { id: "friends", s: t("I'm meeting | some | friends.", "Susitinku | — | su draugais.", "Susitinku su draugais.", { flags: { 1: "“some” has no separate word here; Lithuanian meets su (with) friends." } }) },
+        { id: "friends", s: t("I'm meeting | some | friends.", "Susitinku | — | su draugais.", "Susitinku su draugais.", { flags: { 1: "“Some” has no separate translation here. Lithuanian uses susitikti su draugais for “meet friends”." } }) },
       ],
     },
     talk_from: {
@@ -694,7 +694,7 @@ export const salon: SituationDef = {
         { id: "pay_card", s: t("Can | I | pay | by card?", "Ar galiu | aš | sumokėti | kortele?", "Ar galiu sumokėti kortele?") },
         { id: "here_you_go", s: t("Here you go.", "Prašom.", "Prašom.") },
         { id: "owe", s: t("How much | do | I | owe | you?", "Kiek | — | aš | {m:esu skolingas|f:esu skolinga} | Jums?", "Kiek esu {m:skolingas|f:skolinga}?", { flags: { 1: "Question “do” has no Lithuanian word (linked to “owe”)." } }) },
-        { id: "add_tip", s: t("Can | I | add | a | tip?", "Ar galiu | aš | pridėti | — | arbatpinigių?", "Ar galiu pridėti arbatpinigių?", { flags: { 3: "Partitive: the genitive arbatpinigių carries the article's “a”." } }),
+        { id: "add_tip", s: t("Can | I | add | a | tip?", "Ar galiu | aš | pridėti | — | arbatpinigių?", "Ar galiu pridėti arbatpinigių?", { flags: { 3: "“A tip” is arbatpinigių here, a partitive genitive. The article has no separate translation." } }),
           note: "JAV kirpėjams įprasta palikti 15–20 % arbatpinigių." },
         { id: "tip_percent", s: t("I'll add | twenty | percent.", "Pridėsiu | dvidešimt | procentų.", "Pridėsiu dvidešimt procentų.") },
         { id: "keep_change", s: t("Keep | the | change!", "Pasilikite | — | grąžą!", "Grąžos nereikia!") },
@@ -738,7 +738,7 @@ export const salon: SituationDef = {
   tips: {
     uk_fringe: { key: "uk_fringe", lt: "Suprasta! Amerikoje kirpčiukai vadinami „bangs“.", better: "Could you trim my bangs?" },
     uk_cm: { key: "uk_cm", lt: "Suprasta! Amerikoje ilgis matuojamas coliais: 1 inch ≈ 2,5 cm.", better: "Just an inch, please." },
-    uk_washcut: { key: "uk_washcut", lt: "Suprasta! Amerikoje dažniau sakoma „a trim“ arba „a haircut“; plovimas paprastai įskaičiuotas.", better: "Just a trim, please." },
+    uk_washcut: { key: "uk_washcut", lt: "Suprasta! Amerikoje dažniau sakoma „a trim“ arba „a haircut“. Šioje kirpykloje plovimas kainuoja papildomus penkis dolerius.", better: "Just a trim, please." },
   },
 
   // -------------------------------------------------------------------------

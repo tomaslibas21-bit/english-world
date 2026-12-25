@@ -458,7 +458,7 @@ export const security: SituationDef = {
     ],
     docs_yes: [
       t("Yes, | please.", "Taip, | prašau.", "Taip, prašau."),
-      t("Yes, | your | passport | is | perfect.", "Taip, | Jūsų | pasas | yra | puikus.", "Taip, pasas puikiai tinka."),
+      t("Yes, | your | passport | is | perfect.", "Taip, | Jūsų | pasas | yra | tinkamas.", "Taip, pasas puikiai tinka."),
     ],
     line_yes: [
       t("Yes, | right | here.", "Taip, | štai | čia.", "Taip, čia."),
@@ -472,7 +472,7 @@ export const security: SituationDef = {
       t("Thank | you. | Go ahead.", "Dėkoju | Jums. | Praeikite.", "Ačiū, praeikite."),
       t("You're | good. | Go ahead.", "Jums | viskas gerai. | Praeikite.", "Viskas gerai, praeikite."),
       t("Thanks. | Have | a | good | one.", "Ačiū. | Linkiu | — | geros | dienos.", "Ačiū, geros dienos.",
-        { flags: { 4: "Prop-word “one” (have a good one) = a good day: dienos." } }),
+        { flags: { 4: "In “have a good one”, “one” stands for “day” (dienos)." } }),
     ],
     divest: [
       t("Laptops | and | liquids | out | of | your | bag, | please.", "Nešiojamuosius kompiuterius | ir | skysčius | išimkite | iš | savo | krepšio, | prašau.", "Nešiojamuosius kompiuterius ir skysčius išimkite iš krepšio, prašau.",
@@ -484,7 +484,7 @@ export const security: SituationDef = {
       t("Jackets, | belts | and | everything | from | your | pockets | in | the | bin.", "Striukes, | diržus | ir | viską | iš | savo | kišenių | į | — | dėžę.", "Striukes, diržus ir viską iš kišenių – į dėžę."),
     ],
     shoes_stay: [
-      t("Your | shoes | can | stay | on.", "Jūsų | batai | gali | likti | apauti.", "Batų nusiauti nereikia."),
+      t("Your | shoes | can | stay | on.", "Jūsų | batai | gali | likti | ant kojų.", "Batų nusiauti nereikia."),
     ],
     divest_ask: [
       t("Go ahead | and | put | everything | in | the | bins.", "Prašom | — | sudėti | viską | į | — | dėžes.", "Prašom viską sudėti į dėžes.",
@@ -493,12 +493,12 @@ export const security: SituationDef = {
         { flags: { 1: "“let … know” = praneškite; “let” has no separate word (linked to “know”).", 5: "“you're” refers to the future here: Lithuanian uses būsite after kai." } }),
     ],
     shoes_on_ok: [
-      t("No, | your | shoes | can | stay | on.", "Ne, | Jūsų | batai | gali | likti | apauti.", "Ne, batų nusiauti nereikia."),
-      t("Nope, | shoes | stay | on | now.", "Ne, | batai | lieka | apauti | dabar.", "Ne, dabar batų nusiauti nereikia."),
+      t("No, | your | shoes | can | stay | on.", "Ne, | Jūsų | batai | gali | likti | ant kojų.", "Ne, batų nusiauti nereikia."),
+      t("Nope, | shoes | stay | on | now.", "Ne, | batai | lieka | ant kojų | dabar.", "Ne, dabar batų nusiauti nereikia."),
     ],
     laptop_out: [
       t("Yes, | laptops | go | in | a | bin | by themselves.", "Taip, | nešiojamieji kompiuteriai | keliauja | į | — | dėžę | atskirai.", "Taip, nešiojamieji kompiuteriai dedami į atskirą dėžę."),
-      t("Yes. | Anything | bigger | than | a | phone | goes | in | its | own | bin.", "Taip. | Viskas, kas | didesnis | už | — | telefoną, | keliauja | į | savo | atskirą | dėžę.", "Taip. Viskas, kas didesnis už telefoną, dedama į atskirą dėžę."),
+      t("Yes. | Anything | bigger | than | a | phone | goes | in | its | own | bin.", "Taip. | Kiekvienas daiktas, | didesnis | už | — | telefoną, | keliauja | į | savo | atskirą | dėžę.", "Taip. Kiekvienas daiktas, didesnis už telefoną, dedamas į atskirą dėžę."),
     ],
     laptop_no_stay: [
       t("Sorry, | not | here. | Laptops | have | to come out.", "Atsiprašau, | ne | čia. | Nešiojamuosius kompiuterius | reikia | išimti.", "Atsiprašau, čia ne. Nešiojamuosius kompiuterius reikia išimti."),
@@ -609,8 +609,8 @@ export const security: SituationDef = {
         { flags: { 9: "Discontinuous “take … off”: the prefix nu- of nusiauti carries “off” (linked to “take”)." } }),
     ],
     shoes_must: [
-      t("Sorry, | I | need | you | to take | them | off | for | the | scanner.", "Atsiprašau, | man | reikia, | kad | nusiautumėte | juos | — | — | — | skeneriui.", "Atsiprašau, dėl skenerio batus reikia nusiauti.",
-        { flags: { 3: "“you to take” = kad nusiautumėte: the subjunctive clause carries the subject (linked to “to take”).", 6: "Discontinuous “take … off”: the prefix nu- of nusiautumėte carries “off”.", 7: "“for” has no separate word: the dative skeneriui carries it (linked to “scanner”)." } }),
+      t("Sorry, | I | need | you | to take | them | off | for | the | scanner.", "Atsiprašau, | man | reikia, | kad | nusiautumėte | juos | — | dėl | — | skenerio.", "Atsiprašau, dėl skenerio batus reikia nusiauti.",
+        { flags: { 3: "“you to take” = kad nusiautumėte: the subjunctive clause carries the subject (linked to “to take”).", 6: "Discontinuous “take … off”: the prefix nu- of nusiautumėte carries “off”.", 7: "“For” gives the reason here. Dėl takes the genitive skenerio." } }),
     ],
     again_ask: [
       t("Okay, | step through | again, | please.", "Gerai, | praeikite | dar kartą, | prašau.", "Gerai, praeikite dar kartą."),

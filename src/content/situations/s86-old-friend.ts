@@ -295,7 +295,7 @@ export const oldFriend: SituationDef = {
   song: 86,
   songTitle: "Long Time No See",
   title: { en: "Long Time No See", lt: "Seniai nesimatėme" },
-  topic: { en: "Catching up with an old friend", lt: "Susitikimas su senu draugu" },
+  topic: { en: "Catching up with an old friend", lt: "Susitikimas su sena drauge" },
   chapter: 5,
   order: 3,
   location: "town-square",
@@ -436,15 +436,15 @@ export const oldFriend: SituationDef = {
   lines: {
     spot: [
       t("Oh | my | gosh, | is | that | you?! | Long time no see!", "O | mano | dieve, | ar | tai | tu?! | Seniai nesimatėme!", "O Dieve, ar čia tu?! Seniai nesimatėme!",
-        { flags: { 3: "“is” in a yes/no question = the particle ar; ar tai tu? needs no copula." } }),
+        { flags: { 3: "“Is that you?” becomes “Ar tai tu?” in Lithuanian. Ar marks the question and no verb is needed." } }),
       t("Wait... | I | know | you! | It's been | forever!", "Palauk... | aš | pažįstu | tave! | Praėjo | amžinybė!", "Palauk... aš tave pažįstu! Praėjo visa amžinybė!"),
-      t("No way! | Is | that | really | you?", "Negali būti! | Ar | tai | tikrai | tu?", "Negali būti! Ar čia tikrai tu?", { flags: { 1: "“Is” in a yes/no question = the particle ar; ar tai tu? needs no copula." } }),
+      t("No way! | Is | that | really | you?", "Negali būti! | Ar | tai | tikrai | tu?", "Negali būti! Ar čia tikrai tu?", { flags: { 1: "“Is that really you?” becomes “Ar tai tikrai tu?” in Lithuanian. Ar marks the question and no verb is needed." } }),
     ],
     who_again: [
       t("Hey, | it's | me!", "Ei, | tai | aš!", "Ei, čia aš!", { flags: { 1: "“it's” here: tai (it) with no copula, as in tai aš." } }),
     ],
     its_me_lucy: [
-      t("It's | me, | Lucy! | From | school! | The | exchange | student!", "Tai | aš, | Lucy! | Iš | mokyklos! | — | Mainų | studentė!", "Čia aš, Lucy! Iš mokyklos! Mainų studentė!",
+      t("It's | me, | Lucy! | From | school! | The | exchange | student!", "Tai | aš, | Lucy! | Iš | mokyklos! | — | Mainų | mokinė!", "Čia aš, Lucy! Iš mokyklos! Mokiausi pagal mainų programą!",
         { flags: { 0: "“It's” here: tai (it) with no copula, as in tai aš." } }),
     ],
     it_is_you: [
@@ -526,7 +526,7 @@ export const oldFriend: SituationDef = {
       t("Oh, | you | know, | same | old!", "O, | tu | žinai, | viskas | po senovei!", "O, žinai – viskas po senovei!", { flags: { 3: "“same old” = viskas po senovei (everything as before)." } }),
     ],
     ask_family: [
-      t("And | how's | your | family?", "O | kaip | tavo | šeima?", "O kaip tavo šeima?", { flags: { 1: "“how's”: the ’s (is) has no word; kaip tavo šeima? needs no verb." } }),
+      t("And | how's | your | family?", "O | kaip | tavo | šeima?", "O kaip tavo šeima?", { flags: { 1: "In “how's”, ’s means “is”. The question “Kaip tavo šeima?” needs no verb." } }),
     ],
     say_hi_to_them: [
       t("Aw, | say | hi | to them | from | me!", "Oi, | perduok | linkėjimų | jiems | nuo | manęs!", "Oi, perduok jiems linkėjimų nuo manęs!"),
@@ -747,7 +747,7 @@ export const oldFriend: SituationDef = {
     "haven't changed": { reason: "grammatical_fusion", split: "haven't → neturi + changed → pasikeitęs: the negated perfect = nepasikeitei (C-NEG).", minimal: "Two words." },
     "a bit": { reason: "lexical_expression", split: "a → — + bit → gabalėlis is false; after a negation = nė kiek.", minimal: "Two words." },
     "been up to": { reason: "lexical_expression", split: "been → buvęs, up → aukštyn, to → į is false; “be up to” = veikti.", minimal: "“have” stays outside (flagged)." },
-    "what's new": { reason: "lexical_expression", split: "What's → kas yra + new → nauja gives the ungrammatical “kas yra nauja”; the set question = kas naujo.", minimal: "Two words." },
+    "what's new": { reason: "lexical_expression", split: "What’s → kas yra + new → nauja gives “kas yra nauja”, which is grammatical but unusual as a greeting. Friends ask “Kas naujo?”", minimal: "Two words." },
     "got married": { reason: "lexical_expression", split: "got → gavau + married → vedęs is false; = ištekėjau / vedžiau.", minimal: "Two words." },
     "mike's grill": { reason: "lexical_expression", split: "A restaurant name; Mike's → Maiko + Grill → grilis would translate a name.", minimal: "The name." },
     "why don't": { reason: "lexical_expression", split: "why → kodėl + don't → ne- asks for a reason (“why not”); as a suggestion “why don't we …” = gal.", minimal: "Two words; the subject stays outside." },
@@ -763,7 +763,7 @@ export const oldFriend: SituationDef = {
     "i'm learning": { reason: "grammatical_fusion", split: "I'm → aš esu + learning → besimokantis gives a false stative reading; = mokausi (C-PROG).", minimal: "Two words." },
     "i'd love": { reason: "grammatical_fusion", split: "I'd → aš drops “would”; the conditional labai norėčiau carries would + love.", minimal: "The object stays outside." },
     "i'd love to": { reason: "lexical_expression", split: "I'd → aš norėčiau, love → mylėti, to → į: the elliptical infinitive has no word for “to”; = mielai.", minimal: "The reply." },
-    "not much": { reason: "lexical_expression", split: "not → ne + much → daug gives “ne daug” (a small quantity); as a reply = nieko ypatingo.", minimal: "Two words." },
+    "not much": { reason: "lexical_expression", split: "not → ne + much → daug gives nedaug (a small quantity); as a reply = nieko ypatingo.", minimal: "Two words." },
     "what about": { reason: "lexical_expression", split: "what → kas + about → apie is false; asking back = o kaip.", minimal: "The person stays outside." },
     "can't complain": { reason: "grammatical_fusion", split: "can't → negaliu + complain → skųstis: Lithuanian negation is the prefix of negaliu (C-NEG).", minimal: "Two words." },
   },
@@ -791,7 +791,7 @@ export const oldFriend: SituationDef = {
     { id: "howbeen", when: (c) => !c.s.rushing, done: (c) => !!c.s.ans.been || asked(c, "howbeen") >= 2,
       ask: (c) => { bump(c, "howbeen"); c.s.lastTopic = "been"; if (c.s.askBackShort === "been") { c.s.askBackShort = undefined; c.say("ask_back"); } else c.say("ask_been"); },
       expects: ["been_ans", "ask_been", "and_you"],
-      suggest: [{ lt: "Atsakyti, kaip gyveni (ir paklausti atgal)", hint: "been" }] },
+      suggest: [{ lt: "Atsakyti, kaip gyveni (ir jos paklausti to paties)", hint: "been" }] },
     { id: "upto", when: (c) => !c.s.rushing, done: (c) => !!c.s.newsTold || asked(c, "upto") >= 3,
       ask: (c) => { bump(c, "upto"); c.s.lastTopic = "news"; c.say(c.s.lucy2 && !c.s.enoughSaid ? "enough_about_me" : "ask_upto"); if (c.s.lucy2) c.s.enoughSaid = true; },
       expects: ["news", "ask_news", "and_you"],

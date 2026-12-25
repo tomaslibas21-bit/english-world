@@ -50,7 +50,7 @@ export const CAVE_COPY = {
     entrancePin: label("Show the cave entrance on the map", "Rodyti įėjimą į olą žemėlapyje"),
     ringPin: label("Show the Old Stone Ring on the map", "Rodyti Senąjį akmenų ratą žemėlapyje"),
     select: label("Show the way", "Rodyti kelią"),
-    exitRoute: label("The trail to your town stop starts at the dry exit.", "Pro išėjimą į sausą taką grįši prie kelio į savo užduoties vietą."),
+    exitRoute: label("The trail to your town stop starts at the dry exit.", "Nuo išėjimo į sausą taką prasideda kelias į tavo užduoties vietą miestelyje."),
     player: label("You are here", "Tu esi čia"),
     legend: label("Choose a place on the map. Yellow marks your task, red marks you.",
       "Pasirink vietą žemėlapyje. Geltonas taškas – tavo užduotis, raudonas – tu."),

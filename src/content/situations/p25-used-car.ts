@@ -231,7 +231,7 @@ function mainMove(c: Ctx, intent: string): boolean {
 // Suggestions and pending questions
 
 const S_OFFER: Suggestion = { lt: "Pasiūlyti savo kainą", hint: "offer" };
-const S_PUSH: Suggestion = { lt: "Spausti toliau: per pusę, geriausia kaina", hint: "push" };
+const S_PUSH: Suggestion = { lt: "Derėtis toliau – siūlyti kainą per vidurį arba klausti, kokia mažiausia kaina", hint: "push" };
 const S_DECIDE: Suggestion = { lt: "Sutikti, atidėti arba mandagiai atsisakyti", hint: "decide" };
 const S_TALK: Suggestion = { lt: "Pradėti kalbėti apie kainą", hint: "talk" };
 const S_DRIVE: Suggestion = { lt: "Paprašyti bandomojo važiavimo (arba atsisakyti)", hint: "drive" };
@@ -588,9 +588,9 @@ const TIPS: Record<string, Tip> = {
   blunt_expensive: { key: "blunt_expensive", lt: "Suprasta! „Too expensive“ derybose skamba gana tiesmukai – pardavėjas gali įsižeisti. Mandagiau pasakyti, kad tai daugiau, nei tikėjaisi išleisti.", better: "That's a bit more than I was hoping to spend." },
   blunt_no: { key: "blunt_no", lt: "Suprasta! Amerikoje net atsisakant derybose išlaikomas mandagus tonas. Su „I'm afraid…“ ir padėka už laiką durys lieka atviros.", better: "I'm afraid that's still more than I can spend. Thanks for your time." },
   i_give_you: { key: "i_give_you", lt: "Suprasta! Tai lietuviško „duodu“ vertinys. Angliškai kainą siūlome su „can“ arba „I'll“, o dar švelniau – „I was thinking more along the lines of…“.", better: "I can offer you seven thousand." },
-  make_discount: { key: "make_discount", lt: "Suprasta! Angliškai nuolaidos nedaro („make“), o duoda („give“). Iš privataus pardavėjo dar natūraliau paklausti, ar galima derėtis.", better: "Is there any flexibility on the price?" },
+  make_discount: { key: "make_discount", lt: "Suprasta! Angliškai nuolaidos nedaro („make“), o duoda („give“). Privataus pardavėjo dar natūraliau paklausti, ar galima derėtis.", better: "Is there any flexibility on the price?" },
   last_price: { key: "last_price", lt: "Suprasta! „Paskutinė kaina“ – mūsų turgaus posakis. Angliškai klausiama apie geriausią kainą arba pasiūlymą.", better: "What's your best price?" },
-  lowball: { key: "lowball", lt: "Suprasta! Tokia kaina gali įžeisti pardavėją – derybos baigiasi, dar neprasidėjusios. Siūlyk realiai ir leiskis palaipsniui.", better: "Would you consider seven thousand?" },
+  lowball: { key: "lowball", lt: "Suprasta! Tokia kaina gali įžeisti pardavėją – derybos baigiasi, dar neprasidėjusios. Pasiūlyk realią kainą ir po truputį ją kelk.", better: "Would you consider seven thousand?" },
   rude_car: { key: "rude_car", lt: "Suprasta! Peikti daiktą, kurį žmogus myli, – blogas derybų būdas. Geriau pripažinti privalumus ir švelniai priminti trūkumus.", better: "It's a lovely car, but it's not new." },
   ill_take: { key: "ill_take", lt: "Suprasta! Kai sprendimą priimi dabar, sakoma „I'll take it“ (su „'ll“). Esamasis laikas („I take it“) čia skamba keistai.", better: "I'll take it!" },
   us_miles: { key: "us_miles", lt: "Suprasta! Amerikoje rida skaičiuojama myliomis, o sąnaudos – myliomis iš galono („miles per gallon“).", better: "How many miles does it have?" },
@@ -1375,7 +1375,7 @@ export const usedCar: SituationDef = {
         "Radijas veikia, sėdynės originalios, ir ji manęs niekada nenuvylė.",
         { flags: { 8: "“she's” = she has: the perfect is carried by the past tense nenuvylė.", 10: "“let … down” = nenuvylė; the ne- comes from “never” (negative concord).", 12: "“down” (let … down): nenuvylė (under “let”) carries it." } }),
     ],
-    weather_react: [t("Yes! | Perfect | convertible | weather.", "Taip! | Puikus | kabrioleto | oras.", "Taip! Kaip tik oras kabrioletui.")],
+    weather_react: [t("Yes! | Perfect | convertible | weather.", "Taip! | Puikus | kabrioletui | oras.", "Taip! Kaip tik oras kabrioletui.")],
     compliment_react: [
       t("Thanks! | I | think | so | too.", "Ačiū! | Aš | manau | taip | irgi.", "Ačiū! Aš irgi taip manau."),
       t("Aw, | thank | you!", "Oi, | dėkoju | Jums!", "Oi, ačiū!"),
@@ -1393,8 +1393,8 @@ export const usedCar: SituationDef = {
     ],
     a_hint: [t("Most | people | ask | about | the | mileage.", "Dauguma | žmonių | klausia | apie | — | ridą.", "Dauguma klausia apie ridą.")],
     a_mileage: [
-      t("About | 112,000 | miles. | Mostly | highway, | I | promise.", "Apie | 112 000 | mylių. | Daugiausia | greitkeliais, | aš | pažadu.",
-        "Apie 112 000 mylių (maždaug 180 000 km). Daugiausia greitkeliais, pažadu.", { say: "About a hundred and twelve thousand miles. Mostly highway, I promise." }),
+      t("About | 112,000 | miles. | Mostly | highway, | I | promise.", "Apie | 112 000 | mylių. | Daugiausia | greitkeliais, | aš | garantuoju.",
+        "Apie 112 000 mylių (maždaug 180 000 km). Daugiausia greitkeliais, garbės žodis.", { say: "About a hundred and twelve thousand miles. Mostly highway, I promise." }),
     ],
     a_year: [
       t("1998. | Older | than | some | of | my | shoes.", "1998-ųjų. | Senesnė | už | kai kuriuos | — | mano | batus.", "1998-ųjų. Senesnė už kai kuriuos mano batus.",
@@ -1420,9 +1420,9 @@ export const usedCar: SituationDef = {
     ],
     a_why: [
       t("I'm moving | into | a | condo | with no | garage. | She | deserves | better | than | the | street.",
-        "Aš kraustausi | į | — | butą | be | garažo. | Ji | nusipelno | geresnio | nei | — | gatvė.",
+        "Aš kraustausi | į | — | butą | be | garažo. | Ji | nusipelno | geresnės vietos | nei | — | gatvė.",
         "Kraustausi į butą be garažo. Ji nusipelno geresnės vietos nei gatvė.",
-        { flags: { 3: "condo = an apartment you own.", 8: "“better” = a better place: geresnio (genitive after nusipelno)." } }),
+        { flags: { 3: "condo = an apartment you own.", 8: "“better” = a better place: geresnės vietos (genitive after nusipelno)." } }),
     ],
     // "Is it in your name?" (12 Nov 2026, a new line)
     a_title: [
@@ -1517,7 +1517,7 @@ export const usedCar: SituationDef = {
     flaw_sky: [t("But | it's | a | convertible. | You | have | the | whole | sky!", "Bet | tai yra | — | kabrioletas. | Jūs | turite | — | visą | dangų!", "Bet juk tai kabrioletas – turite visą dangų!")],
     glad_attitude: [t("I | like | your | attitude.", "Man | patinka | Jūsų | požiūris.", "Man patinka Jūsų požiūris.",
       { flags: { 0: "“I like” = Man patinka: the one who likes is in the dative." } })],
-    flaw_fair: [t("I | know. | Better | you | hear | it | from | me.", "Aš | žinau. | Geriau | Jūs | girdite | tai | iš | manęs.", "Žinau. Geriau jau girdite tai iš manęs.")],
+    flaw_fair: [t("I | know. | Better | you | hear | it | from | me.", "Aš | žinau. | Geriau, kad | Jūs | išgirstumėte | tai | iš | manęs.", "Žinau. Geriau, kad tai išgirstumėte iš manęs.")],
     no_fault: [t("Really? | She | drove | just | fine | this | morning.", "Tikrai? | Ji | važiavo | visai | gerai | šį | rytą.", "Tikrai? Šįryt ji važiavo visai gerai.")],
 
     // --- the price talk --------------------------------------------------------------------------------
@@ -1587,12 +1587,12 @@ export const usedCar: SituationDef = {
       t("And | I'll throw in | a | full | tank | of | gas.", "Ir | pridėsiu | — | pilną | baką | — | degalų.", "Ir dar pripilsiu pilną baką degalų.",
         { flags: { 5: "“of” has no Lithuanian word: the genitive degalų carries it." } }),
     ],
-    halfway_yes: [t("Halfway? | That's | {$p}.", "Per pusę? | Tai yra | {$p}.", "Per pusę? Tai {$p}.")],
+    halfway_yes: [t("Halfway? | That's | {$p}.", "Per vidurį? | Tai yra | {$p}.", "Per vidurį? Tai {$p}.")],
     halfway_yes2: [t("You | know | what? | That | works | for me.", "Jūs | žinote | ką? | Tai | tinka | man.", "Žinote ką? Man tinka.")],
     halfway_low: [t("Nice | try. | But | {$p} | is | my | bottom line.", "Gražus | bandymas. | Bet | {$p} | yra | mano | žemiausia riba.", "Gražus bandymas. Bet {$p} – mano žemiausia riba.")],
     halfway_none: [
-      t("Halfway | between | what | and | what? | You | haven't made | me | an | offer | yet!", "Per pusę | tarp | ko | ir | ko? | Jūs | nepateikėte | man | — | pasiūlymo | dar!",
-        "Per pusę tarp ko ir ko? Jūs dar nepasiūlėte savo kainos!"),
+      t("Halfway | between | what | and | what? | You | haven't made | me | an | offer | yet!", "Per vidurį | tarp | ko | ir | ko? | Jūs | nepateikėte | man | — | pasiūlymo | dar!",
+        "Per vidurį tarp kokių kainų? Jūs dar nepasiūlėte savo kainos!"),
     ],
     cash_ack: [
       t("Cash | talks.", "Grynieji | kalba.", "Grynieji – svarus argumentas.", { flags: { 1: "Idiom: cash is persuasive." } }),
@@ -1626,8 +1626,8 @@ export const usedCar: SituationDef = {
         "Parduota už {$p}! Tarp mūsų – galėjote truputį pasiderėti."),
     ],
     firm: [
-      t("I'm afraid | {$p} | is | as low as | I | can | go.", "Deja, | {$p} | yra | žemiausia, kiek | aš | galiu | nuleisti.", "Deja, žemiau {$p} nusileisti negaliu.",
-        { flags: { 6: "“go” (go down in price) = nuleisti." } }),
+      t("I'm afraid | {$p} | is | as low as | I | can | go.", "Deja, | {$p} | yra | mažiausia kaina, už kurią | aš | galiu | parduoti.", "Deja, žemiau {$p} nusileisti negaliu.",
+        { flags: { 6: "In “as low as I can go”, the seller names her minimum price. Už kurią aš galiu parduoti means “that I can sell it for”." } }),
     ],
     final_reask: [t("So? | Do | we | have | a | deal?", "Na? | Ar | mes | turime | — | susitarimą?", "Na? Sutariam?", { flags: { 1: F_DO_Q } })],
     final_reask_p: [t("So: | {$p}. | Deal?", "Taigi: | {$p}. | Sutarta?", "Taigi – {$p}. Sutarta?")],
@@ -1718,13 +1718,13 @@ export const usedCar: SituationDef = {
     all_yours: [t("She's | all | yours | now!", "Ji yra | visiškai | Jūsų | dabar!", "Dabar ji visa Jūsų!")],
     bye_deal: [
       t("It was | a | pleasure | doing business | with | you.", "Buvo | — | malonu | turėti reikalų | su | Jumis.", "Buvo malonu su Jumis susitarti.",
-        { flags: { 2: "“a pleasure” = malonu (an adverb, no noun)." } }),
+        { flags: { 2: "“a pleasure” = malonu (the neuter form of the adjective malonus)." } }),
       t("Enjoy | her!", "Mėgaukitės | ja!", "Mėgaukitės ja!"),
     ],
     pleasure_too: [t("The | pleasure | was | mine!", "— | Malonumas | buvo | mano!", "Man irgi buvo malonu!")],
     know_you_will: [t("I | know | you | will.", "Aš | žinau, | Jūs | prižiūrėsite.", "Žinau, kad prižiūrėsite.",
       { flags: { 3: "“will” (elliptical): Lithuanian repeats the verb, prižiūrėsite." } })],
-    you_too: [t("You | too!", "Jums | irgi!", "Man irgi!")],
+    you_too: [t("You | too!", "Jums | irgi!", "Jums irgi!")],
     see_around: [
       t("Take care!", "Laikykitės!", "Laikykitės!"),
       t("Have | a | nice | day!", "Linkiu | — | geros | dienos!", "Geros dienos!"),
@@ -1874,7 +1874,7 @@ export const usedCar: SituationDef = {
       lt: "Padėkoti ir atsisveikinti",
       items: [
         { id: "pleasure", s: t("It was | a | pleasure | doing business | with | you.", "Buvo | — | malonu | turėti reikalų | su | Jumis.", "Buvo malonu su Jumis susitarti.",
-          { flags: { 2: "“a pleasure” = malonu (an adverb, no noun)." } }) },
+          { flags: { 2: "“a pleasure” = malonu (a neuter adjective)." } }) },
         { id: "look_after", s: t("I | promise | to look after | her.", "Aš | pažadu | prižiūrėti | ją.", "Pažadu ją prižiūrėti.") },
         { id: "thanks_so_much", s: t("Thank | you | so much!", "Dėkoju | Jums | labai!", "Labai ačiū!") },
         { id: "thanks_time", s: t("Thanks | for | your | time | anyway.", "Ačiū | už | Jūsų | laiką | vis tiek.", "Vis tiek ačiū, kad skyrėte laiko.") },
@@ -1895,7 +1895,7 @@ export const usedCar: SituationDef = {
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “mažas”; the degree word = truputį (C-LEX).", minimal: "Two words." },
     "a bit": { reason: "lexical_expression", split: "a → — + bit → gabalėlis gives “gabalėlis”; the degree word = šiek tiek (C-LEX).", minimal: "Two words." },
     "air conditioning": { reason: "lexical_expression", split: "air → oras + conditioning → kondicionavimas; the device = kondicionierius.", minimal: "Two words, one device." },
-    "in 2003": { reason: "grammatical_fusion", split: "in → į is false; the year is in the locative 2003-iaisiais (like in England → Anglijoje).", minimal: "Preposition and year." },
+    "in 2003": { reason: "grammatical_fusion", split: "in → į is false; 2003-iaisiais is instrumental plural, short for 2003-iaisiais metais.", minimal: "Preposition and year." },
     "here are": { reason: "lexical_expression", split: "here → čia + are → yra gives “čia yra raktai”; the presentative = štai.", minimal: "Two words." },
     "fair enough": { reason: "lexical_expression", split: "fair → teisingas + enough → pakankamai is a calque; the concession = teisybė.", minimal: "Two words." },
     "at least": { reason: "lexical_expression", split: "at → prie + least → mažiausiai is false; = bent.", minimal: "Two words." },
@@ -1922,8 +1922,8 @@ export const usedCar: SituationDef = {
     "come on": { reason: "lexical_expression", split: "come → ateikite + on → ant is false; the urging interjection = nagi.", minimal: "Two words." },
     "five o'clock": { reason: "lexical_expression", split: "five → penki + o'clock → valanda gives a numeral and a noun; “the five o'clock guy” = penktos valandos (the hour as one time expression).", minimal: "A clock time." },
     "i'm afraid": { reason: "lexical_expression", split: "I'm → aš esu + afraid → išsigandęs is false; the polite softener = deja.", minimal: "Contraction and adjective." },
-    "as low as": { reason: "lexical_expression", split: "as → kaip, low → žemas, as → kaip gives “kaip žemas kaip”; = žemiausia, kiek.", minimal: "All three words." },
-    "no hard feelings": { reason: "lexical_expression", split: "no → jokių, hard → kietų, feelings → jausmų is a calque; = nieko asmeniško.", minimal: "The whole phrase." },
+    "as low as": { reason: "lexical_expression", split: "Translating each “as” as kaip would miss the price limit. Here the three words “as low as” mean mažiausia kaina, už kurią.", minimal: "All three words." },
+    "no hard feelings": { reason: "lexical_expression", split: "“Hard feelings” means resentment. The literal translation jokių kietų jausmų misses the idiom. The seller says nepykstu to reassure the buyer.", minimal: "The whole phrase." },
     "good luck": { reason: "lexical_expression", split: "good → gera + luck → sėkmė gives “gera sėkmė”; the wish = sėkmės.", minimal: "Two words." },
     "cashier's check": { reason: "lexical_expression", split: "cashier's → kasininko + check → čekis is false; the bank-guaranteed check = banko čekis.", minimal: "Two words, one document." },
     "it was": { reason: "grammatical_fusion", split: "dummy “it” → tai would add a false subject; the impersonal buvo absorbs it (C-DUMMY).", minimal: "Two words." },

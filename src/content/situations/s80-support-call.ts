@@ -462,16 +462,16 @@ export const support: SituationDef = {
     ],
     restart_ok: [t("Okay, | thanks | for | trying | that.", "Gerai, | ačiū, | kad | pabandėte | tai.", "Gerai, ačiū, kad pabandėte.")],
     restart_now: [
-      t("Could | you | unplug | it | for | 30 | seconds? | I'll wait.", "Ar galėtumėte | Jūs | ištraukti | jį | — | 30 | sekundžių? | Palauksiu.",
+      t("Could | you | unplug | it | for | 30 | seconds? | I'll wait.", "Ar galėtumėte | Jūs | atjungti nuo elektros tinklo | jį | — | 30 | sekundžių? | Palauksiu.",
         "Ar galėtumėte 30 sekundžių jį ištraukti iš lizdo? Palauksiu.", { say: "Could you unplug it for thirty seconds? I'll wait.", flags: { 4: "“for” (duration): 30 sekundžių needs no preposition." } }),
     ],
     plug_back: [
-      t("Great. | Now | plug | it | back in. | Is | the | light | still | red?", "Puiku. | Dabar | įjunkite | jį | atgal. | Ar | — | lemputė | vis dar | raudona?",
+      t("Great. | Now | plug | it | back in. | Is | the | light | still | red?", "Puiku. | Dabar | įjunkite | jį | vėl į elektros tinklą. | Ar | — | lemputė | vis dar | raudona?",
         "Puiku. Dabar vėl įjunkite. Ar lemputė vis dar raudona?", { flags: { 5: "“Is” in a question = the particle ar; Lithuanian needs no copula here." } }),
     ],
     // the learner said the light is orange
     plug_back_orange: [
-      t("Great. | Now | plug | it | back in. | Is | the | light | still | orange?", "Puiku. | Dabar | įjunkite | jį | atgal. | Ar | — | lemputė | vis dar | oranžinė?",
+      t("Great. | Now | plug | it | back in. | Is | the | light | still | orange?", "Puiku. | Dabar | įjunkite | jį | vėl į elektros tinklą. | Ar | — | lemputė | vis dar | oranžinė?",
         "Puiku. Dabar vėl įjunkite. Ar lemputė vis dar oranžinė?", { flags: { 5: "“Is” in a question = the particle ar; Lithuanian needs no copula here." } }),
     ],
     still_red_ok: [t("Hmm, | okay.", "Hmm, | gerai.", "Hmm, aišku.")],
@@ -522,8 +522,8 @@ export const support: SituationDef = {
         { say: "Great! A technician will come {D}, between {$win}." }),
     ],
     tech_call_ahead: [
-      t("They'll call | you | 30 | minutes | before | they | arrive.", "Jie paskambins | Jums | 30 | minučių | prieš | — | atvykdami.", "Meistras paskambins likus 30 minučių iki atvykimo.",
-        { say: "They'll call you thirty minutes before they arrive.", flags: { 5: "“they”: the adverbial participle atvykdami carries the subject (linked to “arrive”)." } }),
+      t("They'll call | you | 30 | minutes | before | they | arrive.", "Jis paskambins | Jums | 30 | minučių | prieš | — | atvykdamas.", "Meistras paskambins likus 30 minučių iki atvykimo.",
+        { say: "They'll call you thirty minutes before they arrive.", flags: { 5: "“they”: the adverbial participle atvykdamas carries the subject (linked to “arrive”)." } }),
     ],
     reference: [
       t("Your | reference | number | is | {$text}.", "Jūsų | užklausos | numeris | yra | {$text}.", "Jūsų užklausos numeris – {$text}.",
@@ -655,7 +655,7 @@ export const support: SituationDef = {
       lt: "Pasakyti apie dvigubą mokestį",
       items: [
         { id: "bill_twice", s: t("I | was | charged | twice | this | month.", "Man | — | nuskaičiavo | du kartus | šį | mėnesį.", "Šį mėnesį man nuskaičiavo du kartus.",
-          { flags: { 1: "Passive “was”: Lithuanian uses the active impersonal nuskaičiavo with the dative man (linked to “charged”)." } }) },
+          { flags: { 1: "The passive with “was” becomes man nuskaičiavo. Lithuanian uses an active verb and leaves the agent unnamed." } }) },
       ],
     },
     restart: {
@@ -763,10 +763,10 @@ export const support: SituationDef = {
     "right now": { reason: "lexical_expression", split: "right → dešinėje/teisingai + now → dabar is false; = šiuo metu / dabar pat.", minimal: "Two words." },
     "you're having": { reason: "grammatical_fusion", split: "you're → jūs esate + having → turintys gives a false stative reading; “you're having trouble” = jums kyla.", minimal: "Two words; the object stays outside." },
     "going on": { reason: "lexical_expression", split: "on → ant is false; “what's going on” = kas nutiko.", minimal: "Two words." },
-    "back in": { reason: "lexical_expression", split: "back → atgal + in → į would double the direction; plug it back in = įjungti atgal.", minimal: "Two words." },
+    "back in": { reason: "lexical_expression", split: "“Back in” means reconnecting the power here. Plug it back in = vėl įjunkite jį į elektros tinklą.", minimal: "Two words." },
     "we'll need": { reason: "grammatical_fusion", split: "We'll → mes + need → reikia drops “will”; the future reikės carries it with the dative mums.", minimal: "Two words." },
     "will come": { reason: "grammatical_fusion", split: "will → — + come → atvyks: the Lithuanian future ending carries “will”.", minimal: "Two words." },
-    "they'll call": { reason: "grammatical_fusion", split: "They'll → jie + call → skambins: the future ending carries “will”.", minimal: "Two words." },
+    "they'll call": { reason: "grammatical_fusion", split: "Here “they” refers to one technician. They’ll call = jis paskambins, with the future marked on paskambins.", minimal: "Two words." },
     "on the account": { reason: "grammatical_fusion", split: "on → ant + the → — + account → paskyra: the locative paskyroje carries “on the”.", minimal: "No adjective intervenes." },
     "at the top": { reason: "grammatical_fusion", split: "at → prie + the → — + top → viršus: the locative viršuje carries it.", minimal: "No adjective intervenes." },
     "you're breaking up": { reason: "lexical_expression", split: "you're → jūs esate + breaking → laužote + up → aukštyn is false; on a phone line = ryšys trūkinėja.", minimal: "A fixed phone phrase." },

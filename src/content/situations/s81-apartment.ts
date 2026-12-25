@@ -608,7 +608,7 @@ export const apartment: SituationDef = {
       t("Cats | are | allowed, | and | small | dogs | too.", "Katės | yra | leidžiamos, | ir | maži | šunys | irgi.", "Katės leidžiamos, maži šunys – irgi."),
     ],
     pet_cat_ok: [t("A | cat | is fine.", "— | Katė | tinka.", "Katę laikyti galima.")],
-    pet_dog_ok: [t("A | small | dog | is fine | too.", "— | Mažas | šuo | irgi | tinka.", "Mažą šunį – irgi galima.")],
+    pet_dog_ok: [t("A | small | dog | is fine | too.", "— | Mažas | šuo | tinka | irgi.", "Mažą šunį – irgi galima.")],
     pet_bigdog: [t("Sorry, | only | small | dogs | are | allowed.", "Atsiprašau, | tik | maži | šunys | yra | leidžiami.", "Atsiprašau, leidžiami tik maži šunys.")],
     pet_other_ok: [t("That's | no | problem.", "Tai | ne | problema.", "Tai ne problema.")],
 
@@ -655,7 +655,7 @@ export const apartment: SituationDef = {
     utilities_all: [
       t("Heat | and | water | are | included. | You'd | pay | for | electricity | and | internet.",
         "Šildymas | ir | vanduo | yra | įskaičiuoti. | Jūs | mokėtumėte | už | elektrą | ir | internetą.",
-        "Šildymas ir vanduo įskaičiuoti. Už elektrą ir internetą mokėtumėte patys.", { flags: { 5: F_YOUD } }),
+        "Šildymas ir vanduo įskaičiuoti. Už elektrą ir internetą mokėtumėte atskirai.", { flags: { 5: F_YOUD } }),
       t("Water | and | heat, | yes. | Electricity | and | internet, | no.", "Vanduo | ir | šildymas, | taip. | Elektra | ir | internetas, | ne.",
         "Vanduo ir šildymas – taip. Elektra ir internetas – ne."),
     ],
@@ -672,7 +672,7 @@ export const apartment: SituationDef = {
       t("Most | tenants | use | NetWave.", "Dauguma | nuomininkų | naudoja | „NetWave“.", "Dauguma nuomininkų naudojasi „NetWave“."),
     ],
     util_cost: [
-      t("Electricity | is | usually | about | $60 | a | month.", "Elektra | yra | paprastai | apie | 60 dolerių | per | mėnesį.", "Už elektrą paprastai tenka apie 60 dolerių per mėnesį.",
+      t("Electricity | is | usually | about | $60 | a | month.", "Elektra | yra | paprastai | apie | 60 dolerių | per | mėnesį.", "Už elektrą paprastai tenka mokėti apie 60 dolerių per mėnesį.",
         { say: "Electricity is usually about sixty dollars a month.", flags: { 5: F_A_PER } }),
     ],
     deposit: [

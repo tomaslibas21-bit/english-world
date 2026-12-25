@@ -165,7 +165,7 @@ export const kitchen: SituationDef = {
   song: "P28",
   songTitle: "Taste It Again",
   title: { en: "Taste It Again", lt: "Paragaukite dar kartą" },
-  topic: { en: "Giving and receiving feedback", lt: "Pastabos: priimti ir duoti" },
+  topic: { en: "Giving and receiving feedback", lt: "Kaip išsakyti ir priimti pastabas" },
   chapter: 8,
   order: 4,
   location: "the-pier",
@@ -772,7 +772,7 @@ export const kitchen: SituationDef = {
     ],
     serve_again: [
       t("So? | Are | you | going to | let | me | taste | it, | or | just | admire | it?", "Na? | Ar | tu | ketini | leisti | man | paragauti | jos, | ar | tik | grožėtis | ja?",
-        "Na? Leisi man paragauti ar tik grožėsiesi?", { flags: { 1: "Question “Are” = the particle ar; ketini (under “going to”) carries the verb." } }),
+        "Na? Leisi man paragauti ar tik pasigrožėti?", { flags: { 1: "Question “Are” = the particle ar; ketini (under “going to”) carries the verb." } }),
     ],
     serve_take: [t("Oh, | just | give | it | here.", "O, | tiesiog | duok | ją | čia.", "Na, duok čia.")],
     dish_react: [
@@ -804,11 +804,11 @@ export const kitchen: SituationDef = {
     // --- the feedback -------------------------------------------------------------------------
     feedback1a: [
       t("What | worked | really | well | was | the | dill. | And | that | color! | You | could | paint | a | wall | with | it.",
-        "Kas | pavyko | labai | gerai, | tai | — | krapai. | O | ta | spalva! | Tu | galėtum | nudažyti | — | sieną | — | ja.",
-        "Labai gerai pavyko krapai. O ta spalva! Galėtum ja sieną nudažyti.",
+        "Kas | tiko | labai | gerai, | tai | — | krapai. | O | ta | spalva! | Tu | galėtum | nudažyti | — | sieną | — | ja.",
+        "Čia labai tiko krapai. O ta spalva! Galėtum ja sieną nudažyti.",
         { flags: { 4: F_CLEFT, 15: "“with”: the instrumental ja carries it." } }),
-      t("What | worked | really | well | was | the | dill, | and | the | color | is | gorgeous.", "Kas | pavyko | labai | gerai, | tai | — | krapai, | o | — | spalva | yra | nuostabi.",
-        "Labai gerai pavyko krapai, o spalva – nuostabi.", { flags: { 4: F_CLEFT } }),
+      t("What | worked | really | well | was | the | dill, | and | the | color | is | gorgeous.", "Kas | tiko | labai | gerai, | tai | — | krapai, | o | — | spalva | yra | nuostabi.",
+        "Čia labai tiko krapai, o spalva – nuostabi.", { flags: { 4: F_CLEFT } }),
     ],
     feedback1b: [
       t("One | thing | you | could | try | is | a little | more | acid. | Right now | it | tastes | a bit | flat.",
@@ -853,12 +853,12 @@ export const kitchen: SituationDef = {
     go_ahead: [t("Sure, | go ahead.", "Žinoma, | klausk.", "Žinoma, klausk.")],
     example_give: [
       t("For example, | a | squeeze | of lemon, | or | a | splash | of | pickle | juice. | Just | a little.",
-        "Pavyzdžiui, | — | šlakelis | citrinos, | arba | — | šlakelis | — | agurkų | rasalo. | Tik | truputį.",
-        "Pavyzdžiui, šlakelis citrinos arba agurkų rasalo. Tik truputį.", { flags: { 7: "“of”: the genitive agurkų rasalo carries it (pickle stands between)." } }),
+        "Pavyzdžiui, | — | šlakelis | citrinos sulčių, | arba | — | šlakelis | — | agurkų | rasalo. | Tik | truputį.",
+        "Pavyzdžiui, šlakelis citrinos sulčių arba agurkų rasalo. Tik truputį.", { flags: { 7: "“of”: the genitive agurkų rasalo carries it (pickle stands between)." } }),
     ],
     example_confirm: [t("Exactly. | Just | a little. | Then | taste | it | again.", "Būtent. | Tik | truputį. | Tada | paragauk | jos | dar kartą.", "Būtent. Tik truputį. Tada vėl paragauk.")],
     example_offer: [
-      t("Here's | an | example: | a | squeeze | of lemon. | Just | a little.", "Štai | — | pavyzdys: | — | šlakelis | citrinos. | Tik | truputį.", "Štai pavyzdys: šlakelis citrinos. Tik truputį."),
+      t("Here's | an | example: | a | squeeze | of lemon. | Just | a little.", "Štai | — | pavyzdys: | — | šlakelis | citrinos sulčių. | Tik | truputį.", "Štai pavyzdys: šlakelis citrinos sulčių. Tik truputį."),
     ],
     again_prompt: [t("Go ahead, | add | some. | I'll wait.", "Pirmyn, | įdėk | truputį. | Palauksiu.", "Pirmyn, įdėk truputį. Palauksiu.")],
     again_auto: [t("Here, | let | me | taste | it | again.", "Duok, | leisk | man | paragauti | jos | dar kartą.", "Duok, paragausiu dar kartą.")],
@@ -866,7 +866,7 @@ export const kitchen: SituationDef = {
     again_hint: [t("Just | a | few | drops. | Then | I'll taste | it | again.", "Tik | — | kelis | lašus. | Tada | paragausiu | jos | dar kartą.", "Tik kelis lašus. Tada dar kartą paragausiu.",
       { flags: { 1: "“a” (a few): no Lithuanian word; kelis carries it." } })],
     again_react: [
-      t("Now we're talking. | That | really | wakes | it | up.", "Štai čia jau kita kalba. | Tai | tikrai | pažadina | ją | —.", "Štai čia jau kita kalba. Tai ją tikrai pažadina.",
+      t("Now we're talking. | That | really | wakes | it | up.", "Štai čia jau kita kalba. | Tai | tikrai | pažadina | ją | —.", "Štai čia jau kita kalba. Dabar skonis tikrai ryškesnis.",
         { flags: { 5: "“up” (wake … up): the prefix pa- of pažadina carries it." } }),
       t("Much | better. | That's | a | real | soup | now.", "Daug | geriau. | Tai yra | — | tikra | sriuba | dabar.", "Daug geriau. Dabar tai tikra sriuba."),
     ],
@@ -879,14 +879,14 @@ export const kitchen: SituationDef = {
         { flags: { 2: "Perfect question “Have” = ar; the past tense of pagalvojai carries it.", 6: "“some”: no Lithuanian word here.", 8: F_ID } }),
     ],
     second_accept_react: [
-      t("Good. | Try | it | both | ways | and | taste | them | side by side.", "Gerai. | Pabandyk | — | abiem | būdais | ir | paragauk | jų | greta.",
-        "Gerai. Pabandyk abiem būdais ir paragauk jų greta.", { flags: { 2: F_NO_OBJ } }),
+      t("Good. | Try | it | both | ways | and | taste | them | side by side.", "Gerai. | Pabandyk | — | abiem | būdais | ir | paragauk | abiejų, | kad palygintum.",
+        "Gerai. Pabandyk abiem būdais ir palygink abiejų variantų skonį.", { flags: { 2: F_NO_OBJ } }),
       t("Good. | Toast | them | in | a little | butter.", "Gerai. | Paskrudink | juos | su | trupučiu | sviesto.", "Gerai. Paskrudink juos su trupučiu sviesto.",
         { flags: { 3: "“in (butter)” = su (with) in Lithuanian cooking." } }),
     ],
     both_ways: [
-      t("Then | try | it | both | ways | and | taste | them | side by side.", "Tada | pabandyk | — | abiem | būdais | ir | paragauk | jų | greta.",
-        "Tada pabandyk abiem būdais ir paragauk jų greta.", { flags: { 2: F_NO_OBJ } }),
+      t("Then | try | it | both | ways | and | taste | them | side by side.", "Tada | pabandyk | — | abiem | būdais | ir | paragauk | abiejų, | kad palygintum.",
+        "Tada pabandyk abiem būdais ir palygink abiejų variantų skonį.", { flags: { 2: F_NO_OBJ } }),
     ],
     second_keep_react: [
       t("Fair enough. | Your | plate.", "Na, gerai. | Tavo | lėkštė.", "Na, gerai. Tavo lėkštė."),
@@ -910,7 +910,7 @@ export const kitchen: SituationDef = {
         "Ji per daug bijo manęs paklausti. Gal paragautum ir pasakytum jai kelias pastabas?",
         { flags: { 0: "“'s” (is): the verb bijo carries it.", 2: "“scared” = the verb bijoti.", 7: "“Would” in a yes/no question = ar; the conditional sits on paragautum." } }),
     ],
-    handoff3: [t("The way | I | just | did | with | you. | Gently.", "Taip, kaip | aš | ką tik | padariau | su | tavimi. | Švelniai.", "Taip, kaip ką tik padariau su tavimi. Švelniai.")],
+    handoff3: [t("The way | I | just | did | with | you. | Gently.", "Taip, kaip | aš | ką tik | padariau | su | tavimi. | Švelniai.", "Taip, kaip ką tik tau išsakiau savo pastabas. Švelniai.")],
     // "Did you like it?" and "Who's Mia?" (12 Nov 2026, new lines)
     liked_wait: [t("Patience. | First, | the | feedback.", "Kantrybės. | Pirma, | — | pastabos.", "Kantrybės. Pirma – pastabos.")],
     liked_yes: [t("I | did. | It | just | needs | a little | more | acid.", "Man | patiko. | Jai | tik | reikia | truputį | daugiau | rūgštumo.", "Patiko. Tik jai reikia truputį daugiau rūgštumo.",
@@ -927,7 +927,7 @@ export const kitchen: SituationDef = {
     // "I don't know what to say." / "Sure, but I'm not a chef." (then he calls her)
     handoff_unsure: [
       t("You | don't need | to be | a | chef. | Just | tell | her | what | worked, | and | one | thing | to try.",
-        "Tau | nereikia | būti | — | {m:šefu|f:šefe}. | Tiesiog | pasakyk | jai, | kas | pavyko, | ir | vieną | dalyką | pabandyti.",
+        "Tau | nereikia | būti | — | {m:šefu|f:šefe}. | Tiesiog | pasakyk | jai, | kas | pavyko, | ir | vieną | dalyką, | kurį verta pabandyti.",
         "Nebūtina būti {m:šefu|f:šefe}. Tiesiog pasakyk jai, kas pavyko, ir vieną dalyką, kurį verta pabandyti."),
     ],
     // "Why me?" / "Can't you do it?"
@@ -1148,7 +1148,7 @@ export const kitchen: SituationDef = {
         { id: "give_example", s: t("Could | you | give | me | an | example?", "Ar galėtumėte | Jūs | duoti | man | — | pavyzdį?", "Gal galėtumėte duoti pavyzdį?", { flags: { 0: F_COULD_Q } }) },
         { id: "what_add", s: t("What | would | you | add?", "Ką | — | Jūs | įdėtumėte?", "Ką Jūs įdėtumėte?", { flags: { 1: "“would”: the conditional įdėtumėte carries it." } }) },
         { id: "what_mean", s: t("What | do | you | mean | by | acid?", "Ką | — | Jūs | turite omenyje | sakydamas | „rūgštumas“?", "Ką turite omenyje sakydamas „rūgštumas“?",
-          { flags: { 1: F_WH_DO, 4: "“by (a word)” = sakydamas (when saying)." } }) },
+          { flags: { 1: F_WH_DO, 4: "In “What do you mean by ‘acid’?”, “by” can be translated as sakydamas or sakydama." } }) },
         { id: "like_what", s: t("Like | what?", "Pavyzdžiui | ką?", "Pavyzdžiui?"), register: "casual" },
         { id: "maybe_lemon", s: t("Maybe | a little | lemon?", "Gal | truputį | citrinos?", "Gal truputį citrinos?") },
       ],
@@ -1279,9 +1279,9 @@ export const kitchen: SituationDef = {
     feedbacks: { key: "feedbacks", lt: "Suprasta! „Feedback“ angliškai neskaičiuojamas: sakoma „some feedback“ arba „a piece of feedback“, bet ne „feedbacks“ ar „a feedback“.", better: "Can I give you some feedback?" },
     remarks: { key: "remarks", lt: "Suprasta! „Remarks“ skamba oficialiai, beveik kaip pastabos protokole. Apie darbą ir maistą sakoma „feedback“.", better: "Thanks for the feedback." },
     bossy: { key: "bossy", lt: "Suprasta! Šefui liepiamoji nuosaka skamba kaip įsakymas. Geriau paprašyti klausimu – ir pridėti „Chef“.", better: "Chef, could you taste this?" },
-    defensive: { key: "defensive", lt: "Suprasta! Į pastabas geriau iš karto nesiginti – taip skamba, lyg neklausytum. Pirmiausia padėkok, o savo nuomonę gali pasakyti vėliau, ramiai.", better: "Thanks, that's really helpful. I'll work on that." },
+    defensive: { key: "defensive", lt: "Suprasta! Išgirdus pastabų geriau iš karto nesiginti – taip skamba, lyg neklausytum. Pirmiausia padėkok, o savo nuomonę gali pasakyti vėliau, ramiai.", better: "Thanks, that's really helpful. I'll work on that." },
     polite_disagree: { key: "polite_disagree", lt: "Suprasta! Nesutikti galima, bet mandagiai: pirmiausia pripažink kito mintį („I see your point, but…“), tada pasakyk, ką norėtum palikti.", better: "I see your point, but I'd like to keep it traditional." },
-    blunt_bad: { key: "blunt_bad", lt: "Suprasta! Naujokei taip pasakius, ji tik išsigąs ir nieko neišmoks. Pradėk nuo to, kas pavyko, ir tada pasiūlyk vieną konkretų dalyką.", better: "What worked really well was the bacon. One thing you could try is a little lemon." },
+    blunt_bad: { key: "blunt_bad", lt: "Suprasta! Jei taip pasakysi naujokei, ji tik išsigąs ir nieko neišmoks. Pradėk nuo to, kas pavyko, ir tada pasiūlyk vieną konkretų dalyką.", better: "What worked really well was the bacon. One thing you could try is a little lemon." },
     you_must: { key: "you_must", lt: "Suprasta! „You must“ ir „you have to“ skamba kaip įsakymas. Patarimą švelniau pateikti su „could“ arba „I'd suggest“.", better: "One thing you could try is a little thyme." },
     not_bad: { key: "not_bad", lt: "Suprasta! Lietuviškas „neblogai“ dažnai yra pagyrimas, bet angliškai „not bad“ ar „it's okay“ nervingam naujokui skamba vėsiai, lyg tau nepatiktų. Pagirk aiškiau.", better: "It's really good, Mia." },
     calm_down: { key: "calm_down", lt: "Suprasta! Amerikiečiams „calm down“ dažnai skamba kaip priekaištas – lyg žmogus perdėtų. Švelniau: „Don't worry.“ arba „Take your time.“", better: "Don't worry, take your time." },
@@ -1307,7 +1307,7 @@ export const kitchen: SituationDef = {
     "go ahead": { reason: "lexical_expression", split: "go → eik + ahead → pirmyn is a literal movement; the invitation = pirmyn / sakykite.", minimal: "Two words." },
     "now we're talking": { reason: "lexical_expression", split: "now → dabar, we're → mes, talking → kalbame is false; the approval idiom = štai čia jau kita kalba.", minimal: "The whole idiom." },
     "one more": { reason: "lexical_expression", split: "one → vienas + more → daugiau gives “vienas daugiau”; = dar vienas.", minimal: "Two words." },
-    "side by side": { reason: "lexical_expression", split: "side → šonas, by → prie, side → šonas is nonsense; = greta.", minimal: "The three words form the phrase." },
+    "side by side": { reason: "lexical_expression", split: "Here you taste the two versions side by side to compare their flavors. This is why the gloss says kad palygintum.", minimal: "The three words form the phrase." },
     "the way": { reason: "lexical_expression", split: "the → — + way → kelias is false; “the way (I did)” = taip, kaip.", minimal: "Two words." },
     "not asking": { reason: "grammatical_fusion", split: "not → ne + asking → prašantis is false; the negated present = neprašau (negation is the prefix ne-).", minimal: "Negation and verb." },
     "it's done": { reason: "grammatical_fusion", split: "it's → tai yra + done → padarytas is false; the impersonal passive = tai daroma.", minimal: "Pronoun, auxiliary and participle." },

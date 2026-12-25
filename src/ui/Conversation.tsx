@@ -522,7 +522,7 @@ async function copyConversation(sit: SituationDef) {
     try { ok = document.execCommand("copy"); } catch { ok = false; }
     ta.remove();
   }
-  showToast(ok ? { kind: "success", icon: "clipboard", title: "Pokalbis nukopijuotas", body: "Įklijuok jį žinutėje mokytojui (Ctrl/Cmd + V).", ms: 5000 }
+  showToast(ok ? { kind: "success", icon: "clipboard", title: "Pokalbis nukopijuotas", body: "Įklijuok jį į žinutę mokytojui (Ctrl/Cmd + V).", ms: 5000 }
     : { kind: "info", title: "Nepavyko nukopijuoti", body: "Padaryk ekrano nuotrauką ir atsiųsk ją mokytojui." });
 }
 
@@ -1176,7 +1176,7 @@ function MicStatus({ confirmationQuestion }: { confirmationQuestion?: string }) 
         helper = <>Naršyklės adreso juostoje leisk mikrofoną ir spausk {MIC} dar kartą. Arba rašyk {KEYS}.</>;
         break;
       case "error":
-        title = m.error === "network" ? "Nepavyko prisijungti prie atpažinimo" : m.error === "audio-capture" ? "Nerastas mikrofonas" : "Klausymas nepavyko";
+        title = m.error === "network" ? "Nepavyko prisijungti prie kalbos atpažinimo paslaugos" : m.error === "audio-capture" ? "Nerastas mikrofonas" : "Klausymas nepavyko";
         helper = <>Spausk {MIC} ir bandyk dar arba rašyk {KEYS}.</>;
         break;
       case "nothing":

@@ -702,7 +702,7 @@ export const restaurant: SituationDef = {
         "Labas vakaras! Sveiki atvykę į „Lucia's“! Ar rezervavote staliuką?", { flags: { 5: "Question “Do” = the particle ar." } }),
       t("Hi, | welcome | to | Lucia's! | Do | you | have | a | reservation | with | us | tonight?",
         "Sveiki, | sveiki atvykę | į | „Lucia's“! | Ar | Jūs | turite | — | rezervaciją | pas | mus | šįvakar?",
-        "Sveiki atvykę į „Lucia's“! Ar šįvakar rezervavote pas mus staliuką?", { flags: { 4: "Question “Do” = the particle ar." } }),
+        "Sveiki atvykę į „Lucia's“! Ar šiam vakarui rezervavote pas mus staliuką?", { flags: { 4: "Question “Do” = the particle ar." } }),
       t("Good | evening, | and | welcome! | Do | you | have | a | reservation?",
         "Labas | vakaras, | ir | sveiki atvykę! | Ar | Jūs | turite | — | rezervaciją?",
         "Labas vakaras, sveiki atvykę! Ar rezervavote staliuką?", { flags: { 4: "Question “Do” = the particle ar." } }),
@@ -710,7 +710,7 @@ export const restaurant: SituationDef = {
     greet_back: [
       t("Welcome | back! | Do | you | have | a | reservation | tonight?",
         "Sveiki | sugrįžę! | Ar | Jūs | turite | — | rezervaciją | šįvakar?",
-        "Sveiki sugrįžę! Ar šįvakar rezervavote staliuką?", { flags: { 2: "Question “Do” = the particle ar." } }),
+        "Sveiki sugrįžę! Ar šiam vakarui rezervavote staliuką?", { flags: { 2: "Question “Do” = the particle ar." } }),
     ],
     right_place: [
       t("Ha! | You're | in | the | right | place!", "Cha! | Jūs esate | — | — | reikiamoje | vietoje!", "Cha! Jūs atėjote ten, kur reikia!",
@@ -879,7 +879,7 @@ export const restaurant: SituationDef = {
     ],
     take_time: [
       t("Of course, | take your time. | Just | let me know | when | you're | ready.",
-        "Žinoma, | neskubėkite. | Tiesiog | praneškite | kai | būsite | {m:pasiruošęs|f:pasiruošusi}.",
+        "Žinoma, | neskubėkite. | Tiesiog | praneškite, | kai | būsite | {m:pasiruošęs|f:pasiruošusi}.",
         "Žinoma, neskubėkite. Tiesiog pasakykite, kai būsite {m:pasiruošęs|f:pasiruošusi}."),
       t("No | rush! | Take your time.", "Jokio | skubėjimo! | Neskubėkite.", "Neskubėkite!"),
     ],
@@ -894,9 +894,9 @@ export const restaurant: SituationDef = {
       t("Perfect.", "Puiku.", "Puiku."),
     ],
     ask_doneness: [
-      t("How | would | you | like | your | steak | cooked?", "Kaip | — | Jūs | norėtumėte | savo | kepsnį | iškeptą?", "Kaip iškepti kepsnį?",
+      t("How | would | you | like | your | steak | cooked?", "Kaip | — | Jūs | norėtumėte, | kad Jūsų | kepsnys | būtų iškeptas?", "Kaip iškepti kepsnį?",
         { flags: { 1: "“would”: the conditional ending of norėtumėte carries it (linked to “like”)." } }),
-      t("And | how | would | you | like | that | cooked?", "O | kaip | — | Jūs | norėtumėte | jį | iškeptą?", "O kaip jį iškepti?",
+      t("And | how | would | you | like | that | cooked?", "O | kaip | — | Jūs | norėtumėte, | kad jis | būtų iškeptas?", "O kaip jį iškepti?",
         { flags: { 2: "“would”: the conditional ending of norėtumėte carries it (linked to “like”)." } }),
     ],
     doneness_options: [
@@ -987,7 +987,7 @@ export const restaurant: SituationDef = {
     ],
     all_good_reply: [
       t("Glad | to hear | it! | Enjoy!", "Smagu | girdėti | tai! | Skanaus!", "Smagu girdėti! Skanaus!"),
-      t("Great! | Let me know | if | you | need | anything.", "Puiku! | Praneškite | jei | Jums | prireiks | ko nors.", "Puiku! Jei ko nors prireiks, pasakykite."),
+      t("Great! | Let me know | if | you | need | anything.", "Puiku! | Praneškite, | jei | Jums | prireiks | ko nors.", "Puiku! Jei ko nors prireiks, pasakykite."),
     ],
     compliments_reply: [
       t("Thank | you! | I'll tell | the | chef.", "Dėkoju | Jums! | Pasakysiu | — | virėjui.", "Ačiū! Perduosiu virėjui."),
@@ -1079,7 +1079,7 @@ export const restaurant: SituationDef = {
       t("Sure, | {X.the} | comes | with | spaghetti.", "Žinoma, | {X.the:nom} | {patiekiamas@X:nom} | su | spagečiais.", "Žinoma, {X:nom} {patiekiamas@X:nom} su spagečiais."),
     ],
     comes_salad: [
-      t("Sure, | {X.the} | comes | with | a | small | salad.", "Žinoma, | {X.the:nom} | {patiekiamas@X:nom} | su | — | mažomis | salotomis.", "Žinoma, {X:nom} {patiekiamas@X:nom} su mažomis salotomis."),
+      t("Sure, | {X.the} | comes | with | a | small | salad.", "Žinoma, | {X.the:nom} | {patiekiamas@X:nom} | su | — | nedidele | salotų porcija.", "Žinoma, {X:nom} {patiekiamas@X:nom} su nedidele salotų porcija."),
     ],
     comes_alone: [
       t("Oh, | {X.the} | comes | on its own.", "O, | {X.the:nom} | {patiekiamas@X:nom} | be priedų.", "O, {X:nom} {patiekiamas@X:nom} be priedų."),
@@ -1117,7 +1117,7 @@ export const restaurant: SituationDef = {
         "Turime makaronų be glitimo, o rizotas irgi be glitimo."),
     ],
     allergy_noted: [
-      t("Thanks | for | telling | me. | I'll let | the | kitchen | know.", "Ačiū | kad | pasakėte | man. | Pranešiu | — | virtuvei | —.", "Ačiū, kad pasakėte. Pranešiu virtuvei.",
+      t("Thanks | for | telling | me. | I'll let | the | kitchen | know.", "Ačiū, | kad | pasakėte | man. | Pranešiu | — | virtuvei | —.", "Ačiū, kad pasakėte. Pranešiu virtuvei.",
         { flags: { 7: "“know” (let … know): pranešti already means “let know”." } }),
     ],
     price_is: [
@@ -1150,7 +1150,7 @@ export const restaurant: SituationDef = {
     ],
     no_problem: [t("No | problem.", "Jokių | problemų.", "Jokių problemų.")],
     ask_box: [
-      t("Would | you | like | a | box | for that?", "Ar | Jūs | norėtumėte | — | dėžutės | tam?", "Gal supakuoti likučius išsinešti?",
+      t("Would | you | like | a | box | for that?", "Ar | Jūs | norėtumėte | — | dėžutės | tam?", "Gal norėtumėte dėžutės likučiams?",
         { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte (linked to “like”)." } }),
       t("Can | I | get | you | a | box | for the rest?", "Ar galiu | aš | atnešti | Jums | — | dėžutę | likučiams?", "Gal atnešti dėžutę likučiams?"),
     ],
@@ -1187,7 +1187,7 @@ export const restaurant: SituationDef = {
       t("Of course! | I'll bring | it | after | your | meal.", "Žinoma! | Atnešiu | ją | po | Jūsų | valgio.", "Žinoma! Atnešiu po valgio."),
     ],
     check_whenever: [
-      t("Alright. | Just | let me know | when | you | want | the | check.", "Gerai. | Tiesiog | praneškite | kai | Jūs | norėsite | — | sąskaitos.",
+      t("Alright. | Just | let me know | when | you | want | the | check.", "Gerai. | Tiesiog | praneškite, | kai | Jūs | norėsite | — | sąskaitos.",
         "Gerai. Tiesiog pasakykite, kai norėsite sąskaitos."),
     ],
     ask_split: [
@@ -1229,7 +1229,7 @@ export const restaurant: SituationDef = {
     ],
     tip_included_no: [
       t("No, | it's | not included. | Most | people | leave | fifteen | to | twenty | percent.",
-        "Ne, | jie yra | neįskaičiuoti. | Dauguma | žmonių | palieka | penkiolika | iki | dvidešimties | procentų.",
+        "Ne, | jie yra | neįskaičiuoti. | Dauguma | žmonių | palieka | nuo penkiolikos | iki | dvidešimties | procentų.",
         "Ne, jie neįskaičiuoti. Dauguma žmonių palieka nuo 15 iki 20 procentų."),
       t("No, | the | tip | isn't included. | Most | people | leave | about | twenty | percent.",
         "Ne, | — | arbatpinigiai | neįskaičiuoti. | Dauguma | žmonių | palieka | apie | dvidešimt | procentų.",
@@ -1255,10 +1255,10 @@ export const restaurant: SituationDef = {
     ],
     bye_marco: [
       t("Have | a | great | night!", "Linkiu | — | puikaus | vakaro!", "Gero vakaro!"),
-      t("Thanks | for coming! | Come | back | soon!", "Ačiū | kad atėjote! | Ateikite | vėl | greitai!", "Ačiū, kad atėjote! Užsukite dar!"),
+      t("Thanks | for coming! | Come | back | soon!", "Ačiū, | kad atėjote! | Ateikite | vėl | greitai!", "Ačiū, kad atėjote! Užsukite dar!"),
     ],
     bye_lucia: [
-      t("Good | night! | Thanks | for coming!", "Labos | nakties! | Ačiū | kad atėjote!", "Labos nakties! Ačiū, kad atėjote!"),
+      t("Good | night! | Thanks | for coming!", "Labos | nakties! | Ačiū, | kad atėjote!", "Labos nakties! Ačiū, kad atėjote!"),
       t("Have | a | lovely | evening! | Come | again!", "Linkiu | — | nuostabaus | vakaro! | Užsukite | dar!", "Nuostabaus vakaro! Užsukite dar!"),
     ],
   },
@@ -1560,7 +1560,7 @@ export const restaurant: SituationDef = {
       },
       expects: ["resv_yes", "resv_no", "resv_no_ctx", "table_for", "name_ctx", "party_ctx", "resv_time_ctx", "hungry"],
       suggest: [
-        { lt: "Pasakyti, kad rezervavote staliuką (ir kuo vardu)", hint: "resv" },
+        { lt: "Pasakyti, kad rezervavote staliuką (ir kokiu vardu)", hint: "resv" },
         { lt: "Pasakyti, kad rezervacijos neturite, ir paprašyti staliuko", hint: "table" },
       ],
       yes: (c) => { c.s.resv = true; },

@@ -47,7 +47,7 @@ export const MERGES: Record<string, MergeRecord> = {
   "pick up": R("lexical_expression", "pick → rinkti + up → aukštyn misses the meaning of collecting something ready for you (atsiimti).", "The verb and its particle.", "C-PHR"),
   "to pick up": R("grammatical_fusion", "to → į + pick → rinkti + up → aukštyn is false; collecting a prescription = atsiimti.", "Three words (C-INF + C-PHR)."),
   // Fixed expressions (C-LEX)
-  "i'm sorry": LEX("I'm → aš esu + sorry → gailiu gives a false “I am pitiful”; apology = atsiprašau."),
+  "i'm sorry": LEX("I'm → aš esu + sorry → gailiu combines two finite verbs ungrammatically; apology = atsiprašau."),
   "of course": LEX("of → — + course → kursas gives a false meaning; = žinoma."),
   "you're welcome": LEX("You're → jūs esate + welcome → laukiami means “welcome to come”, not the reply to thanks (= prašom)."),
   "take care": LEX("take → imkite + care → rūpestį is a false literal; = laikykitės."),
@@ -108,7 +108,7 @@ const RULES: { re: RegExp; rec: MergeRecord }[] = [
   { re: /^to [a-z]+$/,
     rec: R("grammatical_fusion", "Infinitive “to” → į would be false; the Lithuanian infinitive ending -ti carries it.", "Two words.", "C-INF") },
   { re: /^(of|in|on|at|for|by|with|from|to) (the |a |an |my |your )?[a-z-]+$/,
-    rec: R("grammatical_fusion", "The preposition (and article) have no separate Lithuanian word here: the case ending of the noun/pronoun carries them (in a museum → muziejuje).", "No independently glossable word (adjective, possessive, numeral) is inside.", "C-CASE") },
+    rec: R("grammatical_fusion", "The case ending of the noun or pronoun carries the preposition (in a museum → muziejuje). The article has no Lithuanian equivalent.", "No independently glossable word (adjective, possessive, numeral) is inside.", "C-CASE") },
 ];
 
 export function mergeKey(unit: string): string {

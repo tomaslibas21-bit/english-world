@@ -482,7 +482,7 @@ export const dentist: SituationDef = {
       t("Okay, | got it.", "Gerai, | supratau.", "Gerai, supratau."),
     ],
     pain_soon: [
-      t("Okay, | let's find | you | something | soon.", "Gerai, | raskime | Jums | ką nors | greitai.", "Gerai, suraskime Jums laiką kuo greičiau."),
+      t("Okay, | let's find | you | something | soon.", "Gerai, | raskime | Jums | ką nors | greitai.", "Gerai, raskime Jums kuo ankstesnį vizito laiką."),
     ],
     ask_new: [
       t("Are | you | a | new | patient?", "Ar | Jūs | — | {m:naujas|f:nauja} | {m:pacientas|f:pacientė}?", "Ar Jūs {m:naujas pacientas|f:nauja pacientė}?",
@@ -584,7 +584,7 @@ export const dentist: SituationDef = {
     offer: [
       t("How about | {D} | at {$slot}?", "Gal | {D:acc} | {$slot}?", "Gal {D:acc} {$slot}?", { say: "How about {D} at {$slot}?" }),
       t("I | have | an | opening | {D} | at {$slot}. | Does | that | work | for you?", "Aš | turiu | — | laisvą laiką | {D:acc} | {$slot}. | Ar | tai | tinka | Jums?",
-        "Turiu laisvo laiko {D:acc} {$slot}. Ar Jums tinka?", { say: "I have an opening {D} at {$slot}. Does that work for you?", flags: { 6: "Question “Does” = the particle ar." } }),
+        "Galime Jus priimti {D:acc} {$slot}. Ar Jums tinka?", { say: "I have an opening {D} at {$slot}. Does that work for you?", flags: { 6: "Question “Does” = the particle ar." } }),
       t("We | have | {D} | at {$slot}. | Would | that | work?", "Mes | turime | {D:acc} | {$slot}. | Ar | tai | tiktų?", "Turime {D:acc} {$slot}. Ar tiktų?",
         { say: "We have {D} at {$slot}. Would that work?", flags: { 4: "“Would” in a question = the particle ar; the conditional sits on tiktų (linked to “work”)." } }),
     ],
@@ -624,7 +624,7 @@ export const dentist: SituationDef = {
     ],
     text_reminder: [t("You'll get | a | text | reminder.", "Gausite | — | SMS | priminimą.", "Gausite priminimą SMS žinute.")],
     arrive_early: [
-      t("Please | come | ten | minutes | early | to fill out | some | forms.", "Prašom | ateiti | dešimčia | minučių | anksčiau | užpildyti | kelias | formas.",
+      t("Please | come | ten | minutes | early | to fill out | some | forms.", "Prašom | ateiti | dešimčia | minučių | anksčiau | užpildyti | kelių | formų.",
         "Prašom atvykti dešimčia minučių anksčiau – reikės užpildyti kelias formas."),
     ],
     bring_id: [
@@ -656,7 +656,7 @@ export const dentist: SituationDef = {
         "Tik dokumentą su nuotrauka ir vartojamų vaistų sąrašą.", { flags: { 6: "“of”: the genitive vaistų carries it." } }),
     ],
     cancel_policy: [
-      t("If | you | need | to cancel, | please | call | us | 24 | hours | before.", "Jei | Jums | reikia | atšaukti, | prašom | paskambinti | mums | 24 | valandas | prieš.",
+      t("If | you | need | to cancel, | please | call | us | 24 | hours | before.", "Jei | Jums | reikia | atšaukti, | prašom | paskambinti | mums | 24 | valandomis | anksčiau.",
         "Jei reikės atšaukti, prašom paskambinti bent prieš 24 valandas.", { say: "If you need to cancel, please call us twenty-four hours before." }),
     ],
     forms: [t("Yes, | just | a | few. | Please | come | ten | minutes | early.", "Taip, | tik | — | kelias. | Prašom | ateiti | dešimčia | minučių | anksčiau.",
@@ -851,7 +851,7 @@ export const dentist: SituationDef = {
   tips: {
     uk_mobile: { key: "uk_mobile", lt: "Suprasta! Amerikoje mobilusis telefonas vadinamas „cell phone“ arba tiesiog „cell“.", better: "My cell number is 555-201-7788." },
     lt_register: { key: "lt_register", lt: "Suprasta! Amerikoje sakoma „make an appointment“ arba „book an appointment“ (ne „register“).", better: "I'd like to make an appointment." },
-    us_date: { key: "us_date", lt: "Suprasta! Amerikiečiai datą dažniausiai sako ir rašo mėnesį pirma: June 4th, 1990 (06/04/1990).", better: "June 4th, 1990." },
+    us_date: { key: "us_date", lt: "Suprasta! Sakydami ir rašydami datą amerikiečiai dažniausiai pirmiausia nurodo mėnesį: June 4th, 1990 (06/04/1990).", better: "June 4th, 1990." },
   },
 
   merges: {
@@ -859,7 +859,7 @@ export const dentist: SituationDef = {
     "green street": { reason: "lexical_expression", split: "Green → žalia + Street → gatvė would translate a street name.", minimal: "A street name." },
     "this is": { reason: "lexical_expression", split: "this → tai + is → yra gives a statement about an object; on the phone “This is Linda” = klauso Linda.", minimal: "Two words; the name stays outside." },
     "go ahead": { reason: "lexical_expression", split: "go → eikite + ahead → pirmyn is a literal reading; an invitation to speak = sakykite.", minimal: "Two words." },
-    "for calling": { reason: "grammatical_fusion", split: "for → už + calling → skambinimas is a calque; thanks for calling = kad paskambinote.", minimal: "Two words." },
+    "for calling": { reason: "grammatical_fusion", split: "for → už + calling → skambinimas is a calque; thanks for calling = ačiū, kad paskambinote.", minimal: "Two words." },
     "going on": { reason: "lexical_expression", split: "on → ant is false; “what's going on” = kas nutiko / kas vyksta.", minimal: "Two words." },
     "let's find": { reason: "grammatical_fusion", split: "let's → leiskime + find → rasti is a calque; the first-person plural imperative raskime carries both.", minimal: "Two words; the object stays outside." },
     "last name": { reason: "lexical_expression", split: "last → paskutinis + name → vardas is false; last name = pavardė.", minimal: "Two words." },
@@ -868,7 +868,7 @@ export const dentist: SituationDef = {
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “small”; the degree adverb “a little” = truputį.", minimal: "Two words." },
     "isn't great": { reason: "grammatical_fusion", split: "Lithuanian negation is the verb prefix: nėra geras.", minimal: "Two words." },
     "loud and clear": { reason: "lexical_expression", split: "loud → garsiai + and → ir + clear → aiškiai is a literal reading of a set reply; = puikiai girdžiu.", minimal: "Fixed three-word reply." },
-    "for holding": { reason: "grammatical_fusion", split: "for → už + holding → laikymas is a calque; thanks for holding = kad palaukėte.", minimal: "Two words." },
+    "for holding": { reason: "grammatical_fusion", split: "for → už + holding → laikymas is a calque; thanks for holding = ačiū, kad palaukėte.", minimal: "Two words." },
     "how about": { reason: "lexical_expression", split: "how → kaip + about → apie is false; a suggestion = gal / kaip dėl.", minimal: "Two words." },
     "all set": { reason: "lexical_expression", split: "all → visi + set → nustatyti is false; “all set” = viskas sutvarkyta.", minimal: "Two words." },
     "to fill out": { reason: "grammatical_fusion", split: "to → į is false (infinitive) and out → lauk is false; fill out a form = užpildyti.", minimal: "Infinitive marker and particle both belong to the verb." },
@@ -878,7 +878,7 @@ export const dentist: SituationDef = {
     "on weekends": { reason: "grammatical_fusion", split: "on → ant is false; the instrumental savaitgaliais carries it.", minimal: "Two words." },
     "as soon as possible": { reason: "lexical_expression", split: "as → kaip, soon → greitai, as → kaip, possible → įmanoma is a literal reading; = kuo greičiau.", minimal: "A fixed four-word phrase." },
     "i've canceled": { reason: "grammatical_fusion", split: "I've → aš turiu is false: the perfect auxiliary has no Lithuanian word; = atšaukiau.", minimal: "Two words." },
-    "i've been": { reason: "grammatical_fusion", split: "I've → aš turiu is false: the perfect auxiliary has no Lithuanian word; = esu buvęs.", minimal: "Two words." },
+    "i've been": { reason: "grammatical_fusion", split: "I've → aš turiu is false: the Lithuanian compound tense uses esu with the participle buvęs or buvusi.", minimal: "Two words." },
     "speak up": { reason: "lexical_expression", split: "up → aukštyn is prohibited as mechanical; speak up = kalbėti garsiau.", minimal: "Two words." },
   },
 
@@ -907,7 +907,7 @@ export const dentist: SituationDef = {
     { id: "new_pt", when: (c) => booking(c) && !!c.s.reason, done: (c) => c.s.newPt !== undefined,
       ask: (c) => { c.say(c.s.npVariant === 1 ? "ask_before" : "ask_new"); },
       expects: ["new_yes", "new_no"],
-      suggest: [{ lt: "Atsakyti, ar esi naujas pacientas", hint: "newpt" }],
+      suggest: [{ lt: "Atsakyti, ar čia lankaisi pirmą kartą", hint: "newpt" }],
       yes: (c) => { setNew(c, c.s.npVariant !== 1); },
       no: (c) => { setNew(c, c.s.npVariant === 1); } },
     { id: "name", when: (c) => (booking(c) && c.s.newPt !== undefined) || moving(c), done: (c) => !!c.s.name,
@@ -938,7 +938,7 @@ export const dentist: SituationDef = {
       suggest: [{ lt: "Pasakyti telefono numerį", hint: "phone_no" }] },
     { id: "insurance", when: (c) => booking(c) && !!c.s.newPt && !!c.s.phone, done: (c) => c.s.insurance !== undefined,
       ask: (c) => c.say("ask_insurance"), expects: ["insurance_no", "insurance_yes", "cost_q"],
-      suggest: [{ lt: "Atsakyti apie draudimą (ar mokėsi pats)", hint: "insurance" }],
+      suggest: [{ lt: "Atsakyti apie draudimą (ar mokėsi iš savo kišenės)", hint: "insurance" }],
       yes: (c) => { c.s.insurance = true; c.say("insurance_card"); },
       no: (c) => { c.s.insurance = false; c.say("selfpay"); } },
     { id: "hold", when: (c) => readyForSlot(c) && !!c.s.askHold && !c.s.appt, done: (c) => !!c.s.holdDone,

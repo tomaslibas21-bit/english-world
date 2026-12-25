@@ -51,7 +51,7 @@ export const TEXT_THREADS: TextThread[] = [
     ],
     replies: [
       { en: "Count me in!", lt: "Aš dalyvauju!",
-        answer: [{ en: "Great! Remember to call the ball and the pocket.", lt: "Puiku! Nepamiršk pasakyti, kurį kamuolį į kurią kišenę muši." }] },
+        answer: [{ en: "Great! Remember to call the ball and the pocket.", lt: "Puiku! Nepamiršk pasakyti, kurį rutulį į kurią kišenę muši." }] },
       { en: "I'll sit this one out, but thanks!", lt: "Šįkart praleisiu, bet ačiū!",
         answer: [{ en: "No problem. We can play another time.", lt: "Nieko tokio. Galėsim pažaisti kitą kartą." }] },
     ],

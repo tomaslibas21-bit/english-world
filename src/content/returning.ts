@@ -28,7 +28,7 @@ export const RETURNING_HINTS: Record<string, HintGroup> = {
     again(t("A bit | curious, | actually.", "Šiek tiek | smalsu, | tiesą sakant.", "Tiesą sakant, šiek tiek smalsu."), true),
   ]),
   return_heat: group("Paaiškinti, kad vėl neveikia šildymas", [
-    again(t("My | heat | isn't working.", "Mano | šildymas | neveikia.", "Mano šildymas neveikia.")),
+    again(t("My | heat | isn't working.", "Mano | šildymas | neveikia.", "Mano bute neveikia šildymas.")),
     again(t("My | radiators | are | ice cold.", "Mano | radiatoriai | yra | lediniai.", "Mano radiatoriai lediniai."), true),
   ]),
   return_doctor: group("Pasakyti gydytojai, kaip jautiesi dabar", [
@@ -66,7 +66,7 @@ export const RETURNING_HINTS: Record<string, HintGroup> = {
   ]),
   return_pharmacy: group("Pasakyti vaistininkui, ko reikia šį kartą", [
     again(t("I | have | a | headache.", "Man | skauda | — | galvą.", "Man skauda galvą.")),
-    again(t("I'm | here | to | pick up | a | prescription.", "Aš esu | čia | — | atsiimti | — | receptą.", "Atėjau atsiimti vaistų pagal receptą."), true),
+    again(t("I'm | here | to | pick up | a | prescription.", "Aš esu | čia | — | atsiimti | — | vaistų pagal receptą.", "Atėjau atsiimti vaistų pagal receptą."), true),
   ]),
   return_salon: group("Pasakyti, ar jau užsirašei į kirpyklą", [
     again(t("I | have | an | appointment | at | three.", "Aš | turiu | — | vizitą | — | trečią.", "Esu {m:užsirašęs|f:užsirašiusi} trečiai valandai.")),
