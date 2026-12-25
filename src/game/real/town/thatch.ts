@@ -2,34 +2,50 @@
 import { type Kit, type RGB, type V3, rng } from "../kit";
 
 type P2 = [number, number];
+type P3 = [number, number, number];
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
 /** One slope of thatch from its eave p-q up to u-v, in courses that lie over one another, each with a ragged edge that stands off a little. */
 export function slope(k: Kit, p: V3, q: V3, u: V3, v: V3, m: number, r: () => number, o: { step?: number; th?: number; lm?: number; tint?: RGB; /** old and shaggy: the courses hardly show, loose straws lie all over it */ old?: boolean } = {}) {
-  const hosts: [Kit["pieces"][0], number, number][] = [], w = Math.hypot(q[0] - p[0], q[2] - p[2]), rise = Math.hypot(...([0, 1, 2].map((i) => (u[i] + v[i] - p[i] - q[i]) / 2) as V3)), th = o.th ?? 0.26, step = o.step ?? 0.17, S = (s: number, t: number) => mix(mix(p, q, s), mix(u, v, s), t);
+  const hosts: Bed[] = [], w = Math.hypot(q[0] - p[0], q[2] - p[2]), rise = Math.hypot(...([0, 1, 2].map((i) => (u[i] + v[i] - p[i] - q[i]) / 2) as V3)), th = o.th ?? 0.26, step = o.step ?? 0.17, S = (s: number, t: number) => mix(mix(p, q, s), mix(u, v, s), t);
   for (let j = 0; j < m; j++) {
     const t0 = j / m, t1 = Math.min(1, (j + 1.3) / m), wide = w * (1 - t0) + Math.hypot(v[0] - u[0], v[2] - u[2]) * t0, n = Math.max(4, Math.round(wide / step)), low: V3[] = [], lip: V3[] = [], mid: V3[] = [], top: V3[] = [], sh: number[] = []; let g = r();
     for (let i = 0; i <= n; i++) { const s = i / n; g = g * 0.55 + r() * 0.45; const jag = ((i % 3 === 0 ? 0.35 : 0) + r() * 0.65) * (o.old ? 0.05 : 0.15) / rise, a = S(s, Math.max(-0.02, t0 - jag * (i === 0 || i === n ? 0.3 : 1))), b = S(s, (t0 + t1) / 2), c = S(s, t1), up = o.old ? 0.01 + g * 0.028 : 0.045 + g * 0.05; low.push([a[0], a[1] + th * (o.old ? 0.55 : 0.78) + up * 0.2, a[2]]); lip.push([a[0], a[1] + th + up, a[2]]); mid.push([b[0], b[1] + th + 0.035 + g * 0.03, b[2]]); top.push([c[0], c[1] + th - 0.035, c[2]]); sh.push(0.78 + g * 0.34 + (r() - 0.5) * 0.12); }
     const age = 0.98 - 0.14 * (j / m) + (r() - 0.5) * 0.08, tint = mul(o.tint ?? [1, 0.97, 0.92], age); k.grid("thatch", [low, lip], { tint: mul(tint, o.old ? 0.8 : 0.86), lm: (o.lm ?? 4) * 0.5, noCast: true, shade: sh }); k.grid("thatch", [lip, mid, top], { tint, lm: o.lm ?? 4, off: [r() * 3, r() * 2], shade: sh }); hosts.push([k.pieces[k.pieces.length - 1], t0, t1]);
-    k.with({ gone: !!o.old }, () => { /* (an old roof has single leaves instead: `loose`; these only keep their place in the light map) */ straws(k, wide, (s, l) => { const a = S(s, t0 - (l * 0.8) / rise); return [a[0], a[1] + th + 0.07 - l * 0.32, a[2]]; }, r, 0.05, tint);
+    k.with({ gone: !!o.old }, () => { /* (an old roof has single leaves instead: `strew`; these only keep their place in the light map) */ straws(k, wide, (s, l) => { const a = S(s, t0 - (l * 0.8) / rise); return [a[0], a[1] + th + 0.07 - l * 0.32, a[2]]; }, r, 0.05, tint);
     if (o.old) for (const f of [0.25, 0.5, 0.75]) { const t = t0 + ((t1 - t0) / 1.3) * f; straws(k, wide, (s, l) => { const a = S(s, t - (l * 0.8) / rise); return [a[0], a[1] + th + 0.055 + 0.03 * Math.sin(s * w * 2.3 + j * 2.1 + f * 9) - l * 0.12, a[2]]; }, r, 0.045, mul(tint, 0.78 + r() * 0.4), 0.2); } });
   }
-  if (o.old) for (const pc of [false, true]) loose(k, hosts, (s, t) => { const a = S(s, t); return [a[0], a[1] + th, a[2]]; }, w, Math.hypot(v[0] - u[0], v[2] - u[2]), rise, o.tint ?? [1, 0.97, 0.92], pc);
+  if (o.old) { const wt = Math.hypot(v[0] - u[0], v[2] - u[2]), e = S(1, 0), f = S(0, 0), g = S(0.5, 1), a: V3 = [e[0] - f[0], e[1] - f[1], e[2] - f[2]], b: V3 = [g[0] - (e[0] + f[0]) / 2, g[1] - f[1], g[2] - (e[2] + f[2]) / 2]; let n: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const l = Math.hypot(...n) * (n[1] < 0 ? -1 : 1); n = [n[0] / l, n[1] / l, n[2] / l];
+    for (const pc of [false, true]) strew(k, hosts, (s, t, h) => { const q = S(s, t); return [q[0] + n[0] * h, q[1] + th + n[1] * h, q[2] + n[2] * h]; }, () => n, (t) => w + (wt - w) * t, rise, o.tint ?? [1, 0.97, 0.92], { count: Math.round(((w + wt) / 2) * rise * (pc ? 150 : 12)), half: pc ? 0.0085 : 0.016, pc, seed: Math.round(w * 91 + rise * 17) + (pc ? 5 : 0) }); }
 }
+/** What single leaves lie on: the piece whose light they take, and from where to where on the roof it goes (0 at the eave, 1 at the ridge). */
+export type Bed = [Kit["pieces"][0], number, number];
+type Heap = Record<"pos" | "nor" | "uv" | "st" | "idx" | "cols", number[]>;
+const heap = (): Heap => ({ pos: [], nor: [], uv: [], st: [], idx: [], cols: [] });
+/** One narrow leaf from its top over its middle (two points) to its thin end, each `[place, tone, where on the piece below: u, v]`, in one of three ages, turned a little about its own length. */
+function leaf(Q: Heap, k: Kit, P: [V3, number, number, number][], n: V3, tone: number, r: () => number) {
+  const old = r(), grey: RGB = old < 0.55 ? [1.02, 1, 0.98] : old < 0.86 ? [1.16, 1, 0.78] : [0.72, 0.6, 0.48], bend = (r() - 0.5) * 0.5, turn = r() * 6.3, N: V3 = [n[0] + bend * Math.cos(turn), n[1], n[2] + bend * Math.sin(turn)], d = Math.hypot(...N), U = r() * 1.4, W = r() * 1.4, k0 = Q.pos.length / 3;
+  P.forEach(([p, t, u, v], q) => { Q.pos.push(...k.place(p).p); Q.nor.push(N[0] / d, N[1] / d, N[2] / d); Q.uv.push(U + (q % 2) * 0.006, W + q * 0.012); Q.st.push(Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v))); for (let z = 0; z < 3; z++) Q.cols.push(tone * t * grey[z]); }); Q.idx.push(k0, k0 + 1, k0 + 2, k0 + 1, k0 + 3, k0 + 2);
+}
+const lay = (k: Kit, on: Bed[0], q: Heap, tint: RGB, pc: boolean) => { if (q.idx.length) k.loose.push({ on, p: { mat: "thatch", ...q, w: on.w, h: on.h, o: { tint, cols: q.cols, noCast: true, fine: true, pc }, x: 0, y: 0, pw: 0, ph: 0 } }); };
 /** Single dry leaves all over an old roof, each as long as an arm, narrow, bent and a tone of its own, most of them near the eave where one sees them: without them the courses look like
- *  slates. They take their light from the course they lie on. `pc`: the many fine ones for computers; else fewer and broader ones for everybody. */
-function loose(k: Kit, hosts: [Kit["pieces"][0], number, number][], at: (s: number, t: number) => V3, w0: number, w1: number, long: number, tint: RGB, pc: boolean) {
-  const r = rng(Math.round(w0 * 91 + long * 17) + (pc ? 5 : 0)), N = Math.round(((w0 + w1) / 2) * long * (pc ? 150 : 12)), wide = pc ? 0.0085 : 0.016, m = hosts.length, sets = hosts.map(() => ({ pos: [] as number[], nor: [] as number[], uv: [] as number[], st: [] as number[], idx: [] as number[], cols: [] as number[] })), n0 = k.place([0, 0, 0]).p, A = at(0, 0), B = at(1, 0), C = at(0.5, 1), a = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], b = [C[0] - (A[0] + B[0]) / 2, C[1] - A[1], C[2] - (A[2] + B[2]) / 2];
-  let n: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const l = Math.hypot(...n) * (n[1] < 0 ? -1 : 1); n = [n[0] / l, n[1] / l, n[2] / l]; const e = k.place(n).p; n = [e[0] - n0[0], e[1] - n0[1], e[2] - n0[2]];
-  for (let i = 0; i < N; i++) {
-    const t = r() ** 1.45, half = w0 + (w1 - w0) * t; if (r() > half / Math.max(w0, w1)) continue; const j = Math.min(m - 1, hosts.findIndex(([, a0], q) => t >= a0 && (q === m - 1 || t < hosts[q + 1][1]))), [, t0, t1] = hosts[j], Q = sets[j], s = r(), len = (0.20 + 0.34 * r()) / long, lean = ((r() + r() - 1) * 0.12) / half, bow = ((r() - 0.5) * 0.05) / half, x = wide * (0.7 + r() * 0.8) / half, up = 0.012 + r() * 0.02, off = up + r() * r() * 0.07;
-    const old = r(), g = 0.42 + r() * 0.95, grey: RGB = old < 0.55 ? [1.02, 1, 0.98] : old < 0.86 ? [1.16, 1, 0.78] : [0.72, 0.6, 0.48], bend = (r() - 0.5) * 0.5, k0 = Q.pos.length / 3, c = 1.35 * g, U = r() * 1.4, W = r() * 1.4;
+ *  slates. They take their light from the course they lie on (kit.ts `loose`), so they need no new light. `at(s, t, h)`: the point s along (0 to 1), t up the roof, h metres over it; `n(s)`: which way
+ *  the roof looks there; `wide(t)`: how long the roof is there (m); `long`: from eave to ridge; `count`: how many; `half`: half a leaf's width. `pc`: the many fine ones for computers. */
+export function strew(k: Kit, beds: Bed[], at: (s: number, t: number, h: number) => V3, n: (s: number) => V3, wide: (t: number) => number, long: number, tint: RGB, o: { count: number; half: number; pc: boolean; seed: number; round?: boolean }) {
+  const r = rng(o.seed), m = beds.length, sets = beds.map(heap), most = Math.max(wide(0), wide(1));
+  for (let i = 0; i < o.count; i++) {
+    const t = r() ** 1.45, w = wide(t); if (r() > w / most) continue; const j = Math.min(m - 1, beds.findIndex(([, a0], q) => t >= a0 && (q === m - 1 || t < beds[q + 1][1]))), [, t0, t1] = beds[j], s = r(), len = (0.20 + 0.34 * r()) / long, lean = ((r() + r() - 1) * 0.12) / w, bow = ((r() - 0.5) * 0.05) / w, x = (o.half * (0.7 + r() * 0.8)) / w, up = (0.012 + r() * 0.02) * (o.round ? 0.6 : 1), off = up + r() * r() * (o.round ? 0.02 : 0.07);
     // (its top under the ones above it, its middle a little off the roof, its thin end wherever it likes)
-    const pts: [number, number, number, number][] = [[s, t + len * 0.5, 0.006, 0.62], [s + bow - x, t, up, 1], [s + bow + x, t, up, 0.9], [s + lean, t - len * 0.5, off, 1.2]];
-    pts.forEach(([ps, pt, h, tone], q) => { const cs = Math.min(1, Math.max(0, ps)), P = at(cs, Math.max(-0.015, Math.min(1, pt))), O = k.place(P).p; Q.pos.push(O[0] + n[0] * h, O[1] + n[1] * h, O[2] + n[2] * h); const N0: V3 = [n[0] + bend * (0.6 + 0.4 * Math.sin(i)), n[1], n[2] + bend * Math.cos(i * 1.7)], d = Math.hypot(...N0); Q.nor.push(N0[0] / d, N0[1] / d, N0[2] / d); Q.uv.push(U + (q % 2) * 0.006, W + q * 0.012); Q.st.push(cs, Math.min(1, Math.max(0, (Math.max(t0, pt) - t0) / (t1 - t0)))); for (let z = 0; z < 3; z++) Q.cols.push(c * tone * grey[z]); });
-    Q.idx.push(k0, k0 + 1, k0 + 2, k0 + 1, k0 + 3, k0 + 2);
+    const P = ([[s, t + len * 0.5, 0.006, 0.62], [s + bow - x, t, up, 1], [s + bow + x, t, up, 0.9], [s + lean, t - len * 0.5, off, 1.2]] as [number, number, number, number][]).map(([ps, pt, h, tone]): [V3, number, number, number] => { const cs = o.round ? ps : Math.min(1, Math.max(0, ps)); return [at(cs, Math.max(-0.015, Math.min(1, pt)), h), tone, cs, (Math.max(t0, pt) - t0) / (t1 - t0)]; }); leaf(sets[j], k, P, n(s), 1.35 * (0.42 + r() * 0.95), r);
   }
-  sets.forEach((q, i) => { if (q.idx.length) k.loose.push({ on: hosts[i][0], p: { mat: "thatch", pos: q.pos, nor: q.nor, uv: q.uv, st: q.st, idx: q.idx, w: hosts[i][0].w, h: hosts[i][0].h, o: { tint, cols: q.cols, noCast: true, fine: true, pc }, x: 0, y: 0, pw: 0, ph: 0 } }); });
+  sets.forEach((q, i) => lay(k, beds[i][0], q, tint, o.pc));
+}
+/** The leaves that hang over an eave `w` metres long, in locks that lean their own way; `at(s, d)`: the point d metres down from the edge. Their light is the piece's `on`. */
+export function brush(k: Kit, on: Bed[0], at: (s: number, d: number) => V3, n: (s: number) => V3, w: number, tint: RGB, o: { step: number; half: number; long: number; pc: boolean; seed: number }) {
+  const r = rng(o.seed), Q = heap(); let end = 0, mid = 0, wide = 0.1, tone = 1, len = 1, lean = 0;
+  for (let x = 0; x < w; x += o.step * (0.6 + r() * 0.8)) { if (x >= end) { wide = 0.06 + r() * 0.12; end = x + wide; mid = x + wide / 2; tone = 0.6 + r() * 0.6; len = 0.72 + r() * 0.42; lean = (r() - 0.5) * 0.13; }
+    const u = (x - mid) / wide, l = o.long * len * (1 - u * u * 0.8) * (0.7 + r() * 0.45), tip = x - u * wide * 0.6 + lean + (r() - 0.5) * 0.06, h = o.half * (0.7 + r() * 0.6), P = ([[x, -0.05, 0.5], [(x * 2 + tip) / 3 - h, l * 0.35, 1], [(x * 2 + tip) / 3 + h, l * 0.35, 0.88], [tip, l, 1.2]] as P3[]).map(([a, d, c]): [V3, number, number, number] => [at(a / w, d), c, a / w, 0.55]); leaf(Q, k, P, n(x / w), tone * (0.75 + r() * 0.5), r); }
+  lay(k, on, Q, tint, o.pc);
 }
 /** Single straws that stand out over an edge `w` metres long, each a thin triangle (computers): `at(s, l)`: the point `l` metres out at `s` (0 to 1) along it. */
 export function straws(k: Kit, w: number, at: (s: number, l: number) => V3, r: () => number, step: number, tint: RGB, long = 0.17) {
