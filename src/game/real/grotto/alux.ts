@@ -3,6 +3,8 @@
 // talk, is the game's business.
 import * as THREE from "three";
 import { ALUXES } from "../../cave/plan";
+import { thinner } from "../cast/ahead";
+import { drawList, together } from "../cast/coarse";
 import type { Tier } from "../materials";
 import { unpack } from "./data";
 import type { Grotto } from "./index";
@@ -11,10 +13,13 @@ import { cellAt } from "./index";
 
 export class Alux {
   readonly root = new THREE.Group(); private head = new THREE.Group(); private time = 0; private yaw = 0; private pitch = 0; private say = 0; private uTalk = { value: 0 }; private uBlink = { value: 0 }; private uLook = { value: new THREE.Vector2() }; private mats = false; private lift: number;
-  constructor(private g: Grotto, private tier: Tier, readonly sits: boolean, seat: number, readonly eye: number, neck: number, private body: THREE.Mesh, private face: THREE.Mesh, private cell: number) { this.lift = seat; this.head.position.y = neck; face.position.y = -neck; this.head.add(face); this.root.add(body, this.head); this.root.visible = false; g.scene.add(this.root); }
+  constructor(private g: Grotto, private tier: Tier, readonly sits: boolean, seat: number, readonly eye: number, neck: number, private body: THREE.Mesh, private face: THREE.Mesh, readonly cell: number) { this.lift = seat; this.head.position.y = neck; face.position.y = -neck; this.head.add(face); this.root.add(body, this.head); this.root.visible = false; g.scene.add(this.root);
+    // (phones: from some metres off fewer triangles, fewest in the water; the two had 34,000 even from the next hall, where they are as tall as a thumbnail)
+    if (tier !== "pc") { for (const m of [body, face]) void thinner(tier, m.geometry, 0.0008, 0.002, 0.005).then((l) => { if (l) { const x = m.geometry.index!.array as Uint16Array; together(m.geometry, [x, ...l.map((q) => Uint16Array.from(q))] as unknown as Uint32Array[]); this.list(); } }); g.spare.push((on) => this.list(on ? 2 : 0)); } }
+  private far = 0; private list(least = 0) { for (const m of [this.body, this.face]) drawList(m.geometry, Math.max(least, this.far)); }
   update(dt: number, ch: { root: THREE.Object3D; talking?: number; mouthOpen?: number } | null, look: THREE.Vector3) {
     const c = this.g.cells[this.cell]; if (!ch || !c) { this.root.visible = false; return; } if (!this.mats) { this.mats = true; this.body.material = this.clay(c.room, false); this.face.material = this.clay(c.room, true); } this.root.visible = true; this.time += dt;
-    const p = ch.root.position; this.root.position.set(p.x, (this.sits ? 0 : p.y) + this.lift, p.z); this.root.rotation.y = ch.root.rotation.y; const a = this.root.position, near = Math.hypot(look.x - a.x, look.z - a.z), turn = Math.atan2(look.x - a.x, look.z - a.z) - this.root.rotation.y, d = Math.atan2(Math.sin(turn), Math.cos(turn)), see = near < 7 && Math.abs(d) < 1.9, k = 1 - Math.exp(-dt * 3.2), t = this.time;
+    const p = ch.root.position; this.root.position.set(p.x, (this.sits ? 0 : p.y) + this.lift, p.z); this.root.rotation.y = ch.root.rotation.y; const a = this.root.position, near = Math.hypot(look.x - a.x, look.z - a.z), turn = Math.atan2(look.x - a.x, look.z - a.z) - this.root.rotation.y, d = Math.atan2(Math.sin(turn), Math.cos(turn)), see = near < 7 && Math.abs(d) < 1.9, k = 1 - Math.exp(-dt * 3.2), t = this.time; const was = this.far; this.far = near > (was > 2 ? 17 : 18) ? 3 : near > (was > 1 ? 9.4 : 10) ? 2 : near > (was ? 4.6 : 5) ? 1 : 0; if (this.far !== was) this.list();
     this.yaw += ((see ? Math.max(-1.05, Math.min(1.05, d)) : Math.sin(t * 0.23) * 0.5) - this.yaw) * k; this.pitch += ((see ? -Math.max(-0.1, Math.min(0.55, Math.atan2(look.y - a.y - this.eye, Math.max(0.6, near)))) : 0.05) - this.pitch) * k; const open = (ch.talking ?? 0) > 0 ? ch.mouthOpen ?? 0 : 0; this.say += (open - this.say) * (1 - Math.exp(-dt * 16)); this.uTalk.value = this.say;
     const bl = (t + (this.sits ? 1.7 : 0)) % 4.3; this.uBlink.value = bl < 0.16 ? Math.sin((bl / 0.16) * Math.PI) : 0; const gx = Math.max(-0.22, Math.min(0.22, (see ? d - this.yaw : 0) * 0.5)); this.uLook.value.set(gx + Math.sin(t * 0.7) * 0.03, -0.02);
     this.head.rotation.set(this.pitch + Math.sin(t * 7.3) * 0.02 * this.say + this.say * 0.05, this.yaw, Math.sin(t * 0.6) * 0.03 + Math.sin(t * 3.1) * 0.05 * this.say, "YXZ"); this.body.rotation.z = Math.sin(t * 0.6) * 0.012; this.body.scale.set(1, 1 + Math.sin(t * 1.5) * 0.004, 1);

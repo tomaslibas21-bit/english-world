@@ -46,6 +46,8 @@ change freely. Heavy ones under `heavy.sh`: the light bake takes about 4 GB.
 - Walls: level beds broken off block by block (`lime` in `surfaces.ts`), darker, the large soft relief nearly gone. Rays: `ray` in `beams.ts`. Still water beside the road: `lake` in `rock.ts` (only drawn, one wades as before).
   Falls of fine threads (`relics.ts`), moss up the trunks. Only surfaces: no new light, no more triangles. All five halls looked at on the phone's tier (`shots.mjs` with `cells=0,1,2,3,4`, or the later halls stay black).
 - The hall of roots drew 534,000 triangles on phones with its mirror (limit 515,000); with simpler mushrooms 512,000 (25 Dec, 3:35). The sun's picture, drawn once when a hall comes in, adds 33,000 to that one picture.
+- 25 Dec, 5:12, phones: counted anew, the learner every 2.5 m of the road, eight ways round (584 pictures each): upright at most 542,000 before, 448,000 now; sideways at most 618,000 (the hall of stars; 31 pictures over 515,000), 427,000 now. The two guardians were drawn with all
+  their 41,000 triangles, twice, even from the next hall (`thinner`, lists by distance); the water mirrors a rock with a third of the triangles (`thin`, off by 2 cm at most); ferns, mushrooms, roots, straws lie in squares of 8 m, so what is behind one isn't drawn (`apart`). Pictures before and after: only the film's grain differs.
 
 ## Round by the photograph (25 Dec, 3:51 to 3:57)
 **For Tomas:** The ground beside the old road is clear dark green water now, with flat stones on its floor; it used to look like brown mud. Where you look towards the shaft of light, the small waves glint.

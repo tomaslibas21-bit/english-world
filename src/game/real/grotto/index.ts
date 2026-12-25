@@ -4,6 +4,8 @@
 import * as THREE from "three";
 import { GATES, POOLS } from "../../cave/plan";
 import { installFilm } from "../light";
+import { thinner } from "../cast/ahead";
+import { FEWER } from "../cast/coarse";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
 import { fieldOf } from "../person";
@@ -19,12 +21,13 @@ import { Water } from "./water";
 /** What the game says of the grotto just now (read from its own view of it, never written). */
 export interface CaveState { gates: Record<string, number>; stones: Record<string, boolean>; calling: string | null; heart: number }
 export const QUIET: CaveState = { gates: {}, stones: {}, calling: null, heart: 0 };
-interface Cell { i: number; room: Record<string, THREE.IUniform>; group: THREE.Group; parts: { mesh: THREE.Mesh; box: THREE.Box3 }[]; sun: Sunlight | null; relics: Relics; water: Water; small: THREE.Object3D[]; env: { value: THREE.Texture | null }; envRt: THREE.WebGLCubeRenderTarget; tris: number; dispose(): void }
+interface Cell { i: number; room: Record<string, THREE.IUniform>; group: THREE.Group; parts: { mesh: THREE.Mesh; box: THREE.Box3 }[]; /** the same rock with fewer triangles, for the water on phones (once it is worked out) */ thin: THREE.Mesh[]; sun: Sunlight | null; relics: Relics; water: Water; small: THREE.Object3D[]; env: { value: THREE.Texture | null }; envRt: THREE.WebGLCubeRenderTarget; tris: number; dispose(): void }
 
 /** Between the halls: the four gates' planes (as cave.py cuts the rock). */
 const CUTS = GATES.filter((g) => g.id[0] === "g").map((g) => ({ x: g.x, z: g.z, dx: -Math.sin(g.rot), dz: -Math.cos(g.rot) }));
 export const cellAt = (x: number, z: number) => CUTS.reduce((n, c) => n + ((x - c.x) * c.dx + (z - c.z) * c.dz > 0 ? 1 : 0), 0);
 /** how much stronger each hall's light is written down (tools/real/grotto/pack.py GAIN) */
+const THIN = 0.02 /* (how far the mirrored rock may lie off the real one, m: a point of what the water shows, four metres away) */;
 const GAIN = [1, 2.5, 3.2, 1.9, 1.45], EV = 6.6, OPEN_EYES = [1, 1, 1, 1, 1];
 /** Small warm lights of their own: the door of Kin's hut, a glow by Nikté's place on the bridge. */
 const EXTRA: { cell: number; p: [number, number, number, number]; c: [number, number, number]; k: number }[] = [{ cell: 0, p: [2.0, 0.55, -5.35, 5.5], c: [1, 0.62, 0.30], k: 0.11 }, { cell: 0, p: [0.7, 1.35, -2.9, 4.2], c: [1, 0.84, 0.62], k: 0.17 }, { cell: 2, p: [-5.9, 1.9, -99.4, 4.5], c: [1, 0.82, 0.58], k: 0.12 }];
@@ -40,6 +43,10 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
     light.minFilter = THREE.LinearMipmapLinearFilter; light.generateMipmaps = true; light.anisotropy = 4; light.needsUpdate = true;
     const room = roomUniforms(air, shape.info.room), env: { value: THREE.Texture | null } = { value: null }, mat = rockMaterial(tier, S, books, light, room, env, i === 4 ? 4.5 : 1, [CUTS[i - 1], CUTS[i]].map((c) => (c ? new THREE.Vector4(c.x, c.z, c.dx, c.dz) : new THREE.Vector4(1e5, 1e5, 1, 0))), [GAIN[i - 1], GAIN[i + 1]].map((g) => (g ? Math.max(1, g / GAIN[i]) ** 1.25 : 1))), group = new THREE.Group(), parts: Cell["parts"] = [], ix = shape.geo.index!, pos = shape.geo.attributes.position; group.name = "cell" + i;
     for (const [from, n] of shape.info.parts) { const g = new THREE.BufferGeometry(); for (const k in shape.geo.attributes) g.setAttribute(k, shape.geo.attributes[k]); g.setIndex(ix); g.setDrawRange(from, n); const box = new THREE.Box3(), v = new THREE.Vector3(); for (let k = from; k < from + n; k++) box.expandByPoint(v.fromBufferAttribute(pos, ix.getX(k))); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.name = "rock"; group.add(m); parts.push({ mesh: m, box }); }
+    const thin: THREE.Mesh[] = []; if (!pc) void thinner(tier, shape.geo, THIN).then((l) => {
+      if (!l || gone) return; const at = new Uint8Array(pos.count); shape.info.parts.forEach(([from, n], k) => { for (let i = from; i < from + n; i++) at[ix.getX(i)] = k; }); const by = shape.info.parts.map((): number[] => []), x = l[0]; for (let i = 0; i < x.length; i += 3) by[at[x[i]]].push(x[i], x[i + 1], x[i + 2]);
+      for (const q of by) if (q.length) { const g = new THREE.BufferGeometry(), box = new THREE.Box3(), v = new THREE.Vector3(); for (const k in shape.geo.attributes) g.setAttribute(k, shape.geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(pos.count > 65535 ? Uint32Array.from(q) : Uint16Array.from(q), 1)); for (const k of q) box.expandByPoint(v.fromBufferAttribute(pos, k)); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.name = "rock-thin"; m.visible = false; group.add(m); thin.push(m); }
+    });
     const dress = shape.info.dress ? makeDress(tier, S, room, shape.info.dress as Rows, i) : null; if (dress) group.add(dress.group);
     const casters = new THREE.Scene(), all = new THREE.Mesh(shape.geo, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); all.frustumCulled = false; casters.add(all, ...(dress?.shade ?? []));
     const eyes = shape.info.eyes.map(([x, z, q, y]) => ({ x, z, r: q, y })), sun = eyes.length ? new Sunlight(r, tier, S, eyes, casters, 1 / OPEN_EYES[i] ** 1.3) : null; (all.material as THREE.Material).dispose(); if (sun) group.add(sun.group);
@@ -51,16 +58,16 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(K, 3)); const m = new THREE.Mesh(g, day); m.frustumCulled = false; m.name = "day"; group.add(m); }
     const water = new Water(tier, S, POOLS.filter((p) => cellAt(p.x, p.z) === i), { x0: shape.info.lo[0], x1: shape.info.lo[0] + shape.info.size[0], z0: shape.info.lo[2], z1: shape.info.lo[2] + shape.info.size[2] }, room); group.add(water.group);
     const envRt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); env.value = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }).texture;
-    return { i, room, group, parts, sun, relics, water, small: [...(dress?.small ?? []), ...relics.small], env, envRt, tris: ix.count / 3 + (dress?.tris ?? 0), dispose() { shape.geo.dispose(); mat.dispose(); light.dispose(); air.dispose(); envRt.dispose(); sun?.dispose(); water.dispose(); relics.dispose(); } };
+    return { i, room, group, parts, thin, sun, relics, water, small: [...(dress?.small ?? []), ...relics.small], env, envRt, tris: ix.count / 3 + (dress?.tris ?? 0), dispose() { shape.geo.dispose(); for (const m of thin) m.geometry.dispose(); mat.dispose(); light.dispose(); air.dispose(); envRt.dispose(); sun?.dispose(); water.dispose(); relics.dispose(); } };
   };
   const useSun = (c: Cell) => { const q = c.sun; S.uSunOn.value = q ? 1 : 0; if (q) { S.uSunMap.value = q.map.depthTexture!; S.uSunAt.value.copy(q.at); S.uSunY.value.copy(q.ys); } };
   /** a look round from the middle of the hall, for what is wet and shines */
   const lookRound = (c: Cell) => { const spots = [[4.5, 3.4, -17], [-15, 2.6, -64], [-6, 2.8, -97], [13, 2.8, -136], [6, 3.2, -169]][c.i], e = new THREE.CubeCamera(0.1, 120, c.envRt), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; e.position.set(spots[0], spots[1], spots[2]); const vis = cells.map((q) => q?.group.visible), ev = S.uEV.value; S.uEV.value = 1; cells.forEach((q) => q && (q.group.visible = q === c)); c.group.visible = true; const w = c.water.group.visible; c.water.group.visible = false; useSun(c); if (c.sun) c.sun.group.visible = false; scene.add(e); e.update(r, scene); scene.remove(e); if (c.sun) c.sun.group.visible = true; c.water.group.visible = w; cells.forEach((q, i) => q && (q.group.visible = vis[i] ?? true)); r.toneMapping = tone; S.uEV.value = ev; c.env.value = c.envRt.texture; };
   const need = (i: number): Promise<void> => (wait[i] ??= (async () => { const shape = await loadShape(`${base}grotto-${i}${s}.bin`), [light, air] = await Promise.all([picture(`${base}grotto-light-${i}${s}.webp`), loadRoom(`${base}grotto-room-${i}.webp`, shape.info.room)]); if (gone) return; const c = make(i, shape, light, air); cells[i] = c; scene.add(c.group); lookRound(c); })().catch((e) => { wait[i] = null; console.warn("grotto", i, e); }));
   const eyes = { ev: 0 }, seen = new THREE.Frustum(), PV = new THREE.Matrix4(), gate = new THREE.Sphere(), aim = new THREE.Vector3();
-  let here = -1, around: THREE.Texture | null = null;
+  const spare: ((on: boolean) => void)[] = []; let here = -1, around: THREE.Texture | null = null;
   return {
-    scene, field, books, shared: S, cells, need, sunLamp, dust: null,
+    scene, field, books, shared: S, cells, need, sunLamp, dust: null, /** who has a simpler shape for the water */ spare,
     /** how far the first hall one needs is there */ ready: (x: number, z: number) => !!cells[cellAt(x, z)],
     async near(x: number, z: number) { const i = cellAt(x, z); await need(i); },
     /** `me`: where the learner stands */
@@ -77,7 +84,7 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
     },
     /** what the hall looks like all round (for what shines on whoever is there) */ around: () => around,
     /** before the picture itself: what the water mirrors */
-    before(cam: THREE.PerspectiveCamera, w: number, h: number, hide: THREE.Object3D[]) { const m = cells[cellAt(cam.position.x, cam.position.z)] ?? null; for (const c of cells) if (c) { if (c !== m) { c.water.group.visible = false; continue; } const other = cells.filter((q) => q && q !== c).map((q) => q!.group); c.water.group.visible = true; c.water.mirror(r, scene, cam, w, h, [...(c.sun ? [c.sun.group] : []), ...c.small, ...other, ...hide]); } },
+    before(cam: THREE.PerspectiveCamera, w: number, h: number, hide: THREE.Object3D[]) { const m = cells[cellAt(cam.position.x, cam.position.z)] ?? null; for (const c of cells) if (c) { if (c !== m) { c.water.group.visible = false; continue; } const other = cells.filter((q) => q && q !== c).map((q) => q!.group); c.water.group.visible = true; const swap = c.thin.length > 0 && FEWER.on, few = (on: boolean) => { if (swap) { for (const q of c.parts) q.mesh.visible = !on; for (const m of c.thin) m.visible = on; } for (const f of spare) f(on); }; few(true); try { c.water.mirror(r, scene, cam, w, h, [...(c.sun ? [c.sun.group] : []), ...c.small, ...other, ...hide]); } finally { few(false); } } },
     dispose() { gone = true; for (const c of cells) c?.dispose(); books.dispose(); fieldPic?.dispose(); },
   };
 }
