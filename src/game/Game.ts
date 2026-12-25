@@ -4014,6 +4014,7 @@ export class Game implements GameApi {
   private adaptResolution(now: number) {
     const own = this.cinematic?.ratio(); // (the realistic look goes by its own steps: real/pace.ts)
     if (own) { if (Math.abs(this.renderer.getPixelRatio() - own) > 0.01) this.renderer.setPixelRatio(own); return; }
+    if (this.lookWaits) { this.perf.last = 0; return; } // (behind its waiting pictures the page is busy: slow frames there say nothing about how fast this device draws)
     const p = this.perf;
     if (p.last) { p.acc += Math.min(now - p.last, 100); p.n++; }
     p.last = now;
