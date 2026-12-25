@@ -66,6 +66,8 @@ How to bake the ruins again (after any change of a piece's size or number): west
 - A film: `west-film.mjs` (scenes in a list, stepped by a clock).
 
 Open
+- **Phones, counted anew** (25 Dec, 4:30; the picture itself, without what is drawn only now and then): path 240,000, deck 360,000, from El Salto 468,000. The numbers `west.mjs` prints are higher: it draws all six sides of the pool's mirror and the sun's
+  shade into every picture.
 - **The ruins' walls** (25 Dec, 3:20 to 3:40): where a stone of a broken wall still stands beside one that is gone, the skin was stretched between the two like a torn sail and one looked into the stone. `laid` (`stone.ts`) cuts it there (`cut`) and gives
   the stone an end; the cap over a course ends with its stones. New light for the ruins (9 minutes on two free cores). The lawn has tufts where no blades stand (`ground.ts`).
 - **El Salto, the jump and the dive** (25 Dec, 2:35): the game with town and west together does not fit into this machine (three tries, the graphics context is lost before the look is ready). Tested in two halves instead: the game's

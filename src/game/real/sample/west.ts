@@ -16,8 +16,9 @@ import { makeWater } from "../town/water";
 import { createWest, lightPeople, type Part } from "../west/west";
 import { base, floor } from "../west/plan";
 import blocks from "../west/walls.json";
+import { THRIFT } from "../thrift";
 
-const q = new URLSearchParams(location.search), tier: Tier = q.get("tier") === "phone" ? "phone" : "pc", pc = tier === "pc", s = pc ? "" : "-s", t0 = performance.now();
+const q = new URLSearchParams(location.search), tier: Tier = q.get("tier") === "phone" ? "phone" : "pc", pc = tier === "pc", s = pc ? "" : "-s", t0 = performance.now(); THRIFT.on = q.has("thrift"); /* (as the game itself saves; not when the light is baked) */
 const canvas = document.getElementById("c") as HTMLCanvasElement, r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.CustomToneMapping; r.info.autoReset = false; installFilm(); readyWalker(r);
 /** the land far off: flat, open where the pool and the sinkhole are */
 const holed = () => { const s = new THREE.Shape([[-450, -250], [450, -250], [450, 250], [-450, 250]].map(([a, b]) => new THREE.Vector2(a, b))); for (const [x, z, r] of [[-136, -6, 11.5], [-143.64, -16.52, 2]]) { const p = new THREE.Path(); p.absarc(x - 100, -(z - 181), r, 0, Math.PI * 2, true); s.holes.push(p); } return new THREE.ShapeGeometry(s, 24).rotateX(-Math.PI / 2); };
