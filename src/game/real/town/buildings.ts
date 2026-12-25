@@ -71,7 +71,7 @@ export const cord = (k: Kit, x: number, y0: number, y1: number, z: number) => { 
 
 // ---------------------------------------------------------------------------------------------- the main street, north side
 function hotel(k: Kit, b: Lot) {
-  const wall = hex(b.wall), f = hex("#1f7f86"), n = 5, bay = 22 / n, holes: Hole[] = [];
+  const wall = hex(b.wall), f = hex("#1c6048"), n = 5, bay = 22 / n, holes: Hole[] = [];
   for (let i = 0; i < n; i++) { const x = (i + 0.5) * bay; holes.push({ x, y: 0, w: 3.2, h: 3.75, arch: 1.35, kind: "arcade", surround: WHITE }); for (let j = 0; j < 4; j++) holes.push(sh({ x, y: 5.15 + j * 3.0, w: 1.3, h: 2.15, balcony: (i + j) % 2 === 0 || i === 2, sill: false, mull: [2, 2] }, f)); }
   const side = [0, 1, 2, 3, 4].flatMap((j) => row(5, 24, (x) => (j === 0 ? plain({ x, y: 1.3, w: 1.6, h: 2.0, surround: WHITE, sill: true }, f) : plain({ x, y: 2.5 + j * 3.0, w: 1.3, h: 1.6, surround: WHITE, sill: true }, f))));
   // (its back looks at the sea: a balcony for every other room)
@@ -194,6 +194,8 @@ function shades(K: Kits) {
   // the street between the pharmacy and the café: trees behind one's back throw their shade over road, pavements and the café's long wall
   { const k = K.west; ground(k, "leaves", -70, 14.4, 8, 14.6, { y: ROAD_Y + 0.009, seed: 21, n: 0.40 }); ground(k, "leaves", -70, 26.5, 8, 9.5, { y: ROAD_Y + 0.009, seed: 23, n: 0.55 }); ground(k, "leaves", -64.95, 13, 1.7, 14, { seed: 21, n: 0.45 }); ground(k, "leaves", -75.8, 16.2, 3.4, 8, { seed: 22, n: 0.5 });
     const c = lot("cafe"); k.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(k, "leaves", 4.2, 0.9, 9.8, 4.6, { seed: 21, n: 0.42, z: 0.012, k: 0.9 }); spot(k, "leaves", 5.0, 0, 9.0, 0.92, { seed: 21, n: 0.42, z: 0.06, k: 0.9 }); }); }
+  // the avenue before the visitor centre: a palm behind one's back throws its feathers over the bricks, on both sides of the café's own hard shade
+  ground(K.west, "leaves", -53.5, -5.6, 13, 5.2, { y: ROAD_Y + 0.009, seed: 61, n: 0.40 }); ground(K.west, "leaves", -44, -4.8, 6, 3.6, { y: ROAD_Y + 0.009, seed: 62, n: 0.5 });
   // the other side streets, each where trees stand close by: road, the pavement on their side, the bank's long yellow wall
   for (const [K1, x, z, w, d, n, seed, road] of [[K.centre, 0, 22.5, 9, 15, 0.44, 51, 1], [K.centre, 0, 53, 9, 11, 0.64, 52, 1], [K.centre, 6.1, 21, 3.0, 13, 0.46, 51, 0], [K.centre, 70, 24, 8, 12, 0.48, 53, 1], [K.centre, 70, 56, 8, 14, 0.66, 54, 1], [K.west, -70, 57, 8, 15, 0.66, 55, 1], [K.centre, 64.4, 24, 3.0, 11, 0.5, 53, 0], [K.west, -41.5, 38, 13, 9, 0.52, 56, 1], [K.west, -24, 38, 11, 9, 0.56, 59, 1], [K.centre, -4.5, 38, 15, 9, 0.6, 57, 1], [K.centre, 24, 38, 12, 9, 0.52, 58, 1], [K.west, -41.5, 32.2, 12, 2.6, 0.5, 56, 0]] as [Kit, number, number, number, number, number, number, number][]) ground(K1, "leaves", x, z, w, d, { y: road ? ROAD_Y + 0.009 : undefined, seed, n });
   { const c = lot("bank"); K.centre.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(K.centre, "leaves", 4.6, 0.95, 9.2, 5.2, { seed: 51, n: 0.44, z: 0.012, k: 0.85 }); spot(K.centre, "leaves", 5.2, 0, 8.6, 0.95, { seed: 51, n: 0.44, z: 0.06, k: 0.85 }); }); }
