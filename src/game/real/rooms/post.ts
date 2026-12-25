@@ -34,7 +34,7 @@ const people: Spot[] = [
 ];
 
 export const post: RoomSpec = {
-  id: "post-office", face: "n", h: 4.4, views: { front: 24, back: 30 }, people, day: 7, exposure: 4.4, outside: 1.6, polish: 0.45, deep: 0.1,
+  id: "post-office", face: "n", h: 4.4, views: { front: 24, back: 30 }, people, day: 7, exposure: 4.4, outside: 1.6, polish: 0.24, deep: 0.1,
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: BRONZE, leaf: OAK, h: 2.7, mat: hex("#4b5142") });
     // ---- the shell: blue oil paint as high as the door over lime; behind the counter a wide window on the garden
@@ -45,7 +45,7 @@ export const post: RoomSpec = {
     for (const [s, a, b] of [["left", 0.3, 5.1], ["left", 9.1, 10.8], ["right", 0.4, 3.2], ["right", 4.9, 10.2]] as ["left" | "right", number, number][]) R.wall(s, () => { chips(k, a, b, 0.62, Math.round((b - a) * 3), hex("#d9d6ca"), Math.round(a * 7) + 2, 0.42); });
     windowIn(R, "back", garden, { frame: BRONZE, panes: [3, 2], sill: 0.16, sillTint: OAK }); for (const q of street) windowIn(R, "front", q, { frame: BRONZE, panes: [3, 2], sill: 0.16, sillTint: OAK });
     // (almond trees before the street's windows and the door: no hard sheets of sun on the floor, only what gets through the leaves; one in the yard)
-    bough(R, "back", garden, { seed: 4, from: "lr", much: 0.55, bright: 0.62 }); for (const [i, q] of [...street, inn].entries()) leafShade(R, "front", q, { seed: 21 + i, open: 0.4, gaps: 0.7, out: 1.1 });
+    bough(R, "back", garden, { seed: 4, from: "lr", much: 0.3, bright: 0.42 }); for (const [i, q] of [...street, inn].entries()) leafShade(R, "front", q, { seed: 21 + i, open: 0.4, gaps: 0.7, out: 1.1 });
     // ---- small cement tiles, sixty years of soles have polished them; two thin red lines before the counter say where one waits
     floor(R, "loseta", { tint: [0.7, 0.655, 0.575] }); for (const [z, t] of [[-1.62, 0.028], [-1.5, 0.05]]) k.rect("painted", [-w / 2 + 0.3, 0.0026, z], [w - 0.6, 0, 0], [0, 0, -t], { tint: hex("#8f2c4a"), lm: 4, noCast: true }); k.rect("concreto", [2.6, 0.0032, 2.9], [0.6, 0, 0], [0, 0, -0.4], { tint: hex("#a8a298"), lm: 12, noCast: true }); sandMat(k, 0, 4.0, 1.7, 0.8, [0.36, 0.27, 0.17]);
     // ---- the ceiling: boards on beams hewn by hand, whitewashed every spring since 1956
