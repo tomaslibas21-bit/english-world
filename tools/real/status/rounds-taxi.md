@@ -1,4 +1,4 @@
-# Rounds: the taxi stand (25 December, 1:53 to 2:35)
+# Rounds: the taxi stand (25 December, 1:53 to 2:26)
 
 **For Tomas:** The palms before the airport have long, soft, hanging leaves again, olive green as in the photograph. The concrete yard beside them had fine stripes and broken cracks that flickered; it is clean now, here and at every such yard in the town. The red band on the airport is strong red again, and old palm roofs are grey-brown instead of golden.
 
