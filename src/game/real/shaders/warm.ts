@@ -11,13 +11,13 @@ let film4: THREE.WebGLRenderTarget | null = null; /** materials whose shaders ha
 export async function usable(r: THREE.WebGLRenderer, all: THREE.Material[], share?: (k: number) => void): Promise<boolean> {
   const of = (m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; for (let i = 0, end = performance.now() + 20000; i < all.length; ) { const p = of(all[i]); if (!p || p.isReady()) { i++; continue; } if (paced()) end = performance.now() + 20000; if (performance.now() > end || r.getContext().isContextLost()) return false; share?.(i / all.length); await new Promise((ok) => setTimeout(ok, 20)); } return true;
 }
-/** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). `share`: how far it is (0 to 1). They are asked for one shape after the other (turns.ts): a whole room in one go would hold up the pictures; `now`: all before this returns. */
-export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, share?: (k: number) => void, now = false) {
+/** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). `share`: how far it is (0 to 1). They are asked for one shape after the other (turns.ts): a whole room in one go would hold up the pictures; `now`: all before this returns. `but`: what under it isn't needed yet. */
+export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, share?: (k: number) => void, now = false, but: readonly THREE.Object3D[] = []) {
   const every = new Set<THREE.Material>(), ask = (o: THREE.Object3D) => {
     film4 ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); const t = r.getRenderTarget(), tone = r.toneMapping, on = r.shadowMap.enabled, type = r.shadowMap.type; r.setRenderTarget(pc ? film4 : null); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     if (o !== scene) scene.traverseVisible = (f) => { for (const l of lights(scene)) f(l); };
     try { for (const m of r.compile(o, cam, scene) as unknown as Set<THREE.Material>) every.add(m); } finally { delete (scene as { traverseVisible?: unknown }).traverseVisible; r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
-  }, shapes: THREE.Object3D[] = []; what.traverse((o) => { if ((o as THREE.Mesh).material) shapes.push(o); }); const asking = (function* () { for (const o of shapes) { ask(o); yield; } })(); if (now) atOnce(asking); else await bits(asking); const all = [...every];
+  }, shapes: THREE.Object3D[] = [], find = (o: THREE.Object3D) => { if (but.includes(o)) return; if ((o as THREE.Mesh).material) shapes.push(o); for (const c of o.children) find(c); }; find(what); const asking = (function* () { for (const o of shapes) { ask(o); yield; } })(); if (now) atOnce(asking); else await bits(asking); const all = [...every];
   if (!(await usable(r, all, share))) return;
   for (const m of all) known.add(m); share?.(1);
 }

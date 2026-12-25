@@ -106,7 +106,7 @@ chosen, the learner (`early.ts`, `pair.ts`). Their shader programs are asked for
 card and when the card makes its own code for it. "Go" gives this canvas to the game (`rendererSlot.ts`, one line in Game.ts), and the look goes on from wherever it is. Whoever presses at once waits for the rest at full speed.
 
 - **What it costs the title page**: 8 ms of work after each picture, nothing at all for a third of a second after each key, tap or scroll (`pace`, `hold` in `turns.ts`). `createStage`, signs, wear, beds, lawns, Don Rigo and the learner (her hair above all) pause every few milliseconds for that.
-- **What is left after Go** (counted here, a minute on the title page): phone 72 programs and 4 MB of shapes instead of some 230 and 135; computer: see below.
+- **What is left after Go** (counted here, a minute on the title page): phone 68 programs and 5 MB of shapes instead of some 230 and 135; computer 93 and 34 instead of 245 and 200 (this machine hadn't got through with everything in that minute).
 - **Light mode chosen after all, another kind of canvas wanted, the card gone**: the canvas is let go, everything is as it was. With the look off nothing of it is loaded; no worker, no canvas, no file.
 
 ### What the computer's 8.4 s were made of (before this step)
@@ -134,3 +134,20 @@ Script work of the page by its profile here, as shares; this machine has no grap
 - A change of mind between man and woman lets the first one go and makes the other.
 - The nine unseen pictures stay until the Mac has measured what they cost.
 
+## Step 6: the flight waits only for what it shows (25 Dec 17:00)
+
+Counted at the moment it begins (`needs.mjs` in my folder: the flight's own pictures, one after the other): a computer had made **244 programs, and the first picture needs 102**, the first five seconds 130, the whole flight 159. A phone: 236, of which
+85, 105 and 137. The rest was waited for by everybody who comes for the first time.
+
+Now nobody waits any more for
+- **the learner** (17 programs; not in the flight at all), **Don Rigo** (8; seen from 16.5 s on) and the **airport** (some 50): they come during the flight, in that order: Don Rigo, the airport, the learner for the street. The airport only
+  begins at the lift, or earlier if the page has nothing to do because programs are being made;
+- anything that is made on the page while the card makes programs: the town's programs are asked for **as soon as it stands**, and Don Rigo and the learner are made in the meantime (computers: while the town waits for its programs before it looks round for
+  the mirrors, `waits` in `stage.ts`). Before, nothing was asked for until all of them were there: two seconds lost at every first start.
+
+One beginning for both ways now (`begin` in `early.ts`): behind the title page or after Go, the same steps.
+
+What I tried and dropped: to reckon from the shapes' places when each is seen first and to ask in that order. Of 171 programs in the town 167 would count as needed at once (large pieces, plants that are drawn wherever one looks). And computers need nearly all of
+the town's anyway, for the picture that shining things mirror.
+
+Seven unseen pictures instead of nine (the last two showed Don Rigo); what they didn't show gets its stroke during the flight, a few milliseconds a picture, and shares that time with the airport.

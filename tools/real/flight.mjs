@@ -1,10 +1,11 @@
 // The first flight as a new player gets it: how long until it begins, how evenly it runs, and when the airport behind it is whole.
 //   GAME_PORT=5403 (the development server: it says when a room is ready) node tools/real/flight.mjs [--phone] [--read=12: seconds on the title page] [--net=1.5: MB a second] [--cold: programs never seen before] [--skip=N: skip it N seconds after its beginning]
+//   [--nolist: without the list of programs that is worked off behind the title page (prewarm.ts): does it help this browser, or only compete with the page?]   WEBKIT=…/pw_run.sh: in Safari's engine
 import { open } from "./browser.mjs"; import { cold } from "./cold.mjs";
 const has = (f) => process.argv.includes("--" + f), val = (n, d) => +(process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d), phone = has("phone"), read = val("read", 12), net = val("net", 0), skip = val("skip", 0);
 const { page: p, close } = await open("about:blank", phone ? { width: 430, height: 932, dpr: 3, mobile: true, ready: null } : { width: 1440, height: 810, ready: null });
 await p.addInitScript(() => { window.__gaps = []; let was = 0; const f = (t) => { if (was && t - was > 22) window.__gaps.push([was, t - was]); was = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
-if (has("cold")) await cold(p); p.on("pageerror", (e) => console.log("ERROR " + String(e).slice(0, 200)));
+if (has("nolist")) await p.route("**/real/shaders*.bin", (r) => r.abort()); if (has("cold")) await cold(p); p.on("pageerror", (e) => console.log("ERROR " + String(e).slice(0, 200)));
 if (net) { const c = await p.context().newCDPSession(p); await c.send("Network.enable"); await c.send("Network.emulateNetworkConditions", { offline: false, latency: 60, downloadThroughput: net * 1e6, uploadThroughput: 3e5 }); }
 await p.goto(`http://localhost:${process.env.GAME_PORT ?? 5403}/?style=cinematic`, { waitUntil: "commit" }); await p.waitForSelector("button.ts-go", { timeout: 120000 }); await p.waitForTimeout(700); await p.locator("input").first().fill("Laura"); await p.getByText("Woman", { exact: true }).first().click(); if (phone) await p.getByText("3D town", { exact: true }).first().click(); await p.waitForTimeout(read * 1000);
 const now = () => p.evaluate(() => performance.now()), t0 = await now(); await p.locator("button.ts-go").click();

@@ -18,30 +18,33 @@ import { Unwanted, hold, mark, pace } from "./turns";
 
 /** What the look does to three.js and to its canvas before anything else. */
 export function thrifty(r: THREE.WebGLRenderer) { THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); if (!import.meta.env.DEV) r.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ }
-/** The town for `scene`, of the computer's or the phone's kind. */
-export function stageFor(r: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, gone?: () => boolean): Promise<Stage> { const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; return createStage(r, scene, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars(), gone }); }
+/** Everything that is always there, begun on this canvas in `world`: the town, and on request Don Rigo and the learner. Those two are made as soon as the town only waits for its programs, or stands. */
+export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; /** lets the two go again */ drop(): void }
+export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, gone?: () => boolean): Early {
+  const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; let light: (f: Stage["field"]) => void = () => {}, rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = null; const lit = new Promise<Stage["field"]>((ok) => (light = ok)), heard = <T>(q: Promise<T>) => { q.catch(() => {}); /* (whoever waits for it hears of it) */ return q; };
+  const stage = heard(createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars(), gone, waits: light })), programs = heard(stage.then((q) => { light(q.field); /* (phones: only now are its programs asked for) */ return gone?.() ? undefined : warm(r, tier === "pc", world, world, new THREE.PerspectiveCamera()); }));
+  const leave = () => { void me?.it.then((x) => { x.wet.dispose(); x.hero.dispose(); }, () => {}); me = null; };
+  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, drop() { void rigo?.then((x) => x.dispose(), () => {}); leave(); } };
+}
 
-export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** Don Rigo and the learner, as far as they are (else begun now) */ rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner> }
-interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; gone: boolean; /** it is known who they will be */ meet(who: Who): void; /** lets the two go again */ drop(): void }
+interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void }
 let now: Begun | null = null;
 const USED = ["keydown", "pointerdown", "input", "touchmove", "scroll", "wheel"] as const, SHARE = 8;
 
-/** Begins, once. `smooth`: the game's best pictures (its settings: smoothed edges, shadows); `who`: who they will be, as soon as that is known (they may still change their mind). */
+/** Begins behind the title page, once. `smooth`: the game's best pictures (its settings: smoothed edges, shadows); `who`: who they will be, as soon as that is known (they may still change their mind). */
 export function early(smooth: boolean, who: Who | null) {
   if (now) { if (who) now.meet(who); return; } let r: THREE.WebGLRenderer; try { r = new THREE.WebGLRenderer({ antialias: smooth, powerPreference: "high-performance" }); } catch { return; }
   // (as Game.ts dresses its own, and in the same order: what it changes in three.js itself comes before the look's own changes, or the programs would be others)
   mark("ahead: canvas"); installStableSunShadowFilter(); r.shadowMap.enabled = smooth; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.outputColorSpace = THREE.SRGBColorSpace; thrifty(r);
-  const tier: Tier = matchMedia("(pointer: coarse)").matches ? "phone" : "pc", world = new THREE.Scene(), c = r.domElement; let calm = 0, over = false;
+  const tier: Tier = matchMedia("(pointer: coarse)").matches ? "phone" : "pc", world = new THREE.Scene(), c = r.domElement; let calm = 0, over = false, met: Who | null = null;
   const quiet = () => { clearTimeout(calm); hold(true); calm = window.setTimeout(() => hold(false), 320); };
   const stop = () => { if (over) return; over = true; clearTimeout(calm); for (const e of USED) document.removeEventListener(e, quiet, true); c.removeEventListener("webglcontextlost", letGo); pace(null); hold(false); };
   for (const e of USED) document.addEventListener(e, quiet, { capture: true, passive: true }); c.addEventListener("webglcontextlost", letGo); pace(SHARE);
-  let rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = null, met: Who | null = null; const leave = () => { void me?.it.then((x) => { x.wet.dispose(); x.hero.dispose(); }, () => {}); me = null; };
-  const n: Begun = { r, world, tier, smooth, stop, gone: false, stage: stageFor(r, world, tier, () => n.gone),
-    rigo: () => (rigo ??= n.stage.then(() => rigoFor(r, tier))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: n.stage.then((s) => learnerFor(r, tier, w, s.field)) }; } return me!.it; },
-    meet(w) { if (met === w) return; met = w; town.then(async () => { if (!here() || met !== w) return; const x = await n.learner(w); if (met !== w || !here()) return; x.hero.own.open(r); await ready(x.hero.root, "learner"); }).catch(tell); }, drop() { void rigo?.then((x) => x.dispose(), () => {}); leave(); } };
-  now = n; rendererSlot.take = take; const cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), pc = tier === "pc", here = () => !n.gone && now === n, tell = (e: unknown) => { if (!(e instanceof Unwanted)) console.warn("the town, behind the title page", e); };
-  /* (its programs, then a stroke of each thing; once the look has it, its own first pictures do that) */ const ready = async (o: THREE.Object3D, what: string) => { mark(`ahead: ${what}`); if (!n.gone) await warm(r, pc, o, world, cam); mark(`ahead: ${what}, programs`); if (here()) await unseen(r, pc, o, world, cam, false, () => !here()); mark(`ahead: ${what}, strokes`); };
-  /* (programs take long, but not on the page: while the town's are made, Don Rigo is, and then the learner) */ const town: Promise<unknown> = n.stage.then(() => { ready(world, "town").catch(tell); return here() ? n.rigo().then((x) => { x.own.open(r); ready(x.root, "Rigo").catch(tell); }) : null; }); town.catch(tell); if (who) n.meet(who);
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), pc = tier === "pc", life = { gone: false }, here = () => !life.gone && now === n, tell = (e: unknown) => { if (!(e instanceof Unwanted)) console.warn("the town, behind the title page", e); };
+  /* (its programs, then a stroke of each thing; once the look has it, its own first pictures do that) */ const ready = async (o: THREE.Object3D, what: string, asked?: Promise<void>) => { mark(`ahead: ${what}`); if (!life.gone) await (asked ?? warm(r, pc, o, world, cam)); mark(`ahead: ${what}, programs`); if (here()) await unseen(r, pc, o, world, cam, false, () => !here()); mark(`ahead: ${what}, strokes`); };
+  const n: Begun = { ...begin(r, world, tier, () => life.gone), smooth, stop, life,
+    meet(w) { if (met === w) return; met = w; n.rigo().then(async () => { if (!here() || met !== w) return; const x = await n.learner(w); if (met !== w || !here()) return; x.hero.shadow(r); await ready(x.hero.root, "learner"); }).catch(tell); } };
+  now = n; rendererSlot.take = take; n.stage.then(() => ready(world, "town", n.programs)).catch(tell); n.rigo().then((x) => { if (!here()) return; x.shadow(r); /* (each has a shade of their own, or their programs would ask for one that isn't there) */ return ready(x.root, "Rigo"); }).catch(tell); if (who) n.meet(who);
 }
 /** The game starts: from now on everything goes at full speed. */
 function take(kind: THREE.WebGLRendererParameters): THREE.WebGLRenderer | null {
@@ -50,4 +53,4 @@ function take(kind: THREE.WebGLRendererParameters): THREE.WebGLRenderer | null {
 /** What has been begun on this canvas (only once: whoever has to build again begins anew). */
 export function begun(r: THREE.WebGLRenderer): Early | null { const n = now; if (!n) return null; if (n.r !== r || r.getContext().isContextLost()) { letGo(); return null; } now = null; return n; }
 /** There will be no town after all, or not on this canvas. */
-export function letGo() { const n = now; if (!n) return; now = null; rendererSlot.take = null; n.gone = true; n.stop(); n.drop(); void n.stage.then((s) => s.dispose(), () => {}); forgetSheets(); n.r.dispose(); n.r.forceContextLoss(); }
+export function letGo() { const n = now; if (!n) return; now = null; rendererSlot.take = null; n.life.gone = true; n.stop(); n.drop(); void n.stage.then((s) => s.dispose(), () => {}); forgetSheets(); n.r.dispose(); n.r.forceContextLoss(); }
