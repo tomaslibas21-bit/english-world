@@ -40,6 +40,7 @@ Done
 - The bay's wave is worked out once, not once for the bay and once for the surf lesson, and before the bay is built.
 - Finished pictures go to the card in small bites; no buffer as large as the picture stands beside it any more.
 - **Shorter stops on the way to the beach** (walk without slowing down the processor): the surf school's people were made in one go of 0.37 s, the ruins' plants 0.32, the swimwear 0.30; now nothing there takes longer than 0.2 s, most of it under 0.1 (`breath` between the pieces).
+- Rooms are made in smaller bites while one walks up to their door: their drawn pictures one after another (`set.sheet`), putting the shapes together without a small list for every point (`kit.ts`), how large a shape is straight from its list (`thrift.ts` `round`: a third of a second for a room's largest).
 - Shoes: the dark under them lay over their soles; it stays on the ground now (`soles.ts`).
 
 Compared, one version laid over the other (`twin.mjs`), 1440 x 900: airport, taxi stand, the avenue at two places, in front of the café, the museum, the square; a hotel room side by side. At 1920 x 1080 one place (the avenue): the same. Other rooms and talks are still to do (the old version ran out of memory in rooms on this machine).
@@ -47,7 +48,7 @@ What moves is different each time (leaves, cars, her hair); of what stands still
 
 Not done
 - Half of the memory (see the table): a third was reached. What is left are mainly the town's pictures, and what the browser itself needs.
-- Nothing over 50 ms with the processor slowed down four times: not reached. A room is built in pieces of 0.1 to 0.27 s (`createRoom`, hidden by the door's fade), the bay in pieces of up to 0.2 s, a bicycle's wheels 0.11.
+- Nothing over 50 ms with the processor slowed down four times: not reached. A room is built in pieces of 0.1 to 0.3 s on this slow machine (`Kit.build`, and since tonight walls with leaves' shades cut into triangles, `boughs.ts` `leafShade`: 0.27), the bay in pieces of up to 0.2 s, a bicycle's wheels 0.11.
 - A real graphics card, Windows, a Mac, Safari and Firefox: nobody has tried it.
 
 Rules for everybody

@@ -28,7 +28,12 @@ export function short(g: THREE.BufferGeometry) {
 }
 /** How large a shape was before its numbers went: another shape made of the same places asks for it later (three.js would find no number and always draw it). */
 const spheres = new WeakMap<object, THREE.Sphere>();
-{ const P = THREE.BufferGeometry.prototype, was = P.computeBoundingSphere; P.computeBoundingSphere = function (this: THREE.BufferGeometry) { const p = this.attributes.position as THREE.BufferAttribute | undefined, s = p?.array && !p.array.length ? spheres.get(p) : undefined; if (s) (this.boundingSphere ??= new THREE.Sphere()).copy(s); else was.call(this); }; }
+{ const P = THREE.BufferGeometry.prototype, was = P.computeBoundingSphere; P.computeBoundingSphere = function (this: THREE.BufferGeometry) { const p = this.attributes.position as THREE.BufferAttribute | undefined, s = p?.array && !p.array.length ? spheres.get(p) : undefined; if (s) (this.boundingSphere ??= new THREE.Sphere()).copy(s); else if (p?.array instanceof Float32Array && p.itemSize === 3 && p.array.length && !this.morphAttributes.position && !(p as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute) round(this, p.array, p.count * 3); else was.call(this); }; }
+/** The same ball three.js finds (middle of the box, farthest point), straight from the list: a room's largest shape took a third of a second otherwise. */
+function round(g: THREE.BufferGeometry, a: Float32Array, n: number) {
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; for (let i = 0; i < n; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const s = (g.boundingSphere ??= new THREE.Sphere()), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; let r = 0; for (let i = 0; i < n; i += 3) { const x = a[i] - cx, y = a[i + 1] - cy, z = a[i + 2] - cz, d = x * x + y * y + z * z; if (d > r) r = d; } s.center.set(cx, cy, cz); s.radius = Math.sqrt(r);
+}
 /** This shape's numbers leave the page's memory as soon as the card has them. */
 export function once(g: THREE.BufferGeometry) {
   if (!g.boundingSphere) g.computeBoundingSphere(); if (g.attributes.position && g.boundingSphere) spheres.set(g.attributes.position, g.boundingSphere.clone());

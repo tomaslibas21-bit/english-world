@@ -272,13 +272,13 @@ export class Kit {
       for (const p of ps) {
         const n = p.pos.length / 3, t0 = p.o.tint ?? [1, 1, 1], up = p.o.lift, t = up ? [t0[0] * up[0], t0[1] * up[1], t0[2] * up[2]] : t0, a4 = p.o.far ? 0 : p.o.fine ? 0.5 : p.mat.startsWith("pane") || p.mat === "glass" || thin(p) ? 1 : 2; // (2: a wall or a roof, never cut open for the camera)
         for (let a = 0; a < n; a++) {
-          pos.set(p.pos.slice(a * 3, a * 3 + 3), (v + a) * 3);
-          for (let c = 0; c < 3; c++) nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127);
-          uv.set([p.uv[a * 2], p.uv[a * 2 + 1]], (v + a) * 2);
+          // (number by number: no small list is made for each point, there are hundreds of thousands and one is walking up to the door)
+          for (let c = 0; c < 3; c++) { pos[(v + a) * 3 + c] = p.pos[a * 3 + c]; nor[(v + a) * 4 + c] = Math.round(p.nor[a * 3 + c] * 127); }
+          uv[(v + a) * 2] = p.uv[a * 2]; uv[(v + a) * 2 + 1] = p.uv[a * 2 + 1];
           // (texel centres: half a texel in from the rectangle's edge)
           lm.set(this.lightUv(p, a, S), (v + a) * 2);
           if (rim && p.o.rims) rim.set([half(p.st[a * 2] * p.w), half(p.st[a * 2 + 1] * p.h), half(p.w), half(p.h)], (v + a) * 4);
-          const s = p.o.shade ? p.o.shade[a % p.o.shade.length] : 1, c = p.o.cols; col.set(c ? [t[0] * c[a * 3], t[1] * c[a * 3 + 1], t[2] * c[a * 3 + 2], a4] : [t[0] * s, t[1] * s, t[2] * s, a4], (v + a) * 4);
+          const s = p.o.shade ? p.o.shade[a % p.o.shade.length] : 1, c = p.o.cols; for (let q = 0; q < 3; q++) col[(v + a) * 4 + q] = t[q] * (c ? c[a * 3 + q] : s); col[(v + a) * 4 + 3] = a4;
         }
         if (p.sw) for (let a = 0; a < n; a++) { for (let c = 0; c < 4; c++) { sd![(v + a) * 4 + c] = Math.round(p.sw.d[a * 4 + c] * 127); sc![(v + a) * 4 + c] = Math.round(p.sw.c[a * 4 + c] * 255); } for (const [c, f] of [[0, 255], [1, 64], [2, 255]] as const) sk![(v + a) * 4 + c] = Math.min(255, Math.round(p.sw.k[a * 3 + c] * f)); }
         for (const q of p.idx) idx[i++] = q + v;
