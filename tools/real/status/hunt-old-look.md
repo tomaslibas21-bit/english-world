@@ -62,6 +62,14 @@ I reproduced the 3 s fleet timeout with a 3350 ms response. The normal game canc
 
 On the final Spanish phone under the same 400 ms and 125000 bytes/s throttle, the fleet completed without any individual .glb requests. 1,174,596 bytes by Go, 9,079,018 by flight, **11,638,783 by walking**, 11,921,635 after 25 seconds. The 12 MB target is decimal. Some of the decrease came from the shorter flight doing less background work. The server compressed text. The page throttle does not necessarily cover nested worker requests. A server sending the manifest unpacked or disabling reuse could exceed this budget.
 
+I also repeated the ordinary phone visits on de883e2a8, using the same recording points and compression. Both had the Cinematic camera at passport control. Both were below 12 million bytes at walking. Puerto Colibrí crossed that mark within the next 25 seconds as more people arrived.
+
+| final cumulative bytes | title | flight begins | airport | +25 s |
+| --- | ---: | ---: | ---: | ---: |
+| es phone | 4196679 | 9185866 | 11745631 | 12028483 |
+| en phone | 4154546 | 7578821 | 10138617 | 10504490 |
+| es phone, slow | 1174596 | 9079018 | 11638783 | 11921635 |
+
 ### Title repair
 
 src/ui/Title.tsx now omits only the slide nodes when dressTitle has actually put the film background on the page. I measured img elements and resource entries for title/ or scenes-es/ on all six fresh pages, even forcing ?style=cinematic on the two ordinary builds. Before, es had 1 and en 6. With this fix both had 0, with both conversation bubbles intact. The switch-off builds still had 1 and 6 respectively. This saves 141746 bytes in Puerto Colibrí and 295916 in Maple Harbor before pressing Go.
@@ -85,7 +93,11 @@ The path counts below cover phone in Spanish and desktop in English. A pair give
 | es phone | 221 / 185 | 222 / 185 | 255 / 210 | 228 / 186 |
 | en computer | 209 / 166 | 212 / 166 | 244 / 165 | 209 / 167 |
 
-The English desktop also got stuck on Skip after the failed veil request. To repeat, use `GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 404 . --sweep` and substitute 500, cut or html. Add --pc for the computer. Swap in one path pattern and omit --sweep to see an isolated first failure. I used an instrumented version with faster software rendering and programmatic button clicks. WebGL performance is outside the measurement.
+These sweeps were on the intermediate builds at ports 5327 and 5329, before the flight and module retry fixes. All eight ultimately reached a Cinematic airport, seven on visit six and the Spanish cut run on visit five. The English desktop also got stuck on Skip after the failed veil request. To repeat, use `GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 404 . --sweep` and substitute 500, cut or html. Add --pc for the computer. Swap in one path pattern and omit --sweep to see an isolated first failure. I used an instrumented version with faster software rendering and programmatic button clicks. WebGL performance is outside the measurement.
+
+### Two failures at once
+
+The grouped 404 run raised a page error from shapes-*.js even though the game went on in Blocks. In src/game/real/stage.ts the town shapes promise can reject before the parallel fetch of the sky finishes and before we get to await it. Attached a failure handler immediately, keeping the later await and normal fallback. On de883e2a8 I gave both worker scripts and the shapes import a first 404. One worker was requested again. The game logged the missing fallback module once, raised no page error, kept both flight flags in step and landed in Blocks at passport control.
 
 ## What was compared
 
@@ -114,7 +126,7 @@ The English desktop also got stuck on Skip after the failed veil request. To rep
 
 ### Paired runs against the parent of the look
 
-Both old_look.mjs comparisons passed with exactly equal arrays for all ten views and all 180 updates. English before the look and after the pruning matches the English column above. Spanish before and after has the following calls / triangles, in the same camera order.
+Both old_look.mjs comparisons passed with exactly equal arrays for all ten views and all 180 updates. I repeated both pairs on de883e2a8 and got the same results with full draws enabled. English before the look and after the pruning matches the English column above. Spanish before and after has the following calls / triangles, in the same camera order.
 
     188/343848 101/177443 89/193863 85/196824 92/227492
     173/288225 91/227101 89/235465 142/232643 115/250359
