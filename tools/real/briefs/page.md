@@ -19,6 +19,8 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
    `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
    that wait for each other say so).
+   A bad line: `page-serve.mjs … --drop=2` breaks it twice for every packed file and picture; the game must start all the same. A browser without 3D: `page-play.mjs … --nogl --steps=title,nogl`.
+   On the owner's Mac only while nobody sits at it, at low priority (`~/claude-work/_light/pgw/quiet.sh COMMAND`; `looks.sh` waits for that by itself).
    Times only count with the page in front: in a tab behind another one timers run once a second, and the start takes two to five times as long (pictures taken of such a tab are grey meanwhile).
    Once with `--window` too: only a browser with a real window has Chrome's watchdog, which ends the graphics process when it hangs for too long. After three times within a few minutes Chrome switches graphics
    off until it is restarted (the page then says "The game could not load" and, since 25 December, what helps: quit the browser and open it again; `#check` shows "GL_RENDERER = Disabled"). That happened in the Mac's own Chrome on 24 December at 19:46, 19:47 and 19:49.
