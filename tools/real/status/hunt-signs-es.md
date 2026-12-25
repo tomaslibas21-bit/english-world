@@ -37,6 +37,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Faded ads.** The ice poster used La Costeña, an existing Mexican food brand. Checked the lettering in `town/patina.ts` after replacing the name with La Brisa del Puerto.
 - **English below Spanish.** The museum said free in English only. The power bank warning had “only” in English alone. Rechecked the rendered Paquetería gratis / Free bag check and solo en cabina / carry-on only in `rooms/museum.ts` and `rooms/airport.ts`.
 - **Agreement.** The shelf at El Faro gave Pepitas “tostados al comal” and Garapiñados, Cajeta, Mentas and others “hecho en casa”. `rooms/botanas.ts` uses “al comal” and “receta casera”. Rechecked the actual combinations on the repainted packages.
+- **Punctuation.** Rebuilt the office notes “Impresora!!” and “ojo!” with both exclamation marks and the library motto without a comma separating subject from verb (`rooms/{linea,sproutly,biblioteca}.ts`). Checked ¡Impresora!, ¡Ojo! and Quien lee viaja sin maleta on the sheets. Wifi is the dog's name.
 
 ## Inventory of the painted words
 
