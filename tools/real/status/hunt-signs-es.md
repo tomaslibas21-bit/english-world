@@ -41,6 +41,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Time notation.** Market and dance notices used 6 pm and 9 pm, the fridge had 8 pm! Rechecked the new 18, 21 and ¡20 h! and the missing stops in day and month abbreviations on the bank, library, ferry and Correos boards. `rooms/{bank,biblioteca,casa,market,police,post}.ts`, `town/{centre,west}.ts`.
 - **Repeating milestones.** `desert/things.ts:117` puts the same 47 every 500 m and the same 64/118 distances at many points. The ads cycle too. Marked the route as 47, retained destination names with arrows and removed the repeated 9 km and km 52 claims. Inspected the rendered Spanish sheet, including the small red-topped stone and both arrows.
 - **Arcade.** At unit speed `games/arcade.ts` advances 1.15 units/s, the counter showed 10.35 metres per second but only 27 KM/H. `games/arcade-things.ts` now converts the same 9 m units to km/h. The one-second canvas check reads 10 m and 37 km/h (37.26 before rounding). Added ordinal points to the gear labels.
+- **Reading chair.** The book repeated the same unpunctuated run of words from random offsets, even mid-sentence after the chapter heading. Page 61 was on the left. Kept the boat story, divided it into four short original passages in larger type and put the shadow on the binding side (`games/reading.ts`). Inspected all four 392 × 586 drawings. The lowest text ends at y = 401, well above the folio. The lesson reader itself is separate.
 
 ## Inventory of the painted words
 
