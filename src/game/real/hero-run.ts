@@ -21,26 +21,26 @@ export interface Gait {
   /** the shoulder blade's way forward */ blade: number; /** between the two lines the feet run on */ apart: number; /** how far the hips go over to the leg that stands (to each side) */ sway: number;
 }
 const MAN: Gait[] = [
-  { v: 4.4, steps: 182, stand: 0.170, lean: 8.5, waist: 3, hips: 5.5, drop: 3, chest: 9, knee: 15, ahead: 0.170, sole: 9, off: 49, sway: 0.030,
+  { v: 4.4, steps: 195, stand: 0.170, lean: 8.5, waist: 3, hips: 6, drop: 3, chest: 12.5, knee: 15, ahead: 0.170, sole: 9, off: 49, sway: 0.030,
     thigh: [[0.2, -14], [0.42, 14], [0.64, 43], [0.8, 36], [0.92, 30]], bend: [[0.18, 60], [0.42, 106], [0.58, 97.5], [0.78, 44.5], [0.92, 26]], foot: [[0.16, -24], [0.45, -8], [0.75, 4.5], [0.93, -1.5]],
-    fore: 20, back: 31, elbow: [94, 111], out: [12, 16], turn: [16, 14], late: 0.034, arm: 0.04, blade: 5, apart: 0.150 },
-  { v: 6.0, steps: 211, stand: 0.127, lean: 11.5, waist: 3.5, hips: 7, drop: 3, chest: 11, knee: 17, ahead: 0.183, sole: 4, off: 55, sway: 0.027,
+    fore: 20, back: 31, elbow: [94, 111], out: [12, 16], turn: [16, 14], late: 0.034, arm: 0.04, blade: 5, apart: 0.165 },
+  { v: 6.0, steps: 226, stand: 0.127, lean: 11.5, waist: 3.5, hips: 7.5, drop: 3, chest: 14.5, knee: 17, ahead: 0.183, sole: 4, off: 55, sway: 0.027,
     thigh: [[0.18, -15], [0.4, 20], [0.62, 53], [0.76, 47], [0.9, 36]], bend: [[0.17, 73], [0.4, 118.5], [0.56, 106], [0.77, 50], [0.92, 26]], foot: [[0.16, -26], [0.45, -9], [0.75, 1], [0.93, -6]],
-    fore: 30, back: 43, elbow: [91, 110], out: [12, 16], turn: [17, 14], late: 0.034, arm: 0.032, blade: 7, apart: 0.142 },
-  { v: 7.4, steps: 229, stand: 0.107, lean: 14.5, waist: 4, hips: 8.5, drop: 3, chest: 12.5, knee: 19, ahead: 0.198, sole: -2, off: 59, sway: 0.024,
+    fore: 30, back: 43, elbow: [91, 110], out: [12, 16], turn: [17, 14], late: 0.034, arm: 0.032, blade: 7, apart: 0.160 },
+  { v: 7.4, steps: 245, stand: 0.107, lean: 14.5, waist: 4, hips: 9, drop: 3, chest: 16, knee: 19, ahead: 0.198, sole: -2, off: 59, sway: 0.024,
     thigh: [[0.16, -14], [0.38, 28], [0.58, 65], [0.72, 64], [0.88, 44.5]], bend: [[0.18, 76], [0.4, 126], [0.56, 120], [0.77, 62], [0.92, 26]], foot: [[0.15, -26], [0.45, -7], [0.75, 0], [0.93, -10]],
-    fore: 41, back: 56, elbow: [86, 107], out: [12, 15], turn: [18, 16], late: 0.034, arm: 0.027, blade: 9, apart: 0.130 },
+    fore: 41, back: 56, elbow: [86, 107], out: [12, 15], turn: [18, 16], late: 0.034, arm: 0.027, blade: 9, apart: 0.150 },
 ];
 const WOMAN: Gait[] = [
-  { v: 4.4, steps: 187, stand: 0.158, lean: 9, waist: 2.5, hips: 6, drop: 3.2, chest: 8.5, knee: 15, ahead: 0.162, sole: 7, off: 50, sway: 0.028,
+  { v: 4.4, steps: 200, stand: 0.158, lean: 9, waist: 2.5, hips: 6.5, drop: 3.2, chest: 12, knee: 15, ahead: 0.162, sole: 7, off: 50, sway: 0.028,
     thigh: [[0.2, -14], [0.42, 12], [0.64, 44], [0.8, 35], [0.92, 31.5]], bend: [[0.18, 58], [0.43, 100], [0.6, 91], [0.79, 40.5], [0.92, 27.5]], foot: [[0.16, -24], [0.45, -11.5], [0.75, 6.5], [0.93, -3]],
-    fore: 19, back: 28, elbow: [86, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.044, blade: 4, apart: 0.126 },
-  { v: 6.0, steps: 219, stand: 0.117, lean: 11, waist: 3, hips: 7.5, drop: 3.2, chest: 10.5, knee: 17, ahead: 0.175, sole: 3, off: 56, sway: 0.025,
+    fore: 19, back: 28, elbow: [86, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.044, blade: 4, apart: 0.150 },
+  { v: 6.0, steps: 234, stand: 0.117, lean: 11, waist: 3, hips: 8, drop: 3.2, chest: 14, knee: 17, ahead: 0.175, sole: 3, off: 56, sway: 0.025,
     thigh: [[0.18, -15], [0.4, 18], [0.62, 53], [0.77, 48], [0.9, 37]], bend: [[0.17, 72], [0.41, 116], [0.58, 105], [0.78, 51.5], [0.92, 27]], foot: [[0.16, -26], [0.45, -12], [0.75, 0.5], [0.93, -7.5]],
-    fore: 29, back: 40, elbow: [82, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.022, blade: 6, apart: 0.120 },
-  { v: 7.4, steps: 237, stand: 0.099, lean: 13.5, waist: 3.5, hips: 9.5, drop: 3, chest: 12, knee: 19, ahead: 0.190, sole: -3, off: 60, sway: 0.022,
+    fore: 29, back: 40, elbow: [82, 103], out: [10, 10], turn: [16, 13], late: 0.032, arm: 0.022, blade: 6, apart: 0.145 },
+  { v: 7.4, steps: 253, stand: 0.099, lean: 13.5, waist: 3.5, hips: 10, drop: 3, chest: 15.5, knee: 19, ahead: 0.190, sole: -3, off: 60, sway: 0.022,
     thigh: [[0.16, -15], [0.38, 26], [0.58, 60.5], [0.73, 61.5], [0.88, 43]], bend: [[0.18, 76], [0.41, 124], [0.57, 118], [0.78, 59], [0.92, 26]], foot: [[0.15, -28], [0.45, -10.5], [0.75, -2.5], [0.93, -11.5]],
-    fore: 39, back: 53, elbow: [79, 102], out: [10, 10], turn: [16, 14], late: 0.032, arm: 0.009, blade: 8, apart: 0.110 },
+    fore: 39, back: 53, elbow: [79, 102], out: [10, 10], turn: [16, 14], late: 0.032, arm: 0.009, blade: 8, apart: 0.138 },
 ];
 export const gaits = (man: boolean) => (man ? MAN : WOMAN);
 
@@ -82,7 +82,7 @@ export function makeRun(J: V3[], rest: V3[], parents: number[], soles: Sole[], g
     const p = i / N, G: THREE.Quaternion[] = [], set = (b: number, w: THREE.Quaternion) => { G[b] = w; const l = parents[b] < 0 ? w.clone() : G[parents[b]].clone().invert().multiply(w); l.normalize().toArray(q, (i * BODY + b) * 4); }, P = pel(p);
     m[i * 3] = side(p); m[i * 3 + 1] = height(p) - J[PEL].y; m[i * 3 + 2] = 0; set(PEL, P);
     // the back: a fifth of the turn low, a third in the middle, the rest at the chest; the head stays with the way ahead, a little late
-    const y1 = hipTurn(p), y2 = chestTurn(p), r1 = hipRoll(p), r2 = -0.35 * r1, x1 = (g.lean - g.waist) * RAD, x2 = (g.lean + g.waist * 0.6) * RAD + 1.6 * RAD * Math.cos(2 * TAU * (p - len * 0.62)), b = (k: number) => about(mix(x1, x2, k), mix(y1, y2, k), mix(r1, r2, k)), hy = 0.36 * g.chest * RAD * wave(p, LEAD + sec(0.030 + 0.032)), hx = 2.5 * RAD + 1.1 * RAD * Math.cos(2 * TAU * (p - len * 0.75));
+    const y1 = hipTurn(p), y2 = chestTurn(p), r1 = hipRoll(p), r2 = -0.35 * r1, x1 = (g.lean - g.waist) * RAD, x2 = (g.lean + g.waist * 0.6) * RAD + 1.6 * RAD * Math.cos(2 * TAU * (p - len * 0.62)), b = (k: number) => about(mix(x1, x2, k), mix(y1, y2, k), mix(r1, r2, k)), hy = 0.26 * g.chest * RAD * wave(p, LEAD + sec(0.030 + 0.032)), hx = 2.5 * RAD + 1.1 * RAD * Math.cos(2 * TAU * (p - len * 0.75));
     set(S1, b(0.20)); set(S2, b(0.55)); set(S3, b(1)); set(NECK, about(mix(x2, hx, 0.45), mix(y2, hy, 0.5), r2 * 0.5)); set(HEAD, about(hx, hy, r2 * 0.15));
     for (const s of [0, 1]) {
       const o = s * SIDE, sg = s ? -1 : 1, ps = p + s * 0.5, L = legAt(ps), flip = (v: V3) => (s ? V(-v.x, v.y, v.z) : v), Fq = s ? new THREE.Quaternion(L.F.x, -L.F.y, -L.F.z, L.F.w) : L.F, h = rest[THIGH + o].clone().applyQuaternion(P).add(V(J[PEL].x + side(p), height(p), J[PEL].z)), a = flip(L.a), d = a.clone().sub(h), D = Math.min(d.length(), (l1 + l2) * 0.9992), u = d.normalize();
@@ -91,7 +91,7 @@ export function makeRun(J: V3[], rest: V3[], parents: number[], soles: Sole[], g
       set(THIGH + o, lay(rest[CALF + o], e1, hinge)); set(CALF + o, lay(rest[FOOT + o], e2, hinge)); set(FOOT + o, Fq); { const o2 = Math.atan2(soles[s].ball.x, soles[s].ball.z); set(BALL + o, Fq.clone().multiply(Q().setFromAxisAngle(V(Math.cos(o2), 0, -Math.sin(o2)), -L.toe * RAD))); }
       const A = armAt(ps); { const w = G[S3].clone().multiply(about(0, -sg * g.blade * RAD * (A.c > 0 ? A.c : A.c * 0.25), sg * (-3 + 1.2 * A.c) * RAD)); set(CLA + o, w); }
       const dir = V(sg * Math.sin(A.out), -Math.cos(A.out) * Math.cos(A.th), Math.cos(A.out) * Math.sin(A.th)), hx2 = V(1, 0, 0).applyAxisAngle(dir, sg * A.inn); hx2.addScaledVector(dir, -hx2.dot(dir)).normalize(); const fo = dir.clone().applyAxisAngle(hx2, -A.el);
-      set(UP + o, lay(rest[LOW + o], dir, hx2)); const low2 = lay(rest[HAND + o], fo, hx2); set(LOW + o, low2); set(HAND + o, low2.clone().multiply(Q().setFromAxisAngle(hx2.clone().applyQuaternion(low2.clone().invert()).normalize(), (-1 - 5 * wave(ps, AT + sec(g.late + 0.042))) * RAD)).multiply(Q().setFromAxisAngle(rest[HAND + o].clone().normalize(), sg * (0.05 - 0.07 * A.c2)))); /* (the wrist hangs behind the forearm) */
+      set(UP + o, lay(rest[LOW + o], dir, hx2)); const low2 = lay(rest[HAND + o], fo, hx2); set(LOW + o, low2); set(HAND + o, low2.clone().multiply(Q().setFromAxisAngle(hx2.clone().applyQuaternion(low2.clone().invert()).normalize(), (-2 - 13 * wave(ps, AT + sec(g.late + 0.050))) * RAD)).multiply(Q().setFromAxisAngle(rest[HAND + o].clone().normalize(), sg * (0.05 - 0.07 * A.c2)))); /* (the wrist hangs loose behind the forearm) */
     }
   }
   return { n: N, sec: T, metres, q, m, on: { l: [0, len], r: [0.5, len] } };

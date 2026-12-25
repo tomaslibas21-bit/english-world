@@ -51,10 +51,11 @@ Now the figure is told so only when it has been held for 0.16 s and is slow alre
 
 **12. How a leap lands, again** (4:03): the leg that lands reaches 18 to 21 cm ahead of the hips (`TOUCH`; before 5) with its knee bent by 17 degrees (`SOFT`; before straight), and the hips go on down as fast as they fell (`comeDown`, `playLeap`): on the wall the knee goes 17, 35, 42, 41 degrees in the first pictures (1/60 s), on flat ground 17, 36, 50, 53. The chest stays 13 to 17 degrees forward (`FORE`; before 6 to 9). The foot stands 133 to 142 ms at a run, 183 to 200 at a jog; the way back into the run takes 0.48 s instead of 0.40.
 
+**13. The run itself** (4:07, `hero-run.ts`, Movement 9's file, done since 00:53): steps 7 percent quicker and shorter (her 253 a minute and 1.75 m at 7.4 m/s, 201 and 1.32 m at 4.4; him 246 and 1.80, 196 and 1.35), chest against hips 7 to 8 degrees more in all (37 at a jog, 50 at a run), the head turns less than before, the wrist swings 13 degrees to each side after the forearm, no two swings of an arm are as high (`D(22)`, `D(26)`, `D(32)`), feet 14 to 17 cm apart (before 11 to 15).
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
 - In a turn with three steps her shins pass each other with about 5 cm between their middles.
 - The crouch before a leap, the hop on the spot and walking to a stand are still drawn curves. At a full run a foot can't stand longer than 125 ms after a leap: the game goes on at 7.4 m/s.
 - One stop only is recorded (`stopA`), so stops differ by the moment of the stride, not by the person recorded; him and her by step time, depth, width (`STEPS`, `STOP.deep`, `WIDE`, `STAG`).
-- The run from behind was measured, not changed: feet 11 to 13 cm apart (her), 13 to 15 (him), hips 6 to 9.5 and chest 9 to 14 degrees against each other.
