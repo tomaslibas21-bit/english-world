@@ -21,7 +21,7 @@ export function straws(k: Kit, w: number, at: (s: number, l: number) => V3, r: (
   k.grid("thatch", [a, b], { tint, lm: 0.7, noCast: true, shade: sh, pc: true });
 }
 /** An old edge as it really looks: straws in locks of a hand's width, each lock leaning its own way, thin at its end, one longer than the next, with the dark between them. `at` as in `straws`. */
-export function locks(k: Kit, w: number, at: (s: number, l: number) => V3, r: () => number, o: { step: number; half: number; long: number; tint: RGB; pc?: boolean; splay?: number }) {
+function locks(k: Kit, w: number, at: (s: number, l: number) => V3, r: () => number, o: { step: number; half: number; long: number; tint: RGB; pc?: boolean; splay?: number }) {
   const a: V3[] = [], b: V3[] = [], sh: number[] = [], ua: number[] = [], ub: number[] = [], spl = o.splay ?? 1; let end = 0, mid = 0, wide = 0.1, tone = 1, len = 1, lean = 0; const S = (x: number) => Math.min(1, Math.max(0, x / w));
   for (let x = 0; x < w; x += o.step * (0.7 + r() * 0.6)) { if (x >= end) { wide = 0.05 + r() * 0.1; end = x + wide; mid = x + wide / 2; tone = 0.62 + r() * 0.62; len = 0.74 + r() * 0.42; lean = (r() - 0.5) * 0.13 * spl; }
     const u = (x - mid) / wide, tip = x - u * wide * 0.7 + lean + (r() - 0.5) * 0.07 * spl, l = o.long * len * (1 - u * u * 0.9) * (0.72 + r() * 0.42), c = tone * (0.72 + r() * 0.5); a.push(at(S(x - o.half), -0.02), at(S(tip), l), at(S(x + o.half), -0.02)); b.push(at(S(x - o.half), -0.03), at(S(x), -0.035), at(S(x + o.half), -0.03)); sh.push(c * 0.42, c * 1.36, c * 0.42);
