@@ -3,4 +3,4 @@
 import { register } from "node:module";
 import { editionFromEnv } from "./edition-overlay.mjs";
 
-if (editionFromEnv() !== "en") register("./edition-resolve.mjs", import.meta.url);
+if (editionFromEnv() !== "en" || process.env.VITE_EDITION || process.env.EDITION) register("./edition-resolve.mjs", import.meta.url);

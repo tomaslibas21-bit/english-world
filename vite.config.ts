@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { editionFromEnv, editionOverlay, learnerFromEnv } from "./tools/edition-overlay.mjs";
+import { realFiles } from "./tools/real/maple/files.mjs";
 import { loadingScreen } from "./tools/loading-screen.ts";
 import { fleetPackAsset } from "./tools/fleet-pack-plugin.ts";
 import { townCollisionAsset } from "./tools/town-collision-plugin.ts";
@@ -80,9 +81,12 @@ export default defineConfig({
     loadingScreen(PAGE?.loading ?? "Kraunamas „English World“", EDITION === "es" ? PUERTO_COLIBRI : MAPLE_HARBOR),
     react(),
     editionPictures(EDITION),
+    realFiles(EDITION),
     townCollisionAsset(EDITION, LEARNER),
     fleetPackAsset(EDITION, LEARNER),
   ],
+  // (Maple Harbor's own shapes for the realistic look are worked out beside the page too)
+  ...(EDITION === "en" ? { worker: { plugins: () => [editionOverlay(EDITION, PAGE, LEARNER)] } } : {}),
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { port: 5188, host: true },
   build: {
