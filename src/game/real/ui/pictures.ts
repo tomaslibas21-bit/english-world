@@ -6,16 +6,16 @@ const EACH = 8.5, CROSS = 1.5, DRIFT: [string, string][] = [["scale(1.03) transl
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class Pictures {
-  readonly el = document.createElement("div"); /** the first one is there (or won't come) */ readonly ready: Promise<void>; private n = 0; private timer = 0; private gone = false;
+  readonly el = document.createElement("div"); /** the first one is there (or won't come) */ readonly ready: Promise<void>; private n = 0; private loading = false; private timer = 0; private gone = false;
   /** `urls`: one after the other, round and round; a function is asked each time (whoever has chosen who they are is seen in the picture). */
   constructor(private urls: (string | (() => string))[], private each = EACH) { this.el.className = "film-pictures"; this.el.style.cssText = "position:absolute;inset:0;overflow:hidden"; this.el.setAttribute("aria-hidden", "true"); let ok = () => {}; this.ready = new Promise((r) => (ok = r)); setTimeout(ok, 1800); void this.next().then(ok); }
   /** More of them from now on. */
-  more(urls: (string | (() => string))[]) { this.urls = [...this.urls, ...urls]; if (this.n && !this.timer) this.wait(0.4); }
+  more(urls: (string | (() => string))[]) { this.urls = [...this.urls, ...urls]; if (this.n && !this.timer && !this.loading) this.wait(0.4); }
   /** The first one once more, and no other after it: where the flight begins (it comes to rest just as large as the flight sees it). */
   home() { if (this.urls.length < 2 && this.n === 1) return; clearTimeout(this.timer); const u = this.urls[0]; this.urls = [u]; void this.next(true); }
   private wait(s: number) { this.timer = window.setTimeout(() => { this.timer = 0; void this.next(); }, s * 1000); }
   private async next(rest = false): Promise<void> {
-    const i = this.n++, u = this.urls[i % this.urls.length], url = typeof u === "string" ? u : u(), im = document.createElement("div"), one = (src: string) => { const q = new Image(); q.decoding = "async"; q.alt = ""; q.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover"; q.src = src; return q; }, small = one(url); im.style.cssText = "position:absolute;inset:0;will-change:transform,opacity"; im.append(small); const ok = await small.decode().then(() => true, () => false); if (this.gone) return;
+    this.loading = true; const i = this.n++, u = this.urls[i % this.urls.length], url = typeof u === "string" ? u : u(), im = document.createElement("div"), one = (src: string) => { const q = new Image(); q.decoding = "async"; q.alt = ""; q.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover"; q.src = src; return q; }, small = one(url); im.style.cssText = "position:absolute;inset:0;will-change:transform,opacity"; im.append(small); const ok = await small.decode().then(() => true, () => false); if (this.gone || i + 1 !== this.n) return; this.loading = false;
     // (a large screen gets the same picture once more, sharp: it comes over the first one as soon as it is there)
     const fine = ok && sharp(url); if (fine) { const q = one(fine); q.style.opacity = "0"; q.style.transition = "opacity .4s"; void q.decode().then(() => { if (this.gone || !im.isConnected) return; im.append(q); void q.offsetWidth; q.style.opacity = "1"; }, () => {}); }
     if (ok) { const before = [...this.el.children], [a, b] = DRIFT[i % DRIFT.length]; this.el.append(im); if (!still()) im.animate(rest ? [{ transform: "scale(1.05)" }, { transform: "none" }] : [{ transform: a }, { transform: b }], { duration: rest ? 3500 : (this.each * 2.6 + CROSS) * 1000, fill: "both", easing: rest ? "ease-out" : "linear" }); /* (much longer than it is seen: it never stands still, however long the next one takes) */ im.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (i ? CROSS : 0.7) * 1000, fill: "both", easing: "ease-in-out" }).finished.then(() => before.forEach((q) => q.remove()), () => {}); }

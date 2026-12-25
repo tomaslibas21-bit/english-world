@@ -14,9 +14,9 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 
    The second one writes the page (`o/`), its list (`o.json`) and says which files have to be sent and which removed. "new folders without a rule of their own" and "START names a file
    that isn't there" want a look into `RULES` and `START` in `pack_game.mjs`.
-   `START` is what comes down behind the title page, in two parts: first what the flight waits for, then (`then`) what the airport and the first talk need. When the start of the game has changed: empty that list in a
-   copy of the page (`const START = {}` in its `index.html`), play up to the airport and see in `requests.json` what is asked for before the flight begins and what after it (last done on 25 December at 19:40).
-   What isn't in the list comes all the same, only later.
+   `START` is what comes down behind the title page, in two parts: first what the flight waits for, then (`then`) what the airport and the first talk need; `who`: their own figure (1 MB), as soon as it is known which. When
+   the start of the game has changed: empty that list in a copy of the page (`const START = {}` in its `index.html`), play up to the airport with little reading (`--read=2 --whole --steps=title,flight,airport`, on the Mac: with a
+   real graphics card it takes a minute) and see in `requests.json` what is asked for before the flight begins and what after it (last done on 25 December at 22:58). What isn't in the list comes all the same, only later.
 2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
    `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
    that wait for each other say so).

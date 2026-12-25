@@ -4,6 +4,7 @@
 import type { Spot } from "../folk";
 import { rng, type Kit, type V3 } from "../kit";
 import { caneChair, rattanChair, drumTable, basket, cafeTable, glass, IRON, BRASS, plate, posy, pot, shelf, stool, WHITE } from "./furniture";
+import { curves } from "./curves";
 import { heap } from "./food";
 import { monstera, palm, aloe, fern, trailing } from "./greens";
 import { HAND, SERIF, fit, inner, painted, plaque, sign } from "./letters";
@@ -27,6 +28,7 @@ export const pier: RoomSpec = {
   id: "the-pier", face: "s", stands: { sam: [0.66, -2.3], emma: [0.66, -2.3] }, chairs: { sam: [0, -2.53, Math.PI, 0.485], emma: [0, -2.53, Math.PI, 0.485] }, h: 6.15, day: 3.2, exposure: 4.0, outside: 1.15, polish: 2.2, deep: 0.15, views: { front: 40, back: 90, left: 90, right: 90 }, sea: { back: 0.5, left: 0.5, right: 0.5 },
   *build(R) {
     const { k, w } = R;
+    R.detail = phone => curves(k, phone);
     // ---- the walls: white, open to the water, a wooden sill to lean on
     yield; const back: Hole[] = [0.9, 6.55, 12.2].map((x) => ({ x, y: 0.05, w: 4.9, h: 2.79 })), left: Hole[] = [0.7, 5.05, 9.4].map((x) => ({ x, y: 0.95, w: 3.9, h: 1.89 })), right: Hole[] = [{ x: 0.7, y: 0.95, w: 2.5, h: 1.89 }, { x: 10.0, y: 0.95, w: 3.3, h: 1.89 }], inn = entrance(R, { frame: TEAK, leaf: TEAL, h: 2.6, mat: hex("#b9a27a") }), front: Hole[] = [{ x: 0.9, y: 0.95, w: 5.9, h: 1.89 }, { x: 11.2, y: 0.95, w: 5.9, h: 1.89 }], L = { tint: LIME, top: EAVE, skirt: { h: 0.14, tint: TEAK }, crown: null, lm: 13 };
     yield; wall(R, "back", back, L); yield; wall(R, "left", left, L); yield; wall(R, "right", right, L); yield; wall(R, "front", [inn, ...front], L); for (const [s, H] of [["back", back], ["left", left], ["right", right], ["front", front]] as [Side, Hole[]][]) for (const q of H) { windowIn(R, s, q, { frame: TEAK, plain: true }); yield* opening(R, s, q); if (s === "back") rail(R, q); }
@@ -91,7 +93,21 @@ function* roof(R: RoomSet): Generator<void, void> {
   const { k, w, d } = R, hw = w / 2, hd = d / 2; k.rect("hood", [-hw - 0.5, R.h + 0.1, -hd - 0.5], [w + 1, 0, 0], [0, 0, d + 1], { tint: [0.3, 0.3, 0.3], lm: 0.05 });
   yield; const A: V3 = [-RX, RIDGE, 0], B: V3 = [RX, RIDGE, 0], C = { bl: [-hw, EAVE, -hd] as V3, br: [hw, EAVE, -hd] as V3, fl: [-hw, EAVE, hd] as V3, fr: [hw, EAVE, hd] as V3 }, mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], reed: RGB = [0.40, 0.315, 0.225];
   // (each side of the roof: its lower edge, its upper edge)
-  yield; const S: [V3, V3, V3, V3][] = [[C.br, C.bl, B, A], [C.fl, C.fr, A, B], [C.bl, C.fl, A, A], [C.fr, C.br, B, B]]; for (const [i, [p, q, r, s]] of S.entries()) { const n = 9; k.grid("palma", Array.from({ length: n + 1 }, (_, j) => { const t = j / n, a = mix(p, r, t), b = mix(q, s, t); return Array.from({ length: 13 }, (_, m) => mix(a, b, m / 12)); }), { tint: mul(reed, 0.95 + (i % 2) * 0.05), lm: 8, rot: true, flip: true });
+  yield; const S: [V3, V3, V3, V3][] = [[C.br, C.bl, B, A], [C.fl, C.fr, A, B], [C.bl, C.fl, A, A], [C.fr, C.br, B, B]]; for (const [i, [p, q, r, s]] of S.entries()) { const n = 9, straw = rng(73 + i); k.grid("palma", Array.from({ length: n + 1 }, (_, j) => { const t = j / n, a = mix(p, r, t), b = mix(q, s, t); return Array.from({ length: 13 }, (_, m) => mix(a, b, m / 12)); }), { tint: mul(reed, 0.95 + (i % 2) * 0.05), lm: 8, rot: true, flip: true,
+      uvs: Array.from({ length: 130 }, (_, v) => {
+        const u = v % 13, t = Math.floor(v / 13);
+        return [t * 0.96 + straw() * 0.25, u * 1.46 + i * 0.57 + straw() * 0.29];
+      }).flat(), shade: Array.from({ length: 130 }, () => 0.44 + straw() * 0.91) });
+    // The ends of palm bundles hang out from under the battens.
+    for (let j = 1; j < 7; j++) {
+      const t = j / 7, a = mix(p, r, t), b = mix(q, s, t), bundles = Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) * 4.3);
+      const edge = Array.from({ length: bundles + 1 }, (_, m) => {
+        const u = m / bundles, root = mix(a, b, u), tip = mix(root, mix(p, q, u), straw() * 0.038 / t);
+        tip[1] -= 0.024 + straw() ** 2 * 0.146;
+        return [root, tip];
+      });
+      k.grid("palma", [edge.map(e => e[1]), edge.map(e => e[0])], { tint: mul(reed, 0.42 + straw() * 0.57), lm: 4, flip: true, rot: true, off: [j * 0.42, 0] });
+    }
     const down = (v: V3, o: number): V3 => [v[0], v[1] - o, v[2]], N = i < 2 ? 15 : 11; for (let m = 0; m <= N; m++) { const u = m / N, a = mix(p, q, u), top = i < 2 ? mix(r, s, u) : r; if (m === 0 || m === N) continue; let e = top; if (i < 2) { const X = a[0], inX = Math.max(-RX, Math.min(RX, X)); e = Math.abs(X) > RX ? mix(p[0] * X > 0 ? p : q, X > 0 ? B : A, (hw - Math.abs(X)) / (hw - RX)) : [inX, RIDGE, 0]; } else { const zz = a[2], t = 1 - Math.abs(zz) / hd; e = mix(zz * p[2] > 0 ? p : q, r, t); } k.tube("oak", [down(a, 0.06), down(mix(a, e, 0.5), 0.075), down(e, 0.06)], 0.05, 8, { tint: mul(hex("#69513a"), 0.85 + (m % 3) * 0.1), lm: 5, rot: true, off: [m, i] }); }
     for (let j = 1; j < 7; j++) { const t = j / 7, a = mix(p, r, t), b = mix(q, s, t); k.tube("oak", [down(a, 0.012), down(b, 0.012)], 0.019, 6, { tint: hex("#5c381f"), lm: 3, rot: true, pc: j % 2 === 0 }); } }
   yield; for (const c of [C.bl, C.fl]) k.tube("oak", [[c[0], c[1] - 0.08, c[2]], [A[0], A[1] - 0.08, A[2]]], 0.075, 10, { tint: hex("#604a36"), lm: 6, rot: true }); for (const c of [C.br, C.fr]) k.tube("oak", [[c[0], c[1] - 0.08, c[2]], [B[0], B[1] - 0.08, B[2]]], 0.075, 10, { tint: hex("#604a36"), lm: 6, rot: true }); k.tube("oak", [[-RX - 0.1, RIDGE - 0.1, 0], [RX + 0.1, RIDGE - 0.1, 0]], 0.09, 10, { tint: hex("#604a36"), lm: 6, rot: true });
@@ -129,13 +145,34 @@ function fish2(k: Kit, x: number, y: number, z: number, rot: number) { rawFish(k
 function* bar(R: RoomSet): Generator<void, void> {
   const k = R.k, z = 3.8, T = 1.02, W = 5, D = 0.9, F = z + D / 2; k.box("zellige", 0, 0.1, z, W - 0.06, T - 0.16, D - 0.08, { tint: hex("#13706a"), lm: 14 }); k.box("rubber", 0, 0, z, W - 0.16, 0.1, D - 0.18, { tint: [0.03, 0.03, 0.03], lm: 3 }); for (const s of [-1, 1]) k.box("oak", s * (W / 2 - 0.04), 0, z, 0.1, T - 0.05, D, { tint: TEAK, lm: 7, bevel: 0.01, rot: true });
   yield; k.box("oak", 0, T - 0.06, z, W + 0.06, 0.06, D + 0.06, { tint: hex("#7e5b40"), lm: 18, bevel: 0.012, skip: "" });
+  // Thin lime joints between the hand-glazed squares. Tip each face a little.
+  yield; const vary = rng(436);
+  k.rect("plaster", [-2.4, 0.1, F - 0.039], [4.8, 0, 0], [0, 0.86, 0], { tint: hex("#c6baa2"), lm: 7 });
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 33; i++) {
+    const x = -2.4 + (i + 0.015) * 4.8 / 33, y = 0.102 + j * 0.86 / 6;
+    const lean = (vary() - 0.5) * 0.003, pitch = (vary() - 0.5) * 0.003, widths = [0, 0.027, 0.973, 1];
+    k.grid("gloss", widths.map(v => widths.map((u): V3 => [x + u * (4.8 / 33 - 0.004), y + v * (0.86 / 6 - 0.004),
+      F - 0.034 + lean * u + pitch * v - (u * v === 0 || u === 1 || v === 1 ? 0.0024 : 0)])),
+      { tint: mul(hex(i % 7 === j ? "#217970" : "#126865"), 0.76 + vary() * 0.55), lm: 9, noCast: true });
+  }
   // the tray of ice, tilted to the door
   yield; const x0 = -2.25, x1 = 0.95, c = (x0 + x1) / 2, w = x1 - x0; for (const [X, Z, a, b] of [[c, F - 0.03, w, 0.04], [c, z - 0.06, w, 0.04], [x0 + 0.02, z + 0.19, 0.04, 0.5], [x1 - 0.02, z + 0.19, 0.04, 0.5]]) k.box("inox", X, T, Z, a, 0.09, b, { tint: [0.72, 0.735, 0.74], lm: 7, bevel: 0.006 }); ice(k, c, T + 0.11, z + 0.18, w - 0.08, 0.44, 0.05, 4); const Y = (Z: number) => T + 0.125 - ((Z - z + 0.04) / 0.44) * 0.05; const RED = hex("#a53c30"), SIL = hex("#66757c"), BLU = hex("#44606c"), GOLD = hex("#8a7038");
   // (as at a good fishmonger's: close together, one leaning on the next, heads to the door)
   yield; const PINK = hex("#c25a4c"); for (const [i, [X, Z, r, l, t, q]] of ([[-2.04, 3.97, 1.18, 0.43, RED, 1], [-1.9, 3.985, 1.25, 0.42, PINK, 1], [-1.75, 3.97, 1.2, 0.44, RED, 1], [-1.6, 3.985, 1.3, 0.41, PINK, 1], [-1.41, 3.97, 1.28, 0.44, SIL, 0.78], [-1.29, 3.985, 1.34, 0.43, BLU, 0.78], [-1.17, 3.97, 1.3, 0.44, SIL, 0.78], [-1.05, 3.985, 1.38, 0.42, SIL, 0.78], [-0.88, 3.97, 1.36, 0.4, GOLD, 1.05], [-0.73, 3.98, 1.3, 0.41, hex("#6f6048"), 1.05], [-0.59, 3.97, 1.4, 0.39, GOLD, 1.05]] as [number, number, number, number, RGB, number][]).entries()) k.with({ pc: i === 3 || i === 7 }, () => rawFish(k, X, Y(Z) + 0.008 + (i % 2) * 0.012, Z, r, l, t, undefined, { slim: q }));
   yield; lobster(k, -0.36, Y(3.96) + 0.004, 3.93, 1.28, hex("#b84a2a"), 1.12, 1); lobster(k, -0.2, Y(3.96) + 0.004, 3.94, 1.86, hex("#c2532e"), 1.08, 2); prawns(k, 0.13, Y(3.97) - 0.004, 3.97, 0.125, 34, 5); for (let i = 0; i < 15; i++) oyster(k, 0.36 + (i % 5) * 0.108 + (Math.floor(i / 5) % 2) * 0.03, Y(3.87 + Math.floor(i / 5) * 0.11) + 0.006, 3.86 + Math.floor(i / 5) * 0.112, i * 0.7, 1.32, i + 1); for (const [X, Z] of [[0.0, 4.13], [0.82, 3.86], [0.8, 4.1], [-1.42, 4.14], [-0.98, 4.13]]) limes(k, X, Y(Z) + 0.004, Z, 3, 0.03);
   yield; for (const [i, [t, X]] of ([["Huachinango", -1.78], ["Robalo", -1.2], ["Mero", -0.77], ["Langosta", -0.28], ["Camarón", 0.12], ["Ostión", 0.52]] as [string, number][]).entries()) { k.box("lacquer", X, T + 0.09, F - 0.03, 0.19, 0.075, 0.006, { tint: hex("#f3eee2"), lm: 4, skip: "b" }); k.rect("pic", [X - 0.09, T + 0.094, F - 0.0265], [0.18, 0, 0], [0, 0.068, 0], { pic: R.pic(0.18, 0.068, plaque(t, "#f3eee2", "#14505a", { font: SERIF, border: null, size: 0.6, worn: 0 }), 900), lm: 6, noCast: true }); void i; }
-  yield; for (const X of [-1.75, -0.6, 0.55, 1.7]) pendant(R, X, 1.98, z + 0.2, "enamel", { size: 1.0, power: 15, color: [1, 0.94, 0.84], tint: hex("#0a6d68"), inner: [0.42, 0.37, 0.29] });
+  // The glass leans back above the price cards, held at the ends by two clips.
+  yield; const lip = F + 0.012, rim = hex("#83b7a9");
+  k.rect("pane", [x0, T, lip], [w, 0, 0], [0, 0.405, -0.062], { lm: 0.4, noCast: true });
+  k.box("gloss", c, T + 0.401, lip - 0.062, w, 0.007, 0.009, { tint: rim, lm: 3, skip: "" });
+  for (const x of [x0, x1]) {
+    k.tube("gloss", [[x, T, lip], [x, T + 0.405, lip - 0.062]], 0.004, 5, { tint: rim, lm: 3 });
+    k.box("inox", x, T, lip - 0.007, 0.055, 0.095, 0.032, { tint: WHITE, lm: 4, bevel: 0.004 });
+  }
+  for (const [x, y, l] of [[-2.05, 0.24, 0.18], [-0.8, 0.355, 0.32], [0.09, 0.31, 0.23]]) {
+    k.rect("gloss", [x, T + y, lip - y * 0.153 + 0.001], [l, 0, 0], [0.012, 0.003, -0.00046], { tint: WHITE, lm: 1, noCast: true });
+  }
+  yield; for (const X of [-1.75, -0.6, 0.55, 1.7]) pendant(R, X, 2.56, z + 0.2, "enamel", { size: 1.0, power: 22, color: [1, 0.94, 0.84], tint: hex("#0a6d68"), inner: [0.42, 0.37, 0.29] });
   // (crushed ice heaped between and against the fish, wet, melting at the edge)
   yield; { const q = rng(77); for (let i = 0; i < 420; i++) { const X = x0 + 0.07 + q() * (w - 0.14), Z = z - 0.025 + q() * 0.42, g = 0.009 + q() * q() * 0.02, e = Math.floor(q() * 3); k.at(X, Y(Z) - 0.012 + q() * 0.012, Z, q() * 6.28, () => k.box("hielo", 0, 0, 0, g * 1.4, g, g * (0.8 + q() * 0.6), { tint: [[0.86, 0.92, 0.95], [0.94, 0.97, 0.98], [0.74, 0.84, 0.89]][e] as RGB, lm: 1.2, bevel: g * 0.22, skip: "b", pc: i % 2 === 1, noCast: true })); } }
   // glasses, bottles, limes, the till, on the right end and towards the room

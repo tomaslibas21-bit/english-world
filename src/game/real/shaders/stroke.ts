@@ -2,7 +2,7 @@
 // makes its own code for it: a first picture with three hundred new things in it stands still for as long as all of that takes. One thing after the other (turns.ts), so it can be done
 // behind the title page and behind the flight. Its program has to be there already (warm.ts), or the page would wait for it here.
 import * as THREE from "three";
-import { bare, thinShadow } from "../thrift";
+import { anew, bare, halfSamples, thinShadow } from "../thrift";
 import { bits, pictures } from "../turns";
 import { lights } from "./warm";
 
@@ -11,7 +11,7 @@ const had = new WeakMap<THREE.Object3D, WeakSet<THREE.Object3D>>(), none = () =>
 const had_ = (scene: THREE.Object3D) => had.get(scene) ?? had.set(scene, new WeakSet()).get(scene)!;
 type Drawn = THREE.Mesh & { count?: number };
 /** A light whose shade hasn't been drawn yet: three.js gives its shader an empty picture of colours where it wants one of depths, and the card refuses the stroke. So it is lent a small one. */
-function shades(r: THREE.WebGLRenderer) { if (!dark) { const d = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; dark = new THREE.WebGLRenderTarget(4, 4, { depthTexture: d }); } const t = r.getRenderTarget(); r.setRenderTarget(dark); r.clear(); r.setRenderTarget(t); }
+function shades(r: THREE.WebGLRenderer) { if (!dark) { anew(() => { dark?.dispose(); dark = null; }); const d = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; dark = new THREE.WebGLRenderTarget(4, 4, { depthTexture: d }); } const t = r.getRenderTarget(); r.setRenderTarget(dark); r.clear(); r.setRenderTarget(t); }
 /** `draw`, with this one thing alone, in sight, three points of it */
 function alone(o: Drawn, cam: THREE.Camera, draw: () => void) {
   const g = o.geometry, was = { seen: o.visible, cull: o.frustumCulled, mask: o.layers.mask, kids: o.children, before: o.onBeforeRender, after: o.onAfterRender, shade: o.onBeforeShadow, range: { ...g.drawRange }, n: o.count };
@@ -20,7 +20,7 @@ function alone(o: Drawn, cam: THREE.Camera, draw: () => void) {
 }
 /** A picture of `scene` with nothing in it but its lights and `things`; `shade`: what is drawn when a picture has its turn for the shades (as a rule neither the sun's nor a room's). */
 function picture(r: THREE.WebGLRenderer, pc: boolean, scene: THREE.Scene, cam: THREE.Camera, things: THREE.Object3D[], shade: () => void = none) {
-  if (!film) { film = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }); film.depthTexture = new THREE.DepthTexture(8, 8); } // (of the same kind as the computers' film, stage.ts `Film`; phones draw to the page itself)
+  if (pc && !film) { anew(() => { film?.dispose(); film = null; }); film = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: halfSamples(r, 4) }); film.depthTexture = new THREE.DepthTexture(8, 8); } // (of the same kind as the computers' film, stage.ts `Film`; phones draw to the page itself)
   const lit = lights(scene), lent = (lit as THREE.DirectionalLight[]).filter((l) => l.castShadow && l.shadow && !l.shadow.map), sh = r.shadowMap as unknown as { render: () => void }, was = { rt: r.getRenderTarget(), tone: r.toneMapping, on: r.shadowMap.enabled, type: r.shadowMap.type, clear: r.autoClear, shade: sh.render, all: scene.children, port: r.getViewport(new THREE.Vector4()) };
   try {
     r.setRenderTarget(pc ? film : null); if (!pc) r.setViewport(0, 0, 8, 8); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false; sh.render = shade;
@@ -37,7 +37,7 @@ function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, sce
 /** Whether a thing had its stroke and is still as it was then: its program needn't be asked for again. */
 export const stroked = (r: THREE.WebGLRenderer, scene: THREE.Object3D) => { const done = had_(scene); return (o: THREE.Object3D) => done.has(o) && [(o as THREE.Mesh).material].flat().every((m) => (r.properties.get(m) as { __version?: number }).__version === m.version && ready(r, m)); };
 /** Has everything under `what` ready on the card for a picture of `scene` that nobody has seen yet. `shown`: the page's canvas is on the screen: phones draw straight to it, so there a stroke may only come right before a picture (turns.ts), which wipes it away. */
-export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, shown: boolean, off?: () => boolean): Promise<void> => { const w = strokes(r, pc, what, scene, cam); return shown && !pc ? pictures(w) : bits(w, off); };
+export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, shown: boolean, off?: () => boolean): Promise<void> => { const w = strokes(r, pc, what, scene, cam); return shown && !pc ? pictures(w, off) : bits(w, off); };
 
 let lamp: THREE.DirectionalLight | null = null;
 /** The programs of a light's shade can't be asked for, only drawing makes them: so whatever under `what` throws one gets a stroke in a small picture of that kind as well. */

@@ -150,7 +150,7 @@ export function billiardsScene(S: Stage): Scene<BilliardsView> {
   /** Between two games: the balls racked, a cue lying on the table. */
   const quiet = () => { calm.mesh.visible = false; calm.k.value = 0; balls.forget(); balls.update(start, 0); marks.update(0, { aim: null, ball: null, pocket: null, targets: false, point: null }); for (const q of U.uCapA.value) q.w = 0; cues[1].visible = false; const c = cues[0], d = V3(0.03, -0.028, -1).normalize(); c.visible = true; c.position.set(0.37, Y + 0.0075, -0.72); /* (along the side: never over the triangle) */ c.quaternion.setFromUnitVectors(Z1, d); c.position.y += 0.012; vb.copy(c.position).addScaledVector(d, -CUE); U.uCapA.value[0].set(c.position.x, c.position.y, c.position.z, 0.006); U.uCapB.value[0].set(vb.x, vb.y, vb.z, 0.0145); };
   room.scene.add(root); quiet(); const others = () => room.scene.children.filter((o) => o !== room.group && !(o as THREE.Light).isLight);
-  const ready = (async () => { await warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined); await breath(); balls.mirror(r, room.scene, others()); })();
+  const ready = (async () => { await warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined); await breath(); if (root.parent === room.scene) balls.mirror(r, room.scene, others()); })();
   // ---- the camera: the game's own while one chooses and aims (its panels and taps go by it); lower down while the balls roll or Don Memo
   // plays; before and after the match one for the two of them
   const mineCam = new THREE.PerspectiveCamera(), kk = { low: 0, talk: 0 }; let from = 1, turnTo = 1; let said = 0; interface Shot { pos: V; q: Q; tan: number; x: number; y: number }

@@ -73,7 +73,7 @@ export function readingScene(S: Stage): Scene<ReadingView> {
       const c = f.cam, tall = f.size.x < f.size.y; if (!c.userData.fixed) { const a = seat.rot + (chair ? -0.62 : 0.72) + 0.03 * Math.sin(t * 0.11), d = tall ? 2.95 : 2.75, y = 1.32 + 0.02 * Math.sin(t * 0.17); c.position.set(seat.x + Math.sin(a) * d, y, seat.z + Math.cos(a) * d); c.lookAt(seat.x + 0.1 * Math.sin(seat.rot), tall ? 0.70 : 0.76, seat.z + 0.1 * Math.cos(seat.rot)); c.fov = tall ? 52 : 42; c.zoom = 1; c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
       return { focus: c.position.distanceTo(hero.head), aperture: 0.006 };
     },
-    dispose() { room.scene.remove(root); phones.removeFromParent(); me.off(); T.dispose(); },
+    dispose() { this.leave(); room.scene.remove(root); phones.removeFromParent(); T.dispose(); },
   };
   function onEdge(): Pose { const p = hold(1); return R.poseOn(book, { ...p, p: V3(edge.x, edge.y, edge.z), palm: V3(-0.75, 0.05, -0.5 + edge.z * 6).normalize() }, 0.15, V3(-0.62, -0.6, -0.3).transformDirection(hero.root.matrixWorld)); }
 }

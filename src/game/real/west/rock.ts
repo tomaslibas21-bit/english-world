@@ -7,11 +7,12 @@ import { KARST } from "./karst";
 import { SEA_GLSL, under } from "./pool";
 import { SUN } from "../light";
 import { CEN } from "./plan";
+import { fetchFile } from "../line";
 
 export interface Rock { geo: THREE.BufferGeometry; pos: Float32Array; nor: Float32Array; st: Float32Array; idx: Uint32Array; parts: number[] }
 /** Reads the stone's file. */
 export async function loadRock(url: string): Promise<Rock> {
-  const got = await fetch(url); if (!got.ok) throw new Error(url + " " + got.status);
+  const got = await fetchFile(url); if (!got.ok) throw new Error(url + " " + got.status);
   const b = await new Response(got.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), h = new DataView(b).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h))) as { n: number; t: number; lo: number[]; size: number[]; parts: number[]; arrays: Record<string, [number, number]> }, raw = (k: string) => new Uint8Array(b, 4 + h + info.arrays[k][0], info.arrays[k][1]), n = info.n;
   const undo = (src: Uint8Array, at: number, len: number, put: (i: number, v: number) => void) => { let a = 0; for (let i = 0; i < len; i++) { const u = src[at + i] | (src[at + len + i] << 8); a += u & 1 ? -(u + 1) / 2 : u / 2; put(i, a); } };
   const pos = new Float32Array(n * 3), st = new Float32Array(n * 2), nor = new Float32Array(n * 3), mix = new Uint8Array(n * 8), p = raw("p"), uv = raw("uv"), no = raw("n"), me = raw("m"), C = [CEN.x, 0, CEN.z];

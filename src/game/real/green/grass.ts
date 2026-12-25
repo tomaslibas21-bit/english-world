@@ -17,6 +17,7 @@ import { bits } from "../turns";
 /** the town from above: where grass grows (red) and how high the ground is there (green, in half metres) */
 const MAP = { x: -116, z: -88, w: 302, d: 186 };
 export interface Lawn {
+  dispose(): void;
   /** Any grass in the five by five metres round this square? */
   near(x: number, z: number): boolean;
   blades?: (x: number, z: number) => void;
@@ -37,7 +38,7 @@ export async function findLawns(r: THREE.WebGLRenderer, town: THREE.Object3D, pc
     for (let k = (j - 2) * row + i; k <= (j + 2) * row + i; k += row) if (green[k - 2] || green[k - 1] || green[k] || green[k + 1] || green[k + 2]) return true;
     return false;
   };
-  return { map: rt.texture, near, on: (x, z, m = 0) => one(x, z) && (!m || (one(x - m, z) && one(x + m, z) && one(x, z - m) && one(x, z + m))), dig(beds) { const bed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 1), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }), g = new THREE.Group(), s2 = new THREE.Scene(); for (const [x, z, a, b, t] of beds) { const o = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), bed); o.scale.set(a * 0.86, 1, b * 0.86); o.position.set(x, 0.6, z); o.rotation.y = t; g.add(o); } s2.add(g); draw(s2, false); g.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); still(rt.texture); /* (the last that is drawn on it) */ } };
+  return { map: rt.texture, dispose: () => rt.dispose(), near, on: (x, z, m = 0) => one(x, z) && (!m || (one(x - m, z) && one(x + m, z) && one(x, z - m) && one(x, z + m))), dig(beds) { const bed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 1), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }), g = new THREE.Group(), s2 = new THREE.Scene(); for (const [x, z, a, b, t] of beds) { const o = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), bed); o.scale.set(a * 0.86, 1, b * 0.86); o.position.set(x, 0.6, z); o.rotation.y = t; g.add(o); } s2.add(g); draw(s2, false); g.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); bed.dispose(); still(rt.texture); /* (the last that is drawn on it) */ } };
 }
 
 /** (bit by bit: turns.ts) */

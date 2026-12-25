@@ -1,10 +1,30 @@
 // Saves memory without anybody seeing it. A phone closes a page that takes too much: so whatever is on the graphics card isn't kept a second time in the
 // page's own memory, numbers are only as long as they have to be, and pictures nobody looks at (the colour behind a shadow) are as small as they can be.
 import * as THREE from "three";
-import { still } from "./squeeze";
+import { AGAIN, arrived, rest, standstill } from "./line";
+import { clearWaiting, still } from "./squeeze";
 
 /** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
 export const THRIFT = { on: false, /** a phone */ phone: false };
+/** A picture, tried three times, or an error, also when the line has come to a standstill (line.ts). A late picture has no owner. */
+export async function loadPicture(url: string): Promise<THREE.Texture> {
+  for (let i = 0; ; i++) {
+    let still = false;
+    try {
+      return await new Promise<THREE.Texture>((ok, no) => {
+        const end = standstill(() => { still = true; no(new Error("no answer for " + url)); });
+        new THREE.TextureLoader().load(url, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
+      });
+    } catch (e) { if (still || !AGAIN[i]) throw e; }
+    await rest(AGAIN[i]);
+  }
+}
+/** Three clamps to MAX_SAMPLES, but multisampling may be absent specifically for RGBA16F. */
+export function halfSamples(r: THREE.WebGLRenderer, requested: number) {
+  const gl = r.getContext() as WebGL2RenderingContext;
+  const counts: Int32Array | null = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES);
+  return Math.min(requested, Math.max(0, ...(counts ?? [])));
+}
 const empty = new Map<unknown, unknown>(), nothing = (a: { constructor: unknown }) => { const C = a.constructor as new (n: number) => THREE.TypedArray; let e = empty.get(C); if (!e) empty.set(C, (e = new C(0))); return e as THREE.TypedArray; };
 function gone(this: THREE.BufferAttribute) { this.array = nothing(this.array); }
 /** Shapes that never change again: their numbers go once they are on the card, colours and places in the light map get short numbers.
@@ -65,7 +85,7 @@ export function thinMorphs() {
 const kept = new Set<() => void>();
 /** A drawn sheet that a variable keeps for good: `forget` empties the variable once the card has lost everything (the drawn sheets are lost with it as a rule, and would come back black). */
 export const anew = (forget: () => void) => void kept.add(forget);
-export const forgetSheets = () => { for (const f of kept) f(); kept.clear(); };
+export const forgetSheets = () => { clearWaiting(); for (const f of kept) f(); kept.clear(); };
 /** A drawn sheet that is only looked at from now on: the page lets go of the canvas once the card has it. `forget`: for one that a variable of the file keeps for good (and that nobody disposes of): empties the variable. */
 export function sheetOnce<T extends THREE.Texture>(t: T, forget?: () => void): T { if (!THRIFT.on) return t; if (forget) kept.add(forget); const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { Object.assign(t.userData, { w: c.width, h: c.height }); c.width = c.height = 1; still(t); } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }
 /** A downloaded picture that nobody reads again: once the card has it, the page lets go of it (its points, unpacked, are as large as on the card). */

@@ -30,3 +30,50 @@ export function produce(k: Kit, sort: Produce, x: number, z: number, w: number, 
     if (S.top === "cut") for (let s = 0; s < 5; s++) { const g = 0.35 + s * 0.6, ring = (t: number, q: number): V3 => { const w0 = R * 1.012 * Math.pow(Math.sin(Math.min(1, 0.06 + t * 0.94) * Math.PI), 0.55), e = P(t * 2 - 1); return [e[0] + Math.cos(g + q) * w0 * dir[2], e[1] + Math.sin(g + q) * w0, e[2] - Math.cos(g + q) * w0 * dir[0]]; }; k.grid("gloss", [[0.12, 0.35, 0.62, 0.88].map((t) => ring(t, -0.09)), [0.12, 0.35, 0.62, 0.88].map((t) => ring(t, 0.09 + 0.04 * Math.sin(s * 3)))], { ...o, tint: mul(B, 1.1), flip: false }); }
     if (S.top === "pineapple") for (let s = 0; s < 9; s++) { const g = s * 2.4, l = 0.075 + r() * 0.04, e = P(-0.96), side: V3 = [Math.cos(g) * 0.035, 0.01 + Math.abs(Math.sin(g)) * 0.03, 0], tipP: V3 = [e[0] - dir[0] * l + side[0] * 1.3, e[1] + 0.02 + side[1] * 1.8, e[2] - dir[2] * l]; k.tube("plain", [e, [(e[0] + tipP[0]) / 2 + side[0] * 0.4, (e[1] + tipP[1]) / 2 + 0.008, (e[2] + tipP[2]) / 2], tipP], (t) => 0.008 * (1 - t * 0.85), 3, { ...o, tint: hex(s % 2 ? "#4f7a30" : "#6d8f3c") }); } }
 }
+
+// A cart is only an arm's reach deep. The seller keeps the heavy fruit low, and
+// hangs a hand of little bananas over the limes. The stem is the narrow end.
+export function heaps(k: Kit, coco: boolean, r: () => number) {
+  const rim = hex("#986239"), o = {lm: .6, fine: true, noCast: true};
+  k.box("wood", 0,.93,0,1.56,.028,.76,{tint:hex("#4a3323"),lm:2});
+  for(const z of [-.38,.38]) k.box("wood",0,.95,z,1.57,.063,.018,{tint:rim,lm:2});
+  for(const x of (coco?[-.78,.78]:[-.78,-.31,.14,.53,.78])) k.box("wood",x,.95,0,.018,.102,.755,{tint:rim,lm:2});
+  function pile(x0:number, x1:number, kind:string, w:number, l:number, cols:number, rows:number, shades:string[]) {
+    const husk = kind === "coco", lime = kind === "lime", n = lime ? 3 : 2;
+    for(let j=0; j<n; j++) for(let i=0; i<cols-j; i++) for(let h=0;h<rows-j;h++) {
+      const t=r(), a=(t-.5)*.8+(h%2)*Math.PI, x=x0+(x1-x0)*(i+.5+j*.5+(r()-.5)*.18)/cols;
+      const z= -.352+.704*(h+.5+j*.5+(r()-.5)*.22)/rows;
+      const R=w*(.91+.14*r()), L=l*(.94+.08*r()), y=.957+R*(.91+j*(1.38+.19*r()));
+      const at=(d:number, v=0):V3=>[x+Math.sin(a)*L*d+(1-d*d)*R*.14,y+R*(v+.23*d),z+Math.cos(a)*L*d];
+      const tint=mul(hex(shades[Math.floor(r()*shades.length)]),.72+.33*r());
+      // Ripe on the sunny side, green and darker towards the stem.
+      const seg=lime?7:husk?12:10, skin:number[]=[];
+      for(let b=0;b<7;b++) for(let a=0;a<=seg;a++) {
+        const cheek=Math.sin(6.283*a/seg+t*6), end=b/6;
+        const shade=(.85+.14*cheek+.1*Math.sin(b*2+a*3.1))*(b===0||b===6?.75:1);
+        skin.push(shade*(1.18-.55*end),shade*(.78+.36*end),shade*.89);
+      }
+      k.tube(husk?"husk":"plain",[-1,-.77,-.32,.19,.61,.86,1].map(d=>at(d)),
+        f=> R*(.045+Math.pow(Math.max(0, Math.sin(Math.PI*f)),husk?.39:.49))*(1-(lime?.08:.36)*(f-.36)),seg,{...o,tint,cols:skin});
+      if(!lime || t>.68) {
+        k.tube("wood",[at(.92),at(1.09,.11),at(1.16,.22)],husk?.012:.004,4,{...o,tint:hex("#574023")});
+        if(t>.21) for(let m=0;m<3;m++) {
+          const d = -.24+r()*.38, [X,Y,Z]=at(d,1.02-.16*d), s=R*(.036+r()*.044);
+          k.lathe("plain",X,Y,Z,[[s,-.006],[s,.002],[0,.003]],4,{...o,tint:mul(tint,.31)});
+        }
+      }
+    }
+  }
+  pile(-.77,coco?.77:-.31,"coco",.104,.118,coco?7:2,3,["#88a538","#8e622a","#aec142","#b89243"]);
+  if(coco) return;
+  pile(-.31,.14,"mango",.057,.078,4,5,["#eab12d","#d85726","#f58c1b","#92aa29"]);
+  pile(.14,.53,"papaya",.081,.148,2,2,["#ed8e14","#c5ac2e","#edb529"]);
+  pile(.53,.78,"lime",.034,.036,4,9,["#72a121","#538925","#93aa28"]);
+  for(let j=0;j<2;j++) for(let i=0;i<6;i++) {
+    const x=(i-2.5)*.047, y=1.181+j*.041+.016*Math.sin(i), z=-.076+i*.007-j*.023;
+    const B=(u:number):V3=>[.5+x*(.39+1.14*u),y+.08*(1-u)-.09*Math.sin(u*Math.PI),z+u*(.267+.042*Math.cos(i*1.7))];
+    k.tube("plain",[0,.22,.46,.74,.92,1].map(B),t=>.024*(.4+.68*Math.sin(t*Math.PI)),6,{...o,tint:hex(i%3?"#efbb17":"#daaf22")});
+    k.tube("wood",[B(.99),B(1.035)],.006,4,{...o,tint:hex("#553724")});
+  }
+  k.tube("wood",[[.42,1.27,-.07],[.5,1.29,-.075],[.58,1.27,-.07]],.032,6,{...o,tint:hex("#889039")});
+}

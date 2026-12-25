@@ -1,6 +1,7 @@
 // The Museo de la Costa Maya (museum): calm, pale and tall. The far wall is chukum, the rose-brown plaster of the peninsula, washed by daylight
 // from a slot above it: there stand the stelae and the vessels. Round openings in the ceiling, like moons, let the sun wander over the
 // chac mool. Everything of the new exhibition, "Colores de la noche", and the little cinema is deep indigo. The plan is the game's own.
+import { curves } from "./curves";
 import { CINEMA_TICKETS, CINEMA_TITLE } from "../../cinema/program";
 import type { Spot } from "../folk";
 import { type Kit, type V3, rng } from "../kit";
@@ -59,6 +60,7 @@ export const museum: RoomSpec = {
     // ---- benches, a rug before the door, plants
     yield; bench(k, -2.0, 1.75, P + 0.05, 2.4, { iron: BRONZE }); R.solids.push([-3.25, 1.35, -0.75, 2.15]); yield; bench(k, -5.4, -5.6, P, 2.6, { iron: BRONZE }); R.solids.push([-6.7, -5.95, -4.1, -5.2]);
     yield; const IN = [-w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05]; for (const [x, z, r, h, kind, t] of [[-3.4, 9.2, 0.34, 2.3, 0, CHUKUM], [3.2, 9.25, 0.32, 1.7, 1, STONE], [12.5, 4.0, 0.3, 2.2, 0, STONE], [-11.6, 9.35, 0.26, 1.0, 2, CHUKUM]] as [number, number, number, number, number, RGB][]) { pot(k, x, z, r, r * 1.5, t); within(k, IN, () => (kind === 0 ? palm(k, x, r * 1.42, z, h, 6) : kind === 1 ? monstera(k, x, r * 1.42, z, h, 3) : snake(k, x, r * 1.35, z, h, 5))); R.solids.push([x - r, z - r, x + r, z + r]); }
+    R.detail = phone => curves(k, phone);
   },
 };
 
@@ -67,7 +69,14 @@ export const museum: RoomSpec = {
 function* sky(R: RoomSet): Generator<void, void> {
   const { k, w, d } = R, hw = w / 2, hd = d / 2, N = 40, ring = (x: number, z: number, r: number, n = N): [number, number][] => Array.from({ length: n }, (_, i) => { const a = (i / n) * P * 2; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; }), S = 0.55;
   yield; k.poly("arenado", [0, H, 0], [1, 0, 0], [0, 0, 1], [[-hw, SLOT], [hw, SLOT], [hw, hd], [-hw, hd]], MOONS.map(([x, z, r]) => ring(x, z, r)), { tint: LIME, lm: 6 }); k.poly("hood", [0, H + S, 0], [1, 0, 0], [0, 0, 1], [[-hw - 0.5, SLOT], [hw + 0.5, SLOT], [hw + 0.5, hd + 0.5], [-hw - 0.5, hd + 0.5]], MOONS.map(([x, z, r]) => ring(x, z, r, 20)), { tint: [0.3, 0.3, 0.3], lm: 0.05 });
-  yield; for (const [x, z, r] of MOONS) { k.grid("plaster", [0, S].map((y) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * r, H + y, z + Math.sin(a) * r]; })), { tint: LIME, lm: 9 }); k.poly("glow", [0, H + S - 0.01, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r), [], { tint: [0.17, 0.33, 0.55], lm: 0.3, noCast: true }); k.grid("lacquer", [[r + 0.0, -0.001], [r - 0.012, -0.012], [r - 0.024, 0.0]].map(([q, y]) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = -(i / N) * P * 2; return [x + Math.cos(a) * q, H + y, z + Math.sin(a) * q]; })), { tint: hex("#d9cfbc"), lm: 2 }); }
+  yield; for (const [x, z, r] of MOONS) { k.grid("plaster", [0, S].map((y) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * r, H + y, z + Math.sin(a) * r]; })), { tint: LIME, lm: 9 });
+    // Milk glass over the textiles and Sala 1. The other wells still let the sun in.
+    if (x === -7.1 || x === -9.6 || x === 3.4) {
+      k.poly("hood", [0, H + 0.085, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r + 0.035), [], { tint: LIME, lm: 0.1 });
+      k.poly("glow", [0, H + 0.08, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r), [], { tint: [0.68, 0.79, 0.91], lm: 0.3, noCast: true });
+      R.lamp([x, H - 0.16, z], 48 * r * r, [0.85, 0.93, 1], r * 0.8);
+    } else k.poly("glow", [0, H + S - 0.01, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r), [], { tint: [0.17, 0.33, 0.55], lm: 0.3, noCast: true });
+    k.grid("lacquer", [[r + 0.0, -0.001], [r - 0.012, -0.012], [r - 0.024, 0.0]].map(([q, y]) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = -(i / N) * P * 2; return [x + Math.cos(a) * q, H + y, z + Math.sin(a) * q]; })), { tint: hex("#d9cfbc"), lm: 2 }); }
   yield; for (const s of [-1, 1]) k.rect("plaster", s > 0 ? [hw, H, -hd] : [-hw, H, SLOT], [0, 0, s * (SLOT + hd)], [0, S, 0], { tint: LIME, lm: 6 });
   // palms of the garden look in through three of the moons: a feather or two against the sky
   yield; { const r = rng(77); for (const [x, y, z, a, L, e] of [[-0.75, H + 0.2, -2.75, P * 1.06, 1.75, 0.22], [-0.95, H + 0.3, -1.35, P * 0.97, 1.35, 0.1], [4.3, H + 0.22, 1.0, P * 1.05, 1.2, 0.2], [-6.35, H + 0.2, 1.4, P * 1.1, 1.1, 0.2]] as [number, number, number, number, number, number][]) { const rib = arc([x, y, z], a, e, -0.32, L, 12); k.tube("leafy2", rib, (t) => 0.011 * (1 - 0.8 * t), 5, { tint: [0.2, 0.23, 0.07], lm: 2, noCast: true }); for (let j = 0; j < 24; j++) for (const s of [-1, 1]) { const t = 0.06 + 0.93 * ((j + r() * 0.4) / 24), i = Math.min(11, Math.floor(t * 12)), f = t * 12 - i, b = rib[i], c = rib[i + 1], B: V3 = [b[0] + (c[0] - b[0]) * f, b[1] + (c[1] - b[1]) * f, b[2] + (c[2] - b[2]) * f], g = a + s * (1.15 - 0.75 * t), l = 0.42 * L * Math.sin(P * (0.2 + 0.68 * t)) ** 0.7; blade(k, "long", [0, 0.3, 0.65, 1].map((q): V3 => [B[0] + Math.cos(g) * l * q, B[1] + l * (0.16 * q - 0.42 * q * q), B[2] + Math.sin(g) * l * q]), (q) => 0.014 * Math.min(1, 0.3 + q * 3) * (1 - q ** 2.4) + 0.0008, mul([0.075, 0.13, 0.03], 0.7 + r() * 0.7), { fold: 0.3, lm: 2, wider: 1.4 }); } } }

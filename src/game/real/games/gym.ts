@@ -104,7 +104,7 @@ export function gymScene(S: Stage): Scene<GymScene> {
   /** Mónica (she may still be on her way when the workout begins). */
   const come = () => { const n = cast.get(id); if (!n || place) return; place = n.place; n.place = { pose: "stand" }; n.work = null; n.light = light; hers = n.own.size; n.own.box(...BOX); face = [n.life.warm, n.life.beam, n.life.wake, n.life.laugh]; if (!her) { her = new Athlete(new Actor3(n, walkOf(hero), r), true); root.add(...her.under); } };
   return {
-    ready: (async () => { for (let i = 0; i < 40 && !cast.get(id); i++) await new Promise((ok) => setTimeout(ok, 150)); })(), own, mine: true,
+    ready: (async () => { for (let i = 0; i < 40 && root.parent && !cast.get(id); i++) await new Promise((ok) => setTimeout(ok, 150)); })(), own, mine: true,
     enter() {
       on = true; here = false; beat = -1; light(hero.lamp); mine = hero.own.size; hero.own.box(...BOX); root.visible = true; come(); (me.fig as Me).on(); hero.things = false; hero.chat = false; hero.move.busy = true;
     },
@@ -123,6 +123,6 @@ export function gymScene(S: Stage): Scene<GymScene> {
     },
     /* (their shade lies on the floor of this moment) */
     shades() { if (on) down.of(hero.own, her && (her.fig as Actor3).root.visible ? (her.fig as Actor3).npc.own : null); },
-    dispose() { down.dispose(); room.scene.remove(root); (me.fig as Me).off(); }, ...(import.meta.env.DEV ? { pair: () => [me, her] } : {}),
+    dispose() { this.leave(); down.dispose(); room.scene.remove(root); }, ...(import.meta.env.DEV ? { pair: () => [me, her] } : {}),
   };
 }

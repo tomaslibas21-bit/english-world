@@ -25,15 +25,23 @@ import { Film, createStage, type Stage } from "./stage";
 import { THRIFT, forgetSheets, thinMorphs } from "./thrift";
 import { Unwanted, atOnce, bits, breath, hold, mark, pace } from "./turns";
 
+/** The environment cube and the film both need renderable half floats. */
+export function supported(r: THREE.WebGLRenderer) {
+  return r.capabilities.maxTextureSize >= 4096 && (r.extensions.has("EXT_color_buffer_float") || r.extensions.has("EXT_color_buffer_half_float"));
+}
 /** What the look does to three.js and to its canvas before anything else. */
 export function thrifty(r: THREE.WebGLRenderer) { THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); if (!import.meta.env.DEV) r.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ }
 /** Everything that is always there, begun on this canvas in `world`: the town, and on request Don Rigo and the learner (made as soon as the town only waits for its programs, or stands) and who and what else is about (once it stands: about.ts). */
-export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; about(): Promise<About>; /** the computers' film */ film(): Film | null; /** nothing of it is left to do for the first picture */ done: boolean; /** lets all but the town go again */ drop(): void }
-export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, gone?: () => boolean): Early {
-  const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; let light: (f: Stage["field"]) => void = () => {}, rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = null, others: Promise<About> | null = null, film: Film | null = null; const lit = new Promise<Stage["field"]>((ok) => (light = ok)), heard = <T>(q: Promise<T>) => { q.catch(() => {}); /* (whoever waits for it hears of it) */ return q; };
+export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; about(): Promise<About>; /** the computers' film */ film(): Film | null; /** nothing of it is left to do for the first picture */ done: boolean; /** lets the build go, including anything that arrives late */ drop(): void }
+export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, off?: () => boolean): Early {
+  let dropped = false, dark: (e: unknown) => void = () => {};
+  const gone = () => dropped || !!off?.();
+  const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; let light: (f: Stage["field"]) => void = () => {}, rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = null, others: Promise<About> | null = null, film: Film | null = null; const lit = new Promise<Stage["field"]>((ok, no) => { light = ok; dark = no; }), heard = <T>(q: Promise<T>) => { q.catch(() => {}); /* (whoever waits for it hears of it) */ return q; };
+  heard(lit);
   const stage = heard(createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars(), gone, waits: light })), programs = heard(stage.then((q) => { light(q.field); /* (phones: only now are its programs asked for) */ return gone?.() ? undefined : warm(r, tier === "pc", world, world, new THREE.PerspectiveCamera()); }));
+  void stage.catch(dark);
   const leave = () => { void me?.it.then((x) => { x.wet.dispose(); x.hero.dispose(); }, () => {}); me = null; };
-  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, about: () => (others ??= heard(stage.then((q) => makeAbout(r, tier, world, q, gone)))), film: () => (tier === "pc" ? (film ??= new Film(r, 2, 2, 4)) : null), done: false, drop() { void rigo?.then((x) => x.dispose(), () => {}); void others?.then((x) => x.dispose(), () => {}); leave(); } };
+  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, about: () => (others ??= heard(stage.then((q) => makeAbout(r, tier, world, q, gone)))), film: () => (tier === "pc" ? (film ??= new Film(r, 2, 2, 4)) : null), done: false, drop() { if (dropped) return; dropped = true; dark(new Unwanted()); film?.dispose(); void stage.then((s) => s.dispose(), () => {}); void rigo?.then((x) => x.dispose(), () => {}); void others?.then((x) => x.dispose(), () => {}); leave(); } };
 }
 
 interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void; /** settles when the town, Don Rigo and everybody about are through */ whole: Promise<unknown> }
@@ -43,6 +51,7 @@ const USED = ["keydown", "pointerdown", "input", "touchmove", "scroll", "wheel"]
 /** Begins behind the title page, once. `smooth`: the game's best pictures (its settings: smoothed edges, shadows); `who`: who they will be, as soon as that is known (they may still change their mind). */
 export function early(smooth: boolean, who: Who | null) {
   if (now) { if (who) now.meet(who); return; } let r: THREE.WebGLRenderer; try { r = new THREE.WebGLRenderer({ antialias: smooth, powerPreference: "high-performance" }); } catch { return; }
+  if (!supported(r)) { r.dispose(); r.forceContextLoss(); return; }
   // (as Game.ts dresses its own, and in the same order: what it changes in three.js itself comes before the look's own changes, or the programs would be others)
   mark("ahead: canvas"); installStableSunShadowFilter(); r.shadowMap.enabled = smooth; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.outputColorSpace = THREE.SRGBColorSpace; thrifty(r);
   const tier: Tier = matchMedia("(pointer: coarse)").matches ? "phone" : "pc", world = new THREE.Scene(), c = r.domElement; let calm = 0, over = false, met: Who | null = null, her: Promise<Learner | null> | null = null;
@@ -76,4 +85,4 @@ function take(kind: THREE.WebGLRendererParameters): THREE.WebGLRenderer | null {
 /** What has been begun on this canvas (only once: whoever has to build again begins anew). */
 export function begun(r: THREE.WebGLRenderer): Early | null { const n = now; if (!n) return null; if (n.r !== r || r.getContext().isContextLost()) { letGo(); return null; } now = null; return n; }
 /** There will be no town after all, or not on this canvas. */
-export function letGo() { const n = now; if (!n) return; now = null; rendererSlot.take = null; townSlot.take = null; n.life.gone = true; n.stop(); n.drop(); void n.stage.then((s) => s.dispose(), () => {}); forgetSheets(); n.r.dispose(); n.r.forceContextLoss(); }
+export function letGo() { const n = now; if (!n) return; now = null; rendererSlot.take = null; townSlot.take = null; n.life.gone = true; n.stop(); n.drop(); THRIFT.on = false; forgetSheets(); n.r.dispose(); n.r.forceContextLoss(); }

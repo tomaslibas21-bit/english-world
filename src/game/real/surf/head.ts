@@ -2,6 +2,7 @@
 // which the game has loaded already), set on the surfer's neck. Nayeli's is made the same way from a small file of her own
 // (tools/real/surf_head.py). The seam lies under the rash vest's collar.
 import * as THREE from "three";
+import { loadPicture } from "../thrift";
 import { LINE, fineMaterial } from "../hero-hair";
 import { brows, edgeAt, lashes, lidLashes } from "../hero-face";
 import { HeroPack } from "../hero-pack";
@@ -26,7 +27,7 @@ const LOOKS: Record<"man" | "woman" | "coach", { under: N3; base: N3; sun: N3; i
 export interface Head { /** head and neck as a body of their own (for what grows on it) */ body: Body; EY: number; hc: N3; /** below 0: what belongs to an ear, by the body's points */ mark?: Float32Array; ear: { lo: N3; hi: N3 }; skin: THREE.MeshStandardMaterial; eyes: THREE.Object3D[]; meshes: THREE.SkinnedMesh[]; now: Record<string, number>; /** one movement of the face, 0 to 1: smile, open, wide, round, press, blink, brows, frown, worry, squint */ set(name: string, v: number): void; /** once a picture, when the eyes have been turned */ settle(): void; dispose(): void }
 
 export async function makeHead(r: THREE.WebGLRenderer, H: HeadHost): Promise<Head> {
-  const { L, who, k, J } = H, pc = L.tier === "pc", man = who === "man", LK = LOOKS[who], A = who === "coach" ? { shape: `${H.at}surf-coach-head.bin`, skin: `${H.at}surf-coach-head.webp`, relief: `${H.at}surf-coach-head-h.webp` } : heroFiles(H.at, who), pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
+  const { L, who, k, J } = H, pc = L.tier === "pc", man = who === "man", LK = LOOKS[who], A = who === "coach" ? { shape: `${H.at}surf-coach-head.bin`, skin: `${H.at}surf-coach-head.webp`, relief: `${H.at}surf-coach-head-h.webp` } : heroFiles(H.at, who), pic = (url: string, srgb: boolean) => loadPicture(url).then((t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; });
   const [pack, map, relief, facing] = await Promise.all([HeroPack.load(A.shape), pic(A.skin, true), pic(A.relief, false), who === "coach" ? null : pic(facePic(A, pc), false)]), I = pack.info, K = I.bones.length, hb = I.bones.indexOf("head"), hj = I.joints[hb], D: N3 = [0, J.head[1] - hj[1], J.head[2] - hj[2]], mv = (p: number[]): N3 => [p[0], p[1] + D[1], p[2] + D[2]];
   // ---- head and neck, down to what the vest hides for certain
   const P0 = pack.points("skin"), W0 = pack.weights("skin"), n0 = P0.length / 3, F0 = pack.faces("skin_f"), T0 = pack.faces("skin_t", "skin_f"), uv0 = pack.points("skin_uv", 2), M0 = pack.morphs(n0), ao0 = pack.bytes("skin_ao"), li0 = pack.signed("skin_lip"), ld0 = pack.signed("skin_lid"), ns0 = A.shape.includes("coach") ? new Int8Array(n0) : pack.signed("skin_nos"); for (let i = 0; i < n0; i++) { P0[i * 3 + 1] += D[1]; P0[i * 3 + 2] += D[2]; }
