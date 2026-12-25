@@ -7,6 +7,10 @@ export { breath } from "../turns";
 /** The lights of a scene, found once for all that is asked for in one go: three.js looks for them in everything there is each time it is asked, a town of 600 shapes would be gone through 600 times. */
 const lit = new Map<THREE.Object3D, THREE.Object3D[]>(), lights = (s: THREE.Object3D) => { let l = lit.get(s); if (!l) { lit.set(s, (l = [])); const found = l; THREE.Object3D.prototype.traverseVisible.call(s, (o) => { if ((o as THREE.Light).isLight) found.push(o); }); queueMicrotask(() => lit.delete(s)); } return l; };
 let film4: THREE.WebGLRenderTarget | null = null; /** materials whose shaders have been there once */ const known = new WeakSet<THREE.Material>();
+/** Until all of these can be drawn with at once: their programs were asked for (`compile`) and are made beside the page. False: the card has thrown everything away, or it took more than twenty seconds. (One after the other: they come about in the order they were asked for, and each question costs a little.) */
+export async function usable(r: THREE.WebGLRenderer, all: THREE.Material[], share?: (k: number) => void): Promise<boolean> {
+  const of = (m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; for (let i = 0, end = performance.now() + 20000; i < all.length; ) { const p = of(all[i]); if (!p || p.isReady()) { i++; continue; } if (performance.now() > end || r.getContext().isContextLost()) return false; share?.(i / all.length); await new Promise((ok) => setTimeout(ok, 20)); } return true;
+}
 /** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). `share`: how far it is (0 to 1). They are asked for one shape after the other (turns.ts): a whole room in one go would hold up the pictures; `now`: all before this returns. */
 export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, share?: (k: number) => void, now = false) {
   const every = new Set<THREE.Material>(), ask = (o: THREE.Object3D) => {
@@ -14,8 +18,7 @@ export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Obje
     if (o !== scene) scene.traverseVisible = (f) => { for (const l of lights(scene)) f(l); };
     try { for (const m of r.compile(o, cam, scene) as unknown as Set<THREE.Material>) every.add(m); } finally { delete (scene as { traverseVisible?: unknown }).traverseVisible; r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
   }, shapes: THREE.Object3D[] = []; what.traverse((o) => { if ((o as THREE.Mesh).material) shapes.push(o); }); const asking = (function* () { for (const o of shapes) { ask(o); yield; } })(); if (now) atOnce(asking); else await bits(asking); const all = [...every];
-  // (one after the other: they come about in the order they were asked for, and each question costs a little)
-  const of = (m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; for (let i = 0, end = performance.now() + 20000; i < all.length; ) { const p = of(all[i]); if (!p || p.isReady()) { i++; continue; } if (performance.now() > end || r.getContext().isContextLost()) return; share?.(i / all.length); await new Promise((ok) => setTimeout(ok, 20)); }
+  if (!(await usable(r, all, share))) return;
   for (const m of all) known.add(m); share?.(1);
 }
 

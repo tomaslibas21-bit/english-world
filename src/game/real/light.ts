@@ -77,7 +77,8 @@ export function installFilm() {
 		#endif
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeC, fogFactor );`);
-  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", FILM_GLSL + "\nvec3 CustomToneMapping( vec3 color ) { return filmCurve(color); }");
+  // (an exposure below zero: glance.ts `asLight`, just what the screen's way of writing colours undoes again)
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", FILM_GLSL + "\nvec3 CustomToneMapping( vec3 color ) { if (toneMappingExposure < 0.) { color = max(color, 0.); return mix(pow((color + .055) / 1.055, vec3(2.4000384)), color / 12.92, vec3(lessThanEqual(color, vec3(.04045)))); } return filmCurve(color); }");
 }
 
 export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {

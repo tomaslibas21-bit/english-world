@@ -87,3 +87,15 @@ With it, two small things on the way from Go to the flight:
 ### Decisions
 - The worker begins for everybody who has this look and the town chosen, not only for those who have been here: it costs work, but nothing to download except its code. Never where the browser says it should save data. Whoever picks the light mode ends it.
 - Once the look has come for the shapes they are its own; the title page can't stop the worker any more.
+
+## The cenote's mirror on phones (25 Dec 16:05)
+
+What the water mirrors is photographed once from afar and once from near, on phones in 48 small goes into a cube of light (floating-point numbers, brighter than white). For that three.js wanted **every material of the west and the hotel a
+second time**, without the film's curve and without the screen's way of writing colours: 159 programs in the game (counted from the start of the talk at the hotel pool, a real build), each made while the picture waited: seven pauses, 5.9 s in all on the Mac, while one was already talking.
+
+Now it is drawn with the canvas's own programs: `asLight` (`glance.ts`) tells three.js that the cube is "like the screen", and gives an exposure of -1, at which the curve's hook (`CustomToneMapping`, `light.ts`) returns just what the screen's
+writing undoes again. The haze needs a word of its own: three.js hands its colour over in the target's way of writing, so for the look it is handed over as light (without that, far things came out up to 14 % lighter on one line of the picture). And the look only begins once every program of what is round about is there (`ready` in `west/pool.ts`, computers too), asked for side by side.
+
+Proof (`real-west.html?tier=phone`, all six sides read back from the card, 4.7 million numbers): 99.99 % the same to the last bit, the rest apart by one step of the numbers (0.1 %). In the game: 2,520 draws into the cube as before,
+and not one program made for it (before: 159). The curve's hook is one line in every phone program, so **both lists of programs were converted with it** (`public/real/shaders*.bin`: that one line exchanged, every other text checked to be the same).
+
