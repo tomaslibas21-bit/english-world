@@ -32,8 +32,18 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
     // An open 20 cm cell can still have a missing 5 cm corner (e.g. at the edge of a heap).
     // If we step there, height() would put us on the street *inside* the heap.
     const supported = () => W.floor(p.x, p.z) !== null;
-    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06)); for (let i = 0; i < n; i++) {
-      const x = p.x, z = p.z, was = W.room(x, z, p.y, step); p.x += dx / n; p.z += dz / n; things(p, r); if (walls(p, r, step, most / n) && supported()) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02 && supported()) continue;
+    const stride = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(stride / 0.06));
+    for (let i = 0; i < n; i++) {
+      const x = p.x, z = p.z, was = W.room(x, z, p.y, step); p.x += dx / n; p.z += dz / n;
+      things(p, r);
+      // A passer-by squeezing past a wall can push all the way to its far side.
+      // Keep that correction within the step we actually check against the walls.
+      if (p.x !== x + dx / n || p.z !== z + dz / n) {
+        const d = Math.hypot(p.x - x, p.z - z), limit = Math.min(0.05, (stride + most) / n);
+        if (d > limit) { p.x = x + (p.x - x) * limit / d; p.z = z + (p.z - z) * limit / d; }
+        if (W.floor(x, p.z) === null || W.floor(p.x, z) === null) { p.x = x; p.z = z; continue; }
+      }
+      if (walls(p, r, step, most / n) && supported()) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02 && supported()) continue;
       // (no way out that way: along x or along z alone, else they stay where they were)
       p.x = x + dx / n; p.z = z; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3 && supported()) continue; p.x = x; p.z = z + dz / n; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3 && supported()) continue; p.x = x; p.z = z;
     }
