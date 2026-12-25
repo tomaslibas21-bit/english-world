@@ -74,7 +74,16 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
     move(p, dx, dz, r, step, most) {
       const x0 = p.x, z0 = p.z, d = Math.hypot(dx, dz); go(p, dx, dz, r, step, most); if (d < 1e-5 || Math.hypot(p.x - x0, p.z - z0) > d * 0.4) return;
       // (straight against something small, a post or somebody who stands there: round it, on the side where it goes on)
-      const X = dx / d, Z = dz / d, y = p.y, open = (s: number) => { for (const k of [0.25, 0.6, 0.95]) { low.set(x0 - Z * s + X * k, y, z0 + X * s + Z * k); const a = low.x, b = low.z; if (W.room(a, b, y, step) < r - 0.02) return false; things(low, r); if (Math.hypot(low.x - a, low.z - b) > 0.02) return false; } return true; };
+      const X = dx / d, Z = dz / d, y = p.y, open = (s: number) => {
+        let feet = y;
+        for (const k of [0.05, 0.25, 0.45, 0.65, 0.85, 0.95]) {
+          const a = x0 - Z * s + X * k, b = z0 + X * s + Z * k, f = W.floor(a, b);
+          if (f === null || f > feet + step + 0.01 || W.room(a, b, f, step) < r - 0.02) return false;
+          feet = f; low.set(a, f, b); things(low, r);
+          if (Math.hypot(low.x - a, low.z - b) > 0.02) return false;
+        }
+        return true;
+      };
       W.room(x0, z0, y, step, out); const side = out.z * X - out.x * Z < 0 ? -1 : 1; for (const o of [0.5, 0.7]) for (const s of [side, -side]) if (open(s * o)) { go(p, -Z * s * d * 0.8, X * s * d * 0.8, r, step, most); return; }
     },
     near(p, r) { // the nearest open spot, for whoever is put down somewhere

@@ -16,6 +16,8 @@ Repeat with `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/rea
 
 In both games, hold forward from (30, -23.6) facing north. The second tread looked like a wall to the brake. The page's slow walker passed the route test, but Game's Gait and Feet stopped at z -24.03 to -24.09, before the first tread, at both 20 and 60 fps. In real/play.ts wallAhead now follows individual step heights. In walk_edges.ts both speeds (4.4 and 7.4 m/s) now reach the 1.15 m platform and cross it at both rates, in both editions. A 2 s pause during a run or jump on the avenue uses the game's 50 ms cap, travels under 39 cm in a frame and lands. Type check clean.
 
+A different approach from (0.2877, 4.0877) at 12 fps in walk_town seed 19 still stopped at (28.46, -24.36). Here the side-step in town/solid.ts missed the first tread when looking for room around the end. Looking from 5 cm out in increments up to 20 cm catches each tread. The route reaches (27.8877, -30.5123) in both games. I added `APPROACHES=1` to walk_town.ts to repeat the actual approaches, since starting at the last printed point passed even before the fix.
+
 ## Falling into the mound
 
 Seed 19 reported ten frames through something at (125.56, 52.88). Walk.put(125.6877, 52.4877, 0), then run at yaw 3.28. A 20 cm wall-distance sample gave room but the 5 cm floor was null at the cut edge. The walker fell to 0.152 inside it, with zero clearance. real/town/solid.ts now checks the floor before accepting a move or either slide. The failing run in walk_edges.ts and the full turn in 0.02 rad increments now stay clear at 60, 20 and 10 fps. Type check clean.

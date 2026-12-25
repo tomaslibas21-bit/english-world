@@ -50,6 +50,20 @@ function walkTo(x: number, z: number, run = false, dt = 1 / 60, again = 2, way?:
 /** the nearest cell with room for a body that one gets to from cell `i` without going through anything (feet `y` cm high, if they matter) */
 const nearest = (i: number, y = NO) => { const x = i % w, z = Math.floor(i / w); let best = i, d = 1e9; for (let b = -12; b <= 12; b++) for (let a = -12; a <= 12; a++) { const q = (z + b) * w + x + a, l = Math.hypot(a, b); if (l >= d || !ok[q] || (y !== NO && Math.abs(m.high[q] - y) > 25)) continue; let free = true; for (let t = 1; t < l * 2 && free; t++) { const c = Math.round(z + (b * t) / (l * 2)) * w + Math.round(x + (a * t) / (l * 2)); free = m.wall[c] > 4 || l < 3; } if (free) { d = l; best = q; } } return best; };
 
+// Exact approaches from seeds 7 and 19. Starting again at the last stuck point can hide the problem.
+if (process.env.APPROACHES) {
+  for (const [a, b, x, z, run, hz] of [
+    [125.2877, 56.2877, 131.8877, 41.8877, 0, 60],
+    [135.6877, -56.5123, 142.4877, 81.2877, 0, 30],
+    [0.2877, 4.0877, 27.8877, -30.5123, 1, 12],
+  ]) {
+    me.put(a, b, 0);
+    if (!walkTo(x, z, !!run, 1 / hz)) throw Error(`stopped from ${a}, ${b} at ${me.at.x}, ${me.at.z}`);
+    console.log("reached", x, z);
+  }
+  process.exit(0);
+}
+
 // ---- every staircase, terrace and platform: up, across, down, and the other way round
 const PLACES: [string, [number, number][]][] = [["the bandstand, up its stairs and round inside", [[30, -23.6], [30, -26.6], [27.4, -29], [30, -32.6], [32.6, -29], [29, -26.4], [31, -23.6]]], ["the church's steps", [[44.2, -40.6], [46.7, -40.9], [46.7, -39.4], [44.2, -39.8]]], ["the museum's steps", [[-26, -16.4], [-26, -18.6], [-24, -18.6], [-23.4, -16.4]]], ["the bank's steps", [[13, -2.2], [13, 0.0], [10.2, 0.0], [10, -2.2]]], ["the tourist office's porch", [[-56, -13.2], [-56, -15.2], [-60.6, -15.3], [-51.4, -15.3], [-51.6, -13.2]]], ["the hotel's arcade", [[-87, -15.6], [-87, -19.8], [-96.6, -19.6], [-77.6, -19.6], [-82.6, -16]]], ["the market's hall", [[-52, -47.4], [-52, -43.4], [-55.8, -43.2], [-48, -43.4], [-52, -47.4]]], ["the town hall's arcade", [[90, 46.4], [90, 50.2], [85, 50.2], [95, 50.2], [94, 46.4]]], ["El Muelle's boards, terrace and hall", [[-30, -63], [-30, -67], [-36.2, -70], [-39.6, -69.4], [-30, -70], [-23.8, -70], [-20.4, -69.4], [-30, -72.6], [-30, -76], [-31.4, -79.2], [-31.2, -82.2], [-31.4, -79.2], [-30, -73], [-30, -63]]], ...([-96, -72, -48, -12, 12, 36, 60, 84, 108].map((x) => [`the promenade's steps to the sand at x ${x}`, [[x, -64.8], [x, -68.4], [x + 1.4, -68.6], [x, -64.4]]]) as [string, [number, number][]][]), ["the hotel's pool", [[-104.5, -23.4], [-104.6, -25.6], [-110.4, -26], [-101.6, -38], [-104.6, -23]]], ["Ximena's garden", [[-44.6, 61], [-47.4, 61.2], [-52, 66], [-60.6, 63], [-47.4, 61], [-44.4, 61.4]]], ["the bus stop and the station's front", [[-10, 43.6], [-7.4, 45.6], [38.2, 44.6], [45, 47.4], [52, 45.6]]], ["the taxi stand", [[124.2, 0], [129, 2.4], [130.6, 0.6], [132.4, -8]]]];
 if (process.env.FROM) { const [a, b, c, d, r] = process.env.FROM.split(",").map(Number); me.put(a, b, 0); console.log(walkTo(c, d, !!r, 1 / 12, 0), me.at); process.exit(0); }
