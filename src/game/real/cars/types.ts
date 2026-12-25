@@ -27,6 +27,7 @@ export interface RealCar {
   // (what the real ones can do besides; the stand-ins can't)
   /** front left, front right, back left, back right: free to be moved up and down (`position.y`); what turns is inside */ wheels?: THREE.Object3D[];
   /** where it stands: the axles' z, half the track, the wheels' radius */ stands?: { front: number; back: number; side: number; r: number };
+  /** the shades under it: each tyre's own on the ground right under it (`spot`: how far that lies over the plane the wheels stand on, `lift`: how far the wheel is off it), the floor's laid over a kerb or a hump where it stands on one (`over`: the ground over that plane at a place of the car's own) */ shades?(spot: readonly number[], lift: readonly number[], over: ((x: number, z: number) => number) | null): void;
   /** a front door, 1 the left one, open 0 to 1 (a bus: -1, the two for the passengers) */ door?(side: 1 | -1, open: number): void;
   /** pushed in at `at` (the car's own room) along `dir`, `k` 0 to 1 how hard, `scrape`: how much paint goes; lamps there break */ dent?(at: V3, dir: V3, k: number, scrape?: number): void; heal?(): void;
   /** how far the camera is: further off it is drawn with less */ lod?(d: number, /** a cut of the film: at once, nothing dissolves */ cut?: boolean): void;

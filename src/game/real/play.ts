@@ -50,6 +50,10 @@ export class Follow {
   snap() { this.ready = false; this.since = 9; this.spin = this.way.x = this.way.z = this.lift = this.mid = 0; this.glass = 1; }
   /** In the game: where a hand turns the game's camera (or the game has put it somewhere, or it is to keep `still`) this one is there at once. Else it turns by itself in `update`, and the game's camera gets the same yaw afterwards, for the keys go by what one sees. */
   by(rig: { yaw: number; manualFollow?: boolean }, still: boolean) { if (still || rig.manualFollow || Math.abs(turnTo(this.yaw, rig.yaw)) > 0.25) { this.yaw = rig.yaw; this.spin = 0; this.since = 0.5; } }
+  /** Just out of a car, a wall on one side and the car on the other: turns to where there is room behind them, by no more than it takes. */
+  freest(at: THREE.Vector3, height: number, free: Ground["free"], tall: boolean) {
+    const long = tall ? 4.2 : 3.85, side = tall ? 0.22 : 0.52; let best = -9, to = 0; for (const d of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) { const S = Math.sin(this.yaw + d), C = Math.cos(this.yaw + d); D.set(at.x, at.y + height * 0.862, at.z); A.set(D.x - C * side, D.y, D.z + S * side); A.lerpVectors(D, A, Math.max(0, free(D, A) - 0.06)); B.set(A.x - S * long, A.y + 0.45, A.z - C * long); const f = Math.min(0.85, free(A, B)) - Math.abs(d) * 0.16; if (f > best + 1e-3) { best = f; to = d; } } this.yaw += to;
+  }
   /** `at`: the feet, `v`: speed, `heading`: the way the character goes, `tall`: an upright phone */
   update(dt: number, cam: THREE.PerspectiveCamera, at: THREE.Vector3, height: number, heading: number, v: number, aspect: number, free: Ground["free"], step = 0, aside?: Ground["aside"]) {
     this.t += dt; this.since += dt; const tall = aspect < 0.9, run = ss(2.2, 4, v), go = ss(0.2, 1.3, v), k = ss(0.6, 1.5, this.since) * go;
@@ -63,7 +67,7 @@ export class Follow {
     // (the shoulder it looks over: closer in where a wall is beside them)
     const over = (k: number) => { A.set(this.focus.x - C * side * k, this.focus.y + bob, this.focus.z + S * side * k); const w = free(this.focus, A); return w; }, back = (p: number, o: THREE.Vector3, yaw = this.yaw) => o.set(A.x - Math.sin(yaw) * Math.cos(p) * long, Math.max(at.y + 0.22, A.y + Math.sin(p) * long), A.z - Math.cos(yaw) * Math.cos(p) * long);
     // (higher up it looks down on them, but less than it has gone up: one still sees where one goes)
-    const low = high ? 0.115 : In ? 0.058 : tall ? 0.035 : 0 /* (in a room it looks a little lower: their feet, and some floor under them, are in the picture) */, see = (p: number) => P + (p - P) * 0.72 + low, way = (p: number, o: THREE.Vector3) => (In?.past ? In.past(A, o, this.yaw, see(p), tw, th) : free(A, o));
+    const tight = In ? 0 : 1 - ss(1.7, 2.9, this.arm) /* (right over them it looks at them: else only their head is left at the lower edge) */, low = high ? 0.115 : In ? 0.058 : tall ? 0.035 : 0 /* (in a room it looks a little lower: their feet, and some floor under them, are in the picture) */, see = (p: number) => P + (p - P) * (0.72 + 0.25 * tight) + low, way = (p: number, o: THREE.Vector3) => (In?.past ? In.past(A, o, this.yaw, see(p), tw, th) : free(A, o));
     // (in a corner of a room: right behind them, where there is more room than behind their shoulder)
     if (In) { over(1); A.y += up; const f0 = way(P, back(P, B)) * long; let to = 0; if (f0 < least) { over(0.12); A.y += up; to = clamp((way(P, back(P, B)) * long - f0) / 0.5, 0, 1) * ss(least, least - 0.4, f0); } this.mid = snap ? to : ease(this.mid, to, dt, 5); }
     const w = over(1 - 0.88 * this.mid); this.wide = snap ? w : w < this.wide ? ease(this.wide, w, dt, 16) : ease(this.wide, w, dt, 3); A.lerpVectors(this.focus, A, Math.min(this.wide, w + 0.04)); A.y += up;

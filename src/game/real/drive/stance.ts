@@ -31,8 +31,8 @@ export interface Place { x: number; z: number; heading: number; side?: number; a
 export interface Wheels { /** front and back axle (z), half the track, radius */ front: number; back: number; side: number; r: number }
 /** What a car is like on its springs: how quick they are (Hz, in front; the back ones a tenth quicker, so that both ends come to rest together), how well damped, how far it leans in a bend and nods when it brakes (radians for each m/s²). */
 export interface Ride4 { hz: number; damp: number; lean: number; nod: number }
-const SEDAN: Ride4 = { hz: 1.38, damp: 0.4, lean: 0.0088, nod: 0.0058 }, RIDES: Record<string, Ride4> = {
-  convertible: { hz: 1.36, damp: 0.42, lean: 0.0098, nod: 0.0066 }, beetle: { hz: 1.55, damp: 0.36, lean: 0.0092, nod: 0.0062 }, hatchback: { hz: 1.5, damp: 0.38, lean: 0.0082, nod: 0.0058 }, suv: { hz: 1.32, damp: 0.36, lean: 0.0105, nod: 0.0062 }, pickup: { hz: 1.48, damp: 0.32, lean: 0.0094, nod: 0.006 }, van: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 }, colectivo: { hz: 1.25, damp: 0.35, lean: 0.0112, nod: 0.0055 }, ambulance: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 },
+const SEDAN: Ride4 = { hz: 1.38, damp: 0.31, lean: 0.0088, nod: 0.0048 }, RIDES: Record<string, Ride4> = {
+  convertible: { hz: 1.36, damp: 0.31, lean: 0.0098, nod: 0.0052 }, beetle: { hz: 1.55, damp: 0.31, lean: 0.0092, nod: 0.0052 }, hatchback: { hz: 1.5, damp: 0.38, lean: 0.0082, nod: 0.0058 }, suv: { hz: 1.32, damp: 0.36, lean: 0.0105, nod: 0.0062 }, pickup: { hz: 1.48, damp: 0.32, lean: 0.0094, nod: 0.006 }, van: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 }, colectivo: { hz: 1.25, damp: 0.35, lean: 0.0112, nod: 0.0055 }, ambulance: { hz: 1.28, damp: 0.36, lean: 0.0112, nod: 0.0056 },
   delivery: { hz: 1.22, damp: 0.38, lean: 0.0104, nod: 0.0046 }, firetruck: { hz: 1.2, damp: 0.4, lean: 0.0092, nod: 0.004 }, garbage: { hz: 1.2, damp: 0.4, lean: 0.0096, nod: 0.004 }, bus: { hz: 1.02, damp: 0.36, lean: 0.0105, nod: 0.0036 },
 };
 export const rideOf = (model: string): Ride4 => RIDES[model] ?? SEDAN;
@@ -48,6 +48,7 @@ const buzz = (t: number, s: number, hz: number, k: number) => Math.sin(6.2832 * 
 /** What a push along (or across) does: the game speeds up and brakes gently in town (3 and 5 m/s²), so little pushes count for more here and hard ones for no more than a car can lean. */
 const felt = (a: number, a0: number, most: number) => most * Math.tanh(a / a0);
 export class Stance {
+  /** the ground right under each wheel over the plane the wheels stand on, and how far the wheel is off it (m) */ readonly spot = [0, 0, 0, 0]; readonly lift = [0, 0, 0, 0];
   /** each wheel over (or under) the car's plane: front left, front right, back left, back right */
   readonly wheel = [0, 0, 0, 0]; readonly at = new THREE.Vector3(); readonly turn = new THREE.Quaternion(); /** the body on its springs, against the wheels' plane */ readonly body = { y: 0, pitch: 0, roll: 0 };
   /** how fast the body goes up or down (m/s): for whoever sits in it */ bump = 0; /** somebody's weight on one side (0 to 1) and on which (1 left): as they get in the car sinks by 1.5 cm there */ load = 0; loadSide = 1; private sat = 0; pitch = 0; roll = 0; y = 0; ride: Ride4 = SEDAN;
@@ -78,7 +79,7 @@ export class Stance {
     // ---- the stones: every wheel hops by itself (2 to 3 mm, 10 to 13 times a second), the body trembles on top of its slow springs (3 to 5 mm, 6 to 9 times a second); nothing of it when the car stands
     const D = this.shiver, y0 = D.y; if (dt > 0) { const v = jump || this.fresh ? 0 : gone / dt, to = P.afloat != null ? 0 : cobbled(P.x, P.z) * Math.min(1, Math.max(0, (v - 0.4) / 4.6)); this.hum += (to - this.hum) * (1 - Math.exp(-dt * (v < 0.3 ? 14 : 7))); this.humT += dt; this.humS = (this.humS + Math.min(gone, 3)) % 6283; }
     { const k = this.hum, T = this.humT, S = this.humS, heavy = R.hz < 1.24 ? 0.7 : 1; for (let i = 0; i < 4; i++) this.hop[i] = k * 0.0026 * buzz(T, S - u[i], 10.3 + i * 0.83, i + 1); D.y = k * heavy * (0.0031 * buzz(T, S, 7.1, 5) + 0.0016 * buzz(T, S, 8.9, 6)); D.pitch = k * heavy * (0.0011 * buzz(T, S, 6.3, 7) + 0.0005 * buzz(T, S, 9.1, 8)); D.roll = k * heavy * (0.0024 * buzz(T, S, 6.8, 9) + 0.0011 * buzz(T, S, 8.3, 10)); for (let i = 0; i < 4; i++) w[i] += this.hop[i]; }
-    this.bump = dt > 0 ? (s.y - was + 0.5 * (D.y - y0)) / dt : 0; this.y = y; this.pitch = pitch; this.roll = roll; this.at.set(P.x, y, P.z); this.turn.setFromEuler(e.set(pitch, P.heading, roll));
+    this.bump = dt > 0 ? (s.y - was + 0.5 * (D.y - y0)) / dt : 0; this.y = y; this.pitch = pitch; this.roll = roll; for (let i = 0; i < 4; i++) { const x = P.x + fx * u[i] + fz * v[i], z = P.z + fz * u[i] - fx * v[i], G = ground(x, z); this.spot[i] = G - (y - pitch * u[i] + roll * v[i]); this.lift[i] = P.afloat != null ? 1 : Math.max(0, h[i] - rough(x, z) - G); } this.at.set(P.x, y, P.z); this.turn.setFromEuler(e.set(pitch, P.heading, roll));
     this.body.y = c(s.y - y + P.up, 0.12) + D.y; this.body.pitch = c(s.p - pitch + P.pitch, 0.13) + D.pitch; this.body.roll = c(s.r - roll + P.roll, 0.13) + D.roll; return true;
   }
   /** puts a car there */

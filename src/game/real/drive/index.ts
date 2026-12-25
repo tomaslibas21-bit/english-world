@@ -105,11 +105,12 @@ export class Drive {
     const c = this.G.rides.crashes.last(); if (fresh) this.chase.snap(); if (c !== this.hit) { this.hit = c; if (c && this.shake) this.chase.knock(c.k); } this.shake = true; 
     // (standing or slow, people gather round the car: the camera looks over whoever comes between)
     const S = L.stance.at, folk: Box[] = L.ride!.m.pace < 4 && this.f ? this.f.people.filter((o) => Math.abs(o.x - S.x) < 7 && Math.abs(o.z - S.z) < 7).map((o) => ({ x: o.x, z: o.z, h: 0, hl: 0.1, hw: 0.1, top: 1.6 })) : [];
-    this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, folk.length ? this.boxes.concat(folk) : this.boxes, reducedMotion());
+    this.getsOut = this.G.rides.phase === "out" ? Math.min(1, this.getsOut + dt / 1.05) : 0;
+    this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, folk.length ? this.boxes.concat(folk) : this.boxes, reducedMotion(), this.getsOut, this.last.me);
   }
   /** how much of the way from a to b is free of cars (0 to 1), for the walker's camera */
   clear(a: THREE.Vector3, b: THREE.Vector3): number { return this.fleet ? clearOf(a, b, this.boxes) : 1; }
-  private boxes: Box[] = []; private behind = 0; /** 0: not in a car, 1: the camera comes round behind it, 2: it is there */ private came = 0; private astray = 0; private wasYaw = 0; private lifted = false;
+  private getsOut = 0; private boxes: Box[] = []; private behind = 0; /** 0: not in a car, 1: the camera comes round behind it, 2: it is there */ private came = 0; private astray = 0; private wasYaw = 0; private lifted = false;
   /** from the walker's camera to the car's and back in one movement; then what depends on the picture's place */
   end(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, fresh: boolean) {
     if (this.talks || this.cut) { this.cut = false; fresh = true; }
