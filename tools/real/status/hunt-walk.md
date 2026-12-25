@@ -1,6 +1,6 @@
 no new light
 
-# Walk — checks in progress
+# Walking in Puerto Colibrí and Maple Harbor
 
 ## Stuck in a climb by the hotel pool
 
@@ -10,7 +10,7 @@ Jump from (-107.1123, -38.9123), yaw -π/8. At z -38.288 the game took over coll
 
 Stand at (-10.7123, 44.5877) facing the station seat. Put the learner at (30, -30) as enterZone does, call Feet.stand, jump before walking. Feet planned the climb from the old spot and moved back there on the first frame, over 84 m away. Even without that climb the first jump started under the bandstand. A save holds x, z and heading. The game supplied zero for the height there. At (126.33, 51.2876) the learner appeared 43 cm under the gravel.
 
-In real/feet.ts a placement invalidates the old approach. At the first step or picture it takes the new coordinates, forgets the old speed and restores a clear raised floor. walk_edges repeats the transfer in both update orders. No displacement, the jump now peaks at 1.65 m above sea datum on the 1.15 m platform and lands. First frame on gravel at 0.58 m. Both editions and type check pass.
+In real/feet.ts a placement invalidates the old approach. At the first step or picture it takes the new coordinates, forgets the old speed and restores a clear raised floor. walk_edges repeats the transfer in both update orders. No displacement, the jump now peaks at 1.65 m on the town height scale on the 1.15 m platform and lands. First frame on gravel at 0.58 m. Both editions and type check pass.
 
 ## Through an indoor wall
 
@@ -56,11 +56,46 @@ From open cells by low objects, 16 headings at 4.4 m/s, 14 of 27,031 accepted cl
 
 The remaining push off a wall started at over 5 cm per frame even when standing still at 60 fps. It included a fixed amount per frame. In real/play.ts the correction now allows for the step plus 1.2 m/s, and in town/solid.ts an obstacle and a wall share that allowance. Replaying all 9,000 ledge attempts, the ground jolt counts are 31, 19 and 21 (seeds 7, 19, 71), down from over a thousand each. The 6,000 deliberate squeezes still pass in each edition, biggest shove now 5.8 cm at 20 fps. Type check clean.
 
-## Coverage
+## Still open
+
+- **Foot height near edges.** In walk_heights.ts I intersected vertical lines with the non-soft triangles from walkmap, every 2.5 cm along the bandstand, bank, church, museum, hotel, pier, two routes down the beach, a kerb, the west road, a gravel slope and all 27 ramp diagonals. At 72 of 6,670 points the floor differed by over 3 cm vertically. At 70 of those the matching surface was within 3 cm horizontally. Worst at the sharp edge of a 20 cm tread (30, -25.187). The 5 cm columns place the edge slightly early or late. Two gravel samples remained outside both tolerances, x 126 at z 54.212 and 54.237. Both touch the same missing corner of a steep cell, where preventing a fall takes priority. Largest vertical difference on that line 8.7 cm at (126, 54.212). Smoothing across all these edges would turn genuine drops into ramps. This checks support, not the pose of a moving shoe. The body averages ahead and behind on steps and kerbs, the feet query the ground individually.
+- **Small contacts and jolts.** The short approaches to arbitrary ledges include targets up to 1.81 m high, backs of chairs, tables behind seats and landings narrower than a body. The limit for climbing is 1.05 m. Neither a miss in two straight approaches nor a close triangle sample proves a trap. Some low edges still miss, and some contacts during a climb are real. I kept the counts and the 20 cm warning threshold. The gravel near (126.23, 51.07) can still give a 10 cm height change in one picture.
+- **Getting out of the English boat.** Rides.boatExit at its home berth returns (-19.4, -75), on the old pier rectangle but off the cinematic boards. Feet moves to open wet sand at x -19.10 over five 20 fps frames. All eight directions got away. I left the shared berth and deck definitions alone. The visible boat-to-shore transition deserves a look.
+- **Scope.** These are numerical tests and code-path checks, not playthroughs of the lessons. I checked the ordinary arrival heading and camera space. I did not judge facial framing, a manually turned camera, every possible parked pose or moving crowd, or every frame of a mini-game exit. The town flood ends at the map. Beyond it I sampled the game's own navigation and collision at the western speakers, pool, water, rides and shore obstacles. No exhaustive flood of the deep sea, western ruins or cave.
+
+## Coverage and checks
 
 I used realistic-sample b36f432e5. This revision has a single cinematic town (walkmap --check matches all 1,379,324 triangles). There is no src/editions/en. English uses the base files. I used VITE_EDITION=es then en with `npx tsx --import ./tools/edition-hook.mjs tools/real/flood.ts` so the interiors really do differ. I took the airport exit as the outdoor start and each spawn as the indoor start. Without the optional library shelf, the library uses its recorded plan plus the cinematic furniture. I used Sam where the story offers two partners.
 
-- The new flood joins walkable patches by directed jumps and drops and runs backwards too. Streets with parked vehicles at 10 cm, rooms at 5 cm with the game's own ledges, extra boxes and standing people (walk_rooms.ts). Town in both editions: 4,012,928 cells on foot, 20,400 more with jumps, none reached without a way back. Same verdict in all 26 rooms of each edition. This is a grid screen with generous jump ranges, not proof about every angle or moving obstacle.
-- The first 44 stair and platform routes passed. For long walk_town runs I reused the route already found by the reachability check and the search arrays, keeping the same neighbours, costs and order. The repeated shape probes compare squared distances before taking a length. Type check clean.
-- Long runs in progress. Spanish 3,000 random destinations per seed, 19 reached 2,983 with 16 off the walking graph and one stall on approach to the bandstand. 71 reached 2,981 with 19 off the graph and no stalls. Of 3,802 and 3,702 runs at obstacles only the mound above showed penetration. The directed tests got onto 2,787 and 2,795 out of 3,000 edges respectively. This includes attempts at rises up to 1.81 m, well past the 1.05 m limit, and places with no flat landing. 1,164 of 1,003,823 and 1,058 of 967,386 body samples closer than 20 cm to a triangle. To investigate those and the abrupt steps, walk_town now counts them separately on the ground, in flight and during a climb, and prints the seeds for the two shorter phases.
+### Can one get back?
+
+flood.ts joins connected floors by directed jumps and drops and follows the links backwards too. It uses a 10 cm grid with parked vehicles on the streets and 5 cm in the rooms with the game's own ledges, extra boxes and standing people from walk_rooms.ts. The final town in each edition had 4,019,428 cells connected on foot, 20,796 more by jump and zero reachable without a way back. Across all 26 rooms in each edition, 3,060,052 cells on foot, 13,915 more by jump, zero one-way components. This is a grid screen with generous jump ranges and eight directions. It can miss a tight angle or overestimate a way out.
+
+### Repeating the long runs
+
+I used `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/walk_town.ts 3000 7`, also 19 and 71, then en. Spanish 7 used the bare tsx command for the shared streets. To make the large runs practical, walk_town reuses the computed route and search arrays, keeping neighbours, costs and order, and compares squared distances before taking a length. It now prints replay seeds and separates climbing, flying and ground warnings. Every run passed the 44 named routes (22 in both directions). Each row has 3,000 random targets and 3,000 ledge attempts. “No route” means outside the tool's continuous walking graph. It doesn't attempt a jump to those destinations.
+
+| Sweep | Seed | Reached | No route | Stalls | Wall frames / runs | Ledges reached | Under 20 cm / looks | Jolts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Spanish, initial | 7 | 2982 | 18 | 0 | 11 / 3740 | 2779 | 967 / 990446 | 1329 |
+| Spanish, initial | 19 | 2983 | 16 | 1 | 10 / 3802 | 2787 | 1164 / 1003823 | 1173 |
+| Spanish, initial | 71 | 2981 | 19 | 0 | 0 / 3702 | 2795 | 1058 / 967386 | 1233 |
+| English, after first fixes | 7 | 2980 | 18 | 2 | 1 / 3740 | 2777 | 801 / 990417 | 1316 |
+| English, after first fixes | 19 | 2983 | 16 | 1 | 0 / 3802 | 2799 | 1032 / 1004440 | 1145 |
+| English, after first fixes | 71 | 2981 | 19 | 0 | 0 / 3702 | 2801 | 743 / 967990 | 1189 |
+| Spanish, repeat | 7 | 2982 | 18 | 0 | 0 / 3740 | 2774 | 597 / 990426 | 49 |
+| English, repeat | 19 | 2984 | 16 | 0 | 0 / 3802 | 2792 | 640 / 1003314 | 30 |
+| English, repeat | 71 | 2981 | 19 | 0 | 0 / 3702 | 2789 | 444 / 966811 | 33 |
+
+The three repeats cover all seeds on the shared street geometry after the street and climbing repairs. They use Walk without vehicles. No stalls on 8,947 routed destinations, no penetrations in 11,244 obstacle runs. Of 1,681 close samples, 1,452 were during assisted climbs, 185 in flight and 44 on foot. Examples worth looking at include (-20.9, 88.0) and (133.3, -51.2). Jolts fell from 3,735 to 112. Two larger sideways corrections remain by the beach seats, 23 cm at (-4.44, -69.85) and 12 cm at (-4.97, -69.30). A trial that skipped a push when already moving away introduced a new one by the pier. I left that trial out. The pace, water and contact tests use the separate in-game Feet path or the collision routines it calls.
+
+### Standing still and arriving
+
 - walk_traffic.ts also uses the actual Traffic drivers for five minutes at 20 fps, x 0 and z -5.95, -10, -53.3 and -56.4, phone and computer. No movement, nearest car centre 3.10 m. In about.ts dogs and swinging door leaves have no moving collision body. They can overlap the player visually but cannot shove or pin them. The stationary frames and posts are separate.
+- Real town colliders and NavGrid from the airport found approaches to all 25 Spanish and 24 English doors. The four western Spanish conversation approaches were clear. In a separate sweep of door, taxi, drop-off and outdoor conversation points, 92 Spanish and 85 English starts on the cinematic map settled with room. Ten in each edition straddled a kerb and one a step. Their averaged body level differed from the centre sample by 5 to 6.5 cm. The follow camera at those 354 phone and landscape starts had a minimum head distance of 2.14 m. Short probes through the lens found no surface. In 80 views a longer ray crossed scenery behind the player. Follow.behind moves the near plane for those views.
+- I also used the actual ride exit calculations for three cars and two boats per edition, and tried every side and end candidate at their home positions. Car exits and both Spanish boats gave at least 51 cm clearance, as did the English beach boat. The English pier boat is above. Other sampled starts included surf where available, taxi, lotería and the pool. At the Spanish pool steps, talk spot and learner spot the game's colliders left x and z unchanged.
+- For indoor arrivals I used the room spawn and speaker approaches, facing the speaker, plus the café, karaoke, gym, billiards and cabinet points. A scratch check used Follow and roomGround with the room camera's reach and cut test on the 75 Spanish and 74 English placements, portrait and landscape. No cut outside the room in 298 views. Nearest head distance 2.21 m. I used the spawn heading at the extra game points.
+
+### Other regression tests
+
+`npx tsc --noEmit -p . 2>&1 | grep -v audio` printed nothing, compiler exit code 0. `npx vitest run --maxWorkers=1 tests/movement.test.ts tests/jump-more.test.ts tests/rides.test.ts tests/camera-recovery.test.ts` passed 235 tests in 9 project files. Both environment settings gave the same result. Vitest selects its own edition projects. All repairs leave fixed shapes and lighting intact.
