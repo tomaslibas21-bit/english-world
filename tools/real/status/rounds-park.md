@@ -1,4 +1,4 @@
-# Rounds: the park (25 December, 2:46 to 3:15)
+# Rounds: the park (25 December, 2:46 to 3:10)
 
 **For Tomas:** The hibiscus bushes in the park have single pointed leaves now and a ragged outline; before, they stood there like smooth green pillars. The lawns close up are short blades of grass. Before, they had curls like a fingerprint.
 
