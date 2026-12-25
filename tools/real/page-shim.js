@@ -19,6 +19,20 @@
     return packOf.has(p) ? p : null;
   }
 
+  const ours = (address, folder = "") => { try { return new URL(address, document.baseURI).href.startsWith(here + folder); } catch { return false; } };
+
+  // ---- patience: a file that doesn't come because the line is gone for a moment (or its host busy) is asked for again, more and more seldom, for as long as the game itself
+  // waits for one (a minute: STARTUP_IO_TIMEOUT in src/game/startupTask.ts). There is no shorter limit in here. A file that isn't there (404) isn't asked for again.
+  const PATIENCE = 60e3, gone = (e) => /\b4(?!08|29)\d\d /.test(String(e?.message ?? e));
+  const moment = (ms) => new Promise((ok) => { const done = () => { clearTimeout(t); removeEventListener("online", done); ok(); }, t = setTimeout(done, ms); addEventListener("online", done); }); // (or as soon as the line is back)
+  async function again(ask, stop) {
+    const from = Date.now();
+    for (let pause = 400; ; pause = Math.min(pause * 2, 10e3)) {
+      try { return await ask(); } catch (e) { if (stop?.aborted || gone(e) || Date.now() - from + pause > PATIENCE) throw e; }
+      await moment(pause); if (stop?.aborted) throw stop.reason;
+    }
+  }
+
   // ---- opening a pack: once, in a worker, so that the picture doesn't stop meanwhile
   const unpack = async (url, TYPES) => {
     const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
@@ -35,7 +49,7 @@
   function open(pack) {
     let p = opening.get(pack);
     if (!p) {
-      p = inWorker(`${here}x/${pack}.json`).then((got) => { let size = 0; for (const [name, blob] of got) { files.set(name, blob); size += blob.size; } used.set(pack, { size, at: Date.now(), wanted: false }); tidy(pack); });
+      p = again(() => inWorker(`${here}x/${pack}.json`)).then((got) => { let size = 0; for (const [name, blob] of got) { files.set(name, blob); size += blob.size; } used.set(pack, { size, at: Date.now(), wanted: false }); tidy(pack); });
       p.catch(() => opening.delete(pack)); opening.set(pack, p); // (one that didn't come is asked for again the next time)
     }
     return p;
@@ -60,13 +74,24 @@
     const url = typeof what === "string" ? what : what instanceof URL ? what.href : what?.url, path = packed(url), stop = how?.signal ?? what?.signal;
     if (path) return Promise.race([file(path).then((b) => new Response(b, { headers: { "content-type": b.type, "content-length": String(b.size) } })), ...(stop ? [new Promise((_, no) => { if (stop.aborted) no(stop.reason); else stop.addEventListener("abort", () => no(stop.reason), { once: true }); })] : [])]);
     if (/(^|\/)audio-es\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
-    return realFetch(what, how);
+    if (!ours(url) || !/^get$/i.test(how?.method ?? what?.method ?? "get")) return realFetch(what, how);
+    return again(() => realFetch(what, how).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
   };
 
   // ---- pictures: `src`, set either way. Until its pack is open a picture counts as still loading.
   const P = HTMLImageElement.prototype, src = Object.getOwnPropertyDescriptor(P, "src"), complete = Object.getOwnPropertyDescriptor(P, "complete"), decode = P.decode, attr = Element.prototype.setAttribute, waits = new WeakMap();
+  /** The look's own pictures that the host serves by itself (light, sky, faces): who waits for one hears of a failure only when it is final. */
+  const asking = new WeakMap();
+  function insist(img, url, put) {
+    const from = Date.now(); let pause = 400; img.removeEventListener("error", asking.get(img), true);
+    const fail = (e) => {
+      if (asking.get(img) !== fail || Date.now() - from + pause > PATIENCE) return; e.stopImmediatePropagation();
+      const w = {}; w.done = moment(pause).then(() => { if (waits.get(img) === w) { waits.delete(img); put(url); } }); waits.set(img, w); pause = Math.min(pause * 2, 10e3); // (it counts as still loading meanwhile)
+    };
+    asking.set(img, fail); img.addEventListener("error", fail, true); put(url);
+  }
   function show(img, url, put) {
-    waits.delete(img); const path = packed(String(url)); if (!path) return put(url); const at = pictures.get(path); if (at) return put(at);
+    waits.delete(img); const path = packed(String(url)); asking.delete(img); if (!path) return ours(String(url), "real/") ? insist(img, url, put) : put(url); const at = pictures.get(path); if (at) return put(at);
     const w = {}; w.done = address(path).catch(() => url).then((u) => { if (waits.get(img) === w) { waits.delete(img); put(u); } }); waits.set(img, w);
   }
   Object.defineProperty(P, "src", { ...src, set(v) { show(this, v, (u) => src.set.call(this, u)); } });
@@ -126,9 +151,9 @@
 
   // ---- a line on the page, where a window or another site would come up in the course
   function tell(text, ms) {
-    const e = document.createElement("div"); e.setAttribute("role", "alert"); e.textContent = text;
+    document.getElementById("told")?.remove(); const e = document.createElement("div"); e.id = "told"; e.setAttribute("role", "alert"); e.textContent = text;
     e.style.cssText = "position:fixed;z-index:2147483647;left:50%;top:calc(24px + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:none;width:max-content;max-width:min(560px,88vw);padding:14px 20px;border-radius:14px;background:#10272b;color:#fff;font:600 17px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)";
-    document.body.append(e); setTimeout(() => e.remove(), ms);
+    document.body.append(e); setTimeout(() => e.remove(), ms); return e;
   }
   // a page may not open a question window ("Delete my progress?"): the line asks, and a second tap within 6 seconds means yes
   let question = "", since = 0;
@@ -136,6 +161,13 @@
     if (question === text && Date.now() - since < 6000) { question = ""; return true; }
     question = text; since = Date.now(); tell(`${text} Tap once more to confirm.`, 6000); return false;
   };
+  // a browser can have its 3D graphics switched off (Chrome does that by itself after a few crashes, until it is started anew). The game only says that it could not load then; this says what helps
+  let notice = null, said = null;
+  setInterval(() => {
+    const box = document.querySelector(".startup-error"); if (box === notice) return; notice = box; said?.remove(); said = null; if (!box) return;
+    const g = document.createElement("canvas").getContext("webgl2"); if (g) return void g.getExtension("WEBGL_lose_context")?.loseContext();
+    said = tell("This browser has its 3D graphics switched off at the moment, so the town can't start. Quit the browser completely and open it again: that usually brings them back. Light mode works without them.", 60e3);
+  }, 600);
   // the game's links into the course (its songs, books, guide) lead nowhere from here
   addEventListener("click", (e) => { const a = e.target.closest?.("a[href]"); if (a && a.origin === location.origin && !a.href.startsWith(here)) { e.preventDefault(); tell("This link leads into the course; it doesn't work from this page.", 4000); } }, true);
 

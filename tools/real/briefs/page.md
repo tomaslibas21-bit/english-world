@@ -21,7 +21,7 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
    that wait for each other say so).
    Times only count with the page in front: in a tab behind another one timers run once a second, and the start takes two to five times as long (pictures taken of such a tab are grey meanwhile).
    Once with `--window` too: only a browser with a real window has Chrome's watchdog, which ends the graphics process when it hangs for too long. After three times within a few minutes Chrome switches graphics
-   off until it is restarted (the page then says "The game could not load", `#check` shows "GL_RENDERER = Disabled"). That happened in the Mac's own Chrome on 24 December at 19:46, 19:47 and 19:49.
+   off until it is restarted (the page then says "The game could not load" and, since 25 December, what helps: quit the browser and open it again; `#check` shows "GL_RENDERER = Disabled"). That happened in the Mac's own Chrome on 24 December at 19:46, 19:47 and 19:49.
 3. Send only what has changed, all in one call if it fits: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`. (`list_files` gives the
    page's own files with their checksums: the first 16 signs of each are those in `o.json`.)
 4. Copy `o.json` to `tools/real/page-sent.json` and share it.
@@ -38,6 +38,8 @@ What the page has now is tagged `page-live` (on the Mac in `~/claude-work/_light
 - Every version has an address of its own: nothing old stays in a browser's store, and names need no hash.
 - What is unpacked goes half a minute after its last use (`tidy` in `page-shim.js`), the unpacking worker when it is idle: the page holds what the plain build holds, no more. The makers' notes on the ads are left out
   on the way (`ads` in `pack_game.mjs`).
+- A file that doesn't come (the line gone for a moment, the host busy) is asked for again for up to a minute, more and more seldom: `PATIENCE` in `page-shim.js`, as long as the game itself waits
+  (`bePatient(60000)` in `src/main.tsx`; change both together). One that isn't there (404) is not.
 - Refused: other hosts, `fetch("data:…")`, `?name=value` in the address, question windows, downloads. The microphone: only with the `speech` capability (declared): the host asks once,
   on yes the page loads anew; never inside the Claude apps. Without it the game offers to type.
 - The recorded voices can't come along: the device's own voice reads; where there is none, a line stays as long as it takes to read.
