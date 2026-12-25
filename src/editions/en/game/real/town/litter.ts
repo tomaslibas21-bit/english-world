@@ -56,7 +56,7 @@ function sweep(g: CanvasRenderingContext2D) {
 /** What the wind and rain leave on the ground, all on the same sheet. */
 function sand(tier: Tier): THREE.Mesh {
   const S = 128, cv = document.createElement("canvas"); cv.width = S * 8; cv.height = S * 4; const g = cv.getContext("2d")!, im = g.createImageData(S, S), r = rng(17), N = Array.from({ length: 18 * 18 }, () => r()), f = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), q = (m: number, n: number) => N[(((n % 16) + 16) % 16) * 18 + (((m % 16) + 16) % 16)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / (S - 1) * 2 - 1, v = y / (S - 1) * 2 - 1, d = Math.hypot(u, v), n = f(x / 16, y / 16) * 0.55 + f(x / 7 + 3, y / 7) * 0.3 + f(x / 3, y / 3) * 0.15, k = Math.min(1, Math.max(0, (1 - d) * 1.5 + (n - 0.5) * 1.5)), i = (y * S + x) * 4, w = 214 + (n - 0.5) * 60; im.data[i] = w; im.data[i + 1] = w; im.data[i + 2] = w; im.data[i + 3] = 205 * k * k * (3 - 2 * k) * Math.min(1, (1 - d) * 6 > 0 ? (1 - d) * 6 : 0); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / (S - 1) * 2 - 1, v = y / (S - 1) * 2 - 1, d = Math.hypot(u, v), n = f(x / 16, y / 16) * 0.55 + f(x / 7 + 3, y / 7) * 0.3 + f(x / 3, y / 3) * 0.15, k = Math.min(1, Math.max(0, (1 - d) * 1.5 + (n - 0.5) * 1.5)), i = (y * S + x) * 4, w = 214 + (n - 0.5) * 60; im.data[i] = w; im.data[i + 1] = w; im.data[i + 2] = w; im.data[i + 3] = 96 * k * k * (3 - 2 * k) * Math.min(1, (1 - d) * 6 > 0 ? (1 - d) * 6 : 0); }
   g.putImageData(im, 0, 0); sweep(g);
   const t = sheetOnce(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const p: number[] = [], n: number[] = [], uv: number[] = [], ix: number[] = [], q = rng(5);
@@ -70,7 +70,7 @@ function sand(tier: Tier): THREE.Mesh {
     }
     ix.push(i, i + 2, i + 1, i, i + 3, i + 2);
   };
-  for (const [a, b] of STEPS) { const m = (a + b) / 2; for (let i = 0; i < 4; i++) put(m + (q() - 0.5) * 3.4, -65.15 + i * 0.62 + q() * 0.4, 3.2 - i * 0.45 + q(), 1.5 - i * 0.16, (q() - 0.5) * 0.5); } for (let x = -100; x < 108; x += 3.1) if (q() < 0.62) put(x + q() * 2, -65.72 + q() * 0.2, 2.2 + q() * 2.4, 0.62 + q() * 0.5, (q() - 0.5) * 0.12); for (let i = 0; i < 26; i++) put(-100 + q() * 205, -64 + q() * 2.6, 1 + q() * 1.5, 0.5 + q() * 0.6, (q() - 0.5) * 0.9);
+  for (const [a, b] of STEPS) { const m = (a + b) / 2; for (let i = 0; i < 4; i++) put(m + (q() - 0.5) * 3.4, -65.15 + i * 0.62 + q() * 0.4, 2.96 - i * 0.49 + q(), .94 - i * .12, (q() - 0.5) * 0.5); } for (let x = -100; x < 108; x += 3.1) if (q() < 0.62) put(x + q() * 2, -65.72 + q() * 0.2, 2.2 + q() * 2.4, .38 + q() * .33, (q() - 0.5) * 0.12); for (let i = 0; i < 26; i++) put(-100 + q() * 205, -64 + q() * 2.6, .88 + q() * 1.33, .29 + q() * .39, (q() - 0.5) * 0.9);
   for (const line of kerbLines()) for (let i = 1; i < line.length; i++) {
     const [x, z] = line[i - 1], dx = line[i][0] - x, dz = line[i][1] - z, l = Math.hypot(dx, dz);
     if (l < 4) continue;

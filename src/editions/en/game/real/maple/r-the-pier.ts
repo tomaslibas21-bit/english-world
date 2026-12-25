@@ -1,4 +1,5 @@
 // The Pier. The bits of a working wharf that came indoors.
+import { onTop } from "./r1-surfaces";
 import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { hex, mul, type RGB, type RoomSet } from "@/game/real/rooms/set";
 import { board, rod, soft, vessel } from "@/game/real/rooms/shapes";
@@ -104,6 +105,40 @@ export function mountFish(k: Kit, x: number, y: number) {
 }
 
 /** A glass of white for the guest. The drinks and check lie flat below the sight line. */
+// The last bite of haddock. Leave the space by the guest's fingers free.
+export function afterDinner(R:RoomSet,plateIndex:number,z:number,turn:number) {
+  const k=R.k, plate=k.pieces[plateIndex+1];
+  const lemon=R.pic(.065,.033,(g,w,h)=>{
+    const rand=rng(5);
+    g.fillStyle="#e0a01e";g.fillRect(0,0,w,h);
+    g.fillStyle="#fff3ba";g.beginPath();g.arc(w*.5,h,w*.471,0,2*P);g.fill();
+    for(let j=0;j<5;j++) {
+      const a=P*(1+j/5);
+      g.fillStyle=j%2?"#edb827":"#f6ce53";
+      g.beginPath();g.moveTo(w*.5,h);g.arc(w*.5,h,w*.426,a+.027,a+P*.19);g.fill();
+      for(let i=0;i<36;i++) {
+        const t=a+rand()*.57,r=w*(.04+rand()*.35);
+        g.fillStyle="rgba(255,251,205,.59)";
+        g.fillRect(w*.5+Math.cos(t)*r,h+Math.sin(t)*r,2.4,1.3);
+      }
+    }
+  },2570,"cut-lemon");
+  onTop(k,plate,()=>k.at(0,plate.pos[1],z,turn,()=>{
+    k.at(-.021,.0003,-.03,z<-3.5?.22:-.62,()=>{
+      const edge=Array.from({length:15},(_,i):[number,number]=>[.032*Math.cos(i*P/14),.032*Math.sin(i*P/14)]);
+      k.poly("pic",[0,.012,0],[1,0,0],[0,0,-1],edge,[],{pic:lemon});
+      k.grid("gloss",[0,.012].map(y=>[...edge,edge[0]].map(([x,t]):V3=>[x,y,-t])),{tint:hex("#db9e22")});
+    });
+    const random=rng(z<-3.5?54:15);
+    for(let n=0;n<21;n++) {
+      const x=.073*(random()-.34),v=.067*(random()-.42),r=.001+random()**3*.004;
+      const tint=n%4?hex(n%3?"#c68f51":"#f2dcc2"):hex("#5c7133");
+      k.grid("gloss",[[[x-r,.0002,v],[x+.4*r,.0002,v+r]],
+        [[x-.22*r,r*.59,v-r*.58],[x+.75*r,.0002,v-r*.67]]],{tint,pc:n>9});
+    }
+  }));
+}
+
 export function dateCards(R: RoomSet, y: number) {
   const k = R.k;
   k.at(-.433,y,-3.43,.17,()=>{
@@ -113,7 +148,7 @@ export function dateCards(R: RoomSet, y: number) {
   });
   k.at(.46,y,-3.43,-.17,()=>{
     k.box("leather",0,0,0,.138,.011,.217,{tint:C.walnut,lm:6,bevel:.004});
-    k.rect("pic",[-.051,.012,.09],[.102,0,0],[0,0,-.18],{lm:8,pic:R.pic(.102,.18,menu("The Pier",["Guest check","Table 2","2 × Haddock|$48","White wine|$9","Total|$57"],{bg:"#f9f4e3",fg:"#283545",accent:"#273a44",big:1.5}),1450)});
+    k.rect("pic",[-.051,.012,.09],[.102,0,0],[0,0,-.18],{lm:8,pic:R.pic(.102,.18,menu("The Pier",["Guest check","Table 2","2 × Haddock|$48","White wine|$9","Total|$57"],{bg:"#f9f4e3",fg:"#283545",accent:"#273a44",big:1.65}),2240)});
   });
 }
 

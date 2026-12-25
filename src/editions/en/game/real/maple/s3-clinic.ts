@@ -11,7 +11,7 @@ export function clinic(k:Kit,b:Lot) {
   const {w,d,h,door:x}=b,wall={paint:b.wall,base:.52,brackets:false}, WHITE=hex(P.white);
   const signs={text:b.name!,fg:P.pine,bg:P.white,edge:P.green,art:"cross" as const,font:"serif" as const};
   const up=(u:number)=>sash(u,4.035,1.22,1.734,6);
-  front(k,w,h,[panes(x,0,2,2.7,2,1,P.green,true,true),
+  front(k,w,h,[panes(x,0,2,2.7,2,1,P.green,true,"clinic"),
     ...[2.2,8.8].map(u=>panes(u,.8,2.4,1.7,2,1,P.white,true)),...[2.2,x,8.8].map(up)],wall);
   board(k,x,2.933,5.963,.675,signs,.07);
   for(const t of [3.978,7.022]) wallLamp(k,t,2.64,true);

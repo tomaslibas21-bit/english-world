@@ -77,8 +77,8 @@ function controls(k:Kit,number:number) {
 
 export function gas(k:Kit,b:Lot) {
   const {w,d,h,door:x}=b,wall={paint:"#eee5d2",base:.32,brackets:false};
-  front(k,w,h,[panes(3.2,.4,4.4,2.3,3,2,P.white,true),
-    panes(x,0,2,2.75,2,1,P.ink,true,true),panes(11,.4,4.4,2.3,3,2,P.white,true)],wall);
+  front(k,w,h,[panes(3.2,.4,4.4,2.3,3,2,P.white,"store"),
+    panes(x,0,2,2.75,2,1,P.ink,true,"gas"),panes(11,.4,4.4,2.3,3,2,P.white,"store")],wall);
   sign(k,x,3.112,4.06,.689,b.name!,red,P.white);
   for(const t of [5.711,8.314]) wallLamp(k,t,2.61,true);
   for(const t of [.252,13.748]) pipe(k,t,h-.31,hex(P.white));

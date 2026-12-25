@@ -107,7 +107,7 @@ const cars=[
   ["Midsize","Blue","C2","$55","#305b85"],["SUV","Black","D1","$75","#272d35"],["Minivan","White","D3","$85","#fffdf1"]
 ];
 
-/** A pocket guide to the lot. The wall chart is a bigger copy. */
+/** The daily rates beside the contract. */
 export const rates:Draw=(g,w,h)=>{
   g.fillStyle=cream;g.fillRect(0,0,w,h);g.fillStyle=ink;g.fillRect(0,0,w,h*.153);
   g.textAlign="center";g.textBaseline="middle";g.fillStyle=cream;
@@ -144,7 +144,7 @@ export const agreement:Draw=(g,w,h)=>{
     g.fillStyle="#c7c7b9";g.fillRect(.053*w,(y+.035)*h,w*.894,.003*h);
     text(a,.056,y,.319,.033);text(b,.404,y,.54,.035,blue);
   }
-  text("Initial here",.058,.782,.36,.035,red);text("Signature",.503,.782,.4,.035,red);
+  text("Initial here",.058,.782,.36,.035,red);text("Coverage signature",.491,.782,.462,.035,red);
   text("Driver’s signature",.058,.916,.53,.037,red);
   g.fillStyle=ink;for(const [x,y,b] of [[.055,.858,.34],[.5,.858,.442],[.055,.983,.887]])g.fillRect(w*x,h*y,w*b,h*.005);
 };
@@ -209,16 +209,98 @@ export const drive=(north:boolean):Draw=>(g,w,h)=>{
 };
 
 export const card=(license:boolean):Draw=>(g,w,h)=>{
-  g.fillStyle=license?"#e8e7d4":"#203f5b";g.fillRect(0,0,w,h);
-  g.fillStyle=license?ink:cream;g.textAlign="left";g.textBaseline="middle";
-  fit(g,license?"Driver’s license":"Credit card",w*.056,h*.165,w*.89,h*.195,SANS,"700");
+  g.save();g.scale(w/240,h/150);
+  const rect=(c:string,x:number,y:number,a:number,b:number)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};
+  const oval=(c:string,x:number,y:number,a:number,b:number)=>{
+    g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fillStyle=c;g.fill();
+  };
+  g.textAlign="left";g.textBaseline="middle";
   if(license){
-    g.fillStyle="#aac7cd";g.fillRect(w*.059,h*.305,w*.305,h*.602);
-    g.fillStyle="#597682";g.beginPath();g.arc(w*.214,h*.518,h*.13,0,7);g.fill();
-    g.beginPath();g.ellipse(w*.214,h*.88,w*.133,h*.205,0,Math.PI,2*Math.PI);g.fill();
-    for(let i=0;i<4;i++)g.fillRect(w*.417,h*(.41+i*.125),w*(.344+(i%2)*.154),h*.05);
-  } else {
-    g.fillStyle="#d8b576";g.fillRect(w*.076,h*.319,w*.201,h*.222);
-    for(let j=0;j<4;j++)for(let i=0;i<4;i++)g.fillRect(w*(.082+j*.226+i*.043),h*.753,w*.023,h*.053);
+    rect("#e7e5d6",0,0,240,150);rect(blue,0,0,240,36);
+    g.fillStyle=cream;fit(g,"Driver’s license",13,19,213,24,SANS,"700");
+    rect("#a9c2c7",12,46,74,93);oval("#564333",49,86,26,34);
+    oval("#e5b28a",49,84,20,24);oval("#564333",48,65,21,9);
+    oval("#352d23",41,83,2,2);oval("#352d23",57,83,2,2);
+    rect("#955339",44,95,10,2);rect("#deac83",41,104,16,15);
+    oval("#314958",49,137,37,23);rect("#e7e5d6",0,139,92,12);
+    g.fillStyle=ink;fit(g,"SAMPLE",97,65,132,22,SANS,"800");
+    fit(g,"Passenger car",97,91,129,16,SANS,"600");
+    for(let i=0;i<32;i++)rect("#4c6069",98+i*4,111,1+i%3,19);
+  }else{
+    const marine=g.createLinearGradient(0,0,240,150);
+    marine.addColorStop(0,"#193349");marine.addColorStop(1,"#396874");
+    g.fillStyle=marine;g.fillRect(0,0,240,150);
+    for(let i=0;i<7;i++){
+      g.beginPath();g.strokeStyle="#699092";g.lineWidth=1.5;
+      g.moveTo(0,50+5*i);g.bezierCurveTo(133,105+5*i,159,-2+5*i,240,65+5*i);g.stroke();
+    }
+    g.fillStyle=cream;fit(g,"Harbor Bank",14,23,145,22,SERIF,"bold");
+    fit(g,"CREDIT",174,22,55,14,SANS,"bold");
+    rect("#d8b576",18,51,43,35);
+    for(const x of [30,48])rect("#92733e",x,51,2,35);
+    for(const y of [62,73]){rect("#92733e",18,y,13,2);rect("#92733e",48,y,13,2)}
+    g.fillStyle=cream;fit(g,"••••  ••••  ••••  0124",16,117,209,21,"monospace","bold");
   }
+  g.restore();
+};
+
+// A route near the harbor. Each demo unit is on a different section of the road.
+export function route(i:number):Draw {
+  return (g,w,h)=>{
+    g.save();g.scale(w/240,h/140);
+    g.fillStyle="#7da6b6";g.fillRect(0,0,240,140);
+    g.save();g.translate(120,76);g.rotate([-.28,.14,.56][i]);
+    g.beginPath();g.moveTo(-210,-210);g.lineTo(114,-210);
+    for(let j=-16;j<=16;j++)g.lineTo(68+Math.sin(j*.52+i)*22+Math.cos(j*2.7)*6,j*14);
+    g.lineTo(-210,210);g.closePath();g.clip();g.fillStyle="#eacfa5";g.fillRect(-210,-210,420,420);
+    g.fillStyle="#a5bb8c";g.fillRect(-175,-42+i*19,113,87);g.fillRect(21,-167,120,112);
+    g.strokeStyle="#fff6d8";g.lineWidth=4;
+    for(let j=-6;j<=6;j++){
+      g.beginPath();g.moveTo(-154,j*34);g.lineTo(105,j*34-29);
+      g.moveTo(j*43,-152);g.lineTo(j*43,180);g.stroke();
+    }
+    g.beginPath();g.moveTo(-31,92);g.lineTo(0,18);g.lineTo(0,-24);g.lineTo(i===1?-31:28,-57);g.lineTo(14,-163);
+    g.lineJoin="round";g.lineWidth=15;g.stroke();g.strokeStyle="#275692";g.lineWidth=9;g.stroke();
+    g.beginPath();g.moveTo(0,-6);g.lineTo(14,32);g.lineTo(0,24);g.lineTo(-14,32);g.closePath();
+    g.strokeStyle="#fff7eb";g.lineWidth=4;g.stroke();g.fillStyle=red;g.fill();g.restore();
+    g.fillStyle=ink;g.fillRect(0,0,240,33);g.fillStyle=cream;g.textAlign="left";g.textBaseline="middle";
+    fit(g,["↰   Main Street","↑   Town Pier","↱   Route 1"][i],10,17,220,23,SANS,"700");
+    g.restore();
+  };
+}
+
+// The rows correspond to the hooks behind the agent. The map faces the bay door.
+export const parking:Draw=(g,w,h)=>{
+  g.fillStyle=cream;g.fillRect(0,0,w,h);
+  g.fillStyle=ink;g.fillRect(0,0,w,h*.155);
+  g.fillStyle=cream;g.textAlign="center";g.textBaseline="middle";
+  fit(g,"Find your car",w*.5,h*.084,w*.93,h*.099,SERIF,"bold");
+  for(let j=0;j<4;j++){
+    const y=h*(.239+j*.168);
+    for(let i=0;i<8;i++){
+      const code="ABCD"[j]+(i+1),x=w*(.123+.108*i),car=cars.find(c=>c[2]===code);
+      g.fillStyle=car?code==="B4"?red:ink:"#ddd6c1";
+      g.fillRect(x-w*.05,y-h*.052,w*.1,h*.104);
+      g.fillStyle=car?cream:ink;
+      fit(g,code,x,y,w*.086,h*.044,SANS,"700");
+    }
+    g.fillStyle="#a79877";for(let i=0;i<14;i++)g.fillRect(w*(.071+.062*i),y+h*.082,w*.033,h*.005);
+  }
+  g.fillStyle=red;fit(g,"←  Lot outside on the left",w*.5,h*.9,w*.84,h*.054,SANS,"700");
+  g.strokeStyle=ink;g.lineWidth=.004*w;g.strokeRect(.021*w,.171*h,.958*w,.81*h);
+};
+export const returns:Draw=(g,w,h)=>{
+  g.fillStyle="#284838";g.fillRect(0,0,w,h);
+  g.fillStyle=cream;g.textAlign="center";g.textBaseline="middle";
+  fit(g,"Car returns",w*.5,h*.094,w*.88,h*.093,SERIF,"bold");
+  g.strokeStyle="#cbac72";g.lineWidth=w*.004;g.strokeRect(.028*w,.024*h,.944*w,.952*h);
+  const items=[["01   Fill the tank","Gas station on this street","Skip if you prepaid"],
+    ["02   Check the car","Take all personal items","Show us any scratches"],
+    ["03   Bring in the keys","Return to this office","or ask about airport drop-off"]];
+  items.forEach((lines,i)=>{
+    const y=h*(.182+i*.254);
+    g.fillStyle="#c8aa73";g.fillRect(.088*w,y,w*.823,h*.003);
+    g.fillStyle="#efd095";fit(g,lines[0],w*.5,y+h*.061,w*.861,h*.055,SANS,"700");
+    g.fillStyle=cream;for(let j=1;j<=2;j++)fit(g,lines[j],w*.5,y+h*(.081+.058*j),w*.827,h*.042,SANS,"600");
+  });
 };

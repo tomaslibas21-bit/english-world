@@ -6,6 +6,7 @@ import { SIGNS } from "@/game/real/town/parts";
 import { boxes, roller, sacks, suitcase } from "@/game/real/town/lived";
 import { PAINT as P, chimney, door, front, sign, wallLamp } from "./house";
 import { clock, drain, sharedGable, stringCourse, windowBay } from "./s4-masonry";
+import { lobby } from "./s8-lobby";
 
 const pine=hex("#1b3932"), brass=hex("#b18a51"),white=hex(P.white);
 const rail=(k:Kit,p:V3[],d:number)=>k.tube("poste",p,d,7,{tint:pine,lm:3});
@@ -77,12 +78,10 @@ function canopy(k:Kit,t:number,track:string) {
 function entry(k:Kit) {
   // A pair of doors with sidelights fills the station's five metre opening.
   k.at(17,0,0,0,()=>{
-    const start=k.pieces.length;
-    door(0,2.548,3.138,P.green,true).fit!(k);
-    // Reflect the street in the doors until the ticket hall has its own English view.
-    for(const p of k.pieces.slice(start)) if(p.mat==="glass") p.o.tint=[0,0,0];
+    door(0,2.548,3.138,P.green,"clear").fit!(k);
+    lobby(k,"station",5,3.138);
     for(const s of [-1,1]) {
-      k.at(s*1.95,.646,0,0,()=>windowBay(0,0,1.101,2.31).fit!(k));
+      k.at(s*1.95,.646,0,0,()=>windowBay(0,0,1.101,2.31,P.white,3,4,"clear").fit!(k));
       k.box("granite",s*1.924,0,-.038,1.154,.553,.267,{lm:5});
       k.box("trim",s*1.346,0,.027,.161,3.213,.246,{tint:white,lm:4,skip:"ntb"});
     }
@@ -121,7 +120,19 @@ export function station(k:Kit,b:Lot) {
     k.box("trim",5.86,5.772,.136,11.744,.139,.286,{lm:4,tint:white,skip:"n"});
   });
   entry(k);
-  k.at(0,0,-d,-Math.PI/2,()=>front(k,d,6,[3,7.99,13].map(x=>windowBay(x,1.18,1.52,2.24)),wall));
+  k.at(0,0,-d,-Math.PI/2,()=>{
+    front(k,d,6,[3,7.99,13].map(x=>windowBay(x,1.18,1.52,2.24)),wall);
+    stringCourse(k,d,5.484,.117,.101);
+    // Paired timber vents high on the street gable.
+    for(const x of [7.28,8.72]) {
+      k.box("louver",x,6.53,.042,1.023,1.412,.097,{tint:pine,lm:3,skip:"n"});
+      for(const s of [-1,1]) {
+        k.box("trim",x+s*.559,6.501,.044,.096,1.469,.115,{tint:white,lm:3,skip:"n"});
+        k.box("hammered",x,7.187+s*.757,.073,1.371,.136,.181,{lm:3,skip:"n"});
+      }
+    }
+    drain(k,15.48,5.77);
+  });
   // The neighbouring house meets the last ten metres of the west wall.
   k.at(w,0,0,Math.PI/2,()=>front(k,d,6,[windowBay(13,1.18,1.52,2.24)],{...wall,base:0,eaves:false}));
   k.at(w,0,-d,Math.PI,()=>{
@@ -136,6 +147,9 @@ export function station(k:Kit,b:Lot) {
     k.box("hammered",13.2,0,.75,8.2,.42,1.5,{lm:5,bevel:.025});
     k.at(0,.42,0,0,()=>{sacks(k,13.3,.7,.1,4,hex("#cfc6b0"),6);boxes(k,16.7,.5,21,4)});
     sign(k,13.2,3.35,3.6,.549,"Baggage & Freight",P.pine,P.cream);
+    for(const x of [.518,18.48,33.42]) drain(k,x,5.786);
+    stringCourse(k,w,4.538,.112,.128);
+    for(const x of [11,15.4]) wallLamp(k,x,4.142);
     wallLamp(k,28.92,2.359,true);
   });
   sharedGable(k,w,d,6,3.84);

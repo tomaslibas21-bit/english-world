@@ -10,6 +10,7 @@ import { prune } from "../green/trees";
 import { pond } from "./s5-pond";
 import { wells } from "./s5-walks";
 import { borders, copse } from "./s5-borders";
+import { verges } from "./s8-verge";
 import { treeAt } from "./planting";
 import { sprigs } from "./twigs";
 
@@ -101,6 +102,7 @@ export function inAutumn(sites:Nursery):Nursery {
     park(groups);
     borders(groups,pc);
     copse(groups,pc);
+    verges(groups,pc);
     pond(groups,pc);
     for(const [name,q] of groups) {
       if(!q.big) continue;

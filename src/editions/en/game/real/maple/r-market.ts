@@ -13,8 +13,13 @@ export function hanging(R: RoomSet, x: number, y: number, z: number, w: number, 
     g.strokeStyle = "#d4b37a"; g.lineWidth = H * .014;
     g.strokeRect(.055*H,.055*H,W-.11*H,H*.89);
     g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = ivory;
-    fit(g,a,W/2,H*(b ? .334 : .55),W*.876,H*(b ? .36 : .6),SERIF,"700");
-    if (b) fit(g,b,W/2,H*.706,W*.90,H*.378,SERIF,"700");
+    if (b) {
+      g.fillStyle="#dfbd80";
+      fit(g,a.toUpperCase(),W/2,H*.265,W*.52,H*.197,SANS,"800");
+      for(const x of [.1,.715]) g.fillRect(x*W,H*.246,W*.185,H*.012);
+      g.fillStyle=ivory;
+      fit(g,b.replace("  "," · "),W/2,H*.647,W*.877,H*.34,SERIF,"700");
+    } else fit(g,a,W/2,H*.533,W*.876,H*.58,SERIF,"700");
   },330,title);
   k.at(x,y,z,turn,()=>{
     k.box("lacquer",0,-h/2-.016,0,w+.032,h+.032,.055,{ tint:C.fir, lm:8, bevel:.006, skip:"" });

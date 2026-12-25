@@ -6,7 +6,8 @@ import { harborPainting } from "../maple/in-coast";
 import { coastChart } from "../maple/in-art";
 import { hydrangeas, pumpkin } from "../maple/in-garden";
 import { mapleSyrup } from "../maple/in-food";
-import { townGuide, headland, pierStudy, jazz, photoWalk, busSchedule, waterfront, buoyRail, tourSlate, localHours, mapleBoughs, cameraBody } from "../maple/r-visitor-center";
+import { terminal } from "../maple/r2-lettering";
+import { wireless, fareCard, townGuide, headland, pierStudy, jazz, photoWalk, busSchedule, waterfront, buoyRail, tourSlate, localHours, mapleBoughs, cameraBody } from "../maple/r-visitor-center";
 import { BRASS, IRON, WHITE, basket, bench, cup, drumTable, framed, garrafon, pot, rattanChair, stool } from "@/game/real/rooms/furniture";
 import { books } from "@/game/real/rooms/goods";
 import { fern } from "@/game/real/rooms/greens";
@@ -22,7 +23,7 @@ import { grime, grimeOn, grimeUnder, stands } from "@/game/real/rooms/grime";
 
 const OAK = C.oak, SEA = hex("#526953"), SE = "#344d42", CORAL = C.madder, SAND = C.cream, STONE = C.putty, BRONZE = hex("#3e3529"), LINEN = C.cream, SUN = hex("#c7924a");
 const TEAK2 = hex("#895939");
-const P = Math.PI, INK = hex("#293d32");
+const P = Math.PI, INK = hex("#112b26");
 const prints = () => [headland(), pierStudy(true), coastChart(), pierStudy(false), harborPainting("Maple Harbor",44), townGuide];
 const guides = ["The Lighthouse","Harbor Tours","Whale Watching","Town Beach","Art Museum","Photo Walk","Bus Schedule"];
 function cover(i: number):Draw {
@@ -40,22 +41,22 @@ const people: Spot[] = [
 ];
 
 export const visitor: RoomSpec = {
-  id: "visitor-center", face: "s", h: 4.3, views: { front: 22, left: 24, right: 18 }, people, day: 8, exposure: 4.6, outside: 1.55, deep: 0, polish: 0.75, park: { left: 6, right: 6 },
+  id: "visitor-center", face: "s", h: 4.3, views: { front: 22, left: 24, right: 18 }, people, day: 8, exposure: 4.08, outside: 1.18, deep: -.06, polish: 0.6, park: { left: 6, right: 6 },
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: C.chalk, leaf: SEA, h: 2.7, mat: C.fir });
     // ---- the shell
-    const W = { front: [{ x: 0.7, y: 0.75, w: 3.9, h: 2.5 }, { x: 9.4, y: 0.75, w: 3.9, h: 2.5 }], left: [{ x: 5.7, y: 0.75, w: 2.3, h: 2.5 }, { x: 9.0, y: 0.75, w: 2.1, h: 2.5 }], right: [{ x: 1.9, y: 0.75, w: 2.7, h: 2.5 }] }, WB = C.chalk, GB=hex("#788471");
+    const W = { front: [{ x: 0.7, y: 0.75, w: 3.9, h: 2.5 }, { x: 9.4, y: 0.75, w: 3.9, h: 2.5 }], left: [{ x: 5.7, y: 0.75, w: 2.3, h: 2.5 }, { x: 9.0, y: 0.75, w: 2.1, h: 2.5 }], right: [{ x: 1.9, y: 0.75, w: 2.7, h: 2.5 }] }, WB = hex("#e0d9c7"), GB=hex("#5e7466");
     const L = { mat: "listones", tint: WB, skirt: { h: 0.13, tint: SEA, mat: "painted" }, dado: { h: 1.25, tint: GB, mat: "beadboard", rail: SEA } }, DRIFT=hex("#997458");
     wall(R, "back", [], L); wall(R, "left", W.left, L); wall(R, "right", W.right, L); wall(R, "front", [inn, ...W.front], L);
     for(const s of ["front","left","right"] as const) for(const q of W[s]) sash(R,s,q,{pairs:q.w>3?3:2,lights:6,sill:.14});
-    { const Q = 0.92, A = w / 2, B = d / 2; k.grid("floorboards", [[[-A, 0, B], [A, 0, B]], [[-A, 0, -B], [A, 0, -B]]], { uvs: [0, 0, 0, w * Q, d * Q, 0, d * Q, w * Q], lm: 24, noCast: true, tint: [0.59, 0.395, 0.25] }); } sandMat(k, 0, 4.35, 1.8, 0.8); 
+    { const Q = 0.92, A = w / 2, B = d / 2; k.grid("floorboards", [[[-A, 0, B], [A, 0, B]], [[-A, 0, -B], [A, 0, -B]]], { uvs: [0, 0, 0, w * Q, d * Q, 0, d * Q, w * Q], lm: 24, noCast: true, tint: [.407, .276, .168] }); } sandMat(k, 0, 4.35, 1.8, 0.8); 
     k.lathe("braid", 3.05, 0, 0.75, [[1.3,0],[1.3,.008],[0,.008]], 48, {tint:C.pine,lm:14});
     for(let i=1;i<=16;i++) k.lathe("braid",3.05,.008,.75,[[.079*i+.032,0],[.079*i,.003],[.079*i-.042,0]],40,{tint:[SEA,C.pine,C.cream,C.walnut,C.oak,C.cream][i%6],lm:7,noCast:true});
     const first=k.pieces.length;
     rattanChair(k, 2.45, 0.35, P / 2 - 0.35, { rods: C.oak, linen: LINEN, pillow: SEA }); rattanChair(k, 3.55, 1.45, -P + 0.45, { rods: C.oak, linen: LINEN, pillow: C.cream });
     for (const q of k.pieces.slice(first)) if(q.mat==="linen"){q.mat="tartan";q.o.tint=[.41,.63,.79];}
     drumTable(k, 3.45, 0.35, 0.34, 0.4, { mat: "boards", tint: OAK }); papers(k, 3.4, 0.4, 0.4, 0.7, 3, { w: 0.3, h: 0.21, pic: R.pic(0.3, 0.21, townGuide, 1470, "smallmap") }); cup(k, 3.6, 0.4, 0.2, SEA, { fill: [0.62, 0.38, 0.2], turn: 1 }); R.solids.push([2.05, -0.05, 2.85, 0.75], [3.15, 1.05, 3.95, 1.85], [3.1, 0.0, 3.8, 0.7]);
-    ceiling(R, { tint: [1.12, 1.03, 0.92], mat: "listones", lm: 8 }); { const q = rng(8); for (let i = 0; i < 8; i++) { const X = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.2)) / 8, a = 0.16 + q() * 0.05, b = 0.23 + q() * 0.045; k.box("oak", X, R.h - b, 0, a, b, d, { tint: mul(DRIFT, 0.78 + q() * 0.4), lm: 9, bevel: 0.014, skip: "tns", rot: true, off: [q() * 9, q() * 9] });
+    ceiling(R, { tint: [.93, .896, .79], mat: "listones", lm: 8 }); { const q = rng(8); for (let i = 0; i < 8; i++) { const X = -w / 2 + (w * (i + 0.5 + (q() - 0.5) * 0.2)) / 8, a = 0.16 + q() * 0.05, b = 0.23 + q() * 0.045; k.box("oak", X, R.h - b, 0, a, b, d, { tint: mul(DRIFT, 0.78 + q() * 0.4), lm: 9, bevel: 0.014, skip: "tns", rot: true, off: [q() * 9, q() * 9] });
     } }
     canoe(R, 0.12, 3.38, 0.2, 3.8);
     // Three views of the coast above the file drawers.
@@ -161,15 +162,21 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   k.tube("oak",[[.397,T+.0045,-2.99],[.3966,T+.0045,-2.981]],.0033,7,{tint:C.pine,lm:1});
   k.tube("steel",[[.3966,T+.0045,-2.981],[.3963,T+.0045,-2.976]],.0014,6,{tint:C.iron,lm:1});
   papers(k,.59,T,-3.36,-.09,4,{w:.20,h:.26,pic:R.pic(.2,.26,busSchedule,1450,"bus")});
-  register(R, -1.5, T, -3.45, P, { lines: ["Visitor Center", "2 × Postcard|2", "1 × Free Map|0", "1 × Day Pass|5"] }); receipts(R, -1.1, T, -3.6, P); cardReader(k, -1.12, T, -2.98, 0.2); k.at(.70,T,-2.945,-.135,()=>{
+  register(R, -1.5, T, -3.45, P, { lines: ["Visitor Center", "2 × Postcard|2", "1 × Free Map|0", "1 × Day Pass|5"] }); receipts(R, -1.1, T, -3.6, P); terminal(R,"$7.00",()=>cardReader(k, -1.12, T, -2.98, 0.2)); k.at(.70,T,-2.945,-.135,()=>{
     k.box("oak",0,0,0,.24,.055,.095,{tint:C.walnut,lm:6,bevel:.005});
     for(let i=0;i<2;i++) {
-      const t=i?"Week Pass   $20":"Day Pass   $5", bg=i?"#984a32":SE;
       k.box("paper",0,.055+i*.067,-.022,.216,.067,.03,{tint:STONE,lm:5});
-      k.rect("pic",[-.108,.0554+i*.067,-.0064],[.216,0,0],[0,.066,0],{pic:R.pic(.216,.066,plaque(t,bg,"#ffefd2",{border:null,size:.54,worn:0}),1170),lm:7,noCast:true});
+      k.rect("pic",[-.108,.0554+i*.067,-.0064],[.216,0,0],[0,.066,0],{pic:R.pic(.216,.066,fareCard(i===1),1570),lm:7,noCast:true});
     }
   }); handCard(R,-1.75,T,-2.92,"Free Maps",{w:.25,h:.11});
-  handCard(R,-.275,T,-3.39,"Free Wi-Fi\nharborfun",{w:.231,h:.129,bg:"#354a42",ink:"#ffefd7"});
+  k.at(-.275,T,-3.39,0,()=>{
+    const w=.231, h=.129, t=h*.96, d=h*.32;
+    const face=(s:number)=>[0,1].map((v):V3[]=>[
+      [-s*w/2,t*v,s*d*.5*(1-v)],[s*w/2,t*v,s*d*.5*(1-v)]
+    ]);
+    k.grid("pic",face(1),{pic:R.pic(w,h,wireless,1590),lm:9});
+    k.grid("linen",face(-1),{tint:[.9,.88,.82],lm:5});
+  });
    radio(k, 1.85, T, -3.6, P - 0.3, C.madder); rubberMat(k, 0.2, -4.35, 2.6, 0.62); 
   // Both ends of the binoculars have glass, with a rubber rim on the eye pieces.
   k.at(1.28,T,-3.42,.5,()=>{

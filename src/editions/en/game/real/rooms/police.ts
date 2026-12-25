@@ -1,13 +1,14 @@
 // Maple Harbor Police. The report goes under the open middle of the glass.
 import { HARBOR as C, milkPendant, sash, brassSconce } from "../maple/in-parts";
+import { imprint } from "../maple/r2-lettering";
 import { coastChart } from "../maple/in-art";
-import { flag, seal, report } from "../maple/r-police";
+import { flag, seal, propertyForm, harborCameras, carbonCopy, bulletin, terrier, billfold } from "../maple/r-police";
 import type { Spot } from "@/game/real/folk";
 import { BRASS, IRON, WHITE, WOODS, cup, floorLamp, framed, garrafon, minisplit, pot, table } from "@/game/real/rooms/furniture";
 import { books } from "@/game/real/rooms/goods";
 import { fern, fig, within } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
-import { beamSeats, chainPen, clock, deskLamp, coatStand, cubbies, files, form, glazing, keys, monitor, papers, pens, phone, program, raised, sheetSign, standFan, swivel, trays, wallScreen } from "@/game/real/rooms/office";
+import { beamSeats, chainPen, clock, deskLamp, coatStand, cubbies, files, glazing, keys, monitor, papers, pens, phone, program, raised, sheetSign, standFan, swivel, trays, wallScreen } from "@/game/real/rooms/office";
 import { ceiling, entrance, fan, floor, wall } from "@/game/real/rooms/parts";
 import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "@/game/real/rooms/set";
 import { rod, soft } from "@/game/real/rooms/shapes";
@@ -20,7 +21,7 @@ import { archive, drawer, label, punch, vigas } from "@/game/real/rooms/oficina"
 import { leaflet, noticeBoard } from "@/game/real/rooms/postal";
 import { leafShade } from "@/game/real/rooms/boughs";
 
-const WOOD = C.oak, DESK = hex("#966640"), STONE = C.chalk, NAVY = C.navy, NV = "#22344f", SAND = C.putty;
+const WOOD = C.oak, DESK = hex("#966640"), STONE = C.chalk, NAVY = hex("#2f4a61"), NV = "#22344f", SAND = C.putty;
 const P = Math.PI, INK: RGB = [.004,.01,.021];
 const people: Spot[] = [
   { who: "luis", x: -4.3, z: -3.36, rot: P, move: "sit", seat: 0.45, t: 2, wear: { top: "#1a2538", bottom: "#121926" } }, { who: "pili", x: 1.85, z: -3.72, rot: 0, move: "talkA", t: 4, wear: { top: "#1a2538", bottom: "#121926", hair: "#1f1a17", skin: "#a8734b" } }, { who: "ana", x: 1.95, z: -1.5, rot: P - 0.05, move: "talkB", t: 1, wear: { top: "#d8a65c" } },
@@ -28,18 +29,18 @@ const people: Spot[] = [
 ];
 
 export const police: RoomSpec = {
-  id: "police", face: "s", h: 4.3, views: { front: 24, left: 30, right: 26 }, sea: { right: 26 }, people, day: 8, exposure: 4.5, outside: 1.5, deep: -0.4, polish: 0.6,
+  id: "police", face: "s", h: 4.3, views: { front: 24, left: 30, right: 26 }, sea: { right: 26 }, people, day: 8, exposure: 4.5, outside: 1.32, deep: -0.29, polish: 0.51,
 
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: WOOD, leaf: WOOD, h: 2.8, mat: NAVY });
     // White sash windows above the navy boards.
     const win = (x: number, w=2.2) => ({x, y:1, w, h:2.35});
     const W = { front: [win(.65, 2.6), win(8.75, 2.6)], left: [win(1.05), win(4.6)], right: [win(1.6), win(7.35, 2.1)] };
-    const L = { mat:"plaster", tint:C.chalk, dado:{ h:.865, mat:"beadboard", tint:NAVY, rail:NAVY }, skirt:{ h:.12, tint:mul(NAVY,.78) } };
+    const L = { mat:"plaster", tint:hex("#e6e1d2"), dado:{ h:.865, mat:"beadboard", tint:NAVY, rail:NAVY }, skirt:{ h:.12, tint:mul(NAVY,.78) } };
     wall(R,"back",[],L); wall(R,"left",W.left,L); wall(R,"right",W.right,L); wall(R,"front",[inn,...W.front],L);
     for(const s of ["front","left","right"] as const) for(const q of W[s]) sash(R,s,q,{pairs:2, sill:.135});
 
-    floor(R, "floorboards", { lm:24, tint:hex("#85624b") });
+    floor(R, "linoleum", { lm:24, tint:hex("#717367") });
     for (const [i, q] of W.front.entries()) leafShade(R, "front", q, { seed: 51 + i, open: 0.42, gaps: 1.95, out: 1.1 });
     ceiling(R, { mat: "boards", tint: hex("#f1ece0"), lm: 8 }); vigas(R, 9, -d / 2, d / 2, { tint: C.walnut, w: 0.19, h: 0.25, seed: 3 }); name(k, R);
     // ---- behind the counter: the name, the plan of the town, the cabinets, what was lost
@@ -47,7 +48,7 @@ export const police: RoomSpec = {
       const X = (x: number) => x + 6;
       corkboard(R, X(.25), 2.05);
       clock(R, X(-5.18), 2.86, .252, {rim:IRON});
-      wallScreen(k, X(-2.171), 2.28, 0.98, 0.58, R.pic(0.98, 0.58, eyes, 420), { glow: [0.42, 0.45, 0.47] }); duct(k, [[X(-2.554), 2.566], [X(-2.554), 3.72], [X(-5.44), 3.72], [X(-5.44), 1.95]], { w: 0.02, tint: [0.5, 0.51, 0.5] }); duct(k, [[X(-5.62), 1.95], [X(-5.62), 3.98]], { w: 0.02, tint: [0.5, 0.51, 0.5] }); fuseBox(k, X(-5.55), 1.55, { tint: [0.52, 0.55, 0.5] }); 
+      wallScreen(k, X(-2.171), 2.28, 0.98, 0.58, R.pic(0.98, 0.58, harborCameras, 870), { glow: [0.28, 0.32, 0.35] }); duct(k, [[X(-2.554), 2.566], [X(-2.554), 3.72], [X(-5.44), 3.72], [X(-5.44), 1.95]], { w: 0.02, tint: [0.5, 0.51, 0.5] }); duct(k, [[X(-5.62), 1.95], [X(-5.62), 3.98]], { w: 0.02, tint: [0.5, 0.51, 0.5] }); fuseBox(k, X(-5.55), 1.55, { tint: [0.52, 0.55, 0.5] }); 
       notes(R, X(-3.05), 2.41, 3, 12, { notes:["Dock patrol\n10 PM","Car 2\nspare key","Found dog\nPier 4"], w:.145 });
       k.box("oak",X(4.08),0,.19,2.214,.1,.35,{tint:C.walnut,lm:6,skip:"nbt"});
       cubbies(k, X(2.95), 0.98, 4, 2, 0.56, 0.46, 0.34, { wood: WOOD, back: [0.46, 0.36, 0.26] }, lost(R)); sheetSign(R, X(4.08), 2.076, 1.5, .25, sign("Lost & Found"), "#593923", "#ffefd2", {z:.275,rim:BRASS,px:530,size:.65}); k.box("oak",X(4.08),1.951,.267,1.495,.25,.016,{tint:C.walnut,lm:8,skip:"bs"});
@@ -60,8 +61,10 @@ export const police: RoomSpec = {
       table(k, x, z, P / 2, 1.5, .62, DESK, { h: 1.04 });
       k.box("oak", x, .3, z, .424, .03, 1.41, { tint: mul(DESK,.95), lm:7, bevel:.005, skip:"" });
       for(const end of [-1,1]) k.box("oak",x,.263,z+.68*end,.426,.037,.052,{tint:DESK,lm:6,skip:"ewt"});
-      const blank = R.pic(.21,.297,form("Lost property",12,{band:NV}),840,"lost-form");
+      const blank = R.pic(.21,.297,propertyForm(false),1190,"lost-form");
+      // One stack faces the sign and the other faces the visitor opposite it.
       papers(k,x-.04,1.04,z-.4,P/2,9,{pic:blank,seed:4});
+      imprint(k.pieces[k.pieces.length-1],blank,false,true);
       papers(k,x-.012,1.04,z-.04,P/2+.06,7,{pic:blank,seed:7});
       chainPen(k,x-.164,1.04,z+.151,.52);
       pens(k,x-.20,1.04,z+.238,NAVY,8);
@@ -106,7 +109,7 @@ export const police: RoomSpec = {
 };
 /** Oak above five recessed panels. The middle of the screen stays open. */
 function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
-  const cz = -2.6, W = 5, D = 1.1, F = cz + D / 2, T = 1.08; k.box("oak", 0, T - 0.05, cz + 0.02, W + 0.12, 0.05, D + 0.1, { tint: C.pine, lm: 22, bevel: 0.01, skip: "" }); k.box("oak", 0, 0.1, cz - 0.03, W - 0.04, T - 0.15, D - 0.1, { tint: mul(NAVY, .86), lm: 7, skip: "tb" }); k.box("rubber", 0, 0, cz - 0.02, W - 0.12, 0.1, D - 0.14, { tint: [0.03, 0.028, 0.026], lm: 4, skip: "bt" });
+  const cz = -2.6, W = 5, D = 1.1, F = cz + D / 2, T = 1.08; k.box("oak", 0, T - 0.05, cz + 0.02, W + 0.12, 0.05, D + 0.1, { tint: hex("#85674c"), lm: 22, bevel: 0.01, skip: "" }); k.box("oak", 0, 0.1, cz - 0.03, W - 0.04, T - 0.15, D - 0.1, { tint: mul(NAVY, .86), lm: 7, skip: "tb" }); k.box("rubber", 0, 0, cz - 0.02, W - 0.12, 0.1, D - 0.14, { tint: [0.03, 0.028, 0.026], lm: 4, skip: "bt" });
   // (a frame of rails and posts, the panels set back between them, each with its bead: nothing lies over anything, so no dark edges in the light)
   { const N = 5, g = W / N, st = 0.1, y0 = 0.1, y1 = T - 0.05, rows: [number, number][] = [[0.2, 0.74], [0.8, 0.97]], q = { tint: NAVY, lm: 16, bevel: 0.004 }; for (const [a, b] of [[y0, 0.2], [0.74, 0.8], [0.97, y1]]) k.box("lacquer", 0, a, F - 0.03, W - 0.02, b - a, 0.03, { ...q, skip: "n" }); for (let i = 0; i <= N; i++) { const x = Math.max(-W / 2 + 0.01 + st / 2, Math.min(W / 2 - 0.01 - st / 2, -W / 2 + i * g)); for (const [a, b] of rows) k.box("lacquer", x, a, F - 0.03, st, b - a, 0.03, { ...q, skip: "ntb", rot: true }); }
     for (let i = 0; i < N; i++) for (const [a, b] of rows) { const x0 = -W / 2 + i * g + (i ? st / 2 : 0.01 + st), x1 = -W / 2 + (i + 1) * g - (i < N - 1 ? st / 2 : 0.01 + st), z = F - 0.032, e = 0.022, h = b - a, w = x1 - x0; k.rect("lacquer", [x0 + e, a + e, z], [w - 2 * e, 0, 0], [0, h - 2 * e, 0], { tint: mul(NAVY, 1.06), lm: 16 }); for (const [A, B, C, D] of [[[x0, a, z + 0.022], [x1, a, z + 0.022], [x0 + e, a + e, z], [x1 - e, a + e, z]], [[x0 + e, b - e, z], [x1 - e, b - e, z], [x0, b, z + 0.022], [x1, b, z + 0.022]], [[x0, a, z + 0.022], [x0 + e, a + e, z], [x0, b, z + 0.022], [x0 + e, b - e, z]], [[x1 - e, a + e, z], [x1, a, z + 0.022], [x1 - e, b - e, z], [x1, b, z + 0.022]]] as [V3, V3, V3, V3][]) k.grid("lacquer", [[A, B], [C, D]], { tint: mul(NAVY, 0.94), lm: 14 }); } }
@@ -123,14 +126,14 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
     k.box("leather",0,.018,0,.129,.009,.097,{tint:hex("#79462d"),bevel:.004,lm:8});
     k.box("leather",-.061,.009,0,.009,.01,.095,{tint:hex("#6b3b22"),lm:4});
   });
-  const slip = R.pic(.199,.091,plaque("Case number: 4471\nMaple Harbor Police","#f1d9bf",NV,{size:.45,sub:.2,worn:0}),1350);
+  const slip = R.pic(.199,.091,carbonCopy,1870);
   papers(k,.168,T,-2.13,-.08,1,{w:.199,h:.091,pic:slip});
   receipts(R,1.3,T,-2.85,P);
   k.box("oak",-1.38,T,-2.216,.412,.016,.068,{tint:C.walnut,bevel:.003,lm:5});
   sheetSign(R,-1.38,T+.075,.39,.118,"Front Desk", NV, "#ffe8b7",{z:-2.224,rim:BRASS,px:850,size:.61});
   clipboard(R, -2, T, -2.38, 0.2, { title: "Visitors" }); // (the pad for fingerprints and its card)
   k.box("oak", 1.95, T, -2.35, 0.16, 0.014, 0.1, { tint: WOOD, lm: 5, bevel: 0.003 }); k.rect("rubber", [1.885, T + 0.0146, -2.31], [0.13, 0, 0], [0, 0, -0.08], { tint: [0.015, 0.015, 0.02], lm: 4, noCast: true }); k.at(2.16, T + 0.001, -2.36, -0.1, () => k.rect("pic", [-0.1, 0.001, 0.07], [0.2, 0, 0], [0, 0, -0.14], { lm: 9, noCast: true, pic: R.pic(0.2, 0.14, (g, a, b) => { g.fillStyle = "#f7f1e0"; g.fillRect(0, 0, a, b); g.fillStyle = NV; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Fingerprints", a / 2, b * 0.12, a * 0.6, b * 0.13, SANS, "800"); g.lineWidth = 1; g.strokeStyle = "#22344f"; for (let i = 0; i < 10; i++) { const x = a * (0.04 + (i % 5) * 0.186), y = b * (0.24 + Math.floor(i / 5) * 0.37); g.strokeRect(x, y, a * 0.17, b * 0.33); if (i < 4) for (let q = 1; q < 6; q++) { g.beginPath(); g.ellipse(x + a * 0.085, y + b * 0.17, a * 0.009 * q, b * 0.021 * q, 0.2, 0, 7); g.stroke(); } } }, 700) }));
-  const rep = R.pic(.21,.297,report,1470,"police-report");
+  const rep = R.pic(.21,.297,propertyForm(true),1470,"police-report");
   monitor(k, 0.62, T, -2.72, P + 0.35, { w: 0.44, up: 0.09, pic: R.pic(0.44, 0.255, program(6, { bar: NV, title: "Police reports" }), 380, "rep") }); keys(k, 0.46, T, -2.98, P + 0.2);
   papers(k, -.12, T, -2.227, .05, 3, { pic: rep, seed: 3 });
   k.at(.047,T,-2.235,-.25,()=>{
@@ -141,7 +144,7 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   });
   phone(k, -0.72, T, -2.9, P - 0.2); pens(k, -1.0, T, -2.6, BRASS, 5); chainPen(k, 0.42, T, -2.18, 0.4);
   monitor(k, 2.2, T, -2.76, P - 0.3, { w: 0.44, up: 0.09, pic: R.pic(0.44, 0.255, program(6, { bar: NV, title: "Police reports" }), 380, "rep") });
-  papers(k, 1.6, T, -2.66, -0.1, 4, { pic: R.pic(.21,.297,form("Lost property",12,{band:NV}),840,"lost-form"), seed: 6 });
+  papers(k, 1.6, T, -2.66, -0.1, 4, { pic: R.pic(.21,.297,propertyForm(false),1190,"lost-form"), seed: 6 });
   k.at(-1.6,T,-2.62,.05,()=>{
     k.box("rubber",0,0,0,.238,.004,.31,{tint:IRON,lm:3,skip:"bt"});
     trays(k,0,0,0,0,3,IRON);
@@ -160,7 +163,7 @@ function counter(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   cup(k, -1.28, T, -3.0, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 });
   pot(k, -2.25, -2.45, 0.075, 0.12, STONE, { y:T, mat:'gloss' }); fern(k, -2.25, T+.108, -2.45, .2, 7);
   k.lathe("brass", 1.12, T, -2.32, [[0.045, 0], [0.046, 0.008], [0.04, 0.02], [0.022, 0.038], [0.006, 0.045], [0.006, 0.055], [0, 0.056]], 18, { tint: BRASS, lm: 4 }); // (the officer's name)
-  k.box("oak", -0.45, T, -2.2, 0.3, 0.012, 0.05, { tint: WOOD, lm: 3 }); k.box("brass", -0.45, T + 0.012, -2.205, 0.28, 0.06, 0.012, { tint: BRASS, lm: 4, bevel: 0.002 }); k.rect("pic", [-0.585, T + 0.015, -2.1985], [0.27, 0, 0], [0, 0.054, 0], { pic: R.pic(0.27, 0.054, plaque("Officer Reyes", "#d9b468", "#2a2013", { border: null, size: 0.72, worn: 0 }), 1160), lm: 5, noCast: true });
+  k.box("oak", -0.45, T, -2.2, 0.3, 0.012, 0.05, { tint: WOOD, lm: 3 }); k.box("brass", -0.45, T + 0.012, -2.205, 0.28, 0.06, 0.012, { tint: BRASS, lm: 4, bevel: 0.002 }); k.rect("pic", [-0.585, T + 0.015, -2.1985], [0.27, 0, 0], [0, 0.054, 0], { pic: R.pic(0.27, 0.054, plaque("Officer Reyes", "#c8a265", "#241a13", { font:SERIF, border: "#86652f", size: 0.74, worn: .08 }), 1550), lm: 5, noCast: true });
 }
 /** Radios in their charger, a small light at each, the base with its microphone. */
 function chargers(k: Kit, x: number, y: number, z: number) { k.box("lacquer", x, y - 0.0, z, 0.3, 0.04, 0.13, { tint: IRON, lm: 4, bevel: 0.006 }); for (let i = 0; i < 4; i++) { const X = x - 0.108 + i * 0.072; if (i === 2) continue; k.box("lacquer", X, y + 0.03, z - 0.01, 0.052, 0.12, 0.034, { tint: [0.05, 0.055, 0.06], lm: 3, bevel: 0.006 }); k.tube("rubber", [[X - 0.014, y + 0.15, z - 0.01], [X - 0.014, y + 0.27, z - 0.01]], 0.005, 6, { tint: [0.03, 0.03, 0.03], lm: 1 }); k.tube("lacquer", [[X + 0.012, y + 0.15, z - 0.01], [X + 0.012, y + 0.165, z - 0.01]], 0.006, 7, { tint: [0.1, 0.1, 0.1], lm: 1 }); k.rect("glow", [X - 0.006, y + 0.022, z + 0.0655], [0.012, 0, 0], [0, 0.006, 0], { tint: i ? [0.2, 1.4, 0.4] : [1.8, 0.3, 0.1], lm: 0.3, noCast: true }); } }
@@ -168,8 +171,6 @@ function chargers(k: Kit, x: number, y: number, z: number) { k.box("lacquer", x,
 function cones(k: Kit, x: number, z: number) { for (let i = 0; i < 3; i++) { const y = i * 0.1, q = i === 2 ? 0.05 : 0; k.at(x + q * 0.3, y, z, i * 0.4, () => { k.box("rubber", 0, 0, 0, 0.36, 0.028, 0.36, { tint: [0.05, 0.05, 0.05], lm: 4, bevel: 0.006 }); k.lathe("lacquer", 0, 0.028, 0, [[0.14, 0], [0.105, 0.2]], 20, { tint: hex("#e2571e"), lm: 7 }); k.lathe("lacquer", 0, 0.228, 0, [[0.105, 0], [0.078, 0.16]], 20, { tint: [0.9, 0.9, 0.88], lm: 7 }); k.lathe("lacquer", 0, 0.388, 0, [[0.078, 0], [0.03, 0.29], [0.022, 0.3], [0.018, 0.25]], 20, { tint: hex("#e2571e"), lm: 7 }); }); } }
 /** Four hooks by the door behind the counter: keys on tags. (in a wall's frame) */
 function hooks4(k: Kit, x: number, y: number) { k.box("oak", x, y, 0.011, 0.5, 0.09, 0.022, { tint: WOOD, lm: 7, bevel: 0.005, skip: "n" }); for (let i = 0; i < 5; i++) { const X = x - 0.2 + i * 0.1; rod(k, "brass", [[X, y + 0.05, 0.02], [X, y + 0.04, 0.045], [X, y + 0.055, 0.055]], 0.004, { tint: BRASS, lm: 1, seg: 5, steps: 3 }); if (i === 3) continue; k.tube("steel", Array.from({ length: 11 }, (_, q): V3 => [X + Math.sin((q / 10) * P * 2) * 0.018, y + 0.022 + Math.cos((q / 10) * P * 2) * 0.018, 0.047]), 0.0015, 4, { tint: [0.7, 0.7, 0.7], lm: 1 }); k.box("brushed", X - 0.008, y - 0.06, 0.044, 0.014, 0.065, 0.003, { tint: [0.72, 0.7, 0.62], lm: 1, skip: "" }); k.box("lacquer", X + 0.012, y - 0.045, 0.049, 0.024, 0.045, 0.004, { tint: [NAVY, NAVY, hex("#d9a53a"), NAVY, hex("#2f6f59")][i], lm: 2, skip: "" }); } }
-/** The town's cameras on one screen: four streets by day, seen from above, grey. */
-const eyes: Draw = (g, w, h) => { const N = ["CAM 1 · Town Pier", "CAM 2 · Town Square", "CAM 3 · Main Street", "CAM 4 · Waterfront"], r = rng(21); g.fillStyle = "#0b0d0e"; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { const W = w / 2 - 3, H = h / 2 - 3, X = (i % 2) * (W + 6), Y = Math.floor(i / 2) * (H + 6); g.save(); g.translate(X, Y); g.beginPath(); g.rect(0, 0, W, H); g.clip(); const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#c9d1d2"); q.addColorStop(0.36, "#a9b2b2"); q.addColorStop(0.37, i === 3 || i === 0 ? "#6f8488" : "#8c8f8a"); q.addColorStop(1, "#7b7d79"); g.fillStyle = q; g.fillRect(0, 0, W, H); const vx = W * [0.7, 0.5, 0.42, 0.2][i]; g.fillStyle = "#5f625f"; g.beginPath(); g.moveTo(vx - W * 0.03, H * 0.37); g.lineTo(vx + W * 0.03, H * 0.37); g.lineTo(vx + W * 0.6, H); g.lineTo(vx - W * 0.5, H); g.fill(); g.strokeStyle = "#b9bcb6"; g.lineWidth = Math.max(1, W * 0.008); g.setLineDash([H * 0.07, H * 0.05]); g.beginPath(); g.moveTo(vx, H * 0.38); g.lineTo(vx + W * 0.06, H); g.stroke(); g.setLineDash([]); for (let b = 0; b < 7; b++) { const s = b % 2 ? 1 : -1, d = 0.12 + b * 0.055, x = vx + s * W * (0.06 + d * 1.1), hh = H * (0.14 + d * 0.55), ww = W * (0.07 + d * 0.3); g.fillStyle = ["#9da19b", "#b4b3aa", "#868a86", "#a7aaa6"][(b + i) % 4]; if (i === 3 && s < 0) continue; g.fillRect(s > 0 ? x : x - ww, H * (0.37 + d * 0.35) - hh, ww, hh); g.fillStyle = "#5c605e"; for (let e = 0; e < 3; e++) g.fillRect((s > 0 ? x : x - ww) + ww * (0.12 + e * 0.29), H * (0.37 + d * 0.35) - hh * 0.72, ww * 0.16, hh * 0.3); } for (let p = 0; p < 7; p++) { const x = r() * W, y = H * (0.55 + r() * 0.38), s = H * 0.05 * (y / H); g.fillStyle = r() < 0.5 ? "#2f3231" : "#e4e4de"; g.fillRect(x, y - s * 2.2, s * 0.8, s * 1.4); g.fillStyle = "#3a3c3b"; g.fillRect(x + s * 0.1, y - s * 0.9, s * 0.6, s); g.beginPath(); g.arc(x + s * 0.4, y - s * 2.6, s * 0.36, 0, 7); g.fill(); g.fillStyle = "rgba(20,22,22,.35)"; g.fillRect(x, y, s * 2.2, s * 0.25); } g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(0, 0, W, H * 0.12); g.fillStyle = "#eef2f0"; g.textAlign = "left"; g.textBaseline = "middle"; g.font = `700 ${H * 0.075}px ${SANS}`; g.fillText(N[i], W * 0.03, H * 0.065); g.textAlign = "right"; g.fillText("16:42", W * 0.97, H * 0.065); g.restore(); } };
 /** The painted name above the cork board and the lights below the beams. */
 function name(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   const [title] = sign("Maple Harbor Police · Front Desk").split(" · ");
@@ -182,21 +183,21 @@ function name(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
 function corkboard(R: Parameters<RoomSpec["build"]>[0], x: number, y: number) {
   const a=.238,b=.302;
   noticeBoard(R,x,y,3.38,1.14,C.walnut,[
-    [-1.46,.21,a,.39,form("Shift schedule",9,{band:NV})],
-    [-1.13,.19,.32,.49,leaflet("Found dog",["On the town pier","Small, brown","Ask at the desk"],{band:"#8f4834"})],
-    [-.79,.27,a,b,form("Harbor patrol",7,{band:NV})],
+    [-1.46,.21,a,.39,bulletin("Shift schedule",["Pier|6 am","Front desk|8 am","Beach|9 am","Square|2 pm","Station|4 pm","Harbor|8 pm"])],
+    [-1.13,.19,.32,.49,leaflet("Found dog",["On the town pier","Small, brown","Ask at the desk"],{band:"#8f4834",pic:terrier})],
+    [-.79,.27,a,b,bulletin("Harbor patrol",["Radio check","Dock gates","Pier lights","Fuel log"],"#40645e")],
     [-.78,-.125,a,b,leaflet("Car 2",["Friday at 9","Oil change"],{hand:true,bg:"#f6edce"})],
     [-1.405,-.29,.34,.29,leaflet("Town Hall",["Public meeting","Sept. 23 · 7 PM"],{band:"#455e62"})],
-    [-1.09,-.30,a,b,form("Call sheet",5,{band:NV})],
+    [-1.09,-.30,a,b,bulletin("Call sheet",["Town Hall|201","Records|206","Dispatch|220","Garage|225"])],
     [0,.072,1.19,.755,coastChart("Maple Harbor")],
     [-.377,-.407,.33,.15,leaflet("Pier 4",["Night watch"],{hand:true})],
     [.09,-.39,.42,.152,leaflet("Farmers’ market",["Saturdays · Town Square"],{band:"#59664b"})],
-    [.827,.214,.34,.50,leaflet("Lost a wallet?",["Call your bank","Check your cards","File a report"],{band:NV})],
-    [1.209,.271,.32,.43,form("September",12,{band:"#4e6d70"})],
-    [1.517,.321,.206,.32,form("Permits",7,{band:NV})],
-    [.84,-.299,.32,.35,form("Dock repairs",9,{band:"#545956"})],
+    [.827,.214,.34,.50,leaflet("Lost a wallet?",["Call your bank","Check your cards","File a report"],{band:NV,pic:billfold})],
+    [1.209,.271,.32,.43,bulletin("September",["School opens|Sept 3","Pier walk|Sept 8","Fall fair|Sept 14","Town Hall|Sept 23","Staff day|Sept 26"],"#4e6d70")],
+    [1.517,.321,.206,.32,bulletin("Permits",["Apply at","Town Hall","Mon – Fri","9 am – 4 pm"])],
+    [.84,-.299,.32,.35,bulletin("Dock repairs",["West Pier","Sept 9 – 12","Use east gate"],"#964635")],
     [1.218,-.244,.29,.43,leaflet("Found",["Blue backpack","Town Square"],{hand:true,bg:"#e7e7d8"})],
-    [1.506,-.118,.2,.39,form("Patrol",11,{band:NV})],
+    [1.506,-.118,.2,.39,bulletin("Patrol",["Car 1|Pier","Car 2|Main","Car 3|Bank","Car 4|Park"])],
   ]);
   sheetSign(R,x,y+.747,3.46,.314,"Community Notices","#593822","#fff1d2",{px:410,size:.73,space:.015});
 

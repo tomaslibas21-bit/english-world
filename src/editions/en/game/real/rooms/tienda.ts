@@ -18,7 +18,7 @@ import { carousel, chest, cups, goodsRow, rack, roller, waterRack, type Group } 
 import { round } from "@/game/real/rooms/shapes";
 import { HARBOR as C, sash } from "../maple/in-parts";
 import { asters, pumpkin } from "../maple/in-garden";
-import { airpot, backSigns, bakeCase, gradeGuide, head, lightClips, pumps, registerDetails, roadside, wayfinding } from "../maple/r-gas-station";
+import { airpot, backSigns, bakeCase, freezerBacks, gradeGuide, head, lightClips, pumps, registerDetails, roadside, wayfinding } from "../maple/r-gas-station";
 import { drink, frosted, snacks } from "../maple/r-gas-station-goods";
 import { cashpoint, gondola, washerFluids, waterPacks } from "../maple/r-gas-station-store";
 
@@ -37,7 +37,7 @@ export const tienda: RoomSpec = {
     const { k, w, d } = R, B=snacks(R), lamp=(p:V3,q:number)=>R.lamp(p,q);
     // The coffee machine is under a window on the left.
     const inn = entrance(R, { frame: STEEL, leaf: STEEL, h: 2.7, mat: null }), shop = [{ x: 0.5, y: 1.0, w: 4.2, h: 2.25 }, { x: 9.3, y: 1.0, w: 4.2, h: 2.25 }], side = { x: 3.2, y: 1.15, w: 2.9, h: 2.1 }, high = { x: 9.75, y: 2.72, w: 3.5, h: 0.85 },
-      coffee={x:8.26,y:1.393,w:1.452,h:1.757}, finish={mat:"beadboard",tint:C.chalk,dado:{h:.92,mat:"beadboard",tint:RED,lm:13},skirt:null};
+      coffee={x:8.26,y:1.393,w:1.452,h:1.757}, finish={mat:"paintedBrick",tint:hex("#dcdacf"),dado:{h:.92,mat:"flatPanel",tint:hex("#813a32"),lm:13},skirt:null};
     wall(R,"back",[high],finish); wall(R,"left",[side,coffee],finish);
     wall(R,"right",[],finish); wall(R,"front",[inn,...shop],finish);
     for(const q of shop) windowIn(R,"front",q,{frame:C.chalk,sillTint:STONE,sillMat:"marble",panes:[4,2],sill:.12});
@@ -47,7 +47,7 @@ export const tienda: RoomSpec = {
       const rail=(x:number,b:number)=>k.box("oak",x,.912,.014,b,.049,.028,{tint:RED,bevel:.005,lm:6,skip:"n"});
       if(s==="front") {rail(inn.x/2,inn.x);rail(len-inn.x/2,inn.x);} else rail(len/2,len);
     });
-    floor(R,"floorboards",{tint:hex("#bb9e82")}); wornMat(k,.12,4.22,-.05,[.12,.1,.085]);
+    floor(R,"linoleum",{tint:hex("#9fa49d")}); wornMat(k,.12,4.22,-.05,[.12,.1,.085]);
     steelRoof(R,[-3.75,-1.25,1.25,3.75],{tint:C.chalk,steel:hex("#d2cdc4")});
     // Cap the open ends of the corrugated steel roof.
     for(const s of [-1,1])k.rect("lacquer",[-7,R.h,s*4.999],[14,0,0],[0,.055,0],{tint:C.chalk,lm:3,flip:s===1});
@@ -64,7 +64,7 @@ export const tienda: RoomSpec = {
     function cup2(x: number, y: number, z: number) { k.lathe("linen", x, y, z, [[0.03, 0], [0.041, 0.1]], 14, { tint: CREAM, lm: 6 }); k.lathe("gloss", x, y + 0.09, z, [[0.039, 0], [0, 0.0005]], 14, { tint: hex("#3a1d10"), lm: 3 }); }
     k.lathe("lacquer", -4.6, 0, -4.5, [[0.17, 0], [0.19, 0.02], [0.2, 0.62], [0.205, 0.64], [0.18, 0.7], [0.1, 0.72], [0.09, 0.71], [0, 0.6]], 26, { tint: SEA, lm: 10 }); k.lathe("brass", -4.6, 0.62, -4.5, [[0.203, 0], [0.207, 0.008], [0.203, 0.016]], 26, { tint: BRASS, lm: 3 });
     // Painted boards and a dark oak top on the counter.
-    { const cx = -3, cz = -2.8, W = 4, D = 1, top = 1.05, F = cz + D / 2; k.box("oak", cx, top - 0.045, cz, W + 0.03, 0.045, D + 0.03, { tint: C.walnut, lm: 22, bevel: 0.012, skip: "" }); k.box("oak", cx, 0.1, cz - 0.02, W - 0.05, top - 0.145, D - 0.1, { tint: mul(OAK, 0.8), lm: 8, skip: "tb" }); k.box("rubber", cx, 0, cz, W - 0.16, 0.1, D - 0.18, { tint: BLACK, lm: 4, skip: "tb" }); k.rect("beadboard", [cx - W / 2 + 0.03, 0.1, F - 0.045], [W - 0.06, 0, 0], [0, top - 0.145, 0], { lm: 20, tint: C.cream }); for (const s of [-1, 1]) k.rect("beadboard", s < 0 ? [cx - W / 2 + 0.015, 0.1, cz - D / 2 + 0.05] : [cx + W / 2 - 0.015, 0.1, F - 0.045], [0, 0, s < 0 ? D - 0.095 : -(D - 0.095)], [0, top - 0.145, 0], { lm: 16, tint: C.cream }); k.box("brushed", cx, top - 0.085, F - 0.03, W - 0.01, 0.04, 0.03, { tint: RED, lm: 7, bevel: 0.004, skip: "n" }); k.box("brushed", cx, 0.1, F - 0.03, W - 0.01, 0.04, 0.03, { tint: RED, lm: 7, bevel: 0.004, skip: "n" });
+    { const cx = -3, cz = -2.8, W = 4, D = 1, top = 1.05, F = cz + D / 2; k.box("soapstone", cx, top - 0.045, cz, W + 0.03, 0.045, D + 0.03, { tint: hex("#626660"), lm: 22, bevel: 0.012, skip: "" }); k.box("oak", cx, 0.1, cz - 0.02, W - 0.05, top - 0.145, D - 0.1, { tint: mul(OAK, 0.8), lm: 8, skip: "tb" }); k.box("rubber", cx, 0, cz, W - 0.16, 0.1, D - 0.18, { tint: BLACK, lm: 4, skip: "tb" }); k.rect("beadboard", [cx - W / 2 + 0.03, 0.1, F - 0.045], [W - 0.06, 0, 0], [0, top - 0.145, 0], { lm: 20, tint: C.cream }); for (const s of [-1, 1]) k.rect("beadboard", s < 0 ? [cx - W / 2 + 0.015, 0.1, cz - D / 2 + 0.05] : [cx + W / 2 - 0.015, 0.1, F - 0.045], [0, 0, s < 0 ? D - 0.095 : -(D - 0.095)], [0, top - 0.145, 0], { lm: 16, tint: C.cream }); k.box("brushed", cx, top - 0.085, F - 0.03, W - 0.01, 0.04, 0.03, { tint: RED, lm: 7, bevel: 0.004, skip: "n" }); k.box("brushed", cx, 0.1, F - 0.03, W - 0.01, 0.04, 0.03, { tint: RED, lm: 7, bevel: 0.004, skip: "n" });
       k.box("brushed", cx, 0.44, F - 0.03, 2.3, 0.36, 0.022, { tint: OAK, lm: 7, bevel: 0.004, skip: "n" }); k.rect("pic", [cx - 1.13, 0.452, F - 0.0175], [2.26, 0, 0], [0, 0.336, 0], { lm: 14, noCast: true, pic: R.pic(2.26, 0.336, pumps, 620) });
       register(R,-2.2,top,-2.82,P,{tint:BRONZE,lines:["Gas & Go","Pump 3|40.00","Coffee|1.99","Total|41.99"]});
       registerDetails(R,top);
@@ -87,7 +87,7 @@ export const tienda: RoomSpec = {
     // The black backing closes the seams between the cooler doors.
     k.box("lacquer",4.5,0,-4.66,3.407,2.03,.018,{tint:CASE,lm:5});
     // ---- shelves to walk round
-    for (const [n, z] of [[0, 0], [1, 2.8]] as [number, number][]) gondola(R, 2, z, 0, 3.94, 0.78, n ? 1.0 : 1.58, { wood: GREY, mat: "lacquer", levels: n ? [0.13, 0.45, 0.72] : [0.12, 0.42, 0.73, 1.0], head: n ? undefined : [head("Potato Chips   $1.99"), head("Pantry")], headTint: RED, shelf: [0.62, 0.60, 0.56] }, (s, j, y, x0, x1, zf, hi) => { const q = (n ? 0 : 2) + s; if (q === 2) { // (what one sees from the door: crisps and nuts, jars, coffee and sweets in their cartons, large bags below)
+    for (const [n, z] of [[0, 0], [1, 2.8]] as [number, number][]) gondola(R, 2, z, 0, 3.94, 0.78, n ? 1.0 : 1.58, { wood: GREY, mat: "lacquer", levels: n ? [0.13, 0.45, 0.72] : [0.12, 0.42, 0.73, 1.0], head: n ? undefined : [head("Potato Chips   $1.99","#284637"), head("Pantry")], headTint: RED, shelf: [0.62, 0.60, 0.56] }, (s, j, y, x0, x1, zf, hi) => { const q = (n ? 0 : 2) + s; if (q === 2) { // (what one sees from the door: crisps and nuts, jars, coffee and sweets in their cartons, large bags below)
         const X = (t: number) => x0 + (x1 - x0) * t; if (j === 3) { bagRow(k, [B.crisps[2], B.nuts[0], B.crisps[0], B.nuts[4], B.crisps[3], B.crisps[4], B.crisps[6], B.nuts[1]], x0, X(0.56), y, zf, { seed: 4, each: 2, gone: 0.03, s: 1.2 }); bagRow(k, [B.nuts[2], B.crisps[1], B.crisps[9], B.nuts[5], B.crisps[8], B.crisps[11]], X(0.57), x1, y, zf, { seed: 9, each: 3, gone: 0.1, s: 1.2 }); }
         else if (j === 2) jarRow(k, B.jars, x0, x1, y, zf, { seed: 5, each: 3, hi }); else if (j === 1) { bagRow(k, B.paper, x0, X(0.36), y, zf, { seed: 2, each: 2, gone: 0.05 }); for (let i = 0; i < 5; i++) { const b = B.bars[i], a = X(0.415) + i * 0.27; barsOf(k, b, a, y, zf - 0.095, (i % 3 - 1) * 0.03, { seed: i + 2, left: [0.95, 0.6, 0.85, 0.35, 0.9][i] }); k.with({ pc: true }, () => barsOf(k, B.bars[(i + 2) % 6], a + 0.01, y, zf - 0.275, 0.02, { seed: i + 9, tall: true })); } for (const [i, a] of [0.87, 0.915, 0.958].entries()) tied(k, B.sweets[i], X(a), y, zf - 0.07 - (i % 2) * 0.05, 1.2, [RED, SEA, GOLD][i], i + 1); }
         else { bagRow(k, [B.crisps[10], B.crisps[7], B.crisps[5], B.crisps[0]], x0, X(0.42), y, zf, { seed: 6, each: 3, s: 1.14 }); goodsRow(k,PACK,X(.44),x1,y,zf,{seed:21,deep:2,high:hi}); } return; }
@@ -101,15 +101,18 @@ export const tienda: RoomSpec = {
     for (const [i, x, z, s] of [[0, 2.55, 2.66, 1.3], [3, 2.7, 2.72, 1.3], [1, 2.86, 2.65, 1.35], [2, 3.0, 2.74, 1.3]]) jarOf(k, B.jars[i], x, 1.007, z, i * 0.7, s); 
     for(let i=0;i<8;i++) drink(R,i<4?4:6,3.166+i*.097,1.007,2.837,.036,.237,false);
     // The freezers, bottled water, red chip stand and window displays.
-    chest(R, -5.6, 0.6, 0, 1.48, 0.78, 0.86, { glass: true, trim: SEA, front: (c, a, b) => { c.fillStyle = "#f3cdb8"; c.fillRect(0, 0, a, b); for (let i = 0; i < 5; i++) { const x = a * (0.1 + i * 0.2), t = ["#d9527a", "#f0c25a", "#6fae9f", "#8a5a3a", "#e2734a"][i]; c.fillStyle = t; c.beginPath(); c.roundRect(x - b * 0.12, b * 0.1, b * 0.24, b * 0.4, b * 0.12); c.fill(); c.fillStyle = "#e9cf9c"; c.fillRect(x - b * 0.025, b * 0.5, b * 0.05, b * 0.14); } c.fillStyle = "#7a2f3a"; c.textAlign = "center"; c.textBaseline = "middle"; fit(c, "Ice Cream & Pops", a / 2, b * 0.82, a * 0.7, b * 0.26, SCRIPT); }, fw: 1.3 }); chest(R, -2.7, 2.2, 0, 1.42, 0.82, 0.92, { trim: SEA, front: ice, fw: 1.2 }); { const fx = R.pic(1.3, 0.7, frosted, 420); k.rect("pic-gloss", [-3.35, 0.9268, 2.55], [1.3, 0, 0], [0, 0, -0.7], { pic: fx, lm: 9 }); for (const x of [-3.35, -2.69, -2.05]) k.box("brushed", x, 0.9235, 2.2, 0.026, 0.014, 0.72, { tint: STEEL, lm: 4, skip: "b" }); k.box("rubber", -2.58, 0.931, 2.2, 0.03, 0.02, 0.2, { tint: BLACK, lm: 2 }); } waterRack(k, -6.3, 3.05, 0, 0.98); 
-    const sweets = R.pic(0.94, 0.176, head("Snacks"), 420); k.at(-3, 0, 0.3, 0, () => { for (const s of [0, 1]) k.at(0, 0, 0, s * P, () => { rack(k, 0, 0.116, 0, 0.98, 1.0, 0.23, 3, { wood: RED, mat: "beadboard" }, (j, y, z, x0, x1) => { bagRow(k, [[B.crisps[0], B.crisps[1], B.nuts[0], B.crisps[2], B.crisps[4]], [B.crisps[3], B.crisps[7], B.nuts[3], B.crisps[9], B.crisps[6]], [B.crisps[8], B.nuts[4], B.crisps[5], B.crisps[10], B.crisps[11]]][(j + s) % 3], x0, x1, y, z + 0.034, { seed: j * 3 + s + 2, each: 1, deep: j ? 1 : 2, gone: 0, s: [1.1, 1.09, 1.12][j] }); }); k.rect("pic", [-0.47, 1.012, 0.0225], [0.94, 0, 0], [0, 0.176, 0], { lm: 10, noCast: true, pic: sweets }); }); k.box("oak", 0, 1.0, 0, 0.98, 0.2, 0.043, { tint: OAK, lm: 7, bevel: 0.004 }); });
+    const chests=k.pieces.length;
+    chest(R, -5.6, 0.6, 0, 1.48, 0.78, 0.86, { glass: true, trim: SEA, front: (c, a, b) => { c.fillStyle = "#f3cdb8"; c.fillRect(0, 0, a, b); for (let i = 0; i < 5; i++) { const x = a * (0.1 + i * 0.2), t = ["#d9527a", "#f0c25a", "#6fae9f", "#8a5a3a", "#e2734a"][i]; c.fillStyle = t; c.beginPath(); c.roundRect(x - b * 0.12, b * 0.1, b * 0.24, b * 0.4, b * 0.12); c.fill(); c.fillStyle = "#e9cf9c"; c.fillRect(x - b * 0.025, b * 0.5, b * 0.05, b * 0.14); } c.fillStyle = "#7a2f3a"; c.textAlign = "center"; c.textBaseline = "middle"; fit(c, "Ice Cream & Pops", a / 2, b * 0.82, a * 0.7, b * 0.26, SCRIPT); }, fw: 1.3 }); chest(R, -2.7, 2.2, 0, 1.42, 0.82, 0.92, { trim: SEA, front: ice, fw: 1.2 });
+    freezerBacks(R,chests);
+    { const fx = R.pic(1.3, 0.7, frosted, 420); k.rect("pic-gloss", [-3.35, 0.9268, 2.55], [1.3, 0, 0], [0, 0, -0.7], { pic: fx, lm: 9 }); for (const x of [-3.35, -2.69, -2.05]) k.box("brushed", x, 0.9235, 2.2, 0.026, 0.014, 0.72, { tint: STEEL, lm: 4, skip: "b" }); k.box("rubber", -2.58, 0.931, 2.2, 0.03, 0.02, 0.2, { tint: BLACK, lm: 2 }); } waterRack(k, -6.3, 3.05, 0, 0.98); 
+    const sweets = R.pic(0.94, 0.176, head("Snacks","#24384a"), 420); k.at(-3, 0, 0.3, 0, () => { for (const s of [0, 1]) k.at(0, 0, 0, s * P, () => { rack(k, 0, 0.116, 0, 0.98, 1.0, 0.23, 3, { wood: RED, mat: "beadboard" }, (j, y, z, x0, x1) => { bagRow(k, [[B.crisps[0], B.crisps[1], B.nuts[0], B.crisps[2], B.crisps[4]], [B.crisps[3], B.crisps[7], B.nuts[3], B.crisps[9], B.crisps[6]], [B.crisps[8], B.nuts[4], B.crisps[5], B.crisps[10], B.crisps[11]]][(j + s) % 3], x0, x1, y, z + 0.034, { seed: j * 3 + s + 2, each: 1, deep: j ? 1 : 2, gone: 0, s: [1.1, 1.09, 1.12][j] }); }); k.rect("pic", [-0.47, 1.012, 0.0225], [0.94, 0, 0], [0, 0.176, 0], { lm: 10, noCast: true, pic: sweets }); }); k.box("oak", 0, 1.0, 0, 0.98, 0.2, 0.043, { tint: OAK, lm: 7, bevel: 0.004 }); });
     rack(k, 4.6, 4.3, P, 1.42, 0.98, 0.38, 3, { wood: STEEL, mat: "lacquer" }, (j, y, z, x0, x1) => { bagRow(k, B.crisps.slice(j * 4, j * 4 + 4), x0, x1, y, z + 0.03, { seed: j + 31, each: 2, deep: 1, gone: 0.1, s: 1.06 }); });
     rack(k, -3.2, 4.3, P, 1.26, 0.98, 0.28, 3, { wood: STEEL, mat: "lacquer" }, (j, y, z, x0, x1) => { const C = labels("cover"); for (let i = 0; i < 5; i++) { const X = x0 + ((x1 - x0) * (i + 0.5)) / 5, L = C[(i * 3 + j * 2) % 8], e = 0.012 / 8, U = L % 8, V = Math.floor(L / 8); k.grid("goods-gloss", [[[X - 0.105, y + 0.002, z + 0.015], [X + 0.105, y + 0.002, z + 0.015]], [[X - 0.105, y + 0.27, z - 0.045], [X + 0.105, y + 0.27, z - 0.045]]], { pic: [U / 8 + e, 1 - (V + 1) / 8 + e, (U + 1) / 8 - e, 1 - V / 8 - e], lm: 9 }); } });
     // Keep the cash machine by the side wall. A second one fits the stand beside the door.
     const atm=head("ATM","#173652");
     cashpoint(R,6.62,2.6,-P/2,C.navy,atm);
     k.at(2,0,4.32,P,()=>{
-      cashpoint(R,0,0,0,C.navy,atm);
+      cashpoint(R,0,0,0,hex("#35544d"),head("Harbor Bank","#214b41"));
       for(const x of [-.23,.23]) k.box("steel",x,1.68,-.076,.028,.499,.03,{tint:SEA,lm:3});
       k.box("lacquer",0,2.179,-.076,.756,.246,.046,{tint:C.navy,bevel:.01,skip:"",lm:6});
       k.rect("pic",[-.366,2.191,-.051],[.732,0,0],[0,.222,0],{pic:R.pic(.732,.222,atm,366),lm:8,noCast:true});

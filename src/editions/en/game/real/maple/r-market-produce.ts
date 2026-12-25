@@ -8,11 +8,45 @@ import { apple, pumpkin } from "./in-garden";
 import { HARBOR as C } from "./in-parts";
 import { hanging, label, price } from "./r-market";
 import { bagel } from "./in-food";
+import { printFace } from "./r1-surfaces";
+
+// The first fruit in the door bins has a yellow shoulder and streaks that
+// run towards the stem. Three wraps, turned individually by the existing pile.
+function orchard(R:RoomSet,variety:number) {
+  return R.pic(.266,.14,(g,w,h)=>{
+    const random=rng(43+37*variety);
+    const blush=g.createLinearGradient(0,0,0,h);
+    blush.addColorStop(0,"#562a19");
+    blush.addColorStop(.14,["#bd7634","#a63720","#cf893a"][variety]);
+    blush.addColorStop(.4,["#ac1d1b","#8d1523","#cb4a21"][variety]);
+    blush.addColorStop(.78,["#98101a","#721626","#ac2c17"][variety]);
+    blush.addColorStop(1,"#613124");
+    g.fillStyle=blush;g.fillRect(0,0,w,h);
+    const x0=w*(.32+.34*random());
+    const sun=g.createRadialGradient(x0,.32*h,0,x0,.32*h,.31*w);
+    sun.addColorStop(0,"rgba(255,154,51,.24)");
+    sun.addColorStop(1,"rgba(255,154,51,0)");
+    g.fillStyle=sun;g.fillRect(0,0,w,h);
+    for(let i=0;i<226;i++) {
+      const x=w*random(), y=h*random()*.38;
+      g.strokeStyle=i%4?"rgba(111,11,14,.075)":"rgba(251,187,86,.106)";
+      g.lineWidth=w*(.001+.009*random());
+      g.beginPath();g.moveTo(x,y);
+      g.quadraticCurveTo(x+(random()-.5)*8,h*.25,x,h*(.45+random()*.47));g.stroke();
+    }
+    for(let i=0;i<1360;i++) {
+      g.fillStyle=i%3?"rgba(92,30,4,.28)":"rgba(254,218,156,.65)";
+      g.beginPath();g.arc(random()*w,random()*h,.3+random()*.81,0,Math.PI*2);g.fill();
+    }
+  },1370,"orchard-"+variety);
+}
 
 export function loaf(k:Kit,x:number,y:number,z:number,turn:number,size=1) {
   k.at(x,y,z,turn,()=>{
-    const crust=hex("#bc702e");
+    const crust=mul(hex("#ad622b"),.94+.23*Math.sin(x*63+z*38+turn*5));
     soft(k,"pan",0,0,0,.24,.122,.152,{tint:crust,e:.8,ev:.8,seg:22,rows:10,lm:13});
+    const crustPiece=k.pieces[k.pieces.length-1];
+    crustPiece.o.shade=Array.from({length:crustPiece.pos.length/3},(_,n)=>.82+.19*Math.sin(crustPiece.st[2*n]*Math.PI*6+z*13)+.1*Math.cos(crustPiece.st[2*n+1]*7));
     // The flour left along the three cuts in the crust.
     for(const a of [-.055,0,.055]) {
       const strip = [-1,-.74,-.4,0,.4,.74,1].map(t=>[-1,0,1].map((s):V3=>{
@@ -20,7 +54,7 @@ export function loaf(k:Kit,x:number,y:number,z:number,turn:number,size=1) {
         const Y=.061+.061*Math.max(0,1-Math.abs(X/.12)**2.5-Math.abs(Z/.076)**2.5)**.4;
         return [X,Y+.0006+Math.abs(s)*.001,Z];
       }));
-      k.grid("pan",strip,{tint:hex("#f1cb88"),lm:8,noCast:true});
+      k.grid("pan",strip,{tint:mul(hex("#d09556"),1+.25*Math.sin(a*50+turn*12)),lm:8,noCast:true,pc:a===0});
     }
   },size);
 }
@@ -31,7 +65,12 @@ export function bunch(k:Kit,x:number,y:number,z:number,angle:number) {
     for(let i=0;i<5;i++) {
       const p=(i-2)*.037, h=i%2?.035:.019;
       const path:V3[]=[[p*.28,.058,-.084],[p*.76,h+.006,-.047],[p,h,.016],[p,h+.013,.083],[p*.97,h+.045,.119]];
-      k.tube("gloss",[[p*.28,.058,-.086],...path,[p*.97,h+.047,.121]],t=>t===0||t===1?0:.005+.014*Math.sin(Math.PI*(t*6-1)/4)**.53,9,{tint:mul(hex("#f3cc4a"),.85+i*.045),lm:8});
+      k.tube("fruta",[[p*.28,.058,-.086],...path,[p*.97,h+.047,.121]],t=>t===0||t===1?0:.005+.014*Math.sin(Math.PI*(t*6-1)/4)**.53,9,{tint:mul(hex("#e0c449"),.81+i*.054),lm:8});
+      const peel=k.pieces[k.pieces.length-1];
+      peel.o.shade=Array.from({length:peel.pos.length/3},(_,n)=>{
+        const t=peel.st[n*2+1];
+        return t<.06||t>.94?.34:.95+.11*Math.cos(peel.st[n*2]*Math.PI*6+i);
+      });
       k.tube("wood",[path[4],[p*.97,h+.05,.124]],.004,6,{tint:C.walnut,lm:2});
     }
     k.tube("wood",[[0,.054,-.082],[.008,.078,-.118],[.009,.079,-.119]],t=>t===1?0:.014,8,{tint:hex("#8a8726"),lm:3});
@@ -86,16 +125,21 @@ export function tray(R:RoomSet,x:number,y:number,z:number,w:number,d:number,item
     const nx=Math.floor((w-.03)/a),nz=Math.floor((d-.03)/b);
     for(let i=0;i<nx;i++) for(let j=0;j<nz;j++) put(x+(i-(nx-1)/2)*(w-.03)/nx,z+(j-(nz-1)/2)*(d-.03)/nz,i+nx*j);
   };
+  // Only the deep bins behind the checkouts and the shaded side stand.
+  const start=k.pieces.length;
   switch (item) {
     case "Apples": {
       const nx=Math.floor((w-.032)/.096), nz=Math.floor((d-.032)/.096);
       for(let j=0;j<2;j++) for(let u=0;u<nx-j;u++) for(let v=0;v<nz-j;v++) {
         const X=x+(u-(nx-j-1)/2)*.096, Z=z+(v-(nz-j-1)/2)*.096;
-        const tint=mul(hex(["#951d24","#c93b1a","#a8232b","#d4682a","#ba2734"][Math.floor(q()*5)]),.89+q()*.2);
+        const tint=mul(hex(["#8c1720","#be3822","#9e2224","#b4562e","#b22b24"][Math.floor(q()*5)]),.89+q()*.2);
         if(!j&&u>0&&u<nx-1&&v>0&&v<nz-1) {
-          soft(k,"gloss",X,Y-.006,Z,.095,.092,.095,{tint,e:.85,lm:4,seg:7,rows:4});
+          soft(k,"fruta",X,Y-.006,Z,.095,.092,.095,{tint,e:.85,lm:4,seg:7,rows:4,pc:true});
         } else {
+          const skin=k.pieces.length;
           k.at(X,Y-.006+j*.066,Z,q()*6,()=>apple(k,0,0,0,tint,1.205+q()*.065));
+          printFace(k.pieces[skin],orchard(R,(u+v*5+j*4+seed)%3));
+          k.pieces[skin].o.lift=[.94+.14*Math.sin(X*59+Z*34),1,1];
         }
       }
       break;
@@ -108,6 +152,9 @@ export function tray(R:RoomSet,x:number,y:number,z:number,w:number,d:number,item
       const kind=({Oranges:"orange",Tomatoes:"tomato",Onions:"onion",Potatoes:"potato"})[item];
       pile(k,kind,x,Y-.004,z,w-.051,d-.05,{layers:3,seed,near:item==="Tomatoes"});
     }
+  }
+  if(seed<=5 || seed>=32&&seed<=36 || seed>=11&&seed<=18&&z<0 || seed===62) {
+    for(const p of k.pieces.slice(start)) p.o.noCast=true;
   }
 }
 
@@ -162,7 +209,12 @@ export function farm(R:RoomSet) {
   k.box("oak",-8.1,.8,5,.579,.038,.86,{tint:C.walnut,lm:7});
   for(let i=0;i<4;i++) for(let j=0;j<5;j++) {
     const x=-8.303+.136*i,z=4.676+.162*j;
-    if(j<3) bagel(k,x,.838,z,1,7+i+3*j);
+    if(j<3) {
+      const first=k.pieces.length;
+      bagel(k,x,.838,z,1,7+i+3*j);
+      // A few sesame seeds read even at arm's length.
+      k.pieces.slice(first+6).forEach(p=>p.o.pc=true);
+    }
     else soft(k,"pan",x,.838,z,.12,.081,.128,{e:.9,tint:hex("#c88846"),seg:11,rows:6,lm:6});
   }
   hanging(R,-8.6,2.43,5,1.8,.43,"Bakery",P/2);
@@ -170,12 +222,18 @@ export function farm(R:RoomSet) {
   pumpkin(k,-10.35,.47,5.75,2.05);
   R.solids.push([-10.75,5.35,-9.95,6.15]);
   // Sunflowers, asters and roses near the street windows.
+  const flowers=k.pieces.length;
   for(let j=0;j<3;j++) {
     const z=5.1-j*.5, h=.2+j*.27;
     k.box("oak",7.6,0,z,2.66,h,.5,{tint:mul(C.oak,.9+.07*j),lm:7,bevel:.008});
     for(let i=0;i<5;i++) bouquet(k,6.56+.52*i,h,z,(["rose","gerbera","sun"] as const)[j],hex(["#b25555","#f5e1c0","#efa324"][(j+i)%3]),{seed:i+7*j+5,n:10,r:.135,h:.418});
   }
   for(let i=0;i<3;i++) bouquet(k,9.33,0,3.997+i*.595,"sun",hex("#eaab35"),{seed:i+31,n:13,r:.174,h:.5});
+  // Keep the cast outline of the buckets and leaves, skip the overlapping petals.
+  for(const p of k.pieces.slice(flowers)) {
+    if(p.mat==="clay" || p.mat==="leafy" && p.h<.2) p.o.noCast=true;
+    if(p.mat==="clay") p.o.lift=[1.54,1.35,1.24];
+  }
   hanging(R,7.63,2.62,4.55,1.79,.415,"Cut Flowers",-P/2);
   R.solids.push([9,3.75,9.65,5.45]);
 }

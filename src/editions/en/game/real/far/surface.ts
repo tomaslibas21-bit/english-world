@@ -18,6 +18,9 @@ export function builtMaterial(tier: Tier, sheets: THREE.Texture, o: { cut?: bool
       void main(){ vec3 p = position, n = normal.xyz; ${o.move ?? ""} vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = mat3(modelMatrix) * n; vC = vec4(aC.rgb * aC.rgb * 2., aC.a); vT = uv; vL = aL.x; ${o.tint ?? ""} gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uSheet; varying vec3 vW, vN; varying vec4 vC; varying vec2 vT; flat varying float vL; ${LIT(tier)}
       void main(){ vec4 t = texture(uSheet, vec3(vT, vL)); ${o.cut ? "float al = clamp((t.a - .5) / max(fwidth(t.a), 1e-4) + .5, 0., 1.); al = mix(t.a, al, .5); if (al < .08) discard; t.rgb /= max(t.a, .1);" : ""}
+        // Paint softens the difference between adjacent timbers. Keep the
+        // shadows of the joints, which still matter at the edge of town.
+        if (vL == ${LAYER.planks.toFixed(1)}) t.rgb = mix(t.rgb, vec3(.43,.36,.28), .76 * smoothstep(.042,.217,t.r));
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 a = t.rgb * vC.rgb; float v = max(a.r, max(a.g, a.b)); vec2 m = vec2(vW.x + vW.z, vW.y);
         ${pc ? "{ vec2 e = vec2(1. / 512., 0.); float near = 1. - smoothstep(14., 46., distance(vW, cameraPosition)); if (near > 0.) { float h = dot(t.rgb, vec3(.33)), hx = dot(texture(uSheet, vec3(vT + e.xy, vL)).rgb, vec3(.33)) - h, hy = dot(texture(uSheet, vec3(vT + e.yx, vL)).rgb, vec3(.33)) - h; vec3 T = normalize(vec3(n.z, 0., -n.x) + vec3(1e-4, 0., 0.)), B = cross(n, T); n = normalize(n - (T * hx + B * hy) * 1.5 * near); } }" : ""}
         // (walls: rain has run down them, dust lies on their feet)
@@ -25,7 +28,7 @@ export function builtMaterial(tier: Tier, sheets: THREE.Texture, o: { cut?: bool
         { float ft = wall * smoothstep(.84, .56, vC.a) * smoothstep(.2, .7, cn(m * vec2(1.3, .7)) * .5 + cn(m * vec2(4.7, 2.)) * .35 + (.75 - vC.a) * .9); a = mix(a, a * vec3(.56, .48, .38) + vec3(.012, .009, .006), ft * .7); }
         vec3 c = lit(a, n, vC.a * (.8 + .2 * smoothstep(0., .4, v)), vW);
         ${o.cut ? "c += a * .31831 * uSunC * max(-dot(n, uSun), 0.) * .35;" : `if (vL > ${(g0 - 0.5).toFixed(1)} && vL < ${(LAYER.bay2 + 0.5).toFixed(1)} && v < .12) { // (glass: the sky in it)
-          vec3 d = normalize(vW - cameraPosition), q = reflect(d, normalize(vN)); float f = .06 + .94 * pow(1. - max(dot(-d, normalize(vN)), 0.), 5.); q.y = abs(q.y); float gl = smoothstep(.12, .05, v); c += gl * f * mix(vec3(.30, .32, .28), skyBase(q, uSun) * 1.1, smoothstep(.02, .22, q.y)); }`}
+          vec3 d = normalize(vW - cameraPosition), q = reflect(d, normalize(vN)); float f = .06 + .94 * pow(1. - max(dot(-d, normalize(vN)), 0.), 5.); q.y = abs(q.y); float gl = vL == ${LAYER.door0.toFixed(1)} ? 0. : smoothstep(.12, .05, v); c += gl * f * mix(vec3(.30, .32, .28), skyBase(q, uSun) * 1.1, smoothstep(.02, .22, q.y)); }`}
         gl_FragColor = vec4(hazed(c, vW), ${o.cut ? "al" : "1."}); ${LAST} }` });
   void g1;
 }

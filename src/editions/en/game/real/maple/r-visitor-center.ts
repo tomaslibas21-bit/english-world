@@ -198,7 +198,7 @@ export const busSchedule:Draw=(g,w,h)=>{
   word("BUS SCHEDULE",210,146,340,34);
   word("Stop across Main Street",210,196,384,31);
   for(const [i,s] of ["8:00   ·   8:30   ·   9:00","9:30   ·   10:00   ·   10:30","11:00   ·   11:30   ·   Noon"].entries()) word(s,210,251+45*i,380,30,"#314e4b",SANS);
-  box("#963f2e",0,391,420,149);word("Day Pass   $5",210,438,340,42,"#fff6dc");word("Week Pass   $20",210,497,341,39,"#fff6dc");
+  box("#963f2e",0,391,420,149);word("Every 30 minutes",210,438,363,39,"#fff6dc");word("Passes at the desk",210,497,351,35,"#fff6dc");
   g.restore();
 };
 
@@ -362,7 +362,9 @@ export function waterfront(R:RoomSet,X:number,y:number,Z:number) {
           const a=l*P/4,rad=s*R*(1+.19*Math.sin(2*a+j*2.69+q)+.095*Math.cos(3*a+q));
           return [X+rad*Math.sin(a),Y+(j-2)*R*.50+s*.012*Math.cos(5*a+q),Z+rad*Math.cos(a)];
         }));
-        k.grid("painted",crown,{tint:T,lm:4,pc:q===3||q===5});
+        const shade=crown.flatMap((row,j)=>row.map((_,l)=>
+          [.54,.72,.95,1.08,1.19][j]+(j>0&&j<4?.11*Math.sin(l*P*.75+j+q):0)));
+        k.grid("painted",crown,{tint:T,shade,lm:4,pc:q===3||q===5});
       }
     }
     for (let i=0;i<20;i++){
@@ -605,5 +607,36 @@ export const localHours:Draw=(g,w,h)=>{
     line("#b79c72",1.3,[55,y+74,465,y+74]);
   }
   word("Friday jazz at 7 PM in Town Square",260,647,464,27,"#455146",SERIF,"italic");
+  g.restore();
+};
+
+// Short edge of the fare cards on the oak stand. Keep the two colors visible across the desk.
+export function fareCard(week:boolean):Draw {
+  return (g,w,h)=>{
+    const ink=week?"#8b3c2d":"#1c493c",paper="#fff1d2";
+    g.fillStyle=paper;g.fillRect(0,0,w,h);g.fillStyle=ink;
+    g.fillRect(.005*w,.035*h,.694*w,.93*h);
+    for(let i=0;i<9;i++)g.fillRect(.72*w,.108*h*i,w*.005,h*.065);
+    g.textBaseline="middle";g.textAlign="center";
+    fit(g,week?"$20":"$5",.858*w,.515*h,.238*w,h*.47,SANS,"800");
+    g.fillStyle=paper;
+    fit(g,"MAPLE HARBOR TRANSIT",w*.348,h*.24,w*.62,h*.159,SANS,"700");
+    fit(g,week?"Week Pass":"Day Pass",w*.35,h*.655,w*.618,h*.371,SERIF,"bold");
+  };
+}
+
+// A folded card on the oak desk. The dark edge meets the tabletop.
+export const wireless:Draw=(g,w,h)=>{
+  g.save();g.scale(w/462,h/258);
+  const {word,box,dot}=painter(g), paper="#f7eed4", fir="#244a40";
+  box(paper,0,0,462,258);box(fir,0,0,462,108);
+  box("#cda254",0,108,462,5);box("#432f20",0,249,462,9);
+  dot(paper,75,79,6);
+  g.lineCap="round";g.strokeStyle=paper;g.lineWidth=7;
+  for(const r of [19,34,49]){
+    g.beginPath();g.arc(75,79,r,-P*.765,-P*.235);g.stroke();
+  }
+  word("Free Wi-Fi",278,56,275,56,paper,SERIF);
+  word("harborfun",231,182,403,74,fir,"monospace","bold");
   g.restore();
 };

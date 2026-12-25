@@ -1,5 +1,6 @@
 // Across the last road, the boatyard, repair shop, nursery and town courts.
 import { barn, boatyard, meadow, wall } from "../maple/s4-boatyard";
+import { stationRoad } from "../maple/s8-road";
 import { PAINT as P, gable, front, door, sash } from "../maple/house";
 import { rng, type Kit, type RGB, type V3 } from "@/game/real/kit";
 import { COLORS as C, hex, mul } from "@/game/real/street";
@@ -24,6 +25,10 @@ function garage(k: Kit) {
   const B = hex(P.pine); slab(k, -7.5, -0.1, 7.5, 12.6, [0.84, 0.82, 0.78]); for (const [x, z, w, d, s] of [[-4.6, 4, 2.6, 3.4, 3], [-0.6, 5, 2.2, 2.6, 5], [-3, 9.4, 3.4, 2.4, 8], [2, 10, 2, 2, 9]] as [number, number, number, number, number][]) ground(k, "spots", x, z, w, d, { y: 0.012, seed: s, k: 1.1 }); ground(k, "tyre", -4.6, 9, 1.6, 6.6, { y: 0.013, seed: 6 }); ground(k, "tyre", -0.6, 9, 1.6, 6.6, { y: 0.013, seed: 7 });
   yardWall(k, [-7.5, 0], [7.5, 0], 3.3, CEM, { bare: true, seed: 51 }); yardWall(k, [-7.5, 0.1], [-7.5, 6.2], 3.1, CEM, { bare: true, seed: 52 }); for (const x of [-7.3, -2.7, 1.9]) post(k, x, 6.6, 3.7, B); k.box("steel", -2.7, 3.66, 6.6, 9.5, 0.2, 0.1, { tint: B, lm: 3, skip: "" }); for (const x of [-7.3, -5, -2.7, -0.4, 1.9]) k.box("steel", x, 3.35, 3.4, 0.07, 0.12, 6.6, { tint: B, lm: 2, skip: "" }); tin(k, -7.8, 2.5, -0.3, 3.45, 7.6, 3.98, TIN, 11);
   board(k, -2.7, 4.1, 8.4, 1.05, { text: "Harbor Garage", sub: "Service & Repairs", bg: "#f4efe0", fg: "#b1231a", edge: P.green }, 7.55); for (const x of [-6.2, 0.8]) k.tube("steel", [[x, 3.87, 7.27], [x, 4.6, 7.514]], 0.034, 5, { tint: IRON, lm: 1 });
+  for(const x of [-5,-.4]) {
+    k.box("steel",x,3.23,3.29,1.96,.122,.281,{tint:IRON,lm:2,skip:"t"});
+    k.box("milk",x,3.173,3.29,1.838,.059,.178,{tint:[1.28,1.2,1.03],lm:1,skip:"t"});
+  }
   // Keep the side office door and the waiting bench.
   k.at(2.6,0,6.02,0,()=>{
     const o={paint:P.blue,brackets:false};
@@ -71,4 +76,5 @@ export function buildEdge(k: Kit) {
   put(31,92.2,q=>barn(q,17,7.2,5,false),.1);
   for(const [x,w] of [[-58,10.45],[-41.45,10.45],[16,12],[34,11]]) wall(k,x,87.2,w);
   put(56, 93.6, garage); put(76, 94.2, nursery); put(126, 89.2, court);
+  stationRoad(k);
 }

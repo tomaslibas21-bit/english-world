@@ -11,9 +11,9 @@ export function stairs(R:RoomSet) {
   const k=R.k, x=-4.4, z=5.1, run=4.4, width=1.36, H=2.34, depth=.263;
   const hole:[number,number][]=[[1.2,.54],[5.6,.54],[5.6,1.9],[1.2,1.9]];
   k.poly("floorboards",[-10,0,7],[1,0,0],[0,0,-1],[[0,0],[20,0],[20,14],[0,14]],[hole],
-    {tint:hex("#926d51"),rot:true,lm:22,noCast:true});
+    {tint:hex("#735d49"),rot:true,lm:22,noCast:true});
   R.solids.push([x-run-.12,z-.11,x+.06,z+width+.11]);
-  const trim={tint:C.cream,lm:8}, wood={tint:C.walnut,lm:9};
+  const trim={tint:hex("#899b99"),lm:8}, wood={tint:C.walnut,lm:9};
   // Below the landing the treads must not cast contact patches at floor height.
   k.with({part:"backStair"},()=>k.at(x,0,z,0,()=>{
     k.rect("beadboard",[0,-H,0],[-run,0,0],[0,H,0],{...trim,flip:true});

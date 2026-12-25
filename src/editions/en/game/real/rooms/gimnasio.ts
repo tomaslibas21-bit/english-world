@@ -27,7 +27,7 @@ const people: Spot[] = [
 ];
 
 export const gym: RoomSpec = {
-  id: "gym", face: "n", h: 4.6, views: { front: 32, back: 45 }, people, day: 11, exposure: 5.7, outside: 1.9,
+  id: "gym", face: "n", h: 4.6, views: { front: 32, back: 45 }, people, day: 11, exposure: 5.38, outside: 1.7,
   build(R) {
     const { k, w, d } = R, IN = [-w / 2, -d / 2, w / 2, d / 2];
     // The original openings, with factory sashes and low painted boards.
@@ -68,7 +68,7 @@ export const gym: RoomSpec = {
     const start = k.pieces.length;
     ring(k, -1.85, .9, 3.6, { apron: DARK, mat: hex("#babcbf"), ropes: [STONE, RED, STONE, BLUE], corners: [RED, STONE, BLUE, STONE] });
     apron(R,start);
-    k.rect("pic", [-1.85 - 1.77, 0.4256, 0.9 + 1.77], [3.54, 0, 0], [0, 0, -3.54], { pic: R.pic(3.54, 3.54, canvas(seal), 210), lm: 12, noCast: true, tint: [1.3, 1.27, 1.25] }); steps(k, -0.45, 2.98, 0, OAK); R.solids.push([-0.8, 2.7, -0.1, 3.2]);
+    k.rect("pic", [-1.85 - 1.77, 0.4256, 0.9 + 1.77], [3.54, 0, 0], [0, 0, -3.54], { pic: R.pic(3.54, 3.54, canvas(seal), 210), lm: 12, noCast: true, tint: [.83, .84, .83] }); steps(k, -0.45, 2.98, 0, OAK); R.solids.push([-0.8, 2.7, -0.1, 3.2]);
     bagFrame(k, 0, 2.6, -2.2, 2.65, [[0.32, RED], [0.68, hex("#2a2320")]]);
     // ---- the mat to stretch on, bars of wood on the wall, balls
     gymMat(k, -6.4, 2.4, 3.6, 2.6, hex("#425c79"), { edge: DARK, seams: 3 }); ball(k, -8.6, 0.7, 0.34, hex("#b25838")); ball(k, -8.9, 1.6, 0.28, hex("#90a1b3")); k.at(0, 0, 0, 0, () => { R.wall("left", () => wallBars(k, 2.6, 3, OAK, { h: 2.3 })); }); R.solids.push([-9.98, 1.6, -9.75, 4.5]); for (let i = 0; i < 3; i++) { const z = 4.72 + i * 0.17; k.tube("leather", [[-9.6, 0.075, z], [-8.95, 0.075, z]], 0.075, 16, { tint: [BLUE, RED, SAND][i], lm: 7 }); for (const e of [-9.6, -8.95]) k.poly("leather", [e, 0.075, z], [0, 0, e < -9.3 ? 1 : -1], [0, 1, 0], Array.from({ length: 16 }, (_, j): [number, number] => [Math.cos((j / 16) * 2 * P) * 0.074, Math.sin((j / 16) * 2 * P) * 0.074]), [], { tint: mul([BLUE, RED, SAND][i], 0.6), lm: 5 }); } R.solids.push([-9.7, 4.6, -8.85, 5.2]);
@@ -76,7 +76,16 @@ export const gym: RoomSpec = {
     const cx = 6.4, cz = 4.3, T = 1.08; k.box("marble", cx, T - 0.04, cz, 3.26, 0.04, 0.88, { tint: STONE, lm: 20, bevel: 0.008, skip: "" }); k.box("lacquer", cx, 0.1, cz - 0.01, 3.12, T - 0.14, 0.72, { tint: DARK, lm: 9, skip: "tb" }); k.box("rubber", cx, 0, cz, 3.0, 0.1, 0.62, { tint: BLACK, lm: 2, skip: "tb" }); for (let i = 0; i < 24; i++) k.box("oak", cx - 1.56 + 0.13 * (i + 0.5), 0.1, cz + 0.365, 0.1, T - 0.14, 0.03, { tint: mul(OAK, 0.92 + ((i * 7) % 5) * 0.04), lm: 6, bevel: 0.005, skip: "nb", rot: true, off: [i * 0.7, 0] }); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.box("oak", cx + s * 1.572, 0.1, cz - 0.29 + i * 0.145, 0.03, T - 0.14, 0.11, { tint: OAK, lm: 5, bevel: 0.005, skip: (s < 0 ? "e" : "w") + "b", rot: true, off: [i, 0.3] });
     monitor(k,5.55,T,4.32,P+.15,{pic:R.pic(.504,.282,deskScreen,1024),glow:[.76,.81,.85]});
     till(k,6.75,T,4.2,P); papers(k,6.165,T,4.42,.05,5,{pic:R.pic(.21,.297,application,1550)});
-    pens(k,6.38,T,4.48,RED); towelRolls(k,7.6,T,4.3,4,STONE);
+    pens(k,6.38,T,4.48,RED);
+    const startOfTowels=k.pieces.length;
+    towelRolls(k,7.6,T,4.3,4,STONE);
+    // Two batches from the laundry, one with the club's blue edging.
+    for(const p of k.pieces.slice(startOfTowels)){
+      let y=0;
+      for(let j=1;j<p.pos.length;j+=3)y+=p.pos[j];
+      const row=Math.round((y*3/p.pos.length-T-.045)/.07875);
+      if(row%2) p.o={...p.o,tint:p.o.pc ? hex("#7291a0") : hex("#425b71")};
+    }
     cup(k,5.12,T,4.15,BLUE,{saucer:false,fill:[.05,.022,.01],turn:1});
     welcome(R,T);
     R.wall("right", () => {

@@ -6,7 +6,8 @@ import { HARBOR as C, milkPendant, sash } from "../maple/in-parts";
 import { hydrangeas } from "../maple/in-garden";
 import { harborPainting } from "../maple/in-coast";
 import { chair, counterKey, deskPhone, keyBoard, panels, blinds, guides } from "../maple/r-car-rental";
-import { agreement, coast, rates, terms, drive, card } from "../maple/r-car-rental-art";
+import { imprint, terminal } from "../maple/r2-lettering";
+import { parking, returns, route, agreement, coast, rates, terms, drive, card } from "../maple/r-car-rental-art";
 
 import { convertible } from "../maple/r-car-rental-roadster";
 import { BRASS, WHITE, cup, glass, drumTable, framed, garrafon, laptop, minisplit, pot, socket, spots, stool } from "@/game/real/rooms/furniture";
@@ -33,18 +34,18 @@ const people: Spot[] = [
 ];
 
 export const rental: RoomSpec = {
-  id: "car-rental", face: "n", h: 4.2, views: { front: 16, back: 13, left: 14 }, people, day: 8, exposure: 4.5, outside: 1.6, deep: 0.4, polish: 0.83,
+  id: "car-rental", face: "n", h: 4.2, views: { front: 16, back: 13, left: 14 }, people, day: 8, exposure: 4.34, outside: 1.32, deep: 0.25, polish: 0.61,
   build(R) {
     const { k } = R, lamp = (p: V3, q:number) => R.lamp(p,q);
 
     // ---- the shell: a wide window to the yard where the cars wait
     const inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.7, mat: hex("#5f7a68") }), shop = [{ x: 0.5, y: 0.5, w: 4.1, h: 2.75 }, { x: 9.4, y: 0.5, w: 4.1, h: 2.75 }], yard = { x: 9.75, y: 0.75, w: 3.7, h: 2.55 }, side = { x: 0.95, y: 0.75, w: 1.9, h: 2.75 };
-    const L = { mat:"beadboard",tint:C.chalk,dado:{h:1.30,mat:"beadboard",tint:GREEN,rail:mul(GREEN,.78)},skirt:{h:.125,tint:mul(GREEN,.68)} };
+    const L = { mat:"paintedBrick",tint:hex("#dbd8cb"),dado:{h:1.30,mat:"beadboard",tint:GREEN,rail:mul(GREEN,.78)},skirt:{h:.125,tint:mul(GREEN,.68)} };
     wall(R, "back", [yard], L); wall(R, "left", [side], L); wall(R, "right", [], L); wall(R, "front", [inn, ...shop], L);
     for(const q of shop)sash(R,"front",q,{pairs:3,lights:2,sill:.12});
     sash(R,"back",yard,{pairs:2,lights:2,sill:.14});
     sash(R,"left",side,{pairs:2,sill:.16});
-    floor(R,"harborSlab",{tint:hex("#b4ada1")});
+    floor(R,"harborSlab",{tint:hex("#a39f96")});
     years();
     ceiling(R,{mat:"pressedTin",tint:hex("#ad8865"),lm:11,beams:{gap:1.40,w:.177,h:.195,tint:BEAM}});
     R.wall("back",()=>blinds(k,yard.x+yard.w/2,yard.y+yard.h+.042,yard.w-.04,yard.h,.665));
@@ -67,20 +68,23 @@ export const rental: RoomSpec = {
     });
 
     // ---- the counter
-    { const cz = -2.8, W = 5, D = 1, top = 1.05, F = cz + D / 2; k.box("oak", 0, top - 0.065, cz, W + 0.04, 0.065, D + 0.04, { tint: OLD, lm: 22, bevel: 0.01, skip: "" }); k.box("oak", 0, 0.09, cz, W - 0.16, top - 0.155, D - 0.16, { tint: mul(OLD, 0.7), lm: 7, skip: "tb" }); k.box("rubber", 0, 0, cz, W - 0.2, 0.09, D - 0.2, { tint: [0.03, 0.03, 0.03], lm: 4, skip: "tb" });
+    { const cz = -2.8, W = 5, D = 1, top = 1.05, F = cz + D / 2; k.box("oak", 0, top - 0.065, cz, W + 0.04, 0.065, D + 0.04, { tint: hex("#826047"), lm: 22, bevel: 0.01, skip: "" }); k.box("oak", 0, 0.09, cz, W - 0.16, top - 0.155, D - 0.16, { tint: mul(OLD, 0.7), lm: 7, skip: "tb" }); k.box("rubber", 0, 0, cz, W - 0.2, 0.09, D - 0.2, { tint: [0.03, 0.03, 0.03], lm: 4, skip: "tb" });
       panels(k,F);
 
       laptop(k,1.2,top,-2.95,P,{});
       register(R,1.95,top,-2.88,P,{tint:BRONZE,lines:["Rental agreement","3 × Compact|135.00","Total|135.00"]});
-      cardReader(k,1.60,top,-2.5,.15); receipts(R,2.28,top,-2.7,P-.2,{tint:BRONZE});
+      terminal(R,"$135.00",()=>cardReader(k,1.60,top,-2.5,.15)); receipts(R,2.28,top,-2.7,P-.2,{tint:BRONZE});
       deskPhone(k,.62,top,-3.05,P+.2); powerStrip(k,-.2,-3.45,0,[[.3,.2]]);
-      for(let i=0;i<3;i++) guideBox(R,-1.69+i*.171,top,-3.098-(i%2)*.03,.15*(i-1));
+      for(let i=0;i<3;i++) {
+        guideBox(R,-1.69+i*.171,top,-3.098-(i%2)*.03,.15*(i-1));
+        imprint(k.pieces[k.pieces.length-1],R.pic(.12,.07,route(i),1840),true);
+      }
       handCard(R,-1.348,top,-2.496,"Driver’s license\n& credit card",{w:.24,h:.124,rot:-.075});
       pens(k,-.88,top,-2.82,C.walnut,3);
       counterKey(R,-.546,top,-2.56);
       for(const [x,z,t,license] of [[-.315,-2.641,-.155,true],[-.317,-2.51,.19,false]] as [number,number,number,boolean][])k.at(x,top,z,t,()=>{
         k.box("lacquer",0,0,0,.099,.0018,.062,{tint:license?STONE:C.navy,lm:3});
-        k.rect("pic",[-.0495,.0022,.031],[.099,0,0],[0,0,-.062],{pic:R.pic(.099,.062,card(license),1840),noCast:true,lm:5});
+        k.rect("pic",[-.0495,.0022,.031],[.099,0,0],[0,0,-.062],{pic:R.pic(.099,.062,card(license),2400),noCast:true,lm:5});
       });
       const chart=R.pic(.32,.357,rates,1600,"rates"), rules=R.pic(.22,.287,terms,1510,"terms");
       k.at(-.531,top,-2.943,-.09,()=>{
@@ -159,15 +163,15 @@ export const rental: RoomSpec = {
     { const X = 4.35, Z = 4.52; k.box("oak", X, 0.36, Z, 1.7, 0.05, 0.5, { tint: OAK, lm: 14, bevel: 0.008, skip: "" }); for (const s of [-1, 1]) k.box("oak", X + s * 0.72, 0, Z, 0.05, 0.36, 0.44, { tint: mul(OAK, 0.86), lm: 6, bevel: 0.006 }); R.solids.push([X - 0.86, Z - 0.28, X + 0.86, 5]); childSeat(X - 0.42, 0.41, Z + 0.02, P + 0.2, GREEN); childSeat(X + 0.4, 0.41, Z + 0.02, P - 0.25, C.madder); }
     function childSeat(x: number, y: number, z: number, rot: number, tint: RGB) { k.at(x, y, z, rot, () => { soft(k, "lacquer", 0, 0, 0.0, 0.42, 0.13, 0.42, { tint: [0.06, 0.06, 0.065], lm: 7, e: 0.4, seg: 24, rows: 6 }); soft(k, "weave", 0, 0.1, 0.06, 0.33, 0.1, 0.34, { tint, lm: 10, e: 0.35, seg: 22, rows: 7 }); soft(k, "lacquer", 0, 0.08, -0.17, 0.4, 0.62, 0.13, { tint: [0.06, 0.06, 0.065], lm: 7, e: 0.4, ev: 0.35, seg: 24, rows: 8 }); soft(k, "weave", 0, 0.16, -0.1, 0.3, 0.36, 0.1, { tint, lm: 9, e: 0.35, seg: 22, rows: 7 }); soft(k, "weave", 0, 0.52, -0.1, 0.27, 0.17, 0.1, { tint: mul(tint, 0.8), lm: 8, e: 0.45, seg: 20, rows: 6 }); for (const s of [-1, 1]) { soft(k, "weave", s * 0.185, 0.14, 0.03, 0.075, 0.15, 0.32, { tint: mul(tint, 0.85), lm: 8, e: 0.5, seg: 18, rows: 6 }); soft(k, "weave", s * 0.165, 0.46, -0.05, 0.075, 0.22, 0.19, { tint: mul(tint, 0.85), lm: 8, e: 0.5, seg: 18, rows: 6 }); k.tube("linen", [[s * 0.06, 0.5, -0.048], [s * 0.05, 0.36, -0.042], [s * 0.018, 0.24, 0.03]], 0.011, 6, { tint: [0.05, 0.05, 0.05], lm: 3 }); } k.box("lacquer", 0, 0.2, 0.05, 0.05, 0.05, 0.02, { tint: hex("#a8322a"), lm: 2, bevel: 0.006, skip: "" }); }); }
     garrafon(k,-6.2,-4.2,.15,{stand:OLD,clear:true});
-    // The map faces the bay. The two charts are also on the counter.
+    // The map faces the bay. The signs lead to the lot and back.
     R.wall("left",()=>{
       framed(k,8.05,2.448,3.066,2.054,R.pic(3.066,2.054,coast,456),C.walnut,{f:.041,mount:.014});
-      framed(k,5.34,2.127,1.053,1.175,R.pic(1.053,1.175,rates,486,"rates"),OLD,{f:.028});
-      framed(k,4.02,2.127,.906,1.182,R.pic(.906,1.182,terms,418,"terms"),OLD,{f:.028});
+      framed(k,5.34,2.127,1.053,1.175,R.pic(1.053,1.175,parking,568),OLD,{f:.028});
+      framed(k,4.02,2.127,.906,1.182,R.pic(.906,1.182,returns,517),OLD,{f:.028});
       socket(k,7.1,.35); spots(k,3.9,9.3,3.92,1.25,-1,5,lamp,{power:9,up:.28});
     });
     for(const [x,z] of [[5.8,3.6],[-6.45,4.4],[-2.9,-4.2]]){
-      pot(k,x,z,.275,.48,STONE,{mat:"gloss"}); fern(k,x,.426,z,.518,Math.abs(Math.floor(z*4)));
+      pot(k,x,z,.275,.48,z<0?C.sage:hex("#c3b9a2"),{mat:"gloss"}); fern(k,x,.426,z,.518,Math.abs(Math.floor(z*4)));
     }
     R.solids.push([-6.75,4.1,-6.15,4.7]);
     milkPendant(R,-3.3,2.3,.5,1.48,15); milkPendant(R,.2,2.775,1.9,1.61,12);

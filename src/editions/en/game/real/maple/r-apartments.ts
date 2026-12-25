@@ -17,8 +17,8 @@ const P=Math.PI, hardware={tint:C.brass,lm:3}, steel={tint:hex("#a7acab"),lm:5};
 export function hooks(R:RoomSet) {
   const k=R.k;
   framed(k,1.56,1.756,.612,.692,R.pic(.612,.692,notice("Maple Street",[
-    "Apartment 2B","$1,400 per month","Heat and water included",
-    "Please see Mr. Patel","First floor"
+    "Building directory","Mr. Patel   ·   First floor","Apartment 2B   ·   Second floor",
+    "Laundry   ·   Basement"
   ]),970),C.putty,{f:.032});
   k.box("oak",2.588,1.751,.023,1.09,.097,.046,{tint:C.oak,lm:9,bevel:.005,skip:"n"});
   for(let i=0;i<5;i++){
@@ -70,7 +70,19 @@ export function machines(R:RoomSet){
     k.box("brushed",0,.089,.304,.594,.716,.044,{...steel,bevel:.007,lm:10,skip:"n"});
     k.box("gloss",0,.805,.305,.592,.073,.043,{tint:C.iron,lm:5,bevel:.005,skip:"n"});
     k.rect("pic",[-.263,.822,.327],[.516,0,0],[0,.04,0],{
-      pic:R.pic(.516,.04,notice("DISHWASHER       Normal      Rinse      Start",[],"#f1f0e2","#252929"),1140),lm:7,noCast:true});
+      pic:R.pic(.516,.04,(g,w,h)=>{
+        g.scale(w/516,h/40);g.fillStyle="#292b29";g.fillRect(0,0,516,40);
+        g.fillStyle="#e1dfd3";g.font="bold 13px Arial";g.textBaseline="middle";
+        g.fillText("DISHWASHER",5,21);
+        g.fillStyle="#112423";g.fillRect(143,1,86,38);
+        g.fillStyle="#9cdabe";g.font="bold 23px monospace";g.fillText("1:25",157,22);
+        for(const [i,t] of ["Normal","Rinse","Start"].entries()){
+          const x=251+i*89;
+          g.fillStyle="#4b4f4e";g.beginPath();g.roundRect(x,3,78,34,6);g.fill();
+          g.fillStyle=i===0?"#9ceed4":"#161918";g.beginPath();g.arc(x+10,20,3.8,0,7);g.fill();
+          g.fillStyle="#f1eee5";g.font="bold 14px Arial";g.fillText(t,x+19,21);
+        }
+      },1490),lm:7,noCast:true});
     k.tube("brushed",[[-.225,.744,.377],[.225,.744,.377]],.009,10,steel);
     for(const s of [-1,1])k.tube("steel",[[s*.209,.744,.326],[s*.209,.744,.377]],.009,7,steel);
   });

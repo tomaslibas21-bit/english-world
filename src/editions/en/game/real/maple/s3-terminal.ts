@@ -70,7 +70,7 @@ export function terminal(k:Kit,b:Lot) {
   const wall:Finish={mat:"clapboard",paint:"#e6ddcc",lower:[5.51,"cedar"],base:.49,lm:7};
   const wings=[3.6,7.6,11.43,34.4,38.2,42];
   const windows=[14.9,18,26,29.1].map(x=>panes(x,.55,2.85,2.95,2,2,P.white,true,false,.22));
-  front(k,w,h,[...windows,panes(b.door,0,4.6,3.5,4,1,P.white,true,true,.22),
+  front(k,w,h,[...windows,panes(b.door,0,4.6,3.5,4,1,P.white,true,"airport",.22),
     ...wings.map(x=>panes(x,.65,2.64,3.34,3,3)),
     ...[...wings,15.2].map(x=>sash(x,6.25,1.72,1.51))],wall);
   k.box("trim",22,5.448,.065,44,.134,.13,{tint:hex(P.white),lm:5,skip:"n"});
@@ -87,7 +87,26 @@ export function terminal(k:Kit,b:Lot) {
   for(const s of [-1,1]) k.at(s>0?w:0,0,s>0?0:-d,s*Math.PI/2,()=>{
     const xs=Array.from({length:8},(_,i)=>2.6+4.4*i);
     front(k,d,h,[...xs.map(x=>panes(x,1.2,2.2,2.6,2,2)),...xs.map(x=>panes(x,6.25,1.8,1.45,2,1))],{...wall,brackets:false,lm:4});
+    k.box("trim",d/2,5.448,.065,d,.134,.13,{tint:hex(P.white),lm:4,skip:"n"});
+    for(const x of [4.8,22.4,35.35]) pipe(k,x,h-.18,hex("#858e89"));
+    // The intake and exhaust are one bay apart, well above the snow.
+    for(const x of (s<0?[13.6,18]:[18,26.8])) {
+      k.box("steel",x,1.92,.111,1.26,.94,.228,{tint:hex(P.blue),lm:3,skip:"n"});
+      k.box("louver",x,1.982,.227,1.119,.815,.047,{tint:hex("#687271"),lm:3,skip:"n"});
+      k.box("steel",x,2.88,.18,1.379,.077,.367,{tint:hex(P.white),lm:3,skip:"n"});
+    }
   });
-  k.at(w,0,-d,Math.PI,()=>front(k,w,h,Array.from({length:9},(_,i)=>panes(3.2+i*4.7,.55,3.4,3.6,3,2)),{...wall,brackets:false,lm:3}));
+  k.at(w,0,-d,Math.PI,()=>{
+    front(k,w,h,Array.from({length:9},(_,i)=>panes(3.2+i*4.7,.55,3.4,3.6,3,2)),{...wall,brackets:false,lm:3});
+    k.box("trim",w/2,5.448,.065,w,.134,.13,{tint:hex(P.white),lm:3,skip:"n"});
+    for(const x of [5.55,19.65,33.75]) pipe(k,x,h-.16,hex("#787f7c"));
+    // The airside gate numbers are visible to a crew across the apron.
+    for(const [i,x] of [10.25,24.35,38.45].entries()) {
+      k.box("steel",x,2.282,.087,1.067,1.049,.183,{tint:hex(P.navy),lm:3,skip:"n"});
+      SIGNS.push({...k.place([x,2.805,.188]),w:.945,h:.926,text:String(i+1),bg:P.navy,fg:P.gilt,edge:P.navy});
+      k.box("steel",x,3.33,.183,.757,.139,.349,{tint:hex("#70797c"),lm:3,skip:"n"});
+      k.box("milk",x,3.292,.239,.61,.039,.127,{tint:[1.1,1.04,.93],lm:1,skip:"t"});
+    }
+  });
   k.rect("steel",[0,h,0],[w,0,0],[0,0,-d],{lm:1,tint:hex("#727979")});
 }

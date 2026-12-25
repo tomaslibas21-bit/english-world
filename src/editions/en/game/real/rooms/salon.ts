@@ -1,4 +1,6 @@
 // Snip & Style. The oak drawers, lights and oval mirrors belong to the same pair of stations.
+import { rng } from "@/game/real/kit";
+import { onTop } from "../maple/r1-surfaces";
 import { HARBOR as C, milkPendant, sash } from "../maple/in-parts";
 import { hydrangeas, asters } from "../maple/in-garden";
 import { shipPainting } from "../maple/in-art";
@@ -19,7 +21,7 @@ import { ceiling, curtain, curtainRod, door, entrance, floor, line, wall, window
 import { hex, mul, type RGB, type RoomSpec, type V3 } from "@/game/real/rooms/set";
 import { disc, vessel, round, soft, staves } from "@/game/real/rooms/shapes";
 
-const LIME=hex("#eae3db"), OAK=hex("#b58962"), BRONZE=hex("#423935"), STONE=hex("#efe6de"), LINEN=hex("#e8d9c9");
+const LIME=hex("#e2cbc0"), OAK=hex("#b58962"), BRONZE=hex("#423935"), STONE=hex("#efe6de"), LINEN=hex("#e8d9c9");
 const DRAPE=hex("#c5b5a7"), BLUSH=hex("#b97376"), ROSE=hex("#d4a19a"), SAGE=hex("#8a9384"), COCOA=hex("#754d43");
 const CREAM=C.chalk, GOLD=C.brass, MINT=hex("#9fa79b"), OX=hex("#a66562"), DAY:RGB=[1,.9,.77];
 const P = Math.PI, at = (who: string, x: number, z: number, rot: number, move: string, wear: Spot["wear"], more: Partial<Spot> = {}): Spot => ({ who, x, z, rot, move, calm: 0.8, t: (x * 7 + z * 3 + 50) % 9, wear, ...more });
@@ -37,7 +39,7 @@ export const salon: RoomSpec = {
     const shop=[{x:.45,y:.55,w:3.15,h:2.6},{x:8.4,y:.55,w:3.15,h:2.6}];
     const side={x:6.55,y:.6,w:2.3,h:2.95}, high={x:8.45,y:3.05,w:2.9,h:.72};
     const L={tint:LIME,mat:"plaster",skirt:{h:.143,tint:C.cream,mat:"lacquer"},crown:CREAM,
-      dado:{h:1.215,mat:"beadboard",tint:CREAM,rail:C.cream}};
+      dado:{h:1.215,mat:"flatPanel",tint:hex("#b7aaa3"),rail:C.cream}};
     wall(R,"back",[high],{...L,dado:{...L.dado,rail:undefined}});
     wall(R,"left",[side],{...L,dado:{...L.dado,rail:undefined}});
     wall(R,"right",[],L); wall(R,"front",[inn,...shop],L);
@@ -54,7 +56,29 @@ export const salon: RoomSpec = {
       k.box("lacquer",x+w/2,y-.119,.019,w+.144,.077,.038,trim);
     });
     curtainRod(R, "left", side.x - 0.4, side.x + side.w + 0.4, 3.72, 0.175, BRASS); curtain(R, "left", side.x - 0.38, side.x + 0.06, 0.05, 3.7, DRAPE, { out: 0.175, deep: 1.35, folds: 6 }); curtain(R, "left", side.x + side.w - 0.06, side.x + side.w + 0.38, 0.05, 3.7, DRAPE, { out: 0.175, deep: 1.35, folds: 6 });
-    floor(R,"floorboards",{tint:C.oak,rot:true}); ceiling(R,{mat:"pressedTin",tint:CREAM});
+    floor(R,"floorboards",{tint:hex("#936c55"),rot:true});
+    const floorFace=k.pieces[k.pieces.length-1];
+    // Low rubber standing mats, just below the steel feet of the chairs.
+    const mat=R.pic(1.58,1.42,(g,w,h)=>{
+      const grain=rng(332);
+      g.fillStyle="#524442";g.fillRect(0,0,w,h);
+      for(let i=0;i<29000;i++) {
+        g.fillStyle=i%2?"rgba(20,15,12,.14)":"rgba(220,210,198,.064)";
+        g.fillRect(w*grain(),h*grain(),1.7,1.1);
+      }
+      for(const r of [.478,.462,.43]) {
+        g.lineWidth=r>.47?w*.035:w*.004;
+        g.strokeStyle=r>.47?"#342e2b":"#786960";
+        g.beginPath(); g.ellipse(w/2,h/2,w*r,h*r,0,0,2*P); g.stroke();
+      }
+    },215,"standing-mat");
+    onTop(k,floorFace,()=>{
+      for(const x of [-3,1]) {
+        const oval=Array.from({length:36},(_,i):[number,number]=>[.79*Math.cos(i*P/18),.71*Math.sin(i*P/18)]);
+        k.poly("pic",[x,.00196,-2.5],[1,0,0],[0,0,-1],oval,[],{pic:mat});
+      }
+    });
+    ceiling(R,{mat:"pressedTin",tint:hex("#e4d8c8")});
     leafShade(R,"left",side,{seed:2,open:.5,gaps:2.15});
     for(const [i,q] of shop.entries())leafShade(R,"front",q,{seed:5+i,open:.34,gaps:2.4});
     // Two stations, each with a socket for the dryer and the iron.
@@ -74,7 +98,20 @@ export const salon: RoomSpec = {
         k.at(x-.04,y+.004,.24,1.26,()=>{
           blow(k,0,0,0,0,[BLUSH,BRONZE][i]);
           const grill=Array.from({length:16},(_,j):[number,number]=>[.023*Math.cos(P*j/8),.023*Math.sin(P*j/8)]);
-          k.poly("rubber",[0,.032,.13],[1,0,0],[0,1,0],grill,[],{tint:BRONZE,lm:1});
+          const mesh=R.pic(.046,.046,(g,w,h)=>{
+            g.fillStyle="#252327";g.fillRect(0,0,w,h);
+            g.lineWidth=w*.023;
+            for(let j=1;j<=6;j++) {
+              g.strokeStyle=j===6?"#c8b3a5":"#766962";
+              g.beginPath();g.arc(w/2,h/2,w*.079*j,0,2*P);g.stroke();
+            }
+            g.strokeStyle="#99847b";
+            for(let j=0;j<9;j++) {
+              const t=j*2*P/9;
+              g.beginPath();g.moveTo(w/2,h/2);g.lineTo(w*(.5+.47*Math.cos(t)),h*(.5+.47*Math.sin(t)));g.stroke();
+            }
+          },2800,"dryer-grille");
+          k.poly("pic-gloss",[0,.032,.13],[1,0,0],[0,1,0],grill,[],{pic:mesh,lm:1});
         });
         roundBrush(k,x+S*.335,y,.215,S*.36);
         roundBrush(k,x+S*.433,y,.201,S*.23,.85);
@@ -84,14 +121,16 @@ export const salon: RoomSpec = {
         combs(k,x-S*.476,y,.103);
         iron(k,x-S*.304,y,.225,P+S*.17,i?"curl":"flat",[BRONZE,COCOA][i]);
         spray(k,x+S*.196,y,.09,.4,hex("#85a9a9"));
-        cloth(k,x+S*.191,y,.311,.09,LINEN,{stripe:ROSE,s:.582});
+        const towel=k.pieces.length;
+        cloth(k,x+S*.191,y,.311,.09,hex("#636663"),{stripe:hex("#bb8a77"),s:.582});
+        for(const p of k.pieces.slice(towel)) p.uv=p.uv.map(v=>v*3.1);
         shears(k,x+S*.191,y+.015,.311);
         // Leave the cords in the space behind each drawer.
         const ends=i?[[.232,.172,.3,.004],[.08,.194,-.1,.009]]:[[-.39,.199,-.3,.004],[.08,.194,.1,.009]];
         for(const [a,z,b,h] of ends){
           socket(k,x+b,.5);
           k.tube("rubber",[[x+a,y+h,z],[x+a-.027,y+.004,z-.046],[x+a-.044,y+.004,.006],
-            [x+a-.044,.7,.005],[x+b+.02,.6,.03],[x+b,.52,.035]],.0032,5,{tint:BRONZE,lm:1});
+            [x+a-.044,.7,.005],[x+b+.02,.6,.03],[x+b,.52,.035]],.0032,5,{tint:BRONZE,lm:1,pc:true});
         }
         if(i)handCard(R,x-.612,y,.322,"Reserved\n3:00 pm",{w:.131,h:.085,rot:.12});
         else posy(k,x-S*.663,y,.305,STONE,ROSE,4,.93);

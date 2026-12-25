@@ -2,7 +2,8 @@
 import { HARBOR as C, milkPendant, sash } from "../maple/in-parts";
 import { hydrangeas } from "../maple/in-garden";
 import { coastMap, shipPainting } from "../maple/in-art";
-import { headland, painChart, intake, visit, workNote, prescription, supplies, border, thermometer } from "../maple/r-clinic";
+import { deskFinishes, printFace } from "../maple/r3-surfaces";
+import { suppliesBehindGlass, clinicScreen, headland, painChart, intake, visit, workNote, prescription, supplies, border, thermometer } from "../maple/r-clinic";
 import type { Spot } from "@/game/real/folk";
 import { bloom, leafShape } from "@/game/real/rooms/art";
 import { leafShade } from "@/game/real/rooms/boughs";
@@ -10,7 +11,7 @@ import { BRASS, WHITE, cup, framed, garrafon, minisplit, pot, socket } from "@/g
 import { fern } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
 import { sink } from "@/game/real/rooms/machines";
-import { beamSeats, clock, drapeRail, keys, monitor, notice, papers, pens, phone, program, raised, sheetSign, swivel, trays, wallScreen } from "@/game/real/rooms/office";
+import { beamSeats, clock, drapeRail, keys, monitor, notice, papers, pens, phone, raised, sheetSign, swivel, trays, wallScreen } from "@/game/real/rooms/office";
 import { door, entrance, floor, wall } from "@/game/real/rooms/parts";
 import { bin, camera, cardReader, clipboard, deskThings, evacuation, exitSign, extinguisher, handCard, papers as notes, receipts, spray, vent } from "@/game/real/rooms/details";
 import { medFridge } from "../maple/r-pharmacy";
@@ -79,14 +80,21 @@ export const clinic: RoomSpec = {
       for (const [i,t] of ["Medical School","Family Medicine"].entries())
         framed(k,X(3.21),2.54-i*.5,.48,.34,R.pic(.48,.34,diploma(t),500),C.walnut,{f:.016});
       // the washbasin's cupboards
-      k.box("lacquer", X(-4.6), 0.1, 0.4, 3.36, 0.84, 0.62, { tint: C.putty, lm: 7, skip: "tbn" }); k.box("rubber", X(-4.6), 0, 0.38, 3.3, 0.1, 0.52, { tint: [0.05, 0.05, 0.05], lm: 3, skip: "btn" }); for (let i = 0; i < 5; i++) { const x = X(-6.28) + 0.672 * (i + 0.5); k.box("lacquer", x, 0.13, 0.72, 0.655, 0.79, 0.02, { tint: C.chalk, lm: 7, bevel: 0.004, skip: "n", rot: true, off: [i * 0.7, i * 0.3] }); k.box("brass", x, 0.85, 0.737, 0.18, 0.012, 0.016, { tint: BRASS, lm: 1, skip: "" }); } k.box("marble", X(-4.6), 0.94, 0.4, 3.44, 0.04, 0.72, { tint: STONE, lm: 16, bevel: 0.006, skip: "" }); k.box("marble", X(-4.6), 0.98, 0.03, 3.44, 0.1, 0.03, { tint: STONE, lm: 7, skip: "bn" }); sink(k, X(-5.5), 0.98, 0.4, 0, 0.56);
-      k.box("oak", X(-4.6), 1.86, 0.18, 3.4, 0.74, 0.34, { tint: C.putty, lm: 7, bevel: 0.006, skip: "n" }); for (let i = 0; i < 5; i++) k.box("lacquer", X(-6.28) + 0.672 * (i + 0.5), 1.88, 0.36, 0.655, 0.7, 0.02, { tint: C.chalk, lm: 8, bevel: 0.004, skip: "n" }); k.box("glow", X(-4.6), 1.852, 0.26, 3.2, 0.008, 0.02, { tint: [4.8, 4.2, 3.3], lm: 0.4, skip: "", noCast: true }); for (let i = 0; i < 4; i++) R.lamp([X(-5.9) + i * 0.87, 1.8, 0.3], 3, [1, 0.9, 0.76]);
+      k.box("lacquer", X(-4.6), 0.1, 0.4, 3.36, 0.84, 0.62, { tint: C.putty, lm: 7, skip: "tbn" }); k.box("rubber", X(-4.6), 0, 0.38, 3.3, 0.1, 0.52, { tint: [0.05, 0.05, 0.05], lm: 3, skip: "btn" }); for (let i = 0; i < 5; i++) { const x = X(-6.28) + 0.672 * (i + 0.5); k.box("oak", x, 0.13, 0.72, 0.655, 0.79, 0.02, { tint: hex("#a7bcbd"), lm: 7, bevel: 0.004, skip: "n", rot: true, off: [i * 0.7, i * 0.3] }); k.box("brass", x, 0.85, 0.737, 0.18, 0.012, 0.016, { tint: BRASS, lm: 1, skip: "" }); } k.box("marble", X(-4.6), 0.94, 0.4, 3.44, 0.04, 0.72, { tint: STONE, lm: 16, bevel: 0.006, skip: "" }); k.box("marble", X(-4.6), 0.98, 0.03, 3.44, 0.1, 0.03, { tint: STONE, lm: 7, skip: "bn" }); sink(k, X(-5.5), 0.98, 0.4, 0, 0.56);
+      k.box("oak", X(-4.6), 1.86, 0.18, 3.4, 0.74, 0.34, { tint: C.putty, lm: 7, bevel: 0.006, skip: "n" });
+      for (let i=0; i<5; i++) {
+        const first = k.pieces.length;
+        k.box("oak",X(-6.28)+.672*(i+.5),1.88,.36,.655,.7,.02,{tint:hex("#a7bcbd"),lm:8,bevel:.004,skip:"n"});
+        const panel = k.pieces.slice(first).find(p => p.nor[2]>.99 && p.h>.6);
+        if (panel) printFace(panel, R.pic(panel.w,panel.h,suppliesBehindGlass(i),498));
+      }
+      k.box("glow", X(-4.6), 1.852, 0.26, 3.2, 0.008, 0.02, { tint: [4.8, 4.2, 3.3], lm: 0.4, skip: "", noCast: true }); for (let i = 0; i < 4; i++) R.lamp([X(-5.9) + i * 0.87, 1.8, 0.3], 3, [1, 0.9, 0.76]);
       for(let i=0;i<5;i++){
         const u=X(-6.28)+.672*(i+.5);
         for(const [Y,Z,H] of [[.16,.731,.73],[1.91,.371,.64]]){
           for(const a of [-1,1]){
-            k.box("lacquer",u+a*.293,Y,Z,.043,H,.014,{tint:C.cream,lm:6,skip:"n"});
-            k.box("lacquer",u,Y+(a===1?H-.043:0),Z,.543,.043,.014,{tint:C.cream,lm:6,skip:"n"});
+            k.box("oak",u+a*.293,Y,Z,.043,H,.014,{tint:hex("#a1b5b6"),lm:6,skip:"n"});
+            k.box("oak",u,Y+(a===1?H-.043:0),Z,.543,.043,.014,{tint:hex("#a1b5b6"),lm:6,skip:"n"});
           }
         }
         k.tube("brass",[[u+(i%2?-.236:.236),1.988,.37],[u+(i%2?-.236:.236),1.988,.409]],.012,8,{tint:BRASS,lm:2});
@@ -144,6 +152,8 @@ export const clinic: RoomSpec = {
       pot(k,x,5.865,.069,.112,i%2?SAGE:STONE,{mat:"gloss",y:.62});
       fern(k,x,.721,5.865,.2,i+4);
     });
+    // The full-size key rows leave the phone's exposed key bed in deep shade.
+    deskFinishes(R,{keyLift:[2.8,3.1,4.2]});
   },
 };
 function waterCooler(k:Kit,x:number,z:number,rot:number) {
@@ -178,7 +188,7 @@ function bags(k: Kit) {
 function desk(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   k.box("oak", 4.8, 0.72, -5.1, 1.6, 0.035, 0.78, { tint: OAK, lm: 18, bevel: 0.008, skip: "" }); for (const x of [4.06, 5.54]) for (const z of [-5.43, -4.77]) turned(k, "oak", [x, 0, z], [x + (x < 5 ? 0.04 : -0.04), 0.72, z + (z < -5 ? 0.03 : -0.03)], [[0.014, 0], [0.026, 1]], 10, { tint: OAK, lm: 4 }); k.box("oak", 5.28, 0.44, -5.1, 0.42, 0.28, 0.62, { tint: mul(OAK, 0.92), lm: 6, bevel: 0.006, skip: "t" }); for (const y of [0.46, 0.59]) k.box("lacquer", 5.28, y, -4.785, 0.4, 0.12, 0.014, { tint: MINT, lm: 5, bevel: 0.003, skip: "n" });
   restShade(k, "oak", { x: 4.8, z: -5.1, w: 1.6, d: 0.78, y: 0.755, b: 0.008, tint: OAK, lm: 18 }, [[4.62, -5.24, 0.22, 0.16], [4.574, -4.95, 0.42, 0.14], [5.285, -4.926, 0.21, 0.3], [5.502, -5.2, 0.07, 0.07], [4.098, -4.96, 0.12, 0.12], [4.14, -5.3, 0.1, 0.1], [5.279, -5.294, 0.26, 0.32], [5.05, -5.38, 0.13, 0.13]]);
-  monitor(k, 4.62, 0.755, -5.24, 0, { w: 0.52, pic: R.pic(0.52, 0.3, program(9, { bar: DP, title: "Patient chart" }), 495) }); keys(k, 4.574, 0.755, -4.95, 0, [0.72, 0.72, 0.7]); papers(k, 5.285, 0.755, -4.926, -0.036, 4, { pic: R.pic(0.21, 0.297, prescription, 1600), seed: 3 }); pens(k, 5.502, 0.753, -5.2, DEEP, 4); cup(k, 4.098, 0.755, -4.96, SAGE, { fill: [0.35, 0.2, 0.05], turn: 2 }); pot(k, 4.14, -5.3, 0.06, 0.1, STONE, { y: 0.755, mat:"gloss" }); fern(k,4.14,.85,-5.3,.16,5); trays(k, 5.279, 0.751, -5.294, 0, 2, DEEP); swivel(k, 4.8, -4.36, P - 0.35, { tint: DEEP, frame: [0.7, 0.7, 0.7] });
+  monitor(k, 4.62, 0.755, -5.24, 0, { w: 0.52, glow: [.37,.4,.42], pic: R.pic(0.52, 0.3, clinicScreen(), 1240) }); keys(k, 4.574, 0.755, -4.95, 0, [0.72, 0.72, 0.7]); papers(k, 5.285, 0.755, -4.926, -0.036, 4, { pic: R.pic(0.21, 0.297, prescription, 1600), seed: 3 }); pens(k, 5.502, 0.753, -5.2, DEEP, 4); cup(k, 4.098, 0.755, -4.96, SAGE, { fill: [0.35, 0.2, 0.05], turn: 2 }); pot(k, 4.14, -5.3, 0.06, 0.1, STONE, { y: 0.755, mat:"gloss" }); fern(k,4.14,.85,-5.3,.16,5); trays(k, 5.279, 0.751, -5.294, 0, 2, DEEP); swivel(k, 4.8, -4.36, P - 0.35, { tint: DEEP, frame: [0.7, 0.7, 0.7] });
   papers(k,5.03,.755,-4.931,.018,3,{pic:R.pic(.196,.29,visit,1550),w:.196,h:.29,seed:8});
   papers(k,4.272,.755,-4.961,.024,2,{pic:R.pic(.164,.236,workNote,1580),w:.164,h:.236,seed:4});
 }
@@ -207,7 +217,7 @@ function longBench(k: Kit, x: number, z: number, rot: number, w: number) { k.at(
 // Check-in. The little brass bell is at the left.
 function reception(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   const x=-2.3,z=2.75,W=2.2,D=.7;
-  k.box("beadboard",x,.08,z,W-.06,.96,D-.06,{tint:C.chalk,lm:14,skip:"tb"});
+  k.box("beadboard",x,.08,z,W-.06,.96,D-.06,{tint:DEEP,lm:14,skip:"tb"});
   k.box("lacquer",x,.074,z,W-.032,.058,D-.032,{tint:C.cream,lm:7,bevel:.005});
   k.box("lacquer",x,.993,z,W-.032,.047,D-.032,{tint:C.cream,lm:7,bevel:.005});
   k.box("rubber", x, 0, z, W - 0.12, 0.08, D - 0.14, { tint: [0.05, 0.05, 0.05], lm: 3, skip: "tb" }); k.box("marble", x, 1.04, z, W + 0.1, 0.05, D + 0.1, { tint: STONE, lm: 20, bevel: 0.012, skip: "" });
@@ -226,7 +236,7 @@ function reception(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   receipts(R,x+.859,T0,z-.303,P);
   handCard(R,x-.72,T0,z+.2,"Have your ID\nready",{w:.14,rot:.15});
   for (let i = 0; i < 7; i++) k.box("paper", x - 0.78, T0 + i * 0.01, z - 0.17, 0.24, 0.01, 0.32, { tint: [hex("#c9b27a"), hex("#a9c0a4"), hex("#d9c79a")][i % 3], lm: 4, off: [i, 0], rot: true });
-  const T = 1.09; monitor(k, x + 0.55, T, z - 0.103, P + 0.2, { w: 0.44, up: 0.08, pic: R.pic(0.44, 0.255, program(3, { bar: DP, title: "Appointments" }), 380) }); keys(k, x + 0.4, T, z - 0.296, P); phone(k,x-.3,T,z-.2,P,WHITE);
+  const T = 1.09; monitor(k, x + 0.55, T, z - 0.103, P + 0.2, { w: 0.44, up: 0.08, glow: [.37,.4,.42], pic: R.pic(0.44, 0.255, clinicScreen(true), 1020) }); keys(k, x + 0.4, T, z - 0.296, P); phone(k,x-.3,T,z-.2,P,WHITE);
   for(const a of [-1,1])k.poly("lacquer",[x-.3-a*.101,T,z-.2],[0,0,-1],[0,1,0],
     [[-.09,0],[.09,0],[.09,.02],[-.09,.075]],[],{tint:WHITE,lm:3,flip:a>0});
   k.box("lacquer",x-.404,T,z+.142,.252,.011,.352,{tint:DEEP,lm:4,bevel:.003});

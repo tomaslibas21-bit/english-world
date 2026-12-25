@@ -5,7 +5,9 @@ import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { caneChair, rattanChair, drumTable, basket, cafeTable, glass, IRON, BRASS, plate, posy, shelf, stool, WHITE } from "@/game/real/rooms/furniture";
 import { heap } from "@/game/real/rooms/food";
 import { SERIF, inner, painted, plaque, slate } from "@/game/real/rooms/letters";
-import { candle, cutlery, eaten, grill, hanging, hood, ice, jug, longneck, pan, stack, stockpot, wineglass } from "@/game/real/rooms/eat";
+import { payment } from "../maple/r1-payment";
+import { cutlery, wineglass } from "../maple/r1-table";
+import { candle, eaten, grill, hanging, hood, ice, jug, longneck, pan, stack, stockpot } from "@/game/real/rooms/eat";
 import { label as cell, labels } from "@/game/real/rooms/goods";
 import { oyster, prawns, rawFish } from "@/game/real/rooms/marisco";
 import { entrance, floor, wall } from "@/game/real/rooms/parts";
@@ -16,7 +18,7 @@ import { board, soft, turned } from "@/game/real/rooms/shapes";
 import { HARBOR as C, milkPendant, sash } from "../maple/in-parts";
 import { asters, hydrangeas } from "../maple/in-garden";
 import { lobster, cod, haddock, oystersOnIce } from "../maple/in-fish";
-import { barTools, spices, dateCards, dockLight, float, hawser, mountFish, prep, soup, trap } from "../maple/r-the-pier";
+import { barTools, spices, afterDinner, dateCards, dockLight, float, hawser, mountFish, prep, soup, trap } from "../maple/r-the-pier";
 
 const LIME = C.chalk, NAVY = hex("#254562"), OAK = C.walnut, ROPE = hex("#cdb283"), RED = C.madder, LINEN = hex("#e9e1d0"), BLUE = hex("#8fa4a7");
 const EAVE = 3.3, RIDGE = 6.0, RX = 4.2;
@@ -31,7 +33,7 @@ export const pier: RoomSpec = {
     const back = windows([.9,6.55,12.2],4.9,.86), left = windows([.7,5.05,9.4],3.9);
     const right = [...windows([.7],2.5),...windows([10],3.3)], front = windows([.9,11.405],5.695);
     const inn = entrance(R, {frame:OAK,leaf:NAVY,h:2.6,mat:null});
-    const L = { mat:"beadboard", tint:LIME, top:EAVE, skirt:{h:.14,tint:C.putty}, crown:null, lm:13 };
+    const L = { mat:"beadboard", tint:hex("#e2e2d7"), top:EAVE, skirt:{h:.14,tint:C.putty}, crown:null, lm:13 };
     for(const [side,bays] of [["back",back],["left",left],["right",right],["front",front]] as [Side,Hole[]][]) {
       wall(R,side,side==="front"?[inn,...bays]:bays,L);
       for(const q of bays) sash(R,side,q,{lights:2,pairs:side==="front"?3:q.w<3?1:2,sill:side==="left"?.06:.11});
@@ -175,8 +177,8 @@ function bar(R: RoomSet) {
     haddock(k,-1.796+i*.036,Y(Z)+.013,Z,Math.PI-.09+i*.049,.59+i*.015);
     cod(k,-1.122+i*.034,Y(Z)+.016,Z,Math.PI-.12+i*.048,.633-i*.017);
   }
-  lobster(k,-.246,Y(3.87)+.008,3.869,-.056,.964,true);
-  lobster(k,-.327,Y(4.077)+.007,4.077,3.18,.961,true);
+  k.with({lift:[.46,.63,.52]},()=>lobster(k,-.246,Y(3.87)+.008,3.869,-.056,.964,true));
+  k.with({lift:[.69,.9,.71]},()=>lobster(k,-.327,Y(4.077)+.007,4.077,3.18,.961,true));
   for(let i=0;i<20;i++) {
     const Z=3.823+Math.floor(i/5)*.11;
     oyster(k,.208+(i%5)*.146+(Math.floor(i/5)%2)*.028,Y(Z)+.003,Z,i*.7,1.31,i+1);
@@ -188,7 +190,7 @@ function bar(R: RoomSet) {
   }
   for(const X of [-1.75,-.6,.55,1.7]) dockLight(R,X,1.98,z+.2,roofAt(X,z+.2));
   // (crushed ice heaped between and against the fish, wet, melting at the edge)
-  { const q = rng(77); for (let i = 0; i < 420; i++) { const X = x0 + 0.07 + q() * (w - 0.14), Z = z - 0.025 + q() * 0.42, g = 0.009 + q() * q() * 0.02, e = Math.floor(q() * 3); k.at(X, Y(Z) - 0.012 + q() * 0.012, Z, q() * 6.28, () => k.box("gloss", 0, 0, 0, g * 1.4, g, g * (0.8 + q() * 0.6), { tint: [[0.86, 0.92, 0.95], [0.94, 0.97, 0.98], [0.74, 0.84, 0.89]][e] as RGB, lm: 1.2, bevel: g * 0.22, skip: "b", pc: i % 2 === 1, noCast: true })); } }
+  { const q = rng(77); for (let i = 0; i < 420; i++) { const X = x0 + 0.07 + q() * (w - 0.14), Z = z - 0.025 + q() * 0.42, g = 0.009 + q() * q() * 0.02, e = Math.floor(q() * 3); k.at(X, Y(Z) - 0.012 + q() * 0.012, Z, q() * 6.28, () => k.box("gloss", 0, 0, 0, g * 1.4, g, g * (0.8 + q() * 0.6), { tint: [[0.86, 0.92, 0.95], [0.94, 0.97, 0.98], [0.74, 0.84, 0.89]][e] as RGB, lm: 1.2, bevel: g * 0.22, skip: "b", pc: i % 2 === 1 || g<.0098, noCast: true })); } }
   // Behind the ice, ready to pour. The register faces the server.
   const B=labels("bottle",0,3);
   for(const [i,X] of [1.207,1.369,1.496].entries()) spirit(k,[0,3,2][i],B[i],X,T,3.67+(i%2)*.072,[.83,.56,.64][i],[hex("#25100c"),hex("#c98f2c"),hex("#a55a24")][i],[OAK,BRASS,NAVY][i],i*1.1);
@@ -196,9 +198,11 @@ function bar(R: RoomSet) {
   for(let i=0;i<4;i++) glass(k,-1.62+i*.1,T,3.5,.036,.13);
   jug(k,-.75,T,3.52,hex("#d9c26a"),.6);
   jug(k,.62,T,3.52,hex("#8f1029"),2.2);
+  const till=k.pieces.length;
   k.at(2.12,T,3.6,Math.PI,()=>register(R,0,0,0,0,{tint:C.iron,lines:["Table 2","2 × Haddock|48","White wine|9"]}));
   barTools(k,T);
   cardReader(k,1.86,T,3.98,.2);
+  payment(R,till,"$57.00");
   receipts(R,2.3,T,4.1,.1);
   cloth(k,1.135,T,4.03,.15,LINEN,{stripe:NAVY});
   clipboard(R,1.478,T,4.057,.18,{title:"Dock deliveries"});
@@ -208,7 +212,7 @@ function bar(R: RoomSet) {
   for(const x of [-1.05,1.05]) k.tube("steel",[[x,3.1,-1.2],[x,3.26,-1.2]],.012,7,{tint:IRON,lm:2});
   for(const s of [-1,1]) k.at(0,0,-1.2,s>0?0:Math.PI,()=>{
     for(const X of [-1.17,1.17]) for(const y of [2.695,3.045]) k.tube("brass",[[X,y,.024],[X,y,.037],[X,y,.039]],t=>.019*(1-.35*t),8,{tint:BRASS,lm:2});
-    k.rect("pic-lit",[-1.15,2.64,.0262],[2.3,0,0],[0,.46,0],{pic:inner(R.pic(2.3,.46,painted("The Pier","#19212a",SERIF,"italic 700"),410,"name")),lm:.5,noCast:true,tint:[.1,.12,.12]});
+    k.rect("pic-lit",[-1.15,2.64,.0262],[2.3,0,0],[0,.46,0],{pic:inner(R.pic(2.3,.46,painted(s>0?"The Pier":"Maple Harbor","#19212a",SERIF,"italic 700"),410,s>0?"name":"homePort")),lm:.5,noCast:true,tint:[.1,.12,.12]});
   });
 }
 /** The long table for a family or friends, with benches. */
@@ -216,7 +220,10 @@ function longTable(R: RoomSet) { const k = R.k, x = -5.35, z = 4.75, W = 2.5, D 
   for (const s of [-1, 1]) { const Z = z + s * 0.78; k.box("oak", x, 0.42, Z, W - 0.1, 0.045, 0.34, { tint: hex("#805339"), lm: 13, bevel: 0.01, skip: "" }); for (const e of [-1, 1]) for (const f of [-1, 1]) turned(k, "oak", [x + e * (W / 2 - 0.22), 0, Z + f * 0.14], [x + e * (W / 2 - 0.3), 0.42, Z + f * 0.09], [[0.017, 0], [0.024, 1]], 8, { tint: OAK, lm: 3 }); soft(k, "linen", x, 0.462, Z, W - 0.16, 0.045, 0.32, { tint: s > 0 ? BLUE : LINEN, lm: 10, e: 0.14, ev: 0.5, seg: 28, rows: 5 }); } R.solids.push([x - W / 2, z - 0.98, x + W / 2, z + 0.98]); milkPendant(R, x - 0.62, 2.1, z, 0.85, 9, roofAt(x - 0.62, z)-.036); milkPendant(R, x + 0.62, 2.18, z, 0.85, 9, roofAt(x + 0.62, z)-.036); }
 /** What stands on the tables. */
 function laid(k: Kit, Y: number, R: RoomSet) { dateCards(R,Y);
-  const setting = (x: number, z: number, a: number, r = 0.46, tint: RGB = WHITE) => { const c = Math.sin(a), s = Math.cos(a); plate(k, x + c * r, Y, z + s * r, 0.12, tint, { rim: NAVY }); cutlery(k, x + c * r + s * 0.2, Y, z + s * r - c * 0.2, a, LINEN); wineglass(k, x + c * (r - 0.13) + s * 0.17, Y, z + s * (r - 0.13) - c * 0.17); };
+  const setting = (x: number, z: number, a: number, r = 0.46, tint: RGB = WHITE) => { const c = Math.sin(a), s = Math.cos(a), start=k.pieces.length;
+    plate(k, x + c * r, Y, z + s * r, 0.12, tint, { rim: NAVY });
+    if(x===0 && z===-3.5) afterDinner(R,start,z+s*r,a);
+    cutlery(R, x + c * r + s * 0.2, Y, z + s * r - c * 0.2, a, LINEN); wineglass(k, x + c * (r - 0.13) + s * 0.17, Y, z + s * (r - 0.13) - c * 0.17); };
   // the date: laid for two, wine, a candle in a glass, flowers low enough to look over
   setting(0, -3.5, 0, 0.46, BLUE); setting(0, -3.5, Math.PI, 0.46, BLUE); candle(k, 0.1, Y, -3.5, hex("#e0b46f"), 1.25); posy(k, -0.13, Y, -3.52, hex("#e6dcc8"), RED, 8, 1.15); wineglass(k, 0.32, Y, -3.62, hex("#e2c36a")); 
   oystersOnIce(k,-5,Y,1,.25);

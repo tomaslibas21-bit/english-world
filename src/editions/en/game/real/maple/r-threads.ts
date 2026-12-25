@@ -1,4 +1,5 @@
 // The clothes in Threads. A wool dress, a pullover and a rain jacket all fit the same linen form.
+import { printFace } from "./r1-surfaces";
 import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { hex, mul, type RGB, type RoomSet, type Draw } from "@/game/real/rooms/set";
 import { folded as fold, form, loft, sleeve, type Ring } from "@/game/real/rooms/clothes";
@@ -158,9 +159,17 @@ export function racks(R: RoomSet) {
           const a = X+(u-.5)*.204+(h-1.6)*Math.sin(j)*.019;
           k.rect("linen",[a-.0024,h-.041,d],[.0048,0,0],[.003*Math.cos(i),.046,0],{tint:j===4?C.fir:tint,lm:4});
         }
+        // Two woven borders on the heaviest wool. Follow the ridges of the
+        // folds so the folds keep their depth against the shop window.
+        const border=j===0||j===3;
+        const cols=border?drape.flatMap(([y,d])=>Array.from({length:13},(_,n)=>{
+          const inlay=j===0?n===2||n===10:n===1||n===3;
+          const ridge=1+.25*(d>0?1:-1)*Math.sin(n*1.6+j)*Math.min(1,1.66-y);
+          return mul(inlay?(j===0?flax:C.brass):tint,ridge*(n===0||n===12?.64:.97));
+        }).flat()):undefined;
         k.grid(j===4?"tartan":"linen",drape.map(([y,d])=>Array.from({length:13},(_,n):V3=>[
           X+(n-6)*.017+(y-1.6)*Math.sin(j)*.019,y+(y<1?.008*Math.cos(n*.5+j)+j*.021:0),
-          z+d+Math.max(1.6-y,0)*.012*Math.sin(n*1.6+j)])),{tint:j===4?[1,1,1]:tint,lm:13});
+          z+d+Math.max(1.6-y,0)*.012*Math.sin(n*1.6+j)])),{tint:j===4||border?[1,1,1]:j===2?hex("#c38d35"):tint,lm:13,cols});
       }
     }
     const items: [Piece,RGB][] = i===2
@@ -182,7 +191,7 @@ export function flannel(k: Kit, x: number, y: number, z: number, turn: number, t
     folded(k,0,0,0,0,Array.from({length:n},()=>tint),{w:.309,d:.307,h:.041,mat});
     const top = .041*(1+.97*(n-1));
     k.box(mat,0,top-.001,0,.03,.004,.279,{...q,bevel:.001,skip:"b"});
-    for (const Z of [-.045,.013,.071,.129]) k.lathe("gloss",0,top+.003,Z,[[.006,0],[.006,.002],[0,.003]],9,{tint:C.cream,lm:3});
+    for (const Z of [-.045,.013,.071,.129]) k.lathe("gloss",0,top+.003,Z,[[.006,0],[.006,.002],[0,.003]],9,{tint:C.cream,lm:3,pc:Z===-.045});
     const a = -.083;
     soft(k,"linen",0,top-.001,a,.117,.006,.097,{tint:mul(tint,.25),e:1,seg:16,rows:4,lm:5});
     for (const s of [-1,1]) {
@@ -195,7 +204,38 @@ export function flannel(k: Kit, x: number, y: number, z: number, turn: number, t
 }
 
 // A pair of shoes on the wall shelves. The same last fits a leather shoe and a canvas sneaker.
-export function shoes(k: Kit, x: number, y: number, z: number, turn: number, tint: RGB, sport: boolean) {
+export function shoes(R: RoomSet, x: number, y: number, z: number, turn: number, tint: RGB, sport: boolean) {
+  const k=R.k;
+  // Follow the last around each shoe. The welt and stitches wrap the toe
+  // on the same rings as the leather, with a herringbone tape on the canvas pair.
+  const upper=R.pic(.42,.123,(g,w,h)=>{
+    const rand=rng(31);
+    g.fillStyle="#edeae6"; g.fillRect(0,0,w,h);
+    for(let i=0;i<9600;i++){
+      g.fillStyle=i%2?"rgba(70,50,33,.13)":"rgba(255,255,255,.52)";
+      g.fillRect(w*rand(),h*rand(),sport?.9:1.75,sport?3:1.23);
+    }
+    const edge=(t:number)=>{
+      const toe=Math.cos(t*Math.PI*2);
+      return h*(.455+.075*toe+.092*Math.cos(t*4*Math.PI));
+    };
+    g.fillStyle="#8b7967";g.fillRect(0,h*.93,w,h*.07);
+    for(let i=0;i<w;i++){
+      const v=edge(i/w);
+      g.fillStyle="#716050";g.fillRect(i,v,1,h*.023);
+      if(i%9<6) {
+        g.fillStyle="#fff";g.fillRect(i,v+h*.04,1,h*.02);
+        g.fillStyle="#654f3f";g.fillRect(i,v+h*.062,1,h*.016);
+        g.fillRect(i,h*.879,1,h*.019);
+      }
+    }
+    if(sport) {
+      for(const x of [.1,.425,.595,.926]) {
+        g.strokeStyle="#afaeaa";g.lineWidth=.021*w;
+        g.beginPath();g.moveTo(x*w,.45*h);g.lineTo((x-.044)*w,.94*h);g.stroke();
+      }
+    }
+  },1370,sport?"canvas-toe":"leather-welt");
   const sole = sport?C.cream:hex("#392e28"), lace = sport?(tint===C.chalk?C.iron:C.cream):mul(tint,.46);
   k.at(x,y,z,turn,()=>{
     for (const s of [-1,1]) k.at(s*.064,0,s*.01,s*.055,()=>{
@@ -207,6 +247,9 @@ export function shoes(k: Kit, x: number, y: number, z: number, turn: number, tin
       k.grid("rubber",[section(0,.049,.138,0),section(base,.052,.142,0)],{tint:sole,lm:8});
       k.grid(sport?"linen":"leather",[section(base,.052,.142,0),section(base+.025,.05,.135,0),section(base+.045,.047,.122,-.009),
         section(base+.081,.042,.08,-.053),section(base+.096,.039,.064,-.07),section(base+.097,.031,.055,-.071)],{tint,lm:10});
+      const shoe=k.pieces[k.pieces.length-1];
+      printFace(shoe,upper,sport?"pic":"pic-gloss");
+      shoe.o.tint=mul(tint,1.12);
       k.grid("linen",[section(base+.097,.031,.055,-.071),section(base+.044,.001,.002,-.071)],{tint:mul(tint,.19),lm:3});
       // The laces rest across the sloping tongue.
       const rise = (z:number) => base+.095-z*.423;

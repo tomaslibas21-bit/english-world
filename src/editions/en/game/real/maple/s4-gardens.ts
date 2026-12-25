@@ -6,11 +6,11 @@ import { bottle } from "@/game/real/town/lived";
 import { PAINT as P, picketFence, sign } from "./house";
 
 const white=hex(P.white),ink=hex(P.ink);
-export function paling(k:Kit,x:number,z:number,width:number,angle=0) {
+export function paling(k:Kit,x:number,z:number,width:number,angle=0,paint="#c5c6b8") {
   k.at(x,.14,z,angle,()=>{
     const n=Math.ceil(width/2.5);
     for(const s of [-1,1]) {
-      k.rect("clapboard",[s>0?0:width,.071,s*.046],[width*s,0,0],[0,1.346,0],{tint:hex("#c5c6b8"),rot:true,lm:5});
+      k.rect("clapboard",[s>0?0:width,.071,s*.046],[width*s,0,0],[0,1.346,0],{tint:hex(paint),rot:true,lm:5});
     }
     k.box("trim",width/2,1.414,0,width,.064,.125,{tint:white,lm:2,skip:""});
     for(let i=0;i<=n;i++) k.box("trim",i*width/n,0,0,.15,1.536,.151,{tint:white,lm:3,rot:true});

@@ -2,6 +2,7 @@
 import { bandName } from "../maple/s6-band";
 import { cover } from "../maple/s6-news";
 import { handbill } from "../maple/s6-notices";
+import { coastalPrint } from "../maple/s7-prints";
 import { townSigns } from "../maple/s6-words";
 import { colors, flagCloth, paintFlag } from "../maple/s6-colors";
 import * as THREE from "three";
@@ -57,6 +58,7 @@ function sunnyCup(x:CanvasRenderingContext2D,w:number,h:number) {
 function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () => number) {
   if(s.text===colors) return paintFlag(x,s,w,h);
   if(cover(x,s,w,h)) return;
+  if(coastalPrint(x,s,w,h)) return;
   if(s.sub==="kWh") {
     // A black register, the unit and a small serial sticker.
     x.fillStyle=s.bg; x.fillRect(0,0,w,h);

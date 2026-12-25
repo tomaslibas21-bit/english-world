@@ -27,11 +27,11 @@ export const trattoria: RoomSpec = {
     // ---- the shell. The pass to the kitchen: x 3.3 to 10.4 on the back wall
     const inn=entrance(R,{frame:C.walnut,leaf:OX,h:2.6,mat:null}), PX=3.3,PW=7.1,P={x:PX,y:1.02,w:PW,h:1.62};
     const yardWindow={x:14.55,y:1.25,w:2.9,h:2.5}, street=[1.35,4.1,11.75,14.5].map(x=>({x,y:.62,w:2.15,h:2.75})), niche={x:2.45,y:.95,w:2.7,h:2.35,blind:.3};
-    const L={mat:"oldBrick",tint:[1,1,1] as RGB,skirt:{h:.12,tint:C.walnut,mat:"oak"},crown:null,dado:{h:1.1,tint:SAGE,mat:"beadboard",rail:SAGE}};
+    const L={mat:"oldBrick",tint:[.91,.945,.93] as RGB,skirt:{h:.12,tint:C.walnut,mat:"oak"},crown:null,dado:{h:1.1,tint:SAGE,mat:"beadboard",rail:SAGE}};
     wall(R,"back",[P,yardWindow],L); wall(R,"left",[niche],L); wall(R,"right",[],L); wall(R,"front",[inn,...street],L);
     sash(R,"back",yardWindow,{pairs:2,sill:.075});
     for(const q of street) sash(R,"front",q,{pairs:2,sill:.12});
-    floor(R,"floorboards",{tint:hex("#90684e"),rot:true});
+    floor(R,"floorboards",{tint:hex("#805f49"),rot:true});
     ceiling(R, { tint: mul(CREAM, 1.75), mat: "plaster" }); for (let i = 0; i < 15; i++) { const z = -d / 2 + 0.5 + (i * (d - 1)) / 14; k.box("oak", 0, h - 0.185, z + Math.sin(i * 1.3) * 0.02, w - 0.004, 0.18, 0.135 + (i % 3) * 0.012, { tint: mul(C.walnut, 0.85 + (i % 4) * 0.12), lm: 8, off: [i * 1.7, i * 0.3], bevel: 0.012, skip: "tew" }); }
     kitchen(R, PX, PW, P.y, P.h);
     // ---- four posts of old wood carry two beams under the joists: the house was a warehouse once
@@ -160,9 +160,9 @@ function windowBar(R:RoomSet) {
 function desk(R: RoomSet) {
   const k = R.k, x = -5.5, z = 4.2, T = 1.12; k.box("oak", x, 0.08, z, 0.8, T - 0.12, 0.5, { tint: WOODS.dark, lm: 5 }); for (let i = 0; i < 19; i++) { const X = x - 0.42 + i * 0.0467; for (const s of [-1, 1]) k.box("oak", X, 0.05, z + s * 0.268, 0.03, T - 0.09, 0.03, { tint: mul(C.walnut, 0.85 + (i % 3) * 0.1), lm: 6, bevel: 0.005, skip: "bt" + (s > 0 ? "n" : "s"), rot: true, off: [i, i * 0.7] }); } for (let i = 0; i < 11; i++) for (const s of [-1, 1]) k.box("oak", x + s * 0.418, 0.05, z - 0.235 + i * 0.047, 0.03, T - 0.09, 0.03, { tint: mul(C.walnut, 0.85 + (i % 3) * 0.1), lm: 6, bevel: 0.005, skip: "bt" + (s > 0 ? "w" : "e"), rot: true, off: [i, i] }); k.box("rubber", x, 0, z, 0.78, 0.06, 0.48, { tint: [0.03, 0.03, 0.03], lm: 3 }); k.box("marble", x, T - 0.04, z, 0.94, 0.04, 0.64, { tint: hex("#efe7d8"), lm: 20, bevel: 0.008, skip: "" });
   // the book, open
-  k.at(x + 0.04, T, z - 0.02, -0.12, () => { k.box("leather", 0, 0, 0, 0.44, 0.008, 0.3, { tint: OX, lm: 7, bevel: 0.002 }); for (const s of [-1, 1]) k.grid("pic", [0.14, -0.14].map((v) => [0, 0.25, 0.6, 1].map((u): [number, number, number] => { const e = s < 0 ? 1 - u : u; return [s * e * 0.205, 0.009 + Math.sin(Math.min(1, e * 1.4 + 0.12) * 2.6) * 0.014, v]; })), { pic: R.pic(0.2, 0.28, page(s), 700, "page" + s), lm: 9 }); rod(k, "lacquer", [[0.1, 0.03, 0.02], [0.17, 0.032, 0.09]], 0.0035, { tint: hex("#1f3a5a"), lm: 1, steps: 1 }); });
+  k.at(x + 0.04, T, z - 0.02, -0.12, () => { k.box("leather", 0, 0, 0, 0.44, 0.008, 0.3, { tint: OX, lm: 7, bevel: 0.002 }); for (const s of [-1, 1]) k.grid("pic", [0.14, -0.14].map((v) => [0, 0.25, 0.6, 1].map((u): [number, number, number] => { const e = s < 0 ? 1 - u : u; return [s * e * 0.205, 0.009 + Math.sin(Math.min(1, e * 1.4 + 0.12) * 2.6) * 0.014, v]; })), { pic: R.pic(0.2, 0.28, page(s), 1260, "page" + s), lm: 9 }); rod(k, "lacquer", [[0.1, 0.03, 0.02], [0.17, 0.032, 0.09]], 0.0035, { tint: hex("#1f3a5a"), lm: 1, steps: 1 }); });
   k.lathe("brass", x - 0.36, T, z + 0.2, [[0.055, 0], [0.055, 0.01], [0.007, 0.018], [0.007, 0.26]], 18, { tint: BRASS, lm: 3 }); k.lathe("linen", x - 0.36, T + 0.23, z + 0.2, [[0.1, 0], [0.065, 0.13]], 20, { tint: [0.96, 0.88, 0.74], lm: 8 }); soft(k, "glow", x - 0.36, T + 0.26, z + 0.2, 0.04, 0.05, 0.04, { tint: [5.5, 3.9, 2.1], lm: 0.4, e: 1, seg: 9, rows: 6, noCast: true }); R.lamp([x - 0.36, T + 0.29, z + 0.2], 4); hydrangeas(k,x+.34,T,z+.17,.86,13); for (let i = 0; i < 4; i++) k.box("leather", x - 0.37, T + i * 0.009, z - 0.14, 0.18, 0.009, 0.27, { tint: mul(OX, 0.9 + (i % 2) * 0.2), lm: 6, bevel: 0.002 });
-  k.rect("pic",[x-.454,T+.0366,z-.01],[.168,0,0],[0,0,-.251],{pic:R.pic(.168,.251,plaque("Lucia’s","#722c21","#efd7a7",{font:SERIF,size:.18}),720),lm:7,noCast:true});
+  k.rect("pic",[x-.454,T+.0366,z-.01],[.168,0,0],[0,0,-.251],{pic:R.pic(.168,.251,plaque("Lucia’s\nDinner","#722c21","#efd7a7",{font:SERIF,size:.21,sub:.11}),1180),lm:7,noCast:true});
   k.box("oak",x,0,z,.86,.084,.55,{tint:C.walnut,lm:6,bevel:.006});
 }
 const page=(s:number):Draw=>(g,w,h)=>{

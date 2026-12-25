@@ -10,7 +10,7 @@ import { PAINT as P, chimney, cornice, door, front, gable, sash as windowSash, s
 const white=hex(P.white), iron=hex(P.ink);
 export const HOMES = {
   sophie:{paint:P.white,shutter:P.black,entry:P.walnut},
-  dan:{paint:P.barn,shutter:"#303831",entry:P.pine},
+  dan:{paint:P.barn,shutter:"#303831",entry:"#789589"},
   house3:{paint:P.sage,shutter:P.pine,entry:P.navy},
   house5:{paint:"",shutter:P.blue,entry:P.wine}
 };
@@ -166,7 +166,7 @@ export function home(k:Kit,b:Lot,o:typeof HOMES.sophie) {
       ...[2.35,w/2,w-2.35].map(u=>sash(u,4.33,1.09,1.52,2))],{...wall,brackets:false});
     wallLamp(k,w/2+.92,2.22,true);
   });
-  sign(k,x+1.089,1.767,.367,.308,b.name!,o.entry,P.gilt,.047);
+  sign(k,x+1.089,1.767,.367,.308,b.name!,red?P.pine:o.entry,P.gilt,.047);
   wallLamp(k,x-1.101,2.36,true);
   k.box("hammered",x,-.02,.32,1.9,.14,.7,{lm:7,bevel:.015});
   pumpkin(k,x+.784,.39,.87,.12);

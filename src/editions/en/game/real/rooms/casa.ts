@@ -1,3 +1,4 @@
+import { deskFinishes } from "../maple/r3-surfaces";
 // Dan and Nora's house. The garden is through the opening beside the hearth.
 import type { Spot } from "@/game/real/folk";
 import { rng } from "@/game/real/kit";
@@ -28,7 +29,7 @@ const people: Spot[] = [at("sophie", -5.42, 2.36, P, "sitTalk", 0.415, { top: "#
 const snap = (n: number): Draw => (g, w, h) => { const sky = [["#9fc4cc", "#e6d3ae"], ["#d9b48c", "#8a5f48"], ["#a8bfa0", "#d9c49a"], ["#c9d6da", "#b98f6a"], ["#e3c9a0", "#6f8f8a"]][n % 5], q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, sky[0]); q.addColorStop(1, sky[1]); g.fillStyle = q; g.fillRect(0, 0, w, h); if (n % 5 === 0) { g.fillStyle = "#4f97a0"; g.fillRect(0, h * 0.42, w, h * 0.16); } if (n % 5 === 3) { g.fillStyle = "#efe2c6"; g.fillRect(w * 0.55, h * 0.16, w * 0.3, h * 0.5); g.fillRect(w * 0.6, h * 0.05, w * 0.07, h * 0.2); } const C = ["#6c4b33", "#e0bfa4", "#a8734b", "#c08a60"], T = ["#5f86b8", "#af5138", "#efe4d2", "#d9a441", "#4f6f5a"], m = 2 + (n % 2); for (let i = 0; i < m; i++) { const x = w * (0.5 + (i - (m - 1) / 2) * 0.24), y = h * (0.42 + ((i + n) % 2) * 0.05), r = h * 0.095; g.fillStyle = T[(i * 2 + n) % 5]; g.beginPath(); g.moveTo(x - r * 1.5, h); g.quadraticCurveTo(x - r * 1.5, y + r * 1.3, x, y + r * 1.1); g.quadraticCurveTo(x + r * 1.5, y + r * 1.3, x + r * 1.5, h); g.fill(); g.fillStyle = i === 1 ? "#8a6236" : "#1f1814"; g.beginPath(); g.arc(x, y - r * 0.12, r * 1.12, 0, 7); g.fill(); g.fillStyle = C[(i + n) % 4]; g.beginPath(); g.ellipse(x, y + r * 0.1, r * 0.78, r * 0.95, 0, 0, 7); g.fill(); } g.fillStyle = "rgba(255,236,200,.08)"; g.fillRect(0, 0, w, h); };
 
 export const house: RoomSpec = {
-  id: "dans-house", face: "n", h: 3.7, views: { front: 34, back: 45, right: 32, left: 23 }, park: { back: 11, right: 8 }, people, day: 14, exposure: 5.0, outside: 2.0, deep: -0.3, polish: 0.6,
+  id: "dans-house", face: "n", h: 3.7, views: { front: 34, back: 45, right: 32, left: 23 }, people, day: 14, exposure: 5.0, outside: 1.65, deep: -0.18, polish: 0.49,
   build(R) {
     const { k }=R, lamp=(p:V3,q:number)=>R.lamp(p,q,DAY);
     const inn=entrance(R,{frame:STONE,leaf:C.fir,h:2.55,mat:hex("#7a4a32")});
@@ -36,11 +37,16 @@ export const house: RoomSpec = {
     const garden={x:2,y:.246,w:3.3,h:2.544},over={x:12.85,y:1.14,w:1.9,h:1.25};
     const right={x:7.2,y:.8,w:2.2,h:1.9},front=[{x:2.2,y:.8,w:2.2,h:1.9},{x:11.6,y:.8,w:2.2,h:1.9}];
     const parlor={x:7.08,w:1.324,y:.766,h:1.964};
-    wall(R,"back",[garden,over],L);wall(R,"left",[parlor],L);wall(R,"right",[right],L);wall(R,"front",[inn,...front],L);
+    // The original plaster survives in the front room. The kitchen was lined later.
+    const parlorWall={...L,mat:"plaster",tint:hex("#bcc2ad")};
+    wall(R,"back",[garden,over],{...L,tint:hex("#e4d7b9")});
+    wall(R,"left",[parlor],parlorWall);
+    wall(R,"right",[right],{...L,tint:hex("#d1c5af")});
+    wall(R,"front",[inn,...front],parlorWall);
     sash(R,"back",garden,{pairs:3});sash(R,"back",over,{pairs:2,sill:.075});
     sash(R,"left",parlor,{curtain:LINEN});sash(R,"right",right,{pairs:2});for(const q of front) sash(R,"front",q,{pairs:2});
     curtainRod(R, "back", 1.5, 5.38, 3.05, 0.13, hex("#2b2622")); curtain(R, "back", 1.52, 2.05, 0.03, 3.03, LINEN, { out: 0.13, folds: 6 }); curtain(R, "back", 5.02, 5.34, 0.03, 3.03, LINEN, { out: 0.13, folds: 5 }); for (const q of front) { curtainRod(R, "front", q.x - 0.4, q.x + q.w + 0.4, 2.98, 0.12, hex("#2b2622")); curtain(R, "front", q.x - 0.36, q.x + 0.06, 0.5, 2.96, LINEN, { out: 0.12, folds: 5 }); curtain(R, "front", q.x + q.w - 0.06, q.x + q.w + 0.36, 0.5, 2.96, LINEN, { out: 0.12, folds: 5 }); }
-    floor(R,"floorboards",{tint:hex("#896045"),lm:22}); ceiling(R,{mat:"beadboard",tint:LINEN,lm:8});
+    floor(R,"floorboards",{tint:hex("#765741"),lm:22}); ceiling(R,{mat:"beadboard",tint:LINEN,lm:8});
     for(let i=0;i<20;i++) k.box("oak",-7.6+i*.8,3.54,0,.135,.16,12,{tint:mul(CEDAR,1+.067*Math.sin(i*31)),rot:true,bevel:.005,lm:8,skip:"tns"});
     partition(R); dinner(R); kitchen(R,lamp); fireside(R); daily(R); evening(R); buffet(R);
     // The books, old photos and guitar on the wall behind the visitors.
@@ -62,7 +68,7 @@ export const house: RoomSpec = {
     // Rockers and the television, in their usual places.
     rug(k,5.09,2.835,3.257,2.316,{ground:C.putty,border:C.fir,line:BLUE,mat:"woolRug"});
     rocker(k, 3.95, 3.45, P * 0.72, { wood: CEDAR, pad: BLUE }); rocker(k, 6.2, 2.3, -P / 2 - 0.35, { wood: CEDAR, pad: RED }); R.solids.push([5.8, 1.9, 6.6, 2.7]); drumTable(k, 5.1, 3.1, 0.3, 0.46, { mat: "boards", tint: OAK, foot: "oak" }); cup(k,5.02,.46,3.02,STONE,{turn:2,saucer:false,fill:CEDAR}); k.box("linen", 5.2, 0.46, 3.18, 0.16, 0.026, 0.22, { tint: BLUE, lm: 4, skip: "b" }); R.solids.push([4.82, 2.82, 5.38, 3.38]); floorLamp(k, 5.15, 4.35, lamp, { power: 10, shade: [1, 0.93, 0.8] }); for (const a of [0.4, 2.5, 4.6]) k.tube("brass", [[5.15, 1.42, 4.35], [5.15 + Math.cos(a) * 0.155, 1.57, 4.35 + Math.sin(a) * 0.155]], 0.0025, 4, { tint: hex("#b98a4a"), lm: 1 }); R.solids.push([4.95, 4.15, 5.35, 4.55]);
-    cabinets(k, 7.68, -1.75, -P / 2, [[0.55, "door"], [0.6, "open"], [0.55, "door"]], { h: 0.55, d: 0.42, front: CEDAR, mat: "oak", top: mul(CEDAR, 1.1), topMat: "oak", body: mul(CEDAR, 0.8) }); R.wall("right", () => { tv(k, 4.25, 0.86, 0.02, 1.2, { pic: R.pic(1.2, 0.678, match, 420), glow: [0.3, 0.3, 0.3] });
+    cabinets(k, 7.68, -1.75, -P / 2, [[0.55, "door"], [0.6, "open"], [0.55, "door"]], { h: 0.55, d: 0.42, front: CEDAR, mat: "oak", top: mul(CEDAR, 1.1), topMat: "oak", body: mul(CEDAR, 0.8) }); R.wall("right", () => { tv(k, 4.25, 0.86, 0.02, 1.2, { pic: R.pic(1.2, 0.678, match, 420), glow: [.145,.155,.16] });
       brassSconce(R,6.2,2.1); socket(k,3.2,.35); framed(k,2.18,1.996,1.5,1,R.pic(1.5,1,point,484),CEDAR,{f:.05,mount:.014});
     });
     k.at(7.68,0,-1.75,-P/2,()=>{
@@ -91,7 +97,7 @@ export const house: RoomSpec = {
 const match: Draw = (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "#2f6f3a"); q.addColorStop(1, "#3f8f47"); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i += 2) { g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect((w * i) / 8, 0, w / 8, h); } g.fillStyle = "#6f7f86"; g.fillRect(0, 0, w, h * 0.16); for (let i = 0; i < 260; i++) { g.fillStyle = ["#c9b48c", "#af5138", "#efe4d2", "#3f5f7a"][i % 4]; g.fillRect(((i * 37) % 260) / 260 * w, ((i * 13) % 14) / 100 * h, w * 0.008, h * 0.012); } g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = h * 0.007; g.strokeRect(w * 0.06, h * 0.2, w * 0.88, h * 0.72); g.beginPath(); g.moveTo(w * 0.5, h * 0.2); g.lineTo(w * 0.5, h * 0.92); g.stroke(); g.beginPath(); g.ellipse(w * 0.5, h * 0.56, w * 0.09, h * 0.12, 0, 0, 7); g.stroke(); g.strokeRect(w * 0.06, h * 0.38, w * 0.12, h * 0.36); g.strokeRect(w * 0.82, h * 0.38, w * 0.12, h * 0.36); for (let i = 0; i < 17; i++) { const x = w * (0.14 + ((i * 53) % 74) / 100), y = h * (0.27 + ((i * 29) % 56) / 100); g.fillStyle = i % 2 ? "#e9e2d0" : "#c9402f"; g.fillRect(x, y, w * 0.009, h * 0.034); g.fillStyle = "#3a2c22"; g.fillRect(x + w * 0.0015, y - h * 0.013, w * 0.006, h * 0.013); } g.fillStyle = "#fff"; g.beginPath(); g.arc(w * 0.44, h * 0.6, h * 0.009, 0, 7); g.fill(); g.fillStyle = "rgba(20,24,28,.75)"; g.fillRect(w * 0.05, h * 0.05, w * 0.2, h * 0.075); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.055}px 'Colibri Tall', Arial`; g.fillText("MHS 2 - 1 BAY", w * 0.15, h * 0.09); };
 /** The table, laid for tonight. */
 function dinner(R: RoomSet) {
-  const k = R.k, X = 1.5, Z = -1.5, T = 0.76, W = 2.6, D = 1.15; k.box("oak", X, T - 0.045, Z, W, 0.045, D, { tint: mul(OAK, 1.1), lm: 24, bevel: 0.012, skip: "" }); for (const s of [-1, 1]) { k.box("oak", X + s * 0.92, 0.06, Z, 0.09, T - 0.105, 0.42, { tint: CEDAR, lm: 8, bevel: 0.012, skip: "tb", rot: true }); k.box("oak", X + s * 0.92, 0, Z, 0.12, 0.07, 0.86, { tint: CEDAR, lm: 7, bevel: 0.014, skip: "b" }); k.box("oak", X + s * 0.92, T - 0.1, Z, 0.1, 0.055, 0.84, { tint: CEDAR, lm: 5, skip: "t" }); } k.box("oak", X, 0.26, Z, 1.78, 0.1, 0.04, { tint: CEDAR, lm: 7, bevel: 0.005, skip: "ew" });
+  const k = R.k, X = 1.5, Z = -1.5, T = 0.76, W = 2.6, D = 1.15; k.box("oak", X, T - 0.045, Z, W, 0.045, D, { tint: hex("#815436"), lm: 24, bevel: 0.012, skip: "" }); for (const s of [-1, 1]) { k.box("oak", X + s * 0.92, 0.06, Z, 0.09, T - 0.105, 0.42, { tint: CEDAR, lm: 8, bevel: 0.012, skip: "tb", rot: true }); k.box("oak", X + s * 0.92, 0, Z, 0.12, 0.07, 0.86, { tint: CEDAR, lm: 7, bevel: 0.014, skip: "b" }); k.box("oak", X + s * 0.92, T - 0.1, Z, 0.1, 0.055, 0.84, { tint: CEDAR, lm: 5, skip: "t" }); } k.box("oak", X, 0.26, Z, 1.78, 0.1, 0.04, { tint: CEDAR, lm: 7, bevel: 0.005, skip: "ew" });
   // (six chairs, no two alike in how they stand; two more than the game has)
   const S: [number, number, number][] = [[0.86, 0.93, P + 0.1], [2.14, 0.98, P - 0.16], [0.82, -0.95, -0.08], [2.2, -0.91, 0.12], [-0.17, -0.02, P / 2 + 0.07], [3.2, 0.05, -P / 2 - 0.1]]; for (const [i, [a, b, r]] of S.entries()) { const x = a, z = Z + b; caneChair(k, x, z, r, { wood: i % 2 ? CEDAR : OAK, pad: [SAND, BLUE, SAND, RED, BLUE, SAND][i], seat: 0.47 }); R.solids.push([x - 0.27, z - 0.27, x + 0.27, z + 0.27]); }
   supper(R);
@@ -100,14 +106,14 @@ function dinner(R: RoomSet) {
 function kitchen(R:RoomSet,lamp:(p:V3,q:number)=>void){
   const k=R.k;
   cabinets(k,5.2,-5.6,0,[[.6,"door"],[.6,"oven"],[.8,"drawers"],[.7,"door"],[.6,"door"],[.7,"door"]],
-    {h:.92,d:.76,front:STONE,top:C.oak,topMat:"butcherBlock",body:C.putty,knob:C.brass,over:.04});
-  hob(k,4.1,.92,-5.6,0);sink(k,5.8,.92,-5.66,0,.6);fridge(k,7.62,-5.6,0,{w:.68,h:1.8,d:.7,tint:STONE,mat:"gloss"});
+    {h:.92,d:.76,front:hex("#94a596"),top:C.oak,topMat:"butcherBlock",body:C.putty,knob:C.brass,over:.04});
+  hob(k,4.1,.92,-5.6,0);sink(k,5.8,.92,-5.66,0,.6);deskFinishes(R);fridge(k,7.62,-5.6,0,{w:.68,h:1.8,d:.7,tint:STONE,mat:"gloss"});
   R.solids.push([7.28,-5.95,7.96,-5.25]);
   k.box("oak",5.2,.92,-5.97,4,.109,.06,{tint:OAK,lm:8,bevel:.005,skip:"bn"});
   for(const [x,w] of [[3.5,.6],[5.55,.7],[6.2,.6],[6.85,.7]]){
     for(const s of [-1,1]){
-      k.box("lacquer",x+s*(w/2-.04),.101,-5.205,.057,.77,.014,{tint:STONE,lm:7,bevel:.002,skip:"n"});
-      k.box("lacquer",x,.458+s*.331,-5.205,w-.137,.054,.014,{tint:STONE,lm:7,bevel:.002,skip:"n"});
+      k.box("lacquer",x+s*(w/2-.04),.101,-5.205,.057,.77,.014,{tint:hex("#98a999"),lm:7,bevel:.002,skip:"n"});
+      k.box("lacquer",x,.458+s*.331,-5.205,w-.137,.054,.014,{tint:hex("#98a999"),lm:7,bevel:.002,skip:"n"});
     }
   }
   // The coffee station, on the little stand beside the oven.
@@ -133,14 +139,47 @@ function kitchen(R:RoomSet,lamp:(p:V3,q:number)=>void){
 }
 
 /** Same two wall lengths and passage. The casing follows a square lintel. */
+const compass:Draw=(g,w,h)=>{
+  g.scale(w/400,h/400);g.fillStyle="#e1cfab";g.fillRect(0,0,400,400);
+  g.strokeStyle="#253541";g.lineWidth=9;g.strokeRect(26,26,348,348);
+  g.lineWidth=3;g.strokeRect(38,38,324,324);
+  g.translate(200,200);
+  for(let i=0;i<16;i++){
+    const length=i%2 ? 103 : i%4 ? 177 : 150;
+    for(const s of [-1,1]){
+      g.fillStyle=i%2?(s>0?"#ba9553":"#7d613c"):i%4?(s>0?"#c0644c":"#903226"):(s>0?"#456275":"#253541");
+      g.beginPath();g.moveTo(0,-length);g.lineTo(s*21,-47);g.lineTo(0,0);g.fill();
+    }
+    g.rotate(Math.PI/8);
+  }
+  g.fillStyle="#9f5834";g.beginPath();g.arc(0,0,18,0,7);g.fill();
+  g.strokeStyle="#ebe0c733";g.lineWidth=.9;
+  for(let i=-197;i<200;i+=2){g.beginPath();g.moveTo(-200,i);g.lineTo(200,i);g.stroke();}
+};
 function partition(R:RoomSet){
   const k=R.k, X=-2.45;
   for(const [z0,z1] of [[-6,-4.65],[-1.35,.35]]){
+    const start=k.pieces.length;
     const b=[X-.179,z0,X+.179,z1];R.solids.push(b);R.tall.push(b);
-    k.box("beadboard",X,0,(z0+z1)/2,.3,R.h,z1-z0,{tint:STONE,lm:13,skip:"tb"});
+    k.box("plaster",X,0,(z0+z1)/2,.3,R.h,z1-z0,{tint:hex("#b4bda8"),lm:13,skip:"tb"});
+    // A hand-pieced compass rose on the short wall beside the dining table.
+    if(z1>0) {
+      const wall=k.pieces.slice(start).find(p=>p.nor[0]>.999)!;
+      const n=k.pieces.length;
+      k.at(X+.15,1.61,-.47,P/2,()=>k.with({pc:true,noCast:true},()=>{
+        k.box("oak",0,-.418,.018,.836,.836,.036,{tint:CEDAR,lm:8,skip:"n",bevel:.005});
+        k.rect("pic",[-.387,-.387,.037],[.774,0,0],[0,.774,0],{pic:R.pic(.774,.774,compass,624)});
+      }));
+      for(const p of k.pieces.splice(n)){
+        for(let i=0;i<p.pos.length;i+=3){
+          p.st[i*2/3]=(z1-p.pos[i+2])/(z1-z0);p.st[i*2/3+1]=p.pos[i+1]/R.h;
+        }
+        k.loose.push({p,on:wall});
+      }
+    }
     k.box("lacquer",X,0,(z0+z1)/2,.332,.14,z1-z0+.004,{tint:LINEN,lm:8,skip:"b"});
   }
-  k.box("beadboard",X,2.8,-3,.3,R.h-2.8,3.3,{tint:STONE,lm:13,skip:"tns"});
+  k.box("plaster",X,2.8,-3,.3,R.h-2.8,3.3,{tint:hex("#b4bda8"),lm:13,skip:"tns"});
   for(const s of [-1,1]){
     for (const z of [-4.7,-1.30]) k.box("lacquer",X+s*.164,0,z,.029,2.8,.109,{tint:LINEN,lm:9,bevel:.003,skip:"tb"});
     k.box("lacquer",X+s*.164,2.8,-3,.029,.133,3.514,{tint:LINEN,lm:9,bevel:.003,skip:""});

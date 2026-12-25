@@ -11,7 +11,7 @@ export function sproutly(k:Kit,b:Lot) {
   const W=b.d,D=b.w,H=4.9,wall:Finish={mat:"redbrick",base:.39,corners:false,eaves:false};
   const head=(x:number,y:number,w:number)=>k.box("hammered",x,y,.039,w,.191,.117,{lm:5,skip:"n"});
   const bay=(x:number)=>panes(x,1.005,2.77,2.835,4,4,P.ink);
-  front(k,W,H,[panes(b.door,0,3,3.2,2,1,P.ink,true,true,.23),
+  front(k,W,H,[panes(b.door,0,3,3.2,2,1,P.ink,true,"sproutly",.23),
     ...[2.6,11.4].map(x=>panes(x,.7,2.7,2.3,4,3,P.ink,true,false,.23))],wall);
   head(7,3.257,3.57);
   for(const x of [2.6,11.4]) {

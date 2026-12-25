@@ -10,7 +10,7 @@ export function rental(k:Kit,b:Lot) {
   const {w,d,h,door:x}=b, wall={paint:b.wall,brackets:false}, white=hex(P.white);
   const upper=(u:number)=>sash(u,4.282,1.39,1.528,6);
   front(k,w,h,[panes(3.7,.35,5.4,2.6,4,1,P.white,true,false,.52),
-    panes(x,0,1.9,2.75,2,1,P.white,true,true),{x:12.6,y:0,w:4.6,h:3},
+    panes(x,0,1.9,2.75,2,1,P.white,true,"rental"),{x:12.6,y:0,w:4.6,h:3},
     ...[1.6,4.8,8,11.2,14.4].map(upper)],wall);
   service(k);
   lobby(k);

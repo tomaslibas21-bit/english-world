@@ -81,18 +81,32 @@ export function workshop(k:Kit){
         if(r===Math.PI) holes.push({x:6.84,y:.977,w:1.6,h:1.115});
         front(k,l,2.674,holes,{mat:"cedar",corners:false,base:0,eaves:false});
       });
+    // Stock hung from the far wall, above the floor and clear of both
+    // door openings. The pale ends of the stock catch the light.
+    for(const x of [2.326,6.68]) {
+      k.box("steel",x,2.595,-4,1.406,.082,.313,{tint:ink,lm:2,skip:"t"});
+      k.box("milk",x,2.549,-4,1.28,.046,.179,{tint:[1.24,1.14,.91],lm:1,skip:"t"});
+    }
+    for(const s of [-1,1]) {
+      const x=6.68+s*.891;
+      k.box("steel",x,.882,-7.795,.071,1.351,.121,{tint:ink,lm:2,skip:"n"});
+      for(const h of [1.01,1.54,2.07]) k.box("steel",x,h,-7.581,.067,.067,.536,{tint:ink,lm:2});
+    }
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++)
+      k.box("wood",6.68+.043*(i-j),1.077+.53*i+j*.073,-7.527,2.571-i*.088+j*.079,.072,.237,
+        {tint:hex(j===1?"#c79a63":"#e6c690"),lm:3});
     gable(k,9,8,2.72,2.34,o);
   });
   splitWood(k,11.44,-2.57);
 }
 
 export function yards(k:Kit){
-  paling(k,-36.4,68.7,5.2);
+  paling(k,-36.4,68.7,5.2,0,"#a3aea6");
   k.at(0,.14,0,0,()=>ironFence(k,[-31.1,68.7],[-28.3,68.7],1.75,hex(P.pine)));
   paling(k,-28.2,68.7,19);
   paling(k,-22.6,59.2,9.4,-Math.PI/2);
-  paling(k,-36.5,58.7,9.9,-Math.PI/2);
-  paling(k,84.2,68.75,29.4);
+  paling(k,-36.5,58.7,9.9,-Math.PI/2,"#a3aea6");
+  paling(k,84.2,68.75,29.4,0,"#c0b49f");
   k.at(0,.14,0,0,()=>{
     garage(k);
     tire(k);

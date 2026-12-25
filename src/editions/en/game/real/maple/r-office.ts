@@ -9,7 +9,154 @@ import { soft, vessel } from "@/game/real/rooms/shapes";
 import { espresso } from "@/game/real/rooms/machines";
 import { papers } from "@/game/real/rooms/office";
 
+
+// A single flitch of walnut cut into consecutive leaves. Every other leaf
+// folds back on itself. The blotter is sewn leather laid under the papers.
+export const meetingTop = (interviewSide: boolean): Draw => (g, w, h) => {
+  const rand = rng(interviewSide ? 107 : 113);
+  g.scale(w / 1200, h / 600);
+  g.fillStyle = "#88593c";
+  g.fillRect(0, 0, 1200, 600);
+  for (let j = 0; j < 6; j++) {
+    g.save();
+    g.beginPath(); g.rect(0, 100*j, 1200, 100); g.clip();
+    g.translate(0, 100*(j + j%2)); g.scale(1, j%2 ? -1 : 1);
+    const grain = g.createLinearGradient(0, 0, 0, 100);
+    ["#936748","#815137","#8f5c40","#7c5039","#906248","#976947"].forEach((s,i) => grain.addColorStop(i/5,s));
+    g.fillStyle = grain; g.fillRect(0, 0, 1200, 100);
+    for (let i = 0; i < 245; i++) {
+      const t = rand()*120 - 10;
+      g.lineWidth = .3 + rand()*1.8;
+      g.strokeStyle = i%3 ? "#32160618" : "#ffd39529";
+      g.beginPath();
+      for (let x = -4; x < 1220; x += 8) {
+        const y = t + 6*Math.sin(x/131 + t/40) + 2.8*Math.sin(x/63 - t/15) + rand()*.73;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    g.restore();
+  }
+  g.lineWidth = 9; g.strokeStyle = "#603e2f"; g.strokeRect(4,4,1192,592);
+  g.lineWidth = 2; g.strokeStyle = "#c29a6b"; g.strokeRect(10,10,1180,580);
+  if (!interviewSide) return;
+  g.fillStyle = "#2c19128c"; g.beginPath(); g.roundRect(364,25,531,287,10); g.fill();
+  g.fillStyle = "#28403f"; g.beginPath(); g.roundRect(365,22,527,284,10); g.fill();
+  for(let i=0;i<8000;i++){
+    g.fillStyle = i%2 ? "#adc4a912" : "#060b111e";
+    g.fillRect(369+rand()*516,28+rand()*272,1.8,1.3);
+  }
+  g.setLineDash([3,3]); g.lineWidth = 1.4; g.strokeStyle="#ad9877";
+  g.beginPath(); g.roundRect(371,28,515,272,7); g.stroke();
+};
+
+// The two screens on the studio desks share one project and two views.
+export const projectView = (mail: boolean): Draw => (g, w, h) => {
+  g.scale(w/560,h/315);
+  const label = (t: string, x: number, y: number, width: number, color = "#cdd6d4", size = 14) => {
+    g.textBaseline="middle"; g.textAlign="left"; g.fillStyle=color;
+    fit(g,t,x,y,width,size,SANS,"600");
+  };
+  g.fillStyle="#192630"; g.fillRect(0,0,560,315);
+  g.fillStyle="#293d4b"; g.fillRect(0,0,560,52);
+  label("Brightline",17,27,110,"#fbf3e8",21);
+  label(mail?"Inbox":"Web team",149,27,123,"#e2af77",17);
+  label("App launch",412,27,132,"#b2d8d1",17);
+  const work = [
+    ["Sara","New photos","Select photos","Ready"],
+    ["Kate","Friday demo","Test mobile","Review"],
+    ["Paul","Web copy","Update copy","Ready"],
+    ["Maria","New hire","Add account","Today"],
+    ["Dave","Map","Check links","Today"],
+    ["Sara","New logo","Export files","Review"],
+    ["Kate","Team call","Share notes","Ready"]
+  ];
+  for (const [i,[name,subject,task,status]] of work.entries()) {
+    const y = 74 + 35*i;
+    g.fillStyle = i===1 ? "#365060" : i%2 ? "#1f303c" : "#1d2b35"; g.fillRect(0,y-16,560,32);
+    label(mail?name:task,19,y,156,"#f5f4ec",16);
+    label(mail?subject:name,205,y,153,"#b9d1db",16);
+    if(mail) label(["10:20","10:12","9:41","9:06","Mon","Mon","Fri"][i],447,y,84);
+    else {
+      g.fillStyle=status==="Ready"?"#295b54":status==="Today"?"#7d4637":"#805f3d";
+      g.beginPath();g.roundRect(405,y-12,106,24,7);g.fill();
+      label(status,425,y,71,"#fff4dc",15);
+    }
+  }
+};
+
 const ink = "#233d54", blue = "#527a93", orange = "#be6a41", cream = "#faf8f1";
+// The interview is open-ended. The form leaves space for the learner's own story.
+export const interview:Draw=(g,w,h)=>{
+  g.scale(w/300,h/420);g.fillStyle=cream;g.fillRect(0,0,300,420);
+  g.fillStyle=ink;g.fillRect(0,0,300,81);
+  g.textAlign="left";g.textBaseline="middle";
+  g.fillStyle=cream;fit(g,"Brightline",21,24,120,23,SERIF,"bold");
+  fit(g,"INTERVIEW     /     9:30",21,57,206,18,SANS,"800");
+  g.fillStyle=orange;g.fillRect(21,80,74,5);
+  for(const [i,t] of ["Resume   /   Experience","Strengths","Teamwork","Questions for us","Next steps"].entries()){
+    const y=113+i*59;g.fillStyle=ink;fit(g,t,21,y,215,16,SANS,"700");
+    g.strokeStyle="#b0b3b0";g.lineWidth=1.6;g.strokeRect(258,y-7,14,14);
+    g.fillStyle="#b0b3b0";g.fillRect(21,y+30,251,1);
+  }
+  g.fillStyle=blue;fit(g,"Ms. Brooks    /    Human Resources",21,395,247,13,SANS,"700");
+};
+
+// A small camera feed in the meeting interface. Sara joins from home.
+export const teamCall:Draw=(g,w,h)=>{
+  g.scale(w/840,h/474);
+  const gradient=(x:number,y:number,u:number,v:number,...colors:string[])=>{
+    const a=g.createLinearGradient(x,y,u,v);colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c));return a;
+  };
+  const oval=(x:number,y:number,a:number,b:number,c:string|CanvasGradient,t=0)=>{
+    g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,t,0,7);g.fill();
+  };
+  const path=(d:string,c:string|CanvasGradient)=>{g.fillStyle=c;g.fill(new Path2D(d));};
+  g.fillStyle=gradient(0,0,780,140,"#f8edd3","#cfb8a2","#817061");g.fillRect(0,0,840,474);
+  // Raking light from the sash and a bookcase over the shoulder.
+  g.fillStyle="#f1ead6";g.fillRect(0,0,171,301);
+  for(let i=0;i<4;i++){g.fillStyle=gradient(0,0,85,224,"#a3bcc9","#fbf3da");g.fillRect(i%2*92-21,Math.floor(i/2)*148-1,81,136);}
+  g.fillStyle="#827265";g.fillRect(610,0,230,465);
+  const r=rng(14);
+  for(let j=0;j<3;j++){
+    const y=j*130+125;
+    for(let i=0;i<13;i++){
+      const len=r()*45+64;g.fillStyle=["#3c4a4b","#92714b","#732d25","#ab9576","#4c3730"][Math.floor(r()*5)];
+      g.fillRect(625+i*16,y-len,15,len);g.fillStyle="#ffffff55";g.fillRect(626+i*16,y-20,13,3);
+    }
+    g.fillStyle="#473328";g.fillRect(608,y,232,15);
+  }
+  const hair=gradient(253,108,547,166,"#99644a","#422c22","#211818","#171418");
+  path("M270 391 Q328 325 297 218 C254 5 483 -33 527 122 Q545 154 536 241 Q527 371 595 415 Z",hair);
+  path("M158 445 Q164 342 254 324 L361 292 L447 289 L571 326 Q659 339 692 445 Z",
+    gradient(191,343,641,425,"#54888d","#265354","#162e38"));
+  path("M359 229 L448 235 L457 299 Q408 416 347 300 Z",gradient(365,270,391,347,"#5b3324","#b17050"));
+  const skin=gradient(318,100,507,169,"#f0b98a","#c9875f","#985438","#653328");
+  oval(319,202,15,28,"#bc7756",-.18);oval(491,206,14,27,"#784834",.23);
+  path("M316 161 C326 40 488 47 498 149 L478 239 Q452 291 406 298 Q376 301 340 251 Z",skin);
+  path("M313 183 C321 140 411 149 434 86 Q441 138 502 171 C520 1 276 9 313 183",hair);
+  path("M403 183 L386 231 L413 232 Z","#f1b08e70");
+  path("M401 184 L416 227 L391 233 L415 237 L423 228 Z","#7133267a");
+  for(const x of [365,447]){
+    oval(x,188,23,10,"#6b322752");oval(x,192,17,5,"#e8cdb5");oval(x,191,6,6,"#33211a");
+    oval(x-2,189,1.8,1.8,"#fff8dd");
+    g.strokeStyle="#3c211a";g.lineWidth=5;g.beginPath();g.moveTo(x-25,172);g.quadraticCurveTo(x,161,x+24,173);g.stroke();
+    g.lineWidth=2.6;g.beginPath();g.moveTo(x-18,192);g.quadraticCurveTo(x,181,x+17,191);g.stroke();
+  }
+  path("M377 251 Q405 258 435 248 Q407 283 377 251","#76322b");
+  path("M379 252 Q406 257 432 250 Q405 266 379 252","#f4dac2");
+  oval(321,228,4,7,"#ffedcb");oval(488,229,4,7,"#edcc92");
+  // A low-resolution webcam image, with the interface drawn sharply over it.
+  for(let i=0;i<11000;i++){g.fillStyle=i%2?"#1915100e":"#fff7e90d";g.fillRect(840*r(),414*r(),3,2);}
+  g.fillStyle="#14292e";g.fillRect(0,404,840,70);
+  g.fillStyle=cream;g.textAlign="left";g.textBaseline="middle";fit(g,"Sara",36,440,180,35,SANS,"800");
+  g.fillStyle="#a63229";g.beginPath();g.roundRect(618,414,206,50,24);g.fill();
+  g.fillStyle=cream;fit(g,"Muted",684,440,125,31,SANS,"800");
+  g.strokeStyle=cream;g.lineWidth=3;g.strokeRect(650,425,10,19);
+  g.beginPath();g.arc(655,439,11,0,Math.PI);g.moveTo(655,449);g.lineTo(655,455);
+  g.moveTo(639,424);g.lineTo(670,454);g.stroke();
+};
+
 export const slide: Draw = (g, w, h) => {
   g.fillStyle = cream; g.fillRect(0, 0, w, h);
   g.fillStyle = ink; g.fillRect(0, 0, w, h * .14);

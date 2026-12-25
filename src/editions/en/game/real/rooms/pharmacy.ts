@@ -2,6 +2,8 @@
 import { HARBOR as C, sash } from "../maple/in-parts";
 import { hangingSign } from "../maple/in-art";
 import { harborPainting } from "../maple/in-coast";
+import { printFace } from "../maple/r1-surfaces";
+import { cablePort, payment } from "../maple/r1-payment";
 import { storeBottles, pain, stomach, skin, care, baby, vitamins, aid, byDoor, diapers, gondola, medFridge, pack, packRow, paperBag, recipeTray, pickup } from "../maple/r-pharmacy";
 import type { Spot } from "@/game/real/folk";
 import { leafShade } from "@/game/real/rooms/boughs";
@@ -29,16 +31,16 @@ const people: Spot[] = [
 /** The word over a shelf, beside it what one finds there; the paint has come off its lower edge here and there. */
 const head = (t: string, sub = "") => (g: CanvasRenderingContext2D, w: number, h: number) => { g.fillStyle = "#1f3a30"; g.fillRect(0, 0, w, h); g.fillStyle = "#f4ecdc"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, w * (sub ? 0.27 : 0.5), h * 0.54, w * (sub ? 0.46 : 0.9), h * 0.6, SERIF, "700"); if (sub) { g.fillStyle = "#c9d8bd"; fit(g, sub, w * 0.75, h * 0.56, w * 0.42, h * 0.32, SANS, "700"); } const r = rng(t.length * 9 + 1); for (let i = 0; i < 34; i++) { const x = r() * w, a = h * (0.02 + r() * r() * 0.12); g.fillStyle = `rgba(214,214,200,${0.25 + r() * 0.5})`; g.beginPath(); g.ellipse(x, r() < 0.75 ? h : 0, a * (0.6 + r() * 2), a * 0.6, 0, 0, 7); g.fill(); } };
 export const pharmacy: RoomSpec = {
-  id: "pharmacy", face: "n", h: 4.4, views: { front: 15, left: 12, right: 14 }, people, day: 7, exposure: 6.1, outside: 1.6, deep: -0.2, polish: .74,
+  id: "pharmacy", face: "n", h: 4.4, views: { front: 15, left: 12, right: 14 }, people, day: 7, exposure: 6.1, outside: 1.6, deep: -0.2, polish: .51,
   build(R) {
     const { k, w, d } = R, IN = [-w / 2, -d / 2, w / 2, d / 2];
     // The high window lets sun in over the first aid shelves.
-    const inn = entrance(R, { frame: C.chalk, leaf: C.fir, h: 2.7, mat: hex("#4c5a55") }), shop = [{ x: 1.5, y: 0.9, w: 3.1, h: 2.35 }, { x: 9.4, y: 0.9, w: 3.7, h: 2.35 }], garden = { x: 3.95, y: 0.7, w: 2.0, h: 2.85 }, sun = { x: 3.4, y: 2.62, w: 5.4, h: 0.95 }, L = { mat:"beadboard", tint:C.chalk, skirt:{h:.12, tint:C.putty, mat:"lacquer"} };
+    const inn = entrance(R, { frame: C.chalk, leaf: C.fir, h: 2.7, mat: hex("#4c5a55") }), shop = [{ x: 1.5, y: 0.9, w: 3.1, h: 2.35 }, { x: 9.4, y: 0.9, w: 3.7, h: 2.35 }], garden = { x: 3.95, y: 0.7, w: 2.0, h: 2.85 }, sun = { x: 3.4, y: 2.62, w: 5.4, h: 0.95 }, L = { mat:"plaster", tint:hex("#c5d3c5"), skirt:{h:.12, tint:C.putty, mat:"lacquer"} };
     wall(R,"back",[],L); wall(R,"left",[garden],L); wall(R,"right",[sun],L); wall(R,"front",[inn,...shop],L);
     for(const [i,q] of [...shop,inn].entries()) leafShade(R,"front",q,{seed:61+i,open:.29,gaps:2.6,out:.72});
     for(const q of shop) sash(R,"front",q,{pairs:2,sill:.12});
     sash(R,"left",garden,{pairs:2,sill:.16}); sash(R,"right",sun,{pairs:4,lights:2});
-    floor(R,"floorboards",{tint:C.oak,rot:true}); ceiling(R,{mat:"pressedTin",tint:C.chalk,lm:8});
+    floor(R,"ceramic",{tint:hex("#c6c5b9"),rot:true}); ceiling(R,{mat:"pressedTin",tint:C.chalk,lm:8});
     const Q=R.h;
     for(const z of [-4.5,-2.5,-.35,2.4,4.7]) for(const x of [-5.4,-1.8,1.8,5.4]) {
       k.lathe("brass",x,Q-.104,z,[[.124,0],[.155,.017],[.128,.034],[.138,.079],[.17,.094],[.17,.104]],16,{tint:BRASS,lm:5});
@@ -56,13 +58,16 @@ export const pharmacy: RoomSpec = {
     R.wall("back", () => {
       const X0 = 3.4, X1 = 11.35, D = 0.42, W = X1 - X0, H = 2.95, B = 0.98; k.box("lacquer", (X0 + X1) / 2, 0.08, 0.02, W, H - 0.08, 0.03, { tint: mul(DEEP, 0.9), lm: 9, skip: "bn" }); k.box("lacquer", (X0 + X1) / 2, 0.08, D / 2 + 0.01, W, B - 0.08, D, { tint: GREEN, lm: 8, skip: "bn" }); k.box("rubber", (X0 + X1) / 2, 0, D / 2 - 0.02, W - 0.06, 0.08, D - 0.06, { tint: [0.03, 0.03, 0.03], lm: 3, skip: "bnt" }); k.box("oak", (X0 + X1) / 2, B, D / 2 + 0.02, W + 0.03, 0.035, D + 0.04, { tint: OAK, lm: 14, bevel: 0.006, skip: "n" });
       const nx = 26, ny = 4, dw = (W - 0.06) / nx, dh = (B - 0.14) / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const X = X0 + 0.03 + dw * (i + 0.5), y = 0.11 + dh * j, op = [22, 61, 75].includes(i * ny + j) ? 0.05 + (i % 3) * 0.03 : (i * 3 + j * 7) % 11 === 0 ? 0.006 : 0; /* (three were not pushed shut) */ k.box("lacquer", X, y + 0.006, D + 0.018 + op / 2, dw - 0.014, dh - 0.014, 0.018 + op, { tint: mul(GREEN, 1.06 + ((i*7+j)%5)*.032), lm: 5, bevel: 0.004, skip: "n" }); k.box("brass",X,y+dh*.53,D+.029+op,.094,.038,.004,{tint:BRASS,lm:3,skip:"n"});
-        k.rect("paper",[X-.036,y+dh*.53+.006,D+.032+op],[.072,0,0],[0,.025,0],{tint:CREAM,lm:3,noCast:true}); soft(k, "brass", X, y + dh * 0.24, D + 0.036 + op, 0.024, 0.024, 0.022, { tint: BRASS, lm: 1, e: 1, seg: 6, rows: 4, pc: (i + j) % 2 === 1 }); }
+        const tab=String.fromCharCode(65+i);
+        k.rect("pic",[X-.036,y+dh*.53+.006,D+.032+op],[.072,0,0],[0,.025,0],{lm:3,noCast:true,
+          pic:R.pic(.072,.025,plaque(tab,"#f7edd6","#343730",{font:SERIF,border:null,size:.81}),1200,"index-"+tab)});
+        soft(k, "brass", X, y + dh * 0.24, D + 0.036 + op, 0.024, 0.024, 0.022, { tint: BRASS, lm: 1, e: 1, seg: 6, rows: 4, pc: j===0 || (i + j) % 2 === 1 }); }
       // Five bays of shelves and the recessed cabinet in the middle.
       const cuts = [X0, X0 + 1.42, X0 + 2.84, 8.0 - 0.72, 8.0 + 0.72, X1 - 1.31, X1].sort((a, q) => a - q); for (const x of cuts) k.box("lacquer", Math.min(X1 - 0.02, Math.max(X0 + 0.02, x)), B + 0.035, D / 2 - 0.02, 0.045, H - B - 0.035, D - 0.05, { tint: GREEN, lm: 9, bevel: 0.004, skip: "bn" }); k.box("lacquer", (X0 + X1) / 2, H, D / 2 + 0.0, W + 0.04, 0.05, D + 0.02, { tint: GREEN, lm: 9, bevel: 0.008, skip: "n" }); k.extrude("lacquer", [X0 - 0.02, H + 0.05, 0], [X1 + 0.02, H + 0.05, 0], [[D + 0.01, 0], [D + 0.05, 0.03], [D + 0.05, 0.06], [D - 0.02, 0.075]], { tint: GREEN, lm: 6 });
       const Y = [1.38, 1.76, 2.14, 2.52], r = rng(9); for (let q = 0; q < cuts.length - 1; q++) { const a = cuts[q] + 0.03, e = cuts[q + 1] - 0.03, mid = Math.abs((a + e) / 2 - 8) < 0.1; for (const [j, y] of [B + 0.035, ...Y].entries()) { const hi = [...Y, H][j] - 0.03; if (mid) continue; if (j) k.box("oak", (a + e) / 2, y - 0.022, D / 2 - 0.02, e - a + 0.01, 0.022, D - 0.06, { tint: OAK, lm: 11, bevel: 0.003, skip: "ewn" }); { k.box("glow", (a + e) / 2, hi + (j===4?.027:.005), D - 0.07, e - a - 0.12, 0.006, 0.01, { tint: [4.6, 4.3, 3.7], lm: 0.3, skip: "", noCast: true }); for (const s of [-0.25, 0.25]) R.lamp([(a + e) / 2 + s * (e - a), hi - 0.035, D - 0.05], 1.7, [1, 0.92, 0.8]); } if (j === 4 || (j === 3 && q % 3 === 1)) { const names = ["YARROW", "LINDEN", "ORANGE", "CHAMOMILE", "ROSEMARY", "EUCALYPTUS", "FENNEL", "SAGE", "MINT", "MALLOW"]; const left=a+(j===4&&q===4?.399:0),right=e-(j===4&&q===2?.399:0),n=Math.min(5,Math.floor((right-left)/.195));
           for (let i = 0; i < n; i++) apothecaryJar(R, left + ((right-left)*(i+.5))/n, y, 0.2, 0.3 - (i % 2) * 0.03, names[(q * 3 + i + j) % 10], { turn: (r() - 0.5) * 0.5 }); } else packRow(R, k, [pain, vitamins, stomach, aid, pain][(q + j) % 5], a, e, y, D - 0.07, { seed: q * 7 + j + 3, high: hi - 0.02 }); } }
       // The old cabinet niche with a little light behind the edge.
-      { const cx = 8, y0 = B + 0.035, aw = 1.3, N = 18, ah = 1.42, S = ah - aw / 2; k.poly("plaster", [cx, y0, 0.04], [1, 0, 0], [0, 1, 0], [[-aw / 2, 0], [aw / 2, 0], ...Array.from({ length: N + 1 }, (_, i): [number, number] => [Math.cos((i / N) * P) * aw / 2, S + Math.sin((i / N) * P) * aw / 2])], [], { tint: hex("#d9b47c"), lm: 14 }); k.poly("lacquer", [cx, y0, D - 0.07], [1, 0, 0], [0, 1, 0], [[aw / 2, 0], [0.71, 0], [0.71, 1.465], [-0.71, 1.465], [-0.71, 0], [-aw / 2, 0], ...Array.from({ length: N + 1 }, (_, i): [number, number] => [-Math.cos((i / N) * P) * aw / 2, S + Math.sin((i / N) * P) * aw / 2])], [], { tint: GREEN, lm: 12 }); k.grid("lacquer", [0.04, D - 0.07].map((z) => [[-aw / 2, 0] as [number, number], ...Array.from({ length: N + 1 }, (_, i): [number, number] => [-Math.cos((i / N) * P) * aw / 2, S + Math.sin((i / N) * P) * aw / 2]), [aw / 2, 0] as [number, number]].map(([u, v]): V3 => [cx + u, y0 + v, z])), { tint: mul(GREEN, 1.1), lm: 9 }); k.tube("glow", Array.from({ length: N + 3 }, (_, i): V3 => { const t = Math.min(N, Math.max(0, i - 1)), u = i === 0 ? -aw / 2 : i === N + 2 ? aw / 2 : -Math.cos((t / N) * P) * aw / 2, v = i === 0 || i === N + 2 ? 0.02 : S + Math.sin((t / N) * P) * aw / 2; return [cx + u * 0.985, y0 + v * 0.985, 0.055]; }), 0.007, 5, { tint: [5, 4.1, 2.9], lm: 0.3, noCast: true }); for (const [x, y] of [[-0.5, 0.35], [0.5, 0.35], [-0.35, 1.1], [0.35, 1.1], [0, 1.28]]) R.lamp([cx + x, y0 + y, 0.13], 1.9, [1, 0.84, 0.64]);
+      { const cx = 8, y0 = B + 0.035, aw = 1.3, N = 18, ah = 1.42, S = ah - aw / 2; k.poly("plaster", [cx, y0, 0.04], [1, 0, 0], [0, 1, 0], [[-aw / 2, 0], [aw / 2, 0], ...Array.from({ length: N + 1 }, (_, i): [number, number] => [Math.cos((i / N) * P) * aw / 2, S + Math.sin((i / N) * P) * aw / 2])], [], { tint: hex("#d9b47c"), lm: 14 }); k.poly("lacquer", [cx, y0, D - 0.07], [1, 0, 0], [0, 1, 0], [[aw / 2, 0], [0.71, 0], [0.71, 1.465], [-0.71, 1.465], [-0.71, 0], [-aw / 2, 0], ...Array.from({ length: N + 1 }, (_, i): [number, number] => [-Math.cos((i / N) * P) * aw / 2, S + Math.sin((i / N) * P) * aw / 2])], [], { tint: GREEN, lm: 12 }); k.grid("lacquer", [0.04, D - 0.07].map((z) => [[-aw / 2, 0] as [number, number], ...Array.from({ length: N + 1 }, (_, i): [number, number] => [-Math.cos((i / N) * P) * aw / 2, S + Math.sin((i / N) * P) * aw / 2]), [aw / 2, 0] as [number, number]].map(([u, v]): V3 => [cx + u, y0 + v, z])), { tint: mul(GREEN, 1.1), lm: 9 }); k.tube("glow", Array.from({ length: N + 3 }, (_, i): V3 => { const t = Math.min(N, Math.max(0, i - 1)), u = i === 0 ? -aw / 2 : i === N + 2 ? aw / 2 : -Math.cos((t / N) * P) * aw / 2, v = i === 0 || i === N + 2 ? 0.02 : S + Math.sin((t / N) * P) * aw / 2; return [cx + u * 0.985, y0 + v * 0.985, 0.055]; }), 0.007, 5, { tint: [1.4, 1.03, .61], lm: 0.3, noCast: true }); for (const [x, y] of [[-0.5, 0.35], [0.5, 0.35], [-0.35, 1.1], [0.35, 1.1], [0, 1.28]]) R.lamp([cx + x, y0 + y, 0.13], 1.9, [1, 0.84, 0.64]);
         k.box("oak", cx, y0 + 0.62, 0.17, aw, 0.022, 0.24, { tint: OAK, lm: 11, bevel: 0.003, skip: "n" }); apothecaryJar(R, cx - 0.42, y0 + 0.642, 0.17, 0.3, "CHAMOMILE", { turn: 0.15 }); apothecaryJar(R, cx + 0.42, y0 + 0.642, 0.17, 0.3, "EUCALYPTUS", { turn: -0.15 }); apothecaryJar(R, cx, y0 + 0.642, 0.17, 0.4, "HARBOR 1912", { ink: "#8a3b2a" }); apothecaryJar(R, cx - 0.4, y0, 0.2, 0.42, "YARROW", {}); apothecaryJar(R, cx + 0.42, y0, 0.2, 0.38, "ORANGE", {}); k.lathe("marble", cx + 0.02, y0, 0.22, [[0.07, 0], [0.075, 0.02], [0.05, 0.04], [0.08, 0.08], [0.105, 0.17], [0.112, 0.175], [0.095, 0.17], [0.06, 0.09], [0, 0.07]], 24, { tint: STONE, lm: 14 }); turned(k, "marble", [cx + 0.04, y0 + 0.09, 0.22], [cx + 0.13, y0 + 0.3, 0.25], [[0.024, 0], [0.012, 0.25], [0.01, 0.8], [0.017, 0.95], [0, 1]], 12, { tint: STONE, lm: 6 }); }
       // Gilt lettering over the counter.
       const name = (x:number,y:number,z:number,w:number,h:number,text:string)=>{
@@ -89,16 +94,41 @@ export const pharmacy: RoomSpec = {
       }
       k.box("lacquer",cx,.74,F-.025,5.012,.18,.046,{tint:GREEN,lm:12,bevel:.004});
       for(const y of [.1,.944]) k.box("lacquer",cx,y,F-.026,5,.066,.044,{tint:C.chalk,lm:9,bevel:.004,skip:"n"});
+      const topDetails=k.pieces.length;
       restShade(k, "marble", { x: cx, z: cz, w: W + 0.04, d: D + 0.04, y: top, b: 0.012, tint: STONE, lm: 22 }, [[-1.2, -3.98, 0.27, 0.2], [-0.88, -3.95, 0.27, 0.2], [-0.56, -3.98, 0.27, 0.2], [-0.15, -3.95, 0.2, 0.17], [0.2, -4.15, 0.42, 0.14], [2.35, -3.9, 0.36, 0.36], [2.78, -4.0, 0.14, 0.18], [2.0, -3.5, 0.09, 0.15], [0.36, -3.485, 0.3, 0.13], [3.22, -3.66, 0.3, 0.22], [1.0, -3.72, 0.21, 0.29], [-0.98, -3.6, 0.6, 0.12]]);
+      // The old contact patches were conspicuous pale squares against the marble.
+      // Give the pickup form and payment reader their own stitched writing pads.
+      for(const p of k.pieces.slice(topDetails)) {
+        const form=Math.abs(p.w-.3)<.001;
+        if(!form && Math.abs(p.w-.18)>.001) continue;
+        const pad=R.pic(p.w,p.h,(g,w,h)=>{
+          const grain=rng(276);
+          g.fillStyle=form?"#385249":"#414749";g.fillRect(0,0,w,h);
+          for(let i=0;i<6200;i++) {
+            g.fillStyle=i%3?"rgba(243,218,156,.06)":"rgba(0,0,0,.13)";
+            g.fillRect(w*grain(),h*grain(),1.7,1.4);
+          }
+          g.strokeStyle="#161e19"; g.lineWidth=w*.015;g.strokeRect(0,0,w,h);
+          g.strokeStyle="#bea26a";g.lineWidth=.004*w;g.setLineDash([.012*w,.005*w]);
+          g.strokeRect(w*.023,w*.023,w*.954,h-.046*w);
+        },1180);
+        printFace(p,pad);
+        p.o.pc=false;
+      }
       // Trays on the left, the register on the right, room for the pharmacist in between.
       const TR = [C.sage, C.putty, C.fir]; for (let i = 0; i < 3; i++) recipeTray(R, k, -1.2 + i * 0.32, top, -3.98 + (i % 2) * 0.03, 0.05 - i * 0.06, TR[i], i); monitor(k, -0.15, top, -3.95, P - 0.35, { w: 0.42, up: 0.09, pic: R.pic(0.42, 0.24, program(6, { title: "Prescriptions", bar: "#1f3a30" }), 380) }); keys(k, 0.2, top, -4.15, P); for (const [i, n] of ["Rx 410", "Rx 412", "Rx 416", "Rx 418"].entries()) paperBag(R, k, -1.22 + i * 0.16, top, -3.62 + (i % 2) * 0.05, 0.1 - i * 0.12, n, { h: 0.17 + (i % 3) * 0.025 });
-      register(R, 2.35, top, -3.9, P, { lines: ["Order 214", "1 × Ibuprofen|8.99", "1 × Bandages|4.49"] }); receipts(R, 2.75, top, -4.0, P); cardReader(k, 2.0, top, -3.5, 0.15); handCard(R, 2.95, top, -3.5, "Bandages\n$4.49", { w: 0.13, rot: -0.2 }); k.box("lacquer", 3.22, top, -3.66, 0.3, 0.02, 0.22, { tint: [0.8, 0.82, 0.83], lm: 6, bevel: 0.004 }); openTray(k, 0.36, top, -3.42, 0.3, GREEN); for (let i = 0; i < 7; i++) if (i !== 3) k.at(0.24 + (i % 4) * 0.075, top + 0.003, -3.45 - Math.floor(i / 4) * 0.055, (i % 3 - 1) * 0.08, () => pack(R, k, aid[8])); for (let i=0;i<6;i++) k.at(3.151+i%2*.139,top+.02,-3.727+Math.floor(i/2)*.063,.043-i*.017,()=>pack(R,k,aid[0]));
+      const till=k.pieces.length;
+      register(R, 2.35, top, -3.9, P, { lines: ["Order 214", "1 × Ibuprofen|8.99", "1 × Bandages|4.49", "Total|13.48"] }); receipts(R, 2.75, top, -4.0, P); cardReader(k, 2.0, top, -3.5, 0.15);
+      payment(R,till,"$13.48");
+      const stone=k.pieces.find(p=>p.mat==="marble" && p.nor[1]>.99 && Math.abs(p.pos[1]-top)<.00001 && p.w>5)!;
+      cablePort(R,stone,2.15,-3.6);
+      handCard(R, 2.95, top, -3.5, "Bandages\n$4.49", { w: 0.13, rot: -0.2 }); k.box("lacquer", 3.22, top, -3.66, 0.3, 0.02, 0.22, { tint: [0.8, 0.82, 0.83], lm: 6, bevel: 0.004 }); openTray(k, 0.36, top, -3.42, 0.3, GREEN); for (let i = 0; i < 7; i++) if (i !== 3) k.at(0.24 + (i % 4) * 0.075, top + 0.003, -3.45 - Math.floor(i / 4) * 0.055, (i % 3 - 1) * 0.08, () => pack(R, k, aid[8])); for (let i=0;i<6;i++) k.at(3.151+i%2*.139,top+.02,-3.727+Math.floor(i/2)*.063,.043-i*.017,()=>pack(R,k,aid[0]));
       pickup(R,top); turned(k, "lacquer", [1.12, top + 0.005, -3.62], [1.2, top + 0.005, -3.5], [[0.004, 0], [0.005, 0.9], [0.001, 1]], 7, { tint: DEEP, lm: 2 }); k.lathe("brass", 1.62, top, -3.5, [[0.04, 0], [0.042, 0.008], [0.036, 0.03], [0.012, 0.042], [0.006, 0.05], [0, 0.055]], 18, { tint: BRASS, lm: 6 }); for (let i = 0; i < 2; i++) k.at(0.685 - i * .172, top, -3.64 - i * .044, -.08 + i * .18, () => pack(R, k, pain[i])); rubberMat(k, 1, -4.85, 2.6, 0.7);
       for (const [i,x] of [-.4,2.4].entries()) k.rect("pic",[x-.42,.747,F-.0005],[.84,0,0],[0,.165,0],
         {pic:R.pic(.84,.165,gilt(sign(i?"Pick up":"Drop off")),630),lm:9,noCast:true});
     }
     // ---- two shelves to walk round, one along the sunny wall
-    const WH: RGB = [0.88, 0.87, 0.84], lv = [0.14, 0.5, 0.85, 1.18], G = { wood: WH, mat: "lacquer", shelf: [0.62, 0.62, 0.6] as RGB, headTint: GREEN }; gondola(R, -4.5, -0.5, 0, 3.96, 0.58, 1.86, { ...G, levels: lv, head: [head("Cough & Cold"),head("Skin Care")] }, (s, j, y, x0, x1, zf, hi) => packRow(R, k, s ? skin : [care, pain, pain, pain][j], x0, x1, y, zf, { seed: s * 5 + j + 11, high: hi, prices:true })); gondola(R, -4.5, 2.8, 0, 3.96, 0.58, 1.86, { ...G, levels: lv, head: [head("Vitamins"),head("Baby Care")] }, (s, j, y, x0, x1, zf, hi) => packRow(R, k, s ? baby : [baby, vitamins, vitamins, vitamins][j], x0, x1, y, zf, { seed: s * 5 + j + 23, high: hi, prices:true }));
+    const WH: RGB = [0.88, 0.87, 0.84], lv = [0.14, 0.5, 0.85, 1.18], G = { wood: WH, mat: "lacquer", shelf: [0.62, 0.62, 0.6] as RGB, headTint: GREEN }; gondola(R, -4.5, -0.5, 0, 3.96, 0.58, 1.86, { ...G, levels: lv, head: [head("Cough & Cold"),head("Skin Care")] }, (s, j, y, x0, x1, zf, hi) => packRow(R, k, s ? skin : [care, pain, pain, pain][j], x0, x1, y, zf, { seed: s * 5 + j + 11, high: hi, prices:true })); gondola(R, -4.5, 2.8, 0, 3.96, 0.58, 1.86, { ...G, levels: lv, head: [head("Supplements"),head("Baby Care")] }, (s, j, y, x0, x1, zf, hi) => packRow(R, k, s ? baby : [baby, vitamins, vitamins, vitamins][j], x0, x1, y, zf, { seed: s * 5 + j + 23, high: hi, prices:true }));
     gondola(R, 5.9, 1, -P / 2, 3.96, 0.5, 2.1, { ...G, levels: [0.14, 0.52, 0.88, 1.24, 1.56], head: [head("First Aid  ·  Pain Relief"), null], one: true }, (s, j, y, x0, x1, zf, hi) => { const q = [aid, stomach, pain, aid, pain][j]; packRow(R, k, q, x0, x1, y, zf, { seed: j + 41, high: hi, prices:true }); }); k.at(5.9, 0, 1, P / 2, () => k.box("lacquer", 0, 0.02, 0.18, 3.9, 1.95, 0.12, { tint: mul(WH, 0.9), lm: 8, skip: "bn" }));
     // A small selection of everything beside the door.
     byDoor(R);
@@ -114,7 +144,7 @@ export const pharmacy: RoomSpec = {
       k.box("brass",0,.085,-.356,.022,1.19,.022,{tint:BRASS,lm:4});
       k.box("oak",0,1.14,-.356,.378,.202,.036,{tint:OAK,lm:7,bevel:.009,skip:""});
       for(const e of [0,P]) k.at(0,0,-.356,e,()=>k.rect("pic",[-.18,1.149,.019],[.36,0,0],[0,.184,0],
-        {pic:R.pic(.36,.184,gilt("$12.99"),750,"diaper-sign"),lm:10,noCast:true}));
+        {pic:R.pic(.36,.184,plaque("Diapers\n$12.99","#1c382f","#fff1c8",{font:SERIF,size:.38,sub:.44}),750,"diaper-sign"),lm:10,noCast:true}));
     });
     R.solids.push([X - .55,Z - .45,X + .55,Z + .45]); }
     chest(R,4.2,5.45,P,1.3,.7,.88,{glass:true,trim:GREEN,front:gilt("Ice Cream\nBlueberry  •  Vanilla  •  Maple")}); R.solids.push([3.5,5.05,4.9,5.85]);

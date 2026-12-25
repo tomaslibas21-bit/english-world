@@ -110,8 +110,9 @@ export function counterKey(R:RoomSet,x:number,y:number,z:number) {
     k.box("leather",.012,.012,-.028,.105,.012,.042,{tint:forest,lm:5,bevel:.004});
     k.rect("pic",[-.033,.0246,-.012],[.07,0,0],[0,0,-.031],{lm:4,noCast:true,pic:R.pic(.07,.031,(g,w,h)=>{
       g.fillStyle="#1e3d33";g.fillRect(0,0,w,h);g.fillStyle="#ffedc5";g.textAlign="center";g.textBaseline="middle";
-      fit(g,"B4",w*.5,h*.56,w*.9,h*.86,SANS,"900");
-    },1600)});
+      g.strokeStyle="#c5a969";g.lineWidth=h*.034;g.strokeRect(.025*w,h*.05,.95*w,h*.9);
+      fit(g,"B4",w*.5,h*.54,w*.85,h*.81,SANS,"900");
+    },2290)});
   });
 }
 

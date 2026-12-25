@@ -42,9 +42,34 @@ for (const [x,d] of [[-24,1.9],[-10,1.7],[-88,2]]) {
 }
 
 for(const x of [-97.31,-89.2,-84.8,-76.68]) beds.push([x,-17.28,"hydrangea",1.14,"tub"]);
-for(const x of [-39.61,-33.95,-30.33,-21.67,-18.05,-12.39]) beds.push([x,-18.27,"mum",1.14,"tub"]);
+for(const [i,x] of [-39.61,-33.95,-30.33,-21.67,-18.05,-12.39].entries())
+  beds.push([x,-18.27,(["rust","aster","mum","mum","aster","rust"] as const)[i],1.14,"tub"]);
 // Leave the path off the east end of the Visitor Center porch clear.
 beds.push([-54.54,-13.36,"hydrangea",.78,"tub"],[-50.38,-13.22,"aster",.84,"tub"]);
 beds.push([22.02,.92,"hydrangea",1.49,"tub"],[21.25,1.36,"fern",.75,"tub"],
   [5.66,-.08,"hydrangea",1.09,"tub"],[6.28,-.67,"rust",.86,"tub"]);
 beds.push([-64.35,15.018,"hydrangea",1.17,"tub"],[-63.32,15.021,"aster",.91,"tub"]);
+
+// Keep the narrow paved strips round the lots and all service entries open.
+// The back garden of the inn and the low border facing the pool.
+beds.push([-90.63,-43.54,"fern",.83],[-89.54,-43.41,"hydrangea",1.31],[-88.68,-43.75,"aster",.86],
+  [-87.74,-43.51,"hydrangea",1.08],[-86.31,-43.81,"fern",.97],[-85.65,-43.39,"rust",.86],
+  [-85.04,-43.62,"aster",.74],[-84.17,-43.47,"hydrangea",1.32],[-83.36,-43.94,"fern",.82],
+  [-99.48,-20.71,"hydrangea",1.12],[-99.76,-21.58,"fern",1.01],[-99.43,-22.3,"rust",1.04]);
+// Museum. Low foliage leaves the three prints visible across Shore Road.
+beds.push([-9.59,-24.39,"hydrangea",1.11],[-9.24,-25.34,"fern",.79],[-9.46,-26.18,"aster",.92],
+  [-9.55,-29.47,"fern",1.22],[-9.52,-30.39,"hydrangea",1.24],[-9.13,-31.49,"hydrangea",.95],
+  [-9.51,-32.25,"rust",.86],[-31.73,-44.46,"aster",.81],[-30.98,-44.36,"fern",.97],
+  [-30.21,-44.64,"rust",.87],[-29.58,-44.37,"fern",.83],[-22.1,-44.52,"fern",.94],
+  [-21.39,-44.38,"aster",.85],[-20.65,-44.56,"mum",.91],[-19.56,-44.38,"fern",.94]);
+// Kitchen gardens and bank return. Trained vines climb the piers between lights.
+beds.push([-92.48,14.517,"vine",1,"bed",0],[-93.28,15.98,"hydrangea",1.26],[-92.35,16.22,"fern",.95],
+  [-91.49,15.92,"rust",1.06],[-85.31,15.91,"fern",1.02],[-84.66,16.13,"aster",.88],
+  [-60.87,16.07,"hydrangea",1.14],[-60.06,15.95,"mum",.92],[-59.19,16.31,"fern",.87],
+  [-55.73,15.87,"rust",1.01],[-54.9,16.11,"fern",.74],[-40.13,14.52,"vine",1.07,"bed",0],
+  [-41.25,16.1,"aster",.83],[-40.29,16.27,"fern",.77],[-39.49,15.91,"hydrangea",1.07],
+  [-38.4,16.02,"hydrangea",1.25],[-37.7,16.44,"fern",.86],[-27.12,15.87,"aster",.95],
+  [-26.39,16.28,"rust",.83],[-25.65,15.95,"fern",1.14],[-23.62,14.52,"vine",.91,"bed",0],
+  [15.47,14.52,"vine",1.04,"bed",0],[13.93,15.97,"fern",1.1],[14.79,16.03,"hydrangea",1.32],
+  [15.95,15.91,"hydrangea",1.11],[16.64,16.38,"rust",.94],[17.31,16.13,"aster",.95],
+  [18.06,15.93,"fern",.87]);

@@ -96,8 +96,9 @@ export function compass(k: Kit, x: number, z: number) {
 }
 
 /** Tufted grass. The older blades bend low, the pale seed heads stand above them. */
-export function grass(k: Kit, x: number, y: number, z: number, h: number, seed: number, plume=true, spread=1) {
+export function grass(k: Kit, x: number, y: number, z: number, h: number, seed: number, plume=true, spread=1, phoneBlades?:number) {
   const r=rng(seed*91), colors=["#94905b","#8d914b","#bdae70","#69713c","#798343","#b1a869"].map(hex);
+  const blades=phoneBlades ?? (plume ? (seed>=19&&seed<=23?35:28) : (h<.48?12:5));
   for(let i=0;i<94;i++) {
     const a=r()*2*P, u=Math.cos(a), v=Math.sin(a), lean=r(), d=h*(.04+lean*.44), H=h*(.62+r()*.35)*(1-.47*lean);
     const path = [0,.33,.68,1].map((t):V3=>{
@@ -105,7 +106,7 @@ export function grass(k: Kit, x: number, y: number, z: number, h: number, seed: 
       return [x+u*l*spread,y+H*t*(1+.65*lean*(1-t)),z+v*l];
     });
     const w=h*(.008+r()*.009);
-    blade(k,"long",path,t=>w*(1-t*t+.03),colors[i%6],{cols:2,seed:i,lm:3,pc:i>=(plume?(seed>=19&&seed<=23?35:28):h<.48?12:5),twist:.54});
+    blade(k,"long",path,t=>w*(1-t*t+.03),colors[i%6],{cols:2,seed:i,lm:3,pc:i>=blades,twist:.54});
   }
   if(!plume) return;
   for(let i=0;i<19;i++) {
@@ -165,3 +166,50 @@ export function gull(k:Kit, x:number,y:number,z:number,turn:number,lift:number,s
     for(const i of [0,1]) k.grid("oak",[tail(1).map(l=>l[i]),tail(-1).map(l=>l[i])],{tint:white,lm:2,flip:i===1});
   },size);
 }
+
+// The counter foil stays with the passenger, the long strip travels with the bag.
+export const bagLabel:Draw=(g,w,h)=>{
+  g.fillStyle="#f1c466";g.fillRect(0,0,w,h);
+  g.fillStyle=ivory;g.fillRect(0,.29*h,w,.61*h);
+  g.textAlign="center";g.textBaseline="middle";g.fillStyle=ink;
+  fit(g,"HARBOR AIR",.5*w,.056*h,.9*w,.071*h,SANS,"800");
+  fit(g,"BOS",.5*w,.185*h,.92*w,.203*h,SANS,"900");
+  fit(g,"Boston   /   223",.5*w,.35*h,.91*w,.066*h,SANS,"800");
+  for(let j=0;j<49;j++){
+    const u=.064+.018*j;
+    if(j%5!==3)g.fillRect(u*w,.43*h,w*(j%3===0?.016:.009),h*.188);
+  }
+  fit(g,"0 223 048162",w*.5,h*.69,w*.88,h*.059,"monospace","700");
+  for(let j=0;j<11;j++)g.fillRect(.092*w*j,h*.745,w*.057,h*.005);
+  fit(g,"CLAIM CHECK",.5*w,.827*h,.9*w,.063*h,SANS,"700");
+  fit(g,"BOS   048162",w*.5,h*.95,w*.89,h*.058,SANS,"800");
+};
+
+export const passPrint:Draw=(g,w,h)=>{
+  g.fillStyle="#fffbe9";g.fillRect(0,0,w,h);
+  g.fillStyle=ink;g.fillRect(0,0,w,h*.241);
+  g.fillStyle=gold;g.fillRect(w*.756,0,w*.244,h);
+  g.fillStyle=ivory;g.textAlign="left";g.textBaseline="middle";
+  fit(g,"Harbor Air",w*.038,h*.126,w*.355,h*.193,SERIF,"bold");
+  fit(g,"BOARDING PASS",w*.415,h*.127,w*.308,h*.112,SANS,"700");
+  g.fillStyle=ink;
+  fit(g,"223    Boston    8:10 AM",w*.036,h*.406,w*.682,h*.191,SANS,"800");
+  fit(g,"Boarding 7:30 AM     Group 3",w*.037,h*.652,w*.681,h*.119,SANS,"700");
+  for(let i=0;i<53;i++)g.fillRect(w*(.037+i*.009),h*.773,w*(.002+i%3*.0026),h*.166);
+  fit(g,"BOS",w*.547,h*.854,w*.186,h*.148,SANS,"900");
+  for(let i=0;i<12;i++)g.fillRect(.766*w,i*h/12,w*.003,h*.049);
+  g.textAlign="center";fit(g,"GATE",.879*w,.133*h,w*.17,h*.122,SANS,"700");
+  fit(g,"8",.879*w,.4*h,w*.177,h*.392,SANS,"800");
+  fit(g,"Seat 12A",.879*w,.761*h,w*.196,h*.143,SANS,"800");
+};
+export const printerStock:Draw=(g,w,h)=>{
+  g.fillStyle=ivory;g.fillRect(0,0,w,h);
+  g.fillStyle=ink;
+  for(let i=0;i<4;i++){
+    const y=h*(.123+.229*i);
+    g.textBaseline="middle";g.textAlign="center";
+    fit(g,"BOS",w*.5,y,w*.8,h*.063,SANS,"900");
+    for(let j=0;j<23;j++)g.fillRect(w*(.092+.036*j),y+h*.044,w*(.012+j%3*.009),h*.083);
+    for(let j=0;j<11;j++)g.fillRect(j*w*.09,y+h*.161,w*.046,h*.002);
+  }
+};
