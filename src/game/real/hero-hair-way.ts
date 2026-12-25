@@ -31,7 +31,7 @@ export interface Way { p: V3[]; n: V3[]; s: number[]; deep: number[]; /** where 
 
 const a_ = V(), b_ = V(), c_ = V();
 /** her right side, round from the front (rad) at the ears' height: from here on it falls before the ear, up to there it comes over the shoulder */
-const FORE = 1.47, AFT = 2.08;
+const FORE = 1.47, AFT = 1.99;
 /** how far round from the front, on that side (past 3.14: a little over the middle of the back) */
 const round = (x: number, z: number, side: number) => { const a = Math.atan2(x * side, z); return a < -1.5 ? a + 6.283185 : Math.abs(a); };
 export class Fall {
