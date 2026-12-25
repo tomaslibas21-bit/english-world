@@ -27,7 +27,7 @@ const card = (name: string, price: string): Draw => (g, w, h) => { const r = rng
 const dial: Draw = (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#fbf8ee"; g.beginPath(); g.arc(w / 2, h / 2, w * 0.49, 0, 7); g.fill(); g.strokeStyle = "#22282a"; g.fillStyle = "#22282a"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${h * 0.1}px ${SERIF}`; for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2 - Math.PI / 2, b = i % 4 === 0; g.lineWidth = w * (b ? 0.012 : 0.006); g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * w * 0.45, h / 2 + Math.sin(a) * h * 0.45); g.lineTo(w / 2 + Math.cos(a) * w * (b ? 0.38 : 0.41), h / 2 + Math.sin(a) * h * (b ? 0.38 : 0.41)); g.stroke(); if (b) g.fillText(String(i / 4), w / 2 + Math.cos(a) * w * 0.3, h / 2 + Math.sin(a) * h * 0.3); } g.strokeStyle = "#b9382c"; g.lineWidth = w * 0.018; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + w * 0.1, h * 0.14); g.stroke(); g.beginPath(); g.arc(w / 2, h / 2, w * 0.04, 0, 7); g.fill(); g.font = `600 ${h * 0.07}px ${SERIF}`; g.fillText("kg", w / 2, h * 0.64); };
 
 export const market: RoomSpec = {
-  id: "market", face: "n", h: 6.45, day: 4, deep: 0.55, polish: 0.55, size: 1536, views: { front: 24, back: 16, right: 14, left: 14 },
+  id: "market", face: "n", h: 6.45, day: 4, deep: 0.55, polish: 1.15, size: 1536, views: { front: 24, back: 16, right: 14, left: 14 },
   palettes: { pasta: [hex("#2f7f6c"), hex("#d9a441"), hex("#c0573a"), hex("#ded2b8")] },
   build(R) {
     const { k } = R;

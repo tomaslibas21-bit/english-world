@@ -82,7 +82,7 @@ function years(R: RoomSet) {
 }
 
 export const hotel: RoomSpec = {
-  id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 60, left: 45 }, sea: { back: 15 }, people, day: 7, exposure: 4.3, deep: -0.05, outside: 1.7, polish: 0.3,
+  id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 60, left: 45 }, sea: { back: 15 }, people, day: 7, exposure: 4.3, deep: -0.05, outside: 1.7, polish: 0.48,
   palettes: { pastaflor: [hex("#2f6f8c"), hex("#d9bd8c"), hex("#8fb3b8"), hex("#efe6d3")] },
   build(R) {
     const { k, w, d, h } = R, lamp = (p: [number, number, number], q: number) => R.lamp(p, q), IN = [-w / 2, -d / 2, w / 2, d / 2];
