@@ -115,7 +115,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Small games 6: surfing: getting off the board, splash, the edge in turns | `review-29.md` A | done, 25 Dec 03:02 (`status/small-games-6.md`; not seen in the full game) |
 | Town: the tall unfinished building behind the square | `review-29.md` D | done, 25 Dec 3:00: offices behind the glass; no new shapes because of the light, so no balconies and no painted sign on its side yet |
 | Cars that live on the cobbles, headlights, clear taxi windows | `review-29.md` E | taken, 25 Dec 2:50 |
-| Small games 7: billiards: cue and rest whole at all times, an opponent who lives | `review-29.md` C | taken, 25 Dec 03:02 |
+| Small games 7: billiards: cue and rest whole at all times, an opponent who lives | `review-29.md` C | done, 25 Dec 03:08 |
 | Leaves and paper flags that don't glitter from the air | `review-29.md` F | taken, 25 Dec 03:00 |
 | Museum, market floor, the grotto's waterfall | `review-29.md` G | taken, 25 Dec 03:01 |
 | Gym: jumping jacks and squats from recorded people | `review-29.md` B | for the helper who has the recordings |
