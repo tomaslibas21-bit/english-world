@@ -10,7 +10,7 @@
 
 Looked at from the target's camera, from 1.75 m on both sides, on the phone upright and sideways. Types clean. No fixed shapes changed, so no new light.
 
-(3:50: the piñatas are stars now, made by another chat.) Open: the tree before the police is paler than theirs; an awning's front edge is grey where the photograph's is white.
+(3:44: the piñatas are stars now, made by another chat.) Open: the tree before the police is paler than theirs; an awning's front edge is grey where the photograph's is white.
 
 ## From the air, beside `town-church.jpg` (25 December, 2:38 to 2:50)
 
