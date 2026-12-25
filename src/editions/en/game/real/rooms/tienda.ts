@@ -120,9 +120,9 @@ export const tienda: RoomSpec = {
     R.wall("right",()=>{
       framed(k,8.125,2.746,2.27,.478,R.pic(2.27,.478,head("Restroom around the side\nAsk for the key at the counter"),410),OAK,{f:.029});
       minisplit(k,3.8,3.1); extinguisher(R,6.35); evacuation(R,8.55,1.72);
-      fuseBox(k,1.55,1.5,{top:3.8}); duct(k,[[6.4,1.32],[6.4,3.8]]);
+      fuseBox(k,1.55,1.5,{top:3.8}); duct(k,[[6.733,1.31],[6.733,3.8]]);
       framed(k,5.2,1.95,1.25,.9,R.pic(1.25,.9,wayfinding,580),OAK,{mount:.07,f:.02});
-      socket(k,6.4,1.25,"switch");
+      socket(k,6.733,1.25,"switch");
     });
     R.wall("left",()=>{
       framed(k,7.165,2.354,1.502,.498,R.pic(1.502,.498,head("Tire Air   $1.50\nAround the back"),500),OAK,{f:.024});
@@ -140,7 +140,7 @@ export const tienda: RoomSpec = {
     k.box("steel", -0.4, R.h - 0.42, 0.2, 0.2, 0.05, 9.9, { tint: GREY, lm: 3, skip: "" }); for (const e of [0, 0.05, 0.09]) k.tube("rubber", [[-0.46 + e, R.h - 0.365, -4.7], [-0.45 + e, R.h - 0.365, 0], [-0.46 + e, R.h - 0.365, 5]], 0.011, 6, { tint: [BLACK, [0.35, 0.36, 0.36] as RGB, BLACK][Math.round(e * 20)] ?? BLACK, lm: 2 }); k.tube("steel", [[-6.9, R.h - 0.385, 4.99], [-6.9, R.h - 0.385, -4.99]], 0.03, 10, { tint: hex("#a83c28"), lm: 3 });
     fan(R, -1.0, 2.3, { blades: STEEL, drop: 0.75 }); fan(R, 4.4, -2.5, { blades: STEEL, drop: 0.75 });
     R.wall("right",()=>{
-      framed(k,5.2,1.241,1.22,.316,R.pic(1.22,.316,roadside,700),OAK,{f:.017});
+      framed(k,5.2,1.196,1.22,.316,R.pic(1.22,.316,roadside,700),OAK,{f:.017});
     });
     // The top shelf has oil. The blue gallon jugs fill the other three.
     washerFluids(R);

@@ -4,7 +4,7 @@ import { handCard } from "@/game/real/rooms/details";
 import { carton } from "@/game/real/rooms/home";
 import { sheetSign } from "@/game/real/rooms/office";
 import { hex, mul, type RoomSet, type RGB, type V3 } from "@/game/real/rooms/set";
-import { rod, soft } from "@/game/real/rooms/shapes";
+import { rod, soft, turned } from "@/game/real/rooms/shapes";
 import { suitcase } from "@/game/real/rooms/stay";
 import { HARBOR as C } from "./in-parts";
 import { coastMap } from "./in-art";
@@ -53,7 +53,7 @@ export function heat(R:RoomSet) {
     for(let i=0;i<19;i++)k.box("brushed",0,.079+i*.015,.101,.348,.005,.008,{...steel,skip:"n"});
     for(const s of [-1,1]){
       k.box("rubber",s*.139,0,0,.048,.036,.209,{tint:C.iron,bevel:.006,lm:4});
-      k.tube("lacquer",[[s*.127,.416,.092],[s*.127,.416,.124]],.024,14,{tint:C.iron,lm:5});
+      turned(k,"lacquer",[s*.127,.416,.092],[s*.127,.416,.124],[[.024,0],[.024,.92],[.021,1],[0,1]],12,{tint:C.iron,lm:5});
     }
     rod(k,"rubber",[[-.19,.062,0],[-.256,.005,.013],[-.384,.005,.072],[-.508,.005,-.05],[-.43,.005,-.139]],.0048,{tint:C.iron,lm:3,seg:6});
     k.box("rubber",-.415,0,-.139,.04,.021,.024,{tint:C.iron,lm:2});
@@ -101,11 +101,11 @@ export function tools(R:RoomSet) {
     k.box("steel",.147,0,0,.036,.031,.13,{tint:C.iron,lm:4,bevel:.005});
     k.tube("brushed",[[.147,.016,-.05],[.147,.016,-.089]],.017,10,steel);
   });
-  k.tube("lacquer",[[-.421,1.096,.228],[-.328,1.096,.245]],.014,9,{tint:C.madder,lm:4});
+  turned(k,"lacquer",[-.421,1.096,.228],[-.328,1.096,.245],[[0,0],[.014,0],[.014,1],[0,1]],8,{tint:C.madder,lm:4});
   k.tube("steel",[[-.328,1.096,.245],[-.223,1.096,.264]],.004,7,steel);
   // A flashlight at the back and the little corkscrew at the other end.
-  k.tube("lacquer",[[-.358,1.104,.049],[-.215,1.104,.049]],.02,9,{tint:C.navy,lm:5});
-  k.tube("brushed",[[-.215,1.104,.049],[-.184,1.104,.049]],.022,10,steel);
+  turned(k,"lacquer",[-.358,1.104,.049],[-.215,1.104,.049],[[0,0],[.02,0],[.02,1],[0,1]],9,{tint:C.navy,lm:5});
+  turned(k,"brushed",[-.215,1.104,.049],[-.184,1.104,.049],[[.022,0],[.022,1],[0,1]],10,steel);
   k.tube("oak",[[.36,1.095,.049],[.461,1.095,.049]],.013,8,{tint:C.walnut,lm:4});
   k.tube("steel",Array.from({length:36},(_,i):V3=>[.41+.006*Math.cos(i),1.095+.006*Math.sin(i),.06+.0019*i]),.0015,4,{...steel});
   // Gus's red pipe wrench.
@@ -162,7 +162,7 @@ function vacuum(R:RoomSet){
   k.at(-8.069,0,-6.564,-.218,()=>{
     k.box("lacquer",0,.021,.083,.327,.072,.237,{tint:C.fir,lm:8,bevel:.018,skip:""});
     k.box("rubber",0,.015,.201,.321,.047,.021,{tint:C.iron,lm:5,bevel:.006});
-    for(const s of [-1,1])k.tube("rubber",[[s*.108,.063,-.018],[s*.14,.063,-.018]],.063,12,{tint:C.iron,lm:5});
+    for(const s of [-1,1])turned(k,"rubber",[s*.108,.063,-.018],[s*.14,.063,-.018],[[0,0],[.063,0],[.063,1],[0,1]],10,{tint:C.iron,lm:5});
     k.tube("brushed",[[0,.073,.014],[0,1.033,-.124]],.018,10,steel);
     soft(k,"lacquer",0,.104,.021,.215,.528,.179,{tint:C.fir,lm:8,e:.22,ev:.32,rows:7,seg:12,at:p=>[p[0],p[1],p[2]-.14*p[1]]});
     for(const y of [.154,.556])k.box("brass",0,y,.021-.14*y,.218,.019,.182,{tint:C.brass,lm:4,bevel:.008,skip:""});
@@ -209,9 +209,9 @@ export function sinkBay(R:RoomSet,paint:RGB) {
     rod(k,"lacquer",[[-.02,.721,0],[-.02,.319,0],[.091,.318,0],[.09,.503,0],[.091,.503,-.289]],.023,{tint:C.chalk,lm:4,steps:3,seg:8});
     for(const y of [.624,.462])k.lathe("lacquer",-.02,y,0,[[.023,0],[.034,.004],[.034,.036],[.023,.04]],10,{tint:C.putty,lm:4});
     for(const s of [-1,1]){
-      const x=s*.252;
-      k.tube("brass",[[x,.116,-.172],[x,.823,-.172],[x,.867,-.252],[x,.89,-.252]],.011,7,hardware);
-      k.tube("brass",[[x,.443,-.187],[x,.443,.01]],.018,8,hardware);
+      const x=s*.213;
+      k.tube("brass",[[x,.115,-.224],[x,.69,-.224],[x,.74,-.248],[x,.886,-.248]],.011,7,hardware);
+      turned(k,"brass",[x,.443,-.235],[x,.443,.013],[[.018,0],[.018,.956],[.012,.999],[0,1]],8,hardware);
       k.tube("lacquer",Array.from({length:11},(_,i):V3=>[x+.044*Math.cos(i*P/5),.443+.044*Math.sin(i*P/5),.01]),.008,5,{tint:s>0?C.madder:C.navy,lm:3});
       for(const a of [-1,1])k.tube("brass",[[x+a*.032,.411,.01],[x-a*.032,.475,.01]],.004,5,hardware);
     }
@@ -220,7 +220,7 @@ export function sinkBay(R:RoomSet,paint:RGB) {
       k.box("lacquer",x,.096,0,.393,.788,.023,{...face,bevel:.003,skip:""});
       for(const f of [-1,1])k.box("lacquer",x+f*.172,.103,.015,.048,.774,.013,{...face,bevel:.003,skip:"n"});
       for(const y of [.103,.817])k.box("lacquer",x,y,.015,.296,.06,.013,{...face,bevel:.003,skip:"n"});
-      k.tube("brass",[[-s*.368,.768,.02],[-s*.368,.768,.053]],.013,10,hardware);
+      turned(k,"brass",[-s*.368,.768,.02],[-s*.368,.768,.061],[[.009,0],[.009,.42],[.019,.6],[.018,.92],[0,1]],10,hardware);
       for(const y of [.206,.749])k.tube("brass",[[0,y,0],[0,y+.082,0]],.008,6,hardware);
     });
     k.at(-.197,0,.331,0,()=>sheetSign(R,0,.632,.207,.052,"Water shutoff","#f9f4e3","#3c463c",{px:1700}));

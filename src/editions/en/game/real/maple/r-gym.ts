@@ -97,8 +97,8 @@ export function signs(R:RoomSet){
     k.box("lacquer",16.33,1.277,.338,.658,.189,.008,{tint:iron,lm:4,skip:""});
     k.at(0,0,.331,0,()=>sign(16.33,1.37,.632,.149,enamel("Free towels"),660));
   });
-  // Both the game camera and the people on the mat look past the treadmills.
-  R.wall("back",()=>sign(4.79,3.748,5.86,.636,drills,337));
+  // Center the calls on the mat so the last column fits on a tall phone.
+  R.wall("back",()=>sign(3.6,3.748,5.86,.636,drills,337));
   R.wall("right",()=>sign(6,3.41,4.2,.51,enamel("Boxing   •   Weights   •   Cardio   •   Yoga")));
   hanging(R,6.4,2.45,4.35,2.3,.46,enamel("Harbor Fitness"),{ frame:ink,px:420 });
 }
@@ -381,3 +381,34 @@ export const deskScreen:Draw=(g,w,h)=>{
     g.fillStyle=ivory;g.textAlign="center";fit(g,t,x+.207*w,.745*h,w*.372,h*.114,SANS,"800");
   }
 };
+
+// A steel stand holds the tire clear of the mirror.
+export function trainingTire(R: RoomSet) {
+  const k=R.k, c=Math.cos(.2), s=Math.sin(.2), N=32, rubber=hex("#38393e");
+  const point=(r:number,u:number,a:number):V3=>{
+    const y=r*Math.sin(a);
+    return [u*c+y*s,y*c-u*s,r*Math.cos(a)];
+  };
+  k.at(9.55,.502455,-3.55,0,()=>{
+    const section=[
+      [.27,-.1],[.284,-.112],[.296,-.106],[.38,-.119],[.389,-.124],[.42,-.125],
+      [.48,-.1],[.5,0],[.48,.1],[.42,.125],[.27,.1],[.25,0],[.27,-.1]
+    ];
+    k.grid("rubber",section.map(([r,u])=>Array.from({length:N+1},(_,i)=>point(r,u,2*P*i/N))),
+      {tint:rubber,lm:8,flip:true});
+    // Each lug wraps around the crown and tapers into the sidewall.
+    for(let i=0;i<N;i++) {
+      k.grid("rubber",[-.094,-.062,0,.062,.094].map(u=>[-.068,-.049,.049,.068].map(v=>{
+        const edge=Math.abs(u)>.09 || Math.abs(v)>.06;
+        return point(.5-Math.abs(u)*.2+(edge?-.0045:.008),u,i*2*P/N+v+Math.abs(u)*.49);
+      })),{tint:mul(rubber,.69),lm:3,flip:true});
+    }
+  });
+  const chock={tint:iron,lm:4,bevel:.005};
+  for(const z of [-3.86,-3.24]) k.box("rubber",9.571,.0045,z,.518,.072,.089,chock);
+  k.box("steel",9.79,.0045,-3.55,.058,.056,.531,{tint:iron,lm:3,skip:"bns"});
+  k.box("steel",9.79,.0605,-3.55,.05,.694,.055,{tint:iron,lm:3,skip:"tb"});
+  k.box("steel",9.817,.7545,-3.55,.078,.124,.099,{...chock,skip:""});
+  k.box("rubber",9.766,.746,-3.55,.025,.144,.123,{...chock,skip:""});
+  R.solids.push([9.3,-4.1,10,-3]);
+}

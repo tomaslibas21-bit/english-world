@@ -221,7 +221,21 @@ export const pharmacy: RoomSpec = {
     // ---- the door to the doctor, pictures, lamps, plants
     door(R, "right", 2.1, 1.1, 2.3, [0.86, 0.88, 0.88], [0.6, 0.62, 0.63], { glazed: true }); R.wall("right", () => { minisplit(k, 0.95, 3.35); framed(k, 9.4, 1.75, 0.5, 0.66, R.pic(0.5, 0.66, harborPainting("",28), 320), OAK, { mount: 0.06, f: 0.018 }); framed(k, 10.2, 1.75, 0.5, 0.66, R.pic(0.5, 0.66, mapleLeaf, 320), OAK, { mount: 0.06, f: 0.018 }); socket(k, 2.95, 1.25, "switch"); }); R.wall("left", () => { for (const [i, x] of [4.3, 4.95, 5.6].entries()) { pot(k, x, -0.02, 0.085, 0.14, [STONE, SAGE, C.navy][i], { y: 0.705, mat:"gloss" }); if (i === 1) fern(k, x, 0.83, -0.02, 0.3, 5); else trailing(k, x, 0.83, 0.0, 0.42, i + 4, { out: P / 2, vines: 6 }); } framed(k, 8.6, 2.48, 0.9, 1.15, R.pic(0.9, 1.15, herbs, 420), OAK, { mount: 0.08, f: 0.02 }); });
     R.wall("back", () => { extinguisher(R, 13.72); }); R.wall("front", () => { exitSign(R, 7, 2.98, { w: 0.46 }); evacuation(R, 13.52, 1.95); }); gel(R, -1.62, 1.05, 5.3, { post: true, rot: P }); R.solids.push([-1.8, 5.1, -1.45, 5.5]); bin(R, 5.55, -2.6, -P / 2, "swing"); R.solids.push([5.3, -2.8, 5.8, -2.4]); R.wall("right", () => { sheetSign(R, 2.1, 2.56, 1.0, 0.17, "Consultation", "#1f3a30", "#ffffff", { px: 380 }); });
-    pot(k, 6, 5.2, 0.27, 0.46, STONE, {mat:"gloss"}); within(k, IN, () => fig(k, 6, 0.41, 5.2, 2.0, 3, { leaf: 0.27 })); pot(k, -6.35, -4.0, 0.27, 0.46, SAGE, {mat:"gloss"}); within(k, IN, () => fig(k, -6.35, 0.41, -4.0, 1.5, 4)); R.solids.push([-6.62, -4.28, -6.08, -3.72]);
+    // On phones, thin the big fig by whole leaves. Keep the stalk for each remaining leaf.
+    function indoorFig(x:number,z:number,h:number,seed:number,tint:RGB){
+      pot(k,x,z,.27,.46,tint,{mat:"gloss"});
+      const start=k.pieces.length;
+      within(k,IN,()=>fig(k,x,.41,z,h,seed,h>1.75?{leaf:.27}:{}));
+      let leaf=0;
+      for(const p of k.pieces.slice(start)){
+        if(p.mat!=="leafy2"||p.wide!==5)continue;
+        if(p.o.pc)leaf++;
+        p.o.pc=h>1.75&&leaf%3===0;
+      }
+    }
+    indoorFig(6,5.2,2,3,STONE);
+    indoorFig(-6.35,-4,1.5,4,SAGE);
+    R.solids.push([-6.62,-4.28,-6.08,-3.72]);
   },
 };
 /** Four pressed herbs. */

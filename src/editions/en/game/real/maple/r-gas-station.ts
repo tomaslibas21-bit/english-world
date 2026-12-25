@@ -88,6 +88,14 @@ function lobsterBoat(g:CanvasRenderingContext2D){
   }
   g.beginPath();g.moveTo(894,624);g.quadraticCurveTo(787,719,652,735);
   g.lineWidth=3;g.strokeStyle="#53473e";g.stroke();
+  // The mooring ball catches the last of the afternoon sun.
+  for(let i=0;i<54;i++){
+    const x=610+r()*64,y=763+r()*41;
+    stroke(i%2?"#842f25ab":"#eee4c699",1+r()*3,x,y,x+8+r()*18,y+1);
+  }
+  g.beginPath();g.ellipse(649,755,24,21,0,0,7);g.fillStyle=red;g.fill();
+  g.beginPath();g.ellipse(649,748,23,14,0,0,7);g.fillStyle=hull;g.fill();
+  stroke(blue,6,652,729,652,742);stroke("#ece7d68c",3,617,767,677,771);
   for(let i=0;i<1350;i++){
     const x=825+610*r(), y=501+r()*271;
     stroke(i%2?"#efdab521":"#3629211b",.73+r()*1.8,x,y,x+6+r()*10,y+r()*4-2);

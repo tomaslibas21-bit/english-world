@@ -1,4 +1,5 @@
 // The last flight to the second floor. The rest of the building is beyond the door below.
+import { turned } from "@/game/real/rooms/shapes";
 import { framed } from "@/game/real/rooms/furniture";
 import { leaf } from "@/game/real/rooms/parts";
 import { sheetSign } from "@/game/real/rooms/office";
@@ -37,8 +38,9 @@ export function stairs(R:RoomSet) {
     });
     for(let i=0;i<13;i++){
       const X=-i*depth,Y=-(i+1)*.18;
-      k.box("lacquer",X-.012,Y,width/2,.024,.15,width,{...trim,skip:"ewtb"});
-      k.box("oak",X-.0075-(i===0?.0075:0),Y+.15,width/2,i===0?.03:.045,.03,width,{...wood,skip:"nsb"});
+      k.rect("lacquer",[X-.024,Y,0],[0,0,width],[0,.15,0],trim);
+      const nose=i===0?.03:.045;
+      k.box("oak",X-.03+nose/2,Y+.15,width/2,nose,.03,width,{...wood,skip:"nsb"});
       if(i<12)k.box("oak",X-depth/2-.0045,Y-.03,width/2,depth-.039,.03,width,{tint:C.oak,lm:8,skip:"nsweb"});
     }
     for(const side of [0,width]){
@@ -65,7 +67,7 @@ export function stairs(R:RoomSet) {
     for(let i=1;i<n;i++){
       const a=i*len/n;
       for(const y of [.068,.72])k.box("lacquer",a,y,0,.036,.21,.036,{...trim,skip:"tb"});
-      k.lathe("lacquer",a,.278,0,[[.021,0],[.014,.065],[.023,.119],[.014,.2],[.012,.398],[.022,.442]],6,trim);
+      k.lathe("lacquer",a,.278,0,[[.021,0],[.014,.065],[.023,.119],[.014,.2],[.012,.398],[.022,.442]],5,trim);
     }
   });
   for(const Z of [z-.072,z+width+.072]){
@@ -91,7 +93,7 @@ export function mail(R:RoomSet) {
       k.rect("pic",[-.095,-u,.013],[.19,0,0],[0,u,0],{pic:R.pic(.19,u,notice(t,["Maple Street"],"#fef7e4","#697e8b"),840),lm:6,noCast:true});
     });
     sheetSign(R,X-.046,Y+.085,.141,.064,t,"#ffefd2","#212c24",{px:920,rim:C.brass,z:.232});
-    k.tube("brass",[[X+.094,Y+.085,.231],[X+.094,Y+.085,.251]],.024,12,{tint:C.brass,lm:3});
+    turned(k,"brass",[X+.094,Y+.085,.231],[X+.094,Y+.085,.251],[[.024,0],[.024,1],[0,1]],10,{tint:C.brass,lm:3});
     k.box("rubber",X+.094,Y+.074,.252,.005,.022,.003,{tint:C.iron,lm:1});
   }
   sheetSign(R,1.5,1.94,1.55,.181,"Maple Street Apartments","#303e33","#fff1d2",{font:"Georgia",px:640,rim:C.brass});

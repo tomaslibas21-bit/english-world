@@ -2,6 +2,7 @@
 import type { Spot } from "@/game/real/folk";
 import { hood } from "@/game/real/rooms/eat";
 import { bench, cup, floorLamp, framed, socket } from "@/game/real/rooms/furniture";
+import { grimeOn } from "@/game/real/rooms/grime";
 import { radio } from "@/game/real/rooms/house";
 import { arcade, bicycle, cabinets, carton, catAsleep, draped, fridge, hob, ladder, paintTin, wallCabinets } from "@/game/real/rooms/home";
 import { bin, cloth, fuseBox, handCard, pipe, spray } from "@/game/real/rooms/details";
@@ -11,7 +12,7 @@ import { MORE } from "@/game/real/materials";
 import { papers, pens, sheetSign } from "@/game/real/rooms/office";
 import { ceiling, door, entrance, fan, leaf, strip, wall } from "@/game/real/rooms/parts";
 import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "@/game/real/rooms/set";
-import { rod, soft } from "@/game/real/rooms/shapes";
+import { rod, soft, turned } from "@/game/real/rooms/shapes";
 import { HARBOR as C, brassSconce, milkPendant, panelDoor, sash } from "../maple/in-parts";
 import { radiator, windsor } from "../maple/in-furniture";
 import { mail, stairs } from "../maple/r-apartments-hall";
@@ -51,6 +52,11 @@ export const apartments: RoomSpec = {
     const X = 0.2, Z0 = -7, run = 8.5, W0 = 2.22, gap: [number, number][] = [[0.016, 0], [0.016, 0.126], [0.006, 0.14], [0, 0.14]]; k.at(-3 + X, 0, 7, P / 2, () => { strip(k, "beadboard", 14, 0, h, [{ x: 14 - run - W0, y: 0, w: W0, h: 2.62 }], { tint: LIME, lm: 13 }); for (const [a, b] of [[0, 14 - run - W0], [14 - run, 14]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], gap, { tint: TRIM, lm: 5 }); }); k.at(-3 - X, 0, Z0, -P / 2, () => { strip(k, "beadboard", 14, 0, h, [{ x: run, y: 0, w: W0, h: 2.62 }], { tint: LIME, lm: 13 }); for (const [a, b] of [[0, run], [run + W0, 14]]) k.extrude("lacquer", [a, 0, 0], [b, 0, 0], gap, { tint: TRIM, lm: 5 }); });
     k.rect("lacquer", [-3.2, 0, 1.5], [0.4, 0, 0], [0, 2.62, 0], { tint: LIME, lm: 10 }); k.rect("lacquer", [-2.8, 0, 3.72], [-0.4, 0, 0], [0, 2.62, 0], { tint: LIME, lm: 10 }); k.rect("lacquer", [-3.2, 2.62, 1.5], [0.4, 0, 0], [0, 0, W0], { tint: LIME, lm: 10 }); R.tall.push([-3.2, -7, -2.8, 1.5]); doorway(R); bedroom(R);
     landing(R);flat(R);
+    // A few sole marks where people turn, at the stairs, the mail and the door.
+    for(const [i,[x,z]] of [[-4.01,5.599],[-4.104,-5.382],[-3.568,2.067],[-1.956,2.97],[.12,4.21]].entries())
+      grimeOn(k,"scuff",x,0,z,.528,.423,{seed:i+7,k:.64});
+    grimeOn(k,"rub",-2.997,.012,2.576,.355,1.46,{seed:12,k:.69});
+    grimeOn(k,"ring",4.513,.76,-1.167,.092,.092,{seed:13,k:.62});
     fan(R,4.4,.4,{blades:AGED,drop:.55});
   },
 };
@@ -126,15 +132,26 @@ function flat(R:RoomSet) {
       const X=7.33+i*.66;
       k.box("lacquer",X,0,.172,.658,2.3,.344,{tint:TRIM,lm:10,skip:"n",bevel:.004});
       for(const [Y,H] of [[.135,.75],[1.014,1.156]])k.box("lacquer",X,Y,.35,.495,H,.02,{tint:LIME,lm:8,bevel:.008,skip:"n"});
-      k.tube("brass",[[X+.26,1,.344],[X+.26,1,.394]],.018,10,{tint:BRASS,lm:3});
+      turned(k,"brass",[X+.26,1,.344],[X+.26,1,.394],[[.012,0],[.012,.52],[.022,.64],[.02,.92],[0,1]],8,{tint:BRASS,lm:3});
     }
     k.box("lacquer",8.65,2.3,.2,3.37,.063,.4,{tint:LIME,lm:11,bevel:.006,skip:""});
     brassSconce(R,4.45,2.1,.85);socket(k,6.45,1.25,"switch");
   });
   R.solids.push([9.55,0,10,3.4]);
-  // a rug that was left, rolled up; the painter's chair
-  k.at(-2.5, 0, -0.9, P / 2, () => { k.tube("wool", [[-1.25, 0.1, 0], [1.25, 0.1, 0]], 0.1, 18, { tint: hex("#a4583f"), lm: 10 }); for (const s of [-1, 1]) { k.tube("linen", [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i): V3 => [s * 0.7, 0.1 + Math.sin((i / 8) * 2 * P) * 0.104, Math.cos((i / 8) * 2 * P) * 0.104]), 0.006, 5, { tint: SAND, lm: 1 }); for (let i = 0; i < 9; i++) k.tube("linen", [[s * 1.25, 0.04 + (i % 3) * 0.06, -0.07 + i * 0.017], [s * (1.31 + (i % 2) * 0.02), 0.02 + (i % 3) * 0.045, -0.075 + i * 0.019]], 0.004, 4, { tint: SAND, lm: 1, pc: true }); } }); R.solids.push([-2.79, -2.2, -2.35, 0.4]); windsor(k,6,-.75,-P/2-.5,AGED); R.solids.push([5.75, -1.0, 6.25, -0.5]);
-  // the sofa under its sheet; a painter's table with what one signs; boxes; the last of the painting
+  // The rolled rug and the painter’s chair.
+  k.at(-2.5, 0, -0.9, P / 2, () => { k.tube("wool", [[-1.25, 0.1, 0], [1.25, 0.1, 0]], 0.1, 18, { tint: hex("#a4583f"), lm: 10 }); for (const s of [-1, 1]) {
+      const roll = R.pic(.2,.2,(g,w,h)=>{
+        g.fillStyle="#ab6a51";g.fillRect(0,0,w,h);
+        for(let i=0;i<17;i++){
+          g.strokeStyle=i%2?"#643e2a":"#d6ac7d";g.lineWidth=.014*w;
+          g.beginPath();g.arc(w*.5,h*.5,(.025+.028*i)*w,0,2*P);g.stroke();
+        }
+        g.fillStyle="#352419";g.beginPath();g.arc(w*.5,h*.5,w*.047,0,2*P);g.fill();
+      },860,"rolledWoolEnd");
+      const pts=Array.from({length:18},(_,i):[number,number]=>[.1*Math.cos(i*P/9),.1*Math.sin(i*P/9)]);
+      k.poly("pic",[1.25*s,.1,0],[0,0,-s],[0,1,0],pts,[],{pic:roll,lm:8});
+      k.tube("linen", [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i): V3 => [s * 0.7, 0.1 + Math.sin((i / 8) * 2 * P) * 0.104, Math.cos((i / 8) * 2 * P) * 0.104]), 0.006, 5, { tint: SAND, lm: 1 }); for (let i = 0; i < 9; i++) k.tube("linen", [[s * 1.25, 0.04 + (i % 3) * 0.06, -0.07 + i * 0.017], [s * (1.31 + (i % 2) * 0.02), 0.02 + (i % 3) * 0.045, -0.075 + i * 0.019]], 0.004, 4, { tint: SAND, lm: 1, pc: true }); } }); R.solids.push([-2.79, -2.2, -2.35, 0.4]); windsor(k,6,-.75,-P/2-.5,AGED); R.solids.push([5.75, -1.0, 6.25, -0.5]);
+  // The old sofa and the table for signing the lease.
   draped(k, 5, 1.85, P - 0.07, 2.2, [0.86, 0.845, 0.81], "dustSheet"); R.solids.push([3.85, 1.3, 6.15, 2.45]); const T = 0.76; k.box("oak", 5, T - 0.03, -1.2, 1.25, 0.03, 0.72, { tint: mul(AGED, 1.6), lm: 18, bevel: 0.004, skip: "" }); for (const s of [-1, 1]) { const X = 5 + s * 0.42; k.box("oak", X, T - 0.09, -1.2, 0.06, 0.06, 0.66, { tint: mul(AGED, 0.95), lm: 5, bevel: 0.003, skip: "" }); for (const a of [-1, 1]) for (const b of [-1, 1]) k.tube("oak", [[X + a * 0.13, 0, -1.2 + b * 0.31], [X + a * 0.02, T - 0.085, -1.2 + b * 0.27]], 0.017, 6, { tint: mul(AGED, 0.95), lm: 4 }); for (const b of [-1, 1]) k.box("oak", X, 0.3, -1.2 + b * 0.293, 0.19, 0.045, 0.018, { tint: mul(AGED, 0.95), lm: 3, skip: "" }); }
   documents(R,T);
   pens(k,5.535,T,-1.444,DEEP,3);
@@ -149,7 +166,7 @@ function flat(R:RoomSet) {
 function overhead(R:RoomSet) {
   const { k,h }=R;
   const C: RGB = hex("#f1ebdc"), X = 1.4, Z = -0.4; k.lathe("plaster", X, h - 0.052, Z, [[0.0, 0.0], [0.07, 0.0], [0.09, 0.012], [0.1, 0.03], [0.2, 0.026], [0.22, 0.012], [0.25, 0.012], [0.27, 0.03], [0.36, 0.034], [0.38, 0.022], [0.41, 0.022], [0.43, 0.05]].map(([r, y]): [number, number] => [Math.max(0.0005, r), y]), 40, { tint: C, lm: 12, flip: false, noCast: true }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * P; soft(k, "plaster", X + Math.cos(a) * 0.155, h - 0.05, Z + Math.sin(a) * 0.155, 0.055, 0.03, 0.055, { tint: C, lm: 4, e: 0.9, seg: 10, rows: 6, noCast: true }); }
-  // a moulding all round the room one sits in
+  // Crown molding around the living room.
   const M: [number, number][] = [[0.11, 0], [0.11, -0.018], [0.075, -0.035], [0.05, -0.075], [0.018, -0.1], [0.018, -0.12], [0, -0.12]], O: [number, number][] = [[-2.8, -2.84], [-2.8, 6.99], [6.43, 6.99], [6.43, -0.2], [9.99, -0.2], [9.99, -2.84], [-2.8, -2.84]]; for (let i = 0; i + 1 < O.length; i++) k.extrude("plaster", [O[i][0], h, O[i][1]], [O[i + 1][0], h, O[i + 1][1]], M, { tint: C, lm: 6, noCast: true });
 }
 
@@ -178,11 +195,11 @@ function painter(R:RoomSet) {
   k.grid("dropCloth",rows,{tint:hex("#d6c6ab"),lm:26,noCast:true});
   k.at(0,.005,0,0,()=>{
   ladder(k, 1.62, 0.12, 0.42, { h: 1.95, wood: AGED }); R.solids.push([1.2, -0.45, 2.05, 0.7]); paintTin(k, 0.82, 0.72, hex("#efe9d8"), { open: true, y: 0 }); paintTin(k, 0.52, 0.35, EUCA, { y: 0 }); paintTin(k, 0.8, 0.22, EUCA, { y: 0, s: 0.8 }); R.solids.push([0.4, 0.1, 0.98, 0.9]);
-  k.at(1.25, 0, 0.98, 0.7, () => { k.box("oak", 0, 0, 0, 0.3, 0.05, 0.34, { tint: [0.75, 0.75, 0.73], lm: 6, bevel: 0.006 }); k.rect("gloss", [-0.13, 0.0505, 0.15], [0.26, 0, 0], [0, 0, -0.2], { tint: hex("#e9e4d4"), lm: 6, noCast: true }); k.tube("wool", [[-0.11, 0.08, -0.03], [0.11, 0.08, -0.03]], 0.028, 12, { tint: hex("#efeadc"), lm: 5 }); k.tube("steel", [[0.11, 0.08, -0.03], [0.15, 0.08, -0.03], [0.15, 0.1, 0.1], [0, 0.11, 0.12]], 0.004, 5, { tint: [0.7, 0.7, 0.7], lm: 1 }); k.tube("lacquer", [[0, 0.11, 0.12], [0, 0.13, 0.27]], 0.014, 8, { tint: AGED, lm: 2 }); });
+  k.at(1.25, 0, 0.98, 0.7, () => { k.box("oak", 0, 0, 0, 0.3, 0.05, 0.34, { tint: [0.75, 0.75, 0.73], lm: 6, bevel: 0.006 }); k.rect("gloss", [-0.13, 0.0505, 0.15], [0.26, 0, 0], [0, 0, -0.2], { tint: hex("#e9e4d4"), lm: 6, noCast: true }); turned(k,"wool",[-.11,.079,-.03],[.11,.079,-.03],[[0,0],[.028,0],[.028,1],[0,1]],12, { tint: hex("#efeadc"), lm: 5 }); k.tube("steel", [[0.11, 0.08, -0.03], [0.15, 0.08, -0.03], [0.15, 0.1, 0.1], [0, 0.11, 0.12]], 0.004, 5, { tint: [0.7, 0.7, 0.7], lm: 1 }); k.tube("lacquer", [[0, 0.11, 0.12], [0, 0.13, 0.27]], 0.014, 8, { tint: AGED, lm: 2 }); });
     radio(k,2.35,0,.95,-.4,hex("#774d36"));
   });
   // The chest and its mirror are still waiting for a home.
-  k.at(-2.52, 0, 5.25, P / 2 - 0.04, () => { cabinets(k, 0, 0, 0, [[0.427, "drawers"], [0.427, "drawers"]], { h: 0.86, d: 0.44, front: hex("#8a5a3a"), mat: "oak", top: hex("#7a4c30"), topMat: "oak", body: hex("#5f3b26") }); k.tube("weave", [[-0.502, 0.91, -0.012], [0.482, 0.91, 0.064]], 0.05, 12, { tint: hex("#cdbf9f"), lm: 7 }); k.box("oak", 0.111, 0.86, -0.17, 0.576, 0.84, 0.03, { tint: hex("#7a4c30"), lm: 6, bevel: 0.006, skip: "" }); k.rect("mirror", [-0.127, 0.91, -0.154], [0.476, 0, 0], [0, 0.74, 0], { lm: 2 }); }); handCard(R, -2.36, 0.86, 5.561, "Keep?", { w: 0.16, h: 0.1, rot: P / 2 + 0.2 }); R.solids.push([-2.8, 4.794, -2.26, 5.73]);
+  k.at(-2.52, 0, 5.25, P / 2 - 0.04, () => { cabinets(k, 0, 0, 0, [[0.427, "drawers"], [0.427, "drawers"]], { h: 0.86, d: 0.44, front: hex("#8a5a3a"), mat: "oak", top: hex("#7a4c30"), topMat: "oak", body: hex("#5f3b26") }); turned(k,"weave",[-.502,.91,-.012],[.482,.91,.064],[[0,0],[.05,0],[.05,1],[0,1]],12, { tint: hex("#cdbf9f"), lm: 7 }); k.box("oak", 0.111, 0.86, -0.17, 0.576, 0.84, 0.03, { tint: hex("#7a4c30"), lm: 6, bevel: 0.006, skip: "" }); k.rect("mirror", [-0.127, 0.91, -0.154], [0.476, 0, 0], [0, 0.74, 0], { lm: 2 }); }); handCard(R, -2.36, 0.86, 5.561, "Keep?", { w: 0.16, h: 0.1, rot: P / 2 + 0.2 }); R.solids.push([-2.8, 4.794, -2.26, 5.73]);
   floorLamp(k,2.35,5.05,(p,q)=>R.lamp(p,q),{h:1.55,metal:BRASS,power:5});
   R.solids.push([2.17,4.87,2.53,5.23]);
   framedAtEntry(R);
@@ -200,7 +217,7 @@ function framedAtEntry(R:RoomSet){
 function doorway(R:RoomSet){
   const k=R.k,a=3.72,b=7;
   R.tall.push([-3.2, a, -2.8, b]); R.solids.push([-3.2, a, -2.8, b]);
-  // (its frame of wood, a lintel, the second leaf against the wall)
+  // The lintel and the second leaf against the wall.
   for (const X of [-2.785, -3.215]) { for (const z of [1.44, a + 0.06]) k.box("lacquer", X, 0, z, 0.03, 2.62, 0.12, { tint: TRIM, lm: 7, bevel: 0.006, skip: "b" }); k.box("lacquer", X, 2.6, (1.5 + a) / 2, 0.034, 0.14, a - 1.5 + 0.24, { tint: TRIM, lm: 7, bevel: 0.006, skip: "" }); } k.box("oak", -3, 0.0, (1.5 + a) / 2, 0.44, 0.012, a - 1.5, { tint: [0.36, 0.2, 0.11], lm: 9, bevel: 0.004, skip: "b" });
   k.at(-2.705, 0.01, a + 0.12, -P / 2, () => leaf(k, 0.95, 2.1, DEEP, false));
 }
@@ -214,7 +231,8 @@ function bedroom(R: RoomSet) {
   k.at(X + T, 0, 7, P / 2, () => { const E = { ...D, x: L - D.x - D.w }; strip(k, "beadboard", L, 0, R.h, [E], q); foot(L, E); frame(E.x); socket(k, E.x - 0.3, 1.2, "switch"); });
   k.rect("lacquer", [X, 0, Z + D.x], [T, 0, 0], [0, D.h, 0], { tint: TRIM, lm: 9 }); k.rect("lacquer", [X + T, 0, Z + D.x + D.w], [-T, 0, 0], [0, D.h, 0], { tint: TRIM, lm: 9 }); k.rect("lacquer", [X, D.h, Z + D.x], [T, 0, 0], [0, 0, D.w], { tint: TRIM, lm: 9 }); k.box("oak", X + T / 2, 0, Z + D.x + D.w / 2, T + 0.02, 0.01, D.w, { tint: mul(OAK, 0.8), lm: 8, skip: "b" });
   k.at(X + T + 0.03, 0.01, Z + D.x + D.w - 0.02, -0.12, () => leaf(k, D.w - 0.05, D.h - 0.03, LIME, false));
-  // the wall across, between the bedroom and the way to the bath
+  // Leave the passage to the bath open.
+  R.solids.push([6.578,3.862,7.45,4.016]);
   k.at(X, 0, Z + T, 0, () => { strip(k, "beadboard", N, 0, R.h, [], q); foot(N); });
   k.at(10, 0, Z, P, () => { strip(k, "beadboard", N, 0, R.h, [], q); foot(N); });
   k.rect("beadboard", [X, 0, Z], [0, 0, T], [0, R.h, 0], q);

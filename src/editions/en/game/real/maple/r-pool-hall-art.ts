@@ -2,7 +2,7 @@
 import { rng } from "@/game/real/kit";
 import { hex, type Draw, type RoomSet } from "@/game/real/rooms/set";
 import { framed } from "@/game/real/rooms/furniture";
-import { inner, SERIF } from "@/game/real/rooms/letters";
+import { fit, HAND, inner, SERIF, slate } from "@/game/real/rooms/letters";
 
 export function lettering(R:RoomSet,x:number,y:number,width:number,rule=false) {
   const height=width*(rule?.259:.249);
@@ -36,7 +36,7 @@ export function lettering(R:RoomSet,x:number,y:number,width:number,rule=false) {
         g.restore();
       }
     }
-    g.strokeStyle="#f1c47e"; g.lineWidth=h*.012;
+    g.strokeStyle="#f1c47e"; g.lineWidth=h*.016;
     for(const s of [-1,1]){
       g.save(); g.translate(w/2,h*.85); g.scale(s,1);
       g.beginPath(); g.moveTo(h*.242,0); g.lineTo(w*(rule?.31:.38),0); g.stroke();
@@ -123,7 +123,9 @@ function negative(seed:number):Draw {
   };
 }
 export function photo(R:RoomSet,x:number,y:number,w:number,h:number,seed:number){
-  framed(R.k,x,y,w,h,R.pic(w,h,negative(seed),415,"rig"+seed),hex("#452e21"),{mount:w*.063,f:.034});
+  const start=R.k.pieces.length;
+  framed(R.k,x,y,w,h,R.pic(w,h,negative(seed),490,"rig"+seed),hex("#452e21"),{mount:w*.061,f:.038});
+  for(const p of R.k.pieces.slice(start))if(p.mat==="plaster") p.o.tint=hex("#d9c4a4");
 }
 
 
@@ -153,19 +155,19 @@ export const rules:Draw=(g,w,h)=>{
       line((["Far ","","Near "][i])+(s<0?"left":"right")+(i===1?" side pocket":" corner"),.508+.081*i,.034, chalk,.5+s*.313,.292);
     }
     for(let i=0;i<4;i++) {
-      const t=["#eab83c","#3a629e","#b64a3b","#794688"][i],x=w*(.5+s*.313+(i-1.5)*.064),y=h*.406,f=w*.029;
+      const t=["#eab83c","#3a629e","#b64a3b",s<0?"#803b2c":"#794688"][i],x=w*(.5+s*.313+(i-1.5)*.064),y=h*.406,f=w*.029;
       g.save();g.beginPath();g.arc(x,y,f,0,Math.PI*2);g.clip();g.fillStyle=s<0?t:chalk;g.fillRect(x-f,y-f,2*f,2*f);
       if(s>0){g.fillStyle=t;g.fillRect(x-f,y-.52*f,2*f,1.04*f)}
       g.fillStyle=chalk;g.beginPath();g.arc(x,y,.469*f,0,6.284);g.fill();
-      line(String(i+(s<0?1:9)),.408,.024,"#1b1715",x/w,.024);g.restore();
+      line(String(s<0&&i===3?7:i+(s<0?1:9)),.408,.024,"#1b1715",x/w,.024);g.restore();
     }
   }
   g.strokeStyle="#f1da98";g.lineWidth=w*.0025;g.setLineDash([6,5]);
   g.beginPath();g.moveTo(.5*w,b+.81*e);g.lineTo(a+.018*w,b+.019*h);g.stroke();g.setLineDash([]);
-  for(const [x,y,t] of [[.5,b/h+.81*e/h,"#f1ead6"],[.427,.427,"#903d28"]] as [number,number,string][]){
+  for(const [x,y,t] of [[.5,b/h+.81*e/h,"#f1ead6"],[.429,.427,"#803b2c"]] as [number,number,string][]){
     g.fillStyle=t;g.beginPath();g.arc(x*w,y*h,.021*w,0,6.284);g.fill();
   }
-  line("7",.429,.032,"#fff8eb",.427);
+  line("7",.429,.032,"#fff8eb",.429);
   line("“Seven ball, corner pocket.”",.758,.05,gold);
   line("Sink your four balls, then the eight ball.",.87,.047);
   g.strokeStyle=gold;g.lineWidth=w*.0023;g.strokeRect(.016*w,.019*h,.968*w,.962*h);
@@ -214,3 +216,29 @@ export const road:Draw=(g,w,h)=>{
   g.fillStyle="#f6bf7d";g.beginPath();g.moveTo(.51*w,.643*h);g.bezierCurveTo(.59*w,.745*h,.24*w,.751*h,.898*w,h);g.lineTo(.11*w,h);g.bezierCurveTo(.274*w,.769*h,.52*w,.72*h,.51*w,.643*h);g.fill();
 };
 
+// A race to five. A slash across four chalk strokes marks a win.
+export const scores:Draw=(g,w,h)=>{
+  slate("Thursday pool",[],{bg:"#19221e",accent:"#f0d7a1"})(g,w,h);
+  const chalk=rng(43),yellow="#f5d894",cream="#f9f0d8";
+  g.textBaseline="middle";
+  const rule=(x:number,y:number,u:number,v:number,p:number,c:string)=>{
+    g.strokeStyle=c;g.lineWidth=h*p;g.lineCap="round";
+    g.beginPath();g.moveTo(x*w,y*h);g.lineTo(u*w,v*h);g.stroke();
+  };
+  rule(.5,.253,.5,.677,.003,"#d1c7b1");
+  rule(.047,.708,.953,.708,.004,"#d1c7b1");
+  g.textAlign="center";g.fillStyle=yellow;fit(g,"Final",w*.5,h*.786,w*.25,h*.08,HAND);
+  const name=(x:number,y:number,who:string,n:number)=>{
+    g.textAlign="left";g.fillStyle=n===5?yellow:cream;
+    fit(g,who,w*x,h*y,w*.16,h*.103,HAND);
+    g.textAlign="center";fit(g,String(n),w*(x+.193),h*y,w*.08,h*.097,HAND);
+    for(let i=0;i<Math.min(n,4);i++){
+      const u=x+.281+i*.027;
+      rule(u,y-.037-chalk()*.014,u-.005+chalk()*.006,y+.043+chalk()*.009,.007,cream);
+    }
+    if(n===5)rule(x+.254,y+.042,x+.374,y-.047,.008,yellow);
+  };
+  name(.05,.35,"Tina",5); name(.565,.35,"Lee",3);
+  name(.05,.565,"Kit",4); name(.565,.565,"Sam",5);
+  name(.05,.88,"Tina",5); name(.565,.88,"Sam",4);
+};

@@ -1,5 +1,5 @@
 // The same steel shelving, with the station's own price strips and ATM screens.
-import { fit,SANS,SERIF } from "@/game/real/rooms/letters";
+import { fit, SANS, SERIF, TALL } from "@/game/real/rooms/letters";
 import { hex,mul,type Draw,type RGB,type RoomSet } from "@/game/real/rooms/set";
 import { WHITE } from "@/game/real/rooms/furniture";
 import { BLACK } from "@/game/real/rooms/machines";
@@ -42,19 +42,39 @@ export function washerFluids(R:RoomSet) {
     fit(g,"Washer Fluid",w*.5,h*.689,w*.96,h*.167,SANS,"900");
     g.fillStyle="#144066";fit(g,"1 GALLON",w*.5,h*.893,w*.76,h*.112,SANS,"800");
   },1400);
+  const oil=R.pic(.077,.086,(g,w,h)=>{
+    g.fillStyle="#852922";g.fillRect(0,0,w,h);g.fillStyle="#f2d098";
+    g.textBaseline="middle";g.textAlign="center";
+    fit(g,"Cold Bay",w*.5,h*.187,w*.93,h*.245,SERIF,"800");
+    g.fillStyle="#fff6e2";g.fillRect(0,h*.36,w,h*.303);
+    g.fillStyle="#1c2f40";fit(g,"5W-30",w*.5,h*.514,w*.846,h*.27,TALL,"800");
+    g.fillStyle="#f9e8d2";fit(g,"MOTOR OIL",w*.5,h*.83,w*.93,h*.211,TALL,"800");
+  },1380);
+  const antifreeze=R.pic(.139,.16,(g,w,h)=>{
+    g.fillStyle="#253543";g.fillRect(0,0,w,h);g.fillStyle="#f7edce";
+    g.textBaseline="middle";g.textAlign="center";
+    fit(g,"Cold Bay",w*.5,h*.186,w*.9,h*.224,SERIF,"800");
+    g.fillStyle="#ccdeee";g.fillRect(0,h*.344,w,h*.283);
+    g.fillStyle="#203240";fit(g,"ANTIFREEZE",w*.5,h*.49,w*.886,h*.188,TALL,"800");
+    g.fillStyle="#f7edce";fit(g,"COOLANT",w*.5,h*.817,w*.882,h*.177,SANS,"900");
+  },1130);
   k.at(-6.78,0,-1.55,P/2,()=>{
     for(const s of [-1,1]) for(const e of [-.13,.13]) k.box("steel",s*.62,0,e,.03,1.5,.03,{tint:silver,lm:4});
     for(const [j,y] of [.12,.56,.98,1.36].entries()){
       k.box("lacquer",0,y-.02,0,1.24,.02,.32,{tint:silver,lm:9,skip:""});
       k.box("lacquer",0,y-.03,.162,1.24,.04,.004,{tint:j===3?hex("#802920"):WHITE,lm:5,skip:"n"});
       if(j===3) {
-        for(let i=0;i<10;i++) oilCan(k,-.53+i*.119,y,-.031,0,i<5?BLACK:hex("#b1b2b4"),hex("#942c22"),.894);
+        for(let i=0;i<10;i++){
+          const x=-.53+i*.119;
+          oilCan(k,x,y,-.031,0,i<5?BLACK:hex("#b1b2b4"),hex("#942c22"),.894);
+          k.rect("pic",[x-.0385,y+.027,-.0033],[.077,0,0],[0,.086,0],{pic:oil,lm:6,noCast:true});
+        }
         continue;
       }
       for(let i=0;i<5;i++){
         if(j===1&&i===3)continue;
         const x=(i-2)*.235;
-        k.at(x,y,.014,(i%3-1)*.034,()=>{
+        k.at(i===4?.506:x,y,i===4?.063:.014,i===4?-.653:(i%3-1)*.034,()=>{
           oilCan(k,0,0,0,0,mul(blue,.89+.07*((i+j)%4)),WHITE,1.69);
           k.rect("pic",[-.0675,.071,.0495],[.135,0,0],[0,.115,0],{pic:label,lm:8,noCast:true});
         });
@@ -65,7 +85,10 @@ export function washerFluids(R:RoomSet) {
     for(const x of [-.617,.617]) k.box("steel",x,1.388,.074,.025,.201,.015,{tint:silver,lm:3});
   });
   R.solids.push([-7,-2.25,-6.55,-.88]);
-  for(const [z,a] of [[-.62,.2],[-.36,-.1]]) oilCan(k,-6.62,0,z,P/2+a,hex("#993225"),BLACK,1.75);
+  for(const [z,a] of [[-.62,.2],[-.36,-.1]]) k.at(-6.62,0,z,P/2+a,()=>{
+    oilCan(k,0,0,0,0,hex("#993225"),BLACK,1.75);
+    k.rect("pic",[-.0695,.055,.0512],[.139,0,0],[0,.16,0],{pic:antifreeze,lm:8,noCast:true});
+  });
   R.solids.push([-6.8,-.75,-6.45,-.25]);
 }
 
