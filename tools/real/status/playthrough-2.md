@@ -19,12 +19,13 @@ this machine, not the game: a phone's own pictures and shapes stay at 350 to 420
 - **After a lost graphics context (a phone that was in another app) all skins were wrong**: the fine lines of the skin are drawn on the card and went with it; they are drawn anew now (`cast/face.ts`).
 - Faces in a patch of sun by a window burnt out (Toño at Brotecito, the check-in at the airport): while somebody is filmed indoors the sun falls on them as through a thin curtain (`cast/lamp.ts`, `sun`).
 - Vale in the pool: the camera looked into a tree; it finds her now. Doña Toña was seen from behind; now from before, over her table (`acrossShot`).
-- Who one talks to in the street held a phone to the ear or looked at one: Don Ramón at the bus stop, Marcos, Doña Rosario on the bench.
+- Who one talks to in the street held a phone to the ear or looked at one: Don Pancho at the bus stop, Marcos, Doña Rosario on the bench.
 - The learner lifted a hand to her hair in the middle of a talk, right before the camera: not in talks any more.
 - The director's white hair (Línea Clara) was one white patch: its strands are seen again.
 - Jumping from the list of situations to a place in the west (ruins, cenote) was a dark picture until it had come: pictures of the town now, as after a lost card (`cinematic.ts`, `westward`).
 - Don Rigo showed his back to whoever came from the airport and talked to him from the street side.
 - The onions in the market's front row were grey plates: warmer now (each still has one even light: `lm: 5` in `produce.ts` `fruit`; about 34 for the front row would give them a light and a dark side, with a new light for the market).
+- Phone held sideways: in a call the picture's middle lay behind the words, one saw a table and the floor; the face, or the phone with the meeting, stands in the free strip now (`phone.ts` `free`).
 - The flat blue square before the hotel is a carpet with an edge now.
 
 ## Open (worst first)
