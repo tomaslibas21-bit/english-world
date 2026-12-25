@@ -48,6 +48,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Coconut stand.** The $45 flat quote for coco frío obscured the $35 option. Verified the new Coco grande $45 from `town/east.ts` against the two sizes in x16-cocos:16.
 - **Tortilla shop.** The street ad omitted La from the calendar sponsor. Rechecked Tortillería La Lupita in `town/patina.ts` alongside the calendar in `rooms/trattoria.ts`.
 - **Overlapping shop names.** On the tourist office wall the first line of La Cocina de Lucía obscured the end of Café La Ceiba, and Estética obscured the end of Boutique. This passed the edge test. `rooms/prints.ts` keeps articles and prepositions with their nouns and limits each line to the lot width. Checked the 1221 px wall map and 942 px police plan again. The separate businesses now read distinctly. At 168 px the folded handout is still miniature.
+- **Sentence starts.** The plaza notice followed a question with lowercase “llame”. Other independent questions and exclamations began with a lowercase letter too. Corrected nine starts in `town/{centre,patina,props,south}.ts` and `rooms/{linea,police,rental}.ts`. Compared the nine changed inventory rows including ¿Vio algo? / Llame al 911, ¡Ya viene!, ¿El muelle? and ¿Dónde? in both font runs.
 
 ## Inventory of the painted words
 
@@ -141,7 +142,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town -45, 87 | town/south.ts:202 | Banda La Marea / bodas y fiestas de quince años |
 | town -53, 87 | town/south.ts:202 | NO TIRAR BASURA / gracias, vecino |
 | town 40, 87 | town/south.ts:202 | Mueblería Itzamná / hamacas · roperos · a pagos |
-| town 30, 87 | town/south.ts:202 | Circo Hermanos Luna / ¡ya viene! · 3 funciones |
+| town 30, 87 | town/south.ts:202 | Circo Hermanos Luna / ¡Ya viene! · 3 funciones |
 | town 21, 87 | town/south.ts:202 | Agua es vida / no la desperdicies |
 | town 107, 87 | town/south.ts:202 | Constructora Canul / bardas · losas · acabados |
 | town 95, 87 | town/south.ts:202 | Radio Marea 98.5 / la que suena en la costa |
@@ -193,7 +194,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 58, 40 | town/props.ts:145 | Autobuses del Caribe |
 | town 63, 41 | town/props.ts:146 | TULUM • P·41·PC |
 | town 52, 41 | town/props.ts:146 | P·41·PC |
-| town -8, 23 | town/props.ts:194 | Refrescos Colibrí / bien fríos · ¡pídelos aquí! |
+| town -8, 23 | town/props.ts:194 | Refrescos Colibrí / bien fríos · ¡Pídelos aquí! |
 | town 16, 54 | town/props.ts:194 | Pasteles Doña Mari / tres leches · por encargo |
 | town -75, 58 | town/props.ts:194 | Abarrotes Las Palmas / hielo · recargas · botanas |
 | town 96, 55 | town/props.ts:194 | Tacos El Güero / a la vuelta · de 7 a 12 |
@@ -212,13 +213,13 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 62, 5 | town/centre.ts:64 | Café Doña Chela / tostado aquí mismo, desde siempre |
 | town 41, 9 | town/centre.ts:65 | Orgánica |
 | town 41, 10 | town/centre.ts:65 | Inorgánica |
-| town 62, -19 | town/centre.ts:70 | AVISOS • Perdida / perrita café, se llama Canela • Simulacro / jueves a las 11 • ¿Vio algo? / llame al 911 • Playa limpia / sábado, 8:00 |
+| town 62, -19 | town/centre.ts:70 | AVISOS • Perdida / perrita café, se llama Canela • Simulacro / jueves a las 11 • ¿Vio algo? / Llame al 911 • Playa limpia / sábado, 8:00 |
 | town 47, -38 | town/centre.ts:102 | MISAS / domingo 8 · 12 · 19 h |
 | town 38, 0 | town/centre.ts:108 | V7K 2R |
 | town 21, -1 | town/centre.ts:108 | R3C 8P |
 | town 64, -17 | town/centre.ts:108 | M9A 4T |
 | town 41, -17 | town/centre.ts:114 | MAREA / nuevas playas • Crucigramas / núm. 88 • Tejer / fácil • Moda / verano • Raíces / jardines • Peques / colorea |
-| town 42, -17 | town/centre.ts:114 | Cielo / eclipse • Tejer / fácil • Moda / verano • El Colibrí / diario • Raíces / jardines • Peques / colorea • GOL / ¡campeones! • Motor / a prueba • Sabores / 15 moles • Selva / aves del sur |
+| town 42, -17 | town/centre.ts:114 | Cielo / eclipse • Tejer / fácil • Moda / verano • El Colibrí / diario • Raíces / jardines • Peques / colorea • GOL / ¡Campeones! • Motor / a prueba • Sabores / 15 moles • Selva / aves del sur |
 | town 43, -17 | town/centre.ts:114 | Raíces / jardines • Peques / colorea • Motor / a prueba • Sabores / 15 moles • MAREA / nuevas playas • Crucigramas / núm. 88 |
 | town 42, -17 | town/centre.ts:115 | Periódicos y Revistas |
 | town 25, -42 | town/centre.ts:124 | $20/kg / naranja • $15 c/u / mango |
@@ -290,7 +291,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 126, 97 | town/edge.ts:67 | DEPORTE SÍ / Colonia Las Palmas · cuidemos la cancha |
 | airport forecourt | town/town.ts:18 | Aeropuerto de Puerto Colibrí |
 | airport forecourt | town/town.ts:19 | SITIO / DE TAXIS |
-| wall posters | town/patina.ts:23 | Hielo y Nieves / La Brisa del Puerto • Ferretería Cruz / clavos · pintura · cal • CINE COLIBRÍ / permanencia voluntaria • Tortillería La Lupita / maíz del día • Se renta / Informes aquí • Refrescos Sol / ¡qué sabor! |
+| wall posters | town/patina.ts:23 | Hielo y Nieves / La Brisa del Puerto • Ferretería Cruz / clavos · pintura · cal • CINE COLIBRÍ / permanencia voluntaria • Tortillería La Lupita / maíz del día • Se renta / Informes aquí • Refrescos Sol / ¡Qué sabor! |
 | street covers and paint | town/streets.ts:62 | AGUA / DRENAJE / LUZ / TELÉFONOS / GAS / PLUVIAL / PTO. COLIBRÍ / ALTO |
 | shop windows | town/decals.ts:32 | 50+ |
 | shop windows | town/decals.ts:48 | Sol sin quemarse • protector solar · $295 • Cuide su presión • medición sin costo • 2 × 1 • vitaminas, todo el mes • Genéricos −30 % |
@@ -511,7 +512,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | office | rooms/office.ts:38 | Elena • Sala de juntas • Impresora • Cocina |
 | office | rooms/linea.ts:78 | Plan de primavera / Marzo / Abril / Mayo |
 | office | rooms/linea.ts:80 | Currículum |
-| office | rooms/mostrador.ts:93 | Puerto Colibrí / PLANO DEL CENTRO    /    03 / ¿el muelle? / Línea Clara / Prueba  /  2 |
+| office | rooms/mostrador.ts:93 | Puerto Colibrí / PLANO DEL CENTRO    /    03 / ¿El muelle? / Línea Clara / Prueba  /  2 |
 | office | rooms/linea.ts:304 | Línea Clara |
 | office | rooms/linea.ts:85 | Sara |
 | office | rooms/linea.ts:87 | Evaluación |
@@ -737,7 +738,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | car-rental | rooms/rental.ts:72 | 1 • 2 • 3 • 5 • 6 • 7 • 8 • 10 • 11 • 12 • 13 • 15 • 16 • 4 |
 | car-rental | rooms/rental.ts:65 | 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 |
 | car-rental | rooms/rental.ts:66 | Renta de Autos Colibrí / AUTOS  ·  CAMIONETAS  ·  SEGURO INCLUIDO  ·  GPS  ·  SILLAS PARA NIÑO |
-| car-rental | rooms/rental.ts:69 | Hoy salen / Regresan / 9:00  Compacto  · 4 / 10:30  SUV · Fam. Uc / 12:00  Económico · 7 / 16:00  Minivan ¡silla! / 11:00  Mediano · 11 / 17:00  Compacto · 2 / lavar el 6 |
+| car-rental | rooms/rental.ts:69 | Hoy salen / Regresan / 9:00  Compacto  · 4 / 10:30  SUV · Fam. Uc / 12:00  Económico · 7 / 16:00  Minivan ¡Silla! / 11:00  Mediano · 11 / 17:00  Compacto · 2 / lavar el 6 |
 | car-rental | rooms/details.ts:74 | Contratos |
 | car-rental | rooms/rental.ts:70 | Tarifas por día / $650 / Económico / $750 / Compacto / $950 / Mediano / $1,400 / SUV / $1,800 / Minivan / Seguro incluido |
 | car-rental | rooms/rental.ts:205 | RECEPCIÓN |
@@ -757,7 +758,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | car-rental | rooms/details.ts:41 | EXTINTOR |
 | car-rental | rooms/details.ts:43 | SALIDA |
 | car-rental | rooms/details.ts:70 | NOVIEMBRE 2026 / Llantera El Tope / L / M / M / J / V / S / D / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19 / 20 / 21 / 22 / 23 / 24 / 25 / 26 / 27 / 28 / 29 / 30 |
-| car-rental | rooms/details.ts:67 | Llaves del 4 / ¿dónde? • Factura • Seguro: / llamar 9 h • Inventario |
+| car-rental | rooms/details.ts:67 | Llaves del 4 / ¿Dónde? • Factura • Seguro: / llamar 9 h • Inventario |
 | clinic | rooms/clinic.ts:40 | 1 • 2 |
 | clinic | rooms/office.ts:35 | Clínica Familiar • ¡Que se mejore! |
 | clinic | rooms/clinic.ts:47 | Lávese las manos / Con agua y jabón / por 20 segundos • ¡Respire / hondo! • ¡Vacúnate! / Sin cita · toda la familia • Servicios / Medicina general / Pediatría / Certificados / Vacunas • Horario / Lunes a viernes / 8 a 20 h / Sábado / 9 a 14 h / Consulta / $500 • Dra. Herrera / Médica familiar · Consultorio 2 |
@@ -791,7 +792,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | clinic | rooms/details.ts:45 | RUTA DE EVACUACIÓN / Usted está aquí / Ruta de salida / Extintor / No corra · No grite / Emergencias: 911 |
 | police | rooms/police.ts:105 | POLICÍA MUNICIPAL |
 | police | rooms/office.ts:38 | Atención ciudadana • ¿EMERGENCIA? • Objetos perdidos • Denuncias · Informes |
-| police | rooms/postal.ts:146 | Turnos · diciembre • Ronda del muelle • Llaves / Patrulla 1 / Luis / Patrulla 2 / Pilar / Archivo / Reyes • Permisos • Bitácora • Ferry / a la isla / 7:00 / lun. a sáb. / 9:30 / diario / 18:00 / diario • Oficio 114 • Perrito / encontrado / en el muelle / café, chico / pregunte aquí • Guardias • Teléfonos • Oficio 98 • Taller / viernes 9 h / patrulla 2 • Simulacro / huracanes / 15 de enero / 10:00 h / salón municipal • Vacaciones • Objetos perdidos • Cumpleaños de Pili / ¡el jueves, pastel! |
+| police | rooms/postal.ts:146 | Turnos · diciembre • Ronda del muelle • Llaves / Patrulla 1 / Luis / Patrulla 2 / Pilar / Archivo / Reyes • Permisos • Bitácora • Ferry / a la isla / 7:00 / lun. a sáb. / 9:30 / diario / 18:00 / diario • Oficio 114 • Perrito / encontrado / en el muelle / café, chico / pregunte aquí • Guardias • Teléfonos • Oficio 98 • Taller / viernes 9 h / patrulla 2 • Simulacro / huracanes / 15 de enero / 10:00 h / salón municipal • Vacaciones • Objetos perdidos • Cumpleaños de Pili / ¡El jueves, pastel! |
 | police | rooms/police.ts:113 | Hotel Mar / Azul / Información / Turística / Museo de la / Costa Maya / Policía / Municipal / Farmacia / del Puerto / Café / La Ceiba / La Cocina / de Lucía / Boutique / Hilos / Estética / Tijeras / Banco / del Puerto / Oficina / de Correos / Línea Clara / Renta / de autos / Gasolinera / El Faro / Las Palmas / Terminal / Palacio / Municipal / El Muelle / Aeropuerto / Mercado / Municipal / Clínica / Familiar / Gimnasio / Colibrí / Brotecito / Cantina / La Buchaca / Zócalo / Avenida Juárez / Malecón / Mar Caribe / Plano de Puerto Colibrí / Sector centro · turnos de vigilancia |
 | police | rooms/police.ts:114 | Mapa de rutas • Radio • Avisos • Lista de la semana |
 | police | rooms/police.ts:52 | ¿EMERGENCIA? / LLAME AL 911 |

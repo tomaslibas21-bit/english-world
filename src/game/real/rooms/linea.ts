@@ -294,7 +294,7 @@ function* proof(R: RoomSet, y: number): Generator<void, void> {
       g.strokeStyle = "#cf5237"; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 210); g.lineTo(12, 69); g.lineTo(126, 69); g.lineTo(126, 107); g.lineTo(184, 107); g.stroke();
       g.fillStyle = "#134841"; g.fillRect(174, 101, 46, 9); g.restore();
       g.strokeStyle = "#a22a1f"; g.lineWidth = 2; g.beginPath(); g.ellipse(226, 218, 37, 25, -0.27, 0, 7); g.stroke();
-      g.font = "italic 17px cursive"; g.fillStyle = "#a22a1f"; g.fillText("¿el muelle?", 177, 270);
+      g.font = "italic 17px cursive"; g.fillStyle = "#a22a1f"; g.fillText("¿El muelle?", 177, 270);
       ["#d9ac72", "#d85738", "#258882", "#17433e", "#8fab79"].forEach((c, i) => { g.fillStyle = c; g.fillRect(21 + i * 27, 335, 24, 22); });
       g.fillStyle = "#16413e"; g.font = "bold 13px sans-serif"; g.fillText("Línea Clara", 21, 392); g.fillText("Prueba  /  2", 188, 392);
     });
