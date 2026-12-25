@@ -53,7 +53,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room station | `room-station.jpg` | review-14 | 8.4 | 7 | 04:44 | the suitcase in front is still a smooth box, the photograph's is cloth with pockets; patches of sun larger than theirs |
 | room museum | `room-museum.jpg` | review-14 | 8.5 | 8 | | seen with the light of 3:00, the new one has to arrive; the shell trumpet is a plain spindle; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
-| town lotería tables | `town-loteria.jpg` | town-4 | 8.4 | 6 |  | five people do sit at the tables, outside this camera's frame; people's hair is a smooth cap; triangles are fine (342,000 on phones as the game draws them) |
+| town lotería tables | `town-loteria.jpg` | town-4 | 8.4 | 6 | 04:49 | five people do sit at the tables, outside this camera's frame; people's hair is a smooth cap; triangles are fine (342,000 on phones as the game draws them) |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
 | town pier | `town-pier.jpg` | town-4 | 8.5 | 8 |  | the people's hair is a smooth cap; the cloud behind the roof larger than the photograph's; the new light is there, the walls are clean (4:08) |
 | town lighthouse, beach |  | town-4 | 8.5 | 7 |  | round roofs with a straw edge and single leaves, hammock tied to its palms; the hotels far off are blocks; from afar the round roofs show five even steps; no photograph to compare with |
