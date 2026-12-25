@@ -92,7 +92,7 @@ export class Ways {
   }
   /** How far it is to whatever is in the way of somebody whose feet are at `y` (up to about half a metre). `g`: gets the way out. */
   room(x: number, z: number, y: number, step: number, g?: { x: number; z: number }): number {
-    const m = this.m, u = (x - m.x0) / CELL - 0.5, v = (z - m.z0) / CELL - 0.5, j = Math.floor(u), k = Math.floor(v), s = u - j, t = v - k, up = (y + step) * 100 + 1;
+    const m = this.m, u = (x - m.x0) / CELL - 0.5, v = (z - m.z0) / CELL - 0.5, j = Math.floor(u), k = Math.floor(v), s = u - j, t = v - k, up = (y + step) * 100 + 1 + 1e-8; // e.g. -2 cm + 30 cm rounds just below 28 cm
     const f = (J: number, K: number) => { if (J < 0 || K < 0 || J >= m.w || K >= m.h) return 0; const i = K * m.w + J, r = m.high[i]; if (r === NO || r > up) return 0; return m.low[i] < m.wall[i] && m.top[i] > up ? m.low[i] : m.wall[i]; }, a = f(j, k), b = f(j + 1, k), c = f(j, k + 1), d = f(j + 1, k + 1);
     if (g) { g.x = ((b - a) * (1 - t) + (d - c) * t) / (CELL * 100); g.z = ((c - a) * (1 - s) + (d - b) * s) / (CELL * 100); } return ((a * (1 - s) + b * s) * (1 - t) + (c * (1 - s) + d * s) * t) / 100;
   }

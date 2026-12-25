@@ -30,6 +30,10 @@ The English seed 7 sweep caught two more seams at (125.09, 56.27) and (126.33, 5
 
 The checks in real/town/solid.ts used to test the far end of an entire shove. In a squeeze a passer-by could push 67 cm in one frame at (-22.095, 82.473), a bicycle 65 cm, a taxi 1.225 m. In walk_traffic.ts I forced each of those through the player at 2,000 places beside obstacles, deliberately ignoring their routes and brakes. 157, 152 and 711 pushes respectively crossed a solid or a missing fine floor column. This measures the response to a squeeze, not the frequency in play. The correction now fits one fine cell and checks the corners before the wall test. Same runs in Spanish and English, zero crossings, biggest move including the wall correction 6.4 cm. After each pass the player could get away. Type check clean.
 
+## An invisible wall on the sand
+
+In the English run, seed 7 showed a penetration at (50.68, -69.70) stepping off a seat. At the new foot height of -2 cm, the 30 cm step plus 1 cm tolerance came to 28.999999999999996 cm. A seat at 29 cm became a full wall. town/ways.ts allows a rounding error in the comparison. The clearance in walk_edges is now 38 cm. Replaying all three wall phases (3,740 + 3,802 + 3,702 trials) gives zero penetrations. This includes the eleven frames originally flagged at (-82.73, 45.95) in Spanish seed 7 near another missing column. Type check clean.
+
 ## Coverage
 
 I used realistic-sample b36f432e5. This revision has a single cinematic town (walkmap --check matches all 1,379,324 triangles). There is no src/editions/en. English uses the base files. I used VITE_EDITION=es then en with `npx tsx --import ./tools/edition-hook.mjs tools/real/flood.ts` so the interiors really do differ. I took the airport exit as the outdoor start and each spawn as the indoor start. Without the optional library shelf, the library uses its recorded plan plus the cinematic furniture. I used Sam where the story offers two partners.

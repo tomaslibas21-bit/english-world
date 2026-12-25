@@ -53,3 +53,6 @@ for (const hz of [60, 20, 10]) {
     if (ground.floor!(w.at.x, w.at.z) === null) throw Error("fell inside the mound");
   }
 }
+
+// A beach seat 29 cm up, seen from sand 2 cm below zero, is right on the tolerance.
+if (ground.room!(50.68, -69.70, -0.02, 0.3) < 0.30) throw Error("phantom wall in the sand");
