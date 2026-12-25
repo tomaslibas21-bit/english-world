@@ -23,4 +23,7 @@ Hips 10 to 11 cm down, chest leads the hips by 10 degrees and leans 25 degrees i
 
 **3. The leap out of a run and its landing: done** (shared 25 Dec, 1:41). `recordedLeap`, `playLeap`, `leapLeg`: from the moment they leave the ground until they are down the recording has the whole body, as far on as their flight is (`share`). Once down the run has the legs again at once (at 6 to 7 m/s a foot stands for a tenth of a second,
 the recorded man, who was slower, stood four times as long), and the recording keeps the hips, the back and the arms for a third of a second. Front thigh level at the top, the rear leg stretched at the push, then folded under the seat; hips 14 cm under standing 100 ms after the touch, up again at 340 ms, back 21 degrees forward.
-Still drawn: the crouch before it (`BEATS.take`), the hop on the spot.
+Done again at 2:15 after the film from the game: before it the hips go down once (4 to 5 cm in 35 to 85 ms, lowest while a foot still carries them, then one arc: `now.to` where the crouch begins); in the air the leg that pushed stays further back than the recorded one (`APART`): knees 14 to 31 cm apart until the front leg reaches for the ground, before 0 to 5;
+the first step after it comes 18 percent sooner and catches them (`CATCH`), hips 10 to 13 cm down 70 ms after the touch, up again 270 ms later. Still drawn: the crouch itself, the hop on the spot.
+
+**4. Setting off** (2:15): the foot that stands behind goes first and goes ahead at once (before, the front one was pulled back 5 to 12 cm), 18 to 22 degrees forward, then 8 to 12, the arms against the legs.
