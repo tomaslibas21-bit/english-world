@@ -14,15 +14,38 @@ vec3 skyBase(vec3 d, vec3 s){ float h = max(d.y, 0.), mu = dot(d, s);
   vec3 z = vec3(.075,.185,.44), m = vec3(.2,.38,.66), o = vec3(.6,.7,.77);
   vec3 c = mix(m, z, smoothstep(.16, .85, h)); c = mix(o, c, 1. - exp(-h * 7.5)); c *= .82 + .3 * mu * mu;
   float g = max(mu, 0.); c += vec3(1.,.8,.56) * (pow(g, 7.) * .3 + pow(g, 60.) * .5) ; return c; }
-float cloudH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float cloudN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(cloudH(i), cloudH(i + vec2(1., 0.)), f.x), mix(cloudH(i + vec2(0., 1.)), cloudH(i + vec2(1.)), f.x), f.y); }
-vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){ vec3 c = skyBase(d, s); float el = asin(clamp(d.y, 0., 1.)) / 1.2217305; if (el > 1. || d.y <= 0.) return c;
-  float u = atan(d.z, d.x) * .15915494 + drift, v = pow(el, .625); vec2 du = dFdx(vec2(u, v)), dv = dFdy(vec2(u, v)); if (abs(du.x) > .5) du.x = 0.; if (abs(dv.x) > .5) dv.x = 0.;
-  float a = textureGrad(clouds, vec2(u, .502 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r, l = textureGrad(clouds, vec2(u, .002 + v * .496), du * vec2(1., .5), dv * vec2(1., .5)).r; l = l * l * 1.7;
-  // (the edges of the heaps finer than the picture is: small curls, seen only where cloud and air meet)
-  { vec2 q = vec2(u * 2300., el * 700.); float n = cloudN(q) * .6 + cloudN(q * 2.3 + 7.) * .4; float heap = smoothstep(.27, .42, max(a, textureGrad(clouds, vec2(u, .502 + v * .496), vec2(.006, 0.), vec2(0., .006)).r)); /* (not in the thin streaks of ice high above: they are smooth, or they look like chalk) */ a = clamp(a * mix(.85, 1., heap) + (n - .5) * .7 * heap * a * (1. - a), 0., 1.);  }
-  float mu = max(dot(d, s), 0.); vec3 amb = mix(vec3(.33,.40,.52), vec3(.47,.55,.66), smoothstep(.35, .0, d.y));
-  return mix(c, l * vec3(1.18,1.06,.9) + amb * .82 + vec3(.3,.22,.12) * pow(mu, 6.), a); }`;
+vec3 skyFull(vec3 d, vec3 s, sampler2D clouds, float drift){
+  vec3 c = skyBase(d, s);
+  float el = asin(clamp(d.y, .002, .94)) / 1.2217305;
+  // (where the picture joins itself take the short way round, even as the clouds move)
+  vec2 p = vec2(atan(d.z, d.x) * .159154943 + drift, .002 + pow(el, .625) * .496);
+  vec2 dx = dFdx(p), dy = dFdy(p);
+  if (el >= 1. || d.y <= .002) return c;
+  dx.x -= round(dx.x); dy.x -= round(dy.x);
+  #ifdef CLOUD_CURL
+    // (on a big screen, bend cover and light together by a fraction of a point.
+    // The turns round the sky are whole numbers and go with the wind.)
+    if (el < .46) {
+      const mat2 turn = mat2(295., -72., 31., 126.);
+      const vec2 pixel = 1. / vec2(8192., 3584.);
+      vec2 at = (vec2(16., 1648.) + 128. * fract(turn * p)) * pixel;
+      vec2 x = (turn * dx) * 128. * pixel, y = (turn * dy) * 128. * pixel;
+      vec2 curl = vec2(textureGrad(clouds, at, x, y).r, textureGrad(clouds, at + vec2(160. * pixel.x, 0.), x, y).r);
+      p += (curl - .5) * pixel * 1.35 * (1. - smoothstep(.34, .46, el));
+    }
+  #endif
+  float a = textureGrad(clouds, p + vec2(0., .5), dx, dy).r;
+  float l = textureGrad(clouds, p, dx, dy).r; l *= l * 1.7;
+  // (leave air at the join of the two pictures, or one row of sky picks up the light below it)
+  a *= smoothstep(.002, .022, d.y) * (1. - smoothstep(.93, 1., el));
+  // (blue light under the cloud, more air between us and the ones far off)
+  float mu = max(dot(d, s), 0.);
+  vec3 shade = mix(vec3(.455,.55,.67), vec3(.294,.36,.465), smoothstep(.015,.27,d.y));
+  // (sunlight through the thin rim, strongest when we look towards the sun)
+  float silver = (1. - a) * (1. - a) * smoothstep(.86, .998, mu);
+  vec3 lit = shade + vec3(1.16,1.115,.725) * (l + silver * 2.2) + vec3(.21,.18,.12) * pow(mu, 6.);
+  return mix(c, lit, a);
+}`;
 
 /** How the film is developed: contrast, colour, tint, light in, light of the print, how far the shade in rooms opens, how much more the sun shines in the open (measured on photographs of the same places, tools/real/briefs/targets; while developing: `?film=1.2,1.38,1.02,1,1.03,1.06,1.2,.024,.2`). */
 const F = ((q) => { const v = [1.2, 1.38, 1.02, 1, 1.03, 1.06, 1.2, .009, .2].map((d, i) => q?.[i] || d), n = (x: number) => x.toFixed(4); return { pow: n(v[0]), sat: n(v[1]), tint: v.slice(2, 5).map(n).join(", "), gain: n(v[5]), print: n(v[6]), open: n(v[7]), sun: n(v[8]) }; })(import.meta.env?.DEV && typeof location !== "undefined" ? new URLSearchParams(location.search).get("film")?.split(",").map(Number) : undefined);
@@ -59,11 +82,23 @@ export function installFilm() {
 
 export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
   if (clouds.format !== THREE.RedFormat) { clouds.format = THREE.RedFormat; clouds.needsUpdate = true; } // (one number a point: a quarter of the memory)
-  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { clouds: { value: clouds }, s: { value: SUN }, drift: { value: 0 } },
+  // (only the large picture carries the two little squares of eddies)
+  const m = new THREE.ShaderMaterial({ defines: clouds.width === 8192 && clouds.height === 3584 ? { CLOUD_CURL: 1 } : {}, side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { clouds: { value: clouds }, s: { value: SUN }, drift: { value: 0 } },
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
     fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 s; uniform float drift; ${SKY_GLSL}
-      void main(){ vec3 d = normalize(vD); vec3 c = d.y > 0. ? skyFull(d, s, clouds, drift) : mix(vec3(.60, .725, .83), vec3(.34, .40, .43), smoothstep(-.12, -.5, d.y)); if (d.y > 0.) { float l = dot(c, vec3(.25, .6, .15)), blue = clamp((c.b - c.r) / (c.b + .001), 0., 1.); // (as one sees it: a deeper blue, whiter clouds; the light it gives stays as it was)
-          c = mix(c, max(vec3(0.), l + (c - l) * 1.6) * vec3(.81, .955, 1.07), blue * smoothstep(.02, .2, d.y)); c *= 1. + .42 * (1. - smoothstep(.15, .5, blue)) * smoothstep(.45, 1.0, l); { /* (a cloud's shaded side: pale and a little blue, as on the photographs, not lead grey) */ float cl = 1. - smoothstep(.14, .42, blue), l2 = dot(c, vec3(.25, .6, .15)); c = mix(c, mix(c, vec3(.93, .985, 1.07) * mix(l2, .94, .62), 1. - smoothstep(.55, .95, l2)), cl); } c = mix(c, vec3(.52, .71, .90) * (.78 + .28 * l), .6 * smoothstep(.085, 0., d.y)); }
+      void main(){
+        vec3 d = normalize(vD);
+        vec3 c = skyFull(d, s, clouds, drift);
+        float l = dot(c, vec3(.25, .6, .15)), blue = clamp((c.b - c.r) / (c.b + .001), 0., 1.);
+        // (keep the blue deep in clear air and the light warm on the tops)
+        c = mix(c, max(vec3(0.), l + (c - l) * 1.6) * vec3(.81, 1.005, 1.15), smoothstep(.12, .85, blue) * blue * smoothstep(.02, .2, d.y));
+        c *= 1. + .44 * (1. - smoothstep(.15, .5, blue)) * smoothstep(.60, 1.45, l);
+        // (a little sea haze. From a roof we look down to the last water, about a kilometre off.)
+        float dip = max(cameraPosition.y - 1.8, 0.) * .001;
+        vec3 haze = mix(vec3(.55, .70, .83), vec3(.25, .37, .52), smoothstep(dip, .0035 + 1.28 * dip, -d.y));
+        vec3 air = mix(vec3(.60, .725, .83), vec3(.34, .40, .43), smoothstep(.12, .5, -d.y));
+        air = mix(haze, air, smoothstep(.018, .075, -d.y - dip));
+        c = mix(air, c, smoothstep(0., .045, d.y));
         float q = max(dot(d, s), 0.); c += vec3(9.,7.4,5.) * smoothstep(.99985, .99995, q);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
