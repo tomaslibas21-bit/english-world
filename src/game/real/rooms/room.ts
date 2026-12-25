@@ -7,7 +7,7 @@ import { loose, still } from "../squeeze";
 import { SUN_COLOR, TOWN_SUN, SUN } from "../light";
 import { looseMaterial, materials, paneMaterial, surfacesFor, vesselMaterial, type Look, type Tier } from "../materials";
 import { fieldOf, type Field } from "../person";
-import { carved } from "../six";
+import { carved, pixels } from "../six";
 import type { Ground } from "../play";
 import { freeSurfaces, paintSurfaces } from "../surfaces";
 import type { Face } from "../town/plan";
@@ -24,6 +24,10 @@ import { grimeOf } from "./grime";
 import { glance } from "../glance";
 import { THRIFT, brief, sheetOnce, slim, thinShadow } from "../thrift";
 
+/** How light people are in a room, at most: its middle light times how far the eye is open. (In some rooms the eye is wide open because walls and floor are drawn with less contrast
+ *  than people are: in Dan's house everybody was three times as light as on the photograph, white faces, white shirts. In the café it is 1.6, at the bus station 1.2.) */
+const LEVEL = 1.8;
+function level(field: THREE.Texture, eye: number, most: number) { const p = pixels(field), n = p.w * Math.round(p.h / 6), v = new Float32Array(n), l = (o: number) => (p.d[o] ** 2 * 0.3 + p.d[o + 1] ** 2 * 0.55 + p.d[o + 2] ** 2 * 0.15) / 65025; for (let i = 0; i < n; i++) { for (let k = 0; k < 6; k++) v[i] += (l((k * n + i) * 4) * Math.PI * ROOM_LIGHT) ** 0.88 / 6; } v.sort(); return Math.min(1, most / (v[n >> 1] * eye)) ** (1 / 0.88); }
 /** The room's light map holds the square root of light / this; its field too. */
 export const ROOM_LIGHT = 0.8;
 /** How far the film's eye opens indoors (1.2 in the street). */
@@ -143,7 +147,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   const pm = new THREE.PMREMGenerator(renderer), dim = new THREE.Scene(), C = pc ? 512 : 256; dim.background = new THREE.Color(0.32, 0.27, 0.21); const curve = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const first = pm.fromScene(dim, 0, 0.1, 100, { size: C }); renderer.toneMapping = curve; scene.environment = first.texture; // (as large as the real one will be: another size would mean other shaders)
   if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera());
   const tone = renderer.toneMapping, sm = renderer.shadowMap.enabled, st = renderer.shadowMap.type; renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; const cube = new THREE.WebGLCubeRenderTarget(C, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.05, 60, cube); eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; if (pc) eye.update(renderer, scene); else glance(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view")); bright.value = 1; scene.remove(eye); const env = pm.fromCubemap(cube.texture); first.dispose(); scene.environment = env.texture; cube.dispose(); pm.dispose(); renderer.toneMapping = tone; renderer.shadowMap.enabled = sm; renderer.shadowMap.type = st; sh.needsUpdate = true;
-  const people: { at: { x: number; z: number }[] } = { at: [] }, F: Field | null = field ? { map: field, at: new THREE.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) } : null, K = Math.PI * ROOM_LIGHT; if (F) { const u = fieldOf(F); u.uFieldK.value = K; u.uFieldSix.value = 1; } let keep: [THREE.Texture, THREE.Vector4, number, number] | null = null;
+  const people: { at: { x: number; z: number }[] } = { at: [] }, F: Field | null = field ? { map: field, at: new THREE.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) } : null, K = Math.PI * ROOM_LIGHT * (field ? level(field, eye0, +(asked?.get("level") ?? LEVEL)) : 1); if (F) { const u = fieldOf(F); u.uFieldK.value = K; u.uFieldSix.value = 1; } let keep: [THREE.Texture, THREE.Vector4, number, number] | null = null;
   return { id: spec.id, spec, deep: box.deep.value, plan: P, block, set, scene, group, sun: dir, look, field: F, exposure: eye0, open: eye0 / (spec.exposure ?? EXPOSURE), white: +(asked?.get("white") ?? (WHITE as Record<string, number>)[spec.id] ?? 0.4), size: pack.scale, tris, ground: roomGround(P, h, set.solids, set.tall, () => people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))), people,
     settle() { slim(group); }, enter(f) { SUN.copy(dir); if (f && F && !keep) { const u = fieldOf(f); keep = [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value]; u.uField.value = F.map; u.uFieldAt.value = F.at; u.uFieldK.value = K; u.uFieldSix.value = 1; } },
     leave(f) { SUN.copy(TOWN_SUN); if (f && keep) { const u = fieldOf(f); [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value] = keep; keep = null; } },
