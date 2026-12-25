@@ -162,9 +162,9 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Camera (`SWIFT`): begins 50 ms after the key (before 100), 232 degrees a second at most, the last 25 degrees over 185 ms, there after some 930 ms. A hand on mouse or stick ends it in the same picture, the way they run stays as it is, as before.
 
 **35. The smaller turn, 40 to 112 degrees** (25 Dec, 12:42; review-34 point 6; `cornering`, `CORNER`, `INWARD`). They had turned as one piece, as on a turntable, and the head went 25 to 29 degrees past the new way. It is still the run (no recording, no planned steps): over it lies, whichever foot is due:
-- Head first, then chest, then hips. A quarter turn, average of twelve moments of the stride: half round after 111 to 121 / 135 to 151 / 185 to 195 ms (before 113 to 122 / 142 to 159 / 151 to 162), so the head is 72 to 78 ms and the chest 42 to 50 ms ahead of the hips. All round after some 400 ms. The head goes 2 to 4 degrees past.
-- They lean in by 9 degrees at most between 150 and 280 ms, upright again after 420 (before 11, but for more than 600 ms), the hips go with it, so the outer foot stands 14 to 19 cm outside them (before 10 to 15). Hips 8 cm down at most (before 10).
-- A foot that lands in the turn comes down turned in by up to 24 degrees, so it is less left behind (`shoe`); the next steps are a tenth quicker.
+- Head first, then chest, then hips. A quarter turn, average of twelve moments of the stride: half round after 108 to 117 / 138 to 154 / 189 to 198 ms (before 113 to 122 / 142 to 159 / 151 to 162), so the head is 80 to 84 ms and the chest 43 to 51 ms ahead of the hips (after review 35; at 12:42 it was 72 to 78 and 42 to 50). All round after some 420 ms, a turn of 60 degrees after 310 to 340. The head goes 2 to 4 degrees past.
+- They lean in by 9 degrees at most between 150 and 280 ms, upright again after 420 (before 11, but for more than 600 ms), the hips go with it, so the outer foot stands 15 to 21 cm outside them (before 10 to 15). Hips 8 cm down at most (before 10).
+- A foot that lands in the turn comes down turned in by up to 24 degrees, so it is less left behind (`shoe`); the next steps are a seventh quicker.
 - An eighth of a turn (forwards, then forwards and aside) has the same, with 5 to 6 degrees of lean.
 - Check: `anykeys.ts` as before, no foot that stands slides over 1 cm.
 
@@ -180,6 +180,11 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Its ball moves at most 0.3 cm in the 80 ms after contact (before 0.8).
 
 **38. The step after the landing** (same time; review-35 point 4; `AFTER`, `CATCH`): the second contact comes 33 to 50 ms later (283 ms after the first at a run, 333 at a jog), the free knee goes ahead sooner (its ankle 4 to 9 cm higher on the way), the feet are set 5 to 6 cm further apart for that step and the next. Depth and time of the landing itself are untouched.
+
+**39. Out of a stand into another direction** (25 Dec, 13:20; review-35 point 6, second half; `cornering`, `CORNER.stand`; check: `answers.ts`). They came round as one piece within the game's own turn (a quarter: 45 degrees after 117 ms, 75 after 217). The game's turn is as quick as before, but over it the head goes first, the chest follows 43 ms and the hips 85 ms later than the game has them, on the foot that carries; it stays flat for 150 to 200 ms and then turns on its ball with the hips.
+- A quarter turn: half round after some 95 / 135 / 205 ms (head, chest, hips), hips all round after 350. A half turn: 116 / 167 / 221, all round after some 420.
+- They still move at once: hips or chest are 0.5 cm off after 33 to 50 ms, 3 cm after 67 to 117, as before.
+- The head no longer goes 25 degrees past the new way (2 to 6 now).
 
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
