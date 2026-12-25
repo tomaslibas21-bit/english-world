@@ -13,7 +13,7 @@ if (!fs.existsSync(path.join(BUILT, TOWN.mark))) { console.log(`${BUILT} has no 
 const FIRST = new Set(["cast", "marks", "lines", ...JSON.parse(fs.readFileSync(path.join(here, "../../src/game/real/rooms/plans.json"), "utf8")).airport.npcs.map((n) => n.npc)]); // (what all faces share, and who is in the airport)
 const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
   // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), and what only the other town has
-  [/\.(ts|map|txt|woff)$|^brand\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|(garamond|nunito)-(greek|vietnamese)-.*\.woff2$/, null], [TOWN.leave, null], [/^audio(-\w+)?\/(?!bundled\/)/, null] /* (no recorded voice comes along: see below) */,
+  [/\.(ts|map|txt|woff)$|^brand\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|(garamond|nunito)-(greek|vietnamese)-.*\.woff2$/, null], [TOWN.leave, null], [new RegExp(`^(?!${TOWN.voices}/bundled/)audio(-\\w+)?/`), null] /* (no recorded voice comes along, see below; only the few clips that belong to this town's game itself) */,
   // what a style sheet, the title page or the first minute asks for, and what the host serves as it is
   [/^scenes-es\/s63-party\/welcome\.webp$|^title\/|^loteria\/back\.webp$|^scenes\/road\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
   [/^assets\/(pc|mh)-.*\.bin$/, "town"],
@@ -30,7 +30,7 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   [/^real\/places\//, "real/places"], [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
   [/^real\/folk(-(far|skin|marks))?(-s)?\.\w+$/, "real/folk"] /* (what all townspeople share) */, [/^real\/swim-/, "real/swim"], [/^real\/hero-(man|woman)/, (m) => `real/hero-${m[1]}`], [/^real\/([^/]+)\.bin$/, (m) => `real/${m[1]}`], [/^real\/[^/]+\.webp$/, ""],
   // sounds: the long ones by themselves, the short ones with those of the same place
-  [/^sfx\/(road|sea)\//, (m) => `sounds/${m[1]}`], [/^audio-es\/bundled\//, "sounds/songs"],
+  [/^sfx\/(road|sea)\//, (m) => `sounds/${m[1]}`], [/^audio-\w+\/bundled\//, "sounds/songs"],
   [/^sfx\/(pool|cue|chalk)/, "sounds/pool"], [/^sfx\/(card|loteria|bean|shutter|photo|paper|book)/, "sounds/cards"], [/^sfx\/(espresso|milk|cup|lid|pastry|steam|register|glass|bloop)/, "sounds/cafe"], [/^sfx\/(mat|effort|crowd|karaoke|cinema|applause)/, "sounds/gym"],
   [/^sfx\/(surf|wave|buoy|boat|bow|ball|underwater|water|wade|gull|seagull)/, "sounds/sea"], [/^sfx\/(arcade|gag|right|wrong|win|score|pair|sparkle|glyph|stone|gate)/, "sounds/games"], [/^sfx\//, "sounds/town"],
   [/^loteria\//, "loteria", 1.5 * MB], [/^photowalk\//, "photowalk"], [/^models\//, "models"], [/^ads\//, "ads", 1.2 * MB],
