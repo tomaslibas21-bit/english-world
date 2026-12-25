@@ -45,6 +45,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Estética Tijeras.** The reserved card said 11:30, which belonged to Doña Mari. The example appointment is at three in the afternoon (s77:75,96,548). The book also ran into a second morning on the same page. Checked the new 15:00 reservation on the card and the left page, and Paola at 16:00 on both the note and the right page in `rooms/{salon,beauty}.ts`.
 - **Station lockers.** The old label put “$30 el día” on the English line alone. Inspected the new two-line drawing in `rooms/station.ts`. Casilleros and Lockers each give the $30 daily rate.
 - **Gym offer.** Even “Primera sesión gratis” could suggest a free workout. The instructor says “conmigo” (s35:727,752–753). Checked the street poster in `town/south.ts` now names Mónica.
+- **Coconut stand.** The $45 flat quote for coco frío obscured the $35 option. Verified the new Coco grande $45 from `town/east.ts` against the two sizes in x16-cocos:16.
 
 ## Inventory of the painted words
 
