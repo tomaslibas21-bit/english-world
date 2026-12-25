@@ -100,6 +100,16 @@ no new light
   cases), the same 202,752 live samples survived with identical ages. Every
   unused slot now exits before division. Surf spray uses a nonzero sentinel.
 
+- **Avoided startup misses after these edits.** The worker warms exact shader texts.
+  Against the town and sample captures, 344/520 phone and 323/523 computer entries
+  matched after the first edits. In each list I aligned whitespace in 51 entries
+  (50 blank line or indentation differences and one learner garment), and kept
+  seven entries for eyes and teeth identical to the reserved original materials
+  apart from the shared unused helper. Their ramps had also matched learner or
+  surf expressions. Now 398 and 377 entries match. All 1,043 vertex and fragment
+  lengths separately stay within the originals. The attributes, sampler records and
+  147/185 drawing modes are identical. Packed downloads grew by 720 and 814 bytes.
+
 ## Found, left to the people team
 
 - In 20 distinct startup pairs glslang rejects an embedded `#` in the generated
@@ -130,7 +140,7 @@ no new light
 
 ## Sound on inspection
 
-- With glslang 15.2, 3,308 distinct program pairs across the captures, texture encoders
+- With glslang 15.2, 3,200 distinct program pairs across the captures, texture encoders
   and both startup lists. 129 link failures, all eye names above. All 129 passed with
   only the diagnostic name changed in scratch copies. Zero warnings,
   no budget overruns. The heaviest by resource were `real-w-kaanslab` with 16 fragment
