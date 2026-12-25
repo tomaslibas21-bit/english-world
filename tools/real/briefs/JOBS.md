@@ -119,7 +119,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Leaves and paper flags that don't glitter from the air | `review-29.md` F | done, 25 Dec 3:17: flags and trees; open: the palms' leaflets still sparkle a little at 30 to 45 m (NEWS) |
 | Museum, market floor, the grotto's waterfall | `review-29.md` G | done, 25 Dec 03:15 (the market's new shapes are the other chat's) |
 | Gym: jumping jacks and squats from recorded people | `review-29.md` B | done, 25 Dec 4:54 (Movement 8: `status/movement-8.md` 16 and 17) |
-| Small games 8: billiards: the camera shows the shot, getting up from the cloth, walking round | `review-30.md` A | taken, 25 Dec 5:02 (first chat) |
+| Small games 8: billiards: the camera shows the shot, getting up from the cloth, walking round | `review-30.md` A | done, 25 Dec 5:08 (films without `--as`: with it the panels' place and the picture have different units) |
 | Small games 9: barista: the camera goes to the cup, coffee and milk that never jump back | `review-30.md` B | taken, 25 Dec 04:59 (the rounds' chat of the second start) |
 | Small games 10: karaoke: the camera comes nearer, a second gesture | `review-30.md` C | free |
 | Small games 11: surfing: paddle strokes, the step off the board, turns led by the shoulders | `review-30.md` D | free |
