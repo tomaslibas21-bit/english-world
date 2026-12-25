@@ -9,7 +9,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gym | `room-gym.jpg` | review-14 | 8.4 | 7 |  | two who sit in front have hard faces from near; the cones taller than theirs; the last light would make the boards a little brighter |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.4 | 6 | | clouds larger than the photograph's; no loose wet strands of hair; the broken wave at the left has few single drops above it |
 | room post-office | `room-post-office.jpg` | review-14 | 8.4 | 6 |  | the floor is one calm worn polish now with the garden window in it, joints on phones too; the counter's tiles still shine less than theirs, its top is green linoleum, theirs pale; a white tip hangs from the hem of the man's shirt in front (`folk`) |
-| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.3 | 8 | 03:40 | she holds the tray before her chest instead of on the counter; her white hair is combed too evenly |
+| game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.5 | 9 |  | her white hair is combed too evenly; her hands are half hidden behind the handles |
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.5 | 7 |  | the table a little smaller in the picture than on the photograph; Don Memo's shirt whiter than theirs |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.4 | 7 |  | the machines' edges are without chips; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.4 | 7 |  | the players are small in the picture, the camera stands higher; dark joints between the rim stones; the lawn behind lies in large hard patches of sun |
