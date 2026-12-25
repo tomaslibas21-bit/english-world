@@ -7,7 +7,7 @@ import { findSea, LIGHT, WAVES, windMap } from "../town/water";
 import { together } from "../cast/coarse";
 import * as THREE from "three";
 import { ROLL, openSwell } from "../../kit/openSea";
-import { SUN, SUN_COLOR } from "../light";
+import { HAZE_GLSL, SUN, SUN_COLOR } from "../light";
 import type { Tier } from "../materials";
 import { DRAWN, P0, P1, ROWS, faceAt, makeProfile, type Profile } from "./profile";
 import { FoamSheet, SHEET, foams } from "./textures";
@@ -76,7 +76,7 @@ const VERT = `
     vW = p; vN = n; vS = b; vP = vec3(wht, hk, over); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
   }`.replace(/texture2DLodEXT_\((\w+), /g, "foamHeap($1, ").replace("void main(){", "float foamHeap(sampler2D t, vec2 u){ return textureLod(t, u, 2.).b; }\n  void main(){");
 
-const FRAG = (pc: boolean) => `
+const FRAG = (pc: boolean) => HAZE_GLSL + `
   precision highp float; precision highp sampler2D;
   varying vec3 vW, vN; varying vec4 vF, vS; varying vec3 vP;
   uniform sampler2D uRip, tFoam, tLeft; uniform samplerCube tSky; uniform vec3 uSun, uSunC; uniform vec3 fogColor; uniform float fogDensity; uniform vec4 uGate; uniform vec4 uGone; uniform float uCalm; uniform vec3 uSkyA; uniform vec4 uIsle[4]; /* cays: where, how wide */ uniform vec3 uPaint[2], uRail[2]; uniform float uSpent; uniform vec4 uBoard[2], uBoardB[2], uBoardC[2]; /* where, which way; length, width, how hard it works, lean */
@@ -188,10 +188,10 @@ const FRAG = (pc: boolean) => `
     alpha *= mix(1., smoothstep(.0, .03, ed), shore * (1. - wave * step(.05, hk)));
     /* seen from below: a round window on the sky, round it the deep mirrored */
     if (cameraPosition.y < vW.y - .02 && uFree > .5) { vec3 Nd = Nw; if (dot(Nd, V) > 0.) Nd = -Nd; float ci = clamp(-dot(Nd, V), 0., 1.), win = smoothstep(.62, .74, ci); vec3 T = refract(-V, Nd, 1.333); T = dot(T, T) < .5 ? vec3(0., 1., 0.) : normalize(T); T.y = abs(T.y); vec3 sk = textureLod(tSky, T, 1.).rgb * vec3(.62, .95, .92) + uSunC * pow(max(dot(T, uSun), 0.), 90.) * 1.6, un = vec3(.016, .185, .22) * (.62 + .9 * smoothstep(.25, .8, f1.r * .5 + f2.b * .5) * smoothstep(.0, .5, ci) + .5 * clamp(Nd.x * .9 + .3, 0., 1.)); col = mix(un, sk, win); col = mix(col, vec3(.55, .75, .74), clamp(foam, 0., 1.) * .5); alpha = 1.; }
-    bool low = uFree > .5 && cameraPosition.y < vW.y - .02; col = col.r + col.g + col.b < 60. ? max(col, vec3(0.)) : vec3(1.); float fg = 1. - exp(-fogDensity * fogDensity * dist * dist); vec3 fogC = fogColor; if (uRoll.x > .5) { fogC = textureLod(tSky, normalize(vec3(-V.x, .035, -V.z)), 2.5).rgb; fogC = min(fogC, vec3(2.4)); fg = 1. - exp(-dist * fogDensity); } col = mix(col, fogC, low ? 0. : fg); if (!(alpha >= 0.)) alpha = 1.; gl_FragColor = vec4(col, min(alpha, 1.));
+    bool low = uFree > .5 && cameraPosition.y < vW.y - .02; col = col.r + col.g + col.b < 60. ? max(col, vec3(0.)) : vec3(1.); float fg = 1. - exp(-fogDensity * fogDensity * dist * dist); vec3 fogC = HAZE_C; if (uRoll.x > .5) { fogC = textureLod(tSky, normalize(vec3(-V.x, .035, -V.z)), 2.5).rgb; fogC = min(fogC, vec3(2.4)); fg = 1. - exp(-dist * fogDensity); } col = mix(col, fogC, low ? 0. : fg); if (!(alpha >= 0.)) alpha = 1.; gl_FragColor = vec4(col, min(alpha, 1.));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    if (low) gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(fogColor, 1.)).rgb, fg); /* (as three does it: the same haze as all round down there) */
+    if (low) gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(HAZE_C, 1.)).rgb, fg); /* (as three does it: the same haze as all round down there) */
   }`;
 
 export interface SurfWater { mesh: THREE.Mesh; tris: number; profile: Profile; /** shared with the spray, which rides the same wave */ uniforms: Record<string, THREE.IUniform>; head: string; table: string; swells: Swell[]; hero: Swell | null; /** the water that streams by, seen from the wave (m/s) */ stream: THREE.Vector2; splats: Splat[]; /** the boards that cut the water */ boards: { paint?: THREE.Color; rail?: THREE.Color; x: number; z: number; yaw: number; len: number; wid: number; k: number; lean: number; /** and how it lies: its height, nose down, roll: the water makes room for it */ y?: number; pitch?: number; roll?: number }[]; /** 0 to 1: the wave has broken for good, its foam falls apart */ spent: number; lane: number; rider: number; wide: number; /** no lesson: the fine part of the sheet lies round whoever is in the water */ free: boolean; /** out on the open sea: the game's own swell there; `uO` in the uniforms then says where in the world this sheet lies */ roll: { open: number; time: number; off: number } | null; /** a boat's waves */ hull: { x: number; z: number; yaw: number; v: number; half: number; wide: number; bend: number } | null; gate: { x: number; half: number; k: number } | null; gone: { x: number; half: number; k: number } | null; ownStream: number; at(x: number, z: number): { y: number; dx: number; dz: number }; phase(x: number): number; crest(x: number): number; /** where foam left at (x, z) belongs on the sheet that remembers it: along the surface, not the map */ along(x: number, z: number): number; /** the ridden wave's height there */ high(x: number): number; placeBoards(): void; update(dt: number, r: { x: number; z: number }): void; reset(): void; shade(u: Record<string, THREE.IUniform> | null): void; dispose(): void }

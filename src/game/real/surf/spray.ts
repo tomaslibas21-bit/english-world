@@ -2,11 +2,11 @@
 // the mist that hangs there; and what the board and the hands throw up. All of it flies in the shader: the wave's own
 // table says where it starts, so it belongs to the wave wherever that is.
 import * as THREE from "three";
-import { SUN, SUN_COLOR } from "../light";
+import { HAZE_GLSL, SUN, SUN_COLOR } from "../light";
 import type { Tier } from "../materials";
 import type { SurfWater } from "./water";
 
-const FRAG = `
+const FRAG = HAZE_GLSL + `
   precision highp float; uniform sampler2D tFoam; uniform vec3 uSunC, uSun; uniform vec3 fogColor; uniform float fogDensity; varying vec4 vK; varying vec3 vL; varying vec2 vR;
   void main(){ vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); if (r > 1. || vK.x <= 0.) discard; float a = 1. - r; vec2 u = gl_PointCoord * vR.x + vR.y; /* (a drop is drawn out along its way) */ vec4 f = texture2D(tFoam, u);
     if (vK.w > .5) {
@@ -22,7 +22,7 @@ const FRAG = `
     /* vK: opacity, how much it is mist (1) or drops (0), distance, - */
     float grain = f.b * .8 + f.g * .55 + f.r * .35, torn = smoothstep(.02, .34, a * 1.05 - (1. - clamp(grain - .42, 0., 1.)) * 1.02), soft = a * a * smoothstep(.12, .72, a * .55 + f.b * .75 - .45) * (.35 + .65 * f.r), k = mix(torn, soft, vK.y) * vK.x;
     if (vK.y < .5) { /* (drops: never one round blob, a handful of small ones drawn out along the way they fly, each lit on top) */ float fine = mix(1., .36, smoothstep(.2, .34, vK.y)), dir = vK.w < 0. ? vK.w + .35 * sin(vR.y * 4.) : vR.y * 1.7, cs = cos(dir), sn = sin(dir), dk = 0.; for (int i = 0; i < 9; i++) { if (i > 3 && fine > .9) break; float n = float(i) + floor(vR.y * 37.); vec2 o = fract(sin(vec2(n * 12.99, n * 78.23)) * 43758.5) * 2. - 1.; float R = (.15 + .27 * pow(fract(sin(n * 39.35) * 24634.6), 2.)) * fine; vec2 d = c - o * (.92 - R); d = vec2(d.x * cs + d.y * sn, (d.y * cs - d.x * sn) * 1.9); dk = max(dk, smoothstep(R, R * .45, length(d)) * (.6 + .4 * fract(n * .618))); } k = max(k * smoothstep(.12, .5, vK.y) * .10, dk * vK.x); if (k < .004) discard; } else if (k < .004) discard;
-    float up = clamp(-c.y * .35 + .62 + (f.b - .5) * .5, 0., 1.); vec3 col = vL * mix(vec3(.62, .74, .82), vec3(1.), up); float fg = 1. - exp(-fogDensity * fogDensity * vK.z * vK.z); gl_FragColor = vec4(mix(col, fogColor, fg), k);
+    float up = clamp(-c.y * .35 + .62 + (f.b - .5) * .5, 0., 1.); vec3 col = vL * mix(vec3(.62, .74, .82), vec3(1.), up); float fg = 1. - exp(-fogDensity * fogDensity * vK.z * vK.z); gl_FragColor = vec4(mix(col, HAZE_C, fg), k);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;

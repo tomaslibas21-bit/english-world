@@ -1,7 +1,7 @@
 // How everything beyond the town is lit: the town's sun and sky as plain numbers, one large picture of the shade out there
 // (drawn once), and the haze: the town's own (light.ts), which stops growing far out, so hills still show as pale outlines a kilometre away.
 import * as THREE from "three";
-import { SKY_GLSL, SUN, SUN_COLOR, hazeOf } from "../light";
+import { HAZE_GLSL, SKY_GLSL, SUN, SUN_COLOR, hazeOf } from "../light";
 import { bare, depths } from "../thrift";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "../materials";
 
@@ -9,13 +9,13 @@ import { CLOUDS, CLOUD_GLSL, type Tier } from "../materials";
 export const SHADE = { map: { value: null as THREE.Texture | null }, m: { value: new THREE.Matrix4() }, r: { value: 0.0006 } };
 export const LIT_U = () => ({ uSun: { value: SUN }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, uShade: SHADE.map, uShadeM: SHADE.m, uShadeR: SHADE.r, uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 1 } });
 /** `lit(colour, normal, how open it is to the sky (0 to 1), where)`, `hazed(colour, where)`. The light from the sky and from the ground are what the light bake found on the open meadow. */
-export const LIT = (tier: Tier) => `
+export const LIT = (tier: Tier) => HAZE_GLSL + `
   uniform vec3 uSun, uSunC, fogColor; uniform float fogDensity, uShadeR; uniform sampler2DShadow uShade; uniform mat4 uShadeM; ${CLOUD_GLSL}
   ${SKY_GLSL.slice(0, SKY_GLSL.indexOf("vec3 skyFull"))}
   float shadeAt(vec3 w, vec3 n){ vec3 c = (uShadeM * vec4(w + n * .22 + uSun * .1, 1.)).xyz; if (c.x < .002 || c.y < .002 || c.x > .998 || c.y > .998 || c.z > 1.) return 1.; float s = 0.; for (int i = 0; i < ${tier === "pc" ? 6 : 3}; i++) { float r = sqrt((float(i) + .5) / ${tier === "pc" ? "6" : "3"}.), a = float(i) * 2.39996; s += texture(uShade, vec3(c.xy + vec2(cos(a), sin(a)) * r * uShadeR, c.z - .0006)); } return s / ${tier === "pc" ? "6" : "3"}.; }
   vec3 ambient(vec3 n){ return mix(vec3(.98, .84, .62), vec3(.76, 1.09, 1.82), clamp(n.y * .5 + .5, 0., 1.)); }
   vec3 lit(vec3 a, vec3 n, float open, vec3 w){ float s = max(dot(n, uSun), 0.); if (s > 0.) s *= shadeAt(w, n) * cloudSun(w.xz); return a * .31831 * (uSunC * s + ambient(n) * open); }
-  vec3 hazed(vec3 c, vec3 w){ vec3 d = w - cameraPosition; float l = length(d); float a = fogDensity * l, f = 1. - exp(-a * a); if (fogDensity < .004) f = ${hazeOf("l")}; vec3 h = mix(fogColor, skyBase(normalize(vec3(d.x, l * .035, d.z)), uSun) * 1.04 + .02, smoothstep(180., 620., l)); return mix(c, h, f); }`;
+  vec3 hazed(vec3 c, vec3 w){ vec3 d = w - cameraPosition; float l = length(d); float a = fogDensity * l, f = 1. - exp(-a * a); if (fogDensity < .004) f = ${hazeOf("l")}; vec3 h = mix(HAZE_C, skyBase(normalize(vec3(d.x, l * .035, d.z)), uSun) * 1.04 + .02, smoothstep(180., 620., l)); return mix(c, h, f); }`;
 export const noShade = (r?: THREE.WebGLRenderer) => { if (r) { const d = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; const t = new THREE.WebGLRenderTarget(4, 4, { depthTexture: d }), was = r.getRenderTarget(); r.setRenderTarget(t); r.clear(); r.setRenderTarget(was); SHADE.map.value = d; } SHADE.m.value.identity().setPosition(-9, 0, 0); };
 export const OUT = `
   #include <tonemapping_fragment>
