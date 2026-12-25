@@ -31,6 +31,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Sunset.** A guest going out for the 18:40 sunset at the hotel would miss the posted 17:09 sunset by 91 minutes. Picked approximate Caribbean November hours, 07:00 to 18:10. Verified 18:10 on both sheets (`rooms/hotel.ts`, `rooms/visitor.ts`).
 - **Correos.** The two visible overlapping lists were both old (2023 and 2025), with $9 and $11 postage. Replaced them in `rooms/post.ts` with packing and insurance information behind a current list. Checked the rebuilt tariff sheet against both weights in s79:76–80. It reads $15 per stamp, $380/$690 normal/exprés for 800 g, $640/$890 for 2.4 kg, plus optional $50 insurance.
 - **Clínica Familiar.** Door promised Saturday until 20 h, old notice said 13 h, current desk sign said 14 h. I used the desk's 8–20 weekdays and 9–14 Saturday. The only marked consulting room and Dra. Herrera's plaque are 2, the screen was sending people to 1. Verified the new 2, both schedules and $500 consultation in `town/east.ts` and `rooms/clinic.ts`, matching s31 for the fee. The dengue poster now asks people to cover containers, instead of “Tape el agua”.
+- **Gym monitor.** At 15:42 on Tuesday, Monday and Tuesday morning were in the past. Checked both `rooms/gimnasio.ts` displays against the weekly board. Next are Tuesday cycling at 18 h, then Wednesday boxing at 7 and 19 h.
 
 ## Inventory of the painted words
 

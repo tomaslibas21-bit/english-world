@@ -214,11 +214,11 @@ const attendance: Draw = (g, w, h) => {
   g.fillStyle = "#ffffff"; g.font = "bold 25px sans-serif"; g.fillText("Entrada registrada", 118, 112);
   g.fillStyle = "#adccc9"; g.font = "18px sans-serif"; g.fillText("Pase mensual    /    0274", 119, 142);
   g.fillStyle = "#d4e4df"; g.font = "bold 17px sans-serif"; g.fillText("PRÓXIMAS CLASES", 25, 200);
-  ["Box", "Bici fija", "Box"].forEach((a, i) => {
+  ["Bici fija", "Box", "Box"].forEach((a, i) => {
     const x = 25 + i * 190;
     g.fillStyle = i ? "#27454d" : "#b0422d"; g.fillRect(x, 214, 168, 96);
     g.fillStyle = "#fff8e4"; g.font = "bold 22px sans-serif"; g.fillText(a, x + 12, 251);
-    g.font = "17px sans-serif"; g.fillText(["Lun  ·  19 h", "Mar  ·  08 h", "Mié  ·  07 h"][i], x + 12, 287);
+    g.font = "17px sans-serif"; g.fillText(["Mar.  ·  18 h", "Mié.  ·  07 h", "Mié.  ·  19 h"][i], x + 12, 287);
   });
 };
 
