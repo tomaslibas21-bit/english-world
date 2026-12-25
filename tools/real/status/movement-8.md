@@ -89,6 +89,10 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Setting off: steps of 65, 121, 149, 184 and 197 cm (`QUICK` for the new rate, eased from step to step); each foot knows which step it is on (`nth`), so its height doesn't jump.
 - Stops, turns, leaps, step sounds, the camera's sway and the hair take their time from the feet (`down`, `phase`) or from the head: nothing there had the old numbers. Checked: `begins`, `glide`, `stops`, `rounds`, `jumps`, `takeoffs`, `stay`, tests.
 
+**25. The landing, lighter** (25 Dec, 10:55; review-32 point 2; replaces the depth of section 18). The deep give of the night (hips 17 to 20 cm down, knee 75) was too much for Astra's second look: now 8 to 9 cm down and 52 to 55 degrees of knee, 20 to 21 as the foot touches, the trunk 7 to 8 degrees further forward at a run, 15 at a jog. Numbers: `deep`, `GIVEN`; from higher up (more than 3.6 m/s) they give more: 13 to 14 cm.
+- The leg that lands stays loaded: its sole lies on the ground until the leg gets too short, then the heel comes up and it pushes them on (before, the heel rose with the gait's clock, the knee still bent by 58 degrees, and then the leg trailed behind stiffly for three pictures).
+- At a full run the hips are lowest after 50 ms, not after 90 to 130: the foot is under them after 25 ms and 45 cm behind after 90, the game goes on at 7.4 m/s. At a jog 83 ms. Check: `landings.ts` (FALL=0.8 from higher up).
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
