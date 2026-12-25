@@ -196,6 +196,12 @@ After a stop the weight goes over from the front foot to the one behind within a
 - His hips go 6 cm over to the leg that carries (before 4, but he stands wider than she does).
 - Answer to the key as before: 33 to 50 ms.
 
+**42. Contact, second time: a shoe comes down on the street instead of along it** (Friday 14:05; review-36 point 1; `down`, `sweep`, `reach` in `hero-run.ts`, `FIRST` in `hero-move.ts`; `tools/real/touch.ts` measures it). On the ground nothing slides (ball 0.2 to 0.3 cm after contact, as before). What looked like sliding is the last 67 ms before it: the shoe was so low (7 to 8 cm, then 4) that from behind it seemed to be on the street already, while they fly on at 6 to 7.4 m/s.
+- It comes from higher and falls faster now: 67 ms before contact 10 cm (jog), 11 (6 m/s) and 13 to 14 (sprint) under the shoe, before 7 to 8; 33 ms before 5 to 7, before 4. The way back begins 70 ms (jog), 57 (6 m/s) and 58 (sprint) before contact, before 60 / 57 / 50; that is as early as the leg allows without reaching further out in front.
+- What the game's camera sees (3.9 m behind, 2.45 m up), way that the shoe seems to slide on from 67 ms before contact: jog 4 cm -> none, 6 m/s 11 -> 3, sprint hers 22 -> 8, his 19 -> 5; from 50 ms on none at all.
+- The very first step out of a stand was the worst one: the shoe went 14 to 24 cm with 2 cm of air under it and still had 2 to 3.6 m/s as it touched. Now 6 to 7 cm of air until 60 ms before, then down and back at once; its toes hang 7 degrees instead of 13.
+- Steps a minute, contact times, landing place, how high the knees come up (sprint) and the jog's outline as before; at 6 m/s the free thigh comes up 3 degrees more before it reaches out.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) have no planned steps: which foot carries them is chance (see 35). Planned ones work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then went up to 27 cm in 1/60 s at a run (tried before section 30); not taken.
