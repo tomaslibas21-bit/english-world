@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { Ambient } from "../../src/game/ambient";
 import type { NavGrid } from "../../src/game/nav";
+import { initTownCollision, readTownCollision, type TownWalls } from "../../src/game/townCollisionCache";
 import { DECKS, FLOORS, POOLS } from "../../src/game/water";
 import { buildTown, townInParts, type Town } from "../../src/game/world/town";
 import { townWalkerPlaces, townWalkingNav } from "../../src/game/world/walkerPlaces";
@@ -28,6 +29,13 @@ describe("the town made a bit at a time", () => {
     while (!q.done) { n++; if (n % 7 === 0) await new Promise((ok) => setTimeout(ok, 0)); q = w.next(); }
     expect(n).toBeGreaterThan(30); const parts = facts(q.value); for (const k of Object.keys(whole) as (keyof typeof whole)[]) expect(parts[k], k).toEqual(whole[k]);
     expect(whole.doors.length).toBeGreaterThan(500); expect(whole.shapes.length).toBeGreaterThan(50);
+  });
+  it("has the same walls to stand on and to look past when they are read ahead, in small steps", { timeout: 60_000 }, () => {
+    vi.stubGlobal("document", townCanvasDocument()); vi.stubGlobal("HTMLCanvasElement", class {});
+    const how = { movableParking: true, finalParking: true }, plain = (_: string, v: unknown) => (ArrayBuffer.isView(v) ? sum(v) : v instanceof Map || v instanceof Set ? [...v] : v === Infinity ? "+oo" : v === -Infinity ? "-oo" : v);
+    const all = (read: (t: Town, slice: (next: () => void) => void) => TownWalls) => { const t = buildTown(how), line: (() => void)[] = [], w = read(t, (next) => line.push(next)); let n = 0; while (line.length) { n++; line.shift()!(); } expect(w.ledges.ready).toBe(true); return { n, say: JSON.stringify([w.field, w.ledges, t.colliders.boxes, t.colliders.circles], plain) }; };
+    const game = all((t, slice) => initTownCollision(t, undefined, slice)), ahead = all(readTownCollision); expect(ahead.n).toBeGreaterThan(5); expect(sum(ahead.say)).toBe(sum(game.say)); expect(game.say.length).toBeGreaterThan(100_000);
+    /* (and the game takes them as they are) */ const t = buildTown(how), walls = readTownCollision(t, (next) => next()), got = initTownCollision(t, undefined, () => { throw new Error("read again"); }, walls); expect(got.ledges).toBe(walls.ledges); expect(got.field).toBe(walls.field);
   });
   it("has the same passers-by, who stand in its walls only once the game takes them", { timeout: 60_000 }, async () => {
     vi.stubGlobal("document", townCanvasDocument()); vi.stubGlobal("HTMLCanvasElement", class {});

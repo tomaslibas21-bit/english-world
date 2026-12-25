@@ -191,6 +191,9 @@ these six are above it. During the first 8 seconds of the flight: 46 and 36 ms. 
 **Put right at 23:10: the learner comes first.** On computers the learner was not ready when everything else behind the title page was: all makers take turns, and hers are the most. The flight waits for the learner, though it doesn't show them. Now everybody else in the street, the small life and all that the flight can do without wait
 until the learner is made (`early.ts`, `first`). Computer size, Go after 70 seconds of reading, here: 6.3 s instead of 34.8 (the second at somewhat more load); everything is through after 64 s, the learner after 53. Phone size: 5.1 s, of which 0.9 are the page's own work, also after changing one's mind about who one is.
 
+**Maple Harbor (23:40)** starts the same way (branch `mh/join`). It has no prepared file of its town's walls (`vite.config.ts` makes one for the Spanish edition only), so the game read them on the page after Go, and now that the start is quick the last part of it, a fifth of a second in one piece, fell into the flight. Where there is
+no such file the walls are now read with the town that is made ahead (`readTownCollision`, `ledges.ts` `steps`, `townSlot.ts` `walls`); the game's own way through it is as it was, and `tests/es/town-in-parts.test.ts` compares the two.
+
 **No long pieces any more.** Everything made behind the title page and during the flight was looked at piece by piece: the learner (single pieces of up to 657 ms on this machine for the man on a computer, 119 to 241 at phone size), Don Rigo, the tricycle, the
 townspeople's hair picture, headlamps, plates, dashboards, the cars' files as they are read since 6687054b3 (108 ms for one car, now at most 15), the sheet with all signs of the game's own town, the far country's plan, and the airport: 640 small
 steps instead of 52, the longest 21 ms here the first time it runs (before: 97, and 217 for its curves), about 9 on the Mac. (Cutting the town's shapes into squares on computers, new in 6687054b3: 70 ms in all, in ten steps of at most 17, behind the title
@@ -210,7 +213,7 @@ numbers of the moment, labels of programs, lists for another distance, the pictu
   vector across a `yield`**: others work in between.
 - **Whoever works on the two main characters or on Don Rigo**: `node tools/real/bench_people.mjs before.json`, change, again into `after.json`, then `--compare before.json after.json`. Ten seconds. It also says how long the longest single piece is; more than 40 ms there is too long for a phone.
 - **A new thing that is always in the street** belongs into `about.ts` (or into the small life, or among the people): then it is made ahead by itself. What is added elsewhere still works, it only comes later.
-- **A room's `build` may have pauses: `*build(R) { …; yield; … }`.** Without them it works as ever, only in one piece. `node tools/real/room_steps.mjs FOLDER` puts them into rooms that have none (25 of ours were done with it; a folder with a `room.ts` of its own has to go through them there,
+- **A room's `build` may have pauses: `*build(R) { …; yield; … }`.** Without them it works as ever, only in one piece. `node tools/real/room_steps.mjs FOLDER` puts them into rooms that have none (25 of ours were done with it; since 23:40 it also takes parts of parts and would find 680 more places in our rooms, not done yet; a folder with a `room.ts` of its own has to go through them there,
   see the head of the tool). Tools fill a room with `fill(spec, R)` (`rooms/set.ts`) instead of `spec.build(R)`. A room's `detail` is a generator, too (`rooms/curves.ts`).
 - Dry short hair is asked for with `growShort(body, { ...look, cut: "crop" }, …)`; `shortHair`, which did that in one go, is gone.
 
