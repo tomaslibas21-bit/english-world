@@ -44,6 +44,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Reading chair.** The book repeated the same unpunctuated run of words from random offsets, even mid-sentence after the chapter heading. Page 61 was on the left. Kept the boat story, divided it into four short original passages in larger type and put the shadow on the binding side (`games/reading.ts`). Inspected all four 392 × 586 drawings. The lowest text ends at y = 401, well above the folio. The lesson reader itself is separate.
 - **Estética Tijeras.** The reserved card said 11:30, which belonged to Doña Mari. The example appointment is at three in the afternoon (s77:75,96,548). The book also ran into a second morning on the same page. Checked the new 15:00 reservation on the card and the left page, and Paola at 16:00 on both the note and the right page in `rooms/{salon,beauty}.ts`.
 - **Station lockers.** The old label put “$30 el día” on the English line alone. Inspected the new two-line drawing in `rooms/station.ts`. Casilleros and Lockers each give the $30 daily rate.
+- **Gym offer.** Even “Primera sesión gratis” could suggest a free workout. The instructor says “conmigo” (s35:727,752–753). Checked the street poster in `town/south.ts` now names Mónica.
 
 ## Inventory of the painted words
 
