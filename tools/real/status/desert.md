@@ -29,3 +29,6 @@ On computers the driver is the phone's figure (one sees him through the rear win
 Numbers
 - Triangles with all shadows: 570,000 to 780,000 on computers (175 to 220 drawings), 320,000 to 420,000 on phones (140 to 190).
 - Download: 770 KB on computers, 265 KB on phones, only when the drive starts in this style.
+
+Round, 25 Dec, 3:58 to 4:03. **For Tomas:** the road in the shade is dark grey now instead of navy blue, and in the canyon the red walls throw a little warm light on it.
+`land.ts`, `bounced` (road and land; `WALLS`: how far the car is into the canyon). Colours only. Looked at on the own page, both tiers, three places; not in the game. Open: looking back (never in the game) the plain ends in a white band.

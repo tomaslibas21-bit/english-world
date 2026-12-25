@@ -74,7 +74,7 @@ export class Land {
   private plain: THREE.Mesh;
   /** What has to lie there when the car is at `s`; lays at most `n` stretches now, the nearest first. */
   update(s: number, n = 1) {
-    this.plain.position.z = -s; const c = Math.floor(s / 64); if (c !== this.from) { this.from = c; const a = Math.max(-2, c - 1), split = Math.ceil((c + NEAR) / 4), want = (list: Stretch[], from: number, to: number) => { const free = list.filter((q) => q.at < from || q.at > to || Number.isNaN(q.at)), has = new Set(list.map((q) => q.at)); for (let i = from; i <= to; i++) if (!has.has(i)) { const q = free.pop(); if (q) this.todo.push([q, i]); } };
+    this.plain.position.z = -s; WALLS.value = cut(s + 14); const c = Math.floor(s / 64); if (c !== this.from) { this.from = c; const a = Math.max(-2, c - 1), split = Math.ceil((c + NEAR) / 4), want = (list: Stretch[], from: number, to: number) => { const free = list.filter((q) => q.at < from || q.at > to || Number.isNaN(q.at)), has = new Set(list.map((q) => q.at)); for (let i = from; i <= to; i++) if (!has.has(i)) { const q = free.pop(); if (q) this.todo.push([q, i]); } };
       this.todo = []; want(this.near, a, split * 4 - 1); want(this.far, split, split + Math.ceil(AHEAD / 256)); for (const q of this.far) { const on = q.at >= split; q.land.visible = q.road.visible = on; } for (const q of this.near) q.land.visible = q.road.visible = q.at >= a && q.at < split * 4; // (a new run starts behind the last one)
       this.todo.sort((p, q) => p[1] * p[0].L.len - q[1] * q[0].L.len); }
     for (; n > 0 && this.todo.length; n--) { const [q, i] = this.todo.shift()!; q.lay(i); }
@@ -82,6 +82,10 @@ export class Land {
   dispose() { this.plain.geometry.dispose(); for (const q of [...this.near, ...this.far]) { q.land.geometry.dispose(); q.road.geometry.dispose(); } }
 }
 
+/** How much of what lies in the shade is lit by the canyon's red walls instead of the sky (0 to 1): by where the car is. */
+const WALLS = { value: 0 };
+/** Light in the shade: the sky's blue is mixed with what the ground and the walls round it throw back, warm; `most`: how much of the blue goes in open land. */
+const bounced = (sh: THREE.WebGLProgramParametersWithUniforms, most: string) => { sh.uniforms.uWalls = WALLS; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uWalls;").replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n{ float bl = dot(iblIrradiance, vec3(.3, .5, .2)); iblIrradiance = mix(iblIrradiance, bl * mix(vec3(1.07, .99, .90), vec3(1.17, .98, .83), uWalls), mix(${most}, .82, uWalls)); radiance = mix(radiance, dot(radiance, vec3(.3, .5, .2)) * vec3(1.10, .99, .88), .6 * uWalls); }`); };
 const TILES = "vec4 tl(sampler2D t, vec2 p){ return texture2D(t, p); }";
 /** What the road and the land share: the pictures they are painted from. */
 export function landMaterials(tier: Tier, S: Record<string, SurfaceTextures>, time: { value: number }, heat: { value: number }) {
@@ -117,6 +121,7 @@ export function landMaterials(tier: Tier, S: Record<string, SurfaceTextures>, ti
       // hot air lies on the asphalt: far ahead, where one looks along it, it mirrors the sky and trembles
       .replace("#include <opaque_fragment>", `{ vec3 W = vFw - cameraPosition; float L = length(W); vec3 d = W / L; float gz = -dot(d, inverseTransformDirection(nonPerturbedNormal, viewMatrix)), wv = sin(vFw.z * .19 + uTime * 2.7) * .5 + sin(vFw.z * .43 - uTime * 4.1 + vFw.x * .6) * .3; float m = uHeat * smoothstep(.030, .011, gz + wv * .0028 + (g1.r - .5) * .008) * smoothstep(45., 140., L); outgoingLight = mix(outgoingLight, skyAt(normalize(vec3(d.x, .02 + max(gz, 0.) * 1.6 + wv * .004, d.z))) * .94, m * .86); }
         #include <opaque_fragment>`);
+    bounced(sh, ".62");
   }, "desert-road"));
   const land = airy(looseMaterial({ tier }, { map: S.dEarth.map, normalMap: S.dEarth.normal, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1, envMapIntensity: 1 }, (sh) => {
     Object.assign(sh.uniforms, G, { uGravel: { value: S.dGravel.map }, uGravelN: { value: S.dGravel.normal }, uSand: { value: S.dSand.map }, uSandN: { value: S.dSand.normal }, uRock: { value: S.dRock.map } }); vert(sh, "attribute vec4 aBed; varying vec4 vBed;", "vBed = aBed;");
@@ -143,6 +148,7 @@ export function landMaterials(tier: Tier, S: Record<string, SurfaceTextures>, ti
         gN = nm; gRough = .97; diffuseColor.rgb = alb;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = gRough;")
       .replace("#include <normal_fragment_maps>", `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 u0 = dFdx(P), u1 = dFdy(P); float k = 1. - smoothstep(14., 90., D); vec3 q1p = cross(q1, normal), q0p = cross(normal, q0), T = q1p * u0.x + q0p * u1.x, B = q1p * u0.y + q0p * u1.y; float dt = max(dot(T, T), dot(B, B)), sc = dt == 0. ? 0. : inversesqrt(dt); normal = normalize(T * (gN.x * sc * k * 1.1) + B * (gN.y * sc * k * 1.1) + normal * max(gN.z, .2)); }`);
+    bounced(sh, ".35");
   }, "desert-land"));
   return { road, land };
 }
