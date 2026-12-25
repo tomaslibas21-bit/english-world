@@ -75,3 +75,5 @@ mat twice as light, boards a little lighter and warmer (`gimnasio.ts`).
 - Phones held upright: near the bandstand, the temple, a palapa, the minibus and the hammock the finder goes to the wide lens (`BROAD` in `finder.ts`, at most 94 degrees). Seen in the game on a phone's size: bandstand, piñata.
 - To begin the walk at any thing in a test: `quests.event("photowalk")`, then `useTownQuests.setState({ pinned: "kiosco", camera: true })`.
 - Open: the bench before the bandstand's steps stands in the picture; from 11 m its roof still does not fit whole; the stall's cloth is plain red.
+
+**Gym, seventh round** (25 Dec 03:33; 8.2 before, 8.4 now, beside `gym-jump.jpg`): the tree in the windows (`rooms/room.ts` `LEAFAGE`); Mónica smiles while she moves, a little less when she waits, and her eyes no longer stand wide open (`gym.ts`, given back when the workout ends); her top darker, her trainers' soles grey; boards less pink; the mat takes a little light from the windows. No new shapes. 1,012,000 triangles on computers, 247,000 on phones. Open: the jumps from recorded people.

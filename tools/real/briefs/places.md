@@ -5,7 +5,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | Place | Target | Brief | Mark | Rounds | with | Largest difference left |
 |---|---|---|---|---|---|---|
 | game billiards, the shot | `billiards-shot.jpg` | review-13, review-15 | 8.4 | 6 |  | behind the break one sees the street instead of the bar (the table's own direction); Don Memo's shirt and hair lighter than theirs; the sleeve shows beside his head for a moment after the strike |
-| game workout in the gym | `gym-workout.jpg`, `gym-jump.jpg` | review-13, review-15 | 8.2 | 6 | 03:20 | her knees and thighs are drawn smooth, faces have few folds when they smile; the boards are narrower than on the photograph; the room's last light has to arrive |
+| game workout in the gym | `gym-jump.jpg` | review-13, review-15 | 8.4 | 7 |  | only `gym-jump.jpg` exists as a target; how they move is still the weakest (recorded jumps: `review-29.md` B); her knees and thighs are drawn smooth; the mat shines less than theirs; patches of sun on the left wall have hard corners |
 | room gym | `room-gym.jpg` | review-14 | 8.3 | 6 | 03:30 | the word on the back wall stands further right than theirs; zinc sheets less even in their waves; the new light has to arrive |
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.4 | 6 | | clouds larger than the photograph's; no loose wet strands of hair; the broken wave at the left has few single drops above it |
 | room post-office | `room-post-office.jpg` | review-14 | 8.4 | 6 |  | the floor is one calm worn polish now with the garden window in it, joints on phones too; the counter's tiles still shine less than theirs, its top is green linoleum, theirs pale; a white tip hangs from the hem of the man's shirt in front (`folk`) |
