@@ -119,4 +119,5 @@ On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts
 - **The lens** at the shot closes further (`stop` 0.56, was 0.74): faces, shirts and the street behind the door are no longer pale.
 - **His right elbow** stays behind his head at the strike (`elbow` in `Player`); after it one sees the sleeve for a moment as the arm goes through.
 - Seen on both tiers, from above, at the shot, and the room from the door. Colours and a pose only: no new light.
+- 2:42: the lighter cloth is there only while a game is on (`FELT` in `games/marks.ts`): with the room's more open lens it looked like mint from the door for seven minutes on the branch.
 Open: behind the break is the street, not the bar (the table's own direction); Don Memo's shirt and hair are lighter than on the photograph (his look belongs to the chat about the people one talks to).
