@@ -6,8 +6,8 @@ import type { GyMoveId } from "../../../content/gym";
 import { GYM_ENTRY } from "../../../content/gym-entry";
 import { GYM_DRAWN, type GymScene } from "../../gym/drawn";
 import { GYM_STAGE } from "../../world/gym";
-import { BALL, CLA, FOOT, HAND, LOW, Q4, SIDE, UP, frame, THIGH, V3, clamp, mix, near, ss, type V } from "../cars/puppet";
-import { BEATS, LONG, Trainee, type Own } from "./exercises";
+import { BALL, CLA, FOOT, HAND, LOW, Q4, SIDE, UP, frame, THIGH, V3, clamp, mix, near, ss, type Paw, type V } from "../cars/puppet";
+import { BEATS, LONG, ON, Trainee, type Own } from "./exercises";
 import { Actor3, Me, turnBy, walkOf, type Figure, type Grip } from "./figure";
 import { fall } from "./fall";
 import { contact } from "./small";
@@ -16,40 +16,43 @@ import type { Lens, Scene, Stage } from "./types";
 
 /** a hand that carries one's weight: the fingers long and a little apart */
 const WIDE = [[12, -16, -8, 0], [-7, 0, 0], [-6, 1, 0], [-6, 1, 0], [-7, 1, 0]];
+/** A hand laid flat against the other: each joint of a finger as far from the palm's skin as the finger is thick, so that no finger goes through one of the other hand (degrees). */
+const pressed = (w: Paw) => { const at = w.thick + 0.0004 - w.round * 1.05, ch: V[] = []; return w.fingers.map((f, i) => { const g = f.j.map(() => 0), last = i ? g.length - 1 : 0; if (!i) { g[1] = -10; g[2] = -6; } for (let k = 0; k <= last; k++) { let lo = -50, hi = 50; for (let n = 0; n < 14; n++) { g[k] = (lo + hi) / 2; w.set(i, g); w.chain(i, ch); if (ch[i ? k + 1 : ch.length - 1].dot(w.palm) < at) lo = g[k]; else hi = g[k]; } } return g; }); };
 /** a hand on the hip, from the hip joint: out, up, ahead (m) */ const HIP = [0.085, 0.135, 0.02];
 /** how wide and high a body with its arms thrown up, or lying, can be (m) */ const BOX: [number, number] = [2.1, 2.7];
 /** how high the mat's leather lies */ const MAT = 0.0292, qa = Q4(),  va = V3(), vb = V3(), vc = V3();
 
 /** Seconds: until the exercise itself begins (the feet are on their way already), what it takes to stand as before, one step. */
-const INTO = 0.22, OUT = 0.36, STEP = 0.34;
+const INTO = 0.22, OUT = 0.36, STEP = 0.25; /** (nobody goes down or jumps before both feet are where they are to be) */ const FEET_FIRST: Partial<Record<GyMoveId, number>> = { jacks: 0.26, squats: 0.32 };
 /** One of the two: their exercise with its clock, and the shade under them. */
-class Athlete {
-  readonly body: Trainee; private move: GyMoveId | null = null; private next: GyMoveId | null = null; private t = 0; private turned = 0; private from = 0; private joined = false; private leaving = false; private hits = 0; private rot = 0; private rest = 0; private clock = Math.random() * 6; /** hands on the hips (0 to 1), as a trainer waits */ akimbo = 0; private hips = 0;
-  private floor: Grip[]; private soft: THREE.Material[];
+export class Athlete {
+  readonly body: Trainee; private move: GyMoveId | null = null; private next: GyMoveId | null = null; private t = 0; private turned = 0; private from = 0; private joined = false; /** right after another of the same, out of its last landing (ON) */ private again = false; private leaving = false; private hits = 0; private rot = 0; private rest = 0; private clock = Math.random() * 6; /** hands on the hips (0 to 1), as a trainer waits */ akimbo = 0; private hips = 0;
+  private floor: Grip[]; /** the fingers of each hand, palm to palm */ private flat: number[][][]; private soft: THREE.Material[];
   readonly under = [contact(0.17, 0.32, 0.86), contact(0.17, 0.32, 0.86), contact(0.17, 0.22, 0.6), contact(0.17, 0.22, 0.6), contact(1, 1, 0.24), contact(1, 1, 0.14)];
-  constructor(readonly fig: Figure, /** they give the beat: their steps are heard */ private lead: boolean, own?: Own) { this.body = new Trainee(fig.p, own); this.floor = ([0, 1] as const).map((s) => ({ ...fig.flat(s), deg: WIDE, spread: 4 })); (fig as unknown as { body: unknown }).body = () => this.pose(); this.soft = [4, 5].map((i) => (this.under[i].material = (this.under[i].material as THREE.Material).clone())); }
+  constructor(readonly fig: Figure, /** they give the beat: their steps are heard */ private lead: boolean, own?: Own) { this.body = new Trainee(fig.p, own); this.floor = ([0, 1] as const).map((s) => ({ ...fig.flat(s), deg: WIDE, spread: 4 })); this.flat = ([0, 1] as const).map((s) => pressed(fig.paw(s))); (fig as unknown as { body: unknown }).body = () => this.pose(); this.soft = [4, 5].map((i) => (this.under[i].material = (this.under[i].material as THREE.Material).clone())); }
   get busy() { return !!this.move; }
   /** How long the exercise itself takes here, and where in it they are (0 to 1; before it they step into the stance, after it out again). */
-  private get long() { return this.move ? LONG[this.move] * this.body.own.slow : 1; }
-  get u() { return this.move ? (this.t - INTO) / this.long : 0; }
+  private get long() { return this.move ? (this.again ? ON[this.move]!.long : LONG[this.move]) * this.body.own.slow : 1; }
+  private get into() { return (this.move && FEET_FIRST[this.move]) || INTO; }
+  get u() { return this.move ? (this.t - this.into) / this.long : 0; }
   get does() { return this.move; }
   /** Where the ball of a foot is, how high over the mat (for tools/real/feet_gym.mjs). */ foot(s: number, out: V) { const p = this.fig.p; out.copy(p.P[BALL + s * SIDE]); const y = out.y - p.J[BALL + s * SIDE].y; out.applyMatrix4(this.fig.root.matrixWorld); out.y = y; return out; }
   /** Begins an exercise (`late` seconds from now), or right after the one they are at. */
   do(m: GyMoveId, late = 0) { if (!this.move || this.t < 0) this.start(m, late); else this.next = m; }
-  private start(m: GyMoveId, late = 0, joined = false) { this.move = m; this.next = null; this.t = -late; this.hits = 0; this.joined = joined; this.leaving = false; this.from = this.turned; this.body.begin(); }
+  private start(m: GyMoveId, late = 0, joined = false) { this.move = m; this.next = null; this.t = -late; this.hits = 0; this.joined = joined; this.again = false; this.leaving = false; this.from = this.turned; this.body.begin(); }
   stop() { this.move = this.next = null; this.t = 0; this.fig.reach[0] = this.fig.reach[1] = null; }
   /** Lets time pass; returns which way they look. */
   step(dt: number, heading: number): number {
     this.body.breathe(dt, !!this.move && this.t > 0);
     if (!this.move) this.clock += dt; this.rest = near(this.rest, 1, dt, 5); this.hips = near(this.hips, this.move ? 0 : this.akimbo, dt, this.move ? 12 : 4);
-    if (this.move) { const was = this.u; this.t += dt; const u = this.u, beats = BEATS[this.move]; while (this.lead && this.hits < beats.length && u >= beats[this.hits][0]) { const [, c] = beats[this.hits++]; if (was < 1) GYM_DRAWN.hit?.(c, this.spot(c)); } if (!this.next && this.t > INTO + this.long - 0.18) this.leaving = true; if (u >= 1 && this.next && !this.leaving) this.start(this.next, 0, true); else if (this.t >= INTO + this.long + OUT) { const n = this.next; this.move = null; this.turned = 0; if (n) this.start(n); } }
-    this.turned = this.move ? (this.out ? mix(this.goal, 0, ss(-0.18, OUT, this.t - INTO - this.long)) : mix(this.from, this.goal, ss(0.02, STEP + 0.14, this.t))) : 0; this.rot = heading + this.turned; return this.rot;
+    if (this.move) { const was = this.u; this.t += dt; const u = this.u, on = ON[this.move], beats = this.again ? on!.beats : BEATS[this.move], left = on && this.next === this.move ? this.into + this.long - this.t - on.left * this.body.own.slow : 1; while (this.lead && this.hits < beats.length && u >= beats[this.hits][0]) { const [, c] = beats[this.hits++]; if (was < 1) GYM_DRAWN.hit?.(c, this.spot(c)); } if (left <= 0) { this.start(this.move, 0, true); this.again = true; this.t = this.into - left; } else if (!this.next && this.t > this.into + this.long - 0.18) this.leaving = true; if (u >= 1 && this.next && !this.leaving) { const same = this.next === this.move, past = this.t - this.into - this.long; this.start(this.next, 0, true); /* (the feet are where they are to be already) */ if (same) this.t = this.into + past; } else if (this.t >= this.into + this.long + OUT) { const n = this.next; this.move = null; this.turned = 0; if (n) this.start(n); } }
+    this.turned = this.move ? (this.out ? mix(this.goal, 0, ss(-0.18, OUT, this.t - this.into - this.long)) : mix(this.from, this.goal, ss(0.02, STEP + 0.14, this.t))) : 0; this.rot = heading + this.turned; return this.rot;
   }
   private get goal() { return !this.move ? 0 : this.lead && this.move === "squats" ? -0.72 /* (she turns to the learner: so she sees how it goes) */ : (GYM_STAGE.turn as Record<string, number>)[this.move] ?? 0; }
   /** On their way back to where they wait (not if the next call has come already). */
   private get out() { return !!this.move && this.leaving; }
-  /** Where the body and each foot are between waiting and the exercise: the feet go one after the other. */
-  private when() { const t = this.t, e = t - INTO - this.long, a = this.lead ? 0 : 1, foot = (x: number) => clamp(x / STEP, 0, 1), two = (x: number, y: number): [number, number] => (a ? [y, x] : [x, y]); return this.out ? { on: 1 - ss(-0.14, OUT, e), steps: two(foot(e + 0.20), foot(e - OUT + STEP)), out: true, turned: this.turned, goal: this.goal } : { on: this.joined ? 1 : ss(0, 0.36, t), steps: two(foot(t), foot(t - 0.22)), out: false, turned: this.turned, goal: this.goal }; }
+  /** Where the body and each foot are between waiting and the exercise: the feet go one after the other, one of them always stands. */
+  private when() { const t = this.t, e = t - this.into - this.long, a = this.lead ? 0 : 1, foot = (x: number) => clamp(x / STEP, 0, 1), two = (x: number, y: number): [number, number] => (a ? [y, x] : [x, y]); return this.out ? { on: 1 - ss(-0.14, OUT, e), steps: two(foot(e + 0.15), foot(e - OUT + STEP)), again: this.again, out: true, turned: this.turned, goal: this.goal } : { on: this.joined ? 1 : ss(0, 0.36, t), steps: this.again ? ([1, 1] as [number, number]) : two(foot(t), foot(t - STEP - 0.01)), again: this.again, out: false, turned: this.turned, goal: this.goal }; }
   private spot(c: string): V { const P = this.fig.p.P, M = this.fig.root.matrixWorld, o = c === "right" ? SIDE : 0; if (c === "palm") va.copy(P[HAND]).add(P[HAND + SIDE]).multiplyScalar(0.5); else if (c === "jack") va.copy(P[BALL]).add(P[BALL + SIDE]).multiplyScalar(0.5); else va.copy(P[BALL + o]); return va.setY(0).applyMatrix4(M).setY(MAT).clone(); }
   private pose() {
     const m = this.move && this.t >= 0 ? this.move : null; this.body.palms[0].k = this.body.palms[1].k = this.body.fists = 0; if (!m) this.body.ready(this.clock, this.rest, this.lead ? 1 : 0, 0.75 * this.rest); else { this.body.stand(this.clock, this.rest, this.lead ? 1 : 0, 0.75 * this.rest); this.body.lay(m, this.u, this.when()); } const M = this.fig.root; M.updateWorldMatrix(true, false);
@@ -61,7 +64,12 @@ class Athlete {
   private fist(s: 0 | 1, k: number) { const f = this.fig, P = f.p.P, o = s * SIDE, g = f.grip(s, 0.016), M = f.root.matrixWorld, d = va.copy(P[HAND + o]).sub(P[LOW + o]).normalize(), palm = V3(s ? 1 : -1, 0, 0); palm.addScaledVector(d, -palm.dot(d)).normalize(); const up = V3().crossVectors(d, palm).multiplyScalar(s ? -1 : 1); if (up.dot(vb.set(0, 0.7, -0.7)) < 0) up.negate(); const at = g.c.clone().applyQuaternion(frame(qa, up, palm).multiply(g.hold)).add(P[HAND + o]), el = P[LOW + o].clone().sub(P[UP + o]); return { at: at.applyMatrix4(M), up: up.transformDirection(M), palm: palm.transformDirection(M), elbow: el.transformDirection(M), grip: g, k }; }
   /** How far a hand is over its shoulder: arms thrown up end in open hands, not in half a fist. */
   private high(s: 0 | 1) { const P = this.fig.p.P, o = s * SIDE; return ss(0.02, 0.26, P[HAND + o].y - P[UP + o].y); }
-  private open(s: 0 | 1, k: number) { const P = this.fig.p.P, o = s * SIDE, g = this.floor[s], M = this.fig.root.matrixWorld, d = V3().copy(P[HAND + o]).sub(P[LOW + o]).normalize(), palm = V3(0, 0, 1); d.x += (s ? -1 : 1) * 0.12; d.normalize(); palm.addScaledVector(d, -palm.dot(d)).normalize(); /* (the thumb looks to the head) */ const up = V3().crossVectors(d, palm); if (up.x * (s ? -1 : 1) > 0) up.negate(); const at = g.c.clone().applyQuaternion(frame(qa, up, palm).multiply(g.hold)).add(P[HAND + o]), el = P[LOW + o].clone().sub(P[UP + o]); return { at: at.applyMatrix4(M), up: up.transformDirection(M), palm: palm.transformDirection(M), elbow: el.transformDirection(M), grip: g, k }; }
+  private open(s: 0 | 1, k: number) {
+    const P = this.fig.p.P, o = s * SIDE, sd = s ? -1 : 1, g = this.floor[s], M = this.fig.root.matrixWorld, d = V3().copy(P[HAND + o]).sub(P[LOW + o]).normalize(), palm = V3(0, 0, 1), jack = this.move === "jacks" ? 1 : 0, wide = Math.abs(P[HAND].x - P[HAND + SIDE].x) / 2; d.x += sd * 0.12;
+    /* (in a jumping jack the hands turn to each other on their way up, and over the head palm meets palm: there they stay until the arms go down again) */ const meet = jack * this.body.clap, face = jack * Math.max(meet, ss(0.45, 0.16, wide)); d.x = mix(d.x, 0, meet); d.normalize(); palm.set(-sd * face, 0, 1 - 0.86 * face); palm.addScaledVector(d, -palm.dot(d)).normalize();
+    /* (the thumb looks to the head, or, palm to palm, back) */ const up = V3().crossVectors(d, palm); if (up.dot(vc.set(-sd * (1 - face), 0, -face)) < 0) up.negate(); const at = g.c.clone().applyQuaternion(frame(qa, up, palm).multiply(g.hold)).add(P[HAND + o]), el = P[LOW + o].clone().sub(P[UP + o]);
+    if (meet) { const q = P[HAND + SIDE - o], mid = (P[HAND + o].y + q.y) / 2, ahead = (P[HAND + o].z + q.z) / 2; at.x = mix(at.x, sd * 0.0008, meet); at.y += (mid - P[HAND + o].y) * meet; at.z += (ahead - P[HAND + o].z) * meet; } return { at: at.applyMatrix4(M), up: up.transformDirection(M), palm: palm.transformDirection(M), elbow: el.transformDirection(M), grip: face ? { ...g, deg: WIDE.map((x, i) => x.map((y, j) => mix(y, this.flat[s][i][j] ?? 0, ss(0.2, 0.9, face)))), spread: mix(4, 1.5, face) } : g, k };
+  }
   /** The soft shade on the mat: feet, hands, and the trunk, the darker the lower it is. */
   shade() {
     this.fig.root.userData.shaded = true; /* (nothing from folk.ts under them) */
@@ -79,7 +87,7 @@ const light = (K: Lamp) => { K.fill.value = 0.60; K.dir.value.copy(WINDOW); K.co
 
 export function gymScene(S: Stage): Scene<GymScene> {
   const { r, room, hero, cast } = S, root = new THREE.Group(), id = GYM_ENTRY.npc, own = new Set<string>([id]); root.name = "real-gym"; room.scene.add(root); const down = fall(S.tier, [-6.4, MAT + 0.002, 3.1], [5.6, 4.4], 0.075), dark = lamp(); root.add(down.mesh); let mine: [number, number] | null = null, hers: [number, number] | null = null, face: number[] | null = null;
-  /* (the learner is a moment behind, jumps a little lower, and doesn't get quite so far down) */ const me = new Athlete(new Me(hero), false, { fly: 0.7, arms: 0.14, deep: 0.94, slow: 1.04 }); let her: Athlete | null = null, place: import("../cast/life").Place | null = null, on = false, here = false, beat = 0; root.add(...me.under); for (const o of me.under) o.visible = false; const eyes = V3(), his = V3();
+  /* (the learner is a moment behind, jumps a little lower, and doesn't get quite so far down) */ const me = new Athlete(new Me(hero), false, { fly: 0.85, arms: 0, deep: 0.96, slow: 1.04 }); let her: Athlete | null = null, place: import("../cast/life").Place | null = null, on = false, here = false, beat = 0; root.add(...me.under); for (const o of me.under) o.visible = false; const eyes = V3(), his = V3();
   /** Mónica (she may still be on her way when the workout begins). */
   const come = () => { const n = cast.get(id); if (!n || place) return; place = n.place; n.place = { pose: "stand" }; n.work = null; n.light = light; hers = n.own.size; n.own.box(...BOX); face = [n.life.warm, n.life.beam, n.life.wake, n.life.laugh]; if (!her) { her = new Athlete(new Actor3(n, walkOf(hero), r), true); root.add(...her.under); } };
   return {

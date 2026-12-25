@@ -63,7 +63,7 @@ command only (it breaks `bpy`).
 - Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
   any use, also in products that are sold; the recordings themselves may not be sold as they are. BVH files:
   github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion). Taken from it for single moments of the two main characters
-  (`tools/real/takes.py` cuts them, `hero-takes.ts` holds them): braking 127_17; turning round 143_42; the leap 127_26.
+  (`tools/real/takes.py` cuts them, `hero-takes.ts` holds them): braking 127_17; turning round 143_42; the leap 127_26; the gym's jumping jacks 14_14 and squats 86_08 (`tools/real/takes_gym.py`, `games/gym-takes.ts`).
 - Everything else (town, cars, plants, surfaces, clouds, light, clothes, hair, skin, murals, signs, sounds, music) is made by the code
   here. Shop names, advertisements and murals are invented.
 - The land on the world map in the post office: Natural Earth (naturalearthdata.com), public domain.
