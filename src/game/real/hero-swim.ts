@@ -8,7 +8,7 @@ import { drawList } from "./cast/coarse";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "./materials";
 import type { Hero } from "./hero";
 import { HeroPack } from "./hero-pack";
-import { TAN, heroSkin, type Sheets } from "./hero-skin";
+import { TAN, heroSkin } from "./hero-skin";
 import { thin } from "./hero-thin";
 import { garment } from "./hero-wear";
 import { geometry, normalFrom, normals, personMaterial, random, refine, type Body, type Field, type PersonLook, type Surf } from "./person";
@@ -76,8 +76,12 @@ export async function makeSwimmer(renderer: THREE.WebGLRenderer, tier: Tier, her
   // (under cloth it lies a little deeper, and where it runs on under the skin of head and hands as well)
   await breath(); for (let i = 0; i < s.n; i++) { const [v, d] = inCloth.of(q0[i * 3], q0[i * 3 + 1], q0[i * 3 + 2]); under[i] = v < 0 || low1(i) ? 0 : ss(0.014, 0.008, d); const far = low1(i) || inLoose.of(q0[i * 3], q0[i * 3 + 1], q0[i * 3 + 2])[0] < 0 ? 0 : (([h, d2]) => (h < 0 ? 1 : ss(0.012, 0.055, d2)))(hem.of(q0[i * 3], q0[i * 3 + 1], q0[i * 3 + 2])), e = 0.0035 * under[i] + 0.012 * far + (0.0005 * ss(0.012, 0.006, deep[i]) + 0.0016 * ss(0.007, 0.0, deep[i])) * (1 - under[i]); for (let j = 0; j < 3; j++) p[i * 3 + j] -= nn[i * 3 + j] * e; }
   const low: Surf = pc ? s : { n: s.n, f: new Uint32Array() }; let lowT = t; if (!pc) { const q = thin(p, s.f, t.f, man ? 0.42 : 0.7, (v) => { let m = 0; for (let j = 0; j < k; j++) m = Math.max(m, w[v * k + j]); return m < 0.93 || deep[v] < 0.02 ? 3 : 1; }); low.f = q.f; lowT = { n: t.n, f: q.t }; }
-  const flatMap = (() => { const mk = (c: number[]) => { const x = new THREE.DataTexture(Uint8Array.from(c), 1, 1); x.needsUpdate = true; return x; }; return { colour: mk([128, 128, 128, 153]), normal: mk([128, 128, 128, 255]), dispose() { this.colour.dispose(); this.normal.dispose(); } } as Sheets; })(), rel = normalFrom(renderer, relief, 512, 5); relief.dispose();
-  await breath(); const body: Body = { s: low, p, n: nn, w, k, m: [], mn: [], ao }, sg = geometry(body, lowT, uv); sg.setAttribute("aF", new THREE.BufferAttribute(new Float32Array(sg.getAttribute("position").count * 4), 4)); const skin = skinned(sg, wetSkin(heroSkin(L, map, rel, flatMap, [1, 1, 1], TAN[who]), soak, EY + 0.05), "swim-skin"); await breath();
+  // The head owns the two portrait textures for the swimmer's lifetime.
+  // Reuse their fine relief on the torso and legs, including under the water film.
+  const scan = (face.material as THREE.MeshStandardMaterial).userData.sheets;
+  const borrowed = { colour: scan.uFaceC.value, normal: scan.uFaceN.value, player: who };
+  const rel = normalFrom(renderer, relief, 512, 5); relief.dispose();
+  await breath(); const body: Body = { s: low, p, n: nn, w, k, m: [], mn: [], ao }, sg = geometry(body, lowT, uv); sg.setAttribute("aF", new THREE.BufferAttribute(new Float32Array(sg.getAttribute("position").count * 4), 4)); const skin = skinned(sg, wetSkin(heroSkin(L, map, rel, borrowed, [1, 1, 1], TAN[who]), soak, EY + 0.05), "swim-skin"); await breath();
   // ---- what stays of the skin they have on land: head, hands and all that this one does not cover
   await breath(); const g0 = face.geometry, whole = g0.userData.lists as [number, number][] | undefined, ix = whole ? new THREE.BufferAttribute((g0.index!.array as Uint32Array).slice(whole[0][0], whole[0][0] + whole[0][1]), 1) : g0.index! /* (the full list alone: on phones coarser ones may already lie behind it) */, P0 = g0.getAttribute("position"), I0 = g0.getAttribute("skinIndex"), F0 = g0.getAttribute("aF"), swimAt = new Near(q0, 0.018), drop = new Uint8Array(P0.count), arm0 = (i: number) => ARMS[I0.getX(i)] > 0;
   // (its own open edges, by place: the sheet's seams split the points)
@@ -142,7 +146,7 @@ export async function makeSwimmer(renderer: THREE.WebGLRenderer, tier: Tier, her
   const self: Swimmer = {
     hero, soak, flow, tris: Math.round(tris), water: -1e3, parts: [...meshes, ghost, ...(tail ? [tail.mesh] : [])], get on() { return on; }, wear(q) { if (q === on) return; on = q; started = false; hero.root.userData.bathing = q; if (!q) { drenched = false; soak.value.set(0, -9, 0, 0); flow.value = 0; } dress(); }, get drenched() { return drenched; }, set drenched(q) { if (q !== drenched) { drenched = q; if (on) dress(); } },
     near(d) { if (pc) for (const q of kept) if (q.o.name === "swim-hairs") q.o.geometry.setDrawRange(0, d < 0.0027 ? Infinity : Math.floor(q.o.geometry.index!.count / 12) * 3); },
-    dispose() { if (on) self.wear(false); me.update = upd; me.shadow = sha; for (const o of self.parts) { o.removeFromParent(); if (o !== ghost) o.geometry.dispose(); (o.material as THREE.Material).dispose(); } map.dispose(); rel.dispose(); flatMap.dispose(); },
+    dispose() { if (on) self.wear(false); me.update = upd; me.shadow = sha; for (const o of self.parts) { o.removeFromParent(); if (o !== ghost) o.geometry.dispose(); (o.material as THREE.Material).dispose(); } map.dispose(); rel.dispose(); },
   };
   return self;
 }

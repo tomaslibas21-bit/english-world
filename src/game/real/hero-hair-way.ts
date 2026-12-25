@@ -1,5 +1,5 @@
 // How her hair lies and falls, worked out once when she is made: from the parting outwards and back over the head, above and behind
-// the ears, then in loose waves, behind her left shoulder and in front of her right one. Which way hair runs at every place and how
+// the ears, then in loose waves, over both shoulders, more on her right. Which way hair runs at every place and how
 // far all of it together reaches are numbers read off pictures of loose hair (heights over the eyes; all other numbers in metres).
 import * as THREE from "three";
 import type { Dome } from "./hero-hair";
@@ -75,19 +75,24 @@ export class Fall {
    * The whole way of one lock. `over`: how much further out or in than its place in the order (about 0), `end`: how far below the eyes
    * it ends, `front`: 1 when it may come over the right shoulder.
    */
-  way(root: V3, side: number, over: number, end: number, st = 0.0085): Way {
+  way(root: V3, side: number, over: number, end: number, st = 0.0085, dress = false): Way {
     const { C, EY, torso } = this, O = this.over(root, side, over, st), W: Way = { p: [], n: [], s: [], deep: [], off: 0, len: 0, side, front: false }, n = V(), L = this.at0[side < 0 ? 0 : 1], m0 = O.P.length;
     // hair spreads evenly behind the ear instead of running together there: every way turns a little, more and more until the ear
     { let k = 0; while (k < L.length && L[k] < O.a) k++; const q = clamp(k / L.length, 0, 1), to = side < 0 ? mix(FORE, 3.27, q ** 1.06) : mix(1.98, 3.01, q), da = (to - O.a) * side * 0.85, S = O.S[m0 - 1]; for (let i = 0; i < m0; i++) { const p = O.P[i], w = da * ss(0, 1, S ? O.S[i] / S : 0), x = p.x - C.x, z = p.z - C.z; p.x = C.x + x * Math.cos(w) + z * Math.sin(w); p.z = C.z + z * Math.cos(w) - x * Math.sin(w); if (i) O.D[i] = this.lay(p, O.T[i], side, O.N[i]); W.p.push(p); W.n.push(O.N[i]); W.deep.push(O.D[i]); if (!W.off && p.y - EY < 0.004 && (p.z < C.z - 0.024 || (side < 0 && to < AFT))) W.off = O.S[i]; } }
     // from there down
     const sh = 0.022, b = W.p[m0 - 1], y0 = b.y - EY, s0 = O.S[m0 - 1], a0 = round(b.x, b.z - C.z + sh, side), a1 = side < 0 ? mix(2.12, 3.24, clamp((a0 - 2.06) / 1.18, 0, 1)) : mix(2.12, 3.03, clamp((a0 - 1.86) / 1.16, 0, 1)), t0 = O.lvl(s0), r0 = Math.hypot(b.x, b.z - C.z + sh) / (this.rim(y0, a0, side, sh) * mix(0.46, 1, t0)); W.front = side < 0 && a0 + over * 0.8 < AFT && t0 > 0.22;
-    const x1 = -mix(0.040, 0.142, clamp((a0 - FORE) / (AFT - FORE) + over * 1.5, 0, 1)), thick = 0.004 + 0.018 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => mix(x, x1, ss(y0, -0.215, y)) - (0.001 + 0.010 * clamp(-x1 * 14 - 0.6, 0, 1.3)) * Math.exp(-(((y + 0.125) / 0.062) ** 2)) + /* (beside the cheek it lies close: what lies innermost touches it) */ 0.012 * clamp(1.2 + x1 * 14, 0, 0.7) * Math.exp(-(((y + 0.060) / 0.045) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;
+    // A smaller fall on her left, just behind the earring. This is only
+    // for the drawn locks. Rest lengths and initial paths of the guides stay fixed.
+    const left = dress && side > 0 && a0 + over*.65 < 2.035 && t0 > .29;
+    if (left) W.front = true;
+    const spread = clamp((a0 - FORE) / (AFT - FORE) + over * 1.5, 0, 1);
+    const x1 = left ? mix(.042,.101,clamp((a0 - 1.63)*2.5 + over, 0, 1)) : -mix(dress ? .055 : .040, .142, spread), thick = 0.004 + 0.018 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => left ? mix(x, x1, ss(y0,-.155,y)) + .002 * Math.exp(-(((y+.120)/.074)**2)) : mix(x, x1, ss(y0, -0.215, y)) - (0.001 + 0.010 * clamp(-x1 * 14 - 0.6, 0, 1.3)) * Math.exp(-(((y + 0.125) / 0.062) ** 2)) + /* (beside the cheek it lies close: what lies innermost touches it) */ 0.012 * clamp(1.2 + x1 * 14, 0, 0.7) * Math.exp(-(((y + 0.060) / 0.045) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;
     for (let i = 1; i < 60; i++) {
       const y = y0 - i * st * 0.97, t = O.lvl(s0 + i * st), k = ss(y0, -0.190, y); if (y < -end) break; const a = mix(a0, a1, k), r = this.rim(y, a, side, sh) * mix(0.46, 1, t) * mix(r0, 1, ss(0, 0.05, i * st)), p = V(side * Math.sin(a) * r, EY + y, C.z - sh + Math.cos(a) * r);
       // behind: it spreads over the back and lies on it
       if (!W.front) { const g = torso.rest(p, n), want = 0.004 + 0.026 * t; if (g < want && g > -0.08) p.addScaledVector(n, (want - g) * ss(0, -0.12, y)); p.y = EY + y; }
       // in front: forward over the shoulder, then down on the chest
-      else { p.x = xAt(y, p.x); if (y > -0.160) zf = mix(b.z, zc, clamp((y0 - y) / (y0 + 0.160), 0, 1) ** 1.0); else zf = Math.max(zf - 0.0004, this.front(p.x, y, thick)); p.z = zf; }
+      else { p.x = xAt(y, p.x); if (y > -0.160) zf = mix(b.z, zc, clamp((y0 - y) / (y0 + 0.160), 0, 1) ** 1.0); else zf = Math.max(zf - (left ? .0024 : .0004), this.front(p.x, y, left ? thick*.58 : thick)); p.z = zf; }
       n.set(p.x, 0, p.z - (C.z - 0.040)).normalize(); W.p.push(p); W.n.push(n.clone()); W.deep.push(W.front ? mix(r * (1 / mix(0.46, 1, t) - 1), 0.024 - thick, ss(y0, -0.17, y)) : r * (1 / mix(0.46, 1, t) - 1));
     }
     // (even, without corners)

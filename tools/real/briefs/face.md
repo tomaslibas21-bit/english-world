@@ -1,8 +1,14 @@
 # A head that is the person in the pictures
 
 Three pictures of a made-up person, one head of the MakeHuman mesh, and the head becomes that person: first its shape, then its skin.
-Used for the two main characters (`tools/real/face/hero.py`, `hero_sheet.py`); `shape.py` and `skin.py` take any head and any pictures.
+The playable heads were fitted with `tools/real/face/hero.py`. The current game uses the portrait bake below. The older `hero_sheet.py` workflow remains useful for fitting diagnostics.
 **Only people made by the picture generator, never a photograph of somebody real.**
+
+## Rebuild the playable faces
+
+Run `python3 tools/real/face/portrait.py shots/targets/skin public/real` from the project root. Append `woman` or `man` to rebuild a single head. The inputs are the six flat portraits and the shipped `hero-*.bin` rigs. The baker checks the front projection against the control points and the remaining eyelid vertices.
+
+Each face WebP stores the square root of linear reflectance. The bottom margin also holds two iris samples and four samples of the whites. Keep this layout in sync with `heroEye` in `hero-skin.ts`. The desktop and phone sheets use the same normalized coordinates. `hero-portrait.ts` derives the slopes, cavity and roughness once when the character is made.
 
 ## The pictures
 - `<who>-front.png`, `<who>-3q.png` (turned about 30 degrees to one side), `<who>-side.png` (looking to the right, seen from its right). About 1100 x 1400
