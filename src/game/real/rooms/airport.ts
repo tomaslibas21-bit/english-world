@@ -17,11 +17,11 @@ import { cardReader, leaflets, papers } from "./halls";
 import { SANS, SCRIPT, SERIF, fit, inner, menu, plaque, sign } from "./letters";
 import { espresso, grinder } from "./machines";
 import { door, entrance, leaf, pendant, wall, windowIn } from "./parts";
-import { onFloor, onWall, shade } from "./years";
+import { onFloor, onWall, onTop, roundShade, shade } from "./years";
 import { biro, code, docket, label, lay, pad, putAway, screenBack, topOf } from "./mostrador";
 import { hex, mul, type Draw, type Hole, type RGB, type RoomSet, type RoomSpec } from "./set";
-import { board, curve, disc, rod, round, soft } from "./shapes";
-import { COAL, STEEL, belts, arrow, flights as flights0, formScreen, hang, icon, keyboard, monitor, rowSeats, suitcase, way as way0, type Bag, type Way } from "./travel";
+import { board, curve, disc, rod, round, soft, turned } from "./shapes";
+import { COAL, STEEL, belts as posts, arrow, flights as flights0, formScreen, hang, icon, keyboard, monitor, rowSeats, suitcase, way as way0, type Bag, type Way } from "./travel";
 
 const LIME = hex("#f5eee0"), OAK: RGB = [0.80, 0.45, 0.20], BRONZE = hex("#2b2622"), TEAL = hex("#1f6f6a"), DEEP = hex("#173b3a"), CLAY = hex("#b9694a"), STONE = hex("#efe6d6"), SAND = hex("#d9c4a0"), SAGE = hex("#a7b596"), LINEN = hex("#e9dfcc"), CORAL = hex("#d8694a"), MANGO = hex("#e8a33d");
 /** The hall's own yellow, stronger than in other houses. */
@@ -163,7 +163,7 @@ function* belt(R: RoomSet): Generator<void, void> {
   for (let i = 0; i < 4; i++) trolley(k, -20.7, 7.4 - i * 0.36, 0); R.solids.push([-21.05, 5.5, -20.35, 7.95]); suitcase(k, -11.0, 0, 4.85, 0.5, { tint: hex("#2f5a78"), pull: 0.36 });
 }
 /** A cart for luggage: a rack on three wheels, its handle to -z. */
-function trolley(k: Kit, x: number, z: number, rot: number) { k.at(x, 0, z, rot, () => { const q = { tint: STEEL, lm: 2.5 }; for (const s of [-1, 1]) { k.tube("brushed", curve([[s * 0.33, 0.19, 0.52], [s * 0.33, 0.18, -0.2], [s * 0.32, 0.22, -0.44], [s * 0.32, 0.7, -0.52], [s * 0.32, 0.98, -0.56], [s * 0.3, 1.04, -0.62]], 4), 0.021, 10, q); k.tube("steel", [[s * 0.3, 0.42, -0.45], [s * 0.3, 0.16, -0.32]], 0.01, 5, q); k.with({ pc: true }, () => { for (const y of [0.76, 0.84, 0.92]) k.tube("brushed", [[s * 0.3, y, -0.54], [s * 0.28, y, -0.72], [0, y, -0.74]], 0.006, 5, q); }); for (const z of [-0.40, 0.44]) { k.tube("rubber", [[s * 0.3 - 0.017, 0.075, z], [s * 0.3 + 0.017, 0.075, z]], 0.075, 16, { tint: COAL, lm: 2 }); k.box("brushed", s * 0.3, 0.06, z, 0.075, 0.12, 0.03, { tint: STEEL, lm: 2, bevel: 0.006 }); } } for (const [y, z0] of [[0.18, 0.42], [0.175, 0.2], [0.17, 0], [0.18, -0.24], [0.42, -0.45], [0.72, -0.505]]) k.tube("steel", [[-0.3, y, z0], [0.3, y, z0]], 0.011, 6, q); k.tube("rubber", [[-0.32, 1.0, -0.56], [0.32, 1.0, -0.56]], 0.022, 9, { tint: TEAL, lm: 3 }); k.box("lacquer", 0, 0.74, -0.522, 0.44, 0.17, 0.012, { tint: TEAL, lm: 4, skip: "" }); }); }
+function trolley(k: Kit, x: number, z: number, rot: number) { k.at(x, 0, z, rot, () => { const q = { tint: STEEL, lm: 2.5 }; for (const s of [-1, 1]) { k.tube("brushed", curve([[s * 0.33, 0.19, 0.52], [s * 0.33, 0.18, -0.2], [s * 0.32, 0.22, -0.44], [s * 0.32, 0.7, -0.52], [s * 0.32, 0.98, -0.56], [s * 0.3, 1.04, -0.62]], 3), 0.021, 9, q); k.tube("steel", [[s * 0.3, 0.42, -0.45], [s * 0.3, 0.16, -0.32]], 0.01, 5, q); k.with({ pc: true }, () => { for (const y of [0.76, 0.84, 0.92]) k.tube("brushed", [[s * 0.3, y, -0.54], [s * 0.28, y, -0.72], [0, y, -0.74]], 0.006, 5, q); }); for (const z of [-0.40, 0.44]) { onTop(k, "round", s * 0.3, 0, z, 0.2, 0.28); k.tube("rubber", [[s * 0.3 - 0.017, 0.075, z], [s * 0.3 + 0.017, 0.075, z]], 0.075, 12, { tint: COAL, lm: 2 }); k.box("brushed", s * 0.3, 0.06, z, 0.075, 0.12, 0.03, { tint: STEEL, lm: 2, bevel: 0.006 }); } } for (const [y, z0] of [[0.18, 0.42], [0.175, 0.2], [0.17, 0], [0.18, -0.24], [0.42, -0.45], [0.72, -0.505]]) k.tube("steel", [[-0.3, y, z0], [0.3, y, z0]], 0.011, 6, q); k.tube("rubber", [[-0.32, 1.0, -0.56], [0.32, 1.0, -0.56]], 0.022, 9, { tint: TEAL, lm: 3 }); k.box("lacquer", 0, 0.74, -0.522, 0.44, 0.17, 0.012, { tint: TEAL, lm: 4, skip: "" }); }); }
 /** The heavier cart of the first metres: tubes of steel bent round, a basket under its handle, black wheels in their forks. The handle to -z. */
 function oldCart(k: Kit) {
   const q = { tint: [0.80, 0.79, 0.76] as RGB, lm: 4 }, y = 0.21, a = 0.3, m = "brushed";
@@ -175,7 +175,14 @@ function oldCart(k: Kit) {
   const rim = (Y: number, s: number): V3[] => [[-0.26 * s, Y, -0.51], [-0.25 * s, Y, -0.51 - 0.25 * s], [0.25 * s, Y, -0.51 - 0.25 * s], [0.26 * s, Y, -0.51]]; for (const [Y, s, r] of [[0.93, 1, 0.006], [0.88, 0.97, 0.003], [0.83, 0.94, 0.003], [0.775, 0.9, 0.005]]) k.tube("steel", rim(Y, s), r, 6, q); for (let i = 0; i < 17; i++) { const t = (i / 16) * 3, j = Math.min(2, Math.floor(t)), f = t - j, P0 = rim(0.93, 1), P1 = rim(0.775, 0.9), at2 = (p: V3[]): V3 => [p[j][0] + (p[j + 1][0] - p[j][0]) * f, p[j][1], p[j][2] + (p[j + 1][2] - p[j][2]) * f]; k.tube("steel", [at2(P0), at2(P1)], 0.003, 5, q); } for (let i = 0; i < 6; i++) k.tube("steel", [[-0.2 + i * 0.08, 0.775, -0.5], [-0.2 + i * 0.08, 0.775, -0.735]], 0.003, 5, q);
   k.box("gloss", 0.03, 0.66, -0.462, 0.17, 0.12, 0.006, { tint: hex("#efeade"), lm: 5, bevel: 0.002, skip: "" }); k.box("lacquer", 0.03, 0.735, -0.4585, 0.15, 0.022, 0.002, { tint: hex("#2f6f68"), lm: 2, skip: "" });
   // wheels: a tyre, a disc of steel, the fork
-  for (const [x, z] of [[-a, -0.4], [a, -0.4], [-a * 0.86, 0.42], [a * 0.86, 0.42]]) { k.lathe("steel", x, 0.17, z, [[0.0, 0], [0.034, 0], [0.034, 0.03], [0, 0.03]], 14, { ...q, lm: 2 }); for (const s of [-1, 1]) k.box(m, x + s * 0.026, 0.07, z, 0.006, 0.11, 0.05, { ...q, bevel: 0.002, skip: "" }); k.tube("rubber", [-1, -0.6, 0.6, 1].map((u): V3 => [x + u * 0.018, 0.082, z]), (t) => (t < 0.05 || t > 0.95 ? 0.072 : 0.082), 26, { tint: [0.011, 0.011, 0.012], lm: 3 }); k.tube(m, [[x - 0.0195, 0.082, z], [x + 0.0195, 0.082, z]], 0.032, 18, { ...q, lm: 2 }); k.tube("steel", [[x - 0.034, 0.082, z], [x + 0.034, 0.082, z]], 0.011, 8, { tint: [0.3, 0.3, 0.3], lm: 1 }); }
+  for (const [x, z] of [[-a, -0.4], [a, -0.4], [-a * 0.86, 0.42], [a * 0.86, 0.42]]) {
+    onTop(k, "round", x, 0, z, 0.134, 0.19, 0, 0.55);
+    onTop(k, "round", x - 0.082, 0, z + 0.04, 0.26, 0.196, 0.29, 0.34);
+    k.lathe("steel", x, 0.17, z, [[0.0, 0], [0.034, 0], [0.034, 0.03], [0, 0.03]], 14, { ...q, lm: 2 }); for (const s of [-1, 1]) k.box(m, x + s * 0.026, 0.07, z, 0.006, 0.11, 0.05, { ...q, bevel: 0.002, skip: "" });
+    // Close the sides of each tyre against the hub.
+    turned(k, "rubber", [x - 0.018, 0.082, z], [x + 0.018, 0.082, z], [[0.033, 0], [0.072, 0], [0.082, 0.2], [0.082, 0.8], [0.072, 1], [0.033, 1]], 16, { tint: [0.011, 0.011, 0.012], lm: 3 });
+    turned(k, m, [x - 0.0195, 0.082, z], [x + 0.0195, 0.082, z], [[0, 0], [0.034, 0], [0.034, 1], [0, 1]], 10, { ...q, lm: 2 });
+    k.tube("steel", [[x - 0.034, 0.082, z], [x + 0.034, 0.082, z]], 0.011, 8, { tint: [0.3, 0.3, 0.3], lm: 1 }); }
 }
 /** An old case of blue leather that has seen much: a lid with its seam, brown corners rubbed pale, a lock, a handle. */
 function oldCase(k: Kit, x: number, y: number, z: number, rot: number) { k.at(x, y, z, rot, () => { const w = 0.52, h = 0.56, NAVY: RGB = [0.022, 0.038, 0.085], BROWN: RGB = [0.16, 0.085, 0.04]; for (const [s, d] of [[-1, 0.13], [1, 0.115]]) soft(k, "lacquer", 0, 0, s * d * 0.51, w, h, d, { tint: NAVY, lm: 12, e: 0.16, ev: 0.16, seg: 34, rows: 12 }); k.box("brass", 0, 0.012, 0.002, w - 0.02, h - 0.022, 0.007, { tint: mul(BRASS, 0.6), lm: 4, bevel: 0.003, skip: "" });
@@ -218,11 +225,20 @@ function* lost(R: RoomSet): Generator<void, void> {
   }
   yield; for (const [i, x1] of [-5.7, -5.3, -4.55].entries()) basket(k, x1, 1.655, Z, 0.14 - (i % 2) * 0.02, 0.2); pot(k, -3.3, Z, 0.1, 0.16, STONE, { y: 1.655, saucer: false }); yield; yield* fernBit(k, -3.3, 1.8, Z, 0.3, 5); yield; soft(k, "tule", -2.5, 1.655, Z, 0.4, 0.03, 0.4, { tint: [1, 0.92, 0.75], lm: 6, e: 1, seg: 24, rows: 5 }); soft(k, "tule", -2.5, 1.66, Z, 0.2, 0.13, 0.2, { tint: [1, 0.92, 0.75], lm: 5, e: 1, seg: 20, rows: 8 }); k.box("glow", -4, 2.094, Z + 0.2, 4.0, 0.006, 0.014, { tint: [5, 3.8, 2.5], lm: 0.4, skip: "", noCast: true }); for (const x1 of [-5.2, -4, -2.8]) R.lamp([x1, 2.03, Z + 0.3], 5, [1, 0.78, 0.54]); R.solids.push([X0, Z - 0.3, X1, Z + 0.28]); R.tall.push([X0, Z - 0.3, X1, Z + 0.28, 2.15]);
 }
+// The polish loses the image of the post within a few hand spans of its foot.
+function belts(k: Kit, line: [number, number][], o: { belt?: RGB } = {}) {
+  for (const [x, z] of line) {
+    roundShade(k, x, 0, z, 0.185, 0.56);
+    onTop(k, "round", x, 0, z + 0.25, 0.132, 0.73, 0, 0.37);
+    onTop(k, "round", x, 0, z + 0.47, 0.28, 1.05, 0, 0.13);
+  }
+  return posts(k, line, o);
+}
 /** Customs: Agente Medina's lectern, her dog, two lanes and the board over them. */
 function* customs(R: RoomSet): Generator<void, void> {
   const k = R.k, lx = -1.15, lz = -6.45; k.at(lx, 0, lz, -P / 2, () => { k.box("oak", 0, 0.03, 0, 0.7, 0.92, 0.42, { tint: mul(OAK, 0.85), lm: 8, bevel: 0.01 }); k.box("lacquer", 0, 0, 0, 0.62, 0.03, 0.36, { tint: COAL, lm: 2 }); for (let i = 0; i < 6; i++) k.box("oak", -0.28 + i * 0.112, 0.05, 0.216, 0.066, 0.88, 0.02, { tint: mul(OAK, 0.95 + (i % 2) * 0.1), lm: 5, skip: "tbn", rot: true, off: [i, i] }); k.box("brass", 0, 0.8, 0.228, 0.7, 0.02, 0.012, { tint: BRASS, lm: 2, skip: "n" }); k.grid("marble", [[[-0.38, 0.97, 0.26], [0.38, 0.97, 0.26]], [[-0.38, 1.08, -0.24], [0.38, 1.08, -0.24]]], { tint: STONE, lm: 12 }); k.grid("marble", [[[-0.38, 0.945, 0.26], [0.38, 0.945, 0.26]], [[-0.38, 0.97, 0.26], [0.38, 0.97, 0.26]]], { tint: STONE, lm: 4 }); for (const s of [-1, 1]) k.poly("marble", [s * 0.38, 0, 0], [0, 0, 1], [0, 1, 0], [[-0.24, 0.94], [0.26, 0.94], [0.26, 0.97], [-0.24, 1.08]], [], { tint: STONE, lm: 4, flip: s < 0 }); k.box("oak", 0, 0.94, -0.228, 0.7, 0.13, 0.02, { tint: OAK, lm: 4, skip: "" }); k.grid("linen", [[[-0.1, 0.978, 0.24], [0.11, 0.978, 0.24]], [[-0.1, 1.04, -0.05], [0.11, 1.04, -0.05]]], { tint: WHITE, lm: 6 }); });
   yield; beagle(k, -1.15, -5.55, -P / 2); R.solids.push(...[-3.6, -2.0, -0.4].map((x) => { belts(k, [[x, 0.6], [x, 3.2]], { belt: x === -2 ? hex("#e0a92e") : TEAL }); return [x - 0.1, 0.5, x + 0.1, 3.3]; }));
-  yield; hang(R, -2, 4.5, 1.9, 0, 3.3, 1.0, lanes, (_, z) => vault(z) - 0.02, { px: 300, back: rear, cable: true });
+  yield; hang(R, -2, 4.14, 1.9, 0, 3.3, 1.0, lanes, (_, z) => vault(z) - 0.02, { px: 300, back: rear, cable: true });
 }
 /** "Aduana" over its two lanes, in the game's words. */
 const lanes: Draw = (g, w, h) => { g.fillStyle = "#0c3a30"; g.fillRect(0, 0, w, h); g.fillStyle = "#fbf6ea"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "ADUANA · CUSTOMS", w / 2, h * 0.19, w * 0.7, h * 0.24, SANS, "900"); (["#2f7f55|Nada que declarar|Nothing to declare", "#a8382c|Auto declaración|Self-declaration"]).forEach((t, i) => { const [c, a, b] = t.split("|"), x = w * (i ? 0.505 : 0.0), W = w * 0.495; g.fillStyle = c; g.fillRect(x, h * 0.37, W, h * 0.63); g.fillStyle = "#fffaf0"; fit(g, a, x + W / 2, h * 0.58, W * 0.88, h * 0.23, SANS, "800"); g.globalAlpha = 0.85; fit(g, b, x + W / 2, h * 0.82, W * 0.8, h * 0.15, SANS, "700"); g.globalAlpha = 1; }); };
@@ -367,14 +383,35 @@ function* stand(R: RoomSet): Generator<void, void> {
 // ---------------------------------------------------------------------------------------------- the middle
 /** Where the ways part: a ring of glazed tiles with agaves, the sign on two posts, a screen of slats behind it. */
 function* fork(R: RoomSet): Generator<void, void> {
-  const k = R.k, x = 1.75, z = 7.55, r = 1.08, h = 0.5, seg = 40, sx = 1.95; /* (to the right of the way in: from the door one reads "Aduana" beside it) */ R.solids.push([x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8]); const wall2 = (rad: number, y0: number, y1: number, inn = false) => [y0, y1].map((y) => { const p = Array.from({ length: seg + 1 }, (_, i): V3 => { const a = (inn ? 1 : -1) * (i / seg) * P * 2; return [x + Math.cos(a) * rad, y, z + Math.sin(a) * rad]; }); return p; });
-  yield; k.grid("rubber", wall2(r - 0.06, 0, 0.06), { tint: COAL, lm: 3 }); k.grid("zellige", wall2(r, 0.03, h - 0.05), { tint: hex("#3a8a86"), lm: 11 }); k.lathe("stone", x, h - 0.05, z, [[r, 0], [r + 0.045, 0.006], [r + 0.062, 0.028], [r + 0.058, 0.055], [r + 0.03, 0.074], [r - 0.12, 0.078], [r - 0.155, 0.066], [r - 0.17, 0.0]], seg, { tint: [1.02, 0.92, 0.79], lm: 9 }); k.lathe("stone", x, 0, z, [[r + 0.022, 0], [r + 0.022, 0.026], [r + 0.004, 0.036]], seg, { tint: [0.92, 0.83, 0.71], lm: 5 }); disc(k, "soil", x, h - 0.03, z, r - 0.15, { lm: 8, seg: 32, tint: [1.7, 1.05, 0.7] });
-  yield; aloe(k, x + 0.32, h - 0.05, z + 0.12, 0.92, 3, hex("#86a368")); yield; aloe(k, x - 0.48, h - 0.05, z - 0.12, 0.76, 5, hex("#7d9c60")); yield; yield* k.during({ pc: true }, (function* () { yield* fernBit(k, x - 0.24, h - 0.03, z + 0.56, 0.36, 3); yield; yield* fernBit(k, x - 0.74, h - 0.03, z + 0.2, 0.3, 6); yield; yield* fernBit(k, x + 0.2, h - 0.03, z - 0.62, 0.32, 9); })());
-  yield; const W = 3.6, H = 0.58, Y = 2.5, T = words("← Arrivals · Departures →").split("\n").map((t) => t.replace(/[←→]/g, "").split("·").map((q) => q.trim())), both: Draw = (g, w, hh) => { g.save(); g.beginPath(); g.rect(0, 0, w / 2, hh); g.clip(); way(`${T[0][0]}\n${T[1]?.[0] ?? ""}`, { arrow: "<", icon: "land" })(g, w / 2, hh); g.restore(); g.save(); g.translate(w / 2, 0); g.beginPath(); g.rect(0, 0, w / 2, hh); g.clip(); way(`${T[0][1]}\n${T[1]?.[1] ?? ""}`, { arrow: ">", icon: "plane", side: "r", bg: "#0f4a3c" })(g, w / 2, hh); g.restore(); };
-  yield; for (const s of [-1, 1]) k.tube("steel", [[sx + s * W * 0.4, Y + H, z], [sx + s * W * 0.4, vault(z) - 0.02, z]], 0.009, 6, { tint: BRONZE, lm: 1 }); k.box("lacquer", sx, Y - 0.02, z, W + 0.04, H + 0.04, 0.08, { tint: BRONZE, lm: 6, bevel: 0.008, skip: "" }); k.rect("pic", [sx - W / 2, Y, z + 0.0412], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, both, 260), tint: [1.15, 1.13, 1.1], lm: 13, noCast: true }); k.at(sx, Y, z, P, () => k.rect("pic", [-W / 2, 0, 0.0412], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, way("Salida\nExit", { arrow: "^", icon: ["taxi", "bus"] }), 200), lm: 9, noCast: true }));
+  const k = R.k, x = 1.75, z = 7.55, r = 1.08, h = 0.5, seg = 40, sx = 2.01, sz = 5.57; /* (to the right of the way in: from the door one reads "Aduana" beside it) */ R.solids.push([x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8]); const wall2 = (rad: number, y0: number, y1: number, inn = false) => [y0, y1].map((y) => { const p = Array.from({ length: seg + 1 }, (_, i): V3 => { const a = (inn ? 1 : -1) * (i / seg) * P * 2; return [x + Math.cos(a) * rad, y, z + Math.sin(a) * rad]; }); return p; });
+  yield; k.grid("rubber", wall2(r - 0.06, 0, 0.06), { tint: COAL, lm: 3 }); k.grid("zellige", wall2(r, 0.03, h - 0.05), { tint: hex("#3a8a86"), lm: 11 }); k.lathe("stone", x, h - 0.05, z, [[r, 0], [r + 0.045, 0.006], [r + 0.062, 0.028], [r + 0.058, 0.055], [r + 0.03, 0.074], [r - 0.12, 0.078], [r - 0.155, 0.066], [r - 0.17, 0.0]], seg, { tint: [1.02, 0.92, 0.79], lm: 9 }); k.lathe("stone", x, 0, z, [[r + 0.022, 0], [r + 0.022, 0.026], [r + 0.004, 0.036]], seg, { tint: [0.92, 0.83, 0.71], lm: 5 }); disc(k, "granito", x, h - 0.03, z, r - 0.15, { lm: 8, seg: 32, tint: [0.85, 0.68, 0.46] });
+  yield; roundShade(k, x + 0.32, h - 0.03, z + 0.05, 0.38, 0.72);
+  roundShade(k, x - 0.47, h - 0.03, z - 0.19, 0.23, 0.72);
+  aloe(k, x + 0.32, h - 0.05, z + 0.05, 1.01, 3, hex("#679279"));
+  yield; aloe(k, x - 0.47, h - 0.05, z - 0.19, 0.61, 5, hex("#a4b860"));
+  // Pale chips of limestone, with little rosettes taking root between them.
+  yield; const pick = rng(609);
+  for (let i = 0; i < 64; i++) {
+    const a = i * 2.4, d = Math.sqrt((i + pick()) / 64) * 0.86, l = 0.017 + pick() ** 2 * 0.051;
+    k.with({ pc: i % 2 !== 0 }, () => k.lathe("stone", x + d * Math.cos(a), h - 0.032, z + d * Math.sin(a), [[l, 0], [l * 0.72, l * 0.42], [0, l * 0.58]], 5, { tint: mul(STONE, 0.52 + pick() * 0.66), lm: 1.5 }));
+  }
+  for (const [dx, dz, size] of [[-0.44, 0.39, 0.28], [-0.12, -0.55, 0.23], [0.35, 0.58, 0.19], [-0.56, 0.57, 0.13]]) {
+    roundShade(k, x + dx, h - 0.03, z + dz, size * 0.65);
+    for (let i = 0; i < 16; i++) {
+      const t = i / 16, l = size * (1 - 0.62 * t), y = size * (0.25 + 0.61 * t), w = l * 0.24;
+      k.at(x + dx, h - 0.031, z + dz, i * 2.4 + dx * 23, () => k.grid("leafy2", [
+        [[-0.012, 0, 0], [0, 0, 0], [0.012, 0, 0]],
+        [[-w, y * 0.6, l * 0.6], [0, y * 0.48, l * 0.64], [w, y * 0.6, l * 0.6]],
+        [[-0.002, y, l], [0, y, l * 1.02], [0.002, y, l]]
+      ], { tint: mul(hex(dx < 0 ? "#8faca0" : "#b4bd59"), 0.63 + 0.7 * pick()), lm: 3, flip: true }));
+    }
+  }
+  yield; yield* k.during({ pc: true }, (function* () { yield* fernBit(k, x - 0.24, h - 0.03, z + 0.56, 0.36, 3); yield; yield* fernBit(k, x - 0.74, h - 0.03, z + 0.2, 0.3, 6); yield; yield* fernBit(k, x + 0.2, h - 0.03, z - 0.62, 0.32, 9); })());
+  yield; const W = 2.66, H = 0.46, Y = 2.39, T = words("← Arrivals · Departures →").split("\n").map((t) => t.replace(/[←→]/g, "").split("·").map((q) => q.trim())), both: Draw = (g, w, hh) => { g.save(); g.beginPath(); g.rect(0, 0, w / 2, hh); g.clip(); way(`${T[0][0]}\n${T[1]?.[0] ?? ""}`, { arrow: "<" })(g, w / 2, hh); g.restore(); g.save(); g.translate(w / 2, 0); g.beginPath(); g.rect(0, 0, w / 2, hh); g.clip(); way(`${T[0][1]}\n${T[1]?.[1] ?? ""}`, { arrow: ">", side: "r", bg: "#0f4a3c" })(g, w / 2, hh); g.restore(); };
+  yield; for (const s of [-1, 1]) k.tube("steel", [[sx + s * W * 0.4, Y + H, sz], [sx + s * W * 0.4, vault(sz) - 0.02, sz]], 0.009, 6, { tint: BRONZE, lm: 1 }); k.box("lacquer", sx, Y - 0.02, sz, W + 0.04, H + 0.04, 0.08, { tint: BRONZE, lm: 6, bevel: 0.008, skip: "" }); k.rect("pic", [sx - W / 2, Y, sz + 0.0412], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, both, 260), tint: [1.15, 1.13, 1.1], lm: 13, noCast: true }); k.at(sx, Y, sz, P, () => k.rect("pic", [-W / 2, 0, 0.0412], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, way("Salida\nExit", { arrow: "^", icon: ["taxi", "bus"] }), 200), lm: 9, noCast: true }));
   // the screen of slats between arrivals and departures, in a bed of plants
   yield; const X = 1, z0 = 0.02, z1 = 5.98, L = z1 - z0, zc = 3; for (const s of [-1, 1]) k.rect("zellige", s > 0 ? [X + 0.19, 0.06, z1] : [X - 0.19, 0.06, z0], [0, 0, -s * L], [0, 0.4, 0], { tint: hex("#3f9088"), lm: 8 }); for (const s of [-1, 1]) k.rect("zellige", s > 0 ? [X - 0.19, 0.06, z1] : [X + 0.19, 0.06, z0], [s * 0.38, 0, 0], [0, 0.4, 0], { tint: hex("#3f9088"), lm: 8 }); k.box("rubber", X, 0, zc, 0.3, 0.06, L - 0.08, { tint: COAL, lm: 2, skip: "tb" }); for (const s of [-1, 1]) { k.box("marble", X + s * 0.17, 0.46, zc, 0.07, 0.045, L + 0.06, { tint: STONE, lm: 5, bevel: 0.006, skip: "" }); k.box("marble", X, 0.46, zc + s * (L / 2 - 0.005), 0.4, 0.045, 0.07, { tint: STONE, lm: 4, skip: "" }); } k.rect("soil", [X - 0.15, 0.455, z1 - 0.03], [0.3, 0, 0], [0, 0, -L + 0.06], { lm: 6 });
-  yield; const r2 = rng(12); for (let i = 0; i < 34; i++) k.box("oak", X, 0.44, z0 + 0.12 + (i * (L - 0.24)) / 33, 0.055, 1.14, 0.034, { tint: mul(OAK, 0.88 + r2() * 0.2), lm: 5, skip: "b", rot: true, off: [r2() * 4, r2() * 4] }); k.box("steel", X, 0.9, zc, 0.02, 0.03, L - 0.2, { tint: BRONZE, lm: 2, skip: "" }); k.box("oak", X, 1.57, zc, 0.13, 0.035, L - 0.12, { tint: OAK, lm: 7, bevel: 0.008, skip: "" }); for (let i = 0; i < 12; i++) k.with({ pc: i % 2 === 1 }, () => { const Z = z0 + 0.3 + i * 0.49, s = i % 2 ? 1 : -1; if (i % 3 === 0) fern(k, X + s * 0.1, 0.48, Z, 0.3, i + 20); else snake(k, X + s * 0.09, 0.45, Z, 0.55 + (i % 4) * 0.1, i + 31); });
+  yield; const r2 = rng(12); for (let i = 0; i < 34; i++) k.box("oak", X, 0.44, z0 + 0.12 + (i * (L - 0.24)) / 33, 0.055, 1.14, 0.034, { tint: mul(OAK, 0.88 + r2() * 0.2), lm: 5, skip: "b", rot: true, off: [r2() * 4, r2() * 4] }); k.box("steel", X, 0.9, zc, 0.02, 0.03, L - 0.2, { tint: BRONZE, lm: 2, skip: "" }); k.box("oak", X, 1.57, zc, 0.13, 0.035, L - 0.12, { tint: OAK, lm: 7, bevel: 0.008, skip: "" }); for (let i = 0; i < 12; i++) k.with({ pc: i % 2 === 1 || i === 2 || i === 6 }, () => { const Z = z0 + 0.3 + i * 0.49, s = i % 2 ? 1 : -1; if (i % 3 === 0) fern(k, X + s * 0.1, 0.48, Z, 0.3, i + 20); else snake(k, X + s * 0.09, 0.45, Z, 0.55 + (i % 4) * 0.1, i + 31); });
 }
 /** A long bed of palms between two benches. */
 function* planter(R: RoomSet, x: number, z: number, seed: number): Generator<void, void> {
