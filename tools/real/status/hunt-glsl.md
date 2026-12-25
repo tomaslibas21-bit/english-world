@@ -32,7 +32,9 @@ no new light
   width (`life/air-lamps.ts`), and an empty tree cell in a reflection cannot give two
   equal heights (`town/glass.ts`). For nonempty intervals 518 original pairs plus 256
   narrow intervals, 1,281 inputs across and beyond each, gave 991,494 identical float32
-  results. `node tools/real/check_glsl.mjs` now checks 2,147 literal intervals, zero bad.
+  results. On the base, `node tools/real/check_glsl.mjs` flags 518 falling literal
+  intervals and 13 lines of suspect Gaussian powers. Now 2,147 literal intervals,
+  2,750,307 matches, zero flags.
   Updated the matching expressions in both startup lists. Compared with the base,
   none of their 1,043 program pairs has more text.
   Some standalone shaders outside the startup lists cost one or two extra characters
@@ -201,13 +203,21 @@ no new light
   pages. Kept the shared water in both. The initial town runs used Chromium's
   actual compiler. For broad sweeps `--offline` saves both original shaderSource
   arguments at link time and gives the software driver tiny stand-ins. The full
-  texts go to glslang. The hook suppresses draws and no pixel claims rely on it.
+  texts go to glslang. For an independent check I also supplied all 3,200 full
+  pairs to a fresh Chromium WebGL2 context and queried LINK_STATUS and the
+  program and shader logs. All linked with empty logs. The capture hook suppresses
+  draws and no pixel claims rely on it.
   Numbers and source comparisons above are the picture checks.
+- Extended the capture with `people` for both learners, their swim materials, Rigo,
+  surfers, boards and everyone in the shared `cast/people.ts` list under room light
+  and sun. For `drive`, used three's compile step on `drive/{marks,effects}.ts`
+  to include the taxi lane, bay, tyre spray, traces and foam even when hidden.
+  Each of the four driving checks emitted 11 pairs.
 - To repeat, use the matching GAME_PORT and change es/phone for each edition and
   tier. The second command should report the reserved eye names until fixed.
 
 ```sh
-CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/glsl.mjs /tmp/glsl es phone town inside games out tables extras --offline
+CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/glsl.mjs /tmp/glsl es phone town inside games out tables extras people drive --offline
 python3 tools/real/glsl_limits.py /tmp/glsl public/real/shaders*.bin
 node tools/real/check_glsl.mjs
 ```

@@ -1,5 +1,5 @@
 // Save each shaderSource pair once at linkProgram. Use --offline with glsl_limits.py to compile the texts separately.
-// CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/glsl.mjs DIR es phone town inside games out tables extras --offline (also en, pc)
+// CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/glsl.mjs DIR es phone town inside games out tables extras people drive --offline (also en, pc)
 import { open } from "./browser.mjs";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
@@ -116,6 +116,53 @@ async function samples() {
       if (!parts.includes("games")) break;
     }
   }
+  if (parts.includes("people")) {
+    await load("studio");
+    await go(async () => {
+      for (const who of ["woman", "man", "rigo"]) {
+        await S.put(who);
+        S.shot({ w: 240, h: 270, dist: .8 });
+        if (who === "rigo") continue;
+        await S.put({ who, swim: 1, under: true });
+        S.shot({ w: 240, h: 270, dist: 3 });
+      }
+    });
+    await save("studio");
+    await load("surfer");
+    await go(async () => {
+      for (const [who, board] of [["man", "long"], ["woman", "short"], ["coach", "coach"], ["man", "sup"]]) {
+        await S.put({ who, board });
+        S.shot({ w: 240, h: 270 });
+      }
+    });
+    await save("surfer");
+    await load("cast");
+    const ids = await go(async () => Object.keys((await import("/src/game/real/cast/people.ts")).PEOPLE));
+    // Reload between groups since this page keeps every high-detail figure it has used.
+    for (let i = 0; i < ids.length; i += 12) {
+      if (i) await load("cast");
+      await page.evaluate(async ids => {
+        for (const id of ids) {
+          await S.put(id);
+          for (const light of ["sun", "room"]) await S.shot({ w: 240, h: 270, dist: .7, light });
+        }
+      }, ids.slice(i, i + 12));
+      await save("cast" + i);
+    }
+  }
+  if (parts.includes("drive")) {
+    // At rest the taxi lane and most wheel effects are hidden. Ask three to prepare
+    // their real materials without starting a fare. Only the constructors are needed.
+    await load("life");
+    await page.evaluate(async tier => {
+      const { Marks } = await import("/src/game/real/drive/marks.ts");
+      const { Effects } = await import("/src/game/real/drive/effects.ts");
+      const signs = new Marks({}), fx = new Effects({ tier, time: { value: 0 } }, {});
+      fx.group.add(signs.band, new S.THREE.Mesh(new S.THREE.PlaneGeometry(), signs.bay));
+      S.renderer.compile(fx.group, S.cam, S.scene);
+    }, tier);
+    await save("drive");
+  }
   if (parts.includes("extras")) for (const id of ["cars", "life", "wheels", "riders"]) {
     await load(id);
     await page.evaluate(async ([id, who]) => {
@@ -154,7 +201,7 @@ async function samples() {
   }
 }
 try {
-  const sample = parts.some(x => ["inside", "games", "out", "tables", "extras"].includes(x));
+  const sample = parts.some(x => ["inside", "games", "out", "tables", "extras", "people", "drive"].includes(x));
   if (sample) await samples();
   if (!sample || parts.includes("town")) await town();
 } finally { await close(); }
