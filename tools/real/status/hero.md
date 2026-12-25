@@ -148,7 +148,7 @@ Open, looks
 - Her hair on the far side is too dark where the sun touches it (bright strands 40 30 25, target 63 49 40), the crown a little, too (71 48 37, target 88 66 56). From the plan are missing: 20 to 30 loose strands at the outline, short hairs across the parting (it is a clear line).
 - Lower lip in the shade 127 62 49, target 153 79 89. A faint grid at the edge of the shade on the chest.
 - The hair of the swimmers (`hero-swim.ts`) doesn't get the clouds' shade yet: the same `ownShade0` as in `hero.ts` would do it, but nobody has looked at it.
-- Not seen since 1:26: both of them in the running game (without a graphics card it needs more memory than this machine has free). Seen on the pages: standing, running, turning, car, talk, café, pool with the hair of 2:02; standing and running with that of 2:52.
+- Not seen since 1:26: both of them in the running game (without a graphics card it needs more memory than this machine has free). Seen on the pages: the hair of 2:02 standing, running, turning, in the car, in a talk, in the café and in the pool; that of 2:52 the same but for the pool (phones: standing only).
 
 Open, movement
 - Hands: 0.7 to 0.9 cm in his thighs for a moment while he brakes (his thighs come up as the arms come down); her hands 1 cm in the waistband
