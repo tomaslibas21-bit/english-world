@@ -121,3 +121,7 @@ On phones his skin lies deeper under the shirt on top of the shoulders (`hero.ts
 - Seen on both tiers, from above, at the shot, and the room from the door. Colours and a pose only: no new light.
 - 2:38: the lighter cloth is there only while a game is on (`FELT` in `games/marks.ts`): with the room's more open lens it looked like mint from the door for three minutes on the branch.
 Open: behind the break is the street, not the bar (the table's own direction); Don Memo's shirt and hair are lighter than on the photograph (his look belongs to the chat about the people one talks to).
+
+## Billiards, 25 Dec 3:30 (review 29 C)
+Whoever needs the rest fetches it as they set off and carries it upright in the left hand (`fetch`), bends down with it, its head goes ahead over the rail like the cue's tip and is set down on the cloth: whole all the time (before, it came up through the table). They put it away as they leave for their waiting place. The cue swings with the arm as the learner walks. Don Memo shifts his weight every 4 to 9 seconds (`shift`), whoever waits chalks the cue now and then.
+To look at it: `games.mjs OUT billiards --phone`, `["balls","0,0.1,-0.35;…"]`, `["aim","180"]` (the ball is out of reach there).
