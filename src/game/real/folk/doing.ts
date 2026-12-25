@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { HAND, HEAD, LOW, NECK, PEL, Puppet, Q4, S1, S2, S3, SIDE, UP, V3, clamp, drift, frame, mix, near, puppetOf, ss, turn, type Paw, type Q, type V } from "../cars/puppet";
 import { Girth, type Figure, type N3 } from "./shape";
 import { thing, type Thing } from "./things";
+import { drawList, lists } from "../cast/coarse";
+import { THRIFT } from "../thrift";
 
 export type Doing = "drink" | "eat" | "read" | "write" | "type" | "phone" | "call" | "talk" | "listen" | "rest" | "round" | "menu" | "paper" | "photo" | "tray" | "bag" | "basket" | "flowers" | "parcel" | "order" | "wipe" | "sweep" | "stir" | "chop" | "cue" | "case" | "bars" | "rail" | "look" | "taco" | "pay" | "rally" | "free";
 /** What is particular about it. `desk`: the table or counter before them: how high, and how far its edge is from their middle; `at`: what they are busy with stands there already (a place in the room); `grips`: the bars they hold;
@@ -26,6 +28,8 @@ const wave = (t: number, T: number, a: number, b: number, c: number, d: number) 
 const SEAT = 0.032, GIVES = 0.0005, SOFT = -0.008;
 /** the arms of chairs as bent lines, the left one: beside and ahead of the hips, from the floor up */
 const CHAIRS = { cane: [[0.205, 0.840, -0.20], [0.240, 0.800, -0.13], [0.250, 0.760, -0.04], [0.249, 0.740, 0.05], [0.236, 0.715, 0.12], [0.205, 0.600, 0.18]], rattan: [[0.395, 0.660, -0.22], [0.398, 0.562, -0.02], [0.392, 0.562, 0.14]], low: [[0.300, 0.600, -0.20], [0.300, 0.600, 0.20]] } as const;
+/** What somebody holds, eight metres off and more, without what is less than four millimetres off (phones). */
+function lessAfar(m: THREE.Mesh) { const g = m.geometry, u = g.userData as { lists?: unknown; plain?: boolean }; if (!u.lists && !u.plain) { if (g.index?.array.length && g.getAttribute("position").array.length) lists(g, 0.004); u.plain = !u.lists; } if (u.lists) m.onBeforeRender = (_r, _s, cam) => { const a = m.matrixWorld.elements, b = cam.matrixWorld.elements; drawList(g, (a[12] - b[12]) ** 2 + (a[13] - b[13]) ** 2 + (a[14] - b[14]) ** 2 > 64 ? 1 : 0); }; }
 export class Life {
   readonly p: Puppet; readonly girth: Girth; private paw: [Paw, Paw]; private hold: (Hold & { k: number })[]; private run: (t: number, dt: number) => void = () => {}; things: Held[] = []; /** where they look (their own room), and how much that counts */ look: V | null = null; /** whom they talk with just now: before all else */ heed: V | null = null; private see = V3(); /** how far they bend forward and turn to somebody */ bend = 0; twist = 0; private far = 0; private swing = [0, 0]; private first = [true, true]; private off = [0, 0]; private yaw = 0; private pitch = 0; readonly sits: boolean; /** hands that go with the recording */ private free = [true, true]; private desk: { y: number; z: number } | null; /** 0 to 1: how much of a talk they lead just now */ voice = 0; private beat = 0; /** seconds, the same for all */ clock = 0; /** eyes: to their left, up; lids; the lower jaw */ eyes = { x: 0, y: 0 }; lid = 0; jaw = 0; private wink = { t: 2, u: 0 }; private chew = 0; short = 0; private base: Q[] = []; private hip = V3(); private inv = Q4(); private s: 0 | 1; private o: 0 | 1; private sd: number; private od: number; nod = 0; tilt = 0; /** what somebody sees when nothing else is looked at */ private idle = V3(); readonly walks: boolean; private T = 0; pal: { x: number; z: number; y: number } | null = null; private rail: V[] | null = null; /** how far the trunk sits ahead of where one usually does (before a high backrest) */ private fwd = 0; private on: number[][]; private floor: number[][] = []; private arms: Place["arms"] | null;
   constructor(readonly f: Fig, parents: number[], girth: Uint8Array, readonly b: Busy, readonly o_: { seat?: number; exact?: boolean; size: number; seed: number; walks: boolean; m: THREE.Material; x: number; z: number; rot: number; place?: Place }) {
@@ -79,7 +83,7 @@ export class Life {
   /** a hand in the air: where its middle is, which way it points, which way the palm looks */
   air(s: number, a: V, F: V, N: V, D: number[][] = EASY): Hold { const w = this.paw[s], q = w.turn(F.clone().normalize(), N, Q4()); return { w: a.clone().addScaledVector(va.copy(F).normalize(), -w.deep * 0.8), q, D }; }
   // ================================================================ things and hands
-  have(t: Thing, tint = this.b.tint, spin = 0): Held { const m = new THREE.Mesh(thing(t, tint), this.o_.m); m.matrixAutoUpdate = false; m.name = "held"; m.receiveShadow = true; m.frustumCulled = false; const h = { at: V3(), q: Q4(), m, spin }; this.things.push(h); return h; }
+  have(t: Thing, tint = this.b.tint, spin = 0): Held { const m = new THREE.Mesh(thing(t, tint), this.o_.m); m.matrixAutoUpdate = false; m.name = "held"; m.receiveShadow = true; m.frustumCulled = false; if (THRIFT.phone) lessAfar(m); const h = { at: V3(), q: Q4(), m, spin }; this.things.push(h); return h; }
   /** the hand is where the thing it holds is */
   private take(s: number, o: { at: V; q: Q }, h: Hold, k = 1) { const g = this.hold[s]; g.w.copy(h.w).applyQuaternion(o.q).add(o.at); g.q.multiplyQuaternions(o.q, h.q); g.D = h.D; g.k = k; this.free[s] = k <= 0; if (k >= 1) this.held[s] = o; }
   /** what each hand holds in this moment */ private held: ({ at: V; q: Q } | null)[] = [null, null];

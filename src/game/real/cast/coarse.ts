@@ -49,5 +49,5 @@ export class Lists {
   private k = 0; constructor(private l: THREE.BufferGeometry[]) {}
   far(m: number) { const k = m > (this.k > 1 ? 7.5 : 8) ? 2 : m > (this.k ? 3.7 : 4) ? 1 : 0; if (k !== this.k) { this.k = k; for (const g of this.l) drawList(g, k); } }
   /** (their lists have just come: the full one is drawn) */ fresh() { this.k = 0; for (const g of this.l) drawList(g, 0); }
-  shade(draw: () => void) { if (!this.k) for (const g of this.l) drawList(g, 1); draw(); if (!this.k) for (const g of this.l) drawList(g, 0); }
+  shade(draw: () => void, /** which list */ q = 1) { if (!this.k) for (const g of this.l) drawList(g, q); draw(); if (!this.k) for (const g of this.l) drawList(g, 0); }
 }

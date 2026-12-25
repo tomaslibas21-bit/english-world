@@ -49,7 +49,7 @@ function choose(o: THREE.Mesh, S: Squares, cam: THREE.Camera, full: boolean, /**
 /** This mesh draws only what is wanted of its squares from now on. */
 export function squared(o: THREE.Mesh, S: Squares) {
   const see = o.onBeforeRender, shade = o.onBeforeShadow, go = (r: THREE.WebGLRenderer, cam: THREE.Camera, full: boolean, shade = false) => { const gl = r.getContext() as WebGL2RenderingContext; if (!ready.has(gl)) teach(gl); choose(o, S, cam, full, shade); };
-  o.onBeforeRender = function (r, s, c, ...a) { see.call(this, r, s, c, ...a); go(r as THREE.WebGLRenderer, c, WHOLE.on); };
+  o.onBeforeRender = function (r, s, c, ...a) { see.call(this, r, s, c, ...a); go(r as THREE.WebGLRenderer, c, WHOLE.on, WHOLE.on && (c as THREE.OrthographicCamera).isOrthographicCamera && !!S.steps.length); }; /* (the whole town's shade in one picture, once or twice in a game: a point of it is 15 cm wide) */
   /* (glass is drawn twice, its back first: so it is over only now) */ const late = o.onAfterRender, dusk = o.onAfterShadow; o.onAfterRender = function (...a) { n = 0; late.apply(this, a); }; o.onAfterShadow = function (...a) { n = 0; dusk.apply(this, a); };
   o.onBeforeShadow = function (r, s, c, l, ...a) { shade.call(this, r, s, c, l, ...a); go(r as THREE.WebGLRenderer, l, WHOLE.on, WHOLE.shade && !!S.steps.length && !WHOLE.on); };
 }

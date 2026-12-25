@@ -96,7 +96,7 @@ export const SKETCH = [[24, 0.012, 0.01], [60, 0.036, 0.03]] as const;
 /** The same for fruit, handles and other small things: they go out at 30 m anyway, so theirs begins nearer. */
 export const SKETCH_FINE = [[9, 0.013, 0.0105]] as const;
 /** The same for small things on phones (their full list is without what is less than half a centimetre off already). */
-const FINER = [[16, 0.01, 0.0075], [24, 0.014, 0.011]] as const;
+const FINER = [[10, 0.01, 0.009], [20, 0.016, 0.013]] as const;
 
 /** A piece of cloth cut into smaller fields (flat between its old points, so its light stays right), each point with the way it moves: which way and how freely (`d`), how far,
  *  how long the cloth is and its beat (`k`), read by materials.ts `SWAY`. */
