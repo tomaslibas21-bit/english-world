@@ -41,6 +41,8 @@ On a wall of 0.45 m, at 60 places and moments each: the foot that lands stands 1
 **7. Brushing past something while the key is held** (3:27): it was not the kerb. Run through the real town without a browser (`runs.ts`, 200 runs straight on), she slows down now and then because the game holds her before a wall, a chair, a post (`feet.stopped`), and for that moment the figure was told to brake to a stand (12 of 69 times she began a stop and set off again).
 Now the figure is told so only when it has been held for 0.16 s and is slow already (`Pace.now` in play.ts), and the run's posture fades over 0.2 s instead of at once: 0 of 104. A kerb of 0.14 m alone never began a stop (`wall.ts kerb`, 240 runs).
 
+**8. Standing** (3:30): with one foot on a kerb they set that foot down again every quarter of a second, for ever (older than tonight): the hips stood between the two heights and the lower foot "could not be reached". Now the hips come down until it stands, and it stays: 0 steps in 144 stops beside a kerb (before 940), a foot moves at most 1.3 cm. The chest breathes 1.7 times as deep (after a run it did already so, up to 2.5 degrees). Check: `stands.ts`.
+
 **Open**
 - Not seen by me in the running game after 2:00 (its browser needs more memory than the shared machine had); the film of 1:41 was made before steps 1 to 5 above were done again.
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
