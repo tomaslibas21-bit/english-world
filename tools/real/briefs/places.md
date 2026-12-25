@@ -63,7 +63,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room airport | `room-airport.jpg` | review-14 | 8.5 | 7 | | patches of sun whole where the photograph's are broken by the roof's slats; the painted palms at the left smaller and flatter |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.5 | 5 |  | water beside the road clear and green with stones in it now; the walls' ledges are only drawn, the photograph's stand out by half a metre (new shape and light); boulders less round and mossy; the hall of roots is close under the phones' limit (512,000) |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
-| town church, from the air | `town-church.jpg` | town-4 | 8.4 | 6 |  | hills and horizon paler than theirs; the dome shows only its top from this side; a palm stands before the camera |
+| town church, from the air | `town-church.jpg` | town-4 | 8.4 | 6 | 04:13 | hills and horizon paler than theirs; the dome shows only its top from this side; a palm stands before the camera |
 | room market | `room-market.jpg` | review-14 | 8.5 | 7 |  | heaps of fruit, pineapples with eyes and crowns, full shelves, paint worn off the stall, trees in the back windows; the tiles of the floor a little cleaner than theirs; the shelf stands rather dark; Licha's head is a grey cap from afar |
 | town square | `town-square.jpg` | town-4 | 8.5 | 6 |  | the tree before the police paler than theirs; the awning's front edge grey where theirs is white |
 | flight |  | cenote, first-minutes | 8.6 | 5 |  | clouds at one height all round; the pale front of El Muelle stands as a hard block in the water |
