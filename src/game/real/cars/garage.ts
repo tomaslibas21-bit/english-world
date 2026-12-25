@@ -12,7 +12,7 @@ import type { V3 } from "../kit";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
 import { readCar, type CarInfo, type CarShape, type Level } from "./pack";
-import { DENTS, KIND_NAMES, glassMaterial, newLook, solidMaterial, type ModelLook, type Shared } from "./paint";
+import { BULBS, DENTS, KIND_NAMES, glassMaterial, newLook, solidMaterial, type ModelLook, type Shared } from "./paint";
 import { onePlate, pictures } from "./pictures";
 import { furnish, letter } from "./things";
 import type { Garage, Going, RealCar } from "./types";
@@ -56,7 +56,14 @@ export function underShade(z = 0.62, x = 0.83): THREE.Texture {
 }
 /** where the tyre begins and what kind of wheel it is, from its shape */
 const rimOf = (S: CarShape): THREE.Vector2 => { const g = S.levels[0].wheel?.solid; if (!g) return new THREE.Vector2(0.18, 0); const p = g.getAttribute("position"), k = g.getAttribute("aCar"), of = (n: string) => KIND_NAMES.indexOf(n), tyre = of("tyre"), white = of("white"), cast = of("alloy"); let r = 9, w = 0, a = 0, far = 0; for (let i = 0; i < p.count; i++) { const q = Math.hypot(p.getY(i), p.getZ(i)), c = k.getX(i); if (c === tyre) r = Math.min(r, q); if (c === white) w = 1; if (c === cast) { a++; far = Math.max(far, q); } } r -= 0.004; return new THREE.Vector2(r, w ? 1 : a && far > r * 0.985 ? 2 : 0); };
-export const modelLook = (S: CarShape, I: CarInfo = S.info): ModelLook => ({ uHang: { value: new THREE.Vector3(I.mirror[0], I.mirror[1] - 0.03, I.mirror[2] - 0.02) }, uRim: { value: rimOf(S) }, uAxle: { value: new THREE.Vector4(I.stands.front, I.stands.back, I.size[1], I.stands.r) }, uBand: { value: new THREE.Vector4(...(I.band ?? [9, 9, 0, 0])) }, uWipe: { value: new THREE.Vector4(...(I.wipe ?? [99, 0, 0, 1])) } });
+/** where the bulbs in front are and how wide their bowls: found in the near shape */
+const bulbsOf = (S: CarShape): THREE.Vector4[] => {
+  const L: { x: number; y: number; n: number; r: number }[] = [], g = S.levels[0].body?.solid; if (g) { const p = g.getAttribute("position"), k = g.getAttribute("aCar"), of = (n: string) => KIND_NAMES.indexOf(n), bulb = of("bulb"), cup = of("mirror"), box = of("reflector"), near = (x: number, y: number) => L.reduce<{ d: number; l: (typeof L)[0] | null }>((a, l) => { const d = Math.hypot(l.x / l.n - x, l.y / l.n - y); return d < a.d ? { d, l } : a; }, { d: 1e9, l: null });
+    for (let i = 0; i < p.count; i++) if (k.getX(i) === bulb && p.getX(i) > 0 && p.getZ(i) > 1) { const q = near(p.getX(i), p.getY(i)); if (q.l && q.d < 0.05) { q.l.x += p.getX(i); q.l.y += p.getY(i); q.l.n++; } else L.push({ x: p.getX(i), y: p.getY(i), n: 1, r: 0 }); }
+    const top = Math.max(...L.map((l) => l.y / l.n)); for (let i = 0; i < p.count; i++) { const c = k.getX(i); if (p.getX(i) <= 0 || p.getZ(i) < 1 || (c !== cup && c !== box)) continue; const q = near(p.getX(i), p.getY(i)); if (q.l && q.d < 0.12 && (c === cup || q.l.y / q.l.n < top - 0.1)) q.l.r = Math.max(q.l.r, q.d); } L.sort((a, b) => b.y / b.n - a.y / a.n); return Array.from({ length: BULBS }, (_, i) => { const l = L[i]; return l ? new THREE.Vector4(l.x / l.n, l.y / l.n, l.r || 0.04, l.y / l.n < top - 0.1 ? 0.6 : 1) : new THREE.Vector4(); }); }
+  return Array.from({ length: BULBS }, () => new THREE.Vector4());
+};
+export const modelLook = (S: CarShape, I: CarInfo = S.info): ModelLook => ({ uBulbs: { value: bulbsOf(S) }, uHang: { value: new THREE.Vector3(I.mirror[0], I.mirror[1] - 0.03, I.mirror[2] - 0.02) }, uRim: { value: rimOf(S) }, uAxle: { value: new THREE.Vector4(I.stands.front, I.stands.back, I.size[1], I.stands.r) }, uBand: { value: new THREE.Vector4(...(I.band ?? [9, 9, 0, 0])) }, uWipe: { value: new THREE.Vector4(...(I.wipe ?? [99, 0, 0, 1])) } });
 const hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); hidden.name = "car-shadow";
 /** a car's own number (0 to 1) that makes a taxi number 027: Don Rigo's */
 const RIGO = 24.5 / 180 / 57.31;
