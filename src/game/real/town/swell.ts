@@ -41,3 +41,9 @@ export const SWELL = `${PHASE}
     float chop = .045 * sin(p.x * .31 + p.y * .53 - t * 2.1 + sin(p.y * .07) * 2.) * smoothstep(71., 84., -p.y);
     return tide + surge + .07 * w * smoothstep(70.5, 76., -p.y) + high(p, t) * (tip - .12) + chop;
   }`;
+
+// The two arms of a boat's wake, and the churn between them.
+export const WAKE = `
+  uniform vec4 uHull, uHullB; /* a boat: x, z, sine and cosine of its heading; speed (0: none), half its length, how its way bends, half its width */
+  float hullAt(vec2 p){ if (uHullB.x < .2) return 0.; vec2 e = p - uHull.xy; if (dot(e, e) > 900.) return 0.; float al = dot(e, uHull.zw), ac = dot(e, vec2(uHull.w, -uHull.z)), b = uHullB.y - al, k = min(1., uHullB.x / 7.); if (b < -.6) return 0.; ac += .5 * uHullB.z * al * al * step(al, 0.); float a = abs(ac), v = uHullB.w * .75 + .36 * max(b, 0.), w = .28 + .045 * max(b, 0.), g = (a - v) / w, in1 = smoothstep(-.6, .9, b);
+    float y = .30 * k * exp(-g * g) * exp(-max(b, 0.) / 10.) * in1, g2 = (a - v * .62) / (w * 1.2); y -= .13 * k * exp(-g2 * g2) * exp(-max(b, 0.) / 12.) * in1; float st = b - uHullB.y * 2.; if (st > 0.) y += k * exp(-a * a / (.5 + st * .16)) * exp(-st / 9.) * (.20 * sin(st * 1.25 - 1.1) - .05); return y; }`;

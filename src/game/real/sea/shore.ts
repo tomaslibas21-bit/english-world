@@ -1,9 +1,8 @@
-// The bay for whoever goes into it or out on it, in the realistic look: near the beach the sea becomes the finer sheet the
-// surf lesson uses (surf/water.ts), which keeps foam, takes a boat's waves and can be looked at from below; the learner wades,
+// The town and the swimmer share their water. By the shore we draw it with more points and keep
+// the churn from hands, feet and boats on it. The learner wades,
 // swims, dives and sits at the tiller (crew.ts); the boats go where the game's go (boats.ts). It only reads the game:
 // cinematic.ts asks it every frame whether it has a say in how the learner and the camera are.
-import { drawList } from "../cast/coarse";
-import { PACE } from "../pace";
+import { WIND_TIME } from "../wind";
 import * as THREE from "three";
 import { SEA_LEVEL } from "../../water";
 import type { Hero } from "../hero";
@@ -17,7 +16,6 @@ import { Afloat } from "./afloat";
 import { Boats, SEATS, type Boat } from "./boats";
 import { makeSeafarer, type Seafarer } from "./crew";
 import { bedY, DEEP, MURK, Under } from "./under";
-import { FAR_OFF, glance } from "../glance";
 import { Wet, soak } from "./wet";
 export { soak };
 
@@ -50,54 +48,103 @@ export interface ShoreHost { renderer: THREE.WebGLRenderer; scene: THREE.Scene; 
 /** What takes longest of the bay, beforehand and by itself. */
 export async function ready(tier: Tier) { profileFor(tier); await new Promise((ok) => setTimeout(ok, 0)); }
 export class Shore {
-  readonly water: SurfWater; private spray: Spray; private who: Seafarer; private under: Under; private cube: THREE.WebGLCubeRenderTarget; private looked = false; on = false; /** the camera is under the water now */ below = false; /** they are in or on the water: the learner and the camera are this one's */ busy = false;
-  private fog: THREE.FogExp2; private air: { color: THREE.Color; density: number }; private was = new V3(1e6, 0, 0); private lastV = 0; private lastH = 0; private lastY = 0; private side = 0; private ahead = 0; private bend = 0; private aboard = 0; private a = new V3(); private b = new V3(); private c = new V3(); private at = new V3(); private look = new V3(); private camP = new V3(); private ready = false; private acc = 0; private breath = 1; private step = 0; private wasSwim = 0; private dive = 0; private down = 0; private wasFoot = -1; private wasMouth = 0; private since = 0; private hidden: THREE.Object3D[] = []; private afar: THREE.Object3D[] = []; private bob = 0; private fov = 52;
+  readonly water: SurfWater; private spray: Spray; private who: Seafarer; private under: Under; private cube: THREE.WebGLCubeRenderTarget; on = false; /** the camera is under the water now */ below = false; /** they are in or on the water: the learner and the camera are this one's */ busy = false;
+  private fog: THREE.FogExp2; private air: { color: THREE.Color; density: number }; private was = new V3(1e6, 0, 0); private lastV = 0; private lastH = 0; private lastY = 0; private side = 0; private ahead = 0; private bend = 0; private aboard = 0; private a = new V3(); private b = new V3(); private c = new V3(); private at = new V3(); private look = new V3(); private camP = new V3(); private ready = false; private acc = 0; private breath = 1; private step = 0; private wasSwim = 0; private dive = 0; private down = 0; private heights = [-1, -1, -1, -1]; private wasMouth = 0; private since = 0; private hidden: THREE.Object3D[] = []; private afar: THREE.Object3D[] = []; private bob = 0; private fov = 52;
   private wet: Wet; private helm = { frame: new THREE.Object3D(), seat: new V3(), floor: 0, grip: new V3(), along: new V3(), rail: new V3(), steer: 0, side: 0, ahead: 0, bump: 0, speed: 0 };
   constructor(readonly T: ShoreHost) {
     HERE.shore = this;
     const pc = T.tier === "pc"; this.fog = T.scene.fog as THREE.FogExp2; this.air = { color: this.fog.color.clone(), density: this.fog.density }; this.cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    this.water = makeSurfWater(T.renderer, T.tier, { value: this.cube.texture }, this.fog); this.water.free = true; this.spray = makeSpray(T.tier, this.water); this.who = makeSeafarer(T.hero); T.group.traverse((o) => { if (o.name === "real-seafloor" || o.name === "real-deep") this.hidden.push(o); if (o.name === "real-offing" || o.name === "real-far") this.afar.push(o); /* (sails, the ferry, the far coast: they would shine through the water) */ }); this.wet = T.wet ?? new Wet(T.hero.root, [], this.water.uniforms.uSunC.value as THREE.Vector3); this.wet.floor(this.hidden); this.under = new Under(T.tier, this.water.uniforms.tFoam as { value: THREE.Texture }, this.water.uniforms.uT as { value: number }); this.water.shade(T.hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
+    this.water = makeSurfWater(T.renderer, T.tier, { value: this.cube.texture }, this.fog, T.group); this.water.free = true; this.spray = makeSpray(T.tier, this.water); this.who = makeSeafarer(T.hero); T.group.traverse((o) => { if (o.name === "real-seafloor" || o.name === "real-deep") this.hidden.push(o); if (o.name === "real-offing" || o.name === "real-far") this.afar.push(o); /* (sails, the ferry, the far coast: they would shine through the water) */ }); this.wet = T.wet ?? new Wet(T.hero.root, [], this.water.uniforms.uSunC.value as THREE.Vector3); this.wet.floor(this.hidden); this.under = new Under(T.tier, this.water.uniforms.tFoam as { value: THREE.Texture }, this.water.uniforms.uT as { value: number }); this.water.shade(T.hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
+    for (const side of ["l", "r"]) {
+      const leg = ["foot", "calf", "thigh"].map(name => T.hero.root.getObjectByName(name + "_" + side));
+      if (leg.every((o): o is THREE.Object3D => !!o)) this.legs.push(leg);
+    }
     this.water.mesh.visible = this.spray.group.visible = false; T.group.add(this.water.mesh, this.spray.group, this.under.group); 
   }
-  private see() { this.looked = true; const { renderer: r, scene } = this.T, c = new THREE.CubeCamera(0.3, 700, this.cube), tone = r.toneMapping, t = r.getRenderTarget(), hid = [this.water.mesh, this.spray.group, this.T.hero.root, ...(this.T.sea ? [this.T.sea] : [])].map((o) => [o, o.visible] as const); c.position.set(3, 1.4, -86); r.toneMapping = THREE.NoToneMapping; for (const [o] of hid) o.visible = false; scene.add(c); if (this.T.tier === "pc") c.update(r, scene); else glance(r, scene, c, FAR_OFF, 1); /* (a phone would need every shader of the town once more for this one picture: it stood still for seconds) */ scene.remove(c); for (const [o, v] of hid) o.visible = v; r.toneMapping = tone; r.setRenderTarget(t); }
   /** what comes into sight only when one is at the water */ get parts(): THREE.Object3D[] { return [this.water.mesh, this.spray.group, this.under.group]; }
-  show(on: boolean) { if (on && !this.looked) this.see(); this.on = on; this.water.mesh.visible = this.spray.group.visible = on; this.wet.deep(on); if (this.T.sea) this.T.sea.visible = !on; if (!on) this.surface(); }
+  show(on: boolean) {
+    this.on = on; this.water.mesh.visible = this.spray.group.visible = on;
+    if (this.T.sea) this.T.sea.visible = !on;
+    if (!on) { this.wet.off(this.water); this.surface(); }
+  }
   private surface() { if (!this.below) return; this.below = false; this.under.group.visible = false; for (const o of [...this.hidden, ...this.afar]) o.visible = true; this.fog.color.copy(this.air.color); this.fog.density = this.air.density; this.water.uniforms.fogDensity.value = this.air.density; }
   /** the learner goes elsewhere: nothing of theirs stays with this one */
-  rest() { if (this.busy) this.who.leave(); this.busy = false; this.wasSwim = 0; this.aboard = 0; this.ready = false; this.surface(); }
+  rest() { if (this.busy) this.who.leave(); this.busy = false; this.wasSwim = 0; this.heights.fill(-1); this.aboard = 0; this.ready = false; this.surface(); }
 
   /** Before the learner is posed. `v`: where the game has them (its own height), `ground`: the height of what they stand on here, `heading`, `speed`, `turn` as for hero.update. True: they are posed and `place` is where the camera has to look for them. */
   move(dt: number, B: Bay, v: THREE.Vector3, floor: number, heading: number, speed: number, turn: number, fresh: boolean, cam: THREE.PerspectiveCamera, h: number): boolean {
     const hero = this.T.hero, z = v.z; this.wet.dry(dt); if (this.on ? z > OFF && !B.ride : z < ON) this.show(!this.on); if (!this.on) { if (this.busy) this.rest(); return false; }
-    const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.acc += dt; const surf = W.at(v.x, v.z).y, deep = surf - floor;
+    const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.acc += dt; W.uniforms.uT.value = WIND_TIME.value + dt; const surf = W.at(v.x, v.z).y, deep = surf - floor;
     const ride = B.ride?.kind === "boat" ? B.ride : null, was = this.busy; this.dive = near(this.dive, B.dive > 0.35 ? 1 : 0, dt, 3.5); if (!was) this.since = 0; if (fresh) { this.ready = false; this.was.copy(v); this.lastV = ride?.m.speed ?? 0; this.lastH = ride?.m.heading ?? heading; }
     if (ride && z < -76 && !this.sent) { this.sent = true; void import("./run").then((m) => m.readyRun(this.T.renderer)); /* (the open sea may come next) */ }
     if (ride) this.sail(dt, ride, B.step, v, heading, cam, h);
     else if (B.swim > 0.001) this.swim(dt, B, v, floor, surf, heading, speed, turn, cam, h);
     else { if (was) { this.who.leave(); } this.busy = false; this.aboard = 0; this.wet.off(this.water); this.wet.foot(floor); hero.root.position.set(v.x, floor, v.z); if (deep > 0.03) this.wade(dt, deep, surf, speed, v); else this.who.wade(0); }
-    this.busy = !!ride || B.swim > 0.001; this.wasSwim = B.swim; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); return this.busy;
+    this.busy = !!ride || B.swim > 0.001; this.wasSwim = B.swim; W.update(dt, v); this.was.copy(v); return this.busy;
   }
   /** the snorkel tour (tour.ts): nobody of ours is in the water, only the camera; `v`: where it is */
-  drift(dt: number, v: THREE.Vector3) { if (this.busy) this.rest(); this.wet.off(this.water); if (!this.on) this.show(true); const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); }
+  drift(dt: number, v: THREE.Vector3) { if (this.busy) this.rest(); this.wet.off(this.water); if (!this.on) this.show(true); const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; W.update(dt, v); this.was.copy(v); }
   /** how much higher this sea lies than the game's own */ readonly higher = LEVEL - SEA_LEVEL;
   /** the world under the water */ get bed() { return this.under; }
   /** somebody drives a car along the beach or into the sea (drive/): the sea goes on by itself; `churn`: where the wheels turn it to foam */
-  pass(dt: number, v: THREE.Vector3, churn: readonly { x: number; z: number; r: number; k: number }[]) { if (this.busy) this.rest(); this.wet.dry(dt); if (this.on ? v.z > OFF : v.z < ON) this.show(!this.on); if (!this.on) return; const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.splats.push(...churn); W.boards.length = 0; W.hull = null; this.a.set(v.x, 0, Math.min(v.z, -76)); W.update(dt, this.a); this.was.copy(v); }
-  /** after the hero has been posed on foot: feet and shins in the water leave rings and throw drops */
+  pass(dt: number, v: THREE.Vector3, churn: readonly { x: number; z: number; r: number; k: number }[]) { if (this.busy) this.rest(); this.wet.dry(dt); if (this.on ? v.z > OFF : v.z < ON) this.show(!this.on); if (!this.on) return; this.wet.off(this.water); const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.splats.push(...churn); W.boards.length = 0; W.hull = null; W.update(dt, v); this.was.copy(v); }
+  private count = 0;
+  private legs: THREE.Object3D[][] = [];
+  // The slope of a shin or a thigh tells us where the water meets the leg.
+  private contact() {
+    const W = this.water, U = W.uniforms, body = U.uBody.value, edge = U.uEdge.value;
+    for (const q of edge) q.w = 0;
+    if (body.w <= 0.) return;
+    if (this.busy) {
+      const chest = this.who.chest, chin = this.who.mouth;
+      const at = W.at(chest.x, chest.z).y;
+      this.a.lerpVectors(chest, chin, clamp((at - chest.y) / Math.max(.02, chin.y - chest.y), 0, .85));
+      edge[0].set(this.a.x, this.a.z, .19 - .075 * ss(.02, .26, at - chest.y), body.w);
+      for (let i = 0; i < 2; i++) {
+        const p = this.who.hands[i], d = Math.abs(W.at(p.x, p.z).y - p.y);
+        edge[i + 1].set(p.x, p.z, .068, 1 - ss(.035, .14, d));
+      }
+    } else {
+      this.legs.forEach(([foot, knee, hip], i) => {
+        foot.getWorldPosition(this.a); knee.getWorldPosition(this.b); hip.getWorldPosition(this.c);
+        const at = W.at(this.b.x, this.b.z).y, up = at > this.b.y;
+        if (up) { this.a.copy(this.b); this.b.copy(this.c); }
+        const k = ss(-.065, .035, at - this.a.y) * (1 - ss(.0, .13, at - this.b.y));
+        this.a.lerp(this.b, clamp((at - this.a.y) / Math.max(.02, this.b.y - this.a.y), 0, 1));
+        edge[i].set(this.a.x, this.a.z, .067 + .032 * ss(.0, .27, at - this.b.y + (up ? .39 : 0)), k);
+      });
+    }
+  }
+  private hit(p: THREE.Vector3, r: number, k: number) {
+    const W = this.water;
+    W.uniforms.uHit.value[this.count++ % 4].set(p.x, p.z, W.uniforms.uT.value, Math.min(1, k * 2.4));
+    W.splats.push({ x: p.x, z: p.z, r, k });
+  }
+  /** Feet and shins in the water leave rings and throw drops. */
   private wade(dt: number, deep: number, surf: number, speed: number, v: THREE.Vector3) {
-    this.who.wade(deep); this.wet.stand(floorOf(surf, deep), surf, deep); const hero = this.T.hero, W = this.water, go = ss(0.2, 1.6, speed), f = [Math.sin(hero.root.rotation.y), Math.cos(hero.root.rotation.y)]; W.splats.push({ x: v.x - f[0] * 0.12, z: v.z - f[1] * 0.12, r: 0.26 + 0.06 * go, k: 0.10 + 0.26 * go });
-    if (hero.step && deep > 0.04) { this.step ^= 1; const s = this.step ? 0.1 : -0.1; this.a.set(v.x + f[1] * s + f[0] * 0.28, surf, v.z - f[0] * s + f[1] * 0.28); this.b.set(f[0] * speed * 0.7, 0.9 + 0.75 * speed * Math.min(1, deep * 2.5), f[1] * speed * 0.7); this.spray.burst(this.a, this.b, 34 + 50 * Math.min(1, speed / 3), { spread: 0.55, size: 0.0075, life: 0.42, mist: 0.06, box: 0.12 }); this.spray.burst(this.a, this.b.multiplyScalar(0.6), 4, { spread: 0.5, size: 0.05, life: 0.35, mist: 0.7, box: 0.1 }); W.splats.push({ x: this.a.x, z: this.a.z, r: 0.26, k: 0.34 }); } void dt;
+    this.who.wade(deep); this.wet.stand(floorOf(surf, deep), surf, deep); this.wet.bay(this.water); const hero = this.T.hero, W = this.water, f = [Math.sin(hero.root.rotation.y), Math.cos(hero.root.rotation.y)];
+    W.uniforms.uBody.value.set(v.x, v.z, .16, ss(.025, .24, deep));
+    if (dt > 0 && hero.step && speed > .2 && deep > 0.04) { this.step ^= 1; const s = this.step ? 0.1 : -0.1; this.a.set(v.x + f[1] * s + f[0] * 0.28, surf, v.z - f[0] * s + f[1] * 0.28); this.b.set(f[0] * speed * 0.7, 0.9 + 0.75 * speed * Math.min(1, deep * 2.5), f[1] * speed * 0.7); this.spray.burst(this.a, this.b, 34 + 50 * Math.min(1, speed / 3), { spread: 0.55, size: 0.0075, life: 0.42, mist: 0.06, box: 0.12 }); this.spray.burst(this.a, this.b.multiplyScalar(0.6), 4, { spread: 0.5, size: 0.05, life: 0.35, mist: 0.7, box: 0.1 }); this.hit(this.a, .24, .38); }
   }
   private swim(dt: number, B: Bay, v: THREE.Vector3, floor: number, surf: number, heading: number, speed: number, turn: number, cam: THREE.PerspectiveCamera, h: number) {
     const hero = this.T.hero, W = this.water, k = B.swim, wasDown = this.down; this.lastY = v.y; this.bob = near(this.bob, surf, dt, 9); const y = this.ready ? this.bob : (this.bob = surf); this.ready = true; const depth = (this.down = this.ready && this.busy ? near(this.down, 1.9 * B.dive * B.dive * (3 - 2 * B.dive), dt, 2.6) : 0); /* (they go down as a body does: a moment after the game) */ hero.root.position.set(v.x, floor + (y - floor) * k, v.z); hero.root.rotation.set(0, heading, 0); hero.root.updateMatrixWorld(true); this.who.swim(dt, k, { v: speed, turn, water: surf, dive: B.dive, sink: dt > 0 ? clamp((depth - wasDown) / dt, -1.6, 1.6) : 0, deep: depth, bed: surf - floor }, cam, h); this.wet.swim(this.water, v.x, v.z, surf, k * (1 - ss(0.3, 0.9, B.dive)), this.below);
-    const fx = Math.sin(heading), fz = Math.cos(heading), dry = 1 - ss(0.15, 0.6, B.dive), go = ss(0.3, 1.6, speed), fast = ss(2.8, 3.4, speed); if (dry > 0.05) {
-      W.splats.push({ x: v.x + fx * 0.15, z: v.z + fz * 0.15, r: 0.34, k: (0.05 + 0.05 * go) * dry }); for (const s of [0, 1] as const) { const q = this.who.hands[s]; if (Math.abs(q.y - surf) < 0.16) W.splats.push({ x: q.x, z: q.z, r: 0.15, k: (0.08 + 0.10 * go + 0.10 * fast) * dry }); } const F = this.a.addVectors(this.who.feet[0], this.who.feet[1]).multiplyScalar(0.5); if (go > 0.2) W.splats.push({ x: F.x, z: F.z, r: 0.22 + 0.06 * fast, k: (0.08 + 0.26 * fast) * go * dry });
-      if (this.who.stroke >= 0) { const q = this.who.stroke === 2 ? this.b.copy(this.who.chest).addScaledVector(this.c.set(fx, 0, fz), 0.45) : this.b.copy(this.who.hands[this.who.stroke as 0 | 1]); q.y = surf; this.spray.burst(q, this.c.set(fx * speed * 0.35, 1.0 + 0.9 * fast, fz * speed * 0.35), 30 + 60 * fast, { spread: 0.6, size: 0.0075, life: 0.45, mist: 0.08, box: 0.16 }); if (fast > 0.5) this.spray.burst(q, this.c.multiplyScalar(0.6), 4, { spread: 0.5, size: 0.05, life: 0.36, mist: 0.7, box: 0.12 }); }
-      if (fast > 0.2 && this.acc > 0.05) { F.y = surf; this.spray.burst(F, this.c.set(-fx * 0.4, 1.7, -fz * 0.4), 14 * fast, { spread: 0.7, size: 0.008, life: 0.4, mist: 0.1, box: 0.16 }); this.spray.burst(F, this.c.multiplyScalar(0.55), 1.6 * fast, { spread: 0.5, size: 0.06, life: 0.34, mist: 0.75, box: 0.16 }); }
-      if (this.wasSwim < 0.02 && !this.busy) { this.b.set(v.x, surf, v.z); this.spray.burst(this.b, this.c.set(fx * 0.6, 1.5, fz * 0.6), 110, { spread: 0.7, size: 0.011, life: 0.5, box: 0.3 }); W.splats.push({ x: v.x, z: v.z, r: 0.55, k: 0.26 }); }
+    const fx = Math.sin(heading), fz = Math.cos(heading), dry = 1 - ss(0.15, 0.6, B.dive), fast = ss(2.8, 3.4, speed); if (dry > 0.05) {
+      // Only a limb that crosses the water throws drops. Test each one against its own wave.
+      for (let i = 0; i < 4; i++) {
+        const hand = i < 2, q = (hand ? this.who.hands : this.who.feet)[i % 2];
+        const surface = W.at(q.x, q.z).y, h = q.y - surface, before = this.heights[i];
+        this.heights[i] = h;
+        if (dt <= 0 || !this.busy || h > .025 || before <= .025 || before - h < dt * .20) continue;
+        const force = ss(.2, 1.9, (before - h) / dt), side = hand ? .35 * speed : -.4;
+        this.b.copy(q).setY(surface);
+        this.hit(this.b, .15 + .12 * force, .16 + .28 * force);
+        this.spray.burst(this.b, this.c.set(fx * side, .65 + .88 * force + .32 * fast, fz * side), 10 + 43 * force,
+          { spread: .56, size: .0075, life: .42, mist: .07, box: .11 });
+      }
+      if (this.wasSwim < 0.02 && !this.busy) { this.b.set(v.x, surf, v.z); this.spray.burst(this.b, this.c.set(fx * 0.6, 1.5, fz * 0.6), 110, { spread: 0.7, size: 0.011, life: 0.5, box: 0.3 }); this.hit(this.b, .47, .34); }
     }
     // (legs that go under after a dive, a head that comes up: the water closes and opens)
-    { const f = this.who.feet[0].y - surf, m = this.who.mouth.y - surf, now = this.ready && this.wasSwim > 0.5; if (now && this.wasFoot > 0.05 && f <= 0.05) { this.b.copy(this.who.feet[0]).setY(surf); this.spray.burst(this.b, this.c.set(0, 1.5, 0), 70, { spread: 0.5, size: 0.010, life: 0.5, mist: 0.1, box: 0.16 }); W.splats.push({ x: this.b.x, z: this.b.z, r: 0.45, k: 0.3 }); } if (now && B.dive > 0.02 && this.wasMouth < -0.08 && m >= -0.08) { this.b.copy(hero.head).setY(surf); this.spray.burst(this.b, this.c.set(0, 1.0, 0), 60, { spread: 0.8, size: 0.009, life: 0.45, mist: 0.1, box: 0.18 }); W.splats.push({ x: this.b.x, z: this.b.z, r: 0.5, k: 0.26 }); } this.wasFoot = f; this.wasMouth = m; }
+    { const m = this.who.mouth.y - surf, now = this.ready && this.wasSwim > .5; if (now && B.dive > 0.02 && this.wasMouth < -0.08 && m >= -0.08) { this.b.copy(hero.head).setY(surf); this.spray.burst(this.b, this.c.set(0, 1.0, 0), 60, { spread: 0.8, size: 0.009, life: 0.45, mist: 0.1, box: 0.18 }); this.hit(this.b, .29, .3); } this.wasMouth = m; }
     if (this.acc > 0.05) this.acc = 0; if (B.dive > 0.6 && (this.breath -= dt) < 0) { this.breath = 0.5 + Math.random() * 1.3; this.under.breathe(this.who.mouth, 5 + Math.floor(Math.random() * 9), W.uniforms.uT.value as number); } this.at.set(v.x, y - depth + 0.12, v.z);
   }
   private sail(dt: number, r: BayRide, st: Bay["step"], v: THREE.Vector3, heading: number, cam: THREE.PerspectiveCamera, h: number) {
@@ -125,11 +172,11 @@ export class Shore {
   private home: [THREE.Object3D, THREE.Object3D | null][] | null = null; private proxy = new THREE.Object3D();
   /** where the camera was, seen from the boat (for the way over into the run's own) */
   get last() { return { at: this.camP, look: this.look, fov: this.fov }; }
-  lend(to: THREE.Object3D, ride: BayRide) { if (this.home) return; if (!this.on) this.show(true); this.surface(); this.water.mesh.visible = true; if (this.few) drawList(this.water.mesh.geometry, (this.few = 0)); const all = [this.water.mesh, this.spray.group, this.T.fleet.of(ride).group, this.T.hero.root]; this.home = all.map((o) => [o, o.parent]); to.add(...all); this.T.hero.root.visible = true; this.fresh = true; }
+  lend(to: THREE.Object3D, ride: BayRide) { if (this.home) return; if (!this.on) this.show(true); this.surface(); this.water.mesh.visible = true; const all = [this.water.mesh, this.spray.group, this.T.fleet.of(ride).group, this.T.hero.root]; this.home = all.map((o) => [o, o.parent]); to.add(...all); this.T.hero.root.visible = true; this.fresh = true; }
   /** the run's own things are gone: the next way out makes them again */
   again() { this.sent = false; }
   private fresh = false; private sent = false;
-  giveBack() { if (!this.home) return; for (const [o, p] of this.home) p?.add(o); this.home = null; this.looked = false; this.water.roll = null; (this.water.uniforms.uO.value as THREE.Vector2).set(0, 0); this.spray.uniforms.uAway.value.set(0, 0); this.water.hull = null; this.rest(); this.water.reset(); this.see(); }
+  giveBack() { if (!this.home) return; for (const [o, p] of this.home) p?.add(o); this.home = null; this.water.roll = null; (this.water.uniforms.uO.value as THREE.Vector2).set(0, 0); this.spray.uniforms.uAway.value.set(0, 0); this.water.hull = null; this.rest(); this.water.reset(); }
   /** One moment of the run. `away`: what to add to a place on the sheet to get the place in the world. */
   out(dt: number, s: Sailing, away: THREE.Vector2, cam: THREE.PerspectiveCamera, h: number) {
     const W = this.water; (W.uniforms.uO.value as THREE.Vector2).copy(away); this.spray.uniforms.uAway.value.copy(away); W.lane = W.rider = s.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.acc += dt; const p = this.proxy; p.position.set(s.x, 0, s.z); p.rotation.copy(s.rotation); if (this.fresh) { this.fresh = this.ready = false; this.lastV = s.speed; this.lastH = s.heading; }
@@ -147,11 +194,10 @@ export class Shore {
   /** The sheet is the largest shape of all: not drawn when one looks inland, and with fewer points from some way off. */
   private seen(cam: THREE.PerspectiveCamera) {
     const e = cam.matrixWorld.elements, off = cam.position.z + 72, up = Math.tan((cam.fov * Math.PI) / 360), side = up * cam.aspect, sees = off < 12 || -e[10] - Math.abs(e[2]) * side - Math.abs(e[6]) * up < 0.02;
-    this.water.mesh.visible = sees; const k = off > (this.few ? 24 : 26) * PACE.reach ? 1 : 0; if (k !== this.few) drawList(this.water.mesh.geometry, (this.few = k));
+    this.water.mesh.visible = sees;
   }
-  private few = 0;
   frame(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, diving: number) {
-    if (!this.on) return; if (!this.home) this.seen(cam); this.spray.update(dt, cam, h, 0); const y = this.water.at(cam.position.x, cam.position.z).y, low = diving > 0.05 && cam.position.y < y - 0.02; if (!low) { this.surface(); return; }
+    if (!this.on) return; if (!this.home) { this.seen(cam); this.contact(); } this.spray.update(dt, cam, h, 0); const y = this.water.at(cam.position.x, cam.position.z).y, low = diving > 0.05 && cam.position.y < y - 0.02; this.water.uniforms.uBelow.value = low ? 1 : 0; if (!low) { this.surface(); return; }
     if (!this.below) { this.below = true; this.under.group.visible = true; for (const o of [...this.hidden, ...this.afar]) o.visible = false; this.fog.color.copy(DEEP); this.fog.density = MURK; this.water.uniforms.fogDensity.value = MURK; } this.under.update(dt, this.a.set(me.x, 0, me.z), cam.position, h / (2 * Math.tan((cam.fov * Math.PI) / 360)));
   }
   dispose() { if (this.sent) void import("./run").then((m) => m.endRun(this)); if (HERE.shore === this) HERE.shore = null; this.home = null; this.surface(); this.who.leave(); this.wet.dispose(); this.water.dispose(); this.spray.dispose(); this.under.dispose(); this.cube.dispose(); this.water.mesh.removeFromParent(); this.spray.group.removeFromParent(); }
