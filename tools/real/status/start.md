@@ -151,3 +151,16 @@ What I tried and dropped: to reckon from the shapes' places when each is seen fi
 the town's anyway, for the picture that shining things mirror.
 
 Seven unseen pictures instead of nine (the last two showed Don Rigo); what they didn't show gets its stroke during the flight, a few milliseconds a picture, and shares that time with the airport.
+
+### Files in the order they are needed (25 Dec 17:50)
+The title page's quiet loading asked for the same files as the early town, and for the airport before the people in the street. Now: the town, Don Rigo and the learner fetch their own; then the street's people and small life; then the airport with those
+who are in it, who are also begun beside the page then. Whoever starts earlier gets the airport while they fly there.
+
+| a phone, packed | before the flight | in the flight |
+|---|---|---|
+| Go at once | 7.5 MB (at first 10.9) | 0.6 |
+| Go after 70 s | 8.2 (all of the airport is there already) | nothing new |
+
+What could still go to reach 7.0 for Go at once: the old town's cars, which this look doesn't draw (`pc-fleet`, 0.16 MB, the game's own start), the second waiting picture (0.19), the list of programs (0.3) where it doesn't help.
+
+Counted on this machine, quiet for once, a visit with 70 s on the title page: the flight begins 10.1 s after Go on a phone's size (19.9 before Don Rigo and the learner were made ahead) and 15.6 s on a computer's (44.4).

@@ -1,5 +1,5 @@
-// While somebody fills in the title page's form, what the town needs first comes down already, quietly: the game's code, the light of the town, the
-// airport. So the wait after "Start" is shorter by as long as they took to write their name. Only for the 3D town, only once they have begun to use the page
+// While somebody fills in the title page's form, what the town needs first comes down already, quietly: the game's code, then the town's own files,
+// the people in the street, the airport. So the wait after "Start" is shorter by as long as they took to write their name. Only for the 3D town, only once they have begun to use the page
 // (or have been here before), never where the browser says it should save data. Whatever isn't there at "Start" comes then, as before.
 // The town's shapes are made beside the page meanwhile (town/ahead.ts), from the moment the title page stands still: they cost seconds, but nothing to download except their code.
 // And as soon as the game's code is there, the town is put up behind the page, on the canvas the game will be played on, then Don Rigo and the learner (early.ts).
@@ -15,11 +15,10 @@ export function ahead(at: string, coarse: boolean): () => void {
     if (begun || over || st().settings.play !== "town") return; begun = true; stop(); void import("../shaders/prewarm").then((m) => { if (st().settings.play === "town") m.prewarm(at, coarse, st().settings.quality === "high"); }, () => {}); /* (what takes longest on a first visit) */
     idle(() => { void Promise.all([import("../../Game"), import("../cinematic")]).then(([, m]) => { look = m; early(); idle(files); }, () => {}); }); // (a failure is met again, and told, when one starts)
   };
-  /** Three at a time, behind everything else the browser has to do. */
+  /** Once the town and Don Rigo are through (they fetch their own): the people in the street, then the airport with those who are in it, who are begun beside the page. Three at a time, behind everything else the browser has to do. Whoever starts earlier gets the airport while they fly there. */
   const files = async () => {
-    const left = [`clouds${s}.webp`, ...["east", "centre", "west", "south", "beach"].map((z) => `light-${z}${s}.webp`), "field.webp", `rooms/airport${s}.webp`, "rooms/airport-f.webp", "cast/cast.bin", `cast/skin${s}.webp`, `rooms/airport-front${s}.webp`, "rigo.bin", `skin${s}.webp`];
-    const one = async () => { for (let f = left.shift(); f && !over; f = left.shift()) await fetch(at + f, { priority: "low" } as RequestInit).then((r) => r.arrayBuffer()).catch(() => 0); }; await Promise.all([one(), one(), one()]);
-    const who = st().progress.profile?.gender; if (who && !over) for (const f of [`hero-${who === "f" ? "woman" : "man"}.bin`]) await fetch(at + f, { priority: "low" } as RequestInit).catch(() => 0);
+    await look!.whole(); if (over) return; const left = ["folk-far.bin", "folk.bin", `folk-skin${s}.webp`, `folk-marks${s}.webp`, `life${s}.bin`, `rooms/airport${s}.webp`, "rooms/airport-f.webp", `rooms/airport-front${s}.webp`, "cast/cast.bin", `cast/skin${s}.webp`];
+    const one = async () => { for (let f = left.shift(); f && !over; f = left.shift()) await fetch(at + f, { priority: "low" } as RequestInit).then((r) => r.arrayBuffer()).catch(() => 0); }; await Promise.all([one(), one(), one()]); if (!over && st().settings.play === "town") look!.expectTalkers(coarse ? "phone" : "pc", "airport");
   };
   const used = ["pointerdown", "keydown"] as const, stop = () => { for (const e of used) document.removeEventListener(e, begin); }; for (const e of used) document.addEventListener(e, begin); if (st().progress.profile) setTimeout(begin, 1500);
   const build = () => { if (!over && st().settings.play === "town") townAhead(coarse ? "phone" : "pc"); }, off = useStore.subscribe((q, p) => { if (q.settings.play === p.settings.play) return; begin(); if (q.settings.play === "town") { idle(build); early(); } else { look?.letGo(); forgetTown(); } }); idle(build);

@@ -27,7 +27,7 @@ export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, go
   return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, drop() { void rigo?.then((x) => x.dispose(), () => {}); leave(); } };
 }
 
-interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void }
+interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void; /** settles when the town and Don Rigo are through */ whole: Promise<unknown> }
 let now: Begun | null = null;
 const USED = ["keydown", "pointerdown", "input", "touchmove", "scroll", "wheel"] as const, SHARE = 8;
 
@@ -42,10 +42,12 @@ export function early(smooth: boolean, who: Who | null) {
   for (const e of USED) document.addEventListener(e, quiet, { capture: true, passive: true }); c.addEventListener("webglcontextlost", letGo); pace(SHARE);
   const cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), pc = tier === "pc", life = { gone: false }, here = () => !life.gone && now === n, tell = (e: unknown) => { if (!(e instanceof Unwanted)) console.warn("the town, behind the title page", e); };
   /* (its programs, then a stroke of each thing; once the look has it, its own first pictures do that) */ const ready = async (o: THREE.Object3D, what: string, asked?: Promise<void>) => { mark(`ahead: ${what}`); if (!life.gone) await (asked ?? warm(r, pc, o, world, cam)); mark(`ahead: ${what}, programs`); if (here()) await unseen(r, pc, o, world, cam, false, () => !here()); mark(`ahead: ${what}, strokes`); };
-  const n: Begun = { ...begin(r, world, tier, () => life.gone), smooth, stop, life,
+  const n: Begun = { ...begin(r, world, tier, () => life.gone), smooth, stop, life, whole: Promise.resolve(),
     meet(w) { if (met === w) return; met = w; n.rigo().then(async () => { if (!here() || met !== w) return; const x = await n.learner(w); if (met !== w || !here()) return; x.hero.shadow(r); await ready(x.hero.root, "learner"); }).catch(tell); } };
-  now = n; rendererSlot.take = take; n.stage.then(() => ready(world, "town", n.programs)).catch(tell); n.rigo().then((x) => { if (!here()) return; x.shadow(r); /* (each has a shade of their own, or their programs would ask for one that isn't there) */ return ready(x.root, "Rigo"); }).catch(tell); if (who) n.meet(who);
+  now = n; rendererSlot.take = take; const town = n.stage.then(() => ready(world, "town", n.programs)).catch(tell), him = n.rigo().then((x) => { if (!here()) return; x.shadow(r); /* (each has a shade of their own, or their programs would ask for one that isn't there) */ return ready(x.root, "Rigo"); }).catch(tell); n.whole = Promise.all([town, him]); if (who) n.meet(who);
 }
+/** When what is made behind the title page is through (or nothing is). */
+export const whole = (): Promise<unknown> => now?.whole ?? Promise.resolve();
 /** The game starts: from now on everything goes at full speed. */
 function take(kind: THREE.WebGLRendererParameters): THREE.WebGLRenderer | null {
   const n = now; rendererSlot.take = null; if (!n) return null; if (!!kind.antialias !== n.smooth || kind.logarithmicDepthBuffer || kind.reversedDepthBuffer || n.r.getContext().isContextLost()) { letGo(); return null; } n.stop(); return n.r;
