@@ -196,13 +196,13 @@ After a stop the weight goes over from the front foot to the one behind within a
 - His hips go 6 cm over to the leg that carries (before 4, but he stands wider than she does).
 - Answer to the key as before: 33 to 50 ms.
 
-**42. Contact, second time: a shoe comes down on the street instead of along it** (Friday 14:05; review-36 point 1; `down`, `sweep`, `reach` in `hero-run.ts`, `FIRST` in `hero-move.ts`; `tools/real/touch.ts` measures it). On the ground nothing slides (ball 0.2 to 0.3 cm after contact, as before). What looked like sliding is the last 67 ms before it: the shoe was so low (7 to 8 cm, then 4) that from behind it seemed to be on the street already, while they fly on at 6 to 7.4 m/s.
+**42. Contact, second time: a shoe comes down on the street instead of along it** (Friday 14:00; review-36 point 1; `down`, `sweep`, `reach` in `hero-run.ts`, `FIRST` in `hero-move.ts`; `tools/real/touch.ts` measures it). On the ground nothing slides (ball 0.2 to 0.3 cm after contact, as before). What looked like sliding is the last 67 ms before it: the shoe was so low (7 to 8 cm, then 4) that from behind it seemed to be on the street already, while they fly on at 6 to 7.4 m/s.
 - It comes from higher and falls faster now: 67 ms before contact 10 cm (jog), 11 (6 m/s) and 13 to 14 (sprint) under the shoe, before 7 to 8; 33 ms before 5 to 7, before 4. The way back begins 70 ms (jog), 57 (6 m/s) and 58 (sprint) before contact, before 60 / 57 / 50; that is as early as the leg allows without reaching further out in front.
 - What the game's camera sees (3.9 m behind, 2.45 m up), way that the shoe seems to slide on from 67 ms before contact: jog 4 cm -> none, 6 m/s 11 -> 3, sprint hers 22 -> 8, his 19 -> 5; from 50 ms on none at all.
 - The very first step out of a stand was the worst one: the shoe went 14 to 24 cm with 2 cm of air under it and still had 2 to 3.6 m/s as it touched. Now 6 to 7 cm of air until 60 ms before, then down and back at once; its toes hang 7 degrees instead of 13.
 - Steps a minute, contact times, landing place, how high the knees come up (sprint) and the jog's outline as before; at 6 m/s the free thigh comes up 3 degrees more before it reaches out.
 
-**43. Out of a stand into the opposite way: a step, not a turntable** (Friday 14:45; review-36 point 2; `BACK`, `OVERIT`, `setBack`, `goBack` in `hero-move.ts`). From 126 degrees on the start is planned from the key to the first landing; the quarter turn and all below it are as they were (approved).
+**43. Out of a stand into the opposite way: a step, not a turntable** (Friday 14:20; review-36 point 2; `BACK`, `OVERIT`, `setBack`, `goBack` in `hero-move.ts`). From 126 degrees on the start is planned from the key to the first landing; the quarter turn and all below it are as they were (approved).
 - The foot on the side they turn to is off the ground after 45 ms, steps straight back and comes down 345 ms after the key, 55 to 74 cm on the new way, already pointing there; no leg crosses the other. The other foot stands flat, takes the weight, turns on its ball with its heel coming up from 110 ms on, pushes and leaves 50 ms after the first one is down. Before, the free foot hung beside the other one for 180 ms and turned with the body.
 - Least distance between the two balls of the feet: hers 8 cm (at 150 ms) -> 20, his 4 (at 183 ms) -> 33.
 - Hips 5 to 7 cm over to the foot that stands and 5.5 to 6 cm down (both none before), that knee 20 -> 40 degrees at 200 ms (before 23 -> 4: it stretched).
@@ -210,6 +210,13 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Answer to the key: first centimetre after 33 ms, as before. The game's own turn and speed are untouched.
 - If they jump, stop or choose another way in between, the plan ends and the feet go on from where they are.
 - `tools/real/anykeys.ts 40`: nothing worse than before; 230 tests of movement pass.
+
+**44. Smaller turn: the outer foot goes wide, they go lower, no leg near the other** (Friday 14:30; review-36 point 3; `CORNER.out`, `in`, `longer`, `BEATS.corner`; `bend1.ts` in the scratch folder measured it over twelve moments of the stride, 90 degrees). The feet were 17 to 22 cm outside while the legs passed each other at 11 to 14 cm (hers, 200 to 270 ms after the key).
+- The outer foot comes down 10 cm further out, the inner one goes past it 3.5 cm further in: outer foot from the hips' line 25 to 29 cm (hers), 27 to 32 (his), before 17 to 20 and 19 to 22; shins apart at the least 19 to 22 and 23 to 29 cm, before 14 to 16 and 18 to 21.
+- Hips 10 to 11 cm below the middle of the run (before 7). The trunk leans in 9 degrees as before, the line from the outer foot to the head 14 (before 11).
+- The outer foot stands 160 / 185 ms at a jog, 136 / 150 at 6 m/s, 117 / 129 at a full run (asked for: 130 to 165). At a full run the leg does not reach further: they go on at 5 to 6 m/s, that is 70 cm in that time with the foot 30 cm aside.
+- Order and time of head, chest and hips, how quick they are round: as they were. Turns by 45 and 65 degrees get their share of it (outer foot 17 to 21 and 23 to 26 cm).
+- `anykeys.ts 40`: as before; 230 tests pass.
 
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
