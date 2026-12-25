@@ -44,7 +44,7 @@ export class Ride {
     const want = Math.min(Math.max(up, dn) - 0.026 - 0.036 * Math.abs(work), m + 0.004 - 0.02 * trim * on, dn + 0.045, sink(tail, 0, -L * 0.36) + 0.02 - 0.06 * trim * on) - 0.004 * Math.sin(T * 7.3);
     if (fresh) this.was[0] = want; this.p.y = this.h.to(this.ahead(0, want, 28, dt), 28, dt);
     // (two feet land on it: it gives a little, tail first, and comes up again)
-    { const k = bell(0.40, 0.53, 1.0, t) * on; this.p.y -= 0.034 * k; this.pitch -= 0.075 * k; this.roll += 0.035 * Math.sin(k * 5) * k; }
+    { const k = bell(0.28, 0.38, 0.74, t) * on; this.p.y -= 0.034 * k; this.pitch -= 0.075 * k; this.roll += 0.035 * Math.sin(k * 5) * k; }
     this.speed = near(this.speed, (3.1 + 1.1 * ss(0.3, 1.2, t) + 0.7 * trim * (0.5 + 0.5 * slow) + clamp(this.q.v, -0.8, 1.2) * 1.1 + 0.9 * I.boost - 1.2 * I.skid) * on + 0.5 * I.flat, dt, 2.6);
   }
 }
