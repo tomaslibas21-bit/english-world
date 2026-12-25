@@ -13,7 +13,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 6 |  | hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.4 | 7 |  | the machines' edges are without chips; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.4 | 7 |  | the players are small in the picture, the camera stands higher; dark joints between the rim stones; the lawn behind lies in large hard patches of sun |
-| room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
+| room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 | 03:25 | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.4 | 9 |  | the sheet hangs in more pleats than on the photograph (a new shape, needs new light); no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.4 | 7 |  | washing chairs are three thick cushions with arms of wood now, larger bowls, brass taps, a price list one reads from the door; the street outside bluer than theirs; the woman at the nail table leans stiffly; front shelf goods with darker labels |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 7 |  | the lamps round the emblem no longer burn its niche out (new light has to arrive); the niche is flat, not rounded; tables and people the photograph does not have |
@@ -23,7 +23,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room bank | `room-bank.jpg` | review-14 | 8.3 | 7 |  | floor a little more polished; the patches of sun larger than on the photograph; lamps of the ceiling don't show in the floor as theirs do; people's hair and hands |
 | room sproutly | `room-sproutly.jpg` | review-14 | 8.4 | 7 |  | the last light has to arrive; the rugs without the photograph's thick pile; the living wall's leaves small; a small card hangs loose under the gallery (8.6, 1.4, -4.6) |
 | game karaoke | `karaoke.jpg` | review-13, review-15 | 8.3 | 7 |  | the café is cooler in colour than on the photograph; the listener sits in the middle of the picture (behind the game panel) |
-| room police | `room-police.jpg` | review-14 | 8.3 | 7 |  | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
+| room police | `room-police.jpg` | review-14 | 8.3 | 7 | 03:25 | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
 | town station platform | `town-station.jpg` | town-4 | 8.4 | 7 | | the first pane mirrors a smeared street on phones; the bus an older one; the new light has to arrive |
 | town Las Palmas, south |  | town-4 | 8.4 | 10 |  | walls one even red high up; the bars before the first balcony shimmer on phones; no photograph to compare with (seen on the phone's tier, from the corner and across the street) |
 | game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.4 | 5 |  | his body hides part of the wheel; the shirt is bluer than on the photograph; on phones held upright only the glass and one hand are seen |
