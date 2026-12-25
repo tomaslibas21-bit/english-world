@@ -42,7 +42,7 @@ Done
 - **Shorter stops on the way to the beach** (walk without slowing down the processor): the surf school's people were made in one go of 0.37 s, the ruins' plants 0.32, the swimwear 0.30; now nothing there takes longer than 0.2 s, most of it under 0.1 (`breath` between the pieces).
 - Shoes: the dark under them lay over their soles; it stays on the ground now (`soles.ts`).
 
-Compared, one version laid over the other (`twin.mjs`), 1440 x 900: airport, taxi stand, the avenue at two places, in front of the café, the museum, the square; a hotel room side by side. Other rooms, talks and 1920 x 1080 are still to do (the old version ran out of memory in rooms on this machine).
+Compared, one version laid over the other (`twin.mjs`), 1440 x 900: airport, taxi stand, the avenue at two places, in front of the café, the museum, the square; a hotel room side by side. At 1920 x 1080 one place (the avenue): the same. Other rooms and talks are still to do (the old version ran out of memory in rooms on this machine).
 What moves is different each time (leaves, cars, her hair); of what stands still nothing can be seen that would be different.
 
 Not done
