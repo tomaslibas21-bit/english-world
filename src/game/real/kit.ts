@@ -20,6 +20,8 @@ export interface PieceOpts {
   rot?: boolean;
   /** shift of the texture (metres), so neighbours differ */
   off?: [number, number];
+  /** how far the soft shadow extends beyond the foot, in metres */
+  reach?: number;
   /** no shadow from this piece */
   noCast?: boolean;
   /** too far for the live sun's shadows: the light map holds its sunlight too */
@@ -270,12 +272,12 @@ export class Kit {
    *  sketches for far away behind the full list of triangles (`SKETCH`; userData.lists says where, cast/coarse.ts `drawList`). */
   build(...how: Parameters<Kit["making"]>): THREE.Group { return atOnce(this.making(...how)); }
   /** The same, to be done bit by bit (turns.ts). */
-  *making(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false, far = false, /** `far` by squares, though nothing is left out as on phones */ squares = phone): Generator<void, THREE.Group> {
+  *making(mats: (name: string) => THREE.Material, S = 2048, cell = 0, phone = false, lean = false, far = false, /** `far` by squares, though nothing is left out as on phones */ squares = phone, district = false): Generator<void, THREE.Group> {
     const g = new THREE.Group(), by = new Map<string, Piece[]>(); let done = 0;
     for (const p of this.loose.length ? [...this.pieces, ...this.loose.map((q) => q.p)] : this.pieces) { if (p.o.gone || (phone && p.o.pc)) continue; let k = p.mat + (p.o.sway && p.wide ? "+" : "") + (p.o.noCast ? "~" : "") + (p.o.fine ? "^" : "") + (p.o.part ? "#" + p.o.part : ""); if (cell) { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } k += `@${Math.floor(x / n / cell)},${Math.floor(z / n / cell)}`; } (by.get(k) ?? by.set(k, []).get(k)!).push(p); }
     for (const [k, all] of by) { const soft = k.split(/[~^@#]/)[0].endsWith("+"), ps = (lean ? all.map((p) => thinner(p)) : all).map((p) => (soft ? swaying(p, phone || lean ? 0.2 : 0.1) : p)).map((p) => (far && p.o.fine ? { ...p, idx: sketched(p, 0.008, 0.0055) } : p)); /* (phones: fruit, rivets, handles: what is less than half a centimetre off is left out) */
       // (phones: a large piece is laid out by its squares of 12 metres, so that of each only what is seen is drawn, and as finely as it is near: squares.ts)
-      const order: string[] | null = squares && far && cell && ps.reduce((a, p) => a + p.idx.length, 0) > 900 ? [] : null, mine: number[] = []; if (order) { const of = ps.map((p) => { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } const side = k.includes("^") ? SIDE / 2 : SIDE, q = `${Math.floor(x / n / side)},${Math.floor(z / n / side)}`; let i = order.indexOf(q); if (i < 0) i = order.push(q) - 1; return i; }), was = ps.slice(), by2 = ps.map((_, i) => i).sort((a, b) => of[a] - of[b] || a - b); by2.forEach((i, j) => { ps[j] = was[i]; mine.push(of[i]); }); }
+      const order: string[] | null = squares && far && (district || (cell && ps.reduce((a, p) => a + p.idx.length, 0) > 900)) ? [] : null, mine: number[] = []; if (order) { const of = ps.map((p) => { let x = 0, z = 0; const n = p.pos.length / 3; for (let i = 0; i < n; i++) { x += p.pos[i * 3]; z += p.pos[i * 3 + 2]; } const side = k.includes("^") ? SIDE / 2 : SIDE, q = `${Math.floor(x / n / side)},${Math.floor(z / n / side)}`; let i = order.indexOf(q); if (i < 0) i = order.push(q) - 1; return i; }), was = ps.slice(), by2 = ps.map((_, i) => i).sort((a, b) => of[a] - of[b] || a - b); by2.forEach((i, j) => { ps[j] = was[i]; mine.push(of[i]); }); }
       const nv = ps.reduce((a, p) => a + p.pos.length / 3, 0), ni = ps.reduce((a, p) => a + p.idx.length, 0);
       const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), lm = new Float32Array(nv * 2), col = new Float32Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       const rim = this.rims && ps.some((p) => p.o.rims) ? new Uint16Array(nv * 4) : null, half = THREE.DataUtils.toHalfFloat;
@@ -307,7 +309,7 @@ export class Kit {
       else if (far && ni > 900) { const L: [number, number][] = [[0, ni]], more: number[] = []; for (const [, small, off] of k.includes("^") ? SKETCH_FINE : SKETCH) { const at = more.length; let w = 0; for (const p of ps) { for (const q of sketched(p, small, off)) more.push(q + w); w += p.pos.length / 3; } if (more.length - at > L[L.length - 1][1] * 0.85) { more.length = at; L.push(L[L.length - 1]); } else L.push([ni + at, more.length - at]); } if (more.length) { all3 = new (idx.constructor as Uint32ArrayConstructor)(ni + more.length); all3.set(idx); all3.set(more, ni); geo.userData.lists = L; geo.setDrawRange(0, ni); } }
       geo.setIndex(new THREE.BufferAttribute(all3, 1));
       const head = k.split("@")[0].split("#")[0], mesh = new THREE.Mesh(geo, mats(head.replace(/[~^]/g, "")));
-      mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; if (sq) { mesh.userData.squares = sq.box.length / 6; squared(mesh, sq); }
+      mesh.name = "real-" + k; mesh.castShadow = !head.includes("~"); if (head.includes("^")) mesh.userData.fine = true; if (cell || district) geo.computeBoundingSphere(); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; if (sq) { mesh.userData.squares = sq.box.length / 6; squared(mesh, sq); }
       g.add(mesh);
     }
     return g;

@@ -1,5 +1,5 @@
-// The town lies on the card in large pieces (a material, 48 metres a side). Phones draw of each only what is in the picture, and each corner of it as finely as it is near: a piece knows its
-// squares of `SIDE` metres, where the triangles of each lie (the full list and the two sketches of kit.ts), and all that is wanted of it goes to the card in one drawing (WEBGL_multi_draw).
+// Draw the visible squares of each material together. Each square has a full list
+// of triangles and simpler ones for the distance (kit.ts).
 import * as THREE from "three";
 
 export const SIDE = 12;
@@ -44,6 +44,9 @@ function choose(o: THREE.Mesh, S: Squares, cam: THREE.Camera, full: boolean, /**
     let k = shade ? S.steps.length + 1 : 0; if (!full) { const x = Math.max(B[b] - E.x, 0, E.x - B[b + 3]), y = Math.max(B[b + 1] - E.y, 0, E.y - B[b + 4]), z = Math.max(B[b + 2] - E.z, 0, E.z - B[b + 5]), l = x * x + z * z; if (Math.sqrt(l) >= end) continue; if (!shade) { const d = Math.sqrt(l + y * y) * fast; while (k < S.steps.length && d > S.steps[k] * (k < S.k[i] ? 0.95 : 1)) k++; S.k[i] = k; } }
     const a = (k * m + i) * 2, s = S.at[a], c = S.at[a + 1]; if (!c) continue; all += c; if (n && starts[n - 1] + counts[n - 1] === s) counts[n - 1] += c; else { starts[n] = s; counts[n++] = c; }
   }
+  // Three still calls drawElements for a count of zero. An empty range
+  // past the index has no intersection with the buffer, so it skips the call.
+  if (!n) { o.geometry.setDrawRange(o.geometry.index!.count + 1, 0); return; }
   if (n === 1) { o.geometry.setDrawRange(starts[0], counts[0]); n = 0; } else { o.geometry.setDrawRange(0, all); const b = o.geometry.index!.array.BYTES_PER_ELEMENT; for (let i = 0; i < n; i++) starts[i] *= b; }
 }
 const OF = new WeakMap<THREE.Mesh, Squares>();

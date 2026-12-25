@@ -38,7 +38,25 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
   const G: Ground = {
     height(x, z, y = 0.3) { const f = W.floor(x, z); return f === null || f > y + 0.31 ? groundY(x, z) : f; },
     floor(x, z) { return W.floor(x, z); },
-    resolve(p, r) { const y = p.y; p.y = Math.max(y, 0.16); walls(p, r, 0.3, 9); things(p, r); walls(p, r, 0.3, 9); p.y = y; },
+    resolve(p, r) {
+      // The pavement map samples every 20 cm. Allow half the diagonal for a wheel
+      // or post between samples. A point right inside a bench has no slope
+      // to follow. Look for its nearest clear edge before pushing it out.
+      const y = p.y, gap = r + 0.14;
+      p.y = Math.max(y, 0.16);
+      if (!walls(p, gap, 0.22, 9)) {
+        const x = p.x, z = p.z;
+        let best = W.room(x, z, p.y, 0.22);
+        for (let d = 0.15; best < gap - 0.02 && d < 1.6; d += 0.15) {
+          for (let i = 0; i < 16; i++) {
+            const a = i * Math.PI / 8, X = x + d * Math.cos(a), Z = z + d * Math.sin(a);
+            const q = W.room(X, Z, p.y, 0.22);
+            if (q > best) { p.x = X; p.z = Z; best = q; }
+          }
+        }
+      }
+      things(p, r); walls(p, gap, 0.22, 9); p.y = y;
+    },
     room(x, z, y, step = 0.3, o) { return W.room(x, z, y, step, o); },
     move(p, dx, dz, r, step, most) {
       const x0 = p.x, z0 = p.z, d = Math.hypot(dx, dz); go(p, dx, dz, r, step, most); if (d < 1e-5 || Math.hypot(p.x - x0, p.z - z0) > d * 0.4) return;

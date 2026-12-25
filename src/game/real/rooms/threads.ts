@@ -3,9 +3,12 @@
 // no two pieces are cut alike (clothes.ts, garments.ts), and they hang as they do by the afternoon: close here, a gap there, one put back askew. She mends and sews here herself: her grandmother's machine, cloth she has
 // dyed over the lamps, a carton that came this morning. The rails, shelves, counter and fitting rooms stand where the game has them (plans.json).
 import type { Spot } from "../folk";
-import { rng } from "../kit";
+import { normals } from "./bends";
+import { rng, type Piece } from "../kit";
+import { curves } from "./curves";
+import { lay, topOf } from "./mostrador";
 import { brush, print } from "./art";
-import { clothLamp, folded, form, hat, hung, paperBag, rail, sandals, sewing, shawlOver, wardrobe, worn, type Kind } from "./clothes";
+import { clothLamp, folded, form, hat as straw, hung, paperBag, rail, sandals, sewing, shawlOver, wardrobe, worn, type Kind } from "./clothes";
 import { fringe, ironed, needlework, piled, priceBoard } from "./bordados";
 import { cloths, garment, type Cut } from "./garments";
 import { bough, leaves } from "./boughs";
@@ -40,6 +43,12 @@ const zarape = (g: CanvasRenderingContext2D, w: number, h: number) => { const r 
 export const threads: RoomSpec = {
   id: "threads", face: "n", h: 4.6, views: { front: 15, back: 11 }, people, day: 8, exposure: 4.6, outside: 1.6, deep: -0.05, polish: 0.5,
   *build(R) {
+    const hats: { first: number; centre: V3; right: boolean; size: number }[] = [];
+    function hat(...a: Parameters<typeof straw>) {
+      const [k, x, y, z,, o] = a;
+      if (o?.wall) hats.push({ first: k.pieces.length, centre: k.place([x, y, z]).p, right: x < 3.2, size: o.s ?? 1 });
+      straw(...a);
+    }
     mirrors(R); const { k, w, d } = R, W = wardrobe(R), G = cloths(R), N = needlework(R), IN = [-w / 2, -d / 2, w / 2, d / 2], lamp = (p: V3, q: number) => R.lamp(p, q);
     // ---- the shell: two arched windows to the garden, a band of light over the shelves, two shop windows
     yield; const inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.7, mat: hex("#a8865c") }), shop = [{ x: 3.3, y: 0.55, w: 2.4, h: 2.75 }, { x: 10.32, y: 0.55, w: 4.6, h: 2.75 }], garden = [{ x: 0.55, y: 0.55, w: 1.85, h: 3.2, arch: 0.6 }, { x: 14.4, y: 0.55, w: 1.25, h: 3.2, arch: 0.6 }], band = { x: 3.3, y: 3.52, w: 5.4, h: 0.72 }, L = { tint: LIME, mat: "plaster", skirt: { h: 0.1, tint: mul(LIME, 0.86), mat: "plaster" } }, OLD: RGB = [0.27, 0.165, 0.1];
@@ -49,7 +58,7 @@ export const threads: RoomSpec = {
     yield; { const Q = 0.8, A = w / 2, B = d / 2; k.grid("barrito", [[[-A, 0, B], [A, 0, B]], [[-A, 0, -B], [A, 0, -B]]], { uvs: [0, 0, w * Q, 0, 0, d * Q, w * Q, d * Q], lm: 24, noCast: true, tint: [0.58, 0.6, 0.6] }); } ceiling(R, { tint: [0.95, 0.925, 0.875], beams: { gap: 1.23, w: 0.165, h: 0.2, tint: [0.33, 0.185, 0.095], uneven: 0.05 } });
     yield; k.box("wool", -1.5, 0.002, 1.05, 1.92, 0.011, 3.9, { tint: hex("#d9c8a6"), lm: 10, skip: "bt" }); k.rect("pic", [-2.46, 0.0135, 3.0], [1.92, 0, 0], [0, 0, -3.9], { pic: R.pic(1.92, 3.9, zarape, 230), lm: 20, noCast: true });
     // ---- the wall of threads: strung from beam to beam, from cochineal red over clay and ochre to undyed cotton and indigo
-    yield; R.wall("left", (_, len) => { const x0 = 2.75, x1 = 10.0, y0 = 0.5, y1 = 4.18, n = 236, r = rng(77), ramp: [number, RGB][] = [[0, GRANA], [0.16, hex("#a8433f")], [0.32, CLAY], [0.48, OCHRE], [0.6, hex("#e6cf9c")], [0.68, LINEN], [0.93, hex("#d8cbb4")], [0.95, INDIGO], [1, hex("#243f58")]], col = (t: number): RGB => { const i = Math.max(1, ramp.findIndex((q) => q[0] >= t)), [a, A] = ramp[i - 1], [b, B] = ramp[i], u = (t - a) / (b - a); return [0, 1, 2].map((c) => A[c] + (B[c] - A[c]) * u) as RGB; };
+    yield; const yarn = k.pieces.length; R.wall("left", (_, len) => { const x0 = 2.75, x1 = 10.0, y0 = 0.5, y1 = 4.18, n = 236, r = rng(77), ramp: [number, RGB][] = [[0, GRANA], [0.16, hex("#a8433f")], [0.32, CLAY], [0.48, OCHRE], [0.6, hex("#e6cf9c")], [0.68, LINEN], [0.93, hex("#d8cbb4")], [0.95, INDIGO], [1, hex("#243f58")]], col = (t: number): RGB => { const i = Math.max(1, ramp.findIndex((q) => q[0] >= t)), [a, A] = ramp[i - 1], [b, B] = ramp[i], u = (t - a) / (b - a); return [0, 1, 2].map((c) => A[c] + (B[c] - A[c]) * u) as RGB; };
       for (let i = 0; i < 29; i++) { const a = x0 + ((x1 - x0) * i) / 29; k.rect("linen", [a, y0 + 0.07, 0.006], [(x1 - x0) / 29, 0, 0], [0, y1 - y0 - 0.1, 0], { tint: mul(col((i + 0.5) / 29), 0.95), lm: 12 }); }
       for (const y of [y0, y1 - 0.02]) { k.box("oak", (x0 + x1) / 2, y, 0.052, x1 - x0 + 0.24, 0.09, 0.1, { tint: OAK, lm: 9, bevel: 0.008, skip: "n" }); } for (let i = 0; i < n; i++) { const X = x0 + 0.02 + ((x1 - x0 - 0.04) * i) / (n - 1), t = Math.min(0.999, Math.max(0.001, i / (n - 1) + (r() - 0.5) * 0.07)), z = 0.05 + (i % 2) * 0.016; k.tube("wool", [[X, y0 + 0.085, z], [X + (r() - 0.5) * 0.004, (y0 + y1) / 2, z + 0.003], [X, y1 - 0.018, z]], 0.0062 + r() * 0.0025, 5, { tint: mul(col(t), 1.0 + r() * 0.35), lm: 4 }); }
       tubeWord(k, HILOS, [[1.22, 1.42]], 4.95, 2.05, 0.36, { out: 0.125, r: 0.011, tint: [5.4, 4.3, 3.2] }); { const x = 10.55; k.tube("brass", [[x, 1.36, 0.004], [x, 1.36, 0.1]], 0.012, 8, { tint: BRASS, lm: 1 }); papers(R, 10.72, 1.86, 3, 5, { w: 0.18, notes: ["Dobladillo\nSra. Pech", "Botones\nde nácar", "Vestido\nsábado"] }); } for (const x of [5.2, 6.2, 7.2]) R.lamp([x, 2.45, 0.3], 1.6, [1, 0.78, 0.55], 0.14); spots(k, x0 + 0.3, x1 - 0.3, 4.3, 1.1, -1, 6, lamp, { power: 10, up: 0.305 }); socket(k, 1.9, 0.35); extinguisher(R, 2.2); framed(k, 1.35, 1.95, 0.6, 0.8, R.pic(0.6, 0.8, print(1, { calm: true }), 300), OAK, { mount: 0.08, f: 0.018 }); void len; });
@@ -75,7 +84,7 @@ export const threads: RoomSpec = {
     // the shop's words on a painted board over the shelf, one for each bay
     yield; R.wall("back", () => { k.box("oak", 6, 2.235, 0.33, 5.93, 0.2, 0.022, { tint: mul(OAK, 0.9), lm: 8, bevel: 0.004, skip: "" }); k.rect("pic", [3.05, 2.243, 0.3425], [5.9, 0, 0], [0, 0.184, 0], { lm: 14, noCast: true, pic: R.pic(5.9, 0.184, (g, a, b) => { g.fillStyle = "#f3e8d4"; g.fillRect(0, 0, a, b); g.fillStyle = "#6d2f33"; g.textAlign = "center"; g.textBaseline = "middle"; const q = g as unknown as { letterSpacing: string }; if ("letterSpacing" in g) q.letterSpacing = `${b * 0.05}px`; g.font = `700 ${b * 0.7}px ${SERIF}`; ["ROPA TÍPICA", "GUAYABERAS", "REBOZOS", "HUIPILES", "SOMBREROS"].forEach((t, i) => g.fillText(t, (a * (i + 0.5)) / 5, b * 0.54, a * 0.19)); if ("letterSpacing" in g) q.letterSpacing = "0px"; brush(g, a, b, 5, 0.5); }, 420) }); });
     // ---- the rails: guayaberas, shawls, huipiles and dresses, embroidered blouses
-    yield; const RAILS: [number, number][] = [[-4, -1], [-4, 2.5], [1, 0.5]]; for (const [i, [x, z]] of RAILS.entries()) rail(k, x, z, 0, 2.52, 1.62, { wood: i % 2 ? OAK : mul(OAK, 0.92), d: 0.6 }); // (what she sells most, as it hangs: `hung` for the pieces with embroidery and pleats, `garment` for the other cuts)
+    yield; const railStart = k.pieces.length; const RAILS: [number, number][] = [[-4, -1], [-4, 2.5], [1, 0.5]]; for (const [i, [x, z]] of RAILS.entries()) rail(k, x, z, 0, 2.52, 1.62, { wood: i % 2 ? OAK : mul(OAK, 0.92), d: 0.6 }); // (what she sells most, as it hangs: `hung` for the pieces with embroidery and pleats, `garment` for the other cuts)
     yield; const D1 = hex("#c9d6da"), D2 = hex("#e9ded0"), one = (x: number, z: number, i: number, a: number, m: number, c: Kind | Cut, tint: RGB | undefined, v = 0, long = false) => { const y = 1.632; tint = tint && mul(tint, 1.14); const pc = i % 5 === 1 || i % 5 === 3; if (c === "guayabera" || c === "blusa" || c === "huipil" || c === "vestido" || c === "falda" || c === "pantalon") hung(k, W, c, x, y, z, a, { tint, v, long, seed: i * 3 + Math.round(x * 7) + 40, pc, sway: 0.7 + m * 0.7, tag: i % 4 === 3 }); else garment(k, G, c, x, y, z, a, { tint, cloth: v ? ["", "rayas", "hojas", "flores"][v] : undefined, seed: i * 5 + Math.round(z * 3) + 11, size: 0.93 + ((i * 7) % 6) * 0.028, pc, room: m }); };
     // (as a shop hangs them: by colour, from white over sand to blue; the women's from white with embroidery to green and brick)
     yield; const MEN: [Kind | Cut, RGB | undefined, number?, boolean?][] = [["guayabera", CREAM], ["guayabera", hex("#9db4c6"), 0, true], ["camisa", hex("#4a7296")], ["guayabera", hex("#7f9cb4")], ["guayabera", hex("#c9b48c")], ["camisa", hex("#a89a72")], ["guayabera", SAND, 0, true], ["camisa", hex("#b3a27c")], ["guayabera", hex("#cdbf9f")], ["guayabera", LINEN], ["guayabera", CREAM, 0, true], ["camisa", hex("#ece4d2")], ["guayabera", CREAM], ["guayabera", CREAM, 0, true], ["camisa", CREAM], ["guayabera", hex("#efe9dc")], ["guayabera", CREAM], ["camisa", hex("#a9bccb")], ["guayabera", hex("#8fa9bd"), 0, true], ["guayabera", hex("#9fb4c4")], ["camisa", hex("#6f8fae")], ["guayabera", hex("#a9c0d0")]];
@@ -107,8 +116,19 @@ export const threads: RoomSpec = {
       const m = 5.0, mw = 1.06, mh = 2.25, ar = mw / 2, N = 18, O: [number, number][] = [[-mw / 2, 0.1], [mw / 2, 0.1], ...Array.from({ length: N + 1 }, (_, i): [number, number] => [Math.cos((i / N) * P) * ar, 0.1 + mh - ar + Math.sin((i / N) * P) * ar])]; glassIn(k, "tall", [m, 0, 0.03], [1, 0, 0], [0, 1, 0], O); const E: V3[] = [[m - mw / 2, 0.08, 0.03], [m - mw / 2, 0.1 + mh - ar, 0.03], ...Array.from({ length: N - 1 }, (_, i): V3 => [m - Math.cos(((i + 1) / N) * P) * ar, 0.1 + mh - ar + Math.sin(((i + 1) / N) * P) * ar, 0.03]), [m + mw / 2, 0.1 + mh - ar, 0.03], [m + mw / 2, 0.08, 0.03]]; k.tube("oak", E, 0.026, 8, { tint: OAK, lm: 7 }); k.box("oak", m, 0.05, 0.035, mw + 0.05, 0.055, 0.06, { tint: OAK, lm: 7, bevel: 0.008, skip: "n" });
       sconce(k, m - 0.95, 1.95, lamp, { tint: STONE }); sconce(k, m + 0.95, 1.95, lamp, { tint: STONE }); minisplit(k, 6.6, 3.75); framed(k, 8.15, 1.95, 0.62, 0.82, R.pic(0.62, 0.82, print(3, { calm: true }), 300), OAK, { mount: 0.08, f: 0.018 }); spots(k, 1.0, 6.2, 4.3, 1.1, -1, 5, lamp, { power: 9, up: 0.305 }); });
     // ---- the table of folded things in the middle, a wooden bench by the fitting rooms
-    yield; table(k, 4.2, 1.0, 0, 1.38, 0.68, OAK, { h: 0.78 }); for (const [i, [x, c]] of ([[3.76, [ROSE, CLAY, ROSE, CREAM]], [4.16, [CREAM, CREAM, SAND]], [4.56, [SAGE, CREAM, SAGE, SAGE]]] as [number, RGB[]][]).entries()) folded(k, x, 0.78, 1.0 + (i % 2) * 0.04, (1 - i) * 0.06, c, { collar: i > 0 }); for (let i = 0; i < 2; i++) k.box("oak", 4.2, 0.2, 0.84 + i * 0.32, 1.2, 0.02, 0.28, { tint: mul(OAK, 0.9), lm: 8, bevel: 0.004, skip: "" }); for (const [i, x] of [3.85, 4.2, 4.55].entries()) { k.box("oak", x, 0.22, 1.0, 0.3, 0.15, 0.4, { tint: mul(OAK, 0.8 + i * 0.1), lm: 8, bevel: 0.005 }); }
-    yield; k.box("oak", 6.4, 0.38, 2.5, 1.58, 0.045, 0.42, { tint: OAK, lm: 14, bevel: 0.008, skip: "" }); for (const s of [-1, 1]) k.box("oak", 6.4 + s * 0.62, 0, 2.5, 0.05, 0.38, 0.36, { tint: mul(OAK, 0.85), lm: 6, bevel: 0.006 }); yield; soft(k, "linen", 6.4, 0.42, 2.5, 1.5, 0.07, 0.4, { tint: LINEN, lm: 13, e: 0.12, ev: 0.5, seg: 36, rows: 7, puff: 0.008 });
+    yield; const front = k.pieces.length; table(k, 4.2, 1.0, 0, 1.38, 0.68, OAK, { h: 0.78 }); for (const [i, [x, c]] of ([[3.76, [ROSE, CLAY, ROSE, CREAM]], [4.16, [CREAM, CREAM, SAND]], [4.56, [SAGE, CREAM, SAGE, SAGE]]] as [number, RGB[]][]).entries()) folded(k, x, 0.78, 1.0 + (i % 2) * 0.04, (1 - i) * 0.06, c, { collar: i > 0 }); for (let i = 0; i < 2; i++) k.box("oak", 4.2, 0.2, 0.84 + i * 0.32, 1.2, 0.02, 0.28, { tint: mul(OAK, 0.9), lm: 8, bevel: 0.004, skip: "" }); for (const [i, x] of [3.85, 4.2, 4.55].entries()) { k.box("oak", x, 0.22, 1.0, 0.3, 0.15, 0.4, { tint: mul(OAK, 0.8 + i * 0.1), lm: 8, bevel: 0.005 }); }
+    yield; const tableTop = topOf(k, 4.2, 0.78, 1);
+    lay(k, tableTop, () => {
+      for (const [x, z, y, turn, tint] of [[4.16, 1.04, 0.882, 0, SAND], [4.56, 1, 0.915, -0.06, SAGE]] as [number, number, number, number, RGB][]) k.at(x, y, z, turn, () => {
+        k.rect("linen", [-0.013, 0.001, 0.11], [0.026, 0, 0], [0, 0, -0.097], { tint: mul(tint, 0.83), noCast: true });
+        for (const z of [0.041, 0.09]) k.lathe("gloss", 0, 0.002, z, [[0.005, 0], [0.005, 0.002], [0, 0.002]], 8, { tint: CREAM });
+      });
+      k.at(3.76, 0.915, 1, 0.06, () => {
+        for (const x of [-0.105, 0.087]) for (const u of [0, 0.011])
+          k.rect("linen", [x + u, 0.001, 0.114], [u ? 0.003 : 0.007, 0, 0], [0, 0, -0.228], { tint: u ? CLAY : GRANA });
+      });
+    });
+    k.box("oak", 6.4, 0.38, 2.5, 1.58, 0.045, 0.42, { tint: OAK, lm: 14, bevel: 0.008, skip: "" }); for (const s of [-1, 1]) k.box("oak", 6.4 + s * 0.62, 0, 2.5, 0.05, 0.38, 0.36, { tint: mul(OAK, 0.85), lm: 6, bevel: 0.006 }); yield; soft(k, "linen", 6.4, 0.42, 2.5, 1.5, 0.07, 0.4, { tint: LINEN, lm: 13, e: 0.12, ev: 0.5, seg: 36, rows: 7, puff: 0.008 });
     // ---- two fitting rooms under a plaster beam, linen curtains on brass
     yield; { const z0 = 3.6, x0 = 5.12, x1 = 8, H = 2.42, mid = 6.56, T = 0.09; for (const x of [x0, mid]) { k.box("plaster", x, 0, (z0 + 6) / 2, T, x === x0 ? H + 0.42 : H, 6 - z0, { tint: hex("#e0b896"), lm: 13, skip: "bs" }); } k.box("plaster", (x0 - T / 2 + x1) / 2, H, z0 + 0.13, x1 - x0 + T / 2, 0.42, 0.26, { tint: hex("#e0b896"), lm: 13, bevel: 0.012, skip: "e" }); k.box("plaster", (x0 - T / 2 + x1) / 2, H + 0.42, (z0 + 6) / 2, x1 - x0 + T / 2, 0.03, 6 - z0, { tint: LIME, lm: 9, skip: "es" }); k.rect("plaster", [x0, H, z0 + 0.26], [x1 - x0, 0, 0], [0, 0, 6 - z0 - 0.26], { tint: LIME, lm: 8 });
       k.at((x0 + x1) / 2, H + 0.075, z0 - 0.004, P, () => { k.box("oak", 0, 0, 0.004, 1.5, 0.27, 0.016, { tint: OAK, lm: 8, bevel: 0.004, skip: "n" }); k.rect("pic", [-0.735, 0.013, 0.0135], [1.47, 0, 0], [0, 0.244, 0], { lm: 14, noCast: true, pic: R.pic(1.47, 0.244, plaque(sign("Fitting Rooms"), "#f3e8d4", "#6d2f33", { font: SERIF, border: null, size: 0.74, worn: 0.3 }), 420) }); });
@@ -123,5 +143,118 @@ export const threads: RoomSpec = {
     // (where the wall was mended, where bags and chairs knock the lime off)
     yield; R.wall("front", () => { chips(k, 6.0, 6.6, 0.5, 9, hex("#d9c9b0"), 3, 0.3); }); R.wall("right", () => { chips(k, 3.8, 6.0, 0.4, 18, hex("#d9c9b0"), 7, 0.24); });
     yield; pot(k, -7.2, 5.2, 0.29, 0.5, STONE); yield; within(k, IN, () => fig(k, -7.2, 0.45, 5.2, 2.0, 4, { leaf: 0.28 })); yield; pot(k, 1.92, -5.52, 0.2, 0.36, CLAY); yield; within(k, IN, () => monstera(k, 1.92, 0.31, -5.52, 1.25, 6)); yield; pot(k, 7.35, 1.95, 0.22, 0.4, STONE); yield; within(k, IN, () => palm(k, 7.35, 0.35, 1.95, 1.75, 5)); R.solids.push([1.68, -5.8, 2.16, -5.3], [7.1, 1.7, 7.6, 2.2]);
+    const cuff = W.cuff();
+    R.detail = function* (phone) {
+      yield* curves(k, phone);
+      // The hats hang by their centres. Their straw and the cloth keep the light of the rack.
+      for (const [i, { first, centre: c, right, size }] of hats.entries()) {
+        const [width, height, curl, dye] = [[1.24, 0.86, 0.008, 0.56], [0.73, 1.25, 0.048, 0.78], [1.09, 1.06, 0.02, 0.93], [0.93, 0.73, 0.006, 0.64], [1.28, 1.1, 0.041, 0.98]][i % 5];
+        for (let j = 0; j < 4; j++) {
+          const p = k.pieces[first + j], cols: number[] = [];
+          for (let a = 0; a < p.pos.length; a += 3) {
+            const v = p.pos, X = right ? 2 : 0, Z = right ? 0 : 2, x = (v[a + X] - c[X]) / size, y = (v[a + 1] - c[1]) / size;
+            const r = Math.hypot(x, y), t = Math.atan2(y, x) + i, brim = Math.max(0, (r - 0.1) / 0.09);
+            const h = (v[a + Z] - c[Z]) * (right ? -1 : 1) / size, top = Math.max(0, (h - 0.04) / 0.08);
+            const s = 1 + (width - 1 + 0.042 * Math.sin(4 * t)) * brim - 0.19 * top * Math.cos(t * 2);
+            v[a + X] = c[X] + size * x * s;
+            v[a + 1] = c[1] + size * y * s * (0.92 + 0.07 * Math.cos(i * 3));
+            v[a + Z] = c[Z] + (right ? -1 : 1) * size * (h * height + brim * (curl * Math.cos(t) ** 2 + 0.006 * Math.sin(t * 5)) - top * 0.019 * Math.cos(2 * t));
+            const rim = (j === 0 && a < 6 * p.wide! && i % 3 !== 2) || j === 3;
+            cols.push(...(rim ? (j === 3 ? [1, 1, 1] : [0.33, 0.2, 0.13]) : [dye, dye ** 1.3, dye ** 1.75]));
+          }
+          p.o = { ...p.o, cols }; normals(p);
+        }
+      }
+      yield;
+
+      for (let i = yarn; i < k.pieces.length; i++) {
+        const p = k.pieces[i];
+        if (i % 512 === 0) yield;
+        if (p.o.gone || phone && p.o.pc) continue;
+        if (i < railStart && p.pos[0] < -7.89 && (p.mat === "wool" || p.mat === "linen") && p.h > 3.3) warm(p);
+        if (!p.wide || !["linen", "wool", "pic"].includes(p.mat)) continue;
+        const rows = p.pos.length / 3 / p.wide;
+        if (rows === 4 && p.wide >= 7 && p.h < 0.055 && p.w > 0.55) {
+          const cols: number[] = [];
+          for (let a = 0; a < p.pos.length; a += 3) {
+            const row = Math.floor(a / (3 * p.wide)), u = a / 3 % p.wide;
+            const fold = Math.sin(i + u * 2 * P / (p.wide - 1));
+            const c = [0.38, 0.96, 1.05, 0.79][row] + 0.12 * fold;
+            cols.push(c, c, c);
+            if (row === 1 || row === 2) p.pos[a + 1] += fold * 0.004;
+          }
+          p.o = { ...p.o, cols };
+          if (i >= front && p.pos[2] < 1.3) tuck(p);
+        } else if (i >= railStart && i < front && p.wide >= 5 && rows >= 3 && p.pos[1] < 1.64 && p.pos[1] > 0.45 && Math.abs(p.pos[2]) < 3.2 && p.pos[0] < 2.6) {
+          const cols: number[] = [], sleeve = p.o.pic === cuff;
+          for (let a = 0; a < p.pos.length; a += 3) {
+            const x = p.pos[a], y = p.pos[a + 1], z = p.pos[a + 2], drop = Math.min(1, (1.63 - y) * 4);
+            const fold = Math.sin(47 * (x + z) + y * 3) * Math.cos(z * 14 - y * 3);
+            p.pos[a + 1] -= drop * (0.009 * fold + 0.018 * Math.sin(z * 15) ** 2);
+            p.pos[a] += drop * fold * 0.009;
+            let c = 0.92 + drop * (fold * 0.24 - 0.09 * Math.cos(x * 73 + z * 48));
+            if (sleeve) {
+              // Gather the cuff and darken the inside of the opening.
+              const u = p.st[a / 3 * 2], row = Math.floor(a / (3 * p.wide));
+              const cut = Math.min(1, row / (rows - 2)), wave = Math.sin(i * 3.2 + u * P * 6);
+              const mid = (rows - 1) * 3 * p.wide;
+              const pinch = (0.28 + 0.095 * Math.sin(i)) * cut * cut;
+              p.pos[a] += (p.pos[mid] - x) * pinch;
+              p.pos[a + 2] += (p.pos[mid + 2] - z) * pinch;
+              p.pos[a + 1] += cut * (0.013 * wave - 0.025 + 0.014 * Math.sin(i * 2));
+              c *= row === rows - 1 ? 0.14 : 0.95 + 0.25 * wave * cut;
+            }
+            cols.push(c, c, c);
+          }
+          p.o = { ...p.o, cols }; normals(p);
+        }
+      }
+    };
   },
 };
+
+/** Add rows along an existing grid. Interpolate both the weave and the light. */
+function rowsOf(p: Piece, rows: number[], tone: (x: number, y: number, z: number, row: number) => RGB) {
+  const n = p.wide!, m = p.pos.length / 3 / n;
+  const sample = (a: number[], size: number) => rows.flatMap(t => {
+    const j = Math.min(m - 2, Math.floor(t)), f = t - j, d = n * size;
+    return Array.from({ length: d }, (_, i) => a[j * d + i] * (1 - f) + a[(j + 1) * d + i] * f);
+  });
+  p.pos = sample(p.pos, 3); p.nor = sample(p.nor, 3); p.uv = sample(p.uv, 2); p.st = sample(p.st, 2);
+  const cols: number[] = []; p.idx = [];
+  for (let a = 0; a < rows.length * n; a++) {
+    cols.push(...tone(p.pos[a * 3], p.pos[a * 3 + 1], p.pos[a * 3 + 2], Math.floor(a / n)));
+    if (a % n < n - 1 && a + n < rows.length * n) {
+      if (p.o.flip) p.idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
+      else p.idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
+    }
+  }
+  p.o = { ...p.o, cols };
+}
+
+function tuck(p: Piece) {
+  rowsOf(p, [0, 1, 1.31, 1.5, 1.65, 2, 3], (_, _y, _z, j) => {
+    const c = [0.42, 0.96, 0.87, 0.26, 0.69, 1.06, 0.93][j]; return [c, c, c];
+  });
+  const n = p.wide!;
+  for (let i = n * 9; i < n * 12; i += 3) p.pos[i + 2] += p.pos[i + 2] > p.pos[2] ? -0.004 : 0.004;
+  normals(p);
+}
+
+// The straight yarn needs extra points only close to the glass tube.
+const letters = HILOS.flatMap(path => path.map(([x, y]) => [4.95 + 0.36 * (x + 0.16 * y), 2.05 + y * 0.36]));
+function warm(p: Piece) {
+  const m = p.pos.length / 3 / p.wide! - 1, u = 6 - p.pos[2];
+  if (u < 4.39 || u > 7.64) {
+    if (m === 2) rowsOf(p, [0, 2], () => [1, 1, 1]);
+    return;
+  }
+  const y0 = p.pos[1], h = p.pos[p.pos.length - 2] - y0;
+  const levels = p.mat === "linen" ? [1.77, 2.08, 2.26, 2.4, 2.63, 2.89, 3.2] : [1.76, 2.13, 2.34, 2.83, 3.18];
+  rowsOf(p, [0, ...levels.map(y => m * (y - y0) / h), m], (_, y, z) => {
+    let d = 2;
+    for (const [a, b] of letters) d = Math.min(d, (6 - z - a) ** 2 + (y - b) ** 2);
+    const f = 1 / (1 + d * 87);
+    return [1 + f * 3.7, 1 + f * 2.1, 1 + f * 0.92];
+  });
+}

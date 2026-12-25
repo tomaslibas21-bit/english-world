@@ -28,14 +28,36 @@ export function caneSofa(k: Kit, x: number, z: number, rot: number, w: number, o
   });
 }
 /** A woven hammock from hook `a` to hook `b`, in long stripes, with cords fanned out at both ends and a fringe. `sag`: how deep it hangs. */
-export function hammock(k: Kit, a: V3, b: V3, o: { sag?: number; w?: number; tints?: RGB[]; cord?: RGB } = {}) {
+export function hammock(k: Kit, a: V3, b: V3, o: { sag?: number; w?: number; tints?: RGB[]; cord?: RGB; /** wall angles at the two ends */ plates?: [number, number] } = {}) {
   const L = Math.hypot(b[0] - a[0], b[2] - a[2]), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), sag = o.sag ?? 1.2, w = o.w ?? 1.15, T = o.tints ?? [hex("#efe4cf"), hex("#d9c4a0"), hex("#efe4cf")], cord = o.cord ?? hex("#e6d9bf"), t0 = 0.2, t1 = 0.8, N = 20, y = (t: number) => a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t);
   const at = (t: number, u: number): V3 => { const s = (t - t0) / (t1 - t0), g = w * 0.5 * (0.62 + 0.38 * Math.sin(Math.min(1, Math.max(0, s)) * P) ** 0.7); return [u * g * (0.86 + 0.14 * Math.abs(u)), y(t) + 0.3 * u * u * (0.55 + 0.45 * Math.cos((s - 0.5) * P)), t * L]; };
   k.at(a[0], 0, a[2], yaw, () => {
     const e = T.map((_, i) => -1 + (2 * i) / T.length).concat(1); T.forEach((c, i) => k.grid("linen", Array.from({ length: N + 1 }, (_, j) => { const t = t0 + ((t1 - t0) * j) / N, m = 4; return Array.from({ length: m + 1 }, (_, g): V3 => at(t, e[i] + ((e[i + 1] - e[i]) * g) / m)); }), { tint: c, lm: 14 }));
     for (const s of [-1, 1]) { k.tube("linen", Array.from({ length: N + 1 }, (_, j) => at(t0 + ((t1 - t0) * j) / N, s)), 0.008, 6, { tint: cord, lm: 5 }); for (let j = 0; j < 34; j++) { const t = t0 + ((t1 - t0) * (j + 0.5)) / 34, p = at(t, s), g = 0.5 * (t1 - t0) * L / 34, l = 0.11 + 0.03 * (j % 2); k.grid("linen", [[[p[0] + s * 0.012, p[1] - l, p[2] - g * 0.25], [p[0] + s * 0.012, p[1] - l, p[2] + g * 0.25]], [[p[0], p[1], p[2] - g * 0.85], [p[0], p[1], p[2] + g * 0.85]]], { tint: cord, lm: 4, pc: j % 2 === 1 }); } }
-    for (const [t, z, Y] of [[t0, 0.1, a[1]], [t1, L - 0.1, b[1]]]) { const ring: V3 = [0, Y - 0.05, z]; for (let i = 0; i <= 12; i++) { const p = at(t, -1 + i / 6), c = add(p, add(ring, p, -1), 0.5); k.tube("linen", [p, [c[0] * 0.92, c[1] - 0.015, c[2]], ring], 0.0032, 4, { tint: cord, lm: 2, pc: i % 2 === 1 }); } k.tube("linen", [at(t, -1), at(t, -0.5), at(t, 0), at(t, 0.5), at(t, 1)], 0.009, 6, { tint: cord, lm: 3 }); const h: V3 = [0, Y, t === t0 ? 0.002 : L - 0.002]; k.tube("steel", [ring, [0, Y - 0.02, (ring[2] + h[2]) / 2], h], 0.007, 6, { tint: IRON, lm: 1 }); soft(k, "linen", 0, Y - 0.075, z, 0.045, 0.06, 0.05, { tint: cord, lm: 3, e: 0.8, seg: 10, rows: 6 }); }
+    for (const [t, z, Y] of [[t0, 0.1, a[1]], [t1, L - 0.1, b[1]]]) { const s = t === t0 ? 1 : -1, ring: V3 = o.plates ? [0, Y - 0.14, z + s * 0.062] : [0, Y - 0.05, z]; for (let i = 0; i <= 12; i++) { const p = at(t, -1 + i / 6), c = add(p, add(ring, p, -1), 0.5); k.tube("linen", [p, [c[0] * 0.92, c[1] - 0.015, c[2]], ring], 0.0032, 4, { tint: cord, lm: 2, pc: i % 2 === 1 }); } k.tube("linen", [at(t, -1), at(t, -0.5), at(t, 0), at(t, 0.5), at(t, 1)], 0.009, 6, { tint: cord, lm: 3 });
+      if (o.plates) {
+        const eye = (x: number, y: number, d: number): V3 => [x, Y + y, (t === t0 ? 0 : L) + s * d];
+        // An open hook at the end of the bolt, with the rope loop over its throat.
+        rod(k, "brushed", [eye(0, 0, 0), eye(0, 0, 0.083), eye(-0.02, -0.02, 0.118), eye(-0.03, -0.05, 0.13),
+          eye(0, -0.077, 0.142), eye(0.026, -0.061, 0.15), eye(0.027, -0.038, 0.154)], 0.009, { tint: CHROME, lm: 3, steps: 3, seg: 8 });
+        k.tube("linen", [ring, eye(-0.008, -0.094, 0.12), eye(-0.008, -0.07, 0.12), eye(0, -0.061, 0.14), eye(0.006, -0.076, 0.162), ring],
+          0.009, 7, { tint: cord, lm: 3 });
+        for (let i = 0; i < 4; i++) {
+          const d = 0.162 + i * 0.01;
+          k.tube("linen", [eye(0, -0.14 - i * 0.009, d), eye(0, -0.15 - i * 0.009, d + 0.01)], 0.021 + i * 0.0015, 12, { tint: mul(cord, i % 2 ? 0.7 : 0.94), lm: 2 });
+        }
+        continue;
+      }
+      const h: V3 = [0, Y, t === t0 ? 0.002 : L - 0.002]; k.tube("steel", [ring, [0, Y - 0.02, (ring[2] + h[2]) / 2], h], 0.007, 6, { tint: IRON, lm: 1 }); soft(k, "linen", 0, Y - 0.075, z, 0.045, 0.06, 0.05, { tint: cord, lm: 3, e: 0.8, seg: 10, rows: 6 }); }
   });
+  if (o.plates) {
+    for (const [i, p] of [a, b].entries()) k.at(p[0], p[1], p[2], o.plates[i], () => {
+      k.box("steel", 0, -0.089, -0.009, 0.132, 0.178, 0.026, { tint: IRON, lm: 5, bevel: 0.007, skip: "n" });
+      for (const x of [-0.043, 0.043]) for (const y of [-0.066, 0.066])
+        k.box("brass", x, y - 0.008, 0.007, 0.016, 0.016, 0.01, { tint: BRASS, lm: 2, bevel: 0.003, skip: "n" });
+    });
+    return;
+  }
   for (const [p, q] of [[a, b], [b, a]]) { const r = Math.atan2(q[0] - p[0], q[2] - p[2]); k.at(p[0], p[1], p[2], r, () => k.box("steel", 0, -0.05, 0, 0.07, 0.1, 0.05, { tint: IRON, lm: 2, bevel: 0.004, skip: "" })); }
 }
 

@@ -4,7 +4,7 @@
 // and puts this file, with the two lists below, into index.html.
 (() => {
   const PACKS = /*PACKS*/{};  // pack -> { folder: "file file file" }
-  const START = /*START*/{};  // what the game needs right after the title page: { both: [...], pc: [...], phone: [...], then: the same once more, for what can come a little later }
+  const START = /*START*/{};  // what the game needs right after the title page: { both: [...], pc: [...], phone: [...], who: { m: [...], f: [...] }, then: the same once more, for what can come a little later }
   const TYPES = { webp: "image/webp", png: "image/png", mp3: "audio/mpeg", bin: "application/octet-stream", glb: "model/gltf-binary" };
   const here = new URL("./", document.baseURI).href, phone = matchMedia("(pointer: coarse)").matches; // (the game tells phones apart the same way)
   const packOf = new Map(), files = new Map(), pictures = new Map(), opening = new Map(), used = new Map(), held = new Set();
@@ -175,10 +175,13 @@
   const fetchAhead = (path) => {
     if (packOf.has(path)) return open(packOf.get(path));
     if (path.endsWith(".js") && !path.includes("worker")) return new Promise((ok) => { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = here + path; l.onload = l.onerror = ok; document.head.append(l); });
-    return realFetch(here + path, { priority: "low" }).then((r) => r.body.pipeTo(new WritableStream())); // (read to its end, not kept: it lies in the browser's store then; a worker's code, too, which this page itself never runs)
+    return again(() => realFetch(here + path, { priority: "low" }).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${path}`); return r.body.pipeTo(new WritableStream()); })); // (read to its end, not kept: it lies in the browser's store then; a worker's code, too, which this page itself never runs. As patient as the rest: for a font the browser asks only once)
   };
   addEventListener("load", () => setTimeout(async () => {
     if (navigator.connection?.saveData) return;
+    // (their own figure as soon as it is known which: kept from the last time, or chosen in the form; the other one isn't needed)
+    const figure = () => { const P = [...document.querySelectorAll('[aria-labelledby="ts-gender"] [role="radio"]')]; if (P.length) return ["m", "f"][P.findIndex((b) => b.getAttribute("aria-checked") === "true")]; try { for (const k of Object.keys(localStorage)) { const g = /"gender":"([mf])"/.exec(localStorage.getItem(k)); if (g) return g[1]; } } catch { /* (then the game asks for it) */ } };
+    const meet = () => { const g = figure(); if (!g) return; removeEventListener("click", soon, true); for (const path of START.who?.[g] ?? []) fetchAhead(path).catch(() => 0); }, soon = () => setTimeout(meet, 60); addEventListener("click", soon, true); meet();
     for (const part of [START, START.then]) await Promise.all([...(part?.both ?? []), ...(part?.[phone ? "phone" : "pc"] ?? [])].map((path) => fetchAhead(path).catch(() => 0)));
   }, 400));
   window.__packs = { packOf, files, used }; // (to look inside)

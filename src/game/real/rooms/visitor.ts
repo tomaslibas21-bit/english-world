@@ -31,7 +31,7 @@ const people: Spot[] = [
 ];
 
 export const visitor: RoomSpec = {
-  id: "visitor-center", face: "s", h: 4.3, views: { front: 22, left: 24, right: 18 }, people, day: 8, exposure: 4.6, outside: 1.55, deep: 0, polish: 0.75, park: { left: 6, right: 6 },
+  id: "visitor-center", face: "s", h: 4.3, views: { front: 22, left: 24, right: 18 }, people, day: 8, exposure: 4.6, outside: 3.55, deep: 0, polish: 0.75, park: { left: 6, right: 6 },
   palettes: { talavera: [hex("#0f7a78"), hex("#f09a14"), hex("#d9521c"), [0.98, 0.9, 0.74]] },
   *build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: OAK, leaf: SEA, h: 2.7, mat: hex("#2f7f78") });

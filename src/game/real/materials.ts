@@ -159,15 +159,22 @@ export const WEAR = { map: { value: new THREE.Texture() as THREE.Texture }, at: 
 const STONES: Record<string, { n: number; m: number; half: boolean; j: string }> = { pavers: { n: 6, m: 12, half: true, j: "(mh(vec2(mod(row, 12.), 3.)) - .5) * .12" }, adoquin: { n: 12, m: 24, half: true, j: "(mh(vec2(mod(row, 24.), 5.)) - .5) * .08" }, plaza: { n: 8, m: 10, half: true, j: "(mh(vec2(mod(row, 10.), 4.)) - .5) * .3" } };
 /** The beach towards the water: trodden and loose above; further down damp and firm, with the lines the last waves have drawn; then wet and smooth, so that the sky lies in it. The water's edge runs
  *  in shallow bows, as a beach does. `sR` is its relief (m). */
-const BEACH = (pc: boolean) => `float bow = .42 + .36 * sin(vW.x * .19 + 1.3 * sin(vW.x * .043)) + .17 * sin(vW.x * .47 + 2.) + .06 * sin(vW.x * 1.31), sz = vW.z - bow, wet = smoothstep(-70.75 - .22 * sin(uTime * .5 + vW.x * .06), -71.7, sz), damp = smoothstep(-69.2, -70.6, sz + (mn(vW.xz * .8) - .5) * .7), sR = 0.;
+const BEACH = (pc: boolean) => `float bow = .42 + .36 * sin(vW.x * .19 + 1.3 * sin(vW.x * .043)) + .17 * sin(vW.x * .47 + 2.) + .06 * sin(vW.x * 1.31), sz = vW.z - bow, drift = (mn(vW.xz * .77) - .5) * .48 + (mn(vW.xz * 4.7) - .5) * .13,
+            wet = 1. - smoothstep(-71.06, -69.83, sz + drift + .09 * sin(uTime * .44 + vW.x * .081)),
+            damp = 1. - smoothstep(-70.1, -68.42, sz + drift), sR = 0.;
             { float dry = 1. - damp, t1 = mn(vW.xz * vec2(1.7, 2.1) + 3.), t2 = mn(vW.xz * 4.3 + 11.), fd = distance(vW, cameraPosition), n1 = 1. - smoothstep(14., 45., fd); sR = (t1 * .045 + t2 * .014${pc ? " + mn(vW.xz * 11.) * .012 * n1" : ""}) * mix(.12, 1., dry) * n1; alb *= mix(1., .86 + .18 * t1 + .10 * t2, dry * n1);
               // (each wave that ran highest has left a thin wavering line of bits and dried foam)
               float ls = sz * 1.9 + .55 * mn(vec2(vW.x * .55, 3.)) + .9 * sin(vW.x * .11 + 1.), lf = abs(fract(ls) - .5), lw = max(.022, fwidth(ls) * .9), ln = (1. - smoothstep(lw * .4, lw + .02, lf + .05 * (mn(vW.xz * 7.) - .5))) * damp * (1. - wet) * smoothstep(.36, .62, mn(vec2(vW.x * .4, floor(ls) * 5.7))) * min(1., .045 / lw); alb = mix(alb, alb * vec3(.66, .61, .54), ln * .45);
-              alb *= mix(vec3(1.), vec3(.74, .70, .655), damp); alb = mix(alb, alb * vec3(.60, .585, .57), wet); }`;
+              alb *= mix(vec3(1.), vec3(.66, .59, .52), damp); alb *= mix(vec3(1.), vec3(.49, .448, .41), wet); }`;
 /** What the outdoor ground gets besides its painted surface: a shade for each stone, repairs and sealed cracks in the asphalt, then wear, dirt and sand. */
 const groundGlsl = (surf: string, road: boolean, pc: boolean) => { const s = STONES[surf], soft = surf === "sand" || surf === "grass" || surf === "soil" || surf === "deck"; return `
   { float tone = mn(mq * .041) * .55 + mn(mq * .137 + 3.) * .45; alb *= mix(vec3(.72, .70, .68), vec3(1.23, 1.22, 1.22), tone); }
   ${s ? `{ vec2 q = vMapUv * vec2(${s.n}., ${s.m}.), fq = fwidth(vMapUv) * vec2(${s.n}., ${s.m}.); float row = floor(q.y); q.x += ${s.half ? "mod(row, 2.) * .5 + " : ""}${s.j}; vec2 id = vec2(floor(q.x), row); float a = mh(id * .173 + .31), b = mh(id * .311 + 7.7), far = 1. - smoothstep(.35, 1.1, max(fq.x, fq.y));
+    // Rain settles into low joints. Their shade runs through neighbouring stones.
+    float basin = smoothstep(.44, .75, .68*mn(vW.xz*.305 + 9.) + .32*mn(vW.xz*1.17));
+    vec2 gap = abs(fract(q) - .5);
+    float gutter = smoothstep(.4,.494,max(gap.x,gap.y)) * far;
+    alb *= 1. - basin*(.14 + .42*gutter); gTx.a *= 1. - .32 * basin;
     vec3 one = mix(vec3(.90, .89, .88), vec3(1.07, 1.07, 1.075), a); one = mix(one, one * vec3(1.03, .98, .94), step(.7, b)); one = mix(one, vec3(1.16, 1.15, 1.13), step(.98, a)); one = mix(one, one * .84, step(.965, b)); alb *= mix(vec3(1.), one, far); }` : ""}
   ${road ? `{ vec2 c = floor(vW.xz / vec2(9.5, 7.)), f = vW.xz - (c + .5) * vec2(9.5, 7.); float h = mh(c + 3.1), h2 = mh(c * 1.7 + 9.); if (h > .56) { vec2 at = (vec2(h2, mh(c + 21.)) - .5) * vec2(4.6, 3.4), sz = vec2(.45 + 1.7 * fract(h * 17.), .4 + 1.1 * fract(h2 * 13.)); float tu = (h2 - .5) * .16; vec2 d = abs(mat2(cos(tu), sin(tu), -sin(tu), cos(tu)) * (f - at)) - sz + .13; /* (sawn out roughly: corners broken off, edges that wander, tar that came off in places) */ float sd = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .13 + (mn(vW.xz * 1.6) - .5) * .15 + (mn(vW.xz * 6.3) - .5) * .055 + (mn(vW.xz * 21.) - .5) * .018, fw = max(fwidth(sd), .006), in_ = smoothstep(fw, -fw, sd); alb = mix(alb, alb * (h2 > .45 ? vec3(.60, .60, .61) : vec3(1.22, 1.19, 1.14)) * (.92 + .16 * mn(vW.xz * 9.)), in_ * .85); float sew = .012 + .034 * mn(vW.xz * 3.3 + 8.), seam = smoothstep(sew + .012 + fw, sew * .5, abs(sd)); alb = mix(alb, vec3(.028, .027, .027), seam * .72 * smoothstep(.36, .58, mn(vW.xz * 1.3 + 5.))); gTx.a = mix(gTx.a, .78, seam * .7); } }
     { vec2 w = vW.xz + (vec2(mn(vW.xz * .9), mn(vW.xz * .9 + 31.)) - .5) * 1.5; float n = mn(w * .21) + .22 * mn(w * .9 + 2.) + .045 * mn(vW.xz * 3.3) + .016 * mn(vW.xz * 11.) - .64, e = max(fwidth(n), .0005), k = smoothstep(e + .0026, .0009, abs(n)) * smoothstep(.42, .6, mn(vW.xz * .11 + 13.)) * smoothstep(.50, .60, mn(vW.xz * .52 + 61.)); /* (in pieces and jagged: a crack never runs in smooth loops) */ alb = mix(alb, vec3(.028, .027, .027), k * .66 * min(1., .0045 / e)); gTx.a = mix(gTx.a, .74, k * .6); }` : ""}
@@ -178,6 +185,32 @@ const groundGlsl = (surf: string, road: boolean, pc: boolean) => { const s = STO
     float di = clamp(we.r * ${surf === "soil" || surf === "deck" ? ".85" : soft ? "0." : "(.22 + loose * 1.69)"} + we.r * low * .25, 0., .92); alb = mix(alb, alb * vec3(.40, .355, .30), di);
     ${road || surf === "adoquin" ? "alb *= 1. - .47 * min(1., we.g * 1.3);" : soft ? "" : "alb = mix(alb, alb * vec3(1.17, 1.15, 1.12), min(1., we.g * 1.6));"} gTx.a = clamp(gTx.a * (1. - ${road ? ".10" : ".3"} * min(1., we.g * 1.4)) + di * .05, 0., 1.);
     ${soft ? "" : `float sa = smoothstep(.16, .85, we.b * (.75 + low * .5) + (loose - .55) * .55 * smoothstep(.05, .3, we.b) + (mn(vW.xz * 47.) - .5) * .3 * smoothstep(.05, .3, we.b)) * .84; alb = mix(alb, vec3(.56, .465, .335) * (.85 + .3 * loose), sa); gTx.a = mix(gTx.a, .97, sa);`} }
+  ${surf === "adoquin" || road || surf === "pavers" || surf === "plaza" ? `{
+    vec2 p = vW.xz;
+    float grit = mn(p*6.37 + 2.4), bank = mn(p*.69 - 6.)*.56 + mn(p*.17 + 27.)*.44;
+    float d = abs(p.y+8.);
+    // Two pairs of tracks wander slightly as drivers give the parked cars room.
+    ${road || surf === "adoquin" ? `if (d<5. && p.x < 131.) {
+      float lane = d - 1.53 + .24 * sin(p.x*.095 + sign(p.y+8.)) + (mn(vec2(p.x*.26,1.))-.5)*.24;
+      float tyre = abs(abs(lane) - .742 + .032*(grit-.5));
+      float roadbed = 1.-smoothstep(.07,.34,tyre);
+      float cut = smoothstep(.15,.55,bank) * (1.-.33*smoothstep(.04,.18,abs(mod(p.x+35.,70.)-35.)/25.));
+      alb *= 1. - (.09+.21*cut)*roadbed*(.7+.6*grit); gTx.a *= 1.-.18*roadbed*cut;
+      float edge = smoothstep(4.09,4.96,d+.5*(bank-.5)+.22*(grit-.5));
+      alb = mix(alb, vec3(.41,.305,.189)*(.7+.5*grit), edge*(.34+.42*bank));
+      // A section dug up for a pipe and filled again with a different batch.
+      vec2 fillEdge = abs(vec2(p.x+.072*p.y-32.3,p.y+9.3))-vec2(.73,2.77);
+      float rim = max(fillEdge.x,fillEdge.y) + (grit-.5)*.15;
+      alb = mix(alb,alb.bgr*vec3(.64,.68,.75),1.-smoothstep(-.04,.02,rim));
+      alb *= .99 - .43*(1.-smoothstep(.014,.059,abs(rim)));
+    }` : ""}
+    float wind = smoothstep(.21,.79,bank+.26*(grit-.5)+.17*mn(p*vec2(.43,3.8))) * (1.-smoothstep(-61.,-50.,p.y));
+    alb = mix(alb,vec3(.62,.481,.306)*(.8+.34*grit),wind*.51);
+    ${surf === "plaza" || surf === "pavers" ? `float low = mn(p * mat2(.51,-.14,.28,.42) + grit*.12);
+    alb *= mix(vec3(.842,.816,.775),vec3(1.116,1.103,1.08),.5*(low+bank));
+    float pool = smoothstep(.59,.83,low*.47+bank*.53);
+    alb *= 1.-pool*.26; gTx.a *= 1.-pool*.46;` : ""}
+  }` : ""}
   ${s && pc ? `{ vec2 c = floor(vW.xz * 1.35), f = fract(vW.xz * 1.35) - .5; float h = mh(c + 5.3); if (h > .74) { vec2 o = (vec2(mh(c + 1.1), mh(c + 8.2)) - .5) * .8; float d = length((f - o) * vec2(1., .8 + .5 * h)) - (.012 + .02 * fract(h * 31.)); alb *= 1. - .5 * smoothstep(max(.006, fwidth(d)), -.004, d); } }` : ""}`; };
 /** Tiles indoors that repeat with their picture: `n` by `m` in it, every other row `half` a tile on, how much their tones differ, how much they lean. */
 const TILES: Record<string, { n: number; m: number; half?: boolean; tone: number; tilt?: number }> = { barro: { n: 8, m: 8, tone: 0.17 }, pasta: { n: 8, m: 8, tone: 0.07 }, pastaflor: { n: 8, m: 8, tone: 0.07 }, ajedrez: { n: 8, m: 8, tone: 0.09 }, granito: { n: 4, m: 4, tone: 0.05 }, ceramic: { n: 6, m: 6, tone: 0.06 }, losa: { n: 4, m: 6, half: true, tone: 0.15 }, porcelana: { n: 4, m: 4, tone: 0.035 }, alfombra: { n: 4, m: 4, tone: 0.09 }, mosaico: { n: 8, m: 8, tone: 0.1 }, zellige: { n: 24, m: 8, tone: 0.19, tilt: 0.06 }, azulejo: { n: 8, m: 8, tone: 0.06, tilt: 0.022 }, azulejito: { n: 8, m: 8, tone: 0.13, tilt: 0.03 }, talavera: { n: 4, m: 4, tone: 0.05, tilt: 0.015 } };
@@ -320,6 +353,13 @@ export function materials(L: Look): (name: string) => THREE.Material {
           ${road ? `vec2 pu = (vW.xz - uPaintAt.xy) * uPaintAt.zw; if (pu.x > 0. && pu.x < 1. && pu.y > 0. && pu.y < 1.) { vec4 pt = texture2D(uPaint, vec2(pu.x, 1. - pu.y)); float lum = max(pt.r, max(pt.g, pt.b)); float wear = lum > .3 * max(pt.a, .001) ? smoothstep(.2, .5, gH + mn(vW.xz * 2.3) * .45 - .12) : 1.; vec3 pc = pt.rgb / max(pt.a, .001); alb = mix(alb, pc * pc * (.82 + .3 * gH), pt.a * wear); }` : ""}
           ${mark ? `float worn = mn(vW.xz * 1.9) * .5 + mn(vW.xz * 9.) * .31 + mn(vW.xz * 43.) * .32; diffuseColor.a = .94 * (1. - smoothstep(.7, .9, worn + (1. - gH) * .22)); alb = vec3(.92) * (.78 + .3 * mn(vW.xz * 3.1));` : ""}
           ${sand ? BEACH(pc) : ""}
+          ${town && name === "brick" ? `{
+            vec2 tile = vMapUv * vec2(8.,24.); tile.x += .5 * mod(floor(tile.y),2.);
+            float brick = mh(floor(tile)*.171 + 2.), fade = mn(vec2(vW.x+vW.z,vW.y)*.86);
+            float back = smoothstep(.03,.81,vW.y+.34*(fade-.52));
+            alb *= mix(vec3(.62,.54,.43), vec3(1.), back) * (.58+.35*brick+.42*fade);
+            alb = mix(alb, vec3(.52,.367,.258), .22*smoothstep(.57,.82,fade));
+          }` : ""}
           ${name === "thatch" ? STRAW(pc) : ""}${town && name === "cloth" ? CANVAS : ""}${town && d.surf === "wood" ? BOARDS : town && name === "steel" ? IRON : ""}${d.more?.alb ?? ""}
           diffuseColor.rgb *= alb;`)
         .replace("#include <color_fragment>", dull ? `#include <color_fragment>
@@ -343,6 +383,14 @@ export function materials(L: Look): (name: string) => THREE.Material {
       if (sand) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n{ vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), R1 = cross(sY, normal), R2 = cross(normal, sX); float dt = dot(sX, R1); vec3 gd = sign(dt) * (dFdx(sR) * R1 + dFdy(sR) * R2); float gl = length(gd), mx = abs(dt) * .8; if (gl > mx) gd *= mx / gl; normal = normalize(abs(dt) * normal - gd); if (wet > 0.) normal = normalize(mix(normal, normalize(vNormal), wet * .9)); }`);
       if (town && (d.surf === "asphalt" || d.surf === "concrete")) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `vec3 evenN = normal;\n#include <normal_fragment_maps>\nnormal = normalize(mix(normal, evenN, mix(.55, .94, smoothstep(5., 20., distance(vW, cameraPosition)))));`);
       if (town && fabric && d.surf === "plain") sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${CREASES}`);
+      if (town && name === "steel") sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", `
+        if(vW.y > .26 && vW.y < 4.74 && abs(vW.x-111.4)<6.71 && abs(vW.z-7.)<4.1) {
+          vec3 q = abs(vec3(vW.x - (vW.x < 108.1 ? 106.2 : vW.x < 113. ? 110. : 116.), vW.y-4.686, abs(vW.z-7.)-2.4));
+          float d = length(max(q - vec3(.374,.0,.27),vec3(0.)));
+          outgoingLight = mix(outgoingLight, diffuseColor.rgb*vec3(.195,.204,.23), smoothstep(.5,2.,vW.y)*.45);
+          outgoingLight += vec3(1.,.88,.63) * (.48*exp(-7.3*d) + .091/(.46+d*d));
+        }
+        #include <opaque_fragment>`);
       if (sways) blow(sh);
       d.more?.edit?.(sh, L);
     };

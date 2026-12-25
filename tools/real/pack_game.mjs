@@ -37,13 +37,14 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   [/^(.*?)\/?[^/]+$/, (m) => { fresh.add(m[1] || "."); return `new/${(m[1] || "top").replace(/\//g, "-")}-${tier(m.input)}`; }, 1.5 * MB],
 ];
 // What comes down while the title page is still being filled in: first what the flight waits for (from a list of requests with this list emptied: what is asked for before it begins),
-// and when that is here, `then`: what the airport and the first talk need. (The flight waits for none of the second part, 25 December in the evening; the game asks for all of it by itself, later.)
+// and when that is here, `then`: what the airport and the first talk need. `who`: their own figure, as soon as it is known which. (The game asks for all of it by itself, later. Last measured on 25 December at 22:58.)
 const START = {
-  code: "Game cinematic veil seat shore characters world ads-pc carModelLoader GLTFLoader talks-s65 life animals airs wheels chase mode5 wheel-kit".split(" "), // (and whatever these import)
-  both: ["assets/pc-fleet.bin", "real/places/airport.webp", "assets/cast-worker.js", "real/rigo.bin", "real/folk.bin", "real/hero-man.bin", "real/field.webp", "real/field-side.webp", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
-  pc: ["real/shaders.bin" /* (the graphics card's programs, made behind the title page: shaders/prewarm.ts) */, "real/veil/sea.webp", "real/cars/bus.bin", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp", "real/life.bin", "sfx/birds.mp3"],
+  code: "Game cinematic veil shore characters world ads-pc carModelLoader GLTFLoader talks-s65 life animals airs wheels chase mode4 mode5 wheel-kit".split(" "), // (and whatever these import)
+  both: ["assets/pc-fleet.bin", "real/places/airport.webp", "assets/cast-worker.js", "assets/game-town-collision.worker.js", "real/rigo.bin", "real/folk.bin", "real/field.webp", "real/field-side.webp", "sfx/birds.mp3", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
+  pc: ["real/shaders.bin" /* (the graphics card's programs, made behind the title page: shaders/prewarm.ts) */, "real/veil/sea.webp", "real/cars/bus.bin", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp", "real/life.bin"],
   phone: ["real/shaders-s.bin", "real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp", "real/life-s.bin"],
-  then: { code: "rooms-1 cast".split(" "), both: ["real/cast/cast.bin", "real/cast/diaz-face.webp", "assets/sound-worker.js", "real/rooms/airport-f.webp"], pc: ["real/rooms/airport.webp", "real/cast/skin.webp", "real/photos.webp"], phone: ["real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/photos-s.webp"] },
+  who: { m: ["real/hero-man.bin"], f: ["real/hero-woman.bin"] },
+  then: { code: "rooms-1 cast talks-s62 talks-s69 places".split(" "), both: ["real/cast/cast.bin", "real/cast/diaz-face.webp", "assets/sound-worker.js", "real/rooms/airport-f.webp"], pc: ["real/rooms/airport.webp", "real/cast/skin.webp", "real/photos.webp"], phone: ["real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/photos-s.webp"] },
 };
 
 const all = []; (function walk(d) { for (const e of fs.readdirSync(path.join(BUILT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else if (!e.name.startsWith(".")) all.push(p); } })(""); all.sort();
@@ -70,9 +71,10 @@ for (const [name, q] of packs) {
 
 // index.html: its own title, what the page is, and the helper before everything else
 const have = new Set(all), pieces = new Set(["assets/index.js"]);
-const listed = ({ code, then, ...ahead }) => {
+const there = (l) => l.filter((p) => { if (!have.has(p)) console.log("START names a file that isn't there:", p); return have.has(p); }), each = (o, f) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, f(l)]));
+const listed = ({ code, then, who, ...ahead }) => {
   const todo = code.map((n) => `assets/${n}.js`), mine = []; while (todo.length) { const p = todo.shift(); if (pieces.has(p)) continue; pieces.add(p); mine.push(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
-  const l = Object.fromEntries(Object.entries({ ...ahead, both: [...ahead.both, ...mine] }).map(([k, l]) => [k, l.filter((p) => { if (!have.has(p)) console.log("START names a file that isn't there:", p); return have.has(p); })])); return then ? { ...l, then: listed(then) } : l;
+  return { ...each({ ...ahead, both: [...ahead.both, ...mine] }, there), ...(who ? { who: each(who, there) } : {}), ...(then ? { then: listed(then) } : {}) };
 }, start = listed(START);
 const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
 const about = "Puerto Colibrí is a game for learning Spanish: a small Mexican beach town in warm afternoon light that one walks through as in an open-world adventure game. One lands at the airport, talks with officers, café owners and neighbours in Spanish, and does errands for them. There are small games too: billiards, a shift as a barista, surfing. This page shows the town in its new, realistic look.";

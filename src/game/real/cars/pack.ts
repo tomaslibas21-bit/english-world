@@ -99,6 +99,8 @@ export async function readCar(url: string, kinds: string[], other: (name: string
   }
   const twin = (s: Sheet): Sheet => { const P = s.P.slice(), N = s.N.slice(), F = s.F.slice(); for (let i = 0; i < P.length; i += 3) { P[i] = -P[i]; N[i] = -N[i]; } for (let i = 0; i < F.length; i += 3) { const a = F[i]; F[i] = F[i + 1]; F[i + 1] = a; } return { P, N, U: s.U, C: s.C, F }; };
   function* read(l: (typeof J.lods)[0]): Generator<void, Level> { const by = new Map<string, Sheet[]>(), put = (p: string, g: number, s: Sheet) => { const k = p + (g ? "|glass" : "|solid"); by.set(k, [...(by.get(k) ?? []), s]); }; for (const [key, piece, half, g] of l) { const s = yield* sheet(key); yield;
+    if (!g && piece === "body" && l === J.lods[0] && (J.name === "van" || J.name === "sedan"))
+      roundLips(s, J.info, kinds.indexOf("wing"));
     if (J.name === "sedan" && l === J.lods[0] && piece === "body" && half && !g) {
       const strip = windowStrip(s, kinds.indexOf("chrome"));
       if (strip) { put("door", 0, strip); put("door-", 0, twin(strip)); }
@@ -159,4 +161,47 @@ function whole(l: Sheet[]): THREE.BufferGeometry {
   const n = l.reduce((a, s) => a + s.P.length / 3, 0), f = l.reduce((a, s) => a + s.F.length, 0), P = new Float32Array(n * 3), N = new Int16Array(n * 3), U = new Uint16Array(n * 2), C = new Uint8Array(n * 4), F = n < 65536 ? new Uint16Array(f) : new Uint32Array(f); let v = 0, i = 0;
   for (const s of l) { P.set(s.P, v * 3); N.set(s.N, v * 3); U.set(s.U, v * 2); C.set(s.C, v * 4); for (let k = 0; k < s.F.length; k++) F[i + k] = s.F[k] + v; v += s.P.length / 3; i += s.F.length; }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3, true)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2, true)); g.setAttribute("aCar", new THREE.BufferAttribute(C, 4)); g.setIndex(new THREE.BufferAttribute(F, 1)); g.computeBoundingSphere(); return g;
+}
+
+// Where a chord of the wheel opening is long, carry its middle out to the circle.
+// Both triangles along that edge must use the same new point.
+function roundLips(s: Sheet, info: CarInfo, wing: number) {
+  const { P, C, F } = s, { front, back, r } = info.stands, y = r + .004;
+  const mid = new Map<number, number>(), pairs: [number, number, number, number][] = [], faces: number[] = [];
+  const split = (a: number, b: number) => {
+    if (C[4*a] !== wing || C[4*b] !== wing) return -1;
+    const A = 3*a, B = 3*b, z = P[A+2] > 0 ? front : back;
+    const ax = P[A+2]-z, ay = P[A+1]-y, bx = P[B+2]-z, by = P[B+1]-y;
+    const ra = Math.hypot(ax,ay), rb = Math.hypot(bx,by);
+    if (Math.max(Math.abs(ra-r-.06),Math.abs(rb-r-.06)) > .037 || Math.abs(ra-rb) > .029) return -1;
+    const d = (ra+rb) / Math.max(.001, Math.hypot(ax+bx,ay+by));
+    if (d < 1.002 || d > 1.09) return -1;
+    const key = Math.min(a,b)*P.length + Math.max(a,b), old = mid.get(key);
+    if (old !== undefined) return old;
+    const i = P.length / 3 + pairs.length;
+    mid.set(key,i); pairs.push([a,b,y+(ay+by)*.5*d,z+(ax+bx)*.5*d]); return i;
+  };
+  for (let i=0; i<F.length; i+=3) {
+    const a=F[i], b=F[i+1], c=F[i+2];
+    if (C[4*a] !== wing) { faces.push(a,b,c); continue; }
+    const ab=split(a,b), bc=split(b,c), ca=split(c,a);
+    const cut = (x:number,y:number,z:number,u:number,v:number) => {
+      faces.push(x,u,z);
+      if(v<0) faces.push(u,y,z); else faces.push(u,y,v, u,v,z);
+    };
+    if (ab>=0 && bc>=0 && ca>=0) faces.push(a,ab,ca, b,bc,ab, c,ca,bc, ab,bc,ca);
+    else if (ab>=0 && ca<0) cut(a,b,c,ab,bc);
+    else if (bc>=0) cut(b,c,a,bc,ca);
+    else if (ca>=0) cut(c,a,b,ca,ab);
+    else faces.push(a,b,c);
+  }
+  if (!pairs.length) return;
+  const more = (src: ArrayLike<number>, w:number) => {
+    const out = Array.from(src);
+    for(const [a,b,Y,Z] of pairs) for(let j=0;j<w;j++)
+      out.push(src === P ? (j===1 ? Y : j===2 ? Z : (P[3*a]+P[3*b])*.5) : Math.round((src[a*w+j]+src[b*w+j])*.5));
+    return out;
+  };
+  s.P = Float32Array.from(more(P,3)); s.N = Int16Array.from(more(s.N,3));
+  s.U = Uint16Array.from(more(s.U,2)); s.C = Uint8Array.from(more(C,4)); s.F = Uint32Array.from(faces);
 }

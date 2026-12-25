@@ -32,7 +32,7 @@ const KINDS: Record<(typeof TREE_KINDS)[number], Kind> = {
   // sea grape: several crooked stems, round leaves down low
   grape: { crown: (r) => dome(r, 2.5, 1.5, 2.6, -0.65), n: 330, fork: 0.5, mid: [0, 2.5, 0], rad: [2.5, 1.6, 2.5], trunk: 0.11, stems: 4, step: 0.24, up: 0.05, wander: 0.6, bark: "smooth", wood: [0.6, 0.52, 0.42], reach: 0.45, per: 2.4, size: 0.46, wide: 0.95, roots: 0.3, tip: 0.012, leaf: (r) => [SPRIG.grape, shade(r, 1.1)] },
   // frangipani: thick blunt arms that fork in twos, leaves and flowers only at their very ends
-  plumeria: { crown: (r) => dome(r, 2.3, 1.35, 3.0, -0.3, 0.75), n: 95, fork: 1.15, mid: [0, 2.8, 0], rad: [2.4, 1.5, 2.4], trunk: 0.13, step: 0.24, up: 0.16, wander: 0.35, bark: "smooth", wood: [0.62, 0.6, 0.55], reach: 0.2, per: 5, size: 0.5, wide: 0.95, roots: 0.25, tip: 0.026, lift: 0.7, leaf: (r) => (r() < 0.3 ? [SPRIG.plumeria, shade(r, 1, 0.03)] : [SPRIG.plume, shade(r, 1.15)]) },
+  plumeria: { crown: (r) => dome(r, 2.3, 1.35, 3.0, -0.3, 0.75), n: 95, fork: 1.15, mid: [0, 2.8, 0], rad: [2.4, 1.5, 2.4], trunk: 0.13, step: 0.24, up: 0.16, wander: 0.35, bark: "smooth", wood: [0.62, 0.6, 0.55], reach: 0.2, per: 5, size: 0.5, wide: 0.95, roots: 0.25, tip: 0.026, lift: 0.7, leaf: (r) => (r() < 0.26 ? [SPRIG.plumeria, shade(r, .98, 0.03)] : [SPRIG.plume, shade(r, 1.15)]) },
 };
 
 /** which bark a kind has */

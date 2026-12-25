@@ -35,7 +35,7 @@ const people: Spot[] = [
 ];
 
 export const police: RoomSpec = {
-  id: "police", face: "s", h: 4.3, views: { front: 24, left: 30, right: 26 }, people, day: 8, exposure: 4.5, outside: 1.5, deep: -0.4, polish: 0.6,
+  id: "police", face: "s", h: 4.3, views: { front: 24, left: 30, right: 26 }, people, day: 8, exposure: 4.5, outside: 3.42, deep: -0.4, polish: 0.6,
   palettes: { pasta: [hex("#743632"), hex("#a98c68"), hex("#6f7565"), hex("#c6b99f")] },
   *build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: WOOD, leaf: WOOD, h: 2.8, mat: OX });
