@@ -4,6 +4,7 @@
 // one cause; how strong each is, every picture says anew. Sleeves and trouser legs trail the arm and the leg they hang on by half a centimetre
 // to two, the hem of the shorts swings a little late. What hangs free, the shirts, is in hero-hang.ts.
 import * as THREE from "three";
+import { VertexGrid } from "./hero-near";
 import type { Body } from "./person";
 
 type P2 = [number, number];
@@ -128,11 +129,19 @@ export function foldCode(man: boolean, pc: boolean): FoldCode {
 // ---------------------------------------------------------------- how far each point can go inwards
 /** The room between cloth and skin (m) for everything of these fabrics; what lies on them (a placket, a button) gets the room of the cloth under it, or it would sink into it. */
 export function roomUnder(g: THREE.BufferGeometry, body: Body, main: (fabric: number, piece: number, y: number) => boolean, on: (fabric: number, piece: number, y: number) => boolean) {
-  const p = g.getAttribute("position"), K = g.getAttribute("aK"), G = new Float32Array(p.count), C = 0.03, key = (x: number, y: number, z: number) => (Math.floor(x / C) + 512) * 1048576 + (Math.floor(y / C) + 512) * 1024 + Math.floor(z / C) + 512, net = (n: number, at: (i: number, c: number) => number, use: (i: number) => boolean) => { const m = new Map<number, number[]>(); for (let i = 0; i < n; i++) { if (!use(i)) continue; const k = key(at(i, 0), at(i, 1), at(i, 2)), l = m.get(k); if (l) l.push(i); else m.set(k, [i]); } return m; };
-  const near = (m: Map<number, number[]>, at: (i: number, c: number) => number, x: number, y: number, z: number) => { let d = 1, v = -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const i of m.get(key(x + a * C, y + b * C, z + c * C)) ?? []) { const e = (at(i, 0) - x) ** 2 + (at(i, 1) - y) ** 2 + (at(i, 2) - z) ** 2; if (e < d) { d = e; v = i; } } return v; };
-  const B = body.p, N = body.n, skinAt = (i: number, c: number) => B[i * 3 + c], skin = net(body.s.n, skinAt, () => true), clothAt = (i: number, c: number) => (c ? (c === 1 ? p.getY(i) : p.getZ(i)) : p.getX(i)), what = (i: number, f: typeof main) => f(Math.round(K.getX(i)), Math.round(K.getY(i)), p.getY(i));
-  for (let i = 0; i < p.count; i++) if (what(i, main)) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = near(skin, skinAt, x, y, z); G[i] = v < 0 ? 0.034 : clamp((x - B[v * 3]) * N[v * 3] + (y - B[v * 3 + 1]) * N[v * 3 + 1] + (z - B[v * 3 + 2]) * N[v * 3 + 2], 0.001, 0.034); }
-  const under = net(p.count, clothAt, (i) => G[i] > 0); for (let i = 0; i < p.count; i++) if (!G[i] && what(i, on)) { const v = near(under, clothAt, p.getX(i), p.getY(i), p.getZ(i)); if (v >= 0) G[i] = -G[v]; } for (let i = 0; i < G.length; i++) G[i] = Math.abs(G[i]); g.setAttribute("aG", new THREE.BufferAttribute(G, 1));
+  const p = g.getAttribute("position"), K = g.getAttribute("aK"), G = new Float32Array(p.count);
+  const B = body.p, N = body.n, skin = new VertexGrid(B,.030);
+  const what = (i: number, f: typeof main) => f(Math.round(K.getX(i)), Math.round(K.getY(i)), p.getY(i));
+  for (let i = 0; i < p.count; i++) if (what(i, main)) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = skin.nearest(x,y,z,1)*3;
+    G[i] = v < 0 ? .034 : clamp((x-B[v])*N[v] + (y-B[v+1])*N[v+1] + (z-B[v+2])*N[v+2], .001,.034);
+  }
+  const under = new VertexGrid(p.array,.030,i => G[i]>0);
+  for (let i = 0; i < p.count; i++) if (!G[i] && what(i, on)) {
+    const v = under.nearest(p.getX(i),p.getY(i),p.getZ(i),1);
+    if (v >= 0) G[i] = G[v];
+  }
+  g.setAttribute("aG", new THREE.BufferAttribute(G, 1));
 }
 
 // ---------------------------------------------------------------- how strong each is

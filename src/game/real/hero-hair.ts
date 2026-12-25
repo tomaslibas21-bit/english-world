@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { PACE } from "./pace";
 import { hairs } from "./thrift";
-import { filaments, fibreColour, fibreNormal, shoulderFall } from "./hero-fibre";
+import { FibreBuffer, filaments, fibreColour, fibreNormal, shoulderFall } from "./hero-fibre";
 import { drawList, together } from "./cast/coarse";
 import { Fall, LINE, parting, type Way } from "./hero-hair-way";
 import { Shell } from "./hero-move";
@@ -27,9 +27,13 @@ export class Dome {
   /** `f`: the faces between the points (four corners each): with them it is as fine as the skin itself */
   constructor(readonly c: V3, pts: Float32Array, use: (i: number) => boolean, f?: ArrayLike<number>, private A = f ? 128 : 44, private E = f ? 72 : 24) {
     const R = (this.R = new Float32Array(A * E)), n = pts.length / 3, w = f ? new Float32Array(A * E) : null; const put = (px: number, py: number, pz: number) => { const x = px - c.x, y = py - c.y, z = pz - c.z, r = Math.hypot(x, y, z), a = Math.round(((Math.atan2(x, z) / 6.283185 + 1) % 1) * A) % A, e = Math.round((Math.asin(y / r) / Math.PI + 0.5) * (E - 1)), k = e * A + a; if (w) { R[k] += r; w[k]++; } else R[k] = Math.max(R[k], r); };
-    if (f) { const at = (i: number, j: number) => pts[i * 3 + j]; for (let i = 0; i < f.length; i += 4) { const [a, b, d, g] = [f[i], f[i + 1], f[i + 2], f[i + 3]]; if (!use(a) || !use(b) || !use(d) || !use(g)) continue; for (let u = 0; u < 5; u++) for (let v = 0; v < 5; v++) { const s = (u + 0.5) / 5, t = (v + 0.5) / 5, q = [0, 1, 2].map((j) => (at(a, j) * (1 - s) + at(b, j) * s) * (1 - t) + (at(g, j) * (1 - s) + at(d, j) * s) * t); put(q[0], q[1], q[2]); } } for (let k = 0; k < A * E; k++) if (w![k]) R[k] /= w![k]; }
+    if (f) { const at = (i: number, j: number) => pts[i * 3 + j], q = [0,0,0]; for (let i = 0; i < f.length; i += 4) { const [a, b, d, g] = [f[i], f[i + 1], f[i + 2], f[i + 3]]; if (!use(a) || !use(b) || !use(d) || !use(g)) continue; for (let u = 0; u < 5; u++) for (let v = 0; v < 5; v++) { const s = (u + 0.5) / 5, t = (v + 0.5) / 5; for(let j=0;j<3;j++) q[j] = (at(a, j) * (1 - s) + at(b, j) * s) * (1 - t) + (at(g, j) * (1 - s) + at(d, j) * s) * t; put(q[0], q[1], q[2]); } } for (let k = 0; k < A * E; k++) if (w![k]) R[k] /= w![k]; }
     else for (let i = 0; i < n; i++) if (use(i)) put(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]);
-    for (let p = 0; p < 90; p++) for (let e = 0; e < E; e++) for (let a = 0; a < A; a++) if (!R[e * A + a]) { let s = 0, k = 0; for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const q = e + y; if (q < 0 || q > E - 1) continue; const v = R[q * A + ((a + x + A) % A)]; if (v) { s += v; k++; } } if (k > 1) R[e * A + a] = s / k; }
+    for (let p = 0; p < 90; p++) {
+      let filled = 0;
+      for (let e = 0; e < E; e++) for (let a = 0; a < A; a++) if (!R[e * A + a]) { let s = 0, k = 0; for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const q = e + y; if (q < 0 || q > E - 1) continue; const v = R[q * A + ((a + x + A) % A)]; if (v) { s += v; k++; } } if (k > 1) { R[e * A + a] = s / k; filled++; } }
+      if (!filled) break;
+    }
     for (let p = 0; p < 2; p++) { const S = R.slice(); for (let e = 0; e < E; e++) for (let a = 0; a < A; a++) R[e * A + a] = (S[e * A + a] * 2 + S[e * A + ((a + 1) % A)] + S[e * A + ((a + A - 1) % A)] + S[Math.min(E - 1, e + 1) * A + a] + S[Math.max(0, e - 1) * A + a]) / 6; } const top = R.slice((E - 2) * A, E * A).reduce((a, b) => a + b, 0) / (2 * A); for (let a = 0; a < A; a++) { R[(E - 1) * A + a] = top; R[(E - 2) * A + a] = (R[(E - 2) * A + a] + top) / 2; }
   }
   at(x: number, y: number, z: number, /** (its length, where it is known; not by Math.hypot: that is ten times as slow, and hair asks a million times) */ r = Math.sqrt(x * x + y * y + z * z) || 1) { const { A, E, R } = this, a = ((Math.atan2(x, z) / 6.283185 + 1) % 1) * A, e = (Math.asin(clamp(y / r, -1, 1)) / Math.PI + 0.5) * (E - 1), i = Math.floor(a) % A, j = Math.min(E - 2, Math.floor(e)), u = a - Math.floor(a), v = e - j, k = (i + 1) % A; return (R[j * A + i] * (1 - u) + R[j * A + k] * u) * (1 - v) + (R[(j + 1) * A + i] * (1 - u) + R[(j + 1) * A + k] * u) * v; }
@@ -92,14 +96,16 @@ export class LongHair {
       for (let i = 0; i <= seg; i++) {
         const s = i <= n0 ? (La * i) / n0 : La + ((total - La) * (i - n0)) / (seg - n0), at = s + o.rs; while (k < W.s.length - 1 && at > W.s[k]) k++; const t = clamp((at - W.s[k - 1]) / Math.max(1e-6, W.s[k] - W.s[k - 1]), 0, 1), p = curve(W.p[Math.max(0, k - 2)], W.p[k - 1], W.p[k], W.p[Math.min(W.p.length - 1, k + 1)], t), n = W.n[k - 1].clone().lerp(W.n[k], t).normalize(), e = va.copy(E[k - 1]).lerp(E[k], t).normalize(), deep = mix(W.deep[k - 1], W.deep[k], t), y = p.y - EY, u = s / total, g = c.face ? ss(0.02, -0.06, y) : ss(0.070, -0.030, y);
         const ph = c.ph + o.ph + (y / (c.wl * (o.wv ?? 1))) * 6.283, am = c.am * o.am * g, wide = c.wide * (1 - 0.38 * ss(0.45, 1, u)) + o.loose * 0.010 * ss(0.35, 1, u), in_ = ss(0, 0.052, s), far = (o.far ?? 0) * ss(0, 0.03, s);
-        if (c.S) { /* (no even sine: it gets shorter and higher the further down it is, comes forward a quarter wave later, and has small bends of its own) */ const S = c.S, q = S.out ? 0.05 + Math.max(0, 0.030 - y) : at, a = S.ph + o.ph + turns(q) / S.wl, k_ = S.am * o.am * (S.out ? g : 1), A = table(WAVE_AT, WAVE_UP, q) * k_, B = table(WAVE_AT, WAVE_OUT, q) * k_ * (S.out ?? 1), [b0, b1] = S.out ? [0.10, 0.90] : [0.45, 0.55]; p.addScaledVector(e, mix(o.rx, o.x * wide, in_) + Math.sin(a) * A + S.go * Math.sin(u * 3.4 + S.gp) * ss(0.03, 0.16, at) + 0.0011 * Math.sin(at * 142 + S.gp * 7 + o.x * 3)).addScaledVector(n, (o.y * 0.0055 + 0.0010) * ss(0, 0.03, s) + (b0 + b1 * Math.sin(a - 1.31)) * B + far); }
+        if (c.S) { /* (no even sine: it gets shorter and higher the further down it is, comes forward a quarter wave later, and has small bends of its own) */ const S = c.S, q = S.out ? 0.05 + Math.max(0, 0.030 - y) : at, a = S.ph + o.ph + turns(q) / S.wl, k_ = S.am * o.am * (S.out ? g : 1), A = table(WAVE_AT, WAVE_UP, q) * k_, B = table(WAVE_AT, WAVE_OUT, q) * k_ * (S.out ?? 1), [b0, b1] = S.out ? [0.10, 0.90] : [0.45, 0.55]; p.addScaledVector(e, mix(o.rx, o.x * wide, in_) + Math.sin(a) * A + S.go * Math.sin(u * 3.4 + S.gp) * ss(0.03, 0.16, at) + 0.0015 * Math.sin(at * 142 + S.gp * 7 + o.x * 3)).addScaledVector(n, (o.y * 0.0055 + 0.0010) * ss(0, 0.03, s) + (b0 + b1 * Math.sin(a - 1.31)) * B + far); }
         else p.addScaledVector(e, mix(o.rx, o.x * wide, in_) + Math.sin(ph) * am).addScaledVector(n, (o.y * 0.0042 + 0.0010) * ss(0, 0.03, s) + (0.4 + Math.cos(ph + 0.7) * 0.6) * am * 0.75 + far);
-        if (W.side > 0 && !c.face) { const zz = p.z - C.z, f = EY + 0.014; if (p.y > f - 0.040 && p.y < f + 0.030) p.y = mix(p.y, f - 0.002 + 0.007 * Math.log(1 + Math.exp((p.y - f) / 0.007)), ss(0.060, 0.030, zz) * ss(-0.022, -0.010, zz)); } // (her left ear stays free: what comes down from the temple turns back above it in a soft bow)
+        if (W.side > 0 && !c.face && !W.front) { const zz = p.z - C.z, f = EY + 0.014; if (p.y > f - 0.040 && p.y < f + 0.030) p.y = mix(p.y, f - 0.002 + 0.007 * Math.log(1 + Math.exp((p.y - f) / 0.007)), ss(0.060, 0.030, zz) * ss(-0.022, -0.010, zz)); } // (her left ear stays free: what comes down from the temple turns back above it in a soft bow)
         // Clear the cheek. The broad interior of a lock goes back over
         // the temple. The only hairs on bare skin are the soft singles below.
         if (!c.face && y > -.107 && y < .071) {
           const temple = ss(.070,.021,y)*ss(-.105,-.043,y)*ss(.037,.058,Math.abs(p.x));
-          const maxZ = C.z - .036 + .074*ss(-.004,.057,y);
+          const sweep = W.side < 0 ? ss(.065,.083,-p.x) : 0;
+          const maxZ = C.z - .036 + .074*ss(-.004,.057,y) + sweep*.076 +
+            (W.front && W.side > 0 ? .032*ss(.060,.080,p.x) : 0);
           p.z -= Math.max(0,p.z-maxZ)*temple;
         }
         if (c.face) {
@@ -108,7 +114,16 @@ export class LongHair {
           p.x += W.side * loose * .0035;
         }
         // (never inside her or her clothes)
-        if (y > -0.05) { const q = vb.subVectors(p, C), l = q.length(), R = dome.at(q.x, q.y, q.z) + 0.0006; if (l < R) p.copy(C).addScaledVector(q, R / l); if (W.p[0].y > EY + 0.020 && !c.face) { const e = earAt(p.x, p.y, p.z) + 0.0016 + 0.0010 * (o.y + 1.3); if (e > 0.06 && Math.abs(p.x) < e) p.x = Math.sign(p.x) * e; } } else { const d = this.torso.rest(p, no); if (d < 0.0030 && d > -0.05) p.addScaledVector(no, 0.0030 - d); }
+        if (y > -0.05) { const q = vb.subVectors(p, C), l = q.length(), R = dome.at(q.x, q.y, q.z) + 0.0006; if (l < R) p.copy(C).addScaledVector(q, R / l);
+          else if (y > .049 && p.z > C.z) {
+            // At the part the roots first lie almost flat. Lift the wave
+            // as it moves away from the exposed scalp.
+            const dx = Math.abs(p.x-parting(p.z-C.z));
+            const part = ss(.027,.005,dx)*ss(.049,.072,y)*ss(.001,.036,p.z-C.z);
+            const set = pc ? 0 : .35*ss(.026,.073,y)*ss(.038,.073,Math.abs(p.x));
+            p.addScaledVector(q,-(.71*part+set)*(l-R)/l);
+          }
+          if (W.p[0].y > EY + 0.020 && !c.face) { const e = earAt(p.x, p.y, p.z) + 0.0026 + 0.0015 * (o.y + 1.3); if (e > 0.06 && Math.abs(p.x) < e) p.x = Math.sign(p.x) * e; } } else { const d = this.torso.rest(p, no); if (d < 0.0030 && d > -0.05) p.addScaledVector(no, 0.0030 - d); }
         n.addScaledVector(e, clamp(o.x, -1, 1) * 0.55 * in_ + /* (a broad strip turns to and fro with its wave) */ (pc ? 0 : 0.34 * g * Math.cos(ph))).normalize(); L.z!.push(g * Math.sin(ph)); L.p.push(p); L.n.push(n); L.u.push(u); L.s.push(s); L.a.push(mix(0.46, 1, Math.exp(-Math.max(0, deep - o.y * 0.003) / 0.020)) * mix(0.74, 1, ss(-1.1, 0.5, o.y)) * (1 - 0.18 * o.x * o.x) * (1 - 0.20 * g * (0.5 - 0.5 * Math.cos(ph + 0.7))));
         if (s <= La) { L.b.push([0, 0, 0, 0]); L.w.push([1, 0, 0, 0]); } else { const x = clamp((s - La) / Math.max(0.05, W.len - W.off), 0, 1) * (N - 1), j = Math.min(N - 2, Math.floor(x)), f = x - j; if (c.face) { const q = 0.30 * ss(0, 0.6, u); L.b.push([0, 1 + c.a * N + j, 1 + c.a * N + j + 1, 0]); L.w.push([1 - q, q * (1 - f), q * f, 0]); } else { L.b.push([1 + c.a * N + j, 1 + c.a * N + j + 1, 1 + c.b * N + j, 1 + c.b * N + j + 1]); L.w.push([c.wt * (1 - f), c.wt * f, (1 - c.wt) * (1 - f), (1 - c.wt) * f]); } }
       }
@@ -117,31 +132,52 @@ export class LongHair {
       return L; };
     /** it runs over bare skin beside the face (in front of the ear, below the hairline): there one sees every single hair, so only few do, and as fine as they are */
     const bare = (l: Line, free = false) => l.p.some((p) => p.z > C.z - 0.010 && p.y > EY - 0.075 && inside(p) < -0.005 && (!free || this.dome.out(p, no) < 0.0045));
-    const set = () => ({ P: [] as number[], T: [] as number[], N: [] as number[], C: [] as number[], Q: [] as number[], I: [] as number[], W: [] as number[], X: [] as number[] }), S = set(), S2 = set(), K = { P: [] as number[], N: [] as number[], T: [] as number[], U: [] as number[], C: [] as number[], I: [] as number[], W: [] as number[], X: [] as number[] }; let count = 0;
+    const S = new FibreBuffer(pc ? 408000 : 0), S2 = new FibreBuffer(pc ? 63000 : 5400);
+    const K = { P: [] as number[], N: [] as number[], T: [] as number[], U: [] as number[], C: [] as number[], I: [] as number[], W: [] as number[], X: [] as number[] }; let count = 0;
     // dark brown at the head; further down the sun has lightened some locks a little, each from another height on
-    const dark: N3 = [0.0178, 0.0113, 0.0089], warm: N3 = [0.0670, 0.0382, 0.0251], pale: N3 = [0.1230, 0.0695, 0.0380], colour = (s: number, lit: number, from: number, k0: number): N3 => { const g = ss(from, from + 0.19, s) * lit, a = Math.min(1, g * 2), b = Math.max(0, g * 2 - 1), q = k0 * (0.62 + 0.38 * ss(0.0, 0.035, s)); return [0, 1, 2].map((i) => mix(mix(dark[i], warm[i], a), pale[i], b) * q) as N3; };
-    const hair = (l: Line, width: number, c: { lit: number; from: number; k0: number }, k0: number, S0 = S, loose = false) => { const S = S0, b = S.P.length / 3, m = l.p.length, xi = (count * 0.61803398875) % 1; for (let i = 0; i < m; i++) { const a = l.p[Math.max(0, i - 1)], d = l.p[Math.min(m - 1, i + 1)], t = va.subVectors(d, a).normalize(), u = l.u[i], wd = width * (0.30 + 0.70 * ss(0, 0.012, l.s[i])) * (1 - 0.75 * ss(0.66, 1, u)), col = colour(l.s[i], c.lit, c.from, c.k0 * k0 * mix(1, l.a[i], 0.5)), oc = l.a[i]; for (const e of [-1, 1]) { S.P.push(l.p[i].x, l.p[i].y, l.p[i].z); S.T.push(t.x, t.y, t.z, e * wd); S.N.push(l.n[i].x, l.n[i].y, l.n[i].z); S.C.push(...col, u); S.Q.push(xi, loose ? -width : width, oc); S.I.push(...l.b[i]); S.W.push(...l.w[i]); } if (i) { const v2 = b + i * 2; S.X.push(v2 - 2, v2 - 1, v2, v2 - 1, v2 + 1, v2); } } count++; };
+    const dark: N3 = [0.0178, 0.0113, 0.0089], warm: N3 = [0.0610, 0.0374, 0.0267], pale: N3 = [0.1070, 0.0655, 0.0438], colour = (s: number, lit: number, from: number, k0: number): N3 => { const g = ss(from, from + 0.19, s) * lit, a = Math.min(1, g * 2), b = Math.max(0, g * 2 - 1), q = k0 * (0.62 + 0.38 * ss(0.0, 0.035, s)); return [mix(mix(dark[0],warm[0],a),pale[0],b)*q,
+        mix(mix(dark[1],warm[1],a),pale[1],b)*q,
+        mix(mix(dark[2],warm[2],a),pale[2],b)*q]; };
+    const hair = (l: Line, width: number, c: { lit: number; from: number; k0: number }, k0: number, S0 = S, loose = false) => { const m = l.p.length;
+      S0.begin(m,(count++ * .61803398875) % 1);
+      for (let i = 0; i < m; i++) { const a = l.p[Math.max(0, i - 1)], d = l.p[Math.min(m - 1, i + 1)], t = va.subVectors(d, a).normalize(), u = l.u[i], wd = width * (0.30 + 0.70 * ss(0, 0.012, l.s[i])) * (1 - 0.75 * ss(0.66, 1, u)), col = colour(l.s[i], c.lit, c.from, c.k0 * k0 * mix(1, l.a[i], 0.5)), oc = l.a[i]; S0.point(l.p[i],l.n[i],t,wd,col,u,loose ? -width : width,oc,l.b[i],l.w[i]);
+      }
+    };
     /** A strip has its steps where it bends, as many as it takes to stay `most` metres beside the real line. */
     /* (phones: the triangles of the strips for four distances; the first one is for a camera turned right up to her: there one sees every corner) */ const near4: number[][] = [[], [], [], []], rows = (l: Line, wd: number[], most: number, gap: number) => { const keep = [0], go = (a: number, b: number) => { let d = 0, m = (a + b) >> 1; for (let i = a + 1; i < b; i++) { const t = (l.s[i] - l.s[a]) / (l.s[b] - l.s[a] || 1), e = Math.max(va.copy(l.p[a]).lerp(l.p[b], t).distanceTo(l.p[i]), 0.0018 * vb.copy(l.n[a]).lerp(l.n[b], t).distanceTo(l.n[i]), 0.5 * Math.abs(mix(wd[a], wd[b], t) - wd[i])); if (e > d) { d = e; if (e > most) m = i; } } if (b - a > 1 && (d > most || b - a > gap)) { go(a, m); go(m, b); } else keep.push(b); }; go(0, l.p.length - 1); return keep; };
     /** a strip with many hairs on it, slightly hollow across, running out into a point */
-    const card = (l: Line, width: number, c: { lit: number; from: number; k0: number; /** it hangs free before the ear: no hair on skin */ S?: { out?: number } }, k0: number, col: number, full = false, rough = 1) => { const b = K.P.length / 3, m = l.p.length, wide: number[] = []; /* (where it last lay over bare skin: from there on it comes back slowly, or it would begin like a brush above her free ear) */ let last = -1; for (let i = 0; i < m; i++) { const a = l.p[Math.max(0, i - 1)], d = l.p[Math.min(m - 1, i + 1)], t = V().subVectors(d, a).normalize(), n = l.n[i], e = V().crossVectors(t, n).normalize(), u = l.u[i], wd0 = (width / 2) * (full ? 0.80 + 0.20 * ss(0, 0.10, u) : 0.30 + 0.70 * ss(0, 0.10, u)) * (1 - 0.80 * ss(0.58, 1, u)) * (pc ? 1 : 1 - 0.30 * (1 - l.z![i] ** 2) * ss(0.25, 0.45, u)), cl = colour(l.s[i], c.lit, c.from, c.k0 * k0 * mix(1, l.a[i], 0.5)), oc = l.a[i]; for (const s of [-1, 1]) { const q = l.p[i], bend = -wd0 * 0.38; let wd = wd0; if (l.b[i][0] === 0 && q.z > C.z - 0.02) { if (inside(q) < 0.0015) { if (c.S && c.S.out === undefined) wd *= pc ? ss(0.0035, 0.0090, this.dome.out(q, no)) : ss(0.0008, 0.0040, this.dome.out(q, no)); else if (q.x > 0 && q.y > EY + 0.003 && q.z < C.z + 0.036) wd *= 0.80 * ss(0.030, -0.016, q.z - C.z) ** 1.5; /* (tucked behind her free ear: it comes in slowly over the ear's top; begun at once it looked like a clip with a frayed end) */ else { wd = 0; if (q.x < 0 || q.y < EY + 0.003) last = l.s[i]; } } /* (a strip ends at the hairline: thinner than a picture point it would only be a row of dots on the skin) */ else { wd *= ss(0, 0.009, inside(q)) * (q.x > 0 ? mix(0.16 + 0.84 * ss(0.036, -0.008, q.z - C.z), 1, ss(0.024, 0.036, q.y - EY)) : 1); /* (the lowest ones on her free side come in slowly over the ear) */ for (let z = 0; z < 6 && inside(va.copy(q).addScaledVector(e, wd * s)) < 0.003; z++) wd *= 0.6; } } if (last >= 0) wd *= ss(0.002, 0.038, l.s[i] - last); if (s < 0) wide.push(wd); else wide[i] = Math.max(wide[i], wd); K.P.push(q.x + e.x * wd * s + n.x * bend, q.y + e.y * wd * s + n.y * bend, q.z + e.z * wd * s + n.z * bend); K.N.push(n.x + e.x * 0.42 * s, n.y + e.y * 0.42 * s, n.z + e.z * 0.42 * s); K.T.push(t.x, t.y, t.z, u); K.U.push((col + (s + 1) / 2) / 4, full ? 0.026 + 0.974 * u : u); K.C.push(cl[0], cl[1], cl[2], oc); K.I.push(...l.b[i]); K.W.push(...l.w[i]); } }
-      if (pc) { const w = rows(l, wide, 0.0011, 7); for (let i = 1; i < w.length; i++) { const u = b + w[i - 1] * 2, v = b + w[i] * 2; if (wide[w[i - 1]] + wide[w[i]] > 0) K.X.push(u, u + 1, v, u + 1, v + 1, v); } }
-      if (!pc) near4.forEach((X, z) => { const w = rows(l, wide, [0.00069, 0.00129, 0.00312, 0.0063][z] * rough, [6, 9, 12, 16][z]); for (let i = 1; i < w.length; i++) { const u = b + w[i - 1] * 2, v = b + w[i] * 2; if (wide[w[i - 1]] + wide[w[i]] > 0) X.push(u, u + 1, v, u + 1, v + 1, v); } }); };
+    const card = (l: Line, width: number, c: { lit: number; from: number; k0: number; /** it hangs free before the ear: no hair on skin */ S?: { out?: number } }, k0: number, col: number, full = false, rough = 1) => { const b = K.P.length / 3, m = l.p.length, wide: number[] = []; /* (where it last lay over bare skin: from there on it comes back slowly, or it would begin like a brush above her free ear) */ let last = -1; for (let i = 0; i < m; i++) { const a = l.p[Math.max(0, i - 1)], d = l.p[Math.min(m - 1, i + 1)], t = V().subVectors(d, a).normalize(), n = l.n[i], e = V().crossVectors(t, n).normalize(), u = l.u[i], wd0 = (width / 2) * (full ? 0.80 + 0.20 * ss(0, 0.10, u) : 0.30 + 0.70 * ss(0, 0.10, u)) * (1 - 0.80 * ss(pc ? .58 : .685, 1, u)) * (pc ? 1 : 1 - 0.30 * (1 - l.z![i] ** 2) * ss(0.25, 0.45, u)), cl = colour(l.s[i], c.lit, c.from, c.k0 * k0 * mix(1, l.a[i], 0.5)), oc = l.a[i]; for (const s of [-1, 1]) { const q = l.p[i], bend = -wd0 * 0.38; let wd = wd0; if (l.b[i][0] === 0 && q.z > C.z - 0.02) { if (inside(q) < 0.0015) { if (c.S && c.S.out === undefined) wd *= pc ? ss(0.0035, 0.0090, this.dome.out(q, no)) : ss(0.0008, 0.0040, this.dome.out(q, no)); else if (q.x > 0 && q.y > EY + 0.003 && q.z < C.z + 0.036) wd *= 0.80 * ss(0.030, -0.016, q.z - C.z) ** 1.5; /* (tucked behind her free ear: it comes in slowly over the ear's top; begun at once it looked like a clip with a frayed end) */ else { wd = 0; if (q.x < 0 || q.y < EY + 0.003) last = l.s[i]; } } /* (a strip ends at the hairline: thinner than a picture point it would only be a row of dots on the skin) */ else { wd *= ss(0, 0.009, inside(q)) * (q.x > 0 ? mix(0.16 + 0.84 * ss(0.036, -0.008, q.z - C.z), 1, ss(0.024, 0.036, q.y - EY)) : 1); /* (the lowest ones on her free side come in slowly over the ear) */ for (let z = 0; z < 6 && inside(va.copy(q).addScaledVector(e, wd * s)) < 0.003; z++) wd *= 0.6; } } if (last >= 0) wd *= ss(0.002, 0.038, l.s[i] - last); if (s < 0) wide.push(wd); else wide[i] = Math.max(wide[i], wd); K.P.push(q.x + e.x * wd * s + n.x * bend, q.y + e.y * wd * s + n.y * bend, q.z + e.z * wd * s + n.z * bend); K.N.push(n.x + e.x * 0.42 * s, n.y + e.y * 0.42 * s, n.z + e.z * 0.42 * s); K.T.push(t.x, t.y, t.z, u); K.U.push((col + (s + 1) / 2) / 4, full ? 0.026 + 0.974 * u : u); K.C.push(cl[0], cl[1], cl[2], oc); K.I.push(...l.b[i]); K.W.push(...l.w[i]); } }
+      if (pc) { const w = rows(l, wide, c.S && !c.S.out ? .00065 : .0011, 7); for (let i = 1; i < w.length; i++) { const u = b + w[i - 1] * 2, v = b + w[i] * 2; if (wide[w[i - 1]] + wide[w[i]] > 0) K.X.push(u, u + 1, v, u + 1, v + 1, v); } }
+      if (!pc) near4.forEach((X, z) => {
+        // Follow the curves over the shoulder most closely. Hidden layers
+        // tolerate longer segments, especially in the walking camera.
+        const front = c.S && !c.S.out;
+        const error = front ? [.00053, .00109, .00335, .0078] : [.00084, .00178, .0049, .0092];
+        const w = rows(l, wide, error[z] * rough, [6, 9, 14, 19][z]); for (let i = 1; i < w.length; i++) { const u = b + w[i - 1] * 2, v = b + w[i] * 2; if (wide[w[i - 1]] + wide[w[i]] > 0) X.push(u, u + 1, v, u + 1, v + 1, v); } }); };
     // ---- locks: a broad strip underneath, narrower ones on it, and many single hairs, which hang together in fives to tens
-    const LOCKS = pc ? 124 : 51, PER = pc ? 36 : 2, SEG = pc ? 52 : 44, roots: V3[] = []; for (let i = 0; i < LOCKS; i++) { let best: V3 | null = null, bd = -1; for (let j = 0; j < 12; j++) { const p = scalp(0.003); let d = 9; for (const q of roots) d = Math.min(d, q.distanceTo(p)); if (d > bd) { bd = d; best = p; } } roots.push(best!); if (i % 16 === 15) yield; }
+    const LOCKS = pc ? 124 : 51, PER = pc ? 36 : 2, SEG = pc ? 52 : 44, roots: V3[] = []; for (let i = 0; i < LOCKS; i++) { let best: V3 | null = null, bd = -1; for (let j = 0; j < 12; j++) { const p = scalp(0.003); let d = 9; for (const q of roots) d = Math.min(d, q.distanceToSquared(p)); if (d > bd) { bd = d; best = p; } } roots.push(best!); if (i % 16 === 15) yield; }
     for (const side of [1, -1]) for (let i = 0; i < (pc ? 13 : 8); i++) { const z = mix(0.086, -0.022, (i + (side > 0 ? 0.1 : 0.6) + 0.3 * r()) / (pc ? 13 : 8)), d = V(parting(z) + side * 0.0010, 0.07, z); for (let j = 0; j < 8; j++) { d.y = Math.sqrt(Math.max(1e-6, dome.at(d.x, d.y, d.z) ** 2 - d.x * d.x - d.z * d.z)); } if (EY + LINE(0.1) < C.y + d.y + 0.004) roots.push(d.add(C)); }
     for (let i = 0; i < (pc ? 16 : 8); i++) { const a = mix(1.7, 4.6, (i + 0.5) / (pc ? 16 : 8)), d = V(0.011 + Math.sin(a) * (0.006 + 0.006 * (i % 2)), 0.075, -0.026 + Math.cos(a) * (0.006 + 0.006 * (i % 2))); for (let j = 0; j < 8; j++) d.y = Math.sqrt(Math.max(1e-6, dome.at(d.x, d.y, d.z) ** 2 - d.x * d.x - d.z * d.z)); roots.push(d.add(C)); }
     const locks: Lock[] = []; for (const q of roots) { locks.push(lock(q, q.x > parting(q.z - C.z) ? 1 : -1)); yield; } locks.push(...faces.map((W, i) => ({ ...lock(W.p[0], i ? -1 : 1, W), lit: 0.5, from: 0.03 })));
-    // what lies over her shoulder: three narrow locks from the temple down to the chest, side by side with dark gaps between (one thick one was the heaviest thing on her and swung as such), each of two that lie over each other and wave nearly together; ends at different heights
-    { const F = locks.filter((c) => !c.face && c.W.front && c.W.side < 0), at = (c: Lock) => on(c.W, Math.min(c.W.len, c.W.off + 0.17), V()).x; let ph = r() * 6.283; for (let k = 0; k < 3; k++) { const all = F.filter((c) => this.G[c.a].part === BEHIND + 1 + k).sort((a, b) => at(a) - at(b)), cx = all.reduce((s, c) => s + at(c), 0) / Math.max(1, all.length), end = [0.93, 1.04, 0.97][k], two = pc ? 2 : 1; ph += 1.1 + 0.9 * r(); for (let g = 0; g < two; g++) { const L = all.slice(Math.floor((g * all.length) / two), Math.floor(((g + 1) * all.length) / two)); if (!L.length) continue; const f0 = ph + g * (0.7 + 0.5 * r()), wl = 0.86 + 0.30 * r(), am = 0.80 + 0.30 * r(), up = (g ? 1 : -0.5) * 0.0055, cut = end * (0.95 + 0.08 * r()), go = (r() - 0.5) * 0.020, gp = r() * 6.283;
-      for (const c of L) { const dx = (cx - at(c)) * (pc ? 0.60 : 0.40); c.W = { ...c.W, p: c.W.p.map((p, i) => { const k = ss(0.02, 0.13, c.W.s[i] - c.W.off); return p.clone().addScaledVector(c.W.n[i], up * k).add(va.set(dx * k, 0, 0)); }) }; c.S = { wl: wl * (pc ? 0.98 + 0.04 * r() : 0.90 + 0.24 * r()), am: am * (0.9 + 0.2 * r()) * (pc ? 1 : 0.70), ph: f0 + (r() - 0.5) * (pc ? 0.30 : 1.4), go, gp }; c.cut = cut * (0.94 + 0.10 * r()); } } } }
-    // A narrow shoulder fall shares the front guides. Starts behind the ear,
-    // irregular grouping and less regular bends than on the opposite side.
-    { const randomLeft = random(93);
-      for (const c of locks) if (!c.face && c.W.front && c.W.side > 0) {
-        const q = randomLeft(), outer = c.W.p[c.W.p.length-1].x > .101;
-        c.S = { wl: 1.04 + .13*q, am: 1.03 + .30*randomLeft(), ph: (outer ? 2.2 : .95) + q, go: .006*(q-.5), gp: 6*q };
-        c.cut = (outer ? .93 : .88) + .11*randomLeft();
+    // The fall fans out from behind her right cheek. Adjacent locks
+    // share the large bends, with short, finer lengths next to the neck.
+    // Only a few tips on the other side turn forward over the seam.
+    {
+      const noise = random(93);
+      for (const c of locks) if (c.W.front && !c.face) {
+        const left = c.W.side > 0;
+        const across = clamp((-c.W.p[c.W.p.length-1].x-.040)/.110, 0, 1);
+        const wave = Math.sin(across*6.8+.41), r0 = noise();
+        c.S = {
+          wl: .93 + .14*noise() + .036*wave,
+          am: (.74 + .28*noise()) * (pc ? 1 : .96),
+          ph: 1.28 + 1.99*wave + 1.26*(noise()-.5),
+          go: .018*(noise()-.5), gp: 6*noise()
+        };
+        c.wide *= left ? .37 : .85+.46*noise();
+        c.cut = (pc ? 0 : .068) + (left ? .690+.27*r0 : .906+.186*r0+.035*wave - .067*(1.-ss(0,.24,across)));
+        c.lit = .095 + .59*c.lit;
+        if (left) { c.S.go *= .87; c.S.am *= .87; }
       }
     }
     // her other side: four locks next to each other that wave together, so that the outline has three or four loose waves and no straight edge; their ends hang at different heights
@@ -149,6 +185,29 @@ export class LongHair {
     // behind, what goes together also hangs together: from the shoulders down the locks of one part draw near to its middle, so that one sees five of them, with gaps between, each with a bend of its own and its end at another height
     { const q = random(47), mid = Array.from({ length: BEHIND }, (_, p) => { const L = this.G.filter((g) => !g.front && g.part === p); return Array.from({ length: N }, (_, j) => { const m = V(); for (const g of L) m.addScaledVector(g.rest[j], 1 / Math.max(1, L.length)); return m; }); }), how = mid.map((_, p) => ({ near: (0.21 + 0.15 * q()) * (pc ? 1 : 0.16), way: (p % 2 ? 1 : -1) * (0.006 + 0.005 * q()), bow: 14 + 6 * q(), at: 6 * q(), /* (phones have few and broad locks: drawn together as much they would leave her nape bare) */ cut: [0.99, 0.91, 1.02, 0.93, 1.00][p] ?? 1, ph: (q() - 0.5) * 2.4 }));
       for (const c of locks) { if (c.face || c.W.front) continue; const p = this.G[c.a].part, M_ = mid[p], h = how[p]; c.W0 = c.W; c.W = { ...c.W, p: c.W.p.map((o, i) => { const x = c.W.s[i] - c.W.off; if (x <= 0.02) return o; const u = clamp(x / Math.max(0.05, c.W.len - c.W.off), 0, 1) * (N - 1), j = Math.min(N - 2, Math.floor(u)), f = u - j, k = h.near * ss(pc ? 0.07 : 0.13, pc ? 0.25 : 0.28, x); return V(o.x + (mix(M_[j].x, M_[j + 1].x, f) - o.x) * k + (pc ? h.way * Math.sin(x * h.bow + h.at) * ss(0.05, 0.20, x) : 0), o.y, o.z + (mix(M_[j].z, M_[j + 1].z, f) - o.z) * k * 0.7); }) }; c.cut = (c.cut ?? 1) * mix(1, h.cut, c.S ? 0.4 : 1) * (0.95 + 0.10 * q()); c.ph = mix(c.ph, 2 + h.ph, pc ? 0.55 : 0.12); } }
+    // A continuous low layer under the fewer locks on phones. Radial
+    // rows follow the actual skull from the hairline, disappearing under
+    // the part. Use the same strip shader and draw list at every distance.
+    if (!pc) for (const side of [-1,1]) {
+      const around = 18, rows = 7;
+      for (let i=0;i<=around;i++) for (let j=0;j<=rows;j++) {
+        const f = .015+2.35*i/around, u = j/rows, p = rootAt(f,u,side);
+        // The part curves away from the head's centre line. Start each
+        // side on that curve and let the next column fan out from it.
+        const split = parting(p.z-C.z);
+        p.x = mix(split+side*(.00067+.00029*Math.sin(j*3.4)),p.x,ss(0,.35,f-.015));
+        const n = V(), d = dome.out(p,n);
+        const flat = ss(.002,.026,Math.abs(p.x-parting(p.z-C.z)));
+        const layer = ss(0,.19,u)*(.0024+.0078*flat);
+        p.addScaledVector(n,layer-d-.0008);
+        const t = fall.dir(p,side,n,V()), k = K.P.length/3;
+        K.P.push(p.x,p.y,p.z); K.N.push(n.x,n.y,n.z);
+        K.T.push(t.x,t.y,t.z,-1); K.U.push(.11+.54*u, .11+.66*i/around);
+        K.C.push(.012,.008,.006,.56);
+        K.I.push(0,0,0,0); K.W.push(1,0,0,0);
+        if (j && i) for (const x of near4) x.push(k-rows-2,k-1,k,k,k-rows-1,k-rows-2);
+      }
+    }
     // A lower layer under the open waves. Pick existing locks by where
     // they reach the shoulder blades. Keep their two guide weights, bend
     // gradually into the spaces between them and stagger the free ends.
@@ -157,7 +216,7 @@ export class LongHair {
       return { c, centre };
     });
     if (under.length) {
-      const ii = pc ? 18 : 14;
+      const ii = pc ? 18 : 13;
       for (let i = 0; i < ii; i++) {
         const x = mix(-.084, .088, (i + .5)/ii);
         const score = (a: typeof under[number]) => Math.abs(a.centre.x-x) + .36*Math.max(0, a.centre.z+.063);
@@ -175,23 +234,57 @@ export class LongHair {
         card(line, pc ? .020 : .032, c, .76, i%4, false, 1.8);
       }
     }
-    const dress = ((c: Lock, i: number) => { const q0 = c.W.p[0], edge = q0.y < EY + 0.0585 && q0.z > C.z - 0.03 && inside(q0) < 0.036; /* (over the shoulder one sees it from the side: narrower there, or it is a black band with corners) */ const over = !!c.S && !c.S.out; if (!c.face && !edge) card(strand(c.W0 ? { ...c, W: c.W0, cut: 1 } : c, SEG, { x: 0, y: -1.3, rx: 0, rs: 0, ph: 0, am: 1, loose: 0, short: c.W0 ? (pc ? 0.84 : 1.03) : 0.95 }), (pc ? (over ? 1.3 : c.W0 ? 3.0 : 2.5) : over ? 2.24 : 4.80) * c.wide, { ...c, lit: c.lit * 0.55 }, 0.75, pc ? i % 4 : i % 3, c.top, 2.2);
-      if (!c.face && edge) card(strand(c, SEG, { x: 0, y: -0.9, rx: 0, rs: 0.010, ph: 0, am: 1, loose: 0, short: 0.92 }), (pc ? (over ? 0.8 : 1.7) : over ? 1.7 : 2.4) * c.wide, { ...c, lit: c.lit * 0.55 }, 0.75, pc ? i % 4 : 3, false, 2.2);
-      const TW = c.face ? 4 : pc ? 7 : c.S && !c.S.out ? 5 : 3; for (let j = 0; j < TW; j++) { const x = c.face ? (j - 1.5) * 0.62 : ((j + 0.5) / TW) * 2 - 1 + (r() - 0.5) * 0.3, y = c.face ? (r() - 0.5) * 0.8 : (r() - 0.45) * 1.6 * (1 - 0.4 * x * x), ph = (r() - 0.5) * (c.face ? 1.8 : pc ? 0.9 : 1.9), am = 0.75 + 0.5 * r(), /* (towards its end a lock over the shoulder splits into three) */ loose = c.S && !c.S.out ? ((j % 3) - 1) * 1.5 + (r() - 0.5) * 0.5 : (r() - 0.5) * (c.face ? 2.6 : 1.6), short = c.face ? (c.W.side > 0 ? 0.30 + 0.30 * r() : 0.52 + 0.48 * r()) : c.S && !c.S.out ? 1 - 0.07 * (j % 3) - 0.05 * r() : 0.86 + 0.14 * r(), lit = clamp(c.lit * (pc ? 0.65 + 0.7 * r() : 0.80 + 0.4 * r()), 0, 1.1), /* (phones: strips are broad there, so neighbours differ less) */ k = pc ? 0.62 + 0.80 * r() * r() + 0.10 * r() : 0.84 + 0.24 * r() * r() + 0.06 * r(), rs = (c.top ? 0.002 : 0.012) * r(); let rx = (r() - 0.5) * 0.022; const S_ = !!c.S && !c.S.out, fine_ = S_ ? (r() - 0.5) * (pc ? 0.30 : 1.7) : 0; /* (phones have few and broad strands there: in step they would cross like a plait) */ /* (hair that lies in front over the shoulder one sees from close by: each strand there has waves of its own, broad and narrow ones lie side by side) */ const fore = pc && S_, wv = 0.965 + 0.07 * r(), ph2 = S_ ? fine_ : ph, am2 = S_ ? 0.90 + 0.22 * r() : am, seg = SEG, broad = fore ? 0.62 + 1.1 * r() * r() : 1; if (!c.face) for (let q = 0; q < 6 && inside(va.copy(c.W.p[0]).addScaledVector(c.E[0], rx)) < 0.004; q++) rx *= 0.5;
-        if (!c.face) card(strand(c, seg, { x, y: y - 0.25, rx, rs, ph: ph2, am: am2, wv, loose, short: short * 0.97 }), (pc ? 0.0042 : 0.0105) * broad, { ...c, lit }, 0.88 * k, pc ? (i + j + 1) % 4 : edge ? 3 : (i + j) % 3, c.top);
-        for (let z = 0; z < (c.face ? (pc ? 5 : 1) : pc ? PER / TW : 0); z++) { const l = strand(c, pc ? (fore ? 34 : 26) : 16, { x: x + (r() + r() - 1) * 0.17, y: y + (r() + r() - 0.8) * 0.36, rx: c.face ? (r() - 0.5) * 0.003 : rx + (r() - 0.5) * 0.009, rs: c.face ? 0 : clamp(rs + (r() - 0.5) * (c.top ? 0.003 : 0.008), 0, 0.02), ph: ph2 + (r() - 0.5) * (fore ? 0.5 : 0.25), am: am2 * (0.92 + 0.16 * r()), wv: wv * (fore ? 0.97 + 0.06 * r() : 1), loose: loose + (r() - 0.5) * 0.5, short: clamp(short + (r() - 0.5) * 0.10, 0.6, 1) }), skin = c.face || (c.W.p[0].z > C.z - 0.02 && bare(l)), q = r(); if (skin && q > (c.face ? (c.W.side > 0 ? 0.55 : 0.85) : 0.22)) continue; hair(l, skin ? (pc ? (c.face ? 0.000139 : 0.000084) : 0.000155) : (c.face ? 0.7 : 1) * (pc ? 0.000215 : 0.00055) * (0.8 + 0.4 * r()), { ...c, lit: clamp(lit * (0.8 + 0.4 * r()), 0, 1.1) }, k * (0.80 + 0.40 * r()), skin ? S2 : S, skin); } } });
+    const dress = ((c: Lock, i: number) => { const q0 = c.W.p[0], edge = q0.y < EY + 0.0585 && q0.z > C.z - 0.03 && inside(q0) < 0.036; /* (over the shoulder one sees it from the side: narrower there, or it is a black band with corners) */ const over = !!c.S && !c.S.out; if (!c.face && !edge && !(over && c.W.side > 0)) card(strand(c.W0 ? { ...c, W: c.W0, cut: 1 } : c, SEG, { x: 0, y: -1.3, rx: 0, rs: 0, ph: 0, am: 1, loose: 0, short: c.W0 ? (pc ? 0.84 : 1.03) : 0.95 }), (pc ? (over ? 1.68 : c.W0 ? 3.0 : 2.5) : over ? 3.15 : 4.95) * c.wide, { ...c, lit: c.lit * 0.55 }, 0.75, pc ? i % 4 : i % 3, c.top, 2.2);
+      if (!c.face && edge && !(over && c.W.side > 0)) card(strand(c, SEG, { x: 0, y: -0.9, rx: 0, rs: 0.010, ph: 0, am: 1, loose: 0, short: 0.92 }), (pc ? (over ? 1.3 : 1.7) : over ? 2.6 : 2.4) * c.wide, { ...c, lit: c.lit * 0.55 }, 0.75, pc ? i % 4 : 3, false, 2.2);
+      const wisp = over && c.W.side > 0;
+      const TW = c.face ? 4 : over && c.W.side > 0 ? (pc ? 4 : 2) : pc ? 7 : c.S && !c.S.out ? 5 : 3; for (let j = 0; j < TW; j++) { const x = c.face ? (j - 1.5) * 0.62 : ((j + 0.5) / TW) * 2 - 1 + (r() - 0.5) * 0.3, y = c.face ? (r() - 0.5) * 0.8 : (r() - 0.45) * 1.6 * (1 - 0.4 * x * x), ph = (r() - 0.5) * (c.face ? 1.8 : pc ? 0.9 : 1.9), am = 0.75 + 0.5 * r(), /* (towards its end a lock over the shoulder splits into three) */ loose = c.S && !c.S.out ? ((j % 3) - 1) * 1.5 + (r() - 0.5) * 0.5 : (r() - 0.5) * (c.face ? 2.6 : 1.6), short = c.face ? (c.W.side > 0 ? 0.30 + 0.30 * r() : 0.52 + 0.48 * r()) : c.S && !c.S.out ? 1 - 0.07 * (j % 3) - 0.05 * r() : 0.86 + 0.14 * r(), lit = clamp(c.lit * (pc ? 0.65 + 0.7 * r() : 0.80 + 0.4 * r()), 0, 1.1), /* (phones: strips are broad there, so neighbours differ less) */ k = pc ? 0.62 + 0.80 * r() * r() + 0.10 * r() : 0.84 + 0.24 * r() * r() + 0.06 * r(), rs = (c.top ? 0.002 : 0.012) * r(); let rx = (r() - 0.5) * 0.022; const S_ = !!c.S && !c.S.out, fine_ = S_ ? (r() - 0.5) * (pc ? .81 : 1.02) : 0; /* (phones have few and broad strands there: in step they would cross like a plait) */ /* (hair that lies in front over the shoulder one sees from close by: each strand there has waves of its own, broad and narrow ones lie side by side) */ const fore = pc && S_, wv = 0.965 + 0.07 * r(), ph2 = S_ ? fine_ + .17*Math.sin(j*3.4+i*8) : ph, am2 = S_ ? 0.90 + 0.22 * r() : am, seg = SEG, broad = fore ? .33 + .89 * r() * r() : S_ ? .70+.30*Math.sin(j+2*i) : 1; if (!c.face) for (let q = 0; q < 6 && inside(va.copy(c.W.p[0]).addScaledVector(c.E[0], rx)) < 0.004; q++) rx *= 0.5;
+        if (!c.face && !wisp) card(strand(c, seg, { x, y: y - 0.25, rx, rs, ph: ph2, am: am2, wv, loose, short: short * (pc || !over ? .97 : 1.055) }), (pc ? .0042 : over ? .0084 : .0105) * broad, { ...c, lit }, (pc || !over ? .88 : .75) * k, pc ? (i + j + 1) % 4 : edge ? 3 : (i + j) % 3, c.top);
+        for (let z = 0; z < (c.face ? (pc ? 5 : 1) : pc ? PER / 7 : 0); z++) { const l = strand(c, pc ? (fore ? 34 : 26) : 16, { x: x + (r() + r() - 1) * 0.17, y: y + (r() + r() - 0.8) * 0.36, rx: c.face ? (r() - 0.5) * 0.003 : rx + (r() - 0.5) * 0.009, rs: c.face ? 0 : clamp(rs + (r() - 0.5) * (c.top ? 0.003 : 0.008), 0, 0.02), ph: ph2 + (r() - 0.5) * (fore ? 0.82 : 0.25), am: am2 * (0.92 + 0.16 * r()), wv: wv * (fore ? 0.97 + 0.06 * r() : 1), loose: loose + (r() - 0.5) * 0.5, short: clamp(short + (r() - 0.5) * 0.10, 0.6, 1) }), skin = c.face || (c.W.p[0].z > C.z - 0.02 && bare(l, c.W.front)), q = r(); if (skin && q > (c.face ? (c.W.side > 0 ? 0.55 : 0.85) : 0.22)) continue; hair(l, skin ? (pc ? (c.face ? 0.000139 : 0.000084) : 0.000155) : (c.face ? 0.7 : 1) * (pc ? (wisp ? (j === 1 ? .000168 : .000115) : fore ? .000157 : .000215) : .00055) * (fore ? .52 + .90*r() : .8 + .4*r()), { ...c, lit: clamp(lit * (0.8 + 0.4 * r()), 0, 1.1) }, k * (0.80 + 0.40 * r()), skin || wisp ? S2 : S, skin || wisp); } } });
     for (const [i, c] of locks.entries()) { dress(c, i); yield; }
     // loose ones over the top and round the outline, short soft ones along the hairline
     for (let i = 0; i < (pc ? 320 : 8); i++) { if (i % 20 === 19) yield; const p = scalp(0.0005), c = lock(p, p.x > parting(p.z - C.z) ? 1 : -1), l = strand(c, pc ? 30 : 29, { x: (r() - 0.5) * 2.4, y: 1 + r(), rx: 0, rs: 0, ph: (r() - 0.5) * 2.5, am: 0.6 + 0.9 * r(), loose: (r() - 0.5) * (pc ? 4 : 1.6), short: 0.8 + 0.2 * r(), far: 0.001 + (pc ? 0.009 : 0.004) * r() * r() }, pc ? 3 : 8); if (p.z > C.z - 0.02 && bare(l) && r() < (pc ? 0.6 : 0.9)) continue; hair(l, (pc ? 0.000112 : 0.00023) * (0.8 + 0.4 * r()), c, 1.05 + 0.2 * r(), S2, true); }
     // strands that have come away from the rest, two to four together, each small group with a wave of its own: hair that was washed, not set
     { const q = random(57), top = locks.filter((c) => !c.face && c.W.deep[Math.round((c.W.deep.length - 1) * 0.55)] < 0.010); for (let i = 0; i < (pc ? 46 : 12); i++) { yield; const c = top[Math.floor(q() * top.length)], far = 0.003 + 0.007 * q(), x = (q() - 0.5) * 2.2, ph = q() * 6.283, wv = 0.80 + 0.5 * q(), am = 0.7 + 0.7 * q(), loose = (q() - 0.5) * 2.6, short = 0.50 + 0.45 * q(), many = pc ? 2 + Math.floor(q() * 3) : 2, /* (phones: their hair reaches less far out, the strands would stand beside it like wires) */ near_ = pc ? 1 : 0.35; for (let z = 0; z < many; z++) { const l = strand(c, pc ? 32 : 20, { x: x * Math.sqrt(near_) + (q() - 0.5) * 0.7, y: 1.2 * near_, rx: (q() - 0.5) * 0.008, rs: 0, ph: ph + (q() - 0.5) * 0.7, am: am * (0.85 + 0.3 * q()), wv: wv * (0.96 + 0.08 * q()), loose: loose * near_ + (q() - 0.5) * 1.2, short: short * (0.88 + 0.2 * q()), far: far * near_ * (0.7 + 0.5 * q()) }, 2), k = q(); if (c.W.p[0].z > C.z - 0.02 && bare(l, true)) continue; hair(l, (pc ? 0.00030 : 0.00050) * (0.8 + 0.4 * k), { ...c, lit: Math.max(c.lit, 0.45) }, 1.1, S2, true); } } }
+    // Loose ends in front on phones. Use the same soft subpixel hair
+    // renderer as the forehead, giving the locks a fine taper at the tips.
+    if (!pc) locks.forEach((c,i) => {
+      if (!c.W.front || c.face) return;
+      if (c.W.side > 0) {
+        for (let j=0;j<6;j++) {
+          const phase = i*7+j*2.7;
+          const l = strand(c,21,{x:Math.sin(phase), y:.3*Math.cos(phase), rx:0, rs:.003*j,
+            ph:.19*Math.cos(phase),am:.87,loose:.23,short:.84+.16*Math.sin(phase)});
+          hair(l,.000216+.000063*Math.cos(phase),c,1,S2,true);
+        }
+        return;
+      }
+      for (let j=0;j<2;j++) {
+        const q = 3.7*j+4*i;
+        const l = strand(c,20,{x:Math.sin(q), y:.61+.3*Math.sin(q*4), rx:0, rs:.015,
+          ph:.36*Math.cos(q*1.25),am:.97,loose:.51*Math.sin(q*1.78),short:.95+.105*Math.cos(q)});
+        hair(l,.000299+.000056*Math.cos(q),c,1.04+.44*Math.sin(2*q),S2,true);
+      }
+    });
     // short ones that lie across the parting: it is no drawn line
-    { const q = random(61); for (let i = 0; i < (pc ? 110 : 18); i++) { const z = mix(0.094, 0.040, q()), side = q() < 0.5 ? 1 : -1, d = V(parting(z) + side * (0.0008 + 0.0045 * q()), 0.07, z), n = V(), l: Line = { p: [], n: [], b: [], w: [], u: [], s: [], a: [0.7, 0.8, 0.9, 1, 1, 1] }, len = 0.012 + 0.022 * q(), cu = (q() - 0.5) * 1.2; for (let j = 0; j < 8; j++) d.y = Math.sqrt(Math.max(1e-6, dome.at(d.x, d.y, d.z) ** 2 - d.x * d.x - d.z * d.z)); const p = d.add(C), way = V(-side * (0.45 + 0.6 * q()), 0, -(0.35 + 0.8 * q())); if (inside(p) < 0.002) continue; dome.out(p, n); way.addScaledVector(n, -way.dot(n)).normalize(); const e = V().crossVectors(way, n); for (let j = 0; j <= 5; j++) { const u = j / 5, o = p.clone().addScaledVector(way, len * u).addScaledVector(e, cu * len * u * u * 0.4); const h = dome.out(o, no); o.addScaledVector(no, 0.0006 + 0.0034 * Math.sin(u * 2.5) - h); l.p.push(o); l.n.push(no.clone()); l.b.push([0, 0, 0, 0]); l.w.push([1, 0, 0, 0]); l.u.push(u); l.s.push(u * len); } hair(l, (pc ? 0.00026 : 0.00046) * (0.8 + 0.4 * q()), { lit: 0.25 + 0.4 * q(), from: 0, k0: 1 }, 0.9 + 0.4 * q(), S2); } }
-    for (let i = 0; i < (pc ? 3000 : 340); i++) { if (i % 100 === 99) yield; let p = scalpAny(-0.003), g = 0; while ((inside(p) > 0.014 * r() || p.z < C.z - 0.035) && g++ < 90) p = scalpAny(-0.003); const n = V(), d = dome.out(p, n), side = p.x > parting(p.z - C.z) ? 1 : -1, dir = fall.dir(p, side, n, V()), wild = r() < 0.4; void d; const len = wild ? 0.007 + 0.013 * r() : 0.010 + 0.022 * r(), l: Line = { p: [], n: [], b: [], w: [], u: [], s: [], a: [0.5, 0.5, 0.55, 0.6, 0.6] }, cu = (r() - 0.5) * (wild ? 2.8 : 1.1); dir.x += (r() - 0.5) * (wild ? 1.5 : 0.6); dir.y += wild ? 1.1 * (r() - 0.55) : 0.25 * (r() - 0.3); dir.addScaledVector(n, -dir.dot(n)).normalize(); const e = V().crossVectors(dir, n); for (let j = 0; j <= 4; j++) { const u = j / 4, q = p.clone().addScaledVector(dir, len * u).addScaledVector(n, 0.0004 + 0.0030 * Math.sin(u * 2.2)).addScaledVector(e, cu * len * u * u * 0.4); const dd = dome.out(q, no); if (dd < 0.0005) q.addScaledVector(no, 0.0005 - dd); l.p.push(q); l.n.push(n); l.b.push([0, 0, 0, 0]); l.w.push([1, 0, 0, 0]); l.u.push(u); l.s.push(u * len); } hair(l, (pc ? (wild ? 0.000065 : 0.000094) : 0.00016) * (0.8 + 0.5 * r()), { lit: 0.12, from: 0, k0: 1 }, 0.7 + 0.4 * r(), S2); }
+    { const q = random(61); for (let i = 0; i < (pc ? 110 : 33); i++) { const z = mix(0.094, 0.040, q()), side = q() < 0.5 ? 1 : -1, d = V(parting(z) + side * (0.0008 + 0.0045 * q()), 0.07, z), n = V(), l: Line = { p: [], n: [], b: [], w: [], u: [], s: [], a: [0.7, 0.8, 0.9, 1, 1, 1] }, len = 0.012 + 0.022 * q(), cu = (q() - 0.5) * 1.2; for (let j = 0; j < 8; j++) d.y = Math.sqrt(Math.max(1e-6, dome.at(d.x, d.y, d.z) ** 2 - d.x * d.x - d.z * d.z)); const p = d.add(C), way = V((pc || i%4===0 ? -side : side) * (0.45 + 0.6 * q()), 0, -(0.35 + 0.8 * q())); if (inside(p) < 0.002) continue; dome.out(p, n); way.addScaledVector(n, -way.dot(n)).normalize(); const e = V().crossVectors(way, n); for (let j = 0; j <= 5; j++) { const u = j / 5, o = p.clone().addScaledVector(way, len * u).addScaledVector(e, cu * len * u * u * 0.4); const h = dome.out(o, no); o.addScaledVector(no, 0.0006 + 0.0034 * Math.sin(u * 2.5) - h); l.p.push(o); l.n.push(no.clone()); l.b.push([0, 0, 0, 0]); l.w.push([1, 0, 0, 0]); l.u.push(u); l.s.push(u * len); } hair(l, (pc ? 0.00026 : 0.00033) * (0.8 + 0.4 * q()), { lit: 0.25 + 0.4 * q(), from: 0, k0: 1 }, 0.9 + 0.4 * q(), S2); } }
+    for (let i = 0; i < (pc ? 3000 : 314); i++) { if (i % 100 === 99) yield; let p = scalpAny(-0.003), g = 0; while ((inside(p) > 0.014 * r() || p.z < C.z - 0.035) && g++ < 90) p = scalpAny(-0.003);
+      // A soft broken fringe below the outline. Lay these close to the skin,
+      // with some pointing down along the temple and others swept back.
+      const temple = i%6===0;
+      if (temple) {
+        const f = .75+.47*((i*.618034)%1);
+        p = rootAt(f, -.13+.145*((i*.74705)%1), i%12 ? 1 : -1);
+      }
+      const n = V(), d = dome.out(p, n), side = p.x > parting(p.z - C.z) ? 1 : -1, dir = fall.dir(p, side, n, V()), wild = r() < 0.4; void d; const len = wild ? 0.007 + 0.013 * r() : 0.010 + 0.022 * r(), l: Line = { p: [], n: [], b: [], w: [], u: [], s: [], a: [0.5, 0.5, 0.55, 0.6, 0.6] }, cu = (r() - 0.5) * (wild ? 2.8 : 1.1); if (temple) {
+        p.addScaledVector(n,-d);
+        dir.y -= .72+.56*Math.sin(13*i);
+        dir.z += .51*Math.sin(5.1*i);
+      }
+      dir.x += (r() - 0.5) * (wild ? 1.5 : 0.6); dir.y += wild ? 1.1 * (r() - 0.55) : 0.25 * (r() - 0.3); dir.addScaledVector(n, -dir.dot(n)).normalize(); const e = V().crossVectors(dir, n); const steps = pc ? 4 : 3; for (let j = 0; j <= steps; j++) { const u = j / steps, q = p.clone().addScaledVector(dir, len * u).addScaledVector(n, 0.0004 + (temple ? .0011 : .0030) * Math.sin(u * 2.2)).addScaledVector(e, cu * len * u * u * 0.4); const dd = dome.out(q, no); if (dd < 0.0005) q.addScaledVector(no, 0.0005 - dd); l.p.push(q); l.n.push(n); l.b.push([0, 0, 0, 0]); l.w.push([1, 0, 0, 0]); l.u.push(u); l.s.push(u * len); } hair(l, (pc ? (wild ? 0.000074 : 0.000094) : 0.00016) * (0.8 + 0.5 * r()), { lit: 0.12, from: 0, k0: 1 }, 0.7 + 0.4 * r(), S2); }
     yield; // ---- drawn as skinned shapes whose bones are the swinging points
     const dummy = new THREE.Bone(), sk = (this.skel = new THREE.Skeleton(Array.from({ length: 1 + M * N }, () => dummy), Array.from({ length: 1 + M * N }, () => new THREE.Matrix4()))); sk.update = () => {}; sk.computeBoneTexture(); this.mats = sk.boneMatrices as Float32Array; for (let i = 0; i <= M * N; i++) new THREE.Matrix4().toArray(this.mats, i * 16); // (three.js makes a new list for the texture: it is that one that counts)
     const drape = this.drape = shoulderFall(this.now[1], this.G.flatMap((g, i) => g.front === 1 ? [i] : []), N, EY);
-    const mesh = (g: THREE.BufferGeometry, m: THREE.Material, name: string, si: number[], sw: number[], x: number[]) => { g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(x);
+    const mesh = (g: THREE.BufferGeometry, m: THREE.Material, name: string) => {
       const compile = m.onBeforeCompile, key = m.customProgramCacheKey;
       m.onBeforeCompile = (sh, r) => {
         compile.call(m, sh, r);
@@ -201,11 +294,13 @@ export class LongHair {
       };
       m.customProgramCacheKey = () => key.call(m) + drape.key;
       const o = new THREE.SkinnedMesh(g, m); o.name = name; o.bind(sk, new THREE.Matrix4()); o.boundingSphere = new THREE.Sphere(V(0, 1.4, 0), 0.9); o.frustumCulled = false; o.receiveShadow = true; root.add(o); this.meshes.push(o); return o; }, B1: PersonLook = { ...L, ao: false };
-    { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(K.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(K.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(K.T, 4)); g.setAttribute("uv", new THREE.Float32BufferAttribute(K.U, 2)); g.setAttribute("aC", new THREE.Float32BufferAttribute(K.C, 4)); mesh(g, lockMaterial(B1, 0.55, 96, false, pc ? 0 : 6), "hero-hair", K.I, K.W, pc ? K.X : near4[0]); if (!pc) together(g, near4.map((x) => Uint32Array.from(x))); }
-    yield; if (S.X.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(S.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(S.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(S.T, 4)); g.setAttribute("aC", new THREE.Float32BufferAttribute(S.C, 4)); g.setAttribute("aQ", new THREE.Float32BufferAttribute(S.Q, 3)); mesh(g, singleMaterial(B1, 0.62), "hero-hairs", S.I, S.W, S.X); inOrder(g, 0.0005); }
-    yield; { const g = new THREE.BufferGeometry(), S = S2; g.setAttribute("position", new THREE.Float32BufferAttribute(S.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(S.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(S.T, 4)); g.setAttribute("aC", new THREE.Float32BufferAttribute(S.C, 4)); g.setAttribute("aQ", new THREE.Float32BufferAttribute(S.Q, 3)); mesh(g, fineMaterial(B1, 0.5), "hero-fine", S.I, S.W, S.X); inOrder(g, 0.0002, true); }
-    // (the lists they were made from go, 120 MB of them, and their numbers once the card has them)
-    for (const q of [S, S2, K] as Record<string, number[]>[]) for (const k of Object.keys(q)) q[k] = []; for (const m of this.meshes) hairs(m);
+    yield; { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(K.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(K.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(K.T, 4)); g.setAttribute("uv", new THREE.Float32BufferAttribute(K.U, 2)); g.setAttribute("aC", new THREE.Float32BufferAttribute(K.C, 4)); g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(K.I,4));
+      g.setAttribute("skinWeight",new THREE.Float32BufferAttribute(K.W,4));
+      g.setIndex(pc ? K.X : near4[0]);
+      mesh(g,lockMaterial(B1,pc ? .46 : .28,96,false,pc ? 0 : 6),"hero-hair"); if (!pc) together(g, near4.map((x) => Uint32Array.from(x))); }
+    yield; if (S.count) mesh(S.geometry(.0005),singleMaterial(B1,.47),"hero-hairs");
+    mesh(S2.geometry(.0002,true),fineMaterial(B1,.5),"hero-fine");
+    for (const m of this.meshes) hairs(m);
     // how firmly each point keeps its place on the head (first) and on the back (below), a second
     this.rate = Array.from({ length: N }, (_, j) => [[0, 46, 13, 4.5, 1.6, 0.5, 0.2, 0.1, 0.05][j], [0, 0, 0, 0.1, 0.35, 0.8, 1.1, 1.2, 1.2][j]]);
     return this;
@@ -269,11 +364,6 @@ const LATE = [0.008, -0.034, 0.018, -0.030, 0.022, 0, 0, 0, 0], LONG = [1, 0, 1,
 export function fewerSteps(g: THREE.BufferGeometry, seg: number) {
   const m = g.index!.count / (seg * 6); together(g, [seg, Math.ceil(seg / 2), Math.ceil(seg / 3)].map((k) => { const o = new Uint32Array(m * k * 6); let w = 0; for (let c = 0; c < m; c++) for (let i = 0; i < k; i++, w += 6) { const b = c * (seg + 1) * 2, u = b + Math.round((i * seg) / k) * 2, v = b + Math.round(((i + 1) * seg) / k) * 2; o.set([u, u + 1, v, u + 1, v + 1, v], w); } return o; }));
 }
-/** Single hairs in the order in which the material leaves them out from further off (`aQ.x`), so that those one can't see need not be drawn. `wide`: how wide they are (m); `fine`: see-through ones. */
-export function inOrder(g: THREE.BufferGeometry, wide: number, fine = false) {
-  const x = g.index!.array, q = g.getAttribute("aQ"), B: [number, number, number][] = []; for (let i = 0; i < x.length; i += 3) { const k = q.getX(x[i]), l = B[B.length - 1]; if (l && l[0] === k) l[2] = i + 3; else B.push([k, i, i + 3]); }
-  B.sort((a, b) => a[0] - b[0]); const o = new (x.constructor as Uint32ArrayConstructor)(x.length); let w = 0; for (const [, a, b] of B) { o.set(x.subarray(a, b) as Uint32Array, w); w += b - a; } g.setIndex(new THREE.BufferAttribute(o, 1)); g.userData.hairs = { n: o.length, wide, fine };
-}
 /** Draws as much of a mesh of hair as shows where a picture point is `dot` wide (m). */
 export function lessHair(g: THREE.BufferGeometry, dot: number) { const h = g.userData.hairs as { n: number; wide: number; fine: boolean } | undefined, l = g.userData.lists as unknown[] | undefined; if (l) { const k = dot > 0.0023 ? 2 : dot > 0.00095 ? 1 : 0; /* (four lists: the first one only from less than a metre) */ if (l.length > 3) { g.userData.close = dot < (g.userData.close ? 0.00066 : 0.00060); drawList(g, g.userData.close ? 0 : k + 1); } else drawList(g, k); } else if (h) g.setDrawRange(0, Math.ceil((h.n * (h.fine ? clamp(0.0015 / dot, 0.12, 1) : clamp((h.wide / dot) * 1.8 + 0.07, 0.08, 1))) / 3) * 3); }
 
@@ -311,7 +401,7 @@ export function fineMaterial(L: PersonLook, shine = 1, solid = 1) {
 /** flat locks with many hairs drawn on them, for the body of the hair (`short`: they fade out at both ends instead of ending hair by hair) */
 export function lockMaterial(L: PersonLook, shine = 0.8, many = 96, short = false, tufts = 0) {
   const m = personMaterial(L, { map: filaments(L.tier === "phone", short, many), roughness: 0.6, envMapIntensity: 0.16 * shine, side: THREE.DoubleSide, alphaToCoverage: true }, `long-locks-${many}-${shine}-${short}-${tufts > 0}`, {
-    vert: "attribute vec4 aT; attribute vec4 aC; varying vec3 vT; varying vec4 vC; varying float vOne;", late: "vOne = -mvPosition.z * uPx; vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); vC = aC;",
+    vert: "attribute vec4 aT; attribute vec4 aC; varying vec3 vT; varying vec4 vC; varying float vOne;", late: `vOne = -mvPosition.z * uPx; ${!short && many === 96 && L.tier === "phone" ? "if (aT.w < 0.) vOne = -1.;" : ""} vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); vC = aC;`,
     frag: "varying vec3 vT; varying float vOne; varying vec4 vC; vec3 gT; float gJit, gOc = 1.;", color: fibreColour(short, many === 96, L.tier === "phone"),
     normal: fibreNormal, ambient: SKY("vC.a"), direct: LIGHT(shine.toFixed(2), tufts > 0),
   }); m.map!.channel = 0; return soft(m, L.tier === "pc" ? 5 : 2);

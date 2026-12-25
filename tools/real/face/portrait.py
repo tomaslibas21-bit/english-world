@@ -269,12 +269,17 @@ def portrait(who, src, dest):
     mid *= 1 - smooth(-16,-9,y) * smooth(35,28,y) * smooth(.84,.72,angle)
     mid = np.maximum(mid,smooth(.68,.84,angle))
     mid *= 1 - smooth(-49,-62,y) * smooth(-92,-83,y) * smooth(41,32,ax)
+    # At the temples the 3/4 scan is already in the shadow of the hair.
+    # Hand over to the profile before that shadow, outside the brow tail.
+    # Match the exposures on the skin between brow and hair. The profile
+    # still supplies the individual roots, right out to the sideburn.
+    temple = smooth(12,26,y)*smooth(64,43,y)
+    mid = np.maximum(mid, smooth(.64,.74,angle)*smooth(15,24,y)*smooth(65,49,y))
     far = smooth(.85,1.24,angle)
-    if man:
-        # The foreshortened temple in the 3/4 touches his hair. The profile
-        # can see all the way up to the hairline, including the sideburn.
-        temple = smooth(16,28,y)*smooth(61,46,y)*smooth(.65,.82,angle)
-        far = np.maximum(far,temple)
+    far = np.maximum(far,temple*smooth(.70, .90 if man else 1.07,angle))
+    feather = smooth(.55,.78,angle)*smooth(1.17,.92,angle)
+    q *= (1.-.029*temple*feather)[...,None]
+    s *= (1.-(.077 if man else .103)*temple*feather)[...,None]
     # No brows from the side views, no second marks on the far cheek.
     use = np.maximum(mid, far)
     oblique = mix(q, s, far)

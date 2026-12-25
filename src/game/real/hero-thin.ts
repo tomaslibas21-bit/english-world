@@ -2,9 +2,47 @@
 // error quadrics, only towards points that are there already), so that everything each point knows stays right: its bones, its
 // light, its place on the pattern. Open edges and seams keep their lines.
 
+import type { HeroPack } from "./hero-pack";
+
+/** The phone uses the same fixed cuts every time. The packer stores which
+ * triangles survive and where their corners land. Use the original rig's
+ * points and UVs, keeping the full geometry available to animation.
+ * A fresh, unbaked pack still works with the regular simplifier. */
+export function phoneFaces(pack: HeroPack, part: string, p: Float32Array, f: Uint32Array,
+                           t: Uint32Array, share: number, care: (v: number) => number) {
+  const name = part + "_mobile";
+  if (!pack.has(name)) return thin(p,f,t,share,care);
+  const bytes = pack.bytes(name), head = new DataView(bytes.buffer,bytes.byteOffset);
+  const size = head.getUint32(0,true), offset = head.getUint32(4,true);
+  if (f.length !== head.getUint32(8,true) || share !== head.getFloat64(12,true)) {
+    return thin(p,f,t,share,care);
+  }
+  const F = new Uint32Array(size), T = new Uint32Array(size);
+  const n = (bytes.length-offset)/4;
+  let j = 0, bit = 0;
+  const corner = (i: number) => {
+    const k = offset+t[i];
+    F[j] = f[i] + ((bytes[k] | bytes[k+n]<<8)<<16>>16);
+    T[j] = t[i] + ((bytes[k+2*n] | bytes[k+3*n]<<8)<<16>>16);
+    j++;
+  };
+  const triangle = (a: number,b: number,c: number) => {
+    if (bytes[20+(bit>>3)] & (1<<(bit&7))) {
+      corner(a); corner(b); corner(c); corner(c);
+    }
+    bit++;
+  };
+  for (let i=0;i<f.length;i+=4) {
+    triangle(i,i+1,i+2);
+    if (f[i+2] !== f[i+3]) triangle(i,i+2,i+3);
+  }
+  return { f:F, t:T };
+}
+
 /** `p`: points; `f`, `t`: four corners a face (a triangle repeats its last), points and places on the sheet; `share`: how much to
  * keep of the triangles; `care`: how much a point matters (1 as a rule). Returns the faces that are left. */
-export function thin(p: Float32Array, f: Uint32Array, t: Uint32Array, share: number, care: (v: number) => number): { f: Uint32Array; t: Uint32Array } {
+export function thin(p: Float32Array, f: Uint32Array, t: Uint32Array, share: number, care: (v: number) => number,
+                     record?: (points: number[], uv: number[], alive: Uint8Array) => void): { f: Uint32Array; t: Uint32Array } {
   const n = p.length / 3, A: number[] = [], B: number[] = []; for (let i = 0; i < f.length; i += 4) { A.push(f[i], f[i + 1], f[i + 2]); B.push(t[i], t[i + 1], t[i + 2]); if (f[i + 2] !== f[i + 3]) { A.push(f[i], f[i + 2], f[i + 3]); B.push(t[i], t[i + 2], t[i + 3]); } }
   const m = A.length / 3, alive = new Uint8Array(m).fill(1), of: number[][] = Array.from({ length: n }, () => []), Q = new Float64Array(n * 10), stamp = new Int32Array(n), open = new Uint8Array(n); let left = m; for (let i = 0; i < A.length; i++) of[A[i]].push((i / 3) | 0);
   // The importance of a point depends only on the rest mesh. The same
@@ -76,5 +114,7 @@ export function thin(p: Float32Array, f: Uint32Array, t: Uint32Array, share: num
     for (const k of Ta) { if (!alive[k]) continue; const o = k * 3; if (A[o] === b || A[o + 1] === b || A[o + 2] === b) { alive[k] = 0; left--; continue; } const i = A[o] === a ? 0 : A[o + 1] === a ? 1 : 2; A[o + i] = b; B[o + i] = map.get(B[o + i])!; of[b].push(k); }
     for (let j = 0; j < 10; j++) Q[b * 10 + j] += Q[a * 10 + j]; stamp[a] = -1; stamp[b]++; of[b] = of[b].filter((k) => alive[k]); turn++; for (const k of of[b]) for (let j = 0; j < 3; j++) { const v = A[k * 3 + j]; if (v !== b && mark[v] !== turn) { mark[v] = turn; put(b, v); put(v, b); } }
   }
+  // The offline packer needs the input triangle IDs before compaction.
+  record?.(A, B, alive);
   const F: number[] = [], T: number[] = []; for (let k = 0; k < m; k++) if (alive[k]) { const o = k * 3; F.push(A[o], A[o + 1], A[o + 2], A[o + 2]); T.push(B[o], B[o + 1], B[o + 2], B[o + 2]); } return { f: Uint32Array.from(F), t: Uint32Array.from(T) };
 }
