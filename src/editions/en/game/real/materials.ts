@@ -1,0 +1,9 @@
+// The edition loader lets this file import the common one by its own name.
+// Only the English page paints these sheets. The worker just sees their names.
+import { MORE, SURFACES_USED as shared } from "@/game/real/materials";
+import { SURFACES } from "@/game/real/surfaces";
+import { finishes, paints } from "./maple/finishes";
+export * from "@/game/real/materials";
+Object.assign(SURFACES, finishes);
+Object.assign(MORE, paints);
+export const SURFACES_USED = [...new Set([...shared, ...Object.keys(finishes)])];

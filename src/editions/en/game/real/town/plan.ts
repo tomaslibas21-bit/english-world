@@ -1,20 +1,21 @@
 // The town's plan in the realistic look: the same buildings, streets and doors as the game's own (world/layout.ts and the
 // Spanish edition's theme.ts), written down once with the names on their signs. x = east, z = south, metres.
+import "../maple/s4-planting";
 export type Face = "n" | "s" | "e" | "w";
 export interface Lot { id: string; x: number; z: number; w: number; d: number; h: number; face: Face; wall: string; trim: string; awning?: string; name?: string; sub?: string; door: number }
 /** `door`: along the front from its left end, seen from the street (m). */
 export const LOTS: Lot[] = [
-  { id: "hotel", x: -87, z: -30, w: 22, d: 24, h: 17, face: "s", wall: "#f2e2c4", trim: "#b5651d", awning: "#1f6f8b", name: "Harborview Hotel", door: 11 },
-  { id: "visitor", x: -56, z: -22, w: 13, d: 12, h: 6, face: "s", wall: "#7fc8a9", trim: "#2f6b4f", awning: "#2f6b4f", name: "Visitor Center", door: 6.5 },
-  { id: "museum", x: -26, z: -31, w: 30, d: 24, h: 11, face: "s", wall: "#f3dfc1", trim: "#a0522d", name: "Museum of Art", door: 15 },
+  { id: "hotel", x: -87, z: -30, w: 22, d: 24, h: 17, face: "s", wall: "#a7a5a0", trim: "#f6f1e7", awning: "#233348", name: "Harborview Hotel", door: 11 },
+  { id: "visitor", x: -56, z: -22, w: 13, d: 12, h: 6, face: "s", wall: "#304a40", trim: "#f6f1e7", awning: "#304a40", name: "Visitor Center", door: 6.5 },
+  { id: "museum", x: -26, z: -31, w: 30, d: 24, h: 11, face: "s", wall: "#984634", trim: "#f6f1e7", name: "Museum of Art", door: 15 },
   { id: "police", x: 58, z: -27, w: 16, d: 16, h: 8, face: "s", wall: "#f4ead5", trim: "#8a1c2b", awning: "#8a1c2b", name: "Police", door: 8 },
-  { id: "pharmacy", x: -88, z: 7.5, w: 16, d: 14, h: 7, face: "n", wall: "#b9c3a5", trim: "#577a69", awning: "#2e5e3e", name: "Harbor Pharmacy", door: 8 },
-  { id: "cafe", x: -58, z: 7.5, w: 14, d: 14, h: 7, face: "n", wall: "#ffb4a2", trim: "#6d2e46", awning: "#2a9d8f", name: "Sunny Cup Café", door: 7 },
-  { id: "trattoria", x: -41, z: 7.5, w: 16, d: 14, h: 7.5, face: "n", wall: "#f7d08a", trim: "#8a1f2a", awning: "#8a1c2b", name: "Lucia's Trattoria", door: 8 },
-  { id: "threads", x: -24, z: 7.5, w: 14, d: 14, h: 7, face: "n", wall: "#9ad1d4", trim: "#1f4e5f", awning: "#1f4e5f", name: "Threads", door: 7 },
-  { id: "salon", x: -10, z: 7.5, w: 10, d: 14, h: 6.5, face: "n", wall: "#e993b8", trim: "#7a1f4b", awning: "#7a1f4b", name: "Snip & Style", door: 5 },
-  { id: "bank", x: 13, z: 7.5, w: 15, d: 14, h: 9, face: "n", wall: "#f2c14e", trim: "#7a3e1d", name: "Harbor Bank", door: 7.5 },
-  { id: "post", x: 30, z: 7.5, w: 15, d: 14, h: 7.5, face: "n", wall: "#ee8a5b", trim: "#fff3e0", awning: "#1f6f8b", name: "U.S. Post Office", door: 7.5 },
+  { id: "pharmacy", x: -88, z: 7.5, w: 16, d: 14, h: 7, face: "n", wall: "#f6f1e7", trim: "#233e34", awning: "#304a40", name: "Harbor Pharmacy", door: 8 },
+  { id: "cafe", x: -58, z: 7.5, w: 14, d: 14, h: 7, face: "n", wall: "#e5d6bb", trim: "#f6f1e7", awning: "#c76532", name: "Sunny Cup Café", door: 7 },
+  { id: "trattoria", x: -41, z: 7.5, w: 16, d: 14, h: 7.5, face: "n", wall: "#903e2b", trim: "#233e34", awning: "#992b23", name: "Lucia's Trattoria", door: 8 },
+  { id: "threads", x: -24, z: 7.5, w: 14, d: 14, h: 7, face: "n", wall: "#829080", trim: "#233348", awning: "#233348", name: "Threads", door: 7 },
+  { id: "salon", x: -10, z: 7.5, w: 10, d: 14, h: 6.5, face: "n", wall: "#536c7d", trim: "#20292c", awning: "#20292c", name: "Snip & Style", door: 5 },
+  { id: "bank", x: 13, z: 7.5, w: 15, d: 14, h: 9, face: "n", wall: "#b7b1a6", trim: "#f6f1e7", name: "Harbor Bank", door: 7.5 },
+  { id: "post", x: 30, z: 7.5, w: 15, d: 14, h: 7.5, face: "n", wall: "#944537", trim: "#f6f1e7", awning: "#233348", name: "U.S. Post Office", door: 7.5 },
   { id: "office", x: 52, z: 10, w: 20, d: 18, h: 22, face: "n", wall: "#e8d6b3", trim: "#2a6f6b", name: "Brightline", door: 10 },
   { id: "rental", x: 84, z: 6.5, w: 16, d: 12, h: 6.5, face: "n", wall: "#f4a259", trim: "#1f4e5f", awning: "#1f4e5f", name: "Harbor Car Rental", door: 8 },
   { id: "gas", x: 112, z: 17, w: 14, d: 10, h: 5.5, face: "n", wall: "#f7f3e8", trim: "#2e5e3e", awning: "#2e5e3e", name: "Gas & Go", door: 7 },
@@ -27,11 +28,11 @@ export const LOTS: Lot[] = [
   { id: "house5", x: 108, z: 54, w: 11, d: 10, h: 7, face: "n", wall: "#8ecae6", trim: "#fff3e0", name: "53", door: 5.5 },
   { id: "pier", x: -30, z: -80, w: 18, d: 12, h: 6, face: "s", wall: "#f6dcaa", trim: "#2a6f6b", awning: "#2a9d8f", name: "The Pier", sub: "Seafood", door: 9 },
   { id: "terminal", x: 152, z: -8, w: 36, d: 44, h: 9.6, face: "w", wall: "#f3e3c4", trim: "#b5482f", name: "Maple Harbor Airport", door: 22 },
-  { id: "market", x: -52, z: -38.5, w: 19, d: 14, h: 6.8, face: "n", wall: "#f6bd60", trim: "#2a9d8f", awning: "#e76f51", name: "Harbor Market", door: 9.5 },
+  { id: "market", x: -52, z: -38.5, w: 19, d: 14, h: 6.8, face: "n", wall: "#a8ada5", trim: "#233e34", awning: "#934337", name: "Harbor Market", door: 9.5 },
   { id: "clinic", x: 98, z: 21.5, w: 11, d: 13, h: 6.5, face: "s", wall: "#a8dadc", trim: "#1f4e5f", awning: "#1f4e5f", name: "Harbor Family Clinic", door: 5.5 },
   { id: "gym", x: -15.5, z: 56, w: 13, d: 14, h: 7, face: "n", wall: "#ffd166", trim: "#7a1f4b", awning: "#e76f51", name: "Harbor Fitness", door: 9.5 },
   { id: "sproutly", x: 147, z: -55, w: 20, d: 14, h: 7.5, face: "w", wall: "#b5654a", trim: "#2f7a4a", name: "Sproutly", door: 7 },
-  { id: "pool-hall", x: -14, z: 23, w: 11, d: 11, h: 5.25, face: "s", wall: "#df9266", trim: "#276365", awning: "#873f3b", name: "The Corner Pocket", sub: "Billiards", door: 7 },
+  { id: "pool-hall", x: -14, z: 23, w: 11, d: 11, h: 5.25, face: "s", wall: "#738585", trim: "#233e34", awning: "#873f3b", name: "The Corner Pocket", sub: "Billiards", door: 7 },
 ];
 export const lot = (id: string) => LOTS.find((l) => l.id === id)!;
 /** The closed bodies of the houses, a good deal smaller than they are (nobody looks through one from any side): least x, y, z, most x, y, z. */
