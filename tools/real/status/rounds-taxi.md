@@ -10,7 +10,7 @@ Looked at: the target's camera on both tiers, from 1.7 m by the lamp post, the p
 
 Open: palms still a fifth darker than the photograph's; the yard beside the stand lies in the petrol station's own shade, theirs in broken sun (left so: spots there would be false); the walls a little yellower; no yellow lines on the asphalt.
 
-## Another round (25 December, 4:20 to 5:10)
+## Another round (25 December, 4:20 to 4:50)
 
 What was wrong, by how much one saw it: a black animal like a seal (the dog on its belly); the roof like slates (single straws were broad triangles); the roof from below like marbled wood, over the first steps out of the airport; white blots of sun on the bricks.
 - `life/legs.ts` `rest`: chest just on the ground, elbows beside it, forelegs ahead, hind legs folded, the tail on the ground; cats too. `tools/real/life.mjs` shows them (`"set":{"down":1}`).
