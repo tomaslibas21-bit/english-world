@@ -204,6 +204,8 @@ function shades(K: Kits) {
   { const c = lot("bank"); K.centre.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(K.centre, "leaves", 4.6, 0.95, 9.2, 5.2, { seed: 51, n: 0.44, z: 0.012, k: 0.85 }); spot(K.centre, "leaves", 5.2, 0, 8.6, 0.95, { seed: 51, n: 0.44, z: 0.06, k: 0.85 }); }); }
   // the sand between the promenade's wall and El Muelle's terrace lies in the shade of the gate and the palms: sun through their leaves
   ground(K.beach, "sun", -25.0, -67.5, 5.0, 2.3, { y: groundY(-25.0, -67.5) + 0.03, seed: 33, n: 1.22, k: 0.75 });
+  // the park's west side: a tree behind one's back throws its broken shade over the pavers before the hibiscus
+  ground(K.centre, "leaves", 75.7, -26.5, 3.3, 15, { seed: 81, n: 0.40 }); ground(K.centre, "leaves", 75.7, -41, 3.3, 11, { seed: 82, n: 0.58 });
   // the pharmacy's front lies in its own shade: what panes and leaves across the avenue send back
   ground(K.west, "sun", -88, -1.35, 17, 3.1, { seed: 5, n: 1.14 });
   // the meadow behind the pool's fence: high trees out of sight throw broken shade on it, in broad masses, and over a corner of the deck
