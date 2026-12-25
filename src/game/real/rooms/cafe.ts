@@ -1,6 +1,7 @@
 // Café La Ceiba (sunny-cup). The pattern for all rooms: the plan (where the counter, the first tables, people are) is the
 // game's own (plans.json); everything here gives it its looks: a calm, elegant beach-town café of lime plaster, light wood, cane, stone
 // and brass, with a painted wall for the tree it is named after. More tables than the game has: `solids` keeps people off them.
+import { windowLeaves } from "./bends";
 import type { Spot } from "../folk";
 import { grove, print, restroom } from "./art";
 import { broom, camera, cardReader, clipboard, cloth, codeStand, crates, deskThings, easel, exitSign, extinguisher, floorDrain, handCard, papers, powerStrip, receipts, register, rubberMat, spray, tipJar } from "./details";
@@ -129,6 +130,7 @@ export const cafe: RoomSpec = {
     yield; wicker(k, () => { pendant(R, 0.4, 2.66, 2.9, "disc", { size: 1.7, power: 9 }); pendant(R, -1.1, 3.42, 0.3, "disc", { size: 2.2, power: 10 }); for (const [x, z, y] of [[3, 0.5, 2.42], [5.8, -1.8, 2.4], [5.8, 2.6, 2.4], [-5.6, 1.5, 2.42], [3.1, 3.25, 2.5], [LONG.x, 1.55, 2.32], [LONG.x, 2.95, 2.32]]) pendant(R, x, y, z, "bell", { size: 1.05, power: 6 }); }); yield; fan(R, 1.0, -0.9, { blades: OAK }); yield; fan(R, -4.6, -0.4, { blades: OAK });
     yield; pot(k, 7.2, 5, 0.3, 0.5, STONE); yield; within(k, IN, () => palm(k, 7.2, 0.45, 5, 2.15, 2)); yield; pot(k, -7.25, -0.9, 0.26, 0.42, CLAY); yield; within(k, IN, () => fig(k, -7.25, 0.37, -0.9, 1.9, 3, { leaf: 0.27 })); yield; pot(k, -7.45, 5.5, 0.27, 0.46, STONE); yield; within(k, IN, () => monstera(k, -7.45, 0.4, 5.5, 1.5, 5)); R.solids.push([-7.75, 5.2, -7.15, 5.8]);
     yield; for (const [x, y, z, s] of [[7.25, 2.75, 0.4, 7], [7.3, 2.95, 4.35, 11], [-7.1, 3.0, -4.6, 15]]) { k.lathe("clay", x, y, z, [[0.0, 0], [0.09, 0.01], [0.14, 0.09], [0.13, 0.17]], 18, { tint: s === 11 ? CLAY : STONE, lm: 9 }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; k.tube("linen", [[x + Math.cos(a) * 0.13, y + 0.16, z + Math.sin(a) * 0.13], [x, y + 0.75, z], [x, R.h - 0.02, z]], 0.0035, 5, { tint: SAND, lm: 1 }); } trailing(k, x, y + 0.15, z, 0.85, s, { out: 0, vines: 9 }); trailing(k, x, y + 0.15, z, 0.7, s + 1, { out: P, vines: 7 }); }
+    windowLeaves(R);
   },
 };
 /** Jars in two rows on a shelf from `x0` to `x1`: tall ones behind, low ones before them, each with something else in it, filled as it comes, some with a paper label. */

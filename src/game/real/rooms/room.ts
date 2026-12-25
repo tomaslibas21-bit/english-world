@@ -156,6 +156,13 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   await breath(); const none = document.createElement("canvas"); none.width = none.height = 4; const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, surfacesFor(names)), lightMap: light, lightScale: ROOM_LIGHT, time, paint: new THREE.CanvasTexture(none), paintAt: new THREE.Vector4(0, 0, 0, 0), palettes: spec.palettes, sheets, box, wear: roomWear(tier, P, set.solids, (spec.people ?? []).map((q) => ({ x: q.x, z: q.z }))) };
   await breath();
   const bright = { value: 1 }, mats = materials(look), pane = paneMaterial(look), clean = paneMaterial(look, true), vessel = vesselMaterial(look), view = new Map(sides.map((s, i) => [`view-${s}`, viewMaterial(views[i], s, w, d, spec.views?.[s] ?? 14, ((spec.outside ?? 1.5) * 1.2) / eye0, bright, box, spec.trees?.[s] ?? 0, time, pc, spec.park?.[s] ?? 0, spec.sea?.[s] ?? 0)])), group = new THREE.Group(), scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x000000, 0); /* (none; but without one, whoever comes in from the street would need all their shaders anew) */ group.name = "real-room-" + spec.id; const hood = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }); hood.name = "real-hood"; const G = await bits(k.making((n) => view.get(n) ?? (n === "pane" ? pane : n === "pane-clean" ? clean : n === "pane-vessel" ? vessel : n === "hood" ? hood : mats(n)), S, 0, !pc, !pc)); group.add(...G.children); await breath(); const used = grimeOf(k); if (used) group.add(used); let tris = 0; group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) tris += m.geometry.index!.count / 3; });
+  if (spec.id === "bank") {
+    // Reflections of the lamps are much fainter in the clear screens than on the polished stone.
+    clean.opacity = 0.043;
+    if (clean instanceof THREE.MeshStandardMaterial) { clean.envMapIntensity = 0.58; clean.roughness = 0.105; }
+    const marble = mats("pulido");
+    if (marble instanceof THREE.MeshStandardMaterial) { marble.roughness *= 0.88; marble.envMapIntensity *= 1.09; }
+  }
   await breath(); const stands = new Touches(touches(k.pieces, () => 0), tier); group.add(stands.group); await breath(); await bits(briefly(group)); const block = new Block(w, d); await bits(block.fill(k.pieces, P.npcs)); if (THRIFT.on) k.pieces.length = 0; await breath();
   // ---- fans
   const blades = set.fans.map((f) => { const g = new THREE.Group(), q = new THREE.BoxGeometry(0.62, 0.008, 0.13).translate(0.44, 0, 0).rotateX(0), m = looseMaterial(look, { color: new THREE.Color(...f.tint), roughness: 0.5, envMapIntensity: 0.6 }, undefined, "fan"); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(q, m); b.rotation.set(0.16, (i * Math.PI) / 2, 0, "YXZ"); b.receiveShadow = true; g.add(b); } g.position.set(f.x, f.y - 0.02, f.z); g.scale.setScalar(f.s ?? 1); group.add(g); return g; });
@@ -170,9 +177,9 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   const pm = new THREE.PMREMGenerator(renderer), dim = new THREE.Scene(), C = pc ? 512 : 256; dim.background = new THREE.Color(0.32, 0.27, 0.21); const curve = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const first = pm.fromScene(dim, 0, 0.1, 100, { size: C }); renderer.toneMapping = curve; scene.environment = first.texture; // (as large as the real one will be: another size would mean other shaders)
   if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera());
   const cube = new THREE.WebGLCubeRenderTarget(C, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.05, 60, cube);
-  // In the market on phones the full shadow and the first view together would cost
-  // over 700k triangles. Draw the shadow in its own turn before taking the reflections.
-  const early = !pc && spec.id === "market";
+  // In the market and restaurant the full shadow and the first phone view together
+  // cost too much. Draw the shadow on its own before taking the reflections.
+  const early = !pc && (spec.id === "market" || spec.id === "trattoria");
   if (early) {
     const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
     const { enabled, type, needsUpdate } = renderer.shadowMap;
@@ -192,8 +199,8 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   }
   eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; await bits(pc ? lookRound(renderer, scene, eye, true) : glancing(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view"))); bright.value = 1; scene.remove(eye); await breath(); renderer.toneMapping = THREE.NoToneMapping; const env = pm.fromCubemap(cube.texture); renderer.toneMapping = curve; first.dispose(); scene.environment = env.texture; cube.dispose(); pm.dispose();
   // On the computer the six views have already drawn the fixed sun shadow at full size.
-  // Reuse it in the two big halls, and keep the early one at the market.
-  if (!sh.map || !(early || pc && (spec.id === "office" || spec.id === "airport"))) sh.needsUpdate = true;
+  // Reuse it in the big halls and keep any early shadow on phones.
+  if (!sh.map || !(early || pc && (spec.id === "office" || spec.id === "airport" || spec.id === "trattoria"))) sh.needsUpdate = true;
   const people: { at: { x: number; z: number }[] } = { at: [] }, F: Field | null = field ? { map: field, at: new THREE.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) } : null, K = Math.PI * ROOM_LIGHT * (field ? level(field, eye0, +(asked?.get("level") ?? LEVEL)) : 1); if (F) { const u = fieldOf(F); u.uFieldK.value = K; u.uFieldSix.value = 1; } let keep: [THREE.Texture, THREE.Vector4, number, number] | null = null;
   return { id: spec.id, spec, deep: box.deep.value, plan: P, block, set, scene, group, sun: dir, look, field: F, exposure: eye0, open: eye0 / (spec.exposure ?? EXPOSURE), white: +(asked?.get("white") ?? (WHITE as Record<string, number>)[spec.id] ?? 0.4), size: pack.scale, tris, ground: roomGround(P, h, set.solids, set.tall, () => people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 })), set.wide), people,
     settle() { slim(group); }, enter(f) { SUN.copy(dir); if (f && F && !keep) { const u = fieldOf(f); keep = [u.uField.value, u.uFieldAt.value, u.uFieldK.value, u.uFieldSix.value]; u.uField.value = F.map; u.uFieldAt.value = F.at; u.uFieldK.value = K; u.uFieldSix.value = 1; } },

@@ -1,6 +1,7 @@
 // Hotel Mar Azul (hotel). A small house by the sea whose owners wanted nothing between the guest and the water: arches to the beach behind
 // the desk, arches to the pool on the west side, and behind reception the sea itself in hand-glazed tiles, from foam to deep blue. Colours:
 // lime white, honey wood, that blue. Fernanda is at the desk; keys 207 and 305 hang behind her, the lifts are on the right, as she says.
+import { curves } from "./curves";
 import type { Spot } from "../folk";
 import { leaves } from "./boughs";
 import { vitrolero } from "./food";
@@ -20,6 +21,8 @@ import { onFloor, onTop, onWall, roundShade, shade } from "./years";
 import { backpack, bell, caneSofa, hammock, keyRack, lift, luggageCart, plumes, rug, suitcase, telescope, trap, vase } from "./stay";
 
 /** The floor after its photograph: square slabs of pale reef stone (44 cm), polished by twenty years of bare feet, each its own tone; the arches stand in it. */
+// Unwaxed cement flowers in the polished stone.
+MORE.florSeca = { surf: "pastaflor", special: "floor", rough: 1.65, env: 0.21, palette: true };
 MORE.arrecife = { surf: "marble", special: "floor", rough: 0.85, env: 1.8, more: { key: "arrecife:", alb: `{ vec2 S = vec2(.44, .44), q = vW.xz / S + vec2(.31, .12), id = floor(q), e = (.5 - abs(q - id - .5)) * S, fw = max(fwidth(vW.xz), vec2(.0005)); float a = mh(id * .37 + 3.1), b = mh(id * .71 + 9.4), c = mh(id * 1.13 + 5.7); vec3 base = mix(vec3(dot(alb, vec3(.333))), vec3(dot(vColor.rgb, vec3(.333))), .7) * mix(vec3(1.), vColor.rgb / max(dot(vColor.rgb, vec3(.333)), .01), .62);
     vec2 w = (b > .5 ? vW.xz : vW.zx) + id * 3.7; float bed = mn(w * vec2(2.2, 17.) + mn(w * 4.) * 1.6), cl = mn(w * 5.3) * .6 + mn(w * 14.) * .4, po = smoothstep(.77, .86, mn(w * vec2(46., 120.))) * smoothstep(.45, .7, cl) * (1. - smoothstep(.002, .008, max(fw.x, fw.y)));
     alb = base * mix(vec3(.84, .82, .79), vec3(1.10, 1.09, 1.07), a) * (.90 + .13 * bed + .10 * (cl - .5)); alb *= mix(vec3(1.), vec3(1.05, .985, .90), step(.62, b) * .55); alb *= mix(vec3(1.), vec3(.94, .95, .965), step(.78, c)); alb *= 1. - .35 * po;
@@ -89,7 +92,7 @@ function* years(R: RoomSet): Generator<void, void> {
 
 export const hotel: RoomSpec = {
   id: "hotel", face: "s", h: 5.0, size: 2048, views: { front: 18, back: 60, left: 45 }, sea: { back: 15 }, people, day: 7, exposure: 4.3, deep: -0.05, outside: 1.7, polish: 0.48,
-  palettes: { pastaflor: [hex("#2f6f8c"), hex("#d9bd8c"), hex("#8fb3b8"), hex("#efe6d3")] },
+  palettes: { florSeca: [hex("#2f6f8c"), hex("#d9bd8c"), hex("#8fb3b8"), hex("#efe6d3")] },
   *build(R) {
     const { k, w, d, h } = R, lamp = (p: [number, number, number], q: number) => R.lamp(p, q), IN = [-w / 2, -d / 2, w / 2, d / 2];
     // ---- the shell: arches to the street, to the pool and to the sea
@@ -98,7 +101,7 @@ export const hotel: RoomSpec = {
     yield; const win = { frame: BRONZE, panes: [2, 3] as [number, number] }; for (const q of sea) windowIn(R, "back", q, win); for (const q of pool) windowIn(R, "left", q, win); for (const [i, q] of [...street, inn].entries()) yield* leaves(R, "front", q, { seed: 71 + i, open: 0.42, gaps: 0.85, out: 1.2 }); /* (the palms and almonds before the house break the sun on the floor) */ for (const q of street) windowIn(R, "front", q, { ...win, sill: 0.1, sillTint: OAK });
     yield; for (const x0 of [-9.3 - 1.25, 4.9 - 1.25]) { const a = x0 + 11, b = a + 6.9, y = 3.95; curtainRod(R, "back", a - 0.15, b + 0.15, y, 0.14, BRONZE); for (const x of [a, b - 0.55]) curtain(R, "back", x, x + 0.55, 0.03, y - 0.02, LINEN, { out: 0.14, folds: 6 }); }
     yield; curtainRod(R, "left", 1.0, 11.4, 3.95, 0.14, BRONZE); for (const x of [1.05, 3.5, 6.1, 8.7]) curtain(R, "left", x, x + 0.4, 0.03, 3.93, LINEN, { out: 0.14, folds: 5 });
-    yield; floor(R, "arrecife", { tint: [0.74, 0.715, 0.665] }); for (const [x, z, a, b] of [[-10.4, 7.4, 20.8, 0.3], [-10.4, -7.1, 20.8, 0.3], [-10.4, 7.1, 0.3, 14.2], [10.1, 7.1, 0.3, 14.2]]) k.rect("marble", [x, 0.0035, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8a9ea2") }); k.rect("pastaflor", [-1.6, 0.004, 5.6], [3.2, 0, 0], [0, 0, -8.8], { lm: 20, noCast: true }); for (const [x, z, a, b] of [[-1.72, 5.72, 3.44, 0.12], [-1.72, -3.2, 3.44, 0.12], [-1.72, 5.6, 0.12, 8.8], [1.6, 5.6, 0.12, 8.8]]) k.rect("marble", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 14, noCast: true, tint: hex("#7fa3b0") });
+    yield; floor(R, "arrecife", { tint: [0.74, 0.715, 0.665] }); for (const [x, z, a, b] of [[-10.4, 7.4, 20.8, 0.3], [-10.4, -7.1, 20.8, 0.3], [-10.4, 7.1, 0.3, 14.2], [10.1, 7.1, 0.3, 14.2]]) k.rect("marble", [x, 0.0035, z], [a, 0, 0], [0, 0, -b], { lm: 12, noCast: true, tint: hex("#8a9ea2") }); k.rect("florSeca", [-1.6, 0.004, 5.6], [3.2, 0, 0], [0, 0, -8.8], { lm: 20, noCast: true }); for (const [x, z, a, b] of [[-1.72, 5.72, 3.44, 0.12], [-1.72, -3.2, 3.44, 0.12], [-1.72, 5.6, 0.12, 8.8], [1.6, 5.6, 0.12, 8.8]]) k.rect("marble", [x, 0.005, z], [a, 0, 0], [0, 0, -b], { lm: 14, noCast: true, tint: hex("#7fa3b0") });
     yield; ceiling(R, { tint: hex("#f5eee0"), mat: "plaster", lm: 8, beams: { gap: 1.1, w: 0.17, h: 0.26, tint: mul(OAK, 0.9), uneven: 0.13 } }); yield; yield* welcome(R); yield; yield* years(R);
     // ---- the sea in tiles behind reception, the keys, the name
     yield; R.wall("back", () => {
@@ -141,7 +144,7 @@ export const hotel: RoomSpec = {
     // ---- the porter's cart
     yield; luggageCart(k, 5.1, -3.1, 0.28, (y) => { suitcase(k, -0.27, -0.06, 0.1, hex("#2f4a5e"), { h: 0.68, y }); suitcase(k, 0.24, 0.08, P / 2 - 0.1, hex("#8a5a34"), { h: 0.44, w: 0.5, d: 0.2, old: true, y }); suitcase(k, 0.22, -0.16, 0.05, CLAY, { h: 0.52, w: 0.36, d: 0.2, y }); k.at(0.24, y + 0.44, 0.08, 0.3, () => { k.lathe("tule", 0, 0.002, 0, [[0.17, 0], [0.165, 0.008], [0.09, 0.012], [0.085, 0.08], [0.05, 0.1], [0, 0.102]], 24, { tint: [1.05, 0.97, 0.82], lm: 9, rot: true }); k.lathe("linen", 0, 0.013, 0, [[0.0915, 0], [0.089, 0.022]], 22, { tint: DEEP, lm: 4 }); }); }, { carpet: SEA });
     // ---- by the arches to the sea: the hammock, a telescope, two chairs
-    yield; hammock(k, [-10.98, 2.35, -4.3], [-8.2, 2.35, -7.98], { sag: 1.3, w: 1.25, tints: [hex("#efe4cf"), hex("#6f9fae"), hex("#efe4cf"), hex("#d9b98a"), hex("#efe4cf"), hex("#6f9fae"), hex("#efe4cf")] }); yield; telescope(k, -6.75, -7.0, P + 0.25); R.solids.push([-7.1, -7.4, -6.4, -6.65]);
+    yield; hammock(k, [-10.98, 2.35, -4.3], [-8.2, 2.35, -7.98], { plates: [P / 2, 0], sag: 1.3, w: 1.25, tints: [hex("#efe4cf"), hex("#6f9fae"), hex("#efe4cf"), hex("#d9b98a"), hex("#efe4cf"), hex("#6f9fae"), hex("#efe4cf")] }); yield; telescope(k, -6.75, -7.0, P + 0.25); R.solids.push([-7.1, -7.4, -6.4, -6.65]);
     yield; rattanChair(k, 5.7, -6.45, 0.55, { linen: LINEN, pillow: SEA }); yield; rattanChair(k, 7.95, -6.45, -0.55, { linen: LINEN, pillow: SAND }); yield; drumTable(k, 6.85, -6.1, 0.34, 0.42, { mat: "boards", tint: OAK, foot: "oak" }); yield; cup(k, 6.76, 0.42, -6.02, STONE, { fill: COFFEE, turn: 2 }); k.box("paper", 6.98, 0.42, -6.2, 0.19, 0.012, 0.26, { tint: SAND, lm: 5, skip: "b" }); R.solids.push([5.25, -6.9, 6.15, -6.0], [7.5, -6.9, 8.4, -6.0], [6.5, -6.45, 7.2, -5.75]);
     // ---- by the door: cold hibiscus water for whoever arrives, and what one can see around here
     yield; R.wall("front", () => {
@@ -155,5 +158,6 @@ export const hotel: RoomSpec = {
     // ---- lamps, fans, plants
     yield; for (const [x, y, z, r, q] of [[-6.0, 2.6, 2.1, 0.62, 14], [-4.3, 3.05, 3.6, 0.46, 9], [7.0, 2.6, 3.0, 0.62, 14], [8.7, 3.05, 4.0, 0.46, 9]]) trap(R, x, y, z, { r, h: r * 2.2, power: q, n: 26 }); yield; fan(R, -5.2, -0.8, { blades: OAK }); yield; fan(R, 6.6, -0.8, { blades: OAK }); yield; fan(R, 0, 1.2, { blades: OAK });
     yield; for (const [x, z, r, t] of [[-10, -6.5, 0.32, CLAY], [10, 6.5, 0.32, STONE], [3.95, -5.6, 0.25, CLAY], [10, -6.5, 0.34, STONE], [-10.3, 7.2, 0.3, STONE], [-10.35, 1.7, 0.26, CLAY]] as [number, number, number, RGB][]) pot(k, x, z, r, r * 1.55, t); yield; within(k, IN, () => { palm(k, 10, 0.44, 6.5, 2.3, 2); palm(k, 10, 0.47, -6.5, 2.5, 4); fern(k, -10, 0.44, -6.5, 0.5, 6); fig(k, -10.3, 0.42, 7.2, 2.2, 3, { leaf: 0.27 }); monstera(k, -10.35, 0.36, 1.7, 1.45, 5); fern(k, 3.95, 0.35, -5.6, 0.62, 4); }); R.solids.push([-10.65, 6.85, -9.95, 7.55], [-10.7, 1.4, -10, 2.0], [3.6, -5.95, 4.3, -5.25]);
+    R.detail = phone => curves(k, phone);
   },
 };

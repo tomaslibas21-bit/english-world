@@ -20,6 +20,8 @@ export interface PieceOpts {
   rot?: boolean;
   /** shift of the texture (metres), so neighbours differ */
   off?: [number, number];
+  /** how far the soft shadow extends beyond the foot, in metres */
+  reach?: number;
   /** no shadow from this piece */
   noCast?: boolean;
   /** too far for the live sun's shadows: the light map holds its sunlight too */

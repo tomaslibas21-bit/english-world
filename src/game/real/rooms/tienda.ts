@@ -6,7 +6,10 @@
 import type { Spot } from "../folk";
 import { rng } from "../kit";
 import { grill } from "./asador";
-import { putAway, sale } from "./mostrador";
+import { curves } from "./curves";
+import { stands, grimeOn } from "./grime";
+import { normals } from "./bends";
+import { cover, lay, putAway, sale } from "./mostrador";
 import { drips, patch, rolledOver, shelfOf, wornMat } from "./abarrotes";
 import { bagOf, bagRow, barsOf, botanas, frosted, jarOf, jarRow, nevera, tied } from "./botanas";
 import { leaves } from "./boughs";
@@ -24,7 +27,7 @@ import { clock, face, monitor } from "./office";
 import { lighthouse } from "./faro";
 import { polished } from "./pulido";
 import { entrance, fan, floor, wall, windowIn } from "./parts";
-import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "./set";
+import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "./set";
 import { carousel, cashpoint, chest, cups, goodsRow, gondola, rack, waterRack, type Group } from "./store";
 import { round, soft } from "./shapes";
 
@@ -94,7 +97,10 @@ export const tienda: RoomSpec = {
       const S = { tint: [0.75, 0.76, 0.76] as RGB, lm: 2 }; for (const x of [0.4, 1.1, 1.9, 2.8, 3.6]) R.lamp([x, 1.0, 0.95], 3.2, [1, 0.95, 0.86], 0.3); /* (what the tubes over the aisle throw back from the board into the shelf) */ k.at(1.36, 1.05, z + 0.02, 0, () => { const a = 0.34, b = 0.1, c = 0.13; for (const y of [0, b / 2, b]) k.tube("steel", [[-a / 2, y, 0.004], [-a / 2, y, c], [a / 2, y, c], [a / 2, y, 0.004], [-a / 2, y, 0.004]], y === b ? 0.004 : 0.0022, 5, S); for (let i = 0; i <= 14; i++) k.tube("steel", [[-a / 2 + (a * i) / 14, b, c], [-a / 2 + (a * i) / 14, 0, c], [-a / 2 + (a * i) / 14, 0, 0.004]], 0.0017, 4, S); for (const e of [-1, 1]) k.tube("steel", [[e * a * 0.4, b, 0.004], [e * a * 0.4, b + 0.012, 0.0], [e * a * 0.4, b + 0.018, -0.045]], 0.004, 5, S); for (let i = 0; i < 6; i++) bagOf(k, B.nuts[i], -0.11 + (i % 3) * 0.11, 0.008, i > 2 ? 0.04 : 0.09, (i % 3 - 1) * 0.15, 0.5, i + 2); }); }
     yield; for (const [i, x, z, s] of [[0, 2.55, 2.66, 1.3], [3, 2.7, 2.72, 1.3], [1, 2.86, 2.65, 1.35], [2, 3.0, 2.74, 1.3]]) jarOf(k, B.jars[i], x, 1.007, z, i * 0.7, s); yield; shelfOf(k, ["huevos", "sixpack", "aceite", "saco"], 3.15, 3.9, 1.007, 2.8, 1.5, { seed: 23, gone: 0.1 });
     // ---- ice cream, ice, water, the red rack of sweets, chips by the window, magazines, the cash machine
-    yield; chest(R, -5.6, 0.6, 0, 1.48, 0.78, 0.86, { glass: true, trim: SEA, front: (c, a, b) => { c.fillStyle = "#f3cdb8"; c.fillRect(0, 0, a, b); for (let i = 0; i < 5; i++) { const x = a * (0.1 + i * 0.2), t = ["#d9527a", "#f0c25a", "#6fae9f", "#8a5a3a", "#e2734a"][i]; c.fillStyle = t; c.beginPath(); c.roundRect(x - b * 0.12, b * 0.1, b * 0.24, b * 0.4, b * 0.12); c.fill(); c.fillStyle = "#e9cf9c"; c.fillRect(x - b * 0.025, b * 0.5, b * 0.05, b * 0.14); } c.fillStyle = "#7a2f3a"; c.textAlign = "center"; c.textBaseline = "middle"; fit(c, "Paletas y helados", a / 2, b * 0.82, a * 0.7, b * 0.26, SCRIPT); }, fw: 1.3 }); yield; chest(R, -2.7, 2.2, 0, 1.42, 0.82, 0.92, { trim: SEA, front: ice, fw: 1.2 }); { const fx = R.pic(1.3, 0.7, frosted, 420); k.rect("pic-gloss", [-3.35, 0.9268, 2.55], [1.3, 0, 0], [0, 0, -0.7], { pic: fx, lm: 9 }); for (const x of [-3.35, -2.69, -2.05]) k.box("brushed", x, 0.9235, 2.2, 0.026, 0.014, 0.72, { tint: STEEL, lm: 4, skip: "b" }); k.box("rubber", -2.58, 0.931, 2.2, 0.03, 0.02, 0.2, { tint: BLACK, lm: 2 }); } waterRack(k, -6.3, 3.05, 0, 0.98); yield; waterRack(k, 2, 4.3, P, 0.98);
+    yield; const cold = k.pieces.length; chest(R, -5.6, 0.6, 0, 1.48, 0.78, 0.86, { glass: true, trim: SEA, front: (c, a, b) => { c.fillStyle = "#f3cdb8"; c.fillRect(0, 0, a, b); for (let i = 0; i < 5; i++) { const x = a * (0.1 + i * 0.2), t = ["#d9527a", "#f0c25a", "#6fae9f", "#8a5a3a", "#e2734a"][i]; c.fillStyle = t; c.beginPath(); c.roundRect(x - b * 0.12, b * 0.1, b * 0.24, b * 0.4, b * 0.12); c.fill(); c.fillStyle = "#e9cf9c"; c.fillRect(x - b * 0.025, b * 0.5, b * 0.05, b * 0.14); } c.fillStyle = "#7a2f3a"; c.textAlign = "center"; c.textBaseline = "middle"; fit(c, "Paletas y helados", a / 2, b * 0.82, a * 0.7, b * 0.26, SCRIPT); }, fw: 1.3 }); yield; chest(R, -2.7, 2.2, 0, 1.42, 0.82, 0.92, { trim: SEA, front: ice, fw: 1.2 }); { const fx = R.pic(1.3, 0.7, frosted, 420); k.rect("pic-gloss", [-3.35, 0.9268, 2.55], [1.3, 0, 0], [0, 0, -0.7], { pic: fx, lm: 9 }); for (const x of [-3.35, -2.69, -2.05]) k.box("brushed", x, 0.9235, 2.2, 0.026, 0.014, 0.72, { tint: STEEL, lm: 4, skip: "b" }); k.box("rubber", -2.58, 0.931, 2.2, 0.03, 0.02, 0.2, { tint: BLACK, lm: 2 }); }
+    yield; compressor(R, cold, -5.6, 0.6, 1.48, 0.78, false);
+    compressor(R, cold, -2.7, 2.2, 1.42, 0.82, true);
+    waterRack(k, -6.3, 3.05, 0, 0.98); yield; waterRack(k, 2, 4.3, P, 0.98);
     yield; const sweets = R.pic(0.94, 0.176, plaque("Botanas", "#fbd048", "#86160e", { font: SCRIPT, size: 0.74, border: null, worn: 0 }), 420); k.at(-3, 0, 0.3, 0, () => { for (const s of [0, 1]) k.at(0, 0, 0, s * P, () => { rack(k, 0, 0.116, 0, 0.98, 1.02, 0.23, 3, { wood: RED, mat: "painted" }, (j, y, z, x0, x1) => { bagRow(k, [[B.crisps[0], B.crisps[1], B.nuts[0], B.crisps[2], B.crisps[4]], [B.crisps[3], B.crisps[7], B.nuts[3], B.crisps[9], B.crisps[6]], [B.crisps[8], B.nuts[4], B.crisps[5], B.crisps[10], B.crisps[11]]][(j + s) % 3], x0, x1, y, z + 0.034, { seed: j * 3 + s + 2, each: 1, deep: j ? 1 : 2, gone: 0, s: [1.1, 1.09, 1.12][j] }); }); k.rect("pic", [-0.47, 1.012, 0.0165], [0.94, 0, 0], [0, 0.176, 0], { lm: 10, noCast: true, pic: sweets }); }); k.box("oak", 0, 1.0, 0, 0.98, 0.2, 0.03, { tint: OAK, lm: 7, bevel: 0.004 }); });
     yield; rack(k, 4.6, 4.3, P, 1.42, 0.98, 0.38, 3, { wood: STEEL, mat: "lacquer" }, (j, y, z, x0, x1) => { bagRow(k, B.crisps.slice(j * 4, j * 4 + 4), x0, x1, y, z + 0.03, { seed: j + 31, each: 2, deep: 1, gone: 0.1, s: 1.06 }); });
     yield; rack(k, -3.2, 4.3, P, 1.26, 0.98, 0.28, 3, { wood: STEEL, mat: "lacquer" }, (j, y, z, x0, x1) => { const C = labels("cover"); for (let i = 0; i < 5; i++) { const X = x0 + ((x1 - x0) * (i + 0.5)) / 5, L = C[(i * 3 + j * 2) % 8], e = 0.012 / 8, U = L % 8, V = Math.floor(L / 8); k.grid("goods-gloss", [[[X - 0.105, y + 0.002, z + 0.015], [X + 0.105, y + 0.002, z + 0.015]], [[X - 0.105, y + 0.27, z - 0.045], [X + 0.105, y + 0.27, z - 0.045]]], { pic: [U / 8 + e, 1 - (V + 1) / 8 + e, (U + 1) / 8 - e, 1 - V / 8 - e], lm: 9 }); } });
@@ -120,8 +126,81 @@ export const tienda: RoomSpec = {
     yield; camera(k, -5.2, 3.72, 0.2, "dome"); k.tube("steel", [[-5.2, 3.7, 0.2], [-5.2, R.h, 0.2]], 0.012, 6, { tint: GREY, lm: 1 }); yield; camera(k, 4.6, 3.72, -1.0, "dome"); k.tube("steel", [[4.6, 3.7, -1.0], [4.6, R.h, -1.0]], 0.012, 6, { tint: GREY, lm: 1 });
     yield; wetSign(R, -5.35, -2.95 + 0.0, 0.5); yield; mopBucket(k, 6.6, -3.25, 0.3); R.solids.push([6.35, -3.55, 6.9, -2.95]); yield; bin(R, 1.25, 4.62, P, "swing", [0.2, 0.22, 0.23]); R.solids.push([1.22, 4.45, 1.45, 4.8]);
     yield; pot(k, 6.45, 4.45, 0.24, 0.42, STONE); yield; within(k, IN, () => fig(k, 6.45, 0.37, 4.45, 2.0, 5, { leaf: 0.27 })); R.solids.push([6.2, 4.2, 6.7, 4.7]);
+    R.detail = function* (phone) {
+      // The bag slumps where it has been squeezed. Keep the two seams together.
+      const prints = new Set(B.crisps.map(b => b.pic));
+      let last = -1;
+      for (let i = 0; i < k.pieces.length; i++) {
+        const p = k.pieces[i];
+        if (p.mat !== "pic-gloss" || !prints.has(p.o.pic as typeof B.crisps[number]["pic"])) continue;
+        const id = B.crisps.findIndex(b => b.pic === p.o.pic);
+        if (id === last) {
+          const alt = B.crisps[(id + 5) % B.crisps.length];
+          cover(p, alt.pic, "pic-gloss"); k.pieces[i + 1].o.tint = alt.back;
+        }
+        last = id;
+        const v = p.pos, y = Math.min(...v.filter((_, n) => n % 3 === 1)), lean = Math.sin(i * 5), size = 0.91 + 0.088 * Math.cos(i * 3);
+        for (const q of [p, k.pieces[i + 1]]) {
+          const a = q.pos;
+          for (let j = 0; j < a.length; j += 3) {
+            const h = a[j + 1] - y, t = h / 0.25;
+            a[j + 1] = y + h * size;
+            a[j] += 0.009 * lean * t * t;
+            a[j + 2] += 0.017 * Math.cos(i) * t + 0.007 * Math.sin(i + h * 29) * t;
+          }
+          normals(q);
+        }
+      }
+      yield* curves(k, phone);
+    };
   },
 };
+
+/** The condenser grille, vinyl and service panel on the sides seen from the till. */
+function compressor(R: RoomSet, start: number, x: number, z: number, w: number, d: number, iceBox: boolean) {
+  const k = R.k, blue = iceBox ? "#226285" : "#b43643", light = iceBox ? "#b5dfe9" : "#f8b054";
+  stands(k, x, 0, z, w - 0.04, d - 0.04, 0, 0.16, 1.72);
+  for (const s of [-1, 1]) grimeOn(k, "scuff", x + s * (w / 2 - 0.08), 0, z + d / 2 + 0.1, 0.29, 0.18, { seed: x + s, k: 0.43 });
+  for (const face of k.pieces.slice(start)) {
+    if (face.mat !== "lacquer" || Math.abs(face.pos[0] - x) > w / 2 + 0.001 || Math.abs(face.pos[2] - z) > d / 2 + 0.001 ||
+      face.pos.length !== 12 || face.h < 0.6 || face.w < 0.5 || face.nor[2] > 0.5) continue;
+    const back = face.nor[2] < -0.5, width = face.w;
+    const art = R.pic(width, face.h, (g, a, b) => {
+      g.fillStyle = iceBox ? "#edf7fa" : "#fff3de"; g.fillRect(0, 0, a, b);
+      g.fillStyle = light; g.beginPath(); g.moveTo(0, b * 0.19); g.quadraticCurveTo(a / 2, b * 0.47, a, b * 0.14);
+      g.lineTo(a, 0); g.lineTo(0, 0); g.fill();
+      g.fillStyle = blue; g.fillRect(0, b * 0.935, a, b * 0.065);
+      g.textAlign = "center"; g.textBaseline = "middle";
+      fit(g, iceBox ? "HIELO" : "Paletas", a * 0.5, b * 0.441, a * 0.8, b * 0.26, iceBox ? SANS : SCRIPT, "900");
+      fit(g, iceBox ? "en cubos  ·  5 kg" : "coco · mango · limón", a * 0.5, b * 0.61, a * 0.77, b * 0.073, SANS, "800");
+      if (iceBox) {
+        for (let j = 0; j < 6; j++) {
+          g.save(); g.translate(a * 0.5, b * 0.15); g.rotate(j * P / 3);
+          g.fillStyle = "#fff"; g.fillRect(-2, 0, 4, b * 0.118); g.rotate(0.7); g.fillRect(0.038 * b, 0.045 * b, 3, 0.04 * b); g.restore();
+        }
+      } else for (let j = 0; j < 5; j++) {
+        g.fillStyle = ["#ae2747", "#188775", "#fff4d2", "#97512e", "#eb6921"][j];
+        const u = a * (0.5 + (j - 2) * 0.132);
+        g.beginPath(); g.arc(u, b * 0.144, b * 0.045, P, 2 * P); g.fill(); g.fillRect(u - b * 0.045, b * 0.14, b * 0.09, b * 0.088);
+        g.fillStyle = "#916644"; g.fillRect(u - 2, b * 0.228, 4, b * 0.042);
+      }
+    }, 420, "freezer" + x + back);
+    cover(face, art, "pic-gloss"); face.o.tint = WHITE;
+    const X = (face.pos[0] + face.pos[3]) / 2, Z = (face.pos[2] + face.pos[5]) / 2;
+    lay(k, face, () => k.at(X, 0, Z, back ? P : face.nor[0] * P / 2, () => {
+      const l = width * (back ? 0.42 : 0.55), a = -width * 0.39;
+      k.box("brushed", a + l / 2, 0.125, 0.004, l, 0.141, 0.008, { tint: [0.61, 0.64, 0.62], skip: "n" });
+      for (let i = 0; i < 7; i++) {
+        k.rect("rubber", [a + 0.012, 0.135 + i * 0.018, 0.009], [l - 0.024, 0, 0], [0, 0.009, 0], { tint: BLACK });
+        k.rect("brushed", [a + 0.012, 0.144 + i * 0.018, 0.009], [l - 0.024, 0, 0], [0, 0.004, -0.006], { tint: STEEL });
+      }
+      if (back) {
+        k.box("rubber", 0.42, 0.164, 0.011, 0.16, 0.073, 0.022, { tint: BLACK, skip: "n" });
+        k.rect("pic", [0.349, 0.172, 0.023], [0.142, 0, 0], [0, 0.057, 0], { pic: R.pic(0.142, 0.057, plaque(iceBox ? "−16 °C" : "−18 °C", "#1a2225", "#ff603b", { border: null }), 680) });
+      }
+    }));
+  }
+}
 /** The coast by road, as a map one looks at while the tank fills. */
 function coast(c: CanvasRenderingContext2D, w: number, h: number) { c.fillStyle = "#dfe9dd"; c.fillRect(0, 0, w, h); c.fillStyle = "#8fc0c0"; c.beginPath(); c.moveTo(w * 0.7, 0); c.bezierCurveTo(w * 0.58, h * 0.2, w * 0.76, h * 0.38, w * 0.62, h * 0.55); c.bezierCurveTo(w * 0.5, h * 0.72, w * 0.62, h * 0.85, w * 0.48, h); c.lineTo(w, h); c.lineTo(w, 0); c.fill(); c.strokeStyle = "#fbf4e2"; c.lineWidth = h * 0.012; c.stroke(); const r = rng(5); for (let i = 0; i < 90; i++) { const x = r() * w * 0.52, y = r() * h; c.fillStyle = ["#a9bf98", "#94ad84", "#b9cba6"][i % 3]; c.beginPath(); c.arc(x, y, h * (0.012 + r() * 0.02), 0, 7); c.fill(); } c.lineWidth = h * 0.018; c.strokeStyle = "#c9573c"; c.beginPath(); c.moveTo(w * 0.6, 0); c.bezierCurveTo(w * 0.48, h * 0.25, w * 0.62, h * 0.4, w * 0.5, h * 0.58); c.bezierCurveTo(w * 0.4, h * 0.75, w * 0.48, h * 0.88, w * 0.36, h); c.stroke(); c.strokeStyle = "#e6b45a"; c.lineWidth = h * 0.012; c.beginPath(); c.moveTo(w * 0.53, h * 0.52); c.lineTo(w * 0.06, h * 0.36); c.stroke(); for (const [x, y, t] of [[0.565, 0.13, "Laguna"], [0.545, 0.42, "Puerto Colibrí"], [0.455, 0.7, "Cenotes"], [0.4, 0.92, "Las ruinas"], [0.1, 0.37, "Selva"]] as [number, number, string][]) { c.fillStyle = "#ffffff"; c.beginPath(); c.arc(w * x, h * y, h * 0.024, 0, 7); c.fill(); c.strokeStyle = "#3a2c26"; c.lineWidth = h * 0.007; c.stroke(); c.fillStyle = "#3a2c26"; c.textBaseline = "middle"; c.textAlign = x > 0.3 ? "right" : "left"; c.font = `800 ${h * 0.055}px ${SANS}`; c.fillText(t, w * x + (x > 0.3 ? -1 : 1) * h * 0.045, h * y - h * 0.045); } c.fillStyle = "#1f5f6a"; c.font = `italic 700 ${h * 0.08}px ${SERIF}`; c.textAlign = "center"; c.fillText("Mar Caribe", w * 0.82, h * 0.5); }
 /** What Paco's cameras see: four grey little pictures with the hour in the corner. */

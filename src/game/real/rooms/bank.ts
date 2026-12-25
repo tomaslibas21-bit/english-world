@@ -2,6 +2,7 @@
 // vault's round door in its wall of stone and the rose of the winds in the floor; everything else is businesslike: large slabs of pale stone, polished every night,
 // white walls, a ceiling of metal panels with cool light over the tellers, screens of glass in steel, machines. Each window has its owner's
 // things. One lane between ropes leads there. (After its photograph: briefs/targets/room-bank.jpg.) Ricardo has window 2; the turn machine by the door, the display and the dollar's rate are the game's.
+import { windowLeaves } from "./bends";
 import { bill, code, cover, deskPen, docket, label, lay, putAway, screenBack, topOf } from "./mostrador";
 import type { Spot } from "../folk";
 import { SANS, SERIF, fit, plaque, sign } from "./letters";
@@ -64,7 +65,16 @@ export const bank: RoomSpec = {
     yield; door(R, "back", 2.05, 0.9, 2.12, hex("#dfe3e4"), hex("#3b4247")); R.wall("back", () => { keypad(k, 2.72, 1.1); sheetSign(R, 2.05, 1.62, 0.42, 0.11, "Sólo personal", INK, "#ffffff", { z: 0.055, px: 560, font: SANS }); });
     yield; yield* counter(R);
     // ---- the hall: the queue, the writing table, the turn machine
-    yield; const POST: RGB = [0.66, 0.66, 0.65]; yield; ropes(k, [-3.6, -1.8, 0, 1.8, 3.6].map((x, i) => [x, 0.8 + [0, 0.02, -0.02, 0.015, 0][i]]), { rope: NAVY, tint: POST, fat: 1.45 }); yield; ropes(k, [-3.6, -2.0, -0.4, 1.25, 2.85].map((x, i) => [x, 2.0 + [0, 0.03, -0.02, 0.015, 0][i]]), { rope: NAVY, tint: POST, fat: 1.45 }); R.solids.push([-3.7, 1.9, 2.95, 2.1]);
+    yield; const posts = k.pieces.length, POST: RGB = [0.66, 0.66, 0.65]; yield; ropes(k, [-3.6, -1.8, 0, 1.8, 3.6].map((x, i) => [x, 0.8 + [0, 0.02, -0.02, 0.015, 0][i]]), { rope: NAVY, tint: POST, fat: 1.45 }); yield; ropes(k, [-3.6, -2.0, -0.4, 1.25, 2.85].map((x, i) => [x, 2.0 + [0, 0.03, -0.02, 0.015, 0][i]]), { rope: NAVY, tint: POST, fat: 1.45 }); R.solids.push([-3.7, 1.9, 2.95, 2.1]);
+    for (const p of k.pieces.slice(posts)) {
+      if (p.mat !== "brass" || p.pos[1] > 0.01) continue;
+      p.o = { ...p.o, reach: 0.021 };
+      // The rubber foot is round even on the phone.
+      const opposite = 3 * ((p.wide! - 1) / 2), x = (p.pos[0] + p.pos[opposite]) / 2, z = (p.pos[2] + p.pos[opposite + 2]) / 2;
+      k.lathe("rubber", x, 0, z, [[0.154, 0], [0.154, 0.009], [0.148, 0.016]], 28, {
+        tint: hex("#393732"), lm: 3, reach: 0.021, cols: Array(29 * 9).fill(1),
+      });
+    }
     yield; k.at(2.85, 0, 2.0, 0.12, () => { k.box("lacquer", 0, 1.0, 0, 0.3, 0.42, 0.016, { tint: NAVY, lm: 9, bevel: 0.004, skip: "" }); k.rect("pic", [-0.146, 1.004, 0.0085], [0.292, 0, 0], [0, 0.412, 0], { lm: 12, noCast: true, pic: R.pic(0.292, 0.412, (g, a, b) => { g.fillStyle = INK; g.fillRect(0, 0, a, b); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Fila única", a / 2, b * 0.16, a * 0.84, b * 0.13, SANS, "800"); fit(g, "Tenga listo", a / 2, b * 0.69, a * 0.8, b * 0.1, SANS, "700"); fit(g, "su turno", a / 2, b * 0.82, a * 0.8, b * 0.1, SANS, "700"); g.lineWidth = b * 0.05; g.strokeStyle = "#ffd98a"; g.lineCap = "round"; g.beginPath(); g.moveTo(a * 0.74, b * 0.42); g.lineTo(a * 0.26, b * 0.42); g.moveTo(a * 0.4, b * 0.33); g.lineTo(a * 0.26, b * 0.42); g.lineTo(a * 0.4, b * 0.51); g.stroke(); }, 480) }); });
     yield; const D = R.pic(0.21, 0.297, form("Ficha de depósito", 3), 420), W = R.pic(0.21, 0.297, form("Retiro de efectivo", 5, { band: "#2f6f59" }), 420), A = R.pic(0.21, 0.297, form("Apertura de cuenta", 8, { band: "#8a4a2e" }), 420); k.box("marble", -6, 1.06, 2.5, 2.04, 0.04, 0.84, { tint: STONE, lm: 18, bevel: 0.008, skip: "" }); for (const s of [-1, 1]) { k.box("lacquer", -6 + s * 0.9, 0, 2.5, 0.06, 1.06, 0.74, { tint: NAVY, lm: 9, bevel: 0.008, skip: "bt" }); } k.box("oak", -6, 0.16, 2.5, 1.74, 0.03, 0.66, { tint: OAK, lm: 7, bevel: 0.005, skip: "ew" }); k.box("oak", -6, 0.94, 2.5, 1.74, 0.12, 0.66, { tint: mul(OAK, 0.85), lm: 6, skip: "tew" }); k.box("oak", -6, 1.1, 2.2, 1.0, 0.2, 0.12, { tint: OAK, lm: 7, bevel: 0.006 }); for (const [i, p] of [D, W, A].entries()) { papers(k, -6.33 + i * 0.33, 1.1, 2.44, 0, 6, { pic: p, seed: i + 2 }); } papers(k, -6.02, 1.1, 2.74, 0.12, 1, { pic: A }); for (const x of [-6.86, -5.2]) chainPen(k, x, 1.1, 2.66, x < -6 ? -0.4 : -1.2); yield; taskLamp(R, -6.78, 1.1, 2.24, 0.2); yield; soft(k, "rubber", -5.3, 1.1, 2.3, 0.12, 0.03, 0.08, { tint: [0.05, 0.05, 0.06], lm: 2, e: 0.4 }); R.solids.push([-7.05, 2.05, -4.95, 2.95]);
     yield; ticketPost(R, -2.7, 4.9, 0.25, { tint: NAVY, screen: R.pic(0.36, 0.3, touch, 640), head: R.pic(0.6, 0.22, plaque("Turnos", INK, "#f0dcae", { border: null, size: 0.62, worn: 0 }), 420), ticket: R.pic(0.068, 0.11, turnTicket, 900) });
@@ -90,6 +100,7 @@ export const bank: RoomSpec = {
     yield; ring(R, 0, 3.5, 3.42, 1.35, { power: 50, tint: [0.66, 0.67, 0.68], glow: COOLGLOW, color: COOL }); for (const x of [-4.9, 4.9]) strip(R, x, 3.55, 2.3, 4.2, { rot: P / 2, power: 40 }); yield; spots(k, -4.8, 4.8, 4.02, -2.15, -1, 6, (p) => R.lamp(p, 9, COOL), { up: 0.3, tint: [0.75, 0.76, 0.77] });
     yield; const IN = [-w / 2, -d / 2, w / 2, d / 2]; yield; pot(k, 6.35, -4.55, 0.29, 0.46, hex("#22406e")); yield; snake(k, 6.35, 0.41, -4.55, 0.95, 4); R.solids.push([6.05, -4.85, 6.65, -4.25]); yield; pot(k, 7, 5, 0.29, 0.48, STONE); yield; within(k, IN, () => fig(k, 7, 0.42, 5, 2.0, 5, { leaf: 0.28 })); yield; pot(k, -7.2, 5.1, 0.31, 0.52, NAVY); yield; within(k, IN, () => palm(k, -7.2, 0.46, 5.1, 2.2, 8)); yield; pot(k, -7.3, -5.2, 0.3, 0.46, STONE); yield; within(k, IN, () => { fig(k, -7.36, 0.4, -5.24, 2.35, 9, { leaf: 0.26 }); fig(k, -7.2, 0.4, -5.12, 1.75, 14, { leaf: 0.24 }); fig(k, -7.4, 0.4, -5.06, 1.35, 23, { leaf: 0.22 }); }); yield; pot(k, -1.75, 5.55, 0.17, 0.3, CLAY); yield; snake(k, -1.75, 0.26, 5.55, 0.8, 4); R.solids.push([-1.95, 5.35, -1.55, 5.75]);
     yield; R.wall("front", () => { raised(R, 8, 3.42, 3.1, 0.24, "Gracias por su visita", [0.012, 0.028, 0.07], { space: 0.05, deep: 0.018, px: 300 }); exitSign(R, 8, 3.06, { w: 0.5 }); extinguisher(R, 15.45); evacuation(R, 12.65, 1.75); framed(k, 3.35, 1.95, 0.36, 0.48, R.pic(0.36, 0.48, notice("Horario", ["Lunes a viernes|9–16 h", "Sábado|9–14 h", "Domingo|Cerrado"], { band: INK }), 520), BRONZE, { f: 0.012, mat: "lacquer" }); });
+    windowLeaves(R);
   },
 };
 
@@ -100,8 +111,19 @@ function* counter(R: Parameters<RoomSpec["build"]>[0]): Generator<void, void> {
   // the housing over it, hung from the ceiling, its lamps, and the windows' numbers
   yield; const Y = 2.42, Z = -3.55, UP = 4.32; k.box("lacquer", 0, Y, Z, W + 0.1, 0.05, 0.07, { tint: [0.84, 0.85, 0.85], lm: 9, bevel: 0.005, skip: "" }); for (const x of [-4.3, -2.95, 2.95, 4.3]) k.box("lacquer", x, Y + 0.05, Z, 0.04, UP - Y - 0.05, 0.04, { tint: [0.84, 0.85, 0.85], lm: 3, skip: "tb" }); for (const [i, x] of [-3.3, 0, 3.3].entries()) { sheetSign(R, x, Y + 0.175, 1.62, 0.25, `${sign("Teller")} ${i + 1}`, INK, "#ffffff", { z: Z + 0.012, px: 400, lit: 0.36 }); k.box("lacquer", x, Y + 0.05, Z, 1.62, 0.25, 0.02, { tint: NAVY, lm: 6, skip: "b" }); }
   yield; k.box("glow", 0, Y - 0.006, Z - 0.02, W - 0.3, 0.007, 0.03, { tint: COOLGLOW, lm: 0.4, skip: "", noCast: true }); for (let i = 0; i < 9; i++) R.lamp([-4.4 + i * 1.1, Y - 0.06, Z - 0.05], 3.4, COOL);
-  // glass in frames of steel: all the way across at 1 and 3, a place to speak through free at 2; blue walls between the windows
+  // glass in frames of steel: all the way across at 1 and 3, a low slot for the tray at 2; blue walls between the windows
   yield; for (const x of [-3.3, 3.3]) { screen(k, x, T, Y, Z, 3.26, { f: 0.05 }); speaker(k, x - 0.28, 1.47, Z); for (const s of [-1, 1]) k.box("rubber", x + s * 0.24, T, Z, 0.012, 0.07, 0.03, { tint: [0.05, 0.05, 0.05], lm: 1, skip: "tb" }); } for (const s of [-1, 1]) screen(k, s * 1.075, T, Y, Z, 1.11, { f: 0.05 }); for (const x of [-1.65, 1.65]) k.box("lacquer", x, T, cz - 0.1, 0.034, 0.46, 0.82, { tint: mul(NAVY, 1.15), lm: 8, bevel: 0.006, skip: "b" });
+  // The teller can pass a folded form through the opening. Leave the view to his face clear.
+  yield; const edge = { tint: hex("#659894"), lm: 2, noCast: true }, cut = T + 0.164, gap = 0.218;
+  k.rect("pane-clean", [-0.52, cut, Z], [1.04, 0, 0], [0, Y - cut, 0], { lm: 0.5, noCast: true });
+  for (const s of [-1, 1]) {
+    const x = s * gap;
+    k.rect("pane-clean", [s < 0 ? -0.52 : x, T, Z], [0.52 - gap, 0, 0], [0, cut - T, 0], { lm: 0.5, noCast: true });
+    k.box("gloss", x, T, Z, 0.005, cut - T, 0.013, { ...edge, skip: "tb" });
+    k.box("brushed", s * 0.377, T, Z, 0.282, 0.018, 0.039, { tint: STEEL, lm: 4, skip: "b" });
+  }
+  k.box("gloss", 0, cut - 0.0025, Z, 2 * gap + 0.005, 0.005, 0.013, { ...edge, skip: "ew" });
+  k.box("brushed", 0, Y - 0.05, Z, 1.04, 0.05, 0.04, { tint: STEEL, lm: 4, skip: "ewt" });
   // what lies at each window (the middle one keeps the view to Ricardo free)
   yield; const prog = R.pic(0.46, 0.26, program(4, { title: "Banco del Puerto" }), 380, "prog"), VIOLET = hex("#8d6f9c"), BLUE = hex("#6d8fae"), ROSE = hex("#b07a72"); for (const [i, x] of [-3.3, 0, 3.3].entries()) { monitor(k, x + 0.62, T, -3.86, P + 0.35, { w: 0.44, pic: prog, up: 0.1 }); keys(k, x + 0.42, T, -4.16, P + 0.2); phone(k, x - 0.66, T, -4.06, P - 0.25); papers(k, x - 0.2, T, -4.1, P + 0.15 * (i - 1), 4 + i, { seed: i + 1 }); 
     const at = k.pieces.length;
@@ -212,7 +234,7 @@ function payment(R: RoomSet, x: number, T: number, z: number, i: number) {
       }, 980, "glass-bank") });
     }
   });
-  // Window two has an open centre. The microphone clips to the left upright.
+  // The microphone clips to the left upright.
   lay(k, top, () => k.at(-0.713, 1.465, z, 0, () => {
     const t = hex("#a4abae");
     k.box("brushed", 0.132, -0.017, 0.031, 0.116, 0.034, 0.012, { tint: t, bevel: 0.003, skip: "" });

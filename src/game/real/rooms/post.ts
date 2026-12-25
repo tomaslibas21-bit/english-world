@@ -2,6 +2,8 @@
 // beam on two round columns, slabs of stone, blue oil paint up to the height of the door, long enamel lamps with two tubes, little bronze doors of the boxes
 // for rent. The counter with its pink tiles, the stamp machine and the cables came later. It is the week before the holidays: parcels everywhere, a cage half
 // loaded, somebody still packing by the door, notices of three years on the board, and under the ceiling a flight of folded paper planes on its way out.
+import { windowLeaves } from "./bends";
+import { stands } from "./grime";
 import type { Spot } from "../folk";
 import { biro, code, coffee, sale, label as postage, lay, putAway, screenBack, topOf } from "./mostrador";
 import { rng } from "../kit";
@@ -67,10 +69,24 @@ export const post: RoomSpec = {
     }); for (const [x, y, s] of [[-6.2, 2.5, 3], [1.2, 2.5, 14]]) { pot(k, x, -5.3, 0.075, 0.12, STONE, { y, saucer: false }); trailing(k, x, y + 0.1, -5.24, 0.5, s, { out: P / 2, vines: 6 }); } for (const [x, a, b, c, q] of [[-4.9, 0.5, 0.24, 0.3, 0.1], [-4.35, 0.34, 0.3, 0.28, -0.12], [-2.3, 0.6, 0.18, 0.3, 0.04], [2.7, 0.4, 0.2, 0.24, -0.06]]) sent(R, a > 0.55 ? "wrapped" : "box", x, 2.44 + (x > 0 ? 0.0 : -0.02), -5.29, a, b, c, q, Math.round(a * 50), lab);
     yield; yield* counter(R, lab); yield; parcel(k, -2.9, 0, -5.02 + 0.42, 0.5, 0.36, 0.44, 0.1, { tint: CARD[2], label: lab }); yield; sent(R, "wrapped", -2.86, 0.361, -4.6, 0.38, 0.24, 0.34, -0.15, 9, lab); yield; flagMx(k, -5.5, -4.55, 0.35); yield; mailbag(R, 4.2, -4.7, 0.1, "MUNDO", GR); yield; mailbag(R, 4.92, -4.75, -0.08, "NACIONAL", PK); R.solids.push([3.95, -5.1, 5.65, -4.1]); yield; bicycle(k, 6.6, -2.85, -P / 2, hex("#8c3f5c"), { lean: 0.13, basket: true }); yield; saddlebags(k, 6.66, -2.85); R.solids.push([6.2, -3.8, 7, -1.9]); yield; rubberMat(k, 0, -4.5, 2.4, 0.66);
     // ---- the hall: the queue, the table to write at, the cart, the letter box
-    yield; belts(k, [-2.38, -0.62, 1.1].map((x, i) => [x, 0.6 + (i === 1 ? 0.03 : 0)]), { belt: [0.62, 0.02, 0.19], tint: [0.035, 0.036, 0.04] });
+    yield; belts(k, [-2.38, -0.62, 1.1].map((x, i) => [x, 0.6 + (i === 1 ? 0.03 : 0)]), { sag: 0.049, belt: [0.62, 0.02, 0.19], tint: [0.035, 0.036, 0.04] });
 
     yield; table(k, -4, -0.6, 0, 1.3, 0.74, OAK, { h: 1.02, legs: BRONZE, legMat: "steel" }); k.rect("painted", [-4.58, 1.0212, -0.3], [1.16, 0, 0], [0, 0, -0.6], { tint: LINO, lm: 16, noCast: true }); const env = R.pic(0.22, 0.12, envelope, 520, "env"); for (let i = 0; i < 3; i++) { papers(k, -4.36 + i * 0.27, 1.0218, -0.66, [0.24, -0.1, 0.35][i], 3 + i, { w: 0.22, h: 0.12, pic: env, seed: i + 2 }); } papers(k, -4.05, 1.0218, -0.42, 0.26, 1, { w: 0.15, h: 0.105, pic: R.pic(0.15, 0.105, card, 640) }); yield; pens(k, -3.55, 1.0218, -0.78, PINK, 3); yield; chainPen(k, -4.52, 1.0218, -0.45, -0.5); k.lathe("gloss", -3.62, 1.0218, -0.45, [[0, 0], [0.045, 0], [0.05, 0.018], [0.044, 0.02], [0, 0.014]], 18, { tint: GREEN, lm: 4 }); yield; soft(k, "linen", -3.79, 1.0218, -0.72, 0.05, 0.03, 0.045, { tint: [0.9, 0.9, 0.86], lm: 2, e: 0.9, seg: 9, rows: 5 });
-    yield; trolley(k, -4.3, 3, 0, { grip: PINK }); for (const [t, x, y, z, a, b, c, q, n] of [["box", -4.52, 0.2, 2.9, 0.5, 0.36, 0.5, 0.04, 0], ["box", -3.98, 0.2, 3.08, 0.46, 0.3, 0.42, -0.07, 1], ["wrapped", -4.5, 0.561, 2.93, 0.38, 0.26, 0.36, -0.12, 2], ["shoebox", -3.98, 0.501, 3.04, 0.36, 0.14, 0.24, 0.16, 3], ["mailer", -4.46, 0.823, 2.92, 0.3, 0.05, 0.24, 0.4, 5]] as [Parameters<typeof sent>[1], number, number, number, number, number, number, number, number][]) sent(R, t, x, y, z, a, b, c, q, n, lab); yield; buzon(R, 3.3, 4.4, 0.25);
+    yield; trolley(k, -4.3, 3, 0, { grip: PINK });
+    // Folded steel below the wooden bed and a rubber bumper just clear of the wheels.
+    const apron = { tint: hex("#3a3835"), lm: 5, skip: "t" };
+    k.box("steel", -4.3, 0.068, 3, 0.84, 0.097, 0.62, apron);
+    for (const s of [-1, 1]) {
+      k.box("steel", -4.3, 0.061, 3 + s * 0.339, 0.84, 0.104, 0.019, apron);
+      k.box("steel", -4.3 + s * 0.603, 0.113, 3, 0.019, 0.052, 0.665, apron);
+      k.box("rubber", -4.3, 0.117, 3 + s * 0.339, 1.23, 0.027, 0.032, { ...apron, skip: "" });
+    }
+    for (const x of [-4.8, -3.8]) for (const z of [2.72, 3.28]) {
+      k.box("brushed", x, 0.053, z, 0.026, 0.067, 0.06, { tint: [0.43, 0.41, 0.39], lm: 2, skip: "t" });
+      stands(k, x, 0, z, 0.07, 0.04, 0, 0.052, 1.4);
+    }
+    stands(k, -4.3, 0, 3, 1.15, 0.65, 0, 0.12, 1.75);
+    for (const [t, x, y, z, a, b, c, q, n] of [["box", -4.52, 0.2, 2.9, 0.5, 0.36, 0.5, 0.04, 0], ["box", -3.98, 0.2, 3.08, 0.46, 0.3, 0.42, -0.07, 1], ["wrapped", -4.5, 0.561, 2.93, 0.38, 0.26, 0.36, -0.12, 2], ["shoebox", -3.98, 0.501, 3.04, 0.36, 0.14, 0.24, 0.16, 3], ["mailer", -4.46, 0.823, 2.92, 0.3, 0.05, 0.24, 0.4, 5]] as [Parameters<typeof sent>[1], number, number, number, number, number, number, number, number][]) sent(R, t, x, y, z, a, b, c, q, n, lab); yield; buzon(R, 3.3, 4.4, 0.25);
     yield; wireCart(R, 3.12, 1.5, -0.12, () => { sent(R, "box", -0.16, 0.5, 0.06, 0.46, 0.24, 0.3, 0.1, 16, lab); sent(R, "wrapped", 0.24, 0.48, -0.02, 0.34, 0.2, 0.3, -0.16, 21, lab); sent(R, "wrapped", -0.08, 0.742, 0.04, 0.36, 0.13, 0.26, 0.24, 9, lab); sent(R, "mailer", 0.24, 0.682, 0.02, 0.3, 0.05, 0.22, 0.5, 5, lab); }); R.solids.push([2.6, 1.12, 3.64, 1.9]);
     // ---- the east wall (left as one comes in): the boxes for rent, the map over the bench
     yield; R.wall("left", () => {
@@ -92,6 +108,7 @@ export const post: RoomSpec = {
     yield; for (const x of [-3.25, -1.08, 1.1, 3.3]) pendant(R, x, 2.6, -3.45, "enamel", { size: 0.9, tint: PINK, power: 10, color: [1, 0.86, 0.66] }); for (const [x, z, q, dead] of [[-3.6, 1.7, 0, 0], [3.6, 1.7, 0, 0], [-5.9, -1.0, P / 2, 0], [5.9, 1.6, P / 2, 0]] as [number, number, number, number][]) tubeLamp(R, x, 3.55, z, 1.5, { rot: q, power: 24, dead: !!dead, tint: hex("#e9e6de") }); for (const x of [-4.4, -1.5, 1.6, 4.4]) R.lamp([x, 3.9, -4.1], 20, [1, 0.94, 0.85], 0.35);
     yield; fan(R, 0, 1.3, { blades: [0.5, 0.53, 0.5], size: 1.15 }); yield; fan(R, 5.5, -1.7, { blades: [0.42, 0.44, 0.43], size: 1.2, drop: 0.6 });
     yield; const IN = [-w / 2, -d / 2, w / 2, d / 2]; yield; pot(k, 6.4, 4.85, 0.29, 0.48, STONE); yield; within(k, IN, () => monstera(k, 6.4, 0.42, 4.85, 1.6, 4)); yield; pot(k, 5.85, -4.55, 0.33, 0.56, hex("#c24a5c")); yield; within(k, IN, () => { kentia(k, 5.85, 0.5, -4.55, 2.15, 5); kentia(k, 5.9, 0.5, -4.5, 1.5, 8); }); R.solids.push([6.05, 4.5, 6.75, 5.2], [5.5, -4.9, 6.2, -4.2]); yield; pot(k, -6.5, 1.55, 0.19, 0.34, hex("#b4684a")); yield; snake(k, -6.5, 0.3, 1.55, 0.95, 9); R.solids.push([-6.75, 1.3, -6.25, 1.8]); for (const [i, x] of [4.0, 5.6, -4.1, -5.5].entries()) { pot(k, x, 5.36, 0.07, 0.11, [PINK, STONE, hex("#b4684a"), STONE][i], { y: 0.805 }); if (i % 2) aloe(k, x, 0.905, 5.36, 0.18, i + 3); else fern(k, x, 0.905, 5.36, 0.2, i + 6); }
+    windowLeaves(R);
   },
 };
 
@@ -112,7 +129,7 @@ function* counter(R: Parameters<RoomSpec["build"]>[0], lab: [number, number, num
   // (rubbed pale where forearms and parcels lie)
   yield; worn(k, "oak", -W / 2 - 0.04, W / 2 + 0.04, T, F + 0.058, 0.118, OAK, { by: 0.55, seed: 3, lm: 22 }); worn(k, "oak", -W / 2 - 0.04, W / 2 + 0.04, T, B0 + 0.082, 0.12, OAK, { by: 0.35, seed: 8, lm: 16 });
   // (glazed tiles right round, one by one from the kiln in Dzityá; under the top a strip of the post's red and white, chipped)
-  yield; k.box("vidriadito", 0, 0.1, cz - 0.02, W - 0.05, T - 0.19, D - 0.12, { tint: TILE, lm: 18, skip: "tb" }); const strip = R.pic(1.75, 0.045, (g, a, b) => { g.fillStyle = "#f1e9da"; g.fillRect(0, 0, a, b); g.fillStyle = "#b8265c"; const m = 28; for (let i = 0; i < m; i++) { g.beginPath(); g.moveTo((i * a) / m, b); g.lineTo(((i + 0.5) * a) / m, b); g.lineTo(((i + 0.78) * a) / m, 0); g.lineTo(((i + 0.28) * a) / m, 0); g.fill(); } const q = rng(3); for (let i = 0; i < 60; i++) { g.fillStyle = i % 3 ? "rgba(90,70,50,.18)" : "#a88a62"; g.fillRect(q() * a, q() > 0.5 ? 0 : b * 0.7, 2 + q() * 9, b * (0.1 + q() * 0.25)); } }, 480, "strip");
+  yield; k.box("azulejito", 0, 0.1, cz - 0.02, W - 0.05, T - 0.19, D - 0.12, { tint: TILE, lm: 18, skip: "tb" }); const strip = R.pic(1.75, 0.045, (g, a, b) => { g.fillStyle = "#f1e9da"; g.fillRect(0, 0, a, b); g.fillStyle = "#b8265c"; const m = 28; for (let i = 0; i < m; i++) { g.beginPath(); g.moveTo((i * a) / m, b); g.lineTo(((i + 0.5) * a) / m, b); g.lineTo(((i + 0.78) * a) / m, 0); g.lineTo(((i + 0.28) * a) / m, 0); g.fill(); } const q = rng(3); for (let i = 0; i < 60; i++) { g.fillStyle = i % 3 ? "rgba(90,70,50,.18)" : "#a88a62"; g.fillRect(q() * a, q() > 0.5 ? 0 : b * 0.7, 2 + q() * 9, b * (0.1 + q() * 0.25)); } }, 480, "strip");
   yield; k.box("oak", 0, T - 0.092, cz - 0.012, W + 0.02, 0.048, D - 0.035, { tint: wood, lm: 6, skip: "tb" }); for (let i = 0; i < 4; i++) k.rect("pic", [-W / 2 + i * 1.75, T - 0.0905, F - 0.0285], [1.75, 0, 0], [0, 0.0445, 0], { pic: strip, lm: 10, noCast: true });
   // two small plates that say what each end is for, hung from the ceiling
   yield; for (const [x, t] of [[-2.25, "Envíos · Timbres"], [2.25, "Entrega de paquetes"]] as [number, string][]) { sheetSign(R, x, 2.38, 1.42, 0.215, t, PK, "#ffffff", { z: -2.98, font: SANS, px: 520, size: 0.58 }); k.box("lacquer", x, 2.2725, -2.986, 1.42, 0.215, 0.012, { tint: PINK, lm: 4, skip: "s" }); for (const s of [-0.6, 0.6]) k.tube("steel", [[x + s, 2.48, -2.978], [x + s, R.h, -2.978]], 0.003, 5, { tint: IRON, lm: 1 }); }
