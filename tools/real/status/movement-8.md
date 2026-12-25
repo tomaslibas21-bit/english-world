@@ -124,6 +124,12 @@ After a stop the weight goes over from the front foot to the one behind within a
 - All of them lean over to the new way (up to 13 degrees more); the arms are bent and swing against the legs again as they push off.
 - No foot that stands slides more than 1 cm. Check: `rounds.ts`, `anykeys.ts`, and drawn as bones from the side, from behind and from above: `sticks.ts`, `sticks.py`.
 
+**31. The camera: steadier, and round in time** (25 Dec, 11:29; review-32 point 5, review-33 point 4; `Follow` in `play.ts`).
+- "An elastic between camera and character": it trailed behind by up to 67 cm at a full run on top of the 60 cm it goes back on purpose, sprang in within 70 ms as they stopped, and its angle needed a second. Share of the picture's height that a person standing upright fills (both, computer), before -> now: standing 45 -> 47.5, jogging 36 -> 45.5, at a full run 34 -> 43; as they lean and bend at a run some 3 points less. An upright phone: 41 / 34 / 32 -> 41 / 39 / 37.
+- At a full run it is 46 cm further back and sees 4.5 degrees wider, out in about 450 ms, back in 600, softly at both ends (`pace`). It reckons with their speed (`flow`), so it trails no more; the distance goes by their height, so he and she fill the same share.
+- Who turns by more than some 130 degrees at a run (`swift`; a quarter turn never does it) has the camera behind them after 950 ms (before 3 s, 91 degrees a second): it starts 100 to 130 ms after the key, goes round the same way as they do, 235 degrees a second at most, and arrives without going past. The heading stays as it is meanwhile (`Steer` in `movement.ts` holds it). A hand on the camera ends it at once; people who asked their system for less movement get the slow one.
+- Smaller turns, walking and rooms turn as before. `check_street.ts`: walls and corners as before. Not seen in the running game yet.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
