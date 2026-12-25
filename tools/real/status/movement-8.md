@@ -173,6 +173,14 @@ After a stop the weight goes over from the front foot to the one behind within a
 - Only if that foot is just leaving, or both are in the air, the next one still comes down soon and pushes: a short step, as before a hurdle.
 - Leaps at 42 moments of the stride (jog, 6 m/s, sprint), both feet close together behind them in the air: 0 to 5 of 42, each for one picture (`pushes.ts`) and with the leg that has just pushed stretched behind. An ankle goes at most 19 cm in 1/60 s (before 23); in `anykeys.ts` more than 20 cm 348 times (before 480), more than 30 five times (before 8).
 
+**37. A shoe that touches down stands** (25 Dec, 13:08; review-35 point 3; `hero-run.ts`: `ahead`, `reach`, `sweep`, `led`; check: `touch.ts`). At contact the foot went with the ground already, but in the last pictures before it slid on just above the street. Steady runs, him and her, before -> now:
+- With less than 3 cm of air under it the shoe still goes on 4 to 6 cm -> 1.5 to 2.5 cm.
+- 33 ms before contact it goes on at 3.6 to 6.9 m/s -> 3.0 to 6.2, 17 ms before at 2.3 to 4.4 -> 1.6 to 3.4, and is 3.8 to 4.6 cm up (before 3.0 to 3.6), then comes down steeper.
+- It lands 11 to 12 cm ahead of the hips (before 14 to 15). Furthest ahead, knees, heels, steps a minute and time on the ground are as they were, so the outlines of jog and sprint stay.
+- Its ball moves at most 0.3 cm in the 80 ms after contact (before 0.8).
+
+**38. The step after the landing** (same time; review-35 point 4; `AFTER`, `CATCH`): the second contact comes 33 to 50 ms later (283 ms after the first at a run, 333 at a jog), the free knee goes ahead sooner (its ankle 4 to 9 cm higher on the way), the feet are set 5 to 6 cm further apart for that step and the next. Depth and time of the landing itself are untouched.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) have no planned steps: which foot carries them is chance (see 35). Planned ones work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then went up to 27 cm in 1/60 s at a run (tried before section 30); not taken.
