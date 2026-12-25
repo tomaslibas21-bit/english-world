@@ -71,6 +71,9 @@ I repeated the ordinary visits on de883e2a8, using the same recording points and
 | es computer | 6161778 | 13266310 | 18414158 | 19015237 |
 | en computer | 3372849 | 12314518 | 16672996 | 17460321 |
 | es phone, slow | 1174596 | 9079018 | 11638783 | 11921635 |
+| en phone, slow | 1180798 | 7697342 | 10138617 | 10504490 |
+
+On the slow English phone the fleet pack also held, with no individual car model downloads. It reached the Cinematic airport with exactly the same total as the normal visit.
 
 ### Title repair
 
@@ -99,7 +102,7 @@ These sweeps were on the intermediate builds at ports 5327 and 5329, before the 
 
 ### Paths skipped by an earlier failure
 
-I compared the paths covered in each sweep with the healthy visit through arrival, accounting for changed Vite hashes and keeping the counts of identically named chunks. There were 238 URLs on the final Spanish phone. Of those, 41 were missing from the first 404 sweep and 41 from the first 500 sweep. On de883e2a8 I let the earlier requests through, then failed those paths the first time each came up. Both runs hit 39, reached the airport with the new camera and logged warnings for the missing background activity and people. Looking at requests on those same visits, 1 repeated after a 404 and 14 after a 500. The failure of animals-*.js itself keeps it from ever asking for life-s.bin.
+I compared the paths covered in each sweep with the healthy visit through arrival, accounting for changed Vite hashes and keeping the counts of identically named chunks. There were 238 URLs on the final Spanish phone. Of those, 41 were missing from the first 404 sweep and 41 from the first 500 sweep. On de883e2a8 I let the earlier requests through, then failed those paths the first time each came up. Both runs hit 39, reached the airport with the new camera and logged warnings for the missing background activity and people. Looking at requests on those same visits, 1 repeated after a 404 and 14 after a 500. The failure of animals-*.js itself keeps it from ever asking for life-s.bin. A second round gave just life-s.bin and cast/diaz-locks-s.webp a first 404, then a first 500 on a fresh page. Neither path repeated during those visits. Both reached the Cinematic airport, with no uncaught error.
 
 ### Two failures at once
 
@@ -149,7 +152,7 @@ On the final controlled runs through 25 s after arrival the Vite guards restored
 
 The repository has different suites at the two tips. I ran `npx vitest run` with the heavy job lock. Browser work can still push a five-second test over time on this machine. Counts below are by file, omitting .test.ts. A bare name means one failure.
 
-* Main's first run was interrupted before the summary under heavy software-rendering load. It had 54 failures in 24 files so far. taxi-camera, characters ×3, surf, library-layout ×4, car-water ×6, taxi, logic-audit-batch2b ×5, town-collision-cache ×2, exterior-ready ×7, traffic ×2, logic-audit-batch2a ×4, logic-audit-batch2c ×3, radio-scenes, ads-board-print ×2, s84-date-round1 ×2, returning-replies, cave-content, street-voices ×2, p26-p29-review, gate-comeback, settings-migration, phone-meeting-camera, numbers, example-names. I ran a full repeat with --testTimeout=180000.
+* Main's first run was interrupted before the summary under heavy software-rendering load. It had 54 failures in 24 files so far. taxi-camera, characters ×3, surf, library-layout ×4, car-water ×6, taxi, logic-audit-batch2b ×5, town-collision-cache ×2, exterior-ready ×7, traffic ×2, logic-audit-batch2a ×4, logic-audit-batch2c ×3, radio-scenes, ads-board-print ×2, s84-date-round1 ×2, returning-replies, cave-content, street-voices ×2, p26-p29-review, gate-comeback, settings-migration, phone-meeting-camera, numbers, example-names. The full repeat with --testTimeout=180000 finished in 1266.56 s. All 228 files ran, 3358 tests passed, 5 skipped and 4 failed. The complete failure list is example-names (six missing hint entries), radio-scenes (s78-bank), settings-migration (pre-v6 pictures) and exterior-ready (discarding an old collision reply and restoring in a new game, its own 10 s timeout).
 * Hunt first run, all projects. Vitest reported 6265 passed, 30 failed, 55 skipped, plus a worker interruption. Of 434 files, 411 passed, 22 completed with failures and one did not finish in that process. I stopped only the last worker, es-lt/learner, after 19 of 72 cases to repeat that file in four disjoint groups (the first run included one failing coverage assertion). Of the 30 failures, 18 were reported as test timeouts.
 * en timeouts in characters, logic-audit-batch2c ×2, numbers, phone-meeting-camera. Other failures in gloss-literal and natural-translation (missing origin/spanish-edition comparison reference), session-confirmation (display history), settings-migration (pre-v6 pictures). Automatic approval review declined creating the missing local tracking reference. No attempt to change the protected branch.
 * es timeouts in ads-board-print ×2, barista, gate-comeback, glow-b11-art, library-layout ×2, ruins, shoulders ×2. Also first-exterior (palette load not observed in the test's own 4 s wait), example-names (18 hint manifest entries), hear-check (probada/aprobada), radio-scenes ×4 (s65b-baggage, s66-taxi, s78-bank and s91b-police). No changes to voices or lessons. I checked the example-names test, its example variables, audio keys, tools/es-voices, src/editions/es and public/audio-es against 8c7128719. All unchanged.
