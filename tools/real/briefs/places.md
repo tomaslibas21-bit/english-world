@@ -60,7 +60,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | cenote | `cenote.jpg` | cenote, first-minutes | 8.4 | 4 |  | soft stones low in front beside the photograph's sharp ones; the palm's trunk beside it is dark and ringed; how the swimmer dives is still unseen in the game itself |
 | room pool-hall | `room-pool-hall.jpg` | review-14 | 8.4 | 8 |  | paper flags on phones now, too (there was a bare string); the table browner; the light on the floor lies in the middle, theirs at the left |
 | room hotel | `room-hotel.jpg` | review-14 | 8.4 | 7 |  | colours checked at 1:16; the floor mirrors the windows less; the hat and the tray with glasses are missing on the round table |
-| room airport | `room-airport.jpg` | review-14 | 8.3 | 6 |  | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
+| room airport | `room-airport.jpg` | review-14 | 8.3 | 6 | 03:19 | one reads Aduana beside the fork's sign now; the painted palms at the left smaller and flatter; the bag on the trolley smooth |
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.4 | 4 |  | the water beside the road is murky, the photograph's shows pebbles and glints; the back wall has few deep ledges; the hall of roots draws 534,000 triangles on phones with its mirror |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
 | town church, from the air | `town-church.jpg` | town-4 | 8.4 | 6 |  | hills and horizon paler than theirs; the dome shows only its top from this side; a palm stands before the camera |
