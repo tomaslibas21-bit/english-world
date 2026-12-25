@@ -161,9 +161,16 @@ After a stop the weight goes over from the front foot to the one behind within a
 - The hands jumped right after a turn at a jog (up to 10 m/s against the hips): they had half gone over to walking. They stay runners now (`run`), and the arms get ahead of the legs softly (`early`): 3.9 (her) and 4.8 m/s (him).
 - Camera (`SWIFT`): begins 50 ms after the key (before 100), 232 degrees a second at most, the last 25 degrees over 185 ms, there after some 930 ms. A hand on mouse or stick ends it in the same picture, the way they run stays as it is, as before.
 
+**35. The smaller turn, 40 to 112 degrees** (25 Dec, 12:42; review-34 point 6; `cornering`, `CORNER`, `INWARD`). They had turned as one piece, as on a turntable, and the head went 25 to 29 degrees past the new way. It is still the run (no recording, no planned steps): over it lies, whichever foot is due:
+- Head first, then chest, then hips. A quarter turn, average of twelve moments of the stride: half round after 111 to 121 / 135 to 151 / 185 to 195 ms (before 113 to 122 / 142 to 159 / 151 to 162), so the head is 72 to 78 ms and the chest 42 to 50 ms ahead of the hips. All round after some 400 ms. The head goes 2 to 4 degrees past.
+- They lean in by 9 degrees at most between 150 and 280 ms, upright again after 420 (before 11, but for more than 600 ms), the hips go with it, so the outer foot stands 14 to 19 cm outside them (before 10 to 15). Hips 8 cm down at most (before 10).
+- A foot that lands in the turn comes down turned in by up to 24 degrees, so it is less left behind (`shoe`); the next steps are a tenth quicker.
+- An eighth of a turn (forwards, then forwards and aside) has the same, with 5 to 6 degrees of lean.
+- Check: `anykeys.ts` as before, no foot that stands slides over 1 cm.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
-- Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
+- Quarter turns (less than 112 degrees) have no planned steps: which foot carries them is chance (see 35). Planned ones work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then went up to 27 cm in 1/60 s at a run (tried before section 30); not taken.
 - In a turn with three steps her shins pass each other with about 5 cm between their middles.
 - The crouch before a leap, the hop on the spot and walking to a stand are still drawn curves. At a full run a foot can't stand longer than 125 ms after a leap: the game goes on at 7.4 m/s.
 - One stop only is recorded (`stopA`), so stops differ by the moment of the stride, not by the person recorded; him and her by step time, depth, width (`STEPS`, `STOP.deep`, `WIDE`, `STAG`).
