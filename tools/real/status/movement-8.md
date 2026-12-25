@@ -79,6 +79,8 @@ After a stop the weight goes over from the front foot to the one behind within a
 - The free knee goes up with the push (`KNEE`) and goes on into the recorded leap with the speed it has (`go1`).
 - Twelve moments of the stride each, her at a run, before -> now: the last foot leaves 17 to 200 -> 133 to 150 ms after the key; its knee then 4 to 56 -> 11 degrees; hips 3 to 9 -> 6 to 8 cm down; the other thigh at its highest 74 to 82 -> 82 to 84 degrees (jog 73 -> 78, him 77 -> 80). An ankle goes 22 cm in 1/60 s at most. Check: `takeoffs.ts` (also picture by picture).
 
+**23. No stiff leg behind them** (25 Dec, 9:40): counted over many steps of the steady run, in more than half of them the leg that had pushed stayed straight for three pictures and swung up behind to 40 or 46 degrees, in the others it folded at once. The rule for a foot that has stood longer than its step was also taken when the toe-off just fell between two pictures: the foot was held where it was for one picture more. Now 17 to 26 degrees and a knee of 25 to 40 in every step. And a foot no longer lets go before its time when the leg gets short: its heel comes up instead (`onToes`).
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
