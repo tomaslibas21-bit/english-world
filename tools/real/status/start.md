@@ -188,6 +188,9 @@ After the town, Don Rigo and the learner now come, still behind the title page a
 With Go at once the same work is still to be done then: 9.1 s of the page's own work at phone size. Longest single pieces on the title page, processor time here (115 ms here are 50 on the Mac): phone size 96 ms, none above the limit; computer 411, 226, 177, 167, 143 and 120 ms,
 these six are above it. During the first 8 seconds of the flight: 46 and 36 ms. (`Go` pressed while things are still being made: it goes on from where they are.)
 
+**Put right at 23:10: the learner comes first.** On computers the learner was not ready when everything else behind the title page was: all makers take turns, and hers are the most. The flight waits for the learner, though it doesn't show them. Now everybody else in the street, the small life and all that the flight can do without wait
+until the learner is made (`early.ts`, `first`). Computer size, Go after 70 seconds of reading, here: 6.3 s instead of 34.8 (the second at somewhat more load); everything is through after 64 s, the learner after 53. Phone size: 5.1 s, of which 0.9 are the page's own work, also after changing one's mind about who one is.
+
 **No long pieces any more.** Everything made behind the title page and during the flight was looked at piece by piece: the learner (single pieces of up to 657 ms on this machine for the man on a computer, 119 to 241 at phone size), Don Rigo, the tricycle, the
 townspeople's hair picture, headlamps, plates, dashboards, the cars' files as they are read since 6687054b3 (108 ms for one car, now at most 15), the sheet with all signs of the game's own town, the far country's plan, and the airport: 640 small
 steps instead of 52, the longest 21 ms here the first time it runs (before: 97, and 217 for its curves), about 9 on the Mac. (Cutting the town's shapes into squares on computers, new in 6687054b3: 70 ms in all, in ten steps of at most 17, behind the title
