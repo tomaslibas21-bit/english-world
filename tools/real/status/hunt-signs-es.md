@@ -1,4 +1,4 @@
-no new light
+New light needed at station (Terminal de Autobuses interior)
 
 # Puerto Colibrí lettering · signs-es
 
@@ -26,3 +26,4 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Clipped accents.** With the sample fonts the top 12 pixels of ¡UNA MÁS! and 4 of RECEPCIÓN were outside the texture. Loading the game fonts also exposed the airport welcome, post office name and five farewell messages with clipped tops or tails. Reduced height to allow for each style in `rooms/{letters,office,airport}.ts`. Re-ran the game-font check on the ten affected rooms, zero such overflows.
 - **Map edges.** On the police plan, labels for Las Palmas, Terminal, Palacio Municipal and Gimnasio Colibrí fell entirely below the sheet (y = 460–487 on 428). `rooms/prints.ts` fits both dimensions and centres the drawing. `rooms/museum.ts` reserves the actual space left of Pozo del jaguar (started at −13), also leaves the new show title room above. `rooms/post.ts` lifts Nueva Zelanda off the bottom edge. Repeated the bounds test with both sets of fonts, all labels inside.
 - **Clinic magazine.** The cover took the left third of the mural, including only part of its title. At 88 px wide Las plantas que curan ran to x = 96, with four plant names entirely off the page. `rooms/clinic.ts` now uses just the illustration for SALUD. Verified all six names and the title remain on the full mural.
+- **Clocks.** Simultaneous wall faces showed 10:09, 4:12, 3:10 and a physically impossible pair of angles at the station (hour near one, minute near 51). Camera feeds also differed. I chose 15:42, late enough for the sun and before the 16 h office close. `rooms/{office,tienda,police,townhall,station}.ts`, `town/signs.ts`. Checked the displays and angles (111°/252° clockwise) and the phone view from (−0.8, 1.76, −5.95). Only two fixed hands in the station changed angle. The old light still loaded, but the station needs a fresh bake. No added faces.

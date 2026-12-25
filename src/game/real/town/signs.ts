@@ -32,7 +32,7 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
       x.restore();
       if (!(i % 5)) { x.save(); x.scale(.01, .01); x.fillText(String(i / 5 || 12), 69 * Math.sin(t), -69 * Math.cos(t) + 1.5); x.restore(); }
     }
-    for (const [m, l, d] of [[95 / 6, .54, .118], [10, .83, .069]]) {
+    for (const [m, l, d] of [[15 + 42 / 12, .54, .118], [42, .83, .069]]) {
       x.save(); x.rotate(m * Math.PI / 30); x.fillStyle = s.bg; x.fillRect(-d * .5 - .018, -l, d + .036, l + .145);
       x.fillStyle = s.fg; x.fillRect(-d / 2, -l, d, l + .13); x.restore();
     }
