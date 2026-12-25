@@ -49,6 +49,16 @@ no new light
   powers matched across valid cosines. Both startup lists still fit the original sizes
   per program. The only glslang errors there are the eye names below.
 
+- **The surf could send infinity from one vertex to the next.** The wave mesh in
+  `surf/water.ts` extends past 760 m. With crest at 0 and cap 1, the exponential
+  in `phaseOf` exceeds float32 range in 32 of 251 phone columns and 52 of 447
+  computer columns. Even the JS double overflows in the last column. For a gap
+  above 12 return the linear phase, where the correction is below 10⁻³⁶, before
+  calling exp. Changed both computations and the two startup dictionaries. Over
+  106,509 phase/cap combinations 48,191 nonfinite results became finite, all
+  other float32 results were identical and the greatest error against a stable
+  double reference was 1.84 × 10⁻⁷. The grid is in `check_glsl.mjs`.
+
 - **Cutout edges could choose an arbitrary level of texture detail.** In the startup
   texts alone, 197 distinct shaders could discard fine detail before their colour
   lookup, 20 plant shaders before their maps and six water shaders before computing
@@ -75,6 +85,21 @@ no new light
   the hashes from the diagnostic name. Chromium accepts it. The shared hunt brief
   reserves those files. Also found 62 falling literal smoothsteps in the reserved
   townsperson files including Don Rigo. I audited these shaders and left them untouched.
+
+## Precision and coverage
+
+- `stage.ts` accumulates seconds as JS numbers. At two hours the highp float32
+  spacing is 0.488 ms. For 3,601 frames at 60 Hz ending at 7,200 s, no repeated
+  phases at 40 rad/s, maximum sine error 0.02084 versus double. The two grain
+  counters cycle at 61 frames and desert heat time at 500 s. Float32 sine-hash
+  grain over 128² pixels gave 2,086 distinct values at both (0,0) and (3000,2040),
+  means 0.497 and 0.499. The one explicit mediump sampler in town glass is for
+  colour, not metres, time, depth or coordinates.
+- The pavement hash `mh` in `materials.ts` at 43 cells per metre loses variety
+  with distance. On 128² lattice samples, 6,837 distinct results at the origin,
+  1,411 near (84,−14), 395 at (−44,−68), 135 at (−106,−30). Means remain between
+  0.49 and 0.52 at these four points. I kept the original pattern. Reseeding would
+  change wear marks throughout the streets and I found no failure of the picture.
 
 ## Scope and method
 

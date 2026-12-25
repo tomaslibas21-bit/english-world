@@ -1,4 +1,4 @@
-// Check cinematic smoothsteps and Gaussian masks. Exercise signed inputs on a float32 grid.
+// Check cinematic smoothsteps, Gaussian masks and the surf phase on float32 grids.
 // node tools/real/check_glsl.mjs [ROOT]  (ROOT is a checkout, e.g. one from before the repair)
 import fs from "node:fs";
 import path from "node:path";
@@ -32,6 +32,15 @@ for (const file of fs.readdirSync(dir, { recursive: true })) {
 for (let i = -512; i <= 512; i++) for (let j = 1; j <= 256; j++) {
   const x = f(i / j);
   if (f(x * x) !== f(Math.abs(x) ** 2)) throw Error("square at " + x);
+}
+// The sheet reaches past 760 metres. Float exp overflows around 89, even on a computer.
+for (let cap = -1; cap <= 2; cap += .25) for (let i = -4096; i <= 4096; i++) {
+  const p = i / 32, x = f(f(cap - p) * 7);
+  const old = f(cap - f(f(Math.log(f(1 + f(Math.exp(x))))) / 7));
+  const phase = cap - p > 12 ? p : old;
+  const ref = Math.min(cap, p) - Math.log1p(Math.exp(-Math.abs(x))) / 7;
+  if (!Number.isFinite(phase) || Math.abs(phase - ref) > 2e-6 || (Number.isFinite(old) && phase !== old))
+    throw Error("wave phase at " + [cap, p]);
 }
 console.log(ramps, "literal ramps,", samples, "matching ramp samples,", bad, "errors");
 if (bad) process.exitCode = 1;

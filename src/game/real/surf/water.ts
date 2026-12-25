@@ -20,6 +20,7 @@ export interface Splat { x: number; z: number; r: number; k: number }
 const MAX = 3, N = (x: number) => x.toFixed(4);
 
 // ---- the wave's rules once in the shader's language and once in ours
+// Far across the 760 m sheet phase is p to float precision. Stop there before exp(7 * (cap - p)) overflows.
 // uHero holds the crest position, height, length scale and current. uCurl holds its
 // place along the beach, how far it has broken, its bend and the extra height at the curl.
 // uRoll gives the open sea, strength, clock and distance offshore for the boat trip.
@@ -30,7 +31,7 @@ const HEAD = `
   float highOf(float x){ float d = x - uCurl.x, q = (d - .1) / 2.6; return uHero.y * edgeOf(x) * (1. + .075 * sin(x * .43 + uT * .38) + .045 * sin(x * 1.07 - uT * .57 + 1.)) * (1. + uCurl.w * (exp(-q * q) - 1.05 * sst(1.8, 9.5, d))); }
   float bendOf(float x, float k){ float q = (x - uLane.y) / 7.; return -.36 * (x - uLane.y) * inversesqrt(1. + q * q) * k; }
   float crookOf(float x){ return bendOf(x, uCurl.z) + (.62 * sin(x * .47 + uT * .35) + .34 * sin(x * 1.13 - uT * .5) + .16 * sin(x * 2.7 + uT * 1.1)) * smoothstep(1.8, 6.5, uCurl.x - x) * min(1., uHero.y); }
-  float phaseOf(float x, float curl, float cap){ float d = curl - x, w = .20 * sin(x * 1.31 + uT * 1.9) + .13 * sin(x * 2.9 - uT * 3.1) + .08 * sin(x * 6.1 + uT * 4.3); d += w * smoothstep(-.6, .8, d) + uCurl.w * (1.3 * sin(x * .52 + uT * .74) + .9 * sin(x * .93 - uT * 1.13 + 1.)) * smoothstep(.5, 2.4, d); float p = d < 0. ? d / 7.5 : d < 3.22 ? d / 4.6 : .7 + (d - 3.22) / 9.; return cap - log(1. + exp((cap - p) * 7.)) / 7.; }
+  float phaseOf(float x, float curl, float cap){ float d = curl - x, w = .20 * sin(x * 1.31 + uT * 1.9) + .13 * sin(x * 2.9 - uT * 3.1) + .08 * sin(x * 6.1 + uT * 4.3); d += w * smoothstep(-.6, .8, d) + uCurl.w * (1.3 * sin(x * .52 + uT * .74) + .9 * sin(x * .93 - uT * 1.13 + 1.)) * smoothstep(.5, 2.4, d); float p = d<0. ? d/7.5 : d<3.22 ? d/4.6 : .7+(d-3.22)/9.; if(cap-p>12.)return p; return cap-log(1.+exp((cap-p)*7.))/7.; }
   ${SAND}
   uniform vec4 uRoll;
   float openAt(vec2 p, float t){ float h = sin(p.x * .08 + t * .9) * .12 + cos(p.y * .11 + t * .7) * .1 + sin(p.x * .05 - t * 1.9) * .045; ${ROLL.map(([a, b, c, d]) => `h += uRoll.y * ${N(d)} * sin(p.x * ${N(a)} + p.y * ${N(b)} + t * ${N(c)});`).join(" ")} return h + .05 * sin(p.x * .31 + p.y * .23 + uT * 1.1) + .035 * sin(p.x * -.53 + p.y * .71 + uT * 1.5) + .03 * sin(p.x * 1.1 + p.y * .8 + uT * 1.9) + .018 * sin(p.x * -1.7 + p.y * 2.1 + uT * 2.6); }
@@ -286,7 +287,7 @@ export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: 
     mesh.receiveShadow = true; mesh.onBeforeRender = drawBay;
   }
   const drawBay: THREE.Object3D["onBeforeRender"] = (_, __, camera) => sea?.draw(camera, W);
-  const wob = (x: number, t: number) => 0.2 * Math.sin(x * 1.31 + t * 1.9) + 0.13 * Math.sin(x * 2.9 - t * 3.1) + 0.08 * Math.sin(x * 6.1 + t * 4.3), phaseAt = (x: number, curl: number, cap: number) => { let d = curl - x; d += wob(x, U.uT.value) * sst(-0.6, 0.8, d) + (self.hero?.peak ?? 0) * (1.3 * Math.sin(x * 0.52 + U.uT.value * 0.74) + 0.9 * Math.sin(x * 0.93 - U.uT.value * 1.13 + 1)) * sst(0.5, 2.4, d); const q = d < 0 ? d / 7.5 : d < 3.22 ? d / 4.6 : 0.7 + (d - 3.22) / 9; return cap - Math.log(1 + Math.exp((cap - q) * 7)) / 7; };
+  const wob = (x: number, t: number) => 0.2 * Math.sin(x * 1.31 + t * 1.9) + 0.13 * Math.sin(x * 2.9 - t * 3.1) + 0.08 * Math.sin(x * 6.1 + t * 4.3), phaseAt = (x: number, curl: number, cap: number) => { let d = curl - x; d += wob(x, U.uT.value) * sst(-0.6, 0.8, d) + (self.hero?.peak ?? 0) * (1.3 * Math.sin(x * 0.52 + U.uT.value * 0.74) + 0.9 * Math.sin(x * 0.93 - U.uT.value * 1.13 + 1)) * sst(0.5, 2.4, d); const q = d < 0 ? d / 7.5 : d < 3.22 ? d / 4.6 : 0.7 + (d - 3.22) / 9; return cap - q > 12 ? q : cap - Math.log(1 + Math.exp((cap - q) * 7)) / 7; };
   const swellAt = (x: number, z: number, t: number) => { const R = self.roll; if (R) { const o = U.uO.value as THREE.Vector2; x += o.x; z += o.y; return openSwell(x, z, R.time, R.open) + 0.05 * Math.sin(x * 0.31 + z * 0.23 + t * 1.1) + 0.035 * Math.sin(x * -0.53 + z * 0.71 + t * 1.5) + 0.03 * Math.sin(x * 1.1 + z * 0.8 + t * 1.9) + 0.018 * Math.sin(x * -1.7 + z * 2.1 + t * 2.6); } return seaY(x, z, t) - LEVEL; };
   const humpAt = (q: number, ph: number) => { const s = 1.7 * sst(0.35, 1, ph), w = 2.5 + (1 - 2.5) * sst(-1, 0.3, ph), a = q > s ? (q - s) / w : q < 0 ? q / 2.9 : 0; return Math.exp(-a * a) * (1 - 0.28 * sst(0.5, 1.2, ph)); };
   const self: SurfWater & { ownFlow: number } = {
