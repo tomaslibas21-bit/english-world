@@ -25,9 +25,23 @@ def grin(V, race):
     """A wide warm smile: corners out and up, cheeks lifted, the upper teeth bare, the lower lip along their edge."""
     a = many(race, {"mouth-corner-puller": .95, "mouth-upward-retraction": .62, "mouth-part-later": .08, "mouth-retraction": .10}, {"cheek/l-cheek-trans-up": .60, "cheek/l-cheek-inner-incr": .45}); W = V + a; jaw = F.jaw_part()
     b = F.pull(W, {17: (0, 5.6, -.6), 14: (0, 4.5, -1.0), 84: (0, 4.6, -.6), 314: (0, 4.6, -.6), 178: (0, 3.4, -.8), 402: (0, 3.4, -.8), 88: (0, 1.8, -.2), 318: (0, 1.8, -.2), 152: (0, 2.4, -.6), 13: (0, -.6, .4), 82: (0, -.5, .3), 312: (0, -.5, .3)}, 9, jaw) - W; return a + b
+# ---- the shapes a mouth speaks with, in millimetres of the lips themselves (the units above open it by 17 to 20 mm for an "s" or an "o")
+UP_IN, UP_OUT, LOW_IN, LOW_OUT = ([13, 312, 311, 310, 415], [0, 267, 269, 270, 409], [14, 317, 402, 318, 324], [17, 314, 405, 321, 375]); OTHER = {312: 82, 311: 81, 310: 80, 415: 191, 267: 37, 269: 39, 270: 40, 409: 185, 317: 87, 402: 178, 318: 88, 324: 95, 314: 84, 405: 181, 321: 91, 375: 146}
+STILL = [2, 98, 327, 200, 199, 152, 205, 425, 50, 280, 214, 434]  # nose, chin and cheeks stay
+def lips(V, corner, up_in, up_out, low_in, low_out, bow=(1, .94, .74, .40, 0)):
+    """`corner`: how the left corner goes (x out, y up, z forward, mm); the others: how the middle of that edge goes (y, z); `bow`: how much of it is left towards the corner."""
+    jaw = F.jaw_part(); p0 = F.at(V) * 100; half = p0[291][0]; L = {291: corner, 61: (-corner[0], corner[1], corner[2]), 308: corner, 78: (-corner[0], corner[1], corner[2])}
+    W = F.pull(V, {**L, **{i: (0, 0, 0) for i in STILL}}, 11); led = ({}, {})
+    for ids, (y, z), low in ((UP_IN, up_in, 0), (UP_OUT, up_out, 0), (LOW_IN, low_in, 1), (LOW_OUT, low_out, 1)):
+        for i, b in zip(ids, bow):
+            for q in (i, OTHER.get(i, i)): led[low][q] = np.array([corner[0] * p0[q][0] / half, corner[1] * (1 - b) + y * b, corner[2] * (1 - b) + z * b])
+    for low in (0, 1):  # (upper and lower lip lie on each other: each is led by itself)
+        now = F.at(W) * 100 - p0; W = F.pull(W, {i: d - now[i] for i, d in led[low].items()}, 5.5, jaw if low else 1 - jaw)
+    return W - V
 def moods(V, race):
     """`V`: a body as face_shape.py leaves it (dm)."""
     sq = many(race, {"eye-left-slit": 1.0, "eye-right-slit": 1.0}); g = grin(V, race); bl = blink(V)
-    return {"open": many(race, {"mouth-open": 1.0}), "wide": many(race, {"mouth-retraction": 1.0, "mouth-part-later": .45}), "round": many(race, {"mouth-protusion": .75, "mouth-pursing": .55, "mouth-open": .16}), "press": many(race, {"mouth-compression": .9}), "teeth": many(race, {"mouth-part-later": .6, "mouth-upward-retraction": .5}),
+    return {"open": many(race, {"mouth-open": 1.0}), "wide": lips(V, (4.5, 1.2, -3.5), (.8, -1.6), (-.3, -1.8), (-1.2, -1.6), (.2, -1.8)),
+            "round": lips(V, (-9.0, 0, 5.0), (1.5, 5.6), (2.0, 5.4), (-2.6, 5.8), (-2.2, 4.6)), "press": lips(V, (.5, .3, -.5), (-1.0, -1.2), (-1.5, -1.6), (1.4, -1.2), (1.8, -1.6)), "teeth": lips(V, (1.5, .3, -1.2), (2.0, -.2), (1.6, -.4), (-2.6, -.3), (-1.8, -.4)),
             "smile": many(race, {"mouth-corner-puller": .85}, {"cheek/l-cheek-trans-up": .32, "cheek/l-cheek-inner-incr": .30, "mouth/mouth-laugh-lines-in": .15}) + bl * .07, "grin": g + bl * .13, "blink": bl, "squint": sq * .6 + bl * .25,
             "brows": many(race, {"eyebrows-left-up": 1.4, "eyebrows-right-up": 1.4, "eyebrows-left-extern-up": .6, "eyebrows-right-extern-up": .6}), "care": many(race, {"eyebrows-left-inner-up": 1.3, "eyebrows-right-inner-up": 1.3}), "frown": many(race, {"eyebrows-left-down": 1.1, "eyebrows-right-down": 1.1})}

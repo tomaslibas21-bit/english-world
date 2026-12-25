@@ -225,7 +225,7 @@ export function normalFrom(r: THREE.WebGLRenderer, t: THREE.Texture, size: numbe
 }
 
 // ---- speech: how open, wide, round and closed a mouth is, a hundred times a second, from the recording itself
-export interface Speech { rate: number; n: number; open: Float32Array; wide: Float32Array; round: Float32Array; teeth: Float32Array; loud: Float32Array }
+export interface Speech { rate: number; n: number; open: Float32Array; wide: Float32Array; round: Float32Array; teeth: Float32Array; loud: Float32Array; /** (cast/lips.ts, from the line's own words:) lips closed; the words that count; a question; when the last word ends (s) */ press?: Float32Array; beat?: Float32Array; /** what a hand may say with such a word (by its place in `beat`) */ signs?: Record<number, string>; asks?: boolean; ends?: number }
 export function speechFrom(x: Float32Array, sr: number): Speech {
   const hop = Math.round(sr / 100), n = Math.ceil(x.length / hop), bands = [[250, 700], [700, 1300], [1500, 2900], [4200, 9000]], E = bands.map(() => new Float32Array(n)), loud = new Float32Array(n);
   bands.forEach(([a, b], k) => { const f = Math.sqrt(a * b), w = (2 * Math.PI * Math.min(f, sr * 0.45)) / sr, al = Math.sin(w) / (2 * (f / (b - a))), a0 = 1 + al, b0 = al / a0, a1 = (-2 * Math.cos(w)) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const y = b0 * (x[i] - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; E[k][(i / hop) | 0] += y * y; } });
