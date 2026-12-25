@@ -45,8 +45,10 @@ Now the figure is told so only when it has been held for 0.16 s and is slow alre
 
 **9. Setting off, again** (3:35): both arms are in their rhythm from the first tenth of a second: the one against the leg that goes first is forward at 100 ms, the other one swings back at once (`first`; before it hung before the body for 200 ms); the first foot is lifted half as fast. Hips 5 cm down at 170 ms, 18 to 22 degrees forward.
 
+**10. The arms at the end of a stop** (3:37): they come down with the last step, not after it: both hang 500 to 600 ms after the key is let go, one about 100 ms after the other.
+
 **Open**
-- Not seen by me in the running game after 2:00 (its browser needs more memory than the shared machine had); the film of 1:41 was made before steps 1 to 5 above were done again.
+- Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
 - In a turn with three steps her shins pass each other with about 5 cm between their middles.
 - The crouch before a leap, the hop on the spot and walking to a stand are still drawn curves. At a full run a foot can't stand longer than 125 ms after a leap: the game goes on at 7.4 m/s.
