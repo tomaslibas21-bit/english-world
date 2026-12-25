@@ -47,6 +47,12 @@ change freely. Heavy ones under `heavy.sh`: the light bake takes about 4 GB.
   Falls of fine threads (`relics.ts`), moss up the trunks. Only surfaces: no new light, no more triangles. All five halls looked at on the phone's tier (`shots.mjs` with `cells=0,1,2,3,4`, or the later halls stay black).
 - The hall of roots drew 534,000 triangles on phones with its mirror (limit 515,000); with simpler mushrooms 512,000 (25 Dec, 3:35). The sun's picture, drawn once when a hall comes in, adds 33,000 to that one picture.
 
+## Round by the photograph (25 Dec, 3:51 to 3:57)
+**For Tomas:** The ground beside the old road is clear dark green water now, with flat stones on its floor; it used to look like brown mud. Where you look towards the shaft of light, the small waves glint.
+- `rock.ts`, `lake`: in the first hall everything low beside the road, but for the sunlit stone by the ceiba (an ellipse round 3.4, -23.2); `dep` how deep it looks (only drawn, one wades as before); flat stones by cells, only within some 20 m; fine ripples `rip2`; the glints go by a point in the shaft.
+  All five halls looked at on phones (before and after), the first on the computer's tier too. No new light, no triangles, no downloads.
+- Still open against the photograph: the walls' ledges are drawn on, theirs stand out by half a metre (a new shape, needs new light); their boulders are rounder and mossy; the way out at the back is black in pictures with one hall only.
+
 ## Open
 - Speed on a real phone; a short hitch may show when the next hall is made ready (from 26 m before its gate). If it is too heavy: the mirror every other picture.
 - Nikté's skirt and the hut's clay wall are the plainest things; no bats, no splashes at the feet; the learner's figure casts no shadow from the lamps.
