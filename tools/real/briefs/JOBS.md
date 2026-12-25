@@ -114,7 +114,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Her hair: loose waves from the temple down (and his with the same shading) | `hair.md` | taken, 25 Dec 1:32 (by the helper who does the two faces) |
 | Small games 6: surfing: getting off the board, splash, the edge in turns | `review-29.md` A | taken, 25 Dec 02:42 |
 | Town: the tall unfinished building behind the square | `review-29.md` D | taken, 25 Dec 02:44 |
-| Cars that live on the cobbles, headlights, clear taxi windows | `review-29.md` E | free |
+| Cars that live on the cobbles, headlights, clear taxi windows | `review-29.md` E | taken, 25 Dec 2:50 |
 | Small games 7: billiards: cue and rest whole at all times, an opponent who lives | `review-29.md` C | free |
 | Leaves and paper flags that don't glitter from the air | `review-29.md` F | free |
 | Museum, market floor, the grotto's waterfall | `review-29.md` G | free |
