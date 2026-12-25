@@ -46,7 +46,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town park | `town-park.jpg` | town-4 | 8.5 | 8 |  | on phones single hibiscus blossoms near by are as large as a head; clouds near the horizon where theirs is clear blue; seen on the phone's tier (179,000 triangles as the game draws it) |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.5 | 8 |  | the wall's plaster without the photograph's fine cracks; the bougainvillea crimson where theirs is violet; seen on the phone's tier |
 | game taxi ride, desert road |  | review-13, review-15 | 8.5 | 6 |  | shade on the road grey, warm in the canyon; the car is small in the picture (the game's camera); the canyon's walls very smooth high up; 750,000 triangles on computers there |
-| ruins |  | cenote, first-minutes | 8.4 | 5 | 04:44 | the courses of the castillo a little too regular; what fills the broken walls is smooth like a mound; the lawn by the road outside without blades |
+| ruins |  | cenote, first-minutes | 8.4 | 5 | 04:49 | the courses of the castillo a little too regular; what fills the broken walls is smooth like a mound; the lawn by the road outside without blades |
 | title page, loading |  | cenote, first-minutes | 8.4 | 5 |  | pictures of 1:50 with the new sky and trees (after every change of the sky: `veil.mjs sea`, or one sees a jump into the flight) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.5 | 8 |  | its light is a quick one that fits, the last one has to arrive; jars look grey behind their glass; the reader's collar stands wide open; seen from three sides on both tiers at 4:27 |
