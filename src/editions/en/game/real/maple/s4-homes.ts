@@ -209,7 +209,7 @@ export function home(k:Kit,b:Lot,o:typeof HOMES.sophie) {
     chimney(k,2.31,h+2.49,-4.49,2.33);
     gallery(k,4.05,7.26,[4.38,6.93],1.56);
     bike(k,2.9,.4,0,hex("#963d33"),{lean:.12});
-    bike(k,3.1,.81,.05,hex("#37564e"),{lean:.1});
+    bike(k,3.1,1.12,.05,hex("#37564e"),{lean:.1});
     trike(k,9.1,1.7,2.95,hex("#3e607b"),()=>k.box("wood",0,0,0,.5,.3,.4,{tint:hex("#97795c"),lm:4}));
   }
 }
