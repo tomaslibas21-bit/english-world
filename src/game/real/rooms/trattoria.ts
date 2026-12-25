@@ -30,7 +30,7 @@ const pyramid: Draw = (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h
   for (let r = 0; r < 3; r++) for (let i = 0; i < 26; i++) { const x = (w * (i + (r % 2) * 0.5)) / 25; for (let j = -2; j <= 2; j++) leafShape(g, x, h * (1.03 + r * 0.02), h * (0.17 - r * 0.03 + 0.03 * Math.sin(i * 2.3)), -Math.PI / 2 + j * 0.38, 0.17, ["#5f6f4d", "#46593f", "#33463a"][r]); } g.strokeStyle = "#5b3a28"; g.lineWidth = h * 0.006; for (const [x, y, q] of [[0.2, 0.2, 1], [0.27, 0.26, 0.7], [0.82, 0.16, 0.8]]) { g.beginPath(); g.arc(w * x - h * 0.022 * q, h * y, h * 0.022 * q, Math.PI, 0); g.arc(w * x + h * 0.022 * q, h * y, h * 0.022 * q, Math.PI, 0); g.stroke(); } };
 
 export const trattoria: RoomSpec = {
-  id: "trattoria", face: "n", h: 4.5, views: { front: 15, back: 9 }, day: 8, polish: 1,
+  id: "trattoria", face: "n", h: 4.5, views: { front: 15, back: 9 }, day: 8, polish: 0.5,
   palettes: { pasta: [hex("#8a3a2c"), hex("#d8a25c"), hex("#c9835a"), hex("#ecdcc0")] },
   build(R) {
     const { k, w, d, h } = R;
@@ -42,7 +42,7 @@ export const trattoria: RoomSpec = {
     ceiling(R, { tint: mul(CREAM, 1.75), mat: "plaster" }); for (let i = 0; i < 15; i++) { const z = -d / 2 + 0.5 + (i * (d - 1)) / 14; k.box("oak", 0, h - 0.185, z + Math.sin(i * 1.3) * 0.02, w - 0.004, 0.18, 0.135 + (i % 3) * 0.012, { tint: mul([0.15, 0.06, 0.023], 0.85 + (i % 4) * 0.12), lm: 8, off: [i * 1.7, i * 0.3], bevel: 0.012, skip: "tew" }); }
     kitchen(R, PX, PW, P.y, P.h);
     // ---- four posts of old wood carry two beams under the joists: the house was a warehouse once
-    for (const x of [-5.62, 5.66]) { for (const [a, b] of [[-7, -2.4], [-2.4, 1.2], [1.2, 7]]) beam(k, [x, h - 0.39, a], [x, h - 0.39, b], 0.24, [0.16, 0.073, 0.034]); for (const z of x < 0 ? [-2.0, 1.05] : [-2.55, 1.25]) { pillar(k, x, z, h - 0.39, { along: "z", wood: [0.17, 0.078, 0.036] }); R.solids.push([x - 0.18, z - 0.18, x + 0.18, z + 0.18]); } }
+    for (const x of [-5.62, 5.66]) { for (const [a, b] of [[-7, -2.4], [-2.4, 1.2], [1.2, 7]]) beam(k, [x, h - 0.39, a], [x, h - 0.39, b], 0.24, [0.158, 0.083, 0.036]); for (const z of x < 0 ? [-2.0, 1.05] : [-2.55, 1.25]) { pillar(k, x, z, h - 0.39, { along: "z", wood: [0.168, 0.088, 0.038] }); R.solids.push([x - 0.18, z - 0.18, x + 0.18, z + 0.18]); } }
     // ---- the back wall round the pass: tiles under it, a beam over it, the name, the menu, the way in for the waiters
     R.wall("back", () => {
       k.rect("zellige", [PX - 0.35, 0.12, 0.012], [PW + 0.7, 0, 0], [0, P.y - 0.12, 0], { tint: OX, lm: 18 }); for (const x of [PX - 0.35, PX + PW]) k.rect("zellige", [x, P.y, 0.012], [0.35, 0, 0], [0, P.h, 0], { tint: OX, lm: 14 }); for (const x of [PX - 0.36, PX + PW + 0.36]) k.box("brass", x, 0.12, 0.012, 0.014, P.y + P.h - 0.12, 0.024, { tint: BRASS, lm: 3, skip: "bn" });

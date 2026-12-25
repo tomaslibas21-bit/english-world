@@ -34,7 +34,7 @@ const people: Spot[] = [
 ];
 
 export const bank: RoomSpec = {
-  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, park: { right: 9 }, people, day: 8, exposure: 4.4, outside: 1.6, deep: -0.2, polish: 0.36,
+  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, park: { right: 9 }, people, day: 8, exposure: 4.4, outside: 1.6, deep: -0.2, polish: 0.26,
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: BRONZE, leaf: BRONZE, h: 2.8, mat: hex("#2c4568") });
     // ---- the shell: tall arches to the plaza and to the side street
