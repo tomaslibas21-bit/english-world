@@ -38,12 +38,14 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
       things(p, r);
       // A passer-by squeezing past a wall can push all the way to its far side.
       // Keep that correction within the step we actually check against the walls.
+      let left = most / n;
       if (p.x !== x + dx / n || p.z !== z + dz / n) {
         const d = Math.hypot(p.x - x, p.z - z), limit = Math.min(0.05, (stride + most) / n);
+        left -= Math.max(0, Math.min(d, limit) - stride / n);
         if (d > limit) { p.x = x + (p.x - x) * limit / d; p.z = z + (p.z - z) * limit / d; }
         if (W.floor(x, p.z) === null || W.floor(p.x, z) === null) { p.x = x; p.z = z; continue; }
       }
-      if (walls(p, r, step, most / n) && supported()) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02 && supported()) continue;
+      if (walls(p, r, step, left) && supported()) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02 && supported()) continue;
       // (no way out that way: along x or along z alone, else they stay where they were)
       p.x = x + dx / n; p.z = z; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3 && supported()) continue; p.x = x; p.z = z + dz / n; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3 && supported()) continue; p.x = x; p.z = z;
     }

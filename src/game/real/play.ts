@@ -116,7 +116,7 @@ export function talkShot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: T
 }
 
 /** How far (m) what stands there may push somebody aside in one step: as much as sliding along a wall needs, and out of a tight place they landed in at a walking pace, not in one leap. */
-export const shove = (dx: number, dz: number, dt: number, air: boolean) => (air ? 2.6 * dt : 0.015 + 1.05 * Math.hypot(dx, dz) + 2.2 * dt);
+export const shove = (dx: number, dz: number, dt: number, air: boolean) => (air ? 2.6 * dt : 1.05 * Math.hypot(dx, dz) + 1.2 * dt);
 /** How a jump goes: gravity as in life; half a metre high standing, a little more from a run; up onto what is no higher than UP. */
 export const PULL = 9.81, WIDE = 0.3, STEP = 0.3; const LEAP = 0.5, UP = 1.05;
 /** How fast one goes up (m/s) in a jump from x, z towards `dir`: harder if there is something ahead to land on; `push`: how fast one has to go on to get onto it. */

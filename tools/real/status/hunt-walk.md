@@ -40,6 +40,10 @@ At (-61.7123, -2.1123), heading 0, the game planned to climb straight through a 
 
 From open cells by low objects, 16 headings at 4.4 m/s, 14 of 27,031 accepted climbs came within 4.5 cm of an obstruction even at the high end's elevation. Now zero of 26,855. The station test in walk_edges finishes with 30.5 cm clearance. On the same 3,000 ledge approaches from seed 71, this change alone cut ground jolts from 1,165 to 306, with 2,789 successes against 2,801 before. Some former shortcuts through furniture are no longer possible. Type check clean.
 
+## Snapping sideways after a landing
+
+The remaining push off a wall started at over 5 cm per frame even when standing still at 60 fps. It included a fixed amount per frame. In real/play.ts the correction now allows for the step plus 1.2 m/s, and in town/solid.ts an obstacle and a wall share that allowance. Replaying all 9,000 ledge attempts, the ground jolt counts are 31, 19 and 21 (seeds 7, 19, 71), down from over a thousand each. The 6,000 deliberate squeezes still pass in each edition, biggest shove now 5.8 cm at 20 fps. Type check clean.
+
 ## Coverage
 
 I used realistic-sample b36f432e5. This revision has a single cinematic town (walkmap --check matches all 1,379,324 triangles). There is no src/editions/en. English uses the base files. I used VITE_EDITION=es then en with `npx tsx --import ./tools/edition-hook.mjs tools/real/flood.ts` so the interiors really do differ. I took the airport exit as the outdoor start and each spawn as the indoor start. Without the optional library shelf, the library uses its recorded plan plus the cinematic furniture. I used Sam where the story offers two partners.
