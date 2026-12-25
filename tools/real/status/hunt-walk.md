@@ -2,6 +2,10 @@ no new light
 
 # Walk — checks in progress
 
+## Stuck in a climb by the hotel pool
+
+Jump from (-107.1123, -38.9123), yaw -π/8. At z -38.288 the game took over collision from Feet.move, the only place that advances an assisted climb. After four seconds the timer still read 0.600 s, the learner still airborne. Running from (-106.9123, -39.5123) at π/4 also froze it at 0.457 s. 30 candidate climbs out of 1,831 near boundaries ended off the town controller. real/feet.ts now checks the path of a planned ascent or descent. At a handoff one jumps or falls normally. Both repros land, and walk_edges.ts holds the standing case at both rates. Type check clean.
+
 ## Blocked at the bandstand
 
 In both games, hold forward from (30, -23.6) facing north. The second tread looked like a wall to the brake. The page's slow walker passed the route test, but Game's Gait and Feet stopped at z -24.03 to -24.09, before the first tread, at both 20 and 60 fps. In real/play.ts wallAhead now follows individual step heights. In walk_edges.ts both speeds (4.4 and 7.4 m/s) now reach the 1.15 m platform and cross it at both rates, in both editions. A 2 s pause during a run or jump on the avenue uses the game's 50 ms cap, travels under 39 cm in a frame and lands. Type check clean.
