@@ -3,6 +3,7 @@
 // the bow to +z, so its place, its way and the seat at the tiller are the game's. Hull, planks, outboard, ropes and names
 // are made here; the names and the engine's maker are invented.
 import * as THREE from "three";
+import { drawList, lists } from "../cast/coarse";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { looseMaterial, type Tier } from "../materials";
 import { random } from "../person";
@@ -126,6 +127,10 @@ export class Boats {
     this.list.push(one); this.group.add(g); return one;
   }
   /** what is far off goes without its small things */
-  update(eye: THREE.Vector3) { const far = this.pc ? 60 : 24; for (const b of this.list) { const d = b.group.position.distanceTo(eye); for (const n of b.near) n.visible = d < far; b.prop.visible = d < far * 0.6; b.group.visible = d < 260; } }
+  update(eye: THREE.Vector3) { const far = this.pc ? 60 : 24;
+    // (phones: from 45 m on without what is less than two centimetres off, a point of the picture there; worked out for one shape a picture, 20 to 40 ms; boats that share a shape: as the nearest needs it)
+    if (!this.pc) { let one = false; const at = new Map<THREE.BufferGeometry, number>(); for (const b of this.list) { const d = b.group.position.distanceTo(eye); for (const m of [b.group.children[0], b.motor.children[0]] as THREE.Mesh[]) at.set(m.geometry, Math.min(d, at.get(m.geometry) ?? 1e9)); }
+      for (const [g, d] of at) { const u = g.userData as { lists?: unknown; plain?: boolean }; if (d > 45 && !u.lists && !u.plain && !one) { one = true; if (g.index?.array.length && g.getAttribute("position").array.length) lists(g, 0.02); u.plain = !u.lists; } if (u.lists) drawList(g, d > 45 ? 1 : 0); } }
+    for (const b of this.list) { const d = b.group.position.distanceTo(eye); for (const n of b.near) n.visible = d < far; b.prop.visible = d < far * 0.6; b.group.visible = d < 260; } }
   dispose() { this.group.removeFromParent(); for (const k of this.kits.values()) { k.far.dispose(); k.near.dispose(); k.mask.dispose(); } for (const m of this.made) m.dispose(); this.mat.dispose(); this.maskM.dispose(); }
 }

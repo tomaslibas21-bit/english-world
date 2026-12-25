@@ -28,7 +28,7 @@ export class Out {
     const come = new Arrival(w.group); await warm(r, tier === "pc", w.group, world, cam); if (this.gone) { w.dispose(); return; }
     // onto the graphics card in steps: its pictures first, then its shapes a few at a time
     const seen = new Set<THREE.Texture>(); for (const t of Object.values(w.surfaces)) for (const q of [t.map, t.normal]) seen.add(q); const pics: THREE.Texture[] = []; w.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && !Array.isArray(m)) for (const t of [m.map, m.lightMap, m.normalMap]) if (t && !seen.has(t) && !(t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture && t.image) { seen.add(t); pics.push(t); } }); for (const t of pics) { try { r.initTexture(t); } catch { /* (then with the first picture) */ } await breath(); if (this.gone) { w.dispose(); return; } }
-    stage.group.add(w.group); stage.moving.add(w.shade); w.group.updateMatrixWorld(true); this.west = w; this.took = slices(); w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < WEST.x1 + 12); this.cut();
+    stage.group.add(w.group); stage.apart(w.group); stage.moving.add(w.shade); w.group.updateMatrixWorld(true); this.west = w; this.took = slices(); w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < WEST.x1 + 12); this.cut();
     await breath(); let was = true; stage.wider(-178, (on) => { if (on) { was = w.group.visible; w.group.visible = true; } else w.group.visible = was; w.detail.all(!on); w.far(on); }); await breath(); stage.again();
   }
   /** The learner's own field and ours are one set of numbers all people share: this place's when they are out here. */
