@@ -49,7 +49,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | ruins |  | cenote, first-minutes | 8.4 | 5 |  | the courses of the castillo a little too regular; what fills the broken walls is smooth like a mound; the lawn by the road outside without blades |
 | title page, loading |  | cenote, first-minutes | 8.4 | 5 |  | pictures of 1:50 with the new sky and trees (after every change of the sky: `veil.mjs sea`, or one sees a jump into the flight) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
-| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 | 03:51 | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
+| room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.5 | 8 |  | its light is a quick one that fits, the last one has to arrive; jars look grey behind their glass; the reader's collar stands wide open; seen from three sides on both tiers at 4:27 |
 | room station | `room-station.jpg` | review-14 | 8.4 | 7 | | the suitcase in front is still a smooth box, the photograph's is cloth with pockets; patches of sun larger than theirs |
 | room museum | `room-museum.jpg` | review-14 | 8.5 | 8 | | seen with the light of 3:00, the new one has to arrive; the shell trumpet is a plain spindle; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
