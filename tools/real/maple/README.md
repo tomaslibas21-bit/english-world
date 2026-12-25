@@ -171,6 +171,10 @@ EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/
 EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/paths.ts
 node --import tsx tools/real/maple/doors.ts
 EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/walk_town.ts 300 7
+EDITION=en node tools/real/check_pavements.mjs   # nothing stands in anything else or in people's way
+EDITION=en node tools/real/check_glsl.mjs        # no fade runs backwards, which some graphics cards draw wrongly
+EDITION=en node tools/real/check_ahead.mjs       # the town made behind the title page is the town
+EDITION=en node tools/real/street_rooms.mjs      # rooms/street.webp, the small rooms behind the windows, after new *-in-s.webp
 ```
 
 `doors.ts` samples ten entrance approaches and the Visitor Center's side exit. Call `approach(name,x0,z0,x1,z1)` for a clear path on another street or a recessed opening. A new tub on a side exit can pass a check of the front door alone. Until new light arrives, shadows of old palms and arches can fall across the new boards. Judge the joins by their edges, then check contact shadows again with the matching light.
