@@ -10,7 +10,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game surfing | `surf-turn.jpg` | review-13, review-17 | 8.4 | 6 | | clouds larger than the photograph's; no loose wet strands of hair; the broken wave at the left has few single drops above it |
 | room post-office | `room-post-office.jpg` | review-14 | 8.4 | 6 |  | the floor is one calm worn polish now with the garden window in it, joints on phones too; the counter's tiles still shine less than theirs, its top is green linoleum, theirs pale; a white tip hangs from the hem of the man's shirt in front (`folk`) |
 | game barista, handing over | `barista-handover.jpg` | review-13, review-15 | 8.3 | 8 |  | she holds the tray before her chest instead of on the counter; her white hair is combed too evenly |
-| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 6 |  | hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side |
+| game billiards, aiming | `billiards-aim.jpg` | review-13, review-15 | 8.3 | 6 | 03:33 | hardly any sun on the floor at the left; the bridge hand is hidden under his head from this side |
 | game arcade, menu | `arcade-menu.jpg` | review-13, review-15 | 8.4 | 7 |  | the machines' edges are without chips; few folds at the shoulders |
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.4 | 7 |  | the players are small in the picture, the camera stands higher; dark joints between the rim stones; the lawn behind lies in large hard patches of sun |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 | 03:25 | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
