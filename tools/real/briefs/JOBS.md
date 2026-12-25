@@ -3,7 +3,7 @@
 One line a job. Take the first free one: write `taken`, the date and the time, and push that before anything else. Done:
 write `done` and the time. When none of the others is free: the last line, which always stays free. The briefs are in this folder; the rules are in `../WORKING.md`.
 
-**Tonight's version is put together at 1:45; the work goes on after it.** The week's usage is used up at about 3:30 (Friday), then every chat stops in the middle of what it does, and goes on in the morning.
+**Friday 25 Dec, 8:40: the usage is new, the work goes on** (it had ended at 5:45). What follows was Thursday night's plan. Now: share each finished step at once; a version for the owner's page is put together by the first chat about twice a day.
 - **Until 1:00** everything. **From 1:00 to 1:45** no more changes of fixed shapes (rooms, houses, ground, furniture; also not in files that all rooms share, `kit.ts`, `furniture.ts`, `parts.ts`: every change needs new light, one to two minutes each, one after
   the other): colours, people, movement, cars, sky, words, sound and repairs of faults. Share what is finished in small steps; at 1:45 only what looks better than before.
 - **From 1:45 on** everything again, shapes too: it is for the next version. Take a free job or a place from `rounds.md`; share each finished step at once, for nobody knows the minute in which it all stops.
@@ -124,5 +124,5 @@ write `done` and the time. When none of the others is free: the last line, which
 | Small games 10: karaoke: the camera comes nearer, a second gesture | `review-30.md` C | done, 25 Dec 5:16 (a third gesture, the hand on the heart; the blurred guest stands behind the words' card in the game, so he was left) |
 | Small games 11: surfing: paddle strokes, the step off the board, turns led by the shoulders | `review-30.md` D | done, 25 Dec 5:12 (strokes were there: they follow the learner's own, the film's player made none; the board drifts clear, a wider view as they get off; turns looked at and left) |
 | Small games 12: gym: feet that stay between two squats, hands clear of the shorts | `review-30.md` E | taken, 25 Dec 05:20 (the free-job chat) |
-| Driving 6: camera at the stop and getting out, braking, tyres' shade, a free place to get out (points 1 to 6, 8) | `review-31.md` | taken, 25 Dec 5:32 (first chat) |
+| Driving 6: camera at the stop and getting out, braking, tyres' shade, a free place to get out (points 1 to 6, 8) | `review-31.md` | done, 25 Dec 5:42 (getting in, point 7, and paint, point 9, are open; the beads do swing, but only when the taxi drives) |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
