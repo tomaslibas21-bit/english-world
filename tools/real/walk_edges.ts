@@ -3,6 +3,7 @@
 import { Vector3 } from "three";
 import { Gait } from "../../src/game/movement";
 import { floorY } from "../../src/game/water";
+import { Follow, Walk } from "../../src/game/real/play";
 import { Feet } from "../../src/game/real/feet";
 import { townGround } from "../../src/game/real/town/solid";
 
@@ -39,5 +40,15 @@ for (const hz of [20, 60]) for (const speed of [4.4, 7.4]) {
   for (const jump of [-1, Math.floor(hz * 0.5)]) {
     const { far, air, p } = walk(0, -8, Math.PI / 2, speed, hz, 2, jump, Math.floor(hz * 0.9));
     if (far > 0.39 || air || !Number.isFinite(p.y)) throw Error("pause");
+  }
+}
+
+// A fine column cut out of the side of a mound lies between two open samples.
+for (const hz of [60, 20, 10]) {
+  const follow = new Follow(), w = new Walk(ground, follow);
+  w.put(125.6877, 52.4877, 0); follow.yaw = 3.28;
+  for (let i = 0; i < 2 * hz; i++) {
+    w.step(1 / hz, 0, 1, true);
+    if (ground.floor!(w.at.x, w.at.z) === null) throw Error("fell inside the mound");
   }
 }

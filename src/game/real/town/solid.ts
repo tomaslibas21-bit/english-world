@@ -29,10 +29,13 @@ export function townGround(cars: () => Car[] = () => [], people: () => { x: numb
   };
   /** goes on by (dx, dz) and slides along what is in the way: in short steps, so nobody gets through a rail however fast they run or however slow the device is */
   const go = (p: THREE.Vector3, dx: number, dz: number, r: number, step: number, most: number) => {
+    // An open 20 cm cell can still have a missing 5 cm corner (e.g. at the edge of a heap).
+    // If we step there, height() would put us on the street *inside* the heap.
+    const supported = () => W.floor(p.x, p.z) !== null;
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06)); for (let i = 0; i < n; i++) {
-      const x = p.x, z = p.z, was = W.room(x, z, p.y, step); p.x += dx / n; p.z += dz / n; things(p, r); if (walls(p, r, step, most / n)) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02) continue;
+      const x = p.x, z = p.z, was = W.room(x, z, p.y, step); p.x += dx / n; p.z += dz / n; things(p, r); if (walls(p, r, step, most / n) && supported()) continue; const now = W.room(p.x, p.z, p.y, step); if (now >= was - 1e-3 && now > 0.02 && supported()) continue;
       // (no way out that way: along x or along z alone, else they stay where they were)
-      p.x = x + dx / n; p.z = z; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z + dz / n; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3) continue; p.x = x; p.z = z;
+      p.x = x + dx / n; p.z = z; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3 && supported()) continue; p.x = x; p.z = z + dz / n; if (W.room(p.x, p.z, p.y, step) >= Math.min(was, r) - 1e-3 && supported()) continue; p.x = x; p.z = z;
     }
   };
   const G: Ground = {
