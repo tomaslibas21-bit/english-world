@@ -15,12 +15,13 @@ import { disc, round, soft } from "./shapes";
 import { rng } from "../kit";
 import { bin, camera, cardReader, deskThings, evacuation, exitSign, extinguisher, handCard, papers as stuck, receipts, rubberMat, vent } from "./details";
 import { door } from "./parts";
+import { leafShade } from "./boughs";
 import { lectern } from "./halls";
 import { COOL, COOLGLOW, STEEL, ashlar, coins, dipTray, gel, keypad, noteCounter, notes, panels, screen, sensor, speaker, strip, taskLamp } from "./service";
 import { family } from "./house";
 import { lockers } from "./office";
 
-const PAINT = hex("#ebe7dc"), SLAB = hex("#b4b3ab"), ROCK = hex("#4a5560"), LIME = hex("#f4ecdd"), OAK: RGB = [0.5, 0.31, 0.165], NAVY = hex("#1b3a63"), INK = "#1b3a63", STONE = hex("#ece3d3"), SAND = hex("#d8c6a6"), BRONZE = hex("#2a2521"), LINEN = hex("#e4dac6"), CLAY = hex("#b5694b"), GREEN = hex("#2f6f59");
+const PAINT = hex("#e9ebe3"), SLAB = hex("#b4b3ab"), ROCK = hex("#4a5560"), LIME = hex("#f4ecdd"), OAK: RGB = [0.5, 0.31, 0.165], NAVY = hex("#1b3a63"), INK = "#1b3a63", STONE = hex("#ece3d3"), SAND = hex("#d8c6a6"), BRONZE = hex("#2a2521"), LINEN = hex("#e4dac6"), CLAY = hex("#b5694b"), GREEN = hex("#2f6f59");
 const P = Math.PI;
 const people: Spot[] = [
   // (the game's two guests, where it has them)
@@ -34,13 +35,13 @@ const people: Spot[] = [
 ];
 
 export const bank: RoomSpec = {
-  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, park: { right: 9 }, people, day: 8, exposure: 4.4, outside: 1.6, deep: -0.2, polish: 0.26,
+  id: "bank", face: "n", h: 4.8, views: { front: 24, right: 14 }, park: { right: 9 }, people, day: 8, exposure: 4.8, outside: 1.6, deep: -0.2, polish: 0.26,
   build(R) {
     const { k, w, d } = R, inn = entrance(R, { frame: BRONZE, leaf: BRONZE, h: 2.8, mat: hex("#2c4568") });
     // ---- the shell: tall arches to the plaza and to the side street
     const arch = (x: number) => ({ x: x - 0.9, y: 0.95, w: 1.8, h: 2.95, arch: 0.9 }), side = [1.6, 6.4, 8.8].map(arch), front = [2.0, 4.7, 11.3, 14.0].map(arch), bay = { x: 3.36, y: 0.06, w: 1.28, h: 3.1, arch: 0.64, blind: 0.2 }, L = { mat: "pintura", tint: PAINT, skirt: null, crown: null };
-    wall(R, "back", [], L); wall(R, "left", [], L); wall(R, "right", [...side, bay], L); wall(R, "front", [inn, ...front], L); for (const q of side) windowIn(R, "right", q, { frame: BRONZE, panes: [2, 3], sill: 0.1, sillMat: "marble", sillTint: STONE }); for (const q of front) windowIn(R, "front", q, { frame: BRONZE, panes: [2, 3], sill: 0.1, sillMat: "marble", sillTint: STONE });
-    floor(R, "pulido", { tint: [0.80, 0.745, 0.665] }); ceiling(R, { tint: hex("#f6f3ec"), lm: 8 }); coffers(R, 5, 4, { tint: hex("#f3efe6") }); /* (boards in the fields between the beams, their joints) */ for (let i = 0; i < 5; i++) for (let j = 1; j < 4; j++) { const X = -8 + 3.2 * i, Z = -6 + 3 * j; for (let q = 1; q < 5; q++) k.box("lacquer", X + 0.17 + (2.86 * q) / 5, R.h - 0.006, Z + 1.5, 0.014, 0.006, 2.66, { tint: [0.62, 0.6, 0.55], lm: 2, bevel: 0, skip: "tew", noCast: true }); for (let q = 1; q < 5; q++) k.box("lacquer", X + 1.6, R.h - 0.006, Z + 0.17 + (2.66 * q) / 5, 2.86, 0.006, 0.014, { tint: [0.62, 0.6, 0.55], lm: 2, bevel: 0, skip: "tns", noCast: true }); } stain(k, 6.3, R.h, 1.4, 0.62, 0.5, hex("#e9e2d2"), 4);
+    wall(R, "back", [], L); wall(R, "left", [], L); wall(R, "right", [...side, bay], L); wall(R, "front", [inn, ...front], L); for (const q of side) windowIn(R, "right", q, { frame: BRONZE, panes: [2, 3], sill: 0.1, sillMat: "marble", sillTint: STONE }); for (const [i, q] of [...front, inn].entries()) leafShade(R, "front", q, { seed: 83 + i, open: 0.34, gaps: 0.9, out: 1.1 }); /* (the plaza's trees: `room-bank.jpg` has its floor in shade, with one broken field of sun) */ for (const q of front) windowIn(R, "front", q, { frame: BRONZE, panes: [2, 3], sill: 0.1, sillMat: "marble", sillTint: STONE });
+    floor(R, "pulido", { tint: [0.80, 0.76, 0.70] }); ceiling(R, { tint: hex("#f6f3ec"), lm: 8 }); coffers(R, 5, 4, { tint: hex("#f3efe6") }); /* (boards in the fields between the beams, their joints) */ for (let i = 0; i < 5; i++) for (let j = 1; j < 4; j++) { const X = -8 + 3.2 * i, Z = -6 + 3 * j; for (let q = 1; q < 5; q++) k.box("lacquer", X + 0.17 + (2.86 * q) / 5, R.h - 0.006, Z + 1.5, 0.014, 0.006, 2.66, { tint: [0.62, 0.6, 0.55], lm: 2, bevel: 0, skip: "tew", noCast: true }); for (let q = 1; q < 5; q++) k.box("lacquer", X + 1.6, R.h - 0.006, Z + 0.17 + (2.66 * q) / 5, 2.86, 0.006, 0.014, { tint: [0.62, 0.6, 0.55], lm: 2, bevel: 0, skip: "tns", noCast: true }); } stain(k, 6.3, R.h, 1.4, 0.62, 0.5, hex("#e9e2d2"), 4);
     // (the new ceiling hangs over the tellers and stops where the hall begins: one sees the old one above its rim)
     const Q = 4.32; panels(R, -8, -6, 8, -1.55, Q, { edge: "s", up: 0.29, tint: [0.76, 0.76, 0.735], lit: (i, j) => j === 5 && i % 2 === 0 || j === 2 && i % 3 === 0 && i !== 9, air: (i, j) => j === 4 && (i === 3 || i === 9), power: 15 }); for (const [x, z, c] of [[-4.2, -2.0, "smoke"], [4.2, -2.0, "smoke"], [-1.4, -3.5, "water"], [5.4, -3.5, "water"]] as [number, number, "smoke" | "water"][]) sensor(k, x, Q, z, c); camera(k, -2.2, Q, -1.9); camera(k, 6.6, Q, -1.9);
     const foot = (a: number, b: number) => { const n = Math.max(1, Math.round((b - a) / 1.2)), w = (b - a) / n; for (let i = 0; i < n; i++) k.box("marble", a + w * (i + 0.5), 0.1, 0.012, w - 0.005, 0.86, 0.022, { tint: mul(SLAB, 0.96 + ((i * 7) % 5) * 0.02), lm: 8, skip: "bn", off: [i * 0.73, i * 0.41] }); k.box("brushed", (a + b) / 2, 0.96, 0.014, b - a, 0.012, 0.028, { tint: STEEL, lm: 4, skip: "n" }); k.box("lacquer", (a + b) / 2, 0, 0.009, b - a, 0.1, 0.018, { tint: hex("#3b4247"), lm: 6, skip: "bn" }); };
