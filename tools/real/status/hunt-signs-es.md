@@ -39,6 +39,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Agreement.** The shelf at El Faro gave Pepitas “tostados al comal” and Garapiñados, Cajeta, Mentas and others “hecho en casa”. `rooms/botanas.ts` uses “al comal” and “receta casera”. Rechecked the actual combinations on the repainted packages.
 - **Punctuation.** Rebuilt the office notes “Impresora!!” and “ojo!” with both exclamation marks and the library motto without a comma separating subject from verb (`rooms/{linea,sproutly,biblioteca}.ts`). Checked ¡Impresora!, ¡Ojo! and Quien lee viaja sin maleta on the sheets. Wifi is the dog's name.
 - **Time notation.** Market and dance notices used 6 pm and 9 pm, the fridge had 8 pm! Rechecked the new 18, 21 and ¡20 h! and the missing stops in day and month abbreviations on the bank, library, ferry and Correos boards. `rooms/{bank,biblioteca,casa,market,police,post}.ts`, `town/{centre,west}.ts`.
+- **Repeating milestones.** `desert/things.ts:117` puts the same 47 every 500 m and the same 64/118 distances at many points. The ads cycle too. Marked the route as 47, retained destination names with arrows and removed the repeated 9 km and km 52 claims. Inspected the rendered Spanish sheet, including the small red-topped stone and both arrows.
 
 ## Inventory of the painted words
 
