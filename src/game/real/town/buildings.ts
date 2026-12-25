@@ -173,7 +173,10 @@ function cantina(k: Kit, b: Lot) {
 function shades(K: Kits) {
   for (const [id, how] of [["sophie", [1.35, 1.75, 1.85]], ["dan", [1.55, 1.4, 1.2]], ["house3", [1.5, 1.45, 1.4]], ["gas", [1.55, 1.66, 1.82]]] as [string, RGB][]) inShade(id === "gas" ? K.east : K.south, lot(id), how, id === "gas" ? [1.62, 1.68, 1.76] : undefined);
   // the pavement before the families' houses lies in their own shade
-  ground(K.south, "sun", -42, 44.35, 44, 3.5, { seed: 7, n: 1.12 }); ground(K.south, "sun", 22, 44.35, 13, 3.5, { seed: 7, n: 1.12 });
+  ground(K.south, "sun", -59, 44.35, 10, 3.5, { seed: 7, n: 1.12 }); ground(K.south, "sun", -27, 44.35, 14, 3.5, { seed: 7, n: 1.12 });
+  // (before Sofía's house the crown over the street lets much more through: bright spots all over the pavement and the road's shade, long streaks on her side wall; the slabs themselves are warm there, not blue)
+  ground(K.south, "path", -44, 44.4, 21, 3.4, { seed: 71, tint: [1.34, 1.22, 1.03], k: 0.85, y: 0.1575 }); ground(K.south, "sun", -44, 44.35, 20, 3.5, { seed: 23, n: 1.42, y: 0.159 }); ground(K.south, "sun", -53, 39.8, 12, 4.4, { y: ROAD_Y + 0.009, seed: 24, n: 1.34, k: 0.8 });
+  { const c = lot("sophie"), k = K.south; k.at(c.x + c.w / 2, 0.152, c.z + c.d / 2, Math.PI / 2, () => { spot(k, "sun", 0.7, 0.8, 9.4, 4.2, { seed: 27, n: 1.2, z: 0.012, k: 0.42 }); }); } ground(K.south, "sun", 22, 44.35, 13, 3.5, { seed: 7, n: 1.12 });
   // the avenue in the shade of the tall office: only as far as that shade reaches (it leans to the east), in strips
   for (const [z0, z1, n] of [[-14.8, -13.1, 1], [-12.9, -3.1, 8], [-2.9, -0.7, 2]]) for (let i = 0; i < n; i++) { const d = (z1 - z0) / n, z = z0 + d * i, x0 = 43.4 + (1 - z) * 1.33, x1 = 86; for (let x = x0; x < x1; x += 14) ground(K.centre, "sun", Math.min(x + 7, (x + x1) / 2), z + d / 2, Math.min(14, x1 - x), d, { y: Math.max(groundY(x + 5, z + 0.02), groundY(x + 5, z + d - 0.02)) + 0.009, seed: 9, n: 1.3 }); }
   ground(K.centre, "leaves", 49, -14.4, 18, 2.9, { seed: 6, n: 0.35 }); // (the pavement before the police station, west of that shade)
