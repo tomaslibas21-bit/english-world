@@ -26,7 +26,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room police | `room-police.jpg` | review-14 | 8.3 | 7 |  | the woman who writes bends low over the table; the patch of sun in the middle larger than on the photograph; the sergeant's shirt a lighter blue |
 | town station platform | `town-station.jpg` | town-4 | 8.4 | 7 | | the first pane mirrors a smeared street on phones; the bus an older one; the new light has to arrive |
 | town Las Palmas, south |  | town-4 | 8.3 | 9 |  | the blinds of reeds on two balconies are flat boards of straw; the trunk's rings are too even near by |
-| game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.2 | 4 | 02:07 | the camera stands nearer than on the photograph and cuts the machine's upper sign; the plastic edges are without chips |
+| game arcade, at the wheel | `arcade-wheel.jpg` | review-13, review-15 | 8.4 | 5 |  | his body hides part of the wheel; the shirt is bluer than on the photograph; on phones held upright only the glass and one hand are seen |
 | town pharmacy, clinic, side streets |  | town-4 | 8.3 | 11 |  | until a room's picture has come its windows show a lit shop with full shelves instead of grey; walls and pots stand in soft shade; nobody goes in or out at the doors; the last light has to arrive; on phones the rooms' pictures behind the glass are soft from near; still no photograph to compare with |
 | game lotería |  | review-13, review-15 | 8.2 | 7 |  | the caller's cloth is one even yellow; the players far behind sit quite still |
 | game cinema |  | review-13, review-15 | 8.4 | 8 | | grey hair still lies in locks from near; the wall above the stage is plain on phones |
@@ -51,7 +51,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
 | room station | `room-station.jpg` | review-14 | 8.3 | 6 |  | the rucksack in front is a smooth box; the green tiles show no single tiles from afar; the first strip of floor by the door lies in full sun |
-| room museum | `room-museum.jpg` | review-14 | 8.2 | 6 | 01:51 | the stela's carving is coarser than on the photograph; the case in front stands as a grey block; visitors a little stiff |
+| room museum | `room-museum.jpg` | review-14 | 8.4 | 7 |  | light blue shimmer on the floor by the stairs; the bowl is newer than on the photograph; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
 | town lotería tables | `town-loteria.jpg` | town-4 | 8.3 | 5 |  | seen at 1:55 with everybody there: canopy, slabs and spots of sun stand beside the photograph; nobody sits at the first (red) table's near side |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
