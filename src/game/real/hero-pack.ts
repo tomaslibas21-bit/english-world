@@ -1,6 +1,7 @@
 // Reads the main characters' packed files (tools/real/hero_pack.py): points as small steps from one to the next, faces as how
 // long ago each corner's point came in, low and high bytes apart, all of it gzipped.
 import type { FaceMap } from "./hero-skin";
+import { fetchFile } from "./line";
 type N3 = [number, number, number];
 export interface HeroInfo {
   /** what is where on the face (hero-skin.ts) */ face: FaceMap; bones: string[]; parents: number[]; joints: N3[]; morphs: Record<string, number>; parts: { jaw: N3 }; man: boolean; /** how high they stand on their soles (m) */ lift: number; hc: N3; belt: number; vpt: number; neck: N3; buttons?: number[][]; /** the lids' edges: points of the skin from the nose outwards */ rim?: Record<"l" | "r", { up: number[]; low: number[] }>;
@@ -11,7 +12,7 @@ const unzig = (v: number) => (v & 1 ? -((v + 1) >> 1) : v >> 1);
 export class HeroPack {
   private constructor(readonly info: HeroInfo, private b: ArrayBuffer, private at: number) {}
   static async load(url: string) {
-    const got = await fetch(url), r = url.endsWith(".json") ? new Response(Uint8Array.from(atob(((await got.json()) as { data: string }).data), (c) => c.charCodeAt(0))) : got, b = await new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), n = new DataView(b).getUint32(0, true);
+    const got = await fetchFile(url); if (!got.ok) throw new Error(url + " " + got.status); const r = url.endsWith(".json") ? new Response(Uint8Array.from(atob(((await got.json()) as { data: string }).data), (c) => c.charCodeAt(0))) : got, b = await new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), n = new DataView(b).getUint32(0, true);
     return new HeroPack(JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as HeroInfo, b, 4 + n);
   }
   has(name: string) { return name in this.info.arrays; }

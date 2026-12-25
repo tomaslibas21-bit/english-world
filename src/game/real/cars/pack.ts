@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { V3 } from "../kit";
 import { bits } from "../turns";
 import type { Seat } from "./types";
+import { fetchFile } from "../line";
 
 export interface CarInfo { driver: Seat; passenger: Seat; back: Seat[]; wheel: { at: V3; r: number; tilt: number; rim: number }; gas: V3; rest: V3; door: V3; mirror: V3; stands: { front: number; back: number; side: number; r: number }; size: V3; wheels: V3[]; hinge?: V3; roofed?: boolean; /** a stripe in the second colour: from and to (height), from and to (z) */ band?: [number, number, number, number]; /** where the wipers run (paint.ts) */ wipe?: [number, number, number, number]; /** a bus's folding doors: where each leaf hangs, how far it turns */ leaves?: { at: V3; turn: number }[] }
 /** One piece of a car: what is solid, what one sees through. */
@@ -82,7 +83,7 @@ function windowStrip(s: Sheet, chrome: number): Sheet | null {
 
 /** `kinds`: the materials' names as garage.ts counts them; `other`: how to get the car this one is made from (it stops at each `yield`: turns.ts) */
 export async function readCar(url: string, kinds: string[], other: (name: string) => Promise<CarShape>): Promise<CarShape> {
-  const file = async (o?: RequestInit) => { const got = await fetch(url, o); if (!got.ok) throw new Error(url); const b = await new Response(got.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); return new TextDecoder().decode(new Uint8Array(b, 4, 12)).startsWith(`{"form": ${FORM},`) ? b : null; };
+  const file = async (o?: RequestInit) => { const got = await fetchFile(url, o); if (!got.ok) throw new Error(url); const b = await new Response(got.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); return new TextDecoder().decode(new Uint8Array(b, 4, 12)).startsWith(`{"form": ${FORM},`) ? b : null; };
   const b = (await file()) ?? (await file({ cache: "reload" })); if (!b) throw new Error("written another way: " + url); // (one the browser has kept from before)
   const n0 = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n0))) as { name: string; base: string | null; step: number; bits: number; kinds: string[]; info: CarInfo; lods: [string, Piece, number, number][][]; at: Record<string, [number, number]> }, base = 4 + n0, to = J.kinds.map((k) => Math.max(0, kinds.indexOf(k)));
   const planes = (k: string) => { const [o, n] = J.at[k], a = new Uint8Array(b, base + o, n * 2), r = new Uint16Array(n); for (let i = 0; i < n; i++) r[i] = a[i] | (a[n + i] << 8); return r; }, bytes = (k: string) => new Uint8Array(b, base + J.at[k][0], J.at[k][1]);

@@ -2,6 +2,7 @@
 // with light of its own. The town's stage gives the sky, the sun and the shades (stage.ts); a small page of its own does
 // the same without the town (sample/west.ts).
 import * as THREE from "three";
+import { loadPicture } from "../thrift";
 import { Kit } from "../kit";
 import { materials, surfacesFor, type Look, type Tier } from "../materials";
 import type { Field } from "../person";
@@ -31,7 +32,7 @@ export interface Life { group: THREE.Group; /** what throws a shade near the lea
 export interface WestHost { renderer: THREE.WebGLRenderer; tier: Tier; /** where the files lie (".../real/") */ at: string; /** the town's look (surfaces, time) */ look: Look; own?: { sheet: Sheet; barks: Record<string, SurfaceTextures> }; light: ((p: Part) => string) | null; field: string | null; /** what mirrors in water and wet stone until a part looks round for itself */ sky: THREE.Texture | null; /** the sun's shadow camera needs a new picture */ sun: THREE.DirectionalLight }
 export interface West { group: THREE.Group; /** what throws a shade near the learner (stage.ts `moving`) */ shade: THREE.Group; kits: Record<Part, Kit>; plants: Plants; detail: Detail; view: View; field: Field | null; bright(x: number, z: number): number; update(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3): void; /** the learner in the cenote's water (swim.ts): true while they swim, then they are placed and posed here */ bathe(hero: Hero, dt: number, p: THREE.Vector3, heading: number, s: Stroke, cam: THREE.PerspectiveCamera, h: number): boolean; /** the camera while they swim */ film: Swim["film"]; /** its painted surfaces, and which of them a material has (for the light's making) */ surfaces: Record<string, SurfaceTextures>; surfaceOf(mat: string): string; /** what stands for its plants in the whole town's shade (Stage.wider) */ far(on: boolean): void; dispose(): void }
 
-const load = (url: string) => new Promise<THREE.Texture | null>((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
+const load = (url: string) => loadPicture(url).catch(() => null);
 /** Between two pieces of work: lets a picture through. */
 export const breathe = () => { const now = Date.now(), t = now - began; most = Math.max(most, t); all += t; if (import.meta.env.DEV) L.push(Math.round(t)); return new Promise<void>((ok) => setTimeout(() => { began = Date.now(); ok(); }, 0)); };
 let began = 0, most = 0, all = 0; const L: number[] = []; export const pieces = () => L;

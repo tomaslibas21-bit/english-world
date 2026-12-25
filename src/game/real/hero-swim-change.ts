@@ -41,7 +41,8 @@ export class Bather {
   private look: { kind: "in" | "out"; t: number; from: THREE.Vector3; at: THREE.Vector3 } | null = null; private was = { p: V(), q: new THREE.Quaternion(), fov: 50, held: false }; private a = V(); private b = V(); private down = [true, true];
   constructor(private T: BatherHost) { this.prints = new Prints(T.tier); this.drops = new Drops(T.tier, T.time, -99); T.group.add(this.prints.mesh, this.drops.mesh); T.hero.root.userData.spray = (p: THREE.Vector3, n: number, up: number, out: number) => this.drops.burst(p, n, up, out, 0.009, 0.14); if (import.meta.env.DEV) Object.assign(globalThis, { BATHER: this }); }
   /** near the water: get it ready */
-  call() { if (this.asked) return; this.asked = true; const T = this.T; void makeSwimmer(T.renderer, T.tier, T.hero, T.at, T.field).then(async (s) => { if (this.gone) return s.dispose(); T.hero.root.userData.swimwear = s; /* (who draws them in a water of their own makes these ready, too: west/swim.ts) */ await T.ready?.(s); if (this.gone) return s.dispose(); this.swimmer = s; }, (e) => { console.warn("swimwear", e); }); }
+  private retry = 0;
+  call() { if (this.asked || this.gone || performance.now() < this.retry) return; this.asked = true; const T = this.T; void makeSwimmer(T.renderer, T.tier, T.hero, T.at, T.field).then(async (s) => { if (this.gone) return s.dispose(); T.hero.root.userData.swimwear = s; /* (who draws them in a water of their own makes these ready, too: west/swim.ts) */ try { await T.ready?.(s); if (!this.gone) this.swimmer = s; } finally { if (!this.swimmer) { delete T.hero.root.userData.swimwear; s.dispose(); } } }).catch((e) => { if (!this.gone) { this.asked = false; this.retry = performance.now() + 15000; console.warn("swimwear", e); } }); }
   /** in swimwear, or about to be */
   get on() { return !!this.swimmer?.on; }
   /** they are out of sight: dry and dressed when they are seen again */

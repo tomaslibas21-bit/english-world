@@ -29,6 +29,7 @@ function post(p: Piece, least = 0.09): [number, number, number, number] | null {
 }
 type Post = [number, number, number, number];
 export interface Sight { posts: Post[]; slim: Post[]; t: Float32Array; from: Int32Array; list: Int32Array; x0: number; z0: number; w: number; h: number }
+const cell = (v: number, o: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - o) / G)));
 export class View {
   /** posts, columns and trunks: x, z, radius, height */
   readonly posts: [number, number, number, number][] = []; /** thinner ones, too: they matter only before a face in a talk */ private slim: [number, number, number, number][] = [];
@@ -43,10 +44,10 @@ export class View {
   /** All it has worked out, as plain numbers: the town's is made beside the page (town/shapes.ts) and sent there. */
   get sight(): Sight { const { posts, slim, t, from, list, x0, z0, w, h } = this; return { posts, slim, t, from, list, x0, z0, w, h }; }
   static of(s: Sight): View { return Object.assign(Object.create(View.prototype) as View, s, { n: 0, seen: new Int32Array(s.t.length / 9) }); }
-  private span(x0: number, x1: number, z0: number, z1: number) { const f = (v: number, o: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - o) / G))); return [f(x0, this.x0, this.w), f(x1, this.x0, this.w), f(z0, this.z0, this.h), f(z1, this.z0, this.h)]; }
+  private span(x0: number, x1: number, z0: number, z1: number) { return [cell(x0, this.x0, this.w), cell(x1, this.x0, this.w), cell(z0, this.z0, this.h), cell(z1, this.z0, this.h)]; }
   /** how far one gets from a towards b (0 to 1) */
   private hit(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
-    const { t, from, list, seen, w } = this, n = ++this.n, dx = bx - ax, dy = by - ay, dz = bz - az, [j0, j1, k0, k1] = this.span(Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz)); let best = 1;
+    const { t, from, list, seen, w } = this, n = ++this.n, dx = bx - ax, dy = by - ay, dz = bz - az, j0 = cell(Math.min(ax, bx), this.x0, w), j1 = cell(Math.max(ax, bx), this.x0, w), k0 = cell(Math.min(az, bz), this.z0, this.h), k1 = cell(Math.max(az, bz), this.z0, this.h); let best = 1;
     for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let q = from[k * w + j]; q < from[k * w + j + 1]; q++) {
       const i = list[q]; if (seen[i] === n) continue; seen[i] = n; const o = i * 9, ux = t[o + 3] - t[o], uy = t[o + 4] - t[o + 1], uz = t[o + 5] - t[o + 2], vx = t[o + 6] - t[o], vy = t[o + 7] - t[o + 1], vz = t[o + 8] - t[o + 2];
       const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, e = ux * px + uy * py + uz * pz; if (Math.abs(e) < 1e-9) continue; const sx = ax - t[o], sy = ay - t[o + 1], sz = az - t[o + 2], u = (sx * px + sy * py + sz * pz) / e; if (u < 0 || u > 1) continue;

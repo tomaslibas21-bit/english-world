@@ -2,6 +2,7 @@
 // near; the sun through the roof; water that mirrors it all; and whoever walks there, lit by the hall's own light. The
 // game's plan (src/game/cave/plan.ts) and its state decide everything: this only draws.
 import * as THREE from "three";
+import { halfSamples } from "../thrift";
 import { GATES, POOLS } from "../../cave/plan";
 import { installFilm } from "../light";
 import { thinner } from "../cast/ahead";
@@ -56,14 +57,15 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
       for (const [x, z, q, y] of shape.info.eyes) { const Y = y + 5.75, R = q * 1.6 + 0.4, X = x - 1.05, Z = z - 0.42; add([[X - R, Y, Z - R], [X + R, Y, Z - R], [X + R, Y, Z + R], [X - R, Y, Z + R]], [sky, sky, sky, sky]); }
       if (i === 0) { add([[-5, -3, 18.6], [5, -3, 18.6], [5, 0.0, 18.6], [-5, 0.0, 18.6]], [low, low, mid, mid]); add([[-5, 0, 18.6], [5, 0, 18.6], [5, 2.4, 18.6], [-5, 2.4, 18.6]], [mid, mid, sky, sky]); add([[12.7, -0.2, -5], [13.3, -0.2, -1], [13.3, 4.5, -1], [12.7, 4.5, -5]], [mid, mid, sky, sky]); }
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(K, 3)); const m = new THREE.Mesh(g, day); m.frustumCulled = false; m.name = "day"; group.add(m); }
-    const water = new Water(tier, S, POOLS.filter((p) => cellAt(p.x, p.z) === i), { x0: shape.info.lo[0], x1: shape.info.lo[0] + shape.info.size[0], z0: shape.info.lo[2], z1: shape.info.lo[2] + shape.info.size[2] }, room); group.add(water.group);
+    const water = new Water(pc ? halfSamples(r, 2) : 0, tier, S, POOLS.filter((p) => cellAt(p.x, p.z) === i), { x0: shape.info.lo[0], x1: shape.info.lo[0] + shape.info.size[0], z0: shape.info.lo[2], z1: shape.info.lo[2] + shape.info.size[2] }, room); group.add(water.group);
     const envRt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); env.value = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }).texture;
     return { i, room, group, parts, thin, sun, relics, water, small: [...(dress?.small ?? []), ...relics.small], env, envRt, tris: ix.count / 3 + (dress?.tris ?? 0), dispose() { shape.geo.dispose(); for (const m of thin) m.geometry.dispose(); mat.dispose(); light.dispose(); air.dispose(); envRt.dispose(); sun?.dispose(); water.dispose(); relics.dispose(); } };
   };
   const useSun = (c: Cell) => { const q = c.sun; S.uSunOn.value = q ? 1 : 0; if (q) { S.uSunMap.value = q.map.depthTexture!; S.uSunAt.value.copy(q.at); S.uSunY.value.copy(q.ys); } };
   /** a look round from the middle of the hall, for what is wet and shines */
   const lookRound = (c: Cell) => { const spots = [[4.5, 3.4, -17], [-15, 2.6, -64], [-6, 2.8, -97], [13, 2.8, -136], [6, 3.2, -169]][c.i], e = new THREE.CubeCamera(0.1, 120, c.envRt), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; e.position.set(spots[0], spots[1], spots[2]); const vis = cells.map((q) => q?.group.visible), ev = S.uEV.value; S.uEV.value = 1; cells.forEach((q) => q && (q.group.visible = q === c)); c.group.visible = true; const w = c.water.group.visible; c.water.group.visible = false; useSun(c); if (c.sun) c.sun.group.visible = false; scene.add(e); e.update(r, scene); scene.remove(e); if (c.sun) c.sun.group.visible = true; c.water.group.visible = w; cells.forEach((q, i) => q && (q.group.visible = vis[i] ?? true)); r.toneMapping = tone; S.uEV.value = ev; c.env.value = c.envRt.texture; };
-  const need = (i: number): Promise<void> => (wait[i] ??= (async () => { const shape = await loadShape(`${base}grotto-${i}${s}.bin`), [light, air] = await Promise.all([picture(`${base}grotto-light-${i}${s}.webp`), loadRoom(`${base}grotto-room-${i}.webp`, shape.info.room)]); if (gone) return; const c = make(i, shape, light, air); cells[i] = c; scene.add(c.group); lookRound(c); })().catch((e) => { wait[i] = null; console.warn("grotto", i, e); }));
+  const retry: number[] = [];
+  const need = (i: number): Promise<void> => gone || performance.now() < retry[i] ? Promise.resolve() : (wait[i] ??= (async () => { const shape = await loadShape(`${base}grotto-${i}${s}.bin`), [light, air] = await Promise.all([picture(`${base}grotto-light-${i}${s}.webp`), loadRoom(`${base}grotto-room-${i}.webp`, shape.info.room)]); if (gone) { shape.geo.dispose(); light.dispose(); air.dispose(); return; } const c = make(i, shape, light, air); cells[i] = c; scene.add(c.group); lookRound(c); })().catch((e) => { retry[i] = performance.now() + 15000; wait[i] = null; console.warn("grotto", i, e); }));
   const eyes = { ev: 0 }, seen = new THREE.Frustum(), PV = new THREE.Matrix4(), gate = new THREE.Sphere(), aim = new THREE.Vector3();
   const spare: ((on: boolean) => void)[] = []; let here = -1, around: THREE.Texture | null = null;
   return {

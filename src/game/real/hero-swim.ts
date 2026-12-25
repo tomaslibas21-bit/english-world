@@ -4,6 +4,7 @@
 // wet hair (surf/wet-hair.ts), and water on all of it: a film that shines, beads, dark cloth. Nothing in hero.ts knows of it.
 import { dryOf } from "./sea/wet";
 import * as THREE from "three";
+import { loadPicture } from "./thrift";
 import { drawList } from "./cast/coarse";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "./materials";
 import type { Hero } from "./hero";
@@ -60,7 +61,7 @@ function wetSkin(m: THREE.MeshStandardMaterial, soak: Soak, eye: number, tie?: n
 export interface Swimmer { readonly hero: Hero; /** in swimwear now */ readonly on: boolean; wear(on: boolean): void; /** how wet they are (see `WATER`) */ soak: Soak; /** hair that has been under water */ drenched: boolean; /** the shapes that are only there in swimwear (their materials go into sea/wet.ts, too) */ readonly parts: THREE.Mesh[]; /** the cloth moves in water: how much (0 to 1) */ flow: { value: number }; /** how far off the camera is, once a picture */ near(px: number): void; /** the water's height where they are (hair streams back in it) */ water: number; tris: number; dispose(): void }
 
 export async function makeSwimmer(renderer: THREE.WebGLRenderer, tier: Tier, hero: Hero, at: string, field?: Field): Promise<Swimmer> {
-  const pc = tier === "pc", who = hero.who, man = who === "man", C = SWIM[who], pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(still(t)); }, undefined, no));
+  const pc = tier === "pc", who = hero.who, man = who === "man", C = SWIM[who], pic = (url: string, srgb: boolean) => loadPicture(url).then((t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return still(t); });
   const [pack, own, map, relief] = await Promise.all([HeroPack.load(`${at}swim-${who}.bin`), HeroPack.load(`${at}hero-${who}.bin`), pic(`${at}swim-${who}-skin.webp`, true), pic(`${at}swim-${who}-skin-h.webp`, false)]); await breath();
   const face = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh, street = hero.root.getObjectByName("hero-clothes") as THREE.SkinnedMesh, skeleton = face.skeleton, I = own.info, k = I.bones.length, B = (n: string) => I.bones.indexOf(n), EY = I.eye.l.c[1], lift = I.lift, soak: Soak = { value: new THREE.Vector4(0, -9, 0, 0) }, flow = { value: 0 }, uT = { value: 0 }, px = { value: 0.001 }, L: PersonLook = { tier, own: hero.own, px, clear: pc ? 0.02 : 0.034, field, ao: true }, B1: PersonLook = { ...L, ao: false }, meshes: THREE.SkinnedMesh[] = [];
   const clouds = (m: THREE.Material) => { const f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, rr) => { f.call(m, sh, rr); Object.assign(sh.uniforms, { uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k }); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + CLOUD_GLSL).replace("gOwn = ownShade();", "gOwn = ownShade() * cloudSun(vWp.xz);").replace("ownShade0(){ return 1.; }", "ownShade0(){ return cloudSun(vWp.xz); }") /* (hair) */; }; m.customProgramCacheKey = () => key.call(m) + ":clouds"; (m as unknown as { shaded: boolean }).shaded = true; return m; };

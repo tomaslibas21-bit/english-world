@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { VertexGrid } from "./hero-near";
 import { PACE } from "./pace";
-import { pictureOnce, sheetOnce } from "./thrift";
+import { loadPicture, pictureOnce, sheetOnce } from "./thrift";
 import { lighter } from "./cast/ahead";
 import { drawList } from "./cast/coarse";
 import { still } from "./squeeze";
@@ -63,7 +63,7 @@ export interface HeroAssets { shape: string; skin: string; relief: string; /** t
 export const facePic = (A: HeroAssets, pc: boolean) => (A.face ?? A.skin.replace("-skin.", "-face.")).replace(/\.webp$/, pc ? ".webp" : "-s.webp");
 /** `ground`: the ground's height at any place in the world (without it: flat, where the root stands); `air`: off the ground, see hero-move.ts. */
 export interface Hero { /** somebody else has a say in how they move (cars/riders.ts): called when a moment's pose is ready, before it goes to the bones */ over: ((dt: number, m: Mover) => void) | null; /** the wind of driving in their own room (m/s), for hair and clothes */ wind: THREE.Vector3 | null; ground: Height | null; air: Air | null; /** in a conversation (they listen while they don't speak) */ chat: boolean; /** see hero-move.ts: sit, stool, cup, phone, call, wave, give, cross, pocket, hip, hair, watch */ pose: Pose | null; /** the seat's height for sit and stool (m) */ seat: number; /** the inside of the right hand: x out of the palm, y up along whatever it closes round, z along the fingers; for things of your own (then set `things` to false) */ grip: THREE.Group; /** what comes with each pose (a cup, a passport ...), to be shown elsewhere as well (talkacts.ts) */ held: Partial<Record<Pose, THREE.Object3D>>; /** a cup, a phone, a banknote come with their poses */ things: boolean; /** what the pose holds has just been handed over */ empty: boolean; move: Mover; /** a soft lamp on them while they are filmed (cast/lamp.ts); off: `fill` 1 */ lamp: Lamp; root: THREE.Group; who: Who; own: OwnShadow; tris: number; height: number; speed: number; head: THREE.Vector3; step: number; look: THREE.Vector3 | null; phase: number; say(s: Speech | null, clock?: () => number): void; /** `v`: how fast over the ground (m/s), `turn`: rad/s, `heading` as the root's */ update(dt: number, v: number, turn: number, cam: THREE.PerspectiveCamera, h: number): void; shadow(r: THREE.WebGLRenderer): void; dispose(): void }
-const pic = (url: string, srgb: boolean) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(pictureOnce(still(t))); }, undefined, no));
+const pic = (url: string, srgb: boolean) => loadPicture(url).then((t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return pictureOnce(still(t)); });
 /** Where cloth turns away from the sun its own shade begins only when the light on it is nearly gone, and softly: the shade's picture is coarser than the folds and would end in hard scallops there. */
 function softTurn(sh: { fragmentShader: string }) {
   const L = [["float ownShade(){", "float gBias = .0004;\n float ownShade(){"], ["vOwn.z - .0004)", "vOwn.z - gBias)"], ["gOwn = ownShade() * cloudSun(vWp.xz);", "float turn_ = 1.;\n#if NUM_DIR_LIGHTS > 0\n { float ns = dot(nonPerturbedNormal, directionalLights[0].direction); gBias = .0004 + .0024 * smoothstep(.50, .06, ns); turn_ = smoothstep(-.02, .30, ns); }\n#endif\n gOwn = ownShade() * cloudSun(vWp.xz) * turn_;"]], lost = L.filter(([x]) => sh.fragmentShader.split(x).length !== 2).map(([x]) => x);
@@ -246,7 +246,7 @@ export async function makeHero(renderer: THREE.WebGLRenderer, tier: Tier, who: W
       long?.update(dt, self.wind ? { room: root.matrixWorld, wind: self.wind } : null); dot = px.value * cam.getWorldPosition(v3).distanceTo(self.head); less();
     },
     shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); const off = root.children.filter((o) => o.visible && (o.name === "hero-brows" || o.name === "hero-fine" || ((man || !pc) && o.name === "hero-hairs"))); off.forEach((o) => (o.visible = false)); shade(() => own.draw(rr, root, v3.set(0, 1.0, 0).applyMatrix4(root.matrixWorld))); off.forEach((o) => (o.visible = true)); },
-    dispose() { long?.dispose(); own.dispose(); tile?.dispose(); folds.dispose(); skin.dispose(); rel.dispose(); sheets.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
+    dispose() { long?.dispose(); skeleton.dispose(); own.dispose(); tile?.dispose(); folds.dispose(); skin.dispose(); rel.dispose(); sheets.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
   };
   /* (how the face moves is in its shape now: the lists it was worked out from go) */ for (const l of [body.m, body.mn, mo.d]) l.length = 0;
   return self;

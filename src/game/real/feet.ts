@@ -41,7 +41,7 @@ class LifeHop extends Hop {
   override update(dt: number, ground = 0, continuous = false) {
     if (!this.life()) { this.ready = this.again = 0; return super.update(dt, ground, continuous); }
     if (this.rise) { const r = this.rise; this.squash = 0; this.y = this.low + rising(r).y; if (r.t < r.T) return 0; this.rise = null; this.air = false; this.y = ground > this.y - 0.2 && ground < this.y + 0.2 ? ground : this.y; this.ground = this.y; return r.kind ? 0.12 : 0.2; }
-    const was = this.ground; let landed = 0; this.ground = ground; this.again = Math.max(0, this.again - dt); this.squash = 0; if (this.ready > 0 && (this.ready -= dt) <= 0) { this.ready = 0; this.air = true; this.vy = this.leap(); }
+    const was = this.ground; let landed = 0; this.ground = ground; this.again = Math.max(0, this.again - dt); this.squash = 0; if (this.ready > 0 && (this.ready -= dt) <= 0) { dt = -this.ready; this.ready = 0; this.air = true; this.vy = this.leap(); }
     if (!this.air) { if (!continuous && ground < Math.min(this.y, was) - STEP - 0.02) { this.air = true; this.vy = 0; } else this.y = ground > this.y ? Math.min(ground, this.y + Math.max(0.6 * dt, (ground - this.y) * Math.min(1, dt * 18))) : Math.max(ground, this.y - Math.max(4 * dt, (this.y - ground) * Math.min(1, dt * 30))); }
     if (this.air) { this.y += this.vy * dt - 0.5 * PULL * dt * dt; this.vy -= PULL * dt; if (this.y <= ground && this.vy < 0.4) { landed = Math.max(0.05, Math.min(1, -this.vy / 4.4)); this.y = ground; this.vy = 0; this.air = false; if (this.again > 0) { this.again = 0; this.ready = 0.07; } } }
     return landed;

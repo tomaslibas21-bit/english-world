@@ -37,10 +37,10 @@ export const afterwards = (f: () => void) => { if (looking) later.push(f); else 
 /** `eye.update`, one side of its cube after the other, so that it can be done bit by bit (turns.ts): at each pause the renderer is as it was. `shade`: with the sun's shade or without it (left out: as it is just now). */
 export function* lookRound(r: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.CubeCamera, shade?: boolean): Generator<void, void> {
   const own = eye as THREE.CubeCamera & { coordinateSystem: number; updateCoordinateSystem(): void }, rt = eye.renderTarget, T = rt.texture, small = T.generateMipmaps; if (!eye.parent) eye.updateMatrixWorld(); if (own.coordinateSystem !== r.coordinateSystem) { own.coordinateSystem = r.coordinateSystem; own.updateCoordinateSystem(); }
-  for (const [i, side] of [...eye.children].entries()) {
+  try { for (const [i, side] of [...eye.children].entries()) {
     if (i) yield; looking = true; const t = r.getRenderTarget(), tone = r.toneMapping, { enabled, type } = r.shadowMap; T.generateMipmaps = small && i === 5; /* (its smaller copies are made of all six) */ r.toneMapping = THREE.NoToneMapping; if (shade !== undefined) r.shadowMap.enabled = shade; if (shade) r.shadowMap.type = THREE.PCFShadowMap;
     try { r.setRenderTarget(rt, i); r.render(scene, side as THREE.Camera); } finally { r.setRenderTarget(t); r.toneMapping = tone; Object.assign(r.shadowMap, { enabled, type }); T.generateMipmaps = small; looking = false; }
-  } for (const f of later.splice(0)) f(); (T as THREE.Texture & { needsPMREMUpdate: boolean }).needsPMREMUpdate = true;
+  } } finally { for (const f of later.splice(0)) f(); } (T as THREE.Texture & { needsPMREMUpdate: boolean }).needsPMREMUpdate = true;
 }
 /** Fills the cube of `eye` with what is in `scene`. `leave`: is this thing in it as it is (its own drawing)? Whatever is neither plain nor left is left out. `sun`: 1 where the town's far shade knows about it. */
 export function glance(...how: Parameters<typeof glancing>) { atOnce(glancing(...how)); }

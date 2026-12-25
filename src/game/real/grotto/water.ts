@@ -7,8 +7,8 @@ import { NOISE3, OUT_GLSL, SUN_DIR, WATER, lightGlsl, type Shared } from "./shad
 export interface PoolAt { x: number; z: number; rx: number; rz: number; calm?: number }
 export class Water {
   readonly group = new THREE.Group(); private rt: THREE.WebGLRenderTarget; private cam = new THREE.PerspectiveCamera(); private M = { value: new THREE.Matrix4() }; private frustum = new THREE.Frustum(); private pools: { ball: THREE.Sphere }[] = [];
-  constructor(private tier: Tier, private S: Shared, pools: PoolAt[], box: { x0: number; x1: number; z0: number; z1: number }, room: Record<string, THREE.IUniform>) {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier === "pc" ? 2 : 0 }); this.rt.texture.generateMipmaps = true; this.rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  constructor(samples: number, private tier: Tier, private S: Shared, pools: PoolAt[], box: { x0: number; x1: number; z0: number; z1: number }, room: Record<string, THREE.IUniform>) {
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples }); this.rt.texture.generateMipmaps = true; this.rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
     // (one sheet under the whole cell: wherever the floor dips below it there is water, the pools as well as the puddles)
     for (const p of pools) this.pools.push({ ball: new THREE.Sphere(new THREE.Vector3(p.x, WATER, p.z), Math.max(p.rx, p.rz) * 1.1) }); const { x0, x1, z0, z1 } = box, pos = [x0, WATER, z1, x1, WATER, z1, x1, WATER, z0, x0, WATER, z0], idx = [0, 1, 2, 0, 2, 3];
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const pc = tier === "pc";

@@ -3,6 +3,7 @@
 // shoulder at you when it is your turn. Each change of speaker is a cut. While you drive he is there too, seen through the
 // back window; the camera is then the chase's.
 import * as THREE from "three";
+import { halfSamples } from "../thrift";
 import { audio } from "../../audio";
 import { useStore } from "../../../state/store";
 import { useTaxi } from "../../taxi/store";
@@ -26,7 +27,7 @@ export class TaxiTalk {
   constructor(private r: THREE.WebGLRenderer, private world: THREE.Scene, private rigo: Rigo, private folk: Folk | null, private G: DriveSource, pc: boolean, private hero: Hero | null = null) {
     this.fine = pc;
     inCabin(rigo.root);
-    this.rt = new THREE.WebGLRenderTarget(pc ? 640 : 320, pc ? 194 : 97, { type: THREE.HalfFloatType, samples: pc ? 4 : 0 }); this.glass = new THREE.Mesh(rounded(0.204, 0.052, 0.018), new THREE.MeshBasicMaterial({ map: this.rt.texture, color: new THREE.Color(0.86, 0.88, 0.88) })); const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(oval(0.217, 0.065, 0.024), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3, curveSegments: 10 }), new THREE.MeshStandardMaterial({ color: "#141416", roughness: 0.5 })); rim.position.z = -0.0195; this.glass.add(rim); this.glass.visible = false; this.glass.name = "real-mirror"; this.rt.texture.wrapS = THREE.RepeatWrapping; this.rt.texture.repeat.x = -1; this.rt.texture.offset.x = 1;
+    this.rt = new THREE.WebGLRenderTarget(pc ? 640 : 320, pc ? 194 : 97, { type: THREE.HalfFloatType, samples: pc ? halfSamples(r, 4) : 0 }); this.glass = new THREE.Mesh(rounded(0.204, 0.052, 0.018), new THREE.MeshBasicMaterial({ map: this.rt.texture, color: new THREE.Color(0.86, 0.88, 0.88) })); const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(oval(0.217, 0.065, 0.024), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3, curveSegments: 10 }), new THREE.MeshStandardMaterial({ color: "#141416", roughness: 0.5 })); rim.position.z = -0.0195; this.glass.add(rim); this.glass.visible = false; this.glass.name = "real-mirror"; this.rt.texture.wrapS = THREE.RepeatWrapping; this.rt.texture.repeat.x = -1; this.rt.texture.offset.x = 1;
   }
   /** he is in the car just now */
   get on(): boolean { return !!this.G.taxi?.active && !!this.G.taxi["passenger"]; }
