@@ -4077,6 +4077,8 @@ export class Game implements GameApi {
   /** Pictures of the town over everything until `until` is done (a minute at most). */
   private coverLook: (until: Promise<unknown>) => void = () => {};
   private async startCinematic() {
+    // Vite must see the build switch here to leave the trial imports out of a regular build.
+    if (import.meta.env.PROD && import.meta.env.VITE_WORLD_STYLES !== "1") return;
     this.lookWaits = true;
     const { Veil } = await import("./real/veil");
     if (this.disposed) return;

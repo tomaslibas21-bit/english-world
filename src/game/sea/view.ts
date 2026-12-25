@@ -164,7 +164,8 @@ export class SeaView {
     this.sparks.frustumCulled = false;
     this.giveBoatBack = borrow(ride.mesh, this.scene);
     this.givePlayerBack = borrow(rider, this.scene);
-    if (IS_CINEMATIC) this.filming = import("../real/sea/run").then((m) => { this.film = m.seaFilm(this); }, (e) => console.warn("cinematic sea", e));
+    // Keep the build switch beside the import so Vite can leave the trial files out.
+    if (IS_CINEMATIC && (import.meta.env.DEV || import.meta.env.VITE_WORLD_STYLES === "1")) this.filming = import("../real/sea/run").then((m) => { this.film = m.seaFilm(this); }, (e) => console.warn("cinematic sea", e));
   }
 
   loadPaintedSky() { this.backdrop.loadPaintedSky(); }

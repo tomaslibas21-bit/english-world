@@ -1,4 +1,5 @@
 import { isPhoneDevice } from "../game/quality";
+import { STYLES_ENABLED } from "../game/worldStyles";
 // UI state shared between the React overlay and the game.
 import { create } from "zustand";
 import { PassingLine, readingHold } from "../game/life/passingLine";
@@ -55,7 +56,7 @@ export type PlayMode = "town" | "light";
 
 /** The private page with the new look alone (tools/real/briefs/page.md) is built with VITE_DEFAULT_STYLE=cinematic: whoever has
  *  chosen nothing starts in that look, on phones in the 3D town too. Without the variable: the original look. */
-const DEFAULT_STYLE = import.meta.env?.VITE_DEFAULT_STYLE as WorldStyle | undefined;
+const DEFAULT_STYLE = STYLES_ENABLED ? import.meta.env?.VITE_DEFAULT_STYLE as WorldStyle | undefined : undefined;
 
 /** Phones (a touch screen and a narrow one) start in the light mode, other devices in the 3D town. */
 function defaultPlayMode(): PlayMode {
