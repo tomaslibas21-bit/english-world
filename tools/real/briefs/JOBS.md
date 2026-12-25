@@ -121,7 +121,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Gym: jumping jacks and squats from recorded people | `review-29.md` B | done, 25 Dec 4:54 (Movement 8: `status/movement-8.md` 16 and 17) |
 | Small games 8: billiards: the camera shows the shot, getting up from the cloth, walking round | `review-30.md` A | done, 25 Dec 5:08 (films without `--as`: with it the panels' place and the picture have different units) |
 | Small games 9: barista: the camera goes to the cup, coffee and milk that never jump back | `review-30.md` B | taken, 25 Dec 04:59 (the rounds' chat of the second start) |
-| Small games 10: karaoke: the camera comes nearer, a second gesture | `review-30.md` C | taken, 25 Dec 5:13 (first chat) |
+| Small games 10: karaoke: the camera comes nearer, a second gesture | `review-30.md` C | done, 25 Dec 5:16 (a third gesture, the hand on the heart; the blurred guest stands behind the words' card in the game, so he was left) |
 | Small games 11: surfing: paddle strokes, the step off the board, turns led by the shoulders | `review-30.md` D | done, 25 Dec 5:12 (strokes were there: they follow the learner's own, the film's player made none; the board drifts clear, a wider view as they get off; turns looked at and left) |
 | Small games 12: gym: feet that stay between two squats, hands clear of the shorts | `review-30.md` E | free |
 | Rounds by the photographs, the worst place first (ALWAYS FREE: leave this line as it is, write yourself into `places.md`) | `rounds.md` | free |
