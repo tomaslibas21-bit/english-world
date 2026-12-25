@@ -31,7 +31,9 @@ const PEAK = 0.56;
 const OUT = 5.4;
 
 export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
-  const r = T.renderer, pc = T.tier === "pc", base = T.at, [hero, coach] = await Promise.all([makeSurfer(r, T.tier, T.woman ? "woman" : "man", base, T.field), makeSurfer(r, T.tier, "coach", base, T.field)]);
+  const r = T.renderer, pc = T.tier === "pc", base = T.at;
+  const pair = [makeSurfer(r, T.tier, T.woman ? "woman" : "man", base, T.field), makeSurfer(r, T.tier, "coach", base, T.field)];
+  const [hero, coach] = await Promise.all(pair).catch((e) => { for (const p of pair) void p.then((s) => s.dispose(), () => {}); throw e; });
   const group = new THREE.Group(); group.name = "surf-lesson"; group.visible = false; T.group.add(group);
   // ---- what the water mirrors: a look round from the lane, once
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), sky = { value: cube.texture as THREE.Texture | null }; let looked = false;

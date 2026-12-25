@@ -131,7 +131,7 @@ function post(k:Kit,i:number) {
 }
 
 function strings(k:Kit) {
-  for(const [x,z,y] of [[12,-18,4.4],[48,-18,4.4],[10,-44,4.4],[30,-16,4.6],[30,-47,4.6]]) {
+  for(const [x,z,y] of [[12,-18,4.4],[48.24,-18,4.4],[10,-44,4.4],[30,-16,4.6],[30,-47,4.6]]) {
     const dx=x-X,dz=z-Z, scale=1.3*c/Math.max(Math.abs(dx),Math.abs(dz),(Math.abs(dx)+Math.abs(dz))/Math.SQRT2);
     const a:V3=[X+scale*dx,6.958,Z+scale*dz];
     k.tube("wood",[[x,WALK_Y,z],[x,y+.12,z]],.051,8,{rot:true,lm:2,tint:hex("#7b6349")});

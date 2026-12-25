@@ -138,9 +138,9 @@ export function sprigs(r: THREE.WebGLRenderer, cell: number, own: Partial<Record
         // side veins leave the midrib and curve to the tip
         float side = v * (k == 5 ? 7. : k == 6 ? 34. : 8.5) - a * (k == 6 ? .5 : 1.5) * (1. - .35 * a), sv = fract(side) - .5, vein = 0., rel = 0.;
         if (k == 0 || k == 4 || k == 5 || k == 6) {
-          float mid = ln(u, .035 * (1.25 - v)); vein = max(mid, ln(sv, k == 6 ? .05 : .035) * (1. - .55 * a) * .62); rel = sin(sv * 6.283) * (k == 6 ? .1 : .2) * (1. - v * .5) + sign(u) * smoothstep(.16, .0, a) * .35;
+          float mid = ln(u, .035 * (1.25 - v)); vein = max(mid, ln(sv, k == 6 ? .05 : .035) * (1. - .55 * a) * .62); rel = sin(sv * 6.283) * (k == 6 ? .1 : .2) * (1. - v * .5) + sign(u) * smoothstep(-.16,0.,-a) * .35;
           c *= .82 + .3 * nz + .12 * f2; c = mix(c, c * vec3(1.25, 1.12, .8), smoothstep(.6, 1., a) * .4);
-          if (k == 4) { float spot = smoothstep(.55, .7, vn(vec2(u * 3. + id * 9., v * 16.)) + .22 * (1. - a) - .1), y = max(vein, max(spot, smoothstep(.32, .12, a) * .9)); c = mix(c, vB, clamp(y, 0., 1.) * .9); }
+          if (k == 4) { float spot = smoothstep(.55, .7, vn(vec2(u * 3. + id * 9., v * 16.)) + .22 * (1. - a) - .1), y = max(vein, max(spot, smoothstep(-.32,-.12,-a)*.9)); c = mix(c, vB, clamp(y, 0., 1.) * .9); }
           else c = mix(c, vB, vein * .62);
           float br = smoothstep(.72, .9, vn(vP.xy * 11. + id * 90.) + .18 * a); c = mix(c, vec3(.2, .13, .05), br * step(.93, fract(id * 17.)) * .8);
           if (k == 5) { float w = fract(side); if (a > .3 + .1 * sin(id * 9. + floor(side)) && v > .14 && w > .36 && w < .64 + a * .1 && a < 1.01) discard; vec2 q = vec2((a - .19) / .055, (w - .5) / .2); if (dot(q, q) < 1. && v > .2 && v < .9) discard; }

@@ -13,19 +13,20 @@ import { dressWindows } from "@/game/real/town/panes";
 import { POINTS, ripples } from "@/game/real/town/ripples";
 import { distantTrim } from "../maple/s8-distance";
 
-/** One mesh to be: a material, a part of town, a square of `CELL` metres. */
+/** One mesh for a material in one part of town, split into squares for the camera. */
 export interface Lump { z: Zone; name: string; /** its material's name */ mat: string; /** name, numbers, how many a point, 0 to 1, half as long (16 bits) */ at: [string, THREE.TypedArray, number, boolean, boolean][]; x: THREE.TypedArray; lists?: [number, number][]; range: [number, number]; /** how large it is: middle and radius */ ball: [number, number, number, number]; cast: boolean; fine: boolean; sq: Squares | null }
 export interface Town { lumps: Lump[]; /** what the camera must not go through */ sight: Sight; /** where things stand on the ground, eight numbers each (touch.ts) */ stands: Float64Array; /** what the houses have written down for others */ lists: Written; stat: Record<string, unknown>; /** the pieces themselves, for the tools that work out the light (only on the page) */ kits?: Kits }
-const CELL = 48;
 
 /** `thrift`: as the game draws it (thrift.ts): short numbers, simpler lists for far away. */
 export function townShapes(tier: Tier, thrift: boolean): Town {
   const K = buildTown(), all = Object.values(K), phone = tier === "phone", view = new View(all), stands = touches(all.flatMap((k) => k.pieces), groundY).filter((t) => t[0] > -112), stat: Record<string, unknown> = {}, lumps: Lump[] = [];
   const packed = ZONES.map((z) => K[z].pack(2048)); openWest(K); openFar(K); const g = new THREE.Group(), plain = new Map<string, THREE.Material>(), mat = (n: string) => { let m = plain.get(n); if (!m) plain.set(n, (m = new THREE.MeshBasicMaterial({ name: n }))); return m; }, of = new Map<THREE.Object3D, Zone>();
   // Pack the full surfaces first so that simplifying curves on phones retains their light.
+  // Draw a district together to save calls. The small squares inside it let us
+  // skip the far side of a block without losing the nearest shop.
   ZONES.forEach((z, i) => {
     const lean = phone && (z === "east" || z === "south");
-    const q = K[z].build(mat, 2048, CELL, phone, lean, thrift, true);
+    const q = K[z].build(mat, 2048, 0, phone, lean, true, true, true);
     // At the cab rank a single view takes in the pumps, the rental fleet
     // and most of Main Street. Switch to the two existing sketches sooner.
     if (phone) for (const mesh of q.children) {

@@ -51,7 +51,7 @@ export class Drive {
   private come: Promise<THREE.Object3D[]> | null = null;
   /** the cars come in, and what their wheels do to the world (nobody sees them before the street: on the first flight they can wait) */
   cars() {
-    if (this.come) return this.come; const { G, stage } = this; return (this.come = this.garage().then((g) => { if (this.gone) { g.dispose(); return []; } this.fleet = new Fleet(g, G, stage); this.fleet.crowd = this.crowd; this.effects = new Effects(stage, this.fleet); stage.group.add(this.fleet.group, this.effects.group); return [this.fleet.group, this.effects.group]; }, (e) => { console.warn("cars", e); return []; }));
+    if (this.come) return this.come; const { G, stage } = this; return (this.come = this.garage().then((g) => { if (this.gone) return []; this.fleet = new Fleet(g, G, stage); this.fleet.crowd = this.crowd; this.effects = new Effects(stage, this.fleet); stage.group.add(this.fleet.group, this.effects.group); return [this.fleet.group, this.effects.group]; }).catch((e) => { console.warn("cars", e); return []; }));
   }
   /** the townspeople are there: the game's passers-by, the owners and whoever drives about are made of them */
   folk(f: Folk, riders: Crowd) { this.f = f; this.talk = new TaxiTalk(this.renderer, this.world, this.rigo, f, this.G, this.stage.tier === "pc", this.hero); this.walkers = new Walkers(f, this.G.ambient, this.G.rides.host.people()); this.owners = makeOwners(f); this.crowd = riders; if (this.fleet) this.fleet.crowd = this.crowd; }

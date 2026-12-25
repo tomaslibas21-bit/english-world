@@ -19,12 +19,12 @@ export function trickle(gap: number) {
 /** Begins (once): the list of the computer's or the phone's look in `at`; `smooth`: the game's own canvas has smoothed edges. */
 export function prewarm(at: string, phone: boolean, smooth: boolean) {
   if (begun) return; begun = true; const job: Job = { url: new URL(`${at}shaders${phone ? "-s" : ""}.bin`, location.href).href, many: 8, smooth };
-  const say: Say = { over: false, quiet: false, one: null }; let w: Worker | null = null, calm = 0; const told = (r: [number, number] | null) => { stop(); hold = () => {}; ask = null; w?.terminate(); w = null; if (r) note(r); }, note = (r: number[]) => { (window as unknown as { __prewarmed?: number[] }).__prewarmed = r; }; /* (for tools/real/shaders.mjs) */
+  const say: Say = { over: false, quiet: false, one: null }; let w: Worker | null = null, calm = 0; const told = (r: [number, number] | null) => { if (say.over) return; stop(); hold = () => {}; ask = null; w?.terminate(); w = null; if (r) note(r); }, note = (r: number[]) => { (window as unknown as { __prewarmed?: number[] }).__prewarmed = r; }; /* (for tools/real/shaders.mjs) */
   const another = (made: number, of: number) => { note([made, of]); if (say.one !== null) { say.one = 0; open = false; last = performance.now(); } }, here = () => { void import("./make").then((m) => (say.over ? null : m.make(document.createElement("canvas"), job, say, another))).then(told, () => told(null)); }, tell = () => w?.postMessage({ ...say });
   const wait = () => { clearTimeout(calm); calm = window.setTimeout(() => { say.quiet = false; tell(); }, 320); if (!say.quiet) { say.quiet = true; tell(); } }, used = ["keydown", "pointerdown", "input", "touchmove", "scroll", "wheel"] as const, stop = () => { clearTimeout(calm); for (const e of used) document.removeEventListener(e, wait, true); }; for (const e of used) document.addEventListener(e, wait, { capture: true, passive: true });
   try { // (where a worker has no canvas to draw on, the same on the page)
     w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }); w.onmessage = (e: MessageEvent<[number, number] | { made: number; of: number } | null>) => { const r = e.data; if (r && "made" in r) another(r.made, r.of); else if (r || say.over) told(r); else { w?.terminate(); w = null; here(); } }; w.onerror = () => { w?.terminate(); w = null; if (!say.over) here(); }; w.postMessage(job);
   } catch { w = null; here(); }
-  end = () => { end = () => {}; hold = () => {}; ask = null; say.over = true; stop(); tell(); };
+  end = () => { end = () => {}; hold = () => {}; ask = null; say.over = true; stop(); w?.terminate(); w = null; };
   hold = () => { hold = () => {}; stop(); say.quiet = false; say.one = 0; tell(); hits = 0; open = false; last = performance.now() + 1500; ask = () => { say.one = 1; tell(); }; };
 }

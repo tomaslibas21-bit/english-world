@@ -109,6 +109,6 @@ export function gym(k:Kit,b:Lot) {
   for(const t of [3.408,7.022]) wallLamp(k,t,3.816);
   wallLamp(k,10.81,2.559,true);
   k.tube("steel",[[4.3,0,1.15],[4.3,.72,1.15],[6.9,.72,1.15],[6.9,0,1.15]],.024,7,{tint:iron,lm:3});
-  bike(k,5.3,1.27,.03,iron,{lean:.05});
-  bike(k,5.8,.87,3.18,hex("#963d2f"),{lean:.04});
+  bike(k,5.3,1.52,.03,iron,{lean:.05});
+  bike(k,5.8,.70,3.18,hex("#963d2f"),{lean:.04});
 }

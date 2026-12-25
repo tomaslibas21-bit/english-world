@@ -10,7 +10,8 @@ type GL = WebGL2RenderingContext;
 const FINE = 6;
 const waiting = new Set<THREE.Texture>(), done = new WeakSet<THREE.Texture>();
 /** This picture is finished and will never be drawn on again: it may be made smaller. */
-export function still<T extends THREE.Texture>(...l: T[]) { if (THRIFT.on) for (const t of l) if (!done.has(t)) { waiting.add(t); t.addEventListener("dispose", () => waiting.delete(t)); } return l[0]; }
+export const clearWaiting = () => waiting.clear();
+export function still<T extends THREE.Texture>(...l: T[]) { if (THRIFT.on) for (const t of l) if (!done.has(t) && !waiting.has(t)) { waiting.add(t); t.addEventListener("dispose", () => waiting.delete(t)); } return l[0]; }
 /** The same for leaves and rough ground, where nobody finds a point again. */
 export function loose(off: number, ...l: THREE.Texture[]) { for (const t of l) t.userData.loose = off; still(...l); }
 /** What has been done, for `tools/real/squeeze.mjs`. */
@@ -89,6 +90,13 @@ export class Squeezer {
   /** `large`: how many points wide a picture may be (a computer has some of 4096). */
   constructor(private r: THREE.WebGLRenderer, private large = 2048, want?: Kind) { const gl = (this.gl = r.getContext() as GL), a = !!gl.getExtension("WEBGL_compressed_texture_astc"), b = !!gl.getExtension("EXT_texture_compression_bptc"), c = !!gl.getExtension("WEBGL_compressed_texture_s3tc") && !!gl.getExtension("WEBGL_compressed_texture_s3tc_srgb"); this.kind = want ? want : a && large < 4096 ? "astc" : b ? "bc7" : a ? "astc" : c ? "bc3" : null; }
   /** A picture is being worked on. */
+  dispose() {
+    waiting.clear();
+    if (this.job?.fence) this.gl.deleteSync(this.job.fence);
+    if (this.job) this.end(false, 0);
+    for (const p of [...this.enc, ...this.like]) if (p) this.gl.deleteProgram(p);
+    this.rest();
+  }
   get busy() { return !!this.job; }
   /** What has been done so far (tools/real/machine.mjs). */
   log() { return SQUEEZED; }

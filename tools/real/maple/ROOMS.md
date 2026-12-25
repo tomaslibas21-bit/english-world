@@ -28,7 +28,7 @@ For the handoff, name any room with changed fixed shapes. The baker defaults to 
 
 Here `R` is the RoomSet in `build(R)`, `k = R.k`, distances are metres, turns are radians. A prop at `x,y,z` sits **on** y. A wall piece faces +z. Inside `R.wall("left", (k,len)=>{…})`, x starts on your left as you look at the wall and z comes towards you. For windows and doors call from the room itself. Use `k.at(x,y,z,turn,()=>{…},scale)` for a group.
 
-`build` is written `*build(R)` with a `yield;` between its parts, so that a room is put together while someone walks up to its door. After adding parts run `node tools/real/room_steps.mjs src/editions/en/game/real/rooms/FILE.ts`. It puts in the missing pauses and changes no shape. Call every `function*` with `yield*`. Called like an ordinary function it does nothing, and no check complains.
+`build` is written `*build(R)` with a `yield;` between its parts, so that a room is put together while someone walks up to its door. After adding parts run `node tools/real/room_steps.mjs src/editions/en/game/real/rooms/FILE.ts`. It puts in the missing pauses and changes no shape. Call every `function*` with `yield*`. Called like an ordinary function it does nothing. `node tools/real/idle_makers.mjs` finds such calls.
 
 ```ts
 import { HARBOR as C, sash, milkPendant } from "../maple/in-parts";

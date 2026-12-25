@@ -99,5 +99,5 @@ export class Fleet {
   }
   /** what a camera or somebody on foot has to keep out of */
   boxes(but: Ride | null = null): { x: number; z: number; h: number; hl: number; hw: number; top: number; v: number }[] { return this.live.filter((l) => l.shown && l.car && l.ride !== but).map((l) => ({ x: l.stance.at.x, z: l.stance.at.z, h: l.was.h, hl: l.car!.size[0], hw: l.car!.size[1], top: l.car!.size[2] + l.stance.at.y, v: l.going.v })); }
-  dispose() { this.group.removeFromParent(); for (const l of this.live) l.car?.dispose(); this.garage.dispose(); }
+  dispose() { this.group.removeFromParent(); for (const l of this.live) l.car?.dispose(); /* the garage came from About and goes with it */ }
 }

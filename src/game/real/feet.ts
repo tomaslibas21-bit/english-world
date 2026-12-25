@@ -27,21 +27,22 @@ const ease = (a: number, b: number, k: number) => a + (b - a) * (1 - Math.exp(-k
 /** The game's jump, in this look as in life: half a metre high, gravity as on earth, a moment's crouch before it; no
  *  somersaults. Where the look is not drawn it is the game's own again. */
 class LifeHop extends Hop {
+  placed = true; // until the first step or picture gives us the new coordinates
   private ready = 0; private again = 0;
   /** on their way up onto something, or down from it */ rise: Rise | null = null; /** how high over the street its start is */ low = 0;
   constructor(private life: () => boolean, private leap: () => number, private plan: () => Rise | null) { super(); }
   /** down for the jump, not off yet */
   get crouch() { return this.ready > 0; }
-  override start() { if (!this.life()) return super.start(); if (this.air || this.ready > 0) return false; const r = this.plan(); if (r) return this.go(r); this.ready = 0.14; return true; }
+  override start() { if (!this.life()) return super.start(); if (this.air || this.ready > 0) return false; const r = this.placed ? null : this.plan(); if (r) return this.go(r); this.ready = 0.14; return true; }
   /** a step up or down begins */
   go(r: Rise) { this.rise = r; this.air = true; this.vy = 0; return true; }
   override flip() { if (!this.life()) return super.flip(); this.again = 0.2; return false; } // (just before landing: on into the next)
-  override land(ground = 0) { this.rise = null; super.land(ground); this.ready = this.again = 0; }
+  override land(ground = 0) { this.placed = true; this.rise = null; super.land(ground); this.ready = this.again = 0; }
   override clearance(dt: number) { if (!this.life()) return super.clearance(dt); if (this.rise || !this.air || this.vy <= 0) return this.y; const t = Math.min(dt, this.vy / PULL); return this.y + t * (this.vy - 0.5 * PULL * t); }
   override update(dt: number, ground = 0, continuous = false) {
     if (!this.life()) { this.ready = this.again = 0; return super.update(dt, ground, continuous); }
     if (this.rise) { const r = this.rise; this.squash = 0; this.y = this.low + rising(r).y; if (r.t < r.T) return 0; this.rise = null; this.air = false; this.y = ground > this.y - 0.2 && ground < this.y + 0.2 ? ground : this.y; this.ground = this.y; return r.kind ? 0.12 : 0.2; }
-    const was = this.ground; let landed = 0; this.ground = ground; this.again = Math.max(0, this.again - dt); this.squash = 0; if (this.ready > 0 && (this.ready -= dt) <= 0) { this.ready = 0; this.air = true; this.vy = this.leap(); }
+    const was = this.ground; let landed = 0; this.ground = ground; this.again = Math.max(0, this.again - dt); this.squash = 0; if (this.ready > 0 && (this.ready -= dt) <= 0) { dt = -this.ready; this.ready = 0; this.air = true; this.vy = this.leap(); }
     if (!this.air) { if (!continuous && ground < Math.min(this.y, was) - STEP - 0.02) { this.air = true; this.vy = 0; } else this.y = ground > this.y ? Math.min(ground, this.y + Math.max(0.6 * dt, (ground - this.y) * Math.min(1, dt * 18))) : Math.max(ground, this.y - Math.max(4 * dt, (this.y - ground) * Math.min(1, dt * 30))); }
     if (this.air) { this.y += this.vy * dt - 0.5 * PULL * dt * dt; this.vy -= PULL * dt; if (this.y <= ground && this.vy < 0.4) { landed = Math.max(0.05, Math.min(1, -this.vy / 4.4)); this.y = ground; this.vy = 0; this.air = false; if (this.again > 0) { this.again = 0; this.ready = 0.07; } } }
     return landed;
@@ -50,26 +51,46 @@ class LifeHop extends Hop {
 
 export class Feet {
   readonly hop: LifeHop; /** the town's ground, once it is built; whether they are out in the town, whether this look draws where they are */ ground: Ground | null = null; out = false; life = false; /** what else is in the way there: cars that stand, cars that drive, people */ parked: () => Car[] = () => []; cars: () => Car[] = () => []; people: () => { x: number; z: number; r: number }[] = () => []; private p = new THREE.Vector3(); private y = 0; private from = 0; private dir = 0; private speed = 0; /** how fast they really went; which way the figure faces; a wall they run at brakes them */ private real = 0; private facing = 0; readonly brake = new Brake(); get stopped() { return this.brake.now; } private face: { d: number; x: number; z: number } | null = null; private o = { x: 0, z: 0 };
-  constructor() { this.hop = new LifeHop(() => this.life, () => leap(isWest(this.p.x, this.p.z) ? LEAPS : this.out && this.ground ? this.ground : NOWHERE, this.p.x, this.p.z, street(this.p.x, this.p.z) + this.hop.y, this.dir, this.speed).up, () => { const g = this.out ? this.ground : null, p = this.p; if (!g || !this.here(p.x, p.z)) return null; const s = street(p.x, p.z); if (Math.abs((g.floor?.(p.x, p.z) ?? 99) - s - this.hop.y) > 0.2) return null; /* (in the sea the game's floor is not this town's) */ const r = planRise(g, p.x, p.z, s + this.hop.y, this.real > 0.4 ? this.dir : this.facing, this.real); if (r) this.hop.low = this.hop.y; return r; }); }
-  /** whether this town's own ground counts here */
-  here(x: number, z: number) { return this.out && !!this.ground && x > -109.5 && x < 181 && (z > -80 || (z > -88 && x > -42 && x < -18)) && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 1.3 && x < c + 1.3 && z > b - 1.3 && z < d + 1.3); } // (as far as one can wade, and El Muelle's deck to its end)
+  constructor() { this.hop = new LifeHop(() => this.life, () => leap(isWest(this.p.x, this.p.z) ? LEAPS : this.out && this.ground ? this.ground : NOWHERE, this.p.x, this.p.z, street(this.p.x, this.p.z) + this.hop.y, this.dir, this.speed).up, () => { const g = this.out ? this.ground : null, p = this.p; if (!g || !this.here(p.x, p.z)) return null; const s = street(p.x, p.z); if (Math.abs((g.floor?.(p.x, p.z) ?? 99) - s - this.hop.y) > 0.2) return null; /* (in the sea the game's floor is not this town's) */ const r = this.local(planRise(g, p.x, p.z, s + this.hop.y, this.real > 0.4 ? this.dir : this.facing, this.real)); if (r) this.hop.low = this.hop.y; return r; }); }
+  /** Hand off to the seabed before the last 30 cm of the sand map become a wall.
+   * In a trough of the swell the player can still be wading there. Keep the pier. */
+  here(x: number, z: number) { return this.out && !!this.ground && x > -109.5 && x < 181 && (z > -79.4 || (z > -88 && x > -42 && x < -18)) && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 1.3 && x < c + 1.3 && z > b - 1.3 && z < d + 1.3); } // (as far as one can wade, and El Muelle's deck to its end)
+  /** The game saves x and z, but the jump starts at street level. Find the standing
+   * surface again before either the first move or a jump from rest at the new place. */
+  private arrive(x: number, z: number, dir: number) {
+    const h = this.hop, g = this.ground;
+    h.placed = false;
+    this.speed = this.real = 0; this.dir = this.facing = dir; this.brake.off();
+    const s = street(x, z), f = g?.floor?.(x, z);
+    if (f != null && !h.air && h.y === 0 && f > s + STEP && (g?.room?.(x, z, f) ?? 0) >= WIDE - 0.02) h.y = h.ground = f - s;
+    this.p.set(x, s + h.y, z);
+  }
+  /** Only move() advances a climb. Where the game takes over (e.g. by the pool), do an ordinary jump or fall. */
+  private local(r: Rise | null) {
+    if (!r) return null;
+    const n = Math.ceil(r.to / 0.05);
+    for (let i = 1; i <= n; i++) if (!this.here(r.x + r.X * r.to * i / n, r.z + r.Z * r.to * i / n)) return null;
+    return r;
+  }
   /** Goes on from `a` to `p`, or as far as this town lets them: round what stands there, up and down its steps. `up`: how high their feet get in this frame. */
   move(a: THREE.Vector3, p: THREE.Vector3, up: number, dt: number): void {
+    if (this.hop.placed) { this.arrive(a.x, a.z, this.facing); up = Math.max(up, this.hop.y); }
     const g = this.ground!, r = this.hop.rise; if (r) { r.t += dt; const w = rising(r); p.x = this.p.x = r.x + r.X * w.s; p.z = this.p.z = r.z + r.Z * w.s; this.real = w.v; this.brake.off(); /* (the street under them may lie higher or lower there) */ this.hop.low += street(a.x, a.z) - street(p.x, p.z); return; }
     const air = this.hop.air, q = this.p, s = street(a.x, a.z); let dx = p.x - a.x, dz = p.z - a.z; const d = Math.hypot(dx, dz), f = g.floor?.(a.x, a.z) ?? null; q.set(a.x, s + up, a.z);
     // (put down by the game where something stands in this town: out of it, onto the nearest open ground)
     if (!air) { if (f !== null && f > q.y && f < q.y + 0.6) q.y = f; if ((g.room?.(q.x, q.z, q.y) ?? 1) < 0.05) { g.near?.(q, WIDE); q.y = g.floor?.(q.x, q.z) ?? q.y; } }
     if (d > 1e-5) this.dir = Math.atan2(dx, dz); this.speed = d / Math.max(dt, 1e-3);
     if (!air && this.speed > 0.9) { const k = onStairs(g, q.x, q.z, q.y, this.dir), w = this.speed > 5 ? 2.4 : 1.8, m = 1 + (w / this.speed - 1) * k; if (m < 1) { dx *= m; dz *= m; } }
-    this.face = null; if (air || this.speed <= 0.6) this.brake.off(); else { const c = wallAhead(g, q.x, q.z, q.y, this.dir), k = this.brake.step(dt, c, this.speed); if (this.stopped) { dx *= k; dz *= k; this.face = { d: c + 0.4, x: FACE.x, z: FACE.z }; } if (this.speed < 2.4 && Math.abs(q.y - s - this.hop.y) < 0.2 && Math.abs(turnTo(this.facing, this.dir)) < 0.5) { const d = planDrop(g, q.x, q.z, q.y, this.dir, this.real); if (d) { this.hop.low = this.hop.y; this.hop.go(d); return this.move(a, p, up, dt); } } }
+    this.face = null; if (air || this.speed <= 0.6) this.brake.off(); else { const c = wallAhead(g, q.x, q.z, q.y, this.dir), k = this.brake.step(dt, c, this.speed); if (this.stopped) { dx *= k; dz *= k; this.face = { d: c + 0.4, x: FACE.x, z: FACE.z }; } if (this.speed < 2.4 && Math.abs(q.y - s - this.hop.y) < 0.2 && Math.abs(turnTo(this.facing, this.dir)) < 0.5) { const d = this.local(planDrop(g, q.x, q.z, q.y, this.dir, this.real)); if (d) { this.hop.low = this.hop.y; this.hop.go(d); return this.move(a, p, up, dt); } } }
     g.move?.(q, dx, dz, WIDE, air ? 0.12 : STEP, shove(dx, dz, dt, air)); if (!air) keepOff(g, q, this.speed, dt); p.x = q.x; p.z = q.z; this.real = Math.hypot(p.x - a.x, p.z - a.z) / Math.max(dt, 1e-3);
   }
   /** How high the floor is over the street there, for feet at `y`; or null: as the game has it. */
-  floor(x: number, z: number, y: number): number | null { const s = street(x, z), f = this.ground?.floor?.(x, z) ?? null; return f === null || f > s + Math.max(0, y) + STEP + 0.02 ? null : f - s >= 0.16 ? f - s : floorY(x, z) > 0 ? Math.max(0, f - s) : null; } // (the game's piers are higher than its streets; here the street's height already is the boards')
+  floor(x: number, z: number, y: number): number | null { const s = street(x, z), f = this.ground?.floor?.(x, z) ?? null; return f === null || f > s + Math.max(0, y, this.hop.y) + STEP + 0.02 ? null : f - s >= 0.16 ? f - s : floorY(x, z) > 0 ? Math.max(0, f - s) : null; } // (the game's piers are higher than its streets; here the street's height already is the boards')
   /** whether they are in the hotel's pool (the game knows how deep it is; it lies as much higher here as the pavements) */
   pool(x: number, z: number) { return this.out && POOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); }
   /** Where to draw them: their height in this town, gently over its steps; and what the figure has to know of a jump. */
   stand(dt: number, x: number, z: number, dir: number, fresh: boolean): { y: number; floor: number; air: { up: number; vy: number } | null } {
+    if (this.hop.placed && this.here(x, z)) this.arrive(x, z, dir);
     this.facing = dir; if (this.hop.rise && !fresh) { const y = (this.y = street(x, z) + this.hop.y); this.from = this.hop.y; return { y, floor: this.ground?.floor?.(x, z) ?? y, air: null }; }
     if (this.pool(x, z)) { const y = this.hop.y + UP; this.y = fresh ? y : ease(this.y, y, dt * 10); this.from = this.hop.y; return { y: this.y, floor: Math.min(this.y, -0.6), air: this.hop.air ? { up: Math.max(0, this.y + 0.6), vy: this.hop.vy } : null }; }
     if (isWest(x, z)) { /* (out there the floors are the game's own: stairs, deck, water) */ const h = this.hop, y = street(x, z) + h.y; this.speed = fresh ? 0 : Math.hypot(x - this.p.x, z - this.p.z) / Math.max(dt, 1e-3); this.p.set(x, y, z); this.dir = dir; this.y = fresh ? y : h.air ? this.y + (h.y - this.from) : ease(this.y, y, dt * 16); this.from = h.y; return { y: this.y, floor: this.y - (h.air ? Math.max(0, h.y) : 0), air: h.air ? { up: Math.max(0, h.y), vy: h.vy } : h.crouch ? { up: 0, vy: 0 } : null }; }

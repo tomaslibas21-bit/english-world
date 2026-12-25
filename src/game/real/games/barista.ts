@@ -87,7 +87,15 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
   // ---- whoever comes: made one after the other, the first before the first picture
   const guests = new Map<string, Guest>(), walk = walkOf(hero), made = new Map<string, Actor3>(); let gone = false, first!: () => void; const ready = new Promise<void>((ok) => { first = ok; });
   // (never more of them at once than are seen: whoever is served now and the next one; those who have gone are let go)
-  let chain: Promise<void> = warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined); const asked = new Set<string>(), want = (k: number) => { const o = BARISTA_ORDERS[k]; if (!o || asked.has(o.npc)) return; asked.add(o.npc); chain = chain.then(async () => { if (gone || !asked.has(o.npc)) return; const n = await makeNpc(r, tier, o.npc, room.field ?? undefined); if (gone) { n.dispose(); return; } n.root.visible = false; n.work = null; room.scene.add(n.root); await breath(); await warm(r, pc, n.root, room.scene, new THREE.PerspectiveCamera()); made.set(o.npc, new Actor3(n, walk, r)); }).catch((e) => console.warn("the café's guests", e)); };
+  let chain: Promise<void> = warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined); const asked = new Set<string>(), want = (k: number) => { const o = BARISTA_ORDERS[k]; if (!o || asked.has(o.npc)) return; asked.add(o.npc); chain = chain.then(async () => { if (gone || !asked.has(o.npc)) return; const n = await makeNpc(r, tier, o.npc, room.field ?? undefined); const off = () => gone || !asked.has(o.npc);
+    try {
+      if (off()) return;
+      n.root.visible = false; n.work = null; room.scene.add(n.root); await breath();
+      if (off()) return;
+      await warm(r, pc, n.root, room.scene, new THREE.PerspectiveCamera());
+      if (!off()) made.set(o.npc, new Actor3(n, walk, r));
+    } finally { if (made.get(o.npc)?.npc !== n) { n.root.removeFromParent(); n.dispose(); } }
+   }).catch((e) => console.warn("the café's guests", e)); };
   const letGo = (id: string) => { const a = made.get(id); if (a) { made.delete(id); a.dispose(); } asked.delete(id); }; want(0); void chain.then(first); want(1);
   room.scene.add(root);
   // ---- the learner's work
@@ -206,7 +214,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
   const scene: Scene<BaristaView> & { who(): object } = {
     ready, own, /** (for measuring: tools/real/barista-hold.mjs) */ who: () => ({ L, R, me, way, order, guests: [...guests.values()], stream, tools: B.tools, moving }),
     enter() { root.visible = true; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = false; }); me.on(); me.folds = true; hero.things = false; if (hero.who === "woman") hero.wind = V3(0, 0, -2.6); /* (her hair stays behind her shoulders while she bends over the counter) */ index = -1; was = ""; sharp = 0; },
-    leave() { root.visible = false; follow(null, null, null); near2 = near3 = still = 0; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = true; }); me.off(); hero.things = true; hero.wind = null; hero.look = null; hero.chat = false; clear(); for (const h of heads.splice(0)) h.p.passes = null; for (const g of guests.values()) { if (g.a) g.a.body = null; g.L?.forget(); g.R?.forget(); if (g.order) drop(g.order); if (g.id !== MIA && g.a) g.a.root.visible = false; } guests.clear(); order?.dispose(); order = null; },
+    leave() { if (!root.visible) return; root.visible = false; follow(null, null, null); near2 = near3 = still = 0; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = true; }); me.off(); hero.things = true; hero.wind = null; hero.look = null; hero.chat = false; clear(); for (const h of heads.splice(0)) h.p.passes = null; for (const g of guests.values()) { if (g.a) g.a.body = null; g.L?.forget(); g.R?.forget(); if (g.order) drop(g.order); if (g.id !== MIA && g.a) g.a.root.visible = false; } guests.clear(); order?.dispose(); order = null; },
     update(f): Lens {
       const v = f.now, dt = f.dt, over = v.step === "closing" || v.step === "score"; let cut = index < 0; if (v.step === "intro" && was !== "intro") { for (const g of guests.values()) { g.here = false; if (g.order) drop(g.order); g.order = null; g.L?.forget(); g.R?.forget(); if (g.a && g.id !== MIA) g.a.root.visible = false; } index = -1; cut = true; want(0); want(1); } was = v.step;
       // (whoever has not got theirs yet gets it first, however quick the game goes on)
@@ -236,7 +244,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
     },
     feet: () => [...guests.values()].filter((g) => g.a?.root.visible && g.here).map((g) => [g.a!.root.position.x, g.a!.root.position.z, g.a!.root.rotation.y, false]),
     keep: (x, z) => x < -3.6 || z > 0.2,
-    dispose() { gone = true; follow(null, null, null); this.leave(); for (const a of made.values()) a.dispose(); root.removeFromParent(); for (const p of puffs) p.dispose(); for (const m of runs) (m.material as THREE.Material).dispose(); drip.dispose(); T.dispose(); B.show.dispose(); stream.dispose(); },
+    dispose() { gone = true; this.leave(); for (const a of made.values()) a.dispose(); root.removeFromParent(); for (const p of puffs) p.dispose(); for (const m of runs) (m.material as THREE.Material).dispose(); drip.dispose(); T.dispose(); B.show.dispose(); stream.dispose(); },
   };
   return scene;
 }

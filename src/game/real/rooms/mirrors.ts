@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { Kit, PieceOpts, V3 } from "../kit";
 import { afterwards } from "../glance";
 import { SEE } from "../see";
-import { slim } from "../thrift";
+import { halfSamples, slim } from "../thrift";
 import type { RoomSet } from "./set";
 
 const PART = "glass-", SIZE = [0.5, 0.62];
@@ -57,7 +57,7 @@ function looking(mesh: THREE.Mesh, all: THREE.Mesh[], own: THREE.Object3D[], thi
     const whom = peopleIn(scene, eye);
     // (its picture begins at the glass: neither the wall nor what stands behind it is in the way)
     plane.setFromNormalAndCoplanarPoint(N, P).applyMatrix4(eye.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = eye.projectionMatrix.elements; inv.copy(eye.projectionMatrix).invert(); let far = 1e-9; for (const i of [-1, 1]) for (const j of [-1, 1]) far = Math.max(far, clip.dot(q.set(i, j, 1, 1).applyMatrix4(inv))); clip.multiplyScalar(2 / far); /* (the far corner that lies deepest behind the glass still has to fit in: the cut-out picture isn't the same left and right) */ e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w; eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-    const to = r.getRenderTarget(), size = to ? { x: to.width, y: to.height } : r.getDrawingBufferSize(new THREE.Vector2()), W = Math.max(64, Math.round(size.x * SIZE[0])), H = Math.max(36, Math.round(size.y * SIZE[1])); rt ??= new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }); if (rt.width !== W || rt.height !== H) rt.setSize(W, H); m.uniforms.t.value = rt.texture;
+    const to = r.getRenderTarget(), size = to ? { x: to.width, y: to.height } : r.getDrawingBufferSize(new THREE.Vector2()), W = Math.max(64, Math.round(size.x * SIZE[0])), H = Math.max(36, Math.round(size.y * SIZE[1])); rt ??= new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: halfSamples(r, 4) }); if (rt.width !== W || rt.height !== H) rt.setSize(W, H); m.uniforms.t.value = rt.texture;
     const face = r.getActiveCubeFace(), mip = r.getActiveMipmapLevel(), sh = r.shadowMap.autoUpdate, see = SEE.a.value.w, clear = r.autoClear; busy = true; r.shadowMap.autoUpdate = false; r.autoClear = true; SEE.a.value.w = 0; const shown = all.map((o) => o.visible); for (const o of others) o.material = (o.userData.plain as THREE.Material) ?? o.material; mesh.visible = false; if (!thin.parent) { scene.add(thin); thin.updateMatrixWorld(true); } const was1 = own.map((o) => o.visible); for (const o of own) o.visible = false; thin.visible = true; 
     try { r.setRenderTarget(rt); r.state.buffers.depth.setMask(true); r.render(scene, eye); } finally { whom(); thin.visible = false; own.forEach((o, i) => { o.visible = was1[i]; }); all.forEach((o, i) => { o.visible = shown[i]; }); for (const o of others) if (o.userData.glass) o.material = o.userData.glass as THREE.Material; SEE.a.value.w = see; r.shadowMap.autoUpdate = sh; r.autoClear = clear; r.setRenderTarget(to, face, mip); busy = false; }
   };

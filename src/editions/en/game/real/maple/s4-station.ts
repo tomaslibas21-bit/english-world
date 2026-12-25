@@ -157,7 +157,7 @@ export function station(k:Kit,b:Lot) {
   chimney(k,27.26,8.12,-6.49,2.56,1.067);
   canopy(k,7.4,"Track 1");
   canopy(k,26.6,"Track 2");
-  for(const [x,z,a,c,s] of [[9.4,2.1,.3,"#24406b",1],[9.95,2.3,-.2,"#86372b",.8],[28.9,2,.1,"#335b47",.95],[24.2,1,1.2,"#3a3a3c",1]] as const)
+  for(const [x,z,a,c,s] of [[9.4,2.1,.3,"#24406b",1],[9.95,2.3,-.2,"#86372b",.8],[28.9,2,.1,"#335b47",.95],[22.92,.65,1.2,"#3a3a3c",1]] as const)
     suitcase(k,x,z,a,hex(c),s);
   k.box("cloth",10.5,0,2.05,.55,.3,.34,{tint:hex("#6b5a3a"),lm:4,bevel:.063});
   boxes(k,25.4,.85,12,3);
@@ -179,7 +179,7 @@ export function station(k:Kit,b:Lot) {
 // The smaller shelter across from the mill. The seat stays on its original line.
 export function busStop(k:Kit) {
   k.at(-10,.152,44.75,0,()=>{
-    for(const x of [-1.8,1.8]) for(const z of [-.7,.6]){
+    for(const x of [-1.8,1.8]) for(const z of [-.86,.6]){
       k.box("hammered",x,0,z,.225,.124,.225,{lm:4});
       rail(k,[[x,.124,z],[x,2.5,z]],.049);
       rail(k,[[x,2.104,z],[x*.806,2.485,z]],.023);

@@ -163,7 +163,7 @@ export class LongHair {
     const S = new FibreBuffer(pc ? 408000 : 0), S2 = new FibreBuffer(pc ? 65200 : 6350);
     const K = { P: [] as number[], N: [] as number[], T: [] as number[], U: [] as number[], C: [] as number[], I: [] as number[], W: [] as number[], X: [] as number[] }; let count = 0;
     // dark brown at the head; further down the sun has lightened some locks a little, each from another height on
-    const dark: N3 = [0.0178, 0.0113, 0.0089], warm: N3 = [0.0610, 0.0374, 0.0267], pale: N3 = [0.1070, 0.0655, 0.0438], colour = (s: number, lit: number, from: number, k0: number): N3 => { const g = ss(from, from + 0.19, s) * lit, a = Math.min(1, g * 2), b = Math.max(0, g * 2 - 1), q = k0 * (0.62 + 0.38 * ss(0.0, 0.035, s)); return [mix(mix(dark[0],warm[0],a),pale[0],b)*q,
+    const dark: N3 = [0.0178, 0.0113, 0.0089], warm: N3 = [0.0670, 0.0420, 0.0284], pale: N3 = [0.1590, 0.1015, 0.0602], colour = (s: number, lit: number, from: number, k0: number): N3 => { const g = ss(from, from + 0.19, s) * lit, a = Math.min(1, g * 2), b = Math.max(0, g * 2 - 1), q = k0 * (0.62 + 0.38 * ss(0.0, 0.035, s)); return [mix(mix(dark[0],warm[0],a),pale[0],b)*q,
         mix(mix(dark[1],warm[1],a),pale[1],b)*q,
         mix(mix(dark[2],warm[2],a),pale[2],b)*q]; };
     const hair = (l: Line, width: number, c: { lit: number; from: number; k0: number }, k0: number, S0 = S, loose = false, frontRoot = false) => { const m = l.p.length;
@@ -183,7 +183,11 @@ export class LongHair {
     /** A strip has its steps where it bends, as many as it takes to stay `most` metres beside the real line. */
     /* (phones: the triangles of the strips for four distances; the first one is for a camera turned right up to her: there one sees every corner) */ const near4: number[][] = [[], [], [], []], rows = (l: Line, wd: number[], most: number, gap: number) => { const keep = [0], go = (a: number, b: number) => { let d = 0, m = (a + b) >> 1; for (let i = a + 1; i < b; i++) { const t = (l.s[i] - l.s[a]) / (l.s[b] - l.s[a] || 1), e = Math.max(va.copy(l.p[a]).lerp(l.p[b], t).distanceTo(l.p[i]), 0.0018 * vb.copy(l.n[a]).lerp(l.n[b], t).distanceTo(l.n[i]), 0.5 * Math.abs(mix(wd[a], wd[b], t) - wd[i])); if (e > d) { d = e; if (e > most) m = i; } } if (b - a > 1 && (d > most || b - a > gap)) { go(a, m); go(m, b); } else keep.push(b); }; go(0, l.p.length - 1); return keep; };
     /** a strip with many hairs on it, slightly hollow across, running out into a point */
-    const card = (l: Line, width: number, c: { lit: number; from: number; k0: number; /** it hangs free before the ear: no hair on skin */ S?: { out?: number } }, k0: number, col: number, full = false, rough = 1) => { const b = K.P.length / 3, m = l.p.length, wide: number[] = []; /* (where it last lay over bare skin: from there on it comes back slowly, or it would begin like a brush above her free ear) */ let last = -1; for (let i = 0; i < m; i++) { const a = l.p[Math.max(0, i - 1)], d = l.p[Math.min(m - 1, i + 1)], t = V().subVectors(d, a).normalize(), n = l.n[i], e = V().crossVectors(t, n).normalize(), u = l.u[i], wd0 = (width / 2) * (full ? 0.80 + 0.20 * ss(0, 0.10, u) : 0.30 + 0.70 * ss(0, 0.10, u)) * (1 - 0.80 * ss(pc ? .58 : .685, 1, u)) * (pc ? 1 : 1 - 0.30 * (1 - l.z![i] ** 2) * ss(0.25, 0.45, u)), cl = colour(l.s[i], c.lit, c.from, c.k0 * k0 * mix(1, l.a[i], 0.5)), oc = l.a[i]; for (const s of [-1, 1]) { const q = l.p[i], bend = -wd0 * 0.38; let wd = wd0; if (l.b[i][0] === 0 && q.z > C.z - 0.02) { if (inside(q) < 0.0015) { if (c.S && c.S.out === undefined) wd *= pc ? ss(0.0035, 0.0090, this.dome.out(q)) : ss(0.0008, 0.0040, this.dome.out(q)); else if (q.x > 0 && q.y > EY + 0.003 && q.z < C.z + 0.036) wd *= 0.80 * ss(0.030, -0.016, q.z - C.z) ** 1.5; /* (tucked behind her free ear: it comes in slowly over the ear's top; begun at once it looked like a clip with a frayed end) */ else { wd = 0; if (q.x < 0 || q.y < EY + 0.003) last = l.s[i]; } } /* (a strip ends at the hairline: thinner than a picture point it would only be a row of dots on the skin) */ else { wd *= ss(0, 0.009, inside(q)) * (q.x > 0 ? mix(0.16 + 0.84 * ss(0.036, -0.008, q.z - C.z), 1, ss(0.024, 0.036, q.y - EY)) : 1); /* (the lowest ones on her free side come in slowly over the ear) */ for (let z = 0; z < 6 && inside(va.copy(q).addScaledVector(e, wd * s)) < 0.003; z++) wd *= 0.6; } } if (last >= 0) wd *= ss(0.002, 0.038, l.s[i] - last); if (s < 0) wide.push(wd); else wide[i] = Math.max(wide[i], wd); K.P.push(q.x + e.x * wd * s + n.x * bend, q.y + e.y * wd * s + n.y * bend, q.z + e.z * wd * s + n.z * bend); K.N.push(n.x + e.x * 0.42 * s, n.y + e.y * 0.42 * s, n.z + e.z * 0.42 * s); K.T.push(t.x, t.y, t.z, u); K.U.push((col + (s + 1) / 2) / 4, full ? 0.026 + 0.974 * u : u); K.C.push(cl[0], cl[1], cl[2], oc); K.I.push(...l.b[i]); K.W.push(...l.w[i]); } }
+    // Sparse phone strips leave the buried layer exposed near the ends.
+    // Let more light reach it as the back thins, following the existing wave.
+    const card = (l: Line, width: number, c: { lit: number; from: number; k0: number; /** it hangs free before the ear: no hair on skin */ S?: { out?: number } }, k0: number, col: number, full = false, rough = 1) => { const b = K.P.length / 3, m = l.p.length, wide: number[] = []; /* (where it last lay over bare skin: from there on it comes back slowly, or it would begin like a brush above her free ear) */ let last = -1; for (let i = 0; i < m; i++) { const a = l.p[Math.max(0, i - 1)], d = l.p[Math.min(m - 1, i + 1)], t = V().subVectors(d, a).normalize(), n = l.n[i], e = V().crossVectors(t, n).normalize(), u = l.u[i], wd0 = (width / 2) * (full ? 0.80 + 0.20 * ss(0, 0.10, u) : 0.30 + 0.70 * ss(0, 0.10, u)) * (1 - 0.80 * ss(pc ? .58 : .685, 1, u)) * (pc ? 1 : 1 - 0.30 * (1 - l.z![i] ** 2) * ss(0.25, 0.45, u)), cl = colour(l.s[i], c.lit, c.from, c.k0 * k0 * mix(1, l.a[i], 0.5)), oc = pc ? l.a[i] :
+        mix(l.a[i], .91 + .14*l.z![i], ss(.25,.78,u)*ss(.11,.01,l.p[i].z)*.88);
+      for (const s of [-1, 1]) { const q = l.p[i], bend = -wd0 * 0.38; let wd = wd0; if (l.b[i][0] === 0 && q.z > C.z - 0.02) { if (inside(q) < 0.0015) { if (c.S && c.S.out === undefined) wd *= pc ? ss(0.0035, 0.0090, this.dome.out(q)) : ss(0.0008, 0.0040, this.dome.out(q)); else if (q.x > 0 && q.y > EY + 0.003 && q.z < C.z + 0.036) wd *= 0.80 * ss(0.030, -0.016, q.z - C.z) ** 1.5; /* (tucked behind her free ear: it comes in slowly over the ear's top; begun at once it looked like a clip with a frayed end) */ else { wd = 0; if (q.x < 0 || q.y < EY + 0.003) last = l.s[i]; } } /* (a strip ends at the hairline: thinner than a picture point it would only be a row of dots on the skin) */ else { wd *= ss(0, 0.009, inside(q)) * (q.x > 0 ? mix(0.16 + 0.84 * ss(0.036, -0.008, q.z - C.z), 1, ss(0.024, 0.036, q.y - EY)) : 1); /* (the lowest ones on her free side come in slowly over the ear) */ for (let z = 0; z < 6 && inside(va.copy(q).addScaledVector(e, wd * s)) < 0.003; z++) wd *= 0.6; } } if (last >= 0) wd *= ss(0.002, 0.038, l.s[i] - last); if (s < 0) wide.push(wd); else wide[i] = Math.max(wide[i], wd); K.P.push(q.x + e.x * wd * s + n.x * bend, q.y + e.y * wd * s + n.y * bend, q.z + e.z * wd * s + n.z * bend); K.N.push(n.x + e.x * 0.42 * s, n.y + e.y * 0.42 * s, n.z + e.z * 0.42 * s); K.T.push(t.x, t.y, t.z, u); K.U.push((col + (s + 1) / 2) / 4, full ? 0.026 + 0.974 * u : u); K.C.push(cl[0], cl[1], cl[2], oc); K.I.push(...l.b[i]); K.W.push(...l.w[i]); } }
       if (pc) { const w = rows(l, wide, c.S && !c.S.out ? .00065 : .0011, 7); for (let i = 1; i < w.length; i++) { const u = b + w[i - 1] * 2, v = b + w[i] * 2; if (wide[w[i - 1]] + wide[w[i]] > 0) K.X.push(u, u + 1, v, u + 1, v + 1, v); } }
       if (!pc) near4.forEach((X, z) => {
         // Follow the curves over the shoulder most closely. Hidden layers
@@ -407,107 +411,106 @@ export function lessHair(g: THREE.BufferGeometry, dot: number) { const h = g.use
 // ---------------------------------------------------------------- light in hair
 /** Light runs along a hair in two streaks, a clear one nearer the root and a warm one nearer the tip; seen against the sun it glows; each hair only shades a little. */
 const LIGHT = (k: string, /** (phones' strips) from very near they shine hair by hair and less, not as one broad band */ strips = false) => `void RE_Direct_Own(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) { vec3 L = directLight.direction; float tl = dot(gT, L), tv = dot(gT, geometryViewDir), dn = dot(geometryNormal, L), k = clamp(dn * .56 + .44, 0., 1.), sl = sqrt(max(0., 1. - tl * tl)); vec3 al = max(material.diffuseContribution, vec3(0.)), sun = directLight.color * mix(.11, 1., smoothstep(.36, .90, gOc)); /* (between the locks little of it arrives) */
-  reflectedLight.directDiffuse += sun * sl * k * al * RECIPROCAL_PI * .78; vec3 H = normalize(L + geometryViewDir); float cl_ = ${strips ? "smoothstep(.00095, .00045, vOne)" : "0."}, js = (gJit - .5) * mix(.33, .50, cl_), a = dot(gT, H) - .055 + js, b = dot(gT, H) + .085 + js; float bk = max(0., -dot(L, geometryViewDir)), s1 = pow(max(0., 1. - a * a), 88.), s2 = pow(max(0., 1. - b * b), 22.); /* (against the sun the clear streak would lie on the whole crown like dust: there it is weaker and warm) */ reflectedLight.directSpecular += sun * k * mix(1., .62, cl_) * (s1 * .084 * mix(vec3(1., .90, .79), vec3(.34, .22, .13), smoothstep(.15, .80, bk)) + /* (the second one has been through the hair: copper where the sun has lightened it, next to nothing at the dark roots and between the locks) */ s2 * (.46 * al + vec3(.064, .032, .014) * smoothstep(.018, .062, al.r) * smoothstep(.42, .95, gOc))) * .60 * ${k};
+  reflectedLight.directDiffuse += sun * sl * k * al * RECIPROCAL_PI * .78; vec3 H = normalize(L + geometryViewDir); float cl_ = ${strips ? "smoothstep(-.00095,-.00045,-vOne)" : "0."}, js = (gJit - .5) * mix(.33, .50, cl_), a = dot(gT, H) - .055 + js, b = dot(gT, H) + .085 + js; float bk = max(0., -dot(L, geometryViewDir)), s1 = pow(max(0., 1. - a * a), 88.), s2 = pow(max(0., 1. - b * b), 22.); /* (against the sun the clear streak would lie on the whole crown like dust: there it is weaker and warm) */ reflectedLight.directSpecular += sun * k * mix(1., .62, cl_) * (s1 * .084 * mix(vec3(1., .90, .79), vec3(.34, .22, .13), smoothstep(.15, .80, bk)) + /* (the second one has been through the hair: copper where the sun has lightened it, next to nothing at the dark roots and between the locks) */ s2 * (.46 * al + vec3(.064, .032, .014) * smoothstep(.018, .062, al.r) * smoothstep(.42, .95, gOc))) * .60 * ${k};
   /* against the sun the outline glows, where hair is thin; over the rest lies only a little of it, in hair's own brown */ float rim = pow(1. - min(1., abs(dot(geometryNormal, geometryViewDir))), 2.5); reflectedLight.directDiffuse += sun * bk * bk * bk * sl * (pow(al, vec3(.68)) * vec3(.44, .335, .235) * rim + al * .30);
   /* (what comes through several centimetres of it, browner the deeper it was: the mass in its own shade doesn't turn black) */ reflectedLight.directDiffuse += sun / max(gOwn, .015) * max(0., gLet - gOwn) * bk * (.3 + .7 * bk) * sl * pow(al, vec3(.86)) * mix(.45, 1.35, gJit) * .62; }`;
 /** Only the two dry hairstyles get the dialogue lamp. Brows, lashes and
  * the wet hairstyles use the ordinary sky response in every location. */
 export type HairLook = PersonLook & { cut?: "waves" | "crop" };
 
-function roomHair({ cut, tier }: HairLook) {
-  if (!cut) return "";
+// Keep the dry pigment in one lighting model. The six-sided field
+// contains the local sky or window light already. All values below
+// include the diffuse BRDF, so consume that irradiance just once.
+// Phone strips carry a broad variation along the back in bind space.
+// Reserve the finer detail for the turn over the temples. Its crest,
+// part and shade under the sunglasses travel together with the head.
+function dryHair({ cut, tier }: HairLook) {
   const long = cut === "waves", phone = tier === "phone";
   return `
-  if (inn > .5) {
-    // The field already includes bounce from walls, window and ceiling.
-    // Shield the key between neighbouring fibres more than that broad fill.
+  {
     vec3 field = irradiance + iblIrradiance;
-    vec3 room = mix(field,vec3(dot(field,l)),.77);
+    float energy = dot(field,l);
+    field = mix(field,vec3(energy),.84);
+    field /= 1.+inn*.55*max(energy-.64,0.);
     float open = clamp(gOc,0.,1.);
-    float lift = clamp(dot(geometryNormal,up_)*.5+.5,0.,1.);
-    float facing = .5+.5*dot(geometryNormal,geometryViewDir);
-    float throughLock = (.14+1.04*open*open)*(.58+.61*lift+.19*facing);
+    float lift = dot(geometryNormal,up_)*.5+.5;
+    float throughLock = (.17+.86*open*open)*(.73+.52*lift);
     float seed = gJit-.5;
     vec3 pigment = max(vec3(0.),diffuseColor.rgb);
     ${long ? `
-    // The first few centimetres are less sun bleached than the lengths.
-    float lengthTint = smoothstep(0.,.15,1.648-vB.y);
-    pigment *= mix(vec3(2.56,2.66,2.45),vec3(2.22,2.05,1.48),lengthTint);
-    // Pigment differs both hair by hair and between neighbouring locks.
-    // Carry a few lighter groups over the temple into the long wave.
-    vec3 scalp = vB-vec3(.006,1.58914,.04345);
-    float along = abs(scalp.x);
-    float arch = length(vec2(scalp.y+.008,scalp.x*.97))-.018*smoothstep(.0,.047,along);
-    float comb = arch+.09*scalp.z;
-    float sweep = pn(vec2(comb*210.,along*12.))-.5;
-    float streak = pn(vec2(comb*630.+.6*sweep,along*27.))-.5;
-    float cap = smoothstep(.032,.077,scalp.y)*smoothstep(.022,.069,scalp.z);
-    float lightened = (.67*sweep+.52*streak)*cap;
-    pigment *= max(.19,1.+.78*seed+lightened);
-    float tips = smoothstep(.024,.068,pigment.r) * (1.-smoothstep(.085,.15,pigment.r));
-    pigment += vec3(.045,.027,.014)*max(0.,lightened)*smoothstep(.004,.033,along);
-    pigment *= 1.+.21*tips;
-    // Very close to the rim the frame intercepts part of the ceiling light.
-    float rim = scalp.y+.245*scalp.z + 2.5*vB.x*vB.x;
-    float glasses = smoothstep(.108,.139,rim) * smoothstep(.046,.070,scalp.z)
-                  * (1.-smoothstep(.055,.078,abs(vB.x)));
-    pigment *= 1.-.40*glasses;
-    // Keep fine streaks on the crest where the underlying layer can
-    // show through from above. Light is scattered out through the tips.
-    float rise = scalp.y-.065+4.9*vB.x*vB.x;
-    float brush = 1.-smoothstep(.009,.027,abs(rise-.012));
-    float roots = brush * smoothstep(.048,.080,scalp.z);
-    float cuticle = pn(vec2(comb*1690.,along*63.))-.5;
-    float part = abs(vB.x-.005-.011*(1.-smoothstep(.048,.088,scalp.z))+.0009*cuticle);
-    float gap = (1.-smoothstep(.0001,.0019,part))*cap;
-    // Shade under the broad turn. The outside of the bend picks up
-    // longer honey coloured streaks on its way out over her right temple.
-    float over = 1.-smoothstep(-.018,.024,vB.x);
-    float turn = smoothstep(.003,.019,rise);
-    pigment += vec3(.018,.012,.008)*roots*(.53+gJit);
-    pigment *= 1.-roots*(1.-turn)*(.10+.25*over);
-    float stream = max(0.,2.2*sweep+.89*streak);
-    pigment += vec3(.044,.023,.007)*over*cap*stream*(.22+.78*turn);
-    pigment *= 1.-.31*(1.-over)*cap;
-    pigment += vec3(.025,.014,.008)*gap*(1.+cuticle);
+    field *= mix(${phone ? "1.055" : "1.14"},.94,inn);
+    float lengthTint = smoothstep(0.,.19,1.64-vB.y);
+    pigment *= mix(vec3(1.01,1.081,1.12),vec3(1.,.966,.735),lengthTint);
     ${phone ? `
-    // Light carried between neighbours softens the transition between
-    // short surface locks and the continuous lower layer on the phone.
-    throughLock = mix(throughLock,.64,.34*cap) + .32*gap;` : ""}
-    pigment *= 1.+.67*cap*cuticle*(1.-smoothstep(.00055,.0017,abs(vOne)));
+    float back = 1.-smoothstep(-.06,.08,vB.z);
+    float fall = smoothstep(0.,.17,1.45-vB.y);
+    float wave = vB.x*83.+.78*sin(42.*vB.y+21.*vB.x);
+    float streaks = pn(vec2(wave,6.*vB.y))-.5;
+    pigment *= 1.20+back*(fall*(.94-.61*inn)+.95*streaks*lengthTint);
+    reflectedLight.directDiffuse *= 1.+.55*back*fall;` : ""}
+    vec3 scalp = vB-vec3(.006,1.58914,.04345);
+    if (scalp.z>.022 && scalp.y>.012) {
+      float along = abs(scalp.x);
+      float arch = length(vec2(scalp.y+.008,scalp.x*.97))-.018*smoothstep(.0,.047,along);
+      float comb = arch+.09*scalp.z;
+      float sweep = pn(vec2(comb*210.,along*12.))-.5;
+      float streak = pn(vec2(comb*630.+.6*sweep,along*27.))-.5;
+      float cap = smoothstep(.032,.077,scalp.y)*smoothstep(.022,.069,scalp.z);
+      float lightened = (.67*sweep+.52*streak)*cap;
+      pigment *= max(.19,1.+.78*seed+lightened);
+      pigment += vec3(.032,.020,.008)*max(0.,lightened)*smoothstep(.004,.033,along);
+      float rim = scalp.y+.245*scalp.z + 2.5*vB.x*vB.x;
+      float glasses = smoothstep(.108,.139,rim) * smoothstep(.046,.070,scalp.z)
+                    * (1.-smoothstep(.055,.078,abs(vB.x)));
+      pigment *= 1.-.36*glasses;
+      float rise = scalp.y-.065+4.9*vB.x*vB.x;
+      float brush = 1.-smoothstep(.009,.027,abs(rise-.012));
+      float roots = brush * smoothstep(.048,.080,scalp.z);
+      float cuticle = pn(vec2(comb*1690.,along*63.))-.5;
+      float part = abs(vB.x-.005-.011*(1.-smoothstep(.048,.088,scalp.z))+.0009*cuticle);
+      float gap = (1.-smoothstep(.0001,.0019,part))*cap;
+      float over = 1.-smoothstep(-.018,.024,vB.x);
+      float turn = smoothstep(.003,.019,rise);
+      pigment += vec3(.011,.007,.004)*roots*(.53+gJit);
+      pigment *= 1.-roots*(1.-turn)*(.10+.25*over);
+      float stream = max(0.,2.2*sweep+.89*streak);
+      pigment += vec3(.039,.024,.009)*over*cap*stream*(.22+.78*turn);
+      pigment *= 1.-.26*(1.-over)*cap;
+      pigment += vec3(.013,.009,.005)*gap*(1.+cuticle);
+      ${phone ? `
+      throughLock = mix(throughLock,.64,.34*cap) + .32*gap;` : ""}
+      pigment *= 1.+.67*cap*cuticle*(1.-smoothstep(.00055,.0017,abs(vOne)));
+    } else pigment *= 1.+.78*seed;
     ` : `
-    pigment *= vec3(.75,.72,.63)*(1.+1.08*seed);`}
-    // The broad indoor source follows the room lamp. Its glint rolls
-    // across a wave and breaks up with cuticle tilt even in soft light.
+    pigment *= vec3(.73,.695,.569)*(1.+.87*seed);`}
     vec3 key = (viewMatrix*vec4(uKey,0.)).xyz;
-    vec3 halfKey = normalize(key+geometryViewDir);
-    vec3 tangent = normalize(gT);
-    float a = dot(tangent,halfKey) + .30*seed - .075;
-    float glint = pow(max(0.,1.-a*a),14.);
-    float light = .44+.56*max(dot(key,geometryNormal),0.);
-    float reflection = (.08+.92*open*open) * light * glint * (.61+.85*gJit);
-    vec3 bounce = vec3(.0026,.0019,.0013) + throughLock*pigment;
-    vec3 oil = vec3(1.14,1.,.88)*reflection*${long ? ".032" : ".018"};
-    reflectedLight.indirectDiffuse += room * (bounce+oil) * ${long ? (phone ? "1.17" : "1.03") : (phone ? ".89" : "1.")};
+    vec3 halfKey = normalize(.67*mix(up_,key,inn)+geometryViewDir);
+    float a = dot(gT,halfKey)+.37*seed-.060;
+    float glint = pow(max(0.,1.-a*a),14.)*open*open*(.61+.85*gJit);
+    vec3 bounce = ${long ? "vec3(.0060,.0041,.00294)" : "vec3(.0039,.0027,.0018)"} + throughLock*pigment;
+    vec3 oil = vec3(1.26,1.,.76)*glint*${long ? "(.008+.010*lengthTint)" : ".010"};
+    reflectedLight.indirectDiffuse += field * (bounce+oil);
     irradiance = iblIrradiance = vec3(0.);
     radiance *= .035;
-  } else`;
+  }`;
 }
 
-/** what comes from all around (sky, ceiling, windows), so that hair keeps its strands and waves in the shade as well: the side of a wave that looks up, and hairs that run level there, catch it; between the locks it gets dark and warm, because light has gone through other hairs by then. From some metres away (`vOne`: how wide a picture point is there) the dark gaps are finer than the picture and go into the mean */
+// Keep the sky response of wet hair, brows and lashes independent.
+const skyHair = (k: string) => `{ float tu = dot(gT, up_), hi = smoothstep(-.42, .62, dot(geometryNormal, up_) + .32 * (1. - tu * tu) + (gJit - .5) * .40), fr = smoothstep(.0009, .0026, vOne), /* (deep inside a tenth of it is left, brown: a photograph never shows hair black) */ oc = (mix(.10, .02, inn) + .90 * pow(clamp(mix(${k}, 1., .42 * fr), 0., 1.), mix(2.1, 1.6, fr))) * mix(1., 1.45, fr); vec3 t = mix(vec3(1.30, .90, .52), vec3(1.08, 1., .86), clamp(oc * .75 + .30 * hi, 0., 1.)) * oc * mix(mix(.52, 1.69, hi), mix(.54, 1.55, hi), inn) * mix(1.16, 1.60, inn) * (1. + 0.80 * (1. - inn) * smoothstep(.55, 1., hi)) * mix(vec3(.86, 1.02, 1.20), vec3(1.), inn); /* (under the sky hair in the shade is a cool brown) */
+  /* (what has wandered from strand to strand comes out of the inside as a dark brown, however little gets there straight) */ reflectedLight.indirectDiffuse += dot(irradiance + iblIrradiance, l) * (vec3(.0099, .0063, .0039) + .22*diffuseColor.rgb) * (1. - .70 * min(1., oc)) * mix(1., .78, inn); irradiance = mix(irradiance, vec3(dot(irradiance, l)), .72) * t; iblIrradiance = mix(iblIrradiance, vec3(dot(iblIrradiance, l)), .72) * t; radiance = dot(radiance, l) * vec3(1.16, 1., .90) * oc * (.14 + mix(1.43, 1.12, inn) * hi * hi * gJit * gJit); }`;
+
 const SKY = (look: HairLook, k: string) => `{ float inn = 0.; /* (in a room light comes from all sides anyhow) */
 #ifdef HAS_FIELD
 inn = step(.5, uFieldSix);
 #endif
-  const vec3 l = vec3(.3, .5, .2); vec3 up_ = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); ${roomHair(look)} { float tu = dot(gT, up_), hi = smoothstep(-.42, .62, dot(geometryNormal, up_) + .32 * (1. - tu * tu) + (gJit - .5) * .40), fr = smoothstep(.0009, .0026, vOne), /* (deep inside a tenth of it is left, brown: a photograph never shows hair black) */ oc = (mix(.10, .02, inn) + .90 * pow(clamp(mix(${k}, 1., .42 * fr), 0., 1.), mix(2.1, 1.6, fr))) * mix(1., 1.45, fr); vec3 t = mix(vec3(1.30, .90, .52), vec3(1.08, 1., .86), clamp(oc * .75 + .30 * hi, 0., 1.)) * oc * mix(mix(.52, 1.69, hi), mix(.54, 1.55, hi), inn) * mix(1.16, 1.60, inn) * (1. + 0.80 * (1. - inn) * smoothstep(.55, 1., hi)) * mix(vec3(.86, 1.02, 1.20), vec3(1.), inn); /* (under the sky hair in the shade is a cool brown) */
-  /* (what has wandered from strand to strand comes out of the inside as a dark brown, however little gets there straight) */ reflectedLight.indirectDiffuse += dot(irradiance + iblIrradiance, l) * (vec3(.0099, .0063, .0039) + .22*diffuseColor.rgb) * (1. - .70 * min(1., oc)) * mix(1., .78, inn); irradiance = mix(irradiance, vec3(dot(irradiance, l)), .72) * t; iblIrradiance = mix(iblIrradiance, vec3(dot(iblIrradiance, l)), .72) * t; radiance = dot(radiance, l) * vec3(1.16, 1., .90) * oc * (.14 + mix(1.43, 1.12, inn) * hi * hi * gJit * gJit); } /* (what follows are lamps from elsewhere) */ gLet = 0.; }`;
+  const vec3 l = vec3(.3, .5, .2); vec3 up_ = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); ${look.cut ? dryHair(look) : skyHair(k)} /* (what follows are lamps from elsewhere) */ gLet = 0.; }`;
 const SHADE = `gOwn = 0.; for (int z = 0; z < 4; z++) { float e = z == 0 ? .0009 : z == 1 ? .0030 : z == 2 ? .0068 : .013; float s = 0.; for (int i = 0; i < TAPS; i++) { float r = sqrt((float(i) + .5) / float(TAPS)), a = float(i) * 2.39996 + float(z); s += texture(ownMap, vec3(vOwn.xy + vec2(cos(a), sin(a)) * r * ownR * 3.2, vOwn.z - e)); } gOwn += s / float(TAPS) * (z == 0 ? .34 : z == 1 ? .28 : z == 2 ? .22 : .16); }`;
 const soft = (m: THREE.MeshStandardMaterial, taps: number) => { const f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("gOwn = ownShade();", SHADE.replaceAll("TAPS", String(taps)) + "gOwn = max(gOwn * ownShade0(), .015);" + (sh.fragmentShader.includes("gBody = 1.") ? " gBody = gOwn;" : "") + " gLet = texture(ownMap, vec3(vOwn.xy, vOwn.z - .008)) * .42 + texture(ownMap, vec3(vOwn.xy + ownR * 2.2, vOwn.z - .015)) * .34 + texture(ownMap, vec3(vOwn.xy - ownR * 2.2, vOwn.z - .026)) * .24;").replace("float ph(vec2 p)", "float gLet; float ownShade0(){ return 1.; }\nfloat ph(vec2 p)"); }; m.customProgramCacheKey = () => key.call(m) + ":soft"; return m; };
 /** single hairs: ribbons that turn to the camera, half a picture point wide at least and running out towards their tips; `far`: how many of them are left out from some metres away */
 export function singleMaterial(L: HairLook, shine = 1, far = 0) {
   return soft(personMaterial(L, { roughness: 0.6, envMapIntensity: 0.12 * shine, side: THREE.DoubleSide }, `long-hair-${L.cut}-${shine}-${far}`, {
     vert: "attribute vec4 aT; attribute vec4 aC; attribute vec3 aQ; varying vec3 vT; varying vec4 vC; varying vec3 vJ; varying float vOne;",
-    vertMain: `vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); { vec3 sd = normalize(cross(vT, mvPosition.xyz)); float w = abs(aT.w), one = vOne = -mvPosition.z * uPx, keep = min(1., aQ.y / one * 1.8), W = max(w * (1. - .70 * smoothstep(.55, 1., aC.a)), one * mix(.64, .29, smoothstep(.64, 1., aC.a))) * mix(.10, 1., smoothstep(0., .022, aC.a)) * smoothstep(1.0001, .985, aC.a) * smoothstep(-.06, .06, keep * (1. - ${far.toFixed(2)} * smoothstep(.0011, .0028, one)) * (1. - .62 * smoothstep(.72, .98, aC.a) * smoothstep(.0008, .0022, one)) - aQ.x * .999); mvPosition.xyz += sd * sign(aT.w) * W * .5; gl_Position = projectionMatrix * mvPosition; vJ = vec3(aQ.x, aQ.z, 1.); } vC = aC;`,
+    vertMain: `vT = normalize((modelViewMatrix * vec4((skinMatrix * vec4(aT.xyz, 0.)).xyz, 0.)).xyz); { vec3 sd = normalize(cross(vT, mvPosition.xyz)); float w = abs(aT.w), one = vOne = -mvPosition.z * uPx, keep = min(1., aQ.y / one * 1.8), W = max(w * (1. - .70 * smoothstep(.55, 1., aC.a)), one * mix(.64, .29, smoothstep(.64, 1., aC.a))) * mix(.10, 1., smoothstep(0., .022, aC.a)) * smoothstep(-1.0001,-.985,-aC.a) * smoothstep(-.06, .06, keep * (1. - ${far.toFixed(2)} * smoothstep(.0011, .0028, one)) * (1. - .62 * smoothstep(.72, .98, aC.a) * smoothstep(.0008, .0022, one)) - aQ.x * .999); mvPosition.xyz += sd * sign(aT.w) * W * .5; gl_Position = projectionMatrix * mvPosition; vJ = vec3(aQ.x, aQ.z, 1.); } vC = aC;`,
     frag: "varying vec3 vT; varying float vOne; varying vec4 vC; varying vec3 vJ; vec3 gT; float gJit, gOc = 1.;", color: "float end = smoothstep(.53, .93, vC.a); diffuseColor.rgb = vC.rgb * (1. + .43*end); gJit = vJ.x; gOc = mix(vJ.y,1.,.51*end);", normal: "normal = normalize(vNormal); gT = normalize(vT);", ambient: SKY(L, "gOc"), direct: LIGHT(shine.toFixed(2)),
   }), L.tier === "pc" ? 5 : 2);
 }

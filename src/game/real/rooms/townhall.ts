@@ -53,13 +53,35 @@ export const townhall: RoomSpec = {
     yield; desk(k, R); yield; deskLamp(R, 1.0, 1.0262, -1.69, 0.15, { power: 2.6 }); yield; second(k, R); yield; waiting(k, R);
     yield; photo(R, 2.2); yield; ladder(k, -4.02, 1.45); yield; lectern(R, -2.75, 2.75, P - 0.5, WOOD); R.solids.push([-3.05, 2.45, -2.45, 3.05]);
     // ---- the registers of the town, their ladder; a bench under the stamps
-    yield; R.wall("left", () => { const x = 3.25, W = 3.5, D = 0.36, H = 2.72, q = { tint: WOOD, lm: 9 }; k.box("oak", x, 0, 0.02, W, H, 0.03, { tint: mul(WOOD, 0.8), lm: 10, skip: "bn" }); for (let i = 0; i <= 4; i++) k.box("oak", x - W / 2 + 0.018 + ((W - 0.036) * i) / 4, 0, D / 2, 0.036, H, D, { ...q, bevel: 0.004, rot: true, skip: "bn" }); for (const y of [0.08, 0.86, 1.3, 1.74, 2.18, H - 0.03]) k.box("oak", x, y, D / 2, W - 0.04, 0.03, D - 0.01, { ...q, lm: 11, skip: "new" }); k.box("oak", x, H, D / 2 + 0.01, W + 0.08, 0.07, D + 0.05, { ...q, bevel: 0.012, skip: "n" }); for (let i = 0; i < 4; i++) { const X = x - W / 2 + 0.018 + ((W - 0.036) * (i + 0.5)) / 4, a = (W - 0.036) / 4 - 0.05; k.box("oak", X, 0.115, D - 0.012, a, 0.74, 0.022, { tint: mul(WOOD, 1.06), lm: 8, bevel: 0.005, skip: "n", rot: true, off: [i * 0.5, i * 0.3] }); k.box("oak", X, 0.19, D + 0.003, a - 0.16, 0.59, 0.012, { tint: WOOD, lm: 7, bevel: 0.006, skip: "n", rot: true }); k.box("brass", X + (i % 2 ? -1 : 1) * (a / 2 - 0.05), 0.46, D + 0.006, 0.014, 0.12, 0.016, { tint: BRASS, lm: 1, skip: "" }); for (let j = 0; j < 4; j++) { const y = 0.891 + j * 0.44; if ((i + j) % 5 === 3) { registers(k, X - a / 2, X - 0.02, y, D * 0.52, i * 4 + j); thing(k, X + a * 0.24, y, D * 0.5, i + j); } else registers(k, X - a / 2, X + a / 2 - 0.01, y, D * 0.52, i * 4 + j); } }
-      sheetSign(R, x, 2.96, 1.15, 0.16, "Registro Civil", TL, "#f3e6c6", { rim: BRASS, px: 420 }); clock(R, 5.95, 2.5, 0.25, { rim: WOOD, mat: "oak", face: hours }); evacuation(R, 0.62, 1.95); notes(R, 0.62, 1.6, 2, 3, { notes: ["Citas:\n9 a 13 h", "Traiga dos\nfotos"] }); extinguisher(R, 1.18, { y: 0.55 }); for (const X of [1.25]) sconce(k, X, 2.45, (p, q) => R.lamp(p, q), { tint: STONE }); R.lamp([x - 0.9, 2.95, 0.75], 5, [1, 0.86, 0.66]); R.lamp([x + 0.9, 2.95, 0.75], 5, [1, 0.86, 0.66]); }); R.solids.push([-4.5, -1.55, -4.08, 2.02]);
+    yield; R.wall("left", () => { const x = 3.25, W = 3.5, D = 0.36, H = 2.72, q = { tint: WOOD, lm: 9 }; k.box("oak", x, 0, 0.02, W, H, 0.03, { tint: mul(WOOD, 0.8), lm: 10, skip: "bn" }); for (let i = 0; i <= 4; i++) k.box("oak", x - W / 2 + 0.018 + ((W - 0.036) * i) / 4, 0, D / 2, 0.036, H, D, { ...q, bevel: 0.004, rot: true, skip: "bn" }); for (const y of [0.08, 0.86, 1.3, 1.74, 2.18, H - 0.03]) k.box("oak", x, y, D / 2, W - 0.04, 0.03, D - 0.01, { ...q, lm: 11, skip: "new" }); k.box("oak", x, H, D / 2 + 0.01, W + 0.08, 0.07, D + 0.05, { ...q, bevel: 0.012, skip: "n" }); for (let i = 0; i < 4; i++) { const X = x - W / 2 + 0.018 + ((W - 0.036) * (i + 0.5)) / 4, a = (W - 0.036) / 4 - 0.05; k.box("oak", X, 0.115, D - 0.012, a, 0.74, 0.022, { tint: mul(WOOD, 1.06), lm: 8, bevel: 0.005, skip: "n", rot: true, off: [i * 0.5, i * 0.3] }); k.box("oak", X, 0.19, D + 0.003, a - 0.16, 0.59, 0.012, { tint: WOOD, lm: 7, bevel: 0.006, skip: "n", rot: true }); k.box("brass", X + (i % 2 ? -1 : 1) * (a / 2 - 0.05), 0.46, D + 0.006, 0.014, 0.12, 0.016, { tint: BRASS, lm: 1, skip: "" }); for (let j = 0; j < 4; j++) {
+        const y = 0.891 + j * 0.44, n = i * 4 + j, left = X - a / 2, right = X + a / 2;
+        const title = ({ 1: "Actas\n1982 – 85", 7: "Matrimonios", 8: "Actas\n1960 – 64", 14: "Nacimientos" } as Record<number, string>)[n];
+        if (title) {
+          const s = n === 7 || n === 8 ? -1 : 1;
+          archive(R, X + s * 0.187, y, 0.19, s * 0.019, title, { tint: n === 7 ? hex("#91a498") : hex("#c7a670") });
+          registers(k, s > 0 ? left : X + 0.048, s > 0 ? X - 0.048 : right, y, 0.18, n);
+        } else if ([2, 4, 10, 15].includes(n)) {
+          // A few bundles lie flat where a ledger is out.
+          const s = n === 4 || n === 15 ? 1 : -1;
+          registers(k, s > 0 ? left : X - 0.035, s > 0 ? X + 0.035 : right, y, 0.18, n);
+          const r = rng(n * 33);
+          for (let l = 0; l < 3 + n % 4; l++) k.at(X + s * 0.218 + r() * 0.02, y + l * 0.046, 0.191 + r() * 0.02, r() * 0.15 - 0.075, () => {
+            k.box("linen", 0, 0, 0, 0.286, 0.046, 0.24, { tint: [NAVY, TEAL, CLAY, BRONZE][(n + l) % 4], lm: 4, skip: "b" });
+            k.rect("paper", [-0.14, 0.004, 0.121], [0.28, 0, 0], [0, 0.038, 0], { tint: STONE, lm: 3 });
+            k.box("linen", -0.02, 0, 0, 0.009, 0.047, 0.246, { tint: OAK, skip: "b", lm: 1 });
+          });
+        } else if (n === 5 || n === 11) {
+          registers(k, left, X + 0.045, y, 0.18, n);
+          thing(k, X + 0.225, y, 0.19, n === 5 ? 1 : 2);
+        } else registers(k, left, right, y, 0.18, n);
+      } }
+      for (const X of [x - 0.43, x + 0.43]) k.box("brass", X, H + 0.05, D, 0.018, 0.135, 0.018, { tint: BRASS, lm: 2 });
+      sheetSign(R, x, 2.92, 1.24, 0.19, "Registro Civil", TL, "#f3e6c6", { z: D + 0.01, rim: BRASS, px: 420 }); clock(R, 5.95, 2.5, 0.25, { rim: WOOD, mat: "oak", face: hours }); evacuation(R, 0.62, 1.95); notes(R, 0.62, 1.6, 2, 3, { notes: ["Citas:\n9 a 13 h", "Traiga dos\nfotos"] }); extinguisher(R, 1.18, { y: 0.55 }); for (const X of [1.25]) sconce(k, X, 2.45, (p, q) => R.lamp(p, q), { tint: STONE }); R.lamp([x - 0.9, 2.95, 0.75], 5, [1, 0.86, 0.66]); R.lamp([x + 0.9, 2.95, 0.75], 5, [1, 0.86, 0.66]); }); R.solids.push([-4.5, -1.55, -4.08, 2.02]);
     yield; bench(k, 4.02, 0.4, -P / 2, 1.9, WOOD, { back: true, iron: BRASS }); R.solids.push([3.72, -0.6, 4.5, 1.4]);
     yield; R.wall("right", () => { ([["Café La Ceiba", 0], ["Playa", 1], ["Museo", 2], ["Cenote", 3], ["Ruinas", 4], ["El Faro", 5]] as [string, number][]).forEach(([t, n], i) => framed(k, 2.72 + (i % 3) * 0.86, 2.72 - Math.floor(i / 3) * 0.82, 0.6, 0.6, R.pic(0.6, 0.6, stampOf(t, n), 460), WOOD, { f: 0.018, mount: 0.05 })); sheetSign(R, 3.58, 3.34, 1.45, 0.18, "Los sellos de la ciudad", TL, "#f3e6c6", { rim: BRASS, px: 420 }); for (const x of [2.8, 4.4]) R.lamp([x, 3.4, 0.6], 4.5, [1, 0.86, 0.66]); minisplit(k, 1.35, 3.32); k.box("lacquer", 1.35, 3.352, 0.184, 0.8, 0.034, 0.016, { tint: [0.05, 0.052, 0.055], lm: 2, skip: "" }); k.box("lacquer", 1.35, 3.364, 0.196, 0.79, 0.004, 0.01, { tint: [0.7, 0.7, 0.68], lm: 2, skip: "" }); for (const [X, Y, n, a] of [[1.02, 2.6, 2, 0.46], [1.68, 2.74, 4, 0.42]] as [number, number, Photo, number][]) framed(k, X, Y, a, a * 0.74, R.pic(a, a * 0.74, view(n, { aged: 0.7 }), 420, `ph${n}`), WOOD, { f: 0.025, mount: 0.03 }); grime(k, "run", 1.5, 2.12, 0.5, 1.2, { seed: 3, k: 0.9 }); grime(k, "stain", 1.45, 2.95, 0.6, 0.42, { seed: 5, k: 0.7 }); grime(k, "pale", 0.32, 2.2, 0.42, 0.56); k.tube("steel", [[0.53, 2.7, 0], [0.53, 2.706, 0.02]], 0.0018, 5, { tint: BRONZE, lm: 1 }); grime(k, "chips", 2.5, 0.35, 4.3, 0.7, { z: 0.021, seed: 4, tint: [2, 1.45, 1.3], n: 0.12 }); shelving(k, R); });
     yield; R.wall("front", () => { exitSign(R, 4.5, 2.92, { w: 0.4 }); raised(R, 4.5, 3.32, 1.7, 0.19, "¡Buen viaje!", INK, { deep: 0.014, px: 340 }); });
     // ---- light and plants, the two flags
-    yield; lantern(R, 0, 2.86, -0.25, { s: 1.15, power: 40 }); yield; flag(k, -1.42, -3.16, 0.3, [hex("#0b7346"), [0.93, 0.92, 0.88], hex("#c81f2e")]); yield; flag(k, 1.42, -3.16, P - 0.3, [mul(TEAL, 1.9)], true); R.solids.push([-1.4, -3.5, 1.5, -2.95]);
+    yield; lantern(R, 0, 2.86, -0.25, { s: 1.15, power: 40 }); yield; flag(R, -1.42, -3.16, 0.3, [hex("#0b7346"), [0.93, 0.92, 0.88], hex("#c81f2e")]); yield; flag(R, 1.42, -3.16, P - 0.3, [mul(TEAL, 1.9)], true); R.solids.push([-1.4, -3.5, 1.5, -2.95]);
     yield; const IN = [-w / 2, -d / 2, w / 2, d / 2]; yield; pot(k, -3.9, -2.85, 0.28, 0.48, TEAL); yield; within(k, IN, () => palm(k, -3.9, 0.43, -2.85, 2.2, 4)); yield; pot(k, 3.95, -2.98, 0.26, 0.45, CLAY); yield; within(k, IN, () => fig(k, 3.95, 0.4, -2.98, 2.0, 9, { leaf: 0.25, tint: [0.15, 0.3, 0.075] })); yield; camera(k, 0, R.h - 0.02, 2.9); yield; pot(k, -3.9, 2.95, 0.24, 0.42, CLAY); yield; within(k, IN, () => fern(k, -3.9, 0.38, 2.95, 0.6, 9)); R.solids.push([-4.2, -3.15, -3.6, -2.55], [3.6, -3.15, 4.2, -2.55], [-4.15, 2.7, -3.65, 3.2]);
   },
 };
@@ -117,16 +139,60 @@ function canvas(R: Parameters<RoomSpec["build"]>[0]) { const { k, w, d, h } = R,
 const border: Draw = (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#2f6f69"; g.fillRect(0, 0, w, h * 0.13); g.fillStyle = "#c08a3f"; g.fillRect(0, h * 0.2, w, h * 0.055); g.fillStyle = "#2f6f69"; g.fillRect(0, h * 0.93, w, h * 0.06); const n = 3; for (let i = 0; i < n; i++) { const x = (w * (i + 0.5)) / n, y = h * 0.59, s = h * 0.33; for (const q of [-1, 1]) { leafShape(g, x + q * s * 0.15, y, s * 1.25, q > 0 ? -0.42 : P + 0.42, 0.42, "#2f6f69"); leafShape(g, x + q * s * 0.15, y, s * 1.25, q > 0 ? 0.42 : P - 0.42, 0.42, "#4f8a7f"); } g.fillStyle = "#b5553a"; g.beginPath(); g.arc(x, y, s * 0.36, 0, 7); g.fill(); g.fillStyle = "#d9a94a"; g.beginPath(); g.arc(x, y, s * 0.16, 0, 7); g.fill(); g.fillStyle = "#c08a3f"; g.beginPath(); g.arc(x + w / n / 2, y, s * 0.18, 0, 7); g.fill(); } };
 const corner: Draw = (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#2f6f69"; g.fillRect(0, 0, w, h * 0.13); g.fillRect(0, 0, w * 0.13, h); g.fillRect(w * 0.93, h * 0.93, w * 0.07, h * 0.06); g.fillStyle = "#c08a3f"; g.fillRect(w * 0.2, h * 0.2, w * 0.8, h * 0.055); g.fillRect(w * 0.2, h * 0.2, w * 0.055, h * 0.8); for (let i = 0; i < 8; i++) leafShape(g, w * 0.6, h * 0.6, w * 0.31, (i * P) / 4, 0.4, i % 2 ? "#4f8a7f" : "#2f6f69"); g.fillStyle = "#b5553a"; g.beginPath(); g.arc(w * 0.6, h * 0.6, w * 0.11, 0, 7); g.fill(); };
 /** Heavy bound books with their year on the back, a few leaning. */
-function registers(k: Kit, x0: number, x1: number, y: number, z: number, n: number) { const C = [TEAL, hex("#6a2a24"), NAVY, hex("#7a5a34"), hex("#3f4a34")]; let x = x0 + 0.01, i = 0; for (; x < x1 - 0.05; i++) { const t = 0.036 + ((i * 7 + n * 3) % 4) * 0.008, h = 0.3 + ((i * 5 + n) % 4) * 0.016, c = C[(Math.floor(i / 5) + n) % 5]; if (x + t > x1) break; k.box("leather", x + t / 2, y, z, t - 0.002, h, 0.24, { tint: c, lm: 5, bevel: 0.005 }); for (const v of [0.78, 0.2]) k.box("brass", x + t / 2, y + h * v, z + 0.1205, t - 0.006, 0.008, 0.002, { tint: BRASS, lm: 1, skip: "n", pc: true }); k.rect("linen", [x + 0.004, y + h * 0.5, z + 0.1212], [t - 0.01, 0, 0], [0, 0.055, 0], { tint: [0.86, 0.78, 0.6], lm: 2, noCast: true }); x += t; if ((i + n) % 9 === 8) x += 0.05; } }
+function registers(k: Kit, x0: number, x1: number, y: number, z: number, n: number) { const C = [TEAL, hex("#6a2a24"), NAVY, hex("#7a5a34"), hex("#3f4a34")]; const r = rng(n * 93 + 7);
+  let x = x0 + 0.01, c = C[n % C.length];
+  for (let i = 0; x < x1 - 0.05; i++) {
+    const t = 0.044 + r() * 0.035, h = 0.259 + r() * 0.105, front = z + 0.115 + r() * 0.041;
+    if (x + t > x1) break;
+    if (r() < 0.27) c = C[Math.floor(r() * C.length)];
+    k.box("leather", x + t / 2, y, front - 0.12, t - 0.003, h, 0.24, { tint: mul(c, 0.8 + r() * 0.52), lm: 5, bevel: 0.005 });
+    if (n % 3) for (const v of [0.78, 0.2]) k.box("brass", x + t / 2, y + h * v, front + 0.0005, t - 0.009, 0.008, 0.002, { tint: BRASS, lm: 1, skip: "n", pc: true });
+    if (r() > 0.23) k.rect("linen", [x + 0.006, y + h * (n % 2 ? 0.45 : 0.28), front + 0.0012], [t - 0.014, 0, 0], [0, 0.036 + r() * 0.053, 0], { tint: mul(STONE, 0.64 + r() * 0.32), lm: 2, noCast: true });
+    x += t + (r() < 0.1 ? 0.047 : 0);
+  }
+}
 const thing = (k: Kit, x: number, y: number, z: number, n: number) => { if (n % 2) { k.lathe("clay", x, y, z, [[0.05, 0], [0.09, 0.05], [0.08, 0.14], [0.04, 0.2], [0.05, 0.23]], 18, { tint: CLAY, lm: 7 }); } else { k.box("oak", x, y, z, 0.2, 0.13, 0.17, { tint: OAK, lm: 5, bevel: 0.008 }); k.box("brass", x, y + 0.06, z + 0.086, 0.04, 0.03, 0.006, { tint: BRASS, lm: 1, skip: "n" }); k.lathe("brass", x, y + 0.13, z, [[0.05, 0], [0.05, 0.008], [0.01, 0.02], [0.01, 0.06], [0.06, 0.09], [0.0601, 0.095], [0, 0.092]], 16, { tint: BRASS, lm: 3 }); } };
 /** A flag on its pole, hanging in heavy folds as cloth does where no wind goes: its colours side by side (the country's three, or the town's one). */
-function flag(k: Kit, x: number, z: number, rot: number, C: RGB[], back = false) { k.at(x, 0, z, rot, () => { k.lathe("oak", 0, 0, 0, [[0.21, 0], [0.21, 0.03], [0.2, 0.04], [0.05, 0.04]], 28, { tint: WOODS.dark, lm: 8 }); k.lathe("brass", 0, 0.04, 0, [[0.05, 0], [0.05, 0.02], [0.022, 0.05], [0.022, 0.16]], 16, { tint: BRASS, lm: 3 }); k.tube("oak", [[0, 0.05, 0], [0, 2.42, 0]], 0.0145, 10, { tint: WOODS.dark, lm: 4 }); k.lathe("brass", 0, 2.41, 0, [[0.02, 0], [0.026, 0.012], [0.012, 0.03], [0.02, 0.06], [0.004, 0.17], [0, 0.172]], 12, { tint: BRASS, lm: 3 });
-  // (gathered at the pole's top, wider and in deeper folds towards the foot; the far corner hangs lowest)
-  const fold = (u: number, v: number): V3 => { const o = 0.016 + u * (0.13 + 0.25 * v ** 0.8), a = (0.018 + 0.05 * v) * (0.35 + u * 0.65); return [o + 0.012 * v * Math.sin(u * 17 + 1), 2.34 - 0.16 * u * (1 - v) - v * (1.36 + 0.1 * u) + 0.012 * v * Math.sin(u * 22), Math.sin(u * 19 + 0.5 + v * 0.7) * a + 0.02 * Math.sin(v * 5 + u * 3) * v]; }, n = C.length, m = Math.ceil(36 / n), V = [1, 0.84, 0.67, 0.5, 0.33, 0.16, 0];
-  for (let c = 0; c < n; c++) k.grid("linen", V.map((v) => Array.from({ length: m + 1 }, (_, i) => fold((c + i / m) / n, v))), { tint: C[c], lm: 10, flip: back }); if (n === 3) k.grid("linen", [0.6, 0.55, 0.5, 0.45, 0.4].map((v) => Array.from({ length: 7 }, (_, i) => { const p = fold(0.4 + i * 0.033, v); return [p[0], p[1], p[2] + 0.004] as V3; })), { tint: hex("#7a5a2c"), lm: 4, noCast: true }); }); }
+function flag(R: Parameters<RoomSpec["build"]>[0], x: number, z: number, rot: number, C: RGB[], back = false) { const k = R.k; k.at(x, 0, z, rot, () => { k.lathe("oak", 0, 0, 0, [[0.21, 0], [0.21, 0.03], [0.2, 0.04], [0.05, 0.04]], 28, { tint: WOODS.dark, lm: 8 }); k.lathe("brass", 0, 0.04, 0, [[0.05, 0], [0.05, 0.02], [0.022, 0.05], [0.022, 0.16]], 16, { tint: BRASS, lm: 3 }); k.tube("oak", [[0, 0.05, 0], [0, 2.42, 0]], 0.0145, 10, { tint: WOODS.dark, lm: 4 }); k.lathe("brass", 0, 2.41, 0, [[0.02, 0], [0.026, 0.012], [0.012, 0.03], [0.02, 0.06], [0.004, 0.17], [0, 0.172]], 12, { tint: BRASS, lm: 3 });
+  // The head is tied fast. The loose edge falls farther, curling under at the hem.
+  const fold = (u: number, v: number): V3 => {
+    const a = u * 18 + Math.sin(u * 7) + v * (back ? -1.4 : 1.2), f = Math.sin(a);
+    const w = 0.335 + 0.085 * Math.sin(v * 3.4) + 0.1 * v;
+    return [0.019 + w * u + 0.017 * u * Math.sin(a + 1.1) - 0.038 * u * v,
+      2.365 - 1.06 * v - u * (0.31 + 0.095 * Math.sin(3 * u + v)) + 0.02 * f * u,
+      (f + 0.38 * Math.sin(2 * a)) * (0.016 + 0.05 * u) + 0.025 * Math.sin(v * 7 + u * 3)];
+  };
+  const n = C.length, m = 33 / n, V = [1, 0.84, 0.68, 0.59, 0.5, 0.41, 0.32, 0.16, 0];
+  for (let c = 0; c < n; c++) {
+    const rows = V.map((v) => Array.from({ length: m + 1 }, (_, i) => fold((c + i / m) / n, v)));
+    k.grid("linen", rows, { tint: C[c], lm: 10, flip: back, shade: rows.flat().map(p => 0.88 + p[2] * (back ? -3.4 : 3.4)) });
+    k.grid("linen", rows, { tint: C[c], lm: 6, flip: !back, noCast: true });
+  }
+  for (const y of [2.335, 1.345]) k.lathe("brass", 0, y, 0, [[0.024, 0], [0.024, 0.023]], 10, { tint: BRASS, lm: 2 });
+  // Keep the embroidery on the same triangles as the folds underneath.
+  const start = back ? 9 : 12, band = back ? V.slice(2, 7) : V.slice(3, 6);
+  k.grid("pic", band.map(v => Array.from({ length: 34 - 2 * start }, (_, i): V3 => {
+    const [x, y, z] = fold((start + i) / 33, v);
+    return [x, y, z + (back ? -0.003 : 0.003)];
+  })), { pic: back ? R.pic(0.94, 0.94, seal, 500, "seal") : R.pic(0.16, 0.16, eagle, 960), tint: back ? BRASS : WHITE, lm: 6, noCast: true, flip: back });
+}); }
+const eagle: Draw = (g, w, h) => {
+  g.clearRect(0, 0, w, h); g.save(); g.scale(w / 100, h / 100);
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) {
+    const a = i * 0.149 + 0.08;
+    leafShape(g, 50 + s * 43 * Math.sin(a), 48 + 43 * Math.cos(a), 12, s > 0 ? -a - 0.35 : P + a + 0.35, 0.23, "#546939");
+  }
+  g.fillStyle = "#61824a";
+  for (const x of [36, 49, 61]) { g.beginPath(); g.ellipse(x, 71, 6, 9, x / 22, 0, 7); g.fill(); }
+  g.fillStyle = "#af7627"; g.fillRect(40, 61, 19, 5);
+  g.fillStyle = "#633c22"; g.beginPath(); g.moveTo(20, 33);
+  for (const [x, y] of [[34, 20], [48, 25], [47, 10], [72, 17], [86, 45], [69, 33], [80, 57], [59, 41], [67, 63], [42, 55], [32, 30]]) g.lineTo(x, y);
+  g.fill(); g.strokeStyle = "#53683a"; g.lineWidth = 3.5; g.beginPath(); g.moveTo(24, 31); g.bezierCurveTo(8, 52, 48, 43, 26, 61); g.stroke();
+  g.restore();
+};
 // ---------------------------------------------------------------------------------------------- its pictures
 /** The clock's face, with its numbers. */
-const hours: Draw = (g, w) => { const c = w / 2; g.fillStyle = "#f4efe2"; g.fillRect(0, 0, w, w); g.fillStyle = g.strokeStyle = "#26221e"; g.textAlign = "center"; g.textBaseline = "middle"; for (let i = 0; i < 60; i++) { const a = (i / 60) * P * 2, l = i % 5 ? 0.445 : 0.43; g.lineWidth = w * (i % 5 ? 0.004 : 0.01); g.beginPath(); g.moveTo(c + Math.sin(a) * w * l, c - Math.cos(a) * w * l); g.lineTo(c + Math.sin(a) * w * 0.462, c - Math.cos(a) * w * 0.462); g.stroke(); } g.font = `600 ${w * 0.088}px ${SERIF}`; for (let i = 1; i < 13; i++) { const a = (i / 12) * P * 2; g.fillText(String(i), c + Math.sin(a) * w * 0.365, c - Math.cos(a) * w * 0.365 + w * 0.006); } g.lineCap = "round"; for (const [a, l, t] of [[(10 + 9 / 60) / 12, 0.21, 0.024], [9 / 60, 0.33, 0.015]]) { const q = a * P * 2; g.lineWidth = w * t; g.beginPath(); g.moveTo(c - Math.sin(q) * w * 0.05, c + Math.cos(q) * w * 0.05); g.lineTo(c + Math.sin(q) * w * l, c - Math.cos(q) * w * l); g.stroke(); } g.beginPath(); g.arc(c, c, w * 0.022, 0, 7); g.fill(); };
+const hours: Draw = (g, w) => { const c = w / 2; g.fillStyle = "#f4efe2"; g.fillRect(0, 0, w, w); g.fillStyle = g.strokeStyle = "#26221e"; g.textAlign = "center"; g.textBaseline = "middle"; for (let i = 0; i < 60; i++) { const a = (i / 60) * P * 2, l = i % 5 ? 0.445 : 0.43; g.lineWidth = w * (i % 5 ? 0.004 : 0.01); g.beginPath(); g.moveTo(c + Math.sin(a) * w * l, c - Math.cos(a) * w * l); g.lineTo(c + Math.sin(a) * w * 0.462, c - Math.cos(a) * w * 0.462); g.stroke(); } g.font = `600 ${w * 0.088}px ${SERIF}`; for (let i = 1; i < 13; i++) { const a = (i / 12) * P * 2; g.fillText(String(i), c + Math.sin(a) * w * 0.365, c - Math.cos(a) * w * 0.365 + w * 0.006); } g.lineCap = "round"; for (const [a, l, t] of [[(3 + 42 / 60) / 12, 0.21, 0.024], [42 / 60, 0.33, 0.015]]) { const q = a * P * 2; g.lineWidth = w * t; g.beginPath(); g.moveTo(c - Math.sin(q) * w * 0.05, c + Math.cos(q) * w * 0.05); g.lineTo(c + Math.sin(q) * w * l, c - Math.cos(q) * w * l); g.stroke(); } g.beginPath(); g.arc(c, c, w * 0.022, 0, 7); g.fill(); };
 /** The rug's drawing. */
 const weaveOf: Draw = (g, w, h) => { const C = ["#1b4643", "#c9bd9f", "#7d3729", "#9c7636", "#143734"], nx = 96, ny = 51, a = w / nx, b = h / ny, r = rng(14); g.fillStyle = C[0]; g.fillRect(0, 0, w, h); const cell = (i: number, j: number, c: string) => { g.fillStyle = c; g.fillRect(i * a, j * b, a + 0.6, b + 0.6); }; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i - (nx - 1) / 2, y = j - (ny - 1) / 2, ex = Math.min(i, nx - 1 - i), ey = Math.min(j, ny - 1 - j), dm = Math.abs(x) + Math.abs(y); let c = C[0]; if (ex < 9) c = ex === 8 || ex === 0 ? C[1] : (Math.floor((j + (ex < 4 ? 2 : 0)) / 3) + Math.floor(ex / 2)) % 4 === 0 ? C[3] : (Math.floor((j + ex) / 3) + (ex >> 1)) % 3 === 0 ? C[1] : C[2]; else if (ey < 3) c = ey === 2 ? C[1] : C[4]; else if (dm < 22) c = dm > 20 ? C[1] : dm > 17 ? C[2] : dm > 15.5 ? C[3] : "#cdc2a6"; else { const u = ((Math.abs(x) - 22) % 14) - 7, m = Math.abs(u) + Math.abs(y); if (Math.abs(x) > 23 && m < 7) c = m > 5.4 ? C[1] : m > 3.4 ? C[3] : m > 1.6 ? C[2] : C[1]; else if ((i + j) % 13 === 0 && ey > 5) c = C[4]; } cell(i, j, c); } hummer(g, w * 0.497, h * 0.52, h * 0.0033, false, ["#1f5552", "#2f7f79", "#a8402f", "#c9943f", "#173e3c"]); for (let j = 0; j < ny * 3; j++) { g.fillStyle = `rgba(${r() < 0.5 ? "20,10,5" : "255,240,210"},${0.03 + r() * 0.05})`; g.fillRect(0, (j * h) / (ny * 3), w, h / (ny * 3)); } for (let i = 0; i < 260; i++) { g.fillStyle = "rgba(20,12,6,.07)"; g.fillRect((i * w) / 260, 0, w / 700, h); } };
 /** The town's bird in a wreath, cut out of metal. */

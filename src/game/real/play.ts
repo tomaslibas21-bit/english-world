@@ -116,7 +116,7 @@ export function talkShot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: T
 }
 
 /** How far (m) what stands there may push somebody aside in one step: as much as sliding along a wall needs, and out of a tight place they landed in at a walking pace, not in one leap. */
-export const shove = (dx: number, dz: number, dt: number, air: boolean) => (air ? 2.6 * dt : 0.015 + 1.05 * Math.hypot(dx, dz) + 2.2 * dt);
+export const shove = (dx: number, dz: number, dt: number, air: boolean) => (air ? 2.6 * dt : 1.05 * Math.hypot(dx, dz) + 1.2 * dt);
 /** How a jump goes: gravity as in life; half a metre high standing, a little more from a run; up onto what is no higher than UP. */
 export const PULL = 9.81, WIDE = 0.3, STEP = 0.3; const LEAP = 0.5, UP = 1.05;
 /** How fast one goes up (m/s) in a jump from x, z towards `dir`: harder if there is something ahead to land on; `push`: how fast one has to go on to get onto it. */
@@ -135,7 +135,11 @@ export function keepOff(g: Ground, p: THREE.Vector3, speed: number, dt: number) 
 export const FACE = { x: 0, z: 0 };
 /** Something as high as a knee or higher straight ahead: how far on (m) one can still go, else 9. Nobody runs into a wall at full speed, nor on the spot before it. */
 export function wallAhead(g: Ground, x: number, z: number, y: number, dir: number): number {
-  if (!g.room) return 9; const X = Math.sin(dir), Z = Math.cos(dir); for (let s = 0.3; s < 1.45; s += 0.1) { const d = g.room(x + X * s, z + Z * s, y, STEP, OFF); if (d > 0.12) continue; const l = Math.hypot(OFF.x, OFF.z); if (l > 0.2 && (OFF.x * X + OFF.z * Z) / l > -0.78) return 9; FACE.x = l > 0.2 ? OFF.x / l : -X; FACE.z = l > 0.2 ? OFF.z / l : -Z; return Math.max(0, s + d - 0.4); } return 9;
+  if (!g.room) return 9; const X = Math.sin(dir), Z = Math.cos(dir); for (let s = 0.3; s < 1.45; s += 0.1) {
+    // A second tread can be higher than a step from here. Look from the tread before it.
+    const a = x + X * s, b = z + Z * s, f = g.floor?.(a, b);
+    if (f != null && f > y && f <= y + STEP + 0.01) y = f;
+    const d = g.room(a, b, y, STEP, OFF); if (d > 0.12) continue; const l = Math.hypot(OFF.x, OFF.z); if (l > 0.2 && (OFF.x * X + OFF.z * Z) / l > -0.78) return 9; FACE.x = l > 0.2 ? OFF.x / l : -X; FACE.z = l > 0.2 ? OFF.z / l : -Z; return Math.max(0, s + d - 0.4); } return 9;
 }
 /** Which way the figure faces: as they are steered, or, pushed aside by a wall, along the way they really go. */
 export class Course {
@@ -209,7 +213,8 @@ export class Brake {
   /** `c`: how far off the wall is, beyond 40 cm (wallAhead); `v`: as fast as they want to go. What share of that is left. */
   step(dt: number, c: number, v: number): number {
     const w = 14 - 3.4 * ss(4.6, 7.4, v), l = (Math.max(0, c - 0.06) * w) / v; if (c >= 1.2 || (l >= 2 && this.u < 0)) { this.off(); return 1; } let u = 1; for (let i = 0; i < 6; i++) u = Math.max(0, Math.log((2 + u) / Math.max(l, 1e-3)));
-    if (this.u < 0) { this.u = u; this.seen = u < 1.2; } else { this.u += w * dt; this.u = Math.max(0, this.u + (u - this.u) * 0.12); } const e = l > 0 ? Math.exp(-this.u) : 0; this.now = { w, left: Math.max(0, ((2 + this.u) * e) / w - (1 + this.u) * e * dt) * v, seen: this.seen }; /* (from where they are after this picture) */ return (1 + this.u) * e;
+    if (this.u < 0) { this.u = u; this.seen = u < 1.2; } else { // Exact fractional steps of the 60 Hz update u' = .88 * (u + w / 60) + .12 * target.
+      this.u += (u + (w * 0.88) / (60 * 0.12) - this.u) * (1 - 0.88 ** (dt * 60)); } const e = l > 0 ? Math.exp(-this.u) : 0; this.now = { w, left: Math.max(0, ((2 + this.u) * e) / w - (1 + this.u) * e * dt) * v, seen: this.seen }; /* (from where they are after this picture) */ return (1 + this.u) * e;
   }
 }
 /** How fast the learner goes, for the figure: as the game steers them, at once, or as far as something in the way lets them; else measured from where they are. */

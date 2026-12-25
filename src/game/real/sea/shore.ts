@@ -79,7 +79,7 @@ export class Shore {
     const hero = this.T.hero, z = v.z; this.wet.dry(dt); if (this.on ? z > OFF && !B.ride : z < ON) this.show(!this.on); if (!this.on) { if (this.busy) this.rest(); return false; }
     const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.acc += dt; W.uniforms.uT.value = WIND_TIME.value + dt; const surf = W.at(v.x, v.z).y, deep = surf - floor;
     const ride = B.ride?.kind === "boat" ? B.ride : null, was = this.busy; this.dive = near(this.dive, B.dive > 0.35 ? 1 : 0, dt, 3.5); if (!was) this.since = 0; if (fresh) { this.ready = false; this.was.copy(v); this.lastV = ride?.m.speed ?? 0; this.lastH = ride?.m.heading ?? heading; }
-    if (ride && z < -76 && !this.sent) { this.sent = true; void import("./run").then((m) => m.readyRun(this.T.renderer)); /* (the open sea may come next) */ }
+    if (ride && z < -76 && !this.sent) { this.sent = true; void import("./run").then((m) => m.readyRun(this.T.renderer)).catch((e) => console.warn("open sea", e)); /* (the open sea may come next) */ }
     if (ride) this.sail(dt, ride, B.step, v, heading, cam, h);
     else if (B.swim > 0.001) this.swim(dt, B, v, floor, surf, heading, speed, turn, cam, h);
     else { if (was) { this.who.leave(); } this.busy = false; this.aboard = 0; this.wet.off(this.water); this.wet.foot(floor); hero.root.position.set(v.x, floor, v.z); if (deep > 0.03) this.wade(dt, deep, surf, speed, v); else this.who.wade(0); }
@@ -227,5 +227,5 @@ export class Shore {
     if (!low) { this.surface(); return; }
     if (!this.below) { this.below = true; this.under.group.visible = true; for (const o of [...this.hidden, ...this.afar]) o.visible = false; this.fog.color.copy(DEEP); this.fog.density = MURK; this.water.uniforms.fogDensity.value = MURK; } this.under.update(dt, this.a.set(me.x, 0, me.z), cam.position, h / (2 * Math.tan((cam.fov * Math.PI) / 360)));
   }
-  dispose() { if (this.sent) void import("./run").then((m) => m.endRun(this)); if (HERE.shore === this) HERE.shore = null; this.home = null; this.surface(); this.who.leave(); this.wet.dispose(); this.water.dispose(); this.spray.dispose(); this.under.dispose(); this.cube.dispose(); this.water.mesh.removeFromParent(); this.spray.group.removeFromParent(); }
+  dispose() { if (this.sent) void import("./run").then((m) => m.endRun(this)).catch((e) => console.warn("open sea", e)); if (HERE.shore === this) HERE.shore = null; this.home = null; this.surface(); this.who.leave(); this.wet.dispose(); this.water.dispose(); this.spray.dispose(); this.under.dispose(); this.cube.dispose(); this.water.mesh.removeFromParent(); this.spray.group.removeFromParent(); }
 }

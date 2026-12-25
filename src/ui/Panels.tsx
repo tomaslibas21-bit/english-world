@@ -23,7 +23,7 @@ import { drawTownMap, groundBounds, mapPoint, townBounds } from "./worldMap";
 import { takeMapOpener } from "./mapOpener";
 import { sitProgress, stars, emptyProgress } from "../state/progress";
 import { audio } from "../game/audio";
-import { STYLES_ENABLED } from "../game/worldStyles";
+import { selectedStyle, STYLES_ENABLED } from "../game/worldStyles";
 import { speechSupported, whySpeechOff, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
 import { avatarColor } from "./Conversation";
 import { isPhone, locIcon, walkToSituation } from "./objective";
@@ -502,6 +502,7 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
 function Settings({ close }: { close: () => void }) {
   const showHelp = useSectionHelp();
   const s = useStore((st) => st.settings);
+  const activeStyle = selectedStyle(s.worldStyle);
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
@@ -562,7 +563,14 @@ function Settings({ close }: { close: () => void }) {
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>{L("Pasaulio stilius")}</b><span>{L("Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.")}</span></div>
           <div className="seg">{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
-            <button key={v} className={s.worldStyle === v ? "on" : ""} onClick={() => { const u = new URL(location.href), forced = u.searchParams.has("style"); if (s.worldStyle === v && !forced) return; set({ worldStyle: v }); u.searchParams.delete("style"); setTimeout(() => forced ? location.replace(u.href) : location.reload(), 200); }}>{n}</button>
+            <button key={v} className={activeStyle === v ? "on" : ""} onClick={() => {
+              const u = new URL(location.href), forced = u.searchParams.has("style");
+              if (s.worldStyle === v && !forced) return;
+              game?.savePlace?.();
+              set({ worldStyle: v });
+              u.searchParams.delete("style");
+              setTimeout(() => forced ? location.replace(u.href) : location.reload(), 200);
+            }}>{n}</button>
           ))}</div>
         </div>}
         {s.play !== "light" && <div className="set-row">

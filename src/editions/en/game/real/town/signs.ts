@@ -77,6 +77,23 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
     x.fillStyle=s.fg; x.font=`bold ${h*.94}px Arial, sans-serif`; x.fillText("STOP",w*.5,h*.545,w*.975);
     return;
   }
+  if (s.art === "clock") {
+    x.translate(w / 2, h / 2); x.scale(w / 2, h / 2); x.fillStyle = s.edge; x.fillRect(-1, -1, 2, 2);
+    x.fillStyle = s.bg; x.beginPath(); x.arc(0, 0, .925, 0, 2 * Math.PI); x.fill();
+    x.fillStyle = s.fg; x.font = "bold 28px sans-serif"; x.textBaseline = "middle"; x.textAlign = "center";
+    for (let i = 0; i < 60; i++) {
+      const t = i * Math.PI / 30; x.save(); x.rotate(t);
+      if (i % 5) x.fillRect(-.009, -.91, .018, .046);
+      else x.fillRect(-.021, -.925, .042, .091);
+      x.restore();
+      if (!(i % 5)) { x.save(); x.scale(.01, .01); x.fillText(String(i / 5 || 12), 69 * Math.sin(t), -69 * Math.cos(t) + 1.5); x.restore(); }
+    }
+    for (const [m, l, d] of [[15 + 42 / 12, .54, .118], [42, .83, .069]]) {
+      x.save(); x.rotate(m * Math.PI / 30); x.fillStyle = s.bg; x.fillRect(-d * .5 - .018, -l, d + .036, l + .145);
+      x.fillStyle = s.fg; x.fillRect(-d / 2, -l, d, l + .13); x.restore();
+    }
+    x.beginPath(); x.arc(0, 0, .085, 0, 2 * Math.PI); x.fillStyle = "#b75622"; x.fill(); return;
+  }
   if (s.art === "mask" || s.art === "canoe") return banner(x, s, w, h);
   x.fillStyle = s.bg; x.fillRect(0, 0, w, h); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.10)"); g.addColorStop(1, "rgba(0,0,0,.14)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
   const m = Math.min(w, h) * 0.07; x.strokeStyle = s.fg; x.globalAlpha = 0.55; x.lineWidth = Math.max(1, h * 0.018); x.strokeRect(m, m, w - 2 * m, h - 2 * m); x.globalAlpha = 1;
@@ -151,10 +168,19 @@ export function* paintSigns(tier: Tier, more: Sign[] = [], alone = 0): Generator
   // The shared stage also passes the three signs from the old airport.
   const extra = more.filter(s=>s.text!=="Aeropuerto de Puerto Colibrí" && !(s.text==="SITIO" && s.sub==="DE TAXIS"));
   const all = alone ? more : townSigns([...SIGNS, ...extra]), S = alone || (tier === "pc" ? 4096 : 2048), c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(17), /* (a board with two faces, or the same sheet on two walls, is drawn once) */ same = new Map<string, number>(), first = all.map((s, i) => { const k = [s.text, s.sub, s.bg, s.fg, s.edge, s.font, s.art, s.soft, s.w.toFixed(2), s.h.toFixed(2)].join("|"); if (!same.has(k)) same.set(k, i); return same.get(k)!; }), order = [...same.values()].sort((a, b) => all[b].h - all[a].h), at: [number, number, number, number][] = [];
-  for (let k = tier === "pc" ? 300 : 150; ; k *= 0.96) { let X = 4, Y = 4, row = 0, ok = true; for (const i of order) { const s = all[i], q = (s.w * s.h > 8 ? 0.5 : s.w * s.h > 4 ? 0.64 : s.w > 6 ? 0.72 : s.sub==="kWh" ? 3.35 : s.w < 0.6 && s.sub ? 1.9 : 1) * (s.p[1] > 4.4 ? 0.7 : 1) /* (letters a metre high and whatever hangs far up need fewer points; small sheets with two lines are read from near by) */, w = Math.min(S - 8, Math.max(24, Math.round(s.w * k * q))), h = Math.max(20, Math.round(s.h * k * q)); if (X + w + 4 > S) { X = 4; Y += row + 4; row = 0; } if (Y + h + 4 > S) { ok = false; break; } at[i] = [X, Y, w, h]; X += w + 4; row = Math.max(row, h); } if (ok) break; }
+  for (let k = tier === "pc" ? 300 : 150; ; k *= 0.96) { let X = 4, Y = 4, row = 0, ok = true; for (const i of order) { const s = all[i], q = s.art === "clock" ? 1.25 : (s.w * s.h > 8 ? 0.5 : s.w * s.h > 4 ? 0.64 : s.w > 6 ? 0.72 : s.sub==="kWh" ? 3.35 : s.w < 0.6 && s.sub ? 1.9 : 1) * (s.p[1] > 4.4 ? 0.7 : 1) /* (letters a metre high and whatever hangs far up need fewer points; small sheets with two lines are read from near by) */, w = Math.min(S - 8, Math.max(24, Math.round(s.w * k * q))), h = Math.max(20, Math.round(s.h * k * q)); if (X + w + 4 > S) { X = 4; Y += row + 4; row = 0; } if (Y + h + 4 > S) { ok = false; break; } at[i] = [X, Y, w, h]; X += w + 4; row = Math.max(row, h); } if (ok) break; }
   const pos: number[] = [], uv: number[] = [], nor: number[] = [], idx: number[] = [];
   for (const [i, s] of all.entries()) { const [X, Y, w, h] = at[first[i]]; if (first[i] === i) { yield; x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.translate(X, Y); draw(x, s, w, h, r); x.restore(); } if (s.text === colors) { flagCloth(s, at[first[i]], S, pos, nor, uv, idx); continue; }
-    const b = pos.length / 3, C = Math.cos(s.rot), Sn = Math.sin(s.rot); if (s.soft) { const n = 14, m = 8; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / m, d = foldAt(u, v, s.soft), e = (foldAt(u + 0.02, v, s.soft) - foldAt(u - 0.02, v, s.soft)) / (0.04 * s.w), l = Math.hypot(1, e), a = (u - 0.5) * s.w; pos.push(s.p[0] + a * C + d * Sn, s.p[1] + (v - 0.5) * s.h, s.p[2] - a * Sn + d * C); nor.push((Sn - e * C) / l, 0, (C + e * Sn) / l); uv.push((X + u * w) / S, 1 - (Y + (1 - v) * h) / S); if (i < n && j < m) { const q = b + j * (n + 1) + i; idx.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } } continue; } for (const [a, d] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { pos.push(s.p[0] + a * s.w * C, s.p[1] + d * s.h, s.p[2] - a * s.w * Sn); nor.push(Sn, 0, C); uv.push((X + (a + 0.5) * w) / S, 1 - (Y + (0.5 - d) * h) / S); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    const b = pos.length / 3, C = Math.cos(s.rot), Sn = Math.sin(s.rot); if (s.art === "clock") {
+      for (let j = 0; j < 32; j++) {
+        const a = .5 * Math.cos(j * Math.PI / 16), d = .5 * Math.sin(j * Math.PI / 16);
+        pos.push(s.p[0] + a * s.w * C, s.p[1] + d * s.h, s.p[2] - a * s.w * Sn);
+        nor.push(Sn, 0, C); uv.push((X + (a + .5) * w) / S, 1 - (Y + (.5 - d) * h) / S);
+        if (j > 1) idx.push(b, b + j - 1, b + j);
+      }
+      continue;
+    }
+    if (s.soft) { const n = 14, m = 8; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / m, d = foldAt(u, v, s.soft), e = (foldAt(u + 0.02, v, s.soft) - foldAt(u - 0.02, v, s.soft)) / (0.04 * s.w), l = Math.hypot(1, e), a = (u - 0.5) * s.w; pos.push(s.p[0] + a * C + d * Sn, s.p[1] + (v - 0.5) * s.h, s.p[2] - a * Sn + d * C); nor.push((Sn - e * C) / l, 0, (C + e * Sn) / l); uv.push((X + u * w) / S, 1 - (Y + (1 - v) * h) / S); if (i < n && j < m) { const q = b + j * (n + 1) + i; idx.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } } continue; } for (const [a, d] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { pos.push(s.p[0] + a * s.w * C, s.p[1] + d * s.h, s.p[2] - a * s.w * Sn); nor.push(Sn, 0, C); uv.push((X + (a + 0.5) * w) / S, 1 - (Y + (0.5 - d) * h) / S); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; sheetOnce(t); const m = new THREE.Mesh(g, looseMaterial({ tier }, { map: t, roughness: 0.55, envMapIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -24 }, (sh) => { /* (painted boards under an awning: as light as on the photographs) */ sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\niblIrradiance *= vec3(1.62, 1.54, 1.38);"); }, "sign")); m.name = "real-signs"; m.receiveShadow = true; return m;
 }

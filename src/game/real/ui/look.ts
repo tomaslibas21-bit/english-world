@@ -28,8 +28,9 @@ function pictures(at: string) {
 let low: { width: number; height: number; picture: { x0: number; x1: number; y0: number; y1: number } } | null = null, asked = -1e9;
 /** Where the picture is free in a talk whose words stand low across it (a wide window), for the camera; null otherwise. (A little more than is
  *  free: the speaker's chest may stand behind the veil, and the face comes closer.) */
+let lastWidth = 0, lastHeight = 0;
 export function lowTalk() {
-  const now = performance.now(); if (now - asked < 250) return low; asked = now; low = null;
+  const now = performance.now(); if (now - asked < 250 && lastWidth === innerWidth && lastHeight === innerHeight) return low; lastWidth = innerWidth; lastHeight = innerHeight; asked = now; low = null;
   if (root().dataset.look !== "film" || innerWidth < 901 || innerHeight < 521) return low;
   const words = document.querySelector(".convo:not(:has(.scene-intro), [data-call-opening]) > .transcript-window"); if (!words) return low;
   whole(words as HTMLElement); const top = words.getBoundingClientRect().top, w = innerWidth, h = innerHeight; if (top > h * 0.25) low = { width: w, height: h, picture: { x0: 0, x1: w, y0: 0, y1: Math.min(h, top + h * 0.4) } };
@@ -65,9 +66,12 @@ const WALK = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "A
 function stirs() {
   stir = performance.now() + 6000; /* (at first long enough to see what there is) */ let x = -1, y = -1; const wake = () => { stir = Math.max(stir, performance.now()); delete root().dataset.calm; };
   const move = (e: PointerEvent) => { if (e.pointerType === "touch" || e.buttons || (Math.abs(e.clientX - x) + Math.abs(e.clientY - y) < 3 && x >= 0)) return; x = e.clientX; y = e.clientY; wake(); }, key = (e: KeyboardEvent) => { if (!WALK.has(e.code)) wake(); };
-  const down = (e: PointerEvent) => { if (e.pointerType === "touch" && (e.target as Element | null)?.closest?.(".joy")) root().dataset.thumb = ""; }, up = (e: PointerEvent) => { if (e.pointerType === "touch") delete root().dataset.thumb; };
-  addEventListener("pointermove", move, { passive: true, capture: true }); addEventListener("keydown", key, true); addEventListener("focusin", wake, true); addEventListener("pointerdown", down, true); addEventListener("pointerup", up, true); addEventListener("pointercancel", up, true);
-  return () => { removeEventListener("pointermove", move, true); removeEventListener("keydown", key, true); removeEventListener("focusin", wake, true); removeEventListener("pointerdown", down, true); removeEventListener("pointerup", up, true); removeEventListener("pointercancel", up, true); delete root().dataset.calm; delete root().dataset.thumb; };
+  let thumb: number | null = null;
+  const release = () => { thumb = null; delete root().dataset.thumb; }, hidden = () => { if (document.hidden) release(); };
+  const down = (e: PointerEvent) => { if (thumb === null && e.button === 0 && e.pointerType === "touch" && (e.target as Element | null)?.closest?.(".joy")) { thumb = e.pointerId; root().dataset.thumb = ""; } };
+  const up = (e: PointerEvent) => { if (e.pointerId === thumb) release(); };
+  addEventListener("pointermove", move, { passive: true, capture: true }); addEventListener("keydown", key, true); addEventListener("focusin", wake, true); addEventListener("pointerdown", down, true); addEventListener("pointerup", up, true); addEventListener("pointercancel", up, true); addEventListener("lostpointercapture", up, true); addEventListener("blur", release); document.addEventListener("visibilitychange", hidden);
+  return () => { removeEventListener("pointermove", move, true); removeEventListener("keydown", key, true); removeEventListener("focusin", wake, true); removeEventListener("pointerdown", down, true); removeEventListener("pointerup", up, true); removeEventListener("pointercancel", up, true); removeEventListener("lostpointercapture", up, true); removeEventListener("blur", release); document.removeEventListener("visibilitychange", hidden); delete root().dataset.calm; delete root().dataset.thumb; };
 }
 function rest() {
   const now = performance.now(), dots = [...document.querySelectorAll(".toolbar .due-badge")].map((b) => b.textContent).join(); if (dots !== news) { news = dots; stir = Math.max(stir, now); delete root().dataset.calm; }

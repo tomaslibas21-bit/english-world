@@ -47,17 +47,29 @@ const open = (a: THREE.Vector3, b: THREE.Vector3) => free(a, b) > 0.99;
 export class Show {
   /** the camera of a talk */ private shots = new TalkCam(); private acts = new Acts();
   /** (for the tools: triangles drawn before the mirror, before the picture) */ count = 0; count2 = 0; private shaded = false;
-  readonly cam = new THREE.PerspectiveCamera(50, 1, 0.07, 220); inside = false; grotto: Grotto | null = null; private wait: Promise<void> | null = null; private reader: Reader | null = null; private aluxes: Record<string, Alux> = {}; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private walk: THREE.WebGLRenderTarget; private walkScene = new THREE.Scene(); private keep: { map: THREE.Texture; at: THREE.Vector4; k: number; six: number } | null = null; private env = new Map<THREE.Texture, THREE.Texture>(); private gone = false; private own: Film | null = null; private hdr: boolean;
+  readonly cam = new THREE.PerspectiveCamera(50, 1, 0.07, 220); inside = false; grotto: Grotto | null = null; private wait: Promise<void> | null = null; private reader: Reader | null = null; private aluxes: Record<string, Alux> = {}; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private walk: THREE.WebGLRenderTarget; private walkScene = new THREE.Scene(); private keep: { map: THREE.Texture; at: THREE.Vector4; k: number; six: number } | null = null; private env = new Map<THREE.Texture, THREE.WebGLRenderTarget>(); private retry = 0; private gone = false; private own: Film | null = null; private hdr: boolean;
   constructor(private r: THREE.WebGLRenderer, private tier: Tier, private base: string, private hero: Hero, private field: Field | undefined) {
     // (beams, sparks and glow add up as light does, so phones get a picture with room for bright things too, if they can)
     this.hdr = r.extensions.has("EXT_color_buffer_float") || r.extensions.has("EXT_color_buffer_half_float");
     const S = tier === "pc" ? 768 : 384, d = new THREE.DepthTexture(S, S, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.walk = new THREE.WebGLRenderTarget(S, S, { depthTexture: d }); this.walkScene.overrideMaterial = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide });
   }
   /** Gets the first hall ready (asked for when one comes near the cenote, or at the latest on the way in). */
-  prepare(x = 0, z = 0): Promise<void> { return (this.wait ??= (async () => { const g = await loadGrotto(this.r, this.tier, this.base); await g.near(x, z); if (this.gone) { g.dispose(); return; } for (const [id, a] of Object.entries(await loadAluxes(this.tier, this.base, g))) this.aluxes[id] = a; this.grotto = g; })().catch((e) => { this.wait = null; console.warn("grotto", e); })); }
+  prepare(x = 0, z = 0): Promise<void> {
+    if (this.gone || performance.now() < this.retry) return Promise.resolve();
+    return (this.wait ??= (async () => {
+      const g = await loadGrotto(this.r, this.tier, this.base);
+      try {
+        if (this.gone) return;
+        await g.near(x, z); if (this.gone) return;
+        const people = await loadAluxes(this.tier, this.base, g);
+        if (this.gone) { for (const a of Object.values(people)) a.dispose(); return; }
+        Object.assign(this.aluxes, people); this.grotto = g;
+      } finally { if (this.grotto !== g) g.dispose(); }
+    })().catch((e) => { this.retry = performance.now() + 15000; this.wait = null; console.warn("grotto", e); }));
+  }
   /** the hall's own light on whoever is in it, for the time of this picture */
   private light(on: boolean) { const g = this.grotto, F = this.field; if (!g?.field || !F) return; const u = fieldOf(F), w = fieldOf(g.field); if (on) { this.keep = { map: u.uField.value, at: u.uFieldAt.value, k: u.uFieldK.value, six: u.uFieldSix.value }; u.uField.value = w.uField.value; u.uFieldAt.value = w.uFieldAt.value; u.uFieldK.value = w.uFieldK.value; u.uFieldSix.value = 2; } else if (this.keep) { u.uField.value = this.keep.map; u.uFieldAt.value = this.keep.at; u.uFieldK.value = this.keep.k; u.uFieldSix.value = this.keep.six; } }
-  private surroundings(g: Grotto) { const t = g.around(); if (!t) return; let e = this.env.get(t); if (!e) { const p = new THREE.PMREMGenerator(this.r); e = p.fromCubemap(t as THREE.CubeTexture).texture; p.dispose(); this.env.set(t, e); } g.scene.environment = e; g.scene.environmentIntensity = g.shared.uEV.value; }
+  private surroundings(g: Grotto) { const t = g.around(); if (!t) return; let e = this.env.get(t); if (!e) { const p = new THREE.PMREMGenerator(this.r); try { e = p.fromCubemap(t as THREE.CubeTexture); } finally { p.dispose(); } this.env.set(t, e); } g.scene.environment = e.texture; g.scene.environmentIntensity = g.shared.uEV.value; }
   /** One picture. `place`: a camera of the tools' own, for the page. */
   draw(src: CaveSource | null, me: THREE.Object3D, rig: { yaw: number; pitch: number; mode: string }, game: THREE.PerspectiveCamera | null, actors: Actor[], chat: { id: string; free: Free | null } | null, guide: THREE.Object3D | null, film: Film | null, target: THREE.WebGLRenderTarget | null, size: THREE.Vector2, dt: number, fresh: boolean, lean: number, state?: CaveState): boolean {
     const g = this.grotto, h = this.hero, r = this.r, cam = this.cam; me.getWorldPosition(v); if (!g || !g.ready(v.x, v.z)) { if (g) void g.near(v.x, v.z); else void this.prepare(v.x, v.z); return false; }
@@ -88,6 +100,6 @@ export class Show {
   }
   /** Out of the grotto again (its first hall is kept: one often goes back in). */
   leave() { if (!this.inside) return; this.inside = false; this.talk = 0; this.was.set(1e6, 0, 0); SEE.a.value.w = 0; }
-  dispose() { this.gone = true; this.leave(); this.grotto?.dispose(); this.walk.dispose(); this.own = null; for (const e of this.env.values()) e.dispose(); for (const id in this.aluxes) this.aluxes[id].dispose(); this.reader?.burst?.geometry && (this.reader.burst.material as THREE.Material).dispose(); }
+  dispose() { this.gone = true; this.leave(); this.grotto?.dispose(); this.walk.dispose(); this.walkScene.overrideMaterial?.dispose(); this.own?.dispose(); this.own = null; this.env.forEach((e) => e.dispose()); this.env.clear(); for (const id in this.aluxes) this.aluxes[id].dispose(); this.reader?.burst?.geometry && (this.reader.burst.material as THREE.Material).dispose(); }
 }
 void ISLAND; void POOLS;

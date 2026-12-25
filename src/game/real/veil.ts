@@ -3,6 +3,7 @@
 // the script builds the town. The pictures: public/real/veil/ (made by tools/real/veil.mjs), upright ones for phones held so.
 
 import { useStore } from "../../state/store";
+export { standstill } from "./line";
 import { Pictures, pictureAt, takePictures, type Picture } from "./ui/pictures";
 
 const PICTURES: Picture[] = ["sea", "square", "avenue", "cafe"];
@@ -20,10 +21,10 @@ const CSS = `
 .real-far .flight-words { opacity: 0; }`;
 
 export class Veil {
-  private el = document.createElement("div"); private line = document.createElement("s"); private style = document.createElement("style"); private pictures: Pictures; private last = false; /** the first picture is there (or won't come) */ readonly ready: Promise<void>;
+  private el = document.createElement("div"); private line = document.createElement("s"); private timer = 0; private pictures: Pictures; private last = false; /** the first picture is there (or won't come) */ readonly ready: Promise<void>;
   /** `at`: where the look's files are; `name`: the town's; `arriving`: the first visit's flight follows, the game says its own words over it. */
   constructor(host: HTMLElement, at: string, name: string, private arriving: boolean) {
-    const root = document.documentElement; root.classList.add("real-look", "real-wait"); this.style.textContent = CSS; document.head.append(this.style); this.el.className = `real-veil${arriving ? " arriving" : ""}`;
+    const root = document.documentElement; root.classList.add("real-look", "real-wait"); if (!document.getElementById("real-veil-style")) { const style = document.createElement("style"); style.id = "real-veil-style"; style.textContent = CSS; document.head.append(style); } this.el.className = `real-veil${arriving ? " arriving" : ""}`;
     // (the title page's pictures go on here; without one, as after a lost context, some of their own: a phone gets two)
     const own = takePictures(), woman = () => useStore.getState().progress.profile?.gender === "f", first = arriving ? 0 : Math.floor(Math.random() * PICTURES.length), order = PICTURES.map((_, i) => PICTURES[(first + i) % PICTURES.length]).slice(0, matchMedia("(pointer: coarse)").matches ? 2 : 4); this.pictures = own ?? new Pictures(order.map((p) => () => pictureAt(at, p, woman())), 5.2); this.ready = this.pictures.ready; if (own) this.step(0.09); this.el.append(this.pictures.el);
     const b = document.createElement("b"), u = document.createElement("u"); b.textContent = name; u.append(this.line); this.el.append(b, u); host.append(this.el);
@@ -31,6 +32,6 @@ export class Veil {
   /** How far it is (0 to 1). */
   step(k: number) { if (k >= 0.6 && this.arriving && !this.last) { this.last = true; this.pictures.home(); } this.line.style.transform = `scaleX(${Math.max(0.03, Math.min(1, k))})`; }
   /** The town is ready: gives way to it. */
-  lift() { document.documentElement.classList.remove("real-wait"); delete document.documentElement.dataset.title; this.el.classList.add("gone"); setTimeout(() => this.dispose(), 1400); }
-  dispose() { this.pictures.dispose(); this.el.remove(); }
+  lift() { document.documentElement.classList.remove("real-wait"); delete document.documentElement.dataset.title; this.el.classList.add("gone"); this.timer = window.setTimeout(() => this.dispose(), 1400); }
+  dispose() { clearTimeout(this.timer); this.pictures.dispose(); this.el.remove(); }
 }

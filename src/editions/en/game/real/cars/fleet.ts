@@ -44,7 +44,7 @@ function merged(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
 const TURN = new THREE.Matrix4().makeRotationY(Math.PI / 2), rnd = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** What the car at place `i` of the town's list has of its own: its number, dust, age, flakes in the paint. */
-export const lookOf = (i: number, model: string): [number, number, number, number] => { const r = (k: number) => rnd(i + 1, k), taxi = model === "taxi" || model === "police" || model === "colectivo" || model === "bus"; return [model === "taxi" && i === 0 ? .002 : r(1), taxi ? 0.5 + r(2) * 0.25 : 0.25 + r(2) * 0.45, taxi ? 0.25 + r(3) * 0.2 : 0.1 + r(3) * 0.75, !taxi && r(4) > 0.55 ? 0.5 + r(5) * 0.5 : 0]; };
+export const lookOf = (i: number, model: string): [number, number, number, number] => { const r = (k: number) => rnd(i + 1, k), taxi = model === "taxi" || model === "police" || model === "colectivo" || model === "bus"; return [model === "taxi" && i === 0 ? .002 : r(1), model === "police" || model === "ambulance" ? .082 : taxi ? .32 + r(2)*.24 : .18 + r(2)*.36, taxi ? 0.25 + r(3) * 0.2 : 0.1 + r(3) * 0.75, !taxi && r(4) > 0.55 ? 0.5 + r(5) * 0.5 : 0]; };
 
 export class FleetCars {
   private kinds: Kind[] = []; private o: One[] = []; private off = new Set<number>(); private under: THREE.InstancedMesh; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private s = new THREE.Sphere(); private last = 0; private a = new THREE.Matrix4(); private b = new THREE.Matrix4();

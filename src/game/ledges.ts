@@ -211,6 +211,48 @@ export class Ledges {
     }
   }
 
+  /** Cinematic rooms add solid furniture to a room that already has ledges. A correction by one
+   * can put the player through the other. Advance in small steps and keep the last clear position. */
+  moveInside(col: Colliders, from: THREE.Vector3, p: THREE.Vector3, r: number, feet: number, air: boolean) {
+    const n = Math.max(1, Math.ceil(Math.hypot(p.x - from.x, p.z - from.z) / 0.1));
+    const dx = (p.x - from.x) / n, dz = (p.z - from.z) / n;
+    let x = from.x, z = from.z;
+    for (let i = 0; i < n; i++) {
+      p.x = x + dx; p.z = z + dz;
+      col.resolve(p, r, true);
+      this.resolve(p, r, feet, air);
+      if (p.x !== x + dx || p.z !== z + dz) {
+        const a = p.x, b = p.z;
+        col.resolve(p, r, true);
+        if (Math.hypot(p.x - a, p.z - b) > 0.001 || Math.hypot(p.x - x, p.z - z) > r) {
+          p.x = x; p.z = z;
+          // A saved place or a conversation can start inside the added furniture. Let it out.
+          if (i || air) break;
+          const free = (a: number, b: number) => {
+            p.x = a; p.z = b;
+            col.resolve(p, r, true);
+            if (Math.hypot(p.x - a, p.z - b) > 0.001) return false;
+            this.resolve(p, r, feet, false);
+            return Math.hypot(p.x - a, p.z - b) < 0.001;
+          };
+          if (free(x, z)) break;
+          let found = false;
+          for (let d = 0.1; !found && d <= 1.6; d += 0.1) for (let j = 0; j < 16; j++) {
+            if (free(x + d * Math.cos(j * Math.PI / 8), z + d * Math.sin(j * Math.PI / 8))) { found = true; break; }
+          }
+          if (!found) { p.x = x; p.z = z; break; }
+        }
+      }
+      // When the toes come down beside a seat, ease off its edge over several pictures.
+      const distance = Math.hypot(p.x - x, p.z - z), limit = Math.hypot(dx, dz) + 0.1 / n;
+      if (distance > limit) {
+        p.x = x + (p.x - x) * limit / distance;
+        p.z = z + (p.z - z) * limit / distance;
+      }
+      x = p.x; z = p.z;
+    }
+  }
+
   /** Can someone whose feet are `feet` m up go straight from (ax, az) to (bx, bz): no piece standing higher than
    *  their feet in the way (a bench's back between its seat and the lawn behind it)? */
   clear(ax: number, az: number, bx: number, bz: number, feet: number, r = 0.3) {

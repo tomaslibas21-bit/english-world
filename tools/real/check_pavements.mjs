@@ -1,6 +1,7 @@
 // bash tools/real/heavy.sh node tools/real/check_pavements.mjs --fresh
 // Without --fresh, use the map on disk. --before looks at HEAD and its map.
 // A path to a separate copy of ways.json works too.
+// EDITION=en looks at Maple Harbor: its own files take the place of the shared ones.
 // Watch the builders at work in memory. This also sees things drawn in a house's own
 // coordinates, and both families of bikes and crates. Nothing goes into the game.
 import { Vector3 } from "three";
@@ -10,8 +11,16 @@ import { execFileSync } from "node:child_process";
 import { relative } from "node:path";
 import { parseAst } from "rolldown/parseAst";
 import { createRequire } from "node:module";
+import { overlayFile } from "../edition-overlay.mjs";
 const option = process.argv[2], before = option === "--before";
-const require = createRequire(import.meta.url);
+const require = createRequire(import.meta.url), maple = process.env.EDITION === "en";
+const edition = { name: "edition", setup(b) {
+  if (maple) b.onResolve({ filter: /^[.@]/ }, async ({ path, importer, resolveDir, kind, pluginData }) => {
+    if (pluginData === "asked") return;
+    const r = await b.resolve(path, { importer, resolveDir, kind, pluginData: "asked" }), own = overlayFile(r.path, "en", importer);
+    return own ? { path: own } : r;
+  });
+} };
 
 // Stop the map maker before it writes anything. Check that the landmarks we
 // splice at are still there, in case the map maker changes.
@@ -21,23 +30,23 @@ async function preview() {
   if (a < 0 || a >= b || b >= c) throw Error("Check the entry and output of walkmap.ts");
   const contents = src.slice(0,a) + src.slice(b,c) + "return JSON.stringify(file); } export default main();";
   const built = await build({stdin:{contents,loader:"ts",resolveDir:process.cwd()+"/tools/real"},
-    platform:"node",bundle:true,format:"cjs",write:false,define:{"import.meta.url":JSON.stringify(import.meta.url),"import.meta.env.DEV":"false"}});
+    platform:"node",bundle:true,format:"cjs",write:false,plugins:[edition],define:{"import.meta.url":JSON.stringify(import.meta.url),"import.meta.env.DEV":"false"}});
   const lib = {exports:{}};
   new Function("module","exports","require",built.outputFiles[0].text)(lib,lib.exports,require);
   return lib.exports.default;
 }
-const map = option === "--fresh" ? await preview() : before ? execFileSync("git", ["show","HEAD:src/game/real/town/ways.json"],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}) : option ? fs.readFileSync(option,"utf8") : null;
-const names = new Set("bike trike scooter bin drum bench mono stool chair pot aBoard crate crates boxes carton ironPost castLamp guard hydrant cone table tinTable cart letterBox cabinet rack chest jug suitcase".split(" "));
+const map = option === "--fresh" ? await preview() : before ? execFileSync("git", ["show",`HEAD:src/${maple ? "editions/en/" : ""}game/real/town/ways.json`],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}) : option ? fs.readFileSync(option,"utf8") : null;
+const names = new Set("bike trike scooter bin drum bench mono stool chair pot aBoard crate crates boxes carton ironPost castLamp guard hydrant cone table tinTable cart letterBox cabinet rack chest jug suitcase parkBench litterBasket mailbox sandwich barrel cafeTable".split(" "));
 const result = await build({ stdin: { contents: `
   export {buildTown} from "./src/game/real/town/build";
-  export {PARKED} from "./src/game/real/town/plan";
+  export {LOTS,PARKED} from "./src/game/real/town/plan";
   export {townsfolk} from "./src/game/real/town/people";
   export {townGround} from "./src/game/real/town/solid";
   export {Kit} from "./src/game/real/kit";`, resolveDir: process.cwd() },
-  platform: "node", bundle: true, write: false, format: "cjs", logLevel: "error", plugins: [{
+  platform: "node", bundle: true, write: false, format: "cjs", logLevel: "error", plugins: [edition, {
     name: "pavement", setup(b) {
       if (map) b.onLoad({filter:/town\/ways\.json$/}, () => ({contents:map,loader:"json"}));
-      b.onLoad({ filter: /real\/(town\/\w+|street)\.ts$/ }, ({path}) => {
+      b.onLoad({ filter: /real\/((town|maple)\/[\w-]+|street)\.ts$/ }, ({path}) => {
         let s = before ? execFileSync("git", ["show","HEAD:"+relative(process.cwd(),path)],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}) : fs.readFileSync(path,"utf8");
         // Separate each seat of a terrace table and each loop of a cycle stand.
         if (path.endsWith("west.ts")) s=s.replace(/(const racks = .*?i\+\+\) )(k\.tube\(.*?\));/, '$1watch("rack",k,()=>$2);');
@@ -122,12 +131,14 @@ for(const ps of parts) {
 const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);
 const separate=(A,B,gap)=>edges(A).some(([a,b])=>B.every(p=>cross(a,b,p)<=-gap*Math.hypot(a[0]-b[0],a[1]-b[1])));
 const apart=(a,b,r)=>a.x>b.X+r||a.X<b.x-r||a.z>b.Z+r||a.Z<b.z-r;
+// A jamb and the pilaster beside it belong to the wall of the same house.
+const inWall=(o,l)=>Math.abs(Math.max(Math.abs(o.u-l.x)-l.w/2,Math.abs(o.v-l.z)-l.d/2))<.25;
 const hits=new Set();
 for(const [i,a] of objects.entries()) for(const b of objects.slice(i+1)){
   if(apart(a,b,.61)||a.y>=b.top-.015||b.y>=a.top-.015) continue;
   // Joined fence posts, a shade pole through its table and crates stacked on their rims.
   const d=Math.hypot(a.u-b.u,a.v-b.v);
-  if(a.name==="post"&&b.name==="post"&&d<.16)continue;
+  if(a.name==="post"&&b.name==="post"&&(d<.16||lib.exports.LOTS.some(l=>inWall(a,l)&&inWall(b,l))))continue;
   if(a.name==="tinTable"&&b.name==="post"&&d<.02)continue;
   if(a.name==="crate"&&b.name==="crate"&&d<.06&&Math.abs(a.y-b.y)>=.235)continue;
   const pair=[a.name,b.name].sort().join("/");

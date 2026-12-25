@@ -1,6 +1,7 @@
 // Makes the shader programs of a list (tools/real/shader_list.mjs writes it at a real start, in the order they are needed, with the way each is drawn with) on a
 // small canvas nobody sees, and draws one stroke with each, for that is when the graphics card makes its own code. The browser and the card's driver keep what has
 // been translated once: whoever asks for the same program afterwards gets it at once. Runs in worker.ts, or on the page where a worker can't draw.
+import { fetchFile } from "../line";
 
 /** What three.js switches on in its own canvas first: a program is the same one only where the same things are on. */
 const SWITCHED = ["EXT_color_buffer_float", "WEBGL_clip_cull_distance", "OES_texture_float_linear", "EXT_color_buffer_half_float", "WEBGL_multisampled_render_to_texture", "WEBGL_render_shared_exponent"], DONE = 0x91b1;
@@ -16,7 +17,8 @@ const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 /** How many of how many were made. `tell`: another one is there. */
 export async function make(c: HTMLCanvasElement | OffscreenCanvas, { url, many, smooth }: Job, say: Say, tell: (made: number, of: number) => void = () => {}): Promise<[number, number]> {
   c.width = c.height = 8; const g = c.getContext("webgl2", { alpha: true, depth: true, stencil: false, antialias: smooth, powerPreference: "high-performance" }) as WebGL2RenderingContext | null; if (!g) throw new Error("no canvas");
-  const got = await fetch(url, { priority: "low" } as RequestInit); if (!got.ok || say.over) return [0, 0]; const { L: text, W, P } = JSON.parse(await new Response(got.body!.pipeThrough(new DecompressionStream("gzip"))).text()) as List, L = text.split("\n");
+  try {
+  const got = await fetchFile(url, { priority: "low" } as RequestInit); if (!got.ok || say.over) return [0, 0]; const { L: text, W, P } = JSON.parse(await new Response(got.body!.pipeThrough(new DecompressionStream("gzip"))).text()) as List, L = text.split("\n");
   const whole = (r: number[]) => { const o: string[] = []; let i = 0; for (let j = 0; j < r.length; j += 2) { i += r[j]; for (let n = r[j + 1]; n > 0; n--) o.push(L[i++]); } return o.join("\n"); }, aside = g.getExtension("KHR_parallel_shader_compile"); for (const e of SWITCHED) g.getExtension(e);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, 4096, g.STATIC_DRAW); g.enable(g.DEPTH_TEST); g.viewport(0, 0, 8, 8);
   const frames = new Map<string, WebGLFramebuffer>(), frame = (t: Way[2]): WebGLFramebuffer | null => {
@@ -37,5 +39,6 @@ export async function make(c: HTMLCanvasElement | OffscreenCanvas, { url, many, 
     const b = busy.find((q) => !aside || g.getProgramParameter(q.p, DONE)); if (!b) continue; const pics = P[b.k][3], ways = P[b.k][4]; if (!b.w && ways.length) { g.useProgram(b.p); for (const [n, unit, size] of pics) g.uniform1iv(g.getUniformLocation(b.p, n), new Int32Array(size).fill(unit)); }
     if (b.w < ways.length) { stroke(b.p, W[ways[b.w++]]); sent = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); } if (b.w >= ways.length) { busy.splice(busy.indexOf(b), 1); for (const q of b.s) g.deleteShader(q); g.deleteProgram(b.p); made++; tell(made, P.length); }
   }
-  g.getExtension("WEBGL_lose_context")?.loseContext(); return [made, P.length];
+  return [made, P.length];
+  } finally { g.getExtension("WEBGL_lose_context")?.loseContext(); }
 }
