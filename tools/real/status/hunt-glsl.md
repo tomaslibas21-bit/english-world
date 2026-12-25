@@ -104,10 +104,12 @@ no new light
 
 - In 20 distinct startup pairs glslang rejects an embedded `#` in the generated
   `#define SHADER_NAME person-casteye…` on both stages. `cast/face.ts` puts hex colours
-  in the key and `person.ts` copies it to the material name. Keep the key and strip
-  the hashes from the diagnostic name. Chromium accepts it. The shared hunt brief
-  reserves those files. Also found 62 falling literal smoothsteps in the reserved
-  townsperson files including Don Rigo. I audited these shaders and left them untouched.
+  in the key and `person.ts` copies it to the material name. Chromium accepts it.
+  Keep the cache key and use a plain diagnostic name like `person_casteye`. Changing
+  only that define in scratch copies got both stages through the same translator.
+  The shared hunt brief reserves those files. There are also 62 falling literal
+  smoothsteps in the reserved files including Don Rigo, and signed squares in the
+  face oil mask (`cast/face.ts`, vQ.x and vQ.y−1.60). I left these to the people team.
 
 ## Precision and coverage
 
@@ -117,12 +119,36 @@ no new light
   counters cycle at 61 frames and desert heat time at 500 s. Float32 sine-hash
   grain over 128² pixels gave 2,086 distinct values at both (0,0) and (3000,2040),
   means 0.497 and 0.499. The one explicit mediump sampler in town glass is for
-  colour, not metres, time, depth or coordinates.
+  colour. The other medium defaults I found were three's cube direction conversions
+  (CubemapToCubeUV and PMREMGGXConvolution). Metres, time, depth, pixel and noise
+  coordinates in the look use highp.
 - The pavement hash `mh` in `materials.ts` at 43 cells per metre loses variety
   with distance. On 128² lattice samples, 6,837 distinct results at the origin,
   1,411 near (84,−14), 395 at (−44,−68), 135 at (−106,−30). Means remain between
   0.49 and 0.52 at these four points. I kept the original pattern. Reseeding would
   change wear marks throughout the streets and I found no failure of the picture.
+
+## Sound on inspection
+
+- With glslang 15.2, 3,308 distinct program pairs across the captures, texture encoders
+  and both startup lists. 129 link failures, all eye names above. All 129 passed with
+  only the diagnostic name changed in scratch copies. Zero warnings,
+  no budget overruns. The heaviest by resource were `real-w-kaanslab` with 16 fragment
+  textures (at the limit), `person-beast-moth` with an estimated 14 of 15 varying
+  rows and `real-glass` with at most 120 of 224 fragment uniform vectors. Longest
+  vertex 34,610 characters (`person-wear-mbfh`), fragment 119,905 (`car-solid`).
+  Counted active uniforms using fragment reflection, matrix columns and array sizes,
+  charging even a scalar or sampler one vector. Packed flat and smooth inputs separately.
+- Three unrolls the live shadow map accesses. No changing index into an active sampler
+  array. `cars/garage.ts` caps the dent loops at six, `pace.ts` gives the lens
+  20/30/44 samples and nearby shade 7/9/12. Checked the filled outputs of the surface
+  generators, glass/tree and roof intersection functions and the underwater view.
+  The texture encoders clear their packed words before OR-ing and assign both endpoints
+  even for a constant block. Linked BC3, BC7, ASTC and the comparison pass both with
+  and without PILE using the actual `program` function from `squeeze.ts` with a
+  shaderSource recorder. All eight passed, including the variants the browser skipped.
+- `tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no diagnostics.
+  No geometry, light maps, resolution or draw counts changed.
 
 ## Scope and method
 
@@ -131,3 +157,29 @@ no new light
   instructions in place of the older shared-branch workflow in WORKING.md.
 - Tools run on Linux, Chromium with software WebGL2 and the phone or computer settings, plus standalone
   glslang. These tests can show a portability error but cannot say which physical phones display it.
+- The startup worker uses the packed lists, which I expanded separately. They were
+  already behind the live source in places (e.g. the old damp-sand ramp). I updated
+  matching shader text, kept the draw records, and avoided replacing the lists with
+  a partial capture. Use the normal `shader_list.mjs --route` refresh before release
+  after the other hunts land. An unmatched entry costs warmup time.
+- Used each edition's Vite game server with world styles on. Captured the sources
+  sent to WebGL2 on a town route, during preparation and rendering of all 26 rooms,
+  and in the six room games, surf, cave, western shore, tour, desert, cars, street
+  life, wheels and riders. Puerto Colibrí gave 1,133 phone and 1,258 computer
+  pairs, Maple Harbor 874 and 1,043. These sets overlap and include variants
+  collected during the hunt. Added
+  the Spanish pool, lotería, surf lesson and cinema. The English lesson and cinema
+  sample drivers request the Spanish `NPCS.surf.look` and cannot run as English
+  pages. Kept the shared water in both. The initial town runs used Chromium's
+  actual compiler. For broad sweeps `--offline` saves both original shaderSource
+  arguments at link time and gives the software driver tiny stand-ins. The full
+  texts go to glslang. The hook suppresses draws and no pixel claims rely on it.
+  Numbers and source comparisons above are the picture checks.
+- To repeat, use the matching GAME_PORT and change es/phone for each edition and
+  tier. The second command should report the reserved eye names until fixed.
+
+```sh
+CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/glsl.mjs /tmp/glsl es phone town inside games out tables extras --offline
+python3 tools/real/glsl_limits.py /tmp/glsl public/real/shaders*.bin
+node tools/real/check_glsl.mjs
+```
