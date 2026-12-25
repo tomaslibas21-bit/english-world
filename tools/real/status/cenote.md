@@ -68,7 +68,7 @@ How to bake the ruins again (after any change of a piece's size or number): west
 Open
 - **El Salto, the jump and the dive** (25 Dec, 2:35): the game with town and west together does not fit into this machine (three tries, the graphics context is lost before the look is ready). Tested in two halves instead: the game's
   own rules without the look (`LOOK=plain` with `west-game.mjs`, positions in the log), and our stone along exactly that way (`cen.field`). Up the stair, off the ledge at x -142, down to -2.9 m, up, swimming at -1.16, out over the deck's steps:
-  nowhere stuck, never in the stone. **Found: a crack 40 cm wide and up to 2.4 m deep across the way between stair and ledge** (x -143.95 to -143.55), one walked over it on air. Repaired in `rock.c` (`br`); it takes a new
-  shape and a new light. How the swimmer's body looks while it dives has still not been seen in the game.
+  nowhere stuck, never in the stone. **Found: a crack 40 cm wide and up to 2.4 m deep across the way between stair and ledge** (x -143.95 to -143.55), one walked over it on air. Repaired in `rock.c` (`br`), new
+  shape and light shared at 3:20. How the swimmer's body looks while it dives has still not been seen in the game.
 - Not tried on a real phone or with a real graphics card. In the game not seen: Pepe's line, the way down into the grotto through the cave's mouth right after the cenote has come in.
 - The drips' curtain over the cave is a little even.
