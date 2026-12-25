@@ -26,8 +26,8 @@ export function shell(k: Kit, b: Lot, front: Hole[], o: { left?: Hole[]; right?:
   return { W, D, H, wall, trim };
 }
 /** A house's walls that look away from the sun (north and east): their colours as full as the eye, used to the shade, sees them. `how`: for red, green, blue; call it when the house is finished. */
-export function inShade(k: Kit, b: Lot, how: RGB) {
-  for (const p of k.pieces) { if (!["stucco", "wood", "steel", "enamel", "stone"].includes(p.mat) || p.o.lift) continue; const i = p.idx[0] * 3, nx = p.nor[i], nz = p.nor[i + 2]; if (!(nz < -0.7 || nx > 0.7)) continue; const x = p.pos[i] - b.x, z = p.pos[i + 2] - b.z; if (Math.abs(x) < b.w / 2 + 0.7 && Math.abs(z) < b.d / 2 + 0.7 && (nz < -0.7 ? z < -b.d / 2 + 0.6 : x > b.w / 2 - 0.6)) p.o = { ...p.o, lift: how }; }
+export function inShade(k: Kit, b: Lot, how: RGB, /** its west side as well */ west?: RGB) {
+  for (const p of k.pieces) { if (!["stucco", "wood", "steel", "enamel", "stone"].includes(p.mat) || p.o.lift) continue; const i = p.idx[0] * 3, nx = p.nor[i], nz = p.nor[i + 2]; if (!(nz < -0.7 || nx > 0.7 || (west && nx < -0.7))) continue; const x = p.pos[i] - b.x, z = p.pos[i + 2] - b.z; if (Math.abs(x) < b.w / 2 + 0.7 && Math.abs(z) < b.d / 2 + 0.7 && (nz < -0.7 ? z < -b.d / 2 + 0.6 : nx < 0 ? x < 0.6 - b.w / 2 : x > b.w / 2 - 0.6)) p.o = { ...p.o, lift: nx < -0.7 && west ? west : how }; }
 }
 /** Moves the kit to a building's front: x along it from its left end (seen from the street), z out of it. */
 export function at(k: Kit, b: Lot, fn: () => void, y = 0.15) {

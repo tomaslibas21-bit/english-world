@@ -171,7 +171,7 @@ function cantina(k: Kit, b: Lot) {
 }
 /** What the photographs of these places have and the shapes can't give: full colours on walls that look away from the sun, broken shade on the paving (patina.ts). */
 function shades(K: Kits) {
-  for (const [id, how] of [["sophie", [1.35, 1.75, 1.85]], ["dan", [1.55, 1.4, 1.2]], ["house3", [1.5, 1.45, 1.4]], ["gas", [1.55, 1.66, 1.82]]] as [string, RGB][]) inShade(id === "gas" ? K.east : K.south, lot(id), how);
+  for (const [id, how] of [["sophie", [1.35, 1.75, 1.85]], ["dan", [1.55, 1.4, 1.2]], ["house3", [1.5, 1.45, 1.4]], ["gas", [1.55, 1.66, 1.82]]] as [string, RGB][]) inShade(id === "gas" ? K.east : K.south, lot(id), how, id === "gas" ? [1.62, 1.68, 1.76] : undefined);
   // the pavement before the families' houses lies in their own shade
   ground(K.south, "sun", -42, 44.35, 44, 3.5, { seed: 7, n: 1.12 }); ground(K.south, "sun", 22, 44.35, 13, 3.5, { seed: 7, n: 1.12 });
   // the avenue in the shade of the tall office: only as far as that shade reaches (it leans to the east), in strips
@@ -208,6 +208,8 @@ function shades(K: Kits) {
   ground(K.west, "leaves", -110.1, -27.4, 1.7, 5.6, { seed: 35, n: 0.5, y: 0.165 });
   // the taxi stand's paving in the sun, under the palms
   ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.42 });
+  // beside the petrol station: a tree behind one's back over the slabs with the pink chairs, the grass and the lane, and over the shop's side wall
+  ground(K.east, "sun", 98.6, 5.4, 6.4, 9.4, { seed: 61, n: 1.2, k: 0.8 }); ground(K.east, "leaves", 107.6, 2.3, 9.4, 3.6, { seed: 63, n: 0.62 }); { const c = lot("gas"); K.east.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => spot(K.east, "leaves", 0, 0.4, 9.9, 5, { seed: 65, n: 0.7, z: 0.012, k: 0.45 })); }
   // the first taxi's place lies in a palm's dense shade: the sun comes through it in spots, on the car (cars/paint.ts) and on the asphalt round it
   ground(K.east, "sun", 122.2, -6.6, 7.6, 4.4, { seed: 9, n: 1.32, y: 0.05 });
 }
