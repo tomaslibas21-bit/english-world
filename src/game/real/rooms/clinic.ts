@@ -54,8 +54,13 @@ export const clinic: RoomSpec = {
       minisplit(k, X(-3.3), 3.3);
     });
     medFridge(R, 7.42, -5.66, 0); R.solids.push([7.05, -6, 7.8, -5.3]); { const S = { tint: STEEL, lm: 4 }; for (const [x, z, t, w] of [[3.35, -5.7, hex("#b3322c"), "Riesgo\nbiológico"], [-2.95, -5.0, [0.75, 0.76, 0.77] as RGB, ""]] as [number, number, RGB, string][]) { if (!w) { bin(R, x, z, 0, "pedal"); continue; } bin(R, x, z, 0, "pedal", t); k.rect("pic", [x - 0.08, 0.22, z + 0.152], [0.16, 0, 0], [0, 0.13, 0], { lm: 6, noCast: true, pic: R.pic(0.16, 0.13, plaque(w, "#f7d64a", "#1d1a14", { font: SANS, size: 0.34, border: null, worn: 0 }), 500) }); }
-      // the stand for a drip, its bag half empty
-      k.at(-0.9, 0, -5.42, 0.3, () => { for (let i = 0; i < 5; i++) { const a = (i / 5) * P * 2; k.tube("steel", [[0, 0.09, 0], [Math.cos(a) * 0.26, 0.055, Math.sin(a) * 0.26]], 0.011, 7, S); soft(k, "rubber", Math.cos(a) * 0.26, 0, Math.sin(a) * 0.26, 0.03, 0.05, 0.05, { tint: DARK, lm: 1, e: 1, seg: 9, rows: 6 }); } k.tube("steel", [[0, 0.08, 0], [0, 1.95, 0]], 0.0125, 9, S); rod(k, "steel", [[-0.13, 1.99, 0], [-0.1, 1.94, 0], [0, 1.95, 0], [0.1, 1.94, 0], [0.13, 1.99, 0]], 0.005, { ...S, seg: 6 }); k.grid("pane", [0, 0.3, 1].map((v) => [-1, -0.5, 0.5, 1].map((u): V3 => [0.11 + u * 0.05, 1.66 + v * 0.23, 0.018 * (1 - u * u) * (1.2 - v)])), { lm: 0.4, noCast: true }); k.grid("gloss", [0, 0.5].map((v) => [-1, -0.5, 0.5, 1].map((u): V3 => [0.11 + u * 0.045, 1.664 + v * 0.23, 0.012 * (1 - u * u)])), { tint: [0.72, 0.84, 0.86], lm: 3 }); k.box("paper", 0.11, 1.74, 0.017, 0.06, 0.06, 0.001, { tint: WHITE, lm: 3, skip: "nb" }); k.tube("rubber", [[0.11, 1.66, 0], [0.1, 1.35, 0.03], [0.04, 1.0, 0.04], [0.02, 1.25, 0.03]], 0.0025, 5, { tint: [0.8, 0.85, 0.86], lm: 1 }); }); }
+      // The IV pole clamps to the back of the cabinet. Its hook reaches over the pad.
+      k.box("brushed", -0.9, 0.539, -5.56, 0.08, 0.041, 0.12, { ...S, bevel: 0.005 });
+      k.lathe("chrome", -0.9, 0.58, -5.59, [[0.021, 0], [0.021, 0.107], [0.014, 0.109], [0.014, 0.557]], 16, S);
+      rod(k, "steel", [[-0.9, 1.137, -5.59], [-0.9, 1.214, -5.59], [-0.9, 1.304, -5.42], [-0.9, 1.4, -5.42], [-0.9, 1.95, -5.42]], 0.0125, { ...S, seg: 10 });
+      k.at(-0.9, 0, -5.42, 0.3, () => {
+        k.tube("lacquer", [[0.084, 1.887, 0], [0.101, 1.946, 0.001], [0.131, 1.892, 0]], 0.0045, 6, S);
+        rod(k, "steel", [[-0.13, 1.99, 0], [-0.1, 1.94, 0], [0, 1.95, 0], [0.1, 1.94, 0], [0.13, 1.99, 0]], 0.005, { ...S, seg: 6 }); k.grid("pane", [0, 0.3, 1].map((v) => [-1, -0.5, 0.5, 1].map((u): V3 => [0.11 + u * 0.05, 1.66 + v * 0.23, 0.018 * (1 - u * u) * (1.2 - v)])), { lm: 0.4, noCast: true }); k.grid("gloss", [0, 0.5].map((v) => [-1, -0.5, 0.5, 1].map((u): V3 => [0.11 + u * 0.045, 1.664 + v * 0.23, 0.012 * (1 - u * u)])), { tint: [0.72, 0.84, 0.86], lm: 3 }); k.box("paper", 0.11, 1.74, 0.017, 0.06, 0.06, 0.001, { tint: WHITE, lm: 3, skip: "nb" }); k.tube("rubber", [[0.11, 1.66, 0], [0.1, 1.35, 0.03], [0.049, 1.245, 0.04], [0.01, 1.38, 0.003]], 0.0025, 5, { tint: [0.8, 0.85, 0.86], lm: 1 }); }); }
     couch(k, R); desk(k, R); taskLamp(R, 5.5, 0.755, -5.42, -0.7, WHITE); deskThings(k, 4.36, 0.755, -5.42, 0, ["stamp"]); k.at(5.05, 0.755, -5.38, 0.2, () => { round(k, "oak", 0, 0, 0, 0.07, 0.014, { tint: OAK, lm: 5, seg: 18 }); k.tube("brass", [[0, 0.014, 0], [0, 0.09, 0]], 0.004, 6, { tint: BRASS, lm: 1 }); soft(k, "gloss", -0.032, 0.09, 0, 0.055, 0.13, 0.05, { tint: hex("#c9605a"), lm: 4, e: 0.9, seg: 14, rows: 8 }); soft(k, "gloss", 0.032, 0.09, 0, 0.055, 0.12, 0.05, { tint: hex("#b9524e"), lm: 4, e: 0.9, seg: 14, rows: 8 }); }); stoolLow(k, 2.75, -5.05); wheelchair(k, -2.3, -2.36, P - 0.28); dressings(R, 3.02, -3.95, -0.42, { tint: MINT });
     // (the curtain, drawn back to both sides of its rail)
     { const T = 2.46, C: RGB = [2.5, 2.2, 1.75], z = -2.95; /* (thin cloth gets little of the light in the picture: its colour is laid on more than twice as strong) */ drapeRail(R, T + 0.02, [[-2.72, -5.95], [-2.72, z], [3.72, z], [3.72, -5.95]]); wardCurtain(k, -2.6, z, 0, 0.62, T, C, 9, 11); wardCurtain(k, 3.06, z, 0, 0.62, T, C, 8, 7); }
@@ -82,17 +87,96 @@ export const clinic: RoomSpec = {
   },
 };
 const cups = (k: Kit, x: number, y: number, z: number) => { k.lathe("pane", x, y, z, [[0.04, 0], [0.042, 0.24]], 12, { lm: 0.3, noCast: true }); k.lathe("linen", x, y + 0.01, z, [[0.022, 0], [0.034, 0.05], [0.034, 0.2]], 12, { tint: WHITE, lm: 3 }); };
+/** The top of the vinyl is the datum for the paper, the bolster and the roller. */
+function cushions(k: Kit) {
+  const c = Math.cos(0.62), s = Math.sin(0.62);
+  const surface = (u: number, h: number, z: number): V3 => [-0.36 + u * c + h * s, 0.72 - u * s + h * c, z];
+  const flat = (x: number, h: number, z: number): V3 => [x, 0.72 + h, z];
+  const steel = { tint: STEEL, lm: 5 };
+  function pad(left: number, right: number, point: typeof surface) {
+    // The same radius at the four corners and a small welt on the long sides.
+    const corners = [[right - 0.036, -0.036], [left + 0.036, -0.036], [left + 0.036, -0.074], [right - 0.036, -0.074]];
+    const path = corners.flatMap(([x, h], i) => Array.from({ length: 5 }, (_, j) => [x, h, (i + j / 4) * Math.PI / 2]));
+    const rows = [[0.37, 0], [0.367, 0.016], [0.36, 0.026], [0.35, 0.033], [0.334, 0.036]];
+    const rim = (z: number, r: number) => path.map(([x, h, a]) => point(x + Math.cos(a) * r, h + Math.sin(a) * r, z));
+    const skin = [...rows, ...rows.slice().reverse().map(([z, r]) => [-z, r])].map(([z, r]) => rim(z, r));
+    k.grid("leather", [...path, path[0]].map((_, i) => skin.map(row => row[i % path.length])), { tint: DEEP, lm: 14 });
+    for (const sign of [-1, 1]) {
+      const wall = rim(sign * 0.37, 0);
+      k.grid("leather", [[wall[5], wall[0]], [wall[10], wall[15]]], { tint: DEEP, flip: sign > 0, lm: 9 });
+      const edge = rim(sign * 0.36, 0.026);
+      k.tube("leather", [...edge, edge[0]], 0.0028, 6, { tint: mul(DEEP, 0.75), lm: 3 });
+    }
+  }
+  pad(-0.36, 1.03, flat);
+  pad(-0.646, 0, surface);
+  for (const z of [-0.301, 0.301]) {
+    rod(k, "brushed", [[-0.845, 0.61, z], surface(-0.457, -0.102, z)], 0.014, steel);
+    rod(k, "brushed", [surface(-0.646, -0.067, z), surface(-0.71, -0.048, z)], 0.01, steel);
+    turned(k, "chrome", [-0.398, 0.644, z], [-0.398, 0.644, z * 1.23], [[0.04, 0], [0.041, 0.9], [0.037, 1], [0.012, 1], [0.01, 1.05], [0, 1.05]], 20, steel);
+  }
+  const end = (z: number) => surface(-0.71, -0.048, z);
+  turned(k, "chrome", end(-0.322), end(0.322), [[0, 0], [0.012, 0], [0.012, 1], [0, 1]], 16, steel);
+  turned(k, "linen", end(-0.27), end(0.27), [[0.016, 0], [0.049, 0], [0.05, 0.003], [0.05, 0.997], [0.049, 1], [0.016, 1]], 32, { tint: WHITE, lm: 7 });
+  // A soft crease under the patient's knees. Leave a loose end over the foot.
+  const path = [[1.047, -0.367], [1.052, -0.254], [1.039, -0.134], [1.032, -0.036], [1.029, -0.021], [1.021, -0.009], [1.009, -0.001], [0.994, 0.002], [0.57, 0.002], [0.14, 0.002], [0.122, 0.005], [0.106, 0.002], [-0.275, 0.002], [-0.345, 0.004]];
+  const paper = [...path, [-0.05], [-0.22], [-0.53], [-0.71]].map(([u, h], j) => Array.from({ length: 23 }, (_, i) => {
+    const z = (i - 11) * 0.27 / 11, ripple = Math.sin(i * 1.72 + j * 0.31);
+    if (j >= path.length) return surface(u, 0.002, z);
+    return flat(u + (j < 3 ? (3 - j) * 0.003 * ripple : 0), h + (j === 0 ? 0.008 * ripple : 0.00055 * ripple), z);
+  }));
+  const cols = paper.flatMap(row => row.flatMap((_, i) => i === 1 || i === 21 ? [0.9, 0.93, 0.94] : [1, 1, 1]));
+  k.grid("linen", paper, { tint: [0.95, 0.95, 0.93], lm: 11, flip: true, cols });
+  k.grid("linen", paper.slice(0, 5).map(row => row.map(([x, y, z]): V3 => [x - 0.0009, y, z])), { tint: WHITE, lm: 5 });
+  soft(k, "linen", -0.406, 0.002, 0, 0.31, 0.091, 0.478, { tint: WHITE, lm: 11, e: 0.42, ev: 0.42, puff: 0.013, seg: 40, rows: 14,
+    at: ([u, v, z]) => surface(u, v + (v > 0.04 ? 0.003 * Math.sin(z * 87 + u * 19) * (z / 0.24) ** 2 : 0), z) });
+  for (const z of [-0.183, 0.183]) {
+    k.tube("linen", [surface(-0.552, 0.016, z), surface(-0.58, 0.025, z), surface(-0.585, 0.011, z), surface(-0.552, 0.01, z)], 0.007, 6, { tint: WHITE, lm: 3 });
+  }
+}
+
+/** Gauze, a jar of cotton balls and a pair of steel forceps on a folded cloth. */
+function trolley(k: Kit) {
+  const blue = hex("#568395"), metal = { tint: WHITE, lm: 5 };
+  k.box("linen", -0.09, 0.795, 0.016, 0.194, 0.012, 0.266, { tint: blue, lm: 9, bevel: 0.005 });
+  for (const x of [-0.171, -0.163]) k.rect("linen", [x, 0.8076, 0.144], [0.003, 0, 0], [0, 0, -0.256], { tint: MINT, lm: 3 });
+  k.at(-0.064, 0.807, 0.044, -0.265, () => {
+    for (const sign of [-1, 1]) {
+      k.tube("chrome", [[0, 0.004, -0.079], [sign * 0.006, 0.004, 0.002], [sign * 0.012, 0.004, 0.064], [sign * 0.008, 0.004, 0.082]], t => 0.004 - t ** 3 * 0.0025, 8, metal);
+      for (let i = 0; i < 10; i++) k.box("brushed", sign * (0.005 + i * 0.0004), 0.007, i * 0.004 - 0.01, 0.006, 0.0015, 0.002, metal);
+    }
+  });
+  for (const [x, z] of [[-0.145, -0.059], [-0.087, -0.065], [-0.03, -0.07]]) {
+    k.lathe("linen", x, 0.807, z, [[0.025, 0], [0.026, 0.084], [0.024, 0.086], [0.018, 0.085], [0.011, 0.086], [0.008, 0.084], [0.008, 0]], 20, { tint: WHITE, lm: 7 });
+  }
+  k.lathe("chrome", 0.117, 0.795, 0.06, [[0.054, 0], [0.07, 0.01], [0.081, 0.034], [0.084, 0.038], [0.08, 0.039], [0.067, 0.013], [0.053, 0.005], [0, 0.005]], 32, metal);
+  k.at(0.093, 0.795, -0.092, 0, () => {
+    k.lathe("pane-vessel", 0, 0, 0, [[0.034, 0], [0.049, 0.005], [0.049, 0.112], [0.043, 0.118]], 24, { lm: 0.5, noCast: true });
+    k.lathe("brushed", 0, 0, 0, [[0.048, 0.114], [0.049, 0.128], [0.046, 0.13], [0.012, 0.132], [0.008, 0.144], [0, 0.144]], 24, metal);
+    for (let n = 0; n < 4; n++) for (let j = 0; j < 5; j++) {
+      const a = j * 2.4 + n;
+      soft(k, "linen", 0.031 * Math.cos(a), n * 0.026 + 0.005, 0.031 * Math.sin(a), 0.03, 0.032, 0.031, { tint: WHITE, lm: 3, e: 0.81, seg: 10, rows: 6 });
+    }
+  });
+}
+
 /** The couch, its head to the wall, its foot to whoever comes in: an oak chest with drawers, a pad in green with its head raised, paper drawn over it from a roll and hanging over the end; a step at its side. */
 function couch(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   k.at(-0.1, 0, -5.2, 0, () => { k.box("oak", 0, 0.08, 0, 1.86, 0.5, 0.6, { tint: OAK, lm: 8, skip: "tb" }); k.box("rubber", 0, 0, 0, 1.78, 0.08, 0.5, { tint: [0.05, 0.05, 0.05], lm: 3, skip: "tb" }); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { k.box("lacquer", -0.62 + i * 0.62, 0.11 + j * 0.235, 0.308, 0.6, 0.22, 0.016, { tint: MINT, lm: 7, bevel: 0.004, skip: "n" }); k.box("brass", -0.62 + i * 0.62, 0.27 + j * 0.235, 0.322, 0.14, 0.01, 0.014, { tint: BRASS, lm: 1, skip: "" }); } k.box("steel", 0, 0.58, 0, 1.96, 0.03, 0.7, { tint: STEEL, lm: 5, skip: "" });
-    soft(k, "leather", 0.3, 0.61, 0, 1.46, 0.11, 0.74, { tint: DEEP, lm: 13, e: 0.16, ev: 0.4, seg: 32, rows: 7 }); k.at(-0.43, 0.63, 0, 0, () => soft(k, "leather", -0.3, 0.0, 0, 0.64, 0.11, 0.74, { tint: DEEP, lm: 13, e: 0.18, ev: 0.4, seg: 32, rows: 7, at: (p) => { const c = Math.cos(0.62), s = Math.sin(0.62); return [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]]; } }));
-    // (paper over the pad, up the raised end)
-    const y = 0.73; k.grid("linen", [[1.046, y - 0.36], [1.05, y - 0.2], [1.043, y - 0.03], [1.02, y - 0.002], [0.98, y + 0.004], [0.5, y + 0.005], [-0.36, y + 0.005], [-0.5, y + 0.062], [-0.95, y + 0.385]].map(([X, Y]) => [-0.27, -0.09, 0.09, 0.27].map((Z): V3 => [X, Y + 0.012, Z])), { tint: [0.95, 0.95, 0.93], lm: 10, flip: true }); k.at(-1.03, 1.12, 0, 0, () => { k.tube("linen", [[0, 0, -0.29], [0, 0, 0.29]], 0.05, 16, { tint: [0.95, 0.95, 0.93], lm: 6 }); for (const s of [-1, 1]) k.box("steel", 0.03, -0.09, s * 0.31, 0.1, 0.11, 0.012, { tint: STEEL, lm: 2, skip: "" }); }); soft(k, "linen", -0.68, 0.98, 0, 0.3, 0.1, 0.46, { tint: WHITE, lm: 9, e: 0.5, ev: 0.6, seg: 24, rows: 7 }); });
+    cushions(k);
+  });
   // (its long side to the room, as on the photograph; the step before it)
   k.at(0.18, 0, -4.62, 0.04, () => { k.box("oak", 0, 0.2, 0, 0.52, 0.03, 0.34, { tint: OAK, lm: 8, bevel: 0.006, skip: "" }); k.box("rubber", 0, 0.2305, 0, 0.46, 0.004, 0.28, { tint: [0.1, 0.11, 0.11], lm: 5 }); for (const s of [-1, 1]) k.box("oak", s * 0.23, 0, 0, 0.03, 0.2, 0.32, { tint: mul(OAK, 0.9), lm: 4, skip: "tb" }); }); R.solids.push([-0.12, -4.84, 0.48, -4.42]);
   // the lamp on its bent arm, and the little cart with instruments
-  k.lathe("steel", 1.12, 0, -5.55, [[0.17, 0], [0.17, 0.02], [0.03, 0.035], [0.014, 0.05], [0.014, 1.1]], 20, { tint: STEEL, lm: 6 }); rod(k, "steel", [[1.12, 1.1, -5.55], [1.12, 1.55, -5.55], [1.0, 1.86, -5.42], [0.78, 1.9, -5.3], [0.66, 1.78, -5.24]], 0.012, { tint: STEEL, lm: 4, seg: 8 }); turned(k, "lacquer", [0.7, 1.84, -5.26], [0.6, 1.66, -5.2], [[0.02, 0], [0.05, 0.25], [0.085, 1]], 20, { tint: WHITE, lm: 6 }); soft(k, "glow", 0.612, 1.655, -5.207, 0.1, 0.04, 0.1, { tint: [4.5, 4.2, 3.7], lm: 0.4, e: 1, noCast: true }); R.lamp([0.59, 1.6, -5.19], 5, [1, 0.93, 0.82]);
-  k.at(-1.62, 0, -5.45, 0, () => { for (const y of [0.3, 0.78]) { k.box("steel", 0, y, 0, 0.46, 0.015, 0.36, { tint: STEEL, lm: 7, skip: "" }); for (const s of [-1, 1]) k.box("steel", 0, y + 0.015, s * 0.175, 0.46, 0.03, 0.006, { tint: STEEL, lm: 2, skip: "b" }); } for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { k.tube("steel", [[a * 0.22, 0.05, b * 0.17], [a * 0.22, 0.86, b * 0.17]], 0.009, 7, { tint: STEEL, lm: 2 }); soft(k, "rubber", a * 0.22, 0, b * 0.17, 0.03, 0.055, 0.055, { tint: DARK, lm: 1, e: 1, seg: 10, rows: 6 }); } k.box("lacquer", -0.09, 0.795, 0, 0.18, 0.05, 0.22, { tint: hex("#4f7f90"), lm: 4, bevel: 0.01 }); k.lathe("steel", 0.12, 0.795, 0.03, [[0.06, 0], [0.08, 0.03], [0.082, 0.035], [0.06, 0.008], [0, 0.004]], 18, { tint: STEEL, lm: 4 }); k.box("lacquer", 0.1, 0.315, 0, 0.18, 0.2, 0.18, { tint: hex("#d9b02f"), lm: 4, bevel: 0.012 }); k.box("lacquer", -0.12, 0.315, 0, 0.16, 0.1, 0.24, { tint: MINT, lm: 3, bevel: 0.006 }); });
+  k.lathe("steel", 1.12, 0, -5.55, [[0.17, 0], [0.17, 0.02], [0.03, 0.035], [0.014, 0.05], [0.014, 1.1]], 20, { tint: STEEL, lm: 6 }); rod(k, "steel", [[1.12, 1.1, -5.55], [1.12, 1.55, -5.55], [1.0, 1.86, -5.42], [0.78, 1.9, -5.3], [0.66, 1.78, -5.24]], 0.012, { tint: STEEL, lm: 4, seg: 8 });
+  const base: V3 = [0.7, 1.84, -5.26], face: V3 = [0.6, 1.66, -5.2];
+  turned(k, "lacquer", base, face, [[0.016, 0], [0.035, 0.025], [0.043, 0.08], [0.052, 0.38], [0.081, 0.73], [0.093, 0.86], [0.093, 0.97]], 32, { tint: WHITE, lm: 7 });
+  turned(k, "brushed", base, face, [[0.093, 0.97], [0.091, 1], [0.078, 1], [0.074, 0.974]], 32, { tint: STEEL, lm: 4 });
+  turned(k, "glow", base, face, [[0.074, 0.974], [0.06, 0.997], [0, 1.012]], 32, { tint: [4.5, 4.2, 3.7], lm: 0.4, noCast: true });
+  for (let i = 0; i < 4; i++) turned(k, "chrome", base, face, [[0.045 + i * 0.0015, 0.16 + i * 0.05], [0.047 + i * 0.0015, 0.163 + i * 0.05], [0.047 + i * 0.0015, 0.176 + i * 0.05], [0.046 + i * 0.0015, 0.18 + i * 0.05]], 24, { tint: STEEL, lm: 3 });
+  k.lathe("brushed", 1.12, 1.02, -5.55, [[0.014, 0], [0.022, 0.01], [0.022, 0.081], [0.014, 0.092]], 18, { tint: WHITE, lm: 5 });
+  R.lamp([0.59, 1.6, -5.19], 5, [1, 0.93, 0.82]);
+  k.at(-1.62, 0, -5.45, 0, () => { for (const y of [0.3, 0.78]) { k.box("steel", 0, y, 0, 0.46, 0.015, 0.36, { tint: STEEL, lm: 7, skip: "" }); for (const s of [-1, 1]) k.box("steel", 0, y + 0.015, s * 0.175, 0.46, 0.03, 0.006, { tint: STEEL, lm: 2, skip: "b" }); } for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { k.tube("steel", [[a * 0.22, 0.05, b * 0.17], [a * 0.22, 0.86, b * 0.17]], 0.009, 7, { tint: STEEL, lm: 2 }); soft(k, "rubber", a * 0.22, 0, b * 0.17, 0.03, 0.055, 0.055, { tint: DARK, lm: 1, e: 1, seg: 10, rows: 6 }); } trolley(k); k.box("lacquer", 0.1, 0.315, 0, 0.18, 0.2, 0.18, { tint: hex("#d9b02f"), lm: 4, bevel: 0.012 }); k.box("lacquer", -0.12, 0.315, 0, 0.16, 0.1, 0.24, { tint: MINT, lm: 3, bevel: 0.006 }); });
 }
 /** What people have put down beside them: a cloth bag with a melon and leeks by the seats, a rucksack and a folded jacket on the bench in the middle. */
 function bags(k: Kit) {
