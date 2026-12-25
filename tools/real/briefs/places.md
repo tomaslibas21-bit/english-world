@@ -46,7 +46,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town park | `town-park.jpg` | town-4 | 8.4 | 7 |  | hibiscus in flower, ixoras of single small stars and sago palms along the west side since 2:00; no spots of shade on the paving (the sun comes from the crossing, no place for a tree); the lawn smoother than theirs |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.3 | 7 |  | the wall's green a little even; the pavement's spots of sun a little faint beside the photograph's |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 |  | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
-| ruins |  | cenote, first-minutes | 8.0 | 3 | 01:15 | the stela's top edge still a little like a lid; grass blades near the camera even in height |
+| ruins |  | cenote, first-minutes | 8.3 | 4 |  | on phones the lawn is plain from 12 m on; the castillo's and the walls' courses a little too regular; look once more when the light service has made the ruins' light for the new stones |
 | title page, loading |  | cenote, first-minutes | 8.4 | 5 |  | pictures of 1:50 with the new sky and trees (after every change of the sky: `veil.mjs sea`, or one sees a jump into the flight) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
