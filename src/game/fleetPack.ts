@@ -1,4 +1,4 @@
-import { readCarBytes } from "./fleetTransfer";
+import { readCarBytes } from "./carBytes";
 
 // Four little-endian u32s, followed by a UTF-8 directory and the concatenated source files.
 // Directory offsets are relative to the beginning of the concatenated files.
