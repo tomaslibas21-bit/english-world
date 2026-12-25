@@ -11,3 +11,5 @@
 **The sky, once more** (2:16): one cloud with a ring on its head hung right over the end of the avenue: left out (`plant` in `clouds.c`). Phones get 2048 points round the sky instead of 1536 (56 KB, 41 before): edges are no longer soft.
 
 **Tried and not taken** (2:10): panes on phones that follow the look through the room as on computers (a picture of how far things are, 155 KB for all rooms, 20 steps): goods move rightly, but plants tear apart, so it is not better. Panes on phones stay as they were.
+
+**High ice clouds** (2:20): they ran in even stripes; now the wind up there bends and their ends fray (`clouds.c`). **Round roofs on the beach**: their edge is single straws in locks (`locks` of `thatch.ts`, in `beach.ts` `shade`), from inside as from outside.
