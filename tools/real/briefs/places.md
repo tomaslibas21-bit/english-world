@@ -36,7 +36,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room gas-station | `room-gas-station.jpg` | review-14 | 8.4 | 7 |  | the view through the high window (a trunk and yellow blossoms instead of the church tower alone); tiles' joints faint; the new light has to arrive |
 | game barista | `barista-serving.jpg` | review-13, review-15 | 8.2 | 6 |  | bowl and cup at the left stand at the picture's edge; the marble round the wooden board is pale, on the photograph the whole counter is wood |
 | room office | `room-office.jpg` | review-14 | 8.3 | 7 |  | its light has to arrive (new shapes since 0:33: the plan on the high table is dark until then); the floor mirrors less than in the photograph |
-| room threads | `room-threads.jpg` | review-14 | 8.4 | 6 |  | folded guayaberas with collars and embroidery since 2:04 (its light has to arrive); women's dresses are skirts and tops |
+| room threads | `room-threads.jpg` | review-14 | 8.4 | 6 |  | folded guayaberas with real collars wait in status/waiting for new light; women's dresses are skirts and tops |
 | room trattoria | `room-trattoria.jpg` | review-14 | 8.3 | 7 |  | leaves break the sun on the floor since 0:57 (its light has to arrive); the subtitle under the name is too small to read from the door |
 | town taxi stand | `town-taxi.jpg` | town-4 | 8.3 | 7 | 01:58 | fewer spots of sun on the cars than on the photograph; asphalt in the yard darker and without yellow box lines; doors mirror less of the street; the east part's new light has to arrive |
 | town avenue | `town-avenue.jpg` | town-4 | 8.2 | 5 | 01:53 | its shade is a house's, not a palm's; the lawn at the street's end a bright even strip; the ceiba's leaves large |
@@ -64,6 +64,6 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.4 | 4 |  | the water beside the road is murky, the photograph's shows pebbles and glints; the back wall has few deep ledges; the hall of roots draws 534,000 triangles on phones with its mirror |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
 | town church, from the air | `town-church.jpg` | town-4 | 8.3 | 5 |  | the dome shows only its top from this side; the palm before the stalls hides one of them; on phones some single trees far out are too bright |
-| room market | `room-market.jpg` | review-14 | 8.4 | 6 |  | jars, sacks and higher heaps of fruit since 1:46 (its light has to arrive); the pineapples stand in the shade |
+| room market | `room-market.jpg` | review-14 | 8.4 | 6 |  | shelves with jars and sacks and higher heaps of fruit wait in status/waiting for new light; the pineapples stand in the shade |
 | town square | `town-square.jpg` | town-4 | 8.5 | 6 |  | piñatas are balls with spikes, theirs flat stars; the tree before the police paler than theirs; the awning's front edge grey where theirs is white |
 | flight |  | cenote, first-minutes | 8.5 | 4 |  | the mirror under El Muelle ends in straight sides; the ceiling of clouds is alike in every picture |
