@@ -80,7 +80,7 @@ function volume(R: RoomSet, number: number, w: number, d: number, t: number, upr
   k.grid("linen", spine(0, d, 0), { tint, lm: 5 });
   for (const y of [0.024, d - 0.03]) k.grid("brass", spine(y, y + 0.003, 0.0007), { tint: GOLD, lm: 2 });
   if (upright) k.grid("linen", cover(0), { tint, flip: true, lm: 6 });
-  if (show) k.grid("pic", cover(t), { pic: R.pic(0.24, 0.348, jacket(id), 1300, "jacket" + id), lm: 13 });
+  if (show) k.grid("pic", cover(t), { pic: R.pic(0.24, 0.348, jacket(id), 1300, "jacket" + id), tint: upright ? undefined : [0.74, 0.72, 0.68], lm: 13 });
   else k.grid("linen", cover(t), { tint, lm: 6 });
 }
 
@@ -111,7 +111,7 @@ function fieldGuide(R: RoomSet) {
       const h = 0.022 + 0.154 * u * Math.exp(-4.2 * u) - 0.006 * u * sign;
       return [sign * W * u, 0.005 + h * t, z];
     });
-    k.grid("pic", [page(D, 1), page(-D, 1)], { pic, lm: 16 });
+    k.grid("pic", [page(D, 1), page(-D, 1)], { pic, lm: 16, tint: sign > 0 ? [0.7, 0.68, 0.64] : [0.9, 0.88, 0.85] });
     for (const s of [-1, 1]) k.grid("paper", [0, 0.3, 0.62, 0.95, 1].map(t => page(s * D, t)), { tint: IVORY, lm: 5, flip: s < 0 });
     const v = sign === 1 ? 18 : 0;
     k.grid("paper", [0, 1].map(t => [page(D, t)[v], page(-D, t)[v]]), { tint: IVORY, lm: 4, flip: sign < 0 });

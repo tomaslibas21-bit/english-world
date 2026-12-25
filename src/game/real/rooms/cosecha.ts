@@ -116,6 +116,7 @@ export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number)
     return [u * 0.371, -0.08 - v * 0.077 + 0.045 + mound * (0.027 + 0.012 * random()), v * 0.241];
   }));
   const meshes: (Fruit & { rows: Mesh; height: number })[] = [];
+  const draw: ((phone: boolean) => void)[] = [];
   k.at(x, y, z, 0, () => {
     // A darker layer below the fruit, with the shade of each piece in the hollows.
     const bottom = R.pic(0.742, 0.482, (g, w, h) => {
@@ -167,21 +168,22 @@ export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number)
         return [x + u * c + t * s, v * a - w * b, z - u * s + t * c];
       };
       const cols: number[] = [];
-      const rows = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: m + 1 }, (_, i) => {
-        const angle = -i / m * TAU, t = j / n * Math.PI;
+      const point = (u: number, j: number, paint: boolean) => {
+        const angle = -u * TAU, t = j / n * Math.PI;
         const h = -Math.cos(t), rise = Math.sin(t);
         const bump = 1 + (kind === 4 ? 0.039 : 0.028) * Math.sin(3 * angle + 2 * t + turn);
         const taper = kind === 0 ? 0.855 - 0.298 * h : kind === 5 ? 0.894 + 0.183 * h : 0.991;
         const d = rise * bump * taper;
         let v = tall * h;
-        if (kind === 3 && j === n - 1) v *= 0.88;
-        if (kind === 1 && j === n) v *= 0.74;
+        if (kind === 3) v *= 1 - 0.12 * Math.max(0, 1 - Math.abs(j - n + 1));
+        if (kind === 1) v *= 1 - 0.26 * Math.max(0, j - n + 1) ** 2;
         const curve = crop === "mango" ? -0.216 * h * h : 0;
         const p = to(width * (d * Math.cos(angle) + curve), v, r * d * Math.sin(angle));
         const l = 0.63 + 0.47 * (p[1] / r + 0.22) + Math.cos(angle * 4 + t) * 0.046;
-        cols.push(l, l, l);
+        if (paint) cols.push(l, l, l);
         return p;
-      }));
+      };
+      const rows = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: m + 1 }, (_, i) => point(i / m, j, true)));
       // Keep the outside of each skin inside the slats.
       for (const row of rows) for (const p of row) {
         p[0] = Math.max(-0.368, Math.min(0.368, p[0]));
@@ -206,8 +208,63 @@ export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number)
           for (let i = 0; i < 3; i++) cols[slot++] *= shade;
         }
       }
+      // The bake already shades the hollows. Keep some light coming back off the wood.
+      for (let i = 0; i < cols.length; i++) cols[i] = Math.min(1.38, 0.27 + 0.97 * cols[i]);
       const tone = 0.79 + 0.36 * random();
       k.grid(kind === 1 || kind === 2 || kind === 5 ? "pic-gloss" : "pic", rows, { tint: [tone, tone * (0.93 + random() * 0.17), tone * (0.82 + random() * 0.21)], cols, lm: 7, pic: skin(R, kind, Math.floor(random() * 3)) });
+      // Keep the settled mesh to pack the light. Add points on the exposed arcs only
+      // when we know how large the screen is.
+      const piece = k.pieces[k.pieces.length - 1];
+      draw.push(phone => {
+        // Only a few texels wrap round a fruit. Bring the two edges of
+        // the light together and let all the points at a pole agree.
+        const join = (st: number[], wide: number) => {
+          const last = st.length / (2 * wide) - 1;
+          for (let j = 0; j <= last; j++) for (let i = 0; i < wide; i++) {
+            const a = 2 * (j * wide + i);
+            const edge = Math.min(1, Math.min(i, wide - 1 - i) * 7 / (wide - 1));
+            st[a] = j === 0 || j === last ? 0.5 : 0.5 + (st[a] - 0.5) * edge;
+          }
+        };
+        if (phone && (back || (!above && z < 0.072))) {
+          join(piece.st, m + 1);
+          return;
+        }
+        const M = phone ? 14 : back ? 12 : crop === "mango" ? 26 : Math.round(16 + 97 * r);
+        const N = phone ? 8 : back ? 7 : crop === "mango" ? 14 : 11;
+        const colours: number[] = [], st: number[] = [];
+        const neighbours = meshes.filter(f => f.rows !== rows && (x - f.x) ** 2 + (z - f.z) ** 2 < (r + f.r + 0.01) ** 2);
+        const smooth = Array.from({ length: N + 1 }, (_, j) => Array.from({ length: M + 1 }, (_, i) => {
+          const u = i * m / M, v = j * n / N, a = Math.min(m - 1, Math.floor(u)), b = Math.min(n - 1, Math.floor(v));
+          const f = u - a, g = v - b;
+          const blend = (A: number, B: number, C: number, D: number) => f + g < 1 ? A + (B - A) * f + (C - A) * g : D + (B - D) * (1 - g) + (C - D) * (1 - f);
+          const t = 3 * (b * (m + 1) + a), s = t + 3 * (m + 1);
+          const light = blend(cols[t], cols[t + 3], cols[s], cols[s + 3]);
+          colours.push(light, light, light);
+          // Interpolate the old light between the original points.
+          const h = 2 * a, l = 2 * (m + 1) * b + 1;
+          st.push(piece.st[h] + f * (piece.st[h + 2] - piece.st[h]), piece.st[l] + g * (piece.st[l + 2 * (m + 1)] - piece.st[l]));
+          const p = point(i / M, v, false);
+          p[1] += height;
+          // The skin stays flat where it bears on the crate or another fruit.
+          let free = Math.min(1, Math.max(0, (p[1] - height + r) / (0.44 * r)));
+          for (const other of neighbours) {
+            const d = ((p[0] - other.x) ** 2 + (p[1] - other.height) ** 2 + (p[2] - other.z) ** 2) / (other.r * other.r);
+            free = Math.min(free, Math.max(0, (d - 1.1) * 2.8));
+          }
+          for (let c = 0; c < 3; c++) {
+            const original = blend(rows[b][a][c], rows[b][a + 1][c], rows[b + 1][a][c], rows[b + 1][a + 1][c]);
+            p[c] = original + (p[c] - original) * free;
+          }
+          p[0] = Math.max(-0.368, Math.min(0.368, p[0]));
+          p[2] = Math.max(-0.238, Math.min(0.238, p[2]));
+          return p;
+        }));
+        k.grid(piece.mat, smooth, { ...piece.o, cols: colours });
+        const q = k.pieces.pop()!;
+        join(st, M + 1);
+        Object.assign(piece, { pos: q.pos, nor: q.nor, uv: q.uv, st, idx: q.idx, wide: q.wide, o: q.o });
+      });
       const tip = crop === "tomato" ? 0.74 : 1, [tx, ty, tz] = rows[n][0];
       const crown = (u: number, v: number, w: number): V3 => {
         const p = to(r * u, tall * (v - tip), r * w);
@@ -243,5 +300,9 @@ export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number)
       const x = (random() - 0.5) * 0.58, z = (random() - 0.5) * 0.315, r = size * (0.86 + random() * 0.19);
       if (Math.hypot(x - 0.2, z + 0.126) > r + 0.02) settle(x, z, r);
     }
+  });
+  return (phone: boolean) => k.at(x, y, z, 0, () => {
+    for (const shape of draw) shape(phone);
+    draw.length = 0;
   });
 }

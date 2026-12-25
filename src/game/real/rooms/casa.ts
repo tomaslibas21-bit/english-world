@@ -64,7 +64,7 @@ function dinner(R: RoomSet) {
   k.box("linen", X, T, Z, 1.80, 0.003, 0.36, { tint: STONE, lm: 14, skip: "b" }); for (const s of [-1, 1]) for (const q of [0.82, 0.875]) k.box("linen", X + s * q, T + 0.003, Z, 0.028, 0.0012, 0.36, { tint: BLUE, lm: 4, skip: "b" });
   // (six chairs, no two alike in how they stand; two more than the game has)
   const S: [number, number, number][] = [[0.86, 0.93, P + 0.1], [2.14, 0.98, P - 0.16], [0.82, -0.95, -0.08], [2.2, -0.91, 0.12], [-0.17, -0.02, P / 2 + 0.07], [3.2, 0.05, -P / 2 - 0.1]]; for (const [i, [a, b, r]] of S.entries()) { const x = i < 4 ? a : a, z = Z + b; caneChair(k, x, z, r, { wood: i % 2 ? CEDAR : OAK, pad: [SAND, BLUE, SAND, EARTH, BLUE, SAND][i], seat: 0.47 }); R.solids.push([x - 0.27, z - 0.27, x + 0.27, z + 0.27]); }
-  comida(k, X, T, Z); R.lamp([X - 0.63, T + 0.12, Z], 0.6, [1, 0.6, 0.3], 0.02);
+  comida(R, X, T, Z); R.lamp([X - 0.63, T + 0.12, Z], 0.6, [1, 0.6, 0.3], 0.02);
 }
 /** The niche in the wall with the Virgin, candles, marigolds and those who are no longer here. */
 function altar(R: RoomSet) {

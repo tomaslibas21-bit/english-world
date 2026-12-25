@@ -2,6 +2,7 @@
 // vault's round door in its wall of stone and the rose of the winds in the floor; everything else is businesslike: large slabs of pale stone, polished every night,
 // white walls, a ceiling of metal panels with cool light over the tellers, screens of glass in steel, machines. Each window has its owner's
 // things. One lane between ropes leads there. (After its photograph: briefs/targets/room-bank.jpg.) Ricardo has window 2; the turn machine by the door, the display and the dollar's rate are the game's.
+import { bill, code, cover, deskPen, docket, label, lay, putAway, screenBack, topOf } from "./mostrador";
 import type { Spot } from "../folk";
 import { SANS, SERIF, fit, plaque, sign } from "./letters";
 import { BRASS, WHITE, cup, floorLamp, framed, minisplit, pot, sconce, sofa, socket, spots, table } from "./furniture";
@@ -10,7 +11,7 @@ import { coinBags, drips, flask, leaflet, stain, standing, sweets, worn } from "
 import { aloe, fern, fig, palm, snake, within } from "./greens";
 import { LED, beam, cashpoint, chainPen, clock, coffers, dish, deskLamp, flutes, form, glazing, keys, leaflets, monitor, notice, papers, pens, phone, program, raised, ring, ropes, sheetSign, slats, swivel, ticketPost, trays, tub, wainscot, wallScreen } from "./office";
 import { ceiling, entrance, floor, wall, windowIn } from "./parts";
-import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "./set";
+import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "./set";
 import { disc, round, soft } from "./shapes";
 import { rng } from "../kit";
 import { bin, camera, cardReader, deskThings, evacuation, exitSign, extinguisher, handCard, papers as stuck, receipts, rubberMat, vent } from "./details";
@@ -102,7 +103,14 @@ function counter(R: Parameters<RoomSpec["build"]>[0]) {
   // glass in frames of steel: all the way across at 1 and 3, a place to speak through free at 2; blue walls between the windows
   for (const x of [-3.3, 3.3]) { screen(k, x, T, Y, Z, 3.26, { f: 0.05 }); speaker(k, x - 0.28, 1.47, Z); for (const s of [-1, 1]) k.box("rubber", x + s * 0.24, T, Z, 0.012, 0.07, 0.03, { tint: [0.05, 0.05, 0.05], lm: 1, skip: "tb" }); } for (const s of [-1, 1]) screen(k, s * 1.075, T, Y, Z, 1.11, { f: 0.05 }); for (const x of [-1.65, 1.65]) k.box("lacquer", x, T, cz - 0.1, 0.034, 0.46, 0.82, { tint: mul(NAVY, 1.15), lm: 8, bevel: 0.006, skip: "b" });
   // what lies at each window (the middle one keeps the view to Ricardo free)
-  const prog = R.pic(0.46, 0.26, program(4, { title: "Banco del Puerto" }), 380, "prog"), VIOLET = hex("#8d6f9c"), BLUE = hex("#6d8fae"), ROSE = hex("#b07a72"); for (const [i, x] of [-3.3, 0, 3.3].entries()) { monitor(k, x + 0.62, T, -3.86, P + 0.35, { w: 0.44, pic: prog, up: 0.1 }); keys(k, x + 0.42, T, -4.16, P + 0.2); phone(k, x - 0.66, T, -4.06, P - 0.25); papers(k, x - 0.2, T, -4.1, P + 0.15 * (i - 1), 4 + i, { seed: i + 1 }); cardReader(k, x - 0.42, T, -3.3, 0.15 - i * 0.12); dipTray(k, x, T, Z); stampSet(k, x - 0.95, T, -3.95, i); chainPen(k, x + 0.5, T, -3.34, 0.3 - i * 0.2); receipts(R, x + 0.98, T, -4.0, P); handCard(R, x + [0.98, 0.94, 1.0][i], T, -3.34, ["¿Cómo lo\natendimos?", "Pida aquí\nsu CLABE", "Monedas:\nmartes y jueves"][i], { w: 0.12, rot: [0.16, -0.12, 0.08][i], bg: ["#f6efdc", "#e3edf3", "#f3e2b0"][i] }); coins(k, x - 1.2, T, -4.05, P + 0.1, 4 + i);
+  const prog = R.pic(0.46, 0.26, program(4, { title: "Banco del Puerto" }), 380, "prog"), VIOLET = hex("#8d6f9c"), BLUE = hex("#6d8fae"), ROSE = hex("#b07a72"); for (const [i, x] of [-3.3, 0, 3.3].entries()) { monitor(k, x + 0.62, T, -3.86, P + 0.35, { w: 0.44, pic: prog, up: 0.1 }); keys(k, x + 0.42, T, -4.16, P + 0.2); phone(k, x - 0.66, T, -4.06, P - 0.25); papers(k, x - 0.2, T, -4.1, P + 0.15 * (i - 1), 4 + i, { seed: i + 1 }); 
+    const at = k.pieces.length;
+    cardReader(k, x - 0.42, T, -3.3, 0.15 - i * 0.12);
+    bill(R, k.pieces.slice(at), "Ventanilla " + (i + 1), i === 1 ? "$ 18.00" : "Copia", "Banco del Puerto");
+    const form = topOf(k, x - 0.2, T + (4 + i) * 0.0016, -4.1);
+    cover(form, R.pic(0.21, 0.297, docket("Ventanilla " + (1 + i), "BANCO DEL PUERTO", ["Nombre", "Domicilio", "Fecha", "Folio", "Total", "Firma"], "0" + (13 + i), "#21426a"), 1080));
+    putAway(k, () => dipTray(k, x, T, Z));
+    payment(R, x, T, Z, i); stampSet(k, x - 0.95, T, -3.95, i); putAway(k, () => chainPen(k, x + 0.5, T, -3.34, 0.3 - i * 0.2)); receipts(R, x + 0.98, T, -4.0, P); handCard(R, x + [0.98, 0.94, 1.0][i], T, -3.34, ["¿Cómo lo\natendimos?", "Pida aquí\nsu CLABE", "Monedas:\nmartes y jueves"][i], { w: 0.12, rot: [0.16, -0.12, 0.08][i], bg: ["#f6efdc", "#e3edf3", "#f3e2b0"][i] }); coins(k, x - 1.2, T, -4.05, P + 0.1, 4 + i);
     if (i !== 1) noteCounter(k, x - 1.15, T, -3.86, P - 0.2); for (let n = 0; n < 3; n++) notes(k, x + 1.22, T + n * 0.019, -3.84, 0.1 + n * 0.12, 0.018, [VIOLET, BLUE, ROSE][(n + i) % 3]); }
   // 1: Pili's photographs, her plant, sweets for whoever waits; 2: Ricardo's flask, a calendar on its foot, the forms for new cards; 3: Luis and the coins of the market's stalls
   standing(k, -4.12, T, -3.96, P + 0.5, 0.13, 0.17, R.pic(0.106, 0.146, family(5), 700), OAK); standing(k, -4.27, T, -3.8, P + 0.2, 0.1, 0.13, R.pic(0.076, 0.106, family(2), 700), hex("#b5694b")); pot(k, -2.05, -4.05, 0.05, 0.08, CLAY, { y: T }); fern(k, -2.05, T + 0.075, -4.05, 0.17, 6); sweets(k, -3.62, T, -3.36, hex("#d9d2c0")); flask(k, 1.02, T, -4.12, hex("#7a3b30")); cup(k, 0.86, T, -4.16, WHITE, { fill: [0.05, 0.022, 0.01], turn: 2 }); trays(k, -1.32, T, -4.05, P + 0.12, 2, BRONZE); papers(k, -1.32, T + 0.088, -4.05, P + 0.06, 4, { seed: 3 }); coinBags(R, 4.42, T, -3.98, 5); deskThings(k, 2.2, T, -4.12, P, ["pens", "stapler", "tape"], NAVY); trays(k, 1.98, T, -3.98, P - 0.1, 3, NAVY); papers(k, 1.98, T + 0.163, -3.98, P, 6, { seed: 7 });
@@ -152,3 +160,73 @@ const chart: Draw = (g, w, h) => {
   g.fillStyle = "#f3e9d0"; g.strokeStyle = "#1b3a63"; g.lineWidth = s * 0.4; g.fillRect(w * 0.7, h * 0.1, w * 0.24, h * 0.26); g.strokeRect(w * 0.7, h * 0.1, w * 0.24, h * 0.26); g.strokeRect(w * 0.707, h * 0.115, w * 0.226, h * 0.23); g.fillStyle = "#1b3a63"; fit(g, "CARTA DE LA BAHÍA DE", w * 0.82, h * 0.165, w * 0.19, s * 4, SERIF, "700"); fit(g, "Puerto Colibrí", w * 0.82, h * 0.235, w * 0.2, s * 9, SERIF, "700"); fit(g, "Año de 1912 · sondas en brazas", w * 0.82, h * 0.305, w * 0.19, s * 3.4, SERIF, "700");
   g.strokeStyle = "#1b3a63"; g.lineWidth = s * 0.5; g.strokeRect(s * 2, s * 2, w - 4 * s, h - 4 * s); g.lineWidth = s * 0.2; g.strokeRect(s * 3.4, s * 3.4, w - 6.8 * s, h - 6.8 * s); g.fillStyle = "#1b3a63"; for (let i = 0; i < 40; i += 2) { g.fillRect(s * 2 + ((w - 4 * s) * i) / 40, s * 2, (w - 4 * s) / 40, s * 1.4); g.fillRect(s * 2 + ((w - 4 * s) * i) / 40, h - 3.4 * s, (w - 4 * s) / 40, s * 1.4); } const v = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.62); v.addColorStop(0, "rgba(120,80,30,0)"); v.addColorStop(1, "rgba(120,80,30,.2)"); g.fillStyle = v; g.fillRect(0, 0, w, h);
 };
+
+/** A shallow pressed tray. The edge folds back under the rim, clear of the glass. */
+function payment(R: RoomSet, x: number, T: number, z: number, i: number) {
+  const { k } = R, top = topOf(k, x, T, z), dark = hex("#28303a");
+  screenBack(R, x + 0.62, T, -3.86, P + 0.35, 0.44, 0.1);
+  lay(k, top, () => k.at(x, T, z, 0, () => {
+    const rail = (w: number, d: number, h: number, r: number) => Array.from({ length: 37 }, (_, j): V3 => {
+      const n = Math.floor(j % 36 / 9), a = (n + j % 9 / 8) * P / 2;
+      return [(n === 1 || n === 2 ? -1 : 1) * (w - r) + r * Math.cos(a), h, (n < 2 ? -1 : 1) * (d - r) - r * Math.sin(a)];
+    });
+    const base = rail(0.13, 0.079, 0.003, 0.014);
+    k.grid("rubber", [rail(0.146, 0.107, 0, 0.012), rail(0.146, 0.107, 0.015, 0.012)], { tint: dark });
+    k.grid("brushed", [rail(0.146, 0.107, 0.015, 0.012), rail(0.159, 0.12, 0.02, 0.014), rail(0.16, 0.121, 0.023, 0.015), rail(0.159, 0.12, 0.026, 0.014), rail(0.151, 0.112, 0.026, 0.013), rail(0.149, 0.11, 0.025, 0.012), rail(0.136, 0.091, 0.006, 0.015), base], { tint: hex("#cdd0d1"), cols: [0.46, 0.63, 1.18, 1.26, 1.12, 0.6, 0.78, 0.5].flatMap(v => Array(111).fill(v)) });
+    k.grid("brushed", [base, base.map((): V3 => [0, 0.003, 0])], { tint: hex("#899396") });
+    deskPen(k, 0.5, 0, 0.21, 0.05 * (i - 1));
+    if (i !== 1) return;
+    k.at(-0.031, 0.003, -0.003, 0.086, () => {
+      k.box("paper", 0, 0, 0, 0.158, 0.0015, 0.077, { tint: WHITE });
+      const ticket = R.pic(0.158, 0.077, (g, w, h) => {
+        g.scale(w / 324, h / 158);
+        g.fillStyle = "#f8f4e3"; g.fillRect(0, 0, 324, 158);
+        g.fillStyle = "#153666"; g.fillRect(0, 0, 324, 34); g.fillStyle = "#fff"; g.font = "bold 19px sans-serif"; g.fillText("Banco del Puerto", 10, 24);
+        g.fillStyle = "#293655"; g.font = "bold 16px monospace"; g.fillText("Cambio de divisas", 10, 57);
+        g.fillText("Ventanilla 2", 10, 80); code(g, 14, 97, 142, 41, 5);
+        g.save(); g.translate(242, 105); g.rotate(-0.17); g.fillStyle = g.strokeStyle = "#ac4538"; g.lineWidth = 3; g.strokeRect(-59, -21, 118, 42); g.font = "bold 18px sans-serif"; g.fillText("PAGADO", -39, 6); g.restore();
+      }, 2020);
+      label(k, ticket, 0, 0.0019, 0, 0.158, 0.077);
+    });
+    for (const [j, [u, v, r]] of [[0.071, 0.03, 0.016], [0.097, 0.013, 0.013], [0.084, -0.016, 0.014], [0.064, -0.041, 0.011]].entries()) {
+      k.lathe("brushed", u, 0.003, v, [[r * 0.95, 0], [r, 0.0004], [r, 0.0021], [r * 0.94, 0.0025], [r * 0.77, 0.0025], [r * 0.71, 0.002], [0, 0.002]], 24, { tint: j % 2 ? STEEL : BRASS });
+      k.lathe("brass", u, 0.005, v, [[r * 0.66, 0], [r * 0.65, 0.0004], [0, 0.0004]], 28, { tint: j % 2 ? BRASS : STEEL });
+      const face = R.pic(0.031, 0.031, (g, a, b) => {
+        g.translate(a / 2, b / 2); g.rotate([0.3, -0.2, 0.9, -1.1][j]);
+        g.fillStyle = j % 2 ? "#c29c49" : "#b2b7b3"; g.fillRect(-a / 2, -b / 2, a, b);
+        g.fillStyle = "#fff1bd"; g.textAlign = "center"; g.font = "bold 28px serif"; g.fillText(["10", "2", "5", "1"][j], 0, 10);
+        g.fillStyle = "#625138"; g.fillText(["10", "2", "5", "1"][j], 1, 11);
+        for (let i = 0; i < 32; i++) { g.rotate(P / 16); g.fillRect(-1, -a * 0.46, 2, 3); }
+      }, 2020);
+      k.poly("pic-gloss", [u, 0.0057, v], [1, 0, 0], [0, 0, -1], Array.from({ length: 28 }, (_, a): [number, number] => [r * 0.64 * Math.cos(a * P / 14), r * 0.64 * Math.sin(a * P / 14)]), [], { pic: face });
+    }
+  }));
+  if (i !== 1) return;
+  // A pair of narrow enamel lines on the two panes. Leave the middle clear.
+  lay(k, top, () => {
+    for (const u of [-1.075, 1.075]) {
+      for (const [y, h] of [[1.239, 0.013], [1.258, 0.004]]) k.rect("lacquer", [u - 0.505, y, z + 0.0008], [1.01, 0, 0], [0, h, 0], { tint: h < 0.01 ? BRASS : NAVY });
+      k.rect("pic", [u - 0.133, 1.27, z + 0.0008], [0.266, 0, 0], [0, 0.052, 0], { pic: R.pic(0.266, 0.052, (g, a, b) => {
+        g.fillStyle = "#193659"; g.fillRect(0, 0, a, b); g.fillStyle = "#ffebba";
+        g.font = "bold 29px serif"; g.textAlign = "center"; g.fillText("Banco del Puerto", a / 2, b * 0.7);
+      }, 980, "glass-bank") });
+    }
+  });
+  // Window two has an open centre. The microphone clips to the left upright.
+  lay(k, top, () => k.at(-0.713, 1.465, z, 0, () => {
+    const t = hex("#a4abae");
+    k.box("brushed", 0.132, -0.017, 0.031, 0.116, 0.034, 0.012, { tint: t, bevel: 0.003, skip: "" });
+    dish(k, "brass", 0.168, 0, 0.037, [[0.005, 0], [0.005, 0.002], [0, 0.003]], 14, { tint: BRASS });
+    dish(k, "rubber", 0, 0, 0, [[0.088, 0], [0.091, 0.004], [0.091, 0.014], [0, 0.014]], 40, { tint: dark });
+    dish(k, "brushed", 0, 0, 0, [[0.09, 0.01], [0.093, 0.014], [0.093, 0.023], [0.089, 0.027], [0.077, 0.03], [0.064, 0.028], [0.063, 0.024], [0, 0.024]], 48, { tint: t });
+    dish(k, "rubber", 0, 0, 0, [[0.062, 0.024], [0.06, 0.026], [0, 0.026]], 36, { tint: dark });
+    for (let j = -5; j <= 5; j++) {
+      const w = Math.sqrt(0.054 ** 2 - (j * 0.01) ** 2);
+      k.box("brushed", 0, j * 0.01 - 0.0017, 0.027, w * 2, 0.0034, 0.0025, { tint: t, bevel: 0.0007, skip: "n" });
+    }
+    for (let j = 0; j < 4; j++) {
+      const a = (j + 0.5) * P / 2;
+      dish(k, "brass", Math.cos(a) * 0.077, Math.sin(a) * 0.077, 0.0296, [[0.004, 0], [0.004, 0.001], [0, 0.0018]], 10, { tint: BRASS });
+    }
+  }));
+}

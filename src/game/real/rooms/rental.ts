@@ -16,6 +16,7 @@ import { gooseneck } from "./machines";
 import { phone } from "./office";
 import { entrance, fan, floor, pendant, wall, windowIn } from "./parts";
 import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "./set";
+import { label, lay, putAway, sale, topOf } from "./mostrador";
 import { rod, soft, turned } from "./shapes";
 import { carousel, rack } from "./store";
 import { suitcase } from "./travel";
@@ -138,7 +139,21 @@ export const rental: RoomSpec = {
           k.rect("pic", [-0.024, 0.0067, 0.036], [0.048, 0, 0], [0, 0, -0.045], { pic: number(3), lm: 6 });
           k.lathe("brass", -0.019, 0.006, -0.025, [[0.006, 0], [0.006, 0.002], [0.003, 0.002], [0.003, 0]], 14, { tint: BRASS, lm: 3 });
         });
-        k.tube("brass", [[0.049, 0.006, -0.034], [0.045, 0.01, -0.034], [0.029, 0.01, -0.03], [0.025, 0.006, -0.029], [0.029, 0.002, -0.029], [0.035, 0.003, -0.03]], 0.0016, 6, { tint: BRASS, lm: 2 });
+        putAway(k, () => k.tube("brass", [[0.049, 0.006, -0.034], [0.045, 0.01, -0.034], [0.029, 0.01, -0.03], [0.025, 0.006, -0.029], [0.029, 0.002, -0.029], [0.035, 0.003, -0.03]], 0.0016, 6, { tint: BRASS, lm: 2 }));
+        // The small link was buried in the leather. It turns up through the eye.
+        lay(k, topOf(k, 0, 0.011, 0), () => {
+          rod(k, "brass", [[0.049, 0.017, -0.034], [0.048, 0.023, -0.034], [0.03, 0.022, -0.031], [0.024, 0.018, -0.03], [0.024, 0.013, -0.03], [0.031, 0.013, -0.031], [0.036, 0.018, -0.032]], 0.0012, { tint: BRASS, seg: 8, steps: 4 });
+          k.at(-0.033, 0.011, 0, 0.51, () => {
+            for (const i of [0, 1]) label(k, R.pic(0.01, 0.022, (g, w, h) => {
+              g.scale(w / 40, h / 88);
+              g.fillStyle = "#414344"; g.fillRect(0, 0, 40, 88);
+              g.lineWidth = 3; g.strokeStyle = g.fillStyle = "#eee7d9";
+              g.beginPath(); g.arc(20, 42, 8, P, 0); g.stroke();
+              g.fillRect(10, 41 + i * 4, 20, 13);
+              g.fillStyle = "#4b504c"; g.fillRect(18, 45 + i * 4, 4, 7);
+            }, 3250), i * 0.016, 0.0184, 0, 0.01, 0.022);
+          });
+        });
         shade(k, 0, 0, 0, 0.268, 0.184, 0, 0.72);
       });
       k.at(-0.265, T, -2.595, -0.18, () => {
@@ -186,8 +201,21 @@ export const rental: RoomSpec = {
     { const cz = -2.8, W = 5, D = 1, top = 1.05, F = cz + D / 2, B = cz - D / 2, t = (i: number) => mul(OAK, 0.94 + ((i * 7) % 5) * 0.03); k.box("oak", 0, top - 0.065, cz, W + 0.04, 0.065, D + 0.04, { tint: OLD, lm: 22, bevel: 0.01, skip: "" }); k.box("oak", 0, 0.09, cz, W - 0.16, top - 0.155, D - 0.16, { tint: mul(OLD, 0.7), lm: 7, skip: "tb" }); k.box("rubber", 0, 0, cz, W - 0.2, 0.09, D - 0.2, { tint: [0.03, 0.03, 0.03], lm: 4, skip: "tb" });
       // (its front: boards from old crates between angle irons, some still with a stencil)
       for (let j = 0; j < 6; j++) { const y = 0.1 + j * 0.147, hh = 0.14; for (const [q, n] of [["f", 4], ["r", 1], ["l", 1]] as [string, number][]) for (let i = 0; i < n; i++) { const c = mul([[0.52, 0.34, 0.2], [0.42, 0.27, 0.16], [0.6, 0.41, 0.25], [0.36, 0.44, 0.38]][(j * 3 + i * 5 + (q === "r" ? 2 : 0)) % 4] as RGB, 0.95 + ((i + j) % 3) * 0.05), O = { tint: c, lm: 8, bevel: 0.003, off: [i * 0.7 + j * 0.3, j * 0.9] as [number, number] }; if (q === "f") k.box("oak", -W / 2 + 0.05 + ((W - 0.1) * (i + 0.5)) / n, y, F - 0.065, (W - 0.1) / n - 0.006, hh, 0.024, { ...O, skip: "n" }); else k.at((q === "r" ? 1 : -1) * (W / 2 - 0.065), y, cz, (q === "r" ? 1 : -1) * P / 2, () => k.box("oak", 0, 0, 0, D - 0.1, hh, 0.024, { ...O, skip: "n" })); } } for (const x of [-W / 2 + 0.05, -1.23, 0, 1.23, W / 2 - 0.05]) { k.box("steel", x, 0.085, F - 0.05, 0.05, top - 0.15, 0.012, { tint: BEAM, lm: 3, bevel: 0.002, skip: "n" }); for (const y of [0.2, 0.55, 0.9]) k.box("steel", x, y, F - 0.043, 0.014, 0.014, 0.006, { tint: [0.6, 0.6, 0.6], lm: 0.6, bevel: 0.003, skip: "n" }); } k.rect("pic-lit", [1.45, 0.42, F - 0.0522], [0.75, 0, 0], [0, 0.2, 0], { lm: 0.4, noCast: true, tint: [0.2, 0.2, 0.2], pic: inner(R.pic(0.75, 0.2, painted("REFACCIONES", "#3a2618", TALL), 300)) });
-      laptop(k, 1.2, top, -2.95, P, {}); register(R, 1.95, top, -2.88, P, { tint: BRONZE, lines: ["Contrato 218", "3 × Compacto|2,250", "1 × Silla|0"] }); cardReader(k, 1.6, top, -2.5, 0.15); receipts(R, 2.28, top, -2.7, P - 0.2, { tint: BRONZE }); codeStand(R, 0.1, top, -2.48, 0.1, "Reserva", { bg: "#1f5a4c" }); deskThings(k, 0.72, top, -2.62, 0.3, ["pens", "stamp"], GREEN); phone(k, 0.62, top, -3.05, P + 0.2, hex("#d9cdb2")); for (let i = 0; i < 3; i++) gps(i, top); powerStrip(k, -0.2, -3.45, 0, [[0.3, 0.2]]); handCard(R, -1.02, top, -2.42, "Licencia y\ntarjeta, por favor", { w: 0.2, h: 0.11, rot: -0.1 }); for (let i = 0; i < 2; i++) { k.box("leather", -1.4 + i * 0.31, top, -2.62 + i * 0.03, 0.23, 0.012, 0.31, { tint: [GREEN, CLAY][i], lm: 8, bevel: 0.004 }); rentalForm(-1.4 + i * 0.31, top + 0.012, -2.62 + i * 0.03, i ? 0.034 : -0.017); }
+      laptop(k, 1.2, top, -2.95, P, {});
+      const start = k.pieces.length;
+      register(R, 1.95, top, -2.88, P, { tint: BRONZE, lines: ["Contrato 218", "3 × Compacto|2,250", "1 × Silla|0"] }); cardReader(k, 1.6, top, -2.5, 0.15);
+      sale(R, start, 1.95, top, -2.88, "Contrato 218", "$ 2,250", "Renta");
+      receipts(R, 2.28, top, -2.7, P - 0.2, { tint: BRONZE }); codeStand(R, 0.1, top, -2.48, 0.1, "Reserva", { bg: "#fff1d2" }); deskThings(k, 0.72, top, -2.62, 0.3, ["pens", "stamp"], GREEN); phone(k, 0.62, top, -3.05, P + 0.2, hex("#d9cdb2")); for (let i = 0; i < 3; i++) gps(i, top); powerStrip(k, -0.2, -3.45, 0, [[0.3, 0.2]]); handCard(R, -1.02, top, -2.42, "Licencia y\ntarjeta, por favor", { w: 0.2, h: 0.11, rot: -0.1 }); for (let i = 0; i < 2; i++) { k.box("leather", -1.4 + i * 0.31, top, -2.62 + i * 0.03, 0.23, 0.012, 0.31, { tint: [GREEN, CLAY][i], lm: 8, bevel: 0.004 }); rentalForm(-1.4 + i * 0.31, top + 0.012, -2.62 + i * 0.03, i ? 0.034 : -0.017); }
       handover(top);
+      lay(k, topOf(k, 0.5, top, -2.5), () => {
+        k.lathe("brass", 0.5, top, -2.5, [[0.005, 0.051], [0.004, 0.058], [0.015, 0.06], [0.016, 0.063], [0.013, 0.065], [0, 0.066]], 24, { tint: BRASS });
+        k.at(0.62, top, -3.05, P + 0.2, () => {
+          for (let i = 0; i < 13; i++) k.rect("rubber", [i * 0.009 - 0.019, 0.035, -0.0906], [-0.004, 0, 0], [0, 0.025, 0], { tint: BRONZE });
+          k.box("rubber", -0.061, 0.014, -0.096, 0.026, 0.014, 0.012, { tint: BRONZE, bevel: 0.002 });
+          rod(k, "rubber", [[-0.061, 0.021, -0.102], [-0.061, 0.017, -0.123], [-0.049, 0.006, -0.137], [-0.022, 0.003, -0.14], [0.012, 0.003, -0.134]], 0.0026, { tint: BRONZE, steps: 4, seg: 8 });
+          k.lathe("rubber", 0.012, 0, -0.134, [[0.014, 0], [0.011, 0.004], [0, 0.004]], 16, { tint: BRONZE });
+        });
+      });
       posy(k, -2.05, top, -2.8, CLAY, GOLD, 5, 1.8); k.lathe("brass", 0.5, top, -2.5, [[0.04, 0], [0.042, 0.008], [0.036, 0.03], [0.012, 0.042], [0.006, 0.05], [0, 0.055]], 18, { tint: BRASS, lm: 6 });  for (const x of [-0.85, 0.85]) stool(k, x, -1.75, 0.74, mul(OAK, 0.8), { seat: "leather", seatTint: GREEN, r: 0.18 }); for (const [x, y, z] of [[-2.05, 2.35, -2.75], [2.1, 2.35, -2.75]]) under(x, y, z, "enamel", { size: 1.5, power: 9, tint: GREEN, inner: [0.46, 0.44, 0.40] }); }
     // ---- the living room: equipales round a low table on a palm mat
     k.rect("petate", [-4.45, 0.006, 1.6], [2.3, 0, 0], [0, 0, -2.2], { lm: 18, tint: [1.0, 0.88, 0.68], noCast: true }); for (const [x, z] of SEATS) equipal(k, x, z, look(x, z, ...T), { leather: LEATHER }); drumTable(k, T[0], T[1], 0.44, 0.42, { mat: "boards", tint: OAK, foot: "oak" }); posy(k, -3.42, 0.42, 0.62, STONE, CLAY, 9, 1.5); cup(k, -3.6, 0.42, 0.32, STONE, { fill: [0.05, 0.022, 0.01], turn: 1 }); cup(k, -3.02, 0.42, 0.7, hex("#a7b596"), { fill: [0.62, 0.38, 0.2], turn: 3 }); k.at(-3.2, 0.42, 0.28, 0.4, () => { k.box("paper", 0, 0, 0, 0.42, 0.004, 0.28, { tint: WHITE, lm: 8 }); k.rect("pic", [-0.205, 0.0045, 0.135], [0.41, 0, 0], [0, 0, -0.27], { pic: R.pic(0.41, 0.27, map, 480), lm: 12, noCast: true }); });

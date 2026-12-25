@@ -2,6 +2,7 @@
 // of polished terrazzo, a band of sky along its ridge, glass towards the apron with today's plane, and under the vault a flock of
 // dark wooden hummingbirds, black against the sky as in the photograph, the birds the town is named after. Arrivals on the left, departures on the right. The plan (counters, belt,
 // seats, people) is the game's own (plans.json); signs are Spanish over English, as in every airport of the country.
+import { curves } from "./curves";
 import type { Spot } from "../folk";
 import { atOnce } from "../turns";
 import { type Kit, type V3, rng } from "../kit";
@@ -17,6 +18,7 @@ import { SANS, SCRIPT, SERIF, fit, inner, menu, plaque, sign } from "./letters";
 import { espresso, grinder } from "./machines";
 import { door, entrance, leaf, pendant, wall, windowIn } from "./parts";
 import { onFloor, onWall, shade } from "./years";
+import { biro, code, docket, label, lay, pad, putAway, screenBack, topOf } from "./mostrador";
 import { hex, mul, type Draw, type Hole, type RGB, type RoomSet, type RoomSpec } from "./set";
 import { board, curve, disc, rod, round, soft } from "./shapes";
 import { COAL, STEEL, belts, arrow, flights as flights0, formScreen, hang, icon, keyboard, monitor, rowSeats, suitcase, way as way0, type Bag, type Way } from "./travel";
@@ -50,6 +52,7 @@ export const airport: RoomSpec = {
 };
 /** It is put together while the first flight is on the screen: a pause wherever a picture may come between. */
 function* steps(R: RoomSet): Generator<void, void> {
+  R.detail = (phone) => curves(R.k, phone);
   const { k, w, d } = R;
   // ---- the shell
   const inn = entrance(R, { w: 2.4, h: 2.7, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3a34") }), bay = (c: number, y: number, h: number, bw = 3.4): Hole => ({ x: c + 22 - bw / 2, y, w: bw, h }), front: Hole[] = [{ x: 20.3, y: 2.98, w: 3.4, h: 1.4 }, ...[-16, -12, -8, -4, 4, 8, 12, 16].map((c) => bay(c, 0.45, 3.93))], back: Hole[] = [...[-20, -16, -12, -8, -4, 0, 4, 8].map((c) => bay(c, 0.24, 4.14)), bay(16, 3.05, 1.33), bay(12, 3.35, 1.03), bay(20, 0.02, 4.36)], right: Hole[] = [0, 1, 2, 3].map((i) => ({ x: 0.75 + i * 6.3, y: 0.24, w: 5.6, h: 4.14 })), L = { tint: LIME, top: E, skirt: { h: 0.16, tint: hex("#cbbfa8"), mat: "marble" }, crown: null, lm: 7 };
@@ -141,7 +144,14 @@ const TRUNKS: (Bag & { u: number; r: number; o?: number })[] = [{ u: 0.03, r: 0.
 function* belt(R: RoomSet): Generator<void, void> {
   const k = R.k, cx = -14, cz = 2.5, A = 2.88, Q = 1.18, L = 4 * A + 2 * P * Q, ring = (u: number, r: number): [number, number, number] => { let s = (((u % 1) + 1) % 1) * L; if (s < 2 * A) return [cx - A + s, cz + r, 0]; s -= 2 * A; if (s < P * Q) { const a = P / 2 - s / Q; return [cx + A + Math.cos(a) * r, cz + Math.sin(a) * r, s / Q]; } s -= P * Q; if (s < 2 * A) return [cx + A - s, cz - r, P]; s -= 2 * A; const a = -P / 2 - s / Q; return [cx - A + Math.cos(a) * r, cz + Math.sin(a) * r, P + s / Q]; }, N = 72, U = Array.from({ length: N + 1 }, (_, i) => i / N), loop = (r: number, y: number): V3[] => U.map((u) => { const [x, z] = ring(u, r); return [x, y, z]; });
   // (its side: a dark foot, a band of steel, a rubber edge)
-  const side = (mat: string, r0: number, y0: number, r1: number, y1: number, tint: RGB, lm = 7, inn = false) => k.grid(mat, inn ? [loop(r0, y0).reverse(), loop(r1, y1).reverse()] : [loop(r0, y0), loop(r1, y1)], { tint, lm }); side("rubber", Q - 0.1, 0, Q - 0.1, 0.09, COAL, 3); side("brushed", Q - 0.015, 0.09, Q - 0.015, 0.37, [0.95, 0.95, 0.94]); side("brass", Q, 0.35, Q, 0.37, BRASS, 3); side("rubber", Q - 0.015, 0.37, Q + 0.02, 0.4, COAL, 4); side("rubber", Q + 0.02, 0.4, Q + 0.02, 0.44, COAL, 4); side("rubber", Q + 0.02, 0.44, Q - 0.05, 0.455, COAL, 5);
+  const side = (mat: string, r0: number, y0: number, r1: number, y1: number, tint: RGB, lm = 7, inn = false) => k.grid(mat, inn ? [loop(r0, y0).reverse(), loop(r1, y1).reverse()] : [loop(r0, y0), loop(r1, y1)], { tint, lm }); side("rubber", Q - 0.1, 0, Q - 0.1, 0.09, COAL, 3);
+  // The belt overhangs its black foot. Return the rubber under the steel skirt.
+  const skirt = k.pieces[k.pieces.length - 1];
+  side("rubber", Q - 0.1, 0.09, Q - 0.015, 0.09, COAL, 3);
+  const lip = k.pieces.pop()!;
+  for (let i = 1; i < lip.st.length; i += 2) lip.st[i] = 1;
+  k.loose.push({ p: lip, on: skirt });
+  side("brushed", Q - 0.015, 0.09, Q - 0.015, 0.37, [0.95, 0.95, 0.94]); side("brass", Q, 0.35, Q, 0.37, BRASS, 3); side("rubber", Q - 0.015, 0.37, Q + 0.02, 0.4, COAL, 4); side("rubber", Q + 0.02, 0.4, Q + 0.02, 0.44, COAL, 4); side("rubber", Q + 0.02, 0.44, Q - 0.05, 0.455, COAL, 5);
   // the plates of the belt, one over the next
   const n = 58; for (let i = 0; i < n; i++) { const p = (u: number, r: number, y: number): V3 => { const [x, z] = ring(u, r); return [x, y, z]; }, a = i / n, b = (i + 1.12) / n; k.grid("rubber", [[p(a, Q - 0.05, 0.436), p(b, Q - 0.05, 0.447)], [p(a, 0.42, 0.436), p(b, 0.42, 0.447)]], { tint: mul([0.075, 0.077, 0.082], 0.85 + ((i * 7) % 5) * 0.08), lm: 6 }); }
   // the island: stone, slats, plants, and the sign on two posts
@@ -183,12 +193,29 @@ function years(R: RoomSet) {
 /** Itzel's desk: lost and late luggage. */
 function lost(R: RoomSet) {
   const k = R.k, x = -4, z = -8.2, T = 1.08; counter(k, x, z, 4, 1, { tint: OAK }); hang(R, x, 3.12, -8.5, 0, 3.7, 0.8, way(words("Baggage Services"), { icon: "tag" }), (_, q) => vault(q) - 0.02, { px: 250, back: rear, cable: true });
-  monitor(k, -3.2, T, -8.34, P - 0.3, { pic: R.pic(0.5, 0.3, formScreen(3), 400, "form3") }); keyboard(k, -3.3, T, -8.56, P); k.box("lacquer", -4.75, T, -8.05, 0.24, 0.04, 0.32, { tint: OAK, lm: 5, bevel: 0.004 }); for (let i = 0; i < 4; i++) k.box("paper", -4.75 + i * 0.002, T + 0.04 + i * 0.003, -8.05, 0.21, 0.003, 0.29, { tint: WHITE, lm: 3 }); k.tube("lacquer", [[-4.55, T + 0.008, -7.96], [-4.44, T + 0.008, -8.08]], 0.005, 6, { tint: DEEP, lm: 1 }); posy(k, -5.55, T, -8.1, STONE, CORAL, 4, 1.5); k.lathe("brass", -5.2, T, -7.95, [[0.045, 0], [0.047, 0.008], [0.04, 0.03], [0.02, 0.045], [0.006, 0.05], [0.006, 0.06], [0, 0.062]], 18, { tint: BRASS, lm: 3 });
+  monitor(k, -3.2, T, -8.34, P - 0.3, { pic: R.pic(0.5, 0.3, formScreen(3), 400, "form3") }); keyboard(k, -3.3, T, -8.56, P); k.box("lacquer", -4.75, T, -8.05, 0.24, 0.04, 0.32, { tint: OAK, lm: 5, bevel: 0.004 }); for (let i = 0; i < 4; i++) k.box("paper", -4.75 + i * 0.002, T + 0.04 + i * 0.003, -8.05, 0.21, 0.003, 0.29, { tint: WHITE, lm: 3 });
+  putAway(k, () => { k.tube("lacquer", [[-4.55, T + 0.008, -7.96], [-4.44, T + 0.008, -8.08]], 0.005, 6, { tint: DEEP, lm: 1 }); });
+  baggage(R, T); posy(k, -5.55, T, -8.1, STONE, CORAL, 4, 1.5); k.lathe("brass", -5.2, T, -7.95, [[0.045, 0], [0.047, 0.008], [0.04, 0.03], [0.02, 0.045], [0.006, 0.05], [0.006, 0.06], [0, 0.062]], 18, { tint: BRASS, lm: 3 });
   // the little bags with a toothbrush for whoever's suitcase is late
   for (let i = 0; i < 4; i++) k.at(-2.5 + (i % 2) * 0.16, T + (i > 1 ? 0.075 : 0), -8.1 - (i > 1 ? 0.02 : 0), 0.2 * i, () => soft(k, "weave", 0, 0, 0, 0.17, 0.075, 0.12, { tint: i % 2 ? TEAL : SAND, lm: 4, e: 0.5, seg: 14, rows: 6 }));
   // behind her: shelves where found things wait, each with its paper
-  const X0 = -6.1, X1 = -1.9, Z = -10.72; for (const X of [X0, -4, X1]) k.box("oak", X, 0, Z, 0.045, 2.1, 0.52, { tint: mul(OAK, 0.92), lm: 6, skip: "b", rot: true }); for (const y of [0.1, 0.92, 1.62, 2.1]) k.box("oak", -4, y, Z, X1 - X0 + 0.04, 0.035, 0.52, { tint: OAK, lm: 8, skip: "", bevel: 0.005 }); k.box("lacquer", -4, 0.1, Z - 0.27, X1 - X0, 2.03, 0.02, { tint: hex("#24413f"), lm: 7, skip: "tb" });
-  const S: [number, number, Bag, number][] = [[-5.6, 0.135, { tint: hex("#3a3f44"), tag: true }, 0.1], [-4.95, 0.135, { tint: CLAY, kind: "cloth", tag: true, h: 0.56 }, -0.1], [-4.4, 0.135, { tint: SAGE, tag: true, h: 0.5, w: 0.36 }, 0.15], [-3.45, 0.135, { tint: hex("#2f5a78"), tag: true }, 0], [-2.85, 0.135, { tint: MANGO, kind: "pack" }, 0.2], [-2.3, 0.135, { tint: hex("#dcd6c8"), tag: true, h: 0.55 }, -0.1], [-5.5, 0.955, { tint: hex("#33402f"), kind: "duffel" }, 0.1], [-4.5, 0.955, { tint: hex("#c9a273"), kind: "box", w: 0.5, h: 0.36, d: 0.34 }, 0.05], [-3.4, 0.955, { tint: CORAL, kind: "pack" }, -0.2], [-2.6, 0.955, { tint: TEAL, kind: "duffel", w: 0.55 }, 0]]; for (const [x1, y, b, a] of S) suitcase(k, x1, y, Z + 0.02, a, b);
+  const X0 = -6.1, X1 = -1.9, Z = -10.72; for (const X of [X0, -4, X1]) k.box("oak", X, 0, Z, 0.045, 2.1, 0.52, { tint: mul(OAK, 0.92), lm: 6, skip: "b", rot: true }); for (const y of [0.1, 0.92, 1.62, 2.1]) k.box("oak", -4, y, Z, X1 - X0 + 0.04, 0.035, 0.52, { tint: OAK, lm: 8, skip: "", bevel: 0.005 }); k.box("lacquer", -4, 0.1, Z - 0.27, X1 - X0, 2.03, 0.02, { tint: hex("#41645d"), lm: 7, skip: "tb" });
+  const S: [number, number, Bag, number][] = [[-5.6, 0.135, { tint: hex("#3a3f44"), tag: true }, 0.1], [-4.95, 0.135, { tint: CLAY, kind: "cloth", tag: true, h: 0.56 }, -0.1], [-4.4, 0.135, { tint: SAGE, tag: true, h: 0.5, w: 0.36 }, 0.15], [-3.45, 0.135, { tint: hex("#2f5a78"), tag: true }, 0], [-2.85, 0.135, { tint: MANGO, kind: "pack" }, 0.2], [-2.3, 0.135, { tint: hex("#dcd6c8"), tag: true, h: 0.55 }, -0.1], [-5.5, 0.955, { tint: hex("#33402f"), kind: "duffel" }, 0.1], [-4.5, 0.955, { tint: hex("#c9a273"), kind: "box", w: 0.5, h: 0.36, d: 0.34 }, 0.05], [-3.4, 0.955, { tint: CORAL, kind: "pack" }, -0.2], [-2.6, 0.955, { tint: TEAL, kind: "duffel", w: 0.55 }, 0]]; for (const [x1, y, b, a] of S) {
+    const start = k.pieces.length;
+    suitcase(k, x1, y, Z + 0.02, a, b);
+    // The deep cubby has a strip light along the front of the shelf above.
+    for (const p of k.pieces.slice(start)) p.o.lift = [1.73, 1.66, 1.57];
+    if (y > 0.9) {
+      const id = String(380 + Math.round(32 * x1));
+      lay(k, topOf(k, x1, y, Z), () => {
+        k.box("brass", x1, y - 0.046, Z + 0.262, 0.153, 0.043, 0.004, { tint: BRASS, bevel: 0.0015 });
+        k.rect("pic", [x1 - 0.071, y - 0.042, Z + 0.2646], [0.142, 0, 0], [0, 0.035, 0], { pic: R.pic(0.142, 0.035, (g, w, h) => {
+          g.fillStyle = "#ffebbe"; g.fillRect(0, 0, w, h); code(g, 9, 6, w / 3, h - 12);
+          g.fillStyle = "#272a23"; g.font = "bold 22px monospace"; g.fillText("PC " + id, w * 0.45, h * 0.73);
+        }, 1240) });
+      });
+    }
+  }
   for (const [i, x1] of [-5.7, -5.3, -4.55].entries()) basket(k, x1, 1.655, Z, 0.14 - (i % 2) * 0.02, 0.2); pot(k, -3.3, Z, 0.1, 0.16, STONE, { y: 1.655, saucer: false }); fern(k, -3.3, 1.8, Z, 0.3, 5); soft(k, "tule", -2.5, 1.655, Z, 0.4, 0.03, 0.4, { tint: [1, 0.92, 0.75], lm: 6, e: 1, seg: 24, rows: 5 }); soft(k, "tule", -2.5, 1.66, Z, 0.2, 0.13, 0.2, { tint: [1, 0.92, 0.75], lm: 5, e: 1, seg: 20, rows: 8 }); k.box("glow", -4, 2.094, Z + 0.2, 4.0, 0.006, 0.014, { tint: [5, 3.8, 2.5], lm: 0.4, skip: "", noCast: true }); for (const x1 of [-5.2, -4, -2.8]) R.lamp([x1, 2.03, Z + 0.3], 5, [1, 0.78, 0.54]); R.solids.push([X0, Z - 0.3, X1, Z + 0.28]); R.tall.push([X0, Z - 0.3, X1, Z + 0.28, 2.15]);
 }
 /** Customs: Agente Medina's lectern, her dog, two lanes and the board over them. */
@@ -239,7 +266,27 @@ function cafe(R: RoomSet) {
   hang(R, x, 2.52, -10.92, 0, 2.5, 0.62, way("Cafetería\nCafé", { icon: "cup", bg: "#5a2f1f" }), (_, q) => vault(q) - 0.02, { px: 270, back: rear, cable: true }); for (const s of [-1, 1]) lampOver(R, x + s * 0.8, 2.15, z, 7);
   for (const [i, [tx, tz]] of [[10, -9.1], [12.8, -8.8]].entries()) { cafeTable(k, tx, tz, 0.36, { top: i ? "marble" : "oak", tint: i ? STONE : OAK, edge: i ? "brass" : undefined, edgeTint: BRASS, h: 0.76, iron: BRONZE }); for (const s of [-1, 1]) caneChair(k, tx + s * (0.64 + i * 0.03), tz + s * 0.03, -s * P / 2 + (i ? 0.16 : -0.11) * s, { seat: 0.475, wood: i ? BRONZE : OAK, mat: i ? "lacquer" : "oak", pad: i ? SAND : SAGE }); posy(k, tx, 0.76, tz - 0.14, i ? CLAY : STONE, i ? hex("#f0c98a") : CORAL, 3 + i, 1); } cup(k, 10.16, 0.76, -8.98, STONE, { fill: [0.62, 0.38, 0.2], turn: 0.4 }); plate(k, 9.86, 0.76, -9.0, 0.09, WHITE); concha(k, 9.86, 0.768, -9.0, hex("#f4e2b6"), 1); suitcase(k, 10.85, 0, -9.62, 0.5, { tint: hex("#dcd6c8"), pull: 0.3, h: 0.52, w: 0.36 });
 }
-const lampOver = (R: RoomSet, x: number, y: number, z: number, power: number) => { const k = R.k, H = vault(z) - 0.03; k.tube("rubber", [[x, y + 0.2, z], [x, H, z]], 0.004, 5, { tint: BRONZE, lm: 0.5 }); const Q: [number, number][] = [[0.2, 0], [0.205, 0.01], [0.19, 0.1], [0.16, 0.2], [0.1, 0.3], [0.05, 0.36], [0.02, 0.38]]; k.lathe("tule", x, y, z, Q, 24, { tint: [1, 0.95, 0.85], lm: 7, rot: true }); k.lathe("tule", x, y, z, Q.slice().reverse().map(([a, b]): [number, number] => [Math.max(0.001, a - 0.007), b - 0.005]), 24, { tint: [1, 0.86, 0.62], lm: 5, rot: true }); soft(k, "glow", x, y + 0.05, z, 0.07, 0.09, 0.07, { tint: [6.5, 4.4, 2.3], lm: 0.5, e: 1, seg: 12, rows: 7, noCast: true }); R.lamp([x, y + 0.03, z], power, undefined, 0.06); };
+// Clamp the wires under the skylight to the nearest wooden fin.
+function clampWire(k: Kit, x: number, z: number) {
+  if (Math.abs(z) >= SKY - 0.05) return;
+  let fin = Infinity;
+  for (let i = 0; i <= 44; i++) {
+    const f = -21.5 + i * 0.98;
+    if (RIBS.every(u => Math.abs(u - f) >= 0.3) && Math.abs(f - x) < Math.abs(fin - x)) fin = f;
+  }
+  if (Math.abs(x - fin) <= 0.025) return;
+  const on = k.pieces[k.pieces.length - 1], y = vault(z) - 0.02;
+  k.tube("steel", [[x, y, z], [fin + Math.sign(x - fin) * 0.025, y, z]], 0.005, 5, { tint: BRONZE });
+  const p = k.pieces.pop()!;
+  p.st.fill(0.5);
+  k.loose.push({ p, on });
+}
+
+const lampOver = (R: RoomSet, x: number, y: number, z: number, power: number) => { const k = R.k, H = vault(z) - 0.03; k.tube("rubber", [[x, y + 0.2, z], [x, H, z]], 0.004, 5, { tint: BRONZE, lm: 0.5 });
+  const cord = k.pieces[k.pieces.length - 1];
+  k.lathe("brass", x, y + 0.14, z, [[0.008, 0], [0.02, 0.007], [0.02, 0.036], [0.009, 0.043], [0.004, 0.06]], 12, { tint: BRASS });
+  k.loose.push({ p: k.pieces.pop()!, on: cord });
+  const Q: [number, number][] = [[0.2, 0], [0.205, 0.01], [0.19, 0.1], [0.16, 0.2], [0.1, 0.3], [0.05, 0.36], [0.02, 0.38]]; k.lathe("tule", x, y, z, Q, 24, { tint: [1, 0.95, 0.85], lm: 7, rot: true }); k.lathe("tule", x, y, z, Q.slice().reverse().map(([a, b]): [number, number] => [Math.max(0.001, a - 0.007), b - 0.005]), 24, { tint: [1, 0.86, 0.62], lm: 5, rot: true }); soft(k, "glow", x, y + 0.05, z, 0.07, 0.09, 0.07, { tint: [6.5, 4.4, 2.3], lm: 0.5, e: 1, seg: 12, rows: 7, noCast: true }); R.lamp([x, y + 0.03, z], power, undefined, 0.06); };
 function restrooms(R: RoomSet) {
   const k = R.k; for (const [i, x] of [15.35, 16.65].entries()) { door(R, "back", x + 22, 0.95, 2.1, OAK, OAK, { mat: "oak" }); R.wall("back", () => k.at(0, 0, 0.034, 0, () => framed(k, x + 22, 1.62, 0.28, 0.28, R.pic(0.28, 0.28, restroom(i ? "Hombres" : "Mujeres", "#173b3a", "#fbf6ea"), 420), BRASS, { f: 0.01, mat: "brass" }))); }
   R.wall("back", () => { k.box("lacquer", 38, 2.36, 0.045, 2.64, 0.5, 0.05, { tint: BRONZE, lm: 5, bevel: 0.008, skip: "" }); k.rect("pic", [36.7, 2.38, 0.0712], [2.6, 0, 0], [0, 0.46, 0], { pic: R.pic(2.6, 0.46, way("Sanitarios\nRestrooms", { icon: "wc" }), 270), lm: 10, noCast: true }); });
@@ -257,7 +304,9 @@ function security(R: RoomSet) {
   // the arch: two posts, a beam, green lights, soles painted on the mat before it
   for (const X of [13.2, 14.8]) { k.box("lacquer", X, 0.02, -1, 0.26, 2.2, 0.82, { tint: M, lm: 7, bevel: 0.03, skip: "tb" }); k.box("rubber", X, 0, -1, 0.3, 0.03, 0.9, { tint: COAL, lm: 3, bevel: 0.006 }); for (const f of [1, -1]) k.box("glow", X, 0.5, -1 + f * 0.414, 0.03, 1.3, 0.008, { tint: [0.5, 2.6, 1.3], lm: 0.4, skip: "", noCast: true }); } k.box("lacquer", 14, 2.2, -1, 1.86, 0.3, 0.82, { tint: M, lm: 7, bevel: 0.03, skip: "" }); for (const f of [1, -1]) { k.box("glow", 14.62, 2.32, -1 + f * 0.414, 0.12, 0.05, 0.008, { tint: [0.5, 2.8, 1.3], lm: 0.4, skip: "", noCast: true }); k.box("glow", 14.44, 2.32, -1 + f * 0.414, 0.12, 0.05, 0.008, { tint: [0.35, 0.05, 0.04], lm: 0.4, skip: "", noCast: true }); }
   k.box("rubber", 14, 0.001, 0.35, 1.0, 0.012, 1.0, { tint: [0.1, 0.11, 0.115], lm: 7, bevel: 0.004 }); for (const s of [-1, 1]) for (const [q, r, l] of [[0.24, 0.05, 0.2], [0.44, 0.04, 0.09]]) k.at(14 + s * 0.12, 0, q, -s * 0.12, () => soft(k, "lacquer", 0, 0.0115, 0, r * 2, 0.004, l, { tint: MANGO, lm: 3, e: 0.9, seg: 14, rows: 4 }));
-  hang(R, 14, 3.02, 0.9, 0, 3.6, 0.86, way(words("Security"), { icon: "scan" }), (_, z) => vault(z) - 0.02, { px: 270, back: rear, cable: true }); R.solids.push(...belts(k, [[12.6, 4.6], [12.6, 2.6]]), ...belts(k, [[15.2, 4.6], [15.2, 2.6]]));
+  hang(R, 14, 3.02, 0.9, 0, 3.6, 0.86, way(words("Security"), { icon: "scan" }), (_, z) => vault(z) - 0.02, { px: 270, back: rear, cable: true });
+  for (const f of [-0.42, 0.12, 0.42]) clampWire(k, 14 + 3.6 * f, 0.9);
+  R.solids.push(...belts(k, [[12.6, 4.6], [12.6, 2.6]]), ...belts(k, [[15.2, 4.6], [15.2, 2.6]]));
   // a steel table where a bag is opened
   k.box("steel", 17.3, 0.84, -2.1, 0.7, 0.03, 1.4, { tint: [0.75, 0.76, 0.77], lm: 8, bevel: 0.006, skip: "" }); for (const s of [-1, 1]) for (const e of [-1, 1]) k.box("steel", 17.3 + s * 0.31, 0, -2.1 + e * 0.64, 0.035, 0.84, 0.035, { tint: [0.6, 0.61, 0.62], lm: 3, skip: "tb" }); k.box("steel", 17.3, 0.2, -2.1, 0.6, 0.02, 1.26, { tint: [0.6, 0.61, 0.62], lm: 5, skip: "" }); for (let i = 0; i < 5; i++) tray(17.3, 0.222 + i * 0.022, -2.35, 0.03 * i); tray(17.3, 0.87, -1.85, 0.1); for (const [i, c] of ["#e9e4d6", "#9fd0d8", "#f0c98a"].entries()) k.lathe("gloss", 17.22 + i * 0.09, 0.884, -1.9 + (i % 2) * 0.12, [[0.024, 0], [0.026, 0.09], [0.012, 0.1], [0.014, 0.12]], 12, { tint: hex(c), lm: 2 }); R.solids.push([16.95, -2.8, 17.65, -1.4]);
 }
@@ -303,6 +352,9 @@ function staff(R: RoomSet) {
 }
 function stand(R: RoomSet) {
   const k = R.k, x = 8.6, z = 7.6, T = 0.88; k.box("oak", x, 0.08, z, 2.36, T - 0.13, 0.94, { tint: mul(OAK, 0.72), lm: 7, skip: "tb" }); k.box("rubber", x, 0, z, 2.2, 0.08, 0.8, { tint: COAL, lm: 2, skip: "tb" }); for (let i = 0; i < 12; i++) for (const s of [-1, 1]) k.box("oak", x - 1.08 + i * 0.197, 0.1, z + s * 0.478, 0.17, T - 0.17, 0.022, { tint: mul(OAK, 0.88 + ((i * 5) % 4) * 0.06), lm: 6, bevel: 0.004, skip: s > 0 ? "n" : "s", rot: true, off: [i, i * 0.3] }); k.box("oak", x, T - 0.05, z, 2.48, 0.05, 1.08, { tint: OAK, lm: 12, bevel: 0.01, skip: "" });
+  // Close the step under the oak, down to the recessed rubber plinth.
+  lay(k, topOf(k, x, T, z), () => k.rect("oak", [x - 1.18, 0.08, z - 0.47], [2.36, 0, 0], [0, 0, 0.94], { tint: mul(OAK, 0.45) }));
+
   const hat = (hx: number, y: number, hz: number, tint: RGB, ribbon: RGB, s = 1) => { k.lathe("tule", hx, y, hz, [[0.235 * s, 0.012], [0.2 * s, 0.0], [0.115 * s, 0.006]], 28, { tint, lm: 7, rot: true, flip: true }); k.lathe("tule", hx, y, hz, [[0.235 * s, 0.013], [0.236 * s, 0.018], [0.2 * s, 0.008], [0.105 * s, 0.014], [0.1 * s, 0.085], [0.085 * s, 0.125], [0.05 * s, 0.132], [0.02 * s, 0.118], [0, 0.116]], 28, { tint, lm: 8, rot: true }); k.lathe("linen", hx, y + 0.014, hz, [[0.1075 * s, 0], [0.105 * s, 0.03]], 28, { tint: ribbon, lm: 3 }); };
   // hats on the table and on a tree of pegs
   for (let i = 0; i < 4; i++) hat(x - 0.92 + (i % 2) * 0.004, T + i * 0.04, z + 0.1, [1, 0.94, 0.78], CLAY); for (let i = 0; i < 3; i++) hat(x - 0.42, T + i * 0.04, z - 0.18, hex("#dcb27a"), DEEP, 0.95); k.tube("oak", [[x + 1.02, T, z - 0.3], [x + 1.02, 2.12, z - 0.3]], 0.018, 9, { tint: OAK, lm: 3 }); k.lathe("oak", x + 1.02, T, z - 0.3, [[0.14, 0], [0.14, 0.02], [0.03, 0.03]], 20, { tint: OAK, lm: 4 }); for (const [i, y] of [1.35, 1.65, 1.95].entries()) for (const s of [-1, 1]) { const a = i * 0.9 + (s > 0 ? 0 : P), X = x + 1.02 + Math.cos(a) * 0.13, Z = z - 0.3 + Math.sin(a) * 0.13; k.tube("oak", [[x + 1.02, y, z - 0.3], [X, y + 0.05, Z]], 0.008, 6, { tint: OAK, lm: 1 }); if ((i + (s > 0 ? 1 : 0)) % 2 === 0 || i === 2) hat(X, y - 0.05, Z, [[1, 0.94, 0.78], hex("#dcb27a"), hex("#8a5a3c")][i] as RGB, [CORAL, DEEP, SAND][i], 0.85); }
@@ -345,6 +397,7 @@ function bird(k: Kit, x: number, y: number, z: number, a: number, up: number, s:
     for (const e of [-1, 0, 1]) two([[[-0.012 + e * 0.012, 0.004, -0.14], [0.012 + e * 0.012, 0.004, -0.14]], [[-0.016 + e * 0.05, -0.008, -0.25], [0.012 + e * 0.05, -0.008, -0.262]]].reverse().map((r) => r as V3[]), e ? C.back : C.belly, 3);
     for (const e of [-1, 1]) { const W = [0, 0.33, 0.68, 1].map((t): [V3, V3] => { const X = e * (0.03 + t * 0.2), Y = 0.03 + Math.sin(beat) * t * 0.2 + t * t * 0.02, lead = 0.055 + t * 0.03, tail = lead - 0.1 * (1 - t * 0.78) - 0.012; return [[X * Math.cos(beat * 0.5), Y, tail - t * 0.05], [X * Math.cos(beat * 0.5), Y + 0.004, lead - t * 0.03]]; }), A = W.map((q) => q[0]), B = W.map((q) => q[1]); two(e > 0 ? [B, A].map((r) => r.slice()) .reverse().map((r) => r) : [B.slice().reverse(), A.slice().reverse()].reverse(), C.wing, 6); }
     for (const e of [-1, 1]) if (!far) { const p = F([e * 0.021, 0.056, 0.128]); soft(k, "gloss", p[0], p[1] - 0.004 * s, p[2], 0.009 * s, 0.009 * s, 0.009 * s, { tint: [0.02, 0.02, 0.02], lm: 1, e: 1, seg: 6, rows: 4 }); } }); k.tube("steel", [[x, y + 0.03 * s, z], [x, vault(z) - 0.02, z]], 0.0022, 4, { tint: [0.5, 0.5, 0.48], lm: 0.3 });
+  clampWire(k, x, z);
 }
 /** The flock: it comes in over the door, turns once under the vault and goes out towards the planes. */
 function flock(R: RoomSet) {
@@ -409,3 +462,53 @@ const townMap: Draw = (g, w, h) => {
 /** A poster of the reef. */
 const REEF = photo(3, { up: 0.75 }), poster: Draw = (g, w, h) => { REEF(g, w, h); g.fillStyle = "#0c3a30"; g.fillRect(0, h * 0.86, w, h * 0.14); g.fillStyle = "#fbf6ea"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(10,40,60,.5)"; g.shadowBlur = h * 0.015; fit(g, "Caribe Mexicano", w * 0.5, h * 0.17, w * 0.8, h * 0.17, SCRIPT); g.shadowBlur = 0; fit(g, "PLAYAS · CENOTES · RUINAS", w / 2, h * 0.932, w * 0.8, h * 0.06, SANS, "800"); };
 void round; void pendant;
+
+/** A claim stub, its matching tag, and a luggage label with a clear window and a brass eye. */
+function baggage(R: RoomSet, T: number) {
+  const { k } = R, top = topOf(k, -4, T, -8.2);
+  screenBack(R, -3.2, T, -8.34, P - 0.3, 0.5, 0.1, true);
+  lay(k, top, () => {
+    const form = docket("Equipaje demorado", "PUERTO COLIBRÍ", ["Vuelo", "Origen", "Fecha", "Descripción", "Equipaje", "Firma"], "PC 0318", "#0b5254");
+    label(k, R.pic(0.209, 0.29, form, 1570), -4.744, T + 0.0524, -8.05, 0.209, 0.29);
+    // An oak in-tray with a low front so the first sheet lifts out easily.
+    for (const x of [-4.864, -4.636]) k.box("oak", x, T + 0.04, -8.047, 0.008, 0.029, 0.302, { tint: OAK, bevel: 0.002 });
+    k.box("oak", -4.75, T + 0.04, -8.203, 0.234, 0.029, 0.008, { tint: OAK, bevel: 0.002 });
+    k.box("brass", -4.75, T + 0.004, -7.888, 0.129, 0.032, 0.004, { tint: BRASS, bevel: 0.0015 });
+    k.rect("pic", [-4.81, T + 0.008, -7.8854], [0.12, 0, 0], [0, 0.024, 0], { pic: R.pic(0.12, 0.024, (g, w, h) => {
+      g.fillStyle = "#f2e7cb"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#214842"; g.font = "bold 20px sans-serif"; g.textAlign = "center"; g.fillText("REPORTES", w / 2, h * 0.75);
+    }, 1490) });
+    shade(k, -4.75, T, -8.05, 0.24, 0.32, 0, 0.7, 0.021);
+    shade(k, -4.035, T, -7.996, 0.188, 0.114, -0.21, 0.68, 0.012);
+    biro(k, -4.499, T, -8.02, 0.76);
+    const tag = (stub: boolean): Draw => (g, w, h) => {
+      g.scale(w / 320, h / 130);
+      g.fillStyle = "#fffdf1"; g.fillRect(0, 0, 320, 130);
+      g.fillStyle = stub ? "#13575d" : "#df592a"; g.fillRect(0, 0, 320, 29);
+      g.fillStyle = "#fff9e6"; g.font = "bold 17px sans-serif"; g.fillText(stub ? "TALÓN DE EQUIPAJE" : "EQUIPAJE    /    01", 10, 21);
+      g.fillStyle = "#112833"; g.font = "bold 36px sans-serif"; g.fillText("PC", 10, 71);
+      g.font = "bold 14px monospace"; g.fillText("0318", 10, 93);
+      code(g, 78, 40, 226, 56, 12);
+      g.font = "bold 17px monospace"; g.fillText("0  742   665318", 100, 118);
+    };
+    k.at(-4.035, T, -7.996, -0.21, () => {
+      const t = hex("#ad572d"), rim = hex("#5e301f");
+      k.box("leather", 0, 0, 0, 0.188, 0.009, 0.114, { tint: rim, bevel: 0.004 });
+      k.box("leather", 0, 0.009, 0, 0.184, 0.004, 0.11, { tint: t, bevel: 0.0019 });
+      for (const s of [-1, 1]) for (let i = 0; i < 24; i++) k.box("linen", -0.082 + i * 0.0071, 0.013, 0.049 * s, 0.0044, 0.0007, 0.001, { tint: hex("#f5d992") });
+      label(k, R.pic(0.141, 0.077, tag(false), 1930), 0.008, 0.0133, 0, 0.141, 0.077, true);
+      k.lathe("brass", -0.075, 0.013, 0, [[0.008, 0], [0.008, 0.001], [0.007, 0.002], [0.004, 0.002], [0.004, 0]], 20, { tint: BRASS });
+      const loop = curve([[-0.075, 0.013, 0], [-0.079, 0.024, -0.006], [-0.098, 0.027, -0.012], [-0.124, 0.013, -0.024], [-0.157, 0.003, -0.025], [-0.172, 0.003, -0.01], [-0.175, 0.003, 0.018], [-0.161, 0.003, 0.028], [-0.136, 0.003, 0.027], [-0.102, 0.012, 0.006], [-0.094, 0.019, 0.002], [-0.078, 0.018, 0.002], [-0.075, 0.014, 0]], 4);
+      for (const p of loop) p[1] = Math.max(0.0026, p[1]);
+      k.tube("leather", loop, 0.0026, 8, { tint: rim });
+    });
+    k.at(-4.31, T, -7.925, 0.3, () => {
+      k.box("paper", 0, 0, 0, 0.138, 0.0014, 0.07, { tint: STONE });
+      label(k, R.pic(0.139, 0.07, tag(true), 1940), 0, 0.0018, 0, 0.138, 0.07);
+    });
+    pad(R, -3.69, T, -8.031, 0.095, docket("Reporte de equipaje", "PUERTO COLIBRÍ", ["Nombre", "Dirección", "Vuelo", "Folio", "Maleta", "Firma"], "PC 0318", "#24485e"), DEEP);
+    // A brass call bell needs a plunger and a dark lip under the dome.
+    k.lathe("rubber", -5.2, T, -7.95, [[0.056, 0], [0.056, 0.005], [0.052, 0.008], [0.047, 0.008]], 32, { tint: COAL });
+    k.lathe("brass", -5.2, T, -7.95, [[0.006, 0.059], [0.016, 0.06], [0.016, 0.064], [0.012, 0.066], [0, 0.067]], 24, { tint: BRASS });
+  });
+}

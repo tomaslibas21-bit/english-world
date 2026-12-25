@@ -4,6 +4,7 @@
 // has been mended once. Colours: white, petrol, a red like the old gloves on their hooks. Water beside the changing rooms (s35).
 import type { Spot } from "../folk";
 import { hummer } from "./art";
+import { biro, code, coffee, cover, label, lay, putAway, topOf } from "./mostrador";
 import { rng } from "../kit";
 import { bin, bolts, camera, clipboard, evacuation, exitSign, extinguisher, handCard, wallFan } from "./details";
 import { bench, cup, framed, garrafon, minisplit, pot, shelf, socket, till } from "./furniture";
@@ -79,7 +80,16 @@ export const gym: RoomSpec = {
     gymMat(k, -6.4, 2.4, 3.6, 2.6, [0.036, 0.178, 0.198], { edge: DARK, seams: 3 }); ball(k, -8.6, 0.7, 0.34, hex("#d9703f")); ball(k, -8.9, 1.6, 0.28, hex("#7fb8b0")); k.at(0, 0, 0, 0, () => { R.wall("left", () => wallBars(k, 2.6, 3, OAK, { h: 2.3 })); }); R.solids.push([-9.98, 1.6, -9.75, 4.5]); for (let i = 0; i < 3; i++) { const z = 4.72 + i * 0.17; k.tube("leather", [[-9.6, 0.075, z], [-8.95, 0.075, z]], 0.075, 16, { tint: [PETROL, RED, SAND][i], lm: 7 }); for (const e of [-9.6, -8.95]) k.poly("leather", [e, 0.075, z], [0, 0, e < -9.3 ? 1 : -1], [0, 1, 0], Array.from({ length: 16 }, (_, j): [number, number] => [Math.cos((j / 16) * 2 * P) * 0.074, Math.sin((j / 16) * 2 * P) * 0.074]), [], { tint: mul([PETROL, RED, SAND][i], 0.6), lm: 5 }); } R.solids.push([-9.7, 4.6, -8.85, 5.2]);
     // ---- the front desk: petrol and wood, the name over it; gloves, boxes for one's things, cold drinks
     const cx = 6.4, cz = 4.3, T = 1.08; k.box("marble", cx, T - 0.04, cz, 3.26, 0.04, 0.88, { tint: STONE, lm: 20, bevel: 0.008, skip: "" }); k.box("lacquer", cx, 0.1, cz - 0.01, 3.12, T - 0.14, 0.72, { tint: DARK, lm: 9, skip: "tb" }); k.box("rubber", cx, 0, cz, 3.0, 0.1, 0.62, { tint: BLACK, lm: 2, skip: "tb" }); for (let i = 0; i < 24; i++) k.box("oak", cx - 1.56 + 0.13 * (i + 0.5), 0.1, cz + 0.365, 0.1, T - 0.14, 0.03, { tint: mul(OAK, 0.92 + ((i * 7) % 5) * 0.04), lm: 6, bevel: 0.005, skip: "nb", rot: true, off: [i * 0.7, 0] }); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.box("oak", cx + s * 1.572, 0.1, cz - 0.29 + i * 0.145, 0.03, T - 0.14, 0.11, { tint: OAK, lm: 5, bevel: 0.005, skip: (s < 0 ? "e" : "w") + "b", rot: true, off: [i, 0.3] });
-    monitor(k, 5.55, T, 4.32, P + 0.15, {}); till(k, 6.75, T, 4.2, P); papers(k, 6.15, T, 4.42, 0.05, 5, { pic: R.pic(0.21, 0.297, form("Inscripción", 5, { band: "#1f6f7a" }), 420) }); pens(k, 6.38, T, 4.48, RED); towelRolls(k, 7.6, T, 4.3, 4, STONE); cup(k, 5.12, T, 4.15, PETROL, { saucer: false, fill: [0.05, 0.022, 0.01], turn: 1 }); hanging(R, 6.4, 2.45, 4.35, 2.3, 0.46, plaque(sign("Harbor Fitness"), "#123c44", "#f3ead8", { font: TALL, border: null, size: 0.66, worn: 0.4 }), { frame: DARK, px: 420 });
+    monitor(k, 5.55, T, 4.32, P + 0.15, { pic: R.pic(0.504, 0.282, attendance, 1220), glow: [0.41, 0.41, 0.41] });
+    const kiosk = k.pieces.length; till(k, 6.75, T, 4.2, P);
+    const display = k.pieces.slice(kiosk).find(p => p.mat === "glow");
+    if (display) cover(display, R.pic(0.24, 0.16, attendance, 1330), "pic-lit");
+    papers(k, 6.15, T, 4.42, 0.05, 5, { pic: R.pic(0.21, 0.297, form("Inscripción", 5, { band: "#1f6f7a" }), 420) }); pens(k, 6.38, T, 4.48, RED);
+    putAway(k, () => towelRolls(k, 7.6, T, 4.3, 4, STONE));
+    checkIn(R, T);
+    putAway(k, () => cup(k, 5.12, T, 4.15, PETROL, { saucer: false, fill: [0.05, 0.022, 0.01], turn: 1 }));
+    coffee(R, 5.12, T, 4.15, 0.7, PETROL);
+    hanging(R, 6.4, 2.45, 4.35, 2.3, 0.46, plaque(sign("Harbor Fitness"), "#123c44", "#f3ead8", { font: TALL, border: null, size: 0.66, worn: 0.4 }), { frame: DARK, px: 420 });
     R.wall("right", () => { for (let i = 0; i < 6; i++) gloves(k, 9.55 + i * 0.36, 2.05 - (i % 2) * 0.07, [RED, hex("#8a2a22"), PETROL, RED, BLACK, hex("#8a2a22")][i]); k.box("oak", 10.45, 2.0, 0.012, 2.3, 0.12, 0.022, { tint: OAK, lm: 6, bevel: 0.004, skip: "n" }); shelf(k, 10.45, 2.42, 2.2, 0.24, OAK, { iron: BLACK }); towelRolls(k, 9.75, 2.42, 0.14, 3, STONE); towelRolls(k, 10.3, 2.42, 0.14, 3, PETROL); for (let i = 0; i < 4; i++) k.lathe("gloss", 10.75 + i * 0.17, 2.42, 0.13, [[0, 0], [0.06, 0], [0.062, 0.01], [0.062, 0.17], [0.05, 0.19], [0.055, 0.2], [0.055, 0.225], [0, 0.226]], 18, { tint: [RED, BLACK, STONE, PETROL][i], lm: 3 }); lockers(k, 9.3, 0.12, 6, 3, 0.38, 0.4, { tint: PETROL, frame: DARK, d: 0.36 }); }); R.solids.push([9.55, 2.25, 10, 4.7]);
     coldcase(k, 9.55, 5.75, -P / 2, 0.75, 1.9, { tint: BLACK, head: R.pic(0.69, 0.17, plaque("Bien fríos", "#123c44", "#f3ead8", { font: TALL, border: null, size: 0.66, worn: 0 }), 400) }); R.lamp([9.3, 1.5, 5.75], 1.6, [0.95, 0.97, 1]); R.lamp([9.3, 0.85, 5.75], 1.6, [0.95, 0.97, 1]); R.solids.push([9.2, 5.3, 10, 6.2]);
     R.wall("front", () => { framed(k, 8.42 + 0.02, 1.95, 0.001 + 0.5, 0.9, R.pic(0.5, 0.9, week, 420), BLACK, { f: 0.02, mat: "lacquer" }); socket(k, 12.4 - 0.62, 1.25, "switch"); }); bench(k, 3.0, 6.55, P, 1.7, OAK, {}); bench(k, -3.4, 6.55, P, 1.9, OAK, {}); k.at(-3.9, 0.458, 6.55, 0.4, () => { k.box("linen", 0, 0, 0, 0.46, 0.24, 0.24, { tint: DARK, lm: 6, bevel: 0.06 }); }); R.solids.push([2.1, 6.3, 3.9, 6.95], [-4.4, 6.3, -2.4, 6.95]);
@@ -191,3 +201,105 @@ function today(R: RoomSet) {
 }
 /** The rules of the house, with a thick pen on a sheet of card. */
 const rules: Draw = (g, w, h) => { g.fillStyle = "#efe6cf"; g.fillRect(0, 0, w, h); g.fillStyle = "#b3281f"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.085}px 'Colibri Hand', cursive`; g.fillText("REGLAS DE LA CASA", w / 2, h * 0.09, w * 0.88); g.textAlign = "left"; g.fillStyle = "#22201c"; g.font = `${h * 0.062}px 'Colibri Hand', cursive`; ["1. Se saluda al llegar.", "2. Toalla siempre.", "3. Las pesas vuelven", "    a su lugar. ¡TODAS!", "4. Aquí nadie pelea", "    enojado.", "5. El agua es de todos.", "6. Una más. Siempre."].forEach((t, i) => g.fillText(t, w * 0.07, h * (0.22 + i * 0.094), w * 0.88)); g.strokeStyle = "#b3281f"; g.lineWidth = h * 0.006; g.beginPath(); g.moveTo(w * 0.07, h * 0.545); g.lineTo(w * 0.76, h * 0.54); g.stroke(); for (let i = 0; i < 300; i++) { g.fillStyle = i % 2 ? "rgba(255,250,230,.1)" : "rgba(80,60,30,.05)"; g.fillRect((((i * 7919) % 997) / 997) * w, (((i * 6151) % 991) / 991) * h, 4, 2); } };
+
+// The class board over the ring and the little desk screen give the same times.
+const attendance: Draw = (g, w, h) => {
+  g.scale(w / 600, h / 338);
+  g.fillStyle = "#102a30"; g.fillRect(0, 0, 600, 338);
+  g.fillStyle = "#f4edd8"; g.font = "bold 28px sans-serif"; g.fillText("Gimnasio Colibrí", 25, 45);
+  g.fillStyle = "#84d7c6"; g.font = "bold 18px sans-serif"; g.fillText("ASISTENCIA", 450, 43);
+  g.fillStyle = "#28515a"; g.fillRect(18, 68, 564, 97);
+  g.fillStyle = "#f9cf76"; g.beginPath(); g.arc(67, 116, 28, 0, 7); g.fill();
+  g.strokeStyle = "#243730"; g.lineWidth = 6; g.beginPath(); g.moveTo(53, 117); g.lineTo(63, 127); g.lineTo(81, 106); g.stroke();
+  g.fillStyle = "#ffffff"; g.font = "bold 25px sans-serif"; g.fillText("Entrada registrada", 118, 112);
+  g.fillStyle = "#adccc9"; g.font = "18px sans-serif"; g.fillText("Pase mensual    /    0274", 119, 142);
+  g.fillStyle = "#d4e4df"; g.font = "bold 17px sans-serif"; g.fillText("PRÓXIMAS CLASES", 25, 200);
+  ["Box", "Funcional", "Box"].forEach((a, i) => {
+    const x = 25 + i * 190;
+    g.fillStyle = i ? "#27454d" : "#b0422d"; g.fillRect(x, 214, 168, 96);
+    g.fillStyle = "#fff8e4"; g.font = "bold 22px sans-serif"; g.fillText(a, x + 12, 251);
+    g.font = "17px sans-serif"; g.fillText(["Lun  ·  19 h", "Mar  ·  08 h", "Mié  ·  07 h"][i], x + 12, 287);
+  });
+};
+
+function checkIn(R: RoomSet, T: number) {
+  const { k } = R, top = topOf(k, 5.55, T, 4.32);
+  lay(k, top, () => {
+    k.at(5.55, T, 4.32, P + 0.15, () => {
+      k.box("rubber", 0, 0, 0.199, 0.35, 0.012, 0.124, { bevel: 0.005, tint: BLACK });
+      const keys = R.pic(0.344, 0.116, (g, w, h) => {
+        g.fillStyle = "#202124"; g.fillRect(0, 0, w, h);
+        g.font = "bold 11px sans-serif";
+        for (let j = 0; j < 5; j++) for (let i = 0; i < 15; i++) {
+          if (j === 4 && i > 3 && i < 10) continue;
+          const x = w * (0.008 + i * 0.066), y = h * (0.02 + j * 0.195);
+          g.fillStyle = i === 0 && !j ? "#be493b" : "#49494b";
+          g.fillRect(x, y, w * (j === 4 && i === 3 ? 0.456 : 0.06), h * 0.17);
+          g.fillStyle = "#d7d3c7"; g.fillText(["1234567890-+", " QWERTYUIOP", " ASDFGHJKLÑ", " ZXCVBNM", ""][j][i] ?? "", x + 4, y + 13);
+        }
+      }, 1330);
+      label(k, keys, 0, 0.0124, 0.199, 0.344, 0.116);
+      soft(k, "lacquer", 0.24, 0, 0.196, 0.062, 0.032, 0.1, { tint: BLACK, e: 0.7, seg: 18, rows: 8 });
+      k.tube("rubber", [0.2365, 0.237, 0.243, 0.2435].map(x => [x, 0.028, 0.175]), a => a === 0 || a === 1 ? 0 : 0.0075, 16, { tint: hex("#242323") });
+      k.box("glow", 0.235, 0.124, -0.0055, 0.004, 0.002, 0.001, { tint: [0.02, 0.56, 0.25] });
+      k.at(-0.385, 0, 0.18, 0.24, () => {
+        const card = R.pic(0.09, 0.057, (g, w, h) => {
+          g.fillStyle = "#f3eee1"; g.fillRect(0, 0, w, h); g.fillStyle = "#20595c"; g.fillRect(0, 0, w, h * 0.51);
+          g.fillStyle = "white"; g.font = "bold 16px sans-serif"; g.fillText("Gimnasio Colibrí", 8, 28);
+          code(g, 9, h * 0.58, w * 0.53, h * 0.3); g.fillText("0274", w * 0.68, h * 0.82);
+        }, 1900);
+        k.box("lacquer", 0, 0, 0, 0.09, 0.0015, 0.057, { tint: STONE, bevel: 0.0007 });
+        label(k, card, 0, 0.0019, 0, 0.089, 0.056, true);
+      });
+    });
+    biro(k, 6.215, T, 4.184, 0.24, PETROL);
+    towels(R, T);
+  });
+}
+
+/** Soft cotton with a stitched band and an uneven turn at the end of each roll. */
+function towels(R: RoomSet, T: number) {
+  const k = R.k, r = rng(748);
+  const cloth = R.pic(0.036, 0.018, (g, w, h) => {
+    g.fillStyle = "#e9e2c9"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#0f545e"; g.font = "bold 17px sans-serif"; g.textAlign = "center"; g.fillText("COLIBRÍ", w / 2, h * 0.66);
+    for (let i = 3; i < w; i += 5) { g.fillRect(i, 2, 3, 1); g.fillRect(i, h - 4, 3, 1); }
+  }, 2440);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j; i++) {
+    const X = 7.6 + (i - 1.5 + j / 2) * 0.09, Y = T + 0.045 + j * 0.0779, Z = 4.27 + r() * 0.065;
+    const c = mul((i + j * 2) % 4 === 1 ? hex("#92b8b2") : hex("#fff2db"), 0.84 + 0.18 * r());
+    const n = 28, phase = r() * 6.28, sizes = [0.94, 1, 1, 0.99, 1, 1, 1, 0.99, 1, 1, 0.94];
+    const loop = (z: number, radius: number) => Array.from({ length: n + 1 }, (_, m): V3 => {
+      const a = 2 * P * m / n, d = radius * 0.045 * (1 + 0.009 * Math.sin(3 * a + phase) + 0.005 * Math.sin(7 * a + phase + 12 * z));
+      return [X + d * Math.cos(a), Y + d * Math.sin(a), Z + z + Math.sin(3 * a + phase) * 0.0015 * radius];
+    });
+    const rows = [-0.16, -0.154, -0.139, -0.135, -0.13, -0.123, 0.13, 0.135, 0.139, 0.154, 0.16].map((z, m) => loop(z, sizes[m]));
+    for (const [a, b, band] of [[0, 2, 0], [2, 3, 1], [3, 4, 0], [4, 5, 1], [5, 7, 0], [7, 8, 1], [8, 10, 0]]) {
+      k.grid("linen", rows.slice(a, b + 1), { tint: band ? mul(PETROL, 1.5) : c });
+      const p = k.pieces[k.pieces.length - 1];
+      p.uv = p.uv.map(v => v * 3);
+    }
+    // The hem turns out on a few of the outside rolls.
+    if (i === 0 && j !== 1) {
+      const strip = [14, 13, 12].map(i => [-0.119, -0.083].map(z => loop(z, 1.014)[i]));
+      k.grid("pic", strip, { pic: cloth });
+    }
+    for (const s of [-1, 1]) {
+      // The spiral is a fold in the end itself. Each turn darkens its neighbour.
+      const cols: number[] = [];
+      const end = Array.from({ length: 19 }, (_, j) => {
+        const radius = (1 - j / 18) * 0.94;
+        return loop(s * 0.16, radius).map(([x, y, z], i): V3 => {
+          const a = i * P * 2 / n;
+          const u = Math.max(0, Math.cos(phase + j * 0.98 + a + 0.4 * Math.sin(3 * a + phase) + 0.2 * Math.cos(5 * a))), fold = u * u * Math.min(j, 1, (18 - j) / 2);
+          const light = (1.03 - 0.39 * fold) * Math.min(1, 0.42 + radius * 2.8);
+          cols.push(light, light, light);
+          return [x, y, z + s * ((0.0027 + 0.0012 * Math.sin(a * 3 + phase) * radius) * Math.min(j, 1) - 0.0023 * fold - 0.004 * Math.max(0, 1 - radius * 12))];
+        });
+      });
+      k.grid("linen", end, { flip: s < 0, tint: c, cols });
+      const p = k.pieces[k.pieces.length - 1];
+      p.uv = p.uv.map(v => v * 2.5);
+    }
+  }
+}

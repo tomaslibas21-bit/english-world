@@ -12,6 +12,8 @@ import { rng, type Kit, type V3 } from "../kit";
 import { leafShape } from "./art";
 import { candle, longneck } from "./eat";
 import { banquette, basket, BRASS, framed, glass, IRON, napkins, ruralChair, socket, stool, WHITE, WOODS } from "./furniture";
+import { lay, topOf } from "./mostrador";
+import { curves, roundRing } from "./curves";
 import { fresco, lime } from "./frescos";
 import { onTop, roundShade } from "./years";
 import { label, labels } from "./goods";
@@ -153,6 +155,7 @@ function bar(R: RoomSet) {
   const k = R.k, x = -3.05, z = -4.15, T = 1.08, r = rng(19); k.box("talavera", x, 0.12, z, 3.74, T - 0.18, 0.86, { lm: 13, skip: "tb" }); k.box("oak", x, 0, z, 3.7, 0.12, 0.8, { tint: DARK, lm: 3 }); for (let i = 0; i < 4; i++) k.box("oak", x - 1.85 + i * 1.2333, 0.1, z + 0.435, 0.09, T - 0.16, 0.03, { tint: WOOD, lm: 4, bevel: 0.006 }); k.box("oak", x, T - 0.06, z + 0.01, 3.82, 0.06, 0.94, { tint: WOODS.parota, lm: 20, bevel: 0.014, skip: "" }); k.tube("brass", [[x - 1.86, 0.2, z + 0.56], [x + 1.86, 0.2, z + 0.56]], 0.018, 9, { tint: [0.8, 0.6, 0.34], lm: 4 }); for (let i = 0; i < 4; i++) k.tube("brass", [[x - 1.7 + i * 1.133, 0.2, z + 0.56], [x - 1.7 + i * 1.133, 0.2, z + 0.42]], 0.012, 7, { tint: [0.8, 0.6, 0.34], lm: 1 });
   for (const s of [-4.25, -3.05, -1.85]) stool(k, s, -3.05, 0.74, WOOD, { seat: "leather", seatTint: CLARET, r: 0.18 });
   // on it: what people drink and nibble, limes, straws, the radio
+  const first = k.pieces.length;
   drinks(k, T);
   for (const [X, c] of [[-2.5, hex("#c98a4a")], [-4.1, hex("#e0b45a")]] as [number, RGB][]) { k.lathe("clay", X, T, -3.88, [[0.035, 0], [0.04, 0.008], [0.075, 0.045], [0.072, 0.047], [0.04, 0.016], [0, 0.014]], 20, { tint: hex("#b9603a"), lm: 5 }); 
     k.lathe("pan", X, T, -3.88, [[0.036, 0.016], [0.059, 0.036], [0.034, 0.041], [0, 0.043]], 20, { tint: mul(c, 0.46), lm: 5 });
@@ -175,7 +178,27 @@ function bar(R: RoomSet) {
       });
     }
   }
-  for (let i = 0; i < 5; i++) k.lathe("steel", -4.7 + i * 0.1, T, -4.405, [[0.028, 0], [0.036, 0.1], [0.03, 0.12], [0.014, 0.15], [0, 0.152]], 14, { tint: [0.82, 0.83, 0.84], lm: 1, pc: i % 2 === 1 });
+  const food = k.pieces.slice(first);
+  R.detail = phone => {
+    for (const p of food) {
+      if (p.mat === "fruta" && p.wide === 15) {
+        if (phone) p.o.cols = new Array(p.pos.length).fill(1);
+        else roundRing(k, p);
+      }
+      if (!phone && p.mat === "pan" && p.wide === 8) roundRing(k, p);
+    }
+    curves(k, phone);
+  };
+  // The shakers stand in the darkest part of the bar. A bright seam and a cap
+  // separate the shoulder from the brushed cup below it.
+  for (let i = 0; i < 5; i++) k.lathe("brushed", -4.7 + i * 0.1, T, -4.405, [[0.028, 0], [0.036, 0.1], [0.03, 0.12], [0.014, 0.15], [0, 0.152]], 14, { tint: [0.38, 0.36, 0.34], lm: 1, pc: i % 2 === 1 });
+  lay(k, topOf(k, -4.51, T, -4.405), () => {
+    for (let i = 0; i < 5; i++) {
+      const o = { pc: i % 2 === 1, tint: hex("#c6beae") }, x = -4.7 + i * 0.1;
+      k.lathe("chrome", x, T, -4.405, [[0.03568, 0.096], [0.037, 0.097], [0.037, 0.101], [0.0354, 0.102]], 14, o);
+      k.lathe("chrome", x, T, -4.405, [[1 / 60, 0.145], [0.018, 0.146], [0.018, 0.164], [0.016, 0.166], [0, 0.166]], 14, o);
+    }
+  });
   // the radio (a small wooden set with a cloth front)
   k.at(-1.42, T, -4.32, -0.25, () => { k.box("oak", 0, 0.008, 0, 0.36, 0.21, 0.15, { tint: hex("#8a4f2b"), lm: 6, bevel: 0.022, skip: "" }); k.rect("weave", [-0.155, 0.04, 0.0755], [0.17, 0, 0], [0, 0.145, 0], { tint: [0.8, 0.68, 0.46], lm: 3 }); k.rect("lacquer", [0.03, 0.115, 0.0755], [0.125, 0, 0], [0, 0.065, 0], { tint: CREAM, lm: 2 }); k.rect("lacquer", [0.075, 0.118, 0.0762], [0.003, 0, 0], [0, 0.06, 0], { tint: CORAL, lm: 0.3, noCast: true }); for (const X of [0.055, 0.13]) turned(k, "brass", [X, 0.07, 0.075], [X, 0.07, 0.093], [[0.018, 0], [0.018, 0.9], [0.01, 1]], 14, { tint: BRASS, lm: 1 }); });
   // the wall behind: a cabinet of dark wood with a mirror, four shelves of bottles

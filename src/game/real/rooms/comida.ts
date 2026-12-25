@@ -1,8 +1,9 @@
 // The family has just brought the cochinita to the table. The banana leaf curls over the edge of the pot.
 import { rng, type Kit, type V3 } from "../kit";
-import { hex, mul, type RGB } from "./set";
+import { hex, mul, type RGB, type RoomSet } from "./set";
 import { mat, salsa, tortillas, candle, cazuela } from "./eat";
 import { plate, posy } from "./furniture";
+import { curves, roundRing } from "./curves";
 import { rod, soft } from "./shapes";
 import { fresco, lime, pitcher } from "./frescos";
 import { onTop, roundShade, shade } from "./years";
@@ -10,8 +11,17 @@ import { onTop, roundShade, shade } from "./years";
 const BLUE = hex("#235681"), CREAM = hex("#f4e8d1"), RED = hex("#a64322"), JUICE = hex("#ac2341");
 const circle = Math.PI * 2;
 
-function pork(k: Kit) {
-  const rand = rng(45);
+function pork(R: RoomSet) {
+  const rand = rng(45), k = R.k;
+  const leaf = R.pic(0.18, 0.1, (g, w, h) => {
+    const r = rng(133);
+    g.fillStyle = "#49531d"; g.fillRect(-2, -2, w + 4, h + 4);
+    for (let i = -10; i < w; i++) {
+      g.strokeStyle = i % 11 ? "#a4ae4c55" : "#cbd39392";
+      g.lineWidth = 0.4 + r() * 1.8;
+      g.beginPath(); g.moveTo(i, 0); g.quadraticCurveTo(i + 11, h * 0.36, i + 5, h); g.stroke();
+    }
+  }, 1250);
   roundShade(k, 0, 0, 0, 0.145, 0.94);
   k.lathe("clay", 0, 0, 0, [[0.08, 0], [0.111, 0], [0.141, 0.016], [0.163, 0.048], [0.166, 0.063]], 42, { tint: RED, lm: 12 });
   k.lathe("gloss", 0, 0, 0, [[0.166, 0.063], [0.17, 0.066], [0.17, 0.071], [0.167, 0.074], [0.16, 0.074], [0.154, 0.049], [0.128, 0.017], [0, 0.01]], 42, { tint: hex("#6e2816"), lm: 12 });
@@ -23,7 +33,7 @@ function pork(k: Kit) {
       const R = r + (t === 4 ? 0.008 * Math.cos(a * 5 + j) : 0);
       return [Math.cos(a) * R, [0.024, 0.055, 0.081, 0.086, 0.062 + j * 0.005][t] + 0.004 * Math.sin(8 * a) + 0.0015 * (i % 2), Math.sin(a) * R];
     }));
-    k.grid("gloss", rows, { tint: hex(j % 2 ? "#688031" : "#59702e"), lm: 9, shade: [0.6, 0.95, 1.15, 0.74, 0.93, 1.22, 0.91, 1.04, 0.7, 0.88] });
+    k.grid("pic-gloss", rows, { pic: leaf, tint: mul(CREAM, j % 2 ? 0.94 : 0.75), lm: 9, shade: [0.6, 0.95, 1.15, 0.74, 0.93, 1.22, 0.91, 1.04, 0.7, 0.88] });
     k.grid("gloss", [rows[4], ...rows.slice().reverse().map(row => row.map(([x, y, z]): V3 => [x, y - 0.001, z]))], { tint: hex("#405022"), lm: 5, noCast: true });
   }
   // Folds of meat, darker with achiote in the creases. The onion follows the same slope.
@@ -37,8 +47,24 @@ function pork(k: Kit) {
       return [x, height(x, z), z];
     }));
   }
-  k.grid("gloss", rows, { tint: hex("#c24f19"), lm: 15, cols });
-  const flesh = ["#ae3515", "#e27b33", "#89351c", "#e78d4f", "#c84c1e"];
+  // Lay the fibres across the dish. Running the picture around it would pinch
+  // all the shreds together in the middle.
+  const pic = R.pic(0.3, 0.3, (g, w, h) => {
+    const r = rng(934);
+    g.fillStyle = "#833b1c"; g.fillRect(-2, -2, w + 4, h + 4);
+    for (let i = 0; i < 2450; i++) {
+      const x = w * r(), y = h * r(), n = r() * 45 + 6, d = (r() - 0.6) * n;
+      g.lineCap = "round";
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + d * 0.63 + 4, y + n * 0.4, x + d, y + n);
+      g.lineWidth = 2.3 + r() * 6; g.strokeStyle = "#40130392"; g.stroke();
+      g.lineWidth *= 0.59; g.strokeStyle = ["#aa481f", "#632611", "#b56734", "#a83911", "#ab5027"][i % 5]; g.stroke();
+      g.lineWidth = 0.87; g.strokeStyle = i % 5 ? "#ffc99773" : "#6f1e0276"; g.stroke();
+    }
+  }, 1540);
+  const [u, v, s, t] = pic;
+  const uvs = rows.flatMap(row => row.flatMap(([x, , z]) => [u + (0.5 + x / 0.3) * (s - u), v + (0.5 - z / 0.3) * (t - v)]));
+  k.grid("pic-gloss", rows, { pic, uvs, lm: 15, cols });
+  const flesh = ["#9f3c1f", "#bf642a", "#652711", "#d78748", "#b84d20"];
   for (let i = 0; i < 114; i++) {
     const r = 0.123 * Math.sqrt(rand()), a = rand() * circle, angle = 0.55 + rand() * 1.6, len = 0.009 + rand() * 0.013;
     k.tube("gloss", [-1, -0.48, 0, 0.42, 1].map((t): V3 => {
@@ -74,11 +100,13 @@ function silver(k: Kit, tint: RGB) {
   shade(k, 0, 0, 0, 0.092, 0.201, 0, 0.55, 0.016);
 }
 
-export function comida(k: Kit, x: number, y: number, z: number) {
+export function comida(R: RoomSet, x: number, y: number, z: number) {
+  const k = R.k, plates: number[] = [];
   k.at(x, y, z, 0, () => {
     for (const [i, [u, v, a]] of [[-0.64, 0.37, 0], [0.64, 0.37, 0], [-0.68, -0.37, Math.PI], [0.7, -0.37, Math.PI], [-1.08, 0, -Math.PI / 2], [1.08, 0, Math.PI / 2]].entries()) {
       k.at(u, 0, v, a, () => {
         mat(k, 0, 0, 0);
+        plates.push(k.pieces.length);
         plate(k, 0, 0.0045, 0, 0.13, CREAM, { rim: BLUE });
         roundShade(k, 0, 0.0045, 0, 0.107, 0.8);
         k.at(0.223, 0, 0, 0.028 * (i - 2), () => silver(k, i % 3 ? BLUE : CREAM));
@@ -87,7 +115,7 @@ export function comida(k: Kit, x: number, y: number, z: number) {
     for (const [u, v, t] of [[-0.83, 0.24, 0.23], [0.445, 0.245, 0.8], [-0.48, -0.24, 0.65], [0.894, -0.248, 0.49], [-1.024, -0.215, 0], [1.017, 0.205, 0.72]]) fresco(k, u, 0, v, JUICE, t);
     onTop(k, "ring", -0.29, 0, 0.36, 0.18, 0.16, -0.42, 0.55);
     onTop(k, "crumbs", 0.16, 0, 0.34, 0.33, 0.24, 0.2, 0.6);
-    k.at(-0.02, 0.003, 0, -0.22, () => pork(k));
+    k.at(-0.02, 0.003, 0, -0.22, () => pork(R));
     tortillas(k, -0.39, 0.003, 0.039, BLUE, 2);
     roundShade(k, -0.39, 0.003, 0.039, 0.087);
     salsa(k, 0.27, 0.003, 0.093, hex("#e2791c"), { r: 0.049, tint: RED });
@@ -98,6 +126,7 @@ export function comida(k: Kit, x: number, y: number, z: number) {
         soft(k, "oak", 0.003, -0.018, 0, 0.025, 0.007, 0.015, { e: 1, tint: hex("#976132"), lm: 3, at: ([x, y, z]) => [x, y + x * 0.42, z] });
       });
     }
+    plates.push(k.pieces.length);
     plate(k, -0.255, 0.003, -0.109, 0.066, BLUE, { rim: CREAM });
     for (let i = 0; i < 3; i++) {
       const t = 0.74 + i * circle / 3;
@@ -114,4 +143,11 @@ export function comida(k: Kit, x: number, y: number, z: number) {
     candle(k, -0.66, 0.003, -0.07, hex("#d98a3a"), 1.1); candle(k, -0.6, 0.003, 0.1, hex("#c9704c"), 0.95);
     posy(k, -0.46, 0.003, -0.112, BLUE, hex("#e9b23a"), 6, 1.5);
   });
+  R.detail = phone => {
+    if (!phone) for (const i of plates) {
+      roundRing(k, k.pieces[i]);
+      roundRing(k, k.pieces[i + 2]);
+    }
+    curves(k, phone);
+  };
 }

@@ -146,11 +146,11 @@ function ticket(R: RoomSet, i: number) {
 function change(R: RoomSet, x: number, T: number, z: number, i: number) {
   const k = R.k;
   k.at(x, T, z - 0.049, 0, () => {
-    const rim = { tint: mul(BRASS, 0.8), lm: 6 };
-    roundShade(k, 0, 0, 0, 0.121, 0.75);
+    const rim = { tint: mul(BRASS, 1.16), lm: 6 };
+    roundShade(k, 0, 0, 0, 0.121, 0.24);
     // A flat inset inside a rolled lip. Keep the centre off the bevel on the stone.
     k.lathe("brass", 0, 0, 0, [[0.106, 0], [0.114, 0.002], [0.142, 0.013], [0.147, 0.017], [0.147, 0.021], [0.143, 0.022], [0.137, 0.016], [0.111, 0.006], [0.104, 0.006]], 48, { ...rim, cols: Array(9 * 49 * 3).fill(1) });
-    disc(k, "brushed", 0, 0.006, 0, 0.104, { ...rim, seg: 48, tint: mul(BRASS, 0.89) });
+    disc(k, "brushed", 0, 0.006, 0, 0.104, { ...rim, seg: 48, tint: mul(BRASS, 1.24) });
     if (i !== 1 && i !== 2) return;
     for (const [j, [u, v, r, count]] of [[-0.048, 0.007, 0.014, 3], [-0.018, 0.017, 0.012, 1], [-0.035, -0.022, 0.011, 2], [0.03, -0.004, 0.014, 1], [0.056, 0.023, 0.012, 1]].entries()) {
       if (i === 2 && j !== 3) continue;
@@ -166,7 +166,7 @@ function change(R: RoomSet, x: number, T: number, z: number, i: number) {
   for (let j = 0; j < 2; j++) k.at(x + 0.304, T + 0.002 * j, z - 0.093 + j * 0.028, j ? -0.17 : 0.23, () => {
     k.box("paper", 0, 0, 0, 0.194, 0.002, 0.084, { tint: SAND, skip: "tb", lm: 4 });
     k.rect("pic", [-0.097, 0.002, 0.042], [0.194, 0, 0], [0, 0, -0.084], { pic: ticket(R, 0), lm: 9 });
-    if (!j) shade(k, 0, 0, 0, 0.192, 0.083, 0, 0.6, 0.012);
+    if (!j) shade(k, 0, 0, 0, 0.192, 0.083, 0, 0.21, 0.012);
   });
   onTop(k, "ring", x - 0.27, T, z - 0.13, 0.21, 0.2, 0.35, 0.5);
 }

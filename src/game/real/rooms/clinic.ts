@@ -12,6 +12,7 @@ import { sink } from "./machines";
 import { beamSeats, clock, dish, drapeRail, flutes, form, keys, monitor, notice, papers, pens, phone, program, raised, sheetSign, slats, swivel, trays, wallScreen } from "./office";
 import { door, entrance, floor, wall, windowIn } from "./parts";
 import { bin, calendar, camera, cardReader, clipboard, codeStand, deskThings, evacuation, exitSign, extinguisher, handCard, papers as notes, receipts, spray, vent } from "./details";
+import { code, cover } from "./mostrador";
 import { medFridge } from "./farmacia";
 import { gel, sensor, strip, taskLamp } from "./service";
 import { domeCeiling, dressings, drips, gloves, instruments, midBench, mineral, pinboard, pushchair, restShade, stripes, wardCurtain, wayLine } from "./clinic-things";
@@ -176,7 +177,26 @@ function couch(k: Kit, R: Parameters<RoomSpec["build"]>[0]) {
   for (let i = 0; i < 4; i++) turned(k, "chrome", base, face, [[0.045 + i * 0.0015, 0.16 + i * 0.05], [0.047 + i * 0.0015, 0.163 + i * 0.05], [0.047 + i * 0.0015, 0.176 + i * 0.05], [0.046 + i * 0.0015, 0.18 + i * 0.05]], 24, { tint: STEEL, lm: 3 });
   k.lathe("brushed", 1.12, 1.02, -5.55, [[0.014, 0], [0.022, 0.01], [0.022, 0.081], [0.014, 0.092]], 18, { tint: WHITE, lm: 5 });
   R.lamp([0.59, 1.6, -5.19], 5, [1, 0.93, 0.82]);
-  k.at(-1.62, 0, -5.45, 0, () => { for (const y of [0.3, 0.78]) { k.box("steel", 0, y, 0, 0.46, 0.015, 0.36, { tint: STEEL, lm: 7, skip: "" }); for (const s of [-1, 1]) k.box("steel", 0, y + 0.015, s * 0.175, 0.46, 0.03, 0.006, { tint: STEEL, lm: 2, skip: "b" }); } for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { k.tube("steel", [[a * 0.22, 0.05, b * 0.17], [a * 0.22, 0.86, b * 0.17]], 0.009, 7, { tint: STEEL, lm: 2 }); soft(k, "rubber", a * 0.22, 0, b * 0.17, 0.03, 0.055, 0.055, { tint: DARK, lm: 1, e: 1, seg: 10, rows: 6 }); } trolley(k); k.box("lacquer", 0.1, 0.315, 0, 0.18, 0.2, 0.18, { tint: hex("#d9b02f"), lm: 4, bevel: 0.012 }); k.box("lacquer", -0.12, 0.315, 0, 0.16, 0.1, 0.24, { tint: MINT, lm: 3, bevel: 0.006 }); });
+  k.at(-1.62, 0, -5.45, 0, () => { for (const y of [0.3, 0.78]) { k.box("steel", 0, y, 0, 0.46, 0.015, 0.36, { tint: STEEL, lm: 7, skip: "" }); for (const s of [-1, 1]) k.box("steel", 0, y + 0.015, s * 0.175, 0.46, 0.03, 0.006, { tint: STEEL, lm: 2, skip: "b" }); } for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { k.tube("steel", [[a * 0.22, 0.05, b * 0.17], [a * 0.22, 0.86, b * 0.17]], 0.009, 7, { tint: STEEL, lm: 2 }); soft(k, "rubber", a * 0.22, 0, b * 0.17, 0.03, 0.055, 0.055, { tint: DARK, lm: 1, e: 1, seg: 10, rows: 6 }); } trolley(k);
+    // The light from the window only reaches the fronts of the cartons.
+    for (const yellow of [true, false]) {
+      const first = k.pieces.length;
+      const tint = yellow ? hex("#d9b02f") : MINT;
+      if (yellow) k.box("lacquer", 0.1, 0.315, 0, 0.18, 0.2, 0.18, { tint, lm: 4, bevel: 0.012 });
+      else k.box("lacquer", -0.12, 0.315, 0, 0.16, 0.1, 0.24, { tint, lm: 3, bevel: 0.006 });
+      const front = k.pieces[first];
+      cover(front, R.pic(0.15, yellow ? 0.17 : 0.09, (g, w, h) => {
+        g.fillStyle = yellow ? "#d9b02f" : "#b2ccc2"; g.fillRect(-2, -2, w + 4, h + 4);
+        g.fillStyle = "#fff8e9"; g.fillRect(w * 0.05, h * 0.09, w * 0.9, h * 0.81);
+        g.fillStyle = yellow ? "#984221" : "#165c5a"; g.fillRect(0, h * 0.17, w, h * 0.3);
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = "#fff"; fit(g, yellow ? "VENDAS" : "GASAS", w / 2, h * 0.32, w * 0.73, h * 0.2, SANS, "700");
+        g.fillStyle = "#203d45"; fit(g, yellow ? "5 cm  ×  5 m" : "10 × 10 cm", w / 2, h * 0.6, w * 0.62, h * 0.13, SANS);
+        code(g, w * 0.24, h * 0.72, w * 0.52, h * 0.12, 421);
+      }, 1230));
+      front.o.tint = WHITE;
+    }
+  });
 }
 /** What people have put down beside them: a cloth bag with a melon and leeks by the seats, a rucksack and a folded jacket on the bench in the middle. */
 function bags(k: Kit) {

@@ -1,4 +1,6 @@
 // The two shelves of La Ceiba. Every tray has its own sheet of paper, crumbs and grease from the last batch.
+import { cover } from "./mostrador";
+import { curves, roundRing } from "./curves";
 import { rng, type Kit, type V3 } from "../kit";
 import { hex, type RoomSet } from "./set";
 import { soft } from "./shapes";
@@ -37,7 +39,7 @@ function tray(R: RoomSet, x: number, y: number, z: number, w: number, d: number,
         g.fillStyle = i % 4 ? "#a665257e" : "#6b320cc0";
         g.fillRect(r() * W, r() * H, 0.5 + r() * 2, 0.6 + r());
       }
-    }, 660) });
+    }, 660), lift: [1.32, 1.28, 1.18] });
     for (const [u, v, t, s, i] of places) k.at(u, 0.005, v, t, () => k.with({ pc: v < -0.07 && i % 2 === 0 }, () => food(k, i)), s);
   });
 }
@@ -115,6 +117,7 @@ function sandwich(R: RoomSet, i: number) {
 }
 
 export function bakery(R: RoomSet, x: number, y: number, z: number) {
+  const first = R.k.pieces.length;
   const low = y + 0.03, high = y + 0.215;
   const line = (n: number, pitch: number, v: number, seed: number, start = 0): Place[] => {
     const r = rng(seed);
@@ -150,4 +153,37 @@ export function bakery(R: RoomSet, x: number, y: number, z: number) {
     });
   });
   tray(R, x + 0.59, high, z - 0.05, 0.58, 0.377, [...line(3, 0.18, -0.084, 46), [-0.162, 0.066, -0.28, 1.02, 3], [0.059, 0.079, 0.31, 1.06, 4]], (_, i) => sandwich(R, i));
+  const food = R.k.pieces.slice(first);
+  const muffins = food.filter(p => p.mat === "pan" && p.wide === 19 && p.pos.length === 19 * 8 * 3);
+  const top = R.pic(0.25, 0.095, (g, w, h) => {
+    const r = rng(33), grad = g.createLinearGradient(0, 0, 0, h);
+    ["#fff0c3", "#f7ca98", "#c08b68", "#e7ae6a", "#b98142"].forEach((colour, i) => grad.addColorStop(i / 4, colour));
+    g.fillStyle = grad; g.fillRect(-2, -2, w + 4, h + 4);
+    for (let i = 0; i < 1800; i++) {
+      g.fillStyle = i % 4 ? "#5d281345" : "#fff3c69d";
+      g.fillRect(w * r(), h * r(), r() * 3, 0.6 + r());
+    }
+  }, 1160);
+  for (const p of muffins) cover(p, top);
+  R.detail = phone => {
+    const k = R.k;
+    for (const p of food) {
+      if (!p.wide || (phone && p.o.pc)) continue;
+      const n = p.wide - 1;
+      if (p.mat === "linen") p.o.lift = [2.4, 2.15, 1.97];
+      if (p.mat === "leafy") p.o.lift = [2.4, 3.2, 1.9];
+      // Several points meet at the crown. Keep the crinkle below it.
+      if (muffins.includes(p) || (p.mat === "pic" && n === 20)) {
+        const row = (n + 1) * 3;
+        for (const a of [0, p.pos.length - row]) for (let i = a + 3; i < a + row; i += 3) p.pos[i + 1] = p.pos[a + 1];
+      }
+      if (p.mat === "pan" || p.mat === "gloss" || muffins.includes(p) || (p.mat === "pic" && n === 20)) {
+        p.o.lift = muffins.includes(p) ? [2.78, 3.2, 2.7] : [1.47, 1.42, 1.33];
+        if (p.o.shade || p.o.cols || ![18, 20, 24].includes(n)) continue;
+        if (!phone) roundRing(k, p, n !== 20 || p.mat !== "gloss");
+        else if (p.pos[2] > z - 0.068 || n === 20) p.o.cols = new Array(p.pos.length).fill(1);
+      }
+    }
+    curves(k, phone);
+  };
 }

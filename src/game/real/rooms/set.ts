@@ -29,6 +29,8 @@ export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 /** The sheet every picture, board and label of the room is drawn on. */
 const SHEET = 4096;
 export class RoomSet {
+  /** Choose curves for this screen after packing the light map. */
+  detail?: (phone: boolean) => void;
   readonly k = new Kit(); readonly lamps: Lamp[] = []; readonly pics: { x: number; y: number; w: number; h: number; draw: Draw }[] = []; readonly glass: { side: Side; p: V3; u: V3; v: V3 }[] = [];
   /** what else stands in the way of whoever walks here (x0, z0, x1, z1), besides what the game itself knows */ readonly solids: number[][] = [];
   /** walls inside the room that keep the camera out (x0, z0, x1, z1, height, and where it begins if not on the ground: a loft) */ readonly tall: number[][] = [];
