@@ -11,22 +11,15 @@
 // They stay here, switched on in `npm run dev` or in a build made with VITE_WORLD_STYLES=1.
 import * as THREE from "three";
 import { useStore, type WorldStyle } from "../state/store";
-import { STYLES_ENABLED } from "./worldStyles";
+import { selectedStyle, STYLES_ENABLED } from "./worldStyles";
 
 export type { WorldStyle };
 export { STYLES_ENABLED };
-const STYLES: WorldStyle[] = ["blocks", "toon", "storybook", "realistic", "cinematic"];
 
 function readStyle(): WorldStyle {
   if (!STYLES_ENABLED) return "blocks";
-  try {
-    // "?style=toon" etc. in the address overrides the saved setting (handy for comparing styles in tabs);
-    // picking a style in Settings reloads without it
-    const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("style") : null;
-    if (q && STYLES.includes(q as WorldStyle)) return q as WorldStyle;
-    const s = useStore.getState().settings.worldStyle;
-    return STYLES.includes(s) ? s : "blocks";
-  } catch { return "blocks"; }
+  try { return selectedStyle(useStore.getState().settings.worldStyle); }
+  catch { return "blocks"; }
 }
 
 /** The active world style (fixed for the lifetime of the page). */

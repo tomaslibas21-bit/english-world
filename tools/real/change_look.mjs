@@ -12,12 +12,12 @@ try {
     localStorage.setItem(key, JSON.stringify({
       version: 1, started: 1, phrases: {}, seenIntro: {}, coach: { done: true, run: true, view: true },
       profile: { name: "Test", gender: "f", lookId: "f1", look: { female: true, skin: "#f2d3bd", hair: { style: "long", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
-      settings: { v: 6, play: "town", quality: "low", volume: 0, sounds: 0, phoneCalls: false, cameraFollow: true },
+      settings: { v: 6, play: "town", worldStyle: "cinematic", quality: "low", volume: 0, sounds: 0, phoneCalls: false, cameraFollow: true },
       sits: { "s72-cafe": { visits: 2, completions: 1, used: ["one"], twists: [], memory: {} } },
       place: { zone: "airport", x: 0, z: 1, rot: 3.14 },
     }));
   }, save);
-  await page.goto("http://localhost:" + port + "/?sit=s65a-passport");
+  await page.goto("http://localhost:" + port + "/?style=blocks&sit=s65a-passport");
   const ready = () => page.waitForFunction(() => window.__ew?.game?.initialDrawn && !window.__ew.game.lookWaits);
   await ready();
   for (const style of ["cinematic", "blocks"]) {
@@ -25,6 +25,7 @@ try {
     await page.waitForFunction(() => window.__ew.store.getState().conv.active);
     await page.evaluate(() => window.__ew.store.getState().setHud({ panel: "settings" }));
     const buttons = page.getByText("Cinematic", { exact: true }).locator("..").locator("button");
+    assert.match(await buttons.nth(style === "cinematic" ? 0 : 4).getAttribute("class"), /\bon\b/);
     const reload = page.waitForNavigation({ waitUntil: "domcontentloaded" });
     const [x, visits] = await buttons.nth(style === "cinematic" ? 4 : 0).evaluate((b) => {
       const { game, store } = window.__ew;
@@ -38,6 +39,7 @@ try {
     await page.locator("button.ts-go").waitFor();
     const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), save);
     console.log(style, x, saved.place, saved.settings.textSize, saved.sits["s65a-passport"].visits);
+    assert.equal(new URL(page.url()).searchParams.has("style"), false);
     assert.equal(saved.settings.worldStyle, style);
     assert.equal(saved.settings.textSize, 1.3);
     assert.equal(saved.sits["s72-cafe"].completions, 1);
