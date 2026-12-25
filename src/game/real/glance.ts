@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { SUN, SUN_COLOR } from "./light";
 import { FAR } from "./materials";
+import { atOnce } from "./turns";
 
 const white = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; })();
 const PALETTE = /^real-(pasta|pastaflor|ajedrez|talavera)$/;
@@ -22,14 +23,27 @@ function plain(m: THREE.Material, g: THREE.BufferGeometry, sun: number): THREE.S
 }
 /** What a look round from the sea leaves as it is: the sky, the hills behind the town, the sails out there. */
 export const FAR_OFF = (o: THREE.Object3D) => /^real-(sky|offing|far-jungle|far-land)$/.test(o.name);
+let looking = false; const later: (() => void)[] = [];
+/** Whatever wears something plain while it is looked at from all sides (the mirrors) changes back when that is over. */
+export const afterwards = (f: () => void) => { if (looking) later.push(f); else queueMicrotask(f); };
+/** `eye.update`, one side of its cube after the other, so that it can be done bit by bit (turns.ts): at each pause the renderer is as it was. `shade`: with the sun's shade or without it (left out: as it is just now). */
+export function* lookRound(r: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.CubeCamera, shade?: boolean): Generator<void, void> {
+  const own = eye as THREE.CubeCamera & { coordinateSystem: number; updateCoordinateSystem(): void }, rt = eye.renderTarget, T = rt.texture, small = T.generateMipmaps; if (!eye.parent) eye.updateMatrixWorld(); if (own.coordinateSystem !== r.coordinateSystem) { own.coordinateSystem = r.coordinateSystem; own.updateCoordinateSystem(); }
+  for (const [i, side] of [...eye.children].entries()) {
+    if (i) yield; looking = true; const t = r.getRenderTarget(), tone = r.toneMapping, { enabled, type } = r.shadowMap; T.generateMipmaps = small && i === 5; /* (its smaller copies are made of all six) */ r.toneMapping = THREE.NoToneMapping; if (shade !== undefined) r.shadowMap.enabled = shade; if (shade) r.shadowMap.type = THREE.PCFShadowMap;
+    try { r.setRenderTarget(rt, i); r.render(scene, side as THREE.Camera); } finally { r.setRenderTarget(t); r.toneMapping = tone; Object.assign(r.shadowMap, { enabled, type }); T.generateMipmaps = small; looking = false; }
+  } for (const f of later.splice(0)) f(); (T as THREE.Texture & { needsPMREMUpdate: boolean }).needsPMREMUpdate = true;
+}
 /** Fills the cube of `eye` with what is in `scene`. `leave`: is this thing in it as it is (its own drawing)? Whatever is neither plain nor left is left out. `sun`: 1 where the town's far shade knows about it. */
-export function glance(r: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.CubeCamera, leave: (o: THREE.Mesh) => boolean, sun = 0) {
+export function glance(...how: Parameters<typeof glancing>) { atOnce(glancing(...how)); }
+/** The same bit by bit, for a scene nobody sees yet: until it is done everything in it wears the plain drawing. */
+export function* glancing(r: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.CubeCamera, leave: (o: THREE.Mesh) => boolean, sun = 0): Generator<void, void> {
   const was: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [], hid: THREE.Object3D[] = [], made = new Map<string, THREE.ShaderMaterial>();
   scene.traverseVisible((o) => {
     const m = o as THREE.Mesh, q = m.material as THREE.Material; if (!m.isMesh && !(o as THREE.Line).isLine && !(o as THREE.Points).isPoints) return; if (m.isMesh && leave(m)) return;
     if (!m.isMesh || Array.isArray(q) || (m as THREE.InstancedMesh).isInstancedMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || (q.transparent && !/mark/.test(q.name)) || !q.visible || q.colorWrite === false || !((q as THREE.MeshStandardMaterial).isMeshStandardMaterial || (q as THREE.MeshBasicMaterial).isMeshBasicMaterial)) { hid.push(o); return; }
     const k = q.uuid + m.geometry.hasAttribute("color"); let p = made.get(k); if (!p) made.set(k, (p = plain(q, m.geometry, sun))); was.push([m, q]); m.material = p;
   });
-  for (const o of hid) o.visible = false; const on = r.shadowMap.enabled; r.shadowMap.enabled = false;
-  try { eye.update(r, scene); } finally { r.shadowMap.enabled = on; for (const o of hid) o.visible = true; for (const [m, q] of was) m.material = q; for (const p of made.values()) p.dispose(); }
+  for (const o of hid) o.visible = false;
+  try { yield* lookRound(r, scene, eye, false); } finally { for (const o of hid) o.visible = true; for (const [m, q] of was) m.material = q; for (const p of made.values()) p.dispose(); }
 }

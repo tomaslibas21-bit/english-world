@@ -5,6 +5,7 @@
 // theirs, with the place it was taken from).
 import * as THREE from "three";
 import type { Kit, PieceOpts, V3 } from "../kit";
+import { afterwards } from "../glance";
 import { SEE } from "../see";
 import { slim } from "../thrift";
 import type { RoomSet } from "./set";
@@ -25,10 +26,10 @@ function peopleIn(scene: THREE.Object3D, eye: THREE.PerspectiveCamera): () => vo
 let busy = false;
 /** Gives the room's mirrors their pictures. Call it once while the room is being built. */
 export function mirrors(R: RoomSet) {
-  const k = R.k, build = k.build.bind(k);
-  k.build = (mats, S, cell, phone, lean) => { const g = build(mats, S, cell, phone, lean); if (!phone) { const all = g.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && o.name.includes("#" + PART)), own = g.children.filter((o) => !all.includes(o as THREE.Mesh)), thin = new THREE.Group();
+  const k = R.k, making = k.making.bind(k); /* (`build` goes this way too) */
+  k.making = function* (mats, S, cell, phone, lean) { const g = yield* making(mats, S, cell, phone, lean); if (!phone) { const all = g.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && o.name.includes("#" + PART)), own = g.children.filter((o) => !all.includes(o as THREE.Mesh)), thin = new THREE.Group();
     // (what a mirror shows of the room is the room as phones have it: its small things left out, its round ones with fewer points; in squares of three metres, so that only what lies in the mirror is drawn)
-    for (const o of build(mats, S, 3, true, true).children.slice()) { if (o.name.includes("#" + PART)) (o as THREE.Mesh).geometry.dispose(); else { o.castShadow = false; thin.add(o); } } slim(thin, true); thin.visible = false; for (const m of all) looking(m, all, own, thin); } return g; };
+    for (const o of (yield* making(mats, S, 3, true, true)).children.slice()) { if (o.name.includes("#" + PART)) (o as THREE.Mesh).geometry.dispose(); else { o.castShadow = false; thin.add(o); } } slim(thin, true); thin.visible = false; for (const m of all) looking(m, all, own, thin); } return g; };
 }
 function looking(mesh: THREE.Mesh, all: THREE.Mesh[], own: THREE.Object3D[], thin: THREE.Group) {
   const pos = mesh.geometry.getAttribute("position"), nor = mesh.geometry.getAttribute("normal"), P = new THREE.Vector3().fromBufferAttribute(pos, 0), N = new THREE.Vector3().fromBufferAttribute(nor, 0).normalize();
@@ -44,7 +45,7 @@ function looking(mesh: THREE.Mesh, all: THREE.Mesh[], own: THREE.Object3D[], thi
   Object.assign(m, { color: new THREE.Color(0.82, 0.84, 0.84) }); m.name = plain.name; m.addEventListener("dispose", () => { rt?.dispose(); rt = null; thin.removeFromParent(); for (const o of thin.children) (o as THREE.Mesh).geometry.dispose(); }); /* (`color`: what the baker takes it for, sample/room.ts) */
   mesh.onBeforeRender = (r, scene, cam) => {
     // (while the room is put together it is looked at from all sides for what shines: there and in another mirror the plain one will do)
-    if (busy) return; if (cam.parent?.type === "CubeCamera") { if (mesh.material === plain) queueMicrotask(() => { mesh.material = m; }); return; }
+    if (busy) return; if (cam.parent?.type === "CubeCamera") { if (mesh.material === plain) afterwards(() => { mesh.material = m; }); return; }
     if (!(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return; b.setFromMatrixPosition(cam.matrixWorld); a.subVectors(P, b); if (a.dot(N) > -0.02) return;
     // (two planes in view: one of them now, the other in the next frame; a mirror far off, small in the picture, every third or eighth; unless the camera has jumped)
     const others = all.filter((o) => o !== mesh), both = others.some((o) => o.userData.seen); for (const o of others) o.userData.seen = false; mesh.userData.seen = true; cam.getWorldDirection(way); n++; if (rt && n % Math.max(both ? 2 : 1, every) && was.distanceTo(b) < (every > 3 ? 0.5 : 0.2) && way.dot(wasTo) > 0.99) return; was.copy(b); wasTo.copy(way);
