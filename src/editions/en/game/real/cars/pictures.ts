@@ -96,4 +96,14 @@ export function plates(k = 1): THREE.Texture { const [c, x] = canvas(1024 * k, 1
 
 /** Both, as every car on the road and every one that is driven shares them: drawn once for a town (`fresh`: a new one is being built). */
 let kept: { k: number; sheet: THREE.Texture; plates: THREE.Texture } | null = null;
-export const pictures = (k: number, fresh = false) => (!fresh && kept?.k === k ? kept : (kept = { k, sheet: sheetOnce(sheet(k)), plates: sheetOnce(plates(k)) }));
+const forgetPictures = () => { kept = null; };
+export function pictures(k: number, fresh = false) {
+  // The town may already have uploaded the canvas and cut it back to one pixel.
+  // Keep the lettering in the driving view, even when the town finished first.
+  if (!fresh && kept?.k === k && (kept.sheet.image as HTMLCanvasElement).width !== 1) return kept;
+  const labels = sheetOnce(sheet(k), forgetPictures);
+  // Each driven car has its own number. Only the street fleet needs the big sheet of plates.
+  const numbers = !fresh && kept?.k === k ? kept.plates : sheetOnce(plates(k), forgetPictures);
+  labels.addEventListener("dispose", () => { if (kept?.sheet === labels) forgetPictures(); });
+  return kept = { k, sheet: labels, plates: numbers };
+}

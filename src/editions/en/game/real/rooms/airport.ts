@@ -1,5 +1,6 @@
 // Maple Harbor Airport. The vault, glass ridge and apron follow the shared plan.
 // The carved gulls turn from the entrance towards the plane.
+import { atOnce } from "@/game/real/turns";
 import type { Spot } from "@/game/real/folk";
 import { type Kit, type V3, rng } from "@/game/real/kit";
 import { restroom } from "@/game/real/rooms/art";
@@ -45,30 +46,33 @@ const people: Spot[] = [
 
 export const airport: RoomSpec = {
   id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 32, right: 26, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.6, deep: 0.1, polish: 0.3,
-  build(R) {
-    const { k, w, d } = R;
-    // ---- the shell
-    const inn = entrance(R, { w: 2.4, h: 2.7, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3a34") }), bay = (c: number, y: number, h: number, bw = 3.4): Hole => ({ x: c + 22 - bw / 2, y, w: bw, h }), front: Hole[] = [{ x: 20.3, y: 2.98, w: 3.4, h: 1.4 }, ...[-16, -12, -8, -4, 4, 8, 12, 16].map((c) => bay(c, 0.45, 3.93))], back: Hole[] = [...[-20, -16, -12, -8, -4, 0, 4, 8].map((c) => bay(c, 0.24, 4.14)), bay(16, 3.05, 1.33), bay(12, 3.35, 1.03), bay(20, 0.02, 4.36)], right: Hole[] = [0, 1, 2, 3].map((i) => ({ x: 0.75 + i * 6.3, y: 0.24, w: 5.6, h: 4.14 })), L = { mat: "beadboard", tint: LIME, top: E, skirt: { h: 0.16, tint: hex("#cbbfa8"), mat: "marble" }, crown: null, lm: 7 };
-    wall(R, "front", [inn, ...front], L); wall(R, "back", back, L); wall(R, "right", right, L); wall(R, "left", [], L);
-    for (const q of front) windowIn(R, "front", q, { frame: HARBOR.putty, panes: q.h > 2 ? [3, 3] : [3, 1], sill: q.h > 2 ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: HARBOR.putty, panes: [4, 3], sill: 0.05, sillMat: "marble", sillTint: STONE }); for (const q of back) apronGlass(R, q);
-    roof(R); ground(R); outside(R); flock(R);
-    for (const x of [-12.6,-5.42,5.42,12.6]) milkPendant(R,x,4.91,2.25,1.35,12,vault(2.25));
-    for (const x of [-16,-12,4,8]) milkPendant(R,x,2.68,-9.6,.92,6,vault(-9.6));
-    // Three views of the coast in the arrivals hall.
-    R.wall("left", () => {
-      for (let i=0;i<3;i++) framed(k,4.5+8.5*i,2.35,7.76,3.54,R.pic(7.76,3.54,harborPainting(i===1?"Maple Harbor":"",24+i),122),OAK,{f:.064});
-    });
-    // ---- arrivals: immigration, the belt, lost luggage, customs, taxis and tours
-    screenWall(R, -18.1, -9.9, 2.9); immigration(R); belt(R); lost(R); customs(R); tours(R);
-    // ---- departures: the airline, the café, the restrooms, security, the gate
-    screenWall(R, 2.6, 9.4, 2.9); airline(R); cafe(R); restrooms(R); security(R); gate(R); stand(R);
-    // ---- the middle: where the ways part
-    fork(R); planter(R, -12.6, 6.6, 1); planter(R, 14.6, 7.6, 2); welcome(R); R.wall("front", () => exitSign(R, 22, 2.84, { w: 0.4 })); bin(R, -6.4, 11.35, P, "swing"); bin(R, 11.2, 11.35, P, "swing"); powerStrip(k, 20.9, 3.6, P / 2, [[0.5, -0.4], [-0.6, -0.5]]); k.with({ pc: true }, () => staff(R)); // (phones leave the small things out)
-    // ---- plants, lamps, small things
-    const IN = [-w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05]; for (const [x, z, h, s, t] of [[-20.5, 11, 2.7, 4, RUSSET], [20.5, 11, 2.7, 7, STONE], [-3.5, 11.4, 1.75, 11, STONE], [3.5, 11.4, 1.75, 13, RUSSET], [-1, -11.5, 2.3, 17, STONE]] as [number, number, number, number, RGB][]) { const r = h > 2.5 ? 0.38 : 0.29; pot(k, x, z, r, r * 1.45, t); within(k, IN, () => fig(k, x, r * 1.36, z, h - r, s, { leaf: .18 })); }
-    R.wall("front", () => { for (const [x, t] of [[2, 0], [42, 1]] as [number, number][]) framed(k, x, 1.95, 2.3, 1.5, R.pic(2.3, 1.5, t ? townMap : poster, 300), OAK, { f: 0.035, mount: 0 }); });
-  },
+  build(R) { atOnce(steps(R)); }, steps,
 };
+/** It is put together while the first flight is on the screen: a pause wherever a picture may come between. */
+function* steps(R: RoomSet): Generator<void, void> {
+  const { k, w, d } = R;
+  // ---- the shell
+  const inn = entrance(R, { w: 2.4, h: 2.7, frame: BRONZE, leaf: BRONZE, mat: hex("#3a3a34") }), bay = (c: number, y: number, h: number, bw = 3.4): Hole => ({ x: c + 22 - bw / 2, y, w: bw, h }), front: Hole[] = [{ x: 20.3, y: 2.98, w: 3.4, h: 1.4 }, ...[-16, -12, -8, -4, 4, 8, 12, 16].map((c) => bay(c, 0.45, 3.93))], back: Hole[] = [...[-20, -16, -12, -8, -4, 0, 4, 8].map((c) => bay(c, 0.24, 4.14)), bay(16, 3.05, 1.33), bay(12, 3.35, 1.03), bay(20, 0.02, 4.36)], right: Hole[] = [0, 1, 2, 3].map((i) => ({ x: 0.75 + i * 6.3, y: 0.24, w: 5.6, h: 4.14 })), L = { mat: "beadboard", tint: LIME, top: E, skirt: { h: 0.16, tint: hex("#cbbfa8"), mat: "marble" }, crown: null, lm: 7 };
+  wall(R, "front", [inn, ...front], L); wall(R, "back", back, L); wall(R, "right", right, L); wall(R, "left", [], L);
+  for (const q of front) windowIn(R, "front", q, { frame: HARBOR.putty, panes: q.h > 2 ? [3, 3] : [3, 1], sill: q.h > 2 ? 0.06 : undefined, sillMat: "marble", sillTint: STONE }); for (const q of right) windowIn(R, "right", q, { frame: HARBOR.putty, panes: [4, 3], sill: 0.05, sillMat: "marble", sillTint: STONE }); for (const q of back) apronGlass(R, q);
+  yield; roof(R); yield; ground(R); yield; outside(R); yield; flock(R); yield;
+  for (const x of [-12.6,-5.42,5.42,12.6]) milkPendant(R,x,4.91,2.25,1.35,12,vault(2.25));
+  for (const x of [-16,-12,4,8]) milkPendant(R,x,2.68,-9.6,.92,6,vault(-9.6));
+  yield;
+  // Three views of the coast in the arrivals hall.
+  R.wall("left", () => {
+    for (let i=0;i<3;i++) framed(k,4.5+8.5*i,2.35,7.76,3.54,R.pic(7.76,3.54,harborPainting(i===1?"Maple Harbor":"",24+i),122),OAK,{f:.064});
+  });
+  // ---- arrivals: immigration, the belt, lost luggage, customs, taxis and tours
+  screenWall(R, -18.1, -9.9, 2.9); immigration(R); yield; belt(R); yield; lost(R); customs(R); yield; tours(R); yield;
+  // ---- departures: the airline, the café, the restrooms, security, the gate
+  screenWall(R, 2.6, 9.4, 2.9); airline(R); yield; cafe(R); yield; restrooms(R); security(R); yield; gate(R); yield; stand(R); yield;
+  // ---- the middle: where the ways part
+  fork(R); yield; planter(R, -12.6, 6.6, 1); yield; planter(R, 14.6, 7.6, 2); yield; welcome(R); R.wall("front", () => exitSign(R, 22, 2.84, { w: 0.4 })); bin(R, -6.4, 11.35, P, "swing"); bin(R, 11.2, 11.35, P, "swing"); powerStrip(k, 20.9, 3.6, P / 2, [[0.5, -0.4], [-0.6, -0.5]]); yield; k.with({ pc: true }, () => staff(R)); yield; // (phones leave the small things out)
+  // ---- plants, lamps, small things
+  const IN = [-w / 2 + 0.05, -d / 2 + 0.05, w / 2 - 0.05, d / 2 - 0.05]; for (const [x, z, h, s, t] of [[-20.5, 11, 2.7, 4, RUSSET], [20.5, 11, 2.7, 7, STONE], [-3.5, 11.4, 1.75, 11, STONE], [3.5, 11.4, 1.75, 13, RUSSET], [-1, -11.5, 2.3, 17, STONE]] as [number, number, number, number, RGB][]) { const r = h > 2.5 ? 0.38 : 0.29; pot(k, x, z, r, r * 1.45, t); within(k, IN, () => fig(k, x, r * 1.36, z, h - r, s, { leaf: .18 })); yield; }
+  R.wall("front", () => { for (const [x, t] of [[2, 0], [42, 1]] as [number, number][]) framed(k, x, 1.95, 2.3, 1.5, R.pic(2.3, 1.5, t ? townMap : poster, 300), OAK, { f: 0.035, mount: 0 }); });
+}
 
 // ---------------------------------------------------------------------------------------------- the shell
 /** The vault: bent beams that come up from the floor, painted boards between them, sky along the ridge, slats in the ends. */

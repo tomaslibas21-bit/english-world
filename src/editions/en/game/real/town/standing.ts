@@ -1,6 +1,5 @@
 // What stands and lies in the town's sea: The Pier's deck on its piles and the bay's boats. The water knows of them: a broken ring of foam and small
-// ripples round every pile, dark under the deck, the deck, the wall, the roof and the piles in its mirror, their shade on it. The same for both waters
-// (town/water.ts from afar, surf/water.ts near by). On the piles themselves: the wet dark band where the waves reach, and a soft dark where they
+// ripples round every pile, dark under the deck, the deck, the wall, the roof and the piles in its mirror, their shade on it. On the piles themselves: the wet dark band where the waves reach, and a soft dark where they
 // go into the sand. The shapes of the deck are beach.ts's and stay as they are (their light is baked); this only knows their measures.
 import { moorings } from "../maple/s2-fleet";
 import * as THREE from "three";
@@ -58,33 +57,8 @@ export function townBoats(group: THREE.Group, time:{value:number}) {
 }
 
 const LIT = SUN_COLOR.map((c) => c * 0.318), SKYA = [0.42, 0.55, 0.7].map((c) => c * 0.318 * 1.25);
-// The close sheet already has the swimmer's centre. Spread the pressure of a stroke
-// out from the body. The sheet gives the height and slope of the wave breaking beside it.
-const bay = (pc: boolean) => `
-    if (uBody.w > 0.) {
-      vec2 d = p - uBody.xy;
-      if (dot(d, d) < 4.84) {
-        float r = length(d);
-        float a = r * 16. - 6.7 * t + 1.65 * sin(d.x * 9. + d.y * 5. - t);
-        float b = cos(a * 1.43 + d.y * 13. - t);
-        float k = uBody.w * (1. - smoothstep(.16, 2.2, r));
-        o.zw += d / max(r, .2) * k * (.145 * cos(a) + .091 * b);
-        o.y = .32 * k * (1. - smoothstep(.18, .49, r));
-        o.x = k * k * max(0., b * sin(a) - .42) * .63;
-      }
-    }
-    ${pc ? `vec4 chop = texture2D(tRip, p * vec2(.43, .73) - vec2(.12, .23) * t);
-    o.zw += (chop.rg - .5) * .86 * smoothstep(.02, .38, vP.z) * (1. - smoothstep(7., 27., length(cameraPosition - vW))); ` : ""}
-    if (p.y > -82.) {
-      float h = vW.y + .125 - .045 * sin(.55 * t + .021 * p.x);
-      float k = smoothstep(-82., -77., p.y) * smoothstep(.036, .24, vP.z);
-      float e = k * smoothstep(.046, .083, h);
-      o.x = max(o.x, e * (.46 + .4 * sin(p.x * 1.28 + t)));
-      o.zw -= vN.xz * (.67 * k + 1.85 * e);
-    }`;
-
 /** `standing`: foam (x), how much of the light it takes from the water (y), the slope of the ripples (zw). `mirrored`: what a ray from the water meets, and whether it meets anything. `shaded`: whether the sun reaches that place. */
-export const STANDING = (tier: Tier, town = false) => { const pc = tier === "pc"; return `
+export const STANDING = (tier: Tier) => { const pc = tier === "pc"; return `
   ${list("RIM", RIM)} ${pc ? list("UNDER", UNDER) : ""} uniform vec4 uFloat[4], uFloatB[4]; uniform vec3 uFloatC[4];
   float stN(vec2 p){ return .5 + .27 * sin(p.x * 2.8 + p.y) + .23 * cos(p.y * 3.9 - p.x * 1.6); }
   void pileAt(vec2 d, float n, float r, float t, inout vec4 o){ float d2 = dot(d, d); if (d2 > 3.61) return; float l = sqrt(d2); float e = l - r; vec2 u = d / max(l, 1e-3); float surge = .5 + .5 * sin(t * .95 + n * 2.4), a = stN(u * 1.9 + n * 7.1 + t * .16), b = stN(d * 9. + n * 3.7 - t * .35);
@@ -92,7 +66,6 @@ export const STANDING = (tier: Tier, town = false) => { const pc = tier === "pc"
     float w = .012 + (.045 + .075 * surge) * a * a * 1.7, clings = (1. - smoothstep(w * .35, w, e)) * smoothstep(.18, .5, b + .35 * a), age = fract(t * .23 + n * .37), away = .05 + .34 * age, torn = (1. - smoothstep(0., .035 + .03 * age, abs(e - away - (b - .5) * .09))) * smoothstep(.50, .74, stN(d * 5.3 + n * 11. + .4 * a)) * (1. - age) * smoothstep(0., .2, age);
     o.x = max(o.x, max(clings * .92, torn * .7)); o.y = max(o.y, .62 * exp(-max(0., e) * 6.5)); o.zw += u * (cos(e * 24. - t * 6.1 + n) * .75 + cos(e * 13. - t * 3.9 + n * 1.7) * .6 * surge) * .17 * exp(-max(0., e) * 2.5) * (1. - smoothstep(1.2, 1.9, l)); }
   vec4 standing(vec2 p, float t){ vec4 o = vec4(0.);
-    ${town ? "" : bay(pc)}
     if (p.x > -42.6 && p.x < -17.4 && p.y > -89.2 && p.y < -71.6) { vec2 b = vec2(10.6, 6.6) - abs(p - vec2(-30., -80.5)); o.y = max(o.y, smoothstep(-.9, 1.1, min(b.x, b.y)) * .87); for (int i = 0; i < ${RIM.length}; i++) pileAt(p - RIM[i], float(i), .15, t, o); ${pc ? `if (min(b.x, b.y) > 0.) for (int i = 0; i < ${UNDER.length}; i++) pileAt(p - UNDER[i], float(i) + 30., .15, t, o);` : ""} }
     for (int i = 0; i < 4; i++) { vec4 B = uFloatB[i]; if (B.w <= 0.) continue; vec4 F = uFloat[i]; vec2 d = p - F.xy; if (dot(d, d) > 40.) continue; float al = dot(d, F.zw), ac = dot(d, vec2(F.w, -F.z)), q = clamp(abs(al) / B.x, 0., 1.), hw = B.y * sqrt(max(0., 1. - pow(q, al > 0. ? 2.3 : 7.))); vec2 g = normalize(vec2(ac / (B.y * B.y), (al > 0. ? 1. : .5) * al / (B.x * B.x)) + 1e-5), W = vec2(F.w, -F.z) * g.x + F.zw * g.y; float e = q >= 1. ? length(vec2(ac, abs(al) - B.x)) : max(-.3, abs(ac) - hw) * mix(1., .75, q);
       float surge = .5 + .5 * sin(t * 1.1 + float(i) * 2.1), n = stN(p * 3.1 + float(i) * 9. - t * .3), m = stN(p * 9.7 + t * .4); o.x = max(o.x, (1. - smoothstep(.004, .018 + .07 * n * n * (.4 + surge), abs(e))) * smoothstep(.3, .55, m + n * .3) * .85 * B.w); o.y = max(o.y, .72 * exp(-max(0., e) * 3.6) * B.w); o.zw += W * (cos(e * 11. - t * 3.7 + float(i)) * (.45 + .55 * surge) + .5 * cos(e * 19. - t * 5.2)) * .13 * exp(-max(0., e) * 1.35) * B.w; }

@@ -58,7 +58,7 @@ export class FleetCars {
     list.forEach((c, i) => this.set(i, c.x, c.z, c.rot, c.y)); for (const k of this.kinds) k.at.forEach((i, j) => k.far.setMatrixAt(j, this.o[i].m));
   }
   private sized(i: number) { return this.kinds.find((k) => k.at.includes(i))!.shape.info.size; }
-  private shadeUnder(i: number) { const [A, B] = this.sized(i), no = this.off.has(i) ? 0 : 1; this.under.setMatrixAt(i, this.a.makeScale(A * 2.24 * no, 1, B * 2.7 * no).premultiply(this.o[i].m).premultiply(this.b.makeTranslation(0, -0.006, 0))); this.under.instanceMatrix.needsUpdate = true; }
+  private shadeUnder(i: number) { const [A, B] = this.sized(i), no = this.off.has(i) ? 0 : 1; this.under.setMatrixAt(i, this.a.makeScale(A * 2.24 * no, 1, B * 2.7 * no).premultiply(this.o[i].m).premultiply(this.b.makeTranslation(0, 0.005, 0))); this.under.instanceMatrix.needsUpdate = true; }
   hide(i: number, on: boolean) { if (on === this.off.has(i)) return; if (on) this.off.add(i); else { this.off.delete(i); this.o[i].level = -1; } this.shadeUnder(i); }
   away(i: number) { return this.off.has(i); }
   /** where car `i` stands (town/glass.ts mirrors it) */

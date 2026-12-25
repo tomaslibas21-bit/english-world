@@ -2,7 +2,7 @@ import { treeAt, trees } from "../maple/planting";
 // The town's window glass. By day a window is darker than the street: it mirrors the sky and what stands across (more, the flatter one
 // looks at it), and behind it one sees the first metres of a dim room.
 //   - Houses with a finished room: that room's own picture, taken from near its door, with how far away everything in it is (peek.ts,
-//     tools/real/peek.mjs). On computers the look is followed through the room step by step until it meets something, so tables, plants
+//     tools/real/peek.mjs). Computers use a little of this depth so tables, plants
 //     and counters shift against the walls as one walks by. Phones lay the picture on the walls of a box as large as the room.
 //   - Upper floors and houses without a room: worked out here, window by window: curtains, a blind, slats, shutters, a dim room with a fan.
 //   - The mirror: a small map of the town from above (what colour, how high) that the mirrored look runs over (`townMap`).
@@ -13,6 +13,7 @@ import { HURRY, fineGlsl, type Look } from "@/game/real/materials";
 import { PALMS, TREES } from "@/game/real/plants";
 import { PEEKS } from "@/game/real/rooms";
 import plans from "@/game/real/rooms/plans.json";
+import { acrossTheStreet, FRONTS } from "@/game/real/town/fronts";
 import { ADOQUIN, EW, LOTS, NS } from "@/game/real/town/plan";
 
 /** The rooms' pictures: each taken from the street, straight through the front wall (the wall itself left out), so a point of the picture is a point on the
@@ -21,7 +22,7 @@ import { ADOQUIN, EW, LOTS, NS } from "@/game/real/town/plan";
  *  a: the house's middle, the way to the right as one looks in; b: how much larger the room is than the house (across, in depth), where the door is, its layer + 1;
  *  c: half its width, its height, half its depth, how far its picture has come up (0: not there yet). */
 export const PEEK_N = 26, back = (w: number) => Math.max(2, 0.22 * w);
-export const PEEK = { map: { value: null as THREE.Texture | null }, /** (computers) the rooms' walls without what stands before them */ bare: { value: null as THREE.Texture | null }, a: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, b: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, c: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) } };
+export const PEEK = { map: { value: null as THREE.Texture | null }, a: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, b: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) }, c: { value: Array.from({ length: PEEK_N }, () => new THREE.Vector4()) } };
 /** `q`: a point of the room, seen from where the picture was taken; `h`: half the room's width, its height, half its depth; `a`: `back`. Gives where in the picture it lies, its share of
  *  the way (as in alpha), and how many metres the whole way is. */
 export const PEEK_GLSL = `vec4 peekAt(vec3 q, vec3 h, float a){ float t0 = a / -q.z, t1 = min(h.x / max(abs(q.x), 1e-5), min((q.y > 0. ? h.y - 1.65 : 1.65) / max(abs(q.y), 1e-5), (2. * h.z + a) / -q.z)), w = max(t1 - t0, 1e-4);
@@ -45,7 +46,7 @@ export function mirrored(eye: THREE.Vector3, me: THREE.Vector3 | null, people: {
 
 // ---- the town from above, for the mirror
 const MAP = { x: -120, z: -94, w: 310, d: 194, W: 620, H: 388 }, TALL = 24;
-/** Colour (its root) and height (alpha) of what stands where; and the trees (red: how high their crowns go, green: where they begin, blue: which colour). */
+/** Colour (its root) and height (alpha) of what stands where; and the trees (red: how high their crowns go, green: where they begin, blue: which colour, alpha: the house here for the mirror). */
 function townMap(): { town: THREE.DataTexture; trees: THREE.DataTexture } {
   const make = () => { const c = document.createElement("canvas"); c.width = MAP.W; c.height = MAP.H; const g = c.getContext("2d", { willReadFrequently: true })!; g.scale(MAP.W / MAP.w, MAP.H / MAP.d); g.translate(-MAP.x, -MAP.z); return g; }, col = make(), up = make(), tcol = make(), tup = make(), tlow = make(), tall = (h: number) => { const v = Math.round((Math.min(h, TALL) / TALL) * 255); return `rgb(${v},${v},${v})`; };
   col.fillStyle = "#7d8a55"; col.fillRect(MAP.x, MAP.z, MAP.w, MAP.d); up.fillStyle = "#000"; up.fillRect(MAP.x, MAP.z, MAP.w, MAP.d); col.fillStyle = "#e6d6b0"; col.fillRect(MAP.x, MAP.z, MAP.w, 27.6);
@@ -55,7 +56,12 @@ function townMap(): { town: THREE.DataTexture; trees: THREE.DataTexture } {
   const crown = (x: number, z: number, r: number, kind: number, top: number, mid: number, low: number) => { tcol.fillStyle = `rgb(${kind * 30},0,0)`; tcol.beginPath(); tcol.arc(x, z, r * 1.2, 0, 6.3); tcol.fill(); for (const [g, y] of [[tup, top], [tlow, low]] as const) { const q = g.createRadialGradient(x, z, 0, x, z, r); for (const t of [0, 0.35, 0.6, 0.8, 0.93, 1]) q.addColorStop(t, tall(mid + (y - mid) * Math.sqrt(1 - t * t))); g.fillStyle = q; g.beginPath(); g.arc(x, z, r, 0, 6.3); g.fill(); } };
   for (const [x,z,,s] of trees) crown(x,z,2.95*s,2,9.3*s,5.9*s,3.55*s);
   TREES.forEach(([x, z, s, k], i) => { if(treeAt(x,z)) return; for (let j = 0; j < 5; j++) crown(x + Math.sin(i * 2.1 + j * 1.9) * s * 1.4, z + Math.cos(i * 3.7 + j * 1.9) * s * 1.4, (2.0 - 0.12 * j) * s, 1 + k, (6.6 - 0.35 * j) * s, 3.9 * s, 1.6 * s); }); /* (coconut palms are drawn frond by frond instead: see `palms`) */
-  const pack = (g: CanvasRenderingContext2D, q: CanvasRenderingContext2D) => { const a = g.getImageData(0, 0, MAP.W, MAP.H).data, b = q.getImageData(0, 0, MAP.W, MAP.H).data, o = new Uint8Array(a.length); for (let i = 0; i < a.length; i += 4) { o[i] = a[i]; o[i + 1] = a[i + 1]; o[i + 2] = a[i + 2]; o[i + 3] = b[i]; } const t = new THREE.DataTexture(o, MAP.W, MAP.H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }; const t = pack(tup, tlow), T = t.image.data as Uint8Array, k = tcol.getImageData(0, 0, MAP.W, MAP.H).data; for (let i = 0; i < T.length; i += 4) { T[i + 1] = T[i + 3]; T[i + 2] = k[i]; T[i + 3] = 255; } return { town: pack(col, up), trees: t };
+  const pack = (g: CanvasRenderingContext2D, q: CanvasRenderingContext2D) => { const a = g.getImageData(0, 0, MAP.W, MAP.H).data, b = q.getImageData(0, 0, MAP.W, MAP.H).data, o = new Uint8Array(a.length); for (let i = 0; i < a.length; i += 4) { o[i] = a[i]; o[i + 1] = a[i + 1]; o[i + 2] = a[i + 2]; o[i + 3] = b[i]; } const t = new THREE.DataTexture(o, MAP.W, MAP.H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }; const t = pack(tup, tlow), T = t.image.data as Uint8Array, k = tcol.getImageData(0, 0, MAP.W, MAP.H).data; for (let i = 0; i < T.length; i += 4) { T[i + 1] = T[i + 3]; T[i + 2] = k[i]; T[i + 3] = 0; }
+  LOTS.forEach((b, i) => {
+    const x = (b.x - MAP.x) * 2, z = (b.z - MAP.z) * 2;
+    for (let v = Math.floor(z - b.d); v < Math.ceil(z + b.d); v++) for (let u = Math.floor(x - b.w); u < Math.ceil(x + b.w); u++) T[(v * MAP.W + u) * 4 + 3] = i + 1;
+  });
+  return { town: pack(col, up), trees: t };
 }
 let town: ReturnType<typeof townMap> | null = null;
 
@@ -101,8 +107,10 @@ vec3 mirror(vec3 w, vec3 r, vec3 n, vec2 o){
   if (cover > .01) { if (hit) for (int i = 0; i < 4; i++) { float m = (was + t) * .5, k; vec3 p = w + r * m; if (solid(p, k) > 0.) t = m; else was = m; }
     vec3 p = w + r * (t + .35); vec4 T = textureLod(uTown, townUv(p.xz), 0.); bool x = abs(houseUp(p.xz - vec2(h.x * 1.6, 0.)) - houseUp(p.xz)) > 1.; float sun = max(0., dot(uSun, x ? vec3(-sign(r.x), 0., 0.) : vec3(0., 0., -sign(r.z))));
     if (tree > .5) { float up = textureLod(uTrees, townUv(p.xz), 0.).r * ${TALL}., l = mn1(vec2(p.x + p.z, p.y) * 2.6) * .6 + mn1(vec2(p.x - p.z, p.y) * 6.) * .4; vec3 lf = leafy(p.xz); if (lf.r > .25) lf = mix(vec3(.08, .135, .03), lf * vec3(1.35, .9, .8), smoothstep(.50, .62, mn1(vec2(p.x + p.z * .7, p.y * 1.3) * 3.4) * .6 + mn1(vec2(p.x - p.z, p.y) * 8.) * .4) * smoothstep(up * .45, up * .75, p.y)); /* (trees in flower are green under their flowers) */ ${rich ? "{ vec4 C = crown(p, w, r, up, gFine * t, lf, sun, sky); c = C.rgb; cover *= C.a; }" : `c = lf * (.18 + .5 * sun * l + .75 * l * smoothstep(up * .6, up, p.y)); ${fine ? `/* (polished paint shows the sky between the leaves) */ { float q = mn1(vec2(p.x * 1.3 + p.z, p.y + p.z * .5) * 6.) * .6 + mn1(vec2(p.x - p.z * .8, p.y * 1.2 - p.x * .4) * 15.) * .4; float f = clamp(1.4 - gFine * t * 9., 0., 1.); c = mix(c, sky, mix(.34, .9 * smoothstep(.52, .70, q), f)); }` : ""}`} }
-    else { c = T.rgb * T.rgb * (.30 + 1.25 * sun); float up = houseUp(p.xz); if (up > 3.5) { float A = x ? p.z : p.x, a = (fract(A / 2.9) - .5) * 2.9, f = mod(p.y - .2, 3.4) - 1.72, e = .02 + min(.35, ${fine ? "gFine * t * 1.4" : ".004 * t"}); vec2 b = vec2(abs(a), abs(f)) - vec2(.52, .84); float d = max(b.x, b.y), pane = smoothstep(e, -e, d), rim = smoothstep(e, -e, d - .13) - pane; /* (windows with a surround, a cross and in some of them the sky) */
-        c = mix(c, vec3(dot(c, vec3(.34))) * 1.3, rim * .8); c = mix(c, mix(vec3(.035, .042, .05) + .14 * sky * step(.55, fract(floor(A / 2.9) * .37 + floor(p.y / 3.4) * .61)), vec3(.11, .09, .07), smoothstep(.035 + e, .035 - e * .5, min(abs(a), abs(f + .25))) * clamp(1.2 - e * 7., 0., 1.)), pane * .9); } ${fine ? " { float a = x ? p.z : p.x, n = mix(mn1(vec2(a * .9, p.y * .7)) * .6 + mn1(vec2(a * 3.1, p.y * 2.3)) * .4, .5, clamp(gFine * t * 2.5 - .4, 0., 1.)); c *= (.78 + .4 * smoothstep(.3, .62, n)) * (p.y < .95 ? .5 : 1.); if (up > 3. && p.y > up - .34) c *= 1.2; if (up > 3. && p.y > up - .6 && p.y < up - .34) c *= .55; } /* (its foot, its cornice, trees' shade on it) */" : ""} } c = mix(past, mix(c, sky, 1. - exp(-t * .004)), cover); }
+    ${car ? `else { c = T.rgb * T.rgb * (.30 + 1.25 * sun); float up = houseUp(p.xz); if (up > 3.5) { float A = x ? p.z : p.x, a = (fract(A / 2.9) - .5) * 2.9, f = mod(p.y - .2, 3.4) - 1.72, e = .02 + min(.35, ${fine ? "gFine * t * 1.4" : ".004 * t"}); vec2 b = vec2(abs(a), abs(f)) - vec2(.52, .84); float d = max(b.x, b.y), pane = smoothstep(e, -e, d), rim = smoothstep(e, -e, d - .13) - pane; /* (windows with a surround, a cross and in some of them the sky) */
+        c = mix(c, vec3(dot(c, vec3(.34))) * 1.3, rim * .8); c = mix(c, mix(vec3(.035, .042, .05) + .14 * sky * step(.55, fract(floor(A / 2.9) * .37 + floor(p.y / 3.4) * .61)), vec3(.11, .09, .07), smoothstep(.035 + e, .035 - e * .5, min(abs(a), abs(f + .25))) * clamp(1.2 - e * 7., 0., 1.)), pane * .9); } ${fine ? " { float a = x ? p.z : p.x, n = mix(mn1(vec2(a * .9, p.y * .7)) * .6 + mn1(vec2(a * 3.1, p.y * 2.3)) * .4, .5, clamp(gFine * t * 2.5 - .4, 0., 1.)); c *= (.78 + .4 * smoothstep(.3, .62, n)) * (p.y < .95 ? .5 : 1.); if (up > 3. && p.y > up - .34) c *= 1.2; if (up > 3. && p.y > up - .6 && p.y < up - .34) c *= .55; } /* (its foot, its cornice, trees' shade on it) */" : ""} }` : `else {
+      int id = int(texelFetch(uTrees, ivec2(townUv(p.xz) * vec2(${MAP.W}., ${MAP.H}.)), 0).a * 255. + .5) - 1;
+      c = (id < 0 ? T.rgb * T.rgb : front(id, w, r, max(houseUp(p.xz), 1.), gFine * t)) * (.29 + 1.08 * sun); }` } c = mix(past, mix(c, sky, 1. - exp(-t * .004)), cover); }
   else if (ground < 70.) { vec3 p = w + r * ground; vec4 T = textureLod(uTown, townUv(p.xz), 0.); c = T.rgb * T.rgb * ${L.field ? "(uField_(p.xz))" : "1.6"}; ${car ? " c *= .3 + .7 * smoothstep(.2, 1.6, ground * length(r.xz));" : ""} }
   float seen = hit ? t : ground; vec3 lit = ${L.field ? "uField_(w.xz + n.xz * 2.5)" : "vec3(.6)"} * .8 + .08;
   c = palms(c, w, r, hit ? t : min(ground, 70.), gFine);
@@ -127,27 +135,29 @@ const CLOUDS = { value: null as THREE.Texture | null };
 /** Window glass. */
 export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Material {
   const pc = L.tier === "pc", m = new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true, shadowSide: THREE.DoubleSide }); town ??= townMap(); CLOUDS.value = clouds;
+  const faces = acrossTheStreet();
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uHurry: HURRY, uPeek: PEEK.map, uBare: PEEK.bare, uPa: PEEK.a, uPb: PEEK.b, uPc: PEEK.c, uTown: { value: town!.town }, uTrees: { value: town!.trees }, uClouds: { value: clouds }, uSun: { value: SUN }, uFolk: FOLK, uCars: CARS, uCarC: CAR_C, uPalms: PALM_P, uPalmK: PALM_K, ...(L.field ? { uField: { value: L.field.map }, uFieldAt: { value: L.field.at } } : {}) });
+    Object.assign(sh.uniforms, faces, { uHurry: HURRY, uPeek: PEEK.map, uPa: PEEK.a, uPb: PEEK.b, uPc: PEEK.c, uTown: { value: town!.town }, uTrees: { value: town!.trees }, uClouds: { value: clouds }, uSun: { value: SUN }, uFolk: FOLK, uCars: CARS, uCarC: CAR_C, uPalms: PALM_P, uPalmK: PALM_K, ...(L.field ? { uField: { value: L.field.map }, uFieldAt: { value: L.field.at } } : {}) });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
       varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof; attribute vec2 roof; attribute float lot; attribute vec4 win, bar; uniform vec4 uPa[${PEEK_N}], uPb[${PEEK_N}];`).replace("#include <project_vertex>", `#include <project_vertex>
       vW = (modelMatrix * vec4(transformed, 1.)).xyz; vN2 = mat3(modelMatrix) * normal; vWin = win; vBar = bar; vRoof = roof;
       vRp = vRd = vec3(0.); vL = 0.; int li = int(lot + .5); if (li > 0) { vec4 A = uPa[li - 1], B = uPb[li - 1]; vec2 q = vW.xz - A.xy, r = A.zw, f = vec2(-r.y, r.x); vec3 e = vW - cameraPosition; vRp = vec3((dot(q, r) - B.z) * B.x, vW.y - .16, dot(q, f) * B.y); vRd = vec3(dot(e.xz, r) * B.x, e.y, dot(e.xz, f) * B.y); vL = B.w > .5 ? lot : -lot; }`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-      uniform mediump sampler2DArray uPeek, uBare; uniform vec4 uPb[${PEEK_N}], uPc[${PEEK_N}]; varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof;
+      uniform mediump sampler2DArray uPeek; uniform vec4 uPb[${PEEK_N}], uPc[${PEEK_N}]; varying vec3 vW, vN2, vRp, vRd; varying float vL; varying vec4 vWin; flat varying vec4 vBar; flat varying vec2 vRoof;
       float gh(float n){ return fract(sin(n * 91.7) * 43758.5453); } float gn(float x){ float i = floor(x), f = fract(x); return mix(gh(i), gh(i + 1.), f * f * (3. - 2. * f)); }
-      ${L.field ? "vec3 uField_(vec2 p); " : ""}float gFine = 0., gHigh = 0., gStep = 0.; vec3 gFrom = vec3(0.); ${PEEK_GLSL} ${mirrorGlsl(pc ? 24 : 12, L)}
+      ${L.field ? "vec3 uField_(vec2 p); " : ""}float gFine = 0., gHigh = 0., gStep = 0.; vec3 gFrom = vec3(0.); ${PEEK_GLSL} ${FRONTS} ${mirrorGlsl(pc ? 24 : 12, L)}
       ${L.field ? FIELD_ : ""}
-      // (how far one sees there: evenly between the points, so that outlines are smooth; nearAt: the nearest of the four points round about, whose outline it is)
-      float farAt(vec2 u, float k){ return textureLod(uPeek, vec3(u, k), 0.).a; } float nearAt(vec2 u, float k){ ivec2 z = textureSize(uPeek, 0).xy - 1, i = ivec2(u * vec2(z + 1) - .5); int l = int(k); return min(min(texelFetch(uPeek, ivec3(clamp(i, ivec2(0), z), l), 0).a, texelFetch(uPeek, ivec3(clamp(i + ivec2(1, 0), ivec2(0), z), l), 0).a), min(texelFetch(uPeek, ivec3(clamp(i + ivec2(0, 1), ivec2(0), z), l), 0).a, texelFetch(uPeek, ivec3(clamp(i + 1, ivec2(0), z), l), 0).a)); }
       // (the room itself; px: how wide a pixel is, as an angle)
-      vec3 look(int i, float px){ vec4 K = uPc[i]; vec3 h = K.xyz; float a = max(2., .44 * h.x), k = uPb[i].w - 1.; vec3 E = vec3(0., 1.65, h.z + a), p = vec3(clamp(vRp.x, .03 - h.x, h.x - .03), clamp(vRp.y, .03, h.y - .03), min(vRp.z, h.z - .02)), d = normalize(p - mix(vRp - vRd, E, ${pc ? ".45" : ".6"}) + vec3(1e-5)) /* (as if seen from halfway to where the picture was taken from: less comes into view that the picture hasn't got) */, T = vec3((sign(d.x) * h.x - p.x) / d.x, ((d.y > 0. ? h.y : 0.) - p.y) / d.y, (sign(d.z) * h.z - p.z) / d.z), q; float to = min(T.x, min(T.y, T.z)), s = to; vec4 A; vec2 uv;
-        bool bare = false; ${pc ? `{ float t = .02, was = 0.; bool behind = false; for (int n = 0; n < 44; n++) { A = peekAt(p + d * t - E, h, a); float free = (farAt(A.xy, k) - A.z) * A.w;
-            if (free > -.012) behind = false; else if (!behind) { float t1 = t; vec4 C = A; for (int j = 0; j < 6; j++) { float m = (was + t1) * .5; vec4 B = peekAt(p + d * m - E, h, a); float g = (farAt(B.xy, k) - B.z) * B.w; if (g < -.012) { t1 = m; C = B; } else was = m; } if ((nearAt(C.xy, k) - C.z) * C.w > -.34) { s = t1; break; } behind = true; } /* (it passes behind something, unless that is as deep as a chair) */
-            was = t; t += clamp(abs(free) * .55, .03 + t * .012, .13 + t * .035); if (t >= to) { t = to; bare = behind; break; } }
-          A = peekAt(p + d * s - E, h, a); if (s == to && farAt(A.xy, k) < .93) bare = true; }` : "A = peekAt(p + d * s - E, h, a);"}
-        uv = clamp(A.xy, .006, .994); q = p + d * s - E; float l = length(q), lod = log2(max(1., px * (distance(vW, cameraPosition) + s) / l * a / h.x * .5 * float(textureSize(uPeek, 0).x))); vec3 c = textureLod(uPeek, vec3(uv, k), lod).rgb; ${pc ? "if (bare) c = textureLod(uBare, vec3(uv, k), 0.).rgb;" : ""} float deep = h.z - (p + d * s).z;
-        return c * c * mix(.29, .13, smoothstep(1.2, 8., deep)); }
+      vec3 look(int i, float px){ vec4 K = uPc[i]; vec3 h = K.xyz; float a = max(2., .44 * h.x), k = uPb[i].w - 1.; vec3 E = vec3(0., 1.65, h.z + a), p = vec3(clamp(vRp.x, .03 - h.x, h.x - .03), clamp(vRp.y, .03, h.y - .03), min(vRp.z, h.z - .02)), d = normalize(p - mix(vRp - vRd, E, ${pc ? ".67" : ".71"}) + vec3(1e-5)) /* (as if seen from partway to where the picture was taken from: less comes into view that the picture hasn't got) */, T = vec3((sign(d.x) * h.x - p.x) / d.x, ((d.y > 0. ? h.y : 0.) - p.y) / d.y, (sign(d.z) * h.z - p.z) / d.z); float s = min(T.x, min(T.y, T.z));
+        vec3 q = p + d * s - E; vec2 uv = peekAt(q, h, a).xy;
+        ${pc ? `// Slide nearer things a little against the wall. Soften the depth over the distance of the slide
+        // or a chair seen from the side can tear a hole in the picture. Keep the colour sharp.
+        vec2 shift = peekAt(p - E, h, a).xy - uv, size = vec2(textureSize(uPeek, 0).xy);
+        shift /= 1. + length(shift * vec2(1., .375)) * 90.;
+        float z = textureLod(uPeek, vec3(uv, k), log2(1. + 1.65 * length(shift * size))).a;
+        uv += shift * (1. - z) * a / mix(a, -q.z, z);` : ""}
+        uv = clamp(uv, .006, .994); float l = length(q), lod = log2(max(1., px * (distance(vW, cameraPosition) + s) / l * a / h.x * .5 * float(textureSize(uPeek, 0).x))); vec3 c = textureLod(uPeek, vec3(uv, k), lod).rgb; float deep = h.z - (p + d * s).z;
+        return c * c * mix(.31, .155, smoothstep(1.2, 8., deep)); }
       // (cloth in folds: how bright a fold is at x, seen from its side by turn)
       float fold(float x, float n, float turn){ float a = x * n + 1.7 * gn(x * 2.3 + n), s = sin(a * 6.2832); return .74 + .2 * s + .16 * turn * cos(a * 6.2832); }
       vec3 cloth(float n){ n = gh(n + 2.3) * 8.; return n < 2.6 ? vec3(.56, .52, .44) : n < 3.8 ? vec3(.52, .40, .24) : n < 4.8 ? vec3(.16, .30, .30) : n < 5.6 ? vec3(.44, .16, .10) : n < 6.6 ? vec3(.30, .34, .22) : vec3(.42, .47, .50); }
@@ -182,12 +192,12 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
         return c; }`)
       .replace("#include <map_fragment>", fineGlsl(L.tier)).replace("#include <opaque_fragment>", `{
         gStep = fwidth(vW.y); vec3 e = normalize(vW - cameraPosition), n = normalize(vN2); float px = length(fwidth(e)) * .75; vec3 tx = abs(n.y) > .9 ? vec3(1., 0., 0.) : normalize(cross(vec3(0., 1., 0.), n)), v = vec3(dot(e, tx), e.y, max(-dot(e, n), .02)), c = vec3(.012, .015, .016);
-        float cs = clamp(-dot(e, n), 0., 1.), F = .087 + .913 * pow(1. - cs, 5.) + .13 * pow(1. - cs, 2.); int li = int(abs(vL) + .5) - 1; bool ground = li >= 0 && vRp.y < uPc[li].y - .2 && uPc[li].y > .1 || li >= 0 && vL < 0. && vW.y < 3.7; vec4 W = vWin; vec2 cell = floor(vec2(W.x / W.z * max(vBar.y, 1.), W.y / max(vBar.z, .3)) * .9999); float shop = mod(vBar.w, 2.);
+        float cs = clamp(-dot(e, n), 0., 1.), F = .087 + .913 * pow(1. - cs, 5.) + .09 * pow(1. - cs, 2.); int li = int(abs(vL) + .5) - 1; bool ground = li >= 0 && vRp.y < uPc[li].y - .2 && uPc[li].y > .1 || li >= 0 && vL < 0. && vW.y < 3.7; vec4 W = vWin; vec2 cell = floor(vec2(W.x / W.z * max(vBar.y, 1.), W.y / max(vBar.z, .3)) * .9999); float shop = mod(vBar.w, 2.);
         // (upstairs, glass from one end of the front to the other: a row of offices, each with its own blind, lamps or curtain)
         bool office = W.z > 15. && vW.y - W.y > 3.; vec4 O = W; float oid = vBar.x; if (office) { float n = max(1., floor(vBar.y / 3. + .5)), w = W.z / n, k = clamp(floor(W.x / w), 0., n - 1.); O.x = W.x - k * w; O.z = w; oid = fract(oid + k * .377); shop = .3; }
         if (vColor.r > .5) { float on = vL > .5 && ground ? uPc[li].w : 0.; if (on < 1.) c = home(O, v, oid, ground || shop > .5 ? 1. : office ? .3 : 0., office ? .3 : smoothstep(4., 5., vW.y - W.y)); if (on > 0.) c = mix(c, look(li, px), on); c *= vec3(.69, .62, .52);
           // (dust and wiped marks, low down and in the corners, in the light of the day)
-          float d = gn(W.x * 3.1 + vBar.x * 9.) * gn(W.y * 2.3 + W.x * .7 + 4.), low = smoothstep(.5, .0, W.y); c += vec3(.55, .56, .55) * (.012 + .02 * d + .03 * low * d); }
+          float d = gn(W.x * 3.1 + vBar.x * 9.) * gn(W.y * 2.3 + W.x * .7 + 4.), low = smoothstep(.5, .0, W.y); c += vec3(.55, .56, .55) * (.006 + .018 * d + .04 * low * d); }
         else F *= 1.3;
         // the mirror: each pane sits a little differently in its frame, and old glass is not quite flat
         float s = vBar.x * 50. + cell.x * 3.1 + cell.y * 7.7; vec3 m = normalize(n + tx * ((gh(s) - .5) * .022 + .004 * sin(W.y * 2.1 + s)) + vec3(0., 1., 0.) * ((gh(s + 5.) - .5) * .016 + .003 * sin(W.x * 2.6 + s)));
@@ -201,6 +211,6 @@ export function glassMaterial(L: Look, clouds: THREE.Texture | null): THREE.Mate
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => "real:glass8" + L.tier + !!L.field; m.name = "real-glass";
+  m.customProgramCacheKey = () => "real:glass9" + L.tier + !!L.field; m.name = "real-glass";
   return m;
 }

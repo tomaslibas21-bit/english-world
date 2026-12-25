@@ -34,6 +34,10 @@ export class Traffic {
       // (across Main Street they wait until nobody comes along it)
       if (l > 1 && Math.abs(q.x + 70.5) < 3 && (q.z + 8) * uz < -6.5 && (q.z + 8) * uz > -10.5 && this.at.some((o, j) => DRIVERS[j][2] < 2 && Math.abs(o.z + 8) < 4 && Math.abs(o.x + 70) < 24)) want = 0;
       if (l < 2) for (const t of [12, 46]) if (Math.abs(q.x - t) < 6) want = Math.min(want, 2.4); if (q.x > 102 && q.x < 134) want = Math.min(want, 5.4); this.v[i] += Math.max(-7 * dt, Math.min(2.1 * dt, want - this.v[i])); this.s[i] += this.v[i] * dt; if (this.s[i] > len) { this.s[i] = 0; this.wait[i] = 2 + this.r() * 14; }
-      const a = this.on(l, this.s[i]), b = this.on(l, this.s[i] + 2.6); q.x = a[0]; q.z = a[1]; const slower = this.v[i] < q.v - 0.02 || (want < 0.1 && this.v[i] < 0.3); q.v = this.v[i]; const rot = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); q.rot = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) > 0.1 ? rot : a[2]; this.cars.set(this.first + i, q.x, q.z, q.rot, q.x > 182 || q.x < (q.z < 60 ? -146 : -190) ? rise(q.x, q.z) + 0.008 : undefined); }
+      const a = this.on(l, this.s[i]), b = this.on(l, this.s[i] + 2.6); q.x = a[0]; q.z = a[1]; const last = q.rot, slower = this.v[i] < q.v - 0.02 || (want < 0.1 && this.v[i] < 0.3); q.v = this.v[i]; const rot = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); q.rot = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) > 0.1 ? rot : a[2]; this.cars.set(this.first + i, q.x, q.z, q.rot, q.x > 182 || q.x < (q.z < 60 ? -146 : -190) ? rise(q.x, q.z) + 0.008 : undefined);
+      const yaw = dt > 0 ? Math.atan2(Math.sin(q.rot - last), Math.cos(q.rot - last)) / dt : 0;
+      const steer = Math.max(-1, Math.min(1, Math.atan2(2.6 * yaw, Math.max(2, q.v)) / 0.56));
+      this.cars.drive(this.first + i, dt, { v: q.v, steer, brake: slower, blink: Math.abs(steer) > 0.42 ? (steer > 0 ? 1 : -1) : 0 });
+    }
   }
 }

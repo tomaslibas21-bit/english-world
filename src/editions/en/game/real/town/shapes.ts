@@ -12,7 +12,7 @@ import { RIPPLES, written, type Written } from "@/game/real/town/lists";
 import { dressWindows } from "@/game/real/town/panes";
 import { POINTS, ripples } from "@/game/real/town/ripples";
 
-/** One mesh to be: a material, a part of town, a square of `CELL` metres. */
+/** One mesh to be: a material, see part of town, a square of `CELL` metres. */
 export interface Lump { z: Zone; name: string; /** its material's name */ mat: string; /** name, numbers, how many a point, 0 to 1, half as long (16 bits) */ at: [string, THREE.TypedArray, number, boolean, boolean][]; x: THREE.TypedArray; lists?: [number, number][]; range: [number, number]; /** how large it is: middle and radius */ ball: [number, number, number, number]; cast: boolean; fine: boolean; sq: Squares | null }
 export interface Town { lumps: Lump[]; /** what the camera must not go through */ sight: Sight; /** where things stand on the ground, eight numbers each (touch.ts) */ stands: Float64Array; /** what the houses have written down for others */ lists: Written; stat: Record<string, unknown>; /** the pieces themselves, for the tools that work out the light (only on the page) */ kits?: Kits }
 const CELL = 48;
@@ -24,7 +24,7 @@ export function townShapes(tier: Tier, thrift: boolean): Town {
   // Use the smaller squares along Main Street on both tiers. Omit pieces hidden by a house even on a long view.
   ZONES.forEach((z, i) => {
     const main = z==="west" || z==="centre";
-    const q = K[z].build(mat, 2048, CELL, phone, false, thrift || main, phone || main);
+    const q = K[z].build(mat, 2048, CELL, phone, false, thrift, true);
     stat[z] = [K[z].pieces.length, +packed[i].scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; for (const o of q.children.flatMap((o) => (phone && o.userData.fine && !o.userData.squares && (o as THREE.Mesh).geometry.index!.count > 21000 ? cells(o as THREE.Mesh, 22) : [o]))) { of.set(o, z); g.add(o); } if (thrift) K[z].pieces = []; /* (room for the next part) */ });
   dressWindows(g, view); RIPPLES.d = ripples(POINTS[tier]);
   for (const o of g.children as THREE.Mesh[]) { const G = o.geometry; if (thrift) short(G); if (!G.boundingSphere) G.computeBoundingSphere(); const b = G.boundingSphere!, c = b.center; lumps.push({ z: of.get(o)!, name: o.name, mat: (o.material as THREE.Material).name, at: Object.entries(G.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized, !!(a as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute]), x: G.index!.array, lists: G.userData.lists, range: [G.drawRange.start, G.drawRange.count], ball: [c.x, c.y, c.z, b.radius], cast: o.castShadow, fine: !!o.userData.fine, sq: squaresOf(o) }); }
