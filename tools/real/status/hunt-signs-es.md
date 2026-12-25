@@ -49,6 +49,7 @@ Base `b36f432e5`. I followed the hunt's branch and push rules over the older sha
 - **Tortilla shop.** The street ad omitted La from the calendar sponsor. Rechecked Tortillería La Lupita in `town/patina.ts` alongside the calendar in `rooms/trattoria.ts`.
 - **Overlapping shop names.** On the tourist office wall the first line of La Cocina de Lucía obscured the end of Café La Ceiba, and Estética obscured the end of Boutique. This passed the edge test. `rooms/prints.ts` keeps articles and prepositions with their nouns and limits each line to the lot width. Checked the 1221 px wall map and 942 px police plan again. The separate businesses now read distinctly. At 168 px the folded handout is still miniature.
 - **Sentence starts.** The plaza notice followed a question with lowercase “llame”. Other independent questions and exclamations began with a lowercase letter too. Corrected nine starts in `town/{centre,patina,props,south}.ts` and `rooms/{linea,police,rental}.ts`. Compared the nine changed inventory rows including ¿Vio algo? / Llame al 911, ¡Ya viene!, ¿El muelle? and ¿Dónde? in both font runs.
+- **Hotel keys.** Fernanda's default and upgrade rooms (412 and 518 in s68:492–495,866,903) were both absent from the rack of 101–110, 201–210 and 301–310. The two other offers are 207 and 305 (s68:151). `rooms/hotel.ts:112` now labels the same thirty slots in banks of five. Matched each of the four rendered numbers to a brass hook and ring in `rooms/stay.ts:99–100`. The inventory test now checks all four labels. PB and 3 indicate where the two lifts are.
 
 ## Inventory of the painted words
 
@@ -496,7 +497,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | the-pier | rooms/details.ts:41 | EXTINTOR |
 | the-pier | rooms/pier.ts:55 | PESCA / DEL DÍA / Pescado a la talla / Ceviche de pescado / Camarones al mojo / Tacos de pescado |
 | hotel | rooms/office.ts:35 | HOTEL MAR AZUL • RECEPCIÓN |
-| hotel | rooms/stay.ts:99 | 301 • 302 • 303 • 304 • 305 • 306 • 307 • 308 • 309 • 310 • 201 • 202 • 203 • 204 • 205 • 206 • 207 • 208 • 209 • 210 • 101 • 102 • 103 • 104 • 105 • 106 • 107 • 108 • 109 • 110 |
+| hotel | rooms/stay.ts:99 | 410 • 411 • 412 • 413 • 414 • 516 • 517 • 518 • 519 • 520 • 204 • 205 • 206 • 207 • 208 • 302 • 303 • 304 • 305 • 306 • 101 • 102 • 103 • 104 • 105 • 106 • 107 • 108 • 109 • 110 |
 | hotel | rooms/hotel.ts:124 | Hoja de registro • Hotel Mar Azul |
 | hotel | rooms/hotel.ts:131 | PB • 3 |
 | hotel | rooms/office.ts:38 | Elevadores • Agua fresca de bienvenida • Alberca • Terraza |

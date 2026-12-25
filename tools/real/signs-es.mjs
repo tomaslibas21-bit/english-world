@@ -175,6 +175,9 @@ if (process.argv.length === 2) {
   for (const room of Object.keys(plans)) {
     if (!rows.some(r => r.place === room)) throw Error("No lettering for " + room);
   }
+  for (const room of ["207", "305", "412", "518"]) {
+    if (!rows.some(r => r.place === "hotel" && r.words?.includes(room))) throw Error("Missing Hotel Mar Azul key label: " + room);
+  }
   for (const sample of ["10 m", "37 km/h"]) {
     if (!rows.some(r => r.place === "arcade road" && r.words?.includes(sample))) throw Error("Check arcade units: " + sample);
   }
