@@ -5733,7 +5733,7 @@ export class Game implements GameApi {
   }
   private saveT = 5;
 
-  private savePlace() {
+  savePlace() {
     if (!this.initialDrawn || this.enteringFirstExterior || !this.player || !this.zone || this.karaoke?.performing) return;
     const safe = this.readingSeat?.standingPoint ?? (this.zone.id === "town" ? this.rides.water?.safeSave() : undefined);
     const p = safe ?? this.benchReturn ?? this.player.root.position;

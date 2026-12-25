@@ -76,3 +76,18 @@ Fresh local Chromium, 430×932 at 3× or 1440×810 at 1×. Woman, 3D town, allow
 ### Title repair
 
 src/ui/Title.tsx now omits only the slide nodes when dressTitle has actually put the film background on the page. I measured img elements and resource entries for title/ or scenes-es/ on all six fresh pages, even forcing ?style=cinematic on the two ordinary builds. Before, es had 1 and en 6. With this fix both had 0, with both conversation bubbles intact. The switch-off builds still had 1 and 6 respectively. This saves 141746 bytes in Puerto Colibrí and 295916 in Maple Harbor before pressing Go.
+
+### Switching style at the passport desk
+
+- In a live s65a-passport visit, with one s72-cafe completion already saved, I held the normal five-second save timer at 5, moved x from −14 to −13.75 and clicked the actual Cinematic setting. The original build reloaded with x = −14. Changing back to Blocks in the same gap lost the last move as well. src/ui/Panels.tsx now calls the existing safe place save through Game.ts and gameRef.ts immediately before it changes the setting. The entry is optional for Light mode.
+- Repeated on both built games. First reload saved and restored −13.75, then switching back saved −13.50 and restored −13.505, within the game's two-decimal precision. Both saves still had airport, z = −7.4, heading 3.14, one café completion in two visits, one open passport visit, and the new text size 1.3. The settings buttons selected the intended renderer after Continue.
+- The active spoken turn itself is lost. After Continue both conv.active and session.active are false. The saved progress contains visits and results, with no resumable copy of a live conversation. I did not synthesize a reply, count a new visit automatically, or change the lesson engine.
+
+### Paired runs against the parent of the look
+
+Both old_look.mjs comparisons passed with exactly equal arrays for all ten views and all 180 updates. English before the look and after the pruning matches the English column above. Spanish before and after has the following calls / triangles, in the same camera order.
+
+    188/343848 101/177443 89/193863 85/196824 92/227492
+    173/288225 91/227101 89/235465 142/232643 115/250359
+
+The Spanish step hash was 3e1e3a04089992aba74f935e6f716447c77d2100ffdd0e577ad2e3a0313ae39f both times. Neither pair requested a real/ URL even with ?style=cinematic. Between main and the parent alone there are 296 changed files in src/game, +31617 / −19809. The main rendering difference predates Cinematic.

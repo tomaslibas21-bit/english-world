@@ -562,7 +562,14 @@ function Settings({ close }: { close: () => void }) {
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>{L("Pasaulio stilius")}</b><span>{L("Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.")}</span></div>
           <div className="seg">{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
-            <button key={v} className={s.worldStyle === v ? "on" : ""} onClick={() => { const u = new URL(location.href), forced = u.searchParams.has("style"); if (s.worldStyle === v && !forced) return; set({ worldStyle: v }); u.searchParams.delete("style"); setTimeout(() => forced ? location.replace(u.href) : location.reload(), 200); }}>{n}</button>
+            <button key={v} className={s.worldStyle === v ? "on" : ""} onClick={() => {
+              const u = new URL(location.href), forced = u.searchParams.has("style");
+              if (s.worldStyle === v && !forced) return;
+              game?.savePlace?.();
+              set({ worldStyle: v });
+              u.searchParams.delete("style");
+              setTimeout(() => forced ? location.replace(u.href) : location.reload(), 200);
+            }}>{n}</button>
           ))}</div>
         </div>}
         {s.play !== "light" && <div className="set-row">
