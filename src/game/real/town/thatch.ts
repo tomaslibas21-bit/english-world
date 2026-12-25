@@ -11,7 +11,13 @@ export function slope(k: Kit, p: V3, q: V3, u: V3, v: V3, m: number, r: () => nu
   for (let j = 0; j < m; j++) {
     const t0 = j / m, t1 = Math.min(1, (j + 1.3) / m), wide = w * (1 - t0) + Math.hypot(v[0] - u[0], v[2] - u[2]) * t0, n = Math.max(4, Math.round(wide / step)), low: V3[] = [], lip: V3[] = [], mid: V3[] = [], top: V3[] = [], sh: number[] = []; let g = r();
     for (let i = 0; i <= n; i++) { const s = i / n; g = g * 0.55 + r() * 0.45; const jag = ((i % 3 === 0 ? 0.35 : 0) + r() * 0.65) * (o.old ? 0.05 : 0.15) / rise, a = S(s, Math.max(-0.02, t0 - jag * (i === 0 || i === n ? 0.3 : 1))), b = S(s, (t0 + t1) / 2), c = S(s, t1), up = o.old ? 0.01 + g * 0.028 : 0.045 + g * 0.05; low.push([a[0], a[1] + th * (o.old ? 0.55 : 0.78) + up * 0.2, a[2]]); lip.push([a[0], a[1] + th + up, a[2]]); mid.push([b[0], b[1] + th + 0.035 + g * 0.03, b[2]]); top.push([c[0], c[1] + th - 0.035, c[2]]); sh.push(0.78 + g * 0.34 + (r() - 0.5) * 0.12); }
-    const age = 0.98 - 0.14 * (j / m) + (r() - 0.5) * 0.08, tint = mul(o.tint ?? [1, 0.97, 0.92], age); k.grid("thatch", [low, lip], { tint: mul(tint, o.old ? 0.8 : 0.86), lm: (o.lm ?? 4) * 0.5, noCast: true, shade: sh }); k.grid("thatch", [lip, mid, top], { tint, lm: o.lm ?? 4, off: [r() * 3, r() * 2], shade: sh }); hosts.push([k.pieces[k.pieces.length - 1], t0, t1]);
+    const age = 0.98 - 0.14 * (j / m) + (r() - 0.5) * 0.08, tint = mul(o.tint ?? [1, 0.97, 0.92], age); k.grid("thatch", [low, lip], { tint: mul(tint, o.old ? 0.8 : 0.86), lm: (o.lm ?? 4) * 0.5, noCast: true, shade: sh }); // Keep the straw a fixed width in metres as a course narrows up the hip.
+    const off = r()*3, base = r()*2, uvs: number[] = [];
+    for(const [b,row] of [lip,mid,top].entries()) {
+      const W = Math.hypot(row[n][0]-row[0][0], row[n][2]-row[0][2]);
+      for(let i=0;i<=n;i++) uvs.push(off+(i/n-.5)*W*.91, base+b*(t1-t0)*rise*.46);
+    }
+    k.grid("thatch", [lip, mid, top], { tint, lm: o.lm ?? 4, uvs, shade: sh }); hosts.push([k.pieces[k.pieces.length - 1], t0, t1]);
     k.with({ gone: !!o.old }, () => { /* (an old roof has single leaves instead: `strew`; these only keep their place in the light map) */ straws(k, wide, (s, l) => { const a = S(s, t0 - (l * 0.8) / rise); return [a[0], a[1] + th + 0.07 - l * 0.32, a[2]]; }, r, 0.05, tint);
     if (o.old) for (const f of [0.25, 0.5, 0.75]) { const t = t0 + ((t1 - t0) / 1.3) * f; straws(k, wide, (s, l) => { const a = S(s, t - (l * 0.8) / rise); return [a[0], a[1] + th + 0.055 + 0.03 * Math.sin(s * w * 2.3 + j * 2.1 + f * 9) - l * 0.12, a[2]]; }, r, 0.045, mul(tint, 0.78 + r() * 0.4), 0.2); } });
   }
@@ -62,9 +68,13 @@ function locks(k: Kit, w: number, at: (s: number, l: number) => V3, r: () => num
 }
 /** The loose leaves that hang from an eave: uneven, seen from both sides. */
 export function fringe(k: Kit, p: V3, q: V3, r: () => number, l = 0.24, th = 0.26, c: RGB = [1, 1, 1]) {
-  const w = Math.hypot(q[0] - p[0], q[2] - p[2]), n = Math.max(6, Math.round(w / 0.085)), a: V3[] = [], b: V3[] = [], sh: number[] = [], N: P2 = [-(q[2] - p[2]) / w, (q[0] - p[0]) / w]; let g = r();
-  for (let i = 0; i <= n; i++) { const s = mix(p, q, i / n); g = g * 0.7 + r() * 0.3; const h = l * (0.5 + g * 0.7) * (i % 2 ? 1 : 0.55 + r() * 0.3), o = 0.02 + r() * 0.03; a.push([s[0] - N[0] * o * -1, s[1] + th * 0.5 - h, s[2] - N[1] * o * -1]); b.push([s[0], s[1] + th * 0.9, s[2]]); sh.push(0.75 + r() * 0.4); }
+  const w = Math.hypot(q[0] - p[0], q[2] - p[2]), n = Math.max(6, Math.round(w / .037)), a: V3[] = [], b: V3[] = [], sh: number[] = [], N: P2 = [-(q[2] - p[2]) / w, (q[0] - p[0]) / w]; let g = r();
+  for (let i = 0; i <= n; i++) { const s = mix(p, q, i / n); g = g * 0.7 + r() * 0.3; const h = l * (0.5 + g * 0.7) * (.81 + r() * .28), o = 0.02 + r() * 0.03; a.push([s[0] - N[0] * o * -1, s[1] + th * 0.5 - h, s[2] - N[1] * o * -1]); b.push([s[0], s[1] + th * 0.9, s[2]]); sh.push(0.75 + r() * 0.4); }
   k.grid("thatch", [a, b], { tint: [0.95 * c[0], 0.9 * c[1], 0.82 * c[2]], lm: 3, noCast: true, shade: sh }); k.grid("thatch", [a, b], { tint: [0.66 * c[0], 0.6 * c[1], 0.5 * c[2]], lm: 1.5, noCast: true, flip: true, shade: sh });
+  locks(k,w,(t,d) => {
+    const s = mix(p,q,t), out = .044+d*.24;
+    return [s[0]+N[0]*out,s[1]+th*.82-d,s[2]+N[1]*out];
+  },r,{step:.016,half:.005,long:l*1.59,tint:mul(c,.88)});
   for (const [o, y] of [[0.03, 0.8], [0.012, 0.45]]) straws(k, w, (t, d) => { const s = mix(p, q, t); return [s[0] + N[0] * (o + d * 0.12), s[1] + th * y - d, s[2] + N[1] * (o + d * 0.12)]; }, r, 0.032, [0.97 * c[0], 0.93 * c[1], 0.87 * c[2]], l * 1.3);
 }
 /** An old roof's edge: a thick uneven brush of short straws, dark within, trimmed long ago and grown shaggy since. */

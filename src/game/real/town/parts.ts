@@ -4,11 +4,11 @@ import { BLOWS } from "../wind";
 import { COLORS as C, cornice, facade, hex, moulding, mul, type Hole } from "../street";
 import type { Lot } from "./plan";
 import { acUnit, pickAt, rainPipe } from "./fittings";
-import { wall as yearsOn } from "./patina";
+import { ground, wall as yearsOn } from "./patina";
 import { AIRS, FLAGS, SIGNS, STRINGS } from "./lists";
 export { AIRS, FLAGS, SIGNS, STRINGS } from "./lists"; // (what the houses write down for others)
 
-export interface Sign { p: V3; rot: number; w: number; h: number; text: string; sub?: string; bg: string; fg: string; edge: string; font?: "sans" | "script" | "serif"; art?: "flower" | "cross" | "none" | "mask" | "canoe"; /** printed on cloth that hangs in folds: how deep they are (m) */ soft?: number }
+export interface Sign { p: V3; rot: number; w: number; h: number; text: string; sub?: string; bg: string; fg: string; edge: string; font?: "sans" | "script" | "serif"; art?: "flower" | "cross" | "none" | "mask" | "canoe" | "clock"; /** printed on cloth that hangs in folds: how deep they are (m) */ soft?: number }
 /** How far cloth that hangs between two rods stands out at u (0 to 1 across) and v (0 to 1 up). */
 export const foldAt = (u: number, v: number, a: number) => a * (Math.sin(u * 9.4 + v * 1.3) * 0.62 + Math.sin(u * 17 + 2 - v * 2.1) * 0.3) * (0.45 + 0.55 * Math.sin(v * Math.PI));
 /** A painted board on a wall: its frame is built, its face is drawn with all the others on one sheet (signs.ts). */
@@ -43,6 +43,15 @@ export const leeOf = (k: Kit): V3 => { const t = k.place([0, 0, 0]).rot, C2 = Ma
 /** A striped awning of cloth with a scalloped edge, on thin iron arms. */
 export function awning(k: Kit, x0: number, x1: number, y: number, out: number, drop: number, a: string, b = "#f6f0e2") {
   const n = Math.max(3, Math.round((x1 - x0) / 0.34)), w = (x1 - x0) / n, A = hex(a), B = hex(b), seed = beatOf(k, x0, out), roof = { amp: 0.055, how: "belly", dir: [0, 1, 0], seed } as const; for (let i = 0; i < n; i++) { const p = x0 + i * w, q = p + w, t = i % 2 ? B : A, sag = (f: number) => y - drop * f - 0.05 * Math.sin(f * Math.PI), row = (f: number): V3[] => [[p, sag(f), 0.03 + (out - 0.03) * f], [q, sag(f), 0.03 + (out - 0.03) * f]], rows = [1, 0.66, 0.33, 0].map(row); k.grid("cloth", rows, { tint: t, lm: 5, sway: { ...roof, dir: [0, 1, 0] } }); k.grid("cloth", [...rows].reverse().map((r) => r.map(([X, Y, Z]): V3 => [X, Y - 0.012, Z])), { tint: mul(t, 1.0), lm: 4, noCast: true, sway: { ...roof, dir: [0, 1, 0] } }); const e = y - drop; for (const s of [1, -1]) k.grid("cloth", [[0, 1, 2, 3, 4].map((g): V3 => [p + (w * g) / 4, e - 0.12 - 0.085 * Math.sin((g / 4) * Math.PI), out]), [0, 1, 2, 3, 4].map((g): V3 => [p + (w * g) / 4, e, out])], { tint: mul(t, s > 0 ? 1.0 : 0.9), lm: 3, flip: s < 0, noCast: true, sway: { amp: 0.09, seed } }); }
+  // The sewn return on the two open ends. The narrow roll at the front
+  // holds the scallops against the wind.
+  for (const x of [x0,x1]) {
+    const lip = [0,.33,.66,1].map((t): V3 => [x,y-drop*t-.05*Math.sin(t*Math.PI),.03+(out-.03)*t]);
+    const below = lip.map(([X,Y,Z]):V3 => [X,Y-.048,Z]);
+    k.grid("cloth",[below,lip],{tint:mul(A,.82),lm:2,flip:x===x0});
+    k.tube("cloth",below,.012,4,{tint:mul(A,.65),lm:1});
+  }
+  k.tube("cloth",[[x0,y-drop-.017,out-.009],[x1,y-drop-.017,out-.009]],.022,6,{tint:mul(A,.69),lm:1});
   // (its arms: on a plate with a joint at the wall, up to the bar that holds the cloth's front edge)
   for (const [x, q] of [[x0, 1], [x1, -1]]) { const X = x + q * 0.03; k.tube("steel", [[X, y - drop - 0.55, 0.045], [X, y - drop - 0.03, out - 0.03]], 0.012, 5, { tint: C.iron, lm: 2, fine: true }); k.box("steel", X, y - drop - 0.64, 0.008, 0.075, 0.18, 0.014, { tint: C.iron, lm: 1, fine: true, skip: "n" }); k.box("steel", X, y - drop - 0.575, 0.035, 0.03, 0.05, 0.05, { tint: C.iron, lm: 0.6, fine: true, skip: "n" }); } k.tube("steel", [[x0, y - drop - 0.02, out - 0.03], [x1, y - drop - 0.02, out - 0.03]], 0.011, 5, { tint: C.iron, lm: 1, fine: true });
 }
@@ -56,6 +65,7 @@ export const cooler = (k: Kit, x: number, y: number) => acUnit(k, x, y); // (thr
 export const pipe = (k: Kit, x: number, h: number, c?: RGB) => rainPipe(k, x, h, c);
 /** An iron bench with wooden planks; looks to +z. */
 export function bench(k: Kit, x: number, z: number, rot: number, y = 0.152, iron: RGB = hex("#14583f")) {
+  ground(k, "path", x, z, 2.04, .86, { y:y+.004, rot, tint:[.64,.6,.54], k:.61, seed:Math.floor(x*27+z) });
   const plank = (i: number) => mul(hex("#8f5a30"), 0.74 + ((Math.abs(Math.round(x * 3 + z * 5)) * 3 + i * 5) % 9) * 0.052); // (each plank bleached and oiled in its own way)
   k.at(x, y, z, rot, () => { for (let i = 0; i < 5; i++) k.box("wood", 0, 0.42 + (i === 0 || i === 4 ? 0.004 : 0), -0.19 + i * 0.105, 1.7, 0.035, 0.088, { tint: plank(i), lm: 8, bevel: 0.009, skip: "", off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 4; i++) k.at(0, 0.56 + i * 0.115, -0.25 - i * 0.032, 0, () => k.box("wood", 0, 0, 0, 1.7, 0.088, 0.032, { tint: plank(i + 5), lm: 7, bevel: 0.009, skip: "", off: [i * 0.4, i * 0.21] })); for (const s of [-0.72, 0.72]) k.with({ tint: iron, lm: 3 }, () => { k.tube("steel", [[s, 0, 0.24], [s, 0.4, 0.2], [s, 0.42, -0.2], [s, 0.98, -0.38]], 0.026, 6); k.tube("steel", [[s, 0, -0.3], [s, 0.4, -0.2]], 0.024, 6); k.tube("steel", [[s, 0.42, 0.22], [s, 0.64, 0.24], [s, 0.66, 0], [s, 0.64, -0.27]], 0.018, 6); for (const v of [0.24, -0.3]) k.lathe("steel", s, 0, v, [[0.04, 0], [0.04, 0.012], [0.026, 0.02]], 7, { fine: true, noCast: true, lm: 0.4 }); for (let i = 0; i < 4; i++) k.lathe("steel", s, 0.455 + (i === 0 ? 0.004 : 0), -0.19 + i * 0.105, [[0.011, 0], [0.008, 0.005], [0, 0.006]], 6, { fine: true, noCast: true, lm: 0.2, tint: [0.2, 0.19, 0.17] }); }); });
 }

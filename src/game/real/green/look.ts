@@ -55,7 +55,9 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
         float ao = .20 + .80 * vLeaf.a * (.42 + .58 * rl.z), calm = smoothstep(28., 60., vd); /* (far leaves share their crown's light: single ones flashing by turns are what glitters) */
         #if NUM_DIR_LIGHTS > 0
         { float cs = dot(nonPerturbedNormal, directLight.direction), sd = mix(dot(leafN, directLight.direction), cs * .75, ${o.flat ? "0." : "plain ? 0. : mix(mix(.38, .62, melt), .9, calm)"}), same = plain || ${o.flat ? "true" : "false"} ? 1. : smoothstep(-.1, .12, sd), gr = smoothstep(.9, 1.25, diffuseColor.g / max(diffuseColor.r, .001)); float deep = ${o.flat ? "1." : "plain ? 1. : mix(.42, 1.10, smoothstep(.08, .5, vLeaf.a * (.25 + .75 * rl.z)))"}; /* (leaves shade the leaves behind them) */ reflectedLight.directDiffuse *= mix(.18, 1.12, same) * deep; reflectedLight.directSpecular *= same * (.4 + .6 * ao) * (1. - .75 * calm);
-          reflectedLight.directDiffuse += directLight.color * (1. - same) * (.72 + .78 * abs(sd)) * (1. - .34 * palm_) * deep * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * rl.w * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud; }
+          // Light passes through the thin green margin of a leaf.
+          float edge = (1. - smoothstep(.44,.96,tx.a)) * gr * (1. - calm);
+          reflectedLight.directDiffuse += directLight.color * (1. - same) * (.72 + .78 * abs(sd) + 1.65 * edge) * (1. - .34 * palm_) * deep * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * rl.w * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud; }
         #endif`)
       // (inside a crown it is dim and green)
       .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= vec3(1.04, 1., .6); /* (among leaves the light is yellow-green, not the sky's blue) */ radiance *= ao * (1. - .65 * palm_);`);

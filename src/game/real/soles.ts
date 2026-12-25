@@ -33,7 +33,7 @@ export class Soles {
   readonly mesh: THREE.InstancedMesh; private n = 0;
   /** `max` people; `dark`: how dark right under a shoe */
   constructor(private max: number, dark: number, order: number) {
-    const m = new THREE.MeshBasicMaterial({ map: (shape ??= print()), color: "#000000", toneMapped: false, opacity: dark, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); m.name = "real-soles"; this.max = max * 2;
+    const m = new THREE.MeshBasicMaterial({ map: (shape ??= print()), color: "#000000", toneMapped: false, opacity: Math.min(.95, dark * 1.16), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); m.name = "real-soles"; this.max = max * 2;
     // (how "high" a patch is says how strong it is, as in person.ts contactMaterial)
     m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vStrong;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvStrong = 1.;\n#ifdef USE_INSTANCING\nvStrong = min(1., length(instanceMatrix[1].xyz));\n#endif"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vStrong;").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= vStrong;"); }; m.customProgramCacheKey = () => "real-soles";
     this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m, this.max); this.mesh.name = "real-soles"; this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.count = 0;
