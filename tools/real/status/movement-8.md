@@ -35,6 +35,9 @@ New checks: `stops.ts` (when and where each foot lands in a stop, how fast it go
 
 Measured by twelve moments of the stride, both characters, out of a run and a jog, at 30, 60 and 120 pictures a second, on the real bodies (`studio.mjs` check: soles at most 0.5 cm in the ground, 0.2 floating in the turn), over a kerb of 15 cm. Looked at: side, behind, front.
 
+**6. Landing on something higher** (3:20, after the second film: the sandal went under the wall's edge, both feet were in the air again at once): how long they still fly is now worked out from the ground on their way (`fall`: the wall's top ahead, not the street below them), and the recording's picture goes on evenly so that it is over just as they come down.
+On a wall of 0.45 m, at 60 places and moments each: the foot that lands stands 100 to 167 ms (before 17 to 183), no sole inside the wall, hips 7 to 11 cm down (less after a small fall: `deep`), an ankle goes 13 to 16 cm in 1/60 s in the mean (before 26 to 30). Check: `wall.ts` (`wall`, `kerb`, `down`).
+
 **Open**
 - Not seen by me in the running game after 2:00 (its browser needs more memory than the shared machine had); the film of 1:41 was made before steps 1 to 5 above were done again.
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
