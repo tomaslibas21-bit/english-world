@@ -4,6 +4,7 @@ import { Vector3 } from "three";
 import { Gait } from "../../src/game/movement";
 import { floorY } from "../../src/game/water";
 import { Follow, Walk } from "../../src/game/real/play";
+import { planRise } from "../../src/game/real/climb";
 import { Feet } from "../../src/game/real/feet";
 import { townGround } from "../../src/game/real/town/solid";
 
@@ -56,3 +57,8 @@ for (const hz of [60, 20, 10]) {
 
 // A beach seat 29 cm up, seen from sand 2 cm below zero, is right on the tolerance.
 if (ground.room!(50.68, -69.70, -0.02, 0.3) < 0.30) throw Error("phantom wall in the sand");
+
+// A low seat by the station has room in front of its backrest. A table behind a chair doesn't.
+const seat = planRise(ground, -10.7123, 44.5877, 0.15, 0, 4.4);
+if (!seat || ground.room!(seat.x, seat.z + seat.to, seat.y + seat.h) < 0.29) throw Error("landing on backrest");
+if (planRise(ground, -61.7123, -2.1123, 0.15, 0, 4.4)) throw Error("climbing through a chair");

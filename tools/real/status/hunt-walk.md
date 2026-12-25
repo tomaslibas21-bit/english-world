@@ -34,6 +34,12 @@ The checks in real/town/solid.ts used to test the far end of an entire shove. In
 
 In the English run, seed 7 showed a penetration at (50.68, -69.70) stepping off a seat. At the new foot height of -2 cm, the 30 cm step plus 1 cm tolerance came to 28.999999999999996 cm. A seat at 29 cm became a full wall. town/ways.ts allows a rounding error in the comparison. The clearance in walk_edges is now 38 cm. Replaying all three wall phases (3,740 + 3,802 + 3,702 trials) gives zero penetrations. This includes the eleven frames originally flagged at (-82.73, 45.95) in Spanish seed 7 near another missing column. Type check clean.
 
+## Climbing through a chair
+
+At (-61.7123, -2.1123), heading 0, the game planned to climb straight through a chair to the tabletop. Only 3 cm between the body axis and the obstacle. At the station the landing itself left only 18 cm in front of a seat back, then the wall solver shoved the learner away. real/climb.ts now checks along both assisted ascents and descents, and chooses a landing with room for the body. Space still gives a normal jump if the assisted path is blocked.
+
+From open cells by low objects, 16 headings at 4.4 m/s, 14 of 27,031 accepted climbs came within 4.5 cm of an obstruction even at the high end's elevation. Now zero of 26,855. The station test in walk_edges finishes with 30.5 cm clearance. On the same 3,000 ledge approaches from seed 71, this change alone cut ground jolts from 1,165 to 306, with 2,789 successes against 2,801 before. Some former shortcuts through furniture are no longer possible. Type check clean.
+
 ## Coverage
 
 I used realistic-sample b36f432e5. This revision has a single cinematic town (walkmap --check matches all 1,379,324 triangles). There is no src/editions/en. English uses the base files. I used VITE_EDITION=es then en with `npx tsx --import ./tools/edition-hook.mjs tools/real/flood.ts` so the interiors really do differ. I took the airport exit as the outdoor start and each spawn as the indoor start. Without the optional library shelf, the library uses its recorded plan plus the cinematic furniture. I used Sam where the story offers two partners.
