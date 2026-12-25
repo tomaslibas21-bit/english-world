@@ -109,13 +109,20 @@ After a stop the weight goes over from the front foot to the one behind within a
 - The chest goes on: from 9 degrees back while they brake it comes to 1 degree forward (him 5) some 160 ms after the last foot, then settles where they stand (`goOver`, `OVER1`). The hands follow 110 to 150 ms after the chest, 4 to 7 cm, one arm 100 ms after the other. After a slow stop there is less of it, after a walk none.
 - They end with 55 to 58 percent of the weight on one leg.
 
-**29. No two arms alike, and they stand differently** (25 Dec, 11:10; review-32 point 8). Measured in the page with their clothes on, before -> now.
+**29. No two arms alike, and they stand differently** (25 Dec, 10:48; review-32 point 8). Measured in the page with their clothes on, before -> now.
 - Her front hand (its wrist) is 15 to 19 cm from the middle of the chest, before 13 to 14; the fingers point ahead, so their tips are some 5 cm less inwards. Her elbows behind her 24 to 27 -> 22 to 23 cm out.
 - His elbows: behind him 30 to 32 -> 27 cm out, in front 24 -> 21 to 22. What keeps his hands clear of the shirt and the hips is now more the forearm than the shoulder (`OUTER`), and each arm goes out only as far as it needs itself (`tune`); before, both went as far as the wider one, 13 to 17 degrees, now 6 to 9. A forearm touches the shirt at most by 1 mm.
 - Left and right have a way of their own (`HIS`, `HER` in `hero-run.ts`): 4 to 6 percent more or less swing, 2 degrees further out, the elbow 2 to 4 degrees more open or closed, one forearm 10 ms later. The wrists give more (17 degrees, before 13), 50 ms after the forearm; the shoulder blades go 5 to 10 degrees forward and now also back.
 - His front hand at a full run came up to his chin: 4 cm lower.
 - Standing: hips 2.6 to 4 cm over one leg, the other knee 4 to 6 degrees looser (him; her 14), one shoulder 1.6 to 2.1 cm higher, one arm more bent and further forward than the other (`HANGS`), so the hands hang 5 to 6 cm apart in height.
 - Where they are put down they stand another way each time: the other foot ahead, the weight on the other leg, a hand in a pocket, on the hip, both behind the back or held in front (`STANDS`).
+
+**30. Turning round takes half a second that one can see** (25 Dec, 11:18; review-33 point 1; replaces pose and steps of section 26, whose head and chest had come round too soon: "most of the half turn in five pictures").
+- **The figure is a moment later than the game's own place** (`behind`, `LAG`): it goes the game's way up to 0.1 s later, never more than 34 cm off, from 0.1 s after the key until 1.05 s. So it never stands where the game has not been. The game's place, speed and heading, and with them the answer to the key, doors, talks and walls, are untouched. If they stop or turn again meanwhile, what is left of it is worked into those steps (`togo`).
+- Each part comes round in its own time (`TURNS`, `LOOKS`; for a half turn, ms after the key): head 34 degrees at 67, 62 at 133, 135 at 267, there at 440; chest 8 / 30 / 106, there at 500; hips 3 / 13 / 82, 126 at 333, there at 530. At most 670 degrees a second (before 780; the head 925).
+- The outer foot comes down 110 to 230 ms after the key, 29 to 42 cm ahead of the hips, and stands until 420 to 470 (before 370), its knee bent by 35 to 47 degrees until it pushes; the hips 9 to 11 cm lower than standing. It is set nearer to the middle and the hips go 6 cm over to it, so the legs no longer cross. The other foot comes down on the new way at 400 to 500 ms, 22 to 31 cm ahead.
+- All of them lean over to the new way (up to 13 degrees more); the arms are bent and swing against the legs again as they push off.
+- No foot that stands slides more than 1 cm. Check: `rounds.ts`, `anykeys.ts`, and drawn as bones from the side, from behind and from above: `sticks.ts`, `sticks.py`.
 
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
