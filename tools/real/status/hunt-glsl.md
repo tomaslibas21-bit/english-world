@@ -11,6 +11,18 @@ no new light
   523 computer entries, including the unchanged ones. 394 and 393 respectively lost the declaration,
   no caller exists and every other line is identical. The failing material now passes glslang.
 
+- **One bad pixel could spoil a whole patch of the computer picture.** In `stage.ts`
+  black gave the lens `top / 0`, positive infinity survived the sum test and produced
+  infinity × 0, and a colour such as (4,−2,0) passed it but gave negative luminance
+  to the glow logarithm. In `desert/film.ts` a NaN could enter 14 sun or 20 boost
+  samples. Reject invalid inputs, divide by at least the positive highlight ceiling,
+  bound the log input, and use level zero for single-level targets on diverging paths.
+  Adjusted the matching desktop startup programs. Compared the old and new lens,
+  glow, ray and boost equations for all 31,744 nonnegative finite half-floats in
+  permuted RGB triples at four exposure limits, zero differences. All 343 triples
+  drawn from NaN, ±infinity, −2, 0, 1, 65504 now gave finite filtered samples.
+  glslang linked the changed passes, no warnings. No increase in their lengths.
+
 - **Fades, edges and masks could invert or vanish on other drivers.** GLSL ES leaves
   `smoothstep(a,b,x)` undefined for `a >= b`. Found 518 falling literal calls (including
   the learner's `S` helper) and 114 computed ones in 80 files under `src/game/real/`,
