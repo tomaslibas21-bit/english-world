@@ -92,6 +92,14 @@ no new light
   198,146 smoke directions were finite, the one at the camera faded out. Both
   startup lists passed the size and compiler checks above.
 
+- **Unused tyre smoke particles divided by zero.** `drive/spray.ts` draws a full
+  batch as soon as one puff is live. The other 79 phone or 199 computer slots
+  initially have birth time −1,000,000 and lifetime zero. Compare elapsed time
+  to lifetime before computing the fraction. Updated both worker lists. Across
+  all six particle kinds, 33 lifetime factors and 2,049 times per factor (405,702
+  cases), the same 202,752 live samples survived with identical ages. Every
+  unused slot now exits before division. Surf spray uses a nonzero sentinel.
+
 ## Found, left to the people team
 
 - In 20 distinct startup pairs glslang rejects an embedded `#` in the generated
