@@ -1,4 +1,4 @@
-# Rounds: El Muelle (the-pier), 25 December, 4:35 to 5:15
+# Rounds: El Muelle (the-pier), 25 December, 4:31 to 4:44
 
 Beside `targets/room-the-pier.jpg`. Done:
 - New file `rooms/marisco.ts`: fish with a mouth, gill cover, eye, spines and a forked tail (11, close together), spiny lobsters without claws and with long feelers, prawns in rings with tail fans, oysters with crooked rims. Materials there: `caparazon` (shells), `concha`, `inox` (brushed steel for trays), `tronco` (logs that carry a roof: cracks, knots).
