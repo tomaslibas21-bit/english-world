@@ -1,24 +1,25 @@
 // Makes a folder ready for the private page out of the built game (briefs/page.md):
-//     node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]
+//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]
 // BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json), what the start needs
 // and the host serves by itself stays as it is, what the game never asks for is left out. OUT.json lists every file with its
 // size and hash; with --sent (the list of what the page has now: page-sent.json) it says which files have to be sent and which to be removed.
-import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
+import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { EDITION, TOWN } from "./page-editions.mjs";
 const [BUILT, OUT, ...flags] = process.argv.slice(2), here = path.dirname(new URL(import.meta.url).pathname), MB = 1e6;
-if (!BUILT || !OUT) { console.log("node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]"); process.exit(1); }
+if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]"); process.exit(1); }
+if (!fs.existsSync(path.join(BUILT, TOWN.mark))) { console.log(`${BUILT} has no ${TOWN.mark}: it isn't a build of ${TOWN.title.split(",")[0]} (EDITION=${EDITION})`); process.exit(1); }
 
 // Where each file goes. The first rule that fits counts: null: left out; "": stays a file of its own; else the pack's name.
 // A pack over its size is split (name-2, name-3 ...). Only what is needed at the same time belongs into one.
 const FIRST = new Set(["cast", "marks", "lines", ...JSON.parse(fs.readFileSync(path.join(here, "../../src/game/real/rooms/plans.json"), "utf8")).airport.npcs.map((n) => n.npc)]); // (what all faces share, and who is in the airport)
 const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
-  // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), the other town's title pictures, the phrases for Lithuanians, the list of the recorded voices
-  [/\.(ts|map|txt|woff)$|^(brand|title)\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|(garamond|nunito)-(greek|vietnamese)-.*\.woff2$|^assets\/phrase-game\.pc-lt\.js$|^audio-es\/phrase-clip-index\.json$/, null],
+  // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), and what only the other town has
+  [/\.(ts|map|txt|woff)$|^brand\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|(garamond|nunito)-(greek|vietnamese)-.*\.woff2$/, null], [TOWN.leave, null], [/^audio(-\w+)?\/(?!bundled\/)/, null] /* (no recorded voice comes along: see below) */,
   // what a style sheet, the title page or the first minute asks for, and what the host serves as it is
-  [/^scenes-es\/s63-party\/welcome\.webp$|^loteria\/back\.webp$|^scenes\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
-  [/^assets\/pc-.*\.bin$/, "town"],
+  [/^scenes-es\/s63-party\/welcome\.webp$|^title\/|^loteria\/back\.webp$|^scenes\/road\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
+  [/^assets\/(pc|mh)-.*\.bin$/, "town"],
   [/\.(html|js|css|woff2|json|svg)$/, ""],
   // the pictures of the talks, situation by situation
-  [/^scenes-es\/([^/]+)\//, (m) => `scenes/${m[1]}`, 1.5 * MB],
+  [new RegExp(`^${TOWN.scenes}/([^/]+)/`), (m) => `scenes/${m[1]}`, 1.5 * MB],
   // the new look
   [/^real\/rooms\/[^/]*-in\.webp$/, ""] /* (the view through a window: one at a time, as one walks past) */, [/^real\/rooms\/[^/]*-in-s\.webp$/, "real/windows-phone"], [/^real\/rooms\/[^/]*-f\.webp$/, "real/rooms-air"],
   [/^real\/rooms\/(.+?)(-(front|back|left|right))?(-s)?\.webp$/, (m) => `rooms/${m[1]}-${tier(m.input)}`, 3 * MB],
@@ -36,16 +37,9 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   // what is new since these rules were written: one pack for each folder and kind of device (look whether that suits it: is it asked for with fetch or as a picture? all of it at once?)
   [/^(.*?)\/?[^/]+$/, (m) => { fresh.add(m[1] || "."); return `new/${(m[1] || "top").replace(/\//g, "-")}-${tier(m.input)}`; }, 1.5 * MB],
 ];
-// What comes down while the title page is still being filled in: first what the flight waits for (from a list of requests with this list emptied: what is asked for before it begins),
-// and when that is here, `then`: what the airport and the first talk need. `who`: their own figure, as soon as it is known which. (The game asks for all of it by itself, later. Last measured on 25 December at 22:58.)
-const START = {
-  code: "Game cinematic veil shore characters world ads-pc carModelLoader GLTFLoader talks-s65 life animals airs wheels chase mode4 mode5 wheel-kit".split(" "), // (and whatever these import)
-  both: ["assets/pc-fleet.bin", "real/places/airport.webp", "assets/cast-worker.js", "assets/game-town-collision.worker.js", "real/rigo.bin", "real/folk.bin", "real/field.webp", "real/field-side.webp", "sfx/birds.mp3", ..."script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`)],
-  pc: ["real/shaders.bin" /* (the graphics card's programs, made behind the title page: shaders/prewarm.ts) */, "real/veil/sea.webp", "real/cars/bus.bin", "real/clouds.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}.webp`), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp", "real/life.bin"],
-  phone: ["real/shaders-s.bin", "real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/clouds-s.webp", ..."west south centre east beach".split(" ").map((n) => `real/light-${n}-s.webp`), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp", "real/life-s.bin"],
-  who: { m: ["real/hero-man.bin"], f: ["real/hero-woman.bin"] },
-  then: { code: "rooms-1 cast talks-s62 talks-s69 places".split(" "), both: ["real/cast/cast.bin", "real/cast/diaz-face.webp", "assets/sound-worker.js", "real/rooms/airport-f.webp"], pc: ["real/rooms/airport.webp", "real/cast/skin.webp", "real/photos.webp"], phone: ["real/rooms/airport-s.webp", "real/cast/skin-s.webp", "real/photos-s.webp"] },
-};
+// What comes down while the title page is still being filled in: TOWN.start (page-editions.mjs). First what the flight waits for (from a list of requests with this list emptied: what is asked for before it
+// begins), and when that is here, `then`: what the airport and the first talk need. `who`: their own figure, as soon as it is known which. (The game asks for all of it by itself, later.)
+const START = TOWN.start;
 
 const all = []; (function walk(d) { for (const e of fs.readdirSync(path.join(BUILT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else if (!e.name.startsWith(".")) all.push(p); } })(""); all.sort();
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
@@ -58,10 +52,11 @@ for (const p of all) {
   let to = rule[1]; if (typeof to === "function") to = to(rule[0].exec(p)); const size = fs.statSync(path.join(BUILT, p)).size;
   if (to === null) { left.push(p); continue; }
   if (to && /\.mp3$/.test(p) && size > 60e3) to = ""; // (long sounds: the host serves them as they are)
-  if (!to) { single++; if (p !== "index.html") put(p, /^audio-es\/(manifest|repair-versions)\.json$/.test(p) ? "{}\n" /* (no recorded voice comes along: the game uses the device's own) */ : /^assets\/ads-pc[^/]*\.js$/.test(p) ? ads(read(p)) : read(p)); continue; }
+  if (!to) { single++; if (p !== "index.html") put(p, /^assets\/ads-pc[^/]*\.js$/.test(p) ? ads(read(p)) : read(p)); continue; }
   const max = rule[2] ?? 6 * MB; let n = 1, name = to; for (;;) { const q = packs.get(name); if (!q || (q.size + size <= max && q.files.length < 60)) break; name = `${to}-${++n}`; }
   const q = packs.get(name) ?? { size: 0, files: [] }; q.size += size; q.files.push(p); packs.set(name, q);
 }
+for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, "{}\n"); // (the lists of the recorded voices, empty: the game uses the device's own voice then, and asks nobody for a recording)
 if (fs.existsSync(path.join(OUT, "loteria/back.webp"))) put("assets/loteria/back.webp", read("loteria/back.webp")); // (a relative address inside a CSS variable counts from the style sheet)
 const index = {};
 for (const [name, q] of packs) {
@@ -76,10 +71,9 @@ const listed = ({ code, then, who, ...ahead }) => {
   const todo = code.map((n) => `assets/${n}.js`), mine = []; while (todo.length) { const p = todo.shift(); if (pieces.has(p)) continue; pieces.add(p); mine.push(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
   return { ...each({ ...ahead, both: [...ahead.both, ...mine] }, there), ...(who ? { who: each(who, there) } : {}), ...(then ? { then: listed(then) } : {}) };
 }, start = listed(START);
-const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
-const about = "Puerto Colibrí is a game for learning Spanish: a small Mexican beach town in warm afternoon light that one walks through as in an open-world adventure game. One lands at the airport, talks with officers, café owners and neighbours in Spanish, and does errands for them. There are small games too: billiards, a shift as a barista, surfing. This page shows the town in its new, realistic look.";
+const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
 let html = read("index.html").toString("utf8"); const change = (a, b) => { if (!html.match(a)) throw new Error(`index.html has no ${a}`); html = html.replace(a, b); };
-change(/<title>[^<]*<\/title>/, () => ""); change(/<meta name="description"[^>]*>\s*/, () => ""); change(/<meta charset="UTF-8" \/>/i, () => `<meta charset="UTF-8" />\n    <title>Puerto Colibrí, new look</title>\n    <meta name="claude:search" content="${about}" />\n    <script>\n${shim}</script>`);
+change(/<title>[^<]*<\/title>/, () => ""); change(/<meta name="description"[^>]*>\s*/, () => ""); change(/<meta charset="UTF-8" \/>/i, () => `<meta charset="UTF-8" />\n    <title>${TOWN.title}</title>\n    <meta name="claude:search" content="${TOWN.about}" />\n    <script>\n${shim}</script>`);
 put("index.html", html);
 
 // the list, and what has changed since the last time

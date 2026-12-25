@@ -1,5 +1,7 @@
 # The private page: the whole game in the new look, for the owner's phone and computers
 
+(Puerto Colibrí's. Maple Harbor gets one of its own, made with the same tools: see "Maple Harbor's page" below.)
+
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
 see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
 it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
@@ -33,6 +35,23 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 
 What the page has now is tagged `page-live` (on the Mac in `~/claude-work/_light/pagewt`, in the cloud in the common repository; not on the remote). The page as it was sent lies on the Mac in
 `~/claude-work/_light/pgw/o`, and `WHAT-THE-PAGE-HAS.txt` beside it says what went into it. The next page is made from there, or from a newer state whose light fits its shapes. Move the tag along.
+
+## Maple Harbor's page
+
+The same tools with `EDITION=en` in front make the page of the English town (none is up yet). All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
+talks, what is never asked for, `START`, the page's own lines (Lithuanian there), and how the names of what it keeps in the browser begin (`english-world`, `puerto-colibri`; each page has an address of its own besides, so neither can read
+the other's progress). `pack_game.mjs` stops when a folder holds the other town. `page-serve.mjs` and `page-play.mjs` need no switch: the test reads the language from the page and answers in English there.
+
+    EDITION=en npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built-en --emptyOutDir
+    EDITION=en node tools/real/pack_game.mjs ../pgw/built-en ../pgw/o-en --sent=tools/real/page-sent-en.json
+    (both in one, on the Mac: EDITION=en ./new.sh COMMIT in ~/claude-work/_light/pgw)
+
+- Its own pictures, light and places (`public/real-en`) are laid over `public/real` by the build itself (`tools/real/maple/files.mjs`); its own shapes are made in the workers too, so whoever changes `worker` in `page.config.mjs` keeps what
+  `vite.config.ts` gives it (without that the town came out half Mexican, and no error said so: look at the picture of the flight).
+- `page-sent-en.json` doesn't exist before the first version is up. Until then everything has to be sent, in several calls (the packer lists them).
+- Voices as in Puerto Colibrí's page: both lists of recordings are empty, so the device's own voice reads and nobody is asked for a recording. The strip that sends in mistakes stays away (its server can't be reached from a page).
+- Left out, because the English game never asks for it: the advertisements, ten of the photo walk's stickers, Puerto Colibrí's phrases. (The lotería's cards stay: the look calls the card table on the square in as soon as one is near.) Two of the twelve things of the English photo walk (lighthouse, mailbox) have a sticker in `public/photowalk`;
+  for the others the album asks in vain and shows its icon, as the game does everywhere.
 
 ## What the host allows (measured 24 December)
 

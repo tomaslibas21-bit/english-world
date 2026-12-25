@@ -1,10 +1,11 @@
-// Puerto Colibrí as one page. A page may only have so many files, so most of the game's small ones travel together in packs
+// The game (Puerto Colibrí or Maple Harbor: page-editions.mjs) as one page. A page may only have so many files, so most of the game's small ones travel together in packs
 // (x/*.json: name -> the file as base64 text). This script comes before the game and answers for them: whatever the game asks for by its
 // usual address (fetch, pictures) comes out of its pack, and the game needn't know. tools/real/pack_game.mjs writes the packs
 // and puts this file, with the two lists below, into index.html.
 (() => {
   const PACKS = /*PACKS*/{};  // pack -> { folder: "file file file" }
   const START = /*START*/{};  // what the game needs right after the title page: { both: [...], pc: [...], phone: [...], who: { m: [...], f: [...] }, then: the same once more, for what can come a little later }
+  const SAY = /*SAY*/{};      // what the page's own lines say, the language one learns (`target`), and how the names of what this town keeps in the browser begin (`store`)
   const TYPES = { webp: "image/webp", png: "image/png", mp3: "audio/mpeg", bin: "application/octet-stream", glb: "model/gltf-binary" };
   const here = new URL("./", document.baseURI).href, phone = matchMedia("(pointer: coarse)").matches; // (the game tells phones apart the same way)
   const packOf = new Map(), files = new Map(), pictures = new Map(), opening = new Map(), used = new Map(), held = new Set();
@@ -73,7 +74,7 @@
   window.fetch = (what, how) => {
     const url = typeof what === "string" ? what : what instanceof URL ? what.href : what?.url, path = packed(url), stop = how?.signal ?? what?.signal;
     if (path) return Promise.race([file(path).then((b) => new Response(b, { headers: { "content-type": b.type, "content-length": String(b.size) } })), ...(stop ? [new Promise((_, no) => { if (stop.aborted) no(stop.reason); else stop.addEventListener("abort", () => no(stop.reason), { once: true }); })] : [])]);
-    if (/(^|\/)audio-es\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
+    if (/(^|\/)audio(-\w+)?\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
     if (!ours(url) || !/^get$/i.test(how?.method ?? what?.method ?? "get")) return realFetch(what, how);
     return again(() => realFetch(what, how).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
   };
@@ -145,7 +146,7 @@
   // apps). Where it may not, the game is told so and offers to type; the first tap then lets the host ask. Whoever says yes gets the page anew, with the microphone.
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (Speech) navigator.permissions?.query({ name: "microphone" }).then((p) => {
-    const tell = () => { Speech.off = p.state === "denied" && "The microphone is off here. To speak, open this page in a browser and choose Allow."; }; tell(); p.onchange = tell;
+    const tell = () => { Speech.off = p.state === "denied" && SAY.mic; }; tell(); p.onchange = tell;
     if (Speech.off && location.hash !== "#check") addEventListener("pointerup", () => { try { const r = new Speech(); r.onstart = () => r.abort(); r.onerror = () => 0; r.start(); } catch { /* (typing works everywhere) */ } }, { once: true, capture: true });
   }).catch(() => 0);
 
@@ -159,17 +160,17 @@
   let question = "", since = 0;
   window.confirm = (text) => {
     if (question === text && Date.now() - since < 6000) { question = ""; return true; }
-    question = text; since = Date.now(); tell(`${text} Tap once more to confirm.`, 6000); return false;
+    question = text; since = Date.now(); tell(`${text} ${SAY.again}`, 6000); return false;
   };
   // a browser can have its 3D graphics switched off (Chrome does that by itself after a few crashes, until it is started anew). The game only says that it could not load then; this says what helps
   let notice = null, said = null;
   setInterval(() => {
     const box = document.querySelector(".startup-error"); if (box === notice) return; notice = box; said?.remove(); said = null; if (!box) return;
     const g = document.createElement("canvas").getContext("webgl2"); if (g) return void g.getExtension("WEBGL_lose_context")?.loseContext();
-    said = tell("This browser has its 3D graphics switched off at the moment, so the town can't start. Quit the browser completely and open it again: that usually brings them back. Light mode works without them.", 60e3);
+    said = tell(SAY.off3d, 60e3);
   }, 600);
   // the game's links into the course (its songs, books, guide) lead nowhere from here
-  addEventListener("click", (e) => { const a = e.target.closest?.("a[href]"); if (a && a.origin === location.origin && !a.href.startsWith(here)) { e.preventDefault(); tell("This link leads into the course; it doesn't work from this page.", 4000); } }, true);
+  addEventListener("click", (e) => { const a = e.target.closest?.("a[href]"); if (a && a.origin === location.origin && !a.href.startsWith(here)) { e.preventDefault(); tell(SAY.link, 4000); } }, true);
 
   // ---- while one fills in the title page, what comes next is already on its way: what the flight waits for, and when that is here, what the airport needs. (Not for whoever saves data: then it all comes when it is needed.)
   const fetchAhead = (path) => {
@@ -180,7 +181,7 @@
   addEventListener("load", () => setTimeout(async () => {
     if (navigator.connection?.saveData) return;
     // (their own figure as soon as it is known which: kept from the last time, or chosen in the form; the other one isn't needed)
-    const figure = () => { const P = [...document.querySelectorAll('[aria-labelledby="ts-gender"] [role="radio"]')]; if (P.length) return ["m", "f"][P.findIndex((b) => b.getAttribute("aria-checked") === "true")]; try { for (const k of Object.keys(localStorage)) { const g = /"gender":"([mf])"/.exec(localStorage.getItem(k)); if (g) return g[1]; } } catch { /* (then the game asks for it) */ } };
+    const figure = () => { const P = [...document.querySelectorAll('[aria-labelledby="ts-gender"] [role="radio"]')]; if (P.length) return ["m", "f"][P.findIndex((b) => b.getAttribute("aria-checked") === "true")]; try { for (const k of Object.keys(localStorage)) { if (!k.startsWith(SAY.store)) continue; const g = /"gender":"([mf])"/.exec(localStorage.getItem(k)); if (g) return g[1]; } } catch { /* (then the game asks for it) */ } };
     const meet = () => { const g = figure(); if (!g) return; removeEventListener("click", soon, true); for (const path of START.who?.[g] ?? []) fetchAhead(path).catch(() => 0); }, soon = () => setTimeout(meet, 60); addEventListener("click", soon, true); meet();
     for (const part of [START, START.then]) await Promise.all([...(part?.both ?? []), ...(part?.[phone ? "phone" : "pc"] ?? [])].map((path) => fetchAhead(path).catch(() => 0)));
   }, 400));
@@ -198,7 +199,7 @@
     for (const k of ["error", "warn"]) { const old = console[k]; console[k] = (...a) => { say(`${k} ${a.map(String).join(" ").slice(0, 260)}`); old.apply(console, a); }; }
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.responseStatus >= 400) say(`${e.responseStatus} ${e.name.slice(here.length)}`); }).observe({ type: "resource", buffered: true });
     const frame = (t) => { n++; if (last) long = Math.max(long, t - last); last = t; requestAnimationFrame(frame); }; requestAnimationFrame(frame);
-    setInterval(() => { head = `${phone ? "phone" : "computer"} ${innerWidth}x${innerHeight}@${devicePixelRatio.toFixed(2)}, ${n / 2} pictures a second, longest ${Math.round(long)} ms${performance.memory ? `, ${Math.round(performance.memory.usedJSHeapSize / 1e6)} MB` : ""}, ${used.size} packs open, microphone ${!Speech ? "none" : Speech.off ? "off" : "on"}, sound ${window.__ew?.audio?.ctx?.state ?? "not yet"}, voice ${voice || (window.speechSynthesis?.getVoices().some((v) => /^es/i.test(v.lang)) ? "ready" : "none for Spanish")}`; n = 0; long = 0; draw(); }, 2000);
+    setInterval(() => { head = `${phone ? "phone" : "computer"} ${innerWidth}x${innerHeight}@${devicePixelRatio.toFixed(2)}, ${n / 2} pictures a second, longest ${Math.round(long)} ms${performance.memory ? `, ${Math.round(performance.memory.usedJSHeapSize / 1e6)} MB` : ""}, ${used.size} packs open, microphone ${!Speech ? "none" : Speech.off ? "off" : "on"}, sound ${window.__ew?.audio?.ctx?.state ?? "not yet"}, voice ${voice || (window.speechSynthesis?.getVoices().some((v) => v.lang.toLowerCase().startsWith(SAY.target)) ? "ready" : `none for ${SAY.target}`)}`; n = 0; long = 0; draw(); }, 2000);
     setInterval(() => { const q = (s) => document.querySelector(s), now = q("button.ts-go") ? "title page" : q(".real-veil:not(.gone)") ? "pictures of the town" : q(".flight") ? "flight" : q(".ew-loading") ? "logo" : "in the game"; if (now !== was) say(`== ${(was = now)}`); }, 60);
     addEventListener("DOMContentLoaded", () => document.body.append(box, dot)); addEventListener("click", (e) => { if (e.target.closest?.("button.ts-go")) say("== Start pressed"); }, true);
   }
