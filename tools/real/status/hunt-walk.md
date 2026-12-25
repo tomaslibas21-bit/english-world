@@ -36,6 +36,12 @@ The English seed 7 sweep caught two more seams at (125.09, 56.27) and (126.33, 5
 
 The checks in real/town/solid.ts used to test the far end of an entire shove. In a squeeze a passer-by could push 67 cm in one frame at (-22.095, 82.473), a bicycle 65 cm, a taxi 1.225 m. In walk_traffic.ts I forced each of those through the player at 2,000 places beside obstacles, deliberately ignoring their routes and brakes. 157, 152 and 711 pushes respectively crossed a solid or a missing fine floor column. This measures the response to a squeeze, not the frequency in play. The correction now fits one fine cell and checks the corners before the wall test. Same runs in Spanish and English, zero crossings, biggest move including the wall correction 6.4 cm. After each pass the player could get away. Type check clean.
 
+## Waiting for a wave to get past the end of the sand
+
+At x -101, time 60 s, wade north from z -77. The 30 cm body radius hit the end of the fine map at z -79.69 while the water was still only 0.936 m deep. In 4,200 straight walks from the shallows at eight phases of the swell, 18 hit this invisible boundary for the rest of the four-second run. real/feet.ts hands over to the game's seabed at -79.4 instead of -80, keeping the pier. Now all 18 swim. The other 61 stopped on the shore obstacles around x 39, 104 and 109 and could turn back. walk_edges holds two open-water reproductions, both editions and type check pass.
+
+Game.ts lets one wade until depth exceeds 0.95 m and the feet are more than 30 cm below the surface. Then one floats and swims, stopping at 0.80 m on return. Repeating six open lines in each edition with the town's own colliders, boats and rock checks gave first swimming at z -79.0 to -79.8 and wading again at -79.6 to -78.4. The hotel uses 1.18 and 1.09 m where enabled. Its Spanish lesson spot (-106, -28.75) was 1.04 m deep.
+
 ## An invisible wall on the sand
 
 In the English run, seed 7 showed a penetration at (50.68, -69.70) stepping off a seat. At the new foot height of -2 cm, the 30 cm step plus 1 cm tolerance came to 28.999999999999996 cm. A seat at 29 cm became a full wall. town/ways.ts allows a rounding error in the comparison. The clearance in walk_edges is now 38 cm. Replaying all three wall phases (3,740 + 3,802 + 3,702 trials) gives zero penetrations. This includes the eleven frames originally flagged at (-82.73, 45.95) in Spanish seed 7 near another missing column. Type check clean.

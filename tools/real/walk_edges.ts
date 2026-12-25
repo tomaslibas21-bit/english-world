@@ -2,7 +2,7 @@
 // VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/walk_edges.ts
 import { Vector3 } from "three";
 import { Gait } from "../../src/game/movement";
-import { floorY } from "../../src/game/water";
+import { floorY, SWIM, waterY } from "../../src/game/water";
 import { Follow, Walk } from "../../src/game/real/play";
 import { planRise } from "../../src/game/real/climb";
 import { Feet } from "../../src/game/real/feet";
@@ -82,4 +82,22 @@ for (const drawFirst of [true, false]) {
   if (peak < 1.6 || h.air) throw Error("jump from below the platform");
   h.land();
   if (Math.abs(feet.stand(0.05, 126.33, 51.2876, 0, true).y - 0.58) > 0.03) throw Error("inside gravel after loading");
+}
+
+// Wade past the shallow map as a trough passes. The pier still uses the map to its far end.
+for (const [x, time] of [[-101, 60], [17.5, 50]]) {
+  const feet = new Feet(), p = new Vector3(x, 0, -77), h = feet.hop;
+  feet.out = feet.life = true; feet.ground = ground; h.land(floorY(x, p.z));
+  feet.stand(0.05, x, p.z, Math.PI, true);
+  let swim = false;
+  for (let i = 0; i < 40; i++) {
+    const a = p.clone(), up = h.clearance(0.05), here = feet.here(x, p.z);
+    p.z -= 0.1;
+    if (here) feet.move(a, p, up, 0.05);
+    const floor = (here ? feet.floor(p.x, p.z, up) : null) ?? floorY(p.x, p.z);
+    const water = waterY(p.x, p.z, time + i * 0.05)!;
+    if (water - floor > SWIM.depth && h.y < water - 0.3) { swim = true; break; }
+    h.update(0.05, floor); feet.stand(0.05, p.x, p.z, Math.PI, false);
+  }
+  if (!swim || !feet.here(-30, -82)) throw Error("wading limit");
 }
