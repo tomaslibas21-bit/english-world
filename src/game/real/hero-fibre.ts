@@ -2,7 +2,7 @@
 // coverage and blue is a cuticle tilt seed. A single tapered path per hair keeps
 // the small tier's construction cheap. No image to fetch or decode.
 import * as THREE from "three";
-import { random } from "./person";
+import { fieldOf, type Field, random } from "./person";
 import { sheetOnce } from "./thrift";
 
 export function filaments(phone: boolean, short: boolean, many: number): THREE.Texture {
@@ -136,6 +136,13 @@ export const fibreColour = (short: boolean, long: boolean, phone: boolean) => `{
     vec3 scalp = vB - vec3(.005,1.58914,.04345);
     float across = abs(scalp.x-.011*(1.-smoothstep(.048,.088,scalp.z)));
     float arc = atan(scalp.y,scalp.z)*.109 - .006*sin(across*52.);
+#ifdef HAS_FIELD
+    if (uFieldSix>.5) {
+      // The visible side of the lower layer curves away from the part.
+      float sweep = length(vec2(.81*across,scalp.y+.008)) - .015*smoothstep(.0,.038,across);
+      arc = mix(arc,sweep,smoothstep(.026,.066,scalp.z));
+    }
+#endif
     float curl = pn(vec2(arc*199.,across*82.));
     float flow = arc+.0013*curl+.0004*sin(arc*413.+across*130.);
     float band = pn(vec2(flow*356.,across*67.))-.5;
@@ -144,7 +151,32 @@ export const fibreColour = (short: boolean, long: boolean, phone: boolean) => `{
     fibre.r = .35+.31*band+.82*hair;
     fibre.b = .44+.53*hair+.21*(curl-.5);
     opacity = 1.;
+#ifdef HAS_FIELD
+    if (uFieldSix>.5) {
+      float fan = smoothstep(.019,.066,scalp.z);
+      float low = smoothstep(.002,.021,scalp.y-.065+4.9*vB.x*vB.x+.014*hair);
+      fibre.r = mix(fibre.r,.42+.30*band+.90*hair+.19*(curl-.5),fan);
+      opacity = mix(1.,low,fan);
+    }
+#endif
   }` : ""}
+  ${long && phone ? `
+#ifdef HAS_FIELD
+  if (uFieldSix>.5) {
+    // At low tessellation the first two spans of a lock are long.
+    // Soften the steps at the part and resolve finer shafts over them.
+    float p = vB.x-.005-.011*(1.-smoothstep(.048,.088,z));
+    float d = abs(p);
+    float comb = length(vec2(.87*d,y+.010))-.015*smoothstep(.0,.043,d);
+    float wave = pn(vec2(217.*comb,33.*d))-.5;
+    float bristle = pn(vec2(1540.*comb+.94*wave,68.*d))-.5;
+    float blend = smoothstep(.039,.066,z)*smoothstep(.032,.067,y);
+    float atRoot = 1.-smoothstep(.006,.036,d);
+    float fade = 1.-smoothstep(.00045,.0015,fwidth(comb));
+    fibre.r = mix(fibre.r,.42+.41*wave+.63*fade*bristle,blend*(.20+.65*atRoot));
+    fibre.b = mix(fibre.b,.49+.48*bristle,blend*.71);
+  }
+#endif` : ""}
   if(opacity < ${phone ? ".47" : ".26"}) discard;
   float clump = smoothstep(.1,.85,fibre.g);
   gOc = vC.a * (.78+.22*clump);
@@ -160,18 +192,80 @@ export const fibreNormal = `
   gT = normalize(axis + (gJit-.5)*.24*cross(axis,normal));
 `;
 
+// The outside drawing is already balanced against the bright sky.
+// In a room resolve the first few centimetres as a wave. Use rest
+// coordinates so that the part stays registered when she tilts her head.
+// Both the colour and the self-shadow pass see this same lift.
+const rootWave = (phone: boolean) => `
+  uniform float uHairField;
+  vec3 combOffset(vec3 p) {
+    vec3 q = p-vec3(0.,1.58914,.04345);
+    float x = q.x;
+    float width = 1.-smoothstep(.049,.082,abs(x));
+    float face = width*smoothstep(.023,.074,q.z);
+    float start = .065-4.9*x*x;
+    float fromRoot = q.y-start;
+    float open = smoothstep(-.002,.009,fromRoot);
+    float split = x-.005-.011*(1.-smoothstep(.048,.088,q.z));
+    float full = (1.-smoothstep(.011,.064,abs(split)))*smoothstep(.041,.078,q.z);
+    float lift = smoothstep(-.006,.016,fromRoot)*(1.-smoothstep(.022,.058,fromRoot));
+    float crest = smoothstep(.001,.022,fromRoot)*(1.-smoothstep(.033,.065,fromRoot));
+    float roll = (.72+.28*smoothstep(.003,.022,abs(split))) * (1.-.62*smoothstep(.0,.022,x));
+    // Bring both edges of the lower layer together near the part.
+    float meet = .0011*split*inversesqrt(.00000038+split*split)
+               * (1.-smoothstep(.001,.006,abs(split)));
+    vec3 d = vec3((.0125-meet)*full*open, .009*lift*roll, .009*crest*roll);
+    d *= face * smoothstep(.031,.046,q.y);
+    // The lenses tilt back. Flatten only underneath the rims and let
+    // the hair spring up at their sides and behind the frame.
+    float lens = smoothstep(.043,.061,q.z)*(1.-smoothstep(.056,.071,abs(x)));
+    float press = q.y+d.y+.245*(q.z+d.z)+2.5*x*x-.133;
+    d.y -= lens*max(0.,press)*.84;
+    ${phone ? `
+    // The few long spans behind the lenses can form a pointed loop.
+    // Tuck just their tips into the curved surface behind the frame.
+    float top = smoothstep(-.023,-.003,q.z)*(1.-smoothstep(.028,.055,q.z));
+    float high = q.y + 2.4*x*x - .122;
+    d.y -= .94*width*top*max(0.,high)*smoothstep(.103,.119,q.y);` : ""}
+    return d;
+  }
+`;
+
+// Redirect the short down with the same fan. A few have turned back
+// along the hairline. The others climb first, then bend out to the side.
+export const combFine = `
+  vec3 combT = aT.xyz;
+  if (uHairField>.5 && aQ.y>.5 && aQ.x>.09) {
+    float u = aC.a;
+    float t = fract(aQ.x*43.27), b = fract(aQ.x*13.53);
+    float x = floor(aQ.y/32768.)/3900.-.064;
+    float y = mod(floor(aQ.y/128.),256.)/3900.+1.621;
+    float z = mod(aQ.y,128.)/2500.+.092;
+    float side = sign(x-.017+.002*(t-.5));
+    float len = (.016+.027*t)*(1.-.68*smoothstep(.022,.060,abs(x)));
+    vec3 up = vec3(side*(.17+.28*b)+.14*sin(370.*x),1.,.45);
+    vec3 outwards = vec3(side*(.45+.32*b),-.36,-.53-.26*b-abs(x)*8.);
+    combT = normalize(up+2.*u*outwards);
+    vec3 root = vec3(x,y,z);
+    transformed = root + len*u*(up+u*outwards)-combOffset(position);
+  }
+`;
+
 // A small fall on the other shoulder shares the motion of the existing front
 // guides. Sample their displacement at the matching point on their own side,
 // so head rotation cannot lever this fall out across the opposite arm.
-export function shoulderFall(chest: THREE.Matrix4, guides: number[], steps: number, eye: number) {
+export function shoulderFall(chest: THREE.Matrix4, guides: number[], steps: number, eye: number, field?: Field, phone = false) {
   // All shoulder guides are past the body palette. The same code also
   // runs on the body and clothing in the shared depth pass.
   const front = guides.map(i => `guide == ${i}`).join(" || ") || "false";
   return {
     key: ":shoulder:" + front,
-    uniforms: { uBlouse: { value: chest } },
-    vert: "uniform mat4 uBlouse;",
+    uniforms: { uBlouse: { value: chest }, uHairField: field ? fieldOf(field).uFieldSix : { value: 0 } },
+    vert: "uniform mat4 uBlouse;" + rootWave(phone),
     posed: `      {
+        if (uHairField>.5 && skinIndex.x<.5 && position.y>1.62 && position.z>${phone ? ".020" : ".065"}) {
+          transformed += mat3(skinMatrix)*combOffset(position);
+        }
         int guide = int((skinIndex.x-1.)/${steps}.);
         if (skinIndex.x>.5 && (${front})) {
           float down = ${eye.toFixed(5)} - position.y;
