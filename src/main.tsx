@@ -12,13 +12,16 @@ import "./ui/styles.css";
 import { App } from "./ui/App";
 import { initVariety } from "./state/variety";
 import { STYLES_ENABLED } from "./game/worldStyles";
+import { bePatient } from "./game/startupTask";
 import { useStore } from "./state/store";
 
 // the Spanish edition: Mexican or neutral Spanish, as the learner chose (nothing in the English edition)
 initVariety();
 const root = document.getElementById("root")!;
 // (trial builds only: the title page in the clothes of the "cinematic" world style; the loading picture stays until they are there)
-const dressed = STYLES_ENABLED && (new URLSearchParams(location.search).get("style") ?? useStore.getState().settings.worldStyle) === "cinematic"
+const cinematic = STYLES_ENABLED && (new URLSearchParams(location.search).get("style") ?? useStore.getState().settings.worldStyle) === "cinematic";
+if (cinematic) bePatient(60000);
+const dressed = cinematic
   ? import("./game/real/ui/title").then((m) => m.dressTitle()).catch((e) => console.warn("cinematic title", e)) : null;
 if ((import.meta.env.DEV || import.meta.env.VITE_BOOK_REVIEW === "1") &&
     new URLSearchParams(location.search).get("bookHarness") === "1") {
