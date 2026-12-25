@@ -30,7 +30,7 @@ const { dolor, panza, piel, higiene, bebe, vida, cura } = PACKS;
 /** The word over a shelf, beside it what one finds there; the paint has come off its lower edge here and there. */
 const head = (t: string, sub = "") => (g: CanvasRenderingContext2D, w: number, h: number) => { g.fillStyle = "#2b5c45"; g.fillRect(0, 0, w, h); g.fillStyle = "#f4ecdc"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, w * (sub ? 0.27 : 0.5), h * 0.54, w * (sub ? 0.46 : 0.9), h * 0.6, SERIF, "700"); if (sub) { g.fillStyle = "#c9d8bd"; fit(g, sub, w * 0.75, h * 0.56, w * 0.42, h * 0.32, SANS, "700"); } const r = rng(t.length * 9 + 1); for (let i = 0; i < 34; i++) { const x = r() * w, a = h * (0.02 + r() * r() * 0.12); g.fillStyle = `rgba(214,214,200,${0.25 + r() * 0.5})`; g.beginPath(); g.ellipse(x, r() < 0.75 ? h : 0, a * (0.6 + r() * 2), a * 0.6, 0, 0, 7); g.fill(); } };
 export const pharmacy: RoomSpec = {
-  id: "pharmacy", face: "n", h: 4.4, views: { front: 15, left: 12, right: 14 }, people, day: 7, exposure: 5.8, outside: 1.6, deep: -0.2, polish: 0.62,
+  id: "pharmacy", face: "n", h: 4.4, views: { front: 15, left: 12, right: 14 }, people, day: 7, exposure: 6.1, outside: 1.6, deep: -0.2, polish: 0.36,
   palettes: { pasta: [hex("#9fb596"), hex("#e9ead9"), hex("#7f9c7e"), hex("#e6e4d4")] },
   build(R) {
     const { k, w, d } = R, IN = [-w / 2, -d / 2, w / 2, d / 2], lamp = (p: V3, q: number) => R.lamp(p, q);
