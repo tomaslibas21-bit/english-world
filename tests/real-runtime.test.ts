@@ -83,6 +83,11 @@ describe("late files", () => {
     const whole = (async () => new Uint8Array(await (await fetchFile("slow")).arrayBuffer()))(); await vi.advanceTimersByTimeAsync(210000); expect([...await whole]).toEqual([1, 2, 3, 4, 5]);
     const half = expect((async () => (await fetchFile("broken")).arrayBuffer())()).rejects.toThrow(); await vi.advanceTimersByTimeAsync(90000); drop(); await vi.advanceTimersByTimeAsync(70000); await half;
   });
+  it("asks again when a request is lost, and says so when it is lost for good", async () => {
+    vi.useFakeTimers(); let n = 0; vi.stubGlobal("fetch", async () => { if (++n < 3) throw new TypeError("lost"); return new Response("here"); });
+    const got = (async () => (await fetchFile("a")).text())(); await vi.advanceTimersByTimeAsync(6000); expect(await got).toBe("here"); expect(n).toBe(3);
+    n = -9; const never = expect(fetchFile("b")).rejects.toThrow("lost"); await vi.advanceTimersByTimeAsync(6000); await never; expect(n).toBe(-6);
+  });
   it("does not put a dropped sound back when its work finishes", async () => {
     vi.stubGlobal("AudioBuffer", class { copyToChannel() {} });
     const bank = new Store(true, () => [{ ch: [new Float32Array(2)], rate: 24000 }]);

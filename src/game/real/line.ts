@@ -9,11 +9,17 @@ export function standstill(over: () => void, still = 60000): () => void {
   let last = heard, quiet = 0; const t = setInterval(() => { if (heard !== last) { last = heard; quiet = 0; } else if ((quiet += 2500) >= still) { clearInterval(t); over(); } }, 2500);
   return () => clearInterval(t);
 }
-/** Like `fetch`, but given up when the line has come to a standstill. */
+/** What to wait before the second and the third try: on a telephone a single request is lost now and then, and that must not cost anybody the whole look. */
+export const AGAIN = [1500, 4000], rest = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+/** Like `fetch`, but whole, tried three times, and given up when the line has come to a standstill. */
 export async function fetchFile(url: string, init?: RequestInit, still?: number): Promise<Response> {
-  const stop = new AbortController(), end = standstill(() => stop.abort(), still);
-  try {
-    const got = await fetch(url, { ...init, signal: stop.signal }); arrived(); if (!got.ok || !got.body) { end(); return got; }
-    return new Response(got.body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({ transform(b, to) { arrived(); to.enqueue(b); }, flush: end })), { status: got.status, headers: got.headers });
-  } catch (e) { end(); throw e; }
+  for (let i = 0; ; i++) {
+    const stop = new AbortController(), end = standstill(() => stop.abort(), still);
+    try {
+      const got = await fetch(url, { ...init, signal: stop.signal }); arrived(); if (got.status >= 500 && AGAIN[i]) throw new Error(`${url} ${got.status}`); if (!got.ok || !got.body) return got;
+      const parts: Uint8Array<ArrayBuffer>[] = [], from = got.body.getReader(); for (;;) { const { done, value } = await from.read(); if (done) break; arrived(); parts.push(value); }
+      return new Response(new Blob(parts), { status: got.status });
+    } catch (e) { if (!AGAIN[i] || stop.signal.aborted) throw e; } finally { end(); }
+    await rest(AGAIN[i]);
+  }
 }

@@ -1,17 +1,23 @@
 // Saves memory without anybody seeing it. A phone closes a page that takes too much: so whatever is on the graphics card isn't kept a second time in the
 // page's own memory, numbers are only as long as they have to be, and pictures nobody looks at (the colour behind a shadow) are as small as they can be.
 import * as THREE from "three";
-import { arrived, standstill } from "./line";
+import { AGAIN, arrived, rest, standstill } from "./line";
 import { clearWaiting, still } from "./squeeze";
 
 /** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
 export const THRIFT = { on: false, /** a phone */ phone: false };
-/** A picture, or an error once the line has come to a standstill (line.ts). A late picture has no owner. */
-export function loadPicture(url: string): Promise<THREE.Texture> {
-  return new Promise((ok, no) => {
-    let late = false; const end = standstill(() => { late = true; no(new Error("no answer for " + url)); });
-    new THREE.TextureLoader().load(url, (t) => { end(); arrived(); if (late) t.dispose(); else ok(t); }, undefined, (e) => { end(); no(e); });
-  });
+/** A picture, tried three times, or an error, also when the line has come to a standstill (line.ts). A late picture has no owner. */
+export async function loadPicture(url: string): Promise<THREE.Texture> {
+  for (let i = 0; ; i++) {
+    let still = false;
+    try {
+      return await new Promise<THREE.Texture>((ok, no) => {
+        const end = standstill(() => { still = true; no(new Error("no answer for " + url)); });
+        new THREE.TextureLoader().load(url, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
+      });
+    } catch (e) { if (still || !AGAIN[i]) throw e; }
+    await rest(AGAIN[i]);
+  }
 }
 /** Three clamps to MAX_SAMPLES, but multisampling may be absent specifically for RGBA16F. */
 export function halfSamples(r: THREE.WebGLRenderer, requested: number) {
