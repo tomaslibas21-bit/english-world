@@ -10,13 +10,25 @@ A 500 for the small veil-*.js chunk on the first Cinematic start leads to the st
 
 In src/game/Game.ts, beginFlight starts in town and sets the HUD flag. The first draw saves town before startCinematic imports the veil. Retry destroys the instance, keeping the save and HUD. The next init sees a saved visit, so never starts the flight whose control is still there. This is separate from the learner's regular five-second autosave. Reproduce with `GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 500 /assets/veil-`. The check now fails immediately if the button is orphaned.
 
-## What was compared
+## Switching style at the passport desk
 
-- On a fresh phone profile loads.mjs entered Light mode (no Game chunk or town, just the situation list) and on Maple Harbor it waited for “Woman” where the page says “Moteris”. It could count an airport without ever seeing a flight. tools/real/loads.mjs now selects 3D explicitly, accepts either label, waits for flight and actual airport, includes index.html and supports --skip.
-- The specified three-dot diff warns of multiple merge bases (f741f33b2, 99cc1fc69, e2d170220). With Git's first choice it includes 3,317 files, +448,899 / −7,568 outside the look, including building the Spanish game. I separated the pre-existing fork at 8c7128719 and reviewed every added and removed line since then outside the exclusions (51 files, +629 / −133). No assumptions of parity with unrelated changes on main.
-- Detached copy only, git merge --no-commit --no-ff origin/main stops with 595 paths (480 add/add, 115 content). By directory 401 src, 143 tests, 40 tools, 5 public, 3 docs, 1 logs, .gitignore and vite.config.ts. Exact list with git diff --name-only --diff-filter=U in that copy. No merge on this branch.
+- In a live s65a-passport visit, with one s72-cafe completion already saved, I held the normal five-second save timer at 5, moved x from −14 to −13.75 and clicked the actual Cinematic setting. The original build reloaded with x = −14. Changing back to Blocks in the same gap lost the last move as well. src/ui/Panels.tsx now calls the existing safe place save through Game.ts and gameRef.ts immediately before it changes the setting. The entry is optional for Light mode.
+- Repeated on both built games. First reload saved and restored −13.75, then switching back saved −13.50 and restored −13.505, within the game's two-decimal precision. Both saves still had airport, z = −7.4, heading 3.14, one café completion in two visits, one open passport visit, and the new text size 1.3. The settings buttons selected the intended renderer after Continue.
+- The active spoken turn itself is lost. After Continue both conv.active and session.active are false. The saved progress contains visits and results, with no resumable copy of a live conversation. I did not synthesize a reply, count a new visit automatically, or change the lesson engine.
 
-## Build baseline
+* tools/real/change_look.mjs starts the passport conversation again before the reverse change. In Puerto Colibrí I saw the live visit count progress from 1 to 2, both moves saved and restored at −13.75, and the renderer present then absent as expected. I used the same graphics shortcut as for the transfer traces.
+
+## Publishing the game
+
+- Trial code was still published with the switch off. A run-time decision in style.ts kept it from executing, but dynamic imports remained reachable to Vite. At b36f432e5 enabling all trial styles adds only about 1.5 KB to the build. src/main.tsx, game/Game.ts, road/view.ts and sea/view.ts now put the build switch at each import site. state/store.ts ignores a private VITE_DEFAULT_STYLE when trials are disabled (otherwise even a fresh phone's Light default can change). game/road/entry.ts keeps the dev-only URL out of the build.
+- The other game's pictures and speech sets came from Vite's unconditional copy of public/. Extended the existing scenes filter in vite.config.ts. Select the same voice folder as content/voices.ts, keep the common road skies and shared stickers. The default local test uses v2 for English. These are publication changes, with no change to how the game loads speech. Keep licences.
+- Rebuilt both editions with VITE_WORLD_STYLES unset and with it set to 1. check_dist passed all four. Intermediate byte counts after pruning, including the shared real/ only in trial builds.
+
+| tree | es off | es styles | en off | en styles |
+| --- | ---: | ---: | ---: | ---: |
+| after pruning | 128682357 | 200678466 | 49125792 | 121120066 |
+
+### Build baseline
 
 Vite 8.3.0, local static output at /, sum of lengths on disk (bytes, no directory padding). All eight built. Main's two VITE_EDITION choices both produce the English game.
 
@@ -27,6 +39,55 @@ Vite 8.3.0, local static output at /, sum of lengths on disk (bytes, no director
 
 - New check `node tools/real/check_dist.mjs DIR es [--styles]` (also en). Before repairs, even styles off copies all 64,875,086 bytes of real/. Both games carry each other's audio manifests. Spanish carries 239,011,214 bytes of English v1 voices. English carries Spanish ads, cards and ten Spanish photo stickers. Both ship raw TypeScript (main too). Even on a copy with the unused public files removed the check catches assets/mode-CQwv0qJb.ts in all four, the development retry URL in road/entry.ts. No .map, notes or test HTML seen.
 - A fresh Spanish 3D phone visit, 430×932 at 3×, Woman, skipped flight, counting unique response URLs as in loads.mjs (gzip for text). About 11,280 KiB at landing, 11,556 KiB after 25 seconds. Slow software graphics, indexed draws suppressed for this network run. The old title deck beneath the new one still loads a 141,746 byte picture in Spanish, all six title pictures in English. real/ui/title.css hides those slides.
+
+## First visit
+
+Fresh local Chromium, 430×932 at 3× or 1440×810 at 1×. Woman, 3D town, allow about 9 s on title, Go, skip flight, wait through first 25 s in airport. b36f432e5 with loads.mjs instrumentation, software graphics (draw calls suppressed for the download runs, simpler shaders in some runs). These are byte measurements only. Count each URL once as in loads, include index.html, gzip level 7 for text, raw lengths otherwise. No headers. The server allows 20 min reuse. Concurrent background work makes the split between stages variable.
+
+| cumulative bytes | title | flight begins | airport | +25 s |
+| --- | ---: | ---: | ---: | ---: |
+| es phone | 4338314 | 8997935 | 11557748 | 11840600 |
+| en phone | 4450248 | 8468226 | 10434328 | 10800201 |
+| es computer | 3556617 | 13961824 | 18482969 | 19226812 |
+| en computer | 6171025 | 12073008 | 16968707 | 17756032 |
+| es phone, slow | 1283193 | 9864565 | 12867013 | 13149865 |
+
+- 221 URLs by the first Spanish phone landing, including 113 under /real/. All 61 .bin files have gzip headers, including fleet and town collision. WebP, WOFF2 and the other media arrive as files. Do serve text compressed. The two Spanish voice lists alone cost 1,564,945 bytes even compressed. Voice setup starts immediately and can be needed by the first line. No change to voice data.
+- The hashed /assets/ filenames can be cached across visits. /real/ (including the shaders, light, people and room data), /loading.css and /audio-es/*.json keep their addresses when their contents change. Revalidate those at deployment, or version the containing game address together. A long immutable cache on them can pair new geometry with old light.
+- In the Spanish computer trace the same three worker scripts were requested 2, 4 and 2 times (291031, 131112 and 12751 encoded bytes respectively), veil/cafe.webp twice. Second page resource timings showed zero transfer. cast.bin and the bold Nunito font also recur in request logs. A second request is not always a second body on the wire. Worker-internal transfers aren't all in window.performance. Ahead-of-time loading in real/ui/ahead.ts relies on a working cache.
+- Slow run used 400 ms and 125000 bytes/s in Chromium on the page. It reached passport control with a Cinematic camera. The fleet pack was aborted after 3 s, then all ten original car models were requested (709687 bytes). A longer flight also brought in extra street people and window views. Time spent rendering here is not a prediction for a phone.
+
+### Title repair
+
+src/ui/Title.tsx now omits only the slide nodes when dressTitle has actually put the film background on the page. I measured img elements and resource entries for title/ or scenes-es/ on all six fresh pages, even forcing ?style=cinematic on the two ordinary builds. Before, es had 1 and en 6. With this fix both had 0, with both conversation bubbles intact. The switch-off builds still had 1 and 6 respectively. This saves 141746 bytes in Puerto Colibrí and 295916 in Maple Harbor before pressing Go.
+
+## Broken line, original game
+
+- On the first request for Game-*.js a 404 during preparation still allowed a second request and a Cinematic landing. A 500 for veil-*.js led to the startup alert. Retry requested it again and reached the flight. The landing probe timed out there with the skip control still present. A single status-200 HTML response for clouds-s.webp let the learner enter the airport, but permanently in Blocks for that visit. No second request. First-response 404s or HTML on all reached real/*.webp likewise fell back to Blocks. Cutting each requested real/*.bin in half on first receipt still reached the airport with the new camera, with warnings for missing people.
+- tools/real/bad_line.mjs can give each matching pathname one bad reply (including a retry with a changed query) or throttle the page. Use a static build at / with GAME_PORT and DIR. Playwright routing disables the usual HTTP cache, so use the ordinary loads run for the size.
+
+### Network follow-up
+
+* In game/real/stage.ts the sky, field and town lights now retry once after 400 ms with a fresh query. On the rebuilt game I replaced the first response to each of clouds-s, field, field-side and all five light-*-s WebPs with HTML. Each of the eight paths was requested exactly twice. The learner reached the airport with the Cinematic object present. eye() was still null on the first observation there.
+* A broader run failed the first response to every distinct local pathname, including the document, with a 404. Counted paths across retries, clicking Retry when offered, starting a fresh visit after failure or fallback, stopping on first Cinematic airport camera. 221 paths over 6 visits, 185 requested again including manual restarts. A document failure and then an entry script failure needed a reload. Startup alerts worked through Game and veil imports. Before the flight save repair the stale Skip control blocked the third visit. With the town worker and shapes import both missing the fourth landed in Blocks. An unavailable airport module left the fifth with the Cinematic object but no Cinematic room. The sixth landed with the new camera. These are grouped faults, so a preceding failure can delay when another path is first requested.
+
+* The equivalent first-500 run recovered after 6 visits and 222 paths, including 185 repeats. Cutting every reached file at half length instead took 5 visits and 255 paths including 210 repeats. A half JavaScript module can make the browser remember a SyntaxError. Pressing Retry four times after Start returned the same error each time. A new page could load it. A half entry script could not even show the form.
+* The ordinary builds also carried the other town's sound files. For example check_dist now fails on the previous en output for sfx/pool-call-left.mp3. Hotel pool calls and Lotería are disabled in Maple Harbor, and its townSounds.ts has no Spanish room loops. Only the Spanish overlay supplies those. The road run requests road/pc-music-loop.mp3 through RIDE_SOUNDS in both games. Ball splashes are also used by the cinema. Both must stay shared.
+
+The path counts below cover phone in Spanish and desktop in English. A pair gives distinct paths / paths seen at least twice, with manual starts included. The test deliberately breaks each newly reached path once. It does not imply each one retries by itself. HTML here means HTTP 200 text/html, including for pictures. Cut means half the raw bytes with the original content type.
+
+| build | 404 | 500 | cut | HTML |
+| --- | ---: | ---: | ---: | ---: |
+| es phone | 221 / 185 | 222 / 185 | 255 / 210 | 228 / 186 |
+| en computer | 209 / 166 | 212 / 166 | pending | 209 / 167 |
+
+The English desktop also got stuck on Skip after the failed veil request. To repeat, use `GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 404 . --sweep` and substitute 500, cut or html. Add --pc for the computer. Swap in one path pattern and omit --sweep to see an isolated first failure. I used an instrumented version with faster software rendering and programmatic button clicks. WebGL performance is outside the measurement.
+
+## What was compared
+
+- On a fresh phone profile loads.mjs entered Light mode (no Game chunk or town, just the situation list) and on Maple Harbor it waited for “Woman” where the page says “Moteris”. It could count an airport without ever seeing a flight. tools/real/loads.mjs now selects 3D explicitly, accepts either label, waits for flight and actual airport, includes index.html and supports --skip.
+- The specified three-dot diff warns of multiple merge bases (f741f33b2, 99cc1fc69, e2d170220). With Git's first choice it includes 3,317 files, +448,899 / −7,568 outside the look, including building the Spanish game. I separated the pre-existing fork at 8c7128719 and reviewed every added and removed line since then outside the exclusions (51 files, +629 / −133). No assumptions of parity with unrelated changes on main.
+- Detached copy only, git merge --no-commit --no-ff origin/main stops with 595 paths (480 add/add, 115 content). By directory 401 src, 143 tests, 40 tools, 5 public, 3 docs, 1 logs, .gitignore and vite.config.ts. Exact list with git diff --name-only --diff-filter=U in that copy. No merge on this branch.
 
 ## Blocks, no style switch in the build
 
@@ -46,50 +107,6 @@ Vite 8.3.0, local static output at /, sum of lengths on disk (bytes, no director
 | -87,-10 | 55 / 210727 | 94 / 161130 |
 | -22,25 | 106 / 298846 | 228 / 222282 |
 | 0,-40 | 86 / 279195 | 217 / 232436 |
-
-## Publishing the game
-
-- Trial code was still published with the switch off. A run-time decision in style.ts kept it from executing, but dynamic imports remained reachable to Vite. At b36f432e5 enabling all trial styles adds only about 1.5 KB to the build. src/main.tsx, game/Game.ts, road/view.ts and sea/view.ts now put the build switch at each import site. state/store.ts ignores a private VITE_DEFAULT_STYLE when trials are disabled (otherwise even a fresh phone's Light default can change). game/road/entry.ts keeps the dev-only URL out of the build.
-- The other game's pictures and speech sets came from Vite's unconditional copy of public/. Extended the existing scenes filter in vite.config.ts. Select the same voice folder as content/voices.ts, keep the common road skies and shared stickers. The default local test uses v2 for English. These are publication changes, with no change to how the game loads speech. Keep licences.
-- Rebuilt both editions with VITE_WORLD_STYLES unset and with it set to 1. check_dist passed all four. Intermediate byte counts after pruning, including the shared real/ only in trial builds.
-
-| tree | es off | es styles | en off | en styles |
-| --- | ---: | ---: | ---: | ---: |
-| after pruning | 128682357 | 200678466 | 49125792 | 121120066 |
-
-## First visit
-
-Fresh local Chromium, 430×932 at 3× or 1440×810 at 1×. Woman, 3D town, allow about 9 s on title, Go, skip flight, wait through first 25 s in airport. b36f432e5 with loads.mjs instrumentation, software graphics (draw calls suppressed for the download runs, simpler shaders in some runs). These are byte measurements only. Count each URL once as in loads, include index.html, gzip level 7 for text, raw lengths otherwise. No headers. The server allows 20 min reuse. Concurrent background work makes the split between stages variable.
-
-| cumulative bytes | title | flight begins | airport | +25 s |
-| --- | ---: | ---: | ---: | ---: |
-| es phone | 4338314 | 8997935 | 11557748 | 11840600 |
-| en phone | 4450248 | 8468226 | 10434328 | 10800201 |
-| es computer | 3556617 | 13961824 | 18482969 | 19226812 |
-| en computer | 6171025 | 12073008 | 16968707 | 17756032 |
-| es phone, slow | 1283193 | 9864565 | 12867013 | 13149865 |
-
-- 221 URLs by the first Spanish phone landing, including 113 under /real/. All 61 .bin files have gzip headers, including fleet and town collision. WebP, WOFF2 and the other media arrive as files. Do serve text compressed. The two Spanish voice lists alone cost 1,564,945 bytes even compressed. Voice setup starts immediately and can be needed by the first line. No change to voice data.
-- The hashed /assets/ filenames can be cached across visits. /real/ (including the shaders, light, people and room data), /loading.css and /audio-es/*.json keep their addresses when their contents change. Revalidate those at deployment, or version the containing game address together. A long immutable cache on them can pair new geometry with old light.
-- In the Spanish computer trace the same three worker scripts were requested 2, 4 and 2 times (291031, 131112 and 12751 encoded bytes respectively), veil/cafe.webp twice. Second page resource timings showed zero transfer. cast.bin and the bold Nunito font also recur in request logs. A second request is not always a second body on the wire. Worker-internal transfers aren't all in window.performance. Ahead-of-time loading in real/ui/ahead.ts relies on a working cache.
-- Slow run used 400 ms and 125000 bytes/s in Chromium on the page. It reached passport control with a Cinematic camera. The fleet pack was aborted after 3 s, then all ten original car models were requested (709687 bytes). A longer flight also brought in extra street people and window views. Time spent rendering here is not a prediction for a phone.
-
-## Broken line, original game
-
-- On the first request for Game-*.js a 404 during preparation still allowed a second request and a Cinematic landing. A 500 for veil-*.js led to the startup alert. Retry requested it again and reached the flight. The landing probe timed out there with the skip control still present. A single status-200 HTML response for clouds-s.webp let the learner enter the airport, but permanently in Blocks for that visit. No second request. First-response 404s or HTML on all reached real/*.webp likewise fell back to Blocks. Cutting each requested real/*.bin in half on first receipt still reached the airport with the new camera, with warnings for missing people.
-- tools/real/bad_line.mjs can give each matching pathname one bad reply (including a retry with a changed query) or throttle the page. Use a static build at / with GAME_PORT and DIR. Playwright routing disables the usual HTTP cache, so use the ordinary loads run for the size.
-
-### Title repair
-
-src/ui/Title.tsx now omits only the slide nodes when dressTitle has actually put the film background on the page. I measured img elements and resource entries for title/ or scenes-es/ on all six fresh pages, even forcing ?style=cinematic on the two ordinary builds. Before, es had 1 and en 6. With this fix both had 0, with both conversation bubbles intact. The switch-off builds still had 1 and 6 respectively. This saves 141746 bytes in Puerto Colibrí and 295916 in Maple Harbor before pressing Go.
-
-### Switching style at the passport desk
-
-- In a live s65a-passport visit, with one s72-cafe completion already saved, I held the normal five-second save timer at 5, moved x from −14 to −13.75 and clicked the actual Cinematic setting. The original build reloaded with x = −14. Changing back to Blocks in the same gap lost the last move as well. src/ui/Panels.tsx now calls the existing safe place save through Game.ts and gameRef.ts immediately before it changes the setting. The entry is optional for Light mode.
-- Repeated on both built games. First reload saved and restored −13.75, then switching back saved −13.50 and restored −13.505, within the game's two-decimal precision. Both saves still had airport, z = −7.4, heading 3.14, one café completion in two visits, one open passport visit, and the new text size 1.3. The settings buttons selected the intended renderer after Continue.
-- The active spoken turn itself is lost. After Continue both conv.active and session.active are false. The saved progress contains visits and results, with no resumable copy of a live conversation. I did not synthesize a reply, count a new visit automatically, or change the lesson engine.
-
-* tools/real/change_look.mjs starts the passport conversation again before the reverse change. In Puerto Colibrí I saw the live visit count progress from 1 to 2, both moves saved and restored at −13.75, and the renderer present then absent as expected. I used the same graphics shortcut as for the transfer traces.
 
 ### Paired runs against the parent of the look
 
@@ -111,14 +128,6 @@ The two ends were b36f432e5 and e77f5d94e. The 595-path list below is also exact
 1. Pin both SHAs. Start clean in a separate disposable worktree. I used `git worktree add --detach /workspace/join b36f432e5`, linked node_modules, then ran `git merge --no-ff --no-commit e77f5d94e` in the copy. Save `git diff --name-only --diff-filter=U` before resolving. The real branch is never the place to try this. Discard a trial with `git merge --abort` there.
 2. Keep the two-edition build, imports, content selection and save keys. Review both sides per feature. Bring main's English town, new activities and copy into English deliberately. Preserve Spanish overrides and the shared game's optional renderer hooks. Pair changed APIs with their callers and tests. Resolve the five binary conflicts from the source art/sound inventory. Check generated content against its inputs. Be especially careful with clean additions for main-only features that have no matching engine in the older game.
 3. For diagnosis only I took the hunt side of the unresolved paths in the disposable copy. This still leaves 711 added and 224 modified files from main. It is not a proposed resolution. Compare against both pre-merge baselines. Run the four builds, file checks, type check, all Vitest projects and both towns' flight, progress and deterministic camera probes before accepting a real join. Do not select one whole side blindly.
-
-### Network follow-up
-
-* In game/real/stage.ts the sky, field and town lights now retry once after 400 ms with a fresh query. On the rebuilt game I replaced the first response to each of clouds-s, field, field-side and all five light-*-s WebPs with HTML. Each of the eight paths was requested exactly twice. The learner reached the airport with the Cinematic object present. eye() was still null on the first observation there.
-* A broader run failed the first response to every distinct local pathname, including the document, with a 404. Counted paths across retries, clicking Retry when offered, starting a fresh visit after failure or fallback, stopping on first Cinematic airport camera. 221 paths over 6 visits, 185 requested again including manual restarts. A document failure and then an entry script failure needed a reload. Startup alerts worked through Game and veil imports. Before the flight save repair the stale Skip control blocked the third visit. With the town worker and shapes import both missing the fourth landed in Blocks. An unavailable airport module left the fifth with the Cinematic object but no Cinematic room. The sixth landed with the new camera. These are grouped faults, so a preceding failure can delay when another path is first requested.
-
-* The equivalent first-500 run recovered after 6 visits and 222 paths, including 185 repeats. Cutting every reached file at half length instead took 5 visits and 255 paths including 210 repeats. A half JavaScript module can make the browser remember a SyntaxError. Pressing Retry four times after Start returned the same error each time. A new page could load it. A half entry script could not even show the form.
-* The ordinary builds also carried the other town's sound files. For example check_dist now fails on the previous en output for sfx/pool-call-left.mp3. Hotel pool calls and Lotería are disabled in Maple Harbor, and its townSounds.ts has no Spanish room loops. Only the Spanish overlay supplies those. The road run requests road/pc-music-loop.mp3 through RIDE_SOUNDS in both games. Ball splashes are also used by the cinema. Both must stay shared.
 
 <details>
 <summary>All 595 conflicting paths, grouped by directory</summary>
