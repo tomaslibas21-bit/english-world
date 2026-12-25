@@ -46,8 +46,12 @@ function choose(o: THREE.Mesh, S: Squares, cam: THREE.Camera, full: boolean, /**
   }
   if (n === 1) { o.geometry.setDrawRange(starts[0], counts[0]); n = 0; } else { o.geometry.setDrawRange(0, all); const b = o.geometry.index!.array.BYTES_PER_ELEMENT; for (let i = 0; i < n; i++) starts[i] *= b; }
 }
+const OF = new WeakMap<THREE.Mesh, Squares>();
+/** the squares of a mesh, for whoever sends it to the page (town/shapes.ts) */
+export const squaresOf = (o: THREE.Mesh) => OF.get(o) ?? null;
 /** This mesh draws only what is wanted of its squares from now on. */
 export function squared(o: THREE.Mesh, S: Squares) {
+  OF.set(o, S);
   const see = o.onBeforeRender, shade = o.onBeforeShadow, go = (r: THREE.WebGLRenderer, cam: THREE.Camera, full: boolean, shade = false) => { const gl = r.getContext() as WebGL2RenderingContext; if (!ready.has(gl)) teach(gl); choose(o, S, cam, full, shade); };
   o.onBeforeRender = function (r, s, c, ...a) { see.call(this, r, s, c, ...a); go(r as THREE.WebGLRenderer, c, WHOLE.on, WHOLE.on && (c as THREE.OrthographicCamera).isOrthographicCamera && !!S.steps.length); }; /* (the whole town's shade in one picture, once or twice in a game: a point of it is 15 cm wide) */
   /* (glass is drawn twice, its back first: so it is over only now) */ const late = o.onAfterRender, dusk = o.onAfterShadow; o.onAfterRender = function (...a) { n = 0; late.apply(this, a); }; o.onAfterShadow = function (...a) { n = 0; dusk.apply(this, a); };

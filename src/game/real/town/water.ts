@@ -6,8 +6,10 @@ import { rng } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
 import { GUST_GLSL } from "../wind";
 import { makeBasin } from "./basin";
-import { POND } from "./props";
-import { rockShore, SHORE_AT } from "./rocks";
+import { POND } from "./lists";
+import { RIPPLES } from "./lists";
+import { POINTS, ripples } from "./ripples";
+import { SHORE_AT } from "./rocks";
 import { FLOATS, makeWet, STANDING } from "./standing";
 
 /** A wave's far side never mirrors what lies under the horizon: that light has hit the next wave and come from the sky after all. */
@@ -17,10 +19,9 @@ const UPWARD = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/reflectV
 /** Shade on water lies on the waves and on the sand below: its edge is broken up and swims, a house's straight edge as well. */
 const SHADE = THREE.ShaderChunk.lights_fragment_begin.replace(/(directionalLightShadow[\s\S]*?receiveShadow \) \? )(getShadow\([\s\S]*?)(vDirectionalShadowCoord\[ i \])/, "$1.66 + .34 * $2($3 + vec4(((texture2D(uRip, vW.xz * .13 + vec2(.017, -.012) * uTime).rg - .5) * .9 + (texture2D(uRip, vW.zx * .41 - vec2(.03, .02) * uTime).rg - .5) * .5) * .05, 0., 0.))");
 
-/** Ripples as a picture that tiles: the slope of many small waves (r, g) and their height (b); and (a) how far the water round the lighthouse is from its rock (rocks.ts). */
-function ripples(N: number): THREE.DataTexture {
-  const r = rng(23), W = Array.from({ length: 46 }, () => { const k = 1.5 + Math.pow(r(), 1.6) * 22, a = -0.5 + (r() + r() - 1) * 1.5, x = Math.round(Math.sin(a) * k), z = Math.round(Math.cos(a) * k) || 1; return [x, z, r() * 6.283, 1 / Math.pow(Math.hypot(x, z), 1.05)]; }), d = new Uint8Array(N * N * 4), rock = rockShore(N), sx = Array.from({ length: N }, (_, i) => (i / N) * 6.2832);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let gx = 0, gz = 0, h = 0; for (const [x, z, p, a] of W) { const q = x * sx[i] + z * sx[j] + p, c = Math.cos(q) * a; gx += c * x; gz += c * z; h += Math.sin(q) * a; } const o = (j * N + i) * 4; d[o] = Math.max(0, Math.min(255, 127.5 + gx * 14)); d[o + 1] = Math.max(0, Math.min(255, 127.5 + gz * 14)); d[o + 2] = Math.max(0, Math.min(255, 127.5 + h * 40)); d[o + 3] = rock[j * N + i]; }
+/** The picture of its small waves (ripples.ts), as a rule made beforehand. */
+function rippled(N: number): THREE.DataTexture {
+  const d = RIPPLES.d ?? ripples(N); RIPPLES.d = null;
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 const SHORE = `float sandAt(float z){ return z > -68.5 ? .03 : z > -70.6 ? (z + 68.5) * .024 : z > -72.4 ? -.05 + (z + 70.6) * .072 : z > -75. ? -.18 + (z + 72.4) * .0923 : z > -80. ? -.42 + (z + 75.) * .106 : -.95 + (z + 80.) * .05; }
@@ -43,7 +44,7 @@ const WAVES = `vec2 along(vec2 p, vec2 cs){ return vec2(cs.x * p.x - cs.y * p.y,
     s += one(p, vec2(.93, .47), 2.75, .062 * e2, t, q * 1.2 + 1.); s += one(p, vec2(1.17, 1.13), 3.45, .052 * e2, t, -q * 1.6 + 4.); s += one(p, vec2(2.32, 1.18), 4.4, .050 * e2, t, q * 2.1); s *= far; lost *= far * far;
     float k = .55 + .45 * smoothstep(0., 30., off); s += small(p, vec2(.085, .996), .045, 1.9, .34 * k, t); s += small(p, vec2(.60, .80), .121, 1.2, .30 * k * (.55 + .8 * g), t); s += small(p, vec2(-.26, .966), .37, .62, .24 * k * (.35 + 1.25 * g), t); return s; }`;
 export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Texture): THREE.Group {
-  const g = new THREE.Group(), pc = tier === "pc", rip = ripples(pc ? 256 : 128), common = (m: THREE.MeshStandardMaterial, sea: boolean) => {
+  const g = new THREE.Group(), pc = tier === "pc", rip = rippled(POINTS[tier]), common = (m: THREE.MeshStandardMaterial, sea: boolean) => {
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uRip: { value: rip }, uTime: time }, sea ? FLOATS : {}); sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vW; varying float vLvl; uniform float uTime; ${SHORE}`).replace("#include <begin_vertex>", `#include <begin_vertex>${sea ? "\n// (at the shore the sheet lies on the sand, or the sand would cut it off along a straight line; how deep it is goes by its true level)\nvec3 wp0 = (modelMatrix * vec4(transformed, 1.)).xyz; vLvl = wp0.y + swell(wp0.xz, uTime); transformed.y += max(vLvl, sandAt(wp0.z) + .006) - wp0.y;" : ""}`).replace("#include <project_vertex>", "#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vW; varying float vLvl; uniform float uTime; uniform sampler2D uRip; ${GUST_GLSL} ${SHORE} ${sea ? WAVES : ""} vec2 slope(vec2 p, float t){ vec2 a = texture2D(uRip, p * .045 + vec2(.011, .017) * t).rg, b = texture2D(uRip, p.yx * .13 + vec2(-.021, .03) * t + .3).gr, c = texture2D(uRip, p * .37 + vec2(.05, -.06) * t + .6).rg; return (a - .5) * .9 + (b - .5) * .75 + (c - .5) * .55; }
           ${sea ? STANDING(tier) : ""}

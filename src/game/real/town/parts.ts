@@ -5,9 +5,10 @@ import { COLORS as C, cornice, facade, hex, moulding, mul, type Hole } from "../
 import type { Lot } from "./plan";
 import { acUnit, pickAt, rainPipe } from "./fittings";
 import { wall as yearsOn } from "./patina";
+import { AIRS, FLAGS, SIGNS, STRINGS } from "./lists";
+export { AIRS, FLAGS, SIGNS, STRINGS } from "./lists"; // (what the houses write down for others)
 
 export interface Sign { p: V3; rot: number; w: number; h: number; text: string; sub?: string; bg: string; fg: string; edge: string; font?: "sans" | "script" | "serif"; art?: "flower" | "cross" | "none" | "mask" | "canoe"; /** printed on cloth that hangs in folds: how deep they are (m) */ soft?: number }
-export const SIGNS: Sign[] = [];
 /** How far cloth that hangs between two rods stands out at u (0 to 1 across) and v (0 to 1 up). */
 export const foldAt = (u: number, v: number, a: number) => a * (Math.sin(u * 9.4 + v * 1.3) * 0.62 + Math.sin(u * 17 + 2 - v * 2.1) * 0.3) * (0.45 + 0.55 * Math.sin(v * Math.PI));
 /** A painted board on a wall: its frame is built, its face is drawn with all the others on one sheet (signs.ts). */
@@ -33,12 +34,7 @@ export function inShade(k: Kit, b: Lot, how: RGB, /** its west side as well */ w
 export function at(k: Kit, b: Lot, fn: () => void, y = 0.15) {
   const f = b.face, x = f === "s" ? b.x - b.w / 2 : f === "n" ? b.x + b.w / 2 : f === "w" ? b.x - b.w / 2 : b.x + b.w / 2, z = f === "s" ? b.z + b.d / 2 : f === "n" ? b.z - b.d / 2 : f === "w" ? b.z - b.d / 2 : b.z + b.d / 2; k.at(x, y, z, f === "s" ? 0 : f === "n" ? Math.PI : f === "w" ? -Math.PI / 2 : Math.PI / 2, fn);
 }
-/** Flags on their poles: how wide they are away from the pole and how high along it, their stripes from the pole outwards. */
-export const FLAGS: { tip: V3; foot: V3; w: number; h: number; c: string[] }[] = [];
-/** Bulbs on a cable from `a` to `b`, `sag` metres deep in the middle, `n` of them: life/air-ropes.ts draws them, for they swing (the still ones only keep their place in the light map). */
-export const STRINGS: { a: V3; b: V3; sag: number; n: number; s: number }[] = [];
-/** Where something moves by itself (life/airs.ts draws it): what, where, which way it faces, how large. */
-export const AIRS: { is: "chimney" | "grill" | "pot" | "plate" | "flue" | "fan" | "cross" | "barber"; p: V3; rot: number; s: number }[] = [];
+/** Something moves by itself here (life/airs.ts draws it). */
 export const airs = (k: Kit, is: (typeof AIRS)[number]["is"], p: V3, s = 1) => { AIRS.push({ is, ...k.place(p), s }); };
 /** A beat of its own for cloth that is made of several pieces: they all ask with the same place. */
 export const beatOf = (k: Kit, x: number, z: number) => { const [a, , b] = k.place([x, 0, z]).p; return (((a * 0.377 + b * 0.619) % 1) + 1) % 1; };

@@ -2,8 +2,10 @@
 import { base, isWest } from "../west/plan";
 import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
-import { around } from "./basin";
+import { around } from "./pit";
 import { ADOQUIN, BENDS, EW, NS, STEPS, WALL_Z } from "./plan";
+import { RAMPS } from "./lists";
+export { RAMPS } from "./lists";
 
 export type P2 = [number, number];
 export type Zone = "east" | "centre" | "west" | "south" | "beach";
@@ -62,8 +64,7 @@ export const YEL: RGB = mul(C.yellow, 1.25), PALE: RGB = [1.02, 1, 0.96];
 export function stripe(K: Kits, a: P2, b: P2, w: number, c: RGB, y = ROAD_Y) { const l = left(a, b), h = w / 2, k = K[zoneOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)]; k.grid("mark", [[[a[0] - l[0] * h, y + 0.005, a[1] - l[1] * h], [b[0] - l[0] * h, y + 0.005, b[1] - l[1] * h]], [[a[0] + l[0] * h, y + 0.005, a[1] + l[1] * h], [b[0] + l[0] * h, y + 0.005, b[1] + l[1] * h]]], { tint: c, lm: 0.8, noCast: true, off: [a[0], a[1]] }); }
 const WHITE: RGB = [0.86, 0.85, 0.81], LINE: RGB = [0.78, 0.5, 0.09];
 
-/** The lowered corners: the middle of the corner's arc, the ways out to its two streets. `low`: how far down (m), `r`: where the slope begins (from the arc's middle). */
-export const RAMPS: { x: number; z: number; a: P2; b: P2 }[] = [];
+/** The lowered corners (RAMPS): how far down (m), where the slope begins (from the arc's middle). */
 const RAMP = { low: 0.118, r: 1.05 };
 /** Corners that stay as they are: something stands on them (x, z of the arc's middle). */
 const STAY: P2[] = [[76.4, -15.4], [6.9, -0.6], [6.9, 31.1], [63.6, 31.1], [6.9, -15.4], [-76.4, 31.1], [-6.9, -15.4], [-6.9, 31.1], [6.9, 69.6]];

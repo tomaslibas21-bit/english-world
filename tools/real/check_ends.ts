@@ -2,9 +2,8 @@
 // anything else. Tops of posts and what is stuck in the ground are left out; what is listed may still be meant so (a flag's
 // pole, a tap, what hangs from a cord):  npx tsx tools/real/check_ends.ts [how many to list]
 import { Kit, type V3 } from "../../src/game/real/kit";
-import { buildTrunks } from "../../src/game/real/plants";
 import { groundY } from "../../src/game/real/town/ground";
-import { buildTown } from "../../src/game/real/town/town";
+import { buildTown } from "../../src/game/real/town/build";
 
 interface End { p: V3; r: number; mat: string; long: number; from: number; to: number; kit: Kit; /** how steeply it goes up to this end */ up: number }
 const ends: End[] = [], tube = Kit.prototype.tube;
@@ -12,7 +11,7 @@ Kit.prototype.tube = function (this: Kit, mat: string, path: V3[], r: number | (
   const from = this.pieces.length, q = tube.call(this, mat, path, r, ...rest); let long = 0; for (let i = 1; i < path.length; i++) long += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
   const n = path.length, W = path.map((p) => this.place(p).p); for (const [e, i, which] of [[0, 1, 0], [n - 1, n - 2, 1]]) ends.push({ p: W[e], r: typeof r === "number" ? r : r(which), mat, long, from, to: this.pieces.length, kit: this, up: (W[e][1] - W[i][1]) / (Math.hypot(W[e][0] - W[i][0], W[e][1] - W[i][1], W[e][2] - W[i][2]) || 1) }); return q;
 };
-const K = buildTown(buildTrunks), C = 0.3, grid = new Map<string, [Kit, number, number][]>(), key = (a: number, b: number, c: number) => `${a},${b},${c}`;
+const K = buildTown(), C = 0.3, grid = new Map<string, [Kit, number, number][]>(), key = (a: number, b: number, c: number) => `${a},${b},${c}`;
 for (const k of Object.values(K)) k.pieces.forEach((p, n) => { if (p.o.gone) return; for (let i = 0; i < p.idx.length; i += 3) { const v = [0, 1, 2].map((c) => p.idx[i + c] * 3), lo = [0, 1, 2].map((d) => Math.min(...v.map((o) => p.pos[o + d])) - 0.08), hi = [0, 1, 2].map((d) => Math.max(...v.map((o) => p.pos[o + d])) + 0.08); if ((hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]) > 4000) continue; for (let a = Math.floor(lo[0] / C); a <= Math.floor(hi[0] / C); a++) for (let b = Math.floor(lo[1] / C); b <= Math.floor(hi[1] / C); b++) for (let c = Math.floor(lo[2] / C); c <= Math.floor(hi[2] / C); c++) { const s = key(a, b, c); let l = grid.get(s); if (!l) grid.set(s, (l = [])); l.push([k, n, i]); } } });
 /** how far a point is from a triangle */
 function far(P: V3, A: V3, B: V3, D: V3): number {

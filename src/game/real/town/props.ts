@@ -1,7 +1,7 @@
 // What stands in the town's streets, on the square and on the beach in the realistic look, at the game's own places
 // (src/editions/es/game/world/theme.ts): lamps, benches, stalls, carts, palapas, boats, wires, bunting.
 import { CatmullRomCurve3, Vector3 } from "three";
-import { BASIN, around } from "./basin";
+import { BASIN, around } from "./pit";
 import { Kit, rng, type PieceOpts, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
 import { lounger, parasol } from "./beach";
@@ -14,6 +14,8 @@ import { donkey, star, sweets } from "./pinatas";
 import { FRUIT, FRUIT2, GREENS, GREENS2, type Produce } from "./produce";
 import { castLamp, clothTable } from "./square";
 import { turned } from "./lived";
+import { BUCKETS, PAPEL, POND, POOL, TOWN_POTS } from "./lists";
+export { BUCKETS, PAPEL, POND, POOL, TOWN_POTS } from "./lists";
 
 const WHITE: RGB = hex("#f7f1e4"), IR = C.iron, Y = 0.152;
 type P = [number, number];
@@ -31,8 +33,6 @@ function lona(k: Kit, w: number, d: number, y: number, c: RGB, seed: number, /**
   for (const [x, z] of [[-w / 2 + 0.12, d / 2 - 0.1], [w / 2 - 0.12, d / 2 - 0.1], [-w / 2 + 0.12, -d / 2 + 0.1], [w / 2 - 0.12, -d / 2 + 0.1]]) { k.tube("wood", [[x, 0, z], [x, y + 0.1 - Math.sign(z) * 0.15, z]], 0.032, 7, { tint: mul(hex("#a98a5e"), 0.85 + r() * 0.3), lm: 3, rot: true, off: [r(), r()] }); const X = x + Math.sign(x) * (Math.sign(x) === tight ? 0.05 : 0.55), Z = z + Math.sign(z) * 0.45; k.tube("cloth", [[x, y - Math.sign(z) * 0.15, z], [X, 0.19, Z]], 0.008, 3, { tint: hex("#d8c39a"), lm: 1, fine: true }); weight(k, X, Z, Math.floor(r() * 5)); }
 }
 type Goods = "flowers" | "fruit" | "veg" | "bread" | "pinatas" | "pottery" | "hats" | "hammocks" | "textiles";
-/** Where cut flowers stand in buckets: x, y, z, colour (plants.ts fills them). */
-export const BUCKETS: [number, number, number, number][] = [];
 function stall(k: Kit, x: number, z: number, rot: number, goods: Goods, c: string, name: [string, string], seed: number) {
   const r = rng(seed); k.at(x, Y, z, rot, () => {
     lona(k, 4.3, 2.7, 2.55, hex(c), seed); board(k, 0, 1.72, 1.9, 0.36, { text: name[0], sub: undefined, bg: "#fbf3e0", fg: "#5a2f18", edge: c }, 1.48); const cl = hex(["#d8402f", "#1f7f7c", "#e0a526", "#c23b6e"][seed % 4]);
@@ -130,8 +130,6 @@ function loteria(k: Kit) {
   for (const [x, z, a] of [[21.55, -26.74, 0.05], [22.75, -26.72, -0.08], [25.1, -26.73, 0.1], [26.0, -26.74, 0], [21.2, -27.27, Math.PI + 0.1], [25.2, -27.27, Math.PI - 0.05]]) tabla(x, z, a); for (const [x, z] of [[21.95, -27.02], [24.62, -27.0], [25.72, -27.04]]) { k.lathe("clay", x, Y + 0.75, z, [[0.05, 0], [0.085, 0.045], [0.078, 0.045], [0, 0.02]], 12, { tint: hex("#b5563a"), lm: 2, noCast: true }); k.lathe("clay", x, Y + 0.765, z, [[0.07, 0], [0.05, 0.022], [0, 0.03]], 10, { tint: hex("#4a261c"), lm: 1, noCast: true }); }
   k.at(24.25, Y + 0.752, -29.8, 0, () => { k.box("cloth", -0.4, 0, 0, 0.07, 0.03, 0.105, { tint: hex("#c8231f"), lm: 1, noCast: true }); k.box("wood", 0.42, 0, -0.05, 0.3, 0.16, 0.2, { tint: hex("#7a2f22"), lm: 3 }); k.box("steel", 0.42, 0.03, 0.052, 0.22, 0.1, 0.004, { tint: [0.03, 0.03, 0.03], lm: 1, noCast: true }); }); k.at(22.75, Y, -27.7, 0, () => { k.tube("wood", [[-2.72, 2.79, 2.6], [2.72, 2.79, 2.6]], 0.027, 6, { tint: hex("#a98a5e"), lm: 2 }); for (const s of [-0.95, 0.95]) k.tube("cloth", [[s, 2.76, 2.58], [s, 2.835, 2.64], [s, 2.84, 2.72], [s, 2.5, 2.735]], 0.008, 4, { tint: hex("#d8c39a"), lm: 1, fine: true }); board(k, 0, 2.03, 2.3, 0.42, { text: "LOTERÍA", sub: "¡Corre y se va!", bg: "#c8231f", fg: "#fff3d0", edge: "#f0c02c" }, 2.765); }); // (it hangs from a pole along the canopy's front)
 }
-/** Cut-paper bunting along a string. */
-export const PAPEL: { a: V3; b: V3 }[] = [];
 
 export function buildProps(K: Kits) {
   const k = (x: number, z: number) => K[zoneOf(x, z)];
@@ -195,9 +193,6 @@ export function buildProps(K: Kits) {
   void PALE2; void WALL_Z;
 }
 const PALE2 = 0;
-/** The pond's edge. */
-export const POND: V3[] = [];
-export const TOWN_POTS: [number, number, number][] = [];
 /** The hotel's pool with its deck, loungers and fence (x -111..-100.5, z -41..-24.5). */
 function pool(k: Kit) {
   for (const [x0, z0, x1, z1] of around(-111.4, -40.8, -100.6, -24.6)) k.rect("plaza", [x0, 0.149, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { tint: [0.98, 0.86, 0.71], lm: 7, off: [x0, -z1], noCast: true }); const W: RGB = hex("#f7f1e4"); /* (coping stones round the basin, rounded towards the water, a joint every 60 cm) */ { const [x0, z0, x1, z1] = BASIN, w = 0.34, o = 0.035, y = 0.128, h = 0.052, run = (a: P, b: P, side: number) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.6), along = Math.abs(b[0] - a[0]) > 0.1; { const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; /* (mortar in the joints: no black gaps) */ k.box("stone", along ? mx : mx + side * (w / 2 - o), y - 0.0075, along ? mz + side * (w / 2 - o) : mz, along ? L - 0.02 : w - 0.03, h, along ? w - 0.03 : L - 0.02, { lm: 6, tint: [W[0] * 0.86, W[1] * 0.84, W[2] * 0.8] }); } for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, l = L / n - 0.008, cx = a[0] + (b[0] - a[0]) * t, cz = a[1] + (b[1] - a[1]) * t, tone = 1.22 + ((i * 7 + (along ? 3 : 0)) % 5) * 0.022, c: RGB = [W[0] * tone, W[1] * tone, W[2] * tone]; k.box("stone", along ? cx : cx + side * (w / 2 - o), y, along ? cz + side * (w / 2 - o) : cz, along ? l : w, h, along ? w : l, { lm: 6, tint: c, bevel: 0.014 }); } }; run([x0 - w + o, z0], [x1 + w - o, z0], -1); run([x0 - w + o, z1], [x1 + w - o, z1], 1); run([x0, z0], [x0, z1], -1); run([x1, z0], [x1, z1], 1); } POOL.push([...BASIN]);
@@ -210,5 +205,3 @@ function pool(k: Kit) {
   for (const z of [-35.65, -35.15]) { k.tube("chrome", round([[-109.42, 0.15, z], [-109.40, 0.72, z], [-109.28, 0.92, z], [-109.08, 0.94, z], [-108.94, 0.80, z], [-108.92, 0.3, z], [-108.92, -0.95, z]]), 0.020, 10, { lm: 1.5 }); k.lathe("chrome", -109.42, 0.15, z, [[0.05, 0], [0.05, 0.008], [0.024, 0.014]], 12, { lm: 0.6, fine: true }); } for (const y of [-0.12, -0.4, -0.68]) k.box("chrome", -108.92, y, -35.4, 0.09, 0.022, 0.48, { lm: 1, bevel: 0.006, skip: "" });
   k.at(-111.42, 0.92, -31.6, Math.PI / 2, () => { const n = 28, C2 = (i: number, R: number, z: number): V3 => [Math.cos((i / n) * 6.2832) * R, Math.sin((i / n) * 6.2832) * R, z]; for (let q = 0; q < 4; q++) for (const [a, b, c] of [[0, 4, hex("#f3efe4")], [4, 7, hex("#c8321f")]] as [number, number, RGB][]) k.tube("gloss", Array.from({ length: b - a + 1 }, (_, i) => C2(q * 7 + a + i, 0.27, 0.075)), 0.058, 12, { tint: c, lm: 3 }); k.tube("wire", Array.from({ length: 33 }, (_, i): V3 => { const g = (i / 32) * 6.2832, d = 0.338 + 0.02 * Math.abs(Math.sin(g * 2)); return [Math.cos(g) * d, Math.sin(g) * d, 0.08]; }), 0.007, 4, { tint: [0.9, 0.86, 0.75], lm: 0.5, fine: true, pc: true }); for (const s of [-1, 1]) k.tube("steel", [[s * 0.09, 0.25, 0.0], [s * 0.09, 0.25, 0.14], [s * 0.09, 0.31, 0.145]], 0.007, 4, { lm: 0.4, tint: [0.7, 0.7, 0.7] }); });
 }
-/** Swimming-pool water (x0, z0, x1, z1). */
-export const POOL: [number, number, number, number][] = [];

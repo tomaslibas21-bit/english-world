@@ -6,8 +6,7 @@
 // It lists floors that look walkable and cannot be reached, and holes one could not get out of.
 import fs from "node:fs";
 import { trunks } from "../../src/game/real/green/trunks";
-import { buildTrunks } from "../../src/game/real/plants";
-import { buildTown } from "../../src/game/real/town/town";
+import { buildTown } from "../../src/game/real/town/build";
 import { POTS } from "../../src/game/real/street";
 import { BUCKETS, POND, POOL, TOWN_POTS } from "../../src/game/real/town/props";
 import { Ways, empty, odds, pass, NO, type Bits } from "../../src/game/real/town/ways";
@@ -17,7 +16,7 @@ const OUT = new URL("../../src/game/real/town/ways.json", import.meta.url), arg 
 /** What only brushes against a head. (Small things, fruit on the tables or beans on the boards, are no walls, but nobody stands on them.) */
 const SOFT = new Set(["thatch", "cloth", "bark"]);
 export function shapes() {
-  const K = buildTown(buildTrunks), L: number[] = [], S: number[] = []; let sum = 7; for (const k of Object.values(K)) for (const p of k.pieces) { if (p.o.gone) continue; const small = p.o.fine && p.o.noCast; if (small) { let y = 1e9; for (let a = 1; a < p.pos.length; a += 3) y = Math.min(y, p.pos[a]); if (y < 0.5 || y > 1.4) continue; } for (const i of p.idx) for (let a = 0; a < 3; a++) { const v = p.pos[i * 3 + a]; L.push(v); sum = (Math.imul(sum, 31) + Math.round(v * 200)) | 0; } for (let i = 0; i < p.idx.length; i += 3) S.push(small ? 2 : SOFT.has(p.mat) ? 1 : 0); }
+  const K = buildTown(), L: number[] = [], S: number[] = []; let sum = 7; for (const k of Object.values(K)) for (const p of k.pieces) { if (p.o.gone) continue; const small = p.o.fine && p.o.noCast; if (small) { let y = 1e9; for (let a = 1; a < p.pos.length; a += 3) y = Math.min(y, p.pos[a]); if (y < 0.5 || y > 1.4) continue; } for (const i of p.idx) for (let a = 0; a < 3; a++) { const v = p.pos[i * 3 + a]; L.push(v); sum = (Math.imul(sum, 31) + Math.round(v * 200)) | 0; } for (let i = 0; i < p.idx.length; i += 3) S.push(small ? 2 : SOFT.has(p.mat) ? 1 : 0); }
   // (nobody stands in the flowers: buckets, pots, the planter by the airport)
   const full = (x: number, y: number, z: number, a: number, b: number) => { L.push(x - a, y, z - b, x + a, y, z - b, x + a, y, z + b, x - a, y, z - b, x + a, y, z + b, x - a, y, z + b); S.push(2, 2); }; for (const [x, y, z] of BUCKETS) full(x, y + 0.02, z, 0.24, 0.24); for (const [x, z, r] of [...POTS, ...TOWN_POTS]) full(x, 0.15 + 0.52 * r, z, 0.36 * r, 0.36 * r); full(131.2, 0.75, 9.3, 1.9, 3.2);
   // still water: nobody walks into the pool or the pond

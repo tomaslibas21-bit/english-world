@@ -12,6 +12,11 @@ export function leafSunAt(x0: number, z0: number, x1: number, z1: number, seed: 
   for (let i = 0; i < many.value; i++) { const a = areas.value[i], k = how.value[i]; if (k.x !== seed || k.y !== n || x0 > a.z + 1 || x1 < a.x - 1 || z0 > a.w + 1 || z1 < a.y - 1) continue; a.set(Math.min(a.x, x0), Math.min(a.y, z0), Math.max(a.z, x1), Math.max(a.w, z1)); return; }
   if (many.value < MOST) { areas.value[many.value].set(x0, z0, x1, z1); how.value[many.value++].set(seed, n); }
 }
+/** All of them as numbers (for the town that is built beside the page, town/lists.ts); with `l`: these and no others. */
+export function leafSuns(l?: number[][]): number[][] {
+  if (l) { many.value = 0; for (const [x0, z0, x1, z1, seed, n] of l) { areas.value[many.value].set(x0, z0, x1, z1); how.value[many.value++].set(seed, n); } }
+  return areas.value.slice(0, many.value).map((a, i) => [a.x, a.y, a.z, a.w, how.value[i].x, how.value[i].y]);
+}
 /** `leafSun(w)`: how much sun comes through to the point w of the world (0 to 1). The pattern is patina.ts's (kind 13), without what only a flat sheet needs. */
 export const LEAFSUN = `uniform vec4 uLeafR[${MOST}]; uniform vec2 uLeafK[${MOST}]; uniform float uLeafN;
   float lh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

@@ -2,14 +2,13 @@
 // The learner is put down at places picked at random (more of them by walls, under roofs, between things), stands there a while, is looked round once and walks on.
 // Says how often the camera is nearer than it should be, how often the learner is seen through, whether it ever shakes while nobody moves, and its quickest moves.
 import * as THREE from "three";
-import { buildTrunks } from "../../src/game/real/plants";
 import { Follow, Walk } from "../../src/game/real/play";
 import { SEE } from "../../src/game/real/see";
 import { townGround, townWays } from "../../src/game/real/town/solid";
-import { buildTown } from "../../src/game/real/town/town";
+import { buildTown } from "../../src/game/real/town/build";
 import { View } from "../../src/game/real/view";
 import { CELL } from "../../src/game/real/walkable";
-const view = new View(Object.values(buildTown(buildTrunks))), g = townGround(() => [], () => [], () => view), m = townWays().m, N = +(process.argv[2] ?? 300), D = 1 / 60; let s = +(process.argv[3] ?? 7); const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const view = new View(Object.values(buildTown())), g = townGround(() => [], () => [], () => view), m = townWays().m, N = +(process.argv[2] ?? 300), D = 1 / 60; let s = +(process.argv[3] ?? 7); const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
 const cam = new THREE.PerspectiveCamera(), p = new THREE.Vector3(), q = new THREE.Quaternion(), from = process.env.FROM?.split(",").map(Number);
 for (const [kind, aspect, least] of [["phone", 390 / 844, 1.8], ["computer", 16 / 9, 1.5]] as [string, number, number][]) {
   const S = { all: 0, close: 0, glass: 0, still: 0, shake: 0, hop: 0, quick: 0, turn: 0, up: 0, cut: 0 }, bad: { x: number; z: number; yaw: number; d: number; why: string }[] = []; const f = new Follow(), me = new Walk(g, f);

@@ -1,16 +1,15 @@
 // What hangs in the air? Lists every fixed thing in the town that touches nothing which stands on the ground, walls and
 // roofs included (within some 10 to 15 cm):  npx tsx tools/real/check_hang.ts [how many to list]
-import { buildTrunks } from "../../src/game/real/plants";
 import { trunks } from "../../src/game/real/green/trunks";
 import { PAPEL } from "../../src/game/real/town/props";
 import { SIGNS } from "../../src/game/real/town/parts";
-import { buildTown } from "../../src/game/real/town/town";
+import { buildTown } from "../../src/game/real/town/build";
 
 const S = 0.1, X0 = -118, Y0 = -2, Z0 = -96, nx = 3080, ny = 290, nz = 2000, bits = new Uint8Array((nx * ny * nz) >> 3), done = new Uint8Array(bits.length), at = (x: number, y: number, z: number) => { const i = Math.floor((x - X0) / S), j = Math.floor((y - Y0) / S), k = Math.floor((z - Z0) / S); return i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz ? -1 : (j * nz + k) * nx + i; }, has = (a: Uint8Array, v: number) => (a[v >> 3] >> (v & 7)) & 1;
 type Piece = { mat: string; pos: number[]; idx: number[]; o: { gone?: boolean } };
 /** the little cubes a piece goes through */
 function* cubes(p: Piece): Generator<number> { const P = p.pos; for (let t = 0; t < p.idx.length; t += 3) { const [a, b, c] = [p.idx[t] * 3, p.idx[t + 1] * 3, p.idx[t + 2] * 3], l = Math.max(Math.hypot(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]), Math.hypot(P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]), Math.hypot(P[c] - P[b], P[c + 1] - P[b + 1], P[c + 2] - P[b + 2])), n = Math.max(1, Math.ceil(l / 0.07)); if (n > 1200) continue; for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const q = u / n, r = v / n, w = 1 - q - r, i = at(P[a] * w + P[b] * q + P[c] * r, P[a + 1] * w + P[b + 1] * q + P[c + 1] * r, P[a + 2] * w + P[b + 2] * q + P[c + 2] * r); if (i >= 0) yield i; } } }
-const K = buildTown(buildTrunks), all = Object.values(K).flatMap((k) => k.pieces as unknown as Piece[]).filter((p) => !p.o.gone);
+const K = buildTown(), all = Object.values(K).flatMap((k) => k.pieces as unknown as Piece[]).filter((p) => !p.o.gone);
 for (const p of all) for (const v of cubes(p)) bits[v >> 3] |= 1 << (v & 7);
 for (const [x, z, r, h] of trunks()) for (let y = 0; y < h; y += S) for (let a = 0; a < 6.3; a += 0.5) { const v = at(x + Math.cos(a) * r, y, z + Math.sin(a) * r); if (v >= 0) bits[v >> 3] |= 1 << (v & 7); }
 const stack: number[] = []; const add = (v: number) => { if (!has(done, v)) { done[v >> 3] |= 1 << (v & 7); stack.push(v); } }; for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) for (let j = 0; j < 23; j++) { const v = (j * nz + k) * nx + i; if (has(bits, v)) add(v); }

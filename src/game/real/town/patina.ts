@@ -12,11 +12,11 @@ import * as THREE from "three";
 import { rng, type Kit, type RGB, type V3 } from "../kit";
 import type { Hole } from "../street";
 import type { Tier } from "../materials";
+import { YEARS as S } from "./lists";
 
 const KINDS = ["wall", "streak", "rust", "patch", "flake", "crack", "hands", "joints", "spots", "tyre", "path", "ink", "soot", "sun", "leaves"] as const;
 export type Wear = (typeof KINDS)[number];
 export interface WearOpts { /** what the surface's colour is multiplied by where the thing is thickest (0 to 2) */ tint?: RGB; seed?: number; /** how strong (1) */ k?: number; /** how far before the wall or over the floor (m) */ z?: number; y?: number; rot?: number; /** (ink: which of INKS; joints: metres from joint to joint) */ n?: number }
-const S = { p: [] as number[], q: [] as number[], s: [] as number[], k: [] as number[], t: [] as number[] };
 /** (the page can build the town twice) */
 export const noPatina = () => { for (const a of Object.values(S)) a.length = 0; };
 /** Old signs, painted on the wall long ago. */

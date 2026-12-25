@@ -6,14 +6,14 @@ import { bars, dripNose, shutterLeaf, shutterTurns } from "./town/fittings";
 import { ironPost } from "./town/parts";
 import { wall as yearsOn } from "./town/patina";
 import { shag, slope } from "./town/thatch";
+import { PANES } from "./town/lists";
+export { PANES } from "./town/lists";
 
 export const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16), f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
 export const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 export const COLORS = { cream: hex("#f3e3c4"), red: hex("#b5482f"), teal: hex("#1f5257"), white: hex("#f4efe4"), iron: hex("#1c1f20"), green: hex("#1c7a55"), clay: hex("#c96a3f"), wood: hex("#a4703f"), darkwood: hex("#6b4526"), yellow: hex("#e8b62c") };
 
 export interface Hole { x: number; y: number; w: number; h: number; arch?: number; kind?: "glass" | "shop" | "door" | "open" | "shutter" | "arcade" | "grille"; frame?: RGB; sill?: boolean; surround?: RGB; balcony?: boolean; mull?: [number, number] }
-/** Every pane of glass (town/glass.ts, town/decals.ts): the middle of its lower edge, which way it faces, its size, how many bars it has across and up, whether it is a shop's. */
-export const PANES: { p: V3; rot: number; w: number; h: number; mx: number; my: number; /** how far up the bars go (an arch has none in its bow) */ top: number; shop: boolean }[] = [];
 /** A wall (its foot along the local x axis, facing +z) with openings set into it: reveals, frames, glass, shutters. */
 export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o: { lm?: number; depth?: number; mat?: string; plinth?: [number, RGB]; back?: number; /** the house goes on round the corner at both ends: its edges are rounded by so much */ round?: number } = {}) {
   const lm = o.lm ?? 6, D = o.depth ?? 0.2, R = o.round ?? 0, E = 0.013, ring = (h: Hole): [number, number][] => {

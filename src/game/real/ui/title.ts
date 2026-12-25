@@ -4,6 +4,7 @@
 import "./look.css";
 import "./title.css";
 import { useStore } from "../../../state/store";
+import { forgetTown, townAhead } from "../town/ahead";
 import { ahead } from "./ahead";
 import { letters } from "./letters";
 import { Pictures, pictureAt, title } from "./pictures";
@@ -16,7 +17,7 @@ export function dressTitle() {
   const watch = new MutationObserver((all) => {
     const left = all.flatMap((m) => [...m.removedNodes]).find((n): n is HTMLElement => n instanceof HTMLElement && n.matches(".ts")), here = page.querySelector(".ts"); if (here) { seen = true; return; }
     if (!left && seen) return; if (left) { enough(); left.inert = true; left.classList.add("leaving"); document.body.append(left); setTimeout(() => left.remove(), 700); } // (the page goes out softly over what comes)
-    if (useStore.getState().settings.play === "light") { off(); return; } /* (no town there: that mode has its own clothes) */ if (page.querySelector(".ew-loading, .stage")) { if (coarse) P.more(rest.slice(0, 1)); watch.disconnect(); }
+    if (useStore.getState().settings.play === "light") { forgetTown(); off(); return; } /* (no town there: that mode has its own clothes) */ if (page.querySelector(".ew-loading, .stage")) { townAhead(coarse ? "phone" : "pc"); /* (whoever came without a title page, or was quicker than it) */ if (coarse) P.more(rest.slice(0, 1)); watch.disconnect(); }
   });
   const off = () => { watch.disconnect(); delete root.dataset.title; delete root.dataset.look; const p = title.pictures; title.pictures = null; p?.dispose(); };
   watch.observe(page, { childList: true, subtree: true });

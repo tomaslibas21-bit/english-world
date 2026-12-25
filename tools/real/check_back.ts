@@ -1,13 +1,12 @@
 // What does one see from behind? From thousands of places where one can walk (and where the camera flies) it looks into all
 // directions; whatever is hit on its back first is a surface that is missing its other side: one looks right through it.
 //   npx tsx tools/real/check_back.ts [how many looks] [how far, m]
-import { buildTrunks } from "../../src/game/real/plants";
 import { townWays } from "../../src/game/real/town/solid";
-import { buildTown } from "../../src/game/real/town/town";
+import { buildTown } from "../../src/game/real/town/build";
 import { NO } from "../../src/game/real/town/ways";
 import { CELL } from "../../src/game/real/walkable";
 
-const N = +(process.argv[2] ?? 400000), FAR = +(process.argv[3] ?? 30), K = buildTown(buildTrunks), P: { mat: string; pos: number[]; idx: number[]; o: { gone?: boolean } }[] = Object.values(K).flatMap((k) => k.pieces as never[]), T: number[] = [], who: number[] = []; P.forEach((p, n) => { if (p.o.gone || p.mat === "mark") return; for (let i = 0; i < p.idx.length; i += 3) { for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) T.push(p.pos[p.idx[i + c] * 3 + a]); who.push(n); } });
+const N = +(process.argv[2] ?? 400000), FAR = +(process.argv[3] ?? 30), K = buildTown(), P: { mat: string; pos: number[]; idx: number[]; o: { gone?: boolean } }[] = Object.values(K).flatMap((k) => k.pieces as never[]), T: number[] = [], who: number[] = []; P.forEach((p, n) => { if (p.o.gone || p.mat === "mark") return; for (let i = 0; i < p.idx.length; i += 3) { for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) T.push(p.pos[p.idx[i + c] * 3 + a]); who.push(n); } });
 const t = Float32Array.from(T), G = 1, X0 = -130, Z0 = -100, w = 330, h = 210, n = who.length, from = new Int32Array(w * h + 1), span = (i: number) => { const o = i * 9, f = (v: number, b: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - b) / G))); return [f(Math.min(t[o], t[o + 3], t[o + 6]), X0, w), f(Math.max(t[o], t[o + 3], t[o + 6]), X0, w), f(Math.min(t[o + 2], t[o + 5], t[o + 8]), Z0, h), f(Math.max(t[o + 2], t[o + 5], t[o + 8]), Z0, h)]; }, each = (f: (c: number, i: number) => void) => { for (let i = 0; i < n; i++) { const [a, b, c, d] = span(i); for (let k = c; k <= d; k++) for (let j = a; j <= b; j++) f(k * w + j, i); } }; each((c) => from[c + 1]++); for (let c = 0; c < w * h; c++) from[c + 1] += from[c]; const list = new Int32Array(from[w * h]), at = from.slice(); each((c, i) => { list[at[c]++] = i; });
 /** the first thing hit: how far, which triangle, from its back? */
 function look(x: number, y: number, z: number, dx: number, dy: number, dz: number): [number, number, boolean] {

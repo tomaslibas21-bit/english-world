@@ -1,7 +1,9 @@
 // While somebody fills in the title page's form, what the town needs first comes down already, quietly: the game's code, the light of the town, the
 // airport. So the wait after "Start" is shorter by as long as they took to write their name. Only for the 3D town, only once they have begun to use the page
 // (or have been here before), never where the browser says it should save data. Whatever isn't there at "Start" comes then, as before.
+// The town's shapes are made beside the page meanwhile (town/ahead.ts), from the moment the title page stands still: they cost seconds, but nothing to download except their code.
 import { useStore } from "../../../state/store";
+import { forgetTown, townAhead } from "../town/ahead";
 
 const idle = (f: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 400));
 export function ahead(at: string, coarse: boolean): () => void {
@@ -16,6 +18,7 @@ export function ahead(at: string, coarse: boolean): () => void {
     const one = async () => { for (let f = left.shift(); f && !over; f = left.shift()) await fetch(at + f, { priority: "low" } as RequestInit).then((r) => r.arrayBuffer()).catch(() => 0); }; await Promise.all([one(), one(), one()]);
     const who = st().progress.profile?.gender; if (who && !over) for (const f of [`hero-${who === "f" ? "woman" : "man"}.bin`]) await fetch(at + f, { priority: "low" } as RequestInit).catch(() => 0);
   };
-  const used = ["pointerdown", "keydown"] as const, off = useStore.subscribe((q, p) => { if (q.settings.play !== p.settings.play) begin(); }), stop = () => { for (const e of used) document.removeEventListener(e, begin); off(); }; for (const e of used) document.addEventListener(e, begin); if (st().progress.profile) setTimeout(begin, 1500);
-  return () => { over = true; stop(); };
+  const used = ["pointerdown", "keydown"] as const, stop = () => { for (const e of used) document.removeEventListener(e, begin); }; for (const e of used) document.addEventListener(e, begin); if (st().progress.profile) setTimeout(begin, 1500);
+  const build = () => { if (!over && st().settings.play === "town") townAhead(coarse ? "phone" : "pc"); }, off = useStore.subscribe((q, p) => { if (q.settings.play === p.settings.play) return; begin(); if (q.settings.play === "town") idle(build); else forgetTown(); }); idle(build);
+  return () => { over = true; stop(); off(); };
 }

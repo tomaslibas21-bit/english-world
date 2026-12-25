@@ -5,16 +5,14 @@ import * as THREE from "three";
 import { HOTEL_POOL, hotelPoolBed } from "../../world/pool";
 import { SUN } from "../light";
 import { looseMaterial, type Tier } from "../materials";
+import { BASIN } from "./pit";
+export { BASIN, around } from "./pit";
 
 /** This town's pavements are this much higher than the game's: so is all that belongs to the pool. */
 export const UP = 0.152;
 const { x: X, z: Z, halfWidth: HW, halfLength: HL, bench, steps, shallow, deep } = HOTEL_POOL;
 /** the water's surface */
 export const SURF = HOTEL_POOL.water + UP;
-/** The basin (x0, z0, x1, z1): decks and lawns leave it open. */
-export const BASIN: [number, number, number, number] = [X - HW, Z - HL, X + HW, Z + HL];
-/** What is around a hole in a flat piece of ground. */
-export const around = (x0: number, z0: number, x1: number, z1: number, [a, b, c, d]: [number, number, number, number] = BASIN): [number, number, number, number][] => [[x0, z0, x1, b], [x0, d, x1, z1], [x0, b, a, d], [c, b, x1, d]];
 const NR = 12;
 /** Rings on the water: where (x, z), since when, how strong; who stands in it (x, z, how wide, how much they stir it) and up to which height; the ball (x, y, z, how big). */
 export const RINGS = { ring: { value: Array.from({ length: NR }, () => new THREE.Vector4(0, 0, -99, 0)) }, body: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, tall: { value: new THREE.Vector4() }, ball: { value: new THREE.Vector4(0, 9, 0, 0) }, sun: { value: SUN }, t: { value: 0 }, at: 0, add(x: number, z: number, k: number) { this.ring.value[this.at].set(x, z, this.t.value, k); this.at = (this.at + 1) % NR; } };

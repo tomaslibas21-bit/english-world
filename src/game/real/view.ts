@@ -20,6 +20,8 @@ function post(p: Piece, least = 0.09): [number, number, number, number] | null {
   if (p.o.fine || p.mat === "rubber" || p.mat === "cloth") return null; let a = 1e9, b = -1e9, c = 1e9, d = -1e9, lo = 1e9, hi = -1e9; for (let i = 1; i < p.pos.length; i += 3) lo = Math.min(lo, p.pos[i]); if (lo > 1.6) return null;
   for (let i = 0; i < p.pos.length; i += 3) { const y = p.pos[i + 1]; if (y > lo + 3.2) continue; a = Math.min(a, p.pos[i]); b = Math.max(b, p.pos[i]); c = Math.min(c, p.pos[i + 2]); d = Math.max(d, p.pos[i + 2]); hi = Math.max(hi, y); } for (let i = 1; i < p.pos.length; i += 3) hi = Math.max(hi, p.pos[i]); const w = Math.max(b - a, d - c); return w < 1.15 && Math.min(b - a, d - c) > least && hi - lo > 1.9 ? [(a + b) / 2, (c + d) / 2, w / 2, hi] : null;
 }
+type Post = [number, number, number, number];
+export interface Sight { posts: Post[]; slim: Post[]; t: Float32Array; from: Int32Array; list: Int32Array; x0: number; z0: number; w: number; h: number }
 export class View {
   /** posts, columns and trunks: x, z, radius, height */
   readonly posts: [number, number, number, number][] = []; /** thinner ones, too: they matter only before a face in a talk */ private slim: [number, number, number, number][] = [];
@@ -31,6 +33,9 @@ export class View {
     const from = (this.from = new Int32Array(w * h + 1)); each((c) => from[c + 1]++); for (let c = 0; c < w * h; c++) from[c + 1] += from[c]; const at = from.slice(), list = (this.list = new Int32Array(from[w * h])); each((c, i) => { list[at[c]++] = i; }); this.seen = new Int32Array(n);
   }
   get size() { return this.t.length / 9; }
+  /** All it has worked out, as plain numbers: the town's is made beside the page (town/shapes.ts) and sent there. */
+  get sight(): Sight { const { posts, slim, t, from, list, x0, z0, w, h } = this; return { posts, slim, t, from, list, x0, z0, w, h }; }
+  static of(s: Sight): View { return Object.assign(Object.create(View.prototype) as View, s, { n: 0, seen: new Int32Array(s.t.length / 9) }); }
   private span(x0: number, x1: number, z0: number, z1: number) { const f = (v: number, o: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - o) / G))); return [f(x0, this.x0, this.w), f(x1, this.x0, this.w), f(z0, this.z0, this.h), f(z1, this.z0, this.h)]; }
   /** how far one gets from a towards b (0 to 1) */
   private hit(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {

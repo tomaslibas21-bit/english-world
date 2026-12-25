@@ -9,6 +9,8 @@ import { SEE } from "./see";
 import type { SurfaceTextures } from "./surfaces";
 import { yearsMaterial } from "./rooms/years";
 import { MURALS, paintMural } from "./town/murals";
+import { MORE, type Def } from "./more";
+export { MORE, type Def } from "./more";
 
 export type Tier = "pc" | "phone";
 export interface Look {
@@ -24,9 +26,6 @@ export interface Look {
   wear?: { map: THREE.Texture; at: THREE.Vector4 };
 }
 type RGB3 = [number, number, number];
-export interface Def { surf: string; k?: number; metal?: number; rough?: number; env?: number; bump?: number; special?: "road" | "wall" | "ground" | "mark" | "sand" | "in" | "floor"; /** three colours of the room's go where the surface's masks say */ palette?: boolean; mural?: number; /** indoors: lines in the floor every so many metres, of brass or cut with a saw */ seams?: { m: number; of: "brass" | "saw" }; /** seen from both sides */ two?: boolean; /** large faces with a light map of their own: no look at the light over the ground (one picture less; more than 16 don't build on most computers and phones) */ whole?: boolean; /** what a place of its own adds to the shader (west/, grotto/): `alb` changes the colour \`alb\`, `rough` the roughness \`roughnessFactor\` (GLSL; \`vW\`: the point in the world, \`gH\`: the relief), `edit` anything else */ more?: { key: string; head?: string; alb?: string; rough?: string; edit?: (sh: THREE.WebGLProgramParametersWithUniforms, L: Look) => void } }
-/** Materials of places outside the town (each place adds its own; the town never paints their surfaces). */
-export const MORE: Record<string, Def> = {};
 const DEFS: Record<string, Def> = {
   asphalt: { surf: "asphalt", special: "road", env: 0.7, bump: 0.9 }, pavers: { surf: "pavers", special: "ground", env: 0.6 }, concrete: { surf: "concrete", special: "ground", env: 0.5 },
   stucco: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8 }, stone: { surf: "stone", special: "wall", env: 0.4 }, mural0: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 0 }, mural1: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 1 }, mural2: { surf: "stucco", special: "wall", env: 0.35, bump: 0.8, mural: 2 }, wood: { surf: "wood", env: 0.7 }, drift: { surf: "drift", env: 0.22, bump: 1.2 }, enamel: { surf: "enamel", env: 0.55 }, /* (`letra`: the town's name: thick masonry paint on rendered concrete, brushed on year after year; at the foot, where children climb and suitcases hit, it has come off in flakes: an older pale coat round them, grey concrete in their middle; the colour a little bleached above, dusty below) */

@@ -12,6 +12,8 @@ import { LOTS, lot, type Lot } from "./plan";
 import { along, clinic, gas, pumps, rental, sproutly } from "./east";
 import { HOMES, apartments, between, gym, home, sides, station, townHall } from "./south";
 import { ground, spot } from "./patina";
+import { APRONS, BLOOMS, CLIMBERS, PEGS } from "./lists";
+export { APRONS, BLOOMS, CLIMBERS, PEGS } from "./lists";
 
 export const W1 = "#f6ead2", WHITE: RGB = hex("#f7f1e4"), DARK: RGB = hex("#5b3a22"), TEAL: RGB = hex("#1f7f7c"), GLASSY: RGB = [0.05, 0.055, 0.055];
 type W = Partial<Hole> & { x: number; y: number };
@@ -42,10 +44,6 @@ export const leaf = (k: Kit, x: number, z: number, w: number, h: number, c: RGB,
 export const flagPole = (k: Kit, x: number, y: number) => { k.tube("wood", [[x, y, 0.03], [x, y + 1.1, 1.5]], 0.025, 6, { tint: hex("#d8c9a6"), lm: 2 }); const f = (c: RGB, i: number) => k.grid("cloth", [0, 1, 2, 3, 4].map((j) => [0, 1].map((q): V3 => [x + Math.sin(j * 1.1 + q) * 0.03, y + 1.05 - j * 0.2 - (i + q) * 0.0, 1.42 - (i + q) * 0.42 - j * 0.02])).reverse(), { tint: c, lm: 2, flip: true, gone: true }); /* (the flag itself moves: life/air-cloth.ts) */ FLAGS.push({ tip: k.place([x, y + 1.08, 1.47]).p, foot: k.place([x, y, 0.03]).p, w: 1.2, h: 0.78, c: ["#006341", "#f4efe4", "#c8102e"] }); f(hex("#006341"), 0); f(WHITE, 1); f(hex("#c8102e"), 2); };
 /** Plants hanging from a sill or a balcony are put in by plants (BLOOMS); this is their box. */
 export const planter = (k: Kit, x: number, y: number, w: number, z = 0.18) => { k.box("clay", x, y, z, w, 0.22, 0.24, { tint: C.clay, lm: 3, bevel: 0.015, skip: "n" }); if (z < 0.3) for (const s of [-1, 1]) { const X = x + s * w * 0.34; k.tube("steel", [[X, y - 0.17, 0.012], [X, y - 0.014, 0.02], [X, y - 0.014, z + 0.13], [X, y + 0.04, z + 0.135]], 0.011, 5, { tint: C.iron, lm: 1, fine: true }); k.tube("steel", [[X, y - 0.16, 0.014], [X, y - 0.02, z]], 0.008, 4, { tint: C.iron, lm: 1, fine: true }); } /* (its two brackets) */ const q = k.place([x, y + 0.22, z]); BLOOMS.push([...q.p, w * 0.5, q.rot]); };
-/** Where flowers spill: x, y, z, half width, turn. */
-export const BLOOMS: [number, number, number, number, number][] = [];
-/** The pegs that hold the washing: x, y, z, turn (life/air-cloth.ts draws them). */
-export const PEGS: [number, number, number, number][] = [];
 /** Clothes drying on a line. */
 export const washing = (k: Kit, a: V3, b: V3, seed: number) => { const r = rng(seed), n = 9; k.tube("steel", Array.from({ length: 7 }, (_, i): V3 => { const t = i / 6; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * 0.12, a[2] + (b[2] - a[2]) * t]; }), 0.006, 3, { tint: [0.6, 0.6, 0.58], lm: 1, fine: true }); const L = Math.hypot(b[0] - a[0], b[2] - a[2]), d: P = [(b[0] - a[0]) / L, (b[2] - a[2]) / L]; let s = 0.25; for (let i = 0; i < n && s < L - 0.6; i++) { const w = 0.35 + r() * 0.55, h = 0.45 + r() * 0.5, c = hex(["#f3efe6", "#d8564b", "#4d86c4", "#f0c04a", "#79b8a8", "#e59ab0", "#f3efe6", "#3f4f6e"][Math.floor(r() * 8)]), p = (t: number, y: number, o: number): V3 => { const q = (s + t) / L; return [a[0] + d[0] * (s + t) + o * d[1], a[1] + (b[1] - a[1]) * q - Math.sin(q * Math.PI) * 0.12 - y, a[2] + d[1] * (s + t) - o * d[0]]; }; const j9 = i + Math.floor(Math.abs(seed)), sway = { amp: 0.26 * h, cut: h > w * 1.25 ? [2, 3][j9 % 2] : h > w * 0.8 ? [1, 4, 1, 3][j9 % 4] : [4, 5, 4][j9 % 3] }; const e0 = sway.cut === 3 ? 0.31 : sway.cut < 3 ? 0.21 : 0.12; /* (pegs where there is cloth: at a dress's straps, a shirt's shoulders, trousers' waist) */ const f0 = r() * 6.28, f1 = r() * 6.28, turns = 1.3 + r() * 0.9, rows = [0, 0.36, 0.74, 1].map((v) => Array.from({ length: 8 }, (_, i2) => { /* (it hangs from two pegs: the edge sags between them, folds run down from there and open towards the hem, which is never straight) */ const u = i2 / 7, m = Math.min(1, Math.max(0, (u - e0) / (1 - 2 * e0))), sag = (4 * m * (1 - m) * 0.05 + (u < e0 || u > 1 - e0 ? 0.018 : 0)) * (0.35 + 0.65 * v); return p(w * (0.5 + (u - 0.5) * (1 - 0.09 * (1 - v) - 0.03 * v)), h * (1 - v) + sag + (1 - v) * 0.022 * Math.sin(u * 6 + f1), (0.012 + 0.036 * (1 - v)) * Math.sin(u * 6.28 * turns + f0 + v * 0.8) + 0.008 * Math.sin(u * 15 + f1)); })); for (const e of [e0, 1 - e0]) PEGS.push([...k.place(p(w * e, 0, 0)).p, k.place([0, 0, 0]).rot + Math.atan2(-d[1], d[0])]); k.grid("cloth", rows, { tint: c, lm: 3, fine: true, sway }); k.grid("cloth", rows, { tint: mul(c, 0.8), lm: 2, flip: true, noCast: true, fine: true, sway }); s += w + 0.08 + r() * 0.2; } };
 type P = [number, number];
@@ -162,8 +160,6 @@ function office(k: Kit, b: Lot) {
   board(k, 10, 3.6, 5.6, 0.0 + 0.62, { text: "Línea Clara", bg: "#17424a", fg: "#eaf6f1", edge: "#2a6f6b" }, 1.55); k.box("concrete", 10, 3.2, 1.2, 7.5, 0.16, 2.4, { tint: WHITE, lm: 6, bevel: 0.02, skip: "n" }); k.at(0, H, 0, 0, () => { k.box("stucco", 5, 0, -9, 4, 2.6, 4, { tint: wall, lm: 3 }); tank(k, 12, 0, -10); tank(k, 13.6, 0, -10); });
 }
 export const bougain = (k: Kit, x: number, z: number) => { const q = k.place([x, 0, z]); CLIMBERS.push([...q.p, q.rot]); };
-/** Bougainvillea climbing a wall: foot, turn. */
-export const CLIMBERS: [number, number, number, number][] = [];
 
 // ---------------------------------------------------------------------------------------------- the south streets (Las Palmas, the houses, the station: south.ts; the airport's side: east.ts)
 function cantina(k: Kit, b: Lot) {
@@ -232,8 +228,6 @@ function church(k: Kit) {
     stairs(k, 4.5, 4.4, 3, 0.36, 0.38); for (const s of [-1, 1]) pot(k, 4.5 + s * 2.6, 1.0, 1.2, 0);
   });
 }
-/** The concrete round each house, as laid: x0, z0, x1, z1 (streets.ts grows the lawn's edge over it). */
-export const APRONS: [number, number, number, number][] = [];
 export function buildBuildings(K: Kits) {
   APRONS.length = 0;
   const put = (id: string, fn: (k: Kit, b: Lot) => void) => { const b = lot(id), k = K[zoneOf(b.x, b.z)]; at(k, b, () => fn(k, b));

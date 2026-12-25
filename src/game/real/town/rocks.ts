@@ -3,7 +3,7 @@
 // the beds eaten out. Its surface (`roca`) is worked out where it stands: pale and dry above, black in the spray, brown and yellow under that, green weed and wet at the
 // water line. The sea knows how far it is from the nearest stone (`rockShore`), so the foam lies in the gaps.
 import { rng, type Kit, type RGB, type V3 } from "../kit";
-import { MORE, type Def } from "../materials";
+import { MORE, type Def } from "../more";
 
 type P = [number, number];
 /** The middle of the tower, and how high the sea lies. */
@@ -70,7 +70,7 @@ function shape(s: Stone): { rows: V3[][]; cols: number[] } {
 
 const kept = new Map<Stone, ReturnType<typeof shape>>(), made = (s: Stone) => { const c = kept.get(s) ?? shape(s); kept.set(s, c); return c; };
 /** Lays all the stones. */
-export function rocks(k: Kit) { MORE.roca = ROCA; for (const s of STONES) { const { rows, cols } = made(s); k.grid("roca", rows, { cols, lm: s.cell > 0.31 ? 4.5 : 6, flip: true, off: [0, 0] }); } }
+export function rocks(k: Kit) { for (const s of STONES) { const { rows, cols } = made(s); k.grid("roca", rows, { cols, lm: s.cell > 0.31 ? 4.5 : 6, flip: true, off: [0, 0] }); } }
 
 /** Where the sea's picture of the stones lies (x, z of its corner, its width): `rockShore` fills it. */
 export const SHORE_AT = [FARO[0] - 13, FARO[1] - 13, 26] as const;
@@ -108,3 +108,4 @@ const ROCA: Def = { surf: "concrete", env: 0.4, bump: 1, more: { key: "roca",
   edit: (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `{ vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), R1 = cross(sY, normal), R2 = cross(normal, sX); float dt = dot(sX, R1); vec3 gd = sign(dt) * (dFdx(rH) * R1 + dFdy(rH) * R2); float gl = length(gd), mx = abs(dt) * 1.6; if (gl > mx) gd *= mx / gl; normal = normalize(abs(dt) * normal - gd); }`)
     // (what looks into deep shade is as light as on photographs: the town's own rule, materials.ts)
     .replace("irradiance += li;", "{ float sunny = clamp(reflectedLight.directDiffuse.g / max(diffuseColor.g, .01) * 1.6, 0., 1.), kk = 1. - .8 * sunny, mx1 = max(li.r, li.g); li.b = min(li.b, mix(li.b, mx1, .6 * kk)); li.r = max(li.r, mix(li.r, li.g, .5 * kk)); } irradiance += li;"); } } };
+MORE.roca = ROCA; /* (here, not while the stones are laid: that happens beside the page) */
