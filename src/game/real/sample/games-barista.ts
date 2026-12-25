@@ -27,6 +27,6 @@ export function baristaDriver(rooms: Inside, _hero: { height: number }): Driver 
       all = all.filter((p) => !p.leaving || p.way.length); if (sliding >= 0) { sliding += dt; slide = THREE.MathUtils.smoothstep(sliding, 0.28, 0.92); if (slide >= 1) taken = true; }
     },
     play: () => ({ id: "barista", now: { step, index, built, slide, taken, price, customer: customer.id, people: all } }),
-    camera(w, h) { const intro = step === "intro", s = intro ? welcomeShot() : counterShot(STAFF, 1.7), portrait = w <= 600 && h >= w, bottom = intro ? h * 0.66 : h - (portrait ? 209 : 325); cam.position.copy(s.pos); cam.lookAt(s.look); cam.fov = 50; cam.near = 0.1; cam.updateMatrixWorld(); fitCounterView(cam, w, h, bottom, intro ? welcomeDetails(1.5, 1.6, STAFF, 1.7) : counterDetails(1.5, 1.6, portrait, false), intro ? 1 : portrait ? 0.75 : 0); cam.updateMatrixWorld(); return cam; },
+    camera(w, h) { const intro = step === "intro", s = intro ? welcomeShot() : counterShot(STAFF, 1.7), portrait = w <= 600 && h >= w, bottom = intro ? h * 0.66 : h - (portrait ? 209 : h <= 520 ? 153 : 325); document.documentElement.dataset.free = String(bottom / h); cam.position.copy(s.pos); cam.lookAt(s.look); cam.fov = 50; cam.near = 0.1; cam.updateMatrixWorld(); fitCounterView(cam, w, h, bottom, intro ? welcomeDetails(1.5, 1.6, STAFF, 1.7) : counterDetails(1.5, 1.6, portrait, false), intro ? 1 : portrait ? 0.75 : 0); cam.updateMatrixWorld(); return cam; },
   };
 }
