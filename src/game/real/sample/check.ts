@@ -3,13 +3,13 @@
 import * as THREE from "three";
 import type { Hero } from "../hero";
 import { Gait } from "../../movement";
-import { Follow, Swing, Walk } from "../play";
+import { Brake, Follow, Swing, Walk } from "../play";
 
 /** The game's own way of walking (Game.ts, cinematic.ts): 4.4 m/s, with Shift 7.4, off and to a stop within a third of a second. */
 export class Street extends Walk {
-  private gait = Object.assign(new Gait(), { soft: 1 }); private swing = new Swing(); private was = 0; /** for the figure: they brake to a stop, how quickly (Mover.stop) */ stop = 0; /** how far they still have to turn (Mover.bend) */ bend = 0;
+  private gait = Object.assign(new Gait(), { soft: 1 }); private swing = new Swing(); private was = 0; /** for the figure: they brake to a stop, how quickly (Mover.stop) */ stop = 0; /** how far they still have to turn (Mover.bend) */ bend = 0; /** a wall across the way, at this z, that they run up to (Feet.move); how far they still go before it (Mover.room) */ wall: number | null = null; room: number | null = null; private brake = new Brake();
   put(x: number, z: number, heading: number) { super.put(x, z, heading); this.gait?.sync(heading, 0); this.was = heading; }
-  step(dt: number, x: number, y: number, run: boolean) { this.swing.set(this.gait, dt); const m = Math.hypot(x, y), v = this.gait.step(dt, m > 0.08 ? this.follow.yaw - Math.atan2(x, y) : null, m > 0.08 ? (run ? 7.4 : 4.4 * Math.max(1, m)) : 0); this.at.x += v.vx * dt; this.at.z += v.vz * dt; this.at.y = this.ground.height(this.at.x, this.at.z); this.heading = this.gait.facing; this.speed = Math.hypot(v.vx, v.vz); this.stop = this.gait.braking; this.bend = this.gait.left; let d = this.heading - this.was; d -= Math.round(d / 6.283185) * 6.283185; this.was = this.heading; this.turn += (d / dt - this.turn) * (1 - Math.exp(-dt * 12)); }
+  step(dt: number, x: number, y: number, run: boolean) { this.swing.set(this.gait, dt); const m = Math.hypot(x, y), v = this.gait.step(dt, m > 0.08 ? this.follow.yaw - Math.atan2(x, y) : null, m > 0.08 ? (run ? 7.4 : 4.4 * Math.max(1, m)) : 0); let k = 1; this.room = null; if (this.wall !== null && m > 0.08 && this.gait.speed > 0.6) { k = this.brake.step(dt, Math.cos(this.gait.facing) > 0.78 ? this.wall - this.at.z - 0.4 : 9, this.gait.speed); this.room = this.brake.now?.left ?? null; } else this.brake.off(); v.vx *= k; v.vz *= k; this.at.x += v.vx * dt; this.at.z += v.vz * dt; this.at.y = this.ground.height(this.at.x, this.at.z); this.heading = this.gait.facing; this.speed = Math.hypot(v.vx, v.vz); this.stop = this.room !== null ? this.brake.now!.w : this.gait.braking; this.bend = this.gait.left; let d = this.heading - this.was; d -= Math.round(d / 6.283185) * 6.283185; this.was = this.heading; this.turn += (d / dt - this.turn) * (1 - Math.exp(-dt * 12)); }
 }
 
 /** [seconds, right, forward, run, jump] one after the other */

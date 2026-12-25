@@ -223,6 +223,12 @@ After a stop the weight goes over from the front foot to the one behind within a
 - The leg that carries has its knee at 6 to 10 degrees (his 14 before: both knees looked bent), the free one at 14 to 22. The free foot points 7 degrees further out than the other.
 - A look aside is 6 to 13 degrees now (before 9 to 35). Another leg after 4 to 11 s, breath and hands as they were. The settling at the end of a stop is untouched.
 
+**46. Before a wall: they brake as they do when the key is let go** (Friday 15:00; review-35 point 10; `Brake` in `play.ts`, asked by `feet.ts`, told to the figure as `stop` and `room`; `tools/real/wallrun.ts` runs them up to one with the game's own steering). Before, the speed fell from 7.4 to 4.1 m/s from one picture to the next 1.3 m before the wall, the figure heard of it only 550 ms later, and his feet still changed places after 800 ms, one of them 8 cm from the wall.
+- Now the game's place slows down by the law of a normal stop, begun so early that it ends 46 cm before the wall (as before), and the figure knows at once how far it still goes: it is the same planned stop as anywhere else, two steps, both feet stand after 380 to 530 ms, the shoes' tips 13 to 32 cm from the wall, chest about 33 cm.
+- With the key held down nothing begins again. A corner they brush against at a run is no reason to stop (only what they saw coming, 0.7 to 1.1 m ahead).
+- 45 random walks each in the town with the game's own steering (`walls.ts both game 45 3`): shoes in the ground 17 and 19 pictures of 10,000 (before 19 and 20), jumps of a foot 0 and 2 (before 0 and 2, both in the air beside a wall).
+- The studio can have a wall now (`wall` in S.walk).
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) have no planned steps: which foot carries them is chance (see 35). Planned ones work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then went up to 27 cm in 1/60 s at a run (tried before section 30); not taken.

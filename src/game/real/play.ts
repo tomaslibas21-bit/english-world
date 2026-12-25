@@ -201,11 +201,22 @@ export class Swing {
   set(g: { speed: number; turnVel: number; maxTurn: number }, dt: number) { this.top = Math.max(g.speed, this.top - 9 * dt); const k = ss(2.2, 4.2, this.top); g.maxTurn = Math.min(this.most, this.most + (Math.max(1.3, Math.abs(g.turnVel)) + this.rush * dt - this.most) * k); }
   free(g: { maxTurn: number }) { g.maxTurn = this.most; }
 }
+/** Before a wall they brake as they do when the key is let go (Gait.braking) and come to rest 46 cm before it. How far on with it they are (`u`) goes by its own clock: what the grid says of the wall
+ *  is rough. `now`: how quickly it brakes them (per s), how far they still go (m), whether they saw it coming (a corner they brush against at a run is there at once). */
+export class Brake {
+  now: { w: number; left: number; seen: boolean } | null = null; private u = -1; private seen = false;
+  off() { this.now = null; this.u = -1; }
+  /** `c`: how far off the wall is, beyond 40 cm (wallAhead); `v`: as fast as they want to go. What share of that is left. */
+  step(dt: number, c: number, v: number): number {
+    const w = 14 - 3.4 * ss(4.6, 7.4, v), l = (Math.max(0, c - 0.06) * w) / v; if (c >= 1.2 || (l >= 2 && this.u < 0)) { this.off(); return 1; } let u = 1; for (let i = 0; i < 6; i++) u = Math.max(0, Math.log((2 + u) / Math.max(l, 1e-3)));
+    if (this.u < 0) { this.u = u; this.seen = u < 1.2; } else { this.u += w * dt; this.u = Math.max(0, this.u + (u - this.u) * 0.12); } const e = l > 0 ? Math.exp(-this.u) : 0; this.now = { w, left: ((2 + this.u) * e * v) / w, seen: this.seen }; return (1 + this.u) * e;
+  }
+}
 /** How fast the learner goes, for the figure: as the game steers them, at once, or as far as something in the way lets them; else measured from where they are. */
 export class Pace {
   speed = 0; private free = 1; private slow = 0; private held = 0;
   /** `went`: the speed measured in this picture. Tells the figure, too, when they brake to a stop (something in the way only once it has held them up for a moment: a corner they brush past is no reason to stop). */
-  now(dt: number, went: number, g: { speed: number; braking: number; left?: number } | null, h: Hero, /** right before a wall */ stopped = false): number { this.slow += (went - this.slow) * (1 - Math.exp(-dt * 14)); if (g) { const part = Math.min(1, went / Math.max(0.4, g.speed)); this.free += ((part > 0.8 || g.speed < 0.4 ? 1 : part) - this.free) * (1 - Math.exp(-dt * 12)); this.speed = g.speed * this.free; } else { this.free = 1; this.speed = this.slow; } if (this.speed < 0.02) this.speed = 0; this.held = stopped ? this.held + dt : 0; h.move.stop = g ? (this.held > 0.16 && this.speed < 2.5 ? 14 : g.braking) : null; h.move.toTurn = g ? (g.left ?? 0) : 0; return this.speed; }
+  now(dt: number, went: number, g: { speed: number; braking: number; left?: number } | null, h: Hero, /** a wall they run at brakes them (Feet.stopped) */ stopped: Brake["now"] = null): number { this.slow += (went - this.slow) * (1 - Math.exp(-dt * 14)); if (g) { const part = Math.min(1, went / Math.max(0.4, g.speed)); this.free += ((part > 0.8 || g.speed < 0.4 ? 1 : part) - this.free) * (1 - Math.exp(-dt * 12)); if (stopped?.seen) this.free += (part - this.free) * (1 - Math.exp(-dt * 45)); this.speed = g.speed * this.free; } else { this.free = 1; this.speed = this.slow; } if (this.speed < 0.02) this.speed = 0; this.held = stopped ? this.held + dt : 0; { const wall = g && stopped && !h.move.air && (stopped.seen ? this.held > 0.03 : this.held > 0.16 && this.speed < 2.5) ? stopped : null; h.move.stop = g ? (wall ? wall.w : g.braking) : null; h.move.room = wall ? wall.left : null; } h.move.toTurn = g ? (g.left ?? 0) : 0; return this.speed; }
 }
 /** The character's own shadow, for the street to show. */
 export function castWalker(r: THREE.WebGLRenderer, h: Hero) { h.shadow(r); WALKER.map.value = h.own.uniforms.ownMap.value; WALKER.m.value.copy(h.own.uniforms.ownM.value); WALKER.on.value = 1; }
