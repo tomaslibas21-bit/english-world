@@ -16,3 +16,4 @@ Done, 25 Dec 0:55. Open:
 - `veil.mjs` once more (all pictures) whenever sky, light or town have changed: the first of them has to look like the flight's first moment, or one sees a jump. Last taken 24 Dec 22:20.
 - Not tried on a real phone or on a computer with a graphics card; how long a slow line (20 Mbit/s) takes is worked out, not measured.
 - On a phone held upright Don Rigo stands left of the picture when one comes out of the airport.
+- 25 Dec 3:00: the phone's start tried once more in the built game at 1:35 (title, waiting, flight up to the square: no errors); the waiting pictures are made by the chat that has the town's light. Rounds done from here: flight, title page, letters, thatch and round roofs, shade on the sea, mirrored trees, open shade where a light map is empty.
