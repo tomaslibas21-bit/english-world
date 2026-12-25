@@ -83,7 +83,7 @@ export class Ways {
       const y = m.sub[o * 16 + Math.floor((v - k) * 4) * 4 + Math.floor((u - j) * 4)];
       // A narrow seam in open ground (the sandpit border, a steep patch of gravel).
       // Keep the cell's floor there, but never bridge a wall or a ledge.
-      if (y === NO && m.high[i] !== NO && m.wall[i] === FAR && m.low[i] === FAR) return m.high[i] / 100;
+      if (y === NO && m.high[i] !== NO && m.wall[i] === FAR && m.low[i] >= 30) return m.high[i] / 100;
       return y === NO ? null : y / 100; }
     const y = m.high[i]; if (y === NO) return null;
     // (between the middles of even cells it goes over gently: slopes, sand)
