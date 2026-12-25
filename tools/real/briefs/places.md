@@ -53,7 +53,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room station | `room-station.jpg` | review-14 | 8.4 | 7 | | the suitcase in front is still a smooth box, the photograph's is cloth with pockets; patches of sun larger than theirs |
 | room museum | `room-museum.jpg` | review-14 | 8.5 | 8 | | seen with the light of 3:00, the new one has to arrive; the shell trumpet is a plain spindle; visitors a little stiff |
 | room library | `room-library.jpg` | review-14 | 8.4 | 6 |  | the last light has to arrive; the floor mirrors the windows less than in the photograph; its boards a little redder and more uneven; the houses outside a little plain |
-| town lotería tables | `town-loteria.jpg` | town-4 | 8.4 | 6 |  | measured at 3:35: phones 325,000 triangles held sideways, 198,000 upright (within the limit); piñatas are balls with spikes, theirs flat stars (new shapes: need light); the photograph stands further back than the noted camera |
+| town lotería tables | `town-loteria.jpg` | town-4 | 8.4 | 6 |  | measured at 3:35: phones 325,000 triangles held sideways, 198,000 upright (within the limit); the photograph stands further back than the noted camera |
 | town letters, promenade | `town-letters.jpg` | town-4 | 8.5 | 5 |  | slabs of the promenade a little wider than theirs; the kerb without broken corners |
 | town pier | `town-pier.jpg` | town-4 | 8.5 | 8 |  | dark smudges on the white walls until the new light is there (shapes from 2:26); the people's hair is a smooth cap; the cloud behind the roof larger than the photograph's |
 | town lighthouse, beach |  | town-4 | 8.4 | 6 |  | under the round roofs the rafters lie on a plain sheet of straw; the hotels far off are blocks; no photograph to compare with |
