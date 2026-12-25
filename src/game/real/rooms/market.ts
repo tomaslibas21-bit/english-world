@@ -96,9 +96,9 @@ function licha(R: RoomSet) {
   const A: [Crop, string, string][] = [["avocado", "Aguacate", "$60 kg"], ["tomato", "Jitomate", "$40 kg"], ["lime", "Limón", "$40 kg"], ["onion", "Cebolla", "$40 kg"], ["potato", "Papa", "$40 kg"], ["mango", "Mango", "$15 pza"]];
   const stock: ((phone: boolean) => void)[] = [];
   for (const [i, [f, n, p]] of A.entries()) { const x = x0 + 0.44 + i * 0.8, z = 2.02, y = T + 0.165; for (const s of [-1, 1]) k.box("oak", x + s * 0.3, T, z - 0.17, 0.03, 0.175, 0.1, { tint: WOOD, lm: 2 }); crate(k, x, y, z, 0.76, 0.5, 0.1, { fall: 0.16, seed: i + 1 }); stock.push(harvest(R, f, x, y, z)); tag(k, x + 0.2, y - 0.035, z - 0.12, 0, price(n, p), { up: 0.275 }); }
-  R.detail = phone => {
-    for (const draw of stock) draw(phone);
-    curves(k, phone, "market");
+  R.detail = function* (phone) {
+    for (const draw of stock) { draw(phone); yield; }
+    yield* curves(k, phone, "market");
   };
   k.box("oak", -4.05, T, 1.52, 2.2, 0.17, 0.26, { tint: mul(WOOD, 0.9), lm: 5 }); const C: [number, RGB[], number, string, string, number][] = [[-4.86, [hex("#e88a1c"), hex("#dd6f16"), hex("#e9a02c")], 0.036, "Habanero", "$80 kg", 26], [-4.32, [hex("#3f7a26"), hex("#4f8f30")], 0.075, "Jalapeño", "$40 kg", 30], [-3.78, [hex("#b81f16"), hex("#cc2a1a")], 0.085, "Chile rojo", "$60 kg", 30], [-3.24, [hex("#6f8f3a"), hex("#86a848")], 0.05, "Tomatillo", "$30 kg", 0]]; for (const [i, [x, t, l, n, p, c]] of C.entries()) { crate(k, x, T + 0.17, 1.52, 0.5, 0.26, 0.07, { seed: i + 11 }); if (c) chillies(k, x, T + 0.2, 1.52, 0.16, l, t, c + 12, i + 2, [0.46, 0.22]); else pile(k, "guava", x, T + 0.2, 1.52, 0.46, 0.23, { layers: 1, seed: 7 }); tag(k, x - 0.14, T + 0.22, 1.42, 0, price(n, p), { up: 0.14, w: 0.17, h: 0.11 }); }
   // where she weighs and packs: the scale on its hook, paper bags, a tin with the money, a bunch of herbs

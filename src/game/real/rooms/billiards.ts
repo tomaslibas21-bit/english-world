@@ -179,7 +179,7 @@ function bar(R: RoomSet) {
     }
   }
   const food = k.pieces.slice(first);
-  R.detail = phone => {
+  R.detail = function* (phone) {
     for (const p of food) {
       if (p.mat === "fruta" && p.wide === 15) {
         if (phone) p.o.cols = new Array(p.pos.length).fill(1);
@@ -187,7 +187,7 @@ function bar(R: RoomSet) {
       }
       if (!phone && p.mat === "pan" && p.wide === 8) roundRing(k, p);
     }
-    curves(k, phone);
+    yield* curves(k, phone);
   };
   // The shakers stand in the darkest part of the bar. A bright seam and a cap
   // separate the shoulder from the brushed cup below it.

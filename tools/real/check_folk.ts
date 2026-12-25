@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import * as THREE from "three";
 import plans from "../../src/game/real/rooms/plans.json";
-import { RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
+import { fill, RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
 
 const args = process.argv.slice(2), room = args.find((a) => !a.startsWith("--")) ?? "sunny-cup", opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3), has = (k: string) => args.includes("--" + k), PUB = process.env.FOLK_PUB ?? "public/real/", old = process.env.FOLK_OLD;
 // (what the page has and this has not)
@@ -88,7 +88,7 @@ async function main() {
   /** a room's people and its furniture */
   const furnish = async (id: string): Promise<{ spots: Spots; solid: Hard | null }> => {
     if (id === "town") { const { townsfolk } = await import("../../src/game/real/town/people"); return { spots: townsfolk(has("phone"), () => {}), solid: null }; }
-    const file = fs.readFileSync("src/game/real/rooms/index.ts", "utf8").match(new RegExp(`"?${id}"?: \\(\\) => import\\("\\./([\\w-]+)"\\)`))?.[1]; if (!file) throw new Error("no room " + id); const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((x) => !!(x as RoomSpec)?.build) as RoomSpec, P = (plans as unknown as Record<string, { w: number; d: number }>)[id], R = new RoomSet(spec, P.w, P.d); spec.build(R); const { guestsOf } = await import("../../src/game/real/rooms/guests"), spots = spec.people ?? guestsOf(id, P as never);
+    const file = fs.readFileSync("src/game/real/rooms/index.ts", "utf8").match(new RegExp(`"?${id}"?: \\(\\) => import\\("\\./([\\w-]+)"\\)`))?.[1]; if (!file) throw new Error("no room " + id); const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((x) => !!(x as RoomSpec)?.build) as RoomSpec, P = (plans as unknown as Record<string, { w: number; d: number }>)[id], R = new RoomSet(spec, P.w, P.d); fill(spec, R); const { guestsOf } = await import("../../src/game/real/rooms/guests"), spots = spec.people ?? guestsOf(id, P as never);
     const pcs = R.k.pieces.filter((p) => !p.o.gone && p.mat !== "hood" && !/^(view|pane|glow|lit)/.test(p.mat)); let n = 0, m = 0; for (const p of pcs) { n += p.pos.length; m += p.idx.length; } const A = new Float32Array(n), X = new Uint32Array(m), names: string[] = [], from = [0]; let a = 0, b = 0; for (const p of pcs) { names.push(p.mat); for (let i = 0; i < p.idx.length; i++) X[b + i] = p.idx[i] + a / 3; A.set(p.pos, a); a += p.pos.length; b += p.idx.length; from.push(b); } return { spots, solid: { P: A, X, names, from } };
   };
   if (has("places")) { await places(room === "all" ? [...fs.readFileSync("src/game/real/rooms/index.ts", "utf8").matchAll(/^  "?([\w-]+)"?: \(\) => import/gm)].map((m) => m[1]) : [room], furnish); return; }

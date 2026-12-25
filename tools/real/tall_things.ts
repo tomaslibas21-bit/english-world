@@ -4,12 +4,12 @@
 import fs from "node:fs";
 import { ROOMS } from "../../src/game/real/rooms/index";
 import { PLANS } from "../../src/game/real/rooms/room";
-import { RoomSet } from "../../src/game/real/rooms/set";
+import { fill, RoomSet } from "../../src/game/real/rooms/set";
 import { loose, thin } from "../../src/game/real/view";
 const FILE = "src/game/real/rooms/tall.json", only = process.argv[2]?.startsWith("--") ? undefined : process.argv[2]?.split(","), check = process.argv.includes("--check"), was = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {}, all: Record<string, number[][]> = only ? { ...was } : {};
 const S = 0.1, Y0 = 1.2, LAY = 0.05, N = 26 /* (1.2 to 2.5 m) */, SKIP = /^(pane|hood|glow|mark|coachglass)|^view-/, r2 = (x: number) => Math.round(x * 100) / 100;
 for (const id of Object.keys(ROOMS)) {
-  if (only && !only.includes(id)) continue; const spec = await ROOMS[id](), P = PLANS[id], R = new RoomSet(spec, P.w, P.d); spec.build(R); const nx = Math.ceil(P.w / S), nz = Math.ceil(P.d / S), bits = new Uint32Array(nx * nz), ext = new Float32Array(nx * nz * 4), top = new Float32Array(nx * nz); for (let i = 0; i < nx * nz; i++) ext.set([1e9, 1e9, -1e9, -1e9], i * 4);
+  if (only && !only.includes(id)) continue; const spec = await ROOMS[id](), P = PLANS[id], R = new RoomSet(spec, P.w, P.d); fill(spec, R); const nx = Math.ceil(P.w / S), nz = Math.ceil(P.d / S), bits = new Uint32Array(nx * nz), ext = new Float32Array(nx * nz * 4), top = new Float32Array(nx * nz); for (let i = 0; i < nx * nz; i++) ext.set([1e9, 1e9, -1e9, -1e9], i * 4);
   const a = [0, 0, 0], u = [0, 0, 0], v = [0, 0, 0]; for (const p of R.k.pieces) { if (p.o.gone || p.o.fine || p.o.far || SKIP.test(p.mat) || thin(p) || loose(p)) continue; const Q = p.pos;
     for (let i = 0; i < p.idx.length; i += 3) { const A = p.idx[i] * 3, B = p.idx[i + 1] * 3, C = p.idx[i + 2] * 3; for (let k = 0; k < 3; k++) { a[k] = Q[A + k]; u[k] = Q[B + k] - a[k]; v[k] = Q[C + k] - a[k]; } const hi = Math.max(a[1], a[1] + u[1], a[1] + v[1]); if (hi < Y0 || Math.min(a[1], a[1] + u[1], a[1] + v[1]) > Y0 + N * LAY) continue;
       const e = Math.max(Math.hypot(...u), Math.hypot(...v), Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2])), M = Math.max(1, Math.min(900, Math.ceil(e / 0.04))); for (let s = 0; s <= M; s++) for (let t = 0; t <= M - s; t++) { const x = a[0] + (u[0] * s + v[0] * t) / M, y = a[1] + (u[1] * s + v[1] * t) / M, z = a[2] + (u[2] * s + v[2] * t) / M, l = Math.floor((y - Y0) / LAY); if (l < 0 || l >= N) continue; const cx = Math.floor((x + P.w / 2) / S), cz = Math.floor((z + P.d / 2) / S); if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue; const c = cz * nx + cx; bits[c] |= 1 << l; top[c] = Math.max(top[c], y); const E = c * 4; if (x < ext[E]) ext[E] = x; if (z < ext[E + 1]) ext[E + 1] = z; if (x > ext[E + 2]) ext[E + 2] = x; if (z > ext[E + 3]) ext[E + 3] = z; } } }

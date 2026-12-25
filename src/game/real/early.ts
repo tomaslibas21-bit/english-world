@@ -3,6 +3,7 @@
 // their name finds the town standing, whoever is quicker waits for the rest. While somebody types, taps or scrolls it holds still; else it takes a few milliseconds after each picture.
 // Only for the 3D town, and only once the form has been touched (ui/ahead.ts). When the graphics card forgets everything meanwhile, or another kind of canvas is wanted, it is let go.
 import * as THREE from "three";
+import { makeAbout, type About } from "./about";
 import { installStableSunShadowFilter } from "../sunShadow";
 import { rendererSlot } from "../rendererSlot";
 import { parkedCars } from "./drive/fleet";
@@ -12,22 +13,22 @@ import { learnerFor, rigoFor, type Learner } from "./pair";
 import type { Rigo } from "./rigo";
 import { unseen } from "./shaders/stroke";
 import { warm } from "./shaders/warm";
-import { createStage, type Stage } from "./stage";
+import { Film, createStage, type Stage } from "./stage";
 import { THRIFT, forgetSheets, thinMorphs } from "./thrift";
-import { Unwanted, hold, mark, pace } from "./turns";
+import { Unwanted, bits, breath, hold, mark, pace } from "./turns";
 
 /** What the look does to three.js and to its canvas before anything else. */
 export function thrifty(r: THREE.WebGLRenderer) { THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); if (!import.meta.env.DEV) r.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ }
-/** Everything that is always there, begun on this canvas in `world`: the town, and on request Don Rigo and the learner. Those two are made as soon as the town only waits for its programs, or stands. */
-export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; /** lets the two go again */ drop(): void }
+/** Everything that is always there, begun on this canvas in `world`: the town, and on request Don Rigo and the learner (made as soon as the town only waits for its programs, or stands) and who and what else is about (once it stands: about.ts). */
+export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; about(): Promise<About>; /** the computers' film */ film(): Film | null; /** nothing of it is left to do for the first picture */ done: boolean; /** lets all but the town go again */ drop(): void }
 export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, gone?: () => boolean): Early {
-  const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; let light: (f: Stage["field"]) => void = () => {}, rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = null; const lit = new Promise<Stage["field"]>((ok) => (light = ok)), heard = <T>(q: Promise<T>) => { q.catch(() => {}); /* (whoever waits for it hears of it) */ return q; };
+  const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; let light: (f: Stage["field"]) => void = () => {}, rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = null, others: Promise<About> | null = null, film: Film | null = null; const lit = new Promise<Stage["field"]>((ok) => (light = ok)), heard = <T>(q: Promise<T>) => { q.catch(() => {}); /* (whoever waits for it hears of it) */ return q; };
   const stage = heard(createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars(), gone, waits: light })), programs = heard(stage.then((q) => { light(q.field); /* (phones: only now are its programs asked for) */ return gone?.() ? undefined : warm(r, tier === "pc", world, world, new THREE.PerspectiveCamera()); }));
   const leave = () => { void me?.it.then((x) => { x.wet.dispose(); x.hero.dispose(); }, () => {}); me = null; };
-  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, drop() { void rigo?.then((x) => x.dispose(), () => {}); leave(); } };
+  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, about: () => (others ??= heard(stage.then((q) => makeAbout(r, tier, world, q, gone)))), film: () => (tier === "pc" ? (film ??= new Film(r, 2, 2, 4)) : null), done: false, drop() { void rigo?.then((x) => x.dispose(), () => {}); void others?.then((x) => x.dispose(), () => {}); leave(); } };
 }
 
-interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void; /** settles when the town and Don Rigo are through */ whole: Promise<unknown> }
+interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void; /** settles when the town, Don Rigo and everybody about are through */ whole: Promise<unknown> }
 let now: Begun | null = null;
 const USED = ["keydown", "pointerdown", "input", "touchmove", "scroll", "wheel"] as const, SHARE = 8;
 
@@ -44,10 +45,12 @@ export function early(smooth: boolean, who: Who | null) {
   /* (its programs, then a stroke of each thing; once the look has it, its own first pictures do that) */ const ready = async (o: THREE.Object3D, what: string, asked?: Promise<void>) => { mark(`ahead: ${what}`); if (!life.gone) await (asked ?? warm(r, pc, o, world, cam)); mark(`ahead: ${what}, programs`); if (here()) await unseen(r, pc, o, world, cam, false, () => !here()); mark(`ahead: ${what}, strokes`); };
   const n: Begun = { ...begin(r, world, tier, () => life.gone), smooth, stop, life, whole: Promise.resolve(),
     meet(w) { if (met === w) return; met = w; n.rigo().then(async () => { if (!here() || met !== w) return; const x = await n.learner(w); if (met !== w || !here()) return; x.hero.shadow(r); await ready(x.hero.root, "learner"); }).catch(tell); } };
-  now = n; rendererSlot.take = take; const town = n.stage.then(() => ready(world, "town", n.programs)).catch(tell), him = n.rigo().then((x) => { if (!here()) return; x.shadow(r); /* (each has a shade of their own, or their programs would ask for one that isn't there) */ return ready(x.root, "Rigo"); }).catch(tell); n.whole = Promise.all([town, him]); if (who) n.meet(who);
+  now = n; rendererSlot.take = take; const town = n.stage.then(() => ready(world, "town", n.programs)).catch(tell), him = n.rigo().then((x) => { if (!here()) return; x.shadow(r); /* (each has a shade of their own, or their programs would ask for one that isn't there) */ return ready(x.root, "Rigo"); }).catch(tell); if (who) n.meet(who);
+  /* (who and what else is about, once the two have had their turn; each part with its programs and a stroke of each thing) */ n.whole = Promise.all([town, him]).then(async () => { if (!here()) return; const x = await n.about(); if (here()) await x.boats(); const strokes = async (what: string) => { mark(`ahead: ${what}`); if (here()) await unseen(r, pc, (await n.stage).group, world, cam, false, () => !here()); mark(`ahead: ${what}, strokes`); }; for (const o of x.still) if (here()) await warm(r, pc, o, world, cam); await strokes("ways out"); await x.folk; await strokes("people"); await x.whole; await strokes("small life"); if (here()) await x.busy(); await strokes("doings");
+    /* (what only a first picture would make: the film's own steps, both pictures of the shade) */ if (here()) n.film()?.render(new THREE.Scene(), cam); await breath(); if (here()) await bits((await n.stage).shades(cam), () => !here()); n.done = here(); mark("ahead: shades"); if (here()) await x.garage(); mark("ahead: cars"); }).catch(tell);
 }
-/** When what is made behind the title page is through (or nothing is). */
-export const whole = (): Promise<unknown> => now?.whole ?? Promise.resolve();
+/** When the town made behind the title page stands, and when everything made there is through (or nothing is). */
+export const stands = (): Promise<unknown> => now?.stage.catch(() => 0) ?? Promise.resolve(), whole = (): Promise<unknown> => now?.whole ?? Promise.resolve();
 /** The game starts: from now on everything goes at full speed. */
 function take(kind: THREE.WebGLRendererParameters): THREE.WebGLRenderer | null {
   const n = now; rendererSlot.take = null; if (!n) return null; if (!!kind.antialias !== n.smooth || kind.logarithmicDepthBuffer || kind.reversedDepthBuffer || n.r.getContext().isContextLost()) { letGo(); return null; } n.stop(); return n.r;

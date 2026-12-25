@@ -58,4 +58,4 @@ export function lidLashes(H: Strands, body: Body, rim: Record<"l" | "r", { up: n
 }
 
 // ---------------------------------------------------------------- his hair: hero-crop.ts
-export { EDGE, edgeAt, growShort, shortHair } from "./hero-crop";
+export { EDGE, edgeAt, growShort } from "./hero-crop";

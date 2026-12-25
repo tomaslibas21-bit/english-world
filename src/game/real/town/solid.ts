@@ -11,6 +11,8 @@ import map from "./ways.json";
 let ways: Ways | null = null;
 /** The town's map (unpacked once). */
 export const townWays = () => (ways ??= new Ways(map));
+/** The same, bit by bit, before anybody asks for it (about.ts). */
+export function* townMap(): Generator<void, void> { if (!ways) { const W = yield* Ways.made(map); ways ??= W; } }
 type Car = { x: number; z: number; rot: number; model: string };
 /** `cars`: what is parked and what drives by; `people`: whoever stands or walks about; `view`: what the camera must not go through. */
 export function townGround(cars: () => Car[] = () => [], people: () => { x: number; z: number; r: number }[] = () => [], view: () => View | null = () => null): Ground {

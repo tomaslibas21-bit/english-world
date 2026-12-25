@@ -5,8 +5,9 @@ let share: number | null = null, held = false, since = 0; const waiting: (() => 
 /** So many milliseconds of such work after each picture, because something is on the screen that must not stutter; null: nothing is, everything may go at full speed. */
 export const pace = (ms: number | null) => { share = ms; };
 export const paced = () => share !== null;
-/** The flight is on the screen (or isn't any more, or is covered). */
-export const filming = (on: boolean) => pace(on ? 4 : null);
+/** The flight is on the screen (or isn't any more, or is covered); told with every picture. All such work gets a quarter of the time between two of them: 4 ms at sixty a second; a machine that draws fewer gets more for each (up to 12), or it would never be through before the landing. */
+export const filming = (on: boolean) => { const now = performance.now(); every = on && share !== null ? every + (Math.min(100, now - seen) - every) * 0.1 : 16; seen = now; pace(on ? Math.min(12, Math.max(4, every / 4)) : null); };
+let seen = 0, every = 16;
 /** Nothing else for a while. */
 export const hold = (on: boolean) => { held = on; if (!on) for (const go of waiting.splice(0)) go(); };
 /** A pause for whoever is first in line. (A timer takes at least 4 ms once a few follow one another, a whole start has hundreds: so most of them are as short as a message to oneself, and a real rest comes every 40 ms.) */

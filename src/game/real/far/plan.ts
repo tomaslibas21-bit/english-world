@@ -3,6 +3,7 @@
 // road. x = east, z = south, metres, like the town's own plan (town/plan.ts). Nothing here can be walked on: the town
 // ends at x -112 and 182 and at z 96.
 import { rng } from "../kit";
+import { atOnce } from "../turns";
 
 export type P2 = [number, number];
 /** The land shown here: outside the town's own ground (`IN`), inside `OUT`. */
@@ -80,29 +81,32 @@ export function along(p: P2[], step: number): { x: number; z: number; dx: number
 }
 /** How far it is from where one can walk. */
 export const away = (x: number, z: number) => Math.hypot(Math.max(0, -112 - x, x - 182), Math.max(0, z - 96, -86 - z));
-function make() {
+function* make(): Generator<void, void> {
   net = new Uint8Array(NX * NZ); plots = [];
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = OUT.x0 + (i + 0.5) * G, z = OUT.z0 + (j + 0.5) * G; if (z < shoreAt(x) + 5 || lagoon(x, z) < 1.02) net[j * NX + i] = WATER; }
-  for (const r of ROADS) for (const q of along(r.p, 2)) for (let o = -r.w / 2 - r.walk - 0.9; o <= r.w / 2 + r.walk + 0.9; o += 1) put(q.x - q.dz * o, q.z + q.dx * o, ROAD);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (!i && j % 16 === 15) yield; const x = OUT.x0 + (i + 0.5) * G, z = OUT.z0 + (j + 0.5) * G; if (z < shoreAt(x) + 5 || lagoon(x, z) < 1.02) net[j * NX + i] = WATER; }
+  yield; for (const r of ROADS) for (const q of along(r.p, 2)) for (let o = -r.w / 2 - r.walk - 0.9; o <= r.w / 2 + r.walk + 0.9; o += 1) put(q.x - q.dz * o, q.z + q.dx * o, ROAD);
   area((APRON[0] + APRON[2]) / 2 - 2, 2, 0, APRON[2] - APRON[0] + 14, 54, (x, z) => put(x, z, FIELD)); area(520, -1, 0, 560, 46, (x, z) => put(x, z, FIELD));
   for (const h of HOTELS) area(h.x, h.z, h.rot, h.w + 12, h.d + 14, (x, z) => put(x, z, LAWN));
   area(CHURCH.x, CHURCH.z, 0, 34, 44, (x, z) => put(x, z, LAWN)); area(MAST[0], MAST[1], 0, 14, 14, (x, z) => put(x, z, LAWN)); area(TANK[0], TANK[1], 0, 12, 12, (x, z) => put(x, z, PLOT));
   // the plots, along the streets
-  const r = rng(2026), fits = (x: number, z: number, rot: number, w: number, d: number) => { let ok = true; area(x, z, rot, w, d, (a, b) => { const c = cell(a, b); if (c < 0 || net![c] || (a < IN.x1 + 2 && a > IN.x0 && b < IN.z1 + 0.6)) ok = false; }); return ok; };
+  yield; const r = rng(2026), fits = (x: number, z: number, rot: number, w: number, d: number) => { let ok = true; area(x, z, rot, w, d, (a, b) => { const c = cell(a, b); if (c < 0 || net![c] || (a < IN.x1 + 2 && a > IN.x0 && b < IN.z1 + 0.6)) ok = false; }); return ok; };
   const row = (id: string, from: number, to: number, o: { back?: number; gap?: number; kinds?: Plot["kind"][]; sides?: number[]; miss?: number }) => {
     const road = ROADS.find((q) => q.id === id)!, A = along(road.p, 1); for (const side of o.sides ?? [1, -1]) for (let s = from; s < to; ) {
       const w = 7.5 + r() * 5, d = 7.5 + r() * 4.5, q = A[Math.min(A.length - 1, Math.round(s + w / 2))]; if (!q || s + w > to) break; const off = road.w / 2 + road.walk + (o.back ?? 0.6 + (r() < 0.45 ? 2.8 * r() : 0)) + d / 2 + 0.95, x = q.x - q.dz * off * side, z = q.z + q.dx * off * side, rot = Math.atan2(q.dz * side, -q.dx * side); // (its front to the road)
       if (r() > (o.miss ?? 0.08) && fits(x, z, rot, w, d + 0.6)) { const far = away(x, z), kind = (o.kinds ?? ["house", "house", "house", "house", "house", "shop", "house", "site"])[Math.floor(r() * (o.kinds?.length ?? 8))]; area(x, z, rot, w + 0.6, d + 2, (a, b) => put(a, b, PLOT)); plots.push({ x, z, rot, w, d, kind, q: far < 46 ? 2 : far < 170 ? 1 : 0, seed: Math.floor(r() * 1e6) }); s += w + (r() < 0.55 ? 0.05 : 0.8 + r() * 2.6) + (o.gap ?? 0) * r(); } else s += 3; }
   };
-  row("oriente", 1, 150, { sides: [1] }); row("cedro", 60, 200, {}); row("sur", 1, 150, {}); row("n1", 3, 128, {}); row("n2", 1, 123, {}); row("n3", 3, 112, {}); row("e2", 1, 134, {}); row("e3", 1, 118, { miss: 0.2 }); row("s1", 1, 190, {}); row("s2", 1, 204, {}); row("s3", 1, 176, {}); row("s4", 1, 116, { miss: 0.15 }); row("v1", 1, 78, {}); row("v2", 1, 116, {}); row("v3", 1, 76, { miss: 0.2 });
+  yield; row("oriente", 1, 150, { sides: [1] }); row("cedro", 60, 200, {}); row("sur", 1, 150, {}); row("n1", 3, 128, {}); row("n2", 1, 123, {}); row("n3", 3, 112, {}); row("e2", 1, 134, {}); row("e3", 1, 118, { miss: 0.2 }); row("s1", 1, 190, {}); row("s2", 1, 204, {}); row("s3", 1, 176, {}); row("s4", 1, 116, { miss: 0.15 }); row("v1", 1, 78, {}); row("v2", 1, 116, {}); row("v3", 1, 76, { miss: 0.2 });
   // (a row that looks at the town over the meadow)
   for (const [x0, x1] of [[-60, -6], [6, 60]]) for (let x = x0; x < x1; ) { const w = 8 + r() * 4.5, d = 8 + r() * 3; if (x + w > x1 + 2) break; const cx = x + w / 2, cz = 100.2 + r() * 1.6 + d / 2; if (fits(cx, cz, Math.PI, w, d)) { area(cx, cz, 0, w + 0.6, d + 2, (a, b) => put(a, b, PLOT)); plots.push({ x: cx, z: cz, rot: Math.PI, w, d, kind: r() < 0.2 ? "shop" : "house", q: 2, seed: Math.floor(r() * 1e6) }); x += w + (r() < 0.5 ? 0.05 : 1 + r() * 3); } else x += 2; }
   // the village on the way west, and what lies along the highway and the coast road
-  row("poniente", 60, 230, { back: 5, gap: 12, kinds: ["nah", "nah", "house", "nah", "house"], miss: 0.2 }); row("carretera", 60, 330, { sides: [-1], back: 7, gap: 16, kinds: ["shed", "shop", "house", "shed", "site"], miss: 0.25 }); row("costera", 22, 120, { sides: [1], back: 7, gap: 12, kinds: ["nah", "nah", "house"], miss: 0.2 }); row("oriente", 152, 420, { back: 4, gap: 22, miss: 0.35 });
+  yield; row("poniente", 60, 230, { back: 5, gap: 12, kinds: ["nah", "nah", "house", "nah", "house"], miss: 0.2 }); row("carretera", 60, 330, { sides: [-1], back: 7, gap: 16, kinds: ["shed", "shop", "house", "shed", "site"], miss: 0.25 }); row("costera", 22, 120, { sides: [1], back: 7, gap: 12, kinds: ["nah", "nah", "house"], miss: 0.2 }); row("oriente", 152, 420, { back: 4, gap: 22, miss: 0.35 });
   for (const [x, z, w, d, a] of MILPAS) area(x, z, a, w, d, (p, q) => put(p, q, MILPA));
 }
-export const PLOTS = (): Plot[] => { if (!net) make(); return plots; };
+/** The plan bit by bit, for whoever comes first; whoever asks for a place before it is ready gets the rest of it at once. */
+let work: Generator<void, void> | null = null, ready = false;
+export function* planned(): Generator<void, void> { work ??= make(); while (!ready && !work.next().done) yield; ready = true; }
+export const PLOTS = (): Plot[] => { if (!ready) atOnce(planned()); return plots; };
 /** What a place is used for: `FREE` where trees may grow. */
-export function use(x: number, z: number): number { if (!net) make(); const c = cell(x, z); return c < 0 ? FREE : net![c]; }
+export function use(x: number, z: number): number { if (!ready) atOnce(planned()); const c = cell(x, z); return c < 0 ? FREE : net![c]; }
 /** Nothing else within `m` metres. */
 export const clear = (x: number, z: number, m = 2.5) => !use(x, z) && !use(x + m, z) && !use(x - m, z) && !use(x, z + m) && !use(x, z - m);

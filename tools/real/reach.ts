@@ -4,14 +4,14 @@ import fs from "node:fs";
 import { Colliders } from "../../src/game/world/util";
 import { NavGrid } from "../../src/game/nav";
 import plans from "../../src/game/real/rooms/plans.json";
-import { RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
+import { fill, RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
 
 type Plan = { w: number; d: number; spawn: { x: number; z: number }; exit: { x: number; z: number }; boxes: (number | string)[][]; rounds: number[][]; npcs: { npc: string; x: number; z: number; ax?: number; az?: number }[] };
 async function main() {
   const index = fs.readFileSync("src/game/real/rooms/index.ts", "utf8"); let bad = 0;
   for (const id of process.argv[2]?.split(",") ?? Object.keys(plans)) {
     const file = index.match(new RegExp(`"?${id}"?: \\(\\) => import\\("\\./([\\w-]+)"\\)`))?.[1]; if (!file) { console.log(id, "- not in the new look yet"); continue; }
-    const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((v) => !!(v as RoomSpec)?.build) as RoomSpec, P = (plans as unknown as Record<string, Plan>)[id], R = new RoomSet(spec, P.w, P.d); spec.build(R);
+    const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((v) => !!(v as RoomSpec)?.build) as RoomSpec, P = (plans as unknown as Record<string, Plan>)[id], R = new RoomSet(spec, P.w, P.d); fill(spec, R);
     const col = new Colliders(), box = (b: number[]) => col.addBox((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1]); for (const b of P.boxes) box(b.slice(0, 4) as number[]); for (const [x, z, r] of P.rounds) col.addCircle(x, z, r);
     for (const b of [...R.solids, ...(spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]) box(b);
     const n = new NavGrid(-P.w / 2 - 1, -P.d / 2 - 1, P.w / 2 + 1, P.d / 2 + 3, 0.2, col, 0.34), S = P.spawn, no: string[] = [], end = (x: number, z: number, t: boolean) => { const w = n.path(S.x, S.z, x, z, t), e = w?.at(-1); return w ? Math.hypot(e![0] - x, e![1] - z) : Infinity; };

@@ -4,11 +4,11 @@
 // Each line: the material, where it is (x, y, z), its size, and how many like it are near.
 import fs from "node:fs";
 import plans from "../../src/game/real/rooms/plans.json";
-import { RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
+import { fill, RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
 
 async function main() {
   const [id, most = "40"] = process.argv.slice(2), file = fs.readFileSync("src/game/real/rooms/index.ts", "utf8").match(new RegExp(`"?${id}"?: \\(\\) => import\\("\\./([\\w-]+)"\\)`))?.[1]; if (!file) throw new Error("no room " + id);
-  const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((v) => !!(v as RoomSpec)?.build) as RoomSpec, P = (plans as unknown as Record<string, { w: number; d: number; boxes: (number | string)[][] }>)[id], R = new RoomSet(spec, P.w, P.d); spec.build(R);
+  const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((v) => !!(v as RoomSpec)?.build) as RoomSpec, P = (plans as unknown as Record<string, { w: number; d: number; boxes: (number | string)[][] }>)[id], R = new RoomSet(spec, P.w, P.d); fill(spec, R);
   const all = R.k.pieces.filter((p) => !p.o.gone && p.mat !== "hood" && !p.mat.startsWith("view")), S = 0.03, M = 4, X0 = -P.w / 2 - M, Z0 = -P.d / 2 - M, Y0 = -0.2, nx = Math.ceil((P.w + 2 * M) / S), nz = Math.ceil((P.d + 2 * M) / S), ny = Math.ceil((R.h + 1) / S), bits = new Uint8Array((nx * ny * nz >> 3) + 1), done = new Uint8Array(bits.length), has = (b: Uint8Array, i: number) => (b[i >> 3] >> (i & 7)) & 1;
   const cubes = (p: (typeof all)[number], f: (i: number) => void) => { const q = p.pos; for (let t = 0; t < p.idx.length; t += 3) { const [a, b, c] = [p.idx[t] * 3, p.idx[t + 1] * 3, p.idx[t + 2] * 3], L = (i: number, j: number) => Math.hypot(q[i] - q[j], q[i + 1] - q[j + 1], q[i + 2] - q[j + 2]), n = Math.max(1, Math.ceil(Math.max(L(a, b), L(b, c), L(a, c)) / (S * 0.8))); for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const u = i / n, v = j / n, w = 1 - u - v, x = Math.floor((q[a] * w + q[b] * u + q[c] * v - X0) / S), y = Math.floor((q[a + 1] * w + q[b + 1] * u + q[c + 1] * v - Y0) / S), z = Math.floor((q[a + 2] * w + q[b + 2] * u + q[c + 2] * v - Z0) / S); if (x >= 0 && y >= 0 && z >= 0 && x < nx && y < ny && z < nz) f((y * nz + z) * nx + x); } } };
   for (const p of all) cubes(p, (i) => { bits[i >> 3] |= 1 << (i & 7); });

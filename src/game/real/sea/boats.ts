@@ -126,11 +126,16 @@ export class Boats {
     const tri = (q: THREE.BufferGeometry) => (q.index?.count ?? 0) / 3, one: Boat = { group: g, model, line: L.line, half: (L.bow - L.stern) / 2, wide: L.half, motor, prop, near: [near, ...decals], tris: tri(k.far) + tri(k.near) + tri(O.fixed) + tri(O.prop), grip(o, a) { motor.updateMatrix(); o.set(0.05, 0.014, 0.82).applyMatrix4(motor.matrix); a.set(0, 0.03, 1).transformDirection(motor.matrix); } };
     this.list.push(one); this.group.add(g); return one;
   }
+  /** (phones: the list for a boat far off) */
+  private sketch(g: THREE.BufferGeometry) { const u = g.userData as { lists?: unknown; plain?: boolean }; if (u.lists || u.plain) return; if (g.index?.array.length && g.getAttribute("position").array.length) lists(g, 0.02); u.plain = !u.lists; }
+  *sketches(): Generator<void, void> { if (!this.pc) for (const b of this.list) for (const m of [b.group.children[0], b.motor.children[0]] as THREE.Mesh[]) { this.sketch(m.geometry); yield; } }
+  /** (another harbour) */
+  clear() { for (const b of this.list.splice(0)) b.group.removeFromParent(); }
   /** what is far off goes without its small things */
   update(eye: THREE.Vector3) { const far = this.pc ? 60 : 24;
     // (phones: from 45 m on without what is less than two centimetres off, a point of the picture there; worked out for one shape a picture, 20 to 40 ms; boats that share a shape: as the nearest needs it)
     if (!this.pc) { let one = false; const at = new Map<THREE.BufferGeometry, number>(); for (const b of this.list) { const d = b.group.position.distanceTo(eye); for (const m of [b.group.children[0], b.motor.children[0]] as THREE.Mesh[]) at.set(m.geometry, Math.min(d, at.get(m.geometry) ?? 1e9)); }
-      for (const [g, d] of at) { const u = g.userData as { lists?: unknown; plain?: boolean }; if (d > 45 && !u.lists && !u.plain && !one) { one = true; if (g.index?.array.length && g.getAttribute("position").array.length) lists(g, 0.02); u.plain = !u.lists; } if (u.lists) drawList(g, d > 45 ? 1 : 0); } }
+      for (const [g, d] of at) { const u = g.userData as { lists?: unknown; plain?: boolean }; if (d > 45 && !u.lists && !u.plain && !one) { one = true; this.sketch(g); } if (u.lists) drawList(g, d > 45 ? 1 : 0); } }
     for (const b of this.list) { const d = b.group.position.distanceTo(eye); for (const n of b.near) n.visible = d < far; b.prop.visible = d < far * 0.6; b.group.visible = d < 260; } }
   dispose() { this.group.removeFromParent(); for (const k of this.kits.values()) { k.far.dispose(); k.near.dispose(); k.mask.dispose(); } for (const m of this.made) m.dispose(); this.mat.dispose(); this.maskM.dispose(); }
 }
