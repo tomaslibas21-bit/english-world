@@ -2,7 +2,13 @@ no new light
 
 # Walk — checks in progress
 
+## Blocked at the bandstand
+
+In both games, hold forward from (30, -23.6) facing north. The second tread looked like a wall to the brake. The page's slow walker passed the route test, but Game's Gait and Feet stopped at z -24.03 to -24.09, before the first tread, at both 20 and 60 fps. In real/play.ts wallAhead now follows individual step heights. In walk_edges.ts both speeds (4.4 and 7.4 m/s) now reach the 1.15 m platform and cross it at both rates, in both editions. A 2 s pause during a run or jump on the avenue uses the game's 50 ms cap, travels under 39 cm in a frame and lands. Type check clean.
+
+## Coverage
+
 I used realistic-sample b36f432e5. This revision has a single cinematic town (walkmap --check matches all 1,379,324 triangles). There is no src/editions/en. English uses the base files. I used VITE_EDITION=es then en with `npx tsx --import ./tools/edition-hook.mjs tools/real/flood.ts` so the interiors really do differ. I took the airport exit as the outdoor start and each spawn as the indoor start. Without the optional library shelf, the library uses its recorded plan plus the cinematic furniture. I used Sam where the story offers two partners.
 
-- The new flood joins walkable patches by directed jumps and drops and runs backwards too. Streets with parked vehicles at 10 cm, rooms at 5 cm with the game's own ledges, extra boxes and standing people (walk_rooms.ts). Town in both editions: 4,012,928 cells on foot, 20,400 more with jumps, none reached without a way back. Same verdict in 26 Spanish rooms. This is a grid screen with generous jump ranges, not proof about every angle or moving obstacle.
+- The new flood joins walkable patches by directed jumps and drops and runs backwards too. Streets with parked vehicles at 10 cm, rooms at 5 cm with the game's own ledges, extra boxes and standing people (walk_rooms.ts). Town in both editions: 4,012,928 cells on foot, 20,400 more with jumps, none reached without a way back. Same verdict in all 26 rooms of each edition. This is a grid screen with generous jump ranges, not proof about every angle or moving obstacle.
 - The first 44 stair and platform routes passed. For long walk_town runs I reused the route already found by the reachability check and the search arrays, keeping the same neighbours, costs and order. The repeated shape probes compare squared distances before taking a length. Type check clean.

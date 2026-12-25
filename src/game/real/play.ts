@@ -135,7 +135,11 @@ export function keepOff(g: Ground, p: THREE.Vector3, speed: number, dt: number) 
 export const FACE = { x: 0, z: 0 };
 /** Something as high as a knee or higher straight ahead: how far on (m) one can still go, else 9. Nobody runs into a wall at full speed, nor on the spot before it. */
 export function wallAhead(g: Ground, x: number, z: number, y: number, dir: number): number {
-  if (!g.room) return 9; const X = Math.sin(dir), Z = Math.cos(dir); for (let s = 0.3; s < 1.45; s += 0.1) { const d = g.room(x + X * s, z + Z * s, y, STEP, OFF); if (d > 0.12) continue; const l = Math.hypot(OFF.x, OFF.z); if (l > 0.2 && (OFF.x * X + OFF.z * Z) / l > -0.78) return 9; FACE.x = l > 0.2 ? OFF.x / l : -X; FACE.z = l > 0.2 ? OFF.z / l : -Z; return Math.max(0, s + d - 0.4); } return 9;
+  if (!g.room) return 9; const X = Math.sin(dir), Z = Math.cos(dir); for (let s = 0.3; s < 1.45; s += 0.1) {
+    // A second tread can be higher than a step from here. Look from the tread before it.
+    const a = x + X * s, b = z + Z * s, f = g.floor?.(a, b);
+    if (f != null && f > y && f <= y + STEP + 0.01) y = f;
+    const d = g.room(a, b, y, STEP, OFF); if (d > 0.12) continue; const l = Math.hypot(OFF.x, OFF.z); if (l > 0.2 && (OFF.x * X + OFF.z * Z) / l > -0.78) return 9; FACE.x = l > 0.2 ? OFF.x / l : -X; FACE.z = l > 0.2 ? OFF.z / l : -Z; return Math.max(0, s + d - 0.4); } return 9;
 }
 /** Which way the figure faces: as they are steered, or, pushed aside by a wall, along the way they really go. */
 export class Course {
