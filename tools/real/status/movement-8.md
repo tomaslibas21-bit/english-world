@@ -49,6 +49,8 @@ Now the figure is told so only when it has been held for 0.16 s and is slow alre
 
 **11. How braking begins** (3:57, after the third film): a foot that was about to land as the key was let go was lifted 6 cm once more and dropped within one picture (its clearance was counted as in the middle of a whole step). Now it just goes on down, and lands nearer when there is little time (20 to 34 cm before the hips): a knee turns at most 23 degrees from one picture (1/60 s) to the next, before 40; the back leans 4 to 7 degrees back instead of 6 to 10. Check: `begins.ts`.
 
+**12. How a leap lands, again** (4:03): the leg that lands reaches 18 to 21 cm ahead of the hips (`TOUCH`; before 5) with its knee bent by 17 degrees (`SOFT`; before straight), and the hips go on down as fast as they fell (`comeDown`, `playLeap`): on the wall the knee goes 17, 35, 42, 41 degrees in the first pictures (1/60 s), on flat ground 17, 36, 50, 53. The chest stays 13 to 17 degrees forward (`FORE`; before 6 to 9). The foot stands 133 to 142 ms at a run, 183 to 200 at a jog; the way back into the run takes 0.48 s instead of 0.40.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
