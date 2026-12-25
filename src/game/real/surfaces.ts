@@ -2,6 +2,7 @@
 // loads (a few lines of shader each, so nothing to download), each as two tiling textures: colour + roughness, and the
 // relief as a normal map with its hollows' shade. Colours are kept as square roots (more steps in the darks).
 import * as THREE from "three";
+import { breath, usable } from "./shaders/warm";
 import { loose, still } from "./squeeze";
 import { THRIFT } from "./thrift";
 
@@ -319,7 +320,8 @@ const LOOSE = 20, LOOSE_PC = 12;
 export const freeSurfaces = (s: Record<string, SurfaceTextures>) => { for (const [k, t] of Object.entries(s)) { owner.get(t)?.(); delete s[k]; } };
 
 /** Paints the surfaces asked for, `size` pixels square (half for the small ones). */
-export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names: string[]): Record<string, SurfaceTextures> {
+/** `later`: the pictures are painted after this has returned, one now and then, each as soon as its brush is there; what is put into this list says when all are. */
+export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names: string[], later?: Promise<unknown>[]): Record<string, SurfaceTextures> {
   let known = painted.get(renderer); if (!known) { painted.set(renderer, (known = new Map())); renderer.domElement.addEventListener("webglcontextlost", () => painted.get(renderer)?.clear()); } const have = known;
   const out: Record<string, SurfaceTextures> = {}, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
@@ -340,7 +342,7 @@ export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names
     quad.material = m; renderer.setRenderTarget(rt); renderer.compile(scene, cam); todo.push({ m, rt });
     const e = { t: (out[n] = { map: rt.textures[0], normal: rt.textures[1], s: f.s }), rt, n: 1 }; have.set(key, e); owner.set(e.t, () => { if (--e.n > 0) return; e.rt.dispose(); if (have.get(key) === e) have.delete(key); });
   }
-  for (const { m, rt } of todo) { quad.material = m; renderer.setRenderTarget(rt); renderer.render(scene, cam); m.dispose(); still(rt.textures[0]); loose(THRIFT.phone ? LOOSE : LOOSE_PC, rt.textures[1]); }
-  renderer.setRenderTarget(keep); renderer.toneMapping = tone; quad.geometry.dispose();
-  return out;
+  const paint = ({ m, rt }: (typeof todo)[0]) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(scene, cam); m.dispose(); still(rt.textures[0]); loose(THRIFT.phone ? LOOSE : LOOSE_PC, rt.textures[1]); };
+  if (!later) for (const q of todo) paint(q); renderer.setRenderTarget(keep); renderer.toneMapping = tone; if (!later) { quad.geometry.dispose(); return out; }
+  later.push((async () => { for (const q of todo) { await usable(renderer, [q.m]); await breath(); const keep = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; paint(q); renderer.setRenderTarget(keep); renderer.toneMapping = tone; } quad.geometry.dispose(); })()); return out;
 }

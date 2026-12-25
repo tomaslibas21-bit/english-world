@@ -2,15 +2,17 @@
 // airport. So the wait after "Start" is shorter by as long as they took to write their name. Only for the 3D town, only once they have begun to use the page
 // (or have been here before), never where the browser says it should save data. Whatever isn't there at "Start" comes then, as before.
 // The town's shapes are made beside the page meanwhile (town/ahead.ts), from the moment the title page stands still: they cost seconds, but nothing to download except their code.
+// And as soon as the game's code is there, the town is put up behind the page, on the canvas the game will be played on (early.ts).
 import { useStore } from "../../../state/store";
 import { forgetTown, townAhead } from "../town/ahead";
 
 const idle = (f: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 400));
 export function ahead(at: string, coarse: boolean): () => void {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return () => {}; let begun = false, over = false; const st = () => useStore.getState(), s = coarse ? "-s" : "";
+  let look: typeof import("../cinematic") | null = null; const early = () => { if (!over && st().settings.play === "town") look?.early(st().settings.quality === "high"); };
   const begin = () => {
     if (begun || over || st().settings.play !== "town") return; begun = true; stop(); void import("../shaders/prewarm").then((m) => { if (st().settings.play === "town") m.prewarm(at, coarse, st().settings.quality === "high"); }, () => {}); /* (what takes longest on a first visit) */
-    idle(() => { void Promise.all([import("../../Game"), import("../cinematic")]).then(() => idle(files), () => {}); }); // (a failure is met again, and told, when one starts)
+    idle(() => { void Promise.all([import("../../Game"), import("../cinematic")]).then(([, m]) => { look = m; early(); idle(files); }, () => {}); }); // (a failure is met again, and told, when one starts)
   };
   /** Three at a time, behind everything else the browser has to do. */
   const files = async () => {
@@ -19,6 +21,6 @@ export function ahead(at: string, coarse: boolean): () => void {
     const who = st().progress.profile?.gender; if (who && !over) for (const f of [`hero-${who === "f" ? "woman" : "man"}.bin`]) await fetch(at + f, { priority: "low" } as RequestInit).catch(() => 0);
   };
   const used = ["pointerdown", "keydown"] as const, stop = () => { for (const e of used) document.removeEventListener(e, begin); }; for (const e of used) document.addEventListener(e, begin); if (st().progress.profile) setTimeout(begin, 1500);
-  const build = () => { if (!over && st().settings.play === "town") townAhead(coarse ? "phone" : "pc"); }, off = useStore.subscribe((q, p) => { if (q.settings.play === p.settings.play) return; begin(); if (q.settings.play === "town") idle(build); else forgetTown(); }); idle(build);
-  return () => { over = true; stop(); off(); if (begun && st().settings.play !== "town") void import("../shaders/prewarm").then((m) => m.forget(), () => {}); };
+  const build = () => { if (!over && st().settings.play === "town") townAhead(coarse ? "phone" : "pc"); }, off = useStore.subscribe((q, p) => { if (q.settings.play === p.settings.play) return; begin(); if (q.settings.play === "town") { idle(build); early(); } else { look?.letGo(); forgetTown(); } }); idle(build);
+  return () => { over = true; stop(); off(); if (st().settings.play !== "town") look?.letGo(); if (begun && st().settings.play !== "town") void import("../shaders/prewarm").then((m) => m.forget(), () => {}); };
 }

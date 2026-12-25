@@ -79,8 +79,8 @@ With it, two small things on the way from Go to the flight:
 - **Pauses are short now** (`moment` in `turns.ts`). A timer takes at least 4 ms once a few follow one another, and a start has some 600 of them; most are a message to oneself now, and every 40 ms there is a real rest.
 
 ### What others have to know
-- **A canvas that is painted with pauses may only pause where no scale, turn or shift is set** (`x.resetTransform()` before the `yield`, set again after it: `rest` in `far/surface.ts`). The browser rounds the scale once more when it goes on
-  after a pause, and a few edges come out a shade different (165 of 2.9 million numbers, by 2 of 255, but not the same picture).
+- **A canvas that is painted with pauses can come out a shade different at a few edges** (the land's picture: 165 of 2.9 million numbers, by 2 of 255, whenever the painting rested between the roads and the plots; I don't know why, the turned rectangles
+  after the pause had other edges). So the land is painted in one go and only softened in steps. Whoever cuts another painting: compare the finished sheet with one painted in one go. Signs, wear and beds are the same either way.
 - Letters are fitted into signs by trying sizes; a quicker way that finds the same size was tried and taken out again: the browser keeps one font for each hundredth of a point, whichever size comes first, and four words out of 150 had other edges.
 - A new house, road or tree out there needs nothing new. `check_ahead.mjs` looks whether it is the same beside the page.
 
