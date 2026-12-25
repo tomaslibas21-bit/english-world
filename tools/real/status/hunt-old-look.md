@@ -62,13 +62,24 @@ I reproduced the 3 s fleet timeout with a 3350 ms response. The normal game canc
 
 On the final Spanish phone under the same 400 ms and 125000 bytes/s throttle, the fleet completed without any individual .glb requests. 1,174,596 bytes by Go, 9,079,018 by flight, **11,638,783 by walking**, 11,921,635 after 25 seconds. The 12 MB target is decimal. Some of the decrease came from the shorter flight doing less background work. The server compressed text. The page throttle does not necessarily cover nested worker requests. A server sending the manifest unpacked or disabling reuse could exceed this budget.
 
-I also repeated the ordinary phone visits on de883e2a8, using the same recording points and compression. Both had the Cinematic camera at passport control. Both were below 12 million bytes at walking. Puerto Colibrí crossed that mark within the next 25 seconds as more people arrived.
+I repeated the ordinary visits on de883e2a8, using the same recording points and compression. All four had the Cinematic camera at passport control. Both phones were below 12 million bytes at walking. On the Spanish phone four more vehicle models (bus, colectivo, convertible and firetruck) added 282852 bytes in the following 25 seconds, taking it just over 12 million. The busy computer ran the title for 13.9 s in Spanish and 16.3 s in English. Whether background data made the title column depended on scheduling.
 
 | final cumulative bytes | title | flight begins | airport | +25 s |
 | --- | ---: | ---: | ---: | ---: |
 | es phone | 4196679 | 9185866 | 11745631 | 12028483 |
 | en phone | 4154546 | 7578821 | 10138617 | 10504490 |
+| es computer | 6161778 | 13266310 | 18414158 | 19015237 |
+| en computer | 3372849 | 12314518 | 16672996 | 17460321 |
 | es phone, slow | 1174596 | 9079018 | 11638783 | 11921635 |
+| en phone, slow | 1180798 | 7697342 | 10138617 | 10504490 |
+| es computer, slow | 1476652 | 13399551 | 18931881 | 19532960 |
+| en computer, slow | 1428505 | 12256920 | 17265213 | 18052538 |
+
+On the slow English phone the fleet pack also held, with no individual car model downloads. It reached the Cinematic airport with exactly the same total as the normal visit. Both slow desktop runs also reached the Cinematic airport without fetching any individual .glb file.
+
+### Why one healthy phone trace increased
+
+The final unthrottled Spanish phone trace reached the airport with 187883 more bytes than its first run. Comparing through +25 s gives the same difference. Fifteen extra background paths including birds.mp3, the next situations and mini-game code accounted for 290740 bytes. Two more mode-*.js chunks accounted for 38582. All existed in the first build. Removing the hidden slide saved 141746. The remaining difference on the matched requests was 307 bytes. To check for actual code growth independent of timing, I summed every .js, .html and .css file in each styles build with gzip level 7. Spanish went from 7037722 to 7037219 bytes (−503), English from 5829183 to 5829306 (+123). No new media.
 
 ### Title repair
 
@@ -94,6 +105,23 @@ The path counts below cover phone in Spanish and desktop in English. A pair give
 | en computer | 209 / 166 | 212 / 166 | 244 / 165 | 209 / 167 |
 
 These sweeps were on the intermediate builds at ports 5327 and 5329, before the flight and module retry fixes. All eight ultimately reached a Cinematic airport, seven on visit six and the Spanish cut run on visit five. The English desktop also got stuck on Skip after the failed veil request. To repeat, use `GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 404 . --sweep` and substitute 500, cut or html. Add --pc for the computer. Swap in one path pattern and omit --sweep to see an isolated first failure. I used an instrumented version with faster software rendering and programmatic button clicks. WebGL performance is outside the measurement.
+
+### Paths skipped by an earlier failure
+
+I compared the paths covered in each sweep with the healthy visit through arrival, accounting for changed Vite hashes and keeping the counts of identically named chunks. There were 238 URLs on the final Spanish phone. Of those, 41 were missing from the first 404 sweep and 41 from the first 500 sweep. On de883e2a8 I let the earlier requests through, then failed those paths the first time each came up. Both runs hit 39, reached the airport with the new camera and logged warnings for the missing background activity and people. Looking at requests on those same visits, 1 repeated after a 404 and 14 after a 500. The failure of animals-*.js itself keeps it from ever asking for life-s.bin. A second round gave just life-s.bin and cast/diaz-locks-s.webp a first 404, then a first 500 on a fresh page. Neither path repeated during those visits. Both reached the Cinematic airport, with no uncaught error.
+
+With the two rounds together, each of the 238 Spanish phone paths was covered for each fault type. The cut run needed 5 extra paths and HTML needed 38. All the extra visits reached the new camera with no uncaught error. Among the extra paths, none repeated after a cut and 29 after HTML. This coverage counts the logical path in the first sweep or the final follow-up, and does not claim an isolated test of every URL.
+
+The English computer requested 226 URLs through arrival. The first 404 follow-up caught 39 more paths. The second caught the remaining 3 (life.bin, wheel-kit-*.js and cast/diaz-locks.webp). No repeats among the 42. The console logged missing animals and wheels. Both visits reached Officer Diaz at the airport with the new camera. In the same way, the extra 500, cut and HTML runs covered all their outstanding paths. Both visits per fault reached the Cinematic airport without an uncaught error. These numbers include the second round. The counts in the earlier sweep table are separate.
+
+| Healthy paths through arrival | Extra 404 paths / repeated | Extra 500 paths / repeated | Extra cut paths / repeated | Extra HTML paths / repeated |
+| --- | ---: | ---: | ---: | ---: |
+| es phone, 238 | 41 / 1 | 41 / 14 | 5 / 0 | 38 / 29 |
+| en computer, 226 | 42 / 0 | 39 / 29 | 6 / 0 | 42 / 32 |
+
+That accounts for the paths through first steps on these two profiles. The other two profiles had healthy and throttled visits. Background work can bring in different people and views on a longer flight. In particular these numbers do not cover every file that could be requested elsewhere in the game.
+
+To repeat this comparison, take stages 1–3 of `loads.mjs --skip --list` on a healthy build. Compare the paths with the first responses logged by `bad_line.mjs 404 . --sweep`. Run the remaining pathnames as an anchored regular expression with the same fault and without --sweep, so their parents can load. Repeat with any still missing. Kept the same phone or desktop tier throughout each comparison. The groups exercise interactions between failures. Each path requested again counts once, irrespective of who asked again.
 
 ### Two failures at once
 
@@ -143,11 +171,25 @@ On the final controlled runs through 25 s after arrival the Vite guards restored
 
 The repository has different suites at the two tips. I ran `npx vitest run` with the heavy job lock. Browser work can still push a five-second test over time on this machine. Counts below are by file, omitting .test.ts. A bare name means one failure.
 
-* Main's first run was interrupted before the summary under heavy software-rendering load. It had 54 failures in 24 files so far. taxi-camera, characters ×3, surf, library-layout ×4, car-water ×6, taxi, logic-audit-batch2b ×5, town-collision-cache ×2, exterior-ready ×7, traffic ×2, logic-audit-batch2a ×4, logic-audit-batch2c ×3, radio-scenes, ads-board-print ×2, s84-date-round1 ×2, returning-replies, cave-content, street-voices ×2, p26-p29-review, gate-comeback, settings-migration, phone-meeting-camera, numbers, example-names. I ran a full repeat with --testTimeout=180000.
+* Main's first run was interrupted before the summary under heavy software-rendering load. It had 54 failures in 24 files so far. taxi-camera, characters ×3, surf, library-layout ×4, car-water ×6, taxi, logic-audit-batch2b ×5, town-collision-cache ×2, exterior-ready ×7, traffic ×2, logic-audit-batch2a ×4, logic-audit-batch2c ×3, radio-scenes, ads-board-print ×2, s84-date-round1 ×2, returning-replies, cave-content, street-voices ×2, p26-p29-review, gate-comeback, settings-migration, phone-meeting-camera, numbers, example-names. The full repeat with --testTimeout=180000 finished in 1266.56 s. All 228 files ran, 3358 tests passed, 5 skipped and 4 failed. The complete failure list is example-names (six missing hint entries), radio-scenes (s78-bank), settings-migration (pre-v6 pictures) and exterior-ready (discarding an old collision reply and restoring in a new game, its own 10 s timeout).
 * Hunt first run, all projects. Vitest reported 6265 passed, 30 failed, 55 skipped, plus a worker interruption. Of 434 files, 411 passed, 22 completed with failures and one did not finish in that process. I stopped only the last worker, es-lt/learner, after 19 of 72 cases to repeat that file in four disjoint groups (the first run included one failing coverage assertion). Of the 30 failures, 18 were reported as test timeouts.
-* en timeouts in characters, logic-audit-batch2c ×2, numbers, phone-meeting-camera. Other failures in gloss-literal and natural-translation (missing origin/spanish-edition comparison reference), session-confirmation (display history), settings-migration (pre-v6 pictures). Automatic approval review declined creating the missing local tracking reference. No attempt to change the protected branch.
-* es timeouts in ads-board-print ×2, barista, gate-comeback, glow-b11-art, library-layout ×2, ruins, shoulders ×2. Also first-exterior (palette load not observed in the test's own 4 s wait), example-names (18 hint manifest entries), hear-check (probada/aprobada), radio-scenes ×4 (s65b-baggage, s66-taxi, s78-bank and s91b-police). No changes to voices or lessons.
+* en timeouts in characters, logic-audit-batch2c ×2, numbers, phone-meeting-camera. Other failures in gloss-literal and natural-translation (missing origin/spanish-edition comparison reference), session-confirmation (display history), settings-migration (pre-v6 pictures). Automatic approval review rejected fetching origin/spanish-edition to create the missing local tracking reference because the branch is outside the task. I left it alone.
+* es timeouts in ads-board-print ×2, barista, gate-comeback, glow-b11-art, library-layout ×2, ruins, shoulders ×2. Also first-exterior (palette load not observed in the test's own 4 s wait), example-names (18 hint manifest entries), hear-check (probada/aprobada), radio-scenes ×4 (s65b-baggage, s66-taxi, s78-bank and s91b-police). No changes to voices or lessons. I checked the example-names test, its example variables, audio keys, tools/es-voices, src/editions/es and public/audio-es against 8c7128719. All unchanged.
 * es-lt timeouts in es/ads-board-print, gate-comeback, ruins. learner also reports one missing Lithuanian s63-party line.
+
+### Comparing failures with the parent of the look
+
+I repeated the failing test names (except the 742 s Spanish hint enumeration) with two workers and --testTimeout=180000 on de883e2a8 and 8c7128719. This selected 33 tests in each tree, including matching cases in more than one project. Hunt had 19 pass and 14 fail. Pre-look had 20 pass and 13 fail.
+
+The same ten issues repeated in both, including the two unavailable comparison checks. The radio checks reported missing learner examples declare/7/chocolate and talk_from/0, a bank reply after the scripted ending and a police example the engine did not understand. In English, gloss-literal, natural-translation, session-confirmation and settings-migration. In Spanish, hear-check and the same four radio-scenes. In es-lt, learner coverage. The remaining failures moved with machine load. Ads frame checks hit the file's own 30 s limit in both Spanish projects in both trees. The portrait print case did so only in es on hunt. The fleet palette missed its 4 s wait once in es on hunt and once in es-lt before the look.
+
+### Without other jobs
+
+With the browser runs over, I ran main's failed exterior-ready case alone. It passed. On hunt the two ads-board-print cases and the fleet case ran serially in es and es-lt, all six passing in 97.62 s with their own deadlines unchanged.
+
+For es-lt/learner I used four name filters, one project and one worker per filter. I matched the completed case names to all 72 in the original worker, with no gaps or duplicates. 70 passed. The same missing s63-party line failed. The s84-date simulation exceeded its 300 s deadline (324560 ms). Repeated alone with the same test and deadline, it passed (188.05 s including Vitest startup). I have kept the original failure counts separate from these reruns.
+
+All the timeouts and the fleet wait therefore have passing reruns. This is not a clean Vitest result. The hunt has the ten reproducible or missing-reference results above plus the Spanish example-names assertion. Main has three remaining assertions. No change to a lesson, voice, translation, townsperson or test expectation in this hunt.
 
 ## Joining today's main safely
 
