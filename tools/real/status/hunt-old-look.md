@@ -108,9 +108,16 @@ I compared the paths covered in each sweep with the healthy visit through arriva
 
 With the two rounds together, each of the 238 Spanish phone paths was covered for each fault type. The cut run needed 5 extra paths and HTML needed 38. All the extra visits reached the new camera with no uncaught error. Among the extra paths, none repeated after a cut and 29 after HTML. This coverage counts the logical path in the first sweep or the final follow-up, and does not claim an isolated test of every URL.
 
-The English computer requested 226 URLs through arrival. The first 404 follow-up caught 39 more paths. The second caught the remaining 3 (life.bin, wheel-kit-*.js and cast/diaz-locks.webp). No repeats among the 42. The console logged missing animals and wheels. Both visits reached Officer Diaz at the airport with the new camera. The first additional 500, cut and HTML groups reached 36, 4 and 39 paths respectively and all three also landed in Cinematic.
+The English computer requested 226 URLs through arrival. The first 404 follow-up caught 39 more paths. The second caught the remaining 3 (life.bin, wheel-kit-*.js and cast/diaz-locks.webp). No repeats among the 42. The console logged missing animals and wheels. Both visits reached Officer Diaz at the airport with the new camera. In the same way, the extra 500, cut and HTML runs covered all their outstanding paths. Both visits per fault reached the Cinematic airport without an uncaught error. These numbers include the second round. The counts in the earlier sweep table are separate.
 
-To repeat this comparison, take stages 1–3 of `loads.mjs --skip --list` on a healthy build. Compare the paths with the first responses logged by `bad_line.mjs 404 . --sweep`. Run the remaining pathnames as an anchored regular expression with the same fault and without --sweep, so their parents can load. Repeat with any still missing. Kept the same phone or desktop tier throughout each comparison. The groups exercise interactions between failures. A retry count includes every repeat request irrespective of who asked again.
+| Healthy paths through arrival | Extra 404 paths / repeated | Extra 500 paths / repeated | Extra cut paths / repeated | Extra HTML paths / repeated |
+| --- | ---: | ---: | ---: | ---: |
+| es phone, 238 | 41 / 1 | 41 / 14 | 5 / 0 | 38 / 29 |
+| en computer, 226 | 42 / 0 | 39 / 29 | 6 / 0 | 42 / 32 |
+
+That accounts for the paths through first steps on these two profiles. The other two profiles had healthy and throttled visits. Background work can bring in different people and views on a longer flight. In particular these numbers do not cover every file that could be requested elsewhere in the game.
+
+To repeat this comparison, take stages 1–3 of `loads.mjs --skip --list` on a healthy build. Compare the paths with the first responses logged by `bad_line.mjs 404 . --sweep`. Run the remaining pathnames as an anchored regular expression with the same fault and without --sweep, so their parents can load. Repeat with any still missing. Kept the same phone or desktop tier throughout each comparison. The groups exercise interactions between failures. Each path requested again counts once, irrespective of who asked again.
 
 ### Two failures at once
 
