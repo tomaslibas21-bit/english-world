@@ -88,7 +88,7 @@ export function gardens(k:Kit) {
   letterBox(k,-45.7,46.529,"12");
   letterBox(k,-37.035,46.56,"24");
   letterBox(k,115.07,47.87,"53");
-  leaves(k,-41.37,48.42,33);
+  leaves(k,-40.469,48.66,33);
   leaves(k,-63.47,50.093,47);
   leaves(k,116.2,47.9,48);
 }

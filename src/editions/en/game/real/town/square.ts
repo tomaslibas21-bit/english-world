@@ -45,11 +45,19 @@ function roof(k:Kit,edge:number,base:number,crown:number,top:number,small=false)
       [[-edge*s,0],[edge*s,0],[crown*s,length],[-crown*s,length]],[],{lm:5,off:[i*.31,0],tint:[.48,.53,.61]});
     k.tube("cedar",[[a[0],base+.019,a[2]],[apex[0],top+.019,apex[2]]],small?.037:.055,6,{tint:[.55,.61,.7],lm:3,noCast:true});
     const rim = (r:number,y:number)=>[pt(r,i,y),pt(r,i+1,y)];
-    // A shadow under the bottom of each shingle course.
+    // A slight uneven lip on the bottom of each course. It meets the roof on both sides.
     for(let d=.16;d<length-.012;d+=.16) {
-      const row=(t:number,up:number)=>rim(edge+(crown-edge)*t/length,base+rise*t/length+up);
-      k.grid("trim",[row(d-.011,.004),row(d,.016),row(d+.023,.005)],
-        {lm:1.5,tint:hex("#555861"),noCast:true,pc:true});
+      const n=Math.ceil((edge+(crown-edge)*d/length)*s*8.6), shade:number[]=[];
+      const row=(t:number,up:number,value:number):V3[]=>{
+        const [l,r]=rim(edge+(crown-edge)*t/length,base+rise*t/length+up);
+        return Array.from({length:n+1},(_,j)=>{
+          const u=j/n,g=Math.sin(j*21.2+t*73+i*2.7);
+          shade.push(value*(1+g*.172));
+          return [l[0]+(r[0]-l[0])*u,l[1]+g*up*.31,l[2]+(r[2]-l[2])*u];
+        });
+      };
+      k.grid("trim",[row(d-.008,0,.33),row(d,.016,.885),row(d+.027,0,1.3)],
+        {lm:1.5,tint:hex("#626464"),shade,noCast:true,pc:true});
     }
     const low=base-(small?.135:.26);
     k.grid("trim",[rim(edge-.065,base-.024),rim(edge-.065,low),rim(edge-.02,low),
@@ -61,6 +69,27 @@ function roof(k:Kit,edge:number,base:number,crown:number,top:number,small=false)
     for(let j=0;j<16;j++) k.grid("wood",[board(j/16,.06),board((j+.976)/16,.06)],{
       tint:mul(hex("#cea679"),.81+((j*5+i*3)%7)*.049),lm:4,flip:true,noCast:true,off:[i*.7,j*.26]});
     k.tube("trim",[pt(edge-.049,i,base-.101),pt(crown,i,top-.122)],.078,6,{tint:hex("#e3d5bb"),lm:3});
+  }
+}
+
+// Board ends follow the eight faces of the granite. The seams are flush with the boards.
+function deck(k:Kit) {
+  const edge=4.4*c, corner=4.4*s;
+  const half=(z:number)=>Math.min(edge,edge+corner-Math.abs(z));
+  const color=hex("#ac9985");
+  let j=0;
+  for(const [a,b,n] of [[-edge,-corner,14],[-corner,corner,20],[corner,edge,14]]) {
+    for(let i=0;i<n;i++,j++) {
+      const z=a+(b-a)*i/n, end=a+(b-a)*(i+1)/n;
+      const seam=end-.0037;
+      const board=(u:number,v:number,tint:RGB,lm:number)=>{
+        k.poly("wood",[X,1.15,Z],[1,0,0],[0,0,-1],
+          [[-half(u),u],[half(u),u],[half(v),v],[-half(v),v]],[],
+          {lm,tint,noCast:true,off:[j*.291,j*.422]});
+      };
+      board(z,seam,mul(color,.86+(j*7%11)*.022),8);
+      board(seam,end,mul(color,.42),1);
+    }
   }
 }
 
@@ -127,14 +156,12 @@ export function kiosk(k:Kit, stairs:(k:Kit,x:number,w:number,n:number,h:number,g
       }),{lm,off:[.39*i,0]});
     };
     course("granite",[[4.3,.152],[4.3,.985]],9);
-    course("hammered",[[4.3,.985],[4.397,.985],[4.42,1.005],[4.42,1.13],[4.398,1.15]],5);
+    course("hammered",[[4.3,.985],[4.397,.985],[4.42,1.005],[4.42,1.13],[4.4,1.15]],5);
     post(k,i);
   }
-  k.poly("wood",[X,1.15,Z],[1,0,0],[0,0,-1],corners.map((i):P=>{
-    const q=pt(4.398,i,0); return [q[0]-X,Z-q[2]];
-  }),[],{lm:9,tint:hex("#ac9985"),noCast:true});
+  deck(k);
   k.at(X,.15,pt(4.42,5,0)[2],0,()=>stairs(k,0,3,5,1,.36,{lm:8,mat:"hammered",back:.13}));
-  k.rect("hammered",[X-1.5,1.15,pt(4.42,5,0)[2]],[3,0,0],[0,0,-.022*c],{lm:4});
+  k.rect("hammered",[X-1.5,1.15,pt(4.42,5,0)[2]],[3,0,0],[0,0,-.02*c],{lm:4});
   roof(k,4.98,4.36,1.3,6.61);
   roof(k,1.84,7.23,.12,8.08,true);
   for(const i of corners) {

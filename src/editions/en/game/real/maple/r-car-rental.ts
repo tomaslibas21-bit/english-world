@@ -31,7 +31,7 @@ export function chair(k:Kit,x:number,z:number,turn:number) {
       k.box("oak",0,.32,s*.179,.326,.064,.025,q);
       k.box("oak",s*.183,.149,0,.022,.025,.32,{...q,skip:""});
       k.box("oak",0,s<0?.139:.175,s*.179,.326,.026,.022,{...q,skip:""});
-      k.tube("oak",[[s*.183,.422,-.183],[s*.191,.88,-.256]],.027,6,q);
+      k.tube("oak",[[s*.183,.422,-.183],[s*.191,.866,-.255]],.023,6,q);
     }
     const slat=(u:number,a:number,b:number,w:number,d:number)=>{
       const face=(y:number,f:number):V3[]=>[-1,1].map((s):V3=>[u+w*s/2,y,-.184-(y-.425)*.164+f*d*.5]);
@@ -42,7 +42,7 @@ export function chair(k:Kit,x:number,z:number,turn:number) {
     };
     for(let i=-2;i<=2;i++)slat(i*.067,.486,.805,.033,.016);
     slat(0,.448,.486,.367,.026);
-    slat(0,.805,.886,.422,.034);
+    slat(0,.805,.886,.422,.048);
   });
 }
 
@@ -123,6 +123,7 @@ export function guides(k:Kit,x:number,y:number,z:number,width:number,h:number,le
   k.grid("pic",[a,b],{pic,lm:7});
   k.grid("pic",[[d[1],d[0]],[c[1],c[0]]],{pic,lm:6});
   k.grid("paper",[b,c],paper);
+  k.grid("paper",[d,a],paper);
   k.grid("paper",[[d[0],a[0]],[c[0],b[0]]],paper);
   k.grid("paper",[[a[1],d[1]],[b[1],c[1]]],paper);
 }
@@ -146,4 +147,23 @@ export function blinds(k:Kit,x:number,y:number,w:number,h:number,open:number){
     k.grid("lacquer",[[low[1],rear[1]],[front[1],back[1]]],q);
   }
   k.box("lacquer",x,bottom-open*.07,z,w,.021+open*.07,.05,{tint:t,lm:6,bevel:.003,skip:""});
+}
+
+/** A cream desk phone, with the receiver resting in two cradles. */
+export function deskPhone(k:Kit,x:number,y:number,z:number,turn:number) {
+  k.at(x,y,z,turn,()=>{
+    const shell={tint:hex("#d9cdb2"),lm:5}, dark={tint:C.iron,lm:3};
+    k.box("rubber",0,0,0,.19,.008,.17,dark);
+    k.box("lacquer",0,.008,0,.2,.043,.18,{...shell,bevel:.007,skip:""});
+    k.box("lacquer",.036,.051,0,.115,.008,.151,{...dark,bevel:.003});
+    k.box("glow",.036,.059,-.053,.091,.002,.025,{tint:hex("#75847f"),lm:2});
+    for(let i=0;i<12;i++)
+      k.box("lacquer",.006+i%3*.03,.059,-.024+Math.floor(i/3)*.024,.023,.005,.017,{...shell,lm:2});
+    for(const s of [-1,1]){
+      k.box("lacquer",-.058,.051,s*.061,.065,.01,.046,{...shell,bevel:.003});
+      k.box("lacquer",-.058,.061,s*.068,.058,.032,.052,{...shell,bevel:.009,skip:""});
+    }
+    k.box("lacquer",-.058,.078,0,.045,.02,.157,{...shell,bevel:.008,skip:""});
+    k.tube("rubber",[[-.085,.077,.068],[-.117,.06,.084],[-.137,.006,.057],[-.14,.005,-.035],[-.099,.028,-.057]],.004,6,dark);
+  });
 }

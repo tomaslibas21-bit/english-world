@@ -44,7 +44,15 @@ export const house: RoomSpec = {
     for(let i=0;i<20;i++) k.box("oak",-7.6+i*.8,3.54,0,.135,.16,12,{tint:mul(CEDAR,1+.067*Math.sin(i*31)),rot:true,bevel:.005,lm:8,skip:"tns"});
     partition(R); dinner(R); kitchen(R,lamp); fireside(R); daily(R); evening(R); buffet(R);
     // The books, old photos and guitar on the wall behind the visitors.
-    bookcase(k, -7.79, 3.9, P / 2, 2.2, 1.95, 0.38, 3, 5, { wood: CEDAR, back: mul(CEDAR, 0.75) }, (i, j, y, x0, x1, hi) => { const n = i * 5 + j, m = (x0 + x1) / 2; if (n % 5 === 2) { vase(k, m - 0.13, y, 0.02, hi * 0.76, [BLUE, STONE, RED][n % 3], n % 3, "gloss"); basket(k, m + 0.15, y, 0.02, 0.11, hi * 0.5, SAND, "weave"); } else if (n % 7 === 4) { photo(k, m - 0.12, y, 0.04, 0.15, 0.2, 0.16, R.pic(0.2, 0.16, snap(n), 420), OAK); for (let q = 0; q < 4; q++) k.box("linen", m + 0.17, y + q * 0.024, 0, 0.23, 0.024, 0.17, { tint: [BLUE, SAND, RED, LEAF][q], lm: 3, skip: "b" }); } else { const e = x0 + (x1 - x0) * (0.55 + (n % 3) * 0.17); books(k, x0 + 0.02, e, y, 0.02, n + 31, { h: hi * 0.76, d: 0.2 }); } });
+    bookcase(k, -7.79, 3.9, P / 2, 2.2, 1.95, 0.38, 3, 5, { wood: CEDAR, back: mul(CEDAR, 0.75) }, (i, j, y, x0, x1, hi) => { const n = i * 5 + j, m = (x0 + x1) / 2; if (n===7) {
+        photo(k,m-.042,y,.076,.1,.264,.198,R.pic(.264,.198,snap(8),470),C.brass);
+        vase(k,m+.188,y,0,.202,BLUE,0,"gloss");
+      } else if(n===12) {
+        for(let j=0;j<3;j++) k.at(m-.039,y+.057*j,.036,j*.069,()=>{
+          k.box("linen",0,0,0,.412,.057,.247,{tint:[C.navy,C.fir,C.madder][j],lm:7,bevel:.01,skip:"b"});
+          k.box("brass",0,.017,.125,.095,.023,.004,{tint:C.brass,lm:2,skip:"n"});
+        });
+      } else if (n===2) { vase(k, m - 0.13, y, 0.02, hi * 0.76, [BLUE, STONE, RED][n % 3], n % 3, "gloss"); basket(k, m + 0.15, y, 0.02, 0.11, hi * 0.5, SAND, "weave"); } else if (n % 7 === 4) { photo(k, m - 0.12, y, 0.04, 0.15, 0.2, 0.16, R.pic(0.2, 0.16, snap(n), 420), OAK); for (let q = 0; q < 4; q++) k.box("linen", m + 0.17, y + q * 0.024, 0, 0.23, 0.024, 0.17, { tint: [BLUE, SAND, RED, LEAF][q], lm: 3, skip: "b" }); } else { const e = x0 + (x1 - x0) * (0.55 + (n % 3) * 0.17); books(k, x0 + 0.02, e, y, 0.02, n + 31, { h: hi * 0.76, d: 0.2, calm:true }); } });
     R.solids.push([-8, 2.75, -7.55, 5.05]); R.wall("left", () => { guitar(k, 4.05, 1.25, 0.012, {}); k.box("oak", 4.05, 2.22, 0.045, 0.05, 0.05, 0.09, { tint: CEDAR, lm: 2, bevel: 0.006, skip: "n" }); shipPainting(R,5.86,2.14,1.43,.898,14); });
     skiff(R);
     k.at(0,-.002,0,0,()=>braidedRug(k,-5,.9,3.6,2.7)); sittingRoom(R);
@@ -58,7 +66,7 @@ export const house: RoomSpec = {
       brassSconce(R,6.2,2.1); socket(k,3.2,.35); framed(k,2.18,1.996,1.5,1,R.pic(1.5,1,point,484),CEDAR,{f:.05,mount:.014});
     });
     k.at(7.68,0,-1.75,-P/2,()=>{
-      books(k,-.21,.196,.11,.015,15,{h:.155,d:.148});
+      books(k,-.21,.196,.11,.015,15,{h:.155,d:.148,calm:true});
       k.box("rubber",0,.3225,.025,.413,.041,.273,{tint:C.iron,lm:6,bevel:.005,skip:"b"});
       k.box("glow",.143,.341,.162,.014,.005,.003,{tint:C.sage,lm:1});
     });
@@ -145,7 +153,27 @@ function evening(R: RoomSet) {
   windsor(k,X-.05,Z+.86,P+.2);windsor(k,X+.35,Z-.86,.35); R.solids.push([X - 0.37, Z + 0.54, X + 0.27, Z + 1.2], [X + 0.03, Z - 1.2, X + 0.67, Z - 0.54], [X - 0.4, Z - 0.4, X + 0.4, Z + 0.4]);
   drumTable(k,X,Z,.385,.54,{mat:"oak",tint:OAK,foot:"oak"}); const T=.54;
   // dominoes: the snake on the table, five standing before each of the two, the rest face down
-  const tile = (x: number, z: number, r: number, up = false) => k.at(X + x, T, Z + z, r, () => { if (up) k.box("gloss", 0, 0, 0, 0.026, 0.052, 0.01, { tint: [0.9, 0.88, 0.8], lm: 2, bevel: 0.002 }); else { k.box("gloss", 0, 0, 0, 0.026, 0.009, 0.052, { tint: [0.9, 0.88, 0.8], lm: 3, bevel: 0.002 }); k.box("lacquer", 0, 0.009, 0, 0.024, 0.0004, 0.0016, { tint: [0.1, 0.1, 0.1], lm: 0.5, noCast: true, pc: true }); for (const [a, b] of [[-0.006, -0.018], [0.006, -0.01], [0, 0.014]]) k.lathe("lacquer", a, 0.009, b, [[0.0026, 0], [0, 0.0005]], 6, { tint: [0.06, 0.06, 0.06], lm: 0.4, noCast: true, pc: true }); } });
+  const chain=[2,5,4,0,6,3,1,1,5,6];
+  let laid=0;
+  const tile=(x:number,z:number,r:number,up=false)=>k.at(X+x,T,Z+z,r,()=>{
+    if(up) { k.box("gloss",0,0,0,.026,.052,.01,{tint:LINEN,lm:3,bevel:.002});return; }
+    k.box("gloss",0,0,0,.026,.009,.052,{tint:LINEN,lm:3,bevel:.002});
+    const i=laid++;
+    if (i>=9) return;
+    const half=i<5?[chain[i],chain[i+1]]:[chain[i+1],chain[i]];
+    const pic=R.pic(.022,.048,(g,w,h)=>{
+      g.fillStyle="#ede5d7";g.fillRect(0,0,w,h);g.fillStyle="#1d2525";
+      g.fillRect(w*.07,h*.49,w*.86,h*.02);
+      half.forEach((v,n)=>{
+        const dot=(u:number,t:number)=>{g.beginPath();g.arc(w*u,h*(n+t)*.5,w*.092,0,7);g.fill();};
+        if(v%2)dot(.5,.5);
+        if(v>=2){dot(.2,.2);dot(.8,.8);}
+        if(v>=4){dot(.8,.2);dot(.2,.8);}
+        if(v===6){dot(.2,.5);dot(.8,.5);}
+      });
+    },1570);
+    k.rect("pic",[-.011,.0095,.024],[.022,0,0],[0,0,-.048],{pic,lm:3,noCast:true});
+  });
   let x = -0.17, z = 0.02; for (let i = 0; i < 9; i++) { const turn = i > 4; tile(x, z, turn ? 0.04 * (q() - 0.5) : P / 2 + 0.05 * (q() - 0.5)); if (turn) z -= 0.054; else if (i === 4) { x += 0.04; z -= 0.013; } else x += 0.054; } for (let i = 0; i < 5; i++) { tile(-0.09 + i * 0.03, 0.27, 0.04 * (q() - 0.5), true); tile(0.0 + i * 0.03, -0.29, 0.05 * (q() - 0.5) + 0.2, true); } for (let i = 0; i < 6; i++) tile(-.253 + (i % 3) * .046, .114 + Math.floor(i / 3) * .07, (q() - .5) * .44);
   for(const [a,b] of [[.27,.13],[-.2,-.22]]) {
     k.at(X+a,T,Z+b,.1,()=>{
@@ -154,7 +182,7 @@ function evening(R: RoomSet) {
         g.fillStyle="#dbc494";g.fillRect(0,0,w,h);g.fillStyle="#274553";g.textAlign="center";
         g.font="bold "+h*.219+"px Georgia";g.fillText("HARBOR",w/2,h*.45,w*.72);g.fillText("ALE",w/2,h*.75);
       },1050,"harbor-ale");
-      k.grid("pic",[.032,.101].map(y=>Array.from({length:11},(_,i):V3=>[.0318*Math.sin((i-5)*.291),y,.0318*Math.cos((i-5)*.291)])),{pic,lm:6});
+      k.grid("pic",[.032,.101].map(y=>Array.from({length:7},(_,i):V3=>[.0322*Math.sin((i-3)*P/8),y,.0322*Math.cos((i-3)*P/8)])),{pic,lm:6});
     });
   }
   // on the third seat, a low stool: an exercise book, open, a pencil across it
@@ -174,7 +202,7 @@ const homework: Draw = (g, w, h) => { g.fillStyle = "#f6f0de"; g.fillRect(0, 0, 
 
 /** Mail, shoes by the door and the notes on the fridge. */
 function daily(R: RoomSet) {
-  const k = R.k; k.at(0.95, 0, -5.66, 0, () => { k.box("oak", 0, 0.05, 0, 1.25, 0.42, 0.5, { tint: hex("#6f4a30"), lm: 9, bevel: 0.008 }); k.box("oak", 0, 0.475, 0, 1.29, 0.1, 0.54, { tint: hex("#7a5236"), lm: 10, bevel: 0.03, skip: "" }); for (const x of [-0.5, 0, 0.5]) k.box("steel", x, 0.05, 0.001, 0.045, 0.53, 0.512 + (x ? 0 : 0.004), { tint: hex("#2a2826"), lm: 3, skip: "bt", bevel: 0.002 }); k.box("brass", 0, 0.42, 0.262, 0.08, 0.1, 0.014, { tint: hex("#a5762f"), lm: 1, bevel: 0.004, skip: "n" }); for (const s of [-1, 1]) k.box("oak", s * 0.55, 0, 0, 0.1, 0.05, 0.48, { tint: hex("#4a2f1e"), lm: 2 });
+  const k = R.k; k.at(0.95, 0, -5.66, 0, () => { k.box("oak", 0, 0.05, 0, 1.25, 0.42, 0.5, { tint: hex("#6f4a30"), lm: 9, bevel: 0.008 }); k.box("oak", 0, 0.475, 0, 1.29, 0.1, 0.54, { tint: hex("#7a5236"), lm: 10, bevel: 0.03, skip: "" }); for (const x of [-0.5, 0, 0.5]) k.box("steel", x, 0.05, 0.001, 0.045, x > 0 ? 0.525 : 0.53, 0.512 + (x ? 0 : 0.004), { tint: hex("#2a2826"), lm: 3, skip: "bt", bevel: 0.002 }); k.box("brass", 0, 0.42, 0.262, 0.08, 0.1, 0.014, { tint: hex("#a5762f"), lm: 1, bevel: 0.004, skip: "n" }); for (const s of [-1, 1]) k.box("oak", s * 0.55, 0, 0, 0.1, 0.05, 0.48, { tint: hex("#4a2f1e"), lm: 2 });
   });
   R.solids.push([.28,-6,1.62,-5.38]);
   k.box("rubber", 1.75, 0, 5.51, 0.832, 0.01, 0.36, { tint: [0.1, 0.1, 0.1], lm: 5 }); for (const [i, [x, t]] of ([[1.48, hex("#8a5230")], [1.75, hex("#e6dfd0")], [2.02, BLUE]] as [number, RGB][]).entries()) for (const s of [-1, 1]) k.at(x + s * 0.061, 0.01, 5.514 + s * 0.009 * i, P + s * 0.032 * (i + 1), () => { soft(k, i === 1 ? "weave" : "leather", 0, 0.012, 0.0, 0.088, i === 0 ? 0.045 : 0.075, 0.26, { tint: t, lm: 4, e: 0.75, ev: 0.6, seg: 16, rows: 6 }); k.box("rubber", 0, 0, 0, 0.09, 0.014, 0.265, { tint: i === 1 ? [0.85, 0.85, 0.82] : [0.06, 0.05, 0.045], lm: 2, bevel: 0.003 }); if (i) k.rect("rubber", [-0.026, 0.0855, -0.05], [0.052, 0, 0], [0, 0, -0.07], { tint: [0.04, 0.04, 0.04], lm: 1, noCast: true }); });

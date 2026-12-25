@@ -4,8 +4,8 @@ import { hex } from "@/game/real/street";
 import type { Lot } from "@/game/real/town/plan";
 import { SIGNS } from "@/game/real/town/parts";
 import { boxes, roller, sacks, suitcase } from "@/game/real/town/lived";
-import { PAINT as P, chimney, door, front, gable, sign, wallLamp } from "./house";
-import { clock, drain, stringCourse, windowBay } from "./s4-masonry";
+import { PAINT as P, chimney, door, front, sign, wallLamp } from "./house";
+import { clock, drain, sharedGable, stringCourse, windowBay } from "./s4-masonry";
 
 const pine=hex("#1b3932"), brass=hex("#b18a51"),white=hex(P.white);
 const rail=(k:Kit,p:V3[],d:number)=>k.tube("poste",p,d,7,{tint:pine,lm:3});
@@ -32,7 +32,7 @@ function canopy(k:Kit,t:number,track:string) {
       k.rect("trim",[a*half,y(run),run],[0,.067*run,-run],[0,.116,0],{lm:3,tint:white,flip:a<0});
       rail(k,[[a*half,y(run)+.069,run],[a*half,y(0)+.069,0]],.056);
     }
-    for(const z of [.19,1.2,2.59,4,4.59]) k.box("poste",0,y(z)-.107,z,half*2,.115,.084,{tint:pine,lm:3,skip:"t"});
+    for(const z of [.19,1.2,2.59,4,4.59]) k.box("poste",0,y(z)-.107,z,half*2-.037,.115,.084,{tint:pine,lm:3,skip:"t"});
     for(const x of [-4.6,0,4.6]) {
       for(const z of [1.2,4]) {
         const h=y(z)-.196;
@@ -64,10 +64,11 @@ function canopy(k:Kit,t:number,track:string) {
     if(track==="Track 2") {
       // The glass screen on Oak Avenue faces the end of the platform.
       const x=4.6;
-      k.rect("pane",[x,.227,1.233],[0,0,2.733],[0,2.779,0],{lm:.5,noCast:true});
+      for(const [y,h] of [[.227,2.247],[2.832,.174]]) k.rect("pane",[x,y,1.233],[0,0,2.733],[0,h,0],{lm:.5,noCast:true});
+      for(const z of [1.232,3.396]) k.rect("pane",[x,2.474,z],[0,0,.552],[0,.358,0],{lm:.5,noCast:true});
       for(const h of [.223,1.191,3.011]) k.box("poste",x,h,2.6,.062,.059,2.806,{tint:pine,lm:3,skip:"ns"});
-      k.box("poste",x,.231,2.59,.061,2.805,.055,{tint:pine,lm:3,skip:"bt"});
-      suspended(k,x-.051,2.59,1.612,.358,2.474,"Oak Avenue",Math.PI/2);
+      for(const [y,h] of [[.231,2.243],[2.832,.204]]) k.box("poste",x,y,2.59,.061,h,.055,{tint:pine,lm:3,skip:"bt"});
+      suspended(k,x,2.59,1.612,.358,2.474,"Oak Avenue",Math.PI/2);
     }
     rail(k,[[4.787,3.35,4.833],[4.787,3.026,4.79],[4.787,2.864,4.092],[4.787,.23,4.092],[4.787,.1,4.269]],.043);
   });
@@ -76,13 +77,17 @@ function canopy(k:Kit,t:number,track:string) {
 function entry(k:Kit) {
   // A pair of doors with sidelights fills the station's five metre opening.
   k.at(17,0,0,0,()=>{
+    const start=k.pieces.length;
     door(0,2.548,3.138,P.green,true).fit!(k);
+    // Reflect the street in the doors until the ticket hall has its own English view.
+    for(const p of k.pieces.slice(start)) if(p.mat==="glass") p.o.tint=[0,0,0];
     for(const s of [-1,1]) {
-      k.at(s*1.95,.646,0,0,()=>windowBay(0,0,1.086,2.31).fit!(k));
+      k.at(s*1.95,.646,0,0,()=>windowBay(0,0,1.101,2.31).fit!(k));
       k.box("granite",s*1.924,0,-.038,1.154,.553,.267,{lm:5});
       k.box("trim",s*1.346,0,.027,.161,3.213,.246,{tint:white,lm:4,skip:"ntb"});
     }
-    k.at(0,3.284,0,0,()=>windowBay(0,0,5,2.116,P.white,10,4).fit!(k));
+    k.box("trim",0,3.121,-.046,5,.748,.193,{lm:4,tint:white,skip:"n"});
+    k.at(0,3.94,0,0,()=>windowBay(0,0,5,1.46,P.white,10,3).fit!(k));
     for(const s of [-1,1]) {
       k.box("granite",s*2.962,0,.14,.654,5.612,.28,{lm:6,skip:"n"});
       for(const y of [.659,5.28]) k.box("hammered",s*2.962,y,.178,.805,.23,.356,{lm:5,skip:"n"});
@@ -124,7 +129,7 @@ export function station(k:Kit,b:Lot) {
       {x:11,y:0,w:3,h:3},{x:15.4,y:0,w:3,h:3}],wall);
     for(const x of [11,15.4]) {
       roller(k,x,3,3,{z:-.25,open:x===11?.12:0,tint:pine});
-      for(const s of [-1,1]) k.box("hammered",x+s*1.5,0,-.116,.114,3,.37,{lm:4,skip:"n"});
+      for(const s of [-1,1]) k.box("hammered",x+s*1.5,0,-.116,.114,3,.37,{lm:4,skip:"nt"});
       k.box("hammered",x,3,-.127,3.386,.174,.395,{lm:4,skip:"n"});
       k.rect("plain",[x-1.5,0,-.45],[3,0,0],[0,3,0],{tint:[.02,.02,.02],lm:1,noCast:true});
     }
@@ -133,7 +138,7 @@ export function station(k:Kit,b:Lot) {
     sign(k,13.2,3.35,3.6,.549,"Baggage & Freight",P.pine,P.cream);
     wallLamp(k,28.92,2.359,true);
   });
-  gable(k,w,d,6,3.84,{mat:"redbrick",over:.48});
+  sharedGable(k,w,d,6,3.84);
   chimney(k,7.12,8.12,-6.49,2.56,1.067);
   chimney(k,27.26,8.12,-6.49,2.56,1.067);
   canopy(k,7.4,"Track 1");
@@ -172,7 +177,7 @@ export function busStop(k:Kit) {
     k.rect("pane",[1.79,.258,.599],[-3.58,0,0],[0,2.093,0],{lm:.5,noCast:true});
     for(const x of [-1.113,1.113]) k.box("poste",x,0,.35,.091,.441,.362,{tint:pine,lm:3});
     for(let i=0;i<4;i++) k.box("wood",0,.44,.194+i*.104,3,.05,.097,{tint:hex("#8a583a"),lm:5,skip:""});
-    k.at(0,0,0,Math.PI,()=>sign(k,0,2.244,1.953,.337,"Oak Avenue",P.pine,P.gilt,.971));
-    for(const x of [-.789,.789]) rail(k,[[x,2.438,-.7],[x,2.399,-.937]],.016);
+    k.at(0,0,0,Math.PI,()=>sign(k,0,2.247,1.953,.337,"Oak Avenue",P.pine,P.gilt,.99));
+    for(const x of [-.789,.789]) rail(k,[[x,2.496,-.7],[x,2.399,-.937]],.016);
   });
 }

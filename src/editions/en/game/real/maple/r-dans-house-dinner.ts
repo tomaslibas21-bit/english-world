@@ -19,7 +19,13 @@ const baked=(spinach:boolean):Draw=>(g,w,h)=>{
   };
   for(let i=0;i<830;i++){
     const x=random(), y=random(), d=Math.min(x,1-x,y,1-y);
-    bubble(w*x,h*y,w*(.007+random()*.044),d<.034?"#78210e":random()<.83?["#f2cd84","#f3dfae","#f0b858","#fff0ca"][i%4]:"#d6591c");
+    bubble(w*x,h*y,w*(.007+random()*.044),d<.034?"#78210e":random()<.84?["#facc75","#e9ac52","#e6a544","#ffe2a1"][i%4]:"#d6591c");
+  }
+  // Caramelized cheese collects in the corners and along the raised edges.
+  for(let n=0;n<3;n++)for(const s of [-1,1]) for(let j=0;j<93;j++){
+    const t=j/92, d=(.004+Math.abs(Math.sin(j*.14))*.012)*random();
+    const x=n===1?(s===1?1-d:d):t, y=n===1?t:(s===1?1-d*2:d*2);
+    bubble(x*w,y*h,w*(.003+random()*.009),["#ad420e","#702b0d","#b45d16","#efa440"][j%4]);
   }
   for(let i=0;i<120;i++){
     const x=w*random(), y=h*random(), r=w*(.003+random()**3*.021);
@@ -29,7 +35,7 @@ const baked=(spinach:boolean):Draw=>(g,w,h)=>{
   for(let i=0;i<4600;i++) {
     g.fillStyle=i%3?"#ffedb653":"#8326163c";g.fillRect(w*random(),h*random(),1.7,1);
   }
-  for(let i=1;i<3;i++){g.fillStyle="#76200768";g.fillRect(w*i/3,0,.005*w,h);}
+  for(let i=1;i<3;i++){g.fillStyle="#76200787";g.fillRect(w*i/3,0,.005*w,h);}
   g.fillRect(0,h/2,w,.006*h);
 };
 function lasagna(R:RoomSet,x:number,y:number,z:number,spinach=false){
@@ -38,11 +44,15 @@ function lasagna(R:RoomSet,x:number,y:number,z:number,spinach=false){
     k.box("gloss",0,0,0,.35,.064,.238,{tint,lm:13,bevel:.018});
     k.box("gloss",0,.055,0,.359,.017,.247,{tint:cream,lm:13,bevel:.007});
     for(const s of [-1,1])k.tube("gloss",[[.172*s,.058,-.064],[.206*s,.073,-.06],[.206*s,.073,.06],[.172*s,.058,.064]],.01,8,{tint,lm:7});
-    k.box("gloss",0,.067,0,.342,.01,.231,{tint:hex("#a43612"),lm:12,bevel:.004});
+    k.box("gloss",0,.068,0,.342,.012,.231,{tint:hex("#a43612"),lm:12,bevel:.004});
     const rows=Array.from({length:13},(_,j)=>Array.from({length:21},(_,i):V3=>[
-      (i-10)*.0168,.0778+.002*Math.sin(i*2+j)*Math.sin(j*.79)*Math.sin(i*.43),(6-j)*.0187
+      (i-10)*.01668,.08065+.0042*Math.abs(Math.sin(i*2+j)*Math.sin(j*.786)*Math.sin(i*.471)),(6-j)*.0185
     ]));
     k.grid("pic",rows,{pic:R.pic(.336,.225,baked(spinach),1120),lm:16});
+    for(const i of [0,1,2]) k.at(.067,.082,-.042,i*2.15,()=>{
+      const leaf:V3[][]=[0,.37,.71,1].map(t=>[-1,0,1].map((s):V3=>[.012*Math.sin(P*t)*s,.007*Math.sin(P*t)+.002*t+.004*Math.abs(s)*Math.sin(P*t),.041*t]));
+      k.grid("leafy",leaf,{tint:mul(C.fir,1.3+i*.4),lm:3});
+    });
   });
 }
 
@@ -137,21 +147,25 @@ function bottle(R:RoomSet,x:number,y:number,z:number,name:string,tone:string,h:n
   },1040);
   k.lathe("gloss",x,y,z,[[.036,0],[r,.009],[r,h*.556],[.036,h*.659],[.015,h*.729],[.014,h*.91],[.015,h],[0,h]],14,{tint,lm:8});
   k.lathe("lacquer",x,y+h*.89,z,[[.016,0],[.016,h*.114],[0,h*.114]],10,{tint:C.brass,lm:3});
-  k.grid("pic",[.036,.121].map(t=>Array.from({length:11},(_,j):V3=>{
-    const a=(j-5)*.274; return [x+.043*Math.sin(a),y+t,z+.043*Math.cos(a)];
+  k.grid("pic",[.036,.121].map(t=>Array.from({length:7},(_,j):V3=>{
+    const a=(j-3)*P/7; return [x+.0435*Math.sin(a),y+t,z+.0435*Math.cos(a)];
   })),{pic:p,lm:8});
 }
 
 export function buffet(R:RoomSet){
   const k=R.k;
-  // The lid of the old sea chest doubles as a drinks tray.
-  k.at(.95,.575,-5.66,0,()=>{
-    k.box("oak",-.198,0,.001,.779,.02,.387,{tint:C.oak,lm:10,bevel:.006});
+  // The drinks tray rests on the iron bands of the old sea chest.
+  k.at(.95,.58,-5.66,0,()=>{
+    k.box("oak",-.198,0,.001,.779,.02,.387,{tint:C.oak,lm:10,bevel:.006,skip:""});
+    for(const s of [-1,1]){
+      k.box("oak",-.198,.02,.001+s*.187,.775,.014,.012,{tint:C.walnut,lm:5,bevel:.003});
+      k.box("oak",-.198+s*.383,.02,.001,.012,.014,.362,{tint:C.walnut,lm:5,bevel:.003});
+    }
     const drinks:[string,string,number][]=[["Red wine","#372123",.329],["White wine","#708347",.316],["Sparkling","#6993a4",.254],["Beer","#683918",.261],["Juice","#be6d26",.257],["Soda","#34514c",.239]];
-    drinks.forEach(([name,t,h],i)=>bottle(R,-.502+i*.119,.02,-.074,name,t,h));
+    drinks.forEach(([name,t,h],i)=>bottle(R,-.502+i*.111,.02,-.074,name,t,h));
     for(let i=0;i<4;i++) glass(k,-.505+i*.115,.02,.093,.037,.113);
-    jug(k,.055,.02,.081,hex("#f1cc65"),.6);
-    pie(k,.395,0,-.021,"apple",1.17);
+    jug(k,.096,.02,.081,hex("#f1cc65"),2.82);
+    pie(k,.395,-.005,-.021,"apple",1.17);
   });
   // Another pan for anyone who doesn't eat meat.
   lasagna(R,4.889,.92,-5.473,true);
@@ -169,10 +183,10 @@ export function buffet(R:RoomSet){
     }
   });
   cup(k,6.925,.92,-5.383,C.sage,{s:1.26,turn:-.5,fill:hex("#914921")});
-  // Nora's old index card, in front of the recipe box.
+  // Nora's old index card on top of the recipe box.
   k.box("oak",3.494,.92,-5.742,.236,.13,.159,{tint:C.walnut,lm:8,bevel:.007});
   k.box("oak",3.494,1.05,-5.742,.246,.035,.163,{tint:C.oak,lm:6,bevel:.005});
-  handCard(R,3.478,.92,-5.603,"Nora’s lasagna\nTomato sauce, beef\nRicotta, Parmesan",{w:.192,h:.123,rot:.03});
+  handCard(R,3.491,1.085,-5.742,"Nora’s lasagna\nTomato sauce, beef\nRicotta, Parmesan",{w:.192,h:.123,rot:.03});
   k.box("paper",3.489,.92,-5.361,.215,.051,.152,{tint:C.madder,lm:5,bevel:.007});
   k.box("linen",3.437,.971,-5.361,.033,.002,.152,{tint:C.cream,lm:3});
   const label=R.pic(.1,.081,(g,w,h)=>{

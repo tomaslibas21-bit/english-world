@@ -1,4 +1,6 @@
-import { harborMarket } from "../maple/s1-shops";
+import { stationHouse } from "../maple/s6-police";
+import { brightline } from "../maple/s6-brightline";
+import { harborMarket, cornerPocket } from "../maple/s1-shops";
 import { meetingHouse } from "../maple/s1-meeting";
 import { bank, post } from "../maple/bank";
 import { hotel, visitor, museum } from "../maple/north";
@@ -14,6 +16,7 @@ import { lighthouse } from "@/game/real/town/faro";
 import { FRUIT, FRUIT2, GREENS, GREENS2, produce, type Produce } from "@/game/real/town/produce";
 import { kiosk } from "@/game/real/town/square";
 import { LOTS, lot, type Lot } from "@/game/real/town/plan";
+import { terminal } from "../maple/s3-terminal";
 import { along, clinic, gas, pumps, rental, sproutly } from "@/game/real/town/east";
 import { HOMES, apartments, between, gym, home, sides, station, townHall } from "@/game/real/town/south";
 import { ground, spot } from "@/game/real/town/patina";
@@ -179,13 +182,13 @@ export function buildBuildings(K: Kits) {
   const put = (id: string, fn: (k: Kit, b: Lot) => void) => { const b = lot(id), k = K[zoneOf(b.x, b.z)]; at(k, b, () => fn(k, b));
     // (paving round it, out to the pavement)
     const X0 = b.x - b.w / 2, X1 = b.x + b.w / 2, Z0 = b.z - b.d / 2, Z1 = b.z + b.d / 2, m = 0.95, near = (d: Lot["face"]) => { if (d === "n" || d === "s") return m; let g = 2.6; /* (paths of two houses near each other meet in the middle: a slit between them was a black line) */ for (const o of LOTS) if (o !== b && Math.abs(o.z - b.z) < (o.d + b.d) / 2 + 4) { const q = d === "e" ? o.x - o.w / 2 - X1 : X0 - o.x - o.w / 2; if (q > -0.01) g = Math.min(g, q); } return g < 2.6 ? g / 2 : m; }, kerb = (d: Lot["face"]) => { let g = 99; for (const [c, h] of d === "e" || d === "w" ? [[-70, 4], [0, 4.5], [70, 4]] : [[-55, 4.5], [-8, 5], [38, 4.5], [76, 4]]) { const q = d === "e" ? c - h - X1 : d === "w" ? X0 - c - h : d === "s" ? c - h - Z1 : Z0 - c - h; if (q > -0.3) g = Math.min(g, q); } return Math.max(0, g - 3.0); }, f = (d: Lot["face"]) => Math.min(kerb(d), b.face === d ? 3.4 : near(d)); /* (it ends under the pavement, 3.2 m wide: at the rounded corners it reached out over the kerb) */ const q = (x0: number, z0: number, x1: number, z1: number) => { if (x1 - x0 > 0.05 && z1 - z0 > 0.05) k.rect("paving", [x0, 0.147, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { lm: 9, off: [x0, -z1], noCast: true }); }; if (["terminal", "gas"].includes(id)) return; APRONS.push([X0 - f("w"), Z0 - f("n"), X1 + f("e"), Z1 + f("s")]); q(X0 - f("w"), Z0 - f("n"), X1 + f("e"), Z0); q(X0 - f("w"), Z1, X1 + f("e"), Z1 + f("s")); q(X0 - f("w"), Z0, X0, Z1); q(X1, Z0, X1 + f("e"), Z1); };
-  put("hotel", hotel); put("visitor", visitor); put("museum", museum); put("police", police); put("market", harborMarket);
+  put("hotel", hotel); put("visitor", visitor); put("museum", museum); put("police", stationHouse); put("market", harborMarket);
   put("pharmacy", shopHouse);
   put("cafe", cafe);
   put("trattoria", shopHouse);
   put("threads", shopHouse);
   put("salon", shopHouse);
-  put("bank", bank); put("post", post); put("office", office); put("rental", rental); put("gas", gas); pumps(K.east); put("clinic", clinic);
-  put("apartments", apartments); put("sophie", (k, b) => home(k, b, HOMES.sophie)); put("dan", (k, b) => home(k, b, HOMES.dan)); put("house3", (k, b) => home(k, b, HOMES.house3)); put("house5", (k, b) => home(k, b, HOMES.house5)); put("house4", townHall); put("station", station); put("gym", gym); put("sproutly", sproutly); put("pool-hall", cantina);
+  put("bank", bank); put("post", post); put("office", brightline); put("terminal", terminal); put("rental", rental); put("gas", gas); pumps(K.east); put("clinic", clinic);
+  put("apartments", apartments); put("sophie", (k, b) => home(k, b, HOMES.sophie)); put("dan", (k, b) => home(k, b, HOMES.dan)); put("house3", (k, b) => home(k, b, HOMES.house3)); put("house5", (k, b) => home(k, b, HOMES.house5)); put("house4", townHall); put("station", station); put("gym", gym); put("sproutly", sproutly); put("pool-hall", cornerPocket);
   buildBeach(K.beach); meetingHouse(K.centre); kiosk(K.centre, stairs, cord); lighthouse(K.beach); between(K); along(K); shades(K); void W1;
 }

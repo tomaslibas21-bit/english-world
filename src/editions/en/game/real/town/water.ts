@@ -11,7 +11,7 @@ import { POINTS, ripples } from "@/game/real/town/ripples";
 import { SHORE_AT } from "@/game/real/town/rocks";
 import { WASH } from "@/game/real/town/shore";
 import { bend, LEVEL, PHASE, SWELL } from "@/game/real/town/swell";
-import { makeWet, STANDING, townBoats } from "@/game/real/town/standing";
+import { makeWet, STANDING, townBoats } from "./standing";
 
 /** A wave's far side never mirrors what lies under the horizon: that light has hit the next wave and come from the sky after all. */
 const UPWARD = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/reflectVec = (\w+)\( reflectVec, viewMatrix \);/, "reflectVec = $1( reflectVec, viewMatrix ); reflectVec.y = abs(reflectVec.y) * .80 + .20; reflectVec = normalize(reflectVec);");
@@ -135,7 +135,7 @@ function seaLight(tier: Tier) {
     vec2 lit = bottom + ST_SUN.xz * min(deep, 3.) * .88;
     vec4 a = texture2D(uRip, lit * .38 - vec2(.015, .048) * t);
     vec4 b = texture2D(uRip, lit.yx * .66 + a.rg * .023 + vec2(.046, -.018) * t);
-    float net = (.86 * smoothstep(.69, .98, a.a) + .48 * smoothstep(.72, .98, b.a)) * (.44 + .90 * b.b);
+    float net = (.39 * smoothstep(.69, .98, a.a) + .211 * smoothstep(.72, .98, b.a)) * (.44 + .90 * b.b);
     float sunlit = smoothstep(.015, .19, deep) * (1. - smoothstep(.055, .38, span)) * light;
     float grain = ${pc ? "(texture2D(uRip, bottom * 3.2).b - .5) * .19" : "0."};
     vec3 bed = ${A.sand} * (.88 + .25 * sand.b + grain + sunlit * (net - .13));
@@ -224,7 +224,7 @@ export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Textur
   const g = new THREE.Group(), pc = tier === "pc", N = POINTS[tier], d = RIPPLES.d ?? ripples(N);
   const rip = rippled(d.subarray(0, N * N * 4), N), wave = rippled(d.subarray(N * N * 4), N);
   RIPPLES.d = null;
-  const boats = townBoats(g);
+  const boats = townBoats(g,time);
   const sea = new THREE.MeshStandardMaterial({ envMap: sky, transparent: true, depthWrite: false });
   sea.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, boats.uniforms, { uRip: { value: wave }, uRock: { value: rip }, uTime: time });

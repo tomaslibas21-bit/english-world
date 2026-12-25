@@ -1,4 +1,9 @@
 // The painted boards of the whole town on one sheet: shop names, menus, street names. Drawn when the place loads.
+import { bandName } from "../maple/s6-band";
+import { cover } from "../maple/s6-news";
+import { handbill } from "../maple/s6-notices";
+import { townSigns } from "../maple/s6-words";
+import { colors, flagCloth, paintFlag } from "../maple/s6-colors";
 import * as THREE from "three";
 import { sheetOnce } from "@/game/real/thrift";
 import { rng } from "@/game/real/kit";
@@ -49,6 +54,20 @@ function sunnyCup(x:CanvasRenderingContext2D,w:number,h:number) {
   x.restore();
 }
 function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () => number) {
+  if(s.text===colors) return paintFlag(x,s,w,h);
+  if(cover(x,s,w,h)) return;
+  if(s.sub==="kWh") {
+    // A black register, the unit and a small serial sticker.
+    x.fillStyle=s.bg; x.fillRect(0,0,w,h);
+    x.fillStyle=s.fg; x.fillRect(w*.04,h*.073,w*.92,h*.469);
+    x.textAlign="center"; x.textBaseline="middle";
+    x.fillStyle="#fcf9eb"; x.font="bold "+h*.395+"px monospace";
+    x.fillText(s.text,w*.5,h*.318,w*.88);
+    x.fillStyle=s.fg; x.font="bold "+h*.252+"px Arial, sans-serif";
+    x.fillText(s.sub,w*.25,h*.755,w*.411);
+    for(let i=0;i<9;i++) x.fillRect(w*(.528+.047*i),h*.655,w*(i%3?.016:.031),h*.203);
+    return;
+  }
   if(s.text==="STOP"){
     x.fillStyle=s.bg; x.fillRect(0,0,w,h);
     x.textAlign="center"; x.textBaseline="middle";
@@ -58,6 +77,7 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
   if (s.art === "mask" || s.art === "canoe") return banner(x, s, w, h);
   x.fillStyle = s.bg; x.fillRect(0, 0, w, h); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.10)"); g.addColorStop(1, "rgba(0,0,0,.14)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
   const m = Math.min(w, h) * 0.07; x.strokeStyle = s.fg; x.globalAlpha = 0.55; x.lineWidth = Math.max(1, h * 0.018); x.strokeRect(m, m, w - 2 * m, h - 2 * m); x.globalAlpha = 1;
+  if (handbill(x,s,w,h)) return;
   if (s.text==="Sunny Cup" && !s.sub) {
     x.fillStyle="rgba(46,27,19,.27)"; x.fillRect(0,0,w,h);
     x.strokeStyle="#b78e58"; x.lineWidth=Math.max(.65,h*.005);
@@ -84,25 +104,39 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
     return;
   }
   if (s.art === "flower") for (const cx of [h * 0.55, w - h * 0.55]) { x.save(); x.translate(cx, h / 2); for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.fillStyle = i % 2 ? "#ffb63c" : "#ff7f9c"; x.beginPath(); x.ellipse(0, -h * 0.16, h * 0.075, h * 0.13, 0, 0, 7); x.fill(); } x.fillStyle = "#fff2c0"; x.beginPath(); x.arc(0, 0, h * 0.07, 0, 7); x.fill(); x.restore(); left = h * 0.35; }
-  x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = s.fg; const cx = w / 2 + (s.art === "cross" ? left / 2 : 0), room = w - 2.6 * m - (s.art === "flower" ? h * 1.7 : left), fam = F[s.font ?? "sans"], wt = s.font === "script" ? "400" : s.font === "serif" ? "700" : "800";
+  x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = s.fg; const cx = w / 2 + (s.art === "cross" ? left / 2 : 0), room = w - 3.12 * m - (s.art === "flower" ? h * 1.7 : left), fam = F[s.font ?? "sans"], wt = s.font === "script" ? "400" : s.font === "serif" ? "700" : "800";
   const line = (t: string, y: number, size: number) => { let q = size; do { x.font = `${s.text==="Sunny Cup"?"italic 500":wt} ${q}px ${s.text==="Sunny Cup"?F.serif:fam}`; q *= 0.96; } while (x.measureText(t).width > room && q > 3); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowOffsetX = x.shadowOffsetY = h * 0.018; x.fillText(t, cx, y); x.shadowColor = "transparent"; };
   if (s.text.includes("|")) {
     const words=s.text.split("|");
-    words.forEach((word,i)=>line(word,h*(.42+.13*i),h*.122));
-    x.fillRect(.18*w,.69*h,w*.64,h*.005);
-    line("MAPLE HARBOR",h*.761,w*.089);
+    if (h>1.6*w) {
+      words.forEach((word,i)=>line(word,h*(.42+.13*i),h*.122));
+      x.fillRect(.18*w,.69*h,w*.64,h*.005);
+      line("MAPLE HARBOR",h*.761,w*.089);
+    } else {
+      // A street plaque or a departure board is read from the other side of the road.
+      const [title,detail]=words;
+      line(title,.316*h,.391*h);
+      x.fillRect(.209*w,.494*h,.582*w,Math.max(1,.01*h));
+      line(detail.replace(/(\d+)\s*·\s*(\d+)/,"$1:$2"),.719*h,.354*h);
+    }
     return;
   }
-  if (s.sub) { line(s.text, h * 0.38, h * 0.46); line(s.sub, h * 0.76, h * 0.2); } else line(s.text, h * 0.53, h * (s.font === "serif" ? 0.855 : s.font === "script" ? 0.701 : 0.62));
+  if (s.text==="Brightline") line(s.text,h*.497,h*.784);
+  else if (s.sub) { line(s.text, h * 0.38, h * 0.46); line(s.sub, h * 0.76, h * 0.2); } else line(s.text, h * 0.53, h * (s.font === "serif" ? 0.855 : s.font === "script" ? 0.701 : 0.62));
   // sun and rain have been at it
   for (let i = 0; i < w * h / 260; i++) { x.fillStyle = r() < 0.5 ? `rgba(255,250,235,${r() * 0.05})` : `rgba(80,60,35,${r() * 0.07})`; x.fillRect(r() * w, r() * h, 1 + r() * 3, 2 + r() * h * 0.3); }
 }
 /** `alone`: only `more`, on a sheet of this size (another place's boards). */
 export function makeSigns(tier: Tier, more: Sign[] = [], alone = 0): THREE.Mesh {
-  const all = alone ? more : [...SIGNS, ...more], S = alone || (tier === "pc" ? 4096 : 2048), c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(17), /* (a board with two faces, or the same sheet on two walls, is drawn once) */ same = new Map<string, number>(), first = all.map((s, i) => { const k = [s.text, s.sub, s.bg, s.fg, s.edge, s.font, s.art, s.soft, s.w.toFixed(2), s.h.toFixed(2)].join("|"); if (!same.has(k)) same.set(k, i); return same.get(k)!; }), order = [...same.values()].sort((a, b) => all[b].h - all[a].h), at: [number, number, number, number][] = [];
-  for (let k = tier === "pc" ? 300 : 150; ; k *= 0.96) { let X = 4, Y = 4, row = 0, ok = true; for (const i of order) { const s = all[i], q = (s.w * s.h > 8 ? 0.5 : s.w * s.h > 4 ? 0.64 : s.w > 6 ? 0.72 : s.w < 0.6 && s.sub ? 1.9 : 1) * (s.p[1] > 4.4 ? 0.7 : 1) /* (letters a metre high and whatever hangs far up need fewer points; small sheets with two lines are read from near by) */, w = Math.min(S - 8, Math.max(24, Math.round(s.w * k * q))), h = Math.max(20, Math.round(s.h * k * q)); if (X + w + 4 > S) { X = 4; Y += row + 4; row = 0; } if (Y + h + 4 > S) { ok = false; break; } at[i] = [X, Y, w, h]; X += w + 4; row = Math.max(row, h); } if (ok) break; }
+  if(!alone) bandName(tier);
+  // The English terminal and taxi rank build their own boards at the kerb.
+  // The shared stage also passes the three signs from the old airport.
+  const extra = more.filter(s=>s.text!=="Aeropuerto de Puerto Colibrí" && !(s.text==="SITIO" && s.sub==="DE TAXIS"));
+  const all = alone ? more : townSigns([...SIGNS, ...extra]), S = alone || (tier === "pc" ? 4096 : 2048), c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(17), /* (a board with two faces, or the same sheet on two walls, is drawn once) */ same = new Map<string, number>(), first = all.map((s, i) => { const k = [s.text, s.sub, s.bg, s.fg, s.edge, s.font, s.art, s.soft, s.w.toFixed(2), s.h.toFixed(2)].join("|"); if (!same.has(k)) same.set(k, i); return same.get(k)!; }), order = [...same.values()].sort((a, b) => all[b].h - all[a].h), at: [number, number, number, number][] = [];
+  for (let k = tier === "pc" ? 300 : 150; ; k *= 0.96) { let X = 4, Y = 4, row = 0, ok = true; for (const i of order) { const s = all[i], q = (s.w * s.h > 8 ? 0.5 : s.w * s.h > 4 ? 0.64 : s.w > 6 ? 0.72 : s.sub==="kWh" ? 3.35 : s.w < 0.6 && s.sub ? 1.9 : 1) * (s.p[1] > 4.4 ? 0.7 : 1) /* (letters a metre high and whatever hangs far up need fewer points; small sheets with two lines are read from near by) */, w = Math.min(S - 8, Math.max(24, Math.round(s.w * k * q))), h = Math.max(20, Math.round(s.h * k * q)); if (X + w + 4 > S) { X = 4; Y += row + 4; row = 0; } if (Y + h + 4 > S) { ok = false; break; } at[i] = [X, Y, w, h]; X += w + 4; row = Math.max(row, h); } if (ok) break; }
   const pos: number[] = [], uv: number[] = [], nor: number[] = [], idx: number[] = [];
-  all.forEach((s, i) => { const [X, Y, w, h] = at[first[i]]; if (first[i] === i) { x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.translate(X, Y); draw(x, s, w, h, r); x.restore(); } const b = pos.length / 3, C = Math.cos(s.rot), Sn = Math.sin(s.rot); if (s.soft) { const n = 14, m = 8; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / m, d = foldAt(u, v, s.soft), e = (foldAt(u + 0.02, v, s.soft) - foldAt(u - 0.02, v, s.soft)) / (0.04 * s.w), l = Math.hypot(1, e), a = (u - 0.5) * s.w; pos.push(s.p[0] + a * C + d * Sn, s.p[1] + (v - 0.5) * s.h, s.p[2] - a * Sn + d * C); nor.push((Sn - e * C) / l, 0, (C + e * Sn) / l); uv.push((X + u * w) / S, 1 - (Y + (1 - v) * h) / S); if (i < n && j < m) { const q = b + j * (n + 1) + i; idx.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } } return; } for (const [a, d] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { pos.push(s.p[0] + a * s.w * C, s.p[1] + d * s.h, s.p[2] - a * s.w * Sn); nor.push(Sn, 0, C); uv.push((X + (a + 0.5) * w) / S, 1 - (Y + (0.5 - d) * h) / S); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+  all.forEach((s, i) => { const [X, Y, w, h] = at[first[i]]; if (first[i] === i) { x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.translate(X, Y); draw(x, s, w, h, r); x.restore(); } if(s.text===colors) return flagCloth(s,at[first[i]],S,pos,nor,uv,idx);
+    const b = pos.length / 3, C = Math.cos(s.rot), Sn = Math.sin(s.rot); if (s.soft) { const n = 14, m = 8; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / m, d = foldAt(u, v, s.soft), e = (foldAt(u + 0.02, v, s.soft) - foldAt(u - 0.02, v, s.soft)) / (0.04 * s.w), l = Math.hypot(1, e), a = (u - 0.5) * s.w; pos.push(s.p[0] + a * C + d * Sn, s.p[1] + (v - 0.5) * s.h, s.p[2] - a * Sn + d * C); nor.push((Sn - e * C) / l, 0, (C + e * Sn) / l); uv.push((X + u * w) / S, 1 - (Y + (1 - v) * h) / S); if (i < n && j < m) { const q = b + j * (n + 1) + i; idx.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } } return; } for (const [a, d] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { pos.push(s.p[0] + a * s.w * C, s.p[1] + d * s.h, s.p[2] - a * s.w * Sn); nor.push(Sn, 0, C); uv.push((X + (a + 0.5) * w) / S, 1 - (Y + (0.5 - d) * h) / S); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; sheetOnce(t); const m = new THREE.Mesh(g, looseMaterial({ tier }, { map: t, roughness: 0.55, envMapIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -24 }, (sh) => { /* (painted boards under an awning: as light as on the photographs) */ sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\niblIrradiance *= vec3(1.62, 1.54, 1.38);"); }, "sign")); m.name = "real-signs"; m.receiveShadow = true; return m;
 }

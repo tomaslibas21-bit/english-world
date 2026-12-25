@@ -68,7 +68,17 @@ export function sittingRoom(R:RoomSet) {
       return [-.045+u*.44+.006*Math.cos(i*.47),y+(i>1&&i<7||i>9&&i<14?f*.48:0),z+(i<2||i>6&&i<11||i>13?f:0)];
     }));
     k.grid("pic",Q,{pic:R.pic(.44,1.52,quilt,740),lm:18});
-    for(const j of [0,16]) k.tube("linen",Q.map(row=>row[j]),.005,5,{tint:C.madder,lm:4});
+    // The hem is high enough to see the lining from the side.
+    const lining=Q.map((row,i)=>{
+      const [za,ya]=path[Math.max(0,i-1)], [zb,yb]=path[Math.min(path.length-1,i+1)];
+      const t=.003/Math.hypot(zb-za,yb-ya);
+      return row.map(([x,y,z]):V3=>[x,y+t*(zb-za),z-t*(yb-ya)]);
+    });
+    k.grid("woolRug",lining,{flip:true,tint:C.cream,lm:5});
+    for(const j of [0,16]) {
+      k.tube("linen",Q.map(row=>row[j]),.005,5,{tint:C.madder,lm:4});
+      k.tube("linen",Q[j].filter((_,i)=>i%2===0),.004,4,{tint:C.madder,lm:4});
+    }
     soft(k,"linen",-.88,.445,-.007,.172,.181,.292,{...q,tint:C.putty,e:.46,ev:.55,at:([x,y,z])=>[x-.13*(y-.445),y,z]});
   });
   drumTable(k,-5,1,.5,.38,{mat:"oak",tint:C.walnut,foot:"oak"});
@@ -115,6 +125,11 @@ export function skiff(R:RoomSet) {
       }
       k.box("oak",0,.778,0,1.24,.048,.048,{tint:C.walnut,lm:6,skip:""});
       for(const u of [-.46,.42]) k.box("oak",u,.752,0,.048,.026,.29,{tint:C.navy,lm:6});
+      const keel = Array.from({length:17},(_,j):V3=>{
+        const u=j/16;
+        return [u*1.35-.665,.825+.033*u**5,0];
+      });
+      k.tube("oak",[...keel,[.8,1.052,0]],.014,8,{tint:C.walnut,lm:6});
       for(const s of [-1,1]){
         const frame=(u:number,t:number):V3=>[u*1.35-.665+.115*u*t,.826+.033*u**5+t*(.15+.043*u**5),s*(1-u**3)*(.013+.16*t**.61)];
         for(const u of [0,.12,.24,.36,.48,.6,.72,.84,.96]) k.tube("oak",[0,.15,.3,.57,.91,1].map(t=>frame(u,t)),.011,6,{tint:C.oak,lm:4});
@@ -126,6 +141,13 @@ export function skiff(R:RoomSet) {
         }
       }
       k.box("oak",-.668,.826,0,.019,.15,.276,{tint:C.oak,lm:6,bevel:.007,skip:""});
+      // A small block plane and spare stock beside the jig.
+      for(let j=0;j<3;j++)k.box("oak",-.003,.752+j*.008,.224,1.31-j*.035,.008,.042,{tint:C.pine,lm:6});
+      k.at(-.861,.752,.065,-.427,()=>{
+        k.box("steel",0,0,0,.074,.026,.186,{tint:C.iron,lm:6,bevel:.005});
+        k.box("oak",0,.026,-.036,.058,.045,.086,{tint:C.walnut,lm:6,bevel:.01});
+        k.lathe("brass",0,.026,.05,[[.018,0],[.015,.026],[.023,.04],[.018,.054],[0,.057]],12,{tint:C.brass,lm:4});
+      });
       const w=.818,h=.518; k.at(0,0,-.33,0,()=>framed(k,0,1.684,w,h,R.pic(w,h,plans,500),C.walnut,{mount:.04,f:.016}));
     });
   });
@@ -145,6 +167,7 @@ const late:Draw=(g,w,h)=>{
 
 /** The brick hearth fits the old recess beside the garden doors. */
 export function fireside(R:RoomSet){
+  woodpile(R);
   const k=R.k;
   R.wall("back",()=>{
     clock(R,8.85,2.14,.238,{face:late,rim:C.walnut,mat:"oak"});
@@ -179,6 +202,7 @@ export function shade(R:RoomSet){
   k.at(1.5,1.98,-1.5,0,()=>{
     const brass={tint:hex("#ad7938"),lm:8};
     k.tube("brass",[[0,.217,0],[0,R.h-1.98,0]],.008,7,brass);
+    k.lathe("brass",0,R.h-1.98-.079,0,[[.009,0],[.028,.002],[.032,.04],[.091,.055],[.098,.07],[.098,.079]],16,brass);
     k.lathe("brass",0,0,0,[[.063,.193],[.061,.257],[.044,.268],[.034,.292],[.011,.303],[0,.303]],18,brass);
     k.lathe("brass",0,0,0,[[.411,0],[.421,.012],[.404,.031],[.315,.089],[.176,.139],[.111,.145],[.095,.177],[.095,.194],[0,.204]],36,brass);
     k.lathe("gloss",0,0,0,[[0,.133],[.184,.128],[.331,.066],[.411,0]],32,{tint:C.cream,lm:5});
@@ -252,3 +276,30 @@ export const point:Draw=(g,w,h)=>{
   }
   g.restore();
 };
+/** Fresh split ends facing the room, bark on one side of each stick. */
+function woodpile(R:RoomSet){
+  const k=R.k,r=rng(141);
+  k.at(-.463,0,-5.7,0,()=>{
+    k.box("steel",0,0,0,.423,.034,.365,{tint:C.iron,lm:6});
+    for(const s of [-1,1])k.tube("steel",[[.204*s,.028,-.122],[.204*s,.447,-.122],[.204*s,.49,-.085],[.204*s,.49,.085],[.204*s,.447,.122],[.204*s,.028,.122]],.009,6,{lm:4,tint:C.iron});
+    for(let i=0;i<13;i++) {
+      const x=i===12?-.02:((i%3)-1)*.126, y=.034+Math.floor(i/3)*.10, z=.159+r()*.053;
+      const shape:[number,number][]=[[-.032,0],[.045,0],[.06,.029+r()*.024],[.024+r()*.02,.1],[-.016,.1],[-.058,.061+r()*.018]];
+      const pic=R.pic(.12,.10,(g,w,h)=>{
+        const random=rng(945+i),cx=w*random(),cy=h*(i%2?.1:1);
+        g.fillStyle=["#b37d55","#c89967","#c38a59","#d1a26d"][i%4];g.fillRect(0,0,w,h);
+        for(let l=.05;l<1.6;l+=.07+.053*random()){
+          g.strokeStyle="#55291068";g.lineWidth=.016*w;g.beginPath();g.ellipse(cx,cy,l*w,l*h*1.1,.19,0,7);g.stroke();
+        }
+        g.beginPath();g.moveTo(cx,cy);g.lineTo(w*.37,h*.52);g.lineTo(.22*w,h*.41);g.strokeStyle="#583421";g.stroke();
+      },490);
+      k.poly("pic",[x,y,z],[1,0,0],[0,1,0],shape,[],{pic,lm:9});
+      k.poly("oak",[x,y,-.177],[1,0,0],[0,1,0],shape,[],{tint:C.oak,flip:true,lm:4});
+      shape.forEach(([a,b],j)=>{
+        const [c,d]=shape[(j+1)%shape.length],bark=j===(i%2?2:4);
+        k.grid(bark?"bark":"oak",[-.177,z].map(u=>[[x+a,y+b,u],[x+c,y+d,u]]),{lm:7,tint:bark?C.walnut:C.pine,rot:true});
+      });
+    }
+  });
+  R.solids.push([-.677,-5.9,-.249,-5.485]);
+}

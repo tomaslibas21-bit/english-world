@@ -47,16 +47,20 @@ export function convertible(R: RoomSet, x: number, y: number, z: number, rot: nu
     const seat = (X: number, Z: number, w: number) => { const D = 0.46, H = 0.52, up = 0.44; k.box("oak", X, 0.337, Z, w - 0.08, 0.05, D - 0.08, { tint: WOODS.dark, lm: 4 }); soft(k, "leather", X, 0.38, Z, w, 0.14, D, { tint: IN, lm: 13, e: 0.24, ev: 0.35, seg: 28, rows: 7 }); const prof = (t: number): V3 => [0, H - 0.02 + t * up, Z - D / 2 + 0.03 - t * 0.13], W = (t: number) => w * (1 - 0.06 * t), f = (t: number, u: number, off: number): V3 => { const q = prof(t); return [X + u * W(t) * 0.5, q[1] - 0.05 * Math.abs(u) ** 4 * t, q[2] + 0.055 * u * u + off]; }; for (const [off, flip] of [[0.018, false], [-0.018, true]] as [number, boolean][]) k.grid("leather", range(0, 1, 6).map((t) => range(-1, 1, 10).map((u) => f(t, u, off))), { tint: IN, lm: 13, flip }); k.tube("leather", curve([f(0, -1, 0), f(0.5, -1, 0), f(0.88, -1, 0), f(1, -0.86, 0), f(1, -0.4, 0), f(1, 0, 0), f(1, 0.4, 0), f(1, 0.86, 0), f(0.88, 1, 0), f(0.5, 1, 0), f(0, 1, 0)], 4), 0.024, 9, { tint: mul(li,.8), lm: 8 }); soft(k, "leather", X, 0.5, Z + 0.02, w - 0.05, 0.085, D - 0.05, { tint: li, lm: 13, e: 0.2, ev: 0.5, puff: 0.014, seg: 28, rows: 8 }); soft(k, "leather", X, 0.56, Z - D / 2 + 0.085, w * 0.86, 0.32, 0.09, { tint: li, lm: 12, e: 0.25, ev: 0.5, seg: 26, rows: 8, at: (p) => [p[0], p[1], p[2] - (p[1] - 0.56) * 0.3 + ((p[0] - X) / w) ** 2 * 0.1] }); };
     for (const X of [-0.285, 0.285]) seat(X, 0.0, 0.5); seat(0, -0.63, 1.04);
     // Chrome frame and two windshield wipers.
-    { const B: V3[] = [[-0.52, 0.93, 0.585], [-0.49, 1.2, 0.47], [-0.45, 1.27, 0.44], [0, 1.29, 0.432], [0.45, 1.27, 0.44], [0.49, 1.2, 0.47], [0.52, 0.93, 0.585]]; k.tube("steel", curve(B, 5), 0.0125, 9, { ...ch, lm: 7 }); k.tube("steel", [B[0], [0, 0.955, 0.6], B[6]], 0.011, 8, ch); k.grid("pane", [0, 0.5, 1].map((t) => range(-1, 1, 6).map((u): V3 => [u * (0.51 - 0.05 * t * t), 0.95 + t * 0.325 - 0.02 * t * u * u, 0.59 - t * 0.155])), { noCast: true, lm: 0.4 }); k.grid("pane", [0, 0.5, 1].map((t) => range(1, -1, 6).map((u): V3 => [u * (0.51 - 0.05 * t * t), 0.95 + t * 0.325 - 0.02 * t * u * u, 0.588 - t * 0.155])), { noCast: true, lm: 0.4 }); rod(k, "steel", [[-0.5, 0.95, 0.56], [-0.62, 1.04, 0.54], [-0.66, 1.08, 0.53]], 0.006, ch); }
+    { const B: V3[] = [[-0.52, 0.93, 0.585], [-0.49, 1.2, 0.47], [-0.45, 1.27, 0.44], [0, 1.29, 0.432], [0.45, 1.27, 0.44], [0.49, 1.2, 0.47], [0.52, 0.93, 0.585]]; k.tube("steel", curve(B, 5), 0.0125, 9, { ...ch, lm: 7 }); k.tube("steel", [B[0], [0, 0.955, 0.6], B[6]], 0.011, 8, ch); k.grid("pane", [0, 0.5, 1].map((t) => range(-1, 1, 6).map((u): V3 => [u * (0.51 - 0.05 * t * t), 0.95 + t * 0.325 - 0.02 * t * u * u, 0.59 - t * 0.155])), { noCast: true, lm: 0.4 }); k.grid("pane", [0, 0.5, 1].map((t) => range(1, -1, 6).map((u): V3 => [u * (0.51 - 0.05 * t * t), 0.95 + t * 0.325 - 0.02 * t * u * u, 0.588 - t * 0.155])), { noCast: true, lm: 0.4 }); }
     for(const s of [-1,1]){
-      const x=.21*s;
-      rod(k,"steel",[[x+.08,.945,.614],[x-.048,1.016,.578],[x-.096,1.045,.56]],.006,ch);
-      k.tube("rubber",[[x-.23,1.015,.573],[x+.07,1.083,.54]],.007,7,{tint:BLACK,lm:3});
+      const x=.21*s, pivot=x+.08, edge=Math.abs(pivot)/.52;
+      rod(k,"steel",[[pivot,.955-.025*edge,.6-.015*edge],[x+.014,1.016,.574],[x-.08,1.049,.555]],.006,ch);
+      k.tube("rubber",[[x-.23,1.015,.567],[x+.07,1.083,.535]],.007,7,{tint:BLACK,lm:3});
     }
     for(const x of [-.395,.395])k.box("steel",x,.784,-.997,.035,.134,.078,{...ch,skip:"bt"});
     for(let i=0;i<3;i++) soft(k,"leather",0,.89+i*.031,-.989,1.12-.07*i,.054,.21-i*.016,{tint:mul(BLACK,1+.2*i),lm:8,e:.38,ev:.46,seg:20,rows:6});
     for(const x of [-.32,.32]) rod(k,"leather",[[x,.89,-.89],[x,1.007,-.925],[x,1.007,-1.052],[x,.879,-1.096]],.012,{tint:IN,lm:3,seg:7,steps:4});
 
-    turned(k, "steel", [0.665, 1.07, 0.545], [0.668, 1.07, 0.52], [[0, 0], [0.05, 0.3], [0.058, 0.9], [0.054, 1]], 22, { ...ch, lm: 6 }); turned(k, "mirror", [0.668, 1.07, 0.521], [0.668, 1.07, 0.519], [[0.053, 0], [0, 1]], 20, { lm: 2 }); rod(k, "steel", [[0.5, 0.95, 0.56], [0.62, 1.0, 0.545], [0.665, 1.05, 0.54]], 0.006, ch);
+    for(const s of [-1,1]){
+      turned(k,"steel",[s*.665,1.07,.545],[s*.668,1.07,.52],[[0,0],[.05,.3],[.058,.9],[.054,1]],22,{...ch,lm:6});
+      turned(k,"mirror",[s*.668,1.07,.521],[s*.668,1.07,.519],[[.053,0],[0,1]],20,{lm:2});
+      rod(k,"steel",[[s*.516,.962,.571],[s*.62,1,.545],[s*.665,1.05,.54]],.006,ch);
+    }
   });
 }

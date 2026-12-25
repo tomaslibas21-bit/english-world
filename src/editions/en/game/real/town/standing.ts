@@ -2,6 +2,7 @@
 // ripples round every pile, dark under the deck, the deck, the wall, the roof and the piles in its mirror, their shade on it. The same for both waters
 // (town/water.ts from afar, surf/water.ts near by). On the piles themselves: the wet dark band where the waves reach, and a soft dark where they
 // go into the sand. The shapes of the deck are beach.ts's and stay as they are (their light is baked); this only knows their measures.
+import { moorings } from "../maple/s2-fleet";
 import * as THREE from "three";
 import { SUN, SUN_COLOR } from "@/game/real/light";
 import type { Tier } from "@/game/real/materials";
@@ -17,52 +18,43 @@ const N = (v: number) => (Number.isInteger(v) ? v + "." : String(+v.toFixed(4)))
 /** The boats that lie in the water just now, the four nearest: x, z, sine and cosine of their heading; half length, half width, how high their side is, how much (0: none); the stripe's colour. */
 export const FLOATS = { uFloat: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uFloatB: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uFloatC: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0.5, 0.5, 0.5)) } };
 
-/** The fisherman rows past the moorings. His boat belongs to life/wheel-boat.ts.
- *  Read the waterline from its mask and give it a place among the four nearest hulls.
- *  Keep our own list so a town view cannot change the boats on the swimming sheet. */
-export function townBoats(group: THREE.Group) {
-  const pos = FLOATS.uFloat.value.slice(), size = FLOATS.uFloatB.value.slice(), tint = FLOATS.uFloatC.value.slice();
-  const row = new THREE.Vector4(), hull = new THREE.Vector4(1.68, .47, .42, .83), blue = new THREE.Vector3(.029, .153, .342);
-  let mask: THREE.Object3D | undefined, parts = -1, slot = -1;
-  function update(camera: THREE.Camera) {
-    if (slot !== -1) {
-      pos[slot] = FLOATS.uFloat.value[slot];
-      size[slot] = FLOATS.uFloatB.value[slot];
-      tint[slot] = FLOATS.uFloatC.value[slot];
-      slot = -1;
+// Town reflections have four slots. Reuse the farthest one when a nearer hull comes into view.
+// The swimming sheet keeps its own set for boats the learner can drive.
+export function townBoats(group: THREE.Group, time:{value:number}) {
+  const pos=FLOATS.uFloat.value.map(v=>v.clone()), size=FLOATS.uFloatB.value.map(v=>v.clone()), tint=FLOATS.uFloatC.value.map(v=>v.clone());
+  let mask:THREE.Object3D|undefined;
+  const distance=[0,0,0,0];
+  function update(camera:THREE.Camera){
+    const eye=camera.matrixWorld.elements;
+    const dist=(x:number,z:number)=>(x-eye[12])**2+(z-eye[14])**2;
+    for(let i=0;i<4;i++){
+      pos[i].copy(FLOATS.uFloat.value[i]);
+      size[i].copy(FLOATS.uFloatB.value[i]);
+      tint[i].copy(FLOATS.uFloatC.value[i]);
+      distance[i]=size[i].w?dist(pos[i].x,pos[i].y):Infinity;
     }
-    // The small life of the town comes in one group at a time.
-    if (!mask) {
-      const life = group.parent?.children.find(o => o.name === "real-life");
-      if (life && parts !== life.children.length) {
-        parts = life.children.length;
-        mask = life.getObjectByName("boat-mask");
-      }
+    const place=(x:number,z:number,sx:number,sz:number,l:number,w:number,h:number,c:number[])=>{
+      const d=dist(x,z);
+      const slot=distance.indexOf(Math.max(...distance));
+      if(d>=distance[slot]) return;
+      distance[slot]=d;
+      pos[slot].set(x,z,sx,sz);
+      size[slot].set(l,w,h,.83);
+      tint[slot].fromArray(c);
+    };
+    for(const {x,z,dx,dz,scale,color} of moorings(time.value)) place(x,z,dx,dz,4.72*scale,1.53*scale,1.181*scale,color);
+    if(!mask) mask=group.parent?.children.find(o=>o.name==="real-life")?.getObjectByName("boat-mask");
+    if(!mask) return;
+    let parent:THREE.Object3D|null=mask;
+    while(parent && parent!==group.parent){
+      if(!parent.visible) return;
+      parent=parent.parent;
     }
-    if (!mask) return;
-    let parent: THREE.Object3D | null = mask;
-    while (parent && parent !== group.parent) {
-      if (!parent.visible) return;
-      parent = parent.parent;
-    }
-    if (!parent) { mask = undefined; parts = -1; return; }
-    const m = mask.matrixWorld.elements, eye = camera.matrixWorld.elements;
-    const x = m[12], z = m[14], dx = eye[12], dz = eye[14];
-    let far = (x - dx) ** 2 + (z - dz) ** 2;
-    for (let i = 0; i < pos.length; i++) {
-      if (!size[i].w) { slot = i; break; }
-      const d = (pos[i].x - dx) ** 2 + (pos[i].y - dz) ** 2;
-      if (d > far) { far = d; slot = i; }
-    }
-    if (slot === -1) return;
-    const length = Math.hypot(m[8], m[10]) || 1;
-    // The bow curves up sooner than the stern, so the waterline sits a little aft.
-    const sx = m[8] / length, sz = m[10] / length;
-    pos[slot] = row.set(x + sx * .12, z + sz * .12, -sx, -sz);
-    size[slot] = hull;
-    tint[slot] = blue;
+    if(!parent){ mask=undefined; return; }
+    const m=mask.matrixWorld.elements, length=Math.hypot(m[8],m[10])||1, sx=m[8]/length,sz=m[10]/length;
+    place(m[12]+sx*.12,m[14]+sz*.12,-sx,-sz,1.68,.47,.42,[.029,.153,.342]);
   }
-  return { update, uniforms: { uFloat: { value: pos }, uFloatB: { value: size }, uFloatC: { value: tint } } };
+  return {update,uniforms:{uFloat:{value:pos},uFloatB:{value:size},uFloatC:{value:tint}}};
 }
 
 const LIT = SUN_COLOR.map((c) => c * 0.318), SKYA = [0.42, 0.55, 0.7].map((c) => c * 0.318 * 1.25);

@@ -2,10 +2,11 @@
 import { PAINT as P, gable } from "../maple/house";
 import { under, pierHouse, pierGear, pendant } from "../maple/s2-pier";
 import { boatHouse, toursHut } from "../maple/s2-sheds";
-import { Kit, rng, type Piece, type RGB, type V3 } from "@/game/real/kit";
+import { Kit, rng, type RGB, type V3 } from "@/game/real/kit";
 import { COLORS as C, hex, mul } from "@/game/real/street";
 import { groundY } from "@/game/real/town/ground";
 import { FLAGS, SIGNS, STRINGS, airs, beatOf, leeOf, at, board, type Sign } from "@/game/real/town/parts";
+import { dunes } from "../maple/s2-dunes";
 import { harbourWalk } from "../maple/s2-walk";
 import { shade, lookout } from "../maple/s2-sand";
 import { lot } from "@/game/real/town/plan";
@@ -17,7 +18,13 @@ const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (
 
 // The hut on the west path also asks for a roof by its old name.
 export function palmRoof(k:Kit,x0:number,z0:number,x1:number,z1:number,y:number,h:number,_old?:object){
-  k.at(x0,0,z1,0,()=>gable(k,x1-x0,z1-z0,y,h,{roof:"cedar",mat:"cedar",over:.06}));
+  const w=x1-x0, d=z1-z0;
+  k.at(x0,0,z1,0,()=>{
+    // The beams sit well in from the eaves. Extend the four posts up to the slope.
+    for(const x of [.9,w-.9]) for(const z of [.8,d-.8])
+      k.box("drift",x,y+.06,-z,.15,h*1.6/d-.052,.15,{lm:3,skip:"bt"});
+    gable(k,w,d,y,h,{roof:"cedar",mat:"cedar",over:0});
+  });
 }
 
 /** A trunk as it grew, stripped of its bark, a little crooked. */
@@ -88,13 +95,35 @@ export function elMuelle(k: Kit) {
     // The kitchen in the back right corner, the hood and its brick chimney.
     const kx = 13;
     k.rect("gloss", [kx + 0.1, 0.9, -11.706], [4.7, 0, 0], [0, 1.5, 0], { tint: hex("#95a5a4"), lm: 5 }); k.rect("gloss", [17.706, 0.9, -11.7], [0, 0, 4.4], [0, 1.5, 0], { tint: hex("#95a5a4"), lm: 5 }); k.box("steel", 15.4, 0, -11.35, 4.3, 0.92, 0.72, { tint: [0.52, 0.53, 0.53], lm: 5 }); k.box("wood", 15.2, 0, -8.1, 4.2, 1.02, 0.55, { tint: NAVY, lm: 5 }); k.box("wood", 15.2, 1.02, -8.1, 4.4, 0.05, 0.75, { tint: PALE, lm: 6, bevel: 0.012, skip: "" });
-    k.grid("redbrick", ([[1.05, 1.95, 0.75], [1.05, 2.15, 0.75], [0.42, 3.1, 0.42], [0.42, 7.0, 0.42]] as V3[]).map(([a, y, d]): V3[] => [[15.6 - a, y, -11.3 + d], [15.6 + a, y, -11.3 + d], [15.6 + a, y, -11.3 - d * 0.6], [15.6 - a, y, -11.3 - d * 0.6], [15.6 - a, y, -11.3 + d]]), { tint: LIME, lm: 4 }); k.box("wood", 15.6, 1.9, -10.95, 2.2, 0.1, 1.1, { tint: TEAK, lm: 3, skip: "" }); k.box("stucco", 15.6, 1.98, -11.1, 1.9, 0.16, 1.0, { tint: [0.1, 0.09, 0.08], lm: 1, skip: "" }); k.box("clay", 15.6, 7.0, -11.2, 1.05, 0.1, 0.85, { tint: C.clay, lm: 3, skip: "" }); airs(k, "chimney", [15.3, 7.32, -11.2]); airs(k, "pot", [14.75, 1.17, -11.3], 0.9); for (const [x, z] of [[-0.3, 0], [0.3, 0]]) k.lathe("clay", 15.6 + x, 7.1, -11.2 + z, [[0.16, 0], [0.18, 0.3], [0.15, 0.3], [0, 0.1]], 10, { tint: C.clay, lm: 2 }); for (let i = 0; i < 6; i++) k.lathe("steel", 14.0 + i * 0.24, 1.42 + (i % 2) * 0.05, -11.66, [[0.0, 0], [0.09 + (i % 3) * 0.02, 0.0], [0.1 + (i % 3) * 0.02, 0.05]], 12, { tint: i % 2 ? hex("#b5613a") : [0.08, 0.08, 0.08], lm: 1, fine: true, pc: true });
+    k.grid("redbrick", ([[1.05, 1.95, 0.75], [1.05, 2.15, 0.75], [0.42, 3.1, 0.42], [0.42, 7.0, 0.42]] as V3[]).map(([a, y, d]): V3[] => [[15.6 - a, y, -11.3 + d], [15.6 + a, y, -11.3 + d], [15.6 + a, y, -11.3 - d * 0.52], [15.6 - a, y, -11.3 - d * 0.52], [15.6 - a, y, -11.3 + d]]), { tint: LIME, lm: 4 }); k.box("wood", 15.6, 1.9, -10.95, 2.2, 0.1, 1.1, { tint: TEAK, lm: 3, skip: "" }); k.box("stucco", 15.6, 1.98, -11.1, 1.9, 0.16, 1.0, { tint: [0.1, 0.09, 0.08], lm: 1, skip: "" }); k.box("redbrick", 15.6, 6.72, -11.214, .931, .105, .758, { lm: 3, skip: "" });
+    k.box("hammered", 15.6, 7, -11.214, 1.05, .095, .85, { lm: 3, skip: "" });
+    for(const x of [15.3,15.9]) k.lathe("clay",x,7.095,-11.214,[[.166,0],[.151,.262],[.175,.276],[.175,.323],[.131,.323],[.127,0]],10,{tint:C.clay,lm:3});
+    airs(k,"chimney",[15.3,7.421,-11.214]);
+    airs(k,"pot",[14.75,1.17,-11.3],.9);
+    // The chowder pot sits on the first ring. Stack the bowls on a shelf beside the hood.
+    for(const x of [14.75,15.44,16.13]){
+      k.lathe("steel",x,.92,-11.3,[[.237,0],[.23,.009],[.174,.009],[.173,0]],10,{tint:IRON,lm:1});
+      k.tube("steel",[[x,.811,-11.01],[x,.811,-10.93]],.041,7,{tint:IRON,lm:1});
+    }
+    for(const x of [13.806,14.863,15.92,16.977]){
+      k.box("steel",x,.103,-10.978,1.026,.568,.032,{tint:[.43,.44,.44],lm:3});
+      k.tube("steel",[[x-.267,.568,-10.97],[x-.256,.568,-10.895],[x+.256,.568,-10.895],[x+.267,.568,-10.97]],.016,6,{lm:1,tint:IRON});
+    }
+    k.box("drift",13.817,1.38,-11.518,1.127,.047,.388,{lm:3,skip:""});
+    for(const x of [13.416,14.218]) k.tube("steel",[[x,1.182,-11.73],[x,1.392,-11.364]],.019,5,{lm:1,tint:IRON});
+    for(const x of [13.478,13.814,14.152]) for(let i=0;i<2;i++)
+      k.lathe("gloss",x,1.427+i*.048,-11.514,[[0,0],[.079,0],[.124,.077],[.121,.083],[.113,.083],[.067,.014],[0,.014]],10,
+        {tint:i?WHITE:NAVY,lm:1,fine:true,pc:true});
     // the bar at the back, its bottles against the sea, stools before it
     k.box("wood", 7.6, 0, -9.7, 6.2, 1.05, 0.6, { tint: NAVY, lm: 6, skip: "b" }); for (let i = 0; i < 20; i++) k.box("wood", 4.65 + i * 0.31, 0.05, -9.385, 0.27, 0.95, 0.03, { tint: mul(NAVY, 0.95 + (i % 3) * 0.12), lm: 3, bevel: 0.005, skip: "nb" }); k.box("wood", 7.6, 1.05, -9.66, 6.45, 0.06, 0.8, { tint: mul(PALE, 1.1), lm: 8, bevel: 0.014, skip: "" }); for (let i = 0; i < 6; i++) { const x = 5.1 + i * 1.0; k.lathe("wood", x, 0.7, -8.95, [[0, 0], [0.16, 0], [0.18, 0.02], [0.17, 0.05], [0, 0.055]], 14, { tint: PALE, lm: 3 }); for (let j = 0; j < 4; j++) { const a = j * 1.571 + 0.4; k.tube("wood", [[x + Math.cos(a) * 0.2, 0, -8.95 + Math.sin(a) * 0.2], [x + Math.cos(a) * 0.1, 0.71, -8.95 + Math.sin(a) * 0.1]], 0.016, 5, { rot: true, tint: TEAK, lm: 1 }); } k.tube("wood", Array.from({ length: 9 }, (_, j): V3 => [x + Math.cos(j * 0.7854) * 0.17, 0.28, -8.95 + Math.sin(j * 0.7854) * 0.17]), 0.009, 5, { rot: true, tint: TEAK, lm: 0.6, fine: true, pc: true }); }
-    for (const x of [5.0, 7.6, 10.2]) k.box("wood", x, 0.95, -11.75, 0.07, 1.62, 0.26, { tint: TEAK, lm: 3 }); for (const y of [1.34, 1.78, 2.22, 2.54]) k.box("wood", 7.6, y, -11.75, 5.3, 0.035, 0.28, { tint: PALE, lm: 4, skip: "" }); for (const y of [1.335, 1.775, 2.215]) k.rect("gloss", [5.05, y - 0.002, -11.64], [5.1, 0, 0], [0, 0, 0.03], { tint: [1.9, 1.5, 0.95], lm: 0.5, flip: true, noCast: true }); k.rect("gloss", [14.7, 1.89, -10.6], [1.8, 0, 0], [0, 0, -0.5], { tint: [1.6, 1.4, 1.1], lm: 0.5, flip: true, noCast: true }); { const r = rng(5), G = ["#c9862f", "#e6dcc0", "#5b2a12", "#2f5a3a", "#dfe6e2", "#8f4a1c", "#b8442a", "#d9b65a", "#3f8f8a"]; for (const y of [1.375, 1.815, 2.255]) for (let x = 5.12; x < 10.1; x += 0.085 + r() * 0.07) { if (Math.abs(x - 7.6) < 0.08) continue; const q = 0.03 + r() * 0.012, t = 0.24 + r() * 0.1; k.lathe("gloss", x, y, -11.75 + (r() - 0.5) * 0.08, [[q, 0], [q, t * 0.6], [q * 0.35, t * 0.78], [q * 0.35, t], [0, t]], 7, { tint: hex(G[Math.floor(r() * 9)]), lm: 0.8, fine: true, noCast: true }); } } k.with({ fine: true, noCast: true }, () => { for (let i = 0; i < 9; i++) k.lathe("gloss", 5.0 + i * 0.62 + (i % 2) * 0.1, 1.11, -9.6 + (i % 3) * 0.08, i % 3 ? [[0.03, 0], [0.036, 0.13], [0.032, 0.13], [0, 0.1]] : [[0.1, 0], [0.12, 0.12], [0.1, 0.12], [0, 0.05]], 10, { tint: hex(["#e8902a", "#d9e6df", "#c8402f"][i % 3]), lm: 1 }); });
+    k.box("trim",7.6,0,-11.526,5.403,.94,.421,{tint:NAVY,lm:3});
+    k.box("drift",7.6,.94,-11.524,5.49,.051,.486,{lm:4,skip:""});
+    for (const x of [5.0, 7.6, 10.2]) k.box("wood", x, 0.95, -11.616, 0.07, 1.62, 0.26, { tint: TEAK, lm: 3 }); for (const y of [1.34, 1.78, 2.22, 2.54]) k.box("wood", 7.6, y, -11.616, 5.3, 0.035, 0.28, { tint: PALE, lm: 4, skip: "" }); for (const y of [1.335, 1.775, 2.215]) k.rect("gloss", [5.05, y - 0.002, -11.498], [5.1, 0, 0], [0, 0, 0.03], { tint: [1.9, 1.5, 0.95], lm: 0.5, flip: true, noCast: true }); k.rect("gloss", [14.7, 1.89, -10.6], [1.8, 0, 0], [0, 0, -0.5], { tint: [1.6, 1.4, 1.1], lm: 0.5, flip: true, noCast: true }); { const r = rng(5), G = ["#c9862f", "#e6dcc0", "#5b2a12", "#2f5a3a", "#dfe6e2", "#8f4a1c", "#b8442a", "#d9b65a", "#3f8f8a"]; for (const y of [1.375, 1.815, 2.255]) for (let x = 5.12; x < 10.1; x += 0.085 + r() * 0.07) { if (Math.abs(x - 7.6) < 0.08) continue; const q = 0.03 + r() * 0.012, t = 0.24 + r() * 0.1; k.lathe("gloss", x, y, -11.616 + (r() - 0.5) * 0.08, [[q, 0], [q, t * 0.6], [q * 0.35, t * 0.78], [q * 0.35, t], [0, t]], 7, { tint: hex(G[Math.floor(r() * 9)]), lm: 0.8, fine: true, noCast: true }); } } k.with({ fine: true, noCast: true }, () => { for (let i = 0; i < 9; i++) k.lathe("gloss", 5.0 + i * 0.62 + (i % 2) * 0.1, 1.11, -9.6 + (i % 3) * 0.08, i % 3 ? [[0.03, 0], [0.036, 0.13], [0.032, 0.13], [0, 0.1]] : [[0.1, 0], [0.12, 0.12], [0.1, 0.12], [0, 0.05]], 10, { tint: hex(["#e8902a", "#d9e6df", "#c8402f"][i % 3]), lm: 1 }); });
     // tables, enamel shades, two slow fans, the slate by the door
     for (const [x, z, q, n] of [[2.7, -2.7, 71, 4], [2.6, -6.2, 72, 4], [6.0, -2.2, 73, 2], [10.4, -6.7, 74, 2], [12.2, -2.3, 75, 2], [15.4, -2.7, 76, 4], [15.5, -5.6, 77, 4], [2.6, -9.7, 78, 2]]) { dine(k, x, z, 0, q, [RUST, NAVY, SAND][q % 3], n, n > 2 ? 0.45 : 0.36); if (q !== 78) pendant(k, x, 2.15, z, under(x, z), n > 2 ? 1.05 : 0.8); } for (const x of [6.2, 7.6, 9.0]) pendant(k, x, 2.2, -9.5, under(x, -9.5), 0.7); for (const x of [6.9, 11.1]) { const y = 4.15; k.tube("steel", [[x, y, -5.9], [x, under(x, -5.9), -5.9]], 0.018, 6, { tint: IRON, lm: 0.6 }); k.lathe("steel", x, y - 0.14, -5.9, [[0.03, 0], [0.11, 0.03], [0.11, 0.12], [0.04, 0.15]], 12, { tint: IRON, lm: 1 }); for (let i = 0; i < 4; i++) k.at(x, y - 0.03, -5.9, i * 1.571 + x, () => k.box("wood", 0.48, 0, 0, 0.76, 0.014, 0.13, { tint: TEAK, lm: 1.5, skip: "", gone: true })); airs(k, "fan", [x, y - 0.03, -5.9]); } /* (their blades turn: life/) */
-    k.at(10.941, 0, -0.706, 2.92, () => { k.box("wood", 0, 0.06, 0, 0.62, 0.95, 0.03, { tint: TEAK, lm: 4, skip: "" }); k.tube("wood", [[0.26, 0.0, -0.34], [0.26, 0.9, -0.02]], 0.014, 5, { rot: true, tint: TEAK, lm: 0.6 }); k.tube("wood", [[-0.26, 0.0, -0.34], [-0.26, 0.9, -0.02]], 0.014, 5, { rot: true, tint: TEAK, lm: 0.6 }); const q = k.place([0, 0.55, 0.017]); SIGNS.push({ p: q.p, rot: q.rot, w: 0.54, h: 0.82, text: "Today", sub: "Clam chowder", bg: "#26302e", fg: "#f5efe2", edge: "#8a5f3b" }); });
+    k.at(10.941, 0, -0.706, 2.92, () => {
+      for(const s of [-1,1]) k.box("wood",s*.26,.011,0,.033,.091,.03,{tint:TEAK,lm:2});
+      k.box("wood", 0, 0.06, 0, 0.62, 0.95, 0.03, { tint: TEAK, lm: 4, skip: "" }); k.tube("wood", [[0.26, 0.0, -0.34], [0.26, 0.9, -0.02]], 0.014, 5, { rot: true, tint: TEAK, lm: 0.6 }); k.tube("wood", [[-0.26, 0.0, -0.34], [-0.26, 0.9, -0.02]], 0.014, 5, { rot: true, tint: TEAK, lm: 0.6 }); const q = k.place([0, 0.55, 0.017]); SIGNS.push({ p: q.p, rot: q.rot, w: 0.54, h: 0.82, text: "Today", sub: "Clam chowder", bg: "#26302e", fg: "#f5efe2", edge: "#8a5f3b" }); });
   }, 0.34);
 }
 
@@ -114,7 +143,31 @@ export function towel(k: Kit, x: number, z: number, rot: number, c: string, seed
     k.with({ fine: true, pc: true }, () => { k.at(0.2, 0.016, -0.35, 0.4, () => { k.box("cloth", 0, 0, 0, 0.14, 0.022, 0.2, { tint: hex("#2f6fa8"), lm: 1 }); }); for (const s of [0, 1]) k.at(-0.62 + s * 0.13, -0.004, 0.5 + s * 0.05, 0.2 + s * 0.25, () => { k.box("rubber", 0, 0, 0, 0.09, 0.02, 0.25, { tint: hex("#1f7f7c"), lm: 1, bevel: 0.008 }); for (const e of [-1, 1]) k.tube("rubber", [[0, 0.022, -0.06], [e * 0.03, 0.05, -0.01], [e * 0.04, 0.022, 0.05]], 0.006, 4, { tint: RUST, lm: 0.3 }); }); if (seed % 2) k.lathe("thatch", -0.15, 0.016, 0.45, [[0.21, 0.012], [0.2, 0], [0.115, 0.02], [0.105, 0.09], [0.07, 0.12], [0, 0.125]], 18, { tint: [1.7, 1.5, 1.15], lm: 2 }); }); });
 }
 /** A kayak for two: its middle at 0, `l` long along x, keel down. */
-function kayak(k: Kit, l: number, c: RGB) { const n = 14, w = (t: number) => 0.36 * Math.sin(Math.min(1, Math.max(0.03, Math.min(t, 1 - t) * 2.2)) * 1.5708) ** 0.8, y = (t: number) => 0.13 * Math.abs(2 * t - 1) ** 3, S = (t: number, a: number, h: number): V3 => [(t - 0.5) * l, y(t) + h, w(t) * a]; for (const s of [1, -1]) { k.grid("gloss", [[0.0, 0.0], [0.6, 0.02], [0.95, 0.13], [1, 0.22]].map(([a, h]) => Array.from({ length: n + 1 }, (_, i) => S(i / n, a * s, h))), { tint: c, lm: 3, flip: s < 0 }); k.grid("gloss", [[1, 0.22], [0.8, 0.265], [0.0, 0.28]].map(([a, h]) => Array.from({ length: n + 1 }, (_, i) => S(i / n, a * s, h))), { tint: mul(c, 1.08), lm: 4, flip: s < 0 }); } for (const t of [0.34, 0.62]) k.lathe("rubber", (t - 0.5) * l, y(t) + 0.284, 0, [[0.23, 0.0], [0.21, 0.004], [0, 0.0045]], 14, { tint: [0.04, 0.04, 0.045], lm: 1 }); }
+function kayak(k:Kit,l:number,c:RGB) {
+  const n=14, w=(t:number)=>.36*Math.sin(Math.min(1,Math.max(.03,Math.min(t,1-t)*2.2))*Math.PI/2)**.8;
+  const y=(t:number)=>.13*Math.abs(2*t-1)**3;
+  const side=(t:number,a:number,h:number):V3=>[(t-.5)*l,y(t)+h,w(t)*a];
+  const hull=[[0,0],[.6,.02],[.95,.13],[1,.22],[.8,.265],[0,.28]];
+  for(const s of [-1,1]){
+    k.grid("gloss",hull.map(([a,h])=>Array.from({length:n+1},(_,i)=>side(i/n,a*s,h))),{tint:c,lm:3,flip:s<0});
+    const t=s>0?1:0;
+    k.grid("gloss",hull.map(([a,h])=>[side(t,-a,h),side(t,a,h)]),{tint:c,lm:1,flip:s>0});
+  }
+  // The cockpits follow the curve of the deck.
+  for(const mid of [.34,.62]){
+    const oval=(r:number,h:number)=>Array.from({length:17},(_,i):V3=>{
+      const a=i*Math.PI/8, t=mid+.268*r*Math.cos(a)/l, z=-.196*r*Math.sin(a);
+      return [(t-.5)*l,y(t)+.28+h-.015*Math.abs(z)/(.8*w(t)),z];
+    });
+    k.grid("rubber",[oval(1,-.005),oval(1,.029),oval(.895,.031),oval(.878,.011),oval(0,.01)],
+      {lm:2,tint:hex("#252628")});
+  }
+  for(const s of [-1,1]) {
+    const t=.5+s*.371;
+    k.tube("rope",[side(t-s*.054,-.62,.27),side(t,0,.294),side(t+s*.042,.608,.27)],.007,4,{tint:IRON,lm:1});
+    k.tube("rope",[side(t-s*.054,.62,.27),side(t,0,.291),side(t+s*.042,-.608,.27)],.007,4,{tint:IRON,lm:1});
+  }
+}
 /** A surfboard that stands or lies: length along y. */
 export function surfboard(k: Kit, x: number, y: number, z: number, c: string, i: number, lean = 0) { const L = 2.0 + (i % 3) * 0.18, n = 16, w = (t: number) => 0.265 * Math.sin(Math.min(1, t * 1.9 + 0.08) * 1.5708) * Math.sqrt(Math.max(0, 1 - Math.max(0, t - 0.35) ** 2 * 2.2)) + 0.005; k.at(x, y, z, 0, () => { const P = (t: number, u: number, d: number): V3 => [u * w(t) + lean * t * L, t * L, 0.03 * d * (1 - Math.abs(u) ** 3) * (1 - (2 * t - 1) ** 6) - t * 0.16 + (t > 0.8 ? (t - 0.8) ** 2 * 1.4 : 0)]; for (const s of [1, -1]) k.grid("gloss", Array.from({ length: n + 1 }, (_, j) => [-1, -0.6, 0, 0.6, 1].map((u) => P(j / n, u, s))), { tint: s > 0 ? hex(c) : WHITE, lm: 4, flip: s < 0 }); k.grid("gloss", Array.from({ length: n + 1 }, (_, j) => [-0.03, 0.03].map((u): V3 => { const q = P(j / n, 0, 1); return [q[0] + u, q[1], q[2] + 0.002]; })), { tint: WHITE, lm: 1, noCast: true }); }); }
 /** The original counter faces west. The boats hang on the east wall. */
@@ -124,8 +177,8 @@ export function laOla(k: Kit) {
     const t=NAVY;
     k.box("wood", 0, -0.05, 1.7, 3.3, 1.07, 0.5, { tint: t, lm: 6 }); for (let i = 0; i < 21; i++) k.box("wood", -1.6 + i * 0.16, 0.02, 1.96, 0.135, 0.96, 0.025, { tint: mul(t, 0.9 + ((i * 5) % 4) * 0.08), lm: 2.5, bevel: 0.004, skip: "nb" }); k.box("wood", 0, 1.02, 1.7, 3.6, 0.055, 0.75, { tint: mul(PALE, 1.1), lm: 7, bevel: 0.012, skip: "" });
     [P.copper,P.navy,P.cream,P.blue,P.barn,P.white].forEach((c, i) => surfboard(k, -1.6 + i * 0.64, -.005, -1.68, c, i)); for (const y of [0.5, 1.35]) k.box("wood", 0, y, -1.9, 3.7, 0.05, 0.12, { tint: TEAK, lm: 2, skip: "" });
-    // (behind: two kayaks on brackets, paddles)
-    for (const [y, c] of [[0.42, "#e8a13a"], [1.22, "#4c747d"]] as [number, string][]) { k.at(0, y, -2.545, 0, () => kayak(k, 3.3, hex(c))); for (const x of [-0.9, 0.9]) k.tube("wood", [[x, y + 0.24, -2.116], [x, y - 0.026, -2.179], [x, y - 0.026, -2.941], [x, y + 0.12, -2.98]], 0.022, 5, { rot: true, tint: TEAK, lm: 1 }); }
+    // Two kayaks in cradles below the dory.
+    for (const [y, c] of [[0.42, "#e8a13a"], [1.22, "#4c747d"]] as [number, string][]) { k.at(0, y, -2.545, 0, () => kayak(k, 3.3, hex(c))); for (const x of [-0.9, 0.9]) k.tube("wood", [[x, y + 0.24, -2.116], [x, y + 0.005, -2.179], [x, y + 0.005, -2.941], [x, y + 0.12, -2.98]], 0.022, 5, { rot: true, tint: TEAK, lm: 1 }); }
     // vests on hooks along the beam, a roll of rope, a jar for tips, wax
     k.with({ fine: true, pc: true }, () => { for (const [i, z] of [-1.2, -0.75, -0.3, 0.15].entries()) { const c = i % 2 ? hex("#e8a13a") : RUST; k.tube("cloth", [[1.95, 2.55, z], [1.95, 2.36, z]], 0.006, 4, { tint: ROPE, lm: 0.4 }); for (const e of [-1, 1]) k.box("cloth", 1.92, 1.82, z + e * 0.085, 0.09, 0.52, 0.14, { tint: c, lm: 2, bevel: 0.03, skip: "" }); k.box("cloth", 1.92, 2.0, z, 0.1, 0.03, 0.3, { tint: [0.04, 0.04, 0.04], lm: 0.5, skip: "" }); } k.lathe("gloss", -1.2, 1.075, 1.75, [[0.05, 0], [0.055, 0.13], [0.05, 0.13], [0, 0.05]], 12, { tint: hex("#dfe9e4"), lm: 1 }); k.box("cloth", 0.9, 1.075, 1.72, 0.22, 0.02, 0.3, { tint: WHITE, lm: 1 }); }); });
 }
@@ -147,20 +200,6 @@ function castle(k: Kit, x: number, z: number) {
   const y = groundY(x, z), T: RGB = [0.62, 0.58, 0.52]; k.lathe("sand", x, y - 0.03, z, [[0.62, 0], [0.5, 0.07], [0.42, 0.075], [0, 0.09]], 18, { tint: T, lm: 4 }); for (const [a, d, r, h] of [[0, 0, 0.13, 0.3], [0.6, 0.3, 0.085, 0.19], [2.2, 0.31, 0.08, 0.17], [3.7, 0.3, 0.085, 0.2], [5.2, 0.32, 0.08, 0.16]]) k.lathe("sand", x + Math.cos(a) * d, y + 0.03, z + Math.sin(a) * d, [[r * 1.12, 0], [r * 0.95, h * 0.8], [r * 1.02, h * 0.82], [r, h], [0, h * 0.99]], 12, { tint: T, lm: 3 }); for (const [a, b] of [[0.6, 2.2], [2.2, 3.7], [3.7, 5.2], [5.2, 6.88]]) k.tube("sand", [[x + Math.cos(a) * 0.3, y + 0.09, z + Math.sin(a) * 0.3], [x + Math.cos((a + b) / 2) * 0.27, y + 0.085, z + Math.sin((a + b) / 2) * 0.27], [x + Math.cos(b) * 0.3, y + 0.09, z + Math.sin(b) * 0.3]], 0.045, 7, { tint: T, lm: 1.5 });
   k.lathe("gloss", x + 0.72, y, z + 0.2, [[0.075, 0], [0.1, 0.17], [0.107, 0.17], [0.107, 0.185], [0.092, 0.185], [0.07, 0.02], [0, 0.02]], 14, { tint: hex("#e8b03a"), lm: 2 }); k.tube("steel", [[x + 0.62, y + 0.175, z + 0.2], [x + 0.6, y + 0.1, z + 0.3], [x + 0.72, y + 0.05, z + 0.34], [x + 0.84, y + 0.1, z + 0.3], [x + 0.82, y + 0.175, z + 0.2]], 0.004, 4, { tint: WHITE, lm: 0.4, fine: true, pc: true }); k.tube("gloss", [[x - 0.6, y + 0.02, z + 0.42], [x - 0.42, y + 0.035, z + 0.56]], 0.011, 5, { tint: RUST, lm: 0.6 }); k.at(x - 0.36, y + 0.03, z + 0.61, 0.9, () => k.box("gloss", 0, 0, 0, 0.09, 0.012, 0.12, { tint: RUST, lm: 0.8, bevel: 0.004 }));
 }
-/** One tassel of a fringe: seven loose threads that hang from a knot and spread, lit by the piece they stand for (kit.ts `loose`). */
-function threads(k: Kit, on: Piece, p: V3, w: number, l: number, s: number, tint: RGB, seed: number) {
-  const r = rng(seed * 7 + (s > 0 ? 3 : 1)), q = { pos: [] as number[], nor: [] as number[], uv: [] as number[], st: [] as number[], idx: [] as number[], cols: [] as number[] };
-  for (let i = 0; i < 7; i++) { const u = (i / 6 - 0.5) * 2, h = 0.0045, top = p[0] + u * w * 0.35, end = p[0] + u * w * 0.85 + (r() - 0.5) * 0.012, d = l * (0.85 + r() * 0.3), z = p[2] + s * (0.004 + r() * 0.03), g = 0.78 + r() * 0.3, k0 = q.pos.length / 3; for (const [x, y, zz, c] of [[top - h, p[1], p[2], 0.8], [top + h, p[1], p[2], 0.8], [(top + end) / 2 - h, p[1] - d * 0.5, (p[2] + z) / 2, 1], [(top + end) / 2 + h, p[1] - d * 0.5, (p[2] + z) / 2, 0.9], [end, p[1] - d, z, 1.05]]) { q.pos.push(...k.place([x, y, zz]).p); q.nor.push(0, 0.35, s * 0.94); q.uv.push(x * 3.1, y * 2.7); q.st.push(0.5, 0.5); q.cols.push(g * c, g * c * 0.98, g * c * 0.93); } for (const t of [0, 1, 2, 1, 3, 2, 2, 3, 4, 0, 2, 1, 1, 2, 3, 2, 4, 3]) q.idx.push(k0 + t); /* (seen from both sides) */ }
-  k.loose.push({ on, p: { mat: "cloth", ...q, w: on.w, h: on.h, o: { tint, cols: q.cols, noCast: true, fine: true }, x: 0, y: 0, pw: 0, ph: 0 } });
-}
-/** The canvas hammock tied to the two trunks beside the harbour walk. */
-function hammock(k: Kit, x0: number, x1: number, z: number) {
-  const g = groundY((x0 + x1) / 2, z), L = x1 - x0, Y = g + 1.72, C = ["#29455d", "#617b90", "#f5ead7", "#b45c42", "#f5ead7", "#617b90", "#29455d"].map((c) => hex(c)), t0 = 0.17, t1 = 0.83, n = 22, CORD: RGB = hex("#eadfc4"), y = (t: number) => Y - 1.10 * 4 * t * (1 - t);
-  const P = (t: number, u: number): V3 => { const s = (t - t0) / (t1 - t0), w = 0.74 * (0.5 + 0.5 * Math.sin(Math.min(1, Math.max(0, s)) * Math.PI) ** 0.6); return [x0 + t * L, y(t) + 0.30 * u * u * (0.5 + 0.5 * Math.sin(Math.min(1, Math.max(0, s)) * Math.PI)), z + u * w * (0.88 + 0.12 * Math.abs(u))]; };
-  C.forEach((c, i) => { for (const flip of [false, true]) k.grid("cloth", Array.from({ length: n + 1 }, (_, j) => Array.from({ length: 4 }, (_, q): V3 => { const p = P(t0 + ((t1 - t0) * j) / n, -1 + (2 * (i + q / 3)) / C.length); return [p[0], p[1] - (flip ? 0.004 : 0), p[2]]; })), { tint: flip ? mul(c, 0.8) : c, lm: 7, flip: !flip }); });
-  for (const s of [-1, 1]) { k.tube("rope", Array.from({ length: n + 1 }, (_, j) => P(t0 + ((t1 - t0) * j) / n, s)), 0.009, 6, { tint: CORD, lm: 2 }); for (let j = 0; j < 40; j++) { const t = t0 + ((t1 - t0) * (j + 0.5)) / 40, p = P(t, s), w = (0.30 * (t1 - t0) * L) / 40, l = 0.13 + 0.03 * (j % 2); for (const f of [false, true]) k.grid("cloth", [[[p[0] - w, p[1], p[2]], [p[0] + w, p[1], p[2]]], [[p[0] - w * 0.7, p[1] - l, p[2] + s * 0.015], [p[0] + w * 0.7, p[1] - l, p[2] + s * 0.015]]], { tint: CORD, lm: 1.5, noCast: true, flip: f, gone: true }); threads(k, k.pieces[k.pieces.length - 1], p, w * 1.7, l, s, CORD, j); } }
-  for (const [t, e, tx] of [[t0, x0 + 0.34, x0], [t1, x1 - 0.34, x1]]) { const knot: V3 = [e, Y - 0.10, z]; k.tube("rope", [-1, -0.5, 0, 0.5, 1].map((u) => P(t, u)), 0.010, 6, { tint: CORD, lm: 2 }); for (let i = 0; i <= 16; i++) { const p = P(t, -1 + i / 8), m = mix(p, knot, 0.5); k.tube("rope", [p, [m[0], m[1] - 0.012, m[2] * 0.94 + z * 0.06], knot], 0.0035, 4, { tint: CORD, lm: 1 }); } k.tube("rope", [knot, [(e + tx) / 2, Y - 0.03, z], [tx + Math.sign(e - tx) * 0.17, Y + 0.02, z]], 0.014, 7, { tint: CORD, lm: 1.5 }); for (const d of [0, 0.032, 0.064]) k.tube("rope", Array.from({ length: 19 }, (_, i): V3 => { const a = (i / 18) * Math.PI * 2; return [tx + Math.cos(a) * 0.172, Y + d, z + Math.sin(a) * 0.172]; }), 0.013, 6, { tint: CORD, lm: 1.5 }); }
-}
 /** Everything on the sand. */
 export function buildBeach(k: Kit) {
   // The ground is already cut around the ways down to the sand. Keep all those edges.
@@ -172,9 +211,10 @@ export function buildBeach(k: Kit) {
       p.o.tint = [1,1,1];
     }
   }
+  dunes(k);
   harbourWalk(k);
   elMuelle(k); toursHut(k); laOla(k);
   ([[-90, -69], [-80, -69.2], [-64, -68.9], [-55, -69.1], [-6, -69], [3, -69.2], [31, -69], [42, -69.2], [52, -68.9], [76, -69], [90, -69.2], [100, -69]] as P2[]).forEach(([x, z], i) => shade(k, x, z, 40 + i));
   for (const [i, [x, z, r, c]] of ([[-85, -70.4, 0.1, "#e4694a"], [-58.4, -70.4, 0.3, "#a95650"], [-1.0, -70.6, -0.2, "#4c747d"], [36.5, -70.6, 0.15, "#efb040"], [82.5, -70.5, -0.25, "#2f78b8"]] as [number, number, number, string][]).entries()) towel(k, x, z, r, c, i + 3);
-  hammock(k, 9.5, 14.5, -67.2); nets(k); guard(k, 47, -68.9); lookout(k, 96.6, -67.88); castle(k, 6.1, -70.2);
+  nets(k); guard(k, 47, -68.9); lookout(k, 96.6, -67.88); castle(k, 6.1, -70.2);
 }

@@ -168,14 +168,15 @@ export function platformGlass(R:RoomSet){
     k.rect("pane",[x+.025,.41,a+.064],[0,0,L-.128],[0,2.86,0],{lm:.3,noCast:true});
   }
   // The fare and route cards are on the passenger side of the glass.
-  for(const [z,p] of [[-2.27,stops],[-1.32,transit]] as const) {
-    k.box("steel",x-.02,1.145,z,.06,.794,.818,paint);
-    k.rect("pic",[x-.052,1.16,z-.394],[0,0,.788],[0,.764,0],{pic:R.pic(.788,.764,p,575),lm:10,noCast:true});
+  for(const [z,p] of [[-2.27,transit],[-1.32,stops]] as const) {
+    k.box("steel",x-.02,1.662,z,.06,.766,.818,paint);
+    k.rect("pic",[x-.052,1.676,z-.394],[0,0,.788],[0,.738,0],{pic:R.pic(.788,.738,p,487),lm:10,noCast:true});
   }
 }
 
 export function boarding(R:RoomSet){
   const k=R.k;
+  k.rect("pic",[.947,2.01,3.376],[0,0,.874],[0,.19,0],{pic:R.pic(.874,.19,enamel("Next stop   ·   Riverside"),385),lm:6,noCast:true});
   // Column from the dash, hub and three spokes.
   const hub:[number,number,number]=[.45,1.4,4.44];
   k.tube("rubber",[[.45,1.245,4.415],hub],.033,10,{tint:inkRGB,lm:2});
@@ -189,13 +190,13 @@ export function boarding(R:RoomSet){
   k.box("lacquer",-.494,1.365,4.16,.028,.163,.162,{tint:C.iron,lm:4,bevel:.009});
   k.rect("pic",[-.509,1.373,4.087],[0,0,.146],[0,.145,0],{pic:R.pic(.146,.145,notice("Tap",["Card or","phone"]),1150),lm:5,noCast:true});
   k.rect("pic",[-.482,1.164,4.069],[0,0,.182],[0,.137,0],{pic:R.pic(.182,.137,notice("$2.50",["Exact","change"]),1080),lm:5,noCast:true});
-  k.tube("linen",[[-1.126,1.66,2.73],[-.65,1.634,2.73],[.925,1.66,2.73]],.006,6,{tint:C.brass,lm:2});
+  k.tube("linen",[[-1.126,1.66,2.726],[-.65,1.634,2.766],[.925,1.66,2.728]],.006,6,{tint:C.brass,lm:2});
   k.box("lacquer",-.66,1.512,3.44,.07,.159,.059,{tint:inkRGB,lm:4,bevel:.009});
   k.tube("lacquer",[[-.695,1.587,3.44],[-.714,1.587,3.44]],.031,12,{tint:hex("#db2c1d"),lm:3});
   soft(k,"lacquer",-.714,1.587,3.44,.015,.062,.062,{tint:hex("#ec241e"),lm:3,e:1,seg:10,rows:6});
-  k.tube("linen",[[-.65,1.634,2.73],[-.65,1.656,3.44]],.005,6,{tint:C.brass,lm:2});
-  k.box("steel",-1.27,2.43,-.69,.04,.325,1.51,{tint:C.iron,lm:6,bevel:.007});
-  k.rect("pic-lit",[-1.292,2.445,-1.43],[0,0,1.48],[0,.295,0],{pic:R.pic(1.48,.295,enamel("Downtown","","#141913"),445),tint:[.43,.41,.38],lm:.5,noCast:true});
+  k.tube("linen",[[-.65,1.634,2.766],[-.65,1.656,3.44]],.005,6,{tint:C.brass,lm:2});
+  k.box("steel",-1.27,2.43,-1.16,.04,.325,1.51,{tint:C.iron,lm:6,bevel:.007});
+  k.rect("pic-lit",[-1.292,2.445,-1.9],[0,0,1.48],[0,.295,0],{pic:R.pic(1.48,.295,enamel("Downtown","","#141913"),445),tint:[.43,.41,.38],lm:.5,noCast:true});
 }
 const inkRGB=hex("#1b2523");
 

@@ -19,18 +19,19 @@ export function gourd(k:Kit,x:number,y:number,z:number,radius:number,height:numb
   const n=radius>.117?20:14;
   const path=[[.25,.04],[.58,0],[.94,.195],[1,.54],[.87,.85],[.46,1],[.08,.91]];
   const rows=path.map(([r,h])=>Array.from({length:n+1},(_,i):V3=>{
-    const a=turn+tau*i/n, d=r*radius*(i%2?.895:1);
+    const a=turn+tau*i/n, d=r*radius*(i%2?.865:1)*(.984+.041*Math.sin(3*a+turn));
     return [x+Math.cos(a)*d,y+height*h,z-Math.sin(a)*d];
   }));
-  const shade=rows.flatMap((row,j)=>row.map((_,i)=>(i%2?.82:1.04)*(j<2?.62:j===6?.54:1)));
-  k.grid("trim",rows,{lm:2,tint:hex(color),shade});
+  const shade=rows.flatMap((row,j)=>row.map((_,i)=>(i%2?.73:1.12)*(j<2?.62:j===6?.54:1)));
+  k.grid("trim",rows,{lm:2,tint:hex(color),shade,fine:true});
   const h=y+height*.903;
-  k.tube("wood",[[x,h,z],[x+.009,h+radius*.28,z],[x+.031,h+radius*.44,z+.01]],t=>radius*(.137-.055*t),5,{tint:hex("#595026"),lm:1.5});
+  k.tube("wood",[[x,h,z],[x+.009,h+radius*.28,z],[x+.031,h+radius*.44,z+.01],[x+.032,h+radius*.45,z+.011]],
+    t=>t===1?0:radius*(.137-.087*t),5,{tint:hex("#595026"),lm:1.5,fine:true});
 }
 
 function ear(k:Kit,x:number,y:number,z:number,l:number,a:number,r:Rand) {
   k.at(x,y,z,a,()=>{
-    const c=hex(r()<.22?"#d39b39":"#edbb50");
+    const c=hex(r()<.22?"#bc782c":"#e7b958");
     k.lathe("trim",0,0,0,[[.025,0],[.031,l*.27],[.026,l*.79],[.018,l*.94],[0,l]],7,{tint:c,lm:1.5,fine:true});
     for(let i=0;i<3;i++) {
       const t=i*tau/3,h=(.68+r()*.66)*l;
@@ -39,8 +40,15 @@ function ear(k:Kit,x:number,y:number,z:number,l:number,a:number,r:Rand) {
         [p(.047,h*.86,-.012),p(.055,h*.86,.011)],[p(.071,h,-.005),p(.071,h,0)]],
         {lm:1.5,tint:hex(["#b1aa62","#dad099","#747838"][i]),fine:true,noCast:true});
     }
-    for(let i=0;i<8;i++) k.lathe("trim",0,l*(.385+i*.062),0,[[.031-i*.0005,0],[.031-i*.0005,.002]],6,
-      {tint:mul(c,.54),pc:true,fine:true,lm:.5,noCast:true});
+    // Only the exposed side of the cob needs the lines between rows of kernels.
+    for(let i=0;i<6;i++) {
+      const t=.397+i*.067, radius=.031-(t-.27)*.005/.52;
+      const row=(v:number)=>Array.from({length:4},(_,j):V3=>{
+        const angle=(j-1.5)*tau/7+Math.PI*.857;
+        return [radius*Math.cos(angle),v,-radius*Math.sin(angle)];
+      });
+      k.grid("trim",[row(l*t),row(l*t+.002)],{tint:mul(c,.49),pc:true,fine:true,lm:.5,noCast:true});
+    }
   });
 }
 
@@ -49,7 +57,7 @@ export function produce(k:Kit,sort:Produce,x:number,z:number,w:number,d:number,y
   const at=(v:number)=>y0+(y1-y0)*(.5-v/d), corn=sort==="corn", big=sort==="squash"||sort==="pumpkin";
   const tint=hex(big?"#56341d":corn?"#79682d":flesh[sort][0]);
   k.rect("wood",[x-w/2,y0,z+d/2],[w,0,0],[0,y1-y0,-d],{tint:mul(tint,.52),lm:2});
-  const spacing=big?(sort==="pumpkin"?.236:.189):corn?.101:.091*far;
+  const spacing=big?(sort==="pumpkin"?.236:.189):corn?.113:.094*far;
   const nx=Math.max(1,Math.floor(w/spacing)),nz=Math.max(1,Math.floor(d/(big||corn?spacing:.87*spacing)));
   for(let j=0;j<nz;j++) {
     const n=nx-(!big&&!corn&&j%2&&nx>1?1:0);
@@ -63,12 +71,13 @@ export function produce(k:Kit,sort:Produce,x:number,z:number,w:number,d:number,y
       } else if(corn) {
         ear(k,X,y,Z,.217+r()*.108,a,r);
       } else {
-        const R=size*(.491+.047*r()), h=R*(sort==="pear"?2.42:sort==="tomato"?1.57:1.84);
+        const R=size*(.449+.066*r()), h=R*(sort==="pear"?2.42:sort==="tomato"?1.57:1.84);
         const cols=flesh[sort], color=hex(cols[Math.floor(r()*cols.length)]);
-        const mound=1-.58*(u*u/(w*w)+v*v/(d*d))*2;
-        const t=h*(.84+.21*r()+.16*mound), b=y+t;
+        const mound=Math.max(0,1-3.1*(u*u/(w*w)+v*v/(d*d)));
+        const t=h*(.96+.184*r()+.236*mound), b=y+t;
         k.lathe("gloss",X,y,Z,[[R*.61,0],[R,t*.43],[R*(sort==="pear"?.43:.83),t*.85],[R*.37,t],[0,t*.918]],
-          far>1.3?5:7,{tint:mul(color,.76+r()*.36),lm:1.3,fine:true,noCast:true});
+          far>1.3?5:6,{tint:mul(color,.75+r()*.44),lm:1.3,fine:true,noCast:true,
+            shade:[.48,.91,1.08,.96,.53].flatMap(q=>Array(far>1.3?6:7).fill(q))});
         if(r()<.53 && far<1.3) k.tube("wood",[[X,b-.006,Z],[X+Math.cos(a)*.009,b+.013,Z+Math.sin(a)*.008]],.0033,3,
           {lm:.6,tint:hex("#514021"),pc:true,fine:true,noCast:true});
       }

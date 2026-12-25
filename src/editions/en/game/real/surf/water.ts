@@ -129,7 +129,7 @@ const FRAG = (pc: boolean) => `
     vec3 behind = mix(vec3(0.), (vec3(.50, .66, .74) + uSunC * .34 * gs) * mix(.45, 1., ao), thin); inner += behind * exp(-${A.extinction} * look) * .62;
     /* the bottom, with the sun's net of light on it */
     float a1 = texture2D(tFoam, vW.xz * .23 + uT * .013).r, a2 = texture2D(tFoam, vW.zx * .19 - uT * .017 + .4).r; float net = pow(clamp(1. - abs(a1 - a2) * 2.6, 0., 1.), 5.) * smoothstep(.08, .5, deep) * exp(-deep * .7) * (1. - roofed);
-    float floorK = 1. - smoothstep(5., 8.5, off); vec3 sandC = ${A.sand} * (uSunC * .5 * (.85 + net * .95) + skyA) * .3183 * 1.1; inner += (1. - thin) * sandC * Tr * (1. - .0 * floorK) * smoothstep(8., 1., deep) ;
+    float floorK = 1. - smoothstep(5., 8.5, off); vec3 sandC = ${A.sand} * (uSunC * .5 * (.85 + net * .43) + skyA) * .3183 * 1.1; inner += (1. - thin) * sandC * Tr * (1. - .0 * floorK) * smoothstep(8., 1., deep) ;
     /* bubbles under the foam make it milky */
     float milk = clamp(left.y * 1.1 + wht * .6, 0., 1.); inner = mix(inner, ${A.bubbles} * E * 1.25, milk * .55 * (1. - thin * .3));
     /* on it: the sky, the beach, the sun */

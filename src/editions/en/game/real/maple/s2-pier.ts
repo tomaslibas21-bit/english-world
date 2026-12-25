@@ -72,7 +72,10 @@ export function pierHouse(k:Kit){
     const line=bays[side];
     k.box("trim",w/2,head,-.151,w-.04,height-head,.25,{tint:white,lm:5,skip:"t"});
     for(const [i,t] of line.entries()){
-      if(i<line.length-1) {
+      if(i<line.length-1){
+        k.box("trim",t,0,-.15,.24,head,.24,{tint:white,lm:5,skip:"bt"});
+        k.box("trim",t,.012,-.15,.271,.293,.277,{tint:white,lm:3});
+        k.box("trim",t,3.037,-.15,.299,.143,.302,{tint:white,lm:3,skip:"t"});
         const a=t+.12, b=line[i+1]-.12, l=b-a, m=(a+b)/2;
         const entry=side===0 && i===2, kitchen=(side===1 && i===2)||(side===2 && !i);
         if(kitchen){
@@ -83,16 +86,11 @@ export function pierHouse(k:Kit){
           k.box("clapboard",m,.006,-.15,l,.839,.199,{tint:grey,lm:6,skip:"bt"});
           k.box("trim",m,.845,-.15,l,.091,.322,{tint:white,lm:5,bevel:.01,skip:""});
           k.box("trim",m,.012,-.15,l,.11,.235,{tint:blue,lm:3,skip:"b"});
-          const low=side?.936:2.659;
+          const low=side ? .936 : 2.659;
           k.rect("pane",[a,low,-.162],[l,0,0],[0,head-low,0],{lm:2,noCast:true});
           for(let j=1;j<6;j++) k.box("trim",a+j*l/6,low,-.162,j%2?.036:.085,head-low,.097,{tint:white,lm:3,skip:"bt"});
           for(const y of side?[1.49,2.06,2.606]:[2.606]) k.box("trim",m,y,-.162,l,y===2.606?.084:.034,.118,{tint:white,lm:3,skip:""});
         }
-      }
-      if(i<line.length-1){
-        k.box("trim",t,0,-.15,.24,head,.24,{tint:white,lm:5,skip:"bt"});
-        k.box("trim",t,.012,-.15,.271,.293,.277,{tint:white,lm:3});
-        k.box("trim",t,3.037,-.15,.299,.143,.302,{tint:white,lm:3,skip:"t"});
       }
       if(!side) for(const s of [-1,1]){
         if((s<0&&!i)||(s>0&&i===line.length-1)) continue;
@@ -133,7 +131,6 @@ export function pierGear(k:Kit){
     k.at(.027,.411,0,.044,()=>pot(k,0,0,0));
     coil(k,-.91,0,.01);
   });
-  coil(k,-20.218,.32,-76.166);
 }
 
 export function pendant(k:Kit,x:number,y:number,z:number,top:number,s=1){

@@ -1,88 +1,164 @@
-// The town's murals, painted when the place loads: a hummingbird among hibiscus on the car rental's wall by the taxi
-// stand, a reef on the estética's wall by the square, a jaguar crowned with flowers under the moon on the back of the
-// museum, seen from the promenade. Own designs, in the flat colours of Mexican street painting.
+// The old mill advertisement on Wharf Street and two old wall paintings by the lanes.
 import { rng } from "@/game/real/kit";
 
 type X = CanvasRenderingContext2D;
 export interface Mural { w: number; h: number; px: number; paint: (x: X, w: number, h: number) => void }
-const TAU = Math.PI * 2;
-/** A hibiscus: five petals, its long stamen. */
-function hibiscus(x: X, cx: number, cy: number, r: number, c: string, d: string, turn: number) {
-  x.save(); x.translate(cx, cy); x.rotate(turn); for (let i = 0; i < 5; i++) { x.save(); x.rotate((i / 5) * TAU); const g = x.createRadialGradient(0, 0, r * 0.08, 0, -r * 0.5, r * 0.9); g.addColorStop(0, d); g.addColorStop(0.35, c); g.addColorStop(1, c); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-r * 0.75, -r * 0.35, -r * 0.62, -r * 1.05, -r * 0.08, -r * 0.98); x.bezierCurveTo(r * 0.1, -r * 1.1, r * 0.75, -r * 0.8, 0, 0); x.fill(); x.strokeStyle = d; x.lineWidth = r * 0.025; for (const q of [-0.22, 0, 0.22]) { x.beginPath(); x.moveTo(0, -r * 0.12); x.quadraticCurveTo(q * r * 0.8, -r * 0.5, q * r * 1.3, -r * 0.82); x.stroke(); } x.restore(); }
-  x.strokeStyle = "#ffe08a"; x.lineWidth = r * 0.07; x.lineCap = "round"; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(r * 0.3, -r * 0.25, r * 0.5, -r * 0.72); x.stroke(); x.fillStyle = "#f6b21b"; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(r * (0.42 + (i % 3) * 0.06), -r * (0.55 + i * 0.045), r * 0.045, 0, TAU); x.fill(); } x.restore();
+const navy="#324346",cream="#ffefc9",wheat="#f2ca81",ochre="#c68752",tau=2*Math.PI;
+
+function lettering(x:X,text:string,a:number,b:number,width:number,h:number,color:string) {
+  x.save();
+  x.translate(a,b);
+  x.font="900 112px Georgia, serif";
+  x.scale(width/x.measureText(text).width,h/78);
+  x.textAlign="center";
+  x.fillStyle=color;
+  x.fillText(text,0,0);
+  x.restore();
 }
-function leafy(x: X, cx: number, cy: number, l: number, a: number, c: string, v: string) { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = c; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(l * 0.25, -l * 0.32, l * 0.75, -l * 0.26, l, 0); x.bezierCurveTo(l * 0.75, l * 0.26, l * 0.25, l * 0.32, 0, 0); x.fill(); x.strokeStyle = v; x.lineWidth = l * 0.02; x.beginPath(); x.moveTo(0, 0); x.lineTo(l * 0.94, 0); for (let i = 1; i < 6; i++) for (const s of [-1, 1]) { x.moveTo(l * 0.14 * i, 0); x.lineTo(l * (0.14 * i + 0.13), s * l * 0.15 * Math.sin((i / 6) * Math.PI)); } x.stroke(); x.restore(); }
-/** Rows of feathers fanning out from a point. */
-function fan(x: X, cx: number, cy: number, a0: number, a1: number, r0: number, r1: number, n: number, cols: string[], edge: string) { for (let k = cols.length - 1; k >= 0; k--) { const R = r0 + ((r1 - r0) * (k + 1)) / cols.length; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = a0 + (a1 - a0) * t, l = R * (0.72 + 0.28 * Math.sin(t * Math.PI * 0.8 + 0.5)), w = (R * Math.abs(a1 - a0)) / n * 0.72; x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = cols[k]; x.strokeStyle = edge; x.lineWidth = r1 * 0.008; x.beginPath(); x.moveTo(r0 * 0.2, 0); x.quadraticCurveTo(l * 0.6, -w, l, -w * 0.15); x.quadraticCurveTo(l * 1.02, w * 0.5, l * 0.9, w * 0.55); x.quadraticCurveTo(l * 0.5, w * 0.8, r0 * 0.2, 0); x.fill(); x.stroke(); x.restore(); } } }
-function hummingbird(x: X, cx: number, cy: number, s: number) {
-  x.save(); x.translate(cx, cy); x.scale(s, s); const ink = "#0e2f3a";
-  // (it hovers, its beak to the right: tail, far wing, body, near wing)
-  fan(x, -0.62, 0.62, 1.75, 2.75, 0.3, 1.25, 7, ["#12806f", "#0f4f6b", "#7b2d8b"], ink); fan(x, -0.05, -0.28, -2.55, -1.5, 0.25, 1.75, 10, ["#f6a800", "#f0529e", "#1f6fd1", "#0f4f6b"], ink);
-  const g = x.createLinearGradient(-0.7, 0.7, 0.6, -0.7); g.addColorStop(0, "#0f8f7f"); g.addColorStop(0.55, "#23b99a"); g.addColorStop(1, "#7fdc6a"); x.fillStyle = g; x.strokeStyle = ink; x.lineWidth = 0.022; x.beginPath(); x.moveTo(-0.85, 0.82); x.bezierCurveTo(-0.7, 0.2, -0.35, -0.3, 0.16, -0.52); x.bezierCurveTo(0.24, -0.86, 0.72, -0.92, 0.86, -0.6); x.bezierCurveTo(0.9, -0.44, 0.78, -0.3, 0.66, -0.24); x.bezierCurveTo(0.6, 0.3, 0.1, 0.72, -0.85, 0.82); x.fill(); x.stroke();
-  x.fillStyle = "#fdf3dc"; x.beginPath(); x.moveTo(-0.6, 0.73); x.bezierCurveTo(-0.1, 0.5, 0.32, 0.2, 0.42, -0.16); x.bezierCurveTo(0.64, 0.2, 0.1, 0.68, -0.6, 0.73); x.fill();
-  x.fillStyle = "#e4007c"; x.beginPath(); x.moveTo(0.3, -0.36); x.bezierCurveTo(0.45, -0.3, 0.7, -0.34, 0.83, -0.46); x.bezierCurveTo(0.86, -0.2, 0.62, 0.14, 0.38, 0.1); x.bezierCurveTo(0.28, -0.02, 0.24, -0.2, 0.3, -0.36); x.fill(); x.fillStyle = "#ff8a3d"; for (let j = 0; j < 4; j++) for (let i = 0; i < 5 - j; i++) { x.beginPath(); x.arc(0.4 + i * 0.09 - j * 0.0, -0.24 + j * 0.085 + i * -0.02, 0.026, 0, TAU); x.fill(); }
-  x.strokeStyle = ink; x.lineWidth = 0.05; x.lineCap = "round"; x.beginPath(); x.moveTo(0.84, -0.58); x.quadraticCurveTo(1.3, -0.66, 1.72, -0.5); x.stroke(); x.fillStyle = "#fff"; x.beginPath(); x.arc(0.62, -0.62, 0.085, 0, TAU); x.fill(); x.fillStyle = "#10181c"; x.beginPath(); x.arc(0.635, -0.615, 0.06, 0, TAU); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(0.655, -0.64, 0.02, 0, TAU); x.fill();
-  x.fillStyle = "#f6d84a"; for (let i = 0; i < 9; i++) { const t = i / 8; x.beginPath(); x.arc(-0.62 + t * 0.7, 0.42 - t * 0.72 - Math.sin(t * 3) * 0.05, 0.03 - t * 0.008, 0, TAU); x.fill(); } fan(x, -0.02, -0.18, -3.05, -2.2, 0.25, 1.95, 11, ["#ffd166", "#ff7f50", "#e4007c", "#7b2d8b", "#1f6fd1"], ink); x.restore();
+
+function rose(x:X,a:number,b:number,r:number) {
+  x.save(); x.translate(a,b); x.scale(r,r);
+  for(const d of [.68,.87,.94]) {
+    x.strokeStyle=d===.87?ochre:cream;
+    x.lineWidth=d===.87?.082:.024;
+    x.beginPath(); x.arc(0,0,d,0,tau); x.stroke();
+  }
+  for(let i=0;i<32;i++) {
+    x.rotate(tau/32);
+    x.fillStyle=navy;
+    x.fillRect(-.013,.813,.026,.103);
+    if(i%2) continue;
+    const d=i%4?.655:i%8?.825:1.034,t=.113*d;
+    for(const s of [-1,1]) {
+      x.fillStyle=s>0?cream:navy;
+      x.beginPath(); x.moveTo(0,0); x.lineTo(t*s,.282); x.lineTo(0,d); x.fill();
+    }
+  }
+  x.fillStyle=ochre; x.beginPath(); x.arc(0,0,.097,0,tau); x.fill();
+  lettering(x,"N",0,-1.082,.159,.164,cream);
+  x.restore();
 }
-/** A big split leaf (monstera). */
-function split(x: X, cx: number, cy: number, l: number, a: number, c: string, v: string) { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = c; for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const t = i / 6, w = l * 0.52 * Math.sin(0.5 + t * 2.3); x.beginPath(); x.moveTo(l * (0.04 + t * 0.9), 0); x.quadraticCurveTo(l * (0.10 + t * 0.95), s * w * 0.6, l * (0.16 + t * 0.95), s * w); x.quadraticCurveTo(l * (0.26 + t * 0.9), s * w * 0.86, l * (0.24 + t * 0.86), s * w * 0.35); x.lineTo(l * (0.22 + t * 0.84), 0); x.fill(); } x.beginPath(); x.ellipse(l * 0.5, 0, l * 0.5, l * 0.13, 0, 0, TAU); x.fill(); x.strokeStyle = v; x.lineWidth = l * 0.022; x.beginPath(); x.moveTo(-l * 0.1, 0); x.lineTo(l * 0.97, 0); x.stroke(); x.restore(); }
-/** The jaguar's face, two units wide. */
-function jaguar(x: X, cx: number, cy: number, s: number) {
-  x.save(); x.translate(cx, cy); x.scale(s, s); const ink = "#1c120e", gold = "#f0a032", pale = "#fff0cf"; x.lineJoin = x.lineCap = "round"; x.strokeStyle = ink;
-  for (const k of [-1, 1]) { x.save(); x.scale(k, 1); x.fillStyle = gold; x.lineWidth = 0.045; x.beginPath(); x.arc(0.74, -0.72, 0.31, 0, TAU); x.fill(); x.stroke(); x.fillStyle = ink; x.beginPath(); x.arc(0.76, -0.72, 0.2, 0, TAU); x.fill(); x.fillStyle = "#e4688a"; x.beginPath(); x.arc(0.74, -0.68, 0.12, 0, TAU); x.fill(); x.restore(); }
-  const g = x.createLinearGradient(0, -1, 0, 1); g.addColorStop(0, "#d9782a"); g.addColorStop(0.45, gold); g.addColorStop(1, "#ffd08a"); x.fillStyle = g; x.lineWidth = 0.05; x.beginPath(); x.moveTo(0, -0.98); x.bezierCurveTo(0.62, -1.0, 0.98, -0.5, 1.0, 0.0); x.bezierCurveTo(1.04, 0.42, 0.72, 0.86, 0.32, 1.0); x.quadraticCurveTo(0, 1.1, -0.32, 1.0); x.bezierCurveTo(-0.72, 0.86, -1.04, 0.42, -1.0, 0.0); x.bezierCurveTo(-0.98, -0.5, -0.62, -1.0, 0, -0.98); x.fill(); x.stroke();
-  for (const k of [-1, 1]) { x.save(); x.scale(k, 1);
-    x.fillStyle = pale; x.beginPath(); x.ellipse(0.42, -0.34, 0.24, 0.1, -0.25, 0, TAU); x.fill(); x.beginPath(); x.ellipse(0.27, 0.46, 0.37, 0.3, 0.1, 0, TAU); x.fill(); x.beginPath(); x.ellipse(0.2, 0.82, 0.24, 0.16, 0, 0, TAU); x.fill();
-    // eyes, lined like a mask
-    x.fillStyle = ink; x.beginPath(); x.moveTo(0.14, 0.09); x.quadraticCurveTo(0.3, -0.26, 0.76, -0.24); x.quadraticCurveTo(0.68, 0.04, 0.36, 0.08); x.quadraticCurveTo(0.24, 0.12, 0.16, 0.34); x.fill(); x.fillStyle = "#d8ea52"; x.beginPath(); x.moveTo(0.24, 0.02); x.quadraticCurveTo(0.38, -0.2, 0.64, -0.18); x.quadraticCurveTo(0.56, 0.02, 0.24, 0.02); x.fill(); x.fillStyle = "#3f9a5a"; x.beginPath(); x.arc(0.44, -0.08, 0.085, 0, TAU); x.fill(); x.fillStyle = ink; x.beginPath(); x.ellipse(0.44, -0.08, 0.03, 0.08, 0, 0, TAU); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(0.475, -0.115, 0.022, 0, TAU); x.fill();
-    // rosettes, smaller towards the middle
-    for (const [a, b, r, q] of [[0.2, -0.62, 0.1, 0], [0.46, -0.62, 0.11, 0.8], [0.72, -0.4, 0.1, 1.6], [0.86, -0.08, 0.1, 2.2], [0.84, 0.22, 0.1, 2.8], [0.7, 0.5, 0.09, 3.4], [0.08, -0.82, 0.07, 0.3], [0.34, -0.84, 0.08, 0.6], [0.62, 0.2, 0.06, 1.1], [0.08, -0.42, 0.05, 0], [0.56, 0.78, 0.07, 2]]) { x.lineWidth = r * 0.52; x.strokeStyle = ink; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(a, b, r, q + i * 2.1, q + i * 2.1 + 1.45); x.stroke(); } if (r > 0.085) { x.fillStyle = "#b5601c"; x.beginPath(); x.arc(a, b, r * 0.55, 0, TAU); x.fill(); } }
-    x.fillStyle = ink; for (const [a, b] of [[0.2, 0.42], [0.34, 0.38], [0.48, 0.44], [0.26, 0.54], [0.42, 0.56]]) { x.beginPath(); x.arc(a, b, 0.022, 0, TAU); x.fill(); } x.strokeStyle = "#fff6e0"; x.lineWidth = 0.014; for (const [b, e] of [[0.4, 0.2], [0.48, 0.42], [0.56, 0.66]]) { x.beginPath(); x.moveTo(0.36, b); x.quadraticCurveTo(0.9, b - 0.02, 1.42, e); x.stroke(); }
-    x.strokeStyle = ink; x.lineWidth = 0.035; x.beginPath(); x.moveTo(0, 0.42); x.lineTo(0, 0.56); x.quadraticCurveTo(0.14, 0.72, 0.36, 0.62); x.stroke(); x.restore(); }
-  x.fillStyle = "#d6476a"; x.lineWidth = 0.035; x.beginPath(); x.moveTo(-0.2, 0.2); x.quadraticCurveTo(0, 0.13, 0.2, 0.2); x.quadraticCurveTo(0.14, 0.38, 0, 0.43); x.quadraticCurveTo(-0.14, 0.38, -0.2, 0.2); x.fill(); x.stroke(); x.restore();
+
+// Gaff sails, two jibs, shrouds, the bowsprit and a stripe above the waterline.
+function schooner(x:X,a:number,b:number,scale:number) {
+  x.save(); x.translate(a,b); x.scale(scale,scale);
+  const stroke=(color:string,d:number,points:number[][])=>{
+    x.strokeStyle=color; x.lineWidth=d; x.beginPath();
+    for(const [u,v] of points) x.lineTo(u,v);
+    x.stroke();
+  };
+  const sail=(foot:number,head:number,u:number,v:number,length:number)=>{
+    x.fillStyle=cream; x.strokeStyle=wheat; x.lineWidth=.014;
+    x.beginPath(); x.moveTo(foot,-.49); x.lineTo(foot,head); x.lineTo(u,v);
+    x.quadraticCurveTo(foot-length*.73,-1,foot-length,-.476);
+    x.quadraticCurveTo(foot-.5*length,-.573,foot,-.49);
+    x.fill(); x.stroke();
+    stroke(navy,.023,[[foot-length-.05,-.469],[foot,-.469]]);
+    stroke(navy,.022,[[u-.021,v-.025],[foot,head]]);
+    for(let i=1;i<5;i++) {
+      const t=i*.18;
+      stroke("#dcbb86",.008,[[foot-length*t,-.521],[foot+t*(u-foot),head+(v-head)*t]]);
+    }
+  };
+  x.fillStyle=navy;
+  x.beginPath(); x.moveTo(-1.85,-.246); x.quadraticCurveTo(-.1,-.101,1.77,-.32);
+  x.lineTo(1.58,-.043); x.quadraticCurveTo(.83,.13,-1.47,-.027); x.fill();
+  stroke(wheat,.03,[[-1.733,-.166],[-.42,-.093],[.55,-.109],[1.661,-.22]]);
+  stroke(navy,.038,[[1.31,-.207],[2.12,-.414]]);
+  stroke(navy,.013,[[-1.68,-.197],[-.389,-2.262],[.622,-2.05],[2.104,-.41]]);
+  for(const [u,v] of [[-.389,-2.262],[.622,-2.05]]) {
+    x.fillStyle=navy; x.fillRect(u-.019,v,.038,-v-.141);
+    for(const d of [-.24,-.17,.102]) stroke(navy,.011,[[u+d,-.16],[u,v+.108]]);
+  }
+  sail(-.429,-1.883,-1.24,-2.14,1.322);
+  sail(.584,-1.634,-.063,-1.937,.912);
+  for(const [u,v,out] of [[.692,-1.891,1.302],[.744,-1.842,1.951]]) {
+    x.fillStyle=cream; x.beginPath(); x.moveTo(u,v); x.lineTo(out,-.45);
+    x.lineTo(out===1.302?.692:1.381,-.511); x.closePath(); x.fill();
+  }
+  x.fillStyle=ochre; x.fillRect(-1.198,-.325,.619,.13);
+  x.fillStyle=cream; x.fillRect(-1.25,-.345,.718,.044);
+  const r=rng(509);
+  for(let i=0;i<62;i++) {
+    x.fillStyle=[cream,navy,wheat][i%3];
+    x.fillRect(3.76*(r()-.53),.025+r()*.238,.094+.276*r(),.011+r()*.026);
+  }
+  x.restore();
 }
-/** A motmot (the pájaro toh of the cenotes), its tail ending in two rackets; it looks to the right. */
-function toh(x: X, cx: number, cy: number, s: number, f: number) { x.save(); x.translate(cx, cy); x.scale(s * f, s); const ink = "#10242c"; x.lineCap = x.lineJoin = "round"; x.strokeStyle = ink; for (const [a, b] of [[-0.18, 0], [0.02, 0.06]]) { x.lineWidth = 0.05; x.beginPath(); x.moveTo(-0.35, 0.5); x.quadraticCurveTo(-0.62 + a, 1.3, -0.72 + a * 2, 2.05 + b); x.stroke(); x.fillStyle = "#1fb0c4"; x.lineWidth = 0.03; x.beginPath(); x.ellipse(-0.74 + a * 2, 2.24 + b, 0.13, 0.24, 0.12, 0, TAU); x.fill(); x.stroke(); }
-  x.fillStyle = "#2f9a6a"; x.lineWidth = 0.035; x.beginPath(); x.moveTo(-0.5, 0.72); x.bezierCurveTo(-0.62, 0.0, -0.2, -0.5, 0.18, -0.62); x.bezierCurveTo(0.3, -0.98, 0.78, -0.96, 0.86, -0.62); x.bezierCurveTo(0.86, -0.3, 0.6, 0.62, -0.5, 0.72); x.fill(); x.stroke(); x.fillStyle = "#f0903a"; x.beginPath(); x.moveTo(-0.2, 0.62); x.bezierCurveTo(0.3, 0.4, 0.6, 0.0, 0.7, -0.4); x.bezierCurveTo(0.82, 0.0, 0.5, 0.62, -0.2, 0.62); x.fill(); x.fillStyle = "#1f7fc4"; x.beginPath(); x.moveTo(-0.52, 0.78); x.bezierCurveTo(-0.5, 0.1, -0.1, -0.3, 0.2, -0.24); x.bezierCurveTo(0.24, 0.1, -0.1, 0.6, -0.52, 0.78); x.fill(); x.stroke(); x.fillStyle = "#35d0dc"; x.beginPath(); x.moveTo(0.24, -0.72); x.quadraticCurveTo(0.5, -1.02, 0.8, -0.76); x.quadraticCurveTo(0.5, -0.8, 0.24, -0.72); x.fill(); x.fillStyle = ink; x.beginPath(); x.moveTo(0.36, -0.66); x.quadraticCurveTo(0.62, -0.78, 0.84, -0.62); x.quadraticCurveTo(0.6, -0.5, 0.36, -0.66); x.fill(); x.beginPath(); x.moveTo(0.82, -0.7); x.quadraticCurveTo(1.12, -0.7, 1.3, -0.5); x.quadraticCurveTo(1.05, -0.5, 0.82, -0.52); x.fill(); x.fillStyle = "#d8231f"; x.beginPath(); x.arc(0.62, -0.65, 0.055, 0, TAU); x.fill(); x.restore(); }
-/** The reef's fish, each kind with its own shape and paint; `s` its length (m), `f` 1 looks to the right. */
-function reefFish(x: X, w: number, h: number) {
-  const ink = "#12303c", at = (u: number, v: number, s: number, f: number, tilt: number, fn: () => void) => { x.save(); x.translate(w * u, h * v); x.rotate(tilt); x.scale(s * f, s); x.lineCap = x.lineJoin = "round"; x.strokeStyle = ink; x.lineWidth = 0.022; fn(); x.restore(); };
-  const eye = (a: number, b: number, r = 0.045, c = "#fff6dc") => { x.fillStyle = c; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); x.fillStyle = "#101820"; x.beginPath(); x.arc(a + r * 0.15, b, r * 0.58, 0, TAU); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(a + r * 0.35, b - r * 0.3, r * 0.18, 0, TAU); x.fill(); };
-  const body = (c: string | CanvasGradient, p: number[]) => { x.fillStyle = c; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 6) x.bezierCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]); x.closePath(); x.fill(); x.stroke(); };
-  // an angelfish: tall, long fins that trail behind
-  const angel = () => { body("#1f4f8a", [0.02, -0.24, -0.2, -0.62, -0.42, -0.7, -0.62, -0.66, -0.4, -0.52, -0.3, -0.34, -0.26, -0.16]); body("#1f4f8a", [0.02, 0.24, -0.2, 0.62, -0.42, 0.7, -0.62, 0.66, -0.4, 0.52, -0.3, 0.34, -0.26, 0.16]); body("#ffd23d", [-0.3, 0, -0.4, -0.16, -0.46, -0.2, -0.56, -0.22, -0.5, -0.06, -0.5, 0.06, -0.56, 0.22, -0.46, 0.2, -0.4, 0.16, -0.3, 0]); const g = x.createLinearGradient(-0.3, 0, 0.45, 0); g.addColorStop(0, "#2f7fc0"); g.addColorStop(0.6, "#54b8c9"); g.addColorStop(1, "#ffd23d"); body(g, [0.46, 0.04, 0.3, -0.3, 0.02, -0.4, -0.3, -0.05, -0.32, 0.0, -0.32, 0.02, -0.3, 0.06, 0.02, 0.42, 0.3, 0.34, 0.46, 0.04]); x.strokeStyle = "#ffe48a"; for (const q of [-0.18, -0.07, 0.04, 0.15]) { x.lineWidth = 0.028; x.beginPath(); x.moveTo(q, -0.2 + Math.abs(q) * 0.3); x.quadraticCurveTo(q + 0.07, 0, q, 0.22 - Math.abs(q) * 0.3); x.stroke(); } eye(0.29, -0.03); };
-  // a butterflyfish: a disc with a mask over its eye and a snout
-  const butter = () => { body("#f6b21b", [-0.3, 0, -0.42, -0.12, -0.44, -0.16, -0.5, -0.17, -0.46, 0, -0.46, 0, -0.5, 0.17, -0.44, 0.16, -0.42, 0.12, -0.3, 0]); body("#ffe04a", [0.5, 0.05, 0.36, -0.02, 0.3, -0.34, 0.02, -0.36, -0.22, -0.36, -0.34, -0.18, -0.32, 0, -0.34, 0.2, -0.2, 0.38, 0.02, 0.37, 0.3, 0.35, 0.36, 0.1, 0.5, 0.05]); x.strokeStyle = "#e07b1f"; x.lineWidth = 0.02; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(-0.24 + i * 0.07, -0.26 - (i % 5) * 0.012); x.lineTo(-0.1 + i * 0.05, 0.0); x.lineTo(-0.24 + i * 0.07, 0.27); x.stroke(); } x.fillStyle = "#1c1f20"; x.beginPath(); x.moveTo(0.2, -0.29); x.quadraticCurveTo(0.32, 0, 0.17, 0.31); x.lineTo(0.27, 0.27); x.quadraticCurveTo(0.4, 0, 0.29, -0.23); x.fill(); eye(0.29, -0.05, 0.036); };
-  // a parrotfish: long, a beak, scales in two colours
-  const parrot = () => { body("#e4527f", [-0.42, 0, -0.52, -0.1, -0.56, -0.2, -0.66, -0.2, -0.6, -0.04, -0.6, 0.06, -0.66, 0.2, -0.56, 0.2, -0.52, 0.1, -0.42, 0]); body("#2f9ad0", [0.1, -0.16, -0.1, -0.3, -0.3, -0.26, -0.4, -0.1, -0.2, -0.06, 0, -0.08, 0.1, -0.16]); const g = x.createLinearGradient(0, -0.2, 0, 0.2); g.addColorStop(0, "#1fa39a"); g.addColorStop(0.55, "#6fd0a0"); g.addColorStop(1, "#ffb28a"); body(g, [0.52, 0.02, 0.44, -0.16, 0.2, -0.24, -0.44, -0.05, -0.46, 0.0, -0.46, 0.03, -0.44, 0.07, 0.1, 0.25, 0.42, 0.2, 0.52, 0.02]); x.strokeStyle = "rgba(18,70,80,.5)"; x.lineWidth = 0.013; for (let a = 0; a < 7; a++) for (let b = -1; b < 2; b++) { x.beginPath(); x.arc(-0.3 + a * 0.085 + (b & 1) * 0.04, b * 0.07 + 0.01, 0.045, -1.1, 1.1); x.stroke(); } x.fillStyle = "#fff1da"; x.beginPath(); x.moveTo(0.53, 0.0); x.lineTo(0.46, -0.05); x.lineTo(0.45, 0.07); x.fill(); x.strokeStyle = "#e4527f"; x.lineWidth = 0.025; x.beginPath(); x.moveTo(0.42, 0.06); x.quadraticCurveTo(0.3, 0.1, 0.24, 0.02); x.stroke(); eye(0.33, -0.05, 0.034, "#ffd166"); };
-  // a small striped one that swims in company
-  const pinto = (c: string) => { body(c, [-0.32, 0, -0.42, -0.1, -0.46, -0.18, -0.56, -0.18, -0.48, 0, -0.48, 0, -0.56, 0.18, -0.46, 0.18, -0.42, 0.1, -0.32, 0]); body(c, [0.44, 0.03, 0.34, -0.2, 0.1, -0.28, -0.34, -0.05, -0.36, 0, -0.36, 0.02, -0.34, 0.06, 0.08, 0.28, 0.32, 0.22, 0.44, 0.03]); x.fillStyle = ink; for (const [a, t] of [[-0.24, 0.1], [-0.11, 0.17], [0.03, 0.2], [0.17, 0.18]]) { x.beginPath(); x.ellipse(a, 0, 0.026, t, 0.08, 0, TAU); x.fill(); } eye(0.31, -0.03, 0.04); };
-  // a grouper: heavy, spotted, its mouth open a little
-  const mero = () => { body("#8a3a2a", [-0.4, 0, -0.5, -0.14, -0.56, -0.2, -0.64, -0.17, -0.62, -0.02, -0.62, 0.04, -0.64, 0.19, -0.55, 0.2, -0.5, 0.14, -0.4, 0]); body("#a34a32", [0.18, -0.2, 0.0, -0.38, -0.26, -0.34, -0.38, -0.12, -0.2, -0.1, 0, -0.12, 0.18, -0.2]); const g = x.createLinearGradient(0, -0.25, 0, 0.28); g.addColorStop(0, "#c4573a"); g.addColorStop(1, "#ffc08a"); body(g, [0.5, -0.02, 0.4, -0.2, 0.14, -0.3, -0.42, -0.07, -0.44, 0.0, -0.44, 0.03, -0.42, 0.09, 0.05, 0.33, 0.36, 0.26, 0.46, 0.08, 0.4, 0.06, 0.42, 0.02, 0.5, -0.02]); x.fillStyle = "#7a2f22"; for (let i = 0; i < 22; i++) { x.beginPath(); x.arc(-0.32 + ((i * 0.137) % 0.62), -0.13 + ((i * 0.083) % 0.29), 0.014 + (i % 3) * 0.006, 0, TAU); x.fill(); } body("#a34a32", [0.12, 0.06, 0.0, 0.04, -0.12, 0.14, -0.14, 0.24, 0, 0.24, 0.1, 0.18, 0.12, 0.06]); eye(0.31, -0.09, 0.042, "#ffd166"); };
-  at(0.7, 0.36, 1.5, -1, 0.1, angel); at(0.89, 0.62, 1.12, -1, -0.12, butter); at(0.8, 0.8, 1.35, -1, 0.05, parrot); at(0.94, 0.27, 1.3, -1, -0.06, mero); at(0.1, 0.27, 0.95, 1, -0.15, butter); at(0.13, 0.66, 1.15, 1, 0.08, parrot);
-  for (const [u, v, s, c] of [[0.565, 0.17, 0.42, "#ffe04a"], [0.615, 0.115, 0.38, "#f4f1ea"], [0.655, 0.185, 0.45, "#ffe04a"], [0.705, 0.12, 0.36, "#f4f1ea"], [0.755, 0.18, 0.4, "#ffe04a"], [0.61, 0.62, 0.36, "#f4f1ea"], [0.655, 0.68, 0.4, "#ffe04a"], [0.7, 0.64, 0.34, "#f4f1ea"]] as [number, number, number, string][]) at(u, v, s, -1, (u * 37) % 0.3 - 0.15, () => pinto(c));
+
+// Thin paint follows the joints in the brick. Chips show the colour underneath.
+function brick(x:X,w:number,h:number,paint:()=>void) {
+  const r=rng(1908);
+  x.fillStyle="#a66146"; x.fillRect(0,0,w,h);
+  x.save(); x.globalAlpha=.88; paint(); x.restore();
+  x.save();
+  for(let j=0;j<h/.075;j++) {
+    const y=.075*j;
+    x.fillStyle="rgba(210,186,154,.26)"; x.fillRect(0,y,w,.006);
+    for(let i=0;i<w/.2+1;i++) {
+      const u=i*.2-((Math.round(h/.075)-j-1)%2)*.1;
+      x.fillStyle="rgba(201,176,139,.16)"; x.fillRect(u,y,.009,.075);
+      x.fillStyle=r()<.27?"#572918":"#ce9266";
+      x.globalAlpha=.028+.195*r();
+      x.fillRect(u+.008,y+.007,.193,.068);
+      x.globalAlpha=1;
+    }
+  }
+  for(let i=0;i<w*h*235;i++) {
+    const u=r()*w,v=r()*h,size=.004+.023*r()**4;
+    x.fillStyle=i%4?"#a35942":"#543a2d";
+    x.globalAlpha=.12+.48*r();
+    x.fillRect(u,v,size*1.72,size);
+  }
+  x.restore();
 }
-export const MURALS: Mural[] = [
-  { w: 11.2, h: 5.4, px: 92, paint: (x, w, h) => { // the hummingbird
-    const r = rng(5), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#0d5f6e"); g.addColorStop(0.5, "#1fa39a"); g.addColorStop(0.8, "#ffd08a"); g.addColorStop(1, "#ff9a5a"); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = "#ffe9b0"; x.beginPath(); x.arc(w * 0.7, h * 0.52, h * 0.34, 0, TAU); x.fill(); x.strokeStyle = "rgba(255,240,200,.55)"; x.lineWidth = 0.05; for (let i = 0; i < 28; i++) { const a = (i / 28) * TAU; x.beginPath(); x.moveTo(w * 0.7 + Math.cos(a) * h * 0.38, h * 0.52 + Math.sin(a) * h * 0.38); x.lineTo(w * 0.7 + Math.cos(a) * h * 0.46, h * 0.52 + Math.sin(a) * h * 0.46); x.stroke(); }
-    for (let i = 0; i < 34; i++) leafy(x, r() * w, h * (0.86 + r() * 0.2), 0.7 + r() * 0.9, -Math.PI / 2 + (r() - 0.5) * 1.9, ["#0f5a43", "#1d7a4e", "#2f9a4e", "#0b4a4a"][i % 4], "rgba(220,255,200,.35)"); for (let i = 0; i < 9; i++) leafy(x, w * (0.86 + r() * 0.16), h * r() * 0.75, 0.8 + r() * 0.7, Math.PI + (r() - 0.5) * 1.6, ["#0f5a43", "#1d7a4e", "#2f9a4e"][i % 3], "rgba(220,255,200,.35)");
-    hummingbird(x, w * 0.4, h * 0.5, h * 0.35); hibiscus(x, w * 0.8, h * 0.36, 0.82, "#f0327a", "#8a0f3f", 0.4); hibiscus(x, w * 0.92, h * 0.68, 0.66, "#ff6f3c", "#a3240f", 1.2); hibiscus(x, w * 0.1, h * 0.8, 0.78, "#f0327a", "#8a0f3f", -0.5); hibiscus(x, w * 0.27, h * 0.93, 0.6, "#ffc23d", "#c25a0f", 0.1); hibiscus(x, w * 0.62, h * 0.92, 0.62, "#ff6f3c", "#a3240f", 0.8); hibiscus(x, w * 0.04, h * 0.22, 0.5, "#ffc23d", "#c25a0f", 2);
-    x.fillStyle = "#fff6dc"; x.strokeStyle = "#0e2f3a"; x.lineJoin = "round"; x.lineWidth = 0.09; x.textAlign = "right"; x.font = "italic 900 0.62px Georgia, serif"; x.strokeText("Puerto Colibrí", w * 0.965, h * 0.15); x.fillText("Puerto Colibrí", w * 0.965, h * 0.15); } },
-  { w: 12.6, h: 5.2, px: 84, paint: (x, w, h) => { // the reef
-    const r = rng(9), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#5fd6cf"); g.addColorStop(0.4, "#1ba3b5"); g.addColorStop(1, "#0a4a78"); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = "rgba(255,255,255,.16)"; for (let i = 0; i < 9; i++) { x.beginPath(); const a = r() * w; x.moveTo(a, 0); x.lineTo(a + 0.5, 0); x.lineTo(a + 1.6, h); x.lineTo(a + 0.6, h); x.fill(); }
-    for (let i = 0; i < 26; i++) { const a = r() * w, H = 0.6 + r() * 1.5, c = ["#e4007c", "#ff7f50", "#ffd166", "#8a4fc0", "#f0529e", "#ff5a36"][i % 6]; x.strokeStyle = c; x.lineCap = "round"; const br = (px: number, py: number, d: number, l: number, q: number) => { const ex = px + Math.cos(d) * l, ey = py + Math.sin(d) * l; x.lineWidth = 0.16 * q; x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke(); if (q > 0.4) { br(ex, ey, d - 0.5, l * 0.75, q * 0.72); br(ex, ey, d + 0.45, l * 0.75, q * 0.72); } }; br(a, h + 0.1, -Math.PI / 2 + (r() - 0.5) * 0.3, H * 0.42, 1); }
-    // a sea turtle
-    x.save(); x.translate(w * 0.4, h * 0.42); x.rotate(-0.22); const sk = "#2f8f6a", dk = "#0f4038"; x.fillStyle = sk; x.strokeStyle = dk; x.lineWidth = 0.05; const fl = (px: number, py: number, a: number, l: number, q: number) => { x.save(); x.translate(px, py); x.rotate(a); x.beginPath(); x.moveTo(0, -q); x.bezierCurveTo(l * 0.5, -q * 1.6, l, -q * 0.4, l * 1.05, q * 0.6); x.bezierCurveTo(l * 0.6, q * 0.7, l * 0.3, q * 1.2, 0, q); x.fill(); x.stroke(); x.fillStyle = "#bfe8a0"; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(l * (0.2 + i * 0.13), -q * 0.25 + (i % 2) * q * 0.4, 0.07, 0.045, 0, 0, TAU); x.fill(); } x.fillStyle = sk; x.restore(); }; fl(0.75, 0.45, 1.0, 1.9, 0.26); fl(0.8, -0.35, -0.95, 1.7, 0.24); fl(-1.05, 0.35, 2.3, 0.85, 0.18); fl(-1.05, -0.3, -2.4, 0.8, 0.17); x.beginPath(); x.ellipse(1.62, 0, 0.42, 0.3, 0, 0, TAU); x.fill(); x.stroke(); x.fillStyle = "#10181c"; x.beginPath(); x.arc(1.78, -0.08, 0.055, 0, TAU); x.fill(); x.fillStyle = "#b5702f"; x.beginPath(); x.ellipse(0, 0, 1.36, 0.92, 0, 0, TAU); x.fill(); x.stroke(); x.fillStyle = "#e6a545"; for (const [a, b, q] of [[0, 0, 0.32], [0.62, 0, 0.27], [-0.62, 0, 0.27], [0.32, 0.5, 0.23], [-0.32, 0.5, 0.23], [0.32, -0.5, 0.23], [-0.32, -0.5, 0.23], [0.95, 0.38, 0.14], [0.95, -0.38, 0.14], [-0.95, 0.38, 0.14], [-0.95, -0.38, 0.14]]) { x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(a + Math.cos((i / 6) * TAU) * q, b + Math.sin((i / 6) * TAU) * q); x.closePath(); x.fill(); x.stroke(); } x.restore();
-    reefFish(x, w, h);
-    x.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 40; i++) { x.beginPath(); x.arc(r() * w, r() * h * 0.8, 0.02 + r() * 0.05, 0, TAU); x.fill(); } } },
-  { w: 19.6, h: 6.7, px: 74, paint: (x, w, h) => { // the jaguar under the moon
-    const r = rng(23), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#101f4a"); g.addColorStop(0.42, "#3d2470"); g.addColorStop(0.72, "#c23b6e"); g.addColorStop(1, "#ff9d5c"); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = "#fff3d0"; for (let i = 0; i < 90; i++) { const q = 0.015 + r() * 0.04; x.beginPath(); x.arc(r() * w, r() * r() * h * 0.7, q, 0, TAU); x.fill(); }
-    const mx = w * 0.5, my = h * 0.44, R = h * 0.41; x.fillStyle = "#ffe7ab"; x.beginPath(); x.arc(mx, my, R, 0, TAU); x.fill(); x.strokeStyle = "#ffd06a"; x.lineWidth = 0.1; x.beginPath(); x.arc(mx, my, R + 0.22, 0, TAU); x.stroke(); for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU; x.save(); x.translate(mx + Math.cos(a) * (R + 0.5), my + Math.sin(a) * (R + 0.5)); x.rotate(a); x.fillStyle = i % 2 ? "#ff7f50" : "#2ec4b6"; x.beginPath(); x.moveTo(-0.12, -0.14); x.lineTo(0.16, 0); x.lineTo(-0.12, 0.14); x.fill(); x.restore(); }
-    const G = ["#0b3f3a", "#0f5a43", "#1d7a4e", "#2f9a4e", "#0a4f5a"], V = "rgba(200,255,190,.32)"; for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, px = s > 0 ? w * (0.66 + r() * 0.36) : w * (0.34 - r() * 0.36), py = h * (0.35 + r() * 0.7); split(x, px, py, 1.3 + r() * 1.3, (s > 0 ? Math.PI : 0) + (r() - 0.5) * 1.5 - s * 0.5, G[i % 5], V); } for (let i = 0; i < 46; i++) leafy(x, r() * w, h * (0.9 + r() * 0.16), 0.8 + r() * 1.0, -Math.PI / 2 + (r() - 0.5) * 1.8, G[(i + 1) % 5], V);
-    // branches with the two birds
-    x.strokeStyle = "#4a2a1a"; x.lineCap = "round"; x.lineWidth = 0.2; x.beginPath(); x.moveTo(-0.2, h * 0.52); x.quadraticCurveTo(w * 0.12, h * 0.44, w * 0.25, h * 0.5); x.stroke(); x.beginPath(); x.moveTo(w + 0.2, h * 0.4); x.quadraticCurveTo(w * 0.88, h * 0.36, w * 0.75, h * 0.44); x.stroke(); toh(x, w * 0.17, h * 0.33, 1.12, 1); toh(x, w * 0.835, h * 0.25, 1.05, -1);
-    jaguar(x, mx, h * 0.55, h * 0.335); for (const [a, b, s, c, d, t] of [[-1.25, -1.62, 0.62, "#ff6f3c", "#a3240f", -0.6], [1.22, -1.64, 0.6, "#ffc23d", "#c25a0f", 0.5], [-0.62, -2.05, 0.72, "#f0327a", "#8a0f3f", 0.3], [0.66, -2.06, 0.7, "#f0327a", "#8a0f3f", 1.1], [0, -2.3, 0.8, "#fff1da", "#d8447a", 0.1]] as [number, number, number, string, string, number][]) { leafy(x, mx + a, h * 0.55 + b, 0.95, a < 0 ? Math.PI + 0.5 : -0.5, G[2], V); hibiscus(x, mx + a, h * 0.55 + b, s, c, d, t); }
-    for (const [a, b, s, c, d, t] of [[0.05, 0.86, 0.75, "#f0327a", "#8a0f3f", 0.4], [0.14, 0.95, 0.6, "#ffc23d", "#c25a0f", 1.4], [0.27, 0.9, 0.7, "#ff6f3c", "#a3240f", 2.2], [0.74, 0.92, 0.7, "#ffc23d", "#c25a0f", 0.2], [0.86, 0.86, 0.8, "#f0327a", "#8a0f3f", 1.0], [0.96, 0.95, 0.62, "#ff6f3c", "#a3240f", 0.6], [0.36, 0.97, 0.5, "#fff1da", "#d8447a", 0.9], [0.64, 0.97, 0.5, "#fff1da", "#d8447a", 2.0]] as [number, number, number, string, string, number][]) hibiscus(x, w * a, h * b, s, c, d, t);
-    x.fillStyle = "#fff6dc"; x.strokeStyle = "#20123a"; x.lineJoin = "round"; x.lineWidth = 0.1; x.textAlign = "left"; x.font = "italic 900 0.7px Georgia, serif"; x.strokeText("La selva nos cuida", w * 0.025, h * 0.155); x.fillText("La selva nos cuida", w * 0.025, h * 0.155); } },
+
+const harbor:Mural["paint"]=(x,w,h)=>brick(x,w,h,()=>{
+  x.lineWidth=.024; x.strokeStyle=wheat; x.strokeRect(.072,.072,w-.144,h-.144);
+  schooner(x,w*.355,h*.747,Math.min(w*.14,h*.283));
+  rose(x,w*.808,h*.489,Math.min(w*.125,h*.264));
+  lettering(x,"MAPLE   HARBOR",w*.5,h*.912,w*.553,h*.07,cream);
+});
+
+const compass:Mural["paint"]=(x,w,h)=>brick(x,w,h,()=>{
+  x.lineWidth=.024; x.strokeStyle=wheat; x.strokeRect(.072,.072,w-.144,h-.144);
+  rose(x,w/2,h/2,.845);
+  for(const s of [-1,1]) {
+    x.fillStyle=ochre;
+    for(const d of [-.227,.227]) x.fillRect(w/2+s*1.382-.325,h/2+d,.65,.022);
+    lettering(x,s<0?"WEST":"EAST",w/2+s*1.382,h/2+.088,.772,.199,cream);
+  }
+  lettering(x,"S",w/2,h/2+1.052,.132,.137,cream);
+});
+
+const mill:Mural["paint"]=(x,w,h)=>brick(x,w,h,()=>{
+  x.fillStyle="#8b422f"; x.fillRect(.04,.04,w-.08,h-.08);
+  x.lineWidth=.03; x.strokeStyle=wheat; x.strokeRect(.073,.073,w-.146,h-.146);
+  for(const [a,b,color] of [[.031,.037,navy],[0,0,cream]] as const) {
+    lettering(x,"HARBOR MILLS",w/2+a,.755+b,5.59,.563,color);
+    lettering(x,"FLOUR  ·  1908",w/2+a,1.359+b,3.456,.41,color);
+  }
+  for(const s of [-1,1]) {
+    x.save(); x.translate(w*.5+s*2.381,1.137); x.scale(s,1);
+    x.fillStyle=wheat; x.fillRect(-.432,0,.837,.024);
+    for(let i=0;i<7;i++) for(const side of [-1,1]) {
+      x.beginPath(); x.ellipse(-.306+i*.11,.012+.069*side,.091,.028,.704*side,0,tau); x.fill();
+    }
+    x.restore();
+  }
+});
+
+export const MURALS:Mural[]=[
+  {w:6,h:2.85,px:177,paint:harbor},
+  {w:6.2,h:1.575,px:185,paint:mill},
+  {w:3.8,h:2.4,px:181,paint:compass},
 ];
-export function paintMural(m: Mural, k = 1): HTMLCanvasElement { const c = document.createElement("canvas"), px = m.px * k; c.width = Math.round((m.w * px) / 4) * 4; c.height = Math.round((m.h * px) / 4) * 4; /* (by fours: squeeze.ts) */ const x = c.getContext("2d")!; x.scale(c.width / m.w, c.height / m.h); m.paint(x, m.w, m.h); return c; }
+
+export function paintMural(m:Mural,k=1):HTMLCanvasElement {
+  const c=document.createElement("canvas"),px=m.px*k;
+  c.width=Math.round(m.w*px/4)*4; c.height=Math.round(m.h*px/4)*4;
+  const x=c.getContext("2d")!;
+  x.scale(c.width/m.w,c.height/m.h);
+  m.paint(x,m.w,m.h);
+  return c;
+}

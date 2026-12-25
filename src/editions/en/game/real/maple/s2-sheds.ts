@@ -16,19 +16,24 @@ export function dory(k:Kit,paint:RGB,soil=false) {
   for(const s of [-1,1]){
     for(let i=0;i<5;i++){
       const lo=i/5, hi=lo+.2;
-      k.grid("trim",[line(s,lo,.013),line(s,hi)],{tint:i?paint:navy,lm:6,flip:s<0,off:[i*.42,0]});
+      k.grid("trim",[line(s,lo,.013),line(s,hi)],{tint:i?paint:navy,lm:6,flip:s<0,off:[i*.42,0],shade:[...shape.map(()=>1),...shape.map(()=>i?.864:1)]});
       if(i) k.grid("drift",[line(s,lo),line(s,lo,.013)],{tint:[.68,.64,.59],lm:2,flip:s<0});
     }
     k.grid("drift",[line(s,.042,-.021),line(s,1,-.025)],{lm:3,flip:s>0});
     k.tube("trim",line(s,1),.039,7,{tint:navy,lm:3});
     k.tube("drift",line(s,.956,.012),.013,5,{lm:2});
+    k.tube("drift",[line(s,0,.012)[0],line(s,1)[0]],.026,6,{lm:2});
     for(const x of [-1.12,-.71,.66,1.14]) k.tube("drift",[[x*.89,.024,s*.277],[x,.654,s*(Math.abs(x)>1?.541:.564)]],.026,5,{lm:2,rot:true});
   }
   k.grid("drift",[line(1,.02),line(-1,.02)],{lm:2});
   k.grid("trim",[[line(-1,0)[0],line(1,0)[0]],[line(-1,1)[0],line(1,1)[0]]],{tint:paint,lm:3});
   k.tube("drift",[line(-1,1)[0],line(1,1)[0]],.04,7,{lm:3});
   k.tube("drift",[[1.88,.225,0],[2.14,.919,0]],.041,6,{lm:2});
-  if(soil) k.grid("soil",[line(1,.87),line(-1,.87)],{lm:4});
+  if(soil) {
+    // Mound the earth under the plants, just clear of the rim.
+    const mound=(s:number):V3[]=>line(s,.94,-.066).map(([x,y,z])=>[x,Math.max(.711,y+.013),z*.725]);
+    k.grid("soil",[line(1,.924,-.012),mound(1),mound(-1),line(-1,.924,-.012)],{lm:4,tint:[.43,.335,.268]});
+  }
   else for(const x of [-1.18,0,.97]) k.box("drift",x,.475,0,.228,.039,Math.abs(x)>1?.976:1.04,{lm:3,skip:""});
 }
 
@@ -61,8 +66,8 @@ export function toursHut(k:Kit){
     k.box("drift",0,1.04,.9,2.8,.055,.56,{lm:6,bevel:.013,skip:""});
     k.box("cedar",0,1.04,-.879,2.54,1.52,.134,{lm:5,skip:"bt"});
     for(const s of [-1,1]){
-      const x=s*1.217;
-      for(const z of [-.89,.89]) k.box("trim",x,.136,z,.163,2.417,.163,{lm:4,tint:white,skip:"bt"});
+      const x=s*1.2;
+      for(const z of [-.86,.86]) k.box("trim",x,.136,z,.163,2.417,.163,{lm:4,tint:white,skip:"bt"});
       k.box("trim",x,2.321,0,.155,.209,1.702,{lm:3,tint:white,skip:""});
       k.box("trim",x,1.04,-.101,.155,.093,1.49,{lm:2,tint:white});
       k.rect("pane",[s*1.21,1.115,s*.82],[0,0,-1.64*s],[0,1.241,0],{lm:2,noCast:true});
@@ -73,6 +78,7 @@ export function toursHut(k:Kit){
     k.at(1.275,0,.95,Math.PI/2,()=>gable(k,1.9,2.55,2.546,1.018,{mat:"clapboard",paint:"#7b928d",roof:"cedar",over:.33}));
     sign(k,0,2.246,2.42,.477,"Harbor Tours",P.navy,P.white,1.014);
     sign(k,0,.326,2.084,.47,"Whale Watching",P.white,P.navy,1.018);
+    k.at(0,0,0,Math.PI,()=>sign(k,0,1.723,2.4,.309,"Whale Watching · Harbor Tours",P.navy,P.white,.976));
     // The flukes on the gable and a board of departure times inside.
     k.poly("trim",[0,2.778,.981],[1,0,0],[0,1,0],
       [[-.052,0],[-.081,.098],[-.218,.18],[-.421,.251],[-.466,.365],[-.28,.323],[-.099,.302],[0,.218],[.099,.302],[.28,.323],[.466,.365],[.421,.251],[.218,.18],[.081,.098],[.052,0]],[],{tint:white,lm:3});

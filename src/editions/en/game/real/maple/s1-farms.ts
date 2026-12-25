@@ -14,11 +14,21 @@ type Rand=()=>number;
 function canopy(k:Kit,seed:number,color:string,name:string) {
   const r=rng(seed),top=2.61+.085*(seed%3),d=1.35;
   const rail=(x:number)=>top-.088*(1-x*x/4.623);
-  const peg=(x:number,z:number):V3=>[x,rail(x)-.27*Math.abs(z/d)-.014*z,z];
+  // One corner is tucked in beside the meeting house. The corn stand clears the step.
+  const peg=(x:number,z:number):V3=>{
+    const back=seed===3 && z<0?z*(1-.843*Math.min(1,Math.max(0,x/.691))):z;
+    return [x,rail(x)-.27*Math.abs(z/d)-.014*z,back];
+  };
+  const pole=(x:number,z:number):V3=>{
+    const p=peg(x,z);
+    p[1]-=.043;
+    return p;
+  };
+  const beam=(z:number)=>Array.from({length:7},(_,i)=>pole((i-3)*.677,z));
   const point=(i:number,j:number):V3=>{
     const u=i/24,x=4.3*(u-.5),t=j/8,z=(2*t-1)*d;
     const edge=peg(x,z), f=Math.sin(Math.PI*u);
-    edge[1]+=.019*Math.sin(x*17+seed+t)*f-.061*Math.abs(Math.sin(t*tau))*(.45+.55*f);
+    edge[1]+=.009*Math.sin(x*9+seed+t)*f-.053*Math.abs(Math.sin(t*tau))*f;
     return edge;
   };
   const rows=Array.from({length:9},(_,j)=>Array.from({length:25},(_,i)=>point(i,j)));
@@ -26,23 +36,23 @@ function canopy(k:Kit,seed:number,color:string,name:string) {
   k.grid("buntingCloth",rows,{flip:true,tint,lm:6});
   for(const s of [-1,1]) {
     const z=1.25*s;
-    k.tube("wood",[peg(-2.04,z),peg(0,z),peg(2.04,z)],.028,6,{lm:2,tint:spruce});
+    k.tube("wood",beam(z),.028,6,{lm:2,tint:spruce});
     const edge=rows[s>0?8:0], hem=edge.map(([x,y,z],i):V3=>[x,y-.122-r()*.025,z+s*(.015+.014*Math.sin(i*1.7+seed))]);
     k.grid("buntingCloth",[hem,edge],{tint:mul(tint,.91),flip:s<0,lm:4});
     k.tube("cloth",hem,.007,4,{tint:mul(tint,.7),lm:1,fine:true,pc:true,noCast:true});
-    const post=2.03*s;
-    k.tube("wood",[peg(post,-1.25),peg(post,0),peg(post,1.25)],.033,6,{tint:spruce,lm:2});
+    const post=seed===6&&s>0?1.77:2.03*s;
+    k.tube("wood",[pole(post,-1.25),pole(post,0),pole(post,1.25)],.033,6,{tint:spruce,lm:2});
     for(const t of [-1,1]) {
-      const p=peg(post,t*1.25);
+      const p=pole(post,t*1.25);
       k.tube("wood",[[post,0,p[2]],p],.038,7,{tint:mul(spruce,.92+r()*.26),rot:true,lm:4});
       k.lathe("steel",post,p[1]-.12,p[2],[[.04,0],[.041,.097]],7,{tint:iron,lm:2});
       k.lathe("steel",post,0,p[2],[[.067,0],[.066,.054],[.044,.086],[.043,.164]],7,{tint:iron,lm:2});
-      k.tube("wood",[[post,p[1]-.32,p[2]],peg(post-.305*s,p[2])],.017,5,{tint:spruce,lm:1});
+      k.tube("wood",[[post,p[1]-.32,p[2]],pole(post-.305*s,t*1.25)],.017,5,{tint:spruce,lm:1});
     }
   }
-  k.tube("wood",[peg(-2.036,0),peg(0,0),peg(2.036,0)],.037,7,{tint:spruce,lm:3});
+  k.tube("wood",beam(0),.037,7,{tint:spruce,lm:3});
   const w=name.length>8?1.57:1.28, y=top-.824;
-  for(const x of [-w*.36,w*.36]) k.tube("steel",[[x,y+.277,1.337],peg(x,1.25)],.007,4,{tint:iron,lm:1});
+  for(const x of [-w*.36,w*.36]) k.tube("steel",[[x,y+.277,1.337],pole(x,1.25)],.007,4,{tint:iron,lm:1});
   k.box("wood",0,y,1.337,w,.324,.045,{tint:spruce,lm:4,skip:""});
   SIGNS.push({...k.place([0,y+.162,1.365]),text:name,font:"serif",w:w-.044,h:.293,bg:"#eddfc5",edge:"#c1a175",fg:"#382d20"});
 }
@@ -74,13 +84,16 @@ export function boxOf(k:Kit,x:number,y:number,z:number,w:number,d:number,h:numbe
   });
 }
 
-function trestle(k:Kit,w:number,d:number,h:number,z:number) {
+function trestle(k:Kit,w:number,d:number,h:number,z:number,corner=false) {
   k.at(0,0,z,0,()=>{
-    k.box("wood",0,h-.051,0,w,.051,d,{tint:oak,lm:5,skip:""});
+    // Take a notch out of the last board where it meets the corner trim.
+    const inset=corner?.218:0;
+    k.box("wood",0,h-.051,inset/2,w,.051,d-inset,{tint:oak,lm:5,skip:""});
+    if(corner) k.box("wood",-.588,h-.051,-d/2+inset/2,w-1.176,.051,inset,{tint:oak,lm:5,skip:"s"});
     for(const s of [-1,1]) {
-      for(const t of [-1,1]) k.box("wood",s*(w/2-.13),0,t*(d/2-.107),.078,h-.051,.078,{rot:true,tint:spruce,lm:3});
-      k.box("wood",0,h-.205,s*(d/2-.047),w-.12,.154,.042,{tint:spruce,lm:3,skip:"t"});
-      k.box("wood",s*(w/2-.13),.128,0,.078,.073,d-.16,{tint:spruce,lm:2});
+      for(const t of [-1,1]) k.box("wood",s*(w/2-.13),0,t*(d/2-.107)+(t<0?inset:0),.078,h-.051,.078,{rot:true,tint:spruce,lm:3});
+      k.box("wood",0,h-.205,s*(d/2-.047)+(s<0?inset:0),w-.12,.154,.042,{tint:spruce,lm:3,skip:"t"});
+      k.box("wood",s*(w/2-.13),.128,inset/2,.078,.073,d-.16-inset,{tint:spruce,lm:2});
     }
     k.box("wood",0,.201,0,w-.2,.078,.068,{tint:oak,lm:2});
   });
@@ -94,8 +107,9 @@ function flowers(k:Kit,x:number,y:number,z:number,sort:number) {
 
 function harvest(k:Kit,y:number,z:number,n:number,r:Rand) {
   for(let i=0;i<n;i++) {
-    const x=(i-(n-1)/2)*.34, a=.118+.042*r();
-    gourd(k,x,y,z+.036*Math.cos(i*3),a,a*(1.07+.61*r()),["#bd541e","#d68829","#e2cb92","#ba4a16","#d36c1c"][i%5],r()*tau);
+    const x=(i-(n-1)/2)*.34+(r()-.5)*.064, a=.105+.052*r();
+    const drift=y===0?.178:y<.72?.08:.04;
+    gourd(k,x,y,z+drift*Math.cos(i*2.39),a,a*(1.07+.61*r()),["#bd541e","#d68829","#e2cb92","#ba4a16","#d36c1c"][Math.floor(r()*5)],r()*tau);
   }
 }
 
@@ -117,7 +131,7 @@ function counter(k:Kit,i:number) {
   }
   const [w,d,h,z]=[[3.8,.9,.551,-.4],[],[],[3.8,1.3,.851,.1],[3.8,.8,.801,-.5],[3.8,1.2,.701,-.1],
     [3.8,1.1,.801,-.2],[3.6,.8,.751,-.5],[3.6,.8,.751,-.5]][i];
-  trestle(k,w,d,h,z);
+  trestle(k,w,d,h,z,i===3);
   if(i===0) {
     for(let j=0;j<7;j++) flowers(k,(j-3)*.51,h,z,[1,5,4,0,2,5,1][j]);
     for(const x of [-1.42,-.49,.49,1.42]) priceCard(k,x,h-.13,z+d/2-.018,"$8 a bunch",.564);
@@ -127,7 +141,10 @@ function counter(k:Kit,i:number) {
       preserves(k,x,h,z,syrup,r);
       priceCard(k,x,h-.13,z+d/2-.018,syrup?"$12 / pint":"$9 / jar",.46);
     }
-    if(!syrup) harvest(k,0,.823,10,r);
+    if(!syrup) {
+      harvest(k,0,.94,10,r);
+      for(const x of [-1.25,.84,1.2]) gourd(k,x,0,.603,.122,.177,"#d16a1f",r()*tau);
+    }
   } else if(i===6) {
     harvest(k,h,z-.252,10,r);
     for(const [j,kind] of (["corn","squash","corn","tomato","squash"] as const).entries())
@@ -138,9 +155,10 @@ function counter(k:Kit,i:number) {
       const x=(j-1)*1.043;
       boxOf(k,x,h,z+(i===3?.262:0),.99,.524,.179,sorts[j],r,sorts[j]==="pumpkin"?"$4 each":sorts[j]==="corn"?"$6 / doz":"$2 / lb");
     }
-    if(i===3) harvest(k,h,z-.331,9,r);
+    if(i===3) harvest(k,h,z-.299,9,r);
     if(i===4) {
       harvest(k,0,.496,7,r);
+      for(const x of [-.88,-.552,.68]) gourd(k,x,0,.094,.145,.215,"#c06924",r()*tau);
       for(const x of [-1.674,1.674]) flowers(k,x,h,z,5);
     }
   }

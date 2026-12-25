@@ -72,7 +72,7 @@ export const coast:Draw=(g,w,h)=>{
     if(pin)stroke(red,2,[[x,y],[x+dx-5,y+dy-4]]);
     name(t,x+dx,y+dy,pin?22:17,pin?red:ink,dx<0?"right":"left");
   }
-  name("M A I N E",243,129,24,"#735e42");
+  name("M A I N E",207,151,23,"#735e42");
   name("N.H.",93,348,22,"#735e42");name("M A S S.",33,510,18,"#735e42");
   name("G u l f   o f   M a i n e",533,371,22,"#506c75","center");
   name("A T L A N T I C   O C E A N",495,560,16,"#557a82","center");
@@ -162,7 +162,7 @@ export const terms:Draw=(g,w,h)=>{
   });
 };
 
-// A pair of roadside pictures with a different car in each. 
+// A pair of roadside pictures with a different car in each.
 export const drive=(north:boolean):Draw=>(g,w,h)=>{
   g.save();g.scale(w/400,h/490);
   const c=north?"#244c64":"#a54a32",paint=north?"#99382d":"#276587",dark="#252d32";

@@ -54,7 +54,10 @@ export const threads: RoomSpec = {
     rattanChair(k, -7.1, -1.9, P / 2, { linen: LINEN, pillow: WINE }); round(k, "marble", -7.2, 0.46, -2.78, 0.21, 0.025, { tint: STONE, lm: 14, seg: 28 }); k.lathe("brass", -7.2, 0, -2.78, [[0.14, 0], [0.14, 0.01], [0.012, 0.02], [0.012, 0.455], [0.05, 0.462]], 20, { tint: BRASS, lm: 7 }); posy(k, -7.16, 0.485, -2.8, RUST, CREAM, 4, 1.4); R.solids.push([-7.56, -2.32, -6.66, -1.46], [-7.42, -3.0, -6.98, -2.56]);
     // The shelves above the low cupboard, with warm lights under the boards.
     R.wall("back", () => {
-      const X = 6, D = 0.42, S = 5.9; k.box("oak", X, 0, 0.03, S, 2.2, 0.03, { tint: mul(OAK, 0.62), lm: 9, skip: "bn" }); for (let i = 0; i < 6; i++) k.box("oak", X - S / 2 + 0.016 + (i * (S - 0.032)) / 5, 0, D / 2 + 0.03, 0.032, 2.2, D, { tint: OAK, lm: 9, bevel: 0.004, skip: "bn" }); const Y = [0.08, 0.52, 0.94, 1.36, 1.78, 2.2]; for (const [j, y] of Y.entries()) for (let i = 0; i < 5; i++) { const cx = X - S / 2 + 0.032 + ((S - 0.032) / 5) * (i + 0.5) - 0.016, cw = (S - 0.032) / 5 - 0.034; if (j < 5) k.box("oak", cx, y - 0.028, D / 2 + 0.03, cw, 0.028, D - 0.01, { tint: OAK, lm: 11, bevel: 0.003, skip: "ewn", off: [i, j] }); if (j > 1) { k.box("glow", cx, y - 0.036 - (j === 5 ? 0.0 : 0), D - 0.02, cw - 0.1, 0.007, 0.012, { tint: [5, 3.9, 2.6], lm: 0.4, skip: "", noCast: true }); R.lamp([cx, y - 0.07, D - 0.03], 1.7, [1, 0.78, 0.54]); } } k.box("oak", X, 2.2, D / 2 + 0.035, S + 0.03, 0.035, D + 0.03, { tint: OAK, lm: 12, bevel: 0.006, skip: "n" });
+      // End the run just shy of the fitting room casing. The left edge stays at 3.05.
+      const X = 5.915, D = 0.42, S = 5.73;
+      k.box("oak", X, 0, 0.0225, S - 0.032, 2.2, 0.015, { tint: mul(OAK, 0.62), lm: 9, skip: "bn" });
+      for (let i = 0; i < 6; i++) k.box("oak", X - S / 2 + 0.016 + (i * (S - 0.032)) / 5, 0, D / 2 + 0.03, 0.032, 2.2, D, { tint: OAK, lm: 9, bevel: 0.004, skip: "bn" }); const Y = [0.08, 0.52, 0.94, 1.36, 1.78, 2.2]; for (const [j, y] of Y.entries()) for (let i = 0; i < 5; i++) { const cx = X - S / 2 + 0.032 + ((S - 0.032) / 5) * (i + 0.5) - 0.016, cw = (S - 0.032) / 5 - 0.034; if (j < 5) k.box("oak", cx, y - 0.028, D / 2 + 0.03, cw, 0.028, D - 0.01, { tint: OAK, lm: 11, bevel: 0.003, skip: "ewn", off: [i, j] }); if (j > 1) { k.box("glow", cx, y - 0.036 - (j === 5 ? 0.0 : 0), D - 0.02, cw - 0.1, 0.007, 0.012, { tint: [5, 3.9, 2.6], lm: 0.4, skip: "", noCast: true }); R.lamp([cx, y - 0.07, D - 0.03], 1.7, [1, 0.78, 0.54]); } } k.box("oak", X, 2.2, D / 2 + 0.035, S + 0.03, 0.035, D + 0.03, { tint: OAK, lm: 12, bevel: 0.006, skip: "n" });
       k.box("oak",X,0,.225,S-.024,.053,D-.028,{lm:8,tint:C.oak,skip:"btn"});
       const colors = [[C.chalk,SAND,C.putty], [INDIGO,SKY,hex("#27272d")], [SAGE,C.sage,C.putty],
         [C.iron,C.navy,hex("#886c57")], [WINE,hex("#933f3d"),hex("#6f3731")]], r = rng(41);
@@ -165,6 +168,9 @@ export const threads: RoomSpec = {
     spots(k, -4.4, 0.4, 4.2, -4.3, -1, 5, lamp, { power: 11, up: 0.405 }); spots(k, -6.6, -2.2, 4.2, 3.6, 1, 4, lamp, { power: 10, up: 0.405 });
     // (one short track before each rail: the clothes get the light, not the floor between)
     for (const [x0, x1, z] of [[-5.0, -3.0, 0.15], [0.05, 2.0, 1.62], [-5.0, -3.0, 3.6]]) { spots(k, x0, x1, 3.98, z, -1, 4, lamp, { power: 6, up: 0.6  }); for (let i = 0; i < 4; i++) R.lamp([x0 + ((x1 - x0) * (i + 0.5)) / 4, 2.55, z - 0.32], 4.2, [1, 0.86, 0.68], 0.12); /* (their beams are narrow: most of their light arrives on the cloth) */ } spots(k, 0.6, 2.2, 3.98, 4.45, -1, 3, lamp, { power: 9, up: 0.6  });
-    pot(k, -7.2, 5.2, 0.29, 0.5, STONE); within(k, IN, () => fig(k, -7.2, 0.45, 5.2, 2.0, 4, { leaf: 0.28 })); pot(k, 1.92, -5.52, 0.2, 0.36, INDIGO); within(k, IN, () => fig(k, 1.92, 0.31, -5.52, .87, 6)); pot(k, 7.35, 1.95, 0.22, 0.4, STONE); within(k, IN, () => fig(k, 7.35, 0.35, 1.95, 1.75, 5)); R.solids.push([1.68, -5.8, 2.16, -5.3], [7.1, 1.7, 7.6, 2.2]);
+    const plants = k.pieces.length;
+    pot(k, -7.2, 5.2, 0.29, 0.5, STONE, {mat:"lacquer"}); within(k, IN, () => fig(k, -7.2, 0.45, 5.2, 2.0, 4, { leaf: 0.28 })); pot(k, 1.92, -5.52, 0.2, 0.36, INDIGO, {mat:"lacquer"}); within(k, IN, () => fig(k, 1.92, 0.31, -5.52, .87, 6)); pot(k, 7.35, 1.95, 0.22, 0.4, STONE, {mat:"lacquer"}); within(k, IN, () => fig(k, 7.35, 0.35, 1.95, 1.75, 5)); R.solids.push([1.68, -5.8, 2.16, -5.3], [7.1, 1.7, 7.6, 2.2]);
+    // The stems also hold up the leaves in the phone version.
+    for (const p of k.pieces.slice(plants)) if (p.mat === "leafy2" && p.o.pc) p.o.pc = false;
   },
 };

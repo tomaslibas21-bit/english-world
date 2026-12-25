@@ -22,7 +22,7 @@ const service = (k: Kit, x: number, c: RGB, text?: string) => { k.box("steel", x
 
 /** What `buildTown` calls: everything of the centre that has no other file. */
 export function buildCentre(k: Kit) {
-  bank(k); tower(k); police(k); kiosk(k); square(k); stalls(k);
+  bank(k); kiosk(k); square(k); stalls(k);
 }
 
 // ---------------------------------------------------------------------------------------------- houses
@@ -94,9 +94,9 @@ function square(k: Kit) {
 function stalls(k: Kit) {
   const scale = (x: number, y: number, z: number, top: number) => { k.tube("steel", [[x, y + 0.12, z], [x, top, z]], 0.005, 4, { tint: GREY, lm: 0.3, fine: true }); k.tube("steel", [[x, y, z - 0.03], [x, y, z + 0.03]], 0.13, 16, { tint: [0.62, 0.62, 0.6], lm: 2 }); disc(k, "gloss", x, y, z + 0.032, 0.125, WHITE, { n: 16 }); k.box("rubber", x + 0.03, y + 0.02, z + 0.036, 0.012, 0.09, 0.004, { tint: hex("#a30d10"), lm: 0.3, fine: true, noCast: true }); for (let i = 0; i < 3; i++) { const g = (i / 3) * 6.2832; k.tube("steel", [[x, y - 0.13, z], [x + Math.cos(g) * 0.17, y - 0.5, z + Math.sin(g) * 0.17]], 0.004, 3, { tint: GREY, lm: 0.3, fine: true, noCast: true }); } k.lathe("chrome", x, y - 0.53, z, [[0, 0], [0.12, 0.005], [0.18, 0.03], [0.175, 0.035], [0, 0.015]], 14, { tint: [0.6, 0.6, 0.6], lm: 1.5 }); };
   const at = (x: number, z: number, rot: number, fn: () => void) => k.at(x, Y, z, rot, fn), r = rng(77);
-  at(26, -43, 0, () => { scale(1.62, 1.72, 1.25, 2.393); chest(k, -1.55, 0, -1.65, 0.1, "#475e6c"); stool(k, 1.3, 0, -1.6); carton(k, 0.62, 0, -1.85, 0.5, 0.3, 0.36, 0.2); carton(k, 0.65, 0.3, -1.84, 0.46, 0.26, 0.34, -0.1); });
-  at(38, -42, 0, () => { scale(1.55, 1.72, 1.25, 2.47); crates(k, -1.55, -1.7, 0.62, r, [["squash"], ["tomato"]]); stool(k, 1.45, 0, -1.55, "#1f7f7c"); });
-  at(46, -36, 0, () => { carton(k, 1.45, 0, -1.55, 0.5, 0.34, 0.4, 0.15, hex("#d9c8a4")); });
+  at(26, -43, 0, () => { scale(1.62, 1.72, 1.25, 2.35); chest(k, -1.55, 0, -1.65, 0.1, "#475e6c"); stool(k, 1.3, 0, -1.6); carton(k, 0.62, 0, -1.85, 0.5, 0.3, 0.36, 0.2); carton(k, 0.65, 0.3, -1.84, 0.46, 0.26, 0.34, -0.1); });
+  at(38, -42, 0, () => { scale(1.55, 1.72, 1.25, 2.426); crates(k, -1.55, -1.7, 0.62, r, [["squash"], ["tomato"]]); stool(k, 1.45, 0, -1.55, "#1f7f7c"); });
+  at(46, -36, 0, () => { carton(k, 0.32, 0, -1.55, 0.5, 0.34, 0.4, 0.15, hex("#d9c8a4")); });
   at(20, -43, 0, () => { carton(k, -1.4, 0, -1.6, 0.6, 0.5, 0.5, 0.2); carton(k, -0.75, 0, -1.7, 0.5, 0.34, 0.4, -0.25); stool(k, 1.3, 0, -1.6); });
   at(32, -43, 0, () => { for (const [x, z, a] of [[-1.5, -1.6, 0.1], [-0.95, -1.68, -0.2]]) carton(k, x, 0, z, 0.5, 0.4, 0.4, a); k.tube("wood", [[2.02, 0, -1.0], [2.12, 1.35, -1.12]], 0.012, 5, { tint: hex("#c9a56a"), lm: 0.6, fine: true }); k.lathe("thatch", 2.0, 0, -0.99, [[0.13, 0], [0.1, 0.14], [0.03, 0.34], [0, 0.36]], 8, { lm: 1 }); });
   at(44, -43.5, 0, () => { chest(k, 1.4, 0, -1.6, -0.12, "#863c33"); stool(k, 0.5, 0, -1.65); });

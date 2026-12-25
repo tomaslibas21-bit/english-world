@@ -9,7 +9,7 @@ const WHITE: RGB = hex("#f7f1e4");
 export function lighthouse(k: Kit) {
   const [x, z] = FARO, IR: RGB = hex("#202327"); rocks(k); keeper(k,x,z);
   // a round foot of granite with two steps, and the way down to the landing on the side of the town
-  k.lathe("granite", x, 1.7, z, [[3.05, 0], [3.05, 0.34], [2.98, 0.42], [2.5, 0.44]], 36, { tint: [0.95, 0.92, 0.86], lm: 5 }); const B = 2.12, H = 13.65, rad = (t: number) => 2.4 - t * 0.95; k.lathe("stucco", x, B - 0.02, z, [[2.52, 0], [2.52, 0.5], [2.44, 0.58]], 36, { tint: WHITE, lm: 4 });
+  k.lathe("granite", x, 1.7, z, [[3.05, 0], [3.05, 0.34], [2.98, 0.42], [2.5, 0.44]], 36, { tint: [0.95, 0.92, 0.86], lm: 5 }); const B = 2.12, H = 13.65, rad = (t: number) => 2.4 - t * 0.95; k.lathe("stucco", x, B - 0.02, z, [[2.52, 0], [2.52, 0.5], [2.44, 0.58], [2.34, 0.58]], 36, { tint: WHITE, lm: 4 });
   k.lathe("stucco", x, B, z, [[rad(0),0],[rad(1),H]], 36, { tint: WHITE, lm: 5 });
   const wall = (a: number, y: number) => ({ rot: Math.PI / 2 - a, p: [x + Math.cos(a) * (rad((y - B) / H) + 0.0), y, z + Math.sin(a) * (rad((y - B) / H) + 0.0)] as V3 });
   // the door towards the town, its hood; four small windows that climb round the tower; rust and salt under them
@@ -37,6 +37,8 @@ export function lighthouse(k: Kit) {
   k.lathe("steel", x, T + 2.1, z, [[1.0, -0.02], [1.38, 0], [1.38, 0.09], [1.2, 0.3], [0.78, 0.72], [0.34, 0.98], [0.3, 1.2], [0.2, 1.3], [0.24, 1.42], [0.16, 1.55], [0, 1.6]], 28, { tint: IR, lm: 3 }); k.tube("steel", [[x, T + 3.65, z], [x, T + 4.75, z]], 0.018, 5, { tint: IR, lm: 1 });
   // the landing: a slab between the blocks towards the town, an iron ladder into the water, a post for a rope, a lifebelt
   k.box("hammered", x - 0.7, SEA - 0.9, z + 8.6, 2.5, 1.42, 2.2, { tint: [0.9, 0.86, 0.78], lm: 5, bevel: 0.03 }); for (let i = 0; i < 6; i++) k.box("hammered", x - 0.62 - i * 0.03, SEA - 0.5, z + 7.35 - i * 0.52, 1.3, 1.15 + i * 0.26, 0.62, { tint: [.904, .89, .86], lm: 4, bevel: 0.015 }); for (const s of [-0.22, 0.22]) k.tube("steel", [[x - 0.7 + s, SEA - 0.8, z + 9.76], [x - 0.7 + s, SEA + 1.15, z + 9.76], [x - 0.7 + s, SEA + 1.15, z + 9.4]], 0.022, 6, { tint: hex("#6a655b"), lm: 1 }); for (let i = 0; i < 5; i++) k.tube("steel", [[x - 0.92, SEA - 0.5 + i * 0.27, z + 9.76], [x - 0.48, SEA - 0.5 + i * 0.27, z + 9.76]], 0.015, 5, { tint: hex("#6a655b"), lm: 0.6 });
+  // The head of the stairs meets the ledge where the rock falls away.
+  k.box("granite",x-.772,.351,z+3.794,1.296,1.47,1.302,{lm:4,bevel:.012});
   // (weed and wet on its sides, as high as the swell comes)
   { const r = rng(77), X = [x - 1.95, x + 0.55], Z = [z + 7.5, z + 9.7], side = (a: P, b: P) => { const n = 44, at = (i: number, y: number): V3 => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t]; }; k.grid("roca", [Array.from({ length: n + 1 }, (_, i) => at(i, SEA - 0.9)), Array.from({ length: n + 1 }, (_, i) => at(i, SEA + 0.05)), Array.from({ length: n + 1 }, (_, i) => at(i, SEA + 0.17 + r() * 0.035 + 0.03 * Math.sin(i * 0.7) + 0.02 * Math.sin(i * 1.9 + 1)))], { lm: 3, noCast: true }); }; side([X[0] - 0.004, Z[1] + 0.004], [X[1] + 0.004, Z[1] + 0.004]); side([X[1] + 0.004, Z[1] + 0.004], [X[1] + 0.004, Z[0]]); side([X[0] - 0.004, Z[0]], [X[0] - 0.004, Z[1] + 0.004]); }
   k.lathe("steel", x + 0.25, SEA + 0.52, z + 9.3, [[0.13, 0], [0.13, 0.05], [0.075, 0.08], [0.075, 0.3], [0.14, 0.36], [0.12, 0.42], [0, 0.44]], 14, { tint: hex("#2a2f30"), lm: 2 }); 

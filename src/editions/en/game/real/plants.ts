@@ -35,7 +35,7 @@ export interface Planted { /** every kind with its places */ kinds: [string, Sor
 export interface Ground { on(x: number, z: number, m?: number): boolean; out(x: number, z: number, by: number): boolean; /** (only the shapes are wanted: both versions of every kind, however few stand there) */ all?: boolean }
 
 /** What grows, and where. Whoever only wants the shapes says that all ground is free. */
-export function planting(tier: Tier, lawn: Ground): Planted {
+import { inAutumn } from "./maple/s5-land"; export const planting = inAutumn(sites); function sites(tier: Tier, lawn: Ground): Planted { // s5
   const kinds: Planted["kinds"] = [], kind = (name: string, o: Sort) => { kinds.push([name, o]); };
   let r = rng(77); /* (begun anew for each bed and each group by its place, so that phones and computers, and the light made beforehand, have the same bushes there) */
   const pc = tier === "pc", tint = (): [number, number] => [0.86 + r() * 0.28, (r() - 0.4) * 0.22], beds: Bed[] = [];

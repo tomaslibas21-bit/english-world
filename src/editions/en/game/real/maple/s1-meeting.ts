@@ -4,7 +4,7 @@ import { PAINT as P, door, front, gable, sash, sign, steps, wallLamp } from "./h
 
 const white=hex(P.white);
 
-// The ridge runs back from the green double doors. The tip of the vane is at the old cross.
+// The ridge runs back from the green double doors. The little cross stays at its old height.
 export function meetingHouse(k:Kit) {
   k.at(47,.152,-45.5,-Math.PI/2,()=>{
     const wall={paint:"#f1eee4",base:.36}, h=7.4;

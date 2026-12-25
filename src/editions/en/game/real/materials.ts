@@ -6,4 +6,7 @@ import { finishes, paints } from "./maple/finishes";
 export * from "@/game/real/materials";
 Object.assign(SURFACES, finishes);
 Object.assign(MORE, paints);
+MORE.schoonerPaint = { ...paints.redbrick, mural: 0 };
+MORE.millPaint = { ...paints.redbrick, mural: 1 };
+MORE.harborPaint = { ...paints.redbrick, mural: 2 };
 export const SURFACES_USED = [...new Set([...shared, ...Object.keys(finishes)])];

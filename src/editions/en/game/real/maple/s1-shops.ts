@@ -1,13 +1,27 @@
 import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { hex, mul, PANES } from "@/game/real/street";
 import type { Lot } from "@/game/real/town/plan";
-import { SIGNS } from "@/game/real/town/lists";
 import { PAINT as P, door, front, sign, wallLamp, type Opening } from "./house";
 import { beds } from "./planting";
 import { boxOf } from "./s1-farms";
 
 const pine=hex(P.pine), ink=hex(P.black), white=hex(P.white), brass=hex(P.brass);
 const brick={mat:"redbrick" as const,base:.305};
+
+// A painted patch takes the place of the matching bricks in the wall.
+function painting(mat:string,x:number,y:number,w:number,h:number):Opening {
+  return {x,y,w,h,fit(k){ k.rect(mat,[-w/2,0,0],[w,0,0],[0,h,0],{lm:6}); }};
+}
+
+// Use the shop joinery with the same reflective glass as the large lights.
+function glazed(x:number,w:number,h:number,paint:string,casing:string):Opening {
+  const opening=door(x,w,h,paint,true,0,casing);
+  return {...opening,fit(k) {
+    const start=k.pieces.length;
+    opening.fit!(k);
+    for(const p of k.pieces.slice(start)) if(p.mat==="glass") p.o.tint=[.039,.044,.038];
+  }};
+}
 
 // The dark glass reflects the street. Shelves, bottles and lamps stand in the reveal.
 function pane(k:Kit,x:number,y:number,z:number,w:number,h:number,n:number) {
@@ -24,9 +38,15 @@ function pendant(k:Kit,x:number,y:number,z:number,ceiling:number) {
 // Tins, paper sacks and bottles on broad wooden shelves.
 function shelf(k:Kit,x:number,y:number,z:number,w:number,seed:number,rows:number) {
   const r=rng(seed),oak=hex("#9c7044");
+  const foot=rows>3?.527:.753;
+  for(const s of [-1,1]) {
+    const u=x+s*(w/2-.046),height=y-foot+rows*.357;
+    k.box("wood",u,foot,z-.111,.056,height,.071,{tint:oak,lm:3,rot:true,skip:"b"});
+  }
   for(let j=0;j<rows;j++) {
     const h=y+j*.357;
-    k.box("wood",x,h,z,w,.049,.299,{tint:oak,lm:3,skip:"n"});
+    k.box("wood",x,h,z,w,.049,.299,{tint:oak,lm:3,skip:""});
+    k.box("lampBrass",x,h+.01,z+.153,w,.011,.009,{tint:brass,lm:2,skip:"n",pc:true,fine:true});
     const groups=Math.round(w/.78);
     for(let i=0;i<groups;i++) {
       const t=x-w/2+(i+.5)*w/groups, n=3+Math.floor(r()*2),b=.148+.117*r(), d=.76*w/groups/n;
@@ -37,7 +57,7 @@ function shelf(k:Kit,x:number,y:number,z:number,w:number,seed:number,rows:number
         if(bottles) k.lathe("gloss",u,h+.049,z,[[.059,0],[.059,b*.69],[.026,b*.84],[.026,b],[0,b]],6,q);
         else k.box("trim",u,h+.049,z,d,b,.157,{...q,skip:"nb"});
         k.rect("cloth",[u-d*.38,h+.079,z+(bottles?.059:.08)],[d*.76,0,0],[0,b*.395,0],
-          {lm:1,tint:hex(j%2?"#bc9e6d":"#dfd0aa"),fine:true,pc:true,noCast:true});
+          {lm:1,tint:hex(j%2?"#bc9e6d":"#dfd0aa"),fine:true,noCast:true});
       }
     }
   }
@@ -53,8 +73,11 @@ function shoppingCart(k:Kit,x:number,z:number,turn:number) {
       rail([[u,.183,-.343],[u,.475,.314]],.013);
       rail([[u,.414,-.29],[u,.153,-.302]],.014);
       for(const v of [-.314,.32]) {
-        k.tube("rubber",[[u-.021,.063,v],[u+.021,.063,v]],.063,10,{tint:ink,lm:1});
-        k.tube("steel",[[u-.026,.063,v],[u+.026,.063,v]],.03,8,{tint:silver,lm:1});
+        const rim=(r:number,t:number)=>Array.from({length:11},(_,i):V3=>{
+          const a=Math.PI*i/5; return [u+t,.063-r*Math.cos(a),v-r*Math.sin(a)];
+        });
+        k.grid("rubber",[rim(.029,-.021),rim(.063,-.018),rim(.063,.018),rim(.029,.021)],{tint:ink,lm:1});
+        k.grid("steel",[rim(0,-.024),rim(.03,-.023),rim(.03,.023),rim(0,.024)],{tint:silver,lm:1});
         rail([[u-.023,.063,v],[u-.023,.13,v+.017],[u,.152,v+.017],[u+.023,.13,v+.017],[u+.023,.063,v]],.01);
       }
     }
@@ -83,10 +106,19 @@ function marketBay(k:Kit,x:number,w:number,entry:boolean) {
   }
   k.rect("wood",[x-w/2,top,0],[w,0,0],[0,0,-d],{flip:true,tint:hex("#7b5a40"),lm:3});
   pane(k,x,3.151,-.183,w-.224,.916,3);
+  k.rect("glass",[x+w/2-.112,3.151,-.188],[.224-w,0,0],[0,.916,0],{tint:[.039,.044,.038],lm:1,noCast:true});
   k.box("trim",x,3.073,-.114,w,.105,.21,{tint:pine,skip:"ew",lm:4});
   for(const a of [-1,1]) k.box("trim",x+w*a/6,3.178,-.138,.061,.892,.104,{tint:pine,lm:3,skip:"bt"});
   k.box("hammered",x,top,.052,w+.36,.218,.2,{lm:5,skip:"n"});
   if(entry) return;
+  // The outside end of each bay has a tall pane above the fruit boxes.
+  const side=x<9?-1:1, u=x+side*(w/2-1.024);
+  k.box("redbrick",u,0,-.189,1.837,.505,.294,{lm:4,skip:"bt"});
+  k.box("hammered",u,.505,-.165,1.899,.087,.38,{lm:3,skip:"b"});
+  for(const s of [-1,1]) pane(k,u+s*.451,.592,-.154,.897,2.482,1);
+  k.rect("glass",[u+.901,.592,-.177],[-1.802,0,0],[0,2.482,0],{tint:[.039,.044,.038],lm:1,noCast:true});
+  for(const s of [-1,0,1]) k.box("trim",u+s*.893,.592,-.168,s?.081:.059,2.481,.183,{lm:4,tint:pine,rot:true,skip:"bt"});
+  k.box("trim",u,.592,-.155,1.84,.086,.206,{lm:4,tint:pine,skip:"b"});
   // This glass ends at the old rear edge of the wooden bin. One can still walk behind it.
   const back=-2.666;
   k.box("trim",x,0,-2.262,3.6,.686,.904,{tint:pine,lm:4});
@@ -109,9 +141,11 @@ export function harborMarket(k:Kit,b:Lot) {
   front(k,w,h,bays.map(a=>({...a,y:0,h:4.07})),brick);
   for(const a of bays) marketBay(k,a.x,a.w,a.x===x);
   for(const dir of [-1,1]) k.at(dir===1?w:0,0,dir===1?0:-d,dir*Math.PI/2,()=>{
-    front(k,d,h,[],{...brick,brackets:false});
+    const art=dir>0?[painting("millPaint",7.1,2.55,6.2,1.575)]:[];
+    front(k,d,h,art,{...brick,brackets:false});
+    if(dir<0) sign(k,2,1.44,.793,.236,"Deliveries",P.pine,P.cream,.089);
   });
-  k.at(w,0,-d,Math.PI,()=>front(k,w,h,[],{...brick,brackets:false}));
+  k.at(w,0,-d,Math.PI,()=>front(k,w,h,[painting("schoonerPaint",15,.9,6,2.85)],{...brick,brackets:false}));
   k.rect("slate",[0,h,0],[w,0,0],[0,0,-d],{lm:2});
   // The return walls and oak ceiling enclose the original recess.
   k.rect("paving",[.4,-.002,0],[18.2,0,0],[0,0,-5.5],{lm:7,noCast:true});
@@ -119,7 +153,7 @@ export function harborMarket(k:Kit,b:Lot) {
   for(const [a,dir] of [[.4,1],[18.6,-1]]) k.rect("redbrick",[a,0,0],[0,0,-5.5],[0,4.6,0],{lm:5,flip:dir<0});
   k.at(19,0,-.45,Math.PI,()=>front(k,w,4.6,bays.map(a=>({x:w-a.x,w:a.w,y:0,h:4.07})),{...brick,base:0,eaves:false}));
   for(let j=0;j<13;j++) k.box("wood",.63+j*1.48,4.446,-2.974,.111,.154,5.05,{lm:2,tint:hex("#694b34"),skip:"tns"});
-  k.at(.4,0,-5.5,0,()=>front(k,18.2,4.6,[door(9.1,2.61,3.182,P.pine,true)],{paint:"#cabca0",base:.535,eaves:false}));
+  k.at(.4,0,-5.5,0,()=>front(k,18.2,4.6,[glazed(9.1,2.61,3.182,P.pine,P.white)],{paint:"#cabca0",base:.535,eaves:false}));
   for(const a of [3.4,6.45,9.5,12.55,15.6]) pendant(k,a,2.68,-1.286,4.6);
   for(const a of [3.4,15.6]) {
     shelf(k,a,.538,-5.326,4.75,Math.round(a),5);
@@ -130,15 +164,89 @@ export function harborMarket(k:Kit,b:Lot) {
   // A white bead all round the sign, over the stone headers.
   k.box("trim",x,4.433,.064,7.88,1.19,.128,{lm:5,tint:white,skip:"n"});
   sign(k,x,4.492,7.755,1.069,b.name!,P.pine,"#f2dfb6",.168);
-  for(const a of [6.45,12.55]) wallLamp(k,a,3.316);
+
   const r=rng(332);
   for(const a of [2.2,16.8]) {
     boxOf(k,a-.5,-.003,.605,.976,.837,.741,a<9?"apple":"squash",r,"$2 / lb");
     boxOf(k,a+.5,-.003,.605,.976,.837,.741,"pumpkin",r,"$4 each");
     boxOf(k,a-.469,-.003,1.254,.687,.444,.327,"corn",r,"$6 / doz");
   }
-  shoppingCart(k,.289,1.189,.04);
-  shoppingCart(k,.897,1.252,-.045);
+  // The paving in front is five millimetres lower than the square. Fit a foot under each tub.
+  for(const [x,z,,size] of planters) k.lathe("steel",x,-.003,z,[[.239*size,0],[.239*size,.005]],16,{lm:1,tint:ink});
+  shoppingCart(k,3.528,.422,.026);
+  shoppingCart(k,3.586,1.415,-.078);
 }
-beds.push([-47.94,-46.021,"aster",.99,"tub"],[-50.11,-46.019,"mum",.96,"tub"],
-  [-53.875,-46.087,"rust",1.01,"tub"],[-56.123,-46.036,"hydrangea",1.14,"tub"]);
+const planters=[
+  [5.44,.521,"aster",.99],[7.61,.519,"mum",.96],[11.375,.587,"rust",1.01],[13.623,.536,"hydrangea",1.14],
+] as const;
+for(const [x,z,c,size] of planters) beds.push([-42.5-x,-45.5-z,c,size,"tub"]);
+
+// A sign painter's thin white strokes on the inside of a single pane.
+function etched(k:Kit) {
+  const paths:Record<string,string[]> = {
+    B:["00 06 36 45 44 33 03","33 42 41 30 00"], I:["10 30","20 26","16 36"],
+    L:["06 00 40"], A:["00 26 40","12 32"], R:["00 06 36 45 44 33 03","23 40"],
+    D:["00 06 26 45 41 20 00"], S:["45 36 16 05 04 13 33 42 41 30 10 01"]
+  };
+  const frost=hex("#c7c0af");
+  // The letters lie flat against the glass, including at the tight turns of the B.
+  const stroke=(path:V3[],width:number)=>{
+    const row=(s:number)=>path.map(([x,y,z],i):V3=>{
+      const a=path[Math.max(0,i-1)], b=path[Math.min(path.length-1,i+1)];
+      const dx=b[0]-a[0],dy=b[1]-a[1],t=s*width/Math.hypot(dx,dy);
+      return [x-dy*t,y+dx*t,z];
+    });
+    k.grid("milk",[row(-1),row(1)],{tint:frost,noCast:true,lm:2});
+  };
+  [..."BILLIARDS"].forEach((letter,i)=>{
+    const x=(i-4)*.213-.07, y=.57+.121*Math.cos((i-4)*.367);
+    for(const line of paths[letter]) {
+      const points=line.split(" ").map((p):V3=>[x+Number(p[0])*.035,y+Number(p[1])*.043,-.102]);
+      stroke(points,.014);
+    }
+  });
+  for(const s of [-1,1]) {
+    stroke([[s*.966,.433,-.102],[s*.288,.486,-.102],[s*.193,.464,-.102]],.007);
+    stroke([[s*.989,1.036,-.102],[s*.517,1.123,-.102],[0,1.151,-.102]],.005);
+  }
+  for(const [x,y] of [[-.051,.408],[.051,.408],[0,.49]]) {
+    const circle=Array.from({length:12},(_,i):[number,number]=>[Math.cos(i*Math.PI/6)*.044,Math.sin(i*Math.PI/6)*.044]);
+    k.poly("milk",[x,y,-.102],[1,0,0],[0,1,0],circle,[],{tint:frost,lm:2,noCast:true});
+  }
+}
+
+function taproom(x:number,w:number,y:number,h:number,letters=false):Opening {
+  return {x,w,y,h,fit(k) {
+    pane(k,0,0,-.116,w,h,1);
+    for(const s of [-1,1]) k.box("trim",s*w/2,0,-.019,.111,h,.212,{lm:4,tint:pine,rot:true,skip:"nbt"});
+    for(const t of [0,h-.313,h-.046]) k.box("trim",0,t,-.03,w+.084,.052,.203,{lm:3,tint:pine,skip:"n"});
+    k.box("trim",0,-.047,.048,w+.28,.068,.229,{lm:4,tint:hex("#304737"),skip:"n"});
+    if(letters) etched(k);
+  }};
+}
+
+export function cornerPocket(k:Kit,b:Lot) {
+  const {w,d,h,door:x}=b;
+  front(k,w,h,[taproom(3,2.2,1,1.5,true),glazed(x,1.6,2.6,P.walnut,P.pine),taproom(9.6,1,1.1,1.3)],
+    {...brick,eaves:P.pine});
+  for(const dir of [-1,1]) k.at(dir===1?w:0,0,dir===1?0:-d,dir*Math.PI/2,()=>{
+    front(k,d,h,dir>0?[]:[taproom(1.38,1.38,1.43,1.22),taproom(9.44,1.21,1.43,1.22)],{...brick,brackets:false,eaves:P.green});
+  });
+  k.at(w,0,-d,Math.PI,()=>front(k,w,h,[painting("harborPaint",6.1,2.25,3.8,2.4)],{...brick,eaves:P.green,brackets:false}));
+  k.rect("slate",[0,h,0],[w,0,0],[0,0,-d],{lm:2});
+  for(const a of [.347,1.626,4.382,5.955,8.048,8.831,10.631]) {
+    const width=a===8.831?.444:.231;
+    k.box("trim",a,.305,.042,width,2.67,.084,{tint:pine,lm:4,skip:"nbt",rot:true});
+    for(const [y,b] of [[.286,.226],[2.807,.067],[2.904,.092]]) k.box("trim",a,y,.066,width+.069,b,.132,{lm:3,tint:pine,skip:"n"});
+  }
+  for(const [a,w] of [[3,2.518],[9.682,1.265]]) {
+    k.box("trim",a,.306,.032,w,.637,.064,{lm:3,tint:pine,skip:"n"});
+    k.box("trim",a,2.528,.031,w,.473,.062,{lm:3,tint:pine,skip:"n"});
+  }
+  k.box("trim",w/2,2.994,.067,w-.28,1.006,.134,{tint:pine,lm:6,skip:"n"});
+  for(const y of [2.979,3.966]) k.box("trim",w/2,y,.098,w-.226,.081,.196,{tint:pine,lm:4,skip:"n"});
+  sign(k,w/2,3.081,7.521,.846,b.name!,P.pine,P.gilt,.164);
+  for(const a of [2.68,8.32]) wallLamp(k,a,4.181);
+  wallLamp(k,4.96,2.469,true);
+  sign(k,8.831,1.426,.338,.369,"OPEN",P.wine,P.cream,.11);
+}

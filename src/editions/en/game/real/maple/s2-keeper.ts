@@ -1,16 +1,23 @@
+import { beachGrass } from "./s2-dunes";
 import type { Kit } from "@/game/real/kit";
 import { hex } from "@/game/real/street";
 import { PAINT as P, chimney, door, front, gable, sash, wallLamp } from "./house";
 
 // The door faces the tower. The back of the house sits on the low eastern ledge.
 export function keeper(k:Kit,x:number,z:number){
+  // The ledge drops away quickly on the east side.
+  for(const [i,[a,b,h]] of [[-2.74,2.4,1.79],[-2.36,2.7,1.85],[-2.05,2.95,1.84],[-3.78,1.76,.923],
+    [2.74,2.1,1.88],[2.538,2.612,1.54],[3.92,2.58,1.182],
+    [4.27,2.49,1.27],[5.01,2.43,1.245],[6.79,2.38,.677]].entries()) {
+    beachGrass(k,x+a,h,z+b,.698,i+61);
+  }
   const w=4.96,d=4.22,h=3.12,rise=1.77;
-  k.at(x+3.45,1.81,z-2.77,-Math.PI/2,()=>{
-    k.box("granite",w/2,-1.69,-d/2,w+.18,1.69,d+.18,{lm:4,tint:[.68,.67,.67],skip:"bt"});
+  k.at(x+3.45,2.024,z-2.77,-Math.PI/2,()=>{
+    k.box("granite",w/2,-1.907,-d/2,w+.18,1.907,d+.18,{lm:4,tint:[.68,.67,.67],skip:"bt"});
     const finish={paint:P.white,brackets:false,base:.23,lm:5};
     front(k,w,h,[door(2.94,1.04,2.2,P.pine),sash(1.03,.86,.89,1.49)],finish);
     wallLamp(k,3.98,2.18,true);
-    k.box("hammered",2.94,-.17,.304,1.33,.17,.61,{lm:3});
+    k.box("hammered",2.94,-.383,.231,1.317,.282,.347,{lm:3});
     for(const s of [-1,1]) k.at(s>0?w:0,0,s>0?0:-d,s*Math.PI/2,()=>{
       front(k,d,h,[sash(d*.5,.81,1.04,1.56,6)],finish);
       k.box("trim",d/2,h+.19,.03,.69,.66,.096,{tint:hex(P.white),lm:3});
