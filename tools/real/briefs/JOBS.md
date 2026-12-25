@@ -104,7 +104,7 @@ write `done` and the time. When none of the others is free: the last line, which
 | Faults in streets, one for each (shapes until 1:00, the rest until 1:45) | `review-22.md` | done, 25 Dec 00:25 |
 | Small games 4: how the surfer gets off the board, turns, paddles; the workout's feet (until 1:45) | `review-23.md` A | done, 25 Dec 0:38 |
 | Small games 5: karaoke: the free hand, the face, hair and shorts (until 1:45) | `review-23.md` B | done, 25 Dec 00:14 (hand, face, chest; hair and shorts not)  |
-| Movement 8: braking, turning round, landing: from recorded people (until the usage ends) | `review-24.md` A | taken, 25 Dec 00:58 (by a helper who has the recordings) |
+| Movement 8: braking, turning round, landing: from recorded people (until the usage ends) | `review-24.md` A | done, 25 Dec 3:02 (not: quarter turns, the crouch, the hop on the spot) |
 | Movement 9: weight in jog and run, shirt and hair that follow (until the usage ends) | `review-24.md` B | done, 25 Dec 00:53 (not: folds of the shorts) |
 | Driving 5: over the door, camera, kerbs, shade under the car, driver, lamps (until the usage ends) | `review-26.md` | done, 25 Dec 01:45 (not: reflections on the bonnet on phones, light in the taxi; notes: `status/driving-5.md`) |
 | Phones 3: every picture under 515,000 triangles, upright and sideways, rooms too | `phones.md` | taken, 25 Dec 1:22 |
