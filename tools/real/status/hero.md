@@ -72,6 +72,12 @@ Done
   - `hero.ts`: fingers 12 % (his) and 8 % (hers) slimmer, the necklace never under the skin, `softTurn`: cloth fades softly where it turns from the sun; it warns like the skin when `person.ts` words its shade differently.
 - **A trap** (2:15): `hero-skin.ts` rewrites the shade of `person.ts` by its exact words. One of them had changed at 1:58, and skin in the sun was 1.55 times too bright. It now rewrites all of them or none and warns in the console ("warning: hero-skin.ts ...").
 - Triangles on phones, him / her: 0.9 m 40,350 / 53,116, 2.2 m 36,739 / 44,383, 4 m 22,074 / 27,610 (3:30). Files: him about 448 KB, her about 456 KB, as before.
+- **25 December, 8:35 to 17:10** (reviews 32 to 38; hers / his: hair 7.3 / 7.9, clothes 7.3 / 7.5 before the last step):
+  - Clothes really hang (`hero-hang.ts`): a net of knots (hers 56, his 80) the body carries, the wind of a run lifts, braking presses on and lets go (`give`); each knot is drawn a little later than it is worked out, most at the hem (`late`), and never inside the
+    body. Folds come with the pose at once and take a third of a second to go (`keep` in `hero-folds.ts`). Their own shade follows the moving cloth (`OwnShadow.also` in `person.ts`). Sunglasses swing on their hinge (`Dangle`).
+  - Her hair falls in nine parts with a pace of their own (`PARTS`); of the five behind, two are drawn 30 ms sooner and three 8 to 22 ms later (`LATE`), so that they don't reach out together.
+  - Faces: `hero-mien.ts` (blinks, looks, breath, effort in a sprint). A dark lash line and a rosy wet rim right at the drawn lid (`lidLines`), lashes of 4 to 5 mm, softer brows; behind the lips a mouth (`gPocket`), teeth as wide as people's are, a tongue.
+  - Phones: closer than 0.85 m her strips have a list of their own, with a step wherever they bend half a millimetre.
 - Hairlines: hers 3 to 10 mm lower, thin bent baby hairs in all directions, roots as dark as the lengths, a thin line of skin at the parting; her left ear is free: hair runs over its top and falls
   behind it. His: a small peak, dips beside it, hairs that sweep outwards, a few long ones that hang into the forehead.
 - His shirt: folds from shoulders, armpits and over the belt (`FOLDS` in `hero-wear.ts`, the two sides differ), buttons with four holes.
@@ -137,7 +143,7 @@ Files: `src/game/real/hero-move.ts` (everything that moves the bones, class `Mov
   measure; `tune()` finds once how far out the arms must swing, and every picture an arm that comes too near is turned away.
 - **Head** (`head`): eyes first, then neck and head; nods, smile, brows (`hero.ts` puts them on the face).
 - **Hair** (`hero-hair.ts` `swing`): 36 strands of 9 points, weight, drag, wind (`wind`, in a car `hero.wind`), head and shoulders in their way.
-  **Cloth**: `uDrag` in `hero.ts` (a spring of the hips' speed) moves hems in `hero-wear.ts` (`sway`).
+  **Cloth** (25 December): his shirt and her blouse hang in a net of knots (`hero-hang.ts`); folds, sleeves and trousers follow the pose (`hero-folds.ts`); `uDrag` only moves what is left (`sway`).
 
 How it is tested
 - `REAL_PORT=5211 node tools/real/studio.mjs OUT '{"put":"man","check":true,"rates":[60]}'`: feet in the ground, floating, sliding, hands against the
@@ -159,6 +165,49 @@ Open, movement
 - Not yet done from review 3: jump (crouch 0.12 to 0.18 s, legs different in the air, landing), hips against chest when walking, standing alive,
   turning on the spot with the eyes first, hair and hem that follow late, a look at the taxi. Not measured again: 30 and 120 pictures a second, stairs.
 - In talks from close by her gesture `hair` puts her arm between the camera and whom she talks to: better leave it out while `chat` is on.
+
+## For whoever makes the two heads anew (25 December, 17:40)
+
+**1. Her hair** (`hero-hair.ts`; which way it runs: `hero-hair-way.ts`)
+- Ribbons: on computers 124 locks (and about 40 at parting and crown), each of 7 strips 4.6 mm wide (`card`) and 36 single hairs 0.4 mm wide (`hair`; six times a real one). Phones: 56 locks, 3 to 5 strips of 12 mm, two hairs. The single hairs
+  make the mass: without them only ragged strips are left. Strips of 2 mm look finer, but leave gaps.
+- Light edges, in the sun: the clear streak in `LIGHT` (`s1 * .150`; at 0 they are gone and the hair is a dull copper). The strips' bent normals (`0.42` in `card`) have next to nothing to do with it, nor (in a room) the tone of each strip (`k`).
+- The hard strand before her right ear: two things on top of each other. `faces` in the constructor (a thin lock drawn by hand, points in mm), and the front locks (`FORE` in `hero-hair-way.ts`), which `card` cuts off where they cross bare skin.
+  Without `faces` the second still ends as a wedge on her cheek.
+- What must stay, so that it swings: the 36 strands of 9 points (`G`, `swing`) and the binding of every drawn point: bone 0 is the head, bone 1 + strand * 9 + point the strand; down to where it leaves the head (`Way.off`) all of it on bone 0, below
+  between the two nearest points of two strands of the same part (`L.b`, `L.w` in `strand`). Whatever is drawn, bound like that, swings. How it lets go of the shoulders is in there, too: friction (`PARTS`, first number), a slow way back to
+  its place without a spring (`rate`), never into `dome`, `torso`, arms, the blouse (`under`) or under the chin. In a car: `update(dt, { room, wind })`; nothing keeps it out of the seat but that it lies on her back.
+- `hero.ts` finds the meshes by name (`hero-hair`, `hero-hairs`, `hero-fine`, `hero-strands`) for the distances (`lessHair`, `userData.lists`, `.hairs`) and fades loose hairs in talks (`userData.loose`).
+
+**2. The face** (`faceSheets`, `heroSkin`, `heroEye` in `hero-skin.ts`)
+- Two sheets each, drawn once when they are made: colour (square root of the linear colour; alpha: roughness) and relief (blue: how deep). 2048 x 1536, phones 1024 x 768. Across: 0.5 + atan2(x, z - middle of the head) / (2 * A), A = 1.95; up:
+  (y - eyes + LOW) / (LOW + HIGH), LOW 0.170, HIGH 0.098 m. The picture they are made from (`public/real/hero-*-face.webp`, 1536 x 1152, phones `-s` 1024 x 768) is laid out the same way. Beyond them the body's skin times `TAN`: the edge
+  of a new sheet has to have that colour.
+- From a photograph better: the colour of the skin with pores and uneven places (ours is 74 and 60 KB, and `soften` in `face/*-points.json` took more away: that is the smooth look), brows, stubble (it is only in the picture), lips, the hairline.
+- Better left as they are, because they move: the lids (form: `hero_face.py`; edges: `lidLines` and `heroSkin`), lashes (`lidLashes` in `hero-face.ts`), eyes (`heroEye`), teeth, tongue and the inside of the mouth (`toothM`, `tongueM` in
+  `hero.ts`, `gPocket` in `heroSkin`). A photograph's lashes, shade at the lids and line between the lips have to come off its skin first (`finish` in `face/skin.py`). 520 and 330 fine brow hairs stand on the drawn brows (`brows`, table `BROW`).
+- Orange: her own colour (`TAN` 0.596, 0.286, 0.174, red to green 2.1) under warm lamps: her cheek in the café is 150 84 54. The golden factor for rooms in `heroSkin` (1.04, 1, 0.80) makes only 5 of 255 in blue.
+- `hero-swim.ts` and `surf/body.ts` look for four of the skin's lines by their words (`vec3 gFlat;`, `roughnessFactor = gFace.a;` and so on) and warn in the console when they are gone; `hero-skin.ts` does the same with the shade in `person.ts`.
+
+**3. To see them**: `REAL_PORT=5211 node tools/real/studio.mjs OUT tools/real/face/near.json` (both: talk in sun and shade, sides, behind, a run; `TIER=phone` for phones). In a room:
+`node tools/real/room.mjs OUT sunny-cup --hero=woman '{"name":"room","at":[0,4.4],"rot":3.1416,"cam":[-0.23,1.585,3.478],"look":[0,1.52,4.4],"fov":24,"w":690,"h":810,"t":2.6}'` (his: `cam` 1.72, `look` 1.655; her right side:
+`cam` 0.425, 1.585, 3.664). Targets: `briefs/targets/hero-woman-face.jpg` (sun, shade), `hero-woman-cafe.jpg`, `hero-man-walking.jpg` (of his face from near there is none).
+
+**4. What they cost** (hers / his, without their own shade)
+- Computers, at 0.9, 2.2, 4 and 7 m: 733,800, 551,320, 448,411, 388,898 / 546,621, 418,107, 344,905, 303,130 triangles, of them hair 515,936, 333,456, 230,547, 177,034 / 322,783, 194,269, 121,067, 83,024.
+- Phones: 56,978, 48,304, 39,618, 38,845 / 46,755, 42,458, 37,010, 35,521, of them hair 24,078, 15,404, 9,426, 8,653 / 13,996, 9,699, 6,149, 4,660. Closer than 0.85 m hers are 61,372.
+- Files: 458 / 451 KB on computers, 404 / 429 KB on phones. On the card about 33 MB of face sheets each, phones 8. To make them, here without a graphics card: 9 / 6 s, phones 2 to 5 / 2 s; not measured on a real one.
+
+**5. Tried, didn't work**
+- Phones: strips half as wide and twice as many: hardly better, 16,000 triangles and a second more.
+- Hair that follows sooner by more friction or a share of her back's turn at once: it only swings less, or the others swing too far. Drawing some parts a moment sooner or later does it.
+- Lids by one bow for both eyes (`FaceMap.lids`): a millimetre beside the drawn lid, each eye differently. Hence `lidLines`.
+- Heads moved point by point to the finder's 468 points: torn lips, a crooked nose. The fitting has to be smooth (`EVEN=1`).
+- Light from below made warm by hand: since the town's light has six sides it came twice and turned the skin orange in the shade; most of it is taken back.
+- Skin on both sides for the inside of the mouth: not needed, the pocket is there and only had the wrong colour.
+
+**Open**: his armpits have a small jagged spot while he walks (seen at four times the size). In a sprint up to 260 points of his trousers lie before the shirt at the buckle (160 before); not seen in pictures. The lock on her right begins its waves lower than the target's,
+her nose is a little straighter. Not seen: both in the running game and in a mirror.
 
 ## Looks: going on
 

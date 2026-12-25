@@ -1,0 +1,11 @@
+[
+ {"name": "her-sun", "put": "woman", "from": 14, "dist": 0.95, "at": 1.53, "up": 1.62, "fov": 24, "w": 720, "h": 840, "t": 2.6, "meet": true},
+ {"name": "her-shade", "from": 14, "dist": 0.95, "at": 1.53, "up": 1.62, "fov": 24, "w": 720, "h": 840, "shade": true},
+ {"name": "her-right", "from": -38, "dist": 0.95, "at": 1.5, "up": 1.6, "fov": 26, "w": 720, "h": 840},
+ {"name": "her-side", "from": 80, "dist": 0.95, "at": 1.5, "up": 1.58, "fov": 26, "w": 720, "h": 840},
+ {"name": "her-back", "from": 180, "dist": 1.1, "at": 1.42, "up": 1.62, "fov": 34, "w": 720, "h": 840},
+ {"name": "her-run", "row": 6, "every": 0.1, "v": 7.4, "from": 150, "dist": 3.0, "at": 1.2, "up": 1.7, "fov": 24, "w": 300, "h": 420, "t": 1.5},
+ {"name": "his-sun", "put": "man", "from": 14, "dist": 0.95, "at": 1.66, "up": 1.74, "fov": 24, "w": 720, "h": 840, "t": 2.6, "meet": true},
+ {"name": "his-shade", "from": 14, "dist": 0.95, "at": 1.66, "up": 1.74, "fov": 24, "w": 720, "h": 840, "shade": true},
+ {"name": "his-side", "from": 80, "dist": 0.95, "at": 1.63, "up": 1.7, "fov": 26, "w": 720, "h": 840}
+]
