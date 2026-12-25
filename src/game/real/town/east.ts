@@ -7,7 +7,7 @@ import { FLAGS, STRINGS, leeOf, at, awning, bench, board, column, cooler, pickLa
 import { BLACK, CEM, IRON, PLASTIC, ZINC, aerial, bars, bike, boxes, broom, cabinet, cable, chiller, cone, corners, crate, dish, drum, fruit, gas as bottles, guard, hull, jug, lantern, meter, mono, paper, parapet, roller, roof, scooter, sills, spout, suitcase, tinTable, turned, wheel, yardWall } from "./lived";
 import { ground, spot } from "./patina";
 import type { Kits } from "./ground";
-import type { Lot } from "./plan";
+import { FUEL, type Lot } from "./plan";
 import { TOWN_POTS } from "./props";
 import { sides, tarp } from "./south";
 
@@ -50,7 +50,7 @@ export function pumps(k: Kit) {
       k.at(x, 0.31, 7.95, 0, () => { k.box("steel", 0, 0, 0, 0.34, 0.62, 0.3, { tint: hex("#2f5f46"), lm: 4, bevel: 0.02 }); k.lathe("gloss", 0, 0.62, 0, [[0.09, 0], [0.11, 0.18], [0.1, 0.18], [0, 0.12]], 10, { tint: hex("#2a62a5"), lm: 2, fine: true }); k.tube("wood", [[0.02, 0.7, 0], [0.12, 1.15, 0.04]], 0.009, 5, { tint: YE, lm: 1, fine: true }); }); }
     // the mast with the prices
     k.box("concrete", 104.2, 0.12, 2.2, 0.7, 0.2, 0.7, { tint: CEM, lm: 6, bevel: 0.03 }); for (const d of [-0.5, 0.5]) k.tube("steel", [[104.2, 0.3, 2.2 + d * 0.4], [104.2, 6.2, 2.2 + d * 0.4]], 0.055, 10, { tint: WHITE, lm: 3 }); k.box("steel", 104.2, 3.7, 2.2, 0.2, 2.6, 1.75, { tint: WHITE, lm: 5, skip: "", bevel: 0.04 }); });
-  for (const [r, z] of [[Math.PI / 2, 2.2], [-Math.PI / 2, 2.2]]) k.at(104.2, 0, z, r, () => { board(k, 0, 5.35, 1.45, 0.75, { text: "El Faro", bg: "#1c7a55", fg: "#ffffff", edge: "#ffffff", font: "script" }, 0.12); [["Magna", "23.90"], ["Premium", "25.80"], ["Diésel", "25.20"]].forEach(([a, p], i) => { paper(k, -0.36, 4.75 - i * 0.44, 0.74, 0.36, { text: a, bg: i === 0 ? "#1c7a55" : i === 1 ? "#b8231c" : "#22282a", fg: "#ffffff" }, 0.115); paper(k, 0.38, 4.75 - i * 0.44, 0.7, 0.36, { text: p, bg: "#0c1012", fg: "#ffc845", edge: "#0c1012" }, 0.115); }); });
+  for (const [r, z] of [[Math.PI / 2, 2.2], [-Math.PI / 2, 2.2]]) k.at(104.2, 0, z, r, () => { board(k, 0, 5.35, 1.45, 0.75, { text: "El Faro", sub: "Pesos por litro", bg: "#1c7a55", fg: "#ffffff", edge: "#ffffff", font: "script" }, 0.12); FUEL.forEach(([a, p], i) => { paper(k, -0.36, 4.75 - i * 0.44, 0.74, 0.36, { text: a, bg: i === 0 ? "#1c7a55" : i === 1 ? "#b8231c" : "#22282a", fg: "#ffffff" }, 0.115); paper(k, 0.38, 4.75 - i * 0.44, 0.7, 0.36, { text: p, bg: "#0c1012", fg: "#ffc845", edge: "#0c1012" }, 0.115); }); });
   k.at(xc, 4.78, Z0 - 0.07, Math.PI, () => board(k, 0, 0.0, 6.0, 0.36, { text: "Gasolinera El Faro", bg: "#1c7a55", fg: "#ffffff", edge: "#1c7a55" }, 0.02));
   // air and water, a lane's arrows, cones, oil that has dripped for years
   k.at(119.4, 0.143, 10.4, -Math.PI / 2, () => { k.box("steel", 0, 0, 0, 0.36, 1.25, 0.28, { tint: hex("#2a62a5"), lm: 5, bevel: 0.03 }); paper(k, 0, 0.82, 0.28, 0.3, { text: "AIRE", sub: "agua", bg: "#ffffff", fg: "#2a62a5" }, 0.146); k.tube("rubber", [[0.16, 0.7, 0.14], [0.3, 0.5, 0.26], [0.3, 0.12, 0.3], [0.05, 0.05, 0.42], [-0.25, 0.12, 0.32], [-0.22, 0.5, 0.2]], 0.014, 5, { tint: BLACK, lm: 1, fine: true }); }); k.at(0, 0.143, 0, 0, () => { cone(k, 118.9, 2.0); cone(k, 105.4, 11.4, 0.4); for (const [x, z] of [[105.5, 7.4], [108.1, 6.6], [113, 7.2], [117.3, 6.8]]) ground(k, "spots", x, z, 1.9, 3.4, { y: 0.004, seed: x, tint: [0.5, 0.49, 0.47] }); });
