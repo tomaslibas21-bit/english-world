@@ -16,7 +16,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.4 | 9 |  | the sheet hangs in more pleats than on the photograph (a new shape, needs new light); no patch of sun on the far wall |
 | room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
-| room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 6 | 02:55 | colours checked at 1:15; the emblem's niche is flat, not rounded; the counter without cut mouldings; tables and people the photograph does not have |
+| room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 7 |  | the lamps round the emblem no longer burn its niche out (new light has to arrive); the niche is flat, not rounded; tables and people the photograph does not have |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.3 | 8 |  | colours checked at 1:16, all within a few steps; rows of lilac boxes at the left, the photograph has bottles of all colours; lamps in the ceiling smaller |
 | room dans-house | `room-dans-house.jpg` | review-14 | 8.4 | 7 |  | Natalia's skin and linen shirt as on the photograph; the roller of light on the coral wall is missing; plants fewer |
@@ -64,6 +64,6 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | grotto | `grotto.jpg` | cenote, first-minutes | 8.4 | 4 |  | the water beside the road is murky, the photograph's shows pebbles and glints; the back wall has few deep ledges; the hall of roots draws 534,000 triangles on phones with its mirror |
 | room the-pier | `room-the-pier.jpg` | review-14 | 8.4 | 6 |  | lobsters and fish smooth beside the photograph; the tray of ice shines too little; lamps show no bulbs |
 | town church, from the air | `town-church.jpg` | town-4 | 8.4 | 6 |  | hills and horizon paler than theirs; the dome shows only its top from this side; a palm stands before the camera |
-| room market | `room-market.jpg` | review-14 | 8.3 | 6 | 02:20 | shelves with jars and sacks and higher heaps of fruit wait in status/waiting for new light; the pineapples stand in the shade |
+| room market | `room-market.jpg` | review-14 | 8.5 | 7 |  | heaps of fruit, pineapples with eyes and crowns, full shelves, paint worn off the stall, trees in the back windows; the tiles of the floor a little cleaner than theirs; the shelf stands rather dark; Licha's head is a grey cap from afar |
 | town square | `town-square.jpg` | town-4 | 8.5 | 6 |  | piñatas are balls with spikes, theirs flat stars; the tree before the police paler than theirs; the awning's front edge grey where theirs is white |
 | flight |  | cenote, first-minutes | 8.6 | 5 |  | clouds at one height all round; the pale front of El Muelle stands as a hard block in the water |
