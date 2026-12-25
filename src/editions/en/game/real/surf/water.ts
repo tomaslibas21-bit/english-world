@@ -149,14 +149,15 @@ const FRAG = (pc: boolean) => HAZE_GLSL + `
     vec3 bodyW = mix(mix(${A.bay}, ${A.crest}, exp(-look * .55)), body * .72, 1. - tall * wave * smoothstep(6., 3., abs(q))); vec3 inner = bodyW * mist * E * mix(1.12, .82, face); inner += vec3(.01, .052, .041) * cave * uSunC * .22;
     /* thin water at the top of the wave: the sky and the sun come through it from behind */
     float thin = tall * wave * (1. - back) * smoothstep(3.2, 1.2, q); float gs = pow(clamp(dot(-V, uSun) * .5 + .5, 0., 1.), 3.);
-    float glow = thin); inner += behind * exp(-max(0., through) * 1.67) * (.44 + .56 * ao);
-    inner += ${A.extinction} * tip * tall * (1. - wht) * (.47 + .53 * sunV);
-    inner += vec3(.13, .32, .31) * rims * sunV * (.48 + .19 * face);
+    float glow = thin * exp(-max(0., through) * 1.67) * (.44 + .56 * ao);
+    inner += vec3(.081, .243, .186) * glow * (.72 + gs * 1.5);
+    inner += vec3(.031, .106, .089) * tip * tall * (1. - wht) * (.47 + .53 * sunV);
+    inner += vec3(.11, .191, .18) * rims * sunV * (.48 + .19 * face);
     /* the bottom, with the sun's net of light on it */
     vec3 T = refract(-V, Nw, .7502);
     vec2 floorP = vW.xz + T.xz * min(3., deep / max(.48, -T.y));
     float net = sunlight(floorP + uSun.xz * min(deep, 3.) * .88, uT) * (1. - smoothstep(.055, .38, span));
-    float floorK = 1. - smoothstep(5., 8.5, off); vec3 sandC = ${A.sand} * (uSunC * .5 * (.85 + net * .43) + skyA) * .3183 * 1.1; inner += (1. - thin) * sandC * Tr * (1. - .0 * floorK) * smoothstep(8., 1., deep) ;
+    float floorK = 1. - smoothstep(5., 8.5, off); vec3 sandC = ${A.sand} * (uSunC * .5 * (.85 + net * .95) + skyA) * .3183 * 1.1; inner += (1. - thin) * sandC * Tr * (1. - .0 * floorK) * smoothstep(8., 1., deep) ;
     /* bubbles under the foam make it milky */
     float milk = clamp(left.y * 1.1 + wht * .6, 0., 1.); inner = mix(inner, ${A.bubbles} * E * 1.25, milk * .55 * (1. - thin * .3));
     /* on it: the sky, the beach, the sun */

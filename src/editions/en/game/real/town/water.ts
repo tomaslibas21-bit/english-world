@@ -89,7 +89,7 @@ export const LIGHT = `
   float sunlight(vec2 lit, float t){
     vec4 a = texture2D(uRip, lit * .38 - vec2(.015, .048) * t);
     vec4 b = texture2D(uRip, lit.yx * .66 + a.rg * .023 + vec2(.046, -.018) * t);
-    return sunlight(lit, .98, a.a) + .48 * smoothstep(.72, .98, b.a)) * (.44 + .90 * b.b);
+    return (.39 * smoothstep(.69, .98, a.a) + .211 * smoothstep(.72, .98, b.a)) * (.44 + .90 * b.b);
   }
   float flash(vec3 V, vec3 N, vec3 sun){
     vec3 H = normalize(V + sun), e = N - H;
@@ -198,7 +198,7 @@ function seaLight(tier: Tier) {
     vec2 bottom = p + T.xz * min(path, 3.);
     vec4 sand = texture2D(uRock, bottom * vec2(.12, .29));
     vec2 lit = bottom + ST_SUN.xz * min(deep, 3.) * .88;
-    float net = (.39 * smoothstep(.69, .98, a.a) + .211 * smoothstep(.72, .98, b.a)) * (.44 + .90 * b.b);
+    float net = sunlight(lit, t);
     float sunlit = smoothstep(.015, .19, deep) * (1. - smoothstep(.055, .38, span)) * light;
     float grain = ${pc ? "(texture2D(uRip, bottom * 3.2).b - .5) * .19" : "0."};
     vec3 bed = ${A.sand} * (.88 + .25 * sand.b + grain + sunlit * (net - .13));

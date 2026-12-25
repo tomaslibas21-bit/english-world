@@ -12,7 +12,7 @@ import { RIPPLES, written, type Written } from "@/game/real/town/lists";
 import { dressWindows } from "@/game/real/town/panes";
 import { POINTS, ripples } from "@/game/real/town/ripples";
 
-/** One mesh to be: a material, see part of town, a square of `CELL` metres. */
+/** One mesh to be: a material, a part of town, a square of `CELL` metres. */
 export interface Lump { z: Zone; name: string; /** its material's name */ mat: string; /** name, numbers, how many a point, 0 to 1, half as long (16 bits) */ at: [string, THREE.TypedArray, number, boolean, boolean][]; x: THREE.TypedArray; lists?: [number, number][]; range: [number, number]; /** how large it is: middle and radius */ ball: [number, number, number, number]; cast: boolean; fine: boolean; sq: Squares | null }
 export interface Town { lumps: Lump[]; /** what the camera must not go through */ sight: Sight; /** where things stand on the ground, eight numbers each (touch.ts) */ stands: Float64Array; /** what the houses have written down for others */ lists: Written; stat: Record<string, unknown>; /** the pieces themselves, for the tools that work out the light (only on the page) */ kits?: Kits }
 const CELL = 48;
