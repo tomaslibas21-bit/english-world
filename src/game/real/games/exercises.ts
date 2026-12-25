@@ -24,19 +24,34 @@ const jack = piece(JACK, [5, 14]), squat = piece(SQUAT);
 const FEET = 6, AF = 5, A0 = 16, AA = 6, N = 28; // hips x y z, pelvis, back, head | feet (x y z turn heel) | arms (th ph r, elbow x y z)
 type Key = Float64Array; const v = V3(), w = V3(), f0 = V3(), q0 = Q4(), q1 = Q4(), g1 = Q4(), pole = V3(), to = V3();
 /** What is different from one body to the next, so that two never do it exactly alike: how high they jump, how far the arms go up (radians less), how deep they go down, how long they take. */
-export interface Own { fly: number; arms: number; deep: number; slow: number }
+export interface Own { fly: number; arms: number; deep: number; slow: number; /** bare legs under short trousers */ shorts?: boolean }
 /** Where in time they are: how much of the exercise the body has (`on`), how far each foot is on its step into the stance (or, `out`, back out of it), and which way they have turned for it, of `goal`. */
 export interface When { on: number; steps: [number, number]; out: boolean; turned: number; goal: number; /** it follows another of the same (ON) */ again?: boolean }
 /** How high a foot is lifted when it is put somewhere else (m). */ const LIFT = 0.04;
+/** How thick a leg is in its clothes, from the line hip to knee outwards: so far below the hip joint (m; below 0: over it), so thick (m), and how much thicker ahead than at the side; measured on both learners, hers in shorts, his in trousers (with a loose shirt over them). */
+interface Leg { at: [number, number][]; front: number }
+const SHORTS: Leg = { at: [[-0.12, 0.074], [-0.04, 0.090], [0, 0.095], [0.17, 0.098], [0.23, 0.080], [0.40, 0.066]], front: 0.022 }, TROUSERS: Leg = { at: [[-0.12, 0.090], [0, 0.095], [0.17, 0.090], [0.28, 0.088], [0.46, 0.078]], front: 0.040 };
+const thick = ({ at }: Leg, x: number) => { let i = 0; while (i < at.length - 2 && x > at[i + 1][0]) i++; const [a, b] = at[i], [c, d] = at[i + 1]; return mix(b, d, clamp((x - a) / (c - a), 0, 1)); };
+/** Air between a hanging hand and the leg (m). */ const AIR = 0.007;
 export interface Hold { at: V; up: V; palm: V; elbow: V; k: number }
 
 export class Trainee {
   private a: Key = new Float64Array(N); private L0: Q[]; private hip0 = V3(); private H: number; private thigh: number; private shin: number; private ankle: number; private bx: number; private bz: number; private torso: number; private roll: V[]; /** how much the hands are at the toes */ private toes = 0; /** how much the hands are loose fists */ fists = 0; /** how far the hands are together over the head (jumping jacks) */ clap = 0; /** flat hands on the mat, in their own room */ readonly palms: [Hold, Hold]; /** a nod (0 to 1) */ nod = 0; /** they rest after an exercise (0 to 1): the weight on the leg behind, the other hip lower, its knee loose; the head down a little (`bow`) */ slack = 0; bow = 0; private roll2 = 0; /** out of breath (0 to 1), and where in a breath they are */ puff = 0; private lungs = Math.random() * 6;
+  /** The places of a hand that would touch the leg first, from the wrist, the hand at rest, and how far the skin is from them (m). */
+  private touch: [V, number][][];
+  /** A hand that hangs keeps clear of the leg beside it, wherever the hips and the feet are: it is moved outwards as far as it takes. */
+  private clear(s: 0 | 1) {
+    const leg = this.own.shorts ? SHORTS : TROUSERS, p = this.p, b = UP + s * SIDE, h = HAND + s * SIDE, sd = s ? -1 : 1, H = p.P[THIGH + s * SIDE], K = p.P[THIGH + 1 + s * SIDE], line = w.copy(K).sub(H), long = line.length(); line.divideScalar(long);
+    for (let n = 0; n < 3; n++) {
+      let most = 0; for (const [off, skin] of this.touch[s]) { const d = v.copy(off).applyQuaternion(p.G[h]).add(p.P[h]).sub(H), x = d.dot(line); if (x < -0.16 || x > long) continue; d.addScaledVector(line, -x); const far = d.length() || 1e-4, ahead = clamp(d.z / far, 0, 1), out = (sd * d.x) / far; /* (what is before the leg, not beside it, only has to stay out of it; over the hip it matters less and less) */ most = Math.max(most, (thick(leg, x) + leg.front * ahead * ahead + skin + AIR * ss(-0.1, 0.5, out) - far) * ss(-0.16, -0.10, x)); }
+      if (most < 0.0004) return; to.copy(p.P[h]); to.x += sd * most; pole.copy(p.P[b + 1]).sub(p.P[b]); pole.x += sd * 0.01; p.limb(b, to, pole); p.fk(b, h);
+    }
+  }
   /** Lets them breathe: faster and deeper after work, calm again within some ten seconds. */
   breathe(dt: number, works: boolean) { this.puff += ((works ? 1 : 0) - this.puff) * (1 - Math.exp(-dt / (works ? 2.6 : 5.5))); this.lungs += dt * (1.55 + 2.7 * this.puff); }
   /** where the feet are, as if they had not turned: x, z, turn */ private feet = [new Float64Array(3), new Float64Array(3)]; private from = [new Float64Array(3), new Float64Array(3)];
   constructor(readonly p: Puppet, readonly own: Own = { fly: 1, arms: 0, deep: 1, slow: 1 }) {
-    const J = p.J; this.L0 = J.map(Q4); this.thigh = p.rest[THIGH + 1].length(); this.shin = p.rest[FOOT].length(); this.ankle = J[FOOT].y; this.H = J[THIGH].y - 0.006; this.bx = Math.abs(J[THIGH].x) * 1.05; this.bz = J[BALL].z - J[FOOT].z; this.torso = J[UP].y - J[THIGH].y; this.roll = [0, 1].map((s) => J[FOOT + s * SIDE].clone().sub(J[BALL + s * SIDE])); const h = (): Hold => ({ at: V3(), up: V3(), palm: V3(0, -1, 0), elbow: V3(), k: 0 }); this.palms = [h(), h()];
+    const J = p.J; this.L0 = J.map(Q4); this.thigh = p.rest[THIGH + 1].length(); this.shin = p.rest[FOOT].length(); this.ankle = J[FOOT].y; this.H = J[THIGH].y - 0.006; this.bx = Math.abs(J[THIGH].x) * 1.05; this.bz = J[BALL].z - J[FOOT].z; this.torso = J[UP].y - J[THIGH].y; this.roll = [0, 1].map((s) => J[FOOT + s * SIDE].clone().sub(J[BALL + s * SIDE])); const h = (): Hold => ({ at: V3(), up: V3(), palm: V3(0, -1, 0), elbow: V3(), k: 0 }); this.palms = [h(), h()]; this.touch = p.hands.map((w) => (w ? [[V3(), 0.022] as [V, number], ...[1, 4].map((i): [V, number] => [w.fingers[i].j[0].clone().sub(w.wrist), 0.015]), ...w.fingers.map((f): [V, number] => [f.tip.clone().sub(w.wrist), 0.010])] : []));
   }
   /** What the body does now, as a moment. */
   private read(k: Key) {
@@ -61,7 +76,7 @@ export class Trainee {
       case "toes": { // the hips go back, the legs stay straight, the hands reach the toes
         const g = ss(0.03, 0.42, u) * (1 - ss(0.58, 0.97, u)); k[2] = z0 - bz * 0.9 - 0.13 * g; k[1] = Math.min(H, ankle + Math.sqrt(Math.max(0, (legs * 0.996) ** 2 - (k[2] - (z0 - bz)) ** 2))); k[3] = 1.42 * g; k[4] = 0.80 * g; k[5] = 0.10 * g; this.toes = ss(0.45, 0.98, g); for (const [s, sd] of sides) { this.set(k, A(s), mix(0.3, 0.13, g) + 0.35 * Math.sin(Math.PI * Math.min(1, g)) * (1 - g), Math.PI / 2, 0.985, 0.6, 0, -0.8); } break; }
       case "squats": { // as recorded: the hips go back before they go down, no rest at the lowest point, up again fast out of it, and ahead last; feet as wide as the shoulders, heels on the mat, thighs level, chest up; the arms swing ahead and up a moment behind the body
-        const late = squat((u - 0.05) * 43)[0], D = squat(u * 43), g = D[0] * own.deep, back = D[1] * own.deep, chest = (0.68 / 0.77) * (D[2] + D[3]) * own.deep, W = bx + 0.105, za = z0 - bz, kz = za + shin * Math.sin(0.5), low = ankle + shin * Math.cos(0.5) + thigh * 0.02, up = ss(0.01, 0.80, late);
+        const late = squat((u - 0.05) * 43)[0], D = squat(u * 43), g = D[0] * own.deep, back = D[1] * own.deep, chest = (0.68 / 0.77) * (D[2] + D[3]) * own.deep, W = bx + 0.145, za = z0 - bz, kz = za + shin * Math.sin(0.5), low = ankle + shin * Math.cos(0.5) + thigh * 0.02, up = ss(0.01, 0.80, late);
         k[1] = mix(H - 0.022, low, g); k[2] = mix(k[2], kz - thigh, back); k[3] = 0.03 + (0.62 / 0.46) * D[2] * own.deep; k[4] = 0.03 + chest - k[3]; k[5] = -0.92 * chest;
         for (const [s, sd] of sides) { this.set(k, F(s), sd * W, 0, z0, sd * 0.34, 0); this.set(k, A(s), mix(0.2, 1.58, up) + 0.10 * ss(0.80, 1, late), Math.PI / 2 - mix(0.5, 0.06, ss(0, 0.4, up)), 0.97 - 0.05 * Math.sin(Math.PI * up), 0.5, -0.8, 0); } break; }
       case "circles": { // arms straight out at the height of the shoulders, two round circles
@@ -110,6 +125,6 @@ export class Trainee {
     for (const s of [0, 1] as const) { const o = s * SIDE, sd = s ? -1 : 1, i = A0 + s * AA, th = k[i], ph = k[i + 1], r = k[i + 2] * p.armLen; to.set(sd * Math.sin(th) * Math.cos(ph), -Math.cos(th), Math.sin(th) * Math.sin(ph)).multiplyScalar(r).add(p.P[UP + o]); if (this.toes) { const j = FEET + s * AF; v.set(k[j] + sd * 0.012, 0.165, k[j + 2] + 0.045); to.lerp(v, this.toes); } pole.set(sd * k[i + 3], k[i + 4], k[i + 5]); p.limb(UP + o, to, pole); }
     if (m === "run" || m === "lunges") this.fists = ss(0.3, 1, on);
     // (the first and last moments: what these numbers can't say, a hip pushed out, a hand turned)
-    const back = 1 - ss(0, 0.5, on); if (back > 0) p.blend(this.L0, this.hip0, back); p.fk(); if (F) { legs(); p.fk(); }
+    const back = 1 - ss(0, 0.5, on); if (back > 0) p.blend(this.L0, this.hip0, back); p.fk(); if (F) { legs(); p.fk(); } if (!this.toes && !this.palms[0].k) for (const s of [0, 1] as const) this.clear(s);
   }
 }
