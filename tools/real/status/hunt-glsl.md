@@ -130,6 +130,9 @@ no new light
   in the key and `person.ts` copies it to the material name. Chromium accepts it.
   Keep the cache key and use a plain diagnostic name like `person_casteye`. Changing
   only that define in scratch copies got both stages through the same translator.
+  `glsl_limits.py` now does this second check in temporary files, still reports
+  the original failures and exits with status 1. In a further batch of 229 programs
+  including close-ups it isolated all 56 failures this way, no warnings.
   The shared hunt brief reserves those files. There are also 62 falling literal
   smoothsteps in the reserved files including Don Rigo, and signed squares in the
   face oil mask (`cast/face.ts`, vQ.x and vQ.y−1.60). I left these to the people team.
@@ -153,7 +156,7 @@ no new light
 
 ## Sound on inspection
 
-- With glslang 15.2, 3,200 distinct program pairs across the captures, texture encoders
+- First complete sweep with glslang 15.2, 3,200 distinct program pairs across the captures, texture encoders
   and both startup lists. 129 link failures, all eye names above. All 129 passed with
   only the diagnostic name changed in scratch copies. Zero warnings,
   no budget overruns. The heaviest by resource were `real-w-kaanslab` with 16 fragment
@@ -171,7 +174,9 @@ no new light
   and without PILE using the actual `program` function from `squeeze.ts` with a
   shaderSource recorder. All eight passed, including the variants the browser skipped.
 - `tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no diagnostics.
-  No geometry, light maps, resolution or draw counts changed.
+  No geometry, light maps, resolution or draw counts changed. As a size check,
+  concatenating the changed game sources in path order gave 443 fewer bytes,
+  or 2,394 more after gzip. This is an estimate before bundling.
 
 ## Scope and method
 

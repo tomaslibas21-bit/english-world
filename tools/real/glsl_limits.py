@@ -56,8 +56,16 @@ def check(pair):
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         link = run("p.vert", "p.frag")
         diagnostics = [s for s in link.stdout.splitlines() if s.startswith(("ERROR:", "WARNING:"))]
+        failed = bool(link.returncode)
+        if failed and "#" in name:
+            # Isolate a bad label from a bad program. Always count the original failure.
+            for ext, text in zip(["vert", "frag"], sources):
+                copy = re.sub(r"^#define SHADER_NAME .*", "#define SHADER_NAME test", text, flags=re.M)
+                Path(work, "p." + ext).write_text(copy)
+            link = run("p.vert", "p.frag")
+            diagnostics.extend(s for s in link.stdout.splitlines() if s.startswith(("ERROR:", "WARNING:")))
         if link.returncode:
-            return key, name, diagnostics or [link.stdout], None
+            return key, name, diagnostics or [link.stdout], failed, None
         # A combined reflection gives vertex inputs, not the vertex-to-pixel interface.
         result = run("-q", "--reflect-intermediate-io", "p.frag")
         if result.returncode or "Pipeline input reflection:" not in result.stdout:
@@ -69,7 +77,7 @@ def check(pair):
     textures = sum(count for _, kind, count in uniforms if kind in samplers)
     # Conservative. Charge a whole vector even for scalars and sampler uniforms.
     vectors = sum(count * columns.get(kind, 1) for _, kind, count in uniforms)
-    return key, name, diagnostics, (textures, interpolated, vectors, len(sources[0]), len(sources[1]))
+    return key, name, diagnostics, failed, (textures, interpolated, vectors, len(sources[0]), len(sources[1]))
 
 
 def unique(paths):
@@ -88,15 +96,18 @@ def main():
         sys.exit("Pass a glsl.mjs directory or a startup list")
     labels = ["fragment textures", "varying rows", "fragment uniform vectors", "vertex chars", "fragment chars"]
     maxima, errors, warnings, over, total = [(0, "", "")] * len(labels), 0, 0, 0, 0
+    labels_only = 0
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        for key, name, diagnostics, counts in pool.map(check, unique(sys.argv[1:])):
+        for key, name, diagnostics, failed, counts in pool.map(check, unique(sys.argv[1:])):
             total += 1
             if diagnostics:
                 print(key, name, *diagnostics, sep="\n", flush=True)
                 warnings += sum(s.startswith("WARNING:") for s in diagnostics)
-            if counts is None:
+            if failed:
                 errors += 1
-            else:
+                if counts is not None:
+                    labels_only += 1
+            if counts is not None:
                 for i, count in enumerate(counts):
                     maxima[i] = max(maxima[i], (count, name, key))
                 if any(c > limit for c, limit in zip(counts, [16, 15, 224])):
@@ -104,6 +115,8 @@ def main():
                     over += 1
     for label, top in zip(labels, maxima):
         print(label, *top)
+    if labels_only:
+        print(labels_only, "of the failing pairs linked after changing only SHADER_NAME in temporary copies")
     print(total, "distinct pairs,", errors, "link failures,", warnings, "warnings,", over, "over budget")
     return int(bool(errors or over or not total))
 
