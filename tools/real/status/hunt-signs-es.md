@@ -82,7 +82,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 111, 3 | town/east.ts:54 | Gasolinera El Faro |
 | town 119, 10 | town/east.ts:56 | AIRE / agua |
 | town 98, 28 | town/east.ts:61 | Clínica Familiar |
-| town 96, 28 | town/east.ts:63 | Consultas / lun a sáb · 8 a 20 h |
+| town 96, 28 | town/east.ts:63 | Consultas / lun.–vie. 8–20 h · sáb. 9–14 h |
 | town 92, 24 | town/east.ts:64 | Clínica / vacunas · dentista |
 | town -86, 45 | town/south.ts:49 | Departamentos Las Palmas |
 | town -82, 46 | town/south.ts:69 | Abarrotes Las Palmas |
@@ -195,7 +195,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 127, -22 | town/props.ts:217 | ¡Bienvenidos a Puerto Colibrí! / Caribe Mexicano |
 | town 11, 0 | town/centre.ts:32 | Bienvenido • Inserte su tarjeta |
 | town 11, 0 | town/centre.ts:34 | CAJERO 24 h |
-| town 15, 0 | town/centre.ts:35 | Lun–vie 9–16 h / Sáb 9–14 h |
+| town 15, 0 | town/centre.ts:35 | Lun.–vie. 9–16 h / Sáb. 9–14 h |
 | town 5, 8 | town/centre.ts:41 | Alto voltaje / ¡No tocar! |
 | town 10, 15 | town/centre.ts:21 | Solo personal |
 | town 34, 0 | town/centre.ts:49 | HORARIO • Lunes a viernes / 8:00 a 16:00 • Sábado / 9:00 a 13:00 • Domingo: cerrado |
@@ -255,7 +255,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town -80, 8 | town/west.ts:91 | Farmacia del Puerto / medicinas · perfumería · fotos |
 | town -80, 3 | town/west.ts:24 | Entregas |
 | town -80, 4 | town/west.ts:95 | Se renta / Informes aquí |
-| town -80, 5 | town/west.ts:95 | Baile / sábado · 9 pm • Se busca / Canela · perrita café |
+| town -80, 5 | town/west.ts:95 | Baile / sábado · 21 h • Se busca / Canela · perrita café |
 | town -79, 2 | town/west.ts:98 | P4F 7T |
 | town -80, -42 | town/west.ts:24 | Personal |
 | town -94, -42 | town/west.ts:24 | Lavandería |
@@ -284,7 +284,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town 126, 97 | town/edge.ts:67 | DEPORTE SÍ / Colonia Las Palmas · cuidemos la cancha |
 | airport forecourt | town/town.ts:18 | Aeropuerto de Puerto Colibrí |
 | airport forecourt | town/town.ts:19 | SITIO / DE TAXIS |
-| wall posters | town/patina.ts:23 | Hielo y Nieves / La Costeña del Puerto • Ferretería Cruz / clavos · pintura · cal • CINE COLIBRÍ / permanencia voluntaria • Tortillería Lupita / maíz del día • Se renta / Informes aquí • Refrescos Sol / ¡qué sabor! |
+| wall posters | town/patina.ts:23 | Hielo y Nieves / La Brisa del Puerto • Ferretería Cruz / clavos · pintura · cal • CINE COLIBRÍ / permanencia voluntaria • Tortillería Lupita / maíz del día • Se renta / Informes aquí • Refrescos Sol / ¡qué sabor! |
 | street covers and paint | town/streets.ts:62 | AGUA / DRENAJE / LUZ / TELÉFONOS / GAS / PLUVIAL / PTO. COLIBRÍ / ALTO |
 | shop windows | town/decals.ts:32 | 50+ |
 | shop windows | town/decals.ts:48 | Sol sin quemarse • protector solar · $295 • Cuide su presión • medición sin costo • 2 × 1 • vitaminas, todo el mes • Genéricos −30 % |
@@ -331,7 +331,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | trattoria | rooms/trattoria.ts:53 | COCINA YUCATECA / $110 / Sopa de lima / $120 / Panuchos o salbutes / $130 / Guacamole con totopos / $160 / Papadzules / $190 / Pollo pibil / $210 / Poc chuc / $220 / Cochinita pibil · la de la casa / $290 / Tikin xic, pescado del día / $320 / Arrachera |
 | trattoria | rooms/trattoria.ts:141 | Horchata • Jamaica • Chaya |
 | trattoria | rooms/trattoria.ts:166 | Reservaciones / 13:30  Familia Canul · 5 / 14:00  Sr. Peón · 2 / 14:15  Itzel · 4 / 15:00  Sra. Pech · 2 / 15:30  Dzul · 3 • Reservaciones / 19:00  Ana y Luis · 2 / 19:30  Familia Chan · 6 / 20:00  Sr. May · 2 / 20:30  Cumpleaños · 8 |
-| trattoria | rooms/house.ts:55 | Mole negro $180 / Hoy / Sopa de lima $110 / Papadzules $160 / Tikin xic $290 / Agua de chaya $40 |
+| trattoria | rooms/house.ts:55 | Ayer / Hoy / Sopa de lima $110 / Papadzules $160 / Tikin xic $290 / Agua de chaya $40 |
 | trattoria | rooms/house.ts:46 | Mesa 1 / 2 cochinita / 1 sopa de lima / 3 panuchos • Mesa 6 / 1 poc chuc / 2 papadzules / 1 tikin xic • Mesa 2 / 4 salbutes / 2 pollo pibil / 2 cochinita • Mesa 7 / 1 sopa de lima / 3 panuchos / 1 poc chuc • Mesa 3 / 2 papadzules / 1 tikin xic / 4 salbutes • Mesa 8 / 2 pollo pibil / 2 cochinita / 1 sopa de lima • Mesa 4 / 3 panuchos / 1 poc chuc / 2 papadzules • Mesa 9 / 1 tikin xic / 4 salbutes / 2 pollo pibil |
 | trattoria | rooms/details.ts:67 | Leña: jueves • Horario • Pedido: / 10 kg masa |
 | trattoria | rooms/details.ts:70 | NOVIEMBRE 2026 / Tortillería La Lupita / L / M / M / J / V / S / D / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19 / 20 / 21 / 22 / 23 / 24 / 25 / 26 / 27 / 28 / 29 / 30 |
@@ -344,16 +344,16 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | trattoria | rooms/details.ts:74 | Compras |
 | market | rooms/market.ts:43 | MERCADO MUNICIPAL • desde 1948 |
 | market | rooms/market.ts:94 | Frutas y Verduras / Doña Licha |
-| market | rooms/market.ts:92 | Aguacate / $60 kg • Jitomate / $40 kg • Limón / $40 kg • Cebolla / $40 kg • Papa / $40 kg • Mango / $15 pza • Habanero / $80 kg • Jalapeño / $40 kg • Chile rojo / $60 kg • Tomatillo / $30 kg • Cilantro / $10 manojo • Perejil / $10 manojo • Plátano / $20 kg • Naranja / $20 kg • Pitaya / $30 pza • Guayaba / $40 kg • Piña / $40 pza |
+| market | rooms/market.ts:92 | Aguacate / $60/kg • Jitomate / $40/kg • Limón / $40/kg • Cebolla / $40/kg • Papa / $40/kg • Mango / $15 c/u • Habanero / $80/kg • Jalapeño / $40/kg • Chile rojo / $60/kg • Tomatillo / $30/kg • Cilantro / $10/manojo • Perejil / $10/manojo • Plátano / $20/kg • Naranja / $20/kg • Pitaya / $30 c/u • Guayaba / $40/kg • Sandía / $25/kg • Calabacita / $30/kg • Papaya / $40/kg • Piña / $40 c/u |
 | market | rooms/market.ts:108 | 0 / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / kg |
 | market | rooms/market.ts:86 | Frutas y Verduras / Doña Licha • Chiles y Especias • Jugos y Licuados • Flores • Tortillas a mano • Artesanías • Piñatas |
 | market | rooms/market.ts:122 | Guajillo • Ancho • De árbol • Pasilla • Chile seco |
 | market | rooms/market.ts:123 | Achiote • Cúrcuma • Comino • Cacao • Canela • Pimienta • Orégano |
 | market | rooms/market.ts:135 | Naranja • Sandía • Verde • Piña • Betabel |
 | market | rooms/market.ts:138 | Jugos / Naranja / $35 / Verde / $40 / Licuado de plátano / $45 / Licuado de mamey / $50 / Agua del día / $25 |
-| market | rooms/market.ts:156 | Frijol / $38 kg • Arroz / $32 kg • Maíz / $22 kg • Lenteja / $45 kg |
+| market | rooms/market.ts:156 | Frijol / $38/kg • Arroz / $32/kg • Maíz / $22/kg • Lenteja / $45/kg |
 | market | rooms/market.ts:173 | Comida Corrida / Sopa de lima, guisado, frijoles y agua / $95 / Cochinita / $85 / Relleno negro / $90 |
-| market | rooms/market.ts:187 | Huevo / $55 kg • Miel melipona / $180 |
+| market | rooms/market.ts:187 | Huevo / $55/kg • Miel melipona / $180 |
 | market | rooms/puestos.ts:10 | Cocadas / $15 • Alegrías / $20 • Tamarindo / $10 • Fruta cristalizada / $25 • Merengues / $12 • Palanqueta / $18 |
 | market | rooms/puestos.ts:29 | Dulces Típicos |
 | market | rooms/puestos.ts:38 | ELOTES Y ESQUITES / Elote $30   Vaso $35 |
@@ -363,11 +363,11 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | market | rooms/details.ts:41 | EXTINTOR |
 | market | rooms/details.ts:43 | SALIDA |
 | market | rooms/details.ts:45 | RUTA DE EVACUACIÓN / Usted está aquí / Ruta de salida / Extintor / No corra · No grite / Emergencias: 911 |
-| market | rooms/details.ts:67 | Junta de locatarios / jueves 6 pm • Horario • Fumigación / lunes • Recibo |
+| market | rooms/details.ts:67 | Junta de locatarios / jueves 18 h • Horario • Fumigación / lunes • Recibo |
 | market | rooms/details.ts:112 | Orgánico • Reciclable • Otros |
 | pool-hall | rooms/details.ts:80 | Barra / 3 × Cerveza / $135 / 1 × Mezcal / $90 / 2 × Botana / $60 / COBRAR |
 | pool-hall | rooms/details.ts:72 | Para la rocola • No sentarse / en la mesa |
-| pool-hall | rooms/billiards.ts:73 | Mole negro $180 / Torneo del jueves / Beto 5 · Ramiro 3 / Toña 5 · Chucho 4 / Final: Beto y Toña / Premio: $1,500 |
+| pool-hall | rooms/billiards.ts:73 | Ayer / Torneo del jueves / Beto 5 · Ramiro 3 / Toña 5 · Chucho 4 / Final: Beto y Toña / Premio: $1,500 |
 | pool-hall | rooms/details.ts:70 | NOVIEMBRE 2026 / Cervecería del Puerto / L / M / M / J / V / S / D / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19 / 20 / 21 / 22 / 23 / 24 / 25 / 26 / 27 / 28 / 29 / 30 |
 | pool-hall | rooms/details.ts:67 | Se busca / pareja para / dominó • Inventario • Tacos perdidos: / preguntar |
 | pool-hall | rooms/details.ts:40 | EXTINTOR / PQS · 6 kg / 1 / 2 / 3 |
@@ -380,11 +380,11 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | pool-hall | rooms/billiards.ts:261 | Carretera / del Desierto • 8 • Billar |
 | sproutly | rooms/sproutly.ts:62 | Brotecito |
 | sproutly | rooms/sproutly.ts:66 | Brotecito / Lunes a viernes · 1,204 plantas felices / Lola, la monstera / ¡Riégame! / Humedad de la semana / L / M / M / J / V / S / D / 312 / Regadas / 47 / Con sed / 208 / Con sol / 19 / Nuevas |
-| sproutly | rooms/sproutly.ts:71 | Ideas / riego por / voz / cactus / con / nombre / app en / maya / modo / vacaciones / foto = / planta / ¿? / música p/ / helechos / sensor de / sol / plan / familiar / stickers / Por hacer / presentación / fiesta de / lanzamiento / errores: / 12 / correos / ojo! / boletín / fotos / precios / traducir / ayuda / En proceso / ¡Riégame! / 2.0 / pagos / mapa de / sol / +2 / pruebas / video / contratos / ¡Listo! / logo / página / web / primer / cliente / Wifi / vacunado / mil / descargas / resbaladilla / sensor v1 / oficina / nueva / ojo! |
+| sproutly | rooms/sproutly.ts:71 | Ideas / riego por / voz / cactus / con / nombre / app en / maya / modo / vacaciones / foto = / planta / ¿? / música p/ / helechos / sensor de / sol / plan / familiar / stickers / Por hacer / presentación / fiesta de / lanzamiento / errores: / 12 / correos / ¡Ojo! / boletín / fotos / precios / traducir / ayuda / En proceso / ¡Riégame! / 2.0 / pagos / mapa de / sol / +2 / pruebas / video / contratos / ¡Listo! / logo / página / web / primer / cliente / Wifi / vacunado / mil / descargas / resbaladilla / sensor v1 / oficina / nueva / ¡Ojo! |
 | sproutly | rooms/sproutly.ts:74 | sensor / app / ¡Riégame! / Viernes, 12:00 / ¡Todos a jalar parejo! |
 | sproutly | rooms/details.ts:72 | Uno a la vez. / Con calcetines no. |
 | sproutly | rooms/sproutly.ts:99 | Café de olla · Aguas frescas · Buena vibra |
-| sproutly | rooms/sproutly.ts:143 | Ideas / riego por / voz / cactus / con / nombre / app en / maya / modo / vacaciones / foto = / planta / ¿? / música p/ / helechos / sensor de / sol / plan / familiar / stickers / Por hacer / presentación / fiesta de / lanzamiento / errores: / 12 / correos / ojo! / boletín / fotos / precios / traducir / ayuda / En proceso / ¡Riégame! / 2.0 / pagos / mapa de / sol / +2 / pruebas / video / contratos / ¡Listo! / logo / página / web / primer / cliente / Wifi / vacunado / mil / descargas / resbaladilla / sensor v1 / oficina / nueva / ojo! • Brotecito / Lunes a viernes · 1,204 plantas felices / Lola, la monstera / ¡Riégame! / Humedad de la semana / L / M / M / J / V / S / D / 312 / Regadas / 47 / Con sed / 208 / Con sol / 19 / Nuevas |
+| sproutly | rooms/sproutly.ts:143 | Ideas / riego por / voz / cactus / con / nombre / app en / maya / modo / vacaciones / foto = / planta / ¿? / música p/ / helechos / sensor de / sol / plan / familiar / stickers / Por hacer / presentación / fiesta de / lanzamiento / errores: / 12 / correos / ¡Ojo! / boletín / fotos / precios / traducir / ayuda / En proceso / ¡Riégame! / 2.0 / pagos / mapa de / sol / +2 / pruebas / video / contratos / ¡Listo! / logo / página / web / primer / cliente / Wifi / vacunado / mil / descargas / resbaladilla / sensor v1 / oficina / nueva / ¡Ojo! • Brotecito / Lunes a viernes · 1,204 plantas felices / Lola, la monstera / ¡Riégame! / Humedad de la semana / L / M / M / J / V / S / D / 312 / Regadas / 47 / Con sed / 208 / Con sol / 19 / Nuevas |
 | sproutly | rooms/sproutly.ts:207 | Brotecito / 24 sensores para macetas |
 | sproutly | rooms/sproutly.ts:175 | HIELO / Bodega Nº 4 |
 | sproutly | rooms/details.ts:43 | SALIDA |
@@ -407,7 +407,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | airport | rooms/airport.ts:241 | Puerto Colibrí / Av. Juárez / Zócalo / Playa / Mercado / Museo / Aeropuerto / Terminal |
 | airport | rooms/airport.ts:248 | 1 • 2 • 3 |
 | airport | rooms/airport.ts:251 | 0.0 kg |
-| airport | rooms/airport.ts:253 | Vuelo 223 / Ciudad de México / 08:10 · Sala 4 • Equipaje / 25 kg / por maleta · per bag • Baterías externas / ? / en cabina / Power banks: carry-on only |
+| airport | rooms/airport.ts:253 | Vuelo 223 / Ciudad de México / 08:10 · Sala 4 • Equipaje / 25 kg / por maleta · per bag • Baterías externas / ? / solo en cabina / Power banks: carry-on only |
 | airport | rooms/airport.ts:260 | Café / $45 / Americano / $60 / Capuchino / $55 / Chocolate • Pan / $25 / Concha / $30 / Cuernito / $90 / Torta |
 | airport | rooms/airport.ts:291 | Mujeres • Hombres |
 | airport | rooms/airport.ts:292 | Sanitarios / Restrooms |
@@ -470,7 +470,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | museum | rooms/museum.ts:260 | General / $80 / Estudiantes · 60+ / $40 / Menores de 12 / gratis / Audioguía / $50 |
 | museum | rooms/museum.ts:262 | Boletos de cine |
 | museum | rooms/museum.ts:267 | Hombres • Mujeres • Sanitarios / Restrooms |
-| museum | rooms/museum.ts:270 | Paquetería / Bag check · free |
+| museum | rooms/museum.ts:270 | Paquetería gratis / Free bag check |
 | museum | rooms/museum.ts:273 | ♿ Elevador · PB ↑ 1 |
 | museum | rooms/museum.ts:287 | Cafetería / Café • Café / $45 / Americano / $60 / Capuchino / $55 / Chocolate / $25 / Concha / $70 / Pastel |
 | museum | rooms/details.ts:43 | SALIDA |
@@ -500,7 +500,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | hotel | rooms/details.ts:41 | EXTINTOR |
 | hotel | rooms/details.ts:45 | RUTA DE EVACUACIÓN / Usted está aquí / Ruta de salida / Extintor / No corra · No grite / Emergencias: 911 |
 | office | rooms/office.ts:35 | Línea Clara |
-| office | rooms/linea.ts:65 | Metas del trimestre / Web / Ventas / Clientes / Equipo / Lunes: / junta / Impresora!! / Fotos / nuevas / Llamar / a Sara / Presupuesto / Viernes: / demo |
+| office | rooms/linea.ts:65 | Metas del trimestre / Web / Ventas / Clientes / Equipo / Lunes: / junta / ¡Impresora! / Fotos / nuevas / Llamar / a Sara / Presupuesto / Viernes: / demo |
 | office | rooms/linea.ts:70 | Puerto Colibrí / Faro / El Muelle / Playa Norte / Playa Coral / Cenote / Ruinas / Bahía del Colibrí |
 | office | rooms/office.ts:38 | Elena • Sala de juntas • Impresora • Cocina |
 | office | rooms/linea.ts:78 | Plan de primavera / Marzo / Abril / Mayo |
@@ -531,7 +531,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | apartments | rooms/palmas.ts:128 | Contrato de arrendamiento • Recibo de luz |
 | apartments | rooms/palmas.ts:222 | Ribera / VINÍLICA  ·  MATE / Hueso / Ribera / VINÍLICA  ·  MATE / Hueso • Ribera / VINÍLICA  ·  MATE / Eucalipto / Ribera / VINÍLICA  ·  MATE / Eucalipto |
 | dans-house | rooms/details.ts:70 | NOVIEMBRE 2026 / Tortillería La Güera / L / M / M / J / V / S / D / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19 / 20 / 21 / 22 / 23 / 24 / 25 / 26 / 27 / 28 / 29 / 30 |
-| dans-house | rooms/details.ts:67 | Mamá: / 8 pm! • Inventario • ¡Feliz / cumple! • Factura |
+| dans-house | rooms/details.ts:67 | Mamá: / ¡20 h! • Inventario • ¡Feliz / cumple! • Factura |
 | dans-house | rooms/details.ts:72 | Receta de / mamá |
 | dans-house | rooms/casa.ts:121 | Mi familia / Mi tía Natalia cocina / muy rico. Mi tío pone / la mesa. El gato se / llama Michi y duerme / todo el día. / 9.5 |
 | dans-house | rooms/casa.ts:52 | COL 2 - 1 MER |
@@ -541,8 +541,8 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | gym | rooms/office.ts:38 | Vestidores • Agua |
 | gym | rooms/gimnasio.ts:72 | 5.0 / 24:10 / km/h / tiempo |
 | gym | rooms/gimnasio.ts:77 | GIMNASIO COLIBRÍ |
-| gym | rooms/gimnasio.ts:83 | Gimnasio Colibrí / ASISTENCIA / Entrada registrada / Pase mensual    /    0274 / PRÓXIMAS CLASES / Box / Lun  ·  19 h / Bici fija / Mar  ·  08 h / Box / Mié  ·  07 h |
-| gym | rooms/gimnasio.ts:86 | Gimnasio Colibrí / ASISTENCIA / Entrada registrada / Pase mensual    /    0274 / PRÓXIMAS CLASES / Box / Lun  ·  19 h / Bici fija / Mar  ·  08 h / Box / Mié  ·  07 h |
+| gym | rooms/gimnasio.ts:83 | Gimnasio Colibrí / ASISTENCIA / Entrada registrada / Pase mensual    /    0274 / PRÓXIMAS CLASES / Bici fija / Mar.  ·  18 h / Box / Mié.  ·  07 h / Box / Mié.  ·  19 h |
+| gym | rooms/gimnasio.ts:86 | Gimnasio Colibrí / ASISTENCIA / Entrada registrada / Pase mensual    /    0274 / PRÓXIMAS CLASES / Bici fija / Mar.  ·  18 h / Box / Mié.  ·  07 h / Box / Mié.  ·  19 h |
 | gym | rooms/gimnasio.ts:87 | Inscripción |
 | gym | rooms/gimnasio.ts:230 | 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 0 / - / + / Q / W / E / R / T / Y / U / I / O / P / A / S / D / F / G / H / J / K / L / Ñ / Z / X / C / V / B / N / M |
 | gym | rooms/gimnasio.ts:246 | Gimnasio Colibrí / 0274 |
@@ -574,7 +574,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | bank | rooms/bank.ts:216 | 10 / 10 • 2 / 2 • 5 / 5 • 1 / 1 |
 | bank | rooms/bank.ts:231 | Banco del Puerto |
 | bank | rooms/postal.ts:174 | $ 10 |
-| bank | rooms/bank.ts:140 | Horario de / fin de año / 24 dic / 9–12 h / 25 dic / Cerrado / 31 dic / 9–12 h • No use celular / en ventanilla • Se cambian / dólares / solo a clientes / con identificación • Monedas / Traiga las suyas / ya contadas / Martes y jueves • Billetes / falsos / Toque · Mire · Gire |
+| bank | rooms/bank.ts:140 | Horario de / fin de año / 24 dic. / 9–12 h / 25 dic. / Cerrado / 31 dic. / 9–12 h • No use celular / en ventanilla • Se cambian / dólares / solo a clientes / con identificación • Monedas / Traiga las suyas / ya contadas / Martes y jueves • Billetes / falsos / Toque · Mire · Gire |
 | bank | rooms/bank.ts:145 | Comisiones / Cambio de divisas / 0 % / Retiro en ventanilla / $0 / Envío al extranjero / $750 / Reposición de tarjeta / $150 |
 | bank | rooms/bank.ts:78 | Fila única / Tenga listo / su turno |
 | bank | rooms/bank.ts:79 | Ficha de depósito • Retiro de efectivo • Apertura de cuenta |
@@ -583,7 +583,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | bank | rooms/bank.ts:85 | 38 / 31 / 6 / 13 / 14 / 33 / 28 / 29 / 32 / 15 / 18 / 22 / 11 / 15 / 25 / 27 / 10 / 35 / 17 / 21 / 30 / 18 / 13 / 22 / 9 / 34 / 27 / 31 / 22 / 8 / 19 / 43 / 38 / 15 / 20 / 31 / 18 / 27 / 9 / 23 / 33 / 23 / 18 / 37 / 29 / 18 / 16 / 25 / 28 / 15 / 15 / 6 / 30 / 7 / 18 / 15 / 20 / 15 / 18 / 15 / 33 / 24 / 15 / 19 / 9 / 31 / 23 / 35 / 19 / 21 / 21 / 25 / 10 / 7 / 13 / 15 / 37 / 21 / 9 / 19 / 20 / 29 / 17 / 24 / 22 / CARTA DE LA BAHÍA DE / Puerto Colibrí / Año de 1912 · sondas en brazas |
 | bank | rooms/bank.ts:87 | Ahorro / 4 % • Débito / $0 • Remesas / → • Casa / ⌂ • Viajes / ✈ |
 | bank | rooms/bank.ts:89 | Para abrir / su cuenta / Pasaporte / Tarjeta de residente / CURP / Comprobante de domicilio / Depósito inicial de $500 / Pase con un ejecutivo • Cuenta de ahorro / 4 % de interés al año / Su dinero crece con usted |
-| bank | rooms/details.ts:67 | Vacaciones: / Pili 2–9 ene • Inventario • Cambiar / foco baño |
+| bank | rooms/details.ts:67 | Vacaciones: / Pili 2–9 ene. • Inventario • Cambiar / foco baño |
 | bank | rooms/service.ts:51 | Gel antibacterial |
 | bank | rooms/bank.ts:96 | Banco del Puerto / Bienvenido / Inserte su tarjeta • Cajero automático |
 | bank | rooms/bank.ts:98 | 38 / 31 / 6 / 13 / 14 / 33 / 28 / 29 / 32 / 15 / 18 / 22 / 11 / 15 / 25 / 27 / 10 / 35 / 17 / 21 / 30 / 18 / 13 / 22 / 9 / 34 / 27 / 31 / 22 / 8 / 19 / 43 / 38 / 15 / 20 / 31 / 18 / 27 / 9 / 23 / 33 / 23 / 18 / 37 / 29 / 18 / 16 / 25 / 28 / 15 / 15 / 6 / 30 / 7 / 18 / 15 / 20 / 15 / 18 / 15 / 33 / 24 / 15 / 19 / 9 / 31 / 23 / 35 / 19 / 21 / 21 / 25 / 10 / 7 / 13 / 15 / 37 / 21 / 9 / 19 / 20 / 29 / 17 / 24 / 22 / CARTA DE LA BAHÍA DE / Puerto Colibrí / Año de 1912 · sondas en brazas / PUERTO |
@@ -662,7 +662,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | pharmacy | rooms/service.ts:51 | Gel antibacterial |
 | pharmacy | rooms/details.ts:67 | Consultas / todos los días • Horario • Consulta / $60 |
 | pharmacy | rooms/office.ts:38 | Consultorio |
-| gas-station | rooms/botanas.ts:60 | Papitas / doradas · sal de mar / Cont. neto 62 g / Extra • Volcanitos / chile y limón / Cont. neto 80 g / 1927 • Brisa / papitas onduladas / Cont. neto 110 g / Nuevo • Ajúa / totopos muy picosos / Cont. neto 45 g / ¡Más! • Platanitos / del Istmo · con sal / Cont. neto 62 g / Extra • La Abuela / chicharrón de cerdo / Cont. neto 80 g / 1927 • Costeñas / papas adobadas / Cont. neto 110 g / Nuevo • Carbón / papas a la leña / Cont. neto 45 g / ¡Más! • Churritos / de maíz azul / Cont. neto 62 g / Extra • Lunita / palomitas con mantequilla / Cont. neto 80 g / 1927 • Limonadas / papas con limón / Cont. neto 110 g / Nuevo • El Güero / totopos con queso / Cont. neto 45 g / ¡Más! • Don Chema / con chile y limón • Enchilados / de la península • Nuez de la Sierra / sin sal • Pepitas / tostados al comal • Mezcla Marina / con chile y limón • Almendras / de la península • Altura / café tostado medio / 500 g • La Ceiba / café de sombra / 500 g • Olla Vieja / café molido fino / 500 g • Noche Larga / tostado oscuro / 500 g • Xocolatl / cacao para batir / 500 g • Puerto / café de grano / 500 g • Garapiñados / hecho en casa / Garapiñados / hecho en casa • Chicles / hecho en casa / Chicles / hecho en casa • Cajeta / hecho en casa / Cajeta / hecho en casa • Naranjitas / hecho en casa / Naranjitas / hecho en casa • Mentas / hecho en casa / Mentas / hecho en casa • Moritas / hecho en casa / Moritas / hecho en casa • Limoncitos / hecho en casa / Limoncitos / hecho en casa • Tamarindo / hecho en casa / Tamarindo / hecho en casa • Kakaw • Kakaw / 24 piezas • Cocada • Cocada / 24 piezas • Mazapán • Mazapán / 24 piezas • Tamarís • Tamarís / 24 piezas • Nube • Nube / 24 piezas • Oblea • Oblea / 24 piezas |
+| gas-station | rooms/botanas.ts:60 | Papitas / doradas · sal de mar / Cont. neto 62 g / Extra • Volcanitos / chile y limón / Cont. neto 80 g / 1927 • Brisa / papitas onduladas / Cont. neto 110 g / Nuevo • Ajúa / totopos muy picosos / Cont. neto 45 g / ¡Más! • Platanitos / del Istmo · con sal / Cont. neto 62 g / Extra • La Abuela / chicharrón de cerdo / Cont. neto 80 g / 1927 • Costeñas / papas adobadas / Cont. neto 110 g / Nuevo • Carbón / papas a la leña / Cont. neto 45 g / ¡Más! • Churritos / de maíz azul / Cont. neto 62 g / Extra • Lunita / palomitas con mantequilla / Cont. neto 80 g / 1927 • Limonadas / papas con limón / Cont. neto 110 g / Nuevo • El Güero / totopos con queso / Cont. neto 45 g / ¡Más! • Don Chema / con chile y limón • Enchilados / de la península • Nuez de la Sierra / sin sal • Pepitas / al comal • Mezcla Marina / con chile y limón • Almendras / de la península • Altura / café tostado medio / 500 g • La Ceiba / café de sombra / 500 g • Olla Vieja / café molido fino / 500 g • Noche Larga / tostado oscuro / 500 g • Xocolatl / cacao para batir / 500 g • Puerto / café de grano / 500 g • Garapiñados / receta casera / Garapiñados / receta casera • Chicles / receta casera / Chicles / receta casera • Cajeta / receta casera / Cajeta / receta casera • Naranjitas / receta casera / Naranjitas / receta casera • Mentas / receta casera / Mentas / receta casera • Moritas / receta casera / Moritas / receta casera • Limoncitos / receta casera / Limoncitos / receta casera • Tamarindo / receta casera / Tamarindo / receta casera • Kakaw • Kakaw / 24 piezas • Cocada • Cocada / 24 piezas • Mazapán • Mazapán / 24 piezas • Tamarís • Tamarís / 24 piezas • Nube • Nube / 24 piezas • Oblea • Oblea / 24 piezas |
 | gas-station | rooms/tienda.ts:61 | Tienda El Faro / Tienda El Faro |
 | gas-station | rooms/tienda.ts:63 | PRECIOS DE HOY / MAGNA / $23.89 / PREMIUM / $25.99 / DIÉSEL / $26.79 / por litro |
 | gas-station | rooms/tienda.ts:64 | BOMBA 1 / 15:42 / BOMBA 3 / 15:42 / ENTRADA / 15:42 / PASILLO / 15:42 |
@@ -717,7 +717,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | post-office | rooms/post.ts:94 | Estados Unidos / Canadá / Irlanda / Inglaterra / Alemania / España / Argentina / Australia / Nueva Zelanda / Puerto Colibrí / Del Caribe al mundo |
 | post-office | rooms/post.ts:97 | ¿Cuántos timbres? / $15 / $15 / $15 / 1 / 2 / 5 / 10 • TIMBRES |
 | post-office | rooms/post.ts:99 | TIMBRES / de venta aquí / MÉXICO / $15 / MÉXICO / $15 / MÉXICO / $15 / MÉXICO / $15 / MÉXICO / $15 / MÉXICO / $15 / Correo nacional |
-| post-office | rooms/postal.ts:146 | Tarifas 2023 / Carta / $9 / Postal / $9 / Certificado / $42 / Paquete 1 kg / $310 • Tarifas 2025 / Carta / $11 / Postal / $11 / Certificado / $45 / Paquete 1 kg / $360 • Mida bien / su paquete / Hasta 30 kg / Hasta 1.05 m / Sin líquidos / Sin baterías • Horario de / fin de año / 24 dic / 8–12 h / 25 dic / Cerrado / 31 dic / 8–12 h / 1 ene / Cerrado • SE BUSCA / Se llama Nube / Avise aquí / ¡Gracias! • Clases de inglés / Martes y jueves / Primera clase gratis / Inglés · M y J / Inglés · M y J / Inglés · M y J / Inglés · M y J / Inglés · M y J • Se renta cuarto / cerca del mercado / Informes aquí • Código postal / Centro / 77780 / Malecón / 77781 / Las Palmas / 77782 / El Faro / 77784 • ¿Perdió algo? / Pregunte a Gloria • Vendo bici / roja, $1,200 / Beto • Buzón / Recolección / 12 h y 17 h • Llaves / encontradas / aquí • Yoga en / la playa / Sáb 7:00 / Gratis • Vendo mesa / $400 • Kermés / 2 de febrero / Plaza |
+| post-office | rooms/postal.ts:146 | Envíos / Empaque bien / sus artículos / Seguro completo / +$50 • Tarifas 2026 / Estampilla / $15 / Normal 800 g / $380 / Exprés 800 g / $690 / Normal 2.4 kg / $640 / Exprés 2.4 kg / $890 • Mida bien / su paquete / Hasta 30 kg / Hasta 1.05 m / Sin líquidos / Sin baterías • Horario de / fin de año / 24 dic. / 8–12 h / 25 dic. / Cerrado / 31 dic. / 8–12 h / 1 ene. / Cerrado • SE BUSCA / Se llama Nube / Avise aquí / ¡Gracias! • Clases de inglés / Martes y jueves / Primera clase gratis / Inglés · M y J / Inglés · M y J / Inglés · M y J / Inglés · M y J / Inglés · M y J • Se renta cuarto / cerca del mercado / Informes aquí • Código postal / Centro / 77780 / Malecón / 77781 / Las Palmas / 77782 / El Faro / 77784 • ¿Perdió algo? / Pregunte a Gloria • Vendo bici / roja, $1,200 / Beto • Buzón / Recolección / 12 h y 17 h • Llaves / encontradas / aquí • Yoga en / la playa / Sáb. 7:00 / Gratis • Vendo mesa / $400 • Kermés / 2 de febrero / Plaza |
 | post-office | rooms/post.ts:100 | Para enviar / un paquete / 1 · Dirección completa / 2 · Remitente / 3 · Declaración de aduana / 4 · ¿Algo frágil o líquido? / 5 · Guarde su guía / Paquetería nacional e internacional • ¡Manda una / postal! |
 | post-office | rooms/post.ts:101 | Aviso de cambio de domicilio • Certificado |
 | post-office | rooms/post.ts:102 | Nacional • Mundo • Aduana • Timbres |
@@ -777,15 +777,15 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | clinic | rooms/service.ts:51 | Gel antibacterial |
 | clinic | rooms/details.ts:112 | Orgánico • Reciclable • Otros |
 | clinic | rooms/clinic.ts:79 | E / F P / T O Z / L P E D / P E C F D / E D F C Z P / F E L O P Z D • ¿Qué le / duele? / la cabeza / la garganta / el estómago / la espalda / el oído / Dígale a la doctora |
-| clinic | rooms/clinic.ts:81 | Pase usted: consultorio 1 / Turno 14 |
-| clinic | rooms/clinic-things.ts:105 | Horario 2023 / Lu a Vi / 9 a 19 h / Sá / 9 a 13 h • Vacunas / Influenza / Tétanos / Sarampión • Dengue / Tape el agua / Lave el tinaco / Use repelente • Clases / Primeros auxilios / martes / 18 h • Se busca / gatita gris / Avise aquí • Lab. / en ayunas |
+| clinic | rooms/clinic.ts:81 | Pase usted: consultorio 2 / Turno 14 |
+| clinic | rooms/clinic-things.ts:105 | Horario / Lunes a viernes / 8 a 20 h / Sábado / 9 a 14 h • Vacunas / Influenza / Tétanos / Sarampión • Dengue / Tape los depósitos / Lave el tinaco / Use repelente • Clases / Primeros auxilios / martes / 18 h • Se busca / gatita gris / Avise aquí • Lab. / en ayunas |
 | clinic | rooms/details.ts:43 | SALIDA |
 | clinic | rooms/details.ts:40 | EXTINTOR / PQS · 6 kg / 1 / 2 / 3 |
 | clinic | rooms/details.ts:41 | EXTINTOR |
 | clinic | rooms/details.ts:45 | RUTA DE EVACUACIÓN / Usted está aquí / Ruta de salida / Extintor / No corra · No grite / Emergencias: 911 |
 | police | rooms/police.ts:105 | POLICÍA MUNICIPAL |
 | police | rooms/office.ts:38 | Atención ciudadana • ¿EMERGENCIA? • Objetos perdidos • Denuncias · Informes |
-| police | rooms/postal.ts:146 | Turnos · diciembre • Ronda del muelle • Llaves / Patrulla 1 / Luis / Patrulla 2 / Pilar / Archivo / Reyes • Permisos • Bitácora • Ferry / a la isla / 7:00 / lun a sáb / 9:30 / diario / 18:00 / diario • Oficio 114 • Perrito / encontrado / en el muelle / café, chico / pregunte aquí • Guardias • Teléfonos • Oficio 98 • Taller / viernes 9 h / patrulla 2 • Simulacro / huracanes / 15 de enero / 10:00 h / salón municipal • Vacaciones • Objetos perdidos • Cumpleaños de Pili / ¡el jueves, pastel! |
+| police | rooms/postal.ts:146 | Turnos · diciembre • Ronda del muelle • Llaves / Patrulla 1 / Luis / Patrulla 2 / Pilar / Archivo / Reyes • Permisos • Bitácora • Ferry / a la isla / 7:00 / lun. a sáb. / 9:30 / diario / 18:00 / diario • Oficio 114 • Perrito / encontrado / en el muelle / café, chico / pregunte aquí • Guardias • Teléfonos • Oficio 98 • Taller / viernes 9 h / patrulla 2 • Simulacro / huracanes / 15 de enero / 10:00 h / salón municipal • Vacaciones • Objetos perdidos • Cumpleaños de Pili / ¡el jueves, pastel! |
 | police | rooms/police.ts:113 | Hotel Mar Azul / Información / Turística / Museo de la Costa Maya / Policía / Municipal / Farmacia del / Puerto / Café La / Ceiba / La Cocina de / Lucía / Boutique / Hilos / Estética / Tijeras / Banco del / Puerto / Oficina de / Correos / Línea Clara / Renta de / autos / Gasolinera El / Faro / Las Palmas / Terminal / Palacio / Municipal / El Muelle / Aeropuerto / Mercado / Municipal / Clínica / Familiar / Gimnasio / Colibrí / Brotecito / Cantina La / Buchaca / Zócalo / Avenida Juárez / Malecón / Mar Caribe / Plano de Puerto Colibrí / Sector centro · turnos de vigilancia |
 | police | rooms/police.ts:114 | Mapa de rutas • Radio • Avisos • Lista de la semana |
 | police | rooms/police.ts:52 | ¿EMERGENCIA? / LLAME AL 911 |
@@ -834,7 +834,7 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | visitor-center | rooms/visitor.ts:126 | P / U / E / R / T / O / C / O / L / I / B / R / Í |
 | visitor-center | rooms/visitor.ts:53 | ¿Mande? / ¿Me lo puede repetir? / Más despacio, por favor / ¿Cómo se escribe? / ¿Me lo escribe? / Aquí preguntar es gratis |
 | visitor-center | rooms/details.ts:43 | SALIDA |
-| visitor-center | rooms/house.ts:55 | Mole negro $180 / Hoy en el mar / Marea alta 11:20 / Agua 27 °C / Viento suave / Lancha a los cenotes 10 h / Sol: 7:00 a 18:10 |
+| visitor-center | rooms/house.ts:55 | Ayer / Hoy en el mar / Marea alta 11:20 / Agua 27 °C / Viento suave / Lancha a los cenotes 10 h / Sol: 7:00 a 18:10 |
 | library | rooms/biblioteca.ts:127 | NOVELA • POESÍA • HISTORIA • VIAJES • NATURALEZA • NIÑOS |
 | library | rooms/biblioteca.ts:138 | RECIÉN LLEGADOS |
 | library | rooms/libros.ts:83 | Ritmo / música de la costa • SABOR / 20 recetas de verano • El Colibrí / noticias del puerto • Patio / casas y jardines • La casa / del manglar / R. Obregón Luz • Mareas / Inés Carrillo Pat • Cuentos para / el viaje / varios autores • Poemas del / patio / J. Canul • Mujer de Sol / moda ligera • Mar Abierto / guía de playas |
@@ -843,8 +843,8 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | library | rooms/biblioteca.ts:119 | Silencio, / estamos soñando |
 | library | rooms/biblioteca.ts:72 | COSTA DE PUERTO COLIBRÍ / Mar Caribe / Isla del Faro / Selva |
 | library | rooms/biblioteca.ts:89 | por acomodar |
-| library | rooms/biblioteca.ts:108 | Hora del / cuento / Sábados, 11:00 / Para niños / de 4 a 9 años / Entrada libre • Club de / lectura / Jueves, 18:30 / Este mes: / cuentos del mar • Horario / Lun–vie 9–19 h / Sáb 10–14 h / Dom cerrado • Se busca / Gato gris / Se llama Bigotes / Calle 12 • Clases de guitarra / Don Chucho / martes y jueves • Donación / de libros / Se reciben aquí / todo el año • Bicicleta en venta / Casi nueva / Pregunte por Lola • Reglamento / 1. Hable bajito / 2. Cuide los libros / 3. Devuélvalos / a tiempo |
-| library | rooms/biblioteca.ts:77 | Quien lee, viaja sin maleta |
+| library | rooms/biblioteca.ts:108 | Hora del / cuento / Sábados, 11:00 / Para niños / de 4 a 9 años / Entrada libre • Club de / lectura / Jueves, 18:30 / Este mes: / cuentos del mar • Horario / Lun.–vie. 9–19 h / Sáb. 10–14 h / Dom. cerrado • Se busca / Gato gris / Se llama Bigotes / Calle 12 • Clases de guitarra / Don Chucho / martes y jueves • Donación / de libros / Se reciben aquí / todo el año • Bicicleta en venta / Casi nueva / Pregunte por Lola • Reglamento / 1. Hable bajito / 2. Cuide los libros / 3. Devuélvalos / a tiempo |
+| library | rooms/biblioteca.ts:77 | Quien lee viaja sin maleta |
 | town-hall | rooms/office.ts:35 | PALACIO MUNICIPAL • ¡Buen viaje! |
 | town-hall | rooms/oficina.ts:38 | Contratos / 2017 • Nóminas / 2012 • Permisos / 2010 • Nóminas / 2015 • Licencias / 2009 • Actas / 2014 • Oficios / 2022 • Oficios / 2009 • Licencias / 2022 • Obras / 2009 • Actas / 2023 • Archivo / 2021 • Cabildo / 2017 • Archivo / 2012 • Nóminas / 2021 • Contratos / 2009 • Oficios / 2010 • Licencias / 2011 • Cabildo / 2014 • Permisos / 2021 • Obras / 2016 • Contratos / 2025 • Predial / 2013 • Licencias / 2023 • Actas / 2015 • Obras / 2015 • Predial / 2009 • Cabildo / 2016 • Permisos / 2022 • Permisos / 2024 • Contratos / 2016 • Cabildo / 2010 • Obras / 2018 |
 | town-hall | rooms/oficina.ts:41 | Formatos / en blanco • Sobres • Actas / 1998 – 2003 • Catastro / 1974 – 81 • Catastro / 1982 – 90 • Por ordenar • Predial / 2004 • Predial / 2005 • Panteón • Fiestas / patronales • Varios |
@@ -862,6 +862,12 @@ From the repository root with the Spanish sample server on port 5211, run `CHROM
 | town-hall | rooms/details.ts:41 | EXTINTOR |
 | town-hall | rooms/townhall.ts:59 | C / A / F / É / L / A / C / E / I / B / A / P / U / E / R / T / O / C / O / L / I / B / R / Í • P / L / A / Y / A / P / U / E / R / T / O / C / O / L / I / B / R / Í • M / U / S / E / O / P / U / E / R / T / O / C / O / L / I / B / R / Í • C / E / N / O / T / E / P / U / E / R / T / O / C / O / L / I / B / R / Í • R / U / I / N / A / S / P / U / E / R / T / O / C / O / L / I / B / R / Í • E / L / F / A / R / O / P / U / E / R / T / O / C / O / L / I / B / R / Í |
 | town-hall | rooms/details.ts:43 | SALIDA |
+| arcade road | games/arcade-things.ts:195 | CARRETERA • DEL DESIERTO • 1 JUGADOR • ¡A MANEJAR! • JUEGOS DEL PUEBLO • Manejar un taxi • Mar abierto • Clase de surf • Paseo fotográfico • RÉCORD  1 • ¡NUEVO RÉCORD! • 10 m • 37 km/h • ¡ARRANCA! |
+| arcade road | games/arcade-things.ts:125 | CARRETERA • del Desierto |
+| arcade billiards | games/arcade-things.ts:215 | 8 |
+| arcade billiards | games/arcade-things.ts:195 | BILLAR • 1 JUGADOR • ¡A JUGAR! • JUEGOS DEL PUEBLO • Lotería • Trabajar un turno en el café • Entrenamiento en el gimnasio • Juego de pelota en la alberca • PARTIDAS  1 • ¡NUEVO RÉCORD! |
+| arcade billiards | games/arcade-things.ts:69 | 8 |
+| arcade billiards | games/arcade-things.ts:125 | BILLAR |
 | cars | cars/pictures.ts:19 | 0 • 20 • 40 • 60 • 80 • 100 • 120 • 140 • 160 • V • ½ • LL • 180 • 1 • 2 • 3 • 4 • 5 • 6 • 7 • C • H |
 | cars | cars/pictures.ts:20 | km/h • GASOLINA • AGUA °C • x1000 |
 | cars | cars/pictures.ts:26 | 87 412 |

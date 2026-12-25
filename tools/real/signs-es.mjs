@@ -64,7 +64,7 @@ try {
             prev = { x, y, text, fn };
           } else if (place === "shop windows" || place === "delivery bikes")
             out.push({ place, file: place === "shop windows" ? "town/decals.ts" : "life/wheel-names.ts", words: [text] });
-          else out.push({ place, at: stack(), words: [text] });
+          else out.push({ place, at: stack().filter(([f]) => f !== "rooms/letters.ts"), words: [text] });
           if (at) {
             const m = this.measureText(t), q = this.getTransform(), { width: w, height: h } = this.canvas;
             const left = x - m.actualBoundingBoxLeft, right = x + m.actualBoundingBoxRight;
@@ -102,6 +102,25 @@ try {
         canvas.width = p.w; canvas.height = p.h;
         p.draw(canvas.getContext("2d"), p.w, p.h);
         if (words.length) out.push({ place, at, words });
+      }
+    }
+    if (want("arcade")) {
+      const { Tube, marquee } = await load("games/arcade-things");
+      for (const id of ["road", "billiards"]) {
+        start("arcade " + id);
+        const t = new Tube(id);
+        const board = document.createElement("canvas");
+        board.width = 768; board.height = 192;
+        marquee(id)(board.getContext("2d"), board.width, board.height);
+        t.draw(0, null);
+        t.draw(1, { page: "list" });
+        t.draw(1.1, { page: "featured", record: 1, change: { best: true } });
+        if (id === "road") {
+          // One second at unit speed, useful for checking the distance and speed scales.
+          t.drive = { t: 1, wheel: 0, x: 0, fast: 1, far: 1.15 };
+          t.draw(2, { starting: true });
+        }
+        t.dispose();
       }
     }
     if (want("cars")) {
@@ -155,6 +174,9 @@ for (const [key, words] of grouped) console.log(key + [...words].join(" • ") +
 if (process.argv.length === 2) {
   for (const room of Object.keys(plans)) {
     if (!rows.some(r => r.place === room)) throw Error("No lettering for " + room);
+  }
+  for (const sample of ["10 m", "37 km/h"]) {
+    if (!rows.some(r => r.place === "arcade road" && r.words?.includes(sample))) throw Error("Check arcade units: " + sample);
   }
   for (const price of ["23.89", "25.99", "26.79"]) {
     const seen = (p, t) => rows.filter(r => r.place.startsWith(p) && r.words?.includes(t)).length;
