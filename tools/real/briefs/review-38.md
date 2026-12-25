@@ -1,0 +1,9 @@
+# Review 38: movement, both, watched by Astra picture by picture (25 Dec, 15:30; branch at d6d16ed4c: braking, setting off, contact, start into the opposite way, smaller turn, standing, before a wall)
+
+**7.7 over all** for both (before 7.5). In brackets review 36. Jog 7.9 / 7.9 (7.6 / 7.8), sprint 8.0 / 8.0 (7.5 / 7.5), turning round 7.9 / 7.9 (7.7 / 7.7), smaller turn 7.7 / 7.8 (7.2 / 7.3), contact 7.3 / 7.4 (7.2 / 7.2), arms 7.6 / 7.7, **setting off 7.9 / 8.0 (6.8 / 6.9)**, stopping 7.3 / 7.4 (7.0 / 7.2), **standing 7.8 / 8.0 (7.0 / 7.1)**, before a wall 7.6 / 7.6, starts into another direction 7.5 / 7.6, hair 7.3 / 7.9, clothes 7.3 / 7.5, camera 8.0 / 8.0.
+**Finished, not to be touched any more:** jog and sprint, straight starts, turning round in a run, smaller turns, starts into a quarter turn, standing ("especially his relaxed glance and weight"), arms, the player's camera; and everything on the lists of 34 to 36.
+
+One last pass, then movement is frozen ("7.9 to 8.0 if those corrections work; then conversations, faces and hands give the player considerably more"):
+1. **The end of braking** (10.30 to 10.67, 20.93 to 21.33 s): they sit back a little, bring the feet together and rise straight up, like a small squat. Chest 4 to 6 degrees less back; the feet stay 12 to 18 cm apart, one before the other; the last 3 cm of height come back over 200 to 250 ms, the knee that carries keeps 5 to 8 degrees.
+2. **Touchdown** (8.93 to 9.17; hers also 20.23 to 20.33): the leading shoe now and then hangs just over the street and drops flat. The last 4 to 6 cm of its way down over 67 to 100 ms, 4 to 7 degrees of roll into the contact, less than 2 cm of drift in the 67 ms after it.
+3. **Start into the opposite way** (28.87 to 29.27): halfway round the body still swivels about its middle for a moment. Hips 4 to 6 cm over the standing shoe 80 to 100 ms earlier, that knee 6 to 10 degrees more, the free foot 8 to 12 cm further out.
