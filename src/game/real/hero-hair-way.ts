@@ -30,6 +30,8 @@ const SWEEP = [
 export interface Way { p: V3[]; n: V3[]; s: number[]; deep: number[]; /** where it leaves the head (m from the root) */ off: number; len: number; side: number; front: boolean }
 
 const a_ = V(), b_ = V(), c_ = V();
+/** her right side, round from the front (rad) at the ears' height: from here on it falls before the ear, up to there it comes over the shoulder */
+const FORE = 1.47, AFT = 2.08;
 /** how far round from the front, on that side (past 3.14: a little over the middle of the back) */
 const round = (x: number, z: number, side: number) => { const a = Math.atan2(x * side, z); return a < -1.5 ? a + 6.283185 : Math.abs(a); };
 export class Fall {
@@ -56,7 +58,7 @@ export class Fall {
   private lay(p: V3, top: number, side: number, n: V3): number {
     const { C, EY, dome } = this, y = p.y - EY, sh = 0.022 * ss(0.030, -0.040, y), q = a_.set(0, Math.min(p.y, C.y), C.z - sh), d = b_.subVectors(p, q), r = d.length() || 1e-6; d.divideScalar(r); const a = Math.abs(Math.atan2(d.x, d.z)), el = Math.asin(clamp(d.y, -1, 1));
     const g = dome.out(p, n), skin = r - g, eq = Math.max(0.007, this.rim(C.y - EY, Math.max(a, 1.571), side, 0) - dome.at(Math.sin(a), 0, Math.cos(a))), part = ss(0.030, 0.0, Math.abs(p.x - parting(p.z - C.z))) * ss(0.052, 0.078, p.z - C.z);
-    const cap = skin + mix(mix(0.0135, eq, ss(0.60, 1.65, a)), 0.0185, ss(0.1, 1.15, el)) * (1 - 0.30 * part) * mix(0.30, 1, ss(0.004, 0.090, p.distanceTo(this.whorl))) * mix(0.42, 1, Math.max(ss(-0.004, 0.030, y - LINE(a)), ss(1.05, 1.45, a))), low = this.rim(y, Math.max(a, 1.45), side, sh), w = ss(0.034, 0.000, y), rim = mix(cap, Math.max(low, skin + 0.006), w * ss(0.95, 2.05, a)), in_ = mix(skin + 0.0010, Math.max(rim * 0.46, y > -0.045 ? skin + 0.001 : 0), ss(0.004, -0.060, y));
+    const cap = skin + mix(mix(0.0135, eq, ss(0.60, 1.65, a)), 0.0235 + 0.0030 * Math.sin(p.x * 95 + p.z * 40) + 0.0022 * Math.sin(p.z * 78 - p.x * 31 + 2), ss(0.1, 1.15, el)) * (1 - 0.30 * part) * mix(0.30, 1, ss(0.004, 0.090, p.distanceTo(this.whorl))) * mix(0.42, 1, Math.max(ss(-0.004, 0.030, y - LINE(a)), ss(1.05, 1.45, a))), low = this.rim(y, Math.max(a, 1.45), side, sh), w = ss(0.034, 0.000, y), rim = mix(cap, Math.max(low, skin + 0.006), w * ss(0.95, 2.05, a)), in_ = mix(skin + 0.0010, Math.max(rim * 0.46, y > -0.045 ? skin + 0.001 : 0), ss(0.004, -0.060, y));
     const R = Math.max(in_, mix(in_, rim, top)); p.copy(q).addScaledVector(d, R); if (y < -0.02) { n.lerp(d, ss(-0.02, -0.06, y)).normalize(); } return Math.max(0, rim - R);
   }
   /** over the head, as far as the ears' height: points with how far on top they lie */
@@ -76,16 +78,16 @@ export class Fall {
   way(root: V3, side: number, over: number, end: number, st = 0.0085): Way {
     const { C, EY, torso } = this, O = this.over(root, side, over, st), W: Way = { p: [], n: [], s: [], deep: [], off: 0, len: 0, side, front: false }, n = V(), L = this.at0[side < 0 ? 0 : 1], m0 = O.P.length;
     // hair spreads evenly behind the ear instead of running together there: every way turns a little, more and more until the ear
-    { let k = 0; while (k < L.length && L[k] < O.a) k++; const q = clamp(k / L.length, 0, 1), to = mix(1.98, side < 0 ? 3.27 : 3.01, q), da = (to - O.a) * side * 0.85, S = O.S[m0 - 1]; for (let i = 0; i < m0; i++) { const p = O.P[i], w = da * ss(0, 1, S ? O.S[i] / S : 0), x = p.x - C.x, z = p.z - C.z; p.x = C.x + x * Math.cos(w) + z * Math.sin(w); p.z = C.z + z * Math.cos(w) - x * Math.sin(w); if (i) O.D[i] = this.lay(p, O.T[i], side, O.N[i]); W.p.push(p); W.n.push(O.N[i]); W.deep.push(O.D[i]); if (!W.off && p.y - EY < 0.004 && p.z < C.z - 0.024) W.off = O.S[i]; } }
+    { let k = 0; while (k < L.length && L[k] < O.a) k++; const q = clamp(k / L.length, 0, 1), to = side < 0 ? mix(FORE, 3.27, q ** 1.06) : mix(1.98, 3.01, q), da = (to - O.a) * side * 0.85, S = O.S[m0 - 1]; for (let i = 0; i < m0; i++) { const p = O.P[i], w = da * ss(0, 1, S ? O.S[i] / S : 0), x = p.x - C.x, z = p.z - C.z; p.x = C.x + x * Math.cos(w) + z * Math.sin(w); p.z = C.z + z * Math.cos(w) - x * Math.sin(w); if (i) O.D[i] = this.lay(p, O.T[i], side, O.N[i]); W.p.push(p); W.n.push(O.N[i]); W.deep.push(O.D[i]); if (!W.off && p.y - EY < 0.004 && (p.z < C.z - 0.024 || (side < 0 && to < AFT))) W.off = O.S[i]; } }
     // from there down
-    const sh = 0.022, b = W.p[m0 - 1], y0 = b.y - EY, s0 = O.S[m0 - 1], a0 = round(b.x, b.z - C.z + sh, side), a1 = side < 0 ? mix(2.12, 3.24, clamp((a0 - 2.06) / 1.18, 0, 1)) : mix(2.12, 3.03, clamp((a0 - 1.86) / 1.16, 0, 1)), t0 = O.lvl(s0), r0 = Math.hypot(b.x, b.z - C.z + sh) / (this.rim(y0, a0, side, sh) * mix(0.46, 1, t0)); W.front = side < 0 && a0 + over * 0.8 < 2.27 && t0 > 0.30;
-    const x1 = -mix(0.040, 0.142, clamp((a0 - 1.92) / 0.35 + over * 1.5, 0, 1)), thick = 0.004 + 0.018 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => mix(x, x1, ss(y0, -0.215, y)) - 0.020 * clamp(-x1 * 14 - 0.6, 0, 1.3) * Math.exp(-(((y + 0.10) / 0.055) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;
+    const sh = 0.022, b = W.p[m0 - 1], y0 = b.y - EY, s0 = O.S[m0 - 1], a0 = round(b.x, b.z - C.z + sh, side), a1 = side < 0 ? mix(2.12, 3.24, clamp((a0 - 2.06) / 1.18, 0, 1)) : mix(2.12, 3.03, clamp((a0 - 1.86) / 1.16, 0, 1)), t0 = O.lvl(s0), r0 = Math.hypot(b.x, b.z - C.z + sh) / (this.rim(y0, a0, side, sh) * mix(0.46, 1, t0)); W.front = side < 0 && a0 + over * 0.8 < AFT && t0 > 0.22;
+    const x1 = -mix(0.040, 0.142, clamp((a0 - FORE) / (AFT - FORE) + over * 1.5, 0, 1)), thick = 0.004 + 0.018 * clamp(0.5 + over * 6, 0, 1), xAt = (y: number, x: number) => mix(x, x1, ss(y0, -0.215, y)) - (0.010 + 0.016 * clamp(-x1 * 14 - 0.6, 0, 1.3)) * Math.exp(-(((y + 0.075) / 0.062) ** 2)), zc = W.front ? this.front(xAt(-0.160, b.x), -0.160, thick) : 0; let zf = 0;
     for (let i = 1; i < 60; i++) {
       const y = y0 - i * st * 0.97, t = O.lvl(s0 + i * st), k = ss(y0, -0.190, y); if (y < -end) break; const a = mix(a0, a1, k), r = this.rim(y, a, side, sh) * mix(0.46, 1, t) * mix(r0, 1, ss(0, 0.05, i * st)), p = V(side * Math.sin(a) * r, EY + y, C.z - sh + Math.cos(a) * r);
       // behind: it spreads over the back and lies on it
       if (!W.front) { const g = torso.rest(p, n), want = 0.004 + 0.026 * t; if (g < want && g > -0.08) p.addScaledVector(n, (want - g) * ss(0, -0.12, y)); p.y = EY + y; }
       // in front: forward over the shoulder, then down on the chest
-      else { p.x = xAt(y, p.x); if (y > -0.160) zf = mix(b.z, zc, clamp((y0 - y) / (y0 + 0.160), 0, 1) ** 1.15); else zf = Math.max(zf - 0.0004, this.front(p.x, y, thick)); p.z = zf; }
+      else { p.x = xAt(y, p.x); if (y > -0.160) zf = mix(b.z, zc, clamp((y0 - y) / (y0 + 0.160), 0, 1) ** 1.0); else zf = Math.max(zf - 0.0004, this.front(p.x, y, thick)); p.z = zf; }
       n.set(p.x, 0, p.z - (C.z - 0.040)).normalize(); W.p.push(p); W.n.push(n.clone()); W.deep.push(W.front ? mix(r * (1 / mix(0.46, 1, t) - 1), 0.024 - thick, ss(y0, -0.17, y)) : r * (1 / mix(0.46, 1, t) - 1));
     }
     // (even, without corners)
