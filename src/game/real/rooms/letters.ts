@@ -15,7 +15,7 @@ export const boardText = (t: string): string[] => THEME.boards[t] ?? [t];
 
 type G = CanvasRenderingContext2D;
 /** Writes `t` as large as fits into `w`, at most `px` high. */
-export function fit(g: G, t: string, x: number, y: number, w: number, px: number, font: string, wt = "") { let q = px; do { g.font = `${wt} ${q}px ${font}`; q *= 0.96; } while (g.measureText(t).width > w && q > 6); g.fillText(t, x, y); return q; }
+export function fit(g: G, t: string, x: number, y: number, w: number, px: number, font: string, wt = "") { let q = px; do { g.font = `${wt} ${q}px ${font}`; q *= 0.96; } while (g.measureText(t).width > w && q > 1); g.fillText(t, x, y); return q; }
 /** Rubs small gaps into what was drawn, as chalk leaves them. */
 function rub(g: G, w: number, h: number, seed: number) { const r = rng(seed); g.save(); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < (w * h) / 110; i++) { g.fillStyle = `rgba(0,0,0,${0.12 + r() * 0.5})`; const s = 0.6 + r() * 1.9; g.fillRect(r() * w, r() * h, s, s); } g.restore(); }
 /** A slate with the menu in chalk: "name|price" a line, a line without a name is a heading for the prices. */
