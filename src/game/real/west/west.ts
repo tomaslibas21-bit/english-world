@@ -53,7 +53,7 @@ export async function createWest(h: WestHost): Promise<West> {
     { /* (down by the cenote the jungle hides the ruins) */ const p = cam.position, d = Math.hypot(p.x - CEN.x, p.z - CEN.z), low = p.y < 4.2; places.ruins.visible = !(low && d < (places.ruins.visible ? 17 : 19)); }
     detail.update(cam.position); plants.update(cam, undefined, dt); for (const l of lives) l.update?.(dt, cam, me);
     // (its plants stand ready for the sun's fine picture only when one is about to be taken)
-    const need = h.sun.shadow.needsUpdate || h.sun.userData.turn === group; if (need) { plants.shade(me.x, me.z, true); shaded = true; } else if (shaded) { plants.shade(0, 0, false); shaded = false; }
+    const need = h.sun.shadow.needsUpdate || !!h.sun.userData.turn; if (need) { plants.shade(me.x, me.z, true); shaded = true; } else if (shaded) { plants.shade(0, 0, false); shaded = false; }
   }, dispose() { for (const l of lives) l.dispose?.(); cover.what.dispose(); cover.lie.dispose(); group.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); }); for (const t of [field, sides, F?.map, ...lights]) t?.dispose(); group.removeFromParent(); shade.removeFromParent(); } };
 }
 /** People out here are lit by this place's own light: `W` instead of the town's `T` (one set of numbers all of them share). */

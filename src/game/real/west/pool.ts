@@ -49,14 +49,15 @@ export function ripples(r: THREE.WebGLRenderer, S: number): THREE.WebGLRenderTar
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), t = r.getRenderTarget(), tone = r.toneMapping; q.frustumCulled = false; s.add(q); r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); r.render(s, new THREE.Camera()); r.setRenderTarget(t); r.toneMapping = tone; q.geometry.dispose(); m.dispose(); return rt;
 }
 
+const ZERO = new THREE.Layers();
 export class Water {
-  readonly mesh: THREE.Mesh; private rt: THREE.WebGLCubeRenderTarget; private cam: THREE.CubeCamera; private rip: THREE.WebGLRenderTarget; private face = -1; private shots = 0; private next = 0;
+  readonly mesh: THREE.Mesh; private rt: THREE.WebGLCubeRenderTarget; private cam: THREE.CubeCamera; private rip: THREE.WebGLRenderTarget; private face = -1; private pc: boolean; private shots = 0; private next = 0;
   private U: Record<string, THREE.IUniform>;
   constructor(private r: THREE.WebGLRenderer, tier: Tier, private sun: THREE.DirectionalLight) {
-    const pc = tier === "pc"; this.rip = ripples(r, pc ? 1024 : 512); POOL.uRip.value = this.rip.texture;
+    const pc = tier === "pc"; this.pc = pc; this.rip = ripples(r, pc ? 1024 : 512); POOL.uRip.value = this.rip.texture;
     this.rt = new THREE.WebGLCubeRenderTarget(pc ? 1024 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.CubeCamera(0.2, 900, this.rt); this.cam.position.set(CEN.x, 0.75, CEN.z);
     // the sheet: round, further out under the cliff and into the cave's mouth (the stone hides the rest)
-    const g = new THREE.BufferGeometry(), P: number[] = [CEN.x, WY, CEN.z], I: number[] = [], n = 72, R = (a: number) => { const x = Math.cos(a), z = Math.sin(a); return x < 0 && Math.abs(z) < 0.4 ? 10.8 : 6.28 + 0.75 * THREE.MathUtils.smoothstep(-x, -0.12, 0.05) + 0.36 * Math.max(0, 1 - Math.abs(Math.abs(a > Math.PI ? a - 2 * Math.PI : a) - 0.27 * Math.PI) / 0.62) ** 0.4; };
+    const g = new THREE.BufferGeometry(), P: number[] = [CEN.x, WY, CEN.z], I: number[] = [], n = 72, R = (a: number) => { const x = Math.cos(a), z = Math.sin(a); return x < 0 && Math.abs(z) < 0.4 ? 10.8 : 6.24 + 0.75 * THREE.MathUtils.smoothstep(-x, -0.12, 0.05) + 0.36 * Math.max(0, 1 - Math.abs(Math.abs(a > Math.PI ? a - 2 * Math.PI : a) - 0.27 * Math.PI) / 0.62) ** 0.4; };
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, d = R(a); let z = Math.sin(a) * d; if (d > 10) z = Math.max(-2.7, Math.min(2.7, z)); P.push(CEN.x + Math.cos(a) * d, WY, CEN.z + z); I.push(0, 1 + ((i + 1) % n), 1 + i); } g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeBoundingSphere();
     this.U = { ...POOL, uCube: { value: this.rt.texture }, uHas: { value: 0 }, uSun: { value: new THREE.Color(4.55, 3.95, 3.1) } };
     const m = new THREE.ShaderMaterial({ transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, side: THREE.DoubleSide, uniforms: this.U,
@@ -81,10 +82,19 @@ export class Water {
   }
   /** Photographs the pool's surroundings, one of six sides a picture, once from afar and once more from near. `hide`: what isn't to be in it. */
   look(scene: THREE.Object3D, near: number, hide: THREE.Object3D[], all = false) {
-    if (!this.sun.shadow.map) return; /* (the shades aren't there yet) */ if (this.face < 0) { if ((this.shots === 0 && near < 55) || (this.shots === 1 && near < 15)) this.face = 0; else return; }
+    if (!this.sun.shadow.map) return; /* (the shades aren't there yet) */ if (!this.pc && !all && this.sun.userData.turn) return; /* (one thing at a time) */ if (this.face < 0) { if ((this.shots === 0 && near < 55) || (this.shots === 1 && near < 15)) this.face = 0; else return; }
     const r = this.r, c = this.cam, was = hide.map((o) => o.visible), t = r.getRenderTarget(), tone = r.toneMapping, vis = this.mesh.visible; hide.forEach((o) => (o.visible = false)); this.mesh.visible = false; r.toneMapping = THREE.NoToneMapping; if (c.coordinateSystem !== r.coordinateSystem) { c.coordinateSystem = r.coordinateSystem; c.updateCoordinateSystem(); } c.updateMatrixWorld(true); const mip = this.rt.texture.generateMipmaps;
-    do { this.rt.texture.generateMipmaps = this.face === 5; r.setRenderTarget(this.rt, this.face); r.clear(); r.render(scene as THREE.Scene, c.children[this.face] as THREE.PerspectiveCamera); this.face++; } while (all && this.face < 6);
+    // (phones: each side in eight goes, an eighth of the triangles each: layers 24 to 31; what one sees through comes last)
+    const N = this.pc || all ? 1 : 8, auto = r.autoClear; if (N > 1 && this.face === 0 && this.go === 0) this.share(scene, N);
+    do { this.rt.texture.generateMipmaps = this.face === 5 && this.go === N - 1; r.setRenderTarget(this.rt, this.face); const eye = c.children[this.face] as THREE.PerspectiveCamera; if (N > 1) eye.layers.set(24 + this.go); if (this.go === 0) r.clear(); else r.autoClear = false; r.render(scene as THREE.Scene, eye); r.autoClear = auto; if (++this.go >= N) { this.go = 0; this.face++; } } while (all && this.face < 6);
     this.rt.texture.generateMipmaps = mip; r.setRenderTarget(t); r.toneMapping = tone; hide.forEach((o, i) => (o.visible = was[i])); this.mesh.visible = vis; if (this.face > 5) { this.face = -1; this.shots++; this.U.uHas.value = 1; }
+  }
+  private go = 0;
+  /** Deals out everything there is to see over `n` layers, about as many triangles in each; lamps are in all of them. */
+  private share(scene: THREE.Object3D, n: number) {
+    const L: [THREE.Mesh, number][] = []; scene.traverse((o) => { for (let i = 0; i < n; i++) o.layers.disable(24 + i); if ((o as THREE.Light).isLight) for (let i = 0; i < n; i++) o.layers.enable(24 + i); const m = o as THREE.InstancedMesh; if (!(m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) || !o.layers.test(ZERO)) return; const g = m.geometry, t = (Math.min(g.drawRange.count, g.index?.count ?? g.attributes.position?.count ?? 0) / 3) * (m.isInstancedMesh ? m.count : 1) * (m.visible ? 1 : 0); L.push([m, t]); });
+    // (plants are drawn whatever way one looks, the rest only where it is: so each kind is dealt out by itself)
+    const sum = [0, 0], of = [0, 0]; for (const [m, t] of L) of[+m.frustumCulled] += t; for (const [m, t] of L) { const c = +m.frustumCulled; m.layers.enable(24 + ((Array.isArray(m.material) ? m.material[0] : m.material)?.transparent ? n - 1 : Math.min(n - 1, Math.floor(((sum[c] + t / 2) / (of[c] || 1)) * n)))); sum[c] += t; }
   }
   /** A ring runs out from here. */
   ring(x: number, z: number, k = 0.12) { POOL.uRing.value[this.next].set(x, z, POOL.uPT.value, k); this.next = (this.next + 1) % 14; }
