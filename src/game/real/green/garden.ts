@@ -15,5 +15,6 @@ export interface Garden extends Planted { plants: Plants }
 /** (bit by bit: turns.ts) */
 export function* buildPlants(renderer: THREE.WebGLRenderer, tier: Tier, light: Omit<Light, "tier">, lawn: Lawn, made?: Green): Generator<void, Garden> {
   const pc = tier === "pc", sheet = sprigs(renderer, pc ? 512 : 256, pc ? {} : SMALLER, made?.twigs); yield; const barks = paintSurfaces(renderer, pc ? 1024 : 512, ["barkSmooth", "barkRidged", "barkPalm"]), plants = new Plants({ tier, ...light }, sheet, { smooth: barks.barkSmooth, ridged: barks.barkRidged, palm: barks.barkPalm }, made?.kinds); yield;
+  plants.lawn = lawn;
   const all = planting(tier, { on: lawn.on, out: outWest }); yield; for (const [name, o] of all.kinds) { plants.kind(name, o); yield; } yield* plants.photograph(renderer, pc ? 192 : 160, pc ? 8 : 6, all.far); return { plants, ...all };
 }

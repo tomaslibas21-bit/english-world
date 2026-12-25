@@ -14,22 +14,55 @@ import { leafMaterial, patchMaterial, solidMaterial, type Light } from "./look";
 
 /** the town from above: where grass grows (red) and how high the ground is there (green, in half metres) */
 const MAP = { x: -116, z: -88, w: 302, d: 186 };
-export interface Lawn { map: THREE.Texture; /** is there grass at this place, and `m` metres round it? */ on(x: number, z: number, m?: number): boolean; /** marks the beds (blue): no grass there */ dig(beds: Bed[]): void }
+export interface Lawn {
+  /** Any grass in the five by five metres round this square? */
+  near(x: number, z: number): boolean;
+  blades?: (x: number, z: number) => void;
+  map: THREE.Texture; /** is there grass at this place, and `m` metres round it? */ on(x: number, z: number, m?: number): boolean; /** marks the beds (blue): no grass there */ dig(beds: Bed[]): void }
 export function findLawns(r: THREE.WebGLRenderer, town: THREE.Object3D, pc: boolean): Lawn {
   const W = pc ? 2048 : 1024, H = Math.round((W * MAP.d) / MAP.w / 4) * 4, rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter }), cam = new THREE.OrthographicCamera(-MAP.w / 2, MAP.w / 2, MAP.d / 2, -MAP.d / 2, 0.1, 3); cam.position.set(MAP.x + MAP.w / 2, 0.75, MAP.z + MAP.d / 2); cam.up.set(0, 0, -1); cam.lookAt(MAP.x + MAP.w / 2, 0, MAP.z + MAP.d / 2); cam.updateMatrixWorld(true);
   const mk = (red: number) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: "varying float y; void main(){ vec4 w = modelMatrix * vec4(position, 1.); y = w.y; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: `varying float y; void main(){ gl_FragColor = vec4(${red.toFixed(1)}, clamp(y * 2., 0., 1.), 0., 1.); }`, toneMapped: false }), yes = mk(1), no = mk(0);
   const draw = (sc: THREE.Scene, clear: boolean) => { const keep = r.getRenderTarget(), sh = r.shadowMap.enabled, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), ac = r.autoClear; r.shadowMap.enabled = false; r.autoClear = false; r.setClearColor(0, 1); r.setRenderTarget(rt); if (clear) r.clear(); else r.clearDepth(); r.render(sc, cam); r.setRenderTarget(keep); r.setClearColor(cc, ca); r.autoClear = ac; r.shadowMap.enabled = sh; };
   const own = new THREE.Group(), sc = new THREE.Scene(), was: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [], up = town.parent; town.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { was.push([m, m.material]); m.material = (m.material as THREE.Material).name === "real-grass" ? yes : no; } }); for (const l of LOTS) { const b = new THREE.Mesh(new THREE.PlaneGeometry(l.w + 0.3, l.d + 0.3).rotateX(-Math.PI / 2), no); b.position.set(l.x, 0.6, l.z); own.add(b); }
   sc.add(town, own); draw(sc, true); for (const [m, q] of was) m.material = q; sc.remove(town); up?.add(town); own.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); const px = new Uint8Array(W * H * 4); r.readRenderTargetPixels(rt, 0, 0, W, H, px); /* (one bit a point is enough) */ const there = new Uint8Array(Math.ceil((W * H) / 8)); for (let i = 0; i < W * H; i++) if (px[i * 4] > 127) there[i >> 3] |= 1 << (i & 7); const one = (x: number, z: number) => { const i = Math.floor(((x - MAP.x) / MAP.w) * W), j = H - 1 - Math.floor(((z - MAP.z) / MAP.d) * H); return i >= 0 && j >= 0 && i < W && j < H && (there[(j * W + i) >> 3] & (1 << ((j * W + i) & 7))) !== 0; };
-  return { map: rt.texture, on: (x, z, m = 0) => one(x, z) && (!m || (one(x - m, z) && one(x + m, z) && one(x, z - m) && one(x, z + m))), dig(beds) { const bed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 1), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }), g = new THREE.Group(), s2 = new THREE.Scene(); for (const [x, z, a, b, t] of beds) { const o = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), bed); o.scale.set(a * 0.86, 1, b * 0.86); o.position.set(x, 0.6, z); o.rotation.y = t; g.add(o); } s2.add(g); draw(s2, false); g.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); still(rt.texture); /* (the last that is drawn on it) */ } };
+  // Keep the square metres that contain grass. The blades need none of the empty road or the ground under a house.
+  const row = MAP.w, green = new Uint8Array(row * MAP.d);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (px[(j * W + i) * 4] > 127) green[Math.floor((H - j - 0.5) * MAP.d / H) * row + Math.floor((i + 0.5) * row / W)] = 1;
+  const near = (x: number, z: number) => {
+    const i = Math.floor(x - MAP.x), j = Math.floor(z - MAP.z);
+    if (i < 2 || j < 2 || i >= row - 2 || j >= MAP.d - 2) return true;
+    for (let k = (j - 2) * row + i; k <= (j + 2) * row + i; k += row) if (green[k - 2] || green[k - 1] || green[k] || green[k + 1] || green[k + 2]) return true;
+    return false;
+  };
+  return { map: rt.texture, near, on: (x, z, m = 0) => one(x, z) && (!m || (one(x - m, z) && one(x + m, z) && one(x, z - m) && one(x, z + m))), dig(beds) { const bed = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 1), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }), g = new THREE.Group(), s2 = new THREE.Scene(); for (const [x, z, a, b, t] of beds) { const o = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), bed); o.scale.set(a * 0.86, 1, b * 0.86); o.position.set(x, 0.6, z); o.rotation.y = t; g.add(o); } s2.add(g); draw(s2, false); g.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); still(rt.texture); /* (the last that is drawn on it) */ } };
 }
 
 export function makeLawns(lawn: Lawn, L: Light, sheet: Sheet, beds: Bed[], rings: [number, number, number][] = [], worn: Bed[] = []): THREE.Group {
   const pc = L.tier === "pc", R = pc ? 19 : 11, S = pc ? 0.175 : 0.27, n = Math.ceil((R * 2) / S), out = new THREE.Group(); out.name = "real-lawns"; lawn.dig([...beds, ...worn]); const [NX, NY] = SHEET, q = rng(9), P: number[] = [], N: number[] = [], C: number[] = [], W: number[] = [], T: number[] = [], I: number[] = [];
-  // (one tuft: two cards crossed; in the lawn's shader they get their place, turn, size and kind)
+  // (one tuft: in the lawn's shader it gets its place, turn, size and kind)
   for (let k = 0; k < 1; k++) for (const t of [0, 1]) for (const u of [-0.5, 0.5]) { P.push(k ? 0 : u, t, k ? u : 0); N.push(0, 1, 0); C.push(0.5 + t * 0.21, 0.5 + t * 0.21, 0.5 + t * 0.21, 0.5 + 0.5 * t); W.push(0, 0, 0, t * 0.6); T.push(0.012 + (u + 0.5) * 0.976, 0.012 + t * 0.976); } for (let k = 0; k < 1; k++) I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 2, k * 4 + 1, k * 4 + 3); void q;
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("aCol", new THREE.Float32BufferAttribute(C, 4)); g.setAttribute("aSway", new THREE.Float32BufferAttribute(W, 4)); g.setAttribute("uv", new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I);
-  const at: number[] = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.hypot(i + 0.5 - n / 2, j + 0.5 - n / 2) * S < R) at.push(i - n / 2, j - n / 2); g.setAttribute("aCell", new THREE.InstancedBufferAttribute(new Float32Array(at), 2)); g.instanceCount = at.length / 2;
+  // The same net, in little squares. Leave a margin for the walk to the next half metre, for the step of the net and for a texel at the edge.
+  const side = pc ? 10 : 6, patches: { x: number; z: number; cells: Float32Array }[] = [];
+  let size = 0;
+  for (let i = 0; i < n; i += side) for (let j = 0; j < n; j += side) {
+    const a: number[] = [];
+    for (let u = i; u < Math.min(n, i + side); u++) for (let v = j; v < Math.min(n, j + side); v++)
+      if (Math.hypot(u + 0.5 - n / 2, v + 0.5 - n / 2) * S < R) a.push(u - n / 2, v - n / 2);
+    if (a.length) patches.push({ x: (i + (side - n) / 2) * S, z: (j + (side - n) / 2) * S, cells: new Float32Array(a) });
+    size += a.length;
+  }
+  const slots = new Float32Array(size), cells = new THREE.InstancedBufferAttribute(slots, 2).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute("aCell", cells); g.instanceCount = 0;
+  let lastX = Infinity, lastZ = Infinity;
+  lawn.blades = (x, z) => {
+    const X = Math.round(x * 2) / 2, Z = Math.round(z * 2) / 2;
+    if (X === lastX && Z === lastZ) return;
+    lastX = X; lastZ = Z; let at = 0;
+    for (const p of patches) if (lawn.near(X + p.x, Z + p.z)) { slots.set(p.cells, at); at += p.cells.length; }
+    g.instanceCount = at / 2; cells.clearUpdateRanges();
+    if (at) { cells.addUpdateRange(0, at); cells.needsUpdate = true; }
+  };
   const cell = (k: number) => `vec2(${(k % NX).toFixed(1)}, ${(NY - 1 - Math.floor(k / NX)).toFixed(1)})`, m = leafMaterial(L, sheet, { key: "lawn", flat: true, rough: 0.8, own: "attribute vec2 aCell; vec4 aI = vec4(1., 0., 1., 0.);", uniforms: { uLawn: { value: lawn.map } },
     head: `uniform sampler2D uLawn; float gh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
     place: `vec2 id = floor(cameraPosition.xz / ${S.toFixed(3)}) + aCell; float h1 = gh(id), h2 = gh(id + 17.3), h3 = gh(id + 41.7), h4 = gh(id + 77.1); vec2 at = (id + .5 + (vec2(h1, h2) - .5) * .95) * ${S.toFixed(3)}; vec2 lu = (at - vec2(${MAP.x.toFixed(1)}, ${MAP.z.toFixed(1)})) / vec2(${MAP.w.toFixed(1)}, ${MAP.d.toFixed(1)}); vec4 lw = texture2D(uLawn, vec2(lu.x, 1. - lu.y));
@@ -41,9 +74,30 @@ export function makeLawns(lawn: Lawn, L: Light, sheet: Sheet, beds: Bed[], rings
 /** The earth in the beds: dark, with chips of bark, dry leaves and small stones; its edge frays into the lawn. */
 function mulch(L: Light, beds: Bed[], lawn: Lawn, rings: [number, number, number][]): THREE.Group {
   const S = L.tier === "pc" ? 1024 : 512, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(23); x.fillStyle = "rgb(68,52,39)"; x.fillRect(0, 0, S, S);
-  for (let i = 0; i < 7600; i++) { const px = r() * S, py = r() * S, l = S * (0.004 + r() * r() * 0.013), w = l * (0.2 + r() * 0.35), k = r(), b = 0.6 + r() * 0.8, q = k < 0.5 ? [86, 65, 47] : k < 0.75 ? [106, 83, 59] : k < 0.88 ? [54, 42, 32] : k < 0.96 ? [136, 110, 76] : [130, 121, 108] /* (shredded wood gone brown and grey, with earth between: the photographs' beds are hardly red) */; x.save(); x.translate(px, py); x.rotate(r() * 6.3); x.fillStyle = "rgba(34,22,13,.40)"; x.fillRect(-l, -w * 0.4, l * 2, w * 1.7); x.fillStyle = `rgb(${q.map((v) => Math.round(v * b)).join()})`; x.fillRect(-l, -w / 2, l * 2, w); x.restore(); }
+  // Shreds of bark, dark at the broken end, and a few leaves with a fold down the middle.
+  for (let i = 0; i < 9700; i++) {
+    const leaf = i > 9630, l = S * (leaf ? 0.009 + r() * 0.012 : 0.002 + r() ** 3 * 0.009);
+    const w = l * (leaf ? 0.52 : 0.13 + r() * 0.35), b = r();
+    x.save(); x.translate(r() * S, r() * S); x.rotate(r() * 6.28);
+    x.fillStyle = "rgba(33,22,12,.66)"; x.beginPath(); x.ellipse(0, w * 0.36, l * 1.14, w, 0, 0, 6.29); x.fill();
+    x.fillStyle = leaf ? (b < 0.3 ? "#7f7a3a" : b < 0.7 ? "#ba7335" : "#c99b52") :
+      b < 0.35 ? "#342318" : b < 0.74 ? "#604937" : b < 0.94 ? "#72553c" : "#988572";
+    x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(-l * 0.12, -w * 1.7, l, w * 0.27);
+    x.quadraticCurveTo(l * 0.17, w * 1.63, -l, 0); x.fill();
+    if (leaf || b > 0.74) {
+      x.fillStyle = "rgba(48,22,7,.34)"; x.beginPath(); x.moveTo(-l, 0);
+      x.quadraticCurveTo(l * 0.17, w * 1.63, l, w * 0.27); x.fill();
+    }
+    x.restore();
+  }
   const im = x.getImageData(0, 0, S, S), N = Array.from({ length: 400 }, () => r()), f = (u: number, v: number) => { const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = (m: number, n: number) => N[((n + 40) % 20) * 20 + ((m + 40) % 20)], s = (t: number) => t * t * (3 - 2 * t); return (q(i, j) * (1 - s(a)) + q(i + 1, j) * s(a)) * (1 - s(b)) + (q(i, j + 1) * (1 - s(a)) + q(i + 1, j + 1) * s(a)) * s(b); };
-  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const u = (px / (S - 1)) * 2 - 1, v = (py / (S - 1)) * 2 - 1, d = Math.hypot(u, v), n = f(px / S * 9, py / S * 9) * 0.6 + f(px / S * 31, py / S * 31) * 0.4, k = Math.min(1, Math.max(0, (0.93 - d + (n - 0.5) * 0.32) * 7)); im.data[(py * S + px) * 4 + 3] = 255 * k; } x.putImageData(im, 0, 0);
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const u = (px / (S - 1)) * 2 - 1, v = (py / (S - 1)) * 2 - 1, d = Math.hypot(u, v), n = f(px / S * 9, py / S * 9) * 0.6 + f(px / S * 31, py / S * 31) * 0.4, k = Math.min(1, Math.max(0, (0.93 - d + (n - 0.5) * 0.32) * 7));
+    // Most light is lost in the hollow at the foot of the plant.
+    const shade = Math.min(1, Math.max(0.38, (d + (n - 0.5) * 0.09) * 3.8));
+    const at = (py * S + px) * 4, soil = (0.61 + n * 0.61 + r() * 0.35) * shade;
+    for (let j = 0; j < 3; j++) im.data[at + j] *= soil;
+    im.data[at + 3] = 255 * k;
+  } x.putImageData(im, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const p: number[] = [], n: number[] = [], uv: number[] = [], ix: number[] = []; beds.forEach(([X, Z, a, b, q, kerb], j) => { if (kerb) return; const i = p.length / 3, C = Math.cos(q), D = Math.sin(q), fl = j % 2 ? 1 : -1; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(X + u * a * C + v * b * D, WALK_Y - 0.004, Z - u * a * D + v * b * C); n.push(0, 1, 0); uv.push((u * fl) / 2 + 0.5, v / 2 + 0.5); } ix.push(i, i + 2, i + 1, i, i + 3, i + 2); });
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); const o = new THREE.Mesh(g, patchMaterial(L, t, lawn.map, MAP)); o.receiveShadow = true; o.renderOrder = 1; o.name = "real-mulch"; const out = new THREE.Group(); out.add(o);
   // (in the paving a bed is a square hole with a low kerb of cast stone round it)

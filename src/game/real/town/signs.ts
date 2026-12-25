@@ -26,8 +26,21 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
   let left = 0; if (s.art === "cross") { const q = h * 0.24; x.fillStyle = s.fg === "#ffffff" ? "#ffffff" : "#1a9a6a"; const cx = h * 0.62; x.fillRect(cx - q, h / 2 - q / 2.6, q * 2, q / 1.3); x.fillRect(cx - q / 2.6, h / 2 - q, q / 1.3, q * 2); left = h * 0.8; }
   if (s.art === "flower") for (const cx of [h * 0.55, w - h * 0.55]) { x.save(); x.translate(cx, h / 2); for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.fillStyle = i % 2 ? "#ffb63c" : "#ff7f9c"; x.beginPath(); x.ellipse(0, -h * 0.16, h * 0.075, h * 0.13, 0, 0, 7); x.fill(); } x.fillStyle = "#fff2c0"; x.beginPath(); x.arc(0, 0, h * 0.07, 0, 7); x.fill(); x.restore(); left = h * 0.35; }
   x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = s.fg; const cx = w / 2 + (s.art === "cross" ? left / 2 : 0), room = w - 2.6 * m - (s.art === "flower" ? h * 1.7 : left), fam = F[s.font ?? "sans"], wt = s.font === "script" ? "400" : s.font === "serif" ? "700" : "800";
-  const line = (t: string, y: number, size: number) => { let q = size; do { x.font = `${wt} ${q}px ${fam}`; q *= 0.96; } while (x.measureText(t).width > room && q > 3); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowOffsetX = x.shadowOffsetY = h * 0.018; x.fillText(t, cx, y); x.shadowColor = "transparent"; };
-  if (s.sub) { line(s.text, h * 0.38, h * 0.46); line(s.sub, h * 0.76, h * 0.2); } else line(s.text, h * 0.53, h * (s.font === "script" ? 0.66 : 0.56));
+  const line = (t: string, y: number, size: number) => { let q = size; do { x.font = `${wt} ${q}px ${fam}`; q *= 0.96; } while (x.measureText(t).width > room && q > 3); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowOffsetX = x.shadowOffsetY = Math.min(q * 0.04, h * 0.018); x.fillText(t, cx, y); x.shadowColor = "transparent"; };
+  if (s.sub && w < h && s.sub.includes(" ")) {
+    // On the little boards beside the doors, break the second line where the halves come out about even.
+    line(s.text, h * 0.29, h * 0.28);
+    x.fillRect(cx - room * 0.31, h * 0.465, room * 0.62, h * 0.007);
+    x.font = `700 100px ${F.sans}`;
+    let best = Infinity, at = 0;
+    for (let i = 1; i < s.sub.length; i++) if (s.sub[i] === " ") {
+      const wide = Math.max(x.measureText(s.sub.slice(0, i)).width, x.measureText(s.sub.slice(i + 1)).width);
+      if (wide < best) { best = wide; at = i; }
+    }
+    const size = Math.min(room * 98 / best, h * 0.115);
+    x.font = `700 ${size}px ${F.sans}`;
+    x.fillText(s.sub.slice(0, at), cx, h * 0.61); x.fillText(s.sub.slice(at + 1), cx, h * 0.61 + size * 1.38);
+  } else if (s.sub) { line(s.text, h * 0.38, h * 0.46); line(s.sub, h * 0.76, h * 0.2); } else line(s.text, h * 0.53, h * (s.font === "script" ? 0.66 : 0.56));
   // sun and rain have been at it
   for (let i = 0; i < w * h / 260; i++) { x.fillStyle = r() < 0.5 ? `rgba(255,250,235,${r() * 0.05})` : `rgba(80,60,35,${r() * 0.07})`; x.fillRect(r() * w, r() * h, 1 + r() * 3, 2 + r() * h * 0.3); }
 }

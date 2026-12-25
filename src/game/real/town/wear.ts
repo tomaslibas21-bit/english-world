@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { sheetOnce } from "../thrift";
 import { rng } from "../kit";
 import { WEAR, type Tier } from "../materials";
-import { TREES } from "../plants";
+import { PALMS, TREES } from "../plants";
 import { BENDS, EW, LAMPS, LOTS, NS, PARKED, STEPS } from "./plan";
 import { kerbLines, type P2 } from "./ground";
 
@@ -47,9 +47,65 @@ export function makeWear(tier: Tier): THREE.Texture {
   // ---- the square: worn round the kiosk and along the ways across it, dark where the stalls stand
   { const K: P2 = [30, -31]; for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = 7 + r() * 3; put(WORN, K[0] + Math.cos(a) * d, K[1] + Math.sin(a) * d, 2.6, 2.2, 0.12); } for (const q of [[8, -47], [8, -16], [62, -47], [50, -16], [30, -14], [30, -49]] as P2[]) line(WORN, K, q, 0, 2.8, 0.13, 1.2, 0.5); cloudy(DIRT, 7, -48, 48, -15, 130, 1.5, 0.2); cloudy(DIRT, 7, -49, 66, -44, 70, 1.6, 0.3); cloudy(DIRT, -62, -31, -42, -27, 34, 1.5, 0.3); }
   for (const [x, z, s] of TREES) { if (z < -62) continue; for (let i = 0; i < 14; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 2.8 * s; put(DIRT, x + Math.cos(a) * d, z + Math.sin(a) * d, 0.5 + r() * 1.3, 0.5 + r(), 0.11); } }
+  for (const [x, z] of PALMS) if (z > -66) {
+    put(DIRT, x, z, 1.55, 1.47, 0.44); put(DIRT, x, z, 0.95, 1.04, 0.48);
+  }
   // ---- sand: blown up from the beach, thinner with every street, lying longest in gutters and corners
   for (let i = 0; i < (tier === "pc" ? 1500 : 900); i++) { const t = r() ** 1.9, z = -65.6 + t * 26, q = 0.8 + r() * 2.6; put(SAND, -112 + r() * 236, z, q * 1.7, q * 0.6, 0.3 * (1 - t) * (0.3 + r())); } for (const [a, b] of STEPS) for (let i = 0; i < 26; i++) put(SAND, (a + b) / 2 + (r() - 0.5) * 6, -65.2 + r() * r() * 8, 1.6, 1, 0.3);
   cloudy(DIRT, AREA[0], -60, AREA[0] + AREA[2], 82, 1100, 2.2, 0.12); cloudy(DIRT, AREA[0], -60, AREA[0] + AREA[2], 82, 260, 5.5, 0.1); cloudy(SAND, AREA[0], -60, AREA[0] + AREA[2], 82, 420, 3, 0.12);
+
+  // Where cars pull in to park. The engine is seldom over quite the same spot twice.
+  for (const [, x, z, rot] of PARKED) {
+    const u = Math.cos(rot), v = -Math.sin(rot);
+    for (let j = 0; j < 4; j++) {
+      const a = 0.6 + r() * 1.65, b = (r() - 0.5) * 1.16, X = x + a * u - b * v, Z = z + a * v + b * u;
+      put(DIRT, X, Z, 0.7 + r(), 0.5 + r(), 0.16, -rot + 0.2);
+      for (let i = 0; i < 9; i++) {
+        const q = 0.12 + r() * 0.31, d = r() ** 2 * 0.65, t = r() * 6.28;
+        put(DIRT, X + d * Math.cos(t), Z + d * Math.sin(t), q, q * 1.2, 0.44);
+      }
+    }
+  }
+  // Rubber where a driver slows down, then eases around a corner or passes a parked car.
+  const tyres = (x: number, z: number, a: number, l: number, bend: number) => {
+    const u = Math.cos(a), v = Math.sin(a);
+    for (const side of [-0.75, 0.75]) for (let i = 0; i < l; i += 0.44) {
+      const t = i / l, b = side + bend * t * t, fade = Math.sin(Math.PI * t);
+      put(WORN, x + u * i - v * b, z + v * i + u * b, 1.15, 0.3 + r() * 0.24, (0.08 + r() * 0.16) * fade, a + 2 * bend * t / l);
+    }
+  };
+  for (const [z, w] of EW) for (const [x, v] of NS) {
+    if (z === 76 && x) continue;
+    for (const s of [1, -1]) {
+      const d = 13 + r() * 11;
+      tyres(x - s * (d + v / 2 + 1), z + s * w * 0.24, s > 0 ? 0 : Math.PI, d, 0.8 - r() * 1.5);
+    }
+  }
+  tyres(-32, 40.1, Math.PI, 19, 0.52);
+  tyres(94, -10.25, Math.PI, 14, -0.75);
+
+  // Salt and wet wood at the edge of the deck. Water hangs about the feet of the posts.
+  for (const x of [-40.45, -19.55]) {
+    line(DIRT, [x, -87], [x, -74], 0, 1.15, 0.19);
+    for (const z of [-73.95, -77.2, -80.5, -83.8, -86.95]) {
+      put(DIRT, x, z, 0.9, 0.96, 0.51); put(DIRT, x, z, 0.61, 0.6, 0.38);
+    }
+  }
+  line(DIRT, [-40.5, -86.95], [-19.5, -86.95], 0, 1.1, 0.21);
+  cloudy(DIRT, -40.5, -87, -19.5, -74, 160, 1.3, 0.13);
+
+  // The gutter catches little banks of sand and grit, with a damp line just behind them.
+  for (const p of kerbs) for (let i = 1; i < p.length; i++) {
+    const [x, z] = p[i - 1], dx = p[i][0] - x, dz = p[i][1] - z, len = Math.hypot(dx, dz);
+    if (len < 2) continue;
+    for (let at = r() * 3; at < len; at += 4 + r() * 7) {
+      const a = Math.atan2(dz, dx), s = r() * 1.65 + 0.45;
+      for (let j = 0; j < 11; j++) {
+        const t = (at + (r() - 0.5) * s) / len, o = (0.03 + r() ** 2 * 0.22) / len;
+        put(j < 7 ? SAND : DIRT, x + dx * t - dz * o, z + dz * t + dx * o, s * (0.22 + r() * 0.43), 0.13 + r() * 0.29, 0.22, a);
+      }
+    }
+  }
 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; t.name = "real-wear"; sheetOnce(t); WEAR.map.value = t; WEAR.at.value.set(AREA[0], AREA[1], 1 / AREA[2], 1 / AREA[3]); return t;
 }

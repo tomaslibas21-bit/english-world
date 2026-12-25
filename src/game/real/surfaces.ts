@@ -32,14 +32,14 @@ float vnx(vec2 p, vec2 per){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
 /** `s`: the metres one tile of the texture covers; `d`: how deep its relief is (metres); `glsl` sets col, h (0-1), r. */
 export interface Surface { s: number; d: number; glsl: string; big?: boolean }
 export const SURFACES: Record<string, Surface> = {
-  asphalt: { s: 3, d: 0.0036, big: true, glsl: `
+  asphalt: { s: 3, d: 0.0026, big: true, glsl: `
     // (old rolled asphalt: stones of three sizes in worn bitumen, the tops of some polished pale, others sunk in; hair cracks, patches where the binder came up)
     float big = fbm(p * 4., 4., 5), mid = fbm(p * 24., 24., 4), g = fbm(p * 380., 380., 2), bleed = smoothstep(.50, .72, fbm(p * 7. + 3., 7., 5)); vec2 w = (vec2(fbm(p * 90., 90., 2), fbm(p * 90. + 7., 90., 2)) - .5) * .012;
     vec3 c = cells((p + w) * 250., 250., 1.), c2 = cells((p + w) * 118. + .4, 118., 1.); float sz = .16 + .34 * fract(c.z * 7.3), st = smoothstep(sz + .10, sz - .06, c.x) * step(.30 + bleed * .35, c.z), sz2 = .12 + .22 * fract(c2.z * 5.7), st2 = smoothstep(sz2 + .05, sz2 - .03, c2.x) * step(.72 + bleed * .16, c2.z);
-    vec3 bit = vec3(.205,.199,.190) * (.62 + g * .8), a1 = mix(vec3(.27,.26,.243), vec3(.46,.44,.405), pow(fract(c.z * 13.1), 2.)), a2 = mix(vec3(.29,.275,.252), vec3(.50,.475,.435), fract(c2.z * 11.7)); a1 = mix(a1, vec3(.33,.265,.205), step(.86, fract(c.z * 5.)) * .6);
-    col = mix(bit, a1, st * .72); col = mix(col, a2, st2 * .8); col *= (.80 + big * .48) * (.88 + mid * .28); col = mix(col, col * vec3(.72,.72,.73), bleed * .55);
+    vec3 bit = vec3(.188,.182,.176) * (.56 + g * .87), a1 = mix(vec3(.197,.194,.186), vec3(.375,.36,.33), pow(fract(c.z * 13.1), 2.)), a2 = mix(vec3(.225,.216,.20), vec3(.398,.382,.347), fract(c2.z * 11.7)); a1 = mix(a1, vec3(.33,.265,.205), step(.86, fract(c.z * 5.)) * .6);
+    col = mix(bit, a1, st * .72); col = mix(col, a2, st2 * .8); col *= (.78 + big * .52) * (.92 + mid * .19); col = mix(col, col * vec3(.72,.72,.73), bleed * .55);
     float crack = 1. - smoothstep(.0, .005, abs(fbm(p * 3. + fbm(p * 9., 9., 3) * .35, 3., 4) - .47)); crack *= smoothstep(.5, .62, fbm(p * 2. + 5., 2., 2));
-    col *= 1. - crack * .6; h = max(st * .5, st2 * .75) + mid * .2 + g * .18 - crack * .8 - bleed * .1; r = .93 - st2 * .10 - bleed * .10;` },
+    col *= 1. - crack * .6; h = max(st * .35, st2 * .43) + mid * .2 + g * .18 - crack * .8 - bleed * .1; r = .93 - st2 * .10 - bleed * .10;` },
   concrete: { s: 3.2, d: 0.004, big: true, glsl: `
     float big = fbm(p * 3., 3., 6), mid = fbm(p * 20., 20., 5), fine = fbm(p * 170., 170., 3), wash = fbm(p * 9. + big * 2., 9., 5); vec3 c = cells(p * 92., 92., 1.), c2 = cells(p * 190., 190., 1.); float sz = .05 + .24 * fract(c.z * 37.), pit = (1. - smoothstep(sz * .6, sz, c.x + (fine - .5) * .16)) * step(.88, c.z) * smoothstep(.45, .65, fbm(p * 6. + 2., 6., 3));
     col = mix(vec3(.33,.315,.29), vec3(.55,.53,.49), big * .55 + mid * .28 + wash * .25) * (.78 + fine * .42); col = mix(col, vec3(.64,.61,.56), step(.82, c2.z) * smoothstep(.44, .2, c2.x) * .35); col = mix(col, col * .55, step(c2.z, .12) * smoothstep(.44, .2, c2.x) * .7); col = mix(col, vec3(.27,.245,.21), smoothstep(.54, .75, fbm(p * 5. + 9., 5., 5)) * .5);
@@ -54,10 +54,10 @@ export const SURFACES: Record<string, Surface> = {
     col = mix(jo, b, in_); h = in_ * .36 + rim * .26 + mid * .16 + (n - .5) * .12 + g * .14 - pore * .2; r = mix(.98, .9 - rim * .04, in_);` },
   stucco: { s: 2.6, d: 0.0062, big: true, glsl: `
     // (lime and sand laid on by hand: sweeps of the float, grains that dragged a line, pinholes, coats of paint that filled some of it)
-    float a = fbm(p * 7., 7., 5), sw = fbm(p * vec2(5., 11.) + fbm(p * 4. + 2., 4., 4) * 1.7, vec2(5., 11.), 4), b = fbm(p * 60., 60., 4), g = fbm(p * 250., 250., 2), big = fbm(p * 2., 2., 5), dr = vnx(vec2(p.x * 9. + a * 2., p.y * 150. + a * 12.), vec2(9., 150.)) * smoothstep(.5, .72, fbm(p * 5. + 8., 5., 3)); vec3 c = cells(p * 130., 130., 1.); float pin = step(.984, c.z) * smoothstep(.30, .10, c.x);
-    col = vec3(.915,.922,.935) * (.83 + a * .11 + sw * .11 + b * .07 + (g - .5) * .12); col *= mix(vec3(.90,.88,.85), vec3(1.02), smoothstep(.3,.62,big)); col *= 1. - pin * .4;
+    float a = fbm(p * 7., 7., 5), sw = fbm(p * vec2(5., 11.) + fbm(p * 4. + 2., 4., 4) * 1.7, vec2(5., 11.), 4), b = fbm(p * 60., 60., 4), g = fbm(p * 250., 250., 2), big = fbm(p * 2., 2., 5), dr = vnx(vec2(p.x * 9. + a * 2., p.y * 150. + a * 12.), vec2(9., 150.)) * smoothstep(.5, .72, fbm(p * 5. + 8., 5., 3)); vec3 c = cells(p * 130., 130., 1.); float pin = step(.973, c.z) * smoothstep(.30, .10, c.x);
+    col = vec3(.915,.922,.935) * (.765 + a * .14 + sw * .18 + b * .11 + (g - .5) * .17); col *= mix(vec3(.90,.88,.85), vec3(1.02), smoothstep(.3,.62,big)); col *= 1. - pin * .4;
     float crack = (1. - smoothstep(0., .004, abs(fbm(p * 2.5 + fbm(p * 11., 11., 3) * .3 + 3., 2.5 * 2. , 4) - .5))) * smoothstep(.58, .7, fbm(p * 3. + 7., 3., 2)); col *= 1. - crack * .3;
-    h = a * .32 + sw * .34 + b * .16 + g * .13 + dr * .1 - crack * .3 - pin * .3; r = .94;` },
+    h = a * .26 + sw * .36 + b * .18 + g * .16 + dr * .14 - crack * .28 - pin * .36; r = .94;` },
   wood: { s: 1.2, d: 0.0022, glsl: `
     // (sawn boards that stood outside: growth rings that run in long flames, pores, cracks along the grain, a knot now and then; u runs along it)
     vec3 kn = cells(p * vec2(2., 6.), 6., .8); float kd = kn.x * (1. + .3 * fbm(p * 20., 20., 2)), knot = step(.86, kn.z) * smoothstep(.17, .06, kd), pull = step(.86, kn.z) * smoothstep(.55, .0, kd), w = fbm(p * vec2(2., 6.), vec2(2., 6.), 4) + pull * .22;
@@ -93,9 +93,9 @@ export const SURFACES: Record<string, Surface> = {
     for (int l = 0; l < 3; l++) { float n = l == 0 ? 46. : l == 1 ? 61. : 79., lift = .30 + .32 * float(l); vec2 q = p * n + float(l) * 7.3, i = floor(q), f = fract(q);
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), c = mod(i + g, n) + float(l) * 91.; for (int b = 0; b < 2; b++) { vec2 r = h2(c + float(b) * 17.7), r2 = h2(c + 5.1 + float(b) * 31.3); float a = r2.x * 6.2832, len = .55 + .6 * r2.y, u; vec2 d = vec2(cos(a), sin(a)), e = f - g - r; u = dot(e, d) / len; float w = .085 * (1. - .75 * abs(u)), off = abs(dot(e, vec2(-d.y, d.x)) + .10 * u * u), on = step(abs(u), 1.) * smoothstep(w, w * .35, off), hh = on * (lift + .22 * r.x + .14 * u); if (hh > top) { top = hh; tone = r.y; dry = step(.88, fract(r2.y * 13.7)); } } } }
     col = mix(vec3(.05,.062,.02), mix(vec3(.13,.185,.045), vec3(.235,.30,.085), tone), smoothstep(.05, .75, top)); col = mix(col, vec3(.36,.32,.15) * (.55 + .5 * top), dry * .7); col = mix(col, vec3(.36,.31,.15) * (.5 + top * .6), smoothstep(.5,.78,big * .7 + mid * .35) * .75); h = top * .82 + mid * .16; r = .95;` },
-  soil: { s: 1.5, d: 0.02, glsl: `
-    vec3 c = cells(p * 34., 34., 1.), k = cells(p * 90., 90., 1.); float a = fbm(p * 6., 6., 5); float st = smoothstep(.05, .3, c.y);
-    col = mix(vec3(.13,.09,.06), mix(vec3(.3,.22,.15), vec3(.46,.38,.3), c.z), st * .75) * (.7 + a * .6) * (.85 + k.z * .3); h = st * .6 + a * .2 + k.y * .3; r = .95;` },
+  soil: { s: 1.5, d: 0.009, glsl: `
+    vec3 c = cells(p * 57., 57., 1.), k = cells(p * 157., 157., 1.); float a = fbm(p * 8., 8., 5); float st = smoothstep(.29, .68, c.y + .32 * a);
+    col = mix(vec3(.213,.161,.117), mix(vec3(.22,.176,.136), vec3(.47,.389,.31), c.z), st * .81) * (.51 + a * .93) * (.7 + k.z * .62); h = st * .34 + a * .36 + k.y * .37; r = .95;` },
   trunk: { s: 1.0, d: 0.012, glsl: `
     float y = p.y * 11. + (fbm(p * vec2(6., 11.), vec2(6., 11.), 3) - .5) * .5; float k = fract(y); float ring = smoothstep(0., .12, k) * (1. - smoothstep(.8, 1., k) * .5); float f = vnx(p * vec2(70., 22.), vec2(70., 22.)), a = fbm(p * 5., 5., 5);
     col = mix(vec3(.17,.14,.11), vec3(.47,.42,.36), ring * .75 + f * .2) * (.75 + a * .5); h = ring * .7 + f * .3; r = .93;` },
@@ -117,12 +117,12 @@ export const SURFACES: Record<string, Surface> = {
     float pl = c.z * .55 + c2.z * .45, scale = clamp(.62 + (pl - .5) * .5 + (m - .5) * .9 + (g - .5) * .5, 0., 1.), deep = clamp(gap * .85 + gap2 * .42 + fur * .55, 0., 1.);
     col = mix(vec3(.30,.255,.21), vec3(.60,.555,.49), scale) * (.72 + fib * .22 + fib2 * .12 + g * .28) * (.80 + big * .4); col = mix(col, col * vec3(1.14, .97, .80), smoothstep(.45, .9, fract(c.z * 7.)) * .42); col = mix(col, vec3(.125,.10,.08), deep * .8);
     h = .36 + scale * .30 + fib * .07 + fib2 * .06 + g * .10 - deep * .36; r = .95;` },
-  barkPalm: { s: 1, d: 0.013, big: true, glsl: `
+  barkPalm: { s: 1, d: 0.0085, big: true, glsl: `
     // (scars of old fronds, 5 to 14 cm apart, none quite round the trunk; dry cracks that run upwards)
     float tw = 6.28318, py = p.y * 11. + .30 * sin(tw * (p.y * 2. + .13)) + .10 * sin(tw * (p.y * 5. + .4)) + .025 * sin(tw * (p.y * 9. + .7)), wob = (vnx(vec2(p.x * 2., p.y * 9.), vec2(2., 9.)) - .5) * .45 + sin(tw * (p.x + p.y * 3.)) * .1, y = py + wob, id = floor(y), k = fract(y);
-    float n = h1(vec2(mod(id, 11.), 3.)), n2 = h1(vec2(mod(id, 11.), 7.)), part = smoothstep(.16, .5, vnx(vec2(p.x * 4., mod(id, 11.) * 1.), vec2(4., 11.)) + n2 * .35), lip = smoothstep(0., .07, k) * (1. - smoothstep(.07, .16 + n * .16, k)) * part, gap = (1. - smoothstep(0., .02 + n2 * .03, min(k, 1. - k))) * part, f = vnx(vec2(p.x * 80., p.y * 20.), vec2(80., 20.)), f2 = vnx(vec2(p.x * 190., p.y * 30.), vec2(190., 30.)), a = fbm(p * 5., 5., 5);
-    float cl = p.x * 26. + (vnx(vec2(p.x * 13., p.y * 6.), vec2(13., 6.)) - .5) * 2.4, cq = abs(fract(cl) - .5), crack = (1. - smoothstep(.01, .07, cq)) * smoothstep(.7, .84, vnx(vec2(floor(cl) + 40., p.y * 5. + h1(vec2(mod(floor(cl), 26.), 2.)) * 5.), vec2(26., 5.))) * (.4 + .6 * a) , g = fbm(p * 130., 130., 2), dirt = smoothstep(.45, .75, fbm(p * 9. + 5., 9., 5));
-    /* (the scars are fine lines, some close together, some a hand apart, hardly a step in the colour: in even dark steps a trunk looked turned on a lathe) */ col = mix(vec3(.4,.365,.32), vec3(.69,.655,.6), k * .13 + .085 + a * .62) * (.64 + f * .32 + f2 * .24 + g * .16) * (.87 + n * .22); col = mix(col, vec3(.2,.165,.13), lip * .14 * (.3 + n) + gap * .26 * (.35 + n2)); col *= 1. - crack * .5; col = mix(col, vec3(.27,.255,.2), dirt * .42); h = .45 + k * .07 + f * .17 + f2 * .12 + lip * .20 * (.4 + n) - gap * .24 * (.4 + n2) - crack * .5; r = .93;` },
+    float n = h1(vec2(mod(id, 11.), 3.)), n2 = h1(vec2(mod(id, 11.), 7.)), part = smoothstep(.31, .75, vnx(vec2(p.x * 4., mod(id, 11.) * 1.), vec2(4., 11.)) + n2 * .35), lip = smoothstep(0., .07, k) * (1. - smoothstep(.07, .16 + n * .16, k)) * part, gap = (1. - smoothstep(0., .02 + n2 * .03, min(k, 1. - k))) * part, f = vnx(vec2(p.x * 80., p.y * 20.), vec2(80., 20.)), f2 = vnx(vec2(p.x * 190., p.y * 30.), vec2(190., 30.)), a = fbm(p * 5., 5., 5);
+    float cl = p.x * 26. + (vnx(vec2(p.x * 13., p.y * 6.), vec2(13., 6.)) - .5) * 2.4, cq = abs(fract(cl) - .5), crack = (1. - smoothstep(.01, .07, cq)) * smoothstep(.78, .92, vnx(vec2(floor(cl) + 40., p.y * 5. + h1(vec2(mod(floor(cl), 26.), 2.)) * 5.), vec2(26., 5.))) * (.4 + .6 * a) , g = fbm(p * 130., 130., 2), dirt = smoothstep(.45, .75, fbm(p * 9. + 5., 9., 5));
+    /* (the scars are fine lines, some close together, some a hand apart, hardly a step in the colour: in even dark steps a trunk looked turned on a lathe) */ col = mix(vec3(.4,.365,.32), vec3(.69,.655,.6), k * .13 + .085 + a * .62) * (.53 + f * .39 + f2 * .28 + g * .26) * (.9 + n * .17); col = mix(col, vec3(.2,.165,.13), lip * .14 * (.3 + n) + gap * .26 * (.35 + n2)); col *= 1. - crack * .32; col = mix(col, vec3(.27,.255,.2), dirt * .66); h = .35 + k * .03 + f * .29 + f2 * .19 + lip * .20 * (.4 + n) - gap * .24 * (.4 + n2) - crack * .5; r = .93;` },
   stone: { s: 2.4, d: 0.006, big: true, glsl: `
     vec2 q = p * vec2(4., 8.); float row = floor(q.y); q.x += mod(row, 2.) * .5; vec2 id = vec2(mod(floor(q.x), 4.), mod(row, 8.)), f = fract(q); vec2 e = min(f, 1. - f) * vec2(.6, .3); float n = h1(id + 5.1);
     float a = fbm(p * 24. + n * 11., 24., 5), g = fbm(p * 140., 140., 3), in_ = smoothstep(.003, .007, min(e.x, e.y) + (a - .5) * .004); vec3 c = cells(p * 44., 44., 1.); float pore = (1. - smoothstep(.06,.18,c.x)) * step(.6,c.z);
@@ -133,7 +133,7 @@ export const SURFACES: Record<string, Surface> = {
     float g = fbm(p * 330., 330., 2), mid = fbm(p * 40. + n * 7., 40., 5), blot = fbm(p * 13. + n2 * 11., 13., 4), big = fbm(p * 3., 3., 4); vec3 c = cells(p * 230., 230., 1.), c2 = cells(p * 96., 96., 1.);
     vec3 b = mix(vec3(.395,.310,.265), vec3(.445,.378,.325), n); b = mix(b, vec3(.35,.315,.283), step(.70, n2) * .7); b = mix(b, vec3(.25,.226,.206), step(.95, fract(n2 * 7.7)) * .55); /* (beside the photographs: one kind of brick, hardly any that stand out) */ b *= .52 + mid * .5 + blot * .46;
     b *= .74 + g * .52; b = mix(b, vec3(.62,.565,.50), step(.86, c.z) * smoothstep(.45, .2, c.x) * .45); b = mix(b, b * .42, step(c.z, .13) * smoothstep(.45, .2, c.x) * .7 + step(.95, c2.z) * smoothstep(.08 + .3 * fract(c2.z * 91.), .04, c2.x + (g - .5) * .2) * .5);
-    b *= mix(.77, 1.03, rim); b = mix(b, vec3(.25,.22,.19), smoothstep(.55,.82,big) * .3); vec3 jo = mix(vec3(.175,.150,.126), vec3(.30,.255,.205), smoothstep(.52, .74, fbm(p * 7. + 4., 7., 4))) * (.6 + g * .8);
+    b *= mix(.77, 1.03, rim); b = mix(b, vec3(.25,.22,.19), smoothstep(.55,.82,big) * .3); vec3 jo = mix(vec3(.208,.177,.149), vec3(.362,.315,.274), smoothstep(.42, .69, fbm(p * 7. + 4., 7., 4))) * (.6 + g * .8);
     col = mix(jo, b, in_); h = in_ * .34 + rim * .30 + mid * .16 + (n - .5) * .12 + g * .18; r = mix(.98, .93 - rim * .05, in_);` },
   // the square: sawn limestone slabs, eight by ten in a picture (60 by 48 cm), laid in courses; grey and buff, worn round at their edges, chipped corners, dark earth in the joints, stains that go on from slab to slab
   plaza: { s: 4.8, d: 0.007, big: true, glsl: `
@@ -151,9 +151,49 @@ export const SURFACES: Record<string, Surface> = {
   brick: { s: 1.92, d: 0.006, big: true, glsl: `
     vec2 q = p * vec2(8., 24.); float row = floor(q.y); q.x += mod(row, 2.) * .5; vec2 id = vec2(mod(floor(q.x), 8.), mod(row, 24.)), f = fract(q), e = min(f, 1. - f) * vec2(.24, .08); float n = h1(id + 2.2), in_ = smoothstep(.0035, .007, min(e.x, e.y) + (fbm(p * 60., 60., 3) - .5) * .005), a = fbm(p * 30. + n * 9., 30., 4), g = fbm(p * 170., 170., 2);
     vec3 b = mix(vec3(.36,.115,.065), vec3(.55,.22,.13), n) * (.75 + a * .4 + g * .1); b = mix(b, vec3(.2,.08,.06), step(.88, fract(n * 5.1)) * .6); col = mix(vec3(.52,.48,.42) * (.8 + g * .3), b, in_); h = in_ * .7 + a * .2 + g * .1; r = .9;` },
+  meterFace: { s: 1, d: 0.0004, glsl: `
+    // On the left the old round meter, on the right a small green display and the maker's strip.
+    if (p.x < .65) {
+      vec2 q = (p - vec2(.32, .5)) / .30;
+      float d = length(q), ring = smoothstep(.91, .94, d), ink = 0.;
+      vec2 a = vec2(fract(q.x / .36) - .5, (q.y - .19) / .36);
+      if (abs(q.x) < .72) {
+        float s = atan(a.y, a.x) / 6.283185 + .5, l = length(a);
+        ink = max(ink, step(.33, l) * step(l, .43) * step(.54, fract(s * 10.)));
+        ink = max(ink, step(l, .28) * step(abs(fract(s + floor(q.x / .36) * .27) - .5) * l, .013));
+      }
+      if (abs(q.x) < .47 && abs(q.y + .31) < .105) ink = .34 + .66 * step(.28, fract(q.x * 6.));
+      if (abs(q.x) < .56 && abs(q.y + .56) < .031) ink = .84;
+      col = mix(vec3(.81,.8,.71), vec3(.12,.115,.10), max(ink, ring));
+      col += vec3(.09,.11,.14) * smoothstep(.4, .95, q.y); h = .46; r = .42;
+    } else {
+      vec2 q = p - vec2(.82, .58);
+      col = vec3(.43,.5,.38);
+      if (abs(q.x) < .122 && abs(q.y) < .041) {
+        // Seven little bars in each digit.
+        vec2 f = vec2(fract(q.x * 24.) - .5, q.y * 11.);
+        int i = int(floor(q.x * 24.)) + 3;
+        int bars = i == 0 ? 63 : i == 1 ? 91 : i == 2 ? 7 : i == 3 ? 102 : i == 4 ? 109 : 79;
+        int bar = abs(f.x) < .24 ? (f.y > .2 ? 1 : f.y < -.2 ? 8 : 64) : (f.x > 0. ? (f.y > 0. ? 2 : 4) : (f.y > 0. ? 32 : 16));
+        if (abs(f.x) < .37 && (abs(f.x) >= .24 || abs(f.y) < .054 || abs(f.y) > .33)) col *= (bars & bar) != 0 ? .19 : .85;
+      }
+      if (p.y < .35) col = vec3(.87,.86,.78) * (abs(p.y - .23) < .025 && abs(q.x) < .117 ? .21 + .6 * h1(vec2(floor(p.x * 140.), 0.)) : 1.);
+      h = .46; r = .61;
+    }` },
   deck: { s: 1.68, d: 0.006, big: true, glsl: `
-    float y = p.y * 12., id = floor(y), f = fract(y); float n = h1(vec2(mod(id, 12.), 4.)); float e = min(f, 1. - f) * .14, in_ = smoothstep(.002, .005, e); vec2 u = vec2(p.x + n, p.y); float w = fbm(u * vec2(2., 12.), vec2(2., 12.), 3), g = vnx(vec2(u.x * 5. + w, p.y * 130. + w * 9.), vec2(5., 130.)), t = fbm(u * vec2(3., 12.), vec2(3., 12.), 4);
-    col = mix(vec3(.50,.42,.33), vec3(.80,.69,.54), g * .4 + t * .5) * (.8 + n * .3); col *= in_ * .8 + .2; h = in_ * .7 + g * .3; r = .84;` },
+    // Split grain along each board. A knot bends the fibres on both sides.
+    float y = p.y * 12., id = floor(y), f = fract(y), n = h1(vec2(mod(id, 12.), 4.));
+    vec2 u = p + vec2(n, 0.), v = u * vec2(2., 12.);
+    float w = fbm(v, vec2(2., 12.), 4), t = fbm(u * vec2(3., 12.), vec2(3., 12.), 4);
+    vec2 k = vec2((fract(u.x + n) - .5) * 9., f - .36 - n * .26);
+    float knot = smoothstep(.32, .03, length(k)) * step(.74, n);
+    float g = vnx(vec2(u.x * 6. + w, p.y * 156. + w * 9. + k.y * knot * 18.), vec2(6., 156.));
+    float hair = vnx(vec2(u.x * 19., p.y * 363. + w * 11.), vec2(19., 363.));
+    float e = min(f, 1. - f) * .14, in_ = smoothstep(.001, .006, e + (hair - .5) * .003);
+    float split = smoothstep(.78, .95, g) * smoothstep(.44, .7, t);
+    col = mix(vec3(.32,.23,.157), vec3(.72,.60,.44), w * .32 + g * .23 + t * .45);
+    col *= (.74 + n * .34) * (.8 + .4 * hair) * (in_ * .84 + .16) * (1. - .60 * split - .42 * knot);
+    h = in_ * .51 + g * .16 + hair * .14 - split * .42 - knot * .09; r = .84;` },
   tejas: { s: 2.52, d: 0.05, big: true, glsl: `
     // (barrel tiles from many firings, no two alike; black lichen where the rain runs, grey crusts, a few bleached ones, slipped rows)
     vec2 q = p * vec2(12., 7.); float cx = floor(q.x), n0 = h1(vec2(mod(cx, 12.), 2.)); q.y += (n0 - .5) * .22; vec2 id = vec2(mod(cx, 12.), mod(floor(q.y), 7.)), f = fract(q); float n = h1(id + 6.1), n2 = h1(id + 2.6), sk = (n2 - .5) * .10 * (f.y - .5), x = (f.x + sk) * 2. - 1., cover = sqrt(max(0., 1. - x * x / .56)), chan = step(.748, abs(x)), up = 1. - f.y;

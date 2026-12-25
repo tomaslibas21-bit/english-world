@@ -3,7 +3,7 @@
 // same after every start. All pieces take x and y along the wall, z out of it. (Shapes only; years and stains: patina.ts.)
 import type { Kit, PieceOpts, RGB, V3 } from "../kit";
 import type { Hole } from "../street";
-import { spot } from "./patina";
+import { ground, spot } from "./patina";
 
 type P = [number, number];
 const IRON: RGB = [0.045, 0.05, 0.052], ZINC: RGB = [0.5, 0.52, 0.52], DARK: RGB = [0.03, 0.032, 0.034], IVORY: RGB = [0.8, 0.78, 0.72], TAU = Math.PI * 2;
@@ -56,6 +56,9 @@ export function rainPipe(k: Kit, x: number, h: number, c?: RGB, o: { stone?: boo
   for (let i = 1; i < n; i++) { const y = (h * i) / n + 0.18 * Math.sin(i * 2.3 + u * 9); if (!sq) k.lathe("steel", x, y, z, [[r, 0], [r + 0.007, 0.005], [r + 0.007, 0.075], [r, 0.08]], 8, f(dim(t, 0.93), 0.6)); }
   for (let i = 0; i <= n; i++) { const y = 0.62 + ((h - 1.1) * i) / n; k.box("steel", x, y, z - 0.004, sq ? 0.112 : 0.106, 0.022, sq ? 0.092 : 0.104, f(dim(ZINC, 0.8), 0.6)); for (const s of [-1, 1]) k.box("steel", x + s * 0.072, y - 0.004, 0.006, 0.036, 0.03, 0.01, f(dim(ZINC, 0.7), 0.4, { pc: true })); }
   if (o.stone !== false) { const w = 0.3, a = 0.12, b = 0.5; k.box("concrete", x, -0.05, (a + b) / 2, w, 0.075, b - a, { tint: [0.92, 0.9, 0.86], lm: 2, bevel: 0.012 }); k.grid("concrete", [[[x - 0.075, 0.0262, b - 0.005], [x + 0.075, 0.0262, b - 0.005]], [[x - 0.05, 0.0262, a + 0.03], [x + 0.05, 0.0262, a + 0.03]]], f([0.5, 0.47, 0.42], 1, { noCast: true })); }
+  // At pavement level, water runs off the little stone under the pipe.
+  if (Math.abs(k.place([x, 0, 0]).p[1] - 0.15) < 0.001 && u > 0.23)
+    ground(k, "spots", x + (u - 0.6) * 0.26, 0.51, 0.44 + u * 0.29, 0.58 + u * 0.51, { y: 0.006, seed: u * 52, k: 0.96, tint: [0.31, 0.30, 0.26] });
   spot(k, "soot", x - 0.34, -0.12, 0.72, 0.6 + 0.3 * u, { seed: u * 77, k: 0.34, z: 0.058 });
 }
 

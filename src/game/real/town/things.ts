@@ -67,19 +67,54 @@ export function gas(k: Kit, x: number, y: number, z: number, n = 2) { for (let i
 /** Electricity meters on a wall: each its box with the round glass or a newer one with a window for its figures (which, and how high, by its place), the iron pipe up the wall
  *  with a hood, where the wires come in. From three on they hang on a painted board, a pipe along their feet, a number to each. */
 export function meter(k: Kit, x: number, y: number, up: number, n = 1, /** how high the line on the wall runs that its cable goes on to, round the moulding between them */ on = 0) {
+  const tops: number[] = [];
   if (on) for (const d of [-0.012, 0.012]) k.tube("rubber", [[x + d, up + 0.05, 0.09], [x + d * 2, up + 0.0, 0.125], [x + 0.05 + d, up + 0.04, 0.14], [x + 0.08 + d, up + 0.2, 0.125], [x + 0.09 + d, on - 0.1, 0.09], [x + 0.12 + d * 4, on - 0.012, 0.032]], 0.0065, 5, { tint: [0.03, 0.03, 0.03], lm: 0.5 });
   if (n > 2) { k.box("wood", x + (n - 1) * 0.17, y - 0.14, 0.012, n * 0.34 + 0.12, 0.7, 0.024, { tint: hex("#6f7d78"), lm: 3, bevel: 0.006, skip: "n" }); k.tube("steel", [[x - 0.02, y - 0.07, 0.05], [x + (n - 1) * 0.34 + 0.1, y - 0.07, 0.05]], 0.016, 6, { tint: [0.42, 0.42, 0.4], lm: 0.8, fine: true }); }
   for (let i = 0; i < n; i++) {
     const X = x + i * 0.34, u = pickAt(k, X, y, 41), Y = y + (n > 2 ? 0 : (u - 0.5) * 0.09), new_ = u > 0.55, t: RGB = u < 0.28 ? [0.42, 0.45, 0.44] : u < 0.8 ? GREY : [0.62, 0.61, 0.56];
-    if (new_) { k.box("gloss", X, Y + 0.02, 0.068, 0.19, 0.3, 0.09, { tint: [0.6, 0.6, 0.57], lm: 4, bevel: 0.016, skip: "n" }); k.with({ fine: true, noCast: true }, () => { k.rect("gloss", [X - 0.055, Y + 0.2, 0.1145], [0.11, 0, 0], [0, 0.055, 0], { tint: [0.16, 0.2, 0.15], lm: 1 }); k.rect("steel", [X - 0.045, Y + 0.12, 0.1145], [0.09, 0, 0], [0, 0.035, 0], { tint: [0.85, 0.85, 0.8], lm: 0.6 }); k.box("steel", X, Y - 0.005, 0.072, 0.15, 0.03, 0.05, { tint: [0.3, 0.3, 0.3], lm: 0.5, skip: "n" }); }); }
-    else { k.box("steel", X, Y, 0.055, 0.25, 0.36, 0.11, { tint: t, lm: 4, bevel: 0.012, skip: "n" }); k.with({ fine: true }, () => { disc(k, "chrome", X, Y + 0.22, 0.114, 0.085, [0.4, 0.4, 0.4]); disc(k, "gloss", X, Y + 0.22, 0.12, 0.072, [0.25, 0.26, 0.25], { bow: 0.035 }); k.box("steel", X + 0.1, Y + 0.05, 0.112, 0.02, 0.035, 0.012, { tint: hex("#a5442c"), lm: 0.3, skip: "n" }); k.rect("steel", [X - 0.05, Y + 0.05, 0.112], [0.1, 0, 0], [0, 0.028, 0], { tint: [0.8, 0.8, 0.74], lm: 0.4, noCast: true }); }); }
+    tops.push(Y + (new_ ? 0.32 : 0.36));
+    if (new_) {
+      k.box("gloss", X, Y + 0.02, 0.068, 0.19, 0.3, 0.09, { tint: [0.6, 0.6, 0.57], lm: 4, bevel: 0.016, skip: "n" });
+      k.with({ fine: true, noCast: true }, () => {
+        k.rect("meterFace", [X - 0.055, Y + 0.2, 0.1145], [0.11, 0, 0], [0, 0.055, 0], { pic: [0.67, 0.505, 0.97, 0.655], lm: 1 });
+        k.rect("meterFace", [X - 0.045, Y + 0.12, 0.1145], [0.09, 0, 0], [0, 0.035, 0], { pic: [0.67, 0.174, 0.97, 0.286], lm: 0.6 });
+        k.box("steel", X, Y - 0.005, 0.072, 0.15, 0.03, 0.05, { tint: [0.3, 0.3, 0.3], lm: 0.5, skip: "n" });
+      });
+    } else {
+      k.box("steel", X, Y, 0.055, 0.25, 0.36, 0.11, { tint: t, lm: 4, bevel: 0.012, skip: "n" });
+      k.with({ fine: true }, () => {
+        disc(k, "chrome", X, Y + 0.22, 0.114, 0.085, [0.4, 0.4, 0.4]);
+        disc(k, "meterFace", X, Y + 0.22, 0.12, 0.072, WHITE, { bow: 0.035 });
+        // Lay the face flat across the curved glass.
+        const face = k.pieces[k.pieces.length - 1];
+        for (let j = 0; j < face.st.length; j += 2) {
+          const a = face.st[j] * Math.PI * 2, l = face.st[j + 1] ? 0.0042 : 0.3;
+          face.uv[j] = 0.32 + l * Math.cos(a); face.uv[j + 1] = 0.5 + l * Math.sin(a);
+        }
+        k.box("steel", X + 0.1, Y + 0.05, 0.112, 0.02, 0.035, 0.012, { tint: hex("#a5442c"), lm: 0.3, skip: "n" });
+        k.rect("meterFace", [X - 0.05, Y + 0.05, 0.112], [0.1, 0, 0], [0, 0.028, 0], { pic: [0.67, 0.185, 0.97, 0.275], lm: 0.4, noCast: true });
+      });
+    }
     if (n > 2) { k.tube("steel", [[X, Y, 0.05], [X, y - 0.07, 0.05]], 0.012, 5, { tint: [0.42, 0.42, 0.4], lm: 0.4, fine: true }); k.tube("steel", [[X, Y + 0.33, 0.05], [X, y + 0.5, 0.05]], 0.012, 5, { tint: [0.42, 0.42, 0.4], lm: 0.4, fine: true }); }
   }
   if (n > 2) k.box("steel", x + (n - 1) * 0.17, y + 0.44, 0.06, n * 0.34, 0.09, 0.09, { tint: [0.44, 0.46, 0.45], lm: 2, bevel: 0.008, skip: "n", fine: true });
-  k.tube("steel", [[x, y + 0.34, 0.045], [x, up, 0.045]], 0.02, 6, { tint: [0.42, 0.42, 0.4], lm: 1 }); k.lathe("steel", x, up, 0.06, [[0.024, 0], [0.05, 0.03], [0.04, 0.09], [0, 0.11]], 8, { tint: [0.42, 0.42, 0.4], lm: 0.5, fine: true }); for (let h = y + 0.8; h < up; h += 1.3) k.box("steel", x, h, 0.03, 0.09, 0.02, 0.055, { tint: [0.35, 0.35, 0.34], lm: 0.5, fine: true, skip: "n" }); k.tube("steel", [[x, y, 0.045], [x, 0.0, 0.045]], 0.014, 5, { tint: [0.42, 0.42, 0.4], lm: 0.6, fine: true }); k.box("concrete", x, 0, 0.045, 0.13, 0.055, 0.11, { tint: [0.86, 0.84, 0.79], lm: 1, bevel: 0.018, skip: "n" }); k.box("steel", x, 0.22, 0.03, 0.08, 0.02, 0.05, { tint: [0.35, 0.35, 0.34], lm: 0.5, fine: true, skip: "n" });
+  k.tube("steel", [[x, y + 0.34, 0.045], [x, up, 0.045]], 0.02, 6, { tint: [0.42, 0.42, 0.4], lm: 1 });
+  // The sleeve closes the gap above a short case. A pair shares one feed through a bend.
+  // These small fittings take the light of the pipe they are on.
+  if (n <= 2) {
+    const on = k.pieces[k.pieces.length - 1], first = k.pieces.length, fit = { tint: GREY, fine: true, noCast: true };
+    k.tube("steel", [[x, tops[0], 0.045], [x, y + 0.405, 0.045]], 0.024, 6, fit);
+    if (n === 2) k.tube("steel", [[x + 0.015, y + 0.463, 0.045], [x + 0.29, y + 0.463, 0.045], [x + 0.326, y + 0.449, 0.045], [x + 0.34, y + 0.413, 0.045], [x + 0.34, tops[1], 0.045]], 0.014, 6, fit);
+    for (const p of k.pieces.splice(first)) k.loose.push({ p, on });
+  }
+  k.lathe("steel", x, up, 0.06, [[0.024, 0], [0.05, 0.03], [0.04, 0.09], [0, 0.11]], 8, { tint: [0.42, 0.42, 0.4], lm: 0.5, fine: true }); for (let h = y + 0.8; h < up; h += 1.3) k.box("steel", x, h, 0.03, 0.09, 0.02, 0.055, { tint: [0.35, 0.35, 0.34], lm: 0.5, fine: true, skip: "n" }); k.tube("steel", [[x, y, 0.045], [x, 0.0, 0.045]], 0.014, 5, { tint: [0.42, 0.42, 0.4], lm: 0.6, fine: true }); k.box("concrete", x, 0, 0.045, 0.13, 0.055, 0.11, { tint: [0.86, 0.84, 0.79], lm: 1, bevel: 0.018, skip: "n" }); k.box("steel", x, 0.22, 0.03, 0.08, 0.02, 0.05, { tint: [0.35, 0.35, 0.34], lm: 0.5, fine: true, skip: "n" });
 }
 /** A clay waterspout that lets the flat roof's rain out through the wall. */
-export const spout = (k: Kit, x: number, y: number, c: RGB = C.clay) => { const a = (r: number, z: number, d: number): V3[] => Array.from({ length: 7 }, (_, i): V3 => { const g = Math.PI + (i / 6) * Math.PI; return [x + Math.cos(g) * r, y + d + Math.sin(g) * r, z]; }); k.grid("clay", [a(0.075, 0.44, -0.05), a(0.08, 0, 0)], { tint: c, lm: 2, flip: true }); k.grid("clay", [a(0.055, 0.44, -0.05), a(0.06, 0, 0)], { tint: mul(c, 0.55), lm: 1, noCast: true }); k.grid("clay", [a(0.055, 0.44, -0.05), a(0.075, 0.44, -0.05)], { tint: c, lm: 0.5, fine: true, noCast: true }); };
+export const spout = (k: Kit, x: number, y: number, c: RGB = C.clay) => {
+  // The water usually clears the wall. A little follows the underside of the clay back to the plaster.
+  const seed = pickAt(k, x, y, 17), len = 0.42 + seed * 0.91;
+  spot(k, "streak", x - 0.21, y - 0.06 - len, 0.42, len, { seed: seed * 86, k: 0.68, z: 0.008 });
+  const a = (r: number, z: number, d: number): V3[] => Array.from({ length: 7 }, (_, i): V3 => { const g = Math.PI + (i / 6) * Math.PI; return [x + Math.cos(g) * r, y + d + Math.sin(g) * r, z]; }); k.grid("clay", [a(0.075, 0.44, -0.05), a(0.08, 0, 0)], { tint: c, lm: 2, flip: true }); k.grid("clay", [a(0.055, 0.44, -0.05), a(0.06, 0, 0)], { tint: mul(c, 0.55), lm: 1, noCast: true }); k.grid("clay", [a(0.055, 0.44, -0.05), a(0.075, 0.44, -0.05)], { tint: c, lm: 0.5, fine: true, noCast: true }); };
 /** Iron rods that wait for another floor, a bottle on each. */
 export const rods = (k: Kit, x: number, y: number, z: number, seed: number) => { const r = rng(seed); k.box("concrete", x, y, z, 0.28, 0.42, 0.28, { lm: 2 }); for (const [a, b] of [[-0.09, -0.09], [0.09, -0.09], [0.09, 0.09], [-0.09, 0.09]]) { const h = 0.95 + r() * 0.35, dx = (r() - 0.5) * 0.16, dz = (r() - 0.5) * 0.16; k.tube("steel", [[x + a, y + 0.4, z + b], [x + a + dx, y + h, z + b + dz]], 0.009, 4, { tint: hex("#7a4630"), lm: 0.5, fine: true }); } };
 /** A television aerial on a mast, or a dish. */
