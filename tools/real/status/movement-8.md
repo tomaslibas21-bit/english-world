@@ -53,6 +53,9 @@ Now the figure is told so only when it has been held for 0.16 s and is slow alre
 
 **13. The run itself** (4:07, `hero-run.ts`, Movement 9's file, done since 00:53): steps 7 percent quicker and shorter (her 253 a minute and 1.75 m at 7.4 m/s, 201 and 1.32 m at 4.4; him 246 and 1.80, 196 and 1.35), chest against hips 7 to 8 degrees more in all (37 at a jog, 50 at a run), the head turns less than before, the wrist swings 13 degrees to each side after the forearm, no two swings of an arm are as high (`D(22)`, `D(26)`, `D(32)`), feet 14 to 17 cm apart (before 11 to 15).
 
+**14. The turn once more, the end of a stop** (4:11): the outer foot comes down turned further round already, lifts its heel first and then turns on its ball by 14 to 31 degrees (before 24 to 47), its ball stays within 0.4 cm; the free leg is drawn in under them (`near1`); the first strides on the new way are quicker, so the leg that pushed is in the air for 250 to 320 ms (before 285 to 385).
+After a stop the weight goes over from the front foot to the one behind within a second (3 to 4 cm), then 1.5 to 2 cm back and over every 2 to 4 seconds.
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) are still the older way: a lean and quick steps. The planned steps work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then goes up to 27 cm in 1/60 s at a run; not taken.
