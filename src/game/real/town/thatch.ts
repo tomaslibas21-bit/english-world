@@ -26,7 +26,7 @@ function locks(k: Kit, w: number, at: (s: number, l: number) => V3, r: () => num
   for (let x = 0; x < w; x += o.step * (0.7 + r() * 0.6)) { if (x >= end) { wide = 0.05 + r() * 0.1; end = x + wide; mid = x + wide / 2; tone = 0.62 + r() * 0.62; len = 0.74 + r() * 0.42; lean = (r() - 0.5) * 0.13 * spl; }
     const u = (x - mid) / wide, tip = x - u * wide * 0.7 + lean + (r() - 0.5) * 0.07 * spl, l = o.long * len * (1 - u * u * 0.9) * (0.72 + r() * 0.42), c = tone * (0.72 + r() * 0.5); a.push(at(S(x - o.half), -0.02), at(S(tip), l), at(S(x + o.half), -0.02)); b.push(at(S(x - o.half), -0.03), at(S(x), -0.035), at(S(x + o.half), -0.03)); sh.push(c * 0.42, c * 1.36, c * 0.42);
     /* (each straw lies on a small spot of the picture of its own, so it is one tone from end to end) */ const p = r() * 1.4, q = r() * 1.4; ua.push(p, q, p + 0.004, q + 0.05, p + 0.012, q); ub.push(p, q - 0.02, p + 0.005, q - 0.026, p + 0.012, q - 0.021); /* (never two points on one spot: without a direction in the picture a point has no colour, and one such point blackens the whole town) */ }
-  k.grid("thatch", [a, b], { tint: o.tint, lm: 0.7, noCast: true, shade: sh, uvs: [...ua, ...ub], pc: o.pc });
+  k.grid("thatch", [a, b], { tint: o.tint, lm: 0.7, noCast: true, shade: sh, uvs: [...ua, ...ub], pc: o.pc, fine: true }); /* (only near by: from across the town the dark sheets under them are enough; El Muelle's and the airport's edges were drawn from everywhere) */
 }
 /** The loose leaves that hang from an eave: uneven, seen from both sides. */
 export function fringe(k: Kit, p: V3, q: V3, r: () => number, l = 0.24, th = 0.26, c: RGB = [1, 1, 1]) {
