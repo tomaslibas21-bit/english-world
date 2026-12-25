@@ -66,7 +66,7 @@ export class Sky {
             vec4 t = textureGrad(clouds, vec2(u, w), du, dv), i2 = textureGrad(clouds, vec2(u + uDrift, w), du, dv); vec3 up = skyAt(normalize(vec3(d.x, .9, d.z))), side = skyAt(normalize(vec3(d.x, .12, d.z)));
             float ice = i2.a * (1. - smoothstep(.72, 1., el)); vec3 ic = uHigh * (.13 + .30 * pow(mu, 3.) + .9 * pow(mu, 22.)) * (1. + uDusk * .5) + up * .55; c = mix(c, ic, ice * mix(.62, .85, uDusk));
             float l = mix(t.g, t.b, uDusk); l = l * l * 1.9; vec3 cc = uHigh * l * mix(.34, .42, uDusk) + up * .55 + side * .25; float far = exp(-max(0., .22 - el) * 4.5); cc = mix(side, cc, far); c = mix(c, cc, t.r * smoothstep(.0, .05, el)); }
-          c += uSunC * (pow(mu, 400.) * .55 + pow(mu, 3000.) * 2.2) * (1. + uFlash); ${env ? "c = min(c, vec3(9.)); c = mix(c, uGround, smoothstep(.0, -.03, d.y));" : "c += uSunC * 26. * smoothstep(.99992, .99996, mu);"}
+          c += uSunC * (pow(mu, 400.) * .55 + pow(mu, 3000.) * 2.2) * (1. + uFlash); ${env ? "c = min(c, vec3(9.)); c = mix(c, uGround, smoothstep(0., .03, -d.y));" : "c += uSunC * 26. * smoothstep(.99992, .99996, mu);"}
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

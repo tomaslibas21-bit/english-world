@@ -111,8 +111,8 @@ export class Boats {
         float bh(vec3 p){ return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); } float bn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(bh(i), bh(i + vec3(1,0,0)), f.x), mix(bh(i + vec3(0,1,0)), bh(i + vec3(1,1,0)), f.x), f.y), mix(mix(bh(i + vec3(0,0,1)), bh(i + vec3(1,0,1)), f.x), mix(bh(i + vec3(0,1,1)), bh(i + 1.), f.x), f.y), f.z); }`)
         .replace("#include <color_fragment>", `#include <color_fragment>
         float w1 = bn(vL * vec3(9., 9., 2.2)), w2 = bn(vL * vec3(46., 60., 5.)), w3 = bn(vL * 3.1); float up = vUp; /* sun-bleached, rubbed, streaked; a green-brown edge at the waterline, wet below it */
-        diffuseColor.rgb *= .86 + .2 * w3 + .07 * w1; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .69, .6), smoothstep(.62, .82, w2) * .35 * smoothstep(.5, .1, abs(up - .1)));
-        float edge = smoothstep(.09, .0, up + (w1 - .5) * .07) * smoothstep(-.16, -.02, up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .115, .06), edge * .55); float wetK = smoothstep(.22, .03, up + (w1 - .5) * .16); diffuseColor.rgb *= 1. - .22 * wetK;`)
+        diffuseColor.rgb *= .86 + .2 * w3 + .07 * w1; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .69, .6), smoothstep(.62, .82, w2) * .35 * smoothstep(-.5,-.1,-abs(up-.1)));
+        float edge = smoothstep(-.09,0.,-(up+(w1-.5)*.07)) * smoothstep(-.16, -.02, up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .115, .06), edge * .55); float wetK = smoothstep(-.22,-.03,-(up+(w1-.5)*.16)); diffuseColor.rgb *= 1. - .22 * wetK;`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(vR.x + (w1 - .5) * .22 + .12 * w2, .06, 1.) * (1. - .55 * wetK);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vR.y;"); }, "boat");
     this.mat.shadowSide = THREE.BackSide; /* (both sides in the shadow's picture threw a weave of fine dots on her white walls) */
     this.maskM.name = "boat-mask";

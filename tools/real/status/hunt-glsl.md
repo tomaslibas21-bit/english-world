@@ -11,6 +11,28 @@ no new light
   523 computer entries, including the unchanged ones. 394 and 393 respectively lost the declaration,
   no caller exists and every other line is identical. The failing material now passes glslang.
 
+- **Fades, edges and masks could invert or vanish on other drivers.** GLSL ES leaves
+  `smoothstep(a,b,x)` undefined for `a >= b`. Found 518 falling literal calls (including
+  the learner's `S` helper) and 114 computed ones in 80 files under `src/game/real/`,
+  from `materials.ts` and `surfaces.ts` to the learner, trees, water and small games.
+  Negating all three arguments keeps the same cubic with ascending limits. A strand's
+  width stays positive past its end (`surfaces.ts`), a lamp's filter has a minimum
+  width (`life/air-lamps.ts`), and an empty tree cell in a reflection cannot give two
+  equal heights (`town/glass.ts`). For nonempty intervals 518 original pairs plus 256
+  narrow intervals, 1,281 inputs across and beyond each, gave 991,494 identical float32
+  results. `node tools/real/check_glsl.mjs` now checks 2,147 literal intervals, zero bad.
+  Updated the matching expressions in both startup lists. Compared with the base,
+  none of their 1,043 program pairs has more text.
+
+## Found, left to the people team
+
+- In 20 distinct startup pairs glslang rejects an embedded `#` in the generated
+  `#define SHADER_NAME person-casteye…` on both stages. `cast/face.ts` puts hex colours
+  in the key and `person.ts` copies it to the material name. Keep the key and strip
+  the hashes from the diagnostic name. Chromium accepts it. The shared hunt brief
+  reserves those files. Also found 62 falling literal smoothsteps in the reserved
+  townsperson files including Don Rigo. I audited these shaders and left them untouched.
+
 ## Scope and method
 
 - Based on `realistic-sample` at `b36f432e5`. Maple Harbor uses the shared `src/game/real/` here.

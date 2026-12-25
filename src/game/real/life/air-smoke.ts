@@ -43,7 +43,7 @@ export function makeSmoke(tier: Tier, time: { value: number }, field?: { map: TH
       float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
       void main(){
         vec2 q = vP * 1.25 + vS.x; float t = vS.y * .35; vec2 w = vec2(n2(q * 1.3 + t), n2(q * 1.3 + 7. - t)) - .5; float r = length(vP), f = n2(q * 1.6 + w * 1.5 - vec2(0., t)) * .55 + n2(q * 3.7 + w * 2.2 + t) * .3 + n2(q * 8.1 - t * 1.4) * .15;
-        float thick = smoothstep(1., .0, r) * smoothstep(.22 + .30 * vS.w, .75, f + .32 * (1. - r)); float a = vS.z * thick; if (a < .004) discard;
+        float thick = smoothstep(-1.,0.,-r) * smoothstep(.22 + .30 * vS.w, .75, f + .32 * (1. - r)); float a = vS.z * thick; if (a < .004) discard;
         // the side towards the sun is bright, the other one has the sky's light; thin edges glow against the light
         vec3 N = vec3(vP + w * .9, sqrt(max(.05, 1. - r * r))); float side = clamp(dot(normalize(N), vSide) * .5 + .5, 0., 1.); vec3 c = vC * (vAmb * .75 + uSunC * (.10 + .24 * side * side) + uSunC * vGlow * (1. - thick * .6) * .9);
         gl_FragColor = vec4(c, a);

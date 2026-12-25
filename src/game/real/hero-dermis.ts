@@ -71,16 +71,16 @@ void skinDetail(vec3 rest, vec3 n, float mask, float man, inout vec3 c, inout fl
     // The radial vein forks towards the knuckles. It lies below the pigment.
     float d = y-wrist;
     float path = z - mix(86.,98.,man)+.31*d + 6.*sin(d*.039) + 3.*variation;
-    float forks = bell((path+.24*d-11.)/2.1)*smoothstep(8.,-38.,d);
-    vein = arm*smoothstep(-98.,-57.,d)*smoothstep(214.,104.,d) *
+    float forks = bell((path+.24*d-11.)/2.1)*smoothstep(-8.,38.,-d);
+    vein = arm*smoothstep(-98.,-57.,d)*smoothstep(-214.,-104.,-d) *
       (.58+.85*t)*max(bell(path/3.2),forks)*(.34+.66*abs(n.x));
     float wristLine = d-6.*sin(.042*z)-5.*variation;
     crease = arm*(bell(wristLine/1.1)+.46*bell((wristLine-6.)/.85))*(1.-dorsal);
     float throat = y-mix(1589.,1731.,man)+132.-.006*x*x+2.7*t;
-    float neck = smoothstep(82.,46.,x)*smoothstep(5.,40.,z);
+    float neck = smoothstep(-82.,-46.,-x)*smoothstep(5.,40.,z);
     crease += neck*(.56*bell(throat/1.0)+.33*bell((throat+15.+2.*variation)/.87));
     // Shadow that the jaw casts on the throat even in broad, diffuse light.
-    float hollow = neck*bell((throat-21.)/37.)*smoothstep(125.,83.,z);
+    float hollow = neck*bell((throat-21.)/37.)*smoothstep(-125.,-83.,-z);
     c *= 1.-mask*.16*hollow;
   }
   float fine = clamp(1.03*pores-.33*marks,-.38,.22)*nearSkin;
