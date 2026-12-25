@@ -11,7 +11,7 @@ export class SunShade {
   /** `set`: puts a light where the sun stands for somebody at x, z; `cast`: those that throw shade near x, z stand ready (or no longer); `done`: the new sheet is the sun's now. */
   constructor(private r: THREE.WebGLRenderer, private sun: THREE.DirectionalLight, private set: (l: THREE.DirectionalLight, x: number, z: number) => void, private cast: (x: number, z: number, on: boolean) => void, private done: () => void, thin: (s: THREE.LightShadow) => void) {
     const a = sun.shadow, b = this.twin.shadow, c = a.camera; this.twin.castShadow = true; b.mapSize.copy(a.mapSize); Object.assign(b.camera, { left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far }); b.autoUpdate = false; thin(b);
-    const m = r.shadowMap as unknown as { render(l: unknown[], s: unknown, c: unknown): void }, draw = m.render; m.render = (l, s, c) => { if (this.busy && !this.off && r.shadowMap.enabled && l.includes(sun)) this.bit(s as THREE.Object3D, (q) => draw.call(m, [this.twin], q, c)); draw.call(m, l, s, c); };
+    const m = r.shadowMap as unknown as { render(l: unknown[], s: unknown, c: unknown): void }, draw = m.render; m.render = (l, s, c) => { if (this.busy && !this.off && r.shadowMap.enabled && (r.shadowMap.autoUpdate || r.shadowMap.needsUpdate) /* (a picture that draws no shade, soft.ts, isn't the one to do it in: nothing would come onto the sheet) */ && l.includes(sun)) this.bit(s as THREE.Object3D, (q) => draw.call(m, [this.twin], q, c)); draw.call(m, l, s, c); };
   }
   begin(x: number, z: number) { this.x = x; this.z = z; this.set(this.twin, x, z); sunSees(this.twin.shadow, this.twin); this.cast(x, z, true); this.busy = true; this.left = null; this.sun.userData.turn = true; }
   /** (the sun moved in one go meanwhile: what was begun is no longer wanted) */
@@ -20,7 +20,7 @@ export class SunShade {
   private bit(scene: THREE.Object3D, draw: (s: unknown) => void) {
     const { r, sun, twin, few } = this; let first = false; if (!this.left) { first = true; const l: THREE.Object3D[] = (this.left = []), go = (o: THREE.Object3D) => { if (!o.visible) return; if (o.castShadow && (o as THREE.Mesh).isMesh) l.push(o); else for (const c of o.children) go(c); }; go(scene); }
     const n = r.info.render, had = n.triangles, clear = r.clear; try { do { few.children = this.left.splice(0, 2); twin.shadow.needsUpdate = true; if (!first) r.clear = () => {}; draw(few); first = false; } while (this.left.length && n.triangles - had < BIT); } finally { r.clear = clear; }
-    if (this.left.length) return; this.end(); const a = sun.shadow, b = twin.shadow, m = a.map; a.map = b.map; b.map = m; a.matrix.copy(b.matrix); this.set(sun, this.x, this.z); this.done();
+    if (this.left.length) return; this.end(); const a = sun.shadow, b = twin.shadow, m = a.map; if (!b.map) return; a.map = b.map; b.map = m; a.matrix.copy(b.matrix); this.set(sun, this.x, this.z); this.done();
   }
   dispose() { this.off = true; this.busy = false; this.twin.shadow.map?.depthTexture?.dispose(); this.twin.shadow.map?.dispose(); }
 }
