@@ -104,7 +104,7 @@ export function tiles(k: Kit, a: V3, len: number, run: number, rise: number, o: 
 /** A Maya step-fret band (greca), in relief. */
 export function greca(k: Kit, W: number, y: number, h: number, c: RGB, lm = 5) {
   const u = h / 4, n = Math.floor(W / (u * 7)), x0 = (W - n * u * 7) / 2;
-  for (let i = 0; i < n; i++) { const x = x0 + i * u * 7, q = Math.sin(i * 12.9898 + W) * 43758.5, f = q - Math.floor(q), sun = 0.82 + f * 0.26, pale = 0.05 * ((f * 7.3) % 1), t2: RGB = [c[0] * sun + pale, c[1] * sun + pale * 0.8, c[2] * sun + pale * 0.7]; /* (some were painted again, some have bleached) */ const B = (a: number, b: number, w: number, t: number) => k.box("stucco", x + (a + w / 2) * u, y + b * u, 0.02, w * u, t * u, 0.06, { tint: t2, lm, skip: "nb" }); B(0, 0, 1, 1); B(1, 0, 1, 2); B(2, 0, 1, 3); B(3, 0, 1, 4); B(4, 3, 2, 1); B(5, 1, 1, 2); B(4.6, 1, 0.4, 0.9); }
+  for (let i = 0; i < n; i++) { const x = x0 + i * u * 7, q = Math.sin(i * 12.9898 + W) * 43758.5, f = q - Math.floor(q), sun = 0.86 + f * 0.2, pale = 0.03 * ((f * 7.3) % 1), t2: RGB = [c[0] * sun * 1.42 + pale, c[1] * sun * 1.2 + pale * 0.8, c[2] * sun * 1.05 + pale * 0.7]; /* (as strong a red as on the photograph of the taxi stand) */ /* (some were painted again, some have bleached) */ const B = (a: number, b: number, w: number, t: number) => k.box("stucco", x + (a + w / 2) * u, y + b * u, 0.02, w * u, t * u, 0.06, { tint: t2, lm, skip: "nb" }); B(0, 0, 1, 1); B(1, 0, 1, 2); B(2, 0, 1, 3); B(3, 0, 1, 4); B(4, 3, 2, 1); B(5, 1, 1, 2); B(4.6, 1, 0.4, 0.9); }
 }
 
 /** The airport's front with its thatched drop-off, the taxi stand, pots, bollards and the lamps round them. */
