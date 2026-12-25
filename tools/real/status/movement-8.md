@@ -168,6 +168,11 @@ After a stop the weight goes over from the front foot to the one behind within a
 - An eighth of a turn (forwards, then forwards and aside) has the same, with 5 to 6 degrees of lean.
 - Check: `anykeys.ts` as before, no foot that stands slides over 1 cm.
 
+**36. A leap begins with the foot that stands** (25 Dec, 12:58; review-35 point 2; `lastStep`, `lifted`, `SOON`). The game lifts them 140 ms after the key. A foot that stood was given up at once when its leg would not have reached for 78 to 105 ms more, so at a run nearly always, both feet were tucked behind for a picture, and the other one was thrown forward for a hurried step: her jump for one picture (his had the same, only not in the film).
+- Now the foot that stands pushes to its end (33 to 130 ms after the key), and with its last push they are up: until the game lifts them the figure flies by itself, at most some 25 cm over the game's place, then the difference is gone within 0.3 s (`ahead1`). Height, length and landing of the leap are the game's as before; the figure answers the key up to 0.1 s sooner. While it pushes it is held up by up to 0.024 s of way, so the push is not cut short.
+- Only if that foot is just leaving, or both are in the air, the next one still comes down soon and pushes: a short step, as before a hurdle.
+- Leaps at 42 moments of the stride (jog, 6 m/s, sprint), both feet close together behind them in the air: 0 to 5 of 42, each for one picture (`pushes.ts`) and with the leg that has just pushed stretched behind. An ankle goes at most 19 cm in 1/60 s (before 23); in `anykeys.ts` more than 20 cm 348 times (before 480), more than 30 five times (before 8).
+
 **Open**
 - Steps 6 to 10 have not been seen in the running game; steps 1 to 5 were (film `movement-2.mp4`, 3:04).
 - Quarter turns (less than 112 degrees) have no planned steps: which foot carries them is chance (see 35). Planned ones work there, too (`ROUND` = 1.3), a clear cut off the outer foot, but an ankle then went up to 27 cm in 1/60 s at a run (tried before section 30); not taken.
