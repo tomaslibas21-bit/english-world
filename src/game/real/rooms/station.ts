@@ -97,7 +97,7 @@ function platform(R: RoomSet) {
 /** What the people who work here have left about: lockers, a drink for all, a broom, notes on the glass, a trolley with luggage. */
 function atWork(R: RoomSet) {
   const k = R.k, note = (x: number, y: number, z: number, w: number, h: number, t: string[], bg: string, ink = "#23405a", tilt = 0) => k.at(x, y, z, 0, () => { const c = Math.cos(tilt), s = Math.sin(tilt); k.rect("pic", [-w / 2, 0, 0], [w * c, w * s, 0], [-h * s, h * c, 0], { pic: R.pic(w, h, (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = ink; g.textAlign = "center"; g.textBaseline = "middle"; t.forEach((q, i) => fit(g, q, W / 2, H * ((i + 0.6) / (t.length + 0.2)), W * 0.88, (H / t.length) * 0.62, HAND)); }, 420), lm: 6, noCast: true }); for (const e of [-1, 1]) k.rect("lacquer", [e * w * 0.42 - 0.02, h - 0.015, 0.001], [0.04, 0, 0], [0, 0.026, 0], { tint: [0.8, 0.74, 0.56], lm: 1, noCast: true }); });
-  const zs = -5.52; note(-8.62, 1.98, zs, 0.26, 0.2, ["No hay", "cambio"], "#fbf3c8", "#a3281f", 0.04); note(-7.1, 1.95, zs, 0.3, 0.2, ["Regreso en", "10 minutos"], "#fff", "#23405a", -0.05); note(-4.85, 2.02, zs, 0.3, 0.17, ["Tulum: por hoy", "¡AGOTADO!"], "#ffd9e0", "#a3281f", 0.03); cardReader(k, -5.75, 1.08, -5.72, 0.3); papers(R, -4.4, 1.08, -6.3, P + 0.3, 5, { seed: 6 }); papers(R, -7.9, 1.08, -6.1, P - 0.2, 3, { clip: true, seed: 7 }); garrafon(k, -2.35, -8.55, 0, { stand: hex("#5a6a62"), clear: true });
+  const zs = -5.52; note(-8.62, 1.98, zs, 0.26, 0.2, ["No hay", "cambio"], "#fbf3c8", "#a3281f", 0.04); note(-7.36, 1.95, zs, 0.3, 0.2, ["Regreso en", "10 minutos"], "#fff", "#23405a", -0.05); note(-4.63, 2.02, zs, 0.3, 0.17, ["Tulum: por hoy", "¡AGOTADO!"], "#ffd9e0", "#a3281f", 0.03); cardReader(k, -5.42, 1.08, -5.72, 0.3); papers(R, -4.4, 1.08, -6.3, P + 0.3, 5, { seed: 6 }); papers(R, -7.9, 1.08, -6.1, P - 0.2, 3, { clip: true, seed: 7 }); garrafon(k, -2.35, -8.55, 0, { stand: hex("#5a6a62"), clear: true });
   // lockers by the door: old steel, repainted once, one door ajar, one without its number
   R.wall("front", () => { const n = 6, m = 4, W = 0.4, H = 0.46, x0 = 15.1, D = 0.42, A = hex("#7f9a94"), B = hex("#8aa39a"); k.box("steel", x0 + (n * W) / 2, 0, D / 2, n * W + 0.04, 0.1, D - 0.04, { tint: COAL, lm: 3, skip: "tbn" }); k.box("steel", x0 + (n * W) / 2, 0.1, D / 2, n * W + 0.04, m * H + 0.04, D, { tint: mul(A, 0.75), lm: 6, bevel: 0.008, skip: "bn" }); const r = rng(12); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const X = x0 + W * (i + 0.5), y = 0.12 + j * H, open = i === 1 && j === 2, t = mul(r() < 0.2 ? B : A, 0.92 + r() * 0.16); if (open) k.rect("rubber", [X - W / 2 + 0.02, y + 0.01, D + 0.002], [W - 0.04, 0, 0], [0, H - 0.03, 0], { tint: [0.03, 0.035, 0.035], lm: 2, noCast: true }); k.at(X - W / 2 + 0.015, y, D + 0.001, open ? -0.9 : 0, () => { k.box("steel", W / 2 - 0.015, 0.005, 0.009, W - 0.022, H - 0.022, 0.018, { tint: t, lm: 5, bevel: 0.003, skip: open ? "" : "n" }); for (let q = 0; q < 3; q++) k.box("rubber", W * 0.66, H - 0.12 + q * 0.026, 0.0185, W * 0.32, 0.007, 0.002, { tint: [0.02, 0.025, 0.025], lm: 0.5, skip: "n", noCast: true, pc: true }); k.box("brass", W - 0.07, H * 0.42, 0.02, 0.022, 0.05, 0.012, { tint: BRASS, lm: 1, skip: "n" }); if ((i + j * n) % 11 !== 5) k.rect("pic", [0.045, H - 0.115, 0.0192], [0.075, 0, 0], [0, 0.05, 0], { pic: R.pic(0.075, 0.05, plaque(String(i * m + j + 1), "#f3e6c4", "#234a3c", { border: null, size: 0.8, worn: 0.3 }), 420), lm: 3, noCast: true }); }); } k.box("lacquer", x0 + (n * W) / 2, 2.12, 0.02, 1.9, 0.34, 0.03, { tint: GREEN, lm: 5, bevel: 0.006, skip: "n" }); k.rect("pic", [x0 + (n * W) / 2 - 0.92, 2.135, 0.036], [1.84, 0, 0], [0, 0.31, 0], { pic: R.pic(1.84, 0.31, way("Consigna\nLockers · $30 el día", { icon: "case", bg: "#234a3c", sq: "#d9a03c" }), 280), lm: 7, noCast: true }); suitcase(k, x0 + n * W - 0.5, 0.1 + m * H + 0.04, 0.2, 0.2, { tint: hex("#c9a273"), kind: "box", w: 0.4, h: 0.2, d: 0.3 }); }); R.solids.push([-4.55, 8.5, -2.05, 9]);
   // a cleaner's bucket and broom by the wall, the yellow sign on the wet place; a trolley with cases for the coach
@@ -196,12 +196,19 @@ function parcel(R: RoomSet, x: number, y: number, w: number, h: number, i: numbe
   });
 }
 
-/** Don Raúl's counter: glazed tiles, a stone top, brass and glass with two round windows to speak through. */
+/** Don Raúl's counter: glazed tiles, a stone top, brass and glass with three round windows to speak through. */
 function* taquilla(R: RoomSet): Generator<void, void> {
   const k = R.k, x = -6, z = -6, w = 6, d = 1.1, T = 1.08, F = z + d / 2; k.box("rubber", x, 0, z, w - 0.1, 0.1, d - 0.12, { tint: COAL, lm: 3, skip: "tb" }); k.box("oak", x, 0.1, z - 0.02, w - 0.03, T - 0.15, d - 0.06, { tint: mul(OAK, 0.7), lm: 7, skip: "t" }); k.rect("zellige", [x - w / 2 + 0.01, 0.1, F - 0.008], [w - 0.02, 0, 0], [0, T - 0.16, 0], { tint: hex("#4f8f78"), lm: 14 }); for (const s of [-1, 1]) k.rect("zellige", s < 0 ? [x - w / 2 + 0.006, 0.1, z - d / 2 + 0.03] : [x + w / 2 - 0.006, 0.1, F - 0.02], [0, 0, s * -(d - 0.05)], [0, T - 0.16, 0], { tint: hex("#4f8f78"), lm: 9 }); k.box("marble", x, T - 0.06, z, w + 0.08, 0.06, d + 0.08, { tint: STONE, lm: 14, bevel: 0.012, skip: "" }); k.box("brass", x, 0.1, F, w, 0.018, 0.014, { tint: BRASS, lm: 3, skip: "n" }); k.tube("brass", [[x - w / 2 + 0.1, 0.2, F + 0.12], [x + w / 2 - 0.1, 0.2, F + 0.12]], 0.02, 9, { tint: BRASS, lm: 4 }); for (let i = 0; i < 5; i++) k.tube("brass", [[x - w / 2 + 0.3 + i * 1.35, 0.2, F - 0.02], [x - w / 2 + 0.3 + i * 1.35, 0.2, F + 0.12]], 0.011, 6, { tint: BRASS, lm: 1 });
   // the screen of glass in oak, open below for the money, a ring of brass to speak through
-  yield; const zs = F - 0.08, y0 = T + 0.02, y1 = 2.44; for (const X of [-9, -7.5, -6, -4.5, -3]) { const e = X === -9 ? 0.04 : X === -3 ? -0.04 : 0; k.box("oak", X + e, T, zs, 0.08, y1 - T, 0.1, { tint: OAK, lm: 6, bevel: 0.008, skip: "b", rot: true }); } k.box("oak", x, y1, zs, w + 0.06, 0.12, 0.16, { tint: OAK, lm: 7, bevel: 0.012, skip: "" }); k.box("glow", x, y1 - 0.012, zs - 0.03, w - 0.3, 0.01, 0.014, { tint: [5.2, 4, 2.6], lm: 0.4, skip: "", noCast: true }); for (const X of [-8.2, -6.7, -5.2, -3.8]) R.lamp([X, y1 - 0.05, zs - 0.12], 4, [1, 0.78, 0.54]);
-  yield; for (const X of [-8.23, -6.75, -5.25, -3.77]) { const hw = 0.69, ring = 0.17, cy = 1.62, n = 48; k.poly("pane-clean", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-hw, y0 + 0.2], [hw, y0 + 0.2], [hw, y1], [-hw, y1]], [Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { noCast: true, lm: 0.4 }); k.box("brass", X, y0 + 0.19, zs, hw * 2, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" });
+  yield; const zs = F - 0.08, y0 = T + 0.02, y1 = 2.44; for (const X of [-9, -7, -5, -3]) { const e = X === -9 ? 0.04 : X === -3 ? -0.04 : 0; k.box("oak", X + e, T, zs, 0.08, y1 - T, 0.1, { tint: OAK, lm: 6, bevel: 0.008, skip: "b", rot: true }); } k.box("oak", x, y1, zs, w + 0.06, 0.12, 0.16, { tint: OAK, lm: 7, bevel: 0.012, skip: "" }); k.box("glow", x, y1 - 0.012, zs - 0.03, w - 0.3, 0.01, 0.014, { tint: [5.2, 4, 2.6], lm: 0.4, skip: "", noCast: true }); for (const X of [-8, -6, -4]) R.lamp([X, y1 - 0.05, zs - 0.12], 4, [1, 0.78, 0.54]);
+  // The middle window faces Raúl. Keep the oak out of the line of sight.
+  yield; const booths = [-7.98, -6, -4.02];
+  for (const X of booths) {
+    const hw = X === -6 ? 0.96 : 0.94, ring = 0.17, cy = 1.62, n = 48;
+    // The enamel at the bottom and the small clear gap at the speak hole give the glass away.
+    for (const y of [1.357, 1.377]) k.rect("lacquer", [X - hw, y, zs + 0.001], [hw * 2, 0, 0], [0, 0.007, 0], { tint: [0.62, 0.8, 0.75], lm: 2, noCast: true });
+    for (const s of [-1, 1]) k.box("brushed", X + s * (hw - 0.006), 1.3, zs, 0.013, y1 - 1.3, 0.018, { tint: BRASS, lm: 4, skip: "tb" });
+    k.poly("pane", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-hw, y0 + 0.2], [hw, y0 + 0.2], [hw, y1], [-hw, y1]], [Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { noCast: true, lm: 0.4 }); k.box("brass", X, y0 + 0.19, zs, hw * 2, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" });
     k.grid("brass", [[-0.004, -0.009], [0.014, -0.009], [0.019, 0.004], [0.018, 0.01], [0.015, 0.012], [-0.005, 0.012], [-0.007, 0.008], [-0.007, -0.007], [-0.004, -0.009]].map(([dr, depth]) =>
       Array.from({ length: n + 1 }, (_, i): V3 => {
         const a = i / n * P * 2;
@@ -212,9 +219,8 @@ function* taquilla(R: RoomSet): Generator<void, void> {
       soft(k, "brass", X + Math.cos(t) * 0.176, cy + Math.sin(t) * 0.176 - 0.005, zs + 0.012, 0.01, 0.01, 0.006, { tint: mul(BRASS, 0.57), lm: 2, e: 1, seg: 10, rows: 6 });
     }
   }
-  yield; for (const [i, X] of [-8.23, -6.75, -5.25, -3.77].entries()) {
-    change(R, X, T, zs, i);
-    if (i % 2 === 0) continue;
+  yield; for (const [i, X] of booths.entries()) change(R, X, T, zs, i);
+  for (const X of [-6.75, -3.77]) {
     k.at(X + 0.36, T, z - 0.1, P - 0.3, () => terminal(k));
     monitor(k, X + 0.36, T, z - 0.1, P - 0.3, { pic: R.pic(0.5, 0.3, seats, 420, "seats"), w: 0.46, h: 0.3 }); keyboard(k, X + 0.3, T, z - 0.36, P); } k.box("lacquer", -5.5, T, z - 0.2, 0.24, 0.14, 0.22, { tint: COAL, lm: 4, bevel: 0.014 }); k.rect("linen", [-5.55, T + 0.141, z - 0.12], [0.1, 0, 0], [0, 0, -0.1], { tint: WHITE, lm: 3 }); k.at(-6.105, T, z + 0.2, -0.13, () => {
     k.box("paper", 0, 0, 0, 0.195, 0.004, 0.085, { tint: SAND, skip: "t", lm: 4 });
@@ -244,8 +250,16 @@ function* backWall(R: RoomSet): Generator<void, void> {
 /** The board of departures: every letter on a flap of its own, as they still clatter in old halls. */
 const flaps = (T: string[]): Draw => (g, w, h) => {
   g.fillStyle = "#101312"; g.fillRect(0, 0, w, h); const N = 34, cw = (w * 0.97) / N, x0 = w * 0.015, rh = (h * 0.76) / 5, cell = (t: string, c: number, y: number, col: string, H = rh * 0.74) => { [...t].forEach((q, i) => { const x = x0 + (c + i) * cw; g.fillStyle = "#1d2220"; g.beginPath(); g.roundRect(x + 1.5, y, cw - 3, H, 4); g.fill(); g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(x + 1.5, y, cw - 3, H / 2); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${H * 0.8}px ${TALL}`; if (q !== " ") g.fillText(q, x + cw / 2, y + H * 0.54, cw * 0.86); g.fillStyle = "#0a0c0b"; g.fillRect(x + 1.5, y + H / 2 - 1, cw - 3, 2); }); };
-  g.fillStyle = "#d9a03c"; g.fillRect(0, 0, w, h * 0.16); g.fillStyle = "#17261f"; g.textBaseline = "middle"; g.textAlign = "left"; fit(g, T[0], w * 0.02, h * 0.088, w * 0.4, h * 0.13, TALL); g.textAlign = "right"; g.globalAlpha = 0.75; fit(g, "Departures", w * 0.98, h * 0.088, w * 0.3, h * 0.075, SANS, "800"); g.globalAlpha = 1; T.slice(1, 6).forEach((r, i) => { const [a, b, c, d] = r.split("|"), y = h * 0.2 + i * rh, late = d.startsWith("!"); cell(a.padEnd(5), 0, y, "#ffc862"); cell(b.padEnd(17), 6, y, "#f6f2e6"); cell((c.match(/\d+/)?.[0] ?? c).padStart(1), 24, y, "#ffc862"); cell((late ? d.slice(1) : d).padEnd(8), 26, y, late ? "#ff8a72" : "#9fdcb0"); });
-  g.fillStyle = "#17261f"; g.textAlign = "center"; fit(g, "Andén", x0 + cw * 24.5, h * 0.09, cw * 3.4, h * 0.075, SANS, "800");
+  g.fillStyle = "#d9a03c"; g.fillRect(0, 0, w, h * 0.16);
+  g.fillStyle = "#17261f"; g.textBaseline = "middle"; g.textAlign = "left";
+  // A beam comes down over the top of the board. Leave a gap below it.
+  fit(g, T[0], w * 0.02, h * 0.088, w * 0.194, h * 0.124, TALL);
+  fit(g, "· Departures", w * 0.225, h * 0.115, w * 0.245, h * 0.067, SANS, "700");
+  g.textAlign = "center";
+  fit(g, "Andén · Platform", x0 + cw * 23, h * 0.088, cw * 7.1, h * 0.087, TALL);
+  fit(g, "Estado · Status", x0 + cw * 30.5, h * 0.088, cw * 6.7, h * 0.087, TALL);
+  T.slice(1, 6).forEach((r, i) => { const [a, b, c, d] = r.split("|"), y = h * 0.2 + i * rh, late = d.startsWith("!"); cell(a.padEnd(5), 0, y, "#ffc862"); cell(b.padEnd(17), 6, y, "#f6f2e6"); cell((c.match(/\d+/)?.[0] ?? c).padStart(1), 24, y, "#ffc862"); cell((late ? d.slice(1) : d).padEnd(8), 26, y, late ? "#ff8a72" : "#9fdcb0"); });
+
 };
 
 // ---------------------------------------------------------------------------------------------- the left wall
