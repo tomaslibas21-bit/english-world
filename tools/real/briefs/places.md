@@ -46,7 +46,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | town park | `town-park.jpg` | town-4 | 8.4 | 7 |  | fewer small flowers in front than theirs; no broken shade on the paving; clouds near the horizon where theirs is clear blue |
 | town Sofía's house | `town-sophie.jpg` | town-4 | 8.5 | 8 |  | the wall's plaster without the photograph's fine cracks; the bougainvillea crimson where theirs is violet; seen on the phone's tier |
 | game taxi ride, desert road |  | review-13, review-15 | 8.2 | 4 | 03:08 | the car is small in the picture (the game's camera); 555,000 to 780,000 triangles on computers again |
-| ruins |  | cenote, first-minutes | 8.3 | 4 |  | on phones the lawn is plain from 12 m on; the courses of the castillo a little too regular; sea grapes near the stela with rather large leaves |
+| ruins |  | cenote, first-minutes | 8.3 | 4 | 03:16 | on phones the lawn is plain from 12 m on; the courses of the castillo a little too regular; sea grapes near the stela with rather large leaves |
 | title page, loading |  | cenote, first-minutes | 8.4 | 5 |  | pictures of 1:50 with the new sky and trees (after every change of the sky: `veil.mjs sea`, or one sees a jump into the flight) |
 | room car-rental | `room-car-rental.jpg` | review-14 | 8.4 | 7 |  | the bricks overhead larger than on the photograph; the man's hair one smooth cap |
 | room sunny-cup | `room-sunny-cup.jpg` | review-14 | 8.4 | 7 |  | the shelf behind the counter less full (jars, bottles in a row); the reader's shirt without its pattern |
